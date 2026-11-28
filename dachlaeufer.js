@@ -1212,6 +1212,39 @@
     g.lineCap = "round";
     g.lineJoin = "round";
 
+    // Die Tasche des Boten: hinten an der Hüfte, mit dem Rumpf geneigt, im
+    // Lauf wippt sie ein wenig, in der Luft bleibt sie etwas zurück. Mit
+    // runden Ecken und – wie er selbst – mit dem Saum aus Licht (rand);
+    // bis November 2026 ein gerades Viereck, das wie ein Pixel aussah.
+    const wipp = pose === "lauf" ? Math.sin(t * 2) * 0.35 : 0;
+    const zurueck = pose === "lauf" || pose === "steh" ? 0 : clamp(-(wahl.vy || 0) / 1600, -0.22, 0.22);
+    const tasche = (rand = 0) => {
+      const w = 4.8 + rand * 2;
+      const h = 3.9 + rand * 2;
+      const r = 1.4 + rand;
+      g.save();
+      g.translate(hx + Math.sin(neig) * 2.1 - Math.cos(neig) * 2.6, hy - Math.cos(neig) * 2.1 - Math.sin(neig) * 2.6 + wipp);
+      g.rotate(neig + zurueck);
+      g.beginPath();
+      g.moveTo(-w / 2 + r, -h / 2);
+      g.arcTo(w / 2, -h / 2, w / 2, h / 2, r);
+      g.arcTo(w / 2, h / 2, -w / 2, h / 2, r);
+      g.arcTo(-w / 2, h / 2, -w / 2, -h / 2, r);
+      g.arcTo(-w / 2, -h / 2, w / 2, -h / 2, r);
+      g.closePath();
+      g.fill();
+      // Die Klappe: ein feiner Strich im oberen Drittel.
+      if (!rand && !geist) {
+        g.strokeStyle = "rgba(255, 214, 160, 0.28)";
+        g.lineWidth = 0.55;
+        g.beginPath();
+        g.moveTo(-w / 2 + 0.7, -h / 2 + 1.5);
+        g.lineTo(w / 2 - 0.7, -h / 2 + 1.5);
+        g.stroke();
+      }
+      g.restore();
+    };
+
     // Der Schal: zwei Zipfel, die hinter ihm herwehen – im Steigen nach
     // unten, im Fallen nach oben.
     const zug = pose === "steh" ? 0.45 : 1;
@@ -1243,6 +1276,7 @@
       g.beginPath();
       g.arc(nx + 1.5, ny - 3.3, 3.9, 0, Math.PI * 2);
       g.fill();
+      tasche(0.8);
     }
     const dunkel = geist || "#15102f";
     g.strokeStyle = dunkel;
@@ -1256,7 +1290,8 @@
     g.lineTo(nx, ny);
     g.stroke();
     // Die Tasche des Boten, der Kopf mit der Mütze.
-    g.fillRect(hx - 4.6, hy - 4.2, 4.4, 4.8);
+    tasche();
+    g.fillStyle = dunkel;
     g.beginPath();
     g.arc(nx + 1.5, ny - 3.3, 3.2, 0, Math.PI * 2);
     g.fill();
@@ -1457,6 +1492,9 @@
   function sturz(warum, nurBild = false, wand = false) {
     if (state.schritt === "sturz") return;
     const k = state.lf;
+    // In die Aufzeichnung: wo er gestürzt ist und wie (an die Wand oder in
+    // die Lücke, ortC). Danach steht der Ort still, bis die Tafel kommt.
+    if (state.phase === "spiel") gegner?.takt(state.punkte, { a: Math.round(k.x), b: Math.round(k.y), c: ortC(3, wand ? 2 : 1) });
     state.schritt = "sturz";
     state.sturz = wand
       ? { warum, vx: -46 - Math.random() * 20, vy: 120, dreh: 0, drehV: -6 - Math.random() * 3 }
@@ -1468,7 +1506,7 @@
     klang()?.ton?.("dachlaeufer.fall", { verzoegerung: wand ? 0.1 : 0 });
     kids()?.vibrate?.([30, 40, 60]);
     if (wand) teile("staub", k.x, k.y, 12, 1.3);
-    if (nurBild) return;
+    if (nurBild || state.phase === "zuschauen") return;
     stepTimer = window.setTimeout(finish, ruhig() ? 500 : STURZ_MS);
   }
 
@@ -1570,39 +1608,138 @@
   // ---------------------------------------------------------------------------
   // Zuschauen
   // ---------------------------------------------------------------------------
+  // Was in der Aufzeichnung steht (c): wie er gerade ist (0 am Start, 1 am
+  // Boden, 2 steigend, 3 fallend), ab Dezember 2026 dazu der Sturz (4: in
+  // die Lücke, 8: an die Wand) und wie oft es «Kante!» oder «Knapp!» hiess
+  // (mal 16). Ältere Läufe haben nur die ersten zwei Bits.
+  function ortC(wie, sturzArt = 0) {
+    return wie + 4 * sturzArt + 16 * state.perfekte;
+  }
+
+  // Was das Zuschauen von Bild zu Bild weiss: ob schon ein Ort da war und
+  // seit wann die Figur stillsteht.
+  const schau = { erst: true, ort: "", still: 0, wie: 1 };
+
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
     startRun();
     state.phase = "zuschauen";
     state.schritt = "lauf";
+    schau.erst = true;
+    schau.ort = "";
+    schau.still = 0;
+    schau.wie = 1;
     shell.setPhase("play");
     zuschauer.los();
     klangAn();
   }
+
+  // Das Dach, über dem er ist oder das vor ihm liegt (wie k.vorn im Spiel).
+  function dachBei(x) {
+    const d = state.daecher;
+    let nr = Math.min(state.lf.vorn, d.length - 1);
+    while (nr > 0 && d[nr - 1].x1 >= x) nr -= 1;
+    while (nr < d.length - 1 && d[nr].x1 < x) nr += 1;
+    return nr;
+  }
+
+  // Woran er gestürzt ist, wenn die Aufzeichnung es nicht sagt (Läufe von
+  // vor Dezember 2026): Steht er knapp vor einem Dach, unter dessen Kante,
+  // ist er an die Wand geprallt – sonst in die Lücke gefallen.
+  function sturzErraten() {
+    const k = state.lf;
+    const d = state.daecher;
+    const r = d[dachBei(k.x)];
+    const vorher = d[Math.max(0, dachBei(k.x) - 1)];
+    const wand = k.x < r.x0 && r.x0 - k.x < 8 && k.y < r.top && k.y > Math.min(vorher.top, r.top) - TIEF + 4;
+    if (wand) k.x = r.x0 - 1.5;
+    return wand;
+  }
+
+  function sturzZuschauen(wand) {
+    sturz(wand ? "kurz" : "luecke", true, wand);
+  }
+
+  // Wie lange er beim Zuschauen höchstens stillsteht, ohne gestürzt zu sein:
+  // Er rennt immer, am Boden wie in der Luft. (Am Start steht er beim
+  // Live-Zuschauen, bis es losgeht.)
+  const STILL_MAX = 0.08;
 
   function zuschauenTakt(dt) {
     const s = zuschauer.stand();
     if (!s) return;
     const k = state.lf;
     if (state.schritt !== "sturz") {
-      const wie = s.c & 3;
+      const c = Math.max(0, Math.round(s.c));
+      const wie = c & 3;
+      const sturzArt = (c >> 2) & 3;
+      const perfekte = c >> 4;
       const vorher = k.boden;
+      const vorherWie = schau.wie;
+      const erst = schau.erst;
+      schau.erst = false;
+      schau.wie = wie;
+      const ort = `${s.a}|${s.b}|${c}`;
+      if (ort === schau.ort) schau.still += dt;
+      else { schau.ort = ort; schau.still = 0; }
       k.lauf += Math.max(0, s.a - k.x);
       k.x = s.a;
       k.y = s.b;
       k.boden = wie <= 1;
-      k.traegt = false;
-      k.vy = wie === 2 ? 200 : wie === 3 ? -200 : 0;
+      // In der Luft: steigend, solange er hält, wie im Spiel – und so
+      // schnell, wie die Aufzeichnung steigt oder fällt (Pose und Schal).
+      k.traegt = wie === 2;
+      k.vy = k.boden ? 0 : clamp(s.vb, -600, 600);
+      k.vorn = dachBei(k.x);
+      if (k.boden) k.dach = k.vorn;
       state.schritt = wie === 0 ? "start" : "lauf";
-      if (!vorher && k.boden) { state.stauch = 1; teile("staub", k.x, k.y + 1, 4, 0.7); }
-      const punkte = Math.max(0, Math.floor(s.punkte));
-      if (punkte !== state.punkte) {
-        state.punkte = punkte;
-        shell.setCount(punkte);
+      if (sturzArt) {
+        // Hier ist er gestürzt (sturz schrieb es in die Aufzeichnung).
+        sturzZuschauen(sturzArt === 2);
+      } else {
+        // Gelandet: aus der Luft auf ein Dach – oder, wer kurz vor dem
+        // Aufsetzen drückt, ist im nächsten Bild schon wieder im Sprung.
+        const gelandet = !erst && ((!vorher && k.boden) || (vorherWie === 3 && wie === 2));
+        const springt = !erst && wie === 2 && (vorher || gelandet);
+        if (gelandet) {
+          state.stauch = 1;
+          klang()?.ton?.("dachlaeufer.landung");
+          teile("staub", k.x, k.boden ? k.y + 1 : state.daecher[k.vorn].top + 1, 5, 0.8);
+        }
+        if (springt) {
+          state.spruenge += 1;
+          klang()?.ton?.("dachlaeufer.sprung", { hoehe: 0.94 + Math.min(8, state.reihe) * 0.03 });
+          teile("staub", k.x - 2, k.y + 1, 4, 0.7);
+        }
+        // «Kante!» beim Absprung, «Knapp!» beim Aufsetzen – wie oft, steht
+        // in der Aufzeichnung. Ein Sprung ohne setzt die Reihe zurück.
+        if (perfekte > state.perfekte && !erst) {
+          state.perfekte = perfekte - 1;
+          perfekt(k.boden ? "Knapp!" : "Kante!");
+        } else if (springt) {
+          state.reihe = 0;
+        }
+        state.perfekte = Math.max(state.perfekte, perfekte);
+        klangStellen();
+        // Ein Lauf von früher sagt nicht, wann er stürzte – aber nach dem
+        // Sturz steht er still. Live nicht: Dort stockt auch einmal das Netz.
+        if (!zuschauer.live && wie >= 2 && schau.still > STILL_MAX) sturzZuschauen(sturzErraten());
       }
-      klangStellen();
     }
-    if (!zuschauer.weiter() && state.schritt !== "sturz") sturz("ende", true);
+    // Die Meter – auch noch im Sturz: Die letzte Probe vor ihm zählt erst,
+    // wenn sie ganz da ist.
+    const punkte = Math.max(0, Math.floor(s.punkte));
+    if (punkte !== state.punkte) {
+      state.punkte = punkte;
+      shell.setCount(punkte);
+    }
+    // Am Schluss die Tafel (geist.js). Hat der Lauf bis dahin keinen Sturz
+    // gezeigt, war es einer von früher – oder live das Ende der Runde.
+    zuschauer.weiter();
+    if (state.schritt !== "sturz" && zuschauer.fertig?.()) {
+      if (zuschauer.live) klangAus();
+      else sturzZuschauen(sturzErraten());
+    }
     if (state.schritt === "sturz") sturzTakt(dt);
   }
 
@@ -1652,7 +1789,7 @@
 
     if (state.phase === "spiel" && state.schritt !== "sturz") {
       const wie = state.schritt === "start" ? 0 : k.boden ? 1 : (k.traegt || k.vy > 0 ? 2 : 3);
-      gegner?.takt(state.punkte, { a: Math.round(k.x), b: Math.round(k.y), c: wie });
+      gegner?.takt(state.punkte, { a: Math.round(k.x), b: Math.round(k.y), c: ortC(wie) });
     }
   }
 
