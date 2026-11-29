@@ -162,6 +162,7 @@
     kf: { x: -HALB + ARM, y: START_Y, seite: -1, halt: 0, vr: 0, flug: 0, y0: START_Y, x0: -HALB + ARM },
     puffer: false,
     rauch: -200,            // so hoch steht der Rauch
+    rauchBild: -200,        // so hoch ist er gezeichnet (rauchImBild)
     plan: [],
     hindernisse: { "-1": [], 1: [] },
     sturz: null,
@@ -1612,7 +1613,7 @@
     const W = view.cssW;
     const H = view.cssH;
     const s = view.s;
-    const oben = bildY(state.rauch);
+    const oben = bildY(state.rauchBild);
     // Die Glut darunter leuchtet herauf – immer, auch wenn der Rauch gerade
     // unter dem Bild liegt (im Sprung zieht die Kamera mit). Dann steht der
     // Schein am unteren Rand: Von unten kommt es, warten geht nicht lange.
@@ -2143,6 +2144,26 @@
     f.hutDreh += 5 * dt;
   }
 
+  // Wo der Rauch gezeichnet wird. Im Spiel bleibt er nie weiter als RAUM
+  // unter dem höchsten Punkt – und der springt bei jeder Landung um HUB.
+  // Wer im Fluss klettert, zieht den Rauch so jedes Mal um anderthalb
+  // Stockwerke auf einmal nach; hochkant liegt er genau am unteren Rand, und
+  // dort sprang er bei jeder Landung ins Bild. Wo der Sprung endet, steht
+  // aber schon beim Absprung fest: Darum steigt der gezeichnete Rauch schon
+  // im Flug weich mit (glatt: ohne Ruck am Anfang und am Ende) und steht bei
+  // der Landung genau dort, wo er im Spiel steht. Im Flug holt der Rauch
+  // niemanden; sonst ist der gezeichnete der echte. Er sinkt nie – auch
+  // nicht, wenn der Sprung auf einem Hindernis endet.
+  function rauchImBild() {
+    const k = state.kf;
+    let ziel = state.rauch;
+    if (state.schritt === "flug") {
+      const lande = k.y0 + HUB;
+      if (lande > state.hoch) ziel = Math.max(ziel, state.hoch + (lande - state.hoch) * glatt(k.flug / SPRUNG_ZEIT) - RAUM);
+    }
+    state.rauchBild = Math.max(state.rauchBild, ziel);
+  }
+
   function physik(dt) {
     const k = state.kf;
     const n = Math.max(1, Math.ceil(dt / TAKT - 1e-9));
@@ -2379,6 +2400,8 @@
       if (state.schriften[i].leben <= 0) state.schriften.splice(i, 1);
     }
 
+    rauchImBild();
+
     // Die Kamera folgt ihm weich – beim Sturz bleibt sie stehen.
     if (state.schritt !== "sturz") {
       const ziel = Math.max(camZiel(), state.phase === "bereit" ? -8 : -1e9);
@@ -2435,6 +2458,7 @@
     state.kf = { x: -HALB + ARM, y: START_Y, seite: -1, halt: 0, vr: 0, flug: 0, y0: START_Y, x0: -HALB + ARM };
     state.puffer = false;
     state.rauch = START_Y - RAUM - 30;
+    state.rauchBild = state.rauch;
     state.sturz = null;
     state.teile = [];
     state.schriften = [];
