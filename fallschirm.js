@@ -3848,12 +3848,12 @@
   }
 
   // Ein Hindernis getroffen: Federn, Funken – und er trudelt.
+  const TREFFER_GRUND = { voegel: "Vogelschwarm!", ballon: "Gegen den Ballon!", gewitter: "Blitz!", segler: "Gegen den Segler!", schirm: "In einen Schirm!" };
   function treffer(h) {
     h.getroffen = true;
     const j = state.j;
     if (h.art === "voegel") federn(j.x, j.y, j.z, 18);
-    const grund = { voegel: "Vogelschwarm!", ballon: "Gegen den Ballon!", gewitter: "Blitz!", segler: "Gegen den Segler!", schirm: "In einen Schirm!" }[h.art];
-    automat(grund, true);
+    automat(TREFFER_GRUND[h.art], true);
   }
 
   function kollision() {
@@ -4169,21 +4169,84 @@
   // Saat (geist.js, zuschauer), startRun würfelt damit dieselben Sprünge, und
   // der Springer steht Bild für Bild dort, wo er damals war. Aus c kommen
   // Sprung und Teil des Sprungs: Damit beginnt jeder Sprung zur selben Zeit,
-  // der Schirm geht auf, er landet – mit allem, was dazugehört.
+  // der Schirm geht auf, er landet – mit allem, was dazugehört. Was Ziehen
+  // und Landen brachten, steht kurz danach in den Punkten.
+  //
+  // Was das Zuschauen weiss: die Punkte vor diesem Sprung, was das Ziehen
+  // brachte und ob er an der Reserve schon unten ist.
+  const schau = { vorSprung: 0, zug: 0, unten: false };
+
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
     startRun();
     state.phase = "zuschauen";
+    schau.vorSprung = 0;
+    schau.zug = 0;
+    schau.unten = false;
     shell.setPhase("play");
     zuschauer.los();
+  }
+
+  // Was die Landung brachte, ist Ring und Abfangen zusammen (höchstens so
+  // viel abgezogen, wie das Ziehen brachte). Beides einzeln steht nicht in
+  // der Aufzeichnung: Es gilt der Ring, der am besten zum Ort passt, an dem
+  // er aufsetzte. Geht es so nicht auf, bleibt der Ort – und wie schnell er
+  // sank.
+  function landungLesen(dazu, ringOrt, vz) {
+    const ringe = [50, 25, 10, 0].sort((p, q) => Math.abs(p - ringOrt) - Math.abs(q - ringOrt));
+    for (const ring of ringe) {
+      for (const flare of [25, 10, -10]) {
+        if (Math.max(-schau.zug, ring + flare) === dazu) return { ring, flare };
+      }
+    }
+    return { ring: ringOrt, flare: vz < WEICH ? 25 : vz < HART ? 10 : -10 };
+  }
+
+  // Woran die Reserve aufging: an einem Hindernis, so wie kollision() sucht
+  // (mit etwas Spiel: Die Aufzeichnung ist eine Probe später) – sonst im
+  // freien Fall zu tief: Wer nicht zieht, bei dem geht sie genau dort auf,
+  // wo er unter hMin - 10 fällt; wer zu tief zieht, irgendwo darüber. Wo
+  // das war, steht zwischen der letzten Probe davor und der ersten danach.
+  const PROBE_MS = window.LernappGeist?.TAKT_MS || 33;
+  function reserveGrund(alt, ms) {
+    const j = state.j;
+    const sp = state.sp;
+    const rJ = lerp(R_FREI, R_SCHIRM, clamp(j.auf, 0, 1));
+    const oben = j.auf > 0.4 ? 3 : 0;
+    let bester = null;
+    for (const h of sp.hindernisse) {
+      if (h.getroffen) continue;
+      const lage = hindernisLage(h, state.ts);
+      if (j.z + oben < lage.z - h.dz - 2 || j.z > lage.z + h.dz + 2) continue;
+      const weit = Math.abs(j.x - lage.x) - h.r - rJ;
+      if (weit < 1.5 && (!bester || weit < bester.weit)) bester = { h, weit };
+    }
+    if (bester) return bester.h;
+    if (alt !== "frei") return null;
+    const lauf = zuschauer.lauf;
+    const reserve = TEILE.indexOf("reserve");
+    const teilBei = (t) => cLesen(Math.round(lauf.ort(t).c || 0)).teil;
+    let t = Math.round(ms / PROBE_MS) * PROBE_MS;
+    if (teilBei(t) !== reserve) t += PROBE_MS;
+    for (let i = 0; i < 12 && t > 0 && teilBei(t - PROBE_MS) === reserve; i += 1) t -= PROBE_MS;
+    const zDavor = lauf.ort(t - PROBE_MS).b / 10;
+    const zDanach = lauf.ort(t).b / 10;
+    const grenze = sp.hMin - 10;
+    return zDavor >= grenze - 0.3 && zDanach <= grenze + 0.6 ? "Nicht gezogen!" : "Zu tief gezogen!";
   }
 
   function zuschauenTakt(dt) {
     const s = zuschauer.stand();
     if (!s) return;
+    const lauf = zuschauer.lauf;
     const lage = cLesen(Math.round(s.c || 0));
     const n = Math.max(1, lage.sprung || 1);
-    if (n !== state.sprung) sprungBeginnen(n, n === 1);
+    if (n !== state.sprung) {
+      sprungBeginnen(n, n === 1);
+      schau.vorSprung = Math.max(0, Math.floor(s.punkte));
+      schau.zug = 0;
+      schau.unten = false;
+    }
     const j = state.j;
     const sp = state.sp;
     const neu = TEILE[lage.teil === 9 ? 3 : lage.teil] || "flugzeug";
@@ -4193,23 +4256,52 @@
       state.flugzeug.y += state.flugzeug.vy * dt;
       if (state.ts > 4) state.flugzeug = null;
     }
+    if (neu !== "flugzeug") {
+      j.x = sp.x0 + s.a / 10;
+      j.z = Math.max(0, s.b / 10);
+      j.vx = (s.va || 0) / 10;
+      j.vz = Math.max(0, -(s.vb || 0) / 10);
+    }
+    // Was der Sprung bisher brachte, und kurz danach.
+    const nachher = Math.max(0, Math.floor(lauf.wert(s.t + 300)) - schau.vorSprung);
     if (neu !== state.schritt) {
       const alt = state.schritt;
       state.schritt = neu;
       state.t = 0;
-      if (neu === "frei") { state.ts = 0; if (state.flugzeug) state.flugzeug.vy = -45; j.auf = 0; }
-      if (neu === "auf") { j.auf = 0; oeffnenZeigen(Math.max(0, Math.floor(s.punkte) - state.punkte)); }
+      if (neu === "frei") {
+        state.ts = 0;
+        if (state.flugzeug) state.flugzeug.vy = -45;
+        j.auf = 0;
+        if (n === 1) state.banner = { titel: "Sprung 1", unter: `${ORTSNAME[sp.art]} · mindestens ${sp.hMin} m`, leben: 2.1, max: 2.1 };
+      }
+      if (neu === "auf") {
+        j.auf = 0;
+        schau.zug = nachher;
+        oeffnenZeigen(schau.zug);
+      }
       if (neu === "schirm") { j.auf = 1; state.tSchirm = 0; state.hSkala = Math.ceil(Math.max(1, s.b / 10) / 10) * 10; }
       if (neu === "gelandet") {
-        const dx = sp.x0 + s.a / 10 - zielXJetzt();
+        const dx = j.x - zielXJetzt();
         const a = Math.abs(dx);
-        state.landung = { dx, ring: a <= sp.r50 ? 50 : a <= sp.r25 ? 25 : a <= sp.r10 ? 10 : 0 };
+        const ringOrt = a <= sp.r50 ? 50 : a <= sp.r25 ? 25 : a <= sp.r10 ? 10 : 0;
+        const { ring, flare } = landungLesen(nachher - schau.zug, ringOrt, Math.abs(s.vb || 0) / 10);
+        state.landung = { dx, ring, flare };
         j.z = 0;
-        landungZeigen(state.landung.ring, Math.abs(s.vb || 0) / 10 < WEICH ? 25 : Math.abs(s.vb || 0) / 10 < HART ? 10 : -10);
+        landungZeigen(ring, flare);
       }
       if (FEHLER.has(neu)) {
-        const grund = neu === "platsch" ? "Ins Wasser!" : neu === "baum" ? "Im Baum gelandet!" : neu === "dach" ? "Auf dem Dach gelandet!"
-          : alt === "frei" && j.z < sp.hMin - 9 ? "Nicht gezogen!" : alt === "frei" && j.z < sp.hMin ? "Zu tief gezogen!" : "Getroffen!";
+        let grund = neu === "platsch" ? "Ins Wasser!" : neu === "baum" ? "Im Baum gelandet!" : neu === "dach" ? "Auf dem Dach gelandet!" : "";
+        if (neu === "reserve") {
+          const was = reserveGrund(alt, s.t);
+          if (was && typeof was === "object") {
+            // Getroffen: wie treffer(), ohne dass die Runde dort etwas zählt.
+            was.getroffen = true;
+            if (was.art === "voegel") federn(j.x, j.y, j.z, 18);
+            j.trudelW = (Math.random() < 0.5 ? -1 : 1) * 9;
+            grund = TREFFER_GRUND[was.art];
+          } else grund = was || "Getroffen!";
+          state.grund = grund;
+        }
         j.auf = neu === "reserve" ? 0 : 1;
         fehlerZeigen(neu, grund);
       }
@@ -4219,13 +4311,18 @@
       state.tSchirm += dt;
       if (lage.teil === 9 && !state.flare) state.flare = { t0: state.tSchirm, v0: V_SINK };
     }
-    if (neu === "reserve") j.reserve = clamp(j.reserve + dt / 0.5, 0, 1);
-    if (neu !== "flugzeug") {
-      j.x = sp.x0 + s.a / 10;
-      j.z = Math.max(0, s.b / 10);
-      j.vx = (s.va || 0) / 10;
-      j.vz = Math.max(0, -(s.vb || 0) / 10);
-    } else if (state.flugzeug) {
+    if (neu === "reserve") {
+      j.reserve = clamp(j.reserve + dt / 0.5, 0, 1);
+      j.trudelW = (j.trudelW || 0) * Math.exp(-dt / 0.8);
+      j.trudel += j.trudelW * dt;
+      // Unten: Staub, und es rüttelt – wie im Spiel.
+      if (j.z <= 0 && !schau.unten) {
+        schau.unten = true;
+        staub(j.x, j.y, 16);
+        state.stoss = 0.6;
+      }
+    }
+    if (neu === "flugzeug" && state.flugzeug) {
       j.x = state.flugzeug.x + 1.15;
       j.y = state.flugzeug.y + 1.75;
     }

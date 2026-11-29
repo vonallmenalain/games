@@ -269,6 +269,8 @@
   let stepTimer = null;
   let gegner = null;
   let zuschauer = null;
+  // Was die Wiedergabe sich merkt (zuschauenTakt).
+  let schau = { erst: true, schluss: false, wand: 0 };
   let brummen = null;
   let wind = null;
   let tippRinge = null;
@@ -2614,11 +2616,17 @@
   function umpolen() {
     const k = state.kugel;
     k.p = -k.p;
-    k.puls = 1;
     state.umpolungen += 1;
+    umpolenZeigen();
+    kids()?.vibrate?.(6);
+  }
+
+  // Wie das Umpolen klingt und aussieht – im Spiel und beim Zuschauen.
+  function umpolenZeigen() {
+    const k = state.kugel;
+    k.puls = 1;
     klang()?.ton?.("polwechsel.umpolen", { hoehe: k.p > 0 ? 1.08 : 0.92 });
     teile(k.p > 0 ? "rot" : "blau", k.x, k.y, 7, 0.7);
-    kids()?.vibrate?.(6);
   }
 
   // Sie schlägt an eine Wand: ein Klack, Funken an der Stelle.
@@ -2637,6 +2645,12 @@
   function sturz(o, nurBild = false) {
     if (state.schritt === "sturz") return;
     const k = state.kugel;
+    // In die Aufzeichnung: der Ort, an dem es geschah (dort findet die
+    // Wiedergabe, woran, warumAm). Danach steht sie still, bis die Tafel
+    // kommt.
+    if (state.phase === "spiel") {
+      gegner?.takt(state.punkte, { a: Math.round(k.x * 10), b: Math.round(k.y), c: (k.p > 0 ? 1 : 0) + 2 * state.umpolungen });
+    }
     state.schritt = "sturz";
     const art = o?.art === "stachel" ? "stachel" : "sperre";
     const v = tempoBei(Math.max(0.5, state.t));
@@ -2656,7 +2670,7 @@
     kids()?.vibrate?.([30, 40, 70]);
     teile("funke", k.x, k.y + (art === "sperre" ? R : 0), 26, 2.2);
     teile(k.p > 0 ? "rot" : "blau", k.x, k.y, 12, 1.4);
-    if (nurBild) return;
+    if (nurBild || state.phase === "zuschauen") return;
     stepTimer = window.setTimeout(finish, ruhig() ? 900 : STURZ_MS);
   }
 
@@ -2681,7 +2695,7 @@
     const sp = state.sperren;
     while (state.naechste < sp.length && sp[state.naechste].y1 < k.y - R) {
       const s = sp[state.naechste];
-      if (state.phase === "spiel" && state.naechsteNah < 1.1) {
+      if ((state.phase === "spiel" || state.phase === "zuschauen") && state.naechsteNah < 1.1) {
         state.knappe += 1;
         schrift("Knapp!", "#ffe08a", 34);
         klang()?.ton?.("polwechsel.funken", { laut: 0.6 });
@@ -2747,6 +2761,7 @@
     state.phase = "zuschauen";
     state.schritt = "fall";
     state.strom = 1;
+    schau = { erst: true, schluss: false, wand: 0 };
     shell.setPhase("play");
     zuschauer.los();
     klangAn();
@@ -2765,6 +2780,27 @@
     return s || { art: "sperre", luecke: 0 };
   }
 
+  // Wie schnell sie an die Wand schlug: aus den Proben vor dem Anschlag, mit
+  // ihrer Beschleunigung bis an die Wand (die Kurve durch die Proben bremst
+  // dort – geist.js, steigung). Proben sind TAKT_MS auseinander.
+  function anschlagTempo(t, seite) {
+    const lauf = zuschauer.lauf;
+    const T = window.LernappGeist?.TAKT_MS || 33;
+    if (!lauf?.ort) return 0;
+    const x = (i) => lauf.ort(i * T).a / 10;
+    let j = Math.floor(t / T) + 1;
+    while (j > 3 && x(j - 1) * seite >= XW - 0.05) j -= 1;
+    if (j < 3 || x(j) * seite < XW - 0.05) return 0;
+    const h = T / 1000;
+    const x1 = x(j - 1) * seite;
+    const x2 = x(j - 2) * seite;
+    const x3 = x(j - 3) * seite;
+    const v = (3 * x1 - 4 * x2 + x3) / (2 * h);
+    const a = (x1 - 2 * x2 + x3) / (h * h);
+    if (v <= 0) return 0;
+    return Math.sqrt(Math.max(0, v * v + 2 * Math.max(0, a) * (XW - x1)));
+  }
+
   // Die Kugel steht, wo die Aufzeichnung sie hat (a: quer in Zehnteln, b:
   // die Tiefe, c: die Polung im untersten Bit, darüber wie oft umgepolt).
   function zuschauenTakt(dt) {
@@ -2772,19 +2808,33 @@
     if (!s) return;
     const k = state.kugel;
     if (state.schritt !== "sturz") {
+      // Die erste Probe kennt den Ort noch nicht (geist.js schreibt sie beim
+      // Start ohne): Dort beginnt nur der Fall.
+      const erst = schau.erst || s.t < 70;
+      schau.erst = false;
+      // An der letzten Probe ist der Lauf zu Ende (geist.js, stillAb): Dort
+      // steht ab Dezember 2026 der Ort des Sturzes.
+      const lauf = zuschauer.lauf;
+      schau.schluss = Boolean(lauf && lauf.stillAb < lauf.dauer && s.t >= lauf.stillAb - 20);
       k.x = clamp(s.a / 10, -XW, XW);
       k.y = Math.max(0, s.b);
       state.t = k.y > 0.5 ? Math.max(state.t, tBei(k.y)) : state.t;
       const c = Math.max(0, Math.round(s.c));
       const p = (c & 1) ? 1 : -1;
       const wie = c >> 1;
+      k.p = p;
       if (wie > state.umpolungen) {
         state.umpolungen = wie;
-        k.p = p;
-        k.puls = 1;
-        klang()?.ton?.("polwechsel.umpolen", { hoehe: p > 0 ? 1.08 : 0.92, laut: 0.7 });
+        if (!erst) umpolenZeigen();
       }
-      k.p = p;
+      // An die Wand geschlagen: wie im Spiel, wenn schneller als 45.
+      const wand = k.x <= -XW + 0.05 ? -1 : k.x >= XW - 0.05 ? 1 : 0;
+      if (wand && wand !== schau.wand && !erst) {
+        const tempo = anschlagTempo(s.t, wand);
+        if (tempo > 45) anschlag(tempo);
+      }
+      schau.wand = wand;
+      if (!schau.schluss) knappPruefen();
       const punkte = Math.max(0, Math.floor(s.punkte));
       if (punkte !== state.punkte) {
         state.punkte = punkte;
@@ -2836,6 +2886,19 @@
     }
   }
 
+  // Klebt sie an einer Wand, die sie anzieht, schleift sie: Funken.
+  function schleifen(dt) {
+    const k = state.kugel;
+    const r = reiheBei(state.t);
+    const seite = k.x <= -XW + 0.01 ? -1 : k.x >= XW - 0.01 ? 1 : 0;
+    if (seite && !ruhig()) {
+      const c = farbe(r, seite, state.t);
+      if (c && c !== k.p && Math.random() < dt * (8 + tempoBei(state.t) * 0.12)) {
+        teile("glut", seite * HALB, k.y - R * 0.3, 1, 0.5, -seite);
+      }
+    }
+  }
+
   function takt(dt, strecke = dt) {
     state.zeit += dt;
     const k = state.kugel;
@@ -2847,22 +2910,19 @@
 
     if (state.phase === "zuschauen") {
       zuschauenTakt(dt);
-      if (state.schritt !== "sturz") ereignisse();
+      // Wie im Spiel: Nach dem Sturz – und schon an seinem Ort, der letzten
+      // Probe – wird nichts mehr angesagt.
+      if (state.schritt !== "sturz" && !schau.schluss) {
+        ereignisse();
+        schleifen(dt);
+      }
     } else if (state.schritt === "sturz") {
       sturzTakt(dt);
     } else if (state.phase === "spiel") {
       if (strecke > 0) physik(strecke);
       if (state.schritt !== "sturz") {
         ereignisse();
-        // Klebt sie an einer Wand, die sie anzieht, schleift sie: Funken.
-        const r = reiheBei(state.t);
-        const seite = k.x <= -XW + 0.01 ? -1 : k.x >= XW - 0.01 ? 1 : 0;
-        if (seite && !ruhig()) {
-          const c = farbe(r, seite, state.t);
-          if (c && c !== k.p && Math.random() < dt * (8 + tempoBei(state.t) * 0.12)) {
-            teile("glut", seite * HALB, k.y - R * 0.3, 1, 0.5, -seite);
-          }
-        }
+        schleifen(dt);
       }
       klangStellen();
     }

@@ -1686,6 +1686,9 @@
     }
     const meter = Math.max(0, Math.floor(s.punkte));
     if (meter !== state.meter) {
+      // Alle hundert Meter ein Zeichen, wie im Spiel (zaehle) – nicht, wenn
+      // man live mitten hineinkommt.
+      if (state.schritt === "fahrt" && meter - state.meter < 20 && Math.floor(meter / 100) > Math.floor(state.meter / 100)) schrift(`${Math.floor(meter / 100) * 100} m`, "#5fe6dc", 1);
       state.meter = meter;
       state.punkte = meter;
       shell.setCount(meter);

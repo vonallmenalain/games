@@ -307,6 +307,8 @@
   let stepTimer = null;
   let gegner = null;
   let zuschauer = null;
+  // Was die Wiedergabe sich merkt (zuschauenTakt).
+  let schau = { erst: true };
   let morgen = null;
   let wind = null;
   let schritte = null;
@@ -6779,9 +6781,15 @@
     }
     abheben(r, state.t);
     state.spruenge += 1;
+    absprungZeigen();
+    kids()?.vibrate?.(6);
+  }
+
+  // Wie der Absprung klingt und aussieht – im Spiel und beim Zuschauen.
+  function absprungZeigen() {
+    const r = state.laeuferin;
     klang()?.ton?.("spiegelsee.sprung", { laut: 0.8 });
     klang()?.ton?.("spiegelsee.tauchen", { laut: 0.45, hoehe: 0.8 });
-    kids()?.vibrate?.(6);
     teile("staub", r.x - 4, r.A + 0.5, 4, 0.7, -10);
     // Das Spiegelbild taucht: Tropfen an der Wasserlinie, ein Ring.
     teile("tropfen", r.x, -UFER, 5, 1, 20, true);
@@ -6812,6 +6820,12 @@
   function sturz(o, nurBild = false) {
     if (state.schritt === "sturz") return;
     const r = state.laeuferin;
+    // In die Aufzeichnung: der Ort, an dem es geschah (dort findet die
+    // Wiedergabe, woran, warumAm). Danach steht sie still, bis die Tafel
+    // kommt.
+    if (state.phase === "spiel") {
+      gegner?.takt(state.punkte, { a: Math.round(r.x), b: Math.round(r.A * 10), c: codeC() });
+    }
     state.schritt = "sturz";
     const v = tempoBei(Math.max(0, state.t));
     const warum = sturzArt(o);
@@ -6844,7 +6858,7 @@
       teile("stein", r.x + 6, r.A + 2, 6, 1.2, 12);
     }
     kids()?.vibrate?.([30, 40, 70]);
-    if (nurBild) return;
+    if (nurBild || state.phase === "zuschauen") return;
     stepTimer = window.setTimeout(finish, ruhig() ? 900 : STURZ_MS);
   }
 
@@ -6951,6 +6965,7 @@
     state.phase = "zuschauen";
     state.schritt = "lauf";
     state.t = 0;
+    schau = { erst: true };
     shell.setPhase("play");
     zuschauer.los();
     klangAn();
@@ -6987,25 +7002,32 @@
       const c = Math.max(0, Math.round(st.c));
       const fliegt = (c & 1) === 1;
       const zahl = c >> 2;
-      if (fliegt && r.sprung === null) {
-        r.sprung = state.t;
-        r.absprung = state.t;
-        state.spruenge = zahl;
-        klang()?.ton?.("spiegelsee.sprung", { laut: 0.6 });
-        teile("tropfen", x, -UFER, 5, 1, 20, true);
-        ring(x + 6, 18, 0.8);
-      }
-      if (!fliegt && r.sprung !== null) {
+      // Die erste Probe kennt den Ort noch nicht (geist.js schreibt sie beim
+      // Start ohne): Dort beginnt nur der Lauf.
+      const erst = schau.erst || st.t < 70;
+      schau.erst = false;
+      // An der letzten Probe ist der Lauf zu Ende (geist.js, stillAb): Dort
+      // steht ab Dezember 2026 der Ort des Sturzes.
+      const lauf = zuschauer.lauf;
+      schau.schluss = Boolean(lauf && lauf.stillAb < lauf.dauer && st.t >= lauf.stillAb - 20);
+      // Gelandet und gleich wieder gesprungen, schneller als eine Probe:
+      // Dann bleibt Bit 0 stehen, aber die Zahl der Sprünge steigt.
+      const neuerSprung = zahl > state.spruenge;
+      const landet = r.sprung !== null && (!fliegt || neuerSprung);
+      if (landet) {
         r.sprung = null;
         r.landung = state.t;
-        state.stauch = 1;
-        ring(x, 30, 1.2);
-        teile("staub", x - 4, bodenBei(x) + 0.5, 5, 0.9, -14);
+        if (!erst) landen(state.t);
       }
       r.x = x;
       const G = bodenBei(x);
       r.A = fliegt ? Math.max(G - 30, st.b / 10) : G;
       r.y = r.A - G;
+      if (fliegt && r.sprung === null) {
+        abheben(r, state.t);
+        if (!erst) absprungZeigen();
+      }
+      state.spruenge = Math.max(state.spruenge, zahl);
       const punkte = Math.max(0, Math.floor(st.punkte));
       if (punkte !== state.punkte) {
         state.punkte = punkte;
@@ -7132,7 +7154,9 @@
 
     if (state.phase === "zuschauen") {
       zuschauenTakt(dt);
-      abschnittPruefen();
+      // Wie im Spiel: Nach dem Sturz – und schon an seinem Ort, der letzten
+      // Probe – wird nichts mehr angesagt.
+      if (state.schritt !== "sturz" && !schau.schluss) abschnittPruefen();
       ereignisse();
     } else if (state.schritt === "sturz") {
       sturzTakt(dt);

@@ -744,26 +744,33 @@
     state.beruehrt += 1;
     const hart = quer > HART;
     if (hart) state.schlaege += 1;
-    if (state.phase === "spiel") {
-      state.stoss = Math.min(1, state.stoss + (hart ? 0.8 : 0.35));
-      if (hart) state.blitz = 1;
-      funken(seite, hart ? 26 : 10);
-      ton("eiskanal.bande", { laut: hart ? 1.1 : 0.6 }, 140);
-      kids()?.vibrate?.(hart ? [24, 30, 24] : 12);
-      if (hart && state.schlaege < SCHLAEGE) {
-        karte(state.schlaege === SCHLAEGE - 1 ? "Letzte Warnung" : "Bande!", `${state.schlaege} von ${SCHLAEGE} harten Schlägen`, "#ff9a7a", 1.5);
-      }
-    }
+    if (state.phase === "spiel") schlagZeigen(hart, seite, true);
     if (hart && state.schlaege >= SCHLAEGE) sturz("bande", seite);
+  }
+
+  // Was man vom Schlag sieht und hört – im Spiel und beim Zuschauen. Dort
+  // ist nicht immer sicher, ob er hart war (hart null: dazwischen), und dann
+  // auch nicht, der wievielte harte es ist (zaehlt).
+  function schlagZeigen(hart, seite, zaehlt) {
+    state.stoss = Math.min(1, state.stoss + (hart ? 0.8 : 0.35));
+    if (hart) state.blitz = 1;
+    funken(seite, hart ? 26 : 10);
+    ton("eiskanal.bande", { laut: hart ? 1.1 : hart === false ? 0.6 : 0.85 }, 140);
+    if (state.phase === "spiel") kids()?.vibrate?.(hart ? [24, 30, 24] : 12);
+    if (hart && zaehlt && state.schlaege < SCHLAEGE) {
+      karte(state.schlaege === SCHLAEGE - 1 ? "Letzte Warnung" : "Bande!", `${state.schlaege} von ${SCHLAEGE} harten Schlägen`, "#ff9a7a", 1.5);
+    }
   }
 
   // Ein Tor mit Zwischenzeit: gegen die eigene beste Fahrt.
   function tor(nr) {
     state.tore[nr] = state.fahrzeit;
     state.torNr = nr + 1;
-    if (state.phase !== "spiel") return;
-    const alt = vergleich?.tore?.[nr] || 0;
+    if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
     const zeitText = `${state.fahrzeit.toFixed(2)} s`;
+    // Beim Zuschauen ohne Vergleich: Die eigene beste Fahrt (merkeZeiten)
+    // ist nicht die des Fahrers.
+    const alt = state.phase === "spiel" ? vergleich?.tore?.[nr] || 0 : 0;
     if (alt > 0) {
       const d = state.fahrzeit - alt;
       karte(`${d <= 0 ? "−" : "+"}${Math.abs(d).toFixed(2)}`, `${nr + 1}. Zwischenzeit · ${zeitText}`, d <= 0 ? "#7dffa8" : "#ff8f7a", 2.2);
@@ -782,6 +789,13 @@
     state.zielzeit = state.fahrzeit;
     state.s = Math.max(state.s, LAENGE);
     state.lenk = 0;
+    if (state.phase === "zuschauen") {
+      // Der Bonus steht in der Aufzeichnung: in ihrer letzten Punktzahl.
+      state.bonus = Math.max(0, Math.floor(zuschauer.lauf.wert(zuschauer.lauf.dauer)) - Math.floor(LAENGE / METER_JE_PUNKT));
+      karte(`${state.zielzeit.toFixed(2)} s`, `Im Ziel · Zeitbonus +${state.bonus}`, "#ffd76a", 3.2);
+      klang()?.ton?.("meilenstein");
+      return;
+    }
     if (state.phase !== "spiel") return;
     state.bonus = bonusFuer(state.zielzeit);
     state.punkte = Math.floor(LAENGE / METER_JE_PUNKT) + state.bonus;
@@ -802,14 +816,20 @@
     state.sturzSeite = seite;
     state.lenk = 0;
     kulisseAus();
-    if (state.phase !== "spiel") return;
+    if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
     state.stoss = 1;
     state.blitz = 1;
     funken(seite, 34);
     karte(ursache === "lippe" ? "Über die Lippe!" : "Gekippt!", ursache === "lippe" ? "Zu hoch in der Steilwand" : "Der dritte harte Bandenschlag", "#ff9a7a", 2.2);
     ton("eiskanal.sturz", { laut: 1 }, 400);
-    kids()?.vibrate?.([30, 40, 60]);
+    if (state.phase === "spiel") kids()?.vibrate?.([30, 40, 60]);
   }
+
+  // In der Aufzeichnung steht ab dem Sturz statt des Tempos, woran er
+  // stürzte (ab Dezember 2026): STURZ_C + Platz in STURZ_ART. So schnell
+  // fährt kein Bob (km/h).
+  const STURZ_C = 1000;
+  const STURZ_ART = ["lippe", "bande"];
 
   // Nach Ziel oder Sturz: ausrollen. Im Ziel bremst der Auslauf bergauf, und
   // der Bob gleitet zur Mitte; beim Sturz rutscht er noch ein Stück.
@@ -3156,7 +3176,8 @@
           shell.setCount(punkte);
         }
       }
-      gegner?.takt(state.punkte, { a: Math.round(state.s * 10), b: Math.round(state.q * 100), c: Math.round(state.v * 3.6) });
+      const c = state.schritt === "sturz" ? STURZ_C + Math.max(0, STURZ_ART.indexOf(state.ursache)) : Math.round(state.v * 3.6);
+      gegner?.takt(state.punkte, { a: Math.round(state.s * 10), b: Math.round(state.q * 100), c });
       // Erst ausrollen lassen: den Sturz, die Fahrt durchs Ziel. (Neu
       // gerechnet – der Schritt kann eben erst begonnen haben.)
       const dauer = state.zeit - state.schrittZeit;
@@ -3187,41 +3208,134 @@
     state.phase = "zuschauen";
     state.schritt = "fahrt";
     state.schrittZeit = state.zeit;
+    Object.assign(schau, { anWand: false, sicher: true, t: 0 });
     shell.setPhase("play");
     zuschauer.los();
     kulisseAn();
   }
 
+  // Was das Zuschauen von Bild zu Bild weiss: ob der Bob gerade an der Wand
+  // ist, und ob jeder harte Schlag bisher sicher erkannt war (sonst steht
+  // nicht da, der wievielte es ist).
+  const schau = { anWand: false, sicher: true, t: 0 };
+  const PROBE_MS = 33; // so dicht liegen die Proben (geist.js, TAKT_MS)
+
+  // Ein Schlag an die Bande, aus der Aufzeichnung: Das Tempo fällt auf
+  // einmal – von einer Probe zur nächsten – um BANDE_FEST + BANDE_JE × quer
+  // (schlag); ab HART ist es ein harter. Sonst bremst nichts so jäh (auch
+  // Schleifen nicht): dann kein Schlag (null). Gesucht kurz vor bis kurz
+  // nach dem Augenblick an der Wand – ruckelte das Gerät damals, liegen die
+  // Bilder weit auseinander, und das Tempo springt in der Aufzeichnung
+  // schon in der Mitte zwischen ihnen.
+  function schlagLesen(t) {
+    const lauf = zuschauer.lauf;
+    let weg = 0;
+    let vor = 0;
+    let bei = t;
+    let c = lauf.ort(Math.max(0, t - 7 * PROBE_MS)).c;
+    for (let ms = t - 6 * PROBE_MS; ms <= t + 400; ms += PROBE_MS) {
+      const n = lauf.ort(Math.max(0, ms)).c;
+      // Gleich danach gekippt (STURZ_C): Das war der dritte harte Schlag.
+      if (n >= STURZ_C) return STURZ_ART[Math.round(n) - STURZ_C] === "bande" ? { hart: true, bei: ms } : null;
+      if (c > 0 && (c - n) / c > weg) { weg = (c - n) / c; vor = c; bei = ms; }
+      c = n;
+    }
+    // Das Tempo steht auf 1 km/h gerundet, dazu Hang und Fahrtwind.
+    const genau = 2 / Math.max(1, vor) + 0.005;
+    if (weg < Math.max(0.045, BANDE_FEST + BANDE_JE * SANFT - genau)) return null;
+    const grenze = BANDE_FEST + BANDE_JE * HART;
+    return { hart: weg > grenze + genau ? true : weg < grenze - genau ? false : null, bei };
+  }
+
+  // Ein Sturz in einem Lauf von vor Dezember 2026 (ohne STURZ_C): Nach dem
+  // dritten harten Schlag rutscht der Bob und wird stetig langsamer (22 m/s²,
+  // ausrollen) – schneller, als ihn in der Fahrt je etwas bremst (gut 3 m/s²).
+  // Gemessen ab kurz nach dem Schlag (bei), der selbst schon Tempo kostet.
+  function rutschtAb(bei) {
+    const lauf = zuschauer.lauf;
+    if (bei + 9 * PROBE_MS > lauf.dauer) return false;
+    const a = lauf.ort(bei + 2 * PROBE_MS).c;
+    const b = lauf.ort(bei + 8 * PROBE_MS).c;
+    return a < STURZ_C && b < STURZ_C && a - b >= 8;
+  }
+
+  // An der Wand, Probe für Probe seit dem letzten Bild (ein Schlag dauert
+  // nur einen Augenblick – er soll nicht zwischen zwei Bildern verloren gehen).
+  // Gibt zurück, woran er dabei stürzte, oder "".
+  function wandLesen(tVor, t) {
+    const lauf = zuschauer.lauf;
+    for (let ms = (Math.floor(tVor / PROBE_MS) + 1) * PROBE_MS, n = 0; ms <= t && n < 30; ms += PROBE_MS, n += 1) {
+      const o = lauf.ort(ms);
+      const q = o.b / 100;
+      const seite = Math.sign(q) || 1;
+      if (o.c >= STURZ_C) {
+        // Gekippt (STURZ_C): Das war der dritte harte Schlag.
+        if (STURZ_ART[Math.round(o.c) - STURZ_C] === "bande" && !schau.anWand) {
+          state.schlaege = Math.max(state.schlaege, SCHLAEGE);
+          schlagZeigen(true, seite, false);
+        }
+        schau.anWand = true;
+        return "";
+      }
+      const b = bahnBei(o.a / 10);
+      const lippe = (seite < 0 ? b.wl : b.wr) > BANDE + STEIL;
+      // In der Steilwand bis an die Lippe: Dort kippt er hinaus – und bleibt
+      // oben, statt zurückzuschwingen (oder wird stetig langsamer, ausrollen).
+      if (lippe && Math.abs(q) >= 0.995 && ms + 6 * PROBE_MS <= lauf.dauer) {
+        const spaeter = lauf.ort(ms + 5 * PROBE_MS);
+        if (Math.abs(spaeter.b) >= 98 || o.c - spaeter.c >= 5) return "lippe";
+      }
+      // Einmal je Mal an der Wand: Erst wer wieder weg ist (unter 0,9), kommt neu an.
+      if (Math.abs(q) < 0.9) schau.anWand = false;
+      if (Math.abs(q) > 0.95 && !schau.anWand && !lippe && o.a > 50) {
+        schau.anWand = true;
+        const schlag = schlagLesen(ms);
+        if (schlag) {
+          if (schlag.hart) state.schlaege += 1;
+          if (schlag.hart === null) schau.sicher = false;
+          schlagZeigen(schlag.hart, seite, schau.sicher);
+          // Der dritte harte Schlag kippt ihn – sicher gezählt, oder er
+          // rutscht danach, wie nur ein gekippter Bob rutscht.
+          if ((schlag.hart && schau.sicher && state.schlaege >= SCHLAEGE) || (schlag.hart !== false && rutschtAb(schlag.bei))) return "bande";
+        }
+      }
+    }
+    return "";
+  }
+
   function zuschauenTakt(dt) {
     const s = zuschauer.stand();
     if (!s) return;
-    if (state.schritt === "fahrt") {
+    if (state.schritt === "fahrt" && s.t >= 2 * PROBE_MS) {
       const sVor = state.s;
       const qVor = state.q;
       state.s = Math.max(state.s, Math.min(LAENGE + 2, s.a / 10));
-      state.q = clamp(s.b / 100, -1, 1);
+      const roh = s.b / 100;
+      state.q = clamp(roh, -1, 1);
       state.phi = phiAus(state.s, state.q);
       state.w = dt > 0 ? (state.phi - phiAus(sVor, qVor)) / dt : 0;
-      state.v = Math.max(0, (s.c || 0) / 3.6);
+      const code = s.c >= STURZ_C ? STURZ_ART[Math.round(s.c) - STURZ_C] || "bande" : "";
+      if (!code) state.v = Math.max(0, (s.c || 0) / 3.6);
       // Die Lenkung steht nicht in der Aufzeichnung: Die Haube folgt dem,
       // wohin der Bob gerade wandert.
       state.e += (clamp(state.w * 0.8, -1, 1) - state.e) * (1 - Math.exp(-dt / 0.2));
       if (state.s > 0) state.fahrzeit += dt;
       state.meter = Math.max(0, Math.floor(state.s));
-      // An der Bande sprühen wieder Funken.
-      if (Math.abs(state.q) > 0.985 && Math.abs(qVor) <= 0.985 && state.s > 5) {
-        const b = bahnBei(state.s);
-        if ((state.q < 0 ? b.wl : b.wr) <= BANDE + STEIL) { funken(Math.sign(state.q), 12); state.stoss = Math.min(1, state.stoss + 0.4); }
-      }
+      const seite = Math.sign(roh) || 1;
+      const wand = wandLesen(schau.t, s.t);
+      schau.t = s.t;
       while (state.torNr < TORE.length && state.s >= TORE[state.torNr]) tor(state.torNr);
-      if (state.s >= LAENGE) {
+      if (code || wand) {
+        // Hier ist er gestürzt (sturz schrieb es in die Aufzeichnung, oder
+        // die Wand und das Tempo sagen es).
+        sturz(code || wand, seite);
+      } else if (state.s >= LAENGE) {
         state.zielzeit = state.fahrzeit;
         ziel();
       } else if (zuschauer.fertig?.()) {
         // Die Aufzeichnung endet vor dem Ziel: Dort ist er gestürzt.
         const b = bahnBei(state.s);
-        const grenze = state.q < 0 ? b.wl : b.wr;
-        sturz(grenze > BANDE + STEIL && Math.abs(state.q) > 0.9 ? "lippe" : "bande", Math.sign(state.q) || 1);
+        sturz((seite < 0 ? b.wl : b.wr) > BANDE + STEIL && Math.abs(state.q) > 0.9 ? "lippe" : "bande", seite);
       }
     }
     const punkte = Math.max(0, Math.floor(s.punkte));

@@ -3284,6 +3284,8 @@
     schrift(GRUENDE[grund]?.bild || "", f.x + 20, f.y + 48, "#ffd6a0", 22);
     klaengeAus();
     rissKlang(grund);
+    // Beim Zuschauen nur das Bild – die Tafel kommt von geist.js.
+    if (state.phase === "zuschauen") return;
     kids()?.vibrate?.([30, 40, 60]);
     stepTimer = window.setTimeout(finish, 1100);
   }
@@ -3325,7 +3327,7 @@
         glanz(f.x, f.y + 12, Math.min(3, state.serie));
         // Sauber: die Harfe – nur der erste in Folge, danach nicht jedes Mal.
         if (state.serie === 1) klang()?.ton("perfekt");
-        kids()?.vibrate?.(10);
+        if (state.phase === "spiel") kids()?.vibrate?.(10);
       } else {
         state.serie = 0;
       }
@@ -3341,7 +3343,7 @@
       } else if (f.vx < -T * 0.12 && w < 0) {
         state.windZeit = state.zeit;
         schrift("Gegenwind!", f.x - 10, f.y + 56, "#b8ccff", 16);
-        kids()?.vibrate?.(8);
+        if (state.phase === "spiel") kids()?.vibrate?.(8);
       }
     }
   }
@@ -3481,18 +3483,34 @@
     klaengeAn();
   }
 
+  // Der Sturz beim Zuschauen: wie schnell er eben noch fiel, und ob er schon
+  // am Boden liegt.
+  const sturz = { fiel: 0, liegt: false };
+
   function zuschauenTakt(dt) {
     const s = zuschauer.stand();
     if (!s) return;
+    // weiter() in jedem Bild – auch nach dem Riss (geist.js, Tafel).
+    const weiter = zuschauer.weiter();
     const f = state.f;
     if (state.schritt === "crash") {
-      stuerzen(dt);
-      if (!zuschauer.weiter()) klaengeAus();
+      // Der Sturz ist aufgezeichnet: Der Ballon fällt, wo er damals fiel,
+      // die Hülle sinkt zur Seite, und wo er hart aufschlägt, staubt es.
+      f.x = START.x + s.a;
+      f.y = s.b;
+      state.neig += (state.rissSeite * 0.5 - state.neig) * dt * 2;
+      state.flamme = 0;
+      const boden = roh(f.x) + KORB.unten - 1;
+      if (!sturz.liegt && sturz.fiel < -60 && f.y < boden + 1.5) {
+        sturz.liegt = true;
+        staub(f.x, boden - KORB.unten);
+      }
+      sturz.fiel = Math.min(sturz.fiel, Number.isFinite(s.vb) ? s.vb : 0);
       return;
     }
     state.schritt = "fahrt";
     state.uhr += dt;
-    const vorher = f.vx;
+    sturz.fiel = f.vy;
     f.x = START.x + s.a;
     f.y = s.b;
     f.vx = Number.isFinite(s.va) ? s.va : f.vx;
@@ -3502,31 +3520,41 @@
     state.hitze = clamp((c % 100) / 99, 0, 1);
     state.flamme = brennt ? Math.min(1, state.flamme + dt * 14) : Math.max(0, state.flamme - dt * 10);
     if (brennt && Math.random() < dt * 8) funken(f.x, f.y - 6);
-    pendeln(dt > 0 ? ((f.vx - vorher) / dt) * 0.3 : 0, dt);
+    // Die Hülle schaukelt wie im Spiel: Der Wind zieht, der Korb bleibt zurück.
+    pendeln((windBei(f.x, f.y + MESS, state.uhr) - f.vx) * MITNAHME, dt);
     state.weit = Math.max(state.weit, f.x);
     state.front.x = Math.max(state.front.x + frontTempo() * dt, f.x - FRONT_MAX);
     state.an += (anZiel() - state.an) * Math.min(1, dt * 1.1);
     const meter = Math.max(0, Math.floor(s.punkte));
     if (meter !== state.meter) {
+      if (Math.floor(meter / 100) > Math.floor(state.meter / 100)) {
+        schrift(`${Math.floor(meter / 100) * 100} m`, f.x + 40, f.y + 36, "#ffffff", 16);
+      }
       state.meter = meter;
       state.punkte = meter;
       shell.setCount(meter);
     }
-    // Am Ende der Fahrt: die Hülle reisst, wie damals – im Bild und im Ohr.
-    if (zuschauer.fertig?.()) {
-      const p = pruefen();
-      state.schritt = "crash";
-      state.crashZeit = state.zeit;
-      state.stoss = 0.6;
-      state.rissSeite = p.x >= f.x ? 1 : -1;
-      f.vy = Math.min(f.vy, 0);
-      zerreissen(f.x, f.y + 4);
-      klaengeAus();
-      rissKlang(p.grund);
-    } else {
-      klaengeStellen(brennt);
+    // Was er berührt, prüft das Zuschauen wie das Spiel: Dort reisst die
+    // Hülle, im selben Augenblick wie damals – danach stürzt er, wie es
+    // aufgezeichnet ist. Kam bis zum Schluss nichts, reisst sie dort. (Die
+    // erste Probe einer Aufzeichnung liegt noch bei null, geist.js nimmt sie
+    // vor dem ersten Bild: Dort trifft er nichts.)
+    const p = pruefen();
+    const trifft = Boolean(p.grund) && s.t > 40;
+    if (trifft || (!zuschauer.live && (!weiter || zuschauer.fertig()))) {
+      sturz.liegt = false;
+      sturz.fiel = Math.min(sturz.fiel, f.vy);
+      crash(trifft ? p.grund : "", trifft ? p.x : f.x, trifft ? p.y : f.y);
+      return;
     }
-    if (!zuschauer.weiter()) klaengeAus();
+    if (p.knapp < 5 && s.t > 40 && state.zeit - state.knappZeit > 1.3) {
+      state.knappZeit = state.zeit;
+      state.zeitlupe = 1;
+      schrift("knapp!", f.x + 10, f.y + 52, "#fff1a8", 17);
+    }
+    windErleben();
+    klaengeStellen(brennt);
+    if (!weiter) klaengeAus();
   }
 
   // Die Runde beginnt: mit dem ersten Druck – oder im Live-Modus zum

@@ -1138,7 +1138,7 @@
     }
     if (!knapp) {
       state.kette = 0;
-      if (state.phase === "spiel") ton("punkt", { laut: 0.45 }, 200);
+      ton("punkt", { laut: 0.45 }, 200);
       return;
     }
     state.kette += 1;
@@ -1147,10 +1147,8 @@
     state.einsturz = Math.max(state.einsturz - bonus, state.z.s - VORSPRUNG_MAX);
     schrift(state.kette > 1 ? `Haarscharf! ×${state.kette}` : "Haarscharf!", "#ffd23f", 24, 1.6);
     schrift(`+${bonus} m Vorsprung`, "#fff3c4", 15, 1.6, 2.5);
-    if (state.phase === "spiel") {
-      ton("perfekt", { laut: 0.8 }, 200);
-      kids()?.vibrate?.([8, 30, 12]);
-    }
+    ton("perfekt", { laut: 0.8 }, 200);
+    if (state.phase === "spiel") kids()?.vibrate?.([8, 30, 12]);
     for (let i = 0; i < 14; i += 1) {
       const w = Math.random() * TAU;
       state.schweben.push({ x: state.z.x + Math.cos(w) * 0.8, y: state.z.y + 1.2 + Math.sin(w) * 0.8, vx: Math.cos(w) * 3, vy: Math.sin(w) * 3 + 1.5, leben: 0.7, max: 0.7 });
@@ -1164,19 +1162,15 @@
     const z = state.z;
     if (vorher === AM_GLEIS && z.modus === IN_LUFT && !z.aus) {
       const i = Math.min(W.n - 1, z.j + 1);
-      if (W.art[i] === LUECKE) {
-        if (state.phase === "spiel") ton("grubenlore.sprung", { laut: 0.8 }, 250);
-      }
+      if (W.art[i] === LUECKE) ton("grubenlore.sprung", { laut: 0.8 }, 250);
     } else if (vorher === IN_LUFT && z.modus === AM_GLEIS && z.vn > 0.6) {
       // Aufgesetzt: Staub und ein Schlag, je härter, desto mehr.
       const hart = clamp(z.vn / V_HART, 0, 1);
       staubWolke(z.x, z.y, 4 + Math.round(hart * 10), 0.6 + hart);
       for (let i = 0; i < 6 + hart * 14; i += 1) funke(z.x + (Math.random() - 0.5) * 1.2, z.y + 0.05, -z.v * 0.3 * Math.random() + (Math.random() - 0.5) * 4, 1 + Math.random() * 4, 0.25 + Math.random() * 0.3);
       state.stoss = Math.max(state.stoss, 0.25 + hart * 0.6);
-      if (state.phase === "spiel") {
-        ton("grubenlore.landung", { laut: 0.5 + hart * 0.7 }, 150);
-        kids()?.vibrate?.(8 + Math.round(hart * 20));
-      }
+      ton("grubenlore.landung", { laut: 0.5 + hart * 0.7 }, 150);
+      if (state.phase === "spiel") kids()?.vibrate?.(8 + Math.round(hart * 20));
       z.vn = 0;
     }
     const h = W.stellen[state.stelleNr];
@@ -1209,7 +1203,7 @@
         staubWolke(st.x, st.y + 0.2, 6, 1.1);
         for (let i = 0; i < 8; i += 1) funke(st.x + (Math.random() - 0.5), st.y + 0.3, (Math.random() - 0.5) * 9, 1 + Math.random() * 3, 0.2 + Math.random() * 0.2);
         state.stoss = Math.max(state.stoss, 0.35 * nah);
-        if (state.phase === "spiel" && nah > 0.15) ton("grubenlore.stampfer", { laut: 0.25 + 0.75 * nah }, 60);
+        if ((state.phase === "spiel" || state.phase === "zuschauen") && nah > 0.15) ton("grubenlore.stampfer", { laut: 0.25 + 0.75 * nah }, 60);
       }
       st.lag = unten;
     }
@@ -1254,15 +1248,18 @@
       funke(z.x, z.y + 0.6, Math.cos(w) * v + vx * 0.3, Math.sin(w) * v + 2, 0.4 + Math.random() * 0.5, 1.4);
     }
     if (GRUND_KURZ[grund]) schrift(GRUND_KURZ[grund], "#ff8a70", 26, 2.2, 3.6);
-    if (state.phase === "spiel") {
-      ton("grubenlore.crash", { laut: 1 });
-      ton("fehler", { verzoegerung: 0.3 }, 300);
-      kids()?.vibrate?.([30, 40, 60]);
-      klRollen?.laut(0);
-      klBremse?.laut(0);
-      stepTimer = window.setTimeout(finish, grund === "schacht" ? 1700 : 1500);
-    }
+    if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
+    ton("grubenlore.crash", { laut: 1 });
+    ton("fehler", { verzoegerung: 0.3 }, 300);
+    klRollen?.laut(0);
+    klBremse?.laut(0);
+    // Beim Zuschauen kommt die Tafel von geist.js, ohne Wertung.
+    if (state.phase !== "spiel") return;
+    kids()?.vibrate?.([30, 40, 60]);
+    stepTimer = window.setTimeout(finish, grund === "schacht" ? 1700 : UNGLUECK_MS);
   }
+  // So lange steht das Bild nach dem Unglück, bis die Runde endet.
+  const UNGLUECK_MS = 1500;
 
   // ---------------------------------------------------------------------------
   // Der Takt
@@ -1396,7 +1393,7 @@
 
     // Ein Glockenschlag, wenn ein Signal vorbeizieht.
     while (state.signalNr < W.signale.length && W.signale[state.signalNr].s <= z.s) {
-      if (state.phase === "spiel" && !state.endet) ton("grubenlore.signal", { laut: 0.45 }, 120);
+      if ((state.phase === "spiel" || state.phase === "zuschauen") && !state.endet) ton("grubenlore.signal", { laut: 0.45 }, 120);
       state.signalNr += 1;
     }
   }
@@ -3256,12 +3253,127 @@
     shell.setPhase("play");
     zuschauer.los();
     kulissenAn();
+    zuVor = { s: 0, t: 0, v: 0 };
+    Object.assign(schau, { verloren: "", ab: 0, gipfel: 0 });
   }
 
+  // Was das Zuschauen von Bild zu Bild weiss: der letzte Weg mit seiner
+  // Zeit und seinem Tempo, ob die Lore im Looping abhob (dann ist der
+  // nächste Aufprall das Ende, wie im Spiel: verloren), wann sie abhob und
+  // wie hoch sie dabei kam.
   let zuVor = { s: 0, t: 0, v: 0 };
+  const schau = { verloren: "", ab: 0, gipfel: 0 };
+  const PROBE_MS = 33; // so dicht liegen die Proben (geist.js, TAKT_MS)
+
+  // Wo die Lore in einer Probe ist: Weg, Höhe über dem Gleis, Ort.
+  function probeLage(o) {
+    const W = state.welt;
+    const weg = clamp((o.a || 0) / 10, 0, sEnde(W) - 1);
+    const hoch = Math.max(0, (o.b || 0) / 10);
+    const p = gleisBei(W, weg, {});
+    return { s: weg, hoch, x: p.x - Math.sin(p.w) * hoch, y: p.y + Math.cos(p.w) * hoch };
+  }
+
+  // Das Tempo am Gleis zur Zeit t: die Steigung einer Parabel durch die
+  // Proben des Wegs ringsum (der Weg steht auf 10 cm genau in der
+  // Aufzeichnung – über ein paar Proben wird daraus ein genaues Tempo, wie
+  // es die Stellen messen: geschafft).
+  function wegTempo(t) {
+    const lauf = zuschauer.lauf;
+    let s0 = 0; let s1 = 0; let s2 = 0; let s3 = 0; let s4 = 0; let y0 = 0; let y1 = 0; let y2 = 0;
+    for (let k = -5; k <= 5; k += 1) {
+      const ms = t + k * PROBE_MS;
+      if (ms < 0 || ms > lauf.dauer) continue;
+      const d = (ms - t) / 1000;
+      const y = lauf.ort(ms).a / 10;
+      s0 += 1; s1 += d; s2 += d * d; s3 += d * d * d; s4 += d * d * d * d;
+      y0 += y; y1 += y * d; y2 += y * d * d;
+    }
+    const det = s0 * (s2 * s4 - s3 * s3) - s1 * (s1 * s4 - s3 * s2) + s2 * (s1 * s3 - s2 * s2);
+    if (s0 < 5 || !det) return null;
+    return (s0 * (y1 * s4 - s3 * y2) - y0 * (s1 * s4 - s3 * s2) + s2 * (s1 * y2 - y1 * s2)) / det;
+  }
+
+  // Wie hart sie aufsetzt: Wie schnell sie in den letzten Proben vor der
+  // Landung dem Gleis näher kam (quer zu ihm, wie vn im Spiel). Ein kleiner
+  // Hüpfer über eine Kuppe steht nur auf 10 cm genau in der Aufzeichnung –
+  // dann sagt es der Bogen: so hoch, so lange in der Luft.
+  function aufsetzTempo(t) {
+    const T = t / 1000 - schau.ab;
+    return Math.max(probenTempo(t), T > 0.05 ? (4 * schau.gipfel) / T : 0);
+  }
+
+  function probenTempo(t) {
+    const lauf = zuschauer.lauf;
+    let nach = null;
+    for (let ms = Math.floor(t / PROBE_MS) * PROBE_MS; ms >= Math.max(0, t - 400); ms -= PROBE_MS) {
+      const b = lauf.ort(ms).b;
+      if (b <= 0) continue;
+      if (nach === null) { nach = b; continue; }
+      return Math.max(0, (b - nach) / 10 / (PROBE_MS / 1000));
+    }
+    return 0;
+  }
+
+  /*
+   * Woran die Lore verunglückte: Die Aufzeichnung endet mit dem letzten Bild
+   * davor (das Spiel schreibt nach dem Unglück nichts mehr). Von dort rechnet
+   * das Zuschauen ein paar Schritte weiter, wie im Spiel (schritt) – mit dem
+   * Ort, dem Tempo und der Lage der letzten Proben. Bleibt sie dabei heil,
+   * hat sie der Einsturz eingeholt, wenn sie langsamer war als er – oder
+   * ein Stampfer, unter den sie eben fuhr. Sonst ist es nicht sicher: dann
+   * ohne Wort.
+   */
+  function unglueckErraten(t) {
+    const W = state.welt;
+    const lauf = zuschauer.lauf;
+    // Die letzte Probe, die sich noch bewegte (danach steht der Lauf still;
+    // beim Live-Mitschauen kennt ihn geist.js nicht – dann hier gesucht).
+    let t1 = Math.max(0, Math.min(t, lauf.stillAb ?? lauf.dauer, lauf.dauer));
+    if (lauf.stillAb === undefined) {
+      const o = lauf.ort(t1);
+      for (let p = lauf.ort(t1 - PROBE_MS); t1 > PROBE_MS && p.a === o.a && p.b === o.b && p.c === o.c; p = lauf.ort(t1 - PROBE_MS)) t1 -= PROBE_MS;
+    }
+    const t0 = Math.max(0, t1 - 2 * PROBE_MS);
+    const dt = (t1 - t0) / 1000;
+    if (dt <= 0) return "";
+    const o1 = lauf.ort(t1);
+    const a = probeLage(lauf.ort(t0));
+    const b = probeLage(o1);
+    const z = { ...state.z, aus: "", st: 0, t: t1 / 1000 };
+    z.s = b.s;
+    z.j = Math.min(W.n - 2, Math.floor(b.s / DS));
+    if (b.hoch > 0.05) {
+      z.modus = IN_LUFT;
+      z.x = b.x;
+      z.y = b.y;
+      z.vx = (b.x - a.x) / dt;
+      z.vy = (b.y - a.y) / dt - (G * dt) / 2;
+      z.w = (o1.c || 0) / 100;
+      z.j = Math.min(W.n - 2, Math.round(b.s / DS));
+      z.verloren = schau.verloren;
+    } else {
+      z.modus = AM_GLEIS;
+      z.v = clamp((b.s - a.s) / dt, 0, V_DECKEL);
+      gleisBei(W, z.s);
+      z.x = ort.x; z.y = ort.y; z.w = ort.w;
+    }
+    const v = z.modus === AM_GLEIS ? z.v : Math.hypot(z.vx, z.vy);
+    // Streng gerechnet (schritt, streng): Das Unglück geschah genau an der
+    // Grenze, und die Proben sind ein klein wenig ungenau.
+    for (let i = 0; i < 0.35 / TAKT && !z.aus; i += 1) schritt(W, z, false, TAKT, 1);
+    if (z.aus) return z.aus;
+    if (v < einsturzTempo(t1 / 1000) + 0.3) return "einsturz";
+    // Fuhr sie eben unter einen Stampfer, hat er sie erwischt (seine Uhr
+    // läuft hier nach der Aufzeichnung – ruckelte das Gerät damals, ging sie
+    // anders, und er steht hier nicht genau, wo er damals war).
+    return W.stampfer.some((st) => Math.abs(st.x - b.x) < S_BREIT + 1.6) ? "stampfer" : "";
+  }
+
   function zuschauenTakt(dt) {
     const s = zuschauer.stand();
-    if (!s || state.endet) return;
+    if (!s) return;
+    if (state.endet) { zuschauer.weiter(); return; }
     const W = state.welt;
     const z = state.z;
     const weg = clamp((s.a || 0) / 10, 0, sEnde(W) - 1);
@@ -3269,17 +3381,28 @@
     const vorher = z.modus;
     gleisBei(W, weg);
     z.s = weg;
-    z.modus = hoch > 0.12 ? IN_LUFT : AM_GLEIS;
+    // Am Gleis steht in der Aufzeichnung 0 – schon 10 cm darüber ist sie in der Luft.
+    z.modus = hoch > 0.05 ? IN_LUFT : AM_GLEIS;
     z.x = ort.x - Math.sin(ort.w) * hoch;
     z.y = ort.y + Math.cos(ort.w) * hoch;
     z.w = z.modus === IN_LUFT ? (s.c || 0) / 100 : ort.w;
     z.dn = hoch;
     z.luft = z.modus === IN_LUFT ? z.luft + dt : 0;
+    // Der Gleispunkt unter ihr (für nachSchritt: Abheben über dem Schacht).
+    z.j = Math.min(W.n - 2, Math.floor(weg / DS));
+    if (vorher === AM_GLEIS && z.modus === IN_LUFT) {
+      // Hebt sie im Looping ab, ist der nächste Aufprall das Ende (abheben).
+      z.j = Math.max(0, z.j - 1);
+      schau.verloren = W.art[z.j] === SCHLEIFE || W.art[z.j + 1] === SCHLEIFE ? "looping" : "";
+      schau.ab = s.t / 1000;
+      schau.gipfel = 0;
+    }
+    if (z.modus === IN_LUFT) schau.gipfel = Math.max(schau.gipfel, hoch);
     const t = s.t / 1000;
-    // Das Tempo aus dem Weg; gebremst wurde, wo es schneller fiel, als Hang
-    // und Fahrtwind erklären.
+    // Das Tempo aus dem Weg (wegTempo); gebremst wurde, wo es schneller
+    // fiel, als Hang und Fahrtwind erklären.
     const dtLauf = Math.max(1e-3, t - zuVor.t);
-    const v = clamp((weg - zuVor.s) / dtLauf, 0, V_DECKEL);
+    const v = clamp(wegTempo(s.t) ?? (s.va || 0) / 10, 0, V_DECKEL);
     const frei = -G * Math.sin(ort.w) - ROLL - LUFT * v * v;
     state.bremst = z.modus === AM_GLEIS && t > zuVor.t && (v - zuVor.v) / dtLauf < frei - 3.5 && v > 0.6;
     if (t > zuVor.t) zuVor = { s: weg, t, v };
@@ -3287,7 +3410,10 @@
     z.vx = Math.cos(z.w) * v;
     z.vy = Math.sin(z.w) * v;
     z.t = t;
-    if (vorher === IN_LUFT && z.modus === AM_GLEIS) { z.vn = 2.5; nachSchritt(IN_LUFT); } else nachSchritt(AM_GLEIS);
+    // Abheben, Aufsetzen, die Stellen – wie im Spiel, mit dem Wechsel, der
+    // wirklich war (sonst klänge der Sprung in jedem Bild in der Luft).
+    if (vorher === IN_LUFT && z.modus === AM_GLEIS) z.vn = aufsetzTempo(s.t);
+    nachSchritt(vorher);
     // Der Einsturz folgt nach der Uhr wie im Spiel – aber er holt die Lore
     // erst ein, wenn der Lauf zu Ende ist.
     state.einsturz += einsturzTempo(t) * dt;
@@ -3300,10 +3426,16 @@
       shell.setCount(meter);
     }
     if (!zuschauer.weiter()) {
-      // Am Ende des Laufs: eingeholt oder verunglückt.
-      const grund = z.s - state.einsturz < 6 ? "einsturz" : "hart";
+      // Am Ende des Laufs: Woran sie verunglückte, rechnet unglueckErraten
+      // nach. Stand sie schon länger still (bis zum Halt gebremst), war das
+      // Stehen noch nicht das Unglück: Der Einsturz holte sie erst ein,
+      // als das Bild zum letzten Mal stehen blieb – UNGLUECK_MS vor dem Ende
+      // der Aufzeichnung.
+      const lauf = zuschauer.lauf;
+      if ((lauf.stillAb ?? lauf.dauer) < lauf.dauer - UNGLUECK_MS - 400 && s.t < lauf.dauer - UNGLUECK_MS - 50) return;
+      const grund = unglueckErraten(s.t);
+      if (grund === "einsturz") state.einsturz = z.s;
       unglueck(grund);
-      state.schriften.length = 0;
       kulissenAus();
     }
   }

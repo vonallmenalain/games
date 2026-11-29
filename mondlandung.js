@@ -1197,7 +1197,7 @@
     state.schrittZeit = state.zeit;
     staub(f.x, platte.y, 14, 0.8);
     klang()?.ton("mondlandung.landung");
-    kids()?.vibrate?.(14);
+    if (state.phase === "spiel") kids()?.vibrate?.(14);
     if (platte.n > state.auf) {
       state.auf = platte.n;
       state.landungen += 1;
@@ -1243,7 +1243,19 @@
     explosion(state.f.x, state.f.y);
     triebwerkAus();
     klang()?.ton("mondlandung.explosion");
+    // Beim Zuschauen nur das Bild – die Tafel kommt von geist.js.
+    if (state.phase === "zuschauen") return;
     kids()?.vibrate?.([30, 40, 80]);
+    stepTimer = window.setTimeout(finish, 1500);
+  }
+
+  // Mit leerem Tank gelandet: Hier geht es nicht mehr weiter.
+  function stranden() {
+    state.gestrandet = true;
+    schrift("Tank leer – gestrandet", state.f.x, state.f.y + 40, "#ff9b9b", 15);
+    triebwerkAus();
+    klang()?.ton("fehler");
+    if (state.phase === "zuschauen") return;
     stepTimer = window.setTimeout(finish, 1500);
   }
 
@@ -1257,7 +1269,7 @@
 
     if (state.schritt !== "flug" || state.phase === "zuschauen") state.strahl = false;
     if (state.phase === "zuschauen") {
-      zuschauenTakt();
+      zuschauenTakt(dt);
     } else if (state.schritt === "flug") {
       const n = Math.max(1, Math.ceil(dt / TAKT));
       for (let i = 0; i < n && state.schritt === "flug"; i += 1) physik(dt / n);
@@ -1265,11 +1277,7 @@
       // Mit leerem Tank gelandet: Hier geht es nicht mehr weiter.
       if (state.schritt === "gelandet" && state.phase === "spiel" && state.tank < 0.5 && !stepTimer
         && state.zeit - state.schrittZeit > 0.6) {
-        state.gestrandet = true;
-        schrift("Tank leer – gestrandet", state.f.x, state.f.y + 40, "#ff9b9b", 15);
-        triebwerkAus();
-        klang()?.ton("fehler");
-        stepTimer = window.setTimeout(finish, 1500);
+        stranden();
       }
       // Wer auf einer Plattform steht und Schub gibt, hebt ab.
       if (state.schub && state.phase === "spiel" && state.tank > 0 && state.zeit - state.schrittZeit > 0.25) {
@@ -1339,6 +1347,12 @@
   // ---------------------------------------------------------------------------
   // Zuschauen
   // ---------------------------------------------------------------------------
+  // Was das Zuschauen von Bild zu Bild weiss: die Punkte im letzten Bild und
+  // nach der letzten Landung (daraus, was ein Flug gekostet hat), wie schnell
+  // die Fähre eben noch flog, wie lange sie schon den Boden berührt (live),
+  // und ob der Lauf zu Ende ist.
+  const schau = { punkte: 0, nachLandung: 0, tempo: [], boden: 0, ende: false };
+
   // Ein aufgezeichneter Flug über seinem eigenen Mond: Der Zufall hält die
   // Saat (geist.js, zuschauer), startRun baut damit dieselben Plattformen,
   // und die Fähre steht Bild für Bild dort, wo sie damals war. Das Triebwerk
@@ -1348,34 +1362,128 @@
     startRun();
     state.phase = "zuschauen";
     state.schritt = "flug";
+    Object.assign(schau, { punkte: 0, nachLandung: 0, tempo: [], boden: 0, ende: false });
     shell.setPhase("play");
     zuschauer.los();
     triebwerkAn();
   }
 
-  function zuschauenTakt() {
+  // Aufsetzen wie damals. Auf einer neuen Plattform steigen die Punkte –
+  // nur dort, um die Plattform, weniger den Flug: So viel hat er gekostet,
+  // und so viel Treibstoff ist weg. Lagen die Punkte dabei unter null (die
+  // Aufzeichnung zeigt dann null), weiss man das nicht: dann nur aufsetzen
+  // und tanken.
+  function landenZuschauen(platte, punkte) {
+    const bekannt = punkte > 0 && schau.nachLandung !== null;
+    if (platte.n <= state.auf || bekannt) {
+      if (platte.n > state.auf) {
+        const kosten = Math.max(0, schau.nachLandung + PUNKTE_PLATTE - punkte);
+        state.kostenFlug = kosten;
+        state.tank = clamp(state.tankAb - kosten / PUNKTE_TREIBSTOFF, 0, TANK);
+        state.punkte = punkte - PUNKTE_PLATTE;
+        schau.nachLandung = punkte;
+      }
+      landen(platte);
+      return;
+    }
+    state.f.y = platte.y + 13;
+    state.f.neig = 0;
+    state.schritt = "gelandet";
+    state.schrittZeit = state.zeit;
+    staub(state.f.x, platte.y, 14, 0.8);
+    klang()?.ton("mondlandung.landung");
+    state.auf = platte.n;
+    state.landungen += 1;
+    state.sparFolge = 0;
+    schau.nachLandung = punkte > 0 ? punkte : null;
+    const vorher = state.tank;
+    state.tank = Math.min(TANK, vorher + (platte.tank || 0));
+    state.tankAb = state.tank;
+    if (state.tank > vorher) klang()?.ton("mondlandung.tanken", { laut: 0.8, verzoegerung: 0.3 });
+    while (state.platten.length < state.auf + 4) naechstePlatte();
+  }
+
+  // Ist sie hier gelandet, oder zerschellt? Gelandet steht sie mit beiden
+  // Füssen auf einer Plattform, gerade (landen richtet sie auf). Auf einer
+  // neuen stiegen dabei die Punkte (landenZuschauen kam dann schon) – ausser
+  // sie lagen unter null. Sonst entscheidet, wie schnell sie kurz vor dem
+  // Stillstand war, mit Abstand zur Grenze: Bis zum Aufsetzen fiel sie noch
+  // schneller.
+  function gelandetHier(platte, s, punkte) {
+    if (!platte || Math.abs(s.c || 0) > 1 || Math.abs(state.f.y - (platte.y + 13)) > 1.2) return false;
+    if (platte.n > state.auf && punkte > 0) return false;
+    const fuesse = FUSS.map(welt);
+    if (platteBei(fuesse[0].x) !== platte || platteBei(fuesse[1].x) !== platte) return false;
+    const vorher = schau.tempo.filter((v) => v.t <= s.t - 130).pop();
+    return Boolean(vorher) && -vorher.vb < LANDE_VY - 10 && Math.abs(vorher.va) < LANDE_VX - 8;
+  }
+
+  // Berührt sie den Boden (bis auf die Rundung der Aufzeichnung)?
+  function amBoden() {
+    return [...FUSS, ...RUMPF].map(welt).some((p) => p.y <= bodenBei(p.x) + 0.6);
+  }
+
+  function zuschauenTakt(dt) {
     const s = zuschauer.stand();
     if (!s) return;
+    // weiter() in jedem Bild – auch nach dem Ende (geist.js, Tafel).
+    const weiter = zuschauer.weiter();
+    if (schau.ende || state.schritt === "crash") {
+      // Gelandet, und es ging nicht mehr weiter: gestrandet, wie im Spiel.
+      if (state.schritt === "gelandet" && !state.gestrandet && state.zeit - state.schrittZeit > 0.6) stranden();
+      return;
+    }
     const f = state.f;
     f.x = s.a;
     f.y = s.b;
     f.vx = s.va;
     f.vy = s.vb;
     f.neig = (s.c || 0) / 100;
+    const punkte = Math.max(0, Math.round(s.punkte));
     const platte = platteBei(f.x);
     const steht = platte && Math.abs(f.y - (platte.y + 13)) < 2.5 && Math.abs(s.vb) < 4 && Math.abs(s.va) < 4;
-    state.schritt = steht ? "gelandet" : "flug";
-    state.schub = !steht && s.ab > -G * 0.4;
-    if (steht && platte.n > state.auf) {
-      state.auf = platte.n;
-      state.landungen += 1;
-      // Aufsetzen und Tanken wie damals (wie viel genau, weiss nur die Plattform).
-      klang()?.ton("mondlandung.landung");
-      if (platte.tank > 0) klang()?.ton("mondlandung.tanken", { laut: 0.8, verzoegerung: 0.3 });
+    // Der Lauf ist zu Ende, wo die Aufzeichnung stillsteht (geist.js,
+    // stillAb): Steht sie auf einer Plattform, ist sie gestrandet, sonst
+    // zerschellt – dort, wo es geschah. Live stockt auch einmal das Netz:
+    // Dort entscheidet der Boden (unten).
+    const ende = !zuschauer.live && (!weiter || zuschauer.fertig());
+    if (state.schritt === "flug") {
+      // Gelandet: Die Punkte steigen (neue Plattform), oder sie steht.
+      // Steht sie erst am Ende, muss sie wirklich gelandet sein – nach
+      // einem Absturz steht sie auch.
+      if (platte && platte.n > state.auf && punkte > schau.punkte) landenZuschauen(platte, punkte);
+      else if (ende) {
+        schau.ende = true;
+        if (gelandetHier(platte, s, punkte)) landenZuschauen(platte, punkte);
+        else crash();
+        return;
+      } else if (steht) landenZuschauen(platte, punkte);
+    } else if (!steht && state.zeit - state.schrittZeit > 0.25) {
+      // Abgehoben – frühestens nach einer Viertelsekunde, wie im Spiel.
+      state.schritt = "flug";
+      state.schrittZeit = state.zeit;
     }
+    schau.punkte = punkte;
+    schau.tempo.push({ t: s.t, va: s.va, vb: s.vb });
+    while (schau.tempo.length && schau.tempo[0].t < s.t - 400) schau.tempo.shift();
     state.punkte = s.punkte;
     zeigeZahl();
-    if (!zuschauer.weiter()) triebwerkAus();
+    // Das Triebwerk brannte, wo sie schneller stieg, als der Mond sie fallen
+    // liess – nahe am Boden wirbelt es Staub auf.
+    state.schub = state.schritt === "flug" && s.ab > -G * 0.4;
+    if (state.schub) {
+      const unter = bodenBei(f.x);
+      const abstand = f.y - 13 - unter;
+      if (abstand < 60 && Math.random() < dt * 40 * (1 - abstand / 60)) staub(f.x, unter, 1, 1 - abstand / 80);
+    }
+    if (ende) schau.ende = true;
+    if (zuschauer.live) {
+      // Live zerschellt sie, wenn sie den Boden berührt, ohne darauf zu
+      // stehen.
+      schau.boden = state.schritt === "flug" && amBoden() ? schau.boden + dt : 0;
+      if (schau.boden > 0.15) crash();
+      else if (!weiter) triebwerkAus();
+    }
   }
 
   // ---------------------------------------------------------------------------

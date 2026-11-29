@@ -88,6 +88,8 @@
   const SAMBA = 0.12;              // darunter verliert er die Kraft
   const OBEN_ZEIT = 8;             // so lange wartet ein Platz an der Oberfläche (s)
   const UNTEN_AB = 1.5;            // ab dieser Tiefe hat der Tauchgang begonnen (m)
+  const AUF_ZEIT = 2.5;            // so lange bleibt er nach dem Auftauchen oben (s)
+  const BLACKOUT_ZEIT = 2.6;       // so lange treibt er nach dem Blackout, bis die Runde endet (s)
 
   // Was eine Perle wert ist – nach der Tiefe ihrer Muschel.
   const WERTE = [[12, 1], [20, 2], [28, 3], [35, 5], [Infinity, 8]];
@@ -1535,8 +1537,8 @@
   }
 
   // Die Strömung in der Höhe y (m/s quer).
-  function stroemungBei(y) {
-    const s = state.platz?.stroemung;
+  function stroemungBei(y, platz = state.platz) {
+    const s = platz?.stroemung;
     if (!s) return 0;
     const u = (y - (s.mitte - s.halb)) / (2 * s.halb);
     if (u <= 0 || u >= 1) return 0;
@@ -1570,10 +1572,7 @@
       t.schlagRest = KICK_TAKT;
       t.schlagAnim = 1;
       if (state.schritt === "tauchen") t.luft -= LUFT_KICK;
-      if (state.phase === "spiel") {
-        ton("freitaucher.flosse", { laut: 0.55 }, 150);
-        if (d > 0.6 && Math.random() < 0.5) blasen(t.x - Math.cos(t.winkel) * 1.3, t.y - Math.sin(t.winkel) * 1.3, 2);
-      }
+      if (state.phase === "spiel") flossenschlag(t, d);
     }
     const w = stroemungBei(t.y);
     const rx = t.vx - w;
@@ -1627,25 +1626,31 @@
     t.schlag += h * (1.5 + 15 * t.schlagAnim);
   }
 
+  // Ein Flossenschlag, zu hören und zu sehen – im Spiel und beim Zuschauen.
+  function flossenschlag(t, d) {
+    ton("freitaucher.flosse", { laut: 0.55 }, 150);
+    if (d > 0.6 && Math.random() < 0.5) blasen(t.x - Math.cos(t.winkel) * 1.3, t.y - Math.sin(t.winkel) * 1.3, 2);
+  }
+
   // Die Hände: dort greift er nach den Muscheln.
   const haende = (t) => ({ x: t.x + Math.cos(t.winkel) * 1.15, y: t.y + Math.sin(t.winkel) * 1.15 });
 
   // Die Muscheln: Nah am Taucher klappen sie auf; wer sie mit den Händen
   // (oder dem Körper) berührt, nimmt die Perle.
-  function muschelnTakt(h, mitWirkung) {
+  function muschelnTakt(h, mitWirkung, greif = GREIF) {
     const t = state.taucher;
     const hand = haende(t);
     for (const m of state.platz.muscheln) {
       const nah = Math.min(Math.hypot(m.x - hand.x, m.y - hand.y), Math.hypot(m.x - t.x, m.y - t.y));
       m.auf = naeher(m.auf || 0, nah < 5 ? 1 : 0, 3, h);
-      if (m.leer || nah > GREIF) continue;
+      if (m.leer || nah > greif) continue;
       m.leer = true;
       state.netz.push(m.wert);
       if (!mitWirkung) continue;
       schrift(`+${m.wert}`, m.wert >= 5 ? "#ffd23f" : "#ffffff", m.wert >= 5 ? 26 : 20, 1.1);
       funken(m.x, m.y + 0.2, m.wert >= 5 ? 16 : 9, PERLFARBE[m.wert] === "#3a3346" ? "#c7a8ff" : PERLFARBE[m.wert]);
       ton("freitaucher.perle", { laut: m.wert >= 5 ? 1 : 0.8 }, 60);
-      kids()?.vibrate?.(m.wert >= 5 ? [10, 30, 14] : 10);
+      if (state.phase === "spiel") kids()?.vibrate?.(m.wert >= 5 ? [10, 30, 14] : 10);
     }
   }
 
@@ -1668,7 +1673,7 @@
       state.stoss = 0.5;
       schrift("Autsch! −Luft", "#ff8fd0", 20, 1.2);
       ton("freitaucher.qualle", { laut: 1 }, 300);
-      kids()?.vibrate?.([20, 30, 20]);
+      if (state.phase === "spiel") kids()?.vibrate?.([20, 30, 20]);
     }
   }
 
@@ -1696,7 +1701,7 @@
             schrift(`Biss! −${weg}`, "#ff7a6b", 22, 1.3);
           } else schrift("Biss!", "#ff7a6b", 22, 1.1);
           ton("fehler", { laut: 0.7 }, 300);
-          kids()?.vibrate?.([30, 30, 30]);
+          if (state.phase === "spiel") kids()?.vibrate?.([30, 30, 30]);
         }
         if (m.raus >= 1) m.zustand = "rein";
       } else {
@@ -1736,11 +1741,11 @@
     state.aus = "blackout";
     const weg = state.netz.reduce((s, v) => s + v, 0);
     state.netz = [];
-    state.weiterIn = 2.6;
+    state.weiterIn = BLACKOUT_ZEIT;
     state.blendeZiel = 0.9;
     schrift(weg ? `Blackout – ${weg} ${weg === 1 ? "Perle" : "Perlen"} verloren` : "Blackout", "#ff5a4a", 22, 2.2);
     ton("fehler", {}, 300);
-    kids()?.vibrate?.([40, 60, 80]);
+    if (state.phase === "spiel") kids()?.vibrate?.([40, 60, 80]);
   }
 
   // Wieder oben: Das Netz wird gezählt.
@@ -1751,21 +1756,28 @@
     state.ergebnisse.push(gesichert);
     state.netz = [];
     shell.setCount(state.punkte);
+    aufgetaucht(gesichert, t.luft);
+  }
+
+  // Was oben ankam, zu sehen und zu hören – im Spiel und beim Zuschauen
+  // (dort ohne die Luft: Sie steht nicht in der Aufzeichnung).
+  function aufgetaucht(gesichert, luft = null) {
+    const t = state.taucher;
     state.schritt = "auf";
-    state.weiterIn = 2.5;
+    state.weiterIn = AUF_ZEIT;
     blasen(t.x + 0.8, -0.4, 10, 0.8);
     ton("freitaucher.atem", { laut: 1 }, 400);
     if (gesichert) {
       schrift(`+${gesichert}`, "#ffd23f", 28, 1.6);
-      kids()?.vibrate?.([10, 40, 10]);
+      if (state.phase === "spiel") kids()?.vibrate?.([10, 40, 10]);
     }
     tvZeigen({
       oben: `TAUCHGANG ${state.nr + 1} · ${state.platz.art.name.toUpperCase()}`,
       gross: gesichert ? `+${gesichert} ${gesichert === 1 ? "Perle" : "Perlen"}` : "Keine Perle",
       rechts: `${Math.round(state.tiefeMax)} m tief`,
       rechtsFarbe: "#7ff0ff",
-      unten: `Luft übrig ${Math.max(0, Math.round(t.luft * 100))} %`,
-      untenFarbe: t.luft < 0.1 ? "#ffb0a8" : "#9ff5bd",
+      unten: luft === null ? "" : `Luft übrig ${Math.max(0, Math.round(luft * 100))} %`,
+      untenFarbe: luft !== null && luft < 0.1 ? "#ffb0a8" : "#9ff5bd",
       farbe: gesichert ? "#ffd23f" : "#00A5B5",
     }, state.weiterIn);
   }
@@ -1939,63 +1951,252 @@
   // ---------------------------------------------------------------------------
   // Eine aufgezeichnete Runde an ihren eigenen Plätzen: Der Zufall hält die
   // Saat, startRun würfelt damit dieselben Plätze, und der Taucher steht Bild
-  // für Bild dort, wo er damals war. Was er dabei streift, nimmt er wie im
-  // Spiel; was oben ankam, steht genau in der Aufzeichnung.
+  // für Bild dort, wo er damals war. Was er dabei streift – Muscheln,
+  // Quallen, Muränen –, trifft ihn wie im Spiel; was oben ankam, steht genau
+  // in der Aufzeichnung. Die Flossenschläge stehen nicht darin, aber jeder
+  // gibt ihm auf einen Schlag KICK mehr Tempo: Wo es sich so sprunghaft
+  // ändert, wie es Wasser, Auftrieb und Strömung nie täten, hat er
+  // geschlagen.
+  //
+  // Was das Zuschauen von Bild zu Bild weiss: wo die Wiedergabe beim letzten
+  // Bild stand (ms), der Schub alle SCHUB_RASTER ms und wie weit er schon
+  // nach Schlägen abgesucht ist, der letzte Schlag und der letzte Stich, die
+  // Uhr der Quallen beim ersten Druck (null: unbekannt) und ab wann der Lauf
+  // im Blackout ist (null: noch nicht gerechnet).
+  const schau = { t: null, schub: [], schubBei: 0, schlag: -1e9, stich: -1e9, uhr: null, blackoutAb: null };
+
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
     startRun();
     state.phase = "zuschauen";
+    // Neuere Läufe sagen, wo die Uhr der Runde beim ersten Druck stand
+    // (vorlauf) – ältere nicht: Dort schweben die Quallen anders als damals,
+    // und ihre Stiche bleiben weg.
+    const vorlauf = Number(zuschauer.lauf.vorlauf) || 0;
+    schau.uhr = vorlauf > 0 ? vorlauf : null;
+    schau.t = null;
+    schau.schub = [];
+    schau.schubBei = 0;
+    schau.schlag = -1e9;
+    schau.stich = -1e9;
+    schau.blackoutAb = null;
     shell.setPhase("play");
     zuschauer.los();
+  }
+
+  // Der wievielte Platz zu einem Ort der Aufzeichnung.
+  const platzBei = (a) => clamp(Math.floor((a / 10 + ABSTAND / 2) / ABSTAND), 0, TAUCHGAENGE - 1);
+
+  // Wie viel Tempo er bei ms auf einen Schlag gewonnen hat (m/s): das Tempo
+  // in der Zeit SCHUB_MS danach gegen das, mit dem er aus der Zeit davor
+  // weitergeglitten wäre (wie bewegen, ohne Schlag). Null, wo er etwas
+  // berührt – Grund, Fels, Rand, eine Qualle mit unbekannter Uhr – oder der
+  // Platz wechselt: Dort ändert sich das Tempo auch ohne Schlag. Stösst er
+  // von unten an die Oberfläche, zählt nur, was ihn hinauf schob. Ein Schlag
+  // gibt KICK; die Aufzeichnung, auf Dezimeter gerundet, verschmiert das
+  // höchstens um 1 m/s – SCHUB_MIN liegt dazwischen.
+  const SCHUB_MS = 200;
+  const SCHUB_MIN = 1.25;
+  function schubBei(ms, nr) {
+    const lauf = zuschauer.lauf;
+    const p = state.plaetze[nr];
+    const ort = (t) => {
+      const o = lauf.ort(Math.max(0, t));
+      return { x: o.a / 10 - nr * ABSTAND, y: Math.min(-0.2, o.b / 10) };
+    };
+    // Ein Platz beginnt mit einem Sprung in der Aufzeichnung, und zwischen
+    // zwei Proben liegt die Kurve irgendwo dazwischen.
+    const rand = 70;
+    if (platzBei(lauf.ort(Math.max(0, ms - SCHUB_MS - rand)).a) !== nr || platzBei(lauf.ort(ms + SCHUB_MS + rand).a) !== nr) return 0;
+    const [a, b, c] = [ort(ms - SCHUB_MS), ort(ms), ort(ms + SCHUB_MS)];
+    for (const o of [a, b, c]) {
+      if (o.x < X_MIN + 0.15 || o.x > X_MAX - 0.15) return 0;
+      if (-o.y > p.boden(o.x) - R_TAUCHER - 0.15) return 0;
+      if (p.felsen.some((f) => Math.hypot(o.x - f.x, o.y - f.y) < f.r + R_TAUCHER + 0.15)) return 0;
+      if (schau.uhr === null && p.quallen.some((q) => Math.abs(o.x - q.x) < 1.2 + q.r + R_TAUCHER + 0.6
+        && Math.abs(o.y - q.y + q.r * 0.8) < q.amp + q.r + R_TAUCHER + 0.6)) return 0;
+    }
+    const h = SCHUB_MS / 1000;
+    const v1x = (b.x - a.x) / h;
+    const v1y = (b.y - a.y) / h;
+    const v2x = (c.x - b.x) / h;
+    const v2y = (c.y - b.y) / h;
+    const oben = Math.max(b.y, c.y) > -0.3 && v1y > 0.3;
+    let vx = v1x;
+    let vy = v1y;
+    const n = 8;
+    for (let i = 0; i < n; i += 1) {
+      const y = lerp((a.y + b.y) / 2, (b.y + c.y) / 2, (i + 0.5) / n);
+      const d = -y;
+      const rx = vx - stroemungBei(y, p);
+      const v = Math.hypot(rx, vy);
+      let ay = -C_WASSER * v * vy + auftrieb(d);
+      if (d < 0.6) ay -= vy * 2.5;
+      vx += -C_WASSER * v * rx * (h / n);
+      vy += ay * (h / n);
+    }
+    return Math.hypot(v2x - vx, oben ? Math.max(0, v2y - vy) : v2y - vy);
+  }
+
+  // Der Schub alle SCHUB_RASTER ms bis ms, so weit die Aufzeichnung reicht.
+  // Ein Flossenschlag ist, wo er höher ist als SCHUB_MIN und als überall in
+  // SCHUB_SPITZE davor und danach – ausser kurz nach dem letzten Schlag:
+  // Schneller als alle KICK_TAKT schlägt er nie. So zählt jeder Schlag
+  // einmal, und was die Rundung neben ihm aufwirft, nicht.
+  const SCHUB_RASTER = 10;
+  const SCHUB_SPITZE = 150;
+  function schubBis(ms) {
+    const lauf = zuschauer.lauf;
+    const bis = Math.min(ms, lauf.dauer - SCHUB_MS - 40);
+    while (schau.schub.length * SCHUB_RASTER <= bis) {
+      const t = schau.schub.length * SCHUB_RASTER;
+      schau.schub.push(schubBei(t, platzBei(lauf.ort(t).a)));
+    }
+  }
+
+  const SCHLAG_PAUSE = KICK_TAKT * 750;
+  function schlagBei(k) {
+    const liste = schau.schub;
+    const r = liste[k];
+    if (r < SCHUB_MIN || k * SCHUB_RASTER - schau.schlag < SCHLAG_PAUSE) return false;
+    const R = SCHUB_SPITZE / SCHUB_RASTER;
+    for (let j = Math.max(0, k - R); j <= k + R; j += 1) {
+      if (j * SCHUB_RASTER - schau.schlag < SCHLAG_PAUSE) continue;
+      if (liste[j] > r || (j < k && liste[j] === r)) return false;
+    }
+    return true;
+  }
+
+  // Ab wann der Lauf im Blackout ist (ms) – oder Infinity. Das steht nicht in
+  // der Aufzeichnung, aber nach einem Blackout treibt der Taucher
+  // BLACKOUT_ZEIT lang ohne Schlag, dann ist die Runde aus: Wer dort noch
+  // unten war und bis zum Schluss nur treibt, hatte einen. Nach dem letzten
+  // Tauchgang liegt, wer auftaucht, kurz danach schon oben; und wessen Runde
+  // live mitten im Schwimmen abgepfiffen wurde, der schlägt noch.
+  function blackoutAb() {
+    const lauf = zuschauer.lauf;
+    const ab = lauf.dauer - BLACKOUT_ZEIT * 1000 + 50;
+    if (ab <= 0) return Infinity;
+    const nr = platzBei(lauf.ort(ab).a);
+    const unten = (ms) => lauf.ort(ms).b / 10 < -0.35;
+    if (!unten(ab) || (nr === TAUCHGAENGE - 1 && !unten(ab + 200))) return Infinity;
+    plaetzeBis(nr);
+    for (let ms = ab; ms <= lauf.dauer - SCHUB_MS; ms += 33) {
+      if (schubBei(ms, nr) >= SCHUB_MIN) return Infinity;
+    }
+    return ab;
+  }
+
+  // Wieder oben: Was er heraufbrachte, steht kurz danach in den Punkten.
+  function auftauchenZeigen(ms) {
+    const gesichert = Math.max(0, Math.floor(zuschauer.lauf.wert(ms + 400)) - state.punkte);
+    state.netz = [];
+    aufgetaucht(gesichert);
   }
 
   function zuschauenTakt(dt) {
     const s = zuschauer.stand();
     if (!s) return;
-    const wx = s.a / 10;
-    const nr = clamp(Math.floor((wx + ABSTAND / 2) / ABSTAND), 0, TAUCHGAENGE - 1);
+    const lauf = zuschauer.lauf;
+    // Live steht das Ende erst fest, wenn es da ist.
+    if (schau.blackoutAb === null && (!lauf.live || lauf.abgeschlossen)) schau.blackoutAb = blackoutAb();
+    const nr = platzBei(s.a);
+    // Live kommt man mitten hinein: Was davor war, klingt nicht nach.
+    if (schau.t === null) {
+      schau.schub = new Array(Math.max(0, Math.floor((s.t - 400) / SCHUB_RASTER))).fill(0);
+      schau.schubBei = schau.schub.length;
+    }
     if (nr !== state.nr) {
       platzAufbauen(nr);
-      state.blende = 0.8;
-      karteZeigen(2.6);
+      state.blende = Math.max(state.blende, 0.8);
+      state.blendeZiel = 0;
+      karteZeigen(OBEN_ZEIT);
+      if (state.platz.art.nacht) schrift("Nacht – die Perlen leuchten", "#c7a8ff", 18, 2.2);
+      schau.t = s.t;
     }
     const t = state.taucher;
-    t.x = clamp(wx - nr * ABSTAND, X_MIN, X_MAX);
+    const vy = (s.vb || 0) / 10;
+    // Seit dem letzten Bild in kleinen Schritten wie im Spiel: abtauchen,
+    // Muscheln, Quallen, Muränen – und Blackout oder Auftauchen.
+    const von = Math.min(schau.t ?? s.t, s.t);
+    schau.t = s.t;
+    const n = clamp(Math.ceil((s.t - von) / (TAKT * 1000)), 1, 24);
+    const h = (s.t - von) / 1000 / n;
+    for (let i = 1; i <= n && (state.schritt === "oben" || state.schritt === "tauchen"); i += 1) {
+      const ms = von + ((s.t - von) * i) / n;
+      const o = i === n ? s : lauf.ort(ms);
+      if (platzBei(o.a) !== nr) continue;
+      t.x = clamp(o.a / 10 - nr * ABSTAND, X_MIN, X_MAX);
+      t.y = Math.min(-0.2, o.b / 10);
+      t.winkel = (o.c || 0) / 100;
+      t.stichRuhe = Math.max(0, t.stichRuhe - h);
+      const d = -t.y;
+      if (state.schritt === "oben") {
+        if (d > UNTEN_AB) {
+          state.schritt = "tauchen";
+          if (state.tv?.karte) state.tv.dauer = Math.min(state.tv.dauer, state.tv.alter + 0.4);
+        }
+        continue;
+      }
+      state.tiefeMax = Math.max(state.tiefeMax, d);
+      if (!state.freifallGesagt && d > NEUTRAL + 1 && vy < -0.5) {
+        state.freifallGesagt = true;
+        schrift("Freifall – loslassen, du sinkst", "#7ff0ff", 16, 2.4);
+      }
+      // Auf Dezimeter gerundet, wäre er an einer Muschel, die er im Spiel
+      // gerade noch erreichte, manchmal knapp vorbei.
+      muschelnTakt(h, true, GREIF + 0.05);
+      if (schau.uhr !== null) {
+        state.zeit = (schau.uhr + ms) / 1000;
+        const ruhe = t.stichRuhe;
+        quallenTakt();
+        if (t.stichRuhe > ruhe) schau.stich = ms;
+      }
+      muraenenTakt(h);
+      if (ms >= (schau.blackoutAb ?? Infinity)) blackout();
+      else if (d < 0.35 && vy > -0.6) auftauchenZeigen(ms);
+    }
+    if (schau.uhr !== null) state.zeit = (schau.uhr + s.t) / 1000;
+    t.x = clamp(s.a / 10 - nr * ABSTAND, X_MIN, X_MAX);
     t.y = Math.min(-0.2, s.b / 10);
     t.vx = (s.va || 0) / 10;
-    t.vy = (s.vb || 0) / 10;
+    t.vy = vy;
     t.winkel = (s.c || 0) / 100;
-    const speed = Math.hypot(t.vx, t.vy);
-    t.schlag += dt * (1.5 + 9 * clamp((speed - 0.8) / 2.5, 0, 1));
-    const d = -t.y;
-    if (state.schritt === "oben" && d > UNTEN_AB) {
-      state.schritt = "tauchen";
-      if (state.tv?.karte) state.tv.dauer = Math.min(state.tv.dauer, state.tv.alter + 0.4);
+    // Die Flossenschläge bis jetzt (schlagBei) – nicht dort, wo ihn gerade
+    // eine Qualle wegstiess.
+    schubBis(s.t + SCHUB_SPITZE + SCHUB_RASTER);
+    while (schau.schubBei * SCHUB_RASTER <= s.t && schau.schubBei + SCHUB_SPITZE / SCHUB_RASTER < schau.schub.length) {
+      const k = schau.schubBei;
+      schau.schubBei += 1;
+      const ms = k * SCHUB_RASTER;
+      if (!schlagBei(k) || Math.abs(ms - schau.stich) < SCHUB_MS + 50) continue;
+      schau.schlag = ms;
+      if (state.schritt === "oben" || state.schritt === "tauchen") {
+        t.schlagAnim = 1;
+        flossenschlag(t, -t.y);
+      }
     }
-    if (state.schritt === "tauchen") {
-      state.tiefeMax = Math.max(state.tiefeMax, d);
-      muschelnTakt(dt, true);
-      if (d < 0.35) state.schritt = "auf";
-    }
-    for (const m of state.platz.muraenen) {
-      if (m.zustand === "raus") { m.raus = Math.min(1, m.raus + dt / 0.22); if (m.raus >= 1) m.zustand = "rein"; }
-      else if (m.zustand === "rein") { m.raus = Math.max(0, m.raus - dt / 0.6); if (m.raus <= 0) { m.zustand = "ruhe"; m.ruhe = 2.2; } }
-      else if (Math.hypot(t.x - m.x, t.y - m.y) < 2.8 && (m.ruhe -= dt) <= 0) m.zustand = "raus";
+    t.schlagAnim = Math.max(0, t.schlagAnim - dt * 2.2);
+    t.schlag += dt * (1.5 + 15 * t.schlagAnim);
+    if (state.schritt === "oben") {
+      // Zu lange oben: ausgelassen – wenn er auch danach nicht abtaucht.
+      state.obenRest -= dt;
+      if (state.obenRest <= 0 && lauf.ort(s.t + 1000).b / 10 > -UNTEN_AB) ausgelassen();
+    } else if (state.schritt === "auf" && nr + 1 < TAUCHGAENGE) {
+      // Dann wird es dunkel bis zum nächsten Platz.
+      state.weiterIn -= dt;
+      if (state.weiterIn <= 0) {
+        state.schritt = "wechsel";
+        state.blendeZiel = 1;
+      }
     }
     const punkte = Math.max(0, Math.floor(s.punkte));
     if (punkte !== state.punkte) {
-      const dazu = punkte - state.punkte;
+      // Oben angekommen, ohne dass es das Bild merkte: jetzt.
+      if (state.schritt === "oben" || state.schritt === "tauchen") auftauchenZeigen(s.t);
       state.punkte = punkte;
       state.netz = [];
       shell.setCount(punkte);
-      ton("freitaucher.atem", { laut: 0.9 }, 400);
-      schrift(`+${dazu}`, "#ffd23f", 28, 1.6);
-      tvZeigen({
-        oben: `TAUCHGANG ${nr + 1} · ${state.platz.art.name.toUpperCase()}`,
-        gross: `+${dazu} ${dazu === 1 ? "Perle" : "Perlen"}`,
-        rechts: `${Math.round(state.tiefeMax)} m tief`, rechtsFarbe: "#7ff0ff",
-        unten: "", farbe: "#ffd23f",
-      }, 2.4);
     }
     zuschauer.weiter();
   }
@@ -2164,7 +2365,9 @@
     host, spiel: "freeDive", fassung: "t1", zufall, einheit: "Perlen", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "freeDive", host, art: "tempo", alle: true, zufall }) || null;
+    // Mit der Uhr der Runde beim ersten Druck (vorlauf): Nach ihr schweben
+    // die Quallen – beim Zuschauen dann dort, wo sie damals waren.
+    gegner = window.LernappGeist?.fuer?.({ spiel: "freeDive", host, art: "tempo", alle: true, zufall, vorlauf: () => state.zeit * 1000 }) || null;
   }
 
   startRun();

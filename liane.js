@@ -1067,8 +1067,6 @@
     shell.setPhase("play");
     uhrEnde = 0;
     zuschauer.los();
-    zuschauHaken = state.haken;
-    zuschauNass = false;
     dschungelAn();
   }
 
@@ -1085,28 +1083,17 @@
     shell.startClock(rest, () => {}, RUNDE_MS);
   }
 
-  // Was beim Zuschauen klingt, liest sich aus dem Lauf: Lässt er die Liane
-  // los, greift er eine neue, fällt er ins Wasser? Am Ende des Laufs
-  // verstummt der Dschungel. ms: die Zeit des Laufs – seine erste Probe liegt
-  // noch bei null (geist.js nimmt sie vor dem ersten Bild), also im Wasser.
-  let zuschauHaken = 0;
-  let zuschauNass = false;
-  function zuschauenKlang(ms) {
-    if (state.haken !== zuschauHaken) {
-      if (state.haken < 0) klang()?.ton("liane.schwung", { laut: 0.8 });
-      else klang()?.ton("liane.greifen", { laut: 0.8 });
-      zuschauHaken = state.haken;
-    }
-    if (!zuschauNass && ms > 500 && state.p.y < WASSER + KOERPER) {
-      zuschauNass = true;
-      dschungelAus();
-      klang()?.ton("liane.platsch");
-    }
-    if (zuschauer.fertig?.()) dschungelAus();
-  }
+  // Was beim Zuschauen geschieht, liest sich aus dem Lauf: Lässt er die
+  // Liane los, greift er eine neue, fällt er ins Wasser? Dann ist es wie im
+  // Spiel – mit Blättern, weitem Schwung, Bananen, Gischt. Die erste Probe
+  // eines Laufs liegt noch bei null (geist.js nimmt sie vor dem ersten Bild),
+  // ohne Liane und im Wasser: Sie zählt nicht.
+  const ERSTE_PROBE_MS = 40;
 
   function zuschauenTakt() {
     const s = zuschauer.stand();
+    // weiter() in jedem Bild – auch im Wasser (geist.js, Tafel).
+    const weiter = zuschauer.weiter();
     if (!s) return;
     uhrMit(s.t);
     const p = state.p;
@@ -1114,9 +1101,30 @@
     p.y = s.b;
     p.vx = s.va;
     p.vy = s.vb;
-    state.haken = (s.c || 0) - 1;
+    // Im Wasser, oder die Zeit ist um: Er treibt, wie es aufgezeichnet ist.
+    if (state.schritt === "platsch" || state.schritt === "ende") return;
+    const haken = (s.c || 0) - 1;
+    if (s.t < ERSTE_PROBE_MS) {
+      state.haken = Math.max(0, haken);
+    } else if (haken !== state.haken) {
+      if (state.haken >= 0) abspringen();
+      if (haken >= 0) {
+        aesteBis(p.x + REICH * 2);
+        if (state.anker[haken]) greifen(haken);
+        state.haken = haken;
+      }
+    }
     state.schritt = state.haken >= 0 ? "schwingen" : "fliegen";
-    zuschauenKlang(s.t);
+    if (s.t > 500 && p.y < WASSER + KOERPER) {
+      platsch();
+      return;
+    }
+    // Die Zeit ist um, wo die Aufzeichnung stillsteht (geist.js, stillAb).
+    if (!zuschauer.live && (!weiter || zuschauer.fertig?.())) {
+      zeitZeigen();
+      return;
+    }
+    if (!weiter) dschungelAus();
     if (state.schritt === "fliegen") {
       state.spur.push({ x: p.x, y: p.y });
       if (state.spur.length > 16) state.spur.shift();
@@ -1128,7 +1136,6 @@
       state.punkte = punkte;
       shell.setCount(punkte);
     }
-    zuschauer.weiter();
   }
 
   // Die Runde beginnt: mit dem ersten Druck – oder im Live-Modus zum
@@ -1186,7 +1193,7 @@
       schrift("Bananen-Schwung!", p.x, p.y + 34, "#ffe066", 18);
       // Ein Bonus: leise die Harfe zum Schwung.
       klang()?.ton("perfekt", { laut: 0.75 });
-      kids()?.vibrate?.([10, 30, 16]);
+      if (state.phase === "spiel") kids()?.vibrate?.([10, 30, 16]);
     }
   }
 
@@ -1232,7 +1239,7 @@
     state.spur = [];
     blaetter(a.x, a.y, 3);
     klang()?.ton("liane.greifen", { laut: 0.8 });
-    kids()?.vibrate?.(10);
+    if (state.phase === "spiel") kids()?.vibrate?.(10);
     if (i > state.letzter) {
       // Ein Ast übersprungen: mehr Tempo nach vorn. Was davon entlang des
       // Bogens liegt, nimmt die Liane mit.
@@ -1273,6 +1280,8 @@
     state.ringe.push({ x: state.p.x, t: 0 });
     dschungelAus();
     klang()?.ton("liane.platsch");
+    // Beim Zuschauen nur das Bild – die Tafel kommt von geist.js.
+    if (state.phase === "zuschauen") return;
     kids()?.vibrate?.([20, 40, 30]);
     stepTimer = window.setTimeout(finish, 1000);
   }
@@ -1532,11 +1541,16 @@
   function zeitUm() {
     // Wer schon ins Wasser fällt, fällt zu Ende – die Tafel kommt dann ohnehin.
     if (state.phase !== "spiel" || state.schritt === "platsch" || state.schritt === "ende") return;
+    zeitZeigen();
+    stepTimer = window.setTimeout(finish, 450);
+  }
+
+  // «Zeit!» – auch beim Zuschauen, wo die Aufzeichnung stillsteht.
+  function zeitZeigen() {
     state.schritt = "ende";
     schrift("Zeit!", state.p.x, state.p.y + 34, "#ffffff", 22);
     // Kein eigener Klang: Die Tafel klingt gleich danach.
     dschungelAus();
-    stepTimer = window.setTimeout(finish, 450);
   }
 
   function zaehleHoch(ziel) {
