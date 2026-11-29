@@ -13755,6 +13755,16 @@ try {
       frage.accept(frage.type() === "prompt" && antwort !== null ? antwort : undefined);
       antwort = null;
     });
+    // Einen Teil im Fenster eines Spielers aufklappen (Je Spiel, Turniere,
+    // Spielverlauf) – neu geöffnet sind sie zugeklappt.
+    const klappAuf = async (wort) => {
+      const schalter = seite.locator(".adm-dash .adm-dash-klapp > .adm-klapp-titel .adm-klapp-knopf", { hasText: wort });
+      if (await schalter.getAttribute("aria-expanded") !== "true") await schalter.click();
+    };
+    const dashTeile = () => seite.evaluate(() => [...document.querySelectorAll(".adm-dash .adm-dash-klapp")].map((b) => ({
+      titel: b.querySelector(".adm-klapp-name")?.textContent || "",
+      offen: b.classList.contains("ist-offen") || !b.querySelector(".adm-dash-klapp-inhalt").hidden,
+    })));
     // Ein Turnier in der Liste auswählen. Ist es schon aufgeklappt, bleibt es so.
     const waehle = async (name) => {
       const karte = seite.locator(".adm-turnier", { has: seite.locator(".adm-turnier-name", { hasText: name }) });
@@ -14339,6 +14349,15 @@ try {
     await seite.locator(".adm-kachel", { hasText: "Spieler" }).click();
     await seite.locator("#adm-spieler .adm-person", { hasText: "Grosi" }).click();
     await seite.waitForSelector(".adm-dash", { timeout: 4000 });
+    // Neu geöffnet: Je Spiel, Turniere und Spielverlauf zugeklappt – nur
+    // die Zahlen oben und die Köpfe der drei Teile.
+    const teileZu = await dashTeile();
+    pruefe(JSON.stringify(teileZu) === JSON.stringify([
+      { titel: "Je Spiel", offen: false }, { titel: "Turniere", offen: false }, { titel: "Spielverlauf", offen: false },
+    ]), `Die Auswertung geht nicht mit zugeklappten Teilen Je Spiel, Turniere, Spielverlauf auf: ${JSON.stringify(teileZu)}`);
+    await klappAuf("Je Spiel");
+    await klappAuf("Turniere");
+    pruefe(JSON.stringify((await dashTeile()).map((t) => t.offen)) === "[true,true,false]", "Ein Tipp auf den Kopf eines Teils klappt ihn nicht auf.");
     await seite.waitForFunction(() => /Herbstcup/.test(document.querySelector(".adm-dash-turniere")?.textContent || ""), null, { timeout: 4000 }).catch(() => {});
     const auswertung = await seite.evaluate(() => ({
       titel: document.querySelector(".adm-dash-titel")?.textContent || "",
@@ -14352,12 +14371,18 @@ try {
     await seite.keyboard.press("Escape");
     pruefe(await seite.locator(".adm-dash").count() === 0, "Escape schliesst die Auswertung nicht.");
     await seite.locator("#adm-spieler .adm-person", { hasText: "Grosi" }).click();
+    // Wieder geöffnet: wieder zugeklappt. Was danach aufgeklappt wird, bleibt
+    // es, wenn das Fenster nach einer Änderung neu aufgeht.
+    pruefe((await dashTeile()).every((t) => !t.offen), "Ein zweites Mal geöffnet, steht die Auswertung nicht wieder zugeklappt da.");
+    await klappAuf("Je Spiel");
     antwort = "Grossmami";
     await seite.locator(".adm-dash button", { hasText: "Namen ändern" }).click();
     await seite.waitForFunction(() => document.querySelector(".adm-dash-titel")?.textContent === "Grossmami", null, { timeout: 4000 }).catch(() => {});
     pruefe(await seite.evaluate(() => window.__miniEintraege.get("towerStack_mini_vorherdagewesen")?.name) === "Grossmami"
       && await seite.locator(".adm-dash-titel").innerText().catch(() => "") === "Grossmami",
       "Nach «Namen ändern» heisst der Eintrag nicht anders, oder die Auswertung ist zu.");
+    pruefe(JSON.stringify((await dashTeile()).map((t) => t.offen)) === "[true,false,false]",
+      `Nach «Namen ändern» ist nicht mehr aufgeklappt, was vorher offen war: ${JSON.stringify(await dashTeile())}`);
     await seite.locator(".adm-dash .adm-sortierbar tbody tr", { hasText: "Turmbau" }).locator("button", { hasText: "Löschen" }).click();
     await seite.waitForFunction(() => !window.__miniEintraege.has("towerStack_mini_vorherdagewesen"), null, { timeout: 4000 }).catch(() => {});
     pruefe(!(await seite.evaluate(() => window.__miniEintraege.has("towerStack_mini_vorherdagewesen"))), "«Löschen» in der Auswertung hat das Ergebnis stehen lassen.");
@@ -14438,6 +14463,9 @@ try {
         const z = (n) => String(n).padStart(2, "0");
         return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
       };
+      // Der Filter «Im Turnier» las vorhin die Runden seines Zeitfensters –
+      // gezählt wird ab hier.
+      delete window.__miniRundenGefragt;
       return { tag: feld(tag.getTime()), vorher: feld(um(2, 0)), erste: um(1, 12) };
     });
     await seite.locator(".adm-kopf button", { hasText: "Neu laden" }).click();
@@ -14479,15 +14507,20 @@ try {
     zeilen = nachName(await zeilenDer(liste));
     pruefe(JSON.stringify(Object.keys(zeilen)) === JSON.stringify(["Zeno"]), `Name suchen und ein Tag zusammen zeigen: ${Object.keys(zeilen).join(", ")}`);
     await seite.locator(`${liste} .adm-suche`).fill("");
+    // Ein Turnier im Filter heisst: nur, was in diesem Turnier gespielt
+    // wurde. Zeno und Yara spielten an diesem Tag Turmbau in der App, nicht
+    // im Stillcup – also steht niemand da.
     await seite.locator(`${liste} .adm-filter-wahl`).selectOption(`t:${OHNE_GEGNER}`);
+    await seite.waitForFunction((w) => !/geladen/.test(document.querySelector(`${w} .adm-sortierbar tbody`)?.textContent || "geladen"), liste, { timeout: 4000 }).catch(() => {});
     zeilen = nachName(await zeilenDer(liste));
-    pruefe(zeilen.Yara?.slice(1, 3).join("|") === "1|1" && zeilen.Zeno?.slice(1, 3).join("|") === "1|2",
-      `Ein Turnier und ein Tag zusammen: ${JSON.stringify(zeilen)}`);
+    pruefe(!Object.keys(zeilen).length && /im Turnier niemand/.test(await seite.locator(`${liste} .adm-sortierbar tbody`).innerText()),
+      `Ein Turnier und ein Tag zusammen zeigen, wer an dem Tag in der App spielte: ${JSON.stringify(zeilen)}`);
     await seite.locator(`${liste} .adm-filter-weg`).click();
 
     // Aus der gefilterten Liste in die Auswertung: derselbe Zeitraum.
     await seite.locator(`${liste} .adm-person`, { hasText: "Zeno" }).click();
     await seite.waitForSelector(".adm-dash", { timeout: 4000 });
+    await klappAuf("Je Spiel");
     const dash = ".adm-dash";
     const imDash = await seite.evaluate(() => ({
       gewaehlt: document.querySelector(".adm-dash .adm-zeit .adm-chip[aria-pressed=\"true\"]")?.textContent || "",
@@ -14538,9 +14571,71 @@ try {
     pruefe(await seite.locator(`${liste} .adm-zeit-streifen`).isHidden() && zeilen.Zeno?.[2] === "7" && ["Yara", "Xaver"].every((n) => zeilen[n]),
       `Nach «Alle Zeit» stehen nicht wieder alle mit allen Runden da: ${JSON.stringify(zeilen)}`);
 
+    // Der Herbstcup im Filter: nur, wer darin spielte, mit seinen Zahlen
+    // dort – Grossmami (Turmbau 30, zwei Versuche) und Leo (Turmbau 25).
+    // Zeno, Yara und Xaver spielten dieselben Spiele, aber in der App.
+    // Spalten: Name, Spiele, Runden, Spielzeit, Ø Platz, 1. Plätze.
+    await seite.locator(`${liste} .adm-filter-wahl`).selectOption(`t:${HERBST}`);
+    await seite.waitForFunction((w) => /im Turnier/.test(document.querySelector(`${w} .adm-summe`)?.textContent || ""), liste, { timeout: 4000 }).catch(() => {});
+    zeilen = nachName(await zeilenDer(liste));
+    pruefe(JSON.stringify(Object.keys(zeilen).sort()) === JSON.stringify(["Grossmami", "Leo"])
+      && zeilen.Grossmami?.slice(1, 6).join("|") === "1|2|–|1.0|1" && zeilen.Leo?.slice(1, 6).join("|") === "1|1|–|2.0|0",
+      `Der Herbstcup im Filter zeigt nicht genau, wer darin spielte, mit den Zahlen dort: ${JSON.stringify(zeilen)}`);
+    pruefe(/2 Spieler im Turnier «Herbstcup»/.test(await seite.locator(`${liste} .adm-summe`).innerText()),
+      `Über der Liste steht nicht, dass nur der Herbstcup zählt: ${await seite.locator(`${liste} .adm-summe`).innerText()}`);
+    // Auch die Spiele zählen nur im Turnier: Turmbau mit zwei Spielern und
+    // drei Versuchen, Fischteich (geleert) gar nicht.
+    const imHerbstGezaehlt = await seite.$$eval("#adm-spiele .adm-wahl", (z) => Object.fromEntries(z.map((f) => [f.querySelector(".adm-wahl-name")?.textContent.trim(), f.querySelector(".adm-wahl-zahl")?.textContent.trim()])));
+    pruefe(imHerbstGezaehlt.Turmbau === "2 Spieler · 3 Runden" && imHerbstGezaehlt.Fischteich === "im Turnier noch nicht gespielt",
+      `Die Spiele zählen mit dem Herbstcup im Filter nicht nur, was im Turnier gespielt wurde: ${JSON.stringify(imHerbstGezaehlt)}`);
+    // Das Fenster eines Spiels zeigt dann die Bestenliste im Turnier – nur
+    // zum Ansehen: «Löschen» träfe den Eintrag in der App.
+    await seite.locator(".adm-kachel", { hasText: "Einträge" }).click();
+    await seite.locator("#adm-spiele .adm-wahl", { hasText: "Turmbau" }).locator(".adm-wahl-feld").click();
+    await seite.waitForSelector(".adm-dash.adm-dash-spiel", { timeout: 4000 });
+    const turmImHerbst = await seite.evaluate(() => ({
+      kopf: document.querySelector(".adm-dash .adm-dash-kopf")?.innerText.replace(/\s+/g, " ") || "",
+      namen: [...document.querySelectorAll(".adm-dash .adm-bestenliste tbody .adm-person")].map((b) => b.textContent),
+      knoepfe: [...document.querySelectorAll(".adm-dash button")].map((b) => b.textContent).filter((t) => /Löschen|leeren|Namen ändern/.test(t)),
+    }));
+    pruefe(/im Turnier «Herbstcup»/.test(turmImHerbst.kopf) && JSON.stringify(turmImHerbst.namen.sort()) === JSON.stringify(["Grossmami", "Leo"]) && !turmImHerbst.knoepfe.length,
+      `Das Fenster von Turmbau mit dem Herbstcup im Filter: ${JSON.stringify(turmImHerbst)}`);
+    await seite.keyboard.press("Escape");
+    // Wer nur im Turnier spielte, hat jetzt auch eine Auswertung – mit dem,
+    // was er dort spielte, und ohne «Löschen», das die App träfe.
+    await seite.locator(`${liste} .adm-person`, { hasText: "Leo" }).click();
+    await seite.waitForSelector(".adm-dash", { timeout: 4000 });
+    await klappAuf("Je Spiel");
+    const leoImHerbst = await seite.evaluate(() => ({
+      kopf: document.querySelector(".adm-dash .adm-dash-kopf")?.innerText.replace(/\s+/g, " ") || "",
+      zeilen: [...document.querySelectorAll(".adm-dash .adm-sortierbar:not(.adm-verlauf-tabelle) tbody tr")].map((z) => z.innerText.replace(/\s+/g, " ").trim()),
+      loeschen: [...document.querySelectorAll(".adm-dash button")].filter((b) => /löschen/i.test(b.textContent)).length,
+    }));
+    pruefe(/^Leo /.test(leoImHerbst.kopf) && /nur im Turnier/.test(leoImHerbst.kopf)
+      && leoImHerbst.zeilen.length === 1 && /^Turmbau T\d 2\. von 2 25 /.test(leoImHerbst.zeilen[0]) && !leoImHerbst.loeschen,
+      `Leos Auswertung mit dem Herbstcup im Filter: ${JSON.stringify(leoImHerbst)}`);
+    // «Namen ändern» geht auch für ihn – in den Turnieren; in der App hat er
+    // keinen Eintrag, und dort entsteht auch keiner. Danach geht das Fenster
+    // wieder auf, sobald das Turnier gelesen ist, mit «Je Spiel» offen wie
+    // vorher.
+    antwort = "Leonie";
+    await seite.locator(".adm-dash button", { hasText: "Namen ändern" }).click();
+    await seite.waitForFunction(() => document.querySelector(".adm-dash-titel")?.textContent === "Leonie", null, { timeout: 4000 }).catch(() => {});
+    const leonie = await seite.evaluate((id) => ({
+      titel: document.querySelector(".adm-dash-titel")?.textContent || "",
+      imTurnier: window.__miniTurnierEintraege.get(`${id}/towerStack_mini_leoleoleoleo`)?.name,
+      inDerApp: [...window.__miniEintraege.values()].filter((e) => e.spieler === "mini_leoleoleoleo").length,
+    }), HERBST);
+    pruefe(leonie.titel === "Leonie" && leonie.imTurnier === "Leonie" && !leonie.inDerApp
+      && JSON.stringify((await dashTeile()).map((t) => t.offen)) === "[true,false,false]",
+      `«Namen ändern» für jemanden, der nur im Turnier spielte: ${JSON.stringify({ ...leonie, teile: await dashTeile() })}`);
+    await seite.keyboard.press("Escape");
+    await seite.locator(`${liste} .adm-filter-weg`).click();
+
     // Wer einen Eintrag löscht, löscht seine Runden mit: Yaras Fischteich.
     await seite.locator(`${liste} .adm-person`, { hasText: "Yara" }).click();
     await seite.waitForSelector(".adm-dash", { timeout: 4000 });
+    await klappAuf("Je Spiel");
     await seite.locator(`${dash} .adm-sortierbar tbody tr`, { hasText: "Fischteich" }).locator("button", { hasText: "Löschen" }).click();
     await seite.waitForFunction(() => !window.__miniEintraege.has("fishPond_mini_yarayarayara")
       && ![...window.__miniRunden.keys()].some((k) => k.startsWith("fishPond_mini_yarayarayara_")), null, { timeout: 4000 }).catch(() => {});
@@ -14586,7 +14681,7 @@ try {
       const hinweis = box.querySelector(".adm-verlauf-hinweis");
       return {
         titel: document.querySelector(".adm-dash .adm-dash-kopf")?.innerText.replace(/\s+/g, " ").trim() || "",
-        zahl: box.querySelector(".adm-verlauf-kopf .adm-block-zahl")?.textContent || "",
+        zahl: box.querySelector(".adm-klapp-titel .adm-block-zahl")?.textContent || "",
         hinweis: hinweis && !hinweis.hidden ? hinweis.textContent : "",
         tage: zeilen.filter((z) => z.classList.contains("adm-verlauf-tag")).map(text),
         runden: zeilen.filter((z) => !z.classList.contains("adm-verlauf-tag") && !z.classList.contains("adm-leer"))
@@ -14604,6 +14699,7 @@ try {
 
     await seite.locator(`${liste} .adm-person`, { hasText: "Zeno" }).click();
     await seite.waitForSelector(vbox, { timeout: 4000 });
+    await klappAuf("Spielverlauf");
     await geladenImVerlauf();
     let v = await verlaufStand();
     pruefe(v?.runden.length === 6 && v.zahl === "6 Runden",
@@ -14645,10 +14741,30 @@ try {
     pruefe(v.runden.length === 3 && v.tage.length === 1 && !v.hinweis, `Mit «Heute» zeigt der Spielverlauf: ${JSON.stringify(v)}`);
     await seite.locator(".adm-dash .adm-zeit-weg").click();
 
+    // Mit dem Stillcup im Filter zeigt seine Auswertung nur, was er dort
+    // spielte: Turmbau mit 60 und der einen Runde (50 s) – nicht die App,
+    // nicht den Multiplayer des Herbstcups.
+    await seite.locator('.adm-dash select[aria-label="Welche Spiele"]').selectOption(`t:${OHNE_GEGNER}`);
+    await klappAuf("Je Spiel");
+    await seite.waitForFunction(() => !/geladen/.test(document.querySelector(".adm-dash .adm-verlauf tbody")?.textContent || "geladen")
+      && /Turmbau/.test(document.querySelector(".adm-dash .adm-sortierbar:not(.adm-verlauf-tabelle) tbody")?.textContent || ""), null, { timeout: 4000 }).catch(() => {});
+    v = await verlaufStand();
+    pruefe(v?.runden.length === 1 && /^60 /.test(v.runden[0][2]) && /Stillcup/.test(v.runden[0][4])
+      && v.jeSpiel.length === 1 && /^Turmbau T\d 1\. von 1 60 .* 1 50 s /.test(v.jeSpiel[0]),
+      `Zenos Auswertung mit dem Stillcup im Filter: ${JSON.stringify({ runden: v?.runden, jeSpiel: v?.jeSpiel })}`);
+    await seite.locator(".adm-dash .adm-filter-weg").click();
+
     // In seiner Auswertung führt ein Tipp auf ein Turnier zu dem, was er
     // darin gespielt hat – nur dazu.
+    await klappAuf("Turniere");
     await seite.locator(".adm-dash .adm-dash-turnier button", { hasText: "Stillcup" }).click();
     await seite.waitForFunction(() => /Stillcup/.test(document.querySelector(".adm-dash .adm-dash-kopf")?.textContent || ""), null, { timeout: 4000 }).catch(() => {});
+    // Auch dieses Fenster geht zugeklappt auf.
+    const stillTeile = await dashTeile();
+    pruefe(JSON.stringify(stillTeile) === JSON.stringify([{ titel: "Je Spiel im Turnier", offen: false }, { titel: "Spielverlauf", offen: false }]),
+      `Das Fenster eines Spielers im Turnier geht nicht zugeklappt auf: ${JSON.stringify(stillTeile)}`);
+    await klappAuf("Je Spiel");
+    await klappAuf("Spielverlauf");
     await geladenImVerlauf();
     v = await verlaufStand();
     pruefe(/im Turnier «Stillcup»/.test(v?.titel || "") && v?.runden.length === 1 && /^60 /.test(v.runden[0][2]) && !v.woher,
@@ -14668,6 +14784,8 @@ try {
       "Im Stand des Turniers fehlt neben dem Namen der Knopf «Auswertung».");
     await herbstKarte.locator(".adm-turnier-tabelle .adm-person", { hasText: "Zeno" }).click();
     await seite.waitForSelector(vbox, { timeout: 4000 });
+    await klappAuf("Je Spiel");
+    await klappAuf("Spielverlauf");
     await geladenImVerlauf();
     v = await verlaufStand();
     pruefe(/im Turnier «Herbstcup»/.test(v?.titel || "") && v?.runden.length === 1 && v.woher && /Multiplayer · Znachtrunde/.test(v.runden[0][4]),
@@ -14677,6 +14795,7 @@ try {
     // Und von dort zu allem, was er gespielt hat.
     await seite.locator(".adm-dash button", { hasText: "Alle Spiele von Zeno" }).click();
     await seite.waitForFunction(() => !/im Turnier/.test(document.querySelector(".adm-dash .adm-dash-kopf")?.textContent || "x"), null, { timeout: 4000 }).catch(() => {});
+    await klappAuf("Spielverlauf");
     await geladenImVerlauf();
     v = await verlaufStand();
     pruefe(v?.runden.length === 6, `«Alle Spiele von Zeno» zeigt nicht wieder alle seine Runden: ${JSON.stringify(v?.runden)}`);

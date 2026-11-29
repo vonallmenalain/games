@@ -5724,16 +5724,41 @@ merkt sich der Tab (`sessionStorage`, `mini.admin.ansicht`): Nach «Neu
 laden» oder einem Löschen steht alles wieder so da. Die Tabellen der
 Spieler, der Auswertung und der Bestenliste lassen sich nach jeder Spalte
 sortieren (ein Tipp auf die Überschrift, ein zweiter dreht um). Ein Filter gilt für den ganzen Adminbereich: nach Tier, nach dem,
-was auf der Startseite steht (oder nicht), oder nach den Spielen eines
-Turniers – «Tier 1» heisst dann bei den Spielern auch: Platz im Schnitt in
-Tier 1. Bei den Spielern sucht ein Feld nach dem Namen, und ein Zeitraum
-zeigt nur, was darin gespielt wurde (siehe **Zeitraum**).
+was auf der Startseite steht (oder nicht), oder nach einem Turnier – «Tier 1»
+heisst dann bei den Spielern auch: Platz im Schnitt in Tier 1. Bei den
+Spielern sucht ein Feld nach dem Namen, und ein Zeitraum zeigt nur, was darin
+gespielt wurde (siehe **Zeitraum**).
+
+**Ein Turnier im Filter** heisst: nur, was in diesem Turnier gespielt wurde
+(`admin.js`, `imTurnierEintraege`). Bis zum 29. November 2026 hiess es nur
+«die Spiele dieses Turniers» – gezählt wurde aus `miniScores`, und so stand
+jeder da, der eines dieser Spiele je in der App gespielt hatte. Jetzt kommen
+Spieler, Spiele und Auswertung aus den Einträgen des Turniers: bei den
+Spielern nur, wer darin spielte, mit Spielen, Versuchen (Runden), Platz und
+Bestwert dort – auch wer nur im Turnier spielte und in der App gar keinen
+Eintrag hat. Die Spielzeit steht in den Einträgen eines Turniers nicht; sie
+kommt aus dem Rundenprotokoll, aus den Runden im Zeitfenster des Turniers
+(eine Bereichsabfrage, einmal je Stand), die `turnierZuordnung` diesem
+Turnier gibt. Mit einem Zeitraum rechnet alles aus den Versuchen darin. Im
+Spielverlauf einer Auswertung stehen dann nur die Runden dieses Turniers
+(Versuche und Multiplayer). Die Multiplayer zählen in der Liste nicht mit –
+sie haben keine Spiele, nur einen Endstand; den zeigt der Stand beim
+Turnier. Gelöscht wird mit einem Turnier im Filter nichts: Die Einträge
+eines Turniers tragen dieselben Kennungen wie die in der App, «Löschen»
+träfe die in der App. Das Fenster eines Spiels zeigt deshalb nur die
+Bestenliste im Turnier, ohne «Namen ändern», «Löschen» und «Bestenliste
+leeren»; entfernt und geleert wird beim Turnier im Bereich «Turniere».
 
 **Die Auswertung eines Spielers** (ein Fenster über dem Adminbereich): wo er
 überall gespielt hat, je Spiel der Platz (von wie vielen), der Bestwert, die
 Runden, das erste und das letzte Mal; dazu die Zahlen zusammen – Spiele,
 Runden, Platz im Schnitt, erste Plätze, Podestplätze – und in welchen
-Turnieren er auf welchem Platz steht. Mit einem Zeitraum gilt das alles für
+Turnieren er auf welchem Platz steht. Oben stehen die Zahlen; «Je Spiel»,
+«Turniere» und «Spielverlauf» darunter sind seit dem 29. November 2026
+zugeklappt, nur Titel und Zahl, und klappen mit einem Tipp auf (`dashTeil`).
+Geht das Fenster nach einer Änderung wieder auf (ein Löschen, «Namen
+ändern»), bleibt offen, was offen war; neu geöffnet ist wieder alles zu.
+Ebenso im Fenster eines Spielers im Turnier. Mit einem Zeitraum gilt das alles für
 die Runden darin. Aufräumen geht dort auch: ein einzelnes
 Ergebnis löschen, alle löschen, den Namen in allen Spielen und Turnieren
 ändern (die Geräte übernehmen ihn beim nächsten Öffnen), von mehreren Geräten
