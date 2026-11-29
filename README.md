@@ -2253,6 +2253,17 @@ Meter neu gemalt – Verlauf und Mondhof waren die Hälfte der Zeit eines
 Bildes. Gemessen mit Rastern auf dem Prozessor: gut 5 ms je Bild hoch, gut 4
 quer.
 
+Der Rauch steigt im Bild schon während des Sprungs weich mit
+(`rauchImBild`). Im Spiel bleibt er nie weiter als `RAUM` unter dem höchsten
+Punkt, und der springt bei jeder Landung um `HUB` – wer im Fluss klettert,
+zog den Rauch so jedes Mal um anderthalb Stockwerke auf einmal nach. Hochkant
+liegt er genau am unteren Rand, und dort sprang er bei jeder Landung ins
+Bild (bis gut 120 Bildpunkte in einem Bild). Wo der Sprung endet, steht beim
+Absprung fest: Der gezeichnete Rauch steigt im Flug dorthin (`glatt`) und
+steht bei der Landung genau, wo er im Spiel steht. Im Flug holt der Rauch
+niemanden, sonst ist der gezeichnete der echte; das Spiel selbst ist
+unverändert.
+
 Aufgezeichnet werden der Ort und die Haltung (welche Wand, hängt, rutscht,
 fliegt): Gegner springen als Kaminfeger aus Licht mit, und ein angeschauter
 Lauf baut mit seiner Saat dieselbe Gasse (Fassung `t1`). Sieben Klänge, alle
