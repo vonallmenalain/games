@@ -2908,14 +2908,61 @@
   // Fledermaus steht Bild für Bild dort, wo sie damals war. Aus c kommen die
   // Rufe – jeder neue geht dort hinaus, wo sie gerade ist – und die
   // Neigung. Der Aufprall zeigt sich, wo sie in den Fels gerät oder
-  // zurückprallt.
+  // zurückprallt. Die Flügelschläge stehen nicht darin – aber jeder hebt sie
+  // schneller, als Schwerkraft und Flügelbremse es zuliessen (schubBei).
+  //
+  // Was das Zuschauen weiss: der Schub alle SCHUB_RASTER ms, wie weit er
+  // schon nach Schlägen abgesucht ist, und der letzte Schlag (ms).
+  const schau = { schub: [], schubBei: 0, schlag: -1e9 };
+
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
     startRun();
     state.phase = "zuschauen";
     state.schritt = "flug";
+    schau.schub = [];
+    schau.schubBei = 0;
+    schau.schlag = -1e9;
     shell.setPhase("play");
     zuschauer.los();
+  }
+
+  // Wie viel schneller sie bei ms nach oben wurde, als sie ohne Schlag
+  // geworden wäre (Einheiten je s): das Steigen in der Zeit SCHUB_MS danach
+  // gegen das davor, weitergerechnet wie fliegeSchritt ohne Schlag. Ein
+  // Schlag bringt über hundert, steigt sie schon schnell, etwas weniger; die
+  // Rundung der Aufzeichnung verschmiert höchstens zwanzig.
+  const SCHUB_MS = 100;
+  const SCHUB_MIN = 70;
+  const SCHUB_RASTER = 10;
+  const SCHUB_SPITZE = 80;
+  const SCHLAG_PAUSE = 120;
+  function schubBei(ms) {
+    const lauf = zuschauer.lauf;
+    const y = (t) => lauf.ort(Math.max(0, t)).b;
+    const h = SCHUB_MS / 1000;
+    const y1 = y(ms);
+    let v = (y1 - y(ms - SCHUB_MS)) / h;
+    const nach = (y(ms + SCHUB_MS) - y1) / h;
+    for (let i = 0; i < 8; i += 1) v += (-G + (v < 0 ? -ZUG * v : 0)) * (h / 8);
+    return nach - v;
+  }
+
+  // Ein Schlag ist, wo der Schub höher ist als SCHUB_MIN und als überall in
+  // SCHUB_SPITZE davor und danach – ausser kurz nach dem letzten Schlag, und
+  // nicht am Fels: Dort prallt sie ab.
+  function schlagBei(k) {
+    const liste = schau.schub;
+    const r = liste[k];
+    if (r < SCHUB_MIN || k * SCHUB_RASTER - schau.schlag < SCHLAG_PAUSE) return false;
+    const o = zuschauer.lauf.ort(k * SCHUB_RASTER);
+    if (abstand(o.a, o.b, zeitBei(o.a)) < R_FM + 2) return false;
+    const R = SCHUB_SPITZE / SCHUB_RASTER;
+    for (let j = Math.max(0, k - R); j <= k + R; j += 1) {
+      if (j * SCHUB_RASTER - schau.schlag < SCHLAG_PAUSE) continue;
+      if (liste[j] > r || (j < k && liste[j] === r)) return false;
+    }
+    return true;
   }
 
   function zuschauenTakt(dt) {
@@ -2925,14 +2972,32 @@
     const c = Math.max(0, Math.round(s.c || 0));
     const rufe = Math.floor(c / 1000);
     if (state.schritt === "flug") {
-      const vorher = f.vy;
       f.x = s.a;
       f.y = s.b;
       f.vy = s.vb || 0;
       state.weltZeit = zeitBei(f.x);
       state.winkel = clamp(((c % 1000) - 500) / 100, -1.3, 1.3);
-      // Ein Flügelschlag zeigt sich als Ruck nach oben.
-      if (f.vy - vorher > 45 * Math.max(1, dt * 60) && state.zeit - state.schlagZeit > 0.12) {
+      // Die Flügelschläge bis jetzt (live kommt man mitten hinein: Was davor
+      // war, klingt nicht nach).
+      if (!schau.schub.length) {
+        schau.schub = new Array(Math.max(0, Math.floor((s.t - 400) / SCHUB_RASTER))).fill(0);
+        schau.schubBei = schau.schub.length;
+      }
+      const lauf = zuschauer.lauf;
+      while (schau.schub.length * SCHUB_RASTER <= Math.min(s.t + SCHUB_SPITZE + SCHUB_RASTER, lauf.dauer - SCHUB_MS - 40)) {
+        schau.schub.push(schubBei(schau.schub.length * SCHUB_RASTER));
+      }
+      // Am grössten ist der Schub mitten im Schlag (SCHLAG_DAUER): so viel
+      // früher klingt er.
+      let geschlagen = false;
+      while (schau.schubBei * SCHUB_RASTER <= s.t + SCHLAG_DAUER * 500 && schau.schubBei + SCHUB_SPITZE / SCHUB_RASTER < schau.schub.length) {
+        const k = schau.schubBei;
+        schau.schubBei += 1;
+        if (!schlagBei(k)) continue;
+        schau.schlag = k * SCHUB_RASTER;
+        geschlagen = true;
+      }
+      if (geschlagen) {
         fluegelAnimation();
         ton("fledermaus.fluegel", { laut: 0.55 }, 60);
       }
@@ -2954,6 +3019,11 @@
     }
     const punkte = Math.max(0, Math.floor(s.punkte));
     if (punkte !== state.punkte) {
+      // Alle hundert Meter ein Zeichen, wie im Spiel – nicht, wenn man live
+      // mitten hineinkommt.
+      if (state.schritt === "flug" && punkte - state.meter < 20 && Math.floor(punkte / 100) > Math.floor(state.meter / 100)) {
+        schrift(`${Math.floor(punkte / 100) * 100} m`, f.x + 40, f.y + 30, "#c9b8ff", 17);
+      }
       state.punkte = punkte;
       state.meter = punkte;
       shell.setCount(punkte);

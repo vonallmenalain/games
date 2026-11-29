@@ -2934,17 +2934,24 @@
         const zahl = Math.floor(c / 1024);
         while (state.stoesse < zahl) {
           state.stoesse += 1;
-          // Woher der Finger kam: Richtung und Abstand.
+          // Woher der Finger kam, steht nur für den letzten Stoss da: Kamen
+          // zwei in derselben Probe, bleibt der frühere ohne Bild und Klang.
+          if (state.stoesse < zahl) continue;
+          // Woher der Finger kam: Richtung und Abstand (auf 3 gerundet).
           const w = ((Math.floor(c / 32) % 32) / 32) * TAU;
           const d = (c % 32) * 3 + R;
           const fx = b.x + Math.cos(w) * d;
           const fy = b.y + Math.sin(w) * d;
           const j = stossBei(d);
           stossZeigen(fx, fy, j);
+          // Wie in stoss: Ein Hauch aus der Ferne bewegt sie nicht und
+          // klingt nicht – auch nicht, wenn er es am Rand der Rundung sein
+          // könnte.
+          if (stossBei(d + 1.5) <= 0.01) continue;
           b.ww = Math.atan2(-Math.sin(w), -Math.cos(w));
-          b.wa = Math.min(0.14, (j / J0) * 0.1);
+          b.wa = Math.min(0.14, b.wa * Math.exp(-b.wt / 0.45) * 0.6 + (j / J0) * 0.1);
           b.wt = 0;
-          klang()?.ton?.("seifenblase.pusten", { laut: 0.2 + 0.4 * (j / J0) });
+          klang()?.ton?.("seifenblase.pusten", { laut: 0.25 + 0.5 * (j / J0), hoehe: 0.9 + 0.3 * (j / J0) });
         }
       }
       if (punkte !== state.punkte) {

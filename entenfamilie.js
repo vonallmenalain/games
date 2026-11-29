@@ -443,6 +443,14 @@
   function flussGeschafft() {
     const f = state.fluesse[state.fluss];
     const k = state.enten.length - 1;
+    // Beim Zuschauen sagt die Aufzeichnung, ob es in einem Zug war: um so
+    // viel wuchsen die Punkte.
+    if (state.phase === "zuschauen" && k > 0) {
+      const t = zuschauer.zeit();
+      const plus = zuschauer.lauf.wert(t + 200) - zuschauer.lauf.wert(Math.max(0, t - 200));
+      if (plus === 2 * k) state.inEinemZug = true;
+      else if (plus === k) state.inEinemZug = false;
+    }
     const zug = state.inEinemZug;
     const plus = k * (zug ? 2 : 1);
     if (zug) state.zuege += 1;
@@ -479,13 +487,14 @@
     spritzerBei(0, d.y, 22);
     schrift(i === 0 ? "Die Mutter!" : "Erwischt!", 0, d.y + 1.4, "#ff7a6b", 24, 2);
     ton("entenfamilie.platsch", { laut: 1 });
-    if (state.phase === "spiel") {
-      ton("fehler", { verzoegerung: 0.2 }, 300);
-      kids()?.vibrate?.([30, 40, 60]);
-      shell.stopClock?.();
-      ambientAus();
-      stepTimer = window.setTimeout(finish, 1500);
-    }
+    if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
+    ton("fehler", { verzoegerung: 0.2 }, 300);
+    shell.stopClock?.();
+    ambientAus();
+    // Beim Zuschauen kommt die Tafel von geist.js, ohne Wertung.
+    if (state.phase !== "spiel") return;
+    kids()?.vibrate?.([30, 40, 60]);
+    stepTimer = window.setTimeout(finish, 1500);
   }
 
   function takt(dt) {
@@ -1111,21 +1120,42 @@
     ambientAn();
   }
 
+  // Ein Boot trifft eine der Enten (zur Uhr des Flusses, wie physik)?
+  function bootTrifft(plus = 0) {
+    const e = state.enten;
+    for (let i = 0; i < e.length; i += 1) {
+      const r = reiheBei(e[i].y);
+      if (r?.art === "bahn" && trifftBoot(r, state.uhr, e[i].r + plus)) return i;
+    }
+    return -1;
+  }
+
   function zuschauenTakt(dt) {
     const s = zuschauer.stand();
     if (!s) { state.uhr += dt; return; }
-    state.uhr = ((zuschauer.lauf?.vorlauf || 0) + s.t) / 1000;
+    const uhrVor = state.uhr;
+    const uhr = ((zuschauer.lauf?.vorlauf || 0) + s.t) / 1000;
+    state.uhr = uhr;
     state.seitStart = s.t / 1000;
     if (state.schritt === "unterwegs") {
       const ziel = (s.a || 0) / 10;
       const h = Math.max(dt, 1e-3);
       const weg = Math.max(0, ziel - state.enten[0].y);
-      // Die Mutter dorthin, die Küken nach der Regel hinterher.
+      // Die Mutter dorthin, die Küken nach der Regel hinterher – und die
+      // Boote nach der Uhr, wie im Spiel (physik). Ein Treffer gilt aber nur
+      // dort, wo der Lauf aufhört (stillAb: danach regte sich nichts mehr):
+      // Die Küken folgen hier in anderen Schritten als damals und könnten
+      // ein Boot streifen, das sie damals knapp verfehlten.
+      const ende = zuschauer.live ? Infinity : zuschauer.lauf.stillAb ?? zuschauer.lauf.dauer;
       const n = Math.max(1, Math.ceil(dt / TAKT));
-      for (let i = 0; i < n; i += 1) {
+      for (let k = 0; k < n && state.schritt === "unterwegs"; k += 1) {
+        state.uhr = uhrVor + (uhr - uhrVor) * ((k + 1) / n);
         familieSchritt(h / n, weg / n);
-        wasserUndUfer();
+        const i = Math.abs(s.t - ende) < 150 ? bootTrifft() : -1;
+        if (i >= 0) erwischt(i);
+        else wasserUndUfer();
       }
+      state.uhr = uhr;
     }
     const punkte = Math.max(0, Math.round(s.punkte));
     if (punkte !== state.punkte) {
@@ -1133,12 +1163,10 @@
       shell.setCount(punkte);
     }
     if (!zuschauer.weiter()) {
-      // Am Ende des Laufs: Traf ein Boot, zeigt sich das jetzt.
+      // Am Ende des Laufs: Traf ein Boot, zeigt sich das spätestens jetzt.
       if (state.schritt === "unterwegs") {
-        for (let i = 0; i < state.enten.length; i += 1) {
-          const r = reiheBei(state.enten[i].y);
-          if (r?.art === "bahn" && trifftBoot(r, state.uhr, state.enten[i].r + 0.4)) { erwischt(i); break; }
-        }
+        const i = bootTrifft(0.4);
+        if (i >= 0) erwischt(i);
       }
       ambientAus();
     }

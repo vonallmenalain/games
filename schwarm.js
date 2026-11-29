@@ -1007,7 +1007,7 @@
     schrift(`${wort} +${n}`, x, FLUG_Y + 5, z, "#ffe08a", 26 + 2 * Math.min(state.kette, 5));
     funken(x, FLUG_Y, z, 14 + 3 * Math.min(state.kette, 5));
     ton("schwarm.perfekt", { hoehe: 1 + 0.06 * Math.min(state.kette - 1, 6) }, 60);
-    kids()?.vibrate?.(8);
+    if (state.phase === "spiel") kids()?.vibrate?.(8);
   }
 
   function ketteWeg() {
@@ -1067,7 +1067,7 @@
           schrift(`+${n}`, trupp.x, FLUG_Y + 6, trupp.z, "#ffe3f3", 34);
           funken(trupp.x, FLUG_Y, trupp.z, 34);
           ton("schwarm.trupp", { laut: 1.2, hoehe: 1.15 }, 120);
-          kids()?.vibrate?.(10);
+          if (state.phase === "spiel") kids()?.vibrate?.(10);
         }
       } else {
         trupp.zustand = "verpasst";
@@ -1101,12 +1101,12 @@
         }
         if (!f.gerufen && rest < 2.2) {
           f.gerufen = true;
-          if (state.phase === "spiel") ton("schwarm.falke", { laut: 0.7 }, 200);
+          if (state.phase !== "bereit") ton("schwarm.falke", { laut: 0.7 }, 200);
         }
         if (rest <= FALKE_STOSS) {
           f.anlegen = falkeOrt(f, FALKE_STOSS + 1e-6).slice();
           f.zustand = "stoss";
-          if (state.phase === "spiel") ton("schwarm.falke", { laut: 1.1, hoehe: 1.12 }, 200);
+          if (state.phase !== "bereit") ton("schwarm.falke", { laut: 1.1, hoehe: 1.12 }, 200);
         }
       }
       if (f.zustand === "stoss" && quert(zVor, state.z, f.z)) {
@@ -1125,6 +1125,8 @@
         } else {
           f.zustand = "raub";
           ketteWeg();
+          // Beim Zuschauen sagt die Aufzeichnung, wie viele er holte (verlustLesen).
+          if (state.phase === "zuschauen") schau.falke = state.zeit;
           if (state.phase === "spiel") {
             const raub = Math.min(vg.n, Math.max(4, Math.round(vg.n * FALKE_RAUB)));
             for (let k = 0; k < raub; k += 1) {
@@ -1168,10 +1170,15 @@
   }
 
   // Beim Zuschauen zählt die Aufzeichnung: Der Schwarm ist so gross, wie er
-  // damals war.
-  function gleicheAn(soll) {
+  // damals war. Wer dabei wegfällt, weil er damals verloren ging (verloren),
+  // lässt Federn zurück.
+  function gleicheAn(soll, verloren = false) {
     const ziel = clamp(Math.round(soll), 0, VOEGEL_MAX);
-    while (vg.n > ziel) vogelWeg(Math.floor(Math.random() * vg.n));
+    for (let k = 0; vg.n > ziel; k += 1) {
+      const j = Math.floor(Math.random() * vg.n);
+      if (verloren && Number.isFinite(vg.z[j])) federn(vg.x[j], vg.y[j], vg.z[j], k);
+      vogelWeg(j);
+    }
     while (vg.n < ziel) {
       const i = neuerVogel();
       if (i < 0) break;
@@ -1216,7 +1223,18 @@
   // auf einmal waren. links: wie viele davon links der Mitte flogen.
   function verlust(tote, links = 0, wer = "") {
     state.verloren += tote;
-    if (state.phase === "zuschauen") return;
+    // Beim Zuschauen streifen die Vögel den Fels nach eigenem Zufall – wie
+    // viele es damals waren, sagt die Aufzeichnung (verlustLesen). Hier nur,
+    // auf welcher Seite.
+    if (state.phase === "zuschauen") {
+      schau.tote += tote;
+      schau.links += links;
+      return;
+    }
+    verlustZeigen(tote, links, wer);
+  }
+
+  function verlustZeigen(tote, links, wer) {
     const merker = state.verlustMerker;
     merker.zahl += tote;
     merker.links += links;
@@ -1227,7 +1245,7 @@
     // -1: links, 1: rechts, 0: rundum (der Falke)
     state.blitzSeite = wer ? 0 : links * 2 > tote ? -1 : links * 2 < tote ? 1 : 0;
     ton("schwarm.treffer", { laut: clamp(0.5 + tote * 0.06, 0.5, 1.2) }, 260);
-    kids()?.vibrate?.(tote > 6 ? [20, 30, 30] : 14);
+    if (state.phase === "spiel") kids()?.vibrate?.(tote > 6 ? [20, 30, 30] : 14);
   }
 
   // ---------------------------------------------------------------------------
@@ -2831,7 +2849,7 @@
     state.lenk = 0;
     state.ballen = false;
     windAus();
-    if (state.phase !== "spiel") return;
+    if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
     if (grund === "fels") {
       state.stoss = 1;
       state.blitz = 1;
@@ -2839,7 +2857,7 @@
       for (let k = 0; k < 10; k += 1) federn(state.x, FLUG_Y, state.z, 0);
       karte("Am Fels zerschellt", "Die Mitte des Schwarms darf nie an den Fels", "#ff9a7a", 2.2);
       ton("schwarm.fels", { laut: 1.1 }, 0);
-      kids()?.vibrate?.([30, 40, 60]);
+      if (state.phase === "spiel") kids()?.vibrate?.([30, 40, 60]);
     } else {
       karte("Zerstreut", `Unter ${MINDEST} Vögeln hält kein Schwarm zusammen`, "#ff9a7a", 2.2);
     }
@@ -2853,14 +2871,17 @@
     state.angekommen = true;
     state.lenk = 0;
     state.ballen = false;
-    if (state.phase !== "spiel") return;
+    if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
     state.bonus = Math.round(vg.n * BONUS);
-    state.roh += state.bonus;
-    state.punkte = Math.floor(state.roh);
-    shell.setCount(state.punkte);
+    // Beim Zuschauen stehen die Punkte samt Bonus in der Aufzeichnung.
+    if (state.phase === "spiel") {
+      state.roh += state.bonus;
+      state.punkte = Math.floor(state.roh);
+      shell.setCount(state.punkte);
+    }
     karte("Am Schlafplatz", `${vg.n} Vögel · +${state.bonus}`, "#ffd76a", 3.2);
     klang()?.ton?.("meilenstein");
-    kids()?.vibrate?.([20, 40, 20]);
+    if (state.phase === "spiel") kids()?.vibrate?.([20, 40, 20]);
   }
 
   function takt(dt) {
@@ -2981,26 +3002,68 @@
     state.phase = "zuschauen";
     state.schritt = "flug";
     state.schrittZeit = state.zeit;
+    Object.assign(schau, { n: -1, tote: 0, links: 0, falke: -99 });
     shell.setPhase("play");
     zuschauer.los();
     windAn();
   }
 
+  // Was das Zuschauen von Bild zu Bild weiss: wie gross der Schwarm in der
+  // Aufzeichnung zuletzt war (-1: noch nie), wie viele seiner Vögel hier am
+  // Fels hängen blieben und wie viele davon links (verlust), und wann der
+  // Falke zuletzt in einen offenen Schwarm stiess.
+  const schau = { n: -1, tote: 0, links: 0, falke: -99 };
+  const TAKT_PROBE = 33; // so dicht liegen die Proben (geist.js, TAKT_MS)
+
+  // Weniger Vögel als eben: verloren – am Fels oder an den Falken. Wie viele,
+  // sagt die Aufzeichnung; auf welcher Seite, die eigenen Treffer (sonst
+  // rundum, nicht auf einer erfundenen Seite).
+  function verlustLesen(n) {
+    if (schau.n >= 0 && n < schau.n) {
+      const tote = schau.n - n;
+      const wer = state.zeit - schau.falke < 0.5 ? "Falke" : "";
+      const links = schau.tote > 0 ? Math.round((tote * schau.links) / schau.tote) : tote / 2;
+      gleicheAn(n, true);
+      verlustZeigen(tote, links, wer);
+      schau.tote = 0;
+      schau.links = 0;
+    }
+    schau.n = n;
+  }
+
   function zuschauenTakt() {
     const s = zuschauer.stand();
     if (!s) return;
-    if (state.schritt === "flug") {
+    // Die allererste Probe ist leer (geist.js schreibt sie vor dem ersten
+    // Ort) – ohne Vögel. Erst ab der zweiten zählt, was dasteht.
+    if (state.schritt === "flug" && s.t >= 2 * TAKT_PROBE) {
       state.z = Math.max(state.z, s.a / 10);
       state.x = clamp(s.b / 10, -X_MAX, X_MAX);
       state.vx = (s.vb || 0) / 10;
       state.flugzeit = (s.t || 0) / 1000;
-      gleicheAn(voegelAus(s.c));
-      const ballen = geballtAus(s.c);
-      if (ballen && !state.ballen) state.ballenSeit = state.zeit;
-      state.ballen = ballen;
-      state.meter = Math.floor(state.z);
-      if (state.z >= Z_ENDE - 0.5) landung();
-      else if (vg.n < MINDEST && state.z > 5) aus();
+      // Null in der Aufzeichnung: Die Mitte zerschellte am Fels (ortC) – die
+      // Vögel bleiben und fliegen auseinander.
+      if (Math.round(s.c || 0) === 0 && state.z > 5) {
+        aus("fels");
+      } else {
+        verlustLesen(voegelAus(s.c));
+        gleicheAn(voegelAus(s.c));
+        const ballen = geballtAus(s.c);
+        if (ballen && !state.ballen) {
+          state.ballenSeit = state.zeit;
+          ton("schwarm.ballen", { laut: 0.55 }, 90);
+        }
+        state.ballen = ballen;
+        state.meter = Math.floor(state.z);
+        // Das Licht des Abends, wie im Spiel.
+        const nr = lichtNr(state.z);
+        if (nr !== state.licht) {
+          state.licht = nr;
+          karte(ABEND[nr].name, `noch ${Math.max(0, Math.round((Z_ENDE - state.z) / 100) * 100)} m bis zum Schlafplatz`);
+        }
+        if (state.z >= Z_ENDE - 0.5) landung();
+        else if (vg.n < MINDEST && state.z > 5) aus();
+      }
     }
     const punkte = Math.max(0, Math.floor(s.punkte));
     if (punkte !== state.punkte) {

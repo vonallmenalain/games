@@ -412,6 +412,33 @@
    *   ufer    er landet am anderen Ufer
    */
   function neuerBogen(t0, z0, S, klasse) {
+    const { Tn, T, h, boe, ya, yb, ueber, ufer, ziel } = bogenForm(z0, S, klasse === "perfekt" && state.serie >= SERIE_HEBT);
+    const b = {
+      art: "hupf", t0, z0, x0: 0, v: S, Tn, T, h, ya, yb, hand: 0, boe, ueber,
+      auf: ueber || ufer ? null : hindernisBei(ziel), ufer, ziel,
+    };
+    // Die Libellenringe, durch die dieser Bogen führt: Ein perfekter Hüpfer
+    // fliegt hindurch und bekommt Schub, jeder andere daran vorbei.
+    for (const d of state.welt.dinge) {
+      if (d.art !== "ring" || d.zustand !== "offen" || d.z0 <= z0 || d.z0 > ziel) continue;
+      const un = (d.z0 - z0) / (S * Tn);
+      d.wann = t0 + (d.z0 - z0) / S;
+      d.y = Math.max(0.55, ya + 4 * h * un * (1 - un));
+      if (klasse === "perfekt") {
+        d.zustand = "trifft";
+        state.S = Math.min(S_MAX + RING_SCHUB, state.S + RING_SCHUB);
+      } else {
+        d.zustand = "vorbei";
+      }
+    }
+    return b;
+  }
+
+  // Die Form eines Bogens ab z0 mit dem Schwung S, ohne etwas zu verändern:
+  // für neuerBogen – und beim Zuschauen, das aus der Länge eines Bogens
+  // seinen Schwung zurückrechnet (bogenLesen). hebt: Eine Perfekt-Serie
+  // trägt ihn über Seerosen und Treibholz.
+  function bogenForm(z0, S, hebt) {
     let Tn = bogenDauer(S);
     let h = bogenHoehe(Tn);
     const boe = boeBei(z0);
@@ -424,7 +451,7 @@
     // Seerosen und Treibholz: Mit einer Perfekt-Serie trägt der Bogen darüber.
     let ueber = null;
     const imWeg = hindernisBei(z0 + S * Tn);
-    if (imWeg && klasse === "perfekt" && state.serie >= SERIE_HEBT) {
+    if (imWeg && hebt) {
       const mal = (imWeg.z1 + HIN_RAND + 0.6 - z0) / (S * Tn);
       Tn *= mal;
       h *= Math.pow(mal, 1.2);
@@ -450,25 +477,7 @@
       ziel = Z_UFER + 1.2;
       yb = ya;
     }
-    const b = {
-      art: "hupf", t0, z0, x0: 0, v: S, Tn, T, h, ya, yb, hand: 0, boe, ueber,
-      auf: ueber || ufer ? null : hindernisBei(ziel), ufer, ziel,
-    };
-    // Die Libellenringe, durch die dieser Bogen führt: Ein perfekter Hüpfer
-    // fliegt hindurch und bekommt Schub, jeder andere daran vorbei.
-    for (const d of state.welt.dinge) {
-      if (d.art !== "ring" || d.zustand !== "offen" || d.z0 <= z0 || d.z0 > ziel) continue;
-      const un = (d.z0 - z0) / (S * Tn);
-      d.wann = t0 + (d.z0 - z0) / S;
-      d.y = Math.max(0.55, ya + 4 * h * un * (1 - un));
-      if (klasse === "perfekt") {
-        d.zustand = "trifft";
-        state.S = Math.min(S_MAX + RING_SCHUB, state.S + RING_SCHUB);
-      } else {
-        d.zustand = "vorbei";
-      }
-    }
-    return b;
+    return { Tn, T, h, boe, ya, yb, ueber, ufer, ziel };
   }
 
   // Der Wurf selbst: aus der Hand aufs Wasser. a ist der Zeiger beim
@@ -538,9 +547,14 @@
     state.schrittZeit = t;
     state.tipp = null;
     if (state.phase !== "spiel") return;
+    wurfZeigen(a, guete, perfekt);
+  }
+
+  // Was man vom Wurf sieht und hört – im Spiel und beim Zuschauen.
+  function wurfZeigen(a, guete, perfekt) {
     ruf(perfekt ? "Perfekter Wurf" : a < 0 ? "Zu steil" : "Zu flach", perfekt ? GOLD : "#ffffff", perfekt ? 20 : 18, 1, 1.3);
     ton("steinhuepfer.wurf", { laut: 0.6 + 0.4 * guete });
-    kids()?.vibrate?.(8);
+    if (state.phase === "spiel") kids()?.vibrate?.(8);
   }
 
   // Wie gut ein Tipp sitzt: fehler ist Tipp minus Aufsetzen, in Sekunden
@@ -630,13 +644,14 @@
     state.tipp = null;
     state.meter = Math.max(state.meter, Math.floor(z));
     ringDazu(z, y, t, 1.2);
-    if (state.phase !== "spiel") return;
+    if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
     spritzer(z, y, 6, 16);
-    const text = grund === "ausgehüpft" ? "Ausgehüpft" : grund === "kein Tipp" ? "Nicht getippt" : grund === "zu früh" ? "Zu früh" : "Zu spät";
-    schrift(text, 0, 1.6, z + 1.5, "#ff9a7a", 24);
+    // Beim Zuschauen ist der Grund nicht immer sicher (sinkGrund) – dann ohne Wort.
+    const text = grund === "ausgehüpft" ? "Ausgehüpft" : grund === "kein Tipp" ? "Nicht getippt" : grund === "zu früh" ? "Zu früh" : grund ? "Zu spät" : "";
+    if (text) schrift(text, 0, 1.6, z + 1.5, "#ff9a7a", 24);
     kulisseAus();
     ton("steinhuepfer.versinken");
-    kids()?.vibrate?.([18, 40, 18]);
+    if (state.phase === "spiel") kids()?.vibrate?.([18, 40, 18]);
   }
 
   // Das andere Ufer: Der Stein hüpft auf die Kiesel und bleibt liegen.
@@ -646,38 +661,45 @@
     state.meter = Z_UFER;
     state.grund = "ufer";
     state.tipp = null;
-    if (state.phase !== "spiel") return;
+    if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
     schrift("Am anderen Ufer!", 0, 2.4, Z_UFER + 3, GOLD, 28);
     kulisseAus();
     klang()?.ton?.("meilenstein");
-    kids()?.vibrate?.([20, 40, 20]);
+    if (state.phase === "spiel") kids()?.vibrate?.([20, 40, 20]);
   }
 
   // Was man vom Tipp hört und sieht: das Wort, Tropfen, ein Hauch Zeitlupe.
+  // Beim Zuschauen (hupfZuschauen) ist nicht sicher, ob der Tipp früh oder
+  // spät kam (fehler NaN) – dann steht nur, wie gut er sass; «unklar» ist
+  // ein Hüpfer, dessen Güte sich nicht sicher lesen lässt, und stumm einer
+  // ohne Wort.
   const GOLD = "#ffd76a";
-  function rueckmeldung(klasse, fehler, z, y) {
-    if (state.phase !== "spiel") return;
-    const wann = fehler < 0 ? "früh" : "spät";
+  function rueckmeldung(klasse, fehler, z, y, stumm = false) {
+    if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
+    const spiel = state.phase === "spiel";
+    const wann = Number.isFinite(fehler) ? (fehler < 0 ? "früh" : "spät") : "";
     if (klasse === "perfekt") {
       ruf(state.serie > 1 ? `Perfekt ×${state.serie}` : "Perfekt", GOLD, 19, 1);
       funken(z, y + 0.1, 9);
       state.blitz = 1;
-      if (!ruhig() && state.bogen.T > 0.42) state.lupe = 1;
+      if (!ruhig() && state.bogen && state.bogen.T > 0.42) state.lupe = 1;
       // Nur das erste Perfekt in Folge klingt eigens (klang.js, weniger ist mehr).
       if (state.serie === 1) klang()?.ton?.("perfekt", { laut: 0.7 });
-      kids()?.vibrate?.(10);
+      if (spiel) kids()?.vibrate?.(10);
     } else if (klasse === "gut") {
-      ruf(`Gut · ${wann}`, "#ffffff", 17, 1);
+      ruf(wann ? `Gut · ${wann}` : "Gut", "#ffffff", 17, 1);
       spritzer(z, y, state.S, 6);
     } else if (klasse === "knapp") {
-      ruf(`Knapp · zu ${wann}`, "#ffb38a", 17, 1);
+      if (!stumm) ruf(wann ? `Knapp · zu ${wann}` : "Knapp", "#ffb38a", 17, 1);
       spritzer(z, y, state.S, 14);
       state.ruck = 1;
-      kids()?.vibrate?.(16);
-    } else {
+      if (spiel) kids()?.vibrate?.(16);
+    } else if (klasse === "glueck") {
       ruf("Glück gehabt", "#ffb38a", 17, 1);
       spritzer(z, y, state.S, 16);
       state.ruck = 1;
+    } else {
+      spritzer(z, y, state.S, 7);
     }
     ton("steinhuepfer.hupf", { laut: klasse === "perfekt" ? 0.8 : 1, hoehe: clamp(1.5 - 0.6 * state.S / S_NORM, 0.8, 1.5) * (klasse === "perfekt" ? 1.12 : klasse === "knapp" || klasse === "glueck" ? 0.8 : 1) }, 30);
   }
@@ -3036,11 +3058,11 @@
     for (const d of state.welt.dinge) {
       if (d.art !== "ring" || (d.zustand !== "trifft" && d.zustand !== "vorbei") || d.gemeldet || state.zeit < d.wann) continue;
       d.gemeldet = true;
-      if (d.zustand !== "trifft" || state.phase !== "spiel") continue;
+      if (d.zustand !== "trifft" || (state.phase !== "spiel" && state.phase !== "zuschauen")) continue;
       funken(d.z0, d.y, 16, state.bogen ? state.bogen.v : state.S);
       ruf("Schub!", "#9af4ff", 18, -1);
       ton("steinhuepfer.ring");
-      kids()?.vibrate?.(12);
+      if (state.phase === "spiel") kids()?.vibrate?.(12);
     }
 
     for (let i = state.teile.length - 1; i >= 0; i -= 1) {
@@ -3106,9 +3128,319 @@
     if (!zuschauer?.lauf) return;
     startRun();
     state.phase = "zuschauen";
+    Object.assign(schau, { S: null, unsicher: 1, ziel: null, boe: null, aus: false });
     shell.setPhase("play");
     zuschauer.los();
     kulisseAn();
+  }
+
+  /*
+   * Was beim Zuschauen klingt und zu sehen ist, steht nicht in der
+   * Aufzeichnung – nur Strecke, Höhe und die Zahl der Hüpfer. Aber jeder
+   * Bogen ist eine Formel (bogenForm): Aus seiner Länge folgt der Schwung,
+   * aus dem Schwung vor und nach einem Hüpfer, wie gut der Tipp sass
+   * (BEHALT_…). Die Bögen liest das Zuschauen voraus aus der Aufzeichnung –
+   * als Strecke und Höhe, nicht als Zeit: Die stimmt nicht, wenn das Gerät
+   * damals ruckelte (takt rechnet höchstens 50 ms je Bild) oder nach einem
+   * Perfekt die Zeitlupe lief.
+   *
+   * schau: der Schwung des Bogens, den der Stein gerade fliegt (null: nicht
+   * sicher bekannt), wie unsicher er ist (Anteil), wo dieser Bogen aufsetzen
+   * wird, in welcher Böe er begann, und ob der Stein nach dem letzten
+   * Aufsetzen nicht mehr abhob (ausgehüpft).
+   */
+  const schau = { S: null, unsicher: 1, ziel: null, boe: null, aus: false };
+  const PROBE_MS = 33; // so dicht liegen die Proben (geist.js, TAKT_MS)
+
+  // Die Punkte (Strecke, Höhe) des Bogens, der zur Zeit t mit n Hüpfern
+  // fliegt, bis er aufsetzt – nur das obere Stück: Unten mischt sich in den
+  // Proben der Bogen mit dem Wasser.
+  function bogenPunkte(t, n, ab) {
+    const lauf = zuschauer.lauf;
+    const roh = [];
+    let oben = false;
+    const bis = Math.min(lauf.dauer, t + 6000);
+    for (let ms = Math.ceil(t / PROBE_MS) * PROBE_MS; ms <= bis; ms += PROBE_MS) {
+      const o = lauf.ort(ms);
+      if (!o || Math.round(o.c) !== n) break;
+      const z = o.a / 10;
+      const y = o.b / 100;
+      const ya = pegelBei(z);
+      if (z > ab && y > ya + 0.04) { roh.push([z, y, ya]); oben = true; } else if (oben) break;
+    }
+    const gipfel = roh.reduce((m, [, y, ya]) => Math.max(m, y - ya), 0);
+    const punkte = roh.filter(([, y, ya]) => y - ya > 0.25 * gipfel);
+    // Erst wenn der Bogen über den Gipfel hinaus da ist, sagt er etwas
+    // (beim Live-Mitschauen kommt er erst nach und nach an).
+    const letzte = punkte[punkte.length - 1];
+    if (punkte.length < 5 || !letzte || letzte[1] - letzte[2] > 0.6 * gipfel) return null;
+    return punkte;
+  }
+
+  // Die Parabel y = A + B d + C d² durch die Punkte, d = z - z0 (kleinste
+  // Quadrate; mit festem A nur B und C). Wo der Hüpfer zwischen zwei Bildern
+  // lag, rechnete geist.js die Probe auf der Geraden zwischen ihnen – solche
+  // Punkte liegen neben der Parabel und fallen in einem zweiten Gang weg.
+  function parabel(punkte, z0, A = null) {
+    const p = parabelRoh(punkte, z0, A);
+    if (!p) return null;
+    const rest = (z, y) => y - p.A - p.B * (z - z0) - p.C * (z - z0) ** 2;
+    const streu = Math.sqrt(punkte.reduce((m, [z, y]) => m + rest(z, y) ** 2, 0) / punkte.length);
+    const gut = punkte.filter(([z, y]) => Math.abs(rest(z, y)) <= Math.max(0.012, 2.5 * streu));
+    return gut.length >= 5 && gut.length < punkte.length ? parabelRoh(gut, z0, A) : p;
+  }
+
+  function parabelRoh(punkte, z0, A) {
+    let s0 = 0; let s1 = 0; let s2 = 0; let s3 = 0; let s4 = 0; let t0 = 0; let t1 = 0; let t2 = 0;
+    for (const [z, y] of punkte) {
+      const d = z - z0;
+      const w = A === null ? y : y - A;
+      s0 += 1; s1 += d; s2 += d * d; s3 += d * d * d; s4 += d * d * d * d;
+      t0 += w; t1 += w * d; t2 += w * d * d;
+    }
+    if (A !== null) {
+      const det = s2 * s4 - s3 * s3;
+      if (!det) return null;
+      return { A, B: (t1 * s4 - t2 * s3) / det, C: (s2 * t2 - s3 * t1) / det };
+    }
+    const det = s0 * (s2 * s4 - s3 * s3) - s1 * (s1 * s4 - s3 * s2) + s2 * (s1 * s3 - s2 * s2);
+    if (!det) return null;
+    const A0 = (t0 * (s2 * s4 - s3 * s3) - s1 * (t1 * s4 - s3 * t2) + s2 * (t1 * s3 - s2 * t2)) / det;
+    const B0 = (s0 * (t1 * s4 - s3 * t2) - t0 * (s1 * s4 - s3 * s2) + s2 * (s1 * t2 - t1 * s2)) / det;
+    const C0 = (s0 * (s2 * t2 - t1 * s3) - s1 * (s1 * t2 - t1 * s2) + t0 * (s1 * s3 - s2 * s2)) / det;
+    return { A: A0, B: B0, C: C0 };
+  }
+
+  // Wo die Funktion f zwischen lo und hi den Wert ziel annimmt (sie steigt
+  // oder fällt dort überall).
+  function halbieren(f, ziel, lo, hi) {
+    const steigt = f(hi) > f(lo);
+    for (let i = 0; i < 50; i += 1) {
+      const mitte = (lo + hi) / 2;
+      if ((f(mitte) < ziel) === steigt) lo = mitte; else hi = mitte;
+    }
+    return (lo + hi) / 2;
+  }
+
+  // Der Bogen eines Hüpfers, aus der Aufzeichnung: wo er abhob (z0), sein
+  // Schwung und seine Form – oder null, wenn er sich nicht sicher lesen
+  // lässt. hebt: Er kam aus einer Perfekt-Serie (bogenForm).
+  function bogenLesen(t, n, z, hebt) {
+    const punkte = bogenPunkte(t, n, -Infinity);
+    if (!punkte) return null;
+    let ya = pegelBei(z);
+    let p = null;
+    let z0 = z;
+    let L = 0;
+    for (let i = 0; i < 2; i += 1) {
+      p = parabel(punkte, punkte[0][0]);
+      if (!p || p.C >= 0) return null;
+      const wurzel = p.B * p.B - 4 * p.C * (p.A - ya);
+      if (wurzel <= 0) return null;
+      const d1 = (-p.B + Math.sqrt(wurzel)) / (2 * p.C);
+      const d2 = (-p.B - Math.sqrt(wurzel)) / (2 * p.C);
+      z0 = punkte[0][0] + Math.min(d1, d2);
+      L = Math.abs(d2 - d1);
+      ya = pegelBei(z0);
+    }
+    const hoch = p.A - (p.B * p.B) / (4 * p.C) - ya;
+    const S_HI = S_MAX + RING_SCHUB + 2;
+    // Gewöhnlich sagt die Länge den Schwung: S × Tn wächst mit ihm …
+    const laenge = (x) => x * bogenForm(z0, x, false).Tn;
+    const passt = (f, x) => Math.abs(f.Tn * x - L) < 0.5 && Math.abs(f.h - hoch) < 0.06 * f.h + 0.03;
+    // … über ein Hindernis gehoben (es lag dort, wo er sonst aufgesetzt
+    // hätte) oder ans Ufer steht die Länge fest – dann sagt es die Höhe.
+    const hin = hebt ? state.welt.dinge.find((d) => (d.art === "seerosen" || d.art === "holz") && !d.getroffen
+      && Math.abs(z0 + L - (d.z1 + HIN_RAND + 0.6)) < 0.35) : null;
+    let S = 0;
+    let form = null;
+    if (hin || z0 + L > Z_UFER - 1) {
+      const lo = halbieren(laenge, (hin ? hin.z0 - HIN_RAND : Z_UFER) - z0, 2, S_HI);
+      const hi = hin ? halbieren(laenge, hin.z1 + HIN_RAND - z0, 2, S_HI) : S_HI;
+      S = halbieren((x) => bogenForm(z0, x, Boolean(hin)).h, hoch, lo, hi);
+      form = bogenForm(z0, S, Boolean(hin));
+      if (!passt(form, S) || (hin ? form.ueber !== hin : !form.ufer)) form = null;
+    }
+    // Aus der Höhe (auf 5 mm genau) folgt der Schwung dort weniger genau.
+    let unsicher = Math.max(0.002, 0.0064 / Math.max(0.05, hoch));
+    if (!form) {
+      // Länge und Höhe sagen den Schwung je für sich; die Mitte ist genauer
+      // als jede allein, und wie weit sie auseinanderliegen, sagt, wie sicher
+      // er ist (kurze Bögen, wenige Bilder: unsicher).
+      const nachL = halbieren(laenge, L, 2, S_HI);
+      const nachH = halbieren((x) => bogenForm(z0, x, false).h, hoch, 2, S_HI);
+      S = (nachL + nachH) / 2;
+      form = bogenForm(z0, S, false);
+      if (!passt(form, S) || form.ufer) return null;
+      unsicher = Math.max(0.001, Math.abs(nachL - nachH) / (2 * S));
+    }
+    return { z0, S, form, unsicher };
+  }
+
+  // Der Wurf, aus seinem Bogen gelesen: Aus der Hand (HAND.y hoch) aufs
+  // Wasser, so weit und so hoch, wie der Zeiger beim Loslassen stand
+  // (wurfBogen). Gesucht ist der Zeiger, der beides trifft.
+  function wurfLesen(t) {
+    const punkte = bogenPunkte(t, 0, HAND.z + 0.3);
+    if (!punkte) return null;
+    // Ein flacher Wurf fällt fast gerade (die Parabel ist dann nach oben
+    // offen): Wo er aufs Wasser kommt, ist die erste Nullstelle voraus.
+    const p = parabel(punkte, HAND.z, HAND.y);
+    if (!p) return null;
+    const wurzel = p.B * p.B - 4 * p.C * HAND.y;
+    if (wurzel < 0) return null;
+    const D = Math.abs(p.C) < 1e-9 ? -HAND.y / p.B
+      : Math.min(...[(-p.B - Math.sqrt(wurzel)) / (2 * p.C), (-p.B + Math.sqrt(wurzel)) / (2 * p.C)].filter((d) => d > 0));
+    if (!Number.isFinite(D)) return null;
+    const h = (p.B * D + 1.62) / 4;
+    let beste = null;
+    for (let i = -1000; i <= 1000; i += 1) {
+      const a = i / 1000;
+      const guete = 1 - Math.abs(a);
+      const S = Math.abs(a) <= WURF_MITTE ? S_WURF : lerp(S_WURF_MIN, S_WURF, Math.pow(guete, 0.7) * 0.96);
+      const fehler = ((S * (0.85 - 0.28 * a) - D) / 0.2) ** 2 + ((0.75 * Math.pow(1 - a, 1.4) - h) / 0.04) ** 2;
+      if (!beste || fehler < beste.fehler) beste = { a, guete, perfekt: Math.abs(a) <= WURF_MITTE, S, fehler };
+    }
+    // Passt keiner, war es kein gewöhnlicher Wurf (oder die Aufzeichnung zu grob).
+    return beste && beste.fehler < 9 ? beste : null;
+  }
+
+  // Der Wurf beim Zuschauen: dasselbe Wort und derselbe Ton wie im Spiel.
+  function wurfZuschauen(t) {
+    const w = wurfLesen(t);
+    // Knapp am Rand der Mitte ist nicht sicher, ob er perfekt war.
+    const rand = w && Math.abs(Math.abs(w.a) - WURF_MITTE) < 0.015;
+    if (w && !rand) {
+      state.wurf = { a: w.a, guete: w.guete, perfekt: w.perfekt };
+      state.S = w.S;
+      state.bogen = wurfBogen(state.zeit, w.S, w.a);
+      schau.S = w.S;
+      schau.unsicher = w.perfekt ? 0.001 : 0.004;
+      schau.ziel = HAND.z + w.S * state.bogen.T;
+      wurfZeigen(w.a, w.guete, w.perfekt);
+    } else {
+      schau.S = null;
+      ton("steinhuepfer.wurf", { laut: w ? 0.6 + 0.4 * w.guete : 0.8 });
+    }
+  }
+
+  // Ein Hüpfer beim Zuschauen (n: jetzt so viele): Wie viel Schwung blieb?
+  function hupfZuschauen(t, n, z, y) {
+    const vorher = schau.S;
+    const unsicherVorher = schau.unsicher;
+    const bogen = bogenLesen(t, n, z, state.serie >= SERIE_HEBT - 1);
+    schau.aus = !bogenPunkte(t, n, -Infinity);
+    let klasse = "unklar";
+    let stumm = false;
+    let auf = null;
+    if (bogen && vorher !== null) {
+      // Was vom Schwung vorher blieb – ohne das Hindernis, auf dem er
+      // aufsetzte. Liegt der Punkt am Rand eines Hindernisses, entscheidet,
+      // welche der beiden Möglichkeiten ein Hüpfer sein kann.
+      const zAuf = schau.ziel ?? z;
+      const roh = bogen.S / vorher;
+      const moeglich = (r) => r > 0.62 && r < 1.012;
+      const hier = hindernisBei(zAuf);
+      const rand = hindernisBei(zAuf - 0.3) !== hier || hindernisBei(zAuf + 0.3) !== hier;
+      const neben = hier || hindernisBei(zAuf - 0.3) || hindernisBei(zAuf + 0.3);
+      let r = roh;
+      if (hier && !rand) {
+        auf = hier;
+        r = roh / hier.behalt;
+      } else if (neben) {
+        const mit = moeglich(roh / neben.behalt);
+        if (mit !== moeglich(roh)) {
+          if (mit) { auf = neben; r = roh / neben.behalt; }
+        } else {
+          r = NaN;
+        }
+      }
+      const unsicher = 2.5 * Math.hypot(bogen.unsicher, unsicherVorher);
+      // Am Anschlag (S_MAX) sagt der Schwung nichts mehr.
+      const amAnschlag = bogen.S > S_MAX * 0.997 && vorher * BEHALT_GUT[0] > S_MAX * 0.997;
+      if (!Number.isFinite(r) || amAnschlag) klasse = "unklar";
+      else if (bogen.S > S_MAX * 0.997 && vorher * BEHALT_PERFEKT >= S_MAX * 0.997) klasse = "perfekt";
+      else if (Math.abs(r - 0.9705) < unsicher || r > 1.001 + unsicher) klasse = "unklar";
+      else if (r >= 0.9705) klasse = "perfekt";
+      else if (r >= 0.875) klasse = "gut";
+      else if (r > 0.6) {
+        klasse = "knapp";
+        // In den ersten Hüpfern verzeiht das Spiel einen Fehler (BEHALT_GLUECK) – ob es
+        // der war, sagt der Schwung nicht sicher.
+        stumm = n <= GNADE_BIS && Math.abs(r - BEHALT_GLUECK) < 0.03;
+      }
+    }
+    if (auf) {
+      auf.getroffen = true;
+      ruf(auf.art === "holz" ? "Treibholz!" : "Seerosen!", "#ff9a7a", 18, -1);
+    }
+    if (klasse === "perfekt") {
+      state.serie += 1;
+      state.perfekte += 1;
+      state.besteSerie = Math.max(state.besteSerie, state.serie);
+    } else {
+      state.serie = 0;
+    }
+    state.S = bogen ? bogen.S : clamp(vorher ?? S_AUS, S_AUS, S_MAX);
+    state.bogen = bogen ? { art: "hupf", t0: state.zeit, z0: bogen.z0, v: bogen.S, ...bogen.form } : null;
+    rueckmeldung(klasse, NaN, z, pegelBei(z), stumm);
+    schau.S = bogen ? bogen.S : null;
+    schau.unsicher = bogen ? bogen.unsicher : 1;
+    schau.ziel = bogen ? bogen.form.ziel : null;
+    if (!bogen) return;
+    // Die Libellenringe in diesem Bogen: Perfekt hindurch gibt Schub – golden,
+    // sobald er abhebt, wie im Spiel; Funken, wenn er hindurchfliegt.
+    const f = bogen.form;
+    for (const d of state.welt.dinge) {
+      if (d.art !== "ring" || d.zustand !== "offen" || d.z0 <= bogen.z0 || d.z0 > f.ziel) continue;
+      const un = (d.z0 - bogen.z0) / (bogen.S * f.Tn);
+      d.wann = Infinity;
+      d.y = Math.max(0.55, f.ya + 4 * f.h * un * (1 - un));
+      if (klasse === "perfekt") {
+        d.zustand = "trifft";
+        schau.S = Math.min(S_MAX + RING_SCHUB, schau.S + RING_SCHUB);
+      } else if (klasse !== "unklar") {
+        d.zustand = "vorbei";
+      }
+    }
+    // Was der See dazu tut, wie im Spiel – wenn es sicher ist.
+    if (f.ueber) ruf("Darüber!", GOLD, 18, -1);
+    else if (f.boe && f.boe !== schau.boe && boeBei(bogen.z0 - 0.3) === f.boe && boeBei(bogen.z0 + 0.3) === f.boe) {
+      ruf(f.boe.staerke > 0 ? "Rückenwind" : "Gegenwind", "#dff3ff", 16, -1, 1.3);
+    }
+    schau.boe = f.boe;
+  }
+
+  // Woran der Stein versank, aus der Aufzeichnung: Kam er nach dem letzten
+  // Hüpfer nicht mehr hoch, war er ausgehüpft. Sonst zeigt der Weg im
+  // Wasser, ob der Tipp fehlte: Dann pflügt er erst flach weiter (nass,
+  // 0,8 × Schwung, sinkt 0,5 m/s), statt gleich steil zu versinken.
+  function sinkGrund(t) {
+    if (schau.aus) return "ausgehüpft";
+    const v = schau.S;
+    if (v === null) return "";
+    const lauf = zuschauer.lauf;
+    const proben = [];
+    for (let ms = Math.floor(t / PROBE_MS) * PROBE_MS; ms >= Math.max(0, t - 2000); ms -= PROBE_MS) {
+      const o = lauf.ort(ms);
+      const z = o.a / 10;
+      const y = o.b / 100;
+      proben.unshift([z, y - pegelBei(z)]);
+      if (y - pegelBei(z) > 0.05) break;
+    }
+    const kreuzt = (tief) => {
+      for (let i = 1; i < proben.length; i += 1) {
+        const [za, ya] = proben[i - 1];
+        const [zb, yb] = proben[i];
+        if (ya >= -tief && yb < -tief) return za + (zb - za) * (ya + tief) / (ya - yb);
+      }
+      return null;
+    };
+    const rein = kreuzt(0);
+    const tiefer = kreuzt(0.035);
+    if (rein === null || tiefer === null) return "";
+    const weg = (tiefer - rein) / v;
+    return weg > 0.04 ? "kein Tipp" : weg < 0.028 ? "zu früh" : "";
   }
 
   function zuschauenTakt() {
@@ -3117,32 +3449,54 @@
     const z = s.a / 10;
     const y = s.b / 100;
     const huepfer = Math.max(0, Math.round(s.c || 0));
-    if (state.schritt !== "sinkt" && state.schritt !== "ufer") {
-      if (z >= Z_UFER - 0.05) {
-        state.schritt = "ufer";
-        state.schrittZeit = state.zeit;
-      } else if (y < -0.05 && z > 0) {
-        state.schritt = "sinkt";
-        state.schrittZeit = state.zeit;
-        ringDazu(z, 0, state.zeit, 1.2);
-        spritzer(z, 0, 5, 14);
-        kulisseAus();
-      } else if (z > HAND.z + 0.08 || huepfer > 0) {
-        state.schritt = "flug";
-      }
+    // Die allererste Probe ist leer (geist.js schreibt sie vor dem ersten
+    // Ort): Bis die zweite da ist, liegt der Stein in der Hand.
+    if (s.t < 2 * PROBE_MS) {
+      steinBei(state.zeit);
+      zuschauer.weiter();
+      return;
+    }
+    if (state.schritt === "start" && (z > HAND.z + 0.08 || huepfer > 0)) {
+      state.schritt = "flug";
+      wurfZuschauen(s.t);
     }
     if (huepfer > state.huepfer && state.schritt === "flug") {
-      ringDazu(z, 0, state.zeit, 0.9);
-      spritzer(z, 0, state.S, 7);
+      ringDazu(z, pegelBei(z), state.zeit, 0.9);
+      spritzer(z, pegelBei(z), state.S, 7);
+      state.huepfer = huepfer;
+      hupfZuschauen(s.t, huepfer, z, y);
     }
     state.huepfer = Math.max(state.huepfer, huepfer);
+    if (state.schritt === "flug") {
+      // Am anderen Ufer liegt er auf dem Kies (bogenForm: Z_UFER + 1,2).
+      // Versunken ist er erst, wenn er tiefer ist, als ein Stein ohne Tipp
+      // durchs Wasser pflügt (höchstens 0,5 m/s × fenster().K).
+      if (z >= Z_UFER + 1.1) {
+        ankommen(state.zeit);
+      } else if (y < pegelBei(z) - 0.12 && z > 0) {
+        state.bogen = state.bogen || { v: state.S };
+        versinken(state.zeit, z, pegelBei(z), sinkGrund(s.t));
+        state.meter = Math.max(0, Math.floor(s.punkte));
+      }
+    }
+    // Die Ringe des Bogens: Jetzt fliegt der Stein hindurch.
+    for (const d of state.welt.dinge) {
+      if (d.art === "ring" && d.wann === Infinity && z >= d.z0) d.wann = state.zeit;
+    }
     if (state.schritt === "start") {
       steinBei(state.zeit);
     } else {
       state.z = Math.max(state.z, z);
       state.y = state.schritt === "ufer" ? 0.12 : y;
       state.x = HAND.x * (1 - weich(HAND.z, HAND.z + 12, state.z));
-      state.S = clamp((s.va || 0) / 10, S_AUS, S_MAX);
+    }
+    if (state.schritt === "flug") {
+      // Das Licht des Morgens, wie im Spiel.
+      const nr = lichtNr(state.z);
+      if (nr !== state.licht) {
+        state.licht = nr;
+        state.karte = { text: MORGEN[nr].name, farbe: "#ffe9c4", dauer: 2.4, seit: state.zeit };
+      }
     }
     const punkte = Math.max(0, Math.floor(s.punkte));
     if (punkte !== state.punkte) {

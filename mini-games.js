@@ -260,15 +260,20 @@
     twinRotor: { fassung: "t2", winkel: true },
     // Der Steinbock: a quer, b voraus, c die Richtung.
     ridgeRun: { fassung: "t2" },
-    // Der Kaminfeger: a quer (in Zehnteln), b die Höhe, c Haltung und Wand.
+    // Der Kaminfeger: a quer (in Zehnteln), b die Höhe, c Haltung und Wand, ab Dezember 2026 darüber
+    // der Sturz (mal 8) und wie oft es «Haarscharf!» hiess (mal 32) – kaminfeger.js, ortC.
     chimneySweep: { fassung: "t1" },
-    // Der Dachläufer: a voraus, b die Höhe, c die Haltung.
+    // Der Dachläufer: a voraus, b die Höhe, c die Haltung, ab Dezember 2026 darüber der Sturz (mal 4)
+    // und wie oft es «Kante!» oder «Knapp!» hiess (mal 16) – dachlaeufer.js, ortC.
     roofRun: { fassung: "t2" },
-    // Die Maus: a die Strecke (in Dritteln), b die Spielzeit (in 250steln), c ob sie läuft.
+    // Die Maus: a die Strecke (in Dritteln), b die Spielzeit (in 250steln), c ob sie läuft, ab Dezember
+    // 2026 darüber der Treffer (mal 2, Platz in TREFFER_ART + 1).
     stampMill: { fassung: "t2" },
-    // Die Biene: a der Winkel auf der Bahn (in Zweihundertsteln), b die Spielzeit (in Hundertsteln), c die Richtung.
+    // Die Biene: a der Winkel auf der Bahn (in Zweihundertsteln), b die Spielzeit (in Hundertsteln), c die
+    // Richtung, ab Dezember 2026 darüber der Sturz (mal 2) und «Haarscharf!» (mal 8) – bienenflug.js, ortC.
     beeFlight: { fassung: "t1" },
-    // Der Rover: a der Weg, b die Höhe (in Zehnteln), c ob er fliegt (das unterste Bit) und wie viele Befehle gefunkt sind.
+    // Der Rover: a der Weg, b die Höhe (in Zehnteln), c ob er fliegt (das unterste Bit) und wie viele Befehle
+    // gefunkt sind, ab Dezember 2026 darüber, wie viele verpufft sind – marsrover.js, ortC.
     marsRover: { fassung: "t1" },
     // Die Läuferin: a der Weg, b die Höhe über dem Weg am Ufer (in Zehnteln), c ob sie springt (Bit 0), ob die Welt
     // gekippt ist (Bit 1), darüber die Zahl der Sprünge.

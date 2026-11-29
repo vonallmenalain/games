@@ -1574,6 +1574,8 @@
     funken(wo.x, wo.y, 36);
     klaengeAus();
     klang()?.ton("drift.crash");
+    // Beim Zuschauen nur das Bild – die Tafel kommt von geist.js.
+    if (state.phase === "zuschauen") return;
     kids()?.vibrate?.([30, 40, 60]);
     stepTimer = window.setTimeout(finish, 1200);
   }
@@ -1584,7 +1586,7 @@
     const auto = state.auto;
 
     if (state.phase === "zuschauen") {
-      zuschauenTakt();
+      zuschauenTakt(dt);
     } else if (state.schritt === "fahrt") {
       const n = Math.max(1, Math.ceil(dt / TAKT));
       for (let i = 0; i < n && state.schritt === "fahrt"; i += 1) physik(dt / n);
@@ -1712,23 +1714,54 @@
     klaengeAn();
   }
 
-  function zuschauenTakt() {
+  // Die Ecke des Wagens, die am weitesten über die Strasse hinaus steht –
+  // null, solange er ganz darauf ist (bis zur Leitplanke, wie in physik).
+  function eckeDraussen() {
+    let raus = null;
+    let am = 0;
+    for (const e of ecken()) {
+      const n = abstand(e.x, e.y, state.auto.i, 40);
+      const ueber = n.d - (state.bahn.proben[n.i].w / 2 + 4);
+      if (ueber > am) { am = ueber; raus = e; }
+    }
+    return raus;
+  }
+
+  function zuschauenTakt(dt) {
     const s = zuschauer.stand();
     if (!s) return;
+    // weiter() in jedem Bild – auch nach dem Crash (geist.js, Tafel).
+    const weiter = zuschauer.weiter();
     const auto = state.auto;
     auto.x = s.a;
     auto.y = s.b;
-    if (Math.hypot(s.va, s.vb) > 5) auto.a = Math.atan2(s.vb, s.va);
+    const tempo = Math.hypot(s.va, s.vb);
+    if (tempo > 5) auto.a = Math.atan2(s.vb, s.va);
     state.koerper = HAUPT + (s.c || 0) / 100;
+    if (state.schritt === "crash") {
+      // Er schleudert aus und dreht sich, so wie es aufgezeichnet ist.
+      if (Math.random() < dt * 30) qualm(auto.x, auto.y);
+      return;
+    }
     state.drift = state.koerper - auto.a;
     auto.s = START_S + Math.max(0, s.punkte) * METER;
+    auto.i = abstand(auto.x, auto.y, indexBei(auto.s), 30).i;
     const meter = Math.max(0, Math.floor(s.punkte));
     if (meter !== state.meter) {
       state.meter = meter;
       state.punkte = meter;
       shell.setCount(meter);
     }
-    if (!zuschauer.weiter()) klaengeAus();
+    // Der Crash: An der Leitplanke fällt das Tempo auf gut die Hälfte, und
+    // der Wagen steht über den Rand hinaus – die Aufzeichnung zeigt, wie er
+    // ausschleudert. Das geht auch live (ein Stocken des Netzes bremst ihn
+    // im Bild, aber nicht neben die Strasse). Kam bis zum Schluss keiner,
+    // war es einer, den die Bewegung nicht verrät.
+    const langsam = tempo < 0.7 * tempoBei(auto.s);
+    const draussen = langsam ? eckeDraussen() : null;
+    if (draussen) crash(draussen);
+    else if (!zuschauer.live && (!weiter || zuschauer.fertig())) crash(eckeDraussen() || auto);
+    else if (!weiter) klaengeAus();
   }
 
   // Die Runde beginnt: mit dem ersten Druck – oder im Live-Modus zum

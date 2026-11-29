@@ -320,6 +320,9 @@
   let stepTimer = null;
   let gegner = null;
   let zuschauer = null;
+  // Was die Wiedergabe sich merkt (zuschauenTakt): die Zeit des Laufs, die
+  // Boni aus seinen Punkten, die letzte Spannung beim Zielen.
+  let schau = { t: 0, boni: 0, spann: 0, spannT: -9 };
   let tippRinge = null;
   let ersterStart = true;
   let kulisseTeich = null;
@@ -4891,8 +4894,14 @@
     // Jeder Schlag mit Zeit (ms), Richtung (rad) und Stärke – für die
     // Prüfung und zum Nachsehen.
     state.eingaben.push({ t: Math.round(state.t * 1000), w: Math.round(w * 1000) / 1000, st: Math.round(st * 1000) / 1000 });
-    klang()?.ton?.("wasserlaeufer.ruder", { laut: 0.35 + 0.35 * st });
     kids()?.vibrate?.(4 + Math.round(st * 5));
+    ruderZeigen(w, st);
+  }
+
+  // Wie der Schlag klingt und aussieht – im Spiel und beim Zuschauen.
+  function ruderZeigen(w, st) {
+    const L = state.l;
+    klang()?.ton?.("wasserlaeufer.ruder", { laut: 0.35 + 0.35 * st });
     // Die Ringe der Mittelbeine – je kräftiger, desto grösser.
     const qx = Math.cos(w + Math.PI / 2);
     const qy = Math.sin(w + Math.PI / 2);
@@ -4912,6 +4921,7 @@
         state.reihe = p.nr;
         // Beim Zuschauen kommen die Punkte aus der Aufzeichnung.
         if (state.phase !== "zuschauen") werten(p);
+        else wertenZuschauen(p);
       }
       state.abflug = null;
     }
@@ -4951,8 +4961,17 @@
     neu.forEach((art) => { state.boni[art] += 1; });
     state.punkte = state.strecke + bonusSumme();
     shell.setCount(state.punkte);
-    if (!neu.length) return;
-    klang()?.ton?.("wasserlaeufer.bonus", { laut: 0.35 + 0.1 * neu.length });
+    boniZeigen(neu);
+  }
+
+  const bonusSumme = () => state.boni.voll + state.boni.knapp + state.boni.druecker + state.boni.klein;
+
+  // Klang und Schrift der Boni (werten): neu sind die verdienten, wie viele
+  // es sind, bestimmt den Klang.
+  function boniZeigen(neu, zahl = neu.length) {
+    const L = state.l;
+    if (!zahl) return;
+    klang()?.ton?.("wasserlaeufer.bonus", { laut: 0.35 + 0.1 * zahl });
     if (neu.includes("voll")) {
       ring(L.x, L.y, 1.5, 14, 0.55, 1);
       ring(L.x, L.y, 0.5, 8, 0.4, 0.8);
@@ -4964,7 +4983,37 @@
     });
   }
 
-  const bonusSumme = () => state.boni.voll + state.boni.knapp + state.boni.druecker + state.boni.klein;
+  // Beim Zuschauen: Wie viele Boni ein Sprung brachte, folgt aus der
+  // Aufzeichnung (Punkte = Strecke + Boni) – sie zählt sie, wenn er wirklich
+  // gelandet ist, bis eine Weile nach dem, was die Wiedergabe als Landung
+  // sieht. Welche, steht nicht darin: «Kleines Blatt» ist sicher (es gibt
+  // ihn auf jedem kleinen Blatt); «Letzter Drücker» misst die Wiedergabe
+  // wie werten, «Volltreffer» bleibt übrig, wenn sonst nichts in Frage
+  // kommt. «Knapp entwischt» hängt am Fisch, den die Wiedergabe nur
+  // ungefähr kennt: Ist er ihr nahe, bleibt die Schrift weg – der Bonus
+  // klingt trotzdem. Lieber keine Schrift als eine falsche.
+  function wertenZuschauen(p) {
+    state.strecke = Math.max(state.strecke, Math.floor(Math.max(0, p.y) / PUNKT_CM));
+    const bis = zuschauer.lauf?.wert?.(schau.t + 200);
+    if (!Number.isFinite(bis)) return;
+    const zahl = Math.max(0, bis - state.strecke - schau.boni);
+    schau.boni += zahl;
+    if (!zahl) return;
+    const neu = p.groesse === "klein" ? ["klein"] : [];
+    const rest = zahl - neu.length;
+    const j = state.jagd;
+    const vorBiss = j.phase === "steigt" ? j.warn - (state.t - j.t0) : null;
+    const knappNein = vorBiss === null || vorBiss > KNAPP_S + 0.12;
+    // Wie viel dem Blatt beim Absprung blieb: Die Wiedergabe sieht die
+    // Landung eher etwas früh – der Rest ist dann zu klein. Darum der
+    // weitere Abstand auf der Seite des Drückers.
+    const d = state.abflug ? state.abflug.rest - DRUECKER_REST : Infinity;
+    if (knappNein && rest === 1 && d >= 0.06) neu.unshift("voll");
+    else if (knappNein && rest === 1 && d <= -0.12) neu.unshift("druecker");
+    else if (knappNein && rest === 2 && d <= -0.12) neu.unshift("voll", "druecker");
+    neu.forEach((art) => { state.boni[art] += 1; });
+    boniZeigen(neu, zahl);
+  }
 
   const ARTEN = ["fisch", "blatt", "hecht", "stroemung"];
 
@@ -5095,6 +5144,7 @@
     state.phase = "zuschauen";
     state.schritt = "lauf";
     state.t = 0;
+    schau = { t: 0, boni: 0, spann: 0, spannT: -9 };
     shell.setPhase("play");
     zuschauer.los();
     klangAn();
@@ -5110,6 +5160,7 @@
     const L = state.l;
     if (state.schritt !== "tot") {
       state.t = Math.max(state.t, st.t / 1000);
+      schau.t = st.t;
       L.x = st.a / 4;
       L.y = st.b / 4;
       L.vx = st.va / 4;
@@ -5122,23 +5173,38 @@
         const spann = Math.floor((c % 10000) / 1000);
         state.zug = spann > 0 ? { w: L.w, st: spann / 9, aktiv: true, quelle: "zuschauen" } : null;
         const zahl = Math.floor(c / 10000);
+        // Wie fest er zuletzt gespannt hat: so fest war der Schlag (in
+        // Neunteln). Ohne Zielen (live, ein Tipp) die mittlere Stärke.
+        if (spann > 0) { schau.spann = spann; schau.spannT = state.t; }
         while (state.schlaege < zahl) {
           state.schlaege += 1;
           state.letzterSchlag = state.t;
           state.stossBild = 1;
-          klang()?.ton?.("wasserlaeufer.ruder", { laut: 0.4 });
-          ring(L.x, L.y, 0.6, 16, 0.7, 0.9);
+          // Wie schlag: Er ist vom Blatt ab, das zählt als Wasser, bis er
+          // es verlassen hat (von).
+          if (L.sitz) {
+            state.abflug = L.sitz.laub ? null : { rest: restBei(L.sitz, state.t) };
+            L.von = L.sitz;
+            L.sitz = null;
+          }
+          const staerke = state.t - schau.spannT < 0.4 ? schau.spann / 9 : 0.5;
+          ruderZeigen(L.w, staerke);
         }
         // Worauf er sitzt: das Blatt unter ihm.
-        const p = blattBei(L.x, L.y, state.t, null);
+        const p = blattBei(L.x, L.y, state.t, L.von);
         const sitzt = p && Math.hypot(L.vx - blattOrt(p, state.t).vx, L.vy - blattOrt(p, state.t).vy) < 8;
         if (sitzt && L.sitz !== p) {
           L.sitz = p;
+          L.von = null;
           gelandet(p);
         } else if (!sitzt && L.sitz && !drin(L.sitz, L.x, L.y, 0)) {
           L.sitz = null;
         }
-        L.nass = L.sitz ? 0 : L.nass + dt;
+        if (L.von && !drin(L.von, L.x, L.y, -0.5)) L.von = null;
+        // Der Fisch wartet nur auf offenem Wasser (wie in schritt): nicht
+        // auf einem Blatt, auch nicht, solange er darüber rutscht.
+        if (L.sitz) L.nass = 0;
+        else if (!p) L.nass += dt;
         jagdTakt(dt, true);
       }
       const punkte = Math.max(0, Math.floor(st.punkte));

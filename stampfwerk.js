@@ -117,6 +117,8 @@
   const ANLAUF = 0.4;              // so lange braucht das Werk, bis es im Takt ist
   const TAKT = 1 / 240;
   const ENDE_MS = 1150;
+  // Woran sie gescheitert ist – in der Aufzeichnung als Zahl (treffer).
+  const TREFFER_ART = ["gelaufen", "getroffen", "dampf"];
 
   const TOP_COUNT = 5;
   const store = cloudApi
@@ -188,6 +190,8 @@
   let stepTimer = null;
   let gegner = null;
   let zuschauer = null;
+  // Was die Wiedergabe sich merkt (zuschauenTakt).
+  let schau = { erst: true };
   let werkKlang = null;
   let dampfKlang = null;
   let trippeln = null;
@@ -1420,22 +1424,27 @@
   // ---------------------------------------------------------------------------
   // Laufen, durchkommen, getroffen werden
   // ---------------------------------------------------------------------------
+  // Durch – im Spiel mit dem Punkt, beim Zuschauen (zuschauenTakt) nur mit
+  // Klang und Schrift: Die Punkte stehen dort in der Aufzeichnung.
   function durch(h) {
     state.naechster = h.nr + 1;
-    if (state.phase !== "spiel") return;
-    state.punkte += 1;
-    shell.setCount(state.punkte);
+    const spiel = state.phase === "spiel";
+    if (!spiel && state.phase !== "zuschauen") return;
+    if (spiel) {
+      state.punkte += 1;
+      shell.setCount(state.punkte);
+    }
     const rest = h.offen - phaseBei(h, state.uhr);
     if (h.frueh) {
       state.perfekte += 1;
       klang()?.ton?.("stampfwerk.perfekt", { hoehe: 1 + Math.min(8, state.perfekte - 1) * 0.035 });
       schrift("Perfekt!", "#ffe08a", 44);
-      kids()?.vibrate?.(10);
+      if (spiel) kids()?.vibrate?.(10);
     } else if (rest < KNAPP) {
       state.knappe += 1;
       klang()?.ton?.("stampfwerk.perfekt", { hoehe: 0.8 });
       schrift("Haarscharf!", "#ff9d6a", 44);
-      kids()?.vibrate?.(10);
+      if (spiel) kids()?.vibrate?.(10);
     } else {
       klang()?.ton?.("stampfwerk.durch", { laut: 0.6 });
     }
@@ -1444,6 +1453,11 @@
   function treffer(warum, h = null, nurBild = false) {
     if (state.schritt === "aus") return;
     const m = state.maus;
+    // In die Aufzeichnung: wo und woran (TREFFER_ART, ab Dezember 2026 – mal
+    // 2 über dem Halten). Danach steht der Ort still, bis die Tafel kommt.
+    if (state.phase === "spiel") {
+      gegner?.takt(state.punkte, { a: Math.round(m.x * 3), b: Math.round(state.uhr * 250), c: (state.halten ? 1 : 0) + 2 * (TREFFER_ART.indexOf(warum) + 1) });
+    }
     state.schritt = "aus";
     state.halten = false;
     state.aus = { warum, x: m.x, y: 0, vx: warum === "gelaufen" ? -70 : -34, vy: warum === "dampf" ? 0 : 150, dreh: 0, weg: 0, hammer: h };
@@ -1458,7 +1472,7 @@
       funken(m.x, 16, 1.2);
       staub(m.x, 8, 0);
     }
-    if (nurBild) return;
+    if (nurBild || state.phase === "zuschauen") return;
     stepTimer = window.setTimeout(finish, ruhig() ? 500 : ENDE_MS);
   }
 
@@ -1563,25 +1577,104 @@
     if (!zuschauer?.lauf) return;
     startRun();
     state.phase = "zuschauen";
+    schau = { erst: true };
     shell.setPhase("play");
     zuschauer.los();
     klangAn();
   }
 
-  // Die Aufzeichnung trägt den Ort der Maus (a) und die Spielzeit (b): Die
-  // Hämmer stampfen zu dieser Zeit, also genau so, wie sie im Lauf standen.
+  // Unter den Hämmern durch, wie in physik – nur ohne Treffer: Der steht in
+  // der Aufzeichnung (oder wird am Schluss erraten). Zwischen zwei Bildern
+  // in kleinen Schritten, damit «Perfekt!» und «Haarscharf!» zur selben Zeit
+  // gemessen werden wie im Spiel.
+  function durchZuschauen(x0, uhr0, x1, uhr1) {
+    const m = state.maus;
+    const liste = state.haemmer;
+    const n = Math.min(40, Math.max(1, Math.ceil((x1 - x0) / 0.25)));
+    for (let i = 1; i <= n; i += 1) {
+      m.x = x0 + ((x1 - x0) * i) / n;
+      state.uhr = uhr0 + ((uhr1 - uhr0) * i) / n;
+      for (let j = state.naechster; j < liste.length; j += 1) {
+        const hm = liste[j];
+        if (m.x <= hm.x - ZONE) break;
+        if (m.x >= hm.x + ZONE) {
+          if (j === state.naechster) durch(hm);
+          continue;
+        }
+        if (!hm.drin) {
+          const offen = offenBei(hm, state.uhr);
+          hm.drin = true;
+          hm.zuBeiEintritt = !offen;
+          hm.frueh = offen && phaseBei(hm, state.uhr) < PERFEKT;
+        }
+      }
+    }
+    m.x = x1;
+    state.uhr = uhr1;
+  }
+
+  // Woran ein Lauf von vor Dezember 2026 endete (TREFFER_ART fehlt): Seine
+  // letzte Probe liegt ein Bild vor dem Treffer. Steckt sie unter einem
+  // Hammer, kam er auf sie herab; lief sie gerade auf einen zu, der unten
+  // ist, ist sie hineingelaufen; sonst holte sie der Dampf.
+  function trefferErraten() {
+    const m = state.maus;
+    if (state.dampf >= m.x - 6) return { warum: "dampf", h: null };
+    const liste = state.haemmer;
+    for (let j = state.naechster; j < liste.length; j += 1) {
+      const h = liste[j];
+      if (m.x <= h.x - ZONE - TEMPO * 0.05) break;
+      if (m.x >= h.x + ZONE) continue;
+      if (m.x > h.x - ZONE) return { warum: h.zuBeiEintritt ? "gelaufen" : "getroffen", h };
+      // Wann sie unter ihn gekommen wäre – im Bild nach der letzten Probe.
+      const hinein = state.uhr + (h.x - ZONE - m.x) / TEMPO;
+      if (state.halten && !offenBei(h, hinein + 0.002)) return { warum: "gelaufen", h };
+    }
+    return { warum: "dampf", h: null };
+  }
+
+  function trefferZuschauen(warum, h) {
+    if (warum === "dampf") state.dampf = state.maus.x;
+    treffer(warum, h, true);
+  }
+
+  // Die Aufzeichnung trägt den Ort der Maus (a), die Spielzeit (b) und ob
+  // sie läuft (c, Bit 0): Die Hämmer stampfen zu dieser Zeit, also genau so,
+  // wie sie im Lauf standen. Darüber, ab Dezember 2026, woran sie scheiterte.
   function zuschauenTakt(dt) {
     const s = zuschauer.stand();
     if (!s) return;
     const m = state.maus;
     if (state.schritt !== "aus") {
+      const c = Math.max(0, Math.round(s.c));
+      const art = TREFFER_ART[(c >> 1) - 1] || "";
       const uhr = Math.max(0, s.b / 250);
       const schritt = Math.max(0, uhr - state.uhr);
-      state.uhr = uhr;
-      m.x = Math.max(m.x, s.a / 3);
-      state.halten = s.va > 12;
-      const liste = state.haemmer;
-      while (state.naechster < liste.length && m.x >= liste[state.naechster].x + ZONE) state.naechster += 1;
+      const x0 = m.x;
+      const uhr0 = state.uhr;
+      const x1 = Math.max(m.x, s.a / 3);
+      const halten = Boolean(c & 1);
+      // Die erste Probe kennt den Ort noch nicht (geist.js schreibt sie beim
+      // Start ohne): Dort beginnt nur der Lauf.
+      const erst = schau.erst || s.t < 70;
+      schau.erst = false;
+      // Loslaufen und Anhalten, wie bei druecken und loslassen.
+      if (!erst && halten !== state.halten) {
+        if (halten) staub(x0, 3, 1);
+        else {
+          m.stauch = 1;
+          staub(x1 + 6, 3, -1);
+        }
+      }
+      state.halten = halten;
+      if (erst) {
+        m.x = x1;
+        state.uhr = uhr;
+        const liste = state.haemmer;
+        while (state.naechster < liste.length && m.x >= liste[state.naechster].x + ZONE) state.naechster += 1;
+      } else {
+        durchZuschauen(x0, uhr0, x1, uhr);
+      }
       const punkte = Math.max(0, Math.floor(s.punkte));
       if (punkte !== state.punkte) {
         state.punkte = punkte;
@@ -1589,13 +1682,24 @@
       }
       // Der Dampf folgt ihr, wie im Spiel.
       state.dampf = Math.min(m.x - 2, Math.max(state.dampf + dampfBei(state.punkte) * schritt, m.x - raumBei(state.punkte)));
-      klangStellen();
+      if (art) {
+        // Hier ist es geschehen (treffer schrieb es in die Aufzeichnung).
+        const liste = state.haemmer;
+        let h = null;
+        for (let j = state.naechster; j < liste.length && !h && art !== "dampf"; j += 1) {
+          if (m.x <= liste[j].x - ZONE - 1) break;
+          if (Math.abs(m.x - liste[j].x) < ZONE + 1) h = liste[j];
+        }
+        trefferZuschauen(art, h);
+      } else {
+        klangStellen();
+      }
     }
+    // Steht der Lauf still, ist er zu Ende: Hat die Aufzeichnung nicht
+    // gesagt, woran (ein Lauf von früher), wird es erraten.
     if (!zuschauer.weiter() && state.schritt !== "aus") {
-      const h = state.haemmer[state.naechster];
-      const unter = h && m.x > h.x - ZONE;
-      if (!unter) state.dampf = m.x;
-      treffer(unter ? "getroffen" : "dampf", unter ? h : null, true);
+      const { warum, h } = trefferErraten();
+      trefferZuschauen(warum, h);
     }
     if (state.schritt === "aus") ausTakt(dt);
   }

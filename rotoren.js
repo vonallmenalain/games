@@ -542,10 +542,8 @@
       schrift(e.bonus > 1 ? `Mittig! ×${e.bonus}` : "Mittig!", "#ffd23f", 24);
       schrift(`+${1 + e.bonus}`, "#fff3c4", 16);
     } else schrift("+1", "#bff4ff", 18, 1);
-    if (state.phase === "spiel") {
-      if (e.mittig) ton("perfekt", { laut: 0.8 }, 150); else ton("rotoren.tor", { laut: 0.7 }, 80);
-      kids()?.vibrate?.(e.mittig ? [8, 30, 12] : 8);
-    }
+    if (e.mittig) ton("perfekt", { laut: 0.8 }, 150); else ton("rotoren.tor", { laut: 0.7 }, 80);
+    if (state.phase === "spiel") kids()?.vibrate?.(e.mittig ? [8, 30, 12] : 8);
   }
 
   const GRUND_TEXT = {
@@ -579,13 +577,14 @@
       }
     }
     if (GRUND_KURZ[grund]) schrift(GRUND_KURZ[grund], "#ff8a70", 26, 2.2);
-    if (state.phase === "spiel") {
-      ton(grund === "akku" ? "rotoren.leer" : "rotoren.crash", { laut: 1 });
-      ton("fehler", { verzoegerung: 0.3 }, 300);
-      kids()?.vibrate?.([30, 40, 60]);
-      klRotor?.laut(0);
-      stepTimer = window.setTimeout(finish, 1500);
-    }
+    if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
+    ton(grund === "akku" ? "rotoren.leer" : "rotoren.crash", { laut: 1 });
+    ton("fehler", { verzoegerung: 0.3 }, 300);
+    klRotor?.laut(0);
+    // Beim Zuschauen kommt die Tafel von geist.js, ohne Wertung.
+    if (state.phase !== "spiel") return;
+    kids()?.vibrate?.([30, 40, 60]);
+    stepTimer = window.setTimeout(finish, 1500);
   }
 
   // ---------------------------------------------------------------------------
@@ -607,7 +606,7 @@
       if (d.akku <= 0) {
         if (!state.leerSeit) {
           state.leerSeit = d.t;
-          if (state.phase === "spiel") ton("rotoren.leer", { laut: 0.9 });
+          ton("rotoren.leer", { laut: 0.9 });
         } else if (d.t - state.leerSeit > 1.6 && !d.aus) d.aus = "akku";
       }
     }
@@ -616,10 +615,15 @@
       state.punkte = d.punkte;
       shell.setCount(d.punkte);
     }
-    // Der Akku warnt, wenn er zur Neige geht.
-    if (!d.aus && d.akku > 0 && d.akku < 3 && state.zeit - state.letzterPiep > (d.akku < 1.5 ? 0.3 : 0.6)) {
+    akkuWarnen();
+  }
+
+  // Der Akku warnt, wenn er zur Neige geht – im Spiel und beim Zuschauen.
+  function akkuWarnen() {
+    const d = state.d;
+    if (!d.aus && !state.endet && d.akku > 0 && d.akku < 3 && state.zeit - state.letzterPiep > (d.akku < 1.5 ? 0.3 : 0.6)) {
       state.letzterPiep = state.zeit;
-      if (state.phase === "spiel") ton("rotoren.akku", { laut: 0.5 }, 100);
+      ton("rotoren.akku", { laut: 0.5 }, 100);
     }
   }
 
@@ -1451,9 +1455,67 @@
     rotorAn();
   }
 
-  function zuschauenTakt() {
+  /*
+   * Der Akku beim Zuschauen: Er steht nicht in der Aufzeichnung, folgt aber
+   * genau ihren Toren – er läuft mit der Uhr ab (bis zum ersten Tor halb so
+   * schnell, schritt) und lädt in jedem Tor (akkuLaden, mittig mehr). Ein
+   * Tor kommt in der Aufzeichnung bis zu einer Probe später an, als es war:
+   * Leer ist er darum erst, wenn auch kurz danach keines kommt.
+   */
+  function akkuZuschauen(dt, t) {
+    const d = state.d;
+    d.akku = Math.max(0, d.akku - dt * (d.tor ? 1 : 0.5));
+    if (d.akku > 0 || state.leerSeit) return;
+    const lauf = zuschauer.lauf;
+    if (lauf.wert(t + 2 * PROBE_MS) > lauf.wert(t)) { d.akku = 1e-3; return; }
+    state.leerSeit = d.t;
+    ton("rotoren.leer", { laut: 0.9 });
+  }
+  const PROBE_MS = 33; // so dicht liegen die Proben (geist.js, TAKT_MS)
+
+  /*
+   * Woran der Flug endete: Die Aufzeichnung hört ein Bild davor auf. Von dort
+   * rechnet das Zuschauen ein paar Schritte weiter, wie im Spiel (schritt) –
+   * mit Ort, Tempo und Neigung der letzten Proben und den Rotoren, die dazu
+   * passen. Ist der Akku leer, war es der Akku. Bleibt sie heil, ist es nicht
+   * sicher – dann ohne Wort.
+   */
+  function absturzErraten(t) {
+    const W = state.welt;
+    const lauf = zuschauer.lauf;
+    const d = state.d;
+    if (d.akku <= 0) return "akku";
+    // Die letzte Probe, die sich noch bewegte (danach steht der Lauf still;
+    // beim Live-Mitschauen kennt ihn geist.js nicht – dann hier gesucht).
+    let t1 = Math.max(0, Math.min(t, lauf.stillAb ?? lauf.dauer, lauf.dauer));
+    if (lauf.stillAb === undefined) {
+      const o = lauf.ort(t1);
+      for (let p = lauf.ort(t1 - PROBE_MS); t1 > PROBE_MS && p.a === o.a && p.b === o.b && p.c === o.c; p = lauf.ort(t1 - PROBE_MS)) t1 -= PROBE_MS;
+    }
+    const t0 = Math.max(0, t1 - 2 * PROBE_MS);
+    const dt = (t1 - t0) / 1000;
+    if (dt <= 0) return "";
+    const o0 = lauf.ort(t0);
+    const o1 = lauf.ort(t1);
+    const k = { ...d, aus: "", t: t1 / 1000 };
+    k.x = o1.a / 10;
+    k.y = o1.b / 10;
+    k.w = o1.c / 100;
+    k.vx = (o1.a - o0.a) / 10 / dt;
+    k.vy = (o1.b - o0.b) / 10 / dt;
+    k.dw = (o1.c - o0.c) / 100 / dt;
+    // Streng gerechnet (schritt, streng): Der Absturz geschah genau an der
+    // Grenze, und die Proben sind ein klein wenig ungenau.
+    for (let i = 0; i < 0.3 / TAKT && !k.aus; i += 1) schritt(W, k, state.links, state.rechts, TAKT, 1);
+    return k.aus === "akku" ? "" : k.aus;
+  }
+
+  function zuschauenTakt(dt) {
     const s = zuschauer.stand();
-    if (!s || state.endet) return;
+    if (!s) return;
+    // Die allererste Probe ist leer (geist.js schreibt sie vor dem ersten
+    // Ort): Bis die zweite da ist, schwebt die Drohne am Start.
+    if (state.endet || s.t < 2 * PROBE_MS) { zuschauer.weiter(); return; }
     const W = state.welt;
     const d = state.d;
     d.x = (s.a || 0) / 10;
@@ -1461,28 +1523,31 @@
     d.w = (s.c || 0) / 100;
     d.vx = s.va / 10;
     d.vy = s.vb / 10;
+    const tVor = d.t;
     d.t = s.t / 1000;
     // Welche Rotoren liefen, sagt die Neigung – und ob es nach oben zog.
     const hoch = s.ab / 10 + G + LUFT_Y * d.vy;
-    state.links = d.w < -0.12 || (Math.abs(d.w) <= 0.12 && hoch > 6);
-    state.rechts = d.w > 0.12 || (Math.abs(d.w) <= 0.12 && hoch > 6);
+    state.links = d.akku > 0 && (d.w < -0.12 || (Math.abs(d.w) <= 0.12 && hoch > 6));
+    state.rechts = d.akku > 0 && (d.w > 0.12 || (Math.abs(d.w) <= 0.12 && hoch > 6));
+    akkuZuschauen(Math.max(0, d.t - tVor), s.t);
     // Jedes Mal, wenn die Zahl steigt, ist ein Tor geschafft.
     const punkte = Math.max(0, Math.round(s.punkte));
     if (punkte > state.punkte) {
       toreBis(W, d.tor + 1);
       const plus = punkte - state.punkte;
-      d.kette = plus > 1 ? d.kette + 1 : 0;
-      torGeschafft({ nr: d.tor, mittig: plus > 1, bonus: plus - 1 });
+      const mittig = plus > 1;
+      d.kette = mittig ? d.kette + 1 : 0;
+      d.akku = Math.min(AKKU_MAX, d.akku + akkuLaden(W.tore[d.tor].nr) + (mittig ? AKKU_MITTIG : 0));
+      state.leerSeit = 0;
+      torGeschafft({ nr: d.tor, mittig, bonus: plus - 1 });
       d.tor += 1;
       state.punkte = punkte;
       d.punkte = punkte;
       shell.setCount(punkte);
     }
-    // Der Akku lässt sich nicht nachrechnen: Im Bild steht er still.
-    d.akku = AKKU_MAX;
+    akkuWarnen();
     if (!zuschauer.weiter()) {
-      absturz("pfosten");
-      state.schriften.length = 0;
+      absturz(absturzErraten(s.t));
       rotorAus();
     }
   }

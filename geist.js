@@ -957,6 +957,12 @@
     const n = d.p.length;
     const dauer = (n - 1) * d.dt;
     const proben = d.a ? d.p.map((_, i) => ({ t: i * d.dt, a: d.a[i], b: d.b[i], c: d.c ? d.c[i] : 0 })) : null;
+    // Die erste Probe schreibt los(), bevor das Spiel seinen Ort gemeldet
+    // hat: dort steht (0, 0, 0). Beim Abspielen gälte das als Ort – ein Sprung
+    // vom Nullpunkt in den ersten Bildern. Sie nimmt den Ort der zweiten.
+    if (proben?.length > 1 && !proben[0].a && !proben[0].b && !proben[0].c) {
+      proben[0] = { ...proben[1], t: 0 };
+    }
     return {
       dauer,
       stillAb: stillAb(proben, dauer),

@@ -1815,9 +1815,11 @@
   }
 
   // Ist er zwischen zwei Bildern über die Linie eines Tores gefahren? Dann
-  // zählt, wo er sie gekreuzt hat. pruefen: falsch beim Zuschauen – dort
-  // stürzt niemand, die Tore werden nur abgehakt.
-  function toreQueren(x0, y0, x1, y1, pruefen) {
+  // zählt, wo er sie gekreuzt hat. pruefen: falsch – dort stürzt niemand, die
+  // Tore werden nur abgehakt. spiel: beim Zuschauen so viel Spielraum, wie
+  // die Kurve zwischen zwei Proben neben dem echten Weg liegen kann – wer
+  // darin quert, ist damals durchgefahren.
+  function toreQueren(x0, y0, x1, y1, pruefen, spiel = 0) {
     for (const tor of state.kurs.tore) {
       if (tor.zustand !== "offen") continue;
       if (tor.y > y1) break;
@@ -1827,8 +1829,8 @@
       const l = stangeL(tor);
       const r = stangeR(tor);
       const frei = R_STANGE + R_FAHRER * 0.55;
-      if (x > l + frei && x < r - frei) {
-        torDurch(tor, x);
+      if (x > l + frei - spiel && x < r - frei + spiel) {
+        torDurch(tor, clamp(x, l + frei, r - frei));
       } else if (!pruefen) {
         tor.zustand = "durch";
         state.tore += 1;
@@ -1876,6 +1878,7 @@
     if (knapp && !ruhig() && state.phase === "spiel") state.zeitlupe = Math.max(state.zeitlupe, 0.12);
     state.tore += 1;
     torKlang(perfekt);
+    if (state.tore % 25 === 0) schrift(`${state.tore} Tore!`, 0, -52, "#7ff3ff", 18, 1.4, true);
     // Beim Zuschauen kommt die Zahl aus dem Lauf.
     if (state.phase === "zuschauen") return;
     state.bonus += wert - 1;
@@ -1888,7 +1891,6 @@
     } else {
       kids()?.vibrate?.(5);
     }
-    if (state.tore % 25 === 0) schrift(`${state.tore} Tore!`, 0, -52, "#7ff3ff", 18, 1.4, true);
   }
 
   function randPruefen() {
@@ -1966,8 +1968,11 @@
     st.vx *= brems;
     st.vy *= brems;
     st.dreh *= Math.exp(-dt * 1.8);
-    sk.x += st.vx * dt;
-    sk.y += st.vy * dt;
+    // Beim Zuschauen rutscht er, wie es aufgezeichnet ist (zuschauenTakt).
+    if (state.phase !== "zuschauen") {
+      sk.x += st.vx * dt;
+      sk.y += st.vy * dt;
+    }
     state.tumble += st.dreh * dt;
     if (Math.hypot(st.vx, st.vy) > 30 && Math.random() < dt * 30) wolkeSchnee(sk.x, sk.y, 2, 0.4);
     for (const t of state.truemmer) {
@@ -2164,11 +2169,22 @@
     carvenAn();
   }
 
+  // Der Sturz kam damals gut eine Sekunde vor dem Ende der Aufzeichnung
+  // (sturz, finish). Früher ist ein Treffer beim Zuschauen nur die Kurve
+  // zwischen zwei Proben: Dort ist er durchgefahren.
+  const SCHLUSS_MS = 1400;
+
   function zuschauenTakt(dt) {
     const sk = state.sk;
-    if (state.schritt === "sturz") { zuschauer.weiter(); return; }
+    // weiter() in jedem Bild – auch nach dem Sturz (geist.js, Tafel).
+    const weiter = zuschauer.weiter();
     const s = zuschauer.stand();
     if (!s) return;
+    if (state.schritt === "sturz") {
+      sk.x = START.x + s.a;
+      sk.y = START.y + s.b;
+      return;
+    }
     const x0 = sk.x;
     const y0 = sk.y;
     const phiVorher = sk.phi;
@@ -2180,21 +2196,28 @@
     sk.w += (clamp(w, -4, 4) - sk.w) * (1 - Math.exp(-dt * 12));
     state.lean += (clamp((sk.w * sk.v) / 260, -1, 1) * 2.6 - state.lean) * (1 - Math.exp(-dt * 10));
     toreBis(sk.y + 400);
-    if (sk.y > y0) toreQueren(x0, y0, sk.x, sk.y, false);
+    // Tore und Rand wie beim Fahren: Wo er damals stürzte, stürzt er auch
+    // hier – an der Stange, am verpassten Tor, im Wald. Live weiss niemand,
+    // wann der Lauf endet: dort nur, wo es deutlich ist.
+    const schluss = zuschauer.live ? 1.5 : !zuschauer.lauf || zuschauer.lauf.dauer - s.t < SCHLUSS_MS ? 0 : Infinity;
+    if (sk.y > y0) toreQueren(x0, y0, sk.x, sk.y, true, schluss);
+    if (state.schritt === "fahrt" && schluss < Infinity) {
+      const p = pisteBei(sk.y);
+      if (Math.abs(sk.x - p) > PISTE_HALB - 4 + schluss) sturz(null, "rand");
+    }
     const punkte = Math.max(0, Math.floor(s.punkte));
     if (punkte !== state.punkte) {
       state.punkte = punkte;
       shell.setCount(punkte);
     }
-    if (sk.v > 1) fahrtEffekte(dt);
-    // Am Ende des Laufs: der Sturz, wie er damals war.
-    if (zuschauer.fertig?.() && state.schritt === "fahrt") {
+    if (state.schritt === "fahrt" && sk.v > 1) fahrtEffekte(dt);
+    // Kam bis zum Schluss kein Sturz, war es einer, den der Weg nicht
+    // verrät: dann dort, am nächsten Tor.
+    if (state.schritt === "fahrt" && !zuschauer.live && (!weiter || zuschauer.fertig?.())) {
       const naechstes = state.kurs.tore.find((t) => t.zustand === "offen" && t.y > sk.y - 5);
       sk.v = Math.max(sk.v, 80);
-      state.schritt = "fahrt";
       sturz(naechstes && naechstes.y - sk.y < 40 ? naechstes : null, "ende");
     }
-    zuschauer.weiter();
   }
 
   // ---------------------------------------------------------------------------

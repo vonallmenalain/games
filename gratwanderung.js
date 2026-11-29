@@ -302,6 +302,8 @@
   let stepTimer = null;
   let gegner = null;
   let zuschauer = null;
+  // Was die Wiedergabe sich merkt (zuschauenTakt).
+  let schau = { erst: true, gezaehlt: 0, weitZ: -Infinity, weitX: 0 };
   let wind = null;
   let hufe = null;
 
@@ -1921,15 +1923,25 @@
       }
       state.punkte += plus;
       shell.setCount(state.punkte);
-      if (perfekt) {
-        klang()?.ton?.("gratwanderung.perfekt", { hoehe: 1 + Math.min(6, state.reihe - 1) * 0.06 });
-        staub(b.x, b.z, 10, 1.1, "funke");
-        state.ringe.push({ x: b.x, z: b.z, t: 0 });
-        schrift(state.reihe >= 2 ? `Perfekt ×${state.reihe}` : "Perfekt", "#ffe08a", 16);
-        kids()?.vibrate?.(10);
-      } else {
-        klang()?.ton?.("gratwanderung.kehre");
-      }
+      kehreZeigen(perfekt ? "perfekt" : "kehre");
+    } else {
+      kehreZeigen("");
+    }
+  }
+
+  // Was man bei einer Kehre hört und sieht – im Spiel (wende) und beim
+  // Zuschauen (zuschauenTakt). art: "perfekt", "kehre" (sie zählt) oder ""
+  // (ein Wechsel, der keine Kehre ist: leiser).
+  function kehreZeigen(art) {
+    const b = state.bock;
+    if (art === "perfekt") {
+      klang()?.ton?.("gratwanderung.perfekt", { hoehe: 1 + Math.min(6, state.reihe - 1) * 0.06 });
+      staub(b.x, b.z, 10, 1.1, "funke");
+      state.ringe.push({ x: b.x, z: b.z, t: 0 });
+      schrift(state.reihe >= 2 ? `Perfekt ×${state.reihe}` : "Perfekt", "#ffe08a", 16);
+      if (state.phase === "spiel") kids()?.vibrate?.(10);
+    } else if (art) {
+      klang()?.ton?.("gratwanderung.kehre");
     } else {
       klang()?.ton?.("gratwanderung.kehre", { laut: 0.6 });
     }
@@ -1955,7 +1967,7 @@
     klang()?.ton?.("gratwanderung.fall", { verzoegerung: 0.12 });
     kids()?.vibrate?.([30, 40, 60]);
     staub(b.x, b.z, 18, 1.4);
-    if (nurBild) return;
+    if (nurBild || state.phase === "zuschauen") return;
     stepTimer = window.setTimeout(finish, ruhig() ? 500 : STURZ_MS);
   }
 
@@ -1973,7 +1985,7 @@
     klang()?.ton?.("gratwanderung.sturz");
     kids()?.vibrate?.([30, 40, 60]);
     staub(b.x + b.r * 8, b.z + 8, 16, 1.2);
-    if (nurBild) return;
+    if (nurBild || state.phase === "zuschauen") return;
     stepTimer = window.setTimeout(finish, ruhig() ? 500 : STURZ_MS);
   }
 
@@ -2051,11 +2063,18 @@
     state.phase = "zuschauen";
     state.schritt = "lauf";
     state.blick = 1;
+    schau = { erst: true, gezaehlt: 0, weitZ: -Infinity, weitX: 0 };
     shell.setPhase("play");
     zuschauer.los();
     klangAn();
   }
 
+  // Die Aufzeichnung läuft auch im Sturz weiter (takt schreibt in jedem Bild
+  // der Runde): Über die Kante läuft er seitwärts hinaus, am Fels prallt er
+  // zurück. So zeigt die Wiedergabe den Sturz dort, wo er geschah – mit
+  // demselben Mass wie physik, nur um die Rundung der Proben grosszügiger
+  // (ganze Einheiten in a und b), damit kein knapper Lauf falsch stürzt.
+  const SCHAU_RUNDUNG = 1.2;
   function zuschauenTakt(dt) {
     const s = zuschauer.stand();
     if (!s) return;
@@ -2063,21 +2082,60 @@
     if (state.schritt === "lauf") {
       const weg = Math.hypot(s.a - b.x, s.b - b.z);
       const r = (s.c & 1) ? 1 : -1;
-      if (r !== b.r && weg < 200) staub(b.x, b.z, 6, 0.9);
-      b.x = s.a;
-      b.z = s.b;
-      b.r = r;
-      b.y = 0;
-      state.galopp += (weg / 62) * Math.PI * 2;
-      state.seg = segBei(b.z);
-      const punkte = Math.max(0, Math.floor(s.punkte));
-      if (punkte !== state.punkte) {
-        state.punkte = punkte;
-        shell.setCount(punkte);
+      // Die erste Probe kennt die Richtung noch nicht (geist.js schreibt sie
+      // beim Start ohne Ort): Ein Wechsel ganz am Anfang ist keiner.
+      const erst = schau.erst || s.t < 70;
+      schau.erst = false;
+      // Nach vorn läuft er immer – geht es zurück, ist er in den Fels
+      // gerannt: dort, wo er am weitesten kam.
+      const zurueck = !erst && s.b < schau.weitZ - (zuschauer.live ? 3 : 1.5);
+      if (zurueck) {
+        const f = state.kehren[segBei(schau.weitZ)].fels;
+        if (f && schau.weitZ >= f.z0 - 12 && schau.weitZ <= f.z1 + 2) {
+          b.x = schau.weitX;
+          b.z = schau.weitZ;
+          state.seg = segBei(b.z);
+          prall(true);
+        }
       }
-      klangStellen();
+      if (state.schritt === "lauf") {
+        b.x = s.a;
+        b.z = s.b;
+        b.y = 0;
+        if (s.b > schau.weitZ) { schau.weitZ = s.b; schau.weitX = s.a; }
+        state.galopp += (weg / 62) * Math.PI * 2;
+        state.seg = segBei(b.z);
+        const a = state.kehren[state.seg];
+        const daneben = b.x - (a.x + a.s * (b.z - a.z));
+        if (!erst && Math.abs(daneben) > randBei(b.z) + GNADE + SCHAU_RUNDUNG) {
+          sturz(Math.sign(daneben) || b.r, true);
+        } else if (!erst && imFels(a, b.z, daneben, GNADE + SCHAU_RUNDUNG)) {
+          prall(true);
+        } else if (r !== b.r) {
+          b.r = r;
+          // Ein Richtungswechsel – was er brachte, steht in den Punkten
+          // (wende): eine Kehre +1, eine perfekte +2, in Folge +3, sonst
+          // nichts. Die Punkte springen bis eine halbe Probe neben c.
+          if (!erst && weg < 200) {
+            const bis = zuschauer.lauf?.wert?.(s.t + 50) ?? s.punkte;
+            const plus = bis - schau.gezaehlt;
+            schau.gezaehlt = Math.max(schau.gezaehlt, bis);
+            if (plus >= 2) state.reihe = plus >= 3 ? Math.max(2, state.reihe + 1) : 1;
+            else if (plus === 1) state.reihe = 0;
+            kehreZeigen(plus >= 2 ? "perfekt" : plus === 1 ? "kehre" : "");
+          }
+        }
+        if (erst) schau.gezaehlt = zuschauer.lauf?.wert?.(s.t + 50) ?? s.punkte;
+        if (state.schritt === "lauf") klangStellen();
+      }
     }
-    // Am Ende des Laufs stürzt er, wie er damals gestürzt ist.
+    const punkte = Math.max(0, Math.floor(s.punkte));
+    if (punkte !== state.punkte) {
+      state.punkte = punkte;
+      shell.setCount(punkte);
+    }
+    // Am Ende des Laufs stürzt er, wie er damals gestürzt ist – falls die
+    // Aufzeichnung es nicht schon gezeigt hat.
     if (!zuschauer.weiter() && state.schritt === "lauf") {
       const daneben = b.x - mitteBei(b.z);
       // Aufgezeichnet ist nur alle paar Bilder ein Ort: Der letzte liegt

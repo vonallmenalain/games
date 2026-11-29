@@ -120,6 +120,9 @@
   const PERIODE = 480;             // so lang ist ein Stück gemalter Boden
   const TAKT = 1 / 240;
   const STURZ_MS = 2300;
+  // In der Aufzeichnung (ortC): so viel zählt ein verpuffter Befehl – ab
+  // Dezember 2026, darunter Flug und Funk.
+  const C_VERPUFFT = 8192;
   const FASSUNG = "t1";
 
   const TOP_COUNT = 5;
@@ -249,6 +252,8 @@
   let verlorenTimer = null;
   let gegner = null;
   let zuschauer = null;
+  // Was die Wiedergabe sich merkt (zuschauenTakt).
+  let schau = { erst: true };
   let wind = null;
   let fahrt = null;
   let tippRinge = null;
@@ -2745,7 +2750,8 @@
     const r = state.rover;
     r.sprung = t;
     r.absprung = t;
-    state.spruenge += 1;
+    // Beim Zuschauen zählt nur, was der Zuschauer tut – und der tut nichts.
+    if (state.phase !== "zuschauen") state.spruenge += 1;
     klang()?.ton?.("marsrover.sprung");
     teile("staub", r.x - 6, 1, 6, 0.9, -10);
     // Die Spur endet hier.
@@ -2771,8 +2777,7 @@
     if (r.sprung !== null && b.an < r.sprung + SPRUNG) {
       b.zustand = 2;
       state.verpufft += 1;
-      klang()?.ton?.("marsrover.verpufft", { laut: 0.8 });
-      schrift("verpufft", "#ffb59a", r.x, r.y + TOP + 10, 24);
+      verpufftZeigen();
       return;
     }
     if (r.sprung !== null) {
@@ -2787,9 +2792,29 @@
     absprung(b.an);
   }
 
+  function verpufftZeigen() {
+    const r = state.rover;
+    klang()?.ton?.("marsrover.verpufft", { laut: 0.8 });
+    schrift("verpufft", "#ffb59a", r.x, r.y + TOP + 10, 24);
+  }
+
+  // Was in der Aufzeichnung steht (c): ob er fliegt (Bit 0), wie viele
+  // Befehle gefunkt sind (mal 2) und, ab Dezember 2026, wie viele davon
+  // verpufft sind (mal C_VERPUFFT, eins mehr – so hat jeder neue Lauf
+  // mindestens C_VERPUFFT). Ältere Läufe haben nur Flug und Funk.
+  function ortC() {
+    return (state.rover.sprung !== null ? 1 : 0) + 2 * state.gesendet + C_VERPUFFT * (1 + state.verpufft);
+  }
+
   function sturz(o, nurBild = false) {
     if (state.schritt === "sturz") return;
     const r = state.rover;
+    // In die Aufzeichnung: der Ort, an dem es geschah (dort findet die
+    // Wiedergabe das Hindernis, warumAm). Danach steht er still, bis die
+    // Tafel kommt.
+    if (state.phase === "spiel") {
+      gegner?.takt(state.punkte, { a: Math.round(r.x), b: Math.round(r.y * 10), c: ortC() });
+    }
     state.schritt = "sturz";
     const grube = o?.art === "krater";
     const warum = grube ? (o.schlucht ? "schlucht" : "krater") : (o?.art || "fels");
@@ -2818,7 +2843,7 @@
     }
     verlorenTimer = window.setTimeout(() => { klang()?.ton?.("marsrover.verloren"); }, 520);
     kids()?.vibrate?.([30, 40, 70]);
-    if (nurBild) return;
+    if (nurBild || state.phase === "zuschauen") return;
     stepTimer = window.setTimeout(finish, ruhig() ? 900 : STURZ_MS);
   }
 
@@ -2945,6 +2970,7 @@
     state.phase = "zuschauen";
     state.schritt = "fahrt";
     state.t = -VERZUG0;
+    schau = { erst: true };
     shell.setPhase("play");
     zuschauer.los();
     klangAn();
@@ -2962,34 +2988,84 @@
     return { art: "fels" };
   }
 
+  // Wie lange er schon fliegt, aus der Höhe auf dem Bogen (bogenY) – genauer
+  // als der Wechsel in c, der bis eine halbe Probe neben dem Absprung liegt.
+  const tauBei = (y) => (SPRUNG / 2) * (1 - Math.sqrt(Math.max(0, 1 - y / HOCH)));
+
   // Der Rover steht, wo die Aufzeichnung ihn hat (a: der Weg, b: die Höhe
-  // in Zehnteln, c: ob er fliegt und wie viele Befehle schon gefunkt sind).
+  // in Zehnteln, c: ortC). Springt er ab oder landet er, klingt es wie im
+  // Spiel; ein Befehl, der in der Luft ankommt, verpufft.
   function zuschauenTakt(dt) {
     const s = zuschauer.stand();
     if (!s) return;
     const r = state.rover;
     if (state.schritt !== "sturz") {
       const x = Math.max(0, s.a);
+      const vorher = state.t;
       state.t = x > 0.5 ? Math.max(state.t, tBei(x)) : Math.min(0, state.t + dt);
       const c = Math.max(0, Math.round(s.c));
+      const neu = c >= C_VERPUFFT;
       const fliegt = (c & 1) === 1;
-      const gefunkt = c >> 1;
+      const gefunkt = (c % C_VERPUFFT) >> 1;
+      const verpufft = neu ? Math.floor(c / C_VERPUFFT) - 1 : -1;
+      // Die erste Probe kennt den Ort noch nicht (geist.js schreibt sie beim
+      // Start ohne).
+      const erst = schau.erst || s.t < 70;
+      schau.erst = false;
+      // An der letzten Probe ist der Lauf zu Ende (geist.js, stillAb): Dort
+      // steht ab Dezember 2026 der Ort des Sturzes.
+      const lauf = zuschauer.lauf;
+      schau.schluss = Boolean(lauf && lauf.stillAb < lauf.dauer && s.t >= lauf.stillAb - 20);
       while (state.gesendet < gefunkt) {
         const D = verzugBei(state.t);
         const a = state.abschnitte[abschnittBei(state.t)];
         state.befehle.push({ ab: state.t, an: state.t + D, D, basis: a?.basis ?? D, x: xBei(state.t + D), zustand: 0, los: state.gesendet === 0 });
         state.gesendet += 1;
-        klang()?.ton?.("marsrover.funk", { laut: 0.5 });
+        klang()?.ton?.("marsrover.funk", { laut: 0.7 });
       }
-      state.befehle.forEach((b) => { if (b.zustand === 0 && b.an <= state.t) b.zustand = b.los ? 3 : 1; });
-      if (fliegt && r.sprung === null) { r.sprung = state.t; r.absprung = state.t; teile("staub", x - 6, 1, 5, 0.9, -10); }
-      if (!fliegt && r.sprung !== null) { r.sprung = null; r.landung = state.t; teile("staub", x - 8, 1, 6, 1, -14); }
       r.x = x;
       r.y = Math.max(0, s.b / 10);
+      // Abspringen und landen: am Wechsel von c, Bit 0.
+      if (!erst && fliegt && r.sprung === null) absprung(Math.max(vorher, state.t - tauBei(r.y)));
+      else if (!erst && !fliegt && r.sprung !== null) landen(Math.min(state.t, r.sprung + SPRUNG));
+      else if (fliegt && r.sprung !== null && state.t > r.sprung + SPRUNG + 0.03) {
+        // Länger in der Luft, als ein Sprung dauert: Er ist gelandet und
+        // gleich wieder abgesprungen (der nächste Befehl kam in dem Bild an).
+        const t = r.sprung + SPRUNG;
+        landen(t);
+        absprung(t);
+      }
+      if (erst) r.sprung = fliegt ? state.t : null;
+      // Der Absprung genauer, solange er steigt.
+      if (r.sprung !== null && r.y > 1 && r.y < HOCH * 0.8 && state.t - r.sprung < SPRUNG * 0.4) r.sprung = state.t - tauBei(r.y);
+      state.befehle.forEach((b) => {
+        if (b.zustand !== 0 || b.an > state.t) return;
+        if (b.los) { b.zustand = 3; return; }
+        b.zustand = 1;
+        // Ein Lauf von früher sagt nicht, was verpufft ist: nur, was sicher
+        // mitten in der Luft ankam.
+        if (!neu && r.sprung !== null && b.an > r.sprung + 0.06 && b.an < r.sprung + SPRUNG - 0.08) {
+          b.zustand = 2;
+          state.verpufft += 1;
+          verpufftZeigen();
+        }
+      });
+      // Ein neuer Lauf zählt mit: der Befehl, der eben angekommen ist.
+      while (neu && verpufft > state.verpufft) {
+        state.verpufft += 1;
+        let b = null;
+        state.befehle.forEach((x) => {
+          if (x.los || x.zustand === 2 || x.zustand === 3 || x.an > state.t + 0.08) return;
+          if (!b || Math.abs(x.an - state.t) < Math.abs(b.an - state.t)) b = x;
+        });
+        if (b) { b.zustand = 2; b.an = Math.min(b.an, state.t); }
+        if (!erst) verpufftZeigen();
+      }
       if (r.sprung === null && state.t > 0) {
         const letzte = state.spur[state.spur.length - 1];
         if (letzte && letzte[1] >= r.x - LH - 8) letzte[1] = r.x - LH;
         else state.spur.push([r.x - LH, r.x - LH]);
+        if (state.spur.length > 60) state.spur.shift();
       }
       const punkte = Math.max(0, Math.floor(s.punkte));
       if (punkte !== state.punkte) {
@@ -2998,7 +3074,16 @@
       }
       klangStellen();
     }
-    if (!zuschauer.weiter() && state.schritt !== "sturz") sturz(warumAm(r.x, r.y), true);
+    // Steht der Lauf still, ist er dort zu Ende. Ein Lauf von früher hört
+    // ein Bild vorher auf – noch in der Luft, wenn er bei der Landung stürzte.
+    if (!zuschauer.weiter() && state.schritt !== "sturz") {
+      if (r.sprung !== null && state.t > r.sprung + SPRUNG - 0.06) {
+        landen(r.sprung + SPRUNG);
+        r.x = xBei(r.landung);
+        r.y = 0;
+      }
+      sturz(warumAm(r.x, r.y), true);
+    }
     if (state.schritt === "sturz") sturzTakt(dt);
   }
 
@@ -3049,7 +3134,9 @@
 
     if (state.phase === "zuschauen") {
       zuschauenTakt(dt);
-      abschnittPruefen();
+      // Wie im Spiel: Nach dem Sturz – und schon an seinem Ort, der letzten
+      // Probe – wird nichts mehr angesagt.
+      if (state.schritt !== "sturz" && !schau.schluss) abschnittPruefen();
     } else if (state.schritt === "sturz") {
       sturzTakt(dt);
     } else if (state.phase === "spiel") {
@@ -3094,7 +3181,7 @@
     planBis(state.t + 9, 2);
 
     if (state.phase === "spiel" && state.schritt !== "sturz") {
-      gegner?.takt(state.punkte, { a: Math.round(r.x), b: Math.round(r.y * 10), c: (r.sprung !== null ? 1 : 0) + 2 * state.gesendet });
+      gegner?.takt(state.punkte, { a: Math.round(r.x), b: Math.round(r.y * 10), c: ortC() });
     }
   }
 

@@ -2866,7 +2866,7 @@
     if (d < ROEHRE) {
       if (!state.drin) {
         state.drin = true;
-        if (state.phase === "spiel") ton("welle.roehre", { laut: 0.9 }, 900);
+        ton("welle.roehre", { laut: 0.9 }, 900);
       }
       state.draussen = 0;
       state.serie += dt;
@@ -2878,7 +2878,7 @@
       const stufe = Math.floor(mal + 1e-6);
       if (stufe > state.stufe) {
         state.stufe = stufe;
-        if (state.phase === "spiel") schrift(`×${stufe}`, "#ffd76a", 30);
+        schrift(`×${stufe}`, "#ffd76a", 30);
       }
     } else if (state.drin) {
       state.draussen += dt;
@@ -2913,11 +2913,11 @@
         (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, state.v + 8 + Math.random() * 14,
         0.5 + Math.random() * 0.6, 0.6 + Math.random() * 0.8, 2.2, 0.5, 0);
     }
-    if (state.phase !== "spiel") return;
+    if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
     brandungStellen();
     karte(wie === "lippe" ? "Über die Lippe" : "Verschluckt", wie === "lippe" ? "Zu hoch hinaus – die Welle wirft dich ab" : "Der Schaum war schneller", "#ff9a7a", 2.2);
     ton("welle.sturz", { laut: 1 }, 400);
-    kids()?.vibrate?.([20, 30, 40]);
+    if (state.phase === "spiel") kids()?.vibrate?.([20, 30, 40]);
   }
 
   // Die Welle läuft am Strand aus: geschafft.
@@ -2927,13 +2927,16 @@
     state.schrittZeit = state.zeit;
     state.halten = false;
     state.lenk = 0;
-    if (state.phase !== "spiel") return;
-    state.roh += BONUS;
-    state.punkte = Math.floor(state.roh);
-    shell.setCount(state.punkte);
+    if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
+    // Beim Zuschauen stehen die Punkte samt Bonus in der Aufzeichnung.
+    if (state.phase === "spiel") {
+      state.roh += BONUS;
+      state.punkte = Math.floor(state.roh);
+      shell.setCount(state.punkte);
+    }
     karte("Am Strand", `Die Welle läuft aus · +${BONUS}`, "#ffd76a", 3.2);
     klang()?.ton?.("meilenstein");
-    kids()?.vibrate?.([20, 40, 20]);
+    if (state.phase === "spiel") kids()?.vibrate?.([20, 40, 20]);
   }
 
   // Vor dem ersten Druck gleitet er draussen auf der Schulter und zieht
@@ -3096,17 +3099,22 @@
     const s = zuschauer.stand();
     if (!s) return;
     if (state.schritt === "fahrt") {
-      state.spielzeit = (s.t || 0) / 1000;
+      // Die Uhr der Runde: wo der Schaum steht (zeitBei) – nicht die Uhr der
+      // Aufzeichnung, die ging anders, wenn das Gerät damals ruckelte (takt
+      // rechnet höchstens 50 ms je Bild).
+      state.spielzeit = s.t < 66 ? 0 : Math.max(state.spielzeit, zeitBei((s.a - s.c) / 100));
       state.zp = state.z0 + s.a / 100;
       state.h = clamp(s.b / 100, 0, 1.15);
       const d = s.c / 100;
       state.zs = state.zp - d;
       state.v = Math.max(V_MIN, (s.va || 0) / 100);
       state.psi = clamp(Math.asin(clamp(((s.vb || 0) / 100) * WAND / Math.max(4, state.v), -0.6, 0.6)), -PSI_AB, PSI_AUF);
-      state.drin = d < ROEHRE;
-      // Für die Anzeige: die Serie, so wie sie gewachsen wäre.
-      state.serie = state.drin ? state.serie + (state.spielzeit - (state.zuletztT || 0)) : 0;
+      // Die Röhre, die Serie, ihre Stufen und die Tropfen auf der Linse – wie
+      // im Spiel (zaehlen), aus dem Abstand zum Schaum. (Die Punkte stehen in
+      // der Aufzeichnung.)
+      const dtLauf = clamp(state.spielzeit - (state.zuletztT ?? state.spielzeit), 0, 0.1);
       state.zuletztT = state.spielzeit;
+      if (s.t >= 66) zaehlen(dtLauf);
       if (d < 0) aus("schaum");
       else if (state.h >= 1) aus("lippe");
       else if (state.spielzeit >= DAUER) strand();
