@@ -110,6 +110,8 @@
   const START_Y = 34;
   const TAKT = 1 / 240;
   const STURZ_MS = 1200;
+  // Woran er stürzt – in der Aufzeichnung als Zahl (ortC).
+  const STURZ_ART = ["geprallt", "gerutscht", "rauch"];
 
   const TOP_COUNT = 5;
   const store = cloudApi
@@ -2080,20 +2082,37 @@
     teile("russ", k.x + k.seite * 3, k.y - 9, 4, 0.7, -k.seite);
     // Haarscharf: so nah an einem Hindernis gelandet, dass kaum eine Hand
     // dazwischen passt.
-    if (state.phase === "spiel" && abstand(k.seite, k.y) < KNAPP) {
-      state.knappe += 1;
-      klang()?.ton?.("kaminfeger.knapp", { hoehe: 1 + Math.min(6, state.knappe - 1) * 0.04 });
-      schrift("Haarscharf!", "#ffe08a", 40);
-      teile("funke", k.x + k.seite * 2, k.y, 9, 1);
-      kids()?.vibrate?.(10);
-    }
+    if (state.phase === "spiel" && abstand(k.seite, k.y) < KNAPP) haarscharf();
     // Ein Tipp kurz vor dem Aufsetzen gilt jetzt.
     if (state.puffer && state.phase === "spiel") absprung();
+  }
+
+  function haarscharf() {
+    const k = state.kf;
+    state.knappe += 1;
+    klang()?.ton?.("kaminfeger.knapp", { hoehe: 1 + Math.min(6, state.knappe - 1) * 0.04 });
+    schrift("Haarscharf!", "#ffe08a", 40);
+    teile("funke", k.x + k.seite * 2, k.y, 9, 1);
+    if (state.phase === "spiel") kids()?.vibrate?.(10);
+  }
+
+  // Was in der Aufzeichnung steht (c): wie er gerade ist (0 am Start, 1 im
+  // Halt, 2 im Rutschen, 3 im Flug), an welcher Wand (4: rechts), ab
+  // Dezember 2026 dazu der Sturz (8 × (Platz in STURZ_ART + 1)) und wie oft
+  // es «Haarscharf!» hiess (mal 32). Ältere Läufe haben nur die ersten drei Bits.
+  function ortC(wie, warum = "") {
+    const k = state.kf;
+    return wie + (k.seite > 0 ? 4 : 0) + 8 * (STURZ_ART.indexOf(warum) + 1) + 32 * state.knappe;
   }
 
   function sturz(warum, nurBild = false) {
     if (state.schritt === "sturz") return;
     const k = state.kf;
+    // In die Aufzeichnung: wo er gestürzt ist und woran (STURZ_ART). Danach
+    // steht der Ort still – geist.js schreibt ihn weiter, bis die Tafel kommt.
+    if (state.phase === "spiel") {
+      gegner?.takt(state.punkte, { a: Math.round(k.x * 10), b: Math.round(k.y), c: ortC(1, warum) });
+    }
     state.schritt = "sturz";
     state.sturz = {
       warum, vx: -k.seite * (warum === "rauch" ? 6 : 34), vy: warum === "geprallt" ? 60 : 20, dreh: 0, drehV: -k.seite * (1.2 + Math.random() * 0.8),
@@ -2106,7 +2125,7 @@
     klang()?.ton?.("kaminfeger.fall", { verzoegerung: 0.1 });
     kids()?.vibrate?.([30, 40, 60]);
     teile("russ", k.x, k.y, 14, 1.4);
-    if (nurBild) return;
+    if (nurBild || state.phase === "zuschauen") return;
     stepTimer = window.setTimeout(finish, ruhig() ? 500 : STURZ_MS);
   }
 
@@ -2189,14 +2208,56 @@
   // ---------------------------------------------------------------------------
   // Zuschauen
   // ---------------------------------------------------------------------------
+  // Was das Zuschauen von Bild zu Bild weiss: ob schon ein Ort da war, wo
+  // der laufende Sprung begann, und seit wann die Figur stillsteht.
+  const schau = { erst: true, ort: "", still: 0 };
+
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
     startRun();
     state.phase = "zuschauen";
     state.schritt = "halt";
+    schau.erst = true;
+    schau.ort = "";
+    schau.still = 0;
     shell.setPhase("play");
     zuschauer.los();
     klangAn();
+  }
+
+  // Wie lange er beim Zuschauen höchstens stillsteht, ohne gestürzt zu sein:
+  // Im Flug bewegt er sich in jedem Bild, an der Wand rutscht er nach dem
+  // Halt sofort. (Am Start steht er beim Live-Zuschauen, bis es losgeht.)
+  const STILL_MAX = { flug: 0.08, rutsch: 0.25, halt: HALT + 0.25 };
+
+  // Woran er gestürzt ist, wenn die Aufzeichnung es nicht sagt (Läufe von
+  // vor Dezember 2026, STURZ_ART): Im Flug stehen geblieben heisst, er ist
+  // drüben auf einem Hindernis gelandet; an der Wand, dass er in eines
+  // gerutscht ist – liegt keines knapp unter ihm, hat ihn der Rauch geholt.
+  // Die Aufzeichnung endet ein Bild vor dem Sturz: Er kommt an den Ort, an
+  // dem es geschah.
+  function sturzErraten() {
+    const k = state.kf;
+    if (state.schritt === "flug") {
+      k.seite = -k.seite;
+      k.x = k.seite * (HALB - ARM);
+      k.y = k.y0 + HUB;
+      return "geprallt";
+    }
+    for (let d = 0; d <= 4; d += 0.5) {
+      if (trifft(k.seite, k.y - d)) {
+        k.y -= d;
+        return "gerutscht";
+      }
+    }
+    return "rauch";
+  }
+
+  function sturzZuschauen(warum) {
+    const k = state.kf;
+    // Der Rauch holt ihn auch im Bild ein.
+    if (warum === "rauch") state.rauch = Math.max(state.rauch, k.y - KOERPER * 0.4);
+    sturz(warum, true);
   }
 
   function zuschauenTakt(dt) {
@@ -2204,27 +2265,84 @@
     if (!s) return;
     const k = state.kf;
     if (state.schritt !== "sturz") {
-      const wie = s.c & 3;
-      const seite = (s.c & 4) ? 1 : -1;
+      const c = Math.max(0, Math.round(s.c));
+      const wie = c & 3;
+      const seite = (c & 4) ? 1 : -1;
+      const art = STURZ_ART[((c >> 3) & 3) - 1] || "";
+      const knappe = c >> 5;
       const vorher = state.schritt;
+      const vorherSeite = k.seite;
+      const erst = schau.erst;
+      schau.erst = false;
+      // Steht er still, obwohl er fliegen oder rutschen müsste?
+      const ort = `${s.a}|${s.b}|${c}`;
+      if (ort === schau.ort) schau.still += dt;
+      else { schau.ort = ort; schau.still = 0; }
       k.x = s.a / 10;
       k.y = s.b;
       k.seite = seite;
       state.schritt = wie === 3 ? "flug" : wie === 2 ? "rutsch" : wie === 1 ? "halt" : "start";
-      if (state.schritt === "flug") k.flug = clamp((k.x * seite + HALB - ARM) / WEITE, 0, 1) * SPRUNG_ZEIT * -1 + SPRUNG_ZEIT;
-      if (vorher === "flug" && state.schritt !== "flug") { state.stauch = 1; teile("russ", k.x + k.seite * 3, k.y - 7, 4, 0.7, -k.seite); }
-      k.vr = state.schritt === "rutsch" ? rutschBei(k.y) : 0;
-      if (k.y > state.hoch) state.hoch = k.y;
-      // Der Rauch folgt dem höchsten Punkt, wie im Spiel.
-      state.rauch = Math.max(state.rauch + rauchBei(state.hoch) * dt, state.hoch - RAUM);
-      const punkte = Math.max(0, Math.floor(s.punkte));
-      if (punkte !== state.punkte) {
-        state.punkte = punkte;
-        shell.setCount(punkte);
+      if (state.schritt === "flug") {
+        k.flug = clamp((k.x * seite + HALB - ARM) / WEITE, 0, 1) * SPRUNG_ZEIT * -1 + SPRUNG_ZEIT;
+        k.y0 = k.y - (VY0 * k.flug - (G * k.flug * k.flug) / 2);
       }
-      klangStellen();
+      if (art) {
+        // Hier ist er gestürzt (sturz schrieb es in die Aufzeichnung). Auf
+        // einem Hindernis gelandet: genau dort, wo der Sprung endete.
+        if (art === "geprallt" && vorher === "flug") {
+          k.x = k.seite * (HALB - ARM);
+          k.y = k.y0 + HUB;
+        }
+        sturzZuschauen(art);
+      } else {
+        // Gelandet ist er, wenn die Wand wechselt – wer gleich weiterspringt,
+        // ist im nächsten Bild schon wieder in der Luft. Dann klingt es wie
+        // im Spiel: die Landung und der Sprung, im Fluss jedes Mal höher. Ein
+        // Lauf beginnt mit dem ersten Sprung; live kommt man mitten hinein.
+        const gelandet = !erst && seite !== vorherSeite;
+        const springt = state.schritt === "flug" && (erst ? !zuschauer.live : vorher !== "flug" || gelandet);
+        if (gelandet) {
+          state.stauch = 1;
+          const landeY = state.schritt === "flug" ? k.y0 : k.y;
+          klang()?.ton?.("kaminfeger.landung");
+          teile("russ", k.seite * (HALB - ARM) + k.seite * 3, landeY - 9, 4, 0.7, -k.seite);
+        }
+        if (springt) {
+          state.reihe = (vorher === "halt" || gelandet) && state.spruenge > 0 ? state.reihe + 1 : 0;
+          state.spruenge += 1;
+          klang()?.ton?.("kaminfeger.sprung", { hoehe: 0.92 + Math.min(8, state.reihe) * 0.035 });
+          teile("russ", k.x + k.seite * 2, k.y - 8, 5, 0.8, k.seite);
+        }
+        // «Haarscharf!» – wie oft, steht in der Aufzeichnung.
+        if (knappe > state.knappe && !erst) {
+          state.knappe = knappe - 1;
+          haarscharf();
+        }
+        state.knappe = Math.max(state.knappe, knappe);
+        k.vr = state.schritt === "rutsch" ? rutschBei(k.y) : 0;
+        if (k.y > state.hoch) state.hoch = k.y;
+        // Der Rauch folgt dem höchsten Punkt, wie im Spiel.
+        state.rauch = Math.max(state.rauch + rauchBei(state.hoch) * dt, state.hoch - RAUM);
+        klangStellen();
+        // Ein Lauf von früher sagt nicht, wann er stürzte – aber nach dem
+        // Sturz steht er still. Live nicht: Dort stockt auch einmal das Netz.
+        if (!zuschauer.live && schau.still > (STILL_MAX[state.schritt] ?? Infinity)) sturzZuschauen(sturzErraten());
+      }
     }
-    if (!zuschauer.weiter() && state.schritt !== "sturz") sturz("ende", true);
+    // Die Meter – auch noch im Sturz: Die letzte Probe vor ihm zählt erst,
+    // wenn sie ganz da ist.
+    const punkte = Math.max(0, Math.floor(s.punkte));
+    if (punkte !== state.punkte) {
+      state.punkte = punkte;
+      shell.setCount(punkte);
+    }
+    // Am Schluss die Tafel (geist.js). Hat der Lauf bis dahin keinen Sturz
+    // gezeigt, war es einer von früher – oder live das Ende der Runde.
+    zuschauer.weiter();
+    if (state.schritt !== "sturz" && zuschauer.fertig?.()) {
+      if (zuschauer.live) klangAus();
+      else sturzZuschauen(sturzErraten());
+    }
     if (state.schritt === "sturz") sturzTakt(dt);
   }
 
@@ -2270,7 +2388,7 @@
 
     if (state.phase === "spiel" && state.schritt !== "sturz") {
       const wie = state.schritt === "flug" ? 3 : state.schritt === "rutsch" ? 2 : state.schritt === "halt" ? 1 : 0;
-      gegner?.takt(state.punkte, { a: Math.round(k.x * 10), b: Math.round(k.y), c: wie + (k.seite > 0 ? 4 : 0) });
+      gegner?.takt(state.punkte, { a: Math.round(k.x * 10), b: Math.round(k.y), c: ortC(wie) });
     }
   }
 

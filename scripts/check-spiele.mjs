@@ -11846,7 +11846,7 @@ try {
       const geist = window.__miniGeister?.get(`chimneySweep_${kennung}`) || null;
       let d = null;
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
-      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, spruenge: st.spruenge, gasse: window.LernappKaminfeger.gasseText(600) };
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, spruenge: st.spruenge, warum: st.sturz?.warum || "", gasse: window.LernappKaminfeger.gasseText(600) };
     });
     pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && gespielt.spruenge === 6 && gespielt.punkte >= 10,
       `Kaminfeger: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, gasse: undefined })}`);
@@ -11854,15 +11854,35 @@ try {
     await seite.waitForFunction(() => window.LernappKaminfeger?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
     const gasse = await seite.evaluate(() => window.LernappKaminfeger.gasseText(600));
     pruefe(gasse === gespielt.gasse, `Kaminfeger: Beim Zuschauen entsteht eine andere Gasse:\n  gespielt ${gespielt.gasse}\n  angeschaut ${gasse}`);
+    // Wann er stürzt und wann die Tafel kommt – der Sturz soll zu sehen sein.
+    await seite.evaluate(() => {
+      window.__schau = { sturz: 0, tafel: 0 };
+      const st = window.LernappKaminfeger.state;
+      const f = () => {
+        if (!window.__schau.sturz && st.schritt === "sturz") window.__schau.sturz = performance.now();
+        if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
     // Beim Zuschauen springt niemand mit.
     await seite.mouse.click(210, 500);
     await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 30000 }).catch(() => {});
     const angeschaut = await seite.evaluate(() => {
       const st = window.LernappKaminfeger.state;
-      return { phase: st.phase, schritt: st.schritt, punkte: st.punkte, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")) };
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        phase: st.phase, schritt: st.schritt, punkte: st.punkte, warum: st.sturz?.warum || "", tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        sprung: toene.filter((t) => t === "kaminfeger.sprung").length, landung: toene.filter((t) => t === "kaminfeger.landung").length, sturzTon: toene.includes("kaminfeger.sturz"),
+        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.sturz),
+      };
     });
     pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.schritt === "sturz",
       `Kaminfeger: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, gasse: undefined }, angeschaut })}`);
+    // Wie im Spiel: Jeder Sprung und jede Landung klingt, und er stürzt am
+    // Schluss, woran er damals stürzte – gut eine Sekunde vor der Tafel.
+    pruefe(angeschaut.sprung === gespielt.spruenge && angeschaut.landung >= gespielt.spruenge - 1 && angeschaut.sturzTon && angeschaut.warum === gespielt.warum && angeschaut.vorTafel >= 800,
+      `Kaminfeger: Beim Zuschauen fehlen Sprung, Landung oder der Sturz vor der Tafel: ${JSON.stringify({ gespielt: { spruenge: gespielt.spruenge, warum: gespielt.warum }, angeschaut })}`);
     await kontext.close();
   }
 
@@ -12051,7 +12071,7 @@ try {
       const geist = window.__miniGeister?.get(`roofRun_${kennung}`) || null;
       let d = null;
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
-      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, spruenge: st.spruenge, kurs: window.LernappDachlaeufer.kursText(4000) };
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, spruenge: st.spruenge, wand: Boolean(st.sturz && st.sturz.vx < 0), kurs: window.LernappDachlaeufer.kursText(4000) };
     });
     pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.spruenge === 5 && gespielt.punkte >= 40,
       `Dachläufer: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
@@ -12059,15 +12079,35 @@ try {
     await seite.waitForFunction(() => window.LernappDachlaeufer?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
     const kurs = await seite.evaluate(() => window.LernappDachlaeufer.kursText(4000));
     pruefe(kurs === gespielt.kurs, `Dachläufer: Beim Zuschauen entsteht eine andere Strecke:\n  gespielt ${gespielt.kurs}\n  angeschaut ${kurs}`);
+    // Wann er stürzt und wann die Tafel kommt – der Sturz soll zu sehen sein.
+    await seite.evaluate(() => {
+      window.__schau = { sturz: 0, tafel: 0 };
+      const st = window.LernappDachlaeufer.state;
+      const f = () => {
+        if (!window.__schau.sturz && st.schritt === "sturz") window.__schau.sturz = performance.now();
+        if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
     // Beim Zuschauen springt niemand mit.
     await seite.mouse.click(210, 500);
     await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 30000 }).catch(() => {});
     const angeschaut = await seite.evaluate(() => {
       const st = window.LernappDachlaeufer.state;
-      return { phase: st.phase, schritt: st.schritt, punkte: st.punkte, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")) };
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        phase: st.phase, schritt: st.schritt, punkte: st.punkte, wand: Boolean(st.sturz && st.sturz.vx < 0), tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        sprung: toene.filter((t) => t === "dachlaeufer.sprung").length, landung: toene.filter((t) => t === "dachlaeufer.landung").length, fall: toene.includes("dachlaeufer.fall"),
+        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.sturz),
+      };
     });
     pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.schritt === "sturz",
       `Dachläufer: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut })}`);
+    // Wie im Spiel: Jeder Sprung und jede Landung klingt, und er stürzt am
+    // Schluss so, wie er damals stürzte – gut eine Sekunde vor der Tafel.
+    pruefe(angeschaut.sprung === gespielt.spruenge && angeschaut.landung === gespielt.spruenge && angeschaut.fall && angeschaut.wand === gespielt.wand && angeschaut.vorTafel >= 800,
+      `Dachläufer: Beim Zuschauen fehlen Sprung, Landung oder der Sturz vor der Tafel: ${JSON.stringify({ gespielt: { spruenge: gespielt.spruenge, wand: gespielt.wand }, angeschaut })}`);
     await kontext.close();
   }
 

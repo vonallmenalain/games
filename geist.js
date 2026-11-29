@@ -931,6 +931,21 @@
     };
   }
 
+  // Seit wann ein Lauf stillsteht. Nach einem Sturz ruft das Spiel ende()
+  // erst, wenn seine Tafel kommt – bis dahin schreibt tick() den letzten Ort
+  // weiter auf: gut eine Sekunde, in der sich nichts mehr bewegt. Beim
+  // Zuschauen ist der Lauf dort zu Ende (zuschauer, weiter), die Tafel kommt
+  // aber erst nach dieser Zeit – so sieht man den Sturz, wie er damals war.
+  // Kürzer als STILL_MIN zählt nicht: Dann stand er nur am Schluss kurz.
+  const STILL_MIN = 300;
+  function stillAb(proben, dauer) {
+    if (!proben?.length) return dauer;
+    const l = proben[proben.length - 1];
+    let j = proben.length - 1;
+    while (j > 0 && proben[j - 1].a === l.a && proben[j - 1].b === l.b && proben[j - 1].c === l.c) j -= 1;
+    return dauer - proben[j].t >= STILL_MIN ? proben[j].t : dauer;
+  }
+
   // Ob c in diesem Spiel ein Winkel ist (mini-games.js, ANSEHBAR).
   const cIstWinkel = (spiel) => Boolean(mini()?.ANSEHBAR?.[spiel]?.winkel);
 
@@ -944,6 +959,7 @@
     const proben = d.a ? d.p.map((_, i) => ({ t: i * d.dt, a: d.a[i], b: d.b[i], c: d.c ? d.c[i] : 0 })) : null;
     return {
       dauer,
+      stillAb: stillAb(proben, dauer),
       saat: d.s,
       vorlauf: d.u,
       mitOrt: Boolean(d.a),
@@ -1601,8 +1617,11 @@
    *   zuschauer.stand()    { a, b, c, va, vb, ab, punkte, t } – wo der
    *                        Läufer jetzt ist, wie schnell er sich bewegt und
    *                        wie er nach oben beschleunigt
-   *   zuschauer.weiter()   falsch, sobald der Lauf zu Ende ist (dann steht
-   *                        die Tafel mit «Nochmal» und «Zurück» da)
+   *   zuschauer.weiter()   falsch, sobald der Lauf zu Ende ist: Steht er am
+   *                        Schluss still (nach einem Sturz, stillAb), schon
+   *                        dort – dann zeigt das Spiel den Sturz, und die
+   *                        Tafel mit «Nochmal» und «Zurück» kommt erst nach
+   *                        der stillen Zeit, wie damals im Spiel
    *
    * Ein Spiel ohne Figur im Bild sagt zuege: true und bekommt statt stand()
    * dieselben Fragen wie beim Zuschauen im Multiplayer (live-spiel.js):
@@ -1620,7 +1639,7 @@
     if (!einheit) einheit = mini()?.einheit?.(spiel) || "";
     if (wo.live) return mitschauer({ host, spiel, zufall, einheit, mitZuegen, wo });
     sperreEingaben();
-    const z = { lauf: null, name: "", punkte: 0, t0: 0, fertig: false };
+    const z = { lauf: null, name: "", punkte: 0, t0: 0, fertig: false, uhr: null };
     // Aus dem Adminbereich (?von=admin, admin.js ansehenKnopf) geht es dorthin
     // zurück – im Fenster über ihm, indem das Fenster zugeht.
     const ausAdmin = Boolean(mini()?.ausAdmin?.());
@@ -1683,6 +1702,11 @@
     });
 
     const zeit = () => (z.t0 ? performance.now() - z.t0 : 0);
+    function tafelZeigen() {
+      if (z.fertig) return;
+      z.fertig = true;
+      zeigeTafel(`Das war der Lauf von ${z.name}: ${z.punkte}${einheit ? ` ${einheit}` : ""}.`, true);
+    }
     return {
       laden,
       get lauf() { return z.lauf; },
@@ -1690,6 +1714,8 @@
       los() {
         z.t0 = performance.now();
         z.fertig = false;
+        if (z.uhr) window.clearTimeout(z.uhr);
+        z.uhr = null;
         tafel.hidden = true;
       },
       zeit,
@@ -1716,9 +1742,18 @@
       },
       weiter() {
         if (!z.lauf || !z.t0) return false;
-        if (!z.fertig && zeit() > z.lauf.dauer + 400) {
-          z.fertig = true;
-          zeigeTafel(`Das war der Lauf von ${z.name}: ${z.punkte}${einheit ? ` ${einheit}` : ""}.`, true);
+        const t = zeit();
+        if (!z.fertig && t > z.lauf.dauer + 400) tafelZeigen();
+        // Steht der Lauf am Schluss still (stillAb), war er dort zu Ende –
+        // das Spiel zeigt jetzt seinen Sturz, die Tafel kommt danach, auch
+        // wenn das Spiel nicht mehr fragt.
+        const still = z.lauf.stillAb ?? z.lauf.dauer;
+        if (still < z.lauf.dauer && t > still + TAKT_MS) {
+          if (!z.fertig && !z.uhr) {
+            const t0 = z.t0;
+            z.uhr = window.setTimeout(() => { z.uhr = null; if (z.t0 === t0) tafelZeigen(); }, Math.max(0, z.lauf.dauer + 400 - t));
+          }
+          return false;
         }
         return !z.fertig;
       },
