@@ -97,8 +97,16 @@
   const E0 = 0.14;
   const E_MIN = 0.014;
   const E_WEG = 14;
-  const M0 = 4;
+  const M0 = 9;
   const M_MIN = 2;
+  // Der Einstieg: Auf den ersten EIN_M Metern läuft die Uhr der Schwierigkeit
+  // (schwerUhr) nur mit EIN_TEMPO – die Luft um den Weg, der Rand und der
+  // Raum über dem Sand bleiben dort grösser, Räuber, Felder und Muränen
+  // kommen später, und kein Räuber beisst unter einem engen Dach. Danach holt
+  // sie über EIN_NACH Sekunden auf und ist wieder die bisherige Kurve.
+  const EIN_M = 140;
+  const EIN_TEMPO = 0.4;
+  const EIN_NACH = 25;
   // So viel Wasser liegt über dem Sand, wo das Dach nicht eng sein muss.
   const RAUM0 = 230;
   const RAUM_MIN = 150;
@@ -179,10 +187,18 @@
   // Der Sand: ein paar sanfte Dünen, für alle dieselben.
   const sandBei = (x) => 14 * Math.sin(x / 260) + 7 * Math.sin(x / 97 + 1.7) + 3 * Math.sin(x / 41 + 0.4);
 
-  const luftBei = (t) => E_MIN + (E0 - E_MIN) * Math.exp(-Math.max(0, t) / E_WEG);
-  const randBei = (t) => M_MIN + (M0 - M_MIN) * Math.exp(-Math.max(0, t) / E_WEG);
-  const raumBei = (t) => RAUM_MIN + (RAUM0 - RAUM_MIN) * Math.exp(-Math.max(0, t) / RAUM_WEG);
-  const schwereBei = (t) => 1 - Math.exp(-Math.max(0, t) / 35);
+  let tEin = null;
+  const tEinBei = () => (tEin === null ? (tEin = tBeiX(EIN_M * METER)) : tEin);
+  function schwerUhr(t) {
+    const te = tEinBei();
+    if (t <= te) return Math.max(0, t) * EIN_TEMPO;
+    const k = glatt((t - te) / EIN_NACH);
+    return lerp(te * EIN_TEMPO + (t - te), t, k);
+  }
+  const luftBei = (t) => E_MIN + (E0 - E_MIN) * Math.exp(-schwerUhr(t) / E_WEG);
+  const randBei = (t) => M_MIN + (M0 - M_MIN) * Math.exp(-schwerUhr(t) / E_WEG);
+  const raumBei = (t) => RAUM_MIN + (RAUM0 - RAUM_MIN) * Math.exp(-schwerUhr(t) / RAUM_WEG);
+  const schwereBei = (t) => 1 - Math.exp(-schwerUhr(t) / 35);
   // So lange liegt er (im Weg) auf dem Sand, bevor das Nächste kommt.
   const restBei = (t) => lerp(0.85, 0.12, schwereBei(t));
   // So lange vor dem Biss ist der Ring zu sehen.
@@ -590,12 +606,13 @@
     else if (nr === 5) art = "raeuber";
     else {
       const k = schwereBei(T);
+      const tu = schwerUhr(T);
       const w = {
         block: 3,
-        bogen: T > 5 ? 2 : 0,
-        raeuber: T > 8 ? 1.5 + k : 0,
-        feld: T > 12 ? 1.4 : 0,
-        muraene: T > 16 ? 1.2 : 0,
+        bogen: tu > 5 ? 2 : 0,
+        raeuber: tu > 8 ? 1.5 + k : 0,
+        feld: tu > 12 ? 1.4 : 0,
+        muraene: tu > 16 ? 1.2 : 0,
         ruhe: 1.1 * (1 - k),
       };
       const [v1, v2] = plan.arten.slice(-2);
@@ -677,7 +694,7 @@
       const b = ts + e + 0.06;
       halt(a, b);
       plan.raeuber.push({ t: ts, art: "barrakuda", x: xBei(ts), nr, seite: z[5] < 0.5 ? 1 : -1 });
-      if (nr > 5 && z[3] < lerp(0.25, 0.7, schwereBei(T))) absicht("decke", a + 0.05, b + 0.3, nr);
+      if (nr > 5 && T > tEinBei() && z[3] < lerp(0.25, 0.7, schwereBei(T))) absicht("decke", a + 0.05, b + 0.3, nr);
       const land = landZeit(b);
       plan.T = land + 0.02;
     },
@@ -693,7 +710,7 @@
       plan.raeuber.push({ t: ts, art: "muraene", x: xBei(ts), nr });
       const land = landZeit(b);
       absicht("boden", a - e, land + 0.2, nr);
-      if (z[4] < lerp(0.1, 0.45, schwereBei(T))) absicht("decke", a + 0.5 * (b - a), b + 0.3, nr);
+      if (T > tEinBei() && z[4] < lerp(0.1, 0.45, schwereBei(T))) absicht("decke", a + 0.5 * (b - a), b + 0.3, nr);
       plan.T = land + 0.02;
     },
   };
@@ -2623,10 +2640,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "pufferFish", fassung: "t1", zufall, einheit: "m", nochmal: zuschauenStarten,
+    host, spiel: "pufferFish", fassung: "t2", zufall, einheit: "m", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "pufferFish", host, art: "tempo", alle: true, zufall }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "pufferFish", host, art: "tempo", alle: true, zufall, fassung: "t2" }) || null;
   }
 
   startRun();
@@ -2663,6 +2680,6 @@
   // Für die Prüfskripte und die Vorführung.
   window.LernappKugelfisch = {
     METER, R0, R1, T_AUF, T_AB, P_SCHRECK, PERFEKT, KNAPP, TAKT, V_SINK, V_STEIG, state, view, plan, band, geo,
-    takt, druecken, loslassen, losGehts, physik, planBis, kursText, luftBei, randBei, xBei, tBeiX, vBei, radius, sandBei, probe, abstand, zeichnen,
+    takt, druecken, loslassen, losGehts, physik, planBis, kursText, luftBei, randBei, tEinBei, schwerUhr, xBei, tBeiX, vBei, radius, sandBei, probe, abstand, zeichnen,
   };
 })();

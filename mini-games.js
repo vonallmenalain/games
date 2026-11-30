@@ -322,7 +322,8 @@
     // untersten vier Bits, 0 bis 15), woran er gestürzt ist (mal 16, Platz in STURZ_ART + 1) und
     // die Zahl der «Stachelschreck» (mal 128) und «Haarscharf» (mal 32768) – kugelfisch.js, ortC.
     // Die Zeit beim Zuschauen folgt der Strecke: Räuber beissen, wo sie damals bissen.
-    pufferFish: { fassung: "t1" },
+    // Fassung t2: Seit dem leichteren Einstieg (30. November 2026) ist es ein anderes Riff.
+    pufferFish: { fassung: "t2" },
     // Der Schneeball: a sein Ort quer (in Halben), b wie weit den Hang hinunter (cm), c die Stösse
     // (wie viele, mal 1024) und woher der letzte kam (Richtung mal 32, Abstand vom Rand in 9 cm),
     // am Schluss negativ, woran er zerfallen ist – schneeball.js, ARTEN.

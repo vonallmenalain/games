@@ -14149,12 +14149,19 @@ try {
       const arten = new Set();
       let raeuberFrueh = 0;
       let muraeneFrueh = 0;
+      // Im Einstieg (die ersten 140 m) beisst kein Räuber unter einem engen Dach.
+      let raeuberEng = 0;
+      let raeuberEinstieg = 0;
       for (let n = 0; n < 4; n += 1) {
         neu();
         genau.push(lauf(100, (h) => [h.a, h.b]));
         K.plan.arten.forEach((a) => arten.add(a));
         raeuberFrueh += K.plan.raeuber.filter((r) => r.t < 8).length;
         muraeneFrueh += K.plan.raeuber.filter((r) => r.art === "muraene" && r.t < 16).length;
+        K.plan.raeuber.filter((r) => r.t < K.tEinBei()).forEach((r) => {
+          raeuberEinstieg += 1;
+          if (K.plan.absichten.some((a) => a.art === "decke" && a.t0 <= r.t + 0.3 && r.t - 0.3 <= a.t1)) raeuberEng += 1;
+        });
         K.plan.raeuber.forEach((r) => arten.add(r.art));
       }
       neu();
@@ -14176,12 +14183,13 @@ try {
       // Die Luft wird enger, die Strömung schneller.
       const luft = [0, 10, 20, 40, 80].map((t) => Math.round(K.luftBei(t) * 1000));
       const tempo = [0, 30, 90].map((t) => Math.round(K.vBei(t)));
-      return { genau, arten: [...arten].sort(), raeuberFrueh, muraeneFrueh, frueh, spaet, wechsel, zuSpaet, nichts, dauer, luft, tempo };
+      return { genau, arten: [...arten].sort(), raeuberFrueh, muraeneFrueh, raeuberEng, raeuberEinstieg, tEin: K.tEinBei(), frueh, spaet, wechsel, zuSpaet, nichts, dauer, luft, tempo };
     });
     pruefe(befund.genau.every((r) => r.schritt !== "sturz" && r.uhr >= 100 && r.knappe === 0 && r.schreck >= 5),
       `Kugelfisch: Der Autopilot kommt nicht durch jedes Riff (oder schreckt kaum Räuber ab): ${JSON.stringify(befund.genau)}`);
-    pruefe(["barrakuda", "block", "bogen", "feld", "muraene", "raeuber"].every((a) => befund.arten.includes(a)) && befund.raeuberFrueh === 0 && befund.muraeneFrueh === 0,
-      `Kugelfisch: Es fehlen Abschnitte oder Räuber, oder sie kommen zu früh: ${JSON.stringify({ arten: befund.arten, frueh: befund.raeuberFrueh, muraene: befund.muraeneFrueh })}`);
+    pruefe(["barrakuda", "block", "bogen", "feld", "muraene", "raeuber"].every((a) => befund.arten.includes(a)) && befund.raeuberFrueh === 0 && befund.muraeneFrueh === 0
+      && befund.raeuberEinstieg > 0 && befund.raeuberEng === 0,
+      `Kugelfisch: Es fehlen Abschnitte oder Räuber, sie kommen zu früh, oder im Einstieg beisst einer unter einem engen Dach: ${JSON.stringify({ arten: befund.arten, frueh: befund.raeuberFrueh, muraene: befund.muraeneFrueh, einstieg: befund.raeuberEinstieg, eng: befund.raeuberEng, tEin: befund.tEin })}`);
     pruefe([befund.frueh, befund.spaet, befund.wechsel].every((r) => r.schritt !== "sturz" && r.uhr >= 80),
       `Kugelfisch: Wer um neun Zehntel der Luft früher oder später drückt und loslässt, kommt nicht durch: ${JSON.stringify({ frueh: befund.frueh, spaet: befund.spaet, wechsel: befund.wechsel })}`);
     pruefe(befund.zuSpaet.schritt === "sturz" && befund.zuSpaet.warum === "barrakuda" && Math.abs(befund.zuSpaet.uhr - befund.zuSpaet.t) < 0.2,
@@ -14190,8 +14198,8 @@ try {
       `Kugelfisch: Wer nichts tut, landet nicht bald in den Seeigeln: ${JSON.stringify(befund.nichts)}`);
     pruefe(befund.dauer.schritt === "sturz" && /^(koralle|qualle|bogen)$/.test(befund.dauer.warum) && befund.dauer.uhr < 10,
       `Kugelfisch: Wer dauernd aufbläst, stösst nicht bald an die Decke: ${JSON.stringify(befund.dauer)}`);
-    pruefe(befund.luft[0] >= 120 && befund.luft.every((e, i) => !i || e < befund.luft[i - 1]) && befund.luft[2] <= 50 && befund.luft[4] >= 12 && befund.tempo[2] > befund.tempo[0] * 1.4,
-      `Kugelfisch: Die Luft wird nicht von gut 120 ms an enger (nie unter 12 ms), oder die Strömung nicht schneller: ${JSON.stringify({ luft: befund.luft, tempo: befund.tempo })}`);
+    pruefe(befund.luft[0] >= 120 && befund.luft.every((e, i) => !i || e < befund.luft[i - 1]) && befund.luft[2] >= 70 && befund.luft[3] <= 50 && befund.luft[4] >= 12 && befund.tempo[2] > befund.tempo[0] * 1.4,
+      `Kugelfisch: Die Luft wird nicht von gut 120 ms an enger (im Einstieg nach 20 s noch über 70 ms, nach 40 s unter 50, nie unter 12 ms), oder die Strömung nicht schneller: ${JSON.stringify({ luft: befund.luft, tempo: befund.tempo })}`);
     // Nach dem Sturz steht die Tafel da – in Echtzeit: Er tut nichts.
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); const K = window.LernappKugelfisch; K.druecken(performance.now()); K.loslassen(performance.now()); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
@@ -14242,7 +14250,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, schreck: st.schreck, warum: st.sturz?.warum || "", kurs: window.LernappKugelfisch.kursText(120) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && gespielt.punkte >= 40 && gespielt.schreck >= 1 && /^(seeigel|koralle|qualle|bogen|barrakuda|muraene)$/.test(gespielt.warum),
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.punkte >= 40 && gespielt.schreck >= 1 && /^(seeigel|koralle|qualle|bogen|barrakuda|muraene)$/.test(gespielt.warum),
       `Kugelfisch: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/kugelfisch?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappKugelfisch?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
