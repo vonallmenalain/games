@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -685,7 +685,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -3365,6 +3365,7 @@ try {
     ["/seifenblase", "Seifenblase", () => window.LernappSeifenblase.kursText(60)],
     ["/wasserlaeufer", "Wasserläufer", () => window.LernappWasserlaeufer.kursText(60)],
     ["/polwechsel", "Polwechsel", () => window.LernappPolwechsel.kursText(60)],
+    ["/liftboy", "Liftboy", () => window.LernappLiftboy.kursText(60)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -13662,6 +13663,201 @@ try {
     await kontext.close();
   }
 
+  // --- 4g52. Liftboy: immer zu schaffen, aber nur, wer bündig umsteigt -----------
+  // Ein Autopilot steigt genau dann um, wenn der Weg es vorsieht, um den das
+  // Hotel gebaut ist – über vier gewürfelte Hotels bis 120 Lifte, jedes Mal
+  // bündig. Auch wer um neun Zehntel der Luft früher oder später tippt (oder im
+  // Wechsel), kommt durch; um ein Viertel mehr als die Luft endet es an der
+  // Schwelle oder an der Decke. Wer bei der ersten Gelegenheit umsteigt, statt
+  // die besetzten Kabinen vorbeiziehen zu lassen, steigt in eine besetzte; wer
+  // nichts tut, fährt in den Maschinenraum.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/liftboy`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappLiftboy?.state?.lifte?.length && window.LernappLiftboy.view.cssW > 0, null, { timeout: 8000 });
+    const befund = await seite.evaluate(() => {
+      const K = window.LernappLiftboy;
+      const st = K.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      // Ein Lauf: wann(L, k) gibt die Spielzeit des Tipps in Lift k (null: nie).
+      const lauf = (max, wann) => {
+        K.tippen();
+        for (let n = 0; n < 2000000 && st.phase === "spiel" && st.schritt !== "sturz" && st.punkte < max; n += 1) {
+          if (st.schritt === "fahrt") {
+            const L = K.liftBei(st.k);
+            const tt = wann(L, st.k);
+            if (tt !== null && st.uhr + 1 / 240 >= tt) {
+              if (tt > st.uhr) K.physik(tt - st.uhr);
+              if (st.schritt === "fahrt") K.tippen();
+              continue;
+            }
+          }
+          K.takt(1 / 240);
+        }
+        return { schritt: st.schritt, warum: st.sturz?.warum || "", punkte: st.punkte, buendig: st.buendig, knappe: st.knappe };
+      };
+
+      // 1. Genau nach dem Weg, vier Hotels.
+      const genau = [];
+      const arten = new Set();
+      let muss = 0;
+      let lifte = 0;
+      let gleich = 0;
+      let einstiegBesetzt = 0;
+      for (let i = 0; i < 4; i += 1) {
+        neu();
+        genau.push(lauf(120, (L) => L.T));
+        st.lifte.slice(1, 100).forEach((L) => {
+          lifte += 1;
+          if (L.muss) muss += 1;
+          if (L.gleich) gleich += 1;
+          if (L.k <= K.EINSTIEG && L.blk.size) einstiegBesetzt += 1;
+          L.blk.forEach((art) => arten.add(art));
+        });
+      }
+      // 2. Fast die ganze Luft früher, später, im Wechsel: geht.
+      neu();
+      const frueh = lauf(80, (L) => L.T - 0.9 * L.e);
+      neu();
+      const spaet = lauf(80, (L) => L.T + 0.9 * L.e);
+      neu();
+      const wechsel = lauf(80, (L, k) => L.T + (k % 2 ? 0.9 : -0.9) * L.e);
+      // 3. Ein Viertel über die Luft hinaus: Schwelle oder Decke.
+      neu();
+      const zuSpaet = lauf(80, (L, k) => (k === 7 ? L.T + 1.25 * L.e : L.T));
+      neu();
+      const zuFrueh = lauf(80, (L, k) => (k === 7 ? L.T - 1.25 * L.e : L.T));
+      // 4. Bei der ersten Gelegenheit umsteigen: sobald der Schritt herüber
+      //    fertig ist, bei der ersten Kabine, die bündig vorbeikommt. Wo das
+      //    nicht die des Wegs ist, ist sie besetzt – oder ausserhalb des
+      //    offenen Bands, im Dunkeln.
+      neu();
+      K.planBis(80);
+      const erste = (L) => L.T - Math.floor((L.T - (L.tin + K.SCHRITT + 0.01)) / L.pi) * L.pi;
+      const ersterMuss = st.lifte.findIndex((L, i) => i > 0 && i < 79 && erste(L) < L.T - 1e-6);
+      const sofort = lauf(120, (L) => erste(L));
+      // 5. Nichts tun.
+      neu();
+      const nichts = lauf(80, () => null);
+      // Das Fenster (±e) und das Tempo der Ketten über die Lifte.
+      neu();
+      K.planBis(90);
+      const zeigen = [0, 4, 10, 20, 40, 80];
+      // Gegenläufig gemessen: das Mittel der gegenläufigen Paare um k.
+      const fenster = zeigen.map((k) => {
+        const um = st.lifte.slice(Math.max(0, k - 3), k + 4).filter((L, i, a) => !st.lifte[L.k + 1]?.gleich);
+        return Math.round((um.reduce((s, L) => s + L.e, 0) / Math.max(1, um.length)) * 1000);
+      });
+      const tempo = zeigen.map((k) => Math.round(Math.abs(st.lifte[k].u)));
+      const hoehen = st.lifte.slice(0, 90).map((L) => L.yT);
+      return {
+        genau, arten: [...arten].sort(), muss, lifte, gleich, einstiegBesetzt, frueh, spaet, wechsel, zuSpaet, zuFrueh, ersterMuss, sofort, nichts, fenster, tempo,
+        hoch: Math.max(...hoehen), tief: Math.min(...hoehen),
+      };
+    });
+    pruefe(befund.genau.every((r) => r.schritt !== "sturz" && r.punkte >= 120 && r.buendig === r.punkte && r.knappe === 0),
+      `Liftboy: Der Autopilot kommt nicht durch jedes Hotel, oder er steigt nicht immer bündig um – ${JSON.stringify(befund.genau)}`);
+    pruefe(befund.arten.length >= 5 && befund.muss / befund.lifte > 0.2 && befund.muss / befund.lifte < 0.6 && befund.gleich > 0 && befund.einstiegBesetzt === 0,
+      `Liftboy: Zu wenige Arten besetzter Kabinen, zu selten (zu oft) warten, nie gleichläufig, oder schon im Einstieg besetzt: ${JSON.stringify({ arten: befund.arten, muss: befund.muss, lifte: befund.lifte, gleich: befund.gleich, einstieg: befund.einstiegBesetzt })}`);
+    pruefe([befund.frueh, befund.spaet, befund.wechsel].every((r) => r.schritt !== "sturz" && r.punkte >= 80 && r.knappe === r.punkte),
+      `Liftboy: Wer um neun Zehntel der Luft früher oder später tippt, kommt nicht durch (oder hört nicht «Knapp!»): ${JSON.stringify({ frueh: befund.frueh, spaet: befund.spaet, wechsel: befund.wechsel })}`);
+    pruefe([befund.zuSpaet, befund.zuFrueh].every((r) => r.schritt === "sturz" && /^(stolpern|kopf)$/.test(r.warum) && r.punkte === 7),
+      `Liftboy: Ein Viertel über die Luft hinaus endet nicht an der Schwelle oder an der Decke: ${JSON.stringify({ zuSpaet: befund.zuSpaet, zuFrueh: befund.zuFrueh })}`);
+    pruefe(befund.ersterMuss > 0 && befund.sofort.schritt === "sturz" && /^(besetzt|leer)$/.test(befund.sofort.warum) && befund.sofort.punkte === befund.ersterMuss,
+      `Liftboy: Wer bei der ersten Gelegenheit umsteigt, steigt nicht in eine besetzte Kabine: ${JSON.stringify({ sofort: befund.sofort, erster: befund.ersterMuss })}`);
+    pruefe(befund.nichts.schritt === "sturz" && befund.nichts.warum === "oben" && befund.nichts.punkte === 0,
+      `Liftboy: Wer nichts tut, fährt nicht in den Maschinenraum: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.fenster[0] >= 200 && befund.fenster.every((e, i) => !i || e < befund.fenster[i - 1] + 5) && befund.fenster[3] <= 90 && befund.fenster[5] >= 35
+      && befund.tempo[5] > 2.5 * befund.tempo[0] && befund.hoch < 760 && befund.tief > 30,
+      `Liftboy: Das Fenster wird nicht von gut 200 ms an enger (nie unter 35 ms), die Ketten nicht schneller, oder der Weg verlässt das Hotel: ${JSON.stringify({ fenster: befund.fenster, tempo: befund.tempo, hoch: befund.hoch, tief: befund.tief })}`);
+    // Nach dem Sturz steht die Tafel da – in Echtzeit: Er fährt hinaus.
+    await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappLiftboy.tippen(performance.now()); });
+    await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
+    const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappLiftboy.state.schritt, phase: window.LernappLiftboy.state.phase }));
+    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Lifte/.test(ende.label) && /Neuer Rekord!|In den Maschinenraum gefahren · 0 bündig/.test(ende.text),
+      `Liftboy: Nach dem Sturz steht keine Tafel mit Liften und Grund da: ${JSON.stringify(ende)}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Er wird mit der Saat seines Hotels
+    // aufgezeichnet, und wer ihn anschaut, sieht dasselbe Hotel, die Ketten
+    // zur selben Zeit, dieselben Lifte und am Schluss den Sturz – dann die Tafel.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__liftboy")) return;
+      sessionStorage.setItem("__liftboy", "1");
+      localStorage.setItem("mini.name", "Reto");
+    });
+    await seite.goto(`${BASIS}/liftboy`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappLiftboy?.state?.lifte?.length && window.LernappLiftboy.view.cssW > 0, null, { timeout: 8000 });
+    // In Echtzeit: Sechs Schritte nach dem Weg, beim siebten zu früh.
+    await seite.evaluate(() => {
+      const K = window.LernappLiftboy;
+      const st = K.state;
+      K.tippen(performance.now());
+      const tick = () => {
+        if (st.phase !== "spiel" || st.schritt === "sturz") return;
+        requestAnimationFrame(tick);
+        if (st.schritt !== "fahrt") return;
+        const L = K.liftBei(st.k);
+        if (st.k < 6 ? st.uhr >= L.T - 0.004 : st.uhr >= L.T - 2.5 * L.e) K.tippen(performance.now());
+      };
+      requestAnimationFrame(tick);
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 40000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("liftBoy_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappLiftboy.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`liftBoy_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, buendig: st.buendig, warum: st.sturz?.warum || "", kurs: window.LernappLiftboy.kursText(20) };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && gespielt.punkte === 6 && gespielt.buendig >= 4 && /^(stolpern|kopf|leer|besetzt)$/.test(gespielt.warum),
+      `Liftboy: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/liftboy?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappLiftboy?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappLiftboy.kursText(20));
+    pruefe(kurs === gespielt.kurs && kurs.length > 300, `Liftboy: Beim Zuschauen entsteht ein anderes Hotel:\n  gespielt ${gespielt.kurs}\n  angeschaut ${kurs}`);
+    // Beim Zuschauen steht er immer in einer Kabine (nicht daneben), solange
+    // er nicht umsteigt – die Ketten laufen zur Zeit der Aufzeichnung.
+    await seite.evaluate(() => {
+      window.__schau = { sturz: 0, tafel: 0, daneben: 0, proben: 0 };
+      const K = window.LernappLiftboy;
+      const st = K.state;
+      const f = () => {
+        if (st.phase === "zuschauen" && st.schritt === "fahrt" && st.uhr > 0.2) {
+          const L = K.liftBei(st.k);
+          const y = st.schauOrt?.y ?? 0;
+          window.__schau.proben += 1;
+          if (Math.abs(K.bodenBei(L, K.kabineBei(L, y, st.uhr), st.uhr) - y) > 3) window.__schau.daneben += 1;
+        }
+        if (!window.__schau.sturz && st.schritt === "sturz") window.__schau.sturz = performance.now();
+        if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    // Beim Zuschauen steigt niemand um.
+    await seite.mouse.click(210, 500);
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 40000 }).catch(() => {});
+    const angeschaut = await seite.evaluate(() => {
+      const st = window.LernappLiftboy.state;
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        phase: st.phase, schritt: st.schritt, punkte: st.punkte, buendig: st.buendig, warum: st.sturz?.warum || "", tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        schritte: toene.filter((t) => t === "liftboy.schritt").length, sturzTon: toene.includes("liftboy.sturz"),
+        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.sturz), daneben: window.__schau.daneben, proben: window.__schau.proben,
+      };
+    });
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.schritt === "sturz" && angeschaut.warum === gespielt.warum && angeschaut.buendig === gespielt.buendig,
+      `Liftboy: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut })}`);
+    pruefe(angeschaut.schritte >= gespielt.punkte && angeschaut.sturzTon && angeschaut.vorTafel >= 800 && angeschaut.proben > 60 && angeschaut.daneben <= angeschaut.proben * 0.05,
+      `Liftboy: Beim Zuschauen fehlen Schritte oder der Sturz vor der Tafel, oder er steht neben seiner Kabine: ${JSON.stringify(angeschaut)}`);
+    await kontext.close();
+  }
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.
@@ -13894,7 +14090,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 48 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 49 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 2
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["T1", "T2", "T3", "T4", "T5"]),
@@ -13902,7 +14098,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /49/.test(umgeteilt.titel[0] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /50/.test(umgeteilt.titel[0] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
 
     // Unter den Tiers: «2 Spieler» mit Viererreihe, ohne Bestenliste. Der
@@ -13953,7 +14149,7 @@ try {
     await form.locator("button", { hasText: "Alle abwählen" }).click();
     await form.locator("button", { hasText: /^Tier 1$/ }).click();
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["balloonRide", "batEcho", "beeFlight", "bridgeBuilder", "chimneySweep", "cliffFlight", "craneHarbor", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fishPond", "flagCommand", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "ridgeRun", "roofRun", "ropeWalk", "skiSlalom", "skyDive", "soapBubble", "speedClimb", "stampMill", "stoneSkip", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["balloonRide", "batEcho", "beeFlight", "bridgeBuilder", "chimneySweep", "cliffFlight", "craneHarbor", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fishPond", "flagCommand", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "ridgeRun", "roofRun", "ropeWalk", "skiSlalom", "skyDive", "soapBubble", "speedClimb", "stampMill", "stoneSkip", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
@@ -15875,7 +16071,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 309, `klang.js kennt nicht alle 309 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 316, `klang.js kennt nicht alle 316 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

@@ -118,6 +118,7 @@
     { id: "soapBubble", seite: "seifenblase", page: "seifenblase" },
     { id: "pondSkater", seite: "wasserlaeufer", page: "wasserlaeufer" },
     { id: "poleSwitch", seite: "polwechsel", page: "polwechsel" },
+    { id: "liftBoy", seite: "liftboy", page: "liftboy" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -142,6 +143,7 @@
     ridgeRun: "2026-11-26", chimneySweep: "2026-11-26", roofRun: "2026-11-26", stampMill: "2026-11-26",
     beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
+    liftBoy: "2026-11-30",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -212,6 +214,8 @@
     pondSkater: 1,
     // Polwechsel: ein Tipp polt die fallende Kugel um – die Farben der Magnete voraus lesen.
     poleSwitch: 1,
+    // Liftboy: ein Tipp steigt in die Kabine nebenan – nur, wenn drüben eine freie bündig ist.
+    liftBoy: 1,
   };
   const TIERS = [1, 2, 3, 4, 5];
   // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
@@ -294,6 +298,10 @@
     // darüber, wie oft umgepolt wurde. Fassung t3: Seit dem noch gemütlicheren Anfang ist es ein
     // anderer Schacht – ältere Läufe passen nicht mehr.
     poleSwitch: { fassung: "t3" },
+    // Der Liftboy: a quer, b die Höhe (beide in Zehnteln), c ob er gerade umsteigt (das unterste
+    // Bit), woran er gestürzt ist (mal 2, Platz in STURZ_ART + 1) und wie oft es «Bündig!» hiess
+    // (mal 16) – liftboy.js, ortC. Die Ketten stehen beim Zuschauen zur Zeit der Aufzeichnung.
+    liftBoy: { fassung: "t1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

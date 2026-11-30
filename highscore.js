@@ -112,6 +112,7 @@
     { id: "soapBubble", titel: "Seifenblase", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.seifenblase", einheit: "Punkte" },
     { id: "pondSkater", titel: "Wasserläufer", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.wasserlaeufer", einheit: "Punkte" },
     { id: "poleSwitch", titel: "Polwechsel", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.polwechsel", einheit: "Meter" },
+    { id: "liftBoy", titel: "Liftboy", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.liftboy", einheit: "Lifte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen
