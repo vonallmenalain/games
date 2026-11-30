@@ -2063,9 +2063,9 @@ h2 {
   .pw-tipp-ring { animation: none; opacity: 0.35; }
 }
 
-/* --- Glockenstuhl: Heiligabend im Kirchturm -------------------------------
+/* --- Glockenturm: Heiligabend im Kirchturm -------------------------------
    In der Farbe des Bereichs Geschwindigkeit. Die ganze Spielfläche ist die
-   Leinwand (glockenstuhl.js); getippt wird überall. Der Grund ist die
+   Leinwand (glockenturm.js); getippt wird überall. Der Grund ist die
    Winternacht, bis das erste Bild steht. */
 .gt-stage {
   --cm-accent: #F5A623;

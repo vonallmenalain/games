@@ -1,5 +1,5 @@
 /*
- * glockenstuhl.js – Glockenstuhl.
+ * glockenturm.js – Glockenturm (bis zum 30. November 2026: Glockenstuhl).
  * ---------------------------------------------------------------------------
  * Heiliger Abend, das Innere eines sehr hohen Kirchturms. Etage über Etage
  * hängen Glocken im hölzernen Glockenstuhl, und jede schwingt in ihrem
@@ -59,7 +59,7 @@
 (() => {
   "use strict";
 
-  if (document.body.dataset.page !== "glockenstuhl") return;
+  if (document.body.dataset.page !== "glockenturm") return;
 
   const host = document.querySelector("#gt-stage");
   const shellApi = window.LernappGameShell;
@@ -99,28 +99,38 @@
   const BODEN_Y = -84;             // der Boden der Glockenstube
   const STURZ_MS = 1350;
   // Die Schwierigkeit nach dem Einstieg: alles mit dem Seil k.
-  const EINSTIEG = 5;
-  const WEG = 22;                  // Seile, nach denen gut sechs Zehntel des Zuwachses da sind
-  const T0 = 2.4;                  // Takt der Glocken im Einstieg (Sekunden je Schwung hin und her)
-  const T1 = 2.0;
+  //
+  // Im Einstieg (bis EINSTIEG) schwingen alle Glocken im Gleichtakt: derselbe
+  // Takt, dieselbe Phase – alle Griffe heben und senken sich zusammen, und
+  // der beste Moment zum Loslassen ist jedes Mal derselbe (wenn sein Seil
+  // hochzieht). So lässt sich der Takt lesen. Danach geraten sie bis
+  // SYNC_ENDE allmählich gegeneinander (VERSATZ wächst), erst dann gilt der
+  // freie Bau mit gewünschtem Fenster (luftBei).
+  const EINSTIEG = 9;
+  const SYNC_ENDE = 16;
+  const WEG = 13;                  // Seile, nach denen gut sechs Zehntel des Zuwachses da sind
+  const T0 = 1.95;                 // Takt der Glocken im Einstieg (Sekunden je Schwung hin und her)
+  const T1 = 2.05;
   const T_MIN = 1.05;
   const A0 = 22;                   // so weit hebt und senkt sich ein Griff
   const A1 = 30;
-  const G0 = 11;                   // der halbe Griff
+  const G0 = 12;                   // der halbe Griff
+  const G_EIN = 10;                // … am Ende des Einstiegs
   const G1 = 7;
-  const E0 = 0.28;                 // die Luft (Sekunden) für den ersten Sprung …
-  const E_MIN = 0.04;              // … nie weniger …
-  const E_WEG = 7;                 // … und nach so vielen Seilen gut ein Drittel davon
-  const R0 = 1.1;                  // so lange nach dem Fenster halten die Hände noch
+  const E_SYNC = 0.22;             // die Luft (Sekunden) im Einstieg mindestens …
+  const E0 = 0.14;                 // … ab SYNC_ENDE …
+  const E_MIN = 0.032;             // … nie weniger …
+  const E_WEG = 8;                 // … und nach so vielen Seilen mehr gut ein Drittel davon
+  const R0 = 1.5;                  // so lange nach dem Fenster halten die Hände noch
   const R1 = 0.3;
   const R_MIN = 0.18;
-  const TAU0 = 3.4;                // so rasch schwingt eine Glocke aus, an der er hängt
+  const TAU0 = 4.6;                // so rasch schwingt eine Glocke aus, an der er hängt
   const TAU1 = 1.6;
   const DY_MIN = 44;               // so viel höher hängt das nächste Seil mindestens …
   const DY_MAX = 86;               // … höchstens …
   const DY_Z = 62;                 // … und am liebsten
   // Die Vögel: erst nach dem Einstieg, mit der Zeit öfter.
-  const VOGEL_AB = EINSTIEG + 2;
+  const VOGEL_AB = 14;
   const VOGEL_R = 7;
   const EULE_AB = 35;
   // Woran es endet – in der Aufzeichnung als Zahl (ortC).
@@ -162,7 +172,7 @@
 
   const TOP_COUNT = 5;
   const store = cloudApi
-    ? cloudApi.register({ key: "lernapp.glockenstuhl", empty: { runs: 0, scores: [] }, merge: cloudApi.mergeScores(TOP_COUNT) })
+    ? cloudApi.register({ key: "lernapp.glockenturm", empty: { runs: 0, scores: [] }, merge: cloudApi.mergeScores(TOP_COUNT) })
     : {
       read: () => ({ runs: 0, scores: [] }),
       write(data) { return data; },
@@ -188,10 +198,13 @@
   const rgba = (c, alpha) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${alpha})`;
 
   const schwereBei = (k) => 1 - Math.exp(-Math.max(0, k - EINSTIEG) / WEG);
-  const periodeBei = (k) => (k < EINSTIEG ? T0 - 0.05 * k : lerp(T1, T_MIN, schwereBei(k)));
-  const ampBei = (k) => (k < EINSTIEG ? A0 : lerp(A0 + 2, A1, schwereBei(k)));
-  const griffBei = (k) => (k < EINSTIEG ? G0 : lerp(G0 - 1, G1, schwereBei(k)));
-  const luftBei = (k) => E_MIN + (E0 - E_MIN) * Math.exp(-k / E_WEG);
+  const periodeBei = (k) => (k <= EINSTIEG ? T0 : lerp(T1, T_MIN, schwereBei(k)));
+  const ampBei = (k) => (k <= EINSTIEG ? A0 : lerp(A0 + 1, A1, schwereBei(k)));
+  const griffBei = (k) => (k <= EINSTIEG ? lerp(G0, G_EIN, k / EINSTIEG) : lerp(G_EIN, G1, schwereBei(k)));
+  const luftBei = (k) => E_MIN + (E0 - E_MIN) * Math.exp(-Math.max(0, k - SYNC_ENDE) / E_WEG);
+  // Wie weit die Phase des nächsten Seils höchstens von der des eigenen
+  // abweicht: im Einstieg kaum, bis SYNC_ENDE bis zu einer halben Schwingung.
+  const versatzBei = (k) => (k <= EINSTIEG ? 0.12 : Math.PI * clamp((k - EINSTIEG) / (SYNC_ENDE - EINSTIEG), 0, 1));
   const reserveBei = (k) => lerp(R0, R1, schwereBei(k));
   const tauBei = (k) => lerp(TAU0, TAU1, schwereBei(k));
   const vogelBei = (k) => (k < VOGEL_AB ? 0 : 0.12 + 0.3 * (1 - Math.exp(-(k - VOGEL_AB) / 30)));
@@ -253,7 +266,7 @@
   // Klang
   // ---------------------------------------------------------------------------
   function klangAn() {
-    wind = klang()?.kulisse("glockenstuhl.wind") || null;
+    wind = klang()?.kulisse("glockenturm.wind") || null;
     wind?.setze(0.35);
     wind?.laut(0.55);
   }
@@ -275,11 +288,11 @@
     const n = noteVon(k);
     const K = klang();
     if (!K) return;
-    K.ton("glockenstuhl.glocke", { note: n, laut: 0.95 });
-    if (serie >= 3) K.ton("glockenstuhl.glocke", { note: n - 12, laut: 0.45, verzoegerung: 0.03 });
+    K.ton("glockenturm.glocke", { note: n, laut: 0.95 });
+    if (serie >= 3) K.ton("glockenturm.glocke", { note: n - 12, laut: 0.45, verzoegerung: 0.03 });
     if (serie >= 6) {
-      K.ton("glockenstuhl.glocke", { note: n - 5, laut: 0.35, verzoegerung: 0.11 });
-      K.ton("glockenstuhl.glocke", { note: n + 12, laut: 0.25, verzoegerung: 0.2 });
+      K.ton("glockenturm.glocke", { note: n - 5, laut: 0.35, verzoegerung: 0.11 });
+      K.ton("glockenturm.glocke", { note: n + 12, laut: 0.25, verzoegerung: 0.2 });
     }
   }
 
@@ -331,7 +344,7 @@
     const S = state.seile;
     const k = S.length;
     // Je Seil immer dieselben Zahlen aus dem Zufall, gleich welcher Fall.
-    const z = Array.from({ length: 14 }, () => zufall.zahl());
+    const z = Array.from({ length: 15 }, () => zufall.zahl());
     if (!k) {
       S.push(neuesSeil({
         k: 0, x: -XS, Y: 0, A: ampBei(0), w: TAU / periodeBei(0), ph: z[0] * TAU, tin: 0, tau: tauBei(0), g: griffBei(0),
@@ -342,7 +355,9 @@
     const A = S[k - 1];                       // A bekommt jetzt seinen Absprung
     const xb = -Math.sign(A.x) * (XS + (z[0] * 2 - 1) * XJ);
     const tf = Math.abs(xb - A.x) / VX;
-    const wb = TAU / (periodeBei(k) * (0.92 + 0.16 * z[1]));
+    // Im Gleichtakt hat das nächste Seil genau den Takt des eigenen.
+    const gleichtakt = k <= SYNC_ENDE;
+    const wb = k <= EINSTIEG ? A.w : TAU / (periodeBei(k) * (gleichtakt ? 0.97 + 0.06 * z[1] : 0.92 + 0.16 * z[1]));
     const Ab0 = ampBei(k) * (0.9 + 0.2 * z[2]);
     const gb = griffBei(k);
     const et = luftBei(k - 1) * (0.9 + 0.2 * z[3]);
@@ -365,7 +380,29 @@
       const wmax = wmin + st.wPlus;
       const wz = wmin + z[4] * z[4] * (Math.min(wmax, wmin + 0.9) - wmin);
       const kand = [];
-      for (let t = A.tin + wmin; t <= A.tin + wmax; t += 0.01) {
+      if (gleichtakt && stufe < 2) {
+        // Im Gleichtakt liegt die Phase des nächsten Seils fest (die des
+        // eigenen, um höchstens versatzBei verschoben); gesucht wird der
+        // Augenblick zum Loslassen – am liebsten, wenn sein Seil hochzieht
+        // (die Mitte des Hubs auf dem Weg nach oben), und so, dass das
+        // Fenster mindestens et breit ist. Die Höhe des Seils folgt daraus.
+        const phB = A.ph + (z[14] * 2 - 1) * versatzBei(k);
+        const etS = lerp(E_SYNC, E0, clamp((k - EINSTIEG) / (SYNC_ENDE - EINSTIEG), 0, 1));
+        const span = Math.max(st.wPlus, (TAU / A.w) + 0.3);
+        for (let t = A.tin + wmin; t <= A.tin + wmin + span; t += 0.01) {
+          const Hs = ankunft(A, t, tf);
+          const Hp = (ankunft(A, t + 1e-4, tf) - ankunft(A, t - 1e-4, tf)) / 2e-4;
+          const th = wb * (t + tf) + phB;
+          const Yb = Hs - Ab * Math.sin(th);
+          const dY = Yb - A.Y;
+          if (dY < st.dyMin || dY > st.dyMax) continue;
+          const steil = Math.abs(Hp - Ab * wb * Math.cos(th));
+          if (steil > gb / etS) continue;
+          const pa = A.w * t + A.ph;
+          kand.push({ t, th, Yb, dY, kosten: 0.5 * (1 - Math.cos(pa)) + 0.25 * (t - A.tin - wmin) + 0.004 * Math.abs(dY - DY_Z) });
+        }
+      }
+      if (!kand.length) for (let t = A.tin + wmin; t <= A.tin + wmax; t += 0.01) {
         const Hs = ankunft(A, t, tf);
         const Hp = (ankunft(A, t + 1e-4, tf) - ankunft(A, t - 1e-4, tf)) / 2e-4;
         for (const sg of [1, -1]) {
@@ -1664,7 +1701,7 @@
       const k = 1 - w.leben / w.max;
       g.strokeStyle = `rgba(255, 236, 180, ${0.45 * (1 - k)})`;
       g.beginPath();
-      g.arc(bildX(w.x), bildY(w.y), (12 + k * 70) * view.s, 0, TAU);
+      g.arc(bildX(w.x), bildY(w.y), Math.max(0.5, (12 + k * 70) * view.s), 0, TAU);
       g.stroke();
     });
   }
@@ -1929,7 +1966,7 @@
       if (fliegt && state.phase !== "bereit" && !state.vogelGehoert.has(S.k)) {
         state.vogelGehoert.add(S.k);
         const sy = bildY(y);
-        if (sy > -20 && sy < view.cssH + 20) klang()?.ton?.("glockenstuhl.taube");
+        if (sy > -20 && sy < view.cssH + 20) klang()?.ton?.("glockenturm.taube");
       }
       const flattern = fliegt ? Math.sin(t * 34) : t > v.t0 - 0.45 ? Math.sin(t * 40) * 0.8 : -1;
       if (!fliegt) {
@@ -2054,7 +2091,7 @@
   // wenn er drüben den Griff erwischt. Nach drei Glocken ist er weg.
   function zeichneVorschau() {
     if (state.haltung !== "haengt" || (state.phase !== "spiel" && state.phase !== "bereit")) return;
-    const alpha = state.k <= 1 ? 1 : state.k === 2 ? 0.55 : 0;
+    const alpha = state.k <= 2 ? 1 : 0;
     if (alpha <= 0) return;
     const A = seilBei(state.k);
     const B = seilBei(state.k + 1);
@@ -2230,7 +2267,7 @@
     const r = sprungBei(state.k, t);
     state.flug = { b: r.b, vonK: state.k, art: r.art, d: r.d, ende: r.ende, g: r.g };
     state.haltung = "flug";
-    klang()?.ton?.("glockenstuhl.sprung");
+    klang()?.ton?.("glockenturm.sprung");
     return r;
   }
 
@@ -2257,7 +2294,7 @@
       state.serie = 0;
       if (ab > KNAPP_ANTEIL * fl.g) {
         state.knappe += 1;
-        klang()?.ton?.("glockenstuhl.knapp");
+        klang()?.ton?.("glockenturm.knapp");
         schrift("Knapp!", "#cfe6ff", 30);
       }
       teile("funke", B.x, seilY(B, t), 6, 0.6);
@@ -2274,7 +2311,7 @@
     state.stimmung = st;
     state.stimmungK = 0;
     spritesToenen();
-    klang()?.ton?.("glockenstuhl.stimmung");
+    klang()?.ton?.("glockenturm.stimmung");
     schrift(STIMMUNGEN[st].name, rgb(mix3(STIMMUNGEN[st].licht, [255, 255, 255], 0.45)), 40, true);
   }
 
@@ -2311,8 +2348,8 @@
     };
     state.stoss = 1;
     klangAus();
-    klang()?.ton?.("glockenstuhl.sturz");
-    klang()?.ton?.("glockenstuhl.fall", { verzoegerung: 0.12 });
+    klang()?.ton?.("glockenturm.sturz");
+    klang()?.ton?.("glockenturm.fall", { verzoegerung: 0.12 });
     kids()?.vibrate?.([30, 40, 60]);
     if (warum === "taube" || warum === "eule") teile("feder", ort.x, ort.y - MITTE, 14, 1.1);
     else if (warum === "lange") teile("reif", ort.x, ort.y, 12, 0.7);
@@ -2427,7 +2464,7 @@
       }
       state.k = punkte;
       state.perfekte = Math.max(state.perfekte, perfekte);
-      if (flug && !schau.flug && !erst) klang()?.ton?.("glockenstuhl.sprung");
+      if (flug && !schau.flug && !erst) klang()?.ton?.("glockenturm.sprung");
       schau.flug = flug;
       state.haltung = flug ? "flug" : "haengt";
       state.flug = null;
@@ -2618,7 +2655,7 @@
   // ---------------------------------------------------------------------------
   shell = shellApi.mount({
     host,
-    title: "Glockenstuhl",
+    title: "Glockenturm",
     area: "geschwindigkeit",
     accent: "#F5A623",
     accentDark: "#b9741a",
@@ -2627,10 +2664,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "bellTower", fassung: "t1", zufall, einheit: "Glocken", nochmal: zuschauenStarten,
+    host, spiel: "bellTower", fassung: "t2", zufall, einheit: "Glocken", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "bellTower", host, art: "tempo", alle: true, zufall }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "bellTower", host, art: "tempo", alle: true, zufall, fassung: "t2" }) || null;
   }
 
   startRun();
@@ -2657,7 +2694,7 @@
   window.addEventListener("pagehide", () => { clearStep(); stopLoop(); klangAus(); });
 
   // Für die Prüfskripte und die Vorführung.
-  window.LernappGlockenstuhl = {
+  window.LernappGlockenturm = {
     XS, VX, SCHWERE, V0, BOY_H, PERFEKT, KNAPP_ANTEIL, EINSTIEG, SETTLE, VOGEL_AB, MELODIE, state, view,
     takt, tippen, losGehts, physik, planBis, seilBei, seilY, seilV, abstand, ankunft, flugZeit, bahn, bahnOrt, sprungBei,
     vogelTrifft, kursText, luftBei, periodeBei, noteVon, zeichnen,

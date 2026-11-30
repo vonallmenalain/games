@@ -1,9 +1,9 @@
-// Glockenstuhl: Der Glöcknerjunge springt von Seil zu Seil, genau nach dem
+// Glockenturm: Der Glöcknerjunge springt von Seil zu Seil, genau nach dem
 // Weg, um den der Turm gebaut ist – und die Glocken spielen «Stille Nacht».
 export default {
-  bereit: () => Boolean(window.LernappGlockenstuhl?.state?.seile?.length && window.LernappGlockenstuhl.view.cssW > 0),
+  bereit: () => Boolean(window.LernappGlockenturm?.state?.seile?.length && window.LernappGlockenturm.view.cssW > 0),
   spiele: () => {
-    const K = window.LernappGlockenstuhl;
+    const K = window.LernappGlockenturm;
     const st = K.state;
     const tick = () => {
       requestAnimationFrame(tick);
@@ -19,7 +19,7 @@ export default {
   // Er hängt (fliegt nicht), ein wenig nach dem Greifen, und darüber wartet
   // schon das nächste Seil – die Regel auf einen Blick.
   bildWenn: () => {
-    const K = window.LernappGlockenstuhl;
+    const K = window.LernappGlockenturm;
     const st = K.state;
     if (st.phase !== "spiel" || st.haltung !== "haengt") return false;
     const S = K.seilBei(st.k);

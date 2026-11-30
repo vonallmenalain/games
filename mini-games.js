@@ -119,7 +119,7 @@
     { id: "pondSkater", seite: "wasserlaeufer", page: "wasserlaeufer" },
     { id: "poleSwitch", seite: "polwechsel", page: "polwechsel" },
     { id: "liftBoy", seite: "liftboy", page: "liftboy" },
-    { id: "bellTower", seite: "glockenstuhl", page: "glockenstuhl" },
+    { id: "bellTower", seite: "glockenturm", page: "glockenturm" },
     { id: "pufferFish", seite: "kugelfisch", page: "kugelfisch" },
     { id: "snowBall", seite: "schneeball", page: "schneeball" },
   ];
@@ -219,7 +219,7 @@
     poleSwitch: 1,
     // Liftboy: ein Tipp steigt in die Kabine nebenan – nur, wenn drüben eine freie bündig ist.
     liftBoy: 1,
-    // Glockenstuhl: ein Tipp lässt los – zum nächsten Seil, dessen Griff mit der Glocke steigt und fällt.
+    // Glockenturm: ein Tipp lässt los – zum nächsten Seil, dessen Griff mit der Glocke steigt und fällt.
     bellTower: 1,
     // Kugelfisch: halten bläst ihn auf (er steigt, schreckt Räuber ab), loslassen macht ihn schlank (er sinkt).
     pufferFish: 1,
@@ -314,9 +314,10 @@
     liftBoy: { fassung: "t2" },
     // Der Glöckner: a quer, b die Höhe der Hände (beide in Zehnteln), c ob er gerade fliegt (das
     // unterste Bit), woran er gestürzt ist (mal 2, Platz in STURZ_ART + 1) und wie oft er perfekt
-    // gegriffen hat (mal 16) – glockenstuhl.js, ortC. Die Glocken schwingen beim Zuschauen zur Zeit
+    // gegriffen hat (mal 16) – glockenturm.js, ortC. Die Glocken schwingen beim Zuschauen zur Zeit
     // der Aufzeichnung.
-    bellTower: { fassung: "t1" },
+    // Fassung t2: Seit dem Gleichtakt im Einstieg (30. November 2026) ist es ein anderer Turm.
+    bellTower: { fassung: "t2" },
     // Der Kugelfisch: a die Strecke (Einheiten), b die Höhe (Zehntel), c wie aufgeblasen (die
     // untersten vier Bits, 0 bis 15), woran er gestürzt ist (mal 16, Platz in STURZ_ART + 1) und
     // die Zahl der «Stachelschreck» (mal 128) und «Haarscharf» (mal 32768) – kugelfisch.js, ortC.
