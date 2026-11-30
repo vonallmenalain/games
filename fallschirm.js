@@ -8,56 +8,51 @@
  *
  * Gesehen wird alles von oben, aus einer Kamera, die mit dem Springer fällt:
  * Der Boden kommt aus der Tiefe herauf – erst ein Flickenteppich aus Feldern,
- * dann Strassen, Dächer und Bäume, zuletzt das Gras. Wolken, Vogelschwärme
- * und Ballone wachsen aus der Tiefe, und man fällt durch sie hindurch.
+ * dann Strassen, Dächer und Bäume, zuletzt das Gras.
  *
- * Gesteuert wird mit zwei Hälften und einem Wisch: Wer links aufs Bild hält,
- * gleitet nach links, wer rechts hält, nach rechts (am Rechner ← und →). Ein
- * Wisch nach oben (Leertaste oder ↑) zieht den Schirm – und unter dem Schirm,
- * kurz vor dem Boden, fängt derselbe Wisch die Landung ab. Der Wisch ist eine
- * eigene Bewegung: Halten lenkt, Wischen lenkt nie.
+ * Eine Regel, ein Griff: Ein Tipp (irgendwo aufs Bild, am Rechner Leertaste,
+ * Enter oder ↑) zieht den Schirm – und unter dem Schirm, kurz vor dem Boden,
+ * fängt derselbe Tipp die Landung ab. Gelenkt wird nicht; der Springer hält
+ * von selbst aufs Ziel.
  *
- * Ein Sprung hat drei Teile:
- *   1. Freier Fall. Seitlich lenken: über das Ziel und an Hindernissen vorbei
- *      (Vogelschwarm, Heissluftballon, Gewitterwolke, später andere Springer
- *      am Schirm und Segelflieger). Rot gestrichelt zeigt sich, wo ein
- *      Hindernis sein wird, wenn man seine Höhe erreicht. Wer eines berührt,
- *      gerät ins Trudeln: Die Reserve geht auf, die Runde ist vorbei.
- *   2. Ziehen. Je tiefer, desto mehr Punkte – bis 100 genau an der
- *      Mindesthöhe, und stark wachsend nahe daran (der Höhenmesser zeigt sie
- *      als rotes Feld). Darunter ist es zu spät: Die Reserve öffnet von
- *      selbst, die Runde ist vorbei. Wer gar nicht zieht, ebenso.
- *   3. Schirmflug und Landung. Gegen Wind und Böen über das Ziel halten. Die
- *      Ringe geben 50, 25 oder 10 Punkte, daneben im Gras nichts – im Wasser,
- *      in einem Baum oder auf einem Dach ist die Runde vorbei. Kurz vor dem
- *      Boden zieht sich ein Ring um den Schirm zusammen: Wer abfängt, wenn er
- *      den Schirm erreicht, setzt butterweich auf (+25) oder weich (+10); zu
- *      früh oder gar nicht abgefangen ist die Landung hart (−10).
+ * Zwei Momente je Sprung:
+ *   1. Ziehen. Je später, desto mehr Punkte – am meisten in der goldenen
+ *      Zone knapp über der Mindesthöhe («Perfekt»). Darunter ist es zu spät:
+ *      Die Reserve geht auf, die Runde ist vorbei. Ein Ring zieht sich um den
+ *      Springer zusammen; trifft er den roten Kreis, ist er an der
+ *      Mindesthöhe.
+ *   2. Abfangen. Unter dem Schirm geht es rasch hinunter (hoch oben in der
+ *      Steilspirale), und kurz vor dem Boden zieht sich ein zweiter Ring
+ *      zusammen. Im grünen Band abgefangen ist die Landung weich, in seiner
+ *      Mitte butterweich («Perfekt»). Zu früh, zu spät oder gar nicht
+ *      abgefangen ist sie hart – das Ende.
  *
- * Schwerer wird es mit jedem Sprung: Der Fall wird schneller, die Zeit für
- * das Ziehen knapper, unter dem Schirm bleibt weniger Höhe, die Ringe werden
- * kleiner und rücken an Wasser, Wald und Dächer. Später schwimmt das Ziel
- * als Floss auf dem See oder fährt als Boot den Fluss hinunter. Es kommen
- * mehr Hindernisse, mehr Wind, Böen, und nach dem Abendrot springt man in die
- * Nacht. Oben bläst der Wind stärker als unten: Wer hoch zieht, treibt ab.
+ * Schwerer wird es mit jedem Sprung: Der Fall wird schneller, die goldene Zone
+ * und das Band zum Abfangen werden schmaler, der Schirm sinkt schneller, und
+ * ab dem dritten Sprung kommen Thermik (er sinkt langsamer, der Ring zieht
+ * sich träger zusammen) und Fallwind (schneller, das Band ist rascher
+ * vorbei) – angesagt, bevor er abspringt. Abgesprungen wird aus verschiedener
+ * Höhe, so lässt sich der Moment nicht abzählen. Über den Tag geht es in den
+ * Abend und in die Nacht.
  *
  * Das Tal ist immer dasselbe – ein fester Plan, gemalt in Kacheln, die je
  * nach Höhe in einer gröberen oder feineren Auflösung entstehen und weich
- * ineinander überblenden. Was ein Sprung verlangt (wo das Ziel liegt, wo der
- * Absprung ist, Wind, Böen, Hindernisse, Wolken), würfelt der Zufall
- * (zufall.js) in festen Blöcken je Sprung: ohne Turnier jedes Mal anders, im
- * Turnier für alle im selben Versuch dasselbe.
+ * ineinander überblenden. Was ein Sprung verlangt (wo das Ziel liegt, aus
+ * welcher Höhe, Wind und Böe), würfelt der Zufall (zufall.js) in festen
+ * Blöcken je Sprung: ohne Turnier jedes Mal anders, im Turnier für alle im
+ * selben Versuch dasselbe. Ein Tipp gilt zu seiner Zeit (dem Zeitstempel des
+ * Ereignisses), nicht erst im nächsten Bild.
  *
  * Die Gegner (geist.js) springen als halb durchsichtige Springer mit – so,
  * wie sie in ihrer besten Runde gesprungen sind: a ist die Lage quer zum
- * Ziel in Dezimetern, b die Höhe in Dezimetern, c sagt Sprung, Teil und
- * Winkel (Sprung × 10000 + Teil × 1000 + Winkel × 100 + 500). Und die besten
- * Läufe lassen sich anschauen (?zuschauen=): mit derselben Saat, also an
- * denselben Orten, mit denselben Hindernissen.
+ * Ziel in Dezimetern, b die Höhe in Dezimetern, c sagt Sprung, Teil und wie
+ * der letzte Moment ausging (Sprung × 10000 + Teil × 1000 + Klasse × 100 +
+ * Punkte). Und die besten Läufe lassen sich anschauen (?zuschauen=): mit
+ * derselben Saat, also an denselben Orten (Fassung t2; die Läufe der alten
+ * Regeln, t1, werden nicht mehr abgespielt).
  *
  * Gerechnet wird in Metern: x nach Osten (im Bild nach rechts), y nach Süden
- * (im Bild nach unten), z die Höhe über dem Boden. Der Springer bleibt in der
- * Reihe seines Ziels (y); gelenkt wird nur in x.
+ * (im Bild nach unten), z die Höhe über dem Landeplatz.
  */
 (() => {
   "use strict";
@@ -84,32 +79,35 @@
   // Der Sprung
   // ---------------------------------------------------------------------------
   const TAKT = 1 / 240;            // gerechnet wird in festen kleinen Schritten
-  const H_AB = 900;                // Absprunghöhe (m)
-  const G_FALL = 100;              // so heftig beschleunigt der Fall nach dem Absprung (m/s²)
-  const V_QUER_FREI = 18;          // so schnell gleitet er im freien Fall zur Seite (m/s)
-  const TAU_QUER_FREI = 0.28;      // … und so träge folgt er dem Lenken (s)
-  const WIND_FREI = 0.25;          // so viel vom Wind vertreibt ihn im freien Fall
-  const V_SINK = 12;               // so schnell sinkt der Schirm nahe am Boden (m/s)
-  const SINK_AB = 60;              // darüber sinkt er schneller …
-  const SINK_DAZU = 0.25;          // … je Meter um so viel (m/s)
-  const V_QUER = 7;                // so schnell gleitet der Schirm zur Seite (m/s)
-  const TAU_QUER = 0.45;
-  const T_AUF = 0.8;               // so lange öffnet sich der Schirm (s)
-  const TAU_AUF = 0.18;            // … und so schnell bremst er den Fall
-  const V_RESERVE = 6.5;           // die Reserve: rund, klein, langsam, nicht lenkbar
-  const FLARE_TAU = 0.3;           // Abfangen: so schnell bremst der Schirm …
-  const FLARE_HALT = 1.4;          // … so lange trägt er …
-  const V_FLARE = 1.6;             // … bis auf dieses Sinken (m/s) …
-  const STALL_TAU = 0.35;          // … dann sackt er durch
-  const WEICH = 3.2;               // langsamer aufgesetzt als das: butterweich
-  const HART = 6.5;                // schneller als das: hart
-  const R_FREI = 0.8;              // so breit trifft der Springer im Fall (halb, m)
-  const R_SCHIRM = 3.4;            // … und am Schirm
-  const ZUG_MAX = 100;             // Punkte für das Ziehen genau an der Mindesthöhe
-  const T_INTRO = 1.5;             // so lange fliegt das Flugzeug vor jedem weiteren Sprung (s)
-  const T_GELANDET = 1.9;          // so lange steht er nach einer Landung (s)
+  const H_AB = 480;                // höher springt keiner ab (m über dem Landeplatz)
+  const G_FALL = 120;              // so heftig beschleunigt der Fall nach dem Absprung (m/s²)
+  const V_ABSPRUNG = 20;           // er stösst sich kopfüber ab: so schnell geht es los (m/s)
+  const T_AUF = 0.5;               // so lange öffnet sich der Schirm (s)
+  const TAU_AUF = 0.14;            // … und so schnell bremst er den Fall
+  const SPIRALE_AB = 24;           // darüber sinkt der Schirm schneller (Steilspirale) …
+  const SPIRALE_DAZU = 0.75;       // … je Meter um so viel (m/s) …
+  const V_SPIRALE = 55;            // … höchstens so schnell
+  const TAU_SINK = 0.25;           // so träge folgt der Schirm dem Sinken
+  const V_RESERVE = 6.5;           // die Reserve: rund, klein, langsam
+  const Z_ABFANG = 2.8;            // hier abgefangen ist es butterweich (m über dem Boden)
+  const ABFANG_TAU = 0.15;         // so schnell bremst das Abfangen
+  const PERFEKT_TEIL = 0.35;       // so viel vom Band zum Abfangen (um die Mitte) ist butterweich
+  const ZUG_PERFEKT = 50;          // Punkte für das Ziehen in der goldenen Zone
+  const ZUG_GUT = 45;              // … knapp darüber, und dann immer weniger …
+  const ZUG_TAU = 0.3;             // … je so viele Sekunden zu früh nur noch gut ein Drittel …
+  const ZU_FRUEH = 2.5;            // … und mehr als so viele Sekunden zu früh: nichts
+  const LAND_BUTTER = 40;          // Punkte für eine butterweiche Landung …
+  const LAND_WEICH = 20;           // … und eine weiche
+  const SERIE_JE = 10;             // Perfekt in Folge: so viel mehr je Stufe …
+  const SERIE_MAX = 40;            // … höchstens
+  const T_RUHE = 0.45;             // so lange nach dem Absprung zählt kein Tipp (s)
+  const BOE_FAKTOR = 0.38;         // Thermik und Fallwind: so viel langsamer oder schneller sinkt er …
+  const BOE_BIS = 26;              // … unterhalb dieser Höhe (m), …
+  const BOE_RAMPE = 5;             // … auf so vielen Metern kommt sie dazu
+  const VERZUG = 0.025;            // so viel früher gilt ein Tipp: Bild und Finger (s)
+  const T_INTRO = 0.85;            // so lange fliegt das Flugzeug vor jedem weiteren Sprung (s)
+  const T_GELANDET = 0.9;          // so lange steht er nach einer Landung (s)
   const T_FEHLER = 1.5;            // so lange nach einem Fehler bis zur Tafel (s)
-  const WARN_T = 2.4;              // so lange vorher zeigt sich, wo ein Hindernis sein wird (s)
 
   // Die Kamera schaut senkrecht hinunter, ein Stück hinter dem Springer.
   // SICHT_X und SICHT_H: so viel Welt steht im freien Fall in der Ebene des
@@ -127,62 +125,72 @@
   const FIGUR_SCHIRM = 0.42;       // … und unter dem Schirm
 
   // Wie viel vom Schweren schon da ist: 0 beim ersten Sprung, gegen 1 ab
-  // dem zwölften. Daran hängt alles, was schwerer wird – und hört dort auf,
-  // wo es gerade noch zu schaffen ist.
-  const anteil = (n) => 1 - Math.exp(-(n - 1) / 6);
-  const vFallBei = (n) => 150 + 70 * anteil(n);
+  // dem zehnten. Daran hängt, wie schnell er fällt und sinkt.
+  const anteil = (n) => 1 - Math.exp(-(n - 1) / 4);
+  const vFallBei = (n) => 140 + 70 * anteil(n);
+  const vSinkBei = (n) => 11 + 4 * anteil(n);
   // So viel Höhe bleibt unter dem offenen Schirm, wer genau an der
-  // Mindesthöhe zieht – erst 55 m, später nur noch gut 33 m.
-  const hRestBei = (n) => 55 - 22 * anteil(n);
-  const verlust = (v) => V_SINK * T_AUF + (v - V_SINK) * TAU_AUF * (1 - Math.exp(-T_AUF / TAU_AUF));
-  const hMinBei = (n) => Math.round((hRestBei(n) + verlust(vFallBei(n))) / 5) * 5;
-  // So viel über der Mindesthöhe kostet gut einen Drittel der Punkte: erst
-  // eine Drittelsekunde Fall, später eine Fünftelsekunde.
-  const tauZugBei = (n) => (0.3 - 0.1 * anteil(n)) * vFallBei(n);
-  const r10Bei = (n) => 15 - 8 * anteil(n);
-  // Der Wind in der Höhe z, aus dem Wind am Boden: oben stärker.
+  // Mindesthöhe zieht – erst 21 m, später 16 m. Dazu, was das Öffnen kostet.
+  const hRestBei = (n) => 21 - 5 * anteil(n);
+  const verlust = (v, vs) => vs * T_AUF + (v - vs) * TAU_AUF * (1 - Math.exp(-T_AUF / TAU_AUF));
+  const hMinBei = (n) => Math.round((hRestBei(n) + verlust(vFallBei(n), vSinkBei(n))) / 5) * 5;
+  // Die zwei Fenster, in Sekunden: die goldene Zone über der Mindesthöhe
+  // (200 ms beim ersten Sprung, 120 beim dritten, 70 beim sechsten, gegen
+  // 40 ms) und das halbe Band zum Abfangen (±150 ms beim ersten Sprung, ±83
+  // beim dritten, ±43 beim sechsten, ±31 beim neunten, gegen ±25 ms).
+  const perfektZugBei = (n) => 0.04 + 0.16 * Math.exp(-(n - 1) / 3);
+  const abfangBei = (n) => 0.025 + 0.125 * Math.exp(-(n - 1) / 2.6);
+  const r10Bei = (n) => 5 - 1.5 * anteil(n);
+  // Der Wind in der Höhe z, aus dem Wind am Boden: oben stärker. Nur zum
+  // Ansehen – gelenkt wird nicht.
   const windHoehe = (w, z) => w * (1 + Math.max(0, z) / 120);
-  const sinkBei = (z) => V_SINK + Math.max(0, z - SINK_AB) * SINK_DAZU;
-  // Wie lange der freie Fall bis zur Höhe z dauert – ohne Lenken für alle
-  // gleich. Gerechnet mit denselben Schritten wie im Spiel, vom Absprung mit
-  // V_ABSPRUNG an: Eine Formel läge um ein paar Hundertstel daneben, und ein
-  // Segler mit 30 m/s wäre dann schon anderthalb Meter weiter.
-  const V_ABSPRUNG = 4;
-  const fallTabellen = new Map();
-  function fallTabelle(n) {
-    const v = vFallBei(n);
-    let zs = fallTabellen.get(v);
-    if (zs) return zs;
-    zs = [H_AB];
-    let z = H_AB;
-    let vz = V_ABSPRUNG;
-    while (z > -60) {
-      vz += G_FALL * (1 - (vz / v) ** 2) * TAKT;
-      z -= vz * TAKT;
-      zs.push(z);
-    }
-    fallTabellen.set(v, zs);
-    return zs;
+  // Wie schnell der Schirm in der Höhe z sinkt: hoch oben in der
+  // Steilspirale, unten ruhig – und in der Böe des Sprungs langsamer
+  // (Thermik, boe -1) oder schneller (Fallwind, boe +1).
+  function sinkBei(z, sp) {
+    let v = Math.min(V_SPIRALE, sp.vs + Math.max(0, z - SPIRALE_AB) * SPIRALE_DAZU);
+    if (sp.boe && z < BOE_BIS) v *= 1 + sp.boe * BOE_FAKTOR * clamp((BOE_BIS - z) / BOE_RAMPE, 0, 1);
+    return v;
   }
-  const tFall = (n, z) => {
-    const zs = fallTabelle(n);
-    if (z >= H_AB) return 0;
+  // Der freie Fall ist für alle gleich: Wie tief er nach t Sekunden ist und
+  // wie schnell, gerechnet mit denselben Schritten wie im Spiel, vom Absprung
+  // mit V_ABSPRUNG an – je Endgeschwindigkeit einmal.
+  const fallTabellen = new Map();
+  function fallTabelle(v) {
+    let tab = fallTabellen.get(v);
+    if (tab) return tab;
+    tab = { tief: [0], tempo: [V_ABSPRUNG] };
+    let d = 0;
+    let vz = V_ABSPRUNG;
+    while (d < H_AB + 60) {
+      vz += G_FALL * (1 - (vz / v) ** 2) * TAKT;
+      d += vz * TAKT;
+      tab.tief.push(d);
+      tab.tempo.push(vz);
+    }
+    fallTabellen.set(v, tab);
+    return tab;
+  }
+  // Wann er (seit dem Absprung) in der Höhe z ist.
+  function tFall(sp, z) {
+    const { tief } = fallTabelle(sp.v);
+    const d = sp.H - z;
+    if (d <= 0) return 0;
     let lo = 0;
-    let hi = zs.length - 1;
+    let hi = tief.length - 1;
     while (hi - lo > 1) {
       const m = (lo + hi) >> 1;
-      if (zs[m] > z) lo = m; else hi = m;
+      if (tief[m] < d) lo = m; else hi = m;
     }
-    return (lo + (zs[lo] - z) / ((zs[lo] - zs[hi]) || 1)) * TAKT;
-  };
-  // Und umgekehrt: in welcher Höhe er nach t Sekunden Fall ist.
-  const fallZ = (n, t) => {
-    const zs = fallTabelle(n);
+    return (lo + (d - tief[lo]) / ((tief[hi] - tief[lo]) || 1)) * TAKT;
+  }
+  // Wie schnell er nach t Sekunden fällt.
+  function vFall(sp, t) {
+    const { tempo } = fallTabelle(sp.v);
     const k = Math.max(0, t / TAKT);
     const i = Math.floor(k);
-    return i >= zs.length - 1 ? zs[zs.length - 1] : lerp(zs[i], zs[i + 1], k - i);
-  };
-
+    return i >= tempo.length - 1 ? tempo[tempo.length - 1] : lerp(tempo[i], tempo[i + 1], k - i);
+  }
   const TOP_COUNT = 5;
   const store = cloudApi
     ? cloudApi.register({ key: "lernapp.fallschirm", empty: { runs: 0, scores: [] }, merge: cloudApi.mergeScores(TOP_COUNT) })
@@ -1475,36 +1483,24 @@
    * zieht genau Z_JE_SPRUNG Zahlen, auch wenn er nicht alle braucht. So hängt
    * der Plan nur an der Saat, nicht daran, wie weit jemand kommt.
    *
-   *   art, ort     wo das Ziel liegt: Flugplatz, Wiese, Strand, Insel,
-   *                Lichtung, Dorfplatz, Floss, Boot – je später, desto heikler
+   *   art, ort     wo er landet: Flugplatz, Wiese, Strand, Insel, Lichtung,
+   *                Dorfplatz, Floss, Boot – je später, desto heikler zum Ansehen
    *   x0, y        das Ziel beim Absprung; Floss und Boot fahren mit beweg m/s
-   *   ab           so weit neben dem Ziel springt man ab (x)
-   *   wind         der Wind am Boden (m/s, + nach Osten) – oben stärker
-   *   boeen        unter dem Schirm: wann (s nach dem Öffnen), wohin, wie stark
-   *   hindernisse  im Fall: wo man ihnen begegnet (Höhe z, Lage x), Breite,
-   *                Dicke, Tempo
-   *   wolken       die Saat der Wolken (nur zum Ansehen)
-   *
-   * Die Hindernisse liegen auf dem Weg vom Absprung zum Ziel, je eines in
-   * einem eigenen Zeitfenster des Falls, und immer so, dass ein Weg frei
-   * bleibt (setzeHindernisse). Wer bewegt ist (Vögel, Ballon, Segler, ein
-   * Schirm), ist so gesetzt, dass er dort ist, wenn der Springer im freien
-   * Fall seine Höhe erreicht: Der Fall ist ohne Ziehen für alle gleich
-   * schnell.
+   *   H            aus dieser Höhe springt er ab (m) – jedes Mal eine andere,
+   *                damit sich der Moment nicht abzählen lässt
+   *   v, vs        so schnell fällt er höchstens und sinkt der Schirm unten
+   *   hMin, vMin   die Mindesthöhe und wie schnell er dort fällt
+   *   perfekt      die goldene Zone darüber (s)
+   *   abfang       das halbe Band zum Abfangen (s, beim ruhigen Sinken vs)
+   *   boe          ab dem dritten Sprung: Thermik (-1) oder Fallwind (+1)
+   *   wind, wolken nur zum Ansehen
    */
-  const Z_JE_SPRUNG = 48;
-  const HINDERNIS = {
-    voegel: { r: 4.5, dz: 2.5 },
-    ballon: { r: 7.5, dz: 8 },
-    gewitter: { r: 14, dz: 26 },
-    schirm: { r: 3.6, dz: 3 },
-    segler: { r: 8, dz: 1.5 },
-  };
-  const V_ANDERER = 10.5;          // so schnell sinkt ein anderer Springer am Schirm
+  const Z_JE_SPRUNG = 16;
   const ORTSNAME = {
     wiese: "Flugplatz", acker: "Wiese", strand: "Strand am See", insel: "Insel im See",
     lichtung: "Lichtung im Wald", dorf: "Dorfplatz", floss: "Floss auf dem See", boot: "Boot auf dem Fluss",
   };
+  const BOE_NAME = { "-1": "Thermik", 1: "Fallwind" };
   const DECK = { floss: 5.5, boot: 7.5 };   // halbe Länge des Decks (m)
 
   function artFuer(n, u) {
@@ -1517,101 +1513,6 @@
     return liste[Math.min(liste.length - 1, Math.floor(u * liste.length))];
   }
 
-  // Mengen von Strecken auf der x-Achse: [[a, b], …], sortiert, ohne Überlappung.
-  function vereinen(menge) {
-    const s = menge.slice().sort((p, q) => p[0] - q[0]);
-    const raus = [];
-    for (const [a, b] of s) {
-      if (raus.length && a <= raus[raus.length - 1][1]) raus[raus.length - 1][1] = Math.max(raus[raus.length - 1][1], b);
-      else raus.push([a, b]);
-    }
-    return raus;
-  }
-  function abziehen(menge, a, b) {
-    const raus = [];
-    for (const [p, q] of menge) {
-      if (q <= a || p >= b) raus.push([p, q]);
-      else {
-        if (p < a) raus.push([p, a]);
-        if (q > b) raus.push([b, q]);
-      }
-    }
-    return raus;
-  }
-
-  /*
-   * Die Hindernisse eines Sprungs – immer so, dass ein Weg frei bleibt.
-   * Gerechnet wird, wohin der Springer bis zu jedem Hindernis kommen kann
-   * (eine Menge von Strecken in x, die mit der Zeit wächst, so schnell er
-   * gleitet). Vorsichtig gerechnet: als müsste er jedes Mal erst ganz
-   * umsteuern (das kostet ihn 2 · TAU_QUER_FREI), und mit dem Wind, der ihn
-   * im Fall vertreibt – gegen den Wind kommt er weniger weit. Ein Hindernis
-   * sperrt in dieser Menge seine Breite; es darf nur dorthin, wo danach noch
-   * mindestens 7 m frei bleiben, und am Schluss muss das Ziel noch
-   * erreichbar sein. Sonst rückt es zur Seite oder fällt weg. Zwischen zwei
-   * Hindernissen liegt mindestens eine Dreiviertelsekunde Fall.
-   */
-  function setzeHindernisse(n, z, { v, hMin, ort, x0, ab, wind, zielX, linieX, anzahlWunsch }) {
-    const tA = tFall(n, H_AB - 170);
-    const tB = tFall(n, hMin + 130);
-    for (let anzahl = Math.min(anzahlWunsch, Math.floor((tB - tA) / 0.75)); anzahl >= 0; anzahl -= 1) {
-      const liste = [];
-      let menge = [[x0 + ab, x0 + ab]];
-      let tVor = 0;
-      const dehnen = (t0, t1) => {
-        const dt = t1 - t0;
-        const frei = Math.max(0, dt - 2 * TAU_QUER_FREI * (1 - Math.exp(-dt / TAU_QUER_FREI)));
-        const w = windHoehe(wind, fallZ(n, (t0 + t1) / 2)) * WIND_FREI;
-        menge = vereinen(menge.map(([a, b]) => [a + (w - V_QUER_FREI) * frei, b + (w + V_QUER_FREI) * frei]));
-      };
-      const slot = (tB - tA) / Math.max(1, anzahl);
-      for (let m = 0; m < anzahl; m += 1) {
-        const u = z.slice(18 + m * 6, 24 + m * 6);
-        const arten = ["voegel"];
-        if (n >= 3) arten.push("ballon");
-        if (n >= 5) arten.push("schirm", "voegel");
-        if (n >= 6) arten.push("segler");
-        if (n >= 4 && m === 0) arten.push("gewitter", "gewitter");
-        const was = arten[Math.min(arten.length - 1, Math.floor(u[0] * arten.length))];
-        const H = HINDERNIS[was];
-        let zz = fallZ(n, tA + slot * (m + 0.2 + 0.6 * u[1]));
-        if (was === "gewitter") zz = Math.min(zz, H_AB - 230);
-        const tK = tFall(n, zz);
-        const durch = (2 * H.dz) / Math.max(20, v - (was === "schirm" ? V_ANDERER : 0));
-        dehnen(tVor, tK - durch / 2);
-        const W = H.r + R_FREI + 0.8;
-        const v1 = (u[2] - 0.5) * 1.2 * (H.r + R_FREI);
-        const v2 = (Math.sign(v1) || 1) * (H.r + R_FREI) * 1.15;
-        let gewaehlt = null;
-        for (const versatz of [v1, -v1, v2, -v2]) {
-          const ox = linieX(zz) + versatz;
-          const rest = abziehen(menge, ox - W, ox + W);
-          if (rest.reduce((sum, [a, b]) => sum + b - a, 0) >= 7) { gewaehlt = { ox, rest }; break; }
-        }
-        if (!gewaehlt) continue;
-        menge = gewaehlt.rest;
-        tVor = tK + durch / 2;
-        const richtung = u[3] < 0.5 ? -1 : 1;
-        const vx = was === "voegel" ? richtung * lerp(2, 5, u[4])
-          : was === "ballon" ? richtung * lerp(0.8, 2, u[4])
-            : was === "segler" ? richtung * lerp(26, 34, u[4])
-              : was === "schirm" ? richtung * lerp(0.5, 2, u[4]) : 0;
-        liste.push({
-          art: was, z: zz, tK, x: gewaehlt.ox, vx, r: H.r, dz: H.dz,
-          y: ort.y + (u[5] - 0.5) * (was === "segler" ? 4 : 10), saat: Math.floor(u[5] * 1e6), getroffen: false,
-        });
-      }
-      // Am Schluss muss das Ziel erreichbar bleiben: bis zum Ziehen gleiten,
-      // unter dem Schirm noch ein Stück.
-      const tZug = tFall(n, hMin + 15);
-      dehnen(tVor, tZug);
-      const tLand = tZug + 0.8 + 2.5;
-      const zx = zielX(tLand);
-      if (menge.some(([a, b]) => zx >= a - 10 && zx <= b + 10)) return liste;
-    }
-    return [];
-  }
-
   function neuerSprung() {
     const p = state.plan;
     const n = p.spruenge.length + 1;
@@ -1621,8 +1522,6 @@
     const art = artFuer(n, z[0]);
     const liste = WELT.orte[art];
     const ort = liste[Math.min(liste.length - 1, Math.floor(z[1] * liste.length))];
-    const v = vFallBei(n);
-    const hMin = hMinBei(n);
 
     // Das Ziel – auf dem Wasser fährt es.
     let beweg = 0;
@@ -1637,36 +1536,28 @@
     const deck = DECK[art] || 0;
     const frei = deck ? deck : Math.min(ort.links, ort.rechts);
     const r10 = Math.max(2.2, Math.min(r10Bei(n), frei - 1.2));
-    const r25 = r10 * 0.5;
-    const r50 = Math.max(0.7, r10 * 0.2);
 
-    // Der Absprung: links oder rechts neben dem Ziel.
-    const ab = (z[5] < 0.5 ? -1 : 1) * lerp(14, 24, z[6]) * (1 + 1.5 * k);
-
-    // Der Wind am Boden. Floss und Boot fahren schon – dort weniger.
-    const wMax = lerp(0.5, 2.6, k) * (beweg ? 0.7 : 1);
-    const wind = (z[7] < 0.5 ? -1 : 1) * lerp(0.35, 1, z[8]) * wMax;
-
-    // Böen unter dem Schirm: ab dem dritten Sprung eine, später zwei.
-    const boeen = [];
-    if (n >= 3) {
-      boeen.push({ t: lerp(0.7, 1.7, z[9]), dir: z[10] < 0.5 ? -1 : 1, staerke: lerp(1.4, 2.6, z[11]) * (0.6 + 0.4 * k), dauer: lerp(0.9, 1.4, z[12]) });
-    }
-    if (n >= 6 && z[13] < 0.65) {
-      boeen.push({ t: lerp(2.3, 3.3, z[14]), dir: z[15] < 0.5 ? -1 : 1, staerke: lerp(1.4, 2.4, z[16]) * (0.6 + 0.4 * k), dauer: lerp(0.8, 1.2, z[17]) });
-    }
-
-    // Die Hindernisse: je eines in einem eigenen Zeitfenster des Falls.
-    const anzahlWunsch = n <= 1 ? 0 : n === 2 ? 1 : n <= 4 ? 2 : n <= 7 ? 3 : 4;
-    const zielX = (ts) => x0 + beweg * ts;
-    const unten = hMin + 180;
-    const linieX = (zz) => zielX(tFall(n, zz)) + ab * clamp((zz - unten) / (H_AB - unten), 0, 1);
-    const hindernisse = setzeHindernisse(n, z, { v, hMin, ort, x0, ab, wind, zielX, linieX, anzahlWunsch });
-
-    p.spruenge.push({
-      n, art, ort, x0, y: ort.y, beweg, deck, r10, r25, r50, ab, wind, boeen, hindernisse, v, hMin,
-      tau: tauZugBei(n), wolken: Math.floor(z[47] * 1e9),
-    });
+    const v = vFallBei(n);
+    const vs = vSinkBei(n);
+    const hMin = hMinBei(n);
+    // Die Absprunghöhe: gut zwei bis zweieinhalb Sekunden Fall bis zur
+    // Mindesthöhe – bei schnellerem Fall etwas höher, damit der Ring nie
+    // schon beim Absprung da ist.
+    const H = Math.round(hMin + lerp(220, 310, z[5]) + 0.5 * (v - 140));
+    const sp = { n, art, ort, x0, y: ort.y, beweg, deck, r10, r25: r10 * 0.5, r50: Math.max(0.7, r10 * 0.2), H, v, vs, hMin };
+    sp.vMin = vFall(sp, tFall(sp, hMin));
+    sp.perfekt = perfektZugBei(n);
+    sp.abfang = abfangBei(n);
+    // Thermik oder Fallwind: ab dem dritten Sprung gut jeder zweite, später
+    // fast jeder.
+    sp.boe = n >= 3 && z[6] < lerp(0.4, 0.8, k) ? (z[7] < 0.5 ? -1 : 1) : 0;
+    sp.wind = (z[8] < 0.5 ? -1 : 1) * lerp(0.6, 2.4, z[9]) * (sp.boe > 0 ? 1.6 : 1);
+    sp.wolken = Math.floor(z[15] * 1e9);
+    // Er springt über dem Ort ab, an dem das Ziel ist, wenn er dort ankommt
+    // (Floss und Boot fahren): bei einem Zug mitten in der goldenen Zone.
+    const tZug = tFall(sp, hMin + (sp.perfekt / 2) * sp.vMin);
+    sp.xAb = zielXBei(sp, tZug + T_AUF + 1.4);
+    p.spruenge.push(sp);
   }
 
   function planBis(n) {
@@ -1677,30 +1568,38 @@
   const sprungDaten = (n) => planBis(n)[n - 1];
   const zielXBei = (sp, ts) => sp.x0 + sp.beweg * Math.max(0, ts);
 
-  // Wo ein Hindernis zur Zeit ts (seit dem Absprung) ist.
-  function hindernisLage(h, ts) {
-    const x = h.x + h.vx * (ts - h.tK);
-    const z = h.art === "schirm" ? h.z + V_ANDERER * (h.tK - ts) : h.z;
-    return { x, z };
+  // Die Bänder der zwei Momente, in Metern Höhe. Ziehen: unter hMin ist es zu
+  // spät, bis gold ist es perfekt. Abfangen: zwischen unten und oben weich,
+  // zwischen butterUnten und butterOben butterweich. Gerechnet mit dem
+  // ruhigen Sinken vs – in Thermik ist das Band länger offen, im Fallwind
+  // kürzer.
+  const zugBand = (sp) => ({ rot: sp.hMin, gold: sp.hMin + sp.perfekt * sp.vMin });
+  function abfangBand(sp) {
+    const w = sp.abfang * sp.vs;
+    const b = w * PERFEKT_TEIL;
+    return { unten: Z_ABFANG - w, oben: Z_ABFANG + w, butterUnten: Z_ABFANG - b, butterOben: Z_ABFANG + b };
   }
 
   // Die Welt der Runde als Text: die ersten acht Sprünge, gerundet. Im
   // Turnier bekommt jeder denselben.
   function weltText() {
     return planBis(8).map((sp) => `${sp.n}:${sp.art}@${Math.round(sp.x0)},${Math.round(sp.y)}`
-      + ` ab${runde(sp.ab)} w${runde(sp.wind, 2)} v${runde(sp.beweg, 2)}`
-      + ` b[${sp.boeen.map((b) => `${runde(b.t, 2)}:${b.dir}:${runde(b.staerke, 2)}`).join(",")}]`
-      + ` h[${sp.hindernisse.map((h) => `${h.art}:${Math.round(h.z)}/${runde(h.x)}/${runde(h.vx)}`).join(",")}]`).join(" | ");
+      + ` H${sp.H} v${runde(sp.v)} m${sp.hMin} g${runde(sp.perfekt, 3)} a${runde(sp.abfang, 3)}`
+      + ` b${sp.boe} w${runde(sp.wind, 2)} s${runde(sp.beweg, 2)}`).join(" | ");
   }
-
   // ---------------------------------------------------------------------------
   // Zustand
   // ---------------------------------------------------------------------------
   // phase:   "bereit" (vor dem ersten Absprung), "spiel", "zuschauen", "ende"
   // schritt: "flugzeug", "frei", "auf" (der Schirm öffnet sich), "schirm",
-  //          "gelandet", und die Fehler "reserve", "platsch", "baum", "dach"
-  const TEILE = ["flugzeug", "frei", "auf", "schirm", "gelandet", "reserve", "platsch", "baum", "dach"];
-  const FEHLER = new Set(["reserve", "platsch", "baum", "dach"]);
+  //          "abfang" (abgefangen, gleich am Boden), "gelandet", und die
+  //          Fehler "reserve" (zu spät gezogen) und "hart" (harte Landung)
+  const TEILE = ["flugzeug", "frei", "auf", "schirm", "abfang", "gelandet", "reserve", "hart"];
+  const FEHLER = new Set(["reserve", "hart"]);
+  // Wie ein Moment ausging – als Zahl für die Aufzeichnung (c).
+  const ZUG_KLASSE = { gut: 1, perfekt: 2, frueh: 3 };
+  const ABFANG_KLASSE = { weich: 1, butter: 2, frueh: 3, spaet: 4, nicht: 5 };
+  const HART_GRUND = { frueh: "Zu früh abgefangen!", spaet: "Zu spät abgefangen!", nicht: "Nicht abgefangen!" };
   const state = {
     phase: "bereit",
     schritt: "flugzeug",
@@ -1709,18 +1608,20 @@
     plan: { spruenge: [] },
     punkte: 0,
     sprungPunkte: 0,
-    serie: [],               // je Sprung: { zug, ring, flare, summe }
+    serie: [],               // je Landung: { zug, land, summe }
+    kette: 0,                // so viele «Perfekt» in Folge
+    perfekte: 0,             // so viele «Perfekt» in der Runde
     j: null,                 // der Springer
     flugzeug: null,          // { x, y, vy }
     t: 0,                    // Zeit im Schritt (s)
     ts: 0,                   // Zeit seit dem Absprung
     tSchirm: -1,             // Zeit, seit der Schirm ganz offen ist
-    zug: null,               // { z, punkte } – wo gezogen wurde
-    flare: null,             // { t0, vz0 } – wann abgefangen wurde
+    zug: null,               // { z, tRest, klasse, punkte } – wie gezogen wurde
+    flare: null,             // { t0, z0, v0, klasse } – wie abgefangen wurde
     landung: null,
     grund: "",
-    lenkung: 0,
-    aktion: false,           // ein Wisch wartet auf den nächsten Rechenschritt
+    aktion: false,           // ein Tipp gilt in diesem Rechenschritt
+    uhrT: 0,                 // die Spielzeit der Rechenschritte (s)
     wind: { x: 0, boe: 0, warn: 0, dir: 0 },
     wolken: [],
     teile: [],
@@ -1738,9 +1639,8 @@
   };
 
   const neuerSpringer = () => ({
-    x: 0, y: 0, z: H_AB, vx: 0, vz: 0, w: 0, neig: 0, auf: 0, reserve: 0, trudel: 0, steht: 0, flatter: 0,
+    x: 0, y: 0, z: H_AB, vx: 0, vz: 0, w: 0, neig: 0, auf: 0, reserve: 0, trudel: 0, steht: 0, flatter: 0, ablage: 0,
   });
-
   let shell = null;
   let feld = null;
   let canvas = null;
@@ -1844,9 +1744,9 @@
     feld.append(canvas);
     g = canvas.getContext("2d");
 
-    // Die zwei Knöpfe unten links und rechts und in der Mitte der Wisch.
-    // Gedrückt wird die ganze Hälfte des Bildes – die Knöpfe zeigen nur, wo,
-    // und leuchten, solange ein Finger darauf liegt.
+    // Unten in der Mitte ein Zeichen: was der nächste Tipp tut (Schirm,
+    // Abfangen). Getippt wird irgendwo aufs Bild – es leuchtet, wenn der
+    // Moment naht, und blitzt bei jedem Tipp kurz auf.
     knoepfe = shell.el("div", "fs-tipp");
     knoepfe.setAttribute("aria-hidden", "true");
     const ns = "http://www.w3.org/2000/svg";
@@ -1863,13 +1763,9 @@
       svg.append(weg);
       return svg;
     };
-    const links = shell.el("span", "fs-knopf fs-knopf-l");
-    links.append(zeichen("M14.5 5.5 8 12l6.5 6.5"));
     const wisch = shell.el("span", "fs-wisch");
-    wisch.append(zeichen("M6 14l6-6 6 6M6 20l6-6 6 6"), shell.el("span", "fs-wisch-text", "Schirm"));
-    const rechts = shell.el("span", "fs-knopf fs-knopf-r");
-    rechts.append(zeichen("M9.5 5.5 16 12l-6.5 6.5"));
-    knoepfe.append(links, wisch, rechts);
+    wisch.append(zeichen("M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17"), shell.el("span", "fs-wisch-text", "Schirm"));
+    knoepfe.append(wisch);
     feld.append(knoepfe);
     return feld;
   }
@@ -1943,7 +1839,7 @@
    * gleich aus: Sie liegen fertig in kleinen Leinwänden und werden im Bild
    * nur noch kopiert (und dabei gross oder klein gezogen).
    */
-  const sprites = { schluessel: "", wolken: [], gewitter: [], schein: {}, klecks: null };
+  const sprites = { schluessel: "", wolken: [], schein: {}, klecks: null };
 
   function leinwand(w, h) {
     const c = document.createElement("canvas");
@@ -2001,7 +1897,6 @@
       return c;
     };
     for (let v = 0; v < 4; v += 1) sprites.wolken.push(wolke(v + 1, false));
-    for (let v = 0; v < 2; v += 1) sprites.gewitter.push(wolke(v + 11, true));
     // Schein: ein weicher Kreis in einer Farbe, für Lichter und Glanz.
     const schein = (farbe) => {
       const { c, g: cg } = leinwand(64, 64);
@@ -2032,23 +1927,25 @@
     sprites.klecks = c;
   }
 
-  // Die Wolken eines Sprungs: zwei bis drei Schichten, in die man fällt –
-  // aus der Saat des Sprungs, nur zum Ansehen.
+  // Die Wolken eines Sprungs: eine bis zwei Schichten, in die man fällt –
+  // aus der Saat des Sprungs, nur zum Ansehen. Alle hoch genug über dem
+  // Moment des Ziehens: Dort, wo der Ring erscheint, ist die Sicht frei.
   function wolkenFuer(sp) {
     const liste = [];
     const s = sp.wolken % 100000;
-    const schichten = 2 + (hash2(s, 1, 101) < 0.5 ? 1 : 0);
-    for (let m = 0; m < schichten; m += 1) {
-      const zz = [720, 500, 300][m] + (hash2(s, m, 102) - 0.5) * 80;
+    const frei = sp.hMin + (RING_VOR + 0.5) * sp.vMin + 25;
+    const lagen = [sp.H - 45, sp.H - 115].filter((zz) => zz > frei);
+    for (let m = 0; m < lagen.length; m += 1) {
+      const zz = lagen[m] + (hash2(s, m, 102) - 0.5) * 20;
       const anzahl = 6 + Math.floor(hash2(s, m, 103) * 5);
       for (let q = 0; q < anzahl; q += 1) {
         const h = (o) => hash2(s * 7 + m, q, 104 + o);
         // Eine je Schicht liegt im Weg – durch die fällt man hindurch.
         const imWeg = q === 0;
         liste.push({
-          x: sp.x0 + sp.ab * 0.6 + (imWeg ? (h(1) - 0.5) * 30 : (h(1) - 0.5) * 900),
+          x: sp.xAb + (imWeg ? (h(1) - 0.5) * 30 : (h(1) - 0.5) * 900),
           y: sp.y + (imWeg ? (h(2) - 0.5) * 20 : (h(2) - 0.5) * 1100),
-          z: zz + (h(3) - 0.5) * 40,
+          z: zz + (h(3) - 0.5) * (imWeg ? 6 : 30),
           w: imWeg ? 70 + h(4) * 50 : 90 + h(4) * 170,
           v: Math.floor(h(5) * 4),
           spiegel: h(6) < 0.5,
@@ -2070,7 +1967,7 @@
     { tint: [255, 190, 138], dunst: [255, 198, 152], dunstA: 0.36, licht: 0.3 },
     { tint: [52, 64, 120], dunst: [16, 22, 52], dunstA: 0.4, licht: 1 },
   ];
-  const tagBei = (n) => (n <= 2 ? 0.15 * (n - 1) : n <= 5 ? 1 : n === 6 ? 1.45 : n === 7 ? 1.95 : n === 8 ? 2.35 : n === 9 ? 2.75 : 3);
+  const tagBei = (n) => clamp((n - 1) * 0.3, 0, 3);
 
   function tageszeit() {
     const t = clamp(state.tag || 0, 0, 3);
@@ -2085,37 +1982,23 @@
   const rgba = (c, a) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
 
   // ---------------------------------------------------------------------------
-  // Abfangen: wie weich es wird
+  // Abfangen: wie es aussieht
   // ---------------------------------------------------------------------------
-  // Das Sinken nach dem Abfangen, t Sekunden danach, wer mit v0 sank.
-  function flareSinken(t, v0) {
-    if (t < FLARE_HALT) return V_FLARE + (v0 - V_FLARE) * Math.exp(-t / FLARE_TAU);
-    const vh = V_FLARE + (v0 - V_FLARE) * Math.exp(-FLARE_HALT / FLARE_TAU);
-    return vh + (V_SINK * 0.95 - vh) * (1 - Math.exp(-(t - FLARE_HALT) / STALL_TAU));
-  }
-  // In welcher Höhe abgefangen butterweich (oder weich) aufsetzt – einmal
-  // ausgerechnet, mit denselben Schritten wie im Spiel.
-  const FLARE_BAND = (() => {
-    const aufsetzen = (h) => {
-      let z = h;
-      let t = 0;
-      let vz = V_SINK;
-      while (z > 0 && t < 6) {
-        vz = flareSinken(t, V_SINK);
-        z -= vz * TAKT;
-        t += TAKT;
-      }
-      return vz;
-    };
-    const band = { butter: [99, 0], weich: [99, 0] };
-    for (let h = 0.2; h <= 20; h += 0.05) {
-      const v = aufsetzen(h);
-      if (v < WEICH) { band.butter[0] = Math.min(band.butter[0], h); band.butter[1] = Math.max(band.butter[1], h); }
-      if (v < HART) { band.weich[0] = Math.min(band.weich[0], h); band.weich[1] = Math.max(band.weich[1], h); }
+  // Ob die Landung weich wird, entscheidet der Moment des Tipps (abfangen).
+  // Das Sinken danach, t Sekunden nach dem Abfangen, zeigt es: Im Band bremst
+  // der Schirm bis auf ein Schweben; zu früh trägt er erst und sackt dann
+  // durch, zu spät bremst er kaum noch.
+  function abfangSinken(t, f) {
+    if (f.klasse === "butter" || f.klasse === "weich") {
+      const ende = f.klasse === "butter" ? 3 : 4.2;
+      return ende + (f.v0 - ende) * Math.exp(-t / ABFANG_TAU);
     }
-    return band;
-  })();
-
+    if (f.klasse === "frueh") {
+      const schwebe = 1.2 + (f.v0 - 1.2) * Math.exp(-t / ABFANG_TAU);
+      return t < 0.45 ? schwebe : lerp(schwebe, 10, 1 - Math.exp(-(t - 0.45) / 0.22));
+    }
+    return f.v0 * (0.82 + 0.18 * Math.exp(-t / 0.1));
+  }
   // ---------------------------------------------------------------------------
   // Zeichnen: der Boden
   // ---------------------------------------------------------------------------
@@ -2220,8 +2103,8 @@
 
   const zielXJetzt = () => (state.sp ? zielXBei(state.sp, state.ts) : 0);
 
-  // Das Ziel: Ringe auf dem Gras, auf dem Floss oder dem Boot, der Windsack
-  // daneben, am Flugplatz Leute, die zuschauen.
+  // Das Ziel: Ringe auf dem Gras, auf dem Floss oder dem Boot – dort setzt er
+  // auf –, der Windsack daneben, am Flugplatz Leute, die zuschauen.
   function zeichneZielplatz() {
     const sp = state.sp;
     if (!sp) return;
@@ -2231,39 +2114,24 @@
     const k = p.k;
     if (sp.art === "floss") maleFloss(p, k, sp);
     if (sp.art === "boot") maleBoot(p, k, sp);
+    // Das Landekreuz: ein heller Kreis mit einem orangen Kreuz – klein und
+    // leicht, damit der Ring zum Abfangen darüber gut zu lesen bleibt.
     const r10 = sp.r10 * k;
     if (r10 > 1.2) {
-      g.fillStyle = "rgba(255, 252, 244, 0.97)";
+      g.fillStyle = "rgba(255, 252, 244, 0.55)";
       kreis(p.x, p.y, r10);
       g.fill();
-      if (r10 > 10) {
-        g.strokeStyle = "rgba(240, 138, 36, 0.55)";
-        g.lineWidth = Math.max(1, 0.12 * k);
-        kreis(p.x, p.y, (sp.r10 + sp.r25) / 2 * k);
-        g.stroke();
-      }
-      g.strokeStyle = "#f08a24";
-      g.lineWidth = Math.max(1, 0.3 * k);
-      kreis(p.x, p.y, r10);
+      g.strokeStyle = "rgba(240, 138, 36, 0.9)";
+      g.lineWidth = Math.max(1, 0.22 * k);
       g.stroke();
-      g.fillStyle = "#ffa733";
-      kreis(p.x, p.y, sp.r25 * k);
-      g.fill();
+      const arm = sp.r10 * 0.62 * k;
+      const breit = Math.max(1.2, sp.r10 * 0.16 * k);
+      g.fillStyle = "rgba(240, 120, 30, 0.9)";
+      g.fillRect(p.x - arm, p.y - breit / 2, arm * 2, breit);
+      g.fillRect(p.x - breit / 2, p.y - arm, breit, arm * 2);
       g.fillStyle = "#e3452d";
-      kreis(p.x, p.y, sp.r50 * k);
+      kreis(p.x, p.y, Math.max(1, breit * 0.75));
       g.fill();
-      g.fillStyle = "#ffffff";
-      kreis(p.x, p.y, Math.max(0.8, 0.16 * k));
-      g.fill();
-      if (k > 9) {
-        g.font = `900 ${Math.round(clamp(k * 0.9, 9, 22))}px system-ui, sans-serif`;
-        g.textAlign = "center";
-        g.textBaseline = "middle";
-        g.fillStyle = "rgba(170, 70, 20, 0.85)";
-        g.fillText("10", p.x, p.y + (sp.r25 + sp.r10) / 2 * k);
-        g.fillStyle = "rgba(255, 255, 255, 0.92)";
-        g.fillText("25", p.x, p.y + (sp.r50 + sp.r25) / 2 * k);
-      }
     }
     // Aus der Höhe: ein Leuchtring, damit man das Ziel findet.
     if (r10 < 16 && state.schritt !== "gelandet") {
@@ -2960,7 +2828,7 @@
         g.beginPath();
         g.ellipse(0.35, 0.35, 0.45, 0.3, 0.6, 0, Math.PI * 2);
         g.fill();
-        const winkt = sch === "gelandet" && state.landung?.ring > 0 ? Math.sin(state.echt * 10) * 0.25 : 0;
+        const winkt = sch === "gelandet" && state.landung?.klasse === "butter" ? Math.sin(state.echt * 10) * 0.25 : 0;
         glied(0.24, 0, 0.42 + winkt, -0.5, 0.12, ANZUG.haupt);
         glied(-0.24, 0, -0.36, 0.25, 0.12, ANZUG.haupt);
         g.fillStyle = ANZUG.haupt;
@@ -2988,157 +2856,8 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Zeichnen: Hindernisse, Wolken, Geister
+  // Zeichnen: Wolken, Geister
   // ---------------------------------------------------------------------------
-  function zeichneHindernisse(liste) {
-    const sp = state.sp;
-    if (!sp) return;
-    for (const h of sp.hindernisse) {
-      const lage = hindernisLage(h, state.ts);
-      if (lage.z > kam.z - 1) continue;
-      const p = proj(lage.x, h.y, lage.z, 1);
-      if (!p) continue;
-      const gross = (h.art === "gewitter" ? 30 : h.r) * p.k;
-      if (p.x + gross < -20 || p.x - gross > view.cssW + 20 || p.y + gross < -20 || p.y - gross > view.cssH + 20) continue;
-      liste.push({ d: p.d, malen: () => maleHindernis(h, lage, p) });
-    }
-  }
-
-  function maleHindernis(h, lage, p) {
-    const k = p.k;
-    const nah = clamp((p.d - 1) / 6, 0, 1);
-    g.globalAlpha = nah;
-    if (h.art === "voegel") {
-      // Ein Schwarm: jeder Vogel ein schlagendes V.
-      for (let m = 0; m < 14; m += 1) {
-        const dx = (hash2(h.saat, m, 1) - 0.5) * 9;
-        const dy = (hash2(h.saat, m, 2) - 0.5) * 12;
-        const dz = (hash2(h.saat, m, 3) - 0.5) * 3;
-        const q = proj(lage.x + dx + Math.sin(state.echt * 1.3 + m) * 0.6, h.y + dy, lage.z + dz, 1);
-        if (!q) continue;
-        const kk = q.k;
-        const schlag = Math.sin(state.echt * 12 + m * 2.1);
-        const dir = Math.sign(h.vx) || 1;
-        g.strokeStyle = h.y < -500 ? "#f1f3f6" : "#3a3330";
-        g.lineWidth = Math.max(1, 0.12 * kk);
-        g.lineJoin = "round";
-        g.beginPath();
-        g.moveTo(q.x - 0.5 * kk, q.y - (0.25 + schlag * 0.25) * kk * dir);
-        g.lineTo(q.x, q.y);
-        g.lineTo(q.x + 0.5 * kk, q.y - (0.25 + schlag * 0.25) * kk * dir);
-        g.stroke();
-        g.fillStyle = g.strokeStyle;
-        kreis(q.x, q.y, 0.1 * kk);
-        g.fill();
-      }
-    } else if (h.art === "ballon") {
-      // Der Korb hängt tiefer: zuerst.
-      const pk = proj(lage.x, h.y + 1.5, lage.z - 13, 1);
-      if (pk) {
-        g.strokeStyle = "rgba(60, 40, 30, 0.6)";
-        g.lineWidth = Math.max(0.5, 0.05 * k);
-        g.beginPath();
-        for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-          g.moveTo(pk.x + u * 0.6 * pk.k, pk.y + v * 0.6 * pk.k);
-          g.lineTo(p.x + u * 4.5 * k, p.y + v * 4.5 * k);
-        }
-        g.stroke();
-        g.fillStyle = "#8a5a2b";
-        g.fillRect(pk.x - 0.7 * pk.k, pk.y - 0.7 * pk.k, 1.4 * pk.k, 1.4 * pk.k);
-      }
-      const r = h.r * k;
-      const FARBEN = h.saat % 2 ? ["#e3452d", "#ffd23f"] : ["#2b7de9", "#ffffff"];
-      for (let m = 0; m < 14; m += 1) {
-        g.fillStyle = FARBEN[m % 2];
-        g.beginPath();
-        g.moveTo(p.x, p.y);
-        g.arc(p.x, p.y, r, (m / 14) * Math.PI * 2, ((m + 1) / 14) * Math.PI * 2);
-        g.closePath();
-        g.fill();
-      }
-      const v = g.createRadialGradient(p.x - r * 0.35, p.y - r * 0.35, r * 0.1, p.x, p.y, r);
-      v.addColorStop(0, "rgba(255, 255, 255, 0.45)");
-      v.addColorStop(0.6, "rgba(255, 255, 255, 0)");
-      v.addColorStop(1, "rgba(0, 0, 0, 0.35)");
-      g.fillStyle = v;
-      kreis(p.x, p.y, r);
-      g.fill();
-      g.fillStyle = FARBEN[0];
-      kreis(p.x, p.y, r * 0.18);
-      g.fill();
-    } else if (h.art === "gewitter") {
-      // Eine dunkle Wolke, in der es blitzt.
-      const b = 48 * k;
-      const sprite = sprites.gewitter[h.saat % 2];
-      g.drawImage(sprite, p.x - b / 2, p.y - b * 0.35, b, b * 0.7);
-      g.save();
-      g.translate(p.x, p.y);
-      g.scale(-1, 1);
-      g.globalAlpha = nah * 0.8;
-      g.drawImage(sprites.gewitter[(h.saat + 1) % 2], -b * 0.4, -b * 0.3, b * 0.8, b * 0.56);
-      g.restore();
-      g.globalAlpha = nah;
-      const takt = (state.echt * 1.15 + (h.saat % 7) * 0.13) % 1;
-      if (takt < 0.12) {
-        const s = Math.floor(state.echt * 1.15 + (h.saat % 7) * 0.13);
-        g.strokeStyle = "rgba(255, 250, 210, 0.95)";
-        g.lineWidth = Math.max(1.2, 0.35 * k);
-        g.beginPath();
-        let x = p.x + (hash2(s, h.saat, 5) - 0.5) * 12 * k;
-        let y = p.y - 8 * k;
-        g.moveTo(x, y);
-        for (let m = 0; m < 6; m += 1) {
-          x += (hash2(s, m, 6) - 0.5) * 6 * k;
-          y += 3 * k;
-          g.lineTo(x, y);
-        }
-        g.stroke();
-        if (!ruhig()) lichtPunkt(p.x, p.y, 26 * k, "blau", 0.9);
-      }
-    } else if (h.art === "segler") {
-      const dir = Math.sign(h.vx) || 1;
-      g.save();
-      g.translate(p.x, p.y);
-      g.scale(k * dir, k);
-      g.fillStyle = "rgba(0, 0, 0, 0.12)";
-      g.fillRect(-0.6, -8, 1.3, 16.2);
-      g.fillStyle = "#f6f8fa";
-      g.beginPath();
-      g.moveTo(0.9, -8);
-      g.lineTo(1.5, -8);
-      g.lineTo(1.6, 8);
-      g.lineTo(1.0, 8);
-      g.closePath();
-      g.fill();
-      g.fillStyle = "#e3452d";
-      g.fillRect(1.0, -8, 0.55, 1.2);
-      g.fillRect(1.0, 6.8, 0.6, 1.2);
-      g.fillStyle = "#f6f8fa";
-      g.beginPath();
-      g.ellipse(0, 0, 4, 0.45, 0, 0, Math.PI * 2);
-      g.fill();
-      g.fillRect(-4, -1.4, 0.6, 2.8);
-      g.fillStyle = "#6fb6e9";
-      g.beginPath();
-      g.ellipse(2.4, 0, 0.9, 0.3, 0, 0, Math.PI * 2);
-      g.fill();
-      g.restore();
-    } else if (h.art === "schirm") {
-      // Ein anderer Springer, schon am Schirm.
-      const pj = proj(lage.x + 0.2, h.y + 1.8, lage.z - 5.4, 1);
-      if (pj) {
-        maleLeinen(p, k, pj, pj.k, 0, nah);
-        g.save();
-        g.translate(pj.x, pj.y);
-        g.scale(pj.k, pj.k);
-        koerperHaengt(0, "#3d3f6e");
-        g.restore();
-      }
-      maleSchirm(p, k, 1, Math.sin(state.echt * 0.7 + h.saat) * 0.3, ANDERE_FARBEN, nah);
-    }
-    g.globalAlpha = 1;
-  }
-
   function zeichneWolken(liste) {
     const T = tageszeit();
     const nacht = T.licht;
@@ -3188,16 +2907,16 @@
       if (o.ziel) return;
       liste.push({ d: p.d + 0.02, malen: () => {
         g.globalAlpha = 0.42 * o.blass;
-        if (lage.teil >= 2 && lage.teil !== 4 && lage.teil !== 5) {
+        // Am Schirm: beim Öffnen, unter dem Schirm und beim Abfangen.
+        if (lage.teil >= 2 && lage.teil <= 4) {
           const pS = proj(x, state.sp.y - 1.8, Math.max(0, z) + 5.4, 1.5);
-          if (pS) maleSchirm(pS, pS.k, 1, lage.winkel, Array(9).fill(o.farbe), 0.42 * o.blass, false);
+          if (pS) maleSchirm(pS, pS.k, 1, 0, Array(9).fill(o.farbe), 0.42 * o.blass, false);
         }
         g.globalAlpha = 0.5 * o.blass;
         g.save();
         g.translate(p.x, p.y);
-        g.rotate(lage.winkel);
         g.scale(p.k, p.k);
-        if (lage.teil >= 2) koerperHaengt(0, o.farbe);
+        if (lage.teil >= 2) koerperHaengt(lage.teil === 4 ? 1 : 0, o.farbe);
         else koerperFrei(0, 0, o.farbe, false);
         g.restore();
         g.globalAlpha = 1;
@@ -3318,79 +3037,83 @@
   // ---------------------------------------------------------------------------
   // Zeichnen: was über allem liegt
   // ---------------------------------------------------------------------------
-  // Wo ein Hindernis sein wird, wenn man seine Höhe erreicht: ein
-  // gestrichelter Umriss in der Ebene des Springers – rot, wenn es trifft.
-  function zeichneWarnungen() {
-    const sp = state.sp;
-    const j = state.j;
-    if (!sp || (state.schritt !== "frei" && state.schritt !== "auf" && state.schritt !== "schirm")) return;
-    const pJ = proj(j.x, j.y, j.z);
-    if (!pJ) return;
-    const vz = Math.max(1, j.vz);
-    const rJ = state.schritt === "frei" ? R_FREI : R_SCHIRM;
-    for (const h of sp.hindernisse) {
-      if (h.getroffen) continue;
-      const lage = hindernisLage(h, state.ts);
-      const oben = lage.z + h.dz;
-      if (j.z < lage.z - h.dz) continue;
-      const bis = Math.max(0, (j.z - oben) / Math.max(1, vz - (h.art === "schirm" ? V_ANDERER : 0)));
-      if (bis > WARN_T) continue;
-      const dann = hindernisLage(h, state.ts + bis);
-      const trifft = Math.abs(j.x - dann.x) < h.r + rJ;
-      const x = pJ.x + (dann.x - j.x) * pJ.k;
-      const a = clamp(1 - bis / WARN_T, 0, 1);
-      g.globalAlpha = (trifft ? 0.35 : 0.2) + a * (trifft ? 0.65 : 0.45);
-      g.setLineDash([5, 6]);
-      g.lineDashOffset = -state.echt * 30;
-      g.strokeStyle = trifft ? "#ff4a3a" : "#ffffff";
-      g.lineWidth = trifft ? 2.5 : 1.5;
-      g.beginPath();
-      g.ellipse(x, pJ.y, h.r * pJ.k, Math.min(h.r, 2.5) * pJ.k * 0.45 + 5, 0, 0, Math.PI * 2);
-      g.stroke();
-      g.setLineDash([]);
-      if (trifft) {
-        g.fillStyle = "rgba(255, 74, 58, 0.1)";
-        g.fill();
-      }
-      g.globalAlpha = 1;
-    }
-  }
+  // Die zwei Ringe – eine Sprache für beide Momente: Ein weisser Ring zieht
+  // sich um den Springer zusammen, so schnell, wie er fällt (RING_JE_S
+  // Ringhalbmesser je Sekunde beim ruhigen Tempo). Im freien Fall trifft er
+  // den roten Kreis an der Mindesthöhe; der goldene Saum davor ist die
+  // goldene Zone. Unter dem Schirm trifft er das grüne Band zum Abfangen,
+  // dessen helle Mitte butterweich ist. In der Thermik zieht er sich
+  // träger zusammen, im Fallwind schneller – man sieht es, bevor es zählt.
+  const RING_JE_S = 1.5;
+  const RING_VOR = 1.0;            // so lange vorher (s) erscheint er
+  const ringR = () => clamp(Math.min(view.cssW, view.hu) * 0.15, 42, 104);
 
-  // Der Ring zum Abfangen: Er zieht sich um den Schirm zusammen und trifft
-  // den grünen Ring genau dann, wenn Abfangen butterweich wird.
-  function zeichneAbfangRing() {
-    const j = state.j;
-    if (state.schritt !== "schirm" || state.flare || j.z > FLARE_BAND.butter[1] + 14) return;
-    const pJ = proj(j.x, j.y, j.z);
-    if (!pJ) return;
-    const R = clamp(Math.min(view.cssW, view.hu) * 0.16, 44, 110);
-    const mitte = (FLARE_BAND.butter[0] + FLARE_BAND.butter[1]) / 2;
-    const proM = R * 0.09;
-    const cy = pJ.y - 1.5 * pJ.k;
-    const innen = R - (mitte - FLARE_BAND.butter[0]) * proM;
-    const aussen = R + (FLARE_BAND.butter[1] - mitte) * proM;
-    const da = j.z <= FLARE_BAND.butter[1] && j.z >= FLARE_BAND.butter[0];
-    g.strokeStyle = da ? "rgba(90, 255, 140, 0.7)" : "rgba(90, 255, 140, 0.35)";
-    g.lineWidth = aussen - innen;
-    kreis(pJ.x, cy, (aussen + innen) / 2);
-    g.stroke();
-    const r = Math.max(4, R + (j.z - mitte) * proM);
-    g.strokeStyle = da ? "#5aff8c" : "#ffffff";
+  function ringZeichnen(cx, cy, R, r, baender, an, text) {
+    for (const b of baender) {
+      g.strokeStyle = b.farbe;
+      g.lineWidth = Math.max(1.5, b.r1 - b.r0);
+      kreis(cx, cy, (b.r0 + b.r1) / 2);
+      g.stroke();
+    }
+    g.strokeStyle = an || "#ffffff";
     g.lineWidth = 3;
-    kreis(pJ.x, cy, r);
+    kreis(cx, cy, Math.max(3, r));
     g.stroke();
-    if (state.sprung <= 2) {
-      g.font = `900 ${Math.round(clamp(R * 0.2, 12, 18))}px system-ui, sans-serif`;
+    if (text) {
+      g.font = `900 ${Math.round(clamp(R * 0.22, 12, 18))}px system-ui, sans-serif`;
       g.textAlign = "center";
       g.textBaseline = "middle";
       g.lineWidth = 4;
+      g.lineJoin = "round";
       g.strokeStyle = "rgba(10, 20, 30, 0.6)";
-      g.strokeText("Abfangen: wisch hoch!", pJ.x, cy + aussen + 16);
+      g.strokeText(text, cx, cy + R * 2.2 + 18);
       g.fillStyle = "#ffffff";
-      g.fillText("Abfangen: wisch hoch!", pJ.x, cy + aussen + 16);
+      g.fillText(text, cx, cy + R * 2.2 + 18);
     }
   }
 
+  function zeichneRinge() {
+    const sp = state.sp;
+    const j = state.j;
+    if (!sp || !j) return;
+    const R = ringR();
+    const proS = R * RING_JE_S;
+    const hilfe = state.sprung <= 2 && state.phase !== "zuschauen";
+    if (state.schritt === "frei") {
+      const tRest = (j.z - sp.hMin) / sp.vMin;
+      if (tRest > RING_VOR || state.ts < T_RUHE) return;
+      const pJ = proj(j.x, j.y, j.z);
+      if (!pJ) return;
+      const a = clamp((RING_VOR - tRest) / 0.2, 0, 1);
+      g.globalAlpha = a;
+      const gold = R + sp.perfekt * proS;
+      const gut = gold + 0.45 * proS;
+      const r = R + tRest * proS;
+      ringZeichnen(pJ.x, pJ.y, R, r, [
+        { r0: R - 5, r1: R, farbe: "rgba(255, 59, 48, 0.85)" },
+        { r0: gold, r1: gut, farbe: "rgba(255, 170, 60, 0.28)" },
+        { r0: R, r1: gold, farbe: tRest <= sp.perfekt && tRest >= 0 ? "#ffd23f" : "rgba(255, 210, 63, 0.75)" },
+      ], tRest <= sp.perfekt ? "#ffd23f" : tRest < 0 ? "#ff6a5a" : null, hilfe ? "Tipp: Schirm auf!" : "");
+      g.globalAlpha = 1;
+      return;
+    }
+    if (state.schritt !== "schirm") return;
+    const band = abfangBand(sp);
+    if (j.z > Z_ABFANG + RING_VOR * sp.vs) return;
+    const pJ = proj(j.x, j.y, j.z);
+    if (!pJ) return;
+    const proM = proS / sp.vs;
+    const cy = pJ.y - 1.5 * pJ.k;
+    const rBei = (z) => R + (z - Z_ABFANG) * proM;
+    const im = j.z <= band.oben && j.z >= band.unten;
+    const butter = j.z <= band.butterOben && j.z >= band.butterUnten;
+    g.globalAlpha = clamp((Z_ABFANG + RING_VOR * sp.vs - j.z) / (0.2 * sp.vs), 0, 1);
+    ringZeichnen(pJ.x, cy, R, rBei(j.z), [
+      { r0: rBei(band.unten), r1: rBei(band.oben), farbe: im ? "rgba(90, 255, 140, 0.55)" : "rgba(90, 255, 140, 0.32)" },
+      { r0: rBei(band.butterUnten), r1: rBei(band.butterOben), farbe: butter ? "#5aff8c" : "rgba(90, 255, 140, 0.8)" },
+    ], im ? "#5aff8c" : null, hilfe ? "Tipp: abfangen!" : "");
+    g.globalAlpha = 1;
+  }
   function schrift(text, farbe, gross, dauer = 1.4, dy = 0) {
     for (const alt of state.schriften) if (alt.leben > alt.max * 0.4 && Math.abs(alt.dy - dy) < 30) dy -= 30;
     state.schriften.push({ text, farbe, gross, leben: dauer, max: dauer, dy });
@@ -3423,7 +3146,7 @@
     g.globalAlpha = 1;
   }
 
-  // Ein Band quer durchs Bild: welcher Sprung, wohin.
+  // Ein Band quer durchs Bild: welcher Sprung, wohin, welcher Wind.
   function zeichneBanner() {
     const b = state.banner;
     if (!b) return;
@@ -3431,7 +3154,8 @@
     const ein = clamp((b.max - b.leben) / 0.25, 0, 1);
     const a = Math.min(ein, clamp(k * 3, 0, 1));
     if (a <= 0) return;
-    const y = view.frei + view.hu * 0.2;
+    // Unten, über dem Ziel: Oben zieht sich gleich der Ring zusammen.
+    const y = view.frei + view.hu * 0.76;
     const gross = Math.round(clamp(view.hu * 0.075, 24, 46));
     g.globalAlpha = a;
     g.textAlign = "center";
@@ -3453,8 +3177,8 @@
     g.globalAlpha = 1;
   }
 
-  // Oben links, unter den Knöpfen: die Punkte, darunter der Sprung und der
-  // Wind. Rechts der Höhenmesser.
+  // Oben links, unter den Knöpfen: die Punkte, darunter der Sprung, die
+  // Serie und Thermik oder Fallwind. Rechts der Höhenmesser.
   function zeichneAnzeige() {
     if (state.phase === "bereit") return;
     flach();
@@ -3506,24 +3230,23 @@
       y += ph + 5;
     };
     if (state.sp) pille(`Sprung ${state.sprung} · ${ORTSNAME[state.sp.art]}`, "rgba(14, 18, 30, 0.55)", "#ffffff");
-    const w2 = state.wind;
-    const unter = state.schritt === "schirm" || state.schritt === "auf";
-    if (unter && Math.abs(w2.x) > 0.3) {
-      const pfeil = w2.x > 0 ? "→" : "←";
-      pille(`Wind ${pfeil} ${Math.abs(w2.x).toFixed(1)} m/s`, "rgba(14, 18, 30, 0.55)", "#cfe6ff");
-    }
-    if (w2.warn > 0 || w2.boe > 0.15) {
-      const blink = w2.warn > 0 && Math.sin(state.echt * 14) < 0 ? 0.55 : 0.95;
-      pille(w2.dir > 0 ? "Böe  →" : "←  Böe", `rgba(255, 255, 255, ${blink})`, "#1b2a44");
+    if (state.kette >= 2) pille(`Perfekt ×${state.kette}`, "rgba(255, 210, 63, 0.92)", "#3a2600");
+    const sp = state.sp;
+    if (sp?.boe) {
+      const unten = state.schritt === "schirm" || state.schritt === "abfang" || state.schritt === "auf";
+      const wirkt = unten && state.j.z < BOE_BIS;
+      const blink = wirkt && Math.sin(state.echt * 12) < 0 ? 0.7 : 0.95;
+      if (sp.boe < 0) pille("Thermik ↑ langsamer", `rgba(255, 255, 255, ${unten ? blink : 0.7})`, "#1f6b3a");
+      else pille("Fallwind ↓ schneller", `rgba(255, 255, 255, ${unten ? blink : 0.7})`, "#b0301f");
     }
     g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     zeichneHoehenmesser();
   }
 
   // Der Höhenmesser: eine runde Uhr. Im Fall zeigt sie die ganze Höhe mit
-  // der Mindesthöhe als rotem Feld und dem Feld der vielen Punkte darüber;
-  // unter dem Schirm die Höhe bis zum Boden. Die Skala ist unten gestreckt –
-  // dort, wo es darauf ankommt.
+  // der Mindesthöhe als rotem Feld und der goldenen Zone darüber; unter dem
+  // Schirm die Höhe bis zum Boden mit dem grünen Band zum Abfangen. Die Skala
+  // ist unten gestreckt – dort, wo es darauf ankommt.
   function zeichneHoehenmesser() {
     const sp = state.sp;
     if (!sp) return;
@@ -3531,9 +3254,11 @@
     const sch = state.schritt;
     const R = clamp(Math.min(view.cssW, view.hu) * 0.115, 30, 64);
     const cx = view.cssW - R - 12;
-    const cy = clamp(view.frei + view.hu * FIGUR_FREI, view.frei + R + 60, view.cssH - R - 100);
+    // Unten rechts, über dem Rand: Dort kommt ihm weder der Ring um den
+    // Springer noch eine Schrift in die Quere.
+    const cy = Math.max(view.frei + R + 70, view.cssH - R - 96);
     const imFall = sch === "flugzeug" || sch === "frei" || (sch === "reserve" && j.auf < 0.3);
-    const H = imFall ? H_AB : Math.max(60, state.hSkala || 60);
+    const H = imFall ? sp.H : Math.max(30, state.hSkala || 30);
     const winkel = (h) => -Math.PI / 2 + (1 - Math.sqrt(clamp(h / H, 0, 1))) * Math.PI * 2 * 0.92;
     g.fillStyle = "rgba(14, 18, 30, 0.62)";
     kreis(cx, cy, R);
@@ -3545,26 +3270,28 @@
       g.strokeStyle = farbe;
       g.lineWidth = dicke;
       g.beginPath();
-      g.arc(cx, cy, R - dicke / 2 - 3, winkel(h1), winkel(h0));
+      g.arc(cx, cy, R - dicke / 2 - 3, winkel(Math.min(h1, H)), winkel(Math.max(0, h0)));
       g.stroke();
     };
     if (imFall) {
-      // Das Feld der Punkte über der Mindesthöhe, nach oben verblassend.
-      for (let m = 0; m < 6; m += 1) {
-        const h0 = sp.hMin + m * sp.tau * 0.5;
-        const a = Math.exp(-(m * 0.5 + 0.25));
-        bogen(h0, h0 + sp.tau * 0.5, `rgba(255, ${170 + m * 12}, 50, ${a})`, R * 0.2);
+      // Über der goldenen Zone: je höher, desto weniger Punkte.
+      const zb = zugBand(sp);
+      for (let m = 0; m < 5; m += 1) {
+        const h0 = zb.gold + m * ZUG_TAU * 0.5 * sp.vMin;
+        bogen(h0, h0 + ZUG_TAU * 0.5 * sp.vMin, `rgba(255, ${170 + m * 12}, 50, ${Math.exp(-(m * 0.5 + 0.4))})`, R * 0.2);
       }
-      bogen(0, sp.hMin, "#ff3b30", R * 0.2);
+      bogen(zb.rot, zb.gold, "#ffd23f", R * 0.2);
+      bogen(0, zb.rot, "#ff3b30", R * 0.2);
     } else {
-      bogen(FLARE_BAND.weich[0], FLARE_BAND.weich[1], "rgba(90, 255, 140, 0.4)", R * 0.2);
-      bogen(FLARE_BAND.butter[0], FLARE_BAND.butter[1], "#5aff8c", R * 0.2);
+      const band = abfangBand(sp);
+      bogen(band.unten, band.oben, "rgba(90, 255, 140, 0.45)", R * 0.2);
+      bogen(band.butterUnten, band.butterOben, "#5aff8c", R * 0.2);
     }
     // Striche.
     g.strokeStyle = "rgba(255, 255, 255, 0.6)";
     g.lineWidth = 1;
     g.beginPath();
-    const marken = imFall ? [0, 100, 200, 300, 500, 700, 900] : [0, 10, 20, 50, 100, 200];
+    const marken = imFall ? [0, 50, 100, 200, 300, 400] : [0, 5, 10, 20, 50, 100, 200];
     for (const h of marken) {
       if (h > H) continue;
       const a = winkel(h);
@@ -3595,8 +3322,18 @@
     g.font = `800 ${Math.round(R * 0.2)}px system-ui, sans-serif`;
     g.fillStyle = "rgba(255, 255, 255, 0.7)";
     g.fillText("m", cx, cy + R * 0.52);
+    if (imFall) {
+      // Darunter: ab welcher Höhe es zu spät ist.
+      g.font = `900 ${Math.round(clamp(R * 0.24, 10, 14))}px system-ui, sans-serif`;
+      g.lineWidth = 3;
+      g.lineJoin = "round";
+      g.strokeStyle = "rgba(14, 18, 30, 0.7)";
+      const t = `ab ${sp.hMin} m zu spät`;
+      g.strokeText(t, cx, cy + R + 13);
+      g.fillStyle = "#ffb0a6";
+      g.fillText(t, cx, cy + R + 13);
+    }
   }
-
   function zeichnen() {
     if (!g) return;
     bildNr += 1;
@@ -3610,7 +3347,6 @@
     // Alles in der Luft, von hinten nach vorn.
     const liste = [];
     zeichneWolken(liste);
-    zeichneHindernisse(liste);
     zeichneGeister(liste);
     if (state.flugzeug) {
       const f = state.flugzeug;
@@ -3648,8 +3384,7 @@
       g.fillStyle = `rgba(255, 250, 235, ${state.blitz * 0.3})`;
       g.fillRect(0, 0, view.cssW, view.cssH);
     }
-    zeichneWarnungen();
-    zeichneAbfangRing();
+    zeichneRinge();
     zeichneSchriften();
     zeichneAnzeige();
     flach();
@@ -3717,8 +3452,8 @@
   // Der Sprung
   // ---------------------------------------------------------------------------
   // Ein neuer Sprung beginnt im Flugzeug: Es fliegt von Süden heran, bis die
-  // Tür über der Reihe des Ziels ist – dann springt er. Beim ersten Sprung
-  // wartet es dort, bis jemand tippt.
+  // Tür über dem Ziel ist – dann springt er. Beim ersten Sprung wartet es
+  // dort, bis jemand tippt.
   function sprungBeginnen(n, ersterSprung = false) {
     const sp = sprungDaten(n);
     state.sp = sp;
@@ -3728,32 +3463,33 @@
     state.t = 0;
     state.ts = 0;
     state.tSchirm = -1;
-    state.hSkala = 60;
+    state.hSkala = 30;
     state.zug = null;
     state.flare = null;
     state.landung = null;
     state.sprungPunkte = 0;
     state.aktion = false;
-    sp.hindernisse.forEach((h) => { h.getroffen = false; });
-    state.wind = { x: windHoehe(sp.wind, H_AB) * 0.25, boe: 0, warn: 0, dir: Math.sign(sp.wind) || 1 };
+    eingaben.length = 0;
+    state.wind = { x: windHoehe(sp.wind, sp.H) * 0.25, boe: 0, warn: 0, dir: Math.sign(sp.wind) || 1 };
     state.wolken = wolkenFuer(sp);
     const j = neuerSpringer();
-    j.x = sp.x0 + sp.ab;
+    j.x = sp.xAb;
     j.y = sp.y;
-    j.z = H_AB;
+    j.z = sp.H;
     state.j = j;
-    state.flugzeug = { x: j.x - 1.15, y: sp.y - 1.75 + (ersterSprung ? 0 : 45 * T_INTRO), z: H_AB, vy: ersterSprung ? 0 : -45 };
+    state.flugzeug = { x: j.x - 1.15, y: sp.y - 1.75 + (ersterSprung ? 0 : 45 * T_INTRO), z: sp.H, vy: ersterSprung ? 0 : -45 };
     j.y = state.flugzeug.y + 1.75;
     state.striche = [];
     for (let m = 0; m < 26; m += 1) state.striche.push({ x: j.x + (Math.random() - 0.5) * 26, y: j.y + (Math.random() - 0.5) * 26, z: j.z - Math.random() * 45, l: 0.5 + Math.random() });
     if (!ersterSprung) {
       state.weiss = 1;
-      state.banner = { titel: `Sprung ${n}`, unter: `${ORTSNAME[sp.art]} · mindestens ${sp.hMin} m`, leben: 2.3, max: 2.3 };
+      state.banner = bannerFuer(sp);
     }
     state.teile = state.teile.filter((t) => t.art === "konfetti");
+    state.schriften = [];
     kameraFolgt(0, true);
     // Was das Bild beim Absprung braucht, schon jetzt malen lassen.
-    const sCss = kam.F / (H_AB + D_FLUGZEUG);
+    const sCss = kam.F / (sp.H + D_FLUGZEUG);
     const L = stufeFuer(sCss);
     vorgemerkt = [];
     const breit = view.cssW / sCss / 2 + 50;
@@ -3761,6 +3497,15 @@
     vormerken(j.x - breit, j.y - hoch, j.x + breit, j.y + hoch * 0.6, L);
     vormerken(j.x - breit * 0.5, j.y - hoch * 0.4, j.x + breit * 0.5, j.y + hoch * 0.3, Math.min(L_MAX, L + 1));
   }
+
+  // Das Band quer durchs Bild: welcher Sprung, wohin – und ob Thermik oder
+  // Fallwind wartet.
+  const bannerFuer = (sp) => ({
+    titel: `Sprung ${sp.n}`,
+    unter: `${ORTSNAME[sp.art]} · ${sp.boe ? `${BOE_NAME[sp.boe]} · ` : ""}mindestens ${sp.hMin} m`,
+    leben: 1.9,
+    max: 1.9,
+  });
 
   function absprung() {
     const j = state.j;
@@ -3770,180 +3515,164 @@
     state.ts = 0;
     j.x = f.x + 1.15;
     j.y = state.sp.y;
-    j.z = H_AB;
+    j.z = state.sp.H;
     j.vz = V_ABSPRUNG;
     j.vx = 0;
     f.vy = -45;
-    if (state.sprung === 1) state.banner = { titel: "Sprung 1", unter: `${ORTSNAME[state.sp.art]} · mindestens ${state.sp.hMin} m`, leben: 2.1, max: 2.1 };
+    if (state.sprung === 1) state.banner = bannerFuer(state.sp);
     kids()?.vibrate?.(8);
   }
 
-  // Ziehen: über der Mindesthöhe öffnet der Schirm, und es gibt Punkte – je
-  // tiefer, desto mehr. Darunter ist es zu spät.
+  // Perfekt in Folge: jede Stufe SERIE_JE mehr (höchstens SERIE_MAX).
+  function perfektZaehlt(perfekt) {
+    if (!perfekt) { state.kette = 0; return 0; }
+    state.kette += 1;
+    state.perfekte += 1;
+    return Math.min(SERIE_MAX, SERIE_JE * (state.kette - 1));
+  }
+
+  // Ziehen: Der Schirm öffnet, und es gibt Punkte – je später, desto mehr.
+  // Unter der Mindesthöhe kommt dieser Tipp nie an: Dort ist schon die
+  // Reserve aufgegangen (zuSpaet).
   function ziehen() {
     const sp = state.sp;
     const j = state.j;
-    if (j.z < sp.hMin) {
-      automat("Zu tief gezogen!");
-      return;
-    }
-    const punkte = Math.round(ZUG_MAX * Math.exp(-(j.z - sp.hMin) / sp.tau));
-    state.zug = { z: j.z, punkte };
+    const tRest = (j.z - sp.hMin) / sp.vMin;
+    const klasse = tRest <= sp.perfekt ? "perfekt" : tRest > ZU_FRUEH ? "frueh" : "gut";
+    const grund = klasse === "perfekt" ? ZUG_PERFEKT : klasse === "frueh" ? 0
+      : Math.max(1, Math.round(ZUG_GUT * Math.exp(-(tRest - sp.perfekt) / ZUG_TAU)));
+    const punkte = grund + perfektZaehlt(klasse === "perfekt");
+    state.zug = { z: j.z, tRest, klasse, punkte };
     state.punkte += punkte;
     state.sprungPunkte += punkte;
     shell.setCount(state.punkte);
-    oeffnenZeigen(punkte);
+    oeffnenZeigen(state.zug);
     state.schritt = "auf";
     state.t = 0;
     state.vAuf = j.vz;
     kids()?.vibrate?.([20, 30, 40]);
   }
 
-  function oeffnenZeigen(punkte) {
+  function oeffnenZeigen(zug) {
     state.stoss = 0.9;
-    if (!ruhig()) state.lupe = 0.35;
-    const gut = punkte >= 70;
-    schrift(punkte >= 95 ? `Perfekt! +${punkte}` : `Schirm auf! +${punkte}`, gut ? "#ffd23f" : "#ffffff", gut ? 26 : 21, 1.6);
+    const perfekt = zug.klasse === "perfekt";
+    const text = perfekt ? `Perfekt! +${zug.punkte}` : zug.klasse === "frueh" ? "Viel zu früh" : `Schirm auf! +${zug.punkte}`;
+    schrift(text, perfekt ? "#ffd23f" : zug.klasse === "frueh" ? "#cfd8e3" : "#ffffff", perfekt ? 26 : 21, 1.5);
+    if (perfekt && state.kette >= 2) schrift(`Serie ×${state.kette}`, "#ffd23f", 17, 1.5, 30);
     // Der Ruck des Schirms – und nach ihm die Harfe, wenn es perfekt war.
     fahrtwind.aus();
     ton("fallschirm.schirm");
-    perfektTon(punkte >= 95, { laut: 0.9, verzoegerung: 0.3 });
+    perfektTon(perfekt, { laut: 0.9, verzoegerung: 0.25 });
   }
 
-  // Abfangen: einmal je Sprung, kurz vor dem Boden.
+  // Abfangen: einmal je Sprung, unter dem Schirm. Wie die Landung wird,
+  // entscheidet die Höhe in diesem Moment – das Band (abfangBand).
   function abfangen() {
-    if (state.flare || state.schritt !== "schirm") return;
-    state.flare = { t0: state.tSchirm, v0: state.j.vz };
+    const sp = state.sp;
+    const j = state.j;
+    const band = abfangBand(sp);
+    const klasse = j.z > band.oben ? "frueh" : j.z < band.unten ? "spaet"
+      : j.z <= band.butterOben && j.z >= band.butterUnten ? "butter" : "weich";
+    state.flare = { t0: state.tSchirm, z0: j.z, v0: j.vz, klasse };
+    state.schritt = "abfang";
+    state.t = 0;
     kids()?.vibrate?.(10);
   }
 
-  // Etwas ging schief: Die Reserve geht von selbst auf.
-  function automat(grund, trudeln = false) {
+  // Zu spät: Die Reserve geht von selbst auf.
+  function zuSpaet() {
     const j = state.j;
     state.schritt = "reserve";
     state.t = 0;
-    state.grund = grund;
+    state.grund = "Zu spät gezogen!";
     j.auf = 0;
-    if (trudeln) j.trudelW = (Math.random() < 0.5 ? -1 : 1) * 9;
-    fehlerZeigen("reserve", grund);
+    j.trudelW = (Math.random() < 0.5 ? -1 : 1) * 4;
+    if (!ruhig()) state.lupe = 0.3;
+    fehlerZeigen("reserve", state.grund);
   }
 
   function fehlerZeigen(art, grund) {
     state.stoss = 1;
     state.blitz = 0.6;
-    if (!ruhig()) state.lupe = 0.25;
     schrift(grund, "#ff9a7a", 26, 1.8);
     const j = state.j;
-    if (art === "platsch") spritzer(j.x, j.y, 34);
-    if (art === "baum") blaetter(j.x, j.y, 7, 26);
-    if (art === "dach") staub(j.x, j.y, 14, ["#c4553d", "#9d3f2c", "#e8dcc0"]);
-    // Die Runde ist vorbei: Die Reserve geht mit einem Ruck auf, auf Baum und
-    // Dach schlägt er auf – und dazu der Fehler.
+    if (art === "hart") staub(j.x, j.y, 28);
+    // Die Runde ist vorbei: Die Reserve geht mit einem Ruck auf, oder er
+    // schlägt hart auf – und dazu der Fehler.
     klangAus();
     perfektTon(false);
+    state.kette = 0;
     if (art === "reserve") ton("fallschirm.schirm", { laut: 0.8 });
-    else if (art !== "platsch") ton("fallschirm.landung", { laut: 1.1 });
+    else ton("fallschirm.landung", { laut: 1.2 });
     ton("fehler", { verzoegerung: 0.2 }, 300);
     if (state.phase !== "zuschauen") kids()?.vibrate?.([30, 40, 60]);
   }
 
-  // Ein Hindernis getroffen: Federn, Funken – und er trudelt.
-  const TREFFER_GRUND = { voegel: "Vogelschwarm!", ballon: "Gegen den Ballon!", gewitter: "Blitz!", segler: "Gegen den Segler!", schirm: "In einen Schirm!" };
-  function treffer(h) {
-    h.getroffen = true;
-    const j = state.j;
-    if (h.art === "voegel") federn(j.x, j.y, j.z, 18);
-    automat(TREFFER_GRUND[h.art], true);
-  }
-
-  function kollision() {
-    const j = state.j;
-    const sp = state.sp;
-    const rJ = lerp(R_FREI, R_SCHIRM, clamp(j.auf, 0, 1));
-    const oben = j.auf > 0.4 ? 3 : 0;
-    for (const h of sp.hindernisse) {
-      if (h.getroffen) continue;
-      const lage = hindernisLage(h, state.ts);
-      if (j.z + oben < lage.z - h.dz || j.z > lage.z + h.dz) continue;
-      if (Math.abs(j.x - lage.x) < h.r + rJ) {
-        treffer(h);
-        return;
-      }
-    }
-  }
-
-  // Aufsetzen: Wo – im Ring, daneben, im Wasser, im Baum, auf dem Dach? Und
-  // wie weich?
+  // Aufsetzen: weich, butterweich – oder hart.
   function landen() {
     const sp = state.sp;
     const j = state.j;
     j.z = 0;
-    const tx = zielXJetzt();
-    const dx = j.x - tx;
-    const grund = sp.deck && Math.abs(dx) <= sp.deck ? "boden" : untergrund(j.x, j.y);
-    if (grund !== "boden") {
-      const art = grund === "wasser" ? "platsch" : grund;
-      state.schritt = art;
+    const f = state.flare;
+    const klasse = f ? f.klasse : "nicht";
+    if (klasse !== "butter" && klasse !== "weich") {
+      state.schritt = "hart";
       state.t = 0;
-      state.grund = grund === "wasser" ? "Ins Wasser!" : grund === "baum" ? "Im Baum gelandet!" : "Auf dem Dach gelandet!";
-      j.ablage = 0;
-      fehlerZeigen(art, state.grund);
+      state.grund = HART_GRUND[klasse];
+      state.landung = { klasse, punkte: 0, dx: j.x - zielXJetzt() };
+      fehlerZeigen("hart", state.grund);
       return;
     }
-    const a = Math.abs(dx);
-    const ring = a <= sp.r50 ? 50 : a <= sp.r25 ? 25 : a <= sp.r10 ? 10 : 0;
-    const flare = j.vz < WEICH ? 25 : j.vz < HART ? 10 : -10;
-    const dazu = Math.max(-(state.zug?.punkte || 0), ring + flare);
-    state.punkte += dazu;
-    state.sprungPunkte += dazu;
+    const punkte = (klasse === "butter" ? LAND_BUTTER : LAND_WEICH) + perfektZaehlt(klasse === "butter");
+    state.punkte += punkte;
+    state.sprungPunkte += punkte;
     shell.setCount(state.punkte);
-    state.landung = { dx, ring, flare, vz: j.vz };
-    state.serie.push({ zug: state.zug?.punkte || 0, ring, flare, summe: state.sprungPunkte });
+    state.landung = { klasse, punkte, dx: j.x - zielXJetzt() };
+    state.serie.push({ zug: state.zug?.punkte || 0, land: punkte, summe: state.sprungPunkte });
     state.schritt = "gelandet";
     state.t = 0;
-    landungZeigen(ring, flare);
+    landungZeigen(state.landung);
+    if (sp.deck) j.x = zielXJetzt() + state.landung.dx;
   }
 
-  function landungZeigen(ring, flare) {
+  function landungZeigen(l) {
     const j = state.j;
+    const butter = l.klasse === "butter";
     j.ablage = (Math.sign(state.wind.x) || 1) * 2.2;
-    staub(j.x, j.y, flare < 0 ? 26 : 14);
-    if (ring === 50) konfetti(j.x, j.y, 46);
-    if (ring > 0) state.jubel = state.echt;
-    state.stoss = flare < 0 ? 0.7 : 0.25;
-    schrift(ring === 50 ? "Mitte! +50" : ring ? `Ring +${ring}` : "Daneben", ring === 50 ? "#ffd23f" : ring ? "#ffffff" : "#cfd8e3", ring === 50 ? 28 : 22, 1.7, 0);
-    schrift(flare === 25 ? "Butterweich +25" : flare === 10 ? "Weich +10" : "Hart −10", flare === 25 ? "#7dff9e" : flare === 10 ? "#c7f7d2" : "#ff9a7a", 19, 1.7, 34);
-    // Aufsetzen: weich oder hart. Dazu, was der Ring bringt – die Mitte ist
-    // perfekt.
-    ton("fallschirm.landung", { laut: flare === 25 ? 0.7 : flare === 10 ? 0.9 : 1.2 });
-    perfektTon(ring === 50, { laut: 0.9 });
-    if (ring > 0 && ring < 50) ton("punkt", {}, 100);
-    if (state.phase !== "zuschauen") kids()?.vibrate?.(flare < 0 ? [30, 20, 30] : 14);
+    staub(j.x, j.y, butter ? 10 : 16);
+    if (butter) konfetti(j.x, j.y, 40);
+    state.jubel = state.echt;
+    state.stoss = butter ? 0.15 : 0.3;
+    schrift(butter ? `Butterweich! +${l.punkte}` : `Weich +${l.punkte}`, butter ? "#7dff9e" : "#c7f7d2", butter ? 26 : 21, 1.1, 0);
+    if (butter && state.kette >= 2) schrift(`Serie ×${state.kette}`, "#ffd23f", 17, 1.1, 30);
+    ton("fallschirm.landung", { laut: butter ? 0.65 : 0.9 });
+    perfektTon(butter, { laut: 0.9 });
+    if (!butter) ton("punkt", {}, 100);
+    if (state.phase !== "zuschauen") kids()?.vibrate?.(14);
   }
 
-  // Der Wind unter dem Schirm: unten schwach, oben stärker, dazu Böen, die
-  // sich kurz vorher ankündigen (der Windsack dreht, oben blinkt «Böe»).
+  // Der Wind am Ziel – nur zum Ansehen (Windsack, Fahrtwind). In der Böe
+  // dreht der Windsack und weht stärker.
   function windLage() {
     const sp = state.sp;
     const w = state.wind;
     const j = state.j;
-    let boe = 0;
-    let warn = 0;
-    if (state.tSchirm >= 0) {
-      for (const b of sp.boeen) {
-        const t = state.tSchirm - b.t;
-        if (t < -0.8 || t > b.dauer) continue;
-        w.dir = b.dir;
-        if (t < 0) warn = Math.max(warn, 1 + t / 0.8);
-        else {
-          const s = Math.sin((Math.PI * t) / b.dauer);
-          boe += b.dir * b.staerke * s * s;
-        }
-      }
-    }
-    w.boe = Math.abs(boe);
-    w.warn = warn;
-    w.x = windHoehe(sp.wind, Math.max(0, j.z)) + boe;
+    const boe = sp.boe && j.z < BOE_BIS + 8 ? 1 : 0;
+    w.boe = boe;
+    w.warn = 0;
+    w.dir = Math.sign(sp.wind) || 1;
+    w.x = windHoehe(sp.wind, Math.max(0, j.z)) * (boe && sp.boe > 0 ? 1.5 : 1);
+  }
+
+  // Unter dem Schirm hält er von selbst aufs Ziel – auch aufs fahrende Floss.
+  function folgeZiel(h) {
+    const j = state.j;
+    const dx = zielXJetzt() - j.x;
+    const vx = clamp(dx / 0.55, -9, 9);
+    j.vx += (vx - j.vx) * (1 - Math.exp(-h / 0.3));
+    j.x += j.vx * h;
+    j.neig += (clamp(j.vx / 6, -1, 1) - j.neig) * (1 - Math.exp(-h / 0.25));
+    j.w += (j.neig * 0.5 - j.w) * (1 - Math.exp(-h / 0.3));
   }
 
   // Ein Rechenschritt.
@@ -3961,60 +3690,44 @@
         j.y = f.y + 1.75;
       } else if (state.ts > 4) state.flugzeug = null;
     }
-    const lenk = state.lenkung;
-    j.neig += (lenk - j.neig) * (1 - Math.exp(-h / 0.16));
     if (sch === "flugzeug") {
       if (state.phase === "spiel" && state.t >= T_INTRO) absprung();
       else if (state.aktion && state.phase === "bereit" && !shell.live) losGehts();
     } else if (sch === "frei") {
-      j.vz += G_FALL * (1 - (j.vz / sp.v) ** 2) * h;
-      j.z -= j.vz * h;
-      const zielVx = lenk * V_QUER_FREI + windHoehe(sp.wind, j.z) * WIND_FREI;
-      j.vx += (zielVx - j.vx) * (1 - Math.exp(-h / TAU_QUER_FREI));
-      j.x += j.vx * h;
-      j.w += (-lenk * 0.38 + Math.sin(state.zeit * 1.3) * 0.04 - j.w) * (1 - Math.exp(-h / 0.2));
-      state.wind.x = windHoehe(sp.wind, j.z) * WIND_FREI;
-      kollision();
-      if (state.schritt === "frei") {
-        if (state.aktion && state.ts > 0.6) ziehen();
-        else if (j.z < sp.hMin - 10) automat("Nicht gezogen!");
+      // Ein Tipp gilt am Anfang des Schritts, in dem seine Zeit liegt – wie
+      // unter dem Schirm.
+      if (state.aktion && state.ts > T_RUHE) ziehen();
+      else {
+        j.vz += G_FALL * (1 - (j.vz / sp.v) ** 2) * h;
+        j.z -= j.vz * h;
+        j.w += (Math.sin(state.zeit * 1.3) * 0.05 - j.w) * (1 - Math.exp(-h / 0.3));
+        state.wind.x = windHoehe(sp.wind, j.z) * 0.25;
+        if (j.z < sp.hMin) zuSpaet();
       }
     } else if (sch === "auf") {
       j.auf = clamp(state.t / T_AUF, 0, 1);
-      const v = sinkBei(j.z);
+      const v = sinkBei(j.z, sp);
       j.vz = v + (state.vAuf - v) * Math.exp(-state.t / TAU_AUF);
       j.z -= j.vz * h;
+      folgeZiel(h);
       windLage();
-      const zielVx = lenk * V_QUER * 0.5 + state.wind.x * j.auf;
-      j.vx += (zielVx - j.vx) * (1 - Math.exp(-h / 0.3));
-      j.x += j.vx * h;
-      j.w += (-lenk * 0.2 - j.w) * (1 - Math.exp(-h / 0.3));
-      kollision();
-      if (state.schritt === "auf") {
-        if (j.z <= 0) landen();
-        else if (state.t >= T_AUF) {
-          state.schritt = "schirm";
-          state.t = 0;
-          state.tSchirm = 0;
-          state.hSkala = Math.ceil(j.z / 10) * 10;
-          j.auf = 1;
-        }
+      if (j.z <= 0) landen();
+      else if (state.t >= T_AUF) {
+        state.schritt = "schirm";
+        state.t = 0;
+        state.tSchirm = 0;
+        state.hSkala = Math.max(30, Math.ceil(j.z / 10) * 10);
+        j.auf = 1;
       }
-    } else if (sch === "schirm") {
+    } else if (sch === "schirm" || sch === "abfang") {
       state.tSchirm += h;
-      windLage();
-      if (state.aktion) abfangen();
-      const v = sinkBei(j.z);
-      if (state.flare) j.vz = flareSinken(state.tSchirm - state.flare.t0, state.flare.v0);
-      else j.vz += (v - j.vz) * (1 - Math.exp(-h / 0.4));
-      const bremse = state.flare && state.tSchirm - state.flare.t0 < FLARE_HALT ? 0.5 : 1;
-      const zielVx = lenk * V_QUER * bremse + state.wind.x;
-      j.vx += (zielVx - j.vx) * (1 - Math.exp(-h / TAU_QUER));
-      j.x += j.vx * h;
+      if (sch === "schirm" && state.aktion) abfangen();
+      if (state.flare) j.vz = abfangSinken(state.tSchirm - state.flare.t0, state.flare);
+      else j.vz += (sinkBei(j.z, sp) - j.vz) * (1 - Math.exp(-h / TAU_SINK));
       j.z -= j.vz * h;
-      j.w += (lenk * 0.5 - j.w) * (1 - Math.exp(-h / 0.3));
-      kollision();
-      if (state.schritt === "schirm" && j.z <= 0) landen();
+      folgeZiel(h);
+      windLage();
+      if (j.z <= 0) landen();
     } else if (sch === "reserve") {
       j.reserve = clamp(j.reserve + h / 0.5, 0, 1);
       const v = j.reserve > 0.3 ? V_RESERVE : j.vz;
@@ -4030,7 +3743,8 @@
         }
       }
       if (state.phase === "spiel" && state.t >= T_FEHLER) finish();
-    } else if (FEHLER.has(sch)) {
+    } else if (sch === "hart") {
+      if (sp.deck && state.landung) j.x = zielXJetzt() + state.landung.dx;
       if (state.phase === "spiel" && state.t >= T_FEHLER) finish();
     } else if (sch === "gelandet") {
       if (sp.deck && state.landung) j.x = zielXJetzt() + state.landung.dx;
@@ -4039,20 +3753,32 @@
     state.aktion = false;
   }
 
-  // c: Sprung, Teil des Sprungs und Winkel in einer ganzen Zahl.
+  // c: Sprung, Teil des Sprungs und wie der letzte Moment ausging, in einer
+  // ganzen Zahl: Sprung × 10000 + Teil × 1000 + Klasse × 100 + Punkte.
   function cKodieren() {
-    const j = state.j;
-    let teilNr = TEILE.indexOf(state.schritt);
-    if (state.schritt === "schirm" && state.flare) teilNr = 9;
-    const winkel = state.schritt === "frei" ? j.w + j.trudel : state.schritt === "schirm" || state.schritt === "auf" ? j.neig * 0.5 : 0;
-    return state.sprung * 10000 + teilNr * 1000 + clamp(Math.round(winkel * 100), -400, 400) + 500;
+    const sch = state.schritt;
+    let klasse = 0;
+    let punkte = 0;
+    if ((sch === "auf" || sch === "schirm") && state.zug) {
+      klasse = ZUG_KLASSE[state.zug.klasse];
+      punkte = state.zug.punkte;
+    } else if (sch === "abfang" && state.flare) {
+      klasse = ABFANG_KLASSE[state.flare.klasse];
+    } else if ((sch === "gelandet" || sch === "hart") && state.landung) {
+      klasse = ABFANG_KLASSE[state.landung.klasse];
+      punkte = state.landung.punkte;
+    } else if (sch === "reserve") {
+      klasse = 1;
+    }
+    return state.sprung * 10000 + TEILE.indexOf(sch) * 1000 + klasse * 100 + clamp(Math.round(punkte), 0, 99);
   }
 
   function cLesen(c) {
     const sprung = Math.floor(c / 10000);
     const rest = c - sprung * 10000;
-    const teilNr = Math.floor(rest / 1000);
-    return { sprung, teil: teilNr, winkel: (rest - teilNr * 1000 - 500) / 100 };
+    const teil = Math.floor(rest / 1000);
+    const info = rest - teil * 1000;
+    return { sprung, teil, klasse: Math.floor(info / 100), punkte: info % 100 };
   }
 
   function effekteTakt(dt) {
@@ -4066,19 +3792,27 @@
     }
     if (weiss > state.weiss) state.weiss += (weiss - state.weiss) * (1 - Math.exp(-dt / 0.05));
     else state.weiss += (weiss - state.weiss) * (1 - Math.exp(-dt / 0.18));
-    // Blitze nahe an einer Gewitterwolke.
+    // Thermik und Fallwind: Blätter und Staub, die steigen oder stürzen.
     const sp = state.sp;
-    if (sp && !ruhig()) {
-      for (const h of sp.hindernisse) {
-        if (h.art !== "gewitter") continue;
-        const nah = clamp(1 - Math.abs(j.z - h.z) / 160, 0, 1);
-        const takt = (state.echt * 1.15 + (h.saat % 7) * 0.13) % 1;
-        if (nah > 0 && takt < 0.05) state.blitz = Math.max(state.blitz, nah * 0.7);
+    const unten = state.schritt === "schirm" || state.schritt === "abfang" || state.schritt === "auf";
+    if (sp?.boe && unten && j.z < BOE_BIS + 12 && !ruhig()) {
+      state.boeTakt = (state.boeTakt || 0) + dt;
+      while (state.boeTakt > 0.06) {
+        state.boeTakt -= 0.06;
+        const a = Math.random() * Math.PI * 2;
+        const r = 2 + Math.random() * 5;
+        const hoch = sp.boe < 0;
+        teil({
+          art: "blatt", x: j.x + Math.cos(a) * r, y: j.y + Math.sin(a) * r, z: hoch ? 0.3 + Math.random() * 2 : j.z + 2 + Math.random() * 4,
+          vx: -Math.sin(a) * 2.5, vy: Math.cos(a) * 2.5, vz: hoch ? 4 + Math.random() * 2 : -(8 + Math.random() * 4),
+          r: 0.2, farbe: hoch ? ["#d8c27a", "#a8c76a", "#e3a64e"][Math.floor(Math.random() * 3)] : "rgba(220, 235, 255, 0.9)",
+          leben: 1.1, max: 1.1, dreh: Math.random() * 6, schweben: false, schwer: false, frei: true,
+        });
       }
     }
     // Fahrtwind: Luft, an der er vorbeifällt.
     for (const s of state.striche) {
-      s.x += (state.wind.x - (state.schritt === "schirm" ? j.vx : 0)) * dt * 0.3;
+      s.x += (state.wind.x - (unten ? j.vx : 0)) * dt * 0.3;
       if (s.z > kam.z - 1.5 || s.z < j.z - 50 || Math.abs(s.x - j.x) > 18) {
         s.x = j.x + (Math.random() - 0.5) * 26;
         s.y = j.y + (Math.random() - 0.5) * 30;
@@ -4088,7 +3822,8 @@
     }
     for (let i = state.teile.length - 1; i >= 0; i -= 1) {
       const t = state.teile[i];
-      if (t.schwer) t.vz -= 14 * dt;
+      if (t.frei) { /* fliegt, wie geworfen */ }
+      else if (t.schwer) t.vz -= 14 * dt;
       else if (t.schweben) { t.vz = Math.max(t.vz - 4 * dt, -1.6); t.vx += Math.sin(t.leben * 5) * 3 * dt; }
       else t.vz -= 1.5 * dt;
       t.vx *= 1 - 1.4 * dt;
@@ -4110,41 +3845,62 @@
     }
   }
 
+  // Die Tipps, die noch kommen: ihre Spielzeit (state.uhrT). Ein Tipp
+  // zwischen zwei Bildern gilt in dem Rechenschritt, in den seine Zeit fällt.
+  const eingaben = [];
+
   function takt(dt) {
     state.echt += dt;
     if (state.lupe > 0) {
       state.lupe -= dt;
       dt *= 0.3;
     }
+    eingabeUhr.faktor = state.lupe > 0 ? 0.3 : 1;
     state.zeit += dt;
     if (state.phase === "zuschauen") {
       zuschauenTakt(dt);
     } else {
       state.rest += dt;
       while (state.rest > TAKT * 0.999) {
+        while (eingaben.length && eingaben[0] <= state.uhrT + TAKT * 0.5) {
+          eingaben.shift();
+          state.aktion = true;
+        }
         schrittRechnen(TAKT);
+        state.uhrT += TAKT;
         state.rest -= TAKT;
       }
     }
     effekteTakt(dt);
     kameraFolgt(dt);
     klangTakt();
-    const bald = state.phase === "spiel" && state.sp && ((state.schritt === "frei" && state.j.z < state.sp.hMin + 2.5 * state.sp.tau)
-      || (state.schritt === "schirm" && !state.flare && state.j.z < FLARE_BAND.butter[1] + 14));
-    if (knoepfe && bald !== wischBald) {
-      wischBald = bald;
-      knoepfe.querySelector(".fs-wisch")?.classList.toggle("ist-bald", bald);
+    const sp = state.sp;
+    const bald = state.phase === "spiel" && sp && ((state.schritt === "frei" && state.ts > T_RUHE && (state.j.z - sp.hMin) / sp.vMin < RING_VOR)
+      || (state.schritt === "schirm" && state.j.z < Z_ABFANG + RING_VOR * sp.vs));
+    const was = state.schritt === "schirm" || state.schritt === "auf" || state.schritt === "abfang" ? "Abfangen" : "Schirm";
+    if (knoepfe && (bald !== hinweisBald || was !== hinweisWas)) {
+      hinweisBald = bald;
+      hinweisWas = was;
+      const k = knoepfe.querySelector(".fs-wisch");
+      k?.classList.toggle("ist-bald", bald);
+      const tx = k?.querySelector(".fs-wisch-text");
+      if (tx) tx.textContent = was;
     }
-    if (state.phase === "spiel" && state.sp) {
-      gegner?.takt(state.punkte, { a: Math.round((state.j.x - state.sp.x0) * 10), b: Math.round(Math.max(0, state.j.z) * 10), c: cKodieren() });
+    if (state.phase === "spiel" && sp) {
+      gegner?.takt(state.punkte, { a: Math.round((state.j.x - sp.x0) * 10), b: Math.round(Math.max(0, state.j.z) * 10), c: cKodieren() });
     }
   }
+
+  // Die echte Zeit des letzten Bildes und wie schnell die Spielzeit läuft –
+  // damit ein Tipp zu seiner Zeit gilt (spielzeit).
+  const eingabeUhr = { echt: 0, faktor: 1 };
 
   function loop(now) {
     frame = window.requestAnimationFrame(loop);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     uhr = now / 1000;
+    eingabeUhr.echt = now;
     messen();
     if (!angehalten) takt(dt);
     const t0 = performance.now();
@@ -4158,98 +3914,44 @@
     leistung.kacheln += performance.now() - t1;
   }
   let ersteBilder = 0;
-  let wischBald = false;
+  let hinweisBald = false;
+  let hinweisWas = "Schirm";
   // Für das Standbild der Startseite: die Welt bleibt stehen, gemalt wird weiter.
   let angehalten = false;
-
   // ---------------------------------------------------------------------------
   // Zuschauen
   // ---------------------------------------------------------------------------
   // Eine aufgezeichnete Runde mit ihrem eigenen Plan: Der Zufall hält die
   // Saat (geist.js, zuschauer), startRun würfelt damit dieselben Sprünge, und
   // der Springer steht Bild für Bild dort, wo er damals war. Aus c kommen
-  // Sprung und Teil des Sprungs: Damit beginnt jeder Sprung zur selben Zeit,
-  // der Schirm geht auf, er landet – mit allem, was dazugehört. Was Ziehen
-  // und Landen brachten, steht kurz danach in den Punkten.
-  //
-  // Was das Zuschauen weiss: die Punkte vor diesem Sprung, was das Ziehen
-  // brachte und ob er an der Reserve schon unten ist.
-  const schau = { vorSprung: 0, zug: 0, unten: false };
+  // Sprung, Teil des Sprungs und wie der letzte Moment ausging (Klasse und
+  // Punkte): Damit beginnt jeder Sprung zur selben Zeit, der Schirm geht
+  // auf, er fängt ab und landet – mit allem, was dazugehört.
+  const schau = { unten: false };
+  const ZUG_NAME = Object.fromEntries(Object.entries(ZUG_KLASSE).map(([k, v]) => [v, k]));
+  const ABFANG_NAME = Object.fromEntries(Object.entries(ABFANG_KLASSE).map(([k, v]) => [v, k]));
 
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
     startRun();
     state.phase = "zuschauen";
-    schau.vorSprung = 0;
-    schau.zug = 0;
     schau.unten = false;
     shell.setPhase("play");
     zuschauer.los();
   }
 
-  // Was die Landung brachte, ist Ring und Abfangen zusammen (höchstens so
-  // viel abgezogen, wie das Ziehen brachte). Beides einzeln steht nicht in
-  // der Aufzeichnung: Es gilt der Ring, der am besten zum Ort passt, an dem
-  // er aufsetzte. Geht es so nicht auf, bleibt der Ort – und wie schnell er
-  // sank.
-  function landungLesen(dazu, ringOrt, vz) {
-    const ringe = [50, 25, 10, 0].sort((p, q) => Math.abs(p - ringOrt) - Math.abs(q - ringOrt));
-    for (const ring of ringe) {
-      for (const flare of [25, 10, -10]) {
-        if (Math.max(-schau.zug, ring + flare) === dazu) return { ring, flare };
-      }
-    }
-    return { ring: ringOrt, flare: vz < WEICH ? 25 : vz < HART ? 10 : -10 };
-  }
-
-  // Woran die Reserve aufging: an einem Hindernis, so wie kollision() sucht
-  // (mit etwas Spiel: Die Aufzeichnung ist eine Probe später) – sonst im
-  // freien Fall zu tief: Wer nicht zieht, bei dem geht sie genau dort auf,
-  // wo er unter hMin - 10 fällt; wer zu tief zieht, irgendwo darüber. Wo
-  // das war, steht zwischen der letzten Probe davor und der ersten danach.
-  const PROBE_MS = window.LernappGeist?.TAKT_MS || 33;
-  function reserveGrund(alt, ms) {
-    const j = state.j;
-    const sp = state.sp;
-    const rJ = lerp(R_FREI, R_SCHIRM, clamp(j.auf, 0, 1));
-    const oben = j.auf > 0.4 ? 3 : 0;
-    let bester = null;
-    for (const h of sp.hindernisse) {
-      if (h.getroffen) continue;
-      const lage = hindernisLage(h, state.ts);
-      if (j.z + oben < lage.z - h.dz - 2 || j.z > lage.z + h.dz + 2) continue;
-      const weit = Math.abs(j.x - lage.x) - h.r - rJ;
-      if (weit < 1.5 && (!bester || weit < bester.weit)) bester = { h, weit };
-    }
-    if (bester) return bester.h;
-    if (alt !== "frei") return null;
-    const lauf = zuschauer.lauf;
-    const reserve = TEILE.indexOf("reserve");
-    const teilBei = (t) => cLesen(Math.round(lauf.ort(t).c || 0)).teil;
-    let t = Math.round(ms / PROBE_MS) * PROBE_MS;
-    if (teilBei(t) !== reserve) t += PROBE_MS;
-    for (let i = 0; i < 12 && t > 0 && teilBei(t - PROBE_MS) === reserve; i += 1) t -= PROBE_MS;
-    const zDavor = lauf.ort(t - PROBE_MS).b / 10;
-    const zDanach = lauf.ort(t).b / 10;
-    const grenze = sp.hMin - 10;
-    return zDavor >= grenze - 0.3 && zDanach <= grenze + 0.6 ? "Nicht gezogen!" : "Zu tief gezogen!";
-  }
-
   function zuschauenTakt(dt) {
     const s = zuschauer.stand();
     if (!s) return;
-    const lauf = zuschauer.lauf;
     const lage = cLesen(Math.round(s.c || 0));
     const n = Math.max(1, lage.sprung || 1);
     if (n !== state.sprung) {
       sprungBeginnen(n, n === 1);
-      schau.vorSprung = Math.max(0, Math.floor(s.punkte));
-      schau.zug = 0;
       schau.unten = false;
     }
     const j = state.j;
     const sp = state.sp;
-    const neu = TEILE[lage.teil === 9 ? 3 : lage.teil] || "flugzeug";
+    const neu = TEILE[lage.teil] || "flugzeug";
     state.t += dt;
     if (state.schritt !== "flugzeug") state.ts += dt;
     if (state.flugzeug) {
@@ -4262,55 +3964,47 @@
       j.vx = (s.va || 0) / 10;
       j.vz = Math.max(0, -(s.vb || 0) / 10);
     }
-    // Was der Sprung bisher brachte, und kurz danach.
-    const nachher = Math.max(0, Math.floor(lauf.wert(s.t + 300)) - schau.vorSprung);
     if (neu !== state.schritt) {
-      const alt = state.schritt;
       state.schritt = neu;
       state.t = 0;
       if (neu === "frei") {
         state.ts = 0;
         if (state.flugzeug) state.flugzeug.vy = -45;
         j.auf = 0;
-        if (n === 1) state.banner = { titel: "Sprung 1", unter: `${ORTSNAME[sp.art]} · mindestens ${sp.hMin} m`, leben: 2.1, max: 2.1 };
+        if (n === 1) state.banner = bannerFuer(sp);
       }
       if (neu === "auf") {
         j.auf = 0;
-        schau.zug = nachher;
-        oeffnenZeigen(schau.zug);
+        const klasse = ZUG_NAME[lage.klasse] || "gut";
+        if (klasse === "perfekt") state.kette += 1;
+        else state.kette = 0;
+        state.zug = { z: j.z, tRest: 0, klasse, punkte: lage.punkte };
+        oeffnenZeigen(state.zug);
       }
-      if (neu === "schirm") { j.auf = 1; state.tSchirm = 0; state.hSkala = Math.ceil(Math.max(1, s.b / 10) / 10) * 10; }
+      if (neu === "schirm") { j.auf = 1; state.tSchirm = 0; state.hSkala = Math.max(30, Math.ceil(Math.max(1, s.b / 10) / 10) * 10); }
+      if (neu === "abfang") {
+        j.auf = 1;
+        state.flare = { t0: state.tSchirm, z0: j.z, v0: Math.max(1, j.vz), klasse: ABFANG_NAME[lage.klasse] || "weich" };
+      }
       if (neu === "gelandet") {
-        const dx = j.x - zielXJetzt();
-        const a = Math.abs(dx);
-        const ringOrt = a <= sp.r50 ? 50 : a <= sp.r25 ? 25 : a <= sp.r10 ? 10 : 0;
-        const { ring, flare } = landungLesen(nachher - schau.zug, ringOrt, Math.abs(s.vb || 0) / 10);
-        state.landung = { dx, ring, flare };
+        const klasse = ABFANG_NAME[lage.klasse] === "butter" ? "butter" : "weich";
+        if (klasse === "butter") state.kette += 1;
+        else state.kette = 0;
+        state.landung = { klasse, punkte: lage.punkte, dx: j.x - zielXJetzt() };
         j.z = 0;
-        landungZeigen(ring, flare);
+        landungZeigen(state.landung);
       }
       if (FEHLER.has(neu)) {
-        let grund = neu === "platsch" ? "Ins Wasser!" : neu === "baum" ? "Im Baum gelandet!" : neu === "dach" ? "Auf dem Dach gelandet!" : "";
-        if (neu === "reserve") {
-          const was = reserveGrund(alt, s.t);
-          if (was && typeof was === "object") {
-            // Getroffen: wie treffer(), ohne dass die Runde dort etwas zählt.
-            was.getroffen = true;
-            if (was.art === "voegel") federn(j.x, j.y, j.z, 18);
-            j.trudelW = (Math.random() < 0.5 ? -1 : 1) * 9;
-            grund = TREFFER_GRUND[was.art];
-          } else grund = was || "Getroffen!";
-          state.grund = grund;
-        }
+        const klasse = ABFANG_NAME[lage.klasse] || "nicht";
+        state.grund = neu === "reserve" ? "Zu spät gezogen!" : HART_GRUND[klasse] || HART_GRUND.nicht;
+        if (neu === "hart") { j.z = 0; state.landung = { klasse, punkte: 0, dx: j.x - zielXJetzt() }; }
+        else j.trudelW = (Math.random() < 0.5 ? -1 : 1) * 4;
         j.auf = neu === "reserve" ? 0 : 1;
-        fehlerZeigen(neu, grund);
+        fehlerZeigen(neu, state.grund);
       }
     }
     if (neu === "auf") j.auf = clamp(j.auf + dt / T_AUF, 0, 1);
-    if (neu === "schirm") {
-      state.tSchirm += dt;
-      if (lage.teil === 9 && !state.flare) state.flare = { t0: state.tSchirm, v0: V_SINK };
-    }
+    if (neu === "schirm" || neu === "abfang") state.tSchirm += dt;
     if (neu === "reserve") {
       j.reserve = clamp(j.reserve + dt / 0.5, 0, 1);
       j.trudelW = (j.trudelW || 0) * Math.exp(-dt / 0.8);
@@ -4326,9 +4020,12 @@
       j.x = state.flugzeug.x + 1.15;
       j.y = state.flugzeug.y + 1.75;
     }
-    if (neu === "frei") j.w = lage.winkel;
-    else j.neig = clamp(lage.winkel * 2, -1, 1);
-    if (neu === "schirm" || neu === "auf") windLage();
+    if (neu === "frei") j.w = Math.sin(state.zeit * 1.3) * 0.05;
+    else if (neu === "auf" || neu === "schirm" || neu === "abfang") {
+      j.neig += (clamp(j.vx / 6, -1, 1) - j.neig) * (1 - Math.exp(-dt / 0.25));
+      j.w = j.neig * 0.5;
+      windLage();
+    }
     const punkte = Math.max(0, Math.floor(s.punkte));
     if (punkte !== state.punkte) {
       state.punkte = punkte;
@@ -4336,64 +4033,32 @@
     }
     zuschauer.weiter?.();
   }
-
   // ---------------------------------------------------------------------------
   // Eingabe
   // ---------------------------------------------------------------------------
-  // Die linke Hälfte des Bildes lenkt nach links, die rechte nach rechts –
-  // jeder Finger für sich, der letzte gilt. Wer einen Finger rasch nach oben
-  // wischt, zieht (oder fängt ab); dieser Finger lenkt dann nicht mehr.
-  const WISCH_PX = 26;
-  const WISCH_MS = 450;
-  const finger = [];
-
-  function lenkeNeu() {
-    const aktiv = finger.filter((f) => !f.wisch);
-    state.lenkung = aktiv.length ? aktiv[aktiv.length - 1].r : 0;
-    knoepfe?.querySelector(".fs-knopf-l")?.classList.toggle("ist-an", state.lenkung < 0);
-    knoepfe?.querySelector(".fs-knopf-r")?.classList.toggle("ist-an", state.lenkung > 0);
+  // Ein Tipp irgendwo aufs Bild (oder eine Taste) – zu seiner Zeit: Der
+  // Zeitstempel des Ereignisses sagt, wie lange nach dem letzten Bild er kam,
+  // und so viel Spielzeit später gilt er (abzüglich VERZUG für Bild und
+  // Finger). Ohne Zeitstempel (Prüfskripte) gilt er im nächsten Rechenschritt.
+  function spielzeit(event) {
+    const jetzt = state.uhrT + state.rest;
+    let ms = Number(event?.timeStamp);
+    if (!event || !frame || !Number.isFinite(ms) || ms <= 0) return jetzt;
+    if (Math.abs(ms - performance.now()) > 250) ms = performance.now();
+    return Math.max(0, jetzt + (clamp(ms - eingabeUhr.echt, -60, 120) / 1000) * eingabeUhr.faktor - VERZUG);
   }
 
-  function fingerAuf(id, r, x = 0, y = 0) {
-    const da = finger.findIndex((f) => f.id === id);
-    if (da >= 0) finger.splice(da, 1);
-    finger.push({ id, r, x0: x, y0: y, t0: performance.now(), wisch: false });
-    lenkeNeu();
-    if (state.phase === "bereit" && !shell.live) losGehts();
-  }
-
-  function fingerWeg(id) {
-    const da = finger.findIndex((f) => f.id === id);
-    if (da < 0) return;
-    finger.splice(da, 1);
-    lenkeNeu();
-  }
-
-  function alleWeg() {
-    finger.length = 0;
-    lenkeNeu();
-  }
-
-  // Der Wisch: ziehen im Fall, abfangen unter dem Schirm.
-  function aktion() {
+  function aktion(event = null) {
     if (state.phase === "bereit") { if (!shell.live) losGehts(); return; }
     if (state.phase !== "spiel") return;
-    state.aktion = true;
+    eingaben.push(spielzeit(event));
+    eingaben.sort((a, b) => a - b);
     const w = knoepfe?.querySelector(".fs-wisch");
     if (w) {
       w.classList.remove("ist-an");
       void w.offsetWidth;
       w.classList.add("ist-an");
     }
-  }
-
-  // Für die Prüfskripte und die Vorführung: lenken wie mit einem Finger –
-  // -1 links, 1 rechts, 0 loslassen.
-  function lenke(r) {
-    finger.length = 0;
-    if (r) finger.push({ id: "auto", r: Math.sign(r), x0: 0, y0: 0, t0: 0, wisch: false });
-    lenkeNeu();
-    if (r && state.phase === "bereit" && !shell.live) losGehts();
   }
 
   // Die Runde beginnt: mit der ersten Eingabe – oder im Live-Modus zum
@@ -4405,13 +4070,12 @@
     gegner?.los();
     absprung();
   }
-
   // ---------------------------------------------------------------------------
   // Ablauf
   // ---------------------------------------------------------------------------
   const promptText = () => (window.matchMedia?.("(pointer: coarse)")?.matches
-    ? "Halten: lenken – wisch hoch: Schirm auf!"
-    : "← → lenken – Leertaste: Schirm auf!");
+    ? "Tippen: Schirm auf – so spät wie möglich. Tippen: abfangen – kurz vor dem Boden."
+    : "Leertaste: Schirm auf – so spät wie möglich. Leertaste: abfangen – kurz vor dem Boden.");
 
   function startRun() {
     clearStep();
@@ -4425,6 +4089,8 @@
     state.plan = { spruenge: [] };
     state.punkte = 0;
     state.serie = [];
+    state.kette = 0;
+    state.perfekte = 0;
     state.grund = "";
     state.teile = [];
     state.schriften = [];
@@ -4436,10 +4102,10 @@
     state.zeit = 0;
     state.echt = 0;
     state.rest = 0;
+    state.uhrT = 0;
     state.jubel = -9;
-    state.lenkung = 0;
     state.aktion = false;
-    finger.length = 0;
+    eingaben.length = 0;
     shell.setCount(0);
     gegner?.runde();
 
@@ -4453,7 +4119,8 @@
     sprungBeginnen(1, true);
     ersteBilder = 3;
     angehalten = false;
-    wischBald = false;
+    hinweisBald = false;
+    hinweisWas = "";
 
     last = performance.now();
     frame = window.requestAnimationFrame(loop);
@@ -4481,7 +4148,7 @@
     if (state.phase === "ende" || state.phase === "zuschauen") return;
     state.phase = "ende";
     klangAus();
-    alleWeg();
+    eingaben.length = 0;
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
     const vorher = Number(store.read()?.scores?.[0]) || 0;
@@ -4496,7 +4163,11 @@
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : [`${n} ${n === 1 ? "Landung" : "Landungen"}`, grund, best].filter(Boolean).join(" · "),
+      detail: rekord ? "Neuer Rekord!" : [
+        `${n} ${n === 1 ? "Landung" : "Landungen"}`,
+        state.perfekte ? `${state.perfekte} perfekt` : "",
+        grund, best,
+      ].filter(Boolean).join(" · "),
       geist,
     });
     if (rekord) host.querySelector(".cm-result-detail")?.classList.add("fs-rekord");
@@ -4517,71 +4188,49 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "skyDive", fassung: "t1", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "skyDive", fassung: "t2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "skyDive", host, art: "tempo", alle: true, zufall }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "skyDive", fassung: "t2", host, art: "tempo", alle: true, zufall }) || null;
   }
 
   baueMuster();
   startRun();
   zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
 
+  // Ein Tipp irgendwo aufs Bild – ausser auf Knöpfe und Links.
   host.addEventListener("pointerdown", (event) => {
     if (event.target.closest("button, a, input")) return;
-    const rahmen = (feld || host).getBoundingClientRect();
-    fingerAuf(event.pointerId, event.clientX < rahmen.left + rahmen.width / 2 ? -1 : 1, event.clientX, event.clientY);
+    if (event.button !== undefined && event.button > 0) return;
+    aktion(event);
   });
-  window.addEventListener("pointermove", (event) => {
-    const f = finger.find((q) => q.id === event.pointerId);
-    if (!f || f.wisch) return;
-    const hoch = f.y0 - event.clientY;
-    if (hoch > WISCH_PX && hoch > Math.abs(event.clientX - f.x0) * 1.2 && performance.now() - f.t0 < WISCH_MS) {
-      f.wisch = true;
-      lenkeNeu();
-      aktion();
-    }
-  });
-  window.addEventListener("pointerup", (event) => fingerWeg(event.pointerId));
-  window.addEventListener("pointercancel", (event) => fingerWeg(event.pointerId));
-  // Wer das Fenster verlässt, nimmt auch die Finger vom Bild.
-  window.addEventListener("blur", alleWeg);
 
-  // Pfeil links oder A, Pfeil rechts oder D lenken. Leertaste, ↑, W oder
-  // Enter ziehen (und fangen ab). Steht der Fokus auf einem Knopf, gilt die
-  // Taste dem Knopf.
-  const seiteDerTaste = (event) => {
-    if (event.key === "ArrowLeft" || event.code === "KeyA") return -1;
-    if (event.key === "ArrowRight" || event.code === "KeyD") return 1;
-    return 0;
-  };
-  const istAktion = (event) => event.key === " " || event.key === "ArrowUp" || event.key === "Enter" || event.code === "KeyW";
+  // Leertaste, Enter, ↑ oder W: derselbe Tipp. Steht der Fokus auf einem
+  // Knopf, gilt die Taste dem Knopf.
+  const istAktion = (event) => event.key === " " || event.key === "ArrowUp" || event.key === "Enter" || event.code === "KeyW"
+    || event.key === "ArrowDown" || event.code === "KeyS";
   document.addEventListener("keydown", (event) => {
-    const r = seiteDerTaste(event);
-    const los = istAktion(event);
-    if (!r && !los) return;
+    if (!istAktion(event)) return;
     if (document.activeElement?.tagName === "BUTTON") return;
     event.preventDefault();
     if (event.repeat) return;
-    if (r) fingerAuf(r < 0 ? "taste-l" : "taste-r", r);
-    else aktion();
-  });
-  document.addEventListener("keyup", (event) => {
-    const r = seiteDerTaste(event);
-    if (r) fingerWeg(r < 0 ? "taste-l" : "taste-r");
+    aktion(event);
   });
 
   window.addEventListener("resize", messen);
   window.addEventListener("orientationchange", messen);
   window.addEventListener("pagehide", () => { clearStep(); stopLoop(); });
 
-  // Für die Prüfskripte. lenke(r) lenkt wie ein Finger (-1, 0, 1), wisch()
-  // zieht oder fängt ab, takt(dt) rechnet weiter. springer ist der Springer
-  // (x, y, z, vx, vz, auf), sprungDaten(n) der Plan eines Sprungs.
+  // Für die Prüfskripte und die Vorführung. wisch() tippt (im nächsten
+  // Rechenschritt), takt(dt) rechnet weiter. springer ist der Springer
+  // (x, y, z, vz, auf), sprungDaten(n) der Plan eines Sprungs; zugBand und
+  // abfangBand sagen, wo die zwei Momente liegen.
   window.LernappFallschirm = {
-    H_AB, TAKT, R_FREI, R_SCHIRM, V_QUER, V_QUER_FREI, TAU_QUER_FREI, WIND_FREI, V_ABSPRUNG, V_SINK, FLARE_BAND, HINDERNIS, WELT,
-    state, view, kam, takt, lenke, wisch: aktion, losGehts, weltText, planBis, sprungDaten,
-    untergrund, zielX: zielXJetzt, hindernisLage, tFall, vFallBei, hMinBei, windHoehe, sinkBei, flareSinken,
+    H_AB, TAKT, G_FALL, V_ABSPRUNG, T_AUF, TAU_AUF, T_RUHE, T_INTRO, T_GELANDET, Z_ABFANG, PERFEKT_TEIL, ZU_FRUEH,
+    BOE_FAKTOR, BOE_BIS, RING_VOR, WELT,
+    state, view, kam, takt, wisch: () => aktion(null), losGehts, weltText, planBis, sprungDaten,
+    untergrund, zielX: zielXJetzt, tFall, vFall, vFallBei, vSinkBei, hMinBei, perfektZugBei, abfangBei,
+    sinkBei, abfangSinken, zugBand, abfangBand,
     kacheln: () => kacheln.size,
     anhalten: (an = true) => { angehalten = Boolean(an); },
     leistung,

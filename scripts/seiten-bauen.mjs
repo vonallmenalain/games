@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-11-30-5";
+export const FASSUNG = "2026-11-30-6";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -194,7 +194,7 @@ export const SPIELE = [
   {
     seite: "fallschirm", spiel: "skyDive", page: "skydive", js: "fallschirm.js",
     titel: "Fallschirm", buehne: { id: "fs-stage", klasse: "cm-stage fs-stage" },
-    text: "Fallschirm: Halten lenkt, ein Wisch nach oben zieht den Schirm – so spät wie möglich, und lande mitten im Ziel.",
+    text: "Fallschirm: ein Tipp zieht den Schirm, so spät wie möglich – ein Tipp fängt die Landung ab.",
     baut: "der Himmel mit dem Springer",
   },
   {
