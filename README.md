@@ -3762,6 +3762,139 @@ an die Decke. Die Luft wird von gut 120 ms an enger (nie unter 12 ms), die
 Strömung schneller; die Tafel erscheint; ein angeschauter Lauf zeigt dasselbe
 Riff, den Fisch nie im Fels und dieselbe Zahl.
 
+### Schneeball (November 2026)
+
+**Schneeball** (`schneeball.js`, `snowBall`) – ein verschneiter Hang über
+einem Bergdorf, am Nachmittag, von oben gesehen. Oben liegt ein Schneeball,
+und der Hang zieht ihn hinunter. Ein Geschwister der Seifenblase: Man
+berührt ihn nie. **Ein Tipp irgendwo aufs Bild stösst den Schneeball vom
+Finger weg** – umso stärker, je näher man tippt (`stossBei`: dicht am Rand
+240 cm/s, 40 cm weiter halb so viel, ab 290 cm vom Rand nichts). Links von
+ihm getippt rollt er nach rechts, hinter ihm schneller, vor ihm getippt
+bremst er. Wer ihn selbst trifft (näher als 0,85 seines Halbmessers an der
+Mitte), zerdrückt ihn; wer an etwas stösst, dem zerfällt er. Gezählt werden
+die Meter.
+
+**Das Eigene: Er wächst.** Mit jedem Meter nimmt er Schnee auf
+(`radiusBei`): 22 cm Halbmesser am Start, 34 nach 50 m, 50 nach 150 m, 60
+nach 300 m, nie über 66. Grösser heisst schwerer (`masseBei`, linear im
+Halbmesser): Derselbe Tipp schiebt ihn weniger, und quer behält er seinen
+Schwung länger (`tauQBei`: ein Stoss klingt am Start in 1,1 s auf ein
+Drittel ab, beim grossen Ball erst in 2,3 s) – man muss ihn auch wieder
+abfangen. Die Lücken zwischen Tannen, Zäunen und Häusern werden für ihn
+enger, sichtbar mit jedem Meter.
+
+**Die Physik** (`physik`): Längs zieht ihn der Hang zu dessen Tempo
+(`vNatBei`, in 1,5 s), und der Hang trägt ihn 1,18-mal so schnell wie den
+Zeitplan (`vRef`: 180 cm/s am Start, gegen 560). Quer bremst nur der Schnee.
+**Hinter ihm folgt eine Lawine** dem Zeitplan (`lawineY`, anfangs gut sechs
+Meter dahinter, bald zweieinhalb): Wer zu viel bremst oder zurückstösst, den
+holt sie ein. Hochkant liegt der Ball in der Mitte des Bilds – man sieht sie
+kommen; ist sie noch darüber, kündigt sie sich als Pulverdunst am oberen
+Rand an, das Bild bebt und das Grollen wird lauter.
+
+**Der Hang** entsteht aus dem Zufall und hängt nur an der Saat, die Runde nur
+an Spielzeit, Saat und den Tipps (Zeit und Ort in der Welt). Je Abschnitt
+zieht er alle Zahlen auf einmal (`wegWeiter`) – so ist die Welt dieselbe, wie
+weit voraus auch gebaut wird. Zuerst der **Weg**: Abschnitt um Abschnitt (im
+Plan je 2,4 s) ein weicher Schwung von einer Seite zur anderen, so weit und
+so eng, wie ein Ball dieser Grösse bei diesem Tempo noch zu lenken ist (quer
+höchstens 200 cm/s, umgelenkt höchstens 260 cm/s², beides durch die Masse).
+Dann um ihn herum, was steht (`hindernisseBauen`): Um den Weg bleibt ein
+Schlauch aus Ball und **Luft** frei (`schlauchFrei`, `luftBei`: je Seite
+150 cm am Start, 100 nach 10 s, 58 nach 20 s, 24 nach 40 s, nie unter 10).
+Drei Sorten je Abschnitt:
+
+- **Riegel** – steht dort, wo der Weg herkam: Wer geradeaus rollt, trifft
+  ihn. Nach dem Einstieg in jedem Schwung, der weit genug ist.
+- **Zange** – knapp aussen hinter der Kurve: Wer zu weit hinüberschiesst,
+  trifft sie. Anfangs an vier von zehn Abschnitten, später an neun.
+- **Füllung** – gern nahe am Weg, mit der Zeit dichter (5 bis 13 je fünf
+  Meter Hang).
+
+Was steht, kommt nach der Gegend: auf der Alp Tannen, Felsen, Zäune,
+Heustadel; im Wald über dem Dorf (ab 90 m) dichte Tannen, Holzstapel; im
+Dorf (ab 170 m) Chalets, Brunnen, Laternen, Schlitten, Schneemänner.
+Hinter dem Waldrand (`randBei`, weich wogend) ist kein Durchkommen. Die
+ersten zwei Abschnitte sind der **Einstieg**: geradeaus, nichts in der Nähe
+des Wegs. Jeder achte Abschnitt ist besonders, im festen Wechsel und einen
+Abschnitt vorher angesagt: der 8., 24., 40. ein **Bach** quer über den Hang
+mit einer Brücke, innen so breit wie der Ball plus die Luft (Wasser und
+Geländer sind Formen wie alle anderen); der 16., 32., 48. ein **Steilhang**,
+der ihn 1,4-mal so schnell trägt – mit mehr Luft und halb so weiten
+Schwüngen. Wer an etwas um weniger als 12 cm vorbeirollt, bekommt
+«Haarscharf!» (in Folge «Haarscharf ×3»).
+
+Nachgebildete Spieler (der Autopilot `pilot`: 0,15 s Verzug, höchstens alle
+0,22 s ein Tipp, nicht näher als 40 cm am Rand des Balls, die Tipp-Orte
+normalverteilt gestreut, je 20 Läufe; hochkant auf dem iPhone sind 10 cm
+gut 6 Bildpunkte):
+
+| Streuung | Median Zeit | Meter |
+|---|---|---|
+| ohne | 77 s | 286 |
+| ±10 cm | 76 s | 285 |
+| ±15 cm | 75 s | 274 |
+| ±22 cm | 53 s | 173 |
+| ±30 cm | 19 s | 47 |
+| ±40 cm | 9 s | 19 |
+| ±50 cm | 7 s | 13 |
+
+Wer grob tippt, trifft bald den Ball selbst; wer genau tippt, kommt weit –
+bis der Ball so schwer und so schnell ist, dass ihn auch der genaue nur noch
+mit Mühe lenkt (gut 75 s). Der Autopilot ohne Verzug und ohne Abstand kommt
+über 110 s. Was die Nachbildung nicht kennt – den Weg, den nur sie kennt,
+eine Kurve zu spät gesehen –, macht es für Menschen schwerer.
+
+**Sicht**: Voraus sieht man auf jedem Gerät 6,5 m (`VORNE`), quer
+mindestens 3 m je Seite, zurück mindestens 1,7 m (`messen`); der Ball liegt
+so, dass die 6,5 m genau bis an den unteren Rand reichen. Hochkant bleibt
+dahinter viel Hang, quer liegt er weit oben.
+
+**Das Bild**: Die Sonne steht tief im Westen, alles wirft lange Schatten nach
+rechts unten (`SONNE`). Mit dem Weg wird es Abend, und jede Stimmung wird
+angesagt: Nachmittag, **Alpenglühen** ab 50 m (rosa Schnee, violette
+Schatten), Blaue Stunde ab 110 m (die Laternen und Fenster gehen an, Flocken
+fallen), Sternennacht ab 180 m. Tannen von oben mit Schnee in Streifen auf
+den Ästen, Felsen mit Schneekappe, Heustadel und Chalets mit verschneitem
+Dach, Wächten, Eiszapfen, einem Stück Holzwand davor (mit Fensterläden,
+Licht und Kranz) und Rauch aus dem Kamin, Dorfbrunnen mit Eis, Schneemänner,
+Hasenspuren, im Steilhang Rillen. Der Ball rollt sichtbar ab (eine Textur
+aus Klumpen, die mit ihm wandert, darüber Licht und Rundung, nachts in der
+Farbe des Schnees), staucht sich bei jedem Stoss, spritzt Schnee zur Seite
+und zieht eine Rinne, die mit ihm breiter wird. Die Lawine ist eine Wand aus
+wälzenden Pulverwolken. Beim ersten Start formt sich der Ball erst.
+
+Was steht, ist einmal gemalt und wird nur noch aufgelegt (`sprite`, je Art,
+Grösse und Stimmung), der Schnee ist eine Kachel je Stimmung (`kachel`, im
+Übergang zwei übereinander); was die Lawine schon zudeckt, wird nicht
+gemalt. Gemessen mit Rastern auf dem Prozessor (Median je Bild): iPhone
+hochkant und quer gut 5 ms, iPad (2,2 Mio. Bildpunkte) 4 bis 8 ms; die
+Schwankung zwischen Messungen ist gross.
+
+Die Gegner rollen als Schneebälle aus Licht mit (mit «+3 m» oder «−2 m»),
+und die besten Läufe lassen sich anschauen: Aufgezeichnet werden der Ort
+(`a` quer in Halben, `b` den Hang hinunter in cm) und in `c` die Stösse – wie
+viele (mal 1024), aus welcher Richtung der letzte kam (32 Stufen) und wie
+weit vom Rand der Finger war (in 9 cm) –, am Schluss negativ, woran er
+zerfallen ist (Fassung `t1`). Beim Zuschauen entsteht derselbe Hang, und
+jeder Stoss erscheint dort, wo der Finger war. Zehn Klänge, alle aus
+vorhandenen: das Rollen (lauter, je schneller), das Grollen der Lawine
+(lauter, je näher), der Stoss, Haarscharf, das Zerfallen, ein Platsch im
+Bach, die neue Stimmung, die Ansage, der Steilhang und die Brücke.
+
+Prüfung 4g55: Der Autopilot kommt über vier gewürfelte Hänge 90 Sekunden
+weit, und der Ball wächst dabei auf über einen Meter; im Einstieg steht
+nichts am Weg; der 8., 16., 24. und 32. Abschnitt sind Bach, Steilhang,
+Bach, Steilhang und werden angesagt; nachgebildete Spieler mit ±15 cm kommen
+im Median über 30 s, mit ±50 cm nicht; wer nichts tut, rollt nach 3 bis 14
+Sekunden in einen Riegel, wer nur von hinten stösst, bald auch, wer nur
+bremst, den holt die Lawine, wer den Ball trifft, zerdrückt ihn; er wächst,
+ein Stoss wirkt mit der Grösse schwächer, die Luft wird enger, der Plan
+schneller; die Tafel zeigt Meter, Grund und Grösse. Ein angeschauter Lauf
+(Fassung `t1`) zeigt denselben Hang, dieselben Stösse, dieselben Meter und
+dasselbe Zerfallen, und der Ball steckt dabei nie in einem Hindernis.
+
 ### Die Klänge
 
 Bis Oktober 2026 klangen die Spiele wie die Kinder-App (`kids.js`,

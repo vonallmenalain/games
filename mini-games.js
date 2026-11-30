@@ -121,6 +121,7 @@
     { id: "liftBoy", seite: "liftboy", page: "liftboy" },
     { id: "bellTower", seite: "glockenstuhl", page: "glockenstuhl" },
     { id: "pufferFish", seite: "kugelfisch", page: "kugelfisch" },
+    { id: "snowBall", seite: "schneeball", page: "schneeball" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -145,7 +146,7 @@
     ridgeRun: "2026-11-26", chimneySweep: "2026-11-26", roofRun: "2026-11-26", stampMill: "2026-11-26",
     beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
-    liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30",
+    liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30", snowBall: "2026-11-30",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -222,6 +223,8 @@
     bellTower: 1,
     // Kugelfisch: halten bläst ihn auf (er steigt, schreckt Räuber ab), loslassen macht ihn schlank (er sinkt).
     pufferFish: 1,
+    // Schneeball: ein Tipp stösst ihn vom Finger weg – und mit jedem Meter wird er grösser und schwerer.
+    snowBall: 1,
   };
   const TIERS = [1, 2, 3, 4, 5];
   // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
@@ -318,6 +321,10 @@
     // die Zahl der «Stachelschreck» (mal 128) und «Haarscharf» (mal 32768) – kugelfisch.js, ortC.
     // Die Zeit beim Zuschauen folgt der Strecke: Räuber beissen, wo sie damals bissen.
     pufferFish: { fassung: "t1" },
+    // Der Schneeball: a sein Ort quer (in Halben), b wie weit den Hang hinunter (cm), c die Stösse
+    // (wie viele, mal 1024) und woher der letzte kam (Richtung mal 32, Abstand vom Rand in 9 cm),
+    // am Schluss negativ, woran er zerfallen ist – schneeball.js, ARTEN.
+    snowBall: { fassung: "t1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
