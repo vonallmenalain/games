@@ -255,7 +255,7 @@
     wireLoop: { fassung: "t1" },
     keepyUppy: { fassung: "t1" },
     highDive: { fassung: "t2", winkel: true },
-    skyDive: { fassung: "t1", winkel: true },
+    skyDive: { fassung: "t2" },
     batEcho: { fassung: "t1", winkel: true },
     timeNinja: { fassung: "t1" },
     freeDive: { fassung: "t1", winkel: true },

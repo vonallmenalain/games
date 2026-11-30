@@ -288,15 +288,11 @@ läuft, und unter Wasser eine Schleppe aus Blasen – klein bei einem sauberen
 Sprung, breit beim Klatscher, mit einer Säule bei der Arschbombe.
 
 **Fallschirm** (`fallschirm.js`, `skyDive`) – Sprung um Sprung aus dem
-Flugzeug über einem Tal mit See, Fluss, Dorf und Wäldern, von oben gesehen:
-Der Boden kommt aus 900 m Höhe herauf. Wer links oder rechts aufs Bild hält,
-gleitet zur Seite, an Vogelschwärmen, Ballonen, Gewitterwolken und Seglern
-vorbei. Ein Wisch nach oben zieht den Schirm – je näher an der Mindesthöhe,
-desto mehr Punkte, darunter ist es zu spät. Unter dem Schirm geht es gegen
-Wind und Böen auf die Ringe (50/25/10), und kurz vor dem Boden fängt derselbe
-Wisch die Landung ab. Mit jedem Sprung fällt man schneller, die Ziele werden
-kleiner und rücken an Wasser, Wald und Dächer, fahren als Floss oder Boot,
-und es wird Abend und Nacht. Der erste Fehler beendet die Runde.
+Flugzeug über einem Tal mit See, Fluss, Dorf und Wäldern, von oben gesehen.
+Ein Tipp zieht den Schirm, so spät wie möglich, ein Tipp fängt die Landung
+ab. (Umgebaut Ende November 2026, siehe «Fallschirm: zwei Momente» unten;
+vorher wurde im freien Fall gelenkt, an Hindernissen vorbei und unter dem
+Schirm auf Ringe.)
 
 **Holzfäller** (`holzfaeller.js`, `lumberCut`) – Holzfäller-Show auf einer
 Waldlichtung zur goldenen Stunde. Baumstämme fliegen in hohem Bogen ins Bild
@@ -3961,6 +3957,136 @@ ein Stoss wirkt mit der Grösse schwächer, die Luft wird enger, der Plan
 schneller; die Tafel zeigt Meter, Grund und Grösse. Ein angeschauter Lauf
 (Fassung `t1`) zeigt denselben Hang, dieselben Stösse, dieselben Meter und
 dasselbe Zerfallen, und der Ball steckt dabei nie in einem Hindernis.
+
+### Fallschirm: zwei Momente (November 2026)
+
+**Fallschirm** (`fallschirm.js`, `skyDive`, Fassung `t2`) – Sprung um Sprung
+aus dem Flugzeug über dem Tal, von oben gesehen, aus einer Kamera, die mit dem
+Springer fällt. Eine Regel, ein Griff: **Ein Tipp zieht den Schirm – je
+später, desto mehr; ein Tipp kurz vor dem Boden fängt ab.** Getippt wird
+irgendwo aufs Bild (am Rechner Leertaste, Enter, ↑ oder W); gelenkt wird
+nicht, der Springer hält von selbst aufs Ziel, auch aufs fahrende Floss.
+Der erste Fehler beendet die Runde; gezählt werden Punkte.
+
+Umgebaut Ende November 2026. Vorher hatte ein Sprung vier Teile und mehrere
+Regeln: im freien Fall links und rechts gleiten, an Vogelschwärmen, Ballonen,
+Gewitterwolken, Schirmen und Seglern vorbei, ein Wisch nach oben zog, unter
+dem Schirm ging es gegen Wind und Böen auf Ringe (50/25/10), und derselbe
+Wisch fing ab. Jetzt bleiben die zwei Momente, die das Spiel ausmachten. Die
+Bestenliste zählt nach den alten Regeln – der Admin leert sie beim
+Veröffentlichen («Bestenliste leeren»); Läufe der Fassung `t1` werden nicht
+mehr abgespielt.
+
+**Moment 1 – Ziehen.** Unter der Mindesthöhe (`hMinBei`, 45 bis 50 m) ist es
+zu spät: Die Reserve geht von selbst auf, die Runde ist vorbei. Knapp darüber
+liegt die goldene Zone (`perfektZugBei`: 200 ms Fall beim ersten Sprung,
+120 ms beim dritten, 70 beim sechsten, 51 beim neunten, gegen 40): Dort
+gezogen ist «Perfekt» (`ZUG_PERFEKT`, 50 Punkte). Darüber gibt es weniger,
+je früher, desto weniger (`ZUG_GUT`, `ZUG_TAU`: alle 0,3 s gut ein Drittel),
+und wer mehr als `ZU_FRUEH` (2,5 s) zu früh zieht, bekommt nichts. Wie gierig
+man ist, entscheidet man selbst – das ist die Spannung des Ziehens. In der
+ersten knappen halben Sekunde nach dem Absprung zählt kein Tipp (`T_RUHE`).
+
+**Moment 2 – Abfangen.** Unter dem Schirm geht es rasch hinunter: hoch oben
+in der Steilspirale (`SPIRALE_AB`, `SPIRALE_DAZU`, `V_SPIRALE`), unten ruhig
+(`vSinkBei`, 11 bis 15 m/s). Das Band zum Abfangen liegt um `Z_ABFANG`
+(2,8 m) und ist so hoch wie der Weg in `abfangBei` Sekunden beim ruhigen
+Sinken: ±150 ms beim ersten Sprung, ±83 ms beim dritten, ±43 ms beim sechsten,
+±31 ms beim neunten, gegen ±25 ms. Im Band ist die Landung weich
+(`LAND_WEICH`, 20), in seiner Mitte (`PERFEKT_TEIL`, gut ein Drittel)
+butterweich (`LAND_BUTTER`, 40, «Perfekt»). Zu früh (der Schirm trägt erst
+und sackt dann durch), zu spät (er bremst kaum noch) oder gar nicht
+abgefangen ist die Landung hart – das Ende. Ob es weich wird, entscheidet die
+Höhe im Moment des Tipps (`abfangen`); was danach zu sehen ist
+(`abfangSinken`), zeigt es nur.
+
+«Perfekt» in Folge zählt hoch, über beide Momente hinweg: jede Stufe
+`SERIE_JE` (10) mehr, höchstens `SERIE_MAX` (40). Oben links steht die
+Serie («Perfekt ×5»), auf der Tafel die Landungen, wie viele davon perfekt
+waren und woran es lag.
+
+**Die zwei Ringe** – eine Sprache für beide Momente (`zeichneRinge`): Ein
+weisser Ring zieht sich um den Springer zusammen, eine Sekunde lang
+(`RING_VOR`), anderthalb Ringhalbmesser je Sekunde (`RING_JE_S`). Im freien
+Fall trifft er den roten Kreis an der Mindesthöhe, der goldene Saum davor ist
+die goldene Zone, ein blasser Saum darüber das Feld der vielen Punkte. Unter
+dem Schirm trifft er das grüne Band, dessen helle Mitte butterweich ist. Der
+Höhenmesser unten rechts zeigt dieselben Felder (rot, gold; grün) und unter
+der Uhr, ab welcher Höhe es zu spät ist. In den ersten zwei Sprüngen steht
+unter dem Ring, was zu tun ist; unten in der Mitte sagt ein Zeichen, was
+der nächste Tipp tut, und leuchtet, wenn der Moment naht.
+
+**Abwechslung über das Lesen, nicht über neue Regeln.** Abgesprungen wird
+jedes Mal aus einer anderen Höhe (gut zwei bis zweieinhalb Sekunden Fall bis
+zur Mindesthöhe) – so lässt sich der Moment nicht abzählen. Mit jedem Sprung
+fällt man schneller (`vFallBei`, 140 bis 210 m/s) und sinkt der Schirm
+schneller. Ab dem dritten Sprung wartet oft eine Böe unten über dem Ziel
+(`boe`, `BOE_FAKTOR`, unter `BOE_BIS` = 26 m): **Thermik** (er sinkt gut
+ein Drittel langsamer, der Ring zieht sich träger zusammen, das Band ist
+länger offen) oder **Fallwind** (schneller, das Band ist rascher vorbei).
+Sie wird angesagt, bevor er abspringt (im Band «Sprung 4 · Insel im See ·
+Fallwind · mindestens 50 m»), steht oben links und ist zu sehen: In der
+Thermik wirbeln Blätter hoch, im Fallwind stürzt Luft herab, und der
+Windsack weht stärker. Landeplätze sind wie bisher Flugplatz, Wiese,
+Strand, Insel, Lichtung, Dorfplatz, Floss und Boot – je weiter, desto
+heikler anzusehen. Verschieden hohe Landeplätze (Hügel, Dach, Steg) gibt es
+nicht: Von oben gesehen läse man ihre Höhe nicht, und der Höhenmesser zählt
+ohnehin über dem Landeplatz. Über den Tag geht es mit jedem Sprung weiter in
+den Abend und in die Nacht (`tagBei`).
+
+Ein Sprung dauert gut sechs Sekunden: 0,85 s Anflug (`T_INTRO`), gut zwei
+Sekunden freier Fall, eine halbe Sekunde Öffnen (`T_AUF`), anderthalb bis
+zwei Sekunden unter dem Schirm, eine halbe abgefangen, 0,9 s am Boden
+(`T_GELANDET`). Ein Tipp gilt zu seiner Zeit (`spielzeit`: der Zeitstempel
+des Ereignisses, abzüglich `VERZUG` für Bild und Finger), am Anfang des
+Rechenschritts, in den seine Zeit fällt – nicht erst im nächsten Bild.
+
+Nachgebildete Spieler (jeder Tipp streut normalverteilt um den besten
+Moment; abgefangen wird mitten im Band; gezogen «vernünftig» anderthalb
+Streuungen über Rot oder mitten in der goldenen Zone, wenn die breiter ist,
+«gierig» immer mitten in der goldenen Zone; Mitte aus je 40 Läufen):
+
+| Streuung | vernünftig: Zeit | Sprünge | Punkte (Mitte / bester) | gierig: Zeit | Punkte (Mitte / bester) |
+|---|---|---|---|---|---|
+| 100 ms | 17 s | 3 | 163 / 398 | 13 s | 120 / 353 |
+| 70 ms | 28 s | 4 | 311 / 848 | 20 s | 210 / 797 |
+| 50 ms | 33 s | 5 | 394 / 987 | 28 s | 340 / 910 |
+| 35 ms | 41 s | 6 | 593 / 964 | 40 s | 610 / 993 |
+| 25 ms | 61 s | 9 | 1010 / 1650 | 46 s | 810 / 1198 |
+| 20 ms | 64 s | 10 | 1114 / 1846 | 67 s | 1100 / 2002 |
+
+Wer gierig zieht, scheitert früher am Ziehen, holt aber ähnlich viele
+Punkte und die besten Runden; die Fehler verteilen sich auf zu spät
+gezogen, zu früh und zu spät abgefangen. Ein Autopilot, der jeden Moment
+genau trifft, springt beliebig weit (die Fenster werden nicht kleiner als
+40 und ±25 ms).
+
+Das Bild bleibt, wie es war: das Tal in Kacheln, Wolken (nur noch hoch
+oben, wo kein Ring ist), Flugzeug, Schirm, Tageszeit. Das Ziel ist ein
+Landekreuz statt der Ringe. Gemessen mit Rastern auf dem Prozessor (Malen
+und Rastern eines Bildes, Mitte, alt und neu abwechselnd im selben Lauf):
+iPhone hochkant 10 ms (vorher 15), quer 10 ms (15), iPad 15 ms (17–21) –
+weniger als vorher, weil Hindernisse und Warnungen wegfallen.
+
+Aufgezeichnet werden die Lage quer zum Ziel (a), die Höhe (b) und in c
+Sprung, Teil und wie der letzte Moment ausging (`cKodieren`: Sprung ×
+10000 + Teil × 1000 + Klasse × 100 + Punkte). Beim Zuschauen springt er über
+denselben Plan, und jeder Moment zeigt, was er brachte. Die Gegner springen
+als Springer aus Licht mit.
+
+Prüfung 4g20: Ein Autopilot, der genau tippt, springt drei feste Welten bis
+zum dreizehnten Sprung, jeder Moment perfekt; einer, der knapp an den
+Rändern tippt (ein Fünftel der goldenen Zone über Rot, abwechselnd am oberen
+und unteren Rand des Bandes), kommt ebenso weit, auch in Thermik und
+Fallwind. Die Fenster werden Sprung um Sprung enger, der Ring erscheint nie
+vor dem Ende der Ruhe, jedes Ziel liegt im Trockenen oder auf dem Deck.
+Nachgebildete Spieler: mit 100 ms Streuung im Median unter 26 s, mit 20 ms
+über 35 s. Wer nicht zieht, dem geht die Reserve auf; nicht, zu früh und zu
+spät abgefangen ist hart, mit dem Grund. Ein Finger irgendwo aufs Bild
+springt ab, ein Tipp in der Ruhe zählt nicht, einer danach zieht, ein Tipp
+beim Öffnen fängt nicht ab; die Leertaste zieht. Ein angeschauter Lauf
+(Fassung `t2`) springt dieselben Sprünge, landet butterweich wie gespielt
+und endet mit derselben Zahl und demselben Grund.
 
 ### Die Klänge
 

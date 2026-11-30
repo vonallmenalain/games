@@ -5161,78 +5161,40 @@ try {
     await kontext.close();
   }
 
-  // --- 4g20. Fallschirm: schaffbar, und wer nichts tut, ist bald draussen ----------
-  // Ein Autopilot springt mehrere Runden bis zum zwölften Sprung – tief in
-  // die schwere Phase. Im Fall plant er voraus: Für die nächsten drei
-  // Hindernisse wählt er je eine Seite, rechnet den Weg mit denselben
-  // Schritten wie das Spiel durch und nimmt den, der nirgends anstösst; er
-  // lenkt vor jedem Rechenschritt, so wie er gerechnet hat. Er zieht knapp
-  // über der Mindesthöhe, hält unter dem Schirm gegen den Wind aufs Ziel und
-  // fängt im Band ab. Wo er nicht durchkommt, verlangt der Plan Unmögliches.
-  // Die Welten sind fest (eine feste Saat je Runde), damit die Prüfung nie
-  // zufällig rot wird – darunter vier, an denen der Autopilot früher
-  // scheiterte (Saat 6, 23, 28, 45). Einmal von Hand geprüft: 300 Welten,
-  // alle bis Sprung 13. Wer nach dem Absprung nichts tut, zieht nicht – die Reserve
-  // geht auf, die Runde ist vorbei. Wer zu tief zieht, ebenso. Dazu: die zwei
-  // Hälften lenken, der Wisch zieht, die Tasten tun dasselbe. Und ein Lauf,
+  // --- 4g20. Fallschirm: zwei Momente – schaffbar, und wer zu spät tippt, ist draussen --
+  // Ein Tipp zieht den Schirm, ein Tipp fängt ab (Fassung t2). Ein Autopilot
+  // tippt genau – mitten in der goldenen Zone, mitten im Band – und springt
+  // mehrere feste Welten bis zum dreizehnten Sprung, alles perfekt. Einer,
+  // der knapp an den Rändern tippt (ein Fünftel der goldenen Zone über Rot,
+  // abwechselnd am oberen und unteren Rand des Bandes), kommt ebenso weit:
+  // Die Bänder sind so breit, wie sie aussehen, auch in Thermik und Fallwind. Wer nicht
+  // zieht, dem geht die Reserve auf; wer nicht, zu früh oder zu spät
+  // abfängt, landet hart. Die Fenster werden Sprung um Sprung enger, und
+  // nachgebildete Spieler mit gestreuten Tipps scheitern früh (100 ms) oder
+  // spät (20 ms). Ein echter Finger irgendwo aufs Bild startet und zieht, ein
+  // Tipp beim Öffnen fängt nicht ab, die Leertaste zieht. Und ein Lauf,
   // angeschaut, springt dieselben Sprünge mit derselben Zahl am Schluss.
   {
     const fallschirmPilot = () => {
       const F = window.LernappFallschirm;
       const st = F.state;
-      const H = 1 / 240;
-      const pilot = { rand: 8, plan: null, planZeit: -1, planSprung: 0 };
-      const zielX = (sp, ts) => sp.x0 + sp.beweg * ts;
-      const vorausFall = (soll, bisZ) => {
-        const sp = st.sp;
-        let { x, z, vx, vz } = st.j;
-        let ts = st.ts;
-        for (let n = 0; n < 240 * 8 && z > bisZ; n += 1) {
-          const d = soll(ts, z) - x - vx * 0.22;
-          const lenk = Math.abs(d) < 0.25 ? 0 : Math.sign(d);
-          vz += 100 * (1 - (vz / sp.v) ** 2) * H;
-          z -= vz * H;
-          vx += (lenk * F.V_QUER_FREI + F.windHoehe(sp.wind, z) * F.WIND_FREI - vx) * (1 - Math.exp(-H / F.TAU_QUER_FREI));
-          x += vx * H;
-          ts += H;
-          for (const h of sp.hindernisse) {
-            const lage = F.hindernisLage(h, ts);
-            if (z >= lage.z - h.dz && z <= lage.z + h.dz && Math.abs(x - lage.x) < h.r + F.R_FREI + 0.35) return { treffer: true, x, ts };
-          }
-        }
-        return { treffer: false, x, ts };
+      const H = F.TAKT;
+      // ziel(sp): wo gezogen wird (Sekunden über der Mindesthöhe), abfang(sp):
+      // in welcher Höhe abgefangen wird. Der Tipp gilt am Anfang des nächsten
+      // Rechenschritts; vor heisst: getippt wird schon, wenn der Springer im
+      // nächsten Schritt dort wäre (sonst erst, wenn er dort ist).
+      const pilot = {
+        ziel: (sp) => sp.perfekt / 2,
+        abfang: () => F.Z_ABFANG,
+        vor: true,
       };
-      const planeFall = () => {
+      pilot.steuern = () => {
         const sp = st.sp;
         const j = st.j;
-        const bisZ = sp.hMin + pilot.rand;
-        const tSchirm = 0.8 + Math.max(10, bisZ - 45) / F.V_SINK;
-        const zielEnde = (ts) => zielX(sp, ts + tSchirm) - sp.wind * 1.5;
-        const kommende = sp.hindernisse.filter((h) => !h.getroffen && j.z > F.hindernisLage(h, st.ts).z - h.dz)
-          .sort((a, b) => a.tK - b.tK).slice(0, 3);
-        let seiten = [[]];
-        for (let m = 0; m < kommende.length; m += 1) seiten = seiten.flatMap((w) => [[...w, -1], [...w, 1]]);
-        let bester = null;
-        for (const wahl of seiten) {
-          const soll = (ts, z) => {
-            for (let m = 0; m < kommende.length; m += 1) {
-              const h = kommende[m];
-              const lage = F.hindernisLage(h, ts);
-              if (z > lage.z - h.dz) {
-                const tK = Math.max(ts, F.tFall(st.sprung, Math.min(z, lage.z + h.dz)));
-                return F.hindernisLage(h, tK).x + wahl[m] * (h.r + F.R_FREI + 1.6);
-              }
-            }
-            return zielEnde(ts);
-          };
-          const r = vorausFall(soll, bisZ);
-          const fehl = r.treffer ? 1e6 : Math.abs(r.x - zielEnde(r.ts));
-          if (!bester || fehl < bester.fehl) bester = { soll, fehl };
-        }
-        return bester;
+        const z = pilot.vor ? j.z - j.vz * H : j.z;
+        if (st.schritt === "frei" && st.ts > F.T_RUHE && z <= sp.hMin + pilot.ziel(sp) * sp.vMin) F.wisch();
+        if (st.schritt === "schirm" && z <= pilot.abfang(sp)) F.wisch();
       };
-      // Gelenkt wird vor jedem Rechenschritt des Spiels – genau so, wie
-      // vorausFall rechnet. Sonst wiche der Weg vom Plan ab.
       pilot.schritt = (dt) => {
         const n = dt ? Math.max(1, Math.round(dt / H)) : 0;
         if (!n) { pilot.steuern(); return; }
@@ -5241,26 +5203,13 @@ try {
           F.takt(H);
         }
       };
-      pilot.steuern = () => {
-        const j = st.j;
-        const sp = st.sp;
-        let lenk = 0;
-        if (st.schritt === "frei") {
-          if (!pilot.plan || st.ts - pilot.planZeit > 0.05 || pilot.planSprung !== st.sprung) {
-            pilot.plan = planeFall();
-            pilot.planZeit = st.ts;
-            pilot.planSprung = st.sprung;
-          }
-          const d = pilot.plan.soll(st.ts, j.z) - j.x - j.vx * 0.22;
-          lenk = Math.abs(d) < 0.25 ? 0 : Math.sign(d);
-        } else if (st.schritt === "schirm" || st.schritt === "auf") {
-          const tRest = Math.max(0.3, j.z / Math.max(1, j.vz));
-          const r = ((zielX(sp, st.ts + tRest) - j.x) / Math.max(0.5, tRest * 0.6) - st.wind.x) / F.V_QUER;
-          lenk = r > 0.15 ? 1 : r < -0.15 ? -1 : 0;
-        }
-        F.lenke(lenk);
-        const mitte = (F.FLARE_BAND.butter[0] + F.FLARE_BAND.butter[1]) / 2;
-        if ((st.schritt === "frei" && st.ts > 0.7 && j.z <= sp.hMin + pilot.rand) || (st.schritt === "schirm" && !st.flare && j.z <= mitte)) F.wisch();
+      pilot.runde = (saat) => {
+        const zufall = Math.random;
+        Math.random = () => (saat * 7919 % 100000) / 100000;
+        document.querySelector(".cm-bar-left .cm-icon-again").click();
+        Math.random = zufall;
+        F.anhalten(true);
+        F.losGehts();
       };
       window.__fsPilot = pilot;
     };
@@ -5271,99 +5220,177 @@ try {
     const runden = await seite.evaluate(() => {
       const F = window.LernappFallschirm;
       const st = F.state;
+      const P = window.__fsPilot;
       const raus = [];
-      for (const saat of [6, 23, 28, 45, 101]) {
-        // Eine feste Welt: die Saat aus einem festen «Zufall».
-        const zufall = Math.random;
-        Math.random = () => (saat * 7919 % 100000) / 100000;
-        document.querySelector(".cm-bar-left .cm-icon-again").click();
-        Math.random = zufall;
-        F.losGehts();
-        const orte = new Set();
-        let hindernisse = 0;
-        for (let n = 0; st.phase === "spiel" && st.sprung <= 12 && n < 120 * 400; n += 1) {
-          if (st.schritt === "flugzeug" && st.t < 0.01) { orte.add(st.sp.art); hindernisse += st.sp.hindernisse.length; }
-          window.__fsPilot.schritt(1 / 120);
+      for (const [art, saat] of [["genau", 6], ["genau", 23], ["genau", 45], ["rand", 28], ["rand", 101]]) {
+        if (art === "genau") {
+          P.ziel = (sp) => sp.perfekt / 2;
+          P.abfang = () => F.Z_ABFANG;
+          P.vor = true;
+        } else {
+          // Am Rand: ein Fünftel der goldenen Zone über Rot, ein Fünftel des
+          // halben Bandes innerhalb seines Randes – abwechselnd oben und unten.
+          let m = 0;
+          let sprungAlt = 0;
+          P.ziel = (sp) => sp.perfekt * 0.2;
+          P.abfang = (sp) => {
+            if (st.sprung !== sprungAlt) { sprungAlt = st.sprung; m += 1; }
+            const b = F.abfangBand(sp);
+            return m % 2 ? b.oben - (b.oben - F.Z_ABFANG) * 0.2 : b.unten + (F.Z_ABFANG - b.unten) * 0.2;
+          };
+          P.vor = false;
         }
-        const ringe = st.serie.filter((s) => s.ring > 0).length;
-        raus.push({ saat, sprung: st.sprung, phase: st.phase, schritt: st.schritt, grund: st.grund, punkte: st.punkte, landungen: st.serie.length, ringe, hindernisse, orte: [...orte].join(",") });
+        P.runde(saat);
+        const boeen = new Set();
+        const orte = new Set();
+        for (let n = 0; st.phase === "spiel" && st.sprung <= 12 && n < 240 * 200; n += 1) {
+          if (st.schritt === "flugzeug") { boeen.add(st.sp.boe); orte.add(st.sp.art); }
+          P.schritt(F.TAKT);
+        }
+        raus.push({ art, saat, sprung: st.sprung, phase: st.phase, schritt: st.schritt, grund: st.grund, punkte: st.punkte, landungen: st.serie.length, perfekte: st.perfekte, boeen: [...boeen].sort().join(","), orte: orte.size });
       }
+      P.ziel = (sp) => sp.perfekt / 2;
+      P.abfang = () => F.Z_ABFANG;
+      P.vor = true;
       return raus;
     });
-    pruefe(runden.every((r) => r.sprung >= 13 && r.phase === "spiel" && r.landungen >= 12 && r.ringe >= 12 && r.hindernisse >= 15 && r.punkte >= 1200),
+    const alleBoeen = new Set(runden.flatMap((r) => r.boeen.split(",")));
+    pruefe(runden.every((r) => r.sprung >= 13 && r.phase === "spiel" && r.landungen >= 12 && r.orte >= 4 && r.boeen !== "0")
+      && alleBoeen.has("-1") && alleBoeen.has("1"),
       `Fallschirm: Der Autopilot kommt nicht durch jede Runde – ${JSON.stringify(runden)}`);
-    // Jedes Ziel ist erreichbar: Die Ringe liegen ganz im Trockenen, auf
-    // dem Floss und dem Boot ganz auf dem Deck, und daneben ist Wasser.
-    const ziele = await seite.evaluate(() => {
+    pruefe(runden.filter((r) => r.art === "genau").every((r) => r.perfekte === 2 * r.landungen && r.punkte >= 1500),
+      `Fallschirm: Wer genau tippt, ist nicht jedes Mal perfekt – ${JSON.stringify(runden)}`);
+    // Am Rand: gezogen knapp über Rot ist perfekt, abgefangen am Rand des
+    // Bandes weich, nie butterweich.
+    pruefe(runden.filter((r) => r.art === "rand").every((r) => r.perfekte === r.landungen),
+      `Fallschirm: Wer am Rand tippt, ist zu oft oder zu selten perfekt – ${JSON.stringify(runden)}`);
+    // Die Fenster: enger Sprung um Sprung, und der Ring erscheint erst nach
+    // der Ruhe nach dem Absprung. Jedes Ziel liegt im Trockenen, auf dem Floss
+    // und dem Boot ganz auf dem Deck, und daneben ist Wasser.
+    const plan = await seite.evaluate(() => {
       const F = window.LernappFallschirm;
       document.querySelector(".cm-bar-left .cm-icon-again").click();
       const fehler = [];
       F.planBis(40).forEach((sp) => {
         if (sp.deck ? sp.r10 > sp.deck : [-1, 1].some((s) => F.untergrund(sp.x0 + s * sp.r10, sp.y) !== "boden")) fehler.push(`${sp.n}:${sp.art}`);
         if (sp.deck && F.untergrund(sp.x0 + sp.deck + 3, sp.y) !== "wasser") fehler.push(`${sp.n}:${sp.art} ohne Wasser`);
+        if (F.tFall(sp, sp.hMin + F.RING_VOR * sp.vMin) < F.T_RUHE + 0.15) fehler.push(`${sp.n}: Ring zu früh`);
+        if (sp.hMin < 35 || sp.hMin > 65) fehler.push(`${sp.n}: Mindesthöhe ${sp.hMin}`);
+        if (F.abfangBand(sp).unten < 0) fehler.push(`${sp.n}: Band unter dem Boden`);
       });
-      return fehler;
+      return { fehler, a: [1, 3, 6, 9, 14].map((n) => F.abfangBei(n)), p: [1, 3, 6, 9, 14].map((n) => F.perfektZugBei(n)) };
     });
-    pruefe(ziele.length === 0, `Fallschirm: Ein Ziel liegt nicht im Trockenen – ${ziele.join(" ")}`);
-    // Ohne Eingabe nach dem Absprung: nicht gezogen, die Reserve, die Tafel.
-    await seite.evaluate(() => document.querySelector(".cm-bar-left .cm-icon-again").click());
+    pruefe(plan.fehler.length === 0, `Fallschirm: Der Plan passt nicht – ${plan.fehler.join(" ")}`);
+    pruefe(plan.a[0] >= 0.13 && plan.a[0] <= 0.17 && plan.a.every((a, i) => i === 0 || a < plan.a[i - 1]) && plan.a[2] < 0.065 && plan.a[4] < 0.035 && plan.a[4] > 0.02
+      && plan.p.every((p, i) => i === 0 || p < plan.p[i - 1]),
+      `Fallschirm: Die Fenster werden nicht wie gedacht enger: ${JSON.stringify(plan)}`);
+    // Nachgebildete Spieler: Jeder Tipp streut um den besten Moment; gezogen
+    // wird anderthalb Streuungen über Rot (oder mitten in der goldenen Zone,
+    // wenn die breiter ist). Wer um 100 ms streut, ist bald draussen, wer um
+    // 20 ms streut, springt lange.
+    const streu = await seite.evaluate(() => {
+      const F = window.LernappFallschirm;
+      const st = F.state;
+      const H = F.TAKT;
+      let s = 12345;
+      const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+      const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+      const raus = {};
+      for (const sigma of [0.1, 0.02]) {
+        const zeiten = [];
+        for (let lauf = 0; lauf < 24; lauf += 1) {
+          window.__fsPilot.runde(lauf + 3);
+          let t = 0;
+          let zZug = null;
+          let eAbf = null;
+          let sprung = 0;
+          for (let n = 0; n < 240 * 300; n += 1) {
+            const sp = st.sp;
+            const j = st.j;
+            if (st.sprung !== sprung) { sprung = st.sprung; zZug = null; eAbf = null; }
+            if (st.schritt === "frei") {
+              if (zZug === null) zZug = sp.hMin + (Math.max(sp.perfekt / 2, 1.5 * sigma) + gauss() * sigma) * sp.vMin;
+              if (st.ts > F.T_RUHE && j.z - j.vz * H <= zZug) F.wisch();
+            }
+            if (st.schritt === "schirm") {
+              if (eAbf === null) eAbf = gauss() * sigma;
+              if (j.z - j.vz * H <= F.Z_ABFANG + eAbf * j.vz) F.wisch();
+            }
+            F.takt(H);
+            t += H;
+            if (st.schritt === "reserve" || st.schritt === "hart") break;
+          }
+          zeiten.push(t);
+        }
+        zeiten.sort((a, b) => a - b);
+        raus[sigma] = Math.round(zeiten[12]);
+      }
+      return raus;
+    });
+    pruefe(streu[0.1] < 26 && streu[0.02] > 35 && streu[0.02] < 120,
+      `Fallschirm: Die Schwierigkeit passt nicht (Median in Sekunden je Streuung): ${JSON.stringify(streu)}`);
+    // Ohne Eingabe nach dem Absprung: zu spät gezogen, die Reserve, die Tafel.
+    await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappFallschirm.anhalten(false); });
     await seite.keyboard.press("Space");
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     const ohne = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, phase: window.LernappFallschirm.state.phase, grund: window.LernappFallschirm.state.grund }));
-    pruefe(ohne.phase === "ende" && ohne.zahl !== undefined && ohne.grund === "Nicht gezogen!",
+    pruefe(ohne.phase === "ende" && ohne.zahl !== undefined && ohne.grund === "Zu spät gezogen!",
       `Fallschirm: Ohne Eingabe endet die Runde nicht mit Ergebnis: ${JSON.stringify(ohne)}`);
-    // Zu tief gezogen: auch das ist das Ende.
-    const tief = await seite.evaluate(() => {
+    // Abfangen: gar nicht, zu früh, zu spät – jedes Mal hart, mit dem Grund.
+    const hart = await seite.evaluate(() => {
       const F = window.LernappFallschirm;
       const st = F.state;
-      document.querySelector(".cm-bar-left .cm-icon-again").click();
-      F.losGehts();
-      for (let n = 0; st.schritt === "frei" && st.j.z > st.sp.hMin - 4 && n < 120 * 30; n += 1) F.takt(1 / 120);
-      F.wisch();
-      for (let n = 0; st.phase === "spiel" && n < 120 * 5; n += 1) F.takt(1 / 120);
-      return { phase: st.phase, schritt: st.schritt, grund: st.grund, punkte: st.punkte };
+      const raus = {};
+      for (const art of ["nicht", "frueh", "spaet"]) {
+        document.querySelector(".cm-bar-left .cm-icon-again").click();
+        F.anhalten(true);
+        F.losGehts();
+        for (let n = 0; st.phase === "spiel" && st.schritt === "frei" && n < 240 * 20; n += 1) {
+          if (st.ts > F.T_RUHE && st.j.z <= st.sp.hMin + 5) F.wisch();
+          F.takt(F.TAKT);
+        }
+        const band = F.abfangBand(st.sp);
+        const wo = art === "frueh" ? band.oben + 0.6 : art === "spaet" ? Math.max(0.15, band.unten - 0.4) : -1;
+        for (let n = 0; st.phase === "spiel" && !["hart", "gelandet"].includes(st.schritt) && n < 240 * 20; n += 1) {
+          if (st.schritt === "schirm" && st.j.z <= wo) F.wisch();
+          F.takt(F.TAKT);
+        }
+        raus[art] = { schritt: st.schritt, grund: st.grund, landungen: st.serie.length };
+      }
+      return raus;
     });
-    pruefe(tief.phase === "ende" && tief.schritt === "reserve" && tief.grund === "Zu tief gezogen!" && tief.punkte === 0,
-      `Fallschirm: Zu tief gezogen beendet die Runde nicht: ${JSON.stringify(tief)}`);
-    // Die zwei Hälften mit echten Fingern: links, rechts (der zweite gilt),
-    // loslassen. Ein Wisch nach oben zieht – und lenkt nicht. Mit den Tasten
-    // dasselbe.
-    await seite.evaluate(() => document.querySelector(".cm-bar-left .cm-icon-again").click());
+    pruefe(hart.nicht.grund === "Nicht abgefangen!" && hart.frueh.grund === "Zu früh abgefangen!" && hart.spaet.grund === "Zu spät abgefangen!"
+      && Object.values(hart).every((h) => h.schritt === "hart" && h.landungen === 0),
+      `Fallschirm: Falsch abgefangen ist nicht hart: ${JSON.stringify(hart)}`);
+    // Mit einem echten Finger: Der erste Tipp springt ab, ein Tipp in der Ruhe
+    // danach zählt nicht, einer später zieht; ein Tipp beim Öffnen fängt
+    // nicht ab. Die Leertaste zieht ebenso.
+    await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappFallschirm.anhalten(false); });
     const box = await seite.locator(".fs-feld").boundingBox();
-    const finger = (id, x, y, typ) => seite.evaluate(({ id, x, y, typ }) => {
-      const ziel = typ === "pointerdown" ? document.elementFromPoint(x, y) : window;
-      ziel.dispatchEvent(new PointerEvent(typ, { pointerId: id, clientX: x, clientY: y, bubbles: true }));
-    }, { id, x, y, typ });
-    const lage = () => seite.evaluate(() => ({ phase: window.LernappFallschirm.state.phase, lenkung: window.LernappFallschirm.state.lenkung }));
-    const y0 = box.y + box.height * 0.7;
-    const schritte = [];
-    await finger(1, box.x + box.width * 0.2, y0, "pointerdown");
-    schritte.push(await lage());
-    await finger(2, box.x + box.width * 0.8, y0, "pointerdown");
-    schritte.push(await lage());
-    await finger(2, box.x + box.width * 0.8, y0, "pointerup");
-    schritte.push(await lage());
-    await finger(1, box.x + box.width * 0.2, y0, "pointerup");
-    schritte.push(await lage());
-    await seite.keyboard.down("ArrowRight");
-    schritte.push(await lage());
-    await seite.keyboard.up("ArrowRight");
-    const soll = [
-      { phase: "spiel", lenkung: -1 }, { phase: "spiel", lenkung: 1 }, { phase: "spiel", lenkung: -1 },
-      { phase: "spiel", lenkung: 0 }, { phase: "spiel", lenkung: 1 },
-    ];
-    pruefe(JSON.stringify(schritte) === JSON.stringify(soll), `Fallschirm: Die zwei Hälften lenken nicht richtig: ${JSON.stringify(schritte)}`);
+    const tippe = (x, y) => seite.evaluate(({ x, y }) => {
+      const ziel = document.elementFromPoint(x, y);
+      ziel.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, clientX: x, clientY: y, bubbles: true }));
+      window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: x, clientY: y, bubbles: true }));
+    }, { x, y });
+    const lage = () => seite.evaluate(() => ({ phase: window.LernappFallschirm.state.phase, schritt: window.LernappFallschirm.state.schritt, zug: Boolean(window.LernappFallschirm.state.zug), flare: Boolean(window.LernappFallschirm.state.flare) }));
+    await tippe(box.x + box.width * 0.3, box.y + box.height * 0.5);
+    const gestartet = await lage();
+    await seite.waitForTimeout(60);
+    await tippe(box.x + box.width * 0.8, box.y + box.height * 0.3);
+    await seite.waitForTimeout(80);
+    const inRuhe = await lage();
     await seite.waitForFunction(() => window.LernappFallschirm.state.ts > 0.8, null, { timeout: 8000 }).catch(() => {});
-    await finger(3, box.x + box.width * 0.7, y0, "pointerdown");
-    await finger(3, box.x + box.width * 0.7, y0 - 70, "pointermove");
-    const wisch = await seite.evaluate(() => ({ lenkung: window.LernappFallschirm.state.lenkung }));
-    await seite.waitForTimeout(150);
-    await finger(3, box.x + box.width * 0.7, y0 - 70, "pointerup");
-    const gezogen = await seite.evaluate(() => ({ schritt: window.LernappFallschirm.state.schritt, zug: window.LernappFallschirm.state.zug }));
-    pruefe(wisch.lenkung === 0 && (gezogen.schritt === "auf" || gezogen.schritt === "schirm") && Boolean(gezogen.zug),
-      `Fallschirm: Der Wisch nach oben zieht nicht (oder lenkt): ${JSON.stringify({ wisch, gezogen })}`);
+    await tippe(box.x + box.width * 0.6, box.y + box.height * 0.6);
+    await seite.waitForTimeout(80);
+    const gezogen = await lage();
+    await tippe(box.x + box.width * 0.6, box.y + box.height * 0.6);
+    await seite.waitForTimeout(80);
+    const beimOeffnen = await lage();
+    pruefe(gestartet.phase === "spiel" && gestartet.schritt === "frei" && inRuhe.schritt === "frei" && !inRuhe.zug
+      && gezogen.zug && ["auf", "schirm"].includes(gezogen.schritt) && !beimOeffnen.flare,
+      `Fallschirm: Der Finger tut nicht, was er soll: ${JSON.stringify({ gestartet, inRuhe, gezogen, beimOeffnen })}`);
     await seite.evaluate(() => document.querySelector(".cm-bar-left .cm-icon-again").click());
-    await seite.keyboard.press("ArrowLeft");
+    await seite.keyboard.press("Space");
     await seite.waitForFunction(() => window.LernappFallschirm.state.ts > 0.8, null, { timeout: 8000 }).catch(() => {});
     await seite.keyboard.press("Space");
     await seite.waitForTimeout(100);
@@ -5390,7 +5417,6 @@ try {
       const lauf = () => {
         if (st.phase !== "spiel") { fertig(); return; }
         if (st.sprung === 1) window.__fsPilot.schritt(0);
-        else F.lenke(0);
         requestAnimationFrame(lauf);
       };
       requestAnimationFrame(lauf);
@@ -5402,19 +5428,23 @@ try {
       const geist = window.__miniGeister?.get(`skyDive_${kennung}`) || null;
       let d = null;
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
-      return { kennung, saat: d?.s ?? null, mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.a), punkte: geist?.punkte || 0, welt: window.LernappFallschirm.weltText(),
+      return { kennung, saat: d?.s ?? null, level: geist?.level, mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.a), punkte: geist?.punkte || 0, welt: window.LernappFallschirm.weltText(),
         landungen: window.LernappFallschirm.state.serie.length };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.mitOrt && gespielt.punkte > 0 && gespielt.landungen === 1,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.mitOrt && gespielt.punkte > 0 && gespielt.landungen === 1 && gespielt.level === "t2",
       `Fallschirm: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, welt: undefined })}`);
     await s2.goto(`${BASIS}/fallschirm?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await s2.waitForFunction(() => window.LernappFallschirm?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
     const zu = await s2.evaluate(() => ({ phase: window.LernappFallschirm.state.phase, welt: window.LernappFallschirm.weltText() }));
     pruefe(zu.phase === "zuschauen" && zu.welt === gespielt.welt, `Fallschirm: Beim Zuschauen entsteht eine andere Welt: ${JSON.stringify({ phase: zu.phase, gleich: zu.welt === gespielt.welt })}`);
+    // Unterwegs: Der Schirm geht auf, er landet weich – wie gespielt.
+    await s2.waitForFunction(() => window.LernappFallschirm.state.schritt === "gelandet", null, { timeout: 20000 }).catch(() => {});
+    const gelandet = await s2.evaluate(() => ({ schritt: window.LernappFallschirm.state.schritt, zug: window.LernappFallschirm.state.zug?.klasse, landung: window.LernappFallschirm.state.landung?.klasse }));
     await s2.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 45000 }).catch(() => {});
-    const ende = await s2.evaluate(() => ({ punkte: window.LernappFallschirm.state.punkte, sprung: window.LernappFallschirm.state.sprung, schritt: window.LernappFallschirm.state.schritt }));
-    pruefe(ende.punkte === gespielt.punkte && ende.sprung === 2 && ende.schritt === "reserve",
-      `Fallschirm: Der angeschaute Lauf endet anders als gespielt: ${JSON.stringify({ ende, gespielt: gespielt.punkte })}`);
+    const ende = await s2.evaluate(() => ({ punkte: window.LernappFallschirm.state.punkte, sprung: window.LernappFallschirm.state.sprung, schritt: window.LernappFallschirm.state.schritt, grund: window.LernappFallschirm.state.grund }));
+    pruefe(gelandet.schritt === "gelandet" && gelandet.zug === "perfekt" && gelandet.landung === "butter"
+      && ende.punkte === gespielt.punkte && ende.sprung === 2 && ende.schritt === "reserve" && ende.grund === "Zu spät gezogen!",
+      `Fallschirm: Der angeschaute Lauf endet anders als gespielt: ${JSON.stringify({ gelandet, ende, gespielt: gespielt.punkte })}`);
     await k2.close();
   }
 
