@@ -3810,18 +3810,32 @@ Dach liegt genau dort, ein weites höher; wo es von eng auf weit wechselt,
 steigt es höchstens `STEIL` an. Die Räuber beissen so, dass auch erreicht,
 wer um die Luft zu spät drückt (Barrakuda) oder zu früh loslässt (Muräne).
 
-Die Luft je Druck und Loslassen: 140 ms am Start, 76 ms nach 10 Sekunden,
-44 ms nach 20, 21 ms nach 40, nie unter 14 ms (`E0`, `E_MIN`, `E_WEG`). Die
-ersten Abschnitte sind zum Hineinfinden: anderthalb Sekunden Sand, zwei
-Blöcke, ein Bogen, ein Block, dann der erste Barrakuda; Seeigelfelder ab
-12 Sekunden, Muränen ab 16. Danach wird es dichter, die Pausen auf dem Sand
-werden kürzer (`restBei`), die Dächer öfter eng. Ausgespielt mit
-nachgebildeten Spielern, die jeden Druck und jedes Loslassen um eine
-normalverteilte Streuung neben dem Weg setzen (Mitte aus je 30 Läufen):
-100 ms Streuung geben 43 m (9 s), 70 ms 92 m (18 s), 50 ms 125 m (24 s),
-35 ms 186 m (34 s), 20 ms 313 m (53 s). Am häufigsten enden die Läufe in den
-Seeigeln, dann an der Feuerkoralle; Barrakudas erwischen vor allem die, die
-stark streuen.
+**Der Einstieg** (seit dem 30. November 2026, nach der Rückmeldung, dass die
+Lücken schon früh sehr schmal waren und ein Barrakuda dazu es fast unmöglich
+machte): Auf den ersten 140 Metern (`EIN_M`, gut 26 Sekunden) läuft die Uhr
+der Schwierigkeit (`schwerUhr`) nur mit 0,4 (`EIN_TEMPO`). Die Luft um den Weg
+und der Rand zum Fels (`randBei`, am Start 9 statt 4 Einheiten) bleiben dort
+grösser, das Wasser über dem Sand höher, Räuber, Seeigelfelder und Muränen
+kommen später, und kein Räuber beisst im Einstieg unter einem engen Dach.
+Danach holt die Uhr über 25 Sekunden (`EIN_NACH`) auf, und es ist wieder die
+bisherige Kurve.
+
+| Zeit | 0 s | 10 s | 20 s | 30 s | 40 s | 60 s |
+|---|---|---|---|---|---|---|
+| Strecke | 0 m | 50 m | 105 m | 164 m | 226 m | 361 m |
+| Luft (vorher) | 140 ms | 109 ms (76) | 85 ms (44) | 56 ms (29) | 25 ms (21) | 16 ms |
+| Rand (vorher) | 9 (4) | 7,3 (3,0) | 6,0 (2,5) | 4,3 (2,2) | 2,6 | 2,1 |
+
+Nie unter 14 ms (`E0`, `E_MIN`, `E_WEG`). Die ersten Abschnitte sind zum
+Hineinfinden: anderthalb Sekunden Sand, zwei Blöcke, ein Bogen, ein Block,
+dann der erste Barrakuda (allein, ohne Dach). Danach wird es dichter, die
+Pausen auf dem Sand werden kürzer (`restBei`), die Dächer öfter eng.
+Ausgespielt mit nachgebildeten Spielern, die jeden Druck und jedes Loslassen
+um eine normalverteilte Streuung neben dem Weg setzen (Mitte aus je 30
+Läufen; vorher in Klammern): 100 ms Streuung geben 127 m (43 m), 70 ms 163 m
+(92), 50 ms 202 m (125), 20 ms 309 m (313). Am häufigsten enden die Läufe in
+den Seeigeln, dann an der Feuerkoralle; Barrakudas erwischen vor allem die,
+die stark streuen.
 
 Drücken und Loslassen gelten zu ihrer Zeit, nicht erst im nächsten Bild
 (`vorholen`), und der Fisch ist genau gerechnet (`fisch`: p steigt und fällt
@@ -3854,7 +3868,8 @@ geschätzt also gut 7 ms). Ein neues Stück kostet beim ersten Malen 5 bis
 Die Gegner schwimmen als Kugelfische aus Licht mit, und die besten Läufe
 lassen sich anschauen: Aufgezeichnet werden Strecke, Höhe und in `c` wie
 aufgeblasen (vier Bits), woran er gestürzt ist und wie oft es Stachelschreck
-und haarscharf hiess (`ortC`, Fassung `t1`). Beim Zuschauen folgt die Zeit
+und haarscharf hiess (`ortC`, Fassung `t2` seit dem leichteren Einstieg;
+Läufe der Fassung `t1` werden nicht mehr abgespielt). Beim Zuschauen folgt die Zeit
 der Strecke (`tBeiX`): Räuber beissen und fliehen, wo sie damals bissen. Neun
 Klänge, alle aus vorhandenen: das Meer als Kulisse, Blubbern beim Aufblasen,
 Zischen beim Loslassen, der Stachelschreck, die Flucht des Räubers,
@@ -3863,11 +3878,12 @@ haarscharf, der Biss, die Stimmung und der Stich.
 Prüfung 4g54: Der Autopilot nach dem Weg kommt über vier gewürfelte Riffe
 100 Sekunden weit, ohne einmal haarscharf, und schreckt Räuber ab; alle
 Abschnitte und beide Räuber kommen vor, kein Räuber vor 8 Sekunden, keine
-Muräne vor 16. Wer jeden Druck und jedes Loslassen um neun Zehntel der Luft
+Muräne vor 16, und im Einstieg beisst keiner unter einem engen Dach. Wer jeden Druck und jedes Loslassen um neun Zehntel der Luft
 früher, später oder im Wechsel setzt, kommt 80 Sekunden weit. Wer beim
 Barrakuda eine halbe Sekunde zu spät aufbläst, wird geschnappt; wer nichts
 tut, landet vor der sechsten Sekunde in den Seeigeln; wer dauernd hält, stösst
-an die Decke. Die Luft wird von gut 120 ms an enger (nie unter 12 ms), die
+an die Decke. Die Luft wird von gut 120 ms an enger (nach 20 s noch über
+70 ms, nach 40 s unter 50, nie unter 12 ms), die
 Strömung schneller; die Tafel erscheint; ein angeschauter Lauf zeigt dasselbe
 Riff, den Fisch nie im Fels und dieselbe Zahl.
 
