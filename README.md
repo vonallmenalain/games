@@ -3447,6 +3447,105 @@ Regel stimmt;
 die Luft wird enger, die Kugel schneller. Die Tafel erscheint; ein
 angeschauter Lauf zeigt denselben Schacht, dieselbe Zahl und denselben Sturz.
 
+### Liftboy (November 2026)
+
+**Liftboy** (`liftboy.js`, `liftBoy`) – ein Grandhotel der Belle Époque bei
+Nacht, ein hoher Lichthof mit Galerien, Palmen, Kronleuchtern und einem
+Glasdach. Nebeneinander stehen Lifte aus Messing und Mahagoni, die laufen wie
+ein Paternoster: In jedem Schacht eine endlose Kette offener Kabinen, ohne
+Türen und ohne Halt, der eine Schacht hinauf, der nächste meist hinunter,
+jeder in seinem Tempo. In einer Kabine steht der Liftboy (rote Uniform,
+Käppi). Eine Regel: **Ein Tipp, und er steigt in die Kabine nebenan.**
+
+Das gelingt nur, wenn drüben gerade eine Kabine auf seiner Höhe ist. Liegt
+ihr Boden fast bündig mit seinem (`BUENDIG`), ist es «Bündig!» und zählt eine
+Serie hoch; innerhalb von `LUFT_Y` (so viel Luft hat er über dem Käppi) geht
+es noch, am Rand mit «Knapp!». Sonst endet die Runde (`schrittBei`):
+
+    stolpern   drüben liegt der Boden höher – über die Schwelle gestolpert
+    kopf       drüben liegt er tiefer – den Kopf an der Decke angeschlagen
+    leer       drüben ist keine Kabine (die Lücke der Kette, oder dort ist
+               der Schacht zu)
+    besetzt    in der Kabine steht ein Gepäckwagen, eine Dame mit
+               Hutschachteln, ein Herr im Frack, der Zimmerservice, eine Palme
+               oder ein Bernhardiner – sie trägt oben ein rotes Licht
+    oben/unten er hat zu lange gewartet: Jeder Schacht ist nur in einem Band
+               offen und beleuchtet, darüber dreht sich das Rad im
+               Maschinenraum, darunter liegt der Keller
+
+Gezählt werden die Lifte. Ein Tipp gilt zu seiner Zeit (`tippen`, `voraus`);
+mitten im Schritt (`SCHRITT`, 0,2 s) zählt keiner. Der erste Tipp setzt die
+Lifte in Gang. Vor seiner Kabine glänzt eine Stufe aus Messing – an ihr sieht
+man, wie der Boden drüben steht.
+
+Das Hotel entsteht aus dem Zufall und ist immer zu schaffen (`liftNeu`):
+Zuerst der Weg – Lift um Lift, wann und auf welcher Höhe der Schritt in den
+nächsten Schacht genau bündig ist –, dann die Kette drüben: so gelegt
+(`y0`), dass in diesem Augenblick eine freie Kabine dort ist. Das Fenster ist
+±`e` = `LUFT_Y` geteilt durch das Tempo, mit dem die zwei Böden aneinander
+vorbeigleiten (gegenläufig die Summe der Tempi, gleichläufig der
+Unterschied); die nächste Kabine gleitet erst eine Teilung (`P`) später
+vorbei. Jede andere Kabine, die ihm vom frühesten möglichen Tipp bis zum
+Hinausfahren bündig begegnet, ist besetzt (`blk`) – wer zu früh will, muss
+sie vorbeiziehen lassen, und der Weg ist der einzige. Das offene Band reicht
+in Fahrtrichtung so weit, dass er nach dem spätesten Tipp noch eine kurze
+Reserve hat (`RESERVE0` bis `RESERVE1`), und nie länger als gut anderthalb
+Sekunden Warten. Meist laufen Nachbarn gegeneinander (kurzes Fenster), ab und
+zu gleich (`gleich`: sie überholen einander langsam, ein langes Fenster zum
+Durchatmen). Der Weg bleibt im Hotel (`Y_UNTEN`, `Y_OBEN`): Wo er zu hoch
+oder zu tief würde, kehrt die Richtung.
+
+Schwerer wird es mit jedem Lift: Die Ketten laufen schneller (`TEMPO0` bis
+`TEMPO_MAX`, über `TEMPO_WEG`), öfter ziehen besetzte Kabinen vorbei, die
+Reserve wird knapper. Die ersten sechs Lifte (`EINSTIEG`) sind zum
+Hineinfinden: langsam, nichts besetzt. Das Fenster bei gegenläufigen
+Nachbarn (Mittel):
+
+| Lift | 0 | 5 | 10 | 20 | 40 | 80 |
+|---|---|---|---|---|---|---|
+| Tempo der Kette | 13 | 18 | 30 | 52 | 77 | 92 |
+| Fenster ±e | 310 ms | 220 ms | 135 ms | 75 ms | 52 ms | 43 ms |
+
+Ausgespielt mit nachgebildeten Spielern, die auf den bündigen Moment zielen
+und dabei streuen (Mitte aus je 40 Läufen): 100 ms Streuung geben 7 Lifte
+(10 s), 70 ms 11 (14 s), 50 ms 16 (18 s), 35 ms 26 (26 s), 20 ms 64 (51 s).
+
+Das Bild: Die Wand des Lichthofs mit ihren Galerien, Bögen, Zimmertüren,
+Wandlampen und Palmen ist einmal gemalt (`wandMalen`) und steht weiter
+hinten – kleiner und langsamer (`FERN`); gemalt wird sie nur, wo sie zu
+sehen ist: über dem Gesims ganz, darunter in den Lücken zwischen den
+Schächten. Davor hängen Kronleuchter (`NAH`). Schächte, Kabinen samt
+Inhalt, Maschinenraum, Sims und Sockel sind vorgemalt und werden Punkt auf
+Punkt aufgelegt. Mit den Liften wechselt die **Stimmung** und wird angesagt:
+Abend, Ballnacht ab 15 (Konfetti, Lichterketten), Mitternacht ab 35 (blau
+und dunkel), Morgengrauen ab 60 – das Licht flackert kurz, dann sind die
+Bilder neu getönt (`spritesToenen`), statt dass je Bild ein Licht über allem
+läge. Gemessen im Software-Raster (Median je Bild): iPhone hochkant 3,3 ms,
+quer 4,5 ms, iPad 10 ms bei 3,4 Mio. Bildpunkten (auf dem iPad selbst
+höchstens 2,2 Mio.).
+
+Die Gegner fahren als Liftboys aus Licht mit, und die besten Läufe lassen
+sich anschauen: Aufgezeichnet werden der Ort quer und die Höhe (`a`, `b`, in
+Zehnteln) und in `c`, ob er gerade umsteigt, woran er gestürzt ist und wie
+oft es «Bündig!» hiess (Fassung `t1`). Beim Zuschauen stehen die Ketten zur
+Zeit der Aufzeichnung, und er fährt in der Kabine, deren Boden dort ist.
+Sieben Klänge, alle aus vorhandenen: das Summen der Maschinen, der Schritt,
+«Bündig!» (mit der Serie höher), «Knapp!», die neue Stimmung, der Sturz und
+der Fall.
+
+Prüfung 4g52: Der Autopilot nach dem Weg kommt in vier gewürfelten Hotels
+bis 120 Lifte, jedes Mal bündig; wer um neun Zehntel der Luft früher, später
+oder im Wechsel tippt, kommt durch (mit «Knapp!»), um ein Viertel mehr endet
+es an der Schwelle oder an der Decke. Wer bei der ersten Kabine umsteigt, die
+nach dem Schritt bündig vorbeikommt, steigt genau dort, wo das nicht die des
+Wegs ist, in eine besetzte (oder ins Dunkel); wer nichts tut, fährt in den
+Maschinenraum. Im Einstieg ist nichts besetzt, es gibt mindestens fünf Arten
+besetzter Kabinen, gewartet wird in einem Fünftel bis drei Fünfteln der
+Lifte, das Fenster wird von gut 200 ms an enger (nie unter 35 ms), und der
+Weg bleibt im Hotel. Ein angeschauter Lauf zeigt dasselbe Hotel, dieselben
+Lifte, dieselben «Bündig!» und denselben Sturz, und er steht dabei immer in
+einer Kabine.
+
 ### Die Klänge
 
 Bis Oktober 2026 klangen die Spiele wie die Kinder-App (`kids.js`,

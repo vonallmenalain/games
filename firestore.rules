@@ -107,6 +107,7 @@ service cloud.firestore {
         "soapBubble",
         "pondSkater",
         "poleSwitch",
+        "liftBoy",
       ];
     }
 

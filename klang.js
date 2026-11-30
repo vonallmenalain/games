@@ -365,6 +365,13 @@
     "polwechsel.takt": { s: "klick" },
     "polwechsel.sturz": { s: "krach" },
     "polwechsel.fall": { s: "fall" },
+    "liftboy.halle": { s: "a-summen", schleife: true },
+    "liftboy.schritt": { s: "klack" },
+    "liftboy.buendig": { s: "pling" },
+    "liftboy.knapp": { s: "whomp-weich" },
+    "liftboy.stimmung": { s: "harfe-lang" },
+    "liftboy.sturz": { s: "krach" },
+    "liftboy.fall": { s: "fall" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -385,6 +392,7 @@
     chimneySweep: "kaminfeger", roofRun: "dachlaeufer", stampMill: "stampfwerk",
     beeFlight: "bienenflug", marsRover: "marsrover", mirrorLake: "spiegelsee",
     soapBubble: "seifenblase", pondSkater: "wasserlaeufer", poleSwitch: "polwechsel",
+    liftBoy: "liftboy",
   };
 
   // ---------------------------------------------------------------------------
