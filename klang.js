@@ -372,14 +372,14 @@
     "liftboy.stimmung": { s: "harfe-lang" },
     "liftboy.sturz": { s: "krach" },
     "liftboy.fall": { s: "fall" },
-    "glockenstuhl.wind": { s: "a-wind", schleife: true },
-    "glockenstuhl.glocke": { s: "glocke" },
-    "glockenstuhl.sprung": { s: "woosh-kurz" },
-    "glockenstuhl.knapp": { s: "whomp-weich" },
-    "glockenstuhl.taube": { s: "flatter" },
-    "glockenstuhl.stimmung": { s: "harfe-lang" },
-    "glockenstuhl.sturz": { s: "whomp" },
-    "glockenstuhl.fall": { s: "fall" },
+    "glockenturm.wind": { s: "a-wind", schleife: true },
+    "glockenturm.glocke": { s: "glocke" },
+    "glockenturm.sprung": { s: "woosh-kurz" },
+    "glockenturm.knapp": { s: "whomp-weich" },
+    "glockenturm.taube": { s: "flatter" },
+    "glockenturm.stimmung": { s: "harfe-lang" },
+    "glockenturm.sturz": { s: "whomp" },
+    "glockenturm.fall": { s: "fall" },
     "kugelfisch.meer": { s: "a-unterwasser", schleife: true },
     "kugelfisch.blasen": { s: "blubb" },
     "kugelfisch.luft": { s: "zisch" },
@@ -419,7 +419,7 @@
     chimneySweep: "kaminfeger", roofRun: "dachlaeufer", stampMill: "stampfwerk",
     beeFlight: "bienenflug", marsRover: "marsrover", mirrorLake: "spiegelsee",
     soapBubble: "seifenblase", pondSkater: "wasserlaeufer", poleSwitch: "polwechsel",
-    liftBoy: "liftboy", bellTower: "glockenstuhl", pufferFish: "kugelfisch", snowBall: "schneeball",
+    liftBoy: "liftboy", bellTower: "glockenturm", pufferFish: "kugelfisch", snowBall: "schneeball",
   };
 
   // ---------------------------------------------------------------------------
@@ -720,7 +720,7 @@
       ton(5100, t, { f2: 5500, gleit: 0.03, a: 0.006, h: 0.06, r: 0.05, laut: 0.03, vib: 38 });
       rausch(t, { dauer: 0.12, typ: "bandpass", f: 2700, q: 6, a: 0.005, r: 0.08, laut: 0.06 });
     },
-    // Glockenstuhl: eine Kirchenglocke. o.note ist ihr Ton (MIDI). Darunter
+    // Glockenturm: eine Kirchenglocke. o.note ist ihr Ton (MIDI). Darunter
     // brummt der Unterton, darüber liegen die kleine Terz, die Quint und die
     // Oktave – das macht sie zur Glocke. Grosse (tiefe) Glocken klingen länger.
     glocke: (t, o) => {

@@ -12,8 +12,11 @@
 # leitet einen eigenen Turnierlink (/hotdog) weiter. Sie liest nur, was
 # jeder lesen darf.
 #
-# Auch keine Weiterleitungen: /turmbau findet Netlify von selbst zu
-# turmbau.html, / zu index.html. Was es nicht gibt, beantwortet 404.html.
+# Weiterleitungen braucht es sonst keine: /turmbau findet Netlify von selbst
+# zu turmbau.html, / zu index.html. Was es nicht gibt, beantwortet 404.html.
+# Eine Ausnahme unten: Der Glockenstuhl heisst seit dem 30. November 2026
+# Glockenturm – wer den alten Link hat, landet beim neuen (die Bestenliste,
+# bellTower, ist dieselbe).
 
 [build]
   publish = "dist"
@@ -32,3 +35,13 @@
   # des alten Projekts – ein Wert, den es in diesen Dateien gar nicht mehr
   # gab, während der, der drinsteht, nicht freigegeben war.
   SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES = "AIzaSyDtuKd2P0JL_We6JBmj25vHN1hEHR-Xx84"
+
+[[redirects]]
+  from = "/glockenstuhl"
+  to = "/glockenturm"
+  status = 301
+
+[[redirects]]
+  from = "/glockenstuhl.html"
+  to = "/glockenturm"
+  status = 301

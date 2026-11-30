@@ -3626,9 +3626,11 @@ Weg bleibt im Hotel. Ein angeschauter Lauf zeigt dasselbe Hotel, dieselben
 Lifte, dieselben «Bündig!» und denselben Sturz, und er steht dabei immer in
 einer Kabine.
 
-### Glockenstuhl (November 2026)
+### Glockenturm (November 2026)
 
-**Glockenstuhl** (`glockenstuhl.js`, `bellTower`) – Heiliger Abend, das
+**Glockenturm** (`glockenturm.js`, `bellTower`; bis zum 30. November 2026
+hiess es «Glockenstuhl» unter `/glockenstuhl` – `netlify.toml` leitet die alte
+Adresse weiter, die Bestenliste ist dieselbe) – Heiliger Abend, das
 Innere eines sehr hohen Kirchturms. Etage über Etage hängen Glocken im
 hölzernen Glockenstuhl, jede schwingt in ihrem eigenen Takt, und von jeder
 hängt ein Seil herab, unten der gestreifte Wollgriff. **Der Griff hebt und
@@ -3652,7 +3654,7 @@ Warten ist erlaubt, aber nicht lange: Sobald er an einem Seil hängt, schwingt
 dessen Glocke aus (`tauBei`), und wer zu lange hängt, dem werden die Hände
 kalt – ein Ring aus Reif um die Hände sagt es knapp eine Sekunde vorher an,
 dann rutscht er ab («Zu lange gehangen»). Wer nichts tut, fällt nach
-anderthalb bis dreieinhalb Sekunden.
+wenigen Sekunden.
 
 Der Turm entsteht aus dem Zufall und ist immer zu schaffen (`seilNeu`): Zuerst
 der Weg – wann er von Seil A loslässt –, dann das nächste Seil B darum herum:
@@ -3674,16 +3676,42 @@ Fenster frei ist (mit Rand) – und dass sie trifft, wer eine Zehntel- bis gut
 eine Drittelsekunde vor dem Fenster springt. Wer ihr in die Bahn springt,
 erschrickt und fällt.
 
-Schwerer wird es mit den Glocken: Die ersten fünf schwingen gemächlich
-(`EINSTIEG`, ein Takt von 2,4 s), danach schneller (bis gut 1 s), mit mehr
-Hub, kleineren Griffen (`G0` bis `G1`) und rascherem Ausschwingen. Das
-Fenster ist am Start gut ±250 ms, bei der 5. Glocke ±150, bei der 10. gut
-±90, bei der 20. ±55, ab der 40. um ±40. Im Einstieg zeigt ein Bogen aus Punkten, wohin er
-jetzt flöge – grün, wenn er den Griff erwischt; nach drei Glocken ist er weg.
-Ausgespielt mit nachgebildeten Spielern, die um den geplanten Augenblick
-streuen (Mitte aus je 40 Läufen): 100 ms Streuung geben 8 Glocken (12 s),
-70 ms 11 (17 s), 50 ms 15 (22 s), 35 ms 22 (28 s), 25 ms 32 (40 s), 20 ms 50
-(56 s).
+**Gleichtakt im Einstieg** (seit dem 30. November 2026, nach der Rückmeldung,
+dass nach über zehn Versuchen bei fünf Glocken Schluss war – ohne den Bogen
+war das nächste Seil kaum zu treffen): In den ersten neun Glocken
+(`EINSTIEG`) schwingen alle im selben Takt (1,95 s) und in derselben Phase –
+alle Griffe heben und senken sich zusammen, und der Weg lässt meist dann
+los, wenn das eigene Seil durch die Mitte hinaufzieht. So wird es ein Takt,
+den man lernen kann, statt zweier Bewegungen, die gegeneinander laufen. Der
+Bau sucht dort nur den Augenblick (die Phase des nächsten Seils steht fest,
+`versatzBei`) und verlangt ein Fenster von mindestens ±220 ms (`E_SYNC`);
+die Griffe sind etwas grösser (`G0`), die Glocken schwingen langsamer aus
+(`TAU0`), die Hände halten länger (`R0`), und Tauben kommen erst ab der 14.
+Glocke (`VOGEL_AB`). Bis zur 16. (`SYNC_ENDE`) geraten die Seile allmählich
+gegeneinander (bis zu einer halben Schwingung), erst dann baut `seilNeu` frei
+mit gewünschtem Fenster (`luftBei`).
+
+Danach wird es rasch schwer: schneller (bis gut 1 s), mit mehr Hub,
+kleineren Griffen (`G_EIN` bis `G1`) und rascherem Ausschwingen. Das Fenster
+ist im Einstieg ±220 bis ±330 ms, bei der 10. Glocke gut ±220, bei der 20.
+um ±100, bei der 40. um ±40, später um ±31. Ein Bogen aus Punkten zeigt bei
+den ersten drei Sprüngen, wohin er jetzt flöge – grün, wenn er den Griff
+erwischt.
+
+Ausgespielt mit nachgebildeten Spielern, die je Seil einmal um den geplanten
+Augenblick streuen (Mitte aus je 40 Läufen; vorher in Klammern):
+
+| Streuung | Glocken | Zeit |
+|---|---|---|
+| 100 ms | 17 (8) | 33 s |
+| 70 ms | 19 (11) | 35 s |
+| 50 ms | 26 (15) | 42 s |
+| 35 ms | 30 (22) | 47 s |
+| 25 ms | 36 (32) | 54 s |
+| 20 ms | 42 (50) | 60 s |
+
+Der Gleichtakt hilft der Nachbildung wenig (sie kennt den Weg); einem
+Menschen, der den Takt erst lesen muss, hilft er viel mehr.
 
 **Klang als Clou:** Jedes gegriffene Seil schlägt seine Glocke an, und die
 Glocken sind gestimmt (`MELODIE`, `noteVon`): Wer sauber klettert, spielt
@@ -3716,7 +3744,8 @@ Die Gegner klettern als Glöckner aus Licht mit (mit dem Abstand in Glocken,
 an der Höhe gemessen), und die besten Läufe lassen sich anschauen:
 Aufgezeichnet werden der Ort der Hände (`a`, `b`, in Zehnteln) und in `c`, ob
 er gerade fliegt, woran er gestürzt ist und wie oft er perfekt gegriffen hat
-(Fassung `t1`). Beim Zuschauen schwingen die Glocken zur Zeit der
+(Fassung `t2` seit dem Gleichtakt; Läufe der Fassung `t1` werden nicht mehr
+abgespielt). Beim Zuschauen schwingen die Glocken zur Zeit der
 Aufzeichnung, und er hängt am Griff seines Seils.
 
 Prüfung 4g53: Der Autopilot nach dem Weg kommt in vier gewürfelten Türmen bis
@@ -3725,7 +3754,7 @@ oder im Wechsel loslässt, kommt durch (oft mit «Knapp!»), ein Viertel vor
 dem Fenster greift er daneben; wer nichts tut, dem werden nach wenigen
 Sekunden die Hände kalt. Vögel gibt es, aber nicht im Einstieg; keiner liegt
 im Fenster, jeder trifft, wer zu früh springt, und es gibt Tauben und Eulen.
-Das Fenster wird von gut 180 ms an enger (nie unter 25 ms), der Takt rascher,
+Das Fenster bleibt im Einstieg über 180 ms und wird danach enger (nie unter 25 ms), der Takt rascher,
 jedes Seil hängt höher, und die ersten 46 Glocken spielen «Stille Nacht». Ein
 angeschauter Lauf zeigt denselben Turm, dieselben Glocken, denselben Sturz,
 und er hängt dabei am Griff.

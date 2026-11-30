@@ -3366,7 +3366,7 @@ try {
     ["/wasserlaeufer", "Wasserläufer", () => window.LernappWasserlaeufer.kursText(60)],
     ["/polwechsel", "Polwechsel", () => window.LernappPolwechsel.kursText(60)],
     ["/liftboy", "Liftboy", () => window.LernappLiftboy.kursText(60)],
-    ["/glockenstuhl", "Glockenstuhl", () => window.LernappGlockenstuhl.kursText(30)],
+    ["/glockenturm", "Glockenturm", () => window.LernappGlockenturm.kursText(30)],
     ["/kugelfisch", "Kugelfisch", () => window.LernappKugelfisch.kursText(220)],
     ["/schneeball", "Schneeball", () => window.LernappSchneeball.kursText(60)],
     ["/drift", "Drift-Rennen", () => {
@@ -13918,7 +13918,7 @@ try {
     await kontext.close();
   }
 
-  // --- 4g53. Glockenstuhl: immer zu schaffen, aber nur, wer im Fenster loslässt ------
+  // --- 4g53. Glockenturm: immer zu schaffen, aber nur, wer im Fenster loslässt ------
   // Ein Autopilot lässt genau dann los, wenn der Weg es vorsieht, um den der
   // Turm gebaut ist – über vier gewürfelte Türme bis 100 Glocken, jedes Mal
   // perfekt in der Mitte des Griffs. Auch wer um neun Zehntel der Luft früher
@@ -13927,10 +13927,10 @@ try {
   // Vögel lassen das Fenster frei und treffen, wer zu früh springt.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
-    await seite.goto(`${BASIS}/glockenstuhl`, { waitUntil: "load" });
-    await seite.waitForFunction(() => window.LernappGlockenstuhl?.state?.seile?.length && window.LernappGlockenstuhl.view.cssW > 0, null, { timeout: 8000 });
+    await seite.goto(`${BASIS}/glockenturm`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappGlockenturm?.state?.seile?.length && window.LernappGlockenturm.view.cssW > 0, null, { timeout: 8000 });
     const befund = await seite.evaluate(() => {
-      const K = window.LernappGlockenstuhl;
+      const K = window.LernappGlockenturm;
       const st = K.state;
       const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
       // Ein Lauf: wann(S, k) gibt die Spielzeit des Loslassens an Seil k (null: nie).
@@ -14010,24 +14010,24 @@ try {
       };
     });
     pruefe(befund.genau.every((r) => r.haltung !== "sturz" && r.punkte >= 100 && r.perfekte === r.punkte && r.knappe === 0),
-      `Glockenstuhl: Der Autopilot kommt nicht durch jeden Turm, oder er greift nicht immer perfekt – ${JSON.stringify(befund.genau)}`);
+      `Glockenturm: Der Autopilot kommt nicht durch jeden Turm, oder er greift nicht immer perfekt – ${JSON.stringify(befund.genau)}`);
     pruefe(befund.voegel / befund.seile > 0.08 && befund.voegel / befund.seile < 0.5 && befund.vogelFrueh === 0 && befund.vogelImWeg === 0 && befund.vogelBeisst === befund.voegel && befund.arten.length === 2,
-      `Glockenstuhl: Zu wenige (zu viele) Vögel, schon im Einstieg, im Fenster, oder sie treffen nicht, wer zu früh springt: ${JSON.stringify({ voegel: befund.voegel, seile: befund.seile, frueh: befund.vogelFrueh, imWeg: befund.vogelImWeg, beisst: befund.vogelBeisst, arten: befund.arten })}`);
+      `Glockenturm: Zu wenige (zu viele) Vögel, schon im Einstieg, im Fenster, oder sie treffen nicht, wer zu früh springt: ${JSON.stringify({ voegel: befund.voegel, seile: befund.seile, frueh: befund.vogelFrueh, imWeg: befund.vogelImWeg, beisst: befund.vogelBeisst, arten: befund.arten })}`);
     pruefe([befund.frueh, befund.spaet, befund.wechsel].every((r) => r.haltung !== "sturz" && r.punkte >= 80 && r.knappe >= r.punkte * 0.3),
-      `Glockenstuhl: Wer um neun Zehntel der Luft früher oder später loslässt, kommt nicht durch (oder hört nie «Knapp!»): ${JSON.stringify({ frueh: befund.frueh, spaet: befund.spaet, wechsel: befund.wechsel })}`);
+      `Glockenturm: Wer um neun Zehntel der Luft früher oder später loslässt, kommt nicht durch (oder hört nie «Knapp!»): ${JSON.stringify({ frueh: befund.frueh, spaet: befund.spaet, wechsel: befund.wechsel })}`);
     pruefe(befund.zuFrueh.haltung === "sturz" && /^(hoch|tief|taube|eule)$/.test(befund.zuFrueh.warum) && befund.zuFrueh.punkte === befund.zuFrueh.soll && befund.zuFrueh.soll <= 9 && befund.zuFruehArt === befund.zuFrueh.warum,
-      `Glockenstuhl: Ein Viertel vor dem Fenster greift er nicht daneben: ${JSON.stringify({ zuFrueh: befund.zuFrueh, art: befund.zuFruehArt })}`);
-    pruefe(befund.nichts.haltung === "sturz" && befund.nichts.warum === "lange" && befund.nichts.punkte === 0 && befund.nichts.uhr < 4,
-      `Glockenstuhl: Wer nichts tut, dem werden nicht bald die Hände kalt: ${JSON.stringify(befund.nichts)}`);
-    pruefe(befund.fenster[0] >= 180 && befund.fenster.every((e, i) => !i || e < befund.fenster[i - 1] + 8) && befund.fenster[3] <= 100 && befund.fenster[5] >= 25
+      `Glockenturm: Ein Viertel vor dem Fenster greift er nicht daneben: ${JSON.stringify({ zuFrueh: befund.zuFrueh, art: befund.zuFruehArt })}`);
+    pruefe(befund.nichts.haltung === "sturz" && befund.nichts.warum === "lange" && befund.nichts.punkte === 0 && befund.nichts.uhr < 5,
+      `Glockenturm: Wer nichts tut, dem werden nicht bald die Hände kalt: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.fenster[0] >= 180 && befund.fenster[1] >= 180 && befund.fenster.every((e, i) => i < 2 || e < befund.fenster[i - 1] + 8) && befund.fenster[3] <= 110 && befund.fenster[5] >= 25
       && befund.takt[5] < 0.65 * befund.takt[0] && befund.steigtMin >= 28 && befund.steigtMax <= 112 && befund.melodie,
-      `Glockenstuhl: Das Fenster wird nicht von gut 180 ms an enger (nie unter 25 ms), die Glocken nicht schneller, die Seile steigen falsch, oder die Glocken spielen nicht «Stille Nacht»: ${JSON.stringify({ fenster: befund.fenster, takt: befund.takt, min: befund.steigtMin, max: befund.steigtMax, melodie: befund.melodie })}`);
+      `Glockenturm: Das Fenster bleibt im Einstieg nicht über 180 ms oder wird danach nicht enger (nie unter 25 ms), die Glocken nicht schneller, die Seile steigen falsch, oder die Glocken spielen nicht «Stille Nacht»: ${JSON.stringify({ fenster: befund.fenster, takt: befund.takt, min: befund.steigtMin, max: befund.steigtMax, melodie: befund.melodie })}`);
     // Nach dem Sturz steht die Tafel da – in Echtzeit: Er hängt zu lange.
-    await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappGlockenstuhl.tippen(performance.now()); });
+    await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappGlockenturm.tippen(performance.now()); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
-    const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", haltung: window.LernappGlockenstuhl.state.haltung, phase: window.LernappGlockenstuhl.state.phase }));
+    const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", haltung: window.LernappGlockenturm.state.haltung, phase: window.LernappGlockenturm.state.phase }));
     pruefe(ende.haltung === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Glocken/.test(ende.label) && /Neuer Rekord!|Zu lange gehangen · 0 perfekt/.test(ende.text),
-      `Glockenstuhl: Nach dem Sturz steht keine Tafel mit Glocken und Grund da: ${JSON.stringify(ende)}`);
+      `Glockenturm: Nach dem Sturz steht keine Tafel mit Glocken und Grund da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
   {
@@ -14037,15 +14037,15 @@ try {
     // Sturz – dann die Tafel.
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.addInitScript(() => {
-      if (sessionStorage.getItem("__glockenstuhl")) return;
-      sessionStorage.setItem("__glockenstuhl", "1");
+      if (sessionStorage.getItem("__glockenturm")) return;
+      sessionStorage.setItem("__glockenturm", "1");
       localStorage.setItem("mini.name", "Reto");
     });
-    await seite.goto(`${BASIS}/glockenstuhl`, { waitUntil: "load" });
-    await seite.waitForFunction(() => window.LernappGlockenstuhl?.state?.seile?.length && window.LernappGlockenstuhl.view.cssW > 0, null, { timeout: 8000 });
+    await seite.goto(`${BASIS}/glockenturm`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappGlockenturm?.state?.seile?.length && window.LernappGlockenturm.view.cssW > 0, null, { timeout: 8000 });
     // In Echtzeit: Sechs Sprünge nach dem Weg, beim siebten klar zu früh.
     await seite.evaluate(() => {
-      const K = window.LernappGlockenstuhl;
+      const K = window.LernappGlockenturm;
       const st = K.state;
       K.tippen(performance.now());
       const tick = () => {
@@ -14060,24 +14060,24 @@ try {
     await seite.waitForSelector(".cm-result-score", { timeout: 40000 }).catch(() => {});
     await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("bellTower_")), null, { timeout: 4000 }).catch(() => {});
     const gespielt = await seite.evaluate(() => {
-      const st = window.LernappGlockenstuhl.state;
+      const st = window.LernappGlockenturm.state;
       const kennung = localStorage.getItem("mini.id");
       const geist = window.__miniGeister?.get(`bellTower_${kennung}`) || null;
       let d = null;
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
-      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, perfekte: st.perfekte, warum: st.sturz?.warum || "", kurs: window.LernappGlockenstuhl.kursText(16) };
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, perfekte: st.perfekte, warum: st.sturz?.warum || "", kurs: window.LernappGlockenturm.kursText(16) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && gespielt.punkte === 6 && gespielt.perfekte >= 4 && /^(hoch|tief|taube|eule)$/.test(gespielt.warum),
-      `Glockenstuhl: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
-    await seite.goto(`${BASIS}/glockenstuhl?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
-    await seite.waitForFunction(() => window.LernappGlockenstuhl?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
-    const kurs = await seite.evaluate(() => window.LernappGlockenstuhl.kursText(16));
-    pruefe(kurs === gespielt.kurs && kurs.length > 300, `Glockenstuhl: Beim Zuschauen entsteht ein anderer Turm:\n  gespielt ${gespielt.kurs}\n  angeschaut ${kurs}`);
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.punkte === 6 && gespielt.perfekte >= 4 && /^(hoch|tief|taube|eule)$/.test(gespielt.warum),
+      `Glockenturm: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/glockenturm?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappGlockenturm?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappGlockenturm.kursText(16));
+    pruefe(kurs === gespielt.kurs && kurs.length > 300, `Glockenturm: Beim Zuschauen entsteht ein anderer Turm:\n  gespielt ${gespielt.kurs}\n  angeschaut ${kurs}`);
     // Beim Zuschauen hängt er immer am Griff seines Seils, solange er nicht
     // fliegt – die Glocken schwingen zur Zeit der Aufzeichnung.
     await seite.evaluate(() => {
       window.__schau = { sturz: 0, tafel: 0, daneben: 0, proben: 0 };
-      const K = window.LernappGlockenstuhl;
+      const K = window.LernappGlockenturm;
       const st = K.state;
       const f = () => {
         if (st.phase === "zuschauen" && st.haltung === "haengt" && st.uhr > 0.2 && st.schauOrt) {
@@ -14095,18 +14095,18 @@ try {
     await seite.mouse.click(210, 500);
     await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 40000 }).catch(() => {});
     const angeschaut = await seite.evaluate(() => {
-      const st = window.LernappGlockenstuhl.state;
+      const st = window.LernappGlockenturm.state;
       const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
       return {
         phase: st.phase, haltung: st.haltung, punkte: st.punkte, perfekte: st.perfekte, warum: st.sturz?.warum || "", tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
-        glocken: toene.filter((t) => t === "glockenstuhl.glocke").length, spruenge: toene.filter((t) => t === "glockenstuhl.sprung").length, sturzTon: toene.includes("glockenstuhl.sturz"),
+        glocken: toene.filter((t) => t === "glockenturm.glocke").length, spruenge: toene.filter((t) => t === "glockenturm.sprung").length, sturzTon: toene.includes("glockenturm.sturz"),
         vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.sturz), daneben: window.__schau.daneben, proben: window.__schau.proben,
       };
     });
     pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.haltung === "sturz" && angeschaut.warum === gespielt.warum && angeschaut.perfekte === gespielt.perfekte,
-      `Glockenstuhl: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut })}`);
+      `Glockenturm: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut })}`);
     pruefe(angeschaut.glocken >= gespielt.punkte && angeschaut.spruenge >= gespielt.punkte && angeschaut.sturzTon && angeschaut.vorTafel >= 800 && angeschaut.proben > 60 && angeschaut.daneben <= angeschaut.proben * 0.05,
-      `Glockenstuhl: Beim Zuschauen fehlen Glocken, Sprünge oder der Sturz vor der Tafel, oder er hängt neben seinem Griff: ${JSON.stringify(angeschaut)}`);
+      `Glockenturm: Beim Zuschauen fehlen Glocken, Sprünge oder der Sturz vor der Tafel, oder er hängt neben seinem Griff: ${JSON.stringify(angeschaut)}`);
     await kontext.close();
   }
 
