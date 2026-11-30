@@ -3650,6 +3650,118 @@ jedes Seil hängt höher, und die ersten 46 Glocken spielen «Stille Nacht». Ei
 angeschauter Lauf zeigt denselben Turm, dieselben Glocken, denselben Sturz,
 und er hängt dabei am Griff.
 
+### Kugelfisch (November 2026)
+
+**Kugelfisch** (`kugelfisch.js`, `pufferFish`) – Ein Korallenriff bei Nacht,
+von der Seite gesehen. Die Strömung trägt einen kleinen Kugelfisch von selbst
+nach rechts, langsam immer schneller (`V0` bis `VMAX`: von knapp 5 auf 9
+Meter in der Sekunde, nur nach der Spielzeit, `xBei`). Eine Regel: **Halten
+bläst ihn auf, Loslassen lässt die Luft raus.** Aufgeblasen ist er gross,
+stachlig und steigt; schlank ist er klein und sinkt. Beides hängt zusammen
+und braucht einen Moment: Ganz anschwellen dauert `T_AUF` (0,3 s), ganz
+zusammenfallen `T_AB` (0,42 s), und steigen tut er erst ab gut der Hälfte.
+Gezählt werden die Meter.
+
+Unten liegt Sand, auf dem er ausruhen darf. Alles andere sticht oder brennt:
+**Riffblöcke** voller Seeigel (aufblasen, drüber, wieder sinken), Gruppen von
+ihnen unter einem Felsdach (**Seeigelfeld**), **Felsdächer** mit
+Feuerkorallen und, ab der Nacht, **Vorhänge aus Quallen**. Unter einem
+tiefen **Felsbogen** passt nur, wer schlank ist – und schlank sinkt er. Dazu
+die **Räuber**: Ein Barrakuda wartet vorn, folgt der Höhe des Fischs und
+schiesst heran; eine Muräne schnappt aus ihrem Loch, wenn er über einen
+Block steigt. Beide schnappen nur nach einem schlanken Fisch: Wer im
+Augenblick des Bisses zu mindestens `P_SCHRECK` (70 %) aufgeblasen ist,
+schreckt sie mit seinen Stacheln ab. Ein roter Ring um den Kopf des Räubers
+schliesst sich, bis er zubeisst (`vorwarnBei`: 1,5 s am Anfang, später
+0,85 s). Gross sein heisst aber steigen, Richtung Dach: Wer zu früh
+aufbläst, stösst dort an. Der erste Fehler beendet die Runde.
+
+Wer erst in den letzten `PERFEKT` (0,14 s) vor dem Biss genug aufgeblasen
+ist – oder schon wieder zusammenfällt und es nur noch so kurz bliebe –,
+bekommt «Stachelschreck!»; wer um weniger als `KNAPP` (1,5 Einheiten) an
+Stachel oder Nessel vorbeischrammt, «Haarscharf!» (einmal je Abschnitt).
+Beides in Folge zählt eine Serie hoch. Auf der Tafel: die Meter, darunter,
+woran es lag, und wie oft Stachelschreck und haarscharf.
+
+**Fair gebaut.** Das Riff entsteht aus dem Zufall (`abschnittNeu`) und ist
+immer zu schaffen: Zuerst der Weg – wann er aufbläst und wann er loslässt
+(`plan.halten`) –, dann das Riff darum. Die Abschnitte (`ABSCHNITTE`: ruhe,
+block, feld, bogen, raeuber, muraene) hängen an den Weg an, was sie brauchen,
+und sagen nur, was sie wollen (`plan.absichten`: Seeigel, wo das Band hoch
+genug über dem Sand liegt; ein enges Dach; ein Bogen). Um den Weg liegt ein
+**Band** (`band`, `varianteRechnen`): Darin bleibt, wer bis zu `luftBei`
+Sekunden früher oder später drückt und loslässt – nicht nur einmal, sondern
+zweimal hintereinander (jeder Halt wird mit seinem Vorgänger verlängert und
+verkürzt gerechnet). Weil mehr Halten den Fisch zu jeder Zeit höher bringt,
+sind die beiden Varianten die Ränder des Bands. Aus dem Band folgt für jede
+Probe des Riffs (alle `DX` Einheiten), wie tief das Dach höchstens hängen
+(`ca`) und wie hoch ein Block höchstens ragen darf (`fa`) – gerechnet mit dem
+Kreis des Fischs, dazu ein Rand (`randBei`: 4 bis 2 Einheiten). Ein enges
+Dach liegt genau dort, ein weites höher; wo es von eng auf weit wechselt,
+steigt es höchstens `STEIL` an. Die Räuber beissen so, dass auch erreicht,
+wer um die Luft zu spät drückt (Barrakuda) oder zu früh loslässt (Muräne).
+
+Die Luft je Druck und Loslassen: 140 ms am Start, 76 ms nach 10 Sekunden,
+44 ms nach 20, 21 ms nach 40, nie unter 14 ms (`E0`, `E_MIN`, `E_WEG`). Die
+ersten Abschnitte sind zum Hineinfinden: anderthalb Sekunden Sand, zwei
+Blöcke, ein Bogen, ein Block, dann der erste Barrakuda; Seeigelfelder ab
+12 Sekunden, Muränen ab 16. Danach wird es dichter, die Pausen auf dem Sand
+werden kürzer (`restBei`), die Dächer öfter eng. Ausgespielt mit
+nachgebildeten Spielern, die jeden Druck und jedes Loslassen um eine
+normalverteilte Streuung neben dem Weg setzen (Mitte aus je 30 Läufen):
+100 ms Streuung geben 43 m (9 s), 70 ms 92 m (18 s), 50 ms 125 m (24 s),
+35 ms 186 m (34 s), 20 ms 313 m (53 s). Am häufigsten enden die Läufe in den
+Seeigeln, dann an der Feuerkoralle; Barrakudas erwischen vor allem die, die
+stark streuen.
+
+Drücken und Loslassen gelten zu ihrer Zeit, nicht erst im nächsten Bild
+(`vorholen`), und der Fisch ist genau gerechnet (`fisch`: p steigt und fällt
+gleichmässig, das Tempo hängt gerade an p, die Höhe ist also ein Stück
+Parabel) – wie fein auch geteilt wird, Weg, Spiel, Autopilot und Zuschauen
+sehen dieselbe Bahn. Im Live-Modus kommt ein Finger, der schon im Countdown
+liegt, beim «Los!» an (`halten: true`).
+
+**Das Bild.** Wasser, Mondschein und Lichtfinger (`hintergrundMalen`), das
+ferne Riff (`fernMalen`) und dunkle Schattenrisse im Vordergrund
+(`vornMalen`) sind einmal gemalt und werden aufgelegt; neu gemalt werden sie
+nur viermal je Übergang der Stimmung (`stimmungStufe`). Das Riff selbst wird
+in Stücken von `STUECK` Einheiten gemalt, sobald es feststeht (`stueckMalen`),
+und dann Punkt auf Punkt aufgelegt: Sand mit Rippeln, Seesternen, Muscheln,
+Seegras und leuchtenden Anemonen; Blöcke aus Hirnkoralle mit Seeigeln, deren
+Stachelspitzen genau die Gefahrenlinie sind; Felsdächer mit Schwämmen und
+Fächerkorallen, unten Feuerkorallen bis an die Linie; Quallenvorhänge. Liegt
+ein Stück in einem Übergang, wird es in den Farben seines Anfangs und seines
+Endes gemalt und quer überblendet – so gibt es an den Nähten keinen Sprung.
+Je Bild kommen nur Plankton (es glimmt auf, wo der Fisch schwimmt), der
+pulsierende Schein von Quallen, Anemonen und Feuerkorallen (ein vorgemalter
+Fleck), die Räuber, Ringe, Blasen und der Fisch dazu. Vier Stimmungen,
+angesagt mit einer Harfe: Dämmerung, Nacht (ab 110 m), Leuchtgarten (ab
+240 m), Tiefseekante (ab 380 m). Gemessen im Software-Raster (Median je
+Bild, 40 Sekunden ins Spiel): iPhone hochkant 2,7 ms, quer 2,8 ms, iPad 11 ms
+bei 3,4 Millionen Bildpunkten (auf dem iPad sind es höchstens 2,2 Millionen,
+geschätzt also gut 7 ms). Ein neues Stück kostet beim ersten Malen 5 bis
+7 ms (iPhone), höchstens eines je Bild und bevor es ins Bild kommt.
+
+Die Gegner schwimmen als Kugelfische aus Licht mit, und die besten Läufe
+lassen sich anschauen: Aufgezeichnet werden Strecke, Höhe und in `c` wie
+aufgeblasen (vier Bits), woran er gestürzt ist und wie oft es Stachelschreck
+und haarscharf hiess (`ortC`, Fassung `t1`). Beim Zuschauen folgt die Zeit
+der Strecke (`tBeiX`): Räuber beissen und fliehen, wo sie damals bissen. Neun
+Klänge, alle aus vorhandenen: das Meer als Kulisse, Blubbern beim Aufblasen,
+Zischen beim Loslassen, der Stachelschreck, die Flucht des Räubers,
+haarscharf, der Biss, die Stimmung und der Stich.
+
+Prüfung 4g54: Der Autopilot nach dem Weg kommt über vier gewürfelte Riffe
+100 Sekunden weit, ohne einmal haarscharf, und schreckt Räuber ab; alle
+Abschnitte und beide Räuber kommen vor, kein Räuber vor 8 Sekunden, keine
+Muräne vor 16. Wer jeden Druck und jedes Loslassen um neun Zehntel der Luft
+früher, später oder im Wechsel setzt, kommt 80 Sekunden weit. Wer beim
+Barrakuda eine halbe Sekunde zu spät aufbläst, wird geschnappt; wer nichts
+tut, landet vor der sechsten Sekunde in den Seeigeln; wer dauernd hält, stösst
+an die Decke. Die Luft wird von gut 120 ms an enger (nie unter 12 ms), die
+Strömung schneller; die Tafel erscheint; ein angeschauter Lauf zeigt dasselbe
+Riff, den Fisch nie im Fels und dieselbe Zahl.
+
 ### Die Klänge
 
 Bis Oktober 2026 klangen die Spiele wie die Kinder-App (`kids.js`,

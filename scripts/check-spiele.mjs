@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -685,7 +685,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -3367,6 +3367,7 @@ try {
     ["/polwechsel", "Polwechsel", () => window.LernappPolwechsel.kursText(60)],
     ["/liftboy", "Liftboy", () => window.LernappLiftboy.kursText(60)],
     ["/glockenstuhl", "Glockenstuhl", () => window.LernappGlockenstuhl.kursText(30)],
+    ["/kugelfisch", "Kugelfisch", () => window.LernappKugelfisch.kursText(220)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -14051,6 +14052,179 @@ try {
     await kontext.close();
   }
 
+  // --- 4g54. Kugelfisch: immer zu schaffen, aber nur, wer rechtzeitig aufbläst --------
+  // Ein Autopilot bläst genau dann auf und lässt genau dann los, wenn der Weg
+  // es vorsieht, um den das Riff gebaut ist – über vier gewürfelte Riffe 100
+  // Sekunden lang. Auch wer jedes Mal um neun Zehntel der Luft früher oder
+  // später drückt und loslässt (oder im Wechsel), kommt durch. Wer beim
+  // Barrakuda eine halbe Sekunde zu spät aufbläst, wird geschnappt; wer
+  // nichts tut, landet in den Seeigeln; wer dauernd hält, an der Decke.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/kugelfisch`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappKugelfisch?.view?.cssW > 0 && window.LernappKugelfisch.plan.halten.length > 0, null, { timeout: 8000 });
+    const befund = await seite.evaluate(() => {
+      const K = window.LernappKugelfisch;
+      const st = K.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      // Ein Lauf: wann(h, i) gibt [drücken, loslassen] für Halt i (null: nie).
+      const lauf = (maxT, wann) => {
+        K.druecken();
+        K.loslassen();
+        let i = 0;
+        let soll = null;
+        for (let n = 0; n < 6000000 && st.phase === "spiel" && st.schritt !== "sturz" && st.uhr < maxT; n += 1) {
+          const h = K.plan.halten[i];
+          if (h && !soll) soll = wann(h, i);
+          const naechst = !h || !soll ? Infinity : st.gedrueckt ? soll[1] : soll[0];
+          if (naechst <= st.uhr + K.TAKT) {
+            if (naechst > st.uhr) K.physik(naechst - st.uhr);
+            if (st.schritt === "sturz") break;
+            if (st.gedrueckt) { K.loslassen(); i += 1; soll = null; } else K.druecken();
+            continue;
+          }
+          K.physik(K.TAKT);
+        }
+        return { schritt: st.schritt, warum: st.sturz?.warum || "", punkte: st.punkte, uhr: Math.round(st.uhr * 10) / 10, schreck: st.schreck, perfekte: st.perfekte, knappe: st.knappe };
+      };
+      const genau = [];
+      const arten = new Set();
+      let raeuberFrueh = 0;
+      let muraeneFrueh = 0;
+      for (let n = 0; n < 4; n += 1) {
+        neu();
+        genau.push(lauf(100, (h) => [h.a, h.b]));
+        K.plan.arten.forEach((a) => arten.add(a));
+        raeuberFrueh += K.plan.raeuber.filter((r) => r.t < 8).length;
+        muraeneFrueh += K.plan.raeuber.filter((r) => r.art === "muraene" && r.t < 16).length;
+        K.plan.raeuber.forEach((r) => arten.add(r.art));
+      }
+      neu();
+      const frueh = lauf(80, (h) => [h.a - 0.9 * h.ea, h.b - 0.9 * h.eb]);
+      neu();
+      const spaet = lauf(80, (h) => [h.a + 0.9 * h.ea, h.b + 0.9 * h.eb]);
+      neu();
+      const wechsel = lauf(80, (h, i) => (i % 2 ? [h.a + 0.9 * h.ea, h.b + 0.9 * h.eb] : [h.a - 0.9 * h.ea, h.b - 0.9 * h.eb]));
+      // Beim ersten Barrakuda eine halbe Sekunde zu spät: geschnappt.
+      neu();
+      K.planBis(6000);
+      const ziel = K.plan.raeuber.find((r) => r.art === "barrakuda");
+      const iZiel = K.plan.halten.findIndex((h) => h.a < ziel.t && h.b > ziel.t);
+      const zuSpaet = { ...lauf(80, (h, i) => (i === iZiel ? [ziel.t + 0.5, h.b + 0.5] : [h.a, h.b])), t: Math.round(ziel.t * 10) / 10 };
+      neu();
+      const nichts = lauf(60, () => null);
+      neu();
+      const dauer = lauf(60, (h, i) => (i === 0 ? [h.a, 1000] : null));
+      // Die Luft wird enger, die Strömung schneller.
+      const luft = [0, 10, 20, 40, 80].map((t) => Math.round(K.luftBei(t) * 1000));
+      const tempo = [0, 30, 90].map((t) => Math.round(K.vBei(t)));
+      return { genau, arten: [...arten].sort(), raeuberFrueh, muraeneFrueh, frueh, spaet, wechsel, zuSpaet, nichts, dauer, luft, tempo };
+    });
+    pruefe(befund.genau.every((r) => r.schritt !== "sturz" && r.uhr >= 100 && r.knappe === 0 && r.schreck >= 5),
+      `Kugelfisch: Der Autopilot kommt nicht durch jedes Riff (oder schreckt kaum Räuber ab): ${JSON.stringify(befund.genau)}`);
+    pruefe(["barrakuda", "block", "bogen", "feld", "muraene", "raeuber"].every((a) => befund.arten.includes(a)) && befund.raeuberFrueh === 0 && befund.muraeneFrueh === 0,
+      `Kugelfisch: Es fehlen Abschnitte oder Räuber, oder sie kommen zu früh: ${JSON.stringify({ arten: befund.arten, frueh: befund.raeuberFrueh, muraene: befund.muraeneFrueh })}`);
+    pruefe([befund.frueh, befund.spaet, befund.wechsel].every((r) => r.schritt !== "sturz" && r.uhr >= 80),
+      `Kugelfisch: Wer um neun Zehntel der Luft früher oder später drückt und loslässt, kommt nicht durch: ${JSON.stringify({ frueh: befund.frueh, spaet: befund.spaet, wechsel: befund.wechsel })}`);
+    pruefe(befund.zuSpaet.schritt === "sturz" && befund.zuSpaet.warum === "barrakuda" && Math.abs(befund.zuSpaet.uhr - befund.zuSpaet.t) < 0.2,
+      `Kugelfisch: Wer beim Barrakuda zu spät aufbläst, wird nicht geschnappt: ${JSON.stringify(befund.zuSpaet)}`);
+    pruefe(befund.nichts.schritt === "sturz" && befund.nichts.warum === "seeigel" && befund.nichts.uhr < 6,
+      `Kugelfisch: Wer nichts tut, landet nicht bald in den Seeigeln: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.dauer.schritt === "sturz" && /^(koralle|qualle|bogen)$/.test(befund.dauer.warum) && befund.dauer.uhr < 10,
+      `Kugelfisch: Wer dauernd aufbläst, stösst nicht bald an die Decke: ${JSON.stringify(befund.dauer)}`);
+    pruefe(befund.luft[0] >= 120 && befund.luft.every((e, i) => !i || e < befund.luft[i - 1]) && befund.luft[2] <= 50 && befund.luft[4] >= 12 && befund.tempo[2] > befund.tempo[0] * 1.4,
+      `Kugelfisch: Die Luft wird nicht von gut 120 ms an enger (nie unter 12 ms), oder die Strömung nicht schneller: ${JSON.stringify({ luft: befund.luft, tempo: befund.tempo })}`);
+    // Nach dem Sturz steht die Tafel da – in Echtzeit: Er tut nichts.
+    await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); const K = window.LernappKugelfisch; K.druecken(performance.now()); K.loslassen(performance.now()); });
+    await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
+    const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappKugelfisch.state.schritt, phase: window.LernappKugelfisch.state.phase }));
+    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Meter/.test(ende.label) && /Neuer Rekord!|In die Seeigel geraten/.test(ende.text),
+      `Kugelfisch: Nach dem Sturz steht keine Tafel mit Metern und Grund da: ${JSON.stringify(ende)}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Er wird mit der Saat seines Riffs
+    // aufgezeichnet, und wer ihn anschaut, sieht dasselbe Riff, den Fisch
+    // dort, wo er war (nie im Fels), dieselben Räuber abgeschreckt und am
+    // Schluss denselben Sturz – dann die Tafel.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__kugelfisch")) return;
+      sessionStorage.setItem("__kugelfisch", "1");
+      localStorage.setItem("mini.name", "Reto");
+    });
+    await seite.goto(`${BASIS}/kugelfisch`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappKugelfisch?.view?.cssW > 0, null, { timeout: 8000 });
+    // In Echtzeit: nach dem Weg bis kurz vor dem zweiten Räuber, dann nichts mehr.
+    await seite.evaluate(() => {
+      const K = window.LernappKugelfisch;
+      const st = K.state;
+      K.druecken(performance.now());
+      K.loslassen(performance.now());
+      K.planBis(4000);
+      const ende = K.plan.raeuber[1].t - 0.6;
+      let i = 0;
+      const tick = () => {
+        if (st.phase !== "spiel" || st.schritt === "sturz") return;
+        requestAnimationFrame(tick);
+        const h = K.plan.halten[i];
+        if (!h || h.a > ende) return;
+        if (!st.gedrueckt && st.uhr >= h.a - 0.004) K.druecken(performance.now());
+        else if (st.gedrueckt && st.uhr >= h.b - 0.004) { K.loslassen(performance.now()); i += 1; }
+      };
+      requestAnimationFrame(tick);
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 60000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("pufferFish_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappKugelfisch.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`pufferFish_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, schreck: st.schreck, warum: st.sturz?.warum || "", kurs: window.LernappKugelfisch.kursText(120) };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && gespielt.punkte >= 40 && gespielt.schreck >= 1 && /^(seeigel|koralle|qualle|bogen|barrakuda|muraene)$/.test(gespielt.warum),
+      `Kugelfisch: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/kugelfisch?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappKugelfisch?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappKugelfisch.kursText(120));
+    pruefe(kurs === gespielt.kurs && kurs.length > 300, `Kugelfisch: Beim Zuschauen entsteht ein anderes Riff:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+    // Beim Zuschauen ist der Fisch nie im Fels.
+    await seite.evaluate(() => {
+      window.__schau = { sturz: 0, tafel: 0, drin: 0, proben: 0 };
+      const K = window.LernappKugelfisch;
+      const st = K.state;
+      const f = () => {
+        if (st.phase === "zuschauen" && st.schritt !== "sturz" && st.uhr > 0.2) {
+          window.__schau.proben += 1;
+          if (K.abstand().frei < -2) window.__schau.drin += 1;
+        }
+        if (!window.__schau.sturz && st.schritt === "sturz") window.__schau.sturz = performance.now();
+        if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    // Beim Zuschauen bläst niemand.
+    await seite.mouse.click(210, 500);
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 60000 }).catch(() => {});
+    const angeschaut = await seite.evaluate(() => {
+      const st = window.LernappKugelfisch.state;
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        phase: st.phase, schritt: st.schritt, punkte: st.punkte, schreck: st.schreck, warum: st.sturz?.warum || "", tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        blasen: toene.filter((t) => t === "kugelfisch.blasen").length, schreckTon: toene.filter((t) => t === "kugelfisch.schreck").length,
+        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.sturz), drin: window.__schau.drin, proben: window.__schau.proben,
+      };
+    });
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.schritt === "sturz" && angeschaut.warum === gespielt.warum && angeschaut.schreck === gespielt.schreck,
+      `Kugelfisch: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut })}`);
+    pruefe(angeschaut.blasen >= 3 && angeschaut.schreckTon >= gespielt.schreck && angeschaut.vorTafel >= 800 && angeschaut.proben > 60 && angeschaut.drin <= angeschaut.proben * 0.02,
+      `Kugelfisch: Beim Zuschauen fehlen Aufblasen, Abschrecken oder der Sturz vor der Tafel, oder der Fisch steckt im Fels: ${JSON.stringify(angeschaut)}`);
+    await kontext.close();
+  }
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.
@@ -14283,7 +14457,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 50 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 51 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 2
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["T1", "T2", "T3", "T4", "T5"]),
@@ -14291,7 +14465,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /51/.test(umgeteilt.titel[0] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /52/.test(umgeteilt.titel[0] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
 
     // Unter den Tiers: «2 Spieler» mit Viererreihe, ohne Bestenliste. Der
@@ -14342,7 +14516,7 @@ try {
     await form.locator("button", { hasText: "Alle abwählen" }).click();
     await form.locator("button", { hasText: /^Tier 1$/ }).click();
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chimneySweep", "cliffFlight", "craneHarbor", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fishPond", "flagCommand", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "ridgeRun", "roofRun", "ropeWalk", "skiSlalom", "skyDive", "soapBubble", "speedClimb", "stampMill", "stoneSkip", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chimneySweep", "cliffFlight", "craneHarbor", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fishPond", "flagCommand", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeWalk", "skiSlalom", "skyDive", "soapBubble", "speedClimb", "stampMill", "stoneSkip", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
@@ -16264,7 +16438,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 324, `klang.js kennt nicht alle 324 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 333, `klang.js kennt nicht alle 333 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

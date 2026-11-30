@@ -120,6 +120,7 @@
     { id: "poleSwitch", seite: "polwechsel", page: "polwechsel" },
     { id: "liftBoy", seite: "liftboy", page: "liftboy" },
     { id: "bellTower", seite: "glockenstuhl", page: "glockenstuhl" },
+    { id: "pufferFish", seite: "kugelfisch", page: "kugelfisch" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -144,7 +145,7 @@
     ridgeRun: "2026-11-26", chimneySweep: "2026-11-26", roofRun: "2026-11-26", stampMill: "2026-11-26",
     beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
-    liftBoy: "2026-11-30", bellTower: "2026-11-30",
+    liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -219,6 +220,8 @@
     liftBoy: 1,
     // Glockenstuhl: ein Tipp lässt los – zum nächsten Seil, dessen Griff mit der Glocke steigt und fällt.
     bellTower: 1,
+    // Kugelfisch: halten bläst ihn auf (er steigt, schreckt Räuber ab), loslassen macht ihn schlank (er sinkt).
+    pufferFish: 1,
   };
   const TIERS = [1, 2, 3, 4, 5];
   // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
@@ -310,6 +313,11 @@
     // gegriffen hat (mal 16) – glockenstuhl.js, ortC. Die Glocken schwingen beim Zuschauen zur Zeit
     // der Aufzeichnung.
     bellTower: { fassung: "t1" },
+    // Der Kugelfisch: a die Strecke (Einheiten), b die Höhe (Zehntel), c wie aufgeblasen (die
+    // untersten vier Bits, 0 bis 15), woran er gestürzt ist (mal 16, Platz in STURZ_ART + 1) und
+    // die Zahl der «Stachelschreck» (mal 128) und «Haarscharf» (mal 32768) – kugelfisch.js, ortC.
+    // Die Zeit beim Zuschauen folgt der Strecke: Räuber beissen, wo sie damals bissen.
+    pufferFish: { fassung: "t1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

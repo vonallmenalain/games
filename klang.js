@@ -380,6 +380,15 @@
     "glockenstuhl.stimmung": { s: "harfe-lang" },
     "glockenstuhl.sturz": { s: "whomp" },
     "glockenstuhl.fall": { s: "fall" },
+    "kugelfisch.meer": { s: "a-unterwasser", schleife: true },
+    "kugelfisch.blasen": { s: "blubb" },
+    "kugelfisch.luft": { s: "zisch" },
+    "kugelfisch.schreck": { s: "stich" },
+    "kugelfisch.flucht": { s: "flosse" },
+    "kugelfisch.knapp": { s: "whomp-weich" },
+    "kugelfisch.schnapp": { s: "krach" },
+    "kugelfisch.stimmung": { s: "harfe-lang" },
+    "kugelfisch.sturz": { s: "rip" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -400,7 +409,7 @@
     chimneySweep: "kaminfeger", roofRun: "dachlaeufer", stampMill: "stampfwerk",
     beeFlight: "bienenflug", marsRover: "marsrover", mirrorLake: "spiegelsee",
     soapBubble: "seifenblase", pondSkater: "wasserlaeufer", poleSwitch: "polwechsel",
-    liftBoy: "liftboy", bellTower: "glockenstuhl",
+    liftBoy: "liftboy", bellTower: "glockenstuhl", pufferFish: "kugelfisch",
   };
 
   // ---------------------------------------------------------------------------
