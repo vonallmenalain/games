@@ -2,36 +2,39 @@
  * steinhuepfer.js – Steinhüpfer.
  * ---------------------------------------------------------------------------
  * Ein flacher Stein hüpft über einen spiegelglatten Bergsee, bei Tagesanbruch.
- * Halten holt aus – ein Zeiger pendelt zwischen «zu steil» und «zu flach» –,
- * Loslassen wirft. Danach gibt es nur noch eines zu tun: tippen, genau wenn
- * der Stein das Wasser berührt. Das Zeichen dafür ist das Spiegelbild: Stein
- * und Spiegelbild kommen einander entgegen, und wo sie sich treffen, ist der
- * Moment.
+ * Eine Regel: Drücken, wenn der Stein aufsetzt – und halten, so weit er
+ * springen soll. Solange der Finger liegt, trägt der Bogen weiter (nie kürzer
+ * als ein Tipp, nie länger als knapp eine halbe Sekunde Halten); wer
+ * loslässt, dem fällt er im Bogen aufs Wasser. Der erste Druck wirft ihn aus
+ * der Hand – nach derselben Regel.
  *
- * Wie genau der Tipp sitzt, entscheidet, wie viel Schwung bleibt: «Perfekt»
- * behält fast alles und zählt eine Serie hoch, «gut» kostet etwas, «knapp»
- * kostet viel, und wer daneben tippt oder gar nicht, dessen Stein versinkt
- * (in den ersten drei Hüpfern verzeiht das Spiel das einmal). Mit dem Schwung
- * werden die Bögen kürzer und flacher, der Takt schneller, das Fenster mit
- * jedem Hüpfer enger – am Schluss prasselt es. Gezählt werden die Meter.
- * Nach 700 Metern liegt das andere Ufer; kaum jemand kommt dort an.
+ * Das Zeichen für den Moment ist das Spiegelbild: Stein und Spiegelbild
+ * kommen einander entgegen, und wo sie sich treffen, setzt er auf. Wer dort
+ * drückt, ist «perfekt»; wer zu früh drückt, dessen Druck verfällt; wer zu
+ * spät kommt, dessen Stein pflügt erst ein Stück durchs Wasser – und
+ * versinkt, wenn der Druck ganz fehlt.
  *
- * Der See würfelt mit (zufall.js): ohne Turnier jedes Mal anders, im Turnier
- * für alle im selben Versuch derselbe. Böen verlängern oder stauchen einen
- * Bogen (man sieht sie als Kräuselband auf dem Wasser), über den Wellen
- * eines Ruderboots setzt der Stein früher auf, Seerosen und Treibholz kosten
- * viel Schwung – eine Perfekt-Serie trägt den Bogen darüber –, und durch
- * einen Libellenring fliegt nur ein perfekter Hüpfer: Der gibt Schub.
+ * Auf dem See liegt, was übersprungen werden muss: Seerosen, Treibholz,
+ * Enten, ein Ruderboot, Felsen. Wer darauf landet oder hineinfliegt, ist aus.
+ * Mal muss der Bogen lang sein (über ein breites Feld), mal kurz (eine
+ * schmale Lücke davor treffen), und weiter draussen folgt Hindernis auf
+ * Hindernis. Auf dem Wasser zeigt ein Ring, wo der Stein landet, wenn man
+ * jetzt loslässt – golden über freiem Wasser, rot, wo er anstösst. Gezählt
+ * werden die Meter; nach 700 Metern liegt das andere Ufer.
  *
- * Der Tipp zählt nach der Spielzeit, nicht nach dem Bild: Jede Eingabe trägt
- * ihren Zeitstempel, das Aufsetzen ist ausgerechnet (ein Bogen ist eine
- * Formel, kein Schritt-für-Schritt), und beide werden der Reihe nach
- * abgearbeitet (ablauf). So ist ein genauer Tipp auch bei dreissig Bildern
- * in der Sekunde «perfekt».
+ * Der See würfelt (zufall.js): ohne Turnier jedes Mal anders, im Turnier für
+ * alle im selben Versuch derselbe – zuerst der Weg, dann die Hindernisse
+ * darum (neueWelt). Mit der Strecke wird der Stein schneller, die Luft um den
+ * Weg dünner, und die Hindernisse rücken zusammen.
+ *
+ * Drücken und Loslassen zählen nach der Spielzeit, nicht nach dem Bild: Jede
+ * Eingabe trägt ihren Zeitstempel, ein Bogen ist eine Formel (kein
+ * Schritt-für-Schritt), und beides wird der Reihe nach abgearbeitet (ablauf).
+ * So ist ein genauer Druck auch bei dreissig Bildern in der Sekunde genau.
  *
  * Mit der Strecke geht die Sonne auf: Morgengrauen, Alpenglühen,
  * Sonnenaufgang, goldener Morgen. Die Gegner (geist.js) hüpfen als Steine
- * aus Licht mit, und die besten Würfe lassen sich anschauen (?zuschauen=).
+ * aus Licht mit, und die besten Läufe lassen sich anschauen (?zuschauen=).
  *
  * Gezeichnet wird mit WebGL 2, ohne Bibliothek, nach dem Muster von
  * schwarm.js: Himmel und Berge entstehen aus der Blickrichtung, unter dem
@@ -54,9 +57,9 @@
   const klang = () => window.ArcadeKlang || null;
   const ruhig = () => Boolean(kids()?.prefersReducedMotion?.());
 
-  // Der Zufall. Nur der See zieht daraus – Böen, Wellen, Seerosen, Ringe.
-  // Tropfen, Funken und Enten nehmen Math.random: Sie hängen davon ab, wie
-  // jemand spielt, und sollen den See nicht verändern.
+  // Der Zufall. Nur der See zieht daraus – der Weg und die Hindernisse auf
+  // ihm. Tropfen, Funken und die Enten am Rand nehmen Math.random: Sie hängen
+  // davon ab, wie jemand spielt, und sollen den See nicht verändern.
   const zufall = window.LernappZufall?.fuer?.("stoneSkip") || {
     neu() {},
     zahl: () => Math.random(),
@@ -68,61 +71,47 @@
   const Z_UFER = 700;              // so weit ist es bis zum anderen Ufer
   const HAND = { x: 0.44, y: 1.2, z: -3.2 }; // dort liegt der Stein vor dem Wurf in der Hand
 
-  // Der Wurf: Der Zeiger pendelt in AUSHOL_DAUER einmal hin und her, von «zu
-  // steil» (-1) über die Mitte (0) nach «zu flach» (1). Wer zu lange hält,
-  // dem fliegt der Stein von selbst aus der Hand.
-  const AUSHOL_DAUER = 1.5;
-  const AUSHOL_MAX = 4.5;
-  const WURF_MITTE = 0.12;         // so nah an der Mitte ist ein Wurf perfekt
-  const S_WURF = 22;               // Schwung eines perfekten Wurfs, in m/s
-  const S_WURF_MIN = 15.5;         // und eines ganz verunglückten
-  const START_FRIST = 6;           // im Live-Modus: so lange wartet der Stein auf die Hand
-
-  // Die Bögen: Dauer und Höhe folgen aus dem Schwung. Mit dem Schwung S_NORM
-  // dauert ein Bogen T_NORM und steigt H_NORM hoch; wer Schwung verliert,
-  // hüpft kürzer, flacher und schneller.
-  const S_NORM = 22;
-  const T_NORM = 1.0;
-  const T_HOCH = 1.4;              // Dauer ~ Schwung hoch T_HOCH
-  const H_NORM = 2.1;
-  const H_HOCH = 1.5;              // Höhe ~ Dauer hoch H_HOCH
-  const H_MAX = 2.8;               // höher steigt kein Bogen (sein Spiegelbild bliebe nicht im Bild)
-  const S_MAX = 23.5;              // mehr Schwung trägt kein Stein
-  const S_AUS = 6.2;               // darunter hüpft er nicht mehr
-
-  // Die Fenster, halbe Breite in Sekunden: beim ersten Hüpfer FENSTER_WEIT
-  // für «perfekt», nach vielen FENSTER_ENG. «Gut» und «knapp» sind Vielfache.
-  const FENSTER_WEIT = 0.048;
-  const FENSTER_ENG = 0.017;
-  const FENSTER_N = 17;            // nach so vielen Hüpfern ist es zu 63 % eng
-  // Wer den Schwung hält, braucht wenige Hüpfer – für ihn wird es mit der
-  // Strecke eng: ab FENSTER_AB Metern sinkt das engste Fenster bis zum
-  // anderen Ufer auf FENSTER_UFER.
-  const FENSTER_AB = 260;
-  const FENSTER_UFER = 0.01;
+  // Ein Bogen: Solange der Finger liegt, steigt der Stein gleichmässig (V_AUF,
+  // in m/s) – nie kürzer als HALT_MIN, nie länger als HALT_MAX –, danach fällt
+  // er im Bogen (G, in m/s²). Ein Tipp trägt ihn knapp eine halbe Sekunde
+  // weit und einen halben Meter hoch, voll gehalten gut eine Sekunde weit und
+  // gut zwei Meter hoch.
+  const V_AUF = 4;
+  const G = 22;
+  const HALT_MIN = 0.06;
+  const HALT_MAX = 0.45;
+  // Das Tempo über den See, in m/s: von V0 auf bald VMAX (V_WEG: nach so
+  // vielen Metern sind gut sechs Zehntel des Zuwachses da).
+  const V0 = 11;
+  const VMAX = 16.5;
+  const V_WEG = 280;
+  // Der Moment des Aufsetzens, halbe Breite in Sekunden: am Ufer P0 für
+  // «perfekt», weiter draussen bis P_MIN; «gut» ist ein Vielfaches. Wer
+  // weiter als K danebenliegt (am Ufer K0, draussen bis K_MIN), dessen
+  // Druck zählt nicht: zu früh verfällt er, zu spät versinkt der Stein.
+  const P0 = 0.05;
+  const P_MIN = 0.019;
+  const P_WEG = 260;
   const GUT_MAL = 2.2;
-  const KNAPP_MAL = 3.6;
-
-  // Was vom Schwung bleibt.
-  const BEHALT_PERFEKT = 0.976;
-  const BEHALT_GUT = [0.965, 0.91];    // am Rand von «perfekt» … am Rand von «knapp»
-  const BEHALT_KNAPP = [0.84, 0.64];
-  const BEHALT_GLUECK = 0.7;           // der eine verziehene Fehler
-  const GNADE_BIS = 3;                 // in so vielen Hüpfern wird einmal verziehen
-  const SERIE_SCHUB = 0.005;           // je Perfekt in Folge so viel Schwung zurück …
-  const SERIE_MAX = 5;                 // … höchstens so oft
-  const SERIE_HEBT = 2;                // ab so vielen trägt der Bogen über Seerosen
-  const RING_SCHUB = 1.0;              // ein Libellenring, perfekt durchflogen, in m/s
-  const BEHALT_SEEROSE = 0.72;
-  const BEHALT_HOLZ = 0.55;
-  const HIN_RAND = 0.35;               // so weit reicht ein Hindernis über seine Länge hinaus
-
-  // Ein Tipp gleich nach dem Abheben gehört noch zum letzten Aufsetzen (ein
-  // Doppeltipp) und zählt nicht: in diesem Teil des Bogens, mindestens so lange.
-  const SPERRE = 0.3;
-  const SPERRE_MIN = 0.09;
+  const K0 = 0.24;
+  const K_MIN = 0.07;
+  const K_WEG = 200;
+  // Die Luft um den Weg, in Sekunden: Wer so viel später drückt und so viel
+  // kürzer oder länger hält, kommt doch durch (neueWelt).
+  const LUFT0 = 0.1;
+  const LUFT_MIN = 0.02;
+  const LUFT_WEG = 200;
+  const LUFT_UFER = 0.6;            // so viel davon bleibt vor dem anderen Ufer
+  const LUFT_UFER_AB = 380;
+  const SCHWER_WEG = 220;          // so schnell rücken die Hindernisse zusammen
+  const FREI_BIS = 42;             // so weit ist der See frei
+  const ZIEL_FREI = 60;            // und die letzten Meter vor dem anderen Ufer
+  const PFLUG = 0.8;               // wer zu spät drückt, pflügt so schnell weiter (Anteil des Tempos)
+  const R_STEIN = 0.25;            // so weit reicht der Stein vor und hinter seine Mitte
+  const KNAPP_UEBER = 0.45;        // so knapp hinter (oder vor) einem Hindernis gelandet: «Knapp!»
+  const START_FRIST = 6;           // im Live-Modus: so lange wartet der Stein auf die Hand
   // Was man sieht, ist ein, zwei Bilder alt, und der Finger braucht einen
-  // Augenblick bis zum Glas: So viel früher gilt ein echter Tipp.
+  // Augenblick bis zum Glas: So viel früher gilt ein echter Druck.
   const VERZUG = 0.035;
 
   const TOP_COUNT = 5;
@@ -142,13 +131,80 @@
   const lerp = (a, b, k) => a + (b - a) * k;
   const weich = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
-  const bogenDauer = (S) => T_NORM * Math.pow(Math.max(0, S) / S_NORM, T_HOCH);
-  const bogenHoehe = (T) => H_NORM * Math.pow(T / T_NORM, H_HOCH);
-  // Die Fenster beim n-ten Aufsetzen (n = 1 ist das erste), z Meter vom Ufer.
-  function fenster(n, z = 0) {
-    const eng = lerp(FENSTER_ENG, FENSTER_UFER, weich(FENSTER_AB, Z_UFER, z));
-    const P = eng + (FENSTER_WEIT - eng) * Math.exp(-(Math.max(1, n) - 1) / FENSTER_N);
-    return { P, G: P * GUT_MAL, K: P * KNAPP_MAL };
+  const tempoBei = (z) => V0 + (VMAX - V0) * (1 - Math.exp(-Math.max(0, z) / V_WEG));
+  // Vor dem anderen Ufer wird es noch einmal enger (ab LUFT_UFER_AB): Dort
+  // kommt nur an, wer fast ohne Fehler hüpft.
+  const luftBei = (z) => (LUFT_MIN + (LUFT0 - LUFT_MIN) * Math.exp(-Math.max(0, z - FREI_BIS) / LUFT_WEG)) * lerp(1, LUFT_UFER, weich(LUFT_UFER_AB, Z_UFER - ZIEL_FREI, z));
+  const schwereBei = (z) => 1 - Math.exp(-Math.max(0, z - FREI_BIS) / SCHWER_WEG);
+  // Die Fenster für den Druck beim Aufsetzen, z Meter vom Ufer.
+  function fenster(z) {
+    const P = P_MIN + (P0 - P_MIN) * Math.exp(-Math.max(0, z) / P_WEG);
+    const K = K_MIN + (K0 - K_MIN) * Math.exp(-Math.max(0, z) / K_WEG);
+    return { P, G: P * GUT_MAL, K: Math.max(K, P * GUT_MAL * 1.2) };
+  }
+
+  // Ein Bogen, der auf der Höhe y0 abhebt und h gehalten wird: wie lange er
+  // fliegt, bis er das Wasser berührt – und wie hoch er tau Sekunden nach dem
+  // Abheben ist. Steigen und Fallen sind genau gerechnet, damit der Weg, das
+  // Spiel und der Ring auf dem Wasser dieselbe Bahn sehen.
+  const flugDauer = (y0, h) => h + (V_AUF + Math.sqrt(V_AUF * V_AUF + 2 * G * (y0 + V_AUF * h))) / G;
+  function hoeheNach(y0, h, tau) {
+    if (tau <= h) return y0 + V_AUF * tau;
+    const s = tau - h;
+    return y0 + V_AUF * h + V_AUF * s - (G * s * s) / 2;
+  }
+  const landeBei = (s, y0, h) => s + tempoBei(s) * flugDauer(y0, h);
+  // Wie lange halten muss, wer bei s (auf der Höhe y0) abhebt und bei ziel
+  // landen will – geklemmt auf HALT_MIN … HALT_MAX.
+  function haltFuer(s, y0, ziel) {
+    let a = HALT_MIN;
+    let b = HALT_MAX;
+    if (landeBei(s, y0, a) >= ziel) return a;
+    if (landeBei(s, y0, b) <= ziel) return b;
+    for (let i = 0; i < 32; i += 1) {
+      const m = (a + b) / 2;
+      if (landeBei(s, y0, m) < ziel) a = m; else b = m;
+    }
+    return (a + b) / 2;
+  }
+
+  // Wo ein Bogen (bei s auf der Höhe y0 abgehoben, h gehalten) zuerst an
+  // eines der Hindernisse stösst – oder null. dinge ist nach z geordnet; ab:
+  // das erste, das in Frage kommt. Jedes Hindernis reicht von z0 bis z1 und
+  // ist hoch hoch; der Stein ist R_STEIN lang nach vorn und hinten.
+  function stoesst(s, y0, h, dinge, ab = 0) {
+    const v = tempoBei(s);
+    const T = flugDauer(y0, h);
+    const ende = s + v * T;
+    for (let i = ab; i < dinge.length; i += 1) {
+      const d = dinge[i];
+      const z0 = d.z0 - R_STEIN;
+      const z1 = d.z1 + R_STEIN;
+      if (z1 < s) continue;
+      if (z0 > ende) break;
+      const tE = Math.max(0, (z0 - s) / v);
+      if (hoeheNach(y0, h, tE) < d.hoch) return { d, tau: tE, z: s + v * tE };
+      // Über der Kante: Sinkt er noch über dem Hindernis unter seine Höhe?
+      const yh = y0 + V_AUF * h;
+      const unter = V_AUF * V_AUF + 2 * G * (yh - d.hoch);
+      if (unter >= 0) {
+        const tH = h + (V_AUF + Math.sqrt(unter)) / G;
+        const zH = s + v * tH;
+        if (tH >= tE && zH <= z1) return { d, tau: tH, z: zH };
+      }
+    }
+    return null;
+  }
+
+  // Das erste Hindernis, das hinter z liegen kann (dinge nach z geordnet).
+  function abIndex(dinge, z) {
+    let lo = 0;
+    let hi = dinge.length;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (dinge[m].z1 + R_STEIN < z) lo = m + 1; else hi = m;
+    }
+    return lo;
   }
 
   // Immer dieselbe Zahl zu derselben Eingabe.
@@ -163,7 +219,6 @@
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
-
   // ---------------------------------------------------------------------------
   // Der Morgen
   // ---------------------------------------------------------------------------
@@ -233,8 +288,8 @@
   // Zustand
   // ---------------------------------------------------------------------------
   // phase:   "bereit" (noch nichts gedrückt), "spiel", "zuschauen", "ende"
-  // schritt: "start" (der Stein liegt in der Hand), "ausholen", "flug",
-  //          "nass" (aufgesetzt, der Tipp fehlt noch), "sinkt", "ufer"
+  // schritt: "start" (der Stein liegt in der Hand), "flug", "nass"
+  //          (aufgesetzt, der Druck fehlt noch: er pflügt), "sinkt", "ufer"
   const state = {
     phase: "bereit",
     schritt: "start",
@@ -244,18 +299,21 @@
     x: HAND.x,            // wo der Stein ist
     y: HAND.y,
     z: HAND.z,
-    S: 0,                 // sein Schwung, in m/s
+    v: 0,                 // sein Tempo über den See, in m/s
     bogen: null,          // der Bogen, den er gerade fliegt
+    finger: false,        // liegt der Finger – nach der Spielzeit der Eingaben
+    vorgemerkt: null,     // ein Druck kurz vor dem Aufsetzen (Spielzeit)
+    frueh: null,          // ein Druck, der zu früh kam und verfiel
+    aufsetzZeit: 0,       // wann er zuletzt aufsetzte
     huepfer: 0,
     serie: 0,
     besteSerie: 0,
     perfekte: 0,
-    tipp: null,           // der Tipp, der für diesen Bogen zählt (Spielzeit)
-    verziehen: false,
+    knapp: 0,             // wie oft er knapp an einem Hindernis landete
+    klasse: 0,            // wie der letzte Druck sass (KLASSE)
+    ende: 0,              // woran die Runde endete (ENDE)
     schrittZeit: 0,       // seit wann der Schritt gilt (Spielzeit)
-    ausholSeit: 0,
     startFrist: 0,
-    wurf: null,           // { a, guete } des Wurfs dieser Runde
     grund: "",            // warum der Stein versank
     welt: null,
     ringe: [],            // die Ringe auf dem Wasser, die jüngsten zuletzt
@@ -265,9 +323,16 @@
     blitz: 0,             // und Licht
     ruck: 0,
     dreh: 0,              // wie weit der Stein sich gedreht hat
-    hilfe: false,         // der allererste Wurf: ein Ring zeigt den Moment
+    hilfe: false,         // die ersten Hüpfer: Worte zeigen, was zu tun ist
     licht: 0,
   };
+
+  // Wie die Runde endete und wie ein Druck sass – als Zahl für die
+  // Aufzeichnung (ortC) und für das Zuschauen.
+  const KLASSE = { perfekt: 1, gut: 2, knapp: 3 };
+  const KLASSEN = ["", "perfekt", "gut", "knapp"];
+  const ENDE = { "zu früh": 1, "kein Tipp": 2, "zu spät": 3, seerosen: 4, holz: 5, enten: 6, fels: 7, boot: 8, ufer: 9 };
+  const ENDEN = Object.fromEntries(Object.entries(ENDE).map(([wort, zahl]) => [zahl, wort]));
 
   let shell = null;
   let feld = null;
@@ -289,222 +354,246 @@
   // Der See
   // ---------------------------------------------------------------------------
   /*
-   * Auf der Linie des Wurfs liegt, eines hinter dem anderen, was den Takt
-   * bricht. Die ersten vierzig Meter sind frei, dann wird es mit der Strecke
-   * dichter:
+   * Zuerst der Weg, dann die Hindernisse. Der Weg ist eine Folge freier
+   * Stücke Wasser (frei: a bis b); in jedem landet der Stein, von jedem hebt
+   * er wieder ab. Für das nächste Stück wird ein Bogen geplant – kurz, mittel
+   * oder lang gehalten – und gerechnet, wo landet, wer irgendwo im hinteren
+   * Teil des Stücks abhebt (weiter vorn bringt ihn ein Tipp dorthin) oder
+   * um die Luft zu spät drückt und noch ein Stück pflügt, und auf den Plan
+   * zielt, aber um die Luft kürzer oder länger hält: Das ist das nächste
+   * freie Stück. Was dazwischen liegt, füllen Hindernisse (fuellen) – früh
+   * selten, weiter draussen immer –, und keiner dieser Bögen stösst an
+   * ihnen an: Ein hohes, an das einer stiesse, wird ein Seerosenfeld, ein
+   * Rand, an dem einer streift, rückt zurück. Hinter dem Plan bleibt früh
+   * noch etwas Wasser frei dazu (zugabe), später nicht mehr.
    *
-   *   ring      ein Libellenring bei z0; ein perfekter Hüpfer hindurch gibt Schub
-   *   boe       von z0 bis z1 weht es: Ein Bogen, der hier beginnt, wird um
-   *             staerke länger (Rückenwind) oder kürzer (Gegenwind)
-   *   wellen    von z0 bis z1 steht das Wasser um hoch höher (die Wellen
-   *             eines Ruderboots): Der Stein setzt früher auf
-   *   seerosen  ein Feld von z0 bis z1: Wer darauf aufsetzt, verliert viel
-   *   holz      ein Stück Treibholz, schmal und hart
+   *   seerosen  ein Feld Blätter und Blüten, flach, beliebig lang
+   *   holz      ein Stamm quer zur Bahn, schmal
+   *   enten     eine Entenfamilie, eineinhalb bis drei Meter
+   *   fels      ein Felsbrocken, der aus dem Wasser ragt
+   *   boot      ein Ruderboot längs der Bahn, mit dem Fischer – am höchsten
    *
-   * Alles ist gleich zu Beginn der Runde gewürfelt – wie weit jemand kommt,
-   * ändert nichts daran, was weiter draussen liegt.
+   * Alles ist gleich zu Beginn der Runde gewürfelt, Stück für Stück mit
+   * immer gleich vielen Zahlen: Wie weit jemand kommt, ändert nichts daran,
+   * was weiter draussen liegt.
    */
+  const HOCH = { seerosen: 0.08, holz: 0.32, enten: 0.42, fels: 0.75, boot: 1.1 };
+  const BOOT_LANG = 3.8;
+
   function neueWelt() {
     const dinge = [];
-    let z = 42 + zufall.zahl() * 14;
-    let vorher = "";
-    let ohneRing = 0;
-    // Die letzten Meter vor dem anderen Ufer bleiben frei.
-    while (z < Z_UFER - 66) {
-      const k = z / Z_UFER;
-      const wahl = [["ring", 2.2], ["boe", 2.4]];
-      if (z > 80) wahl.push(["seerosen", 1.9]);
-      if (z > 125) wahl.push(["wellen", 1.7]);
-      if (z > 200) wahl.push(["holz", 1.1]);
-      const moeglich = wahl.filter(([art]) => art !== vorher);
-      let los = zufall.zahl() * moeglich.reduce((summe, [, gewicht]) => summe + gewicht, 0);
-      let art = moeglich[0][0];
-      for (const [name, gewicht] of moeglich) {
+    const stuecke = [];
+    // Der Weg selbst: je Stück, von wo bis wo abgehoben wird und wohin der
+    // Plan zielt (für die Prüfung, die ihm folgt).
+    const plaene = [];
+    // Bis FREI_BIS ist der See frei: Dort landet der Wurf.
+    let frei = { a: 0, b: FREI_BIS };
+    stuecke.push({ ...frei });
+    while (frei.b < Z_UFER - ZIEL_FREI) {
+      const z = Array.from({ length: 24 }, () => zufall.zahl());
+      const k = schwereBei(frei.b);
+      const e = luftBei(frei.b);
+      const v = tempoBei(frei.b);
+      const tipp = v * flugDauer(0, HALT_MIN);
+      const sLo = Math.max(frei.a, frei.b - tipp);
+      const sHi = frei.b + PFLUG * v * e;
+      const sMid = (sLo + sHi) / 2;
+      const art = z[0] < lerp(0.08, 0.32, k) ? "kurz" : z[0] > 1 - lerp(0.18, 0.36, k) ? "lang" : "mittel";
+      let h = art === "kurz" ? HALT_MIN : art === "lang" ? lerp(0.34, HALT_MAX - e, z[1]) : lerp(0.13, 0.3, z[1]);
+      let lo = 0;
+      let hi = 0;
+      let familie = [];
+      for (let versuch = 0; versuch < 8; versuch += 1) {
+        const ziel = landeBei(sMid, 0, h);
+        familie = [];
+        lo = Infinity;
+        hi = -Infinity;
+        let geht = true;
+        for (const s of [sLo, (sLo + sMid) / 2, sMid, (sMid + sHi) / 2, sHi]) {
+          const noetig = haltFuer(s, 0, ziel);
+          if (s === sLo && noetig > HALT_MAX - e * 0.6) geht = false;
+          for (const d of [-e, 0, e]) {
+            const hh = clamp(noetig + d, HALT_MIN, HALT_MAX);
+            familie.push([s, hh]);
+            const l = landeBei(s, 0, hh);
+            lo = Math.min(lo, l);
+            hi = Math.max(hi, l);
+          }
+        }
+        if (geht) break;
+        h = Math.max(HALT_MIN, h - 0.05);
+      }
+      plaene.push({ sLo, sHi, ziel: landeBei(sMid, 0, h), lo, hi, e });
+      const leer = z[2] < lerp(0.6, 0, Math.min(1, k * 1.7));
+      const zugabe = lerp(7, 0, Math.min(1, k * 1.4)) * z[3];
+      const za = sHi + R_STEIN + 0.3;
+      const zb = lo - R_STEIN - 0.35;
+      const teile = !leer && zb - za >= 0.45 && zb < Z_UFER - ZIEL_FREI ? fuellen(za, zb, k, z, familie) : [];
+      if (teile.length) {
+        dinge.push(...teile);
+        frei = { a: teile[teile.length - 1].z1 + R_STEIN, b: hi + zugabe };
+      } else {
+        frei = { a: frei.a, b: Math.max(frei.b, hi + zugabe) };
+      }
+      stuecke.push({ ...frei });
+    }
+    dinge.forEach((d, i) => { d.nr = i; });
+    return { dinge, stuecke, plaene };
+  }
+
+  // Die Hindernisse zwischen za und zb, eines an das andere. familie: die
+  // geplanten Bögen ([Abheben, Halten]) – keiner darf anstossen. Was hoch
+  // ist, steht nur dort, wo alle diese Bögen darüber hinweggehen (bereich);
+  // davor und dahinter liegen Seerosen. Ein Seerosenfeld, an dessen Rand
+  // einer der Bögen noch streift, rückt dort zurück.
+  const MIN_LANG = { enten: 1.0, fels: 0.9, holz: 0.45, boot: BOOT_LANG };
+  function fuellen(za, zb, k, z, familie) {
+    const teile = [];
+    let i = 4;
+    const r = () => {
+      const w = (z[i % z.length] + Math.floor(i / z.length) * 0.618) % 1;
+      i += 1;
+      return w;
+    };
+    const frei = (d) => familie.every(([s, h]) => !stoesst(s, 0, h, [d]));
+    // Wo alle Bögen höher sind als hoch (mit dem Stein und etwas Luft).
+    const bereich = (hoch) => {
+      let a = za;
+      let b = zb;
+      for (const [s, h] of familie) {
+        const v = tempoBei(s);
+        const yh = V_AUF * h;
+        const unter = V_AUF * V_AUF + 2 * G * (yh - hoch);
+        if (unter < 0) return [Infinity, -Infinity];
+        const t1 = hoch <= yh ? hoch / V_AUF : h + (V_AUF - Math.sqrt(unter)) / G;
+        const t2 = h + (V_AUF + Math.sqrt(unter)) / G;
+        a = Math.max(a, s + v * t1 + R_STEIN + 0.05);
+        b = Math.min(b, s + v * t2 - R_STEIN - 0.05);
+      }
+      return [a, b];
+    };
+    const seerosen = (von, bis) => {
+      const d = { art: "seerosen", z0: von, z1: bis, hoch: HOCH.seerosen, saat: r(), seite: r() };
+      for (let n = 0; n < 80 && !frei(d) && d.z1 - d.z0 > 0.25; n += 1) {
+        const c = familie.map(([s, h]) => stoesst(s, 0, h, [d])).find(Boolean);
+        if (c && c.z > (d.z0 + d.z1) / 2) d.z1 -= 0.12; else d.z0 += 0.12;
+      }
+      return frei(d) && d.z1 - d.z0 >= 0.25 ? d : null;
+    };
+    let x = za;
+    while (zb - x >= 0.3 && teile.length < 8) {
+      const rest = zb - x;
+      const wahl = [["seerosen", 1.6], ["holz", rest < 1.2 ? 3 : 1.0]];
+      if (rest >= 1.2) wahl.push(["enten", 1.0 + 1.2 * k], ["fels", 0.6 + 1.6 * k]);
+      if (rest >= BOOT_LANG) wahl.push(["boot", 0.5 + 1.6 * k]);
+      let los = r() * wahl.reduce((summe, [, w]) => summe + w, 0);
+      let art = wahl[0][0];
+      for (const [name, w] of wahl) {
         art = name;
-        los -= gewicht;
+        los -= w;
         if (los <= 0) break;
       }
-      // Spätestens nach drei anderen kommt wieder ein Libellenring: Auf jedem
-      // See gibt es etwas zu holen.
-      if (ohneRing >= 3) art = "ring";
-      ohneRing = art === "ring" ? 0 : ohneRing + 1;
-      const d = { art, nr: dinge.length, z0: z, z1: z };
-      if (art === "ring") {
-        d.zustand = "offen";
-        d.wann = 0;
-        d.y = 0.9;
-      } else if (art === "boe") {
-        d.z1 = z + lerp(20, 38, zufall.zahl());
-        const wurf = zufall.zahl();
-        d.staerke = zufall.zahl() < 0.5 ? -lerp(0.18, lerp(0.26, 0.34, k), wurf) : lerp(0.2, lerp(0.3, 0.42, k), wurf);
-      } else if (art === "wellen") {
-        d.z1 = z + lerp(24, 42, zufall.zahl());
-        d.hoch = lerp(0.24, 0.38, zufall.zahl());
-        d.seite = zufall.zahl() < 0.5 ? -1 : 1;
-      } else if (art === "seerosen") {
-        d.z1 = z + lerp(3.5, 7.5, zufall.zahl());
-        d.behalt = BEHALT_SEEROSE;
-        d.getroffen = false;
-      } else {
-        d.z1 = z + 1.5;
-        d.behalt = BEHALT_HOLZ;
-        d.schraeg = (zufall.zahl() - 0.5) * 0.9;
-        d.getroffen = false;
+      let d = null;
+      if (art !== "seerosen") {
+        const hoch = art === "fels" ? lerp(0.5, 0.95, r()) : HOCH[art];
+        const [ca, cb] = bereich(hoch);
+        const von = Math.max(x, ca);
+        const wunsch = art === "holz" ? 0.45 : art === "enten" ? lerp(1.5, 3.2, r()) : art === "fels" ? lerp(1.2, 2.4, r()) : BOOT_LANG;
+        const lang = Math.min(wunsch, cb - von);
+        if (lang >= MIN_LANG[art] - 1e-9 && (art === "holz" || art === "boot" ? lang >= wunsch - 1e-9 : true)) {
+          d = { art, z0: von, z1: von + lang, hoch, saat: r(), seite: r() };
+          if (!frei(d)) d = null;
+          // Davor, bis dorthin, wo es hoch sein darf: Seerosen.
+          if (d && von - x > 0.02) {
+            const vor = seerosen(x, von);
+            if (!vor || vor.z0 > x + 0.02 || vor.z1 < von - 0.02) d = null;
+            else teile.push(vor);
+          }
+        }
       }
-      dinge.push(d);
-      vorher = art;
-      z = d.z1 + lerp(30, 11, Math.pow(k, 0.8)) * (0.65 + 0.7 * zufall.zahl());
+      if (!d) d = seerosen(x, Math.min(zb, x + (rest < 1.6 ? rest : lerp(1.2, 6, r()))));
+      if (!d) break;
+      teile.push(d);
+      x = d.z1;
     }
-    return { dinge };
-  }
-
-  // Weht es an der Stelle z? Dann die Böe, sonst null.
-  function boeBei(z) {
-    for (const d of state.welt.dinge) {
-      if (d.art === "boe" && z >= d.z0 && z <= d.z1) return d;
-    }
-    return null;
-  }
-
-  // Wie hoch das Wasser an der Stelle z steht: null, ausser über Wellen.
-  const WELLEN_RAND = 3;
-  function pegelBei(z) {
-    for (const d of state.welt.dinge) {
-      if (d.art !== "wellen" || z <= d.z0 || z >= d.z1) continue;
-      return d.hoch * weich(d.z0, d.z0 + WELLEN_RAND, z) * (1 - weich(d.z1 - WELLEN_RAND, d.z1, z));
-    }
-    return 0;
-  }
-
-  // Liegt an der Stelle z etwas auf dem Wasser, das noch niemand getroffen hat?
-  function hindernisBei(z) {
-    for (const d of state.welt.dinge) {
-      if ((d.art === "seerosen" || d.art === "holz") && !d.getroffen && z >= d.z0 - HIN_RAND && z <= d.z1 + HIN_RAND) return d;
-    }
-    return null;
+    return teile;
   }
 
   // Der gewürfelte See in Worten: was auf den ersten 500 Metern liegt. Im
   // Turnier bekommen alle denselben Text.
   function weltText() {
-    return state.welt.dinge.filter((d) => d.z0 < 500).map((d) => {
-      const wo = d.z1 > d.z0 ? `${d.z0.toFixed(1)}-${d.z1.toFixed(1)}` : d.z0.toFixed(1);
-      if (d.art === "boe") return `Böe ${wo} ${d.staerke > 0 ? "+" : ""}${d.staerke.toFixed(2)}`;
-      if (d.art === "wellen") return `Wellen ${wo} ${d.hoch.toFixed(2)}${d.seite < 0 ? "l" : "r"}`;
-      if (d.art === "seerosen") return `Seerosen ${wo}`;
-      if (d.art === "holz") return `Holz ${wo}`;
-      return `Ring ${wo}`;
-    }).join(" | ");
+    return state.welt.dinge.filter((d) => d.z0 < 500).map((d) => `${d.art} ${d.z0.toFixed(1)}-${d.z1.toFixed(1)}`).join(" | ");
+  }
+
+  // Liegt an der Stelle z (der Stein mitgerechnet) ein Hindernis? Dann das, sonst null.
+  function hindernisBei(z) {
+    const dinge = state.welt.dinge;
+    const i = abIndex(dinge, z);
+    // Liegen zwei aneinander, gilt das, in dem z selbst liegt.
+    for (let j = i; j < Math.min(dinge.length, i + 3); j += 1) if (z >= dinge[j].z0 && z <= dinge[j].z1) return dinge[j];
+    const d = dinge[i];
+    return d && z >= d.z0 - R_STEIN && z <= d.z1 + R_STEIN ? d : null;
   }
 
   // ---------------------------------------------------------------------------
   // Der Stein
   // ---------------------------------------------------------------------------
   /*
-   * Ein Bogen ist eine Formel: Er beginnt zur Zeit t0 an der Stelle z0, fliegt
-   * mit dem Schwung v und wäre nach Tn wieder auf der Höhe, von der er abhob
-   * (eine Parabel, h hoch). Aufsetzen wird er zur Zeit t0 + T – das ist Tn,
-   * ausser über Wellen, wo das Wasser höher steht.
-   *
-   *   boe     die Böe, die ihn trägt oder staucht (schon eingerechnet)
-   *   ueber   das Hindernis, über das ihn eine Perfekt-Serie hebt
-   *   auf     das Hindernis, auf dem er landen wird
-   *   ufer    er landet am anderen Ufer
+   * Ein Bogen ist eine Formel: abgehoben zur Spielzeit t0 bei z0, auf der
+   * Höhe y0, mit dem Tempo v. h ist, wie lange er gehalten wurde – null,
+   * solange der Finger noch liegt (dann steigt er, und offen sagt, wo er
+   * anstiesse, wenn das bis HALT_MAX so bliebe). Steht h fest, steht auch
+   * fest, wann er landet (T nach dem Abheben, bei zLand), ob er vorher an
+   * ein Hindernis stösst (stoss) oder das andere Ufer erreicht (ufer).
    */
-  function neuerBogen(t0, z0, S, klasse) {
-    const { Tn, T, h, boe, ya, yb, ueber, ufer, ziel } = bogenForm(z0, S, klasse === "perfekt" && state.serie >= SERIE_HEBT);
+  function neuerBogen(t, z, y0, x0 = 0) {
+    const dinge = state.welt.dinge;
     const b = {
-      art: "hupf", t0, z0, x0: 0, v: S, Tn, T, h, ya, yb, hand: 0, boe, ueber,
-      auf: ueber || ufer ? null : hindernisBei(ziel), ufer, ziel,
+      t0: t, z0: z, y0, x0, v: tempoBei(z), h: null, T: 0, zLand: z, stoss: null, offen: null, ufer: false,
+      amAnschlag: false, ab: abIndex(dinge, z),
     };
-    // Die Libellenringe, durch die dieser Bogen führt: Ein perfekter Hüpfer
-    // fliegt hindurch und bekommt Schub, jeder andere daran vorbei.
-    for (const d of state.welt.dinge) {
-      if (d.art !== "ring" || d.zustand !== "offen" || d.z0 <= z0 || d.z0 > ziel) continue;
-      const un = (d.z0 - z0) / (S * Tn);
-      d.wann = t0 + (d.z0 - z0) / S;
-      d.y = Math.max(0.55, ya + 4 * h * un * (1 - un));
-      if (klasse === "perfekt") {
-        d.zustand = "trifft";
-        state.S = Math.min(S_MAX + RING_SCHUB, state.S + RING_SCHUB);
-      } else {
-        d.zustand = "vorbei";
-      }
-    }
+    const p = stoesst(z, y0, HALT_MAX, dinge, b.ab);
+    b.offen = p && p.tau <= HALT_MAX ? p : null;
     return b;
   }
 
-  // Die Form eines Bogens ab z0 mit dem Schwung S, ohne etwas zu verändern:
-  // für neuerBogen – und beim Zuschauen, das aus der Länge eines Bogens
-  // seinen Schwung zurückrechnet (bogenLesen). hebt: Eine Perfekt-Serie
-  // trägt ihn über Seerosen und Treibholz.
-  function bogenForm(z0, S, hebt) {
-    let Tn = bogenDauer(S);
-    let h = bogenHoehe(Tn);
-    const boe = boeBei(z0);
-    if (boe) {
-      Tn *= 1 + boe.staerke;
-      // Rückenwind trägt weit, aber kaum höher – sonst flöge der Stein aus dem Bild.
-      h = Math.min(H_MAX, h * Math.pow(1 + boe.staerke, boe.staerke > 0 ? 0.7 : 1.3));
-    }
-    const ya = pegelBei(z0);
-    // Seerosen und Treibholz: Mit einer Perfekt-Serie trägt der Bogen darüber.
-    let ueber = null;
-    const imWeg = hindernisBei(z0 + S * Tn);
-    if (imWeg && hebt) {
-      const mal = (imWeg.z1 + HIN_RAND + 0.6 - z0) / (S * Tn);
-      Tn *= mal;
-      h *= Math.pow(mal, 1.2);
-      ueber = imWeg;
-    }
-    // Wellen: Wo das Wasser höher steht, setzt der Stein früher auf.
-    let u = 1;
-    let yb = 0;
-    for (let i = 0; i < 2; i += 1) {
-      yb = Math.min(pegelBei(z0 + S * Tn * u), ya + 0.7 * h);
-      u = (1 + Math.sqrt(Math.max(0, 1 - (yb - ya) / h))) / 2;
-    }
-    let T = Tn * u;
-    let ziel = z0 + S * T;
-    const ufer = ziel >= Z_UFER;
-    if (ufer) {
-      // Der letzte Bogen endet am anderen Ufer: Der Stein landet auf dem
-      // Kies, gleich hinter der Wasserlinie.
-      const mal = (Z_UFER + 1.2 - z0) / (S * Tn);
-      Tn *= mal;
-      h *= Math.pow(mal, 1.2);
-      T = Tn;
-      ziel = Z_UFER + 1.2;
-      yb = ya;
-    }
-    return { Tn, T, h, boe, ya, yb, ueber, ufer, ziel };
+  function bogenFest(b, h) {
+    b.h = clamp(h, HALT_MIN, HALT_MAX);
+    b.T = flugDauer(b.y0, b.h);
+    b.zLand = b.z0 + b.v * b.T;
+    b.stoss = stoesst(b.z0, b.y0, b.h, state.welt.dinge, b.ab);
+    b.ufer = !b.stoss && b.zLand >= Z_UFER;
   }
 
-  // Der Wurf selbst: aus der Hand aufs Wasser. a ist der Zeiger beim
-  // Loslassen (-1 zu steil … 1 zu flach) – ein steiler Wurf steigt hoch und
-  // braucht lange, ein flacher ist gleich unten.
-  function wurfBogen(t0, S, a) {
-    const T = 0.85 - 0.28 * a;
-    return {
-      art: "wurf", t0, z0: HAND.z, x0: HAND.x, v: S, Tn: T, T, h: 0.75 * Math.pow(1 - a, 1.4), ya: 0, yb: 0, hand: HAND.y,
-      boe: null, ueber: null, auf: null, ufer: false, ziel: HAND.z + S * T,
-    };
+  // Am anderen Ufer: Der Bogen endet, wo der Kies beginnt.
+  const uferTau = (b) => Math.min(b.T, Math.max(0, (Z_UFER + 1.2 - b.z0) / b.v));
+
+  // Wo der Stein landet, wenn jetzt losgelassen wird (oder wo er landen
+  // wird) – für den Ring auf dem Wasser. rot: Dort stösst er an.
+  function vorschau() {
+    const b = state.bogen;
+    if (state.schritt !== "flug" || !b) return null;
+    if (b.h === null) {
+      const h = clamp(state.zeit - b.t0, HALT_MIN, HALT_MAX);
+      const p = stoesst(b.z0, b.y0, h, state.welt.dinge, b.ab);
+      return { z: p ? p.z : b.z0 + b.v * flugDauer(b.y0, h), rot: Boolean(p), haelt: true };
+    }
+    return { z: b.stoss ? b.stoss.z : b.zLand, rot: Boolean(b.stoss), haelt: false };
   }
 
   // Wo der Stein zur Spielzeit t ist – in state, ohne neue Objekte.
   function steinBei(t) {
     const b = state.bogen;
     if (state.schritt === "flug" && b) {
-      const dt = clamp(t - b.t0, 0, b.T);
-      const un = dt / b.Tn;
-      state.z = b.z0 + b.v * dt;
-      state.y = b.ya + 4 * b.h * un * (1 - un) + b.hand * (1 - un) * (1 - un * 0.35);
-      state.x = b.x0 * (1 - weich(0, 0.7, un));
+      const tau = clamp(t - b.t0, 0, b.h === null ? HALT_MAX : b.T);
+      state.z = b.z0 + b.v * tau;
+      state.y = b.h === null ? b.y0 + V_AUF * tau : hoeheNach(b.y0, b.h, tau);
+      state.x = b.x0 * (1 - weich(0, 0.7, tau / (b.h === null ? 0.8 : b.T)));
     } else if (state.schritt === "nass" && b) {
-      // Aufgesetzt, der Tipp fehlt noch: Der Stein pflügt durchs Wasser.
-      const dt = Math.max(0, t - state.schrittZeit);
-      state.z = b.ziel + b.v * 0.8 * dt;
-      state.y = b.yb - 0.5 * dt;
+      // Aufgesetzt, der Druck fehlt noch: Der Stein pflügt durchs Wasser.
+      const dt = Math.max(0, t - state.aufsetzZeit);
+      state.z = b.zLand + PFLUG * b.v * dt;
+      state.y = -0.5 * dt;
       state.x = 0;
     } else if (state.schritt === "sinkt") {
       const dt = Math.max(0, t - state.schrittZeit);
@@ -514,15 +603,9 @@
     } else if (state.schritt === "ufer") {
       // Am anderen Ufer: noch ein Stück über die Kiesel, dann liegt er.
       const dt = Math.max(0, t - state.schrittZeit);
-      state.z = Z_UFER + 2.2 * (1 - Math.exp(-dt / 0.35));
-      state.y = 0.12 + 0.3 * Math.abs(Math.sin(dt * 9)) * Math.exp(-dt * 4);
+      state.z = Z_UFER + 1.2 + 1.0 * (1 - Math.exp(-dt / 0.35));
+      state.y = 0.12 + (state.uferY - 0.12) * Math.exp(-dt / 0.12) + 0.3 * Math.abs(Math.sin(dt * 9)) * Math.exp(-dt * 4);
       state.x = 0;
-    } else if (state.schritt === "ausholen") {
-      const a = zeigerBei(t);
-      const zug = 0.5 - 0.5 * Math.cos(Math.min(1, (t - state.ausholSeit) / 0.3) * Math.PI);
-      state.x = HAND.x + 0.16 * zug;
-      state.y = HAND.y - 0.12 * zug + 0.05 * a;
-      state.z = HAND.z - 0.55 * zug;
     } else {
       state.x = HAND.x;
       state.y = HAND.y + (ruhig() ? 0 : 0.025 * Math.sin(t * 1.7));
@@ -530,125 +613,131 @@
     }
   }
 
-  // Wo der Zeiger zur Spielzeit t steht: -1 zu steil, 0 genau richtig, 1 zu flach.
-  const zeigerBei = (t) => -Math.cos(((t - state.ausholSeit) / AUSHOL_DAUER) * Math.PI * 2);
+  // Wie gut ein Druck sitzt: fehler ist Druck minus Aufsetzen, in Sekunden
+  // (negativ: zu früh), z wo er aufsetzt.
+  function werte(fehler, z) {
+    const f = fenster(z);
+    const e = Math.abs(fehler);
+    if (e <= f.P) return "perfekt";
+    if (e <= f.G) return "gut";
+    if (e <= f.K) return "knapp";
+    return "daneben";
+  }
 
-  // Loslassen: Der Stein fliegt. Je näher der Zeiger an der Mitte, desto mehr
-  // Schwung nimmt er mit.
+  // Der erste Druck: Der Stein verlässt die Hand – nach derselben Regel wie
+  // jeder Hüpfer: Solange der Finger liegt, steigt er.
   function werfen(t) {
-    const a = clamp(zeigerBei(t), -1, 1);
-    const guete = 1 - Math.abs(a);
-    const perfekt = Math.abs(a) <= WURF_MITTE;
-    const S = perfekt ? S_WURF : lerp(S_WURF_MIN, S_WURF, Math.pow(guete, 0.7) * 0.96);
-    state.wurf = { a, guete, perfekt };
-    state.S = S;
-    state.bogen = wurfBogen(t, S, a);
+    state.bogen = neuerBogen(t, HAND.z, HAND.y, HAND.x);
+    if (!state.finger) bogenFest(state.bogen, HALT_MIN);
+    state.v = state.bogen.v;
     state.schritt = "flug";
     state.schrittZeit = t;
-    state.tipp = null;
+    state.vorgemerkt = null;
+    state.frueh = null;
     if (state.phase !== "spiel") return;
-    wurfZeigen(a, guete, perfekt);
+    ton("steinhuepfer.wurf", { laut: 0.9 });
+    kids()?.vibrate?.(8);
   }
 
-  // Was man vom Wurf sieht und hört – im Spiel und beim Zuschauen.
-  function wurfZeigen(a, guete, perfekt) {
-    ruf(perfekt ? "Perfekter Wurf" : a < 0 ? "Zu steil" : "Zu flach", perfekt ? GOLD : "#ffffff", perfekt ? 20 : 18, 1, 1.3);
-    ton("steinhuepfer.wurf", { laut: 0.6 + 0.4 * guete });
-    if (state.phase === "spiel") kids()?.vibrate?.(8);
+  // Er hebt vom Wasser ab, zur Spielzeit t bei z. fehler: wann der Druck
+  // kam, gemessen am Aufsetzen.
+  function abheben(t, z, fehler) {
+    const klasse = werte(fehler, z);
+    state.huepfer += 1;
+    state.klasse = KLASSE[klasse] || 0;
+    if (klasse === "perfekt") {
+      state.serie += 1;
+      state.perfekte += 1;
+      state.besteSerie = Math.max(state.besteSerie, state.serie);
+    } else {
+      state.serie = 0;
+    }
+    state.bogen = neuerBogen(t, z, 0);
+    if (!state.finger) bogenFest(state.bogen, HALT_MIN);
+    state.v = state.bogen.v;
+    state.schritt = "flug";
+    state.schrittZeit = t;
+    state.vorgemerkt = null;
+    state.frueh = null;
+    rueckmeldung(klasse, fehler, z, 0);
   }
 
-  // Wie gut ein Tipp sitzt: fehler ist Tipp minus Aufsetzen, in Sekunden
-  // (negativ: zu früh), n das wievielte Aufsetzen.
-  function werte(fehler, n, z = 0) {
-    const f = fenster(n, z);
-    const e = Math.abs(fehler);
-    if (e <= f.P) return { klasse: "perfekt", behalt: BEHALT_PERFEKT };
-    if (e <= f.G) return { klasse: "gut", behalt: lerp(BEHALT_GUT[0], BEHALT_GUT[1], (e - f.P) / (f.G - f.P)) };
-    if (e <= f.K) return { klasse: "knapp", behalt: lerp(BEHALT_KNAPP[0], BEHALT_KNAPP[1], (e - f.G) / (f.K - f.G)) };
-    return { klasse: "daneben", behalt: 0 };
-  }
-
-  // Der Stein berührt das Wasser (zur Spielzeit t). Ist schon getippt, wird
-  // gleich gewertet – sonst pflügt er durchs Wasser und wartet auf den Tipp.
+  // Der Stein berührt das Wasser. Kam der Druck schon, hebt er gleich wieder
+  // ab – sonst pflügt er durchs Wasser und wartet.
   function aufsetzen(t) {
     const b = state.bogen;
-    state.z = b.ziel;
-    state.y = b.yb;
+    const z = b.zLand;
+    state.z = z;
+    state.y = 0;
     state.x = 0;
-    if (b.ufer) { ankommen(t); return; }
-    ringDazu(b.ziel, b.yb, t, 0.75 + 0.25 * clamp(b.v / S_NORM, 0, 1));
-    spritzer(b.ziel, b.yb, b.v, 7);
-    if (state.tipp !== null) {
-      abheben(t, b.ziel, state.tipp - t);
+    state.aufsetzZeit = t;
+    ringDazu(z, 0, t, 0.75 + 0.25 * clamp((b.v - V0) / (VMAX - V0), 0, 1));
+    spritzer(z, 0, b.v, 7);
+    knappPruefen(z);
+    if (state.vorgemerkt !== null) {
+      abheben(t, z, state.vorgemerkt - t);
     } else {
       state.schritt = "nass";
       state.schrittZeit = t;
     }
   }
 
-  // Der Tipp ist da (oder die Frist um): werten und weiter – oder versinken.
-  function abheben(t, z0, fehler) {
-    const b = state.bogen;
-    const n = state.huepfer + 1;
-    let { klasse, behalt } = werte(fehler, n, z0);
-    if (klasse === "daneben") {
-      if (n > GNADE_BIS || state.verziehen) {
-        versinken(t, z0, b.yb, !Number.isFinite(fehler) ? "kein Tipp" : fehler < 0 ? "zu früh" : "zu spät");
+  // Knapp hinter (oder knapp vor) einem Hindernis gelandet.
+  function knappPruefen(z) {
+    const dinge = state.welt.dinge;
+    const i = abIndex(dinge, z - KNAPP_UEBER);
+    for (let j = Math.max(0, i - 1); j < Math.min(dinge.length, i + 2); j += 1) {
+      const d = dinge[j];
+      const hinter = z - (d.z1 + R_STEIN);
+      const vor = d.z0 - R_STEIN - z;
+      if ((hinter >= 0 && hinter < KNAPP_UEBER) || (vor >= 0 && vor < KNAPP_UEBER)) {
+        state.knapp += 1;
+        if (state.phase === "spiel") knappZeigen();
         return;
       }
-      state.verziehen = true;
-      klasse = "glueck";
-      behalt = BEHALT_GLUECK;
     }
-    let S = state.S * behalt;
-    if (b.auf && !b.auf.getroffen) {
-      // Auf einer Seerose oder auf Treibholz gelandet: Das bremst.
-      b.auf.getroffen = true;
-      S *= b.auf.behalt;
-      if (state.phase === "spiel") ruf(b.auf.art === "holz" ? "Treibholz!" : "Seerosen!", "#ff9a7a", 18, -1);
-    }
-    if (klasse === "perfekt") {
-      state.serie += 1;
-      state.perfekte += 1;
-      state.besteSerie = Math.max(state.besteSerie, state.serie);
-      S *= 1 + SERIE_SCHUB * Math.min(state.serie - 1, SERIE_MAX);
-    } else {
-      state.serie = 0;
-    }
-    S = Math.min(S, S_MAX);
-    state.huepfer = n;
-    state.S = S;
-    rueckmeldung(klasse, fehler, z0, b.yb);
-    if (S < S_AUS) {
-      versinken(t, z0, b.yb, "ausgehüpft");
-      return;
-    }
-    state.bogen = neuerBogen(t, z0, S, klasse);
-    state.schritt = "flug";
-    state.schrittZeit = t;
-    state.tipp = null;
-    const neu = state.bogen;
-    if (state.phase !== "spiel") return;
-    if (neu.ueber) ruf("Darüber!", GOLD, 18, -1);
-    if (neu.boe && neu.boe !== b.boe) ruf(neu.boe.staerke > 0 ? "Rückenwind" : "Gegenwind", "#dff3ff", 16, -1, 1.3);
   }
 
-  function versinken(t, z, y, grund) {
+  function knappZeigen() {
+    ruf("Knapp!", "#9af4ff", 18, -1);
+    ton("steinhuepfer.ring", { laut: 0.55 });
+  }
+
+  // An ein Hindernis gestossen (p aus stoesst).
+  function stossen(t, p) {
+    const b = state.bogen;
+    const y = b.h === null ? b.y0 + V_AUF * p.tau : hoeheNach(b.y0, b.h, p.tau);
+    versinken(t, p.z, y, p.d.art, p.d);
+  }
+
+  const GRUND_KURZ = {
+    "zu früh": "Zu früh", "kein Tipp": "Nicht gedrückt", "zu spät": "Zu spät",
+    seerosen: "Seerosen!", holz: "Treibholz!", enten: "Enten!", fels: "Felsen!", boot: "Boot!",
+  };
+
+  function versinken(t, z, y, grund, ding = null) {
     state.schritt = "sinkt";
     state.schrittZeit = t;
     state.sinkZ = z;
-    state.sinkY = y;
-    state.sinkV = state.bogen ? state.bogen.v : 0;
+    state.sinkY = Math.max(0, y);
+    // Am Hohen prallt er zurück, auf Flachem rutscht er noch ein Stück.
+    state.sinkV = ding ? (ding.hoch > 0.3 ? -3 : 2) : (state.bogen ? state.bogen.v : 0);
     state.grund = grund;
+    state.ende = ENDE[grund] || 0;
     state.serie = 0;
-    state.tipp = null;
-    state.meter = Math.max(state.meter, Math.floor(z));
-    ringDazu(z, y, t, 1.2);
+    state.vorgemerkt = null;
+    state.meter = Math.max(state.meter, Math.min(Z_UFER, Math.floor(Math.max(0, z))));
+    if (ding) ding.getroffen = state.zeit;
+    ringDazu(z, 0, t, 1.2);
+    endeZeigen(z, y, grund);
+  }
+
+  // Was man vom Ende sieht und hört – im Spiel und beim Zuschauen.
+  function endeZeigen(z, y, grund) {
     if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
-    spritzer(z, y, 6, 16);
-    // Beim Zuschauen ist der Grund nicht immer sicher (sinkGrund) – dann ohne Wort.
-    const text = grund === "ausgehüpft" ? "Ausgehüpft" : grund === "kein Tipp" ? "Nicht getippt" : grund === "zu früh" ? "Zu früh" : grund ? "Zu spät" : "";
-    if (text) schrift(text, 0, 1.6, z + 1.5, "#ff9a7a", 24);
+    spritzer(z, Math.max(0, y), 6, 16);
+    const text = GRUND_KURZ[grund] || "";
+    if (text) schrift(text, 0, 1.6 + Math.max(0, y), z + 1.5, "#ff9a7a", 24);
     kulisseAus();
     ton("steinhuepfer.versinken");
     if (state.phase === "spiel") kids()?.vibrate?.([18, 40, 18]);
@@ -656,11 +745,13 @@
 
   // Das andere Ufer: Der Stein hüpft auf die Kiesel und bleibt liegen.
   function ankommen(t) {
+    state.uferY = Math.max(0.12, state.y);
     state.schritt = "ufer";
     state.schrittZeit = t;
     state.meter = Z_UFER;
     state.grund = "ufer";
-    state.tipp = null;
+    state.ende = ENDE.ufer;
+    state.vorgemerkt = null;
     if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
     schrift("Am anderen Ufer!", 0, 2.4, Z_UFER + 3, GOLD, 28);
     kulisseAus();
@@ -668,40 +759,33 @@
     if (state.phase === "spiel") kids()?.vibrate?.([20, 40, 20]);
   }
 
-  // Was man vom Tipp hört und sieht: das Wort, Tropfen, ein Hauch Zeitlupe.
-  // Beim Zuschauen (hupfZuschauen) ist nicht sicher, ob der Tipp früh oder
-  // spät kam (fehler NaN) – dann steht nur, wie gut er sass; «unklar» ist
-  // ein Hüpfer, dessen Güte sich nicht sicher lesen lässt, und stumm einer
-  // ohne Wort.
+  // Was man vom Druck hört und sieht: das Wort, Tropfen, ein Hauch Zeitlupe.
+  // Beim Zuschauen ist nicht bekannt, ob er früh oder spät kam (fehler NaN) –
+  // dann steht nur, wie gut er sass.
   const GOLD = "#ffd76a";
-  function rueckmeldung(klasse, fehler, z, y, stumm = false) {
+  function rueckmeldung(klasse, fehler, z, y) {
     if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
     const spiel = state.phase === "spiel";
     const wann = Number.isFinite(fehler) ? (fehler < 0 ? "früh" : "spät") : "";
+    const v = tempoBei(z);
     if (klasse === "perfekt") {
       ruf(state.serie > 1 ? `Perfekt ×${state.serie}` : "Perfekt", GOLD, 19, 1);
-      funken(z, y + 0.1, 9);
+      funken(z, y + 0.1, 9, v);
       state.blitz = 1;
-      if (!ruhig() && state.bogen && state.bogen.T > 0.42) state.lupe = 1;
+      if (!ruhig()) state.lupe = 1;
       // Nur das erste Perfekt in Folge klingt eigens (klang.js, weniger ist mehr).
       if (state.serie === 1) klang()?.ton?.("perfekt", { laut: 0.7 });
       if (spiel) kids()?.vibrate?.(10);
     } else if (klasse === "gut") {
       ruf(wann ? `Gut · ${wann}` : "Gut", "#ffffff", 17, 1);
-      spritzer(z, y, state.S, 6);
+      spritzer(z, y, v, 6);
     } else if (klasse === "knapp") {
-      if (!stumm) ruf(wann ? `Knapp · zu ${wann}` : "Knapp", "#ffb38a", 17, 1);
-      spritzer(z, y, state.S, 14);
+      ruf(wann ? `Knapp · zu ${wann}` : "Knapp", "#ffb38a", 17, 1);
+      spritzer(z, y, v, 14);
       state.ruck = 1;
       if (spiel) kids()?.vibrate?.(16);
-    } else if (klasse === "glueck") {
-      ruf("Glück gehabt", "#ffb38a", 17, 1);
-      spritzer(z, y, state.S, 16);
-      state.ruck = 1;
-    } else {
-      spritzer(z, y, state.S, 7);
     }
-    ton("steinhuepfer.hupf", { laut: klasse === "perfekt" ? 0.8 : 1, hoehe: clamp(1.5 - 0.6 * state.S / S_NORM, 0.8, 1.5) * (klasse === "perfekt" ? 1.12 : klasse === "knapp" || klasse === "glueck" ? 0.8 : 1) }, 30);
+    ton("steinhuepfer.hupf", { laut: klasse === "perfekt" ? 0.8 : 1, hoehe: clamp(1.45 - 0.5 * (v - V0) / (VMAX - V0), 0.8, 1.5) * (klasse === "perfekt" ? 1.12 : klasse === "knapp" ? 0.8 : 1) }, 30);
   }
 
   // ---------------------------------------------------------------------------
@@ -718,23 +802,78 @@
 
   // Der Finger setzt auf (zur Spielzeit t).
   function druck(t) {
+    state.finger = true;
+    const b = state.bogen;
     if (state.schritt === "start") {
-      state.schritt = "ausholen";
-      state.schrittZeit = t;
-      state.ausholSeit = t;
+      werfen(t);
     } else if (state.schritt === "flug") {
-      const b = state.bogen;
-      // Der erste Tipp im Bogen zählt – ausser gleich nach dem Abheben.
-      if (state.tipp !== null || t - b.t0 < Math.max(SPERRE_MIN, b.T * SPERRE)) return;
-      state.tipp = t;
+      // Der erste Druck kurz vor dem Aufsetzen gilt; einer davor verfällt.
+      if (b.h === null || b.stoss || b.ufer || state.vorgemerkt !== null) return;
+      if (t >= b.t0 + b.T - fenster(b.zLand).K) state.vorgemerkt = t;
+      else state.frueh = t;
     } else if (state.schritt === "nass") {
-      abheben(Math.max(t, state.schrittZeit), state.bogen.ziel + state.bogen.v * 0.8 * Math.max(0, t - state.schrittZeit), t - state.schrittZeit);
+      // Zu spät, aber noch im Fenster: Er hebt ab, wo er hingepflügt ist.
+      const seit = t - state.aufsetzZeit;
+      const z = b.zLand + PFLUG * b.v * Math.max(0, seit);
+      if (seit > fenster(b.zLand).K) versinken(t, z, 0, "zu spät");
+      else abheben(Math.max(t, state.aufsetzZeit), z, seit);
     }
   }
 
   // Der Finger hebt ab.
   function losgelassen(t) {
-    if (state.schritt === "ausholen") werfen(Math.max(t, state.ausholSeit));
+    state.finger = false;
+    const b = state.bogen;
+    if (state.schritt !== "flug" || !b) return;
+    if (b.h === null) {
+      bogenFest(b, t - b.t0);
+    } else if (b.amAnschlag && t < b.t0 + HALT_MAX) {
+      // Das Loslassen kam zwischen zwei Bildern, vor dem Anschlag: Es gilt.
+      b.amAnschlag = false;
+      bogenFest(b, t - b.t0);
+    }
+  }
+
+  // Was als Nächstes von selbst geschieht, und wann (Spielzeit).
+  function naechstesEreignis() {
+    const b = state.bogen;
+    if (state.schritt === "flug") {
+      if (b.h === null) return b.t0 + Math.min(HALT_MAX, b.offen ? b.offen.tau : Infinity);
+      if (b.stoss) return b.t0 + b.stoss.tau;
+      if (b.ufer) return b.t0 + uferTau(b);
+      return b.t0 + b.T;
+    }
+    // Wer pflügt, hat bis zum Ende des Fensters – und ein wenig mehr, damit
+    // ein Druck, der zwischen zwei Bildern kam, noch ankommt.
+    if (state.schritt === "nass") return state.aufsetzZeit + fenster(b.zLand).K + VERZUG;
+    if (state.schritt === "start") return state.startFrist;
+    return Infinity;
+  }
+
+  function ereignis(wann) {
+    const b = state.bogen;
+    if (state.schritt === "flug") {
+      if (b.h === null) {
+        if (b.offen && wann >= b.t0 + b.offen.tau - 1e-9) {
+          stossen(wann, b.offen);
+        } else {
+          bogenFest(b, HALT_MAX);
+          b.amAnschlag = true;
+        }
+      } else if (b.stoss) {
+        stossen(wann, b.stoss);
+      } else if (b.ufer) {
+        steinBei(wann);
+        ankommen(wann);
+      } else {
+        aufsetzen(wann);
+      }
+    } else if (state.schritt === "nass") {
+      versinken(wann, b.zLand + PFLUG * b.v * (wann - state.aufsetzZeit), 0, state.frueh !== null ? "zu früh" : "kein Tipp");
+    } else if (state.schritt === "start") {
+      // Im Live-Modus hat niemand geworfen: Der Stein fliegt von selbst.
+      werfen(wann);
+    }
   }
 
   // Bis zur Spielzeit ziel: Eingaben und was der Stein von selbst tut, der
@@ -742,48 +881,51 @@
   // kam zwischen zwei Bildern) – gewertet wird nach ihrer Zeit.
   function ablauf(ziel) {
     for (let n = 0; n < 400; n += 1) {
-      let wann = Infinity;
-      if (state.schritt === "flug") wann = state.bogen.t0 + state.bogen.T;
-      else if (state.schritt === "nass") wann = state.schrittZeit + fenster(state.huepfer + 1, state.bogen.ziel).K;
-      else if (state.schritt === "ausholen") wann = state.ausholSeit + AUSHOL_MAX;
-      else if (state.schritt === "start") wann = state.startFrist;
+      const wann = naechstesEreignis();
       const tipp = eingaben.length ? eingaben[0].t : Infinity;
       if (Math.min(wann, tipp) > ziel) break;
       if (tipp <= wann) {
         const e = eingaben.shift();
         if (e.ab) druck(e.t);
         else losgelassen(e.t);
-      } else if (state.schritt === "flug") {
-        aufsetzen(wann);
-      } else if (state.schritt === "nass") {
-        abheben(wann, state.bogen.ziel + state.bogen.v * 0.8 * (wann - state.schrittZeit), Infinity);
-      } else if (state.schritt === "ausholen") {
-        werfen(wann);
       } else {
-        // Im Live-Modus hat niemand ausgeholt: Der Stein holt von selbst aus.
-        state.schritt = "ausholen";
-        state.schrittZeit = wann;
-        state.ausholSeit = wann;
+        ereignis(wann);
       }
     }
   }
 
-  // Wann der Stein das nächste Mal aufsetzt (Spielzeit) – für die Autopiloten.
-  const aufsetzZeit = () => (state.schritt === "flug" && state.bogen ? state.bogen.t0 + state.bogen.T : null);
-  // Und wann der Zeiger das nächste Mal durch die Mitte geht.
-  function mitteZeit() {
-    if (state.schritt !== "ausholen") return null;
-    const viertel = AUSHOL_DAUER / 4;
-    const seit = Math.max(0, state.zeit - state.ausholSeit);
-    return state.ausholSeit + viertel + Math.ceil(Math.max(0, seit - viertel) / (AUSHOL_DAUER / 2)) * (AUSHOL_DAUER / 2);
+  // Für die Autopiloten: wann und wo der Stein das nächste Mal aufsetzt
+  // (null: Er steigt noch, stösst an oder erreicht das Ufer) – und welche
+  // Haltezeiten ihn von einem Abheben bei z (Höhe y0) auf freies Wasser
+  // bringen: die längste Spanne, als { h (ihre Mitte), lo, hi }.
+  function landung() {
+    const b = state.bogen;
+    if (state.schritt !== "flug" || !b || b.h === null || b.stoss || b.ufer) return null;
+    return { t: b.t0 + b.T, z: b.zLand };
   }
-
+  function sichererHalt(z, y0) {
+    const dinge = state.welt.dinge;
+    const ab = abIndex(dinge, z);
+    let beste = null;
+    let lauf = null;
+    for (let h = HALT_MIN; h <= HALT_MAX + 1e-9; h += 0.002) {
+      const ok = !stoesst(z, y0, h, dinge, ab);
+      if (ok && !lauf) lauf = { lo: h, hi: h };
+      if (ok) lauf.hi = h;
+      if ((!ok || h + 0.002 > HALT_MAX + 1e-9) && lauf) {
+        if (!beste || lauf.hi - lauf.lo > beste.hi - beste.lo) beste = lauf;
+        lauf = null;
+      }
+    }
+    return beste ? { h: beste.lo === HALT_MIN ? HALT_MIN : (beste.lo + beste.hi) / 2, lo: beste.lo, hi: beste.hi } : null;
+  }
   // ---------------------------------------------------------------------------
   // Ringe, Tropfen, Schriften
   // ---------------------------------------------------------------------------
   // Ein Ring auf dem Wasser: Er breitet sich aus und verbiegt das Spiegelbild
   // (HIMMEL_FS) – die jüngsten als Wellen, alle zusammen als Spur des Wurfs.
   const RINGE_MAX = 140;
+  const RINGE_SPUR = 44;            // so viele liegen höchstens als Spur auf dem Wasser
   function ringDazu(z, y, t, kraft, x = 0) {
     if (state.ringe.length >= RINGE_MAX) state.ringe.shift();
     state.ringe.push({ x, z, y, t, kraft });
@@ -805,7 +947,7 @@
   }
 
   // Goldene Funken: ein perfekter Hüpfer, ein Libellenring.
-  function funken(z, y, anzahl, v = state.S) {
+  function funken(z, y, anzahl, v = state.v) {
     if (ruhig()) anzahl = Math.ceil(anzahl / 3);
     for (let i = 0; i < anzahl && state.teile.length < 260; i += 1) {
       const w = Math.random() * Math.PI * 2;
@@ -842,6 +984,11 @@
     proj: new Float32Array(16), sicht: new Float32Array(16), pv: new Float32Array(16),
   };
   const KAM_HOCH = 1.7;
+  // Unterwegs steht sie höher und schaut steiler hinab: So liegt vor dem
+  // Stein, was er überspringen muss, offen auf dem Wasser – und der Ring,
+  // wo er landet.
+  const KAM_FLUG = 3.1;
+  const NICK_FLUG = -0.085;
   // Quer geht der Blick ein wenig hinab: Der Horizont liegt über der Mitte.
   // Hochkant, wo viel mehr Himmel ins Bild passt, liegt er fast in der Mitte
   // – oben die Wolken, unten ihr Spiegelbild.
@@ -865,19 +1012,19 @@
     const hand = state.schritt === "start" || state.schritt === "ausholen";
     // Mit viel Schwung bleibt die Kamera weiter zurück; wird der Stein
     // langsam, rückt sie auf.
-    const weitZiel = hand ? 3.7 : sinkt ? -3.5 : amUfer ? 11 : lerp(6.2, 8.6, clamp((state.S - S_AUS) / (S_NORM - S_AUS), 0, 1));
+    const weitZiel = hand ? 3.7 : sinkt ? -3.5 : amUfer ? 11 : lerp(6.2, 8.6, clamp((state.v - V0) / (VMAX - V0), 0, 1));
     kam.weit += (weitZiel - kam.weit) * (1 - Math.exp(-dt / (sinkt ? 0.9 : 0.55)));
     kam.vz += (vStein - kam.vz) * (1 - Math.exp(-dt / 0.28));
     kam.z += kam.vz * dt + (state.z - kam.weit - kam.z) * (1 - Math.exp(-dt / 0.45));
-    let hochZiel = KAM_HOCH + (hand ? 0 : 0.1 * Math.max(0, state.y));
+    let hochZiel = hand ? KAM_HOCH : KAM_FLUG + 0.1 * Math.max(0, state.y);
     let gierZiel = 0;
-    let nickZiel = kamNick();
+    let nickZiel = kamNick() + (hand ? 0 : NICK_FLUG);
     if (sinkt && !ruhig()) {
       // Der Stein ist versunken: Die Kamera steigt, dreht sich um und schaut
       // zurück auf die Kette der Ringe – den ganzen Wurf.
       const seit = state.zeit - state.schrittZeit;
       const k = weich(0.2, 1.3, seit);
-      hochZiel = lerp(KAM_HOCH, 8 + Math.min(6, state.huepfer * 0.25), k);
+      hochZiel = lerp(KAM_FLUG, 8 + Math.min(6, state.huepfer * 0.25), k);
       gierZiel = Math.PI * k;
       nickZiel = lerp(nickZiel, nickZiel - 0.05, k);
       kam.gier = gierZiel;
@@ -2102,14 +2249,15 @@
     // Die Netze, die sich bewegen: je eines, mit Abzügen.
     const N = bild.netz;
     N.stein = abzug(steinNetz(), [3, 3, 3], 12, 24);
-    N.holz = abzug(holzNetz(), [3, 3, 3], 12, 8);
-    N.boot = abzug(bootNetz(), [3, 3, 3], 12, 4);
-    N.ente = abzug(entenNetz(), [3, 3, 3], 12, 24);
-    N.kugel = abzug(kugelNetz(1), [3, 3, 3], 12, 120);
+    N.holz = abzug(holzNetz(), [3, 3, 3], 12, 16);
+    N.boot = abzug(bootNetz(), [3, 3, 3], 12, 6);
+    N.ente = abzug(entenNetz(), [3, 3, 3], 12, 64);
+    N.fels = abzug(felsNetz(3.7), [3, 3, 3], 12, 32);
+    N.kugel = abzug(kugelNetz(1), [3, 3, 3], 12, 360);
     const ecken = new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]);
     N.halm = abzug(ecken, [2], 8, 80);
     N.vogel = abzug(ecken, [2], 8, 24);
-    N.fleck = abzug(ecken, [2], 8, 420);
+    N.fleck = abzug(ecken, [2], 8, 1100);
     N.schein = abzug(ecken, [2], 8, 520);
     N.spiegelSchein = abzug(ecken, [2], 8, 160);
     N.sonne = abzug(ecken, [2], 8, 2);
@@ -2182,35 +2330,52 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Was auf dem See schwimmt und fliegt (nur Zierde)
+  // Was auf dem See schwimmt und fliegt
   // ---------------------------------------------------------------------------
-  // Die Blätter eines Seerosenfelds, die Enten, der Fisch: Sie folgen aus
-  // festen Zahlen und aus Math.random – am gewürfelten See ändern sie nichts.
+  // Die Blätter der Seerosenfelder und die Enten der Entenfamilien folgen aus
+  // den Hindernissen und festen Zahlen; die Enten am Rand und der Fisch aus
+  // Math.random – am gewürfelten See ändern sie nichts.
   const schmuck = { blaetter: [], enten: [], fisch: null, fischBald: 2.5 };
 
   function schmuckNeu() {
     schmuck.blaetter.length = 0;
+    schmuck.enten.length = 0;
     for (const d of state.welt.dinge) {
-      if (d.art !== "seerosen") continue;
       const lang = d.z1 - d.z0;
-      const viele = Math.round(lang * 3) + 6;
-      for (let i = 0; i < viele; i += 1) {
-        const k = d.nr * 97 + i * 5;
-        const r = lerp(0.36, 0.8, hash01(k + 1));
-        schmuck.blaetter.push({
-          d, x: (hash01(k + 2) - 0.5) * 2 * lerp(1.2, 5, hash01(k + 3)), z: lerp(d.z0 + r * 0.6, d.z1 - r * 0.6, hash01(k + 4)), r,
-          dreh: hash01(k + 5) * 6.28, ton: hash01(k + 6), bluete: hash01(k + 7) < 0.34 ? (hash01(k + 8) < 0.5 ? 1 : 2) : 0,
-        });
+      if (d.art === "seerosen") {
+        // Auf der Bahn liegen sie dicht – dort zählt es, und dort sieht man,
+        // wo das Feld beginnt und endet –, daneben lichter.
+        const viele = Math.round(lang * 2.5) + 4;
+        for (let i = 0; i < viele; i += 1) {
+          const k = d.nr * 97 + i * 5;
+          const r = lerp(0.34, 0.78, hash01(k + 1));
+          const quer = i % 3 === 0 ? lerp(1.3, 4.6, hash01(k + 3)) : lerp(0, 1.1, hash01(k + 3));
+          schmuck.blaetter.push({
+            d, x: (hash01(k + 2) < 0.5 ? -1 : 1) * quer, z: lerp(d.z0 + r * 0.45, d.z1 - r * 0.45, (i + hash01(k + 4)) / viele), r,
+            dreh: hash01(k + 5) * 6.28, ton: hash01(k + 6), bluete: hash01(k + 7) < 0.24 ? (hash01(k + 8) < 0.5 ? 1 : 2) : 0,
+          });
+        }
+      } else if (d.art === "enten") {
+        // Eine Familie quer zur Bahn unterwegs: vorn die Mutter, dahinter die Küken.
+        const viele = Math.max(2, Math.round(lang / 0.62));
+        const seite = d.seite < 0.5 ? -1 : 1;
+        for (let i = 0; i < viele; i += 1) {
+          const k = d.nr * 53 + i * 7;
+          schmuck.enten.push({
+            d, x: (hash01(k + 1) - 0.5) * 1.2, z: d.z0 + ((i + 0.5) * lang) / viele, y: 0,
+            dreh: seite * 1.57 + (hash01(k + 2) - 0.5) * 0.7, takt: hash01(k + 3), seite, auf: -1, weg: 0.6 + hash01(k + 4) * 0.8,
+            gross: i === 0 ? 0.6 : lerp(0.38, 0.48, hash01(k + 5)),
+          });
+        }
       }
     }
-    // Zwei Trupps Enten, ein Stück neben der Bahn.
-    schmuck.enten.length = 0;
+    // Zwei Trupps Enten am Rand, ein Stück neben der Bahn.
     for (const [mitte, seite] of [[70 + Math.random() * 50, Math.random() < 0.5 ? -1 : 1], [290 + Math.random() * 120, Math.random() < 0.5 ? -1 : 1]]) {
       const viele = 3 + Math.floor(Math.random() * 3);
       for (let i = 0; i < viele; i += 1) {
         schmuck.enten.push({
-          x: seite * (4.5 + Math.random() * 4.5), z: mitte + (Math.random() - 0.5) * 9, y: 0, dreh: Math.random() * 6.28, takt: Math.random(),
-          seite, auf: -1, weg: 0.6 + Math.random() * 0.8,
+          d: null, x: seite * (4.5 + Math.random() * 4.5), z: mitte + (Math.random() - 0.5) * 9, y: 0, dreh: Math.random() * 6.28, takt: Math.random(),
+          seite, auf: -1, weg: 0.6 + Math.random() * 0.8, gross: 0.56,
         });
       }
     }
@@ -2220,10 +2385,12 @@
 
   function schmuckTakt(dt) {
     const fliegt = state.schritt === "flug" || state.schritt === "nass";
-    // Die Enten: Kommt der Stein, fliegen sie auf.
     for (const e of schmuck.enten) {
       if (e.auf < 0) {
-        if (fliegt && state.z > e.z - 13 - e.weg * 5) {
+        // Die Familie auf der Bahn fliegt auf, sobald der Stein über sie
+        // hinweg ist (oder in sie hinein); die am Rand, wenn er kommt.
+        const los = e.d ? state.z > e.z - 0.5 || e.d.getroffen !== undefined : fliegt && state.z > e.z - 13 - e.weg * 5;
+        if (los) {
           e.auf = 0;
           ringDazu(e.z, 0, state.zeit, 0.35, e.x);
         }
@@ -2231,9 +2398,16 @@
       }
       e.auf += dt;
       const schub = Math.min(1, e.auf / 0.5);
-      e.x += e.seite * (3 + 5 * schub) * e.weg * dt;
-      e.z += (7 + 6 * e.weg) * schub * dt;
-      e.y += (0.6 + 2.6 * schub) * e.weg * dt;
+      if (e.d) {
+        // Die Familie auf der Bahn flieht zur Seite, weg von der Kamera.
+        e.x += e.seite * (5 + 9 * schub) * e.weg * dt;
+        e.z += (1.5 + 2 * e.weg) * schub * dt;
+        e.y += (0.8 + 2.2 * schub) * e.weg * dt;
+      } else {
+        e.x += e.seite * (3 + 5 * schub) * e.weg * dt;
+        e.z += (7 + 6 * e.weg) * schub * dt;
+        e.y += (0.6 + 2.6 * schub) * e.weg * dt;
+      }
     }
     // Ab und zu springt ein Fisch.
     const f = schmuck.fisch;
@@ -2253,7 +2427,6 @@
       }
     }
   }
-
   // ---------------------------------------------------------------------------
   // Zeichnen: ein Bild
   // ---------------------------------------------------------------------------
@@ -2265,10 +2438,7 @@
   const CREME = [1.0, 0.96, 0.88];
   const GELB = [1.0, 0.8, 0.25];
   const SILBER = [0.62, 0.68, 0.72];
-  const RING_BLAU = [0.3, 0.95, 1.0];
-  const RING_GOLD = [1.0, 0.86, 0.4];
-  const BOOT_LANG = 4.6;
-  const RING_R = 1.15;             // Radius eines Libellenrings
+  const FELS_FARBE = [0.47, 0.44, 0.41];
 
   function ding(a, x, y, z, dreh, sx, sy, sz, kipp, farbe, hell = 1, glanz = 0) {
     if (a.n >= a.max) return;
@@ -2316,15 +2486,13 @@
   }
 
   // Wie der Stein gerade liegt: die Nase gehoben – so zeigt er der Kamera
-  // hinter ihm seine nasse Oberseite. Beim Ausholen kippt er mit dem Zeiger:
-  // steil aufgestellt oder flach.
+  // hinter ihm seine nasse Oberseite. Steigt er, hebt er die Nase mehr.
   function steinLage() {
-    if (state.schritt === "ausholen") return 0.3 - 0.42 * clamp(zeigerBei(state.zeit), -1, 1);
     if (state.schritt === "start") return 0.26;
     if (state.schritt === "sinkt") return 0.25 + 0.5 * Math.sin((state.zeit - state.schrittZeit) * 6);
     if (state.schritt === "ufer") return 0.05;
     const b = state.bogen;
-    if (b && b.art === "wurf") return 0.2 - 0.3 * clamp(state.wurf?.a || 0, -1, 1) * (1 - (state.zeit - b.t0) / b.T);
+    if (state.schritt === "flug" && b && b.h === null) return 0.32;
     return 0.2;
   }
 
@@ -2349,10 +2517,12 @@
     // Die Ringe: die jüngsten, die im Blick liegen, verbiegen das Spiegelbild;
     // alle zusammen liegen als Spur auf dem Wasser.
     ringZahl = 0;
-    for (let i = state.ringe.length - 1; i >= 0; i -= 1) {
+    let spur = 0;
+    for (let i = state.ringe.length - 1; i >= 0 && spur < RINGE_SPUR; i -= 1) {
       const r = state.ringe[i];
       const alter = t - r.t;
       if (alter < 0) continue;
+      spur += 1;
       const radius = ringRadius(alter);
       const dx = r.x - kam.x;
       const dz = r.z - kam.z;
@@ -2368,84 +2538,74 @@
       fleck(r.x, r.z, radius / 0.9, 0, r.kraft * Math.min(1, alter / 0.25) * Math.exp(-alter / 26), 0, 0);
     }
 
-    // Böen und Wellen in der Nähe, für die Programme von Himmel und Wasser.
+    // Die Hindernisse, die im Blick liegen. Um ein Boot laufen seine Wellen
+    // übers Wasser (für das Programm des Himmels: Kämme quer über die Bahn).
     bandUniform.fill(0);
     wogeUniform.fill(0);
-    let baender = 0;
     let wogen = 0;
     for (const d of W.dinge) {
       const mitte = (d.z0 + d.z1) / 2;
       const halb = (d.z1 - d.z0) / 2;
       const voraus = (mitte - kam.z) * vorZ;
       if (voraus < -halb - 30 || voraus > 330) continue;
-      if (d.art === "boe" && baender < 2) {
-        const o = baender * 4;
-        bandUniform[o] = mitte - kam.z;
-        bandUniform[o + 1] = halb;
-        bandUniform[o + 2] = d.staerke;
-        bandUniform[o + 3] = Math.sign(d.staerke);
-        baender += 1;
-        // Ein paar helle Striche zeigen, wohin es weht: mit dem Stein oder gegen ihn.
-        if (!ruhig()) {
-          for (let i = 0; i < 14; i += 1) {
-            const k = d.nr * 31 + i * 7;
-            const lauf = ((hash01(k + 1) + t * 0.32 * Math.sign(d.staerke)) % 1 + 1) % 1;
-            const hell = Math.sin(lauf * Math.PI) * 0.12 * tag;
-            schein((hash01(k + 2) - 0.5) * 16, 0.25 + 1.5 * hash01(k + 3), d.z0 + lauf * (d.z1 - d.z0), 0.26, hell, hell, hell * 1.1, 1.2);
-          }
-        }
-      } else if (d.art === "wellen") {
+      if (d.art === "boot") {
         if (wogen < 2) {
           const o = wogen * 4;
           wogeUniform[o] = mitte - kam.z;
-          wogeUniform[o + 1] = halb;
-          wogeUniform[o + 2] = d.hoch / 0.3;
-          wogeUniform[o + 3] = d.seite;
+          wogeUniform[o + 1] = halb + 2.5;
+          wogeUniform[o + 2] = 0.5;
+          wogeUniform[o + 3] = d.seite < 0.5 ? -1 : 1;
           wogen += 1;
         }
-        // Das Ruderboot, von dem die Wellen kommen: quer zur Bahn, der
-        // Fischer darin, am Bug eine Laterne.
-        const bx = d.seite * (13 + 5 * hash01(d.nr * 3.3)) + 1.5 * Math.sin(t * 0.17 + d.nr);
-        const bz = mitte + 2 * Math.sin(d.nr * 2.1);
-        const dreh = -d.seite * 1.25;
+        // Längs der Bahn, der Bug voraus oder zurück; der Fischer darin, am
+        // Bug die Laterne.
+        const dreh = d.seite < 0.5 ? 0 : Math.PI;
         const schaukel = ruhig() ? 0 : 0.03 * Math.sin(t * 1.3 + d.nr);
-        ding(N.boot, bx, 0.03, bz, dreh, BOOT_LANG, BOOT_LANG, BOOT_LANG, schaukel, WEISS);
+        ding(N.boot, 0, 0.03, mitte, dreh, BOOT_LANG, BOOT_LANG, BOOT_LANG, schaukel, WEISS);
         const lampe = 0.8 + 0.1 * Math.sin(t * 7.3 + d.nr);
-        const lx = bx + Math.sin(dreh) * 0.43 * BOOT_LANG;
-        const lz = bz + Math.cos(dreh) * 0.43 * BOOT_LANG;
-        scheinDoppelt(lx, 0.215 * BOOT_LANG + 0.03, lz, 0.5, 1.0 * lampe, 0.66 * lampe, 0.25 * lampe, 2.0);
-        scheinDoppelt(lx, 0.215 * BOOT_LANG + 0.03, lz, 2.4, 0.2 * lampe, 0.11 * lampe, 0.04 * lampe, 1.6);
+        const lz = mitte + Math.cos(dreh) * 0.43 * BOOT_LANG;
+        scheinDoppelt(0, 0.215 * BOOT_LANG + 0.03, lz, 0.45, 1.0 * lampe, 0.66 * lampe, 0.25 * lampe, 2.0);
+        scheinDoppelt(0, 0.215 * BOOT_LANG + 0.03, lz, 2.2, 0.2 * lampe, 0.11 * lampe, 0.04 * lampe, 1.6);
       } else if (d.art === "holz") {
         // Der Stamm liegt quer zur Bahn im Wasser und schaukelt kaum merklich.
-        ding(N.holz, 0.4 * Math.sin(d.nr), 0.04, mitte, d.schraeg, 3.9, 0.36, 0.4, ruhig() ? 0 : 0.02 * Math.sin(t * 0.9 + d.nr), WEISS);
-      } else if (d.art === "ring") {
-        ringZeichnen(d, t);
+        ding(N.holz, (d.seite - 0.5) * 0.8, 0.04, mitte, (d.saat - 0.5) * 0.5, 3.9, 0.36, 0.4, ruhig() ? 0 : 0.02 * Math.sin(t * 0.9 + d.nr), WEISS);
+      } else if (d.art === "fels") {
+        // Ein Brocken, der aus dem Wasser ragt, daneben ein kleinerer – nass,
+        // er glänzt im Morgenlicht.
+        const lang = d.z1 - d.z0;
+        const s = d.seite < 0.5 ? -1 : 1;
+        ding(N.fels, s * 0.15, 0, mitte, d.saat * 6.28, lerp(0.9, 1.4, d.saat), d.hoch / 1.12, (lang / 2) / 1.1, 0, FELS_FARBE, 1, 0.22);
+        ding(N.fels, s * lerp(1.2, 1.7, d.saat), 0, mitte + (d.saat - 0.5) * lang * 0.5, d.saat * 9.1, 0.55, d.hoch * 0.45, 0.5, 0, FELS_FARBE, 0.9, 0.22);
       }
     }
 
     // Seerosen: Blätter flach auf dem Wasser, dazwischen Blüten – sie stehen
     // ein wenig über dem Wasser und leuchten schon von weitem.
+    // Weit draussen nur, was auf der Bahn liegt; die Blätter daneben und die
+    // Herzen der Blüten erst näher.
     for (const b of schmuck.blaetter) {
       const voraus = (b.z - kam.z) * vorZ;
-      if (voraus < -4 || voraus > 260) continue;
+      if (voraus < -4 || voraus > (Math.abs(b.x) > 1.2 ? 90 : 170)) continue;
       fleck(b.x, b.z, b.r, 1, 1, b.dreh, b.ton);
       if (b.bluete) {
         ding(N.kugel, b.x, 0.13, b.z, b.dreh, 0.26, 0.15, 0.26, 0, b.bluete === 1 ? ROSA : CREME, 1, -0.22);
-        ding(N.kugel, b.x, 0.25, b.z, b.dreh, 0.1, 0.08, 0.1, 0, GELB, 1, -0.3);
+        if (voraus < 70) ding(N.kugel, b.x, 0.25, b.z, b.dreh, 0.1, 0.08, 0.1, 0, GELB, 1, -0.3);
       }
     }
 
     // Enten: auf dem Wasser als kleine Körper, in der Luft mit schlagenden Flügeln.
     for (const e of schmuck.enten) {
+      const voraus = (e.z - kam.z) * vorZ;
+      if (voraus < -6 || voraus > 300) continue;
       if (e.auf < 0) {
         const wippen = ruhig() ? 0 : 0.012 * Math.sin(t * 1.9 + e.takt * 9);
-        ding(N.ente, e.x, wippen, e.z, e.dreh, 0.56, 0.56, 0.56, 0, WEISS);
+        ding(N.ente, e.x, wippen, e.z, e.dreh, e.gross, e.gross, e.gross, 0, WEISS);
       } else if (e.auf < 7) {
         const a = N.vogel;
         if (a.n < a.max) {
           const o = a.n * 8;
           a.daten[o] = e.x - kam.x; a.daten[o + 1] = 0.25 + e.y; a.daten[o + 2] = e.z - kam.z; a.daten[o + 3] = e.takt;
-          a.daten[o + 4] = -e.seite * 0.35; a.daten[o + 5] = 0; a.daten[o + 6] = 0.62; a.daten[o + 7] = clamp((7 - e.auf) / 2, 0, 1);
+          a.daten[o + 4] = -e.seite * 0.35; a.daten[o + 5] = 0; a.daten[o + 6] = e.gross * 1.1; a.daten[o + 7] = clamp((7 - e.auf) / 2, 0, 1);
           a.n += 1;
         }
       }
@@ -2499,37 +2659,6 @@
       licht[0] * kraft + morgen.glut[0] * 0.05, licht[1] * kraft + morgen.glut[1] * 0.05, licht[2] * kraft + morgen.glut[2] * 0.05, 2.6, N.sonne);
     for (const name of Object.keys(N)) if (name !== "halm") hochladen(N[name]);
   }
-
-  // Ein Libellenring: ein Kreis aus Licht knapp über dem Wasser, um den
-  // Libellen schwirren. Fliegt ein perfekter Hüpfer hindurch, wird er golden
-  // und zerstiebt; jeder andere lässt ihn verblassen.
-  function ringZeichnen(d, t) {
-    d.yBild = d.yBild === undefined ? d.y : d.yBild + (d.y - d.yBild) * 0.2;
-    const seit = d.zustand === "offen" || t < d.wann ? 0 : t - d.wann;
-    if (seit > 1.2) return;
-    const trifft = d.zustand === "trifft";
-    const vorbei = d.zustand === "vorbei";
-    const puls = 1 + 0.05 * Math.sin(t * 4 + d.nr);
-    // Kommt der Stein nah, nimmt sich der Ring zurück – er soll ihn und sein
-    // Spiegelbild nicht überstrahlen.
-    let hell = (0.62 + 0.14 * Math.sin(t * 4 + d.nr)) * clamp((d.z0 - state.z) / 16, 0.45, 1);
-    let gross = RING_R * puls;
-    const f = trifft ? RING_GOLD : RING_BLAU;
-    if (seit > 0) {
-      hell *= Math.max(0, 1 - seit / (trifft ? 0.7 : 1.2)) * (vorbei ? 0.5 : 1.4);
-      if (trifft) gross *= 1 + 2.2 * seit;
-    }
-    if (hell <= 0.01) return;
-    scheinDoppelt(0, d.yBild, d.z0, gross / 0.82, f[0] * hell, f[1] * hell, f[2] * hell, -1);
-    scheinDoppelt(0, d.yBild, d.z0, gross * 2.2, f[0] * hell * 0.07, f[1] * hell * 0.07, f[2] * hell * 0.07, 1.6);
-    if (seit > 0) return;
-    for (let i = 0; i < 6; i += 1) {
-      const w = t * (1.6 + 0.3 * (i % 3)) * (i % 2 ? 1 : -1) + i * 1.05;
-      const r = RING_R * (0.96 + 0.1 * Math.sin(t * 5.1 + i * 2));
-      scheinDoppelt(Math.cos(w) * r, d.yBild + Math.sin(w) * r, d.z0 + 0.2 * Math.sin(t * 3 + i), 0.11, 0.8, 1.0, 0.95, 1.0);
-    }
-  }
-
   function lichtSetzen(p) {
     gl.uniform3fv(p.ort("uSonne"), bild.sonne);
     gl.uniform3fv(p.ort("uSonneFlach"), bild.sonneFlach);
@@ -2563,6 +2692,7 @@
     gl.uniform1f(P.ding.ort("uKies"), 0);
     zeichneAbzug(N.boot);
     zeichneAbzug(N.holz);
+    zeichneAbzug(N.fels);
     zeichneAbzug(N.ente);
     zeichneAbzug(N.kugel);
     // Der Stein spiegelt sich im Wasser, wie es an seiner Stelle steht – über
@@ -2596,7 +2726,7 @@
     const hoch = morgen.sonne * Math.PI / 180;
     bild.sonne = [Math.sin(SONNEN_AZ) * Math.cos(hoch), Math.sin(hoch), Math.cos(SONNEN_AZ) * Math.cos(hoch)];
     bild.sonneFlach = [Math.sin(SONNEN_AZ), 0, Math.cos(SONNEN_AZ)];
-    bild.pegel = pegelBei(state.z);
+    bild.pegel = 0;
     kameraStellen();
     weltSammeln();
 
@@ -2809,104 +2939,92 @@
     }
   }
 
-  // Der Zeiger beim Ausholen: ein Bogen von «zu steil» bis «zu flach», in
-  // der Mitte das goldene Stück. Vor dem ersten Druck steht er still, und
-  // darunter, was zu tun ist.
-  function zeichneZeiger() {
-    const holt = state.schritt === "ausholen";
-    if (!holt && state.schritt !== "start") return;
-    if (state.phase === "zuschauen" || state.phase === "ende") return;
-    const R = clamp(Math.min(view.cssW, view.cssH) * 0.2, 64, 132);
+  // Vor dem ersten Druck: was zu tun ist, unten im Bild.
+  function zeichneStart() {
+    if (state.schritt !== "start" || state.phase === "zuschauen" || state.phase === "ende" || shell.live) return;
+    const gross = clamp(Math.min(view.cssW, view.cssH) * 0.045, 14, 22);
     const cx = view.cssW / 2;
-    const cy = Math.min(view.cssH - 18, view.cssH * 0.93);
-    const WEIT = 0.92;                // halber Winkel des Bogens
-    const a = holt ? clamp(zeigerBei(state.zeit), -1, 1) : -1;
-    const puls = ruhig() ? 0.8 : 0.65 + 0.3 * Math.sin(state.zeit * 3.4);
-    g.lineCap = "round";
-    g.lineWidth = R * 0.2;
-    g.strokeStyle = "rgba(10, 16, 28, 0.55)";
-    g.beginPath();
-    g.arc(cx, cy, R, -Math.PI / 2 - WEIT, -Math.PI / 2 + WEIT);
-    g.stroke();
-    g.lineWidth = R * 0.12;
-    g.strokeStyle = "rgba(255, 255, 255, 0.28)";
-    g.beginPath();
-    g.arc(cx, cy, R, -Math.PI / 2 - WEIT, -Math.PI / 2 + WEIT);
-    g.stroke();
-    // Die Mitte: Dort ist der Wurf perfekt.
-    g.lineCap = "butt";
-    g.strokeStyle = GOLD;
-    g.beginPath();
-    g.arc(cx, cy, R, -Math.PI / 2 - WEIT * WURF_MITTE * 1.15, -Math.PI / 2 + WEIT * WURF_MITTE * 1.15);
-    g.stroke();
-    // Der Zeiger.
-    const w = -Math.PI / 2 + a * WEIT;
-    g.lineCap = "round";
-    g.strokeStyle = "rgba(10, 16, 28, 0.6)";
-    g.lineWidth = R * 0.085;
-    g.beginPath();
-    g.moveTo(cx + Math.cos(w) * R * 0.5, cy + Math.sin(w) * R * 0.5);
-    g.lineTo(cx + Math.cos(w) * R * 1.13, cy + Math.sin(w) * R * 1.13);
-    g.stroke();
-    g.strokeStyle = "#ffffff";
-    g.lineWidth = R * 0.045;
-    g.stroke();
-    const klein = clamp(R * 0.14, 11, 15);
-    g.font = `800 ${Math.round(klein)}px system-ui, sans-serif`;
+    const y = Math.min(view.cssH - gross * 2.6, view.cssH * 0.86);
+    const puls = ruhig() ? 0.9 : 0.72 + 0.25 * Math.sin(state.zeit * 3.4);
+    g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillStyle = "rgba(255, 255, 255, 0.8)";
-    g.strokeStyle = "rgba(10, 16, 28, 0.6)";
-    g.lineWidth = 3;
     g.lineJoin = "round";
-    for (const [s, wort] of [[-1, "zu steil"], [1, "zu flach"]]) {
-      const tw = -Math.PI / 2 + s * (WEIT + 0.12);
-      g.textAlign = s < 0 ? "right" : "left";
-      g.strokeText(wort, cx + Math.cos(tw) * R * 1.16, cy + Math.sin(tw) * R * 1.16);
-      g.fillText(wort, cx + Math.cos(tw) * R * 1.16, cy + Math.sin(tw) * R * 1.16);
-    }
-    if (!holt && !shell.live) {
-      g.textAlign = "center";
-      g.font = `900 ${Math.round(klein * 1.25)}px system-ui, sans-serif`;
-      g.globalAlpha = puls;
-      g.strokeText("Halten holt aus – loslassen wirft", cx, cy - R * 0.2);
-      g.fillStyle = "#ffffff";
-      g.fillText("Halten holt aus – loslassen wirft", cx, cy - R * 0.2);
-      g.globalAlpha = 1;
-    }
+    g.lineWidth = Math.max(3, gross * 0.2);
+    g.strokeStyle = "rgba(10, 16, 28, 0.6)";
+    g.globalAlpha = puls;
+    g.font = `900 ${Math.round(gross)}px system-ui, sans-serif`;
+    g.strokeText("Drücken wirft – halten trägt weiter", cx, y);
+    g.fillStyle = "#ffffff";
+    g.fillText("Drücken wirft – halten trägt weiter", cx, y);
+    g.globalAlpha = 1;
+    g.font = `800 ${Math.round(gross * 0.72)}px system-ui, sans-serif`;
+    g.strokeText("Dann bei jedem Aufsetzen wieder drücken", cx, y + gross * 1.35);
+    g.fillStyle = "rgba(255, 255, 255, 0.82)";
+    g.fillText("Dann bei jedem Aufsetzen wieder drücken", cx, y + gross * 1.35);
   }
 
-  // Der allererste Wurf: Ein Ring zieht sich auf die Stelle zusammen, an der
-  // der Stein aufsetzt – wenn er sie erreicht, tippen. Danach liest man den
-  // Moment am Spiegelbild.
-  function zeichneHilfe() {
-    if (!state.hilfe || state.phase !== "spiel" || state.schritt !== "flug" || state.huepfer >= 3) return;
-    const b = state.bogen;
-    const p = imBild(0, b.yb, b.ziel);
+  // Der Ring auf dem Wasser: wo der Stein landet, wenn jetzt losgelassen wird
+  // (solange der Finger liegt, hell) – oder wo er landen wird (blasser).
+  // Golden über freiem Wasser, rot, wo er anstösst. In den ersten Hüpfern
+  // eines Neulings zieht sich dazu ein zweiter Ring auf die Stelle zusammen,
+  // und es steht, was zu tun ist.
+  function zeichneRing() {
+    if (state.phase !== "spiel") return;
+    const p = vorschau();
     if (!p) return;
-    const rest = b.t0 + b.T - state.zeit;
-    const r0 = clamp(view.cssH * 0.035, 12, 22);
-    g.lineWidth = 3;
-    g.strokeStyle = "rgba(255, 255, 255, 0.85)";
+    const mitte = imBild(0, 0, p.z);
+    const vorn = imBild(0, 0, p.z + 0.5);
+    const hinten = imBild(0, 0, p.z - 0.5);
+    const seite = imBild(0.75, 0, p.z);
+    if (!mitte || !vorn || !hinten || !seite) return;
+    const rx = Math.max(7, Math.abs(seite.x - mitte.x));
+    const ry = Math.max(2.5, Math.abs(hinten.y - vorn.y) / 2);
+    const farbe = p.rot ? "255, 110, 92" : "255, 215, 106";
+    const deck = p.haelt ? 0.95 : 0.5;
+    g.lineWidth = p.haelt ? 6 : 4;
+    g.strokeStyle = `rgba(10, 16, 28, ${0.4 * deck})`;
     g.beginPath();
-    g.ellipse(p.x, p.y, r0 * 1.6, r0 * 0.62, 0, 0, Math.PI * 2);
+    g.ellipse(mitte.x, mitte.y, rx, ry, 0, 0, Math.PI * 2);
     g.stroke();
-    const r = r0 + Math.max(0, rest) * view.cssH * 0.22;
-    g.strokeStyle = `rgba(255, 215, 106, ${clamp(1.2 - rest, 0.25, 1)})`;
-    g.beginPath();
-    g.ellipse(p.x, p.y, r * 1.6, r * 0.62, 0, 0, Math.PI * 2);
+    g.lineWidth = p.haelt ? 3 : 2;
+    g.strokeStyle = `rgba(${farbe}, ${deck})`;
     g.stroke();
-    if (rest < 0.45) {
-      g.font = `900 ${Math.round(r0 * 1.1)}px system-ui, sans-serif`;
-      g.textAlign = "center";
-      g.textBaseline = "top";
-      g.lineWidth = 4;
-      g.strokeStyle = "rgba(10, 16, 28, 0.6)";
-      g.strokeText("Tippen!", p.x, p.y + r0 * 1.1);
-      g.fillStyle = GOLD;
-      g.fillText("Tippen!", p.x, p.y + r0 * 1.1);
+    if (p.haelt) {
+      g.fillStyle = `rgba(${farbe}, 0.16)`;
+      g.fill();
     }
+    if (!state.hilfe || state.huepfer >= 4) return;
+    // Für Neulinge: was zu tun ist.
+    const klein = clamp(view.cssH * 0.03, 12, 18);
+    g.font = `900 ${Math.round(klein)}px system-ui, sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "top";
+    g.lineWidth = 4;
+    g.lineJoin = "round";
+    g.strokeStyle = "rgba(10, 16, 28, 0.6)";
+    let wort = "";
+    if (p.haelt) {
+      wort = p.rot ? "Halten …" : "Loslassen, wenn der Ring frei ist";
+    } else {
+      const l = landung();
+      const rest = l ? l.t - state.zeit : Infinity;
+      if (Number.isFinite(rest)) {
+        const r = rx * 1.15 + Math.max(0, rest) * view.cssH * 0.22;
+        g.lineWidth = 2.5;
+        g.strokeStyle = `rgba(255, 215, 106, ${clamp(1.2 - rest, 0.25, 1)})`;
+        g.beginPath();
+        g.ellipse(mitte.x, mitte.y, r, r * (ry / rx), 0, 0, Math.PI * 2);
+        g.stroke();
+        g.lineWidth = 4;
+        g.strokeStyle = "rgba(10, 16, 28, 0.6)";
+        if (rest < 0.45) wort = "Drücken!";
+      }
+    }
+    if (!wort) return;
+    g.strokeText(wort, mitte.x, mitte.y + ry + klein * 0.5);
+    g.fillStyle = GOLD;
+    g.fillText(wort, mitte.x, mitte.y + ry + klein * 0.5);
   }
-
   // Der Name des Lichts, wenn es wechselt – klein, oben, weit weg vom Stein.
   function zeichneKarte() {
     const k = state.karte;
@@ -2982,10 +3100,10 @@
       g.fillRect(0, 0, view.cssW, view.cssH);
     }
     zeichneNamen();
-    zeichneHilfe();
+    zeichneRing();
     zeichneSchriften();
     zeichneKarte();
-    zeichneZeiger();
+    zeichneStart();
     zeichneAnzeige();
   }
 
@@ -3031,6 +3149,12 @@
   // Blick zurück auf die Ringe, kurz nach einem frühen Ende.
   const endeDauer = () => (ruhig() ? 1.1 : 1.6 + 0.9 * clamp(state.huepfer / 8, 0, 1));
 
+  // Was die Aufzeichnung im dritten Wert trägt (geist.js, c): die Zahl der
+  // Hüpfer, wie der letzte Druck sass (KLASSE, mal 1024), woran die Runde
+  // endete (ENDE, mal 4096) und wie oft es knapp war (mal 65536). Daraus
+  // zeigt das Zuschauen dieselben Worte und Klänge.
+  const ortC = () => (state.huepfer & 1023) + 1024 * state.klasse + 4096 * state.ende + 65536 * Math.min(255, state.knapp);
+
   // Ein Schritt: dt ist echte Zeit in Sekunden. Die Spielzeit läuft gleich
   // schnell – ausser im Hauch Zeitlupe nach einem perfekten Hüpfer.
   function takt(dt) {
@@ -3051,19 +3175,8 @@
     }
     const dts = ziel - tVor;
     const fliegt = state.schritt === "flug" || state.schritt === "nass";
-    if (fliegt) state.dreh += dts * (9 + 0.5 * state.S);
+    if (fliegt) state.dreh += dts * (9 + 0.6 * state.v);
     else if (state.schritt === "sinkt") state.dreh += dts * 2;
-
-    // Die Libellenringe: Jetzt fliegt der Stein hindurch (oder daran vorbei).
-    for (const d of state.welt.dinge) {
-      if (d.art !== "ring" || (d.zustand !== "trifft" && d.zustand !== "vorbei") || d.gemeldet || state.zeit < d.wann) continue;
-      d.gemeldet = true;
-      if (d.zustand !== "trifft" || (state.phase !== "spiel" && state.phase !== "zuschauen")) continue;
-      funken(d.z0, d.y, 16, state.bogen ? state.bogen.v : state.S);
-      ruf("Schub!", "#9af4ff", 18, -1);
-      ton("steinhuepfer.ring");
-      if (state.phase === "spiel") kids()?.vibrate?.(12);
-    }
 
     for (let i = state.teile.length - 1; i >= 0; i -= 1) {
       const t = state.teile[i];
@@ -3096,7 +3209,7 @@
       state.punkte = state.meter;
       shell.setCount(state.punkte);
     }
-    gegner?.takt(state.punkte, { a: Math.round(state.z * 10), b: Math.round(state.y * 100), c: state.huepfer });
+    gegner?.takt(state.punkte, { a: Math.round(state.z * 10), b: Math.round(state.y * 100), c: ortC() });
     const seit = state.zeit - state.schrittZeit;
     if ((state.schritt === "sinkt" && seit > endeDauer()) || (state.schritt === "ufer" && seit > 2.6)) finish();
   }
@@ -3115,332 +3228,24 @@
     uhr.faktor = 1 - 0.22 * state.lupe;
     zeichnen();
   }
-
   // ---------------------------------------------------------------------------
   // Zuschauen
   // ---------------------------------------------------------------------------
-  // Ein aufgezeichneter Wurf über seinen eigenen See: Der Zufall hält die
+  // Ein aufgezeichneter Lauf über seinen eigenen See: Der Zufall hält die
   // Saat (geist.js, zuschauer), startRun würfelt damit denselben See, und der
-  // Stein steht Bild für Bild dort, wo er damals war (Strecke, Höhe, Hüpfer).
-  // Jeder neue Hüpfer hinterlässt seinen Ring; was gezählt wird, steht genau
-  // in der Aufzeichnung.
+  // Stein steht Bild für Bild dort, wo er damals war (Strecke, Höhe). Was
+  // dazu klingt und zu lesen ist, steht in der Aufzeichnung (ortC): Kommt ein
+  // Hüpfer dazu, hinterlässt er seinen Ring, mit dem Wort, das damals stand;
+  // knapp ist knapp; und am Schluss, woran es lag.
+  const PROBE_MS = 33; // so dicht liegen die Proben (geist.js, TAKT_MS)
+
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
     startRun();
     state.phase = "zuschauen";
-    Object.assign(schau, { S: null, unsicher: 1, ziel: null, boe: null, aus: false });
     shell.setPhase("play");
     zuschauer.los();
     kulisseAn();
-  }
-
-  /*
-   * Was beim Zuschauen klingt und zu sehen ist, steht nicht in der
-   * Aufzeichnung – nur Strecke, Höhe und die Zahl der Hüpfer. Aber jeder
-   * Bogen ist eine Formel (bogenForm): Aus seiner Länge folgt der Schwung,
-   * aus dem Schwung vor und nach einem Hüpfer, wie gut der Tipp sass
-   * (BEHALT_…). Die Bögen liest das Zuschauen voraus aus der Aufzeichnung –
-   * als Strecke und Höhe, nicht als Zeit: Die stimmt nicht, wenn das Gerät
-   * damals ruckelte (takt rechnet höchstens 50 ms je Bild) oder nach einem
-   * Perfekt die Zeitlupe lief.
-   *
-   * schau: der Schwung des Bogens, den der Stein gerade fliegt (null: nicht
-   * sicher bekannt), wie unsicher er ist (Anteil), wo dieser Bogen aufsetzen
-   * wird, in welcher Böe er begann, und ob der Stein nach dem letzten
-   * Aufsetzen nicht mehr abhob (ausgehüpft).
-   */
-  const schau = { S: null, unsicher: 1, ziel: null, boe: null, aus: false };
-  const PROBE_MS = 33; // so dicht liegen die Proben (geist.js, TAKT_MS)
-
-  // Die Punkte (Strecke, Höhe) des Bogens, der zur Zeit t mit n Hüpfern
-  // fliegt, bis er aufsetzt – nur das obere Stück: Unten mischt sich in den
-  // Proben der Bogen mit dem Wasser.
-  function bogenPunkte(t, n, ab) {
-    const lauf = zuschauer.lauf;
-    const roh = [];
-    let oben = false;
-    const bis = Math.min(lauf.dauer, t + 6000);
-    for (let ms = Math.ceil(t / PROBE_MS) * PROBE_MS; ms <= bis; ms += PROBE_MS) {
-      const o = lauf.ort(ms);
-      if (!o || Math.round(o.c) !== n) break;
-      const z = o.a / 10;
-      const y = o.b / 100;
-      const ya = pegelBei(z);
-      if (z > ab && y > ya + 0.04) { roh.push([z, y, ya]); oben = true; } else if (oben) break;
-    }
-    const gipfel = roh.reduce((m, [, y, ya]) => Math.max(m, y - ya), 0);
-    const punkte = roh.filter(([, y, ya]) => y - ya > 0.25 * gipfel);
-    // Erst wenn der Bogen über den Gipfel hinaus da ist, sagt er etwas
-    // (beim Live-Mitschauen kommt er erst nach und nach an).
-    const letzte = punkte[punkte.length - 1];
-    if (punkte.length < 5 || !letzte || letzte[1] - letzte[2] > 0.6 * gipfel) return null;
-    return punkte;
-  }
-
-  // Die Parabel y = A + B d + C d² durch die Punkte, d = z - z0 (kleinste
-  // Quadrate; mit festem A nur B und C). Wo der Hüpfer zwischen zwei Bildern
-  // lag, rechnete geist.js die Probe auf der Geraden zwischen ihnen – solche
-  // Punkte liegen neben der Parabel und fallen in einem zweiten Gang weg.
-  function parabel(punkte, z0, A = null) {
-    const p = parabelRoh(punkte, z0, A);
-    if (!p) return null;
-    const rest = (z, y) => y - p.A - p.B * (z - z0) - p.C * (z - z0) ** 2;
-    const streu = Math.sqrt(punkte.reduce((m, [z, y]) => m + rest(z, y) ** 2, 0) / punkte.length);
-    const gut = punkte.filter(([z, y]) => Math.abs(rest(z, y)) <= Math.max(0.012, 2.5 * streu));
-    return gut.length >= 5 && gut.length < punkte.length ? parabelRoh(gut, z0, A) : p;
-  }
-
-  function parabelRoh(punkte, z0, A) {
-    let s0 = 0; let s1 = 0; let s2 = 0; let s3 = 0; let s4 = 0; let t0 = 0; let t1 = 0; let t2 = 0;
-    for (const [z, y] of punkte) {
-      const d = z - z0;
-      const w = A === null ? y : y - A;
-      s0 += 1; s1 += d; s2 += d * d; s3 += d * d * d; s4 += d * d * d * d;
-      t0 += w; t1 += w * d; t2 += w * d * d;
-    }
-    if (A !== null) {
-      const det = s2 * s4 - s3 * s3;
-      if (!det) return null;
-      return { A, B: (t1 * s4 - t2 * s3) / det, C: (s2 * t2 - s3 * t1) / det };
-    }
-    const det = s0 * (s2 * s4 - s3 * s3) - s1 * (s1 * s4 - s3 * s2) + s2 * (s1 * s3 - s2 * s2);
-    if (!det) return null;
-    const A0 = (t0 * (s2 * s4 - s3 * s3) - s1 * (t1 * s4 - s3 * t2) + s2 * (t1 * s3 - s2 * t2)) / det;
-    const B0 = (s0 * (t1 * s4 - s3 * t2) - t0 * (s1 * s4 - s3 * s2) + s2 * (s1 * t2 - t1 * s2)) / det;
-    const C0 = (s0 * (s2 * t2 - t1 * s3) - s1 * (s1 * t2 - t1 * s2) + t0 * (s1 * s3 - s2 * s2)) / det;
-    return { A: A0, B: B0, C: C0 };
-  }
-
-  // Wo die Funktion f zwischen lo und hi den Wert ziel annimmt (sie steigt
-  // oder fällt dort überall).
-  function halbieren(f, ziel, lo, hi) {
-    const steigt = f(hi) > f(lo);
-    for (let i = 0; i < 50; i += 1) {
-      const mitte = (lo + hi) / 2;
-      if ((f(mitte) < ziel) === steigt) lo = mitte; else hi = mitte;
-    }
-    return (lo + hi) / 2;
-  }
-
-  // Der Bogen eines Hüpfers, aus der Aufzeichnung: wo er abhob (z0), sein
-  // Schwung und seine Form – oder null, wenn er sich nicht sicher lesen
-  // lässt. hebt: Er kam aus einer Perfekt-Serie (bogenForm).
-  function bogenLesen(t, n, z, hebt) {
-    const punkte = bogenPunkte(t, n, -Infinity);
-    if (!punkte) return null;
-    let ya = pegelBei(z);
-    let p = null;
-    let z0 = z;
-    let L = 0;
-    for (let i = 0; i < 2; i += 1) {
-      p = parabel(punkte, punkte[0][0]);
-      if (!p || p.C >= 0) return null;
-      const wurzel = p.B * p.B - 4 * p.C * (p.A - ya);
-      if (wurzel <= 0) return null;
-      const d1 = (-p.B + Math.sqrt(wurzel)) / (2 * p.C);
-      const d2 = (-p.B - Math.sqrt(wurzel)) / (2 * p.C);
-      z0 = punkte[0][0] + Math.min(d1, d2);
-      L = Math.abs(d2 - d1);
-      ya = pegelBei(z0);
-    }
-    const hoch = p.A - (p.B * p.B) / (4 * p.C) - ya;
-    const S_HI = S_MAX + RING_SCHUB + 2;
-    // Gewöhnlich sagt die Länge den Schwung: S × Tn wächst mit ihm …
-    const laenge = (x) => x * bogenForm(z0, x, false).Tn;
-    const passt = (f, x) => Math.abs(f.Tn * x - L) < 0.5 && Math.abs(f.h - hoch) < 0.06 * f.h + 0.03;
-    // … über ein Hindernis gehoben (es lag dort, wo er sonst aufgesetzt
-    // hätte) oder ans Ufer steht die Länge fest – dann sagt es die Höhe.
-    const hin = hebt ? state.welt.dinge.find((d) => (d.art === "seerosen" || d.art === "holz") && !d.getroffen
-      && Math.abs(z0 + L - (d.z1 + HIN_RAND + 0.6)) < 0.35) : null;
-    let S = 0;
-    let form = null;
-    if (hin || z0 + L > Z_UFER - 1) {
-      const lo = halbieren(laenge, (hin ? hin.z0 - HIN_RAND : Z_UFER) - z0, 2, S_HI);
-      const hi = hin ? halbieren(laenge, hin.z1 + HIN_RAND - z0, 2, S_HI) : S_HI;
-      S = halbieren((x) => bogenForm(z0, x, Boolean(hin)).h, hoch, lo, hi);
-      form = bogenForm(z0, S, Boolean(hin));
-      if (!passt(form, S) || (hin ? form.ueber !== hin : !form.ufer)) form = null;
-    }
-    // Aus der Höhe (auf 5 mm genau) folgt der Schwung dort weniger genau.
-    let unsicher = Math.max(0.002, 0.0064 / Math.max(0.05, hoch));
-    if (!form) {
-      // Länge und Höhe sagen den Schwung je für sich; die Mitte ist genauer
-      // als jede allein, und wie weit sie auseinanderliegen, sagt, wie sicher
-      // er ist (kurze Bögen, wenige Bilder: unsicher).
-      const nachL = halbieren(laenge, L, 2, S_HI);
-      const nachH = halbieren((x) => bogenForm(z0, x, false).h, hoch, 2, S_HI);
-      S = (nachL + nachH) / 2;
-      form = bogenForm(z0, S, false);
-      if (!passt(form, S) || form.ufer) return null;
-      unsicher = Math.max(0.001, Math.abs(nachL - nachH) / (2 * S));
-    }
-    return { z0, S, form, unsicher };
-  }
-
-  // Der Wurf, aus seinem Bogen gelesen: Aus der Hand (HAND.y hoch) aufs
-  // Wasser, so weit und so hoch, wie der Zeiger beim Loslassen stand
-  // (wurfBogen). Gesucht ist der Zeiger, der beides trifft.
-  function wurfLesen(t) {
-    const punkte = bogenPunkte(t, 0, HAND.z + 0.3);
-    if (!punkte) return null;
-    // Ein flacher Wurf fällt fast gerade (die Parabel ist dann nach oben
-    // offen): Wo er aufs Wasser kommt, ist die erste Nullstelle voraus.
-    const p = parabel(punkte, HAND.z, HAND.y);
-    if (!p) return null;
-    const wurzel = p.B * p.B - 4 * p.C * HAND.y;
-    if (wurzel < 0) return null;
-    const D = Math.abs(p.C) < 1e-9 ? -HAND.y / p.B
-      : Math.min(...[(-p.B - Math.sqrt(wurzel)) / (2 * p.C), (-p.B + Math.sqrt(wurzel)) / (2 * p.C)].filter((d) => d > 0));
-    if (!Number.isFinite(D)) return null;
-    const h = (p.B * D + 1.62) / 4;
-    let beste = null;
-    for (let i = -1000; i <= 1000; i += 1) {
-      const a = i / 1000;
-      const guete = 1 - Math.abs(a);
-      const S = Math.abs(a) <= WURF_MITTE ? S_WURF : lerp(S_WURF_MIN, S_WURF, Math.pow(guete, 0.7) * 0.96);
-      const fehler = ((S * (0.85 - 0.28 * a) - D) / 0.2) ** 2 + ((0.75 * Math.pow(1 - a, 1.4) - h) / 0.04) ** 2;
-      if (!beste || fehler < beste.fehler) beste = { a, guete, perfekt: Math.abs(a) <= WURF_MITTE, S, fehler };
-    }
-    // Passt keiner, war es kein gewöhnlicher Wurf (oder die Aufzeichnung zu grob).
-    return beste && beste.fehler < 9 ? beste : null;
-  }
-
-  // Der Wurf beim Zuschauen: dasselbe Wort und derselbe Ton wie im Spiel.
-  function wurfZuschauen(t) {
-    const w = wurfLesen(t);
-    // Knapp am Rand der Mitte ist nicht sicher, ob er perfekt war.
-    const rand = w && Math.abs(Math.abs(w.a) - WURF_MITTE) < 0.015;
-    if (w && !rand) {
-      state.wurf = { a: w.a, guete: w.guete, perfekt: w.perfekt };
-      state.S = w.S;
-      state.bogen = wurfBogen(state.zeit, w.S, w.a);
-      schau.S = w.S;
-      schau.unsicher = w.perfekt ? 0.001 : 0.004;
-      schau.ziel = HAND.z + w.S * state.bogen.T;
-      wurfZeigen(w.a, w.guete, w.perfekt);
-    } else {
-      schau.S = null;
-      ton("steinhuepfer.wurf", { laut: w ? 0.6 + 0.4 * w.guete : 0.8 });
-    }
-  }
-
-  // Ein Hüpfer beim Zuschauen (n: jetzt so viele): Wie viel Schwung blieb?
-  function hupfZuschauen(t, n, z, y) {
-    const vorher = schau.S;
-    const unsicherVorher = schau.unsicher;
-    const bogen = bogenLesen(t, n, z, state.serie >= SERIE_HEBT - 1);
-    schau.aus = !bogenPunkte(t, n, -Infinity);
-    let klasse = "unklar";
-    let stumm = false;
-    let auf = null;
-    if (bogen && vorher !== null) {
-      // Was vom Schwung vorher blieb – ohne das Hindernis, auf dem er
-      // aufsetzte. Liegt der Punkt am Rand eines Hindernisses, entscheidet,
-      // welche der beiden Möglichkeiten ein Hüpfer sein kann.
-      const zAuf = schau.ziel ?? z;
-      const roh = bogen.S / vorher;
-      const moeglich = (r) => r > 0.62 && r < 1.012;
-      const hier = hindernisBei(zAuf);
-      const rand = hindernisBei(zAuf - 0.3) !== hier || hindernisBei(zAuf + 0.3) !== hier;
-      const neben = hier || hindernisBei(zAuf - 0.3) || hindernisBei(zAuf + 0.3);
-      let r = roh;
-      if (hier && !rand) {
-        auf = hier;
-        r = roh / hier.behalt;
-      } else if (neben) {
-        const mit = moeglich(roh / neben.behalt);
-        if (mit !== moeglich(roh)) {
-          if (mit) { auf = neben; r = roh / neben.behalt; }
-        } else {
-          r = NaN;
-        }
-      }
-      const unsicher = 2.5 * Math.hypot(bogen.unsicher, unsicherVorher);
-      // Am Anschlag (S_MAX) sagt der Schwung nichts mehr.
-      const amAnschlag = bogen.S > S_MAX * 0.997 && vorher * BEHALT_GUT[0] > S_MAX * 0.997;
-      if (!Number.isFinite(r) || amAnschlag) klasse = "unklar";
-      else if (bogen.S > S_MAX * 0.997 && vorher * BEHALT_PERFEKT >= S_MAX * 0.997) klasse = "perfekt";
-      else if (Math.abs(r - 0.9705) < unsicher || r > 1.001 + unsicher) klasse = "unklar";
-      else if (r >= 0.9705) klasse = "perfekt";
-      else if (r >= 0.875) klasse = "gut";
-      else if (r > 0.6) {
-        klasse = "knapp";
-        // In den ersten Hüpfern verzeiht das Spiel einen Fehler (BEHALT_GLUECK) – ob es
-        // der war, sagt der Schwung nicht sicher.
-        stumm = n <= GNADE_BIS && Math.abs(r - BEHALT_GLUECK) < 0.03;
-      }
-    }
-    if (auf) {
-      auf.getroffen = true;
-      ruf(auf.art === "holz" ? "Treibholz!" : "Seerosen!", "#ff9a7a", 18, -1);
-    }
-    if (klasse === "perfekt") {
-      state.serie += 1;
-      state.perfekte += 1;
-      state.besteSerie = Math.max(state.besteSerie, state.serie);
-    } else {
-      state.serie = 0;
-    }
-    state.S = bogen ? bogen.S : clamp(vorher ?? S_AUS, S_AUS, S_MAX);
-    state.bogen = bogen ? { art: "hupf", t0: state.zeit, z0: bogen.z0, v: bogen.S, ...bogen.form } : null;
-    rueckmeldung(klasse, NaN, z, pegelBei(z), stumm);
-    schau.S = bogen ? bogen.S : null;
-    schau.unsicher = bogen ? bogen.unsicher : 1;
-    schau.ziel = bogen ? bogen.form.ziel : null;
-    if (!bogen) return;
-    // Die Libellenringe in diesem Bogen: Perfekt hindurch gibt Schub – golden,
-    // sobald er abhebt, wie im Spiel; Funken, wenn er hindurchfliegt.
-    const f = bogen.form;
-    for (const d of state.welt.dinge) {
-      if (d.art !== "ring" || d.zustand !== "offen" || d.z0 <= bogen.z0 || d.z0 > f.ziel) continue;
-      const un = (d.z0 - bogen.z0) / (bogen.S * f.Tn);
-      d.wann = Infinity;
-      d.y = Math.max(0.55, f.ya + 4 * f.h * un * (1 - un));
-      if (klasse === "perfekt") {
-        d.zustand = "trifft";
-        schau.S = Math.min(S_MAX + RING_SCHUB, schau.S + RING_SCHUB);
-      } else if (klasse !== "unklar") {
-        d.zustand = "vorbei";
-      }
-    }
-    // Was der See dazu tut, wie im Spiel – wenn es sicher ist.
-    if (f.ueber) ruf("Darüber!", GOLD, 18, -1);
-    else if (f.boe && f.boe !== schau.boe && boeBei(bogen.z0 - 0.3) === f.boe && boeBei(bogen.z0 + 0.3) === f.boe) {
-      ruf(f.boe.staerke > 0 ? "Rückenwind" : "Gegenwind", "#dff3ff", 16, -1, 1.3);
-    }
-    schau.boe = f.boe;
-  }
-
-  // Woran der Stein versank, aus der Aufzeichnung: Kam er nach dem letzten
-  // Hüpfer nicht mehr hoch, war er ausgehüpft. Sonst zeigt der Weg im
-  // Wasser, ob der Tipp fehlte: Dann pflügt er erst flach weiter (nass,
-  // 0,8 × Schwung, sinkt 0,5 m/s), statt gleich steil zu versinken.
-  function sinkGrund(t) {
-    if (schau.aus) return "ausgehüpft";
-    const v = schau.S;
-    if (v === null) return "";
-    const lauf = zuschauer.lauf;
-    const proben = [];
-    for (let ms = Math.floor(t / PROBE_MS) * PROBE_MS; ms >= Math.max(0, t - 2000); ms -= PROBE_MS) {
-      const o = lauf.ort(ms);
-      const z = o.a / 10;
-      const y = o.b / 100;
-      proben.unshift([z, y - pegelBei(z)]);
-      if (y - pegelBei(z) > 0.05) break;
-    }
-    const kreuzt = (tief) => {
-      for (let i = 1; i < proben.length; i += 1) {
-        const [za, ya] = proben[i - 1];
-        const [zb, yb] = proben[i];
-        if (ya >= -tief && yb < -tief) return za + (zb - za) * (ya + tief) / (ya - yb);
-      }
-      return null;
-    };
-    const rein = kreuzt(0);
-    const tiefer = kreuzt(0.035);
-    if (rein === null || tiefer === null) return "";
-    const weg = (tiefer - rein) / v;
-    return weg > 0.04 ? "kein Tipp" : weg < 0.028 ? "zu früh" : "";
   }
 
   function zuschauenTakt() {
@@ -3448,7 +3253,11 @@
     if (!s) return;
     const z = s.a / 10;
     const y = s.b / 100;
-    const huepfer = Math.max(0, Math.round(s.c || 0));
+    const c = Math.max(0, Math.round(s.c || 0));
+    const huepfer = c & 1023;
+    const klasse = (c >> 10) & 3;
+    const ende = (c >> 12) & 15;
+    const knapp = Math.floor(c / 65536);
     // Die allererste Probe ist leer (geist.js schreibt sie vor dem ersten
     // Ort): Bis die zweite da ist, liegt der Stein in der Hand.
     if (s.t < 2 * PROBE_MS) {
@@ -3458,37 +3267,54 @@
     }
     if (state.schritt === "start" && (z > HAND.z + 0.08 || huepfer > 0)) {
       state.schritt = "flug";
-      wurfZuschauen(s.t);
+      ton("steinhuepfer.wurf", { laut: 0.9 });
     }
-    if (huepfer > state.huepfer && state.schritt === "flug") {
-      ringDazu(z, pegelBei(z), state.zeit, 0.9);
-      spritzer(z, pegelBei(z), state.S, 7);
-      state.huepfer = huepfer;
-      hupfZuschauen(s.t, huepfer, z, y);
-    }
-    state.huepfer = Math.max(state.huepfer, huepfer);
     if (state.schritt === "flug") {
-      // Am anderen Ufer liegt er auf dem Kies (bogenForm: Z_UFER + 1,2).
-      // Versunken ist er erst, wenn er tiefer ist, als ein Stein ohne Tipp
-      // durchs Wasser pflügt (höchstens 0,5 m/s × fenster().K).
-      if (z >= Z_UFER + 1.1) {
-        ankommen(state.zeit);
-      } else if (y < pegelBei(z) - 0.12 && z > 0) {
-        state.bogen = state.bogen || { v: state.S };
-        versinken(state.zeit, z, pegelBei(z), sinkGrund(s.t));
-        state.meter = Math.max(0, Math.floor(s.punkte));
+      state.v = tempoBei(z);
+      if (huepfer > state.huepfer) {
+        // Aufgesetzt und gleich wieder ab: der Ring, die Tropfen, das Wort.
+        state.huepfer = huepfer;
+        ringDazu(z, 0, state.zeit, 0.9);
+        spritzer(z, 0, state.v, 7);
+        const name = KLASSEN[klasse] || "gut";
+        if (name === "perfekt") {
+          state.serie += 1;
+          state.perfekte += 1;
+          state.besteSerie = Math.max(state.besteSerie, state.serie);
+        } else {
+          state.serie = 0;
+        }
+        rueckmeldung(name, NaN, z, 0);
+      }
+      if (knapp > state.knapp) {
+        state.knapp = knapp;
+        knappZeigen();
+      }
+      if (ende) {
+        const grund = ENDEN[ende] || "";
+        state.z = z;
+        state.y = y;
+        if (grund === "ufer") {
+          ankommen(state.zeit);
+        } else {
+          state.schritt = "sinkt";
+          state.schrittZeit = state.zeit;
+          state.grund = grund;
+          state.ende = ende;
+          state.serie = 0;
+          const ding = hindernisBei(z);
+          if (ding && ding.art === grund) ding.getroffen = state.zeit;
+          ringDazu(z, 0, state.zeit, 1.2);
+          endeZeigen(z, y, grund);
+        }
       }
     }
-    // Die Ringe des Bogens: Jetzt fliegt der Stein hindurch.
-    for (const d of state.welt.dinge) {
-      if (d.art === "ring" && d.wann === Infinity && z >= d.z0) d.wann = state.zeit;
-    }
-    if (state.schritt === "start") {
+    if (state.schritt === "start" || state.schritt === "ufer") {
       steinBei(state.zeit);
     } else {
-      state.z = Math.max(state.z, z);
-      state.y = state.schritt === "ufer" ? 0.12 : y;
-      state.x = HAND.x * (1 - weich(HAND.z, HAND.z + 12, state.z));
+      state.z = z;
+      state.y = y;
+      state.x = HAND.x * (1 - weich(HAND.z, HAND.z + 8, state.z));
     }
     if (state.schritt === "flug") {
       // Das Licht des Morgens, wie im Spiel.
@@ -3506,13 +3332,12 @@
     }
     if (!zuschauer.weiter()) kulisseAus();
   }
-
   // ---------------------------------------------------------------------------
-  // Halten, loslassen, tippen
+  // Drücken und loslassen
   // ---------------------------------------------------------------------------
   // Die Runde beginnt mit dem ersten Druck – oder im Live-Modus zum
   // gemeinsamen Start (game-shell.js, live.los): Dann liegt der Stein in der
-  // Hand, bis jemand ausholt.
+  // Hand, bis jemand drückt (höchstens START_FRIST).
   function losGehts() {
     if (state.phase !== "bereit") return;
     state.phase = "spiel";
@@ -3543,6 +3368,8 @@
     if (state.phase === "bereit") {
       if (shell.live) return;
       losGehts();
+      // Der erste Druck wirft – jetzt, nicht vor dem Start der Runde.
+      t = Math.max(t, state.zeit);
     }
     eingabe(t, true);
   }
@@ -3574,21 +3401,21 @@
     zufall.neu();
     shell.setPhase("intro");
     Object.assign(state, {
-      phase: "bereit", schritt: "start", zeit: 0, punkte: 0, meter: 0, x: HAND.x, y: HAND.y, z: HAND.z, S: 0, bogen: null,
-      huepfer: 0, serie: 0, besteSerie: 0, perfekte: 0, tipp: null, verziehen: false, schrittZeit: 0, ausholSeit: 0,
-      startFrist: Infinity, wurf: null, grund: "", ringe: [], teile: [], schriften: [], lupe: 0, blitz: 0, ruck: 0, dreh: 0,
-      licht: 0, karte: null, sinkZ: 0, sinkY: 0, sinkV: 0,
+      phase: "bereit", schritt: "start", zeit: 0, punkte: 0, meter: 0, x: HAND.x, y: HAND.y, z: HAND.z, v: 0, bogen: null,
+      finger: false, vorgemerkt: null, frueh: null, aufsetzZeit: 0, huepfer: 0, serie: 0, besteSerie: 0, perfekte: 0, knapp: 0,
+      klasse: 0, ende: 0, schrittZeit: 0, startFrist: Infinity, grund: "", ringe: [], teile: [], schriften: [], lupe: 0, blitz: 0,
+      ruck: 0, dreh: 0, licht: 0, karte: null, sinkZ: 0, sinkY: 0, sinkV: 0, uferY: 0,
     });
     eingaben.length = 0;
     state.welt = neueWelt();
-    // Wer noch nie geworfen hat, bekommt im ersten Wurf einen Ring als Hilfe.
+    // Wer noch nie geworfen hat, bekommt in den ersten Hüpfern Worte dazu.
     state.hilfe = !(Number(store.read()?.runs) > 0);
     schmuckNeu();
     shell.setCount(0);
     gegner?.runde();
 
     shell.clear();
-    const prompt = shell.el("p", "cm-prompt sh-prompt", "Halten holt aus, loslassen wirft. Dann tippen, wenn der Stein sein Spiegelbild trifft.");
+    const prompt = shell.el("p", "cm-prompt sh-prompt", "Drücken wirft, halten trägt weiter. Bei jedem Aufsetzen wieder drücken – und über Seerosen, Holz, Enten und Boote hinweg.");
     shell.play.append(prompt, buildPlatz());
     view.cssW = 0;
     messen();
@@ -3617,6 +3444,13 @@
     window.requestAnimationFrame(lauf);
   }
 
+  // Woran es lag, auf der Tafel.
+  const WIE = {
+    "zu früh": "Zu früh gedrückt", "kein Tipp": "Nicht gedrückt", "zu spät": "Zu spät gedrückt",
+    seerosen: "Auf den Seerosen gelandet", holz: "Ans Treibholz gestossen", enten: "In die Enten geflogen",
+    fels: "An den Felsen geprallt", boot: "Ans Boot geprallt", ufer: "Am anderen Ufer",
+  };
+
   function finish() {
     stopLoop();
     kulisseAus();
@@ -3633,13 +3467,17 @@
     }));
     // «nach einem Hüpfer», «nach zwölf Hüpfern».
     const hupf = state.huepfer === 1 ? "einem Hüpfer" : `${state.huepfer} Hüpfern`;
-    const wie = state.grund === "ufer" ? `Am anderen Ufer nach ${hupf}`
-      : state.grund === "ausgehüpft" ? `Ausgehüpft nach ${hupf}`
-        : `Versunken nach ${hupf}${state.grund ? ` (${state.grund})` : ""}`;
+    const wie = `${WIE[state.grund] || "Versunken"} nach ${hupf}`;
     shell.showResult({
       label: "Deine Meter",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : [wie, state.besteSerie > 1 ? `längste Serie ${state.besteSerie}` : "", vorher ? `Bestwert ${vorher} m` : ""].filter(Boolean).join(" · "),
+      detail: rekord ? "Neuer Rekord!" : [
+        wie,
+        state.perfekte ? `${state.perfekte} perfekt` : "",
+        state.besteSerie > 1 ? `längste Serie ${state.besteSerie}` : "",
+        state.knapp ? `${state.knapp}× knapp` : "",
+        vorher ? `Bestwert ${vorher} m` : "",
+      ].filter(Boolean).join(" · "),
       geist,
     });
     if (rekord) host.querySelector(".cm-result-detail")?.classList.add("sh-rekord");
@@ -3659,18 +3497,21 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
+  // Fassung t2: springen und halten (seit Ende November 2026). Läufe der
+  // Fassung t1 – mit Wurf aus dem Pendel und Schwung, der abnimmt – werden
+  // nicht mehr abgespielt.
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "stoneSkip", fassung: "t1", zufall, einheit: "Meter", nochmal: zuschauenStarten,
+    host, spiel: "stoneSkip", fassung: "t2", zufall, einheit: "Meter", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "stoneSkip", host, art: "tempo", alle: true, zufall }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "stoneSkip", host, art: "tempo", fassung: "t2", alle: true, zufall }) || null;
   }
 
   grafikStarten();
   startRun();
   zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
 
-  // Ein Finger irgendwo im Bild: halten, loslassen, tippen. Nur Knöpfe
+  // Ein Finger irgendwo im Bild: drücken, halten, loslassen. Nur Knöpfe
   // bleiben Knöpfe.
   host.addEventListener("pointerdown", (event) => {
     if (event.target.closest("button, a, input")) return;
@@ -3706,9 +3547,9 @@
   // Für die Prüfskripte und die Vorführung. halte(true | false) und tippe()
   // nehmen wahlweise eine Spielzeit; guete(1) hält die Schärfe fest.
   window.LernappSteinhuepfer = {
-    Z_UFER, HAND, AUSHOL_DAUER, AUSHOL_MAX, S_WURF, S_WURF_MIN, S_MAX, S_AUS, GNADE_BIS, RING_SCHUB,
-    state, view, kam, bild, morgen, schmuck, takt, zeichnen, weltText, losGehts, halte, tippe, aufsetzZeit, mitteZeit,
-    fenster, werte, bogenDauer, bogenHoehe, pegelBei, boeBei, hindernisBei, zeigerBei,
+    Z_UFER, HAND, V_AUF, G, HALT_MIN, HALT_MAX, FREI_BIS, R_STEIN,
+    state, view, kam, bild, morgen, schmuck, takt, zeichnen, weltText, losGehts, halte, tippe, landung, sichererHalt, vorschau,
+    fenster, werte, tempoBei, luftBei, schwereBei, flugDauer, landeBei, haltFuer, stoesst, hindernisBei,
     guete(wert) {
       view.fest = wert !== null && wert !== undefined;
       if (view.fest) view.guete = clamp(Number(wert) || 1, 0.3, 1);

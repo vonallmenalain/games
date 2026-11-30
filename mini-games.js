@@ -263,7 +263,7 @@
     // Hier ist c kein Winkel, sondern der Abstand zum Schaum (mal 100) – er
     // soll genauso mitgleiten.
     waveRide: { fassung: "t2", winkel: true },
-    stoneSkip: { fassung: "t1" },
+    stoneSkip: { fassung: "t2" },
     iceRun: { fassung: "t1" },
     cliffFlight: { fassung: "t2", winkel: true },
     duckCrossing: { fassung: "t1" },

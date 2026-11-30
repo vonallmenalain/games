@@ -7079,18 +7079,20 @@ try {
     await kontext.close();
   }
 
-  // --- 4g29. Steinhüpfer: schaffbar, und wer nicht tippt, dessen Stein versinkt -------
+  // --- 4g29. Steinhüpfer: springen und halten – schaffbar, und wer nicht drückt, versinkt ---
   // Der See steht da (WebGL 2), ohne dass sich der Browser beschwert. Was auf
-  // der Bahn liegt, ist gewürfelt und geordnet: die ersten vierzig Meter
-  // frei, nichts übereinander, Böen, Wellen und Hindernisse in ihren Grenzen;
-  // die Fenster werden mit den Hüpfern und mit der Strecke enger.
-  // Ein Autopilot, der genau im Moment des Aufsetzens tippt, erreicht in
-  // mehreren gewürfelten Runden das andere Ufer – auch wenn das Spiel nur
-  // dreissig Schritte in der Sekunde rechnet: Gewertet wird nach der
-  // Spielzeit des Tipps, nicht nach dem Bild. Wer ungenau tippt, kommt nicht
-  // an; wer gar nicht tippt, dem wird einmal verziehen, beim zweiten
-  // Aufsetzen versinkt der Stein. Leertaste und Finger holen aus, werfen und
-  // tippen. Und ein Wurf, angeschaut: derselbe See, am Schluss dieselbe Zahl.
+  // der Bahn liegt, ist gewürfelt und geordnet: die ersten Meter frei, die
+  // letzten vor dem anderen Ufer auch, nichts übereinander, alle fünf Arten,
+  // weiter draussen dichter; Luft und Fenster werden mit der Strecke enger,
+  // der Stein schneller, und länger halten trägt weiter.
+  // Ein Autopilot, der genau beim Aufsetzen drückt und so lange hält, dass er
+  // mitten auf freiem Wasser landet, erreicht in mehreren gewürfelten Runden
+  // das andere Ufer – auch mit dreissig Schritten in der Sekunde, und auch,
+  // wer um neun Zehntel der Luft zu spät drückt und kürzer oder länger hält.
+  // Wer ungenau ist, kommt nicht an; wer nichts tut, wer dauernd hält, wer
+  // zu früh oder zu spät drückt, versinkt beim ersten Aufsetzen; wer immer nur
+  // tippt, landet bald auf einem Hindernis. Leertaste und Finger werfen,
+  // halten und drücken. Und ein Lauf, angeschaut: derselbe See, dieselbe Zahl.
   {
     const { kontext, seite } = await neueSeite({ width: 844, height: 390 });
     const vorher = fehlerAufSeite.length;
@@ -7105,168 +7107,184 @@ try {
     pruefe(bild.ok && bild.programme === 7 && bild.breit > 300 && bild.land > 20000 && !bild.ohne && bild.phase === "bereit" && bild.schritt === "start",
       `Steinhüpfer: Der See (WebGL 2) steht nicht da: ${JSON.stringify(bild)}`);
 
-    // Der gewürfelte See, in sechs Runden nachgerechnet.
+    // Der gewürfelte See, in acht Runden nachgerechnet – und die Regeln dazu.
     const see = await seite.evaluate(() => {
       const S = window.LernappSteinhuepfer;
       const st = S.state;
       const befunde = [];
       const arten = new Set();
       let dinge = 0;
-      for (let lauf = 0; lauf < 6; lauf += 1) {
+      let frueh = 0;
+      let spaet = 0;
+      for (let lauf = 0; lauf < 8; lauf += 1) {
         document.querySelector(".cm-bar-left .cm-icon-again").click();
         const liste = st.welt.dinge;
         dinge += liste.length;
-        if (!liste.length || liste[0].z0 < 40) befunde.push(`Die ersten vierzig Meter sind nicht frei: ${liste[0]?.z0}`);
+        if (!liste.length || liste[0].z0 < S.FREI_BIS) befunde.push(`Die ersten Meter sind nicht frei: ${liste[0]?.z0}`);
         liste.forEach((d, i) => {
           arten.add(d.art);
-          if (i && d.z0 < liste[i - 1].z1 + 5) befunde.push(`${d.art} bei ${d.z0.toFixed(0)} m liegt auf ${liste[i - 1].art}`);
-          if (i && d.art === liste[i - 1].art) befunde.push(`zweimal ${d.art} hintereinander bei ${d.z0.toFixed(0)} m`);
-          if (d.z1 > S.Z_UFER - 20) befunde.push(`${d.art} bei ${d.z0.toFixed(0)} m liegt am Ufer`);
-          if (d.art === "boe" && !(Math.abs(d.staerke) >= 0.17 && d.staerke <= 0.43 && d.staerke >= -0.35 && d.z1 - d.z0 >= 20 && d.z1 - d.z0 <= 38)) befunde.push(`Böe bei ${d.z0.toFixed(0)} m: ${d.staerke.toFixed(2)}, ${(d.z1 - d.z0).toFixed(0)} m`);
-          if (d.art === "wellen" && !(d.hoch >= 0.2 && d.hoch <= 0.4 && S.pegelBei((d.z0 + d.z1) / 2) === d.hoch && S.pegelBei(d.z0 - 1) === 0)) befunde.push(`Wellen bei ${d.z0.toFixed(0)} m: ${d.hoch}`);
-          if ((d.art === "seerosen" || d.art === "holz") && !(d.z1 - d.z0 <= 8 && d.behalt > 0.5 && d.behalt < 0.8 && S.hindernisBei((d.z0 + d.z1) / 2) === d)) befunde.push(`${d.art} bei ${d.z0.toFixed(0)} m: ${(d.z1 - d.z0).toFixed(1)} m, ${d.behalt}`);
+          if (i && d.z0 < liste[i - 1].z1 - 1e-6) befunde.push(`${d.art} bei ${d.z0.toFixed(1)} m liegt auf ${liste[i - 1].art}`);
+          if (d.z1 > S.Z_UFER - 50) befunde.push(`${d.art} bei ${d.z0.toFixed(0)} m liegt am Ufer`);
+          const hoch = { seerosen: 0.08, holz: 0.32, enten: 0.42, boot: 1.1 }[d.art];
+          if (d.art === "fels" ? !(d.hoch >= 0.5 && d.hoch <= 0.95) : d.hoch !== hoch) befunde.push(`${d.art} bei ${d.z0.toFixed(0)} m ist ${d.hoch} hoch`);
+          if (!(d.z1 - d.z0 >= 0.25 && d.z1 - d.z0 <= 9.1)) befunde.push(`${d.art} bei ${d.z0.toFixed(0)} m ist ${(d.z1 - d.z0).toFixed(2)} lang`);
+          if (S.hindernisBei((d.z0 + d.z1) / 2) !== d) befunde.push(`hindernisBei findet ${d.art} bei ${d.z0.toFixed(0)} m nicht`);
+          const lang = d.z1 - d.z0;
+          if (d.z0 > 60 && d.z1 < 240) frueh += lang;
+          if (d.z0 > 420 && d.z1 < 600) spaet += lang;
         });
-        if (liste.filter((d) => d.art === "ring").length < 3) befunde.push("weniger als drei Libellenringe");
       }
-      // Die Fenster werden mit jedem Hüpfer enger, und die Wertung folgt ihnen.
-      const f1 = S.fenster(1);
-      const f40 = S.fenster(40);
-      const wertung = [S.werte(0, 1).klasse, S.werte(f1.P * 0.9, 1).klasse, S.werte(-f1.P * 1.5, 1).klasse, S.werte(f1.G * 1.2, 1).klasse, S.werte(f1.K * 1.1, 1).klasse, S.werte(f40.P * 1.5, 40).klasse,
-        S.werte(f1.P * 0.9, 40).klasse === "perfekt" ? "gleich weit" : "enger"].join(",");
-      return { befunde: befunde.slice(0, 6), dinge, arten: [...arten].sort().join(","), eng: f1.P > f40.P * 2 && f40.P >= 0.015 && f1.K > f1.G && f1.G > f1.P && S.fenster(40, S.Z_UFER).P < f40.P && S.fenster(40, S.Z_UFER).P >= 0.01, wertung, behalt: [S.werte(0, 1).behalt, S.werte(f1.G, 1).behalt, S.werte(f1.K, 1).behalt] };
+      const f0 = S.fenster(0);
+      const f5 = S.fenster(500);
+      const regeln = {
+        luft: S.luftBei(50) > S.luftBei(300) && S.luftBei(300) > S.luftBei(600) && S.luftBei(600) >= 0.01,
+        fenster: f0.P > f5.P && f0.K > f5.K && f5.K > f5.G && f5.G > f5.P && f0.K > 0.2 && f5.K >= 0.06,
+        tempo: S.tempoBei(0) < S.tempoBei(300) && S.tempoBei(300) < S.tempoBei(700) && S.tempoBei(700) < 17,
+        tipp: S.flugDauer(0, S.HALT_MIN),
+        voll: S.flugDauer(0, S.HALT_MAX),
+        weiter: S.landeBei(100, 0, 0.3) > S.landeBei(100, 0, 0.2) && S.landeBei(100, 0, 0.2) > S.landeBei(100, 0, S.HALT_MIN),
+        wertung: [S.werte(0, 0), S.werte(f0.P * 0.9, 0), S.werte(-f0.G * 0.9, 0), S.werte(f0.K * 0.9, 0), S.werte(f0.K * 1.1, 0)].join(","),
+      };
+      return { befunde: befunde.slice(0, 6), dinge, arten: [...arten].sort().join(","), dichter: spaet / 180 > (frueh / 180) * 1.3, frueh: Math.round(frueh / 8), spaet: Math.round(spaet / 8), regeln };
     });
-    pruefe(see.befunde.length === 0 && see.dinge > 60 && see.arten === "boe,holz,ring,seerosen,wellen" && see.eng
-      && see.wertung === "perfekt,perfekt,gut,knapp,daneben,gut,enger" && see.behalt[0] > see.behalt[1] && see.behalt[1] > see.behalt[2] && see.behalt[2] > 0.5,
-    `Steinhüpfer: Der gewürfelte See stimmt nicht – ${JSON.stringify(see)}`);
+    pruefe(see.befunde.length === 0 && see.dinge > 400 && see.arten === "boot,enten,fels,holz,seerosen" && see.dichter
+      && see.regeln.luft && see.regeln.fenster && see.regeln.tempo && see.regeln.weiter && see.regeln.tipp > 0.4 && see.regeln.tipp < 0.52 && see.regeln.voll > 1.0 && see.regeln.voll < 1.15
+      && see.regeln.wertung === "perfekt,perfekt,gut,knapp,daneben",
+    `Steinhüpfer: Der gewürfelte See oder die Regeln stimmen nicht – ${JSON.stringify(see)}`);
 
-    // Die Autopiloten. Geworfen wird genau in der Mitte; getippt wird zur
-    // Zeit des Aufsetzens, die der Bogen selbst nennt (aufsetzZeit) – genau,
-    // oder mit einem Fehler aus einem festen Würfel.
-    const PILOT = `(S, st, streuung, schritt) => {
-      let saat = 20261109;
+    // Die Autopiloten. Gedrückt wird zur Zeit des Aufsetzens, die der Bogen
+    // selbst nennt (landung) – genau oder um einen Fehler daneben –, und
+    // gehalten, bis er in der Mitte der längsten Spanne landen wird, die ihn
+    // auf freies Wasser bringt (sichererHalt).
+    const PILOT = `(S, st, art, schritt) => {
+      let saat = 20261130;
       const zufall = () => { saat = (saat * 1664525 + 1013904223) >>> 0; return saat / 4294967296; };
       const gauss = () => Math.sqrt(-2 * Math.log(1 - zufall())) * Math.cos(2 * Math.PI * zufall());
       document.querySelector(".cm-bar-left .cm-icon-again").click();
-      S.halte(true);
-      S.takt(schritt);
-      S.halte(false, S.mitteZeit());
-      let letzter = null;
-      for (let n = 0; st.phase === "spiel" && n < 200000; n += 1) {
-        if (streuung !== null && st.schritt === "flug" && st.bogen !== letzter) {
-          letzter = st.bogen;
-          S.tippe(S.aufsetzZeit() + gauss() * streuung);
+      S.halte(true, 0.4);
+      let bogen = null;
+      let gedrueckt = false;
+      let n = 0;
+      let wechsel = 1;
+      for (; (st.phase === "spiel" || st.phase === "bereit") && n < 120 * 200; n += 1) {
+        const b = st.bogen;
+        if (b && st.schritt === "flug" && b !== bogen) {
+          bogen = b;
+          gedrueckt = false;
+          if (b.h === null) {
+            const s = S.sichererHalt(b.z0, b.y0);
+            let h = s ? s.h : 0.2;
+            if (art === "luft") {
+              // Dem Weg nach: aus dem Stück, in dem er abhebt, auf das Ziel des
+              // Plans – um neun Zehntel der Luft kürzer oder länger. Liegt er
+              // noch vor dem Stück, bringt ihn ein Tipp dorthin.
+              wechsel = -wechsel;
+              const plaene = st.welt.plaene;
+              const plan = [...plaene].reverse().find((p) => b.z0 >= p.sLo - 1e-6 && b.z0 <= p.sHi + 1e-6);
+              if (plan) h = S.haltFuer(b.z0, b.y0, plan.ziel) + wechsel * 0.9 * plan.e;
+              else if (plaene.some((p) => p.sLo > b.z0)) h = 0;
+            }
+            if (art === "ungenau") h += gauss() * 0.055;
+            if (art === "tippen") h = 0;
+            if (art !== "dauernd") S.halte(false, b.t0 + h);
+          }
+        }
+        if (b && st.schritt === "flug" && b.h !== null && !gedrueckt && art !== "nichts" && art !== "dauernd") {
+          const l = S.landung();
+          if (l) {
+            gedrueckt = true;
+            let t = l.t;
+            if (art === "luft") t += 0.9 * (st.welt.plaene.find((p) => p.sHi >= l.z)?.e ?? S.luftBei(l.z));
+            if (art === "ungenau") t += gauss() * 0.055;
+            if (art === "frueh") t -= S.fenster(l.z).K + 0.12;
+            if (art === "spaet") t += S.fenster(l.z).K + 0.01;
+            S.halte(true, Math.max(st.zeit, t));
+          }
         }
         S.takt(schritt);
       }
-      return { phase: st.phase, grund: st.grund, punkte: st.punkte, meter: st.meter, huepfer: st.huepfer, perfekte: st.perfekte, wurf: st.wurf?.perfekt || false,
-        sekunden: st.schrittZeit, zahl: document.querySelector(".cm-result-score") !== null, text: document.querySelector(".cm-result-detail")?.textContent || "" };
+      return { phase: st.phase, grund: st.grund, punkte: st.punkte, huepfer: st.huepfer, perfekte: st.perfekte, sekunden: Math.round(st.schrittZeit * 10) / 10,
+        zahl: document.querySelector(".cm-result-score") !== null, text: document.querySelector(".cm-result-detail")?.textContent || "" };
     }`;
     const piloten = await seite.evaluate((quelle) => {
       const pilot = new Function(`return (${quelle})`)();
       const S = window.LernappSteinhuepfer;
       const genau = [];
-      for (let lauf = 0; lauf < 3; lauf += 1) genau.push(pilot(S, S.state, 0, 1 / 120));
-      // Dasselbe mit dreissig Schritten in der Sekunde: Der Tipp zählt nach
-      // seiner Spielzeit, nicht nach dem Schritt, in dem er ankommt.
-      const grob = pilot(S, S.state, 0, 1 / 30);
+      for (let lauf = 0; lauf < 3; lauf += 1) genau.push(pilot(S, S.state, "genau", 1 / 120));
+      // Dasselbe mit dreissig Schritten in der Sekunde: Drücken und Loslassen
+      // zählen nach ihrer Spielzeit, nicht nach dem Schritt, in dem sie ankommen.
+      const grob = pilot(S, S.state, "genau", 1 / 30);
+      const luft = [];
+      for (let lauf = 0; lauf < 3; lauf += 1) luft.push(pilot(S, S.state, "luft", 1 / 120));
       const ungenau = [];
-      for (let lauf = 0; lauf < 4; lauf += 1) ungenau.push(pilot(S, S.state, 0.055, 1 / 120));
-      const nichts = [];
-      for (let lauf = 0; lauf < 3; lauf += 1) nichts.push(pilot(S, S.state, null, 1 / 120));
-      return { genau, grob, ungenau, nichts };
+      for (let lauf = 0; lauf < 4; lauf += 1) ungenau.push(pilot(S, S.state, "ungenau", 1 / 120));
+      const enden = {};
+      for (const art of ["nichts", "dauernd", "frueh", "spaet", "tippen"]) enden[art] = pilot(S, S.state, art, 1 / 120);
+      return { genau, grob, luft, ungenau, enden };
     }, PILOT);
-    pruefe(piloten.genau.every((r) => r.phase === "ende" && r.grund === "ufer" && r.punkte === 700 && r.wurf && r.perfekte === r.huepfer && r.sekunden < 36 && r.zahl),
-      `Steinhüpfer: Der Autopilot erreicht mit genauen Tipps das andere Ufer nicht – ${JSON.stringify(piloten.genau)}`);
+    pruefe(piloten.genau.every((r) => r.phase === "ende" && r.grund === "ufer" && r.punkte === 700 && r.perfekte === r.huepfer && r.sekunden > 40 && r.sekunden < 60 && r.zahl && (/Am anderen Ufer/.test(r.text) || r.text === "Neuer Rekord!")),
+      `Steinhüpfer: Der genaue Autopilot erreicht das andere Ufer nicht – ${JSON.stringify(piloten.genau)}`);
     pruefe(piloten.grob.grund === "ufer" && piloten.grob.punkte === 700 && piloten.grob.perfekte === piloten.grob.huepfer,
-      `Steinhüpfer: Mit dreissig Schritten in der Sekunde ist ein genauer Tipp nicht mehr perfekt – ${JSON.stringify(piloten.grob)}`);
+      `Steinhüpfer: Mit dreissig Schritten in der Sekunde kommt der genaue Autopilot nicht an – ${JSON.stringify(piloten.grob)}`);
+    pruefe(piloten.luft.every((r) => r.grund === "ufer" && r.punkte === 700),
+      `Steinhüpfer: Wer um neun Zehntel der Luft zu spät drückt und kürzer oder länger hält, kommt nicht an – ${JSON.stringify(piloten.luft)}`);
     pruefe(piloten.ungenau.every((r) => r.phase === "ende" && r.grund !== "ufer" && r.punkte < 560 && r.perfekte < r.huepfer)
       && piloten.ungenau.reduce((summe, r) => summe + r.punkte, 0) / piloten.ungenau.length > 50,
-    `Steinhüpfer: Wer ungenau tippt (±55 ms), kommt zu weit oder gar nicht vom Fleck – ${JSON.stringify(piloten.ungenau)}`);
-    // Wer nichts tut: Das erste Aufsetzen verzeiht das Spiel, beim zweiten
-    // versinkt der Stein – nach wenigen Sekunden und ein paar Dutzend Metern.
-    pruefe(piloten.nichts.every((r) => r.phase === "ende" && r.grund === "kein Tipp" && r.huepfer === 1 && r.punkte > 12 && r.punkte < 50 && r.sekunden < 5 && /Versunken/.test(r.text)),
-      `Steinhüpfer: Wer nicht tippt, dessen Stein versinkt nicht beim zweiten Aufsetzen – ${JSON.stringify(piloten.nichts)}`);
+    `Steinhüpfer: Wer ungenau ist (±55 ms), kommt zu weit oder gar nicht vom Fleck – ${JSON.stringify(piloten.ungenau)}`);
+    const e = piloten.enden;
+    pruefe(e.nichts.grund === "kein Tipp" && e.nichts.huepfer === 0 && e.nichts.punkte < 20 && e.nichts.sekunden < 2 && /Nicht gedrückt/.test(e.nichts.text)
+      && e.dauernd.grund === "kein Tipp" && e.dauernd.huepfer === 0 && e.dauernd.punkte > e.nichts.punkte
+      && e.frueh.grund === "zu früh" && e.frueh.huepfer === 0 && /Zu früh/.test(e.frueh.text)
+      && (e.spaet.grund === "zu spät" || e.spaet.grund === "kein Tipp") && e.spaet.huepfer === 0
+      && ["seerosen", "holz", "enten", "fels", "boot"].includes(e.tippen.grund) && e.tippen.huepfer > 3 && e.tippen.punkte > 40,
+    `Steinhüpfer: Nichts tun, dauernd halten, zu früh, zu spät oder immer nur tippen endet nicht, wie es soll – ${JSON.stringify(e)}`);
 
-    // Der Wurf: Wer am Rand loslässt, wirft mit weniger Schwung. Und ein Tipp
-    // weit vor dem Aufsetzen ist daneben – nach dem einen, der verziehen wird.
-    const wurf = await seite.evaluate(() => {
-      const S = window.LernappSteinhuepfer;
-      const st = S.state;
-      const einer = (wann) => {
-        document.querySelector(".cm-bar-left .cm-icon-again").click();
-        S.halte(true);
-        S.takt(1 / 120);
-        S.halte(false, wann(S));
-        for (let n = 0; n < 600 && st.schritt !== "flug"; n += 1) S.takt(1 / 120);
-        return { schwung: st.S, a: st.wurf?.a ?? null, perfekt: st.wurf?.perfekt ?? null };
-      };
-      const mitte = einer((s) => s.mitteZeit());
-      const steil = einer((s) => s.state.ausholSeit + 0.02);
-      // Nie losgelassen: Der Stein fliegt von selbst.
-      document.querySelector(".cm-bar-left .cm-icon-again").click();
-      S.halte(true);
-      for (let n = 0; n < 120 * 6 && st.schritt !== "flug"; n += 1) S.takt(1 / 120);
-      const selbst = { schritt: st.schritt, zeit: st.zeit };
-      // Zweimal viel zu früh getippt: einmal verziehen, dann versunken.
-      document.querySelector(".cm-bar-left .cm-icon-again").click();
-      S.halte(true);
-      S.takt(1 / 120);
-      S.halte(false, S.mitteZeit());
-      let letzter = null;
-      for (let n = 0; st.phase === "spiel" && n < 5000; n += 1) {
-        if (st.schritt === "flug" && st.bogen !== letzter) { letzter = st.bogen; S.tippe(S.aufsetzZeit() - 0.3); }
-        S.takt(1 / 120);
-      }
-      return { mitte, steil, selbst, frueh: { grund: st.grund, huepfer: st.huepfer, verziehen: st.verziehen } };
-    });
-    pruefe(wurf.mitte.perfekt === true && Math.abs(wurf.mitte.a) < 0.02 && wurf.mitte.schwung === 22 && wurf.steil.perfekt === false && wurf.steil.a < -0.9 && wurf.steil.schwung < 17
-      && wurf.selbst.schritt === "flug" && wurf.selbst.zeit < 5 && wurf.frueh.grund === "zu früh" && wurf.frueh.huepfer === 1 && wurf.frueh.verziehen,
-    `Steinhüpfer: Der Wurf oder das Verzeihen stimmt nicht – ${JSON.stringify(wurf)}`);
-
-    // Die Leertaste: drücken holt aus, loslassen wirft, drücken im Flug tippt.
+    // Die Leertaste: drücken wirft, loslassen legt den Bogen fest, drücken
+    // vor dem Aufsetzen gilt für den nächsten Hüpfer.
     await seite.evaluate(() => document.querySelector(".cm-bar-left .cm-icon-again").click());
-    const lage = () => seite.evaluate(() => { const st = window.LernappSteinhuepfer.state; return { phase: st.phase, schritt: st.schritt }; });
-    const imFlug = () => seite.waitForFunction(() => {
+    const lage = () => seite.evaluate(() => { const st = window.LernappSteinhuepfer.state; return { phase: st.phase, schritt: st.schritt, haelt: st.bogen ? st.bogen.h === null : null }; });
+    const kurzVorLandung = () => seite.waitForFunction(() => {
+      const S = window.LernappSteinhuepfer;
+      const l = S.landung();
+      return l && l.t - S.state.zeit < 0.09;
+    }, null, { timeout: 15000, polling: "raf" }).catch(() => {});
+    const gedrueckt = () => seite.waitForFunction(() => {
       const st = window.LernappSteinhuepfer.state;
-      return st.schritt === "flug" && st.bogen && st.zeit - st.bogen.t0 > st.bogen.T * 0.4;
-    }, null, { timeout: 15000 }).catch(() => {});
-    const getippt = () => seite.waitForFunction(() => {
-      const st = window.LernappSteinhuepfer.state;
-      return st.tipp !== null || st.huepfer > 0 || st.schritt === "sinkt";
+      return st.vorgemerkt !== null || st.huepfer > 0 || st.schritt === "sinkt";
     }, null, { timeout: 5000 }).then(() => true).catch(() => false);
     const tasten = [await lage()];
     await seite.keyboard.down("Space");
-    await seite.waitForFunction(() => window.LernappSteinhuepfer.state.schritt === "ausholen", null, { timeout: 5000 }).catch(() => {});
-    tasten.push(await lage());
-    await seite.keyboard.up("Space");
     await seite.waitForFunction(() => window.LernappSteinhuepfer.state.schritt === "flug", null, { timeout: 5000 }).catch(() => {});
     tasten.push(await lage());
-    await imFlug();
+    await seite.keyboard.up("Space");
+    await seite.waitForFunction(() => window.LernappSteinhuepfer.state.bogen?.h !== null, null, { timeout: 5000 }).catch(() => {});
+    tasten.push(await lage());
+    await kurzVorLandung();
     await seite.keyboard.down("Space");
     await seite.keyboard.up("Space");
-    const tasteTippt = await getippt();
-    pruefe(JSON.stringify(tasten) === JSON.stringify([{ phase: "bereit", schritt: "start" }, { phase: "spiel", schritt: "ausholen" }, { phase: "spiel", schritt: "flug" }]) && tasteTippt,
-      `Steinhüpfer: Die Leertaste holt nicht aus, wirft nicht oder tippt nicht: ${JSON.stringify({ tasten, tasteTippt })}`);
+    const tasteDrueckt = await gedrueckt();
+    pruefe(JSON.stringify(tasten) === JSON.stringify([{ phase: "bereit", schritt: "start", haelt: null }, { phase: "spiel", schritt: "flug", haelt: true }, { phase: "spiel", schritt: "flug", haelt: false }]) && tasteDrueckt,
+      `Steinhüpfer: Die Leertaste wirft nicht, hält nicht oder drückt nicht: ${JSON.stringify({ tasten, tasteDrueckt })}`);
     // Und der Finger, irgendwo im Bild.
     await seite.evaluate(() => document.querySelector(".cm-bar-left .cm-icon-again").click());
     await seite.mouse.move(420, 250);
     await seite.mouse.down();
-    await seite.waitForFunction(() => window.LernappSteinhuepfer.state.schritt === "ausholen", null, { timeout: 5000 }).catch(() => {});
+    await seite.waitForFunction(() => window.LernappSteinhuepfer.state.schritt === "flug", null, { timeout: 5000 }).catch(() => {});
     const finger = [await lage()];
     await seite.mouse.up();
-    await seite.waitForFunction(() => window.LernappSteinhuepfer.state.schritt === "flug", null, { timeout: 5000 }).catch(() => {});
+    await seite.waitForFunction(() => window.LernappSteinhuepfer.state.bogen?.h !== null, null, { timeout: 5000 }).catch(() => {});
     finger.push(await lage());
-    await imFlug();
+    await kurzVorLandung();
     await seite.mouse.down();
     await seite.mouse.up();
-    const fingerTippt = await getippt();
-    pruefe(JSON.stringify(finger) === JSON.stringify([{ phase: "spiel", schritt: "ausholen" }, { phase: "spiel", schritt: "flug" }]) && fingerTippt,
-      `Steinhüpfer: Der Finger holt nicht aus, wirft nicht oder tippt nicht: ${JSON.stringify({ finger, fingerTippt })}`);
+    const fingerDrueckt = await gedrueckt();
+    pruefe(JSON.stringify(finger) === JSON.stringify([{ phase: "spiel", schritt: "flug", haelt: true }, { phase: "spiel", schritt: "flug", haelt: false }]) && fingerDrueckt,
+      `Steinhüpfer: Der Finger wirft nicht, hält nicht oder drückt nicht: ${JSON.stringify({ finger, fingerDrueckt })}`);
     pruefe(fehlerAufSeite.length === vorher, `Steinhüpfer: Der Browser hat sich beschwert – ${fehlerAufSeite.slice(vorher).join(" / ")}`);
     await kontext.close();
   }
   {
-    // Ein Wurf in echter Zeit – ein paar genaue Hüpfer, dann keiner mehr –,
+    // Ein Lauf in echter Zeit – ein paar genaue Hüpfer, dann keiner mehr –,
     // aufgezeichnet und angeschaut: derselbe See, am Schluss dieselbe Zahl.
     const { kontext, seite } = await neueSeite({ width: 844, height: 390 });
     await seite.addInitScript(() => {
@@ -7281,12 +7299,20 @@ try {
       const S = window.LernappSteinhuepfer;
       const st = S.state;
       S.halte(true);
-      let geworfen = false;
-      let letzter = null;
+      let bogen = null;
+      let gedrueckt = false;
       const lauf = () => {
         if (st.phase !== "spiel") { fertig(); return; }
-        if (!geworfen && st.schritt === "ausholen") { geworfen = true; S.halte(false, S.mitteZeit()); }
-        if (st.schritt === "flug" && st.bogen !== letzter && st.z < 60) { letzter = st.bogen; S.tippe(S.aufsetzZeit()); }
+        const b = st.bogen;
+        if (b && st.schritt === "flug" && b !== bogen) {
+          bogen = b;
+          gedrueckt = false;
+          if (b.h === null) { const s = S.sichererHalt(b.z0, b.y0); S.halte(false, b.t0 + (s ? s.h : 0.2)); }
+        }
+        if (b && st.schritt === "flug" && b.h !== null && !gedrueckt && st.z < 60) {
+          const l = S.landung();
+          if (l) { gedrueckt = true; S.halte(true, l.t); }
+        }
         requestAnimationFrame(lauf);
       };
       requestAnimationFrame(lauf);
@@ -7299,22 +7325,22 @@ try {
       let d = null;
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       const st = window.LernappSteinhuepfer.state;
-      return { kennung, saat: d?.s ?? null, mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: geist?.punkte || 0, gezaehlt: st.punkte, huepfer: st.huepfer, grund: st.grund };
+      return { kennung, saat: d?.s ?? null, mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), level: geist?.level, punkte: geist?.punkte || 0, gezaehlt: st.punkte, huepfer: st.huepfer, grund: st.grund };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.mitOrt && gespielt.punkte > 60 && gespielt.punkte < 200 && gespielt.punkte === gespielt.gezaehlt && gespielt.huepfer >= 3 && gespielt.grund === "kein Tipp",
-      `Steinhüpfer: Der Wurf wird nicht mit Saat, Ort und Hüpfern hinterlegt: ${JSON.stringify(gespielt)}`);
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.mitOrt && gespielt.level === "t2" && gespielt.punkte > 50 && gespielt.punkte < 120 && gespielt.punkte === gespielt.gezaehlt && gespielt.huepfer >= 3 && gespielt.grund === "kein Tipp",
+      `Steinhüpfer: Der Lauf wird nicht mit Saat, Ort und Hüpfern hinterlegt: ${JSON.stringify(gespielt)}`);
     await seite.goto(`${BASIS}/steinhuepfer?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappSteinhuepfer?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
     const zu = await seite.evaluate(() => ({ phase: window.LernappSteinhuepfer.state.phase, welt: window.LernappSteinhuepfer.weltText() }));
     pruefe(zu.phase === "zuschauen" && zu.welt === welt,
       `Steinhüpfer: Beim Zuschauen entsteht ein anderer See:\n  gespielt ${welt}\n  angeschaut ${JSON.stringify(zu)}`);
     await seite.waitForFunction(() => window.LernappSteinhuepfer.state.z > 30 && window.LernappSteinhuepfer.state.huepfer >= 2, null, { timeout: 20000 }).catch(() => {});
-    const unterwegs = await seite.evaluate(() => { const st = window.LernappSteinhuepfer.state; return { z: Math.round(st.z), huepfer: st.huepfer, ringe: st.ringe.length, schritt: st.schritt }; });
-    pruefe(unterwegs.z > 30 && unterwegs.huepfer >= 2 && unterwegs.ringe >= 2, `Steinhüpfer: Beim Zuschauen hüpft der Stein nicht mit: ${JSON.stringify(unterwegs)}`);
+    const unterwegs = await seite.evaluate(() => { const st = window.LernappSteinhuepfer.state; return { z: Math.round(st.z * 10) / 10, huepfer: st.huepfer, ringe: st.ringe.length, perfekte: st.perfekte }; });
+    pruefe(unterwegs.z > 30 && unterwegs.huepfer >= 2 && unterwegs.ringe >= 2 && unterwegs.perfekte >= 1, `Steinhüpfer: Beim Zuschauen hüpft der Stein nicht mit: ${JSON.stringify(unterwegs)}`);
     await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 60000 }).catch(() => {});
-    const schluss = await seite.evaluate(() => ({ punkte: window.LernappSteinhuepfer.state.punkte, huepfer: window.LernappSteinhuepfer.state.huepfer, schritt: window.LernappSteinhuepfer.state.schritt, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")), ergebnis: Boolean(document.querySelector(".cm-result-score")) }));
-    pruefe(schluss.tafel && schluss.punkte === gespielt.punkte && schluss.huepfer === gespielt.huepfer && schluss.schritt === "sinkt" && !schluss.ergebnis,
-      `Steinhüpfer: Am Ende des angeschauten Wurfs steht nicht dieselbe Zahl (oder keine Tafel): ${JSON.stringify({ ...schluss, gespielt: gespielt.punkte })}`);
+    const schluss = await seite.evaluate(() => ({ punkte: window.LernappSteinhuepfer.state.punkte, huepfer: window.LernappSteinhuepfer.state.huepfer, schritt: window.LernappSteinhuepfer.state.schritt, grund: window.LernappSteinhuepfer.state.grund, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")), ergebnis: Boolean(document.querySelector(".cm-result-score")) }));
+    pruefe(schluss.tafel && schluss.punkte === gespielt.punkte && schluss.huepfer === gespielt.huepfer && schluss.schritt === "sinkt" && schluss.grund === "kein Tipp" && !schluss.ergebnis,
+      `Steinhüpfer: Am Ende des angeschauten Laufs steht nicht dieselbe Zahl (oder keine Tafel): ${JSON.stringify({ ...schluss, gespielt: gespielt.punkte })}`);
     await kontext.close();
   }
 

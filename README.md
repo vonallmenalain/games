@@ -1747,53 +1747,99 @@ der Querschnitt nach dem Abstand vor dem Schaum.
 
 ### Steinhüpfer (November 2026)
 
-**Steinhüpfer** (`steinhuepfer.js`, `stoneSkip`) – Ein flacher Stein hüpft
-über einen spiegelglatten Bergsee, bei Tagesanbruch; die Kamera fliegt tief
-hinter ihm her. Halten holt aus – ein Zeiger pendelt zwischen «zu steil» und
-«zu flach», der Stein in der Hand kippt mit –, Loslassen wirft: je näher an
-der Mitte, desto mehr Schwung (`S_WURF_MIN` bis `S_WURF`, in m/s). Danach
-gibt es nur noch eines zu tun: tippen, genau wenn der Stein das Wasser
-berührt (Finger, Maus, Leertaste, Enter oder Pfeil nach oben). Das Zeichen
-dafür ist das Spiegelbild: Stein und Spiegelbild kommen einander entgegen,
-und wo sie sich treffen, ist der Moment. Ein Balken für das Fenster wird nie
-eingeblendet; nur im allerersten Wurf zieht sich ein Ring auf die Stelle
-zusammen.
+**Steinhüpfer** (`steinhuepfer.js`, `stoneSkip`, Fassung `t2`) – Ein
+flacher Stein hüpft über einen spiegelglatten Bergsee, bei Tagesanbruch; die
+Kamera fliegt hinter ihm her. Eine Regel: **Drücken, wenn der Stein aufsetzt –
+und halten, so weit er springen soll.** Solange der Finger liegt, steigt der
+Stein gleichmässig (`V_AUF`, nie kürzer als `HALT_MIN`, nie länger als
+`HALT_MAX`); wer loslässt, dem fällt er im Bogen (`G`) aufs Wasser. Ein Tipp
+trägt ihn knapp eine halbe Sekunde weit und einen halben Meter hoch, voll
+gehalten gut eine Sekunde weit und gut zwei Meter hoch (`flugDauer`,
+`hoeheNach`). Der erste Druck wirft ihn aus der Hand – nach derselben Regel;
+einen Pendel-Wurf gibt es nicht mehr. Gezählt werden die Meter; nach 700 m
+liegt das andere Ufer.
 
-Wie genau der Tipp sitzt, entscheidet, wie viel Schwung bleibt (`werte`):
-«Perfekt» behält fast alles und zählt eine Serie hoch, die ein wenig Schwung
-zurückgibt (`SERIE_SCHUB`); «gut» kostet etwas, «knapp» viel – je weiter
-daneben, desto mehr –, und wer ganz daneben tippt oder gar nicht, dessen
-Stein versinkt. In den ersten drei Hüpfern verzeiht das Spiel das einmal
-(`GNADE_BIS`). Aus dem Schwung folgen die Bögen (`bogenDauer`,
-`bogenHoehe`): Wer ihn verliert, hüpft kürzer, flacher und schneller, und
-das Fenster wird mit jedem Hüpfer enger (`fenster`: von 48 auf 17 ms für
-«perfekt», jenseits von 260 m bis auf 10 ms am anderen Ufer) – am Schluss
-prasselt es, und unter `S_AUS` ist der Stein ausgehüpft. Gezählt werden die Meter. Nach 700 m (`Z_UFER`) liegt das
-andere Ufer; mit menschlichem Timing kommt dort kaum jemand an. Ein guter
-Wurf endet bei etwa 300 m nach knapp zwanzig Sekunden.
+Umgebaut Ende November 2026 nach dem Muster des Dachläufers («Dachläufer auf
+dem Wasser»). Vorher war der Wurf ein Zeiger, der zwischen «zu steil» und «zu
+flach» pendelte, und danach ein Tipp beim Aufsetzen, der nur entschied, wie
+viel Schwung blieb – Seerosen und Treibholz kosteten Schwung, Böen und Wellen
+verlängerten oder stauchten den Bogen. Die Bestenliste zählt nach den alten
+Regeln; der Admin leert sie beim Veröffentlichen («Bestenliste leeren»).
+Läufe der Fassung `t1` werden nicht mehr abgespielt.
 
-Der Tipp zählt nach der **Spielzeit**, nicht nach dem Bild: Ein Bogen ist
-eine Formel (Anfang, Schwung, Dauer, Höhe – `neuerBogen`), das Aufsetzen ist
-ausgerechnet, jede Eingabe trägt den Zeitstempel ihres Ereignisses
-(`spielzeit`, abzüglich `VERZUG` für Bild und Finger), und `ablauf` arbeitet
-beides der Reihe nach ab. So ist ein genauer Tipp auch bei dreissig Bildern
-in der Sekunde «perfekt», und Prüfung und Autopilot rechnen eine Runde in
-Millisekunden durch (`tippe(zeit)`, `aufsetzZeit()`).
+**Der Moment.** Das Zeichen bleibt das Spiegelbild: Stein und Spiegelbild
+kommen einander entgegen, und wo sie sich treffen, setzt er auf. Wer dort
+drückt (bis `P` daneben, am Ufer ±50 ms, draussen ±19 ms), ist «perfekt»,
+mehrere in Folge zählen hoch («Perfekt ×5»); bis `2,2 × P` ist es «gut», bis
+`K` (am Ufer ±240 ms, draussen ±70 ms, `fenster`) «knapp». Wer früher drückt,
+dessen Druck verfällt; wer später kommt, dessen Stein pflügt erst durchs
+Wasser (`PFLUG`, mit acht Zehnteln seines Tempos) und hebt dort ab, wohin er
+gepflügt ist; fehlt der Druck ganz, versinkt er. Ein Druck kurz vor dem
+Aufsetzen gilt für den nächsten Hüpfer, und wer dann noch liegt, hält ihn
+schon.
 
-Wie die anderen würfelt es seinen See aus `zufall.js`, gleich zu Beginn der
-Runde und ganz: Böen (ein Bogen, der in ihrem Kräuselband beginnt, wird
-länger oder kürzer), die Wellen eines Ruderboots (das Wasser steht höher,
-der Stein setzt früher auf – sein Spiegelbild zeigt es), Seerosen und
-Treibholz (wer darauf landet, verliert viel Schwung; ab zwei «Perfekt» in
-Folge trägt der Bogen darüber) und Libellenringe (ein perfekter Hüpfer
-fliegt hindurch und bekommt `RING_SCHUB`). Die ersten vierzig Meter sind
-frei, dann wird es dichter. Der Autopilot in `npm run pruefen:browser`
-(Abschnitt 4g29) erreicht mit genauen Tipps das andere Ufer – auch mit
-dreissig Schritten je Sekunde –, einer mit ±55 ms nie, und wer nicht tippt,
-versinkt beim zweiten Aufsetzen. Aufgezeichnet werden Strecke, Höhe und
-Hüpfer (`a` mal 10, `b` mal 100, `c`); beim Anschauen hüpft der Stein über
-denselben See und hinterlässt dieselben Ringe, die Gegner hüpfen als Steine
-aus Licht daneben.
+**Was übersprungen werden muss.** Auf der Bahn liegen Seerosenfelder (flach,
+beliebig lang), Treibholz (ein Stamm quer zur Bahn), Entenfamilien, Felsen
+und Ruderboote mit Fischer (`HOCH`: 8 cm bis 1,1 m). Wer darauf landet oder
+hineinfliegt, ist aus (`stoesst`) – mal muss man lang halten (über ein
+breites Feld, über ein Boot), mal nur tippen (eine schmale Lücke davor
+treffen), und weiter draussen folgt Hindernis auf Hindernis. Die Enten auf
+der Bahn fliegen zur Seite auf, sobald der Stein über sie hinweg ist. Damit
+man in der Tiefe des Bilds sieht, wohin es geht, liegt auf dem Wasser ein
+**Ring** (`vorschau`, `zeichneRing`): Solange der Finger liegt, wandert er
+mit und zeigt, wo der Stein landet, wenn man jetzt loslässt – golden über
+freiem Wasser, rot, wo er anstösst; danach bleibt er blasser dort, wo er
+landen wird. Wer noch nie gespielt hat, bekommt in den ersten Hüpfern Worte
+dazu und einen Ring, der sich auf die Stelle des Aufsetzens zusammenzieht.
+Wer knapp hinter oder vor einem Hindernis landet (`KNAPP_UEBER`), hört
+«Knapp!»; auf der Tafel: woran es lag, nach wie vielen Hüpfern, wie viele
+perfekt, die längste Serie und wie oft es knapp war.
+
+**Der See entsteht aus dem Zufall, und er ist immer zu schaffen**
+(`neueWelt`, `fuellen`): Zuerst der Weg, dann die Hindernisse. Der Weg ist
+eine Folge freier Stücke Wasser. Für das nächste Stück wird ein Bogen
+geplant – kurz, mittel oder lang gehalten (`plaene`) – und gerechnet, wo
+landet, wer irgendwo im hinteren Teil des Stücks abhebt (weiter vorn bringt
+ihn ein Tipp dorthin) oder um die Luft zu spät drückt und noch pflügt, und
+auf den Plan zielt, aber um die Luft kürzer oder länger hält: Das ist das
+nächste freie Stück. Was dazwischen liegt, füllen die Hindernisse; hohe
+stehen nur, wo alle diese Bögen darüber hinweggehen (`bereich`), davor und
+dahinter Seerosen, und ein Rand, an dem einer streift, rückt zurück. Früh
+bleibt manches Stück leer und hinter dem Plan noch Wasser frei (`zugabe`),
+weiter draussen nicht mehr. Die ersten 42 m (`FREI_BIS`) und die letzten
+60 m vor dem anderen Ufer sind frei. Jedes Stück zieht immer gleich viele
+Zahlen aus `zufall.js`, gleich zu Beginn der Runde – im Turnier haben alle
+denselben See.
+
+Schwerer wird es mit der Strecke: Der Stein wird schneller (`tempoBei`: von
+11 auf gut 16 m/s), die Luft um den Weg dünner (`luftBei`: ±100 ms
+nach dem freien Anfang, ±56 ms nach 200 m, ±33 ms nach 400 m, vor dem Ufer
+bis ±14 ms), die Fenster für den Druck enger, und die Hindernisse rücken
+zusammen (`schwereBei`). Ein genauer Spieler braucht bis zum anderen Ufer
+knapp 50 Sekunden.
+
+Ausgespielt mit nachgebildeten Spielern, die beim Aufsetzen drücken und so
+lange halten, dass sie mitten auf freiem Wasser landen (die Mitte der
+längsten sicheren Spanne, `sichererHalt`) – beides um dieselbe Streuung
+daneben (Mitte aus je 30 Läufen):
+
+| Streuung (Druck und Loslassen) | Meter | Zeit | |
+|---|---|---|---|
+| 100 ms | 105 | 10 s | meist am Druck gescheitert (zu früh, zu spät) |
+| 70 ms | 203 | 17 s | |
+| 50 ms | 270 | 22 s | fast nur noch auf den Seerosen gelandet |
+| 35 ms | 343 | 27 s | |
+| 25 ms | 441 | 33 s | |
+| 20 ms | 525 | 39 s | einer von dreissig am anderen Ufer |
+
+Das Modell kennt den Ring auf den Millimeter und zielt immer auf die beste
+Spanne – wer eine Lücke falsch liest, kommt weniger weit.
+
+Drücken und Loslassen gelten zu ihrer Zeit, nicht erst im nächsten Bild
+(`ablauf`, `naechstesEreignis`); ein Bogen ist eine Formel (`neuerBogen`,
+`bogenFest`), die Strecke, das Spiel und der Ring sehen dieselbe Bahn. Ein
+Loslassen, das zwischen zwei Bildern vor dem Anschlag kam, gilt noch
+(`amAnschlag`), ebenso ein Druck, der kurz vor dem Ende des Fensters kam.
 
 **Gezeichnet wird wie der Schwarm mit WebGL 2**, in einem Durchgang, mit
 sieben kleinen Programmen. Himmel, Wolken und die drei Bergketten entstehen
@@ -1801,25 +1847,46 @@ aus der Blickrichtung (`HIMMEL_FS`: jede Kette ein Grat aus dem Rauschen,
 die Kante zwischen Licht und Schatten läuft vom Gipfel schräg hinab, oben
 liegt Schnee, auf dem das erste Licht liegt). Unter dem Horizont trifft der
 Blick das Wasser, und was es dort neigt – die Ringe des Steins (die jüngsten
-sechzehn als Wellen), die Wellen des Boots, eine Böe –, verbiegt das
-Spiegelbild. Ufer, Wald, Steg und Kiesel sind ein einziges grosses Netz,
-einmal gebaut (`landBauen`; der See ist immer derselbe Ort), gespiegelt
-darunter gezeichnet; das Wasser legt sich darüber und lässt stehen, was es
-spiegelt. Dazu Schilf (Halme im Programm), die Spur der Ringe und die
-Seerosenblätter als Scheiben auf dem Wasser, Tropfen, Funken und Ringe aus
-Licht. Mit der Strecke geht die Sonne auf (`MORGEN`: Morgengrauen,
-Alpenglühen, Sonnenaufgang bei gut 200 m, goldener Morgen), und versinkt
-der Stein, dreht sich die Kamera um und zeigt die Kette seiner Ringe. Zwei
-eigene Klänge: ein helles Plitsch bei jedem Hüpfer (`plitsch`, mit wenig
-Schwung höher) und die Vögel am Ufer; dazu Wurf, Ring und das Versinken aus
-vorhandenen.
+sechzehn als Wellen), die Wellen um ein Boot –, verbiegt das Spiegelbild.
+Ufer, Wald, Steg und Kiesel sind ein einziges grosses Netz, einmal gebaut
+(`landBauen`; der See ist immer derselbe Ort), gespiegelt darunter
+gezeichnet; das Wasser legt sich darüber und lässt stehen, was es spiegelt.
+Dazu Schilf, die Spur der Ringe (höchstens die jüngsten 44, `RINGE_SPUR`),
+die Seerosenblätter als Scheiben auf dem Wasser mit Blüten, Treibholz,
+Felsbrocken (`felsNetz`), Enten und Boote als Netze mit Abzügen, Tropfen,
+Funken und Licht. Unterwegs steht die Kamera höher als in der Hand und
+schaut steiler hinab (`KAM_FLUG`, `NICK_FLUG`): So liegt vor dem Stein offen
+auf dem Wasser, was er überspringen muss. Mit der Strecke geht die Sonne auf
+(`MORGEN`: Morgengrauen, Alpenglühen, Sonnenaufgang bei gut 200 m, goldener
+Morgen), und versinkt der Stein, dreht sich die Kamera um und zeigt die Kette
+seiner Ringe. Gemessen im Software-Raster (SwiftShader, doppelte
+Bildpunkte, bei 200 m): vorher 125 bis 148 ms je Bild, jetzt 140 bis 150 ms (die Messung schwankt mit der Last; die dichteren Hindernisse kosten etwas, Seerosenblätter und die Spur der Ringe sind dafür ausgedünnt) – auf einem echten Gerät zeichnet WebGL auf der Grafikkarte, und wird es zu langsam, zeichnet die Welt mit weniger Bildpunkten (`gueteTakt`). Zwei eigene Klänge: ein helles Plitsch bei
+jedem Hüpfer (`plitsch`, mit mehr Tempo tiefer) und die Vögel am Ufer; dazu
+Wurf, «Knapp!» (`steinhuepfer.ring`) und das Versinken aus vorhandenen.
 
-Die Schrauben stehen oben in der Datei: `Z_UFER`, `S_WURF`/`S_WURF_MIN`,
-`S_NORM`/`T_NORM`/`T_HOCH`/`H_NORM` (Dauer und Höhe eines Bogens),
-`S_AUS`, die Fenster (`FENSTER_WEIT`, `FENSTER_ENG`, `FENSTER_N`,
-`FENSTER_AB`/`FENSTER_UFER`, `GUT_MAL`, `KNAPP_MAL`), was bleibt (`BEHALT_PERFEKT`, `BEHALT_GUT`,
-`BEHALT_KNAPP`, `SERIE_SCHUB`), `RING_SCHUB`, `BEHALT_SEEROSE`/
-`BEHALT_HOLZ`, `VERZUG` – und `MORGEN`, die fünf Lichter.
+Aufgezeichnet werden Strecke und Höhe (`a` mal 10, `b` mal 100) und in `c`
+(`ortC`), wie viele Hüpfer es waren, wie der letzte Druck sass (mal 1024),
+woran die Runde endete (mal 4096) und wie oft es knapp war (mal 65536). Beim
+Anschauen hüpft der Stein über denselben See, hinterlässt dieselben Ringe
+mit denselben Worten und endet am selben Hindernis; die Gegner hüpfen als
+Steine aus Licht daneben.
+
+Prüfung 4g29: Der See ist geordnet (die ersten und letzten Meter frei, nichts
+übereinander, alle fünf Arten, weiter draussen dichter), Luft, Fenster und
+Tempo folgen ihren Kurven, länger halten trägt weiter. Ein Autopilot, der
+genau beim Aufsetzen drückt und auf die Mitte der sicheren Spanne hält,
+erreicht in drei gewürfelten Runden das andere Ufer, auch mit dreissig
+Schritten in der Sekunde; einer, der dem Weg folgt und um neun Zehntel der
+Luft zu spät drückt und abwechselnd kürzer und länger hält, ebenso. Wer um
+±55 ms streut, kommt nicht an; nichts tun, dauernd halten, zu früh und zu
+spät drücken enden beim ersten Aufsetzen; wer immer nur tippt, landet bald
+auf einem Hindernis. Leertaste und Finger werfen, halten und drücken; ein
+angeschauter Lauf zeigt denselben See, dieselben Hüpfer und dieselbe Zahl.
+
+Die Schrauben stehen oben in der Datei: `V_AUF`, `G`, `HALT_MIN`/`HALT_MAX`,
+`V0`/`VMAX`/`V_WEG` (Tempo), `P0`/`P_MIN`/`K0`/`K_MIN` (Fenster),
+`LUFT0`/`LUFT_MIN`/`LUFT_WEG`/`LUFT_UFER` (Luft), `SCHWER_WEG`, `FREI_BIS`,
+`PFLUG`, `KNAPP_UEBER` – und `MORGEN`, die fünf Lichter.
 
 ### Eiskanal (November 2026)
 
