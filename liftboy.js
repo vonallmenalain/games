@@ -20,7 +20,8 @@
  * offen und beleuchtet. Darüber dreht sich das Rad im Maschinenraum, darunter
  * liegt der Keller – wer zu lange in seiner Kabine bleibt, fährt hinein.
  *
- * Gezählt werden die Lifte. Schwerer wird es mit jedem Lift: Die Ketten laufen
+ * Gezählt werden Punkte: jeder Lift einer, und wer bündig umsteigt, bekommt
+ * einen dazu. Schwerer wird es mit jedem Lift: Die Ketten laufen
  * schneller (das Fenster, in dem drüben eine Kabine bündig vorbeikommt, wird
  * kürzer), öfter muss er besetzte Kabinen vorbeiziehen lassen, und das offene
  * Band wird knapper.
@@ -2126,15 +2127,17 @@
     }
     state.k += 1;
     state.n = r.m;
-    state.punkte += 1;
-    shell.setCount(state.punkte);
+    // Ein Punkt je Lift, bündig einer dazu.
     const ab = Math.abs(r.diff);
-    if (ab <= BUENDIG) {
+    const buendig = ab <= BUENDIG;
+    state.punkte += buendig ? 2 : 1;
+    shell.setCount(state.punkte);
+    if (buendig) {
       state.buendig += 1;
       state.serie += 1;
       state.serieBest = Math.max(state.serieBest, state.serie);
       klang()?.ton?.("liftboy.buendig", { hoehe: 1 + Math.min(10, state.serie - 1) * 0.045 });
-      schrift(state.serie >= 3 ? `Bündig ×${state.serie}` : "Bündig!", "#ffe08a", state.serie >= 3 ? 38 : 34);
+      schrift(state.serie >= 3 ? `Bündig ×${state.serie} +1` : "Bündig! +1", "#ffe08a", state.serie >= 3 ? 38 : 34);
       teile("funke", state.k * D - D / 2, bodenBei(liftBei(state.k), state.n, t) + 1, 10, 0.8);
       if (state.phase === "spiel") kids()?.vibrate?.(8);
     } else {
@@ -2149,9 +2152,10 @@
     return r;
   }
 
-  // Eine neue Stimmung im Hotel – angesagt, mit einer Harfe.
+  // Eine neue Stimmung im Hotel – angesagt, mit einer Harfe. Sie wechselt
+  // mit den Liften (state.k), nicht mit den Punkten.
   function neueStimmung() {
-    const st = stimmungBei(state.punkte);
+    const st = stimmungBei(state.k);
     if (st === state.stimmung) return;
     state.stimmung = st;
     state.stimmungK = 0;
@@ -2315,7 +2319,7 @@
         state.buendig = buendig;
         state.serie += 1;
         klang()?.ton?.("liftboy.buendig", { hoehe: 1 + Math.min(10, state.serie - 1) * 0.045 });
-        schrift("Bündig!", "#ffe08a", 34);
+        schrift("Bündig! +1", "#ffe08a", 34);
       }
       state.buendig = Math.max(state.buendig, buendig);
       const punkte = Math.max(0, Math.floor(s.punkte));
@@ -2450,7 +2454,7 @@
     gegner?.runde();
 
     shell.clear();
-    const prompt = shell.el("p", "cm-prompt lb-prompt", "Tippen, wenn drüben eine freie Kabine bündig ist – er steigt um. Der erste Tipp setzt die Lifte in Gang.");
+    const prompt = shell.el("p", "cm-prompt lb-prompt", "Tippen, wenn drüben eine freie Kabine bündig ist – er steigt um. Genau bündig gibt einen Punkt extra. Der erste Tipp setzt die Lifte in Gang.");
     shell.play.append(prompt, buildPlatz());
     view.cssW = 0;
     view.cssH = 0;
@@ -2495,9 +2499,9 @@
     }));
     const warum = WARUM[state.sturz?.warum] || "";
     shell.showResult({
-      label: "Deine Lifte",
+      label: "Deine Punkte",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : `${warum ? `${warum} · ` : ""}${state.buendig} bündig`,
+      detail: `${rekord ? "Neuer Rekord! · " : warum ? `${warum} · ` : ""}${state.k} ${state.k === 1 ? "Lift" : "Lifte"}, ${state.buendig} bündig`,
       geist,
     });
     if (rekord) host.querySelector(".cm-result-detail")?.classList.add("lb-rekord");
@@ -2518,10 +2522,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "liftBoy", fassung: "t1", zufall, einheit: "Lifte", nochmal: zuschauenStarten,
+    host, spiel: "liftBoy", fassung: "t2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "liftBoy", host, art: "tempo", alle: true, zufall }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "liftBoy", host, art: "tempo", alle: true, zufall, fassung: "t2" }) || null;
   }
 
   startRun();

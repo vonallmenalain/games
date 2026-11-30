@@ -3536,7 +3536,10 @@ es noch, am Rand mit «Knapp!». Sonst endet die Runde (`schrittBei`):
                offen und beleuchtet, darüber dreht sich das Rad im
                Maschinenraum, darunter liegt der Keller
 
-Gezählt werden die Lifte. Ein Tipp gilt zu seiner Zeit (`tippen`, `voraus`);
+Gezählt werden **Punkte**: jeder Lift einer, und jeder bündige Wechsel einen
+dazu («Bündig! +1») – wer sauber umsteigt, holt fast doppelt so viel wie
+einer, der sich gerade noch hinüberrettet. Auf der Tafel stehen die Punkte,
+darunter die Lifte und davon die bündigen. Ein Tipp gilt zu seiner Zeit (`tippen`, `voraus`);
 mitten im Schritt (`SCHRITT`, 0,2 s) zählt keiner. Der erste Tipp setzt die
 Lifte in Gang. Vor seiner Kabine glänzt eine Stufe aus Messing – an ihr sieht
 man, wie der Boden drüben steht.
@@ -3570,8 +3573,21 @@ Nachbarn (Mittel):
 | Fenster ±e | 310 ms | 220 ms | 135 ms | 75 ms | 52 ms | 43 ms |
 
 Ausgespielt mit nachgebildeten Spielern, die auf den bündigen Moment zielen
-und dabei streuen (Mitte aus je 40 Läufen): 100 ms Streuung geben 7 Lifte
-(10 s), 70 ms 11 (14 s), 50 ms 16 (18 s), 35 ms 26 (26 s), 20 ms 64 (51 s).
+und je Lift einmal streuen (Mitte aus je 40 Läufen; die erste Fassung dieser
+Tabelle würfelte die Streuung in jedem Rechenschritt neu, das ergab Spieler,
+die zu früh tippten):
+
+| Streuung | Lifte | Punkte | Zeit | davon bündig |
+|---|---|---|---|---|
+| 100 ms | 10 | 15 | 13 s | 46 % |
+| 70 ms | 15 | 24 | 18 s | 56 % |
+| 50 ms | 20 | 33 | 21 s | 65 % |
+| 35 ms | 28 | 47 | 29 s | 65 % |
+| 20 ms | 67 | 111 | 55 s | 61 % |
+
+Das Bündig-Band (`BUENDIG`, ±2 von ±`LUFT_Y` = ±8) ist ein Viertel des
+Fensters: Am Anfang trifft man es oft, später nur noch mit Genauigkeit – so
+bedeutet der Pluspunkt etwas, ohne dass er fast immer oder fast nie kommt.
 
 Das Bild: Die Wand des Lichthofs mit ihren Galerien, Bögen, Zimmertüren,
 Wandlampen und Palmen ist einmal gemalt (`wandMalen`) und steht weiter
@@ -3580,8 +3596,8 @@ sehen ist: über dem Gesims ganz, darunter in den Lücken zwischen den
 Schächten. Davor hängen Kronleuchter (`NAH`). Schächte, Kabinen samt
 Inhalt, Maschinenraum, Sims und Sockel sind vorgemalt und werden Punkt auf
 Punkt aufgelegt. Mit den Liften wechselt die **Stimmung** und wird angesagt:
-Abend, Ballnacht ab 15 (Konfetti, Lichterketten), Mitternacht ab 35 (blau
-und dunkel), Morgengrauen ab 60 – das Licht flackert kurz, dann sind die
+Abend, Ballnacht ab Lift 15 (Konfetti, Lichterketten), Mitternacht ab 35 (blau
+und dunkel), Morgengrauen ab 60 – nach Liften, nicht nach Punkten – das Licht flackert kurz, dann sind die
 Bilder neu getönt (`spritesToenen`), statt dass je Bild ein Licht über allem
 läge. Gemessen im Software-Raster (Median je Bild): iPhone hochkant 3,3 ms,
 quer 4,5 ms, iPad 10 ms bei 3,4 Mio. Bildpunkten (auf dem iPad selbst
@@ -3590,15 +3606,16 @@ höchstens 2,2 Mio.).
 Die Gegner fahren als Liftboys aus Licht mit, und die besten Läufe lassen
 sich anschauen: Aufgezeichnet werden der Ort quer und die Höhe (`a`, `b`, in
 Zehnteln) und in `c`, ob er gerade umsteigt, woran er gestürzt ist und wie
-oft es «Bündig!» hiess (Fassung `t1`). Beim Zuschauen stehen die Ketten zur
+oft es «Bündig!» hiess (Fassung `t2`, seit «Bündig» einen Punkt extra gibt;
+Läufe der Fassung `t1` werden nicht mehr abgespielt). Beim Zuschauen stehen die Ketten zur
 Zeit der Aufzeichnung, und er fährt in der Kabine, deren Boden dort ist.
 Sieben Klänge, alle aus vorhandenen: das Summen der Maschinen, der Schritt,
 «Bündig!» (mit der Serie höher), «Knapp!», die neue Stimmung, der Sturz und
 der Fall.
 
 Prüfung 4g52: Der Autopilot nach dem Weg kommt in vier gewürfelten Hotels
-bis 120 Lifte, jedes Mal bündig; wer um neun Zehntel der Luft früher, später
-oder im Wechsel tippt, kommt durch (mit «Knapp!»), um ein Viertel mehr endet
+bis 120 Lifte, jedes Mal bündig (zwei Punkte je Lift); wer um neun Zehntel der Luft früher, später
+oder im Wechsel tippt, kommt durch (mit «Knapp!», ein Punkt je Lift), um ein Viertel mehr endet
 es an der Schwelle oder an der Decke. Wer bei der ersten Kabine umsteigt, die
 nach dem Schritt bündig vorbeikommt, steigt genau dort, wo das nicht die des
 Wegs ist, in eine besetzte (oder ins Dunkel); wer nichts tut, fährt in den

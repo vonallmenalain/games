@@ -13729,7 +13729,8 @@ try {
   // Wechsel), kommt durch; um ein Viertel mehr als die Luft endet es an der
   // Schwelle oder an der Decke. Wer bei der ersten Gelegenheit umsteigt, statt
   // die besetzten Kabinen vorbeiziehen zu lassen, steigt in eine besetzte; wer
-  // nichts tut, fährt in den Maschinenraum.
+  // nichts tut, fährt in den Maschinenraum. Gezählt wird je Lift ein Punkt und
+  // je bündigem Wechsel einer dazu.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.goto(`${BASIS}/liftboy`, { waitUntil: "load" });
@@ -13741,7 +13742,7 @@ try {
       // Ein Lauf: wann(L, k) gibt die Spielzeit des Tipps in Lift k (null: nie).
       const lauf = (max, wann) => {
         K.tippen();
-        for (let n = 0; n < 2000000 && st.phase === "spiel" && st.schritt !== "sturz" && st.punkte < max; n += 1) {
+        for (let n = 0; n < 2000000 && st.phase === "spiel" && st.schritt !== "sturz" && st.k < max; n += 1) {
           if (st.schritt === "fahrt") {
             const L = K.liftBei(st.k);
             const tt = wann(L, st.k);
@@ -13753,7 +13754,7 @@ try {
           }
           K.takt(1 / 240);
         }
-        return { schritt: st.schritt, warum: st.sturz?.warum || "", punkte: st.punkte, buendig: st.buendig, knappe: st.knappe };
+        return { schritt: st.schritt, warum: st.sturz?.warum || "", lifte: st.k, punkte: st.punkte, buendig: st.buendig, knappe: st.knappe };
       };
 
       // 1. Genau nach dem Weg, vier Hotels.
@@ -13814,17 +13815,17 @@ try {
         hoch: Math.max(...hoehen), tief: Math.min(...hoehen),
       };
     });
-    pruefe(befund.genau.every((r) => r.schritt !== "sturz" && r.punkte >= 120 && r.buendig === r.punkte && r.knappe === 0),
-      `Liftboy: Der Autopilot kommt nicht durch jedes Hotel, oder er steigt nicht immer bündig um – ${JSON.stringify(befund.genau)}`);
+    pruefe(befund.genau.every((r) => r.schritt !== "sturz" && r.lifte >= 120 && r.buendig === r.lifte && r.punkte === 2 * r.lifte && r.knappe === 0),
+      `Liftboy: Der Autopilot kommt nicht durch jedes Hotel, oder er steigt nicht immer bündig um (zwei Punkte je Lift) – ${JSON.stringify(befund.genau)}`);
     pruefe(befund.arten.length >= 5 && befund.muss / befund.lifte > 0.2 && befund.muss / befund.lifte < 0.6 && befund.gleich > 0 && befund.einstiegBesetzt === 0,
       `Liftboy: Zu wenige Arten besetzter Kabinen, zu selten (zu oft) warten, nie gleichläufig, oder schon im Einstieg besetzt: ${JSON.stringify({ arten: befund.arten, muss: befund.muss, lifte: befund.lifte, gleich: befund.gleich, einstieg: befund.einstiegBesetzt })}`);
-    pruefe([befund.frueh, befund.spaet, befund.wechsel].every((r) => r.schritt !== "sturz" && r.punkte >= 80 && r.knappe === r.punkte),
+    pruefe([befund.frueh, befund.spaet, befund.wechsel].every((r) => r.schritt !== "sturz" && r.lifte >= 80 && r.knappe === r.lifte && r.buendig === 0 && r.punkte === r.lifte),
       `Liftboy: Wer um neun Zehntel der Luft früher oder später tippt, kommt nicht durch (oder hört nicht «Knapp!»): ${JSON.stringify({ frueh: befund.frueh, spaet: befund.spaet, wechsel: befund.wechsel })}`);
-    pruefe([befund.zuSpaet, befund.zuFrueh].every((r) => r.schritt === "sturz" && /^(stolpern|kopf)$/.test(r.warum) && r.punkte === 7),
+    pruefe([befund.zuSpaet, befund.zuFrueh].every((r) => r.schritt === "sturz" && /^(stolpern|kopf)$/.test(r.warum) && r.lifte === 7 && r.punkte === 14),
       `Liftboy: Ein Viertel über die Luft hinaus endet nicht an der Schwelle oder an der Decke: ${JSON.stringify({ zuSpaet: befund.zuSpaet, zuFrueh: befund.zuFrueh })}`);
-    pruefe(befund.ersterMuss > 0 && befund.sofort.schritt === "sturz" && /^(besetzt|leer)$/.test(befund.sofort.warum) && befund.sofort.punkte === befund.ersterMuss,
+    pruefe(befund.ersterMuss > 0 && befund.sofort.schritt === "sturz" && /^(besetzt|leer)$/.test(befund.sofort.warum) && befund.sofort.lifte === befund.ersterMuss,
       `Liftboy: Wer bei der ersten Gelegenheit umsteigt, steigt nicht in eine besetzte Kabine: ${JSON.stringify({ sofort: befund.sofort, erster: befund.ersterMuss })}`);
-    pruefe(befund.nichts.schritt === "sturz" && befund.nichts.warum === "oben" && befund.nichts.punkte === 0,
+    pruefe(befund.nichts.schritt === "sturz" && befund.nichts.warum === "oben" && befund.nichts.lifte === 0 && befund.nichts.punkte === 0,
       `Liftboy: Wer nichts tut, fährt nicht in den Maschinenraum: ${JSON.stringify(befund.nichts)}`);
     pruefe(befund.fenster[0] >= 200 && befund.fenster.every((e, i) => !i || e < befund.fenster[i - 1] + 5) && befund.fenster[3] <= 90 && befund.fenster[5] >= 35
       && befund.tempo[5] > 2.5 * befund.tempo[0] && befund.hoch < 760 && befund.tief > 30,
@@ -13833,8 +13834,8 @@ try {
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappLiftboy.tippen(performance.now()); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappLiftboy.state.schritt, phase: window.LernappLiftboy.state.phase }));
-    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Lifte/.test(ende.label) && /Neuer Rekord!|In den Maschinenraum gefahren · 0 bündig/.test(ende.text),
-      `Liftboy: Nach dem Sturz steht keine Tafel mit Liften und Grund da: ${JSON.stringify(ende)}`);
+    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Punkte/.test(ende.label) && /^(Neuer Rekord! · |In den Maschinenraum gefahren · )0 Lifte, 0 bündig$/.test(ende.text),
+      `Liftboy: Nach dem Sturz steht keine Tafel mit Punkten, Liften und Grund da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
   {
@@ -13871,9 +13872,9 @@ try {
       const geist = window.__miniGeister?.get(`liftBoy_${kennung}`) || null;
       let d = null;
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
-      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, buendig: st.buendig, warum: st.sturz?.warum || "", kurs: window.LernappLiftboy.kursText(20) };
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), lifte: st.k, punkte: st.punkte, buendig: st.buendig, warum: st.sturz?.warum || "", kurs: window.LernappLiftboy.kursText(20) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && gespielt.punkte === 6 && gespielt.buendig >= 4 && /^(stolpern|kopf|leer|besetzt)$/.test(gespielt.warum),
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.lifte === 6 && gespielt.buendig >= 4 && gespielt.punkte === gespielt.lifte + gespielt.buendig && /^(stolpern|kopf|leer|besetzt)$/.test(gespielt.warum),
       `Liftboy: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/liftboy?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappLiftboy?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -13912,7 +13913,7 @@ try {
     });
     pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.schritt === "sturz" && angeschaut.warum === gespielt.warum && angeschaut.buendig === gespielt.buendig,
       `Liftboy: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut })}`);
-    pruefe(angeschaut.schritte >= gespielt.punkte && angeschaut.sturzTon && angeschaut.vorTafel >= 800 && angeschaut.proben > 60 && angeschaut.daneben <= angeschaut.proben * 0.05,
+    pruefe(angeschaut.schritte >= gespielt.lifte && angeschaut.sturzTon && angeschaut.vorTafel >= 800 && angeschaut.proben > 60 && angeschaut.daneben <= angeschaut.proben * 0.05,
       `Liftboy: Beim Zuschauen fehlen Schritte oder der Sturz vor der Tafel, oder er steht neben seiner Kabine: ${JSON.stringify(angeschaut)}`);
     await kontext.close();
   }
