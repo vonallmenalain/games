@@ -112,7 +112,7 @@
     { id: "soapBubble", titel: "Seifenblase", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.seifenblase", einheit: "Punkte" },
     { id: "pondSkater", titel: "Wasserläufer", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.wasserlaeufer", einheit: "Punkte" },
     { id: "poleSwitch", titel: "Polwechsel", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.polwechsel", einheit: "Meter" },
-    { id: "liftBoy", titel: "Liftboy", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.liftboy", einheit: "Lifte" },
+    { id: "liftBoy", titel: "Liftboy", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.liftboy", einheit: "Punkte" },
     { id: "bellTower", titel: "Glockenstuhl", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.glockenstuhl", einheit: "Glocken" },
     { id: "pufferFish", titel: "Kugelfisch", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kugelfisch", einheit: "Meter" },
     { id: "snowBall", titel: "Schneeball", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.schneeball", einheit: "Meter" },

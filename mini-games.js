@@ -310,7 +310,8 @@
     // Der Liftboy: a quer, b die Höhe (beide in Zehnteln), c ob er gerade umsteigt (das unterste
     // Bit), woran er gestürzt ist (mal 2, Platz in STURZ_ART + 1) und wie oft es «Bündig!» hiess
     // (mal 16) – liftboy.js, ortC. Die Ketten stehen beim Zuschauen zur Zeit der Aufzeichnung.
-    liftBoy: { fassung: "t1" },
+    // Fassung t2: Seit «Bündig» einen Punkt extra gibt, zählen die Punkte anders.
+    liftBoy: { fassung: "t2" },
     // Der Glöckner: a quer, b die Höhe der Hände (beide in Zehnteln), c ob er gerade fliegt (das
     // unterste Bit), woran er gestürzt ist (mal 2, Platz in STURZ_ART + 1) und wie oft er perfekt
     // gegriffen hat (mal 16) – glockenstuhl.js, ortC. Die Glocken schwingen beim Zuschauen zur Zeit
