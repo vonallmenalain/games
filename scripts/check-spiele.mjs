@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -685,7 +685,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -3366,6 +3366,7 @@ try {
     ["/wasserlaeufer", "Wasserläufer", () => window.LernappWasserlaeufer.kursText(60)],
     ["/polwechsel", "Polwechsel", () => window.LernappPolwechsel.kursText(60)],
     ["/liftboy", "Liftboy", () => window.LernappLiftboy.kursText(60)],
+    ["/glockenstuhl", "Glockenstuhl", () => window.LernappGlockenstuhl.kursText(30)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -13858,6 +13859,198 @@ try {
     await kontext.close();
   }
 
+  // --- 4g53. Glockenstuhl: immer zu schaffen, aber nur, wer im Fenster loslässt ------
+  // Ein Autopilot lässt genau dann los, wenn der Weg es vorsieht, um den der
+  // Turm gebaut ist – über vier gewürfelte Türme bis 100 Glocken, jedes Mal
+  // perfekt in der Mitte des Griffs. Auch wer um neun Zehntel der Luft früher
+  // oder später loslässt (oder im Wechsel), greift noch; ein Viertel vor dem
+  // Fenster greift er daneben. Wer nichts tut, dem werden die Hände kalt. Die
+  // Vögel lassen das Fenster frei und treffen, wer zu früh springt.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/glockenstuhl`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappGlockenstuhl?.state?.seile?.length && window.LernappGlockenstuhl.view.cssW > 0, null, { timeout: 8000 });
+    const befund = await seite.evaluate(() => {
+      const K = window.LernappGlockenstuhl;
+      const st = K.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      // Ein Lauf: wann(S, k) gibt die Spielzeit des Loslassens an Seil k (null: nie).
+      const lauf = (max, wann) => {
+        K.tippen();
+        for (let n = 0; n < 4000000 && st.phase === "spiel" && st.haltung !== "sturz" && st.punkte < max; n += 1) {
+          if (st.haltung === "haengt") {
+            const S = K.seilBei(st.k);
+            const tt = wann(S, st.k);
+            if (tt !== null && st.uhr + 1 / 240 >= tt) {
+              if (tt > st.uhr) K.physik(tt - st.uhr);
+              if (st.haltung === "haengt") K.tippen();
+              continue;
+            }
+          }
+          K.physik(1 / 240);
+        }
+        return { haltung: st.haltung, warum: st.sturz?.warum || "", punkte: st.punkte, perfekte: st.perfekte, knappe: st.knappe, uhr: Math.round(st.uhr * 10) / 10 };
+      };
+
+      // 1. Genau nach dem Weg, vier Türme.
+      const genau = [];
+      let voegel = 0;
+      let seile = 0;
+      let vogelFrueh = 0;
+      let vogelImWeg = 0;
+      let vogelBeisst = 0;
+      const arten = new Set();
+      for (let i = 0; i < 4; i += 1) {
+        neu();
+        genau.push(lauf(100, (S) => S.T));
+        st.seile.slice(0, 100).forEach((S) => {
+          seile += 1;
+          if (!S.vogel) return;
+          voegel += 1;
+          arten.add(S.vogel.art);
+          if (S.k + 1 < K.VOGEL_AB) vogelFrueh += 1;
+          const B = st.seile[S.k + 1];
+          for (let t = S.lo; t <= S.T + S.spaet; t += 0.005) if (K.vogelTrifft(S.vogel, S, B, t)) { vogelImWeg += 1; break; }
+          for (let t = S.lo - 0.36; t <= S.lo - 0.1; t += 0.01) if (K.vogelTrifft(S.vogel, S, B, t)) { vogelBeisst += 1; break; }
+        });
+      }
+      // 2. Fast die ganze Luft früher, später, im Wechsel: geht.
+      neu();
+      const frueh = lauf(80, (S) => S.T - 0.9 * (S.T - S.lo));
+      neu();
+      const spaet = lauf(80, (S) => S.T + 0.9 * (S.hi - S.T));
+      neu();
+      const wechsel = lauf(80, (S, k) => (k % 2 ? S.T + 0.9 * (S.hi - S.T) : S.T - 0.9 * (S.T - S.lo)));
+      // 3. Ein Viertel vor dem Fenster: daneben (am vereisten Seil oder ins Leere).
+      //    (Das erste Seil ab dem siebten, wo das nicht zufällig in ein
+      //    früheres Fenster fällt.)
+      neu();
+      K.planBis(30);
+      const vor = (S) => S.lo - 0.25 * (S.T - S.lo) - 0.004;
+      let kFrueh = 7;
+      while (kFrueh < 28 && !K.sprungBei(kFrueh, vor(K.seilBei(kFrueh))).art) kFrueh += 1;
+      const zuFruehArt = K.sprungBei(kFrueh, vor(K.seilBei(kFrueh))).art;
+      const zuFrueh = { ...lauf(80, (S, k) => (k === kFrueh ? vor(S) : S.T)), soll: kFrueh };
+      // 4. Nichts tun: Die Hände werden kalt.
+      neu();
+      const nichts = lauf(80, () => null);
+      // Das Fenster (±e) und der Takt der Glocken über die Seile.
+      neu();
+      K.planBis(90);
+      const zeigen = [0, 4, 10, 20, 40, 80];
+      const fenster = zeigen.map((k) => {
+        const um = st.seile.slice(Math.max(0, k - 3), k + 4);
+        return Math.round((um.reduce((s, S) => s + S.e, 0) / um.length) * 1000);
+      });
+      const takt = zeigen.map((k) => Math.round(((2 * Math.PI) / st.seile[k].w) * 100) / 100);
+      const steigen = st.seile.slice(1, 90).map((S, i) => S.Y - st.seile[i].Y);
+      const melodie = st.seile.slice(0, 46).every((S, i) => S.note === K.MELODIE[i]);
+      return {
+        genau, voegel, seile, vogelFrueh, vogelImWeg, vogelBeisst, arten: [...arten].sort(), frueh, spaet, wechsel, zuFrueh, zuFruehArt, nichts, fenster, takt,
+        steigtMin: Math.min(...steigen), steigtMax: Math.max(...steigen), melodie,
+      };
+    });
+    pruefe(befund.genau.every((r) => r.haltung !== "sturz" && r.punkte >= 100 && r.perfekte === r.punkte && r.knappe === 0),
+      `Glockenstuhl: Der Autopilot kommt nicht durch jeden Turm, oder er greift nicht immer perfekt – ${JSON.stringify(befund.genau)}`);
+    pruefe(befund.voegel / befund.seile > 0.08 && befund.voegel / befund.seile < 0.5 && befund.vogelFrueh === 0 && befund.vogelImWeg === 0 && befund.vogelBeisst === befund.voegel && befund.arten.length === 2,
+      `Glockenstuhl: Zu wenige (zu viele) Vögel, schon im Einstieg, im Fenster, oder sie treffen nicht, wer zu früh springt: ${JSON.stringify({ voegel: befund.voegel, seile: befund.seile, frueh: befund.vogelFrueh, imWeg: befund.vogelImWeg, beisst: befund.vogelBeisst, arten: befund.arten })}`);
+    pruefe([befund.frueh, befund.spaet, befund.wechsel].every((r) => r.haltung !== "sturz" && r.punkte >= 80 && r.knappe >= r.punkte * 0.3),
+      `Glockenstuhl: Wer um neun Zehntel der Luft früher oder später loslässt, kommt nicht durch (oder hört nie «Knapp!»): ${JSON.stringify({ frueh: befund.frueh, spaet: befund.spaet, wechsel: befund.wechsel })}`);
+    pruefe(befund.zuFrueh.haltung === "sturz" && /^(hoch|tief|taube|eule)$/.test(befund.zuFrueh.warum) && befund.zuFrueh.punkte === befund.zuFrueh.soll && befund.zuFrueh.soll <= 9 && befund.zuFruehArt === befund.zuFrueh.warum,
+      `Glockenstuhl: Ein Viertel vor dem Fenster greift er nicht daneben: ${JSON.stringify({ zuFrueh: befund.zuFrueh, art: befund.zuFruehArt })}`);
+    pruefe(befund.nichts.haltung === "sturz" && befund.nichts.warum === "lange" && befund.nichts.punkte === 0 && befund.nichts.uhr < 4,
+      `Glockenstuhl: Wer nichts tut, dem werden nicht bald die Hände kalt: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.fenster[0] >= 180 && befund.fenster.every((e, i) => !i || e < befund.fenster[i - 1] + 8) && befund.fenster[3] <= 100 && befund.fenster[5] >= 25
+      && befund.takt[5] < 0.65 * befund.takt[0] && befund.steigtMin >= 28 && befund.steigtMax <= 112 && befund.melodie,
+      `Glockenstuhl: Das Fenster wird nicht von gut 180 ms an enger (nie unter 25 ms), die Glocken nicht schneller, die Seile steigen falsch, oder die Glocken spielen nicht «Stille Nacht»: ${JSON.stringify({ fenster: befund.fenster, takt: befund.takt, min: befund.steigtMin, max: befund.steigtMax, melodie: befund.melodie })}`);
+    // Nach dem Sturz steht die Tafel da – in Echtzeit: Er hängt zu lange.
+    await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappGlockenstuhl.tippen(performance.now()); });
+    await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
+    const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", haltung: window.LernappGlockenstuhl.state.haltung, phase: window.LernappGlockenstuhl.state.phase }));
+    pruefe(ende.haltung === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Glocken/.test(ende.label) && /Neuer Rekord!|Zu lange gehangen · 0 perfekt/.test(ende.text),
+      `Glockenstuhl: Nach dem Sturz steht keine Tafel mit Glocken und Grund da: ${JSON.stringify(ende)}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Er wird mit der Saat seines Turms
+    // aufgezeichnet, und wer ihn anschaut, sieht denselben Turm, die Glocken
+    // zur selben Zeit, dieselben Glocken angeschlagen und am Schluss den
+    // Sturz – dann die Tafel.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__glockenstuhl")) return;
+      sessionStorage.setItem("__glockenstuhl", "1");
+      localStorage.setItem("mini.name", "Reto");
+    });
+    await seite.goto(`${BASIS}/glockenstuhl`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappGlockenstuhl?.state?.seile?.length && window.LernappGlockenstuhl.view.cssW > 0, null, { timeout: 8000 });
+    // In Echtzeit: Sechs Sprünge nach dem Weg, beim siebten klar zu früh.
+    await seite.evaluate(() => {
+      const K = window.LernappGlockenstuhl;
+      const st = K.state;
+      K.tippen(performance.now());
+      const tick = () => {
+        if (st.phase !== "spiel" || st.haltung === "sturz") return;
+        requestAnimationFrame(tick);
+        if (st.haltung !== "haengt") return;
+        const S = K.seilBei(st.k);
+        if (st.k < 6 ? st.uhr >= S.T - 0.004 : st.uhr >= S.lo - 0.35 * (S.T - S.lo) && st.uhr > S.tin + 0.15) K.tippen(performance.now());
+      };
+      requestAnimationFrame(tick);
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 40000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("bellTower_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappGlockenstuhl.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`bellTower_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, perfekte: st.perfekte, warum: st.sturz?.warum || "", kurs: window.LernappGlockenstuhl.kursText(16) };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && gespielt.punkte === 6 && gespielt.perfekte >= 4 && /^(hoch|tief|taube|eule)$/.test(gespielt.warum),
+      `Glockenstuhl: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/glockenstuhl?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappGlockenstuhl?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappGlockenstuhl.kursText(16));
+    pruefe(kurs === gespielt.kurs && kurs.length > 300, `Glockenstuhl: Beim Zuschauen entsteht ein anderer Turm:\n  gespielt ${gespielt.kurs}\n  angeschaut ${kurs}`);
+    // Beim Zuschauen hängt er immer am Griff seines Seils, solange er nicht
+    // fliegt – die Glocken schwingen zur Zeit der Aufzeichnung.
+    await seite.evaluate(() => {
+      window.__schau = { sturz: 0, tafel: 0, daneben: 0, proben: 0 };
+      const K = window.LernappGlockenstuhl;
+      const st = K.state;
+      const f = () => {
+        if (st.phase === "zuschauen" && st.haltung === "haengt" && st.uhr > 0.2 && st.schauOrt) {
+          const S = K.seilBei(st.k);
+          window.__schau.proben += 1;
+          if (Math.abs(K.seilY(S, st.uhr) - st.schauOrt.y) > 3 || Math.abs(S.x - st.schauOrt.x) > 1) window.__schau.daneben += 1;
+        }
+        if (!window.__schau.sturz && st.haltung === "sturz") window.__schau.sturz = performance.now();
+        if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    // Beim Zuschauen springt niemand.
+    await seite.mouse.click(210, 500);
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 40000 }).catch(() => {});
+    const angeschaut = await seite.evaluate(() => {
+      const st = window.LernappGlockenstuhl.state;
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        phase: st.phase, haltung: st.haltung, punkte: st.punkte, perfekte: st.perfekte, warum: st.sturz?.warum || "", tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        glocken: toene.filter((t) => t === "glockenstuhl.glocke").length, spruenge: toene.filter((t) => t === "glockenstuhl.sprung").length, sturzTon: toene.includes("glockenstuhl.sturz"),
+        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.sturz), daneben: window.__schau.daneben, proben: window.__schau.proben,
+      };
+    });
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.haltung === "sturz" && angeschaut.warum === gespielt.warum && angeschaut.perfekte === gespielt.perfekte,
+      `Glockenstuhl: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut })}`);
+    pruefe(angeschaut.glocken >= gespielt.punkte && angeschaut.spruenge >= gespielt.punkte && angeschaut.sturzTon && angeschaut.vorTafel >= 800 && angeschaut.proben > 60 && angeschaut.daneben <= angeschaut.proben * 0.05,
+      `Glockenstuhl: Beim Zuschauen fehlen Glocken, Sprünge oder der Sturz vor der Tafel, oder er hängt neben seinem Griff: ${JSON.stringify(angeschaut)}`);
+    await kontext.close();
+  }
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.
@@ -14090,7 +14283,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 49 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 50 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 2
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["T1", "T2", "T3", "T4", "T5"]),
@@ -14098,7 +14291,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /50/.test(umgeteilt.titel[0] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /51/.test(umgeteilt.titel[0] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
 
     // Unter den Tiers: «2 Spieler» mit Viererreihe, ohne Bestenliste. Der
@@ -14149,7 +14342,7 @@ try {
     await form.locator("button", { hasText: "Alle abwählen" }).click();
     await form.locator("button", { hasText: /^Tier 1$/ }).click();
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["balloonRide", "batEcho", "beeFlight", "bridgeBuilder", "chimneySweep", "cliffFlight", "craneHarbor", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fishPond", "flagCommand", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "ridgeRun", "roofRun", "ropeWalk", "skiSlalom", "skyDive", "soapBubble", "speedClimb", "stampMill", "stoneSkip", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chimneySweep", "cliffFlight", "craneHarbor", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fishPond", "flagCommand", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "ridgeRun", "roofRun", "ropeWalk", "skiSlalom", "skyDive", "soapBubble", "speedClimb", "stampMill", "stoneSkip", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
@@ -16071,7 +16264,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 316, `klang.js kennt nicht alle 316 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 324, `klang.js kennt nicht alle 324 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

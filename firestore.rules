@@ -108,6 +108,7 @@ service cloud.firestore {
         "pondSkater",
         "poleSwitch",
         "liftBoy",
+        "bellTower",
       ];
     }
 
