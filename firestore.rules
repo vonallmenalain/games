@@ -110,6 +110,7 @@ service cloud.firestore {
         "liftBoy",
         "bellTower",
         "pufferFish",
+        "snowBall",
       ];
     }
 

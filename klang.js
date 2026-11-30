@@ -389,6 +389,16 @@
     "kugelfisch.schnapp": { s: "krach" },
     "kugelfisch.stimmung": { s: "harfe-lang" },
     "kugelfisch.sturz": { s: "rip" },
+    "schneeball.rollen": { s: "a-schnee", schleife: true },
+    "schneeball.lawine": { s: "a-grollen", schleife: true },
+    "schneeball.stoss": { s: "atem" },
+    "schneeball.knapp": { s: "whomp-weich" },
+    "schneeball.zerfall": { s: "schnee-sturz" },
+    "schneeball.platsch": { s: "plitsch" },
+    "schneeball.stimmung": { s: "harfe-lang" },
+    "schneeball.ansage": { s: "pling" },
+    "schneeball.steil": { s: "zisch" },
+    "schneeball.bruecke": { s: "holzblock" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -409,7 +419,7 @@
     chimneySweep: "kaminfeger", roofRun: "dachlaeufer", stampMill: "stampfwerk",
     beeFlight: "bienenflug", marsRover: "marsrover", mirrorLake: "spiegelsee",
     soapBubble: "seifenblase", pondSkater: "wasserlaeufer", poleSwitch: "polwechsel",
-    liftBoy: "liftboy", bellTower: "glockenstuhl", pufferFish: "kugelfisch",
+    liftBoy: "liftboy", bellTower: "glockenstuhl", pufferFish: "kugelfisch", snowBall: "schneeball",
   };
 
   // ---------------------------------------------------------------------------
