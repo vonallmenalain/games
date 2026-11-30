@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-11-30-4";
+export const FASSUNG = "2026-11-30-5";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -236,7 +236,7 @@ export const SPIELE = [
   {
     seite: "steinhuepfer", spiel: "stoneSkip", page: "skip", js: "steinhuepfer.js",
     titel: "Steinhüpfer", buehne: { id: "sh-stage", klasse: "cm-stage sh-stage" },
-    text: "Steinhüpfer: Tippe genau, wenn der Stein sein Spiegelbild trifft – so hüpft er über den stillen Bergsee, Hüpfer um Hüpfer schneller. Wie viele Meter schaffst du?",
+    text: "Steinhüpfer: Drücken, wenn der Stein aufsetzt, halten, so weit er springen soll – über Seerosen, Treibholz, Enten und Boote auf dem stillen Bergsee. Wie viele Meter schaffst du?",
     baut: "der Bergsee bei Tagesanbruch mit dem Stein",
   },
   {
