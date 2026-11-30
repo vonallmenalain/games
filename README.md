@@ -3889,136 +3889,157 @@ Riff, den Fisch nie im Fels und dieselbe Zahl.
 
 ### Schneeball (November 2026)
 
-**Schneeball** (`schneeball.js`, `snowBall`) – ein verschneiter Hang über
-einem Bergdorf, am Nachmittag, von oben gesehen. Oben liegt ein Schneeball,
-und der Hang zieht ihn hinunter. Ein Geschwister der Seifenblase: Man
-berührt ihn nie. **Ein Tipp irgendwo aufs Bild stösst den Schneeball vom
-Finger weg** – umso stärker, je näher man tippt (`stossBei`: dicht am Rand
-240 cm/s, 40 cm weiter halb so viel, ab 290 cm vom Rand nichts). Links von
-ihm getippt rollt er nach rechts, hinter ihm schneller, vor ihm getippt
-bremst er. Wer ihn selbst trifft (näher als 0,85 seines Halbmessers an der
-Mitte), zerdrückt ihn; wer an etwas stösst, dem zerfällt er. Gezählt werden
-die Meter.
+**Schneeball** (`schneeball.js`, `snowBall`, Fassung `t2`) – ein verschneiter
+Hang über einem Bergdorf, am Nachmittag, von oben gesehen. Oben liegt ein
+Schneeball, und der Hang zieht ihn hinunter. Umgebaut am 30. November 2026
+nach der Rückmeldung des Nutzers: statt des Stosses vom Finger weg (Fassung
+`t1`, ein Geschwister der Seifenblase) **nur noch links und rechts lenken wie
+beim Slalom** – und dafür viel mehr, was ihn vom Slalom unterscheidet. Die
+Bestenliste zählt nach den alten Regeln (Meter); der Admin leert sie beim
+Veröffentlichen.
 
-**Das Eigene: Er wächst.** Mit jedem Meter nimmt er Schnee auf
-(`radiusBei`): 22 cm Halbmesser am Start, 34 nach 50 m, 50 nach 150 m, 60
-nach 300 m, nie über 66. Grösser heisst schwerer (`masseBei`, linear im
-Halbmesser): Derselbe Tipp schiebt ihn weniger, und quer behält er seinen
-Schwung länger (`tauQBei`: ein Stoss klingt am Start in 1,1 s auf ein
-Drittel ab, beim grossen Ball erst in 2,3 s) – man muss ihn auch wieder
-abfangen. Die Lücken zwischen Tannen, Zäunen und Häusern werden für ihn
-enger, sichtbar mit jedem Meter.
+**Die Lenkung** (`physik`): Wer die linke Hälfte hält, dreht ihn nach links,
+die rechte nach rechts (am Rechner Pfeiltasten oder A/D); liegen zwei Finger
+auf, gilt der zuletzt gesetzte. Unten stehen die zwei Knöpfe wie beim Slalom.
+Gedreht wird mit `OMEGA0` (2,1 Radiant in der Sekunde, ein grosser Ball
+träger: mal (R0 / r) hoch 0,45), bis `PHI_MAX` (1,2 Radiant) aus der
+Fallinie. **Anders als der Skifahrer behält der Ball seine Richtung nicht:
+Ohne Finger rollt er von selbst zurück in die Fallinie** (`TAU_RUECK`, eine
+halbe Sekunde) – dort ist er am schnellsten. Das Tempo folgt dem Hang mal cos
+des Winkels (quer rollt er langsam, `TAU_V`), und jede Kurve aus der Fallinie
+hinaus kostet ihn ein Fünftel seines Tempos je Radiant (`DREH_BREMS`; zurück
+in die Fallinie kostet nichts). Wer gerade hinunterrollt, wird schnell; wer
+dauernd hart kurvt, wird langsam, und die Lawine, die dem Zeitplan folgt,
+holt ihn ein.
 
-**Die Physik** (`physik`): Längs zieht ihn der Hang zu dessen Tempo
-(`vNatBei`, in 1,5 s), und der Hang trägt ihn 1,18-mal so schnell wie den
-Zeitplan (`vRef`: 180 cm/s am Start, gegen 560). Quer bremst nur der Schnee.
-**Hinter ihm folgt eine Lawine** dem Zeitplan (`lawineY`, anfangs gut sechs
-Meter dahinter, bald zweieinhalb): Wer zu viel bremst oder zurückstösst, den
-holt sie ein. Hochkant liegt der Ball in der Mitte des Bilds – man sieht sie
-kommen; ist sie noch darüber, kündigt sie sich als Pulverdunst am oberen
-Rand an, das Bild bebt und das Grollen wird lauter.
+**Die Grösse ist die Entscheidung.** Der Ball beginnt mit 20 cm Halbmesser,
+nimmt beim Rollen ein wenig Schnee auf (`WACHS`, 0,08 cm je Meter), und jeder
+**Schneehaufen**, durch den er rollt, macht ihn sichtlich grösser (+5 cm,
+`HAUFEN_R`; die Haufen glitzern und leuchten kalt). Die Grösse hat Stufen, am
+Ball als Schild zu sehen: ×1 unter 30 cm, ×2 ab 30, ×3 ab 42, ×4 ab 54 (bis
+64 cm, `STUFEN`).
 
-**Der Hang** entsteht aus dem Zufall und hängt nur an der Saat, die Runde nur
-an Spielzeit, Saat und den Tipps (Zeit und Ort in der Welt). Je Abschnitt
-zieht er alle Zahlen auf einmal (`wegWeiter`) – so ist die Welt dieselbe, wie
-weit voraus auch gebaut wird. Zuerst der **Weg**: Abschnitt um Abschnitt (im
-Plan je 2,4 s) ein weicher Schwung von einer Seite zur anderen, so weit und
-so eng, wie ein Ball dieser Grösse bei diesem Tempo noch zu lenken ist (quer
-höchstens 200 cm/s, umgelenkt höchstens 260 cm/s², beides durch die Masse).
-Dann um ihn herum, was steht (`hindernisseBauen`): Um den Weg bleibt ein
-Schlauch aus Ball und **Luft** frei (`schlauchFrei`, `luftBei`: je Seite
-150 cm am Start, 100 nach 10 s, 58 nach 20 s, 24 nach 40 s, nie unter 10).
-Drei Sorten je Abschnitt:
+| Grösser heisst … | |
+|---|---|
+| mehr Punkte | jeder Meter zählt so viel wie die Stufe |
+| plattwalzen | Zäune und Schneemänner ab ×2, Schlitten und Holzstapel ab ×3 (`HART`; an jedem steht ein Schild mit der Stufe, golden, sobald sie reicht); +3 Punkte mal Stufe |
+| etwas schneller | der Hang trägt ihn mal (r / R0) hoch 0,12 |
+| träger | er dreht langsamer |
+| enger | der Platz um den Weg ist für einen Ball im Plan gebaut (`rRef`: 22 bis 34 cm) – wer mehr sammelt, hat es enger |
+| nicht durch jeden Torbogen | ein Bogen trägt «max ×2» oder «max ×3» |
 
-- **Riegel** – steht dort, wo der Weg herkam: Wer geradeaus rollt, trifft
-  ihn. Nach dem Einstieg in jedem Schwung, der weit genug ist.
-- **Zange** – knapp aussen hinter der Kurve: Wer zu weit hinüberschiesst,
-  trifft sie. Anfangs an vier von zehn Abschnitten, später an neun.
-- **Füllung** – gern nahe am Weg, mit der Zeit dichter (5 bis 13 je fünf
-  Meter Hang).
+**Kleiner wird er** in der Sonne (am Nachmittag) und auf gesalzenem Grund
+(abends: gesalzene Plätze und quer über den Hang die gesalzene Strasse) – 30
+cm Halbmesser in der Sekunde (`SCHMELZ`). Die Sonnenflecken liegen am Weg;
+wer sie meidet, kurvt; die Strasse quert den ganzen Hang, dort hilft nur,
+schnell hinüberzukommen.
 
-Was steht, kommt nach der Gegend: auf der Alp Tannen, Felsen, Zäune,
-Heustadel; im Wald über dem Dorf (ab 90 m) dichte Tannen, Holzstapel; im
-Dorf (ab 170 m) Chalets, Brunnen, Laternen, Schlitten, Schneemänner.
-Hinter dem Waldrand (`randBei`, weich wogend) ist kein Durchkommen. Die
-ersten zwei Abschnitte sind der **Einstieg**: geradeaus, nichts in der Nähe
-des Wegs. Jeder achte Abschnitt ist besonders, im festen Wechsel und einen
-Abschnitt vorher angesagt: der 8., 24., 40. ein **Bach** quer über den Hang
-mit einer Brücke, innen so breit wie der Ball plus die Luft (Wasser und
-Geländer sind Formen wie alle anderen); der 16., 32., 48. ein **Steilhang**,
-der ihn 1,4-mal so schnell trägt – mit mehr Luft und halb so weiten
-Schwüngen. Wer an etwas um weniger als 12 cm vorbeirollt, bekommt
-«Haarscharf!» (in Folge «Haarscharf ×3»).
+**Was der Hang noch bringt:**
 
-Nachgebildete Spieler (der Autopilot `pilot`: 0,15 s Verzug, höchstens alle
-0,22 s ein Tipp, nicht näher als 40 cm am Rand des Balls, die Tipp-Orte
-normalverteilt gestreut, je 20 Läufe; hochkant auf dem iPhone sind 10 cm
-gut 6 Bildpunkte):
+| Element | Was es tut |
+|---|---|
+| Schanze | Über die Kante fliegt er geradeaus weiter, wie er kam: in der Luft lenkt er nicht und trifft nichts als den Waldrand. Flugzeit 0,0016 s je cm/s, 0,32 bis 0,72 s (`luftDauer`). Gerade gelandet (unter 0,17 Radiant aus der Fallinie) gibt +5 Punkte mal Stufe, schief kostet Tempo. Hinter jeder Schanze bleibt der Weg gerade und die Flugbahn frei (`state.frei`). |
+| Torbogen | Eine Mauer quer über den Hang, darin ein Bogen; durch passt nur, wer höchstens die Stufe auf dem Schild hat (sonst «Zu gross für den Torbogen»). Davor liegt auf dem Weg die Sonne oder ein gesalzener Platz, lang genug, dass auch der grösste Ball darin klein genug schmilzt; wer schon klein genug ist, rollt daneben vorbei und behält seine Grösse. Das Schild leuchtet rot, solange er zu gross ist. |
+| Eis | Ein zugefrorener Weiher auf dem geraden Weg: Dort lenkt er nicht und bremst kaum. Wer schräg drauf kommt, gleitet schräg weiter – gleich dahinter stehen links und rechts Felsen. |
+| Plattwalzen | Was ein Schild trägt, walzt er ab dessen Stufe platt; darunter zerfällt er daran. |
 
-| Streuung | Median Zeit | Meter |
+**Die Abschnitte** (`wegWeiter`): Ein Abschnitt dauert im Plan 2,4 s. Der Weg
+schwingt in einer halben Kosinuswelle hinüber – nie steiler aus der Fallinie
+als `PHI_PLAN` (0,5, später 0,9 Radiant), nie enger, als 85 % der Lenkung bei
+dem Tempo hergeben, das der Hang dem Ball dort gibt (`DREH_PLAN`). Die ersten
+drei sind der **Einstieg**: gerade, nichts am Weg, drei Schneehaufen auf dem
+Weg, einer daneben, und im dritten die erste kleine Schanze. Auch die zwei
+Schwünge danach sind noch frei von Riegel und Zange und nur dünn besetzt –
+erst nach gut zwölf Sekunden steht der erste Riegel. Danach:
+
+| Art | Wann | |
 |---|---|---|
-| ohne | 77 s | 286 |
-| ±10 cm | 76 s | 285 |
-| ±15 cm | 75 s | 274 |
-| ±22 cm | 53 s | 173 |
-| ±30 cm | 19 s | 47 |
-| ±40 cm | 9 s | 19 |
-| ±50 cm | 7 s | 13 |
+| hang | sonst | ein Schwung, mit Riegel (wer geradeaus rollt, trifft ihn), Zange und Füllung, manchmal mit Schanze am Anfang, Sonne oder Strasse und Haufen |
+| tor | ab dem 10., in jedem vierten Schwung, nie zweimal hintereinander | geradeaus durch einen Torbogen |
+| eis | ab dem 13., selten | geradeaus über das Eis |
+| schanze | der 8., 32., 56. … | eine grosse Schanze (mit Fahnen) und gleich dahinter ein Bach ohne Brücke – so breit, dass ihn überspringt, wer mit zwei Dritteln des Tempos kommt, das der Hang dort gibt |
+| bach | der 16., 40. … | ein Bach quer über den Hang, eine Brücke für jeden Ball |
+| steil | der 24., 48. … | der Hang trägt ihn 1,4-mal so schnell |
 
-Wer grob tippt, trifft bald den Ball selbst; wer genau tippt, kommt weit –
-bis der Ball so schwer und so schnell ist, dass ihn auch der genaue nur noch
-mit Mühe lenkt (gut 75 s). Der Autopilot ohne Verzug und ohne Abstand kommt
-über 110 s. Was die Nachbildung nicht kennt – den Weg, den nur sie kennt,
-eine Kurve zu spät gesehen –, macht es für Menschen schwerer.
+Die besonderen werden einen Abschnitt vorher angesagt («Grosse Schanze
+voraus – gerade drauf, mit Tempo über den Bach», «Torbogen voraus: max ×2 –
+zu gross? In der Sonne schmilzt er», «Eis voraus»), ebenso beim ersten Mal
+die Schanze, die Sonne und jede neue Stufe («×2 – jeder Meter zählt doppelt:
+Zäune und Schneemänner walzt er jetzt platt»). Mit der Strecke wird es
+schwerer: Die Luft um den Weg sinkt von 170 cm (ab 4 s) gegen 8 cm (`luftBei`:
+nach 20 s gut 45), der Zeitplan wird schneller (`V_ZEIT` 42 s), die Schwünge
+werden steiler und die Füllung dichter und näher am Weg. Die Lawine folgt
+dem Plan erst gut sieben Meter, später knapp drei Meter dahinter.
 
-**Sicht**: Voraus sieht man auf jedem Gerät 6,5 m (`VORNE`), quer
-mindestens 3 m je Seite, zurück mindestens 1,7 m (`messen`); der Ball liegt
-so, dass die 6,5 m genau bis an den unteren Rand reichen. Hochkant bleibt
-dahinter viel Hang, quer liegt er weit oben.
+**Punkte** (`physik`): Jeder Meter den Hang hinunter zählt so viel, wie die
+Stufe gerade sagt (`state.roh`), dazu die Boni fürs Plattwalzen und für
+gerade Landungen (`state.bonus`). Die Tafel nennt die Punkte, darunter, woran
+er zerfiel, die Meter, die höchste Stufe, die Sprünge, was plattgewalzt ist
+und wie oft es haarscharf war – etwa «An einem Felsen zerschellt · 211 m ·
+bis ×3 · 6 Sprünge · 2 platt».
 
-**Das Bild**: Die Sonne steht tief im Westen, alles wirft lange Schatten nach
-rechts unten (`SONNE`). Mit dem Weg wird es Abend, und jede Stimmung wird
-angesagt: Nachmittag, **Alpenglühen** ab 50 m (rosa Schnee, violette
-Schatten), Blaue Stunde ab 110 m (die Laternen und Fenster gehen an, Flocken
-fallen), Sternennacht ab 180 m. Tannen von oben mit Schnee in Streifen auf
-den Ästen, Felsen mit Schneekappe, Heustadel und Chalets mit verschneitem
-Dach, Wächten, Eiszapfen, einem Stück Holzwand davor (mit Fensterläden,
-Licht und Kranz) und Rauch aus dem Kamin, Dorfbrunnen mit Eis, Schneemänner,
-Hasenspuren, im Steilhang Rillen. Der Ball rollt sichtbar ab (eine Textur
-aus Klumpen, die mit ihm wandert, darüber Licht und Rundung, nachts in der
-Farbe des Schnees), staucht sich bei jedem Stoss, spritzt Schnee zur Seite
-und zieht eine Rinne, die mit ihm breiter wird. Die Lawine ist eine Wand aus
-wälzenden Pulverwolken. Beim ersten Start formt sich der Ball erst.
+Nachgebildete Spieler: Sie wollen, was der Autopilot will (`pilot`), alle
+Zehntelsekunde neu, aber jede neue Absicht kommt um eine einmal je Absicht
+gewürfelte Zeit zu spät an; je 16 Hänge:
 
-Was steht, ist einmal gemalt und wird nur noch aufgelegt (`sprite`, je Art,
-Grösse und Stimmung), der Schnee ist eine Kachel je Stimmung (`kachel`, im
-Übergang zwei übereinander); was die Lawine schon zudeckt, wird nicht
-gemalt. Gemessen mit Rastern auf dem Prozessor (Median je Bild): iPhone
-hochkant und quer gut 5 ms, iPad (2,2 Mio. Bildpunkte) 4 bis 8 ms; die
-Schwankung zwischen Messungen ist gross.
+| Streuung | Median Zeit | Median Punkte |
+|---|---|---|
+| 250 ms | 22 s | 137 |
+| 150 ms | 31 s | 205 |
+| 100 ms | 38 s | 212 |
+| 50 ms | 69 s | 441 |
+| 20 ms | 83 s | 523 |
 
-Die Gegner rollen als Schneebälle aus Licht mit (mit «+3 m» oder «−2 m»),
-und die besten Läufe lassen sich anschauen: Aufgezeichnet werden der Ort
-(`a` quer in Halben, `b` den Hang hinunter in cm) und in `c` die Stösse – wie
-viele (mal 1024), aus welcher Richtung der letzte kam (32 Stufen) und wie
-weit vom Rand der Finger war (in 9 cm) –, am Schluss negativ, woran er
-zerfallen ist (Fassung `t1`). Beim Zuschauen entsteht derselbe Hang, und
-jeder Stoss erscheint dort, wo der Finger war. Zehn Klänge, alle aus
-vorhandenen: das Rollen (lauter, je schneller), das Grollen der Lawine
-(lauter, je näher), der Stoss, Haarscharf, das Zerfallen, ein Platsch im
-Bach, die neue Stimmung, die Ansage, der Steilhang und die Brücke.
+Der genaue Autopilot (`pilotGenau`, er probiert jeden Griff eine
+Zehntelsekunde lang aus) kommt meist über 90 s; wo er zerfällt, war er meist
+grösser als der Ball im Plan. Weil die Nachbildung den Weg kennt, den ein
+Mensch erst lesen muss, ist der Einstieg grosszügig gestimmt: Auch mit 250 ms
+Streuung kommt man im Median gut 20 s weit, kaum jemand stürzt vor 15 s.
 
-Prüfung 4g55: Der Autopilot kommt über vier gewürfelte Hänge 90 Sekunden
-weit, und der Ball wächst dabei auf über einen Meter; im Einstieg steht
-nichts am Weg; der 8., 16., 24. und 32. Abschnitt sind Bach, Steilhang,
-Bach, Steilhang und werden angesagt; nachgebildete Spieler mit ±15 cm kommen
-im Median über 30 s, mit ±50 cm nicht; wer nichts tut, rollt nach 3 bis 14
-Sekunden in einen Riegel, wer nur von hinten stösst, bald auch, wer nur
-bremst, den holt die Lawine, wer den Ball trifft, zerdrückt ihn; er wächst,
-ein Stoss wirkt mit der Grösse schwächer, die Luft wird enger, der Plan
-schneller; die Tafel zeigt Meter, Grund und Grösse. Ein angeschauter Lauf
-(Fassung `t1`) zeigt denselben Hang, dieselben Stösse, dieselben Meter und
-dasselbe Zerfallen, und der Ball steckt dabei nie in einem Hindernis.
+**Das Bild**: Haufen, Schanzen (die kleine mit rot-weissen Stangen, die
+grosse mit Holz an den Seiten und Schweizer Fahnen), Sonnenflecken mit
+glitzernden Tropfen, gesalzene Plätze und Strassen mit Salzkörnern und
+Pflugwällen, das Eis mit spiegelnden Streifen und Rissen, die Mauer aus
+Feldsteinen mit Bogen, Pfeilern und Schild, was plattgewalzt ist (Bretter,
+Klumpen, ein Hut im Schnee). In der Luft wird der Ball grösser und sein
+Schatten löst sich von ihm; die Spur setzt aus. Behoben: Die Zäune lagen im
+Bild schief und zu kurz – ihre Enden hiessen wie der Rahmen (`x1`, `y1`) und
+wurden von ihm überschrieben; der Zusammenstoss stimmte schon immer. Gemessen mit Rastern auf dem
+Prozessor (Median je Bild, Mitte aus 60 Bildern nach 20, 45 und 80 s):
+iPhone hochkant und quer 4,5 bis 6 ms; ein iPad-Bildschirm mit 2,7 Mio.
+Bildpunkten 15 bis 19 ms – so viel wie der alte Schneeball im selben Lauf
+(15 bis 25 ms); auf dem echten iPad malt er mit höchstens 2,2 Mio.
+
+Die Gegner rollen als Schneebälle aus Licht mit, so gross, wie sie waren
+(mit «+3 m» oder «−2 m»), und die besten Läufe lassen sich anschauen:
+Aufgezeichnet werden der Ort (`a` quer in Halben, `b` den Hang hinunter in
+cm) und in `c` der Halbmesser mal 8, der Finger (0 links, 1 keiner, 2
+rechts, mal 2) und ob er fliegt (`inC`, `ausC`) – am Schluss negativ, woran
+er zerfiel (Fassung `t2`; Läufe aus `t1` werden nicht mehr abgespielt).
+Beim Zuschauen entsteht derselbe Hang, er hat die Grösse von damals, springt,
+sammelt und walzt platt wie damals. Fünfzehn Klänge, alle aus vorhandenen:
+das Rollen (lauter, je schneller; auf dem Eis singen statt seiner die
+Kufen), das Grollen der Lawine, der Haufen, Plattwalzen, Absprung, Landung,
+das Zischen beim Schmelzen, Haarscharf, das Zerfallen, ein Platsch im Bach,
+die neue Stimmung, die Ansage, der Steilhang und die Brücke.
+
+Prüfung 4g55: Der genaue Autopilot kommt auf vier festen Hängen 60 Sekunden
+weit, sammelt mindestens drei Haufen, springt dreimal, landet gerade und
+erreicht ×2; die Punkte sind genau Meter mal Stufe plus Boni; es gibt alle
+Hindernisse, Sonne, Eis, Salz oder Strasse, Torbögen mit ×2 oder ×3, kleine
+und grosse Schanzen; im Einstieg steht nichts am Weg, aber es liegen Haufen
+darauf; jeder achte Abschnitt ist im Wechsel Schanze, Bach, Steilhang und
+wird angesagt; Spieler mit 20 ms Streuung kommen im Median über 45 s und
+klar weiter als solche mit 150 ms (höchstens 45 s); wer nichts tut, rollt
+nach 5 bis 22 Sekunden in etwas hinein; wer dauernd hart hin und her kurvt,
+kommt keine 40 Sekunden weit; ein grosser Ball walzt einen Schneemann platt
+(+6), ein kleiner zerfällt daran; ein zu grosser Ball stösst an den Bogen,
+ein kleiner kommt durch; die Sonne lässt ihn schmelzen, auf dem Eis lenkt er
+nicht, ein Haufen macht ihn grösser; ein Meter mit ×2 zählt zwei; die Tafel
+zeigt Punkte, Grund, Meter und Stufe; die Hälften lenken wie die Knöpfe. Ein
+angeschauter Lauf (Fassung `t2`) zeigt denselben Hang, denselben Sprung,
+dieselbe Grösse, dieselben Punkte und dasselbe Zerfallen, und der Ball
+steckt dabei nie in einem Hindernis.
 
 ### Fallschirm: zwei Momente (November 2026)
 

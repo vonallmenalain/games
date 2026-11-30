@@ -14291,15 +14291,18 @@ try {
     await kontext.close();
   }
 
-  // --- 4g55. Schneeball: immer zu schaffen, aber nur, wer ihn lenkt ----------------
-  // Ein Autopilot tippt neben den Ball, wohin der Weg es verlangt, um den der
-  // Hang gebaut ist – über vier gewürfelte Hänge 90 Sekunden lang. Nachgebildete
-  // Spieler, die ihre Tipps streuen und nicht zu nah an den Ball tippen: ±15 cm
-  // kommen weit, ±50 cm nicht. Wer nichts tut, rollt in den ersten Riegel; wer
-  // nur von hinten stösst, auch; wer nur bremst, den holt die Lawine; wer den
-  // Ball trifft, zerdrückt ihn. Er wächst, wird träger, die Luft wird enger,
-  // und jeder achte Abschnitt ist ein Bach mit Brücke oder ein Steilhang –
-  // vorher angesagt.
+  // --- 4g55. Schneeball: lenken, sammeln, springen – und immer zu schaffen ------
+  // Gelenkt wird mit zwei Hälften wie beim Slalom; ohne Finger rollt er zurück
+  // in die Fallinie. Ein genauer Autopilot folgt auf vier festen Hängen dem
+  // Weg, um den sie gebaut sind, und kommt 60 Sekunden weit; er sammelt
+  // Schnee, springt und landet gerade. Nachgebildete Spieler, deren Griffe
+  // um 20 ms streuen, kommen klar weiter als solche mit 150 ms. Wer nichts
+  // tut, rollt bald in etwas hinein. Ein Schneehaufen macht ihn grösser, die
+  // Sonne kleiner, auf dem Eis lenkt er nicht, ein grosser Ball walzt einen
+  // Schneemann platt, ein kleiner zerfällt daran, durch einen Torbogen passt
+  // nur, wer klein genug ist. Jeder Meter zählt so viel wie die Stufe, und
+  // jeder achte Abschnitt ist im Wechsel eine grosse Schanze, ein Bach mit
+  // Brücke oder ein Steilhang – vorher angesagt.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.goto(`${BASIS}/schneeball`, { waitUntil: "load" });
@@ -14310,7 +14313,9 @@ try {
       const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
       // Ein fester Zufall für die Streuung der Finger: Jeder Lauf streut gleich.
       const wuerfel = (saat) => { let a = saat >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
-      const lauf = (maxT, f) => {
+      const normal = (z) => Math.sqrt(-2 * Math.log(Math.max(1e-9, z()))) * Math.cos(2 * Math.PI * z());
+      const lauf = (saat, maxT, f) => {
+        K.halte(saat);
         neu();
         K.losGehts();
         const ansagen = new Set();
@@ -14321,70 +14326,196 @@ try {
           K.takt(1 / 60);
           if (st.ansage) ansagen.add(st.ansage.text);
         }
-        return { t: Math.round(st.t * 10) / 10, warum: st.zerfallen?.art || "", punkte: st.punkte, r: Math.round(st.ball.r), ansagen: [...ansagen] };
+        K.lenke(0);
+        return {
+          t: Math.round(st.t * 10) / 10, warum: st.zerfallen?.art || "", punkte: st.punkte, roh: st.roh, bonus: st.bonus, haufen: st.haufen, spruenge: st.spruenge, gelandet: st.gelandet,
+          stufeMax: st.stufeMax, r: Math.round(st.ball.r), rRef: Math.round(K.rRef(st.ball.y)), ansagen: [...ansagen],
+        };
+      };
+      // Ein Spieler: Er will, was der Autopilot will, alle Zehntelsekunde
+      // neu – aber jede neue Absicht kommt um eine gestreute Zeit zu spät an
+      // (einmal je Absicht gewürfelt).
+      const spieler = (saat, streu) => {
+        const z = wuerfel(saat);
+        let absicht = 0;
+        let ab = 0;
+        let naechste = 0;
+        return lauf(saat, 120, () => {
+          if (st.t >= naechste) {
+            const w = K.pilot();
+            naechste = st.t + 0.1;
+            if (w !== absicht) { absicht = w; ab = st.t + Math.max(0, normal(z) * streu); }
+          }
+          if (st.t >= ab && st.lenk !== absicht) K.lenke(absicht);
+        });
       };
       const genau = [];
       const arten = new Set();
+      const zonen = new Set();
       const besonders = [];
-      let frueh = 0;
-      for (let i = 0; i < 4; i += 1) {
-        const r = lauf(90, () => { const p = K.pilot({ abstand: 0.2, vor: 0.1 }); if (p) K.tippeWelt(p.x, p.y); });
+      let einstiegNah = 0;
+      let einstiegHaufen = 0;
+      let tore = 0;
+      let schanzen = 0;
+      let grosse = 0;
+      let punkteStimmen = true;
+      for (let i = 1; i <= 4; i += 1) {
+        const r = lauf(i * 7919, 60, () => K.lenke(K.pilot({ genau: true })));
         genau.push(r);
+        punkteStimmen = punkteStimmen && st.punkte === Math.floor(st.roh + st.bonus);
+        K.planBis(60000);
         st.hind.forEach((o) => arten.add(o.art));
-        besonders.push(st.abschnitte.slice(0, 32).map((a) => a.art[0]).join(""));
-        // Im Einstieg steht nichts in der Nähe des Wegs.
+        st.zonen.forEach((z) => zonen.add(z.art));
+        besonders.push(st.abschnitte.slice(0, 32).map((a) => (a.art === "schanze" ? "S" : a.art[0])).join(""));
         const einstieg = st.abschnitte.filter((a) => a.art === "einstieg").reduce((m, a) => Math.max(m, a.y1), 0);
-        frueh += st.hind.filter((o) => o.y < einstieg && Math.abs(o.x - K.wegX(o.y)) < 200).length;
+        einstiegNah += st.hind.filter((o) => o.y < einstieg && Math.abs(o.x - K.wegX(o.y)) < 200).length;
+        einstiegHaufen += st.schneehaufen.filter((h) => h.y < einstieg && Math.abs(h.x - K.wegX(h.y)) < 5).length;
+        tore += st.hind.filter((o) => o.art === "tor" && (o.stufe === 2 || o.stufe === 3)).length;
+        schanzen += st.schanzen.filter((s) => !s.gross).length;
+        grosse += st.schanzen.filter((s) => s.gross).length;
       }
       const median = (liste) => { const l = liste.map((r) => r.t).sort((a, b) => a - b); return l[Math.floor(l.length / 2)]; };
-      const streu = (cm, saat) => {
-        const z = wuerfel(saat);
-        return lauf(90, () => { const p = K.pilot({ abstand: 0.22, vor: 0.15, nah: 40, streu: cm, zufallsZahl: z }); if (p) K.tippeWelt(p.x, p.y); });
+      const fein = [1, 2, 3, 4, 5].map((i) => spieler(i * 104729, 0.02));
+      const grob = [1, 2, 3, 4, 5].map((i) => spieler(i * 104729, 0.15));
+      const nichts = [1, 2, 3].map((i) => lauf(i * 31, 40, () => {}));
+      // Wer dauernd hart hin und her kurvt, wird langsam: Die Lawine holt ihn.
+      const zickzack = lauf(77, 60, (n) => K.lenke(Math.floor(n / 36) % 2 ? 1 : -1));
+      // Was einzelne Dinge tun: auf einem Weg ohne Sonne, mit einem
+      // Schneemann mitten darauf.
+      const probe = (r, was) => {
+        K.halte(4711);
+        neu();
+        K.losGehts();
+        K.planBis(20000);
+        const ab = st.abschnitte.find((a) => a.art === "hang" && a.y0 > 2000 && !a.rampe);
+        const y = ab.y0 + ab.Ly * 0.5;
+        st.zonen.length = 0;
+        let o = null;
+        if (was === "schneemann") { o = K.hindernisBauen("schneemann", K.wegX(y), y, 0.5, 0.5, 1); K.hindernisEinreihen(o); }
+        const b = st.ball;
+        b.x = K.wegX(y - 200); b.y = y - 200; b.r = r; b.v = 300; b.phi = 0;
+        st.t = K.tRef(b.y); st.weiteste = b.y; st.hindAb = 0; st.roh = 0; st.bonus = 0;
+        const r0 = b.r;
+        for (let i = 0; i < 70 && st.schritt === "roll"; i += 1) { K.lenke(K.pilot()); K.takt(1 / 60); }
+        K.lenke(0);
+        return { platt: Boolean(o?.platt), schritt: st.schritt, warum: st.zerfallen?.art || "", bonus: st.bonus, stufe: st.stufe, r0, r: b.r };
       };
-      const fein = [1, 2, 3, 4, 5].map((i) => streu(15, i));
-      const grob = [1, 2, 3, 4, 5].map((i) => streu(50, i));
-      const nichts = [1, 2, 3].map(() => lauf(40, () => {}));
-      const hinten = lauf(40, (n) => { if (n % 12 === 0) K.tippeWelt(st.ball.x, st.ball.y - st.ball.r - 30); });
-      const bremsen = lauf(40, (n) => { if (n % 12 === 0) K.tippeWelt(st.ball.x, st.ball.y + st.ball.r + 30); });
-      const finger = lauf(40, (n) => { if (n === 60) K.tippeWelt(st.ball.x + 3, st.ball.y - 2); });
-      // Er wächst und wird träger; die Luft wird enger, der Plan schneller.
-      const r = [0, 5000, 15000, 30000].map((y) => Math.round(K.radiusBei(y)));
-      const stoss = [0, 15000, 30000].map((y) => Math.round(K.stossBei(K.radiusBei(y) + 40, K.radiusBei(y)) / K.masseBei(K.radiusBei(y))));
-      const luft = [0, 10, 20, 40, 80].map((t) => Math.round(K.luftBei(t)));
-      const tempo = [0, 30, 60].map((t) => Math.round(K.vRef(t)));
-      return { genau, arten: [...arten].sort(), besonders, frueh, fein: median(fein), feinListe: fein.map((x) => x.t), grob: median(grob), grobListe: grob.map((x) => x.t), nichts, hinten, bremsen, finger, r, stoss, luft, tempo };
+      const gross = probe(36, "schneemann");
+      const klein = probe(24, "schneemann");
+      // Ein Meter mit Stufe 2 zählt zwei, auf ebenem Weg.
+      K.halte(4711);
+      neu();
+      K.losGehts();
+      st.ball.r = 31;
+      st.ball.v = 250;
+      while (st.ball.y < 300) K.takt(1 / 60);
+      const proMeter = { roh: Math.round((st.roh / (st.weiteste / 100)) * 100) / 100 };
+      // Torbogen: zu gross – stösst an den Bogen; klein genug – durch.
+      const torProbe = (zuGross) => {
+        K.halte(31337);
+        neu();
+        K.losGehts();
+        K.planBis(60000);
+        const o = st.hind.find((q) => q.art === "tor");
+        if (!o) return { fehlt: true };
+        st.zonen.length = 0;
+        const b = st.ball;
+        b.x = o.x; b.y = o.y - 100; b.r = K.stufeBis(o.stufe) + (zuGross ? 3 : -2); b.v = 300; b.phi = 0;
+        st.t = K.tRef(b.y); st.weiteste = b.y; st.hindAb = 0;
+        for (let i = 0; i < 40 && st.schritt === "roll"; i += 1) K.takt(1 / 60);
+        return { stufe: o.stufe, schritt: st.schritt, warum: st.zerfallen?.art || "", weiter: Math.round(b.y - o.y) };
+      };
+      const torGross = torProbe(true);
+      const torKlein = torProbe(false);
+      // Sonne: Er schmilzt. Eis: Der Finger lenkt nicht. Haufen: Er wächst.
+      K.halte(31337);
+      neu();
+      K.losGehts();
+      K.planBis(60000);
+      const so = st.zonen.find((z) => z.art === "sonne");
+      let b = st.ball;
+      b.x = so.x; b.y = so.y - so.ry * 0.5; b.r = 40; b.v = 200; b.phi = 0; st.t = K.tRef(b.y); st.weiteste = b.y; st.hindAb = 0;
+      for (let i = 0; i < 20 && st.schritt === "roll"; i += 1) K.takt(1 / 60);
+      const sonne = { r: Math.round(b.r * 10) / 10, grund: b.grund };
+      const eis = st.zonen.find((z) => z.art === "eis");
+      neu();
+      K.losGehts();
+      K.planBis(60000);
+      b = st.ball;
+      b.x = eis.x; b.y = eis.y0 + 30; b.r = 25; b.v = 300; b.phi = 0.1; st.t = K.tRef(b.y); st.weiteste = b.y; st.hindAb = 0;
+      K.lenke(1);
+      for (let i = 0; i < 20 && st.schritt === "roll"; i += 1) K.takt(1 / 60);
+      const eisProbe = { phi: Math.round(b.phi * 1000) / 1000, grund: b.grund };
+      K.lenke(0);
+      neu();
+      K.losGehts();
+      K.planBis(4000);
+      const h = st.schneehaufen.find((q) => Math.abs(q.x - K.wegX(q.y)) < 5);
+      b = st.ball;
+      b.x = h.x; b.y = h.y - 120; b.r = 22; b.v = 200; b.phi = 0; st.t = K.tRef(b.y); st.weiteste = b.y; st.hindAb = 0;
+      for (let i = 0; i < 40 && st.schritt === "roll"; i += 1) K.takt(1 / 60);
+      const haufen = { r: Math.round(b.r * 10) / 10, weg: h.weg, gesammelt: st.haufen };
+      K.halte(null);
+      // Ohne Finger rollt er in die Fallinie zurück, mit Finger dreht er.
+      const kurve = [0.5, 1, 2].map((s) => Math.round(K.omegaBei(K.R0) * s * 100) / 100);
+      return {
+        genau, arten: [...arten].sort(), zonen: [...zonen].sort(), besonders, einstiegNah, einstiegHaufen, tore, schanzen, grosse, punkteStimmen,
+        fein: median(fein), feinListe: fein.map((x) => x.t), grob: median(grob), grobListe: grob.map((x) => x.t),
+        nichts, zickzack, gross, klein, proMeter, torGross, torKlein, sonne, eisProbe, haufen, kurve,
+        luft: [0, 10, 20, 40, 80].map((t) => Math.round(K.luftBei(t))), tempo: [0, 30, 60].map((t) => Math.round(K.vRef(t))),
+      };
     });
-    pruefe(befund.genau.every((r) => r.warum === "" && r.t >= 90 && r.r >= 50),
-      `Schneeball: Der Autopilot kommt nicht über jeden Hang (oder der Ball wächst nicht): ${JSON.stringify(befund.genau.map((r) => ({ ...r, ansagen: undefined })))}`);
-    pruefe(["bach", "brunnen", "chalet", "fels", "holz", "tanne", "zaun"].every((a) => befund.arten.includes(a)) && befund.frueh === 0,
-      `Schneeball: Es fehlen Hindernisse, oder im Einstieg steht etwas am Weg: ${JSON.stringify({ arten: befund.arten, frueh: befund.frueh })}`);
-    pruefe(befund.besonders.every((b) => b[0] === "e" && b[1] === "e" && b[7] === "b" && b[15] === "s" && b[23] === "b" && b[31] === "s" && [...b].filter((c) => c === "b" || c === "s").length === 4)
-      && befund.genau.every((r) => r.ansagen.includes("Bach voraus") && r.ansagen.includes("Steilhang voraus")),
-      `Schneeball: Jeder achte Abschnitt ist nicht im Wechsel Bach oder Steilhang, oder es wird nicht angesagt: ${JSON.stringify({ besonders: befund.besonders, ansagen: befund.genau.map((r) => r.ansagen) })}`);
-    pruefe(befund.fein >= 30 && befund.grob <= 30 && befund.fein > befund.grob + 10,
-      `Schneeball: Genaue Finger kommen nicht klar weiter als grobe: ${JSON.stringify({ fein: befund.feinListe, grob: befund.grobListe })}`);
-    pruefe(befund.nichts.every((r) => r.warum !== "" && r.warum !== "lawine" && r.warum !== "wald" && r.t < 14 && r.t > 3),
-      `Schneeball: Wer nichts tut, rollt nicht bald in einen Riegel: ${JSON.stringify(befund.nichts)}`);
-    pruefe(befund.hinten.warum !== "" && befund.hinten.t < 8 && befund.bremsen.warum === "lawine" && befund.finger.warum === "finger",
-      `Schneeball: Nur schieben, nur bremsen oder den Ball treffen endet nicht wie erwartet: ${JSON.stringify({ hinten: befund.hinten, bremsen: befund.bremsen, finger: befund.finger })}`);
-    pruefe(befund.r[0] === 22 && befund.r.every((x, i) => !i || x > befund.r[i - 1]) && befund.r[3] >= 50
-      && befund.stoss.every((x, i) => !i || x < befund.stoss[i - 1] * 0.9)
-      && befund.luft[0] >= 120 && befund.luft.every((e, i) => !i || e < befund.luft[i - 1]) && befund.luft[2] <= 60 && befund.luft[4] >= 10
-      && befund.tempo[2] > befund.tempo[0] * 2,
-      `Schneeball: Er wächst nicht, wird nicht träger, die Luft wird nicht enger oder der Plan nicht schneller: ${JSON.stringify({ r: befund.r, stoss: befund.stoss, luft: befund.luft, tempo: befund.tempo })}`);
+    pruefe(befund.genau.every((r) => r.warum === "" && r.t >= 60 && r.haufen >= 3 && r.spruenge >= 3 && r.gelandet >= 2 && r.stufeMax >= 2) && befund.punkteStimmen,
+      `Schneeball: Der genaue Autopilot kommt nicht über jeden Hang, sammelt, springt oder wächst nicht (oder die Punkte stimmen nicht): ${JSON.stringify(befund.genau.map((r) => ({ ...r, ansagen: undefined })))}`);
+    pruefe(["bach", "brunnen", "chalet", "fels", "holz", "tanne", "tor", "zaun"].every((a) => befund.arten.includes(a)) && befund.zonen.includes("sonne") && befund.zonen.includes("eis")
+      && (befund.zonen.includes("salz") || befund.zonen.includes("strasse")) && befund.tore >= 4 && befund.schanzen >= 8 && befund.grosse >= 4
+      && befund.einstiegNah === 0 && befund.einstiegHaufen >= 8,
+      `Schneeball: Es fehlen Hindernisse, Zonen, Torbögen oder Schanzen, oder der Einstieg ist nicht frei mit Haufen: ${JSON.stringify({ arten: befund.arten, zonen: befund.zonen, tore: befund.tore, schanzen: befund.schanzen, grosse: befund.grosse, einstiegNah: befund.einstiegNah, einstiegHaufen: befund.einstiegHaufen })}`);
+    pruefe(befund.besonders.every((b) => b.slice(0, 3) === "eee" && [...b].filter((c, i) => (i + 1) % 8 === 0).join("") === "SbsS" && ![...b].some((c, i) => (c === "S" || c === "b") && (i + 1) % 8 !== 0))
+      && befund.genau.every((r) => r.ansagen.includes("Grosse Schanze voraus") && r.ansagen.includes("Bach voraus")),
+      `Schneeball: Jeder achte Abschnitt ist nicht im Wechsel Schanze, Bach, Steilhang, oder es wird nicht angesagt: ${JSON.stringify({ besonders: befund.besonders, ansagen: befund.genau.map((r) => r.ansagen) })}`);
+    pruefe(befund.fein >= 45 && befund.grob <= 45 && befund.fein > befund.grob + 15,
+      `Schneeball: Genaue Spieler kommen nicht klar weiter als grobe: ${JSON.stringify({ fein: befund.feinListe, grob: befund.grobListe })}`);
+    pruefe(befund.nichts.every((r) => r.warum !== "" && r.warum !== "lawine" && r.warum !== "wald" && r.t < 22 && r.t > 5),
+      `Schneeball: Wer nichts tut, rollt nicht bald in etwas hinein: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.zickzack.warum !== "" && befund.zickzack.t < 40,
+      `Schneeball: Wer dauernd hart hin und her kurvt, kommt zu weit: ${JSON.stringify(befund.zickzack)}`);
+    pruefe(befund.gross.platt && befund.gross.schritt === "roll" && befund.gross.bonus === 6 && befund.klein.warum === "schneemann"
+      && befund.torGross.warum === "bogen" && befund.torKlein.schritt === "roll" && befund.torKlein.weiter > 50
+      && befund.sonne.r < 32 && befund.sonne.grund === "sonne" && befund.eisProbe.phi === 0.1 && befund.eisProbe.grund === "eis"
+      && befund.haufen.weg && befund.haufen.gesammelt === 1 && befund.haufen.r >= 27 && Math.abs(befund.proMeter.roh - 2) < 0.05,
+      `Schneeball: Plattwalzen, Torbogen, Sonne, Eis, Haufen oder die Punkte je Meter stimmen nicht: ${JSON.stringify({ gross: befund.gross, klein: befund.klein, torGross: befund.torGross, torKlein: befund.torKlein, sonne: befund.sonne, eis: befund.eisProbe, haufen: befund.haufen, proMeter: befund.proMeter })}`);
+    pruefe(befund.luft[0] >= 150 && befund.luft.every((e, i) => !i || e < befund.luft[i - 1]) && befund.luft[2] <= 70 && befund.luft[4] >= 8 && befund.tempo[2] > befund.tempo[0] * 2,
+      `Schneeball: Die Luft wird nicht enger oder der Plan nicht schneller: ${JSON.stringify({ luft: befund.luft, tempo: befund.tempo })}`);
     // Nach dem Zerfallen steht die Tafel da – in Echtzeit: Er tut nichts.
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappSchneeball.losGehts(); });
     await seite.waitForSelector(".cm-result-score", { timeout: 25000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappSchneeball.state.schritt, phase: window.LernappSchneeball.state.phase }));
-    pruefe(ende.schritt === "zerfallen" && ende.phase === "ende" && ende.zahl !== undefined && /Meter/.test(ende.label) && /Neuer Rekord!|zerschellt|gerollt|geprallt|gestolpert/.test(ende.text) && /Ball \d,\d\d m gross/.test(ende.text),
-      `Schneeball: Nach dem Zerfallen steht keine Tafel mit Metern, Grund und Grösse da: ${JSON.stringify(ende)}`);
+    pruefe(ende.schritt === "zerfallen" && ende.phase === "ende" && ende.zahl !== undefined && /Punkte/.test(ende.label) && /Neuer Rekord!|zerschellt|gerollt|geprallt|gestolpert/.test(ende.text) && /\d+ m/.test(ende.text) && /bis ×\d/.test(ende.text),
+      `Schneeball: Nach dem Zerfallen steht keine Tafel mit Punkten, Grund, Metern und Stufe da: ${JSON.stringify(ende)}`);
+    // Die Knöpfe: Die linke Hälfte lenkt nach links, die rechte nach rechts.
+    await seite.evaluate(() => document.querySelector(".cm-bar-left .cm-icon-again").click());
+    await seite.mouse.move(80, 500);
+    await seite.mouse.down();
+    await seite.waitForTimeout(150);
+    const links = await seite.evaluate(() => ({ lenk: window.LernappSchneeball.state.lenk, phase: window.LernappSchneeball.state.phase, knopf: document.querySelector(".sn-knopf-l")?.classList.contains("ist-an") }));
+    await seite.mouse.up();
+    await seite.mouse.move(340, 500);
+    await seite.mouse.down();
+    await seite.waitForTimeout(100);
+    const rechts = await seite.evaluate(() => window.LernappSchneeball.state.lenk);
+    await seite.mouse.up();
+    await seite.waitForTimeout(50);
+    const los = await seite.evaluate(() => window.LernappSchneeball.state.lenk);
+    pruefe(links.lenk === -1 && links.phase === "spiel" && links.knopf && rechts === 1 && los === 0,
+      `Schneeball: Die Hälften lenken nicht wie die Knöpfe zeigen: ${JSON.stringify({ links, rechts, los })}`);
     await kontext.close();
   }
   {
     // Ein eigener Lauf, angeschaut: Er wird mit der Saat seines Hangs
     // aufgezeichnet, und wer ihn anschaut, sieht denselben Hang, den Ball
-    // dort, wo er war (nie in einem Hindernis), dieselben Stösse und am
-    // Schluss dasselbe Zerfallen – dann die Tafel.
+    // dort, wo er war (nie in einem Hindernis), so gross, wie er war, den
+    // Sprung und am Schluss dasselbe Zerfallen – dann die Tafel.
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.addInitScript(() => {
       if (sessionStorage.getItem("__schneeball")) return;
@@ -14393,17 +14524,19 @@ try {
     });
     await seite.goto(`${BASIS}/schneeball`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappSchneeball?.view?.cssW > 0, null, { timeout: 8000 });
-    // In Echtzeit: nach dem Weg gut sechs Sekunden, dann nichts mehr.
+    // In Echtzeit: nach dem Weg gut sieben Sekunden (mit der ersten
+    // Schanze), dann nichts mehr.
     await seite.evaluate(() => {
       const K = window.LernappSchneeball;
       const st = K.state;
       K.losGehts();
+      window.__rMax = 0;
       const tick = () => {
         if (st.phase !== "spiel" || st.schritt !== "roll") return;
         requestAnimationFrame(tick);
-        if (st.t > 6.5) return;
-        const p = K.pilot({ abstand: 0.2 });
-        if (p) K.tippeWelt(p.x, p.y, performance.now());
+        window.__rMax = Math.max(window.__rMax, st.ball.r);
+        if (st.t > 7.5) { K.lenke(0); return; }
+        K.lenke(K.pilot(), performance.now());
       };
       requestAnimationFrame(tick);
     });
@@ -14415,24 +14548,25 @@ try {
       const geist = window.__miniGeister?.get(`snowBall_${kennung}`) || null;
       let d = null;
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
-      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, stoesse: st.stoesse, warum: st.zerfallen?.art || "", kurs: window.LernappSchneeball.kursText(30) };
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, spruenge: st.spruenge, warum: st.zerfallen?.art || "", rMax: Math.round(window.__rMax), kurs: window.LernappSchneeball.kursText(30) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && gespielt.punkte >= 12 && gespielt.stoesse >= 5 && gespielt.warum && gespielt.warum !== "finger",
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.punkte >= 12 && gespielt.spruenge >= 1 && gespielt.warum,
       `Schneeball: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/schneeball?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappSchneeball?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
     const kurs = await seite.evaluate(() => window.LernappSchneeball.kursText(30));
     pruefe(kurs === gespielt.kurs && kurs.length > 200, `Schneeball: Beim Zuschauen entsteht ein anderer Hang:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
     await seite.evaluate(() => {
-      window.__schau = { zerfallen: 0, tafel: 0, drin: 0, proben: 0 };
+      window.__schau = { zerfallen: 0, tafel: 0, drin: 0, proben: 0, rMax: 0 };
       const K = window.LernappSchneeball;
       const st = K.state;
       const f = () => {
         if (st.phase === "zuschauen" && st.schritt === "roll" && st.t > 0.3) {
           window.__schau.proben += 1;
           const b = st.ball;
-          const o = K.trifft(b.x, b.y, st.t, b.r - 4);
-          if (o && o.art !== "lawine") window.__schau.drin += 1;
+          window.__schau.rMax = Math.max(window.__schau.rMax, b.r);
+          const o = K.trifft(b.x, b.y, st.t, b.r - 4, false, Boolean(b.luft));
+          if (o && o.art !== "lawine" && !o.platt) window.__schau.drin += 1;
         }
         if (!window.__schau.zerfallen && st.schritt === "zerfallen") window.__schau.zerfallen = performance.now();
         if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
@@ -14440,22 +14574,22 @@ try {
       };
       requestAnimationFrame(f);
     });
-    // Beim Zuschauen stösst niemand.
-    await seite.mouse.click(210, 500);
+    // Beim Zuschauen lenkt niemand.
+    await seite.mouse.click(60, 500);
     await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 60000 }).catch(() => {});
     const angeschaut = await seite.evaluate(() => {
       const st = window.LernappSchneeball.state;
       const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
       return {
-        phase: st.phase, schritt: st.schritt, punkte: st.punkte, warum: st.zerfallen?.art || "", stoesse: st.stoesse, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
-        stossTon: toene.filter((t) => t === "schneeball.stoss").length, zerfallTon: toene.filter((t) => t === "schneeball.zerfall").length,
-        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.zerfallen), drin: window.__schau.drin, proben: window.__schau.proben,
+        phase: st.phase, schritt: st.schritt, punkte: st.punkte, warum: st.zerfallen?.art || "", tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        sprungTon: toene.filter((t) => t === "schneeball.sprung").length, zerfallTon: toene.filter((t) => t === "schneeball.zerfall").length,
+        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.zerfallen), drin: window.__schau.drin, proben: window.__schau.proben, rMax: Math.round(window.__schau.rMax),
       };
     });
-    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.schritt === "zerfallen" && angeschaut.warum === gespielt.warum && angeschaut.stoesse === gespielt.stoesse,
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.schritt === "zerfallen" && angeschaut.warum === gespielt.warum && Math.abs(angeschaut.rMax - gespielt.rMax) <= 1,
       `Schneeball: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut })}`);
-    pruefe(angeschaut.stossTon >= 3 && angeschaut.zerfallTon === 1 && angeschaut.vorTafel >= 800 && angeschaut.proben > 60 && angeschaut.drin <= angeschaut.proben * 0.02,
-      `Schneeball: Beim Zuschauen fehlen Stösse oder das Zerfallen vor der Tafel, oder der Ball steckt in einem Hindernis: ${JSON.stringify(angeschaut)}`);
+    pruefe(angeschaut.sprungTon >= 1 && angeschaut.zerfallTon === 1 && angeschaut.vorTafel >= 800 && angeschaut.proben > 60 && angeschaut.drin <= angeschaut.proben * 0.02,
+      `Schneeball: Beim Zuschauen fehlen der Sprung oder das Zerfallen vor der Tafel, oder der Ball steckt in einem Hindernis: ${JSON.stringify(angeschaut)}`);
     await kontext.close();
   }
 
@@ -16672,7 +16806,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 343, `klang.js kennt nicht alle 343 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 348, `klang.js kennt nicht alle 348 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

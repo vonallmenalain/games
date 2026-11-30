@@ -2295,8 +2295,8 @@ h2 {
 
 /* --- Schneeball: der Hang über dem Bergdorf ---------------------------------
    In der Farbe des Bereichs Geschwindigkeit. Die ganze Spielfläche ist die
-   Leinwand (schneeball.js); getippt wird überall, und der Ort zählt. Der
-   Grund ist der Schnee, bis das erste Bild steht. Beim ersten Start formt
+   Leinwand (schneeball.js); die linke Hälfte lenkt nach links, die rechte
+   nach rechts. Der Grund ist der Schnee, bis das erste Bild steht. Beim ersten Start formt
    sich der Ball erst (data-intro) – bis dahin steht kein Hinweis im Bild. */
 .sn-stage {
   --cm-accent: #F5A623;
@@ -2320,24 +2320,43 @@ h2 {
   cursor: pointer;
 }
 
-/* Der Hinweis vor dem ersten Tipp: zwei Ringe, die aufgehen – hinter dem
-   Ball, denn von dort stösst ein Tipp ihn den Hang hinunter (schneeball.js
-   setzt den Ort). */
+/* Die zwei Knöpfe: unten links und rechts, wie beim Slalom. Gedrückt wird
+   die ganze Hälfte des Bildes; die Knöpfe zeigen, wo, und leuchten, solange
+   ein Finger darauf liegt. Vor dem ersten Druck pulsieren sie. */
 .sn-tipp {
   position: absolute;
-  top: 40%;
-  left: 50%;
-  width: clamp(38px, 11%, 58px);
-  transform: translate(-50%, -50%);
-  opacity: 0;
-  transition: opacity 0.25s ease;
+  left: 0;
+  right: 0;
+  bottom: calc(14px + var(--safe-bottom, 0px));
+  display: flex;
+  justify-content: space-between;
+  padding: 0 clamp(12px, 4%, 28px);
   pointer-events: none;
-  filter: drop-shadow(0 2px 6px rgba(30, 40, 80, 0.6));
+  opacity: 1;
+  transition: opacity 0.25s ease;
 }
-.sn-stage[data-phase="intro"]:not([data-intro="an"]) .sn-tipp { opacity: 0.95; }
-.sn-tipp svg { width: 100%; height: auto; display: block; overflow: visible; }
-.sn-tipp-ring { transform-origin: 32px 32px; animation: tb-tipp 1.8s ease-out infinite; }
-.sn-tipp-ring.is-spaet { animation-delay: 0.9s; }
+.sn-stage[data-intro="an"] .sn-tipp { opacity: 0; }
+.sn-knopf {
+  display: grid;
+  place-items: center;
+  width: clamp(54px, 15vmin, 76px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(30, 40, 70, 0.4);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: rgba(255, 255, 255, 0.9);
+  opacity: 0.55;
+  transition: opacity 0.15s ease, transform 0.12s ease, background 0.12s ease;
+}
+.sn-knopf svg { width: 46%; height: 46%; display: block; }
+.sn-knopf.ist-an { opacity: 1; transform: scale(0.9); background: rgba(30, 40, 70, 0.75); border-color: #fff; color: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.35); }
+.sn-stage[data-phase="intro"] .sn-knopf { opacity: 0.95; animation: sk-puls 1.4s ease-in-out infinite; }
+.sn-stage[data-phase="intro"] .sn-knopf-l { animation-delay: 0s; }
+.sn-stage[data-phase="intro"] .sn-knopf-r { animation-delay: 0.7s; }
+/* Beim Anschauen eines Laufs lenkt niemand. */
+.sn-stage[data-zuschauen] .sn-tipp { display: none; }
 
 .sn-rekord {
   padding: 4px 16px;
@@ -2348,7 +2367,7 @@ h2 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sn-tipp-ring { animation: none; opacity: 0.35; }
+  .sn-stage[data-phase="intro"] .sn-knopf { animation: none; }
 }
 
 /* --- Spiegelsee: der Bergsee im Morgengrauen -------------------------------

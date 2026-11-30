@@ -3,45 +3,52 @@
  * ---------------------------------------------------------------------------
  * Ein verschneiter Hang über einem Bergdorf, am Nachmittag. Oben liegt ein
  * Schneeball, und der Hang zieht ihn hinunter – zwischen Felsen und Tannen,
- * an Zäunen, Heustadeln und später an den Chalets des Dorfs vorbei. Man
- * berührt ihn nie. Eine Regel: Ein Tipp irgendwo aufs Bild stösst den
- * Schneeball vom Finger weg – umso stärker, je näher man tippt. Links von ihm
- * getippt rollt er nach rechts, hinter ihm getippt schneller, vor ihm
- * getippt bremst er. Wer ihn selbst trifft, zerdrückt ihn; wer an etwas
- * stösst, dem zerfällt er.
+ * an Zäunen, Heustadeln und später an den Chalets des Dorfs vorbei. Gelenkt
+ * wird wie beim Slalom mit zwei Hälften: Wer links hält, dreht ihn nach
+ * links, wer rechts hält, nach rechts. Aber ein Ball ist kein Skifahrer:
+ * Ohne Finger rollt er von selbst zurück in die Fallinie, und dort ist er
+ * am schnellsten. Quer rollt er langsam, und jede Kurve kostet Tempo.
  *
- * Das Eigene: Er wächst. Mit jedem Meter nimmt er Schnee auf, wird grösser
- * und schwerer – ein Stoss wirkt schwächer, die Lücken zwischen Tannen,
- * Zäunen und Häusern werden für ihn enger, und der Hang wird steiler. Hinter
- * ihm löst sich eine Lawine und folgt dem Zeitplan: Wer zu viel bremst oder
- * trödelt, den holt sie ein. Gezählt werden die Meter.
+ * Das Eigene ist seine Grösse. Er nimmt beim Rollen Schnee auf, und jeder
+ * Schneehaufen, durch den er rollt, macht ihn sichtlich grösser. Die Grösse
+ * hat Stufen (×1 bis ×4, am Ball zu sehen): So viel zählt jeder Meter. Ein
+ * grosser Ball walzt Zäune, Schneemänner, Schlitten und Holzstapel platt
+ * (an jedem steht, ab welcher Stufe), lenkt aber träger, braucht mehr Platz
+ * und passt nicht durch jeden Torbogen. In der Sonne und auf der gesalzenen
+ * Strasse schmilzt er. Dazu Schanzen (in der Luft lenkt er nicht) und
+ * Eisflächen (dort auch nicht). Hinter ihm folgt eine Lawine dem Zeitplan:
+ * Wer zu viel kurvt, den holt sie ein.
  *
  * Die Welt kommt aus dem Zufall (zufall.js): ohne Turnier jedes Mal eine
  * andere, im Turnier für alle im selben Versuch dieselbe. Sie hängt nur an
- * der Saat, die Runde nur an Spielzeit, Saat und den Tipps (Zeit und Ort in
- * der Welt). Gebaut wird zuerst der Weg – Abschnitt um Abschnitt ein Schwung
- * hinüber, so weit und so eng, wie ein Ball dieser Grösse bei diesem Tempo
- * noch zu lenken ist (wegWeiter) –, dann um ihn herum die Hindernisse: Um den
- * Weg bleibt ein Schlauch aus Ball und Luft frei (hindernisseBauen). Wer
- * einfach geradeaus rollt, trifft den Riegel, der dort steht, wo der Weg
- * abbiegt. Jeder achte Abschnitt ist besonders, im festen Wechsel und vorher
- * angesagt: ein Bach mit einer Brücke und ein Steilhang.
+ * der Saat, die Runde nur an Spielzeit, Saat und der Lenkung (wann welcher
+ * Finger kam und ging). Gebaut wird zuerst der Weg – Abschnitt um Abschnitt
+ * ein Schwung hinüber, so weit und so eng, wie ein Ball dieser Grösse bei
+ * diesem Tempo noch zu lenken ist (wegWeiter) –, dann um ihn herum, was
+ * steht: Um den Weg bleibt ein Schlauch aus Ball und Luft frei
+ * (hindernisseBauen). Wer einfach geradeaus rollt, trifft den Riegel, der
+ * dort steht, wo der Weg abbiegt. Jeder achte Abschnitt ist besonders, im
+ * festen Wechsel und vorher angesagt: eine grosse Schanze über den Bach, ein
+ * Bach mit Brücke und ein Steilhang.
+ *
+ * Gezählt werden Punkte: Jeder Meter den Hang hinunter zählt so viel, wie
+ * die Stufe des Balls gerade sagt, dazu Boni fürs Plattwalzen und für eine
+ * gerade Landung.
  *
  * Das Bild: Der Hang von oben, die Sonne steht tief im Westen; Tannen,
  * Felsen und Häuser werfen lange Schatten. Mit dem Weg wird es Abend –
  * Nachmittag, Alpenglühen, Blaue Stunde, Sternennacht –, die Laternen und
  * Fenster gehen an. Alles, was steht, ist einmal gemalt und wird nur noch
  * aufgelegt (sprite); der Schnee ist eine Kachel. Man sieht auf jedem Gerät
- * gleich weit voraus (VORNE): Hochkant liegt der Ball in der Mitte, und man
- * sieht die Lawine kommen.
+ * gleich weit voraus (VORNE).
  *
- * Die Gegner (geist.js) rollen als Schneebälle aus Licht mit, und die besten
- * Läufe lassen sich anschauen (?zuschauen=): am selben Hang, gebaut mit
- * derselben Saat; die Stösse stehen in der Aufzeichnung, mit Richtung und
- * Abstand des Fingers.
+ * Die Gegner (geist.js) rollen als Schneebälle aus Licht mit, so gross, wie
+ * sie damals waren, und die besten Läufe lassen sich anschauen
+ * (?zuschauen=): am selben Hang, gebaut mit derselben Saat.
  *
  * Eine Einheit ist ein Zentimeter, hundert sind ein Meter. x zählt quer
- * (nach rechts), y den Hang hinunter; der Ball startet bei (0, 0).
+ * (nach rechts), y den Hang hinunter; der Ball startet bei (0, 0). Der
+ * Winkel phi zählt von der Fallinie aus, positiv nach rechts.
  */
 (() => {
   "use strict";
@@ -68,50 +75,77 @@
   // Die Regeln
   // ---------------------------------------------------------------------------
   const METER = 100;
-  // Der Ball: so gross am Start (Halbmesser), so gross höchstens; nach
-  // S_WACHS Zentimetern Hang hat er gut sechs Zehntel davon zugelegt.
-  const R0 = 22;
-  const R_MAX = 66;
-  const S_WACHS = 15000;
-  // Wie schwer er für einen Stoss ist: (r / R0) hoch MASSE_EXP. Doppelt so
-  // gross heisst gut 1,8-mal so träge.
-  const MASSE_EXP = 1;
-  // Der Stoss: J0 (cm/s) dicht am Rand eines Balls der Masse 1, halb so
-  // stark D0 weiter weg, ab DMAX vom Rand nichts mehr. Wer näher als
-  // BERUEHRT (mal r) an seine Mitte tippt, zerdrückt ihn.
-  const J0 = 240;
-  const D0 = 40;
-  const DMAX = 290;
-  const BERUEHRT = 0.85;
-  // Die Physik: quer klingt ein Stoss in TAU_Q0 auf ein Drittel ab (der
-  // Schnee bremst) – ist er gross und schwer, erst in TAU_Q1: Er behält
-  // seinen Schwung. Längs findet er in TAU_L zum Tempo des Hangs zurück. Der Hang
-  // trägt ihn NAT-mal so schnell wie den Zeitplan, im Steilhang STEIL-mal mehr.
-  const TAU_Q0 = 1.1;
-  const TAU_Q1 = 2.3;
-  const TAU_L = 1.5;
-  const NAT = 1.18;
+  // Der Ball: so gross am Start (Halbmesser), so klein und so gross
+  // höchstens. Beim Rollen klebt Schnee an (WACHS je Meter), ein
+  // Schneehaufen gibt HAUFEN_R dazu, in der Sonne und auf der gesalzenen
+  // Strasse schmilzt er (SCHMELZ je Sekunde).
+  const R0 = 20;
+  const R_MIN = 15;
+  const R_MAX = 64;
+  const WACHS = 0.08;
+  const HAUFEN_R = 5;
+  const SCHMELZ = 30;
+  // Die Stufen: ab diesem Halbmesser zählt jeder Meter zwei-, drei-,
+  // viermal – und bis knapp darunter passt er durch einen Torbogen der
+  // Stufe davor.
+  const STUFEN = [30, 42, 54];
+  // Die Lenkung: Mit dem Finger dreht er sich um OMEGA0 Radiant in der
+  // Sekunde (ein grosser Ball träger: mal (R0 / r) hoch OMEGA_EXP), bis
+  // PHI_MAX aus der Fallinie. Ohne Finger rollt er von selbst zurück in die
+  // Fallinie (TAU_RUECK).
+  const OMEGA0 = 2.1;
+  const OMEGA_EXP = 0.45;
+  const PHI_MAX = 1.2;
+  const TAU_RUECK = 0.5;
+  // Das Tempo: Der Hang zieht ihn in TAU_V zu seinem Tempo – NAT-mal so
+  // schnell wie der Zeitplan, mal cos des Winkels zur Fallinie (quer rollt
+  // er langsam), ein grosser Ball etwas schneller (TEMPO_EXP). Jede Kurve
+  // aus der Fallinie hinaus kostet ihn DREH_BREMS seines Tempos je Radiant. Auf dem
+  // Eis bremst kaum etwas (TAU_EIS). Im Steilhang trägt der Hang STEIL-mal
+  // so schnell.
+  const TAU_V = 1.3;
+  const NAT = 1.33;
+  const TEMPO_EXP = 0.12;
+  const DREH_BREMS = 0.2;
+  const TAU_EIS = 6;
   const STEIL = 1.4;
-  // Der Zeitplan: So schnell rollt ein Ball im Plan den Hang hinunter – von
+  // Die Schanze: So lange fliegt er (LUFT_K Sekunden je cm/s, zwischen
+  // LUFT_MIN und LUFT_MAX); die grosse trägt LUFT_GROSS-mal so lange. Wer
+  // fast gerade landet (unter LANDE_GUT aus der Fallinie), landet perfekt.
+  const LUFT_K = 0.0016;
+  const LUFT_MIN = 0.32;
+  const LUFT_MAX = 0.72;
+  const LUFT_GROSS = 1.7;
+  const LANDE_GUT = 0.17;
+  // Boni, mal die Stufe: plattgewalzt, gerade gelandet.
+  const PLATT_BONUS = 3;
+  const LANDE_BONUS = 5;
+  // Was ab welcher Stufe plattgewalzt wird.
+  const HART = { zaun: 2, schneemann: 2, schlitten: 3, holz: 3 };
+  // Der Zeitplan: So schnell kommt ein Ball im Plan den Hang hinunter – von
   // V0 cm in der Sekunde gegen V_MAX. Ihm folgt die Lawine, nach ihm ist der
   // Weg gebaut.
   const V0 = 180;
   const V_MAX = 560;
-  const V_ZEIT = 55;
+  const V_ZEIT = 42;
   // Die Luft: so viel Platz bleibt um den Weg, je Seite, zusätzlich zum Ball
   // – von L0 gegen L_MIN.
-  const L0 = 150;
-  const L_MIN = 10;
-  const L_ZEIT = 16;
-  const L_AB = 3;
-  const SCHWER_ZEIT = 25;
-  const SCHWER_AB = 4;
-  // Wie stark der Weg den Ball lenken lässt (bei Masse 1): so schnell quer
-  // (cm/s) und so stark umlenken (cm/s²) plant er höchstens.
-  const Q0 = 200;
-  const A0 = 260;
+  const L0 = 170;
+  const L_MIN = 8;
+  const L_ZEIT = 11;
+  const L_AB = 4;
+  const SCHWER_ZEIT = 20;
+  const SCHWER_AB = 6;
+  // Wie stark der Weg schwingt: nie steiler aus der Fallinie als PHI_PLAN0
+  // (später PHI_PLAN1), nie enger, als DREH_PLAN der Lenkung schafft.
+  const PHI_PLAN0 = 0.5;
+  const PHI_PLAN1 = 0.9;
+  const DREH_PLAN = 0.85;
   const T_ABSCHNITT = 2.4;         // so viele Sekunden im Plan dauert ein Abschnitt
-  const EINSTIEG = 2;              // so viele Abschnitte ohne Hindernis, geradeaus
+  const EINSTIEG = 3;              // so viele Abschnitte ohne Hindernis, geradeaus
+  const TOR_AB = 9;                // ab diesem Abschnitt Torbögen
+  const EIS_AB = 12;               // ab diesem Abschnitt Eis
+  const SONNE_AB = 5;              // ab diesem Abschnitt Sonnenflecken
   const DY = 10;                   // alle zehn Zentimeter ein Punkt des Wegs
   const RAND0 = 470;               // so weit reicht der Hang von der Mitte – dahinter der Wald
   const RAND_WOG = 70;             // so weit wogt der Waldrand
@@ -125,8 +159,8 @@
   const STURZ_MS = 2100;
   // Die Fassung der Aufzeichnung. Sie steht auch wörtlich bei zuschauer und
   // fuer (unten), wo scripts/pruefen.mjs sie mit mini-games.js (ANSEHBAR)
-  // vergleicht.
-  const FASSUNG = "t1";
+  // vergleicht. t1 war der Schneeball, den ein Tipp vom Finger wegstiess.
+  const FASSUNG = "t2";
   // Die Stimmungen nach dem Weg den Hang hinunter.
   const STIMMUNGEN = [
     {
@@ -187,34 +221,34 @@
   }
   const luftBei = (t) => L_MIN + (L0 - L_MIN) * Math.exp(-Math.max(0, t - L_AB) / L_ZEIT);
   const schwere = (t) => 1 - Math.exp(-Math.max(0, t - SCHWER_AB) / SCHWER_ZEIT);
-  const radiusBei = (y) => R0 + (R_MAX - R0) * (1 - Math.exp(-Math.max(0, y) / S_WACHS));
-  const masseBei = (r) => (r / R0) ** MASSE_EXP;
-  const tauQBei = (r) => TAU_Q0 + (TAU_Q1 - TAU_Q0) * clamp((r - R0) / (R_MAX - R0), 0, 1);
+  // Wie gross ein Ball im Plan etwa ist, wenn er bei y ankommt – danach
+  // richtet sich der Schlauch um den Weg. Wer mehr sammelt, hat es enger.
+  const rRef = (y) => 22 + 12 * (1 - Math.exp(-Math.max(0, y) / 9000));
+  // Die Stufe eines Balls mit Halbmesser r (1 bis 4) und der grösste
+  // Halbmesser, der noch zur Stufe n gehört.
+  const stufeBei = (r) => 1 + (r >= STUFEN[0] ? 1 : 0) + (r >= STUFEN[1] ? 1 : 0) + (r >= STUFEN[2] ? 1 : 0);
+  const stufeBis = (n) => (n >= 4 ? R_MAX : STUFEN[n - 1] - 0.5);
+  // Wie rasch er sich dreht und wie schnell der Hang ihn trägt – nach Grösse.
+  const omegaBei = (r) => OMEGA0 * (R0 / Math.max(R_MIN, r)) ** OMEGA_EXP;
+  const tempoFaktor = (r) => (Math.max(R_MIN, r) / R0) ** TEMPO_EXP;
+  // Wie lange er von einer Schanze fliegt.
+  const luftDauer = (v, gross) => clamp(v * LUFT_K, LUFT_MIN, LUFT_MAX) * (gross ? LUFT_GROSS : 1);
   // Die Lawine: So weit hinter dem Plan folgt ihre Front – anfangs gut sechs
   // Meter, bald zweieinhalb.
-  const lawineAbstand = (t) => 250 + 420 * Math.exp(-Math.max(0, t) / 12);
+  const lawineAbstand = (t) => 280 + 420 * Math.exp(-Math.max(0, t) / 12);
   const lawineY = (t) => sRef(t) - lawineAbstand(t);
 
   const zahlText = (x, stellen = 1) => x.toFixed(stellen).replace(".", ",");
 
-  // Wie stark ein Stoss aus dem Abstand d (zur Mitte des Balls, Halbmesser
-  // r) ist – vor der Masse – und umgekehrt, wie weit weg man für einen Stoss
-  // der Stärke j tippt.
-  function stossBei(d, r) {
-    const e = d - r;
-    if (e >= DMAX) return 0;
-    const q = Math.max(0, e) / D0;
-    return (J0 / (1 + q * q)) * glatt((DMAX - e) / 70);
-  }
-  function abstandFuer(j, r) {
-    let lo = r;
-    let hi = r + DMAX;
-    for (let i = 0; i < 24; i += 1) {
-      const m = (lo + hi) / 2;
-      if (stossBei(m, r) > j) lo = m; else hi = m;
-    }
-    return (lo + hi) / 2;
-  }
+  // Was neben dem Ort in jeder Probe der Aufzeichnung steht (c): der
+  // Halbmesser, welcher Finger lenkt, ob er fliegt – am Schluss negativ,
+  // woran er zerfiel.
+  const inC = (r, lenk, luft) => Math.round(r) * 8 + (lenk + 1) * 2 + (luft ? 1 : 0);
+  const ausC = (c) => {
+    const n = Math.round(Number(c) || 0);
+    if (n <= 0) return { r: R0, lenk: 0, luft: false };
+    return { r: clamp(Math.floor(n / 8), R_MIN, R_MAX), lenk: (Math.floor(n / 2) % 4) - 1, luft: Boolean(n % 2) };
+  };
 
   function hash01(n) {
     const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -320,44 +354,55 @@
   // ---------------------------------------------------------------------------
   // Zustand
   // ---------------------------------------------------------------------------
-  // phase:   "bereit" (noch nichts getippt), "spiel", "zuschauen", "ende"
+  // phase:   "bereit" (noch nichts gedrückt), "spiel", "zuschauen", "ende"
   // schritt: "start" (er liegt oben), "roll", "zerfallen"
   const state = {
     phase: "bereit",
     schritt: "start",
     punkte: 0,
-    weiteste: 0,             // so weit war er schon den Hang hinunter (für Punkte und Grösse)
+    roh: 0,                  // die Meter mal Stufe, ungerundet
+    bonus: 0,                // Boni (plattgewalzt, gerade gelandet)
+    weiteste: 0,             // so weit war er schon den Hang hinunter
     t: 0,                    // die Spielzeit; sie läuft bei null los
     zeit: 0,                 // die Uhr des Bildes
-    // Der Ball: Ort, Tempo, Halbmesser, wie weit er gerollt ist (für das
-    // Bild) und wie er sich nach dem letzten Stoss staucht.
-    ball: { x: 0, y: 0, vx: 0, vy: 0, r: R0, roll: 0, rollX: 0, ww: 0, wa: 0, wt: 9 },
-    stoesse: 0,
-    letzterStoss: null,      // { w: Richtung vom Finger, d: Abstand }
+    lenk: 0,                 // -1 links, 0 kein Finger, 1 rechts
+    // Der Ball: Ort, Winkel zur Fallinie, Tempo, Halbmesser, wie weit er
+    // gerollt ist (für das Bild), wie er sich staucht, ob er fliegt und
+    // worauf er gerade rollt.
+    ball: { x: 0, y: 0, phi: 0, v: 0, r: R0, rBild: R0, roll: 0, rollX: 0, ww: 0, wa: 0, wt: 9, luft: null, grund: null },
+    stufe: 1,
+    stufeMax: 1,
+    haufen: 0,               // so viele Schneehaufen eingesammelt
+    platt: 0,                // so viel plattgewalzt
+    spruenge: 0,
+    gelandet: 0,             // davon gerade gelandet
     knappe: 0,               // so oft haarscharf vorbei
     serie: 0,
     serieZeit: -9,
+    erstes: {},              // was schon einmal angesagt wurde
     // Der Weg: alle DY cm ein Punkt – wo er quer liegt, die Luft, wann der
     // Plan dort ist, wie schnell der Hang dort trägt, zu welchem Abschnitt.
     weg: { x: [], L: [], t: [], vn: [], nr: [] },
     abschnitte: [],          // { nr, art, y0, y1, xa, xb, Ly, L, k, gebaut }
     hind: [],                // was steht (nach y0 geordnet)
     deko: [],                // was nur zum Bild gehört (Waldrand, Spuren …)
-    baeche: [],              // { y0, y1, xc, iw }
+    baeche: [],              // { y0, y1, xc, iw, bruecke }
+    schneehaufen: [],        // { x, y, hr, weg } – nach y geordnet
+    zonen: [],               // Sonne, Strasse, Eis – nach y0 geordnet
+    schanzen: [],            // { x, y0, y1, b, gross }
+    frei: [],                // Flugbahnen, in denen nichts stehen darf
     rand: { a: [0, 0], b: [0, 0] },
     hindAb: 0,
     abschnitt: -1,
     stimmung: 0,
     zerfallen: null,
     teile: [],
-    stossBilder: [],
     schriften: [],
     ansage: null,
     spur: [],
     cam: { x: 0, y: 0 },
     himmel: 0,
     intro: null,
-    pilotBis: 0,
     beben: 0,
   };
 
@@ -373,14 +418,16 @@
   let zuschauer = null;
   let rollen = null;
   let grollen = null;
-  let tippRinge = null;
+  let knoepfe = null;
   let ersterStart = true;
+  // Die Finger (und Tasten), die gerade aufliegen – liegen zwei auf, gilt
+  // der zuletzt gekommene (wie beim Slalom).
+  const finger = [];
   let ebenen = null;
 
   // s: Bildpunkte je Einheit; mx: wohin im Bild der Ball quer fällt (die
-  // Mitte), by: wohin er hoch fällt. camBild: die Kamera des letzten Bildes
-  // (dorthin hat der Finger gezielt).
-  const view = { s: 1, dpr: 1, cssW: 0, cssH: 0, frei: 0, mx: 0, by: 0, camBild: { x: 0, y: 0 } };
+  // Mitte), by: wohin er hoch fällt.
+  const view = { s: 1, dpr: 1, cssW: 0, cssH: 0, frei: 0, mx: 0, by: 0 };
 
   function clearStep() {
     if (stepTimer) { window.clearTimeout(stepTimer); stepTimer = null; }
@@ -393,6 +440,7 @@
   // ---------------------------------------------------------------------------
   // Klang
   // ---------------------------------------------------------------------------
+  let eisKlang = null;
   function klangAn() {
     rollen = klang()?.kulisse("schneeball.rollen") || null;
     rollen?.setze(0.2);
@@ -400,14 +448,20 @@
     grollen = klang()?.kulisse("schneeball.lawine") || null;
     grollen?.setze(0.3);
     grollen?.laut(0);
+    eisKlang = klang()?.kulisse("schneeball.eis", { laut: 0 }) || null;
+    eisKlang?.laut(0);
   }
 
-  // Das Rollen wird mit dem Tempo lauter, das Grollen mit der Nähe der Lawine.
+  // Das Rollen wird mit dem Tempo lauter (in der Luft still, auf dem Eis
+  // singen die Kufen statt seiner), das Grollen mit der Nähe der Lawine.
   function klangStellen() {
     const b = state.ball;
-    const v = Math.hypot(b.vx, b.vy);
+    const v = b.v;
+    const eis = b.grund === "eis" && !b.luft;
     rollen?.setze(clamp(0.15 + v / 900, 0.15, 0.9));
-    rollen?.laut(clamp(0.1 + v / 1400, 0.1, 0.5));
+    rollen?.laut(b.luft || eis ? 0 : clamp(0.1 + v / 1400, 0.1, 0.5));
+    eisKlang?.setze(clamp(0.3 + v / 1200, 0.3, 0.9));
+    eisKlang?.laut(eis ? 0.45 : 0);
     const nah = clamp(1 - (b.y - lawineY(state.t)) / 900, 0, 1);
     grollen?.setze(clamp(0.2 + nah * 0.7, 0.2, 0.9));
     grollen?.laut(0.08 + 0.55 * nah * nah);
@@ -416,8 +470,10 @@
   function klangAus() {
     rollen?.stop();
     grollen?.stop();
+    eisKlang?.stop();
     rollen = null;
     grollen = null;
+    eisKlang = null;
   }
 
   // ---------------------------------------------------------------------------
@@ -426,18 +482,26 @@
   /*
    * Ein Abschnitt dauert im Plan T_ABSCHNITT Sekunden. In ihm schwingt der Weg
    * weich (eine halbe Kosinuswelle) von xa nach xb. Wie weit, entscheidet,
-   * was ein Ball dieser Grösse bei diesem Tempo noch schafft: quer nie
-   * schneller als Q0 / Masse, nie stärker umgelenkt als A0 / Masse. Der
-   * Einstieg führt geradeaus; ein Bach-Abschnitt auch (zur Brücke); im
-   * Steilhang schwingt er halb so weit.
+   * was ein Ball dieser Grösse bei diesem Tempo noch schafft: nie steiler aus
+   * der Fallinie als PHI_PLAN, nie enger, als DREH_PLAN seiner Lenkung
+   * hergibt. Am Anfang und am Ende jedes Abschnitts zeigt der Weg genau den
+   * Hang hinunter – dort stehen die Schanzen.
    *
-   *   einstieg   die ersten EINSTIEG Abschnitte: kein Hindernis
-   *   hang       ein Schwung zwischen Hindernissen
-   *   bach       der 8., 24., 40. …: ein Bach quer über den Hang, über ihn
-   *              führt eine Brücke
-   *   steil      der 16., 32., 48. …: Der Hang trägt ihn STEIL-mal so schnell
+   *   einstieg   die ersten EINSTIEG Abschnitte: geradeaus, nichts im Weg,
+   *              Schneehaufen und die erste kleine Schanze
+   *   hang       ein Schwung zwischen Hindernissen, manchmal mit Schanze
+   *   tor        geradeaus durch einen Torbogen in einer Mauer – davor die
+   *              Sonne (später ein gesalzener Platz), in der er schrumpft
+   *   eis        geradeaus über eine Eisfläche – dort lenkt er nicht
+   *   schanze    der 8., 32., 56. …: geradeaus über eine grosse Schanze und
+   *              den Bach dahinter (ohne Brücke)
+   *   bach       der 16., 40. …: ein Bach quer über den Hang, über ihn führt
+   *              eine Brücke
+   *   steil      der 24., 48. …: Der Hang trägt ihn STEIL-mal so schnell
    */
   const wegLaenge = () => Math.max(0, state.weg.x.length - 1) * DY;
+  const BESONDERS = ["schanze", "bach", "steil"];
+  const GERADE = ["einstieg", "tor", "eis", "schanze", "bach"];
 
   function wegWeiter() {
     const W = state.weg;
@@ -449,41 +513,58 @@
     const z = [];
     for (let i = 0; i < 12; i += 1) z.push(zufall.zahl());
     const zH = [];
-    for (let i = 0; i < 160; i += 1) zH.push(zufall.zahl());
+    for (let i = 0; i < 220; i += 1) zH.push(zufall.zahl());
     const nr = n + 1;
-    const art = n < EINSTIEG ? "einstieg" : nr % 8 === 0 ? ((nr / 8) % 2 === 1 ? "bach" : "steil") : "hang";
+    const vorher = state.abschnitte[n - 1];
+    let art = "hang";
+    if (n < EINSTIEG) art = "einstieg";
+    else if (nr % 8 === 0) art = BESONDERS[(nr / 8 - 1) % 3];
+    else if (vorher?.art === "hang" && nr % 8 !== 7) {
+      // Ein Torbogen oder eine Eisfläche – nie zweimal hintereinander und
+      // nie gleich vor einem besonderen Abschnitt.
+      if (n >= TOR_AB && z[5] < 0.24) art = "tor";
+      else if (n >= EIS_AB && z[5] > 0.83) art = "eis";
+    }
     const y0 = n ? state.abschnitte[n - 1].y1 : 0;
     const t0 = tRef(y0);
     const k = schwere(t0);
     const vp = vRef(t0);
-    const lang = art === "steil" ? 1.5 : art === "bach" ? 1.25 : 1;
-    const Ly = Math.max(300, Math.round((vp * T_ABSCHNITT * lang * (0.85 + 0.3 * z[0])) / DY) * DY);
-    const r = radiusBei(y0 + Ly);
+    const lang = art === "steil" ? 1.5 : art === "bach" || art === "schanze" ? 1.3 : art === "tor" ? 1.35 : 1;
+    // Eine kleine Schanze: die erste im letzten Einstieg, danach in manchem
+    // Schwung – am Anfang. Dahinter bleibt der Weg gerade, so weit er fliegt
+    // (gerade), erst dann schwingt er hinüber.
+    const rampe = (art === "einstieg" && n === EINSTIEG - 1) || (art === "hang" && n > EINSTIEG && z[6] < 0.3);
+    const vFlug = NAT * vp * tempoFaktor(rRef(y0)) * 1.15;
+    const gerade = art === "hang" && rampe ? Math.round((170 + vFlug * luftDauer(vFlug, false)) / DY) * DY : 0;
+    const Lschwung = Math.max(300, Math.round((vp * T_ABSCHNITT * lang * (0.85 + 0.3 * z[0])) / DY) * DY);
+    const Ly = Lschwung + gerade;
+    const r = rRef(y0 + Ly);
     const L = luftBei(tRef(y0 + Ly, t0));
-    const m = masseBei(r);
-    // Im Steilhang rollt er schneller, als der Plan es will: Gerechnet wird
-    // mit dem Tempo, das der Hang ihm gibt.
-    const v = vp * (art === "steil" ? STEIL * NAT : 1);
-    let dxMax = Math.min((2 * Ly * (Q0 / m)) / (Math.PI * v), (2 * (A0 / m) * Ly * Ly) / (Math.PI * Math.PI * v * v));
+    // Gerechnet wird mit dem Tempo, das der Hang ihm gibt – im Steilhang
+    // noch mehr: So eng kann er bei diesem Tempo kurven.
+    const v = vp * NAT * tempoFaktor(r) * (art === "steil" ? STEIL : 1);
+    const phiPlan = lerp(PHI_PLAN0, PHI_PLAN1, k);
+    const om = omegaBei(r) * DREH_PLAN;
+    let dxMax = Math.min((2 * Lschwung * Math.tan(phiPlan)) / Math.PI, (2 * om * Lschwung * Lschwung) / (Math.PI * Math.PI * v));
     if (art === "steil") dxMax *= 0.5;
     if (n === 0) W.x.push(0);
     const xa = W.x[W.x.length - 1];
     const grenze = Math.max(40, RAND0 - RAND_WOG - r - L - 30);
     let xb = xa;
     if (art === "hang" || art === "steil") {
-      const vorher = state.abschnitte[n - 1];
       const zuletzt = vorher ? Math.sign(vorher.xb - vorher.xa) : 0;
       let d = z[1] < 0.5 ? -1 : 1;
-      // Meist zurück zur anderen Seite – ein Slalom; nie über den Rand.
+      // Meist zurück zur anderen Seite; nie über den Rand.
       if (zuletzt && z[2] < 0.72) d = -zuletzt;
       if (xa > grenze * 0.45) d = -1;
       if (xa < -grenze * 0.45) d = 1;
-      const anteil = z[4] < 0.1 ? 0.2 : 0.5 + 0.5 * z[3];
+      const anteil = z[4] < 0.1 ? 0.25 : 0.5 + 0.5 * z[3];
       xb = clamp(xa + d * dxMax * anteil, -grenze, grenze);
-      // Wer geradeaus rollt, soll es nicht schaffen: Nach dem Einstieg
-      // schwingt der Weg immer genug, dass ein Riegel dazwischen passt.
-      if (n === EINSTIEG && Math.abs(xb - xa) < dxMax * 0.8) xb = clamp(xa + d * dxMax * 0.85, -grenze, grenze);
+      // Wer geradeaus rollt, soll es nicht schaffen: Ab dem ersten Riegel
+      // schwingt der Weg immer genug, dass einer dazwischen passt.
+      if (n === EINSTIEG + 2 && Math.abs(xb - xa) < dxMax * 0.8) xb = clamp(xa + d * dxMax * 0.85, -grenze, grenze);
     }
+    const torStufe = art === "tor" ? (z[7] < 0.5 ? 2 : 3) : 0;
     // Die Punkte: von y0 (ohne ihn, er gehört zum vorigen) bis y0 + Ly.
     const i0 = W.x.length;
     const iEnde = Math.round((y0 + Ly) / DY);
@@ -491,7 +572,7 @@
     if (n === 0) { W.L.push(luftBei(0)); W.t.push(0); W.vn.push(NAT * vRef(0)); W.nr.push(0); }
     for (let i = i0; i <= iEnde; i += 1) {
       const y = i * DY;
-      const u = (y - y0) / Ly;
+      const u = clamp((y - y0 - gerade) / Lschwung, 0, 1);
       W.x.push(xa + (xb - xa) * (1 - Math.cos(Math.PI * u)) / 2);
       tt = tRef(y, tt);
       W.t.push(tt);
@@ -499,7 +580,7 @@
       W.vn.push(NAT * vRef(tt));
       W.nr.push(n);
     }
-    const ab = { nr: n, art, y0, y1: y0 + Ly, xa, xb, Ly, L, k, t0, zH, gebaut: false };
+    const ab = { nr: n, art, y0, y1: y0 + Ly, xa, xb, Ly, gerade, L, k, t0, zH, rampe, torStufe, gebaut: false };
     state.abschnitte.push(ab);
     // Im Steilhang trägt der Hang schneller – weich hinein und hinaus.
     if (art === "steil") {
@@ -531,6 +612,7 @@
   // Wie schnell der Hang bei y trägt, und wie schnell der Plan dort ist.
   const vNatBei = (y) => (state.weg.vn.length ? wegWert("vn", y) : NAT * V0);
   const vPlanBei = (y) => vRef(state.weg.t.length ? wegWert("t", y) : 0);
+  const abschnittBei = (y) => state.abschnitte[state.weg.nr[clamp(Math.round(y / DY), 0, state.weg.nr.length - 1)]];
 
   // Der Waldrand: wo der Hang links (-1) und rechts (1) aufhört – weich
   // wogend, aus zwei Phasen je Seite.
@@ -544,23 +626,27 @@
   // ---------------------------------------------------------------------------
   /*
    * Jedes Hindernis hat Formen (prims) für den Zusammenstoss und Masse für
-   * das Bild. Es passt nur, wenn es dem Weg nirgends näher kommt als der Ball
-   * dort gross ist plus die Luft (schlauchFrei), und keinem anderen
-   * Hindernis zu nahe. Drei Sorten je Abschnitt:
+   * das Bild. Es passt nur, wenn es dem Weg nirgends näher kommt als ein Ball
+   * im Plan dort gross ist plus die Luft (schlauchFrei), keinem anderen
+   * Hindernis zu nahe steht und keine Flugbahn und keinen Schneehaufen
+   * verstellt. Drei Sorten je Schwung:
    *
    *   Riegel   steht dort, wo der Weg herkam – wer geradeaus rollt, trifft
    *            ihn; nach dem Einstieg in jedem Schwung, der weit genug ist
    *   Zange    steht knapp hinter der Kurve auf der Aussenseite – wer zu
    *            weit hinüberschiesst, trifft sie
    *   Füllung  irgendwo, mit der Zeit dichter
+   *
+   * Zäune, Schneemänner, Schlitten und Holzstapel walzt ein grosser Ball
+   * platt (HART: ab welcher Stufe).
    */
   const ARTEN_ZONE = [
     // bis 90 m: die Alp
-    { bis: 9000, w: { tanne: 3, fels: 3, zaun: 1.6, stadel: 1.4, schneemann: 0.4 } },
+    { bis: 9000, w: { tanne: 3, fels: 3, zaun: 2.2, stadel: 1.4, schneemann: 0.8 } },
     // bis 170 m: der Wald über dem Dorf
-    { bis: 17000, w: { tanne: 5, fels: 1.4, holz: 1, stadel: 1.2, zaun: 1.2, schneemann: 0.3 } },
+    { bis: 17000, w: { tanne: 5, fels: 1.4, holz: 1.3, stadel: 1.2, zaun: 1.6, schneemann: 0.6 } },
     // dann das Dorf
-    { bis: Infinity, w: { chalet: 3.4, tanne: 1.4, brunnen: 0.7, laterne: 0.8, schneemann: 0.35, schlitten: 0.5, zaun: 1.1, holz: 0.6, stadel: 0.6 } },
+    { bis: Infinity, w: { chalet: 3.4, tanne: 1.4, brunnen: 0.7, laterne: 0.8, schneemann: 0.8, schlitten: 0.9, zaun: 1.4, holz: 0.9, stadel: 0.6 } },
   ];
 
   function artWaehlen(y, z) {
@@ -579,7 +665,7 @@
   // Ein Hindernis der Art art an (x, y) – mit seinen Formen. v: eine Zahl
   // aus dem Zufall für Grösse und Gestalt.
   function hindernisBauen(art, x, y, v, v2, gross = 1) {
-    const o = { art, x, y, v, v2, prims: [], minD: Infinity, gezaehlt: false };
+    const o = { art, x, y, v, v2, prims: [], minD: Infinity, gezaehlt: false, hart: HART[art] || 0, platt: false };
     if (art === "tanne") {
       o.rv = (55 + 50 * v) * gross;
       o.prims.push(kreis(x, y, o.rv * 0.8));
@@ -596,9 +682,10 @@
       const l = (180 + 240 * v) * gross;
       const w = (v2 - 0.5) * 0.9;
       o.l = l; o.w = w;
-      o.x1 = x - (Math.cos(w) * l) / 2; o.y1 = y - (Math.sin(w) * l) / 2;
-      o.x2 = x + (Math.cos(w) * l) / 2; o.y2 = y + (Math.sin(w) * l) / 2;
-      o.prims.push(stab(o.x1, o.y1, o.x2, o.y2, 7));
+      // Die Enden des Zauns (nicht x1/y1: das ist unten der Rahmen).
+      o.ax = x - (Math.cos(w) * l) / 2; o.ay = y - (Math.sin(w) * l) / 2;
+      o.bx = x + (Math.cos(w) * l) / 2; o.by = y + (Math.sin(w) * l) / 2;
+      o.prims.push(stab(o.ax, o.ay, o.bx, o.by, 7));
       o.rv = l / 2 + 7;
     } else {
       // Rechtecke: Heustadel, Chalet, Holzstapel, Schlitten.
@@ -636,24 +723,41 @@
       const y = i * DY;
       const x = W.x[i];
       if (x < o.x0 - rand || x > o.x1 + rand) continue;
-      const frei = radiusBei(y) + W.L[i] * f;
+      const frei = rRef(y) + W.L[i] * f;
       if (abstandHindernis(o, x, y) < frei) return false;
     }
     return true;
   }
 
-  // Steht es einem anderen zu nahe (auch dem Waldrand, dem Bach)?
+  // Steht es einem anderen zu nahe (auch dem Waldrand, dem Bach, einer
+  // Mauer, einer Flugbahn, einem Schneehaufen)?
   function platzFrei(o, abstand = 26) {
     if (o.x0 < randBei(o.y, -1) + 10 || o.x1 > randBei(o.y, 1) - 10) return false;
     for (const bach of state.baeche) {
       if (o.y1 > bach.y0 - 70 && o.y0 < bach.y1 + 70) return false;
+    }
+    for (const f of state.frei) {
+      if (o.x1 > f.x0 && o.x0 < f.x1 && o.y1 > f.y0 && o.y0 < f.y1) return false;
+    }
+    // Nichts steht auf dem Eis oder auf der Strasse.
+    for (let i = state.zonen.length - 1; i >= 0; i -= 1) {
+      const z = state.zonen[i];
+      if (z.y1 < o.y0 - 1500) break;
+      if (z.art === "sonne" || z.art === "salz") continue;
+      if (o.x1 > z.x0 - 30 && o.x0 < z.x1 + 30 && o.y1 > z.y0 - 30 && o.y0 < z.y1 + 30) return false;
+    }
+    const H = state.schneehaufen;
+    for (let i = H.length - 1; i >= 0; i -= 1) {
+      const h = H[i];
+      if (h.y < o.y0 - 400) break;
+      if (abstandHindernis(o, h.x, h.y) < h.hr + R_MAX * 0.8) return false;
     }
     const L = state.hind;
     for (let i = L.length - 1; i >= 0; i -= 1) {
       const p = L[i];
       if (p.y1 < o.y0 - 600) break;
       if (p.x0 > o.x1 + abstand || p.x1 < o.x0 - abstand || p.y0 > o.y1 + abstand || p.y1 < o.y0 - abstand) continue;
-      if (p.art === "bach") return false;
+      if (p.art === "bach" || p.art === "tor") return false;
       // Genauer: Kreise und Rechtecke mit Abstand.
       for (const q of o.prims) {
         const cx = (q.bx0 + q.bx1) / 2;
@@ -673,8 +777,7 @@
   }
 
   function versuche(art, x, y, z, z2, gross, f = 1) {
-    const ab = state.abschnitte[state.weg.nr[clamp(Math.round(y / DY), 0, state.weg.nr.length - 1)]];
-    if (ab?.art === "steil") f = Math.max(f, 1.6);
+    if (abschnittBei(y)?.art === "steil") f = Math.max(f, 1.6);
     const o = hindernisBauen(art, x, y, z, z2, gross);
     if (!platzFrei(o) || !schlauchFrei(o, f)) return null;
     hindernisEinreihen(o);
@@ -682,37 +785,50 @@
   }
 
   // Die Hindernisse eines Abschnitts – erst, wenn der Weg bis ans Ende des
-  // nächsten steht (sie dürfen über die Grenze ragen).
+  // nächsten steht (sie dürfen über die Grenze ragen). Zuerst, was den Weg
+  // selbst betrifft (Schanzen und ihre Flugbahn, Mauer, Bach, Eis), dann
+  // Hindernisse, Sonne und Schneehaufen.
   function hindernisseBauen(ab) {
     ab.gebaut = true;
     bauGrenze = state.abschnitte[ab.nr + 1].y1;
     const z = ab.zH;
     let zi = 0;
     const nz = () => z[(zi++) % z.length];
+    if (ab.rampe) schanzeBauen(ab.art === "einstieg" ? ab.y0 + ab.Ly * 0.3 : ab.y0 + 30, false);
     if (ab.art === "einstieg") {
-      // Im Einstieg steht nur weit weg vom Weg etwas – zum Anschauen.
+      // Im Einstieg steht nur weit weg vom Weg etwas – zum Anschauen. Auf
+      // dem Weg liegen die ersten Schneehaufen.
       for (let v = 0; v < 14; v += 1) {
         const y = ab.y0 + nz() * ab.Ly;
         const seite = nz() < 0.5 ? -1 : 1;
         const x = seite * (250 + nz() * (RAND0 - 280));
         versuche(nz() < 0.6 ? "tanne" : "fels", x, y, nz() * 0.7, nz(), 1, 1.05);
       }
-      dekoBauen(ab, nz);
+      const orte = [[0.6], [0.6], [0.85]][ab.nr] || [];
+      orte.forEach((u) => haufenSetzen(wegX(ab.y0 + u * ab.Ly), ab.y0 + u * ab.Ly, 30));
+      // Und einer etwas neben dem Weg: Wer ihn will, lenkt.
+      if (ab.nr === 1) haufenSetzen(wegX(ab.y0 + 0.3 * ab.Ly) + 150, ab.y0 + 0.3 * ab.Ly, 30);
+      dekoBauen(ab);
       return;
     }
     const k = ab.k;
-    const r = radiusBei(ab.y1);
+    const r = rRef(ab.y1);
     const dx = ab.xb - ab.xa;
     const d = Math.sign(dx) || (nz() < 0.5 ? -1 : 1);
-    if (ab.art === "bach") {
-      bachBauen(ab, nz);
-    } else {
+    if (ab.art === "schanze") grosseSchanzeBauen(ab, nz);
+    else if (ab.art === "bach") bachBauen(ab, nz);
+    else if (ab.art === "tor") torBauen(ab, nz);
+    else if (ab.art === "eis") eisBauen(ab, nz);
+    // Die ersten zwei Schwünge nach dem Einstieg sind noch frei: Erst danach
+    // stehen Riegel und Zange.
+    const frueh = ab.nr < EINSTIEG + 2;
+    if ((ab.art === "hang" || ab.art === "steil") && !frueh) {
       // Der Riegel: wo der Weg herkam, gegen Ende des Abschnitts.
       if (Math.abs(dx) > 60) {
         for (let v = 0; v < 6; v += 1) {
           const art = artWaehlen(ab.y0, nz());
           const riegelArt = ["zaun", "laterne", "schlitten"].includes(art) ? "tanne" : art;
-          const y = ab.y0 + ab.Ly * (0.72 + 0.22 * nz());
+          const y = ab.y0 + ab.gerade + (ab.Ly - ab.gerade) * (0.72 + 0.22 * nz());
           const x = ab.xa - d * (10 + 30 * nz()) - d * v * 18;
           if (versuche(riegelArt, x, y, nz() * (1 - v * 0.14), nz(), 1)) break;
         }
@@ -725,53 +841,174 @@
           const o = hindernisBauen(zArt, 0, 0, nz() * 0.7, nz(), 1);
           const halb = (o.x1 - o.x0) / 2;
           const y = ab.y1 + ab.Ly * (nz() - 0.6) * 0.3;
-          const x = wegX(y) + d * (radiusBei(y) + wegWert("L", y) + halb + 6 + v * 16 + 20 * nz());
+          const x = wegX(y) + d * (rRef(y) + wegWert("L", y) + halb + 6 + v * 16 + 20 * nz());
           if (versuche(zArt, x, y, o.v, o.v2, 1)) break;
         }
       }
-      // Die Füllung.
-      const anzahl = Math.round(lerp(5, 13, k) * (ab.Ly / 500) * (ab.art === "steil" ? 0.6 : 1));
-      let gesetzt = 0;
-      for (let v = 0; v < anzahl * 6 && gesetzt < anzahl; v += 1) {
-        const y = ab.y0 + nz() * ab.Ly;
-        const links = randBei(y, -1);
-        const rechts = randBei(y, 1);
-        const art = artWaehlen(y, nz());
-        const v1 = nz();
-        const v2 = nz();
-        // Wie breit es ist – grosse Häuser brauchen mehr Abstand zum Weg.
-        const probe = hindernisBauen(art, 0, 0, v1, v2, 1);
-        const halb = (probe.x1 - probe.x0) / 2;
-        // Gern nah am Weg: Dort zählen sie.
-        const nah = nz() < 0.6;
-        const x = nah
-          ? wegX(y) + (nz() < 0.5 ? -1 : 1) * (r + wegWert("L", y) + halb + 12 + 150 * nz())
-          : lerp(links + halb + 20, rechts - halb - 20, nz());
-        if (versuche(art, x, y, v1, v2, 1)) gesetzt += 1;
+    }
+    // Sonne mitten im Schwung: wer sie meidet, kurvt; wer durchrollt,
+    // schrumpft. Später, auf der Strasse, kommt keiner drum herum.
+    if ((ab.art === "hang" || ab.art === "steil") && ab.nr >= SONNE_AB && nz() < lerp(0.3, 0.45, k)) {
+      // Vor dem Riegel, damit der nicht auf der Strasse steht.
+      const y = ab.y0 + ab.Ly * (0.25 + 0.3 * nz());
+      if (y < 11000) {
+        const ry = 110 + 90 * nz();
+        zoneSetzen({ art: "sonne", x: wegX(y) + (nz() - 0.5) * 160, y, rx: 100 + 70 * nz(), ry });
+      } else if (nz() < 0.5) {
+        const h = 110 + 40 * nz();
+        zoneSetzen({ art: "strasse", y0: y - h / 2, y1: y + h / 2 });
+      }
+    }
+    // Die Füllung – in den geraden Abschnitten dünner.
+    const dicht = frueh ? 0.4 : ab.art === "hang" ? 1 : ab.art === "steil" ? 0.6 : 0.45;
+    const anzahl = Math.round(lerp(4, 16, k) * (ab.Ly / 500) * dicht);
+    let gesetzt = 0;
+    for (let v = 0; v < anzahl * 6 && gesetzt < anzahl; v += 1) {
+      const y = ab.y0 + nz() * ab.Ly;
+      const links = randBei(y, -1);
+      const rechts = randBei(y, 1);
+      const art = artWaehlen(y, nz());
+      const v1 = nz();
+      const v2 = nz();
+      // Wie breit es ist – grosse Häuser brauchen mehr Abstand zum Weg.
+      const probe = hindernisBauen(art, 0, 0, v1, v2, 1);
+      const halb = (probe.x1 - probe.x0) / 2;
+      // Gern nah am Weg: Dort zählen sie.
+      const nah = nz() < 0.6;
+      const x = nah
+        ? wegX(y) + (nz() < 0.5 ? -1 : 1) * (r + wegWert("L", y) + halb + lerp(12, 4, k) + lerp(150, 90, k) * nz())
+        : lerp(links + halb + 20, rechts - halb - 20, nz());
+      if (versuche(art, x, y, v1, v2, 1)) gesetzt += 1;
+    }
+    // Die Schneehaufen: manchmal einer auf dem Weg, dazu welche daneben –
+    // wer sie will, muss hinüber.
+    if (ab.art === "hang" || ab.art === "steil" || ab.art === "eis") {
+      if (nz() < lerp(0.4, 0.2, k)) {
+        const u = ab.art === "eis" ? 0.9 : 0.35 + 0.5 * nz();
+        haufenSetzen(wegX(ab.y0 + u * ab.Ly), ab.y0 + u * ab.Ly, 28 + 6 * nz());
+      }
+      const neben = 1 + (nz() < k ? 1 : 0);
+      for (let i = 0; i < neben; i += 1) {
+        if (nz() > 0.6) continue;
+        for (let v = 0; v < 4; v += 1) {
+          const y = ab.y0 + ab.Ly * (0.2 + 0.7 * nz());
+          const xw = wegX(y);
+          const seite = nz() < 0.5 ? -1 : 1;
+          const x = xw + seite * (rRef(y) + wegWert("L", y) + 40 + 110 * nz());
+          if (haufenSetzen(x, y, 28 + 6 * nz(), xw)) break;
+        }
       }
     }
     // Zum Bild: der Waldrand, Spuren im Schnee, Grasbüschel.
-    dekoBauen(ab, nz);
+    dekoBauen(ab);
+  }
+
+  // Ein Schneehaufen an (x, y) mit Halbmesser hr – nur, wo er frei liegt und
+  // man vom Weg (bei xw) zu ihm hinüber kommt.
+  function haufenSetzen(x, y, hr, xw = x) {
+    if (x - hr < randBei(y, -1) + 30 || x + hr > randBei(y, 1) - 30) return false;
+    const r = rRef(y);
+    for (let i = 0; i <= 6; i += 1) {
+      const px = lerp(xw, x, i / 6);
+      const L = state.hind;
+      for (let j = Math.max(0, L.length - 60); j < L.length; j += 1) {
+        const o = L[j];
+        if (o.y1 < y - 400 || o.y0 > y + 400) continue;
+        if (o.art === "bach" || o.art === "tor") { if (y > o.y0 - 80 && y < o.y1 + 80) return false; continue; }
+        if (abstandHindernis(o, px, y) < (i === 6 ? hr + r + 30 : r + 10)) return false;
+      }
+    }
+    for (const s of state.schanzen) {
+      if (Math.abs(x - s.x) < s.b / 2 + hr && y > s.y0 - hr - 40 && y < s.y1 + hr + 40) return false;
+    }
+    // Nicht auf der Strasse, nicht auf dem Eis.
+    for (const z of state.zonen) {
+      if (z.art !== "strasse" && z.art !== "eis") continue;
+      if (x + hr > z.x0 && x - hr < z.x1 && y + hr > z.y0 - 20 && y - hr < z.y1 + 20) return false;
+    }
+    const H = state.schneehaufen;
+    for (let i = H.length - 1; i >= 0 && H[i].y > y - 300; i -= 1) {
+      if (Math.hypot(H[i].x - x, H[i].y - y) < hr + H[i].hr + 60) return false;
+    }
+    const h = { x, y, hr, weg: false, v: hash01(x * 0.37 + y * 0.011) };
+    let i = H.length;
+    while (i > 0 && H[i - 1].y > y) i -= 1;
+    H.splice(i, 0, h);
+    return true;
+  }
+
+  function zoneSetzen(zone) {
+    if (zone.art === "sonne" || zone.art === "salz") { zone.y0 = zone.y - zone.ry; zone.y1 = zone.y + zone.ry; zone.x0 = zone.x - zone.rx; zone.x1 = zone.x + zone.rx; }
+    if (zone.art === "strasse") { zone.x0 = -RAND0 - 400; zone.x1 = RAND0 + 400; zone.y = (zone.y0 + zone.y1) / 2; }
+    const Z = state.zonen;
+    let i = Z.length;
+    while (i > 0 && Z[i - 1].y0 > zone.y0) i -= 1;
+    Z.splice(i, 0, zone);
+    return zone;
+  }
+
+  // Eine Schanze bei y auf dem Weg (dort zeigt er den Hang hinunter). Dahinter
+  // bleibt die Flugbahn frei – geradeaus, so weit der schnellste fliegt.
+  function schanzeBauen(y, gross) {
+    const x = wegX(y);
+    const rr = rRef(y);
+    const L = wegWert("L", y);
+    const s = { x, y0: y, y1: y + (gross ? 170 : 110), b: 2 * (rr + L) + (gross ? 140 : 70), gross };
+    state.schanzen.push(s);
+    const steil = abschnittBei(y)?.art === "steil" ? STEIL : 1;
+    const vMax = NAT * vRef(tRef(y)) * tempoFaktor(R_MAX) * steil * 1.3;
+    const dMax = vMax * luftDauer(vMax, gross) + rr + 60;
+    state.frei.push({ x0: x - (rr + L + 24), x1: x + (rr + L + 24), y0: y - 40, y1: s.y1 + dMax });
+    return s;
+  }
+
+  /*
+   * Die grosse Schanze: geradeaus, ein Viertel in den Abschnitt hinein, und
+   * gleich dahinter ein Bach quer über den ganzen Hang, ohne Brücke. Er ist so
+   * breit, dass ihn noch überspringt, wer mit zwei Dritteln des Tempos
+   * kommt, das der Hang dort gibt – wer vorher zu viel gekurvt hat, nicht.
+   */
+  function grosseSchanzeBauen(ab, nz) {
+    const s = schanzeBauen(ab.y0 + ab.Ly * 0.25, true);
+    const rr = rRef(s.y1);
+    const vHang = NAT * vRef(tRef(s.y1)) * tempoFaktor(rr);
+    const vMuss = 0.66 * vHang;
+    const weit = vMuss * luftDauer(vMuss, true);
+    // Der Bach beginnt erst, wo auch der grösste Ball nicht mehr an ihn
+    // stösst, solange er noch auf der Schanze rollt.
+    const luecke = R_MAX + 30;
+    const breit = clamp(weit - luecke - rr - 25, 80, 170) * (0.9 + 0.1 * nz());
+    const y0 = s.y1 + luecke;
+    const y1 = y0 + breit;
+    const xc = s.x;
+    const bach = { y0, y1, xc, iw: 0, bruecke: false, welle: nz() * TAU, laenge: breit };
+    state.baeche.push(bach);
+    const WEIT = 2400;
+    const o = { art: "bach", x: xc, y: (y0 + y1) / 2, v: 0, v2: 0, prims: [], minD: Infinity, gezaehlt: false, bach, hart: 0 };
+    o.prims.push(poly([[xc - WEIT, y0], [xc + WEIT, y0], [xc + WEIT, y1], [xc - WEIT, y1]]));
+    o.x0 = xc - WEIT; o.x1 = xc + WEIT; o.y0 = y0; o.y1 = y1;
+    o.rv = 0;
+    hindernisEinreihen(o);
   }
 
   /*
    * Der Bach: quer über den ganzen Hang, in der Mitte des Abschnitts (dort
    * führt der Weg geradeaus). Über ihn eine Brücke, innen so breit wie der
-   * Ball plus die Luft je Seite, mit Geländern. Wasser und Geländer sind
-   * Formen wie alle anderen.
+   * grösste Ball plus die Luft je Seite, mit Geländern. Wasser und Geländer
+   * sind Formen wie alle anderen.
    */
   function bachBauen(ab, nz) {
     const yc = ab.y0 + ab.Ly * (0.45 + 0.1 * nz());
     const breit = lerp(80, 120, ab.k) * (0.9 + 0.2 * nz());
     const xc = wegX(yc);
-    const r = radiusBei(yc + breit);
-    const iw = r + Math.max(14, wegWert("L", yc) * 0.85);
+    // Die Brücke trägt jeden Ball, auch den grössten.
+    const iw = R_MAX + Math.max(16, wegWert("L", yc) * 0.85);
     const y0 = yc - breit / 2;
     const y1 = yc + breit / 2;
-    const bach = { y0, y1, xc, iw, welle: nz() * TAU, laenge: breit };
+    const bach = { y0, y1, xc, iw, bruecke: true, welle: nz() * TAU, laenge: breit };
     state.baeche.push(bach);
     const WEIT = 2400;
-    const o = { art: "bach", x: xc, y: yc, v: 0, v2: 0, prims: [], minD: Infinity, gezaehlt: false, bach };
+    const o = { art: "bach", x: xc, y: yc, v: 0, v2: 0, prims: [], minD: Infinity, gezaehlt: false, bach, hart: 0 };
     o.prims.push(poly([[xc - WEIT, y0], [xc - iw - 9, y0], [xc - iw - 9, y1], [xc - WEIT, y1]]));
     o.prims.push(poly([[xc + iw + 9, y0], [xc + WEIT, y0], [xc + WEIT, y1], [xc + iw + 9, y1]]));
     o.prims.push(stab(xc - iw - 5, y0 - 26, xc - iw - 5, y1 + 26, 5));
@@ -780,6 +1017,66 @@
     o.x0 = xc - WEIT; o.x1 = xc + WEIT; o.y0 = y0 - 31; o.y1 = y1 + 31;
     o.rv = 0;
     hindernisEinreihen(o);
+  }
+
+  /*
+   * Der Torbogen: eine Mauer quer über den Hang, in ihr ein Bogen, durch den
+   * nur ein Ball bis zur Stufe des Tors passt (torStufe – der Bogen sagt
+   * es). Davor liegt auf dem Weg die Sonne (später ein gesalzener Platz):
+   * lang genug, dass auch der grösste Ball darin bis auf die
+   * Stufe des Tors schmilzt, wenn er im Plan hindurchrollt. Wer klein genug
+   * ist, kann um sie herum.
+   */
+  function torBauen(ab, nz) {
+    const N = ab.torStufe;
+    const rMax = stufeBis(N);
+    const yT = ab.y0 + ab.Ly * 0.8;
+    const xc = wegX(yT);
+    const L = wegWert("L", yT);
+    const iw = rMax + Math.max(14, L * 0.85) + 4;
+    const pfeiler = 20;
+    const dicke = 26;
+    const WEIT = 2400;
+    const o = { art: "tor", x: xc, y: yT, v: nz(), v2: 0, prims: [], minD: Infinity, gezaehlt: false, hart: 0, stufe: N, iw, rMax, pfeiler, dicke };
+    o.prims.push(poly([[xc - WEIT, yT - dicke / 2], [xc - iw - pfeiler, yT - dicke / 2], [xc - iw - pfeiler, yT + dicke / 2], [xc - WEIT, yT + dicke / 2]]));
+    o.prims.push(poly([[xc + iw + pfeiler, yT - dicke / 2], [xc + WEIT, yT - dicke / 2], [xc + WEIT, yT + dicke / 2], [xc + iw + pfeiler, yT + dicke / 2]]));
+    o.prims.push(kreis(xc - iw - pfeiler / 2, yT, pfeiler * 0.9));
+    o.prims.push(kreis(xc + iw + pfeiler / 2, yT, pfeiler * 0.9));
+    // Der Bogen: Wer grösser ist als die Stufe des Tors, stösst an ihn.
+    const bogen = stab(xc - iw, yT, xc + iw, yT, dicke / 2);
+    bogen.maxR = rMax;
+    o.prims.push(bogen);
+    o.x0 = xc - WEIT; o.x1 = xc + WEIT; o.y0 = yT - dicke / 2 - 10; o.y1 = yT + dicke / 2 + 10;
+    o.rv = 0;
+    hindernisEinreihen(o);
+    // Die Sonne davor, über die ganze Länge, die der grösste Ball braucht.
+    const vy = NAT * vRef(tRef(yT));
+    const lang = ((R_MAX - rMax) / SCHMELZ) * vy * 1.25 + 80;
+    const yE = yT - 70;
+    zoneSetzen({ art: yT < 11000 ? "sonne" : "salz", x: xc, y: yE - lang / 2, rx: rRef(yT) + L + 60 + 40 * nz(), ry: lang / 2 });
+  }
+
+  /*
+   * Das Eis: ein zugefrorener Weiher auf dem geraden Weg. Wer gerade drauf
+   * rollt, rollt gerade drüber; wer schräg kommt, gleitet schräg weiter –
+   * und gleich hinter dem Eis stehen links und rechts Felsen.
+   */
+  function eisBauen(ab, nz) {
+    const y0 = ab.y0 + ab.Ly * 0.16;
+    const y1 = ab.y0 + ab.Ly * 0.76;
+    const halb = rRef(y1) + ab.L + 70 + 60 * nz();
+    const x = ab.xa;
+    zoneSetzen({ art: "eis", x, y: (y0 + y1) / 2, x0: x - halb, x1: x + halb, y0, y1 });
+    for (const seite of [-1, 1]) {
+      for (let v = 0; v < 4; v += 1) {
+        const art = nz() < 0.6 ? "fels" : "tanne";
+        const o = hindernisBauen(art, 0, 0, nz() * 0.6, nz(), 1);
+        const h = (o.x1 - o.x0) / 2;
+        const y = y1 + 40 + 100 * nz();
+        const xx = x + seite * (rRef(y) + wegWert("L", y) + h + 8 + v * 18 + 24 * nz());
+        if (versuche(art, xx, y, o.v, o.v2, 1)) break;
+      }
+    }
   }
 
   // Was nur zum Bild gehört: Tannen hinter dem Waldrand, Hasenspuren,
@@ -847,6 +1144,10 @@
     state.hind = [];
     state.deko = [];
     state.baeche = [];
+    state.schneehaufen = [];
+    state.zonen = [];
+    state.schanzen = [];
+    state.frei = [];
     state.hindAb = 0;
     state.abschnitt = -1;
     state.stimmung = 0;
@@ -860,32 +1161,64 @@
   function kursText(bis = 60) {
     const yB = sRef(bis) * 1.3;
     planBis(yB + 400, 400);
-    const ab = state.abschnitte.filter((a) => a.y0 < yB).map((a) => `${a.art[0]}${Math.round(a.xa)}>${Math.round(a.xb)}`);
+    const ab = state.abschnitte.filter((a) => a.y0 < yB).map((a) => `${a.art.slice(0, 2)}${Math.round(a.xa)}>${Math.round(a.xb)}${a.rampe ? "^" : ""}${a.torStufe || ""}`);
     const hind = state.hind.filter((o) => o.y < yB).map((o) => `${o.art.slice(0, 2)}${Math.round(o.x)}/${Math.round(o.y)}`);
-    return `${ab.join(",")} | ${hind.join(",")}`;
+    const haufen = state.schneehaufen.filter((h) => h.y < yB).map((h) => `${Math.round(h.x)}/${Math.round(h.y)}`);
+    const zonen = state.zonen.filter((z) => z.y0 < yB).map((z) => `${z.art[0]}${Math.round(z.y0)}`);
+    return `${ab.join(",")} | ${hind.join(",")} | ${haufen.join(",")} | ${zonen.join(",")}`;
   }
 
   // ---------------------------------------------------------------------------
   // Was der Ball trifft
   // ---------------------------------------------------------------------------
   // Trifft ein Ball mit Halbmesser r an (x, y) zur Zeit t etwas? Dann was.
-  // Nebenher merkt sich jedes Hindernis, wie knapp er an ihm vorbeikam.
-  function trifft(x, y, t, r, merken = false) {
+  // Was er plattwalzen kann (seine Stufe reicht), kommt als { platt: o }
+  // zurück. Durch einen Bogen passt, wer klein genug ist. In der Luft (luft)
+  // trifft er nur den Waldrand und die Lawine. Nebenher merkt sich jedes
+  // Hindernis, wie knapp er an ihm vorbeikam.
+  function trifft(x, y, t, r, merken = false, luft = false) {
     if (x - r < randBei(y, -1) || x + r > randBei(y, 1)) return { art: "wald" };
     if (y - r * 0.3 < lawineY(t)) return { art: "lawine" };
+    if (luft) return null;
+    const stufe = stufeBei(r);
     const L = state.hind;
     while (state.hindAb < L.length && L[state.hindAb].y1 < y - r - 400) state.hindAb += 1;
     for (let i = state.hindAb; i < L.length; i += 1) {
       const o = L[i];
       if (o.y0 > y + r + 60) break;
+      if (o.platt) continue;
       if (o.x0 > x + r + 60 || o.x1 < x - r - 60 || o.y1 < y - r - 60) continue;
       for (let j = 0; j < o.prims.length; j += 1) {
         const p = o.prims[j];
+        if (p.maxR !== undefined && r <= p.maxR) continue;
         if (p.bx0 > x + r + 60 || p.bx1 < x - r - 60 || p.by0 > y + r + 60 || p.by1 < y - r - 60) continue;
         const d = abstandForm(p, x, y) - r;
-        if (d < 0) return { art: p.gelaender ? "gelaender" : o.art, o };
-        if (merken && d < o.minD) o.minD = d;
+        if (d < 0) {
+          if (o.hart && stufe >= o.hart) return { art: "platt", platt: o };
+          return { art: p.gelaender ? "gelaender" : p.maxR !== undefined ? "bogen" : o.art, o };
+        }
+        if (merken && d < o.minD && !(o.hart && stufe >= o.hart)) o.minD = d;
       }
+    }
+    return null;
+  }
+
+  // Worauf er rollt: Eis, Sonne, Strasse – oder Schnee (null).
+  let zoneAb = 0;
+  function zoneBei(x, y) {
+    const Z = state.zonen;
+    while (zoneAb > 0 && Z[zoneAb - 1].y1 > y - 2000) zoneAb -= 1;
+    while (zoneAb < Z.length && Z[zoneAb].y1 < y - 2000) zoneAb += 1;
+    for (let i = zoneAb; i < Z.length; i += 1) {
+      const z = Z[i];
+      if (z.y0 > y) break;
+      if (y > z.y1 || x < z.x0 || x > z.x1) continue;
+      if (z.art === "sonne" || z.art === "salz") {
+        const dx = (x - z.x) / z.rx;
+        const dy = (y - z.y) / z.ry;
+        if (dx * dx + dy * dy > 1) continue;
+      }
+      return z.art;
     }
     return null;
   }
@@ -900,7 +1233,7 @@
       if (o.y0 > b.y) break;
       if (o.gezaehlt || o.y1 + b.r > b.y) continue;
       o.gezaehlt = true;
-      if (o.minD < KNAPP) {
+      if (o.minD < KNAPP && !o.platt) {
         state.knappe += 1;
         state.serie = state.t - state.serieZeit < 3 ? state.serie + 1 : 1;
         state.serieZeit = state.t;
@@ -923,33 +1256,28 @@
     feld.append(canvas);
     g = canvas.getContext("2d");
 
-    // Der Hinweis vor dem ersten Tipp: zwei Ringe hinter dem Ball – von dort
-    // stösst ein Tipp ihn den Hang hinunter.
-    const tipp = shell.el("span", "sn-tipp");
-    tipp.setAttribute("aria-hidden", "true");
+    // Die zwei Knöpfe unten links und rechts, wie beim Slalom. Gedrückt wird
+    // die ganze Hälfte des Bildes – die Knöpfe zeigen nur, wo, und leuchten,
+    // solange ein Finger darauf liegt. Vor dem ersten Druck pulsieren sie.
+    knoepfe = shell.el("div", "sn-tipp");
+    knoepfe.setAttribute("aria-hidden", "true");
     const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 64 64");
-    ["sn-tipp-ring", "sn-tipp-ring is-spaet"].forEach((klasse) => {
-      const k = document.createElementNS(ns, "circle");
-      k.setAttribute("class", klasse);
-      k.setAttribute("cx", "32");
-      k.setAttribute("cy", "32");
-      k.setAttribute("r", "14");
-      k.setAttribute("fill", "none");
-      k.setAttribute("stroke", "#ffffff");
-      k.setAttribute("stroke-width", "4");
-      svg.append(k);
+    [-1, 1].forEach((seite) => {
+      const knopf = shell.el("span", `sn-knopf ${seite < 0 ? "sn-knopf-l" : "sn-knopf-r"}`);
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      const pfeil = document.createElementNS(ns, "path");
+      pfeil.setAttribute("d", seite < 0 ? "M14.5 5.5 8 12l6.5 6.5" : "M9.5 5.5 16 12l-6.5 6.5");
+      pfeil.setAttribute("fill", "none");
+      pfeil.setAttribute("stroke", "currentColor");
+      pfeil.setAttribute("stroke-width", "3");
+      pfeil.setAttribute("stroke-linecap", "round");
+      pfeil.setAttribute("stroke-linejoin", "round");
+      svg.append(pfeil);
+      knopf.append(svg);
+      knoepfe.append(knopf);
     });
-    const punkt = document.createElementNS(ns, "circle");
-    punkt.setAttribute("cx", "32");
-    punkt.setAttribute("cy", "32");
-    punkt.setAttribute("r", "8");
-    punkt.setAttribute("fill", "#ffffff");
-    svg.append(punkt);
-    tipp.append(svg);
-    tippRinge = tipp;
-    feld.append(tipp);
+    feld.append(knoepfe);
     platz.append(feld);
     return platz;
   }
@@ -979,19 +1307,11 @@
     if (canvas.width !== pw) canvas.width = pw;
     if (canvas.height !== ph) canvas.height = ph;
     ebenenNeu();
-    ringeStellen();
     if (!frame) zeichnen();
   }
 
   const bildX = (x) => view.mx + (x - state.cam.x) * view.s;
   const bildY = (y) => view.by + (y - state.cam.y) * view.s;
-
-  function ringeStellen() {
-    if (!tippRinge) return;
-    const b = state.ball;
-    tippRinge.style.left = `${Math.round(bildX(b.x))}px`;
-    tippRinge.style.top = `${Math.round(bildY(b.y) - (b.r + 46) * view.s)}px`;
-  }
 
   // ---------------------------------------------------------------------------
   // Vorgemaltes
@@ -1677,6 +1997,517 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Schneehaufen, Schanzen, Sonne, Strasse, Eis, Torbögen
+  // ---------------------------------------------------------------------------
+  // Ein Schneehaufen: frischer Pulverschnee, aufgeschüttet, mit Schatten und
+  // ein paar Klumpen obenauf.
+  function malHaufen(k, hr, st, v) {
+    const z = wuerfel(Math.round(v * 1e5) + 77);
+    // Ein kalter Schein um ihn: Hier liegt Schnee zum Mitnehmen.
+    const schein = k.createRadialGradient(0, 0, hr * 0.6, 0, 0, hr * 1.9);
+    schein.addColorStop(0, "rgba(210, 238, 255, 0.55)");
+    schein.addColorStop(1, "rgba(210, 238, 255, 0)");
+    k.fillStyle = schein;
+    k.beginPath();
+    k.arc(0, 0, hr * 1.9, 0, TAU);
+    k.fill();
+    schattenRund(k, hr * 0.95, st, 0.75);
+    const klumpen = [];
+    for (let i = 0; i < 9; i += 1) {
+      const a = (i / 9) * TAU + z() * 0.5;
+      const d = hr * (0.35 + 0.4 * z());
+      klumpen.push([Math.cos(a) * d, Math.sin(a) * d * 0.85, hr * (0.3 + 0.22 * z())]);
+    }
+    klumpen.push([0, 0, hr * 0.62]);
+    klumpen.sort((a, b) => a[1] - b[1]);
+    klumpen.forEach(([x, y, r]) => {
+      const gr = k.createRadialGradient(x - r * 0.4, y - r * 0.45, r * 0.08, x, y, r);
+      gr.addColorStop(0, rgb(mix3([255, 255, 255], st.licht, 0.3)));
+      gr.addColorStop(0.6, rgb(mix3(st.schnee, [255, 255, 255], 0.35)));
+      gr.addColorStop(1, rgb(mix3(st.schneeTief, st.schatten, 0.3)));
+      k.fillStyle = gr;
+      k.beginPath();
+      k.arc(x, y, r, 0, TAU);
+      k.fill();
+    });
+    // Körner, die glitzern.
+    for (let i = 0; i < 14; i += 1) {
+      const a = z() * TAU;
+      const d = z() * hr * 0.8;
+      k.fillStyle = `rgba(255, 255, 255, ${0.5 + 0.5 * z()})`;
+      k.fillRect(Math.cos(a) * d - 1, Math.sin(a) * d - 1, 2.2, 2.2);
+    }
+  }
+
+  function zeichneHaufen(h, st, sti) {
+    const hr = Math.round((h.hr * 1.15) / 2) * 2;
+    const sp = sprite(`hf${hr}|${Math.round(h.v * 5)}|${sti}`, hr * 2.2, (k) => malHaufen(k, hr, st, Math.round(h.v * 5) / 5 + 0.01));
+    zeichneSprite(sp, h.x, h.y, sichtbarY(h.y));
+    // Ein Funkeln darüber: Hier gibt es Schnee.
+    if (ruhig()) return;
+    const f = (state.zeit * 0.9 + h.v) % 1;
+    const a = Math.sin(f * Math.PI) ** 4;
+    if (a < 0.05) return;
+    const x = bildX(h.x + (h.v - 0.5) * h.hr * 0.8);
+    const y = bildY(h.y - h.hr * 0.3);
+    const l = (4 + 6 * a) * Math.max(0.7, view.s * 1.6);
+    g.fillStyle = `rgba(255, 255, 255, ${0.9 * a})`;
+    g.fillRect(x - 0.8, y - l, 1.6, 2 * l);
+    g.fillRect(x - l, y - 0.8, 2 * l, 1.6);
+  }
+
+  // Eine Schanze von oben: unten flach, zur Kante hin hell im Licht; an der
+  // Kante ein Schatten, der zeigt, dass es dort hinuntergeht. Die kleine
+  // trägt zwei Stangen, die grosse Fahnen und Holz an den Seiten.
+  function zeichneSchanze(s, st) {
+    const S = view.s;
+    const x0 = bildX(s.x - s.b / 2);
+    const x1 = bildX(s.x + s.b / 2);
+    const y0 = bildY(s.y0);
+    const y1 = bildY(s.y1);
+    if (y1 < -60 || y0 > view.cssH + 60) return;
+    const ein = (x1 - x0) * 0.08;
+    // Der Schatten hinter der Kante.
+    g.fillStyle = rgba(st.schatten, st.schattenA + 0.1);
+    g.beginPath();
+    g.moveTo(x0, y1);
+    g.lineTo(x1, y1);
+    g.lineTo(x1 + SONNE.x * 26 * S, y1 + (s.gross ? 46 : 30) * S);
+    g.lineTo(x0 + SONNE.x * 10 * S, y1 + (s.gross ? 46 : 30) * S);
+    g.closePath();
+    g.fill();
+    // Die Fläche.
+    const gr = g.createLinearGradient(0, y0, 0, y1);
+    gr.addColorStop(0, rgb(mix3(st.schneeTief, st.schatten, 0.15)));
+    gr.addColorStop(0.65, rgb(st.schnee));
+    gr.addColorStop(1, rgb(mix3(st.schnee, st.licht, 0.7)));
+    g.fillStyle = gr;
+    g.beginPath();
+    g.moveTo(x0 + ein, y0);
+    g.lineTo(x1 - ein, y0);
+    g.lineTo(x1, y1);
+    g.lineTo(x0, y1);
+    g.closePath();
+    g.fill();
+    // Gestampfte Rillen den Hang hinunter.
+    g.strokeStyle = rgba(st.schneeTief, 0.55);
+    g.lineWidth = Math.max(1, 1.6 * S);
+    g.beginPath();
+    for (let i = 1; i < 6; i += 1) {
+      const u = i / 6;
+      g.moveTo(lerp(x0 + ein, x1 - ein, u), y0 + 3);
+      g.lineTo(lerp(x0, x1, u), y1 - 3);
+    }
+    g.stroke();
+    // Die Kante: ein heller Grat.
+    g.strokeStyle = rgb(mix3([255, 255, 255], st.licht, 0.3));
+    g.lineWidth = Math.max(1.5, 4 * S);
+    g.beginPath();
+    g.moveTo(x0, y1);
+    g.lineTo(x1, y1);
+    g.stroke();
+    // Die Seiten: Holz bei der grossen, Schnee bei der kleinen.
+    g.strokeStyle = s.gross ? rgb(mix3(st.holz, [0, 0, 0], 0.2)) : rgba(mix3(st.schneeTief, st.schatten, 0.4), 0.8);
+    g.lineWidth = Math.max(1.5, (s.gross ? 7 : 4) * S);
+    g.beginPath();
+    g.moveTo(x0 + ein, y0);
+    g.lineTo(x0, y1);
+    g.moveTo(x1 - ein, y0);
+    g.lineTo(x1, y1);
+    g.stroke();
+    // Stangen oder Fahnen an der Kante.
+    const t = state.zeit;
+    for (const sx of [x0, x1]) {
+      g.fillStyle = "rgb(40, 36, 44)";
+      g.beginPath();
+      g.arc(sx, y1, Math.max(2, 4 * S), 0, TAU);
+      g.fill();
+      if (s.gross) {
+        const w = Math.sin(t * 5 + sx) * 4 * S;
+        g.fillStyle = "rgb(214, 38, 46)";
+        g.beginPath();
+        g.moveTo(sx, y1);
+        g.lineTo(sx + 26 * S, y1 - 8 * S + w);
+        g.lineTo(sx + 2 * S, y1 - 16 * S);
+        g.closePath();
+        g.fill();
+        g.fillStyle = "#fff";
+        g.fillRect(sx + 6 * S, y1 - 10 * S + w * 0.4, 7 * S, 2.2 * S);
+        g.fillRect(sx + 8.4 * S, y1 - 12.4 * S + w * 0.4, 2.2 * S, 7 * S);
+      } else {
+        for (let i = 0; i < 4; i += 1) {
+          g.fillStyle = i % 2 ? "#ffffff" : "rgb(214, 38, 46)";
+          g.fillRect(sx - 2 * S, y1 - (6 + i * 6) * S, 4 * S, 6 * S);
+        }
+      }
+    }
+  }
+
+  // Sonne, Strasse und Eis – flach auf dem Schnee, unter allem anderen.
+  function zeichneZonen(y0, y1) {
+    const Z = state.zonen;
+    const st = STIMMUNGEN[stimmungBei(state.himmel)];
+    const S = view.s;
+    const t = state.zeit;
+    for (const z of Z) {
+      if (z.y1 < y0 - 100) continue;
+      if (z.y0 > y1 + 100) break;
+      if (z.art === "sonne") {
+        const x = bildX(z.x);
+        const y = bildY(z.y);
+        g.save();
+        g.translate(x, y);
+        g.scale(z.rx * S, z.ry * S);
+        // Ein warmer Fleck, in der Mitte nass und glänzend.
+        const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+        gr.addColorStop(0, rgba(mix3([255, 214, 150], st.licht, 0.3), 0.7));
+        gr.addColorStop(0.55, rgba([255, 200, 130], 0.42));
+        gr.addColorStop(0.85, rgba([255, 190, 120], 0.2));
+        gr.addColorStop(1, "rgba(255, 190, 120, 0)");
+        g.fillStyle = gr;
+        g.beginPath();
+        g.arc(0, 0, 1, 0, TAU);
+        g.fill();
+        // Matschige Stellen.
+        g.fillStyle = rgba(mix3(st.schneeTief, [150, 130, 110], 0.4), 0.35);
+        for (let i = 0; i < 7; i += 1) {
+          const a = hash01(z.y0 + i) * TAU;
+          const d = 0.2 + 0.45 * hash01(z.y0 * 1.3 + i);
+          g.beginPath();
+          g.ellipse(Math.cos(a) * d, Math.sin(a) * d, 0.12 + 0.08 * hash01(i + z.x), 0.08, a, 0, TAU);
+          g.fill();
+        }
+        g.restore();
+        // Glitzernde Tropfen.
+        if (!ruhig()) {
+          for (let i = 0; i < 8; i += 1) {
+            const f = (t * 0.8 + hash01(i * 3.7 + z.y0)) % 1;
+            const a = Math.sin(f * Math.PI) ** 6;
+            if (a < 0.1) continue;
+            const w = hash01(i + z.y0) * TAU;
+            const d = 0.7 * hash01(i * 5.1 + z.x);
+            const gx = x + Math.cos(w) * d * z.rx * S;
+            const gy = y + Math.sin(w) * d * z.ry * S;
+            g.fillStyle = `rgba(255, 255, 240, ${a})`;
+            g.fillRect(gx - 0.8, gy - 3, 1.6, 6);
+            g.fillRect(gx - 3, gy - 0.8, 6, 1.6);
+          }
+        }
+      } else if (z.art === "salz") {
+        // Ein gesalzener Platz: nasser, grauer Grund mit Salzkörnern.
+        const x = bildX(z.x);
+        const y = bildY(z.y);
+        g.save();
+        g.translate(x, y);
+        g.scale(z.rx * S, z.ry * S);
+        const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+        const nass = mix3([96, 98, 112], st.schatten, 0.3 + 0.3 * st.nacht);
+        gr.addColorStop(0, rgba(nass, 0.9));
+        gr.addColorStop(0.8, rgba(nass, 0.75));
+        gr.addColorStop(1, rgba(nass, 0));
+        g.fillStyle = gr;
+        g.beginPath();
+        g.arc(0, 0, 1, 0, TAU);
+        g.fill();
+        g.fillStyle = rgba(st.licht, 0.12);
+        g.beginPath();
+        g.ellipse(-0.2, -0.25, 0.45, 0.25, -0.4, 0, TAU);
+        g.fill();
+        g.restore();
+        g.fillStyle = "rgba(255, 255, 255, 0.6)";
+        for (let i = 0; i < 40; i += 1) {
+          const w = hash01(i * 1.3 + z.y0) * TAU;
+          const d = Math.sqrt(hash01(i * 2.9 + z.x)) * 0.85;
+          g.fillRect(x + Math.cos(w) * d * z.rx * S, y + Math.sin(w) * d * z.ry * S, 1.6, 1.6);
+        }
+      } else if (z.art === "strasse") {
+        const ya = bildY(z.y0);
+        const yb = bildY(z.y1);
+        const nass = mix3([92, 90, 100], st.schatten, 0.35 + 0.3 * st.nacht);
+        g.fillStyle = rgb(nass);
+        g.fillRect(0, ya, view.cssW, yb - ya);
+        // Glanz der Nässe, Salzkörner, Reifenspuren.
+        const gr = g.createLinearGradient(0, ya, 0, yb);
+        gr.addColorStop(0, "rgba(255, 255, 255, 0.04)");
+        gr.addColorStop(0.5, rgba(st.licht, 0.16));
+        gr.addColorStop(1, "rgba(255, 255, 255, 0.03)");
+        g.fillStyle = gr;
+        g.fillRect(0, ya, view.cssW, yb - ya);
+        g.strokeStyle = rgba(mix3(nass, [0, 0, 0], 0.3), 0.6);
+        g.lineWidth = Math.max(1, 3 * S);
+        g.beginPath();
+        for (const f of [0.3, 0.42, 0.62, 0.74]) {
+          g.moveTo(0, lerp(ya, yb, f));
+          g.lineTo(view.cssW, lerp(ya, yb, f));
+        }
+        g.stroke();
+        g.fillStyle = "rgba(255, 255, 255, 0.55)";
+        const ox = ((-state.cam.x * S) % 23 + 23) % 23;
+        for (let x = ox - 23; x < view.cssW; x += 23) {
+          for (let j = 0; j < 3; j += 1) {
+            const h = hash01(x * 0.11 + j * 7 + z.y0 + Math.floor((state.cam.x * S + x) / 23));
+            g.fillRect(x + h * 20, lerp(ya, yb, (j + 0.5 + (h - 0.5) * 0.6) / 3), 1.6, 1.6);
+          }
+        }
+        // Weisse Wälle am Rand, vom Pflug.
+        g.fillStyle = rgb(mix3(st.schnee, st.licht, 0.2));
+        for (let x = -10; x < view.cssW + 10; x += 18) {
+          const h1 = (5 + 6 * hash01(x + z.y0)) * Math.max(0.6, S * 1.4);
+          const h2 = (5 + 6 * hash01(x * 1.7 + z.y1)) * Math.max(0.6, S * 1.4);
+          g.beginPath();
+          g.ellipse(x, ya, 12, h1, 0, 0, TAU);
+          g.ellipse(x + 9, yb, 12, h2, 0, 0, TAU);
+          g.fill();
+        }
+      } else if (z.art === "eis") {
+        const xa = bildX(z.x0);
+        const xb = bildX(z.x1);
+        const ya = bildY(z.y0);
+        const yb = bildY(z.y1);
+        const rund = 60 * S;
+        const eis = mix3(st.wasser, [220, 240, 255], 0.55 - st.nacht * 0.2);
+        const pfad = () => {
+          g.beginPath();
+          g.moveTo(xa + rund, ya);
+          g.lineTo(xb - rund, ya);
+          g.quadraticCurveTo(xb, ya, xb, ya + rund);
+          g.lineTo(xb, yb - rund);
+          g.quadraticCurveTo(xb, yb, xb - rund, yb);
+          g.lineTo(xa + rund, yb);
+          g.quadraticCurveTo(xa, yb, xa, yb - rund);
+          g.lineTo(xa, ya + rund);
+          g.quadraticCurveTo(xa, ya, xa + rund, ya);
+          g.closePath();
+        };
+        // Ein Rand aus Schnee, dann das Eis.
+        g.strokeStyle = rgb(mix3(st.schnee, st.licht, 0.3));
+        g.lineWidth = Math.max(2, 12 * S);
+        pfad();
+        g.stroke();
+        const gr = g.createLinearGradient(xa, ya, xb, yb);
+        gr.addColorStop(0, rgb(mix3(eis, [255, 255, 255], 0.35)));
+        gr.addColorStop(0.5, rgb(eis));
+        gr.addColorStop(1, rgb(mix3(eis, st.schatten, 0.3)));
+        g.fillStyle = gr;
+        pfad();
+        g.fill();
+        // Spiegelnde Streifen und Risse.
+        g.save();
+        pfad();
+        g.clip();
+        g.strokeStyle = "rgba(255, 255, 255, 0.45)";
+        g.lineWidth = Math.max(1, 10 * S);
+        for (let i = 0; i < 4; i += 1) {
+          const x = lerp(xa, xb, 0.1 + 0.25 * i);
+          g.beginPath();
+          g.moveTo(x, ya);
+          g.lineTo(x + (yb - ya) * 0.35, yb);
+          g.stroke();
+        }
+        g.strokeStyle = "rgba(255, 255, 255, 0.7)";
+        g.lineWidth = Math.max(0.8, 1.6 * S);
+        g.beginPath();
+        for (let i = 0; i < 6; i += 1) {
+          let x = lerp(xa, xb, hash01(z.y0 + i * 3.1));
+          let y = lerp(ya, yb, hash01(z.y0 * 1.7 + i));
+          g.moveTo(x, y);
+          for (let j = 0; j < 4; j += 1) {
+            x += (hash01(i * 7 + j + z.x) - 0.5) * 70 * S;
+            y += (hash01(i * 11 + j * 3 + z.y0) - 0.5) * 70 * S;
+            g.lineTo(x, y);
+          }
+        }
+        g.stroke();
+        g.restore();
+      }
+    }
+  }
+
+  // Der Torbogen: eine Mauer aus Feldsteinen quer über den Hang, Schnee
+  // obenauf; im Durchgang ein Bogen mit einem Schild – höchstens ×2 oder
+  // ×3. Ist der Ball grösser, leuchtet das Schild rot.
+  function zeichneMauer(o, st) {
+    const S = view.s;
+    const y = bildY(o.y);
+    const h = (o.dicke + 14) * S;
+    const xl = bildX(o.x - o.iw - o.pfeiler);
+    const xr = bildX(o.x + o.iw + o.pfeiler);
+    const stein = mix3(st.stein, st.licht, 0.08);
+    const seite = (a, b) => {
+      if (b < a) return;
+      g.fillStyle = rgba(st.schatten, st.schattenA);
+      g.fillRect(a + 8 * S, y - h / 2 + 10 * S, b - a, h);
+      g.fillStyle = rgb(mix3(stein, [0, 0, 0], 0.15));
+      g.fillRect(a, y - h / 2, b - a, h);
+      g.strokeStyle = rgba(mix3(stein, [0, 0, 0], 0.5), 0.7);
+      g.lineWidth = Math.max(1, 1.5 * S);
+      g.beginPath();
+      const w = 34 * S;
+      for (let x = a - ((a - bildX(o.x)) % w) - w; x < b; x += w) {
+        if (x > a) { g.moveTo(x, y - h / 2); g.lineTo(x, y); }
+        if (x + w / 2 > a && x + w / 2 < b) { g.moveTo(x + w / 2, y); g.lineTo(x + w / 2, y + h / 2); }
+      }
+      g.moveTo(a, y);
+      g.lineTo(b, y);
+      g.stroke();
+      // Schnee obenauf.
+      g.fillStyle = rgb(mix3(st.schnee, st.licht, 0.4));
+      g.fillRect(a, y - h / 2 - 3 * S, b - a, h * 0.42);
+    };
+    seite(-20, xl);
+    seite(xr, view.cssW + 20);
+  }
+
+  function zeichneBogen(o, st, stufe) {
+    const S = view.s;
+    const y = bildY(o.y);
+    const xl = bildX(o.x - o.iw);
+    const xr = bildX(o.x + o.iw);
+    const p = o.pfeiler * S;
+    const h = (o.dicke + 14) * S;
+    const stein = mix3(st.stein, st.licht, 0.1);
+    // Der Bogen: von oben ein schmales Band aus Steinen, das sich über den
+    // Durchgang spannt – darunter sieht man den Schnee.
+    const band = h * 0.42;
+    g.fillStyle = rgba(st.schatten, st.schattenA * 0.8);
+    g.beginPath();
+    g.moveTo(xl, y + 6 * S);
+    g.quadraticCurveTo((xl + xr) / 2, y + 6 * S - band * 0.6, xr, y + 6 * S);
+    g.lineTo(xr + 14 * S, y + band + 18 * S);
+    g.quadraticCurveTo((xl + xr) / 2, y + band * 0.4 + 18 * S, xl + 14 * S, y + band + 18 * S);
+    g.closePath();
+    g.fill();
+    const gr = g.createLinearGradient(0, y - band, 0, y + band);
+    gr.addColorStop(0, rgb(mix3(stein, [255, 255, 255], 0.25)));
+    gr.addColorStop(1, rgb(mix3(stein, [0, 0, 0], 0.35)));
+    g.fillStyle = gr;
+    g.beginPath();
+    g.moveTo(xl, y - band / 2);
+    g.quadraticCurveTo((xl + xr) / 2, y - band * 1.4, xr, y - band / 2);
+    g.lineTo(xr, y + band / 2);
+    g.quadraticCurveTo((xl + xr) / 2, y - band * 0.4, xl, y + band / 2);
+    g.closePath();
+    g.fill();
+    // Fugen und der Schlussstein.
+    g.strokeStyle = rgba(mix3(stein, [0, 0, 0], 0.55), 0.7);
+    g.lineWidth = Math.max(1, 1.4 * S);
+    g.beginPath();
+    for (let i = 1; i < 8; i += 1) {
+      const u = i / 8;
+      const x = lerp(xl, xr, u);
+      const k = 4 * u * (1 - u);
+      g.moveTo(x, y - band / 2 - band * 0.9 * k);
+      g.lineTo(x, y + band / 2 - band * 0.9 * k);
+    }
+    g.stroke();
+    g.fillStyle = rgb(mix3(st.schnee, st.licht, 0.45));
+    g.beginPath();
+    g.moveTo(xl, y - band / 2 - 1);
+    g.quadraticCurveTo((xl + xr) / 2, y - band * 1.5, xr, y - band / 2 - 1);
+    g.quadraticCurveTo((xl + xr) / 2, y - band * 1.05, xl, y - band / 2 - 1);
+    g.fill();
+    // Die Pfeiler, über dem Bogen.
+    for (const x of [xl - p / 2, xr + p / 2]) {
+      g.fillStyle = rgba(st.schatten, st.schattenA);
+      g.fillRect(x - p * 0.75 + 10 * S, y - p * 0.85 + 12 * S, p * 1.5, p * 1.7);
+      g.fillStyle = rgb(mix3(stein, [0, 0, 0], 0.25));
+      g.fillRect(x - p * 0.75, y - p * 0.85, p * 1.5, p * 1.7);
+      g.strokeStyle = rgba(mix3(stein, [0, 0, 0], 0.6), 0.8);
+      g.lineWidth = Math.max(1, 1.5 * S);
+      g.strokeRect(x - p * 0.75, y - p * 0.85, p * 1.5, p * 1.7);
+      g.fillStyle = rgb(mix3(st.schnee, st.licht, 0.5));
+      g.fillRect(x - p * 0.8, y - p * 0.9, p * 1.6, p * 0.65);
+    }
+    // Das Schild über dem Durchgang, dem Ball zugewandt: «max ×2». Ist er zu
+    // gross, leuchtet es rot.
+    const zuGross = stufe > o.stufe;
+    const gross = Math.round(clamp(15 * S * 1.6, 12, 18));
+    const text = `max ×${o.stufe}`;
+    g.font = `900 ${gross}px system-ui, sans-serif`;
+    const w = g.measureText(text).width + 14;
+    const sx = (xl + xr) / 2;
+    const sy = y - band * 1.4 - gross * 0.9;
+    g.fillStyle = zuGross ? "rgba(206, 40, 48, 0.96)" : "rgba(28, 44, 86, 0.92)";
+    g.beginPath();
+    if (g.roundRect) g.roundRect(sx - w / 2, sy - gross * 0.72, w, gross * 1.44, 6);
+    else g.rect(sx - w / 2, sy - gross * 0.72, w, gross * 1.44);
+    g.fill();
+    g.strokeStyle = zuGross ? "#ffd0d0" : "rgba(255, 233, 168, 0.8)";
+    g.lineWidth = 1.5;
+    g.stroke();
+    g.fillStyle = zuGross ? "#ffffff" : "#ffe9a8";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text, sx, sy + 1);
+  }
+
+  // Was ein grosser Ball plattwalzen kann, trägt ein kleines Schild: ab
+  // welcher Stufe. Golden, sobald seine reicht.
+  function zeichneMarke(o, stufe, alpha = 1) {
+    if (!o.hart || o.platt) return;
+    const S = view.s;
+    let x = bildX(o.x);
+    let y = bildY(o.y);
+    if (o.art === "zaun") y -= 20 * S;
+    else if (o.b) { x += (o.b / 2) * S; y -= (o.h / 2) * S; }
+    else { x += (o.rv || 30) * 0.65 * S; y -= (o.rv || 30) * 0.75 * S; }
+    const reicht = stufe >= o.hart;
+    const r = clamp(10 * S * 1.6, 8, 12);
+    if (alpha < 1) g.globalAlpha = alpha;
+    g.fillStyle = reicht ? "rgba(255, 206, 80, 0.95)" : "rgba(30, 36, 60, 0.72)";
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    g.fill();
+    g.strokeStyle = reicht ? "#fff7d6" : "rgba(255, 255, 255, 0.6)";
+    g.lineWidth = 1.5;
+    g.stroke();
+    g.font = `900 ${Math.round(r * 1.05)}px system-ui, sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = reicht ? "#4a2a00" : "#ffffff";
+    g.fillText(`×${o.hart}`, x, y + 0.5);
+    if (alpha < 1) g.globalAlpha = 1;
+  }
+
+  // Was plattgewalzt ist: Bretter, Klumpen, ein Hut im Schnee.
+  function zeichnePlatt(o, st) {
+    const S = view.s;
+    const x = bildX(o.x);
+    const y = bildY(o.y);
+    const z = wuerfel(Math.round(o.x * 13 + o.y * 7));
+    if (o.art === "schneemann") {
+      g.fillStyle = rgb(mix3(st.schnee, st.licht, 0.3));
+      for (let i = 0; i < 6; i += 1) {
+        g.beginPath();
+        g.arc(x + (z() - 0.5) * 60 * S, y + (z() - 0.5) * 40 * S, (8 + 10 * z()) * S, 0, TAU);
+        g.fill();
+      }
+      g.fillStyle = "rgb(28, 26, 34)";
+      g.fillRect(x + 10 * S, y - 4 * S, 16 * S, 9 * S);
+      g.fillStyle = "rgb(238, 120, 36)";
+      g.fillRect(x - 18 * S, y + 6 * S, 12 * S, 3 * S);
+      return;
+    }
+    // Bretter und Scheite, kreuz und quer.
+    const n = o.art === "zaun" ? Math.max(4, Math.round(o.l / 40)) : 7;
+    g.lineCap = "round";
+    for (let i = 0; i < n; i += 1) {
+      const u = o.art === "zaun" ? i / (n - 1) : z();
+      const px = o.art === "zaun" ? lerp(bildX(o.ax), bildX(o.bx), u) : x + (z() - 0.5) * (o.b || 60) * S;
+      const py = o.art === "zaun" ? lerp(bildY(o.ay), bildY(o.by), u) + (z() - 0.5) * 30 * S : y + (z() - 0.5) * (o.h || 40) * S;
+      const w = z() * TAU;
+      const l = (14 + 16 * z()) * S;
+      g.strokeStyle = rgb(mix3(o.art === "schlitten" ? [196, 120, 70] : st.holz, [0, 0, 0], 0.15 + 0.2 * z()));
+      g.lineWidth = Math.max(1.5, 5 * S);
+      g.beginPath();
+      g.moveTo(px - Math.cos(w) * l, py - Math.sin(w) * l);
+      g.lineTo(px + Math.cos(w) * l, py + Math.sin(w) * l);
+      g.stroke();
+    }
+  }
+
+
+  // ---------------------------------------------------------------------------
   // Zeichnen
   // ---------------------------------------------------------------------------
   function sichtbarY(y) {
@@ -1758,7 +2589,9 @@
         g.fillRect(x, y0 - 2, 22, h);
         g.fillRect(x, y1 - h + 2, 22, h * 0.8);
       }
-      // Die Brücke: Bohlen, Geländer, Schnee.
+      // Die Brücke: Bohlen, Geländer, Schnee. Hinter der grossen Schanze
+      // gibt es keine.
+      if (!b.bruecke) return;
       const bx0 = bildX(b.xc - b.iw - 10);
       const bx1 = bildX(b.xc + b.iw + 10);
       const by0 = bildY(b.y0 - 30);
@@ -1815,7 +2648,11 @@
       g.lineWidth = Math.max(1, breite * f);
       g.beginPath();
       g.moveTo(bildX(S[a].x), bildY(S[a].y) + dy);
-      for (let q = a + 1; q < S.length; q += 1) g.lineTo(bildX(S[q].x), bildY(S[q].y) + dy);
+      // Wo er geflogen ist, setzt die Spur aus.
+      for (let q = a + 1; q < S.length; q += 1) {
+        if (S[q - 1].luft) g.moveTo(bildX(S[q].x), bildY(S[q].y) + dy);
+        else g.lineTo(bildX(S[q].x), bildY(S[q].y) + dy);
+      }
       g.stroke();
     };
     pass(rgb(mix3(st.schnee, st.licht, 0.45)), 1.14, -1.5);
@@ -1907,10 +2744,10 @@
 
   function zeichneZaun(o, st) {
     const s = view.s;
-    const x1 = bildX(o.x1);
-    const y1 = bildY(o.y1);
-    const x2 = bildX(o.x2);
-    const y2 = bildY(o.y2);
+    const x1 = bildX(o.ax);
+    const y1 = bildY(o.ay);
+    const x2 = bildX(o.bx);
+    const y2 = bildY(o.by);
     // Schatten.
     const sl = st.lang * 26 * s;
     g.strokeStyle = rgba(st.schatten, st.schattenA);
@@ -1971,10 +2808,13 @@
     }
   }
 
-  function zeichneBall(x, y, r, alpha = 1, geist = null) {
+  // Der Ball bei (x, y) mit Halbmesser r, z Zentimeter über dem Schnee (von
+  // einer Schanze). Ein Gegner ist ein Ball aus Licht in seiner Farbe.
+  function zeichneBall(x, y, r, alpha = 1, geist = null, z = 0) {
+    const gross = 1 + z / 240;
     const sx = bildX(x);
-    const sy = bildY(y);
-    const R = r * view.s;
+    const sy = bildY(y) - z * 0.25 * view.s;
+    const R = r * view.s * gross;
     const b = state.ball;
     const st = STIMMUNGEN[stimmungBei(state.himmel)];
     if (geist) {
@@ -1989,12 +2829,14 @@
       g.globalAlpha = 1;
       return;
     }
-    // Der Schatten.
-    g.fillStyle = rgba(st.schatten, st.schattenA + 0.08);
+    // Der Schatten – in der Luft weiter weg und blasser.
+    const R0b = r * view.s;
+    const weg = z * 0.9 * view.s;
+    g.fillStyle = rgba(st.schatten, (st.schattenA + 0.08) * (1 - clamp(z / 400, 0, 0.6)));
     g.beginPath();
-    g.ellipse(sx + SONNE.x * R * st.lang * 0.6, sy + SONNE.y * R * st.lang * 0.6, R * (1 + st.lang * 0.35), R * 0.92, Math.atan2(SONNE.y, SONNE.x), 0, TAU);
+    g.ellipse(bildX(x) + SONNE.x * (R0b * st.lang * 0.6 + weg), bildY(y) + SONNE.y * (R0b * st.lang * 0.6 + weg), R0b * (1 + st.lang * 0.35), R0b * 0.92, Math.atan2(SONNE.y, SONNE.x), 0, TAU);
     g.fill();
-    // Er staucht sich nach einem Stoss ein wenig.
+    // Er staucht sich nach einer Landung oder einem Haufen ein wenig.
     const wab = b.wa * Math.exp(-b.wt / 0.35) * Math.cos(b.wt * 22);
     g.save();
     g.translate(sx, sy);
@@ -2078,36 +2920,6 @@
     }
   }
 
-  function zeichneStoesse() {
-    state.stossBilder.forEach((s) => {
-      const k = s.zeit / 0.4;
-      const x = bildX(s.fx);
-      const y = bildY(s.fy);
-      g.strokeStyle = `rgba(255, 255, 255, ${0.8 * (1 - k)})`;
-      g.lineWidth = 2.5;
-      g.beginPath();
-      g.arc(x, y, (8 + k * 26) * Math.max(0.8, view.s * 1.4), 0, TAU);
-      g.stroke();
-      // Linien zum Ball: die Richtung des Stosses.
-      const bx = bildX(s.bx);
-      const by = bildY(s.by);
-      const dx = bx - x;
-      const dy = by - y;
-      const l = Math.hypot(dx, dy) || 1;
-      g.strokeStyle = `rgba(255, 255, 255, ${0.55 * (1 - k) * clamp(s.kraft / 120, 0.25, 1)})`;
-      g.lineWidth = 2;
-      for (let j = -1; j <= 1; j += 1) {
-        const nx = (-dy / l) * j * 7;
-        const ny = (dx / l) * j * 7;
-        const a = 0.25 + k * 0.4;
-        g.beginPath();
-        g.moveTo(x + dx * a + nx, y + dy * a + ny);
-        g.lineTo(x + dx * (a + 0.25) + nx, y + dy * (a + 0.25) + ny);
-        g.stroke();
-      }
-    });
-  }
-
   function zeichneTeile() {
     state.teile.forEach((t) => {
       const a = clamp(t.leben / t.max, 0, 1);
@@ -2157,7 +2969,7 @@
       if (o.ziel) return;
       const x = o.a / 2;
       const y = o.b;
-      const r = radiusBei(y);
+      const r = ausC(o.c).r;
       const sx = bildX(x);
       const sy = bildY(y);
       if (sx > -60 && sx < view.cssW + 60 && sy > -60 && sy < view.cssH + 60) zeichneBall(x, y, r, 0.55 * o.blass, o.farbe);
@@ -2200,6 +3012,40 @@
     g.globalAlpha = 1;
   }
 
+  // Wie hoch er über dem Schnee fliegt (cm).
+  function hoeheBei(luft) {
+    if (!luft) return 0;
+    const u = clamp(luft.t / luft.dauer, 0, 1);
+    return 4 * 150 * luft.dauer * u * (1 - u);
+  }
+
+  // Die Stufe am Ball: ×1 bis ×4, rechts oben neben ihm.
+  const STUFE_FARBE = ["#ffffff", "#bfe6ff", "#ffd36b", "#ff9ec7"];
+  function zeichneStufe(b, z) {
+    const S = view.s;
+    const R = b.rBild * S * (1 + z / 240);
+    const neu = state.stufeZeit !== undefined ? clamp(1 - (state.zeit - state.stufeZeit) / 0.6, 0, 1) : 0;
+    const gross = Math.round(clamp(11 + 2 * state.stufe, 13, 19) * (1 + 0.45 * neu));
+    const text = `×${state.stufe}`;
+    g.font = `900 ${gross}px system-ui, sans-serif`;
+    const w = g.measureText(text).width + gross * 0.7;
+    const hh = gross * 1.3;
+    const x = bildX(b.x) + R * 0.7 + 3;
+    const y = bildY(b.y) - z * 0.25 * S - R * 0.7 - hh;
+    g.fillStyle = "rgba(24, 30, 58, 0.72)";
+    g.beginPath();
+    if (g.roundRect) g.roundRect(x, y, w, hh, hh / 2);
+    else g.rect(x, y, w, hh);
+    g.fill();
+    g.strokeStyle = STUFE_FARBE[state.stufe - 1];
+    g.lineWidth = 1.5 + 2 * neu;
+    g.stroke();
+    g.fillStyle = STUFE_FARBE[state.stufe - 1];
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text, x + w / 2, y + hh / 2 + 1);
+  }
+
   function zeichnen() {
     if (!g || !ebenen) return;
     const dpr = view.dpr;
@@ -2210,11 +3056,13 @@
     const y0 = Math.max(state.cam.y - (view.by + 120) / view.s, lawineY(state.t) - 120);
     const y1 = state.cam.y + (view.cssH - view.by + 160) / view.s;
     zeichneWaldsaum();
+    zeichneZonen(y0, y1);
     zeichneDeko(y0, y1);
     zeichneBaeche();
     zeichneSpur();
     const sti = stimmungBei(state.himmel);
     const st = STIMMUNGEN[sti];
+    state.schanzen.forEach((s) => { if (s.y1 > y0 - 200 && s.y0 < y1 + 200) zeichneSchanze(s, st); });
     // Was steht, von hinten nach vorn – der Ball dazwischen, wo er ist.
     const liste = [];
     const L = state.hind;
@@ -2222,9 +3070,17 @@
       const o = L[i];
       if (o.y0 > y1 + 200) break;
       if (o.y1 < y0 - 300 || o.art === "bach") continue;
+      if (o.platt) { zeichnePlatt(o, st); continue; }
       liste.push(o);
     }
     zeichneLichter(liste);
+    const H = state.schneehaufen;
+    for (let i = 0; i < H.length; i += 1) {
+      const h = H[i];
+      if (h.y < y0 - 100 || h.weg) continue;
+      if (h.y > y1 + 100) break;
+      liste.push({ art: "haufen", y: h.y, h });
+    }
     const D = state.deko;
     for (let i = dekoAb(y0); i < D.length; i += 1) {
       const d = D[i];
@@ -2232,26 +3088,42 @@
       if (!d.wald || d.y < y0 - 300) continue;
       liste.push(d);
     }
-    liste.sort((a, b) => a.y - b.y);
+    liste.sort((a, c) => a.y - c.y);
     const b = state.ball;
+    const z = hoeheBei(b.luft);
     let ballGemalt = state.schritt === "zerfallen" || (state.intro && state.intro.t < 0.25);
     const ballMalen = () => {
       ballGemalt = true;
       zeichneGeister();
-      const r = state.intro ? b.r * glatt(state.intro.t / state.intro.dauer) : b.r;
-      zeichneBall(b.x, b.y, r);
+      const r = state.intro ? b.rBild * glatt(state.intro.t / state.intro.dauer) : b.rBild;
+      zeichneBall(b.x, b.y, r, 1, null, z);
     };
+    // In der Luft ist er über allem.
+    if (b.luft) ballGemalt = true;
     liste.forEach((o) => {
       if (!ballGemalt && o.y > b.y + 10) ballMalen();
       const alpha = sichtbarY(o.y);
       if (alpha <= 0.01) return;
-      if (o.art === "zaun") { zeichneZaun(o, st); return; }
+      if (o.art === "haufen") { zeichneHaufen(o.h, st, sti); return; }
+      if (o.art === "tor") { zeichneMauer(o, st); zeichneBogen(o, st, state.stufe); return; }
+      if (o.art === "zaun") {
+        if (alpha < 1) g.globalAlpha = alpha;
+        zeichneZaun(o, st);
+        g.globalAlpha = 1;
+        zeichneMarke(o, state.stufe, alpha);
+        return;
+      }
       zeichneSprite(spriteFuer(o, sti), o.x, o.y, alpha);
       if (o.art === "chalet") zeichneRauch(o, st);
+      if (o.hart) zeichneMarke(o, state.stufe, alpha);
     });
     if (!ballGemalt) ballMalen();
+    if (b.luft && state.schritt !== "zerfallen") {
+      zeichneGeister();
+      zeichneBall(b.x, b.y, b.rBild, 1, null, z);
+    }
     zeichneTeile();
-    zeichneStoesse();
+    if (state.schritt !== "zerfallen" && !state.intro && state.phase !== "bereit") zeichneStufe(b, z);
     zeichneLawine();
     zeichneFlocken();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2260,63 +3132,139 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Der Stoss
+  // Was ihm unterwegs geschieht
   // ---------------------------------------------------------------------------
-  // Ein Tipp an (fx, fy) in der Welt. Gibt zurück, wie stark er wirkte.
-  function stoss(fx, fy) {
+  // Ein Schneehaufen: Er nimmt ihn auf und wird sichtlich grösser.
+  let haufenAb = 0;
+  function haufenPruefen(nurBild = false) {
     const b = state.ball;
-    const dx = b.x - fx;
-    const dy = b.y - fy;
-    const d = Math.hypot(dx, dy);
-    if (d < b.r * BERUEHRT) {
-      zerfallen({ art: "finger" });
-      return 0;
+    const H = state.schneehaufen;
+    while (haufenAb > 0 && H[haufenAb - 1].y > b.y - 300) haufenAb -= 1;
+    while (haufenAb < H.length && H[haufenAb].y < b.y - 300) haufenAb += 1;
+    for (let i = haufenAb; i < H.length; i += 1) {
+      const h = H[i];
+      if (h.y < b.y - 200) continue;
+      if (h.y > b.y + 200) break;
+      if (h.weg) continue;
+      if (Math.hypot(h.x - b.x, h.y - b.y) > b.r + h.hr * 0.6) continue;
+      h.weg = true;
+      if (!nurBild) {
+        b.r = Math.min(R_MAX, b.r + HAUFEN_R);
+        state.haufen += 1;
+      }
+      puff(h.x, h.y, h.hr, 18);
+      b.ww = Math.atan2(b.y - h.y, b.x - h.x);
+      b.wa = 0.1;
+      b.wt = 0;
+      klang()?.ton?.("schneeball.haufen", { laut: 0.6, hoehe: 0.9 + 0.1 * state.stufe });
+      kids()?.vibrate?.(5);
     }
-    const j = stossBei(d, b.r);
-    state.stoesse += 1;
-    state.letzterStoss = { w: Math.atan2(fy - b.y, fx - b.x), d };
-    stossZeigen(fx, fy, j);
-    if (j <= 0.01) return 0;
-    const dv = j / masseBei(b.r);
-    b.vx += (dx / d) * dv;
-    b.vy += (dy / d) * dv;
-    b.ww = Math.atan2(dy, dx);
-    b.wa = Math.min(0.12, b.wa * Math.exp(-b.wt / 0.35) * 0.6 + (dv / J0) * 0.1);
-    b.wt = 0;
-    klang()?.ton?.("schneeball.stoss", { laut: 0.25 + 0.5 * (j / J0), hoehe: 0.8 + 0.3 * (j / J0) });
-    kids()?.vibrate?.(4);
-    return dv;
   }
 
-  function stossZeigen(fx, fy, j) {
-    if (ruhig()) return;
+  // Ein Zaun, ein Schneemann, ein Schlitten, ein Holzstapel – platt.
+  function plattWalzen(o, nurBild = false) {
+    if (o.platt) return;
+    o.platt = true;
     const b = state.ball;
-    state.stossBilder.push({ fx, fy, bx: b.x, by: b.y, kraft: j, zeit: 0 });
-    if (state.stossBilder.length > 6) state.stossBilder.shift();
-    // Ein Wölkchen Schnee, wo der Finger war.
-    for (let i = 0; i < 6; i += 1) {
-      const w = Math.random() * TAU;
-      state.teile.push({ x: fx, y: fy, vx: Math.cos(w) * 60, vy: Math.sin(w) * 60, r: 3 + Math.random() * 3, leben: 0.4, max: 0.4 });
+    if (!nurBild) {
+      state.platt += 1;
+      const bonus = PLATT_BONUS * state.stufe;
+      state.bonus += bonus;
+      b.v *= 0.92;
+      schrift(`Platt! +${bonus}`, "#ffe9a8", 24, 1.1);
     }
+    puff(o.x, o.y, Math.max(30, o.rv || 40), 26);
+    state.beben = Math.max(state.beben, 3);
+    klang()?.ton?.("schneeball.platt", { laut: 0.7 });
+    kids()?.vibrate?.(14);
+  }
+
+  // Über die Kante einer Schanze: Er fliegt – geradeaus, wie er kam.
+  function abheben(s, nurBild = false) {
+    const b = state.ball;
+    b.luft = { t: 0, dauer: luftDauer(b.v, s.gross), gross: s.gross };
+    if (!nurBild) state.spruenge += 1;
+    klang()?.ton?.("schneeball.sprung", { laut: 0.7, hoehe: s.gross ? 0.85 : 1 });
+    kids()?.vibrate?.(8);
+  }
+
+  function landen(nurBild = false) {
+    const b = state.ball;
+    const gross = b.luft?.gross;
+    b.luft = null;
+    puff(b.x, b.y, b.r, 14);
+    b.ww = Math.PI / 2;
+    b.wa = 0.12;
+    b.wt = 0;
+    klang()?.ton?.("schneeball.landung", { laut: 0.75 });
+    kids()?.vibrate?.(10);
+    if (nurBild) return;
+    if (Math.abs(b.phi) < LANDE_GUT) {
+      state.gelandet += 1;
+      const bonus = LANDE_BONUS * state.stufe * (gross ? 2 : 1);
+      state.bonus += bonus;
+      schrift(`Gelandet! +${bonus}`, "#fff4c8", 26, 1.2);
+    } else {
+      b.v *= 0.85;
+      schrift("Schief gelandet", "#ffffff", 20, 0.9);
+    }
+  }
+
+  // Eine Wolke Pulverschnee.
+  function puff(x, y, r, n) {
+    if (ruhig()) return;
+    for (let i = 0; i < n; i += 1) {
+      const w = Math.random() * TAU;
+      const v = 40 + Math.random() * 140;
+      const leben = 0.4 + Math.random() * 0.4;
+      state.teile.push({ x: x + Math.cos(w) * r * 0.5, y: y + Math.sin(w) * r * 0.5, vx: Math.cos(w) * v, vy: Math.sin(w) * v, r: 2 + Math.random() * 4, leben, max: leben });
+    }
+  }
+
+  // Hat er eine neue Stufe? Das zeigt er gross – und beim ersten Mal, was
+  // sie bedeutet.
+  function stufePruefen() {
+    const st = stufeBei(state.ball.r);
+    if (st === state.stufe) return;
+    const hoch = st > state.stufe;
+    state.stufe = st;
+    state.stufeZeit = state.zeit;
+    if (hoch && st > state.stufeMax) {
+      state.stufeMax = st;
+      if (st === 2 && !state.erstes.stufe2) {
+        state.erstes.stufe2 = true;
+        ansage("×2 – jeder Meter zählt doppelt", "Zäune und Schneemänner walzt er jetzt platt", "#bfe6ff", 2.8);
+      } else if (st === 3 && !state.erstes.stufe3) {
+        state.erstes.stufe3 = true;
+        ansage("×3", "Jetzt auch Schlitten und Holzstapel", "#ffd36b", 2.4);
+      } else if (st === 4 && !state.erstes.stufe4) {
+        state.erstes.stufe4 = true;
+        ansage("×4 – so gross wird er", "Aber er lenkt träge", "#ff9ec7", 2.4);
+      }
+    }
+    if (hoch) klang()?.ton?.("schneeball.stimmung", { laut: 0.5, hoehe: 0.8 + 0.12 * st });
   }
 
   // ---------------------------------------------------------------------------
   // Zerfallen
   // ---------------------------------------------------------------------------
-  const ARTEN = ["wald", "lawine", "finger", "tanne", "fels", "zaun", "stadel", "chalet", "brunnen", "schneemann", "laterne", "holz", "schlitten", "bach", "gelaender"];
+  const ARTEN = ["wald", "lawine", "finger", "tanne", "fels", "zaun", "stadel", "chalet", "brunnen", "schneemann", "laterne", "holz", "schlitten", "bach", "gelaender", "bogen", "tor"];
   function zerfallen(was, nurBild = false) {
     if (state.schritt === "zerfallen") return;
     const b = state.ball;
     state.schritt = "zerfallen";
     state.zerfallen = { ...was, zeit: 0, x: b.x, y: b.y };
+    b.luft = null;
     klangAus();
     if (!ruhig()) {
       const n = 60;
+      const vx = Math.sin(b.phi) * b.v;
+      const vy = Math.cos(b.phi) * b.v;
       for (let i = 0; i < n; i += 1) {
         const w = (i / n) * TAU + Math.random() * 0.2;
         const v = 60 + Math.random() * 220;
         const leben = 0.5 + Math.random() * 0.7;
-        state.teile.push({ x: b.x + Math.cos(w) * b.r * 0.6, y: b.y + Math.sin(w) * b.r * 0.6, vx: Math.cos(w) * v + b.vx * 0.4, vy: Math.sin(w) * v + b.vy * 0.4, r: 2 + Math.random() * b.r * 0.22, leben, max: leben });
+        state.teile.push({ x: b.x + Math.cos(w) * b.r * 0.6, y: b.y + Math.sin(w) * b.r * 0.6, vx: Math.cos(w) * v + vx * 0.4, vy: Math.sin(w) * v + vy * 0.4, r: 2 + Math.random() * b.r * 0.22, leben, max: leben });
       }
       state.beben = 7;
     }
@@ -2333,116 +3281,220 @@
   // ---------------------------------------------------------------------------
   // Die Physik
   // ---------------------------------------------------------------------------
-  // Längs zieht ihn der Hang zu seinem Tempo, quer bremst der Schnee. Dann
-  // wird nachgesehen: wie weit, wie gross, was er trifft.
+  /*
+   * In kleinen Schritten (TAKT): Mit Finger dreht er sich, ohne Finger rollt
+   * er zurück in die Fallinie. Der Hang zieht sein Tempo zum Tempo des Hangs
+   * mal cos seines Winkels; jede Kurve mit dem Finger kostet. Auf dem Eis
+   * lenkt nichts und bremst kaum etwas, in der Luft gar nichts. Dann wird
+   * nachgesehen: wie weit, wie gross, was er trifft.
+   */
   function physik(dt) {
     const b = state.ball;
     const n = Math.max(1, Math.ceil(dt / TAKT - 1e-9));
     const h = dt / n;
     for (let i = 0; i < n; i += 1) {
       if (state.schritt === "zerfallen") return;
-      const vn = vNatBei(b.y);
-      b.vy += (vn - b.vy) * (h / TAU_L);
-      b.vx -= b.vx * (h / tauQBei(b.r));
-      b.x += b.vx * h;
-      b.y += b.vy * h;
-      b.roll += b.vy * h;
-      b.rollX += b.vx * h;
+      const yAlt = b.y;
+      if (b.luft) {
+        b.luft.t += h;
+      } else {
+        const grund = zoneBei(b.x, b.y);
+        if (grund !== b.grund && (grund === "sonne" || grund === "strasse" || grund === "salz")) klang()?.ton?.("schneeball.schmelz", { laut: 0.5 });
+        b.grund = grund;
+        const vH = vNatBei(b.y) * tempoFaktor(b.r);
+        if (grund === "eis") {
+          b.v += (vH * Math.cos(b.phi) - b.v) * (h / TAU_EIS);
+        } else {
+          const alt = b.phi;
+          if (state.lenk) b.phi = clamp(b.phi + state.lenk * omegaBei(b.r) * h, -PHI_MAX, PHI_MAX);
+          else b.phi -= b.phi * (h / TAU_RUECK);
+          // Es kostet, ihn aus der Fallinie zu drehen – zurück nicht.
+          const gedreht = Math.max(0, Math.abs(b.phi) - Math.abs(alt));
+          b.v += (vH * Math.cos(b.phi) - b.v) * (h / TAU_V) - DREH_BREMS * gedreht * b.v;
+        }
+        if (b.v < 0) b.v = 0;
+        if (grund === "sonne" || grund === "strasse" || grund === "salz") b.r = Math.max(R_MIN, b.r - SCHMELZ * h);
+        else b.r = Math.min(R_MAX, b.r + (WACHS * b.v * h) / METER);
+      }
+      const vx = Math.sin(b.phi) * b.v;
+      const vy = Math.cos(b.phi) * b.v;
+      b.x += vx * h;
+      b.y += vy * h;
+      b.roll += vy * h;
+      b.rollX += vx * h;
       state.t += h;
       b.wt += h;
-      if (b.y > state.weiteste) {
-        state.weiteste = b.y;
-        b.r = radiusBei(state.weiteste);
-        const punkte = Math.floor(state.weiteste / METER);
-        if (punkte !== state.punkte) {
-          state.punkte = punkte;
-          shell.setCount(punkte);
+      if (b.luft && b.luft.t >= b.luft.dauer) landen();
+      if (!b.luft) {
+        // Über die Kante einer Schanze?
+        for (const s of state.schanzen) {
+          if (yAlt < s.y1 && b.y >= s.y1 && Math.abs(b.x - s.x) <= s.b / 2) { abheben(s); break; }
         }
+        if (!b.luft) haufenPruefen();
       }
-      const o = trifft(b.x, b.y, state.t, b.r, true);
+      stufePruefen();
+      if (b.y > state.weiteste) {
+        state.roh += ((b.y - state.weiteste) / METER) * state.stufe;
+        state.weiteste = b.y;
+      }
+      const punkte = Math.floor(state.roh + state.bonus);
+      if (punkte !== state.punkte) {
+        state.punkte = punkte;
+        shell.setCount(punkte);
+      }
+      let o = trifft(b.x, b.y, state.t, b.r, true, Boolean(b.luft));
+      while (o && o.platt) {
+        plattWalzen(o.platt);
+        o = trifft(b.x, b.y, state.t, b.r, true, Boolean(b.luft));
+      }
       if (o) { zerfallen(o); return; }
     }
   }
 
-  /*
-   * Ein Tipp an der Stelle (sx, sy) des Bildes (CSS-Pixel) – zu der Zeit, zu
-   * der er geschah. Der Ort zählt, wie er im letzten Bild war: Dorthin hat der
-   * Finger gezielt.
-   */
-  function tippen(jetzt, sx = bildX(state.ball.x), sy = bildY(state.ball.y) - 60 * view.s) {
-    const x = view.camBild.x + (sx - view.mx) / view.s;
-    const y = view.camBild.y + (sy - view.by) / view.s;
-    return tippeWelt(x, y, jetzt);
+  // ---------------------------------------------------------------------------
+  // Die Lenkung
+  // ---------------------------------------------------------------------------
+  // Ein Druck gilt zu seiner Zeit, nicht erst im nächsten Bild: Bis dahin
+  // rechnet die Physik mit dem alten Finger.
+  function nachholen(jetzt) {
+    if (state.phase !== "spiel" || state.schritt === "zerfallen") return;
+    if (!Number.isFinite(jetzt) || !last) return;
+    const mehr = clamp((jetzt - last) / 1000 - voraus, 0, 0.05);
+    if (mehr > 0) {
+      physik(mehr);
+      voraus += mehr;
+    }
   }
 
-  function tippeWelt(x, y, jetzt) {
-    if (state.phase === "zuschauen" || state.phase === "ende") return 0;
-    if (state.phase === "bereit") {
-      losGehts();
-      if (Math.hypot(x - state.ball.x, y - state.ball.y) < state.ball.r * 1.3) return 0;
-    }
-    if (state.phase !== "spiel" || state.schritt === "zerfallen") return 0;
-    if (Number.isFinite(jetzt) && last) {
-      const mehr = clamp((jetzt - last) / 1000 - voraus, 0, 0.05);
-      if (mehr > 0) {
-        physik(mehr);
-        voraus += mehr;
-      }
-      if (state.schritt === "zerfallen") return 0;
-    }
-    return stoss(x, y);
+  function knoepfeZeigen(r) {
+    knoepfe?.querySelector(".sn-knopf-l")?.classList.toggle("ist-an", r < 0);
+    knoepfe?.querySelector(".sn-knopf-r")?.classList.toggle("ist-an", r > 0);
+  }
+
+  function lenkeNeu(jetzt) {
+    const r = finger.length ? finger[finger.length - 1].r : 0;
+    knoepfeZeigen(r);
+    if (state.phase === "zuschauen" || r === state.lenk) return;
+    nachholen(jetzt);
+    state.lenk = r;
+  }
+
+  // Ein Finger (oder eine Taste) kommt: Er lenkt, bis er geht. Der erste
+  // startet die Runde.
+  function fingerAuf(id, r, jetzt) {
+    if (state.phase === "zuschauen" || state.phase === "ende") return;
+    const da = finger.findIndex((f) => f.id === id);
+    if (da >= 0) finger.splice(da, 1);
+    finger.push({ id, r });
+    if (state.phase === "bereit") losGehts();
+    lenkeNeu(jetzt);
+  }
+
+  function fingerWeg(id, jetzt) {
+    const da = finger.findIndex((f) => f.id === id);
+    if (da < 0) return;
+    finger.splice(da, 1);
+    lenkeNeu(jetzt);
+  }
+
+  function alleWeg() {
+    finger.length = 0;
+    lenkeNeu(performance.now());
+  }
+
+  // Für die Prüfskripte und die Vorführung: lenken wie mit einem Finger –
+  // -1 links, 1 rechts, 0 loslassen.
+  function lenke(r, jetzt) {
+    finger.length = 0;
+    if (r) finger.push({ id: "auto", r: Math.sign(r) });
+    if (r && state.phase === "bereit") losGehts();
+    lenkeNeu(jetzt);
   }
 
   /*
-   * Der Autopilot: wohin er tippen würde, um dem Weg zu folgen (für die
-   * Prüfung und die Vorführung). Er schaut, wo der Ball in «vor» Sekunden
-   * ist (wenn sein Tipp ankommt), will dann quer zur Linie des Wegs (in
-   * «zeit» Sekunden) und längs so schnell wie der Plan mal «tempo». Bis zum
-   * nächsten Tipp (in «abstand») zieht der Hang das Tempo zu sich und bremst
-   * der Schnee quer: So viel mehr muss der Stoss geben. Er tippt so nah, dass
-   * es genau der fehlende Unterschied ist. «streu» streut den Ort des Tipps
-   * (cm), wie ein Finger daneben liegt.
+   * Der Autopilot: welchen Finger er jetzt halten würde, um dem Weg zu
+   * folgen (für die Prüfung und die Vorführung). Er schaut, wohin der Ball
+   * in «vor» Sekunden zeigt, und zielt auf den Weg ein Stück voraus (blick
+   * Sekunden Fahrt): Welcher der drei Griffe – links, keiner, rechts –
+   * bringt ihn in «schritt» Sekunden am nächsten an diese Richtung?
    */
-  function pilot({ abstand = 0.22, vor = 0.1, zeit = 0.5, tempo = 1.04, streu = 0, nah = 0, zufallsZahl = Math.random } = {}) {
+  function pilot({ vor = 0.06, blick = 0.32, schritt = 0.12, genau = false } = {}) {
     const b = state.ball;
-    if (state.phase !== "spiel" || state.schritt !== "roll") return null;
-    if (state.t < state.pilotBis) return null;
-    const vn = vNatBei(b.y);
-    const px = b.x + b.vx * vor;
-    const py = b.y + b.vy * vor;
-    const tq = tauQBei(b.r);
-    const vxv = b.vx * Math.exp(-vor / tq);
-    const vyv = vn + (b.vy - vn) * Math.exp(-vor / TAU_L);
-    const blick = Math.max(20, vyv * (abstand * 0.5 + 0.12));
-    const yv = py + blick;
-    const steig = (wegX(yv + 25) - wegX(yv - 25)) / 50;
-    let vSoll = vPlanBei(py) * tempo;
-    // Der Lawine nie zu nahe.
-    const luft = py - lawineY(state.t + vor);
-    if (luft < 260) vSoll = Math.max(vSoll, vRef(state.t) * 1.35);
-    const vyZiel = vSoll;
-    const vxZiel = steig * vyZiel + (wegX(py) - px) / zeit;
-    const mL = (TAU_L / abstand) * (1 - Math.exp(-abstand / TAU_L));
-    const mQ = (tq / abstand) * (1 - Math.exp(-abstand / tq));
-    const vx0 = vxZiel / mQ;
-    const vy0 = vn + (vyZiel - vn) / mL;
-    const dvx = vx0 - vxv;
-    const dvy = vy0 - vyv;
-    const betrag = Math.hypot(dvx, dvy);
-    if (betrag < 5) return null;
-    const j = Math.min(betrag * masseBei(b.r), J0 * 0.97, stossBei(b.r + nah, b.r));
-    const d = abstandFuer(j, b.r);
-    state.pilotBis = state.t + abstand;
-    let x = px - (dvx / betrag) * d;
-    let y = py - (dvy / betrag) * d;
-    if (streu > 0) {
-      const u = Math.max(1e-9, zufallsZahl());
-      const v = zufallsZahl();
-      const m = Math.sqrt(-2 * Math.log(u));
-      x += m * Math.cos(TAU * v) * streu;
-      y += m * Math.sin(TAU * v) * streu;
+    if (state.schritt !== "roll" || b.luft) return 0;
+    if (b.grund === "eis") return 0;
+    // Vor einer Schanze und vor dem Eis geht er gerade: Dort lenkt er
+    // nicht mehr.
+    for (const s of state.schanzen) {
+      if (s.y1 > b.y && s.y0 - b.y < b.v * 0.35 + 40 && Math.abs(b.x - s.x) < s.b / 2 + 20) return 0;
     }
-    return { x, y };
+    for (const z of state.zonen) {
+      if (z.y0 > b.y + b.v * 0.6 + 40) break;
+      if (z.art === "eis" && z.y1 > b.y && b.x > z.x0 && b.x < z.x1) {
+        // Gerade drauf: zurück in die Fallinie, und ein wenig zur Mitte.
+        const soll = clamp((wegX(z.y0) - b.x) / 400, -0.12, 0.12);
+        return b.phi > soll + 0.04 ? -1 : b.phi < soll - 0.04 ? 1 : 0;
+      }
+    }
+    if (genau) return pilotGenau();
+    let phi = b.phi;
+    if (state.lenk) phi = clamp(phi + state.lenk * omegaBei(b.r) * vor, -PHI_MAX, PHI_MAX);
+    else phi *= Math.exp(-vor / TAU_RUECK);
+    const px = b.x + Math.sin(phi) * b.v * vor;
+    const py = b.y + Math.cos(phi) * b.v * vor;
+    const weit = clamp(b.v * blick, 70, 260);
+    const yz = py + weit;
+    const ziel = Math.atan2(wegX(yz) - px, yz - py);
+    const om = omegaBei(b.r);
+    const nachher = [
+      clamp(phi - om * schritt, -PHI_MAX, PHI_MAX),
+      phi * Math.exp(-schritt / TAU_RUECK),
+      clamp(phi + om * schritt, -PHI_MAX, PHI_MAX),
+    ];
+    let best = 1;
+    let fehler = Math.abs(nachher[1] - ziel);
+    for (const i of [0, 2]) {
+      const f = Math.abs(nachher[i] - ziel);
+      if (f < fehler - 0.01) { fehler = f; best = i; }
+    }
+    return best - 1;
+  }
+
+  // Der genaue Autopilot (für die Prüfung, dass jeder Hang zu schaffen
+  // ist): Er probiert jeden Griff eine Zehntelsekunde lang aus, danach je
+  // den besten, und nimmt den, der ihn in sieben Zehntelsekunden am
+  // nächsten am Weg hält.
+  function pilotGenau() {
+    const b = state.ball;
+    const om = omegaBei(b.r);
+    const h = 0.02;
+    const probe = (erster) => {
+      let x = b.x;
+      let y = b.y;
+      let phi = b.phi;
+      let kosten = 0;
+      const vor = clamp(b.v * 0.3, 90, 200);
+      for (let i = 0; i < 35; i += 1) {
+        let griff = erster;
+        if (i >= 5) {
+          const ziel = Math.atan2(wegX(y + vor) - x, vor);
+          griff = ziel > phi + 0.05 ? 1 : ziel < phi - 0.05 ? (phi > 0.05 ? 0 : -1) : 0;
+          if (griff === 0 && ziel < phi - 0.05 && phi < 0.05) griff = -1;
+        }
+        if (griff) phi = clamp(phi + griff * om * h, -PHI_MAX, PHI_MAX);
+        else phi -= phi * (h / TAU_RUECK);
+        x += Math.sin(phi) * b.v * h;
+        y += Math.cos(phi) * b.v * h;
+        kosten += Math.abs(x - wegX(y)) * (i < 5 ? 0.5 : 1);
+      }
+      return kosten;
+    };
+    let best = 0;
+    let wert = probe(0);
+    for (const g of [-1, 1]) {
+      const w = probe(g);
+      if (w < wert - 1) { wert = w; best = g; }
+    }
+    return best;
   }
 
   // ---------------------------------------------------------------------------
@@ -2454,13 +3506,14 @@
     state.phase = "zuschauen";
     state.schritt = "roll";
     state.t = 0;
+    host.dataset.zuschauen = "an";
     shell.setPhase("play");
     zuschauer.los();
     klangAn();
   }
 
-  // Er liegt, wo die Aufzeichnung ihn hat (a: x in Halben, b: y, c: die
-  // Stösse und woher der letzte kam; am Schluss negativ, woran er zerfiel).
+  // Er liegt, wo die Aufzeichnung ihn hat (a: x in Halben, b: y, c: Grösse,
+  // Finger und ob er fliegt; am Schluss negativ, woran er zerfiel).
   function zuschauenTakt(dt) {
     const st = zuschauer.stand();
     if (!st) return;
@@ -2471,17 +3524,15 @@
       const yAlt = b.y;
       b.x = st.a / 2;
       b.y = st.b;
-      b.vx = st.va / 2;
-      b.vy = st.vb;
+      const vx = st.va / 2;
+      const vy = st.vb;
+      b.v = Math.hypot(vx, vy);
+      if (b.v > 5) b.phi = Math.atan2(vx, vy);
       b.roll += b.y - yAlt;
       b.rollX += b.x - xAlt;
       b.wt += dt;
-      if (b.y > state.weiteste) {
-        state.weiteste = b.y;
-        b.r = radiusBei(state.weiteste);
-      }
+      b.grund = zoneBei(b.x, b.y);
       planBis(b.y + 3000, 2);
-      trifft(b.x, b.y, state.t, b.r, true);
       const c = Math.round(st.c || 0);
       let punkte = Math.max(0, Math.floor(st.punkte));
       if (c < 0) {
@@ -2489,22 +3540,21 @@
         const lauf = zuschauer.lauf;
         if (lauf?.wert) punkte = Math.max(punkte, Math.floor(lauf.wert(lauf.dauer)));
       } else {
-        const zahl = Math.floor(c / 1024);
-        while (state.stoesse < zahl) {
-          state.stoesse += 1;
-          if (state.stoesse < zahl) continue;
-          const w = ((Math.floor(c / 32) % 32) / 32) * TAU;
-          const d = (c % 32) * 9 + b.r;
-          const fx = b.x + Math.cos(w) * d;
-          const fy = b.y + Math.sin(w) * d;
-          const j = stossBei(d, b.r);
-          stossZeigen(fx, fy, j);
-          if (stossBei(d + 4.5, b.r) <= 0.01) continue;
-          b.ww = Math.atan2(-Math.sin(w), -Math.cos(w));
-          b.wa = Math.min(0.12, b.wa * Math.exp(-b.wt / 0.35) * 0.6 + (j / masseBei(b.r) / J0) * 0.1);
-          b.wt = 0;
-          klang()?.ton?.("schneeball.stoss", { laut: 0.25 + 0.5 * (j / J0), hoehe: 0.8 + 0.3 * (j / J0) });
+        const was = ausC(c);
+        const rAlt = b.r;
+        b.r = was.r;
+        state.lenk = was.lenk;
+        if (b.r > rAlt + 2) haufenPruefen(true);
+        if (was.luft && !b.luft) {
+          const s = state.schanzen.find((q) => Math.abs(b.y - q.y1) < 200 && Math.abs(b.x - q.x) < q.b);
+          abheben(s || { gross: false }, true);
+        } else if (!was.luft && b.luft) {
+          landen(true);
         }
+        if (b.luft) b.luft.t = Math.min(b.luft.dauer * 0.98, b.luft.t + dt);
+        stufePruefen();
+        const o = trifft(b.x, b.y, state.t, b.r, true, Boolean(b.luft));
+        if (o?.platt) plattWalzen(o.platt, true);
       }
       if (punkte !== state.punkte) {
         state.punkte = punkte;
@@ -2535,28 +3585,54 @@
     if (i === state.abschnitt) return;
     state.abschnitt = i;
     const naechster = A[i + 1];
-    if (naechster?.art === "bach") {
-      ansage("Bach voraus", "Über die Brücke – nur sie trägt", "#bfe6ff", 2.4);
+    const sag = (text, unter, farbe) => {
+      ansage(text, unter, farbe, 2.4);
       klang()?.ton?.("schneeball.ansage", { laut: 0.7 });
-    } else if (naechster?.art === "steil") {
-      ansage("Steilhang voraus", "Er wird schnell – bremsen, wo es eng wird", "#ffd9a8", 2.4);
-      klang()?.ton?.("schneeball.ansage", { laut: 0.7 });
+    };
+    if (naechster?.art === "schanze") sag("Grosse Schanze voraus", "Gerade drauf – mit Tempo über den Bach", "#ffd9a8");
+    else if (naechster?.art === "bach") sag("Bach voraus", "Über die Brücke – nur sie trägt", "#bfe6ff");
+    else if (naechster?.art === "steil") sag("Steilhang voraus", "Er wird schnell – gerade halten", "#ffd9a8");
+    else if (naechster?.art === "tor") sag(`Torbogen voraus: max ×${naechster.torStufe}`, naechster.y0 < 11000 ? "Zu gross? In der Sonne schmilzt er" : "Zu gross? Auf dem Salz schmilzt er", "#ffe9a8");
+    else if (naechster?.art === "eis") sag("Eis voraus", "Dort lenkt er nicht – gerade drauf", "#d8f0ff");
+    else if (naechster?.rampe && !state.erstes.rampe) {
+      state.erstes.rampe = true;
+      sag("Schanze voraus", "In der Luft lenkt er nicht", "#ffffff");
     }
     if (A[i].art === "steil") klang()?.ton?.("schneeball.steil", { laut: 0.6 });
     if (A[i].art === "bach") klang()?.ton?.("schneeball.bruecke", { laut: 0.5, verzoegerung: 0.6 });
   }
 
-  // Schnee, der ihm von den Seiten spritzt.
+  // Die erste Sonne, die er sieht, erklärt sich.
+  function zonenAnsagen() {
+    if (state.erstes.sonne || state.ansage) return;
+    const b = state.ball;
+    for (const z of state.zonen) {
+      if (z.y0 > b.y + 500) break;
+      if (z.y1 < b.y || z.art === "eis") continue;
+      state.erstes.sonne = true;
+      ansage(z.art === "sonne" ? "Sonne" : z.art === "salz" ? "Salz" : "Gesalzene Strasse", z.art === "strasse" ? "Dort schmilzt er – schnell hinüber" : "Dort schmilzt er – drumherum, wenn es geht", "#ffd9a8", 2.4);
+      klang()?.ton?.("schneeball.ansage", { laut: 0.6 });
+      return;
+    }
+  }
+
+  // Schnee, der ihm von den Seiten spritzt – in der Sonne Wasser.
   function spritzen(dt) {
     const b = state.ball;
-    if (ruhig() || state.schritt !== "roll") return;
-    const v = Math.hypot(b.vx, b.vy);
-    const n = v * dt * 0.06;
+    if (ruhig() || state.schritt !== "roll" || b.luft) return;
+    const v = b.v;
+    const n = v * dt * (b.grund === "eis" ? 0.015 : 0.06) * (1 + Math.abs(state.lenk) * 1.5);
+    const w0 = Math.atan2(Math.cos(b.phi), Math.sin(b.phi));
+    const nass = b.grund === "sonne" || b.grund === "strasse" || b.grund === "salz";
     for (let i = 0; i < n || Math.random() < n - i; i += 1) {
-      const seite = Math.random() < 0.5 ? -1 : 1;
-      const w = Math.atan2(b.vy, b.vx) + seite * (1.2 + Math.random() * 0.6);
+      const seite = state.lenk ? -state.lenk : Math.random() < 0.5 ? -1 : 1;
+      const w = w0 + seite * (1.2 + Math.random() * 0.6);
       const sp = 30 + Math.random() * 60;
-      state.teile.push({ x: b.x + Math.cos(w) * b.r * 0.9, y: b.y + Math.sin(w) * b.r * 0.9, vx: Math.cos(w) * sp + b.vx * 0.3, vy: Math.sin(w) * sp + b.vy * 0.3, r: 1.5 + Math.random() * 2.5, leben: 0.35, max: 0.35 });
+      state.teile.push({
+        x: b.x + Math.cos(w) * b.r * 0.9, y: b.y + Math.sin(w) * b.r * 0.9,
+        vx: Math.cos(w) * sp + Math.sin(b.phi) * v * 0.3, vy: Math.sin(w) * sp + Math.cos(b.phi) * v * 0.3,
+        r: 1.5 + Math.random() * 2.5, leben: 0.35, max: 0.35, farbe: nass ? "rgba(170, 200, 230, A)" : null,
+      });
       if (i > 6) break;
     }
   }
@@ -2581,6 +3657,7 @@
       if (state.schritt !== "zerfallen") {
         abschnittPruefen();
         knappPruefen();
+        zonenAnsagen();
       }
       klangStellen();
     }
@@ -2591,18 +3668,17 @@
       const nah = clamp(1 - (b.y - lawineY(state.t)) / 300, 0, 1);
       state.beben = Math.max(state.beben, nah * 2.5);
     }
+    // Der Ball im Bild wächst und schmilzt weich.
+    b.rBild += (b.r - b.rBild) * (1 - Math.exp(-dt * 9));
     spritzen(dt);
-    // Die Spur.
+    // Die Spur – in der Luft keine.
     const S = state.spur;
-    if (state.schritt === "roll" && state.phase !== "bereit") {
+    if (state.schritt === "roll" && state.phase !== "bereit" && !b.luft) {
       const l = S[S.length - 1];
-      if (!l || Math.hypot(b.x - l.x, b.y - l.y) > 7) S.push({ x: b.x, y: b.y, r: b.r });
+      if (!l || Math.hypot(b.x - l.x, b.y - l.y) > 7) S.push({ x: b.x, y: b.y, r: b.r, neu: Boolean(l?.luft) });
       if (S.length > 4000) S.splice(0, 1000);
-    }
-
-    for (let i = state.stossBilder.length - 1; i >= 0; i -= 1) {
-      state.stossBilder[i].zeit += dt;
-      if (state.stossBilder[i].zeit > 0.4) state.stossBilder.splice(i, 1);
+    } else if (b.luft && S.length) {
+      S[S.length - 1].luft = true;
     }
     for (let i = state.teile.length - 1; i >= 0; i -= 1) {
       const t = state.teile[i];
@@ -2625,7 +3701,7 @@
     // die Richtung, in die er rollt. Nie so, dass er aus dem Bild gerät.
     if (state.schritt !== "zerfallen") {
       state.cam.y = b.y;
-      const ziel = b.x + clamp(b.vx * 0.35, -120, 120);
+      const ziel = b.x + clamp(Math.sin(b.phi) * b.v * 0.35, -120, 120);
       const k = state.phase === "bereit" ? 1 : 1 - Math.exp(-dt * 3);
       state.cam.x += (ziel - state.cam.x) * k;
       const sx = bildX(b.x);
@@ -2636,11 +3712,8 @@
     planBis(b.y + 3000, 1);
 
     if (state.phase === "spiel" && state.schritt !== "zerfallen") {
-      const ls = state.letzterStoss;
-      const c = state.stoesse * 1024 + (ls ? (((Math.round((ls.w / TAU) * 32) % 32) + 32) % 32) * 32 + clamp(Math.round((ls.d - b.r) / 9), 0, 31) : 0);
-      gegner?.takt(state.punkte, { a: Math.round(b.x * 2), b: Math.round(b.y), c });
+      gegner?.takt(state.punkte, { a: Math.round(b.x * 2), b: Math.round(b.y), c: inC(b.r, state.lenk, Boolean(b.luft)) });
     }
-    if (state.phase === "bereit") ringeStellen();
   }
 
   function loop(now) {
@@ -2651,18 +3724,17 @@
     voraus = 0;
     messen();
     takt(dt, strecke);
-    view.camBild = { x: state.cam.x, y: state.cam.y };
     zeichnen();
   }
 
-  // Die Runde beginnt: mit dem ersten Tipp – oder im Live-Modus zum
+  // Die Runde beginnt: mit dem ersten Druck – oder im Live-Modus zum
   // gemeinsamen Start.
   function losGehts() {
     if (state.phase !== "bereit") return;
     state.phase = "spiel";
     state.schritt = "roll";
     state.t = 0;
-    state.ball.vy = 60;
+    state.ball.v = 70;
     if (state.intro) { state.intro = null; host.dataset.intro = "aus"; }
     shell.setPhase("play");
     gegner?.los();
@@ -2691,28 +3763,39 @@
     state.phase = "bereit";
     state.schritt = "start";
     state.punkte = 0;
+    state.roh = 0;
+    state.bonus = 0;
     state.weiteste = 0;
     state.t = 0;
     state.zeit = 0;
     state.himmel = 0;
-    state.ball = { x: 0, y: 0, vx: 0, vy: 0, r: R0, roll: 0, rollX: 0, ww: 0, wa: 0, wt: 9 };
-    state.stoesse = 0;
-    state.letzterStoss = null;
+    state.lenk = 0;
+    finger.length = 0;
+    state.ball = { x: 0, y: 0, phi: 0, v: 0, r: R0, rBild: R0, roll: 0, rollX: 0, ww: 0, wa: 0, wt: 9, luft: null, grund: null };
+    state.stufe = 1;
+    state.stufeMax = 1;
+    state.stufeZeit = undefined;
+    state.haufen = 0;
+    state.platt = 0;
+    state.spruenge = 0;
+    state.gelandet = 0;
     state.knappe = 0;
     state.serie = 0;
     state.serieZeit = -9;
+    state.erstes = {};
     state.zerfallen = null;
     state.teile = [];
-    state.stossBilder = [];
     state.schriften = [];
     state.ansage = null;
     state.spur = [];
-    state.pilotBis = 0;
     state.beben = 0;
+    zoneAb = 0;
+    haufenAb = 0;
     weltNeu();
     voraus = 0;
     shell.setCount(0);
     gegner?.runde();
+    delete host.dataset.zuschauen;
 
     // Beim ersten Start formt sich der Ball erst.
     state.intro = ersterStart && !zuschauer && !shell.live && !ruhig() ? { t: 0, dauer: 1.6 } : null;
@@ -2720,10 +3803,9 @@
     host.dataset.intro = state.intro ? "an" : "aus";
 
     shell.clear();
-    const prompt = shell.el("p", "cm-prompt sn-prompt", "Tippe neben den Schneeball – der Stoss treibt ihn vom Finger weg. Er wächst!");
+    const prompt = shell.el("p", "cm-prompt sn-prompt", "Links oder rechts halten lenkt – sammle Schnee!");
     shell.play.append(prompt, buildPlatz());
     state.cam = { x: 0, y: 0 };
-    view.camBild = { x: 0, y: 0 };
     view.cssW = 0;
     view.cssH = 0;
     messen();
@@ -2750,7 +3832,7 @@
   const WARUM = {
     wald: "In den Waldrand gerollt",
     lawine: "Von der Lawine eingeholt",
-    finger: "Mit dem Finger zerdrückt",
+    finger: "Zerdrückt",
     tanne: "An einer Tanne zerschellt",
     fels: "An einem Felsen zerschellt",
     zaun: "In einen Zaun gerollt",
@@ -2763,6 +3845,8 @@
     schlitten: "Über einen Schlitten gestolpert",
     bach: "In den Bach gerollt",
     gelaender: "Ans Brückengeländer geprallt",
+    bogen: "Zu gross für den Torbogen",
+    tor: "An die Mauer geprallt",
   };
   const warumText = (was) => (was ? WARUM[was.art] || "" : "");
 
@@ -2780,10 +3864,12 @@
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
     }));
-    const mehr = [`Ball ${zahlText((state.ball.r * 2) / METER, 2)} m gross`];
+    const mehr = [`${Math.floor(state.weiteste / METER)} m`, `bis ×${state.stufeMax}`];
+    if (state.spruenge) mehr.push(`${state.spruenge} ${state.spruenge === 1 ? "Sprung" : "Sprünge"}`);
+    if (state.platt) mehr.push(`${state.platt} platt`);
     if (state.knappe) mehr.push(`${state.knappe}× haarscharf`);
     shell.showResult({
-      label: "Deine Meter",
+      label: "Deine Punkte",
       points: punkte,
       detail: rekord ? `Neuer Rekord! · ${mehr.join(" · ")}` : [warumText(state.zerfallen), ...mehr].filter(Boolean).join(" · "),
       geist,
@@ -2803,51 +3889,62 @@
     accentDark: "#b9741a",
     clock: false,
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
-    live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
+    live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "snowBall", fassung: "t1", zufall, einheit: "m", nochmal: zuschauenStarten,
+    host, spiel: "snowBall", fassung: "t2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "snowBall", host, art: "tempo", fassung: "t1", alle: true, zufall }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "snowBall", host, art: "tempo", fassung: "t2", alle: true, zufall }) || null;
   }
 
   startRun();
   zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
 
-  // Ein Tipp irgendwo aufs Bild: Von dort kommt der Stoss. Nur Knöpfe
-  // bleiben Knöpfe.
+  // Die linke Hälfte des Bildes lenkt nach links, die rechte nach rechts –
+  // jeder Finger für sich. Ein Finger bleibt auf seiner Seite, bis er geht.
+  // Nur Knöpfe bleiben Knöpfe.
+  const zeitVon = (event) => (Math.abs(performance.now() - event.timeStamp) < 250 ? event.timeStamp : performance.now());
   host.addEventListener("pointerdown", (event) => {
     if (event.target.closest("button, a, input")) return;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width) return;
-    const t = Math.abs(performance.now() - event.timeStamp) < 250 ? event.timeStamp : performance.now();
-    tippen(t, (event.clientX - rect.left) * (view.cssW / rect.width), (event.clientY - rect.top) * (view.cssH / rect.height));
+    const rahmen = (feld || host).getBoundingClientRect();
+    fingerAuf(event.pointerId, event.clientX < rahmen.left + rahmen.width / 2 ? -1 : 1, zeitVon(event));
   });
+  window.addEventListener("pointerup", (event) => fingerWeg(event.pointerId, zeitVon(event)));
+  window.addEventListener("pointercancel", (event) => fingerWeg(event.pointerId, zeitVon(event)));
+  // Wer das Fenster verlässt, nimmt auch die Finger vom Bild.
+  window.addEventListener("blur", alleWeg);
 
-  // Mit der Tastatur: ein Stoss aus mittlerem Abstand – ← schiebt nach
-  // links, → nach rechts, ↓ und Leertaste den Hang hinunter, ↑ bremst.
-  const TASTEN = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowDown: [0, -1], " ": [0, -1], Enter: [0, -1], ArrowUp: [0, 1] };
+  // Pfeil links oder A, Pfeil rechts oder D. Leertaste und Enter starten nur.
+  const seiteDerTaste = (event) => {
+    if (event.key === "ArrowLeft" || event.code === "KeyA") return -1;
+    if (event.key === "ArrowRight" || event.code === "KeyD") return 1;
+    return 0;
+  };
   document.addEventListener("keydown", (event) => {
-    const r = TASTEN[event.key];
-    if (!r) return;
+    const r = seiteDerTaste(event);
+    const start = event.key === " " || event.key === "Enter";
+    if (!r && !start) return;
     if (document.activeElement?.tagName === "BUTTON") return;
     event.preventDefault();
     if (event.repeat) return;
-    const b = state.ball;
-    const d = b.r + 45;
-    tippeWelt(b.x + r[0] * d, b.y + r[1] * d, performance.now());
+    if (r) fingerAuf(r < 0 ? "taste-l" : "taste-r", r, zeitVon(event));
+    else if (state.phase === "bereit") losGehts();
+  });
+  document.addEventListener("keyup", (event) => {
+    const r = seiteDerTaste(event);
+    if (r) fingerWeg(r < 0 ? "taste-l" : "taste-r", zeitVon(event));
   });
 
   window.addEventListener("resize", messen);
   window.addEventListener("orientationchange", messen);
   window.addEventListener("pagehide", () => { clearStep(); stopLoop(); klangAus(); });
-  // Für die Prüfskripte und die Vorführung. tippeWelt(x, y) nimmt
-  // Weltkoordinaten, tippen(jetzt, sx, sy) CSS-Pixel der Leinwand.
+  // Für die Prüfskripte und die Vorführung.
   window.LernappSchneeball = {
-    METER, R0, R_MAX, J0, D0, DMAX, BERUEHRT, TAU_Q0, TAU_Q1, TAU_L, tauQBei, NAT, STEIL, DY, KNAPP, SEITE, VORNE, HINTEN, TAKT, FASSUNG, STIMMUNGEN, state, view,
-    takt, tippen, tippeWelt, losGehts, physik, planBis, kursText, trifft, wegX, wegWert, vNatBei, vPlanBei, randBei,
-    vRef, sRef, tRef, luftBei, radiusBei, masseBei, lawineY, stossBei, abstandFuer, pilot, stimmungBei, zeichnen, bildX, bildY,
+    METER, R0, R_MIN, R_MAX, STUFEN, HAUFEN_R, SCHMELZ, OMEGA0, PHI_MAX, TAU_RUECK, TAU_V, NAT, DREH_BREMS, STEIL, DY, KNAPP, SEITE, VORNE, HINTEN, TAKT, FASSUNG, STIMMUNGEN, state, view,
+    takt, lenke, losGehts, physik, planBis, kursText, trifft, zoneBei, wegX, wegWert, vNatBei, vPlanBei, randBei, abschnittBei, hindernisBauen, hindernisEinreihen,
+    vRef, sRef, tRef, luftBei, rRef, stufeBei, stufeBis, omegaBei, tempoFaktor, luftDauer, lawineY, pilot, stimmungBei, zeichnen, bildX, bildY, inC, ausC,
+    // Eine feste Saat für die Prüfung (null: wieder frisch).
+    halte: (saat) => zufall.halte?.(saat),
   };
 })();
