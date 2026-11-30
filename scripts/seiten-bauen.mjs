@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-11-30-9";
+export const FASSUNG = "2026-11-30-10";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -416,7 +416,7 @@ export const SPIELE = [
   {
     seite: "schneeball", spiel: "snowBall", page: "schneeball", js: "schneeball.js",
     titel: "Schneeball", buehne: { id: "sn-stage", klasse: "cm-stage sn-stage" },
-    text: "Schneeball: Ein Tipp stösst ihn vom Finger weg – ein verschneiter Hang über dem Bergdorf. Mit jedem Meter wird der Schneeball grösser und schwerer, hinter ihm folgt die Lawine.",
+    text: "Schneeball: Links und rechts lenken, Schnee sammeln – ein verschneiter Hang über dem Bergdorf. Schneehaufen machen den Ball grösser, Schanzen tragen ihn, hinter ihm folgt die Lawine.",
     baut: "den verschneiten Hang über dem Bergdorf mit dem Schneeball",
   },
 ];

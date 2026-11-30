@@ -223,7 +223,7 @@
     bellTower: 1,
     // Kugelfisch: halten bläst ihn auf (er steigt, schreckt Räuber ab), loslassen macht ihn schlank (er sinkt).
     pufferFish: 1,
-    // Schneeball: ein Tipp stösst ihn vom Finger weg – und mit jedem Meter wird er grösser und schwerer.
+    // Schneeball: links und rechts lenken, Schneehaufen machen ihn grösser – Schanzen, Eis, Sonne und Torbögen.
     snowBall: 1,
   };
   const TIERS = [1, 2, 3, 4, 5];
@@ -327,7 +327,7 @@
     // Der Schneeball: a sein Ort quer (in Halben), b wie weit den Hang hinunter (cm), c die Stösse
     // (wie viele, mal 1024) und woher der letzte kam (Richtung mal 32, Abstand vom Rand in 9 cm),
     // am Schluss negativ, woran er zerfallen ist – schneeball.js, ARTEN.
-    snowBall: { fassung: "t1" },
+    snowBall: { fassung: "t2" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

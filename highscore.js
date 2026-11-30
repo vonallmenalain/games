@@ -115,7 +115,7 @@
     { id: "liftBoy", titel: "Liftboy", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.liftboy", einheit: "Punkte" },
     { id: "bellTower", titel: "Glockenturm", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.glockenturm", einheit: "Glocken" },
     { id: "pufferFish", titel: "Kugelfisch", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kugelfisch", einheit: "Meter" },
-    { id: "snowBall", titel: "Schneeball", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.schneeball", einheit: "Meter" },
+    { id: "snowBall", titel: "Schneeball", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.schneeball", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen
