@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-11-30-2";
+export const FASSUNG = "2026-11-30-3";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -406,6 +406,12 @@ export const SPIELE = [
     titel: "Glockenstuhl", buehne: { id: "gt-stage", klasse: "cm-stage gt-stage" },
     text: "Glockenstuhl: Ein Tipp, und der Glöcknerjunge lässt los und springt zum nächsten Seil – Heiligabend im Kirchturm, die Griffe heben und senken sich mit den schwingenden Glocken. Nur der Wollgriff hält; wer sauber klettert, läutet «Stille Nacht».",
     baut: "den Glockenstuhl im verschneiten Kirchturm mit dem Glöcknerjungen",
+  },
+  {
+    seite: "kugelfisch", spiel: "pufferFish", page: "kugelfisch", js: "kugelfisch.js",
+    titel: "Kugelfisch", buehne: { id: "kg-stage", klasse: "cm-stage kg-stage" },
+    text: "Kugelfisch: Halten bläst ihn auf, Loslassen macht ihn schlank – ein Korallenriff bei Nacht. Aufgeblasen steigt er und schreckt Barrakuda und Muräne ab, schlank sinkt er und passt unter die Felsbögen.",
+    baut: "das Korallenriff bei Nacht mit dem Kugelfisch",
   },
 ];
 
