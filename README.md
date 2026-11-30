@@ -3546,6 +3546,110 @@ Weg bleibt im Hotel. Ein angeschauter Lauf zeigt dasselbe Hotel, dieselben
 Lifte, dieselben «Bündig!» und denselben Sturz, und er steht dabei immer in
 einer Kabine.
 
+### Glockenstuhl (November 2026)
+
+**Glockenstuhl** (`glockenstuhl.js`, `bellTower`) – Heiliger Abend, das
+Innere eines sehr hohen Kirchturms. Etage über Etage hängen Glocken im
+hölzernen Glockenstuhl, jede schwingt in ihrem eigenen Takt, und von jeder
+hängt ein Seil herab, unten der gestreifte Wollgriff. **Der Griff hebt und
+senkt sich mit der schwingenden Glocke** (das Rad an ihrer Achse dreht mit).
+An einem Griff hängt der Glöcknerjunge – rote Zipfelmütze, grüner Mantel –
+und fährt mit auf und ab. Eine Regel: **Ein Tipp – er lässt los und springt
+zum nächsten Seil.** Die Seile hängen abwechselnd links und rechts, jedes
+höher als das letzte. Gezählt werden die Glocken.
+
+Der Sprung nimmt die Geschwindigkeit des Seils mit (`bahn`): quer immer
+gleich schnell (`VX`), nach oben mit `V0` plus dem, was das Seil gerade tut –
+wer loslässt, während es hochzieht, fliegt höher. Drüben greift er von
+selbst, sobald seine Hände das Seil erreichen (`ankunft`, `abstand`), aber
+nur der Wollgriff hält: Darüber ist das Seil vereist («Am vereisten Seil
+abgeglitten»), darunter ist nichts («Ins Leere gegriffen»). Die Mitte des
+Griffs ist «Perfekt» (`PERFEKT`), in Folge «Perfekt ×3» …; am Rand
+«Knapp!». Das Können: zwei Bewegungen zugleich lesen – das eigene Seil und
+den Griff drüben, wo er ist, wenn man ankommt.
+
+Warten ist erlaubt, aber nicht lange: Sobald er an einem Seil hängt, schwingt
+dessen Glocke aus (`tauBei`), und wer zu lange hängt, dem werden die Hände
+kalt – ein Ring aus Reif um die Hände sagt es knapp eine Sekunde vorher an,
+dann rutscht er ab («Zu lange gehangen»). Wer nichts tut, fällt nach
+anderthalb bis dreieinhalb Sekunden.
+
+Der Turm entsteht aus dem Zufall und ist immer zu schaffen (`seilNeu`): Zuerst
+der Weg – wann er von Seil A loslässt –, dann das nächste Seil B darum herum:
+Takt, Phase und Höhe so, dass B's Griff genau bei der Ankunft dort ist, und
+die zwei Höhen so schnell aneinander vorbeiziehen, dass das Fenster ±e breit
+ist (`luftBei`, `griffBei`). Danach wird das Fenster Stück für Stück
+gemessen ([`lo`, `hi`]). Folgt bald noch eines, gehört es dazu; sonst werden
+die Hände kalt, bevor es kommt (`tend`) – so kommt niemand später bei B an,
+als B's eigenes Fenster es verträgt (`spaetIn`). Was an einem Seil passt, hat
+Stufen (`STUFEN`: erst wie geplant, dann mit mehr Spiel); die letzte passt
+immer. Alles hängt nur an der Saat und der Spielzeit seit dem Start; ein Tipp
+gilt zu seiner Zeit, nicht erst im nächsten Bild.
+
+Ab dem siebten Seil fliegt manchmal eine Taube quer durch den Turm, ab der
+35. Glocke eine Eule (`vogelLegen`): Sie sitzt erst gut anderthalb Sekunden
+auf einem Sims an der Mauer, flattert und fliegt dann hinüber, auf der Höhe,
+auf der der Weg die Mitte quert. Gelegt ist sie so, dass jeder Sprung im
+Fenster frei ist (mit Rand) – und dass sie trifft, wer eine Zehntel- bis gut
+eine Drittelsekunde vor dem Fenster springt. Wer ihr in die Bahn springt,
+erschrickt und fällt.
+
+Schwerer wird es mit den Glocken: Die ersten fünf schwingen gemächlich
+(`EINSTIEG`, ein Takt von 2,4 s), danach schneller (bis gut 1 s), mit mehr
+Hub, kleineren Griffen (`G0` bis `G1`) und rascherem Ausschwingen. Das
+Fenster ist am Start gut ±250 ms, bei der 5. Glocke ±150, bei der 10. gut
+±90, bei der 20. ±55, ab der 40. um ±40. Im Einstieg zeigt ein Bogen aus Punkten, wohin er
+jetzt flöge – grün, wenn er den Griff erwischt; nach drei Glocken ist er weg.
+Ausgespielt mit nachgebildeten Spielern, die um den geplanten Augenblick
+streuen (Mitte aus je 40 Läufen): 100 ms Streuung geben 8 Glocken (12 s),
+70 ms 11 (17 s), 50 ms 15 (22 s), 35 ms 22 (28 s), 25 ms 32 (40 s), 20 ms 50
+(56 s).
+
+**Klang als Clou:** Jedes gegriffene Seil schlägt seine Glocke an, und die
+Glocken sind gestimmt (`MELODIE`, `noteVon`): Wer sauber klettert, spielt
+«Stille Nacht» (Franz Xaver Gruber, 1818), die zweite Strophe einen Ton
+höher, die dritte eine Quart. Tiefe Glocken sind grösser. Ab drei «Perfekt»
+in Folge klingt die Unteroktave mit, ab sechs das volle Geläut (`glockeAn`).
+Die Glocke selbst entsteht in klang.js (`glocke`: Unterton, Prim, kleine
+Terz, Quint, Oktave, je mit eigenem Nachklang). Dazu der Wind durch die
+Schallläden (lauter, je höher), der Absprung, «Knapp!», das Flattern der
+Vögel, die neue Stimmung, der Sturz und der Fall – acht Plätze.
+
+Das Bild: hochkant der Turm von innen, quer im Schnitt, links und rechts die
+verschneite Altstadt mit dem Christbaum auf dem Platz, Bergen und Mond. Die
+Mauer aus Sandsteinquadern hat drei Arten von Geschossen (`OEFFNUNGEN`):
+Schallarkaden mit Läden, die Rückseite des Zifferblatts der Turmuhr im
+Mondlicht (spiegelverkehrt, kurz vor Mitternacht) und eine Rosette; durch
+jede Öffnung sieht man hinaus, und Mondlicht fällt schräg herein. Die Mauer
+zieht langsamer vorbei als die Glocken (`FERN_Y`). Die Stimmungen wechseln mit
+den Glocken und werden angesagt: Heiliger Abend, Christmette ab 15,
+Mitternacht ab 35 (blau, in der Stadt brennt weniger Licht), Polarlicht ab 60.
+Mit der Höhe sinkt die Stadt, später ziehen Wolken vorbei. Aussicht, Mauer,
+Kanten, Balken, Laternen, Wollgriffe und der Boden der Glockenstube sind
+vorgemalt und werden 1:1 aufgelegt (`spritesToenen` tönt sie je Stimmung);
+die Glocken und die Speichen der Räder sind Pfade – ein gedrehtes Bild kostete
+auf dem Prozessor ein Vielfaches. Gemessen im Software-Raster (Median je
+Bild): iPhone hochkant knapp 6 ms, quer 3,5 ms, iPad (2,2 Mio. Bildpunkte)
+6,6 ms.
+
+Die Gegner klettern als Glöckner aus Licht mit (mit dem Abstand in Glocken,
+an der Höhe gemessen), und die besten Läufe lassen sich anschauen:
+Aufgezeichnet werden der Ort der Hände (`a`, `b`, in Zehnteln) und in `c`, ob
+er gerade fliegt, woran er gestürzt ist und wie oft er perfekt gegriffen hat
+(Fassung `t1`). Beim Zuschauen schwingen die Glocken zur Zeit der
+Aufzeichnung, und er hängt am Griff seines Seils.
+
+Prüfung 4g53: Der Autopilot nach dem Weg kommt in vier gewürfelten Türmen bis
+100 Glocken, jedes Mal perfekt; wer um neun Zehntel der Luft früher, später
+oder im Wechsel loslässt, kommt durch (oft mit «Knapp!»), ein Viertel vor
+dem Fenster greift er daneben; wer nichts tut, dem werden nach wenigen
+Sekunden die Hände kalt. Vögel gibt es, aber nicht im Einstieg; keiner liegt
+im Fenster, jeder trifft, wer zu früh springt, und es gibt Tauben und Eulen.
+Das Fenster wird von gut 180 ms an enger (nie unter 25 ms), der Takt rascher,
+jedes Seil hängt höher, und die ersten 46 Glocken spielen «Stille Nacht». Ein
+angeschauter Lauf zeigt denselben Turm, dieselben Glocken, denselben Sturz,
+und er hängt dabei am Griff.
+
 ### Die Klänge
 
 Bis Oktober 2026 klangen die Spiele wie die Kinder-App (`kids.js`,

@@ -372,6 +372,14 @@
     "liftboy.stimmung": { s: "harfe-lang" },
     "liftboy.sturz": { s: "krach" },
     "liftboy.fall": { s: "fall" },
+    "glockenstuhl.wind": { s: "a-wind", schleife: true },
+    "glockenstuhl.glocke": { s: "glocke" },
+    "glockenstuhl.sprung": { s: "woosh-kurz" },
+    "glockenstuhl.knapp": { s: "whomp-weich" },
+    "glockenstuhl.taube": { s: "flatter" },
+    "glockenstuhl.stimmung": { s: "harfe-lang" },
+    "glockenstuhl.sturz": { s: "whomp" },
+    "glockenstuhl.fall": { s: "fall" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -392,7 +400,7 @@
     chimneySweep: "kaminfeger", roofRun: "dachlaeufer", stampMill: "stampfwerk",
     beeFlight: "bienenflug", marsRover: "marsrover", mirrorLake: "spiegelsee",
     soapBubble: "seifenblase", pondSkater: "wasserlaeufer", poleSwitch: "polwechsel",
-    liftBoy: "liftboy",
+    liftBoy: "liftboy", bellTower: "glockenstuhl",
   };
 
   // ---------------------------------------------------------------------------
@@ -693,6 +701,17 @@
       ton(5100, t, { f2: 5500, gleit: 0.03, a: 0.006, h: 0.06, r: 0.05, laut: 0.03, vib: 38 });
       rausch(t, { dauer: 0.12, typ: "bandpass", f: 2700, q: 6, a: 0.005, r: 0.08, laut: 0.06 });
     },
+    // Glockenstuhl: eine Kirchenglocke. o.note ist ihr Ton (MIDI). Darunter
+    // brummt der Unterton, darüber liegen die kleine Terz, die Quint und die
+    // Oktave – das macht sie zur Glocke. Grosse (tiefe) Glocken klingen länger.
+    glocke: (t, o) => {
+      const n = Number.isFinite(Number(o?.note)) ? Number(o.note) : 67;
+      const f = note(n);
+      const lang = 1.8 + Math.max(0, 76 - n) * 0.05;
+      [[0.5, 0.13, 1.4], [1, 0.22, 1], [1.2, 0.11, 0.7], [1.5, 0.06, 0.55], [2, 0.13, 0.6], [2.5, 0.05, 0.35], [3, 0.04, 0.25]]
+        .forEach(([k, l, r]) => ton(f * k, t, { a: 0.003, r: lang * r, laut: l }));
+      rausch(t, { dauer: 0.03, f: Math.min(9000, f * 4), q: 3, r: 0.02, laut: 0.05 });
+    },
     // Der Stift auf dem Papier: drei kurze Striche, jeder etwas länger.
     stift: (t) => [0, 0.09, 0.2].forEach((d, i) => rausch(t + d, { dauer: 0.07 + i * 0.03, f: 3400 - i * 500, f2: 4600, q: 0.8, a: 0.012, r: 0.05, laut: 0.16 })),
   };
@@ -706,6 +725,7 @@
     marimba: 3.4, blubb: 5.9, kohle: 17.4, zisch: 2.1, absprung: 11.9, "schnee-landung": 0.2, trommelwirbel: 0.4,
     schirm: 2.3, sonar: 10.1, pling: 6.3, rip: -0.5, flosse: 4.0, perle: 5.0, atem: 9.0, stich: 8.0,
     zwitschern: 9.3, roehre: 3.4, brecher: -2.6, plitsch: 2.9, krach: -3.0, stift: 12.0, pfiff: 8.0,
+    glocke: 1.5,
   };
   const PEGEL_SCHLEIFE = {
     "a-eis": 0.5, "a-fahrtwind": -1.2, "a-grillen": 18.1, "a-herz": -7.1, "a-kessel": 5.7, "a-kies": 5.3,

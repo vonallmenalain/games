@@ -119,6 +119,7 @@
     { id: "pondSkater", seite: "wasserlaeufer", page: "wasserlaeufer" },
     { id: "poleSwitch", seite: "polwechsel", page: "polwechsel" },
     { id: "liftBoy", seite: "liftboy", page: "liftboy" },
+    { id: "bellTower", seite: "glockenstuhl", page: "glockenstuhl" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -143,7 +144,7 @@
     ridgeRun: "2026-11-26", chimneySweep: "2026-11-26", roofRun: "2026-11-26", stampMill: "2026-11-26",
     beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
-    liftBoy: "2026-11-30",
+    liftBoy: "2026-11-30", bellTower: "2026-11-30",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -216,6 +217,8 @@
     poleSwitch: 1,
     // Liftboy: ein Tipp steigt in die Kabine nebenan – nur, wenn drüben eine freie bündig ist.
     liftBoy: 1,
+    // Glockenstuhl: ein Tipp lässt los – zum nächsten Seil, dessen Griff mit der Glocke steigt und fällt.
+    bellTower: 1,
   };
   const TIERS = [1, 2, 3, 4, 5];
   // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
@@ -302,6 +305,11 @@
     // Bit), woran er gestürzt ist (mal 2, Platz in STURZ_ART + 1) und wie oft es «Bündig!» hiess
     // (mal 16) – liftboy.js, ortC. Die Ketten stehen beim Zuschauen zur Zeit der Aufzeichnung.
     liftBoy: { fassung: "t1" },
+    // Der Glöckner: a quer, b die Höhe der Hände (beide in Zehnteln), c ob er gerade fliegt (das
+    // unterste Bit), woran er gestürzt ist (mal 2, Platz in STURZ_ART + 1) und wie oft er perfekt
+    // gegriffen hat (mal 16) – glockenstuhl.js, ortC. Die Glocken schwingen beim Zuschauen zur Zeit
+    // der Aufzeichnung.
+    bellTower: { fassung: "t1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

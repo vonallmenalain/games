@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-11-30-1";
+export const FASSUNG = "2026-11-30-2";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -400,6 +400,12 @@ export const SPIELE = [
     titel: "Liftboy", buehne: { id: "lb-stage", klasse: "cm-stage lb-stage" },
     text: "Liftboy: Ein Tipp, und er steigt in die Kabine nebenan – im Grandhotel laufen die Lifte wie ein Paternoster, ohne anzuhalten. Nur wenn drüben eine freie Kabine bündig ist, klappt der Schritt; wer zu lange wartet, fährt in den Maschinenraum.",
     baut: "den Lichthof des Grandhotels mit den Paternoster-Liften und dem Liftboy",
+  },
+  {
+    seite: "glockenstuhl", spiel: "bellTower", page: "glockenstuhl", js: "glockenstuhl.js",
+    titel: "Glockenstuhl", buehne: { id: "gt-stage", klasse: "cm-stage gt-stage" },
+    text: "Glockenstuhl: Ein Tipp, und der Glöcknerjunge lässt los und springt zum nächsten Seil – Heiligabend im Kirchturm, die Griffe heben und senken sich mit den schwingenden Glocken. Nur der Wollgriff hält; wer sauber klettert, läutet «Stille Nacht».",
+    baut: "den Glockenstuhl im verschneiten Kirchturm mit dem Glöcknerjungen",
   },
 ];
 
