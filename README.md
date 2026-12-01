@@ -2456,8 +2456,20 @@ hinter der Kante aufsetzt, bekommt es gesagt («Kante!», «Knapp!»); auf der
 Tafel: Sprünge, davon perfekt. Die Zahl bleiben die Meter.
 
 Drücken und Loslassen gelten zu ihrer Zeit (`druecken`, `loslassen`,
-`vorholen`), und wer kurz vor dem Aufsetzen drückt, springt gleich weiter
-(`PUFFER`). Steigen und Bogen sind genau gerechnet (`luftSchritt`), damit die
+`vorholen`), und wer kurz vor dem Aufsetzen drückt (bis 0,11 s davor,
+`PUFFER`), springt im selben Augenblick weiter – **ohne Landung** (seit dem
+1. Dezember 2026, auf Wunsch): kein Einknicken, kein Landestaub, kein
+Landeklang, nur ein Abdruck (`absprung(durch)`). Vorher knickte er nach
+jedem Aufsetzen 0,125 s ein, auch wenn er schon wieder in der Luft war, und
+es sah nach einer Pause aus. Wer gleich nach dem Aufsetzen drückt, knickt
+ebenfalls nicht weiter ein. Die Haltezeit zählt dabei ab dem Druck, nicht ab
+dem Absprung (`vorher`, `bisFest`, `haltBis`): Wer 0,08 s vor dem Aufsetzen
+drückt und kurz davor loslässt, springt 0,08 s weit gehalten (vorher nur
+`HALT_MIN`); wer weiter hält, steigt so lange, wie der Finger insgesamt lag,
+höchstens `HALT_MAX`. Wer auf dem Dach drückt, für den ist alles wie
+vorher. Beim Zuschauen federt er ebenso ohne Landung ab, wenn die
+Aufzeichnung ihn vom Fallen direkt ins Steigen zeigt. Prüfung 4g44 (Teil 7)
+rechnet beides nach. Steigen und Bogen sind genau gerechnet (`luftSchritt`), damit die
 Strecke und das Spiel dieselbe Bahn sehen, wie fein auch geteilt wird. Quer
 sieht niemand viel weiter voraus als hochkant (`view.vorn`).
 
