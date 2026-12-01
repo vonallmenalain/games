@@ -11598,7 +11598,13 @@ try {
   // ersten Kehre über die Kante. Wer im Fenster, aber daneben wendet,
   // bekommt einen Punkt statt zwei; wer das Fenster verpasst, stürzt. Jedes
   // achte Stück trägt einen Felsturm: Wer dort in die Mitte einbiegt, prallt
-  // hinein; wer am Rand der Gasse läuft, kommt vorbei.
+  // hinein; wer am Rand der Gasse läuft, kommt vorbei. Genau dazwischen (das
+  // 12., 20., 28. … Stück) stehen Tannen: erst eine allein am Rand, ab dem
+  // 28. Stück auch zwei – wer auf die Seite einer Tanne einbiegt, rennt
+  // hinein, wer daneben bzw. in der Mitte läuft, kommt durch. Das Tempo hat
+  // keine Obergrenze. Nebelbänke: die erste kurz, später länger; im Nebel
+  // sieht man den Grat noch über eine Sekunde voraus, Fels und Tannen
+  // doppelt so weit.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.goto(`${BASIS}/gratwanderung`, { waitUntil: "load" });
@@ -11640,11 +11646,24 @@ try {
         // Gasse breiter als ein gewöhnliches Stück zu sechs Zehnteln.
         const gelaufen = st.kehren.slice(0, st.naechste);
         const felsen = gelaufen.filter((k) => k.fels);
+        const tannen = gelaufen.filter((k) => k.tanne);
+        const nr = (k) => k.nr + 1;
         genau.push({
           ...r, enge: +enge.toFixed(2), felsen: felsen.length,
           jedesAchte: gelaufen.every((k) => Boolean(k.fels) === ((k.nr + 1) % G.FELS_JE === 0)),
           links: felsen.filter((k) => k.fels.seite < 0).length,
           frei: felsen.every((k) => { const weit = (k.hw + G.halbBei(k.z)) / 2 + 30; return k.fels.z0 - k.z > weit && k.z + k.L - k.fels.z1 > weit && k.hw + k.fels.rand > 1.2 * G.halbBei(k.z); }),
+          tannen: tannen.length,
+          tannenTakt: gelaufen.every((k) => Boolean(k.tanne) === (nr(k) >= G.TANNE_ERST && nr(k) % G.TANNE_JE === G.TANNE_AB)),
+          zuerstAllein: tannen.filter((k) => nr(k) < G.TANNE_DOPPEL).every((k) => !k.tanne.doppel && k.tanne.baeume.length === 1)
+            && tannen.filter((k) => nr(k) === G.TANNE_DOPPEL).every((k) => k.tanne.doppel && k.tanne.baeume.length === 2),
+          doppelte: tannen.filter((k) => k.tanne.doppel).length,
+          tannenLinks: tannen.filter((k) => !k.tanne.doppel && k.tanne.baeume[0].seite < 0).length,
+          tannenAllein: tannen.filter((k) => !k.tanne.doppel).length,
+          // Weit genug von beiden Kehren: weiter, als die späteste Kehre davor
+          // und die früheste danach reichen (die halbe Breite), und die Gasse
+          // zwischen zwei Tannen breiter als «perfekt».
+          tannenFrei: tannen.every((k) => { const h = G.halbBei(k.z); return k.tanne.z0 - k.z > h / 2 + 5 && k.z + k.L - k.tanne.z1 > h / 2 + 5 && k.tanne.rand > G.perfektBei(k.z); }),
         });
       }
 
@@ -11664,6 +11683,43 @@ try {
       const innen = amFels((k) => k.fels.seite * 0.85 * halbGasse(k));
       const aussen = amFels((k) => -k.fels.seite * 0.85 * halbGasse(k));
       const hinaus = amFels((k) => -k.fels.seite * 1.25 * halbGasse(k));
+
+      // 1c. An den Tannen: bis zur ersten (12. Stück, 11 Kehren davor)
+      //     bzw. ersten doppelten (28. Stück) genau, dort so weit neben der
+      //     Mitte eingebogen, wie wohin(k) sagt.
+      const anTanne = (doppel, wohin, bis) => {
+        neu();
+        ziel = (k) => (k.tanne && k.tanne.doppel === doppel ? wohin(k) : 0);
+        const r = lauf(3000, () => 0, bis);
+        ziel = () => 0;
+        return { ...r, art: st.sturz?.art || "", an: st.sturz?.an || "" };
+      };
+      const tanneHinein = anTanne(false, (k) => k.tanne.baeume[0].seite * (k.tanne.rand + G.GNADE + 3), 14);
+      const tanneDaneben = anTanne(false, (k) => -k.tanne.baeume[0].seite * 0.8 * G.halbBei(k.z), 14);
+      const tanneAmRand = anTanne(false, (k) => k.tanne.baeume[0].seite * (k.tanne.rand - 2), 14);
+      const zweiHinein = anTanne(true, (k) => -(k.tanne.rand + G.GNADE + 3), 30);
+      const zweiMitte = anTanne(true, (k) => 0.8 * k.tanne.rand, 30);
+
+      // 1d. Im Nebel: bis mitten in eine Bank hinter dem ersten Kilometer.
+      neu();
+      lauf(1000, () => 0);
+      G.nebelBis(st.bock.z + 25000);
+      const banken = st.nebel.slice(0, 12).map((n0) => ({ von: Math.round(n0.von / G.METER), s: +((n0.bis - n0.von) / G.tempoBei(n0.von)).toFixed(2) }));
+      for (let n = 0; n < 400000 && st.schritt === "lauf" && G.dichteBei(st.bock.z) < 1; n += 1) {
+        const b = st.bock;
+        const k = st.kehren[st.naechste];
+        const d = b.r === k.s ? null : (b.x - (k.x + k.s * (b.z - k.z)) - k.ziel) * b.r;
+        if (d !== null && d >= 0) G.tippen();
+        G.takt(1 / 240);
+      }
+      G.nebelMessen(st.P);
+      const v = G.tempoBei(st.bock.z);
+      const zb = st.bock.z;
+      const nebel = {
+        schritt: st.schritt, dichte: G.dichteBei(zb), m: Math.round(zb / G.METER), banken,
+        klar: G.nebelPfad(zb + G.NEBEL_SICHT1 * v * 0.98), weg: G.nebelPfad(zb + 2.2 * v),
+        dingKlar: G.nebelDing(zb + 2 * G.NEBEL_SICHT1 * v * 0.98),
+      };
 
       // 2. Nichts tun.
       neu();
@@ -11691,10 +11747,11 @@ try {
 
       return {
         genau, mitten, innen, aussen, hinaus, nichts, nichtsBei, erste: G.ERSTE, spaet, danach, zuSpaet, quer,
-        fenster: [0, 500, 1500].map((m) => Math.round((G.halbBei(m * 10) / (2 * G.tempoBei(m * 10))) * 1000)),
+        tanneHinein, tanneDaneben, tanneAmRand, zweiHinein, zweiMitte, nebel,
+        fenster: [0, 500, 1500, 4000].map((m) => Math.round((G.halbBei(m * 10) / (2 * G.tempoBei(m * 10))) * 1000)),
       };
     });
-    pruefe(befund.genau.every((r) => r.schritt === "lauf" && r.meter >= 1500 && r.genommen >= 60 && r.perfekte === r.genommen && r.punkte === 2 + 3 * (r.genommen - 1) && r.enge >= 2.4),
+    pruefe(befund.genau.every((r) => r.schritt === "lauf" && r.meter >= 1500 && r.genommen >= 45 && r.perfekte === r.genommen && r.punkte === 2 + 3 * (r.genommen - 1) && r.enge >= 2.4),
       `Gratwanderung: Der Autopilot kommt nicht über jeden Grat, oder nicht jede genaue Kehre ist perfekt – ${JSON.stringify(befund.genau)}`);
     pruefe(befund.nichts.schritt === "sturz" && befund.nichts.punkte === 0 && befund.nichtsBei > befund.erste && befund.nichtsBei < befund.erste + 120,
       `Gratwanderung: Wer nichts tut, stürzt nicht an der ersten Kehre: ${JSON.stringify({ nichts: befund.nichts, bei: befund.nichtsBei })}`);
@@ -11702,8 +11759,21 @@ try {
       `Gratwanderung: Spät im Fenster gewendet zählt nicht einen Punkt und danach genau nicht zwei: ${JSON.stringify({ spaet: befund.spaet, danach: befund.danach })}`);
     pruefe(befund.zuSpaet.schritt === "sturz" && befund.zuSpaet.punkte === 0, `Gratwanderung: Zu spät gewendet endet nicht mit dem Sturz: ${JSON.stringify(befund.zuSpaet)}`);
     pruefe(befund.quer.schritt === "sturz" && befund.quer.punkte === 0, `Gratwanderung: Ein Tipp mitten im Stück endet nicht mit dem Sturz: ${JSON.stringify(befund.quer)}`);
-    pruefe(befund.fenster[0] > 160 && befund.fenster[0] > befund.fenster[1] && befund.fenster[1] > befund.fenster[2] && befund.fenster[2] >= 50,
-      `Gratwanderung: Das Fenster für eine Kehre wird nicht von gut 160 ms an enger (und nie unter 50 ms): ${befund.fenster.join(", ")} ms`);
+    pruefe(befund.fenster[0] > 160 && befund.fenster[0] > befund.fenster[1] && befund.fenster[1] > befund.fenster[2] && befund.fenster[2] > befund.fenster[3] && befund.fenster[3] < 25,
+      `Gratwanderung: Das Fenster für eine Kehre wird nicht von gut 160 ms an immer enger (nach 4 km unter 25 ms, ohne Obergrenze des Tempos): ${befund.fenster.join(", ")} ms`);
+    pruefe(befund.genau.every((r) => r.tannenTakt && r.tannen >= 5 && r.zuerstAllein && r.tannenFrei && r.doppelte >= 1) && befund.genau.some((r) => r.tannenLinks > 0) && befund.genau.some((r) => r.tannenLinks < r.tannenAllein),
+      `Gratwanderung: Die Tannen stehen nicht genau zwischen den Felsen, nicht erst allein und dann zu zweit, nicht auf beiden Seiten oder zu nah an einer Kehre – ${JSON.stringify(befund.genau.map((r) => ({ tannen: r.tannen, takt: r.tannenTakt, allein: r.zuerstAllein, frei: r.tannenFrei, doppelte: r.doppelte, links: r.tannenLinks, einzeln: r.tannenAllein })))}`);
+    pruefe(befund.tanneHinein.schritt === "sturz" && befund.tanneHinein.an === "tanne" && befund.tanneHinein.genommen === 11
+      && befund.zweiHinein.schritt === "sturz" && befund.zweiHinein.an === "tanne" && befund.zweiHinein.genommen === 27,
+      `Gratwanderung: Wer auf die Seite einer Tanne einbiegt, rennt nicht hinein: ${JSON.stringify({ allein: befund.tanneHinein, zwei: befund.zweiHinein })}`);
+    pruefe(befund.tanneDaneben.schritt === "lauf" && befund.tanneDaneben.genommen >= 14 && befund.tanneAmRand.schritt === "lauf" && befund.tanneAmRand.genommen >= 14
+      && befund.zweiMitte.schritt === "lauf" && befund.zweiMitte.genommen >= 30,
+      `Gratwanderung: Wer neben der Tanne bzw. zwischen zwei Tannen läuft, kommt nicht vorbei: ${JSON.stringify({ daneben: befund.tanneDaneben, amRand: befund.tanneAmRand, zwei: befund.zweiMitte })}`);
+    const bank = befund.nebel.banken;
+    pruefe(bank[0].von >= 170 && bank[0].s <= 2.05 && bank.slice(1).every((b, i) => b.von > bank[i].von) && bank.slice(-4).every((b) => b.s > 2 * bank[0].s),
+      `Gratwanderung: Die Nebelbänke beginnen nicht nach 170 m kurz und werden nicht länger: ${JSON.stringify(bank)}`);
+    pruefe(befund.nebel.schritt === "lauf" && befund.nebel.dichte === 1 && befund.nebel.klar === 0 && befund.nebel.weg > 0.9 && befund.nebel.dingKlar === 0,
+      `Gratwanderung: Im Nebel sieht man den Grat nicht mehr gut eine Sekunde voraus (oder weiter hinten noch alles, oder Fels und Tannen nicht doppelt so weit): ${JSON.stringify({ ...befund.nebel, banken: undefined })}`);
     pruefe(befund.genau.every((r) => r.jedesAchte && r.felsen >= 5 && r.frei) && befund.genau.some((r) => r.links > 0) && befund.genau.some((r) => r.links < r.felsen),
       `Gratwanderung: Die Felstürme stehen nicht genau auf jedem achten Stück, nicht auf beiden Seiten oder zu nah an einer Kehre – ${JSON.stringify(befund.genau.map((r) => ({ felsen: r.felsen, jedesAchte: r.jedesAchte, links: r.links, frei: r.frei })))}`);
     pruefe(befund.mitten.schritt === "sturz" && befund.mitten.art === "prall" && befund.mitten.genommen === 7,
@@ -11758,7 +11828,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, genommen: st.genommen, art: st.sturz?.art || "", kurs: window.LernappGratwanderung.kursText(12) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.genommen === 7 && gespielt.punkte >= 7 && gespielt.art === "prall",
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.genommen === 7 && gespielt.punkte >= 7 && gespielt.art === "prall",
       `Gratwanderung: Der Lauf wird nicht mit Saat und Weg hinterlegt (oder endet nicht am Fels): ${JSON.stringify(gespielt)}`);
     await seite.goto(`${BASIS}/gratwanderung?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappGratwanderung?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});

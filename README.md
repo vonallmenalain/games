@@ -2196,15 +2196,33 @@ nach der Kehre mitten auf dem Grat läuft (`PERFEKT`). Wer zu früh oder zu
 spät wendet, läuft näher an einer Kante weiter und hat an der nächsten Kehre
 weniger Luft. Auf der Tafel: Kehren, davon perfekt, Meter.
 
-Schwerer wird es mit der Strecke, nicht mit der Uhr: schneller (`V0` bis
-`V_MAX`), schmaler (`HALB0` bis `HALB_MIN`), die Kehren dichter – einzeln,
-als Traverse oder als Treppe im Takt (`laengeFuer`). Das Fenster für eine
-Kehre ist am Start 170 ms vor und nach dem besten Moment, nach 200 Metern
-105, nach 400 Metern 80, nach einem Kilometer knapp 60. Seit Ende November
-2026 zieht die Rampe schneller an (vorher: 180 ms am Start, 90 nach einem
-halben Kilometer). Ausgespielt mit einem nachgebildeten Spieler: 130 ms
-Streuung geben im Mittel zwei Kehren, 90 ms fünf, 60 ms vierzehn, 40 ms gut
-fünfundzwanzig, 25 ms gut sechzig.
+Schwerer wird es mit der Strecke, nicht mit der Uhr: schneller, schmaler
+(`HALB0` bis `HALB_MIN`), die Kehren dichter – einzeln, als Traverse oder
+als Treppe im Takt (`laengeFuer`). **Das Tempo hat keine Obergrenze**
+(seit dem 1. Dezember 2026, auf Wunsch): Zum Anstieg von `V0` gegen
+`V_MAX`, der den Anfang trägt, kommt ein zweiter, der erst langsam anläuft
+und dann ungebremst weiter steigt (`V_STEIG`, `V_KNIE`). Vorher näherte sich
+das Tempo 256 Einheiten je Sekunde und blieb dort; nach einem Kilometer
+wurde es kaum noch schwerer. Das Fenster für eine Kehre ist am Start 170 ms
+vor und nach dem besten Moment, nach 200 Metern gut 100, nach 400 Metern
+75, nach einem Kilometer 46, nach zwei 32, nach drei 25, nach fünf knapp 20
+– und es wird immer enger, bis eine Kehre so gut wie unmöglich ist.
+
+Ausgespielt mit einem nachgebildeten Spieler, dessen Tipp je Kehre einmal
+um den besten Moment streut (bei einer Tanne allein zielt er ein Stück von
+ihr weg), je 30 Läufe, Median:
+
+| Streuung | Kehren | Meter | Sekunden | woran es meist lag |
+|---|---|---|---|---|
+| 130 ms | 2 | 62 | 4 | Kante |
+| 90 ms | 7 | 161 | 10 | Kante |
+| 60 ms | 12 | 272 | 16 | Kante |
+| 40 ms | 20 | 439 | 23 | Kante, Tanne |
+| 25 ms | 35 | 835 | 38 | Tanne, Kante |
+| 15 ms | 67 | 1794 | 66 | Kante, Tanne |
+
+Der Nebel ist darin nicht enthalten – der nachgebildete Spieler kennt den
+Grat; wer ihn erst sehen muss, hat es im Nebel schwerer.
 
 **Der Felsturm.** Jedes achte Stück (das 8., 16., 24. …, `FELS_JE`) ist
 breiter, und an seinem linken oder rechten Rand steht ein Felsturm – über
@@ -2222,6 +2240,47 @@ auf seinem letzten Teil, das danach verengt sich auf seinem ersten. Begehbar
 ist seither genau, was gemalt ist (`randBei`: von Station zu Station
 gerade). Wer in den Fels rennt, prallt zurück und bleibt im Schnee liegen
 (`prall`).
+
+**Die Tannen** (seit dem 1. Dezember 2026). Genau zwischen zwei Felsen –
+auf dem 12., 20., 28. … Stück (`TANNE_JE`, `TANNE_AB`, ab `TANNE_ERST`) –
+stehen verschneite Tannen (`tanneFuer`, `zeichneTanne`). Die ersten zwei
+Mal steht eine allein, ganz links oder ganz rechts am Rand: Sie ragt bis
+`TANNE_RAND0` (später `TANNE_RAND1`) der halben Breite an die Mitte heran
+und verbietet so die eine Seite – wer an der Kehre davor auf ihrer Seite
+landet (zu früh oder zu spät, je nach Seite), rennt hinein. Ab dem 28. Stück
+(`TANNE_DOPPEL`, dort immer, danach an der Hälfte bis drei Vierteln dieser
+Stücke) stehen zwei auf gleicher Höhe, links und rechts: Zwischen ihnen
+bleibt eine Gasse von ±`TANNE_GASSE0` bis ±`TANNE_GASSE1` der halben Breite
+um die Mitte – durch kommt nur, wer genau in der Mitte läuft, und
+«perfekt» liegt immer darin. Am ersten Doppel (rund 600 m) sind das gut
+±30 ms statt ±60 für eine gewöhnliche Kehre. Die Tannen stehen so weit von
+beiden Kehren, dass auch die späteste Kehre davor und die früheste danach
+vor bzw. hinter ihnen liegt; gezählt wird, ob ein Rechenschritt die Tanne
+überstreicht (`hindernisBei`), damit auch bei hohem Tempo keiner durch sie
+hindurchrennt. Gewürfelt sind Seite, einzeln oder zu zweit und wo im Stück
+sie stehen; der Rhythmus ist fest. Wer hineinrennt, prallt zurück wie am
+Fels, und von der Tanne rieselt Schnee.
+
+**Der Nebel** (seit dem 1. Dezember 2026). Zwischendurch ziehen Nebelbänke
+aus dem Nebelmeer über den Grat (`nebelBis`, `dichteBei`): die erste nach
+gut 170 m (`NEBEL_ERST`) und nur zwei Sekunden Lauf lang, danach länger –
+nach einem Kilometer sechs bis neun Sekunden (`NEBEL_LANG0/1`) – und mit
+kürzeren Pausen (`NEBEL_PAUSE0/1`), an beiden Enden über gut eine halbe
+Sekunde dichter werdend. Wer in einer Bank läuft, sieht den Grat noch
+`NEBEL_SICHT0` (am Anfang 1,6 Sekunden) bis `NEBEL_SICHT1` (später 1,15
+Sekunden) voraus klar, beim eigenen Tempo; dahinter verschwimmt er und ist
+bei knapp dem Doppelten weg. Felstürme und Tannen ragen aus dem Nebel: Sie
+sieht man doppelt so weit, als blasse Umrisse – rechtzeitig für die Kehre
+davor. Gerechnet wird, wie viel Nebel zwischen dem Steinbock und jeder
+Stelle voraus liegt (`nebelMessen`, einmal je Bild); was ganz im Nebel
+liegt, wird gar nicht gemalt, und Himmel, Ketten und Meer bekommen die
+Farbe des Nebels (`vernebelt`) – kein Schleier über dem ganzen Bild, nur
+andere Farben. Gegner voraus verschwinden im Nebel mit, sonst verrieten sie
+den Grat. Der Nebel ist nur Bild: Wo seine Bänke liegen, folgt aus einer
+eigenen Zahl der Saat – im Turnier und beim Zuschauen derselbe Nebel. Die
+Bildzeit ist dabei nicht gestiegen (im selben Lauf mit Rastern auf dem
+Prozessor gemessen, alt gegen neu: hoch 11,6 gegen 9,5–10,1 ms, quer 9,0–9,7
+gegen 8,3–8,7 ms bei 400 m).
 
 Ein Tipp gilt zu seiner Zeit, nicht erst im nächsten Bild: `tippen` rechnet
 die Strecke bis zum Zeitstempel des Tipps nach (`voraus`), bevor gewendet
@@ -2246,15 +2305,24 @@ auf (`state.blick`). An jeder zehnten Kehre steht eine Fahne mit ihrer Zahl.
 
 Aufgezeichnet werden der Ort (quer, voraus) und die Richtung: Gegner rennen
 als Steinbock aus Licht mit, und ein angeschauter Lauf steckt mit seiner
-Saat denselben Grat (Fassung `t2` – seit es die Felstürme gibt; ältere
-Läufe gehören zu einem anderen Grat und werden nicht mehr gezeigt). Sechs Klänge, alle aus vorhandenen: Wind
+Saat denselben Grat (Fassung `t3` seit Tannen, Nebel und Tempo ohne
+Obergrenze, `t2` seit es die Felstürme gibt; ältere Läufe gehören zu einem
+anderen Grat und werden nicht mehr gezeigt). Sechs Klänge, alle aus vorhandenen: Wind
 und Hufe als Kulisse, ein Klack je Kehre, ein Pling für die perfekte, Sturz
 und Fall. Prüfung 4g42: Ein Autopilot nimmt auf vier Graten bis 1500 m jede
 Kehre perfekt; wer nichts tut, zu spät oder mitten im Stück wendet, stürzt;
 spät im Fenster gibt einen Punkt statt zwei. Die Felstürme stehen genau auf
 jedem achten Stück und auf beiden Seiten; wer dort in die Mitte einbiegt,
 prallt hinein, wer am Rand der Gasse läuft, kommt vorbei – und ein Lauf, der
-am Fels endet, endet auch beim Zuschauen dort.
+am Fels endet, endet auch beim Zuschauen dort. Die Tannen stehen genau auf
+dem 12., 20., 28. … Stück, erst allein, ab dem 28. auch zu zweit, auf beiden
+Seiten und weit genug von den Kehren; wer auf die Seite einer Tanne einbiegt
+(allein oder zu zweit), rennt hinein, wer daneben, knapp vor ihrem Rand oder
+zwischen zweien läuft, kommt durch. Das Fenster wird immer enger (nach 4 km
+unter 25 ms). Die erste Nebelbank beginnt nach 170 m und ist kurz, die
+späteren sind mehr als doppelt so lang; mitten in einer Bank ist der Grat
+eine Sekunde voraus noch ganz klar und bei gut zwei Sekunden weg, Fels und
+Tannen doppelt so weit noch ganz klar.
 
 ### Kaminfeger (November 2026)
 
