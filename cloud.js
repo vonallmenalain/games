@@ -670,6 +670,33 @@
     return liste.map((id) => String(id || "").trim()).filter((id) => zweiSpielerIds().includes(id));
   }
 
+  /*
+   * Die Vorgaben des Wochencups (admin.js, «Wochencup») – im selben
+   * Dokument wie die offenen Spiele: wie viele Spiele eine Woche hat. Fehlt
+   * das Feld, gelten fünf. Was eine einzelne Woche hat, steht in ihrem
+   * Turnier (miniTurniere/woche-JJJJ-WW).
+   */
+  const WOCHE_ANZAHL = { min: 1, max: 10, vorgabe: 5 };
+  async function wochencupVorgaben() {
+    const stand = await konfig();
+    const roh = stand?.exists ? stand.data()?.wochencup : null;
+    const anzahl = Math.round(Number(roh?.anzahl));
+    return { anzahl: anzahl >= WOCHE_ANZAHL.min && anzahl <= WOCHE_ANZAHL.max ? anzahl : WOCHE_ANZAHL.vorgabe };
+  }
+  async function setzeWochencupVorgaben({ anzahl } = {}, offen = []) {
+    const doc = listenDoc();
+    if (!doc) throw new Error("Firestore ist nicht bereit.");
+    const zahl = Math.max(WOCHE_ANZAHL.min, Math.min(WOCHE_ANZAHL.max, Math.round(Number(anzahl) || WOCHE_ANZAHL.vorgabe)));
+    const daten = { wochencup: { anzahl: zahl }, updatedAtMs: Date.now(), updatedAt: jetztAufDemServer() };
+    const stand = await liesKonfigFrisch(doc);
+    if (!stand.exists || !Array.isArray(stand.data()?.spiele)) {
+      daten.spiele = [...new Set((offen || []).map((id) => String(id || "").trim()).filter(Boolean))];
+    }
+    await doc.set(ohneAlteSpiele(stand, daten), { merge: true });
+    konfigStand = null;
+    return { anzahl: zahl };
+  }
+
   async function setzeZweiSpieler(spiele, offen = []) {
     const doc = listenDoc();
     if (!doc) throw new Error("Firestore ist nicht bereit.");
@@ -1436,10 +1463,17 @@
   const BESCHREIBUNG_MAX = 600;
   // Woher die Läufe kommen (zufall.js, turnier.js). Das erste ist der Standard.
   const AUFGABEN = ["gleich", "zufall", "wieErster"];
+  // Wie die Gesamtwertung rechnet (turnier.js, gesamtwertung): Platz im
+  // Schnitt, Prozent vom Besten – oder Wochenpunkte, die Summe über alle
+  // Spiele (der Wochencup).
+  const WERTUNGEN = ["platz", "prozent", "punkte"];
   // Höher als in miniScores: Mit "alle Versuche zusammen" wächst die Zahl mit
   // jedem Versuch.
   const TURNIER_PUNKTE_MAX = 10000000;
   const MAX_TURNIERE = 100;
+  // Der Adminbereich liest alle – mit den Wochen des Wochencups (eine je
+  // Woche, «nur mit Link») sind das bald mehr als hundert.
+  const MAX_ALLE_TURNIERE = 500;
   // So viele Einträge eines Turniers auf einmal. Gelesen wird Seite für Seite
   // bis zum Ende und nicht bis zu einer Grenze: Bei einem grossen Turnier
   // fehlten sonst die hinteren Einträge still – und wer in der
@@ -1779,10 +1813,16 @@
       endeMs,
       versuche: Math.max(0, Math.round(Number(d.versuche) || 0)),
       zaehlt: d.zaehlt === "summe" ? "summe" : "bester",
-      wertung: d.wertung === "prozent" ? "prozent" : "platz",
+      wertung: WERTUNGEN.includes(d.wertung) ? d.wertung : "platz",
       aufgaben: AUFGABEN.includes(d.aufgaben) ? d.aufgaben : "gleich",
       sichtbar: d.sichtbar === "alle" ? "alle" : "link",
       verdeckt: d.verdeckt === true,
+      // Der Wochencup (turnier.js, wocheVon) und sein Bonusspiel – das nur,
+      // wenn es zu den Spielen gehört und einen Beginn hat.
+      woche: d.woche === true,
+      bonus: d.bonus && spiele.includes(String(d.bonus.spiel || "")) && Number.isFinite(Number(d.bonus.abMs))
+        ? { spiel: String(d.bonus.spiel), abMs: Math.round(Number(d.bonus.abMs)) }
+        : null,
       ohneGeist: d.ohneGeist === true,
       ohneReplay: d.ohneReplay === true,
       ohneLive: d.ohneLive === true,
@@ -1845,7 +1885,7 @@
   async function alleTurniere() {
     const ref = turnierSammlung();
     if (!ref) throw new Error("Firestore ist nicht bereit.");
-    return sammle(zaehleAbfrage("turniere", await ref.limit(MAX_TURNIERE).get()), liesTurnier);
+    return sammle(zaehleAbfrage("turniere", await ref.limit(MAX_ALLE_TURNIERE).get()), liesTurnier);
   }
 
   // Anlegen und ändern ist dasselbe: das ganze Dokument, nicht ein Stück
@@ -1861,7 +1901,7 @@
       endeMs: Math.round(Number(daten.endeMs) || 0),
       versuche: Math.max(0, Math.min(100, Math.round(Number(daten.versuche) || 0))),
       zaehlt: daten.zaehlt === "summe" ? "summe" : "bester",
-      wertung: daten.wertung === "prozent" ? "prozent" : "platz",
+      wertung: WERTUNGEN.includes(daten.wertung) ? daten.wertung : "platz",
       aufgaben: AUFGABEN.includes(daten.aufgaben) ? daten.aufgaben : "gleich",
       sichtbar: daten.sichtbar === "alle" ? "alle" : "link",
       verdeckt: daten.verdeckt === true,
@@ -1884,6 +1924,13 @@
     if (daten.ohneLive === true) doc.ohneLive = true;
     // Und nur, wer nur live spielen lässt.
     if (daten.nurLive === true) doc.nurLive = true;
+    // Der Wochencup – und sein Bonusspiel, wenn es eingeschaltet ist: ein
+    // Spiel der Woche, das erst ab abMs offen ist (die Regeln prüfen es,
+    // firestore.rules, darfBeginnen).
+    if (daten.woche === true) doc.woche = true;
+    if (daten.bonus && doc.spiele.includes(String(daten.bonus.spiel || "")) && Number.isFinite(Number(daten.bonus.abMs))) {
+      doc.bonus = { spiel: String(daten.bonus.spiel), abMs: Math.round(Number(daten.bonus.abMs)) };
+    }
     // Und die Spiele zu zweit, wenn welche dabei sind. viererreihe steht
     // daneben weiter, für ein Gerät, das noch die Fassung von vorher hat.
     const zwei = [...new Set([...(Array.isArray(daten.zweiSpieler) ? daten.zweiSpieler : []), ...(daten.viererreihe === true ? ["viererreihe"] : [])]
@@ -2371,6 +2418,7 @@
     speichereGeist, geister,
     runden, ersteRunde, rundenVonGeraeten, loescheRunden, zieheRundenUm,
     offeneSpiele, setzeOffeneSpiele, tiers, setzeTiers, offeneZweiSpieler, setzeZweiSpieler, vorschauApp,
+    wochencupVorgaben, setzeWochencupVorgaben,
     listenStand, setzeListenStand,
     turnier, oeffentlicheTurniere, alleTurniere, setzeTurnier, loescheTurnier, loescheTurnierEintraege,
     turnierErgebnisse, meinTurnierEintrag, turnierHoeren, turnierGeaendert, turnierVersuch, turnierErgebnis, turnierUmbenennen, turnierEintraegeBenennen,

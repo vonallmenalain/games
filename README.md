@@ -77,7 +77,8 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                           Läufe, und miniTurniere mit ihren Einträgen.
     turnier.js            der Turniermodus: die Turnierseite, der Hinweis auf
                           der Startseite, die Sperre vor dem Spiel, der Versuch,
-                          das Ergebnis, die Gesamtwertung
+                          das Ergebnis, die Gesamtwertung – und der
+                          Wochencup: die Woche, die Startseite mit ihm
     admin.js              anmelden, aufräumen, Turniere ausrichten. Der
                           einzige Ort mit Anmeldung; die Spielseiten laden
                           firebase-auth gar nicht erst.
@@ -4326,9 +4327,20 @@ Namen mit – was es ist, sagt die Vorschau.
 
 ### Die Startseite: arcade
 
-Dunkel und ein Bildschirm ohne Scrollen – fürs Handy gemacht,
-hoch wie quer (`mini-games.js`, `baueUebersicht`; die Bühne selbst,
-`arcadeBuehne`, steht genauso auf der Turnierseite):
+**Seit Dezember 2026 steht dort der Wochencup** (siehe «Der Wochencup»
+weiter unten): oben «Wochencup» mit der Woche, wie lange noch und die
+Wertung, darunter die Spiele der Woche. Die Hall of Fame ist der Pokal oben
+rechts, alle Spiele sind unten klein «Alle … Spiele». Läuft gerade keine
+Woche (ausgesetzt, nicht angelegt), steht die Startseite mit allen Spielen
+da, so wie unten beschrieben – und die gibt es auch sonst immer unter
+`/?alle` (`mini-games.js`, `alleGewaehlt`; mit `?alle=regal` steht gleich
+das Regal offen). Vorne in ihrer Zeile steht dann der Wochencup, der Weg
+zurück. Wer aus einem Spiel kommt, das er unter «Alle Spiele» gewählt hat,
+landet wieder dort (die Sitzung merkt es sich, `arcade.ansicht`).
+
+Die Startseite mit allen Spielen: dunkel und ein Bildschirm ohne Scrollen –
+fürs Handy gemacht, hoch wie quer (`mini-games.js`, `baueUebersicht`; die
+Bühne selbst, `arcadeBuehne`, steht genauso auf der Turnierseite):
 
 - **Das Bild:** das Spiel mitten in einer Runde, in einem Fenster in seiner
   eigenen Form – hochkant 9:16, quer 16:9 –, so gross, wie es geht, ohne
@@ -4647,7 +4659,9 @@ was es ausmacht:
     Gesamtwertung     Platz im Schnitt (der Durchschnitt der Plätze aus den
                       gespielten Spielen, der kleinste gewinnt) oder Prozent
                       vom Besten (der Beste eines Spiels bekommt 100, die
-                      anderen ihren Anteil; der höchste Schnitt gewinnt)
+                      anderen ihren Anteil; der höchste Schnitt gewinnt).
+                      Dazu – in der Datenbank, noch nicht im Formular –
+                      Wochenpunkte, die Wertung des Wochencups (siehe dort)
     Aufgaben          für alle gleich, gleiches Level wie der 1. Platzierte
                       oder jedes Mal neu gewürfelt
     Wer es sieht      alle in der App (auf der Startseite, bis zwölf Stunden
@@ -4943,6 +4957,119 @@ findet (`mini.turniere.dabei`). Gemerkt wird auf dem Gerät: Ein Konto gibt
 es nicht, und über alle Turniere hinweg nach einem Namen zu fragen, liessen
 die Regeln nicht zu. Auf der Turnierseite steht die Liste nicht – dort bleibt
 das Turnier ein Raum für sich.
+
+## Der Wochencup
+
+Seit Dezember 2026: jede Woche ein Turnier mit ein paar Spielen, für alle,
+von **Montag 0:00 bis Sonntag 23:59 nach Schweizer Zeit** – auch über
+Sommer- und Winterzeit hinweg, auf jedem Gerät gleich, wo immer es steht.
+Er steht auf der Startseite, und dort soll vor allem er gespielt werden.
+
+**Eine Woche ist ein Turnier** (`miniTurniere/woche-2026-49`) – mit allem,
+was ein Turnier kann: dieselben Aufgaben für alle, Ranglisten je Spiel,
+Gegner, Replays, Live, Multiplayer. Die Kennung ist die Kalenderwoche nach
+ISO 8601 (`turnier.js`, `wocheVon`, `wocheAus`): Die Startseite, `/woche`
+und der Adminbereich finden die Woche über sie, ohne zu suchen. Darum ist
+sie «nur mit Link» (`sichtbar: "link"`, dazu `woche: true`): Die Liste der
+öffentlichen Turniere, die jede Startseite liest, wächst so nicht Woche für
+Woche, und die Liste aller Turniere im Adminbereich fasst jetzt 500
+(`cloud.js`, `MAX_ALLE_TURNIERE`). Was eine Woche ausmacht:
+
+    Spiele            fünf (Vorgabe im Adminbereich, 1 bis 10), dazu
+                      vielleicht ein Bonusspiel
+    Versuche          unbegrenzt, der beste zählt
+    Aufgaben          für alle gleich
+    Wertung           Wochenpunkte (wertung: "punkte")
+
+**Wochenpunkte** (`turnier.js`, `gesamtwertung`): In jedem Spiel bekommt
+der Beste 100 Punkte, alle anderen ihren Anteil an seiner Zahl, auf ganze
+Punkte gerundet – und das wird über **alle** Spiele der Woche
+zusammengezählt; ein ausgelassenes zählt 0. Bei fünf Spielen also bis 500.
+Anders als Platz im Schnitt und Prozent im Schnitt: Dort zählt nur, was
+jemand gespielt hat, und wer nur das eine Spiel spielt, das er am besten
+kann, steht mit Ø 1 vorne. Im Wochencup lohnt sich jedes Spiel. Ein Tipp auf
+einen Rang zeigt die Rechnung: «363 Punkte: 100 + 91 + 72 + 0 + 100».
+
+**Das Bonusspiel** (nur, wenn es im Adminbereich eingeschaltet ist): ein
+Spiel mehr, das erst später aufgeht – von selbst am Freitag um 18 Uhr,
+einstellbar je Woche (Tag und Uhrzeit, Schweizer Zeit). Es zählt wie jedes
+Spiel der Woche (bis 100). Bis dahin steht auf seiner Kachel, ab wann
+(«Fr 18:00»), auf der Bühne ein Schloss, und die Datenbank nimmt keinen
+Versuch an (`firestore.rules`, `darfBeginnen`; im Turnier als
+`bonus: { spiel, abMs }`).
+
+**Die Startseite** (`turnier.js`, `turnierSeite` mit `start`, aufgerufen
+von `mini-games.js`, `baueUebersicht` über `wochencupStart`; der Kopf ist
+`wochenKopf`, die Bühne `arcadeBuehne` mit `oberteil`, `voll` und
+`kachelMarke`):
+
+- Oben das Logo und rechts wie immer der Pokal (die Hall of Fame: die
+  Gesamtwertung über alle Spiele), der Name und das Vollbild.
+- **Der Kopf des Wochencups** – hochkant über dem Bild, quer daneben: die
+  Woche («KW 49 · 30.11.–6.12.»), gross «Wochencup», wie lange noch (am
+  Sonntag in Koralle: «Finaltag · noch 5 Std.») und wie viele Spiele man
+  schon hat, mit einem Punkt je Spiel. Darunter **der Sieger der Woche
+  davor**, mit Krone, die ganze Woche lang («Leo gewann KW 48 · 300
+  Punkte»; ist die Woche vorbei, merkt ihn sich das Gerät). Seine Krone steht
+  auch bei seinem Namen in der Wertung.
+- **Die Wertung** golden wie im Turnier: Pokal, die ersten drei, der eigene
+  Platz. Ein Tipp öffnet sie ganz. Quer, wo Platz ist, steht daneben die
+  Rangliste der ersten fünf (und man selbst), mit einem Balken je Spiel:
+  wie nah am Besten jemand dort ist.
+- **Die Bühne**: zuerst das erste Spiel, das man noch nicht gespielt hat
+  (wer aus einem Spiel zurückkommt: dieses). Play spielt im Wochencup. Keine
+  Uhr, die von selbst weiterblättert.
+- **Unten alle Spiele der Woche** in einer Reihe über die ganze Breite,
+  ohne Blättern (hochkant quadratisch, quer flach). Auf jeder Kachel der
+  eigene Platz («2.», die ersten drei in Medaillenfarben), «offen», wo man
+  noch nicht gespielt hat, und beim Bonusspiel ab wann.
+- **Ganz unten, klein**: die Turniere, in denen man mitspielt, und die
+  öffentlichen (wie bisher, nur als Pillen mit Namen) – und rechts «Alle 61
+  Spiele», der Weg zur Startseite mit allen Spielen und dem Regal.
+
+**`/woche`** ist dieselbe Seite ohne den Pokal, ohne die Turniere und ohne
+«Alle Spiele» – zum Weitergeben. Die Edge Function leitet `/woche` schon auf
+dem Server auf `/turnier?t=woche-…` weiter (dort holt sie die Vorschau mit
+dem Namen und den Spielen der Woche – jede Woche bekommt dafür eine
+Beschreibung); ohne Netlify tut es 404.html im Browser. Die drei Stellen,
+die die Woche rechnen (turnier.js, 404.html, Edge Function), hält
+`npm run pruefen` zusammen: Für jeden Tag von 2026 bis 2033 müssen sie
+dasselbe sagen wie ISO 8601. Wer über /woche kommt, kehrt aus den Spielen
+dorthin zurück; sonst führt der Weg aus einem Spiel der Woche auf die
+Startseite (`heimLink`, die Sitzung merkt sich `arcade.wochenseite`).
+
+**Nach jeder Runde** im Wochencup steht unter dem Ergebnis, wo man in der
+Woche steht – «Wochencup Platz 3», mit «↑2», wenn es aufwärts ging: zuerst
+aus dem, was das Gerät weiss, dann aus der frischen Liste.
+
+**Am Montag um 0:00** lädt eine offene Startseite neu – und steht in der
+neuen Woche. Die Turniere einer Woche (die Hinweise unten, «Deine
+Turniere») zeigen nie eine Woche: Sie hat ihren eigenen Platz.
+
+**Im Adminbereich** ist der Wochencup der erste Bereich (`admin.js`,
+`baueWochencup`):
+
+- **Vorgaben**: Spiele je Woche (1 bis 10, Standard 5; `config/miniGames`,
+  Feld `wochencup.anzahl`, `cloud.js`, `wochencupVorgaben`).
+- **Der Plan**: die laufende Woche und die nächsten acht – je die Spiele als
+  Bildchen, ob sie läuft, geplant oder ausgesetzt ist, wer vorne liegt.
+  «Spiele ändern» (nach Tier, wie im Turnierformular), «Neu würfeln»,
+  «Bonusspiel» (Spiel, Tag, Uhrzeit), «Aussetzen» (dann zeigt die
+  Startseite in dieser Woche alle Spiele wie früher) und «Öffnen».
+- **Von selbst angelegt**: Fehlt die laufende Woche oder eine der nächsten
+  drei, legt der Adminbereich sie beim Öffnen an, mit einem Vorschlag
+  (`wochenVorschlag`): keines der Spiele aus den vier Wochen davor und
+  danach, ein neues Spiel (SEIT in mini-games.js, zwei Wochen), dann die
+  Favoriten aus Tier 1 – und jeder Bereich zuerst einmal. So gibt es keine
+  Woche ohne Wochencup, solange hier alle paar Wochen jemand vorbeischaut.
+- **Gesperrt ab der ersten Runde**: Hat jemand in einer Woche gespielt,
+  bleiben ihre Spiele, wie sie sind – sonst hingen Einträge an Spielen, die
+  nicht mehr dazugehören. Das Bonusspiel lässt sich trotzdem noch
+  dazunehmen und verschieben, wegnehmen nur, solange es niemand gespielt
+  hat.
+- **Frühere Wochen**: die letzten acht mit ihrem Sieger.
+
+Unter «Turniere» stehen die Wochen nicht; im Filter «Im Turnier» schon.
 
 ## Multiplayer
 
@@ -6490,8 +6617,10 @@ nicht haben will.
 **Aufbau.** Oben fünf Kacheln – Turniere, offene Spiele, Spieler, Einträge,
 Runden. Jede ist ein Knopf: Sie klappt den Bereich auf, in dem steht, was
 hinter der Zahl steckt («Runden» ordnet die Spiele gleich nach Runden).
-Darunter drei Bereiche, zuerst alle zugeklappt – nur Titel und Zahl:
+Darunter vier Bereiche, zuerst alle zugeklappt – nur Titel und Zahl:
 
+    Wochencup  die Vorgaben, der Plan der nächsten Wochen, das Bonusspiel,
+               die früheren Wochen (siehe Der Wochencup)
     Turniere   anlegen, ändern, anhalten, Multiplayer
     Spiele     ein Feld je Spiel: das Kästchen für die Startseite, das Tier,
                ▶; ein Tipp auf das übrige Feld öffnet das Fenster des Spiels

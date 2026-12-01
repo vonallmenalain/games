@@ -173,6 +173,9 @@ const ATTRAPPE = `
     },
     tiers: async () => window.__miniTiers ?? null,
     setzeTiers: async (einteilung) => { window.__miniTiers = { ...einteilung }; return window.__miniTiers; },
+    // Die Vorgaben des Wochencups (admin.js): wie viele Spiele je Woche.
+    wochencupVorgaben: async () => ({ anzahl: window.__miniWochenAnzahl || 5 }),
+    setzeWochencupVorgaben: async ({ anzahl } = {}) => { window.__miniWochenAnzahl = anzahl; return { anzahl }; },
     // Die Spiele zu zweit auf der Startseite (config/miniGames, zweiSpieler).
     offeneZweiSpieler: async () => window.__miniZwei ?? [],
     setzeZweiSpieler: async (liste) => { window.__miniZwei = [...liste]; return window.__miniZwei; },
@@ -641,6 +644,29 @@ const MINUTE = 60 * 1000;
 const STUNDE = 60 * MINUTE;
 const TAG = 24 * STUNDE;
 const JETZT = Date.now();
+// Die Woche des Wochencups, wie turnier.js (wocheVon) sie rechnet: Montag
+// 0:00 bis Montag 0:00 nach Schweizer Zeit, Kennung nach ISO-Kalenderwoche.
+function zuerichTeile(ms) {
+  const p = {};
+  new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Zurich", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23", weekday: "short" })
+    .formatToParts(new Date(ms)).forEach(({ type, value }) => { p[type] = value; });
+  return { j: +p.year, mo: +p.month, t: +p.day, h: +p.hour % 24, mi: +p.minute, wt: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday) };
+}
+function zuerichZeit(j, mo, t, h = 0, mi = 0) {
+  const gedacht = Date.UTC(j, mo - 1, t, h, mi);
+  const versatz = (ms) => { const p = zuerichTeile(ms); return Date.UTC(p.j, p.mo - 1, p.t, p.h, p.mi) - ms; };
+  return gedacht - versatz(gedacht - versatz(gedacht));
+}
+function wocheIn(ms) {
+  const p = zuerichTeile(ms);
+  const montag = Date.UTC(p.j, p.mo - 1, p.t) - ((p.wt + 6) % 7) * 864e5;
+  const tag = (k) => { const d = new Date(montag + k * 864e5); return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]; };
+  const don = new Date(montag + 3 * 864e5);
+  const jahr = don.getUTCFullYear();
+  const kw = 1 + Math.floor((don.getTime() - Date.UTC(jahr, 0, 1)) / (7 * 864e5));
+  return { id: `woche-${jahr}-${String(kw).padStart(2, "0")}`, kw, startMs: zuerichZeit(...tag(0)), endeMs: zuerichZeit(...tag(7)), bonusMs: zuerichZeit(...tag(4), 18) };
+}
+
 const turnierVorlage = (id, aenderung = {}) => ({
   id,
   name: id,
@@ -1704,6 +1730,214 @@ try {
     }));
     pruefe(leer.kacheln === 0 && /mit deinem Namen/.test(leer.text), `Regal ohne Namen: «Hier bin ich vorne» sagt nicht, wozu es den Namen braucht: ${JSON.stringify(leer)}`);
     await kontext.close();
+  }
+
+  // --- 3d. Der Wochencup --------------------------------------------------------
+  // Läuft eine Woche, steht sie auf der Startseite: oben «Wochencup» mit der
+  // Woche, wie lange noch und wie viele Spiele man hat, der Sieger der Woche
+  // davor und die Wertung (Wochenpunkte: je Spiel bis 100, zusammengezählt).
+  // Darunter die Bühne mit dem ersten Spiel, das man noch nicht gespielt
+  // hat, unten alle Spiele der Woche mit dem eigenen Platz – das Bonusspiel
+  // zu bis Freitagabend –, darunter die Turniere und klein «Alle … Spiele».
+  // /woche ist dieselbe Seite ohne Hall of Fame, ohne Turniere, ohne alle
+  // Spiele; /?alle die Startseite von früher, mit dem Wochencup vorne.
+  {
+    const jetzt = Date.now();
+    const w = wocheIn(jetzt);
+    const v = wocheIn(jetzt - 7 * TAG);
+    const abBonus = Math.min(w.endeMs - 60 * 1000, Math.max(w.bonusMs, jetzt + 2 * STUNDE));
+    const woche = { ...turnierVorlage(w.id), name: `Wochencup KW ${w.kw}`, spiele: ["towerStack", "skiSlalom", "juggler", "iceStock", "speedClimb", "craneHarbor"],
+      startMs: w.startMs, endeMs: w.endeMs, versuche: 0, wertung: "punkte", sichtbar: "link", woche: true, bonus: { spiel: "craneHarbor", abMs: abBonus } };
+    const vorwoche = { ...turnierVorlage(v.id), name: `Wochencup KW ${v.kw}`, spiele: ["fishPond", "leafFlow"], startMs: v.startMs, endeMs: v.endeMs, versuche: 0, wertung: "punkte", sichtbar: "link", woche: true };
+    const advent = turnierVorlage("adventscup-a2b3c4d5", { name: "Adventscup", startMs: jetzt - TAG, endeMs: jetzt + 3 * TAG });
+    const wer = { Mia: "mini_miamiamiamia", Leo: "mini_leoleoleoleo", Sam: "mini_samsamsamsam" };
+    const e = (turnier, game, name, punkte) => ({ turnier, game, spieler: wer[name], name, punkte, versuche: 2, offen: false, erstesMs: 1, updatedAtMs: 1 });
+    // Wochenpunkte: Mia 100 + 91 + 72 + 100 = 363, Leo 92 + 100 + 100 = 292,
+    // Sam 97 + 100 = 197.
+    const WOCHE = {
+      turniere: [woche, vorwoche, advent],
+      eintraege: [
+        e(w.id, "towerStack", "Mia", 87), e(w.id, "towerStack", "Sam", 84), e(w.id, "towerStack", "Leo", 80),
+        e(w.id, "skiSlalom", "Sam", 452), e(w.id, "skiSlalom", "Mia", 410),
+        e(w.id, "juggler", "Leo", 61), e(w.id, "juggler", "Mia", 44),
+        e(w.id, "iceStock", "Leo", 90), e(w.id, "speedClimb", "Mia", 120),
+        e(v.id, "fishPond", "Leo", 30), e(v.id, "fishPond", "Mia", 25), e(v.id, "leafFlow", "Leo", 50),
+      ],
+    };
+    const { kontext, seite } = await neueSeite({ width: 420, height: 820 }, { handy: true });
+    await seite.addInitScript((daten) => {
+      window.__miniTurniereAnfang = daten;
+      if (sessionStorage.getItem("__wochencup")) return;
+      sessionStorage.setItem("__wochencup", "1");
+      localStorage.setItem("mini.name", "Sam");
+      localStorage.setItem("mini.id", "mini_samsamsamsam");
+    }, WOCHE);
+    await seite.goto(`${BASIS}/`, { waitUntil: "load" });
+    await seite.waitForSelector(".wc-titel", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => document.querySelector(".wc-wertung .tn-podest") && document.querySelector(".wc-sieger:not([hidden])"), null, { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(400);
+    const start = await seite.evaluate(() => ({
+      titel: document.querySelector(".wc-titel")?.textContent || "",
+      woche: document.querySelector(".wc-woche")?.textContent || "",
+      noch: document.querySelector(".wc-noch")?.textContent || "",
+      fortschritt: document.querySelector(".wc-fortschritt")?.textContent || "",
+      podest: [...document.querySelectorAll(".wc-wertung .tn-podest-name")].map((x) => x.textContent),
+      kacheln: [...document.querySelectorAll(".ar-kachel")].map((k) => k.dataset.spiel),
+      marken: [...document.querySelectorAll(".ar-kachel")].map((k) => k.querySelector(".ar-kachel-marke:not([hidden])")?.textContent || ""),
+      oben: document.querySelector(".ar-kachel.ist-aktiv")?.dataset.spiel || "",
+      play: document.querySelector(".ar-play")?.getAttribute("href") || "",
+      pokal: Boolean(document.querySelector(".ar-kopf .ar-pokal")),
+      alle: document.querySelector(".wc-alle")?.getAttribute("href") || "",
+      alleText: document.querySelector(".wc-alle")?.textContent || "",
+      turniere: [...document.querySelectorAll(".wc-unten .tn-hinweis strong")].map((x) => x.textContent),
+      sieger: document.querySelector(".wc-sieger:not([hidden])")?.textContent || "",
+      regal: Boolean(document.querySelector(".ar-regal-knopf")),
+      blatt: document.documentElement.scrollHeight,
+      breite: document.documentElement.scrollWidth,
+    }));
+    const wo = "Wochencup";
+    pruefe(start.titel.includes("Wochencup") && start.woche.startsWith(`KW ${w.kw} · `) && /^noch /.test(start.noch),
+      `${wo}: Oben steht nicht «Wochencup» mit der Woche und wie lange noch: ${JSON.stringify(start)}`);
+    pruefe(start.fortschritt.startsWith("2 von 5 gespielt"), `${wo}: Der Fortschritt stimmt nicht (2 von 5, das Bonusspiel ist noch zu): ${start.fortschritt}`);
+    pruefe(JSON.stringify(start.podest) === JSON.stringify(["Mia", "Leo", "Sam"]), `${wo}: Die Wochenpunkte ordnen nicht Mia, Leo, Sam: ${start.podest.join(", ")}`);
+    pruefe(JSON.stringify(start.kacheln) === JSON.stringify(woche.spiele), `${wo}: Unten stehen nicht die Spiele der Woche: ${start.kacheln.join(", ")}`);
+    pruefe(start.marken[0] === "2." && start.marken[1] === "1." && start.marken[2] === "offen" && start.marken[3] === "offen"
+      && /^(Mo|Di|Mi|Do|Fr|Sa|So) \d\d:\d\d$/.test(start.marken[5]),
+      `${wo}: Die Marken auf den Kacheln stimmen nicht (Platz, offen, ab wann): ${start.marken.join(" | ")}`);
+    pruefe(start.oben === "juggler" && start.play === `/jongleur?turnier=${w.id}`,
+      `${wo}: Oben steht nicht das erste Spiel, das Sam noch nicht gespielt hat, mit dem Weg ins Turnier: ${start.oben} ${start.play}`);
+    pruefe(start.pokal && !start.regal && start.alle === "/?alle=regal" && start.alleText === `Alle ${SPIELE.length} Spiele`,
+      `${wo}: Pokal oben, «Alle ${SPIELE.length} Spiele» unten – und kein Regal-Knopf: ${JSON.stringify({ pokal: start.pokal, regal: start.regal, alle: start.alle, alleText: start.alleText })}`);
+    pruefe(start.turniere.includes("Adventscup") && !start.turniere.some((n) => /Wochencup/.test(n)),
+      `${wo}: Unten stehen nicht die Turniere (und keine Woche): ${start.turniere.join(", ")}`);
+    pruefe(/Leo/.test(start.sieger) && /gewann/.test(start.sieger) && start.sieger.includes(`KW ${v.kw}`),
+      `${wo}: Der Sieger der Vorwoche fehlt: ${start.sieger}`);
+    pruefe(start.blatt <= 821 && start.breite <= 421, `${wo}: Die Startseite passt nicht auf einen Bildschirm: ${start.blatt} × ${start.breite}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `${wo}: Klassen ohne Regel – ${ohneRegel.join(", ")}`);
+    // Das Bonusspiel: bis zu seinem Beginn ein Schloss statt Play.
+    await seite.locator('.ar-kachel[data-spiel="craneHarbor"]').click();
+    await seite.waitForTimeout(600);
+    const bonus = await seite.evaluate(() => ({ zu: Boolean(document.querySelector(".ar-aktionen .ar-zu")), grund: document.querySelector(".ar-grund:not([hidden])")?.textContent || "" }));
+    pruefe(bonus.zu && /^Bonus ab (Mo|Di|Mi|Do|Fr|Sa|So) \d\d:\d\d$/.test(bonus.grund.trim()), `${wo}: Das Bonusspiel ist vor seinem Beginn nicht zu: ${JSON.stringify(bonus)}`);
+    // Die Wertung im Fenster: Wochenpunkte.
+    await seite.click(".wc-wertung .tn-wertung");
+    await seite.waitForSelector(".ar-fenster.ist-gesamt", { timeout: 4000 }).catch(() => {});
+    const fenster = await seite.evaluate(() => ({
+      erster: document.querySelector(".ar-fenster .tn-sieger .ist-platz-1 .tn-person-name")?.textContent || "",
+      wert: document.querySelector(".ar-fenster .tn-sieger .ist-platz-1 .tn-person-wert")?.textContent || "",
+    }));
+    pruefe(fenster.erster === "Mia" && /363/.test(fenster.wert) && /Punkte/.test(fenster.wert), `${wo}: Die Wertung im Fenster stimmt nicht: ${JSON.stringify(fenster)}`);
+    await seite.keyboard.press("Escape");
+    await seite.waitForTimeout(300);
+
+    // Eine Runde im Wochencup: danach der Platz in der Woche – und der Weg
+    // zurück führt auf die Startseite.
+    await seite.goto(`${BASIS}/turmbau?turnier=${w.id}`, { waitUntil: "load" });
+    await seite.waitForSelector(".cm-bar", { timeout: 8000 });
+    pruefe(await seite.locator(".cm-bar-left a").first().getAttribute("href") === "/", `${wo}: Im Spiel führt der Weg zurück nicht zur Startseite: ${await seite.locator(".cm-bar-left a").first().getAttribute("href")}`);
+    await seite.waitForTimeout(600);
+    pruefe(await spieleZuEnde(seite), `${wo}: Die Runde im Turmbau kam nicht zu Ende.`);
+    await seite.waitForSelector(".tn-woche-platz:not([hidden])", { timeout: 6000 }).catch(() => {});
+    const platz = await seite.evaluate(() => document.querySelector(".tn-woche-platz:not([hidden])")?.textContent || "");
+    pruefe(/^Wochencup\s*Platz \d+/.test(platz.trim()), `${wo}: Nach der Runde steht nicht der Platz in der Woche: «${platz}»`);
+
+    // /woche: dieselbe Seite, ohne Hall of Fame, Turniere und alle Spiele.
+    // Hier ohne Netlify: 404.html leitet weiter (mit Netlify die Edge
+    // Function) – die 404 davor ist gewollt.
+    const vorherWoche404 = fehlerAufSeite.length;
+    await seite.goto(`${BASIS}/woche`, { waitUntil: "load" });
+    await seite.waitForSelector(".wc-titel", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(500);
+    const nurWoche = await seite.evaluate(() => ({
+      pfad: location.pathname + location.search,
+      titel: document.querySelector(".wc-titel")?.textContent || "",
+      pokal: Boolean(document.querySelector(".ar-pokal")),
+      unten: Boolean(document.querySelector(".wc-unten")),
+      alle: Boolean(document.querySelector(".wc-alle, .ar-regal-knopf")),
+      kacheln: document.querySelectorAll(".ar-kachel").length,
+    }));
+    pruefe(nurWoche.pfad === `/turnier?t=${w.id}` && nurWoche.titel.includes("Wochencup") && !nurWoche.pokal && !nurWoche.unten && !nurWoche.alle && nurWoche.kacheln === woche.spiele.length,
+      `${wo}: /woche ist nicht der Wochencup ohne Hall of Fame, Turniere und alle Spiele: ${JSON.stringify(nurWoche)}`);
+    const woche404 = fehlerAufSeite.splice(vorherWoche404);
+    fehlerAufSeite.push(...woche404.filter((text) => !/status of 404/.test(text)));
+
+    // /?alle: die Startseite von früher – und vorne in der Zeile der Weg
+    // zurück zum Wochencup. Mit ?alle=regal steht das Regal gleich offen.
+    await seite.goto(`${BASIS}/?alle`, { waitUntil: "load" });
+    await seite.waitForSelector(".ar-regal-knopf", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => document.querySelector(".tn-hinweis"), null, { timeout: 6000 }).catch(() => {});
+    const alle = await seite.evaluate(() => ({
+      kacheln: document.querySelectorAll(".ar-kachel").length,
+      woche: [...document.querySelectorAll(".tn-hinweis")].filter((k) => /Wochencup/.test(k.textContent)).map((k) => k.getAttribute("href")),
+      titel: Boolean(document.querySelector(".wc-titel")),
+    }));
+    pruefe(alle.kacheln === SPIELE.length && !alle.titel && JSON.stringify(alle.woche) === JSON.stringify(["/"]),
+      `${wo}: /?alle zeigt nicht alle Spiele mit dem Wochencup vorne: ${JSON.stringify(alle)}`);
+    await seite.goto(`${BASIS}/?alle=regal`, { waitUntil: "load" });
+    await seite.waitForSelector("dialog.ar-regal[open]", { timeout: 8000 }).catch(() => {});
+    pruefe(await seite.locator("dialog.ar-regal[open]").count() === 1, `${wo}: /?alle=regal öffnet das Regal nicht.`);
+    await kontext.close();
+
+    // Der Adminbereich: die laufende Woche und der Plan. Fehlende Wochen
+    // legt er selbst an, mit fünf Spielen, gewertet mit Wochenpunkten.
+    const adminKontext = await browser.newContext({ viewport: { width: 1100, height: 900 }, serviceWorkers: "block" });
+    const admin = await adminKontext.newPage();
+    admin.on("pageerror", (fehler) => fehlerAufSeite.push(String(fehler.message || fehler)));
+    await admin.addInitScript((daten) => { window.__miniTurniereAnfang = daten; }, WOCHE);
+    await admin.route("**/cloud.js*", (route) => route.fulfill({ contentType: "text/javascript; charset=utf-8", body: ATTRAPPE }));
+    await admin.route("https://www.gstatic.com/firebasejs/**", (route) => {
+      if (route.request().url().includes("auth-compat")) {
+        return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: `
+          window.firebase = window.firebase || {};
+          window.firebase.auth = function () {
+            return {
+              getRedirectResult: async () => null,
+              isSignInWithEmailLink: () => false,
+              onAuthStateChanged: (fn) => { fn({ email: "alain.sc2@gmail.com", emailVerified: true }); },
+              signOut: async () => {},
+            };
+          };
+          window.firebase.auth.GoogleAuthProvider = function () {};
+        ` });
+      }
+      return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: "/* in der Prüfung nicht gebraucht */" });
+    });
+    await admin.goto(`${BASIS}/admin`, { waitUntil: "load" });
+    await admin.waitForSelector("#adm-wochencup .adm-klapp-knopf", { timeout: 8000 });
+    await admin.click("#adm-wochencup .adm-klapp-knopf");
+    await admin.waitForSelector(".adm-woche", { timeout: 8000 }).catch(() => {});
+    await admin.waitForTimeout(800);
+    const plan = await admin.evaluate((ids) => ({
+      karten: [...document.querySelectorAll(".adm-woche-name")].map((x) => x.textContent),
+      angelegt: ids.map((id) => {
+        const t = window.__miniTurniere.get(id);
+        return t ? { spiele: t.spiele.length, wertung: t.wertung, sichtbar: t.sichtbar, woche: t.woche, versuche: t.versuche } : null;
+      }),
+      laeuft: document.querySelector(".adm-woche.ist-laeuft .adm-woche-name")?.textContent || "",
+      vorgabe: document.querySelector(".adm-woche-anzahl")?.value,
+      inTurnieren: [...document.querySelectorAll(".adm-turnier-name")].map((x) => x.textContent).filter((n) => /Wochencup/.test(n)),
+    }), [1, 2, 3].map((k) => wocheIn(jetzt + k * 7 * TAG).id));
+    pruefe(plan.karten.length >= 10 && plan.laeuft.startsWith(`KW ${w.kw} · `) && plan.vorgabe === "5",
+      `${wo} im Adminbereich: Der Plan steht nicht da (laufende Woche, acht weitere, frühere): ${JSON.stringify(plan)}`);
+    pruefe(plan.angelegt.every((t) => t && t.spiele === 5 && t.wertung === "punkte" && t.sichtbar === "link" && t.woche === true && t.versuche === 0),
+      `${wo} im Adminbereich: Die nächsten drei Wochen sind nicht mit fünf Spielen angelegt: ${JSON.stringify(plan.angelegt)}`);
+    pruefe(plan.inTurnieren.length === 0, `${wo} im Adminbereich: Die Wochen stehen auch unter «Turniere»: ${plan.inTurnieren.join(", ")}`);
+    // Das Bonusspiel der nächsten Woche: von selbst Freitag 18 Uhr.
+    const naechste = wocheIn(jetzt + 7 * TAG);
+    const karte = admin.locator(".adm-woche", { has: admin.locator(".adm-woche-name", { hasText: `KW ${naechste.kw} · ` }) });
+    await karte.locator("button", { hasText: "Bonusspiel" }).click();
+    const wahl = karte.locator(".adm-woche-editor select").first();
+    const optionen = await wahl.locator("option").evaluateAll((alle) => alle.map((o) => o.value).filter(Boolean));
+    await wahl.selectOption(optionen[0]);
+    await karte.locator(".adm-woche-editor button", { hasText: "Speichern" }).click();
+    await admin.waitForTimeout(500);
+    const mitBonus = await admin.evaluate((id) => window.__miniTurniere.get(id)?.bonus || null, naechste.id);
+    pruefe(mitBonus && mitBonus.spiel === optionen[0] && mitBonus.abMs === naechste.bonusMs,
+      `${wo} im Adminbereich: Das Bonusspiel beginnt nicht am Freitag um 18 Uhr: ${JSON.stringify(mitBonus)} (erwartet ${naechste.bonusMs})`);
+    const ohneRegelAdmin = await klassenOhneRegel(admin);
+    pruefe(ohneRegelAdmin.length === 0, `${wo} im Adminbereich: Klassen ohne Regel – ${ohneRegelAdmin.join(", ")}`);
+    await adminKontext.close();
   }
 
   // Quer auf dem Handy: das Bild quer aufgenommen, die Leiste daneben, die
@@ -14845,8 +15079,8 @@ try {
       titel: b.querySelector(".adm-klapp-name")?.textContent || "",
       offen: b.classList.contains("ist-offen") || !b.querySelector(".adm-klapp-inhalt").hidden,
     })));
-    pruefe(zu.length === 3 && zu.every((b) => !b.offen) && JSON.stringify(zu.map((b) => b.titel)) === JSON.stringify(["Turniere", "Spiele", "Spieler"]),
-      `Der Adminbereich steht nicht zugeklappt da, oder nicht mit den Bereichen Turniere, Spiele, Spieler: ${JSON.stringify(zu)}`);
+    pruefe(zu.length === 4 && zu.every((b) => !b.offen) && JSON.stringify(zu.map((b) => b.titel)) === JSON.stringify(["Wochencup", "Turniere", "Spiele", "Spieler"]),
+      `Der Adminbereich steht nicht zugeklappt da, oder nicht mit den Bereichen Wochencup, Turniere, Spiele, Spieler: ${JSON.stringify(zu)}`);
     pruefe(await seite.locator(".adm-streifen button.adm-kachel").count() === 5, "Oben stehen nicht fünf Kacheln zum Antippen.");
     await seite.locator(".adm-kachel", { hasText: "Turnier" }).click();
     await seite.waitForSelector(".adm-turniere .adm-turnier", { timeout: 8000 });

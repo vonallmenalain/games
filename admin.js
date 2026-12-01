@@ -2834,6 +2834,416 @@
    *                    laufenden Turnieren nur, was sich seither geändert hat
    *                    (cloud.js, turnierGeaendert)
    */
+  // ---------------------------------------------------------------------------
+  // Der Wochencup
+  // ---------------------------------------------------------------------------
+  /*
+   * Jede Woche ein Turnier (turnier.js, wocheVon): Montag 0:00 bis Sonntag
+   * 23:59, Schweizer Zeit, gewertet mit Wochenpunkten, unbegrenzt viele
+   * Versuche, für alle dieselben Aufgaben. Es trägt die Kennung seiner Woche
+   * (woche-2026-49) und ist «nur mit Link»: Die Startseite findet es über
+   * die Kennung, und die Liste der öffentlichen Turniere, die jede Startseite
+   * liest, wächst nicht Woche für Woche.
+   *
+   * Hier steht der Plan: die laufende Woche und die nächsten acht, darunter
+   * die vergangenen mit ihrem Sieger. Fehlt eine der nächsten vier Wochen,
+   * legt der Adminbereich sie beim Öffnen selbst an, mit einem Vorschlag
+   * (wochenVorschlag) – so gibt es keine Woche ohne Wochencup, solange hier
+   * alle paar Wochen jemand vorbeischaut.
+   *
+   * Die Spiele einer Woche lassen sich ändern, bis jemand darin gespielt hat:
+   * Sonst hingen Einträge an Spielen, die nicht mehr dazugehören. Das
+   * Bonusspiel lässt sich auch danach noch dazunehmen und verschieben –
+   * wegnehmen, solange es noch niemand gespielt hat.
+   */
+  const WOCHEN_VORAUS = 8;     // so viele Wochen nach der laufenden im Plan
+  const WOCHEN_SELBST = 4;     // so viele legt der Adminbereich selbst an
+  const WOCHEN_ZURUECK = 8;    // so viele vergangene stehen darunter
+  const WOCHEN_PAUSE = 4;      // so lange kommt ein Spiel nicht wieder
+  const WOCHE_NEU_TAGE = 14;   // so lange ist ein Spiel neu (wie im Regal)
+  const WOCHENTAGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+
+  // Das Turnier einer Woche, so wie setzeTurnier es braucht. vorher: das
+  // Turnier, das es schon gibt – was dort sonst steht, bleibt.
+  function wochenTurnier(w, spiele, { bonus = null, vorher = null } = {}) {
+    const alle = [...spiele];
+    if (bonus && !alle.includes(bonus.spiel)) alle.push(bonus.spiel);
+    return {
+      ...(vorher || {}),
+      name: `Wochencup ${w.kurz}`,
+      // Für die Vorschau eines Links (/woche in WhatsApp): die Spiele.
+      beschreibung: `${spiele.map(titel).join(", ")}${bonus ? ` · Bonus: ${titel(bonus.spiel)}` : ""} – bis Sonntag 23:59.`,
+      spiele: alle,
+      startMs: w.startMs,
+      endeMs: w.endeMs,
+      versuche: 0,
+      zaehlt: "bester",
+      wertung: "punkte",
+      aufgaben: "gleich",
+      sichtbar: "link",
+      verdeckt: false,
+      aktiv: vorher ? vorher.aktiv !== false : true,
+      woche: true,
+      bonus: bonus || null,
+      spitzeWartet: false,
+      nurLive: false,
+      zweiSpieler: [],
+      viererreihe: false,
+      erstelltMs: vorher?.erstelltMs || Date.now(),
+    };
+  }
+
+  // Die Spiele einer Woche ohne ihr Bonusspiel.
+  const wochenSpiele = (t) => (t?.spiele || []).filter((s) => s !== t?.bonus?.spiel);
+
+  /*
+   * Ein Vorschlag für eine Woche: anzahl Spiele, keines aus den Wochen
+   * rundherum (gesperrt), ein neues dabei, wenn es eines gibt (SEIT in
+   * mini-games.js), dann zuerst die Favoriten (Tier 1) – und jeder Bereich
+   * (Geschwindigkeit, Konzentration, …) zuerst einmal, bevor einer doppelt
+   * kommt. Innerhalb davon der Zufall: «Neu würfeln» gibt einen anderen.
+   */
+  function wochenVorschlag(anzahl, { offen, einteilung, gesperrt = new Set() }) {
+    const seit = mini()?.SEIT || {};
+    const neu = (s) => Boolean(seit[s]) && Date.now() - new Date(`${seit[s]}T00:00:00`).getTime() < WOCHE_NEU_TAGE * TAG;
+    const bereich = (s) => hs()?.spiel?.(s)?.bereich || "";
+    const mische = (liste) => liste.map((s) => [Math.random(), s]).sort((a, b) => a[0] - b[0]).map(([, s]) => s);
+    let frei = offen.filter((s) => !gesperrt.has(s));
+    // Zu wenige Spiele übrig: dann dürfen auch die von neulich wieder.
+    if (frei.length < anzahl) frei = [...offen];
+    const wahl = [];
+    const nimm = (s) => { if (s && !wahl.includes(s) && wahl.length < anzahl) wahl.push(s); };
+    nimm(mische(frei.filter(neu))[0]);
+    for (const tier of TIER_LISTE()) {
+      let pool = mische(frei.filter((s) => (einteilung[s] || 3) === tier && !wahl.includes(s)));
+      while (pool.length && wahl.length < anzahl) {
+        const fehlt = pool.find((s) => !wahl.some((w) => bereich(w) === bereich(s))) || pool[0];
+        nimm(fehlt);
+        pool = pool.filter((s) => s !== fehlt);
+      }
+    }
+    return wahl;
+  }
+
+  function baueWochencup(stand, neuLaden) {
+    const bereich = klappBlock("wochencup", "Wochencup", "adm-wochencup");
+    const { inhalt } = bereich;
+    const W = () => tn()?.woche;
+    const meldung = el("p", "adm-meldung");
+    const sage = (text, art = "") => {
+      meldung.textContent = text;
+      meldung.className = `adm-meldung ${art}`.trim();
+    };
+
+    // --- Die Vorgaben ------------------------------------------------------------
+    const vorgaben = el("div", "adm-woche-vorgaben");
+    const anzahlWahl = el("select", "adm-tier-wahl adm-woche-anzahl");
+    for (let n = 1; n <= 10; n += 1) {
+      const o = el("option", "", String(n));
+      o.value = String(n);
+      anzahlWahl.append(o);
+    }
+    const anzahlLabel = el("label", "adm-woche-feld");
+    anzahlLabel.append(el("span", "", "Spiele je Woche"), anzahlWahl);
+    vorgaben.append(anzahlLabel, el("p", "adm-klein", "Montag 0:00 bis Sonntag 23:59 (Schweizer Zeit) · Wochenpunkte · Versuche unbegrenzt · für alle dieselben Aufgaben. Fehlt eine der nächsten vier Wochen, wird sie hier mit einem Vorschlag angelegt."));
+    let anzahl = 5;
+    anzahlWahl.addEventListener("change", async () => {
+      const neu = Number(anzahlWahl.value);
+      sage("Wird gespeichert...");
+      try {
+        ({ anzahl } = await cloud().setzeWochencupVorgaben({ anzahl: neu }, [...stand.offen]));
+        sage(`Ab jetzt hat eine neue Woche ${zahlWort(anzahl, "Spiel", "Spiele")}. Was schon geplant ist, bleibt – «Neu würfeln» nimmt die neue Zahl.`, "ist-gut");
+      } catch (fehler) {
+        sage(fehlerText(fehler), "ist-fehler");
+        anzahlWahl.value = String(anzahl);
+      }
+    });
+
+    const liste = el("div", "adm-woche-liste");
+    inhalt.append(vorgaben, meldung, liste);
+
+    // --- Laden ------------------------------------------------------------------
+    // Die Wochen rund um heute, je ihr Turnier (oder null) und – bei der
+    // laufenden und den vergangenen – ihre Einträge.
+    let wochen = [];
+    async function laden() {
+      const w = W();
+      if (!w) { liste.replaceChildren(el("p", "adm-hinweis ist-fehler", "turnier.js fehlt – ohne die Wochen kein Wochencup.")); return; }
+      liste.replaceChildren(el("p", "adm-hinweis", "Die Wochen werden geladen..."));
+      const heute = w.von(Date.now());
+      const mitte = heute.startMs + 3.5 * TAG;
+      const plan = [];
+      for (let k = -WOCHEN_ZURUECK; k <= WOCHEN_VORAUS; k += 1) plan.push({ k, w: w.von(mitte + k * 7 * TAG) });
+      try {
+        const [gelesen, vorgabe] = await Promise.all([
+          Promise.all(plan.map(async (p) => {
+            const t = await cloud().turnier(p.w.id);
+            const eintraege = t && p.k <= 0 ? await cloud().turnierErgebnisse(p.w.id) : [];
+            return { ...p, t, eintraege };
+          })),
+          cloud().wochencupVorgaben(),
+        ]);
+        wochen = gelesen;
+        anzahl = vorgabe.anzahl;
+        anzahlWahl.value = String(anzahl);
+      } catch (fehler) {
+        liste.replaceChildren(el("p", "adm-hinweis ist-fehler", `Die Wochen sind nicht zu haben: ${fehlerText(fehler)}`));
+        return;
+      }
+      await selbstAnlegen();
+      zeichne();
+    }
+
+    // Die Spiele der Wochen rundherum: Sie kommen nicht gleich wieder.
+    function gesperrtUm(k) {
+      const raus = new Set();
+      wochen.forEach((x) => {
+        if (x.k !== k && Math.abs(x.k - k) <= WOCHEN_PAUSE && x.t) x.t.spiele.forEach((s) => raus.add(s));
+      });
+      return raus;
+    }
+    const vorschlagFuer = (k, zahl = anzahl) => wochenVorschlag(zahl, { offen: [...stand.offen], einteilung: stand.einteilung, gesperrt: gesperrtUm(k) });
+
+    // Was fehlt, anlegen: die laufende Woche und die nächsten drei.
+    async function selbstAnlegen() {
+      const fehlen = wochen.filter((x) => x.k >= 0 && x.k < WOCHEN_SELBST && !x.t);
+      if (!fehlen.length || !stand.offen.size) return;
+      const neu = [];
+      for (const x of fehlen) {
+        const spiele = vorschlagFuer(x.k);
+        if (!spiele.length) continue;
+        try {
+          x.t = await cloud().setzeTurnier(x.w.id, wochenTurnier(x.w, spiele));
+          neu.push(x.w.kurz);
+        } catch (fehler) {
+          sage(`${x.w.kurz} liess sich nicht anlegen: ${fehlerText(fehler)}`, "ist-fehler");
+          return;
+        }
+      }
+      if (neu.length) sage(`${neu.join(", ")} ${neu.length === 1 ? "ist" : "sind"} mit einem Vorschlag angelegt – ändern geht, bis jemand spielt.`, "ist-gut");
+    }
+
+    async function speichere(x, daten, satz) {
+      sage("Wird gespeichert...");
+      try {
+        x.t = await cloud().setzeTurnier(x.w.id, daten);
+        sage(satz, "ist-gut");
+      } catch (fehler) {
+        sage(fehlerText(fehler), "ist-fehler");
+      }
+      offen = "";
+      zeichne();
+    }
+
+    // --- Zeichnen -----------------------------------------------------------------
+    let offen = "";   // die Woche, deren Spiele gerade geändert werden
+    function zeichne() {
+      liste.innerHTML = "";
+      const jetzt = Date.now();
+      const laufend = wochen.find((x) => x.k === 0);
+      const wertung = laufend?.t ? tn().gesamtwertung(laufend.t, laufend.eintraege) : null;
+      bereich.zahl.textContent = laufend?.t
+        ? `${laufend.w.kurz} läuft · ${zahlWort(wertung?.personen.length || 0, "Spieler", "Spieler")}`
+        : "diese Woche keiner";
+      const kommend = wochen.filter((x) => x.k >= 0);
+      const vorbei = wochen.filter((x) => x.k < 0 && x.t).reverse();
+      liste.append(el("h3", "adm-woche-gruppe", "Plan"));
+      kommend.forEach((x) => liste.append(wochenKarte(x, jetzt)));
+      if (vorbei.length) {
+        liste.append(el("h3", "adm-woche-gruppe", "Frühere Wochen"));
+        vorbei.forEach((x) => liste.append(wochenKarte(x, jetzt)));
+      }
+    }
+
+    function bildchen(spiel, { bonus = false } = {}) {
+      const b = el("span", `adm-woche-spiel${bonus ? " ist-bonus" : ""}`);
+      b.style.setProperty("--adm-farbe", farbe(spiel).hell);
+      const img = el("img");
+      img.alt = "";
+      img.loading = "lazy";
+      img.src = mini()?.bildPfad?.(spiel, "klein") || "";
+      b.append(img, el("span", "adm-woche-spiel-name", bonus ? `Bonus · ${titel(spiel)}` : titel(spiel)));
+      b.title = titel(spiel);
+      return b;
+    }
+
+    function wochenKarte(x, jetzt) {
+      const { w, t, k } = x;
+      const lage = t ? tn().lage(t, jetzt) : "fehlt";
+      const karte = el("section", `adm-woche ist-${lage}`);
+      const kopf = el("div", "adm-woche-kopf");
+      kopf.append(el("strong", "adm-woche-name", `${w.kurz} · ${w.tage}`));
+      const marke = (text, art = "") => kopf.append(el("span", `adm-marke ${art}`.trim(), text));
+      if (!t) marke("nicht geplant", "ist-warnung");
+      else if (lage === "laeuft") marke(`läuft · ${tn().statusText(t, jetzt).replace(/^läuft /, "")}`, "ist-laeuft");
+      else if (lage === "angehalten") marke("ausgesetzt");
+      else if (lage === "geplant") marke(k === 1 ? "nächste Woche" : "geplant");
+      else marke("vorbei");
+      karte.append(kopf);
+      if (!t) {
+        const zeile = el("div", "adm-kopf-aktionen adm-woche-aktionen");
+        zeile.append(knopf("Jetzt planen", "adm-knopf-voll adm-knopf-klein", () => {
+          const spiele = vorschlagFuer(k);
+          speichere(x, wochenTurnier(w, spiele), `${w.kurz} ist geplant.`);
+        }));
+        karte.append(zeile);
+        return karte;
+      }
+      const spiele = el("div", "adm-woche-spiele");
+      wochenSpiele(t).forEach((s) => spiele.append(bildchen(s)));
+      const bonus = W().bonus(t);
+      if (bonus) spiele.append(bildchen(bonus.spiel, { bonus: true }));
+      karte.append(spiele);
+      if (bonus) karte.append(el("p", "adm-klein", `Bonusspiel ab ${W().zuerichKurz(bonus.abMs)}`));
+
+      // Wer vorne liegt (laufend) oder gewonnen hat (vorbei).
+      if (k <= 0 && x.eintraege?.length) {
+        const { personen } = tn().gesamtwertung(t, x.eintraege);
+        const vorne = personen.filter((p) => p.platz === 1);
+        if (vorne.length) {
+          karte.append(el("p", "adm-woche-sieger", `${lage === "beendet" ? "👑 Gewonnen" : "Vorne"}: ${vorne.map((p) => p.name).join(", ")} · ${vorne[0].wertText} Punkte · ${zahlWort(personen.length, "Spieler", "Spieler")}`));
+        }
+      } else if (k <= 0 && lage === "beendet") {
+        karte.append(el("p", "adm-klein", "Niemand hat gespielt."));
+      }
+
+      const gesperrt = k < 0 || lage === "beendet" || (k === 0 && (x.eintraege || []).length > 0);
+      const aktionen = el("div", "adm-kopf-aktionen adm-woche-aktionen");
+      aktionen.append(knopfLink("Öffnen", "adm-knopf-hell adm-knopf-klein", tn().seitenLink(w.id)));
+      if (lage !== "beendet") {
+        if (!gesperrt) {
+          aktionen.append(knopf("Spiele ändern", "adm-knopf-hell adm-knopf-klein", () => { offen = offen === w.id ? "" : w.id; zeichne(); }));
+          aktionen.append(knopf("Neu würfeln", "adm-knopf-hell adm-knopf-klein", () => {
+            const neu = vorschlagFuer(k);
+            speichere(x, wochenTurnier(w, neu, { bonus, vorher: t }), `${w.kurz}: neu gewürfelt.`);
+          }));
+        }
+        aktionen.append(knopf(bonus ? "Bonus ändern" : "Bonusspiel", "adm-knopf-hell adm-knopf-klein", () => { offen = offen === `bonus:${w.id}` ? "" : `bonus:${w.id}`; zeichne(); }));
+        aktionen.append(knopf(t.aktiv ? "Aussetzen" : "Wieder aufnehmen", "adm-knopf-still adm-knopf-klein", () => {
+          speichere(x, { ...t, aktiv: !t.aktiv }, t.aktiv ? `${w.kurz} ist ausgesetzt – die Startseite zeigt dann alle Spiele wie früher.` : `${w.kurz} läuft wieder.`);
+        }));
+      }
+      karte.append(aktionen);
+      if (gesperrt && k === 0 && lage !== "beendet") karte.append(el("p", "adm-klein", "Die Spiele bleiben, wie sie sind: Es wurde schon gespielt. Das Bonusspiel geht noch."));
+      if (offen === w.id) karte.append(spielEditor(x));
+      if (offen === `bonus:${w.id}`) karte.append(bonusEditor(x));
+      return karte;
+    }
+
+    // Die Spiele einer Woche wählen – nach Tier, wie im Turnierformular.
+    function spielEditor(x) {
+      const { w, t } = x;
+      const box = el("div", "adm-woche-editor");
+      const gewaehlt = new Set(wochenSpiele(t));
+      const zahl = el("p", "adm-klein");
+      const zaehle = () => { zahl.textContent = `${gewaehlt.size} gewählt – Vorgabe ${anzahl}.`; };
+      nachTier(stand.einteilung).forEach((ids, n) => {
+        const da = ids.filter((id) => stand.offen.has(id) || gewaehlt.has(id));
+        if (!da.length) return;
+        box.append(tierTitel(n, da.length));
+        const gitter = el("div", "adm-auswahl");
+        da.forEach((id) => {
+          const { zeile } = wahlZeile(id, gewaehlt.has(id), (an) => {
+            if (an) gewaehlt.add(id);
+            else gewaehlt.delete(id);
+            zaehle();
+          });
+          gitter.append(zeile);
+        });
+        box.append(gitter);
+      });
+      zaehle();
+      const knoepfe = el("div", "adm-kopf-aktionen");
+      knoepfe.append(
+        knopf("Speichern", "adm-knopf-voll", () => {
+          if (!gewaehlt.size) { sage("Mindestens ein Spiel – sonst gibt es nichts zu spielen.", "ist-fehler"); return; }
+          const spiele = (mini()?.SPIELE || []).map((s) => s.id).filter((id) => gewaehlt.has(id));
+          speichere(x, wochenTurnier(w, spiele, { bonus: W().bonus(t), vorher: t }), `${w.kurz}: ${zahlWort(spiele.length, "Spiel", "Spiele")} gespeichert.`);
+        }),
+        knopf("Abbrechen", "adm-knopf-still", () => { offen = ""; zeichne(); }),
+      );
+      box.prepend(zahl);
+      box.append(knoepfe);
+      return box;
+    }
+
+    // Das Bonusspiel: ein Spiel mehr, das erst später aufgeht – von selbst
+    // am Freitag um 18 Uhr.
+    function bonusEditor(x) {
+      const { w, t } = x;
+      const W2 = W();
+      const jetzt = W2.bonus(t);
+      const box = el("div", "adm-woche-editor");
+      box.append(el("p", "adm-klein", "Ein Spiel mehr für das Wochenende – es zählt wie jedes Spiel der Woche (bis 100 Punkte) und ist erst ab dem gewählten Zeitpunkt offen."));
+      const spielWahl = el("select", "adm-tier-wahl");
+      const leer = el("option", "", "– Spiel wählen –");
+      leer.value = "";
+      spielWahl.append(leer);
+      const normal = new Set(wochenSpiele(t));
+      (mini()?.SPIELE || []).map((s) => s.id).filter((id) => (stand.offen.has(id) || id === jetzt?.spiel) && !normal.has(id))
+        .sort((a, b) => titel(a).localeCompare(titel(b), "de"))
+        .forEach((id) => {
+          const o = el("option", "", titel(id));
+          o.value = id;
+          spielWahl.append(o);
+        });
+      spielWahl.value = jetzt?.spiel || "";
+      // Wann: Tag der Woche und Uhrzeit, nach Schweizer Zeit.
+      const tagWahl = el("select", "adm-tier-wahl");
+      WOCHENTAGE.forEach((name, i) => {
+        const o = el("option", "", name);
+        o.value = String(i);
+        tagWahl.append(o);
+      });
+      const zeit = el("input", "adm-feld adm-woche-zeit");
+      zeit.type = "time";
+      // Der Tag und die Uhrzeit von ab, in Zürich: die Minuten seit Mitternacht
+      // jenes Tages (an den Tagen der Umstellung stimmt das ebenso).
+      const ab = jetzt?.abMs || w.bonusMs;
+      const tagVon = Math.max(0, Math.min(6, Math.floor((ab - w.startMs + STUNDE) / TAG)));
+      tagWahl.value = String(tagVon);
+      const minuten = Math.round((ab - W2.zuerich(...zuerichDatum(w.startMs + tagVon * TAG + 12 * STUNDE))) / MINUTE);
+      zeit.value = `${String(Math.floor(minuten / 60)).padStart(2, "0")}:${String(minuten % 60).padStart(2, "0")}`;
+      const zeile = el("div", "adm-woche-bonus");
+      const feldMit = (wort, knoten) => {
+        const l = el("label", "adm-woche-feld");
+        l.append(el("span", "", wort), knoten);
+        return l;
+      };
+      zeile.append(feldMit("Spiel", spielWahl), feldMit("Ab", tagWahl), feldMit("Uhrzeit", zeit));
+      box.append(zeile);
+      const bonusGespielt = Boolean(jetzt && (x.eintraege || []).some((e) => e.game === jetzt.spiel));
+      const knoepfe = el("div", "adm-kopf-aktionen");
+      knoepfe.append(knopf("Speichern", "adm-knopf-voll", () => {
+        const spiel = spielWahl.value;
+        if (!spiel) { sage("Welches Spiel? Ohne Spiel kein Bonus.", "ist-fehler"); return; }
+        if (bonusGespielt && spiel !== jetzt.spiel) { sage("Das Bonusspiel wurde schon gespielt – es bleibt dasselbe, nur die Zeit lässt sich ändern.", "ist-fehler"); return; }
+        const [hh, mm] = String(zeit.value || "18:00").split(":").map(Number);
+        const tag = Number(tagWahl.value);
+        const datum = zuerichDatum(w.startMs + tag * TAG + 12 * STUNDE);
+        const abMs = W2.zuerich(datum[0], datum[1], datum[2], hh || 0, mm || 0);
+        if (abMs < w.startMs || abMs >= w.endeMs) { sage("Der Bonus muss innerhalb der Woche beginnen.", "ist-fehler"); return; }
+        speichere(x, wochenTurnier(w, wochenSpiele(t), { bonus: { spiel, abMs }, vorher: t }), `${w.kurz}: Bonusspiel ${titel(spiel)} ab ${W2.zuerichKurz(abMs)}.`);
+      }));
+      if (jetzt && !bonusGespielt) {
+        knoepfe.append(knopf("Bonus wegnehmen", "adm-knopf-still", () => speichere(x, wochenTurnier(w, wochenSpiele(t), { bonus: null, vorher: { ...t, bonus: null } }), `${w.kurz}: ohne Bonusspiel.`)));
+      }
+      knoepfe.append(knopf("Abbrechen", "adm-knopf-still", () => { offen = ""; zeichne(); }));
+      box.append(knoepfe);
+      return box;
+    }
+
+    // Jahr, Monat, Tag in Zürich zu einem Zeitpunkt (für zuerich()).
+    function zuerichDatum(ms) {
+      const teile = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Zurich", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date(ms));
+      const wert = (typ) => Number(teile.find((p) => p.type === typ)?.value);
+      return [wert("year"), wert("month"), wert("day")];
+    }
+
+    laden();
+    return bereich;
+  }
+
   let turnierSpeicher = null;          // { turniere: [t], staende: Map(id → { eintraege, abende, stand }) }
 
   function baueTurniere(stand, neuLaden) {
@@ -3058,8 +3468,10 @@
       liste.innerHTML = "";
       const jetzt = Date.now();
       const lage = (t) => tn()?.lage?.(t, jetzt) || "laeuft";
+      // Die Wochen des Wochencups stehen in ihrem eigenen Bereich.
+      const keineWoche = ({ t }) => !tn()?.woche?.ist?.(t);
       GRUPPEN.forEach(([art, ueberschrift]) => {
-        const darin = geladen.filter(({ t }) => lage(t) === art)
+        const darin = geladen.filter(keineWoche).filter(({ t }) => lage(t) === art)
           .sort((a, b) => (art === "beendet" ? b.t.endeMs - a.t.endeMs : a.t.startMs - b.t.startMs));
         if (!darin.length && art !== "laeuft") return;
         const gruppe = el("section", `adm-turnier-gruppe ist-${art}`);
@@ -3104,6 +3516,8 @@
       turnierSpeicher.turniere = turniere;
       const { staende } = turnierSpeicher;
       await Promise.all(turniere.map((t) => {
+        // Die geplanten Wochen des Wochencups haben noch keine Einträge.
+        if (tn()?.woche?.ist?.(t) && lageVon(t) === "geplant") return null;
         if (staende.has(t.id)) return lageVon(t) === "laeuft" ? standNachfuehren(t) : null;
         return lageVon(t) !== "beendet" || t.id === gewaehlt ? standLaden(t) : null;
       }));
@@ -3119,8 +3533,9 @@
     // Die Turniere gehen auch an die anderen Bereiche: für die Kachel oben
     // und den Filter "Im Turnier".
     function geladenMelden(turniere) {
-      const laufend = turniere.filter((t) => (tn()?.lage?.(t) || "laeuft") === "laeuft").length;
-      bereich.zahl.textContent = `${zahlWort(turniere.length, "Turnier", "Turniere")}${laufend ? ` · ${laufend} ${laufend === 1 ? "läuft" : "laufen"}` : ""}`;
+      const ohneWochen = turniere.filter((t) => !tn()?.woche?.ist?.(t));
+      const laufend = ohneWochen.filter((t) => (tn()?.lage?.(t) || "laeuft") === "laeuft").length;
+      bereich.zahl.textContent = `${zahlWort(ohneWochen.length, "Turnier", "Turniere")}${laufend ? ` · ${laufend} ${laufend === 1 ? "läuft" : "laufen"}` : ""}`;
       stand.turniere = turniere;
       stand.turniereGeladen = true;
       stand.turniereDa();
@@ -3164,9 +3579,10 @@
     });
 
     function zeichne() {
-      const laufend = stand.turniere.filter((t) => (tn()?.lage?.(t) || "laeuft") === "laeuft").length;
-      turniere(stand.turniereGeladen ? stand.turniere.length : "…",
-        `${stand.turniere.length === 1 ? "Turnier" : "Turniere"}${laufend ? ` · ${laufend} ${laufend === 1 ? "läuft" : "laufen"}` : ""}`);
+      const ohneWochen = stand.turniere.filter((t) => !tn()?.woche?.ist?.(t));
+      const laufend = ohneWochen.filter((t) => (tn()?.lage?.(t) || "laeuft") === "laeuft").length;
+      turniere(stand.turniereGeladen ? ohneWochen.length : "…",
+        `${ohneWochen.length === 1 ? "Turnier" : "Turniere"}${laufend ? ` · ${laufend} ${laufend === 1 ? "läuft" : "laufen"}` : ""}`);
       offen(stand.offen.size, `von ${stand.bekannte.length} Spielen offen`);
       spieler(new Set(stand.alle.map((e) => e.name.toLocaleLowerCase("de"))).size, "Spieler");
       eintraege(stand.alle.length, stand.alle.length === 1 ? "Eintrag" : "Einträge");
@@ -5178,6 +5594,7 @@
     };
 
     wirt.append(kacheln(stand));
+    wirt.append(baueWochencup(stand, neuLaden).block);
     wirt.append(baueTurniere(stand, neuLaden).block);
     wirt.append(baueSpiele(stand, neuLaden).block);
     wirt.append(baueSpieler(stand, neuLaden).block);

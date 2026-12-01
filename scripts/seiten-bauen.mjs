@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-01-2";
+export const FASSUNG = "2026-12-01-3";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -886,7 +886,8 @@ export function weiterSeite() {
   Erzeugt von scripts/seiten-bauen.mjs – nicht von Hand ändern.
 
   Nicht gefunden – oder der eigene Link eines Turniers: /hotdog führt
-  weiter auf /turnier?t=hotdog (siehe weiterSeite dort).
+  weiter auf /turnier?t=hotdog (siehe weiterSeite dort), /woche zum
+  Wochencup der laufenden Woche.
 -->
 <html lang="de">
   <head>
@@ -907,8 +908,23 @@ ${kopf({
         var weg = "";
         try { weg = decodeURIComponent(window.location.pathname); } catch (e) { weg = window.location.pathname; }
         weg = weg.replace(/^[/]+|[/]+$/g, "").toLowerCase();
+        // /woche: der Wochencup der laufenden Woche, nach Schweizer Zeit – wie
+        // in turnier.js (wocheVon) und in der Edge Function (wochenKennung).
+        function wocheJetzt(ms) {
+          var teile = {};
+          new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Zurich", year: "numeric", month: "numeric", day: "numeric", weekday: "short" })
+            .formatToParts(new Date(ms)).forEach(function (x) { teile[x.type] = x.value; });
+          var tag = 864e5;
+          var wt = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(teile.weekday);
+          var montag = Date.UTC(Number(teile.year), Number(teile.month) - 1, Number(teile.day)) - ((wt + 6) % 7) * tag;
+          var donnerstag = new Date(montag + 3 * tag);
+          var jahr = donnerstag.getUTCFullYear();
+          var kw = 1 + Math.floor((donnerstag.getTime() - Date.UTC(jahr, 0, 1)) / (7 * tag));
+          return "woche-" + jahr + "-" + (kw < 10 ? "0" : "") + kw;
+        }
         var ziel = "";
         if (weg === "index") ziel = "/";
+        else if (weg === "woche") ziel = "/turnier?t=" + wocheJetzt(Date.now());
         else if (seiten.indexOf(weg) >= 0) ziel = "/" + weg + window.location.search;
         else if (/^[a-z0-9-]{6,48}$/.test(weg)) ziel = "/turnier?t=" + weg;
         if (!ziel) return;

@@ -15,6 +15,8 @@
  *                     keine, steht darunter nichts (kein «Turnier · arcade»:
  *                     Wer den Link bekommt, kennt die arcade meist gar
  *                     nicht). Der Rest der Seite bleibt, wie er ist.
+ *   /woche            der Wochencup der laufenden Woche: weiter auf
+ *                     /turnier?t=woche-JJJJ-WW (wochenKennung).
  *   /<id>             der eigene Link (admin.js, «Eigener Link"): Liegt dort
  *                     keine Datei und gibt es das Turnier, geht es gleich
  *                     weiter auf /turnier?t=<id> – auch für den Messenger,
@@ -40,6 +42,25 @@ const KENNUNG = /^[a-z0-9-]{6,48}$/;
 // Länger wartet niemand auf eine Vorschau – und kein Spieler auf seine Seite.
 const WARTEN_MS = 1500;
 const BESCHREIBUNG_MAX = 140;
+
+/*
+ * /woche: der Wochencup der laufenden Woche. Seine Kennung ist die
+ * Kalenderwoche nach ISO 8601, nach Schweizer Zeit – dieselbe Rechnung wie in
+ * turnier.js (wocheVon) und in 404.html (scripts/seiten-bauen.mjs,
+ * weiterSeite); scripts/pruefen.mjs hält die drei zusammen.
+ */
+export function wochenKennung(ms = Date.now()) {
+  const teile = {};
+  new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Zurich", year: "numeric", month: "numeric", day: "numeric", weekday: "short" })
+    .formatToParts(new Date(ms)).forEach(({ type, value }) => { teile[type] = value; });
+  const tag = 24 * 60 * 60 * 1000;
+  const wt = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(teile.weekday);
+  const montag = Date.UTC(Number(teile.year), Number(teile.month) - 1, Number(teile.day)) - ((wt + 6) % 7) * tag;
+  const donnerstag = new Date(montag + 3 * tag);
+  const jahr = donnerstag.getUTCFullYear();
+  const kw = 1 + Math.floor((donnerstag.getTime() - Date.UTC(jahr, 0, 1)) / (7 * tag));
+  return `woche-${jahr}-${String(kw).padStart(2, "0")}`;
+}
 
 export async function turnierDaten(id) {
   const felder = ["name", "beschreibung"].map((f) => `mask.fieldPaths=${f}`).join("&");
@@ -81,6 +102,12 @@ export function mitVorschau(html, { name, beschreibung }) {
 
 export default async function turnierVorschau(request, context) {
   const adresse = new URL(request.url);
+
+  // Der Wochencup: weiter zur Turnierseite der laufenden Woche – dort holt
+  // die Vorschau gleich seinen Namen und seine Spiele.
+  if (adresse.pathname === "/woche" || adresse.pathname === "/woche/") {
+    return Response.redirect(new URL(`/turnier?t=${wochenKennung()}`, adresse), 302);
+  }
 
   if (adresse.pathname === "/turnier") {
     const seite = await context.next();

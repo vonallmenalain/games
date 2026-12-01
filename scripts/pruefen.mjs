@@ -392,7 +392,7 @@ pruefe("Eine Runde ändert den Namen eines Eintrags nicht (speichere)",
   /const hiess = alt \? alt\.name : wie;/.test(lies("cloud.js")));
 pruefe("Was der Server über den eigenen Namen sagt, gilt (gleicheAb, melde, Startseite)",
   /function gleicheAb[\s\S]*?uebernimmName\(/.test(miniJs) && /async function melde[\s\S]*?uebernimmName\(/.test(miniJs)
-  && /uebernimmName\(alle\);/.test(miniJs));
+  && /uebernimmName\(ergebnisse\);/.test(miniJs));
 pruefe("Ein Gerät folgt dem Umzug seiner Kennung – nur nicht mitten im Turnier oder Multiplayer",
   /function folgeUmzug[\s\S]*?inTurnierOderLive\(\)/.test(miniJs) && /function stammKennung[\s\S]*?folgeUmzug\(\)/.test(miniJs));
 // Derselbe Name auf zwei Geräten ist derselbe Spieler: in der Liste, in der
@@ -824,6 +824,43 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     !/Dieselben Spiele/.test(turnierHtml) && !/Dieselben Spiele/.test(weiter));
 
   const vorschau = await import(new URL("../netlify/edge-functions/turnier-vorschau.js", import.meta.url));
+
+  // --- Der Wochencup: dieselbe Woche an drei Orten ---------------------------
+  // turnier.js (wocheVon), 404.html (wocheJetzt, für /woche ohne Netlify) und
+  // die Edge Function (wochenKennung, für /woche mit Netlify) rechnen die
+  // Kalenderwoche nach Schweizer Zeit je für sich. Hier müssen sie für jeden
+  // Tag von 2026 bis 2033 dasselbe sagen – über jeden Jahreswechsel und jede
+  // Umstellung der Uhr –, und zwar dasselbe wie ISO 8601: Die Woche, in der
+  // der Donnerstag liegt, gehört zu dessen Jahr.
+  {
+    const turnierJs = lies("turnier.js");
+    const stueck = turnierJs.slice(turnierJs.indexOf("  const WOCHEN_ZONE = "), turnierJs.indexOf("  // Die Woche einer Kennung"));
+    const wocheVon = new Function("TAG", "zwei", `${stueck}; return wocheVon;`)(24 * 60 * 60 * 1000, (n) => String(n).padStart(2, "0"));
+    const weiterStueck = weiter.slice(weiter.indexOf("function wocheJetzt(ms) {"), weiter.indexOf("var ziel = \"\";"));
+    const wocheJetzt = new Function(`${weiterStueck}; return wocheJetzt;`)();
+    // Unabhängig gerechnet: der Tag in Zürich, sein Donnerstag, dessen Jahr.
+    const iso = (ms) => {
+      const tagIn = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+      const d = new Date(`${tagIn}T00:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+      const kw = Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+      return `woche-${d.getUTCFullYear()}-${String(kw).padStart(2, "0")}`;
+    };
+    const abweichend = [];
+    let montagNull = true;
+    for (let ms = Date.UTC(2026, 0, 1, 0, 30); ms < Date.UTC(2033, 11, 31); ms += 7 * 60 * 60 * 1000) {
+      const a = wocheVon(ms);
+      const soll = iso(ms);
+      if (a.id !== soll || wocheJetzt(ms) !== soll || vorschau.wochenKennung(ms) !== soll) abweichend.push(`${new Date(ms).toISOString()}: ${a.id} / ${wocheJetzt(ms)} / ${vorschau.wochenKennung(ms)} statt ${soll}`);
+      // Beginn und Ende: Montag 0:00 in Zürich, sieben Tage (± eine Stunde
+      // an der Umstellung) auseinander, und der Zeitpunkt liegt darin.
+      const start = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Zurich", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(a.startMs));
+      if (!/^Mon,? 00:00$/.test(start) || !(a.startMs <= ms && ms < a.endeMs) || Math.abs(a.endeMs - a.startMs - 7 * 864e5) > 3600000) montagNull = false;
+    }
+    pruefe(`turnier.js, 404.html und die Edge Function rechnen dieselbe Woche wie ISO 8601 (${abweichend.slice(0, 2).join(" · ")})`, abweichend.length === 0);
+    pruefe("Eine Woche des Wochencups beginnt Montag 0:00 in Zürich und endet sieben Tage später", montagNull);
+    pruefe("404.html führt /woche zum Wochencup der laufenden Woche", weiter.includes('if (weg === "woche")') || weiter.includes('else if (weg === "woche") ziel = "/turnier?t=" + wocheJetzt(Date.now());'));
+  }
   const TURNIERE_HIER = {
     "hotdog-party-3cuwrdn6": { name: "HotDog <Party> & \"Co\"" },
     hotdog: { name: "HotDog Party", beschreibung: "Wer am meisten Würste isst, gewinnt – und zwar nicht nur einen Preis, sondern den ewigen Ruhm im ganzen Quartier und darüber hinaus, bis nächstes Jahr." },

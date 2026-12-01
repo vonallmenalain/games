@@ -3260,6 +3260,9 @@
     liveWirt = null,
     liveVorne = true,
     regal = false,
+    oberteil = null,
+    kachelMarke = null,
+    voll = false,
   }) {
     // --- Oben das Bild, darunter die Leiste ----------------------------------
     const buehne = el("section", "ar-buehne");
@@ -3286,6 +3289,12 @@
     filme.append(grund);
     aktionen.append(rang, play);
     leiste.append(titelWirt, aktionen);
+    // Darüber, wo die Seite es will (der Wochencup, turnier.js): ihr Kopf –
+    // hochkant über dem Bild, quer neben ihm über der Leiste.
+    if (oberteil) {
+      buehne.classList.add("mit-oberteil");
+      buehne.append(oberteil);
+    }
     buehne.append(filme, leiste);
     wirt.append(buehne);
     // Oben im Kopf: wer gerade spielt, als ein Knopf (liveZeigen). Er steht
@@ -3342,6 +3351,12 @@
       auswahl.classList.add("mit-regal");
       auswahl.append(griff, regalKnopf);
     }
+    // Wenige Spiele (der Wochencup): alle in einer Reihe über die ganze
+    // Breite, ohne Blättern.
+    if (voll) {
+      auswahl.classList.add("ist-voll");
+      auswahl.style.setProperty("--ar-n", String(Math.max(1, reihenfolge.length)));
+    }
     auswahl.append(spur, zurueck, vor);
     wirt.append(auswahl);
     window.requestAnimationFrame(knoepfe);
@@ -3372,6 +3387,13 @@
       const name = el("span", "ar-kachel-titel", titel(spiel));
       const zeit = el("span", "ar-zeit");
       k.append(bild, name, zeit);
+      // Eine Marke oben rechts, wenn die Seite eine will (kachelMarke): der
+      // eigene Platz, «offen», ab wann.
+      if (kachelMarke) {
+        const marke = el("span", "ar-kachel-marke");
+        marke.hidden = true;
+        k.append(marke);
+      }
       k.setAttribute("aria-label", titel(spiel));
       k.addEventListener("click", () => waehle(spiel, { von: k, selbst: true }));
       // Am Computer: der Film läuft schon in der Kachel, solange die Maus
@@ -4206,6 +4228,21 @@
       if (FILME) ebenen.forEach((v) => { v.pause(); v.removeAttribute("src"); v.load(); });
     });
 
+    // Die Marken der Kacheln (kachelMarke): je Spiel ein Wort und eine Art
+    // – oder keine.
+    function markenZeigen() {
+      if (!kachelMarke) return;
+      kacheln.forEach((k, spiel) => {
+        const marke = k.querySelector(".ar-kachel-marke");
+        if (!marke) return;
+        const m = kachelMarke(spiel, { liste: listen.get(spiel) || [], geladen, verdeckt }) || null;
+        marke.hidden = !m;
+        marke.textContent = m?.text || "";
+        marke.className = `ar-kachel-marke${m?.art ? ` ist-${m.art}` : ""}`;
+        if (m?.titel) marke.title = m.titel;
+      });
+    }
+
     passeFilm();
     waehle(reihenfolge.includes(start) ? start : reihenfolge[0], { sofort: true });
 
@@ -4219,12 +4256,22 @@
         rangKnopf();
         offeneFenster.forEach((z) => z());
         regalZeichnen();
+        markenZeigen();
       },
       neu() {
         if (signal.aborted) return;
         wegZeigen();
         rangKnopf();
+        markenZeigen();
       },
+      // Ein Spiel auf die Bühne holen, ohne dass jemand getippt hat (der
+      // Wochencup: das erste, das man noch nicht gespielt hat).
+      zeige(spiel) {
+        if (signal.aborted || !reihenfolge.includes(spiel)) return;
+        waehle(spiel);
+      },
+      // Das Regal öffnen (die Startseite mit ?alle=regal).
+      regal() { if (regalKnopf) regalAuf(); },
       // Wer gerade spielt: Map Spiel → [{ name, link, punkte, pause }]. Die
       // offenen Ranglisten zeichnen sich nur neu, wenn sich ändert, WER
       // spielt – nicht bei jedem Punkt.
@@ -4399,7 +4446,93 @@
   // ab: ihre Uhr, ihre Bilder und was sie an window und document hörte.
   let abbauUebersicht = null;
 
-  async function baueUebersicht(wirt, { spiel: gewuenscht = "" } = {}) {
+  /*
+   * Welche Startseite: der Wochencup (turnier.js, wochencupStart) – oder
+   * alle Spiele, so wie die Startseite bis Dezember 2026 war. Alle Spiele
+   * gibt es unter /?alle (unten auf dem Wochencup «Alle … Spiele»; mit
+   * ?alle=regal steht gleich das Regal offen), und immer dann, wenn gerade
+   * kein Wochencup läuft. Wer aus einem Spiel zurückkommt, das er unter
+   * «Alle Spiele» gewählt hat, landet wieder dort (die Sitzung merkt sich,
+   * wo er war).
+   */
+  const ANSICHT_KEY = "arcade.ansicht";
+  function alleGewaehlt() {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      if (p.has("alle")) return p.get("alle") || "ja";
+    } catch { /* dann nicht */ }
+    let zuletzt = "";
+    try { zuletzt = sessionStorage.getItem(ANSICHT_KEY) || ""; } catch { zuletzt = ""; }
+    if (zuletzt !== "alle") return "";
+    try {
+      const vorher = new URL(document.referrer);
+      const weg = vorher.pathname.replace(/^\//, "").replace(/\.html$/, "");
+      if (vorher.origin === window.location.origin && SPIELE.some((x) => x.seite === weg) && !vorher.searchParams.has("turnier")) return "ja";
+    } catch { /* kein Spiel davor */ }
+    return "";
+  }
+  const merkeAnsicht = (wert) => { try { sessionStorage.setItem(ANSICHT_KEY, wert); } catch { /* egal */ } };
+  // turnier.js, sobald es gelaufen ist (spätestens, wenn das Dokument
+  // fertig gelesen ist: Es steht mit defer im Kopf).
+  function turnierBereit() {
+    if (window.LernappTurnier) return Promise.resolve(window.LernappTurnier);
+    return new Promise((fertig) => {
+      const los = () => fertig(window.LernappTurnier || null);
+      if (document.readyState === "complete") { los(); return; }
+      document.addEventListener("DOMContentLoaded", los, { once: true });
+      window.addEventListener("load", los, { once: true });
+    });
+  }
+
+  // Was oben rechts nur die Startseite hat – auf beiden Arten: der
+  // Multiplayer, wenn einer offen ist, der Pokal (die Gesamtwertung über alle
+  // Spiele, die Hall of Fame) und «Als App installieren».
+  function startKopf({ rechts, pokal, signal }) {
+    multiplayerKnopf(rechts, pokal);
+    pokal?.addEventListener("click", ruhmesFenster);
+    // pwa.js steht hinter dieser Datei und ist womöglich noch nicht
+    // gelaufen – dann wird gewartet, bis die Seite geladen ist.
+    const appKnopf = () => {
+      if (signal?.aborted) return;
+      const karte = installBlock();
+      if (!karte) return;
+      const knopfApp = rundKnopf("ar-app", "app", "Als App installieren");
+      knopfApp.setAttribute("aria-haspopup", "dialog");
+      knopfApp.addEventListener("click", () => {
+        const dlg = fenster("Als App installieren", karte, { klasse: "ist-app" });
+        // Installiert oder weggetippt: Die Karte nimmt sich selbst weg, und
+        // mit ihr gehen Fenster und Knopf.
+        const wache = new MutationObserver(() => {
+          if (karte.isConnected) return;
+          wache.disconnect();
+          dlg.close();
+          knopfApp.remove();
+        });
+        wache.observe(dlg, { childList: true, subtree: true });
+        dlg.addEventListener("close", () => wache.disconnect());
+      });
+      rechts.insertBefore(knopfApp, pokal || null);
+    };
+    if (pwa() || document.readyState === "complete") appKnopf();
+    else window.addEventListener("load", appKnopf, { once: true, ...(signal ? { signal } : {}) });
+  }
+
+  // Die Gesamtwertung über alle Spiele, im Fenster (der Pokal). Die
+  // Ergebnisse kommen, wenn sie da sind – auf der Startseite mit allen
+  // Spielen meist aus dem Zwischenspeicher (alleErgebnisse).
+  function ruhmesFenster() {
+    const wirtTabelle = el("div", "ar-gesamt");
+    wirtTabelle.append(el("p", "mini-hinweis", "Wird geladen..."));
+    fenster("Gesamtwertung", wirtTabelle, { ueber: "Alle Spiele", klasse: "ist-gesamt" });
+    offeneSpiele().then(async (offen) => {
+      const alle = await alleErgebnisse(offen);
+      if (wirtTabelle.isConnected) wirtTabelle.replaceChildren(gesamtTafel(alle, offen));
+    }).catch(() => {
+      if (wirtTabelle.isConnected) wirtTabelle.replaceChildren(el("p", "mini-hinweis", "Die Ergebnisse sind gerade nicht zu haben."));
+    });
+  }
+
+  async function baueUebersicht(wirt, { spiel: gewuenscht = "", alle = alleGewaehlt() } = {}) {
     abbauUebersicht?.abort();
     const ende = new AbortController();
     abbauUebersicht = ende;
@@ -4407,6 +4540,26 @@
     wirt.innerHTML = "";
     wirt.classList.add("ar-seite");
     document.body.classList.add("ar");
+
+    // --- Der Wochencup, wenn einer läuft -----------------------------------------
+    // turnier.js steht hinter dieser Datei: Diese Seite baut sich schon, wenn
+    // sie geladen ist, jene ist dann vielleicht noch nicht gelaufen. Gewartet
+    // wird auch für alle Spiele – vorne in ihrer Zeile steht der Wochencup.
+    const T = await turnierBereit();
+    if (signal.aborted) return;
+    if (!alle && !gewuenscht && T?.wochencupStart) {
+      let anzahl = 0;
+      try { anzahl = (await offeneSpiele()).length; } catch { anzahl = 0; }
+      if (signal.aborted) return;
+      const da = await T.wochencupStart(wirt, {
+        alle: anzahl ? `Alle ${anzahl} Spiele` : "Alle Spiele",
+        kopf: startKopf,
+      });
+      if (da) { merkeAnsicht("woche"); return; }
+      if (signal.aborted) return;
+    }
+    if (alle) merkeAnsicht("alle");
+    T?.aufDerStartseite?.();
 
     // --- Oben: die Marke, und rechts Pokal, Name und Vollbild ----------------
     // Ein neuer Name ändert, welche Zeilen «Du» sind: neu aufbauen, auf
@@ -4420,8 +4573,8 @@
       },
     });
     wirt.append(kopf);
-    // Davor, sobald ein Multiplayer für alle offen ist, der Weg hinein.
-    multiplayerKnopf(rechts, pokal);
+    // Oben rechts: der Multiplayer, der Pokal, «Als App installieren».
+    startKopf({ rechts, pokal, signal });
 
     // Daneben, ob die eigene Kennung umgezogen ist (folgeUmzug): Dann
     // spielt das Gerät ab jetzt unter einer anderen, und die Listen unten
@@ -4455,73 +4608,34 @@
     if (signal.aborted) return;
     vorne.append(turniere);
     const buehne = arcadeBuehne(wirt, { signal, reihenfolge, favoriten, vorne, liveWirt: rechts, regal: true, ...arcadeStart(reihenfolge, gewuenscht) });
-    window.LernappTurnier?.hinweis?.(turniere);
+    // Vorne in der Zeile auch der Wochencup, wenn einer läuft – der Weg
+    // zurück zu ihm.
+    window.LernappTurnier?.hinweis?.(turniere, { mitWoche: true });
+    // Vom Wochencup aus «Alle Spiele»: das Regal gleich offen. Einmal – wer
+    // es schliesst und neu lädt, sieht die Bühne.
+    if (alle === "regal") {
+      buehne.regal();
+      try { window.history.replaceState(window.history.state, "", "/?alle"); } catch { /* dann eben */ }
+    }
     // Wer gerade spielt: auf den Kacheln, unter dem Namen des Spiels und in
     // seiner Rangliste – ein Tipp darauf, und man schaut zu.
     spielendeHoeren({ signal, spiele: reihenfolge, beiWechsel: (karte) => buehne.spielen(karte) });
 
-    // Die Gesamtwertung über alle Spiele, im Fenster.
-    let alle = null;
-    let ladefehler = false;
-    let gesamtZeichnen = null;
-    pokal.addEventListener("click", () => {
-      const wirtTabelle = el("div", "ar-gesamt");
-      const zeichne = () => {
-        wirtTabelle.innerHTML = "";
-        if (ladefehler) wirtTabelle.append(el("p", "mini-hinweis", "Die Ergebnisse sind gerade nicht zu haben."));
-        else if (!alle) wirtTabelle.append(el("p", "mini-hinweis", "Wird geladen..."));
-        else wirtTabelle.append(gesamtTafel(alle, offen));
-      };
-      zeichne();
-      gesamtZeichnen = zeichne;
-      const dlg = fenster("Gesamtwertung", wirtTabelle, { ueber: "Alle Spiele", klasse: "ist-gesamt" });
-      dlg.addEventListener("close", () => { if (gesamtZeichnen === zeichne) gesamtZeichnen = null; });
-    });
-
-    // «Als App installieren»: wo es geht, ein Knopf oben rechts; der Weg
-    // dorthin steht im Fenster. pwa.js steht hinter dieser Datei und ist
-    // womöglich noch nicht gelaufen – dann wird gewartet, bis die Seite
-    // geladen ist.
-    const appKnopf = () => {
-      if (signal.aborted) return;
-      const karte = installBlock();
-      if (!karte) return;
-      const knopfApp = rundKnopf("ar-app", "app", "Als App installieren");
-      knopfApp.setAttribute("aria-haspopup", "dialog");
-      knopfApp.addEventListener("click", () => {
-        const dlg = fenster("Als App installieren", karte, { klasse: "ist-app" });
-        // Installiert oder weggetippt: Die Karte nimmt sich selbst weg, und
-        // mit ihr gehen Fenster und Knopf.
-        const wache = new MutationObserver(() => {
-          if (karte.isConnected) return;
-          wache.disconnect();
-          dlg.close();
-          knopfApp.remove();
-        });
-        wache.observe(dlg, { childList: true, subtree: true });
-        dlg.addEventListener("close", () => wache.disconnect());
-      });
-      rechts.insertBefore(knopfApp, pokal);
-    };
-    if (pwa() || document.readyState === "complete") appKnopf();
-    else window.addEventListener("load", appKnopf, { once: true, signal });
-
-    // Jetzt die Ergebnisse – die Bilder stehen schon.
+    // Jetzt die Ergebnisse – die Bilder stehen schon. (Der Pokal liest sie
+    // selbst, ruhmesFenster – aus dem Zwischenspeicher, den dies füllt.)
+    let ergebnisse = null;
     try {
-      alle = await alleErgebnisse(offen, { neu: true });
+      ergebnisse = await alleErgebnisse(offen, { neu: true });
     } catch {
       if (signal.aborted) return;
-      ladefehler = true;
       buehne.daten({ fehler: true });
-      gesamtZeichnen?.();
       return;
     }
     if (signal.aborted) return;
     // Wer sich auf einem anderen Gerät umbenannt hat, heisst hier ab jetzt
     // auch so – bevor die Listen sagen, welche Zeile «Du» ist.
-    uebernimmName(alle);
-    buehne.daten({ listen: new Map(offen.map((spiel) => [spiel, rangliste(alle.filter((e) => e.game === spiel))])) });
-    gesamtZeichnen?.();
+    uebernimmName(ergebnisse);
+    buehne.daten({ listen: new Map(offen.map((spiel) => [spiel, rangliste(ergebnisse.filter((e) => e.game === spiel))])) });
   }
 
   /*
@@ -4916,6 +5030,7 @@
 
   window.LernappMini = {
     SPIELE,
+    SEIT,
     ZWEI_SPIELER,
     FARBEN,
     NAME_MAX,
