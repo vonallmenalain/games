@@ -26,12 +26,14 @@ export default {
   dauer: 10000,
   bild: 4200,
   // Kurz nach einer perfekten Kehre: «Perfekt ×3» steht über dem Steinbock,
-  // der goldene Ring liegt noch im Schnee – und ein Stück voraus steht ein
-  // Felsturm im Bild.
+  // der goldene Ring liegt noch im Schnee – und ein Stück voraus stehen
+  // Tannen im Bild, bei klarer Sicht (kein Nebel bis dorthin).
   bildWenn: () => {
-    const st = window.LernappGratwanderung.state;
+    const G = window.LernappGratwanderung;
+    const st = G.state;
     const z = st.bock.z;
-    const fels = st.kehren.some((k) => k.fels && k.fels.z0 > z + 120 && k.fels.z0 < z + 520);
-    return fels && st.reihe >= 3 && st.ringe.length > 0 && st.ringe[0].t > 0.12 && st.ringe[0].t < 0.3;
+    const tanne = st.kehren.some((k) => k.tanne && k.tanne.z0 > z + 140 && k.tanne.z0 < z + 520);
+    const klar = G.dichteBei(z) < 0.05 && G.dichteBei(z + 300) < 0.05 && G.dichteBei(z + 600) < 0.05;
+    return tanne && klar && st.reihe >= 3 && st.ringe.length > 0 && st.ringe[0].t > 0.12 && st.ringe[0].t < 0.3;
   },
 };

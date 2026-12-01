@@ -14,10 +14,11 @@
  * zwei, jede weitere perfekte in Folge drei. Auf der Tafel steht, woraus die
  * Zahl besteht: Kehren, davon perfekt, und die Meter.
  *
- * Schwerer wird es von selbst: Mit der Strecke rennt der Steinbock schneller,
- * der Grat wird schmaler, und die Kehren folgen dichter – einzeln, als lange
- * Traverse oder als Treppe aus kurzen Stücken im Takt. Das Tempo hängt an der
- * Strecke, nicht an der Uhr: Wer gleich weit kommt, war gleich schnell.
+ * Schwerer wird es von selbst: Mit der Strecke rennt der Steinbock schneller
+ * – ohne Obergrenze, bis keine Kehre mehr zu kriegen ist –, der Grat wird
+ * schmaler, und die Kehren folgen dichter – einzeln, als lange Traverse oder
+ * als Treppe aus kurzen Stücken im Takt. Das Tempo hängt an der Strecke,
+ * nicht an der Uhr: Wer gleich weit kommt, war gleich schnell.
  *
  * Jedes achte Stück (das 8., 16., 24. …) ist anders: breiter, und an seinem
  * linken oder rechten Rand steht ein Felsturm, über die Mitte hinaus. Vorbei
@@ -25,6 +26,14 @@
  * Gasse neben dem Fels läuft – dort ist dann auch «perfekt». Am Anfang ist
  * dieses Stück breit, später wird es schmaler. Wer in den Fels rennt, bleibt
  * im Schnee liegen: Die Runde ist vorbei.
+ *
+ * Genau dazwischen (das 12., 20., 28. … Stück) stehen Tannen: erst eine
+ * allein am linken oder rechten Rand – ihre Seite ist verboten –, ab dem
+ * 28. Stück meist zwei auf gleicher Höhe, und durch kommt nur, wer in der
+ * Mitte läuft. Und zwischendurch ziehen Nebelbänke über den Grat: Wer darin
+ * läuft, sieht ihn nur noch gut eine Sekunde voraus (Fels und Tannen ragen
+ * heraus und sind weiter zu sehen). Die erste Bank ist kurz, später werden
+ * sie länger.
  *
  * Gesteckt wird der Grat aus dem Zufall (zufall.js): ohne Turnier jedes Mal
  * ein anderer, im Turnier für alle im selben Versuch derselbe.
@@ -82,17 +91,26 @@
   const ERSTE = 260;               // so weit ist es bis zur ersten Kehre
   // Tempo (voraus, in Einheiten je Sekunde) und halbe Breite (waagrecht),
   // beide nach der Strecke. Das Fenster für eine Kehre ist halb / (2 · tempo)
-  // vor und nach dem besten Moment: am Start 170 ms, nach 200 Metern 105,
-  // nach 400 Metern 80, nach einem Kilometer knapp 60.
+  // vor und nach dem besten Moment: am Start 170 ms, nach 200 Metern gut
+  // 100, nach 400 Metern 75, nach einem Kilometer 46.
   //
-  // Ausgespielt mit einem nachgebildeten Spieler, dessen Tipp um den besten
-  // Moment streut (und der am Fels auf die Mitte der Gasse zielt): Wer 130 ms
-  // daneben liegt, nimmt im Mittel zwei Kehren, wer 90 daneben liegt fünf,
-  // wer 60 daneben liegt vierzehn (18 Sekunden), wer 40 daneben liegt gut
-  // fünfundzwanzig – und wer auf 25 ms genau tippt, gut sechzig.
+  // Ausgespielt mit einem nachgebildeten Spieler, dessen Tipp je Kehre um den
+  // besten Moment streut (am Fels zielt er auf die Mitte der Gasse, an einer
+  // Tanne allein ein Stück von ihr weg): Wer 130 ms daneben liegt, nimmt im
+  // Mittel zwei Kehren, 90 ms sieben, 60 ms zwölf (16 Sekunden), 40 ms
+  // zwanzig, 25 ms 35, 15 ms 67 (66 Sekunden).
+  //
+  // Eine Obergrenze hat das Tempo nicht (seit dem 1. Dezember 2026): Zum
+  // Anstieg von V0 gegen V_MAX, der den Anfang trägt, kommt ein zweiter, der
+  // erst langsam anläuft und dann ungebremst weiter steigt (V_STEIG Einheiten
+  // je Sekunde mehr auf jeden Meter, nach V_KNIE Metern zur Hälfte da). So
+  // wird die Kehre irgendwann so gut wie unmöglich: nach 2 km gut 30 ms,
+  // nach 3 km 25, nach 5 km knapp 20 – und es geht immer weiter hinunter.
   const V0 = 140;
   const V_MAX = 256;
   const V_WEG = 400;               // Meter, nach denen gut sechs Zehntel des Zuwachses da sind
+  const V_STEIG = 0.12;
+  const V_KNIE = 800;
   const HALB0 = 48;
   const HALB_MIN = 27.5;
   const HALB_WEG = 360;
@@ -109,6 +127,39 @@
   const FELS_BREIT1 = 1.7;
   const FELS_GASSE0 = 1;
   const FELS_GASSE1 = 0.75;
+  // Die Tannen: genau zwischen zwei Felsen, auf dem 12., 20., 28. … Stück
+  // (TANNE_JE, TANNE_AB, ab TANNE_ERST). Die ersten zwei Mal steht eine
+  // allein, ganz links oder ganz rechts am Rand – sie verbietet die eine
+  // Seite: Wer an der Kehre davor auf ihrer Seite landet (zu früh oder zu
+  // spät), rennt hinein. Ab dem dritten Mal (TANNE_DOPPEL) stehen meist
+  // zwei auf gleicher Höhe, links und rechts – durch kommt nur, wer genau in
+  // der Mitte läuft. Wie weit eine Tanne von ihrer Seite her in den Grat
+  // ragt: bis rand neben die Mitte (Anteil der halben Breite, am Start und
+  // in der Ferne). Am Grat gilt das Stück wie überall; gewürfelt sind nur
+  // Seite, einzeln oder zu zweit und wo im Stück sie steht.
+  const TANNE_JE = 8;
+  const TANNE_AB = 4;
+  const TANNE_ERST = 12;
+  const TANNE_DOPPEL = 28;
+  const TANNE_RAND0 = 0.5;         // eine allein: so nah an der Mitte, auf ihrer Seite
+  const TANNE_RAND1 = 0.35;
+  const TANNE_GASSE0 = 0.62;       // zu zweit: so weit von der Mitte bis zu jeder
+  const TANNE_GASSE1 = 0.5;
+  // Der Nebel: Bänke, die aus dem Nebelmeer über den Grat ziehen. Wer in
+  // einer läuft, sieht den Grat nur noch NEBEL_SICHT Sekunden voraus klar
+  // (bei seinem Tempo) – dahinter verschwimmt er und ist bei knapp dem
+  // Doppelten weg. Felstürme und Tannen ragen aus dem Nebel: Sie sieht man
+  // doppelt so weit, als dunkle Umrisse. Die erste Bank kommt nach
+  // NEBEL_ERST Metern und ist kurz; danach werden sie länger (NEBEL_LANG, in
+  // Sekunden Lauf) und die Pausen dazwischen kürzer (NEBEL_PAUSE).
+  const NEBEL_ERST = 170;
+  const NEBEL_LANG0 = 2;
+  const NEBEL_LANG1 = 7.5;
+  const NEBEL_PAUSE0 = 11;
+  const NEBEL_PAUSE1 = 4.5;
+  const NEBEL_SICHT0 = 1.6;
+  const NEBEL_SICHT1 = 1.15;
+  const NEBEL_RAMPE = 0.6;         // so viele Sekunden Lauf wird eine Bank dichter, an beiden Enden
   // «Perfekt»: nach der Kehre höchstens so weit neben der Mitte (Anteil der
   // halben Breite, mindestens PERFEKT_MIN Einheiten).
   const PERFEKT = 0.22;
@@ -149,7 +200,10 @@
   const lerp = (a, b, k) => a + (b - a) * k;
   const glatt = (k) => { const t = clamp(k, 0, 1); return t * t * (3 - 2 * t); };
   const meterBei = (z) => Math.max(0, z / METER);
-  const tempoBei = (z) => V0 + (V_MAX - V0) * (1 - Math.exp(-meterBei(z) / V_WEG));
+  const tempoBei = (z) => {
+    const m = meterBei(z);
+    return V0 + (V_MAX - V0) * (1 - Math.exp(-m / V_WEG)) + (V_STEIG * m * m) / (m + V_KNIE);
+  };
   const halbBei = (z) => HALB_MIN + (HALB0 - HALB_MIN) * Math.exp(-meterBei(z) / HALB_WEG);
   const schwereBei = (z) => 1 - Math.exp(-meterBei(z) / SCHWER_WEG);
   const perfektBei = (z) => Math.max(PERFEKT_MIN, halbBei(z) * PERFEKT);
@@ -286,6 +340,9 @@
     sprung: 0,            // der kleine Satz bei einer Kehre, klingt ab
     ersteScheibe: 0,      // die hinterste Scheibe, die noch im Bild ist
     kreuzBei: 0,          // an welcher Station das Gipfelkreuz steht
+    nebel: [],            // die Nebelbänke (nebelBis)
+    nebelSaat: 0,
+    nebelNr: 0,
     blickFest: null,      // nur für die Vorführung: die Kamera festhalten
     P: ZEITEN[0],
   };
@@ -367,6 +424,7 @@
   // Das wievielte Stück an der Kehre nr beginnt: das Startstück ist das erste.
   const stueckNr = (nr) => nr + 1;
   const mitFels = (nr) => stueckNr(nr) % FELS_JE === 0;
+  const mitTanne = (nr) => stueckNr(nr) >= TANNE_ERST && stueckNr(nr) % TANNE_JE === TANNE_AB;
 
   function laengeFuer(z, nr) {
     const k = schwereBei(z);
@@ -492,14 +550,69 @@
     k.fels = { seite, z0: mitte - lang / 2, z1: mitte + lang / 2, rand: gasse - breit, breit, saat: zufall.zahl(), teile: null };
   }
 
+  /*
+   * Die Tannen auf einem Stück: eine am linken oder rechten Rand, oder zwei
+   * auf gleicher Höhe, je eine an jedem Rand. Jede ragt von ihrer Seite her
+   * bis rand neben die Mitte (waagrecht, von der Mitte des Stücks aus) –
+   * wer dort weiter zu ihr hin läuft, rennt hinein. In der Länge stehen sie
+   * von z0 bis z1, so weit von beiden Kehren, dass auch die späteste Kehre
+   * davor und die früheste danach vor bzw. hinter ihnen liegt. Alle vier
+   * Zahlen werden auf einmal gezogen.
+   */
+  function tanneFuer(k) {
+    const h = halbBei(k.z);
+    const s = schwereBei(k.z);
+    const zSeite = zufall.zahl();
+    const zWo = zufall.zahl();
+    const zZwei = zufall.zahl();
+    const saat = zufall.zahl();
+    const nr = stueckNr(k.nr);
+    const doppel = nr === TANNE_DOPPEL || (nr > TANNE_DOPPEL && zZwei < lerp(0.5, 0.75, s));
+    // Die Krone ist breit, aber nur ihr innerer Rand zählt (rand): Sie steht
+    // nach aussen über den Grat hinaus. In der Länge zählt ein Stück um den
+    // Stamm (rz).
+    const R = clamp(0.62 * h, 15, 28);
+    const rz = clamp(0.5 * R, 8, 12);
+    const rand = h * (doppel ? lerp(TANNE_GASSE0, TANNE_GASSE1, s) : lerp(TANNE_RAND0, TANNE_RAND1, s));
+    const lo = k.z + h / 2 + rz + 10;
+    const hi = k.z + k.L - h / 2 - rz - 10;
+    const mitte = lo < hi ? lerp(lo, hi, lerp(0.3, 0.7, zWo)) : k.z + k.L / 2;
+    const seiten = doppel ? [-1, 1] : [zSeite < 0.5 ? -1 : 1];
+    const baeume = seiten.map((seite, i) => ({
+      seite,
+      u: seite * (rand + R * 0.9),
+      R: R * (0.94 + 0.12 * hash01(saat * 31.7 + i)),
+      H: R * lerp(4.2, 5.2, hash01(saat * 17.3 + i * 5.1)),
+      saat: hash01(saat * 7.7 + i * 2.9),
+    }));
+    k.tanne = { z0: mitte - rz, z1: mitte + rz, mitte, rand, doppel, baeume };
+  }
+
+  // Steht auf dem Stück k etwas im Weg dessen, der zwischen za und zb (in
+  // einem Rechenschritt) so weit neben der Mitte läuft? «fels», «tanne» oder
+  // nichts. Die Tannen sind schmal: Gezählt wird, ob der Schritt sie
+  // überstreicht, nicht nur, wo er endet – so rennt auch bei hohem Tempo
+  // keiner durch sie hindurch.
+  function hindernisBei(k, za, zb, daneben, luft = GNADE) {
+    if (imFels(k, zb, daneben, luft)) return "fels";
+    const t = k.tanne;
+    if (t && zb >= t.z0 && za <= t.z1) {
+      for (let i = 0; i < t.baeume.length; i += 1) {
+        if (daneben * t.baeume[i].seite > t.rand + luft) return "tanne";
+      }
+    }
+    return null;
+  }
+
   function naechsteKehre() {
     const k = state.kehren;
     const a = k[k.length - 1];
     const davor = k.length > 1 ? k[k.length - 2] : null;
-    const neu = { z: a.z + a.L, x: a.x + a.s * a.L, s: -a.s, L: 0, nr: k.length, hw: 0, ziel: 0, fels: null };
+    const neu = { z: a.z + a.L, x: a.x + a.s * a.L, s: -a.s, L: 0, nr: k.length, hw: 0, ziel: 0, fels: null, tanne: null };
     neu.hw = halbBei(neu.z);
     neu.L = laengeFuer(neu.z, neu.nr);
     if (mitFels(neu.nr)) felsFuer(neu);
+    if (mitTanne(neu.nr)) tanneFuer(neu);
     // Das Stück von a bis hierher bekommt seine Stationen. Ein Stück mit Fels
     // ist breit von seiner Kehre bis zur nächsten, beide eingeschlossen:
     // Das Stück davor weitet sich auf seinem letzten Teil, das danach
@@ -563,16 +676,132 @@
     state.stat = 0;
     // Die Seite des ersten Stücks gehört zum Kurs.
     const s0 = zufall.zahl() < 0.5 ? -1 : 1;
+    // Der Nebel hängt an einer eigenen Zahl: Wo seine Bänke liegen, folgt
+    // daraus (nebelBis) – er ist nur Bild und zieht sonst nichts aus dem
+    // Zufall des Grats.
+    state.nebelSaat = zufall.zahl();
+    state.nebel = [];
+    state.nebelNr = 0;
     // Das erste Stück läuft durch den Start (0, 0).
-    state.kehren.push({ z: -VORLAUF, x: -s0 * VORLAUF, s: s0, L: VORLAUF + ERSTE, nr: 0, hw: HALB0, ziel: 0, fels: null });
+    state.kehren.push({ z: -VORLAUF, x: -s0 * VORLAUF, s: s0, L: VORLAUF + ERSTE, nr: 0, hw: HALB0, ziel: 0, fels: null, tanne: null });
     kehrenBis(SICHT);
   }
 
   // Der Grat als Text – für die Prüfung, dass in einem Turnier alle
-  // denselben bekommen.
+  // denselben bekommen: Kehren, Felsen (L/R), Tannen (l/r, zu zweit «lr»)
+  // und die Nebelbänke bis dorthin.
   function kursText(n = 12) {
     while (state.kehren.length <= n) naechsteKehre();
-    return state.kehren.slice(0, n + 1).map((k) => `${Math.round(k.z)}/${Math.round(k.x)}${k.fels ? (k.fels.seite < 0 ? "L" : "R") : ""}`).join(" ");
+    const bis = state.kehren[n].z;
+    nebelBis(bis);
+    const kehren = state.kehren.slice(0, n + 1).map((k) => {
+      const fels = k.fels ? (k.fels.seite < 0 ? "L" : "R") : "";
+      const tanne = k.tanne ? k.tanne.baeume.map((b) => (b.seite < 0 ? "l" : "r")).join("") : "";
+      return `${Math.round(k.z)}/${Math.round(k.x)}${fels}${tanne}`;
+    });
+    const nebel = state.nebel.filter((n0) => n0.von < bis).map((n0) => `N${Math.round(n0.von)}-${Math.round(n0.bis)}`);
+    return [...kehren, ...nebel].join(" ");
+  }
+
+  // ---------------------------------------------------------------------------
+  // Der Nebel
+  // ---------------------------------------------------------------------------
+  /*
+   * Die Bänke liegen auf der Strecke, von von bis bis (z), und werden an
+   * beiden Enden über rampe dichter. Gesteckt werden sie nach Bedarf, eine
+   * nach der anderen, aus state.nebelSaat – im Turnier und beim Zuschauen
+   * also dieselben. Die Längen sind Sekunden Lauf beim Tempo dort.
+   */
+  function nebelBis(z) {
+    const liste = state.nebel;
+    while (!liste.length || liste[liste.length - 1].von < z) {
+      const i = liste.length;
+      const zuf = (c) => hash01(state.nebelSaat * 7919.3 + i * 13.71 + c * 3.17);
+      let von;
+      if (!i) von = (NEBEL_ERST + 30 * zuf(1)) * METER;
+      else {
+        const vor = liste[i - 1];
+        von = vor.bis + lerp(NEBEL_PAUSE0, NEBEL_PAUSE1, schwereBei(vor.bis)) * (0.8 + 0.4 * zuf(1)) * tempoBei(vor.bis);
+      }
+      const v = tempoBei(von);
+      const lang = (i ? lerp(NEBEL_LANG0, NEBEL_LANG1, schwereBei(von)) * (0.8 + 0.4 * zuf(2)) : NEBEL_LANG0) * v;
+      liste.push({ von, bis: von + lang, rampe: Math.min(lang * 0.35, NEBEL_RAMPE * v) });
+    }
+  }
+
+  // Wie dicht der Nebel hier ist: 0 klar, 1 mitten in einer Bank.
+  function dichteBei(z) {
+    nebelBis(z);
+    const l = state.nebel;
+    let i = clamp(state.nebelNr, 0, l.length - 1);
+    while (i > 0 && l[i].von > z) i -= 1;
+    while (i < l.length - 1 && l[i + 1].von <= z) i += 1;
+    state.nebelNr = i;
+    const n = l[i];
+    if (z <= n.von || z >= n.bis) return 0;
+    return glatt(Math.min(z - n.von, n.bis - z) / n.rampe);
+  }
+
+  // Wie viel Nebel zwischen dem Steinbock und jeder Stelle voraus liegt –
+  // einmal je Bild, in Schritten von NEBEL_SCHRITT, dazwischen gerade.
+  // sicht: so weit (in Einheiten) sieht man in einer Bank klar.
+  const NEBEL_SCHRITT = 40;
+  const nebelBild = { z0: 0, n: 0, tau: new Float64Array(160), sicht: 1, leer: true, farbe: [255, 255, 255] };
+  function nebelMessen(P) {
+    const b = state.bock;
+    const z0 = b.z;
+    const v = tempoBei(z0);
+    nebelBild.z0 = z0;
+    nebelBild.sicht = lerp(NEBEL_SICHT0, NEBEL_SICHT1, schwereBei(z0)) * v;
+    nebelBild.farbe = mix3(mix3(P.wolkeFern, P.wolkeRand, 0.45), P.dunst, 0.3);
+    const weit = cam.z + SICHT + 400 - z0;
+    const n = Math.min(nebelBild.tau.length - 1, Math.ceil(weit / NEBEL_SCHRITT) + 1);
+    nebelBild.n = n;
+    let tau = 0;
+    let vorher = dichteBei(z0);
+    nebelBild.tau[0] = 0;
+    for (let i = 1; i <= n; i += 1) {
+      const d = dichteBei(z0 + i * NEBEL_SCHRITT);
+      tau += ((vorher + d) / 2) * NEBEL_SCHRITT;
+      vorher = d;
+      nebelBild.tau[i] = tau;
+    }
+    nebelBild.leer = tau <= 0;
+    return nebelBild;
+  }
+
+  function tauBei(z) {
+    if (nebelBild.leer) return 0;
+    const u = (z - nebelBild.z0) / NEBEL_SCHRITT;
+    if (u <= 0) return 0;
+    if (u >= nebelBild.n) return nebelBild.tau[nebelBild.n];
+    const i = Math.floor(u);
+    return lerp(nebelBild.tau[i], nebelBild.tau[i + 1], u - i);
+  }
+
+  // Wie sehr eine Stelle im Nebel verschwindet: 0 klar, 1 weg. Der Grat bis
+  // sicht klar, bei 1,8 · sicht weg; was hoch aufragt (Fels, Tannen),
+  // doppelt so weit.
+  const nebelAus = (tau) => (tau <= nebelBild.sicht ? 0 : glatt((tau - nebelBild.sicht) / (0.8 * nebelBild.sicht)));
+  const nebelPfad = (z) => (nebelBild.leer ? 0 : nebelAus(tauBei(z)));
+  const nebelDing = (z) => (nebelBild.leer ? 0 : nebelAus(tauBei(z) * 0.5));
+
+  // Die Farben des Hintergrunds (Himmel, Ketten, Nebelmeer), so weit im
+  // Nebel: alles zur Farbe des Nebels hin, Sonne, Mond, Sterne verblassen.
+  function vernebelt(P, k) {
+    if (k <= 0.004) return P;
+    const farbe = nebelBild.farbe;
+    const zu = (a, schluessel) => {
+      if (typeof a === "number") return schluessel === "kraft" || schluessel === "sterne" || schluessel === "polar" ? 0 : a;
+      if (Array.isArray(a)) {
+        if (schluessel === "licht") return a;
+        return a.length === 3 && typeof a[0] === "number" ? farbe : a.map((x) => zu(x, schluessel));
+      }
+      const raus = {};
+      for (const s of Object.keys(a)) raus[s] = zu(a[s], s);
+      return raus;
+    };
+    return { ...mische(P, zu(P, ""), k), nebelK: k };
   }
 
   // ---------------------------------------------------------------------------
@@ -800,7 +1029,7 @@
   // Ein paar Bergdohlen, die vor dem Himmel kreisen: zwei geschwungene
   // Flügel, mehr nicht. Nachts schlafen sie.
   function zeichneDohlen(P, S) {
-    const tag = 1 - P.polar;
+    const tag = (1 - P.polar) * (1 - (P.nebelK || 0));
     if (tag < 0.05 || cam.hy < 30) return;
     const W = view.cssW;
     const hy = cam.hy;
@@ -980,15 +1209,19 @@
   const bausch = { x: new Float64Array(64), y: new Float64Array(64), r: new Float64Array(64) };
   const umrissX = new Float64Array(700);
   const umrissY = new Float64Array(700);
-  function zeichneReihe(r, P) {
+  function zeichneReihe(r, P, nf = 0) {
     const W = view.cssW;
     const t = clamp((r.cz - 320) / 3000, 0, 1) ** 0.7;
     // Jede Reihe eine Spur heller oder dunkler als ihre Nachbarn: So lesen
     // sich die Bäusche als Körper, nicht als Linien.
     const ton = 1 + (hash01(r.k * 2.3) - 0.5) * 0.07;
     const grund = mix3(P.wolkeNah, P.wolkeFern, t);
-    const koerper = [grund[0] * ton, grund[1] * ton, grund[2] * ton];
-    const rand = mix3(koerper, P.wolkeRand, 0.12 + 0.62 * t);
+    let koerper = [grund[0] * ton, grund[1] * ton, grund[2] * ton];
+    let rand = mix3(koerper, P.wolkeRand, 0.12 + 0.62 * t);
+    if (nf > 0) {
+      koerper = mix3(koerper, nebelBild.farbe, nf);
+      rand = mix3(rand, nebelBild.farbe, nf);
+    }
     const zug = ruhig() ? 0 : state.zeit * (5 + hash01(r.k * 7.7) * 7) * (r.k % 2 ? 1 : -1);
     const halb = W / 2 / r.kk + BAUSCH;
     const m0 = Math.floor((cam.x - halb - zug) / BAUSCH);
@@ -1097,7 +1330,7 @@
     g.fill();
   }
 
-  function zeichneScheibe(sl, P) {
+  function zeichneScheibe(sl, P, nf = 0) {
     const nah = sl.nah;
     const fern = sl.fern;
     stationProj(nah);
@@ -1117,6 +1350,7 @@
         const hell = clamp(wl * f.ll + wr * f.lr + wo * f.lo, 0, 1) ** 0.8;
         let farbe = mix3(mix3(P.felsSchatten, P.felsLicht, hell), mix3(P.schneeSchatten, P.schneeLicht, hell), 0.3);
         farbe = mix3(mix3(farbe, nebelFarbe, 0.25), P.dunst, dunst);
+        if (nf > 0) farbe = mix3(farbe, nebelBild.farbe, nf);
         viereck(e[0], e[1], e[2], e[3], rgb(farbe));
       }
     }
@@ -1131,6 +1365,7 @@
       farbe = [farbe[0] * ton, farbe[1] * ton, farbe[2] * ton];
       farbe = mix3(farbe, nebelFarbe, nebelBei(f.my));
       farbe = mix3(farbe, P.dunst, dunstBei((f.a.cz + f.b.cz + f.c.cz) / 3));
+      if (nf > 0) farbe = mix3(farbe, nebelBild.farbe, nf);
       flaecheMalen(f.a, f.b, f.c, rgb(farbe));
     }
     // Oben der Grat selbst: Schnee, zur Sonne hin hell, auf der anderen
@@ -1140,13 +1375,14 @@
     const ton = 1 + sl.v * 0.025;
     const seite = (k) => {
       const c = mix3(P.pfadSchatten, P.pfadLicht, k);
-      return rgb(mix3([c[0] * ton, c[1] * ton, c[2] * ton], P.dunst, dunst));
+      const farbe = mix3([c[0] * ton, c[1] * ton, c[2] * ton], P.dunst, dunst);
+      return rgb(nf > 0 ? mix3(farbe, nebelBild.farbe, nf) : farbe);
     };
     viereck(nah.L[0], nah.M, fern.M, fern.L[0], seite(clamp(1 - wr * 0.6, 0, 1)));
     viereck(nah.M, nah.R[0], fern.R[0], fern.M, seite(clamp(1 - wl * 0.6, 0, 1)));
     // Die Kanten: Sie sagen, wo der Grat aufhört.
     g.lineWidth = clamp(1.6 * cam.F / nah.M.cz, 0.6, 2.4);
-    g.strokeStyle = rgba(mix3(P.kante, P.dunst, dunst), 0.8);
+    g.strokeStyle = rgba(mix3(mix3(P.kante, P.dunst, dunst), nebelBild.farbe, nf), 0.8 * (1 - nf * 0.6));
     g.beginPath();
     g.moveTo(nah.L[0].sx, nah.L[0].sy);
     g.lineTo(fern.L[0].sx, fern.L[0].sy);
@@ -1157,13 +1393,13 @@
 
   // Eine alte Fährte in der Mitte des Grats (am Fels: in der Gasse): Wer ihr
   // folgt, läuft richtig.
-  function zeichneFaehrte(sl, P) {
+  function zeichneFaehrte(sl, P, nf = 0) {
     const nah = sl.nah;
-    if (nah.M.cz > 1500 || nah.M.cz < 30) return;
+    if (nah.M.cz > 1500 || nah.M.cz < 30 || nf > 0.95) return;
     const fern = sl.fern;
     const lang = fern.z - nah.z;
     const n = Math.max(1, Math.round(lang / 30));
-    g.fillStyle = rgba(P.kante, 0.3 * (1 - nah.M.cz / 1500));
+    g.fillStyle = rgba(P.kante, 0.3 * (1 - nah.M.cz / 1500) * (1 - nf));
     g.beginPath();
     for (let i = 0; i < n; i += 1) {
       const u = (i + 0.5) / n;
@@ -1244,7 +1480,7 @@
     f.teile = { punkte, flaechen, fuss: ringe[0], achse };
   }
 
-  function zeichneFels(k, P) {
+  function zeichneFels(k, P, nf = 0) {
     const f = k.fels;
     if (!f.teile) felsBauen(k);
     const t = f.teile;
@@ -1255,7 +1491,7 @@
     const [wl, wr, wo] = P.licht;
     const dunst = dunstBei(t.achse.cz);
     // Der Schatten am Fuss: der Umriss, eine Spur grösser.
-    g.fillStyle = rgba(mix3(P.kante, P.dunst, dunst), 0.3);
+    g.fillStyle = rgba(mix3(P.kante, P.dunst, dunst), 0.3 * (1 - nf));
     g.beginPath();
     t.fuss.forEach((p, i) => {
       const x = t.achse.sx + (p.sx - t.achse.sx) * 1.14;
@@ -1279,13 +1515,118 @@
       let farbe = fl.schnee ? mix3(P.schneeSchatten, P.schneeLicht, hell) : mix3(mix3(P.felsSchatten, P.felsLicht, hell), P.felsSchatten, 0.3);
       const ton = 1 + fl.v * (fl.schnee ? 0.035 : 0.1);
       farbe = mix3([farbe[0] * ton, farbe[1] * ton, farbe[2] * ton], P.dunst, dunst);
+      if (nf > 0) farbe = mix3(farbe, nebelBild.farbe, nf);
       flaecheMalen(fl.a, fl.b, fl.c, rgb(farbe));
+    }
+  }
+
+  /*
+   * Die Tannen: jede wie ein Bild auf den Grat gestellt – der Fuss im
+   * Schnee, die Spitze dort, wo sie in der Welt wäre; von oben gesehen liegt
+   * sie so verkürzt da wie alles andere. Fünf Stockwerke Äste mit hängenden
+   * Spitzen, Schnee auf jedem, die Seite zur Sonne heller. Wer hineinrennt,
+   * schüttelt sie (geschuettelt).
+   */
+  const TANNE_STOCK = 5;
+  function zeichneTanne(k, P, nf = 0) {
+    const t = k.tanne;
+    if (nf > 0.985) return;
+    const [wl, wr] = P.licht;
+    const sonne = wr > wl ? 1 : -1;
+    const nadel = mix3([24, 58, 46], P.felsSchatten, 0.38);
+    const nadelHell = mix3([58, 108, 74], P.felsLicht, 0.3);
+    const schnee = mix3(P.schneeSchatten, P.schneeLicht, 0.55);
+    const schneeHell = P.schneeLicht;
+    const schuettel = t.geschuettelt != null && !ruhig() ? Math.max(0, 1 - (state.zeit - t.geschuettelt) / 0.7) : 0;
+    for (let n = 0; n < t.baeume.length; n += 1) {
+      const baum = t.baeume[n];
+      const x = k.x + k.s * (t.mitte - k.z) + baum.u;
+      const p0 = projXYZ(x, KRONE - 1, t.mitte);
+      if (!p0 || p0.cz > SICHT || p0.cz < 30) continue;
+      const fx = p0.sx;
+      const fy = p0.sy;
+      const cz = p0.cz;
+      const p1 = projXYZ(x, KRONE - 1 + baum.H, t.mitte);
+      if (!p1) continue;
+      const ax = p1.sx - fx;
+      const ay = p1.sy - fy;
+      const L = Math.hypot(ax, ay) || 1;
+      const ux = ax / L;
+      const uy = ay / L;
+      // Quer zur Achse, nach rechts im Bild.
+      const qx = -uy;
+      const qy = ux;
+      const s = cam.F / cz;
+      const dunst = dunstBei(cz);
+      const farbe = (c) => {
+        let f = mix3(c, P.dunst, dunst);
+        if (nf > 0) f = mix3(f, nebelBild.farbe, nf);
+        return rgb(f);
+      };
+      const wackel = schuettel * Math.sin(state.zeit * 38 + n) * 0.08;
+      // Ein Punkt der Tanne: quer (in Einheiten der Welt) und hoch (Anteil
+      // der Höhe, entlang der Achse).
+      const pt = (quer, hoch) => {
+        const q = (quer + wackel * hoch * baum.R) * s;
+        return [fx + ux * hoch * L + qx * q, fy + uy * hoch * L + qy * q];
+      };
+      const weg = (punkte) => {
+        g.beginPath();
+        punkte.forEach(([qu, ho], i) => {
+          const [px, py] = pt(qu, ho);
+          if (i === 0) g.moveTo(px, py);
+          else g.lineTo(px, py);
+        });
+        g.closePath();
+        g.fill();
+      };
+      g.globalAlpha = 1 - nf * 0.4;
+      // Der Schatten im Schnee, von der Sonne weg.
+      g.fillStyle = rgba(mix3(P.kante, P.dunst, dunst), 0.28 * (1 - nf));
+      g.beginPath();
+      g.ellipse(fx - sonne * baum.R * 0.55 * s, fy + 1, baum.R * 1.15 * s, baum.R * 0.42 * s, 0, 0, Math.PI * 2);
+      g.fill();
+      // Der Stamm.
+      g.fillStyle = farbe(mix3([62, 42, 34], P.felsSchatten, 0.4));
+      weg([[-0.09 * baum.R, 0], [0.09 * baum.R, 0], [0.07 * baum.R, 0.16], [-0.07 * baum.R, 0.16]]);
+      // Die Stockwerke, von unten nach oben.
+      for (let i = 0; i < TANNE_STOCK; i += 1) {
+        const hb = 0.1 + i * 0.165;
+        const ht = i === TANNE_STOCK - 1 ? 1 : Math.min(1, hb + 0.34);
+        const w = baum.R * (1 - i * 0.18) * (0.95 + 0.1 * hash01(baum.saat * 11 + i));
+        const d = 0.055;
+        // Die untere Kante mit hängenden Spitzen, von rechts nach links.
+        const unten = [[w, hb], [0.78 * w, hb + d], [0.6 * w, hb - 0.012], [0.38 * w, hb + d * 0.9], [0.18 * w, hb - 0.006], [0, hb + d * 0.8],
+          [-0.18 * w, hb - 0.006], [-0.38 * w, hb + d * 0.9], [-0.6 * w, hb - 0.012], [-0.78 * w, hb + d], [-w, hb]];
+        g.fillStyle = farbe(nadel);
+        weg([[0, ht], ...unten]);
+        // Die Seite zur Sonne.
+        g.fillStyle = farbe(nadelHell);
+        const halb = unten.filter(([qu]) => qu * sonne >= 0);
+        weg([[0, ht], ...(sonne > 0 ? halb : halb.reverse())]);
+        // Schnee auf den Ästen: ein Band von der Spitze des Stockwerks bis
+        // knapp unter seine Mitte, unten gewellt.
+        const hs = hb + (ht - hb) * 0.42;
+        const ws = w * 0.6;
+        g.fillStyle = farbe(schnee);
+        weg([[0, ht], [ws, hs], [0.62 * ws, hs + 0.035], [0.2 * ws, hs - 0.01], [-0.3 * ws, hs + 0.04], [-0.7 * ws, hs + 0.005], [-ws, hs]]);
+        g.fillStyle = farbe(schneeHell);
+        weg([[0, ht], [sonne * ws, hs], [sonne * 0.62 * ws, hs + 0.035], [sonne * 0.2 * ws, hs - 0.01], [0, hs + 0.02]]);
+      }
+      g.globalAlpha = 1;
     }
   }
 
   // Was auf dem Grat steht: das Gipfelkreuz am Start, eine Fahne an jeder
   // zehnten Kehre, da und dort ein Steinmann.
-  function zeichneZeichen(st, P) {
+  function zeichneZeichen(st, P, nf = 0) {
+    if (nf > 0.95) return;
+    g.globalAlpha = 1 - nf;
+    zeichneZeichenKlar(st, P);
+    g.globalAlpha = 1;
+  }
+
+  function zeichneZeichenKlar(st, P) {
     if (st.i === state.kreuzBei) zeichneKreuz(st, P);
     if (st.kehre < 1) return;
     const k = state.kehren[st.kehre];
@@ -1672,7 +2013,11 @@
       const sy = p.sy;
       const s = cam.F / p.cz;
       const r = (o.c & 1) ? 1 : -1;
-      zeichneBock(sx, sy, s * 1.12, r, state.zeit * 13 + o.a * 0.05, { geist: o.farbe, alpha: 0.55 * o.blass, steig: steigBei(o.a, o.b, 1) });
+      // Im Nebel verschwinden auch die Gegner voraus – sie verrieten sonst
+      // den Grat.
+      const sicht = 1 - nebelPfad(o.b);
+      if (sicht < 0.02) return;
+      zeichneBock(sx, sy, s * 1.12, r, state.zeit * 13 + o.a * 0.05, { geist: o.farbe, alpha: 0.55 * o.blass * sicht, steig: steigBei(o.a, o.b, 1) });
       const dz = o.b - state.bock.z;
       namen.push({ ...o, sx, sy: sy - 52 * s, weit: `${dz > 0 ? "+" : ""}${Math.round(dz / METER)} m` });
     });
@@ -1772,7 +2117,9 @@
     const tempo = state.schritt === "lauf" ? tempoBei(state.bock.z) : 20;
     const lauf = state.zeit * (0.4 + tempo / 400);
     const bild = fetzen();
-    g.globalAlpha = 0.1 + 0.1 * P.sterne;
+    // In einer Nebelbank ziehen sie dichter vorbei.
+    const dicht = nebelBild.leer ? 0 : dichteBei(state.bock.z);
+    g.globalAlpha = 0.1 + 0.1 * P.sterne + 0.3 * dicht;
     for (let i = 0; i < 3; i += 1) {
       const dauer = 5 + hash01(i * 3.3) * 4;
       const t = lauf + hash01(i * 8.1) * dauer;
@@ -1792,13 +2139,18 @@
     const wackel = ruhig() ? 0 : Math.sin(state.zeit * 64) * 4 * state.stoss;
     g.setTransform(view.dpr, 0, 0, view.dpr, 0, wackel * view.dpr);
     g.globalAlpha = 1;
-    zeichneHimmel(P);
-    zeichneFerne(P);
+    // Der Nebel: wie viel davon bis zu jeder Stelle voraus liegt. Was ganz
+    // dahinter liegt (Himmel, Ketten, das Meer am Horizont), bekommt seine
+    // Farbe – kein Schleier über dem Bild, nur andere Farben.
+    nebelMessen(P);
+    const hinten = nebelBild.leer ? P : vernebelt(P, nebelPfad(cam.z + SICHT));
+    zeichneHimmel(hinten);
+    zeichneFerne(hinten);
     // Von hinten nach vorn: die Reihen des Nebelmeers und die Scheiben des
     // Grats, nach ihrer Tiefe gemischt.
     const wolken = reihen();
     const ersteDeckend = wolken.find((r) => r.alpha >= 1);
-    zeichneMeer(P, ersteDeckend ? ersteDeckend.sy + BAUSCH * 0.5 * ersteDeckend.kk + 6 : view.cssH);
+    zeichneMeer(hinten, ersteDeckend ? ersteDeckend.sy + BAUSCH * 0.5 * ersteDeckend.kk + 6 : view.cssH);
     const sl = state.scheiben;
     let erste = state.ersteScheibe;
     while (erste < sl.length - 1 && sl[erste].fern.z < cam.z - 40) erste += 1;
@@ -1814,26 +2166,37 @@
     for (let i = letzte; i >= erste; i -= 1) {
       const scheibe = sl[i];
       while (w < wolken.length && wolken[w].z >= scheibe.nah.z) {
-        zeichneReihe(wolken[w], P);
+        zeichneReihe(wolken[w], P, nebelPfad(wolken[w].z));
         w += 1;
       }
       if (sturz && sturz.hinten && sturz.scheibe === i) zeichneFigur(P);
-      zeichneScheibe(scheibe, P);
-      zeichneFaehrte(scheibe, P);
-      zeichneZeichen(scheibe.nah, P);
-      // Der Felsturm steht auf der Scheibe, in der er beginnt. Ist der
-      // Steinbock schon an ihm vorbei, steht der Fels vor ihm: erst er.
+      // Was ganz im Nebel liegt, wird gar nicht gemalt – es hätte seine Farbe.
+      const nf = nebelPfad(scheibe.nah.z);
+      if (nf < 0.995) {
+        zeichneScheibe(scheibe, P, nf);
+        zeichneFaehrte(scheibe, P, nf);
+        zeichneZeichen(scheibe.nah, P, nf);
+      }
+      // Felsturm und Tannen stehen auf der Scheibe, in der sie beginnen. Ist
+      // der Steinbock schon an ihnen vorbei, stehen sie vor ihm: erst er.
       const k = state.kehren[scheibe.nah.seg];
       if (k && k.fels && scheibe.nah.z <= k.fels.z0 && k.fels.z0 < scheibe.fern.z) {
         if (figurOffen && state.bock.z > k.fels.z1) {
           zeichneFigur(P);
           figurOffen = false;
         }
-        zeichneFels(k, P);
+        zeichneFels(k, P, nebelDing(k.fels.z0));
+      }
+      if (k && k.tanne && scheibe.nah.z <= k.tanne.z0 && k.tanne.z0 < scheibe.fern.z) {
+        if (figurOffen && state.bock.z > k.tanne.z1) {
+          zeichneFigur(P);
+          figurOffen = false;
+        }
+        zeichneTanne(k, P, nebelDing(k.tanne.mitte));
       }
     }
     while (w < wolken.length) {
-      zeichneReihe(wolken[w], P);
+      zeichneReihe(wolken[w], P, nebelPfad(wolken[w].z));
       w += 1;
     }
 
@@ -1879,6 +2242,7 @@
     for (let i = 0; i < n && state.schritt === "lauf"; i += 1) {
       const v = tempoBei(b.z);
       const dz = v * h;
+      const za = b.z;
       b.z += dz;
       b.x += b.r * dz;
       state.galopp += (dz * 1.4142 / 62) * Math.PI * 2;
@@ -1889,8 +2253,9 @@
         sturz(Math.sign(daneben) || b.r);
         return;
       }
-      if (imFels(a, b.z, daneben)) {
-        prall();
+      const im = hindernisBei(a, za, b.z, daneben);
+      if (im) {
+        prall(false, im);
         return;
       }
       if (v > state.spitze) state.spitze = v;
@@ -1971,20 +2336,34 @@
     stepTimer = window.setTimeout(finish, ruhig() ? 500 : STURZ_MS);
   }
 
-  // In den Fels gerannt: Er prallt zurück, überschlägt sich und bleibt im
-  // Schnee liegen.
-  function prall(nurBild = false) {
+  // In den Fels (oder eine Tanne) gerannt: Er prallt zurück, überschlägt
+  // sich und bleibt im Schnee liegen. Aus der Tanne rieselt der Schnee.
+  // Das Tempo des Rückpralls ist gedeckelt – sonst flöge er bei hohem Tempo
+  // aus dem Bild.
+  function prall(nurBild = false, woran = "fels") {
     if (state.schritt === "sturz") return;
     const b = state.bock;
-    const v = tempoBei(b.z);
+    const v = Math.min(tempoBei(b.z), 360);
     const dreh = -b.r * (7 + Math.random() * 3);
     state.schritt = "sturz";
-    state.sturz = { art: "prall", seite: b.r, vx: -b.r * v * 0.3, vy: 150, vz: -v * 0.3, dreh: 0, drehV: dreh, ruhe: 0, liegt: false, hinten: false, scheibe: 0, zeit: 0 };
+    state.sturz = { art: "prall", an: woran, seite: b.r, vx: -b.r * v * 0.3, vy: 150, vz: -v * 0.3, dreh: 0, drehV: dreh, ruhe: 0, liegt: false, hinten: false, scheibe: 0, zeit: 0 };
     state.stoss = 1;
     klangAus();
     klang()?.ton?.("gratwanderung.sturz");
     kids()?.vibrate?.([30, 40, 60]);
     staub(b.x + b.r * 8, b.z + 8, 16, 1.2);
+    if (woran === "tanne") {
+      const t = state.kehren[state.seg]?.tanne;
+      const a = state.kehren[state.seg];
+      if (t && a) {
+        t.baeume.forEach((baum) => {
+          if ((b.x - (a.x + a.s * (b.z - a.z))) * baum.seite <= 0) return;
+          const x = a.x + a.s * (t.mitte - a.z) + baum.u;
+          for (let i = 0; i < 3; i += 1) staub(x + (Math.random() - 0.5) * baum.R, t.mitte, 8, 0.8);
+        });
+        t.geschuettelt = state.zeit;
+      }
+    }
     if (nurBild || state.phase === "zuschauen") return;
     stepTimer = window.setTimeout(finish, ruhig() ? 500 : STURZ_MS);
   }
@@ -2090,15 +2469,20 @@
       // gerannt: dort, wo er am weitesten kam.
       const zurueck = !erst && s.b < schau.weitZ - (zuschauer.live ? 3 : 1.5);
       if (zurueck) {
-        const f = state.kehren[segBei(schau.weitZ)].fels;
-        if (f && schau.weitZ >= f.z0 - 12 && schau.weitZ <= f.z1 + 2) {
+        const kw = state.kehren[segBei(schau.weitZ)];
+        const f = kw.fels;
+        const t = kw.tanne;
+        const amFels = f && schau.weitZ >= f.z0 - 12 && schau.weitZ <= f.z1 + 2;
+        const anTanne = t && schau.weitZ >= t.z0 - 12 && schau.weitZ <= t.z1 + 2;
+        if (amFels || anTanne) {
           b.x = schau.weitX;
           b.z = schau.weitZ;
           state.seg = segBei(b.z);
-          prall(true);
+          prall(true, amFels ? "fels" : "tanne");
         }
       }
       if (state.schritt === "lauf") {
+        const za = b.z;
         b.x = s.a;
         b.z = s.b;
         b.y = 0;
@@ -2107,10 +2491,11 @@
         state.seg = segBei(b.z);
         const a = state.kehren[state.seg];
         const daneben = b.x - (a.x + a.s * (b.z - a.z));
+        const im = erst ? null : hindernisBei(a, Math.min(za, b.z), b.z, daneben, GNADE + SCHAU_RUNDUNG);
         if (!erst && Math.abs(daneben) > randBei(b.z) + GNADE + SCHAU_RUNDUNG) {
           sturz(Math.sign(daneben) || b.r, true);
-        } else if (!erst && imFels(a, b.z, daneben, GNADE + SCHAU_RUNDUNG)) {
-          prall(true);
+        } else if (im) {
+          prall(true, im);
         } else if (r !== b.r) {
           b.r = r;
           // Ein Richtungswechsel – was er brachte, steht in den Punkten
@@ -2141,7 +2526,10 @@
       // Aufgezeichnet ist nur alle paar Bilder ein Ort: Der letzte liegt
       // bis zu einer Viertelsekunde vor dem Fels, in den er gerannt ist.
       const f = state.kehren[state.seg].fels;
-      if (f && daneben * f.seite > f.rand - 6 && b.z <= f.z1 && b.z + tempoBei(b.z) * 0.25 >= f.z0) prall(true);
+      const t = state.kehren[state.seg].tanne;
+      const vorn = b.z + tempoBei(b.z) * 0.25;
+      if (f && daneben * f.seite > f.rand - 6 && b.z <= f.z1 && vorn >= f.z0) prall(true);
+      else if (t && b.z <= t.z1 && vorn >= t.z0 && t.baeume.some((baum) => daneben * baum.seite > t.rand - 6)) prall(true, "tanne");
       else if (Math.abs(daneben) > randBei(b.z) * 0.6) sturz(Math.sign(daneben) || b.r, true);
       else { state.schritt = "start"; klangAus(); }
     }
@@ -2362,10 +2750,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "ridgeRun", fassung: "t2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "ridgeRun", fassung: "t3", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "ridgeRun", host, art: "tempo", fassung: "t2", alle: true, zufall }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "ridgeRun", host, art: "tempo", fassung: "t3", alle: true, zufall }) || null;
   }
 
   startRun();
@@ -2399,5 +2787,7 @@
   window.LernappGratwanderung = {
     METER, ERSTE, V0, V_MAX, HALB0, HALB_MIN, GNADE, state, view, cam,
     takt, tippen, losGehts, physik, kehrenBis, mitteBei, halbBei, randBei, tempoBei, perfektBei, kursText, farbenBei, FELS_JE,
+    TANNE_JE, TANNE_AB, TANNE_ERST, TANNE_DOPPEL, NEBEL_ERST, NEBEL_SICHT0, NEBEL_SICHT1,
+    nebelBis, dichteBei, nebelMessen, nebelPfad, nebelDing, schwereBei,
   };
 })();

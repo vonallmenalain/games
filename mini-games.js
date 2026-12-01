@@ -272,7 +272,7 @@
     mineCart: { fassung: "t1", winkel: true },
     twinRotor: { fassung: "t2", winkel: true },
     // Der Steinbock: a quer, b voraus, c die Richtung.
-    ridgeRun: { fassung: "t2" },
+    ridgeRun: { fassung: "t3" },
     // Der Kaminfeger: a quer (in Zehnteln), b die Höhe, c Haltung und Wand, ab Dezember 2026 darüber
     // der Sturz (mal 8) und wie oft es «Haarscharf!» hiess (mal 32) – kaminfeger.js, ortC.
     chimneySweep: { fassung: "t1" },
