@@ -859,6 +859,17 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     }
     pruefe(`turnier.js, 404.html und die Edge Function rechnen dieselbe Woche wie ISO 8601 (${abweichend.slice(0, 2).join(" · ")})`, abweichend.length === 0);
     pruefe("Eine Woche des Wochencups beginnt Montag 0:00 in Zürich und endet sieben Tage später", montagNull);
+    // Die Startseite liest die Woche, bevor sie ihr zuhört (wochencupStart).
+    // Ohne includeMetadataChanges meldete der Strom danach nie den Server –
+    // die Startseite hing bei «Das Turnier wird geladen …» (Dezember 2026).
+    const cloudJs = lies("cloud.js");
+    const hoeren = cloudJs.slice(cloudJs.indexOf("  function turnierHoeren("), cloudJs.indexOf("  function geaendertAb("));
+    pruefe("Der Strom eines Turniers hört auch auf die Metadaten (sonst meldet er den Server nach einem get() nie)",
+      /const mitMetadaten = \{ includeMetadataChanges: true \}/.test(hoeren)
+      && /ref\.doc\(kennung\)\.onSnapshot\(mitMetadaten,/.test(hoeren)
+      && /geaendertAb\(eintraege, seit\)\.onSnapshot\(mitMetadaten,/.test(hoeren));
+    pruefe("Die Startseite merkt sich die gelesene Woche, bevor sie den Wochencup zeigt (wochencupStart)",
+      /async function wochencupStart[\s\S]*?if \(t\) merkeStand\(w\.id, \{ t \}\);[\s\S]*?turnierSeite\(wirt, \{ id: w\.id, start \}\)/.test(turnierJs));
     pruefe("404.html führt /woche zum Wochencup der laufenden Woche", weiter.includes('if (weg === "woche")') || weiter.includes('else if (weg === "woche") ziel = "/turnier?t=" + wocheJetzt(Date.now());'));
   }
   const TURNIERE_HIER = {
