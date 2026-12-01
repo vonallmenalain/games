@@ -5042,6 +5042,17 @@ Startseite (`heimLink`, die Sitzung merkt sich `arcade.wochenseite`).
 Woche steht – «Wochencup Platz 3», mit «↑2», wenn es aufwärts ging: zuerst
 aus dem, was das Gerät weiss, dann aus der frischen Liste.
 
+**Die Startseite liest die Woche zuerst einmal** (`wochencupStart`: läuft
+einer?) und hört ihr danach zu (`cloud.js`, `turnierHoeren`). Bis zum
+1. Dezember 2026 hing sie dabei bei «Das Turnier wird geladen …»: Der Strom
+übergeht die erste Antwort aus Firestores Speicher und wartet auf den Server
+– und liegt das Turnier schon im Speicher und sagt der Server dasselbe,
+ändert sich nur die Herkunft, was Firestore ohne `includeMetadataChanges`
+gar nicht meldet. Jetzt hört der Strom auch darauf (und gibt nur echte
+Änderungen weiter), und die Startseite merkt sich, was sie gelesen hat, und
+zeigt es sofort. Nachgestellt mit dem echten SDK gegen den Emulator: ohne
+die Einstellung kam nur «aus dem Speicher», mit ihr auch «vom Server».
+
 **Am Montag um 0:00** lädt eine offene Startseite neu – und steht in der
 neuen Woche. Die Turniere einer Woche (die Hinweise unten, «Deine
 Turniere») zeigen nie eine Woche: Sie hat ihren eigenen Platz.

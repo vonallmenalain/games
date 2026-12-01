@@ -2148,6 +2148,9 @@
     let t = gemerkterStand(w.id)?.t || null;
     if (!t) {
       try { t = await (mini()?.mitFrist || ((x) => x))(cloud().turnier(w.id), 5000); } catch { t = null; }
+      // Was eben gelesen ist, steht gleich da (gemerkterStand) – die Seite
+      // wartet nicht, bis der Strom es noch einmal sagt.
+      if (t) merkeStand(w.id, { t });
     }
     if (!t || lage(t) !== "laeuft") return false;
     turnierSeite(wirt, { id: w.id, start });

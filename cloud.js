@@ -2103,6 +2103,15 @@
    * (turnier.js, gemerkterStand). Erst nach der ersten Antwort vom Server
    * gilt auch der Speicher.
    *
+   * Darum hört der Strom auch auf die Metadaten (includeMetadataChanges):
+   * Liegt das Turnier schon im Speicher – die Startseite hat es eben gelesen,
+   * um zu wissen, ob ein Wochencup läuft (turnier.js, wochencupStart) –, und
+   * der Server sagt dasselbe, ändert sich nur «aus dem Speicher» zu «vom
+   * Server». Das meldet Firestore sonst gar nicht, und die Seite wartete auf
+   * eine Antwort, die nie kam («Das Turnier wird geladen …», Dezember 2026).
+   * Danach zählt nur, was sich wirklich ändert: Ein Ereignis, das nur die
+   * Metadaten betrifft, geht nicht weiter.
+   *
    *   beiTurnier(t)        das Turnier – null heisst: gibt es nicht (mehr)
    *   beiEintraegen(liste) alle Einträge
    *   beiFehler(fehler)    der Strom ist abgewiesen worden (Regeln)
@@ -2122,16 +2131,25 @@
     if (!ref || !eintraege || !kennung) throw new Error("Firestore ist nicht bereit.");
     let turnierDa = false;
     let listeDa = false;
+    let turnierZuletzt = "";
+    const mitMetadaten = { includeMetadataChanges: true };
     const aus = [
-      ref.doc(kennung).onSnapshot((stand) => {
-        if (!stand.metadata?.fromCache) zaehle("turnierHoeren", 1);
+      ref.doc(kennung).onSnapshot(mitMetadaten, (stand) => {
         if (stand.metadata?.fromCache && !turnierDa) return;
+        // Nach der ersten Antwort: nur, wenn sich am Turnier etwas ändert.
+        const jetzt = JSON.stringify(stand.exists ? stand.data() : null);
+        if (turnierDa && jetzt === turnierZuletzt) return;
+        if (!stand.metadata?.fromCache) zaehle("turnierHoeren", 1);
         turnierDa = true;
+        turnierZuletzt = jetzt;
         beiTurnier(stand.exists ? liesTurnier(stand) : null);
       }, beiFehler),
-      geaendertAb(eintraege, seit).onSnapshot((stand) => {
-        if (!stand.metadata?.fromCache) zaehle("turnierHoeren", listeDa ? stand.docChanges().filter((c) => c.type !== "removed").length : Math.max(1, stand.size));
+      geaendertAb(eintraege, seit).onSnapshot(mitMetadaten, (stand) => {
         if (stand.metadata?.fromCache && !listeDa) return;
+        // Nach der ersten Antwort: nur, wenn sich an einem Eintrag etwas
+        // ändert (docChanges ohne die, die nur Metadaten betreffen).
+        if (listeDa && !stand.docChanges().length) return;
+        if (!stand.metadata?.fromCache) zaehle("turnierHoeren", listeDa ? stand.docChanges().filter((c) => c.type !== "removed").length : Math.max(1, stand.size));
         const weg = listeDa && seit > 0 ? stand.docChanges().filter((c) => c.type === "removed").map((c) => c.doc.id) : [];
         listeDa = true;
         beiEintraegen(sammle(stand, liesTurnierEintrag), seit > 0 ? { teil: true, weg } : { teil: false, weg: [] });
