@@ -4330,12 +4330,14 @@ Namen mit – was es ist, sagt die Vorschau.
 **Seit Dezember 2026 steht dort der Wochencup** (siehe «Der Wochencup»
 weiter unten): oben «Wochencup» mit der Woche, wie lange noch und die
 Wertung, darunter die Spiele der Woche. Die Hall of Fame ist der Pokal oben
-rechts, alle Spiele sind unten klein «Alle … Spiele». Läuft gerade keine
+rechts, alle Spiele sind unten klein «Alle … Spiele»: Ein Tipp darauf öffnet
+das Regal (siehe unten) gleich über dem Wochencup, ohne die Seite zu wechseln
+– wer es schliesst, ist wieder auf der Startseite. Läuft gerade keine
 Woche (ausgesetzt, nicht angelegt), steht die Startseite mit allen Spielen
 da, so wie unten beschrieben – und die gibt es auch sonst immer unter
 `/?alle` (`mini-games.js`, `alleGewaehlt`; mit `?alle=regal` steht gleich
-das Regal offen). Vorne in ihrer Zeile steht dann der Wochencup, der Weg
-zurück. Wer aus einem Spiel kommt, das er unter «Alle Spiele» gewählt hat,
+das Regal offen – dorthin führt «Alle … Spiele» in einem neuen Tab). Vorne
+in ihrer Zeile steht dann der Wochencup, der Weg zurück. Wer aus einem Spiel kommt, das er unter «Alle Spiele» gewählt hat,
 landet wieder dort (die Sitzung merkt es sich, `arcade.ansicht`).
 
 Die Startseite mit allen Spielen: dunkel und ein Bildschirm ohne Scrollen –
@@ -4366,9 +4368,9 @@ Bühne selbst, `arcadeBuehne`, steht genauso auf der Turnierseite):
   Tipp ändert ihn) und das Vollbild. Links das Logo: die Pixel-Winkel und
   «arcade».
 
-**Das Regal** (seit November 2026, `mini-games.js`, `arcadeBuehne` mit
-`regal: true` – nur auf der Startseite, ein Turnier hat seine paar Spiele in
-der Zeile). Bei bald fünfzig Spielen findet man in einer einzigen Zeile nichts
+**Das Regal** (seit November 2026, `mini-games.js`, `regalBlatt`; auf der
+Bühne `arcadeBuehne` mit `regal: true` – nur auf der Startseite, ein Turnier
+hat seine paar Spiele in der Zeile). Bei bald fünfzig Spielen findet man in einer einzigen Zeile nichts
 mehr. Darum steht links vor der Zeile ein Knopf «Alle» mit der Zahl der
 Spiele, darüber ein kleiner Griff: Ein Tipp auf den Knopf oder ein Wisch über
 die Zeile nach oben zieht ein Blatt von unten hoch, fast so hoch wie der
@@ -4400,6 +4402,14 @@ unten ziehen schliesst es). Darin:
   wozu es einen braucht.
 - **Ein Tipp auf ein Spiel** schliesst das Regal, und sein Bild fliegt auf die
   Bühne – gestartet wird es dort, mit Play oder einem Tipp aufs grosse Bild.
+
+**Über dem Wochencup** (`startRegal`, seit Dezember 2026) ist es dasselbe
+Regal, geöffnet von «Alle … Spiele» ganz unten. Schliessen führt zurück auf
+den Wochencup, nicht auf die Seite mit allen Spielen. Ein Spiel der Woche
+fliegt auf die Bühne des Wochencups (dort zählt die Runde für die Woche),
+jedes andere startet mit dem Tipp gleich – und wer daraus zurückkommt, landet
+wieder auf dem Wochencup. Die Ranglisten liest es wie der Pokal, meist aus
+dem Zwischenspeicher.
 
 Die Zahlen kommen aus denselben Listen wie die Rangliste der Bühne: Das Regal
 fragt nichts zusätzlich, es zeichnet sich neu, wenn sie kommen.
@@ -5025,7 +5035,7 @@ von `mini-games.js`, `baueUebersicht` über `wochencupStart`; der Kopf ist
   noch nicht gespielt hat, und beim Bonusspiel ab wann.
 - **Ganz unten, klein**: die Turniere, in denen man mitspielt, und die
   öffentlichen (wie bisher, nur als Pillen mit Namen) – und rechts «Alle 61
-  Spiele», der Weg zur Startseite mit allen Spielen und dem Regal.
+  Spiele»: das Regal, gleich über dieser Seite (siehe «Das Regal»).
 
 **`/woche`** ist dieselbe Seite ohne den Pokal, ohne die Turniere und ohne
 «Alle Spiele» – zum Weitergeben. Die Edge Function leitet `/woche` schon auf

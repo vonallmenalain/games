@@ -1179,7 +1179,8 @@
    * start: Die Seite ist die Startseite (mini-games.js, baueUebersicht) und
    * zeigt den Wochencup der laufenden Woche – mit dem, was nur die
    * Startseite hat: dem Pokal (die Hall of Fame), den Turnieren, in denen
-   * man mitspielt, und dem Weg zu allen Spielen (start.kopf, start.alle).
+   * man mitspielt, und dem Weg zu allen Spielen (start.kopf, start.alle,
+   * start.regal: das Regal mit allen Spielen, gleich über dieser Seite).
    * Ohne start ist es die Turnierseite – beim Wochencup /woche: dieselbe
    * Seite, nur ohne das.
    */
@@ -1886,6 +1887,24 @@
       const alleLink = el("a", "wc-alle");
       alleLink.href = "/?alle=regal";
       alleLink.append(m.mitIcon("span", "wc-alle-zeichen", "regal"), el("span", "", start.alle || "Alle Spiele"));
+      // Ein Tipp öffnet das Regal gleich hier (start.regal, mini-games.js,
+      // startRegal) – wer es schliesst, bleibt auf der Startseite. Ein Spiel
+      // des Wochencups kommt auf die Bühne oben. Nur in einem neuen Tab (oder
+      // wenn das Regal nicht aufgeht) führt der Link zur Seite mit allen
+      // Spielen.
+      if (start.regal) {
+        alleLink.setAttribute("aria-haspopup", "dialog");
+        alleLink.addEventListener("click", (e) => {
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          start.regal({
+            buehne: {
+              hat: (spiel) => Boolean(buehne?.hat?.(spiel)),
+              zeige: (spiel, wie) => { ersteGewaehlt = true; buehne?.zeige(spiel, wie); },
+            },
+          }).then((offen) => { if (!offen) window.location.href = alleLink.href; }, () => { window.location.href = alleLink.href; });
+        });
+      }
       unten.append(turniere, alleLink);
       window.LernappTurnier.hinweis(turniere);
     }

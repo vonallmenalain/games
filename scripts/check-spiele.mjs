@@ -1831,6 +1831,53 @@ try {
     await seite.keyboard.press("Escape");
     await seite.waitForTimeout(300);
 
+    // «Alle … Spiele»: das Regal gleich über dem Wochencup. Zu – und man ist
+    // wieder auf der Startseite, nicht auf /?alle. Ein Spiel der Woche kommt
+    // auf die Bühne, jedes andere startet.
+    const regalOffen = () => seite.evaluate(() => Boolean(document.querySelector("dialog.ar-regal")?.open));
+    const wcStand = () => seite.evaluate(() => ({
+      pfad: location.pathname + location.search,
+      titel: Boolean(document.querySelector(".wc-titel")),
+      oben: document.querySelector(".ar-kachel.ist-aktiv")?.dataset.spiel || "",
+      play: document.querySelector(".ar-play")?.getAttribute("href") || "",
+    }));
+    const vorRegal = await wcStand();
+    await seite.click(".wc-alle");
+    await seite.waitForSelector("dialog.ar-regal[open]", { timeout: 6000 }).catch(() => {});
+    await seite.waitForFunction(() => document.querySelector(".ar-regal-chip[data-filter='vorne'] .ar-regal-chip-zahl:not([hidden])"), null, { timeout: 6000 }).catch(() => {});
+    const imRegal = await seite.evaluate(() => ({
+      kacheln: document.querySelectorAll(".ar-regal-kachel").length,
+      pfad: location.pathname + location.search,
+      vorne: document.querySelector(".ar-regal-chip[data-filter='vorne'] .ar-regal-chip-zahl")?.textContent || "",
+    }));
+    pruefe(await regalOffen() && imRegal.kacheln === SPIELE.length && imRegal.pfad === "/" && imRegal.vorne !== "",
+      `${wo}: «Alle ${SPIELE.length} Spiele» öffnet das Regal nicht gleich auf der Startseite (mit den Listen): ${JSON.stringify(imRegal)}`);
+    await seite.keyboard.press("Escape");
+    await seite.waitForFunction(() => !document.querySelector("dialog.ar-regal")?.open, null, { timeout: 3000 }).catch(() => {});
+    const nachZu = await wcStand();
+    pruefe(!(await regalOffen()) && nachZu.pfad === "/" && nachZu.titel && nachZu.oben === vorRegal.oben,
+      `${wo}: Nach dem Schliessen des Regals ist nicht wieder der Wochencup da: ${JSON.stringify(nachZu)}`);
+    await seite.click(".wc-alle");
+    await seite.waitForSelector("dialog.ar-regal[open]", { timeout: 6000 }).catch(() => {});
+    await seite.click('.ar-regal-kachel[data-spiel="skiSlalom"]');
+    await seite.waitForTimeout(800);
+    const nachWahl = await wcStand();
+    const slalom = SPIELE.find((s) => s.spiel === "skiSlalom")?.seite;
+    pruefe(!(await regalOffen()) && nachWahl.pfad === "/" && nachWahl.oben === "skiSlalom" && nachWahl.play === `/${slalom}?turnier=${w.id}`,
+      `${wo}: Ein Spiel der Woche aus dem Regal kommt nicht auf die Bühne des Wochencups: ${JSON.stringify(nachWahl)}`);
+    await seite.click(".wc-alle");
+    await seite.waitForSelector("dialog.ar-regal[open]", { timeout: 6000 }).catch(() => {});
+    const teich = SPIELE.find((s) => s.spiel === "fishPond")?.seite;
+    await Promise.all([
+      seite.waitForURL((url) => url.pathname === `/${teich}`, { timeout: 8000 }).catch(() => {}),
+      seite.click('.ar-regal-kachel[data-spiel="fishPond"]'),
+    ]);
+    pruefe(new URL(seite.url()).pathname === `/${teich}` && !new URL(seite.url()).search,
+      `${wo}: Ein anderes Spiel aus dem Regal startet nicht gleich: ${seite.url()}`);
+    await seite.goto(`${BASIS}/`, { waitUntil: "load" });
+    await seite.waitForSelector(".wc-titel", { timeout: 8000 }).catch(() => {});
+    pruefe(await seite.locator(".wc-titel").count() === 1, `${wo}: Aus einem Spiel aus dem Regal zurück, steht nicht der Wochencup da.`);
+
     // Eine Runde im Wochencup: danach der Platz in der Woche – und der Weg
     // zurück führt auf die Startseite.
     await seite.goto(`${BASIS}/turmbau?turnier=${w.id}`, { waitUntil: "load" });

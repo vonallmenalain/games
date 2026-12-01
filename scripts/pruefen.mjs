@@ -870,6 +870,13 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
       && /geaendertAb\(eintraege, seit\)\.onSnapshot\(mitMetadaten,/.test(hoeren));
     pruefe("Die Startseite merkt sich die gelesene Woche, bevor sie den Wochencup zeigt (wochencupStart)",
       /async function wochencupStart[\s\S]*?if \(t\) merkeStand\(w\.id, \{ t \}\);[\s\S]*?turnierSeite\(wirt, \{ id: w\.id, start \}\)/.test(turnierJs));
+    // «Alle … Spiele» unten auf dem Wochencup öffnet das Regal über der
+    // Startseite – wer es schloss, landete sonst auf /?alle, der Seite mit
+    // allen Spielen (Dezember 2026).
+    pruefe("«Alle … Spiele» auf dem Wochencup öffnet das Regal gleich dort (startRegal), ohne auf /?alle zu wechseln",
+      /T\.wochencupStart\(wirt, \{[\s\S]*?regal: startRegal\(signal\),/.test(miniJs)
+      && /function startRegal\(signal\)[\s\S]*?regalBlatt\(\{/.test(miniJs)
+      && /alleLink\.addEventListener\("click", \(e\) => \{[\s\S]*?e\.preventDefault\(\);[\s\S]*?start\.regal\(\{/.test(turnierJs));
     pruefe("404.html führt /woche zum Wochencup der laufenden Woche", weiter.includes('if (weg === "woche")') || weiter.includes('else if (weg === "woche") ziel = "/turnier?t=" + wocheJetzt(Date.now());'));
   }
   const TURNIERE_HIER = {
