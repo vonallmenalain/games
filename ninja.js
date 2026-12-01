@@ -1214,12 +1214,17 @@
     state.rollenZahl += 1;
     state.punkte += PUNKTE_ROLLE;
     if (state.sim) return;
-    const q = r.rollen[i];
     shell.setCount(state.punkte);
+    rolleZeigen(r, i);
+  }
+
+  // Eine Schriftrolle, zu sehen und zu hören – im Spiel und beim Zuschauen.
+  function rolleZeigen(r, i) {
+    const q = r.rollen[i];
     schrift(`+${PUNKTE_ROLLE} Punkte`, q.x, q.y + 16, r.y0, "#ffe08a", 18, 1.2);
     funken(r.y0, q.x, q.y, 16, ["#fff4c2", "#ffd23f", "#ffb02e", "#ffffff"], 120, true);
     ton("ninja.rolle");
-    kids()?.vibrate?.(10);
+    if (state.phase === "spiel") kids()?.vibrate?.(10);
   }
 
   // Durchs Tor: Punkte, und der Gang in den nächsten Raum. Die Weltzeit steht
@@ -1238,17 +1243,23 @@
     raumBis(r.k + 3);
     if (state.sim) return;
     shell.setCount(state.punkte);
-    // Am Tor steht nur der Tempo-Bonus – die Punkte des Raums zählen still
-    // mit, sonst stünden zwei Zahlen da, und welche der Bonus ist, ginge unter.
-    if (stufe) tempoSchrift(r, bonus);
+    torZeigen(r, bonus);
+    kameraZu(r.k + 1);
+  }
+
+  // Durchs Tor, zu sehen und zu hören – im Spiel und beim Zuschauen. Am Tor
+  // steht nur der Tempo-Bonus – die Punkte des Raums zählen still mit, sonst
+  // stünden zwei Zahlen da, und welche der Bonus ist, ginge unter.
+  function torZeigen(r, bonus) {
+    const i = TEMPO_STUFEN.findIndex(([, wert]) => wert === bonus);
+    if (i >= 0) tempoSchrift(r, bonus);
     funken(r.y0, r.torO, RAUM_H + 8, 14, ["#c8ffd4", "#ffffff", "#ffe08a"], 110, true);
     // Ein Raum geschafft. Blitzschnell dazu: nach der langen Harfe die kurze
     // (nur beim ersten blitzschnellen Raum in Folge).
     ton("meilenstein", {}, 500);
     blitzFolge = i === 0 ? blitzFolge + 1 : 0;
     if (blitzFolge === 1) ton("perfekt", { laut: 0.8, verzoegerung: 0.4 }, 100);
-    kids()?.vibrate?.(12);
-    kameraZu(r.k + 1);
+    if (state.phase === "spiel") kids()?.vibrate?.(12);
   }
 
   function wechselSchritt() {
@@ -1321,7 +1332,7 @@
     // Getroffen: Ende der Runde, das Herz steht still.
     herz.aus();
     ton("ninja.treffer", {}, 300);
-    kids()?.vibrate?.([30, 40, 60]);
+    if (state.phase === "spiel") kids()?.vibrate?.([30, 40, 60]);
   }
 
   // ---------------------------------------------------------------------------
@@ -1401,7 +1412,7 @@
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth);
     const cssH = Math.max(80, feld.clientHeight);
-    const dpr = clamp(window.devicePixelRatio || 1, 1, 2.5);
+    const dpr = shellApi.bildpunkte(cssW, cssH, 2.5);
     // Auf dem Handy reicht die Leinwand unter die Knöpfe oben (game-shell.js,
     // frei). Gemalt wird dort auch – aber der Hof steht darunter.
     const frei = Math.min(cssH * 0.4, shell?.frei?.(canvas) || 0);
@@ -3651,6 +3662,7 @@
     if (!s) return;
     const n = state.ninja;
     const zs = state.zs;
+    const erst = zs.start;
     if (zs.start) {
       zs.start = false;
       n.x = s.a;
@@ -3694,8 +3706,7 @@
       for (let j = 0; j < rr.rollen.length; j += 1) {
         if (!state.rollen[j] && Math.hypot(n.x - rr.rollen[j].x, n.y - rr.y0 - rr.rollen[j].y) < R_NINJA + 7) {
           state.rollen[j] = true;
-          funken(rr.y0, rr.rollen[j].x, rr.rollen[j].y, 16, ["#fff4c2", "#ffd23f", "#ffb02e", "#ffffff"], 120, true);
-          ton("ninja.rolle");
+          rolleZeigen(rr, j);
         }
       }
     }
@@ -3704,28 +3715,52 @@
     const punkte = Math.max(0, Math.floor(s.punkte || 0));
     if (punkte !== state.punkte) {
       // Im Tor kommen die Punkte des Raums dazu: Die Aufzeichnung kennt nur
-      // die Summe – was über PUNKTE_RAUM geht, ist der Tempo-Bonus.
+      // die Summe – was über PUNKTE_RAUM geht, ist der Tempo-Bonus. (Kommt
+      // man live mitten hinein, sind es die Punkte bis dahin.)
       const dazu = punkte - state.punkte;
       state.punkte = punkte;
       shell.setCount(punkte);
-      if (imTor && dazu > PUNKTE_RAUM) tempoSchrift(r, dazu - PUNKTE_RAUM);
+      if (!erst && dazu >= PUNKTE_RAUM) torZeigen(r, dazu - PUNKTE_RAUM);
     }
-    // Der Treffer: Die Aufzeichnung endet AUS_DAUER danach. Live steht das
-    // Ende erst fest, wenn seine Runde vorbei ist (geist.js, mitschauer).
+    // Der Treffer: Danach steht der Ninja in der Aufzeichnung still, bis die
+    // Tafel kommt (stillAb) – AUS_DAUER lang. Live steht das Ende erst fest,
+    // wenn seine Runde vorbei ist (geist.js, mitschauer).
     const lauf = zuschauer.lauf;
     const dauer = lauf?.live && !lauf.abgeschlossen ? Infinity : lauf?.dauer;
-    if (!zs.ende && Number.isFinite(dauer) && s.t >= dauer - AUS_DAUER * 1000 + 50) {
+    const aus = lauf?.stillAb < dauer ? lauf.stillAb + 33 : dauer - AUS_DAUER * 1000 + 50;
+    if (!zs.ende && Number.isFinite(dauer) && s.t >= aus) {
       zs.ende = true;
-      state.schritt = "aus";
-      state.ausEcht = state.echt;
-      state.aus = { x: n.x, y: n.y, winkel: n.blick, t0: state.echt, art: "", dreh: 0.4 };
-      state.stoss = 1;
-      state.blitz = 1;
-      rauch(n.x, n.y, 18);
-      herz.aus();
-      ton("ninja.treffer", {}, 300);
+      const t = trefferArt(Math.min(s.t, lauf.stillAb ?? s.t));
+      treffer(t?.art || "", t?.dx ?? 0, t?.dy ?? -1);
     }
     zuschauer.weiter();
+  }
+
+  // Was ihn traf, rechnet die Welt hier nach, wie pruefeNinja – ein wenig
+  // weiter in der Weltzeit: Die Aufzeichnung hört ein Bild vor dem Treffer
+  // auf (bei ms). Was fliegt, fliegt so lange geradeaus weiter, er läuft
+  // weiter, wie er zuletzt lief. Findet sich nichts, bleibt es «Erwischt!».
+  function trefferArt(ms) {
+    const r = aktRaum();
+    const n = state.ninja;
+    const lauf = zuschauer.lauf;
+    const o1 = lauf.ort(ms);
+    const o0 = lauf.ort(Math.max(0, ms - 66));
+    const dW = (o1.c - o0.c) / 100;
+    const vx = dW > 1e-4 ? (o1.a - o0.a) / dW : 0;
+    const vy = dW > 1e-4 ? (o1.b - o0.b) / dW : 0;
+    const weg = state.pfeile.map((p) => p.weg);
+    const sterne = state.sterne.map((st) => [st.x, st.y]);
+    let t = null;
+    for (let d = 0; d <= 0.12 && !t; d += 0.004) {
+      if (state.tau + d >= DECKEL) { t = { art: "gefangen", dx: 0, dy: -1 }; break; }
+      state.pfeile.forEach((p, i) => { p.weg = weg[i] + p.v * d; });
+      state.sterne.forEach((st, i) => { st.x = sterne[i][0] + st.vx * d; st.y = sterne[i][1] + st.vy * d; });
+      t = gefahrBei(r, n.x + vx * d, n.y - r.y0 + vy * d, state.tau + d);
+    }
+    state.pfeile.forEach((p, i) => { p.weg = weg[i]; });
+    state.sterne.forEach((st, i) => { [st.x, st.y] = sterne[i]; });
+    return t;
   }
 
   // Beim Zuschauen in den nächsten Raum: Die Weltzeit hier ist genau die von
@@ -3738,7 +3773,6 @@
     state.geschafft = geschafft;
     state.zs.frieren = true;
     state.zs.frierW = state.W;
-    ton("meilenstein", {}, 500);
     kameraZu(geschafft);
   }
 

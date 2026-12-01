@@ -277,7 +277,7 @@
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth);
     const cssH = Math.max(80, feld.clientHeight);
-    const dpr = clamp(window.devicePixelRatio || 1, 1, 2.5);
+    const dpr = shellApi.bildpunkte(cssW, cssH, 2.5);
     // Auf dem Handy reicht die Leinwand unter die Knöpfe oben (game-shell.js,
     // frei). Gemalt wird dort auch – aber der Springer steht darunter.
     const frei = Math.min(cssH * 0.4, shell?.frei?.(canvas) || 0);
@@ -2906,13 +2906,17 @@
     const hp = h * TEMPO;
     sp.tf += hp;
     fallSchritt(sp, hp, state.halten ? 0 : 1);
-    // Jede halbe Drehung ein kleines Zeichen am Springer.
-    const halb = Math.floor(sp.winkel / 180 + 0.5);
-    if (halb > sprung.seitHalb) {
-      sprung.seitHalb = halb;
-      if (state.phase === "spiel" && sp.y > 2) schrift(halbe(halb), "#ffffff", 15, 0.55, { folgt: false, x: sp.x + 2.6, y: sp.y + 0.6 });
-    }
+    halbeZeichen(sp, sprung);
     if (sp.y - unterkante(sp.winkel, sp.offen) <= 0) eintauchen();
+  }
+
+  // Jede halbe Drehung ein kleines Zeichen am Springer – im Spiel und beim
+  // Zuschauen.
+  function halbeZeichen(sp, sprung) {
+    const halb = Math.floor(sp.winkel / 180 + 0.5);
+    if (halb <= sprung.seitHalb) return;
+    sprung.seitHalb = halb;
+    if (sp.y > 2) schrift(halbe(halb), "#ffffff", 15, 0.55, { folgt: false, x: sp.x + 2.6, y: sp.y + 0.6 });
   }
 
   // Bis zum Wasser vorausrechnen: Wo steht seine Achse, wenn er jetzt
@@ -2979,10 +2983,27 @@
     sprung.eintauchY = sp.y;
     sp.vy *= 0.35;
     sp.vx *= 0.3;
-    const fehl = ergebnis === "bombe" || ergebnis === "bauch" || ergebnis === "ruecken";
+    if (istFehl(ergebnis)) {
+      state.aus = ergebnis === "bombe" ? "bombe" : "klatscher";
+      state.grund = FEHL_WORT[ergebnis];
+      state.weiterIn = 2.8;
+    } else if (n >= SPRUENGE - 1) state.aus = "fertig";
+    eintauchBild(sprung);
+  }
+
+  const FEHL_WORT = { bombe: "Arschbombe", bauch: "Bauchklatscher", ruecken: "Rückenklatscher" };
+
+  // Das Eintauchen, zu sehen und zu hören – im Spiel und beim Zuschauen:
+  // Spritzer, Platsch, die Anzeige, und was das Publikum dazu sagt.
+  function eintauchBild(sprung) {
+    const sp = state.sp;
+    const n = state.nr;
+    const { ergebnis, err, perfekt, mal, punkte } = sprung;
+    const halb = sprung.halbe;
+    const fehl = istFehl(ergebnis);
     const kraft = fehl ? (ergebnis === "bombe" ? 1.7 : 1.25) : 0.08 + err * 0.03;
     platsch(sp.x, kraft, ergebnis === "bombe" ? 0.6 : fehl ? 1.6 : 0.5, sp.winkel - halb * 180, fehl);
-    kids()?.vibrate?.(fehl ? [30, 40, 60] : perfekt ? [10, 30, 14] : 14);
+    if (state.phase === "spiel") kids()?.vibrate?.(fehl ? [30, 40, 60] : perfekt ? [10, 30, 14] : 14);
     fahrtwind.aus();
     // Der Platsch: leise beim sauberen Eintauchen, laut beim Klatscher.
     ton("turmspringen.eintauchen", { laut: clamp(0.35 + kraft * 0.6, 0.35, 1.3) });
@@ -2991,18 +3012,14 @@
 
     const oben = `SPRUNG ${n + 1} VON ${SPRUENGE} · ${state.H} m`;
     if (fehl) {
-      state.aus = ergebnis === "bombe" ? "bombe" : "klatscher";
-      const wort = { bombe: "Arschbombe", bauch: "Bauchklatscher", ruecken: "Rückenklatscher" }[ergebnis];
-      state.grund = wort;
+      const wort = FEHL_WORT[ergebnis];
       state.stoss = 1;
-      state.weiterIn = 2.8;
       if (!ruhig()) state.zeitlupe = 0.4;
       schrift(`${wort}!`, "#ff7a6b", 24, 1.8);
       tvZeigen({ oben, gross: wort, rechts: "0 Punkte", rechtsFarbe: "#ff7a6b", unten: "Die Runde ist vorbei", untenFarbe: "#ffb0a8", farbe: "#ff3b30" }, state.weiterIn);
       ton("fehler", { verzoegerung: 0.25 }, 300);
       return;
     }
-    if (n >= SPRUENGE - 1) state.aus = "fertig";
     state.stoss = 0.25;
     const sauber = err <= 18;
     tvZeigen({
@@ -3305,8 +3322,11 @@
   // ---------------------------------------------------------------------------
   // Eine aufgezeichnete Runde mit ihrem eigenen Plan: Der Zufall hält die
   // Saat (geist.js, zuschauer), startRun würfelt damit dieselben Höhen, und
-  // der Springer steht Bild für Bild dort, wo er damals war. Aus a folgt der Sprung, aus der Drehung je Sekunde, wie eng er sich
-  // machte; wo er eintaucht, zeigt die Anzeige seine Saltos und Punkte.
+  // der Springer steht Bild für Bild dort, wo er damals war. Aus a folgt der
+  // Sprung, aus der Drehung je Sekunde, wie eng er sich machte. Wo er
+  // eintaucht, klingt und spritzt es wie im Spiel (eintauchBild): Was der
+  // Sprung brachte, steht gleich danach in den Punkten – und damit, ob er
+  // perfekt war und wie oft in Folge, oder ob er misslang.
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
     startRun();
@@ -3321,16 +3341,32 @@
     const wx = s.a / 10;
     const nr = Math.max(0, Math.floor((wx + ABSTAND / 2) / ABSTAND));
     if (nr !== state.nr) {
+      const vorher = tagBei(state.nr);
       sprungAufbauen(nr);
       state.schritt = "start";
-      state.blende = 0.8;
+      state.blende = Math.max(state.blende, 0.8);
+      state.blendeZiel = 0;
+      state.aus = "";
       karteZeigen(2.4);
+      if (tagBei(nr) === 4 && vorher < 4) schrift("Flutlicht an!", "#fff6c8", 20, 1.6, { folgt: false, x: 2, y: state.H + 2 });
     }
     const sp = state.sp;
     const sprung = state.sprung;
     const x = clamp(wx - nr * ABSTAND, DECK_L, 40);
     const y = clamp(s.b / 10, -8, state.H + 6);
     const winkel = grad((s.c || 0) / 100);
+    // Was die Runde vor diesem Sprung hatte: Bis er eintaucht, ändert sich
+    // das nicht. (Kommt man live hinein, wenn er schon im Wasser ist, ist
+    // dieser Sprung vorbei – ohne Platsch.)
+    if (sprung.punkteVor === undefined) {
+      sprung.punkteVor = Math.max(0, Math.floor(s.punkte));
+      if (zuschauer.live && x > 0.01 && y < state.H && y - unterkante(winkel, sp.offen) <= 0.05) {
+        sprung.abgesprungen = true;
+        sprung.eingetaucht = true;
+        sprung.eintauchZeit = state.zeit - 1;
+        sprung.eintauchY = y;
+      }
+    }
     // Ganz am Anfang hat eine Aufzeichnung manchmal noch keinen Ort (0, 0).
     // Wer noch nicht abgesprungen ist, kann nicht unter dem Brett sein: Er
     // bleibt stehen, wo er steht – sonst tauchte er ein, bevor er losläuft.
@@ -3352,13 +3388,18 @@
     sp.x = x;
     sp.y = y;
     sp.winkel = winkel;
-    // Auf der Plattform: oben, hinter der Kante, und nicht schon im Steigen.
-    const aufDerPlattform = y > state.H + 0.3 && x <= KANTE_X + 0.1 && sp.vy < 1.5;
-    if (state.tv?.karte && !aufDerPlattform) state.tv.dauer = Math.min(state.tv.dauer, state.tv.alter + 0.3);
-    if (aufDerPlattform && !sprung.eingetaucht) {
+    // Auf der Plattform: oben, hinter der Kante, und nicht schon im Steigen
+    // (am Anfang eines Sprungs und des Laufs steigt er nur scheinbar: Die
+    // Aufzeichnung springt dort vom Wasser auf den Turm).
+    const frisch = s.t < 150 || Math.max(0, Math.floor((zuschauer.lauf.ort(s.t - 100).a / 10 + ABSTAND / 2) / ABSTAND)) !== nr;
+    const aufDerPlattform = y > state.H + 0.3 && x <= KANTE_X + 0.1 && (sp.vy < 1.5 || frisch);
+    if (state.tv?.karte && !aufDerPlattform && !frisch) state.tv.dauer = Math.min(state.tv.dauer, state.tv.alter + 0.3);
+    if (aufDerPlattform && !sprung.abgesprungen) {
       // An der Kante wippt er, so lange wie im Spiel – ab jetzt.
       state.schritt = x < KANTE_X - 0.05 ? "laufen" : "wippen";
       if (state.schritt === "wippen" && sprung.ankunft < 0) sprung.ankunft = state.zeit;
+    } else if (frisch && !sprung.abgesprungen) {
+      // Zwischen zwei Proben über den Sprung hinweg ist er noch nirgends.
     } else if (!sprung.eingetaucht && y - unterkante(winkel, sp.offen) > 0.05) {
       if (state.schritt !== "flug") {
         ton("turmspringen.absprung", { laut: 0.9 });
@@ -3368,51 +3409,63 @@
       sprung.abgesprungen = true;
       sp.tf += dt * TEMPO;
     } else {
-      if (!sprung.eingetaucht) {
-        // Eingetaucht: Spritzer, Ringe, die Saltos.
-        const halb = Math.max(0, Math.round(winkel / 180));
-        const err = Math.abs(winkel - halb * 180);
-        const fehl = err > KLATSCH || sp.offen < BOMBE;
-        const art = sp.offen < BOMBE ? "bombe" : (((winkel % 360) + 360) % 360) < 180 ? "bauch" : "ruecken";
-        const kraft = fehl ? (art === "bombe" ? 1.7 : 1.25) : 0.08 + err * 0.03;
-        sprung.eingetaucht = true;
-        sprung.halbe = halb;
-        sprung.err = err;
-        sprung.ergebnis = fehl ? art : "gut";
-        sprung.eintauchZeit = state.zeit;
-        sprung.eintauchY = y;
-        sprung.punkteVor = state.punkte;
-        platsch(x, kraft, art === "bombe" && fehl ? 0.6 : fehl ? 1.6 : 0.5, winkel - halb * 180, fehl);
-        ton("turmspringen.eintauchen", { laut: clamp(0.35 + kraft * 0.6, 0.35, 1.3) });
-        const wort = { bombe: "Arschbombe", bauch: "Bauchklatscher", ruecken: "Rückenklatscher" }[art];
-        tvZeigen({
-          oben: `SPRUNG ${nr + 1} VON ${SPRUENGE} · ${state.H} m`, gross: fehl ? wort : halb ? saltos(halb) : "Ohne Drehung", rechts: "",
-          unten: fehl ? "Die Runde ist vorbei" : "", farbe: fehl ? "#ff3b30" : "#3dff8c",
-        }, 2.6);
-      }
-      state.schritt = "wasser";
+      if (!sprung.eingetaucht) eintauchenZuschauen(s, winkel);
+      if (state.schritt !== "wechsel") state.schritt = "wasser";
       sprung.auftauchen = !istFehl(sprung.ergebnis) && state.zeit - sprung.eintauchZeit >= 0.75;
+      // Dann wird es dunkel bis zum nächsten Sprung, wie im Spiel.
+      state.weiterIn -= dt;
+      if (state.weiterIn <= 0 && !state.aus && state.schritt === "wasser") {
+        state.schritt = "wechsel";
+        state.blendeZiel = 1;
+      }
     }
-    // Was der Sprung brachte, steht genau in der Aufzeichnung.
+    if (state.schritt === "flug") halbeZeichen(sp, sprung);
     const punkte = Math.max(0, Math.floor(s.punkte));
     if (punkte !== state.punkte) {
-      const dazu = punkte - (sprung.punkteVor ?? state.punkte);
-      if (state.tv && sprung.eingetaucht && sprung.halbe > 0) {
-        // Mehr als eine halbe Drehung je Punkt: Es war perfekt.
-        const mal = Math.round(dazu / sprung.halbe);
-        sprung.perfekt = mal > 1;
-        state.tv.rechts = mal > 1 ? (mal > 2 ? `Perfekt ×${mal}` : "Perfekt") : "";
-        state.tv.rechtsFarbe = "#ffd23f";
-        state.tv.unten = `+${dazu} ${dazu === 1 ? "Punkt" : "Punkte"}${mal > 1 ? ` (${sprung.halbe} × ${mal})` : ""}`;
-        if (mal > 1) {
-          state.jubel = 1;
-          ton("turmspringen.publikum", { laut: 0.9 }, 500);
-        }
-      }
       state.punkte = punkte;
       shell.setCount(punkte);
     }
     zuschauer.weiter();
+  }
+
+  // Eingetaucht. Wie viele halbe Drehungen und wie weit daneben, sagt der
+  // Winkel; was der Sprung brachte, die Punkte kurz danach – und damit, ob er
+  // perfekt war und wie oft in Folge. Brachte er nichts, war es mit halben
+  // Drehungen ein Fehler, ohne eine Kerze – oder ein Fehler, wenn die Runde
+  // gleich danach endet (live und beim letzten Sprung weiss das niemand:
+  // dann nach dem Winkel). Quer ist ein Klatscher, aufrecht eine Arschbombe;
+  // ob er dazu im Päckchen war, sagt sonst nur, wie schnell er drehte.
+  function eintauchenZuschauen(s, winkel) {
+    const lauf = zuschauer.lauf;
+    const sp = state.sp;
+    const sprung = state.sprung;
+    const n = state.nr;
+    const halb = Math.max(0, Math.round(winkel / 180));
+    const err = Math.abs(winkel - halb * 180);
+    const dazu = Math.max(0, Math.floor(lauf.wert(s.t + 400)) - sprung.punkteVor);
+    const lage = ((winkel % 360) + 360) % 360;
+    const quer = lage < 180 ? "bauch" : "ruecken";
+    let ergebnis = "gut";
+    if (!dazu) {
+      const weiss = !lauf.live && n < SPRUENGE - 1;
+      const fehl = halb > 0 || (weiss ? lauf.dauer - s.t < 3500 : err > KLATSCH || sp.offen < BOMBE);
+      ergebnis = !fehl ? "kerze" : err <= KLATSCH || sp.offen < BOMBE ? "bombe" : quer;
+    }
+    const mal = halb > 0 && dazu > 0 ? Math.max(1, Math.round(dazu / halb)) : 1;
+    state.kette = mal > 1 ? mal - 1 : 0;
+    sprung.eingetaucht = true;
+    sprung.halbe = halb;
+    sprung.err = err;
+    sprung.ergebnis = ergebnis;
+    sprung.perfekt = mal > 1;
+    sprung.mal = mal;
+    sprung.punkte = dazu;
+    sprung.eintauchZeit = state.zeit;
+    sprung.eintauchY = sp.y;
+    state.weiterIn = istFehl(ergebnis) ? 2.8 : 2.2;
+    if (istFehl(ergebnis)) state.aus = ergebnis === "bombe" ? "bombe" : "klatscher";
+    else if (n >= SPRUENGE - 1) state.aus = "fertig";
+    eintauchBild(sprung);
   }
 
   // ---------------------------------------------------------------------------
@@ -3575,7 +3628,7 @@
     accentDark: "#b9741a",
     clock: false,
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
-    live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
+    live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
     host, spiel: "highDive", fassung: "t2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,

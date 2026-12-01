@@ -108,6 +108,20 @@
     { id: "freeHand", seite: "freihand", page: "sketch" },
     { id: "mindsEye", seite: "kopfkino", page: "mindseye" },
     { id: "iceStock", seite: "eisstock", page: "icestock" },
+    { id: "ridgeRun", seite: "gratwanderung", page: "ridge" },
+    { id: "chimneySweep", seite: "kaminfeger", page: "chimney" },
+    { id: "roofRun", seite: "dachlaeufer", page: "roofrun" },
+    { id: "stampMill", seite: "stampfwerk", page: "stampmill" },
+    { id: "beeFlight", seite: "bienenflug", page: "beeflight" },
+    { id: "marsRover", seite: "marsrover", page: "marsrover" },
+    { id: "mirrorLake", seite: "spiegelsee", page: "spiegelsee" },
+    { id: "soapBubble", seite: "seifenblase", page: "seifenblase" },
+    { id: "pondSkater", seite: "wasserlaeufer", page: "wasserlaeufer" },
+    { id: "poleSwitch", seite: "polwechsel", page: "polwechsel" },
+    { id: "liftBoy", seite: "liftboy", page: "liftboy" },
+    { id: "bellTower", seite: "glockenturm", page: "glockenturm" },
+    { id: "pufferFish", seite: "kugelfisch", page: "kugelfisch" },
+    { id: "snowBall", seite: "schneeball", page: "schneeball" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -129,6 +143,10 @@
     mineCart: "2026-11-18", twinRotor: "2026-11-18", eyeMeasure: "2026-11-18", fireRope: "2026-11-18", flagCommand: "2026-11-18",
     timeSense: "2026-11-18",
     speedClimb: "2026-11-19", freeHand: "2026-11-19", mindsEye: "2026-11-19", iceStock: "2026-11-19",
+    ridgeRun: "2026-11-26", chimneySweep: "2026-11-26", roofRun: "2026-11-26", stampMill: "2026-11-26",
+    beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
+    soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
+    liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30", snowBall: "2026-11-30",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -179,6 +197,34 @@
     mindsEye: 1,
     // Eisstock: ein Schub je Bahn, auf den Zentimeter gemessen.
     iceStock: 1,
+    // Gratwanderung: ein Tipp wechselt die Richtung, die Kehre ist der Moment.
+    ridgeRun: 1,
+    // Kaminfeger: ein Tipp springt an die Wand gegenüber, der Moment entscheidet, wo er landet.
+    chimneySweep: 1,
+    // Dachläufer: halten springt, länger halten springt weiter – dosieren in voller Fahrt.
+    roofRun: 1,
+    // Stampfwerk: halten heisst laufen, loslassen stehen – unter den Hämmern durch, wenn sie hochgehen.
+    stampMill: 1,
+    // Bienenflug: ein Tipp kehrt die Biene um – Pollen holen, den Wespen ausweichen.
+    beeFlight: 1,
+    // Marsrover: ein Tipp funkt «Springen», der Befehl kommt verzögert an – vorausdenken.
+    marsRover: 1,
+    // Spiegelsee: ein Tipp lässt Läuferin und Spiegelbild springen – zwei Welten zugleich lesen.
+    mirrorLake: 1,
+    // Seifenblase: ein Tipp bläst die Blase vom Finger weg – der Ort des Tipps steuert.
+    soapBubble: 1,
+    // Wasserläufer: zurückziehen und loslassen wie eine Schleuder – Richtung und Stärke steuern, die Blätter sinken schnell.
+    pondSkater: 1,
+    // Polwechsel: ein Tipp polt die fallende Kugel um – die Farben der Magnete voraus lesen.
+    poleSwitch: 1,
+    // Liftboy: ein Tipp steigt in die Kabine nebenan – nur, wenn drüben eine freie bündig ist.
+    liftBoy: 1,
+    // Glockenturm: ein Tipp lässt los – zum nächsten Seil, dessen Griff mit der Glocke steigt und fällt.
+    bellTower: 1,
+    // Kugelfisch: halten bläst ihn auf (er steigt, schreckt Räuber ab), loslassen macht ihn schlank (er sinkt).
+    pufferFish: 1,
+    // Schneeball: links und rechts lenken, Schneehaufen machen ihn grösser – Schanzen, Eis, Sonne und Torbögen.
+    snowBall: 1,
   };
   const TIERS = [1, 2, 3, 4, 5];
   // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
@@ -209,7 +255,7 @@
     wireLoop: { fassung: "t1" },
     keepyUppy: { fassung: "t1" },
     highDive: { fassung: "t2", winkel: true },
-    skyDive: { fassung: "t1", winkel: true },
+    skyDive: { fassung: "t2" },
     batEcho: { fassung: "t1", winkel: true },
     timeNinja: { fassung: "t1" },
     freeDive: { fassung: "t1", winkel: true },
@@ -217,7 +263,7 @@
     // Hier ist c kein Winkel, sondern der Abstand zum Schaum (mal 100) – er
     // soll genauso mitgleiten.
     waveRide: { fassung: "t2", winkel: true },
-    stoneSkip: { fassung: "t1" },
+    stoneSkip: { fassung: "t2" },
     iceRun: { fassung: "t1" },
     cliffFlight: { fassung: "t2", winkel: true },
     duckCrossing: { fassung: "t1" },
@@ -225,6 +271,63 @@
     // Dezimetern): Die Lore fährt auf dem Gleis, das im Bild ist.
     mineCart: { fassung: "t1", winkel: true },
     twinRotor: { fassung: "t2", winkel: true },
+    // Der Steinbock: a quer, b voraus, c die Richtung.
+    ridgeRun: { fassung: "t3" },
+    // Der Kaminfeger: a quer (in Zehnteln), b die Höhe, c Haltung und Wand, ab Dezember 2026 darüber
+    // der Sturz (mal 8) und wie oft es «Haarscharf!» hiess (mal 32) – kaminfeger.js, ortC.
+    chimneySweep: { fassung: "t1" },
+    // Der Dachläufer: a voraus, b die Höhe, c die Haltung, ab Dezember 2026 darüber der Sturz (mal 4)
+    // und wie oft es «Kante!» oder «Knapp!» hiess (mal 16) – dachlaeufer.js, ortC.
+    roofRun: { fassung: "t2" },
+    // Die Maus: a die Strecke (in Dritteln), b die Spielzeit (in 250steln), c ob sie läuft, ab Dezember
+    // 2026 darüber der Treffer (mal 2, Platz in TREFFER_ART + 1).
+    stampMill: { fassung: "t2" },
+    // Die Biene: a der Winkel auf der Bahn (in Zweihundertsteln), b die Spielzeit (in Hundertsteln), c die
+    // Richtung, ab Dezember 2026 darüber der Sturz (mal 2) und «Haarscharf!» (mal 8) – bienenflug.js, ortC.
+    beeFlight: { fassung: "t1" },
+    // Der Rover: a der Weg, b die Höhe (in Zehnteln), c ob er fliegt (das unterste Bit) und wie viele Befehle
+    // gefunkt sind, ab Dezember 2026 darüber, wie viele verpufft sind – marsrover.js, ortC.
+    marsRover: { fassung: "t1" },
+    // Die Läuferin: a der Weg, b die Höhe über dem Weg am Ufer (in Zehnteln), c ob sie springt (Bit 0), ob die Welt
+    // gekippt ist (Bit 1), darüber die Zahl der Sprünge.
+    mirrorLake: { fassung: "t3" },
+    // Die Blase: a ihr Ort quer, b ihre Höhe (beide in der Welt, in Vierteln und Halben), c die
+    // Luftstösse (wie viele, mal 1024) und woher der letzte kam (Richtung mal 32, Abstand), am
+    // Schluss negativ, woran sie zerplatzt ist. Fassung t3: Seit der Rennstrecke fliegt sie eine
+    // Bahn entlang statt eine Gasse hinauf – ältere Läufe passen nicht mehr.
+    soapBubble: { fassung: "t3" },
+    // Der Wasserläufer: a quer, b bachauf (beides in Vierteln), c die Ruderschläge (mal 10000),
+    // die Spannung beim Zielen (0 bis 9, mal 1000) und die Blickrichtung (in Hundertsteln), am
+    // Schluss negativ, woran es endete. Als Winkel: Im Multiplayer dreht er sich zwischen zwei
+    // Proben zum Ziel – ändern sich Schläge oder Spannung, springt c um mehr als eine
+    // Vierteldrehung, das bleibt ein Sprung. Fassung t2: Seit der Schleuder (Reihen, Richtung
+    // und Stärke) passen die Läufe mit der Drehung nicht mehr.
+    pondSkater: { fassung: "t3", winkel: true },
+    // Die Kugel: a quer (in Zehnteln), b die Tiefe, c die Polung (das unterste Bit, 1 rot) und
+    // darüber, wie oft umgepolt wurde. Fassung t3: Seit dem noch gemütlicheren Anfang ist es ein
+    // anderer Schacht – ältere Läufe passen nicht mehr.
+    poleSwitch: { fassung: "t3" },
+    // Der Liftboy: a quer, b die Höhe (beide in Zehnteln), c ob er gerade umsteigt (das unterste
+    // Bit), woran er gestürzt ist (mal 2, Platz in STURZ_ART + 1) und wie oft es «Bündig!» hiess
+    // (mal 16) – liftboy.js, ortC. Die Ketten stehen beim Zuschauen zur Zeit der Aufzeichnung.
+    // Fassung t2: Seit «Bündig» einen Punkt extra gibt, zählen die Punkte anders.
+    liftBoy: { fassung: "t2" },
+    // Der Glöckner: a quer, b die Höhe der Hände (beide in Zehnteln), c ob er gerade fliegt (das
+    // unterste Bit), woran er gestürzt ist (mal 2, Platz in STURZ_ART + 1) und wie oft er perfekt
+    // gegriffen hat (mal 16) – glockenturm.js, ortC. Die Glocken schwingen beim Zuschauen zur Zeit
+    // der Aufzeichnung.
+    // Fassung t2: Seit dem Gleichtakt im Einstieg (30. November 2026) ist es ein anderer Turm.
+    bellTower: { fassung: "t2" },
+    // Der Kugelfisch: a die Strecke (Einheiten), b die Höhe (Zehntel), c wie aufgeblasen (die
+    // untersten vier Bits, 0 bis 15), woran er gestürzt ist (mal 16, Platz in STURZ_ART + 1) und
+    // die Zahl der «Stachelschreck» (mal 128) und «Haarscharf» (mal 32768) – kugelfisch.js, ortC.
+    // Die Zeit beim Zuschauen folgt der Strecke: Räuber beissen, wo sie damals bissen.
+    // Fassung t2: Seit dem leichteren Einstieg (30. November 2026) ist es ein anderes Riff.
+    pufferFish: { fassung: "t2" },
+    // Der Schneeball: a sein Ort quer (in Halben), b wie weit den Hang hinunter (cm), c die Stösse
+    // (wie viele, mal 1024) und woher der letzte kam (Richtung mal 32, Abstand vom Rand in 9 cm),
+    // am Schluss negativ, woran er zerfallen ist – schneeball.js, ARTEN.
+    snowBall: { fassung: "t2" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
@@ -238,7 +341,7 @@
     dartWheel: { fassung: "z1" },
     tileMemory: { fassung: "z1" },
     fishPond: { fassung: "z1" },
-    numberLine: { fassung: "z1" },
+    numberLine: { fassung: "z2" },
     eyeMeasure: { fassung: "z3" },
     boilerRoom: { fassung: "z1" },
     craneHarbor: { fassung: "z2" },
@@ -303,6 +406,40 @@
 
   const NACH_ID = new Map(SPIELE.map((s) => [s.id, s]));
 
+  // Die Spiele zu zweit (zwei.js, je ein Skript): ohne Bestenliste, auf einer
+  // eigenen Seite. Der Admin hakt sie für die Hall of Fame (config/miniGames,
+  // zweiSpieler) und für ein Turnier (miniTurniere, zweiSpieler) eigens an –
+  // im Bereich «2 Spieler» unter den Tiers.
+  const ZWEI_SPIELER = [
+    { id: "viererreihe", seite: "viererreihe", titel: "Viererreihe" },
+    { id: "tictactoe", seite: "tictactoe", titel: "Tic Tac Toe" },
+    { id: "schiffe", seite: "schiffe", titel: "Schiffe versenken" },
+    { id: "kaesekaestchen", seite: "kaesekaestchen", titel: "Käsekästchen" },
+    { id: "muehle", seite: "muehle", titel: "Mühle" },
+    { id: "schach", seite: "schach", titel: "Schach" },
+    { id: "paare", seite: "paare", titel: "Paare finden" },
+    { id: "farbcode", seite: "farbcode", titel: "Farbcode knacken" },
+    { id: "blitzpaar", seite: "blitzpaar", titel: "Blitzpaar" },
+    { id: "schatzkarte", seite: "schatzkarte", titel: "Schatzkarte & Kompass" },
+    { id: "malen", seite: "malen", titel: "Malen und Raten" },
+    { id: "wackelturm", seite: "wackelturm", titel: "Wackelturm zu zweit" },
+    { id: "zwillinge", seite: "zwillinge", titel: "Zwillings-Labyrinth" },
+    { id: "bohnen", seite: "bohnen", titel: "Bohnen säen" },
+    { id: "wolf", seite: "wolf", titel: "Wolf und Schafe" },
+    { id: "ratetier", seite: "ratetier", titel: "Rate-Tier" },
+    { id: "brueckenschlag", seite: "brueckenschlag", titel: "Brückenschlag" },
+    { id: "kippen", seite: "kippen", titel: "Steine kippen" },
+    { id: "rechnen", seite: "rechnen", titel: "Rechenduell" },
+    { id: "leiter", seite: "leiter", titel: "Leiterspiel" },
+    { id: "baumeister", seite: "baumeister", titel: "Baumeister" },
+    { id: "echo", seite: "echo", titel: "Echo-Duett" },
+    { id: "kanu", seite: "kanu", titel: "Kanu zu zweit" },
+    { id: "weichensteller", seite: "weichensteller", titel: "Weichensteller" },
+    { id: "raumschiff", seite: "raumschiff", titel: "Raumschiff-Crew" },
+    { id: "garten", seite: "garten", titel: "Gemüsegarten" },
+  ];
+  const ZWEI_NACH_ID = new Map(ZWEI_SPIELER.map((s) => [s.id, s]));
+
   const NAME_KEY = "mini.name";
   const ID_KEY = "mini.id";
   // Der eigene Bestwert je Spiel – dasselbe, was in der Liste steht, nur auf
@@ -338,7 +475,7 @@
   // (/turmbau, /signal), die Übersicht ist die Startseite. Ab der Wurzel
   // heisst jede Adresse überall dasselbe – auch aus dem Fenster heraus, das
   // über einem Spiel liegt.
-  const spielLink = (id) => `/${NACH_ID.get(id)?.seite || ""}`;
+  const spielLink = (id) => `/${NACH_ID.get(id)?.seite || ZWEI_NACH_ID.get(id)?.seite || ""}`;
   const uebersichtLink = () => "/";
 
   // Aus dem Adminbereich gestartet (/turmbau?von=admin, admin.js,
@@ -1148,13 +1285,54 @@
 
   const stammGeprueft = new Map();   // Name → Promise
 
+  /*
+   * Wie die eigene Kennung heisst und unter welcher Kennung der Name spielt
+   * (eigenenNamenPruefen, stammZumNamen), gilt zwölf Stunden: Bis November
+   * 2026 fragte jede Spielseite beides neu – zwei Abfragen über alle Spiele,
+   * zusammen oft hundert Dokumente und mehr, nur um zu hören, was sich fast
+   * nie ändert. Gemerkt wird je Kennung und Name; ein neuer Name oder eine
+   * neue Kennung fragt sofort.
+   *
+   * Was sich trotzdem ändern kann, kommt auf anderem Weg: ein Umzug
+   * (folgeUmzug) wird auf jeder Seite nachgesehen – ein Dokument, und genau
+   * er führt nach einem Zusammenführen im Adminbereich auf die neue Kennung,
+   * auf der dann ohnehin neu gefragt wird. Ein Name, der anderswo geändert
+   * wurde, steht im eigenen Eintrag (gleicheAb, meinErgebnis), in der Antwort
+   * auf jede Runde (melde) und in den Listen der Startseite (uebernimmName).
+   * Und hat der Adminbereich Einträge gelöscht oder zusammengeführt (der
+   * Stempel in config/miniGames, cloud.js listenStand), gilt das Gemerkte
+   * nicht mehr.
+   */
+  const GEPRUEFT_KEY = "mini.wer.geprueft";
+  const GEPRUEFT_MS = 12 * 60 * 60 * 1000;
+  function frischGeprueft() {
+    const g = liesJson(GEPRUEFT_KEY, null);
+    const alter = Date.now() - (Number(g?.ms) || 0);
+    const stempel = Number(cloud()?.listenStand?.()) || 0;
+    return Boolean(g && g.kennung === kennungFallsDa() && g.name === nameSchluessel(name())
+      && alter >= 0 && alter < GEPRUEFT_MS && !(stempel > (Number(g.ms) || 0)));
+  }
+  function merkeGeprueft() {
+    const ich = kennungFallsDa();
+    if (!gueltigeKennung(ich) || !name()) return;
+    // Nur, wenn beides wirklich eine Antwort bekam – ein Fehler ist keine.
+    if (!eigenerNameGeprueft || !stammGeprueft.has(nameSchluessel(name()))) return;
+    schreibe(GEPRUEFT_KEY, { kennung: ich, name: nameSchluessel(name()), ms: Date.now() });
+  }
+
   function stammKennung(spiel = spielId()) {
     if (!name() || !cloud()?.unterNamen || inTurnierOderLive() || !imNetz()) return Promise.resolve(null);
     // Zuerst, ob die eigene Kennung umgezogen ist, und wie sie heute heisst:
     // Danach kann der Name ein anderer sein. Erst dann wird nach dem Namen
     // gesucht – mit dem alten fände das Gerät sonst Einträge, die es nicht
     // mehr sind, und spielte unter einer fremden Kennung weiter.
-    return folgeUmzug().then(() => eigenenNamenPruefen()).then(() => stammZumNamen(spiel));
+    return folgeUmzug().then(() => {
+      if (frischGeprueft()) return null;
+      return eigenenNamenPruefen().then(() => stammZumNamen(spiel)).then((stamm) => {
+        merkeGeprueft();
+        return stamm;
+      });
+    });
   }
 
   // Wie heisst die eigene Kennung heute? Einmal je Seite und Kennung gefragt
@@ -1379,8 +1557,24 @@
     return offenGemerkt;
   }
 
+  // Welche Spiele zu zweit auf der Startseite stehen (config/miniGames,
+  // zweiSpieler). Ohne Netz gilt, was das Gerät zuletzt gesehen hat; nie
+  // gesehen heisst: keines.
+  const ZWEI_KEY = "arcade.zweiSpieler";
+  async function zweiSpielerOffen() {
+    let liste = null;
+    try { liste = await mitFrist(cloud()?.offeneZweiSpieler?.() || Promise.resolve(null), 4000); } catch { liste = null; }
+    if (Array.isArray(liste)) {
+      const bekannt = liste.filter((id) => ZWEI_NACH_ID.has(id));
+      schreibe(ZWEI_KEY, JSON.stringify(bekannt));
+      return bekannt;
+    }
+    const gemerkt = liesJson(ZWEI_KEY, []);
+    return Array.isArray(gemerkt) ? gemerkt.filter((id) => ZWEI_NACH_ID.has(id)) : [];
+  }
+
   function titel(id) {
-    return hs()?.titel?.(id) || id;
+    return ZWEI_NACH_ID.get(id)?.titel || hs()?.titel?.(id) || id;
   }
 
   function einheit(id) {
@@ -1398,10 +1592,16 @@
   // Gefragt wird je Spiel: cloud.js stellt eine Abfrage je Spiel (ohne
   // Sortierung, die bräuchte einen zusammengesetzten Index) und legt die
   // Antworten zusammen. Sortiert wird hier.
+  //
+  // Was gelesen ist, gilt eine Minute: Wer eine Runde nach der anderen
+  // spielt, braucht die Liste nicht bei jeder Runde neu – die eigene Runde
+  // trägt die Seite selbst ein (trageEin), mit dem, was der Server dazu
+  // gesagt hat. Was andere inzwischen gespielt haben, kommt spätestens nach
+  // der Minute oder auf der nächsten Seite.
   let zwischenspeicher = null;
   let zwischenspeicherMs = 0;
   let zwischenspeicherFuer = "";
-  const FRISCH_MS = 20000;
+  const FRISCH_MS = 60000;
 
   async function alleErgebnisse(spiele, { neu = false } = {}) {
     const schluessel = spiele.join(",");
@@ -1429,6 +1629,31 @@
     zwischenspeicherMs = Date.now();
     zwischenspeicherFuer = schluessel;
     return zwischenspeicher;
+  }
+
+  // Die eigene Runde in den Zwischenspeicher – so, wie der Server sie eben
+  // eingetragen hat (cloud.js, speichere: Bestwert, Versuche, Name). Die Liste
+  // nach der Runde ist damit richtig, ohne sie noch einmal zu lesen; bis
+  // November 2026 las jede Runde sie zweimal ganz.
+  function trageEin(spiel, ich, ergebnis, ms = 0) {
+    if (!zwischenspeicher || !zwischenspeicherFuer.split(",").includes(spiel) || !ergebnis) return;
+    const id = `${spiel}_${ich}`;
+    const jetzt = Date.now();
+    const da = zwischenspeicher.find((e) => e.id === id);
+    if (da) {
+      Object.assign(da, {
+        punkte: Math.max(Number(da.punkte) || 0, Number(ergebnis.punkte) || 0),
+        versuche: Number(ergebnis.versuche) || (Number(da.versuche) || 0) + 1,
+        name: ergebnis.name || da.name,
+        spielMs: (Number(da.spielMs) || 0) + (Number(ms) || 0),
+        updatedAtMs: jetzt,
+      });
+      return;
+    }
+    zwischenspeicher.push({
+      id, game: spiel, spieler: ich, name: ergebnis.name || name(), punkte: Number(ergebnis.punkte) || 0,
+      versuche: Number(ergebnis.versuche) || 1, erstesMs: jetzt, spielMs: Number(ms) || 0, updatedAtMs: jetzt,
+    });
   }
 
   // Ein Ergebnis je Person und Spiel – genauso, wie die Bestenliste der Gruppe
@@ -1469,11 +1694,32 @@
     return [...nachName.values()];
   }
 
+  // Ein Versuch im Turnier, der begonnen hat, aber nie ein Ergebnis brachte:
+  // offen, ohne Punkte, und sein Beginn liegt länger zurück, als eine Runde
+  // dauern kann. Im Turnier zählt ein Versuch, sobald die Runde beginnt
+  // (turnier.js, rundeBeginnt – cloud.js, turnierVersuch legt den Eintrag
+  // dann mit 0 Punkten an), und wer die Seite gleich wieder schliesst,
+  // bringt nie eines. Er hat nicht gespielt und steht deshalb in keiner Liste
+  // – vorher stand er dort für immer mit 0, im November 2026 sogar als
+  // «Rekord», als die Liste eines Spiels gerade geleert war. Der Versuch
+  // selbst bleibt gezählt (meinTurnierEintrag liest den Eintrag direkt).
+  //
+  // Wer gerade seinen ersten Versuch spielt, sieht genauso aus: offen, 0
+  // Punkte. Der steht weiter da – mit «spielt gerade» (turnier.js) –, bis
+  // sein Beginn OFFEN_MS zurückliegt: so lange, wie cloud.js eine Runde
+  // höchstens zählt (RUNDE_MS). Ein Ergebnis von 0 ist ein Ergebnis: Ist der
+  // Versuch zu Ende (offen: false), steht die 0 da wie immer.
+  const OFFEN_MS = 30 * 60 * 1000;
+  const ohneErgebnis = (e, jetzt = Date.now()) => Boolean(e?.offen)
+    && !((Number(e.punkte) || 0) > 0)
+    && jetzt - (Number(e.updatedAtMs) || 0) > OFFEN_MS;
+
   // Die Rangfolge eines Spiels. Gleiche Punktzahl heisst gleicher Platz – und
   // der nächste überspringt so viele Plätze, wie sich geteilt haben. Wer
   // früher dort war, steht bei Gleichstand oben: Die Zahl war zuerst da.
   function rangliste(eintraege) {
-    const liste = verdichte(eintraege).sort((a, b) =>
+    const jetzt = Date.now();
+    const liste = verdichte(eintraege.filter((e) => !ohneErgebnis(e, jetzt))).sort((a, b) =>
       (Number(b.punkte) || 0) - (Number(a.punkte) || 0)
       || (Number(a.updatedAtMs) || 0) - (Number(b.updatedAtMs) || 0)
       || a.name.localeCompare(b.name, "de"));
@@ -1559,8 +1805,11 @@
       if (!istNetzfehler(fehler)) throw fehler;
       return ohneNetzMerken({ spiel, ich, wie, zahl, ms });
     }
-    zwischenspeicher = null;
-    if (!ergebnis) return null;
+    if (!ergebnis) {
+      zwischenspeicher = null;
+      return null;
+    }
+    trageEin(spiel, ich, ergebnis, ms);
     // Der Eintrag behält seinen Namen (cloud.js, speichere). Heisst er anders
     // als das Gerät, hat sich der Spieler anderswo umbenannt: Dann gilt der.
     if (ergebnis.name) uebernimmName([{ spieler: ich, name: ergebnis.name, updatedAtMs: Date.now() }]);
@@ -1581,8 +1830,10 @@
     // Der Bestwert kommt vom Server zurück, nicht aus der eben gespielten
     // Runde: Er weiss, was vorher schon dastand – und was nicht mehr. Dazu,
     // was unter demselben Namen von einem anderen Gerät dasteht: Ein Rekord
-    // ist nur, was auch das schlägt.
-    const fremd = bestesUnterNamen(await alleErgebnisse([spiel], { neu: true }).catch(() => []), name() || wie, ich);
+    // ist nur, was auch das schlägt. Die Liste dafür ist die, die die Seite
+    // schon hat, mit dieser Runde darin (trageEin) – neu gelesen nur, wenn
+    // sie älter als eine Minute ist.
+    const fremd = bestesUnterNamen(await alleErgebnisse([spiel]).catch(() => []), name() || wie, ich);
     if (fremd && fremd.punkte > ergebnis.punkte) setzeBestwert(spiel, fremd.punkte, fremd.spieler);
     else setzeBestwert(spiel, ergebnis.punkte, ich);
     await hoch;
@@ -1694,14 +1945,16 @@
 
   // Gefragt wird nach dem Namen (eine Abfrage, alle Spiele) und nach dem
   // Eintrag der Kennung – nicht nach ganzen Listen.
+  //
+  // Bis November 2026 fragte das nach jeder neuen Bestmarke auf der nächsten
+  // Seite nach allen Einträgen unter dem Namen, in allen Spielen (unterNamen)
+  // – oft hundert Dokumente für eine Frage nach einem. Jetzt zuerst der
+  // Eintrag der Kennung (ein Dokument), und nur, wenn der Lauf nicht zu ihm
+  // gehört, die Liste dieses einen Spiels, so wie die Seite sie ohnehin hat
+  // (listeDesSpiels).
   async function reicheNach() {
     const c = cloud();
-    if (!c?.speichereGeist || !c?.geister || !c?.unterNamen || !c?.meinErgebnis) return 0;
-    const namen = new Map();
-    const unter = (wie) => {
-      if (!namen.has(wie)) namen.set(wie, Promise.resolve(c.unterNamen(wie)).catch(() => null));
-      return namen.get(wie);
-    };
+    if (!c?.speichereGeist || !c?.geister || !c?.meinErgebnis) return 0;
     let hinauf = 0;
     for (const lauf of nachzusehen()) {
       const art = ansehArt(lauf.spiel);
@@ -1710,12 +1963,15 @@
         erledigt(lauf);
         continue;
       }
-      const [mitNamen, mitKennung] = await Promise.all([
-        unter(lauf.name),
-        gueltigeKennung(lauf.spieler) ? Promise.resolve(c.meinErgebnis(lauf.spiel, lauf.spieler)).catch(() => undefined) : null,
-      ]);
-      if (!Array.isArray(mitNamen) || mitKennung === undefined) continue;
-      const seine = [...mitNamen, ...(mitKennung ? [mitKennung] : [])].filter((e) => e?.game === lauf.spiel);
+      const mitKennung = gueltigeKennung(lauf.spieler) ? await Promise.resolve(c.meinErgebnis(lauf.spiel, lauf.spieler)).catch(() => undefined) : null;
+      if (mitKennung === undefined) continue;
+      let seine = mitKennung && mitKennung.punkte === lauf.punkte ? [mitKennung] : null;
+      if (!seine) {
+        const liste = await listeDesSpiels(lauf.spiel);
+        if (!Array.isArray(liste)) continue;
+        seine = [...liste.filter((e) => nameSchluessel(e.name) === nameSchluessel(lauf.name)), ...(mitKennung ? [mitKennung] : [])];
+      }
+      seine = seine.filter((e) => e?.game === lauf.spiel);
       const eintrag = seine.find((e) => e.spieler === lauf.spieler && e.punkte === lauf.punkte)
         || seine.find((e) => e.punkte === lauf.punkte);
       if (!eintrag) {
@@ -1739,6 +1995,15 @@
     return hinauf;
   }
 
+  // Die Liste eines Spiels: aus dem, was die Seite schon hat (die Startseite
+  // alle Spiele), sonst gefragt – oder null, wenn sie nicht zu haben ist.
+  function listeDesSpiels(spiel) {
+    if (zwischenspeicher && zwischenspeicherFuer.split(",").includes(spiel) && Date.now() - zwischenspeicherMs < FRISCH_MS) {
+      return Promise.resolve(zwischenspeicher.filter((e) => e.game === spiel));
+    }
+    return alleErgebnisse([spiel]).catch(() => null);
+  }
+
   // Ob sich eine Aufzeichnung abspielen lässt: mit Weg (oder Zügen) und, wo
   // die Welt jedes Mal neu gewürfelt wird, mit ihrer Saat (geist.js,
   // ansehbar – das hier geladen ist, steht auf der Startseite nicht).
@@ -1757,14 +2022,16 @@
    * Der Adminbereich braucht dazu die Punkte des Laufs (admin.js,
    * ansehenKnopf); die Listen hier nur, ob es ihn gibt (ansehbareLaeufe).
    */
-  async function abspielbareLaeufe(spiel, kennungen) {
+  // punkte: je Kennung die Zahl aus der Liste – dann liest cloud.js einen
+  // Lauf nur einmal (geister).
+  async function abspielbareLaeufe(spiel, kennungen, { punkte = null } = {}) {
     const art = ansehArt(spiel);
     const wer = [...new Set((kennungen || []).filter(Boolean))];
     if (!art || !wer.length || !cloud()?.geister) return [];
     // cloud.js liest höchstens 25 auf einmal.
     const pakete = [];
     for (let i = 0; i < wer.length; i += 25) pakete.push(wer.slice(i, i + 25));
-    const gefunden = await Promise.all(pakete.map((paket) => Promise.resolve(cloud().geister(spiel, paket, art.fassung)).catch(() => [])));
+    const gefunden = await Promise.all(pakete.map((paket) => Promise.resolve(cloud().geister(spiel, paket, art.fassung, { punkte })).catch(() => [])));
     return gefunden.flat().filter((g) => g && abspielbar(g.bahn, art));
   }
 
@@ -1781,13 +2048,14 @@
     if (!art || !cloud()) return raus;
     const wer = [...new Set((liste || []).filter((e) => e.spieler && e.punkte > 0).map((e) => e.spieler))];
     if (!wer.length) return raus;
+    const punkte = Object.fromEntries((liste || []).filter((e) => e.spieler).map((e) => [e.spieler, Number(e.punkte) || 0]));
     let gefunden = [];
     try {
       if (aus) {
-        gefunden = (await Promise.all(wer.map((spieler) => Promise.resolve(cloud().turnierGeist?.(aus, spiel, spieler)).catch(() => null))))
+        gefunden = (await Promise.all(wer.map((spieler) => Promise.resolve(cloud().turnierGeist?.(aus, spiel, spieler, { punkte: punkte[spieler] })).catch(() => null))))
           .filter((g) => g && g.level === art.fassung);
       } else {
-        gefunden = await abspielbareLaeufe(spiel, wer);
+        gefunden = await abspielbareLaeufe(spiel, wer, { punkte });
       }
     } catch { return raus; }
     gefunden.forEach((g) => {
@@ -1839,7 +2107,7 @@
     const liste = await listeFuer(spiel).catch(() => []);
     const oben = liste.slice(0, anzahl + 3).filter((eintrag) => eintrag.spieler);
     if (!oben.length) return [];
-    const gefunden = await cloud().geister(spiel, oben.map((e) => e.spieler), level);
+    const gefunden = await cloud().geister(spiel, oben.map((e) => e.spieler), level, { punkte: Object.fromEntries(oben.map((e) => [e.spieler, Number(e.punkte) || 0])) });
     const nachSpieler = new Map(gefunden.map((g) => [g.spieler, g]));
     const raus = [];
     for (const eintrag of oben) {
@@ -2087,8 +2355,10 @@
     const listenWirt = el("div", "mini-listen-wirt");
     block.append(meldung, listenWirt);
 
+    // Die Liste von eben, mit der eigenen Runde darin (melde, trageEin) –
+    // gelesen wird sie nur, wenn sie älter als eine Minute ist.
     function zeigeListe(hervor) {
-      listeFuer(spiel, { neu: true }).then((liste) => {
+      listeFuer(spiel).then((liste) => {
         const eigen = liste.find((eintrag) => eintrag.eigen);
         listenWirt.innerHTML = "";
         listenWirt.append(listeBauen(liste, spiel, { max: 5 }));
@@ -4087,8 +4357,13 @@
     };
     hoeren("");
     // Die öffentlichen Turniere: beim Laden und alle fünf Minuten – ein
-    // neues kommt dazu, ein beendetes fällt weg.
+    // neues kommt dazu, ein beendetes fällt weg. Nur, solange die Seite zu
+    // sehen ist: Eine Startseite, die im Hintergrund offen bleibt (ein Tab,
+    // ein Tablet in der Schublade), fragte sonst Tag und Nacht. Kommt sie
+    // nach mehr als fünf Minuten wieder nach vorne, fragt sie gleich.
+    let turniereMs = 0;
     const turniere = async () => {
+      turniereMs = Date.now();
       let liste = [];
       try { liste = await Promise.resolve(window.LernappTurnier?.oeffentlichLaufend?.() || []); } catch { liste = []; }
       if (signal.aborted) return;
@@ -4107,7 +4382,11 @@
     // turnier.js steht hinter dieser Datei: erst, wenn die Seite geladen ist.
     if (document.readyState === "complete") turniere();
     else window.addEventListener("load", turniere, { once: true, signal });
-    const uhrTurniere = window.setInterval(turniere, 5 * 60 * 1000);
+    const TURNIERE_MS = 5 * 60 * 1000;
+    const uhrTurniere = window.setInterval(() => { if (document.visibilityState === "visible") turniere(); }, TURNIERE_MS);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && turniereMs && Date.now() - turniereMs >= TURNIERE_MS) turniere();
+    }, { signal });
     const uhr = window.setInterval(rechne, 5000);
     signal.addEventListener("abort", () => {
       quellen.forEach((q) => q.aus?.());
@@ -4147,6 +4426,9 @@
     // Daneben, ob die eigene Kennung umgezogen ist (folgeUmzug): Dann
     // spielt das Gerät ab jetzt unter einer anderen, und die Listen unten
     // sollen das schon wissen.
+    // Die Spiele zu zweit fragt sie gleich mit – nicht erst, wenn die Bühne
+    // gebaut wird.
+    const zweiVersprechen = zweiSpielerOffen();
     const [offen] = await Promise.all([offeneSpiele(), folgeUmzug().then(() => sendeWartende())]);
     if (signal.aborted) return;
     if (!offen.length) {
@@ -4163,10 +4445,16 @@
     const reihenfolge = TIERS.flatMap((tier) => offen.filter((s) => tierVon(s, einteilung) === tier));
     const favoriten = reihenfolge.filter((s) => tierVon(s, einteilung) === 1);
 
-    // Laufende Turniere stehen vorne in der Zeile (turnier.js füllt den Platz).
+    // Laufende Turniere stehen vorne in der Zeile (turnier.js füllt den Platz),
+    // davor die Spiele zu zweit, die der Admin für die Hall of Fame angehakt
+    // hat (zweiSpielerOffen) – ohne Bestenliste.
     const turniere = el("div", "tn-hinweise ar-turniere");
     turniere.dataset.turnierHinweis = "";
-    const buehne = arcadeBuehne(wirt, { signal, reihenfolge, favoriten, vorne: turniere, liveWirt: rechts, regal: true, ...arcadeStart(reihenfolge, gewuenscht) });
+    const vorne = el("div", "ar-vorne");
+    (await zweiVersprechen).forEach((id) => { const k = zweiKachel(id); if (k) vorne.append(k); });
+    if (signal.aborted) return;
+    vorne.append(turniere);
+    const buehne = arcadeBuehne(wirt, { signal, reihenfolge, favoriten, vorne, liveWirt: rechts, regal: true, ...arcadeStart(reihenfolge, gewuenscht) });
     window.LernappTurnier?.hinweis?.(turniere);
     // Wer gerade spielt: auf den Kacheln, unter dem Namen des Spiels und in
     // seiner Rangliste – ein Tipp darauf, und man schaut zu.
@@ -4235,6 +4523,309 @@
     buehne.daten({ listen: new Map(offen.map((spiel) => [spiel, rangliste(alle.filter((e) => e.game === spiel))])) });
     gesamtZeichnen?.();
   }
+
+  /*
+   * Ein Spiel zu zweit (ZWEI_SPIELER) als Kachel: in einem Turnier
+   * (turnier.js), wenn der Admin es dazugenommen hat, als grosse Karte
+   * (gross) – unter dem Reiter «Zu zweit» oder, hat das Turnier sonst kein
+   * Spiel, statt der Bühne. Auf der
+   * Startseite steht es nur, wenn der Admin es für die Hall of Fame angehakt
+   * hat (zweiSpielerOffen). Keine Bestenliste, keine Bühne, kein Bild aus
+   * einer Runde: Das Spiel läuft auf seiner eigenen Seite (zwei.js).
+   *
+   * kachel.wartende(namen) sagt darauf, wer im Turnier gerade auf jemanden
+   * wartet: «Lena wartet!» – damit auch ein Kind, das noch nicht liest, den
+   * Weg zum Duell der grossen Schwester findet.
+   *
+   * Das Bild ist gezeichnet, nicht aufgenommen (ZWEI_KUNST). Ein neues Spiel
+   * bringt hier sein Bild mit; ohne steht nur der Grund in Violett da.
+   */
+  const ZWEI_KUNST = {
+    viererreihe(bild) {
+      bild.classList.add("ist-brett");
+      ["", "b", "ab", "bab", "abba", "a", "b"].forEach((spalte, c) => {
+        [...spalte].forEach((sitz, r) => {
+          const stein = el("span", `ar-vr-stein ist-${sitz}`);
+          stein.style.setProperty("--c", String(c));
+          stein.style.setProperty("--r", String(r));
+          bild.append(stein);
+        });
+      });
+    },
+    tictactoe(bild) {
+      const gitter = el("span", "ar-ttt-gitter");
+      ["a", "b", "", "", "a", "b", "", "", "a"].forEach((sitz) => gitter.append(el("span", `ar-ttt-feld${sitz ? ` ist-${sitz}` : ""}`)));
+      bild.append(gitter);
+    },
+    schiffe(bild) {
+      const meer = el("span", "ar-sv-meer");
+      meer.append(el("span", "ar-sv-schiff"), el("span", "ar-sv-treffer ist-1"), el("span", "ar-sv-treffer ist-2"),
+        el("span", "ar-sv-wasser ist-1"), el("span", "ar-sv-wasser ist-2"), el("span", "ar-sv-wasser ist-3"));
+      bild.append(meer);
+    },
+    kaesekaestchen(bild) {
+      const feld = el("span", "ar-kk-feld");
+      feld.append(el("span", "ar-kk-box ist-a"), el("span", "ar-kk-box ist-b"),
+        el("span", "ar-kk-strich ist-1"), el("span", "ar-kk-strich ist-2"), el("span", "ar-kk-strich ist-3"));
+      bild.append(feld);
+    },
+    muehle(bild) {
+      const brett = el("span", "ar-mh-brett");
+      brett.append(el("span", "ar-mh-quadrat"));
+      [[12, 12, "a"], [50, 12, "a"], [88, 12, "a"], [25, 50, "b"], [75, 75, "b"], [62, 38, "b"]].forEach(([x, y, sitz]) => {
+        const stein = el("span", `ar-mh-stein ist-${sitz}`);
+        stein.style.left = `${x}%`;
+        stein.style.top = `${y}%`;
+        brett.append(stein);
+      });
+      bild.append(brett);
+    },
+    schach(bild) {
+      const brett = el("span", "ar-sc-brett");
+      brett.append(el("span", "ar-sc-figur ist-a", "\u265A\uFE0E"), el("span", "ar-sc-figur ist-b", "\u265B\uFE0E"));
+      bild.append(brett);
+    },
+    paare(bild) {
+      const feld = el("span", "ar-pa-feld");
+      ["", "\u{1F436}", "", "", "", "", "\u{1F436}", ""].forEach((tier) => feld.append(el("span", `ar-pa-karte${tier ? " ist-offen" : ""}`, tier)));
+      bild.append(feld);
+    },
+    farbcode(bild) {
+      const feld = el("span", "ar-fc-feld");
+      [["1453", 1, 2], ["5143", 4, 0]].forEach(([code, platz, da]) => {
+        const zeile = el("span", "ar-fc-zeile");
+        [...code].forEach((f) => zeile.append(el("span", `ar-fc-stift ist-f${f}`)));
+        for (let i = 0; i < 4; i += 1) zeile.append(el("span", `ar-fc-punkt${i < platz ? " ist-platz" : i < platz + da ? " ist-da" : ""}`));
+        feld.append(zeile);
+      });
+      bild.append(feld);
+    },
+    blitzpaar(bild) {
+      const feld = el("span", "ar-bp-feld");
+      ["\u{1F34E}", "\u{1F680}", "\u{1F422}", "\u2B50", "\u{1F33B}", "\u{1F41F}", "\u{1F680}", "\u{1F388}"].forEach((b, i) => feld.append(el("span", `ar-bp-bild${i === 1 || i === 6 ? " ist-paar" : ""}`, b)));
+      bild.append(feld);
+    },
+    schatzkarte(bild) {
+      const insel = el("span", "ar-sk-insel");
+      [[1.2, 4.4], [1.8, 3.8], [2.4, 3.3], [3.0, 2.8], [3.6, 2.5]].forEach(([x, y]) => {
+        const p = el("span", "ar-sk-punkt");
+        p.style.left = `calc(var(--z) * ${x})`;
+        p.style.top = `calc(var(--z) * ${y})`;
+        insel.append(p);
+      });
+      insel.append(el("span", "ar-sk-kreuz", "\u2715"));
+      bild.append(insel);
+    },
+    malen(bild) {
+      const papier = el("span", "ar-mr-papier");
+      papier.append(el("span", "ar-mr-sonne"));
+      for (let i = 0; i < 8; i += 1) {
+        const s = el("span", "ar-mr-strahl");
+        s.style.transform = `rotate(${i * 45}deg) translateY(calc(var(--z) * 1.55))`;
+        papier.append(s);
+      }
+      papier.append(el("span", "ar-mr-stift", "\u270F\uFE0F"));
+      bild.append(papier);
+    },
+    wackelturm(bild) {
+      const himmel = el("span", "ar-wt-himmel");
+      [[30, 40, "a"], [34, 32, "b"], [28, 36, "a"], [36, 26, "b"], [31, 30, "a"]].forEach(([links, breite, sitz], i) => {
+        const k = el("span", `ar-wt-klotz ist-${sitz}`);
+        k.style.left = `${links}%`;
+        k.style.width = `${breite}%`;
+        k.style.bottom = `${4 + i * 15}%`;
+        himmel.append(k);
+      });
+      bild.append(himmel);
+    },
+    zwillinge(bild) {
+      const feld = el("span", "ar-zl-feld");
+      ["#######", "#a.#..#", "#..!.b#", "#######"].join("").split("").forEach((ch) => feld.append(el("span", `ar-zl-zelle${{ "#": " ist-wand", "!": " ist-tuer", a: " ist-a", b: " ist-b" }[ch] || ""}`)));
+      bild.append(feld);
+    },
+    bohnen(bild) {
+      const brett = el("span", "ar-bs-brett");
+      brett.append(el("span", "ar-bs-topf ist-links"), el("span", "ar-bs-topf ist-rechts"));
+      [3, 1, 4, 2, 0, 3, 2, 4, 1, 3, 2, 1].forEach((n, i) => {
+        const m = el("span", "ar-bs-mulde");
+        m.style.setProperty("--c", String(i % 6));
+        m.style.setProperty("--r", String(Math.floor(i / 6)));
+        for (let j = 0; j < n; j += 1) {
+          const b = el("span", `ar-bs-bohne ist-f${(i + j) % 4}`);
+          b.style.setProperty("--w", `${(j * 2.4).toFixed(2)}rad`);
+          b.style.setProperty("--d", String(j ? 0.3 : 0));
+          m.append(b);
+        }
+        brett.append(m);
+      });
+      bild.append(brett);
+    },
+    wolf(bild) {
+      const wiese = el("span", "ar-ws-wiese");
+      ["", "w", "", "", "", "", "", "s", "", "", "", "", "s", "", "s", ""].forEach((was, i) => {
+        const f = el("span", `ar-ws-feld${(Math.floor(i / 4) + i) % 2 ? " ist-dunkel" : ""}`, was === "w" ? "\u{1F43A}" : was === "s" ? "\u{1F411}" : "");
+        wiese.append(f);
+      });
+      bild.append(wiese);
+    },
+    ratetier(bild) {
+      const tisch = el("span", "ar-rt-tisch");
+      ["\u{1F436}", "\u{1F981}", "\u{1F427}", "\u{1F418}", "\u{1F99C}", "\u{1F438}", "\u{1F42F}", "\u{1F41D}"].forEach((t, i) => {
+        tisch.append(el("span", `ar-rt-karte${[2, 4, 7].includes(i) ? " ist-weg" : ""}`, t));
+      });
+      tisch.append(el("span", "ar-rt-frage", "?"));
+      bild.append(tisch);
+    },
+    brueckenschlag(bild) {
+      const feld = el("span", "ar-bk-feld");
+      const muster = ["", "b", "", "", "", "a", "a", "b", "a", "", "b", "", "", "b", "", "a"];
+      muster.forEach((sitz, f) => {
+        const z = el("span", `ar-bk-zelle${sitz ? ` ist-${sitz}` : ""}`);
+        z.style.setProperty("--x", String((f % 4) + Math.floor(f / 4) / 2));
+        z.style.setProperty("--y", String(Math.floor(f / 4) * 0.866));
+        feld.append(z);
+      });
+      bild.append(feld);
+    },
+    kippen(bild) {
+      const brett = el("span", "ar-kp-brett");
+      ["", "", "", "", "", "a", "b", "", "", "b", "a", "a", "", "", "b", ""].forEach((sitz) => {
+        const f = el("span", "ar-kp-feld");
+        if (sitz) f.append(el("span", `ar-kp-stein ist-${sitz}`));
+        brett.append(f);
+      });
+      bild.append(brett);
+    },
+    rechnen(bild) {
+      const feld = el("span", "ar-rd-feld");
+      feld.append(el("span", "ar-rd-seil"), el("span", "ar-rd-knoten"), el("span", "ar-rd-kind ist-a", "\u{1F9D2}"), el("span", "ar-rd-kind ist-b", "\u{1F467}"), el("span", "ar-rd-aufgabe", "7 × 8"));
+      bild.append(feld);
+    },
+    leiter(bild) {
+      const feld = el("span", "ar-lt-feld");
+      for (let i = 0; i < 15; i += 1) feld.append(el("span", `ar-lt-zelle${(i + Math.floor(i / 5)) % 2 ? " ist-dunkel" : ""}`));
+      feld.append(el("span", "ar-lt-leiter"), el("span", "ar-lt-rutsche"), el("span", "ar-lt-figur"));
+      bild.append(feld, el("span", "ar-lt-wuerfel", "\u2684"));
+    },
+    baumeister(bild) {
+      const plan = el("span", "ar-bm-plan");
+      const bau = el("span", "ar-bm-bau");
+      [1, 0, 3, 0, 2, 0, 4, 0, 1].forEach((f, i) => {
+        plan.append(el("span", `ar-bm-feld ist-f${f}`));
+        bau.append(el("span", `ar-bm-feld ist-f${i < 5 ? f : 0}`));
+      });
+      bild.append(plan, bau, el("span", "ar-bm-blase", "?"));
+    },
+    echo(bild) {
+      const feld = el("span", "ar-ec-feld");
+      [["ist-rot", "\u2605"], ["ist-gelb", "\u25CF"], ["ist-gruen", "\u25B2"], ["ist-blau", "\u25A0"]].forEach(([k, z], i) => feld.append(el("span", `ar-ec-taste ${k}${i === 1 ? " ist-an" : ""}`, z)));
+      bild.append(feld, el("span", "ar-ec-note", "\u266B"));
+    },
+    kanu(bild) {
+      const fluss = el("span", "ar-ka-fluss");
+      fluss.append(el("span", "ar-ka-fels ist-1"), el("span", "ar-ka-fels ist-2"), el("span", "ar-ka-fahne ist-1"), el("span", "ar-ka-fahne ist-2"));
+      const boot = el("span", "ar-ka-boot");
+      boot.append(el("span", "ar-ka-sitz ist-a"), el("span", "ar-ka-sitz ist-b"));
+      fluss.append(boot);
+      bild.append(fluss);
+    },
+    weichensteller(bild) {
+      const wiese = el("span", "ar-ws-wiese");
+      wiese.append(el("span", "ar-ws-gleis ist-oben"), el("span", "ar-ws-gleis ist-links"), el("span", "ar-ws-gleis ist-rechts"),
+        el("span", "ar-ws-bahnhof ist-0"), el("span", "ar-ws-bahnhof ist-1"), el("span", "ar-ws-weiche"), el("span", "ar-ws-lok"));
+      bild.append(wiese);
+    },
+    raumschiff(bild) {
+      const all = el("span", "ar-rs-all");
+      const schiff = el("span", "ar-rs-schiff");
+      schiff.append(el("span", "ar-rs-fenster ist-a"), el("span", "ar-rs-fenster ist-b"));
+      all.append(el("span", "ar-rs-stein ist-1"), el("span", "ar-rs-stein ist-2"), el("span", "ar-rs-stern", "\u2605"), schiff);
+      bild.append(all);
+    },
+    garten(bild) {
+      const garten = el("span", "ar-gg-garten");
+      ["\u{1F955}", "\u{1F331}", "\u{1F345}", "\u{1F33F}"].forEach((z) => garten.append(el("span", "ar-gg-beet", z)));
+      bild.append(garten);
+    },
+  };
+
+  function zweiKachel(id, turnierId = "", { gross = false } = {}) {
+    const spiel = ZWEI_NACH_ID.get(id);
+    if (!spiel) return null;
+    // Eine eigene Klasse, keine ar-kachel: Die Zeile zählt ihre Spiele an
+    // ar-kachel (und scripts/check-spiele.mjs auch).
+    const k = el("a", `ar-vr-kachel zw-kachel-${id}${gross ? " ist-gross" : ""}`);
+    k.dataset.zwei = id;
+    k.href = turnierId ? `/${spiel.seite}?turnier=${encodeURIComponent(turnierId)}` : `/${spiel.seite}`;
+    k.title = `${spiel.titel} – ${spiel.stufen === false ? "zu zweit" : "gegen den Computer oder live zu zweit"}`;
+    k.setAttribute("aria-label", k.title);
+    const bild = el("span", "ar-vr-bild");
+    bild.setAttribute("aria-hidden", "true");
+    ZWEI_KUNST[id]?.(bild);
+    const marke = el("span", "ar-vr-neu", "zu zweit");
+    k.append(bild, el("span", "ar-vr-titel", spiel.titel), marke);
+    if (gross) k.append(el("span", "mini-knopf mini-knopf-voll ar-vr-los", "Spielen"));
+    k.wartende = (namen = []) => {
+      const liste = [...new Set(namen.filter(Boolean))];
+      k.classList.toggle("ist-wartet", liste.length > 0);
+      marke.textContent = !liste.length ? "zu zweit"
+        : liste.length === 1 ? `${liste[0]} wartet!`
+          : `${liste.slice(0, -1).join(", ")} und ${liste[liste.length - 1]} warten!`;
+      k.setAttribute("aria-label", liste.length ? `${spiel.titel} – ${marke.textContent}` : k.title);
+    };
+    return k;
+  }
+  const viererreiheKachel = (turnierId = "", optionen = {}) => zweiKachel("viererreihe", turnierId, optionen);
+
+  // Im Turnier hat bei den Spielen zu zweit jede Person höchstens ein Spiel
+  // offen, und von jeder steht nur eines da – auf der Turnierseite wie im
+  // Menü (turnier.js, zwei.js). Wer eröffnet, räumt seine älteren Meldungen
+  // weg. Wer wartet, frischt seine Meldung alle 15 Sekunden auf
+  // (partieOffen, seit); was 45 Sekunden lang nicht aufgefrischt wurde, gilt
+  // nicht mehr: Ein Tablet, das schläft, oder eine Seite, die der Browser
+  // eingefroren hat, lädt niemanden mehr ein. Liegen von jemandem doch zwei
+  // da, zählt die zuletzt aufgefrischte. ich: die eigene Kennung – die
+  // eigenen Meldungen fallen weg.
+  const ZWEI_FRISCH_MS = 45 * 1000;
+  function zweiOffen(liste, { jetzt = Date.now(), ich = "" } = {}) {
+    const je = new Map();
+    for (const d of Array.isArray(liste) ? liste : []) {
+      if (!d || !/^[A-Z2-9]{10}$/.test(String(d.raum || "")) || !d.name || !ZWEI_NACH_ID.has(d.spiel)) continue;
+      if (!(Number(d.seit) > jetzt - ZWEI_FRISCH_MS) || (ich && d.kennung === ich)) continue;
+      const wer = d.kennung || d.raum;
+      const alt = je.get(wer);
+      if (!alt || Number(d.seit) > Number(alt.seit)) je.set(wer, d);
+    }
+    return [...je.values()].sort((x, y) => String(x.name).localeCompare(String(y.name), "de") || (x.raum < y.raum ? -1 : 1));
+  }
+
+  // Wer im Turnier eine laufende Partie zu zweit verlässt, kann 30 Sekunden
+  // lang zurück – oder bis das Gegenüber ein neues Spiel eröffnet (dann steht
+  // dieses da) oder man selbst eines eröffnet. zwei.js merkt es sich beim
+  // Gehen, die Turnierseite und das Menü zeigen es als grossen Knopf «Zurück
+  // zum Spiel». Nur auf diesem Gerät, immer nur eines. offen: wer gerade
+  // wartet (zweiOffen) – wartet das Gegenüber in einem neuen Spiel, gibt es
+  // kein «Zurück» mehr.
+  const ZWEI_ZURUECK_MS = 30 * 1000;
+  const ZWEI_ZURUECK_KEY = "zwei.zurueck";
+  function zweiZurueck(turnierId, { offen = [] } = {}) {
+    let z = null;
+    try { z = JSON.parse(localStorage.getItem(ZWEI_ZURUECK_KEY) || "null"); } catch { return null; }
+    if (!z || !turnierId || z.turnier !== turnierId || !/^[A-Z2-9]{10}$/.test(String(z.raum || "")) || !ZWEI_NACH_ID.has(z.spiel)) return null;
+    const alter = Date.now() - Number(z.ms);
+    if (!(alter > -5000 && alter < ZWEI_ZURUECK_MS)) return null;
+    const gegner = String(z.gegner || "").slice(0, NAME_MAX);
+    const gegnerKennung = String(z.gegnerKennung || "");
+    if ((offen || []).some((d) => d.raum !== z.raum && ((gegnerKennung && d.kennung === gegnerKennung) || (gegner && d.name === gegner)))) return null;
+    return { raum: z.raum, spiel: z.spiel, gegner, seit: Number(z.ms), bis: Number(z.ms) + ZWEI_ZURUECK_MS };
+  }
+  function zweiZurueckMerken(eintrag = null) {
+    try {
+      if (eintrag) localStorage.setItem(ZWEI_ZURUECK_KEY, JSON.stringify({ ...eintrag, ms: Date.now() }));
+      else localStorage.removeItem(ZWEI_ZURUECK_KEY);
+    } catch { /* privates Fenster: dann ohne */ }
+  }
+
 
   // Der Name oben rechts: ein Kreis mit zwei Buchstaben und der Name. Ein
   // Tipp öffnet darunter das Feld, ihn zu ändern (namensZeile); was danach
@@ -4325,6 +4916,7 @@
 
   window.LernappMini = {
     SPIELE,
+    ZWEI_SPIELER,
     FARBEN,
     NAME_MAX,
     spielId,
@@ -4372,7 +4964,7 @@
     adminKnopf,
     leiste,
     ergebnis,
-    arcadeKopf, arcadeBuehne, arcadeStart, fenster, mitIcon, kuerzel, spielenSatz, namenListe, bildPfad, bestenliste, zettelLeser,
+    arcadeKopf, arcadeBuehne, arcadeStart, zweiKachel, viererreiheKachel, zweiOffen, zweiZurueck, zweiZurueckMerken, fenster, mitIcon, kuerzel, spielenSatz, namenListe, bildPfad, bestenliste, zettelLeser,
   };
 
   // Die Startseite baut sich selbst; auf einer Spielseite holt game-shell.js

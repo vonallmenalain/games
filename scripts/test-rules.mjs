@@ -150,6 +150,17 @@ await darf("Gast schreibt eine bessere Runde", () => gast().doc(EINTRAG).set({ n
 await darf("Gast zählt eine schlechtere Runde mit", () => gast().doc(EINTRAG).set({ name: "Alain", punkte: 42, versuche: 3, updatedAtMs: 3 }, { merge: true }));
 await darf("Gast ändert seinen Namen mit einer Runde", () => gast().doc(EINTRAG).set({ name: "Alain S.", punkte: 42, versuche: 4, updatedAtMs: 4 }, { merge: true }));
 await darf("Gast ändert nur seinen Namen, ohne neue Runde", () => gast().doc(EINTRAG).set({ name: "Alain V.", updatedAtMs: 6 }, { merge: true }));
+// Mit der Uhr des Servers (updatedAt): Daran sehen die Listen auf den anderen
+// Geräten, dass sich der Name geändert hat (cloud.js, schreibeNamen).
+{
+  const { default: compat } = await import("firebase/compat/app");
+  await import("firebase/compat/firestore");
+  await darf("Gast ändert nur seinen Namen, mit der Uhr des Servers", () => gast().doc(EINTRAG).set({ name: "Alain W.", updatedAt: compat.firestore.FieldValue.serverTimestamp() }, { merge: true }));
+}
+await darf("Gast fragt nach dem, was sich seit einem Zeitpunkt geändert hat", async () => {
+  const { default: compat } = await import("firebase/compat/app");
+  await gast().collection("miniScores").where("updatedAt", ">", compat.firestore.Timestamp.fromMillis(1)).orderBy("updatedAt").limit(10).get();
+});
 await darfNicht("Gast schmuggelt Punkte in eine Umbenennung", () => gast().doc(EINTRAG).set({ name: "Alain", punkte: 99, updatedAtMs: 7 }, { merge: true }));
 await darfNicht("Gast schmuggelt einen Versuch aus einer Umbenennung heraus", () => gast().doc(EINTRAG).set({ name: "Alain", versuche: 3, updatedAtMs: 7 }, { merge: true }));
 await darfNicht("Gast rechnet seine Punktzahl klein", () => gast().doc(EINTRAG).set({ name: "Alain", punkte: 3, versuche: 5, updatedAtMs: 5 }, { merge: true }));
@@ -208,6 +219,33 @@ await darfNicht("Admin setzt ein Tier 6", () => admin().doc(LISTE).set(spieleLis
 await darfNicht("Admin setzt ein Tier 0", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 0 } })));
 await darfNicht("Admin setzt ein Tier als Text", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: "1" } })));
 await darfNicht("Gast teilt die Spiele ein", () => gast().doc(LISTE).set(spieleListe({ tiers: { towerStack: 1 } })));
+// Der Stempel: wann der Admin zuletzt gelöscht oder zusammengeführt hat
+// (cloud.js, setzeListenStand). Ein neues, freiwilliges Feld – was vorher
+// geschrieben wurde, bleibt gültig.
+await darf("Admin setzt den Stempel für die Listen", () => admin().doc(LISTE).set({ listenStandMs: 1764000000000, updatedAtMs: 5 }, { merge: true }));
+await darf("Admin setzt die Liste neu, und der Stempel bleibt stehen", () => admin().doc(LISTE).set({ spiele: ["towerStack"], updatedAtMs: 6 }, { merge: true }));
+await darfNicht("Admin setzt den Stempel als Text", () => admin().doc(LISTE).set({ listenStandMs: "gestern", updatedAtMs: 5 }, { merge: true }));
+await darfNicht("Gast setzt den Stempel für die Listen", () => gast().doc(LISTE).set({ listenStandMs: 1764000000001, updatedAtMs: 5 }, { merge: true }));
+// Alle Spiele auf einmal – so schreibt sie der Adminbereich (admin.js,
+// vollstaendig). Bis November 2026 liessen die Regeln nur 50 zu, und mit dem
+// 51. Spiel scheiterte dort jedes Speichern, auch nur ein Haken.
+const ALLE_SPIELE = [...(rules.match(/function miniSpiele\(\) \{\s*return \[([\s\S]*?)\];/)?.[1] || "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+if (ALLE_SPIELE.length <= 50) befunde.push(`Es gibt nur ${ALLE_SPIELE.length} Spiele – der Fall «mehr als 50» prüft so nichts.`);
+await darf(`Admin hakt alle ${ALLE_SPIELE.length} Spiele an und teilt jedes in ein Tier ein`, () => admin().doc(LISTE).set(spieleListe({
+  spiele: ALLE_SPIELE,
+  tiers: Object.fromEntries(ALLE_SPIELE.map((id, i) => [id, (i % 5) + 1])),
+})));
+await darf(`Admin ändert danach ein Tier, mit allen ${ALLE_SPIELE.length} im selben Dokument`, () => admin().doc(LISTE).set({ tiers: { [ALLE_SPIELE[0]]: 2 }, updatedAtMs: 5 }, { merge: true }));
+// Die Spiele zu zweit auf der Startseite (zweiSpieler): nur solche, die es
+// gibt – ohne Bestenliste, darum nicht unter spiele.
+await darf("Admin stellt Viererreihe auf die Startseite", () => admin().doc(LISTE).set(spieleListe({ zweiSpieler: ["viererreihe"] })));
+await darf("Admin nimmt Viererreihe wieder weg", () => admin().doc(LISTE).set(spieleListe({ zweiSpieler: [] })));
+await darf("Admin hakt Viererreihe an, ohne die Liste neu zu schreiben", () => admin().doc(LISTE).set({ zweiSpieler: ["viererreihe"], updatedAtMs: 4 }, { merge: true }));
+await darf("Admin stellt alle Spiele zu zweit auf die Startseite", () => admin().doc(LISTE).set(spieleListe({ zweiSpieler: ["viererreihe", "tictactoe", "schiffe", "kaesekaestchen", "muehle", "schach", "paare", "farbcode", "blitzpaar", "schatzkarte", "malen", "wackelturm", "zwillinge", "bohnen", "wolf", "ratetier", "brueckenschlag", "kippen", "rechnen", "leiter", "baumeister", "echo", "kanu", "weichensteller", "raumschiff", "garten"] })));
+await darfNicht("Admin stellt ein erfundenes Spiel zu zweit auf die Startseite", () => admin().doc(LISTE).set(spieleListe({ zweiSpieler: ["kreiselduell"] })));
+await darfNicht("Admin stellt Viererreihe als Spiel mit Bestenliste auf", () => admin().doc(LISTE).set(spieleListe({ spiele: ["viererreihe"] })));
+await darfNicht("Admin schreibt die Spiele zu zweit als Text", () => admin().doc(LISTE).set(spieleListe({ zweiSpieler: "viererreihe" })));
+await darfNicht("Gast stellt Viererreihe auf die Startseite", () => gast().doc(LISTE).set(spieleListe({ zweiSpieler: ["viererreihe"] })));
 // Ein Spiel, das es nicht mehr gibt, in den gespeicherten Tiers (wie der
 // Wellenreiter nach seinem Abschied): Mit merge bliebe sein Schlüssel stehen,
 // und jedes Speichern – auch nur ein Haken – wird abgelehnt. Fällt er im
@@ -385,6 +423,7 @@ await darf("Admin legt ein Turnier nur mit Link an, ohne Beschreibung", () => {
   return admin().doc(GEHEIM).set(ohne);
 });
 await darf("Admin ändert ein Turnier", () => admin().doc(OEFFENTLICH).set(turnierDaten({ endeMs: JETZT + 2 * STUNDE, updatedAtMs: 2 })));
+await darf(`Admin legt ein Turnier mit allen ${ALLE_SPIELE.length} Spielen an`, () => admin().doc("miniTurniere/alles-a1s2d3f4").set(turnierDaten({ spiele: ALLE_SPIELE })));
 await darf("Admin legt ein Turnier mit unbegrenzten Versuchen an", () => admin().doc("miniTurniere/offen-z7x5c3v1").set(turnierDaten({ versuche: 0, verdeckt: true })));
 // "Nur wer nicht vorne liegt": eine dritte Art neben "unbegrenzt" und einer
 // festen Zahl – also nur mit versuche 0, und nur als Ja oder Nein.
@@ -408,6 +447,30 @@ await darfNicht("Admin schreibt «ohne Replays» als Text", () => admin().doc("m
 await darf("Admin legt ein Turnier ohne Live an", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ ohneLive: true })));
 await darf("Admin lässt Live ausdrücklich zu", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ ohneLive: false })));
 await darfNicht("Admin schreibt «ohne Live» als Text", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ ohneLive: "ja" })));
+// Viererreihe dazu: ein Ja oder Nein – und mit ihr darf ein Turnier auch ganz
+// ohne Spiel mit Bestenliste sein, ohne sie nicht.
+await darf("Admin nimmt Viererreihe zum Turnier", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ viererreihe: true })));
+await darf("Admin legt ein Turnier nur mit Viererreihe an", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: [], viererreihe: true })));
+await darfNicht("Admin legt ein Turnier ganz ohne Spiel an", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: [] })));
+await darfNicht("Admin legt ein Turnier ohne Spiel mit «keine Viererreihe» an", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: [], viererreihe: false })));
+await darfNicht("Admin schreibt «Viererreihe» als Text", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ viererreihe: "ja" })));
+await darfNicht("Admin nimmt Viererreihe als Spiel mit Bestenliste", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: ["viererreihe"] })));
+// Die Spiele zu zweit als Liste (zweiSpieler): nur solche, die es gibt.
+await darf("Admin nimmt Spiele zu zweit als Liste ins Turnier", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ zweiSpieler: ["viererreihe"] })));
+await darf("Admin legt ein Turnier nur mit Spielen zu zweit an", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: [], zweiSpieler: ["viererreihe"] })));
+await darf("Admin legt ein Turnier nur mit Tic Tac Toe an", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: [], zweiSpieler: ["tictactoe"] })));
+await darf("Admin legt ein Turnier mit allen neuen Spielen zu zweit an", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: [], zweiSpieler: ["tictactoe", "schiffe", "kaesekaestchen", "muehle", "schach", "paare", "farbcode", "blitzpaar", "schatzkarte", "malen", "wackelturm", "zwillinge", "bohnen", "wolf", "ratetier", "brueckenschlag", "kippen", "rechnen", "leiter", "baumeister", "echo", "kanu", "weichensteller", "raumschiff", "garten"] })));
+// Alle Spiele zu zweit, auch Viererreihe – mehr als 20 (bis November 2026 die
+// Grenze, danach 40); höchstens 120, wie jede Liste von Spielen.
+const ALLE_ZWEI_REGELN = (rules.match(/function zweiSpielerSpiele\(\) \{\s*return \[([^\]]*)\]/)?.[1] || "").match(/"([a-z]+)"/g)?.map((x) => x.slice(1, -1)) || [];
+await darf(`Admin legt ein Turnier mit allen ${ALLE_ZWEI_REGELN.length} Spielen zu zweit an, auch Viererreihe`, () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: [], zweiSpieler: ALLE_ZWEI_REGELN })));
+await darf(`Admin stellt alle ${ALLE_ZWEI_REGELN.length} Spiele zu zweit auf die Startseite`, () => admin().doc(LISTE).set(spieleListe({ zweiSpieler: ALLE_ZWEI_REGELN })));
+await darfNicht("Admin nimmt mehr als 120 Spiele zu zweit ins Turnier", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ zweiSpieler: Array(121).fill("tictactoe") })));
+await darfNicht("Admin nimmt mehr als 120 Spiele in ein Turnier", () => admin().doc("miniTurniere/alles-a1s2d3f4").set(turnierDaten({ spiele: Array(121).fill("towerStack") })));
+await darfNicht("Admin hakt mehr als 120 Spiele an", () => admin().doc(LISTE).set(spieleListe({ spiele: Array(121).fill("towerStack") })));
+await darfNicht("Admin legt ein Turnier mit leerer Liste zu zweit und ohne Spiel an", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: [], zweiSpieler: [] })));
+await darfNicht("Admin nimmt ein erfundenes Spiel zu zweit ins Turnier", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ zweiSpieler: ["schachboxen"] })));
+await darfNicht("Admin schreibt die Spiele zu zweit als Text", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ zweiSpieler: "viererreihe" })));
 await darfNicht("Gast ändert ein Turnier", () => gast().doc(OEFFENTLICH).set(turnierDaten({ versuche: 100 })));
 // Nur live: ein Ja oder Nein. Dann gibt es keine Versuche dazwischen.
 await darf("Admin legt ein Turnier an, das nur live gespielt wird", () => admin().doc("miniTurniere/livecup-r5t7z9u1").set(turnierDaten({ nurLive: true, versuche: 0 })));
@@ -513,6 +576,14 @@ await darfNicht("Gast lässt einen Versuch verschwinden", () => gast().doc(VERSU
 await darf("Gast beendet einen schwächeren Versuch – die Bestzahl bleibt", () => gast().doc(VERSUCH).set({ name: "Alain", punkte: 42, offen: false, updatedAtMs: 4 }, { merge: true }));
 await darfNicht("Gast beginnt einen dritten von zwei Versuchen", () => gast().doc(VERSUCH).set({ name: "Alain", versuche: 3, offen: true, updatedAtMs: 5 }, { merge: true }));
 await darf("Gast ändert im Turnier nur seinen Namen", () => gast().doc(VERSUCH).set({ name: "Alain V.", updatedAtMs: 6 }, { merge: true }));
+await darf("Gast ändert im Turnier nur seinen Namen, mit der Uhr des Servers", async () => {
+  const { default: compat } = await import("firebase/compat/app");
+  await gast().doc(VERSUCH).set({ name: "Alain W.", updatedAt: compat.firestore.FieldValue.serverTimestamp() }, { merge: true });
+});
+await darf("Gast hört nur auf die Einträge des Turniers, die sich geändert haben", async () => {
+  const { default: compat } = await import("firebase/compat/app");
+  await gast().collection(`${OEFFENTLICH}/eintraege`).where("updatedAt", ">", compat.firestore.Timestamp.fromMillis(1)).get();
+});
 await darfNicht("Gast schmuggelt Punkte in eine Umbenennung", () => gast().doc(VERSUCH).set({ name: "Alain", punkte: 99, updatedAtMs: 7 }, { merge: true }));
 await darfNicht("Gast schiebt seinen Turniereintrag in ein anderes Spiel", () => gast().doc(VERSUCH).set({ game: "fishPond", name: "Alain", versuche: 3, offen: true, updatedAtMs: 7 }, { merge: true }));
 
@@ -753,6 +824,11 @@ await darf("cloud.js: Admin löscht die Runden mit dem Eintrag", async () => {
   erwarte(uebrig.length === 0, JSON.stringify(uebrig));
 });
 await wirft("cloud.js: Gast löscht Runden", "permission-denied", () => gastCloud.loescheRunden([{ game: "towerStack", spieler: ICH.spieler }]));
+await darf("cloud.js: Admin setzt den Stempel für die Listen", async () => {
+  const ms = await adminCloud.setzeListenStand({ weg: ["towerStack_mini_irgendwer"], offen: ["towerStack"] });
+  erwarte(Number.isInteger(ms) && ms > 0, `Stempel: ${ms}`);
+});
+await wirft("cloud.js: Gast setzt den Stempel für die Listen", "permission-denied", () => gastCloud.setzeListenStand({ offen: ["towerStack"] }));
 await darf("cloud.js: Admin sieht alle Turniere", async () => {
   const liste = await adminCloud.alleTurniere();
   erwarte(liste.some((t) => t.id === CT), "das Turnier nur mit Link fehlt beim Admin");
@@ -1183,6 +1259,123 @@ await darfNicht("Gast schmuggelt ein Feld in die Meldung", () => live.gast().ref
 await darfNicht("Gast meldet sich unter einer erfundenen Kennung", () => live.gast().ref(`zuschauer/${LIVE_ICH}/wer-auch-immer`).set({ name: "Zoe", lebt: 1 }));
 await darfNicht("Gast meldet sich bei einem erfundenen Spieler", () => live.gast().ref("zuschauer/wer-auch-immer/mini_zuschauerzuschauer").set({ name: "Zoe", lebt: 1 }));
 await darfNicht("Gast löscht alle Zuschauer eines Spielers auf einmal", () => live.gast().ref(`zuschauer/${LIVE_ICH}`).set(null));
+
+// --- Die Spiele zu zweit: das Duell (zwei.js) ------------------------------
+// Ein Raum unter partie/<raum> (zehn Zeichen, nicht zu erraten), ohne Konto,
+// für alle Spiele zu zweit derselbe Ort. Wer eröffnet, sitzt auf a, wer
+// dazukommt, auf b – und ist b besetzt, kommt niemand mehr dazu. Ein Zug
+// hängt etwas an zuege an, eine neue Partie fängt leer an und schreibt das
+// Ergebnis der alten in die Serie. Sonst lässt sich am Stand nichts ändern.
+const RAUM = "partie/K7QMX2PA9Z";
+const A = { kennung: "mini_aaaaaaaaaaaa", name: "Papa", online: true, seit: 1 };
+const B = { kennung: "mini_bbbbbbbbbbbb", name: "Lena", online: true, seit: 2 };
+const STAND0 = { zuege: "", beginnt: "a", serie: "", nr: 0, saat: 7 };
+const INFO = { spiel: "viererreihe", erstellt: 1 };
+const eroeffne = (db, raum = RAUM, a = A, info = INFO) => db.ref(raum).update({ info, a, stand: STAND0 });
+await darfNicht("Gast listet alle Partien auf", () => live.gast().ref("partie").get());
+await darfNicht("Gast eröffnet eine Partie mit unmöglichem Raum", () => eroeffne(live.gast(), "partie/k7qm"));
+await darfNicht("Gast eröffnet eine Partie mit erfundener Kennung", () => eroeffne(live.gast(), RAUM, { ...A, kennung: "wer-auch-immer" }));
+await darfNicht("Gast eröffnet eine Partie mit unmöglichem Spiel", () => eroeffne(live.gast(), RAUM, A, { spiel: "<b>", erstellt: 1 }));
+await darfNicht("Gast eröffnet eine Partie, die schon läuft", () => live.gast().ref(RAUM).update({ info: INFO, a: A, stand: { ...STAND0, zuege: "333" } }));
+await darfNicht("Gast eröffnet eine Partie ohne Saat", () => live.gast().ref(RAUM).update({ info: INFO, a: A, stand: { zuege: "", beginnt: "a", serie: "", nr: 0 } }));
+await darfNicht("Gast schreibt einen Stand ohne Raum", () => live.gast().ref(`partie/ZZZZZZZZZZ/stand`).set(STAND0));
+await darfNicht("Gast schreibt den ganzen Raum auf einmal", () => live.gast().ref(RAUM).set({ info: INFO, a: A, stand: STAND0 }));
+await darf("Gast eröffnet eine Partie", () => eroeffne(live.gast()));
+await darf("Gast liest die Partie, deren Raum er kennt", () => live.gast().ref(RAUM).get());
+await darfNicht("Gast schmuggelt etwas in den Raum", () => live.gast().ref(`${RAUM}/geheim`).set("x"));
+await darfNicht("Gast macht aus der Partie ein anderes Spiel", () => live.gast().ref(`${RAUM}/info`).set({ spiel: "schach", erstellt: 1 }));
+await darfNicht("Gast nimmt a einen anderen Platz weg", () => live.gast().ref(`${RAUM}/a`).set({ ...B }));
+await darf("a geht offline und kommt zurück", async () => {
+  await live.gast().ref(`${RAUM}/a`).update({ online: false });
+  await live.gast().ref(`${RAUM}/a`).update({ online: true, seit: 3 });
+});
+await darfNicht("Gast wirft a aus dem Raum", () => live.gast().ref(`${RAUM}/a`).remove());
+await darfNicht("a setzt sich auch auf b", () => live.gast().ref(`${RAUM}/b`).set({ ...A }));
+await darfNicht("b kommt mit endlos langem Namen", () => live.gast().ref(`${RAUM}/b`).set({ ...B, name: "X".repeat(25) }));
+await darfNicht("b schmuggelt ein Feld in seinen Platz", () => live.gast().ref(`${RAUM}/b`).set({ ...B, admin: true }));
+await darfNicht("b setzt sich in einen Raum, den es nicht gibt", () => live.gast().ref("partie/ZZZZZZZZZZ/b").set(B));
+await darf("b setzt sich ans Brett", () => live.gast().ref(`${RAUM}/b`).set(B));
+await darfNicht("Ein Dritter nimmt b den Platz weg", () => live.gast().ref(`${RAUM}/b`).set({ ...B, kennung: "mini_cccccccccccc", name: "Zoe" }));
+await darf("b geht offline", () => live.gast().ref(`${RAUM}/b/online`).set(false));
+
+const STAND = `${RAUM}/stand`;
+await darf("a zieht", () => live.gast().ref(STAND).set({ ...STAND0, zuege: "3" }));
+await darf("b zieht", () => live.gast().ref(STAND).set({ ...STAND0, zuege: "34" }));
+await darf("Ein Zug aus mehreren Zeichen, mit Trenner", () => live.gast().ref(STAND).set({ ...STAND0, zuege: "34.e2e4" }));
+await darfNicht("Einen Zug zurücknehmen", () => live.gast().ref(STAND).set({ ...STAND0, zuege: "34" }));
+await darfNicht("Einen Zug umschreiben", () => live.gast().ref(STAND).set({ ...STAND0, zuege: "35.e2e4x" }));
+await darfNicht("Ein Zug mit fremden Zeichen", () => live.gast().ref(STAND).set({ ...STAND0, zuege: "34.e2e4<b>" }));
+await darfNicht("Mitten in der Partie wechseln, wer beginnt", () => live.gast().ref(STAND).set({ ...STAND0, zuege: "34.e2e4.3", beginnt: "b" }));
+await darfNicht("Mitten in der Partie die Serie ändern", () => live.gast().ref(STAND).set({ ...STAND0, zuege: "34.e2e4.3", serie: "a" }));
+await darfNicht("Mitten in der Partie die Saat ändern", () => live.gast().ref(STAND).set({ ...STAND0, zuege: "34.e2e4.3", saat: 8 }));
+await darfNicht("Den Stand ohne Serie schreiben", () => live.gast().ref(STAND).set({ zuege: "34.e2e4.3", beginnt: "a", nr: 0, saat: 7 }));
+await darf("Züge mit Komma und Strichpunkt (Schiffe versenken: versenkt, die Flotte am Ende)", () => live.gast().ref(STAND).set({ ...STAND0, zuege: "34.e2e4.V26,27,28.Z0,1,2,3;20,28,36;42,43,44;62,63" }));
+await darfNicht("Den Stand wegräumen", () => live.gast().ref(STAND).remove());
+await darf("Eine neue Partie: leer, eine Partie mehr in der Serie, neue Saat", () => live.gast().ref(STAND).set({ zuege: "", beginnt: "b", serie: "a", nr: 1, saat: 99 }));
+await darfNicht("Eine neue Partie, die die Serie umschreibt", () => live.gast().ref(STAND).set({ zuege: "", beginnt: "a", serie: "bb", nr: 2, saat: 1 }));
+await darfNicht("Eine neue Partie mit unmöglichem Ergebnis", () => live.gast().ref(STAND).set({ zuege: "", beginnt: "a", serie: "a7", nr: 2, saat: 1 }));
+await darfNicht("Eine Partie überspringen", () => live.gast().ref(STAND).set({ zuege: "", beginnt: "a", serie: "au", nr: 3, saat: 1 }));
+await darf("Die zweite Partie läuft", () => live.gast().ref(STAND).set({ zuege: "3", beginnt: "b", serie: "a", nr: 1, saat: 99 }));
+
+// Die vier Ziffern zum Abtippen: führen zu einem Raum, den es gibt, und
+// sagen, welches Spiel dort läuft – eine Weile lang. Solange sie gelten,
+// nimmt sie niemand anderes; ist der Raum voll oder die Zeit um, dürfen sie
+// weg.
+const CODE = "partieCode/4821";
+const bald = () => Date.now() + 60 * 60 * 1000;
+const zettel = (aenderung = {}) => ({ raum: "K7QMX2PA9Z", spiel: "viererreihe", bis: bald(), ...aenderung });
+await darfNicht("Gast listet alle Codes", () => live.gast().ref("partieCode").get());
+await darfNicht("Ein Code mit drei Ziffern", () => live.gast().ref("partieCode/482").set(zettel()));
+await darfNicht("Ein Code zu einem Raum, den es nicht gibt", () => live.gast().ref(CODE).set(zettel({ raum: "ZZZZZZZZZZ" })));
+await darfNicht("Ein Code mit dem falschen Spiel", () => live.gast().ref(CODE).set(zettel({ spiel: "schach" })));
+await darfNicht("Ein Code, der ewig gilt", () => live.gast().ref(CODE).set(zettel({ bis: Date.now() + 24 * 60 * 60 * 1000 })));
+await darfNicht("Ein Code, der schon abgelaufen ist", () => live.gast().ref(CODE).set(zettel({ bis: Date.now() - 1000 })));
+await darfNicht("Ein Code mit einem Feld zu viel", () => live.gast().ref(CODE).set(zettel({ name: "x" })));
+await darf("Ein Code zum Raum", () => live.gast().ref(CODE).set(zettel()));
+await darf("Gast liest den Code, den er eingetippt hat", () => live.gast().ref(CODE).get());
+await darfNicht("Ein anderer Raum nimmt den Code, solange er gilt", async () => {
+  await eroeffne(live.gast(), "partie/ABCDEFGHJK", { ...A, kennung: "mini_dddddddddddd" });
+  await live.gast().ref(CODE).set(zettel({ raum: "ABCDEFGHJK" }));
+});
+await darf("Der Raum merkt sich seinen Code", () => live.gast().ref(`${RAUM}/code`).set("4821"));
+await darfNicht("Der Raum ändert seinen Code", () => live.gast().ref(`${RAUM}/code`).set("1234"));
+await darfNicht("Ein Code, der zu einem Raum ohne b führt, verschwindet", () => live.gast().ref("partieCode/1111").set(zettel({ raum: "ABCDEFGHJK" })).then(() => live.gast().ref("partieCode/1111").remove()));
+await darf("Der Raum ist voll: sein Code darf weg", () => live.gast().ref(CODE).remove());
+
+// Im Turnier: wer wartet (partieOffen/<turnier>/<raum>), mit dem Spiel. Lesen
+// darf, wer das Turnier kennt; eintragen nur der, der den Raum eröffnet hat,
+// solange er allein ist; weg darf der Eintrag immer (onDisconnect,
+// beitreten, abbrechen).
+const RAUM3 = "partie/MNPQRSTUVW";
+const OFFEN_IM = "partieOffen/familie-k3m9x2p7";
+const WARTET = `${OFFEN_IM}/MNPQRSTUVW`;
+const mia = { name: "Mia", kennung: "mini_miamiamiamia", spiel: "tictactoe", seit: 1 };
+await darf("Mia eröffnet Tic Tac Toe im Turnier", () => eroeffne(live.gast(), RAUM3, { ...A, kennung: "mini_miamiamiamia", name: "Mia" }, { spiel: "tictactoe", erstellt: 1 }));
+// Malen und Raten: die Striche gehen über partie/<raum>/live – erst, wenn
+// beide da sind, nur Ziffern und Trenner, nicht zu viel.
+await darfNicht("Mia malt, bevor jemand da ist", () => live.gast().ref(`${RAUM3}/live/0-0`).set("10,20;30,40"));
+await darf("Mia wartet im Turnier", () => live.gast().ref(WARTET).set(mia));
+await darf("Gast liest, wer im Turnier wartet", () => live.gast().ref(OFFEN_IM).get());
+await darfNicht("Gast listet die Wartenden aller Turniere", () => live.gast().ref("partieOffen").get());
+await darfNicht("Gast liest die Wartenden eines Turniers mit unmöglichem Namen", () => live.gast().ref("partieOffen/FAMILIE").get());
+await darfNicht("Mia wartet bei einem anderen Spiel, als sie eröffnet hat", () => live.gast().ref(WARTET).set({ ...mia, spiel: "schach" }));
+await darfNicht("Jemand anderes wartet im Raum von Mia", () => live.gast().ref(WARTET).set({ ...mia, name: "Max", kennung: "mini_maxmaxmaxmax" }));
+await darfNicht("Jemand wartet in einem Raum, den es nicht gibt", () => live.gast().ref(`${OFFEN_IM}/ZZZZZZZZZZ`).set(mia));
+await darfNicht("Ein Wartender ohne Namen", () => live.gast().ref(WARTET).set({ ...mia, name: "" }));
+await darfNicht("Ein Wartender mit einem Feld zu viel", () => live.gast().ref(WARTET).set({ ...mia, raum: "X" }));
+await darf("Lena setzt sich zu Mia", () => live.gast().ref(`${RAUM3}/b`).set(B));
+await darf("Mia malt einen Strich (live)", () => live.gast().ref(`${RAUM3}/live/0-0`).set("10,20;30,40|500,500;510,520"));
+await darf("Lena sieht die Striche", () => live.gast().ref(`${RAUM3}/live/0-0`).get());
+await darf("Mia malt weiter, und löscht alles", async () => {
+  await live.gast().ref(`${RAUM3}/live/0-0`).set("10,20;30,40|500,500;510,520;600,600");
+  await live.gast().ref(`${RAUM3}/live/0-0`).set("");
+});
+await darfNicht("Ein Strich mit fremden Zeichen", () => live.gast().ref(`${RAUM3}/live/0-1`).set("10,20<b>"));
+await darfNicht("Ein Bild, das viel zu gross ist", () => live.gast().ref(`${RAUM3}/live/0-1`).set("1,".repeat(20001)));
+await darfNicht("Live an einem Ort, der kein Stück einer Partie ist", () => live.gast().ref(`${RAUM3}/live/abc`).set("10,20"));
+await darfNicht("Live als etwas anderes als Text", () => live.gast().ref(`${RAUM3}/live/0-2`).set({ x: 1 }));
+await darfNicht("Ist der Raum voll, wartet niemand mehr darin", () => live.gast().ref(WARTET).set({ ...mia, seit: 2 }));
+await darf("Der Eintrag darf weg", () => live.gast().ref(WARTET).remove());
 
 await env.cleanup();
 

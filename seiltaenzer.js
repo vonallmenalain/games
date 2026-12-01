@@ -623,7 +623,7 @@
     const cssH = Math.max(80, feld.clientHeight);
     // Höchstens PIXEL_MAX Bildpunkte: Auf einem grossen, dichten Bildschirm
     // wird die Leinwand etwas weicher, aber nicht langsamer.
-    const dpr = Math.max(1, Math.min(clamp(window.devicePixelRatio || 1, 1, 2.5), Math.sqrt(PIXEL_MAX / (cssW * cssH))));
+    const dpr = Math.max(1, Math.min(shellApi.bildpunkte(cssW, cssH, 2.5), Math.sqrt(PIXEL_MAX / (cssW * cssH))));
     // Auf dem Handy reicht die Leinwand unter die Knöpfe oben (game-shell.js,
     // frei). Gemalt wird dort auch – aber was zählt, steht darunter.
     const frei = Math.min(cssH * 0.4, shell?.frei?.(canvas) || 0);
@@ -3290,6 +3290,11 @@
     }
     const meter = Math.max(0, Math.floor(s.punkte));
     if (meter !== state.meter) {
+      // Alle hundert Meter ein Zeichen, wie im Spiel – nicht, wenn man live
+      // mitten hineinkommt.
+      if (state.schritt === "lauf" && meter - state.meter < 20 && Math.floor(meter / 100) > Math.floor(state.meter / 100)) {
+        schrift(`${Math.floor(meter / 100) * 100} m`, l.x + 40, l.y + 64, "#ffffff", 17);
+      }
       state.meter = meter;
       state.punkte = meter;
       shell.setCount(meter);
@@ -3495,7 +3500,7 @@
     accentDark: "#00707c",
     clock: false,
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
-    live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
+    live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
     host, spiel: "ropeWalk", fassung: "t4", zufall, einheit: "m", nochmal: zuschauenStarten,

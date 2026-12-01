@@ -105,7 +105,9 @@
     dashboard?.zu({ still: true });
   }
 
-  const titel = (id) => hs()?.titel?.(id) || id;
+  // Die Spiele zu zweit kennt highscore.js nicht (keine Bestenliste) – ihren
+  // Namen sagt mini-games.js (ZWEI_SPIELER).
+  const titel = (id) => mini()?.ZWEI_SPIELER?.find((s) => s.id === id)?.titel || hs()?.titel?.(id) || id;
   const zahlWort = (anzahl, eins, viele) => `${anzahl} ${anzahl === 1 ? eins : viele}`;
   const einheit = (id) => hs()?.spiel?.(id)?.einheit || "Punkte";
   function farbe(id) {
@@ -488,15 +490,37 @@
   // Gelesen wird die ganze Sammlung, nicht Spiel für Spiel: Hier sollen auch
   // die Einträge auftauchen, deren Spiel es gar nicht mehr gibt – die sieht
   // sonst niemand, und aufräumen kann man nur, was man sieht.
-  async function alleEintraege() {
+  //
+  // Ganz beim ersten Aufbau und mit «Neu laden». Nach einer Aktion (neuLaden)
+  // nur, was seither geschrieben wurde (cloud.js, eintraegeSeit) – und was
+  // diese Seite selbst gelöscht hat, fällt hier weg (geloeschtHier): Bis
+  // November 2026 las jede Aktion die ganze Sammlung und alle Turniere neu.
+  // Was ein anderes Gerät inzwischen gelöscht hat, zeigt «Neu laden».
+  let eintraegeStand = null;           // { nachId: Map, stand: Uhr des Servers }
+  const geloeschtHier = new Set();
+  async function alleEintraege({ voll = false } = {}) {
     const db = cloud()?.db?.();
     if (!db) throw new Error("Firestore ist nicht bereit.");
+    const geaendert = !voll && eintraegeStand && cloud()?.eintraegeSeit
+      ? await cloud().eintraegeSeit(Math.max(1, eintraegeStand.stand - 2 * MINUTE))
+      : null;
+    if (Array.isArray(geaendert?.liste)) {
+      const { liste, bis } = geaendert;
+      liste.forEach((e) => eintraegeStand.nachId.set(e.id, e));
+      geloeschtHier.forEach((id) => eintraegeStand.nachId.delete(id));
+      geloeschtHier.clear();
+      eintraegeStand.stand = Math.max(eintraegeStand.stand, bis);
+      return [...eintraegeStand.nachId.values()];
+    }
     const schnappschuss = await db.collection("miniScores").limit(MAX_EINTRAEGE).get();
     const liste = [];
     schnappschuss.forEach((doc) => {
       const eintrag = cloud().lies(doc);
       if (eintrag) liste.push(eintrag);
     });
+    const stand = liste.reduce((m, e) => Math.max(m, Number(e.stempelMs) || 0), 0);
+    geloeschtHier.clear();
+    eintraegeStand = stand > 0 ? { nachId: new Map(liste.map((e) => [e.id, e])), stand } : null;
     return liste;
   }
 
@@ -509,14 +533,29 @@
   // Liste genommen wurde, taucht auch in keinem Zeitraum mehr auf. Nur beim
   // Zusammenführen bleiben sie – dort sind sie schon umgezogen (runden:
   // false).
+  //
+  // Und mit dem Stempel in config/miniGames (cloud.js, setzeListenStand): Die
+  // Listen auf den Geräten fragen sonst nur nach Geändertem – und ein
+  // gelöschter Eintrag ändert sich nicht mehr. Mit dem Stempel liest jede
+  // Startseite einmal alles, und der Gelöschte ist auch dort weg.
   async function loesche(eintraege, { runden = true } = {}) {
     const db = cloud()?.db?.();
     if (!db) throw new Error("Firestore ist nicht bereit.");
     const liste = (Array.isArray(eintraege) ? eintraege : [eintraege]).filter((e) => e?.id);
     for (const e of liste) {
       await db.collection("miniScores").doc(e.id).delete();
+      geloeschtHier.add(e.id);
       try { await db.collection("miniGeister").doc(e.id).delete(); } catch (fehler) {
         console.warn("Der Geist zum Eintrag ist geblieben", fehler);
+      }
+    }
+    if (liste.length) {
+      try {
+        await cloud().setzeListenStand?.({ weg: liste.map((e) => e.id), offen: mini()?.alleSpiele?.() || [] });
+      } catch (fehler) {
+        // Dann sehen es die Geräte spätestens nach einem Tag (cloud.js,
+        // LISTEN_VOLL_MS).
+        console.warn("Der Stempel für die Listen ist nicht gesetzt", fehler);
       }
     }
     if (!runden || !liste.length) return;
@@ -644,10 +683,13 @@
 
   // Nur der Name: Die Uhr daneben sagt, wann zuletzt gespielt wurde – und
   // ordnet Gleichstände. Umbenennen ist nicht spielen.
+  // Mit der Uhr des Servers (updatedAt): An ihr sehen die Listen auf den
+  // Geräten, dass sich der Eintrag geändert hat (cloud.js, ergebnisse).
   async function benenneUm(id, name) {
     const db = cloud()?.db?.();
     if (!db) throw new Error("Firestore ist nicht bereit.");
-    await db.collection("miniScores").doc(id).set({ name }, { merge: true });
+    const zeit = window.firebase?.firestore?.FieldValue?.serverTimestamp?.() || null;
+    await db.collection("miniScores").doc(id).set({ name, ...(zeit ? { updatedAt: zeit } : {}) }, { merge: true });
   }
 
   /*
@@ -665,6 +707,9 @@
     const kennung = new Set(wer);
     const gemeint = (e) => e && e.name !== name && (kennung.has(e.spieler) || schluessel.has(schluesselVon(e.name)));
     let geaendert = 0;
+    // Was der Bereich «Turniere» gemerkt hat, stimmt danach nicht mehr – er
+    // liest es beim nächsten Aufbau neu (turnierSpeicher).
+    turnierSpeicher?.staende.clear();
     for (const t of stand.turniere) {
       const [eintraege, abende] = await Promise.all([
         cloud().turnierErgebnisse(t.id),
@@ -686,12 +731,16 @@
 
   // Ein Spieler bekommt einen neuen Namen: in allen Spielen und Turnieren.
   // Seine Geräte übernehmen ihn beim nächsten Öffnen (mini-games.js,
-  // uebernimmName).
-  async function benenneUmUeberall(stand, eintraege, name) {
+  // uebernimmName). eintraege sind die in miniScores; auchIn die Einträge
+  // eines Turniers (wer nur dort gespielt hat) – sie zählen nur für die
+  // Turniere, denn benenneUm schriebe einen Eintrag in miniScores, wo keiner
+  // war.
+  async function benenneUmUeberall(stand, eintraege, name, { auchIn = [] } = {}) {
     for (const e of eintraege) if (e.name !== name) await benenneUm(e.id, name);
+    const alle = [...eintraege, ...auchIn];
     await benenneInTurnieren(stand, {
-      namen: [...new Set(eintraege.map((e) => e.name))],
-      kennungen: eintraege.map((e) => e.spieler),
+      namen: [...new Set(alle.map((e) => e.name))],
+      kennungen: alle.map((e) => e.spieler),
       name,
     });
   }
@@ -920,6 +969,46 @@
     spielen.dataset.rolle = "spielen";
     zeile.append(spielen);
     return { zeile, box };
+  }
+
+  /*
+   * Die Spiele zu zweit (mini-games.js, ZWEI_SPIELER): unter den Tiers ein
+   * eigener Bereich «2 Spieler» – im Bereich «Spiele» (auf der Startseite,
+   * ohne Bestenliste) und im Turnierformular. Eine Zeile wie die der anderen,
+   * Haken und ▶, aber mit eigenen Klassen: adm-wahl und adm-tier-titel sind
+   * die Spiele mit Bestenliste, und als solche werden sie gezählt und
+   * gewählt.
+   */
+  const zweiSpieler = () => (mini()?.ZWEI_SPIELER || []).map((s) => s.id);
+
+  function zweiZeile(spiel, an, beiAenderung, { unter = "ohne Bestenliste", hakenTitel = "" } = {}) {
+    const zeile = el("div", "adm-zwei-wahl");
+    zeile.dataset.zwei = spiel;
+    const haken = el("label", "adm-wahl-haken");
+    const box = el("input");
+    box.type = "checkbox";
+    box.value = spiel;
+    box.checked = an;
+    box.dataset.rolle = "zwei";
+    if (hakenTitel) box.title = hakenTitel;
+    zeile.classList.toggle("ist-an", an);
+    box.addEventListener("change", () => {
+      zeile.classList.toggle("ist-an", box.checked);
+      beiAenderung(box.checked);
+    });
+    const text = el("span", "adm-zwei-text");
+    text.append(el("span", "adm-wahl-name", titel(spiel)), el("span", "adm-wahl-zahl", unter));
+    haken.append(box, text);
+    const spielen = spielenKnopf(spiel);
+    spielen.dataset.rolle = "spielen";
+    zeile.append(haken, spielen);
+    return { zeile, box };
+  }
+
+  function zweiTitel(anzahl) {
+    const kopf = el("h3", "adm-zwei-titel");
+    kopf.append(el("span", "adm-tier-marke", "2 Spieler"), el("span", "adm-tier-zahl", `${anzahl} ${anzahl === 1 ? "Spiel" : "Spiele"} · ohne Bestenliste`));
+    return kopf;
   }
 
   // ---------------------------------------------------------------------------
@@ -1188,6 +1277,22 @@
   }
   const istGefiltert = () => Boolean(ansicht.filter.tier) || ansicht.filter.wahl !== "alle";
 
+  /*
+   * Ein Turnier im Filter heisst seit November 2026: nur, was in diesem
+   * Turnier gespielt wurde. Vorher hiess es nur «die Spiele dieses
+   * Turniers» – gezählt wurde aus miniScores, und so standen alle da, die
+   * eines dieser Spiele je in der App gespielt hatten, mit ihren Zahlen von
+   * dort. Jetzt rechnen Spieler, Spiele und Auswertung aus den Einträgen des
+   * Turniers selbst (imTurnierEintraege, stand.turnierFilter).
+   *
+   * turnierGewaehlt sagt, ob ein Turnier gewählt ist – auch solange die
+   * Turniere noch laden; turnierImFilter gibt es, sobald es gelesen ist.
+   */
+  const turnierGewaehlt = () => ansicht.filter.wahl.startsWith("t:");
+  const turnierImFilter = (stand) => (turnierGewaehlt()
+    ? stand.turniere.find((t) => t.id === ansicht.filter.wahl.slice(2)) || null
+    : null);
+
   // Die Spiele, die es gibt, in der Reihenfolge der Liste – dahinter, was
   // von Spielen übrig ist, die es nicht mehr gibt.
   function alleSpiele(stand) {
@@ -1370,9 +1475,13 @@
    * Dauer zusammen, die erste und die letzte. So rechnet danach alles wie
    * bei allen Zeit (nachPerson, rangliste, auswertung). Der Name ist der,
    * unter dem der Eintrag heute steht: Umbenannt wird nur miniScores.
+   *
+   * Für die Runden eines Turniers (imTurnierEintraege) kommt der Name aus
+   * seinen Einträgen (namen), und zählt das Turnier alle Versuche zusammen
+   * (summe), sind die Punkte die Summe statt des besten Werts.
    */
-  function ausRunden(stand, runden) {
-    const echt = new Map(stand.alle.map((e) => [e.id, e]));
+  function ausRunden(stand, runden, { namen = stand.alle, summe = false } = {}) {
+    const echt = new Map(namen.map((e) => [e.id, e]));
     const je = new Map();
     runden.forEach((r) => {
       const id = `${r.game}_${r.spieler}`;
@@ -1381,7 +1490,7 @@
         e = { id, game: r.game, spieler: r.spieler, name: echt.get(id)?.name || r.name, punkte: 0, versuche: 0, spielMs: 0, erstesMs: 0, updatedAtMs: 0 };
         je.set(id, e);
       }
-      e.punkte = Math.max(e.punkte, Number(r.punkte) || 0);
+      e.punkte = summe ? e.punkte + (Number(r.punkte) || 0) : Math.max(e.punkte, Number(r.punkte) || 0);
       e.versuche += 1;
       e.spielMs += Number(r.ms) || 0;
       e.erstesMs = e.erstesMs ? Math.min(e.erstesMs, r.zeitMs) : r.zeitMs;
@@ -1390,12 +1499,132 @@
     return [...je.values()].filter((e) => e.name);
   }
 
-  // Die Einträge, aus denen gerade gerechnet wird.
-  const eintraegeFuer = (stand) => (stand.zeit?.raum ? stand.zeit.eintraege : stand.alle);
+  // Die Einträge, aus denen gerade gerechnet wird: die eines Turniers, wenn
+  // eines im Filter steht, sonst die aus miniScores oder dem Zeitraum.
+  function eintraegeFuer(stand) {
+    if (turnierGewaehlt()) return imTurnierEintraege(stand);
+    return stand.zeit?.raum ? stand.zeit.eintraege : stand.alle;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Was im Turnier des Filters gespielt wurde
+  // ---------------------------------------------------------------------------
+  /*
+   * Was der Filter «Im Turnier» braucht (stand.turnierFilter):
+   *
+   *   eintraege  die Einträge des Turniers, wie der Bereich «Turniere» sie
+   *              gelesen hat – je Spiel und Gerät einer, mit dem Bestwert
+   *              (oder der Summe) und den Versuchen, wie das Turnier zählt
+   *   abende     seine Multiplayer
+   *   runden     die Runden aus dem Rundenprotokoll, die zu diesem Turnier
+   *              gehören (turnierZuordnung): seine Versuche und die Runden
+   *              seiner Multiplayer. Gelesen wird nur das Zeitfenster des
+   *              Turniers – ein Tag sind ein paar Dutzend Runden.
+   *
+   * Die Spielzeit steht in den Einträgen eines Turniers nicht; sie kommt aus
+   * diesen Runden. Mit einem Zeitraum rechnet alles aus den Runden darin.
+   * Die Multiplayer zählen hier nicht mit – sie haben keine Spiele, nur
+   * einen Endstand; den zeigt der Stand im Bereich «Turniere».
+   */
+  const neuerTurnierFilter = () => ({ id: "", laedt: false, fehler: "", eintraege: [], abende: [], runden: [] });
+
+  // Ein Versuch, der begonnen hat und nie ein Ergebnis brachte, ist kein
+  // gespieltes Spiel – wie in der Rangliste (mini-games.js, ohneErgebnis).
+  const OFFEN_MS = 30 * 60 * 1000;
+  const ohneErgebnis = (e, jetzt = Date.now()) => Boolean(e?.offen)
+    && !((Number(e.punkte) || 0) > 0)
+    && jetzt - (Number(e.updatedAtMs) || 0) > OFFEN_MS;
+
+  // Die Runden im Zeitfenster eines Turniers, wie turnierZuordnung es
+  // nimmt – je Stand einmal gelesen, auch wenn der Filter dazwischen ein
+  // anderes Turnier zeigte. Eines, das noch nicht begonnen hat, hat keine.
+  function turnierRunden(stand, t) {
+    const von = t.startMs - VORLAUF_MS;
+    const bis = Math.min(Date.now(), t.endeMs + NACHLAUF_MS);
+    if (bis < von) return Promise.resolve([]);
+    if (!stand.turnierRunden.has(t.id)) {
+      const frage = Promise.resolve(cloud()?.runden?.({ vonMs: von, bisMs: bis })).then((liste) => (Array.isArray(liste) ? liste : []));
+      // Ging es schief, fragt das nächste Mal noch einmal.
+      frage.catch(() => stand.turnierRunden.delete(t.id));
+      stand.turnierRunden.set(t.id, frage);
+    }
+    return stand.turnierRunden.get(t.id);
+  }
+
+  // Das Turnier im Filter lesen, falls es nicht schon gelesen ist. Wie beim
+  // Zeitraum: Kommt eine Antwort zu einem Turnier, das nicht mehr gewählt
+  // ist, fällt sie weg.
+  function ladeTurnierFilter(stand) {
+    const f = stand.turnierFilter;
+    const t = turnierImFilter(stand);
+    if (!t) {
+      // Ein Turnier ist gewählt, aber noch nicht da: Es lädt.
+      if (f.id) Object.assign(f, neuerTurnierFilter());
+      f.laedt = turnierGewaehlt() && !stand.turniereGeladen;
+      return;
+    }
+    if (f.id === t.id) return;
+    const id = t.id;
+    Object.assign(f, { ...neuerTurnierFilter(), id, laedt: true });
+    Promise.all([stand.turnierStand?.(id), turnierRunden(stand, t)])
+      .then(([s, runden]) => {
+        if (f.id !== id) return;
+        if (!s || !Array.isArray(s.eintraege)) throw new Error("Die Einträge des Turniers sind gerade nicht zu haben.");
+        // Nur Turniere, deren Einträge gelesen sind: Eines ohne nähme sonst
+        // jede Runde zur selben Zeit im selben Spiel, von wem auch immer.
+        const zuordnung = turnierZuordnung((stand.turnierStaende || []).filter((x) => Array.isArray(x.eintraege)));
+        Object.assign(f, {
+          laedt: false,
+          eintraege: s.eintraege,
+          abende: s.abende || [],
+          runden: runden.map((r) => ({ ...r, zu: zuordnung(r, r.name) })).filter((r) => r.zu?.t.id === id),
+        });
+        stand.melde();
+      })
+      .catch((fehler) => {
+        if (f.id !== id) return;
+        Object.assign(f, { laedt: false, fehler: fehlerText(fehler) });
+        stand.melde();
+      });
+  }
+
+  /*
+   * Die Einträge im Turnier des Filters, gebaut wie die aus miniScores – so
+   * rechnet danach alles wie sonst (nachPerson, rangliste, auswertung):
+   *
+   *   alle Zeit   die Einträge des Turniers, mit der Spielzeit aus seinen
+   *               Runden
+   *   Zeitraum    aus den Versuchen darin (ausRunden)
+   *
+   * zeit: false lässt den Zeitraum weg (der Bereich «Spiele» hat keinen).
+   * Solange das Turnier lädt, ist die Liste leer.
+   */
+  function imTurnierEintraege(stand, { zeit = true } = {}) {
+    const f = stand.turnierFilter;
+    const t = turnierImFilter(stand);
+    if (!t || f.id !== t.id || f.laedt) return [];
+    const versuche = f.runden.filter((r) => r.quelle === "turnier");
+    const raum = zeit ? stand.zeit.raum : null;
+    if (raum) {
+      return ausRunden(stand, versuche.filter((r) => r.zeitMs >= raum.vonMs && r.zeitMs <= raum.bisMs),
+        { namen: f.eintraege, summe: t.zaehlt === "summe" });
+    }
+    const ms = new Map();
+    versuche.forEach((r) => {
+      const id = `${r.game}_${r.spieler}`;
+      ms.set(id, (ms.get(id) || 0) + (Number(r.ms) || 0));
+    });
+    const jetzt = Date.now();
+    return f.eintraege.filter((e) => !ohneErgebnis(e, jetzt)).map((e) => ({ ...e, spielMs: ms.get(e.id) || 0 }));
+  }
+
+  // Lädt gerade, was gezählt wird – der Zeitraum oder das Turnier?
+  const laedtGerade = (stand) => (turnierGewaehlt() ? stand.turnierFilter.laedt : Boolean(stand.zeit.raum && stand.zeit.laedt));
 
   // Den gewählten Zeitraum lesen, falls er nicht schon gelesen ist. Kommt
   // eine Antwort zu einem Zeitraum, der inzwischen nicht mehr gilt, fällt
-  // sie weg.
+  // sie weg. Steht ein Turnier im Filter, kommen die Runden aus dessen
+  // Zeitfenster (ladeTurnierFilter) – dann wird hier nichts gelesen.
   function ladeZeit(stand) {
     const z = stand.zeit;
     const raum = zeitraum();
@@ -1404,6 +1633,7 @@
       Object.assign(z, { schluessel: "", laedt: false, fehler: "" });
       return;
     }
+    if (turnierImFilter(stand) || (turnierGewaehlt() && !stand.turniereGeladen)) return;
     const schluessel = `${raum.vonMs}-${raum.bisMs}`;
     if (z.schluessel === schluessel) return;
     Object.assign(z, { schluessel, laedt: true, fehler: "", runden: 0, eintraege: [], voll: false });
@@ -1492,9 +1722,19 @@
       stand.melde();
     }
 
+    // Mit einem Turnier im Filter: seine Versuche im Zeitraum, nicht alle
+    // Runden darin.
+    function lageJetzt() {
+      if (!turnierGewaehlt()) return stand.zeit;
+      const f = stand.turnierFilter;
+      const raum = stand.zeit.raum;
+      const runden = raum ? f.runden.filter((r) => r.quelle === "turnier" && r.zeitMs >= raum.vonMs && r.zeitMs <= raum.bisMs).length : 0;
+      return { raum, laedt: f.laedt, fehler: f.fehler, runden, ersteMs: null, voll: false };
+    }
+
     function zeichne() {
       const z = ansicht.zeit;
-      const lage = stand.zeit;
+      const lage = lageJetzt();
       const raum = lage.raum;
       schalter.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.zeit === z.art)));
       tagBox.hidden = z.art !== "tag";
@@ -1511,7 +1751,7 @@
       if (raum) {
         was.replaceChildren(el("strong", "", "Nur "), document.createTextNode(zeitText(raum, z.art)));
         if (lage.laedt) was.append(el("span", "adm-zeit-zahl", " · Runden werden geladen …"));
-        else if (!lage.fehler) was.append(el("span", "adm-zeit-zahl", ` · ${zahlWort(lage.runden, "Runde", "Runden")}`));
+        else if (!lage.fehler) was.append(el("span", "adm-zeit-zahl", ` · ${zahlWort(lage.runden, "Runde", "Runden")}${turnierGewaehlt() ? " im Turnier" : ""}`));
       }
 
       let text = "";
@@ -1720,6 +1960,8 @@
       ohneGeist: false,
       ohneReplay: false,
       ohneLive: false,
+      viererreihe: false,
+      zweiSpieler: [],
       aktiv: true,
       spitzeWartet: false,
     };
@@ -1856,7 +2098,13 @@
     const spieleTitel = el("legend", "");
     spieleGruppe.append(spieleTitel);
     const gewaehlt = new Set(t.spiele);
-    const zaehle = () => { spieleTitel.textContent = `Spiele – ${gewaehlt.size} gewählt`; };
+    // Die Haken der Spiele zu zweit (unten, «2 Spieler»).
+    const zweiBoxen = [];
+    const zweiGewaehlt = () => zweiBoxen.filter((b) => b.checked).map((b) => b.value);
+    const zaehle = () => {
+      const zwei = zweiGewaehlt().map(titel);
+      spieleTitel.textContent = `Spiele – ${gewaehlt.size} gewählt${zwei.length ? ` · ${zwei.join(", ")}` : ""}`;
+    };
     const haken = [];
     // Nach Tier gruppiert, so wie im Bereich «Spiele»
     // eingeteilt.
@@ -1876,6 +2124,17 @@
       });
       spieleGruppe.append(gitter);
     });
+    // Unter den Tiers: die Spiele zu zweit (zweiSpieler im Turnier; das Feld
+    // viererreihe von vorher zählt mit).
+    spieleGruppe.append(zweiTitel(zweiSpieler().length));
+    const zweiGitter = el("div", "adm-auswahl");
+    const zweiVorher = new Set([...(t.zweiSpieler || []), ...(t.viererreihe ? ["viererreihe"] : [])]);
+    zweiSpieler().forEach((id) => {
+      const { zeile, box } = zweiZeile(id, zweiVorher.has(id), () => zaehle(), { unter: "zu zweit", hakenTitel: `${titel(id)} im Turnier` });
+      zweiBoxen.push(box);
+      zweiGitter.append(zeile);
+    });
+    spieleGruppe.append(zweiGitter);
     zaehle();
     const setze = (ids) => haken.forEach((box) => {
       const soll = ids.includes(box.value);
@@ -2146,6 +2405,8 @@
       ohneReplay: !replay.checked,
       ohneLive: !live.checked,
       nurLive: nurLive.checked,
+      viererreihe: zweiGewaehlt().includes("viererreihe"),
+      zweiSpieler: zweiGewaehlt(),
       aktiv: aktiv.checked,
       spitzeWartet: gewaehlterWert("versuchsart") === "spitze",
     });
@@ -2189,6 +2450,8 @@
       replay.checked = !w.ohneReplay;
       live.checked = !w.ohneLive;
       nurLive.checked = Boolean(w.nurLive);
+      const zweiSoll = new Set([...(Array.isArray(w.zweiSpieler) ? w.zweiSpieler : []), ...(w.viererreihe ? ["viererreihe"] : [])]);
+      zweiBoxen.forEach((box) => { if (box.checked !== zweiSoll.has(box.value)) box.click(); });
       aktiv.checked = w.aktiv !== false;
       sage(`Preset «${p.name}» geladen – Beginn ist jetzt.`, "ist-gut");
     }
@@ -2265,7 +2528,7 @@
       ereignis.preventDefault();
       const daten = { ...ausDemFormular(), erstelltMs: vorlage?.erstelltMs || Date.now() };
       if (!daten.name) { sage("Ohne Namen gibt es kein Turnier.", "ist-fehler"); nameFeld.focus(); return; }
-      if (!daten.spiele.length) { sage("Mindestens ein Spiel muss dabei sein.", "ist-fehler"); return; }
+      if (!daten.spiele.length && !daten.zweiSpieler.length) { sage("Mindestens ein Spiel muss dabei sein – oder eines zu zweit.", "ist-fehler"); return; }
       if (!Number.isFinite(daten.startMs) || !Number.isFinite(daten.endeMs)) { sage("Beginn und Ende brauchen ein Datum und eine Uhrzeit.", "ist-fehler"); return; }
       if (daten.endeMs <= daten.startMs) { sage("Das Ende muss nach dem Beginn liegen.", "ist-fehler"); return; }
       if (!vorlage && daten.endeMs <= Date.now()) { sage("Dieses Turnier wäre schon vorbei, bevor es jemand sieht.", "ist-fehler"); return; }
@@ -2342,7 +2605,7 @@
     // Siegerehrung vorbereiten können.
     const wertung = Array.isArray(eintraege) ? tn()?.gesamtwertung?.(t, eintraege, aktion.abende || []) : null;
     const personen = wertung?.personen || [];
-    let stand = "Der Stand ist gerade nicht zu haben.";
+    let stand = eintraege === undefined ? "Der Stand kommt beim Aufklappen." : "Der Stand ist gerade nicht zu haben.";
     if (Array.isArray(eintraege)) {
       stand = personen.length
         ? `${zahlWort(personen.length, "Spieler", "Spieler")} · vorne: ${personen.slice(0, 3).map((p) => `${p.platz}. ${p.name}`).join(", ")}`
@@ -2355,7 +2618,7 @@
 
     const detail = el("div", "adm-turnier-detail");
     const eckdaten = [
-      t.spiele.map(titel).join(", "),
+      t.spiele.map(titel).join(", ") || "nur Spiele zu zweit",
       t.spitzeWartet ? "Platz 1 wartet" : t.versuche ? `${t.versuche} ${t.versuche === 1 ? "Versuch" : "Versuche"}` : "unbegrenzt",
       t.zaehlt === "summe" ? "Versuche zusammen" : "bester Versuch",
       t.spiele.length > 1 ? (t.wertung === "prozent" ? "Prozent vom Besten" : "Platz im Schnitt") : "",
@@ -2364,6 +2627,7 @@
       t.ohneReplay ? "ohne Replays" : "",
       t.ohneLive ? "ohne Live" : "",
       t.nurLive ? "nur Multiplayer" : "",
+      (t.zweiSpieler || []).length ? `mit ${t.zweiSpieler.map(titel).join(", ")}` : "",
       aktion.abende?.length ? `${aktion.abende.length} Multiplayer` : "",
     ].filter(Boolean);
     detail.append(el("p", "adm-klein", eckdaten.join(" · ")));
@@ -2459,6 +2723,44 @@
       tabelle.append(body);
       detail.append(tabelle);
     }
+
+    // Die Bestenliste eines Spiels im Turnier leeren – alle Einträge dieses
+    // Spiels samt ihren Läufen, die anderen Spiele bleiben. Für den Tag, an
+    // dem ein Spiel mitten im Turnier anders zählt (Wo hält der Zug? im
+    // November 2026: bis 1000 statt bis 100) und die alten Zahlen neben den
+    // neuen nichts mehr sagen. «Bestenliste leeren» im Bereich «Spiele»
+    // leert nur die Hall of Fame; ein Turnier führt seine eigene Liste
+    // (cloud.js, miniTurniere/<id>/eintraege).
+    if (Array.isArray(eintraege) && eintraege.length) {
+      const spiele = [...new Set([...t.spiele, ...eintraege.map((e) => e.game)])].filter(Boolean);
+      const tabelle = el("table", "adm-tabelle adm-turnier-spiele");
+      const kopfZeile = el("tr");
+      [["Bestenliste im Turnier", ""], ["Einträge", "zahl"], ["", ""]]
+        .forEach(([wort, klasse]) => kopfZeile.append(el("th", klasse, wort)));
+      const thead = el("thead");
+      thead.append(kopfZeile);
+      tabelle.append(thead);
+      const body = el("tbody");
+      spiele.forEach((spiel) => {
+        const darin = eintraege.filter((e) => e.game === spiel);
+        const zeile = el("tr");
+        zeile.dataset.spiel = spiel;
+        zeile.append(el("td", "adm-name", titel(spiel)));
+        zeile.append(el("td", "zahl", String(darin.length)));
+        const zelle = el("td", "adm-aktionen");
+        if (darin.length) {
+          zelle.append(knopf("Bestenliste leeren", "adm-knopf-weg", () => {
+            const versuche = t.versuche ? " Wer dort gespielt hat, hat danach wieder alle Versuche." : "";
+            if (!window.confirm(`Die Bestenliste von ${titel(spiel)} in «${t.name}» leeren – ${zahlWort(darin.length, "Eintrag", "Einträge")} samt Läufen?${versuche} Die anderen Spiele bleiben. Das lässt sich nicht rückgängig machen.`)) return;
+            aktion.leere?.(t, spiel, darin.map((e) => e.id));
+          }));
+        }
+        zeile.append(zelle);
+        body.append(zeile);
+      });
+      tabelle.append(body);
+      detail.append(tabelle);
+    }
     karte.append(detail);
     return karte;
   }
@@ -2515,6 +2817,24 @@
     });
     return box;
   }
+
+  /*
+   * Die Turniere, wie der Adminbereich sie zuletzt gelesen hat – über
+   * neuLaden hinweg, denn zeigeAdmin baut die Bereiche nach jeder Aktion neu.
+   * Bis November 2026 las jeder Aufbau alle Turniere mit allen Einträgen und
+   * Multiplayern, auch die längst vorbei sind, und jede Aktion noch einmal.
+   *
+   *   ganz gelesen     beim ersten Aufbau und mit «Neu laden» – die Liste der
+   *                    Turniere, und die Einträge der Turniere, die nicht
+   *                    vorbei sind
+   *   beim Aufklappen  die Einträge eines Turniers, das vorbei ist (und wenn
+   *                    die Auswertung eines Spielers sie braucht:
+   *                    alleTurnierStaende)
+   *   nach Aktionen    nachgeführt, was die Aktion geändert hat; und von den
+   *                    laufenden Turnieren nur, was sich seither geändert hat
+   *                    (cloud.js, turnierGeaendert)
+   */
+  let turnierSpeicher = null;          // { turniere: [t], staende: Map(id → { eintraege, abende, stand }) }
 
   function baueTurniere(stand, neuLaden) {
     const bereich = klappBlock("turniere", "Turniere", "adm-turniere");
@@ -2584,10 +2904,18 @@
       window.scrollTo(0, 0);
     }
 
+    // Nach einer Aktion: nachführen, was sie geändert hat – statt alles neu
+    // zu lesen (turnierSpeicher). Was danach fehlt, holt laden() nach.
     async function speichere(t) {
       sage("Wird gespeichert...");
       try {
-        await cloud().setzeTurnier(t.id, t);
+        const neu = await cloud().setzeTurnier(t.id, t);
+        if (turnierSpeicher && neu) {
+          const i = turnierSpeicher.turniere.findIndex((x) => x.id === neu.id);
+          if (i >= 0) turnierSpeicher.turniere[i] = neu;
+          else turnierSpeicher.turniere.push(neu);
+          if (i < 0) turnierSpeicher.staende.set(neu.id, { eintraege: [], abende: [], stand: 0 });
+        }
         sage(`«${t.name}» ist gespeichert.`, "ist-gut");
       } catch (fehler) {
         sage(fehlerText(fehler), "ist-fehler");
@@ -2599,7 +2927,30 @@
       sage("Wird gelöscht...");
       try {
         await cloud().loescheTurnier(t.id);
+        if (turnierSpeicher) {
+          turnierSpeicher.turniere = turnierSpeicher.turniere.filter((x) => x.id !== t.id);
+          turnierSpeicher.staende.delete(t.id);
+        }
         sage(`«${t.name}» ist gelöscht.`, "ist-gut");
+      } catch (fehler) {
+        sage(`Das ging nicht: ${fehlerText(fehler)}`, "ist-fehler");
+      }
+      await laden();
+    }
+
+    // Einträge eines Turniers sind weg: hier auch. Das Turnier bekommt dabei
+    // eine neue Uhr (cloud.js, loescheTurnierEintraege) – hier nachgeführt.
+    function ohneEintraege(t, ids) {
+      const s = turnierSpeicher?.staende.get(t.id);
+      if (s && Array.isArray(s.eintraege)) s.eintraege = s.eintraege.filter((e) => !ids.includes(e.id));
+    }
+
+    async function leere(t, spiel, ids) {
+      sage("Wird geleert...");
+      try {
+        await cloud().loescheTurnierEintraege(t.id, ids);
+        ohneEintraege(t, ids);
+        sage(`Die Bestenliste von ${titel(spiel)} in «${t.name}» ist leer.`, "ist-gut");
       } catch (fehler) {
         sage(`Das ging nicht: ${fehlerText(fehler)}`, "ist-fehler");
       }
@@ -2610,6 +2961,7 @@
       sage("Wird entfernt...");
       try {
         await cloud().loescheTurnierEintraege(t.id, ids);
+        ohneEintraege(t, ids);
         sage(`«${name}» ist aus «${t.name}» entfernt.`, "ist-gut");
       } catch (fehler) {
         sage(`Das ging nicht: ${fehlerText(fehler)}`, "ist-fehler");
@@ -2625,7 +2977,80 @@
     function waehle(id) {
       gewaehlt = id;
       zeichne();
+      // Ein Turnier, das vorbei ist: seine Einträge erst jetzt.
+      const t = turnierSpeicher?.turniere.find((x) => x.id === id);
+      if (t && !turnierSpeicher.staende.has(id)) {
+        standLaden(t).then(() => {
+          geladen = staendeJetzt();
+          stand.turnierStaende = geladen;
+          zeichne();
+        });
+      }
     }
+
+    // Die Einträge und Multiplayer eines Turniers lesen, in den Speicher.
+    function standLaden(t) {
+      return Promise.all([
+        cloud().turnierErgebnisse(t.id),
+        Promise.resolve(cloud().turnierLive?.(t.id)).catch(() => []),
+      ]).then(([eintraege, abende]) => {
+        turnierSpeicher?.staende.set(t.id, { eintraege, abende: abende || [], stand: eintraege.reduce((m, e) => Math.max(m, Number(e.stempelMs) || 0), 0) });
+      }, () => {
+        turnierSpeicher?.staende.set(t.id, { eintraege: null, abende: [], stand: 0 });
+      });
+    }
+
+    // Was ein laufendes Turnier seit dem letzten Lesen dazubekam – ein
+    // Dokument, wenn nichts. Geht das nicht, eben ganz.
+    async function standNachfuehren(t) {
+      const s = turnierSpeicher?.staende.get(t.id);
+      if (!s || !Array.isArray(s.eintraege) || !(s.stand > 0) || !cloud()?.turnierGeaendert) { await standLaden(t); return; }
+      try {
+        const { liste, bis } = await cloud().turnierGeaendert(t.id, Math.max(1, s.stand - 2 * MINUTE));
+        const nach = new Map(s.eintraege.map((e) => [e.id, e]));
+        liste.forEach((e) => nach.set(e.id, e));
+        s.eintraege = [...nach.values()];
+        s.stand = Math.max(s.stand, bis);
+      } catch {
+        await standLaden(t);
+      }
+    }
+
+    // Die Liste für zeichne(): je Turnier, was der Speicher hat. Ein Turnier,
+    // dessen Einträge noch nicht gelesen sind, hat eintraege undefined.
+    function staendeJetzt() {
+      return (turnierSpeicher?.turniere || []).map((t) => {
+        const s = turnierSpeicher.staende.get(t.id);
+        return { t, eintraege: s ? s.eintraege : undefined, abende: s?.abende || [] };
+      });
+    }
+
+    // Für die Auswertung eines Spielers: alle Turniere mit ihren Einträgen.
+    stand.alleTurnierStaende = async () => {
+      await stand.turniereBereit;
+      const fehlen = (turnierSpeicher?.turniere || []).filter((t) => !turnierSpeicher.staende.has(t.id));
+      if (fehlen.length) {
+        await Promise.all(fehlen.map(standLaden));
+        geladen = staendeJetzt();
+        stand.turnierStaende = geladen;
+      }
+      return stand.turnierStaende;
+    };
+
+    // Für den Filter «Im Turnier»: ein Turnier mit seinen Einträgen – die
+    // eines Turniers, das vorbei ist, erst jetzt gelesen.
+    stand.turnierStand = async (id) => {
+      await stand.turniereBereit;
+      const t = turnierSpeicher?.turniere.find((x) => x.id === id);
+      if (!t) return null;
+      if (!turnierSpeicher.staende.has(id)) {
+        await standLaden(t);
+        geladen = staendeJetzt();
+        stand.turnierStaende = geladen;
+        zeichne();
+      }
+      return geladen.find((s) => s.t.id === id) || null;
+    };
 
     // Laufende zuerst, dann geplante, angehaltene und zuletzt die vorbei sind –
     // die neuesten davon oben.
@@ -2641,7 +3066,7 @@
         gruppe.append(el("h3", "adm-turnier-gruppe-titel", darin.length ? `${ueberschrift} (${darin.length})` : ueberschrift));
         if (!darin.length) gruppe.append(el("p", "adm-hinweis", "Gerade läuft kein Turnier."));
         darin.forEach((s) => gruppe.append(turnierZeile(s.t, s.eintraege, {
-          offen: s.t.id === gewaehlt, waehle, bearbeiten: oeffne, speichere, loesche, entferne, abende: s.abende,
+          offen: s.t.id === gewaehlt, waehle, bearbeiten: oeffne, speichere, loesche, entferne, leere, abende: s.abende,
           // Ein Tipp auf einen Namen im Stand: was er in diesem Turnier
           // gespielt hat, Runde für Runde.
           zeigeSpieler: (name) => zeigeTurnierSpieler(stand, s, name, neuLaden),
@@ -2650,31 +3075,45 @@
       });
     }
 
+    // Die Liste der Turniere selbst wird jedes Mal gelesen – ein Dokument je
+    // Turnier, und so steht ein neues oder geändertes gleich da. Die Einträge
+    // je Turnier: für die Zahl der Spieler, wer vorne liegt und den ganzen
+    // Stand des aufgeklappten; dazu die Live-Abende, die zum Turnier gehören:
+    // Sie zählen in der Gesamtwertung mit. Von den Turnieren, die vorbei
+    // sind, erst beim Aufklappen (waehle); von den laufenden, die schon
+    // gelesen sind, nur, was sich geändert hat.
     async function laden() {
-      liste.innerHTML = "";
-      liste.append(el("p", "adm-hinweis", "Die Turniere werden geladen..."));
+      const lageVon = (t) => tn()?.lage?.(t) || "laeuft";
+      if (!turnierSpeicher) {
+        liste.innerHTML = "";
+        liste.append(el("p", "adm-hinweis", "Die Turniere werden geladen..."));
+      }
       let turniere = [];
       try {
         turniere = await cloud().alleTurniere();
       } catch (fehler) {
-        liste.innerHTML = "";
-        liste.append(el("p", "adm-hinweis ist-fehler", `Die Turniere sind nicht zu haben: ${fehlerText(fehler)}`));
-        geladenMelden([]);
-        return;
+        if (!turnierSpeicher) {
+          liste.innerHTML = "";
+          liste.append(el("p", "adm-hinweis ist-fehler", `Die Turniere sind nicht zu haben: ${fehlerText(fehler)}`));
+          geladenMelden([]);
+          return;
+        }
+        turniere = turnierSpeicher.turniere;
       }
-      // Die Einträge je Turnier: für die Zahl der Spieler, wer vorne liegt und
-      // den ganzen Stand des aufgeklappten.
-      // Dazu die Live-Abende, die zum Turnier gehören: Sie zählen in der
-      // Gesamtwertung mit.
-      geladen = await Promise.all(turniere.map((t) => Promise.all([
-        cloud().turnierErgebnisse(t.id),
-        Promise.resolve(cloud().turnierLive?.(t.id)).catch(() => []),
-      ]).then(([eintraege, abende]) => ({ t, eintraege, abende: abende || [] }), () => ({ t, eintraege: null, abende: [] }))));
+      if (!turnierSpeicher) turnierSpeicher = { turniere, staende: new Map() };
+      turnierSpeicher.turniere = turniere;
+      const { staende } = turnierSpeicher;
+      await Promise.all(turniere.map((t) => {
+        if (staende.has(t.id)) return lageVon(t) === "laeuft" ? standNachfuehren(t) : null;
+        return lageVon(t) !== "beendet" || t.id === gewaehlt ? standLaden(t) : null;
+      }));
       // Dieselben Stände braucht die Auswertung eines Spielers: für seine
-      // Plätze in den Turnieren und um jeder Runde ihr Turnier zu geben.
+      // Plätze in den Turnieren und um jeder Runde ihr Turnier zu geben
+      // (alleTurnierStaende liest die fehlenden nach).
+      geladen = staendeJetzt();
       stand.turnierStaende = geladen;
       zeichne();
-      geladenMelden(turniere);
+      geladenMelden(turnierSpeicher.turniere);
     }
 
     // Die Turniere gehen auch an die anderen Bereiche: für die Kachel oben
@@ -2903,7 +3342,10 @@
         wert: (p) => p.name,
         zelle: (p) => {
           const teile = document.createDocumentFragment();
-          teile.append(merkHaken(p), personKnopf(p.name, () => zeigeAuswertung(stand, p.schluessel, neuLaden)));
+          // Zusammenführen geht nur mit Einträgen in miniScores – wer nur im
+          // Turnier gespielt hat, hat dort keine.
+          if (p.alle.length) teile.append(merkHaken(p));
+          teile.append(personKnopf(p.name, () => zeigeAuswertung(stand, p.schluessel, neuLaden)));
           if (p.geraete > 1) teile.append(el("small", "adm-kennung", `auf ${p.geraete} Geräten`));
           return teile;
         },
@@ -2932,6 +3374,11 @@
     ], {
       standard: { key: "runden", ab: true },
       leer: () => {
+        if (turnierGewaehlt()) {
+          if (stand.turnierFilter.laedt) return "Das Turnier wird geladen …";
+          if (stand.turnierFilter.fehler) return `Das Turnier ist nicht zu haben: ${stand.turnierFilter.fehler}`;
+          return stand.zeit.raum ? "In diesem Zeitraum hat im Turnier niemand gespielt." : "In diesem Turnier hat noch niemand gespielt.";
+        }
         if (!stand.zeit.raum) return "Hier hat noch niemand gespielt.";
         return stand.zeit.laedt ? "Die Runden werden geladen …" : "In diesem Zeitraum hat hier niemand gespielt.";
       },
@@ -2943,13 +3390,15 @@
 
     function zeichne() {
       const raum = stand.zeit.raum;
+      const turnier = turnierImFilter(stand);
+      const laedt = laedtGerade(stand);
       const spiele = alleSpiele(stand).filter((spiel) => passt(stand, spiel));
       const eintraege = eintraegeFuer(stand).filter((e) => spiele.includes(e.game));
       const wertung = new Map((mini()?.auswertung?.(eintraege, spiele) || []).map((p) => [schluesselVon(p.name), p]));
       const leute = nachPerson(eintraege).map((p) => {
         // Geräte und Zusammenführen gehören zu den Einträgen in miniScores,
-        // nicht zu den Runden eines Zeitraums.
-        const alle = alleLeute.find((a) => a.schluessel === p.schluessel)?.eintraege || (raum ? [] : p.eintraege);
+        // nicht zu den Runden eines Zeitraums oder einem Turnier.
+        const alle = alleLeute.find((a) => a.schluessel === p.schluessel)?.eintraege || (raum || turnier ? [] : p.eintraege);
         const w = wertung.get(p.schluessel);
         return {
           schluessel: p.schluessel,
@@ -2966,15 +3415,21 @@
       });
       const such = schluesselVon(gesucht.trim());
       const gezeigt = such ? leute.filter((p) => p.schluessel.includes(such)) : leute;
-      const imZeitraum = raum && !stand.zeit.laedt
+      const imZeitraum = raum && !laedt
         ? ` · ${zahlWort(gezeigt.reduce((summe, p) => summe + p.runden, 0), "Runde", "Runden")} im Zeitraum`
         : "";
-      summe.textContent = `${gezeigt.length} von ${zahlWort(alleLeute.length, "Spieler", "Spielern")} · gezählt in ${zahlWort(spiele.length, "Spiel", "Spielen")}${imZeitraum}`;
-      // Auch zugeklappt soll man sehen, dass nur ein Zeitraum zählt.
-      bereich.zahl.textContent = raum
-        ? `${zahlWort(alleLeute.length, "Spieler", "Spieler")} · ${stand.zeit.laedt ? "Zeitraum" : `${leute.length} im Zeitraum`}`
-        : zahlWort(alleLeute.length, "Spieler", "Spieler");
-      bereich.block.classList.toggle("ist-zeitraum", Boolean(raum));
+      // Mit einem Turnier im Filter zählen nur die, die darin gespielt
+      // haben – «von 27 Spielern» hiesse dann nichts.
+      summe.textContent = turnier
+        ? `${such ? `${gezeigt.length} von ${zahlWort(leute.length, "Spieler", "Spielern")}` : zahlWort(leute.length, "Spieler", "Spieler")} im Turnier «${turnier.name}» · gezählt in ${zahlWort(spiele.length, "Spiel", "Spielen")}${imZeitraum}`
+        : `${gezeigt.length} von ${zahlWort(alleLeute.length, "Spieler", "Spielern")} · gezählt in ${zahlWort(spiele.length, "Spiel", "Spielen")}${imZeitraum}`;
+      // Auch zugeklappt soll man sehen, dass nur ein Zeitraum oder ein
+      // Turnier zählt.
+      let zahl = zahlWort(alleLeute.length, "Spieler", "Spieler");
+      if (turnier) zahl += ` · ${laedt ? "Turnier" : `${leute.length} im Turnier`}`;
+      else if (raum) zahl += ` · ${laedt ? "Zeitraum" : `${leute.length} im Zeitraum`}`;
+      bereich.zahl.textContent = zahl;
+      bereich.block.classList.toggle("ist-zeitraum", Boolean(raum || turnier));
       tabelle.zeige(gezeigt);
     }
     stand.hoerer.add(zeichne);
@@ -3116,11 +3571,17 @@
    * Spielen übrig ist, die es nicht mehr gibt, steht am Schluss – ohne
    * Kästchen, aber mit Fenster, damit es sich wegräumen lässt.
    */
+  // Mit einem Turnier im Filter: was im Turnier gespielt wurde (turnier),
+  // nicht die Bestenliste in der App.
   function spielZahlen(stand, spiel) {
-    const eintraege = stand.alle.filter((e) => e.game === spiel);
+    const turnier = turnierImFilter(stand);
+    const quelle = turnierGewaehlt() ? imTurnierEintraege(stand, { zeit: false }) : stand.alle;
+    const eintraege = quelle.filter((e) => e.game === spiel);
     const liste = mini()?.rangliste?.(eintraege) || [];
     return {
       id: spiel,
+      turnier,
+      laedt: turnierGewaehlt() && stand.turnierFilter.laedt,
       bekannt: stand.bekannte.includes(spiel),
       tier: stand.bekannte.includes(spiel) ? stand.einteilung[spiel] || 0 : 0,
       an: stand.offen.has(spiel),
@@ -3135,7 +3596,8 @@
 
   // Die kleine Zeile unter dem Namen – zuerst, wonach geordnet ist.
   function spielZeile(z) {
-    if (!z.eintraege.length) return "noch nie gespielt";
+    if (z.laedt) return "wird geladen …";
+    if (!z.eintraege.length) return z.turnier ? "im Turnier noch nicht gespielt" : "noch nie gespielt";
     const spieler = zahlWort(z.spieler, "Spieler", "Spieler");
     const runden = zahlWort(z.runden, "Runde", "Runden");
     if (ansicht.ordnung === "runden") return `${runden} · ${spieler}`;
@@ -3175,8 +3637,23 @@
     const alleAus = knopf("Alle abwählen", "adm-knopf-klein", () => alleSetzen(false));
     const knoepfe = el("div", "adm-kopf-aktionen");
     knoepfe.append(alleAn, alleAus);
+    // Unter den Tiers: die Spiele zu zweit. Der Haken stellt sie auf die
+    // Startseite (config/miniGames, zweiSpieler), ohne Bestenliste; ▶
+    // probiert sie aus.
+    const zwei = el("div", "adm-zwei");
+    zwei.append(zweiTitel(zweiSpieler().length));
+    const zweiGitter = el("div", "adm-auswahl");
+    zweiSpieler().forEach((id) => {
+      const { zeile } = zweiZeile(id, stand.zweiOffen.has(id), (an) => {
+        if (an) stand.zweiOffen.add(id);
+        else stand.zweiOffen.delete(id);
+        sichereZwei(() => { if (an) stand.zweiOffen.delete(id); else stand.zweiOffen.add(id); });
+      }, { unter: "zu zweit · ohne Bestenliste", hakenTitel: "Auf der Startseite" });
+      zweiGitter.append(zeile);
+    });
+    zwei.append(zweiGitter);
     // Die Meldung beim Speichern steht gleich über den Feldern, wo getippt wurde.
-    bereich.inhalt.append(filter.leiste, summe, meldung, gitter, knoepfe);
+    bereich.inhalt.append(filter.leiste, summe, meldung, gitter, knoepfe, zwei);
 
     // Geht das Speichern schief, springt der Haken zurück (zurueck) – ohne
     // dass die Meldung verschwindet: Sonst sähe es aus, als hätte der Klick
@@ -3194,6 +3671,26 @@
         meldung.className = "adm-meldung ist-fehler";
       }
       stand.melde();
+    }
+
+    // Ein Spiel zu zweit auf die Startseite – oder wieder weg. Geht es nicht,
+    // springt der Haken zurück.
+    async function sichereZwei(zurueck) {
+      meldung.textContent = "Wird gespeichert...";
+      meldung.className = "adm-meldung";
+      try {
+        await cloud().setzeZweiSpieler([...stand.zweiOffen], [...gewaehlt]);
+        meldung.textContent = "Gespeichert.";
+        meldung.className = "adm-meldung ist-gut";
+      } catch (fehler) {
+        zurueck();
+        zwei.querySelectorAll("input[data-rolle='zwei']").forEach((box) => {
+          box.checked = stand.zweiOffen.has(box.value);
+          box.closest(".adm-zwei-wahl")?.classList.toggle("ist-an", box.checked);
+        });
+        meldung.textContent = `Nicht gespeichert: ${fehlerText(fehler)}`;
+        meldung.className = "adm-meldung ist-fehler";
+      }
     }
 
     // Ein anderes Tier: Das Spiel wandert gleich in seine Gruppe, und die
@@ -3279,7 +3776,11 @@
       alleAn.textContent = gefiltert ? "Alle gezeigten anhaken" : "Alle anhaken";
       alleAus.textContent = gefiltert ? "Alle gezeigten abwählen" : "Alle abwählen";
       const eintraege = gezeigt.reduce((n, z) => n + z.eintraege.length, 0);
-      summe.textContent = `${gezeigt.length} von ${zahlWort(alle.length, "Spiel", "Spielen")} · ${zahlWort(eintraege, "Eintrag", "Einträge")} · ${zahlWort(gezeigt.reduce((n, z) => n + z.runden, 0), "Runde", "Runden")} · ${dauerText(gezeigt.reduce((n, z) => n + z.zeit, 0))} gespielt`;
+      const turnier = turnierImFilter(stand);
+      const imTurnier = turnier ? ` im Turnier «${turnier.name}»` : "";
+      summe.textContent = turnierGewaehlt() && stand.turnierFilter.laedt
+        ? `${gezeigt.length} von ${zahlWort(alle.length, "Spiel", "Spielen")} · Das Turnier wird geladen …`
+        : `${gezeigt.length} von ${zahlWort(alle.length, "Spiel", "Spielen")} · ${zahlWort(eintraege, "Eintrag", "Einträge")} · ${zahlWort(gezeigt.reduce((n, z) => n + z.runden, 0), "Runde", "Runden")} · ${dauerText(gezeigt.reduce((n, z) => n + z.zeit, 0))} gespielt${imTurnier}`;
 
       gitter.replaceChildren();
       if (!gezeigt.length) {
@@ -3325,15 +3826,27 @@
    * ein Spiel umgebaut wurde und die alten Zahlen nichts mehr bedeuten.
    * Nach jeder Änderung wird neu gelesen, und das Fenster steht wieder da
    * (neuLaden merkt sich, welches Spiel es war).
+   *
+   * Steht ein Turnier im Filter, ist es die Bestenliste dieses Spiels im
+   * Turnier (spielZahlen) – nur zum Ansehen: Ihre Einträge tragen dieselben
+   * Kennungen wie die in der App, und «Löschen» hier träfe die in der App.
+   * Entfernen und leeren lässt sich im Bereich «Turniere».
    */
   function zeigeSpielFenster(stand, spiel, neuLaden) {
+    if (turnierGewaehlt() && stand.turnierFilter.laedt) {
+      wennTurnierDa(stand, () => zeigeSpielFenster(stand, spiel, neuLaden));
+      return;
+    }
     const z = spielZahlen(stand, spiel);
     const name = z.bekannt ? titel(spiel) : `${spiel} (kein Spiel mehr)`;
     const fenster = dashFenster({
       titelText: name,
-      unter: z.eintraege.length
-        ? [zahlWort(z.eintraege.length, "Eintrag", "Einträge"), `zuletzt gespielt ${wann(z.zuletzt)}`].join(" · ")
-        : "Noch hat niemand gespielt.",
+      unter: [
+        z.turnier ? `im Turnier «${z.turnier.name}»` : "",
+        ...(z.eintraege.length
+          ? [zahlWort(z.eintraege.length, "Eintrag", "Einträge"), `zuletzt gespielt ${wann(z.zuletzt)}`]
+          : [z.turnier ? "Im Turnier hat noch niemand gespielt." : "Noch hat niemand gespielt."]),
+      ].filter(Boolean).join(" · "),
       spiel,
     });
     const { karte } = fenster;
@@ -3420,6 +3933,8 @@
       {
         key: "aktionen", titel: "", klasse: "adm-aktionen",
         zelle: (r) => {
+          // Im Turnier nur zum Ansehen (siehe oben).
+          if (z.turnier) return "";
           const aktionen = document.createDocumentFragment();
           aktionen.append(knopf("Namen ändern", "adm-knopf-klein", async () => {
             const neu = window.prompt("Neuer Name (höchstens 24 Zeichen):", r.eintrag.name);
@@ -3437,9 +3952,12 @@
           return aktionen;
         },
       },
-    ], { standard: { key: "platz", ab: false }, leer: "Noch hat niemand gespielt.", klasse: "adm-bestenliste" });
+    ], { standard: { key: "platz", ab: false }, leer: z.turnier ? "Im Turnier hat noch niemand gespielt." : "Noch hat niemand gespielt.", klasse: "adm-bestenliste" });
     bestenliste.zeige(zeilen);
-    const liste = teil("Bestenliste");
+    const liste = teil(z.turnier ? `Bestenliste im Turnier «${z.turnier.name}»` : "Bestenliste");
+    if (z.turnier) {
+      liste.append(el("p", "adm-klein", "Nur, was in diesem Turnier gespielt wurde. Einen Namen entfernen oder die Bestenliste im Turnier leeren: im Bereich «Turniere», beim Turnier."));
+    }
     liste.append(bestenliste.wirt);
     // Was das ▶ zeigt – und warum es nicht überall steht.
     const laufHinweis = el("p", "adm-klein adm-lauf-hinweis",
@@ -3450,9 +3968,13 @@
     karte.append(zahlen, liste);
 
     // Die Läufe lesen: je Eintrag einer, nur für dieses Spiel. Was ankommt,
-    // zeichnet die Liste neu – und setzt ▶ Rekord ansehen oben dazu.
-    if (z.bekannt && mini()?.ansehArt?.(spiel)) {
-      Promise.resolve(mini()?.abspielbareLaeufe?.(spiel, z.eintraege.filter((e) => e.punkte > 0).map((e) => e.spieler)))
+    // zeichnet die Liste neu – und setzt ▶ Rekord ansehen oben dazu. Die
+    // Läufe in der App, also nicht im Turnier.
+    if (z.bekannt && !z.turnier && mini()?.ansehArt?.(spiel)) {
+      // Mit der Zahl je Eintrag: Nach einer Aktion (neuLaden) liest das
+      // Fenster dieselben Läufe nicht noch einmal (cloud.js, geister).
+      Promise.resolve(mini()?.abspielbareLaeufe?.(spiel, z.eintraege.filter((e) => e.punkte > 0).map((e) => e.spieler),
+        { punkte: Object.fromEntries(z.eintraege.map((e) => [e.spieler, Number(e.punkte) || 0])) }))
         .then((gefunden) => {
           (gefunden || []).forEach((g) => laeufe.set(g.spieler, g));
           if (!fenster.offen()) return;
@@ -3466,7 +3988,7 @@
         .catch((fehler) => console.warn("Die Läufe liessen sich nicht lesen", fehler));
     }
 
-    if (z.eintraege.length) {
+    if (z.eintraege.length && !z.turnier) {
       const aufraeumen = teil("Aufräumen");
       aufraeumen.append(el("p", "adm-klein", "Wenn ein Spiel umgebaut wurde und die alten Zahlen nichts mehr bedeuten: die ganze Bestenliste auf einmal, mit den Geistern."));
       const zeile = el("div", "adm-kopf-aktionen");
@@ -3645,10 +4167,7 @@
    *   bekannt    ob es das Spiel noch gibt
    */
   function spielverlauf({ tage: mitTagen = false, imTurnier = false, bekannt = () => true } = {}) {
-    const box = el("section", "adm-dash-teil adm-verlauf");
-    const kopf = el("div", "adm-verlauf-kopf");
-    const zahl = el("span", "adm-block-zahl");
-    kopf.append(el("h3", "", "Spielverlauf"), zahl);
+    const { box, inhalt, zahl } = dashTeil("verlauf", "Spielverlauf", "adm-verlauf");
 
     const auswahl = (wort) => {
       const s = el("select", "adm-feld adm-filter-wahl");
@@ -3683,7 +4202,7 @@
     const mehr = knopf("", "adm-knopf-klein", () => { wieViele += VERLAUF_SEITE; zeichne(); });
     const alle = knopf("", "adm-knopf-klein", () => { wieViele = Infinity; zeichne(); });
     weiter.append(mehr, alle);
-    box.append(kopf, leiste, hinweis, tabellenWirt, weiter);
+    inhalt.append(leiste, hinweis, tabellenWirt, weiter);
 
     const wahl = { spiel: "", woher: "", tag: "", neu: true };
     let wieViele = VERLAUF_SEITE;
@@ -3862,6 +4381,41 @@
     return { box, setze };
   }
 
+  /*
+   * Ein Teil im Fenster eines Spielers zum Auf- und Zuklappen – «Je Spiel»,
+   * «Turniere» und «Spielverlauf» (seit November 2026). Wer einen Spieler
+   * öffnet, sieht zuerst die Zahlen oben und von jedem Teil nur den Titel
+   * mit einer Zahl daneben; aufgeklappt wird, was man braucht. Was
+   * aufgeklappt ist, bleibt es, wenn dasselbe Fenster nach einer Änderung
+   * wieder aufgeht (zeigeAuswertung, wieder) – wer in «Je Spiel» löscht,
+   * steht danach wieder dort. Ein neu geöffnetes Fenster beginnt zugeklappt
+   * (dashAuf.clear()).
+   */
+  const dashAuf = new Set();
+  function dashTeil(id, ueber, klasse = "") {
+    const box = el("section", `adm-dash-teil adm-dash-klapp ${klasse}`.trim());
+    const schalter = el("button", "adm-klapp-knopf");
+    schalter.type = "button";
+    const zahl = el("span", "adm-block-zahl");
+    schalter.append(el("span", "adm-klapp-name", ueber), zahl);
+    const titelZeile = el("h3", "adm-klapp-titel");
+    titelZeile.append(schalter);
+    const inhalt = el("div", "adm-dash-klapp-inhalt");
+    inhalt.id = `adm-dash-${id}`;
+    schalter.setAttribute("aria-controls", inhalt.id);
+    box.append(titelZeile, inhalt);
+    function setze(offen) {
+      box.classList.toggle("ist-offen", offen);
+      schalter.setAttribute("aria-expanded", String(offen));
+      inhalt.hidden = !offen;
+      if (offen) dashAuf.add(id);
+      else dashAuf.delete(id);
+    }
+    schalter.addEventListener("click", () => setze(inhalt.hidden));
+    setze(dashAuf.has(id));
+    return { box, inhalt, zahl };
+  }
+
   // Eine Zahl oben im Fenster (Auswertung, Spieler im Turnier).
   function dashKachel(wert, wort) {
     const box = el("div");
@@ -3889,6 +4443,26 @@
   let dashboard = null;
 
   /*
+   * Ein Fenster, das auf das Turnier im Filter wartet: Nach «Neu laden» oder
+   * gleich nach der Wahl ist es noch nicht gelesen (ladeTurnierFilter). Das
+   * Fenster geht auf, sobald es da ist (oeffne) – es sei denn, inzwischen
+   * ging ein anderes auf (dashWartet).
+   */
+  let dashWartet = null;
+  function wennTurnierDa(stand, oeffne) {
+    const mein = {};
+    dashWartet = mein;
+    const spaeter = () => {
+      if (dashWartet !== mein) { stand.hoerer.delete(spaeter); return; }
+      if (stand.turnierFilter.laedt) return;
+      stand.hoerer.delete(spaeter);
+      dashWartet = null;
+      oeffne();
+    };
+    stand.hoerer.add(spaeter);
+  }
+
+  /*
    * Das Fenster über dem Adminbereich – für die Auswertung eines Spielers
    * und für einen Spieler im Turnier. Esc, ein Tipp daneben oder
    * «Schliessen» machen es zu, und der Fokus geht dorthin zurück, wo er
@@ -3899,6 +4473,7 @@
    */
   function dashFenster({ titelText, unter, schluessel = null, spiel = null, beimSchliessen = () => {} }) {
     dashboard?.zu({ still: true });
+    dashWartet = null;
     const huelle = el("div", "adm-dash-huelle");
     const karte = el("article", "adm-dash");
     karte.setAttribute("role", "dialog");
@@ -3941,18 +4516,34 @@
     };
   }
 
-  function zeigeAuswertung(stand, schluessel, neuLaden) {
+  function zeigeAuswertung(stand, schluessel, neuLaden, { wieder = false } = {}) {
     dashboard?.zu({ still: true });
+    // Neu geöffnet ist alles zugeklappt (dashTeil); nach einer Änderung
+    // (wieder) bleibt offen, was offen war.
+    if (!wieder) dashAuf.clear();
     // Seine Einträge in miniScores. Hat er nur noch Runden (der Eintrag ist
     // weg, die Runden blieben liegen), dann eben die – so lassen sie sich
     // hier wegräumen.
     const vonIhm = (liste) => liste.filter((e) => schluesselVon(e.name) === schluessel);
     const echte = vonIhm(stand.alle);
-    const seine = echte.length ? echte : vonIhm(stand.zeit.raum ? stand.zeit.eintraege : []);
-    if (!seine.length) return;
-    const name = seine[0].name;
-    const geraete = new Set(seine.map((e) => e.spieler)).size;
-    const seit = zuerstVon(seine);
+    // Steht ein Turnier im Filter, hat auch eine Auswertung, wer nur dort
+    // gespielt hat – ohne Eintrag in miniScores. Aufgeräumt wird trotzdem
+    // nur in miniScores (seine): Die Einträge eines Turniers tragen
+    // dieselben Kennungen, und «Löschen» träfe sonst die in der App.
+    const imTurnier = turnierGewaehlt() ? vonIhm(stand.turnierFilter.eintraege) : [];
+    const seine = (echte.length || turnierGewaehlt()) ? echte : vonIhm(stand.zeit.raum ? stand.zeit.eintraege : []);
+    const bekannt = seine.length ? seine : imTurnier;
+    if (!bekannt.length) {
+      // Nach «Neu laden» ist das Turnier im Filter noch nicht gelesen – das
+      // Fenster geht auf, sobald es da ist.
+      if (turnierGewaehlt() && stand.turnierFilter.laedt) wennTurnierDa(stand, () => zeigeAuswertung(stand, schluessel, neuLaden, { wieder }));
+      return;
+    }
+    const name = bekannt[0].name;
+    const geraete = new Set(bekannt.map((e) => e.spieler)).size;
+    // Zusammenführen geht nur in miniScores.
+    const geraeteApp = new Set(seine.map((e) => e.spieler)).size;
+    const seit = zuerstVon(bekannt);
 
     const filter = filterLeiste(stand);
     const zeit = zeitLeiste(stand);
@@ -3961,7 +4552,8 @@
       unter: [
         geraete > 1 ? `auf ${geraete} Geräten` : "auf einem Gerät",
         seit ? `zum ersten Mal ${wann(seit)}` : "",
-        `zuletzt ${wann(zuletztVon(seine))}`,
+        `zuletzt ${wann(zuletztVon(bekannt))}`,
+        seine.length ? "" : "nur im Turnier",
       ].filter(Boolean).join(" · "),
       schluessel,
       beimSchliessen: () => {
@@ -4001,7 +4593,8 @@
       {
         key: "lauf", titel: "", klasse: "adm-lauf",
         zelle: (z) => {
-          const lauf = laeufe.get(z.id);
+          // Der Lauf aus der App – im Turnier zählt ein anderer.
+          const lauf = turnierGewaehlt() ? null : laeufe.get(z.id);
           return lauf ? ansehenKnopf(z.id, lauf, { bestwert: z.bestwert }) : "";
         },
       },
@@ -4012,28 +4605,37 @@
       {
         key: "weg", titel: "", klasse: "adm-aktionen",
         // Gelöscht wird das ganze Ergebnis in diesem Spiel – alle Einträge
-        // und alle Runden, auch mit einem Zeitraum nicht nur die darin.
-        zelle: (z) => knopf("Löschen", "adm-knopf-weg", async () => {
+        // und alle Runden, auch mit einem Zeitraum nicht nur die darin. Mit
+        // einem Turnier im Filter nicht: Seine Zeilen kommen aus dem Turnier
+        // (siehe oben).
+        zelle: (z) => (turnierGewaehlt() ? "" : knopf("Löschen", "adm-knopf-weg", async () => {
           const spiel = z.bekannt ? titel(z.id) : z.id;
           const mehrere = z.weg.length > 1 ? ` (${z.weg.length} Einträge, je Gerät einer)` : "";
           const ganz = stand.zeit.raum ? " – das ganze Ergebnis mit allen Runden, nicht nur die im Zeitraum" : "";
           if (!window.confirm(`Das Ergebnis von "${name}" in ${spiel} löschen${mehrere}${ganz}?`)) return;
           await undNeu(() => loesche(z.weg), neuLaden);
-        }),
+        })),
       },
     ], {
       standard: { key: "platz", ab: false },
       leer: () => {
+        if (turnierGewaehlt()) {
+          if (stand.turnierFilter.laedt) return "Das Turnier wird geladen …";
+          return stand.zeit.raum ? "In diesem Zeitraum hat er oder sie im Turnier nicht gespielt." : "In diesem Turnier hat er oder sie noch nicht gespielt.";
+        }
         if (!stand.zeit.raum) return "In diesen Spielen hat er oder sie noch nicht gespielt.";
         return stand.zeit.laedt ? "Die Runden werden geladen …" : "In diesem Zeitraum hat er oder sie hier nicht gespielt.";
       },
     });
-    const jeSpiel = teil("Je Spiel");
-    jeSpiel.append(tabelle.wirt);
+    // Die drei Teile darunter zum Aufklappen (dashTeil) – zuerst nur Titel
+    // und Zahl.
+    const jeSpiel = dashTeil("jeSpiel", "Je Spiel");
+    const imTurnierHinweis = el("p", "adm-klein");
+    jeSpiel.inhalt.append(imTurnierHinweis, tabelle.wirt);
 
-    const turniere = teil("Turniere");
+    const turniere = dashTeil("turniere", "Turniere");
     const turnierListe = el("div", "adm-dash-turniere");
-    turniere.append(turnierListe);
+    turniere.inhalt.append(turnierListe);
 
     // Jede Runde für sich (spielverlauf): alle seine Geräte, App und
     // Turniere zusammen – mit dem Filter und dem Zeitraum oben.
@@ -4047,24 +4649,29 @@
       const sauber = String(neu).replace(/\s+/g, " ").trim().slice(0, 24);
       if (!sauber || sauber === name) return;
       dashboard.schluessel = schluesselVon(sauber);
-      await undNeu(() => benenneUmUeberall(stand, seine, sauber), neuLaden);
+      await undNeu(() => benenneUmUeberall(stand, seine, sauber, { auchIn: imTurnier }), neuLaden);
     }));
-    if (geraete > 1) {
-      aktionen.append(knopf(`Von ${geraete} Geräten zusammenführen`, "adm-knopf-klein", async () => {
-        if (!window.confirm(`"${name}" von ${geraete} Geräten zusammenführen? Je Spiel bleibt ein Eintrag mit der besten Zahl und allen Runden; die übrigen Einträge werden gelöscht. Das lässt sich nicht rückgängig machen.`)) return;
+    if (geraeteApp > 1) {
+      aktionen.append(knopf(`Von ${geraeteApp} Geräten zusammenführen`, "adm-knopf-klein", async () => {
+        if (!window.confirm(`"${name}" von ${geraeteApp} Geräten zusammenführen? Je Spiel bleibt ein Eintrag mit der besten Zahl und allen Runden; die übrigen Einträge werden gelöscht. Das lässt sich nicht rückgängig machen.`)) return;
         await undNeu(() => fuehreZusammen({ name, eintraege: seine }), neuLaden);
       }));
     }
     // Der Weg für den Tag, an dem jemand einen Namen einträgt, den man hier
     // nicht haben will: alles von ihm auf einmal.
-    const wieViele = zahlWort(seine.length, "Eintrag", "Einträge");
-    aktionen.append(knopf(seine.length === 1 ? "Eintrag löschen" : `Alle ${wieViele} löschen`, "adm-knopf-weg", async () => {
-      if (!window.confirm(`Wirklich ${seine.length === 1 ? "den Eintrag" : `alle ${wieViele}`} von "${name}" löschen? Das lässt sich nicht rückgängig machen.`)) return;
-      await undNeu(() => loesche(seine), neuLaden);
-    }));
+    if (seine.length) {
+      const wieViele = zahlWort(seine.length, "Eintrag", "Einträge");
+      aktionen.append(knopf(seine.length === 1 ? "Eintrag löschen" : `Alle ${wieViele} löschen`, "adm-knopf-weg", async () => {
+        if (!window.confirm(`Wirklich ${seine.length === 1 ? "den Eintrag" : `alle ${wieViele}`} von "${name}" löschen? Das lässt sich nicht rückgängig machen.`)) return;
+        await undNeu(() => loesche(seine), neuLaden);
+      }));
+    }
     aufraeumen.append(aktionen);
+    if (!seine.length) {
+      aufraeumen.append(el("p", "adm-klein", "In der App hat er oder sie nicht gespielt. Aus einem Turnier entfernen lässt sich ein Name im Bereich «Turniere», beim Turnier."));
+    }
 
-    karte.append(filter.leiste, zeit.leiste, zahlen, jeSpiel, turniere, verlauf.box, aufraeumen);
+    karte.append(filter.leiste, zeit.leiste, zahlen, jeSpiel.box, turniere.box, verlauf.box, aufraeumen);
 
     // Je Spiel eine Zeile, aus dem, woraus gerade gerechnet wird: den
     // Einträgen in miniScores oder den Runden des Zeitraums. Der Platz ist
@@ -4107,6 +4714,7 @@
     // Geräte, und jede mit dem Turnier, aus dem sie kam (zu).
     let alleRunden = null;
     let verlaufFehler = "";
+    let verlaufUnterwegs = false;
 
     function zeichne() {
       const daten = zeilen();
@@ -4121,14 +4729,28 @@
         dashKachel(daten.filter((z) => z.platz === 1).length, "1. Plätze"),
         dashKachel(daten.filter((z) => z.platz <= 3).length, "Podestplätze"),
       );
+      const turnier = turnierImFilter(stand);
+      imTurnierHinweis.textContent = turnier
+        ? `Nur, was ${name} im Turnier «${turnier.name}» gespielt hat: Platz, Bestwert und Versuche dort. Aus dem Turnier entfernen lässt sich ein Name im Bereich «Turniere», beim Turnier.`
+        : "";
+      imTurnierHinweis.hidden = !turnier;
+      jeSpiel.zahl.textContent = laedtGerade(stand) ? "" : zahlWort(daten.length, "Spiel", "Spiele");
       tabelle.zeige(daten);
       zeichneVerlauf(gezaehlt);
     }
 
     // Seine Runden – die zu seinen Einträgen und, wo ein Eintrag fehlt, die
-    // unter seinem Namen –, mit dem Filter und dem Zeitraum oben.
+    // unter seinem Namen –, mit dem Filter und dem Zeitraum oben. Mit einem
+    // Turnier im Filter nur die in diesem Turnier.
     function zeichneVerlauf(gezaehlt) {
+      if (turnierGewaehlt()) {
+        zeichneVerlaufImTurnier(gezaehlt);
+        return;
+      }
+      // Gelesen wird erst, wenn er gebraucht wird – mit einem Turnier im
+      // Filter kommen die Runden von dort.
       if (!alleRunden) {
+        if (!verlaufUnterwegs) ladeVerlauf();
         verlauf.setze({ laedt: true });
         return;
       }
@@ -4159,6 +4781,41 @@
       });
     }
 
+    /*
+     * Im Turnier des Filters: seine Versuche dort – die Runden zu seinen
+     * Einträgen im Turnier – und seine Runden in dessen Multiplayern. Sie
+     * stehen schon in stand.turnierFilter (ladeTurnierFilter); seine Geräte
+     * muss dafür niemand lesen.
+     */
+    function zeichneVerlaufImTurnier(gezaehlt) {
+      const f = stand.turnierFilter;
+      if (f.laedt || !turnierImFilter(stand)) {
+        verlauf.setze({ laedt: true });
+        return;
+      }
+      const raum = stand.zeit.raum;
+      const imTurnierIds = new Set(vonIhm(f.eintraege).map((e) => e.id));
+      const runden = f.runden
+        .filter((r) => (r.quelle === "turnier"
+          ? imTurnierIds.has(`${r.game}_${r.spieler}`)
+          : Boolean(r.zu?.abend?.endstand.some((e) => e.spieler === r.spieler && schluesselVon(e.name) === schluessel))))
+        .filter((r) => passt(stand, r.game) && (!raum || (r.zeitMs >= raum.vonMs && r.zeitMs <= raum.bisMs)));
+      // Ein Versuch zählt im Turnier, sobald er beginnt – eine Runde steht
+      // erst da, wenn sie zu Ende ist (wie zeigeTurnierSpieler).
+      const versuchRunden = runden.filter((r) => r.quelle === "turnier").length;
+      const fehlt = gezaehlt - versuchRunden;
+      verlauf.setze({
+        runden,
+        laedt: false,
+        fehler: f.fehler,
+        hinweis: !raum && !f.fehler && fehlt > 0
+          ? `${zahlWort(gezaehlt, "Versuch", "Versuche")} im Turnier, ${zahlWort(versuchRunden, "Runde", "Runden")} davon mit Uhrzeit festgehalten. `
+            + "Was fehlt, läuft noch, wurde abgebrochen oder gespielt, bevor jede Runde gespeichert wurde."
+          : "",
+        leer: raum ? "In diesem Zeitraum hat er oder sie im Turnier nicht gespielt." : "Im Turnier ist von ihm oder ihr noch keine Runde festgehalten.",
+      });
+    }
+
     // Seine besten Läufe: je Spiel, in dem er einen Eintrag hat, die
     // Aufzeichnungen aller seiner Geräte dort – es bleibt die beste. Nur
     // gelesen, nichts dazu gespeichert: Mehr als den besten Lauf gibt es
@@ -4179,9 +4836,10 @@
     }
 
     async function ladeVerlauf() {
+      verlaufUnterwegs = true;
       const kennungen = [...seine, ...vonIhm(stand.zeit.eintraege || [])].map((e) => e.spieler);
       try {
-        const [runden] = await Promise.all([rundenDerGeraete(stand, kennungen), stand.turniereBereit]);
+        const [runden] = await Promise.all([rundenDerGeraete(stand, kennungen), stand.turniereBereit.then(() => stand.alleTurnierStaende?.())]);
         const zuordnung = turnierZuordnung(stand.turnierStaende);
         alleRunden = runden.map((r) => ({ ...r, zu: zuordnung(r, name) }));
       } catch (fehler) {
@@ -4196,7 +4854,9 @@
     // auf ein Turnier zeigt, was er darin gespielt hat (zeigeTurnierSpieler).
     async function ladeTurniere() {
       turnierListe.replaceChildren(el("p", "adm-hinweis", "Die Turniere werden geladen..."));
+      turniere.zahl.textContent = "";
       await stand.turniereBereit;
+      await stand.alleTurnierStaende?.();
       if (!fenster.offen()) return;
       const dabei = (stand.turnierStaende || []).map((s) => {
         if (!Array.isArray(s.eintraege)) return null;
@@ -4205,6 +4865,7 @@
         return p ? { s, p, von: wertung.personen.length, teile: wertung.teile } : null;
       }).filter(Boolean).sort((a, b) => (b.s.t.startMs || 0) - (a.s.t.startMs || 0));
       turnierListe.replaceChildren();
+      turniere.zahl.textContent = dabei.length ? zahlWort(dabei.length, "Turnier", "Turniere") : "keines";
       if (!dabei.length) {
         turnierListe.append(el("p", "adm-hinweis", "In keinem Turnier dabei."));
         return;
@@ -4226,7 +4887,6 @@
     stand.hoerer.add(zeichne);
     zeichne();
     ladeTurniere();
-    ladeVerlauf();
     ladeLaeufe().catch((fehler) => console.warn("Die Läufe liessen sich nicht lesen", fehler));
     fenster.zeige();
   }
@@ -4247,6 +4907,9 @@
    */
   function zeigeTurnierSpieler(stand, s, personName, neuLaden) {
     const { t } = s;
+    // Wie die Auswertung: «Je Spiel im Turnier» und «Spielverlauf» zuerst
+    // zugeklappt (dashTeil).
+    dashAuf.clear();
     const eintraege = Array.isArray(s.eintraege) ? s.eintraege : [];
     const abende = s.abende || [];
     const wer = namensSchluessel(personName);
@@ -4275,8 +4938,7 @@
     }
 
     const zahlen = el("div", "adm-streifen adm-dash-zahlen");
-    const jeSpiel = el("section", "adm-dash-teil");
-    jeSpiel.append(el("h3", "", "Je Spiel im Turnier"));
+    const jeSpiel = dashTeil("jeSpiel", "Je Spiel im Turnier");
     const spiele = t.nurLive ? [] : t.spiele;
     const summe = t.zaehlt === "summe";
     const tabelle = sortierTabelle("turnierspieler", [
@@ -4299,9 +4961,9 @@
       standard: { key: "platz", ab: false },
       leer: "In diesem Turnier hat er oder sie noch nichts gespielt.",
     });
-    jeSpiel.append(tabelle.wirt);
+    jeSpiel.inhalt.append(tabelle.wirt);
     const verlauf = spielverlauf({ tage: true, imTurnier: true, bekannt: (id) => stand.bekannte.includes(id) });
-    karte.append(zahlen, jeSpiel, verlauf.box);
+    karte.append(zahlen, jeSpiel.box, verlauf.box);
 
     // Seine Runden in diesem Turnier, sobald sie gelesen sind.
     let runden = null;
@@ -4349,6 +5011,8 @@
         dashKachel(runden ? alleRunden.length : "…", "Runden"),
         dashKachel(runden ? dauerText(alleRunden.reduce((n, r) => n + r.ms, 0)) : "…", "Spielzeit"),
       );
+      const mitAbend = daten.filter((z) => z.abend).length;
+      jeSpiel.zahl.textContent = `${zahlWort(daten.length - mitAbend, "Spiel", "Spiele")}${mitAbend ? ` · ${mitAbend} Multiplayer` : ""}`;
       tabelle.zeige(daten);
       if (!runden) {
         verlauf.setze({ laedt: true });
@@ -4399,7 +5063,8 @@
   // ---------------------------------------------------------------------------
   // Der ganze Adminbereich
   // ---------------------------------------------------------------------------
-  async function zeigeAdmin(nutzer, { person = null, spiel = null } = {}) {
+  async function zeigeAdmin(nutzer, { person = null, spiel = null, ganz = false } = {}) {
+    if (ganz) turnierSpeicher = null;
     leere();
 
     const kopf = el("header", "adm-kopf");
@@ -4409,7 +5074,9 @@
     links.append(el("h1", "adm-titel", "Adminbereich"), el("p", "adm-klein", `${nutzer.email} · ${cloud()?.projektId || ""}`));
     kopf.append(links);
     const rechts = el("div", "adm-kopf-aktionen");
-    const neu = knopf("Neu laden", "adm-knopf-hell", () => zeigeAdmin(nutzer));
+    // «Neu laden» liest alles ganz – nach einer Aktion (neuLaden) nur das
+    // Geänderte (alleEintraege, die Turniere).
+    const neu = knopf("Neu laden", "adm-knopf-hell", () => zeigeAdmin(nutzer, { ganz: true }));
     const zuDenSpielen = knopfLink("Zu den Spielen", "adm-knopf-hell", "/");
     rechts.append(neu, zuDenSpielen, knopf("Abmelden", "adm-knopf-still", () => auth()?.signOut()));
     const voll = window.LernappVollbild?.knopf?.("adm-knopf adm-knopf-hell adm-vollbild");
@@ -4421,21 +5088,26 @@
     wirt.append(laedt);
     // Die Presets schon jetzt: Das Formular für ein neues Turnier hat sie
     // dann gleich – und was noch im Browser lag, ist schon in der Datenbank.
-    ladePresets().catch(() => {});
+    // Einmal je Seite und mit «Neu laden»: Gespeichert und gelöscht wird hier,
+    // und das führt presetStand selbst nach.
+    if (ganz || !presetStand) ladePresets().catch(() => {});
 
     const bekannte = (mini()?.SPIELE || []).map((s) => s.id);
 
     let alle = [];
     let offen = [];
+    let zweiOffen = [];
     let einteilung = vollstaendig(null);
     try {
       let gewaehlt;
       let gespeichert;
-      [alle, gewaehlt, gespeichert] = await Promise.all([
-        alleEintraege(),
+      [alle, gewaehlt, gespeichert, zweiOffen] = await Promise.all([
+        alleEintraege({ voll: ganz }),
         cloud().offeneSpiele(),
         // Ohne Tiers geht es auch: dann gilt die Vorgabe.
         Promise.resolve(cloud().tiers?.()).catch(() => null),
+        // Die Spiele zu zweit auf der Startseite: ohne sie eben keines.
+        Promise.resolve(cloud().offeneZweiSpieler?.()).then((l) => l || [], () => []),
       ]);
       // Ein Objekt für alle Bereiche: Was oben eingeteilt wird, gilt gleich im
       // nächsten Turnierformular und im Filter.
@@ -4470,9 +5142,15 @@
       bekannte,
       einteilung,
       offen: new Set(offen),
+      // Die Spiele zu zweit, die auf der Startseite stehen (zweiSpieler).
+      zweiOffen: new Set(zweiOffen),
       turniere: [],
       turniereGeladen: false,
       zeit: neueZeit(),
+      // Was im Turnier des Filters gespielt wurde (ladeTurnierFilter), und
+      // je Turnier die Runden in seinem Zeitfenster (turnierRunden).
+      turnierFilter: neuerTurnierFilter(),
+      turnierRunden: new Map(),
       // Die Runden je Gerät für den Spielverlauf (rundenDerGeraete) und die
       // Turniere mit ihren Einträgen und Multiplayern (baueTurniere).
       rundenJeGeraet: new Map(),
@@ -4480,12 +5158,15 @@
       hoerer: new Set(),
       melde() {
         merkeAnsicht();
+        ladeTurnierFilter(this);
         ladeZeit(this);
         this.hoerer.forEach((zeichne) => zeichne());
       },
     };
     stand.turniereBereit = new Promise((fertig) => { stand.turniereDa = fertig; });
-    // Ein Zeitraum, der vom letzten Mal noch gilt (sessionStorage).
+    // Ein Turnier im Filter und ein Zeitraum, die vom letzten Mal noch
+    // gelten (sessionStorage).
+    ladeTurnierFilter(stand);
     ladeZeit(stand);
 
     // Nach einer Änderung neu lesen – und dort bleiben, wo man war, samt dem
@@ -4500,7 +5181,7 @@
     wirt.append(baueTurniere(stand, neuLaden).block);
     wirt.append(baueSpiele(stand, neuLaden).block);
     wirt.append(baueSpieler(stand, neuLaden).block);
-    if (person) zeigeAuswertung(stand, person, neuLaden);
+    if (person) zeigeAuswertung(stand, person, neuLaden, { wieder: true });
     else if (spiel && alleSpiele(stand).includes(spiel)) zeigeSpielFenster(stand, spiel, neuLaden);
   }
 

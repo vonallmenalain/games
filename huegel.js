@@ -304,7 +304,7 @@
     const cssH = Math.max(80, feld.clientHeight);
     // Höchstens doppelt so fein wie ein Bildpunkt: Feiner sieht niemand,
     // aber jedes Bild kostete ein Drittel mehr.
-    const dpr = clamp(window.devicePixelRatio || 1, 1, 2);
+    const dpr = shellApi.bildpunkte(cssW, cssH, 2);
     if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr) return;
     view.cssW = cssW;
     view.cssH = cssH;
@@ -1092,10 +1092,16 @@
 
   function zeitUm() {
     if (state.phase !== "spiel") return;
+    sonneUnter();
+    stepTimer = window.setTimeout(finish, 900);
+  }
+
+  // Die Sonne geht unter: Er rutscht aus – auch beim Zuschauen, wo die
+  // Aufzeichnung stillsteht (die Tafel kommt dort von geist.js).
+  function sonneUnter() {
     state.phase = "aus";
     windAus();
     schrift("Die Sonne ist untergegangen", state.v.x + 60, state.v.y + 70, "#ffe2a8", 15);
-    stepTimer = window.setTimeout(finish, 900);
   }
 
   function takt(dt) {
@@ -1116,7 +1122,9 @@
     } else if (state.phase === "zuschauen") {
       zuschauenTakt(dt);
     } else if (state.phase === "aus") {
-      // Er rutscht noch aus.
+      // Er rutscht noch aus – beim Zuschauen fragt geist.js weiter nach der
+      // Tafel.
+      if (zuschauer) zuschauer.weiter();
       const v = state.v;
       v.vx *= 1 - 2.5 * dt;
       v.x += v.vx * dt;
@@ -1185,6 +1193,12 @@
   // ---------------------------------------------------------------------------
   // Zuschauen
   // ---------------------------------------------------------------------------
+  // Was das Zuschauen von Bild zu Bild weiss: wann zuletzt eine Landung kam
+  // und wann zuletzt das Feuer anging oder ausging (beides kommt im selben
+  // Augenblick, in der Aufzeichnung aber bis zu einer halben Probe
+  // auseinander), und wie schnell er eben noch war.
+  const schau = { landung: -9, wechsel: -9, tempo: [] };
+
   // Ein aufgezeichneter Flug über seinen eigenen Hügeln: Der Zufall hält die
   // Saat (geist.js, zuschauer), startRun baut damit dieselben Hügel, und der
   // Vogel ist Bild für Bild dort, wo er damals war – schwer, wo er gedrückt
@@ -1193,10 +1207,26 @@
     if (!zuschauer?.lauf) return;
     startRun();
     state.phase = "zuschauen";
+    Object.assign(schau, { landung: -9, wechsel: -9, tempo: [] });
     shell.setPhase("play");
     uhrEnde = 0;
     zuschauer.los();
     windAn();
+  }
+
+  // Das Feuer ging an oder aus – das geschieht nur bei einer Landung: an
+  // bei der dritten perfekten in Folge (wie im Spiel mit goldenen Sternen
+  // und dem Meilenstein), aus bei einer harten (mit Staub, und es sagt
+  // sanft, dass es weg ist).
+  function feuerLandung(an) {
+    const v = state.v;
+    if (an) {
+      klang()?.ton("meilenstein");
+      sterne(v.x, v.y, 8, "#ffd84d");
+    } else {
+      klang()?.ton("fehler", { laut: 0.6 });
+      staub(v.x, v.y, 10);
+    }
   }
 
   // Die Uhr beim Zuschauen: so weit wie die Runde des anderen (s.t) – im
@@ -1224,23 +1254,32 @@
     const c = s.c || 0;
     gedrueckt = Boolean(c & 2);
     const brennt = Boolean(c & 1);
-    if (brennt && !state.feuer) {
-      state.feuerZeit = state.zeit;
-      klang()?.ton("meilenstein");
-    }
-    if (!brennt && state.feuer) state.vorbeiZeit = state.zeit;
-    state.feuer = brennt;
-    state.serie = brennt ? Math.max(3, state.serie) : 0;
     // Abheben und Landen wie im Spiel, nach dem, was die Aufzeichnung zeigt.
     const flog = state.flugZeit;
     state.amBoden = v.y - bodenBei(v.x) < 1.5;
     state.flugZeit = state.amBoden ? 0 : state.flugZeit + dt;
     if (state.amBoden) {
-      if (flog > LANDEN) klang()?.ton("huegel.landung", { laut: 0.7 });
+      if (flog > LANDEN) {
+        // Ob perfekt oder hart, verrät die Aufzeichnung nur, wenn dabei das
+        // Feuer wechselt – sonst klingt es, wie eine Landung klingt.
+        klang()?.ton("huegel.landung", { laut: 0.7 });
+        schau.landung = state.zeit;
+        // Das Feuer wechselte eben schon: Das war diese Landung.
+        if (state.zeit - schau.wechsel < 0.06) feuerLandung(state.feuer);
+      }
       state.abgehoben = false;
     } else {
       abhebenHoeren();
     }
+    if (brennt !== state.feuer) {
+      if (brennt) state.feuerZeit = state.zeit;
+      else state.vorbeiZeit = state.zeit;
+      schau.wechsel = state.zeit;
+      // Die Landung dazu kam eben schon – sonst kommt sie gleich.
+      if (state.zeit - schau.landung < 0.06) feuerLandung(brennt);
+    }
+    state.feuer = brennt;
+    state.serie = brennt ? Math.max(3, state.serie) : 0;
     state.tag = clamp(s.t / RUNDE_MS, 0, 1);
     const meter = Math.max(0, Math.floor(s.punkte));
     if (meter !== state.meter) {
@@ -1248,7 +1287,18 @@
       state.punkte = meter;
       shell.setCount(meter);
     }
-    if (!zuschauer.weiter()) windAus();
+    schau.tempo.push({ t: s.t, vx: s.va, vy: s.vb });
+    while (schau.tempo.length && schau.tempo[0].t < s.t - 300) schau.tempo.shift();
+    // Die Sonne geht unter, wo die Aufzeichnung stillsteht (geist.js,
+    // stillAb): Danach rutscht er aus wie damals – so schnell, wie er kurz
+    // davor war. Live sagt das Ende die Runde selbst.
+    const weiter = zuschauer.weiter();
+    if (!zuschauer.live && (!weiter || zuschauer.fertig())) {
+      const vorher = schau.tempo.find((x) => x.t >= s.t - 130) || { vx: 0, vy: 0 };
+      v.vx = vorher.vx;
+      v.vy = Math.min(0, vorher.vy);
+      sonneUnter();
+    } else if (!weiter) windAus();
   }
 
   // Die Runde beginnt: mit dem ersten Druck – oder im Live-Modus zum
@@ -1379,7 +1429,7 @@
     accentDark: "#b9741a",
     clock: true,
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
-    live: { los: losGehts, stopp: zeitUm, zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
+    live: { los: losGehts, stopp: zeitUm, zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
     host, spiel: "hillGlide", fassung: "t1", zufall, einheit: "m", nochmal: zuschauenStarten,

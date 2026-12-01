@@ -164,7 +164,6 @@
     uhr: 0,               // die Zeit, nach der sich Planeten und Monde bewegen
     schrittZeit: 0,
     endeZeit: 0,
-    klangZeit: -9,        // beim Zuschauen: wann zuletzt Sprung oder Landung klang
   };
 
   let shell = null;
@@ -350,7 +349,7 @@
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth);
     const cssH = Math.max(80, feld.clientHeight);
-    const dpr = clamp(window.devicePixelRatio || 1, 1, 2.5);
+    const dpr = shellApi.bildpunkte(cssW, cssH, 2.5);
     if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr) return;
     view.cssW = cssW;
     view.cssH = cssH;
@@ -1133,30 +1132,35 @@
     state.spur = [];
     staub(m.x + (rx / d) * p.r, m.y + (ry / d) * p.r, p.art.fleck2, 16);
     klang()?.ton("planeten.landung", { laut: 0.8 });
-    kids()?.vibrate?.(12);
-    if (!state.besucht.has(p.n)) {
-      state.besucht.add(p.n);
-      state.erreicht = state.besucht.size;
-      // Ein Punkt je Planet, und für einen Volltreffer die Reihe dazu.
-      let plus = 1;
-      if (vorbei < (p.r + p.luft) * VOLL) {
-        state.volltreffer += 1;
-        state.trefferFolge += 1;
-        state.besteFolge = Math.max(state.besteFolge, state.trefferFolge);
-        plus += Math.min(state.trefferFolge, KETTE_MAX);
-        schrift(state.trefferFolge >= 2 ? `Volltreffer ×${state.trefferFolge}` : "Volltreffer!", a.x, a.y + 26, "#ffe08a", 16);
-        glanz(m, p.r + p.luft, state.trefferFolge);
-      } else {
-        state.trefferFolge = 0;
-      }
-      state.punkte += plus;
-      shell.setCount(state.punkte);
-      schrift(`+${plus}`, a.x, a.y + 50, plus > 1 ? "#ffe08a" : "#e9ecff", plus > 1 ? 18 : 15);
-      // Zur Landung leise dazu: für den ersten Volltreffer in Folge die Harfe.
-      if (state.erreicht % 10 === 0) schrift(`${state.erreicht} Planeten!`, a.x, a.y + 70, "#9fe8ff", 18);
-      if (state.trefferFolge === 1) klang()?.ton("perfekt", { laut: 0.7 });
-    }
+    // Beim Zuschauen kommt die Wertung mit den Punkten der Aufzeichnung
+    // (zuschauenTakt): Wie dicht er an der Mitte war, sagt sie genauer.
+    if (state.phase === "spiel") kids()?.vibrate?.(12);
+    if (state.phase !== "zuschauen" && !state.besucht.has(p.n)) werten(p, m, vorbei < (p.r + p.luft) * VOLL);
     planetenBis(state.auf + 6);
+  }
+
+  // Ein neuer Planet: ein Punkt, und für einen Volltreffer die Reihe dazu.
+  function werten(p, m, voll) {
+    const a = state.astro;
+    state.besucht.add(p.n);
+    state.erreicht = state.besucht.size;
+    let plus = 1;
+    if (voll) {
+      state.volltreffer += 1;
+      state.trefferFolge += 1;
+      state.besteFolge = Math.max(state.besteFolge, state.trefferFolge);
+      plus += Math.min(state.trefferFolge, KETTE_MAX);
+      schrift(state.trefferFolge >= 2 ? `Volltreffer ×${state.trefferFolge}` : "Volltreffer!", a.x, a.y + 26, "#ffe08a", 16);
+      glanz(m, p.r + p.luft, state.trefferFolge);
+    } else {
+      state.trefferFolge = 0;
+    }
+    state.punkte += plus;
+    shell.setCount(state.punkte);
+    schrift(`+${plus}`, a.x, a.y + 50, plus > 1 ? "#ffe08a" : "#e9ecff", plus > 1 ? 18 : 15);
+    // Zur Landung leise dazu: für den ersten Volltreffer in Folge die Harfe.
+    if (state.erreicht % 10 === 0) schrift(`${state.erreicht} Planeten!`, a.x, a.y + 70, "#9fe8ff", 18);
+    if (state.trefferFolge === 1) klang()?.ton("perfekt", { laut: 0.7 });
   }
 
   function verloren(grund) {
@@ -1177,6 +1181,8 @@
     }
     weltraumAus();
     klang()?.ton("fehler");
+    // Beim Zuschauen nur das Bild – die Tafel kommt von geist.js.
+    if (state.phase === "zuschauen") return;
     kids()?.vibrate?.([30, 40, 60]);
     stepTimer = window.setTimeout(finish, grund === "all" ? 900 : 1500);
   }
@@ -1340,6 +1346,11 @@
   // ---------------------------------------------------------------------------
   // Zuschauen
   // ---------------------------------------------------------------------------
+  // Was das Zuschauen von Bild zu Bild weiss: wie lange er sich im Flug
+  // schon dreht, fern vom nächsten Planeten (so treibt er verloren davon),
+  // und wohin dieser Flug geht.
+  const schau = { dreht: 0, flug: null };
+
   // Ein aufgezeichneter Lauf auf seinen eigenen Planeten: Der Zufall hält die
   // Saat (geist.js, zuschauer), startRun baut damit dieselben Planeten, die
   // Uhr beginnt, wo sie damals stand, und der Astronaut ist Bild für Bild
@@ -1350,9 +1361,26 @@
     state.phase = "zuschauen";
     state.schritt = "lauf";
     state.uhr = (zuschauer.lauf.vorlauf || 0) / 1000;
+    // Der Sauerstoff reicht wie im Spiel – live kommt man mitten hinein und
+    // weiss es erst nach der nächsten Landung.
+    state.luftMax = luftBei(0);
+    state.luft = zuschauer.live ? Infinity : state.luftMax;
+    schau.dreht = 0;
+    schau.flug = null;
     shell.setPhase("play");
     zuschauer.los();
     weltraumAn();
+  }
+
+  // Ein Mond, an dem er hängen bleibt (mit dem Rand der Aufzeichnung).
+  function mondHier(rand) {
+    const a = state.astro;
+    const bis = Math.min(state.planeten.length - 1, state.auf + 5);
+    for (let i = Math.max(0, state.auf - 2); i <= bis; i += 1) {
+      const mond = mondBei(state.planeten[i]);
+      if (mond && Math.hypot(a.x - mond.x, a.y - mond.y) < mond.r + rand) return true;
+    }
+    return false;
   }
 
   function zuschauenTakt(dt) {
@@ -1361,42 +1389,101 @@
     // Die Uhr der Planeten nach der Zeit des Laufs – auch wenn das Zuschauen
     // mitten in einem Live-Lauf beginnt.
     state.uhr = ((zuschauer.lauf?.vorlauf || 0) + s.t) / 1000;
+    // weiter() in jedem Bild – auch nach dem Ende (geist.js, Tafel).
+    const weiter = zuschauer.weiter();
     const a = state.astro;
+    const wVorher = a.w;
     a.x = s.a;
     a.y = s.b;
     a.w = (s.c || 0) / 100;
-    // Steht er auf einem Planeten? Dann läuft er dort – und der Planet zählt
-    // als erreicht.
-    let steht = -1;
-    const vorher = state.schritt;
-    const bis = Math.min(state.planeten.length - 1, state.auf + 3);
-    for (let i = Math.max(0, state.auf - 1); i <= bis; i += 1) {
-      const p = state.planeten[i];
-      const m = mitte(p);
-      if (Math.abs(Math.hypot(a.x - m.x, a.y - m.y) - (p.r + HOEHE)) < 5) { steht = i; break; }
-    }
-    if (steht >= 0) {
-      if (steht > state.auf) state.auf = steht;
-      state.erreicht = Math.max(state.erreicht, state.auf);
-      state.schritt = "lauf";
-      state.theta = a.w;
-      state.hoehe = HOEHE;
-    } else {
-      state.schritt = "flug";
-    }
-    // Sprung und Landung, wie die Aufzeichnung sie zeigt – nie dicht
-    // hintereinander, falls der Ort an der Kante kurz hin und her springt.
-    if (vorher !== state.schritt && state.zeit - state.klangZeit > 0.25) {
-      state.klangZeit = state.zeit;
-      if (state.schritt === "flug") klang()?.ton("planeten.sprung", { laut: 0.8 });
-      else klang()?.ton("planeten.landung", { laut: 0.8 });
-    }
+    // Verloren treibt er davon, so wie es aufgezeichnet ist.
+    if (state.schritt === "verloren") return;
+    a.vx = s.va;
+    a.vy = s.vb;
     const punkte = Math.max(0, Math.round(s.punkte));
+    if (state.schritt === "lauf") {
+      // Er läuft auf seinem Planeten. Springt er, geht es mit vollem Tempo
+      // vom Planeten weg – auch gegen dessen eigene Bewegung. Geht ihm die
+      // Luft aus, treibt er langsam hinaus.
+      const p = state.planeten[state.auf];
+      const m = mitte(p);
+      const rx = a.x - m.x;
+      const ry = a.y - m.y;
+      const d = Math.hypot(rx, ry) || 1;
+      const vor = mitte(p, state.uhr - 0.06);
+      const nach = mitte(p, state.uhr + 0.06);
+      const radial = (s.va * rx + s.vb * ry) / d;
+      const eigen = radial - (((nach.x - vor.x) * rx + (nach.y - vor.y) * ry) / d) / 0.12;
+      const theta = Math.atan2(ry, rx);
+      const dreh = Math.atan2(Math.sin(theta - state.theta), Math.cos(theta - state.theta));
+      if (Math.abs(dreh) > 0.002) state.richtung = Math.sign(dreh);
+      state.theta = theta;
+      state.hoehe = d - p.r;
+      state.luft -= dt;
+      // (Die erste Probe einer Aufzeichnung liegt noch in der Mitte des
+      // Planeten – erst danach steht er, wo er war.)
+      if (radial > 100 && eigen > 100 && s.t > 100) {
+        schau.flug = null;
+        springen();
+      }
+      else if (state.luft <= 0.05 && radial < 100 && d - p.r > HOEHE + 1.5) verloren("luft");
+    } else if (state.schritt === "flug") {
+      // Landung und Mond wie in physik – an derselben Stelle wie damals.
+      state.flugZeit += dt;
+      const von = Math.max(0, state.auf - 2);
+      const bis = Math.min(state.planeten.length - 1, state.auf + 5);
+      let hin = null;
+      let hinAb = Infinity;
+      for (let i = von; i <= bis; i += 1) {
+        const p = state.planeten[i];
+        if (i === state.verlassen && state.flugZeit < 0.45) continue;
+        const m = mitte(p);
+        const ab = Math.hypot(a.x - m.x, a.y - m.y) - p.r - p.luft;
+        if (ab < hinAb) { hin = { p, m }; hinAb = ab; }
+      }
+      // Gelandet ist er in der Lufthülle – auf einem neuen Planeten auch
+      // dort, wo die Punkte steigen: Lief seine Uhr damals hinterher (ein
+      // langsames Gerät), stehen die Planeten hier ein wenig anders.
+      const v = sprungBei(state.erreicht);
+      const tempo = Math.hypot(s.va, s.vb);
+      if (hin && (hinAb < 0 || (punkte > state.punkte && hinAb < 40))) landen(hin.p, hin.m);
+      else if (tempo > 0.8 * v && state.flugZeit > 0.08) schau.flug = { x: s.va, y: s.vb };
+      // Am Mond prallt er ab: Im selben Bild fliegt er schon langsam
+      // zurück, die Aufzeichnung kommt ihm darum nur nahe – und bremst. Fern
+      // von jedem Planeten heisst kehrt machen auch ohne Mond in der Nähe:
+      // ein Mond.
+      const kehrt = schau.flug && s.va * schau.flug.x + s.vb * schau.flug.y < 0 && hinAb > 15;
+      if (state.schritt === "flug" && ((tempo < 0.5 * v && mondHier(7)) || kehrt)) {
+        verloren("mond");
+        return;
+      }
+      // Verloren dreht er sich im Flug, fern vom nächsten Planeten – im Flug
+      // dreht er sich nur vor der Landung.
+      if (state.schritt === "flug") {
+        const ziel = state.planeten[Math.min(state.planeten.length - 1, state.auf + 1)];
+        const zm = mitte(ziel);
+        const nah = Math.hypot(a.x - zm.x, a.y - zm.y) - ziel.r - ziel.luft;
+        schau.dreht = nah > 100 && dt > 0 && Math.abs(a.w - wVorher) / dt > 1.2 ? schau.dreht + dt : 0;
+        if (schau.dreht > 0.03) {
+          verloren(mondHier(15) ? "mond" : "all");
+          return;
+        }
+      }
+    }
+    // Die Punkte steigen nur auf einem neuen Planeten: um einen, oder für
+    // einen Volltreffer um die Reihe dazu – so steht es in der Aufzeichnung.
+    if (punkte > state.punkte && state.schritt === "lauf") {
+      const p = state.planeten[state.auf];
+      werten(p, mitte(p), punkte - state.punkte > 1);
+    }
     if (punkte !== state.punkte) {
       state.punkte = punkte;
       shell.setCount(punkte);
     }
-    if (!zuschauer.weiter()) weltraumAus();
+    // Kam bis zum Schluss nichts, war es eines, das die Bewegung nicht
+    // verrät: im Flug ins All, auf dem Planeten die Luft.
+    if (!zuschauer.live && (!weiter || zuschauer.fertig())) verloren(state.schritt === "flug" ? "all" : "luft");
+    else if (!weiter) weltraumAus();
   }
 
   function tippen() {
@@ -1460,7 +1547,6 @@
     state.stoss = 0;
     state.zeit = 0;
     state.uhr = 0;
-    state.klangZeit = -9;
     shell.setCount(0);
     gegner?.runde();
 

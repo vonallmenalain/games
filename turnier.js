@@ -36,6 +36,8 @@
   // ---------------------------------------------------------------------------
   const seite = () => document.body?.dataset?.page || "";
   const spielHier = () => document.body?.dataset?.spiel || "";
+  // Eine Seite eines Spiels zu zweit (zwei.js): Sie trägt [data-zwei].
+  const zweiHier = () => Boolean(document.querySelector("main[data-zwei]"));
 
   function ausDerAdresse(name) {
     try { return (new URLSearchParams(window.location.search).get(name) || "").trim().slice(0, 64); }
@@ -109,7 +111,9 @@
       const p = new URLSearchParams(window.location.search);
       const hier = seite();
       frei = hier === "turnier" || hier === "live" || hier === "admin"
-        || (spielHier() && (p.has("turnier") || p.has("aus") || p.has("live")));
+        || (spielHier() && (p.has("turnier") || p.has("aus") || p.has("live")))
+        // Ein Spiel zu zweit gehört zum Turnier, wenn es aus ihm kommt.
+        || (zweiHier() && p.has("turnier"));
     } catch { frei = true; }
     if (!frei) window.location.replace(seitenLink(heim));
   }
@@ -613,7 +617,59 @@
       abende: Array.isArray(s.abende) ? s.abende : [],
       eintraegeDa: Boolean(s.eintraegeDa),
       ms: Number(s.ms) || 0,
+      stand: Number(s.stand) || 0,
+      vollMs: Number(s.vollMs) || 0,
+      tStand: Number(s.tStand) || 0,
     };
+  }
+
+  /*
+   * Nur nach Geändertem fragen (cloud.js, turnierHoeren mit seit,
+   * turnierGeaendert): Bis November 2026 las die Turnierseite bei jeder
+   * Rückkehr aus einem Spiel das ganze Turnier, und die Spielseite nach
+   * jeder Runde die ganze Liste ihres Spiels. Jetzt merkt sich das Gerät zur
+   * ganzen Liste, bis wohin sie stimmt:
+   *
+   *   stand    die jüngste Uhr des Servers darin (updatedAt) – gefragt wird
+   *            nach dem, was danach geschrieben wurde
+   *   vollMs   wann sie zuletzt ganz gelesen wurde
+   *   tStand   die Uhr des Turniers dabei (updatedAtMs). Ist das Turnier
+   *            danach neuer, hat der Admin es geändert oder Einträge
+   *            gelöscht (cloud.js, loescheTurnierEintraege) – ein gelöschter
+   *            Eintrag sagt sonst niemandem, dass er weg ist. Dann ganz.
+   *
+   * Und ganz, wenn die Liste älter ist als TURNIER_VOLL_MS: das
+   * Sicherheitsnetz.
+   */
+  const TURNIER_VOLL_MS = 6 * STUNDE;
+  const TURNIER_UEBERLAPPUNG_MS = 2 * MINUTE;
+  function nachGeaendertem(g, t = null) {
+    if (!g?.eintraegeDa || !(g.stand > 0) || !g.vollMs) return false;
+    const alter = Date.now() - g.vollMs;
+    if (alter < 0 || alter >= TURNIER_VOLL_MS) return false;
+    return (Number((t || g.t)?.updatedAtMs) || 0) <= g.tStand;
+  }
+  const juengste = (liste) => (liste || []).reduce((m, e) => Math.max(m, Number(e?.stempelMs) || 0), 0);
+
+  // Die ganze Liste, frisch vom Server – mit dem Stand, bis zu dem sie stimmt.
+  function merkeGanz(id, t, eintraege) {
+    merkeStand(id, { ...(t ? { t } : {}), eintraege, stand: juengste(eintraege), vollMs: Date.now(), tStand: Number(t?.updatedAtMs) || 0 });
+  }
+
+  // Was sich geändert hat, in die gemerkte Liste: neue und geänderte
+  // Einträge ersetzen die alten, gelöschte (weg) fallen weg. Gibt die ganze
+  // Liste zurück, wie sie jetzt ist.
+  function merkeGeaendert(id, liste, weg = [], bis = 0) {
+    const alle = alleStaende();
+    const alt = alle[id];
+    if (!alt?.t) return liste;
+    const nach = new Map((Array.isArray(alt.eintraege) ? alt.eintraege : []).map((e) => [e.id || `${e.game}_${e.spieler}`, e]));
+    (weg || []).forEach((wegId) => nach.delete(wegId));
+    (liste || []).forEach((e) => nach.set(e.id || `${e.game}_${e.spieler}`, e));
+    const eintraege = [...nach.values()];
+    alle[id] = { ...alt, eintraege, stand: Math.max(Number(alt.stand) || 0, Number(bis) || 0, juengste(liste)), ms: Date.now() };
+    schreibeStaende(alle);
+    return eintraege;
   }
 
   // teil: { t, eintraege, abende } – was davon da ist. eintraege ist die
@@ -1100,6 +1156,10 @@
       wirt.querySelectorAll(":scope > .ar-buehne, :scope > .ar-auswahl").forEach((teil) => teil.remove());
       buehne = null;
       buehneFuer = "";
+      zweiWirt?.remove();
+      zweiWirt = null;
+      zweiKacheln.clear();
+      rufe.innerHTML = "";
       oben.innerHTML = "";
       ueberschrift.textContent = "Kein Turnier";
       status.textContent = "";
@@ -1122,17 +1182,44 @@
       postSenden();
       abendeLaden();
       if (!wolke?.turnierHoeren) { laden(); return; }
+      hoeren(nachGeaendertem(gemerkterStand(id)));
+    }
+
+    // Dem Server zuhören: ganz – oder, wenn das Gerät die Liste schon hat,
+    // nur dem, was sich seither geändert hat (nachGeaendertem). Ist das
+    // Turnier neuer als die gemerkte Liste, wird einmal ganz zugehört.
+    function hoeren(teilweise) {
+      const wolke = cloud();
+      hoerenAus?.();
+      hoerenAus = null;
+      const g = teilweise ? gemerkterStand(id) : null;
+      const seit = g ? Math.max(1, g.stand - TURNIER_UEBERLAPPUNG_MS) : 0;
+      let ganz = !seit;
+      let ganzDa = false;   // die ganze Liste ist in diesem Strom angekommen
       try {
         hoerenAus = wolke.turnierHoeren(id, {
+          seit,
           beiTurnier: (t) => {
             if (!t) { verschwunden(); return; }
             stand.t = t;
             merkeStand(id, { t });
+            if (!ganz && !nachGeaendertem(gemerkterStand(id), t)) {
+              ganz = true;
+              hoeren(false);
+              return;
+            }
+            // Ganz zugehört, ist die Liste so neu wie das Turnier.
+            if (ganz && ganzDa) merkeGanz(id, t, stand.eintraege);
             angekommen();
           },
-          beiEintraegen: (liste) => {
-            stand.eintraege = liste;
-            if (stand.t) merkeStand(id, { eintraege: liste });
+          beiEintraegen: (liste, { teil = false, weg = [] } = {}) => {
+            if (teil) {
+              stand.eintraege = merkeGeaendert(id, liste, weg);
+            } else {
+              ganzDa = true;
+              stand.eintraege = liste;
+              if (stand.t) merkeGanz(id, stand.t, liste);
+            }
             angekommen();
           },
           // Abgewiesen (Regeln): dann eben fragen statt zuhören.
@@ -1164,7 +1251,7 @@
         if (!t) { verschwunden(); return; }
         stand.t = t;
         stand.eintraege = Array.isArray(eintraege) ? eintraege : [];
-        merkeStand(id, { t, eintraege: stand.eintraege });
+        merkeGanz(id, t, stand.eintraege);
         angekommen();
       } catch (fehler) {
         console.warn("Das Turnier war nicht zu lesen", fehler);
@@ -1250,6 +1337,164 @@
     let buehneFuer = "";
     let wertung = null;
 
+    // Die Spiele zu zweit (zwei.js): ihre Karten und wer
+    // gerade auf jemanden wartet (cloud.js, offeneDuelle) – gefragt, solange
+    // die Seite zu sehen ist, alle paar Sekunden. Wer selbst wartet, steht
+    // nicht darauf.
+    const zweiKacheln = new Map();
+    let zweiWirt = null;
+    let duelleTakt = 0;
+    stand.duelle = [];
+    const zweiImTurnier = (t) => {
+      const bekannt = (m.ZWEI_SPIELER || []).map((z) => z.id);
+      const liste = Array.isArray(t?.zweiSpieler) ? t.zweiSpieler : (t?.viererreihe ? ["viererreihe"] : []);
+      return liste.filter((id) => bekannt.includes(id));
+    };
+    // Ob es gerade Spiele zu zweit gibt – auch unter dem Reiter «Allein»
+    // wird gefragt, wer wartet: Der Ruf oben und der Reiter «Zu zweit»
+    // zeigen es.
+    const zweiDa = () => Boolean(wirt.isConnected && stand.t && lage(stand.t) === "laeuft" && zweiImTurnier(stand.t).length);
+    function zweiBauen(t) {
+      zweiKacheln.clear();
+      zweiWirt = el("div", "tn-zwei-karten");
+      zweiImTurnier(t).forEach((id) => {
+        const k = m.zweiKachel?.(id, t.id, { gross: true });
+        if (!k) return;
+        zweiKacheln.set(id, k);
+        zweiWirt.append(k);
+      });
+      return zweiWirt;
+    }
+    function zweiZeigen() {
+      zweiKacheln.forEach((k, id) => k.wartende?.(stand.duelle.filter((d) => d.spiel === id).map((d) => d.name)));
+      rufeZeichnen();
+      reiterWartet();
+    }
+    // Wer wartet, steht zusätzlich gross oben auf der Seite: «Mit Lena
+    // spielen» – ein Tipp, und man sitzt am Brett. So findet auch ein Kind,
+    // das noch nicht liest, den Weg zum Duell der grossen Schwester.
+    // Im Kopf, als eigene Zeile: Die Seite ist ein Raster aus Kopf, Bühne
+    // und Zeile, ein Kind mehr brächte es durcheinander.
+    const rufe = el("div", "tn-vr-rufe");
+    rufe.setAttribute("aria-live", "polite");
+    kopf.append(rufe);
+
+    // Hat das Turnier Spiele allein und Spiele zu zweit, steht im Kopf ein
+    // Register mit zwei Reitern: «Allein» zeigt die Bühne mit den Spielen
+    // allein und ihren Listen, «Zu zweit» nur die Spiele zu zweit – als
+    // grosse Karten, auf einen Blick zu erkennen. Welcher Reiter offen ist,
+    // merkt sich das Gerät je Turnier; zuerst ist es «Allein». Wartet jemand
+    // auf ein Duell, leuchtet der Reiter «Zu zweit» (und oben steht der Ruf).
+    const REITER_KEY = `tn.reiter.${id}`;
+    let reiterWahl = "allein";
+    try { if (localStorage.getItem(REITER_KEY) === "zwei") reiterWahl = "zwei"; } catch { /* dann «Allein» */ }
+    const reiter = el("div", "tn-bereich");
+    const reiterLeiste = el("div", "tn-bereich-leiste");
+    reiterLeiste.setAttribute("role", "tablist");
+    reiterLeiste.setAttribute("aria-label", "Welche Spiele");
+    reiter.append(reiterLeiste);
+    reiter.hidden = true;
+    const reiterKnopf = (wahl, bild, text) => {
+      const k = el("button", `tn-bereich-knopf ist-${wahl}`);
+      k.type = "button";
+      k.dataset.reiter = wahl;
+      k.setAttribute("role", "tab");
+      const b = el("span", "tn-bereich-bild", bild);
+      b.setAttribute("aria-hidden", "true");
+      k.append(b, el("span", "tn-bereich-text", text), el("span", "tn-bereich-zahl"));
+      k.addEventListener("click", () => {
+        if (reiterWahl === wahl) return;
+        reiterWahl = wahl;
+        try { localStorage.setItem(REITER_KEY, wahl); } catch { /* dann nur bis zum Neuladen */ }
+        if (stand.t) zeichne();
+      }, { signal });
+      return k;
+    };
+    const reiterAllein = reiterKnopf("allein", "\u{1F464}", "Allein");
+    const reiterZwei = reiterKnopf("zwei", "\u{1F465}", "Zu zweit");
+    reiterLeiste.append(reiterAllein, reiterZwei);
+    kopf.append(reiter);
+    function reiterZeichnen(allein, zuZweit) {
+      reiter.hidden = !(allein && zuZweit);
+      [[reiterAllein, "allein", allein], [reiterZwei, "zwei", zuZweit]].forEach(([k, wahl, zahl]) => {
+        const offen = reiterWahl === wahl;
+        k.setAttribute("aria-selected", String(offen));
+        k.classList.toggle("ist-offen", offen);
+        k.querySelector(".tn-bereich-zahl").textContent = String(zahl);
+      });
+      reiterWartet();
+    }
+    function reiterWartet() {
+      const namen = [...new Set(stand.duelle.map((d) => d.name).filter(Boolean))];
+      const leuchtet = !reiter.hidden && reiterWahl !== "zwei" && namen.length > 0;
+      reiterZwei.classList.toggle("ist-wartet", leuchtet);
+      reiterZwei.setAttribute("aria-label", leuchtet ? `Zu zweit – ${namen.join(" und ")} ${namen.length === 1 ? "wartet" : "warten"}` : "Zu zweit");
+    }
+    // Oben: wer gerade wartet – jede Person hat höchstens ein Spiel offen,
+    // und von jeder steht nur eines da (mini-games.js, zweiOffen) –, dazu
+    // das Spiel, aus dem man eben gegangen ist, 30 Sekunden lang («Zurück
+    // zum Spiel», zweiZurueck), solange das Gegenüber nicht schon in einem
+    // neuen wartet. Danach verschwindet es von selbst.
+    let rufeUhr = 0;
+    signal.addEventListener("abort", () => window.clearTimeout(rufeUhr));
+    function rufeZeichnen() {
+      window.clearTimeout(rufeUhr);
+      rufe.innerHTML = "";
+      const t = stand.t;
+      if (!t || !zweiDa()) return;
+      const ruf = (d, zurueck) => {
+        const spiel = (m.ZWEI_SPIELER || []).find((z) => z.id === d.spiel);
+        if (!spiel) return;
+        const a = el("a", `tn-vr-ruf${zurueck ? " ist-zurueck" : ""}`);
+        a.dataset.zwei = d.spiel;
+        a.href = `/${spiel.seite}?turnier=${encodeURIComponent(t.id)}&raum=${encodeURIComponent(d.raum)}`;
+        const stein = el("span", "tn-vr-stein");
+        stein.setAttribute("aria-hidden", "true");
+        const text = el("span", "tn-vr-text");
+        if (!zurueck) text.append(el("strong", "", `Mit ${d.name} spielen`), el("span", "", `${d.name} wartet bei ${spiel.titel}`));
+        else text.append(el("strong", "", d.gegner ? `Zurück zum Spiel mit ${d.gegner}` : "Zurück zum Spiel"), el("span", "", `${spiel.titel} – noch kurz offen`));
+        a.append(stein, text, el("span", "tn-vr-los", zurueck ? "Zurück" : "Los"));
+        if (zurueck) {
+          // Ein Balken, der die 30 Sekunden abläuft – auch wer nicht liest,
+          // sieht, dass es gleich weg ist.
+          const balken = el("span", "tn-vr-uhr");
+          balken.setAttribute("aria-hidden", "true");
+          balken.style.animationDuration = `${d.bis - d.seit}ms`;
+          balken.style.animationDelay = `${-Math.max(0, Date.now() - d.seit)}ms`;
+          a.append(balken);
+          rufeUhr = window.setTimeout(rufeZeichnen, Math.max(200, d.bis - Date.now() + 50));
+        }
+        rufe.append(a);
+      };
+      stand.duelle.forEach((d) => ruf(d, false));
+      const zurueck = m.zweiZurueck?.(t.id, { offen: stand.duelle }) || null;
+      if (zurueck && zweiImTurnier(t).includes(zurueck.spiel)) ruf(zurueck, true);
+    }
+    async function duelleFragen() {
+      const t = stand.t;
+      if (!t || !zweiDa() || document.visibilityState !== "visible") return;
+      let liste = [];
+      try { liste = (await cloud()?.offeneDuelle?.(t.id)) || []; } catch { return; }
+      const ich = m.kennungFallsDa?.() || "";
+      const imTurnier = zweiImTurnier(t);
+      const frisch = m.zweiOffen ? m.zweiOffen(liste, { jetzt: Date.now(), ich }) : liste;
+      const andere = frisch.filter((d) => d.kennung !== ich && d.name && imTurnier.includes(d.spiel))
+        .slice(0, 3)
+        .map((d) => ({ name: d.name, kennung: d.kennung, raum: d.raum, spiel: d.spiel }));
+      if (JSON.stringify(andere) === JSON.stringify(stand.duelle)) return;
+      stand.duelle = andere;
+      zweiZeigen();
+    }
+    function schauDuelle() {
+      if (duelleTakt) return;
+      duelleFragen();
+      duelleTakt = window.setInterval(() => {
+        if (!zweiDa()) { window.clearInterval(duelleTakt); duelleTakt = 0; return; }
+        duelleFragen();
+      }, 5000);
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") duelleFragen(); });
+    }
+
     // Wohin Play bei einem Spiel führt – oder warum es gerade nicht geht. Die
     // Versuche hängen am Gerät, nicht am Namen – gezählt wird deshalb der
     // Eintrag dieses Geräts. Vorne liegen kann dagegen auch, wer auf einem
@@ -1293,19 +1538,46 @@
       gesamtZeichnen?.();
 
       const spiele = t.spiele.filter((spiel) => m.SPIELE.some((s) => s.id === spiel));
-      if (!spiele.length) {
+      const zwei = lage(t) === "laeuft" ? zweiImTurnier(t) : [];
+      reiterZeichnen(spiele.length, zwei.length);
+      // Die Spiele zu zweit als grosse Karten statt der Bühne: wenn das
+      // Turnier nur sie hat – oder der Reiter «Zu zweit» offen ist.
+      const karten = zwei.length > 0 && (!spiele.length || reiterWahl === "zwei");
+      if (!spiele.length || karten) {
         buehneEnde?.abort();
         wirt.querySelectorAll(":scope > .ar-buehne, :scope > .ar-auswahl").forEach((teil) => teil.remove());
         buehne = null;
         buehneFuer = "";
-        hinweis(t.nurLive ? "Gespielt wird nur im Multiplayer." : "Zu diesem Turnier gehört gerade kein Spiel.");
+        if (karten) {
+          hinweisZeile.remove();
+          if (!zweiWirt?.classList.contains("tn-zwei-karten") || !zweiWirt.isConnected || zweiWirt.dataset.fuer !== zwei.join()) {
+            zweiWirt?.remove();
+            wirt.append(zweiBauen(t));
+            zweiWirt.dataset.fuer = zwei.join();
+          }
+          zweiZeigen();
+          schauDuelle();
+          return;
+        }
+        zweiWirt?.remove();
+        zweiWirt = null;
+        zweiKacheln.clear();
+        rufeZeichnen();
+        hinweis(t.nurLive ? "Gespielt wird nur im Multiplayer."
+          : zweiImTurnier(t).length ? (lage(t) === "geplant" ? `Ab ${datum(t.startMs)} geht es hier los.` : "Das Turnier ist vorbei.")
+            : "Zu diesem Turnier gehört gerade kein Spiel.");
         return;
       }
-      if (!buehne || buehneFuer !== spiele.join()) {
+      if (zweiWirt?.classList.contains("tn-zwei-karten")) { zweiWirt.remove(); zweiWirt = null; zweiKacheln.clear(); }
+      if (!buehne || buehneFuer !== `${spiele.join()}|${zwei.join()}`) {
         buehneEnde?.abort();
         wirt.querySelectorAll(":scope > .ar-buehne, :scope > .ar-auswahl").forEach((teil) => teil.remove());
         buehneEnde = new AbortController();
-        buehneFuer = spiele.join();
+        buehneFuer = `${spiele.join()}|${zwei.join()}`;
+        // Die Spiele zu zweit stehen unter ihrem eigenen Reiter, nicht in
+        // der Zeile.
+        zweiWirt = null;
+        zweiKacheln.clear();
         buehne = m.arcadeBuehne(wirt, {
           signal: buehneEnde.signal,
           reihenfolge: spiele,
@@ -1317,6 +1589,8 @@
           ...m.arcadeStart(spiele),
         });
       }
+      zweiZeigen();
+      if (zwei.length) schauDuelle();
       buehne.daten({ listen: wertung.listen, verdeckt });
       buehne.neu();
       buehne.spielen(jeSpiel());
@@ -2083,7 +2357,7 @@
     const spiel = spielHier();
     const wolke = cloud();
     const fragen = wolke?.turnier
-      ? Promise.all([wolke.turnier(hier.id), wolke.turnierErgebnisse(hier.id, { game: spiel })])
+      ? wolke.turnier(hier.id).then(async (t) => [t, t ? await listeDesSpiels(t, spiel) : []])
       : Promise.reject(new Error("Firestore ist nicht geladen."));
     fragen.then(([t, liste]) => {
       if (nr !== frischNr) return;
@@ -2094,7 +2368,6 @@
         alsApp(t);
         merkeStand(hier.id, { t });
         hier.liste = (liste || []).filter((e) => e.game === spiel);
-        merkeSpielListe(hier.id, spiel, hier.liste);
       } else {
         vergiss(hier.id);
         vergissStand(hier.id);
@@ -2116,6 +2389,27 @@
       if (nr !== frischNr) return;
       if (hier.tor) zeigeTor();
     });
+  }
+
+  // Die Liste dieses Spiels, frisch: Hat das Gerät die ganze Liste des
+  // Turniers und ist das Turnier nicht neuer (nachGeaendertem), nur das, was
+  // sich seither geändert hat – sonst, wie vorher, die Liste dieses Spiels
+  // ganz. t: das Turnier, wie der Server es eben gesagt hat.
+  async function listeDesSpiels(t, spiel) {
+    const wolke = cloud();
+    const g = gemerkterStand(hier.id);
+    if (wolke?.turnierGeaendert && nachGeaendertem(g, t)) {
+      try {
+        const { liste, bis } = await wolke.turnierGeaendert(hier.id, Math.max(1, g.stand - TURNIER_UEBERLAPPUNG_MS));
+        return merkeGeaendert(hier.id, liste, [], bis).filter((e) => e.game === spiel);
+      } catch (fehler) {
+        if (!amNetz(fehler)) console.warn("Nach dem Geänderten im Turnier liess sich nicht fragen", fehler);
+        else throw fehler;
+      }
+    }
+    const liste = (await wolke.turnierErgebnisse(hier.id, { game: spiel })).filter((e) => e.game === spiel);
+    merkeSpielListe(hier.id, spiel, liste);
+    return liste;
   }
 
   // Die Saat für den nächsten Versuch (zufall.js): Der wievielte er ist, und
@@ -2454,19 +2748,19 @@
       // Frisch vom Server: die Liste dieses Spiels – wer inzwischen sonst
       // gespielt hat – und das Turnier, falls es angehalten oder beendet
       // wurde. Antwortet er nicht, bleibt, was dasteht.
+      // Erst das Turnier, dann nach ihm die Liste (listeDesSpiels): Nur das
+      // Turnier sagt, ob die gemerkte Liste noch gilt.
       const wolke = cloud();
       const frist = mini()?.mitFrist || ((x) => x);
-      frist(wolke.turnierErgebnisse(hier.id, { game: spiel }), 8000).then((liste) => {
-        hier.liste = (liste || []).filter((e) => e.game === spiel);
-        merkeSpielListe(hier.id, spiel, hier.liste);
-        zeigeListe(rechne());
-      }, () => {});
-      frist(wolke.turnier(hier.id), 8000).then((frisch) => {
+      frist(wolke.turnier(hier.id).then(async (frisch) => {
         if (!frisch) return;
         hier.t = frisch;
         merkeStand(hier.id, { t: frisch });
         rechne();
-      }, () => {});
+        const liste = await listeDesSpiels(frisch, spiel);
+        hier.liste = (liste || []).filter((e) => e.game === spiel);
+        zeigeListe(rechne());
+      }), 8000).catch(() => {});
     }, (fehler) => {
       draussen = true;
       window.clearTimeout(hinweisUhr);
@@ -2500,7 +2794,7 @@
   // Anschauen eines Laufs aus dem Turnier (?zuschauen=…&aus=<turnier>) und
   // überall in der Turnier-App (heim).
   function ziel() {
-    if (!spielHier()) return null;
+    if (!spielHier() && !zweiHier()) return null;
     const id = ausDerAdresse("turnier") || ausDerAdresse("aus") || heim;
     if (!id) return null;
     return { link: seitenLink(id), wort: "Turnier", titel: "Zurück zum Turnier" };

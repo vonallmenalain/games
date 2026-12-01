@@ -368,7 +368,7 @@
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth);
     const cssH = Math.max(80, feld.clientHeight);
-    const dpr = clamp(window.devicePixelRatio || 1, 1, 2.5);
+    const dpr = shellApi.bildpunkte(cssW, cssH, 2.5);
     // Auf dem Handy reicht die Leinwand unter die Knöpfe oben (game-shell.js,
     // frei). Gemalt wird dort auch – aber was zählt, steht darunter.
     const frei = Math.min(cssH * 0.4, shell?.frei?.(canvas) || 0);
@@ -889,6 +889,9 @@
     funken(state.f.x + 6, state.f.y, 34);
     antriebAus();
     klang()?.ton("tunnelflug.crash");
+    // Beim Zuschauen zeigt der Absturz nur sich – die Tafel kommt von
+    // geist.js, finish() würde einen Punktestand speichern.
+    if (state.phase === "zuschauen") return;
     kids()?.vibrate?.([30, 40, 60]);
     stepTimer = window.setTimeout(finish, 1100);
   }
@@ -900,9 +903,11 @@
     const f = state.f;
 
     if (state.phase === "zuschauen") {
-      zuschauenTakt();
-      state.spur.push({ x: f.x - 12, y: f.y + 1 });
-      if (state.spur.length > 22) state.spur.shift();
+      zuschauenTakt(dt);
+      if (state.schritt === "flug") {
+        state.spur.push({ x: f.x - 12, y: f.y + 1 });
+        if (state.spur.length > 22) state.spur.shift();
+      }
     } else if (state.schritt === "flug") {
       const n = Math.max(1, Math.ceil(dt / TAKT));
       for (let i = 0; i < n && state.schritt === "flug"; i += 1) physik(dt / n);
@@ -983,6 +988,12 @@
   // ---------------------------------------------------------------------------
   // Zuschauen
   // ---------------------------------------------------------------------------
+  // Wie lange das Flugzeug beim Live-Mitschauen in der Wand stecken muss, bis
+  // es als Absturz gilt: Die Kurve zwischen zwei Proben streift sie auch
+  // einmal kurz, ein Absturz aber bleibt stehen, wo er geschah.
+  const WAND_MAX = 0.1;
+  let wandZeit = 0;
+
   // Ein aufgezeichneter Flug durch seinen eigenen Tunnel: Der Zufall hält die
   // Saat (geist.js, zuschauer), startRun baut damit denselben Tunnel, und das
   // Flugzeug steht Bild für Bild dort, wo es damals war.
@@ -991,28 +1002,45 @@
     startRun();
     state.phase = "zuschauen";
     state.schritt = "flug";
+    wandZeit = 0;
     shell.setPhase("play");
     zuschauer.los();
     antriebAn();
   }
 
-  function zuschauenTakt() {
+  function zuschauenTakt(dt) {
     const s = zuschauer.stand();
     if (!s) return;
     const f = state.f;
-    f.x = START.x + s.a;
-    f.y = START.y + s.b;
-    f.vy = s.vb;
-    state.neig = (s.c || 0) / 100;
-    const meter = Math.max(0, Math.floor(s.punkte));
-    if (meter !== state.meter) {
-      state.meter = meter;
-      state.punkte = meter;
-      shell.setCount(meter);
+    if (state.schritt === "flug") {
+      f.x = START.x + s.a;
+      f.y = START.y + s.b;
+      f.vy = s.vb;
+      state.neig = (s.c || 0) / 100;
+      const meter = Math.max(0, Math.floor(s.punkte));
+      if (meter !== state.meter) {
+        if (Math.floor(meter / 100) > Math.floor(state.meter / 100)) {
+          schrift(`${Math.floor(meter / 100) * 100} m`, f.x + 30, f.y + 26, "#7ff3ff", 16);
+        }
+        state.meter = meter;
+        state.punkte = meter;
+        shell.setCount(meter);
+      }
+      // Schub gab es, wo es nach oben beschleunigte (geist.js, ab) – dort
+      // klingt der Antrieb, und hinten kommen Wölkchen.
+      antriebStellen(s.ab > 0);
+      if (s.ab > 0 && Math.random() < dt * 30) wolke(f.x - 13, f.y - 1);
+      wandZeit = beruehrt() ? wandZeit + dt : 0;
     }
-    // Schub gab es, wo es nach oben beschleunigte (geist.js, ab).
-    antriebStellen(s.ab > 0);
-    if (!zuschauer.weiter()) antriebAus();
+    // weiter() in jedem Bild – auch nach dem Absturz (geist.js, Tafel).
+    const weiter = zuschauer.weiter();
+    if (state.schritt !== "flug") return;
+    // Der Flug endet nur an der Wand: Dort steht die Aufzeichnung danach
+    // still, bis die Tafel kam (geist.js, stillAb) – dort stürzt es auch
+    // hier. Live stockt auch einmal das Netz: Dort zählt nur, wenn es in
+    // der Wand stecken bleibt.
+    if (zuschauer.live ? wandZeit > WAND_MAX : !weiter || zuschauer.fertig()) crash();
+    else if (!weiter) antriebAus();
   }
 
   // Die Runde beginnt: mit dem ersten Druck – oder im Live-Modus zum
@@ -1131,7 +1159,7 @@
     accentDark: "#00707c",
     clock: false,
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
-    live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
+    live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
     host, spiel: "tunnelFlight", fassung: "t1", zufall, einheit: "m", nochmal: zuschauenStarten,

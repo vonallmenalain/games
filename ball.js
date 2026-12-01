@@ -379,14 +379,14 @@
 
   // Wo eine Taube gerade ist – oder null, wenn sie nicht (mehr) im Bild ist.
   const VOGEL_START = FELD_HALB + 70;
-  function vogelOrt(v) {
+  function vogelOrt(v, zeit = state.zeit) {
     if (v.t0 < 0) return null;
     if (v.getroffen >= 0) {
-      const t = state.zeit - v.getroffen;
+      const t = zeit - v.getroffen;
       if (t > 1.6) return null;
       return { x: v.hx + v.dir * 50 * t, y: v.hy + 40 * t + 70 * t * t, t, weg: true };
     }
-    const t = state.zeit - v.t0;
+    const t = zeit - v.t0;
     const x = -v.dir * VOGEL_START + v.dir * v.v * t;
     if (Math.abs(x) > VOGEL_START + 5) return null;
     return { x, y: v.y + Math.sin(t * 2.6) * 7, t, weg: false };
@@ -451,7 +451,7 @@
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth);
     const cssH = Math.max(80, feld.clientHeight);
-    const dpr = clamp(window.devicePixelRatio || 1, 1, 2.5);
+    const dpr = shellApi.bildpunkte(cssW, cssH, 2.5);
     // Auf dem Handy reicht die Leinwand unter die Knöpfe oben (game-shell.js,
     // frei). Gemalt wird dort auch – aber der Platz steht darunter.
     const frei = Math.min(cssH * 0.4, shell?.frei?.(canvas) || 0);
@@ -1626,31 +1626,39 @@
     state.letzterTipp = { zeit: state.zeit, traf: true };
 
     const perfekt = Math.abs(off) < PERFEKT;
+    const serie = state.combo;
     if (perfekt) {
       state.combo += 1;
-      const dazu = state.combo >= 5 ? 2 : 1;
-      state.bonus += dazu;
+      state.bonus += state.combo >= 5 ? 2 : 1;
+    } else state.combo = 0;
+    state.besteCombo = Math.max(state.besteCombo, state.combo);
+    state.punkte = state.kontakte + state.bonus;
+    shell.setCount(state.punkte);
+    kickZeigen(perfekt, serie, tx, ty);
+    kontaktBeginnt(state.kontakte);
+  }
+
+  // Ein Kontakt, zu sehen und zu hören – im Spiel und beim Zuschauen. serie:
+  // so lang war die Serie davor; tx, ty: wo der Fuss den Ball traf.
+  function kickZeigen(perfekt, serie, tx, ty) {
+    const b = state.ball;
+    if (perfekt) {
       state.glanz = 1;
       schrift(state.combo >= 3 ? `Perfekt ×${state.combo}` : "Perfekt!", b.x, b.y + b.r + 26, "#ffd23f", state.combo >= 3 ? 20 : 17, 0.9);
       funken(tx, ty, 14, ["#fff4c2", "#ffd23f", "#ffb02e"], 190);
     } else {
-      if (state.combo >= 3) schrift("Serie vorbei", b.x, b.y + b.r + 24, "#e8eef5", 13, 0.8);
-      state.combo = 0;
+      if (serie >= 3) schrift("Serie vorbei", b.x, b.y + b.r + 24, "#e8eef5", 13, 0.8);
       funken(tx, ty, 6, ["#ffffff", "#dfe8ff"], 120);
     }
     kickKlang(perfekt);
-    state.besteCombo = Math.max(state.besteCombo, state.combo);
-    state.punkte = state.kontakte + state.bonus;
-    shell.setCount(state.punkte);
     welle(tx, ty, perfekt ? "perfekt" : "treffer");
-    kids()?.vibrate?.(perfekt ? 14 : 8);
+    if (state.phase === "spiel") kids()?.vibrate?.(perfekt ? 14 : 8);
 
     if (state.kontakte % 25 === 0) schrift(`${state.kontakte} Kontakte!`, 0, 320, "#ffffff", 22, 1.4);
     if (state.kontakte === LICHT_AB) {
       state.lichtAn = state.echt;
       schrift("Flutlicht an!", 0, 300, "#fff6c8", 20, 1.4);
     }
-    kontaktBeginnt(state.kontakte);
   }
 
   // Ein Tipp neben den Ball: zählt nicht, eine Serie reisst, und eine
@@ -1659,6 +1667,11 @@
     welle(x, y, "luft");
     state.letzterTipp = { zeit: state.zeit, traf: false };
     state.sperreBis = state.zeit + LUFT_SPERRE;
+    luftlochZeigen(x, y);
+  }
+
+  // Das Luftloch, zu sehen und zu hören – im Spiel und beim Zuschauen.
+  function luftlochZeigen(x, y) {
     if (state.combo >= 3) schrift("Serie vorbei", state.ball.x, state.ball.y + state.ball.r + 24, "#e8eef5", 13, 0.8);
     state.combo = 0;
     schrift("Luftloch", x, y + 18, "#e8eef5", 12, 0.6);
@@ -1666,19 +1679,21 @@
     tonMitPause("fehler", { laut: 0.45 });
   }
 
-  function ringTreffer(r, still = false) {
+  // Durch den Ring: +3 – beim Zuschauen steht das schon in den Punkten.
+  function ringTreffer(r) {
     r.getroffen = state.zeit;
     const b = state.ball;
     funken(r.x, r.y, 22, ["#fff4c2", "#ffd23f", "#ff9f1c", "#ffffff"], 220);
     klang()?.ton("punkt");
-    if (still) return;
-    state.bonus += 3;
-    state.ringe += 1;
-    state.punkte = state.kontakte + state.bonus;
-    shell.setCount(state.punkte);
+    if (state.phase === "spiel") {
+      state.bonus += 3;
+      state.ringe += 1;
+      state.punkte = state.kontakte + state.bonus;
+      shell.setCount(state.punkte);
+      kids()?.vibrate?.([10, 30, 10]);
+    }
     state.glanz = 1;
     schrift("Treffer! +3", r.x, r.y + 30, "#ffd23f", 20, 1.1);
-    kids()?.vibrate?.([10, 30, 10]);
     if (b) b.quetsch = Math.max(b.quetsch, 0.4);
   }
 
@@ -1729,13 +1744,7 @@
       const seite = Math.sign(b.x);
       b.x = seite * rand;
       if (b.vx * seite > 0) {
-        if (Math.abs(b.vx) > 40) {
-          funken(seite * FELD_HALB, b.y, 8, ["#ffffff", "#ffe2a8"], 120);
-          state.stoss = Math.max(state.stoss, 0.25);
-          b.quetsch = Math.max(b.quetsch, 0.6);
-          b.quetschW = 0;
-          kids()?.vibrate?.(6);
-        }
+        if (Math.abs(b.vx) > 40) mastPrall(seite);
         b.vx = -b.vx * 0.78;
         b.w = -b.w * 0.6 - seite * b.vy * 0.02;
       }
@@ -1745,14 +1754,10 @@
     if (b.y + b.r > DACH) {
       b.y = DACH - b.r;
       if (b.vy > 0) {
-        state.netz = { x: b.x, t: state.zeit, staerke: clamp(b.vy / 500, 0.3, 1) };
+        netzPrall(b.vy);
         b.vy = -b.vy * DACH_PRALL;
         b.vx *= 0.8;
         b.w *= 0.5;
-        b.quetsch = Math.max(b.quetsch, 0.5);
-        b.quetschW = Math.PI / 2;
-        tonMitPause("ball.netz", { laut: 0.5 + 0.5 * state.netz.staerke });
-        if (state.phase === "spiel") kids()?.vibrate?.(6);
       }
     }
 
@@ -1807,6 +1812,26 @@
 
   const ringAktiv = (r) => r.t0 >= 0 && r.getroffen < 0 && state.kontakte < r.bis;
 
+  // Der Ball prallt an einen Mast – im Spiel und beim Zuschauen.
+  function mastPrall(seite) {
+    const b = state.ball;
+    funken(seite * FELD_HALB, b.y, 8, ["#ffffff", "#ffe2a8"], 120);
+    state.stoss = Math.max(state.stoss, 0.25);
+    b.quetsch = Math.max(b.quetsch, 0.6);
+    b.quetschW = 0;
+    if (state.phase === "spiel") kids()?.vibrate?.(6);
+  }
+
+  // Der Ball schlägt ans Netz – im Spiel und beim Zuschauen.
+  function netzPrall(vy) {
+    const b = state.ball;
+    state.netz = { x: b.x, t: state.zeit, staerke: clamp(vy / 500, 0.3, 1) };
+    b.quetsch = Math.max(b.quetsch, 0.5);
+    b.quetschW = Math.PI / 2;
+    tonMitPause("ball.netz", { laut: 0.5 + 0.5 * state.netz.staerke });
+    if (state.phase === "spiel") kids()?.vibrate?.(6);
+  }
+
   // Der Ball liegt am Boden: Er hüpft noch ein wenig und rollt aus.
   function rollen(h) {
     const b = state.ball;
@@ -1843,7 +1868,9 @@
     publikumAus();
     klang()?.ton("ball.rasen");
     if (state.phase === "zuschauen") {
-      schrift("Aus!", b.x, b.y + 60, "#ff9a7a", 24, 1.3);
+      // Ob er zu spät kam, steht nicht in der Aufzeichnung – ein Luftloch
+      // nach dem letzten Kontakt nur, wenn eine Serie lief.
+      schrift(schau.luft ? "daneben getippt!" : "Aus!", b.x, b.y + 60, "#ff9a7a", 24, 1.3);
       return;
     }
     schrift(state.grund, b.x, b.y + 60, "#ff9a7a", 24, 1.3);
@@ -1975,67 +2002,160 @@
   // Saat (geist.js, zuschauer), startRun würfelt damit dieselben Ringe, Böen
   // und Tauben, und der Ball steht Bild für Bild dort, wo er damals war. Aus
   // c kommen die Kontakte und die Serie – damit tauchen Ringe und Böen zur
-  // selben Zeit auf, und jeder Kontakt bekommt seine Welle.
+  // selben Zeit auf, und jeder Kontakt klingt und leuchtet wie im Spiel. Die
+  // Punkte sind Kontakte und Bonus: Was sie über die perfekten Kontakte
+  // hinaus steigen, brachte ein Ring.
+  //
+  // Was das Zuschauen von Bild zu Bild weiss: wo die Wiedergabe beim letzten
+  // Bild stand (ms), ob der Ball auf dem Weg nach oben ist (das Netz kann
+  // kommen), wann er zuletzt an einem Mast abprallte, ob nach dem letzten
+  // Kontakt daneben getippt wurde – und für die Ringe die Kontakte, die
+  // Serie und ihr Bonus, eine Probe voraus (spur): In der Aufzeichnung
+  // stehen die Punkte eines Kontakts manchmal eine Probe vor ihm. Kommt man
+  // live mitten hinein, ist der Bonus bis dahin unbekannt: Bis abgleichBis
+  // gilt er als alles, was über die Kontakte hinausgeht.
+  const schau = { t: 0, netz: true, mast: -1e9, luft: false, spur: { kontakte: 0, combo: 0, bonus: 0 }, abgleichBis: 0 };
+  const PROBE_MS = window.LernappGeist?.TAKT_MS || 33;
+
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
     startRun();
     state.phase = "zuschauen";
     state.schritt = "flug";
+    schau.netz = true;
+    schau.mast = -1e9;
+    schau.t = 0;
+    schau.luft = false;
+    schau.spur = { kontakte: 0, combo: 0, bonus: 0 };
+    schau.abgleichBis = 0;
     shell.setPhase("play");
     zuschauer.los();
     publikumAn();
   }
 
+  // Was bei der Probe ms geschah, aus den Proben davor und danach: Am Netz
+  // kehrt der Ball schlagartig um – nicht so sanft wie am höchsten Punkt
+  // eines Kicks (die Proben treffen den Augenblick am Netz nicht genau, sie
+  // liegen bis zu einer Handbreit darunter); am Mast kehrt er zur Seite um
+  // (vorher flog er schnell auf ihn zu, danach von ihm weg);
+  // an einer Taube knickt sein Tempo mehr, als die Schwerkraft es täte; und
+  // unten am Rasen ist er, ohne dass ihn ein Kontakt hochschickt. zeit: die
+  // Uhr des Spiels dazu (für die Tauben).
+  function zuschauenBei(ms, zeit) {
+    const lauf = zuschauer.lauf;
+    const b = state.ball;
+    const ort = (t) => lauf.ort(Math.max(0, t));
+    const kontakteBei = (t) => Math.floor(Math.max(0, Math.round(ort(t).c || 0)) / 100);
+    const o0 = ort(ms - PROBE_MS);
+    const o = ort(ms);
+    const o1 = ort(ms + PROBE_MS);
+    const h = PROBE_MS / 1000;
+    const vor = { x: (o.a - o0.a) / h, y: (o.b - o0.b) / h };
+    const nach = { x: (o1.a - o.a) / h, y: (o1.b - o.b) / h };
+    const kick = kontakteBei(ms - PROBE_MS) !== kontakteBei(ms + 2 * PROBE_MS);
+    if (o.b + b.r < DACH - 20) schau.netz = true;
+    if (schau.netz && o.b + b.r >= DACH - 6 && vor.y > 40 && nach.y < vor.y * 0.2) {
+      schau.netz = false;
+      netzPrall(vor.y);
+    }
+    const seite = Math.sign(o.a);
+    const zumMast = (o0.a - ort(ms - 2 * PROBE_MS).a) / h * seite;
+    if (Math.abs(o.a) >= FELD_HALB - b.r - 4 && ms - schau.mast > 150 && zumMast > 40 && nach.x * seite < 0) {
+      schau.mast = ms;
+      mastPrall(seite);
+    }
+    const knick = Math.hypot(nach.x - vor.x, nach.y - vor.y + gBei(state.kontakte) * h);
+    for (const v of state.plan.voegel) {
+      if (kick || knick < 80 || v.t0 < 0 || v.getroffen >= 0) continue;
+      const p = vogelOrt(v, zeit);
+      if (p && Math.hypot(o.a - p.x, o.b - p.y) < b.r + VOGEL_R + 8) {
+        v.getroffen = zeit;
+        v.hx = p.x;
+        v.hy = p.y;
+        federn(p.x, p.y);
+        klang()?.ton("ball.taube");
+        b.quetsch = Math.max(b.quetsch, 0.5);
+      }
+    }
+    // Die erste Probe eines Laufs liegt noch bei null (geist.js nimmt sie
+    // vor dem ersten Bild) – darum zählt der Rasen erst nach einer halben
+    // Sekunde, sonst hiesse es gleich zu Beginn «Aus!».
+    if (ms > 500 && !kick && o.b <= b.r + 6) aufschlag();
+  }
+
   function zuschauenTakt(dt) {
     const s = zuschauer.stand();
     if (!s) return;
+    const lauf = zuschauer.lauf;
     const b = state.ball;
-    const altY = b.y;
+    const yBei = (ms) => lauf.ort(Math.max(0, ms)).b;
+    const xBei = (ms) => lauf.ort(Math.max(0, ms)).a;
     b.x = s.a;
     b.y = s.b;
     b.vx = s.va || 0;
     b.vy = s.vb || 0;
     const c = Math.max(0, Math.round(s.c || 0));
     const kontakte = Math.floor(c / 100);
-    while (state.kontakte < kontakte) {
-      state.kontakte += 1;
-      kontaktBeginnt(state.kontakte);
-      const perfekt = c % 100 > state.combo;
-      kickKlang(perfekt, c % 100);
-      welle(b.x, b.y - b.r * 0.6, perfekt ? "perfekt" : "treffer");
-      if (perfekt) state.glanz = 1;
-      b.quetsch = 1;
-      b.quetschW = Math.atan2(-Math.max(1, b.vy), b.vx);
-      b.w = clamp(b.vx / vxBei(state.kontakte), -1, 1) * DRALL;
-      if (Math.abs(b.w) < 3) b.w = b.w < 0 ? -3 : 3;
-      if (state.kontakte === LICHT_AB) state.lichtAn = state.echt;
+    const combo = c % 100;
+    if (kontakte > state.kontakte) {
+      // Ein Kontakt (live kommt man mitten hinein: dann alle bis hier, still).
+      const einer = kontakte === state.kontakte + 1;
+      while (state.kontakte < kontakte) {
+        state.kontakte += 1;
+        kontaktBeginnt(state.kontakte);
+      }
+      // Perfekt war er, wenn die Serie wuchs (bei 99 steht sie still).
+      const perfekt = combo > state.combo || (combo === 99 && state.combo === 99);
+      const serie = state.combo;
+      state.combo = combo;
+      schau.luft = false;
+      if (einer) {
+        kickZeigen(perfekt, serie, b.x, b.y - b.r * 0.6);
+        b.quetsch = 1;
+        b.quetschW = Math.atan2(-Math.max(1, b.vy), b.vx);
+        b.w = clamp(b.vx / vxBei(state.kontakte), -1, 1) * DRALL;
+        if (Math.abs(b.w) < 3) b.w = b.w < 0 ? -3 : 3;
+      } else {
+        if (state.kontakte >= LICHT_AB) state.lichtAn = state.echt;
+        schau.abgleichBis = s.t + 100;
+      }
+    } else if (combo < state.combo) {
+      // Die Serie reisst ohne Kontakt: ein Luftloch. Wo der Finger lag, steht
+      // nicht in der Aufzeichnung – die Schrift steht beim Ball.
+      schau.luft = true;
+      luftlochZeigen(b.x, b.y - b.r - 30);
     }
-    state.combo = c % 100;
+    state.combo = combo;
     b.r += (rBei(state.kontakte) - b.r) * Math.min(1, dt * 4);
     b.dreh += b.w * dt;
-    for (const r of state.plan.ringe) {
-      if (ringAktiv(r) && (altY - r.y) * (b.y - r.y) <= 0 && altY !== b.y && Math.abs(b.x - r.x) < r.innen - b.r * 0.3) ringTreffer(r, true);
-    }
-    for (const v of state.plan.voegel) {
-      if (v.t0 < 0 || v.getroffen >= 0) continue;
-      const o = vogelOrt(v);
-      if (o && Math.hypot(b.x - o.x, b.y - o.y) < b.r + VOGEL_R + 2) {
-        v.getroffen = state.zeit;
-        v.hx = o.x;
-        v.hy = o.y;
-        federn(o.x, o.y);
-        klang()?.ton("ball.taube");
-      }
-    }
-    // Im Spiel kommt der Ball nur am Schluss auf den Rasen. Die erste Probe
-    // eines Laufs liegt noch bei null (geist.js nimmt sie vor dem ersten
-    // Bild) – darum zählt ein Aufschlag erst nach einer halben Sekunde, sonst
-    // hiesse es gleich zu Beginn «Aus!», und das Publikum verstummte. Und
-    // springt der Ball zwischen zwei Proben auf, ist er spätestens am Ende
-    // des Laufs auf dem Rasen.
+    // Was seit dem letzten Bild geschah, Probe um Probe – auch wenn ein Bild
+    // einmal länger dauert. (Live kommt man mitten hinein: Was davor war,
+    // klingt nicht nach.)
     const amEnde = Boolean(zuschauer.fertig?.());
-    if (state.schritt !== "aus" && s.t > 500 && (amEnde || s.b <= rBei(state.kontakte) + 2)) aufschlag();
+    schau.t = Math.max(schau.t, s.t - 500);
+    for (let ms = Math.floor(schau.t / PROBE_MS + 1) * PROBE_MS; ms <= s.t && state.schritt === "flug"; ms += PROBE_MS) {
+      zuschauenBei(ms, state.zeit - (s.t - ms) / 1000);
+    }
+    // Ist er bis zum Ende des Laufs nicht auf dem Rasen, dann dort.
+    if (state.schritt === "flug" && amEnde) aufschlag();
+    schau.t = s.t;
     const punkte = Math.max(0, Math.floor(s.punkte));
+    // Mehr Punkte, als Kontakte und Serie bringen: ein Ring, je drei.
+    const spur = schau.spur;
+    const cVor = Math.max(0, Math.round(lauf.ort(s.t + PROBE_MS + 5).c || 0));
+    if (Math.floor(cVor / 100) > spur.kontakte) {
+      if (cVor % 100 > spur.combo || (cVor % 100 === 99 && spur.combo === 99)) spur.bonus += cVor % 100 >= 5 ? 2 : 1;
+      spur.kontakte = Math.floor(cVor / 100);
+    }
+    spur.combo = cVor % 100;
+    if (s.t < schau.abgleichBis) spur.bonus = Math.max(0, punkte - spur.kontakte);
+    const ringe = Math.floor((punkte - spur.kontakte - spur.bonus) / 3);
+    for (let i = 0; i < ringe; i += 1) {
+      spur.bonus += 3;
+      state.ringe += 1;
+      const r = state.plan.ringe.filter(ringAktiv).sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y))[0];
+      if (r) ringTreffer(r);
+    }
     if (punkte !== state.punkte) {
       state.punkte = punkte;
       shell.setCount(punkte);

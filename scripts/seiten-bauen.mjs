@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-11-19-13";
+export const FASSUNG = "2026-12-01-2";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -194,7 +194,7 @@ export const SPIELE = [
   {
     seite: "fallschirm", spiel: "skyDive", page: "skydive", js: "fallschirm.js",
     titel: "Fallschirm", buehne: { id: "fs-stage", klasse: "cm-stage fs-stage" },
-    text: "Fallschirm: Halten lenkt, ein Wisch nach oben zieht den Schirm – so spät wie möglich, und lande mitten im Ziel.",
+    text: "Fallschirm: ein Tipp zieht den Schirm, so spät wie möglich – ein Tipp fängt die Landung ab.",
     baut: "der Himmel mit dem Springer",
   },
   {
@@ -236,7 +236,7 @@ export const SPIELE = [
   {
     seite: "steinhuepfer", spiel: "stoneSkip", page: "skip", js: "steinhuepfer.js",
     titel: "Steinhüpfer", buehne: { id: "sh-stage", klasse: "cm-stage sh-stage" },
-    text: "Steinhüpfer: Tippe genau, wenn der Stein sein Spiegelbild trifft – so hüpft er über den stillen Bergsee, Hüpfer um Hüpfer schneller. Wie viele Meter schaffst du?",
+    text: "Steinhüpfer: Drücken, wenn der Stein aufsetzt, halten, so weit er springen soll – über Seerosen, Treibholz, Enten und Boote auf dem stillen Bergsee. Wie viele Meter schaffst du?",
     baut: "der Bergsee bei Tagesanbruch mit dem Stein",
   },
   {
@@ -335,6 +335,90 @@ export const SPIELE = [
     text: "Eisstock: Zehn Bahnen, je ein Schub – spann den Stock wie eine Schleuder und lass ihn gleiten: durch Schnee, über die Bande, an Balken vorbei. Gemessen wird auf den Zentimeter, wie nah er an der Mitte liegen bleibt.",
     baut: "die Eisbahn mit dem Stock und den Ringen des Ziels",
   },
+  {
+    seite: "gratwanderung", spiel: "ridgeRun", page: "ridge", js: "gratwanderung.js",
+    titel: "Gratwanderung", buehne: { id: "gw-stage", klasse: "cm-stage gw-stage" },
+    text: "Gratwanderung: Ein Tipp wechselt die Richtung – der Steinbock rennt über den schmalen Grat hoch über dem Nebelmeer, und wer die Kehre verpasst, stürzt. Er wird immer schneller, der Grat schmaler, dazu Tannen und Nebel.",
+    baut: "der Grat über dem Nebelmeer mit dem Steinbock",
+  },
+  {
+    seite: "kaminfeger", spiel: "chimneySweep", page: "chimney", js: "kaminfeger.js",
+    titel: "Kaminfeger", buehne: { id: "kf-stage", klasse: "cm-stage kf-stage" },
+    text: "Kaminfeger: Ein Tipp, und er springt an die Wand gegenüber – immer im selben Bogen, ein Stockwerk höher. Er rutscht ab, von unten steigt der Rauch, und an den Wänden hängen Laternen, Schilder und Balkone: Wer auf einem landet, stürzt.",
+    baut: "die nächtliche Gasse mit den zwei Häusern und dem Kaminfeger",
+  },
+  {
+    seite: "dachlaeufer", spiel: "roofRun", page: "roofrun", js: "dachlaeufer.js",
+    titel: "Dachläufer", buehne: { id: "dl-stage", klasse: "cm-stage dl-stage" },
+    text: "Dachläufer: Halten springt, länger halten springt weiter – ein Bote rennt in der Abenddämmerung über die Dächer der Altstadt, immer schneller. Wer in eine Lücke fällt oder an eine Hauswand prallt, hat verloren.",
+    baut: "die Dächer der Altstadt in der Abenddämmerung mit dem Boten",
+  },
+  {
+    seite: "stampfwerk", spiel: "stampMill", page: "stampmill", js: "stampfwerk.js",
+    titel: "Stampfwerk", buehne: { id: "sm-stage", klasse: "cm-stage sm-stage" },
+    text: "Stampfwerk: Halten heisst laufen, loslassen heisst stehen – eine Maus muss unter den stampfenden Hämmern einer alten Schmiede durch. Wer zu lange wartet, den holt der Dampf ein; wen ein Hammer trifft, der hat verloren.",
+    baut: "die Hammerschmiede mit den stampfenden Hämmern und der Maus",
+  },
+  {
+    seite: "bienenflug", spiel: "beeFlight", page: "beeflight", js: "bienenflug.js",
+    titel: "Bienenflug", buehne: { id: "bf-stage", klasse: "cm-stage bf-stage" },
+    text: "Bienenflug: Ein Tipp, und die Biene kehrt um – sie kreist um eine grosse Blüte, sammelt Pollen auf ihrer Bahn und weicht den Wespen aus, die quer über die Wiese fliegen. Wer erwischt wird oder wem der Nektar ausgeht, ist raus.",
+    baut: "die Sommerwiese mit der Blüte, der Biene und den Wespen",
+  },
+  {
+    seite: "marsrover", spiel: "marsRover", page: "marsrover", js: "marsrover.js",
+    titel: "Marsrover", buehne: { id: "mr-stage", klasse: "cm-stage mr-stage" },
+    text: "Marsrover: Ein Tipp funkt «Springen» zum Mars – aber der Befehl braucht Zeit, und der Rover springt erst, wenn er ankommt. Wer über Krater und Felsen will, muss vorausdenken; unter einem Felsbogen springt besser niemand.",
+    baut: "die Marsebene im Abendlicht mit dem Rover, den Kratern und den Felsbögen",
+  },
+  {
+    seite: "spiegelsee", spiel: "mirrorLake", page: "spiegelsee", js: "spiegelsee.js",
+    titel: "Spiegelsee", buehne: { id: "sg-stage", klasse: "cm-stage sg-stage" },
+    text: "Spiegelsee: Ein Tipp, und beide springen zugleich – die Läuferin am Ufer hinauf, ihr Spiegelbild im Bergsee hinab. Doch der See zeigt nicht die Wirklichkeit: Unten stehen andere Hindernisse als oben, und jeder Sprung muss für beide Welten passen.",
+    baut: "den Bergsee im Morgengrauen mit der Läuferin und ihrem Spiegelbild",
+  },
+  {
+    seite: "seifenblase", spiel: "soapBubble", page: "seifenblase", js: "seifenblase.js",
+    titel: "Seifenblase", buehne: { id: "sb-stage", klasse: "cm-stage sb-stage" },
+    text: "Seifenblase: Ein Tipp bläst die Blase vom Finger weg – je näher, desto stärker. Eine Rennstrecke aus Lichtbändern windet sich in den Abendhimmel, hinauf, hinüber und wieder hinunter – wer schneller ist, holt mehr Punkte, doch wer den Rand berührt, dem zerplatzt sie.",
+    baut: "die Rennstrecke im Abendhimmel mit der Seifenblase",
+  },
+  {
+    seite: "wasserlaeufer", spiel: "pondSkater", page: "wasserlaeufer", js: "wasserlaeufer.js",
+    titel: "Wasserläufer", buehne: { id: "wa-stage", klasse: "cm-stage wa-stage" },
+    text: "Wasserläufer: Zurückziehen und loslassen wie eine Schleuder – Richtung und Stärke bestimmst du. Von Seerosenblatt zu Seerosenblatt den Bach hinauf, bevor das Blatt untergeht und bevor der Fisch schnappt – je weiter, desto mehr Punkte, dazu Boni für Volltreffer, knappe Fluchten und kleine Blätter.",
+    baut: "den Teich am Nachmittag mit dem Wasserläufer und den Seerosenblättern",
+  },
+  {
+    seite: "polwechsel", spiel: "poleSwitch", page: "polwechsel", js: "polwechsel.js",
+    titel: "Polwechsel", buehne: { id: "pw-stage", klasse: "cm-stage pw-stage" },
+    text: "Polwechsel: Ein Tipp polt die fallende Stahlkugel um – ungleich zieht an, gleich stösst ab. Wer die roten und blauen Magnete im Schacht voraus liest, fällt durch jede Lücke; wer falsch gepolt ist, zerschellt.",
+    baut: "den Magnetschacht mit der Stahlkugel, vom alten Labor bis zum glühenden Kern",
+  },
+  {
+    seite: "liftboy", spiel: "liftBoy", page: "liftboy", js: "liftboy.js",
+    titel: "Liftboy", buehne: { id: "lb-stage", klasse: "cm-stage lb-stage" },
+    text: "Liftboy: Ein Tipp, und er steigt in die Kabine nebenan – im Grandhotel laufen die Lifte wie ein Paternoster, ohne anzuhalten. Nur wenn drüben eine freie Kabine bündig ist, klappt der Schritt – genau bündig gibt einen Punkt extra; wer zu lange wartet, fährt in den Maschinenraum.",
+    baut: "den Lichthof des Grandhotels mit den Paternoster-Liften und dem Liftboy",
+  },
+  {
+    seite: "glockenturm", spiel: "bellTower", page: "glockenturm", js: "glockenturm.js",
+    titel: "Glockenturm", buehne: { id: "gt-stage", klasse: "cm-stage gt-stage" },
+    text: "Glockenturm: Ein Tipp, und der Glöcknerjunge lässt los und springt zum nächsten Seil – Heiligabend im Kirchturm, die Griffe heben und senken sich mit den schwingenden Glocken. Nur der Wollgriff hält; wer sauber klettert, läutet «Stille Nacht».",
+    baut: "den Glockenstuhl im verschneiten Kirchturm mit dem Glöcknerjungen",
+  },
+  {
+    seite: "kugelfisch", spiel: "pufferFish", page: "kugelfisch", js: "kugelfisch.js",
+    titel: "Kugelfisch", buehne: { id: "kg-stage", klasse: "cm-stage kg-stage" },
+    text: "Kugelfisch: Halten bläst ihn auf, Loslassen macht ihn schlank – ein Korallenriff bei Nacht. Aufgeblasen steigt er und schreckt Barrakuda und Muräne ab, schlank sinkt er und passt unter die Felsbögen.",
+    baut: "das Korallenriff bei Nacht mit dem Kugelfisch",
+  },
+  {
+    seite: "schneeball", spiel: "snowBall", page: "schneeball", js: "schneeball.js",
+    titel: "Schneeball", buehne: { id: "sn-stage", klasse: "cm-stage sn-stage" },
+    text: "Schneeball: Links und rechts lenken, Schnee sammeln – ein verschneiter Hang über dem Bergdorf. Schneehaufen machen den Ball grösser, Schanzen tragen ihn, hinter ihm folgt die Lawine.",
+    baut: "den verschneiten Hang über dem Bergdorf mit dem Schneeball",
+  },
 ];
 
 // Das Firebase-SDK. Kein firebase-auth auf den Spielseiten: Dort meldet sich
@@ -346,8 +430,9 @@ const SDK = [
 // Nur der Adminbereich meldet jemanden an – und die Live-Seite fragt nach,
 // ob dort der Admin sitzt, der leiten darf.
 const SDK_AUTH = "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth-compat.js";
-// Die Realtime Database braucht nur die Live-Seite (live.js). Die Spiele
-// einer Live-Runde reden mit ihr über den Rahmen, nicht selbst.
+// Die Realtime Database brauchen nur die Live-Seite (live.js) und
+// Viererreihe (das Duell zu zweit). Die Spiele einer Live-Runde reden mit ihr
+// über den Rahmen, nicht selbst.
 const SDK_DATABASE = "https://www.gstatic.com/firebasejs/12.7.0/firebase-database-compat.js";
 
 // Was jede Seite lädt, in dieser Reihenfolge. train-art holt sich seine
@@ -397,6 +482,11 @@ export const adminSkripte = () => [...SDK, SDK_AUTH, ...GEMEINSAM, "admin.js"];
 // Database. pwa.js gehört dazu – ein Multiplayer lässt sich auch aus der
 // installierten App heraus spielen.
 export const liveSkripte = () => [...SDK, SDK_AUTH, SDK_DATABASE, ...GEMEINSAM, "live.js", "pwa.js"];
+// Ein Spiel zu zweit: das Fundament, die Realtime Database (für das Duell),
+// kids.js (Ton-Knopf, Konfetti, kein Zoom), das Vorlesen (vorlesen.js: ein
+// Lautsprecher neben den Texten), der gemeinsame Rahmen (zwei.js) und das
+// Spiel selbst. Keine Anmeldung: Wer spielt, sagt nur seinen Namen.
+export const zweiSkripte = (spiel) => [...SDK, SDK_DATABASE, ...GEMEINSAM, "kids.js", "vorlesen.js", "zwei.js", ...spiel.js, "pwa.js"];
 
 /*
  * Der Kopf jeder Seite. Dazu die Vorschau, wenn jemand den Link teilt: Titel,
@@ -572,6 +662,173 @@ ${skripte(liveSkripte())}
 `;
 }
 
+/*
+ * Die Spiele zu zweit (mini-games.js, ZWEI_SPIELER): gegen den Computer oder
+ * live auf zwei Geräten. Keine Spiele der Tabelle SPIELE – sie haben keine
+ * Bestenliste, sondern eine kleine Bilanz, und sie laufen nicht auf der
+ * gemeinsamen Bühne, sondern im Rahmen zwei.js. Die Adresse sagt, wo man ist
+ * (?gegen=mittel, ?raum=K7QMX2PA9Z).
+ *
+ *   seite   Datei und Adresse, zugleich das, was am body steht
+ *   js      die Skripte des Spiels, nach zwei.js
+ */
+export const ZWEI = [
+  {
+    seite: "viererreihe", titel: "Viererreihe", js: ["viererreihe-ki.js", "viererreihe.js"],
+    text: "Viererreihe: Lass die Steine fallen – wer zuerst vier in einer Reihe hat, gewinnt. Gegen den Computer oder live zu zweit.",
+    kurz: "Vier in einer Reihe – gegen den Computer oder live zu zweit.",
+  },
+  {
+    seite: "tictactoe", titel: "Tic Tac Toe", js: ["tictactoe.js"],
+    text: "Tic Tac Toe: Kreuz oder Kreis, abwechselnd ein Feld – wer zuerst drei in einer Reihe hat, gewinnt. Gegen den Computer oder live zu zweit.",
+    kurz: "Drei in einer Reihe – gegen den Computer oder live zu zweit.",
+  },
+  {
+    seite: "schiffe", titel: "Schiffe versenken", js: ["schiffe.js"],
+    text: "Schiffe versenken: Versteck deine Flotte und such die des anderen – Treffer heisst nochmal. Gegen den Computer oder live zu zweit, jede auf ihrem Gerät.",
+    kurz: "Flotte verstecken, Meer absuchen – gegen den Computer oder live zu zweit.",
+  },
+  {
+    seite: "kaesekaestchen", titel: "Käsekästchen", js: ["kaesekaestchen.js"],
+    text: "Käsekästchen: Striche zwischen den Punkten ziehen – wer ein Kästchen schliesst, bekommt es und zieht nochmal. Gegen den Computer oder live zu zweit.",
+    kurz: "Striche ziehen, Kästchen schliessen – gegen den Computer oder live zu zweit.",
+  },
+  {
+    seite: "muehle", titel: "Mühle", js: ["muehle.js"],
+    text: "Mühle: Steine setzen, ziehen, springen – drei in einer Reihe sind eine Mühle und kosten den anderen einen Stein. Gegen den Computer oder live zu zweit.",
+    kurz: "Steine setzen, Mühlen bauen – gegen den Computer oder live zu zweit.",
+  },
+  {
+    seite: "schach", titel: "Schach", js: ["schach.js"],
+    text: "Schach mit allen Regeln: Rochade, en passant, Umwandlung, Matt und Patt. Tippe eine Figur an – Punkte zeigen, wohin sie darf. Gegen den Computer oder live zu zweit.",
+    kurz: "Schach mit allen Regeln – gegen den Computer oder live zu zweit.",
+  },
+  {
+    seite: "paare", titel: "Paare finden", js: ["paare.js"],
+    text: "Paare finden: Karten aufdecken, gleiche Tiere behalten – wer mehr Paare findet, gewinnt. Gegen den Computer oder live zu zweit.",
+    kurz: "Karten aufdecken, Paare finden – gegen den Computer oder live zu zweit.",
+  },
+  {
+    seite: "farbcode", titel: "Farbcode knacken", js: ["farbcode.js"],
+    text: "Farbcode knacken: Versteck einen Code aus vier Farben und knack den des anderen – grün heisst richtiger Platz, gelb richtige Farbe. Gegen den Computer oder live zu zweit.",
+    kurz: "Codes verstecken und knacken – gegen den Computer oder live zu zweit.",
+  },
+  {
+    seite: "blitzpaar", titel: "Blitzpaar", js: ["blitzpaar.js"],
+    text: "Blitzpaar: Zwölf Bilder, eines doppelt – wer es zuerst antippt, holt den Punkt. Beide spielen gleichzeitig, gegen den Computer oder live zu zweit.",
+    kurz: "Das doppelte Bild finden, schneller als der andere.",
+  },
+  {
+    seite: "schatzkarte", titel: "Schatzkarte & Kompass", js: ["schatzkarte.js"],
+    text: "Schatzkarte & Kompass: Zusammen den Schatz finden – eine hat die Karte und zeigt den Weg, die andere sucht. Mit dem Computer als Partner oder live zu zweit.",
+    kurz: "Zusammen den Schatz finden – eine hat die Karte, die andere sucht.",
+  },
+  {
+    seite: "malen", titel: "Malen und Raten", js: ["malen.js"],
+    text: "Malen und Raten: Eine malt mit dem Finger, die andere rät – zusammen sechs Runden. Mit dem Computer als Maler oder live zu zweit.",
+    kurz: "Eine malt, die andere rät – zusammen.",
+  },
+  {
+    seite: "wackelturm", titel: "Wackelturm zu zweit", js: ["wackelturm.js"],
+    text: "Wackelturm zu zweit: Abwechselnd einen Klotz fallen lassen – zusammen so hoch, bis die Wolke erreicht ist, ohne dass der Turm kippt. Mit dem Computer als Partner oder live zu zweit.",
+    kurz: "Zusammen einen Turm bauen, der nicht kippt.",
+  },
+  {
+    seite: "zwillinge", titel: "Zwillings-Labyrinth", js: ["zwillinge.js"],
+    text: "Zwillings-Labyrinth: Zwei Figuren, ein Labyrinth – Türen gehen nur auf, wenn die andere auf der Platte steht. Zusammen zum Ziel, mit dem Computer als Zwilling oder live zu zweit.",
+    kurz: "Zusammen durchs Labyrinth – haltet euch die Türen auf.",
+  },
+  {
+    seite: "bohnen", titel: "Bohnen säen", js: ["bohnen.js"],
+    text: "Bohnen säen: Alle Bohnen aus einer Mulde nehmen und einzeln weiterlegen – landet die letzte im eigenen Topf, darfst du nochmal. Gegen den Computer oder live zu zweit.",
+    kurz: "Bohnen verteilen, nochmal ziehen, mehr im Topf haben.",
+  },
+  {
+    seite: "wolf", titel: "Wolf und Schafe", js: ["wolf.js"],
+    text: "Wolf und Schafe: Vier Schafe wollen den Wolf einsperren, der Wolf will an ihnen vorbei – jede Partie wechseln die Rollen. Gegen den Computer oder live zu zweit.",
+    kurz: "Vier Schafe gegen einen Wolf – sperr ihn ein oder brich durch.",
+  },
+  {
+    seite: "ratetier", titel: "Rate-Tier", js: ["ratetier.js"],
+    text: "Rate-Tier: Jede hat ein geheimes Tier – fragt abwechselnd «Kann es fliegen?» oder «Hat es Fell?» und ratet. Wer zuerst das Tier der anderen errät, gewinnt. Gegen den Computer oder live zu zweit.",
+    kurz: "Fragen, ausschliessen, raten – welches Tier ist es?",
+  },
+  {
+    seite: "brueckenschlag", titel: "Brückenschlag", js: ["brueckenschlag.js"],
+    text: "Brückenschlag: Abwechselnd Steine auf ein Feld aus Sechsecken setzen – wer zuerst seine zwei Ränder verbindet, gewinnt. Unentschieden gibt es nie. Gegen den Computer oder live zu zweit.",
+    kurz: "Verbinde deine zwei Ränder – quer übers Sechseck-Feld.",
+  },
+  {
+    seite: "kippen", titel: "Steine kippen", js: ["kippen.js"],
+    text: "Steine kippen: Steine der anderen zwischen zwei eigenen einklemmen – dann kippen sie in deine Farbe. Wer am Ende mehr Steine hat, gewinnt. Gegen den Computer oder live zu zweit.",
+    kurz: "Einklemmen und umdrehen – wer hat am Ende mehr?",
+  },
+  {
+    seite: "rechnen", titel: "Rechenduell", js: ["rechnen.js"],
+    text: "Rechenduell: Beide rechnen gleichzeitig, jede auf ihrer Stufe – von «bis 10» bis zum Einmaleins. Jede richtige Antwort zieht das Seil zu dir. Gegen den Computer oder live zu zweit.",
+    kurz: "Schneller rechnen, Seil ziehen – jede auf ihrer Stufe.",
+  },
+  {
+    seite: "leiter", titel: "Leiterspiel", js: ["leiter.js"],
+    text: "Leiterspiel: Mit zwei Würfeln würfeln und einen nehmen – Leitern führen hinauf, Rutschen hinunter. Wer zuerst auf Feld 50 ist, gewinnt. Gegen den Computer oder live zu zweit.",
+    kurz: "Würfeln, wählen, klettern – und hoffentlich nicht rutschen.",
+  },
+  {
+    seite: "baumeister", titel: "Baumeister", js: ["baumeister.js"],
+    text: "Baumeister: Zusammen! Eine merkt sich den Bauplan, die andere fragt Feld für Feld und baut nach. Jede Runde wird getauscht. Mit dem Computer als Partner oder live zu zweit.",
+    kurz: "Merken, fragen, bauen – zusammen.",
+  },
+  {
+    seite: "echo", titel: "Echo-Duett", js: ["echo.js"],
+    text: "Echo-Duett: Zusammen! Spielt abwechselnd die Melodie nach und hängt einen neuen Ton an – wie lang wird sie? Mit dem Computer als Partner oder live zu zweit.",
+    kurz: "Melodie nachspielen, Ton anhängen – zusammen.",
+  },
+  {
+    seite: "kanu", titel: "Kanu zu zweit", js: ["echtzeit.js", "kanu.js"],
+    text: "Kanu zu zweit: Zusammen! Jede hat ein Paddel – paddelt im Takt um die Felsen und durch die Tore bis ins Ziel. Mit dem Computer als Partner oder live zu zweit.",
+    kurz: "Zusammen paddeln, um die Felsen, ins Ziel.",
+  },
+  {
+    seite: "weichensteller", titel: "Weichensteller", js: ["echtzeit.js", "weichensteller.js"],
+    text: "Weichensteller: Zusammen! Die Loks kommen aus dem Tunnel – stellt die Weichen, damit jede in den Bahnhof ihrer Farbe fährt. Mit dem Computer als Partner oder live zu zweit.",
+    kurz: "Weichen stellen, jede Lok in ihren Bahnhof – zusammen.",
+  },
+  {
+    seite: "raumschiff", titel: "Raumschiff-Crew", js: ["echtzeit.js", "raumschiff.js"],
+    text: "Raumschiff-Crew: Zusammen! Eine steuert das Raumschiff an den Asteroiden vorbei, die andere schaltet den Schild ein, wenn Meteore kommen – bis zum Planeten. Mit dem Computer als Partner oder live zu zweit.",
+    kurz: "Steuern und Schild – zusammen zum Planeten.",
+  },
+  {
+    seite: "garten", titel: "Gemüsegarten", js: ["garten.js"],
+    text: "Gemüsegarten: Zusammen! Abwechselnd säen, giessen, ernten und Schnecken wegtragen – in der Nacht wächst, was Wasser hat. Füllt den Korb, bevor die Tage um sind. Mit dem Computer als Partner oder live zu zweit.",
+    kurz: "Säen, giessen, ernten – zusammen.",
+  },
+];
+
+export function zweiSeite(spiel) {
+  return `<!doctype html>
+<!--
+  Erzeugt von scripts/seiten-bauen.mjs – nicht von Hand ändern.
+
+  ${spiel.titel}: /${spiel.seite} (das Menü), /${spiel.seite}?gegen=mittel (gegen den
+  Computer), /${spiel.seite}?raum=K7QMX2PA9Z (ein Duell zu zweit). Den Rahmen baut
+  zwei.js, das Spiel ${spiel.js.join(", ")}.
+-->
+<html lang="de">
+  <head>
+${kopf({ titel: `${spiel.titel} · arcade`, text: spiel.text, kurz: spiel.kurz, viewport: SPIELVIEWPORT })}
+  </head>
+  <body data-page="${spiel.seite}">
+    <main class="vr-seite" data-zwei>
+      <p class="mini-hinweis">${spiel.titel} wird geladen...</p>
+    </main>
+
+${skripte(zweiSkripte(spiel))}
+  </body>
+</html>
+`;
+}
+
 export function adminSeite() {
   return `<!doctype html>
 <!--
@@ -623,7 +880,7 @@ ${skripte(adminSkripte())}
  * Turniers – geteilt wird diese Seite fast nur als eigener Link.
  */
 export function weiterSeite() {
-  const seiten = ["turnier", "live", "admin", ...SPIELE.map((s) => s.seite)];
+  const seiten = ["turnier", "live", "admin", ...ZWEI.map((z) => z.seite), ...SPIELE.map((s) => s.seite)];
   return `<!doctype html>
 <!--
   Erzeugt von scripts/seiten-bauen.mjs – nicht von Hand ändern.
@@ -699,8 +956,8 @@ export function manifest() {
 // Alles, was eine Seite lädt – jede Datei einmal, in der Reihenfolge, in der
 // sie zum ersten Mal vorkommt.
 export function dateien() {
-  const alle = ["./", "./index.html", ...SPIELE.map((s) => `./${s.seite}.html`), "./turnier.html", "./live.html"];
-  const skripteAlle = [...hubSkripte(), ...turnierSkripte(), ...liveSkripte()];
+  const alle = ["./", "./index.html", ...SPIELE.map((s) => `./${s.seite}.html`), "./turnier.html", "./live.html", ...ZWEI.map((z) => `./${z.seite}.html`)];
+  const skripteAlle = [...hubSkripte(), ...turnierSkripte(), ...liveSkripte(), ...ZWEI.flatMap(zweiSkripte)];
   for (const s of SPIELE) for (const datei of seitenSkripte(s)) skripteAlle.push(datei);
   for (const datei of skripteAlle) {
     if (datei.startsWith("http")) continue;
@@ -740,6 +997,7 @@ export function alleDateien() {
   for (const spiel of SPIELE) raus.set(`${spiel.seite}.html`, spielSeite(spiel));
   raus.set("turnier.html", turnierSeite());
   raus.set("live.html", liveSeite());
+  for (const z of ZWEI) raus.set(`${z.seite}.html`, zweiSeite(z));
   raus.set("admin.html", adminSeite());
   raus.set("404.html", weiterSeite());
   raus.set("app.webmanifest", manifest());

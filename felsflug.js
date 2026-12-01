@@ -3391,7 +3391,7 @@
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth);
     const cssH = Math.max(80, feld.clientHeight);
-    const dpr = clamp(window.devicePixelRatio || 1, 1, 2);
+    const dpr = clamp(shellApi.geraetDpr(), 1, 2);
     // Auf dem Handy reicht die Leinwand unter die Knöpfe oben (game-shell.js,
     // frei): Die Anzeige rückt darunter.
     const oben = Math.min(cssH * 0.4, shell?.frei?.(canvas) || 0);
@@ -3725,9 +3725,9 @@
     wolke(state.x, state.y, state.z + 1, seite);
     windAus();
     klang()?.ton?.("felsflug.aufprall");
-    if (state.phase !== "spiel") return;
+    if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
     karte("Aufprall", `nach ${Math.floor(state.z)} m`, "#ff9a7a", 2);
-    kids()?.vibrate?.([30, 40, 60]);
+    if (state.phase === "spiel") kids()?.vibrate?.([30, 40, 60]);
   }
 
   // Das Tal: Schirm auf. Die Landung zählt noch einmal.
@@ -3739,12 +3739,15 @@
     state.lenk = 0;
     state.lande = { y0: state.y, v0: tempoBei(state.z), x: knoten(W.fluss, state.z + 150) + 44 };
     klang()?.ton?.("felsflug.schirm");
-    if (state.phase !== "spiel") return;
-    state.roh += LANDE_PUNKTE;
-    state.punkte = Math.floor(state.roh);
-    shell.setCount(state.punkte);
+    if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
+    // Beim Zuschauen stehen die Punkte samt Landung in der Aufzeichnung.
+    if (state.phase === "spiel") {
+      state.roh += LANDE_PUNKTE;
+      state.punkte = Math.floor(state.roh);
+      shell.setCount(state.punkte);
+    }
     karte("Im Tal", `Schirm auf · +${LANDE_PUNKTE}`, "#ffd76a", 3.4);
-    kids()?.vibrate?.([20, 40, 20]);
+    if (state.phase === "spiel") kids()?.vibrate?.([20, 40, 20]);
   }
 
   function takt(sekunden) {
@@ -3912,6 +3915,10 @@
       if (s.c > 250) aufprall(state.abSeite || 1);
       else {
         state.roll = s.c / 100;
+        if (!state.talGesagt && state.z > Z_ENDE - 520) {
+          state.talGesagt = true;
+          karte("Noch 500 m", "dann öffnet sich das Tal");
+        }
         if (state.z >= Z_ENDE - 0.5) landung();
       }
     }
@@ -4073,7 +4080,7 @@
     accentDark: "#b9741a",
     clock: false,
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
-    live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
+    live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
     host, spiel: "cliffFlight", fassung: "t2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,

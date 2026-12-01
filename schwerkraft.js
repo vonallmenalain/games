@@ -456,7 +456,7 @@
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth);
     const cssH = Math.max(80, feld.clientHeight);
-    const dpr = clamp(window.devicePixelRatio || 1, 1, 2.5);
+    const dpr = shellApi.bildpunkte(cssW, cssH, 2.5);
     // Auf dem Handy reicht die Leinwand unter die Knöpfe oben (game-shell.js,
     // frei). Gemalt wird dort auch – aber was zählt, steht darunter.
     const frei = Math.min(cssH * 0.4, shell?.frei?.(canvas) || 0);
@@ -1078,6 +1078,8 @@
     }
     schritteAus();
     klang()?.ton("schwerkraft.crash");
+    // Beim Zuschauen nur das Bild – die Tafel kommt von geist.js.
+    if (state.phase === "zuschauen") return;
     kids()?.vibrate?.([30, 40, 60]);
     stepTimer = window.setTimeout(finish, grund === "loch" ? 900 : 1100);
   }
@@ -1098,7 +1100,7 @@
   function landung(l) {
     const y = l.richtung < 0 ? l.y : l.y + GROSS;
     funken(l.x, y, l.auf ? "#78ffaa" : l.richtung < 0 ? "#00f0ff" : "#ff4fd8", 5, l.richtung < 0 ? 1 : -1);
-    kids()?.vibrate?.(6);
+    if (state.phase === "spiel") kids()?.vibrate?.(6);
   }
 
   function takt(dt) {
@@ -1107,7 +1109,7 @@
     state.puls += dt * (tempoBei(state.l.x) / 120);
 
     if (state.phase === "zuschauen") {
-      zuschauenTakt();
+      zuschauenTakt(dt);
     } else if (state.schritt === "lauf") {
       const n = Math.max(1, Math.ceil(dt / TAKT));
       for (let i = 0; i < n && state.schritt === "lauf"; i += 1) physik(dt / n);
@@ -1177,6 +1179,10 @@
   // ---------------------------------------------------------------------------
   // Zuschauen
   // ---------------------------------------------------------------------------
+  // Was das Zuschauen von Bild zu Bild weiss: wo er im letzten Bild war, wie
+  // lange er schon nicht vorankommt, und wie lange er in etwas steckt (live).
+  const schau = { x: null, still: 0, drin: 0 };
+
   // Ein aufgezeichneter Lauf, in seinem eigenen Korridor: Der Zufall hält die
   // Saat (geist.js, zuschauer), startRun baut damit denselben Korridor, und
   // der Läufer steht Bild für Bild dort, wo er damals war.
@@ -1185,31 +1191,102 @@
     startRun();
     state.phase = "zuschauen";
     state.schritt = "lauf";
+    Object.assign(schau, { x: null, still: 0, drin: 0 });
     shell.setPhase("play");
     zuschauer.los();
     schritteAn();
   }
 
-  function zuschauenTakt() {
+  // Worauf er steht, wenn er auf einer tragenden Fläche ist – auf der Seite,
+  // zu der es ihn zieht: false heisst in der Luft, null Boden oder Decke.
+  // Die Aufzeichnung rundet auf ganze Einheiten, die Flächen liegen darauf.
+  function untergrund(l) {
+    const r = l.richtung;
+    const hoehe = r < 0 ? 0 : HOCH - GROSS;
+    if (Math.abs(l.y - hoehe) < 0.6 && traegt(r < 0 ? 0 : 1, l.x)) return null;
+    const flaeche = r < 0 ? STEG_O : STEG_U - GROSS;
+    if (Math.abs(l.y - flaeche) >= 0.6) return false;
+    return nahe(state.stege, l.x, BREIT).find((st) => aufSteg(st, l.x)) || false;
+  }
+
+  // Woran er hier scheitert, ohne sich zu bewegen – dieselben Proben wie in
+  // bewege: Stacheln unter ihm, die Stirn eines Stegs, ein Block.
+  function woran(l) {
+    const fussX0 = l.x - BREIT / 2 + 3;
+    const fussX1 = l.x + BREIT / 2 - 3;
+    for (const b of [0, 1]) {
+      const dran = b === 0 ? l.y < STACHEL - 2 && l.y > -6 : l.y + GROSS > HOCH - STACHEL + 2 && l.y + GROSS < HOCH + 6;
+      if (dran && (stueckBei(b, fussX0).art === "stachel" || stueckBei(b, fussX1).art === "stachel")) return "stachel";
+    }
+    const stege = nahe(state.stege, l.x, BREIT);
+    const auf = untergrund(l);
+    if (auf && (l.richtung < 0 ? auf.oben : auf.unten) === "stachel") return "stachel";
+    for (const st of stege) {
+      if (l.x + BREIT / 2 - 2 > st.x0 && l.x - BREIT / 2 + 2 < st.x1 && l.y + GROSS - 2 > STEG_U && l.y + 2 < STEG_O) return "block";
+    }
+    for (const b of nahe(state.bloecke, l.x, BREIT)) {
+      const y0 = b.bahn === 0 ? 0 : HOCH - b.hoch;
+      const y1 = y0 + b.hoch;
+      if (l.x + BREIT / 2 - 2 > b.x0 && l.x - BREIT / 2 + 2 < b.x1 && l.y + GROSS - 2 > y0 && l.y + 2 < y1) return "block";
+    }
+    return null;
+  }
+
+  function zuschauenTakt(dt) {
     const s = zuschauer.stand();
     if (!s) return;
+    // weiter() in jedem Bild – auch nach dem Sturz (geist.js, Tafel).
+    const weiter = zuschauer.weiter();
     const l = state.l;
+    if (state.schritt === "aus") {
+      // Ins Leere fällt er weiter, so wie es aufgezeichnet ist.
+      if (state.grund === "loch") {
+        l.x = s.a;
+        l.y = s.b;
+      }
+      return;
+    }
+    // Er rennt immer – kommt er nicht mehr voran, steckt er fest.
+    schau.still = schau.x !== null && s.a <= schau.x ? schau.still + dt : 0;
+    schau.x = s.a;
+    const stand = l.steht;
     l.x = s.a;
     l.y = s.b;
     l.vy = s.vb;
-    l.steht = Math.abs(s.vb) < 8;
     state.drehung = (s.c || 0) / 100;
-    const richtung = state.drehung > Math.PI / 2 ? 1 : -1;
-    // Die Schwerkraft dreht: hörbar, wo er sich im Bild umdreht.
-    if (richtung !== l.richtung) klang()?.ton("schwerkraft.wechsel", { laut: 0.7 });
-    l.richtung = richtung;
+    // Die Schwerkraft dreht, wo er sich gegen den alten Zug von der Fläche
+    // löst (ein Sturz über die Kante geht mit ihm) – wie im Spiel mit Ton,
+    // Funken und Puls.
+    if (Math.abs(s.vb) > 30 && Math.sign(s.vb) !== l.richtung && s.t > 0) umkehren();
+    const auf = untergrund(l);
+    l.steht = auf !== false;
+    l.auf = auf || null;
+    if (!stand && l.steht) landung(l);
     const meter = Math.max(0, Math.floor(s.punkte));
     if (meter !== state.meter) {
+      if (Math.floor(meter / 100) > Math.floor(state.meter / 100)) {
+        schrift(`${Math.floor(meter / 100) * 100} m`, l.x + 60, HOCH / 2, "#00f0ff", 16);
+      }
       state.meter = meter;
       state.punkte = meter;
       shell.setCount(meter);
     }
-    if (!zuschauer.weiter()) schritteAus();
+    // Der Sturz: ins Leere, sobald er so weit draussen ist wie damals; an
+    // einem Block oder in Stacheln, wo er stehen bleibt (die Aufzeichnung
+    // steht danach still, geist.js, stillAb). Live stockt auch einmal das
+    // Netz – dort zählt nur, wenn er eine Weile in etwas steckt.
+    if (l.y < -70 || l.y > HOCH + 70) {
+      aus("loch");
+      return;
+    }
+    const grund = woran(l);
+    schau.drin = grund ? schau.drin + dt : 0;
+    if (zuschauer.live) {
+      if (schau.drin > 0.05) aus(grund);
+      else if (!weiter) schritteAus();
+    } else if (!weiter || schau.still > 0.06 || zuschauer.fertig()) {
+      aus(grund || "block");
+    }
   }
 
   // ---------------------------------------------------------------------------
