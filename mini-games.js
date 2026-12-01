@@ -3222,6 +3222,373 @@
     return { kopf, rechts, pokal };
   }
 
+  // ---------------------------------------------------------------------------
+  // Das Regal: alle Spiele auf einen Blick
+  // ---------------------------------------------------------------------------
+  /*
+   * Ein Blatt, das von unten hochkommt – ein <dialog>: Er hält den Fokus,
+   * Escape schliesst ihn, ein Tipp daneben auch, und wer oben am Griff nach
+   * unten zieht, schiebt ihn weg. Darin oben «Alle Spiele» und die Filter,
+   * darunter die Spiele als Raster: das Bild so gross, dass man sieht, was
+   * man darin tut, der Name, wer den Rekord hält – und, wo man selbst in der
+   * Liste steht, der eigene Platz auf dem Bild. Ein Tipp auf ein Spiel
+   * schliesst das Regal, und sein Bild fliegt auf die Bühne.
+   *
+   * Gebaut wird es beim ersten Öffnen und bleibt dann stehen. Die Zahlen
+   * kommen aus denselben Listen wie die Rangliste (daten) – kommen sie
+   * neu, zeichnet es sich neu.
+   *
+   * Es gehört zur Bühne mit allen Spielen (arcadeBuehne, regal) und steht
+   * auch über dem Wochencup (startRegal) – dort, ohne die Seite zu
+   * wechseln: Wer es schliesst, ist wieder auf der Startseite.
+   *
+   *   reihenfolge   die Spiele, in ihrer Reihenfolge
+   *   aktuell()     welches gerade auf der Bühne steht (markiert)
+   *   beiAuf()      es geht auf
+   *   weg(spiel)    ein Link: Ein Tipp auf das Spiel führt gleich dorthin,
+   *                 und das Regal bleibt offen, bis die Seite wechselt –
+   *                 oder "", dann:
+   *   beiWahl(spiel, { von, ab })  das Regal ist schon zu; das Bild soll
+   *                 von dort (ab), wo es eben stand (von), auf die Bühne
+   *                 fliegen
+   *
+   * Die Listen: daten({ listen, geladen, ladefehler }).
+   */
+  function regalBlatt({ signal, reihenfolge, aktuell = () => "", beiAuf = null, weg = () => "", beiWahl = () => {} }) {
+    let listen = new Map();
+    let geladen = false;
+    let ladefehler = false;
+    let regalFenster = null;
+    let regalFilter = "alle";
+    try { regalFilter = sessionStorage.getItem(REGAL_KEY) || "alle"; } catch { regalFilter = "alle"; }
+    if (!REGAL_FILTER.some((f) => f.id === regalFilter)) regalFilter = "alle";
+    const regalKacheln = new Map();
+    const regalChips = new Map();
+    let regalInhalt = null;
+    let regalRaster = null;
+    let regalWie = null;
+    let regalLeer = null;
+    let regalSchliesst = false;
+
+    const zahl = (wert) => Number(wert) || 0;
+    function istNeu(spiel, jetzt = Date.now()) {
+      const seit = SEIT[spiel] ? new Date(`${SEIT[spiel]}T00:00:00`).getTime() : NaN;
+      return Number.isFinite(seit) && jetzt - seit < NEU_TAGE * 24 * 60 * 60 * 1000;
+    }
+
+    // Wo ich in einem Spiel stehe: mein Eintrag, wer vorne liegt, wer direkt
+    // vor mir steht (der Nächste mit mehr Punkten – wer gleich viel hat,
+    // teilt meinen Platz) und wie viel bis dorthin fehlt.
+    function regalStand(spiel) {
+      const liste = listen.get(spiel) || [];
+      const ich = liste.find((e) => e.eigen) || null;
+      let vor = null;
+      if (ich && ich.platz > 1) {
+        for (let i = liste.indexOf(ich) - 1; i >= 0; i -= 1) {
+          if (zahl(liste[i].punkte) > zahl(ich.punkte)) { vor = liste[i]; break; }
+        }
+      }
+      const fehlt = vor ? zahl(vor.punkte) - zahl(ich.punkte) : 0;
+      return {
+        oben: liste[0] || null,
+        ich,
+        vor,
+        fehlt,
+        knapp: Boolean(vor) && fehlt <= Math.max(1, zahl(vor.punkte) * KNAPP_ANTEIL),
+      };
+    }
+
+    // Die Spiele eines Filters, in der Reihenfolge, in der sie dastehen. Die
+    // Filter, die nach den eigenen Plätzen fragen, brauchen die Listen: null,
+    // solange sie nicht da sind.
+    function regalAuswahl(filter) {
+      const vorher = (a, b) => reihenfolge.indexOf(a) - reihenfolge.indexOf(b);
+      if (filter === "neu") {
+        const jetzt = Date.now();
+        return reihenfolge.filter((s) => istNeu(s, jetzt))
+          .sort((a, b) => String(SEIT[b]).localeCompare(String(SEIT[a])) || vorher(a, b));
+      }
+      if (filter === "alle") return reihenfolge;
+      if (!geladen) return null;
+      const stand = new Map(reihenfolge.map((s) => [s, regalStand(s)]));
+      if (filter === "nie") return reihenfolge.filter((s) => !stand.get(s).ich);
+      if (filter === "vorne") return reihenfolge.filter((s) => stand.get(s).ich?.platz === 1);
+      if (filter === "knapp") {
+        const anteil = (s) => stand.get(s).fehlt / Math.max(1, zahl(stand.get(s).vor.punkte));
+        return reihenfolge.filter((s) => stand.get(s).knapp).sort((a, b) => anteil(a) - anteil(b) || vorher(a, b));
+      }
+      return reihenfolge;
+    }
+
+    // Was dasteht, wenn ein Filter nichts findet.
+    function regalLeerSatz(filter) {
+      const mitName = Boolean(name());
+      if (filter === "neu") return "Gerade ist kein Spiel neu.";
+      if (filter === "nie") return "Du hast schon jedes Spiel gespielt. Stark!";
+      if (filter === "vorne") {
+        return mitName ? "Noch nirgends vorne. Such dir ein Spiel aus und hol dir den Rekord."
+          : "Spiel eine Runde mit deinem Namen – dann steht hier, wo du vorne bist.";
+      }
+      if (filter === "knapp") {
+        return mitName ? "Gerade bist du nirgends knapp hinter jemandem."
+          : "Spiel eine Runde mit deinem Namen – dann steht hier, wo du knapp dran bist.";
+      }
+      return "";
+    }
+
+    // Eine Kachel im Regal: oben das Bild – darauf «Neu» und der eigene
+    // Platz –, darunter der Name und wer den Rekord hält.
+    function regalKachel(spiel) {
+      const k = el("button", "ar-regal-kachel");
+      k.type = "button";
+      k.dataset.spiel = spiel;
+      const f = farbe(spiel);
+      k.style.setProperty("--mini-farbe", f.hell);
+      k.style.setProperty("--mini-farbe-dunkel", f.dunkel);
+      const rahmen = el("span", "ar-regal-bild");
+      const bild = el("img", "ar-regal-foto");
+      bild.alt = "";
+      bild.loading = "lazy";
+      bild.decoding = "async";
+      bild.draggable = false;
+      bild.src = bildPfad(spiel, "klein");
+      bild.addEventListener("error", () => k.classList.add("ohne-bild"), { once: true });
+      const neu = el("span", "ar-regal-neu", "Neu");
+      const platz = el("span", "ar-regal-platz");
+      rahmen.append(bild, neu, platz);
+      const text = el("span", "ar-regal-text");
+      const rekord = el("span", "ar-regal-rekord");
+      const ziel = el("span", "ar-regal-ziel");
+      text.append(el("span", "ar-regal-name", titel(spiel)), rekord, ziel);
+      k.append(rahmen, text);
+      // Wo das Bild stand, bevor das Regal zugeht – von dort fliegt es.
+      k.addEventListener("click", () => {
+        const link = weg(spiel);
+        if (link) { window.location.href = link; return; }
+        const ab = bild.getBoundingClientRect();
+        regalZu({ sofort: true });
+        beiWahl(spiel, { von: bild, ab });
+      });
+      return { k, neu, platz, rekord, ziel };
+    }
+
+    function regalKachelZeigen(t, spiel, { oben, ich, vor, fehlt }) {
+      const jetzt = aktuell();
+      t.k.classList.toggle("ist-aktiv", spiel === jetzt);
+      t.k.setAttribute("aria-current", spiel === jetzt ? "true" : "false");
+      const neu = istNeu(spiel);
+      t.neu.hidden = !neu;
+      // Der Rekord: die Krone, wer ihn hält, und die Zahl.
+      t.rekord.innerHTML = "";
+      t.rekord.hidden = ladefehler;
+      t.rekord.classList.toggle("ist-frei", geladen && !oben);
+      t.rekord.append(mitIcon("span", "ar-regal-krone", "krone"));
+      if (!geladen) t.rekord.append(el("span", "ar-regal-wer", "…"));
+      else if (!oben) t.rekord.append(el("span", "ar-regal-wer", "Rekord frei"));
+      else t.rekord.append(el("span", "ar-regal-wer", oben.name), el("span", "ar-regal-wert", String(oben.punkte)));
+      // Der eigene Platz, oben rechts auf dem Bild – die ersten drei golden,
+      // silbern, bronzen.
+      t.platz.hidden = !ich;
+      t.platz.textContent = ich ? `Du ${ich.platz}.` : "";
+      t.platz.classList.remove("ist-platz-1", "ist-platz-2", "ist-platz-3");
+      if (ich && [1, 2, 3].includes(ich.platz)) t.platz.classList.add(`ist-platz-${ich.platz}`);
+      // Nur unter «Knapp dran»: wie viel bis zum Platz davor fehlt.
+      const ziel = regalFilter === "knapp" && vor ? `Noch ${mitEinheit(fehlt, spiel)} bis Platz ${vor.platz}` : "";
+      t.ziel.textContent = ziel;
+      t.ziel.hidden = !ziel;
+      const teile = [titel(spiel)];
+      if (neu) teile.push("neu");
+      if (geladen && oben) teile.push(`Rekord: ${oben.name} mit ${mitEinheit(zahl(oben.punkte), spiel)}`);
+      else if (geladen) teile.push("Rekord frei");
+      if (ich) teile.push(`du bist auf Platz ${ich.platz}`);
+      if (ziel) teile.push(ziel);
+      t.k.setAttribute("aria-label", teile.join(" – "));
+    }
+
+    // Das Regal neu zeichnen: die Filter mit ihrer Zahl, die Spiele, die
+    // dazugehören, in ihrer Reihenfolge. oben: wieder an den Anfang; neu: die
+    // Kacheln treten auf (nach einem Wechsel des Filters).
+    function regalZeichnen({ oben = false, neu = false } = {}) {
+      if (!regalFenster || signal.aborted) return;
+      REGAL_FILTER.forEach((f) => {
+        const { chip, anzahl } = regalChips.get(f.id);
+        const an = f.id === regalFilter;
+        chip.classList.toggle("ist-an", an);
+        chip.setAttribute("aria-pressed", String(an));
+        const liste = regalAuswahl(f.id);
+        anzahl.textContent = liste ? String(liste.length) : "";
+        anzahl.hidden = !liste;
+      });
+      const filter = REGAL_FILTER.find((f) => f.id === regalFilter);
+      regalWie.textContent = filter?.wie || "";
+      regalWie.hidden = !filter?.wie;
+
+      const gezeigt = regalAuswahl(regalFilter) || [];
+      const da = new Set(gezeigt);
+      // Nur umstellen, wenn sich die Reihenfolge ändert: Eine Kachel, die
+      // verschoben wird, verliert den Fokus.
+      const steht = [...regalRaster.children].map((k) => k.dataset.spiel).filter((s) => da.has(s));
+      if (steht.join() !== gezeigt.join()) gezeigt.forEach((s) => regalRaster.append(regalKacheln.get(s).k));
+      gezeigt.forEach((s, i) => regalKacheln.get(s).k.style.setProperty("--ar-i", String(i)));
+      regalKacheln.forEach((t, s) => {
+        t.k.hidden = !da.has(s);
+        regalKachelZeigen(t, s, regalStand(s));
+      });
+
+      let leer = "";
+      if (!regalAuswahl(regalFilter)) {
+        leer = ladefehler ? "Die Ranglisten sind gerade nicht zu haben. Probier es später noch einmal." : "Wird geladen...";
+      } else if (!gezeigt.length) {
+        leer = regalLeerSatz(regalFilter);
+      }
+      regalLeer.textContent = leer;
+      regalLeer.hidden = !leer;
+      if (neu && !ruhigHier()) {
+        regalRaster.classList.remove("ist-neu");
+        void regalRaster.offsetWidth;
+        regalRaster.classList.add("ist-neu");
+      }
+      if (oben) regalInhalt.scrollTop = 0;
+    }
+
+    function regalFiltern(filter) {
+      regalFilter = filter;
+      try { sessionStorage.setItem(REGAL_KEY, filter); } catch { /* privates Fenster */ }
+      regalZeichnen({ oben: true, neu: true });
+    }
+
+    function regalBauen() {
+      if (regalFenster) return regalFenster;
+      const dlg = el("dialog", "ar-regal");
+      dlg.setAttribute("aria-label", "Alle Spiele");
+      const blatt = el("div", "ar-regal-blatt");
+      const kopf = el("div", "ar-regal-kopf");
+      // Oben der Griff, der Titel und Schliessen – hier lässt sich das Blatt
+      // nach unten wegziehen.
+      const oben = el("div", "ar-regal-oben");
+      const griff = el("span", "ar-regal-griff");
+      griff.setAttribute("aria-hidden", "true");
+      const ueberschrift = el("h2", "ar-regal-titel", "Alle Spiele ");
+      ueberschrift.append(el("span", "ar-regal-zahl", String(reihenfolge.length)));
+      const zu = rundKnopf("ar-regal-zu", "zu", "Schliessen");
+      zu.addEventListener("click", () => regalZu());
+      oben.append(griff, ueberschrift, zu);
+      // Die Filter: je ein Tipp, und daneben, wie viele Spiele es sind.
+      const filter = el("div", "ar-regal-filter");
+      filter.setAttribute("role", "group");
+      filter.setAttribute("aria-label", "Filter");
+      REGAL_FILTER.forEach((f) => {
+        const chip = el("button", "ar-regal-chip");
+        chip.type = "button";
+        chip.dataset.filter = f.id;
+        const anzahl = el("span", "ar-regal-chip-zahl");
+        chip.append(el("span", "ar-regal-chip-wort", f.wort), anzahl);
+        chip.addEventListener("click", () => regalFiltern(f.id));
+        regalChips.set(f.id, { chip, anzahl });
+        filter.append(chip);
+      });
+      regalWie = el("p", "ar-regal-wie");
+      kopf.append(oben, filter, regalWie);
+      regalInhalt = el("div", "ar-regal-inhalt");
+      regalLeer = el("p", "ar-regal-leer");
+      regalRaster = el("div", "ar-regal-raster");
+      reihenfolge.forEach((spiel) => {
+        const t = regalKachel(spiel);
+        regalKacheln.set(spiel, t);
+        regalRaster.append(t.k);
+      });
+      regalInhalt.append(regalLeer, regalRaster);
+      blatt.append(kopf, regalInhalt);
+      dlg.append(blatt);
+
+      // Ein Tipp daneben (auf den Schleier) und Escape schliessen – mit dem
+      // Blatt, das hinuntergleitet.
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) regalZu(); });
+      dlg.addEventListener("cancel", (e) => { e.preventDefault(); regalZu(); });
+      dlg.addEventListener("close", () => {
+        regalSchliesst = false;
+        dlg.getAnimations?.().forEach((a) => a.cancel());
+        dlg.style.transform = "";
+        window.ArcadeKlang?.ton?.("fenster", { laut: 0.7 });
+      });
+      // Am Griff nach unten ziehen: Das Blatt folgt dem Finger; weit genug
+      // oder schnell genug, und es geht zu – sonst gleitet es zurück.
+      let zug = null;
+      oben.addEventListener("pointerdown", (e) => {
+        if ((e.pointerType === "mouse" && e.button !== 0) || e.target.closest?.("button")) return;
+        zug = { y: e.clientY, id: e.pointerId, zeit: performance.now() };
+        try { oben.setPointerCapture(e.pointerId); } catch { /* egal */ }
+      });
+      oben.addEventListener("pointermove", (e) => {
+        if (!zug || e.pointerId !== zug.id) return;
+        const dy = Math.max(0, e.clientY - zug.y);
+        dlg.style.transform = dy ? `translateY(${dy}px)` : "";
+      });
+      const loslassen = (e, abgebrochen) => {
+        if (!zug || e.pointerId !== zug.id) return;
+        const dy = Math.max(0, e.clientY - zug.y);
+        const tempo = dy / Math.max(1, performance.now() - zug.zeit);
+        zug = null;
+        if (!abgebrochen && (dy > 90 || (dy > 24 && tempo > 0.6))) { regalZu(); return; }
+        if (dy && dlg.animate && !ruhigHier()) {
+          dlg.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+        }
+        dlg.style.transform = "";
+      };
+      oben.addEventListener("pointerup", (e) => loslassen(e, false));
+      oben.addEventListener("pointercancel", (e) => loslassen(e, true));
+
+      if (!dlg.showModal) {
+        // Ohne <dialog>: offen hinlegen, Escape schliesst.
+        dlg.showModal = () => dlg.setAttribute("open", "");
+        dlg.close = () => { dlg.removeAttribute("open"); dlg.dispatchEvent(new Event("close")); };
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && dlg.hasAttribute("open")) regalZu(); }, { signal });
+      }
+      document.body.append(dlg);
+      regalFenster = dlg;
+      return dlg;
+    }
+
+    function regalAuf() {
+      if (signal.aborted) return;
+      beiAuf?.();
+      const dlg = regalBauen();
+      if (dlg.open || dlg.hasAttribute("open")) return;
+      regalSchliesst = false;
+      dlg.style.transform = "";
+      regalZeichnen({ oben: true });
+      dlg.showModal();
+      window.ArcadeKlang?.ton?.("fenster");
+    }
+
+    // Zu: das Blatt gleitet hinunter – oder, wenn ein Spiel gewählt ist,
+    // sofort, damit sein Bild über der Seite fliegen kann.
+    function regalZu({ sofort = false } = {}) {
+      const dlg = regalFenster;
+      if (!dlg || !(dlg.open || dlg.hasAttribute("open"))) return;
+      if (sofort || ruhigHier() || !dlg.animate) { dlg.close(); return; }
+      if (regalSchliesst) return;
+      regalSchliesst = true;
+      const von = dlg.style.transform || "translateY(0)";
+      const zu = () => { if (dlg.open || dlg.hasAttribute("open")) dlg.close(); };
+      dlg.animate([{ transform: von }, { transform: "translateY(100%)" }], { duration: 240, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" })
+        .finished.then(zu, zu);
+    }
+
+    signal.addEventListener("abort", () => regalFenster?.remove(), { once: true });
+    return {
+      auf: regalAuf,
+      zu: regalZu,
+      daten({ listen: neu = null, geladen: da = false, ladefehler: fehler = false } = {}) {
+        if (signal.aborted) return;
+        ladefehler = Boolean(fehler);
+        geladen = Boolean(da) && !ladefehler;
+        if (neu) listen = neu;
+        regalZeichnen();
+      },
+    };
+  }
+
   /*
    * Die Bühne der arcade, auf der Startseite wie im Turnier: oben das Bild des
    * gewählten Spiels, darunter (quer: daneben) die Leiste mit Name, Rangliste
@@ -3845,335 +4212,17 @@
     play.addEventListener("click", merken);
     buehne.addEventListener("pointercancel", () => { wisch = null; });
 
-    // --- Das Regal: alle Spiele auf einen Blick --------------------------------
-    /*
-     * Ein Blatt, das von unten hochkommt – ein <dialog>: Er hält den Fokus,
-     * Escape schliesst ihn, ein Tipp daneben auch, und wer oben am Griff nach
-     * unten zieht, schiebt ihn weg. Darin oben «Alle Spiele» und die Filter,
-     * darunter die Spiele als Raster: das Bild so gross, dass man sieht, was
-     * man darin tut, der Name, wer den Rekord hält – und, wo man selbst in der
-     * Liste steht, der eigene Platz auf dem Bild. Ein Tipp auf ein Spiel
-     * schliesst das Regal, und sein Bild fliegt auf die Bühne.
-     *
-     * Gebaut wird es beim ersten Öffnen und bleibt dann stehen. Die Zahlen
-     * kommen aus denselben Listen wie die Rangliste (daten) – kommen sie
-     * neu, zeichnet es sich neu.
-     */
-    let regalFenster = null;
-    let regalFilter = "alle";
-    try { regalFilter = sessionStorage.getItem(REGAL_KEY) || "alle"; } catch { regalFilter = "alle"; }
-    if (!REGAL_FILTER.some((f) => f.id === regalFilter)) regalFilter = "alle";
-    const regalKacheln = new Map();
-    const regalChips = new Map();
-    let regalInhalt = null;
-    let regalRaster = null;
-    let regalWie = null;
-    let regalLeer = null;
-    let regalSchliesst = false;
-
-    const zahl = (wert) => Number(wert) || 0;
-    function istNeu(spiel, jetzt = Date.now()) {
-      const seit = SEIT[spiel] ? new Date(`${SEIT[spiel]}T00:00:00`).getTime() : NaN;
-      return Number.isFinite(seit) && jetzt - seit < NEU_TAGE * 24 * 60 * 60 * 1000;
-    }
-
-    // Wo ich in einem Spiel stehe: mein Eintrag, wer vorne liegt, wer direkt
-    // vor mir steht (der Nächste mit mehr Punkten – wer gleich viel hat,
-    // teilt meinen Platz) und wie viel bis dorthin fehlt.
-    function regalStand(spiel) {
-      const liste = listen.get(spiel) || [];
-      const ich = liste.find((e) => e.eigen) || null;
-      let vor = null;
-      if (ich && ich.platz > 1) {
-        for (let i = liste.indexOf(ich) - 1; i >= 0; i -= 1) {
-          if (zahl(liste[i].punkte) > zahl(ich.punkte)) { vor = liste[i]; break; }
-        }
-      }
-      const fehlt = vor ? zahl(vor.punkte) - zahl(ich.punkte) : 0;
-      return {
-        oben: liste[0] || null,
-        ich,
-        vor,
-        fehlt,
-        knapp: Boolean(vor) && fehlt <= Math.max(1, zahl(vor.punkte) * KNAPP_ANTEIL),
-      };
-    }
-
-    // Die Spiele eines Filters, in der Reihenfolge, in der sie dastehen. Die
-    // Filter, die nach den eigenen Plätzen fragen, brauchen die Listen: null,
-    // solange sie nicht da sind.
-    function regalAuswahl(filter) {
-      const vorher = (a, b) => reihenfolge.indexOf(a) - reihenfolge.indexOf(b);
-      if (filter === "neu") {
-        const jetzt = Date.now();
-        return reihenfolge.filter((s) => istNeu(s, jetzt))
-          .sort((a, b) => String(SEIT[b]).localeCompare(String(SEIT[a])) || vorher(a, b));
-      }
-      if (filter === "alle") return reihenfolge;
-      if (!geladen) return null;
-      const stand = new Map(reihenfolge.map((s) => [s, regalStand(s)]));
-      if (filter === "nie") return reihenfolge.filter((s) => !stand.get(s).ich);
-      if (filter === "vorne") return reihenfolge.filter((s) => stand.get(s).ich?.platz === 1);
-      if (filter === "knapp") {
-        const anteil = (s) => stand.get(s).fehlt / Math.max(1, zahl(stand.get(s).vor.punkte));
-        return reihenfolge.filter((s) => stand.get(s).knapp).sort((a, b) => anteil(a) - anteil(b) || vorher(a, b));
-      }
-      return reihenfolge;
-    }
-
-    // Was dasteht, wenn ein Filter nichts findet.
-    function regalLeerSatz(filter) {
-      const mitName = Boolean(name());
-      if (filter === "neu") return "Gerade ist kein Spiel neu.";
-      if (filter === "nie") return "Du hast schon jedes Spiel gespielt. Stark!";
-      if (filter === "vorne") {
-        return mitName ? "Noch nirgends vorne. Such dir ein Spiel aus und hol dir den Rekord."
-          : "Spiel eine Runde mit deinem Namen – dann steht hier, wo du vorne bist.";
-      }
-      if (filter === "knapp") {
-        return mitName ? "Gerade bist du nirgends knapp hinter jemandem."
-          : "Spiel eine Runde mit deinem Namen – dann steht hier, wo du knapp dran bist.";
-      }
-      return "";
-    }
-
-    // Eine Kachel im Regal: oben das Bild – darauf «Neu» und der eigene
-    // Platz –, darunter der Name und wer den Rekord hält.
-    function regalKachel(spiel) {
-      const k = el("button", "ar-regal-kachel");
-      k.type = "button";
-      k.dataset.spiel = spiel;
-      const f = farbe(spiel);
-      k.style.setProperty("--mini-farbe", f.hell);
-      k.style.setProperty("--mini-farbe-dunkel", f.dunkel);
-      const rahmen = el("span", "ar-regal-bild");
-      const bild = el("img", "ar-regal-foto");
-      bild.alt = "";
-      bild.loading = "lazy";
-      bild.decoding = "async";
-      bild.draggable = false;
-      bild.src = bildPfad(spiel, "klein");
-      bild.addEventListener("error", () => k.classList.add("ohne-bild"), { once: true });
-      const neu = el("span", "ar-regal-neu", "Neu");
-      const platz = el("span", "ar-regal-platz");
-      rahmen.append(bild, neu, platz);
-      const text = el("span", "ar-regal-text");
-      const rekord = el("span", "ar-regal-rekord");
-      const ziel = el("span", "ar-regal-ziel");
-      text.append(el("span", "ar-regal-name", titel(spiel)), rekord, ziel);
-      k.append(rahmen, text);
-      // Wo das Bild stand, bevor das Regal zugeht – von dort fliegt es.
-      k.addEventListener("click", () => {
-        const ab = bild.getBoundingClientRect();
-        regalZu({ sofort: true });
-        waehle(spiel, { von: bild, ab, selbst: true });
-      });
-      return { k, neu, platz, rekord, ziel };
-    }
-
-    function regalKachelZeigen(t, spiel, { oben, ich, vor, fehlt }) {
-      t.k.classList.toggle("ist-aktiv", spiel === aktuell);
-      t.k.setAttribute("aria-current", spiel === aktuell ? "true" : "false");
-      const neu = istNeu(spiel);
-      t.neu.hidden = !neu;
-      // Der Rekord: die Krone, wer ihn hält, und die Zahl.
-      t.rekord.innerHTML = "";
-      t.rekord.hidden = ladefehler;
-      t.rekord.classList.toggle("ist-frei", geladen && !oben);
-      t.rekord.append(mitIcon("span", "ar-regal-krone", "krone"));
-      if (!geladen) t.rekord.append(el("span", "ar-regal-wer", "…"));
-      else if (!oben) t.rekord.append(el("span", "ar-regal-wer", "Rekord frei"));
-      else t.rekord.append(el("span", "ar-regal-wer", oben.name), el("span", "ar-regal-wert", String(oben.punkte)));
-      // Der eigene Platz, oben rechts auf dem Bild – die ersten drei golden,
-      // silbern, bronzen.
-      t.platz.hidden = !ich;
-      t.platz.textContent = ich ? `Du ${ich.platz}.` : "";
-      t.platz.classList.remove("ist-platz-1", "ist-platz-2", "ist-platz-3");
-      if (ich && [1, 2, 3].includes(ich.platz)) t.platz.classList.add(`ist-platz-${ich.platz}`);
-      // Nur unter «Knapp dran»: wie viel bis zum Platz davor fehlt.
-      const ziel = regalFilter === "knapp" && vor ? `Noch ${mitEinheit(fehlt, spiel)} bis Platz ${vor.platz}` : "";
-      t.ziel.textContent = ziel;
-      t.ziel.hidden = !ziel;
-      const teile = [titel(spiel)];
-      if (neu) teile.push("neu");
-      if (geladen && oben) teile.push(`Rekord: ${oben.name} mit ${mitEinheit(zahl(oben.punkte), spiel)}`);
-      else if (geladen) teile.push("Rekord frei");
-      if (ich) teile.push(`du bist auf Platz ${ich.platz}`);
-      if (ziel) teile.push(ziel);
-      t.k.setAttribute("aria-label", teile.join(" – "));
-    }
-
-    // Das Regal neu zeichnen: die Filter mit ihrer Zahl, die Spiele, die
-    // dazugehören, in ihrer Reihenfolge. oben: wieder an den Anfang; neu: die
-    // Kacheln treten auf (nach einem Wechsel des Filters).
-    function regalZeichnen({ oben = false, neu = false } = {}) {
-      if (!regalFenster || signal.aborted) return;
-      REGAL_FILTER.forEach((f) => {
-        const { chip, anzahl } = regalChips.get(f.id);
-        const an = f.id === regalFilter;
-        chip.classList.toggle("ist-an", an);
-        chip.setAttribute("aria-pressed", String(an));
-        const liste = regalAuswahl(f.id);
-        anzahl.textContent = liste ? String(liste.length) : "";
-        anzahl.hidden = !liste;
-      });
-      const filter = REGAL_FILTER.find((f) => f.id === regalFilter);
-      regalWie.textContent = filter?.wie || "";
-      regalWie.hidden = !filter?.wie;
-
-      const gezeigt = regalAuswahl(regalFilter) || [];
-      const da = new Set(gezeigt);
-      // Nur umstellen, wenn sich die Reihenfolge ändert: Eine Kachel, die
-      // verschoben wird, verliert den Fokus.
-      const steht = [...regalRaster.children].map((k) => k.dataset.spiel).filter((s) => da.has(s));
-      if (steht.join() !== gezeigt.join()) gezeigt.forEach((s) => regalRaster.append(regalKacheln.get(s).k));
-      gezeigt.forEach((s, i) => regalKacheln.get(s).k.style.setProperty("--ar-i", String(i)));
-      regalKacheln.forEach((t, s) => {
-        t.k.hidden = !da.has(s);
-        regalKachelZeigen(t, s, regalStand(s));
-      });
-
-      let leer = "";
-      if (!regalAuswahl(regalFilter)) {
-        leer = ladefehler ? "Die Ranglisten sind gerade nicht zu haben. Probier es später noch einmal." : "Wird geladen...";
-      } else if (!gezeigt.length) {
-        leer = regalLeerSatz(regalFilter);
-      }
-      regalLeer.textContent = leer;
-      regalLeer.hidden = !leer;
-      if (neu && !ruhigHier()) {
-        regalRaster.classList.remove("ist-neu");
-        void regalRaster.offsetWidth;
-        regalRaster.classList.add("ist-neu");
-      }
-      if (oben) regalInhalt.scrollTop = 0;
-    }
-
-    function regalFiltern(filter) {
-      regalFilter = filter;
-      try { sessionStorage.setItem(REGAL_KEY, filter); } catch { /* privates Fenster */ }
-      regalZeichnen({ oben: true, neu: true });
-    }
-
-    function regalBauen() {
-      if (regalFenster) return regalFenster;
-      const dlg = el("dialog", "ar-regal");
-      dlg.setAttribute("aria-label", "Alle Spiele");
-      const blatt = el("div", "ar-regal-blatt");
-      const kopf = el("div", "ar-regal-kopf");
-      // Oben der Griff, der Titel und Schliessen – hier lässt sich das Blatt
-      // nach unten wegziehen.
-      const oben = el("div", "ar-regal-oben");
-      const griff = el("span", "ar-regal-griff");
-      griff.setAttribute("aria-hidden", "true");
-      const ueberschrift = el("h2", "ar-regal-titel", "Alle Spiele ");
-      ueberschrift.append(el("span", "ar-regal-zahl", String(reihenfolge.length)));
-      const zu = rundKnopf("ar-regal-zu", "zu", "Schliessen");
-      zu.addEventListener("click", () => regalZu());
-      oben.append(griff, ueberschrift, zu);
-      // Die Filter: je ein Tipp, und daneben, wie viele Spiele es sind.
-      const filter = el("div", "ar-regal-filter");
-      filter.setAttribute("role", "group");
-      filter.setAttribute("aria-label", "Filter");
-      REGAL_FILTER.forEach((f) => {
-        const chip = el("button", "ar-regal-chip");
-        chip.type = "button";
-        chip.dataset.filter = f.id;
-        const anzahl = el("span", "ar-regal-chip-zahl");
-        chip.append(el("span", "ar-regal-chip-wort", f.wort), anzahl);
-        chip.addEventListener("click", () => regalFiltern(f.id));
-        regalChips.set(f.id, { chip, anzahl });
-        filter.append(chip);
-      });
-      regalWie = el("p", "ar-regal-wie");
-      kopf.append(oben, filter, regalWie);
-      regalInhalt = el("div", "ar-regal-inhalt");
-      regalLeer = el("p", "ar-regal-leer");
-      regalRaster = el("div", "ar-regal-raster");
-      reihenfolge.forEach((spiel) => {
-        const t = regalKachel(spiel);
-        regalKacheln.set(spiel, t);
-        regalRaster.append(t.k);
-      });
-      regalInhalt.append(regalLeer, regalRaster);
-      blatt.append(kopf, regalInhalt);
-      dlg.append(blatt);
-
-      // Ein Tipp daneben (auf den Schleier) und Escape schliessen – mit dem
-      // Blatt, das hinuntergleitet.
-      dlg.addEventListener("click", (e) => { if (e.target === dlg) regalZu(); });
-      dlg.addEventListener("cancel", (e) => { e.preventDefault(); regalZu(); });
-      dlg.addEventListener("close", () => {
-        regalSchliesst = false;
-        dlg.getAnimations?.().forEach((a) => a.cancel());
-        dlg.style.transform = "";
-        window.ArcadeKlang?.ton?.("fenster", { laut: 0.7 });
-      });
-      // Am Griff nach unten ziehen: Das Blatt folgt dem Finger; weit genug
-      // oder schnell genug, und es geht zu – sonst gleitet es zurück.
-      let zug = null;
-      oben.addEventListener("pointerdown", (e) => {
-        if ((e.pointerType === "mouse" && e.button !== 0) || e.target.closest?.("button")) return;
-        zug = { y: e.clientY, id: e.pointerId, zeit: performance.now() };
-        try { oben.setPointerCapture(e.pointerId); } catch { /* egal */ }
-      });
-      oben.addEventListener("pointermove", (e) => {
-        if (!zug || e.pointerId !== zug.id) return;
-        const dy = Math.max(0, e.clientY - zug.y);
-        dlg.style.transform = dy ? `translateY(${dy}px)` : "";
-      });
-      const loslassen = (e, abgebrochen) => {
-        if (!zug || e.pointerId !== zug.id) return;
-        const dy = Math.max(0, e.clientY - zug.y);
-        const tempo = dy / Math.max(1, performance.now() - zug.zeit);
-        zug = null;
-        if (!abgebrochen && (dy > 90 || (dy > 24 && tempo > 0.6))) { regalZu(); return; }
-        if (dy && dlg.animate && !ruhigHier()) {
-          dlg.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
-        }
-        dlg.style.transform = "";
-      };
-      oben.addEventListener("pointerup", (e) => loslassen(e, false));
-      oben.addEventListener("pointercancel", (e) => loslassen(e, true));
-
-      if (!dlg.showModal) {
-        // Ohne <dialog>: offen hinlegen, Escape schliesst.
-        dlg.showModal = () => dlg.setAttribute("open", "");
-        dlg.close = () => { dlg.removeAttribute("open"); dlg.dispatchEvent(new Event("close")); };
-        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && dlg.hasAttribute("open")) regalZu(); }, { signal });
-      }
-      document.body.append(dlg);
-      regalFenster = dlg;
-      return dlg;
-    }
-
-    // Auf: Wer ins Regal schaut, sucht selbst – die Uhr steht still.
-    function regalAuf() {
-      if (signal.aborted) return;
-      selbstGewaehlt = true;
-      uhr.stopp();
-      const dlg = regalBauen();
-      if (dlg.open || dlg.hasAttribute("open")) return;
-      regalSchliesst = false;
-      dlg.style.transform = "";
-      regalZeichnen({ oben: true });
-      dlg.showModal();
-      window.ArcadeKlang?.ton?.("fenster");
-    }
-
-    // Zu: das Blatt gleitet hinunter – oder, wenn ein Spiel gewählt ist,
-    // sofort, damit sein Bild über der Seite fliegen kann.
-    function regalZu({ sofort = false } = {}) {
-      const dlg = regalFenster;
-      if (!dlg || !(dlg.open || dlg.hasAttribute("open"))) return;
-      if (sofort || ruhigHier() || !dlg.animate) { dlg.close(); return; }
-      if (regalSchliesst) return;
-      regalSchliesst = true;
-      const von = dlg.style.transform || "translateY(0)";
-      const zu = () => { if (dlg.open || dlg.hasAttribute("open")) dlg.close(); };
-      dlg.animate([{ transform: von }, { transform: "translateY(100%)" }], { duration: 240, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" })
-        .finished.then(zu, zu);
-    }
+    // --- Das Regal: alle Spiele auf einen Blick (regalBlatt) --------------------
+    const regalTeil = regalKnopf ? regalBlatt({
+      signal,
+      reihenfolge,
+      aktuell: () => aktuell,
+      // Wer ins Regal schaut, sucht selbst – die Uhr steht still.
+      beiAuf: () => { selbstGewaehlt = true; uhr.stopp(); },
+      // Sein Bild fliegt auf die Bühne.
+      beiWahl: (spiel, { von, ab }) => waehle(spiel, { von, ab, selbst: true }),
+    }) : null;
+    const regalAuf = () => regalTeil?.auf();
 
     if (regalKnopf) {
       regalKnopf.addEventListener("click", regalAuf);
@@ -4224,7 +4273,6 @@
     signal.addEventListener("abort", () => {
       uhr.stopp();
       groesse?.disconnect();
-      regalFenster?.remove();
       if (FILME) ebenen.forEach((v) => { v.pause(); v.removeAttribute("src"); v.load(); });
     });
 
@@ -4255,7 +4303,7 @@
         if (neu) listen = neu;
         rangKnopf();
         offeneFenster.forEach((z) => z());
-        regalZeichnen();
+        regalTeil?.daten({ listen, geladen, ladefehler });
         markenZeigen();
       },
       neu() {
@@ -4264,14 +4312,25 @@
         rangKnopf();
         markenZeigen();
       },
+      // Ob ein Spiel in der Zeile steht.
+      hat(spiel) { return !signal.aborted && reihenfolge.includes(spiel); },
       // Ein Spiel auf die Bühne holen, ohne dass jemand getippt hat (der
-      // Wochencup: das erste, das man noch nicht gespielt hat).
-      zeige(spiel) {
+      // Wochencup: das erste, das man noch nicht gespielt hat) – oder aus
+      // dem Regal über dem Wochencup (startRegal): Dann fliegt sein Bild von
+      // dort (von, ab) herauf, und die Bühne kommt zuerst ins Bild – das
+      // Regal geht unten auf der Seite auf.
+      zeige(spiel, { von = null, ab = null } = {}) {
         if (signal.aborted || !reihenfolge.includes(spiel)) return;
+        if (von) {
+          const r = filme.getBoundingClientRect();
+          if (r.top < 0 || r.bottom > window.innerHeight) filme.scrollIntoView({ block: "center" });
+          waehle(spiel, { von, ab, selbst: true });
+          return;
+        }
         waehle(spiel);
       },
       // Das Regal öffnen (die Startseite mit ?alle=regal).
-      regal() { if (regalKnopf) regalAuf(); },
+      regal() { regalAuf(); },
       // Wer gerade spielt: Map Spiel → [{ name, link, punkte, pause }]. Die
       // offenen Ranglisten zeichnen sich nur neu, wenn sich ändert, WER
       // spielt – nicht bei jedem Punkt.
@@ -4449,9 +4508,10 @@
   /*
    * Welche Startseite: der Wochencup (turnier.js, wochencupStart) – oder
    * alle Spiele, so wie die Startseite bis Dezember 2026 war. Alle Spiele
-   * gibt es unter /?alle (unten auf dem Wochencup «Alle … Spiele»; mit
-   * ?alle=regal steht gleich das Regal offen), und immer dann, wenn gerade
-   * kein Wochencup läuft. Wer aus einem Spiel zurückkommt, das er unter
+   * gibt es unter /?alle (mit ?alle=regal steht gleich das Regal offen),
+   * und immer dann, wenn gerade kein Wochencup läuft. Unten auf dem
+   * Wochencup öffnet «Alle … Spiele» das Regal gleich über ihm (startRegal)
+   * – nur in einem neuen Tab führt der Link hierher. Wer aus einem Spiel zurückkommt, das er unter
    * «Alle Spiele» gewählt hat, landet wieder dort (die Sitzung merkt sich,
    * wo er war).
    */
@@ -4532,6 +4592,59 @@
     });
   }
 
+  // Die Spiele in der Reihenfolge der Startseite: nach Tier, wie der Admin
+  // sie eingeteilt hat – Favoriten zuerst.
+  async function spieleReihe(offen) {
+    let einteilung = null;
+    try { einteilung = await cloud()?.tiers?.(); } catch { einteilung = null; }
+    const reihenfolge = TIERS.flatMap((tier) => offen.filter((s) => tierVon(s, einteilung) === tier));
+    return { reihenfolge, favoriten: reihenfolge.filter((s) => tierVon(s, einteilung) === 1) };
+  }
+
+  /*
+   * «Alle … Spiele» unten auf dem Wochencup: das Regal (regalBlatt) gleich
+   * über der Startseite – kein Wechsel auf die Seite mit allen Spielen. Wer
+   * es schliesst, ist wieder auf dem Wochencup.
+   *
+   * Ein Spiel des Wochencups kommt auf dessen Bühne (buehne: hat, zeige) –
+   * dort zählt die Runde für die Woche. Jedes andere startet gleich.
+   *
+   * Gebaut wird es beim ersten Öffnen. Die Ranglisten liest es wie der
+   * Pokal (ruhmesFenster) – meist aus dem Zwischenspeicher. Wahr, wenn es
+   * offen ist; sonst (es gibt keine Spiele, die Liste kam nicht) führt die
+   * Seite zur Seite mit allen Spielen.
+   */
+  function startRegal(signal) {
+    let bereit = null;
+    let buehne = null;
+    const hat = (spiel) => Boolean(buehne?.hat?.(spiel));
+    return async ({ buehne: neu = null } = {}) => {
+      if (neu) buehne = neu;
+      if (!bereit) {
+        bereit = (async () => {
+          const offen = await offeneSpiele();
+          const { reihenfolge } = await spieleReihe(offen);
+          if (signal.aborted || !reihenfolge.length) return null;
+          const teil = regalBlatt({
+            signal,
+            reihenfolge,
+            weg: (spiel) => (hat(spiel) ? "" : spielLink(spiel)),
+            beiWahl: (spiel, wie) => buehne?.zeige?.(spiel, wie),
+          });
+          return { teil, offen };
+        })().catch(() => null);
+      }
+      const da = await bereit;
+      if (!da) { bereit = null; return false; }
+      if (signal.aborted) return false;
+      da.teil.auf();
+      alleErgebnisse(da.offen).then((ergebnisse) => {
+        da.teil.daten({ listen: new Map(da.offen.map((s) => [s, rangliste(ergebnisse.filter((e) => e.game === s))])), geladen: true });
+      }, () => da.teil.daten({ ladefehler: true }));
+      return true;
+    };
+  }
+
   async function baueUebersicht(wirt, { spiel: gewuenscht = "", alle = alleGewaehlt() } = {}) {
     abbauUebersicht?.abort();
     const ende = new AbortController();
@@ -4554,6 +4667,7 @@
       const da = await T.wochencupStart(wirt, {
         alle: anzahl ? `Alle ${anzahl} Spiele` : "Alle Spiele",
         kopf: startKopf,
+        regal: startRegal(signal),
       });
       if (da) { merkeAnsicht("woche"); return; }
       if (signal.aborted) return;
@@ -4592,11 +4706,8 @@
 
     // Die Reihenfolge: nach Tier, wie der Admin sie eingeteilt hat –
     // Favoriten zuerst.
-    let einteilung = null;
-    try { einteilung = await cloud()?.tiers?.(); } catch { einteilung = null; }
+    const { reihenfolge, favoriten } = await spieleReihe(offen);
     if (signal.aborted) return;
-    const reihenfolge = TIERS.flatMap((tier) => offen.filter((s) => tierVon(s, einteilung) === tier));
-    const favoriten = reihenfolge.filter((s) => tierVon(s, einteilung) === 1);
 
     // Laufende Turniere stehen vorne in der Zeile (turnier.js füllt den Platz),
     // davor die Spiele zu zweit, die der Admin für die Hall of Fame angehakt
