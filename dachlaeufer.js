@@ -28,8 +28,9 @@
  * später drückt und etwas kürzer oder länger hält (luftBei).
  *
  * Drücken und Loslassen gelten zu ihrer Zeit, nicht erst im nächsten Bild
- * (vorholen), und wer kurz vor dem Aufsetzen drückt, springt gleich weiter
- * (PUFFER).
+ * (vorholen), und wer kurz vor dem Aufsetzen drückt, springt im selben
+ * Augenblick weiter, ohne Landung (PUFFER, absprung) – die Zeit am Finger
+ * vor dem Aufsetzen zählt dabei zur Haltezeit.
  *
  * Das Bild: Der Himmel wandert mit der Strecke von der goldenen Stunde über
  * das Abendrot in die blaue Stunde und in die Nacht. Himmel, Sonne, Wolken,
@@ -163,9 +164,14 @@
     // Der Läufer: wo er ist, ob er auf einem Dach steht (und auf welchem),
     // wie lange der Sprung schon trägt, von welchem Dach er absprang (ab)
     // und welches als nächstes unter oder vor ihm liegt (vorn).
-    lf: { x: 0, y: START_HOCH, vy: 0, boden: true, dach: 0, halt: 0, traegt: false, gesprungen: false, ab: 0, vorn: 0, lauf: 0 },
+    lf: { x: 0, y: START_HOCH, vy: 0, boden: true, dach: 0, halt: 0, traegt: false, gesprungen: false, ab: 0, vorn: 0, lauf: 0, vorher: 0, bisFest: null, landUhr: -1 },
     gedrueckt: false,
     puffer: 0,
+    // Die Uhr der Rechnung (physik) und wann zuletzt gedrückt und
+    // losgelassen wurde – für die Haltezeit eines Drucks vor dem Aufsetzen.
+    uhr: 0,
+    druckUhr: 0,
+    losUhr: 0,
     daecher: [],
     sturz: null,
     teile: [],
@@ -1452,7 +1458,19 @@
     kids()?.vibrate?.(10);
   }
 
-  function absprung() {
+  /*
+   * Der Absprung. durch: Er setzt eben auf, und der Druck kam schon kurz
+   * davor (PUFFER) – dann gibt es keine Landung: Er federt im selben
+   * Augenblick wieder ab, ohne einzuknicken, ohne Landestaub und -klang.
+   *
+   * Die Haltezeit zählt ab dem Druck, nicht ab dem Absprung: Wer vor dem
+   * Aufsetzen drückt, dem zählt die Zeit am Finger davor mit (vorher). Liegt
+   * der Finger noch, steigt er bis HALT_MAX; hat er schon losgelassen,
+   * steigt er so lange, wie der Finger lag (bisFest) – nie kürzer als
+   * HALT_MIN, nie länger als HALT_MAX. Wer auf dem Dach drückt, für den ist
+   * alles wie vorher.
+   */
+  function absprung(durch = false) {
     const k = state.lf;
     const r = state.daecher[k.dach];
     const knapp = state.phase === "spiel" && r.x1 - k.x <= KNAPP;
@@ -1463,30 +1481,46 @@
     k.gesprungen = true;
     k.ab = k.dach;
     k.vorn = k.dach;
+    k.vorher = durch ? Math.max(0, (state.gedrueckt ? state.uhr : state.losUhr) - state.druckUhr) : 0;
+    k.bisFest = state.gedrueckt ? null : clamp(k.vorher, HALT_MIN, HALT_MAX);
     state.puffer = 0;
     state.spruenge += 1;
     klang()?.ton?.("dachlaeufer.sprung", { hoehe: 0.94 + Math.min(8, state.reihe) * 0.03 });
-    teile("staub", k.x - 2, k.y + 1, 4, 0.7);
+    // Wer gleich nach dem Aufsetzen drückt, knickt nicht erst ein.
+    if (durch || state.uhr - k.landUhr < 0.06) state.stauch = 0;
+    teile("staub", k.x - 2, k.y + 1, durch ? 3 : 4, durch ? 0.55 : 0.7);
     if (knapp) perfekt("Kante!"); else state.reihe = 0;
+  }
+
+  // Wie lange der Sprung gerade trägt (luftSchritt, bis).
+  function haltBis(k) {
+    if (state.gedrueckt) return HALT_MAX;
+    if (k.bisFest != null) return k.bisFest;
+    return Math.max(HALT_MIN, k.halt);
   }
 
   function landen(nr) {
     const k = state.lf;
     const r = state.daecher[nr];
     const neu = nr !== k.dach;
+    // Ein Druck kurz vor dem Aufsetzen: Er springt im selben Augenblick
+    // weiter – ohne Landung.
+    const durch = state.puffer > 0 && state.phase === "spiel";
     k.boden = true;
     k.traegt = false;
     k.dach = nr;
     k.y = r.top;
     k.vy = 0;
-    state.stauch = 1;
+    k.landUhr = state.uhr;
     planBis(k.x + 2400);
-    klang()?.ton?.("dachlaeufer.landung");
-    teile("staub", k.x, k.y + 1, 5, 0.8);
+    if (!durch) {
+      state.stauch = 1;
+      klang()?.ton?.("dachlaeufer.landung");
+      teile("staub", k.x, k.y + 1, 5, 0.8);
+    }
     // Gleich hinter der Kante aufgesetzt: knapp – und gut.
     if (state.phase === "spiel" && neu && k.gesprungen && k.x - r.x0 <= KNAPP) perfekt("Knapp!");
-    // Ein Druck kurz vor dem Aufsetzen gilt jetzt.
-    if (state.puffer > 0 && state.phase === "spiel") absprung();
+    if (durch) absprung(true);
   }
 
   function sturz(warum, nurBild = false, wand = false) {
@@ -1527,6 +1561,7 @@
     const h = dt / n;
     for (let i = 0; i < n; i += 1) {
       if (state.schritt === "sturz") return;
+      state.uhr += h;
       if (state.puffer > 0) state.puffer -= h;
       if (k.boden) {
         const weg = tempoBei(k.x) * h;
@@ -1544,7 +1579,7 @@
       } else {
         const xa = k.x;
         const ya = k.y;
-        luftSchritt(k, h, state.gedrueckt ? HALT_MAX : Math.max(HALT_MIN, k.halt));
+        luftSchritt(k, h, haltBis(k));
         while (d[k.vorn].x1 < xa) k.vorn += 1;
         const r = d[k.vorn];
         const warum = !k.gesprungen ? "luecke" : k.vorn - k.ab >= 2 ? "weit" : "kurz";
@@ -1596,6 +1631,7 @@
     if (state.phase !== "spiel" || state.schritt === "sturz") return;
     vorholen(jetzt);
     if (state.schritt === "sturz") return;
+    state.druckUhr = state.uhr;
     if (state.lf.boden) absprung(); else state.puffer = PUFFER;
   }
 
@@ -1603,6 +1639,11 @@
     if (!state.gedrueckt) return;
     if (state.phase === "spiel" && state.schritt !== "sturz") vorholen(jetzt);
     state.gedrueckt = false;
+    state.losUhr = state.uhr;
+    // Losgelassen, während der Sprung noch trägt: Er trägt so lange, wie der
+    // Finger lag – die Zeit vor dem Aufsetzen eingerechnet.
+    const k = state.lf;
+    if (!k.boden && k.traegt && k.bisFest == null) k.bisFest = clamp(k.vorher + k.halt, HALT_MIN, HALT_MAX);
   }
 
   // ---------------------------------------------------------------------------
@@ -1618,7 +1659,7 @@
 
   // Was das Zuschauen von Bild zu Bild weiss: ob schon ein Ort da war und
   // seit wann die Figur stillsteht.
-  const schau = { erst: true, ort: "", still: 0, wie: 1 };
+  const schau = { erst: true, ort: "", still: 0, wie: 1, landZeit: -1 };
 
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
@@ -1629,6 +1670,7 @@
     schau.ort = "";
     schau.still = 0;
     schau.wie = 1;
+    schau.landZeit = -1;
     shell.setPhase("play");
     zuschauer.los();
     klangAn();
@@ -1699,17 +1741,24 @@
       } else {
         // Gelandet: aus der Luft auf ein Dach – oder, wer kurz vor dem
         // Aufsetzen drückt, ist im nächsten Bild schon wieder im Sprung.
+        // Ging es im selben Augenblick wieder in die Luft (ohne eine Probe am
+        // Boden), war es ein Druck vor dem Aufsetzen: keine Landung, wie im
+        // Spiel (absprung, durch). Und wer gleich nach dem Aufsetzen
+        // absprang, knickt nicht weiter ein.
         const gelandet = !erst && ((!vorher && k.boden) || (vorherWie === 3 && wie === 2));
         const springt = !erst && wie === 2 && (vorher || gelandet);
-        if (gelandet) {
+        const durch = gelandet && springt;
+        if (gelandet && !durch) {
           state.stauch = 1;
+          schau.landZeit = state.zeit;
           klang()?.ton?.("dachlaeufer.landung");
           teile("staub", k.x, k.boden ? k.y + 1 : state.daecher[k.vorn].top + 1, 5, 0.8);
         }
         if (springt) {
           state.spruenge += 1;
+          if (durch || state.zeit - schau.landZeit < 0.09) state.stauch = 0;
           klang()?.ton?.("dachlaeufer.sprung", { hoehe: 0.94 + Math.min(8, state.reihe) * 0.03 });
-          teile("staub", k.x - 2, k.y + 1, 4, 0.7);
+          teile("staub", k.x - 2, k.y + 1, durch ? 3 : 4, durch ? 0.55 : 0.7);
         }
         // «Kante!» beim Absprung, «Knapp!» beim Aufsetzen – wie oft, steht
         // in der Aufzeichnung. Ein Sprung ohne setzt die Reihe zurück.
@@ -1833,9 +1882,12 @@
     state.spruenge = 0;
     state.perfekte = 0;
     state.reihe = 0;
-    state.lf = { x: 0, y: START_HOCH, vy: 0, boden: true, dach: 0, halt: 0, traegt: false, gesprungen: false, ab: 0, vorn: 0, lauf: 0 };
+    state.lf = { x: 0, y: START_HOCH, vy: 0, boden: true, dach: 0, halt: 0, traegt: false, gesprungen: false, ab: 0, vorn: 0, lauf: 0, vorher: 0, bisFest: null, landUhr: -1 };
     state.gedrueckt = false;
     state.puffer = 0;
+    state.uhr = 0;
+    state.druckUhr = 0;
+    state.losUhr = 0;
     state.sturz = null;
     state.teile = [];
     state.schriften = [];

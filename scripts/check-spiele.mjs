@@ -12125,10 +12125,53 @@ try {
       neu();
       const kante = lauf(250, (r) => r.x1 - 4, (r) => { const b = st.daecher[r.nr + 1]; return K.haltFuer(st.lf.x, r.top, b.l, b.top); });
 
+      // 7. Kurz vor dem Aufsetzen gedrückt: keine Landung – er federt im
+      //    selben Rechenschritt wieder ab, ohne einzuknicken, und die Zeit am
+      //    Finger vor dem Aufsetzen zählt zur Haltezeit. a) gedrückt 0,08 s
+      //    vor dem Aufsetzen, nach 0,1 s Steigen losgelassen: Er steigt 0,18 s.
+      //    b) 0,1 s vor dem Aufsetzen gedrückt, 0,02 s davor losgelassen: Er
+      //    steigt 0,08 s (vorher nur HALT_MIN, 0,05 s).
+      const durch = (vor, los, nach) => {
+        neu();
+        // Nach dem Weg bis zum dritten Sprung, dann im Fall auf das Aufsetzen warten.
+        let soll = 0;
+        let n = 0;
+        for (; n < 400000 && st.schritt !== "sturz"; n += 1) {
+          const k = st.lf;
+          const r = st.daecher[k.dach];
+          if (st.spruenge >= 3 && !k.boden && !k.traegt && k.vy < 0) break;
+          if (k.boden && !st.gedrueckt && k.x >= r.t) { K.druecken(); soll = r.halt; }
+          if (st.gedrueckt && (k.boden || !k.traegt || k.halt >= soll - 1e-9)) K.loslassen();
+          K.takt(1 / 240);
+        }
+        const bisLandung = () => {
+          const k = st.lf;
+          const top = st.daecher[k.vorn].top;
+          return (k.vy + Math.sqrt(Math.max(0, k.vy * k.vy + 2 * K.G * (k.y - top)))) / K.G;
+        };
+        for (; n < 400000 && bisLandung() > vor; n += 1) K.takt(1 / 960);
+        const sprungVorher = st.spruenge;
+        K.druecken();
+        let landung = null;
+        for (; n < 400000 && st.schritt !== "sturz"; n += 1) {
+          if (los !== null && st.gedrueckt && st.spruenge === sprungVorher && bisLandung() <= los) K.loslassen();
+          K.takt(1 / 960);
+          if (st.spruenge > sprungVorher) { landung = { boden: st.lf.boden, stauch: st.stauch, vorher: +st.lf.vorher.toFixed(3) }; break; }
+        }
+        for (; n < 400000 && st.lf.traegt && st.schritt !== "sturz"; n += 1) {
+          if (st.gedrueckt && nach !== null && st.lf.halt >= nach) K.loslassen();
+          K.takt(1 / 960);
+        }
+        K.loslassen();
+        return { ...landung, halt: +st.lf.halt.toFixed(3), schritt: st.schritt };
+      };
+      const durchA = durch(0.08, null, 0.1);
+      const durchB = durch(0.1, 0.02, null);
+
       return {
         genau, daecher, enge, lueckeMin: Math.round(lueckeMin), lueckeMax: Math.round(lueckeMax), hoehen: hoehen.size,
         tuerme: { zahl: tuerme.zahl, zuFrueh: tuerme.zuFrueh, zuBreit: tuerme.zuBreit, breitMin: Math.round(tuerme.breitMin), breitMax: Math.round(tuerme.breitMax), mittel: Math.round(tuerme.summe / Math.max(1, tuerme.zahl)), engMittel: Math.round(tuerme.engSumme / Math.max(1, tuerme.engZahl)) },
-        frueh, spaet, nichts, zuKurz, kurzNr, zuLang, langNr, kante,
+        frueh, spaet, nichts, zuKurz, kurzNr, zuLang, langNr, kante, durchA, durchB,
         luft: [0, 100, 300, 2000].map((m) => Math.round(K.luftBei(m * K.METER) * 1000)),
         tempo: [0, 300, 5000].map((m) => Math.round(K.tempoBei(m * K.METER))),
         flug: [K.HALT_MIN, K.HALT_MAX].map((h) => Math.round((K.lande(0, 0, h, 0) / K.tempoBei(0)) * 100) / 100),
@@ -12136,6 +12179,9 @@ try {
     });
     pruefe(befund.genau.every((r) => r.schritt !== "sturz" && r.punkte >= 600 && r.perfekte === 0),
       `Dachläufer: Der Autopilot kommt nicht über jede Strecke, oder der Weg führt über die Kante – ${JSON.stringify(befund.genau)}`);
+    pruefe(befund.durchA.boden === false && befund.durchA.stauch === 0 && Math.abs(befund.durchA.vorher - 0.08) < 0.005 && Math.abs(befund.durchA.halt - 0.18) < 0.005
+      && befund.durchB.boden === false && befund.durchB.stauch === 0 && Math.abs(befund.durchB.halt - 0.08) < 0.005,
+      `Dachläufer: Ein Druck kurz vor dem Aufsetzen federt nicht ohne Landung ab, oder die Zeit am Finger davor zählt nicht zur Haltezeit: ${JSON.stringify({ a: befund.durchA, b: befund.durchB })}`);
     pruefe(befund.tuerme.zahl >= 6 && befund.tuerme.zuFrueh === 0 && befund.tuerme.zuBreit === 0 && befund.tuerme.breitMin >= 36 && befund.tuerme.breitMax <= 110 && befund.tuerme.mittel < 0.8 * befund.tuerme.engMittel,
       `Dachläufer: Die Türme stehen zu früh, fehlen oder sind nicht klar schmaler als die engen Dächer: ${JSON.stringify(befund.tuerme)}`);
     pruefe(befund.daecher >= 80 && befund.enge / befund.daecher > 0.25 && befund.enge / befund.daecher < 0.96 && befund.hoehen >= 20 && befund.lueckeMin >= 20 && befund.lueckeMax >= 150,
