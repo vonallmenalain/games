@@ -223,6 +223,125 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Der Wochencup
+  // ---------------------------------------------------------------------------
+  /*
+   * Jede Woche ein öffentliches Turnier, von Montag 0:00 bis Sonntag 23:59 –
+   * nach Schweizer Zeit, auch über Sommer- und Winterzeit hinweg, auf jedem
+   * Gerät gleich, wo immer es steht. Seine Kennung ist die Kalenderwoche nach
+   * ISO 8601: woche-2026-49. Angelegt wird es im Adminbereich (admin.js,
+   * «Wochencup»); die Startseite, /woche und die Turnierseite finden es über
+   * die Kennung, ohne erst zu suchen.
+   *
+   * Dieselbe Rechnung steht in 404.html (für /woche, scripts/seiten-bauen.mjs,
+   * weiterSeite) und in der Edge Function für die Vorschau
+   * (netlify/edge-functions/turnier-vorschau.js) – scripts/pruefen.mjs hält
+   * die drei zusammen.
+   */
+  const WOCHEN_ZONE = "Europe/Zurich";
+  const WOCHE_ID = /^woche-(\d{4})-(\d{2})$/;
+  // Das Bonusspiel (Adminbereich, nur wenn es eingeschaltet ist) beginnt
+  // von selbst am Freitag um 18 Uhr – ändern lässt es sich je Woche.
+  const BONUS_TAG = 4;      // Tage nach dem Montag: Freitag
+  const BONUS_STUNDE = 18;
+  let zonenFormat = null;
+  // Datum und Uhrzeit in Zürich, zu einem Zeitpunkt.
+  function zonenTeile(ms) {
+    zonenFormat = zonenFormat || new Intl.DateTimeFormat("en-GB", {
+      timeZone: WOCHEN_ZONE, year: "numeric", month: "numeric", day: "numeric",
+      hour: "numeric", minute: "numeric", hourCycle: "h23", weekday: "short",
+    });
+    const p = {};
+    zonenFormat.formatToParts(new Date(ms)).forEach(({ type, value }) => { p[type] = value; });
+    return {
+      j: Number(p.year), mo: Number(p.month), t: Number(p.day), h: Number(p.hour) % 24, mi: Number(p.minute),
+      wt: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday),
+    };
+  }
+  // Eine Uhrzeit in Zürich als Zeitpunkt. Zweimal nachgerechnet: An den
+  // Tagen der Umstellung liegt der Versatz davor und danach anders.
+  function zuerich(j, mo, t, h = 0, mi = 0) {
+    const gedacht = Date.UTC(j, mo - 1, t, h, mi);
+    const versatz = (ms) => {
+      const p = zonenTeile(ms);
+      return Date.UTC(p.j, p.mo - 1, p.t, p.h, p.mi) - ms;
+    };
+    const erst = gedacht - versatz(gedacht);
+    return gedacht - versatz(erst);
+  }
+  // Die Woche, in der ein Zeitpunkt liegt: Kennung, Kalenderwoche, Beginn
+  // (Montag 0:00) und Ende (der nächste Montag 0:00 – bis dahin läuft sie),
+  // dazu der Beginn des Bonusspiels und wie die Woche heisst.
+  function wocheVon(ms = Date.now()) {
+    const p = zonenTeile(ms);
+    const tag = Date.UTC(p.j, p.mo - 1, p.t);
+    const montag = tag - ((p.wt + 6) % 7) * TAG;
+    const datumBei = (plus) => {
+      const d = new Date(montag + plus * TAG);
+      return { j: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, t: d.getUTCDate() };
+    };
+    const donnerstag = new Date(montag + 3 * TAG);
+    const jahr = donnerstag.getUTCFullYear();
+    const kw = 1 + Math.floor((donnerstag.getTime() - Date.UTC(jahr, 0, 1)) / (7 * TAG));
+    const mo = datumBei(0);
+    const so = datumBei(6);
+    const naechster = datumBei(7);
+    const fr = datumBei(BONUS_TAG);
+    return {
+      id: `woche-${jahr}-${zwei(kw)}`,
+      jahr,
+      kw,
+      startMs: zuerich(mo.j, mo.mo, mo.t),
+      endeMs: zuerich(naechster.j, naechster.mo, naechster.t),
+      bonusMs: zuerich(fr.j, fr.mo, fr.t, BONUS_STUNDE),
+      kurz: `KW ${kw}`,
+      tage: `${mo.t}.${mo.mo}.–${so.t}.${so.mo}.`,
+    };
+  }
+  // Die Woche einer Kennung (woche-2026-49) – null, wenn es keine ist.
+  function wocheAus(id) {
+    const treffer = WOCHE_ID.exec(String(id || ""));
+    if (!treffer) return null;
+    const jahr = Number(treffer[1]);
+    const kw = Number(treffer[2]);
+    // Der 4. Januar liegt immer in der ersten Woche; von dort aus weiter.
+    const vierter = Date.UTC(jahr, 0, 4, 12);
+    const woche = wocheVon(vierter + (kw - 1) * 7 * TAG);
+    return woche.id === `woche-${jahr}-${zwei(kw)}` ? woche : null;
+  }
+  // Ein Zeitpunkt nach Schweizer Zeit, kurz: «Fr 18:00» – auf jedem Gerät
+  // gleich, wo immer es steht (das Bonusspiel des Wochencups).
+  function zuerichKurz(ms) {
+    const p = zonenTeile(ms);
+    return `${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][p.wt]} ${zwei(p.h)}:${zwei(p.mi)}`;
+  }
+  const istWoche = (t) => Boolean(t && (t.woche === true || WOCHE_ID.test(String(t.id || ""))));
+  // Das Bonusspiel einer Woche – und ob es schon offen ist.
+  const bonusVon = (t) => (t?.bonus && t.spiele?.includes(t.bonus.spiel) ? t.bonus : null);
+  const bonusZu = (t, spiel, jetzt = Date.now()) => {
+    const b = bonusVon(t);
+    return Boolean(b && b.spiel === spiel && jetzt < b.abMs);
+  };
+  /*
+   * Wohin der Weg zu einem Turnier führt: zu seiner Seite – beim Wochencup
+   * der laufenden Woche aber auf die Startseite, denn dort steht er. Nur wer
+   * über /woche kam (die Turnierseite der Woche, ohne Hall of Fame, ohne
+   * die anderen Spiele), kehrt dorthin zurück; das merkt sich die Sitzung.
+   */
+  const WOCHE_SEITE_KEY = "arcade.wochenseite";
+  // Die Startseite ist offen (auch die mit allen Spielen): ab jetzt führen
+  // die Wege wieder dorthin, nicht nach /woche.
+  function aufDerStartseite() {
+    try { sessionStorage.removeItem(WOCHE_SEITE_KEY); } catch { /* egal */ }
+  }
+  function heimLink(id) {
+    if (!WOCHE_ID.test(String(id || ""))) return seitenLink(id);
+    let ueberSeite = "";
+    try { ueberSeite = sessionStorage.getItem(WOCHE_SEITE_KEY) || ""; } catch { ueberSeite = ""; }
+    return id === wocheVon().id && ueberSeite !== id && !heim ? "/" : seitenLink(id);
+  }
+
+  // ---------------------------------------------------------------------------
   // Die Regeln in Worten
   // ---------------------------------------------------------------------------
   const titel = (spiel) => hs()?.titel?.(spiel) || spiel;
@@ -282,8 +401,11 @@
    *   prozent   In jedem Spiel bekommt der Beste 100, alle anderen ihren
    *             Anteil an seiner Zahl. Der höchste Schnitt gewinnt. Anders
    *             als bei den Plätzen zählt hier, wie knapp jemand dran war.
+   *   punkte    Wochenpunkte, die Wertung des Wochencups: wie prozent je
+   *             Spiel, aber zusammengezählt über alle Spiele – ein
+   *             ausgelassenes zählt 0. Die meisten Punkte gewinnen.
    *
-   * Gezählt wird nur, was jemand gespielt hat – wie in der Hall of Fame
+   * Bei platz und prozent zählt nur, was jemand gespielt hat – wie in der Hall of Fame
    * (mini-games.js, auswertung). Wer erst ein Spiel von dreien gespielt hat,
    * steht deshalb nicht hinter allen, die alle drei haben. Bis Oktober 2026
    * zählte ein ausgelassenes Spiel als Platz hinter dem Letzten (bei Prozent
@@ -334,6 +456,13 @@
     }
 
     const prozent = t.wertung === "prozent";
+    // Wochenpunkte (punkte): je Spiel wie bei Prozent – der Beste 100, die
+    // anderen ihren Anteil, auf ganze Punkte gerundet –, aber zusammengezählt
+    // über ALLE Spiele. Wer eines auslässt, hat dort 0. So lohnt sich jedes
+    // Spiel der Woche, und wer nur das eine spielt, das er am besten kann,
+    // steht nicht mehr vorne.
+    const summe = t.wertung === "punkte";
+    const hoch = prozent || summe;
     const alle = [...personen.values()].map((p) => {
       // Was gespielt ist, mit seinem Gewicht: ein Spiel 1, ein Multiplayer
       // so viel, wie er zählt.
@@ -341,12 +470,16 @@
         ...spiele.filter((spiel) => p.je[spiel]).map((spiel) => [p.je[spiel], 1]),
         ...live.filter((a) => p.abende[a.id]).map((a) => [p.abende[a.id], a.gewicht]),
       ];
-      const gewicht = teile.reduce((summe, [, g]) => summe + g, 0) || 1;
-      const schnitt = teile.reduce((summe, [je, g]) => summe + (prozent ? je.prozent : je.platz) * g, 0) / gewicht;
+      if (summe) {
+        const wert = teile.reduce((s, [je, g]) => s + Math.round(je.prozent) * g, 0);
+        return { ...p, gespielt: teile.length, wert, wertText: String(wert) };
+      }
+      const gewicht = teile.reduce((s, [, g]) => s + g, 0) || 1;
+      const schnitt = teile.reduce((s, [je, g]) => s + (prozent ? je.prozent : je.platz) * g, 0) / gewicht;
       const wert = prozent ? Math.round(schnitt) : Math.round(schnitt * 100) / 100;
       return { ...p, gespielt: teile.length, wert, wertText: String(wert).replace(".", ",") };
     });
-    alle.sort((a, b) => (prozent ? b.wert - a.wert : a.wert - b.wert)
+    alle.sort((a, b) => (hoch ? b.wert - a.wert : a.wert - b.wert)
       || b.gespielt - a.gespielt
       || a.name.localeCompare(b.name, "de"));
 
@@ -546,7 +679,7 @@
       const zeilen = da.map((t) => {
         const zeile = el("li");
         const link = el("a", "tn-meine-zeile");
-        link.href = seitenLink(t.id);
+        link.href = heimLink(t.id);
         const texte = el("span", "tn-meine-texte");
         texte.append(el("strong", "", t.name), el("span", "", statusText(t, jetzt)));
         const platz = el("span", "tn-meine-platz");
@@ -1042,15 +1175,49 @@
    * Kein Weg hinaus zu den anderen Spielen und der Hall of Fame: Ein Turnier
    * ist ein Raum für sich, gerade eines, das nur kennt, wer den Link hat.
    */
-  function turnierSeite(wirt) {
-    const id = ausDerAdresse("t");
-    const stand = { t: null, eintraege: [], abende: [], zeiger: null, geladenMs: 0, lage: "", spielen: [] };
+  /*
+   * start: Die Seite ist die Startseite (mini-games.js, baueUebersicht) und
+   * zeigt den Wochencup der laufenden Woche – mit dem, was nur die
+   * Startseite hat: dem Pokal (die Hall of Fame), den Turnieren, in denen
+   * man mitspielt, und dem Weg zu allen Spielen (start.kopf, start.alle).
+   * Ohne start ist es die Turnierseite – beim Wochencup /woche: dieselbe
+   * Seite, nur ohne das.
+   */
+  function turnierSeite(wirt, { id: gegeben = "", start = null } = {}) {
+    const id = gegeben || ausDerAdresse("t");
+    const stand = { t: null, eintraege: [], abende: [], zeiger: null, geladenMs: 0, lage: "", spielen: [], sieger: new Set() };
     const m = mini();
     const { signal } = new AbortController();
+    // Der Wochencup: an seiner Kennung zu erkennen, noch bevor er geladen ist.
+    const woche = wocheAus(id);
+    // Eine Turnier-App für eine Woche, die vorbei ist: weiter zur laufenden.
+    if (woche && heim === id && wocheVon().id !== id) {
+      window.location.replace(seitenLink(wocheVon().id));
+      return;
+    }
+    // Über /woche gekommen, nicht über die Startseite: Die Spiele führen
+    // hierher zurück (heimLink).
+    try {
+      if (woche && !start) sessionStorage.setItem(WOCHE_SEITE_KEY, id);
+      else if (start) sessionStorage.removeItem(WOCHE_SEITE_KEY);
+    } catch { /* dann eben zur Startseite */ }
 
     wirt.innerHTML = "";
     wirt.classList.add("ar-seite", "ist-turnier");
+    wirt.classList.toggle("ist-woche", Boolean(woche));
+    wirt.classList.toggle("ist-start", Boolean(start));
     document.body.classList.add("ar");
+    const wc = woche ? wochenKopf(woche) : null;
+    // Quer steht die Rangliste neben dem Bild: Ein Tipp darauf öffnet die
+    // ganze Wertung.
+    if (wc) {
+      const offen = () => { if (stand.t && wertung) gesamtZeigen(); };
+      wc.liste.setAttribute("role", "button");
+      wc.liste.tabIndex = 0;
+      wc.liste.title = "Ganze Wertung";
+      wc.liste.addEventListener("click", offen);
+      wc.liste.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); offen(); } });
+    }
 
     // Der Kopf: links Name und Stand des Turniers, rechts der Name, unter dem
     // hier gespielt wird. Ein neuer Name ist im Turnier ein neuer Mitspieler:
@@ -1077,7 +1244,16 @@
         logo = null;
       }
     };
-    const { kopf, rechts } = m.arcadeKopf({ signal, links: titelBlock, mitPokal: false, beiNamen: () => { if (stand.t) zeichne(); } });
+    // Beim Wochencup steht links das Logo (der Weg zur Startseite); Titel,
+    // Woche und Wertung stehen bei der Bühne (wochenKopf).
+    const { kopf, rechts, pokal } = m.arcadeKopf({
+      signal,
+      links: wc ? (m.marke?.() || titelBlock) : titelBlock,
+      mitPokal: Boolean(start),
+      mitTurnieren: Boolean(start),
+      beiNamen: () => { if (stand.t) zeichne(); },
+    });
+    start?.kopf?.({ kopf, rechts, pokal, signal });
     // Zwischen Name und Knöpfen: ein Multiplayer, der gerade läuft, und die
     // Gesamtwertung.
     const oben = el("div", "tn-oben");
@@ -1508,6 +1684,7 @@
       const vorne = Boolean(t.spitzeWartet) && alleinVorne(liste);
       const l = lage(t);
       if (t.nurLive) return { sperre: "Wird im Multiplayer gespielt" };
+      if (l === "laeuft" && bonusZu(t, spiel)) return { sperre: `Bonus ab ${zuerichKurz(bonusVon(t).abMs)}` };
       if (l === "laeuft" && vorne) return { sperre: "Du liegst vorne" };
       if (l === "laeuft" && uebrig > 0) return { link: spielLink(t.id, spiel) };
       if (l === "laeuft") return { sperre: "Alle Versuche gespielt" };
@@ -1527,8 +1704,8 @@
       wertung = gesamtwertung(t, mitPost(t.id, stand.eintraege), stand.abende);
       if (wertung.personen.some((p) => p.eigen)) merkeDabei(t.id);
 
-      document.title = `${t.name} · Turnier · arcade`;
-      zeigeLogo(t);
+      document.title = wc ? `Wochencup ${woche.kurz} · arcade` : `${t.name} · Turnier · arcade`;
+      if (!wc) zeigeLogo(t);
       ueberschrift.textContent = t.name;
       ueberschrift.title = t.name;
       zeigeStatus(jetzt);
@@ -1578,6 +1755,8 @@
         // der Zeile.
         zweiWirt = null;
         zweiKacheln.clear();
+        const anfang = m.arcadeStart(spiele);
+        startFest = anfang.ruhig;
         buehne = m.arcadeBuehne(wirt, {
           signal: buehneEnde.signal,
           reihenfolge: spiele,
@@ -1586,8 +1765,14 @@
           ansehbar: !t.ohneReplay,
           liveWirt: oben,
           liveVorne: false,
-          ...m.arcadeStart(spiele),
+          ...anfang,
+          // Der Wochencup: sein Kopf über dem Bild, alle Spiele in einer
+          // Reihe mit dem eigenen Stand darauf – und keine Uhr, die von
+          // selbst weiterblättert.
+          ...(wc ? { oberteil: wc.block, voll: true, kachelMarke: markeFuer, ruhig: true } : {}),
         });
+        // Unten auf der Startseite bleibt die Leiste mit den Turnieren unten.
+        if (unten) wirt.append(unten);
       }
       zweiZeigen();
       if (zwei.length) schauDuelle();
@@ -1595,6 +1780,114 @@
       buehne.neu();
       buehne.spielen(jeSpiel());
       spielenWer = JSON.stringify(stand.spielen.map((s) => [s.name, s.game]));
+      // Beim Wochencup steht zuerst das erste Spiel oben, das man noch nicht
+      // gespielt hat – ausser man kommt gerade aus einem (arcadeStart).
+      if (wc && !startFest && !ersteGewaehlt && stand.geladenMs) {
+        ersteGewaehlt = true;
+        const ich = wertung.personen.find((p) => p.eigen);
+        const offen = spiele.find((s) => !ich?.je?.[s] && !bonusZu(t, s));
+        if (offen) buehne.zeige(offen);
+      }
+      zeichneWoche(jetzt);
+    }
+    let startFest = false;
+    let ersteGewaehlt = false;
+
+    // --- Der Wochencup -------------------------------------------------------------
+    // Die Marke auf einer Kachel: der eigene Platz, «offen» – oder, beim
+    // Bonusspiel, ab wann es aufgeht.
+    function markeFuer(spiel, { liste, geladen }) {
+      const t = stand.t;
+      if (!t) return null;
+      const b = bonusVon(t);
+      if (bonusZu(t, spiel)) return { text: zuerichKurz(b.abMs), art: "zu", titel: `Bonusspiel ab ${zuerichKurz(b.abMs)}` };
+      const ich = liste.find((e) => e.eigen);
+      if (ich) return { text: `${ich.platz}.`, art: ich.platz <= 3 ? `platz-${ich.platz}` : "", titel: `Du bist auf Platz ${ich.platz}` };
+      if (!geladen) return null;
+      return b?.spiel === spiel ? { text: "Bonus", art: "bonus", titel: "Bonusspiel" } : { text: "offen", art: "offen", titel: "Noch nicht gespielt" };
+    }
+
+    // Der Kopf: wie lange noch (am Sonntag: Finaltag), wie viele Spiele man
+    // schon hat, und – quer, wo Platz ist – die Rangliste mit einem Balken je
+    // Spiel.
+    function zeichneWoche(jetzt = Date.now()) {
+      if (!wc || !stand.t || !wertung) return;
+      const t = stand.t;
+      const l = lage(t, jetzt);
+      const rest = t.endeMs - jetzt;
+      const final = l === "laeuft" && rest <= TAG && zonenTeile(jetzt).wt === 0;
+      wc.noch.textContent = l === "laeuft" ? `${final ? "Finaltag · " : ""}noch ${dauer(rest)}`
+        : l === "geplant" ? `ab ${datum(t.startMs)}` : l === "angehalten" ? "ausgesetzt" : "vorbei";
+      wc.noch.classList.toggle("ist-final", final);
+      wc.noch.classList.toggle("ist-vorbei", l !== "laeuft");
+      const spiele = t.spiele.filter((s) => m.SPIELE.some((x) => x.id === s) && !bonusZu(t, s, jetzt));
+      const ich = wertung.personen.find((p) => p.eigen);
+      const da = spiele.filter((s) => ich?.je?.[s]).length;
+      const punkte = el("span", "wc-punkte");
+      punkte.setAttribute("aria-hidden", "true");
+      spiele.forEach((s) => punkte.append(el("i", ich?.je?.[s] ? "ist-da" : "")));
+      wc.fortschritt.replaceChildren(el("span", "", `${da} von ${spiele.length} gespielt`), punkte);
+      wc.fortschritt.hidden = l === "geplant";
+      // Die Rangliste: die ersten fünf und man selbst.
+      const alle = t.spiele.filter((s) => m.SPIELE.some((x) => x.id === s));
+      const zeigen = wertung.personen.slice(0, 5);
+      if (ich && !zeigen.includes(ich)) zeigen.push(ich);
+      wc.liste.replaceChildren(...zeigen.map((p) => {
+        const li = el("li", `wc-rang${p.eigen ? " ist-ich" : ""}${p.platz <= 3 ? ` ist-platz-${p.platz}` : ""}`);
+        const wer = el("span", "wc-rang-wer");
+        const name = el("strong", "wc-rang-name", p.eigen ? `${p.name} (du)` : p.name);
+        if (stand.sieger.has(namensSchluessel(p.name))) name.prepend(m.mitIcon("span", "wc-krone", "krone"));
+        const balken = el("span", "wc-balken");
+        alle.forEach((s) => {
+          const b = el("i");
+          b.style.setProperty("--w", `${Math.round(p.je[s]?.prozent || 0)}%`);
+          balken.append(b);
+        });
+        wer.append(name, balken);
+        li.append(el("span", "wc-rang-platz", String(p.platz)), wer, el("span", "wc-rang-wert", p.wertText));
+        return li;
+      }));
+      wc.liste.hidden = !zeigen.length;
+    }
+
+    // Der Sieger der Woche davor: Er trägt die ganze Woche eine Krone. Ist
+    // die Woche vorbei (und die Runden ohne Netz sind auch da), merkt ihn
+    // sich das Gerät – er ändert sich nicht mehr.
+    async function siegerLaden() {
+      if (!woche) return;
+      const vor = wocheVon(woche.startMs - 12 * STUNDE);
+      const KEY = `arcade.sieger.${vor.id}`;
+      let s = null;
+      try { s = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { s = null; }
+      if (!s) {
+        try {
+          const t = await cloud()?.turnier?.(vor.id);
+          if (!t) return;
+          const { personen } = gesamtwertung(t, await cloud().turnierErgebnisse(vor.id));
+          const vorne = personen.filter((p) => p.platz === 1 && p.wert > 0);
+          if (!vorne.length) return;
+          s = { kw: vor.kurz, namen: vorne.map((p) => p.name), wert: vorne[0].wertText };
+          if (Date.now() > vor.endeMs + 3 * STUNDE) localStorage.setItem(KEY, JSON.stringify(s));
+        } catch { return; }
+      }
+      if (!Array.isArray(s?.namen) || !s.namen.length) return;
+      stand.sieger = new Set(s.namen.map(namensSchluessel));
+      const namen = s.namen.length > 2 ? `${s.namen.slice(0, 2).join(", ")} und ${s.namen.length - 2} weitere` : s.namen.join(" und ");
+      wc.sieger.replaceChildren(m.mitIcon("span", "wc-krone", "krone"), el("strong", "", namen), ` ${s.namen.length > 1 ? "gewannen" : "gewann"} ${s.kw} · ${s.wert} Punkte`);
+      wc.sieger.hidden = false;
+      if (stand.t) zeichneBald();
+    }
+
+    // Unten auf der Startseite: die Turniere, in denen man mitspielt (und
+    // die öffentlichen, wie bisher), und – klein – der Weg zu allen Spielen.
+    const unten = start ? el("div", "wc-unten") : null;
+    if (unten) {
+      const turniere = el("div", "tn-hinweise wc-turniere");
+      const alleLink = el("a", "wc-alle");
+      alleLink.href = "/?alle=regal";
+      alleLink.append(m.mitIcon("span", "wc-alle-zeichen", "regal"), el("span", "", start.alle || "Alle Spiele"));
+      unten.append(turniere, alleLink);
+      window.LernappTurnier.hinweis(turniere);
     }
 
     // Oben zwischen Name und Knöpfen: ein Multiplayer, der gerade läuft, und
@@ -1609,7 +1902,9 @@
       const live = oben.querySelector(":scope > .ar-live-knopf");
       [...oben.children].forEach((teil) => { if (teil !== live) teil.remove(); });
       if (stand.zeiger) oben.insertBefore(liveHinweis(stand.zeiger), live);
-      oben.insertBefore(wertungsKnopf(t, wertung.personen, verdeckt), live);
+      const knopfWertung = wertungsKnopf(t, wertung.personen, verdeckt);
+      if (wc) wc.wertung.replaceChildren(knopfWertung);
+      else oben.insertBefore(knopfWertung, live);
     }
 
     // Wer gerade spielt, je Spiel: für die Bühne (der Knopf «live» oben und
@@ -1707,7 +2002,9 @@
           if (stand.abende.length) inhalt.append(liveAbende(stand.abende, verdeckt));
           return;
         }
-        if (t.beschreibung) inhalt.append(el("p", "tn-beschreibung", t.beschreibung));
+        // Beim Wochencup steht dort nur, was die Seite schon zeigt: die Spiele
+        // (die Beschreibung ist für die Vorschau eines Links).
+        if (t.beschreibung && !istWoche(t)) inhalt.append(el("p", "tn-beschreibung", t.beschreibung));
         if (verdeckt && stand.spielen.length) inhalt.append(spielenHinweis(stand.spielen, t));
         inhalt.append(gesamtAnsicht(t, personen, verdeckt, abende, stand.spielen, {
           // Wer nicht gerade spielt: seine Kennung aus dem Eintrag, in dem er
@@ -1755,6 +2052,7 @@
         vorne.forEach((p) => {
           const zeile = el("li", `ist-platz-${p.platz}${p.eigen ? " ist-ich" : ""}`);
           zeile.append(el("span", "tn-medaille", String(p.platz)), el("span", "tn-podest-name", p.name));
+          if (stand.sieger.has(namensSchluessel(p.name))) zeile.append(m.mitIcon("span", "wc-krone", "krone"));
           podest.append(zeile);
         });
         knopfWertung.append(podest);
@@ -1778,8 +2076,11 @@
     window.setInterval(() => {
       if (!stand.t) return;
       const jetzt = Date.now();
+      // Montag 0:00 auf der Startseite: Die neue Woche steht da.
+      if (start && woche && jetzt >= woche.endeMs && document.visibilityState === "visible") { window.location.reload(); return; }
       if (lage(stand.t, jetzt) !== stand.lage) { zeichne(); return; }
       zeigeStatus(jetzt);
+      zeichneWoche(jetzt);
     }, 15000);
     // Zurück auf die Seite: Ohne Strom wird neu gefragt; aus dem
     // Zwischenspeicher des Browsers zurück (bfcache) wird neu zugehört – die
@@ -1813,6 +2114,44 @@
       warteHinweis();
     }
     verbinden();
+    siegerLaden();
+  }
+
+  // Der Kopf des Wochencups, bei der Bühne – hochkant über dem Bild, quer
+  // neben ihm: die Woche und «Wochencup», wie lange noch und wie viele
+  // Spiele man schon hat, der Sieger der Woche davor, die Wertung und (quer)
+  // die Rangliste. Gefüllt wird er in turnierSeite (zeichneWoche).
+  function wochenKopf(woche) {
+    const block = el("div", "wc-block");
+    const zeile = el("div", "wc-zeile");
+    const ueber = el("h1", "wc-titel");
+    ueber.append(el("small", "wc-woche", `${woche.kurz} · ${woche.tage}`), "Wochencup");
+    const uhrteil = el("div", "wc-uhr");
+    const noch = el("span", "wc-noch");
+    const fortschritt = el("span", "wc-fortschritt");
+    uhrteil.append(noch, fortschritt);
+    zeile.append(ueber, uhrteil);
+    const sieger = el("p", "wc-sieger");
+    sieger.hidden = true;
+    const wertung = el("div", "wc-wertung");
+    const liste = el("ol", "wc-liste");
+    liste.hidden = true;
+    block.append(zeile, sieger, wertung, liste);
+    return { block, noch, fortschritt, sieger, wertung, liste };
+  }
+
+  // Die Startseite fragt: Läuft gerade ein Wochencup? Dann steht er dort
+  // (turnierSeite mit start) – sonst die Startseite mit allen Spielen. Was
+  // das Gerät vom letzten Mal weiss, gilt sofort; sonst wird kurz gefragt.
+  async function wochencupStart(wirt, start) {
+    const w = wocheVon();
+    let t = gemerkterStand(w.id)?.t || null;
+    if (!t) {
+      try { t = await (mini()?.mitFrist || ((x) => x))(cloud().turnier(w.id), 5000); } catch { t = null; }
+    }
+    if (!t || lage(t) !== "laeuft") return false;
+    turnierSeite(wirt, { id: w.id, start });
+    return true;
   }
 
   // ---------------------------------------------------------------------------
@@ -2002,13 +2341,14 @@
     if (!personen.length) return el("p", "mini-hinweis", "Noch hat niemand gespielt. Der erste Name hier könnte deiner sein.");
 
     const spiele = t.nurLive ? [] : t.spiele.filter((spiel) => mini()?.SPIELE?.some((s) => s.id === spiel) ?? true);
-    const prozent = t.wertung === "prozent";
+    const summe = t.wertung === "punkte";
+    const prozent = t.wertung === "prozent" || summe;
     const amZug = new Map();
     spielen.forEach((s) => {
       const k = namensSchluessel(s.name);
       amZug.set(k, [...(amZug.get(k) || []), s]);
     });
-    const wertWort = prozent ? "Ø von 100" : "Ø Platz";
+    const wertWort = summe ? "Punkte" : prozent ? "Ø von 100" : "Ø Platz";
 
     // Ein Rang lässt sich antippen: Er klappt seine Einzelheiten auf (und
     // wieder zu).
@@ -2061,11 +2401,13 @@
       const teile = [];
       let gewicht = 0;
       const zeile = (bild, wort, je, mal = 1) => {
-        const wert = !je ? "nicht gespielt" : prozent ? String(Math.round(je.prozent)) : `${je.platz}.`;
+        const wert = !je ? (summe ? "0 · nicht gespielt" : "nicht gespielt") : prozent ? String(Math.round(je.prozent)) : `${je.platz}.`;
         const medaille = je && !prozent && je.platz <= 3 ? ` ist-platz-${je.platz}` : "";
         const li = el("li", `tn-detail-zeile${je ? "" : " ist-leer"}`);
         li.append(bild, el("span", "tn-detail-spiel", wort), el("span", `tn-detail-platz${medaille}`, wert));
         liste.append(li);
+        // Bei Wochenpunkten zählt auch das ausgelassene Spiel mit – als 0.
+        if (!je && summe) { teile.push("0"); return; }
         if (!je) return;
         const zahl = prozent ? Math.round(je.prozent) : je.platz;
         teile.push(mal > 1 ? `${zahl} × ${mal}` : String(zahl));
@@ -2084,10 +2426,14 @@
         zeile(el("span", "tn-detail-mp", "MP"), `«${a.name}»${a.gewicht > 1 ? ` · zählt ×${a.gewicht}` : ""}`, person.abende?.[a.id], a.gewicht);
       });
       box.append(liste);
-      if (teile.length > 1) {
+      if (summe && teile.length > 1) {
+        box.append(el("p", "tn-detail-rechnung", `${person.wertText} Punkte: ${teile.join(" + ")}`));
+      } else if (teile.length > 1) {
         box.append(el("p", "tn-detail-rechnung", `${wertWort} ${person.wertText}: (${teile.join(" + ")}) ÷ ${gewicht}`));
       }
-      box.append(el("p", "tn-wie", prozent
+      box.append(el("p", "tn-wie", summe
+        ? "In jedem Spiel bekommt der Beste 100 Punkte, die anderen ihren Anteil daran. Alle Spiele zählen zusammen – wer eines auslässt, hat dort 0."
+        : prozent
         ? "In jedem Spiel bekommt der Beste 100, die anderen ihren Anteil daran. Es zählt der Schnitt über die Spiele, die jemand gespielt hat – der höchste gewinnt."
         : "Es zählt der Platz im Schnitt über die Spiele, die jemand gespielt hat – der kleinste gewinnt. Wer weniger gespielt hat, hat keinen Nachteil; bei Gleichstand liegt vorne, wer mehr gespielt hat."));
       return box;
@@ -2235,7 +2581,9 @@
   // Davon die, die gerade laufen – nur wirklich öffentliche.
   const oeffentlichLaufend = () => oeffentlicheHolen().then((liste) => (liste || []).filter((t) => t?.sichtbar === "alle" && lage(t) === "laeuft"));
 
-  async function hinweis(platz) {
+  // mitWoche: vorne der Wochencup, der gerade läuft (die Startseite mit allen
+  // Spielen) – sonst stehen Wochen hier nie: Sie haben ihren eigenen Platz.
+  async function hinweis(platz, { mitWoche = false } = {}) {
     if (!platz || platz.dataset.turnierGefuellt) return;
     platz.dataset.turnierGefuellt = "ja";
     const wolke = cloud();
@@ -2263,20 +2611,27 @@
       if (la === "beendet") return b.endeMs - a.endeMs;
       return a.endeMs - b.endeMs;
     };
-    const meine = eigene.filter(sichtbar).sort(ordnung);
+    const keineWoche = (t) => !istWoche(t);
+    const meine = eigene.filter(sichtbar).filter(keineWoche).sort(ordnung);
     const schonDa = new Set(meine.map((t) => t.id));
-    const andere = (liste || []).filter((t) => sichtbar(t) && !schonDa.has(t.id)).sort(ordnung).slice(0, 3);
+    const andere = (liste || []).filter((t) => sichtbar(t) && keineWoche(t) && !schonDa.has(t.id)).sort(ordnung).slice(0, 3);
+    if (mitWoche) {
+      const w = wocheVon(jetzt);
+      let t = gemerkterStand(w.id)?.t || null;
+      try { t = t || await wolke?.turnier?.(w.id); } catch { t = null; }
+      if (t && lage(t, jetzt) === "laeuft") platz.append(hinweisKarte(t, jetzt));
+    }
     [...meine, ...andere].forEach((t) => platz.append(hinweisKarte(t, jetzt)));
   }
 
   function hinweisKarte(t, jetzt) {
     const l = lage(t, jetzt);
     const karte = el("a", `tn-hinweis ist-${l}`);
-    karte.href = seitenLink(t.id);
+    karte.href = heimLink(t.id);
     karte.append(pokal());
     const text = el("span", "tn-hinweis-text");
-    text.append(el("strong", "", t.name));
-    text.append(el("span", "", `Turnier · ${statusText(t, jetzt)} · ${zahlWort(t.spiele.length, "Spiel", "Spiele")}`));
+    text.append(el("strong", "", istWoche(t) ? "Wochencup" : t.name));
+    text.append(el("span", "", `${istWoche(t) ? wocheAus(t.id)?.kurz || "Woche" : "Turnier"} · ${statusText(t, jetzt)} · ${zahlWort(t.spiele.length, "Spiel", "Spiele")}`));
     karte.append(text);
     const wort = l === "laeuft" ? "Mitspielen" : l === "geplant" ? "Ansehen" : "Rangliste";
     karte.append(el("span", "mini-knopf mini-knopf-voll tn-hinweis-los", wort));
@@ -2431,6 +2786,8 @@
     if (!t || lage(t, jetzt) !== "laeuft" || !t.spiele.includes(spielHier())) return false;
     // Nur im Multiplayer: Gespielt wird dort, nicht hier.
     if (t.nurLive) return false;
+    // Das Bonusspiel des Wochencups ist erst ab seinem Beginn offen.
+    if (bonusZu(t, spielHier(), jetzt)) return false;
     if (t.spitzeWartet && hier.vorne) return false;
     return !t.versuche || hier.gespielt < t.versuche;
   }
@@ -2462,7 +2819,7 @@
   // Zurück-Knopf gleich wieder hierher und von hier wieder weg. Über das
   // Objekt der Datei, damit die Prüfung im Browser den Weg abfangen kann.
   function zurueckZumTurnier() {
-    window.LernappTurnier.weg(seitenLink(hier.id));
+    window.LernappTurnier.weg(heimLink(hier.id));
   }
 
   function zeigeTor() {
@@ -2697,7 +3054,10 @@
     const rekord = el("p", "tn-rekord");
     const meldung = el("p", "mini-meldung");
     const listenWirt = el("div", "mini-listen-wirt");
-    block.append(rekord, meldung, listenWirt);
+    // Im Wochencup: wo man jetzt in der Woche steht – ein Wort, eine Zahl.
+    const wochenPlatz = el("p", "tn-woche-platz");
+    wochenPlatz.hidden = true;
+    block.append(rekord, wochenPlatz, meldung, listenWirt);
 
     if (!t || !hier.laeuft || !hier.auftrag) {
       mini()?.melde?.(spiel, punkte, geist, { hintergrund: true })?.catch?.((fehler) => console.warn("Die Runde kam nicht in die ewige Liste", fehler));
@@ -2736,6 +3096,30 @@
     }
     zeigeListe(rechne());
 
+    // Der Platz in der Woche: zuerst aus dem, was das Gerät vom Wochencup
+    // weiss (die Startseite hat ihn gemerkt) und dieser Runde – dann, wenn
+    // sie draussen ist, aus der frischen Liste. Gestiegen: mit Pfeil.
+    const vorherPlatz = (() => {
+      if (!istWoche(t)) return 0;
+      const g = gemerkterStand(hier.id);
+      return g ? gesamtwertung(t, g.eintraege).personen.find((p) => p.eigen)?.platz || 0 : 0;
+    })();
+    function zeigeWochenPlatz(alle) {
+      if (!istWoche(t) || verdeckt()) return;
+      const ich = gesamtwertung(t, mitPost(hier.id, alle)).personen.find((p) => p.eigen);
+      if (!ich) return;
+      const hoch = vorherPlatz && ich.platz < vorherPlatz ? vorherPlatz - ich.platz : 0;
+      wochenPlatz.replaceChildren(el("span", "tn-woche-platz-wort", "Wochencup"), el("strong", "", `Platz ${ich.platz}`));
+      if (hoch) wochenPlatz.append(el("span", "tn-woche-platz-hoch", `↑${hoch}`));
+      wochenPlatz.title = `Im Wochencup bist du jetzt auf Platz ${ich.platz}`;
+      wochenPlatz.hidden = false;
+    }
+    if (istWoche(t)) {
+      const g = gemerkterStand(hier.id);
+      const spiel = spielHier();
+      zeigeWochenPlatz([...(g?.eintraege || []).filter((e) => e.game !== spiel), ...hier.liste]);
+    }
+
     let draussen = false;
     const hinweisUhr = window.setTimeout(() => {
       if (draussen) return;
@@ -2760,6 +3144,14 @@
         const liste = await listeDesSpiels(frisch, spiel);
         hier.liste = (liste || []).filter((e) => e.game === spiel);
         zeigeListe(rechne());
+        // Im Wochencup: die ganze Liste der Woche, für den Platz darin.
+        if (istWoche(frisch)) {
+          const alle = await wolke.turnierErgebnisse(hier.id);
+          if (Array.isArray(alle)) {
+            merkeGanz(hier.id, frisch, alle);
+            zeigeWochenPlatz(alle);
+          }
+        }
       }), 8000).catch(() => {});
     }, (fehler) => {
       draussen = true;
@@ -2797,6 +3189,7 @@
     if (!spielHier() && !zweiHier()) return null;
     const id = ausDerAdresse("turnier") || ausDerAdresse("aus") || heim;
     if (!id) return null;
+    if (WOCHE_ID.test(id)) return { link: heimLink(id), wort: "Wochencup", titel: "Zurück zum Wochencup" };
     return { link: seitenLink(id), wort: "Turnier", titel: "Zurück zum Turnier" };
   }
 
@@ -2806,6 +3199,9 @@
   window.LernappTurnier = {
     lage, dauer, datum, zeitraum, statusText, gesamtwertung, alleinVorne, meineTurniere, turnierIds,
     OHNE_ENDE, ohneEnde,
+    // Der Wochencup: welche Woche, ihr Bonusspiel, und wohin der Weg führt.
+    woche: { von: wocheVon, aus: wocheAus, ist: istWoche, bonus: bonusVon, bonusZu, zuerich, zuerichKurz, BONUS_TAG, BONUS_STUNDE },
+    heimLink, wochencupStart, aufDerStartseite,
     seitenLink, spielLink, volleAdresse, eigenerLink,
     aufSpielseite, anBuehne, rundeBeginnt, neuStart, ergebnis, nochmalKnopf, ziel, geistLage, mitschauenZiel, listeFuer,
     oeffentlichLaufend, mitschauenErlaubt, liveErlaubt, mitschauLink,

@@ -213,6 +213,13 @@ await darf("Admin setzt die Liste", () => admin().doc(LISTE).set(spieleListe()))
 await darf("Admin macht die Liste leer", () => admin().doc(LISTE).set(spieleListe({ spiele: [] })));
 // Die Tiers: je Spiel, das es gibt, 1 bis 5.
 await darf("Admin teilt die Spiele in Tiers ein", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 1, fishPond: 3, leafFlow: 2 } })));
+// Die Vorgaben des Wochencups: wie viele Spiele eine Woche hat, 1 bis 10.
+await darf("Admin gibt dem Wochencup fünf Spiele vor", () => admin().doc(LISTE).set(spieleListe({ wochencup: { anzahl: 5 } })));
+await darfNicht("Admin gibt dem Wochencup elf Spiele vor", () => admin().doc(LISTE).set(spieleListe({ wochencup: { anzahl: 11 } })));
+await darfNicht("Admin gibt dem Wochencup null Spiele vor", () => admin().doc(LISTE).set(spieleListe({ wochencup: { anzahl: 0 } })));
+await darfNicht("Admin schreibt die Zahl der Wochenspiele als Text", () => admin().doc(LISTE).set(spieleListe({ wochencup: { anzahl: "fünf" } })));
+await darfNicht("Admin schmuggelt ein Feld in die Vorgaben des Wochencups", () => admin().doc(LISTE).set(spieleListe({ wochencup: { anzahl: 5, preis: 100 } })));
+await darfNicht("Gast setzt die Vorgaben des Wochencups", () => gast().doc(LISTE).set(spieleListe({ wochencup: { anzahl: 3 } })));
 await darf("Admin teilt Spiele in Tier 4 und 5 ein", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 4, fishPond: 5, leafFlow: 2 } })));
 await darfNicht("Admin teilt ein erfundenes Spiel ein", () => admin().doc(LISTE).set(spieleListe({ tiers: { schachweltmeister: 1 } })));
 await darfNicht("Admin setzt ein Tier 6", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 6 } })));
@@ -472,6 +479,35 @@ await darfNicht("Admin legt ein Turnier mit leerer Liste zu zweit und ohne Spiel
 await darfNicht("Admin nimmt ein erfundenes Spiel zu zweit ins Turnier", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ zweiSpieler: ["schachboxen"] })));
 await darfNicht("Admin schreibt die Spiele zu zweit als Text", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ zweiSpieler: "viererreihe" })));
 await darfNicht("Gast ändert ein Turnier", () => gast().doc(OEFFENTLICH).set(turnierDaten({ versuche: 100 })));
+// Der Wochencup: eine Woche als Turnier, gewertet mit Wochenpunkten, dazu
+// vielleicht ein Bonusspiel, das erst später aufgeht.
+const WOCHE = "miniTurniere/woche-2026-49";
+const wochenDaten = (aenderung = {}) => turnierDaten({ name: "Wochencup KW 49", versuche: 0, wertung: "punkte", woche: true, ...aenderung });
+await darf("Admin legt den Wochencup an", () => admin().doc(WOCHE).set(wochenDaten()));
+await darf("Admin legt den Wochencup mit Bonusspiel an", () => admin().doc(WOCHE).set(wochenDaten({ bonus: { spiel: "fishPond", abMs: JETZT + STUNDE / 2 } })));
+await darfNicht("Admin nimmt ein Bonusspiel, das nicht zur Woche gehört", () => admin().doc(WOCHE).set(wochenDaten({ bonus: { spiel: "leafFlow", abMs: JETZT } })));
+await darfNicht("Admin lässt das Bonusspiel nach dem Ende der Woche beginnen", () => admin().doc(WOCHE).set(wochenDaten({ bonus: { spiel: "fishPond", abMs: JETZT + 2 * STUNDE } })));
+await darfNicht("Admin lässt das Bonusspiel vor der Woche beginnen", () => admin().doc(WOCHE).set(wochenDaten({ bonus: { spiel: "fishPond", abMs: JETZT - 2 * STUNDE } })));
+await darfNicht("Admin schreibt den Beginn des Bonusspiels als Text", () => admin().doc(WOCHE).set(wochenDaten({ bonus: { spiel: "fishPond", abMs: "Freitag" } })));
+await darfNicht("Admin schmuggelt ein Feld ins Bonusspiel", () => admin().doc(WOCHE).set(wochenDaten({ bonus: { spiel: "fishPond", abMs: JETZT, doppelt: true } })));
+await darfNicht("Admin schreibt den Wochencup als Text", () => admin().doc(WOCHE).set(wochenDaten({ woche: "ja" })));
+await darfNicht("Admin wertet mit einer erfundenen Wertung", () => admin().doc(WOCHE).set(wochenDaten({ wertung: "gefuehl" })));
+await darf("Admin wertet ein gewöhnliches Turnier mit Wochenpunkten", () => admin().doc("miniTurniere/punktecup-p2q4r6s8").set(turnierDaten({ wertung: "punkte" })));
+await darfNicht("Gast legt den Wochencup an", () => gast().doc("miniTurniere/woche-2026-50").set(wochenDaten()));
+// Das Bonusspiel ist bis zu seinem Beginn zu, die anderen Spiele der Woche
+// nicht.
+await darf("Admin hält das Bonusspiel noch eine halbe Stunde zu", () => admin().doc(WOCHE).set(wochenDaten({ bonus: { spiel: "fishPond", abMs: JETZT + STUNDE / 2 } })));
+await darfNicht("Gast beginnt das Bonusspiel vor seinem Beginn", () => gast().doc(`${WOCHE}/eintraege/fishPond_mini_abcdefghijkl`).set({
+  game: "fishPond", spieler: "mini_abcdefghijkl", name: "Alain", punkte: 0, versuche: 1, offen: true, erstesMs: 1, updatedAtMs: JETZT,
+}));
+await darf("Gast beginnt ein anderes Spiel der Woche", () => gast().doc(`${WOCHE}/eintraege/towerStack_mini_abcdefghijkl`).set({
+  game: "towerStack", spieler: "mini_abcdefghijkl", name: "Alain", punkte: 0, versuche: 1, offen: true, erstesMs: 1, updatedAtMs: JETZT,
+}));
+await darf("Admin macht das Bonusspiel auf", () => admin().doc(WOCHE).set(wochenDaten({ bonus: { spiel: "fishPond", abMs: JETZT - STUNDE / 2 } })));
+await darf("Gast beginnt das Bonusspiel, sobald es offen ist", () => gast().doc(`${WOCHE}/eintraege/fishPond_mini_abcdefghijkl`).set({
+  game: "fishPond", spieler: "mini_abcdefghijkl", name: "Alain", punkte: 0, versuche: 1, offen: true, erstesMs: 1, updatedAtMs: JETZT,
+}));
+
 // Nur live: ein Ja oder Nein. Dann gibt es keine Versuche dazwischen.
 await darf("Admin legt ein Turnier an, das nur live gespielt wird", () => admin().doc("miniTurniere/livecup-r5t7z9u1").set(turnierDaten({ nurLive: true, versuche: 0 })));
 await darfNicht("Admin schreibt «nur live» als Text", () => admin().doc("miniTurniere/livecup-r5t7z9u1").set(turnierDaten({ nurLive: "ja" })));

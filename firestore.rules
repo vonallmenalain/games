@@ -135,7 +135,13 @@ service cloud.firestore {
     function istSpieleListe() {
       let d = request.resource.data;
       return d.keys().hasAll(["spiele", "updatedAtMs"])
-        && d.keys().hasOnly(["spiele", "tiers", "zweiSpieler", "listenStandMs", "updatedAtMs", "updatedAt"])
+        && d.keys().hasOnly(["spiele", "tiers", "zweiSpieler", "listenStandMs", "wochencup", "updatedAtMs", "updatedAt"])
+        // Die Vorgaben des Wochencups (admin.js): wie viele Spiele eine Woche
+        // hat, 1 bis 10. Fehlt das Feld, gelten fünf.
+        && (!("wochencup" in d) || (d.wochencup is map
+          && d.wochencup.keys().hasOnly(["anzahl"])
+          && d.wochencup.get("anzahl", 5) is int
+          && d.wochencup.get("anzahl", 5) >= 1 && d.wochencup.get("anzahl", 5) <= 10))
         && d.spiele is list
         && d.spiele.size() <= 120
         && d.spiele.hasOnly(miniSpiele())
@@ -468,7 +474,8 @@ service cloud.firestore {
                             "aufgaben", "sichtbar", "verdeckt", "aktiv", "erstelltMs", "updatedAtMs"])
         && d.keys().hasOnly(["name", "beschreibung", "spiele", "startMs", "endeMs", "versuche", "zaehlt",
                              "wertung", "aufgaben", "sichtbar", "verdeckt", "aktiv", "spitzeWartet",
-                             "ohneGeist", "ohneReplay", "ohneLive", "nurLive", "viererreihe", "zweiSpieler", "erstelltMs", "updatedAtMs", "updatedAt"])
+                             "ohneGeist", "ohneReplay", "ohneLive", "nurLive", "viererreihe", "zweiSpieler",
+                             "woche", "bonus", "erstelltMs", "updatedAtMs", "updatedAt"])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 60
         && (!("beschreibung" in d) || (d.beschreibung is string && d.beschreibung.size() <= 600))
         // Die Spiele zu zweit (zwei.js): Im Turnier stehen sie als eigene
@@ -502,7 +509,19 @@ service cloud.firestore {
         // Datenbank von Hand beschreibt.
         && d.get("spitzeWartet", false) is bool
         && !(d.get("spitzeWartet", false) == true && d.versuche != 0)
-        && d.wertung in ["platz", "prozent"]
+        // "punkte": die Wochenpunkte des Wochencups – je Spiel wie "prozent",
+        // aber über alle Spiele zusammengezählt (turnier.js, gesamtwertung).
+        && d.wertung in ["platz", "prozent", "punkte"]
+        // Der Wochencup (admin.js, «Wochencup»): eine Markierung, sonst ein
+        // Turnier wie jedes. Fehlt das Feld, ist es keiner.
+        && d.get("woche", false) is bool
+        // Sein Bonusspiel: eines der Spiele, das erst ab abMs offen ist –
+        // innerhalb des Turniers (darfBeginnen hält es bis dahin zu).
+        && (!("bonus" in d) || (d.bonus is map
+          && d.bonus.keys().hasAll(["spiel", "abMs"])
+          && d.bonus.keys().hasOnly(["spiel", "abMs"])
+          && d.bonus.spiel is string && d.bonus.spiel in d.spiele
+          && d.bonus.abMs is int && d.bonus.abMs >= d.startMs && d.bonus.abMs < d.endeMs))
         // "wieErster": jeder Versuch ist derselbe Lauf, für alle – der, auf
         // dem auch Platz 1 vorne liegt (turnier.js, stelleZufall).
         && d.aufgaben in ["gleich", "zufall", "wieErster"]
@@ -595,6 +614,9 @@ service cloud.firestore {
       let wann = request.resource.data.updatedAtMs;
       return t.aktiv == true
         && t.get("nurLive", false) == false
+        // Das Bonusspiel des Wochencups: erst ab seinem Beginn.
+        && !(request.resource.data.game == t.get("bonus", {}).get("spiel", "")
+             && request.time.toMillis() < t.get("bonus", {}).get("abMs", 0))
         && (imZeitraum(turnierId, 0)
             || (imZeitraum(turnierId, 7200000) && wann >= t.startMs && wann <= t.endeMs));
     }

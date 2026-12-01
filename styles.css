@@ -14007,3 +14007,320 @@ body[data-page="garten"] { overscroll-behavior: none; }
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
+
+/* =============================================================================
+   Der Wochencup (seit Dezember 2026)
+   -----------------------------------------------------------------------------
+   Die Startseite und /woche: turnier.js (turnierSeite mit wochenKopf), die
+   Bühne aus mini-games.js (arcadeBuehne mit oberteil, voll, kachelMarke).
+   Hochkant steht der Kopf des Wochencups über dem Bild, quer neben ihm über
+   der Leiste. Unten alle Spiele der Woche in einer Reihe, ohne Blättern; auf
+   der Startseite darunter die Turniere und, klein, der Weg zu allen Spielen.
+   ============================================================================= */
+.mini-seite.ar-seite.ist-start { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+/* Der Kopf: eine Zeile wie auf der Startseite – das Logo links, rechts die
+   Knöpfe; dazwischen nur, was live ist (der Multiplayer, «● 3 live»). */
+.ar-seite.ist-woche .ar-kopf {
+  flex-wrap: nowrap;
+  height: calc(var(--ar-kopf-h) + var(--safe-top));
+  min-height: 0;
+  padding-bottom: 0;
+}
+.ar-seite.ist-woche .tn-oben { order: 2; flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-end; }
+.ar-seite.ist-woche .ar-kopf-rechts { order: 3; }
+
+.wc-block { flex: 0 0 auto; align-self: stretch; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.wc-zeile { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; min-width: 0; }
+.wc-titel {
+  min-width: 0;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.5rem, 1.15rem + 1.5vw, 2.4rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+}
+.wc-woche {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ar-gold);
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.wc-uhr { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.wc-noch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.wc-noch::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ar-gruen); box-shadow: 0 0 0 3px rgba(90, 216, 147, 0.25); }
+/* Am Sonntag: der Finaltag, in Koralle, und der Punkt atmet. */
+.wc-noch.ist-final { background: rgba(254, 121, 113, 0.18); color: #ffd9d6; }
+.wc-noch.ist-final::before { background: var(--ar-koralle); box-shadow: 0 0 0 3px rgba(254, 121, 113, 0.3); animation: ar-live-atmen 1.6s ease-in-out infinite; }
+.wc-noch.ist-vorbei::before { background: var(--ar-leise); box-shadow: none; }
+.wc-fortschritt { display: inline-flex; align-items: center; gap: 6px; color: var(--ar-leise); font-size: 0.72rem; font-weight: 800; white-space: nowrap; }
+.wc-fortschritt[hidden] { display: none; }
+.wc-punkte { display: inline-flex; gap: 3px; }
+.wc-punkte i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
+.wc-punkte i.ist-da { background: var(--ar-gold); }
+/* Der Sieger der Woche davor – die ganze Woche lang, mit Krone. */
+.wc-sieger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: -2px 0 0;
+  overflow: hidden;
+  color: var(--ar-leise);
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wc-sieger strong { color: var(--ar-gold); font-weight: 900; }
+.wc-sieger[hidden] { display: none; }
+.wc-krone { flex: 0 0 auto; display: inline-grid; width: 16px; height: 16px; color: var(--ar-gold); }
+.wc-krone .gk-icon { width: 100%; height: 100%; }
+.tn-podest .wc-krone { width: 14px; height: 14px; margin-left: -2px; }
+.wc-wertung { min-width: 0; display: flex; }
+.wc-wertung > .tn-wertung { flex: 1 1 auto; }
+/* Die Rangliste – nur quer, wo neben dem Bild Platz ist. Ein Tipp darauf
+   öffnet die ganze Wertung. */
+.wc-liste { display: none; flex-direction: column; gap: 6px; min-height: 0; margin: 2px 0 0; padding: 0; overflow: hidden; list-style: none; cursor: pointer; }
+.wc-liste:focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 14px; }
+.wc-rang {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.wc-rang.ist-ich { background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 2px var(--ar-gold); }
+.wc-rang-platz { color: var(--ar-leise); font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; }
+.wc-rang.ist-platz-1 .wc-rang-platz { color: var(--ar-gold); }
+.wc-rang-wer { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.wc-rang-name { min-width: 0; display: flex; align-items: center; gap: 5px; overflow: hidden; color: #fff; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
+.wc-balken { display: flex; gap: 3px; }
+.wc-balken i { flex: 1 1 0; height: 5px; overflow: hidden; border-radius: 3px; background: rgba(255, 255, 255, 0.1); }
+.wc-balken i::before { content: ""; display: block; width: var(--w, 0%); height: 100%; background: var(--ar-gold); }
+.wc-rang-wert { color: #fff; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+/* Unten alle Spiele der Woche, über die ganze Breite, ohne Blättern:
+   hochkant quadratisch, quer flach. Alle gleich hell – jedes zählt. */
+.ar-auswahl.ist-voll .ar-spur {
+  display: grid;
+  grid-template-columns: repeat(var(--ar-n, 5), minmax(0, 1fr));
+  gap: 8px;
+  overflow: visible;
+}
+.ar-auswahl.ist-voll .ar-blaettern { display: none; }
+.ar-auswahl.ist-voll .ar-kachel { width: auto; aspect-ratio: 1 / 1; opacity: 1; }
+@media (orientation: landscape) {
+  .ar-auswahl.ist-voll .ar-kachel { aspect-ratio: auto; height: calc(var(--ar-kachel-b) * 9 / 16); }
+}
+@media (orientation: landscape) and (min-height: 640px) {
+  .ar-auswahl.ist-voll .ar-kachel { height: calc(var(--ar-kachel-b) * 0.66); }
+}
+/* Die Marke einer Kachel (kachelMarke): der eigene Platz, «offen», «Bonus»
+   oder, solange das Bonusspiel zu ist, ab wann. */
+.ar-kachel-marke {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(13, 12, 17, 0.8);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.ar-kachel-marke[hidden] { display: none; }
+.ar-kachel-marke.ist-platz-1 { background: linear-gradient(145deg, #ffe58a, #f5b416); color: #4a2f00; }
+.ar-kachel-marke.ist-platz-2 { background: linear-gradient(145deg, #f7f8fb, #c3c9d6); color: #303744; }
+.ar-kachel-marke.ist-platz-3 { background: linear-gradient(145deg, #f8d8b8, #cf8650); color: #43240c; }
+.ar-kachel-marke.ist-offen { background: var(--ar-koralle); color: #2a0f0b; }
+.ar-kachel-marke.ist-bonus { background: linear-gradient(145deg, #ffe58a, #f5b416); color: #4a2f00; }
+.ar-kachel-marke.ist-zu { background: rgba(13, 12, 17, 0.85); color: var(--ar-gold); }
+
+/* Quer: das Bild links, daneben oben der Kopf des Wochencups und unten die
+   Leiste mit Name, Play und Rangliste des Spiels. */
+@media (orientation: landscape) {
+  .ar-buehne.mit-oberteil {
+    --wc-seite: clamp(250px, 33vw, 440px);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "filme ober" "filme leiste";
+    column-gap: clamp(14px, 2vw, 28px);
+    row-gap: 12px;
+    align-items: stretch;
+  }
+  .ar-buehne.mit-oberteil > .wc-block { grid-area: ober; align-self: start; min-height: 0; max-height: 100%; overflow: hidden; }
+  .ar-buehne.mit-oberteil > .ar-filme { grid-area: filme; align-self: center; max-width: none; }
+  .ar-buehne.mit-oberteil > .ar-leiste { grid-area: leiste; justify-content: flex-end; }
+  @supports (width: 1cqw) {
+    .ar-buehne.mit-oberteil > .ar-filme { width: min(100cqw - var(--wc-seite) - clamp(14px, 2vw, 28px), 100cqh * 16 / 9); }
+  }
+  .wc-titel { font-size: clamp(1.4rem, 0.9rem + 1.6vw, 2.4rem); }
+}
+@media (orientation: landscape) and (min-height: 640px) {
+  .wc-liste:not([hidden]) { display: flex; }
+  /* Die Rangliste steht daneben: im Knopf nur noch der Erste. */
+  .wc-wertung .tn-podest li:nth-child(n + 2) { display: none; }
+}
+/* Handy quer: so wenig Kopf wie möglich. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .wc-block { gap: 6px; }
+  .wc-woche { margin-bottom: 2px; font-size: 0.62rem; }
+  .wc-sieger { display: none; }
+  .wc-fortschritt { font-size: 0.66rem; }
+  .wc-wertung .tn-wertung { height: 42px; }
+  .ar-buehne.mit-oberteil { row-gap: 8px; }
+}
+
+/* Unten auf der Startseite: die Turniere (klein, als Pillen) und «Alle …
+   Spiele» – da, aber nicht vorne. */
+.ar-seite.ist-start .ar-auswahl { padding-bottom: 8px; }
+.wc-unten {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 var(--ar-rand) calc(10px + var(--safe-bottom));
+}
+.wc-turniere { flex: 1 1 auto; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.wc-turniere::-webkit-scrollbar { display: none; }
+.ar-seite .wc-unten .tn-hinweis {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  max-width: min(70vw, 360px);
+  height: 34px;
+  padding: 0 12px 0 9px;
+  border: 1px solid rgba(255, 212, 94, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 212, 94, 0.08);
+  color: var(--ar-text);
+  text-decoration: none;
+  box-shadow: none;
+}
+.ar-seite .wc-unten .tn-hinweis .tn-pokal { width: 16px; height: 16px; color: var(--ar-gold); }
+.ar-seite .wc-unten .tn-hinweis-text { flex-direction: row; align-items: baseline; gap: 6px; min-width: 0; }
+.ar-seite .wc-unten .tn-hinweis-text strong { color: #fff; font-size: 0.78rem; white-space: nowrap; }
+.ar-seite .wc-unten .tn-hinweis-text span { overflow: hidden; color: var(--ar-leise); font-size: 0.7rem; text-overflow: ellipsis; white-space: nowrap; -webkit-line-clamp: unset; display: block; }
+.ar-seite .wc-unten .tn-hinweis .tn-hinweis-los { display: none; }
+.wc-alle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 2px;
+  color: var(--ar-leise);
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.wc-alle:hover,
+.wc-alle:focus-visible { color: #fff; outline: none; }
+.wc-alle-zeichen { width: 15px; height: 15px; }
+.wc-alle-zeichen .gk-icon { width: 100%; height: 100%; }
+
+/* Nach einer Runde im Wochencup: wo man in der Woche steht. */
+.tn-woche-platz {
+  align-self: center;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding: 5px 14px;
+  border: 1px solid rgba(224, 168, 0, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 212, 94, 0.14);
+  color: inherit;
+  font-weight: 800;
+}
+.tn-woche-platz[hidden] { display: none; }
+.tn-woche-platz-wort { font-size: 0.72rem; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
+.tn-woche-platz strong { font-size: 1.05rem; font-weight: 950; }
+.tn-woche-platz-hoch { color: #1f9d55; font-weight: 950; }
+
+/* --- Der Wochencup im Adminbereich (admin.js, baueWochencup) ----------------- */
+.adm-woche-vorgaben { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.adm-woche-feld { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; }
+.adm-woche-liste { display: flex; flex-direction: column; gap: 10px; }
+.adm-woche {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 2px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.adm-woche.ist-laeuft { border-color: rgba(224, 161, 0, 0.55); background: rgba(255, 212, 94, 0.06); }
+.adm-woche.ist-beendet { opacity: 0.85; }
+.adm-woche.ist-fehlt { border-style: dashed; }
+.adm-woche-name { font-size: 1.05rem; font-weight: 900; color: var(--ar-text); }
+.adm-woche-gruppe { margin: 6px 0 0; color: var(--ar-leise); font-size: 0.78rem; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; }
+.adm-woche-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.adm-marke.ist-laeuft { background: rgba(90, 216, 147, 0.16); color: var(--ar-gruen); }
+.adm-marke.ist-warnung { background: rgba(254, 121, 113, 0.16); color: var(--ar-koralle); }
+.adm-woche-spiele { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.adm-woche-spiel { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; background: var(--adm-farbe, #333); }
+.adm-woche-spiel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.adm-woche-spiel.ist-bonus { outline: 2px solid var(--ar-gold); outline-offset: -2px; }
+.adm-woche-spiel-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 14px 8px 5px;
+  overflow: hidden;
+  background: linear-gradient(to top, rgba(10, 9, 14, 0.85), rgba(10, 9, 14, 0));
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 850;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm-woche-sieger { margin: 0; color: var(--ar-gold); font-weight: 900; }
+.adm-woche-aktionen { justify-content: flex-start; flex-wrap: wrap; }
+.adm-woche-editor { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding-top: 10px; border-top: 2px solid rgba(255, 255, 255, 0.09); }
+.adm-woche-bonus { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.adm-woche-zeit { width: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wc-noch.ist-final::before { animation: none; }
+}
+/* Schmal: im Knopf der Wertung nur die ersten zwei, die Namen ganz. Unten
+   stehen die Turniere nur mit Namen (der Rest steht im Turnier selbst), und
+   auf den Kacheln der Woche sind die Namen klein. */
+@container (max-width: 380px) {
+  .wc-wertung .tn-podest li:nth-child(3) { display: none; }
+}
+.ar-seite .wc-unten .tn-hinweis-text span { display: none; }
+.ar-auswahl.ist-voll .ar-kachel-titel { left: 5px; right: 4px; bottom: 4px; font-size: clamp(0.6rem, 0.5rem + 0.5vw, 0.9rem); }
