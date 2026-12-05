@@ -2525,7 +2525,9 @@
     host, spiel: "liftBoy", fassung: "t2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "liftBoy", host, art: "tempo", alle: true, zufall, fassung: "t2" }) || null;
+    // Aufgezeichnet wird nach der Spielzeit (uhr): Beim Zuschauen fahren die
+    // Kabinen nach ihr – auch wenn das Spiel einmal ruckelte.
+    gegner = window.LernappGeist?.fuer?.({ spiel: "liftBoy", host, art: "tempo", alle: true, zufall, fassung: "t2", uhr: () => state.uhr * 1000 }) || null;
   }
 
   startRun();
