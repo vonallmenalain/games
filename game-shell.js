@@ -340,7 +340,12 @@
       }
 
       klang()?.ton?.(eintragen && vorher > 0 && points > vorher ? "rekord" : "tafel");
-      const parts = [el("p", "cm-result-label", label)];
+      // Zuoberst, welches Spiel das war – gleich über der Zahl, nicht nur
+      // oben in der Leiste. Im Wochencup mit seinen fünf Spielen soll man es
+      // auf der Tafel sehen, ohne hinaufzuschauen.
+      const parts = [];
+      if (title) parts.push(el("p", "cm-result-spiel", title));
+      parts.push(el("p", "cm-result-label", label));
       parts.push(el("p", "cm-result-score", String(points)));
       // Im Turnier nur die Zahl und die Liste darunter: Was das Spiel sonst
       // dazu sagt (Bestwert, Rekord auf diesem Gerät), gilt dort nicht.

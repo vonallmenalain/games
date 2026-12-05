@@ -3011,6 +3011,8 @@ h2 {
   50% { transform: scale(1.09); opacity: 0.1; }
 }
 
+/* Welches Spiel das war (showResult, game-shell.js): über «Deine …». */
+.cm-result-spiel { margin: 0 0 -4px; color: #fff; font-size: clamp(1.25rem, 1.05rem + 1vw, 1.6rem); font-weight: 900; letter-spacing: -0.01em; line-height: 1.1; overflow-wrap: anywhere; }
 .cm-result-label { margin: 0; font-size: 0.95rem; font-weight: 800; color: var(--ar-leise); letter-spacing: 0.04em; text-transform: uppercase; }
 .cm-result-score {
   margin: 0;
@@ -3063,6 +3065,7 @@ h2 {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
+      "spiel liste"
       "label liste"
       "wert liste"
       "detail liste"
@@ -3076,6 +3079,7 @@ h2 {
     overflow: hidden;
   }
 
+  .cm-result-spiel { grid-area: spiel; margin: 0; font-size: 1.1rem; }
   .cm-result-label { grid-area: label; font-size: 0.85rem; }
   .cm-result-score { grid-area: wert; font-size: clamp(2.2rem, 13vh, 3.6rem); }
   .cm-result-detail { grid-area: detail; font-size: 0.95rem; }

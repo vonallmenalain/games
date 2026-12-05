@@ -1888,6 +1888,11 @@ try {
     await seite.waitForSelector(".tn-woche-platz:not([hidden])", { timeout: 6000 }).catch(() => {});
     const platz = await seite.evaluate(() => document.querySelector(".tn-woche-platz:not([hidden])")?.textContent || "");
     pruefe(/^Wochencup\s*Platz \d+/.test(platz.trim()), `${wo}: Nach der Runde steht nicht der Platz in der Woche: «${platz}»`);
+    // Auf der Tafel, gleich über «Deine …»: welches Spiel das war – nicht nur
+    // oben in der Leiste.
+    const tafelKopf = await seite.evaluate(() => [...document.querySelectorAll(".cm-panel > p")].slice(0, 2).map((p) => [p.className, p.textContent]));
+    pruefe(JSON.stringify(tafelKopf) === JSON.stringify([["cm-result-spiel", "Turmbau"], ["cm-result-label", "Deine Punkte"]]),
+      `${wo}: Auf der Tafel steht nicht über «Deine Punkte», welches Spiel das war: ${JSON.stringify(tafelKopf)}`);
 
     // /woche: dieselbe Seite, ohne Hall of Fame, Turniere und alle Spiele.
     // Hier ohne Netlify: 404.html leitet weiter (mit Netlify die Edge
