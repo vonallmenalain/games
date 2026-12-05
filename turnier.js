@@ -1210,14 +1210,20 @@
     document.body.classList.add("ar");
     const wc = woche ? wochenKopf(woche) : null;
     // Quer steht die Rangliste neben dem Bild: Ein Tipp darauf öffnet die
-    // ganze Wertung.
+    // ganze Wertung – nicht aber einer auf ihren Scrollbalken. Scrollt sie,
+    // wird sie oben und unten weich, wo noch mehr kommt (listenRaender).
     if (wc) {
       const offen = () => { if (stand.t && wertung) gesamtZeigen(); };
       wc.liste.setAttribute("role", "button");
       wc.liste.tabIndex = 0;
       wc.liste.title = "Ganze Wertung";
-      wc.liste.addEventListener("click", offen);
+      wc.liste.addEventListener("click", (e) => {
+        if (e.target === wc.liste && e.offsetX >= wc.liste.clientWidth) return;
+        offen();
+      });
       wc.liste.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); offen(); } });
+      wc.liste.addEventListener("scroll", () => listenRaender(wc.liste), { passive: true });
+      window.addEventListener("resize", () => listenRaender(wc.liste));
     }
 
     // Der Kopf: links Name und Stand des Turniers, rechts der Name, unter dem
@@ -1793,6 +1799,7 @@
     }
     let startFest = false;
     let ersteGewaehlt = false;
+    let ichGezeigt = false;
 
     // --- Der Wochencup -------------------------------------------------------------
     // Die Marke auf einer Kachel: der eigene Platz, «offen» – oder, beim
@@ -1829,10 +1836,12 @@
       spiele.forEach((s) => punkte.append(el("i", ich?.je?.[s] ? "ist-da" : "")));
       wc.fortschritt.replaceChildren(el("span", "", `${da} von ${spiele.length} gespielt`), punkte);
       wc.fortschritt.hidden = l === "geplant";
-      // Die Rangliste: die ersten fünf und man selbst.
+      // Die Rangliste: alle, die diese Woche gespielt haben. Was nicht neben
+      // das Bild passt, scrollt (styles.css, .wc-liste) – und wo man gerade
+      // hingescrollt hat, bleibt es, auch wenn die Liste neu gezeichnet wird.
       const alle = t.spiele.filter((s) => m.SPIELE.some((x) => x.id === s));
-      const zeigen = wertung.personen.slice(0, 5);
-      if (ich && !zeigen.includes(ich)) zeigen.push(ich);
+      const zeigen = wertung.personen;
+      const gescrollt = wc.liste.scrollTop;
       wc.liste.replaceChildren(...zeigen.map((p) => {
         const li = el("li", `wc-rang${p.eigen ? " ist-ich" : ""}${p.platz <= 3 ? ` ist-platz-${p.platz}` : ""}`);
         const wer = el("span", "wc-rang-wer");
@@ -1849,6 +1858,20 @@
         return li;
       }));
       wc.liste.hidden = !zeigen.length;
+      wc.liste.scrollTop = gescrollt;
+      // Steht man selbst weiter unten, als die Liste reicht: einmal so weit
+      // scrollen, dass die eigene Zeile in der Mitte steht. Erst wenn die
+      // Liste zu sehen ist (nur quer) – danach scrollt nur noch, wer will.
+      if (!ichGezeigt && wc.liste.clientHeight > 0) {
+        ichGezeigt = true;
+        const zeile = wc.liste.querySelector(".wc-rang.ist-ich");
+        if (zeile && wc.liste.scrollHeight > wc.liste.clientHeight) {
+          const r = zeile.getBoundingClientRect();
+          const l = wc.liste.getBoundingClientRect();
+          if (r.top < l.top || r.bottom > l.bottom) wc.liste.scrollTop += r.top - l.top - (l.height - r.height) / 2;
+        }
+      }
+      listenRaender(wc.liste);
     }
 
     // Der Sieger der Woche davor: Er trägt die ganze Woche eine Krone. Ist
@@ -2134,6 +2157,14 @@
     }
     verbinden();
     siegerLaden();
+  }
+
+  // Ob über und unter dem, was die Rangliste gerade zeigt, noch mehr kommt:
+  // Dort wird sie weich (styles.css, .wc-liste.ist-gescrollt / .ist-mehr).
+  function listenRaender(liste) {
+    const unten = liste.scrollHeight - liste.clientHeight - liste.scrollTop;
+    liste.classList.toggle("ist-gescrollt", liste.scrollTop > 1);
+    liste.classList.toggle("ist-mehr", unten > 1);
   }
 
   // Der Kopf des Wochencups, bei der Bühne – hochkant über dem Bild, quer

@@ -1,4 +1,4 @@
-const APP_VERSION = "2026-12-01-5";
+const APP_VERSION = "2026-12-05-1";
 const CACHE_PREFIX = "mini-games-";
 const CACHE_NAME = `${CACHE_PREFIX}${APP_VERSION}`;
 const FALLBACK_DOCUMENT = "./index.html";
@@ -110,115 +110,115 @@ const CORE_ASSETS = [
   "./weichensteller.html",
   "./raumschiff.html",
   "./garten.html",
-  "./vollbild.js?v=2026-12-01-5",
-  "./highscore.js?v=2026-12-01-5",
-  "./cloud.js?v=2026-12-01-5",
-  "./klang.js?v=2026-12-01-5",
-  "./mini-games.js?v=2026-12-01-5",
-  "./turnier.js?v=2026-12-01-5",
-  "./pwa.js?v=2026-12-01-5",
-  "./live.js?v=2026-12-01-5",
-  "./kids.js?v=2026-12-01-5",
-  "./vorlesen.js?v=2026-12-01-5",
-  "./zwei.js?v=2026-12-01-5",
-  "./viererreihe-ki.js?v=2026-12-01-5",
-  "./viererreihe.js?v=2026-12-01-5",
-  "./tictactoe.js?v=2026-12-01-5",
-  "./schiffe.js?v=2026-12-01-5",
-  "./kaesekaestchen.js?v=2026-12-01-5",
-  "./muehle.js?v=2026-12-01-5",
-  "./schach.js?v=2026-12-01-5",
-  "./paare.js?v=2026-12-01-5",
-  "./farbcode.js?v=2026-12-01-5",
-  "./blitzpaar.js?v=2026-12-01-5",
-  "./schatzkarte.js?v=2026-12-01-5",
-  "./malen.js?v=2026-12-01-5",
-  "./wackelturm.js?v=2026-12-01-5",
-  "./zwillinge.js?v=2026-12-01-5",
-  "./bohnen.js?v=2026-12-01-5",
-  "./wolf.js?v=2026-12-01-5",
-  "./ratetier.js?v=2026-12-01-5",
-  "./brueckenschlag.js?v=2026-12-01-5",
-  "./kippen.js?v=2026-12-01-5",
-  "./rechnen.js?v=2026-12-01-5",
-  "./leiter.js?v=2026-12-01-5",
-  "./baumeister.js?v=2026-12-01-5",
-  "./echo.js?v=2026-12-01-5",
-  "./echtzeit.js?v=2026-12-01-5",
-  "./kanu.js?v=2026-12-01-5",
-  "./weichensteller.js?v=2026-12-01-5",
-  "./raumschiff.js?v=2026-12-01-5",
-  "./garten.js?v=2026-12-01-5",
-  "./zufall.js?v=2026-12-01-5",
-  "./train-art.js?v=2026-12-01-5",
-  "./train-scenes.js?v=2026-12-01-5",
-  "./game-cloud.js?v=2026-12-01-5",
-  "./live-spiel.js?v=2026-12-01-5",
-  "./game-shell.js?v=2026-12-01-5",
-  "./geist.js?v=2026-12-01-5",
-  "./kacheln.js?v=2026-12-01-5",
-  "./fischteich.js?v=2026-12-01-5",
-  "./blaetter.js?v=2026-12-01-5",
-  "./turmbau.js?v=2026-12-01-5",
-  "./bruecke.js?v=2026-12-01-5",
-  "./drehscheibe.js?v=2026-12-01-5",
-  "./liane.js?v=2026-12-01-5",
-  "./tunnelflug.js?v=2026-12-01-5",
-  "./drift.js?v=2026-12-01-5",
-  "./planeten.js?v=2026-12-01-5",
-  "./mondlandung.js?v=2026-12-01-5",
-  "./schwerkraft.js?v=2026-12-01-5",
-  "./huegel.js?v=2026-12-01-5",
-  "./ballon.js?v=2026-12-01-5",
-  "./slalom.js?v=2026-12-01-5",
-  "./frosch.js?v=2026-12-01-5",
-  "./kranhafen.js?v=2026-12-01-5",
-  "./seiltaenzer.js?v=2026-12-01-5",
-  "./draht.js?v=2026-12-01-5",
-  "./spuren.js?v=2026-12-01-5",
-  "./ball.js?v=2026-12-01-5",
-  "./jongleur.js?v=2026-12-01-5",
-  "./turmspringen.js?v=2026-12-01-5",
-  "./fallschirm.js?v=2026-12-01-5",
-  "./holzfaeller.js?v=2026-12-01-5",
-  "./fledermaus.js?v=2026-12-01-5",
-  "./ninja.js?v=2026-12-01-5",
-  "./freitaucher.js?v=2026-12-01-5",
-  "./schwarm.js?v=2026-12-01-5",
-  "./welle.js?v=2026-12-01-5",
-  "./steinhuepfer.js?v=2026-12-01-5",
-  "./eiskanal.js?v=2026-12-01-5",
-  "./felsflug.js?v=2026-12-01-5",
-  "./zahlengleis.js?v=2026-12-01-5",
-  "./heizer.js?v=2026-12-01-5",
-  "./hammerwurf.js?v=2026-12-01-5",
-  "./entenfamilie.js?v=2026-12-01-5",
-  "./grubenlore.js?v=2026-12-01-5",
-  "./rotoren.js?v=2026-12-01-5",
-  "./augenmass.js?v=2026-12-01-5",
-  "./feuerseil.js?v=2026-12-01-5",
-  "./flaggen.js?v=2026-12-01-5",
-  "./zeitgefuehl.js?v=2026-12-01-5",
-  "./kletterwand.js?v=2026-12-01-5",
-  "./freihand.js?v=2026-12-01-5",
-  "./kopfkino.js?v=2026-12-01-5",
-  "./eisstock.js?v=2026-12-01-5",
-  "./gratwanderung.js?v=2026-12-01-5",
-  "./kaminfeger.js?v=2026-12-01-5",
-  "./dachlaeufer.js?v=2026-12-01-5",
-  "./stampfwerk.js?v=2026-12-01-5",
-  "./bienenflug.js?v=2026-12-01-5",
-  "./marsrover.js?v=2026-12-01-5",
-  "./spiegelsee.js?v=2026-12-01-5",
-  "./seifenblase.js?v=2026-12-01-5",
-  "./wasserlaeufer.js?v=2026-12-01-5",
-  "./polwechsel.js?v=2026-12-01-5",
-  "./liftboy.js?v=2026-12-01-5",
-  "./glockenturm.js?v=2026-12-01-5",
-  "./kugelfisch.js?v=2026-12-01-5",
-  "./schneeball.js?v=2026-12-01-5",
-  "./styles.css?v=2026-12-01-5",
-  "./app.webmanifest?v=2026-12-01-5",
+  "./vollbild.js?v=2026-12-05-1",
+  "./highscore.js?v=2026-12-05-1",
+  "./cloud.js?v=2026-12-05-1",
+  "./klang.js?v=2026-12-05-1",
+  "./mini-games.js?v=2026-12-05-1",
+  "./turnier.js?v=2026-12-05-1",
+  "./pwa.js?v=2026-12-05-1",
+  "./live.js?v=2026-12-05-1",
+  "./kids.js?v=2026-12-05-1",
+  "./vorlesen.js?v=2026-12-05-1",
+  "./zwei.js?v=2026-12-05-1",
+  "./viererreihe-ki.js?v=2026-12-05-1",
+  "./viererreihe.js?v=2026-12-05-1",
+  "./tictactoe.js?v=2026-12-05-1",
+  "./schiffe.js?v=2026-12-05-1",
+  "./kaesekaestchen.js?v=2026-12-05-1",
+  "./muehle.js?v=2026-12-05-1",
+  "./schach.js?v=2026-12-05-1",
+  "./paare.js?v=2026-12-05-1",
+  "./farbcode.js?v=2026-12-05-1",
+  "./blitzpaar.js?v=2026-12-05-1",
+  "./schatzkarte.js?v=2026-12-05-1",
+  "./malen.js?v=2026-12-05-1",
+  "./wackelturm.js?v=2026-12-05-1",
+  "./zwillinge.js?v=2026-12-05-1",
+  "./bohnen.js?v=2026-12-05-1",
+  "./wolf.js?v=2026-12-05-1",
+  "./ratetier.js?v=2026-12-05-1",
+  "./brueckenschlag.js?v=2026-12-05-1",
+  "./kippen.js?v=2026-12-05-1",
+  "./rechnen.js?v=2026-12-05-1",
+  "./leiter.js?v=2026-12-05-1",
+  "./baumeister.js?v=2026-12-05-1",
+  "./echo.js?v=2026-12-05-1",
+  "./echtzeit.js?v=2026-12-05-1",
+  "./kanu.js?v=2026-12-05-1",
+  "./weichensteller.js?v=2026-12-05-1",
+  "./raumschiff.js?v=2026-12-05-1",
+  "./garten.js?v=2026-12-05-1",
+  "./zufall.js?v=2026-12-05-1",
+  "./train-art.js?v=2026-12-05-1",
+  "./train-scenes.js?v=2026-12-05-1",
+  "./game-cloud.js?v=2026-12-05-1",
+  "./live-spiel.js?v=2026-12-05-1",
+  "./game-shell.js?v=2026-12-05-1",
+  "./geist.js?v=2026-12-05-1",
+  "./kacheln.js?v=2026-12-05-1",
+  "./fischteich.js?v=2026-12-05-1",
+  "./blaetter.js?v=2026-12-05-1",
+  "./turmbau.js?v=2026-12-05-1",
+  "./bruecke.js?v=2026-12-05-1",
+  "./drehscheibe.js?v=2026-12-05-1",
+  "./liane.js?v=2026-12-05-1",
+  "./tunnelflug.js?v=2026-12-05-1",
+  "./drift.js?v=2026-12-05-1",
+  "./planeten.js?v=2026-12-05-1",
+  "./mondlandung.js?v=2026-12-05-1",
+  "./schwerkraft.js?v=2026-12-05-1",
+  "./huegel.js?v=2026-12-05-1",
+  "./ballon.js?v=2026-12-05-1",
+  "./slalom.js?v=2026-12-05-1",
+  "./frosch.js?v=2026-12-05-1",
+  "./kranhafen.js?v=2026-12-05-1",
+  "./seiltaenzer.js?v=2026-12-05-1",
+  "./draht.js?v=2026-12-05-1",
+  "./spuren.js?v=2026-12-05-1",
+  "./ball.js?v=2026-12-05-1",
+  "./jongleur.js?v=2026-12-05-1",
+  "./turmspringen.js?v=2026-12-05-1",
+  "./fallschirm.js?v=2026-12-05-1",
+  "./holzfaeller.js?v=2026-12-05-1",
+  "./fledermaus.js?v=2026-12-05-1",
+  "./ninja.js?v=2026-12-05-1",
+  "./freitaucher.js?v=2026-12-05-1",
+  "./schwarm.js?v=2026-12-05-1",
+  "./welle.js?v=2026-12-05-1",
+  "./steinhuepfer.js?v=2026-12-05-1",
+  "./eiskanal.js?v=2026-12-05-1",
+  "./felsflug.js?v=2026-12-05-1",
+  "./zahlengleis.js?v=2026-12-05-1",
+  "./heizer.js?v=2026-12-05-1",
+  "./hammerwurf.js?v=2026-12-05-1",
+  "./entenfamilie.js?v=2026-12-05-1",
+  "./grubenlore.js?v=2026-12-05-1",
+  "./rotoren.js?v=2026-12-05-1",
+  "./augenmass.js?v=2026-12-05-1",
+  "./feuerseil.js?v=2026-12-05-1",
+  "./flaggen.js?v=2026-12-05-1",
+  "./zeitgefuehl.js?v=2026-12-05-1",
+  "./kletterwand.js?v=2026-12-05-1",
+  "./freihand.js?v=2026-12-05-1",
+  "./kopfkino.js?v=2026-12-05-1",
+  "./eisstock.js?v=2026-12-05-1",
+  "./gratwanderung.js?v=2026-12-05-1",
+  "./kaminfeger.js?v=2026-12-05-1",
+  "./dachlaeufer.js?v=2026-12-05-1",
+  "./stampfwerk.js?v=2026-12-05-1",
+  "./bienenflug.js?v=2026-12-05-1",
+  "./marsrover.js?v=2026-12-05-1",
+  "./spiegelsee.js?v=2026-12-05-1",
+  "./seifenblase.js?v=2026-12-05-1",
+  "./wasserlaeufer.js?v=2026-12-05-1",
+  "./polwechsel.js?v=2026-12-05-1",
+  "./liftboy.js?v=2026-12-05-1",
+  "./glockenturm.js?v=2026-12-05-1",
+  "./kugelfisch.js?v=2026-12-05-1",
+  "./schneeball.js?v=2026-12-05-1",
+  "./styles.css?v=2026-12-05-1",
+  "./app.webmanifest?v=2026-12-05-1",
   "./icons/icon-32.png",
   "./icons/icon-180.png",
   "./icons/icon-192.png",
@@ -232,247 +232,247 @@ const CORE_ASSETS = [
 const SPIEL_DATEIEN = {
   "kacheln": [
     "./kacheln.html",
-    "./kacheln.js?v=2026-12-01-5"
+    "./kacheln.js?v=2026-12-05-1"
   ],
   "fischteich": [
     "./fischteich.html",
-    "./fischteich.js?v=2026-12-01-5"
+    "./fischteich.js?v=2026-12-05-1"
   ],
   "blaetter": [
     "./blaetter.html",
-    "./blaetter.js?v=2026-12-01-5"
+    "./blaetter.js?v=2026-12-05-1"
   ],
   "turmbau": [
     "./turmbau.html",
-    "./turmbau.js?v=2026-12-01-5"
+    "./turmbau.js?v=2026-12-05-1"
   ],
   "bruecke": [
     "./bruecke.html",
-    "./bruecke.js?v=2026-12-01-5"
+    "./bruecke.js?v=2026-12-05-1"
   ],
   "drehscheibe": [
     "./drehscheibe.html",
-    "./drehscheibe.js?v=2026-12-01-5"
+    "./drehscheibe.js?v=2026-12-05-1"
   ],
   "liane": [
     "./liane.html",
-    "./liane.js?v=2026-12-01-5"
+    "./liane.js?v=2026-12-05-1"
   ],
   "tunnelflug": [
     "./tunnelflug.html",
-    "./tunnelflug.js?v=2026-12-01-5"
+    "./tunnelflug.js?v=2026-12-05-1"
   ],
   "drift": [
     "./drift.html",
-    "./drift.js?v=2026-12-01-5"
+    "./drift.js?v=2026-12-05-1"
   ],
   "planeten": [
     "./planeten.html",
-    "./planeten.js?v=2026-12-01-5"
+    "./planeten.js?v=2026-12-05-1"
   ],
   "mondlandung": [
     "./mondlandung.html",
-    "./mondlandung.js?v=2026-12-01-5"
+    "./mondlandung.js?v=2026-12-05-1"
   ],
   "schwerkraft": [
     "./schwerkraft.html",
-    "./schwerkraft.js?v=2026-12-01-5"
+    "./schwerkraft.js?v=2026-12-05-1"
   ],
   "huegel": [
     "./huegel.html",
-    "./huegel.js?v=2026-12-01-5"
+    "./huegel.js?v=2026-12-05-1"
   ],
   "ballon": [
     "./ballon.html",
-    "./ballon.js?v=2026-12-01-5"
+    "./ballon.js?v=2026-12-05-1"
   ],
   "slalom": [
     "./slalom.html",
-    "./slalom.js?v=2026-12-01-5"
+    "./slalom.js?v=2026-12-05-1"
   ],
   "frosch": [
     "./frosch.html",
-    "./frosch.js?v=2026-12-01-5"
+    "./frosch.js?v=2026-12-05-1"
   ],
   "kranhafen": [
     "./kranhafen.html",
-    "./kranhafen.js?v=2026-12-01-5"
+    "./kranhafen.js?v=2026-12-05-1"
   ],
   "seiltaenzer": [
     "./seiltaenzer.html",
-    "./seiltaenzer.js?v=2026-12-01-5"
+    "./seiltaenzer.js?v=2026-12-05-1"
   ],
   "draht": [
     "./draht.html",
-    "./draht.js?v=2026-12-01-5"
+    "./draht.js?v=2026-12-05-1"
   ],
   "spuren": [
     "./spuren.html",
-    "./spuren.js?v=2026-12-01-5"
+    "./spuren.js?v=2026-12-05-1"
   ],
   "ball": [
     "./ball.html",
-    "./ball.js?v=2026-12-01-5"
+    "./ball.js?v=2026-12-05-1"
   ],
   "jongleur": [
     "./jongleur.html",
-    "./jongleur.js?v=2026-12-01-5"
+    "./jongleur.js?v=2026-12-05-1"
   ],
   "turmspringen": [
     "./turmspringen.html",
-    "./turmspringen.js?v=2026-12-01-5"
+    "./turmspringen.js?v=2026-12-05-1"
   ],
   "fallschirm": [
     "./fallschirm.html",
-    "./fallschirm.js?v=2026-12-01-5"
+    "./fallschirm.js?v=2026-12-05-1"
   ],
   "holzfaeller": [
     "./holzfaeller.html",
-    "./holzfaeller.js?v=2026-12-01-5"
+    "./holzfaeller.js?v=2026-12-05-1"
   ],
   "fledermaus": [
     "./fledermaus.html",
-    "./fledermaus.js?v=2026-12-01-5"
+    "./fledermaus.js?v=2026-12-05-1"
   ],
   "ninja": [
     "./ninja.html",
-    "./ninja.js?v=2026-12-01-5"
+    "./ninja.js?v=2026-12-05-1"
   ],
   "freitaucher": [
     "./freitaucher.html",
-    "./freitaucher.js?v=2026-12-01-5"
+    "./freitaucher.js?v=2026-12-05-1"
   ],
   "schwarm": [
     "./schwarm.html",
-    "./schwarm.js?v=2026-12-01-5"
+    "./schwarm.js?v=2026-12-05-1"
   ],
   "welle": [
     "./welle.html",
-    "./welle.js?v=2026-12-01-5"
+    "./welle.js?v=2026-12-05-1"
   ],
   "steinhuepfer": [
     "./steinhuepfer.html",
-    "./steinhuepfer.js?v=2026-12-01-5"
+    "./steinhuepfer.js?v=2026-12-05-1"
   ],
   "eiskanal": [
     "./eiskanal.html",
-    "./eiskanal.js?v=2026-12-01-5"
+    "./eiskanal.js?v=2026-12-05-1"
   ],
   "felsflug": [
     "./felsflug.html",
-    "./felsflug.js?v=2026-12-01-5"
+    "./felsflug.js?v=2026-12-05-1"
   ],
   "zahlengleis": [
     "./zahlengleis.html",
-    "./zahlengleis.js?v=2026-12-01-5"
+    "./zahlengleis.js?v=2026-12-05-1"
   ],
   "heizer": [
     "./heizer.html",
-    "./heizer.js?v=2026-12-01-5"
+    "./heizer.js?v=2026-12-05-1"
   ],
   "hammerwurf": [
     "./hammerwurf.html",
-    "./hammerwurf.js?v=2026-12-01-5"
+    "./hammerwurf.js?v=2026-12-05-1"
   ],
   "entenfamilie": [
     "./entenfamilie.html",
-    "./entenfamilie.js?v=2026-12-01-5"
+    "./entenfamilie.js?v=2026-12-05-1"
   ],
   "grubenlore": [
     "./grubenlore.html",
-    "./grubenlore.js?v=2026-12-01-5"
+    "./grubenlore.js?v=2026-12-05-1"
   ],
   "rotoren": [
     "./rotoren.html",
-    "./rotoren.js?v=2026-12-01-5"
+    "./rotoren.js?v=2026-12-05-1"
   ],
   "augenmass": [
     "./augenmass.html",
-    "./augenmass.js?v=2026-12-01-5"
+    "./augenmass.js?v=2026-12-05-1"
   ],
   "feuerseil": [
     "./feuerseil.html",
-    "./feuerseil.js?v=2026-12-01-5"
+    "./feuerseil.js?v=2026-12-05-1"
   ],
   "flaggen": [
     "./flaggen.html",
-    "./flaggen.js?v=2026-12-01-5"
+    "./flaggen.js?v=2026-12-05-1"
   ],
   "zeitgefuehl": [
     "./zeitgefuehl.html",
-    "./zeitgefuehl.js?v=2026-12-01-5"
+    "./zeitgefuehl.js?v=2026-12-05-1"
   ],
   "kletterwand": [
     "./kletterwand.html",
-    "./kletterwand.js?v=2026-12-01-5"
+    "./kletterwand.js?v=2026-12-05-1"
   ],
   "freihand": [
     "./freihand.html",
-    "./freihand.js?v=2026-12-01-5"
+    "./freihand.js?v=2026-12-05-1"
   ],
   "kopfkino": [
     "./kopfkino.html",
-    "./kopfkino.js?v=2026-12-01-5"
+    "./kopfkino.js?v=2026-12-05-1"
   ],
   "eisstock": [
     "./eisstock.html",
-    "./eisstock.js?v=2026-12-01-5"
+    "./eisstock.js?v=2026-12-05-1"
   ],
   "gratwanderung": [
     "./gratwanderung.html",
-    "./gratwanderung.js?v=2026-12-01-5"
+    "./gratwanderung.js?v=2026-12-05-1"
   ],
   "kaminfeger": [
     "./kaminfeger.html",
-    "./kaminfeger.js?v=2026-12-01-5"
+    "./kaminfeger.js?v=2026-12-05-1"
   ],
   "dachlaeufer": [
     "./dachlaeufer.html",
-    "./dachlaeufer.js?v=2026-12-01-5"
+    "./dachlaeufer.js?v=2026-12-05-1"
   ],
   "stampfwerk": [
     "./stampfwerk.html",
-    "./stampfwerk.js?v=2026-12-01-5"
+    "./stampfwerk.js?v=2026-12-05-1"
   ],
   "bienenflug": [
     "./bienenflug.html",
-    "./bienenflug.js?v=2026-12-01-5"
+    "./bienenflug.js?v=2026-12-05-1"
   ],
   "marsrover": [
     "./marsrover.html",
-    "./marsrover.js?v=2026-12-01-5"
+    "./marsrover.js?v=2026-12-05-1"
   ],
   "spiegelsee": [
     "./spiegelsee.html",
-    "./spiegelsee.js?v=2026-12-01-5"
+    "./spiegelsee.js?v=2026-12-05-1"
   ],
   "seifenblase": [
     "./seifenblase.html",
-    "./seifenblase.js?v=2026-12-01-5"
+    "./seifenblase.js?v=2026-12-05-1"
   ],
   "wasserlaeufer": [
     "./wasserlaeufer.html",
-    "./wasserlaeufer.js?v=2026-12-01-5"
+    "./wasserlaeufer.js?v=2026-12-05-1"
   ],
   "polwechsel": [
     "./polwechsel.html",
-    "./polwechsel.js?v=2026-12-01-5"
+    "./polwechsel.js?v=2026-12-05-1"
   ],
   "liftboy": [
     "./liftboy.html",
-    "./liftboy.js?v=2026-12-01-5"
+    "./liftboy.js?v=2026-12-05-1"
   ],
   "glockenturm": [
     "./glockenturm.html",
-    "./glockenturm.js?v=2026-12-01-5"
+    "./glockenturm.js?v=2026-12-05-1"
   ],
   "kugelfisch": [
     "./kugelfisch.html",
-    "./kugelfisch.js?v=2026-12-01-5"
+    "./kugelfisch.js?v=2026-12-05-1"
   ],
   "schneeball": [
     "./schneeball.html",
-    "./schneeball.js?v=2026-12-01-5"
+    "./schneeball.js?v=2026-12-05-1"
   ]
 };
 

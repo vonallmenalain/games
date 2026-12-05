@@ -14095,8 +14095,32 @@ body[data-page="garten"] { overscroll-behavior: none; }
 .wc-wertung { min-width: 0; display: flex; }
 .wc-wertung > .tn-wertung { flex: 1 1 auto; }
 /* Die Rangliste – nur quer, wo neben dem Bild Platz ist. Ein Tipp darauf
-   öffnet die ganze Wertung. */
-.wc-liste { display: none; flex-direction: column; gap: 6px; min-height: 0; margin: 2px 0 0; padding: 0; overflow: hidden; list-style: none; cursor: pointer; }
+   öffnet die ganze Wertung. Darin alle, die gespielt haben: Was nicht neben
+   das Bild passt, scrollt – nur die Liste, der Kopf darüber bleibt stehen. */
+.wc-block > :not(.wc-liste) { flex-shrink: 0; }
+.wc-liste {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  list-style: none;
+  cursor: pointer;
+}
+.wc-liste > .wc-rang { flex: none; }
+/* Wo noch mehr kommt (listenRaender, turnier.js), läuft sie weich aus. */
+.wc-liste.ist-gescrollt { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px); mask-image: linear-gradient(to bottom, transparent 0, #000 22px); }
+.wc-liste.ist-mehr { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 22px); mask-image: linear-gradient(to top, transparent 0, #000 22px); }
+.wc-liste.ist-gescrollt.ist-mehr {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+}
+.wc-liste:is(.ist-gescrollt, .ist-mehr):focus-visible { -webkit-mask-image: none; mask-image: none; }
 .wc-liste:focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 14px; }
 .wc-rang {
   display: grid;

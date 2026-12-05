@@ -1987,6 +1987,77 @@ try {
     await adminKontext.close();
   }
 
+  // --- 3d2. Die Rangliste des Wochencups: alle, die gespielt haben -------------
+  // Quer steht sie neben dem Bild – mit allen, nicht nur den ersten fünf.
+  // Passen sie nicht hin, scrollt nur die Liste (der Kopf darüber bleibt, die
+  // Seite selbst wird nicht länger), und wer weiter unten steht, sieht seine
+  // eigene Zeile gleich. Neu gezeichnet (alle 15 Sekunden) bleibt sie, wo man
+  // hingescrollt hat.
+  {
+    const w = wocheIn(Date.now());
+    const woche = { ...turnierVorlage(w.id), name: `Wochencup KW ${w.kw}`, spiele: ["towerStack", "skiSlalom", "juggler", "iceStock", "speedClimb"],
+      startMs: w.startMs, endeMs: w.endeMs, versuche: 0, wertung: "punkte", sichtbar: "link", woche: true };
+    const namen = ["Ada", "Bea", "Cem", "Dan", "Eli", "Fay", "Gil", "Hal", "Ida", "Jon", "Kai", "Lou", "Mo", "Nia", "Oli", "Pia", "Rex", "Sue", "Tom", "Uma"];
+    const eintraege = namen.map((name, i) => ({ turnier: w.id, game: "towerStack", spieler: `mini_${name.toLowerCase()}${"x".repeat(12)}`, name, punkte: 100 - i * 4, versuche: 1, offen: false, erstesMs: 1, updatedAtMs: 1 }));
+    const { kontext, seite } = await neueSeite({ width: 1280, height: 800 });
+    await seite.addInitScript((daten) => {
+      window.__miniTurniereAnfang = daten;
+      localStorage.setItem("mini.name", "Lou");
+      localStorage.setItem("mini.id", "mini_louxxxxxxxxxxxx");
+    }, { turniere: [woche], eintraege });
+    await seite.goto(`${BASIS}/`, { waitUntil: "load" });
+    await seite.waitForFunction((n) => document.querySelectorAll(".wc-liste .wc-rang").length >= n, namen.length, { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(300);
+    const messen = () => seite.evaluate(() => {
+      const liste = document.querySelector(".wc-liste");
+      const ich = liste?.querySelector(".wc-rang.ist-ich");
+      const l = liste?.getBoundingClientRect();
+      const r = ich?.getBoundingClientRect();
+      const block = document.querySelector(".wc-block")?.getBoundingClientRect();
+      // Der Kopf (alles über der Liste) so hoch wie ohne Liste – nicht gestaucht.
+      const kopfteile = () => [...document.querySelectorAll(".wc-block > :not(.wc-liste)")].map((k) => Math.round(k.getBoundingClientRect().height));
+      const mit = kopfteile();
+      if (liste) liste.style.display = "none";
+      const ohne = kopfteile();
+      if (liste) liste.style.display = "";
+      return {
+        namen: [...(liste?.querySelectorAll(".wc-rang-name") || [])].map((x) => x.textContent),
+        sichtbar: Boolean(liste) && getComputedStyle(liste).display !== "none",
+        scrollt: Boolean(liste) && liste.scrollHeight > liste.clientHeight + 4 && getComputedStyle(liste).overflowY === "auto",
+        oben: liste?.scrollTop || 0,
+        weich: liste ? ["ist-gescrollt", "ist-mehr"].filter((k) => liste.classList.contains(k)) : [],
+        ichDa: Boolean(r && l && r.top >= l.top - 1 && r.bottom <= l.bottom + 1),
+        imBlock: Boolean(l && block && l.bottom <= block.bottom + 1),
+        kopf: mit.length > 0 && JSON.stringify(mit) === JSON.stringify(ohne),
+        kopfteile: [mit, ohne],
+        blatt: document.documentElement.scrollHeight - window.innerHeight,
+      };
+    });
+    const vorher = await messen();
+    const wo = "Wochencup-Rangliste";
+    pruefe(vorher.namen.length === namen.length && vorher.namen.includes("Nia") && vorher.namen.includes("Lou (du)"),
+      `${wo}: Neben dem Bild stehen nicht alle ${namen.length}, die gespielt haben: ${JSON.stringify(vorher.namen)}`);
+    pruefe(vorher.sichtbar && vorher.scrollt && vorher.imBlock && vorher.blatt <= 1,
+      `${wo}: Was nicht neben das Bild passt, scrollt nicht in der Liste (oder die Seite wird länger): ${JSON.stringify(vorher)}`);
+    pruefe(vorher.kopf, `${wo}: Der Kopf über der Liste wird gestaucht: ${JSON.stringify(vorher)}`);
+    pruefe(vorher.ichDa && vorher.oben > 0, `${wo}: Die eigene Zeile (Platz 12) ist nicht zu sehen: ${JSON.stringify(vorher)}`);
+    pruefe(vorher.weich.length === 2, `${wo}: Mitten in der Liste läuft sie nicht oben und unten weich aus: ${JSON.stringify(vorher)}`);
+    // Ganz nach oben gescrollt – und die Seite zeichnet neu (wie nach einer
+    // Runde, mini-turnier-post): Die Liste bleibt oben.
+    await seite.evaluate((id) => {
+      document.querySelector(".wc-liste").scrollTop = 0;
+      window.__wcAlt = document.querySelector(".wc-liste .wc-rang");
+      window.dispatchEvent(new CustomEvent("mini-turnier-post", { detail: { turnier: id } }));
+    }, w.id);
+    await seite.waitForFunction(() => document.querySelector(".wc-liste .wc-rang") !== window.__wcAlt, null, { timeout: 4000 }).catch(() => {});
+    const nachher = await messen();
+    pruefe(nachher.oben === 0 && nachher.namen.length === namen.length, `${wo}: Neu gezeichnet springt die Liste von selbst: ${JSON.stringify(nachher)}`);
+    pruefe(JSON.stringify(nachher.weich) === JSON.stringify(["ist-mehr"]), `${wo}: Ganz oben läuft die Liste nicht nur unten weich aus: ${JSON.stringify(nachher)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `${wo}: Klassen ohne Regel – ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+
   // Quer auf dem Handy: das Bild quer aufgenommen, die Leiste daneben, die
   // Zeile darunter – alles auf einem Bildschirm.
   {
