@@ -1309,7 +1309,9 @@
   }) || null;
   if (!zuschauer) {
     gegner = window.LernappGeist?.fuer?.({
-      spiel: "duckCrossing", host, art: "tempo", fassung: "t1", alle: true, zufall, vorlauf: () => state.uhr * 1000,
+      // Aufgezeichnet wird nach der Spielzeit seit dem Start (uhr): Beim
+      // Zuschauen fahren die Boote nach ihr – auch wenn das Spiel ruckelte.
+      spiel: "duckCrossing", host, art: "tempo", fassung: "t1", alle: true, zufall, vorlauf: () => state.uhr * 1000, uhr: () => state.seitStart * 1000,
     }) || null;
   }
 

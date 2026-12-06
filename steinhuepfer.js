@@ -420,6 +420,13 @@
             hi = Math.max(hi, l);
           }
         }
+        // Und der Bogen, der am frühesten sinkt (knickBogen).
+        for (const [s, hh] of knickBogen(sLo, sHi, ziel, e)) {
+          familie.push([s, hh]);
+          const l = landeBei(s, 0, hh);
+          lo = Math.min(lo, l);
+          hi = Math.max(hi, l);
+        }
         if (geht) break;
         h = Math.max(HALT_MIN, h - 0.05);
       }
@@ -439,6 +446,27 @@
     }
     dinge.forEach((d, i) => { d.nr = i; });
     return { dinge, stuecke, plaene };
+  }
+
+  // Der Bogen, der am frühesten sinkt. Wer auf den Plan zielt, aber um die
+  // Luft kürzer hält, als er müsste, hält bis zu einer Stelle im Stück
+  // immer kürzer – dahinter nur noch einen Tipp (HALT_MIN), und ein Tipp
+  // weiter vorn sinkt früher. Dort, wo «um die Luft kürzer» gerade zum Tipp
+  // wird, sinkt er also am frühesten. Diese Stelle liegt meist zwischen den
+  // fünf, die neueWelt prüft – bis Dezember 2026 fehlte sie: Dann lag fast
+  // in jedem See irgendwo ein Felsen oder eine Entenfamilie, die ein Bogen
+  // von dort streifte, obwohl er nach dem Plan frei war. Als
+  // [[Abheben, Halten]] – oder leer, wenn es die Stelle im Stück nicht gibt.
+  function knickBogen(sLo, sHi, ziel, e) {
+    const kurz = (s) => haltFuer(s, 0, ziel) - e - HALT_MIN;
+    if (!(kurz(sLo) > 0 && kurz(sHi) < 0)) return [];
+    let a = sLo;
+    let b = sHi;
+    for (let n = 0; n < 40; n += 1) {
+      const m = (a + b) / 2;
+      if (kurz(m) > 0) a = m; else b = m;
+    }
+    return [[(a + b) / 2, HALT_MIN]];
   }
 
   // Die Hindernisse zwischen za und zb, eines an das andere. familie: die
@@ -3497,14 +3525,16 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
-  // Fassung t2: springen und halten (seit Ende November 2026). Läufe der
-  // Fassung t1 – mit Wurf aus dem Pendel und Schwung, der abnimmt – werden
-  // nicht mehr abgespielt.
+  // Fassung t3: springen und halten (seit Ende November 2026), der See mit
+  // dem Bogen, der am frühesten sinkt (knickBogen, seit Dezember 2026) –
+  // dieselbe Saat baut seither einen etwas anderen See. Läufe der Fassungen
+  // t1 (Wurf aus dem Pendel, Schwung, der abnimmt) und t2 (der See davor)
+  // werden nicht mehr abgespielt.
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "stoneSkip", fassung: "t2", zufall, einheit: "Meter", nochmal: zuschauenStarten,
+    host, spiel: "stoneSkip", fassung: "t3", zufall, einheit: "Meter", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "stoneSkip", host, art: "tempo", fassung: "t2", alle: true, zufall }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "stoneSkip", host, art: "tempo", fassung: "t3", alle: true, zufall }) || null;
   }
 
   grafikStarten();

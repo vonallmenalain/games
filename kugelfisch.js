@@ -411,6 +411,42 @@
     return tt;
   }
 
+  // Wie hoch ein Riffblock über dem Sand stehen kann, wenn der Weg bei a
+  // aufbläst und a + 2e + dL loslässt: gerechnet wie das Band und das Riff
+  // (varianteRechnen, geoRechnen), aber nur mit den beiden Varianten, auf
+  // die es ankommt – wer um die Luft zu kurz hält (die Unterkante) und wer
+  // um die Luft zu lang (der dickste Fisch) –, beide aus der Ruhe auf dem
+  // Sand. Bis Dezember 2026 fehlte diese Rechnung: Dann hob, wer zu kurz
+  // hielt, in jedem vierten Riff am ersten Block kaum vom Sand ab, der Block
+  // blieb unter H_MIN und fiel weg – und wer nichts tat, schwamm durch.
+  function blockHoehe(a, e, dL) {
+    const ea = luftBei(a);
+    const b = a + 2 * e + dL;
+    const eb = luftBei(b);
+    const t0 = Math.round((a - ea - 0.05) / TAKT) * TAKT;
+    const tief = { y: sandBei(xBei(t0)) + R0, p: 0 };
+    const dick = { ...tief };
+    const fa = new Map();
+    for (let t = t0; t < b + eb + 2; t += TAKT) {
+      fisch(tief, TAKT, t >= a + ea && t < b - eb);
+      fisch(dick, TAKT, t >= a - ea && t < b + eb);
+      const x = xBei(t + TAKT);
+      aufDemSand(tief, x);
+      aufDemSand(dick, x);
+      const r = radius(dick.p);
+      const m = randBei(t + TAKT);
+      for (let j = Math.ceil((x - r) / DX); j <= Math.floor((x + r) / DX); j += 1) {
+        const dx = j * DX - x;
+        const unten = tief.y - Math.sqrt(Math.max(0, r * r - dx * dx)) - m;
+        if (!fa.has(j) || unten < fa.get(j)) fa.set(j, unten);
+      }
+      if (t > b && tief.p <= 1e-9 && tief.y <= sandBei(x) + R0 + 0.01) break;
+    }
+    let hoch = -Infinity;
+    fa.forEach((unten, j) => { hoch = Math.max(hoch, Math.min(unten, sandBei(j * DX) + H_MAX) - sandBei(j * DX)); });
+    return hoch;
+  }
+
   function halt(a, b) {
     const ea = luftBei(a);
     const eb = luftBei(b);
@@ -645,8 +681,10 @@
       const e = luftBei(T);
       const a = T + restBei(T) * lerp(0.6, 1.4, z[1]);
       // Wie lange hält, wer um die Luft zu kurz hält? Daran hängt die Höhe
-      // des Blocks: unter gut 0,36 s hebt er kaum vom Sand ab.
-      const dL = lerp(0.38, 0.56, z[2]);
+      // des Blocks: unter gut 0,36 s hebt er kaum vom Sand ab. Reicht es
+      // nicht für einen Block (blockHoehe), hält der Weg etwas länger.
+      let dL = lerp(0.38, 0.56, z[2]);
+      for (let n = 0; n < 12 && blockHoehe(a, e, dL) < H_MIN + 1; n += 1) dL += 0.02;
       const b = a + 2 * e + dL;
       halt(a, b);
       const land = landZeit(b);
@@ -2639,11 +2677,14 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
+  // Fassung t3: Seit Dezember 2026 steht jeder Riffblock (blockHoehe) –
+  // dieselbe Saat baut seither oft ein anderes Riff. Ältere Läufe werden
+  // nicht mehr abgespielt.
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "pufferFish", fassung: "t2", zufall, einheit: "m", nochmal: zuschauenStarten,
+    host, spiel: "pufferFish", fassung: "t3", zufall, einheit: "m", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "pufferFish", host, art: "tempo", alle: true, zufall, fassung: "t2" }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "pufferFish", host, art: "tempo", alle: true, zufall, fassung: "t3" }) || null;
   }
 
   startRun();

@@ -1118,8 +1118,16 @@
    *                         zurück (nur bei tempo)
    *   gegner.gegner()       wer gerade angezeigt wird, für das Bild
    *   gegner.zeit()         wie lange die Runde schon läuft, in ms
+   *
+   * uhr (wahlweise): die Spielzeit des Spiels in ms. Ohne sie zählt die
+   * Wanduhr seit los(). Ein Spiel, dessen Welt an seiner Spielzeit hängt
+   * (Seile, Kabinen, Boote) und das einen Bildschritt auf 50 ms begrenzt,
+   * gibt sie mit: Stockt der Browser einmal länger, bleibt die Spielzeit
+   * hinter der Wanduhr zurück – und ohne uhr stünde in der Aufzeichnung
+   * eine andere Zeit als die, nach der sich die Welt gedreht hat. Beim
+   * Zuschauen liefe sie dann versetzt (Glockenturm, Dezember 2026).
    */
-  function fuer({ spiel, host, art = "ziel", fassung = LEVEL, alle: mitAllen = false, zufall = null, gleichschritt = false, vorlauf = null }) {
+  function fuer({ spiel, host, art = "ziel", fassung = LEVEL, alle: mitAllen = false, zufall = null, gleichschritt = false, vorlauf = null, uhr = null }) {
     if (!spiel || !host) return null;
     const ARTEN = mitAllen ? ["erster", "eigen", "alle"] : ["erster", "eigen"];
 
@@ -1179,7 +1187,8 @@
     // Im Live-Modus gilt die Uhr des Abends – für die eigene Aufzeichnung
     // dieselbe Zahl, und für die Geister läuft sie auch nach dem eigenen Ende
     // weiter (live-spiel.js, geistZeit).
-    const zeit = () => (live() ? live().geistZeit() : z.laeuft ? performance.now() - z.t0 : z.endeMs);
+    const jetztMs = () => (uhr ? Number(uhr()) || 0 : performance.now());
+    const zeit = () => (live() ? live().geistZeit() : z.laeuft ? Math.max(0, jetztMs() - z.t0) : z.endeMs);
 
     function gegnerVon(welche) {
       if (welche === "alle") return null;
@@ -1376,7 +1385,7 @@
     function los() {
       if (z.laeuft) return;
       z.laeuft = true;
-      z.t0 = performance.now();
+      z.t0 = jetztMs();
       z.vorlauf = vorlauf ? vorlauf() : null;
       z.endeMs = 0;
       if (art === "tempo") sender()?.los?.("o", () => zufall?.saat?.() ?? null);
