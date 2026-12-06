@@ -1796,7 +1796,7 @@ try {
       breite: document.documentElement.scrollWidth,
     }));
     const wo = "Wochencup";
-    pruefe(start.titel.includes("Wochencup") && start.woche.startsWith(`KW ${w.kw} · `) && /^noch /.test(start.noch),
+    pruefe(start.titel.includes("Wochencup") && start.woche.startsWith(`KW ${w.kw} · `) && /^(Finaltag · )?noch /.test(start.noch),
       `${wo}: Oben steht nicht «Wochencup» mit der Woche und wie lange noch: ${JSON.stringify(start)}`);
     pruefe(start.fortschritt.startsWith("2 von 5 gespielt"), `${wo}: Der Fortschritt stimmt nicht (2 von 5, das Bonusspiel ist noch zu): ${start.fortschritt}`);
     pruefe(JSON.stringify(start.podest) === JSON.stringify(["Mia", "Leo", "Sam"]), `${wo}: Die Wochenpunkte ordnen nicht Mia, Leo, Sam: ${start.podest.join(", ")}`);
@@ -10446,6 +10446,32 @@ try {
     pruefe(regeln.langsam.every((r) => r.hoch >= 15 && r.hoch <= 75 && r.aus && r.sekunden <= 100),
       `Kletterwand: Wer zögert, kommt trotzdem weit – oder gar nicht vom Fleck: ${JSON.stringify(regeln.langsam)}`);
 
+    // Ein Tipp daneben (danebenTippen): 1,8 Radien neben den Griff g –
+    // dorthin, wo kein anderer Griff näher liegt. Die Wand ist gewürfelt: Ein
+    // Griff gleich darüber wäre sonst womöglich ein Treffer (das Spiel nimmt
+    // den, der im Verhältnis zu seiner Grösse am nächsten ist). Zuerst
+    // darüber, sonst rundherum.
+    await seite.evaluate(() => {
+      window.__danebenTippen = (g) => {
+        const K = window.LernappKletterwand;
+        const st = K.state;
+        const og = K.griffOrt(g, st.k.t);
+        const frei = (x, y) => st.wand.griffe.every((h) => h === g || h.weg || h.nr === st.k.halt[0] || h.nr === st.k.halt[1]
+          || (() => { const p = K.griffOrt(h, st.k.t); return Math.hypot(p.x - x, p.y - y) / h.r > 2.4; })());
+        let stelle = null;
+        for (let w = 0; w < 24 && !stelle; w += 1) {
+          const a = Math.PI / 2 + (w % 2 ? 1 : -1) * Math.ceil(w / 2) * (Math.PI / 12);
+          const x = og.x + Math.cos(a) * g.r * 1.8;
+          const y = og.y + Math.sin(a) * g.r * 1.8;
+          if (frei(x, y)) stelle = { x, y };
+        }
+        const ziel = stelle || { x: og.x, y: og.y + g.r * 1.8 };
+        const p = K.imBild([ziel.x, ziel.y, 0.042]);
+        K.tipp(p.x, p.y);
+        return Boolean(stelle);
+      };
+    });
+
     // Das Spiel selbst, Bild für Bild gerechnet: Jeder Tipp auf die Stelle
     // des Bildes, an der ein Griff zu sehen ist, packt ihn – und das Bild
     // kommt nach: Sind die Züge abgearbeitet, liegen die Hände an den Griffen,
@@ -10481,9 +10507,9 @@ try {
       raus.zuege = st.k.zuege;
       raus.stand = { phase: st.phase, hoch: st.k.hoch, punkte: st.punkte, perfekt: st.k.perfekt, endet: st.endet, becken: K.fig.becken[1], anker: st.wand.griffe[st.k.anker].y };
       // Daneben: Die Hand greift ins Leere, dann fällt sie ins Seil – und kein
-      // Tipp zählt mehr.
+      // Tipp zählt mehr (danebenTippen, oben).
       const g = K.pilot(st.wand, st.k);
-      auf(g, 1.8);
+      raus.stelle = window.__danebenTippen(g);
       raus.daneben = { aus: st.k.aus, endet: st.endet > 0 };
       let tief = Infinity;
       for (let i = 0; i < 200; i += 1) { K.takt(1 / 60); tief = Math.min(tief, K.fig.becken[1]); }
@@ -10518,7 +10544,7 @@ try {
       const raus = {};
       document.querySelector(".cm-bar-left .cm-icon-again").click();
       K.halte(true);
-      auf(K.pilot(st.wand, st.k), 1.8);
+      window.__danebenTippen(K.pilot(st.wand, st.k));
       let tief = Infinity;
       for (let i = 0; i < 240; i += 1) { K.takt(1 / 60); tief = Math.min(tief, K.fig.becken[1], K.fig.fuss[0].ort[1] + 0.5, K.fig.fuss[1].ort[1] + 0.5); }
       raus.unten = { aus: st.k.aus, fang: Boolean(K.fig.fall?.fang), tief, punkte: st.punkte };
