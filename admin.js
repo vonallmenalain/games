@@ -3556,7 +3556,8 @@
    *                  aufgeklappt jede Runde für sich, nach Tagen
    *   Rekorde        Runden, die einen Rekord oder einen Bestwert brachten
    *   Neu dabei      wer in diesen Tagen zum ersten Mal gespielt hat
-   *   Meistgespielt  die Spiele der letzten 7 Tage, nach Runden
+   *   Meistgespielt  die Spiele nach Runden, über die gewählten Tage (sonst
+   *                  alle AKTIV_TAGE) – wie «Zuletzt gespielt»
    *
    * Ein Name zählt auf allen Geräten zusammen. Eine Sitzung sind seine
    * Runden, zwischen denen höchstens AKTIV_PAUSE_MS liegt – sie sagt, wer
@@ -3834,19 +3835,6 @@
     });
     const neu = [...personen.values()].filter((p) => p.erstesMs >= ab && p.erstesMs < Infinity).sort((a, b) => b.erstesMs - a.erstesMs);
 
-    // Meistgespielt: die letzten 7 Tage.
-    const ab7 = tage[tage.length - 7].vonMs;
-    const jeSpiel = new Map();
-    runden.forEach((r) => {
-      if (r.zeitMs < ab7) return;
-      if (!jeSpiel.has(r.game)) jeSpiel.set(r.game, { spiel: r.game, runden: 0, ms: 0, wer: new Set() });
-      const g = jeSpiel.get(r.game);
-      g.runden += 1;
-      g.ms += r.ms || 0;
-      g.wer.add(r.schluessel);
-    });
-    const meist = [...jeSpiel.values()].sort((a, b) => b.runden - a.runden || b.ms - a.ms);
-
     return {
       runden,
       tage,
@@ -3854,7 +3842,6 @@
       woche: zusammen(tage.slice(-7)),
       hoehepunkte,
       neu,
-      meist,
       jetzt: sitzungen.filter((s) => jetzt - s.bisMs < AKTIV_JETZT_MS),
       zuletzt: runden[runden.length - 1] || null,
     };
@@ -3911,9 +3898,27 @@
     }).sort((x, y) => y.bisMs - x.bisMs);
   }
 
+  // Meistgespielt: die Spiele nach Runden, über die gewählten Tage (wahl
+  // leer: alle).
+  function aktivMeist(a, wahl) {
+    const jeSpiel = new Map();
+    a.runden.forEach((r) => {
+      if (wahl.size && !wahl.has(tagesAnfang(r.zeitMs))) return;
+      if (!jeSpiel.has(r.game)) jeSpiel.set(r.game, { spiel: r.game, runden: 0, ms: 0, wer: new Set() });
+      const g = jeSpiel.get(r.game);
+      g.runden += 1;
+      g.ms += r.ms || 0;
+      g.wer.add(r.schluessel);
+    });
+    return [...jeSpiel.values()].sort((x, y) => y.runden - x.runden || y.ms - x.ms);
+  }
+
+  // Ein Tag kurz: «Sa 05.12.».
+  const tagKurz = (ms) => { const d = new Date(ms); return `${WOCHENTAG[d.getDay()]} ${zwei(d.getDate())}.${zwei(d.getMonth() + 1)}.`; };
+
   // Tage kurz, aneinander hängende zusammen: «Mo 30.11. – Mi 02.12., Sa 05.12.».
   function tageText(wahl, alle) {
-    const kurz = (ms) => { const d = new Date(ms); return `${WOCHENTAG[d.getDay()]} ${zwei(d.getDate())}.${zwei(d.getMonth() + 1)}.`; };
+    const kurz = tagKurz;
     const stuecke = [];
     alle.forEach((t, i) => {
       if (!wahl.has(t.vonMs)) return;
@@ -4602,15 +4607,20 @@
       return kasten;
     }
 
+    // Wie «Zuletzt gespielt»: über die Tage, die oben gewählt sind.
     function meistTeil(a) {
-      const kasten = teil("adm-aktiv-meist", "Meistgespielt · 7 Tage");
-      if (!a.meist.length) {
-        kasten.append(el("p", "adm-hinweis", "In den letzten 7 Tagen wurde nichts gespielt."));
+      const wahl = aktivSicht.tage;
+      const wann = !wahl.size ? `${AKTIV_TAGE} Tage` : wahl.size === 1 ? tagKurz([...wahl][0]) : `${wahl.size} Tage`;
+      const kasten = teil("adm-aktiv-meist", `Meistgespielt · ${wann}`);
+      const meist = aktivMeist(a, wahl);
+      if (!meist.length) {
+        kasten.append(el("p", "adm-hinweis", !wahl.size ? `In den letzten ${AKTIV_TAGE} Tagen wurde nichts gespielt.`
+          : wahl.size === 1 ? "An diesem Tag wurde nichts gespielt." : "An diesen Tagen wurde nichts gespielt."));
         return kasten;
       }
       const liste = el("ul", "adm-aktiv-liste");
-      const max = a.meist[0].runden;
-      a.meist.slice(0, AKTIV_HOCH).forEach((g) => {
+      const max = meist[0].runden;
+      meist.slice(0, AKTIV_HOCH).forEach((g) => {
         const li = el("li");
         const b = el("button", "adm-meist");
         b.type = "button";

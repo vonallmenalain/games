@@ -16609,7 +16609,7 @@ try {
   // baueAktivitaet): je Name ein Bereich, «spielt gerade», jede Runde zum
   // Aufklappen, Tage zum Wählen (einer, mit Ctrl/⌘/Shift oder «Mehrere Tage»
   // mehrere), Rekorde und Bestwerte, wer neu ist, was am meisten gespielt
-  // wurde. Gelesen wird einmal, danach nur, was dazukam –
+  // wurde (über die gewählten Tage). Gelesen wird einmal, danach nur, was dazukam –
   // und solange die Seite offen ist, kommt jede neue Runde als Strom.
   {
     const MIN = 60 * 1000;
@@ -16744,9 +16744,10 @@ try {
       `Die Rekorde und Bestwerte stimmen nicht: ${JSON.stringify(hochAnfang)}`);
     pruefe(/^M Mia zum ersten Mal heute 20:10 · 1 Spiel · 4 Runden$/.test(await text(".adm-aktiv-neu .adm-neu")) && await seite.locator(".adm-aktiv-neu .adm-neu").count() === 1,
       `Unter «Neu dabei» steht nicht Mia allein: ${await text(".adm-aktiv-neu")}`);
-    const meist = await seite.$$eval(".adm-aktiv-meist .adm-meist", (m) => m.map((b) => `${b.dataset.spiel}:${b.querySelector(".adm-meist-zahl").textContent}`));
-    pruefe(JSON.stringify(meist) === JSON.stringify(["towerStack:6 Runden · 2 Spieler", "fishPond:3 Runden · 1 Spieler"]),
-      `«Meistgespielt» stimmt nicht: ${JSON.stringify(meist)}`);
+    const meist = () => seite.$$eval(".adm-aktiv-meist .adm-meist", (m) => m.map((b) => `${b.dataset.spiel}:${b.querySelector(".adm-meist-zahl").textContent}`));
+    const meistTitel = () => text(".adm-aktiv-meist .adm-aktiv-ueber");
+    pruefe(JSON.stringify(await meist()) === JSON.stringify(["towerStack:6 Runden · 2 Spieler", "fishPond:3 Runden · 1 Spieler"]) && /^Meistgespielt · 14 Tage$/i.test(await meistTitel()),
+      `«Meistgespielt» stimmt nicht: ${await meistTitel()} / ${JSON.stringify(await meist())}`);
 
     // Ein Tag zum Antippen: unten nur er, zusammengezählt.
     const tagKnopf = (davor) => seite.locator(`.adm-tag[data-tag="${tagVon(umTag(davor, 10))}"]`);
@@ -16757,11 +16758,16 @@ try {
       && JSON.stringify(await gedrueckt()) === JSON.stringify([tagVon(umTag(3, 10))])
       && await seite.locator(".adm-spieler-tage.hat-wahl .adm-spieler-tag.ist-gewaehlt").count() === 1,
       `Ein Tipp auf einen Tag zeigt nicht nur ihn: ${JSON.stringify(await karten())} / ${await text(".adm-aktiv-wahl")}`);
+    // «Meistgespielt» folgt: nur Grosis zwei Runden Turmbau an dem Tag.
+    pruefe(JSON.stringify(await meist()) === JSON.stringify(["towerStack:2 Runden · 1 Spieler"]) && /^Meistgespielt · \w\w \d\d\.\d\d\.$/i.test(await meistTitel()),
+      `«Meistgespielt» zeigt nicht nur den gewählten Tag: ${await meistTitel()} / ${JSON.stringify(await meist())}`);
     // Mit Ctrl ein zweiter dazu, mit ⌘ wieder weg.
     await tagKnopf(1).click({ modifiers: ["Control"] });
     pruefe(JSON.stringify(await karten()) === JSON.stringify(["leo:1:3", "grosi:1:2"]) && /^Gespielt an 2 Tagen$/i.test(await text(".adm-aktiv-zuletzt .adm-aktiv-ueber"))
       && /^\w\w \d\d\.\d\d\., \w\w \d\d\.\d\d\. · 2 Spieler · 5 Runden · 4 min$/.test(await text(".adm-aktiv-wahl")) && (await gedrueckt()).length === 2,
       `Mit Ctrl kommt kein zweiter Tag dazu: ${JSON.stringify(await karten())} / ${await text(".adm-aktiv-wahl")}`);
+    pruefe(JSON.stringify(await meist()) === JSON.stringify(["fishPond:3 Runden · 1 Spieler", "towerStack:2 Runden · 1 Spieler"]) && /^Meistgespielt · 2 Tage$/i.test(await meistTitel()),
+      `«Meistgespielt» zählt nicht über die zwei gewählten Tage: ${await meistTitel()} / ${JSON.stringify(await meist())}`);
     await tagKnopf(1).click({ modifiers: ["Meta"] });
     pruefe(JSON.stringify(await karten()) === JSON.stringify(["grosi:1:2"]) && (await gedrueckt()).length === 1, `Mit ⌘ geht ein Tag nicht wieder weg: ${JSON.stringify(await karten())}`);
     // Am Mac ist Ctrl+Klick das Kontextmenü – auch das wählt dazu; ein Rechtsklick nicht.
@@ -16776,7 +16782,8 @@ try {
       && /^\w\w \d\d\.\d\d\. – \w\w \d\d\.\d\d\. · 3 Spieler · 9 Runden · 8 min$/.test(await text(".adm-aktiv-wahl")),
       `Mit Shift sind nicht die Tage von–bis gewählt: ${JSON.stringify(await gedrueckt())} / ${await text(".adm-aktiv-wahl")}`);
     await seite.locator(".adm-aktiv-alle").click();
-    pruefe((await karten()).length === 3 && (await gedrueckt()).length === 0, "«Alle Tage» zeigt nicht wieder alle Spieler.");
+    pruefe((await karten()).length === 3 && (await gedrueckt()).length === 0 && (await meist()).length === 2 && /^Meistgespielt · 14 Tage$/i.test(await meistTitel()),
+      "«Alle Tage» zeigt nicht wieder alle Spieler und alle Spiele.");
     // Ohne Tasten (Handy): «Mehrere Tage» – jeder Tipp wählt dazu oder ab.
     await seite.locator(".adm-tage-mehrere").click();
     await tagKnopf(3).click();
