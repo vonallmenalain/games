@@ -3548,15 +3548,19 @@
    * AKTIV_TAGE Tage, unabhängig vom Filter darunter:
    *
    *   Zahlen         heute und die letzten 7 Tage: Spieler, Runden, Spielzeit
-   *   Spielzeit      je Tag ein Balken; ein Tipp zeigt unten nur diesen Tag
-   *   Zuletzt        die Sitzungen, die neuesten zuerst: wer, wann, wie
-   *                  lange, welche Spiele – aufgeklappt jede Runde für sich
+   *   Spielzeit      je Tag ein Balken; ein Tipp zeigt unten nur diesen Tag,
+   *                  mit Ctrl/⌘ (oder «Mehrere Tage») mehrere, mit Shift von–bis
+   *   Zuletzt        je Name ein Bereich, über die gewählten Tage (sonst alle
+   *                  AKTIV_TAGE) zusammengezählt, wer zuletzt spielte zuerst:
+   *                  Runden, Spielzeit, an welchen Tagen, welche Spiele –
+   *                  aufgeklappt jede Runde für sich, nach Tagen
    *   Rekorde        Runden, die einen Rekord oder einen Bestwert brachten
    *   Neu dabei      wer in diesen Tagen zum ersten Mal gespielt hat
    *   Meistgespielt  die Spiele der letzten 7 Tage, nach Runden
    *
-   * Eine Sitzung sind die Runden eines Namens (auf allen Geräten), zwischen
-   * denen höchstens AKTIV_PAUSE_MS liegt. Ein Bestwert ist die erste Runde
+   * Ein Name zählt auf allen Geräten zusammen. Eine Sitzung sind seine
+   * Runden, zwischen denen höchstens AKTIV_PAUSE_MS liegt – sie sagt, wer
+   * gerade spielt und seit wann. Ein Bestwert ist die erste Runde
    * dieser Tage, die den heutigen Bestwert eines Namens in einem Spiel
    * erreichte – nicht seine allererste Runde dort, die ist immer einer. Ein
    * Rekord ist ein Bestwert, der heute vorne steht.
@@ -3565,7 +3569,7 @@
   const AKTIV_PAUSE_MS = 20 * MINUTE;
   // So lange nach der letzten Runde «spielt gerade».
   const AKTIV_JETZT_MS = 10 * MINUTE;
-  // Sitzungen auf einmal; «Weitere» holt die nächsten.
+  // Spieler auf einmal; «Weitere» holt die nächsten.
   const AKTIV_SEITE = 8;
   // Rekorde und Bestwerte, bevor «Alle zeigen» kommt.
   const AKTIV_HOCH = 6;
@@ -3604,8 +3608,10 @@
   let aktivZug = null;
   let aktivAus = () => {};
   // Was gewählt und aufgeklappt ist, bleibt über «Neu laden» und jede
-  // Änderung hinweg (neuLaden baut alles neu).
-  const aktivSicht = { tag: 0, mehr: AKTIV_SEITE, alleHoch: false, auf: new Set() };
+  // Änderung hinweg (neuLaden baut alles neu): die gewählten Tage (leer:
+  // alle), der Tag, von dem Shift aus zählt, ob jeder Tipp dazuwählt, wie
+  // viele Spieler dastehen, und wessen Runden offen sind.
+  const aktivSicht = { tage: new Set(), anker: 0, mehrfach: false, mehr: AKTIV_SEITE, alleHoch: false, auf: new Set() };
 
   function aktivAb(jetzt = Date.now()) {
     const d = new Date(tagesAnfang(jetzt));
@@ -3759,7 +3765,8 @@
     });
     hoehepunkte.reverse();
 
-    // Die Sitzungen: je Name die Runden, solange keine Pause länger ist.
+    // Die Sitzungen: je Name die Runden, solange keine Pause länger ist –
+    // für «spielt gerade» und «seit».
     const sitzungen = [];
     const laufend = new Map();
     runden.forEach((r) => {
@@ -3775,20 +3782,6 @@
       s.vonMs = Math.min(s.vonMs, beginn);
       s.bisMs = Math.max(s.bisMs, r.zeitMs);
       s.ms += r.ms || 0;
-    });
-    sitzungen.forEach((s) => {
-      const je = new Map();
-      s.runden.forEach((r) => {
-        if (!je.has(r.game)) je.set(r.game, { spiel: r.game, runden: 0, bester: 0, ms: 0, rekord: false, bestwert: false });
-        const g = je.get(r.game);
-        g.runden += 1;
-        g.bester = Math.max(g.bester, r.punkte);
-        g.ms += r.ms || 0;
-        g.rekord = g.rekord || r.rekord;
-        g.bestwert = g.bestwert || r.bestwert;
-      });
-      s.spiele = [...je.values()];
-      s.kennung = `${s.schluessel}@${s.runden[0].id}`;
     });
     sitzungen.sort((a, b) => b.bisMs - a.bisMs);
 
@@ -3856,7 +3849,6 @@
 
     return {
       runden,
-      sitzungen,
       tage,
       heute: zusammen(tage.slice(-1)),
       woche: zusammen(tage.slice(-7)),
@@ -3866,6 +3858,70 @@
       jetzt: sitzungen.filter((s) => jetzt - s.bisMs < AKTIV_JETZT_MS),
       zuletzt: runden[runden.length - 1] || null,
     };
+  }
+
+  /*
+   * «Zuletzt gespielt»: je Name ein Bereich, über die gewählten Tage
+   * zusammengezählt (wahl leer: alle). Wer zuletzt spielte, kommt zuerst.
+   * Die Spielzeit je Tag (tageAlle) zählt alle Tage – das Streifchen auf der
+   * Karte zeigt, wann jemand spielte, auch ausserhalb der Wahl.
+   */
+  function aktivJeSpieler(a, wahl, jetzt = Date.now()) {
+    const tageJe = new Map();
+    const je = new Map();
+    a.runden.forEach((r) => {
+      const tag = tagesAnfang(r.zeitMs);
+      if (!tageJe.has(r.schluessel)) tageJe.set(r.schluessel, new Map());
+      const tageAlle = tageJe.get(r.schluessel);
+      const t = tageAlle.get(tag) || { ms: 0, runden: 0 };
+      t.ms += r.ms || 0;
+      t.runden += 1;
+      tageAlle.set(tag, t);
+      if (wahl.size && !wahl.has(tag)) return;
+      let p = je.get(r.schluessel);
+      if (!p) {
+        p = { schluessel: r.schluessel, name: r.wer, runden: [], ms: 0, vonMs: Infinity, bisMs: 0, tage: new Set(), spiele: new Map() };
+        je.set(r.schluessel, p);
+      }
+      p.runden.push(r);
+      p.name = r.wer;
+      p.ms += r.ms || 0;
+      p.vonMs = Math.min(p.vonMs, r.zeitMs - (r.ms || 0));
+      p.bisMs = Math.max(p.bisMs, r.zeitMs);
+      p.tage.add(tag);
+      if (!p.spiele.has(r.game)) p.spiele.set(r.game, { spiel: r.game, runden: 0, bester: 0, ms: 0, rekord: false, bestwert: false });
+      const g = p.spiele.get(r.game);
+      g.runden += 1;
+      g.bester = Math.max(g.bester, r.punkte);
+      g.ms += r.ms || 0;
+      g.rekord = g.rekord || r.rekord;
+      g.bestwert = g.bestwert || r.bestwert;
+    });
+    const laufend = new Map(a.jetzt.map((s) => [s.schluessel, s]));
+    const heuteDabei = !wahl.size || wahl.has(tagesAnfang(jetzt));
+    return [...je.values()].map((p) => {
+      const s = heuteDabei ? laufend.get(p.schluessel) : null;
+      return {
+        ...p,
+        spiele: [...p.spiele.values()].sort((x, y) => y.runden - x.runden || y.ms - x.ms),
+        tageAlle: tageJe.get(p.schluessel),
+        gerade: Boolean(s),
+        seitMs: s ? Math.max(s.vonMs, p.vonMs) : 0,
+      };
+    }).sort((x, y) => y.bisMs - x.bisMs);
+  }
+
+  // Tage kurz, aneinander hängende zusammen: «Mo 30.11. – Mi 02.12., Sa 05.12.».
+  function tageText(wahl, alle) {
+    const kurz = (ms) => { const d = new Date(ms); return `${WOCHENTAG[d.getDay()]} ${zwei(d.getDate())}.${zwei(d.getMonth() + 1)}.`; };
+    const stuecke = [];
+    alle.forEach((t, i) => {
+      if (!wahl.has(t.vonMs)) return;
+      const letztes = stuecke[stuecke.length - 1];
+      if (letztes && letztes.bis === i - 1) letztes.bis = i;
+      else stuecke.push({ von: i, bis: i });
+    });
+    return stuecke.map(({ von, bis }) => (von === bis ? kurz(alle[von].vonMs) : `${kurz(alle[von].vonMs)} – ${kurz(alle[bis].vonMs)}`)).join(", ");
   }
 
   // «vor 3 min», «heute 20:14», «gestern 20:14», «Mi 02.12., 20:14».
@@ -4061,13 +4117,16 @@
       if (!gelesen) return;
       const jetzt = Date.now();
       const a = aktivRechnen(stand, gelesen, jetzt);
+      // Nach Mitternacht fällt der älteste Tag weg – auch aus der Wahl.
+      const gibt = new Set(a.tage.map((t) => t.vonMs));
+      [...aktivSicht.tage].forEach((t) => { if (!gibt.has(t)) aktivSicht.tage.delete(t); });
       zeichneLage(a, jetzt);
       const oben = el("div", "adm-aktiv-oben");
       oben.append(zahlenGruppe("Heute", a.heute, "ist-heute"), zahlenGruppe("Letzte 7 Tage", a.woche, ""), tagesBalken(a));
       const raster = el("div", "adm-aktiv-raster");
       const seite = el("div", "adm-aktiv-seite");
       seite.append(nutzungTeil(jetzt), hoehepunkteTeil(a, jetzt), neuTeil(a, jetzt), meistTeil(a));
-      raster.append(sitzungenTeil(a, jetzt), seite);
+      raster.append(spielerTeil(a, jetzt), seite);
       inhalt.replaceChildren(oben, raster);
     }
 
@@ -4142,12 +4201,53 @@
     // Die Spielzeit je Tag: ein Balken je Tag, heute ganz rechts. Beschriftet
     // sind nur heute und der längste Tag; alles andere sagt der Hinweis über
     // dem Balken (Zeiger oder Fokus) und sein Name für Vorleser.
+    //
+    // Ein Tipp wählt einen Tag, unten steht dann nur er (noch einmal: alle).
+    // Mehrere: mit Ctrl oder ⌘ dazu oder ab, mit Shift von–bis – und wo es
+    // keine Tasten gibt, schaltet «Mehrere Tage» jeden Tipp aufs Dazuwählen.
+    // Kommt nach dem Ctrl+Klick am Mac (Kontextmenü) doch noch ein Klick,
+    // zählt er nicht. Jeder neue Druck gibt wieder frei.
+    let ohneKlick = false;
     function tagesBalken(a) {
+      const wahl = aktivSicht.tage;
       const figur = el("figure", "adm-aktiv-kasten adm-aktiv-tage");
-      const unter = el("figcaption", "adm-aktiv-ueber", `Spielzeit je Tag · ${AKTIV_TAGE} Tage`);
-      const reihe = el("div", `adm-tage${aktivSicht.tag ? " hat-wahl" : ""}`);
+      const unter = el("figcaption", "adm-aktiv-ueber adm-tage-kopf");
+      const mehrfach = el("button", "adm-tage-mehrere", "Mehrere Tage");
+      mehrfach.type = "button";
+      mehrfach.title = "Eingeschaltet wählt jeder Tipp einen Tag dazu oder ab – wie mit gedrückter Ctrl- oder ⌘-Taste.";
+      mehrfach.setAttribute("aria-pressed", String(aktivSicht.mehrfach));
+      mehrfach.addEventListener("click", () => {
+        aktivSicht.mehrfach = !aktivSicht.mehrfach;
+        mehrfach.setAttribute("aria-pressed", String(aktivSicht.mehrfach));
+      });
+      unter.append(el("span", "", `Spielzeit je Tag · ${AKTIV_TAGE} Tage`), mehrfach);
+      const reihe = el("div", `adm-tage${wahl.size ? " hat-wahl" : ""}`);
+      const frei = () => { ohneKlick = false; };
+      reihe.addEventListener("pointerdown", frei, true);
+      reihe.addEventListener("keydown", frei, true);
       reihe.setAttribute("role", "group");
-      reihe.setAttribute("aria-label", `Spielzeit der letzten ${AKTIV_TAGE} Tage. Ein Tipp auf einen Tag zeigt unten nur ihn.`);
+      reihe.setAttribute("aria-label", `Spielzeit der letzten ${AKTIV_TAGE} Tage. Ein Tipp auf einen Tag zeigt unten nur ihn; mit Ctrl, ⌘ oder «Mehrere Tage» mehrere, mit Shift von bis.`);
+      const waehle = (t, { mehr = false, spanne = false } = {}) => {
+        const hier = a.tage.indexOf(t);
+        const dort = spanne ? a.tage.findIndex((x) => x.vonMs === aktivSicht.anker) : -1;
+        if (dort >= 0) {
+          if (!mehr) wahl.clear();
+          for (let i = Math.min(hier, dort); i <= Math.max(hier, dort); i += 1) wahl.add(a.tage[i].vonMs);
+        } else {
+          if (mehr) {
+            if (wahl.has(t.vonMs)) wahl.delete(t.vonMs);
+            else wahl.add(t.vonMs);
+          } else if (wahl.size === 1 && wahl.has(t.vonMs)) wahl.clear();
+          else {
+            wahl.clear();
+            wahl.add(t.vonMs);
+          }
+          aktivSicht.anker = t.vonMs;
+        }
+        aktivSicht.mehr = AKTIV_SEITE;
+        zeichne();
+        inhalt.querySelector(`.adm-tag[data-tag="${t.vonMs}"]`)?.focus({ preventScroll: true });
+      };
       const tipp = el("div", "adm-tage-tipp");
       tipp.hidden = true;
       tipp.setAttribute("aria-hidden", "true");
@@ -4172,7 +4272,7 @@
       const verstecke = () => { tipp.hidden = true; };
       a.tage.forEach((t, i) => {
         const heute = i === a.tage.length - 1;
-        const gewaehlt = aktivSicht.tag === t.vonMs;
+        const gewaehlt = wahl.has(t.vonMs);
         const tag = el("button", `adm-tag${heute ? " ist-heute" : ""}${t.runden ? "" : " ist-leer"}`);
         tag.type = "button";
         tag.dataset.tag = String(t.vonMs);
@@ -4190,15 +4290,25 @@
         tag.addEventListener("pointerleave", verstecke);
         tag.addEventListener("focus", () => zeige(tag, t));
         tag.addEventListener("blur", verstecke);
-        tag.addEventListener("click", () => {
-          aktivSicht.tag = gewaehlt ? 0 : t.vonMs;
-          aktivSicht.mehr = AKTIV_SEITE;
-          zeichne();
-          inhalt.querySelector(`.adm-tag[data-tag="${t.vonMs}"]`)?.focus({ preventScroll: true });
+        tag.addEventListener("click", (e) => {
+          if (ohneKlick) {
+            ohneKlick = false;
+            return;
+          }
+          waehle(t, { mehr: e.ctrlKey || e.metaKey || aktivSicht.mehrfach, spanne: e.shiftKey });
+        });
+        // Am Mac ist Ctrl+Klick das Kontextmenü – auch das wählt dazu.
+        tag.addEventListener("contextmenu", (e) => {
+          if (!e.ctrlKey) return;
+          e.preventDefault();
+          ohneKlick = true;
+          waehle(t, { mehr: true });
         });
         reihe.append(tag);
       });
-      figur.append(unter, reihe, tipp);
+      const hinweis = el("p", "adm-tage-hinweis", "Klick: ein Tag · Ctrl/⌘: dazu · Shift: von–bis");
+      hinweis.setAttribute("aria-hidden", "true");
+      figur.append(unter, reihe, hinweis, tipp);
       return figur;
     }
 
@@ -4211,27 +4321,35 @@
       return kasten;
     }
 
-    function sitzungenTeil(a, jetzt) {
-      const zurueck = aktivSicht.tag
-        ? knopf("Alle Tage", "adm-knopf-klein adm-knopf-hell adm-aktiv-alle", () => { aktivSicht.tag = 0; zeichne(); })
+    function spielerTeil(a, jetzt) {
+      const wahl = aktivSicht.tage;
+      const zurueck = wahl.size
+        ? knopf("Alle Tage", "adm-knopf-klein adm-knopf-hell adm-aktiv-alle", () => {
+          wahl.clear();
+          aktivSicht.anker = 0;
+          aktivSicht.mehr = AKTIV_SEITE;
+          zeichne();
+        })
         : null;
-      const kasten = teil("adm-aktiv-zuletzt", aktivSicht.tag ? `Gespielt am ${datumText(aktivSicht.tag)}` : "Zuletzt gespielt", zurueck);
-      const passend = aktivSicht.tag ? a.sitzungen.filter((s) => tagesAnfang(s.bisMs) === aktivSicht.tag) : a.sitzungen;
-      if (!passend.length) {
-        kasten.append(el("p", "adm-hinweis", aktivSicht.tag ? "An diesem Tag hat niemand gespielt." : `In den letzten ${AKTIV_TAGE} Tagen hat niemand gespielt.`));
+      const ueber = !wahl.size ? "Zuletzt gespielt" : wahl.size === 1 ? `Gespielt am ${datumText([...wahl][0])}` : `Gespielt an ${wahl.size} Tagen`;
+      const kasten = teil("adm-aktiv-zuletzt", ueber, zurueck);
+      const leute = aktivJeSpieler(a, wahl, jetzt);
+      if (!leute.length) {
+        kasten.append(el("p", "adm-hinweis", !wahl.size ? `In den letzten ${AKTIV_TAGE} Tagen hat niemand gespielt.`
+          : wahl.size === 1 ? "An diesem Tag hat niemand gespielt." : "An diesen Tagen hat niemand gespielt."));
         return kasten;
       }
-      const gezeigt = aktivSicht.tag ? passend : passend.slice(0, aktivSicht.mehr);
-      const liste = el("div", "adm-sitzungen");
-      let tagZuvor = 0;
-      gezeigt.forEach((s) => {
-        const tag = tagesAnfang(s.bisMs);
-        if (!aktivSicht.tag && tag !== tagZuvor) liste.append(el("h4", "adm-aktiv-tag", tagName(tag, jetzt)));
-        tagZuvor = tag;
-        liste.append(sitzungKarte(s, jetzt));
-      });
+      // Was über allen steht: die Tage, und wie viel zusammen.
+      const runden = leute.reduce((n, p) => n + p.runden.length, 0);
+      const ms = leute.reduce((n, p) => n + p.ms, 0);
+      const wo = !wahl.size ? `Letzte ${AKTIV_TAGE} Tage` : wahl.size > 1 ? tageText(wahl, a.tage) : "";
+      kasten.append(el("p", "adm-aktiv-wahl",
+        [wo, zahlWort(leute.length, "Spieler", "Spieler"), zahlWort(runden, "Runde", "Runden"), dauerText(ms)].filter(Boolean).join(" · ")));
+      const gezeigt = leute.slice(0, aktivSicht.mehr);
+      const liste = el("div", "adm-spielerliste");
+      gezeigt.forEach((p) => liste.append(spielerKarte(p, a, jetzt)));
       kasten.append(liste);
-      const rest = passend.length - gezeigt.length;
+      const rest = leute.length - gezeigt.length;
       if (rest > 0) {
         kasten.append(knopf(`Weitere ${Math.min(rest, AKTIV_SEITE)} von ${rest}`, "adm-knopf-hell adm-aktiv-mehr", () => {
           aktivSicht.mehr += AKTIV_SEITE;
@@ -4241,34 +4359,63 @@
       return kasten;
     }
 
-    function sitzungKarte(s, jetzt) {
-      const gerade = jetzt - s.bisMs < AKTIV_JETZT_MS;
-      const karte = el("article", `adm-sitzung${gerade ? " ist-jetzt" : ""}`);
-      karte.dataset.wer = s.schluessel;
-      const kopfS = el("div", "adm-sitzung-kopf");
-      const wer = el("div", "adm-sitzung-wer");
-      const zeile = el("div", "adm-sitzung-namezeile");
-      zeile.append(personKnopf(s.name, () => zeigeAuswertung(stand, s.schluessel, neuLaden)));
-      if (gerade) zeile.append(el("span", "adm-sitzung-jetzt", "spielt gerade"));
-      const von = uhrText(s.vonMs);
-      const bis = uhrText(s.bisMs);
-      wer.append(zeile, el("span", "adm-sitzung-zeit", gerade ? `seit ${von}` : von === bis ? von : `${von} – ${bis}`));
-      const summe = el("div", "adm-sitzung-summe");
-      [[String(s.runden.length), s.runden.length === 1 ? "Runde" : "Runden"], [dauerText(s.ms), "Spielzeit"]].forEach(([wert, wort]) => {
+    // Wann: «seit 20:09», «gestern 21:36 – 23:25» – oder über mehrere Tage
+    // «zuletzt heute 20:38 · an 3 Tagen».
+    function spielerZeit(p, jetzt) {
+      const tage = p.tage.size;
+      const an = tage > 1 ? ` · an ${tage} Tagen` : "";
+      if (p.gerade) return `seit ${uhrText(p.seitMs)}${an}`;
+      if (tage > 1) return `zuletzt ${vorText(p.bisMs, jetzt)}${an}`;
+      const von = tagUndZeit(p.vonMs, jetzt);
+      // Die Spanne bricht nicht am Strich um.
+      return uhrText(p.vonMs) === uhrText(p.bisMs) ? von : `${von}\u00a0– ${uhrText(p.bisMs)}`;
+    }
+
+    // Die AKTIV_TAGE Tage klein, wie oben: wann dieser Name wie lange spielte.
+    function spielerTage(p, a) {
+      const streifen = el("div", `adm-spieler-tage${aktivSicht.tage.size ? " hat-wahl" : ""}`);
+      streifen.setAttribute("aria-hidden", "true");
+      const groesse = (d) => d.ms || d.runden * 1000;
+      const max = Math.max(1, ...[...p.tageAlle.values()].map(groesse));
+      a.tage.forEach((t, i) => {
+        const d = p.tageAlle.get(t.vonMs);
+        const tag = el("span", `adm-spieler-tag${i === a.tage.length - 1 ? " ist-heute" : ""}${aktivSicht.tage.has(t.vonMs) ? " ist-gewaehlt" : ""}`);
+        if (d) {
+          const balken = el("span", "adm-spieler-tagbalken");
+          balken.style.height = `max(3px, ${((groesse(d) / max) * 100).toFixed(1)}%)`;
+          tag.append(balken);
+          tag.title = `${datumText(t.vonMs)}: ${dauerText(d.ms)}, ${zahlWort(d.runden, "Runde", "Runden")}`;
+        } else tag.classList.add("ist-leer");
+        streifen.append(tag);
+      });
+      return streifen;
+    }
+
+    function spielerKarte(p, a, jetzt) {
+      const karte = el("article", `adm-spieler${p.gerade ? " ist-jetzt" : ""}`);
+      karte.dataset.wer = p.schluessel;
+      const kopfS = el("div", "adm-spieler-kopf");
+      const wer = el("div", "adm-spieler-wer");
+      const zeile = el("div", "adm-spieler-namezeile");
+      zeile.append(personKnopf(p.name, () => zeigeAuswertung(stand, p.schluessel, neuLaden)));
+      if (p.gerade) zeile.append(el("span", "adm-spieler-jetzt", "spielt gerade"));
+      wer.append(zeile, el("span", "adm-spieler-zeit", spielerZeit(p, jetzt)));
+      const summe = el("div", "adm-spieler-summe");
+      [[String(p.runden.length), p.runden.length === 1 ? "Runde" : "Runden"], [dauerText(p.ms), "Spielzeit"]].forEach(([wert, wort]) => {
         const z = el("div");
         z.append(el("strong", "", wert), el("span", "", wort));
         summe.append(z);
       });
-      kopfS.append(aktivBild(s.schluessel, s.name), wer, summe);
+      kopfS.append(aktivBild(p.schluessel, p.name), wer, summe);
 
-      const spiele = el("ul", "adm-sitzung-spiele");
-      s.spiele.forEach((g) => {
+      const spiele = el("ul", "adm-spieler-spiele");
+      p.spiele.forEach((g) => {
         const li = el("li");
-        const b = el("button", "adm-sitzung-spiel");
+        const b = el("button", "adm-spieler-spiel");
         b.type = "button";
         b.dataset.spiel = g.spiel;
-        b.append(aktivSpielBild(g.spiel, "adm-sitzung-spielbild"), el("span", "adm-sitzung-spielname", titel(g.spiel)),
-          el("span", "adm-sitzung-mal", `${g.runden}×`), el("span", "adm-sitzung-best", punkteText(g.spiel, g.bester)));
+        b.append(aktivSpielBild(g.spiel, "adm-spieler-spielbild"), el("span", "adm-spieler-spielname", titel(g.spiel)),
+          el("span", "adm-spieler-mal", `${g.runden}×`), el("span", "adm-spieler-best", punkteText(g.spiel, g.bester)));
         const marke = aktivMarke(g);
         if (marke) b.append(marke);
         b.title = `${titel(g.spiel)}: ${zahlWort(g.runden, "Runde", "Runden")}, ${dauerText(g.ms)}, beste ${punkteText(g.spiel, g.bester)}`;
@@ -4278,16 +4425,24 @@
         spiele.append(li);
       });
 
-      // Jede Runde für sich, die neueste zuerst – erst beim Aufklappen gebaut.
-      const offen = aktivSicht.auf.has(s.kennung);
-      const auf = el("button", "adm-sitzung-auf");
+      // Jede Runde für sich, die neueste zuerst, über mehrere Tage nach
+      // Tagen – erst beim Aufklappen gebaut.
+      const offen = aktivSicht.auf.has(p.schluessel);
+      const auf = el("button", "adm-spieler-auf");
       auf.type = "button";
-      const runden = el("ol", "adm-sitzung-runden");
-      runden.id = `adm-runden-${s.kennung.replace(/[^\w-]/g, "_")}`;
+      const runden = el("ol", "adm-spieler-runden");
+      runden.id = `adm-runden-${p.schluessel.replace(/[^\w-]/g, "_")}`;
       auf.setAttribute("aria-controls", runden.id);
       const fuelle = () => {
         if (runden.childElementCount) return;
-        s.runden.slice().reverse().forEach((r) => {
+        let tagZuvor = 0;
+        p.runden.slice().reverse().forEach((r) => {
+          const tag = tagesAnfang(r.zeitMs);
+          if (p.tage.size > 1 && tag !== tagZuvor) {
+            const anTag = p.tageAlle.get(tag);
+            runden.append(el("li", "adm-runden-tag", `${tagName(tag, jetzt)} · ${zahlWort(anTag.runden, "Runde", "Runden")} · ${dauerText(anTag.ms)}`));
+          }
+          tagZuvor = tag;
           const li = el("li", "adm-runde");
           const wann = el("time", "", uhrGenau(r.zeitMs));
           wann.dateTime = new Date(r.zeitMs).toISOString();
@@ -4302,13 +4457,13 @@
       };
       const setze = (an) => {
         auf.setAttribute("aria-expanded", String(an));
-        auf.textContent = an ? "Runden ausblenden" : `${zahlWort(s.runden.length, "Runde", "Runden")} zeigen`;
+        auf.textContent = an ? "Runden ausblenden" : `${zahlWort(p.runden.length, "Runde", "Runden")} zeigen`;
         runden.hidden = !an;
-        if (an) { fuelle(); aktivSicht.auf.add(s.kennung); } else aktivSicht.auf.delete(s.kennung);
+        if (an) { fuelle(); aktivSicht.auf.add(p.schluessel); } else aktivSicht.auf.delete(p.schluessel);
       };
       auf.addEventListener("click", () => setze(runden.hidden));
       setze(offen);
-      karte.append(kopfS, spiele, auf, runden);
+      karte.append(kopfS, spielerTage(p, a), spiele, auf, runden);
       return karte;
     }
 

@@ -16606,9 +16606,10 @@ try {
 
   // --- 4j2. Die Aktivität oben im Adminbereich ------------------------------------
   // Wer zuletzt gespielt hat, welche Runden und wie lange (admin.js,
-  // baueAktivitaet): Sitzungen je Name, «spielt gerade», jede Runde zum
-  // Aufklappen, ein Tag zum Antippen, Rekorde und Bestwerte, wer neu ist, was
-  // am meisten gespielt wurde. Gelesen wird einmal, danach nur, was dazukam –
+  // baueAktivitaet): je Name ein Bereich, «spielt gerade», jede Runde zum
+  // Aufklappen, Tage zum Wählen (einer, mit Ctrl/⌘/Shift oder «Mehrere Tage»
+  // mehrere), Rekorde und Bestwerte, wer neu ist, was am meisten gespielt
+  // wurde. Gelesen wird einmal, danach nur, was dazukam –
   // und solange die Seite offen ist, kommt jede neue Runde als Strom.
   {
     const MIN = 60 * 1000;
@@ -16690,7 +16691,7 @@ try {
       return route.fulfill({ status: dbAntwort.status, contentType: "application/json; charset=utf-8", body: JSON.stringify(dbAntwort.daten) });
     });
     await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
-    await seite.waitForSelector(".adm-aktiv .adm-sitzung", { timeout: 8000 });
+    await seite.waitForSelector(".adm-aktiv .adm-spieler", { timeout: 8000 });
     await seite.waitForSelector(".adm-aktiv-db .adm-db-reihe", { timeout: 4000 }).catch(() => {});
     const text = (wo) => seite.locator(wo).first().innerText().then((t) => t.replace(/\s+/g, " ").trim()).catch(() => "");
 
@@ -16707,25 +16708,33 @@ try {
       && JSON.stringify(tage.filter((t) => !t.leer).map((t) => t.tag)) === JSON.stringify([tagVon(umTag(3, 10)), tagVon(umTag(1, 18)), tagVon(JETZT)]),
       `Die Spielzeit je Tag zeigt nicht 14 Tage mit heute rechts und drei gespielten: ${JSON.stringify(tage)}`);
 
-    // Die Sitzungen: die neueste zuerst, nach Tagen. Grosi hat vor drei Tagen
-    // zweimal gespielt – mit einer Stunde Pause dazwischen.
-    const sitzungen = () => seite.$$eval(".adm-aktiv-zuletzt .adm-sitzung", (s) => s.map((k) => `${k.dataset.wer}:${k.querySelectorAll(".adm-sitzung-spiel").length}:${k.querySelector(".adm-sitzung-summe strong").textContent}`));
-    pruefe(JSON.stringify(await sitzungen()) === JSON.stringify(["mia:1:4", "leo:1:3", "grosi:1:1", "grosi:1:1"]),
-      `Die Sitzungen stehen nicht so da: ${JSON.stringify(await sitzungen())}`);
-    const tagTitel = await seite.locator(".adm-aktiv-zuletzt .adm-aktiv-tag").allInnerTexts();
-    pruefe(tagTitel.length === 3 && tagTitel[0] === "Heute" && tagTitel[1] === "Gestern", `Die Tage über den Sitzungen stimmen nicht: ${tagTitel.join(", ")}`);
-    const mia = seite.locator(".adm-sitzung.ist-jetzt");
+    // Zuletzt gespielt: je Name ein Bereich, wer zuletzt spielte zuerst.
+    // Grosi spielte vor drei Tagen zweimal, mit einer Stunde Pause – und
+    // steht doch nur einmal da, mit beiden Runden.
+    const karten = () => seite.$$eval(".adm-aktiv-zuletzt .adm-spieler", (s) => s.map((k) => `${k.dataset.wer}:${k.querySelectorAll(".adm-spieler-spiel").length}:${k.querySelector(".adm-spieler-summe strong").textContent}`));
+    pruefe(JSON.stringify(await karten()) === JSON.stringify(["mia:1:4", "leo:1:3", "grosi:1:2"]),
+      `Unter «Zuletzt gespielt» steht nicht jeder Name einmal: ${JSON.stringify(await karten())}`);
+    pruefe(await text(".adm-aktiv-wahl") === "Letzte 14 Tage · 3 Spieler · 9 Runden · 8 min",
+      `Über den Spielern steht nicht, was die 14 Tage zusammen ergeben: ${await text(".adm-aktiv-wahl")}`);
+    const zeit = (wer) => text(`.adm-spieler[data-wer="${wer}"] .adm-spieler-zeit`);
+    pruefe(await zeit("leo") === "gestern 17:59 – 18:10" && /^\w\w \d\d\.\d\d\., 09:59 – 11:00$/.test(await zeit("grosi")),
+      `Wann Leo und Grosi spielten, steht nicht da: ${await zeit("leo")} / ${await zeit("grosi")}`);
+    // Das Streifchen der 14 Tage: Grosi vor drei Tagen, sonst nichts.
+    const streifen = await seite.$$eval('.adm-spieler[data-wer="grosi"] .adm-spieler-tag', (t) => t.map((x) => (x.querySelector(".adm-spieler-tagbalken") ? 1 : 0)).join(""));
+    pruefe(streifen === "00000000001000", `Das Streifchen der Tage stimmt bei Grosi nicht: ${streifen}`);
+    const mia = seite.locator(".adm-spieler.ist-jetzt");
     pruefe(await mia.count() === 1 && /spielt gerade/.test(await mia.innerText()) && /seit 20:09/.test(await mia.innerText()),
       `Bei Mia steht nicht «spielt gerade, seit 20:09»: ${(await mia.innerText().catch(() => "")).replace(/\n/g, " | ")}`);
 
     // Jede Runde für sich: erst beim Aufklappen, die neueste zuerst, mit
     // Uhrzeit, Punkten, Dauer – und woher sie kam.
-    pruefe(await mia.locator(".adm-sitzung-runden").isHidden(), "Die Runden einer Sitzung stehen schon offen da.");
-    await mia.locator(".adm-sitzung-auf").click();
+    pruefe(await mia.locator(".adm-spieler-runden").isHidden(), "Die Runden eines Spielers stehen schon offen da.");
+    await mia.locator(".adm-spieler-auf").click();
     const runden = await mia.locator(".adm-runde").evaluateAll((r) => r.map((li) => li.innerText.replace(/\s+/g, " ").trim()));
     pruefe(runden.length === 4 && /^20:38:00 Turmbau Bestwert 52 .* 1:00 min$/i.test(runden[0]) && /Turnier/.test(runden[1]) && !/Turnier/.test(runden[0]) && /^20:10:00 .* 20 /.test(runden[3]),
       `Die aufgeklappten Runden von Mia stimmen nicht: ${JSON.stringify(runden)}`);
-    pruefe(await mia.locator(".adm-sitzung-auf").getAttribute("aria-expanded") === "true", "Der Knopf zu den Runden sagt nicht, dass sie offen sind.");
+    pruefe(await mia.locator(".adm-spieler-auf").getAttribute("aria-expanded") === "true" && await mia.locator(".adm-runden-tag").count() === 0,
+      "Der Knopf zu den Runden sagt nicht, dass sie offen sind – oder über Runden eines einzigen Tages steht ein Tag.");
 
     // Rekorde und Bestwerte: Leo vorne im Fischteich, Mia ihr Bestes im
     // Turmbau (hinter Grosi). Neu ist nur Mia; Turmbau wurde am meisten gespielt.
@@ -16739,14 +16748,47 @@ try {
     pruefe(JSON.stringify(meist) === JSON.stringify(["towerStack:6 Runden · 2 Spieler", "fishPond:3 Runden · 1 Spieler"]),
       `«Meistgespielt» stimmt nicht: ${JSON.stringify(meist)}`);
 
-    // Ein Tag zum Antippen: unten nur er, und zurück zu allen.
-    await seite.locator(`.adm-tag[data-tag="${tagVon(umTag(3, 10))}"]`).click();
-    pruefe(JSON.stringify(await sitzungen()) === JSON.stringify(["grosi:1:1", "grosi:1:1"])
-      && /^Gespielt am /i.test(await text(".adm-aktiv-zuletzt .adm-aktiv-ueber"))
-      && await seite.locator(`.adm-tag[data-tag="${tagVon(umTag(3, 10))}"]`).getAttribute("aria-pressed") === "true",
-      `Ein Tipp auf einen Tag zeigt nicht nur ihn: ${JSON.stringify(await sitzungen())}`);
+    // Ein Tag zum Antippen: unten nur er, zusammengezählt.
+    const tagKnopf = (davor) => seite.locator(`.adm-tag[data-tag="${tagVon(umTag(davor, 10))}"]`);
+    const gedrueckt = () => seite.$$eval('.adm-tag[aria-pressed="true"]', (t) => t.map((b) => Number(b.dataset.tag)));
+    await tagKnopf(3).click();
+    pruefe(JSON.stringify(await karten()) === JSON.stringify(["grosi:1:2"])
+      && /^Gespielt am /i.test(await text(".adm-aktiv-zuletzt .adm-aktiv-ueber")) && await text(".adm-aktiv-wahl") === "1 Spieler · 2 Runden · 2 min"
+      && JSON.stringify(await gedrueckt()) === JSON.stringify([tagVon(umTag(3, 10))])
+      && await seite.locator(".adm-spieler-tage.hat-wahl .adm-spieler-tag.ist-gewaehlt").count() === 1,
+      `Ein Tipp auf einen Tag zeigt nicht nur ihn: ${JSON.stringify(await karten())} / ${await text(".adm-aktiv-wahl")}`);
+    // Mit Ctrl ein zweiter dazu, mit ⌘ wieder weg.
+    await tagKnopf(1).click({ modifiers: ["Control"] });
+    pruefe(JSON.stringify(await karten()) === JSON.stringify(["leo:1:3", "grosi:1:2"]) && /^Gespielt an 2 Tagen$/i.test(await text(".adm-aktiv-zuletzt .adm-aktiv-ueber"))
+      && /^\w\w \d\d\.\d\d\., \w\w \d\d\.\d\d\. · 2 Spieler · 5 Runden · 4 min$/.test(await text(".adm-aktiv-wahl")) && (await gedrueckt()).length === 2,
+      `Mit Ctrl kommt kein zweiter Tag dazu: ${JSON.stringify(await karten())} / ${await text(".adm-aktiv-wahl")}`);
+    await tagKnopf(1).click({ modifiers: ["Meta"] });
+    pruefe(JSON.stringify(await karten()) === JSON.stringify(["grosi:1:2"]) && (await gedrueckt()).length === 1, `Mit ⌘ geht ein Tag nicht wieder weg: ${JSON.stringify(await karten())}`);
+    // Am Mac ist Ctrl+Klick das Kontextmenü – auch das wählt dazu; ein Rechtsklick nicht.
+    const kontextGesperrt = await tagKnopf(1).evaluate((b) => !b.dispatchEvent(new MouseEvent("contextmenu", { ctrlKey: true, bubbles: true, cancelable: true })));
+    pruefe(kontextGesperrt && (await gedrueckt()).length === 2, `Ctrl+Klick wie am Mac wählt keinen Tag dazu: ${JSON.stringify(await gedrueckt())}`);
+    await tagKnopf(0).click({ button: "right" });
+    pruefe((await gedrueckt()).length === 2, "Ein Rechtsklick hat einen Tag gewählt.");
+    // Shift: von–bis, alles dazwischen.
+    await tagKnopf(0).click();
+    await tagKnopf(3).click({ modifiers: ["Shift"] });
+    pruefe(JSON.stringify(await karten()) === JSON.stringify(["mia:1:4", "leo:1:3", "grosi:1:2"]) && (await gedrueckt()).length === 4
+      && /^\w\w \d\d\.\d\d\. – \w\w \d\d\.\d\d\. · 3 Spieler · 9 Runden · 8 min$/.test(await text(".adm-aktiv-wahl")),
+      `Mit Shift sind nicht die Tage von–bis gewählt: ${JSON.stringify(await gedrueckt())} / ${await text(".adm-aktiv-wahl")}`);
     await seite.locator(".adm-aktiv-alle").click();
-    pruefe((await sitzungen()).length === 4 && await seite.locator('.adm-tag[aria-pressed="true"]').count() === 0, "«Alle Tage» zeigt nicht wieder alle Sitzungen.");
+    pruefe((await karten()).length === 3 && (await gedrueckt()).length === 0, "«Alle Tage» zeigt nicht wieder alle Spieler.");
+    // Ohne Tasten (Handy): «Mehrere Tage» – jeder Tipp wählt dazu oder ab.
+    await seite.locator(".adm-tage-mehrere").click();
+    await tagKnopf(3).click();
+    await tagKnopf(1).click();
+    const beide = (await gedrueckt()).length;
+    await tagKnopf(3).click();
+    pruefe(beide === 2 && JSON.stringify(await gedrueckt()) === JSON.stringify([tagVon(umTag(1, 10))])
+      && await seite.locator(".adm-tage-mehrere").getAttribute("aria-pressed") === "true",
+      `«Mehrere Tage» wählt nicht Tipp für Tipp dazu und ab: ${beide} / ${JSON.stringify(await gedrueckt())}`);
+    await seite.locator(".adm-tage-mehrere").click();
+    await tagKnopf(1).click();
+    pruefe((await gedrueckt()).length === 0 && (await karten()).length === 3, "Ein zweiter Tipp auf den einzigen gewählten Tag zeigt nicht wieder alle.");
 
     // Die Datenbank heute: je Art Zahl und Anteil am Gratiskontingent, das
     // Schreiben knapp (gold), darunter das Lesen je Tag mit der Grenze – der
@@ -16776,14 +16818,14 @@ try {
     await seite.mouse.move(5, 5);
 
     // Ein Tipp auf ein Spiel öffnet sein Fenster, einer auf den Namen die Auswertung.
-    await mia.locator(".adm-sitzung-spiel").click();
+    await mia.locator(".adm-spieler-spiel").click();
     await seite.waitForSelector(".adm-dash", { timeout: 4000 });
-    pruefe(/Turmbau/.test(await text(".adm-dash")), "Ein Tipp auf das Spiel einer Sitzung öffnet nicht sein Fenster.");
+    pruefe(/Turmbau/.test(await text(".adm-dash")), "Ein Tipp auf das Spiel eines Spielers öffnet nicht sein Fenster.");
     await seite.keyboard.press("Escape");
     await seite.waitForSelector(".adm-dash", { state: "detached", timeout: 4000 }).catch(() => {});
 
     // Live: Mia spielt den Fischteich – vorne mit 20. Die Runde kommt ohne
-    // Neuladen dazu, mit einem Rekord, und die aufgeklappte Sitzung bleibt offen.
+    // Neuladen dazu, mit einem Rekord, und Mias aufgeklappte Runden bleiben offen.
     await seite.evaluate(() => document.activeElement?.blur());
     await seite.evaluate(({ MIA, JETZT }) => {
       const e = { id: `fishPond_${MIA}`, game: "fishPond", spieler: MIA, name: "Mia", punkte: 20, versuche: 1, spielMs: 30000, erstesMs: JETZT - 1000, updatedAtMs: JETZT - 1000 };
@@ -16791,9 +16833,9 @@ try {
       localStorage.setItem("__mini_attrappe", JSON.stringify([...window.__miniEintraege]));
       window.__miniRundenNeu([{ game: "fishPond", spieler: MIA, name: "Mia", nr: 1, punkte: 20, ms: 30000, zeitMs: JETZT - 1000 }]);
     }, { MIA, JETZT });
-    await seite.waitForFunction(() => document.querySelectorAll(".adm-sitzung.ist-jetzt .adm-sitzung-spiel").length === 2, null, { timeout: 4000 }).catch(() => {});
+    await seite.waitForFunction(() => document.querySelectorAll(".adm-spieler.ist-jetzt .adm-spieler-spiel").length === 2, null, { timeout: 4000 }).catch(() => {});
     const nachStrom = await hoch();
-    pruefe(await seite.locator(".adm-sitzung.ist-jetzt .adm-runde").count() === 5 && /^R Mia 20 .*Rekord in Fischteich · gerade eben$/.test(nachStrom[0] || "")
+    pruefe(await seite.locator(".adm-spieler.ist-jetzt .adm-runde").count() === 5 && /^R Mia 20 .*Rekord in Fischteich · gerade eben$/.test(nachStrom[0] || "")
       && JSON.stringify((await seite.$$eval(".adm-aktiv-gruppe", (g) => g.map((x) => x.querySelectorAll(".adm-aktiv-zahl strong")[1].textContent)))) === JSON.stringify(["5", "10"]),
       `Die neue Runde kam nicht als Strom dazu: ${JSON.stringify(nachStrom)}`);
 
@@ -16808,22 +16850,29 @@ try {
       localStorage.setItem("__mini_attrappe", JSON.stringify([...window.__miniEintraege]));
     }, { LEO, JETZT });
     await seite.reload({ waitUntil: "load" });
-    await seite.waitForSelector(".adm-aktiv .adm-sitzung", { timeout: 8000 });
+    await seite.waitForSelector(".adm-aktiv .adm-spieler", { timeout: 8000 });
     const gelesen = await seite.evaluate(() => ({ ab: window.__miniRundenAb || 0, einzeln: window.__miniRundenEinzeln || [] }));
     pruefe(gelesen.ab === 0 && JSON.stringify(gelesen.einzeln) === JSON.stringify([`fishPond_${LEO}_8`]),
       `Beim zweiten Mal wurde mehr gelesen als die eine neue Runde: ${JSON.stringify(gelesen)}`);
-    pruefe(await text(".adm-aktiv-lage") === "Mia und Leo spielen gerade" && (await sitzungen()).length === 5,
-      `Nach dem Neuladen stehen Mia und Leo nicht als «spielen gerade» da: ${await text(".adm-aktiv-lage")} / ${JSON.stringify(await sitzungen())}`);
+    pruefe(await text(".adm-aktiv-lage") === "Mia und Leo spielen gerade" && JSON.stringify(await karten()) === JSON.stringify(["mia:2:5", "leo:1:4", "grosi:1:2"]),
+      `Nach dem Neuladen stehen Mia und Leo nicht als «spielen gerade» da: ${await text(".adm-aktiv-lage")} / ${JSON.stringify(await karten())}`);
+    // Leo spielte gestern und heute – und steht einmal da, über beide Tage.
+    const leo = seite.locator('.adm-spieler[data-wer="leo"]');
+    await leo.locator(".adm-spieler-auf").click();
+    const leoTage = await leo.locator(".adm-runden-tag").allInnerTexts();
+    pruefe(await zeit("leo") === "seit 20:34 · an 2 Tagen" && /spielt gerade/.test(await leo.innerText())
+      && JSON.stringify(leoTage) === JSON.stringify(["Heute · 1 Runde · 40 s", "Gestern · 3 Runden · 2 min"]) && await leo.locator(".adm-runde").count() === 4,
+      `Leo steht nicht einmal da, über gestern und heute: ${await zeit("leo")} / ${JSON.stringify(leoTage)}`);
     pruefe(dbGefragt.length === 1 && await seite.locator(".adm-aktiv-db .adm-db-reihe").count() === 3,
       `Nach dem Neuladen der Seite wurde die Nutzung neu gefragt, statt sie aus dem Tab zu nehmen: ${dbGefragt.length}`);
     // Auch «Neu laden» liest nur, was dazukam – hier also nichts. Die Nutzung
     // fragt es neu; ist die Function nicht eingerichtet, steht das da.
     dbAntwort = { status: 503, daten: { fehler: "Die Nutzung ist noch nicht eingerichtet: In Netlify fehlen NUTZUNG_KONTO und NUTZUNG_SCHLUESSEL.", einrichten: true } };
     await seite.locator(".adm-kopf button", { hasText: "Neu laden" }).click();
-    await seite.waitForSelector(".adm-aktiv .adm-sitzung", { timeout: 4000 });
+    await seite.waitForSelector(".adm-aktiv .adm-spieler", { timeout: 4000 });
     await seite.waitForTimeout(300);
     const nachNeuLaden = await seite.evaluate(() => ({ ab: window.__miniRundenAb || 0, einzeln: (window.__miniRundenEinzeln || []).length }));
-    pruefe(nachNeuLaden.ab === 0 && nachNeuLaden.einzeln === 1 && (await sitzungen()).length === 5,
+    pruefe(nachNeuLaden.ab === 0 && nachNeuLaden.einzeln === 1 && (await karten()).length === 3,
       `«Neu laden» liest die Runden der letzten Tage noch einmal: ${JSON.stringify(nachNeuLaden)}`);
     await seite.waitForFunction(() => /eingerichtet/.test(document.querySelector(".adm-aktiv-db")?.textContent || ""), null, { timeout: 4000 }).catch(() => {});
     const dbNachher = await text(".adm-aktiv-db");
@@ -16835,7 +16884,7 @@ try {
 
     // Am Handy: nichts ragt hinaus, und die Dauer jeder Runde bleibt stehen.
     await seite.setViewportSize({ width: 360, height: 800 });
-    await seite.locator(".adm-sitzung.ist-jetzt .adm-sitzung-auf").first().click().catch(() => {});
+    await seite.locator('.adm-spieler.ist-jetzt .adm-spieler-auf[aria-expanded="false"]').first().click().catch(() => {});
     const handy = await seite.evaluate(() => {
       const box = document.querySelector(".adm-aktiv");
       const r = box.getBoundingClientRect();
