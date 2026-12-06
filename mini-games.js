@@ -2733,6 +2733,87 @@
   const wertText = (wert) => String(Math.round(wert));
   const anteilText = (teil, von) => (von ? `${Math.round((teil / von) * 100)} %` : "–");
 
+  /*
+   * Die Rangliste eines Spiels im Fenster, für sich: alle, die es je gespielt
+   * haben (bestenliste), mit dem ▶ bei jedem, dessen besten Lauf es gibt.
+   * Aus dem Regal (ein Tipp auf den Namen oder den Rekord) und aus dem Pokal
+   * (Reiter «Spiele») – es geht über jenem Fenster auf und wieder zu, ohne
+   * dass jenes zugeht.
+   *
+   *   stand()   { liste, geladen, ladefehler }: wie es gerade ist
+   *   zeichne   zurück: wenn sich der Stand ändert, neu zeichnen
+   */
+  function ranglisteFenster(spiel, stand) {
+    const wirtListe = el("div", "ar-rangliste");
+    let ansehen = null;
+    const zeichne = () => {
+      const { liste = [], geladen = true, ladefehler = false } = stand() || {};
+      wirtListe.replaceChildren();
+      if (ladefehler) { wirtListe.append(el("p", "mini-hinweis", "Die Rangliste ist gerade nicht zu haben. Probier es später noch einmal.")); return; }
+      if (!geladen) { wirtListe.append(el("p", "mini-hinweis", "Wird geladen...")); return; }
+      ansehen ||= ansehenFuer(spiel, () => stand()?.liste || [], zeichne);
+      wirtListe.append(bestenliste(liste, spiel, { ansehen }));
+      ansehen.frage();
+    };
+    zeichne();
+    const dlg = fenster(titel(spiel), wirtListe, { ueber: "Rangliste", klasse: "ist-rangliste" });
+    return { dlg, zeichne };
+  }
+
+  /*
+   * Der zweite Reiter im Pokal: alle Spiele untereinander, je mit Bild, Name,
+   * wie viele es gespielt haben, dem eigenen Platz und den ersten drei. Ein
+   * Tipp öffnet die ganze Rangliste des Spiels (ranglisteFenster).
+   */
+  function spieleTafel(alle, reihenfolge) {
+    const teil = el("div", "mini-spiele");
+    const jeSpiel = new Map();
+    alle.forEach((e) => jeSpiel.set(e.game, [...(jeSpiel.get(e.game) || []), e]));
+    reihenfolge.forEach((spiel) => {
+      const liste = rangliste(jeSpiel.get(spiel) || []);
+      const zeile = el("button", "mini-spiel");
+      zeile.type = "button";
+      zeile.dataset.spiel = spiel;
+      zeile.setAttribute("aria-haspopup", "dialog");
+      const f = farbe(spiel);
+      zeile.style.setProperty("--mini-farbe", f.hell);
+      zeile.style.setProperty("--mini-farbe-dunkel", f.dunkel);
+      const bild = el("img", "mini-spiel-bild");
+      bild.alt = "";
+      bild.loading = "lazy";
+      bild.decoding = "async";
+      bild.src = bildPfad(spiel, "klein");
+      bild.addEventListener("error", () => bild.classList.add("ist-leer"), { once: true });
+      const texte = el("span", "mini-spiel-texte");
+      const kopf = el("span", "mini-spiel-kopf");
+      kopf.append(el("strong", "mini-spiel-titel", titel(spiel)));
+      const ich = liste.find((e) => e.eigen);
+      if (ich) kopf.append(el("span", `mini-spiel-ich${[1, 2, 3].includes(ich.platz) ? ` ist-platz-${ich.platz}` : ""}`, `Du ${ich.platz}.`));
+      // Die ersten drei, je mit Platz, Name und Zahl – und wie viele es sind.
+      const vorne = el("span", "mini-spiel-vorne");
+      const oben = liste.slice(0, 3);
+      if (!oben.length) vorne.append(el("span", "mini-spiel-frei", "Rekord frei"));
+      oben.forEach((e) => {
+        const wer = el("span", `mini-spiel-wer ist-platz-${Math.min(e.platz, 3)}`);
+        wer.append(e.platz === 1 ? mitIcon("span", "mini-spiel-marke", "krone") : el("span", "mini-spiel-marke", String(e.platz)),
+          el("span", "mini-spiel-name", e.name), el("span", "mini-spiel-wert", String(Number(e.punkte) || 0)));
+        vorne.append(wer);
+      });
+      if (liste.length > 3) vorne.append(el("span", "mini-spiel-zahl", `+${liste.length - 3}`));
+      texte.append(kopf, vorne);
+      zeile.append(bild, texte, mitIcon("span", "mini-spiel-mehr", "pfeil"));
+      const satz = [titel(spiel)];
+      if (oben[0]) satz.push(`Rekord: ${oben[0].name} mit ${mitEinheit(Number(oben[0].punkte) || 0, spiel)}`);
+      else satz.push("Rekord frei");
+      if (ich) satz.push(`du bist auf Platz ${ich.platz}`);
+      if (liste.length) satz.push(`${liste.length} in der Rangliste`);
+      zeile.setAttribute("aria-label", `${satz.join(" – ")}. Ganze Rangliste`);
+      zeile.addEventListener("click", () => ranglisteFenster(spiel, () => ({ liste })));
+      teil.append(zeile);
+    });
+    return teil;
+  }
+
   // Was die Gesamtwertung sich merkt, solange man auf diesem Gerät ist:
   // wonach sortiert wird. Nur eine Bequemlichkeit – fehlt der Speicher, gilt
   // die Vorgabe.
@@ -3342,15 +3423,17 @@
     }
 
     // Eine Kachel im Regal: oben das Bild – darauf «Neu» und der eigene
-    // Platz –, darunter der Name und wer den Rekord hält.
+    // Platz –, darunter der Name und wer den Rekord hält. Zwei Knöpfe: Das
+    // Bild führt ins Spiel (oder auf die Bühne), Name und Rekord öffnen die
+    // Rangliste – über dem Regal, das offen bleibt.
     function regalKachel(spiel) {
-      const k = el("button", "ar-regal-kachel");
-      k.type = "button";
+      const k = el("div", "ar-regal-kachel");
       k.dataset.spiel = spiel;
       const f = farbe(spiel);
       k.style.setProperty("--mini-farbe", f.hell);
       k.style.setProperty("--mini-farbe-dunkel", f.dunkel);
-      const rahmen = el("span", "ar-regal-bild");
+      const rahmen = el("button", "ar-regal-bild");
+      rahmen.type = "button";
       const bild = el("img", "ar-regal-foto");
       bild.alt = "";
       bild.loading = "lazy";
@@ -3361,26 +3444,38 @@
       const neu = el("span", "ar-regal-neu", "Neu");
       const platz = el("span", "ar-regal-platz");
       rahmen.append(bild, neu, platz);
-      const text = el("span", "ar-regal-text");
+      const text = el("button", "ar-regal-text");
+      text.type = "button";
+      text.setAttribute("aria-haspopup", "dialog");
       const rekord = el("span", "ar-regal-rekord");
       const ziel = el("span", "ar-regal-ziel");
       text.append(el("span", "ar-regal-name", titel(spiel)), rekord, ziel);
       k.append(rahmen, text);
       // Wo das Bild stand, bevor das Regal zugeht – von dort fliegt es.
-      k.addEventListener("click", () => {
+      rahmen.addEventListener("click", () => {
         const link = weg(spiel);
         if (link) { window.location.href = link; return; }
         const ab = bild.getBoundingClientRect();
         regalZu({ sofort: true });
         beiWahl(spiel, { von: bild, ab });
       });
-      return { k, neu, platz, rekord, ziel };
+      text.addEventListener("click", () => regalRangliste(spiel));
+      return { k, rahmen, text, neu, platz, rekord, ziel };
+    }
+
+    // Die Rangliste eines Spiels, über dem Regal: dieselbe Liste wie auf der
+    // Kachel. Kommen die Listen neu, zeichnet sie sich mit.
+    const offeneListen = new Set();
+    function regalRangliste(spiel) {
+      const { dlg, zeichne } = ranglisteFenster(spiel, () => ({ liste: listen.get(spiel) || [], geladen, ladefehler }));
+      offeneListen.add(zeichne);
+      dlg.addEventListener("close", () => offeneListen.delete(zeichne));
     }
 
     function regalKachelZeigen(t, spiel, { oben, ich, vor, fehlt }) {
       const jetzt = aktuell();
       t.k.classList.toggle("ist-aktiv", spiel === jetzt);
-      t.k.setAttribute("aria-current", spiel === jetzt ? "true" : "false");
+      t.rahmen.setAttribute("aria-current", spiel === jetzt ? "true" : "false");
       const neu = istNeu(spiel);
       t.neu.hidden = !neu;
       // Der Rekord: die Krone, wer ihn hält, und die Zahl.
@@ -3407,7 +3502,8 @@
       else if (geladen) teile.push("Rekord frei");
       if (ich) teile.push(`du bist auf Platz ${ich.platz}`);
       if (ziel) teile.push(ziel);
-      t.k.setAttribute("aria-label", teile.join(" – "));
+      t.rahmen.setAttribute("aria-label", teile.join(" – "));
+      t.text.setAttribute("aria-label", `Rangliste: ${titel(spiel)}${geladen && oben ? ` – Rekord: ${oben.name} mit ${mitEinheit(zahl(oben.punkte), spiel)}` : ""}`);
     }
 
     // Das Regal neu zeichnen: die Filter mit ihrer Zahl, die Spiele, die
@@ -3590,6 +3686,7 @@
         geladen = Boolean(da) && !ladefehler;
         if (neu) listen = neu;
         regalZeichnen();
+        offeneListen.forEach((zeichne) => zeichne());
       },
     };
   }
@@ -4585,15 +4682,56 @@
   // Die Gesamtwertung über alle Spiele, im Fenster (der Pokal). Die
   // Ergebnisse kommen, wenn sie da sind – auf der Startseite mit allen
   // Spielen meist aus dem Zwischenspeicher (alleErgebnisse).
+  //
+  // Zwei Reiter: «Gesamtwertung» (gesamtTafel) und «Spiele» – jedes Spiel
+  // mit seinen ersten drei, ein Tipp zeigt die ganze Rangliste (spieleTafel).
+  // Welcher offen war, merkt sich die Sitzung.
+  const RUHM_REITER_KEY = "arcade.ruhm.reiter";
   function ruhmesFenster() {
-    const wirtTabelle = el("div", "ar-gesamt");
-    wirtTabelle.append(el("p", "mini-hinweis", "Wird geladen..."));
-    fenster("Gesamtwertung", wirtTabelle, { ueber: "Alle Spiele", klasse: "ist-gesamt" });
+    const wirt = el("div", "ar-gesamt");
+    wirt.append(el("p", "mini-hinweis", "Wird geladen..."));
+    const dlg = fenster("Gesamtwertung", wirt, { ueber: "Alle Spiele", klasse: "ist-gesamt" });
+    let reiter = "gesamt";
+    try { if (sessionStorage.getItem(RUHM_REITER_KEY) === "spiele") reiter = "spiele"; } catch { /* privates Fenster */ }
+    // Beide Teile bleiben über einen Wechsel hinweg stehen – mit der
+    // Sortierung, der offenen Karte und wie weit gescrollt war.
+    const teile = new Map();
+    const hoehe = new Map();
+    let daten = null;
+    const rollt = () => wirt.closest(".ar-fenster-inhalt");
+    const zeichne = () => {
+      const wort = reiter === "spiele" ? "Ranglisten" : "Gesamtwertung";
+      dlg.querySelector(".ar-fenster-titel").textContent = wort;
+      dlg.setAttribute("aria-label", `Alle Spiele: ${wort}`);
+      const leiste = el("div", "tn-reiter");
+      leiste.setAttribute("role", "tablist");
+      [["gesamt", "Gesamtwertung"], ["spiele", "Spiele"]].forEach(([art, name]) => {
+        const knopf = el("button", `tn-reiter-knopf${reiter === art ? " ist-an" : ""}`, name);
+        knopf.type = "button";
+        knopf.dataset.reiter = art;
+        knopf.setAttribute("role", "tab");
+        knopf.setAttribute("aria-selected", reiter === art ? "true" : "false");
+        knopf.addEventListener("click", () => {
+          if (reiter === art) return;
+          hoehe.set(reiter, rollt()?.scrollTop || 0);
+          reiter = art;
+          try { sessionStorage.setItem(RUHM_REITER_KEY, art); } catch { /* egal */ }
+          zeichne();
+          wirt.querySelector(`.tn-reiter-knopf[data-reiter="${art}"]`)?.focus({ preventScroll: true });
+          rollt()?.scrollTo({ top: hoehe.get(art) || 0 });
+        });
+        leiste.append(knopf);
+      });
+      if (!teile.has(reiter)) teile.set(reiter, reiter === "spiele" ? spieleTafel(daten.alle, daten.reihenfolge) : gesamtTafel(daten.alle, daten.offen));
+      wirt.replaceChildren(leiste, teile.get(reiter));
+    };
     offeneSpiele().then(async (offen) => {
-      const alle = await alleErgebnisse(offen);
-      if (wirtTabelle.isConnected) wirtTabelle.replaceChildren(gesamtTafel(alle, offen));
+      const [alle, { reihenfolge }] = await Promise.all([alleErgebnisse(offen), spieleReihe(offen)]);
+      if (!wirt.isConnected) return;
+      daten = { alle, offen, reihenfolge: reihenfolge.length ? reihenfolge : offen };
+      zeichne();
     }).catch(() => {
-      if (wirtTabelle.isConnected) wirtTabelle.replaceChildren(el("p", "mini-hinweis", "Die Ergebnisse sind gerade nicht zu haben."));
+      if (wirt.isConnected) wirt.replaceChildren(el("p", "mini-hinweis", "Die Ergebnisse sind gerade nicht zu haben."));
     });
   }
 

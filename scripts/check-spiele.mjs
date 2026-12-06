@@ -1493,6 +1493,32 @@ try {
     pruefe(profil.oft && !/\d/.test(profil.oft), `${wo}: Bei «Am meisten gespielt» steht eine Zahl: ${profil.oft}`);
     await seite.locator(".ar-fenster .mini-profil-zurueck").click();
     pruefe(await seite.locator(".ar-fenster .mini-gesamt-tabelle").count() === 1, `${wo}: «Zur Gesamtwertung» führt nicht zurück.`);
+    // Der zweite Reiter: alle Spiele, je mit den ersten drei. Ein Tipp zeigt
+    // die ganze Rangliste darüber – zu, und man ist wieder bei den Spielen.
+    await seite.click('.ar-fenster .tn-reiter-knopf[data-reiter="spiele"]');
+    await seite.waitForSelector(".ar-fenster .mini-spiel", { timeout: 3000 }).catch(() => {});
+    const spieleReiter = await seite.evaluate(() => ({
+      titel: document.querySelector(".ar-fenster.ist-gesamt .ar-fenster-titel")?.textContent || "",
+      zahl: document.querySelectorAll(".ar-fenster .mini-spiel").length,
+      turm: document.querySelector('.ar-fenster .mini-spiel[data-spiel="towerStack"]')?.innerText.replace(/\s+/g, " ") || "",
+    }));
+    pruefe(spieleReiter.titel === "Ranglisten" && spieleReiter.zahl === SPIELE.length && /Turmbau/.test(spieleReiter.turm) && /Grosi 99/.test(spieleReiter.turm),
+      `${wo}: Unter «Spiele» stehen nicht alle Spiele mit ihren ersten drei: ${JSON.stringify(spieleReiter)}`);
+    const ohneRegelSpiele = await klassenOhneRegel(seite);
+    pruefe(ohneRegelSpiele.length === 0, `${wo}: Pokal, Spiele – Klassen ohne Regel: ${ohneRegelSpiele.join(", ")}`);
+    await seite.click('.ar-fenster .mini-spiel[data-spiel="towerStack"]');
+    await seite.waitForSelector(".ar-fenster.ist-rangliste .gk-zeile", { timeout: 3000 }).catch(() => {});
+    const turmListe = await seite.evaluate(() => ({
+      titel: document.querySelector(".ar-fenster.ist-rangliste .ar-fenster-titel")?.textContent || "",
+      zeilen: [...document.querySelectorAll(".ar-fenster.ist-rangliste .gk-zeile")].map((z) => z.innerText.replace(/\s+/g, " ")),
+    }));
+    pruefe(turmListe.titel === "Turmbau" && /Grosi/.test(turmListe.zeilen[0] || ""), `${wo}: Ein Tipp auf ein Spiel zeigt nicht seine Rangliste: ${JSON.stringify(turmListe)}`);
+    await seite.keyboard.press("Escape");
+    await seite.waitForTimeout(200);
+    pruefe(await seite.locator(".ar-fenster.ist-rangliste").count() === 0 && await seite.locator(".ar-fenster.ist-gesamt .mini-spiel").count() === SPIELE.length,
+      `${wo}: Nach der Rangliste ist man nicht wieder bei den Spielen.`);
+    await seite.click('.ar-fenster .tn-reiter-knopf[data-reiter="gesamt"]');
+    pruefe(await seite.locator(".ar-fenster .mini-gesamt-tabelle").count() === 1, `${wo}: Der Reiter «Gesamtwertung» führt nicht zurück zur Tabelle.`);
     const ohneRegelGesamt = await klassenOhneRegel(seite);
     pruefe(ohneRegelGesamt.length === 0, `${wo}: Gesamtwertung – Klassen ohne Regel: ${ohneRegelGesamt.join(", ")}`);
     // Ein Tipp neben das Fenster schliesst es.
@@ -1662,6 +1688,26 @@ try {
     pruefe(chips.every((r) => r <= 420), `${wo}: Ein Filter steht über den Rand hinaus: ${chips.join(", ")}`);
     const ohne = await klassenOhneRegel(seite);
     pruefe(ohne.length === 0, `${wo}: Regal – Klassen ohne Regel: ${ohne.join(", ")}`);
+    // Ein Tipp auf Name oder Rekord: die Rangliste des Spiels, über dem
+    // Regal, das offen bleibt – gestartet wird nichts.
+    await seite.click('.ar-regal-kachel[data-spiel="towerStack"] .ar-regal-rekord');
+    await seite.waitForSelector(".ar-fenster.ist-rangliste .gk-zeile", { timeout: 3000 }).catch(() => {});
+    const regalListe = await seite.evaluate(() => ({
+      titel: document.querySelector(".ar-fenster.ist-rangliste .ar-fenster-titel")?.textContent || "",
+      zeilen: [...document.querySelectorAll(".ar-fenster.ist-rangliste .gk-zeile")].map((z) => z.innerText.replace(/\s+/g, " ")),
+      regal: Boolean(document.querySelector("dialog.ar-regal")?.open),
+      pfad: location.pathname,
+    }));
+    pruefe(regalListe.titel === "Turmbau" && /Grosi/.test(regalListe.zeilen[0] || "") && regalListe.zeilen.some((z) => /Mia/.test(z) && /Du/.test(z)) && regalListe.regal && regalListe.pfad === "/",
+      `${wo}: Ein Tipp auf den Rekord im Regal zeigt nicht die Rangliste des Spiels: ${JSON.stringify(regalListe)}`);
+    await seite.keyboard.press("Escape");
+    await seite.waitForTimeout(250);
+    pruefe(await seite.locator(".ar-fenster.ist-rangliste").count() === 0 && await offen(), `${wo}: Nach der Rangliste ist das Regal nicht mehr offen.`);
+    await seite.click('.ar-regal-kachel[data-spiel="towerStack"] .ar-regal-name');
+    await seite.waitForSelector(".ar-fenster.ist-rangliste", { timeout: 3000 }).catch(() => {});
+    pruefe(await seite.locator(".ar-fenster.ist-rangliste").count() === 1, `${wo}: Ein Tipp auf den Namen im Regal zeigt nicht die Rangliste.`);
+    await seite.keyboard.press("Escape");
+    await seite.waitForTimeout(250);
 
     // Die Filter.
     const vorne = await filtere("vorne");
@@ -1694,7 +1740,7 @@ try {
     // Ein Tipp auf ein Spiel: das Regal geht zu, das Spiel steht auf der
     // Bühne – gestartet wird es nicht.
     await filtere("alle");
-    await seite.click('.ar-regal-kachel[data-spiel="leafFlow"]');
+    await seite.click('.ar-regal-kachel[data-spiel="leafFlow"] .ar-regal-bild');
     await seite.waitForTimeout(800);
     const oben = await seite.evaluate(() => ({
       titel: document.querySelector(".ar-titel")?.textContent,
@@ -1954,7 +2000,7 @@ try {
       `${wo}: Nach dem Schliessen des Regals ist nicht wieder der Wochencup da: ${JSON.stringify(nachZu)}`);
     await seite.click(".wc-alle");
     await seite.waitForSelector("dialog.ar-regal[open]", { timeout: 6000 }).catch(() => {});
-    await seite.click('.ar-regal-kachel[data-spiel="skiSlalom"]');
+    await seite.click('.ar-regal-kachel[data-spiel="skiSlalom"] .ar-regal-bild');
     await seite.waitForTimeout(800);
     const nachWahl = await wcStand();
     const slalom = SPIELE.find((s) => s.spiel === "skiSlalom")?.seite;
@@ -1965,7 +2011,7 @@ try {
     const teich = SPIELE.find((s) => s.spiel === "fishPond")?.seite;
     await Promise.all([
       seite.waitForURL((url) => url.pathname === `/${teich}`, { timeout: 8000 }).catch(() => {}),
-      seite.click('.ar-regal-kachel[data-spiel="fishPond"]'),
+      seite.click('.ar-regal-kachel[data-spiel="fishPond"] .ar-regal-bild'),
     ]);
     pruefe(new URL(seite.url()).pathname === `/${teich}` && !new URL(seite.url()).search,
       `${wo}: Ein anderes Spiel aus dem Regal startet nicht gleich: ${seite.url()}`);
