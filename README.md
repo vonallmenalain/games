@@ -6689,7 +6689,8 @@ gerechnet aus den einzelnen Runden (`miniRunden`):
     Bestwerte     Bestwert erreichte (nicht die allererste dort); ein
                   Rekord ist einer, der heute vorne steht
     Neu dabei     wessen erster Eintrag in diese Tage fällt
-    Meistgespielt die Spiele der letzten 7 Tage nach Runden
+    Meistgespielt die Spiele nach Runden, über die oben gewählten Tage
+                  (sonst alle 14) – wie «Zuletzt gespielt»
 
 Gelesen wird sparsam. Nur das erste Mal auf einem Gerät alle Runden der 14
 Tage (`cloud.js`, `rundenAb`). Danach merkt sich das Gerät, was es hat
