@@ -497,7 +497,10 @@ weiter = lena;
 
 // --- Der Adminbereich ------------------------------------------------------------
 const admin = await geraet("Admin", { kennung: LEUTE[4][0], wer: LEUTE[4][1], admin: true });
-const adminDa = (g) => g.seite.waitForFunction(() => /Turnier/.test(document.querySelector(".adm-streifen")?.textContent || "") && !/…/.test(document.querySelector(".adm-streifen")?.textContent || ""), null, { timeout: 20000 }).catch(() => {});
+// Da ist er, wenn die Turniere gezählt sind und die Aktivität oben ihre
+// Runden hat (oder sagt, warum nicht).
+const adminDa = (g) => g.seite.waitForFunction(() => /Turnier/.test(document.querySelector("#adm-turniere .adm-block-zahl")?.textContent || "")
+  && Boolean(document.querySelector(".adm-aktiv .adm-aktiv-oben, .adm-aktiv .ist-fehler")), null, { timeout: 20000 }).catch(() => {});
 await messe(admin, "Admin: aufbauen", async () => { await admin.seite.goto(`${BASIS}/admin`, { waitUntil: "load" }); await adminDa(admin); });
 if (process.env.DEBUG_LESEN) console.log((await admin.seite.evaluate(() => document.body.innerText)).slice(0, 600));
 // Eine Aktion: einen Eintrag umbenennen (im Fenster eines Spiels).

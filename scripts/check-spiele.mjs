@@ -270,6 +270,30 @@ const ATTRAPPE = `
       const zeiten = [...rundenLager.values()].map((r) => r.zeitMs).filter((ms) => ms > 0);
       return zeiten.length ? Math.min(...zeiten) : 0;
     },
+    // Die Aktivität oben im Adminbereich: ab einem Zeitpunkt (gezählt in
+    // window.__miniRundenAb), einzeln nach Namen (window.__miniRundenEinzeln)
+    // und als Strom – neue Runden schickt die Prüfung mit
+    // window.__miniRundenNeu(liste).
+    rundenAb: async (vonMs = 0) => {
+      window.__miniRundenAb = (window.__miniRundenAb || 0) + 1;
+      return [...rundenLager.values()]
+        .filter((r) => r.zeitMs >= vonMs)
+        .sort((a, b) => a.zeitMs - b.zeitMs)
+        .map((r) => ({ quelle: "", ...r }));
+    },
+    rundenNach: async (ids) => {
+      window.__miniRundenEinzeln = [...(window.__miniRundenEinzeln || []), ...(ids || [])];
+      return (ids || []).map((id) => rundenLager.get(id)).filter(Boolean).map((r) => ({ quelle: "", ...r }));
+    },
+    rundenHoeren: (abMs, beiNeuen) => {
+      window.__miniRundenNeu = (liste) => {
+        const neu = (liste || []).map((r) => ({ quelle: "", ...r, id: r.game + "_" + r.spieler + "_" + r.nr }));
+        neu.forEach((r) => rundenLager.set(r.id, r));
+        rSichern();
+        beiNeuen(neu.filter((r) => r.zeitMs >= abMs));
+      };
+      return () => { delete window.__miniRundenNeu; };
+    },
     // Der Spielverlauf eines Spielers: alle Runden seiner Geräte. Wonach
     // gefragt wurde, bleibt in window.__miniRundenGeraete stehen.
     rundenVonGeraeten: async (kennungen) => {
@@ -754,6 +778,15 @@ async function turnierLos(seite, name) {
     await seite.click(".tn-tor .tn-los");
   }
   await seite.waitForFunction(() => !document.querySelector(".tn-tor"), null, { timeout: 4000 });
+}
+
+// Einen Bereich des Adminbereichs aufklappen (Wochencup, Turniere, Spiele,
+// Spieler). Ist er schon offen, bleibt er so. Bis Dezember 2026 taten das die
+// Kacheln oben; dort steht jetzt die Aktivität.
+async function bereichAuf(seite, id) {
+  const schalter = seite.locator(`#adm-${id} > .adm-block-kopf .adm-klapp-knopf`);
+  await schalter.waitFor({ timeout: 8000 });
+  if (await schalter.getAttribute("aria-expanded") !== "true") await schalter.click();
 }
 
 // Klassen, die auf der Seite stehen und im Stylesheet keine Regel haben.
@@ -1342,8 +1375,8 @@ try {
     // Der Adminbereich führt zusammen: je Spiel ein Eintrag, die beste Zahl,
     // alle Runden – und der Lauf zieht mit.
     await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
-    // Zugeklappt, bis die Kachel "Spieler" die Spieler aufklappt.
-    await seite.locator(".adm-streifen .adm-kachel", { hasText: "Spieler" }).click();
+    // Zugeklappt, bis ein Tipp auf den Kopf die Spieler aufklappt.
+    await bereichAuf(seite, "spieler");
     pruefe(await seite.locator(".adm-kopf .ar-marke svg path").count() === 5, "Im Adminbereich fehlt oben das Logo.");
     const zeile = seite.locator(".adm-tabelle tr", { has: seite.locator("td.adm-name", { hasText: "auf 2 Geräten" }) });
     await zeile.waitFor({ timeout: 8000 }).catch(() => {});
@@ -2783,7 +2816,7 @@ try {
       await fenster.close();
     }
     pruefe(await seite.locator(".adm-tabelle").count() === 0, "Ohne Anmeldung stehen im Adminbereich schon Daten.");
-    pruefe(await seite.locator(".adm-streifen").count() === 0, "Ohne Anmeldung stehen im Adminbereich schon Zahlen.");
+    pruefe(await seite.locator(".adm-streifen, .adm-aktiv").count() === 0, "Ohne Anmeldung stehen im Adminbereich schon Zahlen.");
     const ueberstand = await seite.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     pruefe(ueberstand <= 1, `Der Adminbereich steht ${ueberstand} px über den rechten Rand.`);
     pruefe(fehlerHier.length === 0, `Der Adminbereich hat sich beschwert – ${fehlerHier.join(" / ")}`);
@@ -15440,7 +15473,7 @@ try {
     });
     await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
     // Zuerst ist alles zugeklappt: nur die Köpfe der Bereiche mit ihren
-    // Zahlen. Die Kacheln oben sind Knöpfe – "Turniere" klappt die Turniere auf.
+    // Zahlen. Oben steht die Aktivität – die Kacheln von früher sind weg.
     await seite.waitForSelector(".adm-seite > .adm-klapp", { timeout: 8000 });
     const zu = await seite.evaluate(() => [...document.querySelectorAll(".adm-seite > .adm-klapp")].map((b) => ({
       titel: b.querySelector(".adm-klapp-name")?.textContent || "",
@@ -15448,8 +15481,15 @@ try {
     })));
     pruefe(zu.length === 4 && zu.every((b) => !b.offen) && JSON.stringify(zu.map((b) => b.titel)) === JSON.stringify(["Wochencup", "Turniere", "Spiele", "Spieler"]),
       `Der Adminbereich steht nicht zugeklappt da, oder nicht mit den Bereichen Wochencup, Turniere, Spiele, Spieler: ${JSON.stringify(zu)}`);
-    pruefe(await seite.locator(".adm-streifen button.adm-kachel").count() === 5, "Oben stehen nicht fünf Kacheln zum Antippen.");
-    await seite.locator(".adm-kachel", { hasText: "Turnier" }).click();
+    await seite.waitForSelector(".adm-aktiv .adm-aktiv-oben", { timeout: 8000 });
+    pruefe(await seite.locator(".adm-kachel").count() === 0
+      && await seite.evaluate(() => document.querySelector(".adm-seite > .adm-aktiv")?.nextElementSibling?.id === "adm-wochencup"),
+      "Oben im Adminbereich stehen noch die Kacheln, oder die Aktivität steht nicht über den Bereichen.");
+    // Grosi hat zuletzt vor langer Zeit gespielt: In den letzten Tagen war niemand da.
+    pruefe(/In den letzten 14 Tagen hat niemand gespielt/.test(await seite.locator(".adm-aktiv-zuletzt").innerText())
+      && /Insgesamt 1 Spieler · 2 Einträge · 6 Runden/.test(await seite.locator(".adm-aktiv-gesamt").innerText()),
+      `Die Aktivität ohne Runden der letzten Tage steht nicht so da: ${(await seite.locator(".adm-aktiv").innerText()).replace(/\n/g, " | ")}`);
+    await bereichAuf(seite, "turniere");
     await seite.waitForSelector(".adm-turniere .adm-turnier", { timeout: 8000 });
 
     pruefe(await seite.evaluate(() => localStorage.getItem("mini.admin")) === "ja",
@@ -15529,7 +15569,7 @@ try {
         kopf: da(document.querySelector(".adm-kopf")),
         form: da(document.querySelector(".adm-turnier-form")),
         liste: [...document.querySelectorAll(".adm-turnier-liste .adm-turnier")].some(da),
-        streifen: da(document.querySelector(".adm-streifen")),
+        streifen: da(document.querySelector(".adm-aktiv")),
         andere: [...document.querySelectorAll(".adm-seite > .adm-block:not(.adm-turniere)")].some(da),
       };
     });
@@ -15537,7 +15577,7 @@ try {
     // Die Tiers: Vorgabe 28 / 4 / 5, Tier 4 und 5 noch leer, neben jedem
     // Spiel T1 bis T5. Wer eines umteilt, speichert es – und das nächste
     // Turnier sieht es so.
-    await seite.locator(".adm-kachel", { hasText: "Spielen offen" }).click();
+    await bereichAuf(seite, "spiele");
     const auswahlText = await seite.locator("#adm-spiele").innerText();
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
@@ -15881,7 +15921,7 @@ try {
     // Die Spiele: ein Feld je Spiel, nach Tier gruppiert, nach Tier, nach
     // dem, was auf der Startseite steht, oder nach einem Turnier zu filtern –
     // und anders zu ordnen. Der Filter gilt überall.
-    await seite.locator(".adm-kachel", { hasText: "Einträge" }).click();
+    await bereichAuf(seite, "spiele");
     const felder = "#adm-spiele .adm-wahl";
     const feldNamen = () => seite.$$eval(`${felder} .adm-wahl-name`, (z) => z.map((s) => s.textContent.trim()));
     pruefe(await seite.locator(felder).count() === SPIELE.length, `In den Spielen stehen ${await seite.locator(felder).count()} Felder statt ${SPIELE.length}.`);
@@ -15903,9 +15943,10 @@ try {
     const nachSpielern = await seite.$$eval(`${felder} .adm-wahl-zahl`, (z) => z.map((t) => Number((/(\d+) Spieler/.exec(t.textContent) || [0, 0])[1])));
     pruefe(nachSpielern[0] >= 1 && nachSpielern.every((n, i) => i === 0 || nachSpielern[i - 1] >= n) && await seite.locator("#adm-spiele .adm-tier-titel").count() === 0,
       `Nach Spielern geordnet steht: ${nachSpielern.join(", ")}`);
-    await seite.locator(".adm-kachel", { hasText: "Runden" }).click();
-    pruefe(await seite.locator("#adm-spiele .adm-ordnung").inputValue() === "runden" && /^\d+ Runden?/.test(await seite.locator(`${felder} .adm-wahl-zahl`).first().innerText()),
-      "Die Kachel «Runden» ordnet die Spiele nicht nach Runden.");
+    await seite.locator("#adm-spiele .adm-ordnung").selectOption("runden");
+    const nachRunden = await seite.$$eval(`${felder} .adm-wahl-zahl`, (z) => z.map((t) => Number((/^(\d+) Runden?/.exec(t.textContent) || [0, -1])[1])));
+    pruefe(nachRunden[0] >= 1 && nachRunden.every((n, i) => i === 0 || nachRunden[i - 1] >= n),
+      `«Meiste Runden» ordnet die Spiele nicht nach Runden: ${nachRunden.join(", ")}`);
     await seite.locator("#adm-spiele .adm-ordnung").selectOption("tier");
 
     // Nur das Kästchen ist der Haken: Ein Tipp auf das Feld legt nichts um,
@@ -15994,7 +16035,7 @@ try {
 
     // Die Auswertung eines Spielers: ein Tipp auf den Namen. Je Spiel der
     // Platz, dazu die Turniere – und alles, was sich mit ihm machen lässt.
-    await seite.locator(".adm-kachel", { hasText: "Spieler" }).click();
+    await bereichAuf(seite, "spieler");
     await seite.locator("#adm-spieler .adm-person", { hasText: "Grosi" }).click();
     await seite.waitForSelector(".adm-dash", { timeout: 4000 });
     // Neu geöffnet: Je Spiel, Turniere und Spielverlauf zugeklappt – nur
@@ -16118,7 +16159,7 @@ try {
     });
     await seite.locator(".adm-kopf button", { hasText: "Neu laden" }).click();
     await seite.waitForSelector("#adm-spieler .adm-zeit", { timeout: 4000 });
-    await seite.locator(".adm-kachel", { hasText: "Spieler" }).click();
+    await bereichAuf(seite, "spieler");
     const liste = "#adm-spieler";
     const zeilenDer = (wo) => seite.$$eval(`${wo} .adm-sortierbar tbody tr`, (z) => z.map((tr) => [...tr.cells].map((c) => c.innerText.replace(/\s+/g, " ").trim())));
     const nachName = (zeilen) => Object.fromEntries(zeilen.filter((z) => z.length > 1).map((z) => [z[0].split(" ")[0], z]));
@@ -16238,7 +16279,7 @@ try {
       `Die Spiele zählen mit dem Herbstcup im Filter nicht nur, was im Turnier gespielt wurde: ${JSON.stringify(imHerbstGezaehlt)}`);
     // Das Fenster eines Spiels zeigt dann die Bestenliste im Turnier – nur
     // zum Ansehen: «Löschen» träfe den Eintrag in der App.
-    await seite.locator(".adm-kachel", { hasText: "Einträge" }).click();
+    await bereichAuf(seite, "spiele");
     await seite.locator("#adm-spiele .adm-wahl", { hasText: "Turmbau" }).locator(".adm-wahl-feld").click();
     await seite.waitForSelector(".adm-dash.adm-dash-spiel", { timeout: 4000 });
     const turmImHerbst = await seite.evaluate(() => ({
@@ -16563,6 +16604,195 @@ try {
     await kontext.close();
   }
 
+  // --- 4j2. Die Aktivität oben im Adminbereich ------------------------------------
+  // Wer zuletzt gespielt hat, welche Runden und wie lange (admin.js,
+  // baueAktivitaet): Sitzungen je Name, «spielt gerade», jede Runde zum
+  // Aufklappen, ein Tag zum Antippen, Rekorde und Bestwerte, wer neu ist, was
+  // am meisten gespielt wurde. Gelesen wird einmal, danach nur, was dazukam –
+  // und solange die Seite offen ist, kommt jede neue Runde als Strom.
+  {
+    const MIN = 60 * 1000;
+    // Die Uhr steht heute um 20:40 – so fällt nichts über Mitternacht.
+    const JETZT = (() => { const d = new Date(); d.setHours(20, 40, 0, 0); return d.getTime(); })();
+    const umTag = (davor, stunde, minute = 0) => { const d = new Date(JETZT); d.setDate(d.getDate() - davor); d.setHours(stunde, minute, 0, 0); return d.getTime(); };
+    const tagVon = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
+    const MIA = "mini_miamiamiamia";
+    const LEO = "mini_leoleoleoleo";
+    const GROSI = "mini_vorherdagewesen";
+    const daten = {
+      eintraege: [
+        { game: "towerStack", spieler: MIA, name: "Mia", punkte: 52, versuche: 4, spielMs: 4 * MIN, erstesMs: JETZT - 30 * MIN, updatedAtMs: JETZT - 2 * MIN },
+        { game: "fishPond", spieler: LEO, name: "Leo", punkte: 15, versuche: 7, spielMs: 9 * MIN, erstesMs: umTag(40, 9), updatedAtMs: umTag(1, 18, 10) },
+        { game: "towerStack", spieler: GROSI, name: "Grosi", punkte: 99, versuche: 6, spielMs: 12 * MIN, erstesMs: umTag(60, 9), updatedAtMs: umTag(3, 11) },
+        { game: "fishPond", spieler: GROSI, name: "Grosi", punkte: 12, versuche: 2, spielMs: 2 * MIN, erstesMs: umTag(60, 9), updatedAtMs: 1000 },
+      ],
+      runden: [
+        { game: "towerStack", spieler: MIA, name: "Mia", nr: 1, punkte: 20, ms: MIN, zeitMs: JETZT - 30 * MIN },
+        { game: "towerStack", spieler: MIA, name: "Mia", nr: 2, punkte: 35, ms: MIN, zeitMs: JETZT - 22 * MIN },
+        { game: "towerStack", spieler: MIA, name: "Mia", nr: 3, punkte: 30, ms: MIN, zeitMs: JETZT - 10 * MIN, quelle: "turnier" },
+        { game: "towerStack", spieler: MIA, name: "Mia", nr: 4, punkte: 52, ms: MIN, zeitMs: JETZT - 2 * MIN },
+        { game: "fishPond", spieler: LEO, name: "Leo", nr: 5, punkte: 9, ms: 45000, zeitMs: umTag(1, 18) },
+        { game: "fishPond", spieler: LEO, name: "Leo", nr: 6, punkte: 15, ms: 50000, zeitMs: umTag(1, 18, 5) },
+        { game: "fishPond", spieler: LEO, name: "Leo", nr: 7, punkte: 11, ms: 40000, zeitMs: umTag(1, 18, 10) },
+        { game: "towerStack", spieler: GROSI, name: "Grosi", nr: 4, punkte: 70, ms: MIN, zeitMs: umTag(20, 10) },
+        { game: "towerStack", spieler: GROSI, name: "Grosi", nr: 5, punkte: 40, ms: MIN, zeitMs: umTag(3, 10) },
+        { game: "towerStack", spieler: GROSI, name: "Grosi", nr: 6, punkte: 55, ms: 70000, zeitMs: umTag(3, 11) },
+      ],
+    };
+    const kontext = await browser.newContext({ viewport: { width: 1100, height: 1000 }, serviceWorkers: "block" });
+    const seite = await kontext.newPage();
+    const fehlerHier = [];
+    seite.on("pageerror", (fehler) => fehlerHier.push(String(fehler.message || fehler)));
+    // Die Bilder der Spiele sind in der Prüfung nicht immer da – sie fallen weg.
+    seite.on("console", (n) => { if (n.type() === "error" && !/Failed to load resource/.test(n.text())) fehlerHier.push(n.text()); });
+    await seite.clock.setFixedTime(new Date(JETZT));
+    // Nur beim ersten Mal: Was danach dazukommt, bleibt über das Neuladen.
+    await seite.addInitScript((d) => {
+      if (localStorage.getItem("__mini_attrappe")) return;
+      localStorage.setItem("__mini_attrappe", JSON.stringify(d.eintraege.map((e) => [`${e.game}_${e.spieler}`, { ...e, id: `${e.game}_${e.spieler}` }])));
+      localStorage.setItem("__mini_runden_attrappe", JSON.stringify(d.runden.map((r) => [`${r.game}_${r.spieler}_${r.nr}`, { ...r, id: `${r.game}_${r.spieler}_${r.nr}` }])));
+    }, daten);
+    await seite.route("**/cloud.js*", (route) => route.fulfill({ contentType: "text/javascript; charset=utf-8", body: ATTRAPPE }));
+    await seite.route("https://www.gstatic.com/firebasejs/**", (route) => {
+      if (route.request().url().includes("auth-compat")) {
+        return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: `
+          window.firebase = window.firebase || {};
+          window.firebase.auth = function () {
+            return {
+              getRedirectResult: async () => null,
+              isSignInWithEmailLink: () => false,
+              onAuthStateChanged: (fn) => fn({ email: "alain.sc2@gmail.com", emailVerified: true }),
+              signOut: async () => {},
+            };
+          };
+          window.firebase.auth.GoogleAuthProvider = function () {};
+        ` });
+      }
+      return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: "/* in der Prüfung nicht gebraucht */" });
+    });
+    await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
+    await seite.waitForSelector(".adm-aktiv .adm-sitzung", { timeout: 8000 });
+    const text = (wo) => seite.locator(wo).first().innerText().then((t) => t.replace(/\s+/g, " ").trim()).catch(() => "");
+
+    // Oben: wer gerade spielt, heute und die letzten 7 Tage. Die Runde vor
+    // 20 Tagen zählt nicht mehr mit.
+    pruefe(await text(".adm-aktiv-lage") === "Mia spielt gerade", `Oben steht nicht, dass Mia gerade spielt: ${await text(".adm-aktiv-lage")}`);
+    const zahlen = await seite.$$eval(".adm-aktiv-gruppe", (g) => g.map((x) => [...x.querySelectorAll(".adm-aktiv-zahl")].map((z) => z.textContent.replace(/\s+/g, " ").trim())));
+    pruefe(JSON.stringify(zahlen) === JSON.stringify([["1Spieler", "4Runden", "4minSpielzeit"], ["3Spieler", "9Runden", "8minSpielzeit"]]),
+      `Die Zahlen für heute und die letzten 7 Tage stimmen nicht: ${JSON.stringify(zahlen)}`);
+    pruefe(await seite.locator(".adm-aktiv-gruppe").nth(1).locator(".adm-aktiv-kopfknopf").count() === 3,
+      "Unter den Zahlen der letzten 7 Tage stehen nicht die drei, die gespielt haben.");
+    const tage = await seite.$$eval(".adm-tage .adm-tag", (t) => t.map((b) => ({ tag: Number(b.dataset.tag), leer: b.classList.contains("ist-leer"), heute: b.classList.contains("ist-heute") })));
+    pruefe(tage.length === 14 && tage[13].heute && tage[13].tag === tagVon(JETZT)
+      && JSON.stringify(tage.filter((t) => !t.leer).map((t) => t.tag)) === JSON.stringify([tagVon(umTag(3, 10)), tagVon(umTag(1, 18)), tagVon(JETZT)]),
+      `Die Spielzeit je Tag zeigt nicht 14 Tage mit heute rechts und drei gespielten: ${JSON.stringify(tage)}`);
+
+    // Die Sitzungen: die neueste zuerst, nach Tagen. Grosi hat vor drei Tagen
+    // zweimal gespielt – mit einer Stunde Pause dazwischen.
+    const sitzungen = () => seite.$$eval(".adm-aktiv-zuletzt .adm-sitzung", (s) => s.map((k) => `${k.dataset.wer}:${k.querySelectorAll(".adm-sitzung-spiel").length}:${k.querySelector(".adm-sitzung-summe strong").textContent}`));
+    pruefe(JSON.stringify(await sitzungen()) === JSON.stringify(["mia:1:4", "leo:1:3", "grosi:1:1", "grosi:1:1"]),
+      `Die Sitzungen stehen nicht so da: ${JSON.stringify(await sitzungen())}`);
+    const tagTitel = await seite.locator(".adm-aktiv-zuletzt .adm-aktiv-tag").allInnerTexts();
+    pruefe(tagTitel.length === 3 && tagTitel[0] === "Heute" && tagTitel[1] === "Gestern", `Die Tage über den Sitzungen stimmen nicht: ${tagTitel.join(", ")}`);
+    const mia = seite.locator(".adm-sitzung.ist-jetzt");
+    pruefe(await mia.count() === 1 && /spielt gerade/.test(await mia.innerText()) && /seit 20:09/.test(await mia.innerText()),
+      `Bei Mia steht nicht «spielt gerade, seit 20:09»: ${(await mia.innerText().catch(() => "")).replace(/\n/g, " | ")}`);
+
+    // Jede Runde für sich: erst beim Aufklappen, die neueste zuerst, mit
+    // Uhrzeit, Punkten, Dauer – und woher sie kam.
+    pruefe(await mia.locator(".adm-sitzung-runden").isHidden(), "Die Runden einer Sitzung stehen schon offen da.");
+    await mia.locator(".adm-sitzung-auf").click();
+    const runden = await mia.locator(".adm-runde").evaluateAll((r) => r.map((li) => li.innerText.replace(/\s+/g, " ").trim()));
+    pruefe(runden.length === 4 && /^20:38:00 Turmbau Bestwert 52 .* 1:00 min$/i.test(runden[0]) && /Turnier/.test(runden[1]) && !/Turnier/.test(runden[0]) && /^20:10:00 .* 20 /.test(runden[3]),
+      `Die aufgeklappten Runden von Mia stimmen nicht: ${JSON.stringify(runden)}`);
+    pruefe(await mia.locator(".adm-sitzung-auf").getAttribute("aria-expanded") === "true", "Der Knopf zu den Runden sagt nicht, dass sie offen sind.");
+
+    // Rekorde und Bestwerte: Leo vorne im Fischteich, Mia ihr Bestes im
+    // Turmbau (hinter Grosi). Neu ist nur Mia; Turmbau wurde am meisten gespielt.
+    const hoch = () => seite.$$eval(".adm-aktiv-hoch .adm-hoch", (h) => h.map((li) => `${li.classList.contains("ist-rekord") ? "R" : "B"} ${li.innerText.replace(/\s+/g, " ").trim()}`));
+    const hochAnfang = await hoch();
+    pruefe(hochAnfang.length === 2 && /^B Mia 52 .*Bestwert, Platz 2 in Turmbau · vor 2 min$/.test(hochAnfang[0]) && /^R Leo 15 .*Rekord in Fischteich · gestern 18:05$/.test(hochAnfang[1]),
+      `Die Rekorde und Bestwerte stimmen nicht: ${JSON.stringify(hochAnfang)}`);
+    pruefe(/^M Mia zum ersten Mal heute 20:10 · 1 Spiel · 4 Runden$/.test(await text(".adm-aktiv-neu .adm-neu")) && await seite.locator(".adm-aktiv-neu .adm-neu").count() === 1,
+      `Unter «Neu dabei» steht nicht Mia allein: ${await text(".adm-aktiv-neu")}`);
+    const meist = await seite.$$eval(".adm-aktiv-meist .adm-meist", (m) => m.map((b) => `${b.dataset.spiel}:${b.querySelector(".adm-meist-zahl").textContent}`));
+    pruefe(JSON.stringify(meist) === JSON.stringify(["towerStack:6 Runden · 2 Spieler", "fishPond:3 Runden · 1 Spieler"]),
+      `«Meistgespielt» stimmt nicht: ${JSON.stringify(meist)}`);
+
+    // Ein Tag zum Antippen: unten nur er, und zurück zu allen.
+    await seite.locator(`.adm-tag[data-tag="${tagVon(umTag(3, 10))}"]`).click();
+    pruefe(JSON.stringify(await sitzungen()) === JSON.stringify(["grosi:1:1", "grosi:1:1"])
+      && /^Gespielt am /i.test(await text(".adm-aktiv-zuletzt .adm-aktiv-ueber"))
+      && await seite.locator(`.adm-tag[data-tag="${tagVon(umTag(3, 10))}"]`).getAttribute("aria-pressed") === "true",
+      `Ein Tipp auf einen Tag zeigt nicht nur ihn: ${JSON.stringify(await sitzungen())}`);
+    await seite.locator(".adm-aktiv-alle").click();
+    pruefe((await sitzungen()).length === 4 && await seite.locator('.adm-tag[aria-pressed="true"]').count() === 0, "«Alle Tage» zeigt nicht wieder alle Sitzungen.");
+
+    // Ein Tipp auf ein Spiel öffnet sein Fenster, einer auf den Namen die Auswertung.
+    await mia.locator(".adm-sitzung-spiel").click();
+    await seite.waitForSelector(".adm-dash", { timeout: 4000 });
+    pruefe(/Turmbau/.test(await text(".adm-dash")), "Ein Tipp auf das Spiel einer Sitzung öffnet nicht sein Fenster.");
+    await seite.keyboard.press("Escape");
+    await seite.waitForSelector(".adm-dash", { state: "detached", timeout: 4000 }).catch(() => {});
+
+    // Live: Mia spielt den Fischteich – vorne mit 20. Die Runde kommt ohne
+    // Neuladen dazu, mit einem Rekord, und die aufgeklappte Sitzung bleibt offen.
+    await seite.evaluate(() => document.activeElement?.blur());
+    await seite.evaluate(({ MIA, JETZT }) => {
+      const e = { id: `fishPond_${MIA}`, game: "fishPond", spieler: MIA, name: "Mia", punkte: 20, versuche: 1, spielMs: 30000, erstesMs: JETZT - 1000, updatedAtMs: JETZT - 1000 };
+      window.__miniEintraege.set(e.id, e);
+      localStorage.setItem("__mini_attrappe", JSON.stringify([...window.__miniEintraege]));
+      window.__miniRundenNeu([{ game: "fishPond", spieler: MIA, name: "Mia", nr: 1, punkte: 20, ms: 30000, zeitMs: JETZT - 1000 }]);
+    }, { MIA, JETZT });
+    await seite.waitForFunction(() => document.querySelectorAll(".adm-sitzung.ist-jetzt .adm-sitzung-spiel").length === 2, null, { timeout: 4000 }).catch(() => {});
+    const nachStrom = await hoch();
+    pruefe(await seite.locator(".adm-sitzung.ist-jetzt .adm-runde").count() === 5 && /^R Mia 20 .*Rekord in Fischteich · gerade eben$/.test(nachStrom[0] || "")
+      && JSON.stringify((await seite.$$eval(".adm-aktiv-gruppe", (g) => g.map((x) => x.querySelectorAll(".adm-aktiv-zahl strong")[1].textContent)))) === JSON.stringify(["5", "10"]),
+      `Die neue Runde kam nicht als Strom dazu: ${JSON.stringify(nachStrom)}`);
+
+    // Ein anderes Gerät: Leo spielt, während die Seite zu ist. Beim nächsten
+    // Mal wird genau diese eine Runde gelesen – nicht alle der letzten Tage.
+    await seite.evaluate(({ LEO, JETZT }) => {
+      const r = { id: `fishPond_${LEO}_8`, game: "fishPond", spieler: LEO, name: "Leo", nr: 8, punkte: 13, ms: 40000, zeitMs: JETZT - 5 * 60 * 1000 };
+      window.__miniRunden.set(r.id, r);
+      localStorage.setItem("__mini_runden_attrappe", JSON.stringify([...window.__miniRunden]));
+      const e = window.__miniEintraege.get(`fishPond_${LEO}`);
+      window.__miniEintraege.set(e.id, { ...e, versuche: 8, updatedAtMs: r.zeitMs });
+      localStorage.setItem("__mini_attrappe", JSON.stringify([...window.__miniEintraege]));
+    }, { LEO, JETZT });
+    await seite.reload({ waitUntil: "load" });
+    await seite.waitForSelector(".adm-aktiv .adm-sitzung", { timeout: 8000 });
+    const gelesen = await seite.evaluate(() => ({ ab: window.__miniRundenAb || 0, einzeln: window.__miniRundenEinzeln || [] }));
+    pruefe(gelesen.ab === 0 && JSON.stringify(gelesen.einzeln) === JSON.stringify([`fishPond_${LEO}_8`]),
+      `Beim zweiten Mal wurde mehr gelesen als die eine neue Runde: ${JSON.stringify(gelesen)}`);
+    pruefe(await text(".adm-aktiv-lage") === "Mia und Leo spielen gerade" && (await sitzungen()).length === 5,
+      `Nach dem Neuladen stehen Mia und Leo nicht als «spielen gerade» da: ${await text(".adm-aktiv-lage")} / ${JSON.stringify(await sitzungen())}`);
+    // Auch «Neu laden» liest nur, was dazukam – hier also nichts.
+    await seite.locator(".adm-kopf button", { hasText: "Neu laden" }).click();
+    await seite.waitForSelector(".adm-aktiv .adm-sitzung", { timeout: 4000 });
+    await seite.waitForTimeout(300);
+    const nachNeuLaden = await seite.evaluate(() => ({ ab: window.__miniRundenAb || 0, einzeln: (window.__miniRundenEinzeln || []).length }));
+    pruefe(nachNeuLaden.ab === 0 && nachNeuLaden.einzeln === 1 && (await sitzungen()).length === 5,
+      `«Neu laden» liest die Runden der letzten Tage noch einmal: ${JSON.stringify(nachNeuLaden)}`);
+
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `In der Aktivität stehen Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+
+    // Am Handy: nichts ragt hinaus, und die Dauer jeder Runde bleibt stehen.
+    await seite.setViewportSize({ width: 360, height: 800 });
+    await seite.locator(".adm-sitzung.ist-jetzt .adm-sitzung-auf").first().click().catch(() => {});
+    const handy = await seite.evaluate(() => {
+      const box = document.querySelector(".adm-aktiv");
+      const r = box.getBoundingClientRect();
+      const raus = [...box.querySelectorAll("*")].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.right > r.right + 1 || b.left < r.left - 1); }).map((e) => e.className).slice(0, 5);
+      const dauer = [...box.querySelectorAll(".adm-runde-dauer")];
+      return { breit: document.documentElement.scrollWidth <= window.innerWidth, raus, dauer: dauer.length > 0 && dauer.every((d) => d.getClientRects().length > 0 && d.getBoundingClientRect().right <= r.right + 1) };
+    });
+    pruefe(handy.breit && handy.raus.length === 0 && handy.dauer, `Am Handy ragt die Aktivität hinaus, oder die Dauer der Runden fehlt: ${JSON.stringify(handy)}`);
+    pruefe(fehlerHier.length === 0, `Die Aktivität im Adminbereich hat sich beschwert – ${fehlerHier.join(" / ")}`);
+    await kontext.close();
+  }
+
   // --- 4k. Aus dem Adminbereich zählt die Runde -----------------------------------
   // Der Admin startet ein Spiel mit ▶ (admin.js). Die Runde läuft wie jede
   // andere und geht unter dem Namen des Geräts in die ewige Liste; nur der Weg
@@ -16644,7 +16874,7 @@ try {
     });
     await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
     await seite.waitForSelector(".adm-seite > .adm-klapp", { timeout: 8000 });
-    await seite.locator(".adm-kachel", { hasText: "Spiele" }).first().click();
+    await bereichAuf(seite, "spiele");
     await seite.locator("#adm-spiele .adm-wahl", { hasText: "Turmbau" }).locator(".adm-wahl-feld").click();
     const turm = seite.locator(".adm-dash.adm-dash-spiel");
     await turm.locator(".adm-ansehen").first().waitFor({ timeout: 4000 }).catch(() => {});

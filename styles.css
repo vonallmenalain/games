@@ -5937,36 +5937,310 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 .adm-klapp-inhalt { display: flex; flex-direction: column; gap: 10px; }
 .adm-werkzeug { margin-bottom: 4px; }
 
-/* Die Kacheln oben sind Knöpfe: Sie klappen ihren Bereich auf. */
-.adm-kachel {
-  appearance: none;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  position: relative;
+/* --- Die Aktivität oben ------------------------------------------------------
+   Wer zuletzt gespielt hat, was, wie lange – und was dabei an Rekorden fiel
+   (admin.js, baueAktivitaet). Oben die Zahlen und die Spielzeit je Tag,
+   darunter links die Sitzungen, rechts Rekorde, Neue, Meistgespieltes. */
+.adm-aktiv {
   background: var(--ar-flaeche);
-  border-radius: 14px;
+  border-radius: 18px;
   border: 2px solid rgba(255, 255, 255, 0.09);
-  padding: 14px 34px 14px 16px;
+  border-top-color: rgba(254, 121, 113, 0.55);
+  padding: 18px 20px 20px;
   display: flex;
   flex-direction: column;
+  gap: 14px;
+}
+.adm-aktiv-kopf { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 16px; }
+.adm-aktiv-titelbox { min-width: 0; }
+.adm-aktiv-titel { margin: 0; font-size: 1.35rem; font-weight: 900; color: var(--ar-text); }
+.adm-aktiv-lage { margin: 3px 0 0; display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 700; color: var(--ar-leise); }
+.adm-aktiv-lage.ist-jetzt { color: var(--ar-gruen); }
+.adm-aktiv-puls { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: var(--ar-gruen); box-shadow: 0 0 0 4px rgba(90, 216, 147, 0.2); }
+.adm-aktiv-gesamt { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--ar-leise); }
+.adm-aktiv-inhalt { display: flex; flex-direction: column; gap: 12px; }
+.adm-aktiv-oben { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr); gap: 12px; }
+.adm-aktiv-raster { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.adm-aktiv-seite { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.adm-aktiv-kasten {
+  margin: 0;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--ar-linie);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.adm-aktiv-ueber { margin: 0 0 10px; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ar-leise); }
+.adm-aktiv-teilkopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.adm-aktiv-teilkopf .adm-aktiv-ueber { margin: 0; }
+.adm-aktiv .adm-person { min-height: 0; border-radius: 4px; }
+.adm-aktiv .adm-hinweis { font-size: 0.86rem; }
+.adm-aktiv-mehr { align-self: flex-start; margin-top: 10px; padding: 6px 14px; font-size: 0.82rem; }
+.adm-aktiv-alle { flex: 0 0 auto; }
+
+/* Heute und die letzten 7 Tage: drei Zahlen. */
+.adm-aktiv-gruppe.ist-heute { border-color: rgba(254, 121, 113, 0.32); background: rgba(254, 121, 113, 0.06); }
+.adm-aktiv-zahlen { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px 18px; }
+.adm-aktiv-zahl { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.adm-aktiv-zahl strong {
+  font-size: clamp(1.2rem, 2.6vw, 1.6rem);
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--ar-koralle);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.adm-aktiv-zahl strong small { margin-left: 1px; font-size: 0.56em; font-weight: 800; }
+.adm-aktiv-zahl > span { font-size: 0.76rem; font-weight: 700; color: var(--ar-leise); }
+.adm-aktiv-leute { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 12px; }
+.adm-aktiv-kopfknopf {
+  appearance: none;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  line-height: 0;
+}
+.adm-aktiv-kopfknopf .adm-aktiv-bild { width: 26px; height: 26px; font-size: 0.68rem; box-shadow: 0 0 0 2px var(--ar-flaeche); }
+.adm-aktiv-kopfknopf:hover .adm-aktiv-bild { box-shadow: 0 0 0 2px var(--ar-koralle); }
+.adm-aktiv-kopfknopf:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.adm-aktiv-leute-mehr { margin-left: 2px; font-size: 0.74rem; font-weight: 800; color: var(--ar-leise); }
+
+/* Die Spielzeit je Tag. Säulen höchstens 24 px breit, oben gerundet, unten
+   auf einer Linie; heute in voller Koralle, die anderen Tage gedämpft. */
+.adm-aktiv-tage { position: relative; display: flex; flex-direction: column; }
+.adm-tage { flex: 1 1 auto; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; align-items: end; }
+.adm-tag {
+  appearance: none;
+  min-height: 0;
+  min-width: 0;
+  padding: 0 0 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ar-leise);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   gap: 2px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  cursor: pointer;
+  transition: none;
 }
-.adm-kachel::after {
-  content: "";
+.adm-tag:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.adm-tag-saeule { position: relative; height: 84px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid rgba(255, 255, 255, 0.16); }
+.adm-tag-balken { position: relative; width: min(24px, 72%); max-height: 78%; border-radius: 4px 4px 0 0; background: rgba(254, 121, 113, 0.5); }
+.adm-tag.ist-heute .adm-tag-balken { background: var(--ar-koralle); }
+.adm-tag:hover .adm-tag-balken,
+.adm-tag:focus-visible .adm-tag-balken { background: #ff9a94; }
+.adm-tage.hat-wahl .adm-tag:not([aria-pressed="true"]) .adm-tag-balken { opacity: 0.35; }
+.adm-tag[aria-pressed="true"] .adm-tag-balken { background: var(--ar-koralle); opacity: 1; }
+.adm-tag[aria-pressed="true"] .adm-tag-name { color: var(--ar-text); }
+.adm-tag-wert {
   position: absolute;
-  right: 16px;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  border-right: 3px solid rgba(255, 255, 255, 0.3);
-  border-bottom: 3px solid rgba(255, 255, 255, 0.3);
-  transform: translateY(-50%) rotate(-45deg);
+  bottom: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--ar-text);
+  white-space: nowrap;
 }
-.adm-kachel:hover { border-color: var(--ar-koralle); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3); }
-.adm-kachel:active { transform: scale(0.98); }
-.adm-kachel:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.adm-tag-name { font-size: 0.68rem; font-weight: 800; text-align: center; line-height: 1.1; white-space: nowrap; overflow: hidden; }
+.adm-tag.ist-heute .adm-tag-name { color: var(--ar-text); }
+.adm-tag-datum { font-size: 0.64rem; font-weight: 700; text-align: center; line-height: 1; opacity: 0.75; }
+.adm-tage-tipp {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--ar-flaeche-hoch);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+.adm-tage-tipp strong { font-size: 0.95rem; font-weight: 900; color: var(--ar-text); }
+.adm-tage-tipp span { font-size: 0.74rem; font-weight: 700; color: var(--ar-leise); }
+
+/* Die Sitzungen: je Tag eine Überschrift, je Sitzung eine Karte. */
+.adm-sitzungen { display: flex; flex-direction: column; gap: 8px; }
+.adm-aktiv-tag { margin: 8px 0 0; font-size: 0.82rem; font-weight: 800; color: var(--ar-text); }
+.adm-aktiv-tag:first-child { margin-top: 0; }
+.adm-sitzung {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ar-linie);
+  background: var(--ar-flaeche);
+}
+.adm-sitzung.ist-jetzt { border-color: rgba(90, 216, 147, 0.45); box-shadow: inset 3px 0 0 var(--ar-gruen); }
+.adm-sitzung-kopf { display: flex; align-items: center; gap: 10px; }
+.adm-aktiv-bild {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--adm-farbe, #4b4659);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 900;
+}
+.adm-sitzung-wer { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.adm-sitzung-namezeile { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.adm-sitzung-namezeile .adm-person { font-size: 1rem; }
+.adm-sitzung-jetzt { padding: 1px 8px; border-radius: 999px; background: var(--ar-gruen); color: #0d0c11; font-size: 0.7rem; font-weight: 900; }
+.adm-sitzung-zeit { font-size: 0.8rem; font-weight: 700; color: var(--ar-leise); font-variant-numeric: tabular-nums; }
+.adm-sitzung-summe { flex: 0 0 auto; display: flex; gap: 14px; }
+.adm-sitzung-summe > div { display: flex; flex-direction: column; align-items: flex-end; }
+.adm-sitzung-summe strong { font-size: 1.05rem; font-weight: 900; color: var(--ar-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm-sitzung-summe span { font-size: 0.7rem; font-weight: 700; color: var(--ar-leise); }
+.adm-sitzung-spiele { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.adm-sitzung-spiel {
+  appearance: none;
+  min-height: 0;
+  max-width: 100%;
+  padding: 3px 10px 3px 3px;
+  border: 1px solid var(--ar-linie);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ar-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: left;
+}
+.adm-sitzung-spiel:hover { border-color: rgba(254, 121, 113, 0.7); }
+.adm-sitzung-spiel:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.adm-sitzung-spiel:disabled { cursor: default; opacity: 0.7; }
+.adm-sitzung-spielbild { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: rgba(255, 255, 255, 0.08); }
+.adm-sitzung-spielname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-sitzung-mal { color: var(--ar-leise); font-variant-numeric: tabular-nums; }
+.adm-sitzung-best { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm-aktiv-marke { flex: 0 0 auto; padding: 1px 7px; border-radius: 999px; font-size: 0.66rem; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
+.adm-aktiv-marke.ist-rekord { background: var(--ar-gold); color: #2a1d00; }
+.adm-aktiv-marke.ist-bestwert { background: rgba(90, 216, 147, 0.16); color: var(--ar-gruen); }
+.adm-sitzung-auf {
+  appearance: none;
+  align-self: flex-start;
+  min-height: 0;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ar-leise);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.adm-sitzung-auf::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+.adm-sitzung-auf[aria-expanded="true"]::before { transform: rotate(45deg); }
+.adm-sitzung-auf:hover { color: var(--ar-text); }
+.adm-sitzung-auf:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.adm-sitzung-runden { list-style: none; margin: 0; padding: 6px 0 0; border-top: 1px solid var(--ar-linie); display: flex; flex-direction: column; gap: 1px; }
+.adm-runde {
+  display: grid;
+  grid-template-columns: 4.4em minmax(0, 1fr) auto 4.6em;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+.adm-runde:nth-child(odd) { background: rgba(255, 255, 255, 0.03); }
+.adm-runde time { color: var(--ar-leise); font-variant-numeric: tabular-nums; }
+.adm-runde-spiel { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.adm-runde-spielname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.adm-runde .adm-marke { padding: 1px 7px; font-size: 0.66rem; white-space: nowrap; }
+.adm-runde-punkte { font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm-runde-dauer { color: var(--ar-leise); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Rekorde, Neue, Meistgespieltes: kurze Listen. */
+.adm-aktiv-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.adm-hoch,
+.adm-neu { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.adm-hoch-zeichen {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(90, 216, 147, 0.14);
+  color: var(--ar-gruen);
+}
+.adm-hoch-zeichen svg { width: 16px; height: 16px; }
+.adm-hoch.ist-rekord .adm-hoch-zeichen { background: rgba(255, 212, 94, 0.16); color: var(--ar-gold); }
+.adm-hoch-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.adm-hoch-zeile { align-self: stretch; display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.adm-hoch-zeile .adm-person { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-hoch-wert { margin-left: auto; font-weight: 900; color: var(--ar-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm-hoch.ist-rekord .adm-hoch-wert { color: var(--ar-gold); }
+.adm-hoch-unter { font-size: 0.76rem; font-weight: 700; color: var(--ar-leise); }
+.adm-aktiv-mehrzahl { margin: 8px 0 0; font-size: 0.78rem; font-weight: 700; color: var(--ar-leise); }
+.adm-meist {
+  appearance: none;
+  width: 100%;
+  min-height: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ar-text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+.adm-meist:hover .adm-meist-titel { text-decoration: underline; text-underline-offset: 3px; }
+.adm-meist:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.adm-meist:disabled { cursor: default; }
+.adm-meist-bild { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px; object-fit: cover; background: rgba(255, 255, 255, 0.08); }
+.adm-meist-name { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 8px; }
+.adm-meist-titel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.88rem; font-weight: 800; }
+.adm-meist-zahl { font-size: 0.74rem; font-weight: 700; color: var(--ar-leise); white-space: nowrap; }
+.adm-meist-spur { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.adm-meist-balken { display: block; height: 100%; border-radius: 999px; background: rgba(254, 121, 113, 0.7); }
+
+@media (max-width: 920px) {
+  .adm-aktiv-oben { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .adm-aktiv-tage { grid-column: 1 / -1; }
+  .adm-aktiv-raster { grid-template-columns: minmax(0, 1fr); }
+  .adm-aktiv-seite { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+}
+@media (max-width: 560px) {
+  .adm-aktiv { padding: 14px 12px 14px; border-radius: 16px; }
+  .adm-aktiv-oben { grid-template-columns: minmax(0, 1fr); }
+  .adm-aktiv-kasten { padding: 10px 11px; }
+  .adm-tag-datum { display: none; }
+  .adm-sitzung { padding: 9px 10px; }
+  .adm-sitzung-summe { gap: 10px; }
+  /* Die Dauer bleibt auch hier stehen – genau sie interessiert. Platz macht der Name. */
+  .adm-runde { grid-template-columns: 4em minmax(0, 1fr) auto auto; gap: 7px; padding: 3px 4px; font-size: 0.76rem; }
+  .adm-runde .adm-marke { padding: 1px 5px; font-size: 0.6rem; }
+}
 
 /* Der Filter: Tier als Schalterreihe, daneben welche Spiele. */
 .adm-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
