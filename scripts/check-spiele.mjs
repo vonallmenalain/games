@@ -7964,7 +7964,8 @@ try {
         if (st.phase !== "spiel") { fertig(); return; }
         if (st.schritt === "fahrt") {
           if (st.s > 130) {
-            // Hart an die rechte Bande, bis der Bob kippt (oder gleich über eine Lippe).
+            // Hart an die rechte Bande, bis der Bob kippt (oder gleich über eine
+            // Lippe) – das kann noch im 130. Meter sein (meter: abgerundet).
             st.phi = S.bahnBei(st.s).wr - 0.004;
             st.w = 4 / S.ROHR;
             S.lenke(0);
@@ -7988,7 +7989,7 @@ try {
       const st = window.LernappEiskanal.state;
       return { kennung, saat: d?.s ?? null, mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: geist?.punkte || 0, gezaehlt: st.punkte, meter: st.meter, an: st.angekommen, ursache: st.ursache };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.mitOrt && gespielt.punkte >= 13 && gespielt.punkte === gespielt.gezaehlt && gespielt.meter > 130 && !gespielt.an,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.mitOrt && gespielt.punkte >= 13 && gespielt.punkte === gespielt.gezaehlt && gespielt.meter >= 130 && !gespielt.an,
       `Eiskanal: Die Fahrt wird nicht mit Saat, Strecke, Lage und Tempo hinterlegt: ${JSON.stringify(gespielt)}`);
     await seite.goto(`${BASIS}/eiskanal?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappEiskanal?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
