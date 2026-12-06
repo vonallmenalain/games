@@ -1080,9 +1080,21 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
 
     nutzung.vergiss();
     monitoringStatus = 403;
+    monitoringGrund = "Permission monitoring.timeSeries.list denied (or the resource may not exist).";
     const verboten = await frage(await idToken());
     pruefe("Nutzung: Darf das Dienstkonto keine Messwerte lesen, sagt es das (503, einrichten)",
       verboten.status === 503 && verboten.daten.einrichten === true && /Monitoring-Betrachter/.test(verboten.daten.fehler));
+    pruefe(`Nutzung: Dabei stehen das Konto, das Projekt und Googles Begründung (${verboten.daten.fehler})`,
+      verboten.daten.fehler.includes(KONTO) && verboten.daten.fehler.includes("games-a0cd4")
+      && verboten.daten.fehler.includes("Google sagt: «Permission monitoring.timeSeries.list denied (or the resource may not exist).»"));
+    nutzung.vergiss();
+    monitoringStatus = 400;
+    monitoringGrund = `The provided filter doesn't refer to any known metric. ${"x".repeat(400)}`;
+    const unbekannt = await frage(await idToken());
+    pruefe(`Nutzung: Andere Fehler von Cloud Monitoring kommen mit Googles Begründung, gekürzt (${unbekannt.daten.fehler.length} Zeichen)`,
+      unbekannt.status === 502 && unbekannt.daten.fehler.startsWith("Cloud Monitoring antwortet mit 400 («The provided filter")
+      && unbekannt.daten.fehler.length < 280 && unbekannt.daten.fehler.endsWith("…»).") && !unbekannt.daten.einrichten);
+    monitoringStatus = 403;
     nutzung.vergiss();
     monitoringGrund = "Cloud Monitoring API has not been used in project 123 before or it is disabled.";
     const aus = await frage(await idToken());

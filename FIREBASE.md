@@ -319,8 +319,15 @@ neu. In Firestore kostet das **keinen** Lesevorgang.
    den Namen – siehe oben) → *IAM und Verwaltung* → *Dienstkonten* →
    *Dienstkonto erstellen*.
    - Name: `nutzung-admin` (frei wählbar)
-   - Rolle: **Monitoring-Betrachter** (`roles/monitoring.viewer`) – nur diese.
+   - Rolle: **Monitoring-Betrachter** (`roles/monitoring.viewer`, englisch
+     «Monitoring Viewer») – nur diese.
    - *Fertig*.
+
+   **Nicht** den Schlüssel aus der Firebase-Konsole nehmen (*Projekteinstellungen*
+   → *Dienstkonten* → «Neuen privaten Schlüssel generieren»): Das ist das Konto
+   `firebase-adminsdk-…@games-a0cd4.iam.gserviceaccount.com`, und das darf fast
+   alles – Regeln ändern, Nutzer löschen, Tokens für andere Konten ausstellen.
+   Läge sein Schlüssel in Netlify, wäre bei einem Leck das ganze Projekt offen.
 2. **Schlüssel erzeugen.** Das neue Dienstkonto anklicken → *Schlüssel* →
    *Schlüssel hinzufügen* → *Neuen Schlüssel erstellen* → **JSON**. Der
    Browser lädt eine Datei herunter.
@@ -348,7 +355,7 @@ Was der Kasten sagt, wenn etwas fehlt:
 | «gibt es nur auf der Site bei Netlify» | lokal (`scripts/local-pwa-server.cjs`) gibt es die Function nicht – das ist richtig so |
 | «In Netlify fehlen NUTZUNG_KONTO und NUTZUNG_SCHLUESSEL» | Schritt 3, danach Schritt 4 |
 | «Google nimmt das Dienstkonto nicht an» | Adresse und Schlüssel gehören nicht zusammen, oder der Schlüssel wurde gelöscht |
-| «fehlt ihm die Rolle Monitoring-Betrachter?» | Schritt 1, Rolle in *IAM* nachtragen; wirkt nach ein paar Minuten |
+| «Das Dienstkonto … darf keine Messwerte lesen» | Der Kasten nennt das Konto, das die Function benutzt (in Netlify ist der Wert als Geheimnis nicht mehr zu sehen). Genau dieses braucht unter *IAM und Verwaltung* → ***IAM*** im Projekt `games-a0cd4` die Rolle Monitoring-Betrachter – nicht im Tab *Berechtigungen* des Dienstkontos, dort steht nur, wer das Konto benutzen darf. Wirkt nach ein paar Minuten. |
 | «Die Cloud Monitoring API ist im Projekt ausgeschaltet» | *APIs und Dienste* → *Bibliothek* → «Cloud Monitoring API» → *Aktivieren* |
 
 Einen Schlüssel loswerden (verloren, geteilt, nicht mehr gebraucht): beim
