@@ -2,9 +2,16 @@
 # Veröffentlicht wird trotzdem dist/: netlify/build.mjs kopiert dorthin, was
 # der Browser braucht, und lässt die Werkzeuge und die Doku weg.
 #
-# Keine Umgebungsvariablen, keine Geheimnisse. Die Bestenliste läuft direkt
-# aus dem Browser nach Firestore; geschützt wird sie von den Regeln des
-# Firebase-Projekts, nicht von einem Server hier.
+# Die Bestenliste läuft direkt aus dem Browser nach Firestore; geschützt wird
+# sie von den Regeln des Firebase-Projekts, nicht von einem Server hier.
+#
+# Ein Geheimnis gibt es trotzdem, und es steht nicht in dieser Datei: Die
+# Function netlify/functions/nutzung.mjs (/api/nutzung, die Zahlen der
+# Datenbank für den Adminbereich) braucht ein Dienstkonto, das Messwerte
+# lesen darf. Seine Adresse und sein Schlüssel stehen in Netlify als
+# Umgebungsvariablen NUTZUNG_KONTO und NUTZUNG_SCHLUESSEL (FIREBASE.md, «Die
+# Nutzung im Adminbereich»). Netlify findet die Function von selbst in
+# netlify/functions/.
 #
 # Eine einzige Edge Function, und sie braucht keine Zeile hier – Netlify
 # findet sie in netlify/edge-functions/: turnier-vorschau.js schreibt den

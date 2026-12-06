@@ -230,6 +230,15 @@ const PROJEKT = "games-a0cd4";
 pruefe(`cloud.js zeigt auf ${PROJEKT}`, lies("cloud.js").includes(`projectId: "${PROJEKT}"`));
 pruefe(`netlify/edge-functions/turnier-vorschau.js liest aus ${PROJEKT}`,
   lies("netlify/edge-functions/turnier-vorschau.js").includes(`const PROJEKT = "${PROJEKT}";`));
+pruefe(`netlify/functions/nutzung.mjs fragt nach ${PROJEKT}`,
+  lies("netlify/functions/nutzung.mjs").includes(`const PROJEKT = "${PROJEKT}";`));
+// Wer die Nutzung der Datenbank sehen darf, sind dieselben wie im Adminbereich.
+{
+  const adminsIn = (text) => JSON.stringify((/const ADMINS = (\[[^\]]*\]);/.exec(text)?.[1] || "[]").match(/"[^"]+"/g)?.map((a) => a.slice(1, -1).toLowerCase()).sort() || []);
+  const ausRegeln = JSON.stringify([...new Set((/request\.auth\.token\.email in (\[[^\]]*\])/.exec(lies("firestore.rules"))?.[1] || "").match(/"[^"]+"/g)?.map((a) => a.slice(1, -1).toLowerCase()) || [])].sort());
+  pruefe("netlify/functions/nutzung.mjs kennt dieselben Admins wie admin.js und firestore.rules",
+    adminsIn(lies("netlify/functions/nutzung.mjs")) === adminsIn(lies("admin.js")) && adminsIn(lies("admin.js")) === ausRegeln && ausRegeln !== "[]");
+}
 pruefe(`.firebaserc zeigt auf ${PROJEKT}`, JSON.parse(lies(".firebaserc")).projects.default === PROJEKT);
 const workflow = lies(".github/workflows/firestore-rules.yml");
 pruefe(`Der Workflow zeigt auf ${PROJEKT}`, workflow.includes(`FIREBASE_PROJEKT: ${PROJEKT}`));
@@ -941,6 +950,168 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
   }
   pruefe("Die Edge Function läuft nicht für Skripte, Stylesheets und Bilder",
     ["/*.js", "/*.css", "/icons/*", "/bilder/*"].every((p) => vorschau.config.excludedPath.includes(p)) && vorschau.config.path === "/*");
+  pruefe("Die Edge Function lässt /api/ den Functions", vorschau.config.excludedPath.includes("/api/*"));
+}
+
+// --- 20b. Die Nutzung der Datenbank (netlify/functions/nutzung.mjs) -----------
+// Die Function gibt dem Admin die Lese-, Schreib- und Löschvorgänge je Tag aus
+// Cloud Monitoring. Ohne Netlify und ohne Netz: Google ist nachgemacht – die
+// Schlüssel von Firebase, die Anmeldung des Dienstkontos und Cloud Monitoring.
+// Echt sind die Schlüssel und Unterschriften (Web Crypto), die Prüfung des
+// ID-Tokens und die Rechnung nach Tagen in pazifischer Zeit.
+{
+  const nutzung = await import(new URL("../netlify/functions/nutzung.mjs", import.meta.url));
+  const RSA = { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" };
+  const b64url = (bytes) => Buffer.from(bytes).toString("base64url");
+  const firebase = await crypto.subtle.generateKey(RSA, true, ["sign", "verify"]);
+  const fremd = await crypto.subtle.generateKey(RSA, true, ["sign", "verify"]);
+  const konto = await crypto.subtle.generateKey(RSA, true, ["sign", "verify"]);
+  const jwk = await crypto.subtle.exportKey("jwk", firebase.publicKey);
+  const pem = `-----BEGIN PRIVATE KEY-----\n${Buffer.from(await crypto.subtle.exportKey("pkcs8", konto.privateKey)).toString("base64").match(/.{1,64}/g).join("\n")}\n-----END PRIVATE KEY-----\n`;
+  const KONTO = "nutzung@games-a0cd4.iam.gserviceaccount.com";
+  const signiere = async (schluessel, kopf, inhalt) => {
+    const vorne = `${b64url(Buffer.from(JSON.stringify(kopf)))}.${b64url(Buffer.from(JSON.stringify(inhalt)))}`;
+    return `${vorne}.${b64url(new Uint8Array(await crypto.subtle.sign(RSA.name, schluessel, Buffer.from(vorne))))}`;
+  };
+  const s = Math.floor(Date.now() / 1000);
+  const idToken = (mehr = {}, schluessel = firebase.privateKey, kid = "k1") => signiere(schluessel, { alg: "RS256", kid, typ: "JWT" }, {
+    iss: "https://securetoken.google.com/games-a0cd4", aud: "games-a0cd4", sub: "admin-uid", auth_time: s - 60, iat: s - 60, exp: s + 3000,
+    email: "Alain.sc2@gmail.com", email_verified: true, ...mehr,
+  });
+
+  // Das nachgemachte Google. Cloud Monitoring zählt je volle Stunde 100
+  // Lesevorgänge (der neue Messwert) und 10 Schreibvorgänge (nur der alte),
+  // eine angebrochene Stunde 7; Löschen gibt es nicht.
+  const gefragt = { schluessel: 0, token: 0, monitoring: [] };
+  let monitoringStatus = 200;
+  let monitoringGrund = "";
+  const echtesFetch = globalThis.fetch;
+  globalThis.fetch = async (adresse, optionen = {}) => {
+    const url = new URL(String(adresse));
+    const json = (daten, status = 200, kopf = {}) => new Response(JSON.stringify(daten), { status, headers: { "content-type": "application/json", ...kopf } });
+    if (url.href === "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com") {
+      gefragt.schluessel += 1;
+      return json({ keys: [{ ...jwk, kid: "k1", alg: "RS256", use: "sig" }] }, 200, { "cache-control": "public, max-age=19000" });
+    }
+    if (url.href === "https://oauth2.googleapis.com/token") {
+      gefragt.token += 1;
+      const p = new URLSearchParams(String(optionen.body));
+      const [k, i, u] = String(p.get("assertion")).split(".");
+      const inhalt = JSON.parse(Buffer.from(i, "base64url").toString());
+      const echt = await crypto.subtle.verify(RSA.name, konto.publicKey, Buffer.from(u, "base64url"), Buffer.from(`${k}.${i}`));
+      const passt = echt && p.get("grant_type") === "urn:ietf:params:oauth:grant-type:jwt-bearer" && inhalt.iss === KONTO
+        && inhalt.scope === "https://www.googleapis.com/auth/monitoring.read" && inhalt.aud === "https://oauth2.googleapis.com/token" && inhalt.exp - inhalt.iat === 3600;
+      return passt ? json({ access_token: "zugang-123", expires_in: 3599, token_type: "Bearer" }) : json({ error: "invalid_grant" }, 400);
+    }
+    if (url.origin === "https://monitoring.googleapis.com") {
+      const frage = Object.fromEntries(url.searchParams);
+      gefragt.monitoring.push({ pfad: url.pathname, auth: new Headers(optionen.headers).get("authorization"), ...frage });
+      if (monitoringStatus !== 200) return json({ error: { code: monitoringStatus, message: monitoringGrund } }, monitoringStatus);
+      const typ = /metric\.type = "([^"]+)"/.exec(frage.filter)?.[1];
+      const jeStunde = { "firestore.googleapis.com/document/read_ops_count": 100, "firestore.googleapis.com/document/write_count": 10 }[typ];
+      if (!jeStunde) return json({});
+      const von = Date.parse(frage["interval.startTime"]);
+      const bis = Date.parse(frage["interval.endTime"]);
+      const periode = Number.parseInt(frage["aggregation.alignmentPeriod"], 10) * 1000;
+      const points = [];
+      if (periode === 3600000) {
+        for (let t = von + periode; t <= bis; t += periode) points.push({ interval: { startTime: new Date(t - periode).toISOString(), endTime: new Date(t).toISOString() }, value: { int64Value: String(jeStunde) } });
+      } else points.push({ interval: { startTime: new Date(bis - periode).toISOString(), endTime: new Date(bis).toISOString() }, value: { int64Value: "7" } });
+      return json({ timeSeries: [{ metric: { type: typ }, points: points.reverse() }] });
+    }
+    return json({}, 404);
+  };
+  const umgebung = { NUTZUNG_KONTO: process.env.NUTZUNG_KONTO, NUTZUNG_SCHLUESSEL: process.env.NUTZUNG_SCHLUESSEL };
+  const frage = async (token) => {
+    const antwort = await nutzung.default(new Request("https://games.alae.app/api/nutzung", { headers: token ? { authorization: `Bearer ${token}` } : {} }));
+    return { status: antwort.status, daten: await antwort.json(), kopf: antwort.headers };
+  };
+  try {
+    delete process.env.NUTZUNG_KONTO;
+    delete process.env.NUTZUNG_SCHLUESSEL;
+    pruefe("Nutzung: Ohne Anmeldung gibt es nichts (401)", (await frage("")).status === 401);
+    pruefe("Nutzung: Ein Token mit fremdem Schlüssel gilt nicht (401)", (await frage(await idToken({}, fremd.privateKey))).status === 401);
+    pruefe("Nutzung: Ein Token für ein anderes Projekt gilt nicht (401)", (await frage(await idToken({ aud: "anderes-projekt" }))).status === 401);
+    pruefe("Nutzung: Ein abgelaufenes Token gilt nicht (401)", (await frage(await idToken({ exp: s - 10 }))).status === 401);
+    pruefe("Nutzung: Ein Token mit unbekanntem Schlüssel gilt nicht (401)", (await frage(await idToken({}, firebase.privateKey, "k9"))).status === 401);
+    pruefe("Nutzung: Ein anderer Angemeldeter bekommt nichts (403)", (await frage(await idToken({ email: "jemand@example.com" }))).status === 403);
+    pruefe("Nutzung: Ohne bestätigte Adresse bekommt auch der Admin nichts (403)", (await frage(await idToken({ email_verified: false }))).status === 403);
+    const ohne = await frage(await idToken());
+    pruefe("Nutzung: Nicht eingerichtet sagt es das dem Admin (503, einrichten)",
+      ohne.status === 503 && ohne.daten.einrichten === true && /NUTZUNG_KONTO/.test(ohne.daten.fehler) && ohne.kopf.get("cache-control") === "no-store");
+    pruefe("Nutzung: Die Schlüssel von Firebase werden nicht für jede Frage neu geholt", gefragt.schluessel === 1);
+
+    process.env.NUTZUNG_KONTO = KONTO;
+    process.env.NUTZUNG_SCHLUESSEL = pem.replace(/\n/g, "\\n");
+    const da = await frage(await idToken());
+    pruefe(`Nutzung: Der Admin bekommt 14 Tage mit heute zuletzt (${da.status} ${da.daten.fehler || ""})`,
+      da.status === 200 && da.daten.tage.length === 14 && da.daten.tage[13].tag === da.daten.heute && da.daten.heute === nutzung.tagIn(Date.now())
+      && da.daten.zone === "America/Los_Angeles" && JSON.stringify(da.daten.kontingent) === JSON.stringify({ lesen: 50000, schreiben: 20000, loeschen: 20000 }));
+    pruefe("Nutzung: Cloud Monitoring wird mit dem Zugang des Dienstkontos und für dieses Projekt gefragt",
+      gefragt.monitoring.length > 0 && gefragt.monitoring.every((m) => m.auth === "Bearer zugang-123" && m.pfad === "/v3/projects/games-a0cd4/timeSeries"
+        && m["aggregation.perSeriesAligner"] === "ALIGN_SUM" && m["aggregation.crossSeriesReducer"] === "REDUCE_SUM"));
+    const tokenVorher = gefragt.token;
+    await frage(await idToken());
+    pruefe("Nutzung: Der Zugang des Dienstkontos wird wiederverwendet, solange er gilt", gefragt.token === tokenVorher && tokenVorher === 1);
+
+    // Die Rechnung nach Tagen, mit fester Uhr: Sonntag, 6. Dezember 2026,
+    // 11:40 in Kalifornien. Heute: elf volle Stunden seit Mitternacht dort und
+    // die angebrochene; die Tage davor je 24 Stunden.
+    nutzung.vergiss();
+    gefragt.monitoring = [];
+    const jetzt = Date.UTC(2026, 11, 6, 19, 40);
+    const r = await nutzung.nutzungJeTag({ konto: KONTO, schluessel: pem, jetzt });
+    const lesen = r.tage.map((t) => t.lesen);
+    pruefe(`Nutzung: Je Tag die vollen Stunden nach pazifischer Zeit, heute mit der angebrochenen (${r.tage[0].tag}…${r.heute}: ${lesen.join(",")})`,
+      r.heute === "2026-12-06" && r.tage[0].tag === "2026-11-23" && lesen.slice(0, 13).every((n) => n === 2400) && lesen[13] === 11 * 100 + 7);
+    pruefe("Nutzung: Fehlt der neue Messwert, zählt der alte – und was es nicht gibt, ist null",
+      r.messwerte.lesen.endsWith("read_ops_count") && r.messwerte.schreiben.endsWith("/write_count") && r.messwerte.loeschen === ""
+      && r.tage[13].schreiben === 11 * 10 + 7 && r.tage[0].schreiben === 240 && r.tage.every((t) => t.loeschen === 0));
+    const voll = gefragt.monitoring.filter((m) => m["aggregation.alignmentPeriod"] === "3600s");
+    const angebrochen = gefragt.monitoring.filter((m) => m["aggregation.alignmentPeriod"] !== "3600s");
+    pruefe("Nutzung: Gefragt wird bis zur letzten vollen Stunde und die angebrochene für sich",
+      voll.length > 0 && voll.every((m) => m["interval.endTime"] === "2026-12-06T19:00:00.000Z")
+      && angebrochen.length > 0 && angebrochen.every((m) => m["interval.startTime"] === "2026-12-06T19:00:00.000Z" && m["aggregation.alignmentPeriod"] === "2400s"));
+    // Am 1. November 2026 stellt Kalifornien die Uhr zurück: ein Tag mit 25 Stunden.
+    const herbst = await nutzung.nutzungJeTag({ konto: KONTO, schluessel: pem, jetzt: Date.UTC(2026, 10, 3, 20, 0) });
+    const nov1 = herbst.tage.find((t) => t.tag === "2026-11-01");
+    pruefe(`Nutzung: Der Tag der Zeitumstellung hat 25 Stunden (${nov1?.lesen}), heute ohne angebrochene Stunde (${herbst.tage[13].lesen})`,
+      nov1?.lesen === 2500 && herbst.tage[13].tag === "2026-11-03" && herbst.tage[13].lesen === 1200 && herbst.tage[0].tag === "2026-10-21" && herbst.tage[0].lesen === 2400);
+
+    nutzung.vergiss();
+    monitoringStatus = 403;
+    const verboten = await frage(await idToken());
+    pruefe("Nutzung: Darf das Dienstkonto keine Messwerte lesen, sagt es das (503, einrichten)",
+      verboten.status === 503 && verboten.daten.einrichten === true && /Monitoring-Betrachter/.test(verboten.daten.fehler));
+    nutzung.vergiss();
+    monitoringGrund = "Cloud Monitoring API has not been used in project 123 before or it is disabled.";
+    const aus = await frage(await idToken());
+    pruefe("Nutzung: Ist die Cloud Monitoring API aus, steht das da statt der Rolle",
+      aus.status === 503 && /API ist im Projekt ausgeschaltet/.test(aus.daten.fehler));
+    monitoringGrund = "";
+    monitoringStatus = 200;
+    nutzung.vergiss();
+    process.env.NUTZUNG_SCHLUESSEL = "kein Schlüssel";
+    const kaputt = await frage(await idToken());
+    pruefe("Nutzung: Ein Schlüssel, der keiner ist, wird beim Namen genannt (503)", kaputt.status === 503 && /NUTZUNG_SCHLUESSEL/.test(kaputt.daten.fehler));
+    nutzung.vergiss();
+    process.env.NUTZUNG_SCHLUESSEL = pem;
+    process.env.NUTZUNG_KONTO = "jemand-anderes@games-a0cd4.iam.gserviceaccount.com";
+    const fremdKonto = await frage(await idToken());
+    pruefe("Nutzung: Nimmt Google das Dienstkonto nicht an, steht das da (503)", fremdKonto.status === 503 && /Dienstkonto/.test(fremdKonto.daten.fehler));
+    pruefe("Nutzung: Die Function antwortet nur auf GET",
+      (await nutzung.default(new Request("https://games.alae.app/api/nutzung", { method: "POST" }))).status === 405);
+  } finally {
+    globalThis.fetch = echtesFetch;
+    for (const [name, wert] of Object.entries(umgebung)) {
+      if (wert === undefined) delete process.env[name];
+      else process.env[name] = wert;
+    }
+    nutzung.vergiss();
+  }
+  pruefe("Die Function liegt unter /api/nutzung", nutzung.config?.path === "/api/nutzung");
+  pruefe("admin.js fragt die Function mit dem ID-Token des Admins",
+    adminJs.includes('const NUTZUNG_ADRESSE = "/api/nutzung";') && /Authorization: `Bearer \$\{token\}`/.test(adminJs) && /nutzer\?\.getIdToken\?\.\(\)/.test(adminJs));
 }
 
 // --- 21. Die Spiele zu zweit (zwei.js) -----------------------------------------

@@ -137,9 +137,10 @@ export default async function turnierVorschau(request, context) {
   return Response.redirect(new URL(`/turnier?t=${weg}`, adresse), 302);
 }
 
-// Nur für Seiten: Skripte, Stylesheets, Bilder und Klänge gehen an ihr vorbei.
+// Nur für Seiten: Skripte, Stylesheets, Bilder und Klänge gehen an ihr vorbei,
+// und /api/ gehört den Functions (netlify/functions/).
 export const config = {
   path: "/*",
   excludedPath: ["/*.js", "/*.css", "/*.html", "/*.webmanifest", "/*.png", "/*.jpg", "/*.webp", "/*.svg", "/*.ico",
-    "/icons/*", "/bilder/*", "/filme/*", "/klang/*"],
+    "/icons/*", "/bilder/*", "/filme/*", "/klang/*", "/api/*"],
 };

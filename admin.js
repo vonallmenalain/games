@@ -3939,7 +3939,87 @@
     return stark;
   }
 
-  function baueAktivitaet(stand, neuLaden) {
+  /*
+   * Die Nutzung der Datenbank (netlify/functions/nutzung.mjs): Lese-,
+   * Schreib- und Löschvorgänge je Tag, wie in der Firebase-Konsole. Gefragt
+   * wird beim Aufbau, wenn die Zahlen älter als NUTZUNG_ALT sind, und mit
+   * «Neu laden»; dazwischen merkt sich der Tab sie (sessionStorage). Das
+   * kostet keinen einzigen Lesevorgang in Firestore – die Zahlen kommen aus
+   * Cloud Monitoring.
+   */
+  const NUTZUNG_ADRESSE = "/api/nutzung";
+  const NUTZUNG_ALT = 10 * MINUTE;
+  const NUTZUNG_SPEICHER = "mini.admin.nutzung";
+  const NUTZUNG_ARTEN = [["lesen", "Lesen", "gelesen"], ["schreiben", "Schreiben", "geschrieben"], ["loeschen", "Löschen", "gelöscht"]];
+  // { zeitMs, daten } – oder statt daten: fehlt (keine Function, etwa
+  // lokal), fehler (mit einrichten, wenn in Netlify etwas fehlt).
+  let nutzungStand = null;
+
+  function nutzungGemerkt() {
+    if (nutzungStand) return nutzungStand;
+    try {
+      const roh = JSON.parse(sessionStorage.getItem(NUTZUNG_SPEICHER) || "null");
+      if (roh?.zeitMs > 0 && Array.isArray(roh.daten?.tage)) return roh;
+    } catch { /* dann eben neu */ }
+    return null;
+  }
+
+  async function nutzungLaden(nutzer, { ganz = false } = {}) {
+    const vorher = nutzungGemerkt();
+    if (!ganz && vorher?.daten && Date.now() - vorher.zeitMs < NUTZUNG_ALT) {
+      nutzungStand = vorher;
+      return vorher;
+    }
+    let neu;
+    try {
+      const token = await nutzer?.getIdToken?.();
+      if (!token) throw new Error("Ohne Anmeldung gibt es keine Zahlen.");
+      const antwort = await fetch(NUTZUNG_ADRESSE, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+      let daten = null;
+      try { daten = JSON.parse(await antwort.text()); } catch { daten = null; }
+      if (antwort.ok && Array.isArray(daten?.tage)) neu = { zeitMs: Date.now(), daten };
+      // Keine Function (lokal, ein Deploy von vorher): eine Seite statt JSON.
+      else if (antwort.status === 404 || !daten) neu = { zeitMs: Date.now(), fehlt: true };
+      else neu = { zeitMs: Date.now(), fehler: String(daten.fehler || `Antwort ${antwort.status}`), einrichten: Boolean(daten.einrichten) };
+    } catch (fehler) {
+      neu = { zeitMs: Date.now(), fehler: fehlerText(fehler) };
+    }
+    // Ging es diesmal nicht, bleiben die letzten Zahlen stehen – mit Hinweis.
+    if (!neu.daten && vorher?.daten && !neu.fehlt) neu = { ...vorher, nichtNeu: neu.fehler || "" };
+    nutzungStand = neu;
+    if (neu.daten && !neu.nichtNeu) {
+      try { sessionStorage.setItem(NUTZUNG_SPEICHER, JSON.stringify(neu)); } catch { /* nur für diese Seite */ }
+    }
+    return neu;
+  }
+
+  // 27’461 – das Schweizer Tausenderzeichen, in jedem Browser dasselbe
+  // (toLocaleString gibt je nach Browser ’ oder ').
+  const zahlText = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "’");
+
+  // Der Tag des Kontingents («2026-12-06», pazifische Zeit) als «So 6.12.».
+  function kontingentTag(tag) {
+    const [j, m, t] = String(tag).split("-").map(Number);
+    const d = new Date(Date.UTC(j, m - 1, t));
+    return `${WOCHENTAG[d.getUTCDay()]} ${t}.${m}.`;
+  }
+
+  // Wann der Tag des Kontingents begann und wann der nächste beginnt – in
+  // unserer Zeit. Die Zeitzonen wechseln zur vollen Stunde.
+  function kontingentGrenzen(zone, jetzt = Date.now()) {
+    let format;
+    try {
+      format = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
+    } catch { return null; }
+    const heute = format.format(new Date(jetzt));
+    let seit = Math.floor(jetzt / STUNDE) * STUNDE;
+    for (let i = 0; i < 26 && format.format(new Date(seit - STUNDE)) === heute; i += 1) seit -= STUNDE;
+    let neu = Math.ceil((jetzt + 1) / STUNDE) * STUNDE;
+    for (let i = 0; i < 26 && format.format(new Date(neu)) === heute; i += 1) neu += STUNDE;
+    return { seit, neu };
+  }
+
+  function baueAktivitaet(stand, neuLaden, { nutzer = null, ganz = false } = {}) {
     aktivAus();
     const box = el("section", "adm-aktiv");
     box.setAttribute("aria-labelledby", "adm-aktiv-titel");
@@ -3986,7 +4066,7 @@
       oben.append(zahlenGruppe("Heute", a.heute, "ist-heute"), zahlenGruppe("Letzte 7 Tage", a.woche, ""), tagesBalken(a));
       const raster = el("div", "adm-aktiv-raster");
       const seite = el("div", "adm-aktiv-seite");
-      seite.append(hoehepunkteTeil(a, jetzt), neuTeil(a, jetzt), meistTeil(a));
+      seite.append(nutzungTeil(jetzt), hoehepunkteTeil(a, jetzt), neuTeil(a, jetzt), meistTeil(a));
       raster.append(sitzungenTeil(a, jetzt), seite);
       inhalt.replaceChildren(oben, raster);
     }
@@ -4282,6 +4362,91 @@
       return kasten;
     }
 
+    // Die Datenbank heute: je Art die Zahl und wie viel vom Gratiskontingent
+    // sie braucht, darunter das Lesen der letzten 14 Tage mit der Grenze.
+    function nutzungTeil(jetzt) {
+      const n = nutzungStand;
+      const kasten = teil("adm-aktiv-db", "Datenbank heute");
+      if (!n) {
+        kasten.append(el("p", "adm-hinweis", "Die Zahlen von Firebase werden geladen..."));
+        return kasten;
+      }
+      if (!n.daten) {
+        let text = `Die Zahlen von Firebase sind gerade nicht zu haben: ${n.fehler}`;
+        if (n.fehlt) text = "Die Zahlen von Firebase gibt es nur auf der Site bei Netlify.";
+        else if (n.einrichten) text = `Noch nicht eingerichtet – ${n.fehler} Wie es geht, steht in FIREBASE.md («Die Nutzung im Adminbereich»).`;
+        kasten.append(el("p", `adm-hinweis${n.fehlt ? "" : " ist-fehler"}`, text));
+        return kasten;
+      }
+      const d = n.daten;
+      const tage = d.tage || [];
+      const heute = tage.find((t) => t.tag === d.heute) || tage[tage.length - 1] || {};
+      const reihen = el("div", "adm-db-reihen");
+      NUTZUNG_ARTEN.forEach(([art, wort]) => {
+        const wert = Number(heute[art]) || 0;
+        const grenze = Number(d.kontingent?.[art]) || 1;
+        const anteil = wert / grenze;
+        const lage = anteil >= 1 ? " ist-drueber" : anteil >= 0.8 ? " ist-knapp" : "";
+        const zeile = el("div", `adm-db-reihe${lage}`);
+        const spur = el("span", "adm-db-spur");
+        const balken = el("span", "adm-db-balken");
+        balken.style.width = `${Math.min(100, anteil * 100).toFixed(1)}%`;
+        spur.append(balken);
+        zeile.append(el("span", "adm-db-wort", wort), el("strong", "adm-db-wert", zahlText(wert)), spur,
+          el("span", "adm-db-anteil", `${Math.round(anteil * 100)} %`));
+        zeile.title = `${wort}: ${zahlText(wert)} von ${zahlText(grenze)} am Tag gratis`;
+        reihen.append(zeile);
+      });
+      kasten.append(reihen);
+      const drueber = NUTZUNG_ARTEN.filter(([art]) => (Number(heute[art]) || 0) >= (Number(d.kontingent?.[art]) || Infinity)).map(([, wort]) => wort);
+      if (drueber.length) kasten.append(el("p", "adm-db-warnung", `${drueber.join(" und ")} über dem Gratiskontingent – was darüber liegt, kostet.`));
+      const grenzen = kontingentGrenzen(d.zone || "America/Los_Angeles", jetzt);
+      const gratis = `Gratis am Tag: ${NUTZUNG_ARTEN.map(([art, wort]) => `${zahlText(d.kontingent?.[art])} ${wort.toLowerCase()}`).join(", ")}.`;
+      kasten.append(el("p", "adm-db-klein", grenzen
+        ? `${gratis} Gezählt seit ${tagUndZeit(grenzen.seit, jetzt)}, neu ab ${tagesAnfang(grenzen.neu) === tagesAnfang(jetzt) ? "" : "morgen "}${uhrText(grenzen.neu)}.`
+        : gratis));
+
+      // Gelesen je Tag: eine Säule je Tag, heute rechts, die Linie ist das
+      // Gratiskontingent. Darunter steht, was der Zeiger oder Fokus trifft.
+      const figur = el("figure", "adm-db-tage");
+      figur.append(el("figcaption", "adm-aktiv-ueber", `Gelesen je Tag · ${tage.length} Tage`));
+      const grenzeLesen = Number(d.kontingent?.lesen) || 0;
+      const hoechst = Math.max(1, grenzeLesen, ...tage.map((t) => Number(t.lesen) || 0));
+      const flaeche = el("div", "adm-db-flaeche");
+      if (grenzeLesen) {
+        const linie = el("span", "adm-db-linie");
+        linie.style.bottom = `${((grenzeLesen / hoechst) * 100).toFixed(1)}%`;
+        linie.append(el("span", "adm-db-linie-text", `${zahlText(grenzeLesen)} gratis`));
+        flaeche.append(linie);
+      }
+      const tipp = el("p", "adm-db-tipp");
+      const sage = (t) => {
+        tipp.textContent = `${t.tag === d.heute ? "Heute" : kontingentTag(t.tag)}: ${NUTZUNG_ARTEN.map(([art, , getan]) => `${zahlText(t[art])} ${getan}`).join(" · ")}`;
+      };
+      tage.forEach((t) => {
+        const wert = Number(t.lesen) || 0;
+        const saeule = el("span", `adm-db-saeule${t.tag === d.heute ? " ist-heute" : ""}${grenzeLesen && wert > grenzeLesen ? " ist-drueber" : ""}`);
+        saeule.tabIndex = 0;
+        saeule.setAttribute("role", "img");
+        saeule.setAttribute("aria-label", `${kontingentTag(t.tag)}: ${NUTZUNG_ARTEN.map(([art, , getan]) => `${zahlText(t[art])} ${getan}`).join(", ")}`);
+        const balken = el("span", "adm-db-saeule-balken");
+        balken.style.height = wert > 0 ? `max(2px, ${((wert / hoechst) * 100).toFixed(1)}%)` : "0";
+        saeule.append(balken);
+        saeule.addEventListener("pointerenter", () => sage(t));
+        saeule.addEventListener("focus", () => sage(t));
+        flaeche.append(saeule);
+      });
+      flaeche.addEventListener("pointerleave", () => sage(heute));
+      const achse = el("div", "adm-db-achse");
+      achse.append(el("span", "", tage.length ? kontingentTag(tage[0].tag) : ""), el("span", "", "heute"));
+      sage(heute);
+      figur.append(flaeche, achse, tipp);
+      kasten.append(figur);
+      const standText = `Stand ${uhrText(d.stand || n.zeitMs)}, die letzten Minuten zeigt Google verzögert.`;
+      kasten.append(el("p", "adm-db-klein", n.nichtNeu ? `${standText} Neuer ging es nicht: ${n.nichtNeu}` : standText));
+      return kasten;
+    }
+
     function meistTeil(a) {
       const kasten = teil("adm-aktiv-meist", "Meistgespielt · 7 Tage");
       if (!a.meist.length) {
@@ -4313,14 +4478,23 @@
       return kasten;
     }
 
+    // Die Nutzung der Datenbank kommt für sich – sie hält die Runden nicht auf.
+    const holeNutzung = (mehr = {}) => nutzungLaden(nutzer, mehr).then(() => { if (meins()) zeichneBald(); });
+    if (nutzer) holeNutzung({ ganz });
+
     aktivLaden(stand)
       .then((g) => {
         if (!meins()) return;
         gelesen = g;
         zeichne();
         aus = aktivHoeren(zeichneBald);
-        // Jede Minute: «vor 3 min», «spielt gerade» – ohne zu lesen.
-        uhr = window.setInterval(() => { if (document.visibilityState !== "hidden") zeichneBald(); }, MINUTE);
+        // Jede Minute: «vor 3 min», «spielt gerade» – ohne zu lesen. Die
+        // Nutzung der Datenbank alle NUTZUNG_ALT neu.
+        uhr = window.setInterval(() => {
+          if (document.visibilityState === "hidden") return;
+          if (nutzer && nutzungStand && Date.now() - nutzungStand.zeitMs >= NUTZUNG_ALT) holeNutzung();
+          zeichneBald();
+        }, MINUTE);
       })
       .catch((f) => {
         if (!meins()) return;
@@ -6330,7 +6504,7 @@
       window.scrollTo(0, y);
     };
 
-    wirt.append(baueAktivitaet(stand, neuLaden));
+    wirt.append(baueAktivitaet(stand, neuLaden, { nutzer, ganz }));
     wirt.append(baueWochencup(stand, neuLaden).block);
     wirt.append(baueTurniere(stand, neuLaden).block);
     wirt.append(baueSpiele(stand, neuLaden).block);
