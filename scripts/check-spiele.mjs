@@ -16736,12 +16736,20 @@ try {
     pruefe(await mia.locator(".adm-spieler-auf").getAttribute("aria-expanded") === "true" && await mia.locator(".adm-runden-tag").count() === 0,
       "Der Knopf zu den Runden sagt nicht, dass sie offen sind – oder über Runden eines einzigen Tages steht ein Tag.");
 
-    // Rekorde und Bestwerte: Leo vorne im Fischteich, Mia ihr Bestes im
+    // Rekorde und Bestwerte, je für sich: zuerst die Rekorde – Leo vorne im
+    // Fischteich –, der Schalter zeigt die Bestwerte – Mia ihr Bestes im
     // Turmbau (hinter Grosi). Neu ist nur Mia; Turmbau wurde am meisten gespielt.
     const hoch = () => seite.$$eval(".adm-aktiv-hoch .adm-hoch", (h) => h.map((li) => `${li.classList.contains("ist-rekord") ? "R" : "B"} ${li.innerText.replace(/\s+/g, " ").trim()}`));
+    const hochWahl = () => seite.$$eval(".adm-hoch-wahl .adm-chip", (b) => b.map((x) => `${x.getAttribute("aria-pressed") === "true" ? "*" : ""}${x.textContent}`));
     const hochAnfang = await hoch();
-    pruefe(hochAnfang.length === 2 && /^B Mia 52 .*Bestwert, Platz 2 in Turmbau · vor 2 min$/.test(hochAnfang[0]) && /^R Leo 15 .*Rekord in Fischteich · gestern 18:05$/.test(hochAnfang[1]),
-      `Die Rekorde und Bestwerte stimmen nicht: ${JSON.stringify(hochAnfang)}`);
+    pruefe(JSON.stringify(await hochWahl()) === JSON.stringify(["*Rekorde1", "Bestwerte1"]) && hochAnfang.length === 1 && /^R Leo 15 .*Rekord in Fischteich · gestern 18:05$/.test(hochAnfang[0]),
+      `Zuerst stehen nicht nur die Rekorde da: ${JSON.stringify(await hochWahl())} / ${JSON.stringify(hochAnfang)}`);
+    await seite.locator('.adm-hoch-wahl [data-art="bestwert"]').click();
+    const nurBest = await hoch();
+    pruefe(JSON.stringify(await hochWahl()) === JSON.stringify(["Rekorde1", "*Bestwerte1"]) && nurBest.length === 1 && /^B Mia 52 .*Bestwert, Platz 2 in Turmbau · vor 2 min$/.test(nurBest[0])
+      && await seite.evaluate(() => document.activeElement?.dataset?.art) === "bestwert",
+      `Der Schalter zeigt nicht nur die Bestwerte: ${JSON.stringify(await hochWahl())} / ${JSON.stringify(nurBest)}`);
+    await seite.locator('.adm-hoch-wahl [data-art="rekord"]').click();
     pruefe(/^M Mia zum ersten Mal heute 20:10 · 1 Spiel · 4 Runden$/.test(await text(".adm-aktiv-neu .adm-neu")) && await seite.locator(".adm-aktiv-neu .adm-neu").count() === 1,
       `Unter «Neu dabei» steht nicht Mia allein: ${await text(".adm-aktiv-neu")}`);
     const meist = () => seite.$$eval(".adm-aktiv-meist .adm-meist", (m) => m.map((b) => `${b.dataset.spiel}:${b.querySelector(".adm-meist-zahl").textContent}`));
@@ -16845,6 +16853,9 @@ try {
     pruefe(await seite.locator(".adm-spieler.ist-jetzt .adm-runde").count() === 5 && /^R Mia 20 .*Rekord in Fischteich · gerade eben$/.test(nachStrom[0] || "")
       && JSON.stringify((await seite.$$eval(".adm-aktiv-gruppe", (g) => g.map((x) => x.querySelectorAll(".adm-aktiv-zahl strong")[1].textContent)))) === JSON.stringify(["5", "10"]),
       `Die neue Runde kam nicht als Strom dazu: ${JSON.stringify(nachStrom)}`);
+    // Mias 20 schlägt Leos 15: Seiner ist jetzt ein Bestwert.
+    pruefe(nachStrom.length === 1 && JSON.stringify(await hochWahl()) === JSON.stringify(["*Rekorde1", "Bestwerte2"]),
+      `Nach Mias Rekord zählt der Schalter nicht um: ${JSON.stringify(await hochWahl())} / ${JSON.stringify(nachStrom)}`);
 
     // Ein anderes Gerät: Leo spielt, während die Seite zu ist. Beim nächsten
     // Mal wird genau diese eine Runde gelesen – nicht alle der letzten Tage.

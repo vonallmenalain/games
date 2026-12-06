@@ -6687,7 +6687,9 @@ gerechnet aus den einzelnen Runden (`miniRunden`):
                   FIREBASE.md, «Die Nutzung im Adminbereich»)
     Rekorde und   je Spiel und Name die Runde dieser Tage, die den heutigen
     Bestwerte     Bestwert erreichte (nicht die allererste dort); ein
-                  Rekord ist einer, der heute vorne steht
+                  Rekord ist einer, der heute vorne steht. Ein Schalter
+                  zeigt nur die Rekorde (Vorgabe) oder nur die Bestwerte,
+                  je mit ihrer Zahl
     Neu dabei     wessen erster Eintrag in diese Tage fällt
     Meistgespielt die Spiele nach Runden, über die oben gewählten Tage
                   (sonst alle 14) – wie «Zuletzt gespielt»
