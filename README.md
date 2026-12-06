@@ -6635,10 +6635,9 @@ Dafür gibt es die Anmeldung überhaupt. Eine Liste, in die jeder ohne Konto
 schreiben darf, ist irgendwann eine Liste mit einem Namen darin, den man dort
 nicht haben will.
 
-**Aufbau.** Oben fünf Kacheln – Turniere, offene Spiele, Spieler, Einträge,
-Runden. Jede ist ein Knopf: Sie klappt den Bereich auf, in dem steht, was
-hinter der Zahl steckt («Runden» ordnet die Spiele gleich nach Runden).
-Darunter vier Bereiche, zuerst alle zugeklappt – nur Titel und Zahl:
+**Aufbau.** Oben die Aktivität: wer zuletzt gespielt hat, welche Runden und
+wie lange (siehe Die Aktivität). Darunter vier Bereiche, zuerst alle
+zugeklappt – nur Titel und Zahl; ein Tipp auf den Kopf klappt auf:
 
     Wochencup  die Vorgaben, der Plan der nächsten Wochen, das Bonusspiel,
                die früheren Wochen (siehe Der Wochencup)
@@ -6651,7 +6650,45 @@ Darunter vier Bereiche, zuerst alle zugeklappt – nur Titel und Zahl:
 
 (Bis zum 18. November 2026 waren «Spiele» zwei Bereiche: «Welche Spiele
 gespielt werden» mit den Haken und den Tiers, und «Spiele und Bestenlisten»
-mit einer Zeile je Spiel, die ihre Bestenliste aufklappte.)
+mit einer Zeile je Spiel, die ihre Bestenliste aufklappte. Bis zum
+6. Dezember 2026 standen oben fünf Kacheln – Turniere, offene Spiele,
+Spieler, Einträge, Runden –, die je einen Bereich aufklappten.)
+
+**Die Aktivität** (`admin.js`, `baueAktivitaet`) zeigt die letzten 14 Tage,
+gerechnet aus den einzelnen Runden (`miniRunden`):
+
+    Kopf          wer gerade spielt (letzte Runde vor weniger als 10 min,
+                  mit Punkt) oder wer zuletzt; rechts, wie viele Spieler,
+                  Einträge und Runden es insgesamt gibt
+    Heute,        Spieler, Runden, Spielzeit – darunter die Köpfe derer,
+    7 Tage        die gespielt haben (ein Tipp öffnet die Auswertung)
+    Spielzeit     ein Balken je Tag, heute rechts; beschriftet sind heute
+    je Tag        und der längste Tag, alles andere sagt der Hinweis über
+                  dem Balken. Ein Tipp auf einen Tag zeigt unten nur ihn
+                  («Alle Tage» zurück)
+    Zuletzt       die Sitzungen, die neueste zuerst, nach Tagen: je Name die
+    gespielt      Runden, solange keine Pause länger als 20 min ist. Je
+                  Sitzung von wann bis wann, Runden, Spielzeit, die Spiele
+                  mit Anzahl und Bestem (ein Tipp öffnet das Spiel) – und
+                  aufgeklappt jede Runde für sich: Uhrzeit, Punkte, Dauer,
+                  woher (Turnier, Multiplayer). Acht Sitzungen, «Weitere»
+                  holt die nächsten
+    Rekorde und   je Spiel und Name die Runde dieser Tage, die den heutigen
+    Bestwerte     Bestwert erreichte (nicht die allererste dort); ein
+                  Rekord ist einer, der heute vorne steht
+    Neu dabei     wessen erster Eintrag in diese Tage fällt
+    Meistgespielt die Spiele der letzten 7 Tage nach Runden
+
+Gelesen wird sparsam. Nur das erste Mal auf einem Gerät alle Runden der 14
+Tage (`cloud.js`, `rundenAb`). Danach merkt sich das Gerät, was es hat
+(localStorage, `mini.admin.aktiv`), und je Eintrag, wie viele Runden er damals
+zählte. Was seither dazukam, sind genau die Runden mit den Nummern danach –
+die werden einzeln gelesen (`rundenNach`), sind es mehr als 40 mit einer
+Abfrage ab dem letzten Mal; so auch nach «Neu laden», denn eine Runde wird
+nie geändert. Gelöschte, umgezogene oder neu angelegte Einträge fallen dabei
+von selbst weg. Solange die Seite offen ist, kommt jede neue
+Runde als Strom dazu (`rundenHoeren`, ein Lesevorgang je Runde); jede Minute
+wird ohne zu lesen neu gezeichnet («vor 3 min», «spielt gerade»).
 
 **Spiele** (`admin.js`, `baueSpiele`). Die Felder stehen nach Tier gruppiert
 – oder in einer Reihe nach Name, Spielern, Runden, Spielzeit oder dem
@@ -6819,8 +6856,9 @@ denselben und kann ihn dort ändern. Ein Streifen in Koralle sagt, welcher
 gilt, mit «× Alle Zeit» daneben; zugeklappt steht es in der Zahl im Kopf.
 Beginnt der Zeitraum vor der ersten festgehaltenen Runde, steht darunter,
 seit wann es einzelne Runden gibt. Die Spiele und ihre Bestenlisten, die
-Kacheln oben, die Turniere und das Aufräumen bleiben bei allen Zeit – und
-gelöscht wird immer der ganze Eintrag, nie nur ein Zeitraum.
+Turniere und das Aufräumen bleiben bei allen Zeit, die Aktivität oben bei
+ihren 14 Tagen – und gelöscht wird immer der ganze Eintrag, nie nur ein
+Zeitraum.
 
 Neben jedem Spiel – im Bereich «Spiele» wie im Formular eines Turniers –
 steht ein kleines ▶. Es startet das Spiel in einem Fenster, das

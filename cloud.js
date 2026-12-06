@@ -1308,6 +1308,45 @@
   }
 
   /*
+   * Für die Aktivität oben im Adminbereich (admin.js, aktivLaden):
+   *
+   *   rundenAb(vonMs)          alle Runden ab einem Zeitpunkt (wie runden)
+   *   rundenNach(ids)          einzelne Runden nach ihrem Namen
+   *                            (<spiel>_<spieler>_<nr>): die, die seit dem
+   *                            letzten Mal dazukamen – auch eine ohne Netz
+   *                            gespielte, die zu ihrer alten Uhrzeit steht
+   *   rundenHoeren(abMs, bei)  jede Runde ab abMs als Strom, solange die
+   *                            Seite offen ist: zu Beginn, was schon da ist,
+   *                            danach je neue Runde ein Lesevorgang.
+   *                            Gibt das Abmelden zurück.
+   */
+  async function rundenAb(vonMs) {
+    // Bis morgen: Die Uhr eines Geräts darf etwas vorgehen (firestore.rules,
+    // zurUhrDesServers).
+    return runden({ vonMs, bisMs: Date.now() + 24 * 60 * 60 * 1000 });
+  }
+
+  async function rundenNach(ids) {
+    const ref = rundenSammlung();
+    if (!ref) throw new Error("Firestore ist nicht bereit.");
+    const welche = [...new Set((ids || []).map((id) => String(id || "").trim()).filter(Boolean))];
+    const staende = await Promise.all(welche.map((id) => ref.doc(id).get().then((stand) => zaehleDokument("runden", stand))));
+    return staende.filter((stand) => stand.exists).map(liesRunde).filter(Boolean);
+  }
+
+  function rundenHoeren(abMs, beiNeuen, beiFehler = () => {}) {
+    const ref = rundenSammlung();
+    if (!ref) throw new Error("Firestore ist nicht bereit.");
+    let erste = true;
+    return ref.where("zeitMs", ">=", Math.max(0, Math.round(Number(abMs) || 0))).onSnapshot((stand) => {
+      const neu = stand.docChanges().filter((c) => c.type === "added").map((c) => liesRunde(c.doc)).filter(Boolean);
+      if (!stand.metadata?.fromCache) zaehle("rundenHoeren", erste ? Math.max(1, stand.size) : neu.length);
+      erste = false;
+      if (neu.length) beiNeuen(neu);
+    }, beiFehler);
+  }
+
+  /*
    * Alle Runden der genannten Geräte, in allen Spielen, nach der Zeit – für
    * den Spielverlauf eines Spielers im Adminbereich (admin.js,
    * spielverlauf): jede Runde für sich, mit Uhrzeit, Punkten und woher.
@@ -2434,7 +2473,7 @@
     projektId: firebaseConfig.projectId,
     ergebnisse, speichere, benenneUm, lies, meinErgebnis, unterNamen, vonKennung, umzug, setzeUmzuege,
     speichereGeist, geister,
-    runden, ersteRunde, rundenVonGeraeten, loescheRunden, zieheRundenUm,
+    runden, ersteRunde, rundenVonGeraeten, loescheRunden, zieheRundenUm, rundenAb, rundenNach, rundenHoeren,
     offeneSpiele, setzeOffeneSpiele, tiers, setzeTiers, offeneZweiSpieler, setzeZweiSpieler, vorschauApp,
     wochencupVorgaben, setzeWochencupVorgaben,
     listenStand, setzeListenStand,
