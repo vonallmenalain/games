@@ -1657,8 +1657,6 @@
     if (g) zeichnen();
     const punkte = state.punkte;
     const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -1668,15 +1666,13 @@
       kommandos,
       state.blitze ? `${state.blitze} Blitz` : "",
       GRUND[state.fehler?.grund] || "",
-      vorher ? `Bestwert ${vorher}` : "",
     ];
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: rekord ? `Neuer Rekord! ${kommandos}` : teile.filter(Boolean).join(" · "),
+      detail: teile.filter(Boolean).join(" · "),
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("fk-rekord");
     zaehleHoch(punkte);
   }
 

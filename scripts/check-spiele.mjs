@@ -1218,6 +1218,37 @@ try {
     await kontext.close();
   }
 
+  // --- 2b2. Ein neuer Rekord steht auf der Tafel ------------------------------------
+  // Wer den eigenen Bestwert schlägt (mini-games.js, bestwert), liest es gross
+  // unter der Zahl – und darunter die Zeile, woraus die Zahl besteht. Wer ihn
+  // nicht schlägt, und wer zum ersten Mal spielt (ohne Bestwert), liest nur
+  // die Zeile. Der Bestwert steht nicht mehr in der Zeile: Er ist die Zahl,
+  // die man in der Liste darunter sieht.
+  for (const [best, rekord] of [[1, true], [999999, false], [0, false]]) {
+    const { kontext, seite } = await neueSeite();
+    await seite.goto(`${BASIS}/schwerkraft`, { waitUntil: "load" });
+    await seite.waitForSelector(".cm-bar", { timeout: 8000 });
+    const tafel = await seite.evaluate(async (best) => {
+      window.LernappMini.bestwert = () => best;
+      const S = window.LernappSchwerkraft;
+      S.tippen();
+      for (let n = 0; n < 240 * 20 && S.state.schritt === "lauf"; n += 1) S.takt(1 / 240);
+      await new Promise((r) => setTimeout(r, 1800));
+      const teile = [...(document.querySelector(".cm-panel")?.children || [])].map((e) => e.className);
+      return {
+        meter: S.state.punkte,
+        abzeichen: [...document.querySelectorAll(".cm-result-rekord")].map((e) => e.textContent),
+        detail: document.querySelector(".cm-result-detail")?.textContent || "",
+        reihe: ["cm-result-score", "cm-result-rekord", "cm-result-detail"].map((k) => teile.indexOf(k)),
+      };
+    }, best);
+    pruefe(tafel.meter > 1, `Rekord: Die Runde in der Schwerkraft kam nicht vom Fleck: ${JSON.stringify(tafel)}`);
+    pruefe(rekord ? tafel.abzeichen.join() === "Neuer Rekord!" && tafel.reihe[0] < tafel.reihe[1] && tafel.reihe[1] < tafel.reihe[2] : tafel.abzeichen.length === 0,
+      `Rekord: Mit Bestwert ${best} steht ${rekord ? "kein" : "doch ein"} «Neuer Rekord!» unter der Zahl: ${JSON.stringify(tafel)}`);
+    pruefe(/^\d+ Wechsel · \d+ km\/h$/.test(tafel.detail), `Rekord: Unter der Zahl steht nicht, woraus sie besteht (oder noch der Bestwert): «${tafel.detail}»`);
+    await kontext.close();
+  }
+
   // --- 2c. Ein Name auf zwei Geräten ----------------------------------------------
   // So stand es im Oktober 2026 in der Datenbank: "Alain" am Tablet (viele
   // Runden, 36 Blöcke) und am Handy (wenige Runden, 32 Blöcke). Die Liste
@@ -3560,6 +3591,7 @@ try {
       const ich = localStorage.getItem("mini.id");
       return {
         punkte: window.LernappTurmbau?.state?.punkte,
+        detail: document.querySelector(".cm-result-detail")?.textContent || "",
         meldung: document.querySelector(".tn-ergebnis .mini-meldung")?.textContent || "",
         liste: document.querySelector(".tn-ergebnis .mini-liste")?.textContent || "",
         post: JSON.parse(localStorage.getItem("mini.turnier.post") || "[]"),
@@ -3569,6 +3601,8 @@ try {
     pruefe(/Gespeichert/.test(imKeller.meldung) && /Keller/.test(imKeller.liste) && !imKeller.draussen
       && imKeller.post.length === 1 && imKeller.post[0].punkte === imKeller.punkte,
       `Ohne Netz wartet die Runde nicht auf dem Gerät: ${JSON.stringify(imKeller)}`);
+    // Auch im Turnier steht unter der Zahl, woraus sie besteht.
+    pruefe(/^\d+ Blöcke? genau|^1 Block genau/.test(imKeller.detail), `Im Turnier fehlt unter der Zahl die Zeile, woraus sie besteht: «${imKeller.detail}»`);
     // Zurück im Turnier, immer noch ohne Antwort: Es steht sofort da, aus dem
     // Gedächtnis, mit der eigenen Runde vorne – und oben «wird hochgeladen».
     await seite.goto(`${BASIS}/turnier?t=${DAUER}`, { waitUntil: "load" });
@@ -4583,8 +4617,11 @@ try {
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, schritt: window.LernappSlalom.state.schritt, grund: window.LernappSlalom.state.sturz?.grund }));
     pruefe(ende.schritt === "sturz" && ende.zahl !== undefined,
       `Slalom: Ohne Eingabe endet die Runde nicht: ${JSON.stringify(ende)}`);
-    const tafel = await seite.evaluate(() => document.querySelector(".sk-aufstellung")?.textContent || "");
-    pruefe(/^\d+ Tore?\+ \d+ Bonus= \d+$/.test(tafel), `Slalom: Auf der Tafel steht nicht «Tore + Bonus = Punkte»: «${tafel}»`);
+    // Unter der Zahl, woraus sie besteht: Tore plus Bonus – und die Zeile
+    // geht auf: Tore und Bonus ergeben die Zahl.
+    const tafel = await seite.evaluate(() => ({ zahl: Number(window.LernappSlalom.state.punkte), text: document.querySelector(".cm-result-detail")?.textContent || "" }));
+    const aufstellung = tafel.text.match(/^(\d+) Tore? \+ (\d+) Bonus · \d+ perfekt · Spitze \d+ km\/h$/);
+    pruefe(aufstellung && Number(aufstellung[1]) + Number(aufstellung[2]) === tafel.zahl, `Slalom: Auf der Tafel steht nicht «Tore + Bonus», die die Zahl ergeben: ${JSON.stringify(tafel)}`);
 
     // Die Knöpfe mit echten Fingern: links, rechts, beide (der zweite gilt),
     // loslassen (geradeaus). Und mit den Pfeiltasten.
@@ -7616,7 +7653,7 @@ try {
       for (const art of ["nichts", "dauernd", "frueh", "spaet", "tippen"]) enden[art] = pilot(S, S.state, art, 1 / 120);
       return { genau, grob, luft, ungenau, enden };
     }, PILOT);
-    pruefe(piloten.genau.every((r) => r.phase === "ende" && r.grund === "ufer" && r.punkte === 700 && r.perfekte === r.huepfer && r.sekunden > 40 && r.sekunden < 60 && r.zahl && (/Am anderen Ufer/.test(r.text) || r.text === "Neuer Rekord!")),
+    pruefe(piloten.genau.every((r) => r.phase === "ende" && r.grund === "ufer" && r.punkte === 700 && r.perfekte === r.huepfer && r.sekunden > 40 && r.sekunden < 60 && r.zahl && /Am anderen Ufer/.test(r.text)),
       `Steinhüpfer: Der genaue Autopilot erreicht das andere Ufer nicht – ${JSON.stringify(piloten.genau)}`);
     pruefe(piloten.grob.grund === "ufer" && piloten.grob.punkte === 700 && piloten.grob.perfekte === piloten.grob.huepfer,
       `Steinhüpfer: Mit dreissig Schritten in der Sekunde kommt der genaue Autopilot nicht an – ${JSON.stringify(piloten.grob)}`);
@@ -10540,7 +10577,7 @@ try {
       zahl: document.querySelectorAll(".cm-result-score").length,
       text: document.querySelector(".cm-result-detail")?.textContent || "",
     }));
-    pruefe(tafel.phase === "ende" && tafel.zahl === 1 && /Neuer Rekord!/.test(tafel.text) && new RegExp(`${klettern.zuege} von ${klettern.zuege} Griffen perfekt`).test(tafel.text) && /Sprünge/.test(tafel.text),
+    pruefe(tafel.phase === "ende" && tafel.zahl === 1 && new RegExp(`${klettern.zuege} von ${klettern.zuege} Griffen perfekt`).test(tafel.text) && /Sprünge/.test(tafel.text),
       `Kletterwand: Nach dem Sturz kommt nicht die Tafel mit dem, was war: ${JSON.stringify(tafel)}`);
 
     // Ganz unten fällt sie nicht in den Boden, und wer nach dem ersten Griff
@@ -10570,7 +10607,7 @@ try {
       `Kletterwand: Wer nichts mehr tut, dem geht die Kraft nicht aus: ${JSON.stringify(enden.kraft)}`);
     await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
     const grund = await seite.locator(".cm-result-detail").innerText().catch(() => "");
-    pruefe(/Die Kraft war am Ende/.test(grund) && /Bestwert \d+ m/.test(grund), `Kletterwand: Die Tafel nennt den Grund nicht: ${grund}`);
+    pruefe(/Die Kraft war am Ende/.test(grund) && !/Bestwert/.test(grund), `Kletterwand: Die Tafel nennt den Grund nicht: ${grund}`);
     await kontext.close();
   }
   {
@@ -10862,7 +10899,7 @@ try {
       `Freihand: Nach dem zehnten Blatt ist die Runde nicht zu Ende, oder die Summe stimmt nicht: ${JSON.stringify({ liste: runde.liste, ende: runde.ende })}`);
     await seite.waitForSelector(".cm-result-score", { timeout: 6000 }).catch(() => {});
     const tafel = await seite.evaluate(() => ({ zahl: document.querySelectorAll(".cm-result-score").length, text: document.querySelector(".cm-result-detail")?.textContent || "" }));
-    pruefe(tafel.zahl === 1 && /Neuer Rekord!/.test(tafel.text) && /Bestes Blatt: \S+.* 100/.test(tafel.text) && /mm daneben/.test(tafel.text) && /haargenau/.test(tafel.text),
+    pruefe(tafel.zahl === 1 && /Bestes Blatt: \S+.* 100/.test(tafel.text) && /mm daneben/.test(tafel.text) && /haargenau/.test(tafel.text),
       `Freihand: Die Tafel zeigt nicht, was war: ${JSON.stringify(tafel)}`);
     await kontext.close();
   }
@@ -11283,7 +11320,7 @@ try {
       `Kopfkino: Nach der zehnten Aufgabe ist die Runde nicht zu Ende, oder die Summe stimmt nicht: ${JSON.stringify({ liste: runde.liste, ende: runde.ende })}`);
     await seite.waitForSelector(".cm-result-score", { timeout: 6000 }).catch(() => {});
     const tafel = await seite.evaluate(() => ({ zahl: document.querySelectorAll(".cm-result-score").length, text: document.querySelector(".cm-result-detail")?.textContent || "" }));
-    pruefe(tafel.zahl === 1 && /Neuer Rekord!/.test(tafel.text) && /6 von 10 richtig/.test(tafel.text) && /4 mit vollen Punkten/.test(tafel.text),
+    pruefe(tafel.zahl === 1 && /6 von 10 richtig/.test(tafel.text) && /4 mit vollen Punkten/.test(tafel.text),
       `Kopfkino: Die Tafel zeigt nicht, was war: ${JSON.stringify(tafel)}`);
     await kontext.close();
   }
@@ -11820,7 +11857,7 @@ try {
       `Eisstock: Nach der zehnten Bahn ist die Runde nicht zu Ende, oder die Summe stimmt nicht: ${JSON.stringify({ liste: runde.liste, ende: runde.ende })}`);
     await seite.waitForSelector(".cm-result-score", { timeout: 6000 }).catch(() => {});
     const tafel = await seite.evaluate(() => ({ zahl: document.querySelectorAll(".cm-result-score").length, text: document.querySelector(".cm-result-detail")?.textContent || "" }));
-    pruefe(tafel.zahl === 1 && /Neuer Rekord!/.test(tafel.text) && /im Schnitt \d+ cm daneben/.test(tafel.text) && /8 auf den Punkt/.test(tafel.text),
+    pruefe(tafel.zahl === 1 && /im Schnitt \d+ cm daneben/.test(tafel.text) && /8 auf den Punkt/.test(tafel.text),
       `Eisstock: Die Tafel zeigt nicht, was war: ${JSON.stringify(tafel)}`);
     await kontext.close();
   }
@@ -12372,7 +12409,7 @@ try {
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappKaminfeger.tippen(performance.now()); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappKaminfeger.state.schritt, phase: window.LernappKaminfeger.state.phase }));
-    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Neuer Rekord!|1 Sprung · 0 haarscharf/.test(ende.text),
+    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /1 Sprung · 0 haarscharf/.test(ende.text),
       `Kaminfeger: Nach dem Sturz steht keine Tafel mit Metern und Sprüngen da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
@@ -12638,7 +12675,7 @@ try {
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappDachlaeufer.druecken(performance.now()); window.LernappDachlaeufer.loslassen(performance.now()); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappDachlaeufer.state.schritt, phase: window.LernappDachlaeufer.state.phase }));
-    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Neuer Rekord!|In die Lücke gefallen · 0 Sprünge · 0 perfekt/.test(ende.text),
+    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /^In die Lücke gefallen · 0 Sprünge · 0 perfekt$/.test(ende.text),
       `Dachläufer: Nach dem Sturz steht keine Tafel mit Metern und Sprüngen da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
@@ -13012,7 +13049,7 @@ try {
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappBienenflug.tippen(performance.now()); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappBienenflug.state.schritt, phase: window.LernappBienenflug.state.phase }));
-    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Neuer Rekord!|(Von einer Wespe erwischt|Der Nektar ging aus) · \d+ s · beste Serie \d+ · \d+ haarscharf/.test(ende.text),
+    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /^(Von einer Wespe erwischt|Der Nektar ging aus) · \d+ s · beste Serie \d+ · \d+ haarscharf/.test(ende.text),
       `Bienenflug: Nach dem Ende steht keine Tafel mit Pollen, Zeit und Serie da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
@@ -13198,7 +13235,7 @@ try {
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappMarsrover.tippen(performance.now()); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappMarsrover.state.schritt, phase: window.LernappMarsrover.state.phase }));
-    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Neuer Rekord!|In einen Krater gestürzt · \d+ s · Signal zuletzt 0,25 s/.test(ende.text),
+    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /^In einen Krater gestürzt · \d+ s · Signal zuletzt 0,25 s$/.test(ende.text),
       `Marsrover: Nach dem Sturz steht keine Tafel mit Metern, Grund und Signal da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
@@ -13443,7 +13480,7 @@ try {
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappSpiegelsee.tippen(performance.now()); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappSpiegelsee.state.schritt, phase: window.LernappSpiegelsee.state.phase }));
-    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Neuer Rekord!|Über einen Stein gestolpert · \d+ s/.test(ende.text),
+    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /^Über einen Stein gestolpert · \d+ Spr(ung|ünge)$/.test(ende.text),
       `Spiegelsee: Nach dem Sturz steht keine Tafel mit Metern und Grund da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
@@ -13662,7 +13699,7 @@ try {
     await seite.waitForFunction(() => Number((document.querySelector(".cm-result-score")?.textContent || "").replace(/\D/g, "")) === window.LernappSeifenblase.state.punkte, null, { timeout: 5000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappSeifenblase.state.schritt, phase: window.LernappSeifenblase.state.phase, punkte: window.LernappSeifenblase.state.punkte }));
     pruefe(ende.schritt === "geplatzt" && ende.phase === "ende" && Number(String(ende.zahl).replace(/\D/g, "")) === ende.punkte && /Punkte/.test(ende.label)
-      && /^(Neuer Rekord!|Am Rand der Bahn zerplatzt) · \d+,\d m Bahn in \d+ s · Ø \d+,\d km\/h · ×\d,\d\d$/.test(ende.text),
+      && /^\d+,\d m in \d+ s · Ø \d+,\d km\/h · Tempo ×\d,\d\d$/.test(ende.text),
       `Seifenblase: Nach dem Platzen steht keine Tafel mit Punkten, Strecke, Ø, Faktor und Grund da: ${JSON.stringify(ende)}`);
     // Der Tacho: unten links, nie unter der Leiste oben, nie dort, wo die
     // Blase sein kann (um den Blickpunkt, so weit sie vor ihm herfliegt).
@@ -13992,7 +14029,7 @@ try {
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappWasserlaeufer.losGehts(); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappWasserlaeufer.state.schritt, phase: window.LernappWasserlaeufer.state.phase }));
-    pruefe(ende.schritt === "tot" && ende.phase === "ende" && ende.zahl === "0" && ende.label === "Deine Punkte" && /^(Neuer Rekord!|Das Blatt ging unter) · 0,0 m$/.test(ende.text),
+    pruefe(ende.schritt === "tot" && ende.phase === "ende" && ende.zahl === "0" && ende.label === "Deine Punkte" && /^Das Blatt ging unter · 0,0 m$/.test(ende.text),
       `Wasserläufer: Nach dem Untergehen steht keine Tafel mit Punkten, Grund und Strecke da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
@@ -14212,7 +14249,7 @@ try {
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappPolwechsel.tippen(performance.now()); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappPolwechsel.state.schritt, phase: window.LernappPolwechsel.state.phase }));
-    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Neuer Rekord!|An einer Sperre zerschellt · \d+ s · 0-mal umgepolt/.test(ende.text),
+    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /^An einer Sperre zerschellt · \d+ s · 0-mal umgepolt$/.test(ende.text),
       `Polwechsel: Nach dem Sturz steht keine Tafel mit Metern und Grund da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
@@ -14384,7 +14421,7 @@ try {
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappLiftboy.tippen(performance.now()); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappLiftboy.state.schritt, phase: window.LernappLiftboy.state.phase }));
-    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Punkte/.test(ende.label) && /^(Neuer Rekord! · |In den Maschinenraum gefahren · )0 Lifte, 0 bündig$/.test(ende.text),
+    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Punkte/.test(ende.label) && /^In den Maschinenraum gefahren · 0 Lifte, 0 bündig$/.test(ende.text),
       `Liftboy: Nach dem Sturz steht keine Tafel mit Punkten, Liften und Grund da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
@@ -14585,7 +14622,7 @@ try {
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappGlockenturm.tippen(performance.now()); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", haltung: window.LernappGlockenturm.state.haltung, phase: window.LernappGlockenturm.state.phase }));
-    pruefe(ende.haltung === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Glocken/.test(ende.label) && /Neuer Rekord!|Zu lange gehangen · 0 perfekt/.test(ende.text),
+    pruefe(ende.haltung === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Glocken/.test(ende.label) && /^Zu lange gehangen · 0 perfekt$/.test(ende.text),
       `Glockenturm: Nach dem Sturz steht keine Tafel mit Glocken und Grund da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
@@ -14774,7 +14811,7 @@ try {
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); const K = window.LernappKugelfisch; K.druecken(performance.now()); K.loslassen(performance.now()); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappKugelfisch.state.schritt, phase: window.LernappKugelfisch.state.phase }));
-    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Meter/.test(ende.label) && /Neuer Rekord!|In die Seeigel geraten/.test(ende.text),
+    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Meter/.test(ende.label) && /^In die Seeigel geraten/.test(ende.text),
       `Kugelfisch: Nach dem Sturz steht keine Tafel mit Metern und Grund da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
@@ -15061,7 +15098,7 @@ try {
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappSchneeball.losGehts(); });
     await seite.waitForSelector(".cm-result-score", { timeout: 25000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappSchneeball.state.schritt, phase: window.LernappSchneeball.state.phase }));
-    pruefe(ende.schritt === "zerfallen" && ende.phase === "ende" && ende.zahl !== undefined && /Punkte/.test(ende.label) && /Neuer Rekord!|zerschellt|gerollt|geprallt|gestolpert/.test(ende.text) && /\d+ m/.test(ende.text) && /bis ×\d/.test(ende.text),
+    pruefe(ende.schritt === "zerfallen" && ende.phase === "ende" && ende.zahl !== undefined && /Punkte/.test(ende.label) && /zerschellt|gerollt|geprallt|gestolpert/.test(ende.text) && /\d+ m/.test(ende.text) && /bis ×\d/.test(ende.text),
       `Schneeball: Nach dem Zerfallen steht keine Tafel mit Punkten, Grund, Metern und Stufe da: ${JSON.stringify(ende)}`);
     // Die Knöpfe: Die linke Hälfte lenkt nach links, die rechte nach rechts.
     await seite.evaluate(() => document.querySelector(".cm-bar-left .cm-icon-again").click());
@@ -17305,6 +17342,43 @@ try {
     await seite.goto(`${BASIS}/turmbau?zuschauen=mini_miamiamiamia&aus=${HERBST}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappTurmbau?.state?.phase === "zuschauen", null, { timeout: 6000 }).catch(() => {});
     pruefe(await seite.evaluate(() => window.LernappTurmbau?.state?.phase) === "zuschauen", "Ein Lauf aus dem Herbstcup lässt sich nicht anschauen.");
+    await kontext.close();
+  }
+
+  // --- 4k3. Im Gleichschritt kein Platz ---------------------------------------------
+  // Im Tunnelflug (wie im Spiegelsee, auf dem Mars, in der Schwerkraft …)
+  // hängt das Tempo nicht am Spieler: Wer noch fliegt, ist gleich weit wie
+  // alle anderen. Ein «1/3» während der Runde sagte nichts. «Alle» bleibt
+  // zum Einblenden da, zeigt aber nur, wie viele mitfliegen.
+  {
+    const BAHN = JSON.stringify({ v: 1, dt: 250, p: Array.from({ length: 121 }, (_, i) => i * 2),
+      a: Array.from({ length: 121 }, (_, i) => i * 10), b: Array.from({ length: 121 }, () => 200) });
+    const { kontext, seite } = await neueSeite({ width: 900, height: 520 });
+    await seite.addInitScript((bahn) => {
+      if (sessionStorage.getItem("__gleich")) return;
+      sessionStorage.setItem("__gleich", "1");
+      const wer = [["mini_miamiamiamia", "Mia", 240], ["mini_leoleoleoleo", "Leo", 120]];
+      localStorage.setItem("__mini_attrappe", JSON.stringify(wer.map(([id, name, punkte]) => [`tunnelFlight_${id}`, {
+        id: `tunnelFlight_${id}`, game: "tunnelFlight", spieler: id, name, punkte, versuche: 1, updatedAtMs: 1000,
+      }])));
+      localStorage.setItem("__mini_geister_attrappe", JSON.stringify(wer.map(([id, name, punkte]) => [`tunnelFlight_${id}`, {
+        game: "tunnelFlight", spieler: id, name, punkte, level: "t1", bahn,
+      }])));
+    }, BAHN);
+    await seite.goto(`${BASIS}/tunnelflug`, { waitUntil: "load" });
+    await seite.waitForSelector(".gs-alle", { timeout: 8000 });
+    await seite.waitForFunction(() => window.LernappGeist?.stand?.()[0]?.stand?.alle?.length === 2, null, { timeout: 4000 }).catch(() => {});
+    await seite.click(".gs-alle");
+    await seite.evaluate(() => { window.LernappTunnelflug.druecken(); window.LernappTunnelflug.loslassen(); });
+    await seite.waitForTimeout(400);
+    const imFlug = await seite.evaluate(() => ({
+      schritt: window.LernappTunnelflug.state.schritt,
+      alle: document.querySelector(".gs-alle .gs-wert")?.textContent || "",
+      an: document.querySelector(".gs-alle")?.classList.contains("is-an"),
+      vorne: document.querySelectorAll(".gs-chip.ist-vorne").length,
+    }));
+    pruefe(imFlug.schritt === "flug" && imFlug.alle === "2" && imFlug.an && imFlug.vorne === 0,
+      `Tunnelflug: «Alle» zeigt im Flug einen Platz statt der Zahl der Mitfliegenden: ${JSON.stringify(imFlug)}`);
     await kontext.close();
   }
 

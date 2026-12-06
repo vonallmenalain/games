@@ -276,6 +276,8 @@
     punkte: 0,
     combo: 0,
     perfekte: 0,          // genaue Treffer hintereinander, für die Breite zurück
+    genaue: 0,            // genaue Treffer in der ganzen Runde
+    besteReihe: 0,        // die längste Reihe genauer
     breite: START_W,      // Breite des nächsten Blocks
     bloecke: [],
     teile: [],            // abgebrochene Stücke, die noch fallen
@@ -924,6 +926,8 @@
     if (genau) {
       state.combo += 1;
       state.perfekte += 1;
+      state.genaue += 1;
+      state.besteReihe = Math.max(state.besteReihe, state.perfekte);
       s.glanz = 1;
       state.stoss = 1;
       funkenSpruehen(s.x, s.y, "#fff3c4", 10);
@@ -1263,6 +1267,8 @@
     state.punkte = 0;
     state.combo = 0;
     state.perfekte = 0;
+    state.genaue = 0;
+    state.besteReihe = 0;
     state.bloecke = [];
     state.teile = [];
     state.funken = [];
@@ -1330,21 +1336,18 @@
     state.phase = "ende";
     const punkte = state.punkte;
     const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     const next = recordRun(punkte);
+    // Wie viele Blöcke genau sassen – drei in Folge geben Breite zurück.
+    const genau = state.genaue === 1 ? "1 Block genau" : `${state.genaue} Blöcke genau`;
     shell.showResult({
       label: "Deine Blöcke",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : (vorher ? `Bester Turm: ${vorher}` : null),
+      detail: `${genau}${state.besteReihe >= 2 ? ` · beste Reihe ${state.besteReihe}` : ""}`,
       scores: next.scores,
       top: TOP_COUNT,
       note: { text: runsText(next.runs), done: next.runs >= RUNS_FOR_DONE },
       geist,
     });
-    // Das Rekord-Abzeichen ist derselbe Satz, nur hervorgehoben: eine eigene
-    // Zeile mehr auf der Tafel hätte auf dem flachen Handy keinen Platz.
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("tb-rekord");
     zaehleHoch(punkte);
   }
 

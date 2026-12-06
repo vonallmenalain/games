@@ -1884,8 +1884,6 @@
     const punkte = state.punkte;
     if (TESTRUNDE) { testEnde(punkte); return; }
     const geist = aufnahme?.ende() || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -1898,15 +1896,12 @@
       label: "Deine Punkte",
       points: punkte,
       detail: [
-        rekord ? "Neuer Rekord!" : "",
         bestes && bestes.punkte > 0 ? `Bestes Blatt: ${bestes.kurz} ${bestes.punkte}` : "",
         gezeichnet.length ? `im Schnitt ${mittel(gezeichnet.map((e) => e.mm)).toFixed(1).replace(".", ",")} mm daneben` : "",
         state.genaue ? `${state.genaue} haargenau` : "",
-        !rekord && vorher ? `Bestwert ${vorher}` : "",
       ].filter(Boolean).join(" · "),
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("fh-rekord");
     zaehleHoch(punkte);
   }
 

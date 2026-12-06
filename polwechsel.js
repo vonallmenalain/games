@@ -3058,8 +3058,6 @@
     state.phase = "ende";
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -3070,10 +3068,9 @@
     shell.showResult({
       label: "Deine Meter",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : `${warum ? `${warum} · ` : ""}${zeit} · ${mal}`,
+      detail: `${warum ? `${warum} · ` : ""}${zeit} · ${mal}`,
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("pw-rekord");
     zaehleHoch(punkte);
   }
 
@@ -3094,7 +3091,9 @@
     host, spiel: "poleSwitch", fassung: "t3", zufall, einheit: "m", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "poleSwitch", host, art: "tempo", fassung: "t3", alle: true, zufall }) || null;
+    // Alle sind gleich schnell unterwegs, das Tempo hängt nicht am Spieler:
+    // Ein Platz unter allen sagt während der Runde nichts (gleichschritt).
+    gegner = window.LernappGeist?.fuer?.({ spiel: "poleSwitch", host, art: "tempo", fassung: "t3", alle: true, zufall, gleichschritt: true }) || null;
   }
 
   startRun();

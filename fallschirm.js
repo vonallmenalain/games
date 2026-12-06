@@ -4151,26 +4151,22 @@
     eingaben.length = 0;
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
     }));
     const n = state.serie.length;
     const grund = state.grund ? state.grund.replace(/!$/, "") : "";
-    const best = vorher ? `Bestwert ${vorher}` : "";
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : [
+      detail: [
         `${n} ${n === 1 ? "Landung" : "Landungen"}`,
         state.perfekte ? `${state.perfekte} perfekt` : "",
-        grund, best,
+        grund,
       ].filter(Boolean).join(" · "),
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("fs-rekord");
     zaehleHoch(punkte);
   }
 

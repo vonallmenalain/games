@@ -3487,8 +3487,6 @@
     eingaben.length = 0;
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -3499,16 +3497,14 @@
     shell.showResult({
       label: "Deine Meter",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : [
+      detail: [
         wie,
         state.perfekte ? `${state.perfekte} perfekt` : "",
         state.besteSerie > 1 ? `längste Serie ${state.besteSerie}` : "",
         state.knapp ? `${state.knapp}× knapp` : "",
-        vorher ? `Bestwert ${vorher} m` : "",
       ].filter(Boolean).join(" · "),
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("sh-rekord");
     zaehleHoch(punkte);
   }
 

@@ -3174,8 +3174,6 @@
     const K = state.k;
     const punkte = state.punkte;
     const geist = aufnahme?.ende() || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -3184,14 +3182,12 @@
       label: "Deine Meter",
       points: punkte,
       detail: [
-        rekord ? "Neuer Rekord!" : GRUND_TEXT[K.aus] || "",
+        GRUND_TEXT[K.aus] || "",
         K.zuege ? `${K.perfekt} von ${K.zuege} Griffen perfekt` : "",
         K.spruenge ? `${K.spruenge} ${K.spruenge === 1 ? "Sprung" : "Sprünge"}` : "",
-        !rekord && vorher ? `Bestwert ${vorher} m` : "",
       ].filter(Boolean).join(" · "),
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("kw-rekord");
     zaehleHoch(punkte);
   }
 

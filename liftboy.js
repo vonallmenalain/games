@@ -2491,8 +2491,6 @@
     state.phase = "ende";
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -2501,10 +2499,9 @@
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: `${rekord ? "Neuer Rekord! · " : warum ? `${warum} · ` : ""}${state.k} ${state.k === 1 ? "Lift" : "Lifte"}, ${state.buendig} bündig`,
+      detail: `${warum ? `${warum} · ` : ""}${state.k} ${state.k === 1 ? "Lift" : "Lifte"}, ${state.buendig} bündig`,
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("lb-rekord");
     zaehleHoch(punkte);
   }
 

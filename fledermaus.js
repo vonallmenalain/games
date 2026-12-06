@@ -3152,21 +3152,17 @@
     hoehle.aus();
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
     }));
     const rufe = `${state.rufZahl} ${state.rufZahl === 1 ? "Ruf" : "Rufe"}`;
-    const best = vorher ? `Bestwert ${vorher} m` : "";
     shell.showResult({
       label: "Deine Meter",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : [state.grund, rufe, best].filter(Boolean).join(" · "),
+      detail: [state.grund, rufe].filter(Boolean).join(" · "),
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("fm-rekord");
     zaehleHoch(punkte);
   }
 
@@ -3200,7 +3196,9 @@
     host, spiel: "batEcho", fassung: "t1", zufall, einheit: "m", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "batEcho", host, art: "tempo", alle: true, zufall }) || null;
+    // Alle sind gleich schnell unterwegs, das Tempo hängt nicht am Spieler:
+    // Ein Platz unter allen sagt während der Runde nichts (gleichschritt).
+    gegner = window.LernappGeist?.fuer?.({ spiel: "batEcho", host, art: "tempo", alle: true, zufall, gleichschritt: true }) || null;
   }
 
   startRun();

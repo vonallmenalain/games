@@ -3507,20 +3507,17 @@
     if (g) zeichnen();
     const punkte = state.punkte;
     const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((a, b) => b - a).slice(0, TOP_COUNT),
     }));
-    const teile = [grundText(), `${state.meisteDinge} Dinge`, state.besteSerie >= 3 ? `Serie ${state.besteSerie}` : "", vorher ? `Bestwert ${vorher}` : ""];
+    const teile = [grundText(), `${state.meisteDinge} Dinge`, state.besteSerie >= 3 ? `Serie ${state.besteSerie}` : ""];
     shell.showResult({
       label: "Deine Fänge",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : teile.filter(Boolean).join(" · "),
+      detail: teile.filter(Boolean).join(" · "),
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("jg-rekord");
     zaehleHoch(punkte);
   }
 

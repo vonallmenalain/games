@@ -2953,8 +2953,6 @@
     if (g) zeichnen();
     const punkte = state.punkte;
     const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -2962,15 +2960,13 @@
     const teileText = [
       GRUND_TEXT[state.grund] || "",
       state.schnitte ? `${state.schnitte} Schnitte, ${state.perfekte} perfekt` : "",
-      vorher ? `Bestwert ${vorher}` : "",
     ].filter(Boolean).join(" · ");
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : teileText || null,
+      detail: teileText || null,
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("hl-rekord");
     zaehleHoch(punkte);
   }
 

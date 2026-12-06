@@ -339,7 +339,11 @@
         return;
       }
 
-      klang()?.ton?.(eintragen && vorher > 0 && points > vorher ? "rekord" : "tafel");
+      // Ein neuer Rekord: der eigene Bestwert in diesem Spiel, so wie die
+      // Hall of Fame ihn kennt (mini-games.js, bestwert) – geschlagen. Er
+      // klingt und steht auf der Tafel, auch im Turnier.
+      const rekord = eintragen && vorher > 0 && points > vorher;
+      klang()?.ton?.(rekord ? "rekord" : "tafel");
       // Zuoberst, welches Spiel das war – gleich über der Zahl, nicht nur
       // oben in der Leiste. Im Wochencup mit seinen fünf Spielen soll man es
       // auf der Tafel sehen, ohne hinaufzuschauen.
@@ -347,13 +351,24 @@
       if (title) parts.push(el("p", "cm-result-spiel", title));
       parts.push(el("p", "cm-result-label", label));
       parts.push(el("p", "cm-result-score", String(points)));
-      // Im Turnier nur die Zahl und die Liste darunter: Was das Spiel sonst
-      // dazu sagt (Bestwert, Rekord auf diesem Gerät), gilt dort nicht.
-      if (detail && !turnier()) parts.push(el("p", "cm-result-detail", detail));
+      if (rekord) parts.push(el("p", "cm-result-rekord", "Neuer Rekord!"));
+      // Darunter eine Zeile, wie die Zahl zustande kam – was das Spiel dazu
+      // sagt (detail: Perfekte, Bonus, Tempo, woran die Runde endete). Sie
+      // steht überall, auch im Turnier: Die Zahl und die Liste bleiben vorn,
+      // aber man sieht, woraus die Zahl besteht.
+      // Umgebrochen wird nur zwischen den Teilen («·»), nicht mitten darin.
+      if (detail) {
+        const zeile = el("p", "cm-result-detail");
+        String(detail).split(" · ").forEach((teil, i) => {
+          if (i) zeile.append(" · ");
+          zeile.append(el("span", "cm-result-teil", teil));
+        });
+        parts.push(zeile);
+      }
       // Namensfeld, eigener Platz, die Liste aller. Bringt das Spiel eine
       // Aufzeichnung seines Laufs mit (geist.js, Spiele mit Uhr tun das), geht
       // sie denselben Weg wie die Punktzahl – ein Trichter, nicht zwei.
-      const block = eintragen ? mini()?.ergebnis?.({ punkte: points, geist }) : null;
+      const block = eintragen ? mini()?.ergebnis?.({ punkte: points, geist, rekord }) : null;
       if (block) parts.push(block);
 
       const actions = el("div", "cm-actions");

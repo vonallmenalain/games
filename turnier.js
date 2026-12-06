@@ -3087,7 +3087,9 @@
    * Der Block unter dem Ergebnis, im Turnier. Statt Namensfeld und ewiger
    * Liste nur die Liste dieses Spiels im Turnier – kein Name des Turniers,
    * kein Satz, was eingetragen wurde, kein Platz in Worten: Die Liste sagt
-   * das alles. Darüber «Neuer Rekord!», wenn diese Runde auf Platz 1 führt.
+   * das alles. Darüber «Neuer Rekord!», wenn diese Runde auf Platz 1 führt –
+   * es sei denn, die Tafel sagt es schon, weil sie den eigenen Bestwert
+   * schlägt (bestzahl, game-shell.js): einmal genügt.
    * Worte gibt es nur, wenn etwas aussteht oder schiefging: wenn die Runde
    * noch auf dem Gerät wartet, oder wenn das Turnier sie abgewiesen hat.
    *
@@ -3100,7 +3102,7 @@
    * auch einer in der Hall of Fame.
    */
   const AUSSTEHEND_HINWEIS_MS = 2500;
-  function ergebnis({ punkte, geist = null }) {
+  function ergebnis({ punkte, geist = null, rekord: bestzahl = false }) {
     const spiel = spielHier();
     const t = hier.t;
     const block = el("div", "mini-ergebnis tn-ergebnis");
@@ -3145,7 +3147,7 @@
       listenWirt.append(mini().listeBauen(liste, spiel, { max: 5 }));
       const eigen = liste.find((e) => e.eigen);
       const zaehlt = t.zaehlt === "summe" || Number(eigen?.punkte) === Number(punkte);
-      rekord.textContent = eigen?.platz === 1 && zaehlt && punkte > 0 ? "Neuer Rekord!" : "";
+      rekord.textContent = !bestzahl && eigen?.platz === 1 && zaehlt && punkte > 0 ? "Neuer Rekord!" : "";
     }
     zeigeListe(rechne());
 
