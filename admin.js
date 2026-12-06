@@ -3554,7 +3554,9 @@
    *                  AKTIV_TAGE) zusammengezählt, wer zuletzt spielte zuerst:
    *                  Runden, Spielzeit, an welchen Tagen, welche Spiele –
    *                  aufgeklappt jede Runde für sich, nach Tagen
-   *   Rekorde        Runden, die einen Rekord oder einen Bestwert brachten
+   *   Rekorde        Runden, die einen Rekord oder einen Bestwert brachten –
+   *                  ein Schalter zeigt das eine oder das andere, zuerst
+   *                  die Rekorde
    *   Neu dabei      wer in diesen Tagen zum ersten Mal gespielt hat
    *   Meistgespielt  die Spiele nach Runden, über die gewählten Tage (sonst
    *                  alle AKTIV_TAGE) – wie «Zuletzt gespielt»
@@ -3611,8 +3613,9 @@
   // Was gewählt und aufgeklappt ist, bleibt über «Neu laden» und jede
   // Änderung hinweg (neuLaden baut alles neu): die gewählten Tage (leer:
   // alle), der Tag, von dem Shift aus zählt, ob jeder Tipp dazuwählt, wie
-  // viele Spieler dastehen, und wessen Runden offen sind.
-  const aktivSicht = { tage: new Set(), anker: 0, mehrfach: false, mehr: AKTIV_SEITE, alleHoch: false, auf: new Set() };
+  // viele Spieler dastehen, ob Rekorde oder Bestwerte (hochArt) und alle
+  // davon, und wessen Runden offen sind.
+  const aktivSicht = { tage: new Set(), anker: 0, mehrfach: false, mehr: AKTIV_SEITE, hochArt: "rekord", alleHoch: false, auf: new Set() };
 
   function aktivAb(jetzt = Date.now()) {
     const d = new Date(tagesAnfang(jetzt));
@@ -4472,14 +4475,43 @@
       return karte;
     }
 
+    // Rekorde oder Bestwerte: ein Schalter, zuerst die Rekorde. Ein Bestwert
+    // heisst hier einer, der kein Rekord ist.
     function hoehepunkteTeil(a, jetzt) {
       const kasten = teil("adm-aktiv-hoch", "Rekorde und Bestwerte");
       if (!a.hoehepunkte.length) {
         kasten.append(el("p", "adm-hinweis", `Keine neuen Rekorde oder Bestwerte in den letzten ${AKTIV_TAGE} Tagen.`));
         return kasten;
       }
+      const je = {
+        rekord: a.hoehepunkte.filter(({ r }) => r.rekord),
+        bestwert: a.hoehepunkte.filter(({ r }) => !r.rekord),
+      };
+      const art = je[aktivSicht.hochArt] ? aktivSicht.hochArt : "rekord";
+      const schalter = el("div", "adm-filter-tiers adm-hoch-wahl");
+      schalter.setAttribute("role", "group");
+      schalter.setAttribute("aria-label", "Rekorde oder Bestwerte zeigen");
+      [["rekord", "Rekorde"], ["bestwert", "Bestwerte"]].forEach(([wert, wort]) => {
+        const b = knopf(wort, "adm-chip", () => {
+          if (art === wert) return;
+          aktivSicht.hochArt = wert;
+          aktivSicht.alleHoch = false;
+          zeichne();
+          inhalt.querySelector(`.adm-hoch-wahl [data-art="${wert}"]`)?.focus({ preventScroll: true });
+        });
+        b.dataset.art = wert;
+        b.setAttribute("aria-pressed", String(art === wert));
+        b.append(el("span", "adm-hoch-anzahl", String(je[wert].length)));
+        schalter.append(b);
+      });
+      kasten.append(schalter);
+      const alle = je[art];
+      if (!alle.length) {
+        kasten.append(el("p", "adm-hinweis", `Keine neuen ${art === "rekord" ? "Rekorde" : "Bestwerte"} in den letzten ${AKTIV_TAGE} Tagen.`));
+        return kasten;
+      }
       const liste = el("ul", "adm-aktiv-liste");
-      const gezeigt = aktivSicht.alleHoch ? a.hoehepunkte : a.hoehepunkte.slice(0, AKTIV_HOCH);
+      const gezeigt = aktivSicht.alleHoch ? alle : alle.slice(0, AKTIV_HOCH);
       gezeigt.forEach(({ r, platz }) => {
         const li = el("li", `adm-hoch${r.rekord ? " ist-rekord" : ""}`);
         const zeichen = el("span", "adm-hoch-zeichen");
@@ -4493,8 +4525,8 @@
         liste.append(li);
       });
       kasten.append(liste);
-      if (a.hoehepunkte.length > AKTIV_HOCH) {
-        kasten.append(knopf(aktivSicht.alleHoch ? "Weniger zeigen" : `Alle ${a.hoehepunkte.length} zeigen`, "adm-knopf-hell adm-aktiv-mehr", () => {
+      if (alle.length > AKTIV_HOCH) {
+        kasten.append(knopf(aktivSicht.alleHoch ? "Weniger zeigen" : `Alle ${alle.length} zeigen`, "adm-knopf-hell adm-aktiv-mehr", () => {
           aktivSicht.alleHoch = !aktivSicht.alleHoch;
           zeichne();
         }));
