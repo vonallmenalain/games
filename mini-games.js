@@ -263,7 +263,9 @@
     // Hier ist c kein Winkel, sondern der Abstand zum Schaum (mal 100) – er
     // soll genauso mitgleiten.
     waveRide: { fassung: "t2", winkel: true },
-    stoneSkip: { fassung: "t2" },
+    // Fassung t3: Seit Dezember 2026 baut dieselbe Saat einen etwas anderen
+    // See (steinhuepfer.js, knickBogen).
+    stoneSkip: { fassung: "t3" },
     iceRun: { fassung: "t1" },
     cliffFlight: { fassung: "t2", winkel: true },
     duckCrossing: { fassung: "t1" },
@@ -323,7 +325,8 @@
     // die Zahl der «Stachelschreck» (mal 128) und «Haarscharf» (mal 32768) – kugelfisch.js, ortC.
     // Die Zeit beim Zuschauen folgt der Strecke: Räuber beissen, wo sie damals bissen.
     // Fassung t2: Seit dem leichteren Einstieg (30. November 2026) ist es ein anderes Riff.
-    pufferFish: { fassung: "t2" },
+    // Fassung t3: Seit Dezember 2026 steht jeder Riffblock (kugelfisch.js, blockHoehe).
+    pufferFish: { fassung: "t3" },
     // Der Schneeball: a sein Ort quer (in Halben), b wie weit den Hang hinunter (cm), c die Stösse
     // (wie viele, mal 1024) und woher der letzte kam (Richtung mal 32, Abstand vom Rand in 9 cm),
     // am Schluss negativ, woran er zerfallen ist – schneeball.js, ARTEN.

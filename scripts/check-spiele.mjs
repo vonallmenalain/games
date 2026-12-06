@@ -4930,7 +4930,14 @@ try {
           }
           const art = st.schiff.plan.art;
           const v = K.vorhersage();
-          if (modus === "lassen" && art === "eilfracht") { K.takt(1 / 120); continue; }
+          if (modus === "lassen" && art === "eilfracht") {
+            // Vor dem ersten Tipp läuft die Uhr der Eilfracht noch nicht:
+            // Kommt sie als erstes Schiff, startet ein Tipp die Runde, solange
+            // sich der erste Container noch absenkt – fallen lässt er ihn nicht.
+            if (st.phase === "bereit" && st.kiste && st.uhr - st.kiste.spawn < K.EINZUG) K.druecken();
+            K.takt(1 / 120);
+            continue;
+          }
           if (v) {
             warten += 1 / 120;
             let gut = v.passt && !v.daneben && (v.perfekt || (modus !== "genau" && warten > 1 && !v.knapp));
@@ -7714,7 +7721,7 @@ try {
       const st = window.LernappSteinhuepfer.state;
       return { kennung, saat: d?.s ?? null, mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), level: geist?.level, punkte: geist?.punkte || 0, gezaehlt: st.punkte, huepfer: st.huepfer, grund: st.grund };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.mitOrt && gespielt.level === "t2" && gespielt.punkte > 50 && gespielt.punkte < 120 && gespielt.punkte === gespielt.gezaehlt && gespielt.huepfer >= 3 && gespielt.grund === "kein Tipp",
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.mitOrt && gespielt.level === "t3" && gespielt.punkte > 50 && gespielt.punkte < 120 && gespielt.punkte === gespielt.gezaehlt && gespielt.huepfer >= 3 && gespielt.grund === "kein Tipp",
       `Steinhüpfer: Der Lauf wird nicht mit Saat, Ort und Hüpfern hinterlegt: ${JSON.stringify(gespielt)}`);
     await seite.goto(`${BASIS}/steinhuepfer?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappSteinhuepfer?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -14812,7 +14819,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, schreck: st.schreck, warum: st.sturz?.warum || "", kurs: window.LernappKugelfisch.kursText(120) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.punkte >= 40 && gespielt.schreck >= 1 && /^(seeigel|koralle|qualle|bogen|barrakuda|muraene)$/.test(gespielt.warum),
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.punkte >= 40 && gespielt.schreck >= 1 && /^(seeigel|koralle|qualle|bogen|barrakuda|muraene)$/.test(gespielt.warum),
       `Kugelfisch: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/kugelfisch?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappKugelfisch?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
