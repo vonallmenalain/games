@@ -3898,22 +3898,18 @@
     herz.aus();
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
     }));
     const grund = GRUENDE[state.grund]?.[1] || "";
     const raeume = state.geschafft === 1 ? "1 Raum" : `${state.geschafft} Räume`;
-    const best = vorher ? `Bestwert ${vorher}` : "";
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : [grund, raeume, best].filter(Boolean).join(" · "),
+      detail: [grund, raeume].filter(Boolean).join(" · "),
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("nj-rekord");
     zaehleHoch(punkte);
   }
 

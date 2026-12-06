@@ -1793,8 +1793,6 @@
     if (g) zeichnen();
     const punkte = state.punkte;
     const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -1804,15 +1802,13 @@
       seile,
       state.perfekte ? `${state.perfekte} perfekt` : "",
       GRUND[state.fehler?.grund] || "",
-      vorher ? `Bestwert ${vorher}` : "",
     ];
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: rekord ? `Neuer Rekord! ${seile}` : teile.filter(Boolean).join(" · "),
+      detail: teile.filter(Boolean).join(" · "),
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("fe-rekord");
     zaehleHoch(punkte);
   }
 

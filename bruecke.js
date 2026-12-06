@@ -125,6 +125,7 @@
     schritt: "warten",
     punkte: 0,
     bruecken: 0,
+    genaue: 0,            // Balken auf der roten Mitte
     kette: 0,             // genaue Treffer hintereinander
     pfeiler: [],          // { x, w, gras }
     hier: 0,              // Index des Pfeilers, auf dem der Arbeiter steht
@@ -632,6 +633,7 @@
     let plus = 1;
     if (state.genau) {
       state.kette += 1;
+      state.genaue += 1;
       plus += Math.min(state.kette, 3);
       p.getroffen = true;
       state.stoss = 1;
@@ -929,6 +931,7 @@
     state.schritt = "warten";
     state.punkte = 0;
     state.bruecken = 0;
+    state.genaue = 0;
     state.kette = 0;
     state.hier = 0;
     state.balken = null;
@@ -987,8 +990,6 @@
     state.phase = "ende";
     const punkte = state.punkte;
     const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -997,10 +998,10 @@
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : `${bruecken}${vorher ? ` · Bestwert ${vorher}` : ""}`,
+      // Woraus die Zahl besteht: je Brücke 1, dazu der Bonus der genauen.
+      detail: state.genaue ? `${bruecken} + ${punkte - state.bruecken} Bonus · ${state.genaue} genau` : bruecken,
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("br-rekord");
     zaehleHoch(punkte);
   }
 

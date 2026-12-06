@@ -159,6 +159,8 @@
     phase: "bereit",
     schritt: "zielen",
     punkte: 0,
+    pfeile: 0,            // Pfeile, die stecken blieben (je 1 Punkt)
+    aepfel: 0,            // getroffene Äpfel (je 2 Punkte)
     scheibe: null,
     winkel: 0,
     t: 0,                 // Zeit seit Auftauchen der Scheibe
@@ -659,6 +661,7 @@
     sch.stecken.push({ w, alt: false, stoss: 1 });
     state.uebrig -= 1;
     state.punkte += 1;
+    state.pfeile += 1;
     state.ruck = 1;
     state.nachladen = NACHLADE_MS;
     spaene(0, unten, 8, "#c98f4f");
@@ -668,6 +671,7 @@
     if (apfel) {
       apfel.weg = true;
       state.punkte += 2;
+      state.aepfel += 1;
       const ax = 0;
       const ay = unten - 8;
       [-1, 1].forEach((seite) => state.fliegende.push({
@@ -955,6 +959,8 @@
     shell.setPhase("intro");
     state.phase = "bereit";
     state.punkte = 0;
+    state.pfeile = 0;
+    state.aepfel = 0;
     state.scheibe = null;
     state.flug = null;
     state.stuecke = [];
@@ -1007,21 +1013,21 @@
     state.phase = "ende";
     const punkte = state.punkte;
     const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
     }));
     const geschafft = state.scheibe ? state.scheibe.n : 0;
     const scheiben = geschafft === 1 ? "1 Scheibe geschafft" : `${geschafft} Scheiben geschafft`;
+    // Woraus die Punkte kommen: Pfeile, Äpfel – und je Scheibe ein Bonus.
+    const pfeile = state.pfeile === 1 ? "1 Pfeil" : `${state.pfeile} Pfeile`;
+    const aepfel = state.aepfel ? ` · ${state.aepfel} ${state.aepfel === 1 ? "Apfel" : "Äpfel"}` : "";
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : `${scheiben}${vorher ? ` · Bestwert ${vorher}` : ""}`,
+      detail: `${scheiben} · ${pfeile}${aepfel}`,
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("dr-rekord");
     zaehleHoch(punkte);
   }
 

@@ -1872,8 +1872,6 @@
     state.halten = false;
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -1882,10 +1880,9 @@
     shell.showResult({
       label: "Deine Hämmer",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : `${warum ? `${warum} · ` : ""}${state.perfekte} perfekt · ${state.knappe} haarscharf`,
+      detail: `${warum ? `${warum} · ` : ""}${state.perfekte} perfekt · ${state.knappe} haarscharf`,
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("sm-rekord");
     zaehleHoch(punkte);
   }
 

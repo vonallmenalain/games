@@ -3462,8 +3462,6 @@
     state.phase = "ende";
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -3478,14 +3476,12 @@
       ramme: `Der Vogel von ${gegen} – vorher ${gegen} hineinlehnen`,
     };
     const grund = !state.gekippt ? "" : GRUND[state.sturzGrund] || `Nach ${seite} gekippt`;
-    const best = vorher ? `Bestwert ${vorher} m` : "";
     shell.showResult({
       label: "Deine Meter",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : [grund, best].filter(Boolean).join(" · "),
+      detail: grund,
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("st-rekord");
     zaehleHoch(punkte);
   }
 

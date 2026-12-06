@@ -2329,8 +2329,6 @@
     alleWeg();
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -2341,10 +2339,9 @@
     shell.showResult({
       label: "Deine Perlen",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : [`${anzahl} ${anzahl === 1 ? "Tauchgang" : "Tauchgänge"}, bester +${bester}`, grund, vorher ? `Bestwert ${vorher}` : ""].filter(Boolean).join(" · "),
+      detail: [`${anzahl} ${anzahl === 1 ? "Tauchgang" : "Tauchgänge"}, bester +${bester}`, grund].filter(Boolean).join(" · "),
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("fd-rekord");
     zaehleHoch(punkte);
   }
 

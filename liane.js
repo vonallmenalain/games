@@ -158,6 +158,7 @@
     punkte: 0,            // dasselbe wie meter – die Strecke ist die Punktzahl
     meter: 0,
     bananen: 0,           // wie oft eine Bananen-Liane Schwung gab
+    schwuenge: 0,         // wie oft der Affe von einer Liane losliess
     schwung: 0,           // leuchtet nach einer Bananen-Liane oder einem weiten Sprung
     anker: [],            // { x, y, saat, bananen, geerntet }
     haken: -1,            // an welchem Ast der Affe hängt
@@ -1181,6 +1182,7 @@
     state.haken = -1;
     state.schritt = "fliegen";
     state.spur = [];
+    state.schwuenge += 1;
     klang()?.ton("liane.schwung", { laut: 0.8 });
     // Von einer Bananen-Liane: der Stoss nach vorn. Die Bananen sind dann
     // gegessen – an dieser Liane gibt es keinen zweiten.
@@ -1502,6 +1504,7 @@
     state.punkte = 0;
     state.meter = 0;
     state.bananen = 0;
+    state.schwuenge = 0;
     state.schwung = 0;
     state.haken = 0;
     state.letzter = 0;
@@ -1578,20 +1581,18 @@
     state.phase = "ende";
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
     }));
-    const bananen = state.bananen === 1 ? "1 Banane" : `${state.bananen} Bananen`;
+    const schwuenge = state.schwuenge === 1 ? "1 Schwung" : `${state.schwuenge} Schwünge`;
+    const bananen = state.bananen ? ` · ${state.bananen} ${state.bananen === 1 ? "Banane" : "Bananen"}` : "";
     shell.showResult({
       label: "Deine Meter",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : `${bananen}${vorher ? ` · Bestwert ${vorher} m` : ""}`,
+      detail: `${schwuenge}${bananen}`,
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("li-rekord");
     zaehleHoch(punkte);
   }
 

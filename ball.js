@@ -2323,8 +2323,6 @@
     state.phase = "ende";
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -2332,14 +2330,12 @@
     // Woran es lag, und was dazukam.
     const grund = state.grund === "daneben getippt!" ? "Daneben getippt" : state.grund ? "Zu spät getippt" : "";
     const dazu = state.bonus ? `${state.kontakte} Kontakte + ${state.bonus} Bonus` : "";
-    const best = vorher ? `Bestwert ${vorher}` : "";
     shell.showResult({
       label: "Deine Kontakte",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : [grund, dazu, best].filter(Boolean).join(" · "),
+      detail: [grund, dazu].filter(Boolean).join(" · "),
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("bh-rekord");
     zaehleHoch(punkte);
   }
 

@@ -1930,8 +1930,6 @@
     state.phase = "ende";
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -1941,10 +1939,9 @@
     shell.showResult({
       label: "Dein Pollen",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : `${warum ? `${warum} · ` : ""}${sekunden} · beste Serie ${state.besteSerie} · ${state.knappe} haarscharf`,
+      detail: `${warum ? `${warum} · ` : ""}${sekunden} · beste Serie ${state.besteSerie} · ${state.knappe} haarscharf`,
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("bf-rekord");
     zaehleHoch(punkte);
   }
 

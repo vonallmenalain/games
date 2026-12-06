@@ -1143,14 +1143,6 @@ h2 {
   transform-origin: 32px 32px;
   animation: li-fuell 1.6s ease-in-out infinite;
 }
-.bl-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd23f, #ff9f1c);
-  color: #3a2400;
-  font-weight: 900;
-}
-
 .sk-stage {
   --cm-accent: #F5A623;
   --cm-accent-dark: #b9741a;
@@ -1201,26 +1193,6 @@ h2 {
   0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35); }
   50% { transform: scale(1.06); box-shadow: 0 0 0 10px rgba(255, 255, 255, 0); }
 }
-/* Unter der Zahl auf der Tafel: woraus sie besteht – Tore, Bonus, Summe. */
-.sk-aufstellung {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 0.45em;
-  margin: -2px 0 6px;
-  font-weight: 800;
-  font-size: 0.95rem;
-  color: var(--ar-leise);
-}
-.sk-aufstellung-bonus { color: var(--ar-gold); }
-.sk-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd23f, #ff9f1c);
-  color: #3a2400;
-  font-weight: 900;
-}
-
 .fr-stage {
   --cm-accent: #00A5B5;
   --cm-accent-dark: #00707c;
@@ -1252,14 +1224,6 @@ h2 {
   transform-origin: 32px 32px;
   animation: li-fuell 1.6s ease-in-out infinite;
 }
-.fr-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd23f, #ff9f1c);
-  color: #3a2400;
-  font-weight: 900;
-}
-
 .kh-stage {
   --cm-accent: #3FA34D;
   --cm-accent-dark: #2c7337;
@@ -1291,14 +1255,6 @@ h2 {
   transform-origin: 32px 32px;
   animation: li-fuell 1.6s ease-in-out infinite;
 }
-.kh-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd23f, #ff9f1c);
-  color: #3a2400;
-  font-weight: 900;
-}
-
 .st-stage {
   --cm-accent: #00A5B5;
   --cm-accent-dark: #00707c;
@@ -1348,14 +1304,6 @@ h2 {
 .st-stage[data-phase="intro"] .st-knopf-r { animation-delay: 0.7s; }
 /* Beim Anschauen eines Laufs lehnt niemand. */
 .st-stage[data-zuschauen] .st-knoepfe { display: none; }
-.st-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd23f, #ff9f1c);
-  color: #3a2400;
-  font-weight: 900;
-}
-
 /* --- Die drei mit eigener Eingabe (Heisser Draht: ziehen, Zwei Spuren: zwei
    Finger, Ball hochhalten: wo man tippt) – gebaut wie die sechs oben. ------ */
 
@@ -1390,14 +1338,6 @@ h2 {
   transform-origin: 32px 32px;
   animation: li-fuell 1.6s ease-in-out infinite;
 }
-.hd-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd23f, #ff9f1c);
-  color: #3a2400;
-  font-weight: 900;
-}
-
 .zs-stage {
   --cm-accent: #F5A623;
   --cm-accent-dark: #b9741a;
@@ -1429,14 +1369,6 @@ h2 {
   transform-origin: 32px 32px;
   animation: li-fuell 1.6s ease-in-out infinite;
 }
-.zs-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd23f, #ff9f1c);
-  color: #3a2400;
-  font-weight: 900;
-}
-
 .bh-stage {
   --cm-accent: #F5A623;
   --cm-accent-dark: #b9741a;
@@ -1468,14 +1400,6 @@ h2 {
   transform-origin: 32px 32px;
   animation: li-fuell 1.6s ease-in-out infinite;
 }
-.bh-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd23f, #ff9f1c);
-  color: #3a2400;
-  font-weight: 900;
-}
-
 /* === Jongleur (jongleur.js) – Anfang ======================================== */
 .jg-stage {
   --cm-accent: #00A5B5;
@@ -1488,13 +1412,6 @@ h2 {
 .jg-stage:not([data-phase="intro"]) .jg-prompt { opacity: 0; }
 .jg-feld { width: 100%; background: #101018; }
 .jg-canvas { display: block; width: 100%; height: 100%; }
-.jg-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd23f, #ff9f1c);
-  color: #3a2400;
-  font-weight: 900;
-}
 /* === Jongleur – Ende ========================================================== */
 
 
@@ -1511,13 +1428,6 @@ h2 {
 .ts-stage:not([data-phase="intro"]) .ts-prompt { opacity: 0; }
 .ts-feld { width: 100%; background: #101018; }
 .ts-canvas { display: block; width: 100%; height: 100%; }
-.ts-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd23f, #ff9f1c);
-  color: #3a2400;
-  font-weight: 900;
-}
 /* === Turmspringen – Ende ========================================================= */
 
 /* === Freitaucher (freitaucher.js) – Anfang ======================================= */
@@ -1532,13 +1442,6 @@ h2 {
 .fd-stage:not([data-phase="intro"]) .fd-prompt { opacity: 0; }
 .fd-feld { width: 100%; background: #04121c; }
 .fd-canvas { display: block; width: 100%; height: 100%; }
-.fd-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #7ff0ff, #00a5b5);
-  color: #00262b;
-  font-weight: 900;
-}
 /* === Freitaucher – Ende ========================================================== */
 
 /* === Schwarm (schwarm.js) – Anfang ============================================== */
@@ -1575,13 +1478,6 @@ h2 {
   font-weight: 800;
   text-align: center;
 }
-.sw-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
-}
 /* === Schwarm – Ende ============================================================== */
 
 /* === Die Welle (welle.js) – Anfang ============================================== */
@@ -1617,13 +1513,6 @@ h2 {
   color: var(--ar-text);
   font-weight: 800;
   text-align: center;
-}
-.wl-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #9af0e6, #00a5b5);
-  color: #00323a;
-  font-weight: 900;
 }
 /* === Die Welle – Ende ============================================================ */
 
@@ -1689,14 +1578,6 @@ h2 {
    läge nur darüber. */
 .fh-stage[data-phase="play"] .fh-canvas { cursor: none; }
 
-.fh-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd9cf, #e0533d);
-  color: #3a0d05;
-  font-weight: 900;
-}
-
 /* --- Kopfkino: der Saal mit der Leinwand ------------------------------- */
 .kn-stage {
   --cm-accent: #8B5CF6;
@@ -1716,14 +1597,6 @@ h2 {
   width: 100%;
   height: 100%;
   cursor: pointer;
-}
-
-.kn-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ddd0ff, #8b5cf6);
-  color: #1c0a4a;
-  font-weight: 900;
 }
 
 /* --- Eisstock: die Eisbahn in der Nacht --------------------------------- */
@@ -1746,14 +1619,6 @@ h2 {
   height: 100%;
   cursor: pointer;
   touch-action: none;
-}
-
-.es-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #d6f1ff, #38bdf8);
-  color: #062a40;
-  font-weight: 900;
 }
 
 /* --- Stampfwerk: die Hammerschmiede ---------------------------------------
@@ -1801,14 +1666,6 @@ h2 {
   transform: rotate(-90deg);
   transform-origin: 32px 32px;
   animation: li-fuell 1.6s ease-in-out infinite;
-}
-
-.sm-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1863,14 +1720,6 @@ h2 {
   animation: li-fuell 1.6s ease-in-out infinite;
 }
 
-.dl-stage .dl-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .dl-tipp-ring { animation: none; stroke-dashoffset: 40; }
 }
@@ -1916,14 +1765,6 @@ h2 {
 .kf-tipp svg { width: 100%; height: auto; display: block; overflow: visible; }
 .kf-tipp-ring { transform-origin: 32px 32px; animation: tb-tipp 1.8s ease-out infinite; }
 .kf-tipp-ring.is-spaet { animation-delay: 0.9s; }
-
-.kf-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .kf-tipp-ring { animation: none; opacity: 0.35; }
@@ -1996,14 +1837,6 @@ h2 {
   100% { transform: translateY(-14px); opacity: 0; }
 }
 
-.wa-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .wa-zug-punkt, .wa-zug-band, .wa-zug-pfeil { animation: none; }
   .wa-zug-punkt { transform: translateY(40px); }
@@ -2051,14 +1884,6 @@ h2 {
 .pw-tipp-ring { transform-origin: 32px 32px; animation: tb-tipp 1.8s ease-out infinite; }
 .pw-tipp-ring.is-spaet { animation-delay: 0.9s; }
 
-.pw-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .pw-tipp-ring { animation: none; opacity: 0.35; }
 }
@@ -2105,14 +1930,6 @@ h2 {
 .gt-tipp svg { width: 100%; height: auto; display: block; overflow: visible; }
 .gt-tipp-ring { transform-origin: 32px 32px; animation: tb-tipp 1.8s ease-out infinite; }
 .gt-tipp-ring.is-spaet { animation-delay: 0.9s; }
-
-.gt-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .gt-tipp-ring { animation: none; opacity: 0.35; }
@@ -2167,14 +1984,6 @@ h2 {
   animation: li-fuell 1.6s ease-in-out infinite;
 }
 
-.kg-stage .kg-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .kg-tipp-ring { animation: none; stroke-dashoffset: 40; }
 }
@@ -2221,14 +2030,6 @@ h2 {
 .lb-tipp svg { width: 100%; height: auto; display: block; overflow: visible; }
 .lb-tipp-ring { transform-origin: 32px 32px; animation: tb-tipp 1.8s ease-out infinite; }
 .lb-tipp-ring.is-spaet { animation-delay: 0.9s; }
-
-.lb-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .lb-tipp-ring { animation: none; opacity: 0.35; }
@@ -2280,14 +2081,6 @@ h2 {
 .sb-tipp svg { width: 100%; height: auto; display: block; overflow: visible; }
 .sb-tipp-ring { transform-origin: 32px 32px; animation: tb-tipp 1.8s ease-out infinite; }
 .sb-tipp-ring.is-spaet { animation-delay: 0.9s; }
-
-.sb-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .sb-tipp-ring { animation: none; opacity: 0.35; }
@@ -2358,14 +2151,6 @@ h2 {
 /* Beim Anschauen eines Laufs lenkt niemand. */
 .sn-stage[data-zuschauen] .sn-tipp { display: none; }
 
-.sn-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .sn-stage[data-phase="intro"] .sn-knopf { animation: none; }
 }
@@ -2415,14 +2200,6 @@ h2 {
 .sg-tipp svg { width: 100%; height: auto; display: block; overflow: visible; }
 .sg-tipp-ring { transform-origin: 32px 32px; animation: tb-tipp 1.8s ease-out infinite; }
 .sg-tipp-ring.is-spaet { animation-delay: 0.9s; }
-
-.sg-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .sg-tipp-ring { animation: none; opacity: 0.35; }
@@ -2474,14 +2251,6 @@ h2 {
 .mr-tipp-ring { transform-origin: 32px 32px; animation: tb-tipp 1.8s ease-out infinite; }
 .mr-tipp-ring.is-spaet { animation-delay: 0.9s; }
 
-.mr-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .mr-tipp-ring { animation: none; opacity: 0.35; }
 }
@@ -2527,14 +2296,6 @@ h2 {
 .bf-tipp svg { width: 100%; height: auto; display: block; overflow: visible; }
 .bf-tipp-ring { transform-origin: 32px 32px; animation: tb-tipp 1.8s ease-out infinite; }
 .bf-tipp-ring.is-spaet { animation-delay: 0.9s; }
-
-.bf-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .bf-tipp-ring { animation: none; opacity: 0.35; }
@@ -2583,25 +2344,10 @@ h2 {
 .gw-tipp-ring { transform-origin: 32px 32px; animation: tb-tipp 1.8s ease-out infinite; }
 .gw-tipp-ring.is-spaet { animation-delay: 0.9s; }
 
-.gw-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .gw-tipp-ring { animation: none; opacity: 0.35; }
 }
 
-.kw-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
-}
 /* === Kletterwand – Ende ========================================================= */
 
 /* === Steinhüpfer (steinhuepfer.js) – Anfang ====================================== */
@@ -2637,13 +2383,6 @@ h2 {
   color: var(--ar-text);
   font-weight: 800;
   text-align: center;
-}
-.sh-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #b8f3f7, #00a5b5);
-  color: #00323a;
-  font-weight: 900;
 }
 /* === Steinhüpfer – Ende ========================================================== */
 
@@ -2681,13 +2420,6 @@ h2 {
   font-weight: 800;
   text-align: center;
 }
-.ek-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
-}
 /* === Eiskanal – Ende ============================================================= */
 
 /* === Felsflug (felsflug.js) – Anfang ============================================ */
@@ -2723,13 +2455,6 @@ h2 {
   color: var(--ar-text);
   font-weight: 800;
   text-align: center;
-}
-.ff-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #f5a623);
-  color: #3a2400;
-  font-weight: 900;
 }
 /* === Felsflug – Ende ============================================================= */
 
@@ -2800,13 +2525,6 @@ h2 {
   .fs-wisch.ist-bald,
   .fs-wisch.ist-an { animation: none; }
 }
-.fs-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd23f, #ff9f1c);
-  color: #3a2400;
-  font-weight: 900;
-}
 /* === Fallschirm – Ende ========================================================== */
 
 
@@ -2824,13 +2542,6 @@ h2 {
 /* Der Grund der Lichtung, bis die Leinwand gemalt ist; die Maus ist die Klinge. */
 .hl-feld { width: 100%; background: #2a2014; cursor: crosshair; }
 .hl-canvas { display: block; width: 100%; height: 100%; }
-.hl-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd23f, #ff9f1c);
-  color: #3a2400;
-  font-weight: 900;
-}
 /* === Holzfäller – Ende ========================================================== */
 
 
@@ -2898,13 +2609,6 @@ h2 {
   0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(170, 140, 255, 0.4); }
   50% { transform: scale(1.06); box-shadow: 0 0 0 10px rgba(170, 140, 255, 0); }
 }
-.fm-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd23f, #ff9f1c);
-  color: #3a2400;
-  font-weight: 900;
-}
 @media (prefers-reduced-motion: reduce) {
   .fm-stage[data-phase="intro"] .fm-knopf { animation: none; }
 }
@@ -2924,13 +2628,6 @@ h2 {
 .nj-stage:not([data-phase="intro"]) .nj-prompt { opacity: 0; }
 .nj-feld { width: 100%; background: #0b0f18; }
 .nj-canvas { display: block; width: 100%; height: 100%; }
-.nj-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd23f, #ff9f1c);
-  color: #3a2400;
-  font-weight: 900;
-}
 /* === Zeitlupen-Ninja – Ende ========================================================== */
 
 
@@ -3022,7 +2719,29 @@ h2 {
   color: var(--cm-accent);
   font-variant-numeric: tabular-nums;
 }
-.cm-result-detail { margin: 0; font-size: 1rem; font-weight: 700; color: var(--ar-text); }
+/* Ein neuer Rekord (showResult): der eigene Bestwert, geschlagen – gleich
+   unter der Zahl, golden, und er springt einmal auf. */
+.cm-result-rekord {
+  margin: 0;
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffe08a, #ffb020);
+  color: #3a2400;
+  font-weight: 950;
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 0 3px rgba(255, 196, 64, 0.18), 0 6px 18px rgba(255, 176, 32, 0.28);
+  animation: cm-rekord-auf 520ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes cm-rekord-auf {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-result-rekord { animation: none; }
+}
+/* Woraus die Zahl besteht: eine Zeile je Spiel, leiser als Zahl und Liste. */
+.cm-result-detail { margin: 0; max-width: 40ch; font-size: 0.95rem; font-weight: 700; line-height: 1.3; color: var(--ar-text); opacity: 0.82; text-wrap: balance; }
+.cm-result-teil { display: inline-block; }
 
 .cm-actions { display: flex; gap: 16px; }
 .cm-icon.big { width: 64px; height: 64px; }
@@ -3068,6 +2787,7 @@ h2 {
       "spiel liste"
       "label liste"
       "wert liste"
+      "rekord liste"
       "detail liste"
       "note liste"
       "knoepfe liste";
@@ -3082,7 +2802,8 @@ h2 {
   .cm-result-spiel { grid-area: spiel; margin: 0; font-size: 1.1rem; }
   .cm-result-label { grid-area: label; font-size: 0.85rem; }
   .cm-result-score { grid-area: wert; font-size: clamp(2.2rem, 13vh, 3.6rem); }
-  .cm-result-detail { grid-area: detail; font-size: 0.95rem; }
+  .cm-result-rekord { grid-area: rekord; padding: 2px 14px; }
+  .cm-result-detail { grid-area: detail; font-size: 0.88rem; }
   .cm-actions { grid-area: knoepfe; margin-top: 2px; }
   .cm-icon.big { width: 56px; height: 56px; }
   .cm-icon.big svg { width: 28px; height: 28px; }
@@ -3565,32 +3286,13 @@ h2 {
   100% { transform: scale(2.1); opacity: 0; }
 }
 
-/* Neuer Rekord: derselbe Satz wie sonst, nur als Abzeichen. Eine eigene Zeile
-   mehr hätte auf dem flachen Handy keinen Platz mehr. */
-.tb-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd166, #f0a429);
-  color: #6b4407;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(240, 164, 41, 0.45);
-  animation: tb-rekord 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) both;
-}
-
-@keyframes tb-rekord {
-  0% { transform: scale(0.6) rotate(-4deg); opacity: 0; }
-  60% { transform: scale(1.08) rotate(1.5deg); opacity: 1; }
-  100% { transform: scale(1) rotate(0); opacity: 1; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   /* Der Hinweis bleibt stehen, statt zu pulsen: gezeigt werden muss er
      trotzdem, sonst weiss niemand, wo es losgeht. */
   .tb-tipp-ring { animation: none; opacity: 0.35; }
   .tb-combo.is-pop { animation: none; }
-  .tb-rekord { animation: none; }
-}
+  }
 
 /* ===========================================================================
    Brückenbauer
@@ -3681,16 +3383,6 @@ h2 {
   100% { stroke-dashoffset: 0; opacity: 0; }
 }
 
-.br-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #b7f0a0, #3FA34D);
-  color: #1f4f26;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(63, 163, 77, 0.45);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .br-tipp-fuell { animation: none; stroke-dashoffset: 40; }
   .br-combo.is-pop { animation: none; }
@@ -3745,16 +3437,6 @@ h2 {
   0% { transform: scale(0.55); opacity: 0.9; }
   70% { transform: scale(2.1); opacity: 0; }
   100% { transform: scale(2.1); opacity: 0; }
-}
-
-.dr-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #9ff0f7, #00A5B5);
-  color: #00444b;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(0, 165, 181, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3818,16 +3500,6 @@ h2 {
   100% { stroke-dashoffset: 0; opacity: 0; }
 }
 
-.li-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #F5A623);
-  color: #5a3a08;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(245, 166, 35, 0.45);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .li-tipp-fuell { animation: none; stroke-dashoffset: 40; }
 }
@@ -3883,16 +3555,6 @@ h2 {
   animation: li-fuell 1.6s ease-in-out infinite;
 }
 
-.tf-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #8ff1f8, #00A5B5);
-  color: #053c42;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(0, 165, 181, 0.45);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tf-tipp-fuell { animation: none; stroke-dashoffset: 40; }
 }
@@ -3946,16 +3608,6 @@ h2 {
   transform: rotate(-90deg);
   transform-origin: 32px 32px;
   animation: li-fuell 1.6s ease-in-out infinite;
-}
-
-.dt-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #F5A623);
-  color: #5a3a08;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(245, 166, 35, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4017,16 +3669,6 @@ h2 {
   100% { transform: scale(0.75); opacity: 0; }
 }
 
-.ph-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #d9c9ff, #7C5CE6);
-  color: #2a1a66;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(124, 92, 230, 0.45);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .ph-tipp-ring { animation: none; }
 }
@@ -4076,16 +3718,6 @@ h2 {
 .hw-tipp-ring {
   transform-origin: 32px 32px;
   animation: ph-tipp 1.3s ease-out infinite;
-}
-
-.hw-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd23f, #ff9f1c);
-  color: #3a2400;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(245, 166, 35, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4139,16 +3771,6 @@ h2 {
   transform: rotate(-90deg);
   transform-origin: 32px 32px;
   animation: li-fuell 1.6s ease-in-out infinite;
-}
-
-.ef-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #b8f4ff, #00A5B5);
-  color: #00363c;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(0, 165, 181, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4207,16 +3829,6 @@ h2 {
   transform: rotate(-90deg);
   transform-origin: 32px 32px;
   animation: li-fuell 1.6s ease-in-out infinite;
-}
-
-.gl-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd98a, #F5A623);
-  color: #3a2400;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(245, 166, 35, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4301,16 +3913,6 @@ h2 {
 }
 @keyframes zr-dreh {
   to { transform: rotate(360deg); }
-}
-
-.zr-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #b8f4ff, #00A5B5);
-  color: #00363c;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(0, 165, 181, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4405,16 +4007,6 @@ h2 {
   white-space: nowrap;
 }
 
-.am-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #d6e8ff, #3F8CFF);
-  color: #06224f;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(63, 140, 255, 0.45);
-}
-
 /* ===========================================================================
    Feuerseil
    ---------------------------------------------------------------------------
@@ -4464,16 +4056,6 @@ h2 {
 .fe-stage[data-zuschauen] .fe-tipp,
 .fe-stage[data-live="zuschauen"] .fe-tipp { display: none; }
 
-.fe-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd23f, #ff7a1c);
-  color: #3a1c00;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(255, 122, 28, 0.45);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .fe-tipp-ring { animation: none; }
 }
@@ -4504,16 +4086,6 @@ h2 {
   display: block;
   width: 100%;
   height: 100%;
-}
-
-.fk-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe680, #ffb300);
-  color: #2a1d00;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(255, 190, 40, 0.45);
 }
 
 /* ===========================================================================
@@ -4556,16 +4128,6 @@ h2 {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.zf-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #f6d889, #c08a2c);
-  color: #2a1c00;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(217, 164, 65, 0.45);
 }
 
 /* ===========================================================================
@@ -4614,16 +4176,6 @@ h2 {
   transform: rotate(-90deg);
   transform-origin: 32px 32px;
   animation: li-fuell 1.6s ease-in-out infinite;
-}
-
-.ml-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #b6f0be, #3FA34D);
-  color: #123d1a;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(63, 163, 77, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4682,16 +4234,6 @@ h2 {
   animation: ph-tipp 1.3s ease-out infinite;
 }
 
-.sl-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffb3c8, #E8543F);
-  color: #4a1208;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(232, 84, 63, 0.45);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .sl-tipp-ring { animation: none; }
 }
@@ -4744,16 +4286,6 @@ h2 {
   transform: rotate(-90deg);
   transform-origin: 32px 32px;
   animation: li-fuell 1.6s ease-in-out infinite;
-}
-
-.hf-rekord {
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffe08a, #F5A623);
-  color: #5a3a08;
-  font-weight: 950;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px rgba(245, 166, 35, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {

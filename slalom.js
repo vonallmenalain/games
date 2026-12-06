@@ -2356,8 +2356,6 @@
     state.phase = "ende";
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -2365,22 +2363,14 @@
     // Das Tempo in km/h: zehn Einheiten sind ein Meter.
     const kmh = Math.round(state.spitze / METER * 3.6);
     const perfekt = state.perfekte === 1 ? "1 perfekt" : `${state.perfekte} perfekt`;
+    const tore = `${state.tore} ${state.tore === 1 ? "Tor" : "Tore"}`;
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : `${perfekt} · Spitze ${kmh} km/h${vorher ? ` · Bestwert ${vorher}` : ""}`,
+      // Woraus die Zahl besteht: Tore plus Bonus der perfekten.
+      detail: `${tore} + ${state.bonus} Bonus · ${perfekt} · Spitze ${kmh} km/h`,
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("sk-rekord");
-    // Unter der Zahl, woraus sie besteht: Tore plus Bonus der perfekten.
-    const zahl = host.querySelector(".cm-result-score");
-    if (zahl) {
-      const aufstellung = shell.el("p", "sk-aufstellung");
-      const tore = shell.el("span", "", `${state.tore} ${state.tore === 1 ? "Tor" : "Tore"}`);
-      const bonus = shell.el("span", "sk-aufstellung-bonus", `+ ${state.bonus} Bonus`);
-      aufstellung.append(tore, bonus, shell.el("span", "", `= ${punkte}`));
-      zahl.after(aufstellung);
-    }
     zaehleHoch(punkte);
   }
 

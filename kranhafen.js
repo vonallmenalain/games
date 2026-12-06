@@ -453,6 +453,8 @@
     phase: "bereit",
     punkte: 0,           // die Punkte: je Container 1, perfekt mehr, dazu die Boni
     kisten: 0,           // wie viele Container schon stehen (über alle Schiffe)
+    perfekte: 0,         // davon genau in der Mitte
+    boni: 0,             // was erfüllte Aufträge dazugaben
     combo: 0,
     plan: { schiffe: [], kisten: [] },
     uhr: 0,               // die Uhr der Runde, in Sekunden
@@ -2974,6 +2976,7 @@
     state.stapel.push(neu);
     state.hoehen[c] = ebene + 1;
     state.kisten += 1;
+    if (perfekt) state.perfekte += 1;
     sch.kisten += 1;
     state.combo = combo;
     const wert = wertVon(perfekt, combo);
@@ -3044,6 +3047,7 @@
     const bonus = auftrag && !alt.verpatzt ? (alt.makellos ? BONUS_MAKELLOS : BONUS) : 0;
     if (bonus) {
       state.punkte += bonus;
+      state.boni += bonus;
       shell.setCount(state.punkte);
       gegner?.takt(state.punkte);
     }
@@ -3709,6 +3713,8 @@
     state.phase = "bereit";
     state.punkte = 0;
     state.kisten = 0;
+    state.perfekte = 0;
+    state.boni = 0;
     state.combo = 0;
     state.uhr = 0;
     state.uhrVersatz = 0;
@@ -3793,19 +3799,18 @@
     state.phase = "ende";
     const punkte = state.punkte;
     const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     const next = recordRun(punkte);
+    // Woraus die Punkte kommen: die Container, die genauen, die Aufträge.
+    const kisten = state.kisten === 1 ? "1 Container" : `${state.kisten} Container`;
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : (vorher ? `Bester Hafen: ${vorher}` : null),
+      detail: [kisten, state.perfekte ? `${state.perfekte} perfekt` : "", state.boni ? `+${state.boni} Auftragsbonus` : ""].filter(Boolean).join(" · "),
       scores: next.scores,
       top: TOP_COUNT,
       note: { text: runsText(next.runs), done: next.runs >= RUNS_FOR_DONE },
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("kh-rekord");
     zaehleHoch(punkte);
   }
 

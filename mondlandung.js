@@ -1601,8 +1601,6 @@
     state.phase = "ende";
     const punkte = Math.max(0, Math.round(state.punkte));
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -1612,10 +1610,9 @@
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: rekord ? `Neuer Rekord! ${landungen}${kosten}` : `${landungen}${kosten}${vorher ? ` · Bestwert ${vorher}` : ""}`,
+      detail: `${landungen}${kosten}`,
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("ml-rekord");
     zaehleHoch(punkte);
   }
 

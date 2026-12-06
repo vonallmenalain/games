@@ -3172,16 +3172,6 @@
     };
     window.requestAnimationFrame(lauf);
   }
-  const WARUM = {
-    rand: "Am Rand der Bahn zerplatzt",
-    nebel: "Vom Nebel eingeholt",
-    finger: "Mit dem Finger berührt",
-    tisch: "Auf dem Gartentisch zerplatzt",
-    schwalbe: "Eine Schwalbe flog hindurch",
-    segler: "Ein Mauersegler flog hindurch",
-    fetzen: "In einen Wolkenfetzen geraten",
-  };
-  const warumText = (was) => (was ? WARUM[was.art] || "" : "");
 
   function finish() {
     clearStep();
@@ -3191,23 +3181,19 @@
     state.phase = "ende";
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
     }));
-    const warum = warumText(state.geplatzt);
     // Wie die Punkte zustande kamen: Strecke, Zeit, Ø-Tempo und Faktor.
     const t = Math.max(0.1, state.t);
-    const rechnung = `${zahlText(state.weiteste / METER)} m Bahn in ${Math.round(t)} s · Ø ${zahlText((state.weiteste / t) * KMH)} km/h · ×${zahlText(faktorBei(state.weiteste, t), 2)}`;
+    const rechnung = `${zahlText(state.weiteste / METER)} m in ${Math.round(t)} s · Ø ${zahlText((state.weiteste / t) * KMH)} km/h · Tempo ×${zahlText(faktorBei(state.weiteste, t), 2)}`;
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: rekord ? `Neuer Rekord! · ${rechnung}` : `${warum ? `${warum} · ` : ""}${rechnung}`,
+      detail: rechnung,
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("sb-rekord");
     zaehleHoch(punkte);
   }
 

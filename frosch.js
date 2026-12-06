@@ -179,6 +179,7 @@
     kette: 0,             // perfekte Landungen hintereinander
     besteKette: 0,
     perfekte: 0,
+    landungen: 0,            // Sprünge auf ein neues Blatt
     blaetter: [],
     frosch: { x: START.x, y: START.y, vx: 0, vy: 0, dreh: 0 },
     ladung: 0,            // 0 bis 1
@@ -1501,6 +1502,7 @@
     // Übersprungene Blätter zählen als erreicht.
     for (let i = 1; i <= b.n; i += 1) state.blaetter[i].erreicht = true;
     state.erreicht = b.n;
+    state.landungen += 1;
     blaetterBis(state.auf + 6);
     const zuschauen = state.phase === "zuschauen";
     let plus = 1;
@@ -1898,6 +1900,7 @@
     state.kette = 0;
     state.besteKette = 0;
     state.perfekte = 0;
+    state.landungen = 0;
     state.blaetter = [];
     blaetterBis(8);
     state.frosch = { x: START.x, y: START.y, vx: 0, vy: 0, dreh: 0 };
@@ -1960,21 +1963,20 @@
     state.phase = "ende";
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
     }));
-    const blaetter = state.erreicht === 1 ? "1 Blatt" : `${state.erreicht} Blätter`;
-    const reihe = state.besteKette >= 2 ? ` · ${state.besteKette} perfekt in Folge` : state.perfekte ? ` · ${state.perfekte} perfekt` : "";
+    // Wie viele Sprünge perfekt sassen – und die längste Reihe, die den
+    // Bonus bringt.
+    const spruenge = state.landungen === 1 ? "1 Sprung" : `${state.landungen} Sprüngen`;
+    const reihe = state.besteKette >= 2 ? ` · beste Reihe ${state.besteKette}` : "";
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: rekord ? `Neuer Rekord! ${blaetter}` : `${blaetter}${reihe}${vorher ? ` · Bestwert ${vorher}` : ""}`,
+      detail: `${state.perfekte} von ${spruenge} perfekt gelandet${reihe}`,
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("fr-rekord");
     zaehleHoch(punkte);
   }
 

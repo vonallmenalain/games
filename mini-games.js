@@ -2340,12 +2340,14 @@
   //                    Platz da und darunter die Liste.
   //   Rekord           dasselbe, nur mit einem Wort dazu: Das ist der Moment,
   //                    für den der Link verschickt wurde.
-  function ergebnis({ punkte, geist = null }) {
+  // rekord: Die Tafel sagt schon «Neuer Rekord!» (game-shell.js) – dann
+  // nicht noch einmal mit anderen Worten.
+  function ergebnis({ punkte, geist = null, rekord = false }) {
     // Im Turnier gilt dessen Block: was eingetragen wurde, die Liste des
     // Turniers, die übrigen Versuche. In die ewige Liste geht die Runde von
     // dort aus trotzdem (turnier.js, ergebnis).
     const turnier = window.LernappTurnier;
-    if (turnier?.aufSpielseite?.()) return turnier.ergebnis({ punkte, geist });
+    if (turnier?.aufSpielseite?.()) return turnier.ergebnis({ punkte, geist, rekord });
 
     const spiel = spielId();
     const block = el("div", "mini-ergebnis");
@@ -2382,13 +2384,13 @@
       melde(spiel, punkte, geist)
         .then((stand) => {
           if (stand?.offline) {
-            meldung.textContent = stand.rekord
+            meldung.textContent = stand.rekord && !rekord
               ? "Neue Bestzahl! Ohne Netz gemerkt – sie kommt in die Liste, sobald du wieder online bist."
               : "Ohne Netz gemerkt – die Runde kommt in die Liste, sobald du wieder online bist.";
             zeigeListe(false);
             return;
           }
-          if (stand?.rekord) meldung.textContent = "Neue Bestzahl – eingetragen!";
+          if (stand?.rekord && !rekord) meldung.textContent = "Neue Bestzahl – eingetragen!";
           else meldung.textContent = "Eingetragen.";
           zeigeListe(true);
         })

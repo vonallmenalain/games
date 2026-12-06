@@ -2230,18 +2230,14 @@
     if (g) zeichnen();
     const punkte = state.punkte;
     const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     recordRun(punkte);
     const grund = runsGrund();
-    const teileText = [grund, vorher ? `Bestwert ${vorher}` : ""].filter(Boolean).join(" · ");
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : teileText || null,
+      detail: grund || null,
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("zs-rekord");
     zaehleHoch(punkte);
   }
 

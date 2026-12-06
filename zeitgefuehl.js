@@ -2129,8 +2129,6 @@
     const punkte = state.punkte;
     if (TESTRUNDE) { testEnde(punkte); return; }
     const geist = aufnahme?.ende() || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -2142,14 +2140,11 @@
       label: "Deine Punkte",
       points: punkte,
       detail: [
-        rekord ? "Neuer Rekord!" : "",
         genau ? `${genau}× haargenau` : "",
         gemessen.length ? `im Schnitt ${sek(schnitt)} s daneben` : "",
-        !rekord && vorher ? `Bestwert ${vorher}` : "",
       ].filter(Boolean).join(" · "),
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("zf-rekord");
     zaehleHoch(punkte);
   }
 

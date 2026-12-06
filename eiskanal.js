@@ -3463,8 +3463,6 @@
     alleWeg();
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
-    const vorher = Number(store.read()?.scores?.[0]) || 0;
-    const rekord = punkte > vorher;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
@@ -3477,10 +3475,9 @@
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: rekord ? "Neuer Rekord!" : [wie, `Spitze ${kmh}`, vorher ? `Bestwert ${vorher}` : ""].filter(Boolean).join(" · "),
+      detail: [wie, `Spitze ${kmh}`].filter(Boolean).join(" · "),
       geist,
     });
-    if (rekord) host.querySelector(".cm-result-detail")?.classList.add("ek-rekord");
     zaehleHoch(punkte);
   }
 
