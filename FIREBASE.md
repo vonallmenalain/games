@@ -292,14 +292,77 @@ Die Deploy Previews von Netlify stehen dort nicht – und müssen es nicht: Dort
 meldet Google über `games.alae.app` an (README, Der Adminbereich). Der
 E-Mail-Link geht in einer Vorschau nicht, das Passwort schon.
 
-## 3. Was hier NICHT steht
+## 3. Die Nutzung im Adminbereich
+
+Oben im Adminbereich steht im Kasten **«Datenbank heute»**, wie viel Firestore
+heute gelesen, geschrieben und gelöscht hat – gegen das Gratiskontingent
+(50’000 / 20’000 / 20’000 am Tag) –, und das Lesen der letzten 14 Tage. Das
+sind dieselben Zahlen wie in der Firebase-Konsole unter *Nutzung und
+Abrechnung*, mit denselben Tagen (pazifische Zeit, bei uns meist 9 bis 9 Uhr).
+
+Die Zahlen stehen nicht in Firestore, sondern in **Cloud Monitoring**. Dorthin
+kommt der Browser nicht; es braucht ein Google-Konto, das Messwerte lesen darf.
+Das hat die Netlify Function `netlify/functions/nutzung.mjs` (`/api/nutzung`):
+ein eigenes Dienstkonto mit genau einer Rolle, **Monitoring-Betrachter** – es
+kann Zahlen lesen, aber weder die Datenbank noch sonst etwas im Projekt. Die
+Function antwortet nur dem Admin: Sie prüft das ID-Token der Anmeldung (von
+Google signiert, dieses Projekt, bestätigte Adresse aus `ADMINS`).
+
+Ein Aufbau des Adminbereichs fragt einmal (sechs kleine Abfragen bei Cloud
+Monitoring); der Tab merkt sich die Zahlen 10 Minuten, «Neu laden» fragt
+neu. In Firestore kostet das **keinen** Lesevorgang.
+
+### Einzurichten (einmal)
+
+1. **Dienstkonto anlegen.** [Google Cloud Console](https://console.cloud.google.com)
+   → oben das Projekt **`games-a0cd4`** wählen (auf die ID schauen, nicht auf
+   den Namen – siehe oben) → *IAM und Verwaltung* → *Dienstkonten* →
+   *Dienstkonto erstellen*.
+   - Name: `nutzung-admin` (frei wählbar)
+   - Rolle: **Monitoring-Betrachter** (`roles/monitoring.viewer`) – nur diese.
+   - *Fertig*.
+2. **Schlüssel erzeugen.** Das neue Dienstkonto anklicken → *Schlüssel* →
+   *Schlüssel hinzufügen* → *Neuen Schlüssel erstellen* → **JSON**. Der
+   Browser lädt eine Datei herunter.
+3. **In Netlify hinterlegen.** Netlify → Projekt *gamesrepo* → *Project
+   configuration* → *Environment variables* → *Add a variable*, zweimal:
+
+   | Key | Value (aus der JSON-Datei) |
+   |---|---|
+   | `NUTZUNG_KONTO` | der Wert von `client_email`, z. B. `nutzung-admin@games-a0cd4.iam.gserviceaccount.com` |
+   | `NUTZUNG_SCHLUESSEL` | der Wert von `private_key`, ganz: von `-----BEGIN PRIVATE KEY-----` bis `-----END PRIVATE KEY-----\n`. Die `\n` darin dürfen so bleiben. |
+
+   Bei beiden *Contains secret values* anhaken; als *Scope* genügt
+   **Functions**.
+4. **Neu bauen und veröffentlichen.** Die Function sieht die Variablen erst
+   nach einem neuen Deploy: *Deploys* → *Trigger deploy* → *Deploy project* –
+   und weil Auto Publishing gesperrt ist, den fertigen Deploy danach von Hand
+   veröffentlichen.
+5. **Die JSON-Datei löschen.** Der Schlüssel steht jetzt in Netlify; eine
+   Kopie im Download-Ordner braucht es nicht.
+
+Was der Kasten sagt, wenn etwas fehlt:
+
+| Meldung | Was zu tun ist |
+|---|---|
+| «gibt es nur auf der Site bei Netlify» | lokal (`scripts/local-pwa-server.cjs`) gibt es die Function nicht – das ist richtig so |
+| «In Netlify fehlen NUTZUNG_KONTO und NUTZUNG_SCHLUESSEL» | Schritt 3, danach Schritt 4 |
+| «Google nimmt das Dienstkonto nicht an» | Adresse und Schlüssel gehören nicht zusammen, oder der Schlüssel wurde gelöscht |
+| «fehlt ihm die Rolle Monitoring-Betrachter?» | Schritt 1, Rolle in *IAM* nachtragen; wirkt nach ein paar Minuten |
+| «Die Cloud Monitoring API ist im Projekt ausgeschaltet» | *APIs und Dienste* → *Bibliothek* → «Cloud Monitoring API» → *Aktivieren* |
+
+Einen Schlüssel loswerden (verloren, geteilt, nicht mehr gebraucht): beim
+Dienstkonto unter *Schlüssel* löschen. Dann einen neuen erzeugen und in
+Netlify ersetzen. Mehr als Zahlen lesen konnte er nie.
+
+## 4. Was hier NICHT steht
 
 Keine Konten von Spielern, kein Fortschritt, keine Käufe, keine Besuchszahlen.
 Wer über einen Mini-Link hereinkommt, hinterlässt eine Zeile in `miniScores`,
 sobald er seinen Namen einträgt, und in einem Turnier eine in dessen Liste –
 und sonst nichts.
 
-## 4. Die alten Ergebnisse
+## 5. Die alten Ergebnisse
 
 Bis zur Trennung lagen die Ergebnisse im Projekt der Kids-App
 (`lernapp-8d944`, Sammlung `miniScores`). Die sind **nicht** mitgekommen: Ein
@@ -317,7 +380,8 @@ verloren.
 npm run test:rules        Regeln in den Emulatoren durchspielen (Firestore
                           und Realtime Database). Braucht Java, kein Netz,
                           keine Zugangsdaten.
-npm run pruefen           Dateien: zeigen alle vier Stellen auf dasselbe
+npm run pruefen           Dateien: zeigen alle Stellen auf dasselbe
                           Projekt? Kennen die Regeln dieselben Spiele wie
-                          mini-games.js?
+                          mini-games.js? Tut die Function der Nutzung, was
+                          sie soll (mit einem nachgemachten Google)?
 ```

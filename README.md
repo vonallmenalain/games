@@ -6673,6 +6673,12 @@ gerechnet aus den einzelnen Runden (`miniRunden`):
                   aufgeklappt jede Runde für sich: Uhrzeit, Punkte, Dauer,
                   woher (Turnier, Multiplayer). Acht Sitzungen, «Weitere»
                   holt die nächsten
+    Datenbank     Lesen, Schreiben, Löschen von heute gegen das
+    heute         Gratiskontingent von Firestore (ab 80 % gold, darüber rot)
+                  und das Lesen der letzten 14 Tage – dieselben Zahlen wie in
+                  der Firebase-Konsole, aus Cloud Monitoring über die Netlify
+                  Function netlify/functions/nutzung.mjs (einzurichten:
+                  FIREBASE.md, «Die Nutzung im Adminbereich»)
     Rekorde und   je Spiel und Name die Runde dieser Tage, die den heutigen
     Bestwerte     Bestwert erreichte (nicht die allererste dort); ein
                   Rekord ist einer, der heute vorne steht

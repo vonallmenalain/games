@@ -6224,6 +6224,40 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 .adm-meist-spur { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
 .adm-meist-balken { display: block; height: 100%; border-radius: 999px; background: rgba(254, 121, 113, 0.7); }
 
+/* Die Datenbank heute (admin.js, nutzungTeil): Lesen, Schreiben, Löschen
+   gegen das Gratiskontingent, darunter das Lesen je Tag. Eigene, kühle Farbe –
+   Koralle ist das Spielen. Gold heisst knapp (ab 80 %), Rot darüber; beides
+   steht auch als Zahl und Satz da, nie nur als Farbe. */
+.adm-aktiv-db { --adm-db: #8ea2ff; --adm-db-hell: rgba(142, 162, 255, 0.45); }
+.adm-db-reihen { display: flex; flex-direction: column; gap: 7px; }
+/* Feste Spalten, damit die Balken aller drei Zeilen an derselben Stelle beginnen. */
+.adm-db-reihe { display: grid; grid-template-columns: 5.6em 4.4em minmax(40px, 1fr) 3.2em; align-items: center; gap: 8px; font-size: 0.82rem; }
+.adm-db-wort { font-weight: 700; color: var(--ar-leise); white-space: nowrap; }
+.adm-db-wert { font-weight: 900; color: var(--ar-text); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm-db-spur { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.adm-db-balken { display: block; height: 100%; border-radius: 999px; background: var(--adm-db); }
+.adm-db-anteil { font-weight: 800; color: var(--ar-leise); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm-db-reihe.ist-knapp .adm-db-balken { background: var(--ar-gold); }
+.adm-db-reihe.ist-knapp .adm-db-anteil { color: var(--ar-gold); }
+.adm-db-reihe.ist-drueber .adm-db-balken { background: #ff9a94; }
+.adm-db-reihe.ist-drueber .adm-db-anteil { color: #ff9a94; }
+.adm-db-warnung { margin: 8px 0 0; font-size: 0.8rem; font-weight: 800; color: #ff9a94; }
+.adm-db-klein { margin: 8px 0 0; font-size: 0.74rem; font-weight: 600; line-height: 1.4; color: var(--ar-leise); }
+.adm-db-tage { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--ar-linie); }
+.adm-db-tage .adm-aktiv-ueber { margin-bottom: 8px; }
+.adm-db-flaeche { position: relative; height: 64px; display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid rgba(255, 255, 255, 0.16); }
+.adm-db-linie { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed rgba(255, 255, 255, 0.35); pointer-events: none; }
+.adm-db-linie-text { position: absolute; right: 0; bottom: 2px; font-size: 0.62rem; font-weight: 800; color: var(--ar-leise); white-space: nowrap; }
+.adm-db-saeule { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; border-radius: 4px; outline: none; cursor: default; }
+.adm-db-saeule:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.adm-db-saeule-balken { width: min(16px, 80%); border-radius: 4px 4px 0 0; background: var(--adm-db-hell); }
+.adm-db-saeule.ist-heute .adm-db-saeule-balken { background: var(--adm-db); }
+.adm-db-saeule.ist-drueber .adm-db-saeule-balken { background: #ff9a94; }
+.adm-db-saeule:hover .adm-db-saeule-balken,
+.adm-db-saeule:focus-visible .adm-db-saeule-balken { background: #b4c1ff; }
+.adm-db-achse { display: flex; justify-content: space-between; margin-top: 3px; font-size: 0.64rem; font-weight: 700; color: var(--ar-leise); }
+.adm-db-tipp { margin: 6px 0 0; min-height: 1.3em; font-size: 0.76rem; font-weight: 700; color: var(--ar-text); font-variant-numeric: tabular-nums; }
+
 @media (max-width: 920px) {
   .adm-aktiv-oben { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .adm-aktiv-tage { grid-column: 1 / -1; }

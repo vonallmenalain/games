@@ -16661,7 +16661,7 @@ try {
             return {
               getRedirectResult: async () => null,
               isSignInWithEmailLink: () => false,
-              onAuthStateChanged: (fn) => fn({ email: "alain.sc2@gmail.com", emailVerified: true }),
+              onAuthStateChanged: (fn) => fn({ email: "alain.sc2@gmail.com", emailVerified: true, getIdToken: async () => "id-token-des-admins" }),
               signOut: async () => {},
             };
           };
@@ -16670,8 +16670,28 @@ try {
       }
       return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: "/* in der Prüfung nicht gebraucht */" });
     });
+    // Die Nutzung der Datenbank (netlify/functions/nutzung.mjs) gibt es hier
+    // nicht – nachgemacht: heute 27 461 gelesen (55 %), 17 000 geschrieben
+    // (85 %, knapp), die Tage davor ruhiger.
+    const KALIFORNIEN = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+    const dbTage = [];
+    for (let h = 0; dbTage.length < 14; h += 1) { const t = KALIFORNIEN(JETZT - h * 60 * MIN); if (!dbTage.includes(t)) dbTage.push(t); }
+    dbTage.reverse();
+    let dbAntwort = {
+      status: 200,
+      daten: {
+        stand: JETZT, zone: "America/Los_Angeles", heute: dbTage[13], kontingent: { lesen: 50000, schreiben: 20000, loeschen: 20000 },
+        tage: dbTage.map((tag, i) => ({ tag, lesen: i === 13 ? 27461 : i === 12 ? 61000 : 4000 + i * 100, schreiben: i === 13 ? 17000 : 300, loeschen: i === 13 ? 12 : 0 })),
+      },
+    };
+    const dbGefragt = [];
+    await seite.route("**/api/nutzung", (route) => {
+      dbGefragt.push(route.request().headers().authorization || "");
+      return route.fulfill({ status: dbAntwort.status, contentType: "application/json; charset=utf-8", body: JSON.stringify(dbAntwort.daten) });
+    });
     await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
     await seite.waitForSelector(".adm-aktiv .adm-sitzung", { timeout: 8000 });
+    await seite.waitForSelector(".adm-aktiv-db .adm-db-reihe", { timeout: 4000 }).catch(() => {});
     const text = (wo) => seite.locator(wo).first().innerText().then((t) => t.replace(/\s+/g, " ").trim()).catch(() => "");
 
     // Oben: wer gerade spielt, heute und die letzten 7 Tage. Die Runde vor
@@ -16728,6 +16748,33 @@ try {
     await seite.locator(".adm-aktiv-alle").click();
     pruefe((await sitzungen()).length === 4 && await seite.locator('.adm-tag[aria-pressed="true"]').count() === 0, "«Alle Tage» zeigt nicht wieder alle Sitzungen.");
 
+    // Die Datenbank heute: je Art Zahl und Anteil am Gratiskontingent, das
+    // Schreiben knapp (gold), darunter das Lesen je Tag mit der Grenze – der
+    // Tag über der Grenze rot. Gefragt mit dem ID-Token des Admins.
+    const db = await seite.evaluate(() => {
+      const k = document.querySelector(".adm-aktiv-db");
+      return {
+        zuerst: k?.parentElement?.firstElementChild === k,
+        reihen: [...k.querySelectorAll(".adm-db-reihe")].map((r) => `${r.className.replace("adm-db-reihe", "").trim() || "-"}|${r.innerText.replace(/\s+/g, " ").trim()}`),
+        saeulen: k.querySelectorAll(".adm-db-saeule").length,
+        heute: k.querySelectorAll(".adm-db-saeule.ist-heute").length,
+        drueber: [...k.querySelectorAll(".adm-db-saeule")].findIndex((x) => x.classList.contains("ist-drueber")),
+        linie: k.querySelector(".adm-db-linie")?.innerText || "",
+        tipp: k.querySelector(".adm-db-tipp")?.textContent || "",
+        warnung: k.querySelectorAll(".adm-db-warnung").length,
+        text: k.innerText.replace(/\s+/g, " "),
+      };
+    });
+    pruefe(db.zuerst && JSON.stringify(db.reihen) === JSON.stringify(["-|Lesen 27’461 55 %", "ist-knapp|Schreiben 17’000 85 %", "-|Löschen 12 0 %"])
+      && db.saeulen === 14 && db.heute === 1 && db.drueber === 12 && /50’000 gratis/.test(db.linie) && db.warnung === 0
+      && /^Heute: 27’461 gelesen · 17’000 geschrieben · 12 gelöscht$/.test(db.tipp) && /Gezählt seit .* neu ab /.test(db.text) && /Stand 20:40/.test(db.text),
+      `Der Kasten «Datenbank heute» steht nicht so da: ${JSON.stringify(db)}`);
+    pruefe(dbGefragt.length === 1 && dbGefragt[0] === "Bearer id-token-des-admins", `Die Nutzung wurde nicht einmal mit dem ID-Token gefragt: ${JSON.stringify(dbGefragt)}`);
+    await seite.locator(".adm-db-saeule").nth(12).hover();
+    pruefe(/^\w\w \d+\.\d+\.: 61’000 gelesen/.test(await seite.locator(".adm-db-tipp").innerText()),
+      `Über einer Säule steht nicht, was an dem Tag gelesen wurde: ${await seite.locator(".adm-db-tipp").innerText()}`);
+    await seite.mouse.move(5, 5);
+
     // Ein Tipp auf ein Spiel öffnet sein Fenster, einer auf den Namen die Auswertung.
     await mia.locator(".adm-sitzung-spiel").click();
     await seite.waitForSelector(".adm-dash", { timeout: 4000 });
@@ -16767,13 +16814,21 @@ try {
       `Beim zweiten Mal wurde mehr gelesen als die eine neue Runde: ${JSON.stringify(gelesen)}`);
     pruefe(await text(".adm-aktiv-lage") === "Mia und Leo spielen gerade" && (await sitzungen()).length === 5,
       `Nach dem Neuladen stehen Mia und Leo nicht als «spielen gerade» da: ${await text(".adm-aktiv-lage")} / ${JSON.stringify(await sitzungen())}`);
-    // Auch «Neu laden» liest nur, was dazukam – hier also nichts.
+    pruefe(dbGefragt.length === 1 && await seite.locator(".adm-aktiv-db .adm-db-reihe").count() === 3,
+      `Nach dem Neuladen der Seite wurde die Nutzung neu gefragt, statt sie aus dem Tab zu nehmen: ${dbGefragt.length}`);
+    // Auch «Neu laden» liest nur, was dazukam – hier also nichts. Die Nutzung
+    // fragt es neu; ist die Function nicht eingerichtet, steht das da.
+    dbAntwort = { status: 503, daten: { fehler: "Die Nutzung ist noch nicht eingerichtet: In Netlify fehlen NUTZUNG_KONTO und NUTZUNG_SCHLUESSEL.", einrichten: true } };
     await seite.locator(".adm-kopf button", { hasText: "Neu laden" }).click();
     await seite.waitForSelector(".adm-aktiv .adm-sitzung", { timeout: 4000 });
     await seite.waitForTimeout(300);
     const nachNeuLaden = await seite.evaluate(() => ({ ab: window.__miniRundenAb || 0, einzeln: (window.__miniRundenEinzeln || []).length }));
     pruefe(nachNeuLaden.ab === 0 && nachNeuLaden.einzeln === 1 && (await sitzungen()).length === 5,
       `«Neu laden» liest die Runden der letzten Tage noch einmal: ${JSON.stringify(nachNeuLaden)}`);
+    await seite.waitForFunction(() => /eingerichtet/.test(document.querySelector(".adm-aktiv-db")?.textContent || ""), null, { timeout: 4000 }).catch(() => {});
+    const dbNachher = await text(".adm-aktiv-db");
+    pruefe(dbGefragt.length === 2 && /Neuer ging es nicht: Die Nutzung ist noch nicht eingerichtet/.test(dbNachher) && /27’461/.test(dbNachher),
+      `Nach «Neu laden» mit einer Function, die nicht eingerichtet ist, stimmt der Kasten nicht: ${dbGefragt.length} / ${dbNachher}`);
 
     const ohneRegel = await klassenOhneRegel(seite);
     pruefe(ohneRegel.length === 0, `In der Aktivität stehen Klassen ohne Regel: ${ohneRegel.join(", ")}`);
