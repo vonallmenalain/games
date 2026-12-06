@@ -6665,14 +6665,20 @@ gerechnet aus den einzelnen Runden (`miniRunden`):
     Spielzeit     ein Balken je Tag, heute rechts; beschriftet sind heute
     je Tag        und der längste Tag, alles andere sagt der Hinweis über
                   dem Balken. Ein Tipp auf einen Tag zeigt unten nur ihn
-                  («Alle Tage» zurück)
-    Zuletzt       die Sitzungen, die neueste zuerst, nach Tagen: je Name die
-    gespielt      Runden, solange keine Pause länger als 20 min ist. Je
-                  Sitzung von wann bis wann, Runden, Spielzeit, die Spiele
+                  (noch einmal oder «Alle Tage»: wieder alle). Mehrere: mit
+                  Ctrl oder ⌘ dazu und ab (am Mac auch Ctrl+Klick), mit
+                  Shift von–bis; ohne Tasten schaltet «Mehrere Tage» jeden
+                  Tipp aufs Dazuwählen
+    Zuletzt       je Name ein Bereich – jeder Name nur einmal –, über die
+    gespielt      gewählten Tage zusammengezählt (sonst alle 14), wer
+                  zuletzt spielte zuerst. Darüber die Tage und was sie
+                  zusammen ergeben. Je Name: wann (an einem Tag von–bis,
+                  sonst «zuletzt … · an 3 Tagen»; wer gerade spielt: «seit»),
+                  Runden, Spielzeit, ein Streifchen der 14 Tage, die Spiele
                   mit Anzahl und Bestem (ein Tipp öffnet das Spiel) – und
-                  aufgeklappt jede Runde für sich: Uhrzeit, Punkte, Dauer,
-                  woher (Turnier, Multiplayer). Acht Sitzungen, «Weitere»
-                  holt die nächsten
+                  aufgeklappt jede Runde für sich, über mehrere Tage nach
+                  Tagen: Uhrzeit, Punkte, Dauer, woher (Turnier,
+                  Multiplayer). Acht Namen, «Weitere» holt die nächsten
     Datenbank     Lesen, Schreiben, Löschen von heute gegen das
     heute         Gratiskontingent von Firestore (ab 80 % gold, darüber rot)
                   und das Lesen der letzten 14 Tage – dieselben Zahlen wie in

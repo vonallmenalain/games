@@ -6012,7 +6012,30 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 /* Die Spielzeit je Tag. Säulen höchstens 24 px breit, oben gerundet, unten
    auf einer Linie; heute in voller Koralle, die anderen Tage gedämpft. */
 .adm-aktiv-tage { position: relative; display: flex; flex-direction: column; }
-.adm-tage { flex: 1 1 auto; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; align-items: end; }
+.adm-tage-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.adm-tage-mehrere {
+  appearance: none;
+  flex: 0 0 auto;
+  min-height: 0;
+  margin: -4px 0;
+  padding: 3px 10px;
+  border: 1px solid var(--ar-linie);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ar-leise);
+  font: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  cursor: pointer;
+}
+.adm-tage-mehrere:hover { color: var(--ar-text); border-color: rgba(255, 255, 255, 0.3); }
+.adm-tage-mehrere:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.adm-tage-mehrere[aria-pressed="true"] { background: var(--ar-koralle); border-color: var(--ar-koralle); color: #1a0d0c; }
+.adm-tage { flex: 1 1 auto; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; align-items: end; user-select: none; -webkit-user-select: none; }
+.adm-tage-hinweis { margin: 6px 0 0; font-size: 0.66rem; font-weight: 700; color: var(--ar-leise); opacity: 0.8; }
+/* Ohne Maus und Tasten hilft «Mehrere Tage» – der Hinweis wäre nur Lärm. */
+@media (hover: none), (pointer: coarse) { .adm-tage-hinweis { display: none; } }
 .adm-tag {
   appearance: none;
   min-height: 0;
@@ -6069,11 +6092,19 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 .adm-tage-tipp strong { font-size: 0.95rem; font-weight: 900; color: var(--ar-text); }
 .adm-tage-tipp span { font-size: 0.74rem; font-weight: 700; color: var(--ar-leise); }
 
-/* Die Sitzungen: je Tag eine Überschrift, je Sitzung eine Karte. */
-.adm-sitzungen { display: flex; flex-direction: column; gap: 8px; }
-.adm-aktiv-tag { margin: 8px 0 0; font-size: 0.82rem; font-weight: 800; color: var(--ar-text); }
-.adm-aktiv-tag:first-child { margin-top: 0; }
-.adm-sitzung {
+/* Zuletzt gespielt: je Name eine Karte, darüber die gewählten Tage und was
+   sie zusammen ergeben. Auf der Karte die Tage klein, wie oben. */
+.adm-aktiv-wahl { margin: -4px 0 10px; font-size: 0.8rem; font-weight: 700; color: var(--ar-leise); font-variant-numeric: tabular-nums; }
+.adm-spielerliste { display: flex; flex-direction: column; gap: 8px; }
+.adm-spieler-tage { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; height: 18px; }
+.adm-spieler-tag { display: flex; align-items: flex-end; justify-content: center; min-width: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.adm-spieler-tag.ist-leer { opacity: 0.6; }
+.adm-spieler-tagbalken { width: min(10px, 70%); border-radius: 2px 2px 0 0; background: rgba(254, 121, 113, 0.5); }
+.adm-spieler-tag.ist-heute .adm-spieler-tagbalken { background: var(--ar-koralle); }
+.adm-spieler-tage.hat-wahl .adm-spieler-tag:not(.ist-gewaehlt) { opacity: 0.3; }
+.adm-spieler-tag.ist-gewaehlt { border-bottom-color: rgba(254, 121, 113, 0.7); }
+.adm-spieler-tag.ist-gewaehlt .adm-spieler-tagbalken { background: var(--ar-koralle); }
+.adm-spieler {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -6082,8 +6113,8 @@ select.adm-feld { background-color: var(--ar-flaeche); }
   border: 1px solid var(--ar-linie);
   background: var(--ar-flaeche);
 }
-.adm-sitzung.ist-jetzt { border-color: rgba(90, 216, 147, 0.45); box-shadow: inset 3px 0 0 var(--ar-gruen); }
-.adm-sitzung-kopf { display: flex; align-items: center; gap: 10px; }
+.adm-spieler.ist-jetzt { border-color: rgba(90, 216, 147, 0.45); box-shadow: inset 3px 0 0 var(--ar-gruen); }
+.adm-spieler-kopf { display: flex; align-items: center; gap: 10px; }
 .adm-aktiv-bild {
   flex: 0 0 auto;
   width: 34px;
@@ -6096,17 +6127,17 @@ select.adm-feld { background-color: var(--ar-flaeche); }
   font-size: 0.85rem;
   font-weight: 900;
 }
-.adm-sitzung-wer { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.adm-sitzung-namezeile { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.adm-sitzung-namezeile .adm-person { font-size: 1rem; }
-.adm-sitzung-jetzt { padding: 1px 8px; border-radius: 999px; background: var(--ar-gruen); color: #0d0c11; font-size: 0.7rem; font-weight: 900; }
-.adm-sitzung-zeit { font-size: 0.8rem; font-weight: 700; color: var(--ar-leise); font-variant-numeric: tabular-nums; }
-.adm-sitzung-summe { flex: 0 0 auto; display: flex; gap: 14px; }
-.adm-sitzung-summe > div { display: flex; flex-direction: column; align-items: flex-end; }
-.adm-sitzung-summe strong { font-size: 1.05rem; font-weight: 900; color: var(--ar-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.adm-sitzung-summe span { font-size: 0.7rem; font-weight: 700; color: var(--ar-leise); }
-.adm-sitzung-spiele { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.adm-sitzung-spiel {
+.adm-spieler-wer { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.adm-spieler-namezeile { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.adm-spieler-namezeile .adm-person { font-size: 1rem; }
+.adm-spieler-jetzt { padding: 1px 8px; border-radius: 999px; background: var(--ar-gruen); color: #0d0c11; font-size: 0.7rem; font-weight: 900; }
+.adm-spieler-zeit { font-size: 0.8rem; font-weight: 700; color: var(--ar-leise); font-variant-numeric: tabular-nums; }
+.adm-spieler-summe { flex: 0 0 auto; display: flex; gap: 14px; }
+.adm-spieler-summe > div { display: flex; flex-direction: column; align-items: flex-end; }
+.adm-spieler-summe strong { font-size: 1.05rem; font-weight: 900; color: var(--ar-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm-spieler-summe span { font-size: 0.7rem; font-weight: 700; color: var(--ar-leise); }
+.adm-spieler-spiele { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.adm-spieler-spiel {
   appearance: none;
   min-height: 0;
   max-width: 100%;
@@ -6122,17 +6153,17 @@ select.adm-feld { background-color: var(--ar-flaeche); }
   font-weight: 700;
   text-align: left;
 }
-.adm-sitzung-spiel:hover { border-color: rgba(254, 121, 113, 0.7); }
-.adm-sitzung-spiel:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.adm-sitzung-spiel:disabled { cursor: default; opacity: 0.7; }
-.adm-sitzung-spielbild { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: rgba(255, 255, 255, 0.08); }
-.adm-sitzung-spielname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.adm-sitzung-mal { color: var(--ar-leise); font-variant-numeric: tabular-nums; }
-.adm-sitzung-best { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm-spieler-spiel:hover { border-color: rgba(254, 121, 113, 0.7); }
+.adm-spieler-spiel:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.adm-spieler-spiel:disabled { cursor: default; opacity: 0.7; }
+.adm-spieler-spielbild { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: rgba(255, 255, 255, 0.08); }
+.adm-spieler-spielname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-spieler-mal { color: var(--ar-leise); font-variant-numeric: tabular-nums; }
+.adm-spieler-best { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .adm-aktiv-marke { flex: 0 0 auto; padding: 1px 7px; border-radius: 999px; font-size: 0.66rem; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
 .adm-aktiv-marke.ist-rekord { background: var(--ar-gold); color: #2a1d00; }
 .adm-aktiv-marke.ist-bestwert { background: rgba(90, 216, 147, 0.16); color: var(--ar-gruen); }
-.adm-sitzung-auf {
+.adm-spieler-auf {
   appearance: none;
   align-self: flex-start;
   min-height: 0;
@@ -6148,7 +6179,7 @@ select.adm-feld { background-color: var(--ar-flaeche); }
   font-size: 0.78rem;
   font-weight: 800;
 }
-.adm-sitzung-auf::before {
+.adm-spieler-auf::before {
   content: "";
   width: 6px;
   height: 6px;
@@ -6156,10 +6187,10 @@ select.adm-feld { background-color: var(--ar-flaeche); }
   border-bottom: 2px solid currentColor;
   transform: rotate(-45deg);
 }
-.adm-sitzung-auf[aria-expanded="true"]::before { transform: rotate(45deg); }
-.adm-sitzung-auf:hover { color: var(--ar-text); }
-.adm-sitzung-auf:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
-.adm-sitzung-runden { list-style: none; margin: 0; padding: 6px 0 0; border-top: 1px solid var(--ar-linie); display: flex; flex-direction: column; gap: 1px; }
+.adm-spieler-auf[aria-expanded="true"]::before { transform: rotate(45deg); }
+.adm-spieler-auf:hover { color: var(--ar-text); }
+.adm-spieler-auf:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.adm-spieler-runden { list-style: none; margin: 0; padding: 6px 0 0; border-top: 1px solid var(--ar-linie); display: flex; flex-direction: column; gap: 1px; }
 .adm-runde {
   display: grid;
   grid-template-columns: 4.4em minmax(0, 1fr) auto 4.6em;
@@ -6170,6 +6201,8 @@ select.adm-feld { background-color: var(--ar-flaeche); }
   font-size: 0.8rem;
 }
 .adm-runde:nth-child(odd) { background: rgba(255, 255, 255, 0.03); }
+.adm-runden-tag { padding: 8px 6px 3px; font-size: 0.76rem; font-weight: 800; color: var(--ar-text); font-variant-numeric: tabular-nums; }
+.adm-runden-tag:first-child { padding-top: 2px; }
 .adm-runde time { color: var(--ar-leise); font-variant-numeric: tabular-nums; }
 .adm-runde-spiel { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .adm-runde-spielname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
@@ -6269,8 +6302,8 @@ select.adm-feld { background-color: var(--ar-flaeche); }
   .adm-aktiv-oben { grid-template-columns: minmax(0, 1fr); }
   .adm-aktiv-kasten { padding: 10px 11px; }
   .adm-tag-datum { display: none; }
-  .adm-sitzung { padding: 9px 10px; }
-  .adm-sitzung-summe { gap: 10px; }
+  .adm-spieler { padding: 9px 10px; }
+  .adm-spieler-summe { gap: 10px; }
   /* Die Dauer bleibt auch hier stehen – genau sie interessiert. Platz macht der Name. */
   .adm-runde { grid-template-columns: 4em minmax(0, 1fr) auto auto; gap: 7px; padding: 3px 4px; font-size: 0.76rem; }
   .adm-runde .adm-marke { padding: 1px 5px; font-size: 0.6rem; }
