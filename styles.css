@@ -8910,6 +8910,40 @@ body.ar {
 .tn-reiter-knopf:hover { color: #fff; }
 .tn-reiter-knopf:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: -2px; }
 .tn-reiter-knopf.ist-an { background: linear-gradient(145deg, #ffe58a, #f5b416); color: #3d2700; box-shadow: 0 4px 14px rgba(245, 180, 22, 0.3); }
+/* Beim Wochencup über den Reitern: die Wochen – diese und jede davor, die
+   jüngste vorne. Was nicht hinpasst, scrollt seitwärts. */
+.tn-wochen {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.tn-wochen::-webkit-scrollbar { display: none; }
+.tn-woche-knopf {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 86px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ar-leise);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.tn-woche-knopf strong { color: #fff; font-size: 0.86rem; font-weight: 900; line-height: 1.2; }
+.tn-woche-knopf span { font-size: 0.68rem; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+.tn-woche-knopf:hover { border-color: rgba(255, 255, 255, 0.22); }
+.tn-woche-knopf:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: -2px; }
+.tn-woche-knopf.ist-an { border-color: var(--ar-gold); background: rgba(255, 212, 94, 0.12); color: var(--ar-gold); }
+.tn-woche-knopf.ist-an strong { color: var(--ar-gold); }
 /* Der zweite Reiter: die Spiele, je mit ihrer ganzen Rangliste. */
 .tn-spiele { display: flex; flex-direction: column; gap: 12px; }
 .ar-gesamt .tn-spiele + .tn-abende { margin-top: 12px; }
@@ -13609,21 +13643,36 @@ body[data-page="garten"] { overscroll-behavior: none; }
 .wc-punkte { display: inline-flex; gap: 3px; }
 .wc-punkte i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
 .wc-punkte i.ist-da { background: var(--ar-gold); }
-/* Der Sieger der Woche davor – die ganze Woche lang, mit Krone. */
+/* Der Sieger der Woche davor – die ganze Woche lang, mit Krone. Ein Tipp
+   darauf zeigt den Endstand jener Woche (der Pfeil sagt es). */
 .wc-sieger {
+  align-self: flex-start;
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
-  margin: -2px 0 0;
-  overflow: hidden;
+  max-width: 100%;
+  /* Etwas mehr zum Antippen, als zu sehen ist – die Abstände wie ohne. */
+  min-height: 0;
+  margin: -5px 0 -3px;
+  padding: 3px 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
   color: var(--ar-leise);
+  font: inherit;
   font-size: 0.8rem;
   font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s ease;
 }
+.wc-sieger-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wc-sieger strong { color: var(--ar-gold); font-weight: 900; }
+.wc-sieger-mehr { flex: 0 0 auto; display: inline-grid; margin-left: -2px; }
+.wc-sieger-mehr .gk-icon { width: 15px; height: 15px; transform: rotate(-90deg); }
+.wc-sieger:hover { color: #fff; }
+.wc-sieger:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; }
 .wc-sieger[hidden] { display: none; }
 .wc-krone { flex: 0 0 auto; display: inline-grid; width: 16px; height: 16px; color: var(--ar-gold); }
 .wc-krone .gk-icon { width: 100%; height: 100%; }
@@ -13752,11 +13801,35 @@ body[data-page="garten"] { overscroll-behavior: none; }
 @media (orientation: landscape) and (max-height: 520px) {
   .wc-block { gap: 6px; }
   .wc-woche { margin-bottom: 2px; font-size: 0.62rem; }
-  .wc-sieger { display: none; }
+  .wc-sieger { margin: -4px 0 -3px; font-size: 0.72rem; }
+  .wc-sieger .wc-krone { width: 14px; height: 14px; }
   .wc-fortschritt { font-size: 0.66rem; }
   .wc-wertung .tn-wertung { height: 42px; }
   .ar-buehne.mit-oberteil { row-gap: 8px; }
 }
+/* Schmale Handys quer (iPhone SE): Neben dem Bild ist kaum Platz – die Woche
+   ohne ihre Tage, der Fortschritt ohne Punkte, «Wochencup» kleiner. So steht
+   nichts übereinander, und der Sieger hat noch eine Zeile. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 760px) {
+  .wc-tage { display: none; }
+  .wc-punkte { display: none; }
+  .wc-titel { font-size: 1.3rem; }
+}
+/* Und nur 360 bis 380 hoch (iPhone SE, mini, Android quer): ohne «… von …
+   gespielt» – die Kacheln darunter sagen es auch –, damit die Wertung unter
+   dem Sieger ganz bleibt. Unter 370 auch ohne die Woche über «Wochencup»,
+   solange der Sieger dasteht: Er nennt die Woche davor, das Fenster die
+   eigene. */
+@media (orientation: landscape) and (max-height: 380px) {
+  .wc-block { gap: 4px; }
+  .wc-titel { font-size: 1.3rem; }
+  .wc-fortschritt { display: none; }
+  .wc-sieger { margin: -5px 0 -4px; }
+}
+@media (orientation: landscape) and (max-height: 370px) {
+  .wc-block:has(.wc-sieger:not([hidden])) .wc-woche { display: none; }
+}
+.wc-tage { white-space: nowrap; }
 
 /* Unten auf der Startseite: die Turniere (klein, als Pillen) und «Alle …
    Spiele» – da, aber nicht vorne. */

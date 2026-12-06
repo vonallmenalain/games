@@ -1224,6 +1224,8 @@
       wc.liste.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); offen(); } });
       wc.liste.addEventListener("scroll", () => listenRaender(wc.liste), { passive: true });
       window.addEventListener("resize", () => listenRaender(wc.liste));
+      // Der Sieger der Woche davor: Ein Tipp zeigt, wie sie zu Ende ging.
+      wc.sieger.addEventListener("click", () => gesamtZeigen({ zeige: wocheVon(woche.startMs - 12 * STUNDE).id }));
     }
 
     // Der Kopf: links Name und Stand des Turniers, rechts der Name, unter dem
@@ -1885,9 +1887,9 @@
       try { s = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { s = null; }
       if (!s) {
         try {
-          const t = await cloud()?.turnier?.(vor.id);
-          if (!t) return;
-          const { personen } = gesamtwertung(t, await cloud().turnierErgebnisse(vor.id));
+          const a = await wocheLaden(vor.id);
+          if (!a) return;
+          const { personen } = gesamtwertung(a.t, a.eintraege, a.abende);
           const vorne = personen.filter((p) => p.platz === 1 && p.wert > 0);
           if (!vorne.length) return;
           s = { kw: vor.kurz, namen: vorne.map((p) => p.name), wert: vorne[0].wertText };
@@ -1897,7 +1899,15 @@
       if (!Array.isArray(s?.namen) || !s.namen.length) return;
       stand.sieger = new Set(s.namen.map(namensSchluessel));
       const namen = s.namen.length > 2 ? `${s.namen.slice(0, 2).join(", ")} und ${s.namen.length - 2} weitere` : s.namen.join(" und ");
-      wc.sieger.replaceChildren(m.mitIcon("span", "wc-krone", "krone"), el("strong", "", namen), ` ${s.namen.length > 1 ? "gewannen" : "gewann"} ${s.kw} · ${s.wert} Punkte`);
+      const satz = ` ${s.namen.length > 1 ? "gewannen" : "gewann"} ${s.kw} · ${s.wert} Punkte`;
+      wc.sieger.replaceChildren(
+        m.mitIcon("span", "wc-krone", "krone"),
+        el("span", "wc-sieger-text"),
+        m.mitIcon("span", "wc-sieger-mehr", "pfeil"),
+      );
+      wc.sieger.querySelector(".wc-sieger-text").append(el("strong", "", namen), satz);
+      wc.sieger.title = `Endstand ${s.kw}`;
+      wc.sieger.setAttribute("aria-label", `${namen}${satz} – Endstand ansehen`);
       wc.sieger.hidden = false;
       if (stand.t) zeichneBald();
     }
@@ -1994,34 +2004,131 @@
      * Wer gerade spielt, steht in beiden – das Fenster zeichnet sich neu, wenn
      * sich das ändert (zeichneSpielen), und behält dabei den Reiter und
      * welcher Rang aufgeklappt ist.
+     *
+     * Beim Wochencup steht darüber die Leiste der Wochen: diese und jede davor
+     * (vergangeneWochen). Eine Woche davor zeigt ihren Endstand – dieselben
+     * Reiter, dasselbe Podest, nur ohne wer gerade spielt. zeige: die Woche,
+     * mit der das Fenster aufgeht (die Zeile mit dem Sieger der Vorwoche).
      */
     let gesamtZeichnen = null;
-    function gesamtZeigen() {
+    function gesamtZeigen({ zeige = "" } = {}) {
       const inhalt = el("div", "ar-gesamt");
       let erstesMal = true;
       let offen = "";
       let reiter = "gesamt";
+      // Die gewählte Woche davor – leer: die eigene (stand).
+      let gewaehlt = woche && zeige && zeige !== id ? zeige : "";
+      // Die Wochen davor, sobald bekannt, und was von ihnen geladen ist:
+      // { t, eintraege, abende, wertung } – oder «fehlt» (keinen Wochencup)
+      // und «fehler» (nicht zu lesen; beim nächsten Wählen noch einmal).
+      let wochen = null;
+      const geladen = new Map();
       // Wer sich je Spiel anschauen lässt (der ▶), über das Neuzeichnen
-      // hinweg.
+      // hinweg – je Woche, denn jede hat ihre eigene Liste.
       const laeufe = new Map();
-      const ansehen = (spiel, gezeigt) => {
-        if (!laeufe.has(spiel)) laeufe.set(spiel, m.ansehenFuer?.(spiel, gezeigt, () => gesamtZeichnen?.(), { aus: stand.t.id }) || null);
-        return laeufe.get(spiel);
+      const ansehenIn = (t) => (spiel, gezeigt) => {
+        const k = `${t.id}\n${spiel}`;
+        if (!laeufe.has(k)) laeufe.set(k, m.ansehenFuer?.(spiel, gezeigt, () => gesamtZeichnen?.(), { aus: t.id }) || null);
+        return laeufe.get(k);
+      };
+      // Was gezeigt wird: die eigene Woche mit allem, was gerade läuft – oder
+      // eine davor, wie sie zu Ende ging.
+      const quelle = () => {
+        if (!gewaehlt) return stand.t && wertung ? { t: stand.t, wertung, abende: stand.abende, spielen: stand.spielen, eintraege: stand.eintraege } : null;
+        const a = geladen.get(gewaehlt);
+        return a && typeof a === "object" ? a : null;
+      };
+      const kopf = (q) => {
+        const w = wocheAus(gewaehlt);
+        const vorbei = q ? lage(q.t) === "beendet" : Boolean(gewaehlt);
+        return { titel: vorbei ? "Endstand" : "Gesamtwertung", ueber: q?.t.name || (w ? `Wochencup ${w.kurz}` : stand.t?.name || "") };
+      };
+      let dlg = null;
+      const kopfSetzen = (q) => {
+        if (!dlg) return;
+        const { titel: wort, ueber } = kopf(q);
+        dlg.querySelector(".ar-fenster-titel").textContent = wort;
+        const ueberText = dlg.querySelector(".ar-fenster-ueber");
+        if (ueberText) ueberText.textContent = ueber;
+        dlg.setAttribute("aria-label", ueber ? `${ueber}: ${wort}` : wort);
+      };
+      const waehleWoche = (wid) => {
+        if (wid === gewaehlt) return;
+        gewaehlt = wid;
+        offen = "";
+        reiter = "gesamt";
+        erstesMal = true;
+        if (wid && geladen.get(wid) === "fehler") geladen.delete(wid);
+        if (wid && !geladen.has(wid)) {
+          geladen.set(wid, null);
+          wocheLaden(wid).then(
+            (a) => { geladen.set(wid, a ? { ...a, spielen: [], wertung: gesamtwertung(a.t, a.eintraege, a.abende) } : "fehlt"); },
+            () => { geladen.set(wid, "fehler"); },
+          ).then(() => {
+            if (gewaehlt !== wid || gesamtZeichnen !== zeichneFenster) return;
+            erstesMal = true;
+            zeichneFenster();
+          });
+        }
+        zeichneFenster();
+        inhalt.querySelector(`.tn-woche-knopf[data-woche="${CSS.escape(wid || woche.id)}"]`)?.focus({ preventScroll: true });
+        inhalt.closest(".ar-fenster-inhalt")?.scrollTo({ top: 0 });
+      };
+      // Die Leiste der Wochen: die eigene zuerst, dann die davor, die
+      // jüngste zuerst. Erst wenn es eine davor gibt.
+      const wochenLeiste = (gescrollt) => {
+        const ids = [...new Set([woche.id, ...(wochen || []), ...(gewaehlt ? [gewaehlt] : [])])];
+        if (ids.length < 2) return null;
+        const leiste = el("div", "tn-wochen");
+        leiste.setAttribute("role", "group");
+        leiste.setAttribute("aria-label", "Woche");
+        ids.forEach((wid) => {
+          const w = wocheAus(wid);
+          if (!w) return;
+          const an = (wid === woche.id ? "" : wid) === gewaehlt;
+          const knopf = el("button", `tn-woche-knopf${an ? " ist-an" : ""}`);
+          knopf.type = "button";
+          knopf.dataset.woche = wid;
+          knopf.setAttribute("aria-pressed", an ? "true" : "false");
+          const laeuft = wid === woche.id && stand.t && lage(stand.t) !== "beendet";
+          knopf.append(el("strong", "", w.kurz), el("span", "", laeuft ? "läuft" : w.tage));
+          knopf.addEventListener("click", () => waehleWoche(wid === woche.id ? "" : wid));
+          leiste.append(knopf);
+        });
+        if (gescrollt != null) leiste.scrollLeft = gescrollt;
+        return leiste;
       };
       const zeichneFenster = () => {
-        const t = stand.t;
-        const vorbei = lage(t) === "beendet";
-        const verdeckt = t.verdeckt && !vorbei;
-        const { personen, abende } = wertung;
+        const gescrollt = inhalt.querySelector(".tn-wochen")?.scrollLeft;
         inhalt.innerHTML = "";
-        // Beim Öffnen steigt das Podest auf; beim Neuzeichnen steht es.
+        // Beim Öffnen (und in einer anderen Woche) steigt das Podest auf;
+        // beim Neuzeichnen steht es.
         inhalt.classList.toggle("ist-neu", erstesMal);
         erstesMal = false;
+        const leiste = woche ? wochenLeiste(gescrollt) : null;
+        if (leiste) {
+          inhalt.append(leiste);
+          // Die gewählte Woche in Sicht – erst, wenn die Leiste dasteht.
+          const an = leiste.querySelector(".ist-an");
+          if (an && gescrollt == null) requestAnimationFrame(() => an.scrollIntoView({ block: "nearest", inline: "nearest" }));
+        }
+        const q = quelle();
+        kopfSetzen(q);
+        if (!q) {
+          const was = geladen.get(gewaehlt);
+          inhalt.append(el("p", "mini-hinweis", was === "fehlt" ? "In dieser Woche gab es keinen Wochencup."
+            : was === "fehler" ? "Diese Woche ist gerade nicht zu lesen. Versuch es gleich noch einmal." : "Die Wertung wird geladen …"));
+          return;
+        }
+        const { t, spielen, abende: alleAbende } = q;
+        const vorbei = lage(t) === "beendet";
+        const verdeckt = t.verdeckt && !vorbei;
+        const { personen, abende } = q.wertung;
         // Die Reiter – nur, wo es unter «Spiele» etwas zu sehen gibt.
-        const mitReitern = !verdeckt && personen.length > 0 && (!t.nurLive || stand.abende.length > 0);
+        const mitReitern = !verdeckt && personen.length > 0 && (!t.nurLive || alleAbende.length > 0);
         if (mitReitern) {
-          const leiste = el("div", "tn-reiter");
-          leiste.setAttribute("role", "tablist");
+          const reiterLeiste = el("div", "tn-reiter");
+          reiterLeiste.setAttribute("role", "tablist");
           [["gesamt", "Gesamtwertung"], ["spiele", t.nurLive ? "Multiplayer" : "Spiele"]].forEach(([art, wort]) => {
             const knopf = el("button", `tn-reiter-knopf${reiter === art ? " ist-an" : ""}`, wort);
             knopf.type = "button";
@@ -2035,23 +2142,23 @@
               inhalt.querySelector(`.tn-reiter-knopf[data-reiter="${art}"]`)?.focus({ preventScroll: true });
               inhalt.closest(".ar-fenster-inhalt")?.scrollTo({ top: 0 });
             });
-            leiste.append(knopf);
+            reiterLeiste.append(knopf);
           });
-          inhalt.append(leiste);
+          inhalt.append(reiterLeiste);
         }
         if (mitReitern && reiter === "spiele") {
-          inhalt.append(spieleAnsicht(t, wertung.listen, stand.spielen, { ansehen }));
-          if (stand.abende.length) inhalt.append(liveAbende(stand.abende, verdeckt));
+          inhalt.append(spieleAnsicht(t, q.wertung.listen, spielen, { ansehen: ansehenIn(t) }));
+          if (alleAbende.length) inhalt.append(liveAbende(alleAbende, verdeckt));
           return;
         }
         // Beim Wochencup steht dort nur, was die Seite schon zeigt: die Spiele
         // (die Beschreibung ist für die Vorschau eines Links).
         if (t.beschreibung && !istWoche(t)) inhalt.append(el("p", "tn-beschreibung", t.beschreibung));
-        if (verdeckt && stand.spielen.length) inhalt.append(spielenHinweis(stand.spielen, t));
-        inhalt.append(gesamtAnsicht(t, personen, verdeckt, abende, stand.spielen, {
+        if (verdeckt && spielen.length) inhalt.append(spielenHinweis(spielen, t));
+        inhalt.append(gesamtAnsicht(t, personen, verdeckt, abende, spielen, {
           // Wer nicht gerade spielt: seine Kennung aus dem Eintrag, in dem er
           // zuletzt gespielt hat.
-          kennungVon: (name) => stand.eintraege
+          kennungVon: (name) => q.eintraege
             .filter((e) => namensSchluessel(e.name) === namensSchluessel(name) && e.spieler)
             .sort((a, b) => (Number(b.updatedAtMs) || 0) - (Number(a.updatedAtMs) || 0))[0]?.spieler || "",
           offen,
@@ -2064,12 +2171,27 @@
           },
         }));
         // Ohne Reiter (verdeckt) stehen die Multiplayer hier.
-        if (!mitReitern && stand.abende.length) inhalt.append(liveAbende(stand.abende, verdeckt));
+        if (!mitReitern && alleAbende.length) inhalt.append(liveAbende(alleAbende, verdeckt));
       };
-      zeichneFenster();
+      // Mit einer Woche davor: gleich laden, was dort war.
+      if (gewaehlt) {
+        const wid = gewaehlt;
+        gewaehlt = "";
+        waehleWoche(wid);
+      } else {
+        zeichneFenster();
+      }
       gesamtZeichnen = zeichneFenster;
-      const dlg = m.fenster(lage(stand.t) === "beendet" ? "Endstand" : "Gesamtwertung", inhalt, { ueber: stand.t.name, klasse: "ist-gesamt" });
+      const { titel: wort, ueber } = kopf(quelle());
+      dlg = m.fenster(wort, inhalt, { ueber, klasse: "ist-gesamt" });
       dlg.addEventListener("close", () => { if (gesamtZeichnen === zeichneFenster) gesamtZeichnen = null; });
+      // Welche Wochen es davor gab: im Hintergrund, die Leiste kommt dazu.
+      if (woche) {
+        vergangeneWochen(woche).then((liste) => {
+          wochen = liste;
+          if (gesamtZeichnen === zeichneFenster) zeichneFenster();
+        }, () => {});
+      }
     }
 
     // Der Knopf zur Gesamtwertung: der Pokal und die ersten drei – oder,
@@ -2107,7 +2229,7 @@
       const wort = lage(t) === "beendet" ? "Endstand" : "Gesamtwertung";
       knopfWertung.title = wort;
       knopfWertung.setAttribute("aria-label", `${wort}: ${satz}`);
-      knopfWertung.addEventListener("click", gesamtZeigen);
+      knopfWertung.addEventListener("click", () => gesamtZeigen());
       return knopfWertung;
     }
 
@@ -2167,6 +2289,71 @@
     liste.classList.toggle("ist-mehr", unten > 1);
   }
 
+  /*
+   * Eine Woche davor, wie sie zu Ende ging: das Turnier, seine Einträge und
+   * seine Multiplayer – null, wenn es in der Woche keinen Wochencup gab. Je
+   * Seite einmal gelesen: Der Sieger der Vorwoche (siegerLaden) und ihr
+   * Endstand im Fenster (gesamtZeigen) brauchen dasselbe.
+   */
+  const WOCHEN_GELESEN = new Map();
+  function wocheLaden(id) {
+    if (!WOCHEN_GELESEN.has(id)) {
+      const wolke = cloud();
+      const gelesen = Promise.all([
+        wolke.turnier(id),
+        wolke.turnierErgebnisse(id),
+        Promise.resolve(wolke.turnierLive?.(id)).catch(() => []),
+      ]).then(([t, eintraege, abende]) => (t ? {
+        t,
+        eintraege: Array.isArray(eintraege) ? eintraege : [],
+        abende: Array.isArray(abende) ? abende : [],
+      } : null));
+      // Nicht zu lesen: beim nächsten Mal noch einmal fragen.
+      gelesen.catch(() => WOCHEN_GELESEN.delete(id));
+      WOCHEN_GELESEN.set(id, gelesen);
+    }
+    return WOCHEN_GELESEN.get(id);
+  }
+
+  /*
+   * Die Wochen vor einer Woche, in denen es einen Wochencup gab – die
+   * jüngste zuerst. Gefragt wird rückwärts, Woche für Woche, bis zwei
+   * hintereinander fehlen (der Adminbereich legt sie an, eine Lücke ist
+   * selten). Eine Woche, die vorbei ist, kommt nicht mehr dazu und geht nicht
+   * mehr weg: Das Gerät merkt sich, welche es gab und bis wohin es gefragt
+   * hat, und fragt danach nur nach denen, die seither zu Ende gingen.
+   *
+   *   arcade.wochen   { ids: [die Wochen mit Wochencup], bis: die jüngste
+   *                   Woche, bis zu der gefragt ist }
+   */
+  const WOCHEN_KEY = "arcade.wochen";
+  async function vergangeneWochen(woche) {
+    let gemerkt = null;
+    try { gemerkt = JSON.parse(localStorage.getItem(WOCHEN_KEY) || "null"); } catch { gemerkt = null; }
+    const bekannt = (Array.isArray(gemerkt?.ids) ? gemerkt.ids : []).map(wocheAus).filter(Boolean);
+    const bis = wocheAus(gemerkt?.bis);
+    const wolke = cloud();
+    if (!wolke?.turnier) throw new Error("Die Wolke ist nicht bereit.");
+    const neu = [];
+    let gefragtBis = null;
+    let fehlen = 0;
+    // Ohne Gemerktes: bis zwei fehlen. Mit: bis dorthin, wo zuletzt gefragt
+    // wurde – dazwischen fehlt nichts, was nicht gezählt hätte.
+    for (let w = wocheVon(woche.startMs - 12 * STUNDE); bis ? w.startMs > bis.startMs : fehlen < 2; w = wocheVon(w.startMs - 12 * STUNDE)) {
+      if (Date.now() < w.endeMs) continue;
+      const t = await wolke.turnier(w.id);
+      if (t) { neu.push(w); fehlen = 0; } else fehlen += 1;
+      gefragtBis ||= w;
+    }
+    const alle = [...neu, ...bekannt.filter((w) => w.startMs < woche.startMs && !neu.some((n) => n.id === w.id))]
+      .sort((a, b) => b.startMs - a.startMs);
+    const juengste = gefragtBis && (!bis || gefragtBis.startMs > bis.startMs) ? gefragtBis : bis;
+    try {
+      if (juengste) localStorage.setItem(WOCHEN_KEY, JSON.stringify({ ids: [...new Set([...alle, ...bekannt].map((w) => w.id))], bis: juengste.id }));
+    } catch { /* dann fragt es nächstes Mal wieder */ }
+    return alle.map((w) => w.id);
+  }
+
   // Der Kopf des Wochencups, bei der Bühne – hochkant über dem Bild, quer
   // neben ihm: die Woche und «Wochencup», wie lange noch und wie viele
   // Spiele man schon hat, der Sieger der Woche davor, die Wertung und (quer)
@@ -2175,13 +2362,19 @@
     const block = el("div", "wc-block");
     const zeile = el("div", "wc-zeile");
     const ueber = el("h1", "wc-titel");
-    ueber.append(el("small", "wc-woche", `${woche.kurz} · ${woche.tage}`), "Wochencup");
+    // Die Tage fallen weg, wo es eng wird (styles.css, Handy quer).
+    const kw = el("small", "wc-woche", woche.kurz);
+    kw.append(el("span", "wc-tage", ` · ${woche.tage}`));
+    ueber.append(kw, "Wochencup");
     const uhrteil = el("div", "wc-uhr");
     const noch = el("span", "wc-noch");
     const fortschritt = el("span", "wc-fortschritt");
     uhrteil.append(noch, fortschritt);
     zeile.append(ueber, uhrteil);
-    const sieger = el("p", "wc-sieger");
+    // Ein Knopf: Er öffnet den Endstand der Woche davor (turnierSeite).
+    const sieger = el("button", "wc-sieger");
+    sieger.type = "button";
+    sieger.setAttribute("aria-haspopup", "dialog");
     sieger.hidden = true;
     const wertung = el("div", "wc-wertung");
     const liste = el("ol", "wc-liste");
