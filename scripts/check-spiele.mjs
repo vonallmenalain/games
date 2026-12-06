@@ -1862,6 +1862,70 @@ try {
     await seite.keyboard.press("Escape");
     await seite.waitForTimeout(300);
 
+    // Der Sieger der Vorwoche ist ein Knopf: Er öffnet ihren Endstand – mit
+    // denselben Reitern und darüber der Leiste der Wochen (diese, die davor).
+    // Leo: Fischteich 30 (100) + Blätterfluss 50 (100) = 200, Mia 25 (83).
+    // Welche Wochen es gab, merkt sich das Gerät (arcade.wochen).
+    const imFenster = () => seite.evaluate(() => ({
+      titel: document.querySelector(".ar-fenster.ist-gesamt .ar-fenster-titel")?.textContent || "",
+      ueber: document.querySelector(".ar-fenster.ist-gesamt .ar-fenster-ueber")?.textContent || "",
+      wochen: [...document.querySelectorAll(".ar-fenster .tn-woche-knopf")].map((k) => `${k.dataset.woche}${k.classList.contains("ist-an") ? "*" : ""}`),
+      erster: document.querySelector(".ar-fenster .tn-sieger .ist-platz-1 .tn-person-name")?.textContent || "",
+      wert: document.querySelector(".ar-fenster .tn-sieger .ist-platz-1 .tn-person-wert")?.textContent || "",
+      reiter: [...document.querySelectorAll(".ar-fenster .tn-reiter-knopf")].map((k) => k.textContent),
+      gemerkt: JSON.parse(localStorage.getItem("arcade.wochen") || "null"),
+    }));
+    await seite.click(".wc-sieger");
+    await seite.waitForFunction(() => document.querySelector(".ar-fenster.ist-gesamt .tn-sieger") && document.querySelectorAll(".ar-fenster .tn-woche-knopf").length >= 2, null, { timeout: 6000 }).catch(() => {});
+    const endstand = await imFenster();
+    pruefe(endstand.titel === "Endstand" && endstand.ueber === `Wochencup KW ${v.kw}` && endstand.erster === "Leo" && /200/.test(endstand.wert)
+      && JSON.stringify(endstand.reiter) === JSON.stringify(["Gesamtwertung", "Spiele"]),
+      `${wo}: Ein Tipp auf den Sieger zeigt nicht den Endstand der Vorwoche: ${JSON.stringify(endstand)}`);
+    pruefe(JSON.stringify(endstand.wochen) === JSON.stringify([w.id, `${v.id}*`]) && JSON.stringify(endstand.gemerkt) === JSON.stringify({ ids: [v.id], bis: v.id }),
+      `${wo}: Über dem Endstand steht nicht die Leiste der Wochen (diese, die davor – gewählt): ${JSON.stringify(endstand)}`);
+    const fensterOhneRegel = await klassenOhneRegel(seite);
+    pruefe(fensterOhneRegel.length === 0, `${wo}: Klassen ohne Regel im Endstand – ${fensterOhneRegel.join(", ")}`);
+    await seite.click('.ar-fenster .tn-reiter-knopf[data-reiter="spiele"]');
+    await seite.waitForTimeout(300);
+    const spieleVorwoche = await seite.evaluate(() => document.querySelectorAll(".ar-fenster .tn-spiel").length);
+    pruefe(spieleVorwoche === 2, `${wo}: Unter «Spiele» stehen nicht die zwei Spiele der Vorwoche: ${spieleVorwoche}`);
+    // Zur laufenden Woche und zurück.
+    await seite.click(`.ar-fenster .tn-woche-knopf[data-woche="${w.id}"]`);
+    await seite.waitForFunction(() => document.querySelector(".ar-fenster .tn-sieger .ist-platz-1 .tn-person-name")?.textContent === "Mia", null, { timeout: 4000 }).catch(() => {});
+    const diese = await imFenster();
+    pruefe(diese.titel === "Gesamtwertung" && diese.ueber === `Wochencup KW ${w.kw}` && diese.erster === "Mia" && /363/.test(diese.wert)
+      && JSON.stringify(diese.wochen) === JSON.stringify([`${w.id}*`, v.id]),
+      `${wo}: In der Leiste führt die laufende Woche nicht zu ihrer Wertung: ${JSON.stringify(diese)}`);
+    await seite.click(`.ar-fenster .tn-woche-knopf[data-woche="${v.id}"]`);
+    await seite.waitForFunction(() => document.querySelector(".ar-fenster .tn-sieger .ist-platz-1 .tn-person-name")?.textContent === "Leo", null, { timeout: 4000 }).catch(() => {});
+    const zurueck = await imFenster();
+    pruefe(zurueck.titel === "Endstand" && zurueck.erster === "Leo", `${wo}: Zurück in der Vorwoche steht nicht ihr Endstand: ${JSON.stringify(zurueck)}`);
+    await seite.keyboard.press("Escape");
+    await seite.waitForTimeout(300);
+    // Quer auf dem Handy steht der Sieger auch da – und die Wertung darunter
+    // ganz, auch nur 375 und 360 hoch (und unten noch die Turniere).
+    for (const [breit, hoch] of [[844, 390], [812, 375], [740, 360]]) {
+      await seite.setViewportSize({ width: breit, height: hoch });
+      await seite.waitForTimeout(400);
+      const quer = await seite.evaluate(() => {
+        const r = (q) => document.querySelector(q)?.getBoundingClientRect();
+        const sieger = r(".wc-sieger");
+        const block = r(".wc-block");
+        const knopf = r(".wc-wertung .tn-wertung");
+        return {
+          sieger: Boolean(sieger && sieger.height > 0 && getComputedStyle(document.querySelector(".wc-sieger")).display !== "none"),
+          siegerImBlock: Boolean(sieger && block && sieger.top >= block.top && sieger.bottom <= block.bottom + 1),
+          wertungGanz: Boolean(knopf && block && knopf.bottom <= block.bottom + 1),
+          titelFrei: (() => { const t = r(".wc-titel"); const u = r(".wc-uhr"); return Boolean(t && u && t.right <= u.left + 1); })(),
+          blatt: document.documentElement.scrollHeight,
+        };
+      });
+      pruefe(quer.sieger && quer.siegerImBlock && quer.wertungGanz && quer.titelFrei && quer.blatt <= hoch + 1,
+        `${wo}: Quer (${breit}×${hoch}) fehlt der Sieger der Vorwoche, oder etwas wird abgeschnitten: ${JSON.stringify(quer)}`);
+    }
+    await seite.setViewportSize({ width: 420, height: 820 });
+    await seite.waitForTimeout(300);
+
     // «Alle … Spiele»: das Regal gleich über dem Wochencup. Zu – und man ist
     // wieder auf der Startseite, nicht auf /?alle. Ein Spiel der Woche kommt
     // auf die Bühne, jedes andere startet.
