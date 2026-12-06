@@ -202,9 +202,15 @@ async function googleZugang(konto, pem, jetzt) {
 }
 
 // --- Die Zahlen -------------------------------------------------------------
+// Googles eigene Begründung, kurz – sie sagt oft genau, was fehlt.
+async function googleSagt(antwort) {
+  const text = String((await antwort.json().catch(() => ({})))?.error?.message || "").replace(/\s+/g, " ").trim();
+  return text.length > 220 ? `${text.slice(0, 219)}…` : text;
+}
+
 // Ein Messwert über alle Datenbanken und Arten zusammen, in Stücken von
 // periodeS Sekunden: [{ endeMs, wert }].
-async function messung(token, typ, vonMs, bisMs, periodeS) {
+async function messung(token, konto, typ, vonMs, bisMs, periodeS) {
   const punkte = [];
   let seite = "";
   for (let runde = 0; runde < 5; runde += 1) {
@@ -220,13 +226,19 @@ async function messung(token, typ, vonMs, bisMs, periodeS) {
     const antwort = await fetch(`${MONITORING}?${frage}`, { headers: { authorization: `Bearer ${token}` }, signal: signal() });
     if (antwort.status === 403) {
       // Zwei Gründe sehen gleich aus: die API ist aus, oder die Rolle fehlt.
-      const grund = String((await antwort.json().catch(() => ({})))?.error?.message || "");
+      const grund = await googleSagt(antwort);
       if (/SERVICE_DISABLED|has not been used|is disabled/i.test(grund)) {
         throw new Antwort(503, "Die Cloud Monitoring API ist im Projekt ausgeschaltet – in der Google Cloud Console unter «APIs und Dienste» einschalten.", { einrichten: true });
       }
-      throw new Antwort(503, "Das Dienstkonto darf keine Messwerte lesen – fehlt ihm die Rolle «Monitoring-Betrachter»?", { einrichten: true });
+      // Welches Konto, steht dabei: Die Rolle muss genau dieses haben, im
+      // Projekt PROJEKT – in Netlify ist der Wert als Geheimnis nicht mehr
+      // zu sehen.
+      throw new Antwort(503, `Das Dienstkonto ${konto} darf keine Messwerte lesen – fehlt ihm im Projekt ${PROJEKT} die Rolle «Monitoring-Betrachter» (Monitoring Viewer)?${grund ? ` Google sagt: «${grund}»` : ""}`, { einrichten: true });
     }
-    if (!antwort.ok) throw new Antwort(502, `Cloud Monitoring antwortet mit ${antwort.status}.`);
+    if (!antwort.ok) {
+      const grund = await googleSagt(antwort);
+      throw new Antwort(502, `Cloud Monitoring antwortet mit ${antwort.status}${grund ? ` («${grund}»)` : ""}.`);
+    }
     const daten = await antwort.json();
     for (const reihe of daten.timeSeries || []) {
       for (const p of reihe.points || []) {
@@ -267,8 +279,8 @@ export async function nutzungJeTag({ konto, schluessel, jetzt = Date.now() }) {
   const lies = async (art) => {
     for (const typ of MESSWERTE[art]) {
       const [voll, angebrochen] = await Promise.all([
-        volleStunde > vonMs ? messung(token, typ, vonMs, volleStunde, 3600) : [],
-        jetzt > volleStunde ? messung(token, typ, volleStunde, jetzt, angebrochenS) : [],
+        volleStunde > vonMs ? messung(token, konto, typ, vonMs, volleStunde, 3600) : [],
+        jetzt > volleStunde ? messung(token, konto, typ, volleStunde, jetzt, angebrochenS) : [],
       ]);
       if (!voll.length && !angebrochen.length) continue;
       // Eine volle Stunde endet zur vollen Stunde und gehört zum Tag kurz davor.
