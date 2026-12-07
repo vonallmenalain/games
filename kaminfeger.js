@@ -16,7 +16,7 @@
  *
  * Gezählt wird, wie hoch er kommt, in Metern. Schwerer wird es mit der Höhe:
  * Er rutscht schneller, der Rauch steigt schneller, und um den Weg bleibt
- * weniger Luft. Wer haarscharf an einem Hindernis landet, bekommt es gesagt.
+ * weniger Luft.
  *
  * Gebaut wird die Gasse aus dem Zufall (zufall.js): ohne Turnier jedes Mal
  * eine andere, im Turnier für alle im selben Versuch dieselbe. Sie ist immer
@@ -106,7 +106,6 @@
   const WARTE_MIN = 6;
   const WARTE_MAX = 13;
   const MUSS = 10;                 // so lang ist ein Hindernis mindestens
-  const KNAPP = 2.6;               // so nah an einem Hindernis gelandet: «haarscharf»
   const START_Y = 34;
   const TAKT = 1 / 240;
   const STURZ_MS = 1200;
@@ -155,8 +154,6 @@
     punkte: 0,
     hoch: START_Y,          // der höchste Punkt bisher
     spruenge: 0,
-    knappe: 0,
-    reihe: 0,
     // Der Kaminfeger: wo er ist, an welcher Wand (−1 links, 1 rechts), wie
     // lange er noch hält, wie schnell er rutscht, wie lange er schon fliegt.
     kf: { x: -HALB + ARM, y: START_Y, seite: -1, halt: 0, vr: 0, flug: 0, y0: START_Y, x0: -HALB + ARM },
@@ -167,7 +164,6 @@
     hindernisse: { "-1": [], 1: [] },
     sturz: null,
     teile: [],
-    schriften: [],
     zeit: 0,
     camY: 0,
     stoss: 0,
@@ -1918,14 +1914,14 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Zeichnen: Russ, Funken, Schnee, Schrift
+  // Zeichnen: Russ, Funken, Schnee
   // ---------------------------------------------------------------------------
   function zeichneTeile() {
     if (!state.teile.length) return;
     state.teile.forEach((t) => {
       const k = clamp(t.leben / t.max, 0, 1);
       g.globalAlpha = t.art === "russ" ? k * 0.55 : k;
-      g.fillStyle = t.art === "russ" ? "#0a0c22" : t.art === "funke" ? "#ffe9a3" : "#ffb35a";
+      g.fillStyle = t.art === "russ" ? "#0a0c22" : "#ffb35a";
       g.beginPath();
       g.arc(bildX(t.x), bildY(t.y), Math.max(0.6, t.r * view.s * (t.art === "russ" ? 1.6 - 0.6 * k : k)), 0, Math.PI * 2);
       g.fill();
@@ -1951,28 +1947,6 @@
       g.arc(x * W, y * H, r, 0, Math.PI * 2);
     });
     g.fill();
-  }
-
-  function zeichneSchriften() {
-    if (!state.schriften.length) return;
-    const k0 = state.kf;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    state.schriften.forEach((t) => {
-      const k = clamp(t.leben / t.max, 0, 1);
-      const gross = Math.round(clamp(t.gross * view.s * 0.42, 12, 28));
-      g.font = `900 ${gross}px system-ui, sans-serif`;
-      const halb = g.measureText(t.text).width / 2 + 8;
-      const x = clamp(bildX(0), halb, view.cssW - halb);
-      const y = bildY(k0.y) - (24 + (1 - k) * 10) * view.s;
-      g.globalAlpha = Math.min(1, k * 2.4);
-      g.lineWidth = Math.max(3, gross * 0.22);
-      g.strokeStyle = "rgba(6, 8, 30, 0.9)";
-      g.strokeText(t.text, x, y);
-      g.fillStyle = t.farbe;
-      g.fillText(t.text, x, y);
-    });
-    g.globalAlpha = 1;
   }
 
   // Vor dem ersten Tipp: der Bogen, den jeder Sprung nimmt – gepunktet.
@@ -2012,7 +1986,6 @@
     zeichneWolken(farben, true);
     zeichneRauch();
     zeichneSchnee();
-    zeichneSchriften();
   }
 
   // ---------------------------------------------------------------------------
@@ -2032,18 +2005,11 @@
     if (state.teile.length > 140) state.teile.splice(0, state.teile.length - 140);
   }
 
-  function schrift(text, farbe, gross) {
-    state.schriften = [{ text, farbe, gross, leben: 0.8, max: 0.8 }];
-  }
-
   // ---------------------------------------------------------------------------
   // Springen, landen, rutschen, stürzen
   // ---------------------------------------------------------------------------
   function absprung() {
     const k = state.kf;
-    // Im Fluss: noch im Halt weitergesprungen – der Sprung klingt mit jedem
-    // solchen in Folge ein wenig höher.
-    state.reihe = state.schritt === "halt" && state.spruenge > 0 ? state.reihe + 1 : 0;
     state.schritt = "flug";
     state.puffer = false;
     k.flug = 0;
@@ -2051,7 +2017,7 @@
     k.x0 = k.x;
     k.vr = 0;
     state.spruenge += 1;
-    klang()?.ton?.("kaminfeger.sprung", { hoehe: 0.92 + Math.min(8, state.reihe) * 0.035 });
+    klang()?.ton?.("kaminfeger.sprung", { hoehe: 0.92 });
     teile("russ", k.x + k.seite * 2, k.y - 8, 5, 0.8, k.seite);
   }
 
@@ -2081,29 +2047,19 @@
     }
     klang()?.ton?.("kaminfeger.landung");
     teile("russ", k.x + k.seite * 3, k.y - 9, 4, 0.7, -k.seite);
-    // Haarscharf: so nah an einem Hindernis gelandet, dass kaum eine Hand
-    // dazwischen passt.
-    if (state.phase === "spiel" && abstand(k.seite, k.y) < KNAPP) haarscharf();
     // Ein Tipp kurz vor dem Aufsetzen gilt jetzt.
     if (state.puffer && state.phase === "spiel") absprung();
   }
 
-  function haarscharf() {
-    const k = state.kf;
-    state.knappe += 1;
-    klang()?.ton?.("kaminfeger.knapp", { hoehe: 1 + Math.min(6, state.knappe - 1) * 0.04 });
-    schrift("Haarscharf!", "#ffe08a", 40);
-    teile("funke", k.x + k.seite * 2, k.y, 9, 1);
-    if (state.phase === "spiel") kids()?.vibrate?.(10);
-  }
-
   // Was in der Aufzeichnung steht (c): wie er gerade ist (0 am Start, 1 im
   // Halt, 2 im Rutschen, 3 im Flug), an welcher Wand (4: rechts), ab
-  // Dezember 2026 dazu der Sturz (8 × (Platz in STURZ_ART + 1)) und wie oft
-  // es «Haarscharf!» hiess (mal 32). Ältere Läufe haben nur die ersten drei Bits.
+  // Dezember 2026 dazu der Sturz (8 × (Platz in STURZ_ART + 1)). Ältere
+  // Läufe haben nur die ersten drei Bits; Läufe aus der ersten Dezemberwoche
+  // 2026 zählen darüber (mal 32), wie oft es «Haarscharf!» hiess – das liest
+  // das Zuschauen nicht mehr.
   function ortC(wie, warum = "") {
     const k = state.kf;
-    return wie + (k.seite > 0 ? 4 : 0) + 8 * (STURZ_ART.indexOf(warum) + 1) + 32 * state.knappe;
+    return wie + (k.seite > 0 ? 4 : 0) + 8 * (STURZ_ART.indexOf(warum) + 1);
   }
 
   function sturz(warum, nurBild = false) {
@@ -2290,7 +2246,6 @@
       const wie = c & 3;
       const seite = (c & 4) ? 1 : -1;
       const art = STURZ_ART[((c >> 3) & 3) - 1] || "";
-      const knappe = c >> 5;
       const vorher = state.schritt;
       const vorherSeite = k.seite;
       const erst = schau.erst;
@@ -2318,8 +2273,8 @@
       } else {
         // Gelandet ist er, wenn die Wand wechselt – wer gleich weiterspringt,
         // ist im nächsten Bild schon wieder in der Luft. Dann klingt es wie
-        // im Spiel: die Landung und der Sprung, im Fluss jedes Mal höher. Ein
-        // Lauf beginnt mit dem ersten Sprung; live kommt man mitten hinein.
+        // im Spiel: die Landung und der Sprung. Ein Lauf beginnt mit dem
+        // ersten Sprung; live kommt man mitten hinein.
         const gelandet = !erst && seite !== vorherSeite;
         const springt = state.schritt === "flug" && (erst ? !zuschauer.live : vorher !== "flug" || gelandet);
         if (gelandet) {
@@ -2329,17 +2284,10 @@
           teile("russ", k.seite * (HALB - ARM) + k.seite * 3, landeY - 9, 4, 0.7, -k.seite);
         }
         if (springt) {
-          state.reihe = (vorher === "halt" || gelandet) && state.spruenge > 0 ? state.reihe + 1 : 0;
           state.spruenge += 1;
-          klang()?.ton?.("kaminfeger.sprung", { hoehe: 0.92 + Math.min(8, state.reihe) * 0.035 });
+          klang()?.ton?.("kaminfeger.sprung", { hoehe: 0.92 });
           teile("russ", k.x + k.seite * 2, k.y - 8, 5, 0.8, k.seite);
         }
-        // «Haarscharf!» – wie oft, steht in der Aufzeichnung.
-        if (knappe > state.knappe && !erst) {
-          state.knappe = knappe - 1;
-          haarscharf();
-        }
-        state.knappe = Math.max(state.knappe, knappe);
         k.vr = state.schritt === "rutsch" ? rutschBei(k.y) : 0;
         if (k.y > state.hoch) state.hoch = k.y;
         // Der Rauch folgt dem höchsten Punkt, wie im Spiel.
@@ -2395,10 +2343,6 @@
       t.leben -= dt;
       if (t.leben <= 0) state.teile.splice(i, 1);
     }
-    for (let i = state.schriften.length - 1; i >= 0; i -= 1) {
-      state.schriften[i].leben -= dt;
-      if (state.schriften[i].leben <= 0) state.schriften.splice(i, 1);
-    }
 
     rauchImBild();
 
@@ -2453,15 +2397,12 @@
     state.punkte = 0;
     state.hoch = START_Y;
     state.spruenge = 0;
-    state.knappe = 0;
-    state.reihe = 0;
     state.kf = { x: -HALB + ARM, y: START_Y, seite: -1, halt: 0, vr: 0, flug: 0, y0: START_Y, x0: -HALB + ARM };
     state.puffer = false;
     state.rauch = START_Y - RAUM - 30;
     state.rauchBild = state.rauch;
     state.sturz = null;
     state.teile = [];
-    state.schriften = [];
     state.zeit = 0;
     state.stoss = 0;
     state.stauch = 0;
@@ -2517,7 +2458,7 @@
     shell.showResult({
       label: "Deine Meter",
       points: punkte,
-      detail: `${warum ? `${warum} · ` : ""}${spruenge} · ${state.knappe} haarscharf`,
+      detail: `${warum ? `${warum} · ` : ""}${spruenge}`,
       geist,
     });
     zaehleHoch(punkte);

@@ -14,8 +14,7 @@
  * Gezählt werden die Hämmer, unter denen sie durch ist. Schwerer wird es mit
  * der Strecke: Die Hämmer bleiben kürzer offen, sie stehen enger, zu zweit
  * und zu dritt nebeneinander mit versetztem Takt, und der Dampf wird
- * schneller. «Perfekt» ist, wer im ersten Moment hineinläuft, in dem der
- * Hammer offen ist; «haarscharf», wer im letzten hinaus ist.
+ * schneller.
  *
  * Der Takt jedes Hammers hängt allein an der Spielzeit seit dem Start (uhr):
  * nicht an der Bildrate, nicht am Zufall während der Runde. Vor dem Start
@@ -112,8 +111,6 @@
   const DAMPF_START = 118;         // so weit hinter ihr beginnt er
   const VORSPRUNG = 1.2;           // um so viel ist der geplante Weg schneller als der Dampf
   const WARTE_MAX = 0.85;          // länger wartet der geplante Weg nie
-  const PERFEKT = 0.075;           // so kurz nach dem Öffnen hinein: «perfekt»
-  const KNAPP = 0.06;              // so kurz vor dem Schlag hinaus: «haarscharf»
   const ANLAUF = 0.4;              // so lange braucht das Werk, bis es im Takt ist
   const TAKT = 1 / 240;
   const ENDE_MS = 1150;
@@ -162,8 +159,6 @@
     phase: "bereit",
     schritt: "lauf",
     punkte: 0,
-    perfekte: 0,
-    knappe: 0,
     uhr: 0,                 // die Spielzeit seit dem Start – an ihr hängen die Hämmer
     halten: false,
     maus: { x: START_X, lief: 0, schritt: 0, stauch: 0 },
@@ -173,7 +168,6 @@
     naechster: 0,           // der erste Hammer, unter dem sie noch nicht durch ist
     aus: null,
     teile: [],
-    schriften: [],
     zeit: 0,                // die Zeit des Bildes (Feuer, Rad, Staub)
     rad: 0,                 // wie weit sich Wasserrad und Welle gedreht haben
     camX: 0,
@@ -325,7 +319,7 @@
       const rein = s + (x - ZONE - p) / TEMPO;
       state.haemmer.push({
         x, T, offen, off: rein - e - z[7] * spiel, r1, r2, warnt: Math.min(ZITTERN, offen - r2 - F0),
-        nr: n + i, einheit: plan.length, schlaege: null, drin: false, frueh: false, zuBeiEintritt: false, glut: 0,
+        nr: n + i, einheit: plan.length, schlaege: null, drin: false, zuBeiEintritt: false, glut: 0,
       });
     }
     plan.push({ p, s, an, w, e, spiel, zahl, erster: n, letzter: x0 + (zahl - 1) * weite });
@@ -1268,7 +1262,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Zeichnen: Dampf, Funken, Schrift
+  // Zeichnen: Dampf und Funken
   // ---------------------------------------------------------------------------
   function zeichneDampf() {
     const s = view.s;
@@ -1345,27 +1339,6 @@
     g.globalAlpha = 1;
   }
 
-  function zeichneSchriften() {
-    if (!state.schriften.length) return;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    state.schriften.forEach((t) => {
-      const k = clamp(t.leben / t.max, 0, 1);
-      const gross = Math.round(clamp(t.gross * view.s * 0.5, 13, 28));
-      g.font = `900 ${gross}px system-ui, sans-serif`;
-      const halb = g.measureText(t.text).width / 2 + 8;
-      const x = clamp(bildX(state.maus.x), halb, view.cssW - halb);
-      const y = view.bodenY - (30 + (1 - k) * 12) * view.s;
-      g.globalAlpha = Math.min(1, k * 2.4);
-      g.lineWidth = Math.max(3, gross * 0.22);
-      g.strokeStyle = "rgba(10, 8, 26, 0.9)";
-      g.strokeText(t.text, x, y);
-      g.fillStyle = t.farbe;
-      g.fillText(t.text, x, y);
-    });
-    g.globalAlpha = 1;
-  }
-
   function zeichnen() {
     if (!g || !wandBild) return;
     // Beim Schlag bebt das Bild – ein, zwei Punkte, kurz.
@@ -1385,7 +1358,6 @@
     zeichneTeile();
     zeichneGlut();
     zeichneDampf();
-    zeichneSchriften();
   }
 
   // ---------------------------------------------------------------------------
@@ -1417,15 +1389,11 @@
     }
   }
 
-  function schrift(text, farbe, gross) {
-    state.schriften = [{ text, farbe, gross, leben: 0.75, max: 0.75 }];
-  }
-
   // ---------------------------------------------------------------------------
   // Laufen, durchkommen, getroffen werden
   // ---------------------------------------------------------------------------
   // Durch – im Spiel mit dem Punkt, beim Zuschauen (zuschauenTakt) nur mit
-  // Klang und Schrift: Die Punkte stehen dort in der Aufzeichnung.
+  // dem Klang: Die Punkte stehen dort in der Aufzeichnung.
   function durch(h) {
     state.naechster = h.nr + 1;
     const spiel = state.phase === "spiel";
@@ -1434,20 +1402,7 @@
       state.punkte += 1;
       shell.setCount(state.punkte);
     }
-    const rest = h.offen - phaseBei(h, state.uhr);
-    if (h.frueh) {
-      state.perfekte += 1;
-      klang()?.ton?.("stampfwerk.perfekt", { hoehe: 1 + Math.min(8, state.perfekte - 1) * 0.035 });
-      schrift("Perfekt!", "#ffe08a", 44);
-      if (spiel) kids()?.vibrate?.(10);
-    } else if (rest < KNAPP) {
-      state.knappe += 1;
-      klang()?.ton?.("stampfwerk.perfekt", { hoehe: 0.8 });
-      schrift("Haarscharf!", "#ff9d6a", 44);
-      if (spiel) kids()?.vibrate?.(10);
-    } else {
-      klang()?.ton?.("stampfwerk.durch", { laut: 0.6 });
-    }
+    klang()?.ton?.("stampfwerk.durch", { laut: 0.6 });
   }
 
   function treffer(warum, h = null, nurBild = false) {
@@ -1519,7 +1474,6 @@
         if (!hm.drin) {
           hm.drin = true;
           hm.zuBeiEintritt = !offen;
-          hm.frueh = offen && phaseBei(hm, state.uhr) < PERFEKT;
         }
         if (!offen) {
           treffer(hm.zuBeiEintritt ? "gelaufen" : "getroffen", hm);
@@ -1605,7 +1559,6 @@
           const offen = offenBei(hm, state.uhr);
           hm.drin = true;
           hm.zuBeiEintritt = !offen;
-          hm.frueh = offen && phaseBei(hm, state.uhr) < PERFEKT;
         }
       }
     }
@@ -1762,10 +1715,6 @@
       t.leben -= dt;
       if (t.leben <= 0) state.teile.splice(i, 1);
     }
-    for (let i = state.schriften.length - 1; i >= 0; i -= 1) {
-      state.schriften[i].leben -= dt;
-      if (state.schriften[i].leben <= 0) state.schriften.splice(i, 1);
-    }
 
     // Die Kamera folgt ihr weich – ist sie getroffen, bleibt sie stehen.
     if (state.schritt !== "aus") {
@@ -1814,8 +1763,6 @@
     state.phase = "bereit";
     state.schritt = "lauf";
     state.punkte = 0;
-    state.perfekte = 0;
-    state.knappe = 0;
     state.uhr = 0;
     state.halten = false;
     state.maus = { x: START_X, lief: 0, schritt: 0, stauch: 0 };
@@ -1823,7 +1770,6 @@
     state.naechster = 0;
     state.aus = null;
     state.teile = [];
-    state.schriften = [];
     state.zeit = 0;
     state.rad = 0;
     state.stoss = 0;
@@ -1880,7 +1826,7 @@
     shell.showResult({
       label: "Deine Hämmer",
       points: punkte,
-      detail: `${warum ? `${warum} · ` : ""}${state.perfekte} perfekt · ${state.knappe} haarscharf`,
+      detail: warum,
       geist,
     });
     zaehleHoch(punkte);
@@ -1946,7 +1892,7 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappStampfwerk = {
-    TEMPO, ZONE, QUER, STAND, START_X, MAUS_H, PERFEKT, KNAPP, F0, state, view,
+    TEMPO, ZONE, QUER, STAND, START_X, MAUS_H, F0, state, view,
     takt, druecken, loslassen, losGehts, physik, planBis, kursText, phaseBei, offenBei, hoeheBei, luftBei, spielBei, dampfBei, raumBei,
   };
 })();

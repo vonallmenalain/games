@@ -149,7 +149,6 @@
   const DY = 10;                   // alle zehn Zentimeter ein Punkt des Wegs
   const RAND0 = 470;               // so weit reicht der Hang von der Mitte – dahinter der Wald
   const RAND_WOG = 70;             // so weit wogt der Waldrand
-  const KNAPP = 12;                // haarscharf: weniger Platz als das
   // So weit sieht man: seitlich um den Ball, voraus und mindestens zurück.
   // Auf jedem Gerät gleich weit voraus.
   const SEITE = 300;
@@ -376,9 +375,6 @@
     platt: 0,                // so viel plattgewalzt
     spruenge: 0,
     gelandet: 0,             // davon gerade gelandet
-    knappe: 0,               // so oft haarscharf vorbei
-    serie: 0,
-    serieZeit: -9,
     erstes: {},              // was schon einmal angesagt wurde
     // Der Weg: alle DY cm ein Punkt – wo er quer liegt, die Luft, wann der
     // Plan dort ist, wie schnell der Hang dort trägt, zu welchem Abschnitt.
@@ -665,7 +661,7 @@
   // Ein Hindernis der Art art an (x, y) – mit seinen Formen. v: eine Zahl
   // aus dem Zufall für Grösse und Gestalt.
   function hindernisBauen(art, x, y, v, v2, gross = 1) {
-    const o = { art, x, y, v, v2, prims: [], minD: Infinity, gezaehlt: false, hart: HART[art] || 0, platt: false };
+    const o = { art, x, y, v, v2, prims: [], hart: HART[art] || 0, platt: false };
     if (art === "tanne") {
       o.rv = (55 + 50 * v) * gross;
       o.prims.push(kreis(x, y, o.rv * 0.8));
@@ -984,7 +980,7 @@
     const bach = { y0, y1, xc, iw: 0, bruecke: false, welle: nz() * TAU, laenge: breit };
     state.baeche.push(bach);
     const WEIT = 2400;
-    const o = { art: "bach", x: xc, y: (y0 + y1) / 2, v: 0, v2: 0, prims: [], minD: Infinity, gezaehlt: false, bach, hart: 0 };
+    const o = { art: "bach", x: xc, y: (y0 + y1) / 2, v: 0, v2: 0, prims: [], bach, hart: 0 };
     o.prims.push(poly([[xc - WEIT, y0], [xc + WEIT, y0], [xc + WEIT, y1], [xc - WEIT, y1]]));
     o.x0 = xc - WEIT; o.x1 = xc + WEIT; o.y0 = y0; o.y1 = y1;
     o.rv = 0;
@@ -1008,7 +1004,7 @@
     const bach = { y0, y1, xc, iw, bruecke: true, welle: nz() * TAU, laenge: breit };
     state.baeche.push(bach);
     const WEIT = 2400;
-    const o = { art: "bach", x: xc, y: yc, v: 0, v2: 0, prims: [], minD: Infinity, gezaehlt: false, bach, hart: 0 };
+    const o = { art: "bach", x: xc, y: yc, v: 0, v2: 0, prims: [], bach, hart: 0 };
     o.prims.push(poly([[xc - WEIT, y0], [xc - iw - 9, y0], [xc - iw - 9, y1], [xc - WEIT, y1]]));
     o.prims.push(poly([[xc + iw + 9, y0], [xc + WEIT, y0], [xc + WEIT, y1], [xc + iw + 9, y1]]));
     o.prims.push(stab(xc - iw - 5, y0 - 26, xc - iw - 5, y1 + 26, 5));
@@ -1037,7 +1033,7 @@
     const pfeiler = 20;
     const dicke = 26;
     const WEIT = 2400;
-    const o = { art: "tor", x: xc, y: yT, v: nz(), v2: 0, prims: [], minD: Infinity, gezaehlt: false, hart: 0, stufe: N, iw, rMax, pfeiler, dicke };
+    const o = { art: "tor", x: xc, y: yT, v: nz(), v2: 0, prims: [], hart: 0, stufe: N, iw, rMax, pfeiler, dicke };
     o.prims.push(poly([[xc - WEIT, yT - dicke / 2], [xc - iw - pfeiler, yT - dicke / 2], [xc - iw - pfeiler, yT + dicke / 2], [xc - WEIT, yT + dicke / 2]]));
     o.prims.push(poly([[xc + iw + pfeiler, yT - dicke / 2], [xc + WEIT, yT - dicke / 2], [xc + WEIT, yT + dicke / 2], [xc + iw + pfeiler, yT + dicke / 2]]));
     o.prims.push(kreis(xc - iw - pfeiler / 2, yT, pfeiler * 0.9));
@@ -1174,9 +1170,8 @@
   // Trifft ein Ball mit Halbmesser r an (x, y) zur Zeit t etwas? Dann was.
   // Was er plattwalzen kann (seine Stufe reicht), kommt als { platt: o }
   // zurück. Durch einen Bogen passt, wer klein genug ist. In der Luft (luft)
-  // trifft er nur den Waldrand und die Lawine. Nebenher merkt sich jedes
-  // Hindernis, wie knapp er an ihm vorbeikam.
-  function trifft(x, y, t, r, merken = false, luft = false) {
+  // trifft er nur den Waldrand und die Lawine.
+  function trifft(x, y, t, r, luft = false) {
     if (x - r < randBei(y, -1) || x + r > randBei(y, 1)) return { art: "wald" };
     if (y - r * 0.3 < lawineY(t)) return { art: "lawine" };
     if (luft) return null;
@@ -1197,7 +1192,6 @@
           if (o.hart && stufe >= o.hart) return { art: "platt", platt: o };
           return { art: p.gelaender ? "gelaender" : p.maxR !== undefined ? "bogen" : o.art, o };
         }
-        if (merken && d < o.minD && !(o.hart && stufe >= o.hart)) o.minD = d;
       }
     }
     return null;
@@ -1221,27 +1215,6 @@
       return z.art;
     }
     return null;
-  }
-
-  // Ist er an etwas haarscharf vorbei? Gezählt wird, sobald es hinter ihm
-  // liegt.
-  function knappPruefen() {
-    const b = state.ball;
-    const L = state.hind;
-    for (let i = state.hindAb; i < L.length; i += 1) {
-      const o = L[i];
-      if (o.y0 > b.y) break;
-      if (o.gezaehlt || o.y1 + b.r > b.y) continue;
-      o.gezaehlt = true;
-      if (o.minD < KNAPP && !o.platt) {
-        state.knappe += 1;
-        state.serie = state.t - state.serieZeit < 3 ? state.serie + 1 : 1;
-        state.serieZeit = state.t;
-        schrift(state.serie > 1 ? `Haarscharf ×${state.serie}` : "Haarscharf!", "#fff4c8", 24, 1.1);
-        klang()?.ton?.("schneeball.knapp", { laut: 0.55, hoehe: 1 + 0.08 * Math.min(6, state.serie) });
-        kids()?.vibrate?.(6);
-      }
-    }
   }
 
   // ---------------------------------------------------------------------------
@@ -3342,10 +3315,10 @@
         state.punkte = punkte;
         shell.setCount(punkte);
       }
-      let o = trifft(b.x, b.y, state.t, b.r, true, Boolean(b.luft));
+      let o = trifft(b.x, b.y, state.t, b.r, Boolean(b.luft));
       while (o && o.platt) {
         plattWalzen(o.platt);
-        o = trifft(b.x, b.y, state.t, b.r, true, Boolean(b.luft));
+        o = trifft(b.x, b.y, state.t, b.r, Boolean(b.luft));
       }
       if (o) { zerfallen(o); return; }
     }
@@ -3553,7 +3526,7 @@
         }
         if (b.luft) b.luft.t = Math.min(b.luft.dauer * 0.98, b.luft.t + dt);
         stufePruefen();
-        const o = trifft(b.x, b.y, state.t, b.r, true, Boolean(b.luft));
+        const o = trifft(b.x, b.y, state.t, b.r, Boolean(b.luft));
         if (o?.platt) plattWalzen(o.platt, true);
       }
       if (punkte !== state.punkte) {
@@ -3651,12 +3624,10 @@
     if (state.phase === "zuschauen") {
       zuschauenTakt(dt);
       abschnittPruefen();
-      knappPruefen();
     } else if (state.phase === "spiel" && state.schritt !== "zerfallen") {
       if (strecke > 0) physik(strecke);
       if (state.schritt !== "zerfallen") {
         abschnittPruefen();
-        knappPruefen();
         zonenAnsagen();
       }
       klangStellen();
@@ -3779,9 +3750,6 @@
     state.platt = 0;
     state.spruenge = 0;
     state.gelandet = 0;
-    state.knappe = 0;
-    state.serie = 0;
-    state.serieZeit = -9;
     state.erstes = {};
     state.zerfallen = null;
     state.teile = [];
@@ -3865,7 +3833,6 @@
     const mehr = [`${Math.floor(state.weiteste / METER)} m`, `bis ×${state.stufeMax}`];
     if (state.spruenge) mehr.push(`${state.spruenge} ${state.spruenge === 1 ? "Sprung" : "Sprünge"}`);
     if (state.platt) mehr.push(`${state.platt} platt`);
-    if (state.knappe) mehr.push(`${state.knappe}× haarscharf`);
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
@@ -3938,7 +3905,7 @@
   window.addEventListener("pagehide", () => { clearStep(); stopLoop(); klangAus(); });
   // Für die Prüfskripte und die Vorführung.
   window.LernappSchneeball = {
-    METER, R0, R_MIN, R_MAX, STUFEN, HAUFEN_R, SCHMELZ, OMEGA0, PHI_MAX, TAU_RUECK, TAU_V, NAT, DREH_BREMS, STEIL, DY, KNAPP, SEITE, VORNE, HINTEN, TAKT, FASSUNG, STIMMUNGEN, state, view,
+    METER, R0, R_MIN, R_MAX, STUFEN, HAUFEN_R, SCHMELZ, OMEGA0, PHI_MAX, TAU_RUECK, TAU_V, NAT, DREH_BREMS, STEIL, DY, SEITE, VORNE, HINTEN, TAKT, FASSUNG, STIMMUNGEN, state, view,
     takt, lenke, losGehts, physik, planBis, kursText, trifft, zoneBei, wegX, wegWert, vNatBei, vPlanBei, randBei, abschnittBei, hindernisBauen, hindernisEinreihen,
     vRef, sRef, tRef, luftBei, rRef, stufeBei, stufeBis, omegaBei, tempoFaktor, luftDauer, lawineY, pilot, stimmungBei, zeichnen, bildX, bildY, inC, ausC,
     // Eine feste Saat für die Prüfung (null: wieder frisch).
