@@ -96,7 +96,6 @@
   const TREFF_L = HALB_L + HINDERNIS_R;
   const STERN_X = 22;              // so nah muss die Mitte des Bobs am Stern sein
   const STERN_L = 22;
-  const KNAPP_X = 26;              // so nah an einem Hindernis vorbei ist «knapp»
 
   // Tempo und Schwere hängen an der Strecke, nicht an der Uhr: Wer gleich weit
   // kommt, war gleich schnell. Nach einer halben Minute ist es schwer, nach
@@ -417,7 +416,7 @@
     const p = state.plan;
     const d = {
       id: p.dinge, y, bahn, spur, art, zeile,
-      zustand: "offen", minDx: 99, wackel: 0, ph: hash01(p.dinge * 1.37 + 0.2) * TAU,
+      zustand: "offen", wackel: 0, ph: hash01(p.dinge * 1.37 + 0.2) * TAU,
     };
     p.dinge += 1;
     state.dinge.push(d);
@@ -499,7 +498,7 @@
         if (dx < TREFF_X) {
           if (zuschauend()) d.zustand = "durch";
           else { fehler(d); return; }
-        } else d.minDx = Math.min(d.minDx, dx);
+        }
       } else if (ab <= -TREFF_L) vorbei(d);
     }
     while (state.erstes < dinge.length && dinge[state.erstes].zustand !== "offen") state.erstes += 1;
@@ -527,10 +526,6 @@
 
   function vorbei(d) {
     d.zustand = "vorbei";
-    if (d.minDx < KNAPP_X) {
-      const sl = state.schlitten[d.bahn];
-      schrift("knapp!", bx(schlittenX(sl)), view.sy - 34, "#ffffff", 0.75, 0.6);
-    }
     erledigt(d);
   }
 
