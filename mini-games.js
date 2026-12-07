@@ -276,16 +276,19 @@
     // Der Steinbock: a quer, b voraus, c die Richtung.
     ridgeRun: { fassung: "t3" },
     // Der Kaminfeger: a quer (in Zehnteln), b die Höhe, c Haltung und Wand, ab Dezember 2026 darüber
-    // der Sturz (mal 8) und wie oft es «Haarscharf!» hiess (mal 32) – kaminfeger.js, ortC.
+    // der Sturz (mal 8) – kaminfeger.js, ortC. Läufe aus der ersten Dezemberwoche 2026 zählen darüber
+    // noch, wie oft es «Haarscharf!» hiess (mal 32); das Zuschauen überliest es.
     chimneySweep: { fassung: "t1" },
     // Der Dachläufer: a voraus, b die Höhe, c die Haltung, ab Dezember 2026 darüber der Sturz (mal 4)
-    // und wie oft es «Kante!» oder «Knapp!» hiess (mal 16) – dachlaeufer.js, ortC.
+    // – dachlaeufer.js, ortC. Läufe aus der ersten Dezemberwoche 2026 zählen darüber noch, wie oft es
+    // «Kante!» oder «Knapp!» hiess (mal 16); das Zuschauen überliest es.
     roofRun: { fassung: "t2" },
     // Die Maus: a die Strecke (in Dritteln), b die Spielzeit (in 250steln), c ob sie läuft, ab Dezember
     // 2026 darüber der Treffer (mal 2, Platz in TREFFER_ART + 1).
     stampMill: { fassung: "t2" },
     // Die Biene: a der Winkel auf der Bahn (in Zweihundertsteln), b die Spielzeit (in Hundertsteln), c die
-    // Richtung, ab Dezember 2026 darüber der Sturz (mal 2) und «Haarscharf!» (mal 8) – bienenflug.js, ortC.
+    // Richtung, ab Dezember 2026 darüber der Sturz (mal 2) – bienenflug.js, ortC. Läufe aus der ersten
+    // Dezemberwoche 2026 zählen darüber noch «Haarscharf!» (mal 8); das Zuschauen überliest es.
     beeFlight: { fassung: "t1" },
     // Der Rover: a der Weg, b die Höhe (in Zehnteln), c ob er fliegt (das unterste Bit) und wie viele Befehle
     // gefunkt sind, ab Dezember 2026 darüber, wie viele verpufft sind – marsrover.js, ortC.
@@ -315,14 +318,15 @@
     // Fassung t2: Seit «Bündig» einen Punkt extra gibt, zählen die Punkte anders.
     liftBoy: { fassung: "t2" },
     // Der Glöckner: a quer, b die Höhe der Hände (beide in Zehnteln), c ob er gerade fliegt (das
-    // unterste Bit), woran er gestürzt ist (mal 2, Platz in STURZ_ART + 1) und wie oft er perfekt
-    // gegriffen hat (mal 16) – glockenturm.js, ortC. Die Glocken schwingen beim Zuschauen zur Zeit
-    // der Aufzeichnung.
+    // unterste Bit) und woran er gestürzt ist (mal 2, Platz in STURZ_ART + 1) – glockenturm.js, ortC.
+    // Läufe bis Anfang Dezember 2026 zählen darüber noch, wie oft er perfekt gegriffen hat (mal 16);
+    // das Zuschauen überliest es. Die Glocken schwingen beim Zuschauen zur Zeit der Aufzeichnung.
     // Fassung t2: Seit dem Gleichtakt im Einstieg (30. November 2026) ist es ein anderer Turm.
     bellTower: { fassung: "t2" },
     // Der Kugelfisch: a die Strecke (Einheiten), b die Höhe (Zehntel), c wie aufgeblasen (die
-    // untersten vier Bits, 0 bis 15), woran er gestürzt ist (mal 16, Platz in STURZ_ART + 1) und
-    // die Zahl der «Stachelschreck» (mal 128) und «Haarscharf» (mal 32768) – kugelfisch.js, ortC.
+    // untersten vier Bits, 0 bis 15) und woran er gestürzt ist (mal 16, Platz in STURZ_ART + 1) –
+    // kugelfisch.js, ortC. Läufe bis Anfang Dezember 2026 zählen darüber noch «Stachelschreck» (mal 128)
+    // und «Haarscharf» (mal 32768); das Zuschauen überliest es.
     // Die Zeit beim Zuschauen folgt der Strecke: Räuber beissen, wo sie damals bissen.
     // Fassung t2: Seit dem leichteren Einstieg (30. November 2026) ist es ein anderes Riff.
     // Fassung t3: Seit Dezember 2026 steht jeder Riffblock (kugelfisch.js, blockHoehe).

@@ -12489,7 +12489,7 @@ try {
           vorher = st.schritt;
           K.takt(1 / 240);
         }
-        return { schritt: st.schritt, warum: st.sturz?.warum || "", punkte: st.punkte, spruenge: st.spruenge, knappe: st.knappe, enge: Math.round(enge * 100) / 100 };
+        return { schritt: st.schritt, warum: st.sturz?.warum || "", punkte: st.punkte, spruenge: st.spruenge, enge: Math.round(enge * 100) / 100 };
       };
 
       // 1. Genau nach dem Weg, vier Gassen: kein Sturz, und nie näher an
@@ -12534,7 +12534,7 @@ try {
         fenster: [0, 100, 250].map((m) => Math.round((K.luftBei(y(m)) / K.rutschBei(y(m))) * 1000)),
       };
     });
-    pruefe(befund.genau.every((r) => r.schritt !== "sturz" && r.punkte >= 400 && r.enge >= befund.luftMin - 0.35 && r.knappe === 0),
+    pruefe(befund.genau.every((r) => r.schritt !== "sturz" && r.punkte >= 400 && r.enge >= befund.luftMin - 0.35),
       `Kaminfeger: Der Autopilot kommt nicht durch jede Gasse, oder der Weg führt zu nah an einem Hindernis vorbei – ${JSON.stringify(befund.genau)}`);
     pruefe(befund.arten.length >= 9 && befund.gewartet / befund.besuche > 0.3 && befund.gewartet / befund.besuche < 0.7,
       `Kaminfeger: In den Gassen hängen zu wenige Arten von Hindernissen, oder es muss zu selten (zu oft) gewartet werden: ${JSON.stringify({ arten: befund.arten, gewartet: befund.gewartet, besuche: befund.besuche })}`);
@@ -12552,7 +12552,7 @@ try {
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappKaminfeger.tippen(performance.now()); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappKaminfeger.state.schritt, phase: window.LernappKaminfeger.state.phase }));
-    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /1 Sprung · 0 haarscharf/.test(ende.text),
+    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /1 Sprung$/.test(ende.text),
       `Kaminfeger: Nach dem Sturz steht keine Tafel mit Metern und Sprüngen da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
@@ -12658,12 +12658,11 @@ try {
           K.takt(1 / 240);
         }
         K.loslassen();
-        return { schritt: st.schritt, warum: st.sturz?.warum || "", punkte: st.punkte, spruenge: st.spruenge, perfekte: st.perfekte, dach: st.lf.dach };
+        return { schritt: st.schritt, warum: st.sturz?.warum || "", punkte: st.punkte, spruenge: st.spruenge, dach: st.lf.dach };
       };
       const weg = (r) => r.e * K.tempoBei(r.t);
 
-      // 1. Genau nach dem Weg, vier Strecken: kein Sturz – und nie an der
-      //    Kante abgesprungen oder gelandet (der Weg hält Abstand).
+      // 1. Genau nach dem Weg, vier Strecken: kein Sturz.
       const genau = [];
       let daecher = 0;
       let enge = 0;
@@ -12733,9 +12732,9 @@ try {
       });
       const zuLang = lauf(1000, (r) => r.t, (r) => (r.nr === langNr ? K.HALT_MAX : r.halt));
 
-      // 6. Auf dem letzten Stück vor der Kante abgesprungen: «Kante!» – jedes
-      //    Mal, und er kommt trotzdem an (gehalten wird, was es von dort
-      //    aus bis zur geplanten Landung braucht).
+      // 6. Auf dem letzten Stück vor der Kante abgesprungen: Er kommt
+      //    trotzdem an (gehalten wird, was es von dort aus bis zur geplanten
+      //    Landung braucht).
       neu();
       const kante = lauf(250, (r) => r.x1 - 4, (r) => { const b = st.daecher[r.nr + 1]; return K.haltFuer(st.lf.x, r.top, b.l, b.top); });
 
@@ -12791,8 +12790,8 @@ try {
         flug: [K.HALT_MIN, K.HALT_MAX].map((h) => Math.round((K.lande(0, 0, h, 0) / K.tempoBei(0)) * 100) / 100),
       };
     });
-    pruefe(befund.genau.every((r) => r.schritt !== "sturz" && r.punkte >= 600 && r.perfekte === 0),
-      `Dachläufer: Der Autopilot kommt nicht über jede Strecke, oder der Weg führt über die Kante – ${JSON.stringify(befund.genau)}`);
+    pruefe(befund.genau.every((r) => r.schritt !== "sturz" && r.punkte >= 600),
+      `Dachläufer: Der Autopilot kommt nicht über jede Strecke – ${JSON.stringify(befund.genau)}`);
     pruefe(befund.durchA.boden === false && befund.durchA.stauch === 0 && Math.abs(befund.durchA.vorher - 0.08) < 0.005 && Math.abs(befund.durchA.halt - 0.18) < 0.005
       && befund.durchB.boden === false && befund.durchB.stauch === 0 && Math.abs(befund.durchB.halt - 0.08) < 0.005,
       `Dachläufer: Ein Druck kurz vor dem Aufsetzen federt nicht ohne Landung ab, oder die Zeit am Finger davor zählt nicht zur Haltezeit: ${JSON.stringify({ a: befund.durchA, b: befund.durchB })}`);
@@ -12808,8 +12807,8 @@ try {
       `Dachläufer: Zu kurz gehalten endet nicht an der Hauswand: ${JSON.stringify({ zuKurz: befund.zuKurz, dach: befund.kurzNr })}`);
     pruefe(befund.langNr >= 2 && befund.zuLang.schritt === "sturz" && befund.zuLang.warum === "weit" && befund.zuLang.dach === befund.langNr,
       `Dachläufer: Zu lang gehalten führt nicht über das nächste Dach hinaus in die Lücke: ${JSON.stringify({ zuLang: befund.zuLang, dach: befund.langNr })}`);
-    pruefe(befund.kante.schritt !== "sturz" && befund.kante.punkte >= 250 && befund.kante.perfekte >= befund.kante.spruenge - 1 && befund.kante.spruenge >= 8,
-      `Dachläufer: Wer auf dem letzten Stück vor der Kante abspringt, bekommt kein «Kante!» (oder kommt nicht an): ${JSON.stringify(befund.kante)}`);
+    pruefe(befund.kante.schritt !== "sturz" && befund.kante.punkte >= 250 && befund.kante.spruenge >= 8,
+      `Dachläufer: Wer auf dem letzten Stück vor der Kante abspringt, kommt nicht an: ${JSON.stringify(befund.kante)}`);
     pruefe(befund.luft[0] >= 70 && befund.luft[0] > befund.luft[1] && befund.luft[1] > befund.luft[2] && befund.luft[3] >= 25 && befund.tempo[0] < befund.tempo[1] && befund.tempo[2] <= 410
       && befund.flug[0] > 0.3 && befund.flug[1] > 1.8 * befund.flug[0],
       `Dachläufer: Die Luft um den Weg wird nicht von gut 70 ms an enger (und nie unter 25 ms), er wird nicht schneller, oder länger halten trägt nicht weiter: ${JSON.stringify({ luft: befund.luft, tempo: befund.tempo, flug: befund.flug })}`);
@@ -12818,7 +12817,7 @@ try {
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappDachlaeufer.druecken(performance.now()); window.LernappDachlaeufer.loslassen(performance.now()); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappDachlaeufer.state.schritt, phase: window.LernappDachlaeufer.state.phase }));
-    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /^In die Lücke gefallen · 0 Sprünge · 0 perfekt$/.test(ende.text),
+    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /^In die Lücke gefallen · 0 Sprünge$/.test(ende.text),
       `Dachläufer: Nach dem Sturz steht keine Tafel mit Metern und Sprüngen da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
@@ -12932,7 +12931,7 @@ try {
           K.takt(1 / 240);
           nah = Math.min(nah, m.x - st.dampf);
         }
-        return { schritt: st.schritt, warum: st.aus?.warum || "", punkte: st.punkte, perfekte: st.perfekte, knappe: st.knappe, nah: Math.round(nah), uhr: Math.round(st.uhr * 10) / 10 };
+        return { schritt: st.schritt, warum: st.aus?.warum || "", punkte: st.punkte, nah: Math.round(nah), uhr: Math.round(st.uhr * 10) / 10 };
       };
 
       // 1. Genau nach dem Weg, vier Strecken.
@@ -12983,8 +12982,6 @@ try {
       `Stampfwerk: Auf den Strecken stehen zu wenige Doppel- und Dreifachhämmer oder enge Inseln: ${JSON.stringify({ zahl: befund.zahl, eng: befund.eng })}`);
     pruefe([befund.traege, befund.frueh, befund.spaet].every((r) => r.schritt !== "aus" && r.punkte >= 80),
       `Stampfwerk: Wer etwas zu spät loslässt oder um neun Zehntel der Luft früher oder später losläuft, kommt nicht durch: ${JSON.stringify({ traege: befund.traege, frueh: befund.frueh, spaet: befund.spaet })}`);
-    pruefe(befund.frueh.perfekte >= 40 && befund.spaet.knappe >= 40,
-      `Stampfwerk: Im ersten Moment hinein ist nicht «perfekt», oder im letzten hinaus nicht «haarscharf»: ${JSON.stringify({ frueh: befund.frueh, spaet: befund.spaet })}`);
     pruefe(befund.immer.schritt === "aus" && befund.immer.warum === "gelaufen" && befund.immer.punkte === 0,
       `Stampfwerk: Wer dauernd hält, läuft nicht in den ersten Hammer: ${JSON.stringify(befund.immer)}`);
     pruefe(befund.nie.schritt === "aus" && befund.nie.warum === "dampf" && befund.nie.punkte === 0 && befund.nie.uhr > 2 && befund.nie.uhr < 4,
@@ -13000,7 +12997,7 @@ try {
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     await seite.mouse.up();
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappStampfwerk.state.schritt, phase: window.LernappStampfwerk.state.phase }));
-    pruefe(ende.schritt === "aus" && ende.phase === "ende" && ende.zahl === "0" && /In den Hammer gelaufen · 0 perfekt · 0 haarscharf/.test(ende.text),
+    pruefe(ende.schritt === "aus" && ende.phase === "ende" && ende.zahl === "0" && /^In den Hammer gelaufen$/.test(ende.text),
       `Stampfwerk: Nach dem Treffer steht keine Tafel mit den Hämmern da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
@@ -13132,7 +13129,7 @@ try {
           }
         }
         return {
-          schritt: st.schritt, warum: st.sturz?.warum || "", punkte: st.punkte, zeit: Math.round(st.t * 100) / 100, kehren: st.kehren, knappe: st.knappe,
+          schritt: st.schritt, warum: st.sturz?.warum || "", punkte: st.punkte, zeit: Math.round(st.t * 100) / 100, kehren: st.kehren,
           verpasst: st.pollen.filter((p) => p.zustand === 2).length, eng: Math.round(eng * 100) / 100,
         };
       };
@@ -13171,7 +13168,7 @@ try {
         tempo: [0, 30, 90].map((t) => Math.round(K.omega(t) * 100) / 100),
       };
     });
-    pruefe(befund.genau.every((r) => r.schritt === "flug" && r.punkte >= 80 && r.verpasst === 0 && r.knappe === 0 && r.eng >= befund.treffer + 2),
+    pruefe(befund.genau.every((r) => r.schritt === "flug" && r.punkte >= 80 && r.verpasst === 0 && r.eng >= befund.treffer + 2),
       `Bienenflug: Der Autopilot kommt nicht durch jede Runde, verpasst Pollen oder kommt einer Wespe zu nah – ${JSON.stringify(befund.genau)}`);
     pruefe(befund.arten.riegel >= 40 && befund.arten.zange >= 4 && befund.arten.streuner >= 6,
       `Bienenflug: In vier Runden kommen zu wenige Wespen (Riegel, Zange, Streuner): ${JSON.stringify(befund.arten)}`);
@@ -13192,8 +13189,8 @@ try {
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappBienenflug.tippen(performance.now()); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappBienenflug.state.schritt, phase: window.LernappBienenflug.state.phase }));
-    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /^(Von einer Wespe erwischt|Der Nektar ging aus) · \d+ s · beste Serie \d+ · \d+ haarscharf/.test(ende.text),
-      `Bienenflug: Nach dem Ende steht keine Tafel mit Pollen, Zeit und Serie da: ${JSON.stringify(ende)}`);
+    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /^(Von einer Wespe erwischt|Der Nektar ging aus) · \d+ s$/.test(ende.text),
+      `Bienenflug: Nach dem Ende steht keine Tafel mit Pollen und Zeit da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
   {
@@ -14470,21 +14467,28 @@ try {
       const st = K.state;
       const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
       // Ein Lauf: wann(L, k) gibt die Spielzeit des Tipps in Lift k (null: nie).
+      // rand: wie oft der Boden drüben beim Umsteigen weiter als 0,72 der Luft
+      // von seinem entfernt war (der äussere Rand des Fensters).
       const lauf = (max, wann) => {
         K.tippen();
+        let rand = 0;
         for (let n = 0; n < 2000000 && st.phase === "spiel" && st.schritt !== "sturz" && st.k < max; n += 1) {
           if (st.schritt === "fahrt") {
             const L = K.liftBei(st.k);
             const tt = wann(L, st.k);
             if (tt !== null && st.uhr + 1 / 240 >= tt) {
               if (tt > st.uhr) K.physik(tt - st.uhr);
-              if (st.schritt === "fahrt") K.tippen();
+              if (st.schritt === "fahrt") {
+                const r = K.schrittBei(st.k, st.n, st.uhr);
+                if (!r.art && Math.abs(r.diff) > 0.72 * K.LUFT_Y) rand += 1;
+                K.tippen();
+              }
               continue;
             }
           }
           K.takt(1 / 240);
         }
-        return { schritt: st.schritt, warum: st.sturz?.warum || "", lifte: st.k, punkte: st.punkte, buendig: st.buendig, knappe: st.knappe };
+        return { schritt: st.schritt, warum: st.sturz?.warum || "", lifte: st.k, punkte: st.punkte, buendig: st.buendig, rand };
       };
 
       // 1. Genau nach dem Weg, vier Hotels.
@@ -14545,12 +14549,12 @@ try {
         hoch: Math.max(...hoehen), tief: Math.min(...hoehen),
       };
     });
-    pruefe(befund.genau.every((r) => r.schritt !== "sturz" && r.lifte >= 120 && r.buendig === r.lifte && r.punkte === 2 * r.lifte && r.knappe === 0),
+    pruefe(befund.genau.every((r) => r.schritt !== "sturz" && r.lifte >= 120 && r.buendig === r.lifte && r.punkte === 2 * r.lifte && r.rand === 0),
       `Liftboy: Der Autopilot kommt nicht durch jedes Hotel, oder er steigt nicht immer bündig um (zwei Punkte je Lift) – ${JSON.stringify(befund.genau)}`);
     pruefe(befund.arten.length >= 5 && befund.muss / befund.lifte > 0.2 && befund.muss / befund.lifte < 0.6 && befund.gleich > 0 && befund.einstiegBesetzt === 0,
       `Liftboy: Zu wenige Arten besetzter Kabinen, zu selten (zu oft) warten, nie gleichläufig, oder schon im Einstieg besetzt: ${JSON.stringify({ arten: befund.arten, muss: befund.muss, lifte: befund.lifte, gleich: befund.gleich, einstieg: befund.einstiegBesetzt })}`);
-    pruefe([befund.frueh, befund.spaet, befund.wechsel].every((r) => r.schritt !== "sturz" && r.lifte >= 80 && r.knappe === r.lifte && r.buendig === 0 && r.punkte === r.lifte),
-      `Liftboy: Wer um neun Zehntel der Luft früher oder später tippt, kommt nicht durch (oder hört nicht «Knapp!»): ${JSON.stringify({ frueh: befund.frueh, spaet: befund.spaet, wechsel: befund.wechsel })}`);
+    pruefe([befund.frueh, befund.spaet, befund.wechsel].every((r) => r.schritt !== "sturz" && r.lifte >= 80 && r.rand === r.lifte && r.buendig === 0 && r.punkte === r.lifte),
+      `Liftboy: Wer um neun Zehntel der Luft früher oder später tippt, kommt nicht durch (oder steigt nicht am Rand des Fensters um): ${JSON.stringify({ frueh: befund.frueh, spaet: befund.spaet, wechsel: befund.wechsel })}`);
     pruefe([befund.zuSpaet, befund.zuFrueh].every((r) => r.schritt === "sturz" && /^(stolpern|kopf)$/.test(r.warum) && r.lifte === 7 && r.punkte === 14),
       `Liftboy: Ein Viertel über die Luft hinaus endet nicht an der Schwelle oder an der Decke: ${JSON.stringify({ zuSpaet: befund.zuSpaet, zuFrueh: befund.zuFrueh })}`);
     pruefe(befund.ersterMuss > 0 && befund.sofort.schritt === "sturz" && /^(besetzt|leer)$/.test(befund.sofort.warum) && befund.sofort.lifte === befund.ersterMuss,
@@ -14660,8 +14664,9 @@ try {
   // --- 4g53. Glockenturm: immer zu schaffen, aber nur, wer im Fenster loslässt ------
   // Ein Autopilot lässt genau dann los, wenn der Weg es vorsieht, um den der
   // Turm gebaut ist – über vier gewürfelte Türme bis 100 Glocken, jedes Mal
-  // perfekt in der Mitte des Griffs. Auch wer um neun Zehntel der Luft früher
-  // oder später loslässt (oder im Wechsel), greift noch; ein Viertel vor dem
+  // in der Mitte des Griffs. Auch wer um neun Zehntel der Luft früher
+  // oder später loslässt (oder im Wechsel), greift noch – oft weit weg von
+  // der Mitte; ein Viertel vor dem
   // Fenster greift er daneben. Wer nichts tut, dem werden die Hände kalt. Die
   // Vögel lassen das Fenster frei und treffen, wer zu früh springt.
   {
@@ -14673,21 +14678,36 @@ try {
       const st = K.state;
       const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
       // Ein Lauf: wann(S, k) gibt die Spielzeit des Loslassens an Seil k (null: nie).
+      // Bei jedem Griff: wie weit die Hände neben der Mitte des Griffs sind
+      // (greifDy), am weitesten (mitte), und wie oft im äussersten Viertel
+      // des halben Griffs (rand).
       const lauf = (max, wann) => {
         K.tippen();
+        let mitte = 0;
+        let rand = 0;
+        let griffe = 0;
+        const messen = () => {
+          if (st.punkte === griffe) return;
+          griffe = st.punkte;
+          const ab = Math.abs(st.greifDy);
+          mitte = Math.max(mitte, ab);
+          if (ab > 0.74 * K.seilBei(st.k).g) rand += 1;
+        };
         for (let n = 0; n < 4000000 && st.phase === "spiel" && st.haltung !== "sturz" && st.punkte < max; n += 1) {
           if (st.haltung === "haengt") {
             const S = K.seilBei(st.k);
             const tt = wann(S, st.k);
             if (tt !== null && st.uhr + 1 / 240 >= tt) {
               if (tt > st.uhr) K.physik(tt - st.uhr);
+              messen();
               if (st.haltung === "haengt") K.tippen();
               continue;
             }
           }
           K.physik(1 / 240);
+          messen();
         }
-        return { haltung: st.haltung, warum: st.sturz?.warum || "", punkte: st.punkte, perfekte: st.perfekte, knappe: st.knappe, uhr: Math.round(st.uhr * 10) / 10 };
+        return { haltung: st.haltung, warum: st.sturz?.warum || "", punkte: st.punkte, mitte: Math.round(mitte * 100) / 100, rand, uhr: Math.round(st.uhr * 10) / 10 };
       };
 
       // 1. Genau nach dem Weg, vier Türme.
@@ -14748,12 +14768,12 @@ try {
         steigtMin: Math.min(...steigen), steigtMax: Math.max(...steigen), melodie,
       };
     });
-    pruefe(befund.genau.every((r) => r.haltung !== "sturz" && r.punkte >= 100 && r.perfekte === r.punkte && r.knappe === 0),
-      `Glockenturm: Der Autopilot kommt nicht durch jeden Turm, oder er greift nicht immer perfekt – ${JSON.stringify(befund.genau)}`);
+    pruefe(befund.genau.every((r) => r.haltung !== "sturz" && r.punkte >= 100 && r.mitte <= 2.4 && r.rand === 0),
+      `Glockenturm: Der Autopilot kommt nicht durch jeden Turm, oder er greift nicht immer in der Mitte – ${JSON.stringify(befund.genau)}`);
     pruefe(befund.voegel / befund.seile > 0.08 && befund.voegel / befund.seile < 0.5 && befund.vogelFrueh === 0 && befund.vogelImWeg === 0 && befund.vogelBeisst === befund.voegel && befund.arten.length === 2,
       `Glockenturm: Zu wenige (zu viele) Vögel, schon im Einstieg, im Fenster, oder sie treffen nicht, wer zu früh springt: ${JSON.stringify({ voegel: befund.voegel, seile: befund.seile, frueh: befund.vogelFrueh, imWeg: befund.vogelImWeg, beisst: befund.vogelBeisst, arten: befund.arten })}`);
-    pruefe([befund.frueh, befund.spaet, befund.wechsel].every((r) => r.haltung !== "sturz" && r.punkte >= 80 && r.knappe >= r.punkte * 0.3),
-      `Glockenturm: Wer um neun Zehntel der Luft früher oder später loslässt, kommt nicht durch (oder hört nie «Knapp!»): ${JSON.stringify({ frueh: befund.frueh, spaet: befund.spaet, wechsel: befund.wechsel })}`);
+    pruefe([befund.frueh, befund.spaet, befund.wechsel].every((r) => r.haltung !== "sturz" && r.punkte >= 80 && r.rand >= r.punkte * 0.3),
+      `Glockenturm: Wer um neun Zehntel der Luft früher oder später loslässt, kommt nicht durch (oder greift nie am Rand des Griffs): ${JSON.stringify({ frueh: befund.frueh, spaet: befund.spaet, wechsel: befund.wechsel })}`);
     pruefe(befund.zuFrueh.haltung === "sturz" && /^(hoch|tief|taube|eule)$/.test(befund.zuFrueh.warum) && befund.zuFrueh.punkte === befund.zuFrueh.soll && befund.zuFrueh.soll <= 9 && befund.zuFruehArt === befund.zuFrueh.warum,
       `Glockenturm: Ein Viertel vor dem Fenster greift er nicht daneben: ${JSON.stringify({ zuFrueh: befund.zuFrueh, art: befund.zuFruehArt })}`);
     pruefe(befund.nichts.haltung === "sturz" && befund.nichts.warum === "lange" && befund.nichts.punkte === 0 && befund.nichts.uhr < 5,
@@ -14765,7 +14785,7 @@ try {
     await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); window.LernappGlockenturm.tippen(performance.now()); });
     await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", haltung: window.LernappGlockenturm.state.haltung, phase: window.LernappGlockenturm.state.phase }));
-    pruefe(ende.haltung === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Glocken/.test(ende.label) && /^Zu lange gehangen · 0 perfekt$/.test(ende.text),
+    pruefe(ende.haltung === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Glocken/.test(ende.label) && /^Zu lange gehangen$/.test(ende.text),
       `Glockenturm: Nach dem Sturz steht keine Tafel mit Glocken und Grund da: ${JSON.stringify(ende)}`);
     await kontext.close();
   }
@@ -14815,9 +14835,9 @@ try {
       const geist = window.__miniGeister?.get(`bellTower_${kennung}`) || null;
       let d = null;
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
-      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, perfekte: st.perfekte, warum: st.sturz?.warum || "", kurs: window.LernappGlockenturm.kursText(16) };
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, warum: st.sturz?.warum || "", kurs: window.LernappGlockenturm.kursText(16) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.punkte === 6 && gespielt.perfekte >= 4 && /^(hoch|tief|taube|eule)$/.test(gespielt.warum),
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.punkte === 6 && /^(hoch|tief|taube|eule)$/.test(gespielt.warum),
       `Glockenturm: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/glockenturm?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappGlockenturm?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -14848,12 +14868,12 @@ try {
       const st = window.LernappGlockenturm.state;
       const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
       return {
-        phase: st.phase, haltung: st.haltung, punkte: st.punkte, perfekte: st.perfekte, warum: st.sturz?.warum || "", tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        phase: st.phase, haltung: st.haltung, punkte: st.punkte, warum: st.sturz?.warum || "", tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
         glocken: toene.filter((t) => t === "glockenturm.glocke").length, spruenge: toene.filter((t) => t === "glockenturm.sprung").length, sturzTon: toene.includes("glockenturm.sturz"),
         vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.sturz), daneben: window.__schau.daneben, proben: window.__schau.proben,
       };
     });
-    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.haltung === "sturz" && angeschaut.warum === gespielt.warum && angeschaut.perfekte === gespielt.perfekte,
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.haltung === "sturz" && angeschaut.warum === gespielt.warum,
       `Glockenturm: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut })}`);
     pruefe(angeschaut.glocken >= gespielt.punkte && angeschaut.spruenge >= gespielt.punkte && angeschaut.sturzTon && angeschaut.vorTafel >= 800 && angeschaut.proben > 60 && angeschaut.daneben <= angeschaut.proben * 0.05,
       `Glockenturm: Beim Zuschauen fehlen Glocken, Sprünge oder der Sturz vor der Tafel, oder er hängt neben seinem Griff: ${JSON.stringify(angeschaut)}`);
@@ -14876,11 +14896,15 @@ try {
       const st = K.state;
       const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
       // Ein Lauf: wann(h, i) gibt [drücken, loslassen] für Halt i (null: nie).
+      // nah: wie oft er an einem Abschnitt näher als 1,5 Einheiten an Stachel
+      // oder Nessel vorbeikam (je Abschnitt einmal).
       const lauf = (maxT, wann) => {
         K.druecken();
         K.loslassen();
         let i = 0;
         let soll = null;
+        let nah = 0;
+        let nahNr = -1;
         for (let n = 0; n < 6000000 && st.phase === "spiel" && st.schritt !== "sturz" && st.uhr < maxT; n += 1) {
           const h = K.plan.halten[i];
           if (h && !soll) soll = wann(h, i);
@@ -14892,8 +14916,10 @@ try {
             continue;
           }
           K.physik(K.TAKT);
+          const a = K.abstand();
+          if (st.schritt !== "sturz" && a.frei < 1.5 && a.nr >= 0 && a.nr !== nahNr) { nahNr = a.nr; nah += 1; }
         }
-        return { schritt: st.schritt, warum: st.sturz?.warum || "", punkte: st.punkte, uhr: Math.round(st.uhr * 10) / 10, schreck: st.schreck, perfekte: st.perfekte, knappe: st.knappe };
+        return { schritt: st.schritt, warum: st.sturz?.warum || "", punkte: st.punkte, uhr: Math.round(st.uhr * 10) / 10, schreck: st.schreck, nah };
       };
       const genau = [];
       const arten = new Set();
@@ -14935,7 +14961,7 @@ try {
       const tempo = [0, 30, 90].map((t) => Math.round(K.vBei(t)));
       return { genau, arten: [...arten].sort(), raeuberFrueh, muraeneFrueh, raeuberEng, raeuberEinstieg, tEin: K.tEinBei(), frueh, spaet, wechsel, zuSpaet, nichts, dauer, luft, tempo };
     });
-    pruefe(befund.genau.every((r) => r.schritt !== "sturz" && r.uhr >= 100 && r.knappe === 0 && r.schreck >= 5),
+    pruefe(befund.genau.every((r) => r.schritt !== "sturz" && r.uhr >= 100 && r.nah === 0 && r.schreck >= 5),
       `Kugelfisch: Der Autopilot kommt nicht durch jedes Riff (oder schreckt kaum Räuber ab): ${JSON.stringify(befund.genau)}`);
     pruefe(["barrakuda", "block", "bogen", "feld", "muraene", "raeuber"].every((a) => befund.arten.includes(a)) && befund.raeuberFrueh === 0 && befund.muraeneFrueh === 0
       && befund.raeuberEinstieg > 0 && befund.raeuberEng === 0,
@@ -15315,7 +15341,7 @@ try {
           window.__schau.proben += 1;
           const b = st.ball;
           window.__schau.rMax = Math.max(window.__schau.rMax, b.r);
-          const o = K.trifft(b.x, b.y, st.t, b.r - 4, false, Boolean(b.luft));
+          const o = K.trifft(b.x, b.y, st.t, b.r - 4, Boolean(b.luft));
           if (o && o.art !== "lawine" && !o.platt) window.__schau.drin += 1;
         }
         if (!window.__schau.zerfallen && st.schritt === "zerfallen") window.__schau.zerfallen = performance.now();

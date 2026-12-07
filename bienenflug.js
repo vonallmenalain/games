@@ -68,9 +68,9 @@
   const R = 100;                   // Radius der Bahn
   const START_A = Math.PI / 2;     // unten
   const TREFFER = 13;              // so nah an einer Wespe: erwischt
-  const KNAPP = 9;                 // so viel weiter weg: «haarscharf»
   const RAND = 3;                  // so viel Abstand hält jede Wespe zum Band
   const FANG = 0.14;               // so nah am Pollen (im Bogenmass): gesammelt
+  const SPUR = 10;                 // so viele Punkte lang ist die Pollenspur
   // Die Biene: wie schnell sie kreist (Bogenmass je Sekunde).
   const W0 = 1.7;
   const W_MAX = 3.5;
@@ -149,9 +149,6 @@
     biene: { a: START_A, dir: 1, a0: START_A, t0: 0 },
     kraft: 1,
     kehren: 0,
-    serie: 0,
-    besteSerie: 0,
-    knappe: 0,
     weg: [],
     pollen: [],
     wespen: [],
@@ -159,7 +156,6 @@
     gesetztBis: 0,
     sturz: null,
     teile: [],
-    schriften: [],
     spur: [],
     zeit: 0,
     stoss: 0,
@@ -322,7 +318,7 @@
     const fy = zuerst ? by : ay;
     return {
       art, ex, ey, fx, fy, ux: (fx - ex) / lang, uy: (fy - ey) / lang, v, lang,
-      t1, t2: t1 + lang / v, ab: t1 - vorwarn(t1), nah: Infinity, knapp: false, saat: (alpha * 7.31) % 1,
+      t1, t2: t1 + lang / v, ab: t1 - vorwarn(t1), saat: (alpha * 7.31) % 1,
     };
   }
 
@@ -1398,29 +1394,6 @@
     g.globalAlpha = 1;
   }
 
-  function zeichneSchriften() {
-    if (!state.schriften.length) return;
-    const b = state.biene;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    state.schriften.forEach((t) => {
-      const k = clamp(t.leben / t.max, 0, 1);
-      const gross = Math.round(clamp(t.gross * view.s * 0.5, 13, 30));
-      g.font = `900 ${gross}px system-ui, sans-serif`;
-      const halb = g.measureText(t.text).width / 2 + 8;
-      // Die Schrift steht innen neben der Biene, über der Blüte.
-      const x = clamp(bildX(Math.cos(b.a) * R * 0.5), halb, view.cssW - halb);
-      const y = bildY(Math.sin(b.a) * R * 0.5) - (1 - k) * 12 * view.s;
-      g.globalAlpha = Math.min(1, k * 2.4);
-      g.lineWidth = Math.max(3, gross * 0.22);
-      g.strokeStyle = "rgba(40, 20, 0, 0.85)";
-      g.strokeText(t.text, x, y);
-      g.fillStyle = t.farbe;
-      g.fillText(t.text, x, y);
-    });
-    g.globalAlpha = 1;
-  }
-
   function zeichnen() {
     if (!g || !wieseBild) return;
     const wackel = ruhig() ? 0 : Math.sin(state.zeit * 64) * 4 * state.stoss;
@@ -1438,7 +1411,6 @@
     zeichneFigur();
     zeichneWespen();
     zeichneTeile();
-    zeichneSchriften();
     // Erwischt: ein kurzer roter Blitz. Ohne Kraft: Das Bild wird fahl.
     if (state.blitz > 0.01) {
       g.fillStyle = state.sturz?.warum === "kraft" ? `rgba(40, 50, 30, ${0.35 * state.blitz})` : `rgba(255, 60, 30, ${0.3 * state.blitz})`;
@@ -1460,9 +1432,6 @@
     if (state.teile.length > 120) state.teile.splice(0, state.teile.length - 120);
   }
 
-  function schrift(text, farbe, gross) {
-    state.schriften = [{ text, farbe, gross, leben: 0.85, max: 0.85 }];
-  }
 
   // ---------------------------------------------------------------------------
   // Fliegen, umkehren, sammeln, erwischt werden
@@ -1491,16 +1460,9 @@
       state.punkte += 1;
       shell.setCount(state.punkte);
     }
-    state.serie += 1;
-    state.besteSerie = Math.max(state.besteSerie, state.serie);
     state.kraft = Math.min(1, state.kraft + GEWINN);
-    klang()?.ton?.("bienenflug.pollen", { hoehe: 0.9 + Math.min(14, state.serie) * 0.035 });
+    klang()?.ton?.("bienenflug.pollen", { hoehe: 1.1 });
     teile("#ffe36b", Math.cos(p.a) * R, Math.sin(p.a) * R, 8, 1);
-    if (state.serie > 0 && state.serie % 10 === 0) {
-      klang()?.ton?.("bienenflug.serie", { hoehe: 1 + Math.min(5, state.serie / 10 - 1) * 0.06 });
-      schrift(`Serie ${state.serie}!`, "#fff0a0", 40);
-      if (spiel) kids()?.vibrate?.(10);
-    }
   }
 
   function sturz(warum, nurBild = false) {
@@ -1551,7 +1513,6 @@
       if (p.zustand !== 0 || t < p.von) continue;
       if (t > p.bis) {
         p.zustand = 2;
-        if (state.phase === "spiel") state.serie = 0;
         teile("#c9b98a", Math.cos(p.a) * R, Math.sin(p.a) * R, 4, 0.5);
         continue;
       }
@@ -1559,10 +1520,8 @@
     }
   }
 
-  // Wespen: Ist eine der Biene zu nah? Und war eine haarscharf vorbei?
-  // luft: so viel näher muss sie sein, damit es zählt (beim Zuschauen – dort
-  // steht der Stich in der Aufzeichnung, gerundet).
-  function wespenTakt(luft = 0) {
+  // Wespen: Ist eine der Biene zu nah?
+  function wespenTakt() {
     const t = state.t;
     const b = state.biene;
     const bx = Math.cos(b.a) * R;
@@ -1572,36 +1531,18 @@
       if (w.t2 < t - 1) break;
       if (t < w.t1 - 0.4 || t > w.t2 + 0.4) continue;
       const d = Math.hypot(wespeX(w, t) - bx, wespeY(w, t) - by);
-      if (d < TREFFER - luft) return w;
-      if (d < w.nah) {
-        w.nah = d;
-      } else if (!w.knapp && w.nah < TREFFER + KNAPP && d > w.nah + 4) {
-        // Sie ist vorbei – und war haarscharf dran.
-        w.knapp = true;
-        w.nah = Infinity;
-        haarscharf();
-      } else if (d > w.nah + 4) {
-        w.nah = Infinity;
-      }
+      if (d < TREFFER) return w;
     }
     return null;
   }
 
-  function haarscharf() {
-    const b = state.biene;
-    state.knappe += 1;
-    klang()?.ton?.("bienenflug.knapp", { hoehe: 1 + Math.min(6, state.knappe - 1) * 0.04 });
-    schrift("Haarscharf!", "#ffe08a", 40);
-    teile("#fff3b0", Math.cos(b.a) * R, Math.sin(b.a) * R, 9, 1);
-    if (state.phase === "spiel") kids()?.vibrate?.(10);
-  }
-
   // Was in der Aufzeichnung steht (c): die Richtung (Bit 0), ab Dezember
-  // 2026 darüber der Sturz (2 × (Platz in STURZ_ART + 1)) und wie oft es
-  // «Haarscharf!» hiess (8 × (1 + wie oft) – so hat jeder neue Lauf
-  // mindestens 8). Ältere Läufe haben nur die Richtung.
+  // 2026 darüber der Sturz (2 × (Platz in STURZ_ART + 1)). Ältere Läufe haben
+  // nur die Richtung; Läufe aus der ersten Dezemberwoche 2026 zählen darüber
+  // (8 × (1 + wie oft)), wie oft es «Haarscharf!» hiess – das liest das
+  // Zuschauen nicht mehr.
   function ortC(warum = "") {
-    return (state.biene.dir > 0 ? 1 : 0) + 2 * (STURZ_ART.indexOf(warum) + 1) + 8 * (1 + state.knappe);
+    return (state.biene.dir > 0 ? 1 : 0) + 2 * (STURZ_ART.indexOf(warum) + 1);
   }
 
   function physik(dt) {
@@ -1673,7 +1614,6 @@
       if (p.zustand !== 0 || t < p.von) continue;
       if (t > p.bis) {
         p.zustand = 2;
-        state.serie = 0;
         teile("#c9b98a", Math.cos(p.a) * R, Math.sin(p.a) * R, 4, 0.5);
         continue;
       }
@@ -1696,8 +1636,6 @@
       const c = Math.max(0, Math.round(s.c));
       const dir = (c & 1) ? 1 : -1;
       const art = STURZ_ART[((c >> 1) & 3) - 1] || "";
-      // Ein neuer Lauf sagt, wie oft es «Haarscharf!» hiess (ortC).
-      const knappe = c >= 8 ? (c >> 3) - 1 : -1;
       // Die erste Probe kennt den Ort noch nicht (geist.js schreibt sie beim
       // Start ohne): Dort beginnt nur der Flug.
       const erst = schau.erst || s.t < 70;
@@ -1722,18 +1660,10 @@
         planBis(state.t);
         if (erst) continue;
         pollenZuschauen(bis);
-        // Haarscharf vorbei: Ein Lauf von früher sagt es nicht – dann wird
-        // gemessen wie im Spiel. Gestochen hat sie nur, wenn es in der
-        // Aufzeichnung steht, oder an ihrem Schluss (unten).
-        if (knappe < 0) wespenTakt(3);
       }
-      if (knappe > state.knappe && !erst) {
-        state.knappe = knappe - 1;
-        haarscharf();
-      }
-      if (knappe > state.knappe) state.knappe = knappe;
       // Hat die Aufzeichnung mehr Pollen, als sie berührt hat (ein Lauf, der
-      // ruckelte), holt der nächste ihn – sonst stimmten die Serien nicht.
+      // ruckelte), holt der nächste ihn – sonst stimmte der gesammelte Pollen
+      // im Bild nicht.
       if (!erst && (zuschauer.lauf?.wert?.(Math.max(0, s.t - 40)) ?? 0) > schau.gesammelt) {
         let naechster = null;
         state.pollen.forEach((p) => {
@@ -1805,15 +1735,14 @@
       klangStellen();
     }
 
-    // Die Pollenspur hinter ihr: länger, je länger die Serie.
+    // Die Pollenspur hinter ihr.
     const b = state.biene;
     if (state.schritt === "flug" && !ruhig()) {
       const x = Math.cos(b.a) * R;
       const y = Math.sin(b.a) * R;
       const letzte = state.spur[state.spur.length - 1];
       if (!letzte || Math.hypot(letzte.x - x, letzte.y - y) > 5) state.spur.push({ x, y });
-      const lang = 7 + Math.min(9, Math.floor(state.serie / 3));
-      if (state.spur.length > lang) state.spur.splice(0, state.spur.length - lang);
+      if (state.spur.length > SPUR) state.spur.splice(0, state.spur.length - SPUR);
     } else if (state.spur.length && (state.schritt === "sturz" || ruhig())) {
       state.spur.shift();
     }
@@ -1826,10 +1755,6 @@
       t.y += t.vy * dt;
       t.leben -= dt;
       if (t.leben <= 0) state.teile.splice(i, 1);
-    }
-    for (let i = state.schriften.length - 1; i >= 0; i -= 1) {
-      state.schriften[i].leben -= dt;
-      if (state.schriften[i].leben <= 0) state.schriften.splice(i, 1);
     }
 
     if (state.phase === "spiel" && state.schritt === "flug") {
@@ -1877,12 +1802,8 @@
     state.biene = { a: START_A, dir: 1, a0: START_A, t0: 0 };
     state.kraft = 1;
     state.kehren = 0;
-    state.serie = 0;
-    state.besteSerie = 0;
-    state.knappe = 0;
     state.sturz = null;
     state.teile = [];
-    state.schriften = [];
     state.spur = [];
     state.zeit = 0;
     state.stoss = 0;
@@ -1939,7 +1860,7 @@
     shell.showResult({
       label: "Dein Pollen",
       points: punkte,
-      detail: `${warum ? `${warum} · ` : ""}${sekunden} · beste Serie ${state.besteSerie} · ${state.knappe} haarscharf`,
+      detail: `${warum ? `${warum} · ` : ""}${sekunden}`,
       geist,
     });
     zaehleHoch(punkte);
@@ -1990,7 +1911,7 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappBienenflug = {
-    R, TREFFER, KNAPP, FANG, EINSTIEG, E_MIN, state, view,
+    R, TREFFER, FANG, EINSTIEG, E_MIN, state, view,
     takt, tippen, losGehts, physik, planBis, planWinkel, stueckBei, kursText, omega, bogen, luft, band, zehr, vorwarn,
   };
 })();

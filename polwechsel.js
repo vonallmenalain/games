@@ -237,7 +237,6 @@
     // −1 blau), puls nach dem Umpolen, an welcher Wand sie liegt (kontakt).
     kugel: { x: 0, v: 0, y: 0, p: 1, puls: 0, kontakt: 0 },
     umpolungen: 0,
-    knappe: 0,
     reihen: [],
     sperren: [],
     stacheln: [],
@@ -248,7 +247,6 @@
     zone: 0,
     sturz: null,
     teile: [],
-    schriften: [],
     ansage: null,
     angesagt: -1,
     camY: 0,
@@ -451,17 +449,6 @@
     }
     return lo;
   }
-  // Wie knapp sie an einer Sperre vorbei ist (quer, in Einheiten).
-  function abstandSperre(s, x) {
-    let nah = Infinity;
-    for (const [a, b] of s.platten) {
-      if (x < a) nah = Math.min(nah, a - x - R);
-      else if (x > b) nah = Math.min(nah, x - b - R);
-      else nah = 0;
-    }
-    return nah;
-  }
-
   // ---------------------------------------------------------------------------
   // Der Schacht: der Weg, Abschnitt um Abschnitt
   // ---------------------------------------------------------------------------
@@ -2501,28 +2488,6 @@
     g.globalCompositeOperation = "source-over";
   }
 
-  // --- Schrift ----------------------------------------------------------------
-  function zeichneSchriften() {
-    if (!state.schriften.length) return;
-    const k0 = state.kugel;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    state.schriften.forEach((t) => {
-      const k = clamp(t.leben / t.max, 0, 1);
-      const gross = Math.round(clamp(t.gross * view.s * 0.32, 13, 26));
-      g.font = `900 ${gross}px system-ui, sans-serif`;
-      const x = clamp(bildX(k0.x), 60, view.cssW - 60);
-      const y = bildY(k0.y) - (R + 6 + (1 - k) * 6) * view.s;
-      g.globalAlpha = Math.min(1, k * 2.4);
-      g.lineWidth = Math.max(3, gross * 0.22);
-      g.strokeStyle = "rgba(6, 8, 16, 0.9)";
-      g.strokeText(t.text, x, y);
-      g.fillStyle = t.farbe;
-      g.fillText(t.text, x, y);
-    });
-    g.globalAlpha = 1;
-  }
-
   // Eine Ansage: gross, mitten im Schacht unter der Kugel.
   function zeichneAnsage() {
     const a = state.ansage;
@@ -2581,7 +2546,6 @@
       g.fillStyle = `rgba(4, 4, 8, ${clamp((state.sturz.zeit - 0.5) / 1.2, 0, 0.55)})`;
       g.fillRect(0, 0, view.cssW, view.cssH);
     }
-    zeichneSchriften();
     zeichneAnsage();
   }
 
@@ -2600,10 +2564,6 @@
       });
     }
     if (state.teile.length > 180) state.teile.splice(0, state.teile.length - 180);
-  }
-
-  function schrift(text, farbe, gross = 34) {
-    state.schriften = [{ text, farbe, gross, leben: 0.8, max: 0.8 }];
   }
 
   function ansage(text, unter, farbe = "#ffffff", dauer = 2) {
@@ -2689,25 +2649,6 @@
     if (f.zeit < 0.5 && !ruhig() && Math.random() < dt * 30) teile("funke", f.x, f.y, 1, 0.6);
   }
 
-  // Knapp vorbei: Wie nah sie einer Sperre kam, die sie gerade passiert.
-  function knappPruefen() {
-    const k = state.kugel;
-    const sp = state.sperren;
-    while (state.naechste < sp.length && sp[state.naechste].y1 < k.y - R) {
-      const s = sp[state.naechste];
-      if ((state.phase === "spiel" || state.phase === "zuschauen") && state.naechsteNah < 1.1) {
-        state.knappe += 1;
-        schrift("Knapp!", "#ffe08a", 34);
-        klang()?.ton?.("polwechsel.funken", { laut: 0.6 });
-        teile("funke", clamp(k.x, -XW, XW), s.y1, 8, 0.9);
-      }
-      state.naechste += 1;
-      state.naechsteNah = Infinity;
-    }
-    const s = sp[state.naechste];
-    if (s && k.y + R > s.y0) state.naechsteNah = Math.min(state.naechsteNah, abstandSperre(s, k.x));
-  }
-
   function physik(dt) {
     const k = state.kugel;
     const n = Math.max(1, Math.ceil(dt / TAKT - 1e-9));
@@ -2725,7 +2666,6 @@
         return;
       }
     }
-    knappPruefen();
     const meter = Math.floor(k.y / METER);
     if (meter !== state.punkte) {
       state.punkte = meter;
@@ -2834,7 +2774,6 @@
         if (tempo > 45) anschlag(tempo);
       }
       schau.wand = wand;
-      if (!schau.schluss) knappPruefen();
       const punkte = Math.max(0, Math.floor(s.punkte));
       if (punkte !== state.punkte) {
         state.punkte = punkte;
@@ -2936,11 +2875,6 @@
       t.leben -= dt;
       if (t.leben <= 0) state.teile.splice(i, 1);
     }
-    for (let i = state.schriften.length - 1; i >= 0; i -= 1) {
-      state.schriften[i].leben -= dt;
-      if (state.schriften[i].leben <= 0) state.schriften.splice(i, 1);
-    }
-
     // Die Kamera bleibt bei der Kugel; nach einem Sturz bleibt sie stehen.
     if (state.schritt !== "sturz") state.camY = k.y;
     // Höchstens ein Abschnitt je Bild (der Plan reicht sechs Sekunden voraus).
@@ -2998,13 +2932,9 @@
     state.t = 0;
     state.kugel = { x: 0, v: 0, y: 0, p: 1, puls: 0, kontakt: 0 };
     state.umpolungen = 0;
-    state.knappe = 0;
-    state.naechste = 0;
-    state.naechsteNah = Infinity;
     state.zone = 0;
     state.sturz = null;
     state.teile = [];
-    state.schriften = [];
     state.ansage = null;
     state.angesagt = -1;
     state.zeit = 0;
