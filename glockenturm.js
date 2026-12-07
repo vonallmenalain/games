@@ -12,8 +12,7 @@
  * Geschwindigkeit des Seils mit: Wer loslässt, während es hochzieht, fliegt
  * höher; wer loslässt, während es fällt, weniger hoch. Drüben greift er von
  * selbst zu, wenn seine Hände das Seil erreichen – aber nur der Wollgriff
- * hält. Darüber ist das Seil vereist, darunter ist nichts. Die Mitte des
- * Griffs ist «Perfekt».
+ * hält. Darüber ist das Seil vereist, darunter ist nichts.
  *
  * Das Können: zwei Bewegungen zugleich lesen – das eigene Seil (wann zieht
  * es hoch?) und den Griff drüben (wo ist er, wenn ich ankomme?).
@@ -24,7 +23,7 @@
  *
  * Jedes gegriffene Seil schlägt seine Glocke an, und die Glocken sind so
  * gestimmt, dass sauberes Klettern «Stille Nacht» spielt (Franz Xaver Gruber,
- * 1818). Wer mehrmals in Folge perfekt greift, hört das volle Geläut.
+ * 1818).
  *
  * Gebaut wird der Turm aus dem Zufall (zufall.js): ohne Turnier jedes Mal
  * anders, im Turnier für alle im selben Versuch gleich. Er ist immer zu
@@ -89,8 +88,6 @@
   const BOY_H = 34;                // von den Händen bis zu den Schuhen
   const MITTE = 15;                // dort ist sein Leib (unter den Händen)
   const LEIB = 11;                 // so dick ist er für die Vögel
-  const PERFEKT = 2.4;             // so nah an der Mitte des Griffs ist «Perfekt»
-  const KNAPP_ANTEIL = 0.74;       // darüber hinaus (vom halben Griff): «Knapp!»
   const SETTLE = 0.12;             // so lange braucht er, bis er nach dem Greifen fest hängt
   const L_SEIL = 96;               // vom Griff hinauf bis zur Achse der Glocke
   const RAD = 22;                  // das Rad an der Achse, an dem das Seil hängt
@@ -220,10 +217,6 @@
     uhr: 0,                 // Spielzeit seit dem Start – sie allein bewegt die Glocken
     punkte: 0,
     k: 0,                   // an welchem Seil er hängt
-    perfekte: 0,
-    knappe: 0,
-    serie: 0,
-    serieBest: 0,
     seile: [],
     flug: null,             // der laufende Sprung
     sturz: null,
@@ -282,18 +275,9 @@
     wind = null;
   }
 
-  // Die Glocke von Seil k schlägt an – mit dem Ton der Melodie. Mit der
-  // Serie klingt mehr mit: erst die Unteroktave, dann das volle Geläut.
-  function glockeAn(k, serie = 0) {
-    const n = noteVon(k);
-    const K = klang();
-    if (!K) return;
-    K.ton("glockenturm.glocke", { note: n, laut: 0.95 });
-    if (serie >= 3) K.ton("glockenturm.glocke", { note: n - 12, laut: 0.45, verzoegerung: 0.03 });
-    if (serie >= 6) {
-      K.ton("glockenturm.glocke", { note: n - 5, laut: 0.35, verzoegerung: 0.11 });
-      K.ton("glockenturm.glocke", { note: n + 12, laut: 0.25, verzoegerung: 0.2 });
-    }
+  // Die Glocke von Seil k schlägt an – mit dem Ton der Melodie.
+  function glockeAn(k) {
+    klang()?.ton?.("glockenturm.glocke", { note: noteVon(k), laut: 0.95 });
   }
 
   // ---------------------------------------------------------------------------
@@ -2203,7 +2187,7 @@
   // ---------------------------------------------------------------------------
   function teile(art, x, y, n, kraft) {
     if (ruhig()) return;
-    const farben = { funke: ["#fff2b8", "#ffd27a", "#ffe9a3"], stern: ["#fff8d8", "#ffe27a", "#ffffff"], feder: ["#c8cede", "#9aa6c0", "#eef0f8"], reif: ["#e8f4ff", "#cfe6ff", "#ffffff"] };
+    const farben = { funke: ["#fff2b8", "#ffd27a", "#ffe9a3"], feder: ["#c8cede", "#9aa6c0", "#eef0f8"], reif: ["#e8f4ff", "#cfe6ff", "#ffffff"] };
     for (let i = 0; i < n; i += 1) {
       const w = Math.random() * TAU;
       const v = (10 + Math.random() * 30) * kraft;
@@ -2233,11 +2217,12 @@
   // ---------------------------------------------------------------------------
   // Loslassen, fliegen, greifen, stürzen
   // ---------------------------------------------------------------------------
-  // Was in der Aufzeichnung steht (c): ob er gerade fliegt (1), woran er
-  // gestürzt ist (2 × (Platz in STURZ_ART + 1)) und wie oft er perfekt
-  // gegriffen hat (mal 16).
+  // Was in der Aufzeichnung steht (c): ob er gerade fliegt (1) und woran er
+  // gestürzt ist (2 × (Platz in STURZ_ART + 1)). Läufe bis Anfang Dezember
+  // 2026 zählen darüber (mal 16), wie oft er perfekt gegriffen hat – das
+  // liest das Zuschauen nicht mehr.
   function ortC(warum = "") {
-    return (state.haltung === "flug" ? 1 : 0) + 2 * (STURZ_ART.indexOf(warum) + 1) + 16 * state.perfekte;
+    return (state.haltung === "flug" ? 1 : 0) + 2 * (STURZ_ART.indexOf(warum) + 1);
   }
 
   function melden(warum = "") {
@@ -2265,7 +2250,7 @@
 
   function loslassen(t) {
     const r = sprungBei(state.k, t);
-    state.flug = { b: r.b, vonK: state.k, art: r.art, d: r.d, ende: r.ende, g: r.g };
+    state.flug = { b: r.b, vonK: state.k, art: r.art, d: r.d, ende: r.ende };
     state.haltung = "flug";
     klang()?.ton?.("glockenturm.sprung");
     return r;
@@ -2282,24 +2267,8 @@
     state.flug = null;
     state.greifT = t;
     state.greifDy = fl.d;
-    const ab = Math.abs(fl.d);
-    if (ab <= PERFEKT) {
-      state.perfekte += 1;
-      state.serie += 1;
-      state.serieBest = Math.max(state.serieBest, state.serie);
-      schrift(state.serie >= 3 ? `Perfekt ×${state.serie}` : "Perfekt!", "#ffe08a", state.serie >= 3 ? 38 : 34);
-      teile("stern", B.x, seilY(B, t), 12, 0.9);
-      if (state.phase === "spiel") kids()?.vibrate?.(8);
-    } else {
-      state.serie = 0;
-      if (ab > KNAPP_ANTEIL * fl.g) {
-        state.knappe += 1;
-        klang()?.ton?.("glockenturm.knapp");
-        schrift("Knapp!", "#cfe6ff", 30);
-      }
-      teile("funke", B.x, seilY(B, t), 6, 0.6);
-    }
-    glockeAn(state.k, state.serie);
+    teile("funke", B.x, seilY(B, t), 6, 0.6);
+    glockeAn(state.k);
     welle(B);
     neueStimmung();
   }
@@ -2440,7 +2409,6 @@
       const c = Math.max(0, Math.round(s.c));
       const flug = (c & 1) === 1;
       const art = STURZ_ART[((c >> 1) & 7) - 1] || "";
-      const perfekte = c >> 4;
       const erst = schau.erst;
       schau.erst = false;
       // Die Spielzeit der Aufzeichnung: Die Glocken schwingen, wie sie damals schwangen.
@@ -2452,18 +2420,13 @@
         state.punkte = punkte;
         state.k = punkte;
         shell.setCount(punkte);
-        if (perfekte > state.perfekte) {
-          state.serie += 1;
-          schrift(state.serie >= 3 ? `Perfekt ×${state.serie}` : "Perfekt!", "#ffe08a", 34);
-        } else state.serie = 0;
         if (!erst) {
-          glockeAn(state.k, state.serie);
+          glockeAn(state.k);
           welle(seilBei(state.k));
         }
         neueStimmung();
       }
       state.k = punkte;
-      state.perfekte = Math.max(state.perfekte, perfekte);
       if (flug && !schau.flug && !erst) klang()?.ton?.("glockenturm.sprung");
       schau.flug = flug;
       state.haltung = flug ? "flug" : "haengt";
@@ -2572,10 +2535,6 @@
     state.uhr = 0;
     state.punkte = 0;
     state.k = 0;
-    state.perfekte = 0;
-    state.knappe = 0;
-    state.serie = 0;
-    state.serieBest = 0;
     state.seile = [];
     state.flug = null;
     state.sturz = null;
@@ -2641,7 +2600,7 @@
     shell.showResult({
       label: "Deine Glocken",
       points: punkte,
-      detail: `${warum ? `${warum} · ` : ""}${state.perfekte} perfekt`,
+      detail: warum,
       geist,
     });
     zaehleHoch(punkte);
@@ -2694,7 +2653,7 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappGlockenturm = {
-    XS, VX, SCHWERE, V0, BOY_H, PERFEKT, KNAPP_ANTEIL, EINSTIEG, SETTLE, VOGEL_AB, MELODIE, state, view,
+    XS, VX, SCHWERE, V0, BOY_H, EINSTIEG, SETTLE, VOGEL_AB, MELODIE, state, view,
     takt, tippen, losGehts, physik, planBis, seilBei, seilY, seilV, abstand, ankunft, flugZeit, bahn, bahnOrt, sprungBei,
     vogelTrifft, kursText, luftBei, periodeBei, noteVon, zeichnen,
   };

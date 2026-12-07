@@ -84,7 +84,8 @@
   const LANDE_RUHE = 0.07;         // so lange nach der Landung lädt noch nichts
 
   // Wie fein «perfekt» ist: ein Fünftel des Blattes um die Mitte, mindestens
-  // 3,5 Einheiten. Und ab hier ist es «knapp»: vier Fünftel nach aussen.
+  // 3,5 Einheiten. Und ab hier ist eine Landung auf der Kippe: vier Fünftel
+  // nach aussen (beinahe, Zeitlupe).
   const PERFEKT_ANTEIL = 0.2;
   const PERFEKT_MIN = 3.5;
   const KNAPP_ANTEIL = 0.8;
@@ -1522,10 +1523,6 @@
       if (!zuschauen) kids()?.vibrate?.(18);
     } else {
       state.kette = 0;
-      if (ab >= b.r * KNAPP_ANTEIL) {
-        schrift("knapp!", f.x, BLATT_Y + 30, "#ffad5c", 13);
-        state.stoss = Math.max(state.stoss, 0.35);
-      }
     }
     if (!zuschauen) {
       state.punkte += plus;

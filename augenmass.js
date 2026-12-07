@@ -1046,7 +1046,6 @@
     eingabe: "",           // womit zuletzt getippt wurde: "touch", "mouse", "pen"
     antwort: null,         // die Antwort { x, y } – null: keine
     wertung: null,         // { mm, punkte }, sobald die Lösung dasteht
-    serie: 0,              // genaue Treffer hintereinander
     funken: [],
     tickBei: 0,            // für welche Sekunde es zuletzt getickt hat
     schieber: 0,           // was der Messschieber gerade zeigt, in Millimetern
@@ -1114,13 +1113,8 @@
   function antwortKlang(punkte) {
     ton("augenmass.mass");
     const spaeter = { verzoegerung: 0.32 };
-    if (punkte === PUNKTE_JE_BLATT) {
-      state.serie += 1;
-      ton(state.serie >= 3 ? "meilenstein" : "perfekt", spaeter);
-      return;
-    }
-    state.serie = 0;
-    if (punkte >= 4) ton("punkt", spaeter);
+    if (punkte === PUNKTE_JE_BLATT) ton("perfekt", spaeter);
+    else if (punkte >= 4) ton("punkt", spaeter);
     else ton("fehler", spaeter);
   }
 
@@ -3065,7 +3059,6 @@
     state.wink = 0;
     state.antwort = null;
     state.wertung = null;
-    state.serie = 0;
     state.schieber = 0;
     state.funken = [];
     state.t0 = performance.now();

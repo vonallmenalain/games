@@ -194,8 +194,6 @@
   const state = {
     phase: "aufgabe", index: 0, gleis: null, zahl: 0, vorher: null,
     p: 0, punkte: 0, genau: 0, fast: 0, knapp: 0, nah: 0, weit: 0, daneben: 0, drag: false,
-    // Genaue Treffer hintereinander – für die Leiter (antwortKlang).
-    serie: 0,
     // Ob die Runde begonnen hat – mit dem ersten Griff (losGehts).
     begonnen: false,
   };
@@ -268,19 +266,14 @@
 
   // Die Lok hält: Erst bremst sie, dann sagt ein zweiter Klang, wie nah es
   // war – ein Wimpernschlag später, damit er nicht im Bremsen untergeht.
-  // Genau getroffen die Harfe (ab dem zweiten genauen in Folge die Leiter),
-  // nah dran die Pfeife (der Zug ist da), ein Stück daneben ein Punkt, weit
-  // daneben der Fehler. Es zählt das Band (die Zehner), nicht die Einer.
+  // Genau getroffen die Harfe, nah dran die Pfeife (der Zug ist da), ein
+  // Stück daneben ein Punkt, weit daneben der Fehler. Es zählt das Band (die
+  // Zehner), nicht die Einer.
   function antwortKlang(punkte) {
     klang()?.ton?.("zahlengleis.halt");
     const spaeter = { verzoegerung: 0.22 };
-    if (punkte === PUNKTE_JE_ZAHL) {
-      state.serie += 1;
-      if (state.serie < 2) klang()?.ton?.("perfekt", spaeter);
-      return;
-    }
-    state.serie = 0;
-    if (band(punkte) >= 4) klang()?.ton?.("zahlengleis.pfeife", spaeter);
+    if (punkte === PUNKTE_JE_ZAHL) klang()?.ton?.("perfekt", spaeter);
+    else if (band(punkte) >= 4) klang()?.ton?.("zahlengleis.pfeife", spaeter);
     else if (band(punkte) >= 2) klang()?.ton?.("punkt", spaeter);
     else klang()?.ton?.("fehler", spaeter);
   }
@@ -377,7 +370,7 @@
     zufall.neu();
     const jetzt = sofort || Boolean(shell.live);
     shell.setPhase(jetzt ? "play" : "intro");
-    Object.assign(state, { phase: "aufgabe", index: 0, vorher: null, punkte: 0, genau: 0, fast: 0, knapp: 0, nah: 0, weit: 0, daneben: 0, drag: false, serie: 0, begonnen: jetzt });
+    Object.assign(state, { phase: "aufgabe", index: 0, vorher: null, punkte: 0, genau: 0, fast: 0, knapp: 0, nah: 0, weit: 0, daneben: 0, drag: false, begonnen: jetzt });
     fahrtAus();
     shell.setCount(0);
 
@@ -581,7 +574,6 @@
         const punkte = punkteFuer(wert - state.zahl, state.gleis.bis);
         zeigeAntwort(wert, punkte);
         if (frisch) antwortKlang(punkte);
-        else state.serie = punkte === PUNKTE_JE_ZAHL ? state.serie + 1 : 0;
       }
     } else {
       // Zwischen zwei Lagen gleitet die Lok.

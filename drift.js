@@ -115,7 +115,6 @@
   // gute Zehntelsekunde, nach oben etwas weniger – und nie weniger als neun
   // Grad.
   const toleranzBei = (s, dreh) => Math.max((9 * Math.PI) / 180, dreh * lerp(0.13, 0.075, schwereBei(s)));
-  const perfektBei = (dreh) => Math.max((2.2 * Math.PI) / 180, dreh * 0.03);
 
   // Der kürzeste Weg von Winkel b zu Winkel a, zwischen -π und π.
   function winkelDiff(a, b) {
@@ -146,8 +145,6 @@
     punkte: 0,
     meter: 0,
     spitze: 0,
-    perfekt: 0,
-    serie: 0,
     auto: { x: 0, y: 0, a: HAUPT, s: 0, i: 0 },
     koerper: HAUPT,       // wohin die Karosserie zeigt – im Drift schräg zur Fahrt
     drift: 0,             // der Winkel zwischen Fahrt und Karosserie
@@ -158,7 +155,6 @@
     bahn: null,
     spuren: [],
     teile: [],
-    schriften: [],
     striche: [],
     camX: 0,
     camY: 0,
@@ -1347,26 +1343,6 @@
     g.fillRect(0, 0, W, H);
   }
 
-  function zeichneSchriften() {
-    if (!state.schriften.length) return;
-    bildTransform();
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    state.schriften.forEach((s) => {
-      const k = clamp(s.leben / s.max, 0, 1);
-      const steig = (1 - k) * 30;
-      const gross = s.gross * clamp(view.s, 0.8, 1.6);
-      g.globalAlpha = Math.min(1, k * 2);
-      g.font = `900 ${Math.round(gross)}px system-ui, sans-serif`;
-      g.lineWidth = 4;
-      g.strokeStyle = "rgba(20, 24, 36, 0.7)";
-      g.strokeText(s.text, bildX(s.x), bildY(s.y) - steig);
-      g.fillStyle = s.farbe;
-      g.fillText(s.text, bildX(s.x), bildY(s.y) - steig);
-    });
-    g.globalAlpha = 1;
-  }
-
   // Die Meter oben links, darunter das Tempo.
   function zeichneAnzeige() {
     if (state.schritt === "start") return;
@@ -1422,12 +1398,11 @@
     zeichneAuto();
     zeichneStriche();
     zeichneVignette();
-    zeichneSchriften();
     zeichneAnzeige();
   }
 
   // ---------------------------------------------------------------------------
-  // Teilchen und Schriften
+  // Teilchen
   // ---------------------------------------------------------------------------
   function funken(x, y, anzahl) {
     if (ruhig()) anzahl = Math.ceil(anzahl / 3);
@@ -1454,10 +1429,6 @@
       vx: (Math.random() - 0.5) * 18, vy: (Math.random() - 0.5) * 18,
       r: 2.6 + Math.random() * 2, farbe: "#f2f4f8", leben: 0.7 + Math.random() * 0.4, max: 1.1,
     });
-  }
-
-  function schrift(text, x, y, farbe, gross) {
-    state.schriften.push({ text, x, y, farbe, gross, leben: 1.1, max: 1.1 });
   }
 
   // ---------------------------------------------------------------------------
@@ -1539,27 +1510,14 @@
   }
 
   // Losgelassen, mitten in der Kurve oder an ihrem Ende. Zeigt der Wagen
-  // fast in die neue Gerade, lenkt er die letzten Grad selbst nach.
+  // fast in die neue Gerade, lenkt er die letzten Grad selbst nach. Wie
+  // genau, wird nicht bewertet – gezählt werden nur die Meter.
   function loslassenInDerKurve() {
     const d = state.dreh;
     state.dreh = null;
     const fehler = winkelDiff(d.kurve.a1, state.auto.a);
     const dreh = tempoBei(state.auto.s) / d.r;
-    if (Math.abs(fehler) < toleranzBei(state.auto.s, dreh)) {
-      state.richten = { ziel: d.kurve.a1 };
-      if (Math.abs(fehler) < perfektBei(dreh)) {
-        state.perfekt += 1;
-        state.serie += 1;
-        const text = state.serie > 1 ? `Perfekt! ×${state.serie}` : "Perfekt!";
-        schrift(text, state.auto.x, state.auto.y + 30, "#ffe08a", 17);
-        // Perfekt: die Harfe – nur der erste in Folge.
-        if (state.serie === 1) klang()?.ton("perfekt");
-      } else {
-        state.serie = 0;
-      }
-    } else {
-      state.serie = 0;
-    }
+    if (Math.abs(fehler) < toleranzBei(state.auto.s, dreh)) state.richten = { ziel: d.kurve.a1 };
   }
 
   function crash(wo) {
@@ -1674,10 +1632,6 @@
       t.y += t.vy * dt;
       t.leben -= dt;
       if (t.leben <= 0) state.teile.splice(i, 1);
-    }
-    for (let i = state.schriften.length - 1; i >= 0; i -= 1) {
-      state.schriften[i].leben -= dt;
-      if (state.schriften[i].leben <= 0) state.schriften.splice(i, 1);
     }
 
     if (state.phase === "spiel") {
@@ -1804,8 +1758,6 @@
     state.punkte = 0;
     state.meter = 0;
     state.spitze = 0;
-    state.perfekt = 0;
-    state.serie = 0;
     state.bahn = neueBahn();
     bahnBis(START_GERADE + 2000);
     const i0 = indexBei(10);
@@ -1820,7 +1772,6 @@
     state.letzteRaeder = null;
     state.spuren = [];
     state.teile = [];
-    state.schriften = [];
     state.striche = [];
     state.zoom = 1;
     state.stoss = 0;
@@ -1870,11 +1821,10 @@
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
     }));
     const kmh = Math.round((state.spitze / METER) * 3.6);
-    const perfekt = state.perfekt === 1 ? "1 perfekter Drift" : `${state.perfekt} perfekte Drifts`;
     shell.showResult({
       label: "Deine Meter",
       points: punkte,
-      detail: `${perfekt} · Spitze ${kmh} km/h`,
+      detail: `Spitze ${kmh} km/h`,
       geist,
     });
     zaehleHoch(punkte);

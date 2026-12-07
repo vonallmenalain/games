@@ -379,8 +379,10 @@ ohne Finger richtet er sich auf (`AUFRICHT`). Das Spiel sind die Böen, die
 man kommen sieht: Jede wirft um, wer nicht gegenhält, und wer zu lange
 hält, kippt nach der anderen Seite (`STANGE` ist stärker als das
 Aufrichten). Ab 120 m folgen Doppelböen, erst von der einen, dann gleich von
-der anderen Seite. Eine Böe, durch die er kaum schief kommt, ist
-«pariert», mehrere in Folge zählen hoch. Gezählt werden weiter die Meter.
+der anderen Seite. Gezählt werden weiter die Meter. (Bis Dezember 2026 hiess
+eine Böe, durch die er kaum schief kam, «pariert», mehrere in Folge zählten
+oben neben den Metern hoch, und wer beinahe fiel, las «knapp!» mit einem
+Hauch Zeitlupe – an den Metern änderte beides nichts, darum ist es weg.)
 Prüfung 4g12: Ein genauer Autopilot geht bis 1500 m, einer, der eine
 Viertelsekunde zu spät reagiert, fällt lange vorher; ohne Eingabe wirft die
 erste Böe.
@@ -392,8 +394,7 @@ landet** (`VOGEL_LAST`) – solange er sitzt, zieht er diese Seite hinunter,
 und wenn er auffliegt, ist das Gewicht auf einmal weg; ab 55 m manchmal zwei,
 links und rechts, und wer zuerst kam, fliegt zuerst (`PAAR_AB`); ein
 **Vogel, der ihn rammt** (`RAMME_STOSS`) – ein Ruck zur anderen Seite, Federn
-fliegen, und pariert ist er nur, wenn man sich vorher hineinlehnt
-(`PARIERT_JE`). Man sieht jede kommen: Blätter und Pfeile vor der Böe, den
+fliegen, und durch kommt nur, wer sich vorher hineinlehnt. Man sieht jede kommen: Blätter und Pfeile vor der Böe, den
 Vogel im Anflug (dazu ein Flattern), den Rammvogel mit Strichen dahinter.
 Eine Welle, die das Seil entlanglief (Fassung `t3`), gibt es nicht mehr –
 die Läufe mit ihr zählen bei Geist und Zuschauen nicht mehr mit. Die Vögel sind je Landschaft andere: Dohlen in der Schlucht,
@@ -404,7 +405,7 @@ Schwere wächst über rund 90 m statt 300 m (`SCHWER_WEG`), und Doppelböen
 kommen ab 45 m statt ab 120 m (`DOPPEL_AB`). Simulierte
 Spieler fallen im Mittel nach 10 bis 60 Sekunden statt nach 30 bis 190.
 Prüfung 4g12: Der genaue Autopilot (der sich vor einem Rammvogel kurz
-hineinlehnt) geht weiter bis 1500 m und pariert alles; eine Böe ist
+hineinlehnt) geht weiter bis 1500 m; eine Böe ist
 nachgerechnet lang genug, um einen Untätigen umzuwerfen; die erste Böe kommt
 vor der vierten Sekunde, der erste Vogel vor der achten, in der ersten
 halben Minute mindestens zehn Störungen; wer einen Vogel auf der Stange
@@ -1765,15 +1766,15 @@ Regeln; der Admin leert sie beim Veröffentlichen («Bestenliste leeren»).
 Läufe der Fassung `t1` werden nicht mehr abgespielt.
 
 **Der Moment.** Das Zeichen bleibt das Spiegelbild: Stein und Spiegelbild
-kommen einander entgegen, und wo sie sich treffen, setzt er auf. Wer dort
-drückt (bis `P` daneben, am Ufer ±50 ms, draussen ±19 ms), ist «perfekt»,
-mehrere in Folge zählen hoch («Perfekt ×5»); bis `2,2 × P` ist es «gut», bis
-`K` (am Ufer ±240 ms, draussen ±70 ms, `fenster`) «knapp». Wer früher drückt,
-dessen Druck verfällt; wer später kommt, dessen Stein pflügt erst durchs
-Wasser (`PFLUG`, mit acht Zehnteln seines Tempos) und hebt dort ab, wohin er
-gepflügt ist; fehlt der Druck ganz, versinkt er. Ein Druck kurz vor dem
-Aufsetzen gilt für den nächsten Hüpfer, und wer dann noch liegt, hält ihn
-schon.
+kommen einander entgegen, und wo sie sich treffen, setzt er auf – dort wird
+gedrückt. Gilt der Druck (bis `K` daneben, am Ufer ±240 ms, draussen ±70 ms,
+`fenster`), hebt der Stein ab; wie genau er sass, ändert an den Metern nichts
+und wird darum seit Dezember 2026 auch nicht mehr bewertet (früher «Perfekt»,
+«Gut», «Knapp» und eine Serie). Wer früher drückt, dessen Druck verfällt;
+wer später kommt, dessen Stein pflügt erst durchs Wasser (`PFLUG`, mit acht
+Zehnteln seines Tempos) und hebt dort ab, wohin er gepflügt ist; fehlt der
+Druck ganz, versinkt er. Ein Druck kurz vor dem Aufsetzen gilt für den
+nächsten Hüpfer, und wer dann noch liegt, hält ihn schon.
 
 **Was übersprungen werden muss.** Auf der Bahn liegen Seerosenfelder (flach,
 beliebig lang), Treibholz (ein Stamm quer zur Bahn), Entenfamilien, Felsen
@@ -1788,9 +1789,7 @@ mit und zeigt, wo der Stein landet, wenn man jetzt loslässt – golden über
 freiem Wasser, rot, wo er anstösst; danach bleibt er blasser dort, wo er
 landen wird. Wer noch nie gespielt hat, bekommt in den ersten Hüpfern Worte
 dazu und einen Ring, der sich auf die Stelle des Aufsetzens zusammenzieht.
-Wer knapp hinter oder vor einem Hindernis landet (`KNAPP_UEBER`), hört
-«Knapp!»; auf der Tafel: woran es lag, nach wie vielen Hüpfern, wie viele
-perfekt, die längste Serie und wie oft es knapp war.
+Auf der Tafel steht, woran es lag und nach wie vielen Hüpfern.
 
 **Der See entsteht aus dem Zufall, und er ist immer zu schaffen**
 (`neueWelt`, `fuellen`): Zuerst der Weg, dann die Hindernisse. Der Weg ist
@@ -1850,8 +1849,8 @@ Ufer, Wald, Steg und Kiesel sind ein einziges grosses Netz, einmal gebaut
 gezeichnet; das Wasser legt sich darüber und lässt stehen, was es spiegelt.
 Dazu Schilf, die Spur der Ringe (höchstens die jüngsten 44, `RINGE_SPUR`),
 die Seerosenblätter als Scheiben auf dem Wasser mit Blüten, Treibholz,
-Felsbrocken (`felsNetz`), Enten und Boote als Netze mit Abzügen, Tropfen,
-Funken und Licht. Unterwegs steht die Kamera höher als in der Hand und
+Felsbrocken (`felsNetz`), Enten und Boote als Netze mit Abzügen, Tropfen
+und Licht. Unterwegs steht die Kamera höher als in der Hand und
 schaut steiler hinab (`KAM_FLUG`, `NICK_FLUG`): So liegt vor dem Stein offen
 auf dem Wasser, was er überspringen muss. Mit der Strecke geht die Sonne auf
 (`MORGEN`: Morgengrauen, Alpenglühen, Sonnenaufgang bei gut 200 m, goldener
@@ -1859,13 +1858,14 @@ Morgen), und versinkt der Stein, dreht sich die Kamera um und zeigt die Kette
 seiner Ringe. Gemessen im Software-Raster (SwiftShader, doppelte
 Bildpunkte, bei 200 m): vorher 125 bis 148 ms je Bild, jetzt 140 bis 150 ms (die Messung schwankt mit der Last; die dichteren Hindernisse kosten etwas, Seerosenblätter und die Spur der Ringe sind dafür ausgedünnt) – auf einem echten Gerät zeichnet WebGL auf der Grafikkarte, und wird es zu langsam, zeichnet die Welt mit weniger Bildpunkten (`gueteTakt`). Zwei eigene Klänge: ein helles Plitsch bei
 jedem Hüpfer (`plitsch`, mit mehr Tempo tiefer) und die Vögel am Ufer; dazu
-Wurf, «Knapp!» (`steinhuepfer.ring`) und das Versinken aus vorhandenen.
+Wurf und das Versinken aus vorhandenen.
 
 Aufgezeichnet werden Strecke und Höhe (`a` mal 10, `b` mal 100) und in `c`
-(`ortC`), wie viele Hüpfer es waren, wie der letzte Druck sass (mal 1024),
-woran die Runde endete (mal 4096) und wie oft es knapp war (mal 65536). Beim
-Anschauen hüpft der Stein über denselben See, hinterlässt dieselben Ringe
-mit denselben Worten und endet am selben Hindernis; die Gegner hüpfen als
+(`ortC`), wie viele Hüpfer es waren und woran die Runde endete (mal 4096);
+ältere Läufe tragen dazu noch, wie der letzte Druck sass (mal 1024) und wie
+oft es knapp war (mal 65536), was das Anschauen überliest. Beim Anschauen
+hüpft der Stein über denselben See, hinterlässt dieselben Ringe und endet am
+selben Hindernis; die Gegner hüpfen als
 Steine aus Licht daneben.
 
 Prüfung 4g29: Der See ist geordnet (die ersten und letzten Meter frei, nichts
@@ -2360,8 +2360,11 @@ einen Sprung, der warten muss, ist am Start gut eine halbe Sekunde vor und
 nach dem besten Moment, nach 50 Metern 200 ms, nach 100 Metern 120, nach 250
 Metern 65. Ausgespielt mit einem nachgebildeten Spieler, der jede Lage
 erkennt: 100 ms Streuung geben im Mittel 80 Meter (elf Sekunden), 70 ms 105,
-50 ms 145, 35 ms 210, 20 ms gut 450. Wer haarscharf an einem Hindernis
-landet (`KNAPP`), bekommt es gesagt; auf der Tafel: Sprünge, davon haarscharf.
+50 ms 145, 35 ms 210, 20 ms gut 450. Auf der Tafel stehen die Meter,
+darunter woran die Runde endete und die Sprünge. Eine Landung haarscharf an
+einem Hindernis wird nicht mehr eigens angesagt («Haarscharf!» bis
+Dezember 2026, ebenso der mit jedem Sprung im Fluss höhere Sprungklang) –
+beides brachte keine Meter.
 
 Die Luft gilt über eine ganze Folge von Sprüngen: Wer zu spät abgesprungen
 ist, bleibt so tief, solange er sofort weiterspringt – erst wo er warten
@@ -2452,9 +2455,10 @@ zielt und dessen Absprung und Haltezeit streuen (Mitte aus je 40 Läufen):
 Sekunden), 25 ms 430, 15 ms 1000 (35 Sekunden; vorher stürzte dieser Spieler
 praktisch nie). Das Modell ist grob – wer hält und zuschaut, wie hoch er
 steigt, trifft besser als ein reiner Takt.
-Wer auf dem letzten Stück vor der Kante abspringt (`KNAPP`) oder gleich
-hinter der Kante aufsetzt, bekommt es gesagt («Kante!», «Knapp!»); auf der
-Tafel: Sprünge, davon perfekt. Die Zahl bleiben die Meter.
+Auf der Tafel stehen die Meter, darunter woran die Runde endete und die
+Sprünge. Ein Absprung an der Kante oder eine Landung gleich dahinter wird
+nicht mehr eigens angesagt («Kante!», «Knapp!» bis Dezember 2026) – sie
+brachte keine Meter.
 
 Drücken und Loslassen gelten zu ihrer Zeit (`druecken`, `loslassen`,
 `vorholen`), und wer kurz vor dem Aufsetzen drückt (bis 0,11 s davor,
@@ -2542,10 +2546,10 @@ schon nach vier Hämmern Doppelhämmer). Ausgespielt mit einem nachgebildeten
 Spieler, der durchläuft, wo der Takt es erlaubt, und sonst hält und das
 nächste Fenster nimmt: 100 ms Streuung geben im Mittel 13 Hämmer (16 s;
 vorher 4), 70 ms 21 (23 s; vorher 11), 50 ms 33 (33 s), 35 ms 40 (43 s),
-25 ms 51 (50 s; vorher 68). «Perfekt» ist, wer in den ersten 75 ms
-hineinläuft, in denen der Hammer offen ist (`PERFEKT`); «haarscharf», wer in
-den letzten 60 ms hinaus ist (`KNAPP`). Auf der Tafel: woran es lag, wie oft
-perfekt, wie oft haarscharf.
+25 ms 51 (50 s; vorher 68). Auf der Tafel stehen die Hämmer und darunter,
+woran es lag. «Perfekt!» (in den ersten 75 ms hinein) und «Haarscharf!» (in
+den letzten 60 ms hinaus) gab es bis Dezember 2026; sie brachten keinen
+Hammer mehr und sind weg.
 
 Drücken und Loslassen gelten zu ihrer Zeit, nicht erst im nächsten Bild
 (`druecken`, `loslassen`, `nachholen`, `voraus`). Im Live-Modus kommt ein
@@ -2635,12 +2639,10 @@ Hineinfinden. Nachgebildete Spieler (jede Kehre streut um den besten Moment)
 kommen mit 55 bis 70 ms Streuung im Mittel 19 bis 24 Sekunden weit (25 bis
 33 Pollen), mit 25 ms rund 50 Sekunden (knapp 90 Pollen).
 
-Rückmeldung über der Zahl: «Haarscharf!», wenn eine Wespe um weniger als
-eine Bienenlänge vorbeifliegt (`KNAPP`), und «Serie 10!», «Serie 20!» … für
-Pollen in Folge, ohne dass einer verfällt; die Spur hinter der Biene wird mit
-der Serie länger, der Ton mit jedem Korn höher. Auf der Tafel steht nur der
-Pollen – darunter, woran es lag, die Zeit, die beste Serie und wie oft es
-haarscharf war.
+Auf der Tafel steht der Pollen – darunter, woran es lag, und die Zeit. Bis
+Dezember 2026 gab es dazu «Haarscharf!», wenn eine Wespe knapp vorbeiflog,
+und «Serie 10!», «Serie 20!» … für Pollen in Folge (mit längerer Spur und
+höherem Ton); beides brachte keinen Pollen und ist weg.
 
 Ein Tipp gilt zu seiner Zeit, nicht erst im nächsten Bild (`tippen`,
 `voraus`), und der Ort der Biene hängt nur an den Zeiten ihrer Kehren
@@ -2663,7 +2665,7 @@ Richtung (`a`, `b`, `c`), und beim Zuschauen laufen Wespen und Pollen nach
 der Spielzeit der Aufzeichnung – deckungsgleich zur Biene.
 
 Prüfung 4g46: Der Autopilot nach dem Weg kommt in vier gewürfelten Runden
-auf 80 Pollen, ohne einen zu verpassen und ohne «haarscharf»; ebenso, wer
+auf 80 Pollen, ohne einen zu verpassen und ohne einer Wespe nahe zu kommen; ebenso, wer
 jede Kehre um neun Zehntel der Luft zu früh, zu spät oder im Wechsel nimmt.
 Deutlich zu spät an der ersten Kehre, nichts tun und dauernd tippen enden
 bald; die Tafel erscheint; ein angeschauter Lauf zeigt dieselbe Runde und
@@ -3530,7 +3532,8 @@ zerschellt nach knapp 3 s; wer dauernd tippt, schon an der ersten Sperre.
 
 Ein Tipp gilt zu seiner Zeit, nicht erst im nächsten Bild (`tippen`,
 `voraus`). Auf der Tafel: die Meter, darunter, woran es lag, die Zeit und wie
-oft umgepolt wurde.
+oft umgepolt wurde. Bis Dezember 2026 hiess es «Knapp!» mit Funken, wenn die
+Kugel ganz nah an einer Sperre vorbeikam – ohne Punkte, das ist weg.
 
 **Das Bild.** Die Magnete leuchten von innen: vorn die Kupferwicklung, zum
 Schacht hin der Polschuh in seiner Farbe, darauf «N» oder «S» (lesbar auch
@@ -3602,9 +3605,9 @@ jeder in seinem Tempo. In einer Kabine steht der Liftboy (rote Uniform,
 Käppi). Eine Regel: **Ein Tipp, und er steigt in die Kabine nebenan.**
 
 Das gelingt nur, wenn drüben gerade eine Kabine auf seiner Höhe ist. Liegt
-ihr Boden fast bündig mit seinem (`BUENDIG`), ist es «Bündig!» und zählt eine
-Serie hoch; innerhalb von `LUFT_Y` (so viel Luft hat er über dem Käppi) geht
-es noch, am Rand mit «Knapp!». Sonst endet die Runde (`schrittBei`):
+ihr Boden fast bündig mit seinem (`BUENDIG`), ist es «Bündig!»; innerhalb
+von `LUFT_Y` (so viel Luft hat er über dem Käppi) geht es noch. Sonst endet
+die Runde (`schrittBei`):
 
     stolpern   drüben liegt der Boden höher – über die Schwelle gestolpert
     kopf       drüben liegt er tiefer – den Kopf an der Decke angeschlagen
@@ -3620,7 +3623,9 @@ es noch, am Rand mit «Knapp!». Sonst endet die Runde (`schrittBei`):
 Gezählt werden **Punkte**: jeder Lift einer, und jeder bündige Wechsel einen
 dazu («Bündig! +1») – wer sauber umsteigt, holt fast doppelt so viel wie
 einer, der sich gerade noch hinüberrettet. Auf der Tafel stehen die Punkte,
-darunter die Lifte und davon die bündigen. Ein Tipp gilt zu seiner Zeit (`tippen`, `voraus`);
+darunter die Lifte und davon die bündigen. Bis Dezember 2026 zählte «Bündig»
+dazu eine Serie hoch («Bündig ×3 +1», der Ton höher), und am Rand des
+Fensters hiess es «Knapp!» – beides ohne Punkte, beides ist weg. Ein Tipp gilt zu seiner Zeit (`tippen`, `voraus`);
 mitten im Schritt (`SCHRITT`, 0,2 s) zählt keiner. Der erste Tipp setzt die
 Lifte in Gang. Vor seiner Kabine glänzt eine Stufe aus Messing – an ihr sieht
 man, wie der Boden drüben steht.
@@ -3690,13 +3695,12 @@ Zehnteln) und in `c`, ob er gerade umsteigt, woran er gestürzt ist und wie
 oft es «Bündig!» hiess (Fassung `t2`, seit «Bündig» einen Punkt extra gibt;
 Läufe der Fassung `t1` werden nicht mehr abgespielt). Beim Zuschauen stehen die Ketten zur
 Zeit der Aufzeichnung, und er fährt in der Kabine, deren Boden dort ist.
-Sieben Klänge, alle aus vorhandenen: das Summen der Maschinen, der Schritt,
-«Bündig!» (mit der Serie höher), «Knapp!», die neue Stimmung, der Sturz und
-der Fall.
+Sechs Klänge, alle aus vorhandenen: das Summen der Maschinen, der Schritt,
+«Bündig!», die neue Stimmung, der Sturz und der Fall.
 
 Prüfung 4g52: Der Autopilot nach dem Weg kommt in vier gewürfelten Hotels
 bis 120 Lifte, jedes Mal bündig (zwei Punkte je Lift); wer um neun Zehntel der Luft früher, später
-oder im Wechsel tippt, kommt durch (mit «Knapp!», ein Punkt je Lift), um ein Viertel mehr endet
+oder im Wechsel tippt, kommt durch (am Rand des Fensters, ein Punkt je Lift), um ein Viertel mehr endet
 es an der Schwelle oder an der Decke. Wer bei der ersten Kabine umsteigt, die
 nach dem Schritt bündig vorbeikommt, steigt genau dort, wo das nicht die des
 Wegs ist, in eine besetzte (oder ins Dunkel); wer nichts tut, fährt in den
@@ -3726,10 +3730,12 @@ gleich schnell (`VX`), nach oben mit `V0` plus dem, was das Seil gerade tut –
 wer loslässt, während es hochzieht, fliegt höher. Drüben greift er von
 selbst, sobald seine Hände das Seil erreichen (`ankunft`, `abstand`), aber
 nur der Wollgriff hält: Darüber ist das Seil vereist («Am vereisten Seil
-abgeglitten»), darunter ist nichts («Ins Leere gegriffen»). Die Mitte des
-Griffs ist «Perfekt» (`PERFEKT`), in Folge «Perfekt ×3» …; am Rand
-«Knapp!». Das Können: zwei Bewegungen zugleich lesen – das eigene Seil und
-den Griff drüben, wo er ist, wenn man ankommt.
+abgeglitten»), darunter ist nichts («Ins Leere gegriffen»). Jeder Griff
+zählt eine Glocke, wo auf dem Wollgriff er auch sitzt – «Perfekt» (in der
+Mitte, in Folge «Perfekt ×3» …) und «Knapp!» (am Rand) wurden bis Dezember
+2026 angesagt und sind weg. Auf der Tafel stehen die Glocken und darunter,
+woran es lag. Das Können: zwei Bewegungen zugleich lesen – das eigene Seil
+und den Griff drüben, wo er ist, wenn man ankommt.
 
 Warten ist erlaubt, aber nicht lange: Sobald er an einem Seil hängt, schwingt
 dessen Glocke aus (`tauBei`), und wer zu lange hängt, dem werden die Hände
@@ -3797,12 +3803,13 @@ Menschen, der den Takt erst lesen muss, hilft er viel mehr.
 **Klang als Clou:** Jedes gegriffene Seil schlägt seine Glocke an, und die
 Glocken sind gestimmt (`MELODIE`, `noteVon`): Wer sauber klettert, spielt
 «Stille Nacht» (Franz Xaver Gruber, 1818), die zweite Strophe einen Ton
-höher, die dritte eine Quart. Tiefe Glocken sind grösser. Ab drei «Perfekt»
-in Folge klingt die Unteroktave mit, ab sechs das volle Geläut (`glockeAn`).
-Die Glocke selbst entsteht in klang.js (`glocke`: Unterton, Prim, kleine
-Terz, Quint, Oktave, je mit eigenem Nachklang). Dazu der Wind durch die
-Schallläden (lauter, je höher), der Absprung, «Knapp!», das Flattern der
-Vögel, die neue Stimmung, der Sturz und der Fall – acht Plätze.
+höher, die dritte eine Quart. Tiefe Glocken sind grösser (`glockeAn`; bis
+Dezember 2026 klangen nach drei, sechs «Perfekt» in Folge die Unteroktave
+und das volle Geläut mit). Die Glocke selbst entsteht in klang.js (`glocke`:
+Unterton, Prim, kleine Terz, Quint, Oktave, je mit eigenem Nachklang). Dazu
+der Wind durch die Schallläden (lauter, je höher), der Absprung, das
+Flattern der Vögel, die neue Stimmung, der Sturz und der Fall – sieben
+Plätze.
 
 Das Bild: hochkant der Turm von innen, quer im Schnitt, links und rechts die
 verschneite Altstadt mit dem Christbaum auf dem Platz, Bergen und Mond. Die
@@ -3830,8 +3837,9 @@ abgespielt). Beim Zuschauen schwingen die Glocken zur Zeit der
 Aufzeichnung, und er hängt am Griff seines Seils.
 
 Prüfung 4g53: Der Autopilot nach dem Weg kommt in vier gewürfelten Türmen bis
-100 Glocken, jedes Mal perfekt; wer um neun Zehntel der Luft früher, später
-oder im Wechsel loslässt, kommt durch (oft mit «Knapp!»), ein Viertel vor
+100 Glocken, jedes Mal in der Mitte des Griffs; wer um neun Zehntel der Luft
+früher, später oder im Wechsel loslässt, kommt durch (oft am Rand des
+Griffs), ein Viertel vor
 dem Fenster greift er daneben; wer nichts tut, dem werden nach wenigen
 Sekunden die Hände kalt. Vögel gibt es, aber nicht im Einstieg; keiner liegt
 im Fenster, jeder trifft, wer zu früh springt, und es gibt Tauben und Eulen.
@@ -3866,12 +3874,11 @@ schliesst sich, bis er zubeisst (`vorwarnBei`: 1,5 s am Anfang, später
 0,85 s). Gross sein heisst aber steigen, Richtung Dach: Wer zu früh
 aufbläst, stösst dort an. Der erste Fehler beendet die Runde.
 
-Wer erst in den letzten `PERFEKT` (0,14 s) vor dem Biss genug aufgeblasen
-ist – oder schon wieder zusammenfällt und es nur noch so kurz bliebe –,
-bekommt «Stachelschreck!»; wer um weniger als `KNAPP` (1,5 Einheiten) an
-Stachel oder Nessel vorbeischrammt, «Haarscharf!» (einmal je Abschnitt).
-Beides in Folge zählt eine Serie hoch. Auf der Tafel: die Meter, darunter,
-woran es lag, und wie oft Stachelschreck und haarscharf.
+Wer einen Räuber abschreckt, sieht «Abgeschreckt». Auf der Tafel: die
+Meter, darunter, woran es lag. Bis Dezember 2026 gab es dazu
+«Stachelschreck!» (erst in den letzten 0,14 s vor dem Biss aufgeblasen) und
+«Haarscharf!» (knapp an Stachel oder Nessel vorbei), in Folge mit Serie –
+beides ohne Meter, beides ist weg.
 
 **Fair gebaut.** Das Riff entsteht aus dem Zufall (`abschnittNeu`) und ist
 immer zu schaffen: Zuerst der Weg – wann er aufbläst und wann er loslässt
@@ -3948,16 +3955,17 @@ geschätzt also gut 7 ms). Ein neues Stück kostet beim ersten Malen 5 bis
 
 Die Gegner schwimmen als Kugelfische aus Licht mit, und die besten Läufe
 lassen sich anschauen: Aufgezeichnet werden Strecke, Höhe und in `c` wie
-aufgeblasen (vier Bits), woran er gestürzt ist und wie oft es Stachelschreck
-und haarscharf hiess (`ortC`, Fassung `t2` seit dem leichteren Einstieg;
-Läufe der Fassung `t1` werden nicht mehr abgespielt). Beim Zuschauen folgt die Zeit
-der Strecke (`tBeiX`): Räuber beissen und fliehen, wo sie damals bissen. Neun
+aufgeblasen (vier Bits) und woran er gestürzt ist (`ortC`; Läufe bis Anfang
+Dezember 2026 zählen darüber noch Stachelschreck und haarscharf, das
+Zuschauen überliest es; Fassung `t2` seit dem leichteren Einstieg, Läufe der
+Fassung `t1` werden nicht mehr abgespielt). Beim Zuschauen folgt die Zeit
+der Strecke (`tBeiX`): Räuber beissen und fliehen, wo sie damals bissen. Acht
 Klänge, alle aus vorhandenen: das Meer als Kulisse, Blubbern beim Aufblasen,
-Zischen beim Loslassen, der Stachelschreck, die Flucht des Räubers,
-haarscharf, der Biss, die Stimmung und der Stich.
+Zischen beim Loslassen, das Abschrecken, die Flucht des Räubers, der Biss,
+die Stimmung und der Stich.
 
 Prüfung 4g54: Der Autopilot nach dem Weg kommt über vier gewürfelte Riffe
-100 Sekunden weit, ohne einmal haarscharf, und schreckt Räuber ab; alle
+100 Sekunden weit, ohne Stachel oder Nessel nahe zu kommen, und schreckt Räuber ab; alle
 Abschnitte und beide Räuber kommen vor, kein Räuber vor 8 Sekunden, keine
 Muräne vor 16, und im Einstieg beisst keiner unter einem engen Dach. Wer jeden Druck und jedes Loslassen um neun Zehntel der Luft
 früher, später oder im Wechsel setzt, kommt 80 Sekunden weit. Wer beim
@@ -4055,9 +4063,10 @@ dem Plan erst gut sieben Meter, später knapp drei Meter dahinter.
 **Punkte** (`physik`): Jeder Meter den Hang hinunter zählt so viel, wie die
 Stufe gerade sagt (`state.roh`), dazu die Boni fürs Plattwalzen und für
 gerade Landungen (`state.bonus`). Die Tafel nennt die Punkte, darunter, woran
-er zerfiel, die Meter, die höchste Stufe, die Sprünge, was plattgewalzt ist
-und wie oft es haarscharf war – etwa «An einem Felsen zerschellt · 211 m ·
-bis ×3 · 6 Sprünge · 2 platt».
+er zerfiel, die Meter, die höchste Stufe, die Sprünge und was plattgewalzt
+ist – etwa «An einem Felsen zerschellt · 211 m · bis ×3 · 6 Sprünge ·
+2 platt». «Haarscharf!» (knapp an einem Hindernis vorbei, in Folge mit
+Serie) gab es bis Dezember 2026; es brachte keine Punkte und ist weg.
 
 Nachgebildete Spieler: Sie wollen, was der Autopilot will (`pilot`), alle
 Zehntelsekunde neu, aber jede neue Absicht kommt um eine einmal je Absicht
@@ -4098,10 +4107,10 @@ cm) und in `c` der Halbmesser mal 8, der Finger (0 links, 1 keiner, 2
 rechts, mal 2) und ob er fliegt (`inC`, `ausC`) – am Schluss negativ, woran
 er zerfiel (Fassung `t2`; Läufe aus `t1` werden nicht mehr abgespielt).
 Beim Zuschauen entsteht derselbe Hang, er hat die Grösse von damals, springt,
-sammelt und walzt platt wie damals. Fünfzehn Klänge, alle aus vorhandenen:
+sammelt und walzt platt wie damals. Vierzehn Klänge, alle aus vorhandenen:
 das Rollen (lauter, je schneller; auf dem Eis singen statt seiner die
 Kufen), das Grollen der Lawine, der Haufen, Plattwalzen, Absprung, Landung,
-das Zischen beim Schmelzen, Haarscharf, das Zerfallen, ein Platsch im Bach,
+das Zischen beim Schmelzen, das Zerfallen, ein Platsch im Bach,
 die neue Stimmung, die Ansage, der Steilhang und die Brücke.
 
 Prüfung 4g55: Der genaue Autopilot kommt auf vier festen Hängen 60 Sekunden

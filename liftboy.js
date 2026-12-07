@@ -91,7 +91,6 @@
   // Luft hat er über dem Käppi. Fast bündig ist «Bündig!».
   const LUFT_Y = KAB_H - BOY_H;
   const BUENDIG = 2;
-  const KNAPP = 0.72 * LUFT_Y;     // darüber: «Knapp!»
   const SCHRITT = 0.2;             // so lange dauert der Schritt hinüber
   // Die Kette: am Start gemütlich, nach dem Einstieg zieht es an. Die Luft
   // (e, in Sekunden) ist LUFT_Y geteilt durch das Tempo, mit dem die zwei
@@ -178,9 +177,6 @@
     k: 0,                   // in welchem Schacht er ist
     n: 0,                   // in welcher Kabine der Kette (0: die des Wegs)
     buendig: 0,
-    knappe: 0,
-    serie: 0,
-    serieBest: 0,
     lifte: [],
     gang: null,             // der laufende Schritt: { t0, vonK, vonN, nachK, nachN, art }
     sturz: null,
@@ -2134,19 +2130,10 @@
     shell.setCount(state.punkte);
     if (buendig) {
       state.buendig += 1;
-      state.serie += 1;
-      state.serieBest = Math.max(state.serieBest, state.serie);
-      klang()?.ton?.("liftboy.buendig", { hoehe: 1 + Math.min(10, state.serie - 1) * 0.045 });
-      schrift(state.serie >= 3 ? `Bündig ×${state.serie} +1` : "Bündig! +1", "#ffe08a", state.serie >= 3 ? 38 : 34);
+      klang()?.ton?.("liftboy.buendig");
+      schrift("Bündig! +1", "#ffe08a", 34);
       teile("funke", state.k * D - D / 2, bodenBei(liftBei(state.k), state.n, t) + 1, 10, 0.8);
       if (state.phase === "spiel") kids()?.vibrate?.(8);
-    } else {
-      state.serie = 0;
-      if (ab > KNAPP) {
-        state.knappe += 1;
-        klang()?.ton?.("liftboy.knapp");
-        schrift("Knapp!", "#ffb4a0", 30);
-      }
     }
     neueStimmung();
     return r;
@@ -2317,8 +2304,7 @@
       schau.schritt = schritt;
       if (buendig > state.buendig && !erst) {
         state.buendig = buendig;
-        state.serie += 1;
-        klang()?.ton?.("liftboy.buendig", { hoehe: 1 + Math.min(10, state.serie - 1) * 0.045 });
+        klang()?.ton?.("liftboy.buendig");
         schrift("Bündig! +1", "#ffe08a", 34);
       }
       state.buendig = Math.max(state.buendig, buendig);
@@ -2433,9 +2419,6 @@
     state.k = 0;
     state.n = 0;
     state.buendig = 0;
-    state.knappe = 0;
-    state.serie = 0;
-    state.serieBest = 0;
     state.lifte = [];
     state.gang = null;
     state.sturz = null;

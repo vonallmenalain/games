@@ -82,12 +82,9 @@
   const T_AUF = 0.3;
   const T_AB = 0.42;
   // Ein Räuber beisst nur, wer im Augenblick des Bisses weniger als so weit
-  // aufgeblasen ist. Wer es erst in den letzten PERFEKT Sekunden geworden ist
-  // – oder es nur noch so kurz bleibt –, bekommt «Stachelschreck!».
+  // aufgeblasen ist.
   const P_SCHRECK = 0.7;
   const REICH = P_SCHRECK * T_AUF;
-  const PERFEKT = 0.14;
-  const KNAPP = 1.5;                  // so nah an Stachel oder Nessel: «Haarscharf!»
   // Die Strömung nach der Spielzeit: von knapp 5 auf 9 Meter in der Sekunde.
   const V0 = 95;
   const VMAX = 180;
@@ -206,22 +203,18 @@
 
   // Ein Stück Zeit schwimmen, genau gerechnet: Aufblasen und Zusammenfallen
   // gehen gleichmässig (p), das Tempo hängt gerade an p – also ist die Höhe
-  // ein Stück Parabel. Gibt zurück, wann p die Schwelle P_SCHRECK nach oben
-  // kreuzte (Zeit ab Anfang des Stücks), sonst -1.
+  // ein Stück Parabel.
   function fisch(k, h, an) {
     let rest = h;
-    let kreuz = -1;
     const c = an ? 1 / T_AUF : -1 / T_AB;
     const bis = an ? (1 - k.p) * T_AUF : k.p * T_AB;
     const d = Math.min(rest, Math.max(0, bis));
     if (d > 0) {
-      if (an && k.p < P_SCHRECK && k.p + c * d >= P_SCHRECK) kreuz = (P_SCHRECK - k.p) * T_AUF;
       k.y += (VA + VB * k.p) * d + (VB * c * d * d) / 2;
       k.p = clamp(k.p + c * d, 0, 1);
       rest -= d;
     }
     if (rest > 0) k.y += (VA + VB * k.p) * rest;
-    return kreuz;
   }
 
   // Auf dem Sand liegt er – tiefer nicht.
@@ -244,15 +237,9 @@
     x: 0,
     fisch: { y: R0, p: 0 },
     gedrueckt: false,
-    schwelle: -10,                  // wann er zuletzt über P_SCHRECK schwoll
     liegt: true,
     raeuberNr: 0,                   // der nächste Räuber, der zubeissen wird
     schreck: 0,                     // abgeschreckte Räuber
-    perfekte: 0,                    // davon «Stachelschreck!»
-    knappe: 0,                      // «Haarscharf!»
-    knappNr: -1,                    // in welchem Abschnitt es zuletzt haarscharf war
-    serie: 0,
-    serieBest: 0,
     sturz: null,
     teile: [],
     schriften: [],
@@ -2211,19 +2198,17 @@
   // ---------------------------------------------------------------------------
   const STURZ_ART = ["seeigel", "koralle", "qualle", "bogen", "barrakuda", "muraene"];
 
+  // Was in der Aufzeichnung steht (c): wie aufgeblasen (0 bis 15) und woran
+  // er gestürzt ist (16 × (Platz in STURZ_ART + 1)). Läufe bis Anfang
+  // Dezember 2026 zählen darüber (mal 128) «Stachelschreck» und «Haarscharf»
+  // – das liest das Zuschauen nicht mehr.
   function ortC(warum = "") {
-    return Math.round(clamp(state.fisch.p, 0, 1) * 15) + 16 * (STURZ_ART.indexOf(warum) + 1) + 128 * (state.perfekte + 256 * state.knappe);
+    return Math.round(clamp(state.fisch.p, 0, 1) * 15) + 16 * (STURZ_ART.indexOf(warum) + 1);
   }
 
   function melden(warum = "") {
     if (state.phase !== "spiel") return;
     gegner?.takt(state.punkte, { a: Math.round(state.x), b: Math.round(state.fisch.y * 10), c: ortC(warum) });
-  }
-
-  function serieZaehlen(text, farbe) {
-    state.serie += 1;
-    state.serieBest = Math.max(state.serieBest, state.serie);
-    schrift(state.serie >= 3 ? `${text} ×${state.serie}` : text, farbe, 38);
   }
 
   // Ein Räuber beisst zu: abgeschreckt – oder geschnappt.
@@ -2233,21 +2218,10 @@
       r.flucht = state.uhr;
       r.weg = state.uhr;
       state.schreck += 1;
-      // Knapp: erst eben aufgeblasen – oder gleich wieder zu schlank.
-      const spaet = state.gedrueckt ? state.uhr - state.schwelle : Infinity;
-      const gleich = state.gedrueckt ? Infinity : (f.p - P_SCHRECK) * T_AB;
-      const knapp = Math.min(spaet, gleich) <= PERFEKT;
       klang()?.ton?.("kugelfisch.schreck");
       klang()?.ton?.("kugelfisch.flucht", { verzoegerung: 0.08 });
       teile("funke", state.x + 6, f.y, 8, 1);
-      if (knapp) {
-        state.perfekte += 1;
-        serieZaehlen("Stachelschreck!", "#ffe08a");
-        kids()?.vibrate?.(12);
-      } else {
-        state.serie = 0;
-        schrift("Abgeschreckt", "#cfe9ff", 30);
-      }
+      schrift("Abgeschreckt", "#cfe9ff", 30);
       return true;
     }
     r.biss = true;
@@ -2317,20 +2291,13 @@
   function bewegen(h) {
     const f = state.fisch;
     const pVor = f.p;
-    const kreuz = fisch(f, h, state.gedrueckt);
-    if (kreuz >= 0) state.schwelle = state.uhr + kreuz;
+    fisch(f, h, state.gedrueckt);
     state.uhr += h;
     state.x = xBei(state.uhr);
     state.liegt = aufDemSand(f, state.x);
     if (pVor < 0.05 && f.p >= 0.05) klang()?.ton?.("kugelfisch.blasen");
     const a = abstand();
     if (a.frei < 0) { sturz(a.art); return; }
-    if (state.phase === "spiel" && a.frei < KNAPP && a.nr >= 0 && a.nr !== state.knappNr) {
-      state.knappNr = a.nr;
-      state.knappe += 1;
-      klang()?.ton?.("kugelfisch.knapp");
-      serieZaehlen("Haarscharf!", "#9ef0ff");
-    }
     const meter = Math.floor(meterBei(state.x));
     if (meter !== state.punkte) {
       state.punkte = meter;
@@ -2404,15 +2371,13 @@
   // ---------------------------------------------------------------------------
   // Zuschauen
   // ---------------------------------------------------------------------------
-  const schau = { erst: true, knappe: 0, perfekte: 0 };
+  const schau = { erst: true };
 
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
     startRun();
     state.phase = "zuschauen";
     schau.erst = true;
-    schau.knappe = 0;
-    schau.perfekte = 0;
     shell.setPhase("play");
     zuschauer.los();
     klangAn();
@@ -2426,9 +2391,6 @@
       const c = Math.max(0, Math.round(s.c));
       const p = (c & 15) / 15;
       const art = STURZ_ART[((c >> 4) & 7) - 1] || "";
-      const zaehler = Math.floor(c / 128);
-      const perfekte = zaehler % 256;
-      const knappe = Math.floor(zaehler / 256);
       const erst = schau.erst;
       schau.erst = false;
       // Die Zeit folgt der Strecke: So stehen Räuber und Riff, wo sie damals standen.
@@ -2458,10 +2420,6 @@
           }
         }
       }
-      if (perfekte > state.perfekte && !erst) { state.perfekte = perfekte; serieZaehlen("Stachelschreck!", "#ffe08a"); }
-      if (knappe > state.knappe && !erst) { state.knappe = knappe; klang()?.ton?.("kugelfisch.knapp"); serieZaehlen("Haarscharf!", "#9ef0ff"); }
-      state.perfekte = Math.max(state.perfekte, perfekte);
-      state.knappe = Math.max(state.knappe, knappe);
       klangStellen();
       if (art) {
         const r = plan.raeuber.find((x) => x.art === art && Math.abs(x.t - state.uhr) < 0.3 && x.flucht === undefined);
@@ -2576,15 +2534,9 @@
     state.x = 0;
     state.fisch = { y: sandBei(0) + R0, p: 0 };
     state.gedrueckt = false;
-    state.schwelle = -10;
     state.liegt = true;
     state.raeuberNr = 0;
     state.schreck = 0;
-    state.perfekte = 0;
-    state.knappe = 0;
-    state.knappNr = -1;
-    state.serie = 0;
-    state.serieBest = 0;
     state.sturz = null;
     state.teile = [];
     state.schriften = [];
@@ -2649,13 +2601,10 @@
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
     }));
     const warum = WARUM[state.sturz?.warum] || "";
-    const mehr = [];
-    if (state.perfekte) mehr.push(`${state.perfekte} Stachelschreck`);
-    if (state.knappe) mehr.push(`${state.knappe} haarscharf`);
     shell.showResult({
       label: "Deine Meter",
       points: punkte,
-      detail: [warum, ...mehr].filter(Boolean).join(" · "),
+      detail: warum,
       geist,
     });
     zaehleHoch(punkte);
@@ -2719,7 +2668,7 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappKugelfisch = {
-    METER, R0, R1, T_AUF, T_AB, P_SCHRECK, PERFEKT, KNAPP, TAKT, V_SINK, V_STEIG, state, view, plan, band, geo,
+    METER, R0, R1, T_AUF, T_AB, P_SCHRECK, TAKT, V_SINK, V_STEIG, state, view, plan, band, geo,
     takt, druecken, loslassen, losGehts, physik, planBis, kursText, luftBei, randBei, tEinBei, schwerUhr, xBei, tBeiX, vBei, radius, sandBei, probe, abstand, zeichnen,
   };
 })();

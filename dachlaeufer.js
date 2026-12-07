@@ -15,9 +15,7 @@
  * Gezählt werden die Meter.
  *
  * Die Kunst ist das Dosieren in voller Fahrt: Es gibt keine Pause zum
- * Zielen. Wer auf dem letzten Stück vor der Kante abspringt oder gleich
- * hinter der Kante aufsetzt, bekommt es gesagt («Kante!», «Knapp!») – die
- * Zahl auf der Tafel bleiben die Meter.
+ * Zielen.
  *
  * Gebaut wird die Strecke aus dem Zufall (zufall.js): ohne Turnier jedes Mal
  * eine andere, im Turnier für alle im selben Versuch dieselbe. Sie ist immer
@@ -105,7 +103,6 @@
   const KOPF = 8;                  // so hoch geht auch der kürzeste geplante Sprung über die Kante
   const RAND = 3;                  // so viel Dach liegt vor der frühesten Landung
   const LUECKE_MIN = 26;
-  const KNAPP = 8;                 // so nah vor (hinter) der Kante: «Kante!» («Knapp!»)
   const TIEF = 150;                // so tief in der Lücke ist er aus dem Bild
   const START_HOCH = 44;
   const TAKT = 1 / 240;
@@ -159,8 +156,6 @@
     schritt: "start",
     punkte: 0,
     spruenge: 0,
-    perfekte: 0,
-    reihe: 0,
     // Der Läufer: wo er ist, ob er auf einem Dach steht (und auf welchem),
     // wie lange der Sprung schon trägt, von welchem Dach er absprang (ab)
     // und welches als nächstes unter oder vor ihm liegt (vorn).
@@ -175,7 +170,6 @@
     daecher: [],
     sturz: null,
     teile: [],
-    schriften: [],
     zeit: 0,
     camX: 0,
     camY: START_HOCH,
@@ -1363,9 +1357,9 @@
     if (!state.teile.length) return;
     state.teile.forEach((t) => {
       const k = clamp(t.leben / t.max, 0, 1);
-      g.globalAlpha = t.art === "staub" ? k * 0.5 : k;
-      g.fillStyle = t.art === "staub" ? "#e9defc" : "#ffe9a3";
-      const r = Math.max(0.6, t.r * view.s * (t.art === "staub" ? 1.5 - 0.5 * k : k));
+      g.globalAlpha = k * 0.5;
+      g.fillStyle = "#e9defc";
+      const r = Math.max(0.6, t.r * view.s * (1.5 - 0.5 * k));
       g.fillRect(bildX(t.x) - r, bildY(t.y) - r, 2 * r, 2 * r);
     });
     g.globalAlpha = 1;
@@ -1386,28 +1380,6 @@
     g.globalAlpha = 1;
   }
 
-  function zeichneSchriften() {
-    if (!state.schriften.length) return;
-    const k0 = state.lf;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    state.schriften.forEach((t) => {
-      const k = clamp(t.leben / t.max, 0, 1);
-      const gross = Math.round(clamp(t.gross * view.s * 0.5, 13, 26));
-      g.font = `900 ${gross}px system-ui, sans-serif`;
-      const halb = g.measureText(t.text).width / 2 + 8;
-      const x = clamp(bildX(k0.x) + 10 * view.s, halb, view.cssW - halb);
-      const y = Math.max(view.frei + gross, bildY(Math.max(k0.y, state.camY)) - (44 + (1 - k) * 12) * view.s);
-      g.globalAlpha = Math.min(1, k * 2.4);
-      g.lineWidth = Math.max(3, gross * 0.22);
-      g.strokeStyle = "rgba(16, 10, 40, 0.9)";
-      g.strokeText(t.text, x, y);
-      g.fillStyle = t.farbe;
-      g.fillText(t.text, x, y);
-    });
-    g.globalAlpha = 1;
-  }
-
   function zeichnen() {
     if (!g || !ebenen) return;
     const wackel = ruhig() ? 0 : Math.sin(state.zeit * 64) * 4 * state.stoss;
@@ -1422,42 +1394,28 @@
     zeichneFigur(F);
     zeichneTeile();
     zeichneWind();
-    zeichneSchriften();
   }
 
   // ---------------------------------------------------------------------------
   // Was aufstiebt
   // ---------------------------------------------------------------------------
-  function teile(art, x, y, n, kraft) {
+  function teile(x, y, n, kraft) {
     if (ruhig()) return;
     for (let i = 0; i < n; i += 1) {
       const w = Math.random() * Math.PI;
       const v = (10 + Math.random() * 30) * kraft;
       const leben = 0.3 + Math.random() * 0.4;
       state.teile.push({
-        art, x, y, vx: Math.cos(w) * v + (art === "staub" ? tempoBei(x) * 0.55 : tempoBei(x) * 0.8), vy: Math.sin(w) * v * (art === "staub" ? 0.5 : 1.3),
-        r: art === "staub" ? 1.2 + Math.random() * 1.3 : 0.7 + Math.random() * 0.5, leben, max: leben,
+        x, y, vx: Math.cos(w) * v + tempoBei(x) * 0.55, vy: Math.sin(w) * v * 0.5,
+        r: 1.2 + Math.random() * 1.3, leben, max: leben,
       });
     }
     if (state.teile.length > 90) state.teile.splice(0, state.teile.length - 90);
   }
 
-  function schrift(text, farbe, gross) {
-    state.schriften = [{ text, farbe, gross, leben: 0.75, max: 0.75 }];
-  }
-
   // ---------------------------------------------------------------------------
   // Springen, landen, stürzen
   // ---------------------------------------------------------------------------
-  function perfekt(text) {
-    state.perfekte += 1;
-    state.reihe += 1;
-    klang()?.ton?.("dachlaeufer.perfekt", { hoehe: 1 + Math.min(8, state.reihe - 1) * 0.04 });
-    schrift(text, "#ffe08a", 40);
-    teile("funke", state.lf.x, state.lf.y + 2, 8, 1);
-    kids()?.vibrate?.(10);
-  }
-
   /*
    * Der Absprung. durch: Er setzt eben auf, und der Druck kam schon kurz
    * davor (PUFFER) – dann gibt es keine Landung: Er federt im selben
@@ -1473,7 +1431,6 @@
   function absprung(durch = false) {
     const k = state.lf;
     const r = state.daecher[k.dach];
-    const knapp = state.phase === "spiel" && r.x1 - k.x <= KNAPP;
     k.boden = false;
     k.traegt = true;
     k.halt = 0;
@@ -1485,11 +1442,10 @@
     k.bisFest = state.gedrueckt ? null : clamp(k.vorher, HALT_MIN, HALT_MAX);
     state.puffer = 0;
     state.spruenge += 1;
-    klang()?.ton?.("dachlaeufer.sprung", { hoehe: 0.94 + Math.min(8, state.reihe) * 0.03 });
+    klang()?.ton?.("dachlaeufer.sprung", { hoehe: 0.94 });
     // Wer gleich nach dem Aufsetzen drückt, knickt nicht erst ein.
     if (durch || state.uhr - k.landUhr < 0.06) state.stauch = 0;
-    teile("staub", k.x - 2, k.y + 1, durch ? 3 : 4, durch ? 0.55 : 0.7);
-    if (knapp) perfekt("Kante!"); else state.reihe = 0;
+    teile(k.x - 2, k.y + 1, durch ? 3 : 4, durch ? 0.55 : 0.7);
   }
 
   // Wie lange der Sprung gerade trägt (luftSchritt, bis).
@@ -1502,7 +1458,6 @@
   function landen(nr) {
     const k = state.lf;
     const r = state.daecher[nr];
-    const neu = nr !== k.dach;
     // Ein Druck kurz vor dem Aufsetzen: Er springt im selben Augenblick
     // weiter – ohne Landung.
     const durch = state.puffer > 0 && state.phase === "spiel";
@@ -1516,10 +1471,8 @@
     if (!durch) {
       state.stauch = 1;
       klang()?.ton?.("dachlaeufer.landung");
-      teile("staub", k.x, k.y + 1, 5, 0.8);
+      teile(k.x, k.y + 1, 5, 0.8);
     }
-    // Gleich hinter der Kante aufgesetzt: knapp – und gut.
-    if (state.phase === "spiel" && neu && k.gesprungen && k.x - r.x0 <= KNAPP) perfekt("Knapp!");
     if (durch) absprung(true);
   }
 
@@ -1539,7 +1492,7 @@
     if (wand) klang()?.ton?.("dachlaeufer.prall");
     klang()?.ton?.("dachlaeufer.fall", { verzoegerung: wand ? 0.1 : 0 });
     kids()?.vibrate?.([30, 40, 60]);
-    if (wand) teile("staub", k.x, k.y, 12, 1.3);
+    if (wand) teile(k.x, k.y, 12, 1.3);
     if (nurBild || state.phase === "zuschauen") return;
     stepTimer = window.setTimeout(finish, ruhig() ? 500 : STURZ_MS);
   }
@@ -1651,10 +1604,11 @@
   // ---------------------------------------------------------------------------
   // Was in der Aufzeichnung steht (c): wie er gerade ist (0 am Start, 1 am
   // Boden, 2 steigend, 3 fallend), ab Dezember 2026 dazu der Sturz (4: in
-  // die Lücke, 8: an die Wand) und wie oft es «Kante!» oder «Knapp!» hiess
-  // (mal 16). Ältere Läufe haben nur die ersten zwei Bits.
+  // die Lücke, 8: an die Wand). Ältere Läufe haben nur die ersten zwei Bits;
+  // Läufe aus der ersten Dezemberwoche 2026 zählen darüber (mal 16), wie oft
+  // es «Kante!» oder «Knapp!» hiess – das liest das Zuschauen nicht mehr.
   function ortC(wie, sturzArt = 0) {
-    return wie + 4 * sturzArt + 16 * state.perfekte;
+    return wie + 4 * sturzArt;
   }
 
   // Was das Zuschauen von Bild zu Bild weiss: ob schon ein Ort da war und
@@ -1715,7 +1669,6 @@
       const c = Math.max(0, Math.round(s.c));
       const wie = c & 3;
       const sturzArt = (c >> 2) & 3;
-      const perfekte = c >> 4;
       const vorher = k.boden;
       const vorherWie = schau.wie;
       const erst = schau.erst;
@@ -1752,23 +1705,14 @@
           state.stauch = 1;
           schau.landZeit = state.zeit;
           klang()?.ton?.("dachlaeufer.landung");
-          teile("staub", k.x, k.boden ? k.y + 1 : state.daecher[k.vorn].top + 1, 5, 0.8);
+          teile(k.x, k.boden ? k.y + 1 : state.daecher[k.vorn].top + 1, 5, 0.8);
         }
         if (springt) {
           state.spruenge += 1;
           if (durch || state.zeit - schau.landZeit < 0.09) state.stauch = 0;
-          klang()?.ton?.("dachlaeufer.sprung", { hoehe: 0.94 + Math.min(8, state.reihe) * 0.03 });
-          teile("staub", k.x - 2, k.y + 1, durch ? 3 : 4, durch ? 0.55 : 0.7);
+          klang()?.ton?.("dachlaeufer.sprung", { hoehe: 0.94 });
+          teile(k.x - 2, k.y + 1, durch ? 3 : 4, durch ? 0.55 : 0.7);
         }
-        // «Kante!» beim Absprung, «Knapp!» beim Aufsetzen – wie oft, steht
-        // in der Aufzeichnung. Ein Sprung ohne setzt die Reihe zurück.
-        if (perfekte > state.perfekte && !erst) {
-          state.perfekte = perfekte - 1;
-          perfekt(k.boden ? "Knapp!" : "Kante!");
-        } else if (springt) {
-          state.reihe = 0;
-        }
-        state.perfekte = Math.max(state.perfekte, perfekte);
         klangStellen();
         // Ein Lauf von früher sagt nicht, wann er stürzte – aber nach dem
         // Sturz steht er still. Live nicht: Dort stockt auch einmal das Netz.
@@ -1812,16 +1756,12 @@
 
     for (let i = state.teile.length - 1; i >= 0; i -= 1) {
       const t = state.teile[i];
-      t.vy -= (t.art === "staub" ? 40 : 300) * dt;
+      t.vy -= 40 * dt;
       t.vx *= 1 - 2.4 * dt;
       t.x += t.vx * dt;
       t.y += t.vy * dt;
       t.leben -= dt;
       if (t.leben <= 0) state.teile.splice(i, 1);
-    }
-    for (let i = state.schriften.length - 1; i >= 0; i -= 1) {
-      state.schriften[i].leben -= dt;
-      if (state.schriften[i].leben <= 0) state.schriften.splice(i, 1);
     }
 
     // Die Kamera: voraus fest an ihm, in der Höhe weich dem Dach nach, auf
@@ -1880,8 +1820,6 @@
     state.schritt = "start";
     state.punkte = 0;
     state.spruenge = 0;
-    state.perfekte = 0;
-    state.reihe = 0;
     state.lf = { x: 0, y: START_HOCH, vy: 0, boden: true, dach: 0, halt: 0, traegt: false, gesprungen: false, ab: 0, vorn: 0, lauf: 0, vorher: 0, bisFest: null, landUhr: -1 };
     state.gedrueckt = false;
     state.puffer = 0;
@@ -1890,7 +1828,6 @@
     state.losUhr = 0;
     state.sturz = null;
     state.teile = [];
-    state.schriften = [];
     state.zeit = 0;
     state.stoss = 0;
     state.stauch = 0;
@@ -1947,7 +1884,7 @@
     shell.showResult({
       label: "Deine Meter",
       points: punkte,
-      detail: `${warum ? `${warum} · ` : ""}${spruenge} · ${state.perfekte} perfekt`,
+      detail: `${warum ? `${warum} · ` : ""}${spruenge}`,
       geist,
     });
     zaehleHoch(punkte);
@@ -2009,7 +1946,7 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappDachlaeufer = {
-    METER, V_AUF, G, HALT_MIN, HALT_MAX, KNAPP, LUFT0, LUFT_MIN, START_HOCH, state, view,
+    METER, V_AUF, G, HALT_MIN, HALT_MAX, LUFT0, LUFT_MIN, START_HOCH, state, view,
     takt, druecken, loslassen, losGehts, physik, planBis, kursText, lande, haltFuer, tempoBei, luftBei, turmBei, TURM_AB,
   };
 })();
