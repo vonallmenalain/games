@@ -7033,6 +7033,14 @@ try {
         if (!W.fertig || W.weg[W.weg.length - 1].z !== S.Z_ENDE) befunde.push("Die Welt endet nicht am Schlafplatz");
         if (!W.erstesBallen || W.erstesBallen > 900) befunde.push(`Die erste Wand kommt zu spät (${W.erstesBallen})`);
       }
+      // Falken kreisen nur über offenem Meer, und das würfelt sich: In fünf
+      // Abenden kamen in rund jedem zwanzigsten Lauf weniger als drei vor.
+      // Gezählt wird darum über zwanzig Abende (nur gebaut, nicht geprüft).
+      for (let lauf = 5; lauf < 20; lauf += 1) {
+        document.querySelector(".cm-bar-left .cm-icon-again").click();
+        S.weltBis(S.Z_ENDE + 400);
+        falken += st.welt.falken.length;
+      }
       return { befunde: befunde.slice(0, 6), tore, wande, falken, arten: [...arten].sort().join(",") };
     });
     pruefe(weg.befunde.length === 0 && weg.tore > 120 && weg.wande >= 20 && weg.falken >= 3 && weg.arten === "bogen,leitung,nadel,wand,windrad",
@@ -7918,7 +7926,8 @@ try {
       `Steinhüpfer: Beim Zuschauen entsteht ein anderer See:\n  gespielt ${welt}\n  angeschaut ${JSON.stringify(zu)}`);
     await seite.waitForFunction(() => window.LernappSteinhuepfer.state.z > 30 && window.LernappSteinhuepfer.state.huepfer >= 2, null, { timeout: 20000 }).catch(() => {});
     const unterwegs = await seite.evaluate(() => { const st = window.LernappSteinhuepfer.state; return { z: Math.round(st.z * 10) / 10, huepfer: st.huepfer, ringe: st.ringe.length, worte: st.schriften.map((s) => s.text) }; });
-    pruefe(unterwegs.z > 30 && unterwegs.huepfer >= 2 && unterwegs.ringe >= 2 && !unterwegs.worte.some((w) => /perfekt|gut|knapp/i.test(w)), `Steinhüpfer: Beim Zuschauen hüpft der Stein nicht mit (oder es stehen wieder Worte zum Druck da): ${JSON.stringify(unterwegs)}`);
+    // Gewartet wurde auf mehr als 30 m; auf Zehntel gerundet kann das 30 sein.
+    pruefe(unterwegs.z >= 30 && unterwegs.huepfer >= 2 && unterwegs.ringe >= 2 && !unterwegs.worte.some((w) => /perfekt|gut|knapp/i.test(w)), `Steinhüpfer: Beim Zuschauen hüpft der Stein nicht mit (oder es stehen wieder Worte zum Druck da): ${JSON.stringify(unterwegs)}`);
     await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 60000 }).catch(() => {});
     const schluss = await seite.evaluate(() => ({ punkte: window.LernappSteinhuepfer.state.punkte, huepfer: window.LernappSteinhuepfer.state.huepfer, schritt: window.LernappSteinhuepfer.state.schritt, grund: window.LernappSteinhuepfer.state.grund, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")), ergebnis: Boolean(document.querySelector(".cm-result-score")) }));
     pruefe(schluss.tafel && schluss.punkte === gespielt.punkte && schluss.huepfer === gespielt.huepfer && schluss.schritt === "sinkt" && schluss.grund === "kein Tipp" && !schluss.ergebnis,
