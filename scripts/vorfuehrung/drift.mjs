@@ -1,6 +1,5 @@
 // Drift-Rennen: Der Wagen driftet Kurve um Kurve die Passstrasse hinauf –
-// gedrückt genau am Kurvenanfang, losgelassen genau in die neue Gerade:
-// «Perfekt!» in Serie.
+// gedrückt genau am Kurvenanfang, losgelassen genau in die neue Gerade.
 export default {
   bereit: () => Boolean(window.LernappDrift?.state?.bahn),
   spiele: () => {
@@ -22,13 +21,13 @@ export default {
       // Was jetzt gedrückt oder losgelassen wird, gilt ab dem nächsten Bild
       // – mit der Lage von jetzt. Also: im Bild, das dem richtigen Punkt am
       // nächsten liegt.
-      // Losgelassen wird, sobald der Wagen so genau in die Gerade zeigt, dass
-      // es «perfekt» ist (drift.js, perfektBei) – nicht erst im besten Bild:
-      // Ein langes Bild drehte ihn sonst darüber hinaus.
+      // Losgelassen wird, sobald der Wagen sehr genau in die Gerade zeigt –
+      // nicht erst im besten Bild: Ein langes Bild drehte ihn sonst darüber
+      // hinaus.
       if (st.dreh) {
         const rest = D.winkelDiff(st.dreh.kurve.a1, st.auto.a) * st.dreh.sig;
-        const perfekt = Math.max((2.2 * Math.PI) / 180, (v / st.dreh.r) * 0.03);
-        if (rest <= perfekt * 0.85 && gedrueckt) { D.loslassen(); gedrueckt = false; }
+        const genau = Math.max((2.2 * Math.PI) / 180, (v / st.dreh.r) * 0.03);
+        if (rest <= genau * 0.85 && gedrueckt) { D.loslassen(); gedrueckt = false; }
         return;
       }
       const k = D.aktiveKurve();

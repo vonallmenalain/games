@@ -296,8 +296,6 @@
     camY: 0,
     welt: null,
     grund: "",
-    abschnitt: 0,         // der Abschnitt, in dem der Ballon gerade ist
-    serie: 0,             // so viele Übergänge hintereinander ohne zu bremsen
     schlieren: [],
     fetzen: [],
     teile: [],
@@ -957,7 +955,7 @@
   }
 
   // Was der Ballon berührt – oder "". Dazu, wie knapp er an allem vorbei ist
-  // (fürs "knapp!").
+  // (für die Zeitlupe).
   const pruef = { grund: "", knapp: Infinity, x: 0, y: 0 };
   function pruefen() {
     const f = state.f;
@@ -3061,7 +3059,7 @@
         g.scale(1, Math.cos(t.dreh * 2.3));
         g.fillRect(-t.r * s, -t.r * 0.6 * s, t.r * 2 * s, t.r * 1.2 * s);
         g.restore();
-      } else if (t.art === "funke" || t.art === "glanz") {
+      } else if (t.art === "funke") {
         g.globalAlpha = k;
         g.fillStyle = t.farbe;
         g.beginPath();
@@ -3224,19 +3222,6 @@
     });
   }
 
-  // Goldener Glanz um den Ballon – für einen sauberen Übergang.
-  function glanz(x, y, staerke) {
-    const anzahl = ruhig() ? 4 : Math.round(10 + staerke * 6);
-    for (let i = 0; i < anzahl; i += 1) {
-      const w = Math.random() * Math.PI * 2;
-      const v = 30 + Math.random() * 70;
-      teil({
-        art: "glanz", x: x + Math.cos(w) * 14, y: y + Math.sin(w) * 18, vx: Math.cos(w) * v + 40, vy: Math.sin(w) * v,
-        r: 1 + Math.random() * 1.3, farbe: Math.random() < 0.6 ? "#ffe9a8" : "#ffffff", leben: 0.5 + Math.random() * 0.4, max: 0.9,
-      });
-    }
-  }
-
   function schrift(text, x, y, farbeText, gross) {
     state.schriften.push({ text, x, y, farbe: farbeText, gross, leben: 1.15, max: 1.15 });
   }
@@ -3308,33 +3293,13 @@
     state.neig += (state.rissSeite * 0.5 - state.neig) * dt * 2;
   }
 
-  // Was der Spieler im Wind erlebt: der Übergang in den nächsten Abschnitt
-  // (sauber erwischt? dann «perfekt!», hintereinander eine Serie), eine
-  // schnelle Schicht («Rückenwind!») und der Moment, in dem es zurück geht
-  // («Gegenwind!»).
+  // Was der Spieler im Wind erlebt: eine schnelle Schicht («Rückenwind!»)
+  // und der Moment, in dem es zurück geht («Gegenwind!»). Der Übergang in
+  // den nächsten Abschnitt wird nicht bewertet – er bringt keine Punkte,
+  // gezählt werden nur die Meter.
   function windErleben() {
     const f = state.f;
-    const l = state.welt.schichten;
-    const nr = schichtNr(f.x);
     const T = tempoBei(f.x);
-    if (nr > state.abschnitt) {
-      const vor = l[nr - 1];
-      const soll = Math.min(vor.vGut, l[nr].vGut);
-      if (f.vx >= soll * 0.82) {
-        state.serie += 1;
-        const text = state.serie > 1 ? `perfekt! ×${state.serie}` : "perfekt!";
-        schrift(text, f.x + 24, f.y + 56, state.serie > 2 ? "#ffd23f" : "#fff1a8", state.serie > 2 ? 20 : 18);
-        glanz(f.x, f.y + 12, Math.min(3, state.serie));
-        // Sauber: die Harfe – nur der erste in Folge, danach nicht jedes Mal.
-        if (state.serie === 1) klang()?.ton("perfekt");
-        if (state.phase === "spiel") kids()?.vibrate?.(10);
-      } else {
-        state.serie = 0;
-      }
-      state.abschnitt = nr;
-    } else if (nr < state.abschnitt) {
-      state.abschnitt = nr;
-    }
     if (state.zeit - state.windZeit > 3.5) {
       const w = windBei(f.x, f.y + MESS);
       if (w > T * 1.35 && f.vx > T * 1.2) {
@@ -3366,12 +3331,10 @@
       if (brannte && Math.random() < dt * 8) funken(f.x, f.y - 6);
 
       if (state.schritt === "fahrt") {
-        // Knapp vorbei: eine Schrift, kurz Zeitlupe.
+        // Knapp vorbei: kurz Zeitlupe.
         if (pruef.knapp < 5 && state.zeit - state.knappZeit > 1.3) {
           state.knappZeit = state.zeit;
           state.zeitlupe = 1;
-          schrift("knapp!", f.x + 10, f.y + 52, "#fff1a8", 17);
-          kids()?.vibrate?.(12);
         }
         windErleben();
         const meter = Math.floor(meterBei(state.weit));
@@ -3412,9 +3375,6 @@
         t.dreh += dt * 7;
       } else if (t.art === "funke") {
         t.vy -= 60 * dt;
-      } else if (t.art === "glanz") {
-        t.vx *= 1 - 2.4 * dt;
-        t.vy *= 1 - 2.4 * dt;
       } else {
         t.vx *= 1 - 1.4 * dt;
       }
@@ -3550,7 +3510,6 @@
     if (p.knapp < 5 && s.t > 40 && state.zeit - state.knappZeit > 1.3) {
       state.knappZeit = state.zeit;
       state.zeitlupe = 1;
-      schrift("knapp!", f.x + 10, f.y + 52, "#fff1a8", 17);
     }
     windErleben();
     klaengeStellen(brennt);
@@ -3615,8 +3574,6 @@
     nrHinweis = 0;
     kacheln.clear();
     state.grund = "";
-    state.abschnitt = 0;
-    state.serie = 0;
     state.rissSeite = 1;
     state.schlieren = [];
     state.fetzen = [];
@@ -3643,7 +3600,6 @@
     view.cssH = 0;
     messen();
     weltBis(START.x + view.w + 420);
-    state.abschnitt = schichtNr(START.x);
     state.camX = camXZiel();
 
     last = performance.now();

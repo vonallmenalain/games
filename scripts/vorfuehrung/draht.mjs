@@ -1,7 +1,6 @@
 // Heisser Draht: Der Ring gleitet sauber am Kupferdraht entlang, durch
-// Zickzack, Haarnadeln und an den Magneten vorbei – die Serie wächst, Funkeln
-// läuft um den Ring. Einmal geht es knapp: Der Draht glimmt auf, Funken
-// springen über.
+// Zickzack, Haarnadeln und an den Magneten vorbei. Einmal geht es knapp: Der
+// Draht glimmt auf, Funken springen über.
 export default {
   bereit: () => Boolean(window.LernappDraht?.state?.draht?.punkte?.length),
   spiele: () => {
@@ -35,8 +34,8 @@ export default {
   },
   vorlauf: 2500,
   dauer: 10000,
-  // Das Standbild: mitten in der Serie, der Ring funkelt (ms nach dem Start;
-  // standbild ist dieselbe Stelle in Sekunden des Films).
+  // Das Standbild: mitten in der Fahrt, der Ring gleitet den Draht entlang
+  // (ms nach dem Start; standbild ist dieselbe Stelle in Sekunden des Films).
   bild: 7000,
   standbild: 4.5,
 };

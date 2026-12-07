@@ -29,8 +29,8 @@
  * Meter Draht, die durch den Ring gelaufen sind.
  *
  * Rückmeldung: Wer knapp am Draht ist, sieht ihn aufglimmen, und Funken
- * springen über. Wer lange sauber fährt, bekommt ein «sauber!» und eine
- * Serie, und der Ring leuchtet heller.
+ * springen über – eine Warnung, keine Wertung. Lob für sauberes Fahren gibt
+ * es keines: Es brächte keine Punkte, gezählt werden nur die Meter.
  *
  * Die Gegner (geist.js) fahren als Ring aus Licht mit – an ihren Metern, so
  * weit quer, wie ihr Ring damals war (a: Strecke in Welteinheiten, b: Lage
@@ -105,7 +105,6 @@
 
   // Rückmeldung
   const KNAPP = 0.3;               // weniger Luft als das – der Draht glimmt
-  const SAUBER = 500;              // so weit ohne knappe Stelle: «sauber!»
   const ZITTER_HZ = 12;
   const TEILE_MAX = 170;
   const PIXEL_MAX = 2.4e6;
@@ -171,10 +170,6 @@
     crashZeit: 0,
     kontakt: null,
     grund: "",
-    sauberAb: 0,
-    sauberN: 0,
-    knappZeit: -9,
-    glanz: 0,
   };
 
   let shell = null;
@@ -870,8 +865,7 @@
     const R = radiusBei(state.S) * view.k;
     const crash = state.schritt === "crash";
     const ct = crash ? state.zeit - state.crashZeit : 9;
-    licht(bilder.licht, sx, sy, R * (2.8 + state.glanz * 0.7 + Math.min(5, state.sauberN) * 0.12),
-      (crash ? 0.25 : 0.45 + Math.min(5, state.sauberN) * 0.05 + state.glanz * 0.3) * (1 - state.glimm * 0.4));
+    licht(bilder.licht, sx, sy, R * 2.8, (crash ? 0.25 : 0.45) * (1 - state.glimm * 0.4));
     if (state.glimm > 0.02) licht(bilder.glut, sx, sy, R * 3, state.glimm * 0.55);
     if (crash && state.kontakt) {
       const kx = bildX(state.kontakt.s, state.kontakt.q);
@@ -1235,17 +1229,6 @@
       g.strokeStyle = state.schritt === "crash" ? "rgba(255, 220, 200, 0.7)" : "rgba(210, 255, 250, 0.85)";
       g.lineWidth = RING_DICK * 0.32;
       g.stroke();
-      // Die Serie: Funkeln, das um den Ring läuft.
-      const n = state.schritt === "fahrt" ? Math.min(6, state.sauberN) : 0;
-      if (n >= 2) {
-        g.fillStyle = "rgba(255, 245, 200, 0.9)";
-        for (let i = 0; i < n; i += 1) {
-          const w = state.zeit * 2.6 + (i * Math.PI * 2) / n;
-          g.beginPath();
-          g.arc(S + e * Math.cos(w), q + rm * Math.sin(w), 1.6 + 0.6 * Math.sin(state.zeit * 9 + i), 0, Math.PI * 2);
-          g.fill();
-        }
-      }
       g.globalCompositeOperation = "source-over";
     }
   }
@@ -1404,8 +1387,7 @@
     g.globalAlpha = 1;
   }
 
-  // Die Meter oben links – die eigentliche Zahl der Runde. Daneben, solange
-  // sie hält, die Serie sauberer Abschnitte.
+  // Die Meter oben links – die eigentliche Zahl der Runde.
   function zeichneAnzeige() {
     flachTransform();
     // Auf dem Handy liegt der obere Rand unter den Knöpfen: dann darunter.
@@ -1425,20 +1407,6 @@
     g.fill();
     g.fillStyle = "#ffffff";
     g.fillText(text, x + gross * 0.55, y + gross * 0.82);
-    if (state.sauberN > 0 && state.schritt === "fahrt") {
-      const serie = `×${state.sauberN}`;
-      const klein = Math.round(gross * 0.75);
-      g.font = `900 ${klein}px system-ui, sans-serif`;
-      const sw = g.measureText(serie).width + klein;
-      const sx = x + w + 6;
-      g.fillStyle = `rgba(95, 230, 220, ${(0.8 + state.glanz * 0.2).toFixed(3)})`;
-      g.beginPath();
-      if (g.roundRect) g.roundRect(sx, y + gross * 0.2, sw, gross * 1.2, gross * 0.6);
-      else g.rect(sx, y + gross * 0.2, sw, gross * 1.2);
-      g.fill();
-      g.fillStyle = "#04221f";
-      g.fillText(serie, sx + klein * 0.5, y + gross * 0.82);
-    }
   }
 
   function zeichnen() {
@@ -1480,7 +1448,6 @@
   }
 
   const FUNKEN = ["#fff6d8", "#ffd166", "#ff9a3c", "#ffe9a8"];
-  const GLITZER = ["#c9fff8", "#5fe6dc", "#ffffff"];
 
   function schrift(text, farbe, gross = 1) {
     const ort = schriftOrt();
@@ -1555,35 +1522,17 @@
     }
   }
 
-  // Glimmen, «knapp!», «sauber!» – aus der Luft, die der Ring in diesem
-  // Bild hatte. Es klingt auch beim Zuschauen; vibriert wird nur im eigenen
-  // Spiel (eigen).
-  function rueckmeldung(dt, eigen) {
+  // Das Glimmen – aus der Luft, die der Ring in diesem Bild hatte: Je näher
+  // der Draht, desto heller glimmt er, und Funken springen über. Auch beim
+  // Zuschauen.
+  function rueckmeldung(dt) {
     const st = state;
     const nah = clamp(1 - st.frei / KNAPP, 0, 1);
     st.glimm += (nah - st.glimm) * Math.min(1, dt * (nah > st.glimm ? 22 : 6));
-    if (nah > 0) {
-      st.sauberN = 0;
-      st.sauberAb = st.S;
-      // Funken springen über.
-      if (!ruhig() && Math.random() < dt * 30 * nah) {
-        funken(st.S, st.q + st.seite * radiusBei(st.S), 2, 0.5, FUNKEN);
-      }
-    } else if (st.S - st.sauberAb >= SAUBER) {
-      st.sauberN += 1;
-      st.sauberAb = st.S;
-      st.glanz = 1;
-      schrift(st.sauberN > 1 ? `sauber ×${st.sauberN}` : "sauber!", "#7ff7ea", 0.9);
-      funken(st.S, st.q, 16, 0.5, GLITZER);
-      // Sauber: die Harfe – nur der erste in Folge.
-      if (st.sauberN < 2) klang()?.ton("perfekt", { laut: 0.8 });
+    // Funken springen über.
+    if (nah > 0 && !ruhig() && Math.random() < dt * 30 * nah) {
+      funken(st.S, st.q + st.seite * radiusBei(st.S), 2, 0.5, FUNKEN);
     }
-    if (st.frei < 0.1 && st.zeit - st.knappZeit > 1.4) {
-      st.knappZeit = st.zeit;
-      schrift("knapp!", "#ffb35c", 0.8);
-      if (eigen) kids()?.vibrate?.(12);
-    }
-    st.glanz = Math.max(0, st.glanz - dt * 1.3);
     summenStellen();
   }
 
@@ -1607,7 +1556,7 @@
       state.frei = 1;
       const n = Math.max(1, Math.ceil(dt / TAKT - 1e-9));
       for (let i = 0; i < n && state.schritt === "fahrt"; i += 1) physik(dt / n);
-      if (state.schritt === "fahrt") rueckmeldung(dt, true);
+      if (state.schritt === "fahrt") rueckmeldung(dt);
       zaehle();
     } else if (state.schritt === "start") {
       // Vor dem ersten Zug schwebt der Ring am Draht, und der Draht summt.
@@ -1682,7 +1631,7 @@
       // Die erste Probe eines Laufs liegt noch bei null (geist.js nimmt sie
       // vor dem ersten Bild), weit neben dem Draht: kein Glimmen, kein
       // Summen dafür.
-      else if (s.t >= 100) rueckmeldung(dt, false);
+      else if (s.t >= 100) rueckmeldung(dt);
     }
     const meter = Math.max(0, Math.floor(s.punkte));
     if (meter !== state.meter) {
@@ -1709,7 +1658,6 @@
     state.schritt = "fahrt";
     state.q = START_Q;
     state.ziel = START_Q;
-    state.sauberAb = state.S;
     shell.setPhase("play");
     gegner?.los();
     kids()?.vibrate?.(8);
@@ -1774,10 +1722,6 @@
     state.crashZeit = 0;
     state.kontakt = null;
     state.grund = "";
-    state.sauberAb = 0;
-    state.sauberN = 0;
-    state.knappZeit = -9;
-    state.glanz = 0;
     zeiger = null;
     tasteMinus = false;
     tastePlus = false;
