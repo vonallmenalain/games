@@ -486,7 +486,6 @@
     tZeig: 0,              // wann die Auflösung begann
     haltAb: null,          // seit wann gehalten wird (ms der Aufgabe) – null: nicht
     wertung: null,         // { wert, ms, punkte }, sobald die Auflösung dasteht
-    serie: 0,
     tickBei: -1,
     zuFrueh: -9e9,         // wann zuletzt zu früh getippt wurde (performance.now)
     unten: false,          // ob gerade ein Finger liegt (für die Krone der Uhr)
@@ -540,13 +539,8 @@
   function antwortKlang(punkte) {
     ton("zeitgefuehl.stopp");
     const spaeter = { verzoegerung: 0.3 };
-    if (punkte >= 97) {
-      state.serie += 1;
-      ton(state.serie >= 3 ? "meilenstein" : "perfekt", spaeter);
-      return;
-    }
-    state.serie = 0;
-    if (punkte >= 50) ton("punkt", spaeter);
+    if (punkte >= 97) ton("perfekt", spaeter);
+    else if (punkte >= 50) ton("punkt", spaeter);
     else ton("fehler", spaeter);
   }
 
@@ -2075,7 +2069,6 @@
     state.liste = new Array(anzahl()).fill(null);
     state.haltAb = null;
     state.wertung = null;
-    state.serie = 0;
     state.funken = [];
     state.unten = false;
     state.zuFrueh = -9e9;
