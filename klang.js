@@ -183,7 +183,6 @@
     "welle.sturz": { s: "brecher" },
     "steinhuepfer.wurf": { s: "woosh-kurz" },
     "steinhuepfer.hupf": { s: "plitsch" },
-    "steinhuepfer.ring": { s: "perle" },
     "steinhuepfer.versinken": { s: "rip" },
     "steinhuepfer.see": { d: "voegel", schleife: true },
     "eiskanal.kufen": { s: "a-eis", schleife: true },

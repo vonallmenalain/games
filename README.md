@@ -379,8 +379,10 @@ ohne Finger richtet er sich auf (`AUFRICHT`). Das Spiel sind die Böen, die
 man kommen sieht: Jede wirft um, wer nicht gegenhält, und wer zu lange
 hält, kippt nach der anderen Seite (`STANGE` ist stärker als das
 Aufrichten). Ab 120 m folgen Doppelböen, erst von der einen, dann gleich von
-der anderen Seite. Eine Böe, durch die er kaum schief kommt, ist
-«pariert», mehrere in Folge zählen hoch. Gezählt werden weiter die Meter.
+der anderen Seite. Gezählt werden weiter die Meter. (Bis Dezember 2026 hiess
+eine Böe, durch die er kaum schief kam, «pariert», mehrere in Folge zählten
+oben neben den Metern hoch, und wer beinahe fiel, las «knapp!» mit einem
+Hauch Zeitlupe – an den Metern änderte beides nichts, darum ist es weg.)
 Prüfung 4g12: Ein genauer Autopilot geht bis 1500 m, einer, der eine
 Viertelsekunde zu spät reagiert, fällt lange vorher; ohne Eingabe wirft die
 erste Böe.
@@ -392,8 +394,7 @@ landet** (`VOGEL_LAST`) – solange er sitzt, zieht er diese Seite hinunter,
 und wenn er auffliegt, ist das Gewicht auf einmal weg; ab 55 m manchmal zwei,
 links und rechts, und wer zuerst kam, fliegt zuerst (`PAAR_AB`); ein
 **Vogel, der ihn rammt** (`RAMME_STOSS`) – ein Ruck zur anderen Seite, Federn
-fliegen, und pariert ist er nur, wenn man sich vorher hineinlehnt
-(`PARIERT_JE`). Man sieht jede kommen: Blätter und Pfeile vor der Böe, den
+fliegen, und durch kommt nur, wer sich vorher hineinlehnt. Man sieht jede kommen: Blätter und Pfeile vor der Böe, den
 Vogel im Anflug (dazu ein Flattern), den Rammvogel mit Strichen dahinter.
 Eine Welle, die das Seil entlanglief (Fassung `t3`), gibt es nicht mehr –
 die Läufe mit ihr zählen bei Geist und Zuschauen nicht mehr mit. Die Vögel sind je Landschaft andere: Dohlen in der Schlucht,
@@ -404,7 +405,7 @@ Schwere wächst über rund 90 m statt 300 m (`SCHWER_WEG`), und Doppelböen
 kommen ab 45 m statt ab 120 m (`DOPPEL_AB`). Simulierte
 Spieler fallen im Mittel nach 10 bis 60 Sekunden statt nach 30 bis 190.
 Prüfung 4g12: Der genaue Autopilot (der sich vor einem Rammvogel kurz
-hineinlehnt) geht weiter bis 1500 m und pariert alles; eine Böe ist
+hineinlehnt) geht weiter bis 1500 m; eine Böe ist
 nachgerechnet lang genug, um einen Untätigen umzuwerfen; die erste Böe kommt
 vor der vierten Sekunde, der erste Vogel vor der achten, in der ersten
 halben Minute mindestens zehn Störungen; wer einen Vogel auf der Stange
@@ -1765,15 +1766,15 @@ Regeln; der Admin leert sie beim Veröffentlichen («Bestenliste leeren»).
 Läufe der Fassung `t1` werden nicht mehr abgespielt.
 
 **Der Moment.** Das Zeichen bleibt das Spiegelbild: Stein und Spiegelbild
-kommen einander entgegen, und wo sie sich treffen, setzt er auf. Wer dort
-drückt (bis `P` daneben, am Ufer ±50 ms, draussen ±19 ms), ist «perfekt»,
-mehrere in Folge zählen hoch («Perfekt ×5»); bis `2,2 × P` ist es «gut», bis
-`K` (am Ufer ±240 ms, draussen ±70 ms, `fenster`) «knapp». Wer früher drückt,
-dessen Druck verfällt; wer später kommt, dessen Stein pflügt erst durchs
-Wasser (`PFLUG`, mit acht Zehnteln seines Tempos) und hebt dort ab, wohin er
-gepflügt ist; fehlt der Druck ganz, versinkt er. Ein Druck kurz vor dem
-Aufsetzen gilt für den nächsten Hüpfer, und wer dann noch liegt, hält ihn
-schon.
+kommen einander entgegen, und wo sie sich treffen, setzt er auf – dort wird
+gedrückt. Gilt der Druck (bis `K` daneben, am Ufer ±240 ms, draussen ±70 ms,
+`fenster`), hebt der Stein ab; wie genau er sass, ändert an den Metern nichts
+und wird darum seit Dezember 2026 auch nicht mehr bewertet (früher «Perfekt»,
+«Gut», «Knapp» und eine Serie). Wer früher drückt, dessen Druck verfällt;
+wer später kommt, dessen Stein pflügt erst durchs Wasser (`PFLUG`, mit acht
+Zehnteln seines Tempos) und hebt dort ab, wohin er gepflügt ist; fehlt der
+Druck ganz, versinkt er. Ein Druck kurz vor dem Aufsetzen gilt für den
+nächsten Hüpfer, und wer dann noch liegt, hält ihn schon.
 
 **Was übersprungen werden muss.** Auf der Bahn liegen Seerosenfelder (flach,
 beliebig lang), Treibholz (ein Stamm quer zur Bahn), Entenfamilien, Felsen
@@ -1788,9 +1789,7 @@ mit und zeigt, wo der Stein landet, wenn man jetzt loslässt – golden über
 freiem Wasser, rot, wo er anstösst; danach bleibt er blasser dort, wo er
 landen wird. Wer noch nie gespielt hat, bekommt in den ersten Hüpfern Worte
 dazu und einen Ring, der sich auf die Stelle des Aufsetzens zusammenzieht.
-Wer knapp hinter oder vor einem Hindernis landet (`KNAPP_UEBER`), hört
-«Knapp!»; auf der Tafel: woran es lag, nach wie vielen Hüpfern, wie viele
-perfekt, die längste Serie und wie oft es knapp war.
+Auf der Tafel steht, woran es lag und nach wie vielen Hüpfern.
 
 **Der See entsteht aus dem Zufall, und er ist immer zu schaffen**
 (`neueWelt`, `fuellen`): Zuerst der Weg, dann die Hindernisse. Der Weg ist
@@ -1850,8 +1849,8 @@ Ufer, Wald, Steg und Kiesel sind ein einziges grosses Netz, einmal gebaut
 gezeichnet; das Wasser legt sich darüber und lässt stehen, was es spiegelt.
 Dazu Schilf, die Spur der Ringe (höchstens die jüngsten 44, `RINGE_SPUR`),
 die Seerosenblätter als Scheiben auf dem Wasser mit Blüten, Treibholz,
-Felsbrocken (`felsNetz`), Enten und Boote als Netze mit Abzügen, Tropfen,
-Funken und Licht. Unterwegs steht die Kamera höher als in der Hand und
+Felsbrocken (`felsNetz`), Enten und Boote als Netze mit Abzügen, Tropfen
+und Licht. Unterwegs steht die Kamera höher als in der Hand und
 schaut steiler hinab (`KAM_FLUG`, `NICK_FLUG`): So liegt vor dem Stein offen
 auf dem Wasser, was er überspringen muss. Mit der Strecke geht die Sonne auf
 (`MORGEN`: Morgengrauen, Alpenglühen, Sonnenaufgang bei gut 200 m, goldener
@@ -1859,13 +1858,14 @@ Morgen), und versinkt der Stein, dreht sich die Kamera um und zeigt die Kette
 seiner Ringe. Gemessen im Software-Raster (SwiftShader, doppelte
 Bildpunkte, bei 200 m): vorher 125 bis 148 ms je Bild, jetzt 140 bis 150 ms (die Messung schwankt mit der Last; die dichteren Hindernisse kosten etwas, Seerosenblätter und die Spur der Ringe sind dafür ausgedünnt) – auf einem echten Gerät zeichnet WebGL auf der Grafikkarte, und wird es zu langsam, zeichnet die Welt mit weniger Bildpunkten (`gueteTakt`). Zwei eigene Klänge: ein helles Plitsch bei
 jedem Hüpfer (`plitsch`, mit mehr Tempo tiefer) und die Vögel am Ufer; dazu
-Wurf, «Knapp!» (`steinhuepfer.ring`) und das Versinken aus vorhandenen.
+Wurf und das Versinken aus vorhandenen.
 
 Aufgezeichnet werden Strecke und Höhe (`a` mal 10, `b` mal 100) und in `c`
-(`ortC`), wie viele Hüpfer es waren, wie der letzte Druck sass (mal 1024),
-woran die Runde endete (mal 4096) und wie oft es knapp war (mal 65536). Beim
-Anschauen hüpft der Stein über denselben See, hinterlässt dieselben Ringe
-mit denselben Worten und endet am selben Hindernis; die Gegner hüpfen als
+(`ortC`), wie viele Hüpfer es waren und woran die Runde endete (mal 4096);
+ältere Läufe tragen dazu noch, wie der letzte Druck sass (mal 1024) und wie
+oft es knapp war (mal 65536), was das Anschauen überliest. Beim Anschauen
+hüpft der Stein über denselben See, hinterlässt dieselben Ringe und endet am
+selben Hindernis; die Gegner hüpfen als
 Steine aus Licht daneben.
 
 Prüfung 4g29: Der See ist geordnet (die ersten und letzten Meter frei, nichts
