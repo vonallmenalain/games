@@ -4817,7 +4817,7 @@ try {
   // andere, keine drückt stärker als ihr Deckel, jede, die drückt, wirft
   // einen um, der nicht gegenhält (eine Böe auch lang genug: nachgerechnet),
   // und hinten kommen Doppelböen und Vogelpaare; wer so genau gegenhält,
-  // pariert sie alle. Früh wird es ernst: die erste Böe nach
+  // kommt durch alle. Früh wird es ernst: die erste Böe nach
   // wenigen Sekunden, der erste Vogel vor der achten, und in der ersten
   // halben Minute ein Dutzend Störungen. Wer nach dem Start nichts mehr tut,
   // wirft die erste Böe ins Netz – das ist das Ende, mit Ergebnis. Wer einen
@@ -4872,12 +4872,12 @@ try {
         const paare = alle.filter((e) => e.art === "vogel" && e.voegel.length === 2).length;
         const sekunde = (e) => e.x0 / T.tempoBei(e.x0);
         const frueh = { boe: sekunde(alle[0]), vogel: sekunde(alle.find((e) => e.art === "vogel")), dreissig: alle.filter((e) => sekunde(e) < 30).length, ersteArt: alle[0].art };
-        raus.push({ meter: st.meter, schritt: st.schritt, schiefst: Math.round(schiefst * 100), zuStark, zuSchwach, kurz, ruckFalsch, arten, doppelt, paare, pariert: st.ruheN, frueh });
+        raus.push({ meter: st.meter, schritt: st.schritt, schiefst: Math.round(schiefst * 100), zuStark, zuSchwach, kurz, ruckFalsch, arten, doppelt, paare, frueh });
       }
       return raus;
     });
     pruefe(laeufe.every((l) => l.meter >= 1500 && l.schritt === "lauf" && l.zuStark === 0 && l.zuSchwach === 0 && l.kurz === 0 && l.ruckFalsch === 0
-      && l.arten === "boe,ramme,vogel" && l.doppelt > 3 && l.paare > 2 && l.pariert > 20),
+      && l.arten === "boe,ramme,vogel" && l.doppelt > 3 && l.paare > 2),
       `Seiltänzer: Der Autopilot hält nicht auf jedem Seil das Gleichgewicht, oder die Störungen stimmen nicht – ${JSON.stringify(laeufe)}`);
     pruefe(laeufe.every((l) => l.frueh.ersteArt === "boe" && l.frueh.boe < 4 && l.frueh.vogel < 8 && l.frueh.dreissig >= 10),
       `Seiltänzer: Es wird nicht früh genug ernst – ${JSON.stringify(laeufe.map((l) => l.frueh))}`);
@@ -7717,18 +7717,20 @@ try {
       const f5 = S.fenster(500);
       const regeln = {
         luft: S.luftBei(50) > S.luftBei(300) && S.luftBei(300) > S.luftBei(600) && S.luftBei(600) >= 0.01,
-        fenster: f0.P > f5.P && f0.K > f5.K && f5.K > f5.G && f5.G > f5.P && f0.K > 0.2 && f5.K >= 0.06,
+        fenster: f0.K > f5.K && f0.K > 0.2 && f5.K >= 0.06 && Object.keys(f0).join() === "K",
         tempo: S.tempoBei(0) < S.tempoBei(300) && S.tempoBei(300) < S.tempoBei(700) && S.tempoBei(700) < 17,
         tipp: S.flugDauer(0, S.HALT_MIN),
         voll: S.flugDauer(0, S.HALT_MAX),
         weiter: S.landeBei(100, 0, 0.3) > S.landeBei(100, 0, 0.2) && S.landeBei(100, 0, 0.2) > S.landeBei(100, 0, S.HALT_MIN),
-        wertung: [S.werte(0, 0), S.werte(f0.P * 0.9, 0), S.werte(-f0.G * 0.9, 0), S.werte(f0.K * 0.9, 0), S.werte(f0.K * 1.1, 0)].join(","),
+        // Wie genau ein Druck sass, ändert an den Metern nichts – darum
+        // bewertet ihn das Spiel nicht mehr («Perfekt», «Gut», «Knapp»).
+        wertung: typeof S.werte,
       };
       return { befunde: befunde.slice(0, 6), dinge, arten: [...arten].sort().join(","), dichter: spaet / 180 > (frueh / 180) * 1.3, frueh: Math.round(frueh / 8), spaet: Math.round(spaet / 8), regeln };
     });
     pruefe(see.befunde.length === 0 && see.dinge > 400 && see.arten === "boot,enten,fels,holz,seerosen" && see.dichter
       && see.regeln.luft && see.regeln.fenster && see.regeln.tempo && see.regeln.weiter && see.regeln.tipp > 0.4 && see.regeln.tipp < 0.52 && see.regeln.voll > 1.0 && see.regeln.voll < 1.15
-      && see.regeln.wertung === "perfekt,perfekt,gut,knapp,daneben",
+      && see.regeln.wertung === "undefined",
     `Steinhüpfer: Der gewürfelte See oder die Regeln stimmen nicht – ${JSON.stringify(see)}`);
 
     // Die Autopiloten. Gedrückt wird zur Zeit des Aufsetzens, die der Bogen
@@ -7782,7 +7784,7 @@ try {
         }
         S.takt(schritt);
       }
-      return { phase: st.phase, grund: st.grund, punkte: st.punkte, huepfer: st.huepfer, perfekte: st.perfekte, sekunden: Math.round(st.schrittZeit * 10) / 10,
+      return { phase: st.phase, grund: st.grund, punkte: st.punkte, huepfer: st.huepfer, sekunden: Math.round(st.schrittZeit * 10) / 10,
         zahl: document.querySelector(".cm-result-score") !== null, text: document.querySelector(".cm-result-detail")?.textContent || "" };
     }`;
     const piloten = await seite.evaluate((quelle) => {
@@ -7801,13 +7803,14 @@ try {
       for (const art of ["nichts", "dauernd", "frueh", "spaet", "tippen"]) enden[art] = pilot(S, S.state, art, 1 / 120);
       return { genau, grob, luft, ungenau, enden };
     }, PILOT);
-    pruefe(piloten.genau.every((r) => r.phase === "ende" && r.grund === "ufer" && r.punkte === 700 && r.perfekte === r.huepfer && r.sekunden > 40 && r.sekunden < 60 && r.zahl && /Am anderen Ufer/.test(r.text)),
+    pruefe(piloten.genau.every((r) => r.phase === "ende" && r.grund === "ufer" && r.punkte === 700 && r.sekunden > 40 && r.sekunden < 60 && r.zahl && /Am anderen Ufer/.test(r.text)
+      && !/perfekt|Serie|knapp/i.test(r.text)),
       `Steinhüpfer: Der genaue Autopilot erreicht das andere Ufer nicht – ${JSON.stringify(piloten.genau)}`);
-    pruefe(piloten.grob.grund === "ufer" && piloten.grob.punkte === 700 && piloten.grob.perfekte === piloten.grob.huepfer,
+    pruefe(piloten.grob.grund === "ufer" && piloten.grob.punkte === 700,
       `Steinhüpfer: Mit dreissig Schritten in der Sekunde kommt der genaue Autopilot nicht an – ${JSON.stringify(piloten.grob)}`);
     pruefe(piloten.luft.every((r) => r.grund === "ufer" && r.punkte === 700),
       `Steinhüpfer: Wer um neun Zehntel der Luft zu spät drückt und kürzer oder länger hält, kommt nicht an – ${JSON.stringify(piloten.luft)}`);
-    pruefe(piloten.ungenau.every((r) => r.phase === "ende" && r.grund !== "ufer" && r.punkte < 560 && r.perfekte < r.huepfer)
+    pruefe(piloten.ungenau.every((r) => r.phase === "ende" && r.grund !== "ufer" && r.punkte < 560)
       && piloten.ungenau.reduce((summe, r) => summe + r.punkte, 0) / piloten.ungenau.length > 50,
     `Steinhüpfer: Wer ungenau ist (±55 ms), kommt zu weit oder gar nicht vom Fleck – ${JSON.stringify(piloten.ungenau)}`);
     const e = piloten.enden;
@@ -7914,8 +7917,8 @@ try {
     pruefe(zu.phase === "zuschauen" && zu.welt === welt,
       `Steinhüpfer: Beim Zuschauen entsteht ein anderer See:\n  gespielt ${welt}\n  angeschaut ${JSON.stringify(zu)}`);
     await seite.waitForFunction(() => window.LernappSteinhuepfer.state.z > 30 && window.LernappSteinhuepfer.state.huepfer >= 2, null, { timeout: 20000 }).catch(() => {});
-    const unterwegs = await seite.evaluate(() => { const st = window.LernappSteinhuepfer.state; return { z: Math.round(st.z * 10) / 10, huepfer: st.huepfer, ringe: st.ringe.length, perfekte: st.perfekte }; });
-    pruefe(unterwegs.z > 30 && unterwegs.huepfer >= 2 && unterwegs.ringe >= 2 && unterwegs.perfekte >= 1, `Steinhüpfer: Beim Zuschauen hüpft der Stein nicht mit: ${JSON.stringify(unterwegs)}`);
+    const unterwegs = await seite.evaluate(() => { const st = window.LernappSteinhuepfer.state; return { z: Math.round(st.z * 10) / 10, huepfer: st.huepfer, ringe: st.ringe.length, worte: st.schriften.map((s) => s.text) }; });
+    pruefe(unterwegs.z > 30 && unterwegs.huepfer >= 2 && unterwegs.ringe >= 2 && !unterwegs.worte.some((w) => /perfekt|gut|knapp/i.test(w)), `Steinhüpfer: Beim Zuschauen hüpft der Stein nicht mit (oder es stehen wieder Worte zum Druck da): ${JSON.stringify(unterwegs)}`);
     await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 60000 }).catch(() => {});
     const schluss = await seite.evaluate(() => ({ punkte: window.LernappSteinhuepfer.state.punkte, huepfer: window.LernappSteinhuepfer.state.huepfer, schritt: window.LernappSteinhuepfer.state.schritt, grund: window.LernappSteinhuepfer.state.grund, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")), ergebnis: Boolean(document.querySelector(".cm-result-score")) }));
     pruefe(schluss.tafel && schluss.punkte === gespielt.punkte && schluss.huepfer === gespielt.huepfer && schluss.schritt === "sinkt" && schluss.grund === "kein Tipp" && !schluss.ergebnis,

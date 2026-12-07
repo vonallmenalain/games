@@ -9,10 +9,10 @@
  * der Hand – nach derselben Regel.
  *
  * Das Zeichen für den Moment ist das Spiegelbild: Stein und Spiegelbild
- * kommen einander entgegen, und wo sie sich treffen, setzt er auf. Wer dort
- * drückt, ist «perfekt»; wer zu früh drückt, dessen Druck verfällt; wer zu
- * spät kommt, dessen Stein pflügt erst ein Stück durchs Wasser – und
- * versinkt, wenn der Druck ganz fehlt.
+ * kommen einander entgegen, und wo sie sich treffen, setzt er auf – dort
+ * wird gedrückt. Wer zu früh drückt, dessen Druck verfällt; wer zu spät
+ * kommt, dessen Stein pflügt erst ein Stück durchs Wasser – und versinkt,
+ * wenn der Druck ganz fehlt.
  *
  * Auf dem See liegt, was übersprungen werden muss: Seerosen, Treibholz,
  * Enten, ein Ruderboot, Felsen. Wer darauf landet oder hineinfliegt, ist aus.
@@ -58,7 +58,7 @@
   const ruhig = () => Boolean(kids()?.prefersReducedMotion?.());
 
   // Der Zufall. Nur der See zieht daraus – der Weg und die Hindernisse auf
-  // ihm. Tropfen, Funken und die Enten am Rand nehmen Math.random: Sie hängen
+  // ihm. Tropfen und die Enten am Rand nehmen Math.random: Sie hängen
   // davon ab, wie jemand spielt, und sollen den See nicht verändern.
   const zufall = window.LernappZufall?.fuer?.("stoneSkip") || {
     neu() {},
@@ -85,14 +85,9 @@
   const V0 = 11;
   const VMAX = 16.5;
   const V_WEG = 280;
-  // Der Moment des Aufsetzens, halbe Breite in Sekunden: am Ufer P0 für
-  // «perfekt», weiter draussen bis P_MIN; «gut» ist ein Vielfaches. Wer
-  // weiter als K danebenliegt (am Ufer K0, draussen bis K_MIN), dessen
-  // Druck zählt nicht: zu früh verfällt er, zu spät versinkt der Stein.
-  const P0 = 0.05;
-  const P_MIN = 0.019;
-  const P_WEG = 260;
-  const GUT_MAL = 2.2;
+  // Der Moment des Aufsetzens: Wer weiter als K danebenliegt (in Sekunden,
+  // am Ufer K0, draussen bis K_MIN), dessen Druck zählt nicht: zu früh
+  // verfällt er, zu spät versinkt der Stein.
   const K0 = 0.24;
   const K_MIN = 0.07;
   const K_WEG = 200;
@@ -108,7 +103,6 @@
   const ZIEL_FREI = 60;            // und die letzten Meter vor dem anderen Ufer
   const PFLUG = 0.8;               // wer zu spät drückt, pflügt so schnell weiter (Anteil des Tempos)
   const R_STEIN = 0.25;            // so weit reicht der Stein vor und hinter seine Mitte
-  const KNAPP_UEBER = 0.45;        // so knapp hinter (oder vor) einem Hindernis gelandet: «Knapp!»
   const START_FRIST = 6;           // im Live-Modus: so lange wartet der Stein auf die Hand
   // Was man sieht, ist ein, zwei Bilder alt, und der Finger braucht einen
   // Augenblick bis zum Glas: So viel früher gilt ein echter Druck.
@@ -138,9 +132,7 @@
   const schwereBei = (z) => 1 - Math.exp(-Math.max(0, z - FREI_BIS) / SCHWER_WEG);
   // Die Fenster für den Druck beim Aufsetzen, z Meter vom Ufer.
   function fenster(z) {
-    const P = P_MIN + (P0 - P_MIN) * Math.exp(-Math.max(0, z) / P_WEG);
-    const K = K_MIN + (K0 - K_MIN) * Math.exp(-Math.max(0, z) / K_WEG);
-    return { P, G: P * GUT_MAL, K: Math.max(K, P * GUT_MAL * 1.2) };
+    return { K: K_MIN + (K0 - K_MIN) * Math.exp(-Math.max(0, z) / K_WEG) };
   }
 
   // Ein Bogen, der auf der Höhe y0 abhebt und h gehalten wird: wie lange er
@@ -306,11 +298,6 @@
     frueh: null,          // ein Druck, der zu früh kam und verfiel
     aufsetzZeit: 0,       // wann er zuletzt aufsetzte
     huepfer: 0,
-    serie: 0,
-    besteSerie: 0,
-    perfekte: 0,
-    knapp: 0,             // wie oft er knapp an einem Hindernis landete
-    klasse: 0,            // wie der letzte Druck sass (KLASSE)
     ende: 0,              // woran die Runde endete (ENDE)
     schrittZeit: 0,       // seit wann der Schritt gilt (Spielzeit)
     startFrist: 0,
@@ -319,18 +306,13 @@
     ringe: [],            // die Ringe auf dem Wasser, die jüngsten zuletzt
     teile: [],
     schriften: [],
-    lupe: 0,              // ein Hauch Zeitlupe nach «Perfekt» (1 … 0)
-    blitz: 0,             // und Licht
-    ruck: 0,
     dreh: 0,              // wie weit der Stein sich gedreht hat
     hilfe: false,         // die ersten Hüpfer: Worte zeigen, was zu tun ist
     licht: 0,
   };
 
-  // Wie die Runde endete und wie ein Druck sass – als Zahl für die
-  // Aufzeichnung (ortC) und für das Zuschauen.
-  const KLASSE = { perfekt: 1, gut: 2, knapp: 3 };
-  const KLASSEN = ["", "perfekt", "gut", "knapp"];
+  // Wie die Runde endete – als Zahl für die Aufzeichnung (ortC) und für das
+  // Zuschauen.
   const ENDE = { "zu früh": 1, "kein Tipp": 2, "zu spät": 3, seerosen: 4, holz: 5, enten: 6, fels: 7, boot: 8, ufer: 9 };
   const ENDEN = Object.fromEntries(Object.entries(ENDE).map(([wort, zahl]) => [zahl, wort]));
 
@@ -641,17 +623,6 @@
     }
   }
 
-  // Wie gut ein Druck sitzt: fehler ist Druck minus Aufsetzen, in Sekunden
-  // (negativ: zu früh), z wo er aufsetzt.
-  function werte(fehler, z) {
-    const f = fenster(z);
-    const e = Math.abs(fehler);
-    if (e <= f.P) return "perfekt";
-    if (e <= f.G) return "gut";
-    if (e <= f.K) return "knapp";
-    return "daneben";
-  }
-
   // Der erste Druck: Der Stein verlässt die Hand – nach derselben Regel wie
   // jeder Hüpfer: Solange der Finger liegt, steigt er.
   function werfen(t) {
@@ -667,19 +638,9 @@
     kids()?.vibrate?.(8);
   }
 
-  // Er hebt vom Wasser ab, zur Spielzeit t bei z. fehler: wann der Druck
-  // kam, gemessen am Aufsetzen.
-  function abheben(t, z, fehler) {
-    const klasse = werte(fehler, z);
+  // Er hebt vom Wasser ab, zur Spielzeit t bei z.
+  function abheben(t, z) {
     state.huepfer += 1;
-    state.klasse = KLASSE[klasse] || 0;
-    if (klasse === "perfekt") {
-      state.serie += 1;
-      state.perfekte += 1;
-      state.besteSerie = Math.max(state.besteSerie, state.serie);
-    } else {
-      state.serie = 0;
-    }
     state.bogen = neuerBogen(t, z, 0);
     if (!state.finger) bogenFest(state.bogen, HALT_MIN);
     state.v = state.bogen.v;
@@ -687,7 +648,7 @@
     state.schrittZeit = t;
     state.vorgemerkt = null;
     state.frueh = null;
-    rueckmeldung(klasse, fehler, z, 0);
+    hupfZeigen(z);
   }
 
   // Der Stein berührt das Wasser. Kam der Druck schon, hebt er gleich wieder
@@ -701,34 +662,12 @@
     state.aufsetzZeit = t;
     ringDazu(z, 0, t, 0.75 + 0.25 * clamp((b.v - V0) / (VMAX - V0), 0, 1));
     spritzer(z, 0, b.v, 7);
-    knappPruefen(z);
     if (state.vorgemerkt !== null) {
-      abheben(t, z, state.vorgemerkt - t);
+      abheben(t, z);
     } else {
       state.schritt = "nass";
       state.schrittZeit = t;
     }
-  }
-
-  // Knapp hinter (oder knapp vor) einem Hindernis gelandet.
-  function knappPruefen(z) {
-    const dinge = state.welt.dinge;
-    const i = abIndex(dinge, z - KNAPP_UEBER);
-    for (let j = Math.max(0, i - 1); j < Math.min(dinge.length, i + 2); j += 1) {
-      const d = dinge[j];
-      const hinter = z - (d.z1 + R_STEIN);
-      const vor = d.z0 - R_STEIN - z;
-      if ((hinter >= 0 && hinter < KNAPP_UEBER) || (vor >= 0 && vor < KNAPP_UEBER)) {
-        state.knapp += 1;
-        if (state.phase === "spiel") knappZeigen();
-        return;
-      }
-    }
-  }
-
-  function knappZeigen() {
-    ruf("Knapp!", "#9af4ff", 18, -1);
-    ton("steinhuepfer.ring", { laut: 0.55 });
   }
 
   // An ein Hindernis gestossen (p aus stoesst).
@@ -752,7 +691,6 @@
     state.sinkV = ding ? (ding.hoch > 0.3 ? -3 : 2) : (state.bogen ? state.bogen.v : 0);
     state.grund = grund;
     state.ende = ENDE[grund] || 0;
-    state.serie = 0;
     state.vorgemerkt = null;
     state.meter = Math.max(state.meter, Math.min(Z_UFER, Math.floor(Math.max(0, z))));
     if (ding) ding.getroffen = state.zeit;
@@ -787,33 +725,15 @@
     if (state.phase === "spiel") kids()?.vibrate?.([20, 40, 20]);
   }
 
-  // Was man vom Druck hört und sieht: das Wort, Tropfen, ein Hauch Zeitlupe.
-  // Beim Zuschauen ist nicht bekannt, ob er früh oder spät kam (fehler NaN) –
-  // dann steht nur, wie gut er sass.
+  // Was man vom Hüpfer hört und sieht: Tropfen und ein Plitsch, mit mehr
+  // Tempo tiefer – im Spiel und beim Zuschauen. Wie genau der Druck sass,
+  // ändert an den Metern nichts und wird darum nicht gesagt.
   const GOLD = "#ffd76a";
-  function rueckmeldung(klasse, fehler, z, y) {
+  function hupfZeigen(z) {
     if (state.phase !== "spiel" && state.phase !== "zuschauen") return;
-    const spiel = state.phase === "spiel";
-    const wann = Number.isFinite(fehler) ? (fehler < 0 ? "früh" : "spät") : "";
     const v = tempoBei(z);
-    if (klasse === "perfekt") {
-      ruf(state.serie > 1 ? `Perfekt ×${state.serie}` : "Perfekt", GOLD, 19, 1);
-      funken(z, y + 0.1, 9, v);
-      state.blitz = 1;
-      if (!ruhig()) state.lupe = 1;
-      // Nur das erste Perfekt in Folge klingt eigens (klang.js, weniger ist mehr).
-      if (state.serie === 1) klang()?.ton?.("perfekt", { laut: 0.7 });
-      if (spiel) kids()?.vibrate?.(10);
-    } else if (klasse === "gut") {
-      ruf(wann ? `Gut · ${wann}` : "Gut", "#ffffff", 17, 1);
-      spritzer(z, y, v, 6);
-    } else if (klasse === "knapp") {
-      ruf(wann ? `Knapp · zu ${wann}` : "Knapp", "#ffb38a", 17, 1);
-      spritzer(z, y, v, 14);
-      state.ruck = 1;
-      if (spiel) kids()?.vibrate?.(16);
-    }
-    ton("steinhuepfer.hupf", { laut: klasse === "perfekt" ? 0.8 : 1, hoehe: clamp(1.45 - 0.5 * (v - V0) / (VMAX - V0), 0.8, 1.5) * (klasse === "perfekt" ? 1.12 : klasse === "knapp" ? 0.8 : 1) }, 30);
+    spritzer(z, 0, v, 6);
+    ton("steinhuepfer.hupf", { laut: 1, hoehe: clamp(1.45 - 0.5 * (v - V0) / (VMAX - V0), 0.8, 1.5) }, 30);
   }
 
   // ---------------------------------------------------------------------------
@@ -844,7 +764,7 @@
       const seit = t - state.aufsetzZeit;
       const z = b.zLand + PFLUG * b.v * Math.max(0, seit);
       if (seit > fenster(b.zLand).K) versinken(t, z, 0, "zu spät");
-      else abheben(Math.max(t, state.aufsetzZeit), z, seit);
+      else abheben(Math.max(t, state.aufsetzZeit), z);
     }
   }
 
@@ -969,34 +889,13 @@
       state.teile.push({
         x: Math.cos(w) * 0.12, y: y + 0.03, z: z + Math.sin(w) * 0.12,
         vx: Math.cos(w) * quer, vy: 1.4 + Math.random() * 3.4, vz: v * (0.3 + Math.random() * 0.5) + Math.sin(w) * quer,
-        fall: 9.5, r: 0.028 + Math.random() * 0.05, gold: 0, leben: 0.45 + Math.random() * 0.5, max: 0.95,
-      });
-    }
-  }
-
-  // Goldene Funken: ein perfekter Hüpfer, ein Libellenring.
-  function funken(z, y, anzahl, v = state.v) {
-    if (ruhig()) anzahl = Math.ceil(anzahl / 3);
-    for (let i = 0; i < anzahl && state.teile.length < 260; i += 1) {
-      const w = Math.random() * Math.PI * 2;
-      const weg = 0.8 + Math.random() * 2.6;
-      state.teile.push({
-        x: 0, y, z, vx: Math.cos(w) * weg, vy: Math.abs(Math.sin(w)) * weg + 0.8, vz: v * (0.55 + Math.random() * 0.4),
-        fall: 3.5, r: 0.05 + Math.random() * 0.06, gold: 1, leben: 0.35 + Math.random() * 0.45, max: 0.8,
+        fall: 9.5, r: 0.028 + Math.random() * 0.05, leben: 0.45 + Math.random() * 0.5, max: 0.95,
       });
     }
   }
 
   function schrift(text, x, y, z, farbe, gross, dauer = 1.15) {
-    state.schriften.push({ text, x, y, z, farbe, gross, seite: 0, leben: dauer, max: dauer });
-  }
-
-  // Ein kurzes Wort, das neben dem Stein mitfliegt: rechts, wie der Tipp sass,
-  // links, was der See dazu tut. Dort ist der Blick ohnehin – und die Linie
-  // zwischen Stein und Spiegelbild bleibt frei.
-  function ruf(text, farbe, gross, seite, dauer = 0.85) {
-    for (const s of state.schriften) if (s.seite === seite) s.leben = Math.min(s.leben, 0.12);
-    state.schriften.push({ text, x: 0, y: 0, z: 0, farbe, gross, seite, leben: dauer, max: dauer });
+    state.schriften.push({ text, x, y, z, farbe, gross, leben: dauer, max: dauer });
   }
 
   // ---------------------------------------------------------------------------
@@ -1077,9 +976,7 @@
     fov = Math.max(fov, Math.min(1.55, 2 * Math.atan(Math.tan(24 * grad) / seit)));
     kam.fov = fov;
     kam.seit = seit;
-    const wackel = ruhig() ? 0 : state.ruck;
-    const ay = Math.sin(state.zeit * 47) * 0.035 * wackel;
-    const nick = kam.nick + Math.sin(state.zeit * 61) * 0.006 * wackel;
+    const nick = kam.nick;
     const cn = Math.cos(nick);
     const fx = Math.sin(kam.gier) * cn;
     const fy = Math.sin(nick);
@@ -1098,7 +995,7 @@
     kam.vor = [fx, fy, fz];
     kam.tan = [Math.tan(fov / 2) * seit, Math.tan(fov / 2)];
     const ex = 0;
-    const ey = kam.y + ay;
+    const ey = kam.y;
     const s = kam.sicht;
     s[0] = rx; s[4] = ry; s[8] = rz; s[12] = -(rx * ex + ry * ey);
     s[1] = hx; s[5] = hy; s[9] = hz; s[13] = -(hx * ex + hy * ey);
@@ -1583,7 +1480,7 @@
       aus = vec4(dunst(farbe, vOrt) * a, a);
     }`;
 
-  // Alles, was leuchtet: Tropfen, Funken, Libellenringe, der Schleier vor
+  // Alles, was leuchtet: Tropfen, Libellenringe, der Schleier vor
   // der Sonne. Scheiben, die zur Kamera schauen und ihr Licht dazulegen.
   const SCHEIN_VS = `#version 300 es
     layout(location = 0) in vec2 aEcke;
@@ -2668,16 +2565,11 @@
     }
     // Ein Hauch Licht um ihn: So bleibt er auch vor dunklem Wasser zu sehen.
     schein(state.x, Math.max(0.05, state.y) + 0.05, state.z, 0.7, morgen.glut[0] * 0.1, morgen.glut[1] * 0.1, morgen.glut[2] * 0.1, 1.5);
-    if (state.blitz > 0.01) {
-      const k = state.blitz * state.blitz;
-      scheinDoppelt(state.x, Math.max(0.1, state.y), state.z, 1.1 + 1.6 * (1 - state.blitz), 1.0 * k, 0.86 * k, 0.5 * k, 1.7);
-    }
 
-    // Tropfen und Funken.
+    // Tropfen.
     for (const teil of state.teile) {
       const k = clamp(teil.leben / teil.max, 0, 1);
-      if (teil.gold) schein(teil.x, teil.y, teil.z, teil.r * (0.5 + 0.5 * k), 1.0 * k, 0.8 * k, 0.32 * k, 1.3);
-      else schein(teil.x, teil.y, teil.z, teil.r * (0.6 + 0.4 * k), (0.5 + 0.5 * licht[0]) * k * tag, (0.5 + 0.5 * licht[1]) * k * tag, (0.55 + 0.45 * licht[2]) * k * tag, 1.1);
+      schein(teil.x, teil.y, teil.z, teil.r * (0.6 + 0.4 * k), (0.5 + 0.5 * licht[0]) * k * tag, (0.5 + 0.5 * licht[1]) * k * tag, (0.55 + 0.45 * licht[2]) * k * tag, 1.1);
     }
 
     // Ein Schleier vor der Sonne, sobald sie über dem Grat steht.
@@ -2930,7 +2822,7 @@
     else g.rect(x, y, w, h);
   }
 
-  // Oben links: die Meter gross, daneben klein die Serie (oder die Hüpfer).
+  // Oben links: die Meter gross, daneben klein die Hüpfer.
   function zeichneAnzeige() {
     const gross = clamp(view.cssH * 0.052, 16, 26);
     const x = 12;
@@ -2939,8 +2831,7 @@
     const zahl = `${state.meter} m`;
     const zw = g.measureText(zahl).width;
     g.font = `800 ${Math.round(gross * 0.58)}px system-ui, sans-serif`;
-    const serie = state.serie >= 2;
-    const klein = serie ? `Serie ×${state.serie}` : state.huepfer ? `${state.huepfer} Hüpfer` : "";
+    const klein = state.huepfer ? `${state.huepfer} Hüpfer` : "";
     const kw = klein ? g.measureText(klein).width + gross * 0.7 : 0;
     const breit = gross * 1.9 + zw + kw + gross * 0.6;
     g.fillStyle = "rgba(10, 16, 28, 0.5)";
@@ -2962,7 +2853,7 @@
     g.fillText(zahl, x + gross * 1.75, y + gross * 0.9);
     if (klein) {
       g.font = `800 ${Math.round(gross * 0.58)}px system-ui, sans-serif`;
-      g.fillStyle = serie ? GOLD : "rgba(255, 255, 255, 0.72)";
+      g.fillStyle = "rgba(255, 255, 255, 0.72)";
       g.fillText(klein, x + gross * 1.75 + zw + gross * 0.7, y + gross * 0.94);
     }
   }
@@ -3080,26 +2971,18 @@
     g.textBaseline = "middle";
     g.lineJoin = "round";
     const mass = clamp(Math.min(view.cssW * 0.9, view.cssH * 1.2) / 520, 0.8, 1.4);
-    const stein = imBild(state.x, Math.max(0, state.y), state.z);
+    g.textAlign = "center";
     for (const s of state.schriften) {
-      // Neben dem Stein (seite) oder an einem Ort der Welt.
-      const p = s.seite ? stein : imBild(s.x, s.y, s.z);
+      // An einem Ort der Welt.
+      const p = imBild(s.x, s.y, s.z);
       if (!p) continue;
       const k = clamp(s.leben / s.max, 0, 1);
       g.globalAlpha = Math.min(1, k * 3.2);
       g.font = `900 ${Math.round(s.gross * mass)}px system-ui, sans-serif`;
       g.lineWidth = 4;
       g.strokeStyle = "rgba(10, 16, 28, 0.6)";
-      let x = p.x;
-      let y = clamp(p.y - (1 - k) * 30, view.frei + 54, view.cssH - 20);
-      if (s.seite) {
-        const ab = clamp(view.cssW * 0.06, 40, 84);
-        g.textAlign = s.seite > 0 ? "left" : "right";
-        x = clamp(p.x + s.seite * ab, 8, view.cssW - 8);
-        y = clamp(p.y - 4 - (1 - k) * 14, view.frei + 54, view.cssH - 20);
-      } else {
-        g.textAlign = "center";
-      }
+      const x = p.x;
+      const y = clamp(p.y - (1 - k) * 30, view.frei + 54, view.cssH - 20);
       g.strokeText(s.text, x, y);
       g.fillStyle = s.farbe;
       g.fillText(s.text, x, y);
@@ -3122,11 +3005,6 @@
     if (!g) return;
     g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     g.clearRect(0, 0, view.cssW, view.cssH);
-    // «Perfekt»: ein Hauch Licht über dem ganzen Bild.
-    if (state.blitz > 0.01 && !ruhig()) {
-      g.fillStyle = `rgba(255, 236, 190, ${0.07 * state.blitz * state.blitz})`;
-      g.fillRect(0, 0, view.cssW, view.cssH);
-    }
     zeichneNamen();
     zeichneRing();
     zeichneSchriften();
@@ -3178,21 +3056,18 @@
   const endeDauer = () => (ruhig() ? 1.1 : 1.6 + 0.9 * clamp(state.huepfer / 8, 0, 1));
 
   // Was die Aufzeichnung im dritten Wert trägt (geist.js, c): die Zahl der
-  // Hüpfer, wie der letzte Druck sass (KLASSE, mal 1024), woran die Runde
-  // endete (ENDE, mal 4096) und wie oft es knapp war (mal 65536). Daraus
-  // zeigt das Zuschauen dieselben Worte und Klänge.
-  const ortC = () => (state.huepfer & 1023) + 1024 * state.klasse + 4096 * state.ende + 65536 * Math.min(255, state.knapp);
+  // Hüpfer und woran die Runde endete (ENDE, mal 4096). Daraus zeigt das
+  // Zuschauen dieselben Ringe und dasselbe Ende. Läufe von vor Dezember 2026
+  // tragen dazwischen noch, wie der letzte Druck sass (mal 1024), und darüber,
+  // wie oft es knapp war (mal 65536) – das Zuschauen überliest beides.
+  const ortC = () => (state.huepfer & 1023) + 4096 * state.ende;
 
-  // Ein Schritt: dt ist echte Zeit in Sekunden. Die Spielzeit läuft gleich
-  // schnell – ausser im Hauch Zeitlupe nach einem perfekten Hüpfer.
+  // Ein Schritt: dt ist echte Zeit in Sekunden; die Spielzeit läuft gleich
+  // schnell.
   function takt(dt) {
-    const faktor = 1 - 0.22 * state.lupe;
-    if (state.lupe > 0) state.lupe = Math.max(0, state.lupe - dt / 0.22);
-    if (state.blitz > 0) state.blitz = Math.max(0, state.blitz - dt * 3.2);
-    if (state.ruck > 0) state.ruck = Math.max(0, state.ruck - dt * 4);
     const zVor = state.z;
     const tVor = state.zeit;
-    const ziel = tVor + dt * faktor;
+    const ziel = tVor + dt;
     if (state.phase === "zuschauen") {
       state.zeit = ziel;
       zuschauenTakt();
@@ -3243,7 +3118,7 @@
   }
 
   // Die echte Zeit des letzten Bilds: Daraus folgt die Spielzeit einer Eingabe.
-  const uhr = { echt: 0, faktor: 1 };
+  const uhr = { echt: 0 };
 
   function loop(now) {
     frame = window.requestAnimationFrame(loop);
@@ -3253,7 +3128,6 @@
     messen();
     takt(Math.min(0.05, Math.max(0, sekunden)));
     uhr.echt = now;
-    uhr.faktor = 1 - 0.22 * state.lupe;
     zeichnen();
   }
   // ---------------------------------------------------------------------------
@@ -3263,8 +3137,8 @@
   // Saat (geist.js, zuschauer), startRun würfelt damit denselben See, und der
   // Stein steht Bild für Bild dort, wo er damals war (Strecke, Höhe). Was
   // dazu klingt und zu lesen ist, steht in der Aufzeichnung (ortC): Kommt ein
-  // Hüpfer dazu, hinterlässt er seinen Ring, mit dem Wort, das damals stand;
-  // knapp ist knapp; und am Schluss, woran es lag.
+  // Hüpfer dazu, hinterlässt er seinen Ring; und am Schluss steht, woran es
+  // lag.
   const PROBE_MS = 33; // so dicht liegen die Proben (geist.js, TAKT_MS)
 
   function zuschauenStarten() {
@@ -3283,9 +3157,7 @@
     const y = s.b / 100;
     const c = Math.max(0, Math.round(s.c || 0));
     const huepfer = c & 1023;
-    const klasse = (c >> 10) & 3;
     const ende = (c >> 12) & 15;
-    const knapp = Math.floor(c / 65536);
     // Die allererste Probe ist leer (geist.js schreibt sie vor dem ersten
     // Ort): Bis die zweite da ist, liegt der Stein in der Hand.
     if (s.t < 2 * PROBE_MS) {
@@ -3300,23 +3172,11 @@
     if (state.schritt === "flug") {
       state.v = tempoBei(z);
       if (huepfer > state.huepfer) {
-        // Aufgesetzt und gleich wieder ab: der Ring, die Tropfen, das Wort.
+        // Aufgesetzt und gleich wieder ab: der Ring, die Tropfen, der Klang.
         state.huepfer = huepfer;
         ringDazu(z, 0, state.zeit, 0.9);
         spritzer(z, 0, state.v, 7);
-        const name = KLASSEN[klasse] || "gut";
-        if (name === "perfekt") {
-          state.serie += 1;
-          state.perfekte += 1;
-          state.besteSerie = Math.max(state.besteSerie, state.serie);
-        } else {
-          state.serie = 0;
-        }
-        rueckmeldung(name, NaN, z, 0);
-      }
-      if (knapp > state.knapp) {
-        state.knapp = knapp;
-        knappZeigen();
+        hupfZeigen(z);
       }
       if (ende) {
         const grund = ENDEN[ende] || "";
@@ -3329,7 +3189,6 @@
           state.schrittZeit = state.zeit;
           state.grund = grund;
           state.ende = ende;
-          state.serie = 0;
           const ding = hindernisBei(z);
           if (ding && ding.art === grund) ding.getroffen = state.zeit;
           ringDazu(z, 0, state.zeit, 1.2);
@@ -3385,7 +3244,7 @@
     let ms = Number(event?.timeStamp);
     if (!Number.isFinite(ms) || ms <= 0 || Math.abs(ms - jetzt) > 250) ms = jetzt;
     if (!frame) return state.zeit;
-    return state.zeit + (clamp(ms - uhr.echt, -60, 120) / 1000) * uhr.faktor - VERZUG;
+    return state.zeit + clamp(ms - uhr.echt, -60, 120) / 1000 - VERZUG;
   }
 
   // Der Finger setzt auf – zur Spielzeit t.
@@ -3430,9 +3289,9 @@
     shell.setPhase("intro");
     Object.assign(state, {
       phase: "bereit", schritt: "start", zeit: 0, punkte: 0, meter: 0, x: HAND.x, y: HAND.y, z: HAND.z, v: 0, bogen: null,
-      finger: false, vorgemerkt: null, frueh: null, aufsetzZeit: 0, huepfer: 0, serie: 0, besteSerie: 0, perfekte: 0, knapp: 0,
-      klasse: 0, ende: 0, schrittZeit: 0, startFrist: Infinity, grund: "", ringe: [], teile: [], schriften: [], lupe: 0, blitz: 0,
-      ruck: 0, dreh: 0, licht: 0, karte: null, sinkZ: 0, sinkY: 0, sinkV: 0, uferY: 0,
+      finger: false, vorgemerkt: null, frueh: null, aufsetzZeit: 0, huepfer: 0,
+      ende: 0, schrittZeit: 0, startFrist: Infinity, grund: "", ringe: [], teile: [], schriften: [],
+      dreh: 0, licht: 0, karte: null, sinkZ: 0, sinkY: 0, sinkV: 0, uferY: 0,
     });
     eingaben.length = 0;
     state.welt = neueWelt();
@@ -3452,7 +3311,6 @@
 
     last = performance.now();
     uhr.echt = last;
-    uhr.faktor = 1;
     frame = window.requestAnimationFrame(loop);
   }
 
@@ -3497,12 +3355,7 @@
     shell.showResult({
       label: "Deine Meter",
       points: punkte,
-      detail: [
-        wie,
-        state.perfekte ? `${state.perfekte} perfekt` : "",
-        state.besteSerie > 1 ? `längste Serie ${state.besteSerie}` : "",
-        state.knapp ? `${state.knapp}× knapp` : "",
-      ].filter(Boolean).join(" · "),
+      detail: wie,
       geist,
     });
     zaehleHoch(punkte);
@@ -3575,7 +3428,7 @@
   window.LernappSteinhuepfer = {
     Z_UFER, HAND, V_AUF, G, HALT_MIN, HALT_MAX, FREI_BIS, R_STEIN,
     state, view, kam, bild, morgen, schmuck, takt, zeichnen, weltText, losGehts, halte, tippe, landung, sichererHalt, vorschau,
-    fenster, werte, tempoBei, luftBei, schwereBei, flugDauer, landeBei, haltFuer, stoesst, hindernisBei,
+    fenster, tempoBei, luftBei, schwereBei, flugDauer, landeBei, haltFuer, stoesst, hindernisBei,
     guete(wert) {
       view.fest = wert !== null && wert !== undefined;
       if (view.fest) view.guete = clamp(Number(wert) || 1, 0.3, 1);

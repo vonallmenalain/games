@@ -167,14 +167,8 @@
   const ANFLUG = 1.4;              // so lange sieht man einen Vogel heranfliegen (s)
   const ZAHLEN_JE = 9;             // so viele Zahlen zieht jede Störung aus dem Zufall
 
-  // Rückmeldung
-  const KNAPP = 0.47;              // so schief – und doch gerettet: «knapp!»
-  const PARIERT = 0.2;             // so wenig schief durch eine Störung: «pariert», die Reihe wächst
-  // Ein Vogel, der landet, ruckt ein wenig; einen, der rammt, pariert nur,
-  // wer sich vorher hineinlehnt.
-  const PARIERT_JE = { vogel: 0.26, ramme: 0.42 };
-  const LUPE = 0.35;               // so lange läuft die Zeit nach «knapp!» langsamer
-  const LUPE_TEMPO = 0.5;
+  // Die Waage unter ihm: ab so viel Schieflage steht sie auf Rot.
+  const KNAPP = 0.47;
   const LUFT_MAX = 120;
   const PIXEL_MAX = 2.4e6;
 
@@ -305,14 +299,7 @@
     echt: 0,
     sturzZeit: 0,
     sturzGrund: "",       // woran es lag: "gehalten", die Art der Störung oder ""
-    lupe: 0,
-    knapp: false,
-    knappZeit: -9,
-    ruheN: 0,             // Störungen hintereinander pariert
-    ereignisMax: 0,       // wie schief er in der laufenden Störung schon stand
-    ereignisIn: -1,       // in welcher Störung er zuletzt stand
     gesehen: -1,          // bis zu welcher Stelle Federn, Ruck und Klang schon kamen
-    glanz: 0,
     gefahr: 0,
     gekippt: 0,
     etappe: 0,
@@ -377,11 +364,6 @@
     if (boeGehoert === state.ereignis || !w.dir || (w.warn < 0.45 && w.wirkt <= 0)) return;
     boeGehoert = state.ereignis;
     klang()?.ton("seiltaenzer.boee", { laut: 0.6 + 0.6 * w.rel });
-  }
-
-  // «Pariert ×n»: die Harfe – nur das erste Mal in Folge.
-  function ruheKlang(n) {
-    if (n === 1) klang()?.ton("perfekt", { laut: 0.8 });
   }
 
   // ---------------------------------------------------------------------------
@@ -2240,15 +2222,6 @@
     }
     const px = bildX(l.x);
     const py = bildY(l.y);
-    // Im Gleichgewicht ein warmes Leuchten hinter ihm.
-    if (state.glanz > 0.01) {
-      const r = (58 + state.ruheN * 4) * s;
-      g.globalCompositeOperation = "lighter";
-      g.globalAlpha = clamp(state.glanz * (0.35 + 0.08 * state.ruheN), 0, 0.75);
-      g.drawImage(glanzBild(), px + Math.sin(l.th) * 30 * s - r, py - Math.cos(l.th) * 30 * s - r, r * 2, r * 2);
-      g.globalAlpha = 1;
-      g.globalCompositeOperation = "source-over";
-    }
     zeichneFigur(px, py, {
       dreh: l.th, stange: stangeNeigung(), phase: state.gang / 2, geht: state.geht, arme: null, gefahr: state.gefahr, sturz: false, blick: state.blick,
     }, null);
@@ -2589,12 +2562,10 @@
         g.fill();
         return;
       }
-      if (t.art === "glanz") g.globalCompositeOperation = "lighter";
       g.fillStyle = t.farbe;
       g.beginPath();
-      g.arc(bildX(t.x), bildY(t.y), t.r * s * (t.art === "glanz" ? 0.5 + k : 0.6 + k * 0.4), 0, Math.PI * 2);
+      g.arc(bildX(t.x), bildY(t.y), t.r * s * (0.6 + k * 0.4), 0, Math.PI * 2);
       g.fill();
-      g.globalCompositeOperation = "source-over";
     });
     g.globalAlpha = 1;
   }
@@ -2740,8 +2711,7 @@
     g.globalAlpha = 1;
   }
 
-  // Die Meter oben links – die eigentliche Zahl der Runde. Daneben, solange
-  // er im Gleichgewicht bleibt, die Serie.
+  // Die Meter oben links – die eigentliche Zahl der Runde.
   function zeichneAnzeige() {
     flachTransform();
     // Auf dem Handy liegt der obere Rand unter den Knöpfen: dann darunter.
@@ -2761,20 +2731,6 @@
     g.fill();
     g.fillStyle = "#ffffff";
     g.fillText(text, x + gross * 0.55, y + gross * 0.82);
-    if (state.ruheN > 0 && state.schritt === "lauf") {
-      const serie = `×${state.ruheN}`;
-      const klein = Math.round(gross * 0.75);
-      g.font = `900 ${klein}px system-ui, sans-serif`;
-      const sw = g.measureText(serie).width + klein;
-      const sx = x + w + 6;
-      g.fillStyle = "rgba(255, 209, 102, 0.9)";
-      g.beginPath();
-      if (g.roundRect) g.roundRect(sx, y + gross * 0.2, sw, gross * 1.2, gross * 0.6);
-      else g.rect(sx, y + gross * 0.2, sw, gross * 1.2);
-      g.fill();
-      g.fillStyle = "#3a2400";
-      g.fillText(serie, sx + klein * 0.5, y + gross * 0.82);
-    }
   }
 
   function zeichnen() {
@@ -2817,13 +2773,13 @@
   // ---------------------------------------------------------------------------
   // Teilchen und Schriften
   // ---------------------------------------------------------------------------
-  function funken(x, y, anzahl, farben, art = "funke") {
+  function funken(x, y, anzahl, farben) {
     if (ruhig()) anzahl = Math.ceil(anzahl / 3);
     for (let i = 0; i < anzahl; i += 1) {
       const w = Math.random() * Math.PI * 2;
       const v = 30 + Math.random() * 110;
       state.teile.push({
-        art, x, y, vx: Math.cos(w) * v, vy: Math.sin(w) * v + 20,
+        art: "funke", x, y, vx: Math.cos(w) * v, vy: Math.sin(w) * v + 20,
         r: 1.2 + Math.random() * 2, farbe: farben[i % farben.length], leben: 0.5 + Math.random() * 0.6, max: 1.1,
       });
     }
@@ -2947,8 +2903,6 @@
     state.sturzGrund = Math.sign(l.p) === dir && Math.abs(l.p) > 0.3 ? "gehalten" : wirkt ? e.art : "";
     state.sturzSeite = e?.wohin || 0;
     state.stoss = 1;
-    state.lupe = 0;
-    state.ruheN = 0;
     const stangeX = l.x + Math.sin(l.th) * 31;
     const stangeY = l.y + Math.cos(l.th) * 31;
     state.sturz = {
@@ -3061,61 +3015,8 @@
     state.delle = Math.cos(t * 11) * Math.exp(-t * 3.5);
   }
 
-  // Eine Störung ist vorbei: Stand er dabei kaum schief, hat er sie
-  // pariert, und die Reihe wächst – sonst beginnt sie von vorn. Beim
-  // Zuschauen ohne Schrift.
-  const PARIERT_WORT = { boe: "Böe pariert!", vogel: "Vogel ausbalanciert!", ramme: "Zusammenstoss pariert!" };
-  function ereignisBilanz(mitSchrift) {
-    const l = state.l;
-    // Erst die vorige abschliessen – eine Doppelböe folgt ihr dicht.
-    if (state.ereignisIn >= 0 && state.ereignisIn !== state.ereignis) {
-      const art = state.welt.ereignisse[state.ereignisIn]?.art || "boe";
-      const sauber = state.ereignisMax < (PARIERT_JE[art] || PARIERT);
-      state.ereignisIn = -1;
-      if (!sauber) state.ruheN = 0;
-      else {
-        state.ruheN += 1;
-        state.glanz = 1;
-        ruheKlang(state.ruheN);
-        if (mitSchrift) {
-          schrift(state.ruheN >= 2 ? `Pariert ×${state.ruheN}` : PARIERT_WORT[art], l.x, l.y + 82, "#ffe08a", 13);
-          funken(l.x, l.y + 30, 16, ["#fff4d6", "#ffd166", "#ffe08a"], "glanz");
-        }
-      }
-    }
-    const e = state.welt.ereignisse[state.ereignis];
-    if (e && l.x >= e.x0 && l.x <= e.x1) {
-      if (state.ereignisIn !== state.ereignis) { state.ereignisIn = state.ereignis; state.ereignisMax = 0; }
-      state.ereignisMax = Math.max(state.ereignisMax, Math.abs(l.th));
-    }
-  }
-
-  // Beinahe gefallen und doch gehalten – und eine Böe sauber pariert: beides
-  // gibt es zu sehen und zu hören.
-  function rueckmeldung(dt) {
-    const l = state.l;
-    const a = Math.abs(l.th);
-    if (a > KNAPP) state.knapp = true;
-    else if (state.knapp && a < 0.25) {
-      state.knapp = false;
-      if (state.zeit - state.knappZeit > 2.5) {
-        state.knappZeit = state.zeit;
-        schrift("knapp!", l.x, l.y + 82, "#ffb347", 15);
-        funken(l.x, l.y + 48, 10, ["#ffb347", "#ffd166", "#ffffff"]);
-        if (!ruhig()) state.lupe = LUPE;
-        kids()?.vibrate?.(12);
-      }
-    }
-    ereignisBilanz(true);
-    state.glanz = Math.max(state.ruheN > 0 ? 0.35 : 0, state.glanz - dt * 0.6);
-  }
-
   function takt(dt) {
     state.echt += dt;
-    if (state.lupe > 0) {
-      state.lupe -= dt;
-      dt *= LUPE_TEMPO;
-    }
     state.zeit += dt;
     if (state.stoss > 0) state.stoss = Math.max(0, state.stoss - dt * 2.5);
     const l = state.l;
@@ -3128,7 +3029,6 @@
       for (let i = 0; i < n && state.schritt === "lauf"; i += 1) physik(dt / n);
       if (state.schritt === "lauf") {
         l.y = seilY(l.x);
-        rueckmeldung(dt);
         ereignisZeichen();
       }
       const meter = Math.floor(meterBei(l.x));
@@ -3169,7 +3069,7 @@
         t.vy += (-28 - t.vy) * Math.min(1, dt * 2.5);
         t.vx += (Math.sin(state.echt * 4 + t.dreh) * 26 - t.vx) * Math.min(1, dt * 2);
         t.dreh += dt * 3;
-      } else t.vy -= (t.art === "glanz" ? 20 : 220) * dt;
+      } else t.vy -= 220 * dt;
       t.vx *= 1 - 1.4 * dt;
       t.x += t.vx * dt;
       t.y += t.vy * dt;
@@ -3285,7 +3185,6 @@
       state.schwing += Math.PI * 2 * SCHWING_HZ * dt;
       state.spanne = spanneBei(l.x);
       l.y = seilY(l.x);
-      rueckmeldungZuschauen();
       ereignisZeichen();
     }
     const meter = Math.max(0, Math.floor(s.punkte));
@@ -3300,12 +3199,6 @@
       shell.setCount(meter);
     }
     zuschauer.weiter();
-  }
-
-  // Beim Zuschauen nur das Leuchten und der Klang – ohne Schrift.
-  function rueckmeldungZuschauen() {
-    ereignisBilanz(false);
-    state.glanz = Math.max(state.ruheN > 0 ? 0.35 : 0, state.glanz - 0.01);
   }
 
   // ---------------------------------------------------------------------------
@@ -3401,14 +3294,7 @@
     state.stoss = 0;
     state.zeit = 0;
     state.echt = 0;
-    state.lupe = 0;
-    state.knapp = false;
-    state.knappZeit = -9;
-    state.ruheN = 0;
-    state.ereignisMax = 0;
-    state.ereignisIn = -1;
     state.sturzSeite = 0;
-    state.glanz = 0;
     state.gefahr = 0;
     state.gekippt = 0;
     state.sturzGrund = "";
