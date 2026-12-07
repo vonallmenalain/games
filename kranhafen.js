@@ -127,7 +127,7 @@
   const RUTSCH_K = 0.05;           // so weit rutscht er je Einheit Restfahrt
   const RUTSCH_MAX = 6;
   const PERFEKT = 2.6;             // so nah an der Mitte ist "perfekt"
-  const KNAPP = 6;                 // so nah an der Kante ist "knapp"
+  const KNAPP = 6;                 // so nah an der Kante ist "knapp" – beim Gefahrgut schon daneben
   // Wer schon unter der Oberkante von etwas ist, wenn er es seitlich
   // berührt, prallt dagegen – das ist keine Landung, das ist daneben.
   const SEITLICH = 5;
@@ -1823,7 +1823,7 @@
    * nach einem Aufprall) schiebt jeden Container um so mehr zur Seite, je
    * höher er steht – gestempelt wird trotzdem gerade, das ist schneller als
    * jedes Drehen und bei so kleinen Winkeln nicht zu unterscheiden. Nur wer
-   * gerade aufsetzt (Stauchen) oder auf der Kante kippelt, wird gedreht.
+   * gerade aufsetzt (Stauchen), wird eigens gemalt.
    */
   function stapelZeichnen(stapel, x, y0, roll, aktiv, spiegel) {
     const wob = aktiv && !ruhig() ? state.wackel : 0;
@@ -1839,14 +1839,8 @@
         stempelSpiegel(bilder.kistenKopf[k.farbe], xm - KISTE_W / 2, yb);
         continue;
       }
-      if (k.stauch > 0 || k.kippW) {
+      if (k.stauch > 0) {
         ort(xm, yb);
-        if (k.kippW) {
-          const kante = k.unterOff - u + k.kippSeite * (KISTE_W / 2);
-          g.translate(kante, 0);
-          g.rotate(k.kippSeite * k.kippW);
-          g.translate(-kante, 0);
-        }
         kistenBild(k.farbe, k.stauch, 0, k.glanz, k.gefahr);
         continue;
       }
@@ -2448,7 +2442,7 @@
     g.globalAlpha = 1;
   }
 
-  // Die Schriften im Bild: "Perfekt!", "Knapp!", "Schiff voll!" – sie
+  // Die Schriften im Bild: "Perfekt!", "Schiff voll!" – sie
   // springen auf, steigen und verblassen.
   function zeichneTexte() {
     if (!state.texte.length) return;
@@ -2956,22 +2950,16 @@
     // Perfekt sagt die Reihe (combo), nicht wo er steht: Die Führung kann
     // auch einen ungenauen genau auf den darunter ziehen.
     const perfekt = combo > 0;
-    const knapp = !perfekt && KISTE_W / 2 - Math.abs(mehrere(sch) ? einschlag : ende) < KNAPP;
     const neu = {
       off,
       spalte: c,
       ebene,
-      unterOff: unten,
       farbe: plan.farbe,
       gefahr: sch.plan.art === "gefahrgut",
       stauch: sofort ? 0 : 1,
       glanz: perfekt && !sofort ? 1 : 0,
       rutsch: sofort ? 0 : 1,
       vonOff: unten + clamp(einschlag, -KISTE_W, KISTE_W),
-      kippA: knapp && !sofort && !ruhig() ? 0.2 : 0,
-      kippT: 0,
-      kippW: 0,
-      kippSeite: ende < 0 ? -1 : 1,
     };
     state.stapel.push(neu);
     state.hoehen[c] = ebene + 1;
@@ -2987,15 +2975,17 @@
     if (!richtig) sch.verpatzt = true;
     shell.setCount(state.punkte);
     gegner?.takt(state.punkte);
-    if (!sofort) wirkung(neu, ende, perfekt, knapp, uhr, wert, falsch);
+    if (!sofort) wirkung(neu, ende, perfekt, uhr, wert, falsch);
     const voll = sch.kisten >= sch.plan.platz;
     if (voll) schiffAbfahren(uhr, sofort, "voll");
     state.kiste = null;
     neueKiste(uhr + (voll ? NEUES_SCHIFF : 0), k);
   }
 
-  // Was man sieht und hört, wenn ein Container steht.
-  function wirkung(neu, ende, perfekt, knapp, uhr, wert, falsch) {
+  // Was man sieht und hört, wenn ein Container steht. Wie nah an der Kante
+  // er steht, sagt nur das Schwanken des Stapels: Ein "knapp" zählt nicht
+  // anders als jeder andere Container, also steht auch keines da.
+  function wirkung(neu, ende, perfekt, uhr, wert, falsch) {
     const sch = state.schiff;
     const x = weltX(neu.off, 0, uhr);
     const y = spalteY(neu.spalte) - KISTE_H;
@@ -3015,12 +3005,6 @@
       // Zum Aufsetzen die Harfe – nur das erste Mal in Folge.
       if (state.combo < 2) klang()?.ton("perfekt", { laut: 0.75 });
       brumm(24);
-    } else if (knapp) {
-      state.stoss = Math.max(state.stoss, 0.4);
-      state.lupe = LUPE_ZEIT;
-      state.wackelV += 0.12 * Math.sign(ende);
-      schrift("Knapp!", x, y + KISTE_H + 16, "#ff9f43", 20);
-      brumm([12, 40, 12]);
     } else {
       state.stoss = Math.max(state.stoss, 0.3);
       brumm(12);
@@ -3028,8 +3012,8 @@
     // Falsch hingestellt: Er bleibt stehen, nur der Auftrag ist verpatzt.
     if (falsch) {
       const wort = sch.plan.art === "sortieren" ? "Falsche Farbe!" : "Falscher Platz!";
-      schrift(wort, x, y + KISTE_H + (perfekt || knapp ? 40 : 18), "#ff9f43", 19, 1.5, 12, 0.15);
-      schrift("Auftrag verpatzt", x, y + KISTE_H + (perfekt || knapp ? 22 : 0), "#ffffff", 13, 1.5, 12, 0.15);
+      schrift(wort, x, y + KISTE_H + (perfekt ? 40 : 18), "#ff9f43", 19, 1.5, 12, 0.15);
+      schrift("Auftrag verpatzt", x, y + KISTE_H + (perfekt ? 22 : 0), "#ffffff", 13, 1.5, 12, 0.15);
       klang()?.ton("fehler", { laut: 0.8, verzoegerung: 0.12 });
       brumm([10, 30, 10]);
     }
@@ -3536,16 +3520,11 @@
       h.neig *= 1 - Math.min(1, 3 * dtE);
     }
 
-    // Der Stapel: Stauchen, Rutschen, Kippeln, Schwanken
+    // Der Stapel: Stauchen, Rutschen, Schwanken
     const ablauf = (stapel) => stapel.forEach((s) => {
       if (s.stauch > 0) s.stauch = Math.max(0, s.stauch - dtE * 8);
       if (s.glanz > 0) s.glanz = Math.max(0, s.glanz - dtE * 2.6);
       if (s.rutsch > 0) s.rutsch = Math.max(0, s.rutsch - dtE * 5);
-      if (s.kippA > 0) {
-        s.kippT += dtE;
-        s.kippW = s.kippA * Math.exp(-3.4 * s.kippT) * Math.abs(Math.sin(s.kippT * 13));
-        if (s.kippT > 1.6) { s.kippA = 0; s.kippW = 0; }
-      }
     });
     ablauf(state.stapel);
     state.abfahrt.forEach((a) => ablauf(a.stapel));
