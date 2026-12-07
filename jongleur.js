@@ -13,8 +13,8 @@
  * eines hält, prallen sie zusammen, eines fällt ins Sägemehl – und die
  * Runde ist vorbei. Also: wirf, bevor das nächste ankommt. Wer etwas zu
  * lange hält (eine Fackel schon nach einer halben Sekunde), lässt es fallen.
- * Ein Tipp mit leerer Hand ist ein Luftgriff: Er zählt nicht, reisst die
- * Serie, und die Hand braucht eine Fünftelsekunde, bis sie wieder greift.
+ * Ein Tipp mit leerer Hand ist ein Luftgriff: Er zählt nicht, und die Hand
+ * braucht eine Fünftelsekunde, bis sie wieder greift.
  * Kurz vor der Landung getippt, ist kein Luftgriff: Die Hand wartet und wirft
  * im Augenblick des Fangs.
  *
@@ -24,14 +24,13 @@
  * Fang geflogen) – und rückt ihn ein Stück in die Mitte seiner Lücke, weg
  * vom Ball davor und dem danach (korrektur). Wer perfekt wirft, jongliert
  * also immer gleichmässiger, wie ein Uhrwerk; wer zu spät wirft, bringt den
- * Takt durcheinander. Perfekte Würfe in Folge sind die Serie; alle zehn
- * regnet es Konfetti, und das Lauflicht der Lichterketten läuft mit.
+ * Takt durcheinander. Punkte gibt «perfekt» keine, und gezählt wird es auch
+ * nicht (keine Serie, nichts auf der Tafel): Was es bringt, ist der Takt.
  *
  * Kurz tippen ist ein gewöhnlicher Wurf. Wer länger hält (ab H_TAP), wirft
  * beim Loslassen höher – bis H_VOLL immer höher, dann nicht mehr. Ein hoher
  * Wurf ist länger in der Luft: So lässt sich ein Ball, der zu nahe hinter
- * einem anderen herfliegt, nach hinten schieben. Er zählt nicht als perfekt,
- * reisst die Serie aber auch nicht.
+ * einem anderen herfliegt, nach hinten schieben. Er zählt nicht als perfekt.
  *
  * Schwerer wird es mit den Fängen: Alle zehn Fänge läuft von der Seite ein
  * Clown herein, mit Trommelwirbel, und wirft ein Ding dazu – genau in die
@@ -94,13 +93,13 @@
 
   const kids = () => window.LernappKids || null;
   // Wer weniger Bewegung eingestellt hat, bekommt keinen Stoss aufs Bild,
-  // keine Zeitlupe, weniger Konfetti und kaum Blitze. Die Bälle fliegen
+  // keine Zeitlupe und kaum Blitze. Die Bälle fliegen
   // trotzdem – das ist das Spiel.
   const ruhig = () => Boolean(kids()?.prefersReducedMotion?.());
 
   // Der Zufall. Ohne Turnier in der Adresse ist das Math.random; im Turnier
   // und im Live-Modus bekommt jeder denselben Plan (zufall.js). Nur der Plan
-  // zieht daraus – Funken, Konfetti und Blitze würfeln Math.random oder
+  // zieht daraus – Funken und Blitze würfeln Math.random oder
   // hängen an einer festen Zahl (hash01).
   const zufall = window.LernappZufall?.fuer?.("juggler") || { neu() {}, zahl: () => Math.random() };
 
@@ -264,9 +263,6 @@
     losMs: 0,
     uhrRest: 0,
     punkte: 0,                    // die Fänge
-    serie: 0,
-    besteSerie: 0,
-    perfekte: 0,
     meisteDinge: START_DINGE,
     dinge: [],
     haende: [neueHand(), neueHand()],
@@ -490,7 +486,6 @@
       }
     }
     land = Math.max(land, T + FLUG_MIN);
-    const vorher = d.start;
     d.ort = "flug";
     d.hand = 1 - h;
     d.von = h;
@@ -499,13 +494,6 @@
     d.perfekt = perfekt;
     d.hoch = hoch;
     d.start = false;
-    if (perfekt) {
-      state.serie += 1;
-      state.perfekte += 1;
-      state.besteSerie = Math.max(state.besteSerie, state.serie);
-    } else if (!hoch && !vorher) {
-      state.serie = 0;
-    }
     wurfBild(d, h, FT);
   }
 
@@ -522,13 +510,10 @@
     if (hd.ding !== null) { hd.druckArt = "halten"; druckBild(h); return true; }
     const landung = naechsteLandung(h);
     if (landung !== null && landung - state.tick <= FRUEH) { hd.druckArt = "vorgriff"; druckBild(h); return true; }
-    // Ein Luftgriff: zählt nicht, reisst die Serie, und die Hand braucht
-    // einen Augenblick.
+    // Ein Luftgriff: zählt nicht, und die Hand braucht einen Augenblick.
     hd.druckArt = "leer";
     hd.sperreBis = state.tick + SPERRE;
-    const hatte = state.serie;
-    state.serie = 0;
-    luftgriffBild(h, hatte);
+    luftgriffBild(h);
     return true;
   }
 
@@ -703,9 +688,6 @@
     state.tick = 0;
     state.uhrRest = 0;
     state.punkte = 0;
-    state.serie = 0;
-    state.besteSerie = 0;
-    state.perfekte = 0;
     state.meisteDinge = START_DINGE;
     state.dinge = [];
     state.haende = [neueHand(), neueHand()];
@@ -747,12 +729,6 @@
     zuletzt.set(id, ms);
     klang()?.ton?.(id, o);
   }
-  // Perfekt in Folge: nach den ersten fünf perfekten Würfen einmal die Harfe,
-  // danach genügen Wurf und Fang.
-  function perfektTon(stufe) {
-    if (stufe <= 1) ton("perfekt", { laut: 0.7 }, 100);
-  }
-
   // Eine Kulisse, die mit der Runde läuft: an() jedes Bild – weitergegeben
   // höchstens alle 50 ms, der Takt kommt in kleinen Schritten –, aus() am
   // Ende. Hat die Tafel oder der Neustart sie gestoppt, holt an() sie neu
@@ -806,11 +782,6 @@
     state.bild.leanZiel = -seite * 2.5;
     // Würfe kommen dicht – leise.
     ton("jongleur.wurf", { laut: d.hoch ? 0.75 : 0.55 });
-    if (d.perfekt) {
-      if (state.serie >= 2) funken(d.x0, d.y0, 6, ["#fff4c2", "#ffd23f"], 90);
-      if (state.serie > 0 && state.serie % 5 === 0) perfektTon(state.serie / 5);
-      if (state.serie > 0 && state.serie % 10 === 0) serieFest();
-    }
     if (d.hoch) welle(d.x0, d.y0, "hoch");
   }
 
@@ -819,16 +790,12 @@
     state.bild.haende[h].druck = jetzt();
   }
 
-  function luftgriffBild(h, hatte) {
+  function luftgriffBild(h) {
     if (!zeigen()) return;
     const hv = state.bild.haende[h];
     welle(hv.x, hv.y + 4, "luft");
     hv.vy -= 60;
     schrift("Luftgriff", hv.x, hv.y + 34, "#e8eef5", 12, 0.6);
-    if (hatte >= 3) {
-      schrift("Serie vorbei", 0, 228, "#e8eef5", 13, 0.8);
-      ton("fehler", { laut: 0.6 }, 400);
-    }
   }
 
   function fangBild(d, h, vomClown) {
@@ -870,16 +837,6 @@
     state.bild.jubelBis = state.echt + 1.4;
     schrift("Mmh, gegessen!", 0, 214, "#ffe68f", 17, 1.2);
     ton("punkt", { laut: 0.8 }, 100);
-  }
-
-  // Alle zehn perfekten Würfe Konfetti, alle 25 auch eine Schrift. Der
-  // Klang dazu ist die Leiter der Serie (wurfBild).
-  function serieFest() {
-    if (state.serie % 25 === 0) schrift(`Perfekt ×${state.serie}`, 0, 262, "#ffd23f", 22, 1.3);
-    konfetti(ruhig() ? 14 : 50);
-    state.jubel = Math.max(state.jubel, 1);
-    state.bild.jubelBis = state.echt + 1.4;
-    brumm([10, 30, 10]);
   }
 
   function trommelBild(e) {
@@ -1878,21 +1835,19 @@
     g.drawImage(bilder.hinten, dx, dy);
   }
 
-  // Die Lichterketten leuchten: sanftes Flackern, und in einer Serie läuft
-  // ein Lauflicht durch.
+  // Die Lichterketten leuchten: sanftes Flackern, heller, wenn das Publikum
+  // jubelt.
   function zeichneLampen() {
     bildTransform();
     g.globalCompositeOperation = "lighter";
     const t = state.echt;
-    const lauf = clamp((state.serie - 2) / 8, 0, 1);
     for (const l of bilder.lampen) {
       const flacker = 0.55 + 0.25 * Math.sin(t * 2.1 + l.n * 1.7) + 0.2 * Math.sin(t * 5.3 + l.n * 0.9);
-      const welle = lauf > 0 ? Math.max(0, Math.cos(t * 7 - l.n * 0.55)) ** 6 * lauf : 0;
-      const a = clamp(flacker * 0.4 + welle * 0.9 + state.jubel * 0.3, 0, 1);
+      const a = clamp(flacker * 0.4 + state.jubel * 0.3, 0, 1);
       const b = bilder.glimmen[l.farbe];
       if (!b || a < 0.05) continue;
       g.globalAlpha = a;
-      const r = b.r * (0.8 + welle * 0.5);
+      const r = b.r * 0.8;
       g.drawImage(b.c, l.x - r, l.y - r, r * 2, r * 2);
     }
     g.globalAlpha = 1;
@@ -2008,7 +1963,7 @@
 
   // Wie dem Jongleur zumute ist: "froh" vor dem Start, "konzentriert" beim
   // Jonglieren, "panik", wenn eine Hand gleich doppelt belegt wird, "jubel"
-  // nach Konfetti und neuen Bällen, "schock" nach dem Fehler.
+  // nach neuen Bällen, "schock" nach dem Fehler.
   function stimmung() {
     const B = state.bild;
     if (state.fehler) return "schock";
@@ -2818,18 +2773,6 @@
     }
   }
 
-  // Konfetti: fällt von oben über das ganze Bild, flattert und dreht sich.
-  function konfetti(anzahl) {
-    if (state.stumm) return;
-    const farben = ["#ff3b4e", "#ffc928", "#3d8bff", "#35d07f", "#a45cff", "#ff8a2a", "#22d3e0", "#ffffff"];
-    const oben = view.camY + view.h;
-    for (let i = 0; i < anzahl; i += 1) {
-      teil({ art: "konfetti", x: (Math.random() - 0.5) * Math.min(view.w, 700), y: oben + Math.random() * 60,
-        vx: (Math.random() - 0.5) * 60, vy: -40 - Math.random() * 60, r: 2.5 + Math.random() * 2.5,
-        farbe: farben[i % farben.length], leben: 2.6 + Math.random(), max: 3.6, dreh: Math.random() * TAU, w: (Math.random() - 0.5) * 12 });
-    }
-  }
-
   function welle(x, y, art) {
     if (state.stumm) return;
     state.wellen.push({ x, y, art, alter: 0, max: art === "luft" ? 0.35 : art === "stoss" ? 0.6 : 0.4 });
@@ -2855,15 +2798,7 @@
         if (hell !== Boolean(durchgang)) continue;
         const k = clamp(t.leben / t.max, 0, 1);
         g.fillStyle = t.farbe;
-        if (t.art === "konfetti") {
-          g.globalAlpha = Math.min(1, t.leben * 1.5);
-          g.save();
-          g.translate(t.x, t.y);
-          g.rotate(t.dreh);
-          g.scale(1, Math.cos(t.dreh * 2.3));
-          g.fillRect(-t.r, -t.r * 0.6, t.r * 2, t.r * 1.2);
-          g.restore();
-        } else if (t.art === "staub") {
+        if (t.art === "staub") {
           g.globalAlpha = k * 0.5;
           g.beginPath();
           g.arc(t.x, t.y, t.r * (2 - k), 0, TAU);
@@ -3048,7 +2983,7 @@
   }
 
   // Oben links, unter den Knöpfen: die Fänge, darunter wie viele Dinge
-  // fliegen, die Serie und – wenn eingeschaltet – die Zielmarken.
+  // fliegen und – wenn eingeschaltet – die Zielmarken.
   function zeichneAnzeige() {
     if (state.phase === "bereit") return;
     flachTransform();
@@ -3120,7 +3055,6 @@
       });
       y += ph + 5;
     }
-    if (state.serie >= 2) pille(`Perfekt ×${state.serie}`, "rgba(255, 200, 60, 0.92)", "#3a2400");
     // Die Zielmarken der Gegner (geist.js): wie viele Fänge sie hatten.
     const ziele = (gegner?.gegner?.() || []).filter((ziel) => !ziel.ziel);
     ziele.forEach((ziel) => {
@@ -3290,8 +3224,8 @@
       }
     }
 
-    // Kamerablitze: im Spiel ab und zu, in der Serie und beim Jubel öfter.
-    const rate = state.phase === "bereit" ? 0.6 : 0.9 + state.serie * 0.12 + state.jubel * 8 + anzahlDinge() * 0.25;
+    // Kamerablitze: im Spiel ab und zu, beim Jubel und mit vielen Dingen öfter.
+    const rate = state.phase === "bereit" ? 0.6 : 0.9 + state.jubel * 8 + anzahlDinge() * 0.25;
     if (!ruhig() && bilder.sitze.length && Math.random() < dt * rate) {
       const p = bilder.sitze[Math.floor(Math.random() * bilder.sitze.length)];
       state.blitze.push({ x: p.x, y: p.y, alter: 0, max: 0.14 + Math.random() * 0.08, gross: 0.6 + Math.random() * 0.6 });
@@ -3317,12 +3251,8 @@
       const p = state.teile[i];
       if (p.art === "funke") p.vy -= 260 * h;
       else if (p.art === "krume") p.vy -= 500 * h;
-      else if (p.art === "konfetti") {
-        p.vy = Math.max(p.vy - 120 * h, -55);
-        p.vx += Math.sin(p.leben * 4 + p.dreh) * 40 * h;
-        p.dreh += p.w * h;
-      } else if (p.art === "staub") p.vy -= 10 * h;
-      if (p.art !== "konfetti") p.vx *= 1 - 1.5 * h;
+      else if (p.art === "staub") p.vy -= 10 * h;
+      p.vx *= 1 - 1.5 * h;
       p.x += p.vx * h;
       p.y += p.vy * h;
       p.leben -= h;
@@ -3511,7 +3441,7 @@
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((a, b) => b - a).slice(0, TOP_COUNT),
     }));
-    const teile = [grundText(), `${state.meisteDinge} Dinge`, state.besteSerie >= 3 ? `Serie ${state.besteSerie}` : ""];
+    const teile = [grundText(), `${state.meisteDinge} Dinge`];
     shell.showResult({
       label: "Deine Fänge",
       points: punkte,

@@ -5491,7 +5491,7 @@ try {
     await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("juggler_")), null, { timeout: 4000 }).catch(() => {});
     const runde = () => {
       const st = window.LernappJongleur.state;
-      return { punkte: st.punkte, fehler: st.fehler ? `${st.fehler.art}/${st.fehler.hand}/${st.fehler.tick}` : null, zugaben: st.zugaben, perfekte: st.perfekte };
+      return { punkte: st.punkte, fehler: st.fehler ? `${st.fehler.art}/${st.fehler.hand}/${st.fehler.tick}` : null, zugaben: st.zugaben };
     };
     const gespielt = await seite.evaluate((quelle) => {
       const kennung = localStorage.getItem("mini.id");
