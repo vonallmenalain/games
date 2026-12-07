@@ -1,7 +1,7 @@
 // Windschichten: Der Ballon reitet die goldenen Schichten nach Osten – er
 // steigt und sinkt rechtzeitig vor jedem Wechsel, über ihm der blaue
 // Gegenwind, unter ihm die orange schnelle Schicht mit ihrem Gewitter über
-// dem Tal, dazu Berge und ein «perfekt!» nach dem anderen.
+// dem Tal, dazu Berge.
 export default {
   bereit: () => Boolean(window.LernappBallon?.state?.f),
   spiele: () => {

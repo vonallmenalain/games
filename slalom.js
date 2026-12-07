@@ -1872,8 +1872,6 @@
     if (perfekt) {
       funkeln(innen, tor.y);
       schrift(state.reihe >= 2 ? `+${wert} perfekt ×${state.reihe}` : `+${wert} perfekt!`, 0, -30, "#ffd23f", 13, 1.1, true);
-    } else if (knapp) {
-      schrift("knapp!", 0, -30, "#ffffff", 12, 0.9, true);
     }
     if (knapp && !ruhig() && state.phase === "spiel") state.zeitlupe = Math.max(state.zeitlupe, 0.12);
     state.tore += 1;

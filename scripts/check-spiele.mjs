@@ -4121,7 +4121,8 @@ try {
   // Ein Autopilot drückt, wenn die Kurve beginnt, und lässt los, wenn der
   // Wagen in die neue Gerade zeigt – auf mehreren gewürfelten Strassen bis
   // 2500 m. Wer nichts drückt, fährt in der ersten Kurve geradeaus in die
-  // Leitplanke.
+  // Leitplanke. Die Tafel zählt keine «perfekten» Drifts – die brachten nie
+  // Punkte, gezählt werden die Meter.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 800 });
     await seite.goto(`${BASIS}/drift`, { waitUntil: "load" });
@@ -4145,18 +4146,22 @@ try {
           D.takt(1 / 240);
         }
         D.loslassen();
-        raus.push({ meter: st.meter, schritt: st.schritt, perfekt: st.perfekt });
+        raus.push({ meter: st.meter, schritt: st.schritt });
       }
       return raus;
     });
     pruefe(fahrten.every((f) => f.meter >= 2500 && f.schritt === "fahrt"),
       `Drift-Rennen: Der Autopilot kommt nicht über jede Strasse – ${JSON.stringify(fahrten)}`);
-    pruefe(fahrten.every((f) => f.perfekt > 10), `Drift-Rennen: Genau losgelassen ist nicht «perfekt» – ${JSON.stringify(fahrten)}`);
     await seite.evaluate(() => document.querySelector(".cm-bar-left .cm-icon-again").click());
     await seite.evaluate(() => { window.LernappDrift.druecken(); window.LernappDrift.loslassen(); });
     await seite.waitForSelector(".cm-result-score", { timeout: 12000 }).catch(() => {});
-    const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, schritt: window.LernappDrift.state.schritt }));
+    const ende = await seite.evaluate(() => ({
+      zahl: document.querySelector(".cm-result-score")?.textContent,
+      detail: document.querySelector(".cm-result-detail")?.textContent || "",
+      schritt: window.LernappDrift.state.schritt,
+    }));
     pruefe(ende.schritt === "crash" && ende.zahl !== undefined, `Drift-Rennen: Ohne Lenken endet die Runde nicht an der Leitplanke: ${JSON.stringify(ende)}`);
+    pruefe(/^Spitze \d+ km\/h$/.test(ende.detail), `Drift-Rennen: Die Tafel nennt mehr als das Spitzentempo (keine «perfekten» Drifts mehr): ${JSON.stringify(ende)}`);
     await kontext.close();
   }
 
