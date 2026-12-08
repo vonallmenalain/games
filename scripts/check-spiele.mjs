@@ -16809,8 +16809,35 @@ try {
     pruefe(await mia.count() === 1 && /spielt gerade/.test(await mia.innerText()) && /seit 20:09/.test(await mia.innerText()),
       `Bei Mia steht nicht «spielt gerade, seit 20:09»: ${(await mia.innerText().catch(() => "")).replace(/\n/g, " | ")}`);
 
-    // Jede Runde für sich: erst beim Aufklappen, die neueste zuerst, mit
-    // Uhrzeit, Punkten, Dauer – und woher sie kam.
+    // Jede Karte steht zugeklappt da: nur der Kopf – Name, wann, das letzte
+    // Spiel mit Uhrzeit, Runden und Spielzeit. Die Spiele, die Tage und
+    // «… Runden zeigen» erst nach einem Tipp auf den Kopf.
+    const zu = await seite.$$eval(".adm-aktiv-zuletzt .adm-spieler", (s) => s.map((k) => ({
+      wer: k.dataset.wer,
+      offen: k.querySelector(".adm-spieler-kopf")?.getAttribute("aria-expanded"),
+      sichtbar: [".adm-spieler-spiel", ".adm-spieler-tage", ".adm-spieler-auf"].filter((q) => [...k.querySelectorAll(q)].some((x) => x.getClientRects().length)),
+      letztes: k.querySelector(".adm-spieler-kopf .adm-spieler-letztes")?.innerText.replace(/\s+/g, " ").trim() || "",
+    })));
+    pruefe(zu.length === 3 && zu.every((k) => k.offen === "false" && k.sichtbar.length === 0)
+      && JSON.stringify(zu.map((k) => k.letztes)) === JSON.stringify(["Turmbau 20:38", "Fischteich 18:10", "Turmbau 11:00"]),
+      `Die Karten unter «Zuletzt gespielt» stehen nicht zugeklappt da, mit dem letzten Spiel und seiner Uhrzeit: ${JSON.stringify(zu)}`);
+    const kopfHoehe = await mia.locator(".adm-spieler-kopf").evaluate((k) => Math.round(k.getBoundingClientRect().height));
+    const karteZu = await mia.evaluate((k) => Math.round(k.getBoundingClientRect().height));
+    await mia.locator(".adm-spieler-kopf").click();
+    const aufgeklappt = await mia.evaluate((k) => ({
+      offen: k.querySelector(".adm-spieler-kopf").getAttribute("aria-expanded"),
+      spiele: [...k.querySelectorAll(".adm-spieler-spiel")].filter((x) => x.getClientRects().length).length,
+      tage: Boolean(k.querySelector(".adm-spieler-tage")?.getClientRects().length),
+      auf: k.querySelector(".adm-spieler-auf")?.textContent || "",
+      auswertung: Boolean(k.querySelector(".adm-spieler-auswertung")?.getClientRects().length),
+      hoehe: Math.round(k.getBoundingClientRect().height),
+    }));
+    pruefe(aufgeklappt.offen === "true" && aufgeklappt.spiele === 1 && aufgeklappt.tage && aufgeklappt.auf === "4 Runden zeigen" && aufgeklappt.auswertung && aufgeklappt.hoehe > karteZu
+      && karteZu <= kopfHoehe + 24,
+      `Ein Tipp auf Mias Kopf klappt nicht auf, was dahinter steht: ${JSON.stringify({ ...aufgeklappt, karteZu, kopfHoehe })}`);
+
+    // Jede Runde für sich: erst beim zweiten Aufklappen, die neueste zuerst,
+    // mit Uhrzeit, Punkten, Dauer – und woher sie kam.
     pruefe(await mia.locator(".adm-spieler-runden").isHidden(), "Die Runden eines Spielers stehen schon offen da.");
     await mia.locator(".adm-spieler-auf").click();
     const runden = await mia.locator(".adm-runde").evaluateAll((r) => r.map((li) => li.innerText.replace(/\s+/g, " ").trim()));
@@ -16915,10 +16942,19 @@ try {
       `Über einer Säule steht nicht, was an dem Tag gelesen wurde: ${await seite.locator(".adm-db-tipp").innerText()}`);
     await seite.mouse.move(5, 5);
 
-    // Ein Tipp auf ein Spiel öffnet sein Fenster, einer auf den Namen die Auswertung.
-    await mia.locator(".adm-spieler-spiel").click();
-    await seite.waitForSelector(".adm-dash", { timeout: 4000 });
+    // Mias Karte ist über alle Wechsel der Tage offen geblieben, mit ihren
+    // Runden. Ein Tipp auf ein Spiel öffnet sein Fenster, «Auswertung» die
+    // Auswertung.
+    pruefe(await mia.locator(".adm-spieler-kopf").getAttribute("aria-expanded") === "true" && await mia.locator(".adm-spieler-runden").isVisible(),
+      "Nach dem Wählen von Tagen ist Mias Karte oder sind ihre Runden wieder zu.");
+    await mia.locator(".adm-spieler-spiel").click().catch(() => {});
+    await seite.waitForSelector(".adm-dash", { timeout: 4000 }).catch(() => {});
     pruefe(/Turmbau/.test(await text(".adm-dash")), "Ein Tipp auf das Spiel eines Spielers öffnet nicht sein Fenster.");
+    await seite.keyboard.press("Escape");
+    await seite.waitForSelector(".adm-dash", { state: "detached", timeout: 4000 }).catch(() => {});
+    await mia.locator(".adm-spieler-auswertung").click().catch(() => {});
+    await seite.waitForSelector(".adm-dash", { timeout: 4000 }).catch(() => {});
+    pruefe(/Mia/.test(await text(".adm-dash")), "«Auswertung» auf Mias Karte öffnet nicht ihre Auswertung.");
     await seite.keyboard.press("Escape");
     await seite.waitForSelector(".adm-dash", { state: "detached", timeout: 4000 }).catch(() => {});
 
@@ -16959,7 +16995,8 @@ try {
       `Nach dem Neuladen stehen Mia und Leo nicht als «spielen gerade» da: ${await text(".adm-aktiv-lage")} / ${JSON.stringify(await karten())}`);
     // Leo spielte gestern und heute – und steht einmal da, über beide Tage.
     const leo = seite.locator('.adm-spieler[data-wer="leo"]');
-    await leo.locator(".adm-spieler-auf").click();
+    await leo.locator(".adm-spieler-kopf").click();
+    await leo.locator(".adm-spieler-auf").click().catch(() => {});
     const leoTage = await leo.locator(".adm-runden-tag").allInnerTexts();
     pruefe(await zeit("leo") === "seit 20:34 · an 2 Tagen" && /spielt gerade/.test(await leo.innerText())
       && JSON.stringify(leoTage) === JSON.stringify(["Heute · 1 Runde · 40 s", "Gestern · 3 Runden · 2 min"]) && await leo.locator(".adm-runde").count() === 4,
@@ -16985,7 +17022,8 @@ try {
 
     // Am Handy: nichts ragt hinaus, und die Dauer jeder Runde bleibt stehen.
     await seite.setViewportSize({ width: 360, height: 800 });
-    await seite.locator('.adm-spieler.ist-jetzt .adm-spieler-auf[aria-expanded="false"]').first().click().catch(() => {});
+    await seite.locator('.adm-spieler.ist-jetzt .adm-spieler-kopf[aria-expanded="false"]').first().click().catch(() => {});
+    await seite.locator('.adm-spieler.ist-jetzt .adm-spieler-auf[aria-expanded="false"]').first().click({ timeout: 4000 }).catch(() => {});
     const handy = await seite.evaluate(() => {
       const box = document.querySelector(".adm-aktiv");
       const r = box.getBoundingClientRect();

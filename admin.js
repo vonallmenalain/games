@@ -3614,8 +3614,9 @@
   // Änderung hinweg (neuLaden baut alles neu): die gewählten Tage (leer:
   // alle), der Tag, von dem Shift aus zählt, ob jeder Tipp dazuwählt, wie
   // viele Spieler dastehen, ob Rekorde oder Bestwerte (hochArt) und alle
-  // davon, und wessen Runden offen sind.
-  const aktivSicht = { tage: new Set(), anker: 0, mehrfach: false, mehr: AKTIV_SEITE, hochArt: "rekord", alleHoch: false, auf: new Set() };
+  // davon, wessen Karte unter «Zuletzt gespielt» aufgeklappt ist (offen)
+  // und wessen Runden darin offen sind (auf).
+  const aktivSicht = { tage: new Set(), anker: 0, mehrfach: false, mehr: AKTIV_SEITE, hochArt: "rekord", alleHoch: false, offen: new Set(), auf: new Set() };
 
   function aktivAb(jetzt = Date.now()) {
     const d = new Date(tagesAnfang(jetzt));
@@ -4399,22 +4400,58 @@
       return streifen;
     }
 
+    // Zugeklappt: das letzte Spiel, mit der Uhrzeit seiner letzten Runde –
+    // «Wasserläufer · 09:14». Der Tag steht schon in der Zeile darüber
+    // (spielerZeit: «gestern 17:59 – 18:10», «zuletzt Mo 07.12., 20:38»).
+    function spielerLetztes(p) {
+      const r = p.runden[p.runden.length - 1];
+      const z = el("span", "adm-spieler-letztes");
+      z.append(aktivSpielBild(r.game, "adm-spieler-letztesbild"), el("span", "adm-spieler-letztesname", titel(r.game)), el("span", "adm-spieler-letzteszeit", uhrText(r.zeitMs)));
+      return z;
+    }
+
+    /*
+     * Eine Karte je Name, zugeklappt: nur der Kopf – Name, wann, das letzte
+     * Spiel mit Uhrzeit, Runden und Spielzeit der gewählten Tage. Ein Tipp
+     * auf den Kopf klappt auf, was dahinter steht: die Tage klein, die
+     * gespielten Spiele mit Bestwert und Rekord, «… Runden zeigen» (das
+     * zweite Aufklappen, jede Runde für sich) und der Weg zur Auswertung.
+     * Was offen ist, bleibt offen, wenn die Liste neu gezeichnet wird
+     * (aktivSicht.offen, aktivSicht.auf).
+     */
     function spielerKarte(p, a, jetzt) {
-      const karte = el("article", `adm-spieler${p.gerade ? " ist-jetzt" : ""}`);
+      const offenKarte = aktivSicht.offen.has(p.schluessel);
+      const karte = el("article", `adm-spieler${p.gerade ? " ist-jetzt" : ""}${offenKarte ? " ist-offen" : ""}`);
       karte.dataset.wer = p.schluessel;
-      const kopfS = el("div", "adm-spieler-kopf");
-      const wer = el("div", "adm-spieler-wer");
-      const zeile = el("div", "adm-spieler-namezeile");
-      zeile.append(personKnopf(p.name, () => zeigeAuswertung(stand, p.schluessel, neuLaden)));
+      const kennung = p.schluessel.replace(/[^\w-]/g, "_");
+      // Der Kopf ist der Knopf – darin nur Text, kein zweiter Knopf.
+      const kopfS = el("button", "adm-spieler-kopf");
+      kopfS.type = "button";
+      const wer = el("span", "adm-spieler-wer");
+      const zeile = el("span", "adm-spieler-namezeile");
+      zeile.append(el("strong", "adm-spieler-name", p.name));
       if (p.gerade) zeile.append(el("span", "adm-spieler-jetzt", "spielt gerade"));
-      wer.append(zeile, el("span", "adm-spieler-zeit", spielerZeit(p, jetzt)));
-      const summe = el("div", "adm-spieler-summe");
+      wer.append(zeile, el("span", "adm-spieler-zeit", spielerZeit(p, jetzt)), spielerLetztes(p));
+      const summe = el("span", "adm-spieler-summe");
       [[String(p.runden.length), p.runden.length === 1 ? "Runde" : "Runden"], [dauerText(p.ms), "Spielzeit"]].forEach(([wert, wort]) => {
-        const z = el("div");
+        const z = el("span");
         z.append(el("strong", "", wert), el("span", "", wort));
         summe.append(z);
       });
-      kopfS.append(aktivBild(p.schluessel, p.name), wer, summe);
+      const pfeil = el("span", "adm-spieler-pfeil");
+      pfeil.setAttribute("aria-hidden", "true");
+      kopfS.append(aktivBild(p.schluessel, p.name), wer, summe, pfeil);
+      const inhalt = el("div", "adm-spieler-inhalt");
+      inhalt.id = `adm-spieler-inhalt-${kennung}`;
+      kopfS.setAttribute("aria-controls", inhalt.id);
+      const klappe = (an) => {
+        kopfS.setAttribute("aria-expanded", String(an));
+        kopfS.title = an ? `${p.name} zuklappen` : `${p.name} aufklappen: Spiele und Runden`;
+        inhalt.hidden = !an;
+        karte.classList.toggle("ist-offen", an);
+        if (an) aktivSicht.offen.add(p.schluessel); else aktivSicht.offen.delete(p.schluessel);
+      };
+      kopfS.addEventListener("click", () => klappe(inhalt.hidden));
 
       const spiele = el("ul", "adm-spieler-spiele");
       p.spiele.forEach((g) => {
@@ -4439,7 +4476,7 @@
       const auf = el("button", "adm-spieler-auf");
       auf.type = "button";
       const runden = el("ol", "adm-spieler-runden");
-      runden.id = `adm-runden-${p.schluessel.replace(/[^\w-]/g, "_")}`;
+      runden.id = `adm-runden-${kennung}`;
       auf.setAttribute("aria-controls", runden.id);
       const fuelle = () => {
         if (runden.childElementCount) return;
@@ -4471,7 +4508,17 @@
       };
       auf.addEventListener("click", () => setze(runden.hidden));
       setze(offen);
-      karte.append(kopfS, spielerTage(p, a), spiele, auf, runden);
+      // Unten rechts der Weg zur Auswertung – früher ein Tipp auf den Namen,
+      // der jetzt die Karte auf- und zuklappt.
+      const fuss = el("div", "adm-spieler-fuss");
+      const auswertung = el("button", "adm-spieler-auswertung", "Auswertung");
+      auswertung.type = "button";
+      auswertung.title = `Auswertung von ${p.name}`;
+      auswertung.addEventListener("click", () => zeigeAuswertung(stand, p.schluessel, neuLaden));
+      fuss.append(auf, auswertung);
+      inhalt.append(spielerTage(p, a), spiele, fuss, runden);
+      klappe(offenKarte);
+      karte.append(kopfS, inhalt);
       return karte;
     }
 

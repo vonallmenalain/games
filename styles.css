@@ -6114,7 +6114,69 @@ select.adm-feld { background-color: var(--ar-flaeche); }
   background: var(--ar-flaeche);
 }
 .adm-spieler.ist-jetzt { border-color: rgba(90, 216, 147, 0.45); box-shadow: inset 3px 0 0 var(--ar-gruen); }
-.adm-spieler-kopf { display: flex; align-items: center; gap: 10px; }
+/* Der Kopf ist der Knopf: Er klappt die Karte auf und zu. Zu steht nur er
+   da – Name, wann, das letzte Spiel, Runden und Spielzeit –, rechts der
+   Pfeil. */
+.adm-spieler-kopf {
+  appearance: none;
+  min-height: 0;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: background-color 0.15s ease;
+}
+.adm-spieler-kopf:hover { background: rgba(255, 255, 255, 0.04); }
+.adm-spieler-kopf:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.adm-spieler-pfeil {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 4px 2px;
+  border-right: 2px solid var(--ar-leise);
+  border-bottom: 2px solid var(--ar-leise);
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+}
+.adm-spieler.ist-offen .adm-spieler-pfeil { margin-bottom: -4px; transform: rotate(-135deg); }
+.adm-spieler-kopf:hover .adm-spieler-pfeil { border-color: var(--ar-text); }
+/* Zugeklappt: das letzte Spiel mit der Uhrzeit seiner letzten Runde. */
+.adm-spieler-letztes { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 3px; font-size: 0.8rem; font-weight: 700; }
+.adm-spieler-letztesbild { flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; object-fit: cover; background: rgba(255, 255, 255, 0.08); }
+.adm-spieler-letztesname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ar-text); }
+.adm-spieler-letzteszeit { flex: 0 0 auto; color: var(--ar-leise); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm-spieler-letzteszeit::before { content: "·"; margin-right: 6px; }
+/* Aufgeklappt: was dahinter steht. */
+.adm-spieler-inhalt { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.adm-spieler-inhalt[hidden] { display: none; }
+.adm-spieler-fuss { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.adm-spieler-auswertung {
+  appearance: none;
+  min-height: 0;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ar-leise);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.adm-spieler-auswertung::after { content: "›"; margin-left: 5px; }
+.adm-spieler-auswertung:hover { color: var(--ar-text); }
+.adm-spieler-auswertung:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) {
+  .adm-spieler-kopf,
+  .adm-spieler-pfeil { transition: none; }
+}
 .adm-aktiv-bild {
   flex: 0 0 auto;
   width: 34px;
@@ -6129,13 +6191,13 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 }
 .adm-spieler-wer { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .adm-spieler-namezeile { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.adm-spieler-namezeile .adm-person { font-size: 1rem; }
+.adm-spieler-name { font-size: 1rem; font-weight: 800; color: var(--ar-text); }
 .adm-spieler-jetzt { padding: 1px 8px; border-radius: 999px; background: var(--ar-gruen); color: #0d0c11; font-size: 0.7rem; font-weight: 900; }
 .adm-spieler-zeit { font-size: 0.8rem; font-weight: 700; color: var(--ar-leise); font-variant-numeric: tabular-nums; }
 .adm-spieler-summe { flex: 0 0 auto; display: flex; gap: 14px; }
-.adm-spieler-summe > div { display: flex; flex-direction: column; align-items: flex-end; }
+.adm-spieler-summe > span { display: flex; flex-direction: column; align-items: flex-end; }
 .adm-spieler-summe strong { font-size: 1.05rem; font-weight: 900; color: var(--ar-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.adm-spieler-summe span { font-size: 0.7rem; font-weight: 700; color: var(--ar-leise); }
+.adm-spieler-summe > span > span { font-size: 0.7rem; font-weight: 700; color: var(--ar-leise); }
 .adm-spieler-spiele { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .adm-spieler-spiel {
   appearance: none;
@@ -6165,7 +6227,6 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 .adm-aktiv-marke.ist-bestwert { background: rgba(90, 216, 147, 0.16); color: var(--ar-gruen); }
 .adm-spieler-auf {
   appearance: none;
-  align-self: flex-start;
   min-height: 0;
   padding: 2px 4px;
   margin: -2px -4px;
