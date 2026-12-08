@@ -25,7 +25,11 @@
  *   Spielseite   die Liste kommt aus demselben Speicher, die eigene Runde
  *                steht sofort darin, ohne die Liste zweimal zu lesen
  *   Turnier      die Turnierseite hört bei der Rückkehr nur auf Geändertes
- *   Admin        eine Aktion liest nicht alles neu
+ *   Admin        eine Aktion liest nicht alles neu; der nächste Aufbau auf
+ *                demselben Gerät nur das Geänderte (und zeigt es), nach
+ *                einem Löschen anderswo (Stempel) einmal alles
+ *   Wochencup    eine Runde liest nur das Geänderte der Woche – und der
+ *                Platz in der Woche steht trotzdem da
  *
  *   node scripts/check-lesen.mjs                 messen und prüfen
  *   node scripts/check-lesen.mjs --nur-messen    nur messen (ältere Fassung)
@@ -540,15 +544,111 @@ pruefe(geloeschtGelesen <= 120, `Ein Eintrag löschen liest im Adminbereich ${ge
 }
 await admin.kontext.close();
 
+// Die Listen der Hall of Fame stehen seit Dezember 2026 unter «Alle Spiele»
+// (/?alle): Die Startseite ist der Wochencup, sobald einer läuft – und der
+// Adminbereich legt ihn eben beim Öffnen selbst an (admin.js, selbstAnlegen).
 if (weiter) {
   const lena = weiter;
-  const nachLoeschen = await messe(lena, "Startseite nach einem Löschen im Admin", async () => { await lena.seite.reload({ waitUntil: "load" }); await geladen(lena); await listeDa(lena); });
+  const nachLoeschen = await messe(lena, "Alle Spiele nach einem Löschen im Admin", async () => { await lena.seite.goto(`${BASIS}/?alle`, { waitUntil: "load" }); await geladen(lena); await listeDa(lena); });
   const noch = await lena.seite.evaluate(({ spiel, weg }) => window.LernappMini.listeFuer(spiel).then((l) => l.filter((e) => weg.includes(e.id)).map((e) => e.id)), { spiel: SPIEL, weg: geloescht });
-  pruefe(!noch.length, `Nach dem Löschen im Adminbereich steht der Eintrag auf der Startseite noch da: ${noch.join(", ")}`);
-  pruefe(nachLoeschen > eintraege.length / 2, `Nach dem Löschen im Adminbereich liest die Startseite nicht einmal alles (${nachLoeschen}).`);
-  const danach = await messe(lena, "Startseite, Aufruf danach", async () => { await lena.seite.reload({ waitUntil: "load" }); await geladen(lena); await listeDa(lena); });
-  pruefe(danach <= 20, `Nach dem vollen Lesen liest die Startseite wieder alles (${danach}).`);
+  pruefe(!noch.length, `Nach dem Löschen im Adminbereich steht der Eintrag unter «Alle Spiele» noch da: ${noch.join(", ")}`);
+  pruefe(nachLoeschen > eintraege.length / 2, `Nach dem Löschen im Adminbereich liest «Alle Spiele» nicht einmal alles (${nachLoeschen}).`);
+  const danach = await messe(lena, "Alle Spiele, Aufruf danach", async () => { await lena.seite.reload({ waitUntil: "load" }); await geladen(lena); await listeDa(lena); });
+  pruefe(danach <= 20, `Nach dem vollen Lesen liest «Alle Spiele» wieder alles (${danach}).`);
   await lena.kontext.close();
+}
+
+// --- Der Wochencup -----------------------------------------------------------------
+// Seit Dezember 2026 ist er die Startseite. Bis zum 8. Dezember las jede
+// Runde darin alle Einträge der Woche (turnier.js, ergebnis: der Platz in
+// der Woche) – bei hundert Einträgen hundert Lesevorgänge je Runde, der
+// grösste Teil des Lesens am Tag. Und jeder Aufbau des Adminbereichs las alle Einträge, die
+// Einträge jeder vergangenen Woche und die laufende Woche zweimal.
+if (!NUR) {
+  const hilf = await geraet("Hilf");
+  await hilf.seite.goto(`${BASIS}/404.html`, { waitUntil: "load" }).catch(() => {});
+  await hilf.seite.addScriptTag({ url: `${BASIS}/turnier.js` }).catch(() => {});
+  const W = await hilf.seite.evaluate(() => {
+    const von = window.LernappTurnier.woche.von;
+    const w = von();
+    return { w, v: von(w.startMs - 12 * 3600 * 1000) };
+  });
+  await hilf.kontext.close();
+  const WOCHE_SPIELE = [SPIEL, ...SPIELE.filter((s) => s.id !== SPIEL).slice(10, 14).map((s) => s.id)];
+  await ohneRegeln(async (db) => {
+    const b = db.batch();
+    [[W.w, 0], [W.v, 1]].forEach(([w, j0]) => {
+      b.set(db.doc(`miniTurniere/${w.id}`), {
+        name: `Wochencup ${w.kurz}`, spiele: WOCHE_SPIELE, startMs: w.startMs, endeMs: w.endeMs, versuche: 0,
+        zaehlt: "bester", wertung: "punkte", aufgaben: "gleich", sichtbar: "link", verdeckt: false, aktiv: true, woche: true,
+        erstelltMs: w.startMs - TAG, updatedAtMs: w.startMs - TAG,
+      });
+      LEUTE.slice(0, 9).forEach(([spieler, name], j) => WOCHE_SPIELE.forEach((spiel, k) => {
+        if (j0 === 0 && spieler === ICH[0] && spiel === SPIEL) return;
+        const ms = Math.min(Date.now() - 60000, w.startMs + 3600 * 1000 + (j * 10 + k) * 60000);
+        b.set(db.doc(`miniTurniere/${w.id}/eintraege/${spiel}_${spieler}`), {
+          game: spiel, spieler, name, punkte: 50 + ((j * 37 + k * 11 + j0) % 500), versuche: 1 + (j % 5) * 7, offen: false,
+          erstesMs: ms, updatedAtMs: ms, updatedAt: Zeit.fromMillis(ms),
+        });
+      }));
+    });
+    await b.commit();
+  });
+  const WOCHE_EINTRAEGE = 9 * WOCHE_SPIELE.length - 1;
+  const wcDa = (g) => g.seite.waitForSelector(".wc-block .wc-liste li, .wc-wertung *", { timeout: 15000 }).catch(() => {});
+  const spielDa = (g) => g.seite.waitForSelector(".cm-bar", { timeout: 15000 }).catch(() => {});
+  const lena = await geraet("Lena im Wochencup", { kennung: ICH[0], wer: ICH[1] });
+  await messe(lena, "Wochencup: Startseite, erster Aufruf", async () => { await lena.seite.goto(`${BASIS}/`, { waitUntil: "load" }); await wcDa(lena); });
+  await messe(lena, "Wochencup: Spielseite laden", async () => { await lena.seite.goto(`${BASIS}/${SPIEL_SEITE}?turnier=${W.w.id}`, { waitUntil: "load" }); await spielDa(lena); });
+  const runden = [];
+  for (const [n, punkte] of [[1, 777], [2, 900]]) {
+    runden.push(await messe(lena, `Wochencup: Runde ${n} («Noch einmal»)`, async () => {
+      await lena.seite.waitForFunction(() => window.LernappTurnier?.stand?.().geladen, null, { timeout: 10000 }).catch(() => {});
+      await lena.seite.evaluate(() => window.LernappTurnier.rundeBeginnt());
+      await lena.seite.waitForTimeout(600);
+      await lena.seite.evaluate((p) => { document.body.append(window.LernappMini.ergebnis({ punkte: p })); }, punkte);
+    }));
+  }
+  runden.forEach((n, i) => pruefe(n <= 15, `Eine Runde im Wochencup liest ${n} Dokumente (Runde ${i + 1}) – die ganze Woche hat ${WOCHE_EINTRAEGE}.`));
+  {
+    // Der Platz in der Woche steht trotzdem da – aus der nachgeführten Liste.
+    const platz = await lena.seite.evaluate(() => [...document.querySelectorAll(".tn-woche-platz:not([hidden])")].pop()?.textContent || "");
+    pruefe(/Platz \d+/.test(platz), `Nach der Runde im Wochencup fehlt der Platz in der Woche: «${platz}»`);
+    const gemerkt = await lena.seite.evaluate((id) => JSON.parse(localStorage.getItem("mini.turnier.stand") || "{}")?.[id]?.eintraege?.length || 0, W.w.id);
+    pruefe(gemerkt >= WOCHE_EINTRAEGE, `Die Liste der Woche auf dem Gerät ist unvollständig: ${gemerkt} von ${WOCHE_EINTRAEGE + 1}.`);
+  }
+  await lena.kontext.close();
+
+  // Der Adminbereich, zweimal auf demselben Gerät: Beim zweiten Mal liest er
+  // nur, was sich geändert hat – und zeigt es trotzdem.
+  const admin = await geraet("Admin im Wochencup", { kennung: LEUTE[4][0], wer: LEUTE[4][1], admin: true });
+  await messe(admin, "Admin: aufbauen, mit Wochencup", async () => { await admin.seite.goto(`${BASIS}/admin`, { waitUntil: "load" }); await adminDa(admin); });
+  const nebenan = await fremdeRunde(SPIEL, 11);
+  await ohneRegeln((db) => db.doc(`miniTurniere/${W.v.id}/eintraege/${WOCHE_SPIELE[1]}_${FREMD[0]}`).set({ name: "Jonas Neu", updatedAtMs: Date.now(), updatedAt: SERVERZEIT() }, { merge: true }));
+  const zweiter = await messe(admin, "Admin: der nächste Aufbau (das Gerät kennt alles)", async () => { await admin.seite.reload({ waitUntil: "load" }); await adminDa(admin); });
+  pruefe(zweiter <= 120, `Der nächste Aufbau des Adminbereichs liest ${zweiter} Dokumente – wieder fast alles.`);
+  {
+    const stand = await admin.seite.evaluate(({ id, woche, eintrag }) => ({
+      punkte: JSON.parse(localStorage.getItem("mini.admin.eintraege") || "{}")?.eintraege?.find((e) => e.id === id)?.punkte,
+      name: JSON.parse(localStorage.getItem("mini.admin.turniere") || "{}")?.[woche]?.eintraege?.find((e) => e.id === eintrag)?.name,
+    }), { id: nebenan.id, woche: W.v.id, eintrag: `${WOCHE_SPIELE[1]}_${FREMD[0]}` });
+    pruefe(stand.punkte === nebenan.punkte, `Der Adminbereich kennt die Runde von nebenan nicht: ${stand.punkte} statt ${nebenan.punkte}.`);
+    pruefe(stand.name === "Jonas Neu", `Der Adminbereich kennt den neuen Namen in der Vorwoche nicht: ${stand.name}.`);
+  }
+  // Ein anderes Gerät löscht (mit Stempel, wie admin.js loesche): Dann liest
+  // der nächste Aufbau alles, und der Eintrag ist weg.
+  const weg = eintraege.find((e) => e.game !== SPIEL && e.spieler !== LEUTE[4][0]);
+  await ohneRegeln(async (db) => {
+    await db.doc(`miniScores/${weg.id}`).delete();
+    await db.doc("config/miniGames").set({ listenStandMs: Date.now() }, { merge: true });
+  });
+  const nachStempel = await messe(admin, "Admin: Aufbau nach einem Löschen anderswo (ganz)", async () => { await admin.seite.reload({ waitUntil: "load" }); await adminDa(admin); });
+  {
+    const noch = await admin.seite.evaluate((id) => Boolean(JSON.parse(localStorage.getItem("mini.admin.eintraege") || "{}")?.eintraege?.some((e) => e.id === id)), weg.id);
+    pruefe(!noch, `Nach einem Löschen auf einem anderen Gerät kennt der Adminbereich den Eintrag noch (${weg.id}).`);
+    pruefe(nachStempel > eintraege.length / 2, `Nach einem Löschen anderswo liest der Adminbereich nicht alles (${nachStempel}).`);
+  }
+  await admin.kontext.close();
 }
 
 await browser.close();

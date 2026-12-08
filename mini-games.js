@@ -1144,6 +1144,7 @@
         return ziele.get(wer);
       };
       let oben = 0;
+      const laeufe = [];
       for (const runde of wartende()) {
         try {
           // Heisst das Gerät inzwischen anders (namenAendern), gilt der neue
@@ -1151,9 +1152,10 @@
           // alten anlegen.
           const ich = kennungFallsDa();
           const wie = runde.spieler === ich && name() ? name() : runde.name;
-          await cloud().speichere({
+          const ziel = await zielVon(runde.spieler);
+          const ergebnis = await cloud().speichere({
             game: runde.spiel,
-            spieler: await zielVon(runde.spieler),
+            spieler: ziel,
             name: wie,
             punkte: runde.punkte,
             ms: runde.ms,
@@ -1163,6 +1165,16 @@
           });
           streicheWartend(runde.id);
           oben += 1;
+          // Eine neue Bestmarke: ihr Lauf gleich hinterher, wie in melde.
+          // Bis Dezember 2026 tat das nur nachreichen – und das läuft je
+          // Seite einmal, kurz nach dem Laden. Eine Runde im Turnier oder
+          // im Wochencup (melde mit hintergrund) kommt aber immer hier
+          // hinaus, meist nach jenem einen Mal: Ihr Lauf wartete auf dem
+          // Gerät, bis irgendwann eine nächste Seite ihn nachreichte – wer
+          // mit «Noch einmal» weiterspielte, stand mit seinem Rekord ohne
+          // ▶ in der Hall of Fame.
+          const lauf = ergebnis?.rekord ? laufZurRunde(runde) : null;
+          if (lauf) laeufe.push(laufHinauf(lauf, ziel, ergebnis.name || wie));
         } catch (fehler) {
           // Wieder weg: Die übrigen warten weiter, in ihrer Reihenfolge.
           if (istNetzfehler(fehler)) break;
@@ -1172,6 +1184,9 @@
           streicheWartend(runde.id);
         }
       }
+      // Ein Lauf darf scheitern, ohne die Runden mitzunehmen (laufHinauf
+      // fängt alles ab) – er wartet dann weiter auf dem Gerät.
+      await Promise.all(laeufe);
       if (oben) {
         zwischenspeicher = null;
         abgleiche.clear();
@@ -1891,6 +1906,13 @@
     const da = alle.find((l) => laufSchluessel(l) === laufSchluessel(lauf));
     if (da && da.punkte >= lauf.punkte) return;
     schreibe(AUSSTEHEND_KEY, [lauf, ...alle.filter((l) => l !== da)].slice(0, AUSSTEHEND_MAX));
+  }
+
+  // Der wartende Lauf zu einer Runde, die eben in die Liste kam (sendeWartende):
+  // dasselbe Spiel, dieselbe Zahl, dasselbe Gerät oder derselbe Name.
+  function laufZurRunde(runde) {
+    return ausstehende().find((l) => l.spiel === runde.spiel && l.punkte === runde.punkte
+      && (l.spieler === runde.spieler || nameSchluessel(l.name) === nameSchluessel(runde.name))) || null;
   }
 
   function streicheAusstehend(lauf) {

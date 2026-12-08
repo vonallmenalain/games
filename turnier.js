@@ -3066,23 +3066,31 @@
     });
   }
 
-  // Die Liste dieses Spiels, frisch: Hat das Gerät die ganze Liste des
-  // Turniers und ist das Turnier nicht neuer (nachGeaendertem), nur das, was
-  // sich seither geändert hat – sonst, wie vorher, die Liste dieses Spiels
-  // ganz. t: das Turnier, wie der Server es eben gesagt hat.
-  async function listeDesSpiels(t, spiel) {
+  // Die ganze Liste des Turniers, frisch: Hat das Gerät sie und ist das
+  // Turnier nicht neuer (nachGeaendertem), wird nur gelesen, was sich
+  // seither geändert hat, und in die gemerkte Liste getragen. null, wenn das
+  // nicht geht – dann muss gelesen werden. Wirft ohne Netz. t: das Turnier,
+  // wie der Server es eben gesagt hat.
+  async function ganzeNachgefuehrt(t) {
     const wolke = cloud();
     const g = gemerkterStand(hier.id);
-    if (wolke?.turnierGeaendert && nachGeaendertem(g, t)) {
-      try {
-        const { liste, bis } = await wolke.turnierGeaendert(hier.id, Math.max(1, g.stand - TURNIER_UEBERLAPPUNG_MS));
-        return merkeGeaendert(hier.id, liste, [], bis).filter((e) => e.game === spiel);
-      } catch (fehler) {
-        if (!amNetz(fehler)) console.warn("Nach dem Geänderten im Turnier liess sich nicht fragen", fehler);
-        else throw fehler;
-      }
+    if (!wolke?.turnierGeaendert || !nachGeaendertem(g, t)) return null;
+    try {
+      const { liste, bis } = await wolke.turnierGeaendert(hier.id, Math.max(1, g.stand - TURNIER_UEBERLAPPUNG_MS));
+      return merkeGeaendert(hier.id, liste, [], bis);
+    } catch (fehler) {
+      if (amNetz(fehler)) throw fehler;
+      console.warn("Nach dem Geänderten im Turnier liess sich nicht fragen", fehler);
+      return null;
     }
-    const liste = (await wolke.turnierErgebnisse(hier.id, { game: spiel })).filter((e) => e.game === spiel);
+  }
+
+  // Die Liste dieses Spiels, frisch: aus der ganzen, nachgeführten Liste
+  // (ganzeNachgefuehrt) – sonst, wie vorher, die Liste dieses Spiels ganz.
+  async function listeDesSpiels(t, spiel, ganz = undefined) {
+    const alle = ganz === undefined ? await ganzeNachgefuehrt(t) : ganz;
+    if (alle) return alle.filter((e) => e.game === spiel);
+    const liste = (await cloud().turnierErgebnisse(hier.id, { game: spiel })).filter((e) => e.game === spiel);
     merkeSpielListe(hier.id, spiel, liste);
     return liste;
   }
@@ -3463,14 +3471,20 @@
         hier.t = frisch;
         merkeStand(hier.id, { t: frisch });
         rechne();
-        const liste = await listeDesSpiels(frisch, spiel);
+        const ganz = await ganzeNachgefuehrt(frisch);
+        const liste = await listeDesSpiels(frisch, spiel, ganz);
         hier.liste = (liste || []).filter((e) => e.game === spiel);
         zeigeListe(rechne());
-        // Im Wochencup: die ganze Liste der Woche, für den Platz darin.
+        // Im Wochencup: die ganze Liste der Woche, für den Platz darin. Hat
+        // das Gerät sie (die Startseite hat sie gemerkt), ist sie eben
+        // nachgeführt – nur ohne sie wird sie ganz gelesen, und danach auch
+        // hier nur noch das Geänderte. Bis Dezember 2026 las jede Runde im
+        // Wochencup alle Einträge der Woche: bei hundert Einträgen hundert
+        // Lesevorgänge je Runde, der grösste Teil des Lesens am Tag.
         if (istWoche(frisch)) {
-          const alle = await wolke.turnierErgebnisse(hier.id);
+          const alle = ganz || await wolke.turnierErgebnisse(hier.id);
           if (Array.isArray(alle)) {
-            merkeGanz(hier.id, frisch, alle);
+            if (!ganz) merkeGanz(hier.id, frisch, alle);
             zeigeWochenPlatz(alle);
           }
         }
