@@ -33,7 +33,8 @@
  * Die Gegner (geist.js) fliegen als Vögel aus Licht mit – genau so, wie sie
  * in ihrer besten Runde geflogen sind, Sekunde für Sekunde. Und die besten
  * Flüge lassen sich anschauen (?zuschauen=, geist.js): über ihren eigenen
- * Hügeln, gewürfelt mit derselben Saat – mit Feuer, wo sie brannten.
+ * Hügeln, gewürfelt mit derselben Saat – mit Feuer, wo sie brannten, und
+ * oben links mit denselben drei Punkten bis On Fire.
  *
  * Gerechnet wird in Welteinheiten, zehn sind ein Meter; y zählt nach oben.
  */
@@ -83,6 +84,7 @@
   const R = 11;                    // der Vogel, als Kreis
   const ABHEBEN = 0.1;             // so lange in der Luft, und er ist abgehoben (fürs Ohr)
   const LANDEN = 0.22;             // so lange, und das Aufsetzen ist eine Landung
+  const VOR_LANDUNG_MS = 60;       // beim Zuschauen: das Tempo so lange vor dem Aufsetzen
 
   const TOP_COUNT = 5;
   const store = cloudApi
@@ -1043,51 +1045,70 @@
     state.hoechste = Math.max(state.hoechste, v.y - boden);
   }
 
-  // Wie er landet: Auf einem Abhang, im Winkel des Hangs, ist es perfekt.
-  // In einen Gegenhang hinein kostet es Tempo.
+  // Wie eine Landung zählt: Auf einem Abhang, im Winkel des Hangs, ist sie
+  // perfekt. In einen Gegenhang hinein ist sie hart. vn und vt sind das
+  // Tempo quer zum Hang und entlang.
+  function landeArt(vn, vt, steigung) {
+    const winkel = Math.atan2(Math.abs(vn), Math.max(1, Math.abs(vt)));
+    if (steigung < -0.05 && winkel < PERFEKT_WINKEL && vt > 0) return "perfekt";
+    return winkel > SCHLECHT_WINKEL ? "hart" : "weich";
+  }
+
+  // Wie er landet: Perfekt gibt Schwung, hart kostet Tempo.
   function landung(vn, vt, steigung) {
     const v = state.v;
-    const winkel = Math.atan2(Math.abs(vn), Math.max(1, Math.abs(vt)));
-    if (steigung < -0.05 && winkel < PERFEKT_WINKEL && vt > 0) {
+    const art = landeArt(vn, vt, steigung);
+    if (art === "perfekt") {
       state.perfekt += 1;
       state.serie += 1;
       const schub = state.feuer ? 1.14 : 1.08;
       v.vx *= schub;
       v.vy *= schub;
-      // Er setzt auf, und leise dazu: On Fire ist ein Meilenstein, sonst
-      // klingt die Harfe – in Folge jedes Mal höher.
       klang()?.ton("huegel.landung", { laut: 0.8 });
-      if (state.serie >= 3 && !state.feuer) {
+      const an = state.serie >= 3 && !state.feuer;
+      if (an) {
         state.feuer = true;
         state.feuerZeit = state.zeit;
-        klang()?.ton("meilenstein");
-      } else if (state.feuer) {
-        schrift(`Perfekt! +14 %`, v.x, v.y + 40, "#ffd84d", 16);
-      } else {
-        schrift(`Perfekt! ${state.serie}/3`, v.x, v.y + 40, "#ffffff", 16);
-        // Die Harfe nur zur ersten perfekten Landung in Folge.
-        if (state.serie === 1) klang()?.ton("perfekt", { laut: 0.7 });
       }
-      sterne(v.x, v.y, 8, state.feuer ? "#ffd84d" : "#ffffff");
-    } else if (winkel > SCHLECHT_WINKEL) {
+      perfektZeigen(an);
+    } else if (art === "hart") {
       klang()?.ton("huegel.landung");
-      // Ging dabei etwas verloren (Feuer, Serie), sagt es das sanft.
-      if (state.feuer || state.serie > 0) klang()?.ton("fehler", { laut: 0.6 });
-      if (state.feuer) {
-        state.vorbeiZeit = state.zeit;
-      } else if (state.serie > 0) {
-        schrift("Harte Landung – Serie weg", v.x, v.y + 40, "#ffe0e0", 13);
-      }
+      hartZeigen(state.feuer, state.serie);
+      if (state.feuer) state.vorbeiZeit = state.zeit;
       state.serie = 0;
       state.feuer = false;
       v.vx *= 0.82;
       v.vy *= 0.82;
-      staub(v.x, v.y, 10);
       kids()?.vibrate?.(16);
     } else {
       staub(v.x, v.y, 4);
       klang()?.ton("huegel.landung", { laut: 0.7 });
     }
+  }
+
+  // Was eine perfekte Landung zeigt – im Spiel wie beim Zuschauen: Geht
+  // dabei das Feuer an (an), klingt ein Meilenstein, sonst die Harfe (nur
+  // zur ersten in Folge) und ein «Perfekt!» mit dem, was es bringt.
+  function perfektZeigen(an) {
+    const v = state.v;
+    if (an) {
+      klang()?.ton("meilenstein");
+    } else if (state.feuer) {
+      schrift(`Perfekt! +14 %`, v.x, v.y + 40, "#ffd84d", 16);
+    } else {
+      schrift(`Perfekt! ${state.serie}/3`, v.x, v.y + 40, "#ffffff", 16);
+      if (state.serie === 1) klang()?.ton("perfekt", { laut: 0.7 });
+    }
+    sterne(v.x, v.y, 8, state.feuer ? "#ffd84d" : "#ffffff");
+  }
+
+  // Was eine harte Landung zeigt: Staub – und ging dabei etwas verloren
+  // (das Feuer, eine Serie), sagt es das sanft.
+  function hartZeigen(feuer, serie) {
+    const v = state.v;
+    if (feuer || serie > 0) klang()?.ton("fehler", { laut: 0.6 });
+    if (!feuer && serie > 0) schrift("Harte Landung – Serie weg", v.x, v.y + 40, "#ffe0e0", 13);
+    staub(v.x, v.y, 10);
   }
 
   function zeitUm() {
@@ -1117,8 +1138,10 @@
         state.punkte = meter;
         shell.setCount(meter);
       }
-      // c: ob er brennt (1) und ob er gedrückt wird (2) – fürs Zuschauen.
-      gegner?.takt(state.punkte, { a: Math.round(state.v.x - START_X), b: Math.round(state.v.y), c: (state.feuer ? 1 : 0) + (gedrueckt ? 2 : 0) });
+      // c fürs Zuschauen: ob er brennt (1), ob er gedrückt wird (2), und
+      // seine Serie perfekter Landungen (ab 8, je eine; 4 sagt, dass sie
+      // dabei ist – bis Dezember 2026 fehlte sie).
+      gegner?.takt(state.punkte, { a: Math.round(state.v.x - START_X), b: Math.round(state.v.y), c: (state.feuer ? 1 : 0) + (gedrueckt ? 2 : 0) + 4 + state.serie * 8 });
     } else if (state.phase === "zuschauen") {
       zuschauenTakt(dt);
     } else if (state.phase === "aus") {
@@ -1194,10 +1217,11 @@
   // Zuschauen
   // ---------------------------------------------------------------------------
   // Was das Zuschauen von Bild zu Bild weiss: wann zuletzt eine Landung kam
-  // und wann zuletzt das Feuer anging oder ausging (beides kommt im selben
-  // Augenblick, in der Aufzeichnung aber bis zu einer halben Probe
-  // auseinander), und wie schnell er eben noch war.
-  const schau = { landung: -9, wechsel: -9, tempo: [] };
+  // und wann zuletzt die Aufzeichnung etwas zu einer Landung sagte (das
+  // Feuer ging an oder aus, die Serie wuchs oder fiel – beides kommt im
+  // selben Augenblick, in der Aufzeichnung aber bis zu einer halben Probe
+  // auseinander), was das war, und wie schnell er eben noch war.
+  const schau = { landung: -9, wechsel: -9, was: "", tempo: [] };
 
   // Ein aufgezeichneter Flug über seinen eigenen Hügeln: Der Zufall hält die
   // Saat (geist.js, zuschauer), startRun baut damit dieselben Hügel, und der
@@ -1207,26 +1231,44 @@
     if (!zuschauer?.lauf) return;
     startRun();
     state.phase = "zuschauen";
-    Object.assign(schau, { landung: -9, wechsel: -9, tempo: [] });
+    Object.assign(schau, { landung: -9, wechsel: -9, was: "", tempo: [] });
     shell.setPhase("play");
     uhrEnde = 0;
     zuschauer.los();
     windAn();
   }
 
-  // Das Feuer ging an oder aus – das geschieht nur bei einer Landung: an
-  // bei der dritten perfekten in Folge (wie im Spiel mit goldenen Sternen
-  // und dem Meilenstein), aus bei einer harten (mit Staub, und es sagt
-  // sanft, dass es weg ist).
-  function feuerLandung(an) {
-    const v = state.v;
-    if (an) {
-      klang()?.ton("meilenstein");
-      sterne(v.x, v.y, 8, "#ffd84d");
-    } else {
-      klang()?.ton("fehler", { laut: 0.6 });
-      staub(v.x, v.y, 10);
-    }
+  // Was die Aufzeichnung zu einer Landung sagt, wie im Spiel gezeigt: das
+  // Feuer ging an (die dritte perfekte in Folge) oder aus (eine harte), die
+  // Serie wuchs (perfekt) oder fiel (hart). Einmal je Landung.
+  function landungZeigen() {
+    const was = schau.was;
+    schau.was = "";
+    if (was === "an" || was === "perfekt") perfektZeigen(was === "an");
+    else if (was === "aus") hartZeigen(true, 0);
+    else if (was === "hart") hartZeigen(false, 1);
+  }
+
+  // In Läufen von vor Dezember 2026 fehlt die Serie in der Aufzeichnung: Sie
+  // wird geschätzt, wie das Spiel eine Landung zählt (landeArt) – mit dem
+  // Tempo kurz vor dem Aufsetzen, denn die Wiedergabe mittelt über ±60 ms,
+  // und am Boden steckt darin schon der Hang. Gemessen an 101 Landungen
+  // erkannte das 61 von 63 perfekten und 7 von 8 harten; 4 der übrigen 30
+  // hielt es für perfekt. Der feste Punkt bleibt darum das Feuer
+  // (zuschauenTakt): Geht es an, sind es drei, geht es aus, keine. Ohne
+  // Feuer sind es höchstens zwei, und im Feuer zählt eine harte Landung erst,
+  // wenn es ausgeht.
+  function serieSchaetzen(t) {
+    const davor = schau.tempo.filter((x) => x.t <= t - VOR_LANDUNG_MS);
+    const zuletzt = davor[davor.length - 1];
+    if (!zuletzt) return;
+    const s = steigungBei(state.v.x);
+    const len = Math.hypot(1, s);
+    const vn = (zuletzt.vy - zuletzt.vx * s) / len;
+    const vt = (zuletzt.vx + zuletzt.vy * s) / len;
+    const art = landeArt(vn, vt, s);
+    if (art === "perfekt") state.serie = state.feuer ? state.serie + 1 : Math.min(2, state.serie + 1);
+    else if (art === "hart" && !state.feuer) state.serie = 0;
   }
 
   // Die Uhr beim Zuschauen: so weit wie die Runde des anderen (s.t) – im
@@ -1251,35 +1293,40 @@
     v.y = aufDemHang(v.x, s.b);
     v.vx = s.va;
     v.vy = s.vb;
-    const c = s.c || 0;
+    const c = Math.max(0, Math.round(s.c || 0));
     gedrueckt = Boolean(c & 2);
     const brennt = Boolean(c & 1);
+    // Die Serie, wo die Aufzeichnung sie hat (4) – sonst null: geschätzt.
+    const serie = c & 4 ? Math.floor(c / 8) : null;
     // Abheben und Landen wie im Spiel, nach dem, was die Aufzeichnung zeigt.
     const flog = state.flugZeit;
     state.amBoden = v.y - bodenBei(v.x) < 1.5;
     state.flugZeit = state.amBoden ? 0 : state.flugZeit + dt;
     if (state.amBoden) {
       if (flog > LANDEN) {
-        // Ob perfekt oder hart, verrät die Aufzeichnung nur, wenn dabei das
-        // Feuer wechselt – sonst klingt es, wie eine Landung klingt.
         klang()?.ton("huegel.landung", { laut: 0.7 });
         schau.landung = state.zeit;
-        // Das Feuer wechselte eben schon: Das war diese Landung.
-        if (state.zeit - schau.wechsel < 0.06) feuerLandung(state.feuer);
+        // Die Aufzeichnung sagte eben schon etwas: Das war diese Landung.
+        // Sonst sagt sie es gleich – oder, in einem alten Lauf, nichts.
+        if (state.zeit - schau.wechsel < 0.06) landungZeigen();
+        else if (serie === null) serieSchaetzen(s.t);
       }
       state.abgehoben = false;
     } else {
       abhebenHoeren();
     }
-    if (brennt !== state.feuer) {
-      if (brennt) state.feuerZeit = state.zeit;
-      else state.vorbeiZeit = state.zeit;
+    const vorher = state.serie;
+    const jetzt = serie ?? (brennt === state.feuer ? state.serie : brennt ? 3 : 0);
+    if (brennt !== state.feuer || jetzt !== vorher) {
+      if (brennt && !state.feuer) state.feuerZeit = state.zeit;
+      if (!brennt && state.feuer) state.vorbeiZeit = state.zeit;
+      schau.was = brennt !== state.feuer ? (brennt ? "an" : "aus") : jetzt > vorher ? "perfekt" : "hart";
       schau.wechsel = state.zeit;
+      state.feuer = brennt;
+      state.serie = jetzt;
       // Die Landung dazu kam eben schon – sonst kommt sie gleich.
-      if (state.zeit - schau.landung < 0.06) feuerLandung(brennt);
+      if (state.zeit - schau.landung < 0.06) landungZeigen();
     }
-    state.feuer = brennt;
-    state.serie = brennt ? Math.max(3, state.serie) : 0;
     state.tag = clamp(s.t / RUNDE_MS, 0, 1);
     const meter = Math.max(0, Math.floor(s.punkte));
     if (meter !== state.meter) {
