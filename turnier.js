@@ -2031,6 +2031,30 @@
         if (!laeufe.has(k)) laeufe.set(k, m.ansehenFuer?.(spiel, gezeigt, () => gesamtZeichnen?.(), { aus: t.id }) || null);
         return laeufe.get(k);
       };
+      // Wohin Play bei einem Spiel führt: ins Turnier dieser Seite, wenn das
+      // Spiel dazugehört und es gerade geht (wegFuer) – sonst kein Play. In
+      // einer Woche davor ist es dasselbe; nur ein Spiel, das diese Woche
+      // nicht hat, startet frei.
+      const spielWeg = (spiel) => {
+        if (stand.t?.spiele?.includes(spiel)) return wegFuer(spiel).link || "";
+        return gewaehlt ? m.spielLink?.(spiel) || "" : "";
+      };
+      // Ein Tipp auf ein Spiel in den Einzelheiten eines Rangs: der Reiter
+      // «Spiele», mit diesem Spiel oben (unter den Reitern, die stehen
+      // bleiben) – kurz aufleuchtend, damit man sieht, welches es ist.
+      const zeigeSpiel = (spiel) => {
+        reiter = "spiele";
+        zeichneFenster();
+        const karte = inhalt.querySelector(`.tn-spiel[data-spiel="${CSS.escape(spiel)}"]`);
+        const rollt = inhalt.closest(".ar-fenster-inhalt");
+        if (!karte || !rollt) return;
+        const leiste = inhalt.querySelector(".tn-reiter");
+        const platz = (leiste?.offsetHeight || 0) + 12;
+        rollt.scrollTo({ top: Math.max(0, rollt.scrollTop + karte.getBoundingClientRect().top - rollt.getBoundingClientRect().top - platz) });
+        karte.tabIndex = -1;
+        karte.focus({ preventScroll: true });
+        karte.classList.add("ist-gezeigt");
+      };
       // Was gezeigt wird: die eigene Woche mit allem, was gerade läuft – oder
       // eine davor, wie sie zu Ende ging.
       const quelle = () => {
@@ -2147,7 +2171,7 @@
           inhalt.append(reiterLeiste);
         }
         if (mitReitern && reiter === "spiele") {
-          inhalt.append(spieleAnsicht(t, q.wertung.listen, spielen, { ansehen: ansehenIn(t) }));
+          inhalt.append(spieleAnsicht(t, q.wertung.listen, spielen, { ansehen: ansehenIn(t), spielWeg }));
           if (alleAbende.length) inhalt.append(liveAbende(alleAbende, verdeckt));
           return;
         }
@@ -2162,6 +2186,8 @@
             .filter((e) => namensSchluessel(e.name) === namensSchluessel(name) && e.spieler)
             .sort((a, b) => (Number(b.updatedAtMs) || 0) - (Number(a.updatedAtMs) || 0))[0]?.spieler || "",
           offen,
+          spielWeg,
+          zuSpiel: mitReitern ? zeigeSpiel : null,
           // Der Fokus bleibt auf dem Rang, der eben angetippt wurde.
           waehle: (wer) => {
             const vorher = offen;
@@ -2561,6 +2587,19 @@
     return kreis;
   }
 
+  // Der kleine Play-Knopf im Fenster der Gesamtwertung: rund und weiss, das
+  // Dreieck in der Farbe des Spiels – wie das grosse Play auf der Bühne,
+  // und anders als der graue ▶ der Ranglisten, der nur einen Lauf zeigt.
+  function playKnopf(spiel, link) {
+    const knopf = mini()?.mitIcon?.("a", "tn-play", "play") || el("a", "tn-play", "▶");
+    knopf.href = link;
+    knopf.title = `${titel(spiel)} spielen`;
+    knopf.setAttribute("aria-label", knopf.title);
+    const f = mini()?.farbe?.(spiel);
+    if (f) knopf.style.setProperty("--tn-play-farbe", f.dunkel);
+    return knopf;
+  }
+
   /*
    * Die Gesamtwertung im Fenster, ihr erster Reiter: vorne steht nur, was
    * zuerst zählt – das Podest, die ersten drei gross, Platz 1 in der Mitte
@@ -2575,10 +2614,17 @@
    *
    * Wer gerade spielt (amSpielen), trägt einen grünen Punkt an seinem Kreis.
    *
-   *   offen    der Name (klein), dessen Einzelheiten aufgeklappt sind
-   *   waehle   was ein Tipp auf einen Rang tut
+   * In den Einzelheiten führt ein Tipp auf ein Spiel zu seiner Rangliste
+   * (zuSpiel: der zweite Reiter, bei diesem Spiel), und der kleine Play-Knopf
+   * daneben gleich ins Spiel (spielWeg).
+   *
+   *   offen     der Name (klein), dessen Einzelheiten aufgeklappt sind
+   *   waehle    was ein Tipp auf einen Rang tut
+   *   zuSpiel   was ein Tipp auf ein Spiel in den Einzelheiten tut – ohne:
+   *             nichts, das Spiel ist dann nur Text
+   *   spielWeg  wohin Play bei einem Spiel führt – leer: kein Play
    */
-  function gesamtAnsicht(t, personen, verdeckt, abende = [], spielen = [], { offen = "", waehle = () => {}, kennungVon = () => "" } = {}) {
+  function gesamtAnsicht(t, personen, verdeckt, abende = [], spielen = [], { offen = "", waehle = () => {}, kennungVon = () => "", zuSpiel = null, spielWeg = () => "" } = {}) {
     if (verdeckt) {
       return el("p", "mini-hinweis tn-verdeckt", personen.length
         ? `Die Gesamtwertung bleibt bis zum Schluss verdeckt. Bisher ${personen.length === 1 ? "ist 1 Spieler" : `sind ${personen.length} Spieler`} dabei.`
@@ -2646,11 +2692,32 @@
       const liste = el("ul", "tn-detail-liste");
       const teile = [];
       let gewicht = 0;
-      const zeile = (bild, wort, je, mal = 1) => {
+      // Play je Spiel – und wo eines fehlt (gesperrt, ein Multiplayer), eine
+      // Lücke an seiner Stelle, damit die Werte untereinander stehen.
+      const wege = new Map(spiele.map((spiel) => [spiel, spielWeg(spiel) || ""]));
+      const mitPlay = [...wege.values()].some(Boolean);
+      const zeile = (bild, wort, je, mal = 1, spiel = "") => {
         const wert = !je ? (summe ? "0 · nicht gespielt" : "nicht gespielt") : prozent ? String(Math.round(je.prozent)) : `${je.platz}.`;
         const medaille = je && !prozent && je.platz <= 3 ? ` ist-platz-${je.platz}` : "";
         const li = el("li", `tn-detail-zeile${je ? "" : " ist-leer"}`);
-        li.append(bild, el("span", "tn-detail-spiel", wort), el("span", `tn-detail-platz${medaille}`, wert));
+        const inhaltZeile = [bild, el("span", "tn-detail-spiel", wort), el("span", `tn-detail-platz${medaille}`, wert)];
+        if (spiel && zuSpiel) {
+          // Ein Tipp aufs Spiel: seine ganze Rangliste. Der Pfeil hinter dem
+          // Namen sagt, dass es dorthin weitergeht.
+          const zu = el("button", "tn-detail-zu");
+          zu.type = "button";
+          zu.title = `Rangliste von ${wort}`;
+          zu.setAttribute("aria-label", `${wort}: ${wert} – Rangliste zeigen`);
+          inhaltZeile.splice(2, 0, mini()?.mitIcon?.("span", "tn-detail-pfeil", "pfeil") || el("span", "tn-detail-pfeil", "›"));
+          zu.append(...inhaltZeile);
+          zu.addEventListener("click", () => zuSpiel(spiel));
+          li.append(zu);
+        } else {
+          li.append(...inhaltZeile);
+        }
+        const weg = wege.get(spiel) || "";
+        if (weg) li.append(playKnopf(spiel, weg));
+        else if (mitPlay) li.append(el("span", "tn-play-leer"));
         liste.append(li);
         // Bei Wochenpunkten zählt auch das ausgelassene Spiel mit – als 0.
         if (!je && summe) { teile.push("0"); return; }
@@ -2666,7 +2733,7 @@
         bild.decoding = "async";
         bild.src = mini()?.bildPfad?.(spiel, "klein") || "";
         bild.addEventListener("error", () => bild.classList.add("ist-leer"), { once: true });
-        zeile(bild, titel(spiel), person.je[spiel]);
+        zeile(bild, titel(spiel), person.je[spiel], 1, spiel);
       });
       abende.forEach((a) => {
         zeile(el("span", "tn-detail-mp", "MP"), `«${a.name}»${a.gewicht > 1 ? ` · zählt ×${a.gewicht}` : ""}`, person.abende?.[a.id], a.gewicht);
@@ -2752,15 +2819,20 @@
    * spielt, und (wo das Turnier es zulässt) der ▶ zum Anschauen des besten
    * Laufs.
    *
+   * Oben in jeder Karte der kleine Play-Knopf: gleich ins Spiel. Der Titel
+   * selbst führt nirgends hin – man ist ja schon bei seiner Rangliste.
+   *
    *   ansehen   je Spiel, wer sich anschauen lässt (mini-games.js,
    *             ansehenFuer) – über das Neuzeichnen hinweg gemerkt, damit
    *             nicht bei jedem Blick neu gefragt wird
+   *   spielWeg  wohin Play bei einem Spiel führt – leer: kein Play
    */
-  function spieleAnsicht(t, listen, spielen = [], { ansehen = null } = {}) {
+  function spieleAnsicht(t, listen, spielen = [], { ansehen = null, spielWeg = () => "" } = {}) {
     const spiele = t.nurLive ? [] : t.spiele.filter((spiel) => mini()?.SPIELE?.some((s) => s.id === spiel) ?? true);
     const teil = el("div", "tn-spiele");
     spiele.forEach((spiel) => {
       const karte = el("article", "tn-spiel");
+      karte.dataset.spiel = spiel;
       // Die Balken der Liste in der Farbe des Spiels, wie in seiner
       // eigenen Rangliste.
       const f = mini()?.farbe?.(spiel);
@@ -2790,6 +2862,8 @@
         texte.append(el("span", "tn-spiel-zahl", liste.length ? zahlWort(liste.length, "Spieler", "Spieler") : "Noch niemand"));
       }
       kopf.append(bild, texte);
+      const weg = spielWeg(spiel);
+      if (weg) kopf.append(playKnopf(spiel, weg));
       const fuer = ansehen && !t.ohneReplay ? ansehen(spiel, () => listen.get(spiel) || []) : null;
       const spielt = new Set(namen.map(namensSchluessel));
       karte.append(kopf, mini()?.bestenliste?.(liste, spiel, { ansehen: fuer, spielt }) || el("p", "mini-hinweis", "Die Rangliste ist gerade nicht zu haben."));

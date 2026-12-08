@@ -1968,6 +1968,10 @@ try {
     await seite.waitForTimeout(300);
     const spieleVorwoche = await seite.evaluate(() => document.querySelectorAll(".ar-fenster .tn-spiel").length);
     pruefe(spieleVorwoche === 2, `${wo}: Unter «Spiele» stehen nicht die zwei Spiele der Vorwoche: ${spieleVorwoche}`);
+    // Play in der Vorwoche: Ihre Spiele gehören nicht zu dieser Woche – sie
+    // starten frei, nicht im Turnier, das vorbei ist.
+    const playVorwoche = await seite.evaluate(() => [...document.querySelectorAll(".ar-fenster .tn-spiel-kopf a.tn-play")].map((a) => a.getAttribute("href")));
+    pruefe(JSON.stringify(playVorwoche) === JSON.stringify(["/fischteich", "/blaetter"]), `${wo}: Play in der Vorwoche startet die Spiele nicht frei: ${JSON.stringify(playVorwoche)}`);
     // Zur laufenden Woche und zurück.
     await seite.click(`.ar-fenster .tn-woche-knopf[data-woche="${w.id}"]`);
     await seite.waitForFunction(() => document.querySelector(".ar-fenster .tn-sieger .ist-platz-1 .tn-person-name")?.textContent === "Mia", null, { timeout: 4000 }).catch(() => {});
@@ -1975,6 +1979,13 @@ try {
     pruefe(diese.titel === "Gesamtwertung" && diese.ueber === `Wochencup KW ${w.kw}` && diese.erster === "Mia" && /363/.test(diese.wert)
       && JSON.stringify(diese.wochen) === JSON.stringify([`${w.id}*`, v.id]),
       `${wo}: In der Leiste führt die laufende Woche nicht zu ihrer Wertung: ${JSON.stringify(diese)}`);
+    // In den eigenen Einzelheiten: Play bei jedem Spiel ins Turnier – nur das
+    // Bonusspiel, das noch zu ist, hat keines (dort eine Lücke).
+    await seite.click(".ar-fenster .tn-sieger .ist-stelle-3");
+    const samPlay = await seite.evaluate(() => [...document.querySelectorAll(".ar-fenster .tn-detail .tn-detail-zeile")]
+      .map((z) => z.querySelector("a.tn-play")?.getAttribute("href") || (z.querySelector(".tn-play-leer") ? "leer" : "-")));
+    pruefe(samPlay.length === 6 && samPlay.slice(0, 5).every((h) => h.endsWith(`?turnier=${w.id}`)) && samPlay[0] === `/turmbau?turnier=${w.id}` && samPlay[5] === "leer",
+      `${wo}: In den Einzelheiten führt Play nicht ins Turnier (das Bonusspiel ohne): ${JSON.stringify(samPlay)}`);
     await seite.click(`.ar-fenster .tn-woche-knopf[data-woche="${v.id}"]`);
     await seite.waitForFunction(() => document.querySelector(".ar-fenster .tn-sieger .ist-platz-1 .tn-person-name")?.textContent === "Leo", null, { timeout: 4000 }).catch(() => {});
     const zurueck = await imFenster();
@@ -3036,6 +3047,35 @@ try {
     pruefe(JSON.stringify(einzeln.zeilen) === JSON.stringify(["Turmbau 2.", "Fischteich 1.", "Wo hält der Zug? nicht gespielt"])
       && einzeln.rechnung === "Ø Platz 1,5: (2 + 1) ÷ 2" && einzeln.wie,
       `${lage}: Ein Tipp auf den Zweiten zeigt nicht, woraus sich sein Schnitt zusammensetzt: ${JSON.stringify(einzeln)}`);
+    // Jedes Spiel darin lässt sich antippen – es führt zu seiner Rangliste –,
+    // und daneben steht der kleine Play-Knopf: gleich ins Spiel im Turnier.
+    const wege = await seite.evaluate(() => [...document.querySelectorAll("dialog.ist-gesamt .tn-detail .tn-detail-zeile")]
+      .map((z) => `${z.querySelector("button.tn-detail-zu .tn-detail-spiel")?.textContent || "-"} ${z.querySelector("a.tn-play")?.getAttribute("href") || "-"}`));
+    pruefe(JSON.stringify(wege) === JSON.stringify([`Turmbau /turmbau?turnier=${HERBST}`, `Fischteich /fischteich?turnier=${HERBST}`, `Wo hält der Zug? /zahlengleis?turnier=${HERBST}`]),
+      `${lage}: In den Einzelheiten führen die Spiele nicht zu ihrer Rangliste und ins Spiel: ${JSON.stringify(wege)}`);
+    await seite.click("dialog.ist-gesamt .tn-detail .tn-detail-zeile:nth-child(2) .tn-detail-zu").catch(() => {});
+    const gezeigt = await seite.evaluate(() => {
+      const karte = document.querySelector('dialog.ist-gesamt .tn-spiel[data-spiel="fishPond"]');
+      const leiste = document.querySelector("dialog.ist-gesamt .tn-reiter")?.getBoundingClientRect();
+      const rollt = document.querySelector("dialog.ist-gesamt .ar-fenster-inhalt")?.getBoundingClientRect();
+      const r = karte?.getBoundingClientRect();
+      return {
+        reiter: document.querySelector("dialog.ist-gesamt .tn-reiter-knopf.ist-an")?.dataset.reiter,
+        leuchtet: Boolean(karte?.classList.contains("ist-gezeigt")),
+        fokus: Boolean(karte) && document.activeElement === karte,
+        frei: r && leiste ? Math.round(r.top - leiste.bottom) : null,
+        sichtbar: Boolean(r && rollt && r.top < rollt.bottom - 40),
+        play: [...document.querySelectorAll("dialog.ist-gesamt .tn-spiel-kopf a.tn-play")].map((a) => a.getAttribute("href")),
+      };
+    });
+    pruefe(gezeigt.reiter === "spiele" && gezeigt.leuchtet && gezeigt.fokus && gezeigt.frei >= 0 && gezeigt.sichtbar,
+      `${lage}: Ein Tipp auf Fischteich in den Einzelheiten zeigt nicht seine Rangliste unter «Spiele»: ${JSON.stringify(gezeigt)}`);
+    // Unter «Spiele» trägt jedes Spiel oben seinen Play-Knopf.
+    pruefe(JSON.stringify(gezeigt.play) === JSON.stringify([`/turmbau?turnier=${HERBST}`, `/fischteich?turnier=${HERBST}`, `/zahlengleis?turnier=${HERBST}`]),
+      `${lage}: Unter «Spiele» führt Play nicht in jedes Spiel im Turnier: ${JSON.stringify(gezeigt.play)}`);
+    // Zurück: Die Einzelheiten sind noch offen.
+    await seite.click('dialog.ist-gesamt .tn-reiter-knopf[data-reiter="gesamt"]');
+    pruefe(await seite.locator("dialog.ist-gesamt .tn-detail").count() === 1, `${lage}: Zurück unter «Gesamtwertung» sind die Einzelheiten zu.`);
     await seite.click("dialog.ist-gesamt .tn-sieger .ist-stelle-2");
     pruefe(await seite.locator("dialog.ist-gesamt .tn-detail").count() === 0, `${lage}: Ein zweiter Tipp klappt die Einzelheiten nicht wieder zu.`);
     // Der Reiter «Spiele»: jedes Spiel mit seiner Rangliste – und nichts vom
