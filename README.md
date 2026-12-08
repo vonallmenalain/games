@@ -4606,7 +4606,12 @@ Uhr hat (Lianenschwung, Hügelflieger, Blätter im Strom), läuft sie mit – so
 weit wie die Runde des anderen, auch im Multiplayer, wo man erst mittendrin
 zuschaut (`startClock(rest, fertig, gesamt)` in `game-shell.js`). Oben steht,
 wessen Lauf das ist, und «Beenden» – jederzeit. Am Schluss eine Tafel mit «Nochmal»
-und «Zurück». Welche Fassung der Aufzeichnung zu welchem Spiel gehört, steht
+und «Zurück». Im Hügelflieger zählen dabei oben links dieselben drei Punkte bis
+On Fire wie im Spiel, mit «Perfekt! 2/3» und «Harte Landung – Serie weg»: Seit
+Dezember 2026 trägt die Aufzeichnung die Serie mit (`huegel.js`, in `c`:
+Feuer 1, gedrückt 2, dazu 4 und die Serie mal 8). Davor kannte sie nur das Feuer – in solchen
+Läufen schätzt die Wiedergabe die Serie aus dem Winkel jeder Landung
+(`serieSchaetzen`), und das Feuer setzt sie fest (an: 3, aus: 0). Welche Fassung der Aufzeichnung zu welchem Spiel gehört, steht
 in `ANSEHBAR` (`mini-games.js`); `npm run pruefen` hält sie mit den Spielen
 gleich. Läufe von vor dieser Fassung haben keine Saat – sie lassen sich erst
 nach dem nächsten Rekord anschauen (der Lianenschwung braucht keine, seine

@@ -4680,18 +4680,30 @@ try {
   // Eine Minute auf denselben Hügeln: Bergab schwer und bergauf leicht kommt
   // deutlich weiter als immer schwer oder nie – und landet dabei perfekt.
   // Wenn die Sonne untergeht, kommt das Ergebnis.
+  //
+  // Die Hügel sind fest: Ohne Turnier zieht eine Runde ihre Saat aus
+  // Math.random (zufall.js), hier aus einer festen Zahl – für alle drei
+  // dieselben Hügel, in jedem Lauf der Prüfung. Bis Dezember 2026 würfelte
+  // jede Runde frisch, und selten landete «geschickt» dann nie perfekt.
+  // Mit dieser Saat sind es 7 perfekte Landungen und 14 Sprünge.
   {
     const { kontext, seite } = await neueSeite({ width: 1000, height: 640 });
     await seite.goto(`${BASIS}/huegel`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappHuegel?.state, null, { timeout: 8000 });
+    await seite.evaluate(() => {
+      window.__festeHuegel = () => {
+        const echt = Math.random;
+        Math.random = () => 0.2026;
+        try { document.querySelector(".cm-bar-left .cm-icon-again").click(); } finally { Math.random = echt; }
+      };
+    });
     const runden = await seite.evaluate(() => {
       const H = window.LernappHuegel;
       const st = H.state;
       const strategien = { nie: () => false, immer: () => true, geschickt: () => H.steigungBei(st.v.x) < -0.02 };
       const raus = {};
       for (const [name, will] of Object.entries(strategien)) {
-        // Dieselben Hügel für alle drei: im Turnier wäre das so, hier ohne.
-        document.querySelector(".cm-bar-left .cm-icon-again").click();
+        window.__festeHuegel();
         H.druecken();
         H.loslassen();
         for (let n = 0; n < 120 * 60; n += 1) {
@@ -4712,7 +4724,7 @@ try {
       const H = window.LernappHuegel;
       const st = H.state;
       const kuppen = () => st.huegel.filter((p, i, a) => i > 0 && i < a.length - 1 && p.y > a[i - 1].y && p.y > a[i + 1].y).map((p) => p.x);
-      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      window.__festeHuegel();
       H.druecken();
       H.loslassen();
       let flug = false;
@@ -4736,6 +4748,117 @@ try {
     await seite.evaluate(() => window.LernappHuegel.zeitUm());
     await seite.waitForSelector(".cm-result-score", { timeout: 6000 }).catch(() => {});
     pruefe(await seite.locator(".cm-result-score").count() === 1, "Hügelflieger: Wenn die Sonne untergeht, kommt kein Ergebnis.");
+    await kontext.close();
+  }
+
+  // --- 4g9b. Hügelflieger beim Zuschauen: die Punkte bis On Fire ------------------
+  // Oben links zählen drei Punkte die perfekten Landungen bis On Fire – beim
+  // Zuschauen bis Dezember 2026 nicht: Die Aufzeichnung kannte nur das Feuer.
+  // Seither trägt sie die Serie mit (c: 4, und ab 8 je eine). Ein Autopilot
+  // fliegt eine halbe Minute – er rechnet voraus, ob er leicht oder schwer
+  // perfekt aufsetzt, und patzt ab und zu –, und die Wiedergabe zeigt
+  // dieselbe Folge, Schritt für Schritt. Derselbe Lauf ohne Serie (wie ein
+  // alter) schätzt sie aus den Landungen: Punkte vor dem Feuer, nie drei
+  // ohne Feuer, und das Feuer geht so oft an wie im Spiel, jedes Mal bei 3.
+  {
+    const { kontext, seite } = await neueSeite({ width: 900, height: 520 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__serie")) return;
+      sessionStorage.setItem("__serie", "1");
+      localStorage.setItem("mini.name", "Zora");
+    });
+    // Die Folge, wie oben links gezeigt: Serie und Feuer («2-», «3F»), je
+    // Bild, sobald sie sich ändert.
+    const folgeMerken = () => seite.evaluate(() => {
+      const st = window.LernappHuegel.state;
+      window.__folge = [];
+      let vor = "0-";
+      const blick = () => {
+        const k = `${st.serie}${st.feuer ? "F" : "-"}`;
+        if (k !== vor && ["spiel", "zuschauen"].includes(st.phase)) { window.__folge.push(k); vor = k; }
+        requestAnimationFrame(blick);
+      };
+      requestAnimationFrame(blick);
+    });
+    await seite.goto(`${BASIS}/huegel`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappHuegel?.state, null, { timeout: 8000 });
+    await folgeMerken();
+    await seite.evaluate(() => {
+      const H = window.LernappHuegel;
+      const st = H.state;
+      // Wo setzt er auf, wenn er jetzt leicht bleibt oder schwer wird – und
+      // wäre das perfekt (mit Abstand zur Grenze des Spiels)?
+      const landet = (schwer) => {
+        let { x, y, vx, vy } = st.v;
+        const d = 1 / 240;
+        for (let i = 0; i < 240 * 4; i += 1) {
+          vy -= (schwer ? 3600 : 520) * d;
+          if (!schwer && vy < 0) { const ab = -vy * (1 - Math.exp(-1.5 * d)); vy += ab; vx += ab * 0.35; }
+          x += vx * d;
+          y += vy * d;
+          if (y <= H.bodenBei(x)) {
+            const s = H.steigungBei(x);
+            const len = Math.hypot(1, s);
+            const vn = (vy - vx * s) / len;
+            const vt = (vx + vy * s) / len;
+            const w = Math.atan2(Math.abs(vn), Math.max(1, Math.abs(vt)));
+            return { w, perfekt: s < -0.05 && w < 0.4 && vt > 0 };
+          }
+        }
+        return { w: 9, perfekt: false };
+      };
+      let patzer = 0;
+      setInterval(() => {
+        if (!["bereit", "spiel"].includes(st.phase)) return;
+        if (Math.random() < 0.0025) patzer = 25 + Math.floor(Math.random() * 40);
+        let will;
+        if (st.amBoden) will = H.steigungBei(st.v.x) < -0.02;
+        else {
+          const leicht = landet(false);
+          const schwer = landet(true);
+          will = leicht.perfekt ? false : schwer.perfekt || schwer.w < leicht.w;
+        }
+        if (patzer > 0) { patzer -= 1; will = !will; }
+        if (will) H.druecken(); else H.loslassen();
+      }, 8);
+    });
+    await seite.waitForTimeout(30000);
+    await seite.evaluate(() => window.LernappHuegel.zeitUm());
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("hillGlide_")), null, { timeout: 6000 }).catch(() => {});
+    const kennung = await seite.evaluate(() => localStorage.getItem("mini.id"));
+    const gespielt = await seite.evaluate((id) => {
+      // Derselbe Lauf noch einmal, wie ihn eine alte Aufzeichnung hätte: c
+      // nur mit Feuer und Druck.
+      const lager = window.__miniGeister;
+      const geist = lager.get(`hillGlide_${id}`);
+      const d = geist ? window.LernappGeist.entpacke(geist.bahn) : null;
+      if (d?.c) {
+        const alt = JSON.stringify({ v: 1, dt: d.dt, p: d.p, a: d.a, b: d.b, c: d.c.map((c) => c & 3), s: d.s, u: d.u });
+        lager.set("hillGlide_mini_altaltaltalt", { ...geist, spieler: "mini_altaltaltalt", name: "Alt", bahn: alt });
+        localStorage.setItem("__mini_geister_attrappe", JSON.stringify([...lager]));
+      }
+      return { folge: window.__folge, perfekt: window.LernappHuegel.state.perfekt, serieMax: d?.c ? Math.max(...d.c.map((c) => (c & 4 ? Math.floor(c / 8) : -1))) : -2 };
+    }, kennung);
+    const zuschauen = async (id) => {
+      await seite.goto(`${BASIS}/huegel?zuschauen=${id}`, { waitUntil: "load" });
+      await seite.waitForFunction(() => window.LernappHuegel?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+      await folgeMerken();
+      await seite.waitForFunction(() => window.LernappHuegel.state.phase !== "zuschauen", null, { timeout: 45000 }).catch(() => {});
+      return seite.evaluate(() => window.__folge);
+    };
+    const genau = await zuschauen(kennung);
+    const geschaetzt = await zuschauen("mini_altaltaltalt");
+    const wahr = gespielt.folge;
+    const mitPunkten = (folge) => folge.some((k) => k === "1-" || k === "2-");
+    const feuerAn = (folge) => folge.filter((k, i) => k.endsWith("F") && !(folge[i - 1] || "").endsWith("F"));
+    pruefe(gespielt.perfekt >= 3 && mitPunkten(wahr) && gespielt.serieMax >= 1,
+      `Hügelflieger: Der Autopilot landet kaum perfekt, oder die Aufzeichnung trägt die Serie nicht – ${JSON.stringify(gespielt)}`);
+    pruefe(JSON.stringify(genau) === JSON.stringify(wahr),
+      `Hügelflieger: Beim Zuschauen zählen die Punkte bis On Fire nicht wie im Spiel – Spiel ${wahr.join(" ")} / Zuschauen ${genau.join(" ")}`);
+    pruefe(mitPunkten(geschaetzt) && !geschaetzt.some((k) => /^([3-9]|\d\d)-$/.test(k))
+      && JSON.stringify(feuerAn(geschaetzt)) === JSON.stringify(feuerAn(wahr)) && feuerAn(geschaetzt).every((k) => k === "3F"),
+      `Hügelflieger: In einem alten Lauf (ohne Serie) stimmen die geschätzten Punkte nicht – Spiel ${wahr.join(" ")} / geschätzt ${geschaetzt.join(" ")}`);
     await kontext.close();
   }
 
