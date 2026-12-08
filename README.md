@@ -6691,13 +6691,18 @@ gerechnet aus den einzelnen Runden (`miniRunden`):
     Zuletzt       je Name ein Bereich – jeder Name nur einmal –, über die
     gespielt      gewählten Tage zusammengezählt (sonst alle 14), wer
                   zuletzt spielte zuerst. Darüber die Tage und was sie
-                  zusammen ergeben. Je Name: wann (an einem Tag von–bis,
-                  sonst «zuletzt … · an 3 Tagen»; wer gerade spielt: «seit»),
-                  Runden, Spielzeit, ein Streifchen der 14 Tage, die Spiele
-                  mit Anzahl und Bestem (ein Tipp öffnet das Spiel) – und
-                  aufgeklappt jede Runde für sich, über mehrere Tage nach
+                  zusammen ergeben. Je Name eine Karte, zugeklappt nur
+                  ihr Kopf: wann (an einem Tag von–bis, sonst «zuletzt …
+                  · an 3 Tagen»; wer gerade spielt: «seit»), das letzte
+                  Spiel mit der Uhrzeit seiner letzten Runde, Runden und
+                  Spielzeit. Ein Tipp auf den Kopf klappt auf: ein
+                  Streifchen der 14 Tage, die Spiele mit Anzahl, Bestem
+                  und Rekord/Bestwert (ein Tipp öffnet das Spiel),
+                  «Auswertung» – und «… Runden zeigen», ein zweites
+                  Aufklappen: jede Runde für sich, über mehrere Tage nach
                   Tagen: Uhrzeit, Punkte, Dauer, woher (Turnier,
-                  Multiplayer). Acht Namen, «Weitere» holt die nächsten
+                  Multiplayer). Was offen ist, bleibt beim Neuzeichnen
+                  offen. Acht Namen, «Weitere» holt die nächsten
     Datenbank     Lesen, Schreiben, Löschen von heute gegen das
     heute         Gratiskontingent von Firestore (ab 80 % gold, darüber rot)
                   und das Lesen der letzten 14 Tage – dieselben Zahlen wie in
