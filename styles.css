@@ -9447,6 +9447,78 @@ body.ar {
 .tn-spiel-live { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--ar-gruen); font-size: 0.76rem; font-weight: 800; }
 .tn-spiel-live > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tn-spiel .gk-liste { margin: 0; }
+/* Drei Reiter (mit «Vergleich»): jeder so breit wie sein Wort, damit
+   «Gesamtwertung» auch auf einem schmalen Handy ganz dasteht. */
+.tn-reiter.ist-drei .tn-reiter-knopf { flex: 1 1 auto; padding: 0 10px; }
+/* Der dritte Reiter: zwei Spieler nebeneinander. Links Blau, rechts
+   Orange – die Balken je Spiel in denselben Farben; wer vorne liegt, steht
+   in Gold. */
+.tn-vergleich { display: flex; flex-direction: column; gap: 12px; }
+.tn-vgl-kopf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 14px 10px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.tn-vgl-person,
+.tn-vgl-wert { --tn-vgl-farbe: #6cc7ff; }
+.tn-vgl-person.ist-seite-2,
+.tn-vgl-wert.ist-seite-2 { --tn-vgl-farbe: #ff9e6b; }
+.tn-vgl-person { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.tn-vgl-kreis { width: 44px; height: 44px; font-size: 0.9rem; box-shadow: 0 0 0 3px #1a1920, 0 0 0 5px var(--tn-vgl-farbe); }
+.tn-vgl-auswahl {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 8px;
+  border-color: color-mix(in srgb, var(--tn-vgl-farbe) 55%, transparent);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 850;
+  text-align: center;
+  text-align-last: center;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.tn-vgl-auswahl:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; }
+.tn-vgl-person .tn-person-wert strong { font-size: 1.2rem; }
+.tn-vgl-person.ist-vorne .tn-person-wert strong { color: #ffd45e; }
+.tn-vgl-mitte { display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 10px; text-align: center; }
+.tn-vgl-mitte strong { color: #fff; font-size: 1.3rem; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tn-vgl-mitte small { color: var(--ar-leise); font-size: 0.66rem; font-weight: 800; line-height: 1.2; }
+.tn-vgl-abstand { margin: 0; color: var(--ar-leise); font-size: 0.84rem; font-weight: 800; text-align: center; }
+.tn-vgl-liste { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tn-vgl-zeile { display: flex; flex-direction: column; gap: 6px; padding: 9px 10px 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.035); }
+.tn-vgl-spiel { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; color: #fff; font-size: 0.86rem; font-weight: 850; }
+.tn-vgl-bild { flex: 0 0 auto; width: 36px; height: 22px; border-radius: 6px; object-fit: cover; }
+.tn-vgl-bild.ist-leer { visibility: hidden; }
+.tn-vgl-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tn-vgl-bonus { flex: 0 0 auto; padding: 1px 7px; border-radius: 999px; background: rgba(255, 212, 94, 0.16); color: #ffd45e; font-size: 0.66rem; font-weight: 900; }
+/* Je Spiel die zwei Seiten: die Zahlen zur Mitte hin, der Balken wächst
+   von der Mitte nach aussen. */
+.tn-vgl-seiten { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+.tn-vgl-wert { min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; }
+.tn-vgl-wert.ist-seite-2 { align-items: flex-start; text-align: left; }
+.tn-vgl-zahl { color: #fff; font-size: 1.02rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tn-vgl-wert.ist-vorne .tn-vgl-zahl { color: #ffd45e; }
+.tn-vgl-balken { position: relative; width: 100%; height: 6px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, 0.07); }
+.tn-vgl-balken::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--tn-vgl-anteil, 0%);
+  border-radius: inherit;
+  background: var(--tn-vgl-farbe);
+}
+.tn-vgl-wert.ist-seite-2 .tn-vgl-balken::after { right: auto; left: 0; }
+.tn-vgl-roh { max-width: 100%; overflow: hidden; color: var(--ar-leise); font-size: 0.72rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tn-vgl-wert.ist-leer .tn-vgl-zahl { color: var(--ar-leise); }
+.tn-vgl-wert.ist-leer .tn-vgl-roh { font-style: italic; font-weight: 700; }
 /* In der Liste eines Spiels: wer es gerade spielt. */
 .gk-spielt { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; margin-left: 8px; color: var(--ar-gruen); font-size: 0.7rem; font-weight: 850; }
 .gk-spielt .ar-live-punkt { width: 7px; height: 7px; }

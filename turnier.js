@@ -2016,6 +2016,10 @@
       let erstesMal = true;
       let offen = "";
       let reiter = "gesamt";
+      // Wer im Reiter «Vergleich» nebeneinander steht (die Namen, klein) –
+      // über das Neuzeichnen und die Wochen hinweg. Wer davon in einer Woche
+      // fehlt, für den steht dort ein Vorschlag (vergleichPaar).
+      let vergleich = ["", ""];
       // Die gewählte Woche davor – leer: die eigene (stand).
       let gewaehlt = woche && zeige && zeige !== id ? zeige : "";
       // Die Wochen davor, sobald bekannt, und was von ihnen geladen ist:
@@ -2080,7 +2084,8 @@
         if (wid === gewaehlt) return;
         gewaehlt = wid;
         offen = "";
-        reiter = "gesamt";
+        // Der Vergleich bleibt offen: dieselben zwei, eine andere Woche.
+        if (reiter !== "vergleich") reiter = "gesamt";
         erstesMal = true;
         if (wid && geladen.get(wid) === "fehler") geladen.delete(wid);
         if (wid && !geladen.has(wid)) {
@@ -2124,6 +2129,9 @@
       };
       const zeichneFenster = () => {
         const gescrollt = inhalt.querySelector(".tn-wochen")?.scrollLeft;
+        // Wer gerade einen Spieler wählt, behält die Auswahl, auch wenn das
+        // Fenster neu gezeichnet wird (jemand spielt eine Runde).
+        const wahlFokus = inhalt.contains(document.activeElement) ? document.activeElement.dataset?.stelle : undefined;
         inhalt.innerHTML = "";
         // Beim Öffnen (und in einer anderen Woche) steigt das Podest auf;
         // beim Neuzeichnen steht es.
@@ -2148,19 +2156,23 @@
         const vorbei = lage(t) === "beendet";
         const verdeckt = t.verdeckt && !vorbei;
         const { personen, abende } = q.wertung;
-        // Die Reiter – nur, wo es unter «Spiele» etwas zu sehen gibt.
+        // Die Reiter – nur, wo es unter «Spiele» etwas zu sehen gibt. Den
+        // Vergleich erst ab zwei Spielern; in einer Woche, in der es ihn
+        // nicht gibt, steht die Gesamtwertung (und er bleibt gewählt).
         const mitReitern = !verdeckt && personen.length > 0 && (!t.nurLive || alleAbende.length > 0);
+        const mitVergleich = mitReitern && personen.length > 1;
+        const zeigt = reiter === "vergleich" && !mitVergleich ? "gesamt" : reiter;
         if (mitReitern) {
-          const reiterLeiste = el("div", "tn-reiter");
+          const reiterLeiste = el("div", `tn-reiter${mitVergleich ? " ist-drei" : ""}`);
           reiterLeiste.setAttribute("role", "tablist");
-          [["gesamt", "Gesamtwertung"], ["spiele", t.nurLive ? "Multiplayer" : "Spiele"]].forEach(([art, wort]) => {
-            const knopf = el("button", `tn-reiter-knopf${reiter === art ? " ist-an" : ""}`, wort);
+          [["gesamt", "Gesamtwertung"], ["spiele", t.nurLive ? "Multiplayer" : "Spiele"], ...(mitVergleich ? [["vergleich", "Vergleich"]] : [])].forEach(([art, wort]) => {
+            const knopf = el("button", `tn-reiter-knopf${zeigt === art ? " ist-an" : ""}`, wort);
             knopf.type = "button";
             knopf.dataset.reiter = art;
             knopf.setAttribute("role", "tab");
-            knopf.setAttribute("aria-selected", reiter === art ? "true" : "false");
+            knopf.setAttribute("aria-selected", zeigt === art ? "true" : "false");
             knopf.addEventListener("click", () => {
-              if (reiter === art) return;
+              if (zeigt === art) return;
               reiter = art;
               zeichneFenster();
               inhalt.querySelector(`.tn-reiter-knopf[data-reiter="${art}"]`)?.focus({ preventScroll: true });
@@ -2170,9 +2182,21 @@
           });
           inhalt.append(reiterLeiste);
         }
-        if (mitReitern && reiter === "spiele") {
+        if (mitReitern && zeigt === "spiele") {
           inhalt.append(spieleAnsicht(t, q.wertung.listen, spielen, { ansehen: ansehenIn(t), spielWeg }));
           if (alleAbende.length) inhalt.append(liveAbende(alleAbende, verdeckt));
+          return;
+        }
+        if (zeigt === "vergleich") {
+          inhalt.append(vergleichAnsicht(t, personen, abende, {
+            wahl: vergleich,
+            waehle: (paar, stelle) => {
+              vergleich = paar;
+              zeichneFenster();
+              inhalt.querySelector(`.tn-vgl-auswahl[data-stelle="${stelle}"]`)?.focus({ preventScroll: true });
+            },
+          }));
+          if (wahlFokus !== undefined) inhalt.querySelector(`.tn-vgl-auswahl[data-stelle="${wahlFokus}"]`)?.focus({ preventScroll: true });
           return;
         }
         // Beim Wochencup steht dort nur, was die Seite schon zeigt: die Spiele
@@ -2871,6 +2895,131 @@
       teil.append(karte);
     });
     return teil;
+  }
+
+  /*
+   * Der dritte Reiter: zwei Spieler nebeneinander. Oben je der Name (zum
+   * Wählen), die Wertung und in der Mitte, in wie vielen Spielen jeder vor
+   * dem anderen liegt; darunter je Spiel, was beide davon haben – gross die
+   * Wertung (beim Wochencup die Punkte von 0 bis 100), klein darunter die
+   * Punkte im Spiel selbst, etwa 5540 beim Hügelflieger. Der Balken zeigt
+   * den Anteil am Besten des Spiels, und wer vorne liegt, steht in Gold.
+   *
+   * Wählt man auf einer Seite, wer schon auf der anderen steht, tauschen
+   * die beiden die Seite.
+   *
+   *   wahl    die zwei Namen (klein), wie zuletzt gewählt
+   *   waehle  was eine neue Wahl tut: (paar, stelle)
+   */
+  function vergleichAnsicht(t, personen, abende = [], { wahl = ["", ""], waehle = () => {} } = {}) {
+    const spiele = t.nurLive ? [] : t.spiele.filter((spiel) => mini()?.SPIELE?.some((s) => s.id === spiel) ?? true);
+    const summe = t.wertung === "punkte";
+    const prozent = t.wertung === "prozent" || summe;
+    const wertWort = summe ? "Punkte" : prozent ? "Ø von 100" : "Ø Platz";
+    const paar = vergleichPaar(personen, wahl);
+    const bonus = bonusVon(t)?.spiel || "";
+    const ansicht = el("div", "tn-vergleich");
+
+    // Je Spiel: wer vorne liegt – nach den Punkten im Spiel. Wer es nicht
+    // gespielt hat, liegt hinten; haben es beide nicht, keiner.
+    const vorne = [0, 0];
+    const liste = el("ol", "tn-vgl-liste");
+    const zeile = (kopfTeile, je, einheitWort) => {
+      const [a, b] = je.map((x) => (x ? Number(x.punkte) || 0 : null));
+      const vor = a === null && b === null ? -1 : b === null || (a !== null && a > b) ? 0 : a === null || b > a ? 1 : -1;
+      if (vor >= 0) vorne[vor] += 1;
+      const li = el("li", "tn-vgl-zeile");
+      const kopf = el("div", "tn-vgl-spiel");
+      kopf.append(...kopfTeile);
+      const seiten = el("div", "tn-vgl-seiten");
+      je.forEach((x, stelle) => {
+        const wert = el("div", `tn-vgl-wert ist-seite-${stelle + 1}${x ? "" : " ist-leer"}${vor === stelle ? " ist-vorne" : ""}`);
+        const zahl = !x ? (summe ? "0" : "–") : prozent ? String(Math.round(x.prozent)) : `${x.platz}.`;
+        const roh = x ? `${Number(x.punkte) || 0} ${einheitWort}` : "nicht gespielt";
+        wert.style.setProperty("--tn-vgl-anteil", `${x ? Math.round(Math.max(4, Math.min(100, x.prozent))) : 0}%`);
+        wert.append(el("strong", "tn-vgl-zahl", zahl), el("span", "tn-vgl-balken"), el("small", "tn-vgl-roh", roh));
+        seiten.append(wert);
+      });
+      li.append(kopf, seiten);
+      liste.append(li);
+      return li;
+    };
+    spiele.forEach((spiel) => {
+      const bild = el("img", "tn-vgl-bild");
+      bild.alt = "";
+      bild.loading = "lazy";
+      bild.decoding = "async";
+      bild.src = mini()?.bildPfad?.(spiel, "klein") || "";
+      bild.addEventListener("error", () => bild.classList.add("ist-leer"), { once: true });
+      const teile = [bild, el("span", "tn-vgl-name", titel(spiel))];
+      if (spiel === bonus) teile.push(el("span", "tn-vgl-bonus", "Bonus"));
+      zeile(teile, paar.map((p) => p.je[spiel]), mini()?.einheit?.(spiel) || "Punkte").dataset.spiel = spiel;
+    });
+    abende.forEach((a) => {
+      zeile([el("span", "tn-detail-mp", "MP"), el("span", "tn-vgl-name", `«${a.name}»${a.gewicht > 1 ? ` · zählt ×${a.gewicht}` : ""}`)],
+        paar.map((p) => p.abende?.[a.id]), "Punkte");
+    });
+
+    // Oben: die beiden, zum Wählen, mit ihrer Wertung – und dazwischen, in
+    // wie vielen Spielen jeder vorne liegt.
+    const kopf = el("section", "tn-vgl-kopf");
+    kopf.setAttribute("aria-label", "Wer verglichen wird");
+    const seite = (p, stelle) => {
+      const box = el("div", `tn-vgl-person ist-seite-${stelle + 1}${p.platz < paar[1 - stelle].platz ? " ist-vorne" : ""}`);
+      const auswahl = el("select", "tn-vgl-auswahl");
+      auswahl.dataset.stelle = String(stelle);
+      auswahl.setAttribute("aria-label", stelle ? "Zweiter Spieler" : "Erster Spieler");
+      personen.forEach((person) => {
+        const option = el("option", "", `${person.platz}. ${person.name}${person.eigen ? " (du)" : ""}`);
+        option.value = namensSchluessel(person.name);
+        option.selected = person === p;
+        auswahl.append(option);
+      });
+      auswahl.addEventListener("change", () => {
+        const neu = paar.map((x) => namensSchluessel(x.name));
+        if (auswahl.value === neu[1 - stelle]) neu[1 - stelle] = neu[stelle];
+        neu[stelle] = auswahl.value;
+        waehle(neu, stelle);
+      });
+      const wert = el("span", "tn-person-wert");
+      wert.append(el("strong", "", p.wertText), el("small", "", wertWort));
+      box.append(avatar(p.name, "tn-vgl-kreis"), auswahl, wert);
+      return box;
+    };
+    const mitte = el("div", "tn-vgl-mitte");
+    mitte.append(el("strong", "", `${vorne[0]} : ${vorne[1]}`), el("small", "", spiele.length ? "Spiele vorne" : "Multiplayer vorne"));
+    kopf.append(seite(paar[0], 0), mitte, seite(paar[1], 1));
+    ansicht.append(kopf);
+
+    const [a, b] = paar;
+    const vorn = a.platz <= b.platz ? a : b;
+    const hinten = vorn === a ? b : a;
+    let satz = "";
+    if (a.platz === b.platz) satz = `${a.name} und ${b.name} liegen gleichauf.`;
+    else if (summe) {
+      const abstand = vorn.wert - hinten.wert;
+      satz = `${vorn.name} liegt ${abstand} ${abstand === 1 ? "Punkt" : "Punkte"} vor ${hinten.name}.`;
+    } else satz = `${vorn.name} liegt vor ${hinten.name}.`;
+    ansicht.append(el("p", "tn-vgl-abstand", satz));
+    ansicht.append(liste);
+    return ansicht;
+  }
+
+  // Wer verglichen wird: die Wahl, soweit es sie in dieser Wertung gibt.
+  // Sonst man selbst gegen den, der direkt vor einem liegt (als Erster:
+  // gegen den Zweiten) – ohne eigenen Namen der Erste gegen den Zweiten.
+  function vergleichPaar(personen, wahl) {
+    const nach = new Map(personen.map((p) => [namensSchluessel(p.name), p]));
+    const ich = personen.findIndex((p) => p.eigen);
+    const vorschlag = ich < 0 ? [personen[0], personen[1]] : [personen[ich], personen[ich === 0 ? 1 : ich - 1]];
+    const paar = [nach.get(wahl[0]) || null, nach.get(wahl[1]) || null];
+    if (paar[0] && paar[0] === paar[1]) paar[1] = null;
+    [0, 1].forEach((stelle) => {
+      if (paar[stelle]) return;
+      const andere = paar[1 - stelle];
+      paar[stelle] = [vorschlag[stelle], vorschlag[1 - stelle], ...personen].find((p) => p && p !== andere) || null;
+    });
+    return paar;
   }
 
   // ---------------------------------------------------------------------------
