@@ -4618,9 +4618,16 @@ auch nicht, bevor der Lauf geladen ist.
 **Zu jeder Bestmarke ihr Lauf, in jedem Modus.** Ob allein, im Turnier oder
 im Multiplayer: Jede Runde geht über `melde` in die Hall of Fame, und beim
 Rekord geht der Lauf gleich nach der Punktzahl hinauf – nicht erst nach der
-Liste, die danach gelesen wird. Trotzdem kann die Seite schneller weg sein
-(im Turnier sofort zurück zur Übersicht, im Multiplayer die nächste Runde,
-die App weggewischt): Dann ist die Zahl oben und der Lauf nicht. Deshalb
+Liste, die danach gelesen wird. Im Turnier und im Wochencup wartet die
+Runde auf nichts (`melde` mit `hintergrund`): Sie geht über die wartenden
+Runden hinaus (`sendeWartende`), und ist sie ein Rekord, geht ihr Lauf dort
+gleich hinterher. (Bis Dezember 2026 überliess `sendeWartende` das dem
+Nachreichen – und das läuft je Seite nur einmal, kurz nach dem Laden. Wer im
+Wochencup mit «Noch einmal» weiterspielte, stand mit seinem Rekord ohne ▶ in
+der Hall of Fame, bis irgendwann eine nächste Seite den Lauf nachreichte.)
+Trotzdem kann die Seite schneller weg sein (im Turnier sofort zurück zur
+Übersicht, im Multiplayer die nächste Runde, die App weggewischt): Dann ist
+die Zahl oben und der Lauf nicht. Deshalb
 steht er vorher auf dem Gerät (`mini.ausstehend`) und wird erst gestrichen,
 wenn er angekommen ist. Was liegen bleibt, holt die nächste Seite nach,
 sobald sie geladen ist (`nachreichen`) – dazu die besten Läufe, die
@@ -6590,7 +6597,8 @@ nach jeder Aktion alles. Seither gilt:
 | öffentliche Turniere (Startseite) | alle fünf Minuten, nur solange die Seite zu sehen ist | – |
 | Turnierseite (`turnierHoeren`) | ein Strom nur auf das, was seit dem Stand auf dem Gerät geschrieben wurde | beim ersten Mal, nach sechs Stunden, wenn das Turnier neuer ist als die gemerkte Liste |
 | Spielseite im Turnier | erst das Turnier, dann nur das Geänderte (`turnierGeaendert`) | ohne ganze Liste auf dem Gerät, wenn das Turnier neuer ist |
-| Adminbereich | nach einer Aktion nur das Geänderte (`eintraegeSeit`), Gelöschtes fällt hier gleich weg; Turniere werden nachgeführt, von den laufenden das Geänderte gelesen, Einträge beendeter Turniere beim Aufklappen | beim ersten Aufbau und mit «Neu laden» |
+| eine Runde im Wochencup (der Platz in der Woche) | das Turnier und das Geänderte der ganzen Woche – die Liste auf dem Gerät (`mini.turnier.stand`, die Startseite legt sie an) wird nachgeführt | wie die Spielseite im Turnier; danach wieder nur das Geänderte |
+| Adminbereich | beim Aufbau und nach einer Aktion nur das Geänderte: die Einträge (`eintraegeSeit`, gemerkt in `mini.admin.eintraege`), die Turniere und die Wochen des Wochencups (`turnierGeaendert`, gemerkt in `mini.admin.turniere`); Gelöschtes fällt hier gleich weg; Einträge beendeter Turniere beim Aufklappen | der erste Aufbau auf einem Gerät, «Neu laden», nach 24 Stunden (laufende Turniere), nach dem Stempel eines anderen Geräts (die Einträge), wenn ein Turnier neuer ist als gemerkt |
 
 Die Listen der Hall of Fame liegen in `localStorage` (`mini.wolke.listen`),
 mit dem Stand des Servers, bis zu dem sie stimmen: der jüngsten Uhr
@@ -6632,6 +6640,26 @@ November 2026 (Emulator, 479 Einträge in 55 Spielen):
 | Admin: eine Aktion | 585 | 13 |
 | Admin: einen Eintrag löschen | 1 490 | 31 |
 | Startseite nach dem Löschen (ganz), danach | 485, 485 | 483, 6 |
+
+Im Dezember 2026 stieg das Lesen wieder, auf 35 000 bis über 50 000 am Tag
+– an einem Morgen 10 000 in gut einer Stunde. Zwei Wege waren neu dazu
+gekommen, die die Messung noch nicht kannte: Jede Runde im Wochencup las
+alle Einträge der Woche, um den Platz darin zu zeigen (bei hundert Einträgen
+hundert Lesevorgänge je Runde – wer viel spielt, spielt hundert Runden), und
+jeder Aufruf des Adminbereichs las alle Einträge, die laufende Woche zweimal
+und jede vergangene Woche ganz. Seither (Emulator, 536 Einträge, eine Woche
+mit 45 Einträgen):
+
+| Ablauf | vorher | nachher |
+|---|---|---|
+| eine Runde im Wochencup | 51 | 5 bis 8 |
+| Adminbereich, der nächste Aufbau auf demselben Gerät | 837 | 43 |
+| Adminbereich, erster Aufbau auf einem Gerät (ganz) | 1 491 | 1 443 |
+
+Die Realtime Database (wer spielt, Zuschauen, Multiplayer) zählt hier nicht
+mit: Sie rechnet nicht nach Lesevorgängen ab, sondern nach übertragener
+Datenmenge und gleichzeitigen Verbindungen – und im Kasten «Datenbank heute»
+des Adminbereichs steht nur Firestore.
 
 ## Der Adminbereich
 

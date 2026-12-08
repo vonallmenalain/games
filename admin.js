@@ -491,25 +491,80 @@
   // die Einträge auftauchen, deren Spiel es gar nicht mehr gibt – die sieht
   // sonst niemand, und aufräumen kann man nur, was man sieht.
   //
-  // Ganz beim ersten Aufbau und mit «Neu laden». Nach einer Aktion (neuLaden)
-  // nur, was seither geschrieben wurde (cloud.js, eintraegeSeit) – und was
-  // diese Seite selbst gelöscht hat, fällt hier weg (geloeschtHier): Bis
-  // November 2026 las jede Aktion die ganze Sammlung und alle Turniere neu.
-  // Was ein anderes Gerät inzwischen gelöscht hat, zeigt «Neu laden».
-  let eintraegeStand = null;           // { nachId: Map, stand: Uhr des Servers }
+  // Ganz beim ersten Aufbau auf einem Gerät und mit «Neu laden» (siehe
+  // unten). Nach einer Aktion (neuLaden) nur, was seither geschrieben wurde
+  // (cloud.js, eintraegeSeit) – und was diese Seite selbst gelöscht hat,
+  // fällt hier weg (geloeschtHier): Bis November 2026 las jede Aktion die
+  // ganze Sammlung und alle Turniere neu. Was ein anderes Gerät inzwischen
+  // gelöscht hat, zeigt «Neu laden».
+  //
+  // Und über die Seite hinaus (Dezember 2026): Bis dahin las jeder Aufruf
+  // des Adminbereichs die ganze Sammlung, gut 600 Dokumente – wer ihn ein
+  // paarmal am Tag öffnet, um zu sehen, wer spielt, las Tausende. Jetzt
+  // merkt sich das Gerät die Einträge (EINTRAEGE_SPEICHER) mit dem Stand des
+  // Servers und liest beim nächsten Aufbau nur, was seither geschrieben
+  // wurde – wie die Startseite (cloud.js, ergebnisse). Ganz wird gelesen:
+  // mit «Neu laden», nach EINTRAEGE_VOLL_MS, und wenn ein anderes Gerät
+  // seit dem letzten Mal gelöscht oder zusammengeführt hat (der Stempel in
+  // config/miniGames, cloud.js listenStand – das eigene Löschen führt den
+  // Speicher selbst nach).
+  //
+  //   mini.admin.eintraege  { v: 1, stand, vollMs, stempel, eintraege }
+  let eintraegeStand = null;           // { nachId: Map, stand: Uhr des Servers, vollMs }
   const geloeschtHier = new Set();
+  const EINTRAEGE_SPEICHER = "mini.admin.eintraege";
+  const EINTRAEGE_VOLL_MS = 24 * 60 * 60 * 1000;
+  function eintraegeGemerkt() {
+    try {
+      const roh = JSON.parse(localStorage.getItem(EINTRAEGE_SPEICHER) || "null");
+      if (roh?.v !== 1 || !Array.isArray(roh.eintraege) || !(roh.stand > 0) || !(roh.vollMs > 0)) return null;
+      const alter = Date.now() - roh.vollMs;
+      if (alter < 0 || alter >= EINTRAEGE_VOLL_MS) return null;
+      // Gelöscht oder zusammengeführt, seit die Liste ganz gelesen wurde –
+      // von einem anderen Gerät: Das sagt nur der Stempel.
+      if ((Number(cloud()?.listenStand?.()) || 0) > (Number(roh.stempel) || 0)) return null;
+      return { nachId: new Map(roh.eintraege.filter((e) => e?.id).map((e) => [e.id, e])), stand: roh.stand, vollMs: roh.vollMs };
+    } catch { return null; }
+  }
+  function eintraegeMerken() {
+    try {
+      if (!eintraegeStand) { localStorage.removeItem(EINTRAEGE_SPEICHER); return; }
+      localStorage.setItem(EINTRAEGE_SPEICHER, JSON.stringify({
+        v: 1,
+        stand: eintraegeStand.stand,
+        vollMs: eintraegeStand.vollMs,
+        stempel: Number(cloud()?.listenStand?.()) || 0,
+        eintraege: [...eintraegeStand.nachId.values()],
+      }));
+    } catch { /* voll oder privat – dann liest der nächste Aufbau eben alles */ }
+  }
   async function alleEintraege({ voll = false } = {}) {
     const db = cloud()?.db?.();
     if (!db) throw new Error("Firestore ist nicht bereit.");
-    const geaendert = !voll && eintraegeStand && cloud()?.eintraegeSeit
-      ? await cloud().eintraegeSeit(Math.max(1, eintraegeStand.stand - 2 * MINUTE))
-      : null;
+    if (!voll && !eintraegeStand && cloud()?.eintraegeSeit && cloud()?.listenStand) {
+      // Erst das Dokument mit dem Stempel (einmal je Seite gelesen, der
+      // Aufbau braucht es ohnehin): Ohne es wüsste das Gerät nicht, ob
+      // seither anderswo gelöscht wurde.
+      await Promise.resolve(cloud().offeneSpiele?.()).catch(() => null);
+      eintraegeStand = eintraegeGemerkt();
+    }
+    let geaendert = null;
+    if (!voll && eintraegeStand && cloud()?.eintraegeSeit) {
+      try {
+        geaendert = await cloud().eintraegeSeit(Math.max(1, eintraegeStand.stand - 2 * MINUTE));
+      } catch (fehler) {
+        // Dann eben ganz, wie vorher.
+        console.warn("Nach den geänderten Einträgen liess sich nicht fragen", fehler);
+        geaendert = null;
+      }
+    }
     if (Array.isArray(geaendert?.liste)) {
       const { liste, bis } = geaendert;
       liste.forEach((e) => eintraegeStand.nachId.set(e.id, e));
       geloeschtHier.forEach((id) => eintraegeStand.nachId.delete(id));
       geloeschtHier.clear();
       eintraegeStand.stand = Math.max(eintraegeStand.stand, bis);
+      eintraegeMerken();
       return [...eintraegeStand.nachId.values()];
     }
     const schnappschuss = await db.collection("miniScores").limit(MAX_EINTRAEGE).get();
@@ -520,7 +575,8 @@
     });
     const stand = liste.reduce((m, e) => Math.max(m, Number(e.stempelMs) || 0), 0);
     geloeschtHier.clear();
-    eintraegeStand = stand > 0 ? { nachId: new Map(liste.map((e) => [e.id, e])), stand } : null;
+    eintraegeStand = stand > 0 ? { nachId: new Map(liste.map((e) => [e.id, e])), stand, vollMs: Date.now() } : null;
+    eintraegeMerken();
     return liste;
   }
 
@@ -2826,6 +2882,71 @@
   // Der Wochencup
   // ---------------------------------------------------------------------------
   /*
+   * Die Einträge eines Turniers, sparsam – für den Wochencup (jede Woche,
+   * die vorbei ist, für ihren Sieger im Plan) und die Turniere (die
+   * laufenden, für die Zahlen). Bis Dezember 2026 las jeder Aufbau des
+   * Adminbereichs sie ganz: die laufende Woche des Wochencups zweimal (hier
+   * und bei den Turnieren), dazu jede vergangene Woche – je hundert und mehr,
+   * jede Woche eine mehr. Jetzt merkt sich das Gerät sie
+   * (TURNIERE_SPEICHER) und fragt beim nächsten Mal nur, was sich seither
+   * geändert hat (cloud.js, turnierGeaendert) – wie die Turnierseite
+   * (turnier.js, nachGeaendertem). Jede Runde und jedes Umbenennen schreibt
+   * die Uhr ihres Eintrags neu; ein Löschen die des Turniers. Ganz gelesen
+   * wird deshalb, wenn das Turnier neuer ist als beim Merken – und bei einem,
+   * das noch läuft, nach TURNIER_VOLL_MS: das Sicherheitsnetz.
+   *
+   *   mini.admin.turniere   { <turnier>: { tStand, stand, vollMs, ms, eintraege } }
+   */
+  const TURNIERE_SPEICHER = "mini.admin.turniere";
+  const TURNIERE_GEMERKT = 24;
+  const TURNIER_VOLL_MS = 24 * 60 * 60 * 1000;
+  function turniereGemerkt() {
+    try {
+      const roh = JSON.parse(localStorage.getItem(TURNIERE_SPEICHER) || "{}");
+      return roh && typeof roh === "object" && !Array.isArray(roh) ? roh : {};
+    } catch { return {}; }
+  }
+  function turnierMerken(t, eintraege, { stand = 0, vollMs = Date.now() } = {}) {
+    const alle = turniereGemerkt();
+    alle[t.id] = {
+      tStand: Number(t.updatedAtMs) || 0,
+      stand: Math.max(Number(stand) || 0, eintraege.reduce((m, e) => Math.max(m, Number(e.stempelMs) || 0), 0)),
+      vollMs,
+      ms: Date.now(),
+      eintraege,
+    };
+    // Die zuletzt gebrauchten – mehr zeigt der Adminbereich kaum je.
+    Object.keys(alle)
+      .sort((x, y) => (Number(alle[y]?.ms) || 0) - (Number(alle[x]?.ms) || 0))
+      .slice(TURNIERE_GEMERKT)
+      .forEach((id) => { delete alle[id]; });
+    try { localStorage.setItem(TURNIERE_SPEICHER, JSON.stringify(alle)); } catch { /* voll: dann nächstes Mal ganz */ }
+  }
+  async function turnierEintraegeSparsam(t) {
+    const c = cloud();
+    const g = c?.turnierGeaendert ? turniereGemerkt()[t.id] : null;
+    const laeuft = (tn()?.lage?.(t) || "laeuft") !== "beendet";
+    const alter = Date.now() - (Number(g?.vollMs) || 0);
+    const gilt = g && Array.isArray(g.eintraege) && g.stand > 0
+      && g.tStand === (Number(t.updatedAtMs) || 0)
+      && !(laeuft && (alter < 0 || alter >= TURNIER_VOLL_MS));
+    if (gilt) {
+      try {
+        const { liste, bis } = await c.turnierGeaendert(t.id, Math.max(1, g.stand - 2 * MINUTE));
+        const nachId = new Map(g.eintraege.map((e) => [e.id || `${e.game}_${e.spieler}`, e]));
+        liste.forEach((e) => nachId.set(e.id || `${e.game}_${e.spieler}`, e));
+        const eintraege = [...nachId.values()];
+        turnierMerken(t, eintraege, { stand: Math.max(g.stand, Number(bis) || 0), vollMs: g.vollMs });
+        return eintraege;
+      } catch (fehler) {
+        console.warn("Nach dem Geänderten im Turnier liess sich nicht fragen", fehler);
+      }
+    }
+    const eintraege = await c.turnierErgebnisse(t.id);
+    if (Array.isArray(eintraege)) turnierMerken(t, eintraege);
+    return eintraege;
+  }
+  /*
    * Jede Woche ein Turnier (turnier.js, wocheVon): Montag 0:00 bis Sonntag
    * 23:59, Schweizer Zeit, gewertet mit Wochenpunkten, unbegrenzt viele
    * Versuche, für alle dieselben Aufgaben. Es trägt die Kennung seiner Woche
@@ -2966,7 +3087,7 @@
         const [gelesen, vorgabe] = await Promise.all([
           Promise.all(plan.map(async (p) => {
             const t = await cloud().turnier(p.w.id);
-            const eintraege = t && p.k <= 0 ? await cloud().turnierErgebnisse(p.w.id) : [];
+            const eintraege = t && p.k <= 0 ? await turnierEintraegeSparsam(t) : [];
             return { ...p, t, eintraege };
           })),
           cloud().wochencupVorgaben(),
@@ -3389,7 +3510,7 @@
     // Die Einträge und Multiplayer eines Turniers lesen, in den Speicher.
     function standLaden(t) {
       return Promise.all([
-        cloud().turnierErgebnisse(t.id),
+        turnierEintraegeSparsam(t),
         Promise.resolve(cloud().turnierLive?.(t.id)).catch(() => []),
       ]).then(([eintraege, abende]) => {
         turnierSpeicher?.staende.set(t.id, { eintraege, abende: abende || [], stand: eintraege.reduce((m, e) => Math.max(m, Number(e.stempelMs) || 0), 0) });

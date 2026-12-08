@@ -12100,8 +12100,11 @@ try {
       const soll = await seite.evaluate((u) => { const E = window.LernappEisstock; return E.zugZu(E.zugVon(0, E.kraftAus(u))).kraft; }, lang / ort.zug);
       const gefahren = ort.quer ? danach.ort[0] - vorher[0] : vorher[1] - danach.ort[1];
       // (Ganz genau muss die Kraft nicht stimmen: Wo die Maus zwischen zwei
-      // Schritten zögert, zählt der Feinzug nur einen Teil.)
-      pruefe(ort.quer === (was === "quer") && gespannt && Math.abs(gespannt.winkel) < 0.0001 && Math.abs(gespannt.kraft - soll) < 0.01 && gespannt.kraft <= soll && danach.phase === "zeigen" && danach.schub?.kraft === gespannt.kraft
+      // Schritten zögert, zählt der Feinzug nur einen Teil – jeder Schritt
+      // ist nur 5 Bildpunkte lang. Bis Dezember 2026 verlangte die Prüfung
+      // ein Hundertstel und schlug so jedes dritte, vierte Mal an. Ein Zug
+      // ganz im Feinzug läge bei einem Drittel der Kraft.)
+      pruefe(ort.quer === (was === "quer") && gespannt && Math.abs(gespannt.winkel) < 0.0001 && gespannt.kraft > soll - 0.04 && gespannt.kraft <= soll + 0.0001 && danach.phase === "zeigen" && danach.schub?.kraft === gespannt.kraft
         && gefahren > 60 && danach.eintrag && danach.eintrag.meter !== null,
         `Eisstock (${was}): Der Stock lässt sich nicht mit dem Zeiger spannen und schieben: ${JSON.stringify({ ort, gespannt, danach, soll, gefahren })}`);
       await kontext.close();
@@ -18227,6 +18230,22 @@ try {
     }, BAHN);
     pruefe(/"punkte":900/.test(runde.vorher), `Der Lauf stand nicht auf dem Gerät, bevor er hinaufging: ${runde.vorher || "nichts"}`);
     pruefe(runde.geist === 900 && !runde.nachher, `Nach der Runde: Lauf oben ${runde.geist}, auf dem Gerät noch ${runde.nachher}`);
+
+    // Eine Runde im Turnier oder im Wochencup (melde mit hintergrund) geht
+    // über die wartenden Runden hinaus – und das Nachreichen ist auf dieser
+    // Seite längst gelaufen. Ihr Lauf muss trotzdem gleich hinauf, nicht
+    // erst mit der nächsten Seite (Dezember 2026: Arbis Rekord ohne ▶).
+    await seite.waitForTimeout(3200);
+    const turnierRunde = await seite.evaluate(async (bahn) => {
+      await window.LernappMini.melde("hillGlide", 950, { level: "t1", bahn }, { hintergrund: true });
+      const bis = Date.now() + 5000;
+      const id = () => `hillGlide_${localStorage.getItem("mini.id")}`;
+      while (Date.now() < bis && window.__miniGeister.get(id())?.punkte !== 950) await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 200));
+      return { geist: window.__miniGeister.get(id())?.punkte, nachher: localStorage.getItem("mini.ausstehend") };
+    }, BAHN);
+    pruefe(turnierRunde.geist === 950 && !turnierRunde.nachher,
+      `Nach einer Runde im Hintergrund (Turnier, Wochencup): Lauf oben ${turnierRunde.geist}, auf dem Gerät noch ${turnierRunde.nachher}`);
     await kontext.close();
   }
 } finally {
