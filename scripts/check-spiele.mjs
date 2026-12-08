@@ -1958,7 +1958,7 @@ try {
     await seite.waitForFunction(() => document.querySelector(".ar-fenster.ist-gesamt .tn-sieger") && document.querySelectorAll(".ar-fenster .tn-woche-knopf").length >= 2, null, { timeout: 6000 }).catch(() => {});
     const endstand = await imFenster();
     pruefe(endstand.titel === "Endstand" && endstand.ueber === `Wochencup KW ${v.kw}` && endstand.erster === "Leo" && /200/.test(endstand.wert)
-      && JSON.stringify(endstand.reiter) === JSON.stringify(["Gesamtwertung", "Spiele"]),
+      && JSON.stringify(endstand.reiter) === JSON.stringify(["Gesamtwertung", "Spiele", "Vergleich"]),
       `${wo}: Ein Tipp auf den Sieger zeigt nicht den Endstand der Vorwoche: ${JSON.stringify(endstand)}`);
     pruefe(JSON.stringify(endstand.wochen) === JSON.stringify([w.id, `${v.id}*`]) && JSON.stringify(endstand.gemerkt) === JSON.stringify({ ids: [v.id], bis: v.id }),
       `${wo}: Über dem Endstand steht nicht die Leiste der Wochen (diese, die davor – gewählt): ${JSON.stringify(endstand)}`);
@@ -1986,6 +1986,69 @@ try {
       .map((z) => z.querySelector("a.tn-play")?.getAttribute("href") || (z.querySelector(".tn-play-leer") ? "leer" : "-")));
     pruefe(samPlay.length === 6 && samPlay.slice(0, 5).every((h) => h.endsWith(`?turnier=${w.id}`)) && samPlay[0] === `/turmbau?turnier=${w.id}` && samPlay[5] === "leer",
       `${wo}: In den Einzelheiten führt Play nicht ins Turnier (das Bonusspiel ohne): ${JSON.stringify(samPlay)}`);
+    // Der dritte Reiter, «Vergleich»: zwei Spieler nebeneinander – zuerst
+    // man selbst (Sam, 197) gegen den, der direkt davor liegt (Leo, 292).
+    // Je Spiel gross die Wochenpunkte, klein die Punkte im Spiel selbst; wer
+    // vorne liegt, ist markiert (*). Sam: Turmbau 97 (84), Slalom 100 (452);
+    // Leo: Turmbau 92 (80), Jongleur 100 (61), Eisstock 100 (90).
+    const vergleich = () => seite.evaluate(() => {
+      const fenster = document.querySelector(".ar-fenster.ist-gesamt");
+      const rollt = fenster?.querySelector(".ar-fenster-inhalt");
+      return {
+        reiter: [...fenster.querySelectorAll(".tn-reiter-knopf")].map((k) => `${k.textContent}${k.classList.contains("ist-an") ? "*" : ""}`),
+        reiterGanz: [...fenster.querySelectorAll(".tn-reiter-knopf")].every((k) => k.scrollWidth <= k.clientWidth + 1),
+        wahl: [...fenster.querySelectorAll(".tn-vgl-auswahl")].map((a) => a.options[a.selectedIndex]?.textContent || ""),
+        werte: [...fenster.querySelectorAll(".tn-vgl-person .tn-person-wert strong")].map((x) => x.textContent),
+        mitte: fenster.querySelector(".tn-vgl-mitte strong")?.textContent || "",
+        abstand: fenster.querySelector(".tn-vgl-abstand")?.textContent || "",
+        zeilen: [...fenster.querySelectorAll(".tn-vgl-zeile")].map((z) => [z.dataset.spiel, ...[...z.querySelectorAll(".tn-vgl-wert")].map((x) => {
+          const roh = x.querySelector(".tn-vgl-roh").textContent;
+          return `${x.querySelector(".tn-vgl-zahl").textContent} (${/^\d/.test(roh) ? roh.split(" ")[0] : "-"})${x.classList.contains("ist-vorne") ? "*" : ""}`;
+        })].join(" ")),
+        einheit: fenster.querySelector('.tn-vgl-zeile[data-spiel="towerStack"] .tn-vgl-roh')?.textContent || "",
+        bonus: [...fenster.querySelectorAll(".tn-vgl-zeile")].filter((z) => z.querySelector(".tn-vgl-bonus")).map((z) => z.dataset.spiel),
+        fokus: document.activeElement?.classList.contains("tn-vgl-auswahl") ? document.activeElement.dataset.stelle : "",
+        ueber: rollt ? rollt.scrollWidth - rollt.clientWidth : -1,
+      };
+    });
+    await seite.click('.ar-fenster .tn-reiter-knopf[data-reiter="vergleich"]');
+    await seite.waitForSelector(".ar-fenster .tn-vergleich", { timeout: 3000 }).catch(() => {});
+    const vgl = await vergleich();
+    pruefe(JSON.stringify(vgl.reiter) === JSON.stringify(["Gesamtwertung", "Spiele", "Vergleich*"]) && vgl.reiterGanz,
+      `${wo}: Oben stehen nicht die drei Reiter, «Vergleich» gewählt und jeder ganz: ${JSON.stringify(vgl)}`);
+    pruefe(JSON.stringify(vgl.wahl) === JSON.stringify(["3. Sam (du)", "2. Leo"]) && JSON.stringify(vgl.werte) === JSON.stringify(["197", "292"])
+      && vgl.mitte === "2 : 2" && vgl.abstand === "Leo liegt 95 Punkte vor Sam.",
+      `${wo}: Der Vergleich stellt nicht Sam (du) und Leo, der direkt davor liegt, gegenüber: ${JSON.stringify(vgl)}`);
+    pruefe(JSON.stringify(vgl.zeilen) === JSON.stringify([
+      "towerStack 97 (84)* 92 (80)", "skiSlalom 100 (452)* 0 (-)", "juggler 0 (-) 100 (61)*",
+      "iceStock 0 (-) 100 (90)*", "speedClimb 0 (-) 0 (-)", "craneHarbor 0 (-) 0 (-)",
+    ]) && JSON.stringify(vgl.bonus) === JSON.stringify(["craneHarbor"]) && vgl.einheit === await seite.evaluate(() => `84 ${window.LernappMini.einheit("towerStack")}`),
+      `${wo}: Je Spiel stehen nicht die Wochenpunkte und die Punkte im Spiel nebeneinander: ${JSON.stringify(vgl)}`);
+    pruefe(vgl.ueber <= 0, `${wo}: Der Vergleich ist ${vgl.ueber} px zu breit für das Fenster.`);
+    const vglOhneRegel = await klassenOhneRegel(seite);
+    pruefe(vglOhneRegel.length === 0, `${wo}: Vergleich – Klassen ohne Regel: ${vglOhneRegel.join(", ")}`);
+    // Links Mia wählen: Mia gegen Leo. Rechts Mia wählen, wo sie schon links
+    // steht: Die beiden tauschen die Seite.
+    await seite.selectOption('.ar-fenster .tn-vgl-auswahl[data-stelle="0"]', "mia");
+    const miaLeo = await vergleich();
+    pruefe(JSON.stringify(miaLeo.wahl) === JSON.stringify(["1. Mia", "2. Leo"]) && miaLeo.mitte === "3 : 2" && miaLeo.abstand === "Mia liegt 71 Punkte vor Leo."
+      && miaLeo.zeilen[2] === "juggler 72 (44) 100 (61)*" && miaLeo.fokus === "0",
+      `${wo}: Links einen anderen Spieler zu wählen, vergleicht nicht Mia mit Leo: ${JSON.stringify(miaLeo)}`);
+    await seite.selectOption('.ar-fenster .tn-vgl-auswahl[data-stelle="1"]', "mia");
+    const getauscht = await vergleich();
+    pruefe(JSON.stringify(getauscht.wahl) === JSON.stringify(["2. Leo", "1. Mia"]) && getauscht.mitte === "2 : 3" && getauscht.fokus === "1",
+      `${wo}: Wer schon auf der anderen Seite steht, tauscht beim Wählen nicht die Seite: ${JSON.stringify(getauscht)}`);
+    // In der Woche davor: derselbe Vergleich (Leo 200, Mia 83).
+    await seite.click(`.ar-fenster .tn-woche-knopf[data-woche="${v.id}"]`);
+    await seite.waitForFunction(() => document.querySelector(".ar-fenster .tn-vgl-zeile")?.dataset.spiel === "fishPond", null, { timeout: 4000 }).catch(() => {});
+    const vorher = await vergleich();
+    pruefe(JSON.stringify(vorher.reiter) === JSON.stringify(["Gesamtwertung", "Spiele", "Vergleich*"]) && JSON.stringify(vorher.wahl) === JSON.stringify(["1. Leo", "2. Mia"])
+      && JSON.stringify(vorher.zeilen) === JSON.stringify(["fishPond 100 (30)* 83 (25)", "leafFlow 100 (50)* 0 (-)"]) && vorher.mitte === "2 : 0"
+      && vorher.abstand === "Leo liegt 117 Punkte vor Mia.",
+      `${wo}: In der Woche davor bleibt der Vergleich von Leo und Mia nicht stehen: ${JSON.stringify(vorher)}`);
+    await seite.click(`.ar-fenster .tn-woche-knopf[data-woche="${w.id}"]`);
+    await seite.waitForFunction(() => document.querySelector(".ar-fenster .tn-vgl-zeile")?.dataset.spiel === "towerStack", null, { timeout: 4000 }).catch(() => {});
+    await seite.click('.ar-fenster .tn-reiter-knopf[data-reiter="gesamt"]');
     await seite.click(`.ar-fenster .tn-woche-knopf[data-woche="${v.id}"]`);
     await seite.waitForFunction(() => document.querySelector(".ar-fenster .tn-sieger .ist-platz-1 .tn-person-name")?.textContent === "Leo", null, { timeout: 4000 }).catch(() => {});
     const zurueck = await imFenster();
@@ -3028,14 +3091,15 @@ try {
       zu: document.querySelectorAll("dialog.ist-gesamt .tn-detail, dialog.ist-gesamt .tn-raenge .tn-wie").length,
       spieleSchonDa: document.querySelectorAll("dialog.ist-gesamt .tn-spiel").length,
       reiter: [...document.querySelectorAll("dialog.ist-gesamt .tn-reiter-knopf")].map((k) => `${k.textContent}${k.classList.contains("ist-an") ? "*" : ""}`),
+      reiterGanz: [...document.querySelectorAll("dialog.ist-gesamt .tn-reiter-knopf")].every((k) => k.scrollWidth <= k.clientWidth + 1),
       beschreibung: document.querySelector("dialog.ist-gesamt .tn-beschreibung")?.textContent,
     }));
     pruefe(gesamt.erster === "Grosi" && gesamt.ersterWert === "1" && gesamt.zweiterWert === "1,5",
       `${lage}: Die Gesamtwertung rechnet falsch – vorne steht ${gesamt.erster} mit ${gesamt.ersterWert} (dahinter ${gesamt.zweiterWert}) statt Grosi mit 1 und Leo mit 1,5.`);
     pruefe(gesamt.zeilen === 3, `${lage}: In der Gesamtwertung stehen ${gesamt.zeilen} Spieler statt drei.`);
     pruefe(gesamt.zu === 0, `${lage}: In der Gesamtwertung steht schon vor dem ersten Tipp, woraus sich ein Rang zusammensetzt.`);
-    pruefe(JSON.stringify(gesamt.reiter) === JSON.stringify(["Gesamtwertung*", "Spiele"]) && gesamt.spieleSchonDa === 0,
-      `${lage}: Oben im Fenster stehen nicht die Reiter «Gesamtwertung» (gewählt) und «Spiele»: ${JSON.stringify(gesamt)}`);
+    pruefe(JSON.stringify(gesamt.reiter) === JSON.stringify(["Gesamtwertung*", "Spiele", "Vergleich"]) && gesamt.reiterGanz && gesamt.spieleSchonDa === 0,
+      `${lage}: Oben im Fenster stehen nicht die Reiter «Gesamtwertung» (gewählt), «Spiele» und «Vergleich», jeder ganz: ${JSON.stringify(gesamt)}`);
     // Ein Tipp auf den Zweiten klappt auf, woraus sich sein Schnitt
     // zusammensetzt – ein zweiter klappt es wieder zu.
     await seite.click("dialog.ist-gesamt .tn-sieger .ist-stelle-2");
@@ -3092,6 +3156,24 @@ try {
       `${lage}: Unter «Spiele» stehen die Spiele nicht mit ihren Ranglisten: ${JSON.stringify(spieleReiter)}`);
     const ohneReiter = await klassenOhneRegel(seite);
     pruefe(ohneReiter.length === 0, `${lage}: Reiter «Spiele» – Klassen ohne Regel: ${ohneReiter.join(", ")}`);
+    // «Vergleich» in einem Turnier nach Plätzen: gross der Platz im Spiel,
+    // klein die Punkte darin. Ohne eigenen Namen der Erste gegen den Zweiten.
+    await seite.click('dialog.ist-gesamt .tn-reiter-knopf[data-reiter="vergleich"]');
+    const vglPlatz = await seite.evaluate(() => ({
+      wahl: [...document.querySelectorAll("dialog.ist-gesamt .tn-vgl-auswahl")].map((a) => a.value),
+      werte: [...document.querySelectorAll("dialog.ist-gesamt .tn-vgl-person .tn-person-wert")].map((x) => x.textContent),
+      zeilen: [...document.querySelectorAll("dialog.ist-gesamt .tn-vgl-zeile")].map((z) => [...z.querySelectorAll(".tn-vgl-wert")]
+        .map((x) => `${x.querySelector(".tn-vgl-zahl").textContent} ${x.querySelector(".tn-vgl-roh").textContent.split(" ")[0]}${x.classList.contains("ist-vorne") ? "*" : ""}`).join(" | ")),
+      mitte: document.querySelector("dialog.ist-gesamt .tn-vgl-mitte strong")?.textContent || "",
+      abstand: document.querySelector("dialog.ist-gesamt .tn-vgl-abstand")?.textContent || "",
+      ueber: (() => { const r = document.querySelector("dialog.ist-gesamt .ar-fenster-inhalt"); return r ? r.scrollWidth - r.clientWidth : -1; })(),
+    }));
+    pruefe(JSON.stringify(vglPlatz.wahl) === JSON.stringify(["grosi", "leo"]) && JSON.stringify(vglPlatz.werte) === JSON.stringify(["1Ø Platz", "1,5Ø Platz"])
+      && JSON.stringify(vglPlatz.zeilen) === JSON.stringify(["1. 30* | 2. 25", "– nicht | 1. 12*", "– nicht | – nicht"])
+      && vglPlatz.mitte === "1 : 1" && vglPlatz.abstand === "Grosi liegt vor Leo." && vglPlatz.ueber <= 0,
+      `${lage}: Der Vergleich nach Plätzen stellt nicht Grosi und Leo gegenüber: ${JSON.stringify(vglPlatz)}`);
+    const ohneVergleich = await klassenOhneRegel(seite);
+    pruefe(ohneVergleich.length === 0, `${lage}: Reiter «Vergleich» – Klassen ohne Regel: ${ohneVergleich.join(", ")}`);
     await seite.click('dialog.ist-gesamt .tn-reiter-knopf[data-reiter="gesamt"]');
     pruefe(gesamt.beschreibung === "Wer gewinnt, wählt das Znacht.", `${lage}: Die Beschreibung fehlt.`);
     const ohneFenster = await klassenOhneRegel(seite);

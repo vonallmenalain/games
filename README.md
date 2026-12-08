@@ -4487,7 +4487,7 @@ Text wie möglich:
   sie mehr als jede einzelne Liste: der Pokal und die ersten drei, daneben
   der eigene Platz, wer weiter hinten steht («Du 5.»). Schmal steht sie unter
   dem Namen, breit (und auf dem Handy quer) daneben. Ein Tipp öffnet sie im
-  Fenster, mit zwei Reitern oben (`turnier.js`, `gesamtZeigen`):
+  Fenster, mit drei Reitern oben (`turnier.js`, `gesamtZeigen`):
   «Gesamtwertung» zeigt die Beschreibung des Turniers, ein Podest – Platz 1
   in der Mitte und am höchsten, mit Krone, links der Zweite, rechts der
   Dritte – und darunter alle weiteren Ränge, je nur Name und Schnitt
@@ -4498,7 +4498,20 @@ Text wie möglich:
   dessen Rangliste gleich unter den Reitern, kurz golden umrandet
   (`zeigeSpiel`). «Spiele» zeigt jedes Spiel mit seiner ganzen Rangliste,
   mit dem ▶ zum Anschauen, dazu die Multiplayer, die schon gezählt haben
-  (`spieleAnsicht`). Verdeckt steht dort nur, wie viele dabei sind.
+  (`spieleAnsicht`). «Vergleich» (ab zwei Spielern) stellt zwei Spieler
+  nebeneinander (`vergleichAnsicht`): oben je der Name zum Wählen, die
+  Wertung und dazwischen, in wie vielen Spielen jeder vor dem anderen liegt
+  («2 : 2»), darunter ein Satz («Leo liegt 95 Punkte vor Sam.»). Je Spiel
+  stehen gross die Wochenpunkte (0–100; in einem Turnier nach Plätzen der
+  Platz), klein darunter die Punkte im Spiel selbst («5540 Punkte», «84
+  Blöcke»), dazu ein Balken je Seite (Anteil am Besten, links blau, rechts
+  orange) – wer vorne liegt, in Gold; das Bonusspiel ist markiert.
+  Vorgeschlagen ist man selbst gegen den, der direkt vor einem liegt (als
+  Erster: gegen den Zweiten), ohne eigenen Namen der Erste gegen den
+  Zweiten. Wählt man auf einer Seite, wer schon auf der anderen steht,
+  tauschen die beiden. Die Wahl bleibt beim Wechsel der Woche stehen; wer
+  in einer Woche fehlt, für den steht dort der Vorschlag. Verdeckt steht
+  unter den Reitern nur, wie viele dabei sind – und es gibt sie nicht.
   Daneben, in den Einzelheiten je Zeile und unter «Spiele» oben in jeder
   Karte, steht ein kleiner **Play-Knopf** – rund und weiss, das Dreieck in
   der Farbe des Spiels, wie das grosse Play der Bühne und anders als der
