@@ -9223,6 +9223,55 @@ body.ar {
 .tn-detail-zeile.ist-leer { color: var(--ar-leise); }
 .tn-detail-zeile.ist-leer .tn-detail-bild { opacity: 0.35; filter: grayscale(1); }
 .tn-detail-zeile.ist-leer .tn-detail-platz { background: transparent; color: var(--ar-leise); font-weight: 700; }
+/* Ein Spiel in den Einzelheiten lässt sich antippen: Es führt zu seiner
+   Rangliste (der Reiter «Spiele»). Der Pfeil hinter dem Namen sagt es. */
+.tn-detail-zu {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.tn-detail-zu .tn-detail-spiel { flex: 0 1 auto; }
+.tn-detail-zu .tn-detail-platz { margin-left: auto; }
+.tn-detail-pfeil { flex: 0 0 auto; margin-left: -6px; color: var(--ar-leise); }
+.tn-detail-pfeil .gk-icon { display: block; width: 16px; height: 16px; transform: rotate(-90deg); }
+.tn-detail-zu:hover,
+.tn-detail-zu:focus-visible { background: rgba(255, 255, 255, 0.07); outline: none; }
+.tn-detail-zu:focus-visible { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45); }
+.tn-detail-zu:hover .tn-detail-pfeil,
+.tn-detail-zu:focus-visible .tn-detail-pfeil { color: #fff; }
+/* Play im Fenster der Gesamtwertung: rund und weiss, das Dreieck in der
+   Farbe des Spiels – das grosse Play der Bühne im Kleinen, und anders als
+   der graue ▶ der Ranglisten, der nur einen Lauf zeigt. */
+.tn-play {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--tn-play-farbe, var(--mini-farbe-dunkel, #b9741a));
+  text-decoration: none;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.tn-play .gk-icon { width: 14px; height: 14px; margin-left: 2px; }
+.tn-play:hover,
+.tn-play:focus-visible { transform: scale(1.08); outline: none; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(255, 255, 255, 0.28); }
+.tn-play:active { transform: scale(0.95); }
+.tn-play-leer { flex: 0 0 auto; width: 30px; }
 .tn-detail-rechnung { margin: 0; color: #f4f2f8; font-size: 0.82rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .tn-detail .tn-wie { margin: 0; }
 /* Zuschauen: live, und danach jede weitere Runde. */
@@ -9313,6 +9362,22 @@ body.ar {
 .ar-gesamt .tn-spiele + .tn-abende { margin-top: 12px; }
 .tn-spiel { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 16px; background: rgba(255, 255, 255, 0.035); }
 .tn-spiel-kopf { display: flex; align-items: center; gap: 12px; min-width: 0; }
+/* Play oben in der Karte: rechts, die Mitte über den ▶ der Zeilen darunter
+   (30 px breit, 8 px vom Rand). */
+.tn-spiel-kopf .tn-play { width: 36px; height: 36px; margin: 0 5px 0 auto; }
+.tn-spiel-kopf .tn-play .gk-icon { width: 17px; height: 17px; }
+/* Aus den Einzelheiten eines Rangs hierher gekommen: Das Spiel leuchtet
+   kurz auf (nur Farbe, keine Bewegung). */
+.tn-spiel:focus { outline: none; }
+.tn-spiel.ist-gezeigt { animation: tn-gezeigt 1.8s ease-out; }
+@keyframes tn-gezeigt {
+  0%, 35% { background: rgba(255, 212, 94, 0.12); box-shadow: 0 0 0 2px var(--ar-gold); }
+  100% { background: rgba(255, 255, 255, 0.035); box-shadow: 0 0 0 2px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tn-play,
+  .tn-detail-zu { transition: none; }
+}
 .tn-spiel-bild { flex: 0 0 auto; width: 64px; height: 36px; border-radius: 8px; object-fit: cover; background: rgba(255, 255, 255, 0.06); }
 .tn-spiel-bild.ist-leer { visibility: hidden; }
 .tn-spiel-texte { min-width: 0; display: flex; flex-direction: column; gap: 2px; }

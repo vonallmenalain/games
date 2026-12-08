@@ -4493,10 +4493,20 @@ Text wie möglich:
   Dritte – und darunter alle weiteren Ränge, je nur Name und Schnitt
   (`gesamtAnsicht`). Ein Tipp auf einen Rang klappt auf, woraus sich sein
   Schnitt zusammensetzt: der Platz in jedem Spiel, die Rechnung
-  («Ø Platz 2,33: (2 + 3 + 2) ÷ 3») und wie gezählt wird. «Spiele» zeigt
-  jedes Spiel mit seiner ganzen Rangliste, mit dem ▶ zum Anschauen, dazu die
-  Multiplayer, die schon gezählt haben (`spieleAnsicht`). Verdeckt steht
-  dort nur, wie viele dabei sind.
+  («Ø Platz 2,33: (2 + 3 + 2) ÷ 3») und wie gezählt wird. Ein Tipp auf ein
+  Spiel darin (der Pfeil hinter dem Namen) wechselt zu «Spiele» und zeigt
+  dessen Rangliste gleich unter den Reitern, kurz golden umrandet
+  (`zeigeSpiel`). «Spiele» zeigt jedes Spiel mit seiner ganzen Rangliste,
+  mit dem ▶ zum Anschauen, dazu die Multiplayer, die schon gezählt haben
+  (`spieleAnsicht`). Verdeckt steht dort nur, wie viele dabei sind.
+  Daneben, in den Einzelheiten je Zeile und unter «Spiele» oben in jeder
+  Karte, steht ein kleiner **Play-Knopf** – rund und weiss, das Dreieck in
+  der Farbe des Spiels, wie das grosse Play der Bühne und anders als der
+  graue ▶ der Ranglisten. Er führt dorthin, wohin Play auf der Bühne führt
+  (`wegFuer`: ins Spiel im Turnier); wo es dort ein Schloss gibt
+  (Bonusspiel noch zu, alle Versuche gespielt, vorne liegen), fehlt er. In
+  einer Woche davor startet ein Spiel, das die laufende Woche nicht hat,
+  frei (`spielWeg`).
 - **Wer gerade spielt**, steht neben der Gesamtwertung als ein Knopf
   **«● 3 live»** – er steht, solange jemand spielt, und ändert nur seine
   Zahl. Ein Tipp öffnet die Liste: je eine Karte «Joshua spielt Turmbau»,
