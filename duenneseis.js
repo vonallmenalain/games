@@ -2260,7 +2260,7 @@
     hudVoll = true;
   }
 
-  // Flüssig geht vor scharf (wie im Heckenläufer).
+  // Flüssig geht vor scharf (wie im Heckenläufer bis Dezember 2026).
   function gueteTakt(sekunden) {
     if (view.fest || !bild.ok) return;
     if (sekunden > 0.027) view.langsam += sekunden;

@@ -1,5 +1,5 @@
 // Heckenläufer: Der Gärtnerjunge rennt durch das Heckenlabyrinth und tut
-// jedes Mal, was als Nächstes dran ist – mitten im Fenster: abbiegen, über
+// jedes Mal, was als Nächstes dran ist – mitten im Fenster: ab der Laterne abbiegen, über
 // die niedrige Hecke springen, unter dem Rosenbogen durchrutschen.
 export default {
   bereit: () => Boolean(window.LernappHeckenlaeufer?.welt?.st?.length && window.LernappHeckenlaeufer.view.cssW > 0),
@@ -18,7 +18,7 @@ export default {
       for (const e of K.naechstes()) {
         const id = `${e.art}${e.s.toFixed(2)}`;
         if (getan.has(id)) continue;
-        if (st.lf.s >= (e.art === "ecke" ? e.s - 5 : e.von + (e.bis - e.von) * 0.5)) { getan.add(id); K.wisch(e.wisch); }
+        if (st.lf.s >= (e.art === "ecke" ? e.s - K.FENSTER * 0.55 : e.von + (e.bis - e.von) * 0.5)) { getan.add(id); K.wisch(e.wisch); }
       }
     };
     // Die ersten Gänge haben nur Ecken. Vorgespult wird bis kurz vor die
@@ -35,16 +35,18 @@ export default {
   vorlauf: 300,
   dauer: 10000,
   bild: 300,
-  // Er ist mitten im Sprung über die niedrige Hecke, das Schloss voraus: So
+  // Er ist mitten im Sprung über der niedrigen Hecke, das Schloss voraus: So
   // sieht man, worum es geht, und wo man ist. Findet sich das nicht bald,
-  // genügt irgendein Sprung.
+  // genügt irgendein Sprung. Dann bleibt die Zeit stehen – sonst ist er bis
+  // zum Bild schon wieder gelandet.
   bildWenn: () => {
     const K = window.LernappHeckenlaeufer;
     const st = K.state;
     const lf = st.lf;
     if (st.phase !== "spiel" || st.schritt !== "lauf" || !lf.luft || st.hinweis) return false;
     window.__hkSeit = window.__hkSeit || performance.now();
-    if ((performance.now() - window.__hkSeit) / 1000 > 12) return true;
-    return Math.abs(lf.s - window.__hkZiel) < 1.5 && lf.y > 0.9 && lf.vy > 0;
+    const schoen = (performance.now() - window.__hkSeit) / 1000 > 12 ? lf.y > 0.8 : Math.abs(lf.s - window.__hkZiel) < 1 && lf.y > 0.9;
+    if (schoen) window.requestAnimationFrame = () => 0;
+    return schoen;
   },
 };

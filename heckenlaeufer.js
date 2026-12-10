@@ -2,9 +2,9 @@
  * heckenlaeufer.js – Heckenläufer.
  * ---------------------------------------------------------------------------
  * Abenddämmerung im Schlossgarten. Ein Gärtnerjunge mit Strohhut rennt durch
- * das Heckenlabyrinth – von selbst, und immer schneller. Gesehen wird er von
- * hinten, die Kamera läuft dicht hinter ihm mit und dreht an jeder Ecke um
- * neunzig Grad mit.
+ * das Heckenlabyrinth – von selbst, schnell, und immer schneller. Gesehen
+ * wird er von hinten, die Kamera läuft dicht hinter ihm mit und dreht an
+ * jeder Ecke um neunzig Grad mit.
  *
  * Vier Wische, mehr nicht:
  *
@@ -16,32 +16,45 @@
  * abbiegt, an der niedrigen Hecke hängen bleibt, mit dem Kopf an den Bogen
  * stösst oder ins Becken tritt, ist draussen. Gezählt werden die Meter.
  *
- * Fair soll es sein: Ein Wisch gilt schon in der Bewegung, nicht erst beim
- * Loslassen (wischBewegt). Abbiegen lässt sich früh ansagen – das Fenster vor
- * der Ecke ist gut eine Sekunde lang (fensterBei), ein Wisch kurz davor wird
- * vorgemerkt (VORMERK), und der letzte Wisch gilt. Ein seitlicher Wisch ohne
- * Ecke in Reichweite verfällt folgenlos. Wer knapp zu spät wischt, biegt noch
- * ab (SPAET). Abbiegen geht auch in der Luft und im Rutschen; wer in der Luft
- * nach unten wischt, landet sofort und rutscht.
+ * Es kommt auf den Augenblick an (zweite Fassung, Dezember 2026). Abbiegen
+ * gilt erst ab der Laterne der Ecke (FENSTER, gut vier Meter vor ihrer
+ * Mitte); ein Wisch knapp davor wird kurz vorgemerkt (VORMERK), und hinter
+ * der Eckenmitte bleibt ein halber Meter (SPAET). Ein seitlicher Wisch ohne
+ * Ecke in Reichweite verfällt folgenlos, vor der Ecke gilt der letzte.
+ * Springen und Rutschen sind kurz (T_SPRUNG, T_RUTSCH): Wer zu früh springt,
+ * landet auf der Hecke oder im Becken; wer zu früh rutscht, steht unter dem
+ * Bogen schon wieder auf. Wie lange das Fenster dafür offen steht, sagt wBei
+ * – am Anfang gut drei Zehntel Sekunden, mit der Strecke immer weniger, weil
+ * die Hindernisse länger werden (halbFuer). Ein Wisch gilt schon in der
+ * Bewegung, nicht erst beim Loslassen (wischBewegt), und zu seiner Zeit,
+ * nicht erst im nächsten Bild (vorholen). Abbiegen geht auch in der Luft und
+ * im Rutschen; wer in der Luft nach unten wischt, landet sofort und rutscht.
  *
  * Die Welt entsteht aus dem Zufall (zufall.js): ohne Turnier jedes Mal ein
  * anderer Garten, im Turnier für alle im selben Versuch derselbe. Sie ist ein
  * Weg aus geraden Stücken mit Ecken im rechten Winkel (stueckNeu). Er führt
  * nie zurück nach Süden – so kreuzt er sich nie, und das Schloss im Norden
- * steht voraus oder zur Seite. Neues kommt einzeln: erst nur Ecken, dann die
- * niedrige Hecke, dann der Rosenbogen, dann das Becken, dann mehreres in
- * einem Stück und zuletzt ein Hindernis unmittelbar vor der Ecke.
+ * steht voraus oder zur Seite. Neues kommt einzeln und bald: erst nur Ecken,
+ * nach vierzig Metern die niedrige Hecke, dann der Rosenbogen, dann das
+ * Becken, dann mehreres in einem Stück und zuletzt Hindernisse unmittelbar
+ * vor der Ecke.
  *
  * An jeder Ecke liegt auf der Seite, auf die es weitergeht, ein Parterre:
- * Die hohe Hecke weicht zurück, davor ein niedriges Beet mit einer Laterne.
- * So sieht man von weitem, wohin der Weg abbiegt – und die Kamera sieht in
- * der Kurve über das Beet hinweg in den nächsten Gang.
+ * Die hohe Hecke weicht zurück, davor ein niedriges Beet, und am Weg die
+ * Laterne, ab der das Abbiegen gilt. So sieht man von weitem, wohin der Weg
+ * abbiegt – und die Kamera sieht in der Kurve über das Beet hinweg in den
+ * nächsten Gang.
  *
- * Gezeichnet wird mit WebGL 2 (ohne Bibliothek): je Wegstück ein Netz, das
- * entsteht, wenn es in Sicht kommt (stueckBauen); der Junge bekommt in jedem
- * Bild ein neues Netz aus seiner Haltung (figurBauen). Himmel, Schloss, Mond
- * und Sterne rechnet ein Programm für den ganzen Hintergrund. Flüssig geht
- * vor scharf (gueteTakt).
+ * Gezeichnet wird mit WebGL 2 (ohne Bibliothek), weich statt kantig: Hecken
+ * mit runden Kuppen und welligen Rändern (wand), Laub aus Büscheln und
+ * Blättern, die das Licht fangen (laubBild), Abendlicht als Saum an den
+ * Kanten, dunklere Füsse, Nebel in die Tiefe. Je Wegstück entsteht ein Netz,
+ * wenn es in Sicht kommt (stueckBauen); der Junge besteht aus runden Teilen,
+ * jedes einmal gebaut und in jedem Bild nur neu gestellt (figurStellen), mit
+ * dunklem Umriss. Himmel, Schloss, Mond und Sterne rechnet ein Programm für
+ * den ganzen Hintergrund. Scharf bleibt es immer: Kommen die Bilder zu
+ * langsam, wird erst am Detail gespart, die Auflösung sinkt nie unter vier
+ * Fünftel (gueteTakt).
  *
  * Die Gegner (geist.js) rennen als Figuren aus Licht mit – alle im
  * Gleichschritt, darum leicht seitlich versetzt; wer gestürzt ist, bleibt
@@ -72,6 +85,12 @@
     zahl: () => Math.random(),
   };
 
+  // Die Fassung der Aufzeichnung. t2 seit dem schnelleren, engeren Garten
+  // (Dezember 2026): Dieselbe Saat gibt einen anderen Garten als in t1.
+  // Beim Aufzeichnen und Zuschauen steht sie ausgeschrieben («t2») – so liest
+  // sie scripts/pruefen.mjs und vergleicht sie mit ANSEHBAR in mini-games.js.
+  const FASSUNG = "t2";
+
   // ---------------------------------------------------------------------------
   // Die Regeln
   // ---------------------------------------------------------------------------
@@ -80,40 +99,46 @@
   const HOCH = 3.4;                // und so hoch
   const HOF = 5;                   // Seitenlänge des Parterres in der Ecke
   const RUND = 1.3;                // so weit vor und nach der Eckenmitte läuft er im Bogen
-  const SPAET = 1.0;               // so weit hinter der Eckenmitte gilt ein Wisch noch
+  const FENSTER = 4.6;             // ab hier (vor der Eckenmitte, auf Höhe der Laterne) gilt ein seitlicher Wisch
+  const SPAET = 0.45;              // so weit hinter der Eckenmitte gilt er noch
   const PRALL = 1.2;               // so weit hinter der Eckenmitte steht die Hecke
-  // Das Tempo nach der Strecke: von 6,5 Metern in der Sekunde auf 12,5.
-  const V0 = 6.5;
-  const V1 = 12.5;
-  const V_WEG = 420;
-  const ANLAUF = 0.9;              // so lange kommt er am Start in Schwung
-  // Der Sprung: 0,62 s in der Luft, 1,3 m hoch – wie weit, macht das Tempo.
-  const T_SPRUNG = 0.68;
-  const H_SPRUNG = 1.3;
+  // Das Tempo nach der Strecke: von 8,5 Metern in der Sekunde auf 16.
+  const V0 = 8.5;
+  const V1 = 16;
+  const V_WEG = 450;
+  const ANLAUF = 0.7;              // so lange kommt er am Start in Schwung
+  // Der Sprung: 0,56 s in der Luft, 1,15 m hoch – wie weit, macht das Tempo.
+  const T_SPRUNG = 0.56;
+  const H_SPRUNG = 1.15;
   const G = 8 * H_SPRUNG / (T_SPRUNG * T_SPRUNG);
   const VY0 = G * T_SPRUNG / 2;
   const FALL_V = 15;               // so schnell geht es hinunter, wer in der Luft nach unten wischt
-  const T_RUTSCH = 0.75;           // so lange rutscht er
+  const T_RUTSCH = 0.46;           // so lange rutscht er
   const RUTSCH_TIEF = 0.07;        // nach so vielen Sekunden ist er unten
-  const PUFFER_SPRUNG = 0.14;      // so kurz vor der Landung gewischt: Er springt gleich wieder
-  const VORMERK = 0.5;             // so lange vor dem Fenster gilt ein seitlicher Wisch schon
-  // Die Hindernisse: wie tief sie sind (halb) und was sie verlangen.
-  const HECKE_HALB = 0.25;         // die niedrige Hecke – am Anfang, später wird alles länger (halbFuer)
+  const PUFFER_SPRUNG = 0.1;       // so kurz vor der Landung gewischt: Er springt gleich wieder
+  const VORMERK = 0.1;             // so lange vor dem Fenster gilt ein seitlicher Wisch schon
+  // Die Hindernisse: wie tief sie mindestens sind (halb) und was sie verlangen.
+  const HECKE_HALB = 0.25;         // die niedrige Hecke – später wird alles länger (halbFuer)
   const HECKE_HOCH = 0.55;
   const HECKE_FREI = 0.5;          // so hoch müssen die Füsse darüber sein
   const BECKEN_HALB = 1.1;         // das Wasserbecken
   const BECKEN_RAND = 0.1;         // (ein Fussbreit Rand trägt noch)
-  const BOGEN_HALB = 0.25;         // der Balken des Rosenbogens
-  const BOGEN_UNTEN = 1.0;         // so hoch ist die Lücke unter ihm
+  const BOGEN_HALB = 0.22;         // die Girlande des Rosenbogens
+  const BOGEN_UNTEN = 1.0;         // so hoch ist die Lücke unter ihr
   const KOERPER = 0.18;            // halbe Tiefe des Läufers
+  // Bis die Füsse über der niedrigen Hecke sind, und wie lange sie es bleiben.
+  const T_HOCH = (VY0 - Math.sqrt(VY0 * VY0 - 2 * G * HECKE_FREI)) / G;
+  const T_FREI = T_SPRUNG - 2 * T_HOCH;
   // Was wann dazukommt (Meter).
-  const AB_SPRUNG = 70;
-  const AB_RUTSCH = 150;
-  const AB_DICHT = 240;
-  const AB_KOMBI = 360;
-  const AB_LANG = 180;
-  const L_ERST = 36;               // das erste Stück: Zeit zum Ankommen
-  const L_MIN = 14.5;
+  const AB_SPRUNG = 40;
+  const AB_RUTSCH = 90;
+  const AB_DICHT = 150;
+  const AB_KOMBI = 230;
+  const AB_VIER = 420;
+  const AB_LANG = 80;
+  const L_ERST = 30;               // das erste Stück: Zeit zum Ankommen
+  const L_MIN = 14;
+  const LUFT_MIN = 0.06;           // so viel Zeit bleibt mindestens zwischen zwei Hindernissen
   const TAKT = 1 / 120;
   const STURZ_MS = 1250;
   const TOP_COUNT = 5;
@@ -137,31 +162,82 @@
   const lerp = (a, b, k) => a + (b - a) * k;
   const glatt = (k) => { const t = clamp(k, 0, 1); return t * t * (3 - 2 * t); };
   const tempoBei = (s) => V0 + (V1 - V0) * (1 - Math.exp(-Math.max(0, s) / V_WEG));
-  // Das Fenster vor der Ecke, in dem ein seitlicher Wisch gilt: gut eine
-  // Sekunde, nie kürzer als 7,5 m.
-  const fensterBei = (v) => clamp(1.1 * v, 7.5, 13);
-  // So lange nach einer Ecke kommt nichts: SICHT Meter, bis die Kamera um
-  // die Ecke schaut, und dann so viele Sekunden, den Gang zu lesen.
+  // Das Fenster vor der Ecke ist ein Ort, keine Zeit: ab der Laterne. Je
+  // schneller er ist, desto kürzer steht es offen – 0,54 s am Anfang, gut
+  // 0,3 s bei vollem Tempo.
+  const fensterBei = () => FENSTER;
+  // So lange nach einer Ecke geht kein Fenster auf: SICHT Meter, bis die
+  // Kamera um die Ecke schaut, und dann so viele Sekunden, den Gang zu lesen.
   const SICHT = 3.3;
-  const leseBei = (s) => 0.68 + 0.6 * Math.exp(-Math.max(0, s) / 300);
-  // So viel Zeit liegt zwischen zwei Hindernissen im selben Stück.
-  const luftBei = (s) => 0.7 + 0.62 * Math.exp(-Math.max(0, s - AB_DICHT) / 250);
-  const schwereBei = (s) => (s < AB_DICHT ? 0 : 1 - Math.exp(-(s - AB_DICHT) / 260));
-  // Um so viele Sekunden wird das Fenster für Sprung und Rutschen enger: Ab
-  // AB_LANG werden Hecke, Becken und Rosenbogen länger – wer weit kommen
-  // will, springt immer knapper vor der Kante ab.
-  const engBei = (s) => 0.34 * (1 - Math.exp(-Math.max(0, s - AB_LANG) / 260));
-  const halbFuer = (art, s) => {
-    const mehr = (engBei(s) * tempoBei(s)) / 2;
-    if (art === "becken") return BECKEN_HALB + mehr * 1.1;
-    if (art === "bogen") return BOGEN_HALB + mehr * 1.25;
-    return HECKE_HALB + mehr;
+  const leseBei = (s) => 0.42 + 0.45 * Math.exp(-Math.max(0, s) / 250);
+  // So viel Luft bleibt zwischen zwei Hindernissen im selben Stück: vom
+  // Augenblick, in dem auch wer spät gewischt hat, mit dem einen fertig ist,
+  // bis das Fenster für das nächste aufgeht.
+  const luftBei = (s) => 0.12 + 0.4 * Math.exp(-Math.max(0, s - AB_DICHT) / 260);
+  const schwereBei = (s) => (s < AB_DICHT ? 0 : 1 - Math.exp(-(s - AB_DICHT) / 220));
+  // So lange steht das Fenster für Sprung und Rutschen offen (Sekunden): am
+  // Anfang gut drei Zehntel, ab AB_LANG immer weniger, bis unter ein Zehntel.
+  // Das macht nicht das Tempo, sondern die Länge: Aus der Hecke wird ein
+  // Heckenblock, aus dem Becken ein Bassin, aus dem Bogen ein Laubengang –
+  // wer weit kommen will, springt immer knapper vor der Kante ab.
+  const W_START = 0.28;
+  const W_ENDE = 0.068;
+  const W_WEG = 210;
+  const wBei = (s) => W_ENDE + (W_START - W_ENDE) * Math.exp(-Math.max(0, s - AB_LANG) / W_WEG);
+  // Wie lang ein Hindernis wird (halb), damit sein Fenster wBei(s) mal k
+  // Sekunden offen steht – nie kürzer als das kleinste seiner Art.
+  const halbFuer = (art, s, k = 1) => {
+    const v = tempoBei(s);
+    const w = wBei(s) * k;
+    if (art === "becken") return Math.max(BECKEN_HALB, ((T_SPRUNG - w) * v) / 2 + BECKEN_RAND);
+    if (art === "bogen") return Math.max(BOGEN_HALB, ((T_RUTSCH - RUTSCH_TIEF - w) * v) / 2 - KOERPER);
+    return Math.max(HECKE_HALB, ((T_FREI - w) * v) / 2 - KOERPER);
   };
+  // Das Fenster eines Hindernisses bei c (Meter): frühestens bei von, spätestens
+  // bei bis muss der Wisch kommen (bei gleichem Tempo v gerechnet). Hecke:
+  // Die Füsse sind über ihr, solange er darüber ist. Becken: Er ist in der
+  // Luft, solange das Wasser unter ihm ist. Bogen: Er ist unten, solange die
+  // Girlande über ihm ist.
+  function fensterFuer(art, c, halb, v) {
+    if (art === "hecke") return { von: c + halb + KOERPER - (T_SPRUNG - T_HOCH) * v, bis: c - halb - KOERPER - T_HOCH * v };
+    if (art === "becken") return { von: c + halb - BECKEN_RAND - T_SPRUNG * v, bis: c - halb + BECKEN_RAND };
+    return { von: c + halb + KOERPER - T_RUTSCH * v, bis: c - halb - KOERPER - RUTSCH_TIEF * v };
+  }
+  // Wann auch der fertig ist, der spät im Fenster gewischt hat: gelandet
+  // (Sprung) oder unter der Girlande durch (Bogen).
+  function erledigt(art, c, halb, v) {
+    if (art === "bogen") return c + halb + KOERPER;
+    return fensterFuer(art, c, halb, v).bis + T_SPRUNG * v;
+  }
 
   function hash01(n) {
     const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
     return x - Math.floor(x);
   }
+
+  // Ein weiches Rauschen im Raum (um 0, etwa ±1) – für die Wellen im Laub.
+  function wellenEins(x, y, z) {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const zi = Math.floor(z);
+    let fx = x - xi;
+    let fy = y - yi;
+    let fz = z - zi;
+    fx = fx * fx * (3 - 2 * fx);
+    fy = fy * fy * (3 - 2 * fy);
+    fz = fz * fz * (3 - 2 * fz);
+    const h = (a, b, c) => {
+      let n = (Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1440670441)) | 0;
+      n = Math.imul(n ^ (n >>> 13), 1274126177);
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+    };
+    const x00 = lerp(h(xi, yi, zi), h(xi + 1, yi, zi), fx);
+    const x10 = lerp(h(xi, yi + 1, zi), h(xi + 1, yi + 1, zi), fx);
+    const x01 = lerp(h(xi, yi, zi + 1), h(xi + 1, yi, zi + 1), fx);
+    const x11 = lerp(h(xi, yi + 1, zi + 1), h(xi + 1, yi + 1, zi + 1), fx);
+    return lerp(lerp(x00, x10, fy), lerp(x01, x11, fy), fz) * 2 - 1;
+  }
+  const wellen = (x, y, z) => wellenEins(x, y, z) * 0.7 + wellenEins(x * 2.3 + 5.1, y * 2.3, z * 2.3 - 3.7) * 0.3;
 
   const winkelNah = (a) => { let w = a % (2 * Math.PI); if (w > Math.PI) w -= 2 * Math.PI; if (w < -Math.PI) w += 2 * Math.PI; return w; };
 
@@ -183,6 +259,7 @@
     v: 0,
     lauf: 0,             // der Laufschritt (Bogenmass)
     landUhr: -9,
+    neig: 0,             // wie weit er sich in die Kurve legt (fürs Bild)
   });
 
   const state = {
@@ -199,7 +276,7 @@
     teile: [],
     stoss: 0,
     hinweis: null,       // der Wisch, der gerade vorgemacht wird
-    gezeigt: { ecke: 0, hecke: 0, bogen: 0, becken: 0 },
+    gezeigt: { ecke: 0, hecke: 0, bogen: 0 },
     neuling: false,
   };
 
@@ -221,7 +298,7 @@
   let schritte = null;
   let kies = null;
 
-  const view = { cssW: 0, cssH: 0, dpr: 1, frei: 0, pw: 2, ph: 2, guete: 1, fest: false, langsam: 0, schnell: 0 };
+  const view = { cssW: 0, cssH: 0, dpr: 1, frei: 0, pw: 2, ph: 2, guete: 1, fein: 1, fest: false, langsam: 0, schnell: 0 };
 
   function clearStep() {
     if (stepTimer) { window.clearTimeout(stepTimer); stepTimer = null; }
@@ -242,11 +319,13 @@
   // zurück nach Norden: So liegt jedes Querstück auf seiner eigenen Höhe, und
   // der Weg kreuzt sich nie.
   //
-  // Die Abstände sind so gerechnet, dass jedes Stück zu schaffen ist: nach
-  // der Ecke Zeit zum Lesen (leseBei), zwischen zwei Hindernissen Zeit für
-  // die Landung und den nächsten Wisch (luftBei, nach zwei Sprüngen nie unter
-  // einer knappen Sekunde), und vor der Ecke Zeit zum Abbiegen – ausser im
-  // schweren Teil: Dort steht das letzte Hindernis auch im Fenster der Ecke.
+  // Die Abstände sind so gerechnet, dass jedes Stück zu schaffen ist, wann
+  // immer in den Fenstern gewischt wird: Nach der Ecke geht das erste Fenster
+  // erst auf, wenn Zeit zum Lesen war (leseBei); das nächste erst, wenn auch
+  // wer spät gewischt hat, mit dem vorigen fertig ist (erledigt), und dann
+  // noch luftBei Sekunden; das Fenster der Ecke danach ebenso – ausser im
+  // schweren Teil (kombi): Dort steht das letzte Hindernis im Fenster der
+  // Ecke, und abgebogen wird in der Luft oder im Rutschen.
   function stueckNeu() {
     const st = welt.st;
     const i = st.length;
@@ -262,25 +341,25 @@
       if (Math.abs(welt.gleich) >= 2 && Math.sign(welt.gleich) === kurve) kurve = -kurve;
       welt.gleich = Math.sign(welt.gleich) === kurve ? welt.gleich + kurve : kurve;
     }
-    const v = tempoBei(s0);
     const hind = [];
     let L;
     if (i === 0) {
       L = L_ERST;
     } else if (s0 < AB_SPRUNG) {
-      L = 18 + 6 * zufall.zahl();
+      L = 15 + 6 * zufall.zahl();
     } else {
       const h = schwereBei(s0);
-      // Wie viele: zuerst eines, später bis zu drei; ab und zu ein leeres,
-      // kurzes Stück – dann folgt Ecke auf Ecke.
-      let n = zufall.zahl() < (s0 < AB_DICHT ? 0.14 : 0.1) ? 0 : 1;
-      if (n && s0 >= AB_DICHT && zufall.zahl() < 0.3 + 0.5 * h) n += 1;
-      if (n === 2 && s0 >= AB_KOMBI && zufall.zahl() < 0.42 * h) n += 1;
+      // Wie viele: zuerst eines, bald zwei, später bis zu vier; ab und zu ein
+      // leeres, kurzes Stück – dann folgt Ecke auf Ecke.
+      let n = zufall.zahl() < (s0 < AB_DICHT ? 0.12 : 0.08) ? 0 : 1;
+      if (n && s0 >= AB_DICHT && zufall.zahl() < 0.4 + 0.45 * h) n += 1;
+      if (n === 2 && s0 >= AB_KOMBI && zufall.zahl() < 0.25 + 0.5 * h) n += 1;
+      if (n === 3 && s0 >= AB_VIER && zufall.zahl() < 0.4 * h) n += 1;
       const arten = [];
       for (let j = 0; j < n; j += 1) {
         const r = zufall.zahl();
         let art = "hecke";
-        if (s0 >= AB_DICHT) art = r < 0.4 ? "bogen" : r < 0.76 ? "hecke" : "becken";
+        if (s0 >= AB_DICHT) art = r < 0.36 ? "bogen" : r < 0.72 ? "hecke" : "becken";
         else if (s0 >= AB_RUTSCH) art = r < 0.5 ? "bogen" : "hecke";
         arten.push(art);
       }
@@ -290,27 +369,30 @@
       const erstes = arten.find((a) => welt.neu[a]);
       if (erstes) { arten.length = 1; arten[0] = erstes; welt.neu[erstes] = false; }
       if (!arten.length) {
-        L = s0 < AB_DICHT ? 16 + 6 * zufall.zahl() : L_MIN + 5 * zufall.zahl();
+        L = s0 < AB_DICHT ? 15 + 6 * zufall.zahl() : L_MIN + 4 * zufall.zahl();
       } else {
-        const halb = (art) => halbFuer(art, s0);
-        let u = SICHT + leseBei(s0) * v * (1 + 0.25 * zufall.zahl()) + halb(arten[0]);
+        let frei = SICHT + leseBei(s0) * tempoBei(s0) * (1 + 0.25 * zufall.zahl());
+        let fertig = 0;
+        let letzte = null;
         arten.forEach((art, j) => {
-          hind.push({ art, u, halb: halb(art) });
-          const nach = arten[j + 1];
-          if (!nach) return;
-          // Eng: springen und gleich rutschen (oder umgekehrt) – erst weit hinten.
-          const gemischt = (art === "bogen") !== (nach === "bogen");
-          let t = luftBei(s0) * (1 + 0.5 * zufall.zahl());
-          if (gemischt && zufall.zahl() < 0.4 * h) t = 0.68 + 0.1 * zufall.zahl();
-          if (art !== "bogen" && nach !== "bogen") t = Math.max(t, T_SPRUNG + 0.36);
-          u += t * v + halb(art) + halb(nach);
+          const v = tempoBei(s0 + frei);
+          const halb = halbFuer(art, s0 + frei, 0.9 + 0.35 * zufall.zahl());
+          const u = frei - fensterFuer(art, 0, halb, v).von;
+          letzte = { art, u, halb };
+          hind.push(letzte);
+          fertig = erledigt(art, u, halb, v);
+          if (j + 1 < arten.length) {
+            // Eng: gleich nach der Landung das Nächste – erst weiter hinten.
+            let t = luftBei(s0) * (0.6 + 0.8 * zufall.zahl());
+            if (zufall.zahl() < 0.35 * h) t = LUFT_MIN + 0.06 * zufall.zahl();
+            frei = fertig + Math.max(LUFT_MIN, t) * v;
+          }
         });
-        const letzte = arten[arten.length - 1];
+        const v = tempoBei(s0 + fertig);
         const kombi = s0 >= AB_KOMBI && zufall.zahl() < 0.2 + 0.45 * h;
-        const rest = kombi
-          ? Math.max(3.4, (0.32 + 0.45 * zufall.zahl()) * v)
-          : (0.95 + 0.35 * zufall.zahl()) * v;
-        L = u + halb(letzte) + rest;
+        L = kombi
+          ? letzte.u + letzte.halb + KOERPER + RUND + 0.4 + 0.2 * v * zufall.zahl()
+          : fertig + FENSTER + (0.18 + 0.3 * zufall.zahl()) * v;
         if (L < L_MIN) {
           const mehr = L_MIN - L;
           hind.forEach((o) => { o.u += mehr; });
@@ -569,7 +651,7 @@
       lf.seitUhr = state.uhr;
       return;
     }
-    if (q >= st.L - fensterBei(lf.v) && q <= st.L + SPAET) {
+    if (q >= st.L - FENSTER && q <= st.L + SPAET) {
       lf.wunsch = richtung;
       lf.seit = 0;
       if (q >= st.L - RUND) festlegen(richtung);
@@ -660,7 +742,7 @@
     const st = welt.st[lf.st];
     const q = lf.s - st.s0;
     if (lf.seit && !lf.fest) {
-      if (q >= st.L - fensterBei(lf.v)) {
+      if (q >= st.L - FENSTER) {
         if (state.uhr - lf.seitUhr <= VORMERK) lf.wunsch = lf.seit;
         lf.seit = 0;
       } else if (state.uhr - lf.seitUhr > VORMERK) lf.seit = 0;
@@ -689,6 +771,7 @@
   }
 
   function physik(dt) {
+    if (!(dt > 1e-7)) return;
     const n = Math.max(1, Math.ceil(dt / TAKT - 1e-9));
     const h = dt / n;
     for (let i = 0; i < n; i += 1) {
@@ -712,18 +795,12 @@
     const v = Math.max(1, tempoBei(lf.s));
     const liste = [];
     st.hind.forEach((o) => {
-      if (o.art === "hecke") {
-        const t1 = (VY0 - Math.sqrt(VY0 * VY0 - 2 * G * HECKE_FREI)) / G;
-        liste.push({ art: o.art, wisch: "h", s: o.s, von: o.s + o.halb + KOERPER - (T_SPRUNG - t1) * v, bis: o.s - o.halb - KOERPER - t1 * v });
-      } else if (o.art === "becken") {
-        liste.push({ art: o.art, wisch: "h", s: o.s, von: o.s + o.halb - BECKEN_RAND - T_SPRUNG * v, bis: o.s - o.halb + BECKEN_RAND });
-      } else {
-        liste.push({ art: o.art, wisch: "t", s: o.s, von: o.s + o.halb + KOERPER - T_RUTSCH * v, bis: o.s - o.halb - KOERPER - RUTSCH_TIEF * v });
-      }
+      const f = fensterFuer(o.art, o.s, o.halb, v);
+      liste.push({ art: o.art, wisch: o.art === "bogen" ? "t" : "h", s: o.s, von: f.von, bis: f.bis });
     });
     if (!lf.fest) {
       const sc = st.s0 + st.L;
-      liste.push({ art: "ecke", wisch: st.kurve > 0 ? "r" : "l", s: sc, von: sc - fensterBei(v), bis: sc + SPAET });
+      liste.push({ art: "ecke", wisch: st.kurve > 0 ? "r" : "l", s: sc, von: sc - FENSTER, bis: sc + SPAET });
     }
     return liste.filter((e) => e.bis > lf.s - 0.01 && !(e.art !== "ecke" && e.s + 0.6 < lf.s)).sort((a, b) => a.bis - b.bis);
   }
@@ -756,112 +833,176 @@
       return pow(c, vec3(0.4545));
     }`;
 
+  // Alles, was im Garten steht, und der Junge: Ort, Richtung der Fläche,
+  // Farbe und Art. Die Teile der Figur bringen ihre eigene Lage mit (uModell),
+  // der Garten steht schon, wo er steht. uUmriss schiebt die Flächen nach
+  // aussen – so entsteht der dunkle Rand um die Figur.
   const WELT_VS = `#version 300 es
     layout(location = 0) in vec3 aOrt;
-    layout(location = 1) in vec4 aFarbe;   // Farbe, Art der Fläche
+    layout(location = 1) in vec3 aRicht;
+    layout(location = 2) in vec4 aFarbe;   // Farbe, Art der Fläche
     uniform mat4 uPV;
+    uniform mat4 uModell;
     uniform vec3 uKam;
+    uniform float uUmriss;
     out vec3 vRel;
     out vec3 vWelt;
+    out vec3 vRicht;
     out vec3 vFarbe;
     out float vArt;
     void main() {
-      vWelt = aOrt;
-      vRel = aOrt - uKam;
+      vec3 w = (uModell * vec4(aOrt, 1.0)).xyz;
+      vec3 n = mat3(uModell) * aRicht;
+      w += n * uUmriss;
+      vWelt = w;
+      vRel = w - uKam;
+      vRicht = n;
       vFarbe = aFarbe.rgb;
       vArt = aFarbe.a;
       gl_Position = uPV * vec4(vRel, 1.0);
     }`;
 
-  // Die Arten: 0 matt (Stein, Holz, Stoff), 1 Hecke, 2 Kies, 3 leuchtet,
-  // 4 Wasser, 5 Rasen, 6 Blüten, 7 Randsteine.
+  // Die Arten: 0 matt (Stoff, Holz, Eisen), 1 Laub (hohe Hecke, Kugeln,
+  // Rosenlaub), 2 Kies, 3 leuchtet, 4 Wasser, 5 Rasen, 6 Blüten, 7 Stein,
+  // 8 feines Laub (Buchs). Dazu 16: löst sich dicht vor der Kamera auf (der
+  // Rosenbogen – sonst verdeckte er den, der eben darunter durch ist).
   const WELT_FS = `#version 300 es
     precision highp float;
     in vec3 vRel;
     in vec3 vWelt;
+    in vec3 vRicht;
     in vec3 vFarbe;
     in float vArt;
     out vec4 aus;
     uniform sampler2D uRausch;
+    uniform sampler2D uLaub;
     uniform float uZeit;
     uniform vec4 uLampe[4];
     uniform float uGeist;
     uniform vec3 uGeistFarbe;
-    uniform float uHell;
+    uniform float uFigur;
+    uniform float uUmriss;
+    uniform float uFein;
     ${GEMEINSAM}
+    // Das Laub (laubBild): von oben oder von der Seite gelesen, je nachdem,
+    // wohin die Fläche schaut. Die Büschel und Blätter neigen die Fläche;
+    // blau sagt, wie tief der Punkt in einer Spalte liegt, alpha, wie hell
+    // sein Blatt ist.
+    vec4 laub(inout vec3 n, vec3 p, float mass, float neig) {
+      vec3 an = abs(n);
+      bool quer = an.x > an.z;
+      vec2 uvS = quer ? p.zy : p.xy;
+      vec3 tS = quer ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+      float wO = smoothstep(0.5, 0.85, an.y);
+      vec4 a = vec4(0.5, 0.5, 1.0, 0.5);
+      vec4 b = a;
+      if (wO < 0.999 && (uFein > 0.5 || wO < 0.5)) a = texture(uLaub, uvS * mass);
+      if (wO > 0.001 && (uFein > 0.5 || wO >= 0.5)) b = texture(uLaub, p.xz * mass + vec2(0.37, 0.61));
+      if (uFein < 0.5) wO = step(0.5, wO);
+      vec2 da = a.rg * 2.0 - 1.0;
+      vec2 db = b.rg * 2.0 - 1.0;
+      vec3 stoss = mix(tS * da.x + vec3(0.0, da.y, 0.0), vec3(db.x, 0.0, db.y), wO);
+      n = normalize(n + stoss * neig);
+      return mix(a, b, wO);
+    }
     void main() {
-      vec3 n = normalize(cross(dFdx(vRel), dFdy(vRel)));
+      vec3 n = normalize(vRicht);
       vec3 blick = normalize(vRel);
-      if (dot(n, blick) > 0.0) n = -n;
+      if (uUmriss > 0.0) {
+        // Der Umriss: nur, was von der Kamera wegschaut – der Rand hinter der Figur.
+        if (dot(n, blick) < 0.0) discard;
+        aus = vec4(0.075, 0.055, 0.14, 1.0);
+        return;
+      }
       if (uGeist > 0.0) {
         // Ein Gegner: eine Figur aus Licht, durchscheinend.
         float rand = pow(1.0 - abs(dot(n, blick)), 2.0);
         float deck = 0.55 * uGeist;
-        aus = vec4(uGeistFarbe * (0.55 + 0.75 * rand) * deck, deck * 0.55);
+        aus = vec4(uGeistFarbe * (0.45 + 0.95 * rand) * deck, deck * 0.55);
         return;
       }
       float art = floor(vArt + 0.5);
-      if (art >= 8.0) {
-        // Der Rosenbogen: Dicht vor der Kamera löst er sich auf – sonst
-        // verdeckte er den, der eben darunter durch ist.
-        art -= 8.0;
+      if (art >= 16.0) {
+        art -= 16.0;
         float nah = length(vRel);
         if (nah < 5.3) {
           float korn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
           if (smoothstep(2.9, 5.3, nah) <= korn) discard;
         }
       }
+      // Dünne Flächen (Seerosen, Blätter) haben zwei Seiten.
+      if (dot(n, blick) > 0.0 && art != 1.0 && art != 8.0) n = -n;
       vec3 alb = vFarbe * vFarbe;
-      // Rauschen für alle Flächen, von der Seite gelesen, auf die sie schauen.
-      vec2 uv = abs(n.y) > 0.6 ? vWelt.xz : (abs(n.x) > abs(n.z) ? vWelt.zy : vWelt.xy);
-      vec4 r1 = texture(uRausch, uv * 0.27);
-      vec4 r2 = texture(uRausch, uv * 1.31 + r1.rg * 0.25);
       if (art == 3.0) {
         aus = vec4(belichte(alb * 3.4), 1.0);
         return;
       }
-      float zusatz = uHell;
-      if (art == 1.0) {
-        // Geschnittenes Laub: Blatt an Blatt, in den Tiefen dunkel.
-        float blatt = r1.r * 0.4 + r2.g * 0.6;
-        alb *= 0.3 + 1.5 * blatt * blatt;
-        alb *= 0.66 + 0.34 * smoothstep(0.0, 2.4, vWelt.y);
-        n = normalize(n + (r2.rgb - 0.5) * 0.85);
+      float ao = 1.0;
+      float saum = 0.35 + 0.65 * uFigur;
+      float durch = 0.0;
+      if (art == 1.0 || art == 8.0) {
+        // Laub: Büschel an Büschel, Blatt an Blatt, in den Spalten dunkel.
+        vec4 t = laub(n, vWelt, art == 1.0 ? 0.42 : 0.95, 1.05);
+        alb *= mix(vec3(0.55, 0.62, 0.72), vec3(1.2, 1.12, 0.78), t.a);
+        ao = mix(0.14, 1.0, t.b * t.b);
+        saum = 0.9;
+        durch = 0.55 * t.b;
       } else if (art == 2.0) {
-        alb *= 0.6 + 0.4 * r1.b + 0.36 * r2.r;
+        vec4 r1 = texture(uRausch, vWelt.xz * 0.55);
+        vec4 r2 = texture(uRausch, vWelt.xz * 4.1);
+        alb *= 0.8 + 0.22 * r1.b + 0.3 * (r2.r - 0.5);
       } else if (art == 5.0) {
-        alb *= 0.62 + 0.76 * r2.g;
-      } else if (art == 6.0) {
-        zusatz += 0.3;
+        vec4 r2 = texture(uRausch, vWelt.xz * 2.7);
+        vec4 r3 = texture(uRausch, vWelt.xz * 9.0);
+        alb *= 0.72 + 0.4 * r2.g + 0.25 * (r3.r - 0.5);
       } else if (art == 7.0) {
-        float l = (vWelt.x + vWelt.z) * 1.3;
-        alb *= 0.74 + 0.26 * smoothstep(0.03, 0.09, abs(fract(l) - 0.5));
+        vec2 uv = abs(n.y) > 0.6 ? vWelt.xz : (abs(n.x) > abs(n.z) ? vWelt.zy : vWelt.xy);
+        alb *= 0.86 + 0.22 * texture(uRausch, uv * 1.3).r;
+      } else if (art == 6.0) {
+        durch = 0.8;
       }
+      // Das Licht: der Himmel von oben, kühl; die Glut im Norden, warm und
+      // weich um die Kante herum; ein Rest von Südosten; die Laternen.
       float oben = n.y * 0.5 + 0.5;
-      vec3 licht = mix(vec3(0.045, 0.04, 0.085), vec3(0.15, 0.17, 0.38), oben);
-      licht += vec3(1.0, 0.44, 0.17) * (0.5 * max(dot(n, GLUT), 0.0));
-      licht += vec3(0.32, 0.4, 0.66) * (0.24 * max(dot(n, FUELL), 0.0));
+      vec3 licht = mix(vec3(0.03, 0.025, 0.05), vec3(0.085, 0.1, 0.25), oben) * ao;
+      float sonne = max(dot(n, GLUT) * 0.55 + 0.45, 0.0);
+      licht += vec3(1.0, 0.45, 0.18) * (0.5 * sonne * sonne * sonne) * mix(ao, 1.0, 0.3);
+      licht += vec3(0.3, 0.38, 0.66) * (0.12 * max(dot(n, FUELL), 0.0)) * ao;
       vec3 warm = vec3(0.0);
       for (int i = 0; i < 4; i++) {
         vec3 l = uLampe[i].xyz - vRel;
         float d2 = dot(l, l);
-        float w = max(dot(n, l) * inversesqrt(d2) * 0.7 + 0.3, 0.0);
-        warm += vec3(1.0, 0.6, 0.26) * (uLampe[i].w * w / (1.0 + d2 * 0.085));
+        float w = max(dot(n, l) * inversesqrt(d2) * 0.75 + 0.25, 0.0);
+        warm += vec3(1.0, 0.6, 0.26) * (uLampe[i].w * w / (1.0 + d2 * 0.09));
       }
-      licht += warm + zusatz;
+      licht += warm * mix(ao, 1.0, 0.4);
+      // Der Saum: An den Kanten, die gegen die Glut stehen, fängt sich das
+      // Abendlicht – wie bei einem Scherenschnitt vor dem Abendhimmel.
+      // Nur, was zur Glut hin schaut: die Kuppen, die Schultern, der Hut.
+      float kante = pow(1.0 - max(dot(n, -blick), 0.0), 2.5);
+      float gegen = max(dot(normalize(vec3(blick.x, 0.0, blick.z) + vec3(1e-5)), normalize(vec3(GLUT.x, 0.0, GLUT.z))), 0.0);
+      float zur = smoothstep(-0.2, 0.7, dot(n, normalize(GLUT + vec3(0.0, 0.45, 0.0))));
+      licht += vec3(1.0, 0.56, 0.28) * (kante * zur * saum * (0.3 + 1.0 * gegen * gegen)) * mix(ao, 1.0, 0.5);
+      // Durchscheinend: Gegen das Licht leuchten Blätter und Blüten.
+      licht += vec3(0.55, 0.62, 0.16) * (durch * 0.35 * pow(max(dot(blick, GLUT), 0.0), 4.0));
+      licht += uFigur * vec3(0.16, 0.15, 0.2);
       vec3 c = alb * licht;
       if (art == 4.0) {
         // Wasser: Es spiegelt den Himmel, und der ist heller als der Garten.
+        // Kleine Wellen aus zwei Lagen Rauschen, die gegeneinander ziehen.
         vec2 w = vWelt.xz;
-        vec3 nn = normalize(vec3(sin(w.x * 5.0 + uZeit * 1.7) * 0.05 + sin(w.y * 7.3 - uZeit * 1.3) * 0.04, 1.0, cos(w.y * 4.1 + uZeit * 1.1) * 0.05));
+        vec4 r1 = texture(uRausch, w * 0.21 + vec2(uZeit * 0.021, uZeit * 0.013));
+        vec4 r2 = texture(uRausch, w * 0.47 - vec2(uZeit * 0.017, -uZeit * 0.026));
+        vec2 neig = (r1.rg - 0.5) * 0.22 + (r2.gb - 0.5) * 0.14;
+        vec3 nn = normalize(vec3(neig.x, 1.0, neig.y));
         vec3 sp = reflect(blick, nn);
-        float fres = 0.3 + 0.7 * pow(1.0 - max(dot(-blick, nn), 0.0), 3.0);
-        float glanz = smoothstep(0.82, 1.0, sin(w.x * 8.0 + sin(w.y * 5.0 + uZeit * 1.6) * 1.7 + uZeit * 0.9));
-        c = vec3(0.02, 0.07, 0.11) + verlauf(sp) * (fres * 1.7 + glanz * 0.5) + warm * 0.3;
+        float fres = 0.22 + 0.78 * pow(1.0 - max(dot(-blick, nn), 0.0), 4.0);
+        float glanz = smoothstep(0.62, 0.8, r1.b * 0.6 + r2.r * 0.4);
+        c = vec3(0.01, 0.04, 0.065) + verlauf(sp) * (fres * 1.7 + glanz * 0.25) + warm * (0.35 + 0.5 * glanz);
       }
-      float nebel = 1.0 - exp(-length(vRel) * 0.017);
+      float nebel = 1.0 - exp(-length(vRel) * 0.016);
       vec3 fern = verlauf(normalize(vec3(blick.x, 0.05, blick.z)));
-      c = mix(c, fern * 0.5, nebel * 0.85);
+      c = mix(c, fern * 0.42, nebel * 0.85);
       aus = vec4(belichte(c), 1.0);
     }`;
 
@@ -992,7 +1133,7 @@
       }
     }`;
 
-  const bild = { ok: false, verloren: false, prog: {}, rausch: null, leer: null, figur: null, geister: null, funken: null };
+  const bild = { ok: false, verloren: false, prog: {}, rausch: null, laub: null, leer: null, figur: null, funken: null };
 
   function programm(name, vs, fs) {
     const baue = (art, quelle) => {
@@ -1036,8 +1177,8 @@
     return { vao, p, breite, platz: ecken };
   }
 
-  // Ein Bild aus Rauschen, das sich nahtlos wiederholt: für Laub, Kies,
-  // Rasen und Wolken.
+  // Ein Bild aus Rauschen, das sich nahtlos wiederholt: für Kies, Rasen,
+  // Stein und Wolken.
   function rauschBild() {
     const N = 256;
     let saat = 12345;
@@ -1086,125 +1227,345 @@
     return { N, px };
   }
 
+  // Das Laub als Bild: Büschel an Büschel, jedes eine kleine Kuppe, darauf
+  // Blätter, die vom Büschel weg zeigen. Gespeichert wird, wohin jeder Punkt
+  // schaut (rot, grün: die Neigung), wie weit oben er liegt (blau: 0 tief in
+  // der Spalte, 1 obenauf) und wie hell sein Blatt ist (alpha). Nahtlos, und
+  // in der Ferne dank Mipmaps glatt – kein Flimmern, kein Fleckenteppich.
+  function laubBild() {
+    const N = 512;
+    const S = N * N;
+    let saat = 90210;
+    const zahl = () => { saat = (saat * 1664525 + 1013904223) >>> 0; return saat / 4294967296; };
+    const W = (i) => ((i % N) + N) % N;
+    // Die Büschel.
+    const hoch = new Float32Array(S).fill(-1e9);
+    const bx = new Float32Array(S);
+    const by = new Float32Array(S);
+    const bt = new Float32Array(S);
+    const bk = new Float32Array(S);
+    const buschel = Math.round(S / 300);
+    for (let k = 0; k < buschel; k += 1) {
+      const cx = zahl() * N;
+      const cy = zahl() * N;
+      const r = N * (0.045 + 0.04 * zahl());
+      const z0 = zahl() * r * 0.7;
+      const id = zahl();
+      for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y += 1) {
+        const dy = (y + 0.5 - cy) / r;
+        const yi = W(y) * N;
+        for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x += 1) {
+          const dx = (x + 0.5 - cx) / r;
+          const d2 = dx * dx + dy * dy;
+          if (d2 >= 1) continue;
+          const t = Math.sqrt(1 - d2);
+          const z = z0 + t * r;
+          const i = yi + W(x);
+          if (z <= hoch[i]) continue;
+          hoch[i] = z;
+          bx[i] = dx;
+          by[i] = dy;
+          bt[i] = t;
+          bk[i] = id;
+        }
+      }
+    }
+    // Die Blätter: auf jedem Büschel viele, vom Büschel weg geneigt.
+    const lh = new Float32Array(S).fill(-1e9);
+    const lx = new Float32Array(S);
+    const ly = new Float32Array(S);
+    const lt = new Float32Array(S);
+    const lk = new Float32Array(S);
+    const blaetter = Math.round(S / 16);
+    for (let k = 0; k < blaetter; k += 1) {
+      const cx = zahl() * N;
+      const cy = zahl() * N;
+      const i0 = W(Math.floor(cy)) * N + W(Math.floor(cx));
+      const al = Math.hypot(bx[i0], by[i0]);
+      const w = (al > 0.2 ? Math.atan2(by[i0], bx[i0]) : zahl() * 6.283) + (zahl() - 0.5) * 1.3;
+      const ca = Math.cos(w);
+      const sa = Math.sin(w);
+      const ra = N * (0.014 + 0.008 * zahl());
+      const rb = ra * (0.42 + 0.12 * zahl());
+      const z0 = hoch[i0] + zahl() * ra * 1.5;
+      const id = zahl();
+      const R = Math.ceil(ra) + 1;
+      const x0 = Math.floor(cx);
+      const y0 = Math.floor(cy);
+      for (let y = y0 - R; y <= y0 + R; y += 1) {
+        const py = y + 0.5 - cy;
+        const yi = W(y) * N;
+        for (let x = x0 - R; x <= x0 + R; x += 1) {
+          const px = x + 0.5 - cx;
+          const a = (px * ca + py * sa) / ra;
+          const b = (-px * sa + py * ca) / rb;
+          // Spitz zulaufend: zur Spitze hin schmaler.
+          const d2 = a * a + b * b * (1 + 0.7 * Math.max(0, a));
+          if (d2 >= 1) continue;
+          const t = Math.sqrt(1 - d2);
+          const z = z0 + t * rb;
+          const i = yi + W(x);
+          if (z <= lh[i]) continue;
+          lh[i] = z;
+          const na = a * 0.45;
+          const nb = b * 0.9;
+          lx[i] = na * ca - nb * sa;
+          ly[i] = na * sa + nb * ca;
+          lt[i] = t;
+          lk[i] = id;
+        }
+      }
+    }
+    const px = new Uint8Array(S * 4);
+    for (let i = 0; i < S; i += 1) {
+      const nx = bx[i] * 0.7 + lx[i] * 0.6;
+      const ny = by[i] * 0.7 + ly[i] * 0.6;
+      const oben = (0.3 + 0.7 * Math.sqrt(bt[i])) * (0.35 + 0.65 * Math.sqrt(lt[i]));
+      px[i * 4] = clamp(Math.round((nx * 0.5 + 0.5) * 255), 0, 255);
+      px[i * 4 + 1] = clamp(Math.round((ny * 0.5 + 0.5) * 255), 0, 255);
+      px[i * 4 + 2] = clamp(Math.round(oben * 255), 0, 255);
+      px[i * 4 + 3] = clamp(Math.round((0.4 * bk[i] + 0.6 * lk[i]) * 255), 0, 255);
+    }
+    return { N, px };
+  }
+
   // ---------------------------------------------------------------------------
   // Zeichnen: die Netze
   // ---------------------------------------------------------------------------
-  // Dreiecke mit Ort, Farbe und Art. Wohin eine Fläche schaut, rechnet das
-  // Programm selbst – darum braucht kein Netz seine Richtungen. Gebaut wird
-  // im Mass eines Wegstücks: u den Weg entlang, w quer nach rechts, y hoch.
-  function kugelFlaechen(n) {
-    const norm = (p) => { const l = Math.hypot(p[0], p[1], p[2]); return [p[0] / l, p[1] / l, p[2] / l]; };
-    const halb = (p, q) => norm([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]);
-    let flaechen = [];
-    const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], x = [-1, 0, 0], y = [0, -1, 0], z = [0, 0, -1];
-    for (const o of [Y, y]) for (const [p, q] of [[X, Z], [Z, x], [x, z], [z, X]]) flaechen.push([o, p, q]);
-    for (let i = 0; i < n; i += 1) {
-      const neu = [];
-      for (const [p, q, r] of flaechen) {
-        const pq = halb(p, q), qr = halb(q, r), rp = halb(r, p);
-        neu.push([p, pq, rp], [pq, q, qr], [rp, qr, r], [pq, qr, rp]);
-      }
-      flaechen = neu;
-    }
-    return flaechen;
-  }
-  const KUGEL = kugelFlaechen(1);
+  // Jede Ecke trägt ihren Ort, die Richtung ihrer Fläche (darum ist das Licht
+  // weich), ihre Farbe und ihre Art. Gebaut wird im Mass eines Wegstücks: u
+  // den Weg entlang, w quer nach rechts, y hoch. Die Teile der Figur werden
+  // in ihrem eigenen Mass gebaut (roh).
+  const BREITE = 10;
 
   function netzBauer() {
-    let feld = new Float32Array(7 * 9000);
+    let feld = new Float32Array(BREITE * 16000);
     let n = 0;
     let fr = 1, fg = 1, fb = 1, art = 0;
     let ox = 0, oz = 0, ux = 0, uz = 1, wx = 1, wz = 0;
+    let roh = false;
     const platz = (mehr) => {
       if (n + mehr <= feld.length) return;
       const neu = new Float32Array(Math.max(feld.length * 2, n + mehr));
-      neu.set(feld);
+      neu.set(feld.subarray(0, n));
       feld = neu;
     };
-    const eckeW = (p) => {
-      feld[n] = p[0]; feld[n + 1] = p[1]; feld[n + 2] = p[2];
-      feld[n + 3] = fr; feld[n + 4] = fg; feld[n + 5] = fb; feld[n + 6] = art;
-      n += 7;
+    const ecke = (u, y, w, nu, ny, nw, k) => {
+      if (roh) {
+        feld[n] = u; feld[n + 1] = y; feld[n + 2] = w;
+        feld[n + 3] = nu; feld[n + 4] = ny; feld[n + 5] = nw;
+      } else {
+        feld[n] = ox + ux * u + wx * w; feld[n + 1] = y; feld[n + 2] = oz + uz * u + wz * w;
+        feld[n + 3] = ux * nu + wx * nw; feld[n + 4] = ny; feld[n + 5] = uz * nu + wz * nw;
+      }
+      feld[n + 6] = fr * k; feld[n + 7] = fg * k; feld[n + 8] = fb * k; feld[n + 9] = art;
+      n += BREITE;
     };
-    const ecke = (p) => {
-      feld[n] = ox + ux * p[0] + wx * p[2]; feld[n + 1] = p[1]; feld[n + 2] = oz + uz * p[0] + wz * p[2];
-      feld[n + 3] = fr; feld[n + 4] = fg; feld[n + 5] = fb; feld[n + 6] = art;
-      n += 7;
+    // Ein Gitter aus (nU + 1) × (nV + 1) Punkten; f(i, j, pt) setzt Ort,
+    // Richtung und Helligkeit (k) jedes Punkts.
+    let gp = new Float32Array(7 * 1024);
+    const pt = { u: 0, y: 0, w: 0, nu: 0, ny: 1, nw: 0, k: 1 };
+    const gitter = (nU, nV, f) => {
+      const zahl = (nU + 1) * (nV + 1);
+      if (gp.length < zahl * 7) gp = new Float32Array(zahl * 14);
+      for (let i = 0; i <= nU; i += 1) {
+        for (let j = 0; j <= nV; j += 1) {
+          pt.k = 1;
+          f(i, j, pt);
+          const o = (i * (nV + 1) + j) * 7;
+          gp[o] = pt.u; gp[o + 1] = pt.y; gp[o + 2] = pt.w;
+          gp[o + 3] = pt.nu; gp[o + 4] = pt.ny; gp[o + 5] = pt.nw; gp[o + 6] = pt.k;
+        }
+      }
+      platz(nU * nV * 6 * BREITE);
+      const E = (i, j) => { const o = (i * (nV + 1) + j) * 7; ecke(gp[o], gp[o + 1], gp[o + 2], gp[o + 3], gp[o + 4], gp[o + 5], gp[o + 6]); };
+      for (let i = 0; i < nU; i += 1) {
+        for (let j = 0; j < nV; j += 1) {
+          E(i, j); E(i + 1, j); E(i + 1, j + 1);
+          E(i, j); E(i + 1, j + 1); E(i, j + 1);
+        }
+      }
     };
+    // Wo ein Punkt des Stücks in der Welt liegt (für die Wellen im Laub).
+    const weltX = (u, w) => ox + ux * u + wx * w;
+    const weltZ = (u, w) => oz + uz * u + wz * w;
+    // Dunkler am Fuss: Dort kommt kein Himmel hin.
+    const fuss = (y, h) => 0.42 + 0.58 * glatt(y / Math.max(0.12, Math.min(1.5, h * 0.7)));
+
     const b = {
       leer() { n = 0; },
+      roh(ja) { roh = ja; },
       lage(x, z, d) { ox = x; oz = z; ux = DX[d]; uz = DZ[d]; wx = DZ[d]; wz = -DX[d]; },
       farbe(c, a = 0) { fr = c[0]; fg = c[1]; fb = c[2]; art = a; },
-      drei(p, q, r) { platz(21); ecke(p); ecke(q); ecke(r); },
-      vier(p, q, r, s) { platz(42); ecke(p); ecke(q); ecke(r); ecke(p); ecke(r); ecke(s); },
-      // Dasselbe mit Orten in der Welt (die Figur).
-      dreiW(p, q, r) { platz(21); eckeW(p); eckeW(q); eckeW(r); },
-      vierW(p, q, r, s) { platz(42); eckeW(p); eckeW(q); eckeW(r); eckeW(p); eckeW(r); eckeW(s); },
-      kasten(u0, u1, y0, y1, w0, w1) {
-        const a = Math.min(u0, u1), e = Math.max(u0, u1), c = Math.min(w0, w1), d = Math.max(w0, w1);
-        b.vier([a, y0, c], [a, y1, c], [e, y1, c], [e, y0, c]);
-        b.vier([a, y0, d], [a, y1, d], [e, y1, d], [e, y0, d]);
-        b.vier([a, y0, c], [a, y1, c], [a, y1, d], [a, y0, d]);
-        b.vier([e, y0, c], [e, y1, c], [e, y1, d], [e, y0, d]);
-        b.vier([a, y1, c], [e, y1, c], [e, y1, d], [a, y1, d]);
+      gitter,
+      // Ein flaches Stück Boden; hell(u, w) dunkelt es, wo etwas daneben steht.
+      boden(u0, u1, w0, w1, y, nU, nW, hell = null) {
+        gitter(nU, nW, (i, j, p) => {
+          p.u = lerp(u0, u1, i / nU); p.w = lerp(w0, w1, j / nW); p.y = y;
+          p.nu = 0; p.ny = 1; p.nw = 0;
+          p.k = hell ? hell(p.u, p.w) : 1;
+        });
       },
-      // Eine geschnittene Hecke: ein Kasten mit gebrochener Oberkante.
-      hecke(u0, u1, w0, w1, h, entlang, fase = 0.24) {
-        const a = Math.min(u0, u1), e = Math.max(u0, u1), c = Math.min(w0, w1), d = Math.max(w0, w1);
-        const u = entlang === "u";
-        const l0 = u ? a : c, l1 = u ? e : d, q0 = u ? c : a, q1 = u ? d : e;
-        const p = u ? (l, q, y) => [l, y, q] : (l, q, y) => [q, y, l];
-        const f = Math.min(fase, (q1 - q0) * 0.4, h * 0.4);
-        const prof = [[q0, 0], [q0, h - f], [q0 + f, h], [q1 - f, h], [q1, h - f], [q1, 0]];
-        for (let i = 0; i < 5; i += 1) {
-          b.vier(p(l0, prof[i][0], prof[i][1]), p(l0, prof[i + 1][0], prof[i + 1][1]), p(l1, prof[i + 1][0], prof[i + 1][1]), p(l1, prof[i][0], prof[i][1]));
+      // Eine geschnittene Hecke: entlang (u oder w) von a bis b, quer von q0
+      // bis q1, h hoch; oben rund (r), die Ränder wellig. kappe0, kappe1:
+      // das Ende ist rund statt offen (wo es zu sehen ist).
+      wand({ a, b: e, q0, q1, h, r = 0.5, entlang = "u", kappe0 = false, kappe1 = false, wellig = 0.075, schritt = 0.5 }) {
+        const l0 = Math.min(a, e);
+        const l1 = Math.max(a, e);
+        const qa = Math.min(q0, q1);
+        const qb = Math.max(q0, q1);
+        const m = (qa + qb) / 2;
+        const D = (qb - qa) / 2;
+        const R = Math.min(r, D, h * 0.6);
+        // Das halbe Profil, von der Mitte oben über die Kante hinunter: [ρ, y, nρ, ny].
+        const halb = [];
+        if (D - R > 0.02) halb.push([0, h, 0, 1]);
+        for (let j = 0; j <= 3; j += 1) {
+          const t = (j / 3) * Math.PI / 2;
+          halb.push([D - R + Math.sin(t) * R, h - R + Math.cos(t) * R, Math.sin(t), Math.cos(t)]);
         }
-        for (const l of [l0, l1]) {
-          const k = prof.map(([q, y]) => p(l, q, y));
-          b.drei(k[0], k[1], k[2]); b.drei(k[0], k[2], k[3]); b.drei(k[0], k[3], k[4]); b.drei(k[0], k[4], k[5]);
+        const stufen = Math.max(1, Math.round((h - R) / 0.75));
+        for (let j = 1; j <= stufen; j += 1) halb.push([D, (h - R) * (1 - j / stufen), 1, 0]);
+        const profil = [];
+        for (let j = halb.length - 1; j >= 0; j -= 1) profil.push([m - halb[j][0], halb[j][1], -halb[j][2], halb[j][3]]);
+        for (let j = 1; j < halb.length; j += 1) profil.push([m + halb[j][0], halb[j][1], halb[j][2], halb[j][3]]);
+        const wo = (l, q, y, nq, ny, nl, p) => {
+          let pu;
+          let pw;
+          let nu;
+          let nw;
+          if (entlang === "u") { pu = l; pw = q; nu = nl; nw = nq; } else { pu = q; pw = l; nu = nq; nw = nl; }
+          const amp = wellig * (y > 0.001 ? 0.35 + 0.65 * glatt(y / h) : 0.25);
+          const off = amp ? amp * wellen(weltX(pu, pw) * 1.15, y * 1.15, weltZ(pu, pw) * 1.15) : 0;
+          p.u = pu + nu * off; p.y = Math.max(0, y + ny * off); p.w = pw + nw * off;
+          p.nu = nu; p.ny = ny; p.nw = nw;
+          p.k = fuss(y, h);
+        };
+        const s0 = l0 + (kappe0 ? D : 0);
+        const s1 = l1 - (kappe1 ? D : 0);
+        if (s1 > s0 + 1e-3) {
+          const nL = Math.max(1, Math.ceil((s1 - s0) / schritt));
+          gitter(nL, profil.length - 1, (i, j, p) => {
+            const [q, y, nq, ny] = profil[j];
+            wo(s0 + ((s1 - s0) * i) / nL, q, y, nq, ny, 0, p);
+          });
         }
+        // Die runden Enden: das halbe Profil, im Halbkreis herum.
+        const kappe = (lEnd, richtung) => {
+          const seg = 7;
+          gitter(seg, halb.length - 1, (i, j, p) => {
+            const phi = -Math.PI / 2 + (Math.PI * i) / seg;
+            const dl = richtung * Math.cos(phi);
+            const dq = Math.sin(phi);
+            const [rho, y, nr, ny] = halb[j];
+            wo(lEnd + dl * rho, m + dq * rho, y, dq * nr, ny, dl * nr, p);
+          });
+        };
+        if (kappe1) kappe(s1, 1);
+        if (kappe0) kappe(s0, -1);
       },
-      kugel(u, y, w, r, ry = r) {
-        for (const [p, q, s] of KUGEL) {
-          b.drei([u + p[0] * r, y + p[1] * ry, w + p[2] * r], [u + q[0] * r, y + q[1] * ry, w + q[2] * r], [u + s[0] * r, y + s[1] * ry, w + s[2] * r]);
-        }
+      // Ein Drehkörper um die Senkrechte bei (u, w): profil von unten nach
+      // oben, [ρ, y] oder [ρ, y, nρ, ny]; ohne Richtung wird sie aus den
+      // Nachbarn gerechnet. sx, sz: quer gestaucht.
+      dreh(u, y0, w, profil, seg = 12, sx = 1, sz = 1) {
+        const P = profil.map((p, j) => {
+          if (p.length >= 4) return p;
+          const a = profil[Math.max(0, j - 1)];
+          const c = profil[Math.min(profil.length - 1, j + 1)];
+          const tr = c[0] - a[0];
+          const ty = c[1] - a[1];
+          const l = Math.hypot(tr, ty) || 1;
+          return [p[0], p[1], ty / l, -tr / l];
+        });
+        gitter(P.length - 1, seg, (j, i, p) => {
+          const phi = (i / seg) * Math.PI * 2;
+          const c = Math.cos(phi);
+          const s = Math.sin(phi);
+          const [rho, y, nr, ny] = P[j];
+          p.u = u + c * rho * sx; p.y = y0 + y; p.w = w + s * rho * sz;
+          let nu = (c * nr) / sx;
+          let nw = (s * nr) / sz;
+          const l = Math.hypot(nu, ny, nw) || 1;
+          nu /= l;
+          p.nu = nu; p.ny = ny / l; p.nw = nw / l;
+        });
       },
-      kugelW(m, r) {
-        for (const [p, q, s] of KUGEL) {
-          b.dreiW([m[0] + p[0] * r, m[1] + p[1] * r, m[2] + p[2] * r], [m[0] + q[0] * r, m[1] + q[1] * r, m[2] + q[2] * r], [m[0] + s[0] * r, m[1] + s[1] * r, m[2] + s[2] * r]);
+      kugel(u, y, w, r, seg = 12, ry = r) {
+        const prof = [];
+        const ringe = Math.max(3, Math.round(seg / 2));
+        for (let j = 0; j <= ringe; j += 1) {
+          const t = -Math.PI / 2 + (Math.PI * j) / ringe;
+          const nr = Math.cos(t) / r;
+          const nyy = Math.sin(t) / ry;
+          const l = Math.hypot(nr, nyy) || 1;
+          prof.push([Math.cos(t) * r, Math.sin(t) * ry, nr / l, nyy / l]);
         }
+        b.dreh(u, y, w, prof, seg);
       },
-      kegel(u, y, w, r, h, ecken = 7) {
-        for (let j = 0; j < ecken; j += 1) {
-          const a0 = (j / ecken) * Math.PI * 2;
-          const a1 = ((j + 1) / ecken) * Math.PI * 2;
-          b.drei([u + Math.cos(a0) * r, y, w + Math.sin(a0) * r], [u + Math.cos(a1) * r, y, w + Math.sin(a1) * r], [u, y + h, w]);
-        }
+      // Ein Schlauch durch die Punkte des Pfads (Rohr, Girlande, Ranke).
+      // ref: eine Richtung quer zum Pfad (für den Rahmen des Querschnitts).
+      schlauch(pfad, r, seg = 8, ref = [1, 0, 0]) {
+        const rr = typeof r === "function" ? r : () => r;
+        gitter(pfad.length - 1, seg, (j, i, p) => {
+          const a = pfad[Math.max(0, j - 1)];
+          const c = pfad[Math.min(pfad.length - 1, j + 1)];
+          let tx = c[0] - a[0];
+          let ty = c[1] - a[1];
+          let tz = c[2] - a[2];
+          const tl = Math.hypot(tx, ty, tz) || 1;
+          tx /= tl; ty /= tl; tz /= tl;
+          let n1x = ty * ref[2] - tz * ref[1];
+          let n1y = tz * ref[0] - tx * ref[2];
+          let n1z = tx * ref[1] - ty * ref[0];
+          const nl = Math.hypot(n1x, n1y, n1z) || 1;
+          n1x /= nl; n1y /= nl; n1z /= nl;
+          const n2x = n1y * tz - n1z * ty;
+          const n2y = n1z * tx - n1x * tz;
+          const n2z = n1x * ty - n1y * tx;
+          const phi = (i / seg) * Math.PI * 2;
+          const cc = Math.cos(phi);
+          const ss = Math.sin(phi);
+          const nu = cc * n1x + ss * n2x;
+          const ny = cc * n1y + ss * n2y;
+          const nw = cc * n1z + ss * n2z;
+          const rad = rr(j);
+          const q = pfad[j];
+          p.u = q[0] + nu * rad; p.y = q[1] + ny * rad; p.w = q[2] + nw * rad;
+          p.nu = nu; p.ny = ny; p.nw = nw;
+        });
+      },
+      // Eine flache Scheibe, nach oben gewandt (Seerosen, Kerzen).
+      scheibe(u, y, w, r, seg = 10, kerbe = 0) {
+        gitter(1, seg, (j, i, p) => {
+          const phi = (i / seg) * Math.PI * 2 + kerbe;
+          const rho = j * r * (kerbe && i === 0 ? 0.1 : 1);
+          p.u = u + Math.cos(phi) * rho; p.y = y; p.w = w + Math.sin(phi) * rho;
+          p.nu = 0; p.ny = 1; p.nw = 0;
+        });
       },
       daten: () => feld.subarray(0, n),
-      ecken: () => n / 7,
+      ecken: () => n / BREITE,
     };
     return b;
   }
 
   const bauer = netzBauer();
-  const figurBauer = netzBauer();
-  const geistBauer = netzBauer();
 
   // Die Farben (im Programm quadriert).
-  const HECKE = [0.36, 0.58, 0.28];
-  const HECKE_KUGEL = [0.4, 0.63, 0.3];
-  const BUCHS = [0.46, 0.68, 0.3];
-  const BUCHS_HELL = [0.56, 0.78, 0.33];
-  const ROSENLAUB = [0.27, 0.46, 0.25];
-  const KIES = [0.82, 0.74, 0.62];
-  const RASEN = [0.33, 0.56, 0.26];
-  const STEIN = [0.86, 0.83, 0.76];
-  const HOLZ = [0.4, 0.28, 0.19];
-  const EISEN = [0.16, 0.17, 0.22];
+  const HECKE = [0.28, 0.5, 0.32];
+  const HECKE_KUGEL = [0.38, 0.6, 0.34];
+  const BUCHS = [0.44, 0.63, 0.31];
+  const BUCHS_HELL = [0.56, 0.74, 0.34];
+  const ROSENLAUB = [0.27, 0.47, 0.27];
+  const KIES = [0.74, 0.67, 0.56];
+  const RASEN = [0.4, 0.6, 0.3];
+  const STEIN = [0.88, 0.83, 0.76];
+  const EISEN = [0.17, 0.2, 0.2];
   const LICHT = [1.0, 0.82, 0.48];
+  const KERZE = [1.0, 0.66, 0.34];
   const WASSER = [0.2, 0.4, 0.5];
-  const BLUETEN = [[1.0, 0.97, 0.9], [1.0, 0.62, 0.74], [1.0, 0.88, 0.42], [0.96, 0.34, 0.42]];
+  const SEEROSE = [0.34, 0.56, 0.3];
+  const BLUETEN = [[1.0, 0.97, 0.9], [1.0, 0.6, 0.72], [1.0, 0.88, 0.42], [0.95, 0.3, 0.4]];
 
   // Ein Wegstück als Netz: Kies, Hecken zu beiden Seiten, an seinem Ende das
   // Parterre der Ecke, und was auf dem Weg steht. Die Ecke selbst (der Kies
@@ -1214,6 +1575,7 @@
     const st = welt.st[nr];
     const B = bauer;
     B.leer();
+    B.roh(false);
     B.lage(st.x, st.z, st.d);
     const L = st.L;
     const k = st.kurve;
@@ -1222,106 +1584,131 @@
     const zuWelt = (u, y, w) => [st.x + DX[st.d] * u + DZ[st.d] * w, y, st.z + DZ[st.d] * u - DX[st.d] * w];
     const leuchte = (u, y, w, gross, art) => { const p = zuWelt(u, y, w); lichter.push({ x: p[0], y: p[1], z: p[2], gross, art, n: lichter.length }); };
     const uA = kv ? -HB : -16;
+    const h0 = L - HB - HOF;
+    const h1 = L - HB;
+    // Wo zu beiden Seiten hohe Hecke steht.
+    const seiteVon = (sd) => (kv === 0 ? uA : kv === sd ? HB + HOF : -HB - WAND);
+    const seiteBis = (sd) => (k === sd ? h0 : L + HB);
 
+    // Der Kiesweg: dunkler an den Hecken und um die Hindernisse.
     B.farbe(KIES, 2);
-    B.vier([uA, 0, -HB], [uA, 0, HB], [L - HB, 0, HB], [L - HB, 0, -HB]);
+    const hell = (u, w) => {
+      let kk = 1;
+      for (const sd of [-1, 1]) {
+        if (u < seiteVon(sd) - 0.3 || u > seiteBis(sd) + 0.3) continue;
+        kk *= 0.5 + 0.5 * glatt((HB - sd * w) / 0.95);
+      }
+      for (const o of st.hind) {
+        const ab = Math.abs(u - o.u) - o.halb;
+        if (o.art === "hecke") kk *= 0.55 + 0.45 * glatt(ab / 0.5);
+        else if (o.art === "becken") kk *= 0.7 + 0.3 * glatt(ab / 0.35);
+      }
+      return kk;
+    };
+    const nU = Math.max(2, Math.ceil((L - HB - uA) / 0.5));
+    B.boden(uA, L - HB, -HB, HB, 0, nU, 8, hell);
 
     for (const sd of [-1, 1]) {
-      const a = kv === 0 ? uA : kv === sd ? HB + HOF : -HB - WAND;
-      const b = k === sd ? L - HB - HOF : L + HB;
+      const a = seiteVon(sd);
+      const b = seiteBis(sd);
       B.farbe(HECKE, 1);
-      B.hecke(a, b, sd * HB, sd * (HB + WAND), HOCH, "u");
+      B.wand({ a, b, q0: sd * HB, q1: sd * (HB + WAND), h: HOCH, r: 0.6, entlang: "u", kappe0: kv === sd, kappe1: k === sd });
+      // Randsteine.
       B.farbe(STEIN, 7);
-      B.kasten(Math.max(a, uA), Math.min(b, L - HB), 0, 0.07, sd * (HB - 0.18), sd * HB);
+      B.wand({ a: Math.max(a, uA), b: Math.min(b, L - HB), q0: sd * (HB - 0.15), q1: sd * HB, h: 0.07, r: 0.05, wellig: 0, schritt: 4 });
       // Pfeiler aus Laub, darauf eine Kugel: Sie zählen die Meter mit.
       const lang = b - a;
       const n = Math.floor(lang / 6.5);
       for (let j = 0; j < n; j += 1) {
         const u = a + ((j + 0.5) * lang) / n;
         B.farbe(HECKE, 1);
-        B.hecke(u - 0.5, u + 0.5, sd * (HB - 0.24), sd * (HB + 0.3), HOCH + 0.3, "u", 0.18);
+        B.wand({ a: u - 0.5, b: u + 0.5, q0: sd * (HB - 0.2), q1: sd * (HB + 0.45), h: HOCH + 0.15, r: 0.3, kappe0: true, kappe1: true, schritt: 0.6 });
         B.farbe(HECKE_KUGEL, 1);
-        B.kugel(u, HOCH + 0.3 + 0.4, sd * (HB + 0.5), 0.52);
+        B.kugel(u, HOCH + 0.15 + 0.36, sd * (HB + 0.12), 0.42, 14);
       }
     }
     if (!kv) {
       B.farbe(HECKE, 1);
-      B.hecke(uA - WAND, uA, -HB - WAND, HB + WAND, HOCH, "w");
+      B.wand({ a: -HB - WAND, b: HB + WAND, q0: uA - WAND, q1: uA, h: HOCH, r: 0.6, entlang: "w" });
     }
 
     // Das Parterre in der Ecke: Rasen, niedrig eingefasst, dahinter hohe
-    // Hecken; eine Laterne zeigt, wohin es weitergeht.
-    const h0 = L - HB - HOF;
-    const h1 = L - HB;
+    // Hecken; am Weg die Laterne, ab der das Abbiegen gilt.
     B.farbe(RASEN, 5);
-    B.vier([h0, 0.01, k * HB], [h0, 0.01, k * (HB + HOF)], [h1, 0.01, k * (HB + HOF)], [h1, 0.01, k * HB]);
+    B.boden(h0, h1, k * HB, k * (HB + HOF), 0.01, 8, 8, (u, w) => {
+      const q = Math.abs(w) - HB;
+      return (0.55 + 0.45 * glatt((HOF - q) / 1.1)) * (0.6 + 0.4 * glatt((u - h0) / 1.1));
+    });
     B.farbe(HECKE, 1);
-    B.hecke(h0 - WAND, h1 - WAND, k * (HB + HOF), k * (HB + HOF + WAND), HOCH, "u");
-    B.hecke(h0 - WAND, h0, k * (HB + WAND), k * (HB + HOF), HOCH, "w");
-    B.farbe(BUCHS, 1);
-    B.hecke(h0, h1, k * HB, k * (HB + 0.45), 0.6, "u", 0.12);
-    B.hecke(h1 - 0.45, h1, k * (HB + 0.45), k * (HB + HOF), 0.6, "w", 0.12);
+    B.wand({ a: h0 - WAND, b: h1 + WAND * 0.5, q0: k * (HB + HOF), q1: k * (HB + HOF + WAND), h: HOCH, r: 0.6 });
+    B.wand({ a: k * (HB + WAND * 0.5), b: k * (HB + HOF + 0.2), q0: h0 - WAND, q1: h0, h: HOCH, r: 0.6, entlang: "w" });
+    B.farbe(BUCHS, 8);
+    B.wand({ a: h0, b: h1, q0: k * HB, q1: k * (HB + 0.5), h: 0.62, r: 0.24, wellig: 0.035, schritt: 0.4 });
+    B.wand({ a: k * (HB + 0.5), b: k * (HB + HOF), q0: h1 - 0.5, q1: h1, h: 0.62, r: 0.24, entlang: "w", wellig: 0.035, schritt: 0.4 });
     {
-      // Sie steht am Anfang des Parterres: von weitem zu sehen, und in der
-      // Ecke selbst schon neben der Kamera statt mitten im Bild.
-      const u = h0 + 0.85;
-      const w = k * (HB + 1.0);
-      B.farbe(STEIN, 0);
-      B.kasten(u - 0.14, u + 0.14, 0, 0.16, w - 0.14, w + 0.14);
+      // Die Laterne: gusseisern, mit warmem Licht – genau dort, wo das
+      // Fenster der Ecke aufgeht.
+      const u = L - FENSTER;
+      const w = k * (HB + 0.25);
+      B.farbe(STEIN, 7);
+      B.dreh(u, 0, w, [[0.2, 0], [0.2, 0.18], [0.16, 0.24], [0.09, 0.3], [0, 0.3]], 10);
       B.farbe(EISEN, 0);
-      B.kasten(u - 0.045, u + 0.045, 0.16, 2.3, w - 0.045, w + 0.045);
-      B.kasten(u - 0.2, u + 0.2, 2.3, 2.36, w - 0.2, w + 0.2);
-      B.kasten(u - 0.23, u + 0.23, 2.74, 2.8, w - 0.23, w + 0.23);
-      B.kegel(u, 2.8, w, 0.2, 0.2, 4);
+      B.dreh(u, 0.28, w, [[0.06, 0], [0.045, 0.3], [0.04, 1.9], [0.07, 2.02], [0.13, 2.08], [0.13, 2.12], [0, 2.12]], 10);
       B.farbe(LICHT, 3);
-      B.kasten(u - 0.15, u + 0.15, 2.36, 2.74, w - 0.15, w + 0.15);
-      leuchte(u, 2.55, w, 1.7, "laterne");
-      st.lampe = zuWelt(u, 2.55, w);
+      B.dreh(u, 2.4, w, [[0.11, 0], [0.135, 0.1], [0.14, 0.24], [0.12, 0.34], [0, 0.34]], 10);
+      B.farbe(EISEN, 0);
+      B.dreh(u, 2.7, w, [[0.0, 0], [0.2, 0.02], [0.18, 0.06], [0.06, 0.24], [0.035, 0.3], [0.05, 0.34], [0, 0.4]], 10);
+      leuchte(u, 2.57, w, 1.8, "laterne");
+      st.lampe = zuWelt(u, 2.57, w);
     }
     {
       // Das Schmuckstück in der Mitte, jedes Mal ein anderes.
-      const u = h0 + HOF * 0.36;
-      const w = k * (HB + HOF * 0.66);
+      const u = h0 + HOF * 0.66;
+      const w = k * (HB + HOF * 0.56);
       const was = Math.floor(hash01(nr * 7.31 + 2.7) * 4);
       if (was === 0) {
+        // Ein Kegel aus Eibe.
         B.farbe(HECKE_KUGEL, 1);
-        B.kegel(u, 0, w, 0.9, 2.5, 8);
+        B.dreh(u, 0, w, [[0.0, 0], [0.75, 0.1, 0.9, 0.3], [0.62, 0.8], [0.4, 1.6], [0.18, 2.3], [0.0, 2.65, 0, 1]], 14);
       } else if (was === 1) {
-        B.farbe(STEIN, 0);
-        B.kasten(u - 0.34, u + 0.34, 0, 0.75, w - 0.34, w + 0.34);
-        B.kasten(u - 0.42, u + 0.42, 0.75, 0.86, w - 0.42, w + 0.42);
-        B.kugel(u, 1.12, w, 0.4, 0.3);
+        // Eine Steinvase mit Blumen.
+        B.farbe(STEIN, 7);
+        B.dreh(u, 0, w, [[0.34, 0], [0.34, 0.14], [0.14, 0.22], [0.12, 0.5], [0.22, 0.62], [0.4, 0.86], [0.44, 0.94], [0.36, 0.96], [0, 0.9]], 14);
         B.farbe(BLUETEN[1 + (nr % 3)], 6);
-        B.kugel(u, 1.5, w, 0.36, 0.26);
+        for (let j = 0; j < 7; j += 1) {
+          const ww = (j / 7) * Math.PI * 2;
+          B.kugel(u + Math.cos(ww) * 0.22, 1.02 + 0.06 * (j % 2), w + Math.sin(ww) * 0.22, 0.13, 8);
+        }
+        B.kugel(u, 1.14, w, 0.15, 8);
       } else if (was === 2) {
+        // Drei Kugeln übereinander.
         B.farbe(HECKE_KUGEL, 1);
-        B.kugel(u, 0.62, w, 0.74);
-        B.kugel(u, 1.56, w, 0.52);
-        B.kugel(u, 2.22, w, 0.34);
+        B.kugel(u, 0.66, w, 0.72, 14);
+        B.kugel(u, 1.62, w, 0.5, 12);
+        B.kugel(u, 2.3, w, 0.32, 10);
       } else {
-        B.farbe(STEIN, 0);
-        B.kasten(u - 0.3, u + 0.3, 0, 0.9, w - 0.3, w + 0.3);
-        B.kasten(u - 0.13, u + 0.13, 0.9, 1.75, w - 0.17, w + 0.17);
-        B.kasten(u - 0.1, u + 0.1, 1.45, 1.6, w - 0.4, w + 0.4);
-        B.kugel(u, 1.9, w, 0.15);
+        // Eine Sonnenuhr auf einer Säule.
+        B.farbe(STEIN, 7);
+        B.dreh(u, 0, w, [[0.36, 0], [0.36, 0.12], [0.2, 0.2], [0.15, 0.9], [0.32, 1.0], [0.32, 1.08], [0, 1.08]], 14);
+        B.farbe(EISEN, 0);
+        B.schlauch([[u - 0.2, 1.08, w], [u + 0.15, 1.3, w]], 0.025, 6, [0, 0, 1]);
       }
       // Blumen im Rasen.
-      for (let j = 0; j < 16; j += 1) {
-        const bu = h0 + 0.3 + hash01(nr * 3.7 + j * 1.31) * (HOF - 1.1);
-        const bw = k * (HB + 0.75 + hash01(nr * 5.3 + j * 2.17) * (HOF - 1.0));
+      for (let j = 0; j < 14; j += 1) {
+        const bu = h0 + 0.7 + hash01(nr * 3.7 + j * 1.31) * (HOF - 1.4);
+        const bw = k * (HB + 0.95 + hash01(nr * 5.3 + j * 2.17) * (HOF - 1.4));
         if (Math.hypot(bu - u, bw - w) < 1.0) continue;
         B.farbe(BLUETEN[(j + nr) % 4], 6);
-        const g2 = 0.06 + 0.04 * hash01(j * 9.1 + nr);
-        B.kasten(bu - g2, bu + g2, 0.02, 0.12 + g2 * 1.5, bw - g2, bw + g2);
+        B.kugel(bu, 0.1, bw, 0.075 + 0.035 * hash01(j * 9.1 + nr), 6);
       }
     }
     // Windlichter am Fuss der Hecke geradeaus: Hier ist der Gang zu Ende.
     for (const w of [-0.95, 0, 0.95]) {
-      const u = L + HB - 0.2;
+      const u = L + HB - 0.25;
       B.farbe(EISEN, 0);
-      B.kasten(u - 0.1, u + 0.1, 0, 0.05, w - 0.1, w + 0.1);
-      B.farbe(LICHT, 3);
-      B.kasten(u - 0.075, u + 0.075, 0.05, 0.26, w - 0.075, w + 0.075);
+      B.dreh(u, 0, w, [[0.09, 0], [0.09, 0.04], [0, 0.04]], 8);
+      B.farbe(KERZE, 3);
+      B.dreh(u, 0.04, w, [[0.06, 0], [0.065, 0.1], [0.05, 0.15], [0, 0.15]], 8);
       leuchte(u, 0.18, w, 0.6, "kerze");
     }
 
@@ -1329,119 +1716,133 @@
       const u = o.u;
       const h = o.halb;
       if (o.art === "hecke") {
-        // Die niedrige Hecke quer über den Weg, obenauf weisse Blüten, davor
-        // zwei Windlichter. Weiter hinten im Garten ist sie tiefer.
-        B.farbe(BUCHS_HELL, 1);
-        B.hecke(u - h, u + h, -HB + 0.03, HB - 0.03, HECKE_HOCH, "w", 0.1);
-        const reihen = Math.max(1, Math.round((2 * h) / 0.5));
+        // Die niedrige Hecke quer über den Weg, hell, obenauf weisse und rosa
+        // Blüten, davor zwei Windlichter. Weiter hinten im Garten ist sie tiefer.
+        B.farbe(BUCHS_HELL, 8);
+        B.wand({ a: -HB + 0.02, b: HB - 0.02, q0: u - h, q1: u + h, h: HECKE_HOCH, r: 0.22, entlang: "w", wellig: 0.03, schritt: 0.32 });
+        const reihen = Math.max(1, Math.round((2 * h) / 0.42));
         for (let r = 0; r < reihen; r += 1) {
           const ur = u - h + ((r + 0.5) * 2 * h) / reihen;
-          for (let m = 0; m < 10; m += 1) {
-            if (r > 0 && hash01(nr * 3.9 + j + r * 7.7 + m * 1.3) < 0.35) continue;
-            const w = -HB + 0.28 + (m * (2 * HB - 0.56)) / 9;
-            const v = (hash01(nr * 2.3 + j * 5.1 + m + r * 13.1) - 0.5) * 0.3;
+          for (let m = 0; m < 9; m += 1) {
+            if (hash01(nr * 3.9 + j + r * 7.7 + m * 1.3) < 0.3) continue;
+            const w = -HB + 0.3 + (m * (2 * HB - 0.6)) / 8 + (hash01(nr + m * 4.1 + r) - 0.5) * 0.12;
+            const v = (hash01(nr * 2.3 + j * 5.1 + m + r * 13.1) - 0.5) * 0.22;
             B.farbe(BLUETEN[(m + r) % 3 === 1 ? 1 : 0], 6);
-            B.kasten(ur + v - 0.065, ur + v + 0.065, HECKE_HOCH - 0.02, HECKE_HOCH + 0.08, w - 0.065, w + 0.065);
+            B.kugel(ur + v, HECKE_HOCH + 0.005, w, 0.065, 8, 0.05);
           }
         }
         for (const sd of [-1, 1]) {
-          const lu = u - h - 0.3;
-          const lw = sd * (HB - 0.42);
-          B.farbe(LICHT, 3);
-          B.kasten(lu - 0.07, lu + 0.07, 0, 0.22, lw - 0.07, lw + 0.07);
-          leuchte(lu, 0.16, lw, 0.55, "kerze");
+          const lu = u - h - 0.32;
+          const lw = sd * (HB - 0.4);
+          B.farbe(EISEN, 0);
+          B.dreh(lu, 0, lw, [[0.075, 0], [0.075, 0.03], [0, 0.03]], 8);
+          B.farbe(KERZE, 3);
+          B.dreh(lu, 0.03, lw, [[0.055, 0], [0.06, 0.08], [0.045, 0.13], [0, 0.13]], 8);
+          leuchte(lu, 0.12, lw, 0.55, "kerze");
         }
       } else if (o.art === "becken") {
-        // Das Wasserbecken: ein Steinrand, darin der Abendhimmel.
+        // Das Wasserbecken: ein runder Steinrand, darin der Abendhimmel,
+        // ein paar Seerosen, an den Ecken Kerzen.
         B.farbe(WASSER, 4);
-        B.vier([u - h, 0.035, -HB + 0.2], [u - h, 0.035, HB - 0.2], [u + h, 0.035, HB - 0.2], [u + h, 0.035, -HB + 0.2]);
+        B.boden(u - h, u + h, -HB + 0.12, HB - 0.12, 0.05, 1, 1);
         B.farbe(STEIN, 7);
-        B.kasten(u - h - 0.18, u - h, 0, 0.11, -HB, HB);
-        B.kasten(u + h, u + h + 0.18, 0, 0.11, -HB, HB);
-        B.kasten(u - h, u + h, 0, 0.11, -HB, -HB + 0.2);
-        B.kasten(u - h, u + h, 0, 0.11, HB - 0.2, HB);
-        for (const sd of [-1, 1]) for (const vh of [-1, 1]) {
-          const lu = u + vh * (h + 0.09);
-          const lw = sd * (HB - 0.3);
-          B.farbe(LICHT, 3);
-          B.kasten(lu - 0.06, lu + 0.06, 0.11, 0.26, lw - 0.06, lw + 0.06);
-          leuchte(lu, 0.2, lw, vh < 0 ? 0.5 : 0.4, "kerze");
+        B.wand({ a: -HB, b: HB, q0: u - h - 0.22, q1: u - h + 0.02, h: 0.17, r: 0.1, entlang: "w", wellig: 0, schritt: 4 });
+        B.wand({ a: -HB, b: HB, q0: u + h - 0.02, q1: u + h + 0.22, h: 0.17, r: 0.1, entlang: "w", wellig: 0, schritt: 4 });
+        for (const sd of [-1, 1]) B.wand({ a: u - h, b: u + h, q0: sd * (HB - 0.22), q1: sd * HB, h: 0.17, r: 0.1, wellig: 0, schritt: 4 });
+        const rosen = Math.max(1, Math.round(h * 1.4));
+        for (let m = 0; m < rosen; m += 1) {
+          const ru = u - h + 0.4 + hash01(nr * 4.7 + j + m * 3.3) * Math.max(0.1, 2 * h - 0.8);
+          const rw = (hash01(nr * 1.9 + j * 2 + m * 5.7) - 0.5) * (2 * HB - 1.0);
+          B.farbe(SEEROSE, 5);
+          B.scheibe(ru, 0.06, rw, 0.17 + 0.08 * hash01(m + nr), 10, hash01(m * 7 + nr) * 6.28);
+          if (m % 2 === 0) { B.farbe(BLUETEN[m % 4 === 0 ? 0 : 1], 6); B.kugel(ru + 0.04, 0.1, rw - 0.03, 0.06, 6, 0.04); }
+        }
+        for (const sd of [-1, 1]) {
+          for (const vh of [-1, 1]) {
+            const lu = u + vh * (h + 0.1);
+            const lw = sd * (HB - 0.3);
+            B.farbe(KERZE, 3);
+            B.dreh(lu, 0.17, lw, [[0.045, 0], [0.05, 0.08], [0.035, 0.12], [0, 0.12]], 8);
+            leuchte(lu, 0.27, lw, vh < 0 ? 0.5 : 0.4, "kerze");
+          }
         }
       } else {
-        // Der Rosenbogen: zwei Pfosten, ein Balken auf Hüfthöhe, darüber ein
-        // Gitter mit Kletterrosen – offen genug, dass man sieht, was dahinter
-        // kommt, und hoch genug, dass keiner an Springen denkt. Darunter
-        // hängt eine Lichterkette. Weiter hinten im Garten wird daraus ein
-        // Laubengang: zwei Bögen, dazwischen Latten auf Hüfthöhe.
-        const OBEN = 2.42;
-        const lang = h > 0.5;
-        const rahmen = (um, tief, gitter, rosen) => {
-          B.farbe(HOLZ, 8);
-          for (const sd of [-1, 1]) B.kasten(um - 0.11, um + 0.11, 0, OBEN + 0.1, sd * (HB - 0.24), sd * (HB - 0.02));
-          B.kasten(um - tief, um + tief, BOGEN_UNTEN, BOGEN_UNTEN + 0.24, -HB + 0.02, HB - 0.02);
-          B.kasten(um - 0.13, um + 0.13, OBEN, OBEN + 0.13, -HB - 0.1, HB + 0.1);
-          if (gitter) {
-            for (const y of [1.62, 2.02]) B.kasten(um - 0.035, um + 0.035, y - 0.035, y + 0.035, -HB + 0.24, HB - 0.24);
-            for (let m = 1; m < 6; m += 1) {
-              const w = -HB + 0.24 + (m * (2 * HB - 0.48)) / 6;
-              B.kasten(um - 0.035, um + 0.035, BOGEN_UNTEN + 0.24, OBEN, w - 0.035, w + 0.035);
-            }
-          }
-          // Die Rosen klettern an den Pfosten hoch und über den Balken.
+        // Der Rosenbogen: zwei eiserne Pfosten, oben im flachen Bogen, und
+        // auf Hüfthöhe eine dicke Rosengirlande von Pfosten zu Pfosten, mit
+        // einer Lichterkette darunter – unter ihr wird durchgerutscht. Darüber
+        // ist er offen: Man sieht, was dahinter kommt. Weiter hinten wird
+        // daraus ein Laubengang: Girlande an Girlande, oben Ranken.
+        const OBEN = 1.6;
+        const BREIT = HB - 0.14;
+        const MITTE = BOGEN_UNTEN + 0.13;
+        const ranke = (pfad, dick, rosen, saat) => {
+          B.farbe(ROSENLAUB, 1 + 16);
+          B.schlauch(pfad, dick, 8);
           for (let m = 0; m < rosen; m += 1) {
-            const z1 = hash01(nr * 1.7 + j * 3.3 + m * 0.91 + um);
-            const z2 = hash01(nr * 4.1 + j + m * 1.77 + um * 0.3);
-            const amPfosten = m % 3 !== 0;
-            const w = amPfosten ? (m % 2 ? 1 : -1) * (HB - 0.3 - z1 * z1 * 0.75) : (z1 - 0.5) * (2 * HB - 0.7);
-            const y = amPfosten ? 0.5 + z2 * (OBEN - 0.45) : (z2 < 0.5 ? BOGEN_UNTEN + 0.3 + z2 * 0.3 : OBEN - 0.1 + (z2 - 0.5) * 0.3);
-            const g2 = 0.085 + 0.06 * hash01(m * 3.3 + nr);
-            B.farbe(ROSENLAUB, 9);
-            B.kugel(um, y, w, g2 * 1.7, g2 * 1.5);
-            B.farbe(BLUETEN[m % 3 === 0 ? 1 : 3], 14);
-            B.kasten(um - 0.2, um - 0.2 + g2 * 1.3, y - g2 * 0.6, y + g2 * 0.6, w - g2 * 0.6, w + g2 * 0.6);
+            const z1 = hash01(saat + m * 1.77);
+            const z2 = hash01(saat * 1.3 + m * 2.91);
+            const q = pfad[Math.min(pfad.length - 1, Math.floor(z1 * pfad.length))];
+            const w = (z2 - 0.5) * 2;
+            B.farbe(BLUETEN[m % 3 === 0 ? 1 : m % 3 === 1 ? 3 : 0], 6 + 16);
+            B.kugel(q[0] - dick * 0.6, q[1] + dick * 0.5 * w, q[2] + dick * 0.6 * (1 - Math.abs(w)), dick * (0.55 + 0.25 * z2), 7);
           }
         };
-        const vorn = lang ? u - h + 0.2 : u;
-        rahmen(vorn, lang ? 0.2 : h, true, 26);
-        if (lang) {
-          rahmen(u + h - 0.2, 0.2, false, 12);
-          // Dazwischen: zwei Holme oben, zwei auf Hüfthöhe, Latten quer – und
-          // an den Holmen entlang die Lichterkette.
-          B.farbe(HOLZ, 8);
+        const bogen = (um, saat) => {
+          B.farbe(EISEN, 0 + 16);
+          for (const sd of [-1, 1]) B.schlauch([[um, 0, sd * BREIT], [um, OBEN, sd * BREIT]], 0.045, 8);
+          const pfad = [];
+          for (let m = 0; m <= 16; m += 1) {
+            const t = (Math.PI * m) / 16;
+            pfad.push([um, OBEN + 0.78 * Math.sin(t), -BREIT * Math.cos(t)]);
+          }
+          B.schlauch(pfad, 0.04, 8);
+          // Ranken an den Pfosten hoch und über den Bogen.
           for (const sd of [-1, 1]) {
-            B.kasten(u - h + 0.2, u + h - 0.2, OBEN, OBEN + 0.09, sd * (HB - 0.2), sd * (HB - 0.08));
-            B.kasten(u - h + 0.2, u + h - 0.2, BOGEN_UNTEN + 0.02, BOGEN_UNTEN + 0.14, sd * (HB - 0.2), sd * (HB - 0.06));
+            const r = [];
+            for (let m = 0; m <= 8; m += 1) r.push([um - 0.03, 0.2 + (m / 8) * (OBEN - 0.1), sd * (BREIT - 0.02) + 0.04 * Math.sin(m * 1.9 + saat)]);
+            ranke(r, 0.075, 5, saat + sd * 3.1);
           }
-          const latten = Math.max(1, Math.round((2 * h - 0.8) / 0.55));
-          for (let m = 1; m <= latten; m += 1) {
-            const ul = u - h + 0.4 + (m * (2 * h - 0.8)) / (latten + 1);
-            B.farbe(HOLZ, 8);
-            B.kasten(ul - 0.05, ul + 0.05, BOGEN_UNTEN + 0.04, BOGEN_UNTEN + 0.12, -HB + 0.06, HB - 0.06);
-            const z = hash01(nr * 6.1 + j * 2.9 + m * 4.3);
-            B.farbe(ROSENLAUB, 9);
-            B.kugel(ul, BOGEN_UNTEN + 0.16, (z - 0.5) * (2 * HB - 0.8), 0.17, 0.12);
-            B.farbe(BLUETEN[m % 2 ? 1 : 3], 14);
-            B.kasten(ul - 0.06, ul + 0.06, BOGEN_UNTEN + 0.2, BOGEN_UNTEN + 0.3, (z - 0.5) * (2 * HB - 0.8) - 0.06, (z - 0.5) * (2 * HB - 0.8) + 0.06);
-            for (const sd of [-1, 1]) {
-              B.farbe(LICHT, 11);
-              B.kasten(ul - 0.04, ul + 0.04, BOGEN_UNTEN - 0.08, BOGEN_UNTEN, sd * (HB - 0.17) - 0.04, sd * (HB - 0.17) + 0.04);
-              leuchte(ul, BOGEN_UNTEN - 0.04, sd * (HB - 0.17), 0.3, "kette");
-            }
+          ranke(pfad.slice(2, 15).map((q, m) => [q[0] - 0.02, q[1] + 0.02 * Math.sin(m * 2.3), q[2]]), 0.07, 6, saat + 7.7);
+        };
+        const girlande = (um, saat) => {
+          const g = [];
+          for (let m = 0; m <= 12; m += 1) {
+            const w = -BREIT + (2 * BREIT * m) / 12;
+            g.push([um, MITTE - 0.05 * Math.sin((Math.PI * m) / 12), w]);
           }
-        }
-        const uk = u - h;
-        for (let m = 0; m < 8; m += 1) {
-          const w = -HB + 0.42 + (m * (2 * HB - 0.84)) / 7;
-          const y = BOGEN_UNTEN - 0.05 - 0.04 * Math.sin((m / 7) * Math.PI);
-          B.farbe(LICHT, 11);
-          B.kasten(uk - 0.05, uk + 0.03, y - 0.04, y + 0.04, w - 0.04, w + 0.04);
-          leuchte(uk - 0.02, y, w, 0.34, "kette");
+          ranke(g, 0.135, 11, saat);
+          // Die Lichterkette darunter.
+          for (let m = 0; m < 8; m += 1) {
+            const w = -BREIT + 0.25 + (m * (2 * BREIT - 0.5)) / 7;
+            const y = MITTE - 0.2 - 0.06 * Math.sin((m / 7) * Math.PI);
+            B.farbe(LICHT, 3 + 16);
+            B.kugel(um - 0.02, y, w, 0.035, 6);
+            leuchte(um - 0.02, y, w, 0.34, "kette");
+          }
+        };
+        const lang = h > 0.5;
+        const vorn = lang ? u - h + 0.12 : u;
+        bogen(vorn, nr * 3.1 + j);
+        girlande(vorn, nr * 5.3 + j);
+        if (lang) {
+          bogen(u + h - 0.12, nr * 2.7 + j + 1);
+          const zahl = Math.max(1, Math.round((2 * h - 0.24) / 0.55));
+          for (let m = 1; m <= zahl; m += 1) girlande(u - h + 0.12 + (m * (2 * h - 0.24)) / zahl, nr * 1.9 + m * 4.4 + j);
+          // Oben zu beiden Seiten eine Ranke den Gang entlang, unten ein Handlauf.
+          for (const sd of [-1, 1]) {
+            const r = [];
+            const teile2 = Math.max(2, Math.round(h * 3));
+            for (let m = 0; m <= teile2; m += 1) r.push([u - h + 0.12 + ((2 * h - 0.24) * m) / teile2, OBEN + 0.35 + 0.05 * Math.sin(m * 1.7 + j), sd * (BREIT - 0.25)]);
+            ranke(r, 0.09, teile2 + 2, nr + sd * 9.3 + j);
+            B.farbe(EISEN, 0 + 16);
+            B.schlauch([[u - h + 0.12, MITTE, sd * BREIT], [u + h - 0.12, MITTE, sd * BREIT]], 0.03, 6, [0, 1, 0]);
+          }
         }
       }
     });
 
     const daten = B.daten();
-    const p = puffer([3, 4], 0, gl.STATIC_DRAW, daten);
+    const p = puffer([3, 3, 4], 0, gl.STATIC_DRAW, daten);
     st.netz = { vao: p.vao, p: p.p, n: B.ecken(), lichter };
   }
 
@@ -1465,27 +1866,27 @@
   // links und rechts, Knie links und rechts, Oberarme, Ellbogen, die Neigung
   // des Rumpfs und die Höhe der Hüfte.
   const H_STEH = [0.05, -0.05, 0.08, 0.08, 0.08, -0.08, 0.3, 0.3, 0.02, 0.89];
-  const H_LUFT = [1.25, 0.45, 1.55, 1.0, -0.9, 2.3, 0.9, 0.7, 0.14, 0.9];
-  const H_RUTSCH = [1.45, 2.1, 0.1, 1.9, -0.75, 2.25, 0.3, 0.5, -1.15, 0.24];
+  const H_LUFT = [1.3, 0.35, 1.7, 0.75, -1.0, 1.7, 0.8, 0.9, 0.2, 0.92];
+  const H_RUTSCH = [1.45, 2.1, 0.1, 1.9, -0.15, 1.9, 0.15, 0.6, -0.95, 0.26];
   const H_PRALL = [1.0, 0.35, 0.7, 0.45, -2.3, -2.7, 0.4, 0.3, -0.15, 0.55];
   const H_STOLPER = [-0.5, 0.3, 0.5, 1.0, 2.5, 2.85, 0.3, 0.2, 0.25, 0.45];
   const haltung = new Float32Array(10);
   const haltungGeist = new Float32Array(10);
 
   function haltungLauf(phi, v, aus) {
-    const A = 0.8 + 0.022 * v;
+    const A = 0.82 + 0.02 * v;
     const s = Math.sin(phi);
     const c = Math.cos(phi + 0.4);
     aus[0] = A * s;
     aus[1] = -A * s;
-    aus[2] = 0.26 + 1.3 * Math.pow(Math.max(0, c), 1.3);
-    aus[3] = 0.26 + 1.3 * Math.pow(Math.max(0, -c), 1.3);
-    aus[4] = -0.85 * s;
-    aus[5] = 0.85 * s;
-    aus[6] = 1.35;
-    aus[7] = 1.35;
-    aus[8] = 0.14 + 0.013 * v;
-    aus[9] = 0.85 + 0.035 * Math.cos(2 * phi + 0.6);
+    aus[2] = 0.26 + 1.35 * Math.pow(Math.max(0, c), 1.3);
+    aus[3] = 0.26 + 1.35 * Math.pow(Math.max(0, -c), 1.3);
+    aus[4] = -0.9 * s;
+    aus[5] = 0.9 * s;
+    aus[6] = 1.4;
+    aus[7] = 1.4;
+    aus[8] = 0.16 + 0.012 * v;
+    aus[9] = 0.86 + 0.035 * Math.cos(2 * phi + 0.6);
   }
 
   function mische(aus, ziel, k) {
@@ -1493,22 +1894,119 @@
     for (let i = 0; i < 10; i += 1) aus[i] += (ziel[i] - aus[i]) * k;
   }
 
-  const HAUT = [0.93, 0.74, 0.6];
-  const HEMD = [0.97, 0.94, 0.86];
-  const WESTE = [0.82, 0.24, 0.17];
-  const HOSE = [0.24, 0.27, 0.45];
-  const STIEFEL = [0.36, 0.22, 0.14];
-  const STROH = [0.95, 0.8, 0.44];
-  const BAND = [0.62, 0.2, 0.14];
+  const HAUT = [0.95, 0.76, 0.62];
+  const HAAR = [0.42, 0.26, 0.15];
+  const HEMD = [0.97, 0.95, 0.88];
+  const WESTE = [0.86, 0.26, 0.18];
+  const HOSE = [0.26, 0.3, 0.5];
+  const STIEFEL = [0.4, 0.25, 0.15];
+  const STROH = [0.98, 0.84, 0.5];
+  const BAND = [0.7, 0.16, 0.14];
 
-  // f: { x, y, z, gier, h (die Haltung), nick, boden }. Die Figur dreht sich
-  // um die Hüfte (nick: nach vorn positiv); steht sie am Boden, steht der
-  // tiefere Fuss auf ihm.
-  function figurBauen(B, f) {
+  // Die Teile der Figur, jedes einmal gebaut, in seinem eigenen Mass: Es
+  // hängt von seinem Gelenk (0, 0, 0) nach unten (-y); x zeigt nach rechts,
+  // z nach vorn. Runde Kapseln und Kugeln mit weichen Flächen – kein Klotz.
+  const TEIL = {};
+
+  function kapselProfil(len, r0, r1, ringe = 4) {
+    const p = [];
+    for (let j = 0; j <= ringe; j += 1) {
+      const t = -Math.PI / 2 + (j / ringe) * (Math.PI / 2);
+      p.push([Math.cos(t) * r1, -len + Math.sin(t) * r1, Math.cos(t), Math.sin(t)]);
+    }
+    for (let j = 0; j <= ringe; j += 1) {
+      const t = (j / ringe) * (Math.PI / 2);
+      p.push([Math.cos(t) * r0, Math.sin(t) * r0, Math.cos(t), Math.sin(t)]);
+    }
+    return p;
+  }
+
+  function teileBauen() {
+    const B = netzBauer();
+    B.roh(true);
+    const teil = (name, bau) => {
+      const start = B.ecken();
+      bau();
+      TEIL[name] = { start, zahl: B.ecken() - start };
+    };
+    const kapsel = (name, farbe, len, r0, r1, sx = 1, sz = 1, seg = 12) => teil(name, () => {
+      B.farbe(farbe, 0);
+      B.dreh(0, 0, 0, kapselProfil(len, r0, r1), seg, sx, sz);
+    });
+    kapsel("schenkel", HOSE, 0.45, 0.09, 0.07);
+    kapsel("schienbein", HOSE, 0.45, 0.07, 0.055);
+    kapsel("stiefel", STIEFEL, 0.2, 0.066, 0.062);
+    kapsel("fuss", STIEFEL, 0.15, 0.058, 0.05, 1.05, 0.85);
+    kapsel("huefte", HOSE, 0.12, 0.105, 0.11, 1.5, 1.1, 14);
+    kapsel("rumpf", WESTE, 0.32, 0.11, 0.1, 1.55, 1.08, 16);
+    kapsel("schultern", HEMD, 0.36, 0.068, 0.068, 1, 1, 10);
+    kapsel("oberarm", HEMD, 0.27, 0.058, 0.05);
+    kapsel("unterarm", HEMD, 0.25, 0.05, 0.042);
+    kapsel("hals", HAUT, 0.1, 0.048, 0.05, 1, 1, 10);
+    teil("hand", () => { B.farbe(HAUT, 0); B.kugel(0, 0, 0, 0.048, 10); });
+    teil("kopf", () => {
+      B.farbe(HAUT, 0);
+      B.kugel(0, 0, 0, 0.13, 16, 0.14);
+      for (const sd of [-1, 1]) B.kugel(sd * 0.127, -0.01, 0.0, 0.026, 8, 0.04);
+      B.farbe(HAAR, 0);
+      B.kugel(0, 0.02, -0.04, 0.133, 16, 0.135);
+    });
+    teil("hut", () => {
+      // Der Strohhut: breite Krempe, am Rand leicht aufgebogen, rotes Band.
+      B.farbe(STROH, 0);
+      B.dreh(0, 0, 0, [[0.11, 0.05], [0.2, 0.045], [0.3, 0.035], [0.335, 0.05], [0.33, 0.066], [0.3, 0.064], [0.17, 0.07], [0.15, 0.08], [0.146, 0.15], [0.14, 0.19], [0.11, 0.205], [0, 0.21]], 22);
+      B.farbe(BAND, 0);
+      B.dreh(0, 0, 0, [[0.151, 0.072, 1, 0], [0.151, 0.112, 1, 0]], 22);
+    });
+    return B.daten();
+  }
+
+  // Die Lage eines Teils: von Gelenk a nach b, quer dazu x (rechts).
+  const mPool = [];
+  let mZahl = 0;
+  const gestellt = [];
+
+  function stelle(name, a, b, rx, ry, rz) {
+    let yx = a[0] - b[0];
+    let yy = a[1] - b[1];
+    let yz = a[2] - b[2];
+    const l = Math.hypot(yx, yy, yz) || 1;
+    yx /= l; yy /= l; yz /= l;
+    const d = rx * yx + ry * yy + rz * yz;
+    let xx = rx - yx * d;
+    let xy = ry - yy * d;
+    let xz = rz - yz * d;
+    const xl = Math.hypot(xx, xy, xz) || 1;
+    xx /= xl; xy /= xl; xz /= xl;
+    const zx = xy * yz - xz * yy;
+    const zy = xz * yx - xx * yz;
+    const zz = xx * yy - xy * yx;
+    if (!mPool[mZahl]) mPool[mZahl] = new Float32Array(16);
+    const m = mPool[mZahl];
+    mZahl += 1;
+    m[0] = xx; m[1] = xy; m[2] = xz; m[3] = 0;
+    m[4] = yx; m[5] = yy; m[6] = yz; m[7] = 0;
+    m[8] = zx; m[9] = zy; m[10] = zz; m[11] = 0;
+    m[12] = a[0]; m[13] = a[1]; m[14] = a[2]; m[15] = 1;
+    gestellt.push({ teil: TEIL[name], m });
+  }
+
+  // f: { x, y, z, gier, h (die Haltung), nick, roll, boden }. Die Figur dreht
+  // sich um die Hüfte (nick: nach vorn positiv) und legt sich um die Füsse
+  // zur Seite (roll: nach links positiv); steht sie am Boden, steht der
+  // tiefere Fuss auf ihm. Füllt gestellt mit Teil und Lage.
+  function figurStellen(f, voll = true) {
+    gestellt.length = 0;
     const sg = Math.sin(f.gier);
     const cg = Math.cos(f.gier);
     const cn = Math.cos(f.nick);
     const sn = Math.sin(f.nick);
+    const cr = Math.cos(f.roll || 0);
+    const sr = Math.sin(f.roll || 0);
+    // Rechts, oben, vorn.
+    const R = [cg * cr, sr, -sg * cr];
+    const U = [-cg * sr, cr, sg * sr];
+    const F = [sg, 0, cg];
     const h = f.h;
     const py = h[9];
     const bein = (a, kb) => {
@@ -1522,96 +2020,54 @@
     const heb = f.boden ? Math.max(0, 0.05 - Math.min(bl.fy, br.fy)) : 0.05;
     const W = (lx, ly, lz) => {
       const dy = ly - py;
-      const y2 = py + dy * cn - lz * sn;
+      const y2 = py + heb + dy * cn - lz * sn;
       const z2 = lz * cn + dy * sn;
-      return [f.x + cg * lx + sg * z2, f.y + heb + y2, f.z - sg * lx + cg * z2];
+      return [f.x + R[0] * lx + U[0] * y2 + F[0] * z2, f.y + R[1] * lx + U[1] * y2, f.z + R[2] * lx + U[2] * y2 + F[2] * z2];
     };
-    const R = [cg, 0, -sg];
-    const glied = (a, b, ax, az, bx, bz) => {
-      let dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
-      const l = Math.hypot(dx, dy, dz) || 1;
-      dx /= l; dy /= l; dz /= l;
-      // quer zur Achse und zur Schulterlinie
-      let tx = R[1] * dz - R[2] * dy, ty = R[2] * dx - R[0] * dz, tz = R[0] * dy - R[1] * dx;
-      const tl = Math.hypot(tx, ty, tz) || 1;
-      tx /= tl; ty /= tl; tz /= tl;
-      const e = (p, sx, sz, hx, hz) => [p[0] + R[0] * sx * hx + tx * sz * hz, p[1] + ty * sz * hz, p[2] + R[2] * sx * hx + tz * sz * hz];
-      const a0 = e(a, -1, -1, ax, az), a1 = e(a, 1, -1, ax, az), a2 = e(a, 1, 1, ax, az), a3 = e(a, -1, 1, ax, az);
-      const b0 = e(b, -1, -1, bx, bz), b1 = e(b, 1, -1, bx, bz), b2 = e(b, 1, 1, bx, bz), b3 = e(b, -1, 1, bx, bz);
-      B.vierW(a0, a1, b1, b0);
-      B.vierW(a1, a2, b2, b1);
-      B.vierW(a2, a3, b3, b2);
-      B.vierW(a3, a0, b0, b3);
-      B.vierW(a0, a1, a2, a3);
-      B.vierW(b0, b1, b2, b3);
-    };
-    // Ein Vieleck als Scheibe (der Hut).
-    const scheibe = (cy, cz, r, hoch, ecken = 8) => {
-      const unten = [];
-      const oben = [];
-      for (let j = 0; j < ecken; j += 1) {
-        const w = (j / ecken) * Math.PI * 2;
-        unten.push(W(Math.cos(w) * r, cy, cz + Math.sin(w) * r));
-        oben.push(W(Math.cos(w) * r, cy + hoch, cz + Math.sin(w) * r));
-      }
-      const mu = W(0, cy, cz);
-      const mo = W(0, cy + hoch, cz);
-      for (let j = 0; j < ecken; j += 1) {
-        const n = (j + 1) % ecken;
-        B.vierW(unten[j], unten[n], oben[n], oben[j]);
-        B.dreiW(oben[j], oben[n], mo);
-        B.dreiW(unten[j], unten[n], mu);
-      }
-    };
-
+    // Die Achse nach oben, nach dem Nicken.
+    const O = [U[0] * cn + F[0] * sn, U[1] * cn, U[2] * cn + F[2] * sn];
     // Beine.
-    [[-1, bl], [1, br]].forEach(([seite, b]) => {
-      const hx = seite * 0.105;
-      const knie = W(hx, b.ky, b.kz);
-      const fuss = W(hx, b.fy, b.fz);
-      B.farbe(HOSE);
-      glied(W(hx, py + 0.02, 0), knie, 0.088, 0.095, 0.07, 0.078);
-      glied(knie, W(hx, lerp(b.ky, b.fy, 0.55), lerp(b.kz, b.fz, 0.55)), 0.068, 0.075, 0.058, 0.064);
-      B.farbe(STIEFEL);
-      glied(W(hx, lerp(b.ky, b.fy, 0.5), lerp(b.kz, b.fz, 0.5)), fuss, 0.062, 0.068, 0.056, 0.06);
-      glied(W(hx, b.fy - 0.02, b.fz - 0.03), W(hx, b.fy - 0.02 + 0.2 * Math.sin(b.w), b.fz + 0.2 * Math.cos(b.w)), 0.058, 0.045, 0.05, 0.034);
-    });
-    // Rumpf: die rote Weste, darüber der Hemdkragen.
+    for (const [seite, bb] of [[-1, bl], [1, br]]) {
+      const hx = seite * 0.1;
+      const knie = W(hx, bb.ky, bb.kz);
+      const fuss = W(hx, bb.fy, bb.fz);
+      stelle("schenkel", W(hx, py, 0), knie, R[0], R[1], R[2]);
+      stelle("schienbein", knie, fuss, R[0], R[1], R[2]);
+      stelle("stiefel", W(hx, lerp(bb.ky, bb.fy, 0.55), lerp(bb.kz, bb.fz, 0.55)), fuss, R[0], R[1], R[2]);
+      stelle("fuss", W(hx, bb.fy - 0.01, bb.fz - 0.05), W(hx, bb.fy - 0.01 + 0.15 * Math.sin(bb.w), bb.fz - 0.05 + 0.15 * Math.cos(bb.w)), R[0], R[1], R[2]);
+    }
+    // Rumpf: die Hose an der Hüfte, die rote Weste, darüber die Schultern im Hemd.
     const t = h[8];
-    const ny = py + 0.5 * Math.cos(t);
-    const nz = 0.5 * Math.sin(t);
-    B.farbe(HOSE);
-    glied(W(0, py - 0.06, 0), W(0, py + 0.1 * Math.cos(t), 0.1 * Math.sin(t)), 0.15, 0.105, 0.155, 0.105);
-    B.farbe(WESTE);
-    glied(W(0, py + 0.08 * Math.cos(t), 0.08 * Math.sin(t)), W(0, py + 0.47 * Math.cos(t), 0.47 * Math.sin(t)), 0.158, 0.108, 0.2, 0.115);
-    B.farbe(HEMD);
-    glied(W(0, py + 0.45 * Math.cos(t), 0.45 * Math.sin(t)), W(0, ny + 0.03, nz), 0.19, 0.1, 0.1, 0.08);
+    const tc = Math.cos(t);
+    const ts = Math.sin(t);
+    const ny = py + 0.5 * tc;
+    const nz = 0.5 * ts;
+    stelle("huefte", W(0, py + 0.1 * tc, 0.1 * ts), W(0, py - 0.02, 0), R[0], R[1], R[2]);
+    stelle("rumpf", W(0, py + 0.43 * tc, 0.43 * ts), W(0, py + 0.11 * tc, 0.11 * ts), R[0], R[1], R[2]);
+    stelle("schultern", W(0.18, ny - 0.075 * tc, nz - 0.075 * ts), W(-0.18, ny - 0.075 * tc, nz - 0.075 * ts), O[0], O[1], O[2]);
     // Arme.
-    [[-1, h[4], h[6]], [1, h[5], h[7]]].forEach(([seite, b, e]) => {
-      const sx = seite * 0.235;
-      const sy = ny - 0.05;
-      const ey = sy - 0.27 * Math.cos(b);
-      const ez = nz + 0.27 * Math.sin(b);
-      const w = b + e;
+    for (const [seite, ba, e] of [[-1, h[4], h[6]], [1, h[5], h[7]]]) {
+      const sx = seite * 0.2;
+      const sy = ny - 0.07;
+      const ey = sy - 0.27 * Math.cos(ba);
+      const ez = nz + 0.27 * Math.sin(ba);
+      const w = ba + e;
       const hy = ey - 0.25 * Math.cos(w);
       const hz = ez + 0.25 * Math.sin(w);
-      B.farbe(HEMD);
-      glied(W(sx, sy, nz), W(sx + seite * 0.02, ey, ez), 0.056, 0.058, 0.046, 0.048);
-      glied(W(sx + seite * 0.02, ey, ez), W(sx + seite * 0.02, hy, hz), 0.046, 0.048, 0.038, 0.04);
-      B.farbe(HAUT);
-      glied(W(sx + seite * 0.02, hy, hz), W(sx + seite * 0.02, hy - 0.08 * Math.cos(w), hz + 0.08 * Math.sin(w)), 0.036, 0.042, 0.03, 0.036);
-    });
+      const ell = W(sx + seite * 0.025, ey, ez);
+      const hand = W(sx + seite * 0.025, hy, hz);
+      stelle("oberarm", W(sx, sy, nz), ell, R[0], R[1], R[2]);
+      stelle("unterarm", ell, hand, R[0], R[1], R[2]);
+      if (voll) stelle("hand", hand, [hand[0] - O[0], hand[1] - O[1], hand[2] - O[2]], R[0], R[1], R[2]);
+    }
     // Kopf und Strohhut.
-    const ky = ny + 0.17 * Math.cos(t * 0.5);
-    const kz = nz + 0.17 * Math.sin(t * 0.5);
-    B.farbe(HAUT);
-    glied(W(0, ny, nz), W(0, ky, kz), 0.05, 0.05, 0.05, 0.05);
-    B.kugelW(W(0, ky, kz), 0.128);
-    B.farbe(STROH);
-    scheibe(ky + 0.075, kz, 0.31, 0.028);
-    scheibe(ky + 0.1, kz, 0.15, 0.115);
-    B.farbe(BAND);
-    scheibe(ky + 0.1, kz, 0.156, 0.04);
+    // Der Kopf neigt sich halb mit, nach hinten nur wenig: Er schaut nach vorn.
+    const tk = t > 0 ? t * 0.5 : t * 0.25;
+    const kopf = W(0, ny + 0.2 * Math.cos(tk), nz + 0.2 * Math.sin(tk));
+    const hals = W(0, ny - 0.03 * tc, nz - 0.03 * ts);
+    stelle("hals", [lerp(hals[0], kopf[0], 0.55), lerp(hals[1], kopf[1], 0.55), lerp(hals[2], kopf[2], 0.55)], hals, R[0], R[1], R[2]);
+    stelle("kopf", kopf, hals, R[0], R[1], R[2]);
+    stelle("hut", kopf, hals, R[0], R[1], R[2]);
   }
 
   // ---------------------------------------------------------------------------
@@ -1646,14 +2102,16 @@
       kam.y = kam.neu ? hoch : kam.y + (hoch - kam.y) * (1 - Math.exp(-dt * 9));
       let zx = L_ORT.x + Math.sin(L_ORT.gier) * 6;
       let zz = L_ORT.z + Math.cos(L_ORT.gier) * 6;
-      // Der Blick in den nächsten Gang.
+      // Der Blick in den nächsten Gang: ab gut einer Sekunde vor der Ecke ein
+      // wenig, und deutlicher, sobald er angesagt hat, wohin.
       const st = welt.st[lf.st];
       const q = lf.s - st.s0;
-      const fenster = fensterBei(Math.max(lf.v, V0));
-      if (!lf.fest && q > st.L - fenster && q < st.L) {
-        const k = glatt((q - (st.L - fenster)) / fenster) * 1.5;
-        zx += DZ[st.d] * st.kurve * k;
-        zz += -DX[st.d] * st.kurve * k;
+      const vorn = Math.max(FENSTER, 1.1 * Math.max(lf.v, V0));
+      if (!lf.fest && q > st.L - vorn && q < st.L) {
+        const k = glatt((q - (st.L - vorn)) / vorn) * (lf.wunsch ? 1.6 : 0.9);
+        const seite = lf.wunsch || st.kurve;
+        zx += DZ[st.d] * seite * k;
+        zz += -DX[st.d] * seite * k;
       }
       // Sie schaut auf ihn und ein Stück voraus – aber nie so weit zur
       // Seite, dass er aus dem Bild läuft: Hochkant ist das Bild schmal, und
@@ -1755,8 +2213,9 @@
   const geisterTeile = [];
   const G_ORT = { x: 0, z: 0, gier: 0 };
   const SEITE = [-0.8, 0.8, -1.15, 1.15, -0.45, 0.45];
-  const figur = { x: 0, y: 0, z: 0, gier: 0, h: haltung, nick: 0, boden: true };
-  const geistFigur = { x: 0, y: 0, z: 0, gier: 0, h: haltungGeist, nick: 0, boden: true };
+  const figur = { x: 0, y: 0, z: 0, gier: 0, h: haltung, nick: 0, roll: 0, boden: true };
+  const geistFigur = { x: 0, y: 0, z: 0, gier: 0, h: haltungGeist, nick: 0, roll: 0, boden: true };
+  const EINS = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
   // Wo jemand ist, der s Meter gelaufen ist – an der Ecke geradeaus weiter
   // (gerade) oder falsch abgebogen (falsch), wie die Aufzeichnung es sagt.
@@ -1773,8 +2232,21 @@
     return i;
   }
 
+  // Wie weit er sich in die Kurve legt: im Bogen der Ecke, und ein wenig,
+  // sobald er angesagt hat, wohin (so sieht man, dass der Wisch gilt).
+  function neigungZiel() {
+    const lf = state.lf;
+    const st = welt.st[lf.st];
+    const q = lf.s - st.s0;
+    let ziel = 0;
+    if (lf.fest && q > st.L - RUND) ziel = -lf.fest * 0.2 * Math.sin(clamp((q - (st.L - RUND)) / (2 * RUND), 0, 1) * Math.PI);
+    else if (lf.st > 0 && q < RUND) ziel = -welt.st[lf.st - 1].kurve * 0.2 * Math.sin(clamp((q + RUND) / (2 * RUND), 0, 1) * Math.PI);
+    if (!lf.fest && lf.wunsch) ziel = -lf.wunsch * 0.12;
+    return ziel;
+  }
+
   // Die Haltung des Jungen aus dem, was er gerade tut.
-  function haltungStellen() {
+  function haltungStellen(dt) {
     const lf = state.lf;
     const f = figur;
     f.nick = 0;
@@ -1786,6 +2258,7 @@
       const vor = [Math.sin(sz.gier), Math.cos(sz.gier)];
       haltungLauf(lf.lauf, sz.v, haltung);
       f.boden = false;
+      f.roll *= Math.exp(-dt * 6);
       if (sz.warum === "stolpern" || sz.warum === "wasser") {
         // Vornüber: Er fliegt noch ein Stück und liegt dann da.
         mische(haltung, H_STOLPER, k);
@@ -1796,7 +2269,7 @@
         const tief = sz.warum === "wasser" ? -0.75 * glatt((t - 0.1) / 0.5) : 0;
         f.y = Math.max(sz.y * (1 - glatt(t / 0.25)), 0) + 0.12 * Math.max(0, Math.sin(Math.min(1, t / 0.5) * Math.PI)) + tief - 0.14 * glatt(t / 0.4);
       } else {
-        // An die Hecke oder den Balken: Es wirft ihn auf den Rücken.
+        // An die Hecke oder die Girlande: Es wirft ihn auf den Rücken.
         mische(haltung, H_PRALL, k);
         const weit = -(sz.warum === "kopf" ? -0.6 : 0.9) * (1 - Math.exp(-t * 4));
         f.x = sz.x + vor[0] * weit;
@@ -1812,6 +2285,8 @@
     f.z = L_ORT.z;
     f.gier = L_ORT.gier;
     f.y = lf.y;
+    lf.neig += (neigungZiel() - lf.neig) * (1 - Math.exp(-dt * 12));
+    f.roll = lf.neig;
     if (state.schritt === "start") {
       for (let i = 0; i < 10; i += 1) haltung[i] = H_STEH[i];
       haltung[9] += 0.008 * Math.sin(state.zeit * 2.2);
@@ -1819,10 +2294,12 @@
     }
     haltungLauf(lf.lauf, lf.v, haltung);
     mische(haltung, H_STEH, 1 - glatt(state.uhr / 0.35));
-    if (lf.luft) mische(haltung, H_LUFT, glatt(lf.y / 0.4));
+    if (lf.luft) mische(haltung, H_LUFT, glatt(lf.y / 0.35));
     else if (lf.rutsch > 0) {
-      const k = Math.min(glatt(lf.rutschSeit / 0.1), glatt(lf.rutsch / 0.12));
+      const k = Math.min(glatt(lf.rutschSeit / 0.07), glatt(lf.rutsch / 0.1));
       mische(haltung, H_RUTSCH, k);
+      // Er rutscht seitlich, auf eine Hand gestützt.
+      f.roll += 0.42 * k;
     } else {
       // Gelandet: Er federt kurz ein.
       const seit = state.uhr - lf.landUhr;
@@ -1838,16 +2315,20 @@
     // Der Schatten unter ihm – daran sieht man, wie hoch er springt.
     if (!(state.sturz?.warum === "wasser" && state.sturz.zeit > 0.25)) {
       const hoch = clamp(figur.y, 0, 2);
-      funke(figur.x, 0.025, figur.z, 0.62 - hoch * 0.12, 0, 0, 0.02, 0.5 - hoch * 0.14, 1);
+      funke(figur.x, 0.025, figur.z, 0.6 - hoch * 0.12, 0.02, 0, 0.05, 0.62 - hoch * 0.18, 1);
     }
+    // Die Laterne der Ecke, die er angesagt hat, leuchtet auf.
+    const angesagt = state.schritt === "lauf" && !lf.fest && lf.wunsch ? lf.st : -1;
     for (let i = von; i <= bis; i += 1) {
       const st = welt.st[i];
       if (!st?.netz) continue;
       for (const l of st.netz.lichter) {
         const fl = 0.9 + 0.1 * Math.sin(t * (7 + (l.n % 5)) + l.n * 2.1);
         if (l.art === "laterne") {
-          funke(l.x, l.y, l.z, l.gross * 1.15, 1.0, 0.62, 0.25, -0.5 * fl);
-          funke(l.x, l.y, l.z, 0.5, 1.0, 0.86, 0.6, -0.95);
+          const auf = i === angesagt ? 1.7 : 1;
+          funke(l.x, l.y, l.z, l.gross * 1.15 * auf, 1.0, 0.62, 0.25, -0.55 * fl * auf);
+          funke(l.x, l.y, l.z, 0.45, 1.0, 0.86, 0.6, -0.95);
+          funke(l.x, 0.03, l.z, 3.2, 1.0, 0.6, 0.25, -0.2 * fl * auf, 1);
         } else if (l.art === "kerze") {
           funke(l.x, l.y, l.z, l.gross, 1.0, 0.66, 0.26, -0.75 * fl);
           funke(l.x, 0.03, l.z, 1.05, 1.0, 0.56, 0.2, -0.16 * fl, 1);
@@ -1857,7 +2338,7 @@
         }
       }
       // Glühwürmchen: über dem Parterre, im Gang, über den Hecken.
-      const zahl = ruhig() ? 4 : 9;
+      const zahl = ruhig() || view.fein < 1 ? 4 : 9;
       for (let j = 0; j < zahl; j += 1) {
         const a = hash01(i * 13.7 + j * 3.1);
         const b = hash01(i * 5.9 + j * 7.3);
@@ -1877,7 +2358,9 @@
         if (an < 0.05) continue;
         const x = st.x + DX[st.d] * u + DZ[st.d] * w;
         const z = st.z + DZ[st.d] * u - DX[st.d] * w;
-        funke(x, y, z, 0.2, 0.8, 1.0, 0.36, -1.1 * an * an);
+        // Dicht vor der Kamera wäre es ein grosser Fleck: Dort verglimmt es.
+        const nah = glatt((Math.hypot(x - kam.x, y - kam.y, z - kam.z) - 2.5) / 3.5);
+        if (nah > 0.02) funke(x, y, z, 0.2, 0.8, 1.0, 0.36, -1.1 * an * an * nah);
       }
     }
     // Die Gegner: ein Schein, damit man sie auch von weitem sieht.
@@ -1903,7 +2386,15 @@
     }
   }
 
-  function zeichneWelt() {
+  // Die gestellten Teile zeichnen (gestellt, figurStellen).
+  function teileZeichnen(P) {
+    for (const t of gestellt) {
+      gl.uniformMatrix4fv(P.ort("uModell"), false, t.m);
+      gl.drawArrays(gl.TRIANGLES, t.teil.start, t.teil.zahl);
+    }
+  }
+
+  function zeichneWelt(dt) {
     if (!bild.ok || bild.verloren) return;
     const lf = state.lf;
     const von = Math.max(0, lf.st - 1);
@@ -1912,15 +2403,12 @@
     for (let i = von; i <= bis; i += 1) if (!welt.st[i].netz) stueckBauen(i);
     for (let i = Math.max(0, von - 3); i < von; i += 1) stueckWeg(welt.st[i]);
 
-    haltungStellen();
-    figurBauer.leer();
-    figurBauen(figurBauer, figur);
+    haltungStellen(dt);
 
     // Die Gegner (geist.js): Figuren aus Licht, im Gleichschritt – darum
     // leicht zur Seite gesetzt.
     geisterOrte.length = 0;
     geisterTeile.length = 0;
-    geistBauer.leer();
     if (gegner && state.phase !== "bereit") {
       (window.LernappGeist?.orte?.(gegner) || []).forEach((o, nr) => {
         geisterOrte.push(o);
@@ -1934,22 +2422,7 @@
         const i = ortAus(s, Boolean(c & 32), Boolean(c & 64), lf.st, G_ORT);
         if (i < von || i > bis) return;
         const seite = SEITE[nr % SEITE.length];
-        const gf = geistFigur;
-        gf.gier = G_ORT.gier;
-        gf.x = G_ORT.x + Math.cos(G_ORT.gier) * seite;
-        gf.z = G_ORT.z - Math.sin(G_ORT.gier) * seite;
-        gf.y = Math.max(0, o.b / 100);
-        gf.nick = 0;
-        gf.boden = wie !== 2;
-        const v = tempoBei(s);
-        if (wie === 0) for (let j = 0; j < 10; j += 1) haltungGeist[j] = H_STEH[j];
-        else haltungLauf((s / (2.2 + 0.24 * v)) * Math.PI * 2 + nr * 1.7, v, haltungGeist);
-        if (wie === 2) mische(haltungGeist, H_LUFT, glatt(gf.y / 0.4));
-        if (wie === 3) mische(haltungGeist, H_RUTSCH, 1);
-        if ((c >> 2) & 7) { mische(haltungGeist, H_PRALL, 1); gf.nick = -1.4; gf.y = -0.25; gf.boden = false; }
-        const start = geistBauer.ecken();
-        figurBauen(geistBauer, gf);
-        geisterTeile.push({ start, zahl: geistBauer.ecken() - start, farbe: farbeAus(o.farbe), blass: o.blass, x: gf.x, y: gf.y, z: gf.z, name: o });
+        geisterTeile.push({ farbe: farbeAus(o.farbe), blass: o.blass, x: G_ORT.x + Math.cos(G_ORT.gier) * seite, y: Math.max(0, o.b / 100), z: G_ORT.z - Math.sin(G_ORT.gier) * seite, gier: G_ORT.gier, s, wie, c, nr, name: o });
       });
     }
 
@@ -1981,28 +2454,45 @@
 
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, bild.rausch);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, bild.laub);
 
     const P = bild.prog.welt;
     gl.useProgram(P.p);
     gl.uniformMatrix4fv(P.ort("uPV"), false, kam.pv);
     gl.uniform3f(P.ort("uKam"), kam.x, kam.y, kam.z);
     gl.uniform1i(P.ort("uRausch"), 0);
+    gl.uniform1i(P.ort("uLaub"), 1);
     gl.uniform1f(P.ort("uZeit"), state.zeit);
     gl.uniform4fv(P.ort("uLampe"), lampen);
     gl.uniform1f(P.ort("uGeist"), 0);
-    gl.uniform1f(P.ort("uHell"), 0);
-    for (let i = von; i <= bis; i += 1) {
+    gl.uniform1f(P.ort("uUmriss"), 0);
+    gl.uniform1f(P.ort("uFein"), view.fein);
+
+    // Der Junge zuerst (er ist am nächsten): rund, ein wenig heller als der
+    // Garten, damit er nie untergeht, mit einem Saum aus Abendlicht – und
+    // einem dunklen Umriss.
+    gl.bindVertexArray(bild.figur.vao);
+    figurStellen(figur);
+    gl.uniform1f(P.ort("uFigur"), 1);
+    teileZeichnen(P);
+    gl.uniform1f(P.ort("uUmriss"), 0.017);
+    teileZeichnen(P);
+    gl.uniform1f(P.ort("uUmriss"), 0);
+    gl.uniform1f(P.ort("uFigur"), 0);
+
+    // Der Garten: von nah nach fern.
+    gl.uniformMatrix4fv(P.ort("uModell"), false, EINS);
+    for (let i = lf.st; i <= bis; i += 1) {
       const n = welt.st[i].netz;
       gl.bindVertexArray(n.vao);
       gl.drawArrays(gl.TRIANGLES, 0, n.n);
     }
-    // Der Junge: ein wenig heller als der Garten, damit er nie untergeht.
-    const fd = figurBauer.daten();
-    gl.bindVertexArray(bild.figur.vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, bild.figur.p);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, fd);
-    gl.uniform1f(P.ort("uHell"), 0.16);
-    gl.drawArrays(gl.TRIANGLES, 0, figurBauer.ecken());
+    for (let i = von; i < lf.st; i += 1) {
+      const n = welt.st[i].netz;
+      gl.bindVertexArray(n.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, n.n);
+    }
 
     // Der Himmel, hinter allem.
     const H = bild.prog.himmel;
@@ -2022,15 +2512,28 @@
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     if (geisterTeile.length) {
       gl.useProgram(P.p);
-      const gd = geistBauer.daten();
-      gl.bindVertexArray(bild.geister.vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, bild.geister.p);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, gd);
+      gl.bindVertexArray(bild.figur.vao);
       for (const gt of geisterTeile) {
+        const gf = geistFigur;
+        gf.gier = gt.gier;
+        gf.x = gt.x;
+        gf.z = gt.z;
+        gf.y = gt.y;
+        gf.nick = 0;
+        gf.roll = 0;
+        gf.boden = gt.wie !== 2;
+        const v = tempoBei(gt.s);
+        if (gt.wie === 0) for (let j = 0; j < 10; j += 1) haltungGeist[j] = H_STEH[j];
+        else haltungLauf((gt.s / (2.2 + 0.24 * v)) * Math.PI * 2 + gt.nr * 1.7, v, haltungGeist);
+        if (gt.wie === 2) mische(haltungGeist, H_LUFT, glatt(gf.y / 0.35));
+        if (gt.wie === 3) mische(haltungGeist, H_RUTSCH, 1);
+        if ((gt.c >> 2) & 7) { mische(haltungGeist, H_PRALL, 1); gf.nick = -1.4; gf.y = -0.25; gf.boden = false; }
+        figurStellen(gf, false);
         gl.uniform1f(P.ort("uGeist"), gt.blass);
         gl.uniform3f(P.ort("uGeistFarbe"), gt.farbe[0], gt.farbe[1], gt.farbe[2]);
-        gl.drawArrays(gl.TRIANGLES, gt.start, gt.zahl);
+        teileZeichnen(P);
       }
+      gl.uniform1f(P.ort("uGeist"), 0);
     }
     if (funkenZahl) {
       const F = bild.prog.funke;
@@ -2047,27 +2550,32 @@
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
+    mZahl = 0;
   }
-
-  const FIGUR_ECKEN = 2600;
 
   function grafikBauen() {
     bild.prog.welt = programm("Welt", WELT_VS, WELT_FS);
     bild.prog.himmel = programm("Himmel", HIMMEL_VS, HIMMEL_FS);
     bild.prog.funke = programm("Funke", FUNKE_VS, FUNKE_FS);
-    bild.figur = puffer([3, 4], FIGUR_ECKEN, gl.DYNAMIC_DRAW);
-    bild.geister = puffer([3, 4], FIGUR_ECKEN * 6, gl.DYNAMIC_DRAW);
+    bild.figur = puffer([3, 3, 4], 0, gl.STATIC_DRAW, teileBauen());
     bild.funken = puffer([3, 3, 1, 4], FUNKEN_MAX * 6, gl.STREAM_DRAW);
     bild.leer = gl.createVertexArray();
-    const r = rauschBild();
-    bild.rausch = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, bild.rausch);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, r.N, r.N, 0, gl.RGBA, gl.UNSIGNED_BYTE, r.px);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    const bildLaden = (r, aniso) => {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, r.N, r.N, 0, gl.RGBA, gl.UNSIGNED_BYTE, r.px);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      // Schräg gesehen (Hecken entlang dem Gang) bleibt das Laub scharf.
+      const ext = aniso ? gl.getExtension("EXT_texture_filter_anisotropic") : null;
+      if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      return tex;
+    };
+    bild.rausch = bildLaden(rauschBild(), true);
+    bild.laub = bildLaden(laubBild(), true);
     bild.ok = true;
   }
 
@@ -2166,8 +2674,8 @@
     zeichneHinweis();
   }
 
-  function zeichnen() {
-    zeichneWelt();
+  function zeichnen(dt) {
+    zeichneWelt(dt);
     zeichneHud();
   }
 
@@ -2205,23 +2713,30 @@
     hudVoll = true;
   }
 
-  // Flüssig geht vor scharf: Kommen die Bilder zu langsam, wird die Welt mit
-  // weniger Bildpunkten gezeichnet (Namen und Hinweise darüber bleiben
-  // scharf) – und wieder mit mehr, wenn lange Luft war.
+  // Scharf bleibt es immer: Kommen die Bilder zu langsam, wird zuerst am
+  // Detail gespart (view.fein: Laub nur noch einmal gelesen, weniger
+  // Glühwürmchen), dann die Welt mit etwas weniger Bildpunkten gezeichnet –
+  // nie unter GUETE_MIN, sonst wird es pixelig. Und wieder mehr, wenn lange
+  // Luft war.
+  const GUETE_MIN = 0.8;
+
   function gueteTakt(sekunden) {
     if (view.fest || !bild.ok) return;
     if (sekunden > 0.027) view.langsam += sekunden;
     else view.langsam = Math.max(0, view.langsam - sekunden * 0.5);
     if (sekunden < 0.0185) view.schnell += sekunden;
     else view.schnell = 0;
-    let neu = view.guete;
-    if (view.langsam > 1.2) neu = Math.max(0.5, view.guete - 0.15);
-    else if (view.schnell > 8) neu = Math.min(1, view.guete + 0.1);
-    if (neu === view.guete) return;
-    view.guete = neu;
-    view.langsam = 0;
-    view.schnell = 0;
-    view.cssW = 0;
+    if (view.langsam > 1.2) {
+      if (view.fein > 0) view.fein = 0;
+      else if (view.guete > GUETE_MIN) { view.guete = Math.max(GUETE_MIN, view.guete - 0.1); view.cssW = 0; }
+      view.langsam = 0;
+      view.schnell = 0;
+    } else if (view.schnell > 8) {
+      if (view.guete < 1) { view.guete = Math.min(1, view.guete + 0.1); view.cssW = 0; }
+      else view.fein = 1;
+      view.langsam = 0;
+      view.schnell = 0;
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -2238,7 +2753,9 @@
     const e = naechstes()[0];
     if (!e) return;
     const art = e.art === "becken" ? "hecke" : e.art;
-    if (lf.s < e.von - 0.3 * lf.v) return;
+    // Gut eine Reaktionszeit vor der Mitte des Fensters – nie so früh, dass
+    // wer dem Pfeil sofort folgt, zu früh wischt.
+    if (lf.s < e.von - 0.1 * lf.v) return;
     if (e.art === "ecke" ? lf.wunsch === welt.st[lf.st].kurve : e.wisch === "h" ? lf.luft : lf.rutsch > 0) return;
     if (hinweisFuer !== e.s) {
       if (state.gezeigt[art] >= 2) return;
@@ -2348,7 +2865,9 @@
   // ---------------------------------------------------------------------------
   // Der Takt
   // ---------------------------------------------------------------------------
-  function takt(dt) {
+  // rechnen: so viel der Zeit dt ist noch zu rechnen (der Rest ist schon
+  // gerechnet – bis zu den Wischen, die zwischen zwei Bildern kamen).
+  function takt(dt, rechnen = dt) {
     state.zeit += dt;
     const lf = state.lf;
     if (state.stoss > 0) state.stoss = Math.max(0, state.stoss - dt * 2.4);
@@ -2356,7 +2875,7 @@
     if (state.phase === "zuschauen") {
       zuschauenTakt(dt);
     } else if (state.phase === "spiel" && state.schritt === "lauf") {
-      physik(dt);
+      physik(rechnen);
       if (state.schritt === "lauf") {
         klangStellen();
         hinweisStellen();
@@ -2376,16 +2895,37 @@
     }
   }
 
+  // Wische, die zwischen zwei Bildern kamen, mit ihrer Zeit: Sie gelten zu
+  // ihrem Augenblick, nicht erst im nächsten Bild (vorholen) – bei Fenstern
+  // von einem Zehntel Sekunde zählt das.
+  const wartend = [];
+
+  function vorholen(vorher, jetzt, dt) {
+    let gerechnet = 0;
+    for (const w of wartend) {
+      if (state.phase !== "spiel" || state.schritt !== "lauf") break;
+      const k = clamp((w.zeit - vorher) / Math.max(1, jetzt - vorher), 0, 1);
+      const bis = dt * k;
+      if (bis > gerechnet + 1e-6) { physik(bis - gerechnet); gerechnet = bis; }
+      wisch(w.art);
+    }
+    wartend.length = 0;
+    return gerechnet;
+  }
+
   function loop(now) {
     frame = window.requestAnimationFrame(loop);
-    const echt = (now - last) / 1000;
+    // Nie rückwärts: Der Zeitstempel des Bildes kann vor dem Start der Runde liegen.
+    const echt = Math.max(0, (now - last) / 1000);
     const dt = Math.min(0.05, echt);
+    const vorher = last;
     last = now;
     if (state.phase === "spiel" || state.phase === "zuschauen") gueteTakt(echt);
     messen();
-    takt(dt);
+    const schon = wartend.length ? vorholen(vorher, now, dt) : 0;
+    takt(dt, dt - schon);
     kameraStellen(dt);
-    zeichnen();
+    zeichnen(dt);
   }
 
   // Die Runde beginnt: mit dem ersten Tipp oder Wisch – oder im Live-Modus
@@ -2428,6 +2968,7 @@
     state.gezeigt = { ecke: 0, hecke: 0, bogen: 0 };
     state.neuling = !(Number(store.read()?.runs) >= 3);
     hinweisFuer = -1;
+    wartend.length = 0;
     weltNeu();
     kam.neu = true;
     shell.setCount(0);
@@ -2435,8 +2976,8 @@
 
     shell.clear();
     const prompt = shell.el("p", "cm-prompt hk-prompt", BERUEHRUNG
-      ? "Wischen: links und rechts abbiegen, hoch springen, runter rutschen."
-      : "Pfeiltasten: links und rechts abbiegen, hoch springen, runter rutschen.");
+      ? "Wischen: ab der Laterne links und rechts abbiegen, hoch springen, runter rutschen."
+      : "Pfeiltasten: ab der Laterne links und rechts abbiegen, hoch springen, runter rutschen.");
     shell.play.append(prompt, buildPlatz());
     view.cssW = 0;
     view.cssH = 0;
@@ -2466,7 +3007,7 @@
     hecke: "In die Hecke gelaufen",
     falsch: "Falsch abgebogen",
     stolpern: "An der Hecke hängen geblieben",
-    kopf: "Am Rosenbogen angestossen",
+    kopf: "An der Rosengirlande angestossen",
     wasser: "Ins Becken getreten",
   };
 
@@ -2509,23 +3050,29 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "hedgeRun", fassung: "t1", zufall, einheit: "m", nochmal: zuschauenStarten,
+    host, spiel: "hedgeRun", fassung: "t2", zufall, einheit: "m", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
     // Alle sind gleich schnell unterwegs, das Tempo hängt nicht am Spieler:
     // Ein Platz unter allen sagt während der Runde nichts (gleichschritt).
-    gegner = window.LernappGeist?.fuer?.({ spiel: "hedgeRun", host, art: "tempo", fassung: "t1", alle: true, zufall, gleichschritt: true }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "hedgeRun", host, art: "tempo", fassung: "t2", alle: true, zufall, gleichschritt: true }) || null;
   }
 
   startRun();
   zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
 
   // Wischen irgendwo aufs Bild. Der Wisch gilt, sobald der Finger weit genug
-  // gezogen hat – nicht erst beim Loslassen. Danach zählt der Ort als neuer
-  // Anfang: Wer ohne abzusetzen weiterzieht, wischt noch einmal (in eine
-  // andere Richtung sofort, in dieselbe nach einem neuen Ansatz).
+  // gezogen hat – nicht erst beim Loslassen –, und zu der Zeit, zu der er
+  // es tat (vorholen). Danach zählt der Ort als neuer Anfang: Wer ohne
+  // abzusetzen weiterzieht, wischt noch einmal (in eine andere Richtung
+  // sofort, in dieselbe nach einem neuen Ansatz).
   const finger = { id: null, x: 0, y: 0, zuletzt: "", uhr: 0 };
   const GEGEN = { l: "r", r: "l", h: "t", t: "h" };
+
+  function wischAm(art, zeit) {
+    if (state.phase !== "spiel" || state.schritt !== "lauf") return;
+    wartend.push({ art, zeit: Number.isFinite(zeit) && zeit > 0 ? zeit : performance.now() });
+  }
 
   function wischBewegt(x, y, jetzt) {
     const dx = x - finger.x;
@@ -2541,7 +3088,7 @@
     if (finger.zuletzt && art === GEGEN[finger.zuletzt] && jetzt - finger.uhr < 180) return;
     finger.zuletzt = art;
     finger.uhr = jetzt;
-    wisch(art);
+    wischAm(art, jetzt);
   }
 
   host.addEventListener("pointerdown", (event) => {
@@ -2554,7 +3101,7 @@
   });
   window.addEventListener("pointermove", (event) => {
     if (finger.id !== event.pointerId) return;
-    wischBewegt(event.clientX, event.clientY, performance.now());
+    wischBewegt(event.clientX, event.clientY, event.timeStamp || performance.now());
   });
   const hoch = (event) => { if (finger.id === event.pointerId) finger.id = null; };
   window.addEventListener("pointerup", hoch);
@@ -2576,7 +3123,7 @@
     event.preventDefault();
     if (event.repeat) return;
     if (state.phase === "bereit") { losGehts(); return; }
-    if (art !== "los") wisch(art);
+    if (art !== "los") wischAm(art, event.timeStamp || performance.now());
   });
 
   window.addEventListener("resize", messen);
@@ -2585,12 +3132,12 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappHeckenlaeufer = {
-    HB, HOF, RUND, SPAET, PRALL, SICHT, V0, V1, T_SPRUNG, T_RUTSCH, VORMERK, TAKT, AB_SPRUNG, AB_RUTSCH, AB_DICHT, AB_KOMBI,
-    state, view, welt, kam, takt, physik, wisch, losGehts, naechstes, kursText, weltBis, tempoBei, fensterBei, leseBei, luftBei,
+    HB, HOF, RUND, FENSTER, SPAET, PRALL, SICHT, V0, V1, T_SPRUNG, T_RUTSCH, VORMERK, TAKT, AB_SPRUNG, AB_RUTSCH, AB_DICHT, AB_KOMBI, AB_LANG, FASSUNG,
+    state, view, welt, kam, takt, physik, wisch, losGehts, naechstes, kursText, weltBis, tempoBei, fensterBei, leseBei, luftBei, wBei, halbFuer, fensterFuer,
     // Ein fester Garten für alle folgenden Runden (null: wieder gewürfelt).
     halte(saat) { zufall.halte(saat); },
     laeuferOrt, imBild, geister: geisterOrte,
     // Scharf bleiben, auch wenn der Rechner langsam zeichnet (Vorführung).
-    guete(wert) { view.guete = clamp(wert, 0.5, 1); view.fest = true; view.cssW = 0; },
+    guete(wert) { view.guete = clamp(wert, GUETE_MIN, 1); view.fein = 1; view.fest = true; view.cssW = 0; },
   };
 })();
