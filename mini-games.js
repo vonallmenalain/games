@@ -375,7 +375,9 @@
     // (0 steht, 1 läuft, 2 in der Luft, 3 rutscht), mal 4 der Sturz (Platz in STURZ_ART + 1), dazu
     // 32, wenn er an der Ecke geradeaus weiterläuft, und 64, wenn er falsch abgebogen ist –
     // heckenlaeufer.js, ortC. Wo er im Garten ist, folgt aus der Strecke.
-    hedgeRun: { fassung: "t1" },
+    // Fassung t2: Seit dem schnelleren, engeren Garten (10. Dezember 2026) gibt dieselbe Saat
+    // einen anderen Garten – ältere Läufe passen nicht mehr.
+    hedgeRun: { fassung: "t2" },
     // Der Flipperturm: a und b der Ort der Kugel im Turm (Zehntel; der Turm ist 100 breit, eine Etage 112 hoch),
     // c welche Flipper oben sind (1 die linken, 2 die rechten) und 4, sobald der Boden die Kugel geholt hat. Der
     // Turm folgt aus der Saat, Schieber und Boden aus der Spielzeit – flipperturm.js, zuschauenTakt.

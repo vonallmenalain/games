@@ -4263,7 +4263,7 @@ und endet mit derselben Zahl und demselben Grund.
 
 ### Heckenläufer (Dezember 2026)
 
-**Heckenläufer** (`heckenlaeufer.js`, `hedgeRun`, Fassung `t1`) – das
+**Heckenläufer** (`heckenlaeufer.js`, `hedgeRun`, Fassung `t2`) – das
 Heckenlabyrinth eines Schlossgartens in der Abenddämmerung, von hinten
 gesehen und in 3D (WebGL2 ohne Bibliothek, wie der Felsflug: Welt, Himmel und
 Lichter als drei Programme, darüber eine Leinwand für Namen und Hinweise).
@@ -4277,58 +4277,100 @@ hinein; wer am Rosenbogen nicht rutscht, stösst an. Der erste Fehler beendet
 die Runde. Gezählt werden die Meter – sonst nichts: keine Münzen, kein
 Neigen, keine Ansagen.
 
+**Gezeichnet** (neu am 10. Dezember 2026 – vorher sah alles aus Klötzen
+gebaut aus): weich statt kantig. Jede Ecke trägt die Richtung ihrer Fläche,
+das Licht ist darum rund. Die Hecken sind gezogene Profile mit runder Kuppe
+und runden Enden, ihre Ränder wellen sich mit einem Rauschen im Raum
+(`wand`, `wellen`), am Fuss sind sie dunkler. Das Laub ist ein Bild aus
+Büscheln und Blättern (`laubBild`: Neigung, Tiefe in der Spalte, Helligkeit),
+gelesen von oben oder von der Seite; es neigt die Fläche, die Spalten bleiben
+dunkel. Licht: kühler Himmel von oben, die Glut im Norden warm und weich um
+die Kanten, die vier nächsten Laternen als echte Lichter, und ein **Saum**
+aus Abendlicht an allem, was zur Glut hin schaut – Kuppen, Schultern, Hut.
+Dazu Nebel in die Tiefe. Der Junge besteht aus runden Teilen (Kapseln,
+Kugeln, ein gedrehter Strohhut mit rotem Band), jedes einmal gebaut und in
+jedem Bild nur neu gestellt (`figurStellen`), mit dunklem Umriss (die Teile
+noch einmal, nach aussen geschoben, nur die Rückseite). Er rennt, springt mit
+angezogenen Knien und rutscht seitlich, auf eine Hand gestützt. Die
+niedrige Hecke ist Buchs mit Blüten obenauf und zwei Windlichtern davor; das
+Becken hat einen runden Steinrand, spiegelt den Himmel und trägt Seerosen;
+der Rosenbogen ist ein eiserner Bogen voller Ranken und Rosen mit einer
+dicken Girlande auf Hüfthöhe und einer Lichterkette darunter; weiter hinten
+wird daraus ein Laubengang. Scharf bleibt es immer: volle Pixeldichte (bis
+2), Kantenglättung, und kommen die Bilder zu langsam, wird zuerst am Detail
+gespart (`view.fein`), die Auflösung sinkt nie unter vier Fünftel
+(`GUETE_MIN`, `gueteTakt`).
+
 **Lesbar.** Was hell und niedrig ist und Windlichter davor hat, wird
-übersprungen (Hecke, Becken); was einen Balken auf Hüfthöhe mit einer
-Lichterkette darunter hat, wird unterrutscht (Rosenbogen – ein Gitter, durch
-das man den Gang dahinter sieht, und das sich dicht vor der Kamera auflöst).
-An jeder Ecke öffnet sich auf der Seite, auf die es weitergeht, ein Parterre
-mit niedrigem Buchs, einer Laterne und einem Schmuckstück; an der Hecke
-geradeaus stehen drei Windlichter. Der Weg läuft nur nach Norden, Osten und
-Westen und nach jedem Quergang wieder nach Norden (`stueckNeu`): Er kreuzt
-sich nie, und das Schloss steht voraus oder zur Seite.
+übersprungen (Hecke, Becken); was eine Girlande auf Hüfthöhe mit einer
+Lichterkette darunter hat, wird unterrutscht (Rosenbogen – darüber offen,
+man sieht den Gang dahinter, und er löst sich dicht vor der Kamera auf). An
+jeder Ecke öffnet sich auf der Seite, auf die es weitergeht, ein Parterre
+mit Rasen, niedrigem Buchs, einem Schmuckstück und am Weg einer **Laterne**:
+Ab ihr gilt der Wisch für die Ecke. Hat er angesagt, wohin, leuchtet sie auf,
+und er legt sich ein wenig in die Kurve. An der Hecke geradeaus stehen drei
+Windlichter. Der Weg läuft nur nach Norden, Osten und Westen und nach jedem
+Quergang wieder nach Norden (`stueckNeu`): Er kreuzt sich nie, und das
+Schloss steht voraus oder zur Seite.
 
-**Fair.** Ein Wisch gilt schon in der Bewegung (`wischBewegt`, nach 14
-Bildpunkten oder 4 % der kürzeren Seite). Für die Ecke gilt er ab gut einer
-Sekunde davor (`fensterBei`, nie weniger als 7,5 m) bis einen Meter hinter
-der Eckenmitte (`SPAET`), und wer bis eine halbe Sekunde zu früh wischt,
-dessen Wisch ist vorgemerkt (`VORMERK`); ohne Ecke in Reichweite verfällt
-er folgenlos, und vor der Ecke gilt der letzte. Hoch kurz vor der Landung
-springt gleich wieder (`PUFFER_SPRUNG`), runter in der Luft bringt ihn sofort
-auf den Boden und ins Rutschen. Die Kamera fährt auf dem Weg hinter ihm her
-und behält ihn im Bild; `SICHT` Meter nach der Eckenmitte sieht sie in den
-neuen Gang, und erst `leseBei` Sekunden danach steht das erste Hindernis
-(zwei Drittel Sekunden bei vollem Tempo, am Anfang doppelt so viel).
+**Präzise, aber fair.** Ein Wisch gilt schon in der Bewegung (`wischBewegt`,
+nach 14 Bildpunkten oder 4 % der kürzeren Seite), und zu seiner Zeit: Wische
+zwischen zwei Bildern werden mit ihrem Zeitstempel eingerechnet (`vorholen`),
+nicht erst im nächsten Bild. Für die Ecke gilt er ab der Laterne (`FENSTER`,
+4,6 m vor der Eckenmitte) bis einen halben Meter danach (`SPAET`) – 0,6
+Sekunden am Anfang, gut 0,3 bei vollem Tempo; einen Augenblick zu früh
+(`VORMERK`, 0,1 s) wird noch vorgemerkt, sonst verfällt er folgenlos, und
+vor der Ecke gilt der letzte. Sprung (`T_SPRUNG` 0,56 s, 1,15 m hoch) und
+Rutschen (`T_RUTSCH` 0,46 s) sind kurz: Wer zu früh springt, landet auf der
+Hecke oder im Becken, wer zu früh rutscht, steht unter der Girlande wieder
+auf. Hoch kurz vor der Landung springt gleich wieder (`PUFFER_SPRUNG`),
+runter in der Luft bringt ihn sofort auf den Boden und ins Rutschen. Nach
+jeder Ecke sieht die Kamera `SICHT` Meter später in den neuen Gang, und erst
+`leseBei` Sekunden danach geht das erste Fenster auf (0,87 s am Anfang, gut
+0,4 weit hinten); das nächste erst, wenn auch wer spät gewischt hat, wieder
+gelandet ist (`erledigt`), und dann noch `luftBei`. So ist jedes Stück zu
+schaffen, wann immer in den Fenstern gewischt wird.
 
-**Die Kurve.** Die ersten 70 Meter gibt es nur Ecken (das erste Stück ist 36
-Meter lang), ab `AB_SPRUNG` die niedrige Hecke, ab `AB_RUTSCH` (150 m) den
-Rosenbogen, ab `AB_DICHT` (240 m) das Becken und bis zu zwei Hindernisse je
-Gang, ab `AB_KOMBI` (360 m) bis zu drei, enge Paare aus Sprung und Rutschen
-und Hindernisse im Fenster der Ecke. Jedes Neue steht zuerst allein in
-seinem Gang. Er wird schneller (`V0` 6,5 bis `V1` 12,5 m/s), aber die Härte
-kommt nicht aus dem Tempo: Ab `AB_LANG` (180 m) werden Hecke, Becken und
-Rosenbogen **länger** (`halbFuer`, `engBei`) – aus der Hecke wird ein
-Heckenblock, aus dem Becken ein langes Bassin, aus dem Bogen ein Laubengang
-–, und damit wird das Fenster für den Wisch enger: beim Sprung über die
-Hecke von gut 0,4 Sekunden auf 0,24 nach 450 Metern, 0,15 nach 800 und nie
-unter 0,12. Wer weit kommen will, springt immer knapper vor der Kante ab.
-Ausgespielt mit nachgebildeten Spielern, deren Wische streuen und die erst
-eine Reaktionszeit nach der Ecke handeln (Mitte aus je 40 Läufen): 160 ms
-Streuung geben 31 Sekunden, 120 ms 46, 80 ms 57, 55 ms 78, 35 ms 116. Das
-Modell kennt den Weg und verwechselt nichts – ein Mensch liegt darunter.
-Die Schrauben: `engBei` (wie viel enger, wie schnell), `AB_LANG`, `leseBei`,
-`luftBei` (Abstand zweier Hindernisse).
+**Die Kurve.** Er rennt von Anfang an schnell (`V0` 8,5 bis `V1` 16 m/s;
+vorher 6,5 bis 12,5). Die ersten 40 Meter gibt es nur Ecken (das erste Stück
+ist 30 Meter lang), ab `AB_SPRUNG` die niedrige Hecke, ab `AB_RUTSCH` (90 m)
+den Rosenbogen, ab `AB_DICHT` (150 m) das Becken und bis zu zwei
+Hindernisse je Gang, ab `AB_KOMBI` (230 m) bis zu drei, enge Paare und
+Hindernisse im Fenster der Ecke, ab `AB_VIER` (420 m) bis zu vier. Jedes
+Neue steht zuerst allein in seinem Gang. Die Härte kommt aus dem Fenster:
+`wBei` sagt, wie lange es für Sprung und Rutschen offen steht – 0,28 s bis
+80 Meter, dann rasch weniger (0,19 s nach 200 m, 0,11 nach 400, 0,08 nach
+700, nie unter 0,068) –, und `halbFuer` macht das Hindernis so lang, dass
+genau das bleibt: Aus der Hecke wird ein Heckenblock, aus dem Becken ein
+Bassin, aus dem Bogen ein Laubengang. Vorher war das Fenster nie unter 0,12
+Sekunden, die Ecke gut eine Sekunde plus eine halbe vorgemerkt.
+
+Ausgespielt mit nachgebildeten Spielern, deren Wische um eine feste Zeit
+streuen (Mitte aus je 30 Läufen, höchstens 400 Sekunden; vorher → nachher):
+15 ms über 4700 m → 981 m, 20 ms 4721 → 686, 25 ms 3098 → 558, 35 ms 1093 →
+422 (39 s), 50 ms 795 → 298, 70 ms 608 → 216, 100 ms 357 → 145, 150 ms 215 →
+113. Über 1000 Meter kommt im Modell nur, wer auf etwa 15 ms genau wischt.
+Das Modell kennt den Weg, liest nichts und verwechselt keine Seite – ein
+Mensch liegt darunter. Die Schrauben: `W_START`, `W_ENDE`, `W_WEG`,
+`AB_LANG` (das Fenster), `leseBei`, `luftBei`, `schwereBei` (wie dicht).
 
 Aufgezeichnet werden die Strecke, die Höhe und die Haltung (rennt, springt,
 rutscht, wie gestürzt, an der Ecke geradeaus oder falsch – `ortC`): Gegner
 rennen als Figuren aus Licht mit, und ein angeschauter Lauf baut mit seiner
-Saat denselben Garten. Zehn Klänge, alle aus vorhandenen. Prüfung 4g56: Ein
-Autopilot kommt in vier festen Gärten 100 Sekunden weit, auch ganz früh und
-ganz spät im Fenster; die Elemente kommen der Reihe nach und zuerst allein,
-und sie werden länger; wer nichts tut, falsch abbiegt, nicht springt oder
-nicht rutscht, stürzt, wie er soll; ein Wisch ohne Ecke verfällt, ein knapp
-zu früher ist vorgemerkt; genaue Spieler kommen klar weiter als ungenaue;
-Wischen und Tasten tun, was sie sollen; ein eigener Lauf wird hinterlegt und
-sieht angeschaut gleich aus.
+Saat denselben Garten. Fassung `t2` seit dem schnelleren, engeren Garten:
+Dieselbe Saat gibt einen anderen Garten als in `t1`, Läufe aus `t1` werden
+nicht mehr abgespielt, und die Bestenliste zählt nach den alten Regeln – der
+Admin leert sie beim Veröffentlichen («Bestenliste leeren»). Zehn Klänge,
+alle aus vorhandenen. Prüfung 4g56: Ein Autopilot kommt in vier festen
+Gärten 100 Sekunden weit, auch zwei Hundertstel vom Rand des Fensters; die
+Elemente kommen der Reihe nach und zuerst allein, und sie werden länger;
+nach jeder Ecke bleiben gut vier Zehntel zum Lesen; wer nichts tut, falsch
+abbiegt, nicht springt oder nicht rutscht, stürzt, wie er soll; ein Wisch
+ohne Ecke verfällt, ein knapp zu früher ist vorgemerkt; genaue Spieler
+kommen klar weiter als ungenaue, aber nicht ewig; er ist von Anfang an
+schnell, und das Fenster der Ecke liegt zwischen drei und sechseinhalb
+Zehnteln; Wischen und Tasten tun, was sie sollen; ein eigener Lauf wird
+hinterlegt und sieht angeschaut gleich aus.
 
 ### Flipperturm (Dezember 2026)
 
