@@ -120,6 +120,7 @@
     { id: "flipperTower", titel: "Flipperturm", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.flipperturm", einheit: "Etagen" },
     { id: "signalBox", titel: "Stellwerk", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.stellwerk", einheit: "Züge" },
     { id: "ropeBridge", titel: "Hängebrücke", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.haengebruecke", einheit: "Bretter" },
+    { id: "clockRewind", titel: "Zeitdreher", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.zeitdreher", einheit: "Meter" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

@@ -441,6 +441,16 @@
     "haengebruecke.bruch": { s: "krach" },
     "haengebruecke.reissen": { s: "rip" },
     "haengebruecke.fall": { s: "fall" },
+    "zeitdreher.spulen": { s: "ratsche", schleife: true },
+    "zeitdreher.tick": { s: "klick" },
+    "zeitdreher.platte": { s: "klack" },
+    "zeitdreher.gatter": { s: "krach" },
+    "zeitdreher.steg": { s: "kick" },
+    "zeitdreher.pendel": { s: "woosh-kurz" },
+    "zeitdreher.durch": { s: "pling" },
+    "zeitdreher.leer": { s: "whomp-weich" },
+    "zeitdreher.aus": { s: "whomp" },
+    "zeitdreher.fall": { s: "fall" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -462,7 +472,7 @@
     beeFlight: "bienenflug", marsRover: "marsrover", mirrorLake: "spiegelsee",
     soapBubble: "seifenblase", pondSkater: "wasserlaeufer", poleSwitch: "polwechsel",
     liftBoy: "liftboy", bellTower: "glockenturm", pufferFish: "kugelfisch", snowBall: "schneeball",
-    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm", signalBox: "stellwerk", spinWorld: "drehwelt", ropeBridge: "haengebruecke",
+    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm", signalBox: "stellwerk", spinWorld: "drehwelt", ropeBridge: "haengebruecke", clockRewind: "zeitdreher",
   };
 
   // ---------------------------------------------------------------------------

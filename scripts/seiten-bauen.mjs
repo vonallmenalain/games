@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-10-5";
+export const FASSUNG = "2026-12-10-6";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -448,6 +448,12 @@ export const SPIELE = [
     titel: "Hängebrücke", buehne: { id: "hb-stage", klasse: "cm-stage hb-stage" },
     text: "Hängebrücke: Links ein Schritt, rechts ein Sprung übers nächste Brett – eine morsche Seilbrücke durch die Schlucht im Morgengrauen. Löcher überspringen, morsche Bretter nur betreten, nie draufspringen – und hinter dir reisst die Brücke, immer schneller.",
     baut: "die Hängebrücke in der Schlucht mit der Wanderin",
+  },
+  {
+    seite: "zeitdreher", spiel: "clockRewind", page: "zeitdreher", js: "zeitdreher.js",
+    titel: "Zeitdreher", buehne: { id: "zd-stage", klasse: "cm-stage zd-stage" },
+    text: "Zeitdreher: Halten dreht die Zeit zurück – im Innern einer riesigen Turmuhr läuft eine Aufziehfigur aus Messing von selbst über den Steg. Pendel, Gatter und Torräder laufen rückwärts, solange die Feder reicht; nur die Figur läuft weiter.",
+    baut: "das Uhrwerk der Turmuhr mit der Aufziehfigur, Pendeln, Gattern und Torrädern",
   },
 ];
 

@@ -127,6 +127,7 @@
     { id: "signalBox", seite: "stellwerk", page: "stellwerk" },
     { id: "spinWorld", seite: "drehwelt", page: "drehwelt" },
     { id: "ropeBridge", seite: "haengebruecke", page: "haengebruecke" },
+    { id: "clockRewind", seite: "zeitdreher", page: "zeitdreher" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -152,7 +153,7 @@
     beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
     liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30", snowBall: "2026-11-30",
-    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10", ropeBridge: "2026-12-10",
+    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10", ropeBridge: "2026-12-10", clockRewind: "2026-12-10",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -241,6 +242,8 @@
     spinWorld: 1,
     // Hängebrücke: links ein Schritt, rechts ein Sprung übers nächste Brett – Löcher, morsche Bretter, und hinten reisst sie.
     ropeBridge: 1,
+    // Zeitdreher: Halten dreht im Uhrwerk die Zeit zurück, die Aufziehfigur läuft weiter – Pendel, Gatter, Steg und Torrad.
+    clockRewind: 1,
   };
   const TIERS = [1, 2, 3, 4, 5];
   // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
@@ -368,6 +371,10 @@
     // Sprung, 2 auf einem morschen Brett, 4 der Sturz, 8 wechselt mit jedem Zug. Die Brücke folgt aus der
     // Saat – haengebruecke.js, zuschauenTakt.
     ropeBridge: { fassung: "t1" },
+    // Der Zeitdreher: a wo die Figur ist (Einheiten, zehn je Meter), b die Zeit des Werks (ms) und c, ob gespult
+    // wird (1), ob der Finger liegt (2) und ab 4, woran der Lauf endete. Wo die Figur ist, folgt aus der Spielzeit,
+    // das Werk aus der Saat und b – zeitdreher.js, zuschauenTakt.
+    clockRewind: { fassung: "t1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

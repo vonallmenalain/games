@@ -116,6 +116,7 @@ service cloud.firestore {
         "signalBox",
         "spinWorld",
         "ropeBridge",
+        "clockRewind",
       ];
     }
 
