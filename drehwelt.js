@@ -9,13 +9,16 @@
  * einen Stein stösst.
  *
  * In jeder Kammer leuchtet ein Ausgang. Fällt die Murmel hindurch, ist die
- * Kammer geschafft (ein Punkt) und sie fällt in die nächste. Stösst sie an
- * einen Stachel, zerspringt sie.
+ * Kammer geschafft und sie fällt in die nächste. Stösst sie an einen
+ * Stachel, zerspringt sie.
  *
- * Und es rieselt: Aus einem Loch in der Rückwand fällt Sand und füllt die
- * Kammer – ist sie voll, ist die Murmel verschüttet. Durch den Ausgang
- * rinnt er mit der Murmel ab, jede geschaffte Kammer gibt also Zeit zurück,
- * später aber weniger, als die nächste braucht.
+ * Und es rieselt: In jeder Kammer läuft ein Zähler von 10 auf 0. Er hält
+ * die 10 so lange, wie der kürzeste Weg ohne Zögern dauert (und ein wenig
+ * mehr), dann zählt er zügig herunter – und im Gleichschritt fällt aus einem
+ * Loch in der Rückwand Sand in die Kammer. Was der Zähler zeigt, wenn die
+ * Murmel durch den Ausgang fällt, sind die Punkte der Kammer: wer schnell
+ * ist, holt 10. Steht er auf 0, ist die Kammer voll und die Murmel
+ * verschüttet. Mit jeder Kammer zählt er etwas schneller.
  *
  * Die Kammern kommen aus dem Zufall (zufall.js – im Turnier für alle
  * dieselben) und sind gesucht: Jede ist lösbar, und aus keiner Lage, in die
@@ -32,9 +35,9 @@
  * Kammern hatten (dieselbe Saat, so im Turnier) und gerade in derselben sind
  * (a, b: der Ort in Zehnteln eines Feldes, c: die
  * Vierteldrehungen der Kammer mal 4 und darunter 1, wenn ein Stachel die
- * Murmel zerschlagen hat, 2, wenn der Sand sie verschüttet hat). Die besten
- * Läufe lassen sich anschauen (?zuschauen=): Dieselbe Saat baut dieselben
- * Kammern.
+ * Murmel zerschlagen hat, 2, wenn der Sand sie verschüttet hat, und darüber
+ * die geschafften Kammern mal KAMMER_C). Die besten Läufe lassen sich
+ * anschauen (?zuschauen=): Dieselbe Saat baut dieselben Kammern.
  */
 (() => {
   "use strict";
@@ -70,10 +73,15 @@
       RAUS: 0.62, REIN_V0: 9,
       // Der Rahmen um die Kammer und der Abstand der Kammern im Schacht.
       RAHMEN: 0.55, ABSTAND: 10.6, R_KUGEL: 0.36,
-      // Der Sand: So viele Sekunden dauert es, bis er eine Kammer füllt, so
-      // viele bleiben am Anfang, und so viele gibt eine geschaffte Kammer
-      // zurück – erst BONUS_MAX, mit der Zeit nur noch gut BONUS_MIN.
-      VOLL: 15, START: 15, BONUS_MAX: 6, BONUS_MIN: 3.8, BONUS_ZUG: 14,
+      // Der Zähler je Kammer: Er steht zuerst auf ZAEHLER und hält ihn so
+      // lange, wie der kürzeste Weg ohne Zögern dauert (bestzeit), und HALT
+      // dazu. Dann zählt er stetig auf null, in LAUF Sekunden je Zug des
+      // kürzesten Wegs und einen mehr – mit jeder Kammer etwas schneller
+      // (nach LAUF_ZUG Kammern noch gut ein Drittel). Der Sand steigt mit.
+      ZAEHLER: 10, HALT: 0.1, LAUF: 3, LAUF_ZUG: 10,
+      // In c der Aufzeichnung stehen über den Drehungen die geschafften
+      // Kammern, mal so viel.
+      KAMMER_C: 1024,
       // Ab welcher Kammer Stacheln kommen, auch am Rand.
       STACHEL_AB: 4, RAND_AB: 8,
       ...Z,
@@ -81,9 +89,6 @@
     const DX = [0, -1, 0, 1];
     const DY = [1, 0, -1, 0];
     const mod4 = (v) => ((v % 4) + 4) % 4;
-
-    // Was eine geschaffte Kammer an Zeit zurückgibt.
-    const bonus = (nr) => K.BONUS_MIN + (K.BONUS_MAX - K.BONUS_MIN) * Math.exp(-(nr - 1) / K.BONUS_ZUG);
 
     // Was in Kammer nr verlangt wird: Grösse, wie viele Drehungen der kürzeste
     // Weg braucht, wie viele Stachelfallen an ihm liegen und wie dicht Steine
@@ -252,8 +257,52 @@
         const k = { nr, N, z: new Uint8Array(N * N), rand: [0, 1, 2, 3].map(() => new Uint8Array(N)), ein: 0, aus: { seite: 3, j: N - 1 }, start: { x: 0, y: N - 1, d: N - 1 }, m: 1, fallen: 0, lagen: 0 };
         beste = k;
       }
+      // Der Zähler der Kammer: wie lange er die 10 hält und wie lange er
+      // danach bis null braucht.
+      beste.best = bestzeit(beste);
+      beste.halt = beste.best + K.HALT;
+      beste.lauf = laufJeZug(nr) * (beste.m + 1);
       return beste;
     }
+
+    // Wie lange die Murmel für lang Felder braucht, wenn sie aus der Ruhe fällt.
+    const fallZeit = (lang) => (lang > 0 ? (Math.sqrt(K.FALL_V0 * K.FALL_V0 + 2 * K.FALL_A * lang) - K.FALL_V0) / K.FALL_A : 0);
+
+    // Wie lange der kürzeste Weg aus der Kammer ohne Zögern dauert: je Zug
+    // eine Drehung und der Fall bis an die Wand, beim letzten durch den
+    // Ausgang bis unter den Rahmen.
+    function bestzeit(k) {
+      const S = suche(k, k.start.x, k.start.y, 0);
+      let s = S.s0, t = 0;
+      for (let n = 0; n < 64 && s >= 0; n += 1) {
+        let w = 0, bestV = 1e9;
+        for (let i = 0; i < 2; i += 1) {
+          const f = S.folge[s * 2 + i];
+          const v = f === -1 ? 1 : f >= 0 && S.rest[f] >= 0 ? S.rest[f] + 1 : 1e9;
+          if (v < bestV) { bestV = v; w = i; }
+        }
+        const g = s % 4, zelle = (s - g) / 4;
+        const x = zelle % k.N, y = (zelle - x) / k.N;
+        const r = rutsch(k, x, y, mod4(g + (w === 0 ? 1 : -1)));
+        t += K.DREH;
+        if (r.art === "raus") return t + fallZeit(r.d + 0.5 + K.RAHMEN + 0.45);
+        if (r.art !== "halt") break;
+        t += fallZeit(r.d);
+        s = S.folge[s * 2 + w];
+      }
+      return t;
+    }
+
+    // Wie viele Sekunden je Zug der Zähler in Kammer nr zum Herunterzählen
+    // braucht: LAUF in der ersten, dann immer weniger.
+    const laufJeZug = (nr) => K.LAUF * Math.exp(-(nr - 1) / K.LAUF_ZUG);
+
+    // Der Zähler, nachdem die Murmel t Sekunden in Kammer k war (ohne den
+    // Fall hinein): ZAEHLER, dann stetig hinunter bis 0.
+    const zaehlerBei = (k, t) => (t <= k.halt ? K.ZAEHLER : Math.max(0, (K.ZAEHLER * (k.halt + k.lauf - t)) / k.lauf));
+    // Was er zeigt – und was die Kammer an Punkten gibt: aufgerundet, also
+    // 0 erst, wenn die Kammer voll ist.
+    const zaehlerZahl = (w) => Math.ceil(w);
 
     function kammer(S, nr) {
       if (!S.kammern[nr]) S.kammern[nr] = kammerBauen(nr, S.saat);
@@ -264,8 +313,10 @@
     // Der Lauf
     // -----------------------------------------------------------------------
     function neuerLauf(saat) {
+      // punkte: was die Kammern zusammen gaben; zaehler: wo der Zähler der
+      // Kammer steht; inKammer: wie lange die Murmel schon in ihr ist.
       const S = {
-        saat: saat >>> 0, kammern: [], nr: 1, punkte: 0, uhr: 0, rest: K.START, aktiv: 0,
+        saat: saat >>> 0, kammern: [], nr: 1, punkte: 0, uhr: 0, zaehler: K.ZAEHLER, inKammer: 0, aktiv: 0,
         k: null, phase: "ruhe", t: 0, b: { x: 0, y: 0 }, q: 0, g: 0, winkel: 0, vonW: 0, zuW: 0,
         weg: null, raus: null, wunsch: [], zuege: 0, ereignis: [], aus: false, grund: "", alt: null,
       };
@@ -323,9 +374,11 @@
       // Im Schacht: gedreht um den Winkel (gegen den Uhrzeiger, y nach unten).
       const wx = ox * cs + oy * sn;
       const wy = -ox * sn + oy * cs;
-      const bonusS = bonus(S.nr);
-      S.rest = Math.min(K.VOLL, S.rest + bonusS);
-      S.punkte += 1;
+      // Die Punkte: was der Zähler zeigt. Der nächste steht wieder auf 10.
+      const gewinn = Math.max(1, zaehlerZahl(S.zaehler));
+      S.punkte += gewinn;
+      S.zaehler = K.ZAEHLER;
+      S.inKammer = 0;
       // Was noch wartete, galt der alten Kammer.
       S.wunsch.length = 0;
       S.alt = { k: alt, winkel: S.winkel, nr: S.nr };
@@ -343,7 +396,7 @@
       S.b.y = y0;
       S.phase = "raus";
       S.t = 0;
-      S.ereignis.push({ art: "kammer", nr: S.nr - 1, bonus: bonusS });
+      S.ereignis.push({ art: "kammer", nr: S.nr - 1, gewinn });
     }
 
     function schritt(S) {
@@ -351,10 +404,13 @@
       S.uhr += K.TAKT;
       if (S.aus) return;
       const tempo = S.wunsch.length ? K.SCHNELL : 1;
+      // Der Zähler läuft, solange die Murmel in der Kammer ist – nicht beim
+      // Fall von einer in die nächste.
       if (S.phase === "ruhe" || S.phase === "dreh" || S.phase === "fall") {
         S.aktiv += K.TAKT;
-        S.rest -= K.TAKT;
-        if (S.rest <= 0) { S.rest = 0; ende(S, "sand"); return; }
+        S.inKammer += K.TAKT;
+        S.zaehler = zaehlerBei(S.k, S.inKammer);
+        if (S.zaehler <= 0) { S.zaehler = 0; ende(S, "sand"); return; }
       }
       if (S.phase === "ruhe") {
         if (S.wunsch.length) drehen(S, S.wunsch.shift());
@@ -428,11 +484,23 @@
         zeilen.push(z);
       }
       const rand = k.rand.map((r) => [...r].join("")).join("/");
-      return `${k.nr}:${N} e${k.ein} a${k.aus.seite}.${k.aus.j} m${k.m} f${k.fallen} ${zeilen.join("|")} ${rand}`;
+      // Dazu der Zähler: wie lange er die 10 hält und wie lange er dann läuft.
+      return `${k.nr}:${N} e${k.ein} a${k.aus.seite}.${k.aus.j} m${k.m} f${k.fallen} z${k.halt.toFixed(2)}/${k.lauf.toFixed(2)} ${zeilen.join("|")} ${rand}`;
+    }
+
+    // c der Aufzeichnung: die Vierteldrehungen mal 4, das Ende (1 Stachel,
+    // 2 Sand) und darüber die geschafften Kammern mal KAMMER_C – und zurück.
+    const cVon = (kammern, q, flagge) => kammern * K.KAMMER_C + Math.max(-127, Math.min(127, q)) * 4 + flagge;
+    function cLesen(c) {
+      const kammern = Math.round(c / K.KAMMER_C);
+      const rest = c - kammern * K.KAMMER_C;
+      const flagge = mod4(rest);
+      return { kammern, q: (rest - flagge) / 4, flagge };
     }
 
     return {
-      K, DX, DY, mod4, bonus, plan, wuerfel, saatFuer, rutsch, suche, naechsterZug, kammerBauen, kammer,
+      K, DX, DY, mod4, plan, wuerfel, saatFuer, rutsch, suche, naechsterZug, kammerBauen, kammer,
+      fallZeit, bestzeit, laufJeZug, zaehlerBei, zaehlerZahl, cVon, cLesen,
       neuerLauf, schritt, tippen, ende, kammerText,
     };
   }
@@ -462,7 +530,7 @@
   const state = {
     phase: "bereit",        // bereit | spiel | zuschauen | ende
     S: null,                // der Lauf des Kerns
-    punkte: 0,
+    punkte: 0,              // was die Kammern zusammen gaben
     grund: "",
     endet: 0,               // die Bildzeit, zu der die Runde endete
     dauer: 0,               // die Spielzeit, zu der sie endete
@@ -479,16 +547,23 @@
     splitter: [],
     koerner: [],
     staub: [],
-    texte: [],
+    // Der Zähler am Rand: welche Zahl er zuletzt zeigte und seit wann (für
+    // das kurze Aufspringen), und was die letzte Kammer gab – das steht im
+    // Zähler, bis die Murmel in der nächsten liegt.
+    zahl: 10,
+    zahlSeit: -1,
+    gewinn: 0,
+    gewinnSeit: -1,
     neuling: false,
     autopilot: null,        // spielt der eingebaute Pilot? (Vorführung, Prüfskripte)
     // Beim Zuschauen: der Winkel der Kammer, wie ihn die Aufzeichnung will.
-    schau: { q: 0, winkel: 0, punkte: 0, seit: 0 },
+    schau: { q: 0, winkel: 0, kammern: 0, punkte: 0, basis: 0, seit: 0 },
   };
 
   let shell = null;
   let feld = null;
   let canvas = null;
+  let hinweisEl = null;
   let g = null;
   let frame = null;
   let last = 0;
@@ -579,15 +654,18 @@
     }
   }
 
+  // Eine Kammer ist geschafft: Ihre Punkte stehen im Zähler, bis die Murmel
+  // in der nächsten liegt; die Glocke klingt umso heller, je mehr es waren.
   function kammerGeschafft(e) {
-    state.punkte = e.nr;
-    shell.setCount(e.nr);
+    state.punkte = state.S.punkte;
+    shell.setCount(state.punkte);
+    state.gewinn = e.gewinn;
+    state.gewinnSeit = state.zeit;
     ton("drehwelt.durch", { laut: 0.7 }, 0);
-    ton("drehwelt.kammer", { laut: 0.85, hoehe: 1 + ((e.nr - 1) % 8) * 0.05 }, 0);
+    ton("drehwelt.kammer", { laut: 0.85, hoehe: 0.86 + e.gewinn * 0.034 }, 0);
     kids()?.vibrate?.(12);
     state.sandAlt = state.sand;
     state.sand = 0;
-    if (e.bonus) state.texte.push({ text: `+${e.bonus.toFixed(1).replace(".", ",")} s`, x: 0, y: -0.2, leben: 1.4, max: 1.4 });
   }
 
   // Das Ende: Ein Stachel zerschlägt die Murmel, oder der Sand verschüttet sie.
@@ -649,22 +727,25 @@
   }
 
   // Was die Aufzeichnung festhält: der Ort der Murmel in der Kammer, die
-  // Vierteldrehungen und, am Schluss, woran sie zerbrach.
+  // Vierteldrehungen, am Schluss, woran sie zerbrach, und darüber, wie viele
+  // Kammern geschafft sind (kern.cVon). Die Punkte gehen extra mit.
   const ortJetzt = () => {
     const S = state.S;
     const flagge = S.aus ? (S.grund === "sand" ? 2 : 1) : 0;
-    return { a: Math.round(S.b.x * 10), b: Math.round(S.b.y * 10), c: S.q * 4 + flagge };
+    return { a: Math.round(S.b.x * 10), b: Math.round(S.b.y * 10), c: kern.cVon(S.nr - 1, S.q, flagge) };
   };
 
   function nebenbei(dt) {
     const S = state.S;
     state.stoss = Math.max(0, state.stoss - dt * 3);
-    // Der Sand im Bild folgt dem Rest – sanft, damit er nicht springt.
+    // Der Sand im Bild steht, wo der Zähler steht – 10 leer, 0 voll, im
+    // Gleichschritt. Nur am Schluss rinnt er sanft nach, bis die Kammer voll
+    // ist (beim Zuschauen kann der Zähler dort springen).
     const imSpiel = state.phase === "spiel" || state.phase === "zuschauen";
-    const ziel = state.endet && state.grund === "sand" ? 1 : imSpiel || state.phase === "ende" ? 1 - S.rest / K.VOLL : 0;
+    const ziel = state.endet && state.grund === "sand" ? 1 : imSpiel || state.phase === "ende" ? 1 - S.zaehler / K.ZAEHLER : 0;
     const inUebergang = S.phase === "raus" || S.phase === "rein";
-    const tempo = inUebergang ? 1.1 : state.endet ? 2.5 : 0.8;
-    state.sand += clamp(ziel - state.sand, -tempo * dt, tempo * dt);
+    if (state.endet) state.sand += clamp(ziel - state.sand, -2.5 * dt, 2.5 * dt);
+    else state.sand = ziel;
     state.sandAlt = Math.max(0, state.sandAlt - dt * 1.6);
     // Die Sandfläche: Dreht sich die Kammer, kippt sie ein Stück mit und
     // pendelt sich wieder waagrecht ein.
@@ -692,13 +773,8 @@
       d.y += d.vy * dt;
       d.vy += 1.2 * dt;
     }
-    for (let i = state.texte.length - 1; i >= 0; i -= 1) {
-      const t = state.texte[i];
-      t.leben -= dt;
-      t.y -= dt * 0.9;
-      if (t.leben <= 0) state.texte.splice(i, 1);
-    }
-    const rieselt = imSpiel && !state.endet && !inUebergang && state.sand < 0.995 && !ruhig();
+    // Es rieselt, sobald der Zähler läuft – solange er die 10 hält, noch nicht.
+    const rieselt = imSpiel && !state.endet && !inUebergang && S.zaehler < K.ZAEHLER && state.sand < 0.995 && !ruhig();
     if (rieselt) {
       for (let n = 0; n < 2; n += 1) {
         if (state.koerner.length > 80 || Math.random() > dt * 70) continue;
@@ -744,10 +820,24 @@
     else if (state.phase === "spiel") state.S.uhr += dt;
     nebenbei(dt);
     kameraTakt(dt);
+    zaehlerTakt();
     const S = state.S;
-    klSand?.laut(state.phase === "bereit" || state.endet || S.phase === "raus" || S.phase === "rein" ? 0 : 0.18 + state.sand * 0.6);
+    const still = state.phase === "bereit" || state.endet || S.phase === "raus" || S.phase === "rein" || S.zaehler >= K.ZAEHLER;
+    klSand?.laut(still ? 0 : 0.18 + state.sand * 0.6);
     if (state.phase === "spiel" && !state.endet) gegner?.takt(state.punkte, ortJetzt());
     knoepfeTakt();
+  }
+
+  // Was der Zähler zeigt. Springt die Zahl um, merkt er sich wann (sie springt
+  // kurz auf); bei 3, 2 und 1 tickt es leise.
+  function zaehlerTakt() {
+    const S = state.S;
+    const zahl = state.phase === "bereit" ? K.ZAEHLER : kern.zaehlerZahl(S.zaehler);
+    if (zahl === state.zahl) return;
+    const laeuft = (state.phase === "spiel" || state.phase === "zuschauen") && !state.endet;
+    if (laeuft && zahl < state.zahl && zahl >= 1 && zahl <= 3) ton("drehwelt.tick", { laut: 0.32 + (4 - zahl) * 0.1, hoehe: 1.18 - zahl * 0.06 }, 0);
+    state.zahl = zahl;
+    state.zahlSeit = state.zeit;
   }
 
   function loop(now) {
@@ -762,7 +852,7 @@
   // ---------------------------------------------------------------------------
   // Die Fläche
   // ---------------------------------------------------------------------------
-  const view = { dpr: 1, cssW: 0, cssH: 0, frei: 0, cx: 0, cy: 0, m: 40, pw: 0, ph: 0 };
+  const view = { dpr: 1, cssW: 0, cssH: 0, frei: 0, hinweis: 0, cx: 0, cy: 0, m: 40, pw: 0, ph: 0 };
 
   // Wie gross ein Feld einer Kammer mit N Feldern im Bild ist (Bildpunkte):
   // Die Kammer füllt die Breite oder die Höhe, je nachdem, was knapper ist.
@@ -814,11 +904,19 @@
     const cssH = Math.max(80, feld.clientHeight);
     const dpr = shellApi.bildpunkte(cssW, cssH, 2);
     const frei = Math.min(cssH * 0.3, shell?.frei?.(canvas) || 0);
-    if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr && frei === view.frei) return;
+    // Wie weit der Hinweis oben (nur vor dem Start zu sehen) ins Bild reicht:
+    // Der Zähler steht, wo Platz ist, darunter – man soll ihn schon sehen.
+    let hinweis = 0;
+    try {
+      const r = hinweisEl?.getBoundingClientRect();
+      if (r && r.height > 0) hinweis = Math.max(0, Math.round(r.bottom - canvas.getBoundingClientRect().top));
+    } catch { hinweis = 0; }
+    if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr && frei === view.frei && hinweis === view.hinweis) return;
     view.cssW = cssW;
     view.cssH = cssH;
     view.dpr = dpr;
     view.frei = frei;
+    view.hinweis = hinweis;
     view.pw = Math.round(cssW * dpr);
     view.ph = Math.round(cssH * dpr);
     canvas.width = view.pw;
@@ -965,6 +1063,10 @@
     return fackelCache;
   }
 
+  // Hochkant: so weit von der Mitte hängen die Fackeln zwischen den Kammern
+  // (halb: die halbe Kammer mit Rahmen) – links bleibt Platz für den Zähler.
+  const fackelAbHoch = (halb) => Math.min(view.pw * 0.22, halb * 0.6);
+
   // Wo die Fackeln hängen: Ist neben der Kammer Platz (quer), dann links und
   // rechts von ihr, sonst zwischen zwei Kammern. Sie wandern mit dem Schacht.
   function fackelOrte() {
@@ -980,7 +1082,7 @@
         ab = halb + Math.min(platz / 2, 1.8 * mm);
       } else {
         y = schachtY((i + 0.5) * K.ABSTAND) + 0.2 * mm;
-        ab = Math.min(view.pw * 0.25, halb * 0.6);
+        ab = fackelAbHoch(halb);
       }
       if (y < -4 * mm || y > view.ph + 4 * mm) continue;
       orte.push({ x: view.cx - ab, y, n: i * 2 }, { x: view.cx + ab, y, n: i * 2 + 1 });
@@ -1503,8 +1605,8 @@
       // Nur wer dieselben Kammern hatte (dieselbe Saat, im Turnier alle) –
       // in einer andern Kammer läge seine Murmel womöglich in einem Stein.
       if (!Number.isInteger(o.lauf?.saat) || o.lauf.saat !== zufall.saat?.()) return;
-      // Und nur, wer gerade in derselben Kammer ist.
-      if (Math.round(o.lauf?.wert?.(ms) ?? -1) !== state.punkte) return;
+      // Und nur, wer gerade in derselben Kammer ist (c zählt die geschafften).
+      if (kern.cLesen(Math.round(o.c) || 0).kammern !== state.S.nr - 1) return;
       const p = imSchacht(k, sichtWinkel(), o.a / 10, o.b / 10);
       const sx = akt.cx + p.x * akt.mm, sy = akt.cy + p.y * akt.mm;
       zeichneKugel(sx, sy, akt.mm, o.farbe, 0.5 * o.blass);
@@ -1519,7 +1621,7 @@
 
   // Der Hinweis für Neulinge: In der ersten Kammer zeigt ein Bogen, wohin.
   function zeichneHinweis(akt) {
-    if (!state.neuling || !akt || state.punkte > 0 || state.endet) return;
+    if (!state.neuling || !akt || state.S.nr > 1 || state.endet) return;
     if (state.phase !== "bereit" && state.phase !== "spiel") return;
     const S = state.S;
     if (S.phase !== "ruhe" || S.zuege > 0) return;
@@ -1643,27 +1745,12 @@
         g.restore();
       }
       g.globalAlpha = 1;
-      // Was eine geschaffte Kammer an Zeit zurückgibt.
-      if (state.texte.length) {
-        g.font = `800 ${Math.round(akt.mm * 0.55)}px system-ui, sans-serif`;
-        g.textAlign = "center";
-        g.textBaseline = "middle";
-        for (const t of state.texte) {
-          g.globalAlpha = clamp(t.leben / 0.5, 0, 1);
-          g.lineWidth = Math.max(2, akt.mm * 0.08);
-          g.strokeStyle = "rgba(30,18,4,0.8)";
-          g.strokeText(t.text, akt.cx + t.x * akt.mm, akt.cy + t.y * akt.mm);
-          g.fillStyle = "#ffd98f";
-          g.fillText(t.text, akt.cx + t.x * akt.mm, akt.cy + t.y * akt.mm);
-        }
-        g.globalAlpha = 1;
-      }
     }
 
-    // Wird es knapp, glimmt der Rand.
-    const knapp = state.phase === "spiel" && !state.endet && S.rest < 4 && S.phase !== "raus" && S.phase !== "rein";
+    // Wird es knapp (der Zähler unter 3), glimmt der Rand.
+    const knapp = state.phase === "spiel" && !state.endet && S.zaehler < 3 && S.phase !== "raus" && S.phase !== "rein";
     if (knapp && !ruhig()) {
-      const a = (1 - S.rest / 4) * (0.5 + 0.5 * Math.sin(state.zeit * 9));
+      const a = (1 - S.zaehler / 3) * (0.5 + 0.5 * Math.sin(state.zeit * 9));
       g.globalAlpha = 0.5 * a;
       g.strokeStyle = "#ffb347";
       g.lineWidth = 6 * view.dpr;
@@ -1671,6 +1758,108 @@
       g.globalAlpha = 1;
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
+    zeichneZaehler();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Der Zähler
+  // ---------------------------------------------------------------------------
+  // Wo er steht (Bildpunkte): Ist neben der Kammer Platz (quer), über der
+  // linken Fackel – zwischen dem oberen Rand und ihrer Flamme. Hochkant füllt
+  // die Kammer die Breite, und die Fackeln hängen zwischen den Kammern: Dann
+  // steht er links über der Kammer, neben der oberen linken Fackel. Gerechnet
+  // mit der grössten Kammer und der kleinsten, damit er nie wandert. Reicht
+  // der Platz, steht er unter dem Hinweis, der vor dem Start oben steht.
+  function zaehlerOrt() {
+    const d = view.dpr;
+    const m6 = mFuer(6), m5 = mFuer(5);
+    const halb = (3 + K.RAHMEN + 0.15) * m6;
+    const platz = view.pw / 2 - halb;
+    const quer = platz > 2.2 * m6;
+    // Bis wohin er höchstens reicht: die Flamme der linken Fackel (quer,
+    // fackelOrte, zeichneFackeln) oder der Deckel der Kammer (hochkant).
+    const unten = quer ? view.cy - 1.8 * m5 : view.cy - (2.5 + K.RAHMEN) * m5;
+    const rand = view.frei * d;
+    const unterHinweis = (view.hinweis + 6) * d;
+    const oben = unterHinweis > rand && unten - unterHinweis >= 58 * d ? unterHinweis : rand;
+    if (quer) {
+      const x = view.cx - (halb + Math.min(platz / 2, 1.8 * m6));
+      const r = clamp(Math.min(0.85 * m6, (unten - oben) * 0.4, platz * 0.42), 24 * d, 64 * d);
+      const y = clamp((oben + unten) / 2, oben + r + 4 * d, Math.max(oben + r + 4 * d, unten - r - 4 * d));
+      return { x, y, r, quer };
+    }
+    // Hochkant: links neben der oberen Fackel.
+    const fackel = view.cx - fackelAbHoch((2.5 + K.RAHMEN + 0.15) * m5) - 0.42 * m5;
+    const r = clamp(Math.min((unten - oben) * 0.4, (fackel - 8 * d) / 2), 22 * d, 52 * d);
+    const y = clamp(oben + (unten - oben) * 0.45, oben + r + 4 * d, Math.max(oben + r + 4 * d, unten - r - 6 * d));
+    return { x: 8 * d + r, y, r, quer };
+  }
+
+  // Der Zähler: eine dunkle Scheibe mit Messingrand, darin die Zahl, rundum
+  // ein Ring, der mit dem Sand abnimmt. Unter 3 wird er rot und pulsiert.
+  // Beim Fall in die nächste Kammer steht darin, was die letzte gab.
+  function zeichneZaehler() {
+    const S = state.S;
+    if (!S) return;
+    const { x, y, r } = zaehlerOrt();
+    const still = ruhig();
+    const uebergang = (S.phase === "raus" || S.phase === "rein") && state.gewinn > 0 && !state.endet;
+    const w = state.phase === "bereit" ? K.ZAEHLER : S.zaehler;
+    const zahl = uebergang ? state.gewinn : state.zahl;
+    const knapp = !uebergang && zahl <= 3;
+    // Springt die Zahl um, ist sie kurz grösser.
+    const alter = state.zeit - state.zahlSeit;
+    const spring = still || state.zahlSeit < 0 ? 0 : clamp(1 - alter / 0.22, 0, 1);
+    const puls = knapp && !state.endet && !still ? 0.5 + 0.5 * Math.sin(state.zeit * 12) : 0;
+    g.save();
+    // Die Scheibe.
+    const scheibe = g.createRadialGradient(x, y - r * 0.3, r * 0.1, x, y, r);
+    scheibe.addColorStop(0, "rgba(46,34,24,0.92)");
+    scheibe.addColorStop(1, "rgba(14,10,8,0.9)");
+    g.fillStyle = scheibe;
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    g.fill();
+    g.lineWidth = Math.max(1.5, r * 0.05);
+    g.strokeStyle = "rgba(227,166,74,0.55)";
+    g.stroke();
+    // Der Ring: voll bei 10, leer bei 0 – wie der Sand, nur umgekehrt.
+    const farbe = uebergang ? "#9ff5c8" : knapp ? (zahl <= 1 ? "#ff4d2e" : "#ff7a3a") : "#ffd98f";
+    const ringR = r * 0.84;
+    g.lineCap = "round";
+    g.lineWidth = Math.max(2, r * 0.1);
+    g.strokeStyle = "rgba(255,217,143,0.13)";
+    g.beginPath();
+    g.arc(x, y, ringR, 0, TAU);
+    g.stroke();
+    const anteil = uebergang ? 1 : clamp(w / K.ZAEHLER, 0, 1);
+    if (anteil > 0.002) {
+      g.strokeStyle = farbe;
+      g.globalAlpha = 0.85 + 0.15 * puls;
+      g.beginPath();
+      g.arc(x, y, ringR, -Math.PI / 2, -Math.PI / 2 + TAU * anteil);
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+    // Die Zahl – beim Fall in die nächste Kammer mit Plus davor.
+    const text = uebergang ? `+${zahl}` : String(zahl);
+    const gross = r * (text.length > 2 ? 0.78 : 0.98) * (1 + 0.16 * spring + 0.06 * puls);
+    g.font = `800 ${Math.round(gross)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    const ty = y + r * 0.04;
+    if (knapp || uebergang) {
+      g.shadowColor = farbe;
+      g.shadowBlur = r * (0.35 + 0.3 * puls + 0.4 * spring);
+    }
+    g.lineJoin = "round";
+    g.lineWidth = Math.max(2, r * 0.1);
+    g.strokeStyle = "rgba(20,10,2,0.9)";
+    g.strokeText(text, x, ty);
+    g.shadowBlur = 0;
+    g.fillStyle = uebergang ? "#d8ffe9" : knapp ? farbe : "#ffe7b0";
+    g.fillText(text, x, ty);
+    g.restore();
   }
 
   // ---------------------------------------------------------------------------
@@ -1683,7 +1872,7 @@
     if (!zuschauer?.lauf) return;
     startRun();
     state.phase = "zuschauen";
-    state.schau = { q: 0, winkel: 0, punkte: 0, seit: 0, bewegt: 0, vx: 0, vy: 0 };
+    state.schau = { q: 0, winkel: 0, kammern: 0, punkte: 0, basis: 0, seit: 0, bewegt: 0, vx: 0, vy: 0 };
     shell.setPhase("play");
     zuschauer.los();
     sandAn();
@@ -1711,14 +1900,17 @@
     const uhrVor = S.uhr;
     S.uhr = s.t / 1000;
     const vergangen = Math.max(0, S.uhr - uhrVor);
-    const c = Math.round(s.c) || 0;
-    const flagge = ((c % 4) + 4) % 4;
-    const q = (c - flagge) / 4;
+    // c: die geschafften Kammern, die Drehungen und das Ende (kern.cLesen).
+    const { kammern, q, flagge } = kern.cLesen(Math.round(s.c) || 0);
     const punkte = Math.max(0, Math.round(s.punkte));
-    // Eine neue Kammer: wie beim Spielen durch den Ausgang hinunter.
-    if (punkte > sch.punkte) {
-      while (sch.punkte < punkte) {
-        sch.punkte += 1;
+    // Eine neue Kammer: wie beim Spielen durch den Ausgang hinunter. Was sie
+    // gab, steht in den Punkten der Aufzeichnung (kam mehr als eine auf
+    // einmal – wer spät zuschaut –, gehört alles der letzten). Die Punkte
+    // liegen in eigenen Proben und können eine Probe später kommen als die
+    // Kammer: Darum gilt, was gleich danach dort steht.
+    if (kammern > sch.kammern) {
+      while (sch.kammern < kammern) {
+        sch.kammern += 1;
         const alt = S.k;
         // Hinaus ging es nach unten: Die Kammer stand mit dem Ausgang dort.
         const ende = Math.round((sch.winkel / 90 - alt.aus.seite) / 4) * 4 + alt.aus.seite;
@@ -1726,16 +1918,29 @@
         S.nr += 1;
         S.k = kern.kammer(S, S.nr);
         S.raus = rausVon(alt, S.k);
-        S.rest = Math.min(K.VOLL, S.rest + kern.bonus(S.nr - 1));
-        S.punkte = sch.punkte;
-        kammerGeschafft({ nr: sch.punkte, bonus: kern.bonus(S.nr - 1) });
       }
+      const bald = zuschauer.lauf?.wert?.(s.t + PROBE_MS + 8);
+      const neu = Math.max(sch.punkte, punkte, Number.isFinite(bald) ? Math.round(bald) : 0);
+      const gewinn = Math.max(1, neu - sch.basis);
+      sch.punkte = neu;
+      sch.basis = neu;
+      S.punkte = sch.punkte;
+      S.zaehler = K.ZAEHLER;
+      S.inKammer = 0;
+      kammerGeschafft({ nr: sch.kammern, gewinn });
       sch.q = 0;
       sch.winkel = 0;
       S.q = 0;
       S.phase = "raus";
       S.t = 0;
       sch.seit = 0;
+    } else if (punkte > sch.punkte) {
+      // Kamen die Punkte früher als die Kammer (oder später als gedacht):
+      // Die Zahl oben zieht nach, was die Kammer gab, bleibt.
+      sch.punkte = punkte;
+      S.punkte = punkte;
+      state.punkte = punkte;
+      shell.setCount(punkte);
     }
     // Der Fall von Kammer zu Kammer: hinaus, durch den Eingang hinein und
     // hinunter, bis sie liegt – so, wie kern.schritt ihn rechnet.
@@ -1764,7 +1969,10 @@
       sch.vx = 0;
       sch.vy = 0;
     } else {
-      S.rest = Math.max(0, S.rest - vergangen);
+      // Der Zähler läuft wie im Spiel, solange die Murmel in der Kammer ist –
+      // auf null erst, wenn die Aufzeichnung sagt, dass der Sand sie hat.
+      S.inKammer += vergangen;
+      S.zaehler = Math.max(flagge === 2 ? 0 : 0.01, kern.zaehlerBei(S.k, S.inKammer));
       // Kurz bevor es in die nächste Kammer geht, mischen die Proben schon
       // deren Feld hinein: Dann fällt die Murmel einfach weiter, wie sie fiel.
       const bald = zuschauer.lauf?.wert?.(s.t + PROBE_MS + 8);
@@ -1797,7 +2005,7 @@
     if (flagge) {
       S.aus = true;
       S.grund = flagge === 2 ? "sand" : "stachel";
-      if (flagge === 2) S.rest = 0;
+      if (flagge === 2) S.zaehler = 0;
       sturz(true);
     }
     zuschauer.weiter();
@@ -1865,8 +2073,11 @@
     state.splitter = [];
     state.koerner = [];
     state.staub = [];
-    state.texte = [];
-    state.schau = { q: 0, winkel: 0, punkte: 0, seit: 0, bewegt: 0, vx: 0, vy: 0 };
+    state.zahl = K.ZAEHLER;
+    state.zahlSeit = -1;
+    state.gewinn = 0;
+    state.gewinnSeit = -1;
+    state.schau = { q: 0, winkel: 0, kammern: 0, punkte: 0, basis: 0, seit: 0, bewegt: 0, vx: 0, vy: 0 };
     state.neuling = !(Number(store.read()?.runs) >= 3);
     if (state.autopilot) state.autopilot = pilotNeu(state.autopilot.denken);
     leuchtBis = [0, 0];
@@ -1874,7 +2085,8 @@
     gegner?.runde();
 
     shell.clear();
-    const prompt = shell.el("p", "cm-prompt dw-prompt", "Links oder rechts tippen dreht die Kammer. Die Murmel fällt immer nach unten – hinaus durchs Licht.");
+    const prompt = shell.el("p", "cm-prompt dw-prompt", "Links oder rechts tippen dreht die Kammer. Die Murmel fällt immer nach unten – schnell hinaus durchs Licht: Der Zähler gibt bis zu 10 Punkte.");
+    hinweisEl = prompt;
     shell.play.append(prompt, buildPlatz());
     view.cssW = 0;
     view.cssH = 0;
@@ -1917,11 +2129,12 @@
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
     }));
-    const sekunden = `${Math.round(state.dauer || state.S.uhr)} Sekunden`;
+    const kammern = state.S.nr - 1;
+    const wie = `${kammern} ${kammern === 1 ? "Kammer" : "Kammern"}, ${Math.round(state.dauer || state.S.uhr)} Sekunden`;
     shell.showResult({
-      label: "Deine Kammern",
+      label: "Deine Punkte",
       points: punkte,
-      detail: [GRUND_TEXT[state.grund] || "", sekunden].filter(Boolean).join(" · "),
+      detail: [GRUND_TEXT[state.grund] || "", wie].filter(Boolean).join(" · "),
       geist,
     });
     zaehleHoch(punkte);
@@ -1941,10 +2154,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "spinWorld", fassung: "t1", zufall, einheit: "Kammern", nochmal: zuschauenStarten,
+    host, spiel: "spinWorld", fassung: "t2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "spinWorld", host, art: "tempo", fassung: "t1", alle: true, zufall, uhr: () => (state.S ? state.S.uhr * 1000 : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "spinWorld", host, art: "tempo", fassung: "t2", alle: true, zufall, uhr: () => (state.S ? state.S.uhr * 1000 : 0) }) || null;
   }
 
   startRun();
@@ -1981,7 +2194,7 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappDrehwelt = {
-    K, kern, state, view, takt, zeichnen, tippen, losGehts, kursText, pilot, pilotNeu,
+    K, kern, state, view, takt, zeichnen, tippen, losGehts, kursText, pilot, pilotNeu, zaehlerOrt,
     // Der eingebaute Pilot spielt (mit dieser Bedenkzeit je Zug) oder die Daumen.
     autopilot(an, denken = 0.45) { state.autopilot = an ? pilotNeu(denken) : null; },
     halte: (saat) => zufall.halte?.(saat),

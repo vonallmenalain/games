@@ -4476,64 +4476,93 @@ ab.
 
 ### Drehwelt (Dezember 2026)
 
-**Drehwelt** (`drehwelt.js`, `spinWorld`, Fassung `t1`) – ein Schacht voller
+**Drehwelt** (`drehwelt.js`, `spinWorld`, Fassung `t2`) – ein Schacht voller
 steinerner Kammern, eine unter der andern, von Fackeln beleuchtet, und darin
 eine Murmel aus Glas (2D-Canvas). Eine Regel: **Die Murmel fällt immer nach
 unten – links tippen dreht die ganze Kammer eine Vierteldrehung gegen den
 Uhrzeiger, rechts mit ihm** (am Rechner Pfeil links/rechts oder A/D). Nach der
 Drehung fällt sie, bis ein Stein sie hält. In jeder Kammer leuchtet türkis ein
-**Ausgang** im Rahmen; fällt sie hindurch, ist die Kammer geschafft (ein
-Punkt), und sie fällt durch den Schacht in die nächste. Vorbei ist es, wenn
-sie an einen **Stachel** stösst – oder wenn der **Sand**, der golden aus einem
-Loch in der Rückwand rieselt, die Kammer gefüllt hat. Der Sand liegt immer
-waagrecht und schwappt beim Drehen nach; wird es knapp, glimmt der Rand.
+**Ausgang** im Rahmen; fällt sie hindurch, ist die Kammer geschafft, und sie
+fällt durch den Schacht in die nächste. Vorbei ist es, wenn sie an einen
+**Stachel** stösst – oder wenn der **Sand**, der golden aus einem Loch in der
+Rückwand rieselt, die Kammer gefüllt hat. Der Sand liegt immer waagrecht und
+schwappt beim Drehen nach; wird es knapp, glimmt der Rand.
+
+**Der Zähler.** Jede Kammer hat ihren Zähler, gross über der linken Fackel
+(hochkant links neben der oberen; vor dem Start unter dem Hinweis, wo Platz
+ist – `zaehlerOrt`): eine Scheibe mit Messingrand, darin die Zahl, rundum ein
+Ring, der mit ihr abnimmt. Er steht auf **10**, solange man so schnell ist,
+wie es überhaupt geht – die kürzeste Zeit für den kürzesten Weg ohne Zögern
+(`bestzeit`: Drehungen und Fallzeiten) und eine Zehntelsekunde dazu (`HALT`).
+Danach zählt er gleichmässig auf **0** hinunter (`zaehlerBei`), und im
+Gleichschritt füllt der Sand die Kammer: bei 10 leer, bei 0 voll – dann ist die
+Runde aus. Was er beim Hinausfallen zeigt (aufgerundet, mindestens 1), gibt
+**Punkte**; die Punkte der Runde sind die Summe. Wer den kürzesten Weg ohne
+Zögern tippt, bekommt in jeder Kammer 10. Unter 3 wird er rot und pulsiert,
+bei 3, 2 und 1 tickt es; beim Fall in die nächste Kammer steht darin, was die
+letzte gab („+7“), und er läuft erst wieder, wenn die Murmel liegt. Wie lange
+er von 10 auf 0 braucht (`lauf`): je Zug der Kammer plus einen
+`LAUF · e^(−(Kammer−1)/LAUF_ZUG)` Sekunden – 3 s in Kammer 1 (wer nichts tut,
+ist nach gut sechs Sekunden verschüttet), 1,2 s je Zug in Kammer 10, 0,45 s
+in Kammer 20, 0,17 s in Kammer 30. Die Kammern brauchen mehr Züge, die Zeit je
+Zug wird knapper: Von 10 auf 0 braucht er am Anfang 6 bis 8 Sekunden, um
+Kammer 20 noch 3 bis 4 (früher füllte der Sand eine Kammer in 15).
 
 **Fair.** Die Kammern (5 bis 8 Felder im Quadrat) kommen aus `LernappZufall`
 und werden gesucht (`kammerBauen`, Breitensuche über Ort und Schwerkraft,
 `suche`): Jede ist schaffbar, und aus jeder Lage, in die man geraten kann,
-führt ein Weg hinaus – ein falscher Zug kostet Zeit, nur ein Stachel die
+führt ein Weg hinaus – ein falscher Zug kostet Punkte, nur ein Stachel die
 Runde. Gerechnet wird in festen Schritten (`TAKT`, 240 je Sekunde) und in
 ganzen Feldern: Wo die Murmel liegen bleibt, hängt nur von den Zügen ab, nicht
 vom Zeitpunkt. Tipps während einer Drehung warten (höchstens zwei) und machen
 alles schneller (`SCHNELL`); was beim Hinausfallen noch wartete, verfällt.
-Während des Falls von Kammer zu Kammer rieselt kein Sand.
 
 **Die Kurve.** Kammer 1 braucht eine Drehung, 2 und 3 zwei, ohne Stacheln.
 Ab 4 (`STACHEL_AB`) liegen Stachelblöcke auf Fehlwegen – jede Kammer hat dann
 mindestens eine Lage auf einem kürzesten Weg, in der der falsche Zug tödlich
 ist –, ab 8 (`RAND_AB`) sitzen Stacheln auch im Rahmen. Die Züge steigen
 (`plan`): 2–3 bis Kammer 5, 3–4 bis 8, 4–5 bis 12, 5–6 bis 18, danach 6–8.
-Am Anfang hat die Murmel 15 Sekunden (`START`, `VOLL`): Wer nichts tut, ist
-nach gut 15 Sekunden verschüttet. Jede Kammer gibt Zeit zurück, erst 6
-Sekunden, dann immer weniger bis gut 3,8 (`bonus`: `BONUS_MAX`, `BONUS_MIN`,
-`BONUS_ZUG`) – bald weniger, als die nächste braucht. Ausgespielt mit
-nachgebildeten Spielern (je 25 Läufe, Mitte; Bedenkzeit je Kammer plus je
-Zug, Fehlerquote je Zug): sehr schnell (0,5 s + 0,3 s je Zug, 2 % Fehler)
-114 s und 22 Kammern, menschlich sehr gut (0,8 + 0,45, 3 %) 85 s und 15,
-mittel (1,2 + 0,8, 7 %) 60 s und 9, neu (1,8 + 1,1, 12 %) 50 s und 6. Etwa
-die Hälfte der Läufe endet am Sand, die andern an einem Stachel. Der Pilot
-ohne Fehler: 0,45 s je Zug 120–160 s, 0,8 s rund 100 s, 1,4 s rund 65 s. Die
-Modelle kennen den kürzesten Weg – ein Mensch liegt darunter. Die Schrauben:
-`BONUS_MIN`, `BONUS_ZUG`, `plan`, `STACHEL_AB`, `RAND_AB`.
+Ausgespielt mit nachgebildeten Spielern (je 60 Läufe, Mitte; Bedenkzeit je
+Kammer plus je Zug, Fehlerquote je Zug): sehr schnell (0,5 s + 0,3 s je Zug,
+2 % Fehler) 118 Punkte in 17 Kammern und 78 s, menschlich sehr gut (0,8 +
+0,45, 3 %) 81 Punkte in 14 Kammern, mittel (1,2 + 0,8, 7 %) 44 in 9, neu (1,8
++ 1,1, 12 %) 24 in 5 und 39 s. Wer die Züge voraustippt, ohne auf die Murmel
+zu warten, holt in den ersten 14 Kammern fast immer 10 und kommt um 300. Die
+ersten Kammern geben allen viel (sehr gut: 8–9 Punkte je Kammer), ab Kammer 15
+nur noch dem, der wirklich schnell ist. Der Pilot ohne Fehler: 0,45 s je Zug
+21 Kammern und 140 Punkte, 0,8 s 16 und 90, 1,4 s 10 und 48. Die Modelle
+kennen den kürzesten Weg – ein Mensch liegt darunter. Die Schrauben: `HALT`,
+`LAUF`, `LAUF_ZUG`, `plan`, `STACHEL_AB`, `RAND_AB`.
 
 Aufgezeichnet werden der Ort der Murmel in der Kammer (Zehntel eines Feldes)
-und die Drehungen der Kammer, dazu, ob ein Stachel oder der Sand die Runde
-beendet hat (`ortJetzt`), nach der Spielzeit (`uhr`): Gegner rollen als
-Murmeln aus Licht mit, wenn sie dieselben Kammern hatten (dieselbe Saat, so im
-Turnier) und gerade in derselben sind – sonst läge ihre Murmel womöglich in
-einem Stein –, und ein
-angeschauter Lauf baut mit seiner Saat dieselben Kammern; den Fall von Kammer
-zu Kammer rechnet das Zuschauen selbst (`rausVon`). Der eingebaute Pilot
-(`pilot`) spielt für die Vorführung und die Prüfung. Neulingen (unter drei
-Runden) zeigt in der ersten Kammer ein Bogen, wohin es geht. Acht Klänge, alle
-aus vorhandenen. Prüfung 4g62: Der Pilot kommt in vier festen Läufen weit,
-zweimal gleich, und wer bedächtig spielt, scheitert erst nach einer Weile am
-Sand; wer nichts tut, ist nach gut 15 Sekunden verschüttet; jede Kammer ist
-schaffbar und ohne Sackgasse, das Vokabular kommt der Reihe nach; ein Tipp
-dreht eine Vierteldrehung, zwei warten; die Murmel liegt, wo die Wand sie
-hält; beim Fall in die nächste Kammer rieselt nichts; ein Stachel beendet die
-Runde; Finger und Tasten tun, was sie sollen; ein eigener Lauf wird
-hinterlegt und sieht angeschaut gleich aus.
+und in `c` die geschafften Kammern (mal `KAMMER_C`, 1024), die Drehungen der
+Kammer und ob ein Stachel oder der Sand die Runde beendet hat (`ortJetzt`,
+`cVon`, `cLesen`), nach der Spielzeit (`uhr`), dazu die Punkte: Gegner rollen
+als Murmeln aus Licht mit, wenn sie dieselben Kammern hatten (dieselbe Saat,
+so im Turnier) und gerade in derselben sind – sonst läge ihre Murmel womöglich
+in einem Stein –, und ein angeschauter Lauf baut mit seiner Saat dieselben
+Kammern; den Fall von Kammer zu Kammer und den Zähler rechnet das Zuschauen
+selbst (`rausVon`, `zaehlerBei`), was eine Kammer gab, steht in den Punkten.
+Fassung `t2` seit der Wertung mit dem Zähler (vorher zählte jede Kammer einen
+Punkt): Geister und Aufzeichnungen aus `t1` laufen nicht mehr mit, die
+Bestenliste bleibt (die neuen Punkte liegen weit über den alten Kammern). Der
+eingebaute Pilot (`pilot`) spielt für die Vorführung und die Prüfung.
+Neulingen (unter drei Runden) zeigt in der ersten Kammer ein Bogen, wohin es
+geht. Neun Klänge, alle aus vorhandenen (`drehwelt.tick` für das Ticken).
+Prüfung 4g62: Der Pilot kommt in vier festen Läufen weit und holt dabei
+Punkte, zweimal gleich, und wer bedächtig spielt, scheitert erst nach einer
+Weile am Sand; der Sand steht immer, wo der Zähler steht, und die Zahl ist der
+Zähler aufgerundet; wer nichts tut, sieht 10 bis 0 (mit Ticken bei 3, 2, 1)
+und ist nach gut sechs Sekunden verschüttet; der Zähler jeder Kammer hält
+erst die 10 und fällt dann gleichmässig, wer den kürzesten Weg ohne Zögern
+tippt, bekommt überall 10; jede Kammer ist schaffbar und ohne Sackgasse, das
+Vokabular kommt der Reihe nach; ein Tipp dreht eine Vierteldrehung, zwei
+warten; die Murmel liegt, wo die Wand sie hält; was der Zähler beim
+Hinausfallen zeigt, gibt die Punkte, und beim Fall in die nächste Kammer
+läuft er nicht; ein Stachel beendet die Runde; Finger und Tasten tun, was sie
+sollen; die Tafel nennt Punkte, Kammern und Grund; ein eigener Lauf wird
+hinterlegt und sieht angeschaut gleich aus, mit denselben Punkten und
+demselben Zähler.
 
 ### Hängebrücke (Dezember 2026)
 

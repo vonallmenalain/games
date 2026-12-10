@@ -17424,15 +17424,19 @@ try {
   // --- 4g62. Drehwelt: drehen, fallen – Stacheln und der Sand ---------------------
   // Tippen dreht die ganze Kammer um eine Vierteldrehung, die Murmel fällt
   // immer nach unten, bis eine Wand sie hält. Durch den leuchtenden Ausgang
-  // geht es in die nächste Kammer. Ein Stachel beendet die Runde, und der
-  // Sand auch, wenn die Kammer voll ist; jede geschaffte Kammer gibt etwas
-  // Zeit zurück. Jede Kammer ist schaffbar, und aus jeder Lage, in die man
-  // geraten kann, führt ein Weg hinaus: Ein falscher Zug kostet Zeit, nur ein
-  // Stachel die Runde. Die Kammern führen ihr Vokabular einzeln ein: erst
-  // ein, zwei Züge ohne Stacheln, dann Stachelblöcke, dann Stacheln im
-  // Rahmen, und die Züge werden mehr. Der eingebaute Pilot (mit Bedenkzeit)
-  // kommt in festen Läufen weit, derselbe Lauf gibt dasselbe, und wer nichts
-  // tut, hat gut fünfzehn Sekunden.
+  // geht es in die nächste Kammer. Ein Stachel beendet die Runde. Jede Kammer
+  // hat ihren Zähler: Er steht auf 10, solange man so schnell ist, wie es
+  // geht, und zählt dann auf 0 hinunter – im Gleichschritt füllt der Sand die
+  // Kammer, bei 0 ist sie voll und die Runde aus. Was der Zähler beim
+  // Hinausfallen zeigt, gibt Punkte (mindestens 1); wer den kürzesten Weg
+  // ohne Zögern tippt, bekommt in jeder Kammer 10. Jede Kammer ist
+  // schaffbar, und aus jeder Lage, in die man geraten kann, führt ein Weg
+  // hinaus: Ein falscher Zug kostet Punkte, nur ein Stachel die Runde. Die
+  // Kammern führen ihr Vokabular einzeln ein: erst ein, zwei Züge ohne
+  // Stacheln, dann Stachelblöcke, dann Stacheln im Rahmen, und die Züge
+  // werden mehr. Der eingebaute Pilot (mit Bedenkzeit) kommt in festen
+  // Läufen weit, derselbe Lauf gibt dasselbe, und wer nichts tut, hat gut
+  // sechs Sekunden – bei 3, 2 und 1 tickt es.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.goto(`${BASIS}/drehwelt`, { waitUntil: "load" });
@@ -17443,25 +17447,45 @@ try {
       const st = D.state;
       const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
       const rund = (v, n = 10) => Math.round(v * n) / n;
-      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät.
+      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät. Solange die
+      // Murmel in einer Kammer ist, steht der Sand, wo der Zähler steht, und
+      // die Zahl im Zähler ist der Zähler aufgerundet.
       const pilot = (saat, maxT, denken) => {
         D.halte(saat);
         neu();
         D.autopilot(true, denken);
         D.losGehts();
-        for (let n = 0; n < 2e5 && !st.endet && st.S.uhr < maxT; n += 1) D.takt(1 / 60);
-        return { t: rund(st.S.uhr), punkte: st.punkte, aus: st.S.aus, grund: st.grund, x: rund(st.S.b.x, 1000), y: rund(st.S.b.y, 1000), q: st.S.q };
+        let sandWeg = 0, zahlWeg = 0;
+        for (let n = 0; n < 2e5 && !st.endet && st.S.uhr < maxT; n += 1) {
+          D.takt(1 / 60);
+          if (st.endet || !/^(ruhe|dreh|fall)$/.test(st.S.phase)) continue;
+          sandWeg = Math.max(sandWeg, Math.abs(st.sand - (1 - st.S.zaehler / K.ZAEHLER)));
+          if (st.zahl !== Math.ceil(st.S.zaehler)) zahlWeg += 1;
+        }
+        return { t: rund(st.S.uhr), kammern: st.S.nr - 1, punkte: st.punkte, zaehler: rund(st.S.zaehler, 1000), sandWeg: rund(sandWeg, 1000), zahlWeg, aus: st.S.aus, grund: st.grund, x: rund(st.S.b.x, 1000), y: rund(st.S.b.y, 1000), q: st.S.q };
       };
       const schnell = [1, 2, 3, 4].map((i) => pilot(i * 7919, 45, 0.45));
       const nochmal = pilot(7919, 45, 0.45);
       const bedaechtig = [1, 2, 3, 4].map((i) => pilot(i * 7919, 200, 1.4));
       D.autopilot(false);
-      // Wer nichts tut.
+      // Wer nichts tut: Der Zähler steht kurz auf 10 und zählt dann hinunter,
+      // bei 3, 2 und 1 tickt es, bei 0 ist die Kammer voll Sand.
       D.halte(7919);
       neu();
       D.losGehts();
-      for (let n = 0; n < 1e5 && !st.endet; n += 1) D.takt(1 / 60);
-      const nichts = { t: rund(st.S.uhr), punkte: st.punkte, grund: st.grund };
+      const toene = window.ArcadeKlang?.protokoll || [];
+      toene.length = 0;
+      const zahlen = [];
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        D.takt(1 / 60);
+        if (zahlen[zahlen.length - 1] !== st.zahl) zahlen.push(st.zahl);
+      }
+      const bisSand = st.S.uhr;
+      for (let n = 0; n < 60; n += 1) D.takt(1 / 60);
+      const nichts = {
+        t: rund(bisSand), punkte: st.punkte, grund: st.grund, zaehler: st.S.zaehler, sand: rund(st.sand, 1000), zahlen: zahlen.join(","),
+        halt: rund(st.S.k.halt, 100), lauf: rund(st.S.k.lauf, 100), tick: toene.filter((t) => t.id === "drehwelt.tick").length,
+      };
 
       // Die Kammern: was ab wo vorkommt, und dass jede schaffbar ist.
       const bau = [];
@@ -17479,8 +17503,34 @@ try {
           });
         }
       }
-      // Die Zeit, die eine Kammer zurückgibt: erst viel, dann weniger, nie nichts.
-      const bonus = [1, 2, 5, 10, 20, 40, 80].map((nr) => rund(kern.bonus(nr), 100));
+      // Der Zähler einer Kammer: 10, solange man so schnell ist, wie es geht
+      // (die kürzeste Zeit und ein Hauch), dann gleichmässig hinunter auf 0.
+      // Die Zeit dafür wächst mit den Zügen der Kammer, je Zug aber wird sie
+      // knapper. Wer den kürzesten Weg ohne Zögern tippt, bekommt überall 10.
+      const zaehler = [];
+      for (let lauf = 1; lauf <= 3; lauf += 1) {
+        const S = kern.neuerLauf(lauf * 7919);
+        for (const nr of [1, 2, 5, 10, 20]) {
+          const k = kern.kammer(S, nr);
+          const w = (t) => kern.zaehlerBei(k, t);
+          let faellt = true;
+          for (let t = k.halt; t < k.halt + k.lauf; t += k.lauf / 37) faellt = faellt && w(t + k.lauf / 37) < w(t);
+          zaehler.push({ nr, m: k.m, best: rund(k.best, 100), halt: rund(k.halt, 100), lauf: rund(k.lauf, 100), anfang: w(0), haelt: w(k.halt), mitte: rund(w(k.halt + k.lauf / 2), 100), leer: w(k.halt + k.lauf), danach: w(k.halt + k.lauf + 5), faellt });
+        }
+      }
+      const jeZug = [1, 10, 20, 30].map((nr) => rund(kern.laufJeZug(nr), 100));
+      const zahl = [10, 9.99, 9.01, 9, 0.5, 0.01].map(kern.zaehlerZahl);
+      const zuegig = [];
+      for (const saat of [7919, 31337]) {
+        const S = kern.neuerLauf(saat);
+        const gewinne = [];
+        for (let i = 0; i < 240 * 120 && !S.aus && S.nr <= 20; i += 1) {
+          if (S.phase === "ruhe" && S.wunsch.length === 0) kern.tippen(S, kern.naechsterZug(S.k, Math.floor(S.b.x), Math.floor(S.b.y), S.g));
+          kern.schritt(S);
+          for (const e of S.ereignis) if (e.art === "kammer") gewinne.push(e.gewinn);
+        }
+        zuegig.push({ saat, aus: S.aus, punkte: S.punkte, gewinne: gewinne.join(" ") });
+      }
 
       // Am Kern, in einer leeren Kammer (der Ausgang rechts oben): Ein Tipp
       // dreht, zwei weitere währenddessen warten – mehr nicht. Die Murmel fällt,
@@ -17512,20 +17562,24 @@ try {
       kern.tippen(T, w);
       const punkteVor = T.punkte;
       for (let i = 0; i < 240 * 3 && T.punkte === punkteVor && T.phase !== "ruhe" || i < 10; i += 1) kern.schritt(T);
-      const vorhersage = { art: r.art, x: r.x, y: r.y, punkte: T.punkte, lx: rund(T.b.x, 100), ly: rund(T.b.y, 100) };
-      // Während des Falls in die nächste Kammer rieselt kein Sand.
+      const vorhersage = { art: r.art, x: r.x, y: r.y, punkte: T.punkte, nr: T.nr, lx: rund(T.b.x, 100), ly: rund(T.b.y, 100) };
+      // Was der Zähler beim Hinausfallen zeigt, gibt Punkte (aufgerundet).
+      // Beim Fall in die nächste Kammer steht er schon wieder auf 10 und
+      // läuft nicht, bis die Murmel in ihr liegt.
       const U = kern.neuerLauf(4242);
       for (let i = 0; i < 240; i += 1) kern.schritt(U);
       kern.tippen(U, kern.naechsterZug(kern.kammer(U, 1), Math.floor(U.b.x), Math.floor(U.b.y), U.g));
-      let restRaus = null, restRein = null, phasen = new Set();
+      let zVor = null, zRaus = null, zRein = null, inRein = null, gewinn = null, phasen = new Set();
       for (let i = 0; i < 240 * 4; i += 1) {
+        const z = U.zaehler;
         kern.schritt(U);
         phasen.add(U.phase);
-        if (U.phase === "raus" && restRaus === null) restRaus = U.rest;
-        if (U.phase === "rein") restRein = U.rest;
-        if (U.punkte === 1 && U.phase === "ruhe") break;
+        for (const e of U.ereignis) if (e.art === "kammer") { gewinn = e.gewinn; zVor = z; }
+        if (U.phase === "raus" && zRaus === null) zRaus = U.zaehler;
+        if (U.phase === "rein") { zRein = U.zaehler; inRein = U.inKammer; }
+        if (U.nr === 2 && U.phase === "ruhe") break;
       }
-      const pause = { restRaus: rund(restRaus ?? -1, 1000), restRein: rund(restRein ?? -1, 1000), phasen: [...phasen].join(","), punkte: U.punkte, nr: U.nr };
+      const pause = { zVor: rund(zVor ?? -1, 1000), gewinn, zRaus, zRein, inRein, phasen: [...phasen].join(","), punkte: U.punkte, nr: U.nr };
       // Ein Zug in einen Stachel beendet die Runde.
       let stachel = null;
       for (let saat = 1; saat < 400 && !stachel; saat += 1) {
@@ -17545,15 +17599,18 @@ try {
           stachel = { aus: V.aus, grund: V.grund, nr };
         }
       }
-      return { schnell, nochmal, bedaechtig, nichts, bau, bonus, vorher, gedreht, vorhersage, pause, stachel };
+      return { schnell, nochmal, bedaechtig, nichts, bau, zaehler, jeZug, zahl, zuegig, vorher, gedreht, vorhersage, pause, stachel };
     });
     const [a] = befund.schnell;
-    pruefe(befund.schnell.every((p) => p.punkte >= 9) && JSON.stringify(befund.nochmal) === JSON.stringify(a),
-      `Drehwelt: Der Pilot kommt in 45 Sekunden nicht weit, oder derselbe Lauf gibt nicht dasselbe: ${JSON.stringify({ schnell: befund.schnell, nochmal: befund.nochmal })}`);
-    pruefe(befund.bedaechtig.every((p) => p.aus && p.punkte >= 3 && p.t >= 25) && befund.bedaechtig.some((p) => p.grund === "sand"),
-      `Drehwelt: Wer bedächtig spielt, scheitert zu früh – oder nie am Sand: ${JSON.stringify(befund.bedaechtig)}`);
-    pruefe(befund.nichts.grund === "sand" && befund.nichts.punkte === 0 && befund.nichts.t >= 14.5 && befund.nichts.t <= 16,
-      `Drehwelt: Wer nichts tut, hat nicht gut fünfzehn Sekunden, bis der Sand die Murmel verschüttet: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.schnell.every((p) => p.kammern >= 9 && p.punkte >= 6 * p.kammern && p.punkte <= 10 * p.kammern) && JSON.stringify(befund.nochmal) === JSON.stringify(a),
+      `Drehwelt: Der Pilot kommt in 45 Sekunden nicht weit (oder holt zu wenig Punkte), oder derselbe Lauf gibt nicht dasselbe: ${JSON.stringify({ schnell: befund.schnell, nochmal: befund.nochmal })}`);
+    pruefe(befund.bedaechtig.every((p) => p.aus && p.kammern >= 3 && p.punkte > p.kammern && p.punkte < 7 * p.kammern && p.t >= 20) && befund.bedaechtig.some((p) => p.grund === "sand" && p.zaehler === 0),
+      `Drehwelt: Wer bedächtig spielt, scheitert zu früh, holt zu viel – oder scheitert nie am Sand: ${JSON.stringify(befund.bedaechtig)}`);
+    pruefe([...befund.schnell, ...befund.bedaechtig].every((p) => p.sandWeg <= 0.001 && p.zahlWeg === 0),
+      `Drehwelt: Der Sand steht nicht, wo der Zähler steht, oder die Zahl im Zähler stimmt nicht: ${JSON.stringify([...befund.schnell, ...befund.bedaechtig].map((p) => ({ sandWeg: p.sandWeg, zahlWeg: p.zahlWeg })))}`);
+    pruefe(befund.nichts.grund === "sand" && befund.nichts.punkte === 0 && befund.nichts.zaehler === 0 && befund.nichts.sand >= 0.999 && befund.nichts.t >= 6 && befund.nichts.t <= 7.2
+      && befund.nichts.zahlen === "10,9,8,7,6,5,4,3,2,1,0" && befund.nichts.tick === 3,
+      `Drehwelt: Wer nichts tut, hat nicht gut sechs Sekunden, der Zähler zählt nicht von 10 auf 0 (mit Ticken bei 3, 2, 1), oder die Kammer ist dann nicht voll Sand: ${JSON.stringify(befund.nichts)}`);
     const bei = (von, bis) => befund.bau.filter((k) => k.nr >= von && k.nr <= bis);
     const schnitt = (liste, f) => liste.reduce((s, k) => s + f(k), 0) / Math.max(1, liste.length);
     pruefe(befund.bau.every((k) => !k.notbehelf && k.frei && k.kuerzest === k.m && k.m >= 1),
@@ -17562,15 +17619,23 @@ try {
       && bei(1, 7).every((k) => k.rand === 0) && bei(4, 26).every((k) => k.fallen >= 1) && bei(11, 26).some((k) => k.rand > 0) && bei(4, 10).some((k) => k.bloecke > 0)
       && schnitt(bei(19, 26), (k) => k.m) >= 5 && schnitt(bei(4, 8), (k) => k.m) <= 3.6 && bei(1, 26).every((k) => k.N >= 5 && k.N <= 8),
       `Drehwelt: Die Kammern führen ihr Vokabular nicht der Reihe nach ein (erst ohne Stacheln, dann Blöcke, dann der Rahmen, immer mehr Züge): ${JSON.stringify(befund.bau.map((k) => `${k.nr}:${k.N}/m${k.m}/b${k.bloecke}/r${k.rand}/f${k.fallen}`))}`);
-    pruefe(befund.bonus[0] === 6 && befund.bonus.every((b, i) => i === 0 || b < befund.bonus[i - 1]) && befund.bonus[befund.bonus.length - 1] >= 3,
-      `Drehwelt: Die Zeit, die eine Kammer zurückgibt, nimmt nicht ab – oder fällt auf nichts: ${JSON.stringify(befund.bonus)}`);
+    const zr = befund.zaehler;
+    pruefe(zr.every((z) => z.anfang === 10 && z.haelt === 10 && z.leer === 0 && z.danach === 0 && z.faellt && z.best > 0 && z.halt > z.best && z.halt <= z.best + 0.2 && z.mitte >= 4.9 && z.mitte <= 5.1)
+      && zr.filter((z) => z.nr === 1).every((z) => z.lauf >= 5) && zr.every((z) => z.lauf >= 1.5)
+      && befund.jeZug.every((v, i) => i === 0 || v < befund.jeZug[i - 1]) && befund.jeZug[0] === 3 && befund.jeZug[3] > 0
+      && befund.zahl.join(",") === "10,10,10,9,1,1",
+      `Drehwelt: Der Zähler einer Kammer steht nicht erst auf 10 und zählt dann gleichmässig auf 0, oder die Zeit dafür passt nicht: ${JSON.stringify({ zaehler: zr, jeZug: befund.jeZug, zahl: befund.zahl })}`);
+    pruefe(befund.zuegig.every((z) => !z.aus && z.gewinne.split(" ").length === 20 && z.gewinne.split(" ").every((g) => g === "10") && z.punkte === 200),
+      `Drehwelt: Wer den kürzesten Weg ohne Zögern tippt, bekommt nicht in jeder Kammer 10 Punkte: ${JSON.stringify(befund.zuegig)}`);
     const gd = befund.gedreht;
     pruefe(befund.vorher.phase === "ruhe" && gd.schlange === 2 && gd.q === 2 && gd.winkel === 180 && gd.dreh === 2 && gd.klack === 1 && gd.x === 0.5 && gd.y === 0.5 && gd.phase === "ruhe" && gd.fertig !== null && gd.fertig <= 0.9,
       `Drehwelt: Ein Tipp dreht nicht um eine Vierteldrehung, Tipps während der Drehung warten nicht (höchstens zwei), oder die Murmel fällt nicht bis an die Wand: ${JSON.stringify({ vorher: befund.vorher, gedreht: gd })}`);
-    pruefe(befund.vorhersage.art !== "tot" && (befund.vorhersage.art === "raus" ? befund.vorhersage.punkte === 1 : befund.vorhersage.lx === befund.vorhersage.x + 0.5 && befund.vorhersage.ly === befund.vorhersage.y + 0.5),
+    pruefe(befund.vorhersage.art !== "tot" && (befund.vorhersage.art === "raus" ? befund.vorhersage.nr === 2 && befund.vorhersage.punkte >= 1 : befund.vorhersage.lx === befund.vorhersage.x + 0.5 && befund.vorhersage.ly === befund.vorhersage.y + 0.5),
       `Drehwelt: Die Murmel liegt nach dem Zug nicht dort, wo die Wand sie hält: ${JSON.stringify(befund.vorhersage)}`);
-    pruefe(befund.pause.punkte === 1 && befund.pause.nr === 2 && /raus/.test(befund.pause.phasen) && /rein/.test(befund.pause.phasen) && befund.pause.restRaus > 0 && befund.pause.restRaus === befund.pause.restRein,
-      `Drehwelt: Beim Fall in die nächste Kammer rieselt der Sand weiter, oder es geht nicht hinüber: ${JSON.stringify(befund.pause)}`);
+    const pz = befund.pause;
+    pruefe(pz.nr === 2 && /raus/.test(pz.phasen) && /rein/.test(pz.phasen) && pz.gewinn >= 1 && pz.gewinn <= 10 && pz.gewinn === Math.ceil(pz.zVor) && pz.punkte === pz.gewinn
+      && pz.zRaus === 10 && pz.zRein === 10 && pz.inRein === 0,
+      `Drehwelt: Was der Zähler beim Hinausfallen zeigt, gibt nicht die Punkte – oder beim Fall in die nächste Kammer läuft er weiter: ${JSON.stringify(pz)}`);
     pruefe(befund.stachel && befund.stachel.aus && befund.stachel.grund === "stachel",
       `Drehwelt: Ein Zug in einen Stachel beendet die Runde nicht: ${JSON.stringify(befund.stachel)}`);
 
@@ -17630,8 +17695,8 @@ try {
     await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
     await seite.waitForTimeout(300);
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", phase: window.LernappDrehwelt.state.phase, grund: window.LernappDrehwelt.state.grund }));
-    pruefe(ende.phase === "ende" && ende.grund === "sand" && /^\d+$/.test(ende.zahl || "") && /Kammern/.test(ende.label) && /^Der Sand hat die Murmel verschüttet · \d+ Sekunden$/.test(ende.text),
-      `Drehwelt: Nach dem Ende steht keine Tafel mit Kammern und Grund da: ${JSON.stringify(ende)}`);
+    pruefe(ende.phase === "ende" && ende.grund === "sand" && /^\d+$/.test(ende.zahl || "") && /Punkte/.test(ende.label) && /^Der Sand hat die Murmel verschüttet · \d+ Kammern?, \d+ Sekunden$/.test(ende.text),
+      `Drehwelt: Nach dem Ende steht keine Tafel mit Punkten, Kammern und Grund da: ${JSON.stringify(ende)}`);
     const ohneRegel = await klassenOhneRegel(seite);
     pruefe(ohneRegel.length === 0, `Drehwelt: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
     await kontext.close();
@@ -17650,7 +17715,8 @@ try {
     await seite.goto(`${BASIS}/drehwelt`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappDrehwelt?.view?.cssW > 0 && window.LernappDrehwelt.state.S, null, { timeout: 8000 });
     // Der Pilot spielt vier Kammern, dann tut er nichts mehr. Die Aufzeichnung
-    // läuft nach der Spielzeit – das geht auch im Zeitraffer.
+    // läuft nach der Spielzeit – das geht auch im Zeitraffer. Beim Zuschauen
+    // zählt der Zähler wie damals.
     const spur = await seite.evaluate(() => {
       const D = window.LernappDrehwelt;
       const st = D.state;
@@ -17658,9 +17724,9 @@ try {
       D.autopilot(true, 0.5);
       D.losGehts();
       for (let n = 0; n < 1e5 && !st.endet; n += 1) {
-        if (st.punkte >= 4 && st.autopilot && st.S.phase === "ruhe") D.autopilot(false);
+        if (st.S.nr > 4 && st.autopilot && st.S.phase === "ruhe") D.autopilot(false);
         D.takt(1 / 60);
-        weg.push([Math.round(st.S.uhr * 1000), st.punkte, st.S.q, Math.round(st.S.b.x * 100) / 100, Math.round(st.S.b.y * 100) / 100, st.S.phase]);
+        weg.push([Math.round(st.S.uhr * 1000), st.S.nr, st.S.q, Math.round(st.S.b.x * 100) / 100, Math.round(st.S.b.y * 100) / 100, st.S.phase, st.zahl]);
       }
       return weg;
     });
@@ -17673,10 +17739,11 @@ try {
       let d = null;
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       const lauf = window.LernappGeist.entpacke(geist?.bahn);
-      const letztes = lauf?.c ? lauf.c[lauf.c.length - 1] : -1;
-      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), flagge: ((letztes % 4) + 4) % 4, punkte: st.punkte, grund: st.grund, kurs: window.LernappDrehwelt.kursText(12) };
+      const letztes = window.LernappDrehwelt.kern.cLesen(lauf?.c ? Math.round(lauf.c[lauf.c.length - 1]) : -1);
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), flagge: letztes.flagge, cKammern: letztes.kammern, punkte: st.punkte, kammern: st.S.nr - 1, grund: st.grund, kurs: window.LernappDrehwelt.kursText(12) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && gespielt.flagge === 2 && gespielt.punkte === 4 && gespielt.grund === "sand",
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.flagge === 2 && gespielt.kammern === 4 && gespielt.cKammern === 4
+      && gespielt.punkte >= 4 && gespielt.punkte <= 40 && gespielt.grund === "sand",
       `Drehwelt: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/drehwelt?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappDrehwelt?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -17686,7 +17753,7 @@ try {
       window.__schau = { sturz: 0, tafel: 0, weg: [] };
       const st = window.LernappDrehwelt.state;
       const f = () => {
-        if (st.phase === "zuschauen" && !st.endet && st.S.uhr > 0.1) window.__schau.weg.push([Math.round(st.S.uhr * 1000), st.punkte, st.S.q, st.S.b.x, st.S.b.y]);
+        if (st.phase === "zuschauen" && !st.endet && st.S.uhr > 0.1) window.__schau.weg.push([Math.round(st.S.uhr * 1000), st.S.nr, st.S.q, st.S.b.x, st.S.b.y, st.zahl, st.S.phase]);
         if (!window.__schau.sturz && st.endet) window.__schau.sturz = performance.now();
         if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
         requestAnimationFrame(f);
@@ -17703,7 +17770,7 @@ try {
       const st = window.LernappDrehwelt.state;
       const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
       return {
-        phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, zaehler: st.S.zaehler, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
         kammerTon: toene.filter((t) => t === "drehwelt.kammer").length, drehTon: toene.filter((t) => t === "drehwelt.dreh").length, sandTon: toene.filter((t) => t === "drehwelt.begraben").length,
         vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.sturz), weg: window.__schau.weg,
       };
@@ -17717,11 +17784,17 @@ try {
     };
     const daneben = angeschaut.weg.map(([t, p, q, x, y]) => { const s = zug(t); return s[1] === p && s[2] === q ? Math.hypot(x - s[3], y - s[4]) : 99; }).sort((a, b) => a - b);
     const neben = { proben: daneben.length, mitte: Math.round((daneben[Math.floor(daneben.length * 0.5)] ?? 99) * 100) / 100, fast: Math.round((daneben[Math.floor(daneben.length * 0.9)] ?? 99) * 100) / 100 };
+    // Was der Zähler beim Zuschauen zeigt, neben dem, was er damals zeigte –
+    // in derselben Kammer, solange die Murmel in ihr ist.
+    const zahlDaneben = angeschaut.weg.filter((w) => /^(ruhe|dreh|fall)$/.test(w[6])).map(([t, nr, , , , z]) => { const s = zug(t); return s[1] === nr ? Math.abs(z - s[6]) : 99; }).sort((a, b) => a - b);
+    const zahl = { proben: zahlDaneben.length, mitte: zahlDaneben[Math.floor(zahlDaneben.length * 0.5)] ?? 99, fast: zahlDaneben[Math.floor(zahlDaneben.length * 0.9)] ?? 99 };
     const drehungen = spur.reduce((n, s, i) => n + (i > 0 && s[2] !== spur[i - 1][2] && s[1] === spur[i - 1][1] ? 1 : 0), 0);
-    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === "sand" && qVor === qNach,
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === "sand" && angeschaut.zaehler === 0 && qVor === qNach,
       `Drehwelt: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, qVor, qNach })}`);
-    pruefe(angeschaut.kammerTon === gespielt.punkte && angeschaut.drehTon === drehungen && angeschaut.sandTon === 1 && angeschaut.vorTafel >= 800 && neben.proben > 200 && neben.mitte <= 0.15 && neben.fast <= 1.2,
+    pruefe(angeschaut.kammerTon === gespielt.kammern && angeschaut.drehTon === drehungen && angeschaut.sandTon === 1 && angeschaut.vorTafel >= 800 && neben.proben > 200 && neben.mitte <= 0.15 && neben.fast <= 1.2,
       `Drehwelt: Beim Zuschauen fehlen Kammern, Drehungen oder der Sand vor der Tafel, oder die Murmel liegt nicht dort, wo sie war: ${JSON.stringify({ ...angeschaut, weg: undefined, drehungen, neben })}`);
+    pruefe(zahl.proben > 200 && zahl.mitte === 0 && zahl.fast <= 1,
+      `Drehwelt: Beim Zuschauen zählt der Zähler nicht wie damals: ${JSON.stringify(zahl)}`);
     await kontext.close();
   }
 
@@ -20679,7 +20752,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 414, `klang.js kennt nicht alle 414 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 415, `klang.js kennt nicht alle 415 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

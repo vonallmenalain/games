@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-10-9";
+export const FASSUNG = "2026-12-10-11";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -440,7 +440,7 @@ export const SPIELE = [
   {
     seite: "drehwelt", spiel: "spinWorld", page: "drehwelt", js: "drehwelt.js",
     titel: "Drehwelt", buehne: { id: "dw-stage", klasse: "cm-stage dw-stage" },
-    text: "Drehwelt: Tippen dreht die Kammer, die Murmel fällt immer nach unten – ein Schacht voller Steinkammern. Durch den leuchtenden Ausgang geht es in die nächste, vorbei an Stacheln, und von hinten rieselt Sand, bis die Kammer voll ist.",
+    text: "Drehwelt: Tippen dreht die Kammer, die Murmel fällt immer nach unten – ein Schacht voller Steinkammern. Durch den leuchtenden Ausgang geht es in die nächste, vorbei an Stacheln: Wer schnell durch ist, holt bis zu 10 Punkte – zählt der Zähler auf 0, ist die Kammer voll Sand.",
     baut: "den Schacht mit den drehbaren Steinkammern und der Glasmurmel",
   },
   {

@@ -432,6 +432,7 @@
     "drehwelt.zu": { s: "holzblock" },
     "drehwelt.stachel": { s: "krach" },
     "drehwelt.begraben": { s: "schnee-sturz" },
+    "drehwelt.tick": { s: "klick" },
     "haengebruecke.wind": { s: "a-wind", schleife: true },
     "haengebruecke.grollen": { s: "a-grollen", schleife: true },
     "haengebruecke.schritt": { s: "holzblock" },

@@ -240,7 +240,7 @@
     flipperTower: 1,
     // Stellwerk: ein Tipp stellt die Weiche – jeder Zug in den Bahnhof seiner Farbe, umstellen in der Lücke.
     signalBox: 1,
-    // Drehwelt: links und rechts drehen die Kammer, die Murmel fällt immer nach unten – Stacheln, und der Sand rieselt.
+    // Drehwelt: links und rechts drehen die Kammer, die Murmel fällt immer nach unten – Stacheln, und der Zähler gibt bis zu 10 Punkte je Kammer, bevor der Sand sie füllt.
     spinWorld: 1,
     // Hängebrücke: links ein Schritt, rechts ein Sprung übers nächste Brett – Löcher, morsche Bretter, und hinten reisst sie.
     ropeBridge: 1,
@@ -382,8 +382,10 @@
     flipperTower: { fassung: "t1" },
     // Die Drehwelt: a und b der Ort der Murmel in der Kammer (Zehntel einer Zelle, in der Kammer gemessen), c die
     // Vierteldrehungen mal 4 und dazu 1, wenn ein Stachel sie zerschlagen hat, oder 2, wenn der Sand sie
-    // verschüttet hat. Die Kammern folgen aus der Saat, der Sand aus der Spielzeit – drehwelt.js, zuschauenTakt.
-    spinWorld: { fassung: "t1" },
+    // verschüttet hat, darüber die geschafften Kammern (mal 1024). Die Kammern folgen aus der Saat, Zähler
+    // und Sand aus der Spielzeit – drehwelt.js, zuschauenTakt. Fassung t2: Seit Dezember 2026 gibt jede
+    // Kammer bis zu 10 Punkte (der Zähler), statt einen – ältere Läufe zählen anders.
+    spinWorld: { fassung: "t2" },
     // Die Hängebrücke: a wo die Wanderin ist (Hundertstel eines Bretts), b wo der Riss ist (ebenso), c 1 im
     // Sprung, 2 auf einem morschen Brett, 4 der Sturz, 8 wechselt mit jedem Zug. Die Brücke folgt aus der
     // Saat – haengebruecke.js, zuschauenTakt.
