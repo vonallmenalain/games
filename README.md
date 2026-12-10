@@ -4398,6 +4398,82 @@ und kommt wieder hinauf; blindes Tippen bringt sie nie durch eine Wand;
 genaue Spieler kommen klar höher als ungenaue; Finger und Tasten tun, was sie
 sollen; ein eigener Lauf wird hinterlegt und sieht angeschaut gleich aus.
 
+### Stellwerk (Dezember 2026)
+
+**Stellwerk** (`stellwerk.js`, `signalBox`, Fassung `z1`) – eine Modellbahn bei
+Nacht, von oben (2D-Canvas): ein Hügel mit zwei Tunneln, drei Weichen, vier
+Bahnhofshallen mit erleuchtetem Glasfirst, dazwischen Wald, ein Teich mit dem
+Mond, Häuser und Laternen. Die Arcade-Fassung von «Weichen-Wirrwarr» aus der
+Kinder-App, für Erwachsene und allein gespielt (`weichensteller.js` bleibt das
+Spiel zu zweit). Eine Regel: **Jeder Zug muss in den Bahnhof seiner Farbe.**
+Ein Tipp stellt eine Weiche um – getippt wird irgendwo, es zählt die Weiche,
+die am nächsten liegt und schon offen ist (am Rechner 1, 2, 3 oder Pfeil
+hinauf, links, rechts). Jeder Zug, der richtig ankommt, ist ein Punkt; biegt
+einer falsch ab, bremst er, die Anlage hält an, und nach `STURZ_MS` steht die
+Tafel da («Der blaue Zug ist falsch abgebogen»). Der erste Tipp startet nur.
+
+**Lesbar.** Jeder Bahnhof hat Farbe und Zeichen (rot Kreis, gelb Dreieck, grün
+Quadrat, blau Raute – auch für alle, die Rot und Grün schlecht unterscheiden),
+die Lok trägt das Zeichen, die Wagen die Farbe. Über jedem Tunnel zeigt eine
+Tafel, wer als nächster kommt (gross) und wer danach (klein) – eine Sekunde
+vor der Einfahrt. Neben jeder Weiche steht ihre **Stellscheibe**: Der Pfeil
+zeigt, wohin sie gestellt ist, die Zunge und ein leuchtendes Stück Gleis
+zeigen dasselbe an der Weiche selbst. Steht ein Zug auf der Weiche (rotes
+Lämpchen), kann die Zunge nicht umlegen: Ein Tipp stellt dann nur die Scheibe
+(der Pfeil blinkt orange), und die Zunge folgt, sobald der letzte Wagen durch
+ist. Das ist der Kern: Zwei Züge kommen dicht hintereinander über dieselbe
+Weiche und wollen verschieden – umgestellt wird in der Lücke, frühestens wenn
+die Lok des ersten darüber ist. In den ersten drei Runden zeigt ein Ring mit
+«Tippen», wo eine Weiche für den nächsten Zug falsch steht.
+
+**Die Stufen** sind fest und nach der Zahl der Züge: zuerst eine Weiche und
+zwei Bahnhöfe (rot und blau, die anderen hinter Schranken), ab dem fünften
+Zug (`STUFE2`, nach gut 15 Sekunden) drei Weichen und vier Bahnhöfe, ab dem
+dreizehnten (`STUFE3`, gut 35 s) ein zweiter Tunnel, dessen Züge nur nach
+Grün oder Blau fahren, ab dem fünfundzwanzigsten (`STUFE4`, gut 60 s)
+silberne Schnellzüge (`SCHNELL`, 1,45-mal so schnell, mit Pfiff). Dazu werden
+die Züge mit jedem schneller (`tempoBei`: 17 → 44 Einheiten je Sekunde beim
+sechzigsten, die Anlage ist 100 breit) und kommen dichter (`abstandBei`: 3,7
+Sekunden von Einfahrt zu Einfahrt, nach 80 Zügen 0,75), ab dem siebten gut
+jeder vierte **dicht** hinter dem vorigen und an der ersten Weiche
+andersherum. Die erste Weiche steht am Anfang falsch für den ersten Zug: Wer
+nichts tut, verliert ihn nach 4,6 Sekunden.
+
+**Immer zu schaffen.** Der Fahrplan (`zugBauen`) würfelt Zug um Zug aus
+`LernappZufall` und schiebt jeden so lange nach hinten, bis er passt (`passt`):
+An jedem Knoten, den er mit einem der Züge davor teilt, dieselbe Reihenfolge
+(niemand fährt auf), und wo zwei verschieden weiterfahren, zwischen dem
+letzten Wagen samt Zunge des einen und der Lok des anderen eine Lücke
+(`lueckeBei`: 0,55 → 0,24 Sekunden). Gerechnet wird in festen Schritten
+(`TAKT`, 120 je Sekunde): Wo ein Zug ist, folgt aus Einfahrt und Tempo; wohin
+er fährt, aus der Lage der Zunge im Schritt, in dem er die Weiche erreicht.
+
+**Ausgespielt** mit nachgebildeten Spielern (je 150 Läufe; sie sehen einen Zug,
+sobald die Tafel ihn zeigt, stellen jede Weiche für den nächsten darüber mit
+Reaktionszeit und Streuung, einen Tipp nach dem andern, und setzen
+gelegentlich aus – mit der Stufe und dem Tempo öfter): ein Neuling (0,65 s,
+±0,18) im Mittel 48 Sekunden und 15 Züge, ein durchschnittlicher (0,5 s,
+±0,13) 69 s und 31, ein guter (0,38 s, ±0,08) 92 s und 48. Einer ohne
+Aussetzer (0,45 s) kommt 132 Sekunden weit – dort ist die Grenze. Unter 15
+Sekunden scheitert fast keiner. Die Modelle verwechseln nie eine Farbe und
+stellen nie zu früh um – ein Mensch liegt darunter. Die Schrauben:
+`tempoBei`, `abstandBei`, `lueckeBei`, `STUFE2` bis `STUFE4`, `SCHNELL`.
+
+Aufgezeichnet werden die Züge (`geist.js`, `zuege`): jeder Tipp mit dem
+Schritt, in dem er wirkte (`a`), und welche Weiche (`c`) – wer einen Lauf
+anschaut, stellt mit derselben Saat dieselben Weichen im selben Schritt.
+Im Multiplayer reisen die Tipps davor mit (`b`, `meldeZug`); kommt einer zu
+spät an, baut sich die Runde still bis hierher neu. Gegner zählen mit (`art:
+"ziel"`). Der eingebaute Pilot (`pilot`) stellt für die Vorführung und die
+Prüfung. Zehn Klänge, alle aus vorhandenen. Prüfung 4g60: Der Pilot ist in
+vier festen Fahrplänen nach zwei Minuten noch dabei, zweimal gleich; wer
+nichts tut, verliert den ersten Zug nach gut vier Sekunden; der Fahrplan führt
+die Stufen der Reihe nach ein, wird dichter und schneller und lässt an jeder
+Weiche die Lücke; unter einem Zug legt die Zunge nicht um und folgt danach
+der Scheibe; Finger und Tasten treffen die richtige Weiche; die Tafel nennt
+den Grund; ein eigener Lauf wird hinterlegt und läuft angeschaut genau gleich
+ab.
+
 ### Die Klänge
 
 Bis Oktober 2026 klangen die Spiele wie die Kinder-App (`kids.js`,
