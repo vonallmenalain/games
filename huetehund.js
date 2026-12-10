@@ -1956,19 +1956,32 @@
     const a = S.schafe[v.i];
     const bildA = state.bild.get(a.id) || { w: Math.PI / 2, lauf: 0, nick: 0, tempo: 0, glocke: -9 };
     const t = state.zeit - v.t0;
+    // Ein roter Ring, der sich weitet: Das da ist verloren.
+    const ring = (x, y) => {
+      const k = clamp(1 - t / 1.4, 0, 1);
+      if (k <= 0) return;
+      g.globalAlpha = k * (0.7 + 0.3 * Math.sin(t * 14));
+      g.strokeStyle = "#ff6a3d";
+      g.lineWidth = 0.36 * view.m;
+      g.beginPath(); g.arc(X(x), Y(y), (3 + t * 2.5) * view.m, 0, TAU); g.stroke();
+      g.globalAlpha = 1;
+    };
     if (v.art === "kante") {
       const k = clamp(t / 0.95, 0, 1);
       const aus = v.ab.kante ? v.ab.kante.seite : -1;
       const p = { id: a.id, x: v.x + aus * k * k * 10 + v.vx * 0.15 * k, y: v.y + v.vy * 0.15 * k - k * 2 };
       zeichneSchaf(p, { ...bildA, w: bildA.w + aus * k * 3, tempo: 6 }, 1 - 0.7 * k, 1 - k * k);
+      ring(v.x, v.y);
     } else if (v.art === "bach" && v.ab.bach) {
       const fl = flussRichtung(v.ab);
       const x = v.x + fl * 16 * Math.min(t, 1.6);
       const p = { id: a.id, x, y: kern.bachY(v.ab.bach, x) + Math.sin(t * 9) * 0.5 };
       const sinkt = clamp((t - 0.6) / 0.9, 0, 1);
       zeichneSchaf(p, { ...bildA, w: bildA.w + Math.sin(t * 5) * 0.6, tempo: 0 }, 1 - 0.25 * sinkt, 1 - sinkt);
+      ring(p.x, p.y);
     } else {
       zeichneSchaf(a, bildA, 1, clamp(1 - t / 1.1, 0, 1));
+      ring(a.x, a.y);
     }
   }
 
