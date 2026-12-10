@@ -1,6 +1,7 @@
 // Hütehund: Der eingebaute Pilot führt den Hund hinter der Herde her und
 // treibt sie den Hang hinauf durchs Gatter – vorbei am Felsen, die Kante
-// schon im Blick.
+// schon im Blick, oben zählt die Uhr die Tempopunkte herunter, und hinter
+// dem dritten Gatter wartet das erste schwarze Schaf.
 export default {
   bereit: () => Boolean(window.LernappHuetehund?.state?.S && window.LernappHuetehund.view.cssW > 0),
   spiele: () => {

@@ -17728,16 +17728,25 @@ try {
   // --- 4g63. Hütehund: treiben statt jagen – und das erste verlorene Schaf beendet die Runde ----
   // Der eingebaute Pilot treibt die Herde von hinten: In vier festen Alpen
   // ist er nach 45 Sekunden durch mehrere Gatter, und dieselbe Alp gibt
-  // denselben Lauf. Die Alp führt ihr Vokabular einzeln ein: erst breite
-  // Gatter, dann Felsen, die Kante links und rechts, den Bach mit der Furt,
-  // beides zusammen; die Gatter werden stetig schmaler, und kein neues Schaf
-  // grast an der Kante oder im Bach. Wer nichts tut, hat gut zehn Sekunden,
-  // bis der Abendschatten das erste Schaf holt. Ein Schaf flieht vor dem
-  // Hund und grast, wenn er fern ist; durch den Zaun geht es nur an der
+  // denselben Lauf. Punkte gibt es fürs Tempo (die Uhr steht erst still und
+  // zählt dann von 10 auf null) und für die dichte Herde (bis 5). Die Alp
+  // führt ihr Vokabular einzeln ein: erst breite Gatter, dann Felsen, die
+  // Kante links, den Wolf, den Bach mit breiter Furt, Kante und Bach
+  // zusammen; die Gatter und die Furten werden stetig schmaler, die
+  // Strömung stärker, der Wolf kommt nie zu einer Kante, und kein neues
+  // Schaf grast an der Kante oder im Bach. Alle Schafe sind weiss – hinter
+  // dem zweiten Gatter ein Lamm, hinter dem dritten und siebten ein
+  // schwarzes. Wer nichts tut, hat gut zehn Sekunden, bis der Abendschatten
+  // das erste Schaf holt. Ein Schaf flieht vor dem Hund und grast, wenn er
+  // fern ist; das Lamm ist langsamer; durch den Zaun geht es nur an der
   // Öffnung, und hinter der Herde ist das Gatter zu. Über die Kante oder in
-  // den Bach getrieben ist es verloren, durch die Furt nicht. Nachgebildete
-  // Spieler mit 120 ms Verzug kommen klar weiter als mit 500 ms – und auch
-  // die ungenauen scheitern nicht in den ersten Sekunden.
+  // den Bach getrieben ist es verloren, durch die Furt nicht – aber dort
+  // treibt es bachab. Das schwarze Schaf bockt, wenn es eine Weile getrieben
+  // wird, und rennt vom Gatter weg; ein weisses nie. Der Wolf lauert erst,
+  // dann jagt er und reisst ein Schaf – ausser der Hund vertreibt ihn.
+  // Nachgebildete Spieler mit 120 ms Verzug kommen klar weiter und holen
+  // mehr Punkte als mit 500 ms – und auch die ungenauen scheitern nicht in
+  // den ersten Sekunden.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.goto(`${BASIS}/huetehund`, { waitUntil: "load" });
@@ -17758,7 +17767,7 @@ try {
         H.autopilot(true);
         H.losGehts();
         for (let n = 0; n < 1e5 && !st.endet && st.S.ms < maxT * 1000; n += 1) H.takt(1 / 60);
-        return { t: rund(st.S.ms / 1000), gatter: st.S.gatter, punkte: st.punkte, aus: st.S.aus, schafe: st.S.schafe.length, x: rund(st.S.hund.x, 1000), y: rund(st.S.hund.y, 1000) };
+        return { t: rund(st.S.ms / 1000), gatter: st.S.gatter, punkte: st.punkte, tempo: st.S.tempo, dicht: st.S.dicht, aus: st.S.aus, schafe: st.S.schafe.length, x: rund(st.S.hund.x, 1000), y: rund(st.S.hund.y, 1000) };
       };
       const genau = [1, 2, 3, 4].map((i) => spiel(i * 7919, 45));
       const nochmal = spiel(7919, 45);
@@ -17771,7 +17780,7 @@ try {
       const nichts = { t: rund(st.S.ms / 1000), gatter: st.S.gatter, grund: st.grund };
 
       // Die Alp: was ab wo vorkommt.
-      const art = (a) => `${a.kante ? (a.kante.seite < 0 ? "K" : "k") : ""}${a.bach ? "B" : ""}${a.steine.length ? "F" : ""}` || "-";
+      const art = (a) => `${a.wolf ? "W" : ""}${a.kante ? (a.kante.seite < 0 ? "K" : "k") : ""}${a.bach ? "B" : ""}${a.steine.length ? "F" : ""}` || "-";
       const gefahr = (a, p) => {
         let g = 99;
         if (a.kante) { const u = kern.kanteU(a.kante, p.y); if (u >= 0) g = Math.min(g, kern.uVon(a.kante, p.x) - u); }
@@ -17783,13 +17792,21 @@ try {
         kern.weltBis(Wt, 40);
         const ab = Wt.ab;
         return {
-          anfang: ab.slice(0, 9).map(art).join(" "),
-          spaeter: [...new Set(ab.slice(9).map((a) => art(a).replace("F", "")))].sort().join(" "),
+          anfang: ab.slice(0, 10).map(art).join(" "),
+          spaeter: [...new Set(ab.slice(10).map((a) => art(a).replace("F", "")))].sort().join(" "),
           breiten: ab.slice(0, 16).map((a) => rund(a.gatter.breite)).join(" "),
           drin: ab.every((a) => a.gatter.a >= 3 && a.gatter.b <= 97 && (!a.kante || kern.uVon(a.kante, a.kante.seite < 0 ? a.gatter.a : a.gatter.b) >= a.kante.tief * 0.6 - 0.1)),
           furt: ab.filter((a) => a.bach).map((a) => rund(a.bach.fb - a.bach.fa)),
           furtFrei: ab.every((a) => !a.bach || !a.kante || kern.uVon(a.kante, a.kante.seite < 0 ? a.bach.fa : a.bach.fb) >= a.kante.tiefst + 5),
+          // Die Strömung: am ersten Bach STROM0, dann nie schwächer, höchstens
+          // STROM_MAX – und über die Kante, wo eine ist.
+          strom: ab.filter((a) => a.bach).map((a) => a.bach.strom),
+          stromLauf: ab.every((a) => !a.bach || ((a.bach.fl === 1 || a.bach.fl === -1) && (!a.kante || a.bach.fl === a.kante.seite))),
+          wolfOhneKante: ab.every((a) => !a.wolf || !a.kante),
           neu: ab.slice(0, 13).map((a) => a.neu.length).join(""),
+          arten: ab.slice(0, 9).map((a) => a.neu.map((p) => p.art).join("")).join(" "),
+          spaeterSchwarz: ab.slice(10).reduce((n, a) => n + a.neu.filter((p) => p.art === 1).length, 0),
+          spaeterLamm: ab.slice(10).reduce((n, a) => n + a.neu.filter((p) => p.art === 2).length, 0),
           sicher: Math.min(...ab.flatMap((a) => a.neu.map((p) => gefahr(a, p)))),
           gegenueber: ab.slice(9).every((a) => !a.kante || (a.kante.seite < 0) === (ab[a.s - 1].gatter.mitte >= 50)),
         };
@@ -17867,6 +17884,80 @@ try {
       treibe(FU, 5, 0, -9);
       const bach = { x: rund(bx), furt: [b.fa, b.fb], verlust: BA.verlust?.art || "", furtAus: FU.aus, druebenFurt: rund(FU.schafe[0].y - kern.bachY(b, FU.schafe[0].x)) };
 
+      // Mehrere Schafe mit allem, was sie tragen (art 0 weiss, 1 schwarz, 2 Lamm).
+      const schaf = (id, wolle, x, y, gt) => ({ id, art: wolle, x, y, vx: 0, vy: 0, angst: 0, fx: 0, fy: 0, neu: 0, gt, zug: 0, tMs: 0, tN: 0, tBei: K.TROTZ_NACH, ankBis: 0, ausBis: 0, ex: 0, ey: 0 });
+      const herde = (S, liste, hx, hy) => {
+        S.schafe = liste;
+        S.schafeBis = 99;
+        Object.assign(S.hund, { x: hx, y: hy, vx: 0, vy: 0, tx: hx, ty: hy });
+      };
+      // Die Uhr: steht 30 % ihrer Dauer still, zählt dann auf null; je Gatter
+      // länger, höchstens TEMPO_DMAX. Die dichte Herde: 5 Punkte bis
+      // DICHT_GUT, keiner ab DICHT_LOSE – und das Mass trennt eng von locker.
+      const U = frisch(21);
+      const uhr = [0, 4200, 4300, 9100, 14000, 20000].map((ms) => { U.ms = ms; return rund(kern.tempoRest(U), 100); });
+      const kreis = (r) => [schaf(1, 0, 50, 50, 0), ...[0, 1, 2, 3, 4].map((i) => schaf(i + 2, 0, 50 + r * Math.cos(i * 1.2566), 50 + r * Math.sin(i * 1.2566), 0))];
+      const D1 = frisch(22); herde(D1, kreis(4.2), 50, -80);
+      const D2 = frisch(22); herde(D2, kreis(9), 50, -80);
+      const tempo = {
+        uhr, dauer: [1, 8, 30].map((g) => rund(kern.uhrDauer(g))), dicht: [1.5, 1.75, 2.2, 2.6, 3.2].map(kern.dichtPunkte),
+        eng: rund(kern.dichte(D1).k, 100), locker: rund(kern.dichte(D2).k, 100), gut: K.DICHT_GUT, lose: K.DICHT_LOSE,
+      };
+      // Das schwarze Schaf: getrieben, bockt es nach TROTZ_NACH, bimmelt und
+      // rennt vom Gatter weg. Ein weisses tut das nie.
+      const bocken = (wolle) => {
+        const S = frisch(23);
+        herde(S, [schaf(1, wolle, 50, 30, 0)], 50, 18);
+        let tr = null, nach = null, n = 0;
+        for (let i = 0; i < 12 / kern.DT && !S.aus; i += 1) {
+          const a = S.schafe[0];
+          if (S.tick % K.EIN === 0) kern.schritt(S, a.x, a.y - 10); else kern.schritt(S);
+          for (const e of S.ereignis) if (e.art === "trotz") { n += 1; if (!tr) tr = { ms: S.ms, x: a.x, y: a.y, gt: S.W.ab[S.gatter].gatter }; }
+          if (tr && !nach && a.ausBis <= S.ms) nach = { ms: S.ms, x: a.x, y: a.y };
+        }
+        const weg = (p) => Math.hypot(p.x - tr.gt.mitte, p.y - tr.gt.y);
+        return { n, nach: tr ? tr.ms : null, lauf: tr && nach ? nach.ms - tr.ms : null, weg: tr && nach ? rund(weg(nach) - weg(tr)) : null, aus: S.aus };
+      };
+      const schwarz = { schwarz: bocken(1), weiss: bocken(0), nach: K.TROTZ_NACH, dauer: K.TROTZ_ANK + K.TROTZ_AUS };
+      // Das Lamm flieht langsamer als die Grossen.
+      const flieht = (wolle) => {
+        const S = frisch(24);
+        herde(S, [schaf(1, wolle, 50, 50, 0)], 50, 45);
+        let v = 0;
+        for (let i = 0; i < 91; i += 1) { kern.schritt(S); v = Math.max(v, Math.hypot(S.schafe[0].vx, S.schafe[0].vy)); }
+        return rund(v, 100);
+      };
+      const lamm = { gross: flieht(0), lamm: flieht(2), faktor: K.LAMM_V };
+      // Die Strömung: Wer in der Furt steht, treibt in einer Sekunde etwa
+      // so weit bachab, wie stark sie ist.
+      const ST = frisch(15);
+      herde(ST, [schaf(1, 0, b.f, kern.bachY(b, b.f), 6)], 50, -80);
+      for (let i = 0; i < 91; i += 1) kern.schritt(ST);
+      const strom = { fl: b.fl, strom: b.strom, breit: rund(b.fb - b.fa), dx: rund(ST.schafe[0].x - b.f, 100), aus: ST.aus };
+      // Der Wolf (Abschnitt 6): Er lauert, jagt und reisst ein Schaf – ausser
+      // der Hund läuft auf ihn zu, gleich oder noch 1,5 Sekunden später.
+      const wolfLauf = (hilft) => {
+        const S = frisch(25);
+        const ab = S.W.ab[5];
+        S.gatter = 5;
+        const y = ab.wolf.ya + 2;
+        herde(S, [0, 1, 2, 3, 4, 5].map((i) => schaf(i + 1, 0, 40 + (i % 3) * 6, y + Math.floor(i / 3) * 5, 5)), 50, y - 14);
+        const ev = [];
+        let ab0 = -1, fort = -1;
+        for (let i = 0; i < 10 / kern.DT && !S.aus; i += 1) {
+          let tx, ty;
+          if (S.tick % K.EIN === 0) {
+            const w = S.wolf;
+            if (hilft && w && w.art !== "flieht" && S.ms - w.ab >= hilft) { tx = w.x; ty = w.y; } else { tx = 50; ty = y - 14; }
+          }
+          kern.schritt(S, tx, ty);
+          for (const e of S.ereignis) if (e.art === "wolf" || e.art === "verlust") { ev.push(e.wie); if (e.wie === "lauert") ab0 = S.ms; }
+          if (ev.includes("flieht") && !S.wolf && fort < 0) fort = S.ms;
+        }
+        return { ev: ev.join(), verlust: S.verlust?.art || "", biss: S.aus ? rund((S.ms - ab0) / 1000) : null, fort: fort > 0 ? rund((fort - ab0) / 1000) : null };
+      };
+      const wolf = { allein: wolfLauf(0), sofort: wolfLauf(1), spaet: wolfLauf(1500), lauer: K.WOLF_LAUER };
+
       // Nachgebildete Spieler: Sie wollen, was der Pilot will, aber um eine
       // feste Zeit verspätet, gestreut und mit einem Finger, der nicht
       // springt, sondern mit begrenztem Tempo hinzieht.
@@ -17875,6 +17966,7 @@ try {
         const rz = wuerfel(saat * 31 + 7);
         const schlange = [];
         let ziel = { x: 50, y: 12 }, fx = 50, fy = 12;
+        let trotz = 0, trotzAb = 99, wolfKam = 0, wolfFort = 0, gatterOk = true;
         while (!S.aus && S.ms < 200000) {
           let tx, ty;
           if (S.tick % K.EIN === 0 && S.tick > 0) {
@@ -17886,29 +17978,57 @@ try {
             tx = Math.round(fx * 2) / 2; ty = Math.round(fy * 2) / 2;
           }
           kern.schritt(S, tx, ty);
+          for (const e of S.ereignis) {
+            if (e.art === "trotz") { trotz += 1; trotzAb = Math.min(trotzAb, S.gatter); }
+            if (e.art === "wolf" && e.wie === "lauert") wolfKam += 1;
+            if (e.art === "wolf" && e.wie === "flieht") wolfFort += 1;
+            if (e.art === "gatter" && !(e.tempo >= 0 && e.tempo <= K.TEMPO_MAX && e.dicht >= 0 && e.dicht <= K.DICHT_MAX)) gatterOk = false;
+          }
         }
-        return { t: rund(S.ms / 1000), gatter: S.gatter, wie: S.verlust?.art || "zeit" };
+        return { t: rund(S.ms / 1000), gatter: S.gatter, punkte: S.punkte, dicht: S.dicht, summe: S.punkte === S.tempo + S.dicht && gatterOk, trotz, trotzAb, wolfKam, wolfFort, wie: S.verlust?.art || "zeit" };
       };
       const mitte = (liste, was) => { const l = liste.map((r) => r[was]).sort((x, y) => x - y); return l[Math.floor(l.length / 2)]; };
       const fein = [1, 2, 3, 4, 5, 6, 7].map((i) => spieler(i * 104729, 120, 2, 400));
       const grob = [1, 2, 3, 4, 5, 6, 7].map((i) => spieler(i * 104729, 500, 12, 120));
       H.halte(null);
+      const alle = [...fein, ...grob];
       return {
-        genau, nochmal, nichts, bau, flucht, ruhe, zaun, kante, bach,
-        fein: { gatter: mitte(fein, "gatter"), t: mitte(fein, "t") },
-        grob: { gatter: mitte(grob, "gatter"), t: mitte(grob, "t"), tMin: Math.min(...grob.map((r) => r.t)), gatterMin: Math.min(...grob.map((r) => r.gatter)) },
-        schatten: [K.SCH_V0, K.SCH_A, K.SCH_VMAX, K.SCH_FERN, L], furtMin: K.FURT_MIN, gatterMin: K.GATTER_MIN, fluchtR: K.R_FLUCHT,
+        genau, nochmal, nichts, bau, flucht, ruhe, zaun, kante, bach, tempo, schwarz, lamm, strom, wolf,
+        fein: { gatter: mitte(fein, "gatter"), t: mitte(fein, "t"), punkte: mitte(fein, "punkte"), dicht: fein.reduce((n, r) => n + r.dicht, 0) },
+        grob: { gatter: mitte(grob, "gatter"), t: mitte(grob, "t"), punkte: mitte(grob, "punkte"), tMin: Math.min(...grob.map((r) => r.t)), gatterMin: Math.min(...grob.map((r) => r.gatter)) },
+        alle: { summe: alle.every((r) => r.summe), trotz: alle.reduce((n, r) => n + r.trotz, 0), trotzAb: Math.min(...alle.map((r) => r.trotzAb)), wolfKam: alle.reduce((n, r) => n + r.wolfKam, 0), wolfFort: alle.reduce((n, r) => n + r.wolfFort, 0), wie: alle.map((r) => r.wie).join() },
+        schatten: [K.SCH_V0, K.SCH_A, K.SCH_VMAX, K.SCH_FERN, L], furtMin: K.FURT_MIN, furt0: K.FURT0, strom0: K.STROM0, stromMax: K.STROM_MAX, gatterMin: K.GATTER_MIN, fluchtR: K.R_FLUCHT,
       };
     });
-    pruefe(befund.genau.every((r) => r.t >= 45 && !r.aus && r.gatter >= 3 && r.punkte === r.gatter && r.schafe >= 5 + r.gatter)
+    pruefe(befund.genau.every((r) => r.t >= 45 && !r.aus && r.gatter >= 3 && r.punkte === r.tempo + r.dicht && r.tempo >= 3 * r.gatter && r.punkte <= 15 * r.gatter && r.schafe >= 5 + r.gatter)
       && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]),
-      `Hütehund: Der Pilot kommt nicht auf jeder Alp durch mehrere Gatter, oder dieselbe Alp gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
+      `Hütehund: Der Pilot kommt nicht auf jeder Alp durch mehrere Gatter (mit Punkten fürs Tempo), oder dieselbe Alp gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
+    {
+      const { uhr, dauer, dicht, eng, locker, gut, lose } = befund.tempo;
+      pruefe(uhr[0] === 10 && uhr[1] === 10 && uhr[2] < 10 && uhr[3] === 5 && uhr[4] === 0 && uhr[5] === 0 && dauer[0] === 14000 && dauer[1] > dauer[0] && dauer[2] === 25000
+        && dicht.join() === "5,5,2,0,0" && eng < gut && locker > lose && befund.alle.summe,
+        `Hütehund: Die Uhr steht nicht erst still und zählt dann auf null, die dichte Herde zählt nicht, oder die Punkte sind nicht Tempo und dichte Herde zusammen: ${JSON.stringify({ tempo: befund.tempo, summe: befund.alle.summe })}`);
+    }
+    pruefe(befund.schwarz.schwarz.n >= 1 && befund.schwarz.schwarz.nach >= befund.schwarz.nach && befund.schwarz.schwarz.nach <= befund.schwarz.nach + 4100
+      && Math.abs(befund.schwarz.schwarz.lauf - befund.schwarz.dauer) <= 22 && befund.schwarz.schwarz.weg >= 5 && !befund.schwarz.schwarz.aus
+      && befund.schwarz.weiss.n === 0 && befund.lamm.lamm <= befund.lamm.gross * befund.lamm.faktor + 0.01 && befund.lamm.gross > 20
+      && befund.alle.trotz >= 3 && befund.alle.trotzAb >= 3,
+      `Hütehund: Das schwarze Schaf bockt nicht (oder zu früh, oder nicht vom Gatter weg), ein weisses bockt, oder das Lamm ist nicht langsamer: ${JSON.stringify({ schwarz: befund.schwarz, lamm: befund.lamm, alle: befund.alle })}`);
+    pruefe(befund.strom.dx * befund.strom.fl >= befund.strom.strom * 0.75 && befund.strom.dx * befund.strom.fl <= befund.strom.strom * 1.3 && !befund.strom.aus && befund.strom.breit === befund.furt0
+      && befund.bau.every((b) => Math.abs(b.strom[0] - befund.strom0) < 0.02 && b.strom.every((v, i) => v <= befund.stromMax && (i === 0 || v >= b.strom[i - 1])) && b.strom[b.strom.length - 1] > befund.strom0 && b.stromLauf),
+      `Hütehund: Die Strömung trägt ein Schaf in der Furt nicht bachab, oder sie wird nicht stetig stärker: ${JSON.stringify({ strom: befund.strom, bau: befund.bau.map((b) => b.strom) })}`);
+    pruefe(befund.wolf.allein.ev === "lauert,jagt,wolf" && befund.wolf.allein.verlust === "wolf" && befund.wolf.allein.biss >= befund.wolf.lauer / 1000 + 1 && befund.wolf.allein.biss <= 9
+      && befund.wolf.sofort.verlust === "" && /^lauert,flieht$/.test(befund.wolf.sofort.ev) && befund.wolf.sofort.fort > 0
+      && befund.wolf.spaet.verlust === "" && /^lauert,jagt,flieht$/.test(befund.wolf.spaet.ev) && befund.wolf.spaet.fort > 0
+      && befund.alle.wolfKam >= 5 && befund.alle.wolfFort >= befund.alle.wolfKam - 2,
+      `Hütehund: Der Wolf lauert nicht erst, reisst nicht, wenn ihn keiner vertreibt, oder flieht nicht vor dem Hund: ${JSON.stringify({ wolf: befund.wolf, alle: befund.alle })}`);
     pruefe(befund.nichts.grund === "schatten" && befund.nichts.gatter === 0 && befund.nichts.t >= 10 && befund.nichts.t <= 16,
       `Hütehund: Wer nichts tut, verliert nicht nach gut zehn Sekunden ein Schaf an den Abendschatten: ${JSON.stringify(befund.nichts)}`);
-    pruefe(befund.bau.every((b) => /^- - F F K kF B BF? [Kk]B$/.test(b.anfang) && b.spaeter.split(" ").length >= 3 && b.drin && b.furtFrei && b.gegenueber
-      && b.neu === "5111111111212" && b.sicher >= 6 && b.furt.every((f, i) => f >= befund.furtMin && (i === 0 || f <= b.furt[i - 1])))
+    pruefe(befund.bau.every((b) => /^- - F F K WF B [Kk]F BF? [Kk]B$/.test(b.anfang) && b.spaeter.split(" ").length >= 3 && /W/.test(b.spaeter) && b.drin && b.furtFrei && b.gegenueber && b.wolfOhneKante
+      && b.neu === "5111111111212" && b.arten === "00000 0 2 1 0 0 0 1 0" && b.sicher >= 6 && b.furt[0] === befund.furt0 && b.furt.every((f, i) => f >= befund.furtMin && (i === 0 || f <= b.furt[i - 1])))
+      && befund.bau.reduce((n, b) => n + b.spaeterSchwarz, 0) >= 8 && befund.bau.reduce((n, b) => n + b.spaeterLamm, 0) >= 3
       && befund.bau.every((b) => { const l = b.breiten.split(" ").map(Number); return l[0] === 46 && l.every((v, i) => i === 0 || v < l[i - 1] || v === befund.gatterMin) && l[15] === befund.gatterMin; }),
-      `Hütehund: Die Alp führt Felsen, Kante, Bach und Furt nicht der Reihe nach ein, die Gatter werden nicht stetig schmaler, oder ein neues Schaf grast in der Gefahr: ${JSON.stringify(befund.bau)}`);
+      `Hütehund: Die Alp führt Felsen, Kante, Wolf, Bach und Furt nicht der Reihe nach ein, Lamm und schwarze Schafe fehlen, die Gatter oder Furten werden nicht stetig schmaler, oder ein neues Schaf grast in der Gefahr: ${JSON.stringify(befund.bau)}`);
     pruefe(befund.flucht.dy >= 6 && befund.flucht.dx < 3 && befund.flucht.angst >= 0.3 && befund.ruhe.weg < 6 && befund.ruhe.vmax <= 6.01 && befund.ruhe.angst === 0,
       `Hütehund: Ein Schaf flieht nicht vor dem Hund, oder es rennt, wenn er weit weg ist: ${JSON.stringify({ flucht: befund.flucht, ruhe: befund.ruhe })}`);
     pruefe(befund.zaun.amZaun >= 100 && befund.zaun.durch.length >= 1 && befund.zaun.durch.every((x) => x > befund.zaun.gt[0] && x < befund.zaun.gt[1])
@@ -17916,14 +18036,16 @@ try {
       `Hütehund: Durch den Zaun geht es nicht nur an der Öffnung, das Gatter zählt nicht, oder es ist hinter der Herde nicht zu: ${JSON.stringify(befund.zaun)}`);
     pruefe(befund.kante.verlust === "kante" && befund.kante.hund >= befund.kante.rand - 0.01 && befund.bach.verlust === "bach" && !befund.bach.furtAus && befund.bach.druebenFurt > 4,
       `Hütehund: Über die Kante oder in den Bach getrieben ist ein Schaf nicht verloren, der Hund springt in den Abgrund, oder durch die Furt kommt es nicht: ${JSON.stringify({ kante: befund.kante, bach: befund.bach })}`);
-    pruefe(befund.fein.gatter >= 6 && befund.grob.gatter <= befund.fein.gatter - 1 && befund.grob.tMin >= 30 && befund.grob.gatterMin >= 3,
-      `Hütehund: Genaue Spieler kommen nicht klar weiter als ungenaue (oder die ungenauen scheitern schon in den ersten Sekunden): ${JSON.stringify({ fein: befund.fein, grob: befund.grob })}`);
+    pruefe(befund.fein.gatter >= 6 && befund.grob.gatter <= befund.fein.gatter - 1 && befund.fein.punkte >= befund.grob.punkte + 5 && befund.fein.dicht > 0 && befund.grob.tMin >= 30 && befund.grob.gatterMin >= 3,
+      `Hütehund: Genaue Spieler kommen nicht klar weiter und holen nicht mehr Punkte als ungenaue (oder die ungenauen scheitern schon in den ersten Sekunden): ${JSON.stringify({ fein: befund.fein, grob: befund.grob })}`);
     pruefe(befund.schatten[0] > 0 && befund.schatten[1] > 0 && befund.schatten[2] > befund.schatten[0] && befund.schatten[3] < befund.schatten[4],
       `Hütehund: Der Abendschatten steigt nicht immer schneller nach, oder er bleibt mehr als einen Abschnitt zurück: ${JSON.stringify(befund.schatten)}`);
 
     // Mit Finger und Maus: Die Maus führt den Hund, wo sie ist; der erste
-    // Druck startet die Runde. Ein Finger führt ihn ein Stück darüber – so
-    // verdeckt er ihn nicht –, und losgelassen bleibt das Ziel, wo es war.
+    // Druck startet die Runde. Ein Finger wie ein Touchpad: Aufsetzen
+    // verschiebt nichts, seine Bewegung zieht das Ziel TOUCHPAD-mal so weit
+    // mit, losgelassen bleibt es, wo es war, und neu aufgesetzt – anderswo –
+    // springt es nicht.
     await seite.evaluate(() => { const H = window.LernappHuetehund; H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
     const bild = await seite.evaluate(() => {
       const H = window.LernappHuetehund;
@@ -17949,20 +18071,43 @@ try {
     const finger = await seite.evaluate(([x, y]) => {
       const H = window.LernappHuetehund;
       const host = document.querySelector("#hh-stage");
-      const r = document.querySelector(".hh-canvas").getBoundingClientRect();
-      host.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 7, pointerType: "touch", clientX: x, clientY: y, bubbles: true }));
-      for (let n = 0; n < 6; n += 1) H.takt(1 / 60);
       const S = H.state.S;
-      const soll = H.weltVon(x - r.left, y - r.top - 44), unter = H.weltVon(x - r.left, y - r.top);
-      const auf = { tx: S.hund.tx, ty: S.hund.ty, sollX: soll.x, sollY: soll.y, unterY: unter.y, c: H.state.ziel.c, a: H.state.ziel.a, b: H.state.ziel.b };
-      window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 7, pointerType: "touch", clientX: x, clientY: y, bubbles: true }));
-      for (let n = 0; n < 6; n += 1) H.takt(1 / 60);
-      return { ...auf, wegC: H.state.ziel.c, wegA: H.state.ziel.a, wegB: H.state.ziel.b, wegTx: S.hund.tx, wegTy: S.hund.ty, rollt: window.scrollY };
+      const ziel = () => ({ a: H.state.ziel.a, b: H.state.ziel.b, c: H.state.ziel.c, tx: S.hund.tx, ty: S.hund.ty });
+      const tippe = (art, id, px, py) => (art === "pointerup" ? window : host).dispatchEvent(new PointerEvent(art, { pointerId: id, pointerType: "touch", clientX: px, clientY: py, bubbles: true }));
+      const weiter = () => { for (let n = 0; n < 6; n += 1) H.takt(1 / 60); };
+      weiter();
+      const vor = ziel();
+      // Aufsetzen, weit weg vom Hund: Das Ziel bleibt.
+      tippe("pointerdown", 7, x, y);
+      weiter();
+      const auf = ziel();
+      // 40 Pixel nach rechts, 60 hinauf – in zwei Zügen.
+      tippe("pointermove", 7, x + 20, y - 30);
+      tippe("pointermove", 7, x + 40, y - 60);
+      weiter();
+      const gezogen = ziel();
+      tippe("pointerup", 7, x + 40, y - 60);
+      weiter();
+      const weg = ziel();
+      // Neu aufsetzen, ganz woanders: kein Sprung; dann 30 Pixel nach links.
+      tippe("pointerdown", 8, x - 150, y + 80);
+      weiter();
+      const wieder = ziel();
+      tippe("pointermove", 8, x - 180, y + 80);
+      weiter();
+      const links = ziel();
+      tippe("pointerup", 8, x - 180, y + 80);
+      weiter();
+      return { vor, auf, gezogen, weg, wieder, links, k: H.TOUCHPAD / H.view.s, rollt: window.scrollY };
     }, bild.q);
+    const fz = finger;
+    const um = (p, q, dx, dy) => Math.abs((q.a - p.a) / 2 - dx) <= 0.6 && Math.abs((q.b - p.b) / 2 - dy) <= 0.6;
     pruefe(bereit.phase === "bereit" && maus.phase === "spiel" && Math.abs(maus.tx - maus.sollX) < 0.8 && Math.abs(maus.ty - maus.sollY) < 0.8 && Math.abs(maus.tx - 50) < 3 && Math.abs(maus.ty - 18) < 3 && Math.hypot(maus.x - maus.tx, maus.y - maus.ty) < 2 && maus.c === 1
-      && finger.c === 1 && Math.abs(finger.tx - finger.sollX) < 1 && Math.abs(finger.ty - finger.sollY) < 1 && finger.ty > finger.unterY + 3
-      && finger.wegC === 0 && finger.wegA === finger.a && finger.wegB === finger.b && finger.wegTx === finger.a / 2 && finger.wegTy === finger.b / 2 && finger.rollt === 0,
-      `Hütehund: Maus oder Finger führen den Hund nicht dorthin, wo sie sollen: ${JSON.stringify({ bereit, maus, finger })}`);
+      && fz.auf.c === 1 && fz.auf.a === fz.vor.a && fz.auf.b === fz.vor.b
+      && um(fz.auf, fz.gezogen, 40 * fz.k, 60 * fz.k) && fz.gezogen.tx === fz.gezogen.a / 2 && fz.gezogen.ty === fz.gezogen.b / 2 && fz.k > 0.2
+      && fz.weg.c === 0 && fz.weg.a === fz.gezogen.a && fz.weg.b === fz.gezogen.b
+      && fz.wieder.c === 1 && fz.wieder.a === fz.gezogen.a && fz.wieder.b === fz.gezogen.b && um(fz.wieder, fz.links, -30 * fz.k, 0) && fz.rollt === 0,
+      `Hütehund: Die Maus führt den Hund nicht dorthin, wo sie ist, oder der Finger nicht wie ein Touchpad: ${JSON.stringify({ bereit, maus, finger })}`);
 
     // Nun tut er nichts mehr: Der Abendschatten holt ein Schaf, und kurz
     // darauf steht die Tafel da.
@@ -17970,8 +18115,8 @@ try {
     await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
     await seite.waitForTimeout(300);
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", phase: window.LernappHuetehund.state.phase, grund: window.LernappHuetehund.state.grund, punkte: window.LernappHuetehund.state.punkte }));
-    pruefe(ende.phase === "ende" && ende.grund === "schatten" && ende.zahl === String(ende.punkte) && /Gatter/.test(ende.label) && /^Der Abendschatten hat ein Schaf eingeholt · \d+ Sekunden$/.test(ende.text),
-      `Hütehund: Nach dem Ende steht keine Tafel mit Gattern und Grund da: ${JSON.stringify(ende)}`);
+    pruefe(ende.phase === "ende" && ende.grund === "schatten" && ende.zahl === String(ende.punkte) && /Punkte/.test(ende.label) && /^Der Abendschatten hat ein Schaf eingeholt · \d+ Gatter · Tempo \d+ · dichte Herde \d+ · \d+ Sekunden$/.test(ende.text),
+      `Hütehund: Nach dem Ende steht keine Tafel mit Punkten, Grund, Gattern, Tempo und dichter Herde da: ${JSON.stringify(ende)}`);
     const ohneRegel = await klassenOhneRegel(seite);
     pruefe(ohneRegel.length === 0, `Hütehund: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
     await kontext.close();
@@ -18014,9 +18159,9 @@ try {
       let d = null;
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       const lauf = window.LernappGeist.entpacke(geist?.bahn);
-      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1, punkte: st.punkte, grund: st.grund, kurs: window.LernappHuetehund.kursText(12) };
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1, punkte: st.punkte, gatter: st.S.gatter, tempo: st.S.tempo, dicht: st.S.dicht, grund: st.grund, kurs: window.LernappHuetehund.kursText(12) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && gespielt.aus === 4 && gespielt.punkte === 2 && gespielt.grund === "schatten",
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.aus === 4 && gespielt.gatter === 2 && gespielt.punkte === gespielt.tempo + gespielt.dicht && gespielt.tempo >= 6 && gespielt.grund === "schatten",
       `Hütehund: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/huetehund?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappHuetehund?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -18056,7 +18201,7 @@ try {
     const neben = { proben: angeschaut.weg.length, gleich: gleich.length, max: gleich.length ? Math.max(...gleich) : 99 };
     pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === "schatten" && nachher.phase === "zuschauen",
       `Hütehund: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, nachher })}`);
-    pruefe(angeschaut.gatterTon === gespielt.punkte && angeschaut.vorTafel >= 800 && neben.gleich > 200 && neben.max < 1e-6,
+    pruefe(angeschaut.gatterTon === gespielt.gatter && angeschaut.vorTafel >= 800 && neben.gleich > 200 && neben.max < 1e-6,
       `Hütehund: Beim Zuschauen fehlen Gatter oder der Verlust vor der Tafel, oder die Herde läuft nicht dort, wo sie lief: ${JSON.stringify({ ...angeschaut, weg: undefined, neben })}`);
     await kontext.close();
   }
@@ -20679,7 +20824,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 414, `klang.js kennt nicht alle 414 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 418, `klang.js kennt nicht alle 418 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

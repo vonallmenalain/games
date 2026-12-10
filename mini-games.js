@@ -248,7 +248,7 @@
     clockRewind: 1,
     // Dünnes Eis: links und rechts halten lenkt, Laternen geben Schwung – hinter der Läuferin bricht das Eis.
     thinIce: 1,
-    // Hütehund: der Finger führt den Hund, die Schafe weichen aus – durchs Gatter, vorbei an Kante und Bach.
+    // Hütehund: der Finger führt den Hund, die Schafe weichen aus – schnell und dicht durchs Gatter, vorbei an Kante, Bach und Wolf.
     sheepDog: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
@@ -399,7 +399,9 @@
     // Der Hütehund: a und b, wohin der Hund will (halbe Einheiten; die Alp ist 100 breit, ein Abschnitt 115
     // hoch), c 1 solange der Finger liegt und 4, sobald ein Schaf verloren ist. Gelesen wird alle drei
     // Schritte; die Herde läuft beim Zuschauen aus der Saat Schritt für Schritt neu – huetehund.js, zuschauenTakt.
-    sheepDog: { fassung: "t1" },
+    // Fassung t2: Seit Dezember 2026 zählen Tempo und dichte Herde statt der Gatter, und auf der Alp gibt es
+    // schwarze Schafe, ein Lamm, Strömung und den Wolf – ältere Läufe passen nicht mehr.
+    sheepDog: { fassung: "t2" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
