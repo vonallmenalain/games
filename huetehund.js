@@ -168,7 +168,9 @@
       const a = { s, y0, y1, g, steine: [], kante: null, bach: null, neu: [], gatter: null };
 
       if (kante) {
-        const seite = s === 4 ? -1 : s === 5 ? 1 : (z() < 0.5 ? -1 : 1);
+        // Später liegt die Kante immer gegenüber dem Gatter, durch das die
+        // Herde hereinkommt – das nächste Gatter aber auf ihrer Seite.
+        const seite = s === 4 ? -1 : s === 5 ? 1 : (vor.gatter.mitte < 50 ? 1 : -1);
         const tief = r2(s === 4 ? 15 : s === 5 ? 18 : 16 + z() * 10);
         const ya = y0 + (bach ? 6 : 14), yb = y1 - 12;
         const p = [{ y: ya, u: 0 }];
@@ -210,7 +212,7 @@
       }
 
       for (let n = 0; n < felsen; n += 1) {
-        for (let v = 0; v < 10; v += 1) {
+        for (let v = 0; v < 20; v += 1) {
           const r = r2(4.5 + z() * 2.5);
           const x = r2(18 + z() * 64), y = r2(y0 + 26 + z() * (L - 52));
           if (!frei(a, x, y, r)) continue;
@@ -227,14 +229,19 @@
       } else {
         const zahl = s >= 10 && s % 2 === 0 ? 2 : 1;
         for (let n = 0; n < zahl; n += 1) {
-          for (let v = 0; v < 12; v += 1) {
+          let platz = null;
+          for (let v = 0; v < 16 && !platz; v += 1) {
             const seitlich = s >= 5;
             const x = r2(seitlich ? 50 + (z() < 0.5 ? -1 : 1) * (16 + z() * 18) : vor.gatter.mitte + (z() - 0.5) * 16);
             const y = r2(y0 + 16 + z() * 20 + n * 6);
-            if (!frei(a, x, y, R + 4) && v < 11) continue;
-            a.neu.push({ x: Math.max(R + 4, Math.min(W - R - 4, x)), y });
-            break;
+            if (frei(a, x, y, R + 4)) platz = { x, y };
           }
+          // Nichts gefunden: der erste freie Platz von unten her – nie an
+          // der Kante oder im Bach.
+          for (let y = y0 + 16 + n * 6; y < y1 - 14 && !platz; y += 7) {
+            for (const x of [50, 34, 66, 20, 80]) if (!platz && frei(a, x, y, R + 4)) platz = { x, y };
+          }
+          a.neu.push(platz || { x: vor.gatter.mitte, y: y0 + 6 + n * 4 });
         }
       }
       return a;
@@ -1590,23 +1597,46 @@
     // Dorf mit den ersten Lichtern.
     const tief = xVon(ka.tiefst);
     const v = q.createLinearGradient(X(tief), 0, X(fern), 0);
-    v.addColorStop(0, "#151a24");
-    v.addColorStop(0.3, "#26323d");
-    v.addColorStop(1, "#46526a");
+    v.addColorStop(0, "#1f2a2a");
+    v.addColorStop(0.4, "#2c3a35");
+    v.addColorStop(1, "#3d4a44");
     q.fillStyle = v;
     q.fillRect(0, Y(ka.yb) - 2, c.width, (ka.yb - ka.ya) * m + 4);
-    const tal = (x, y, rx, ry, farbe) => {
-      q.fillStyle = farbe;
-      q.beginPath(); q.ellipse(X(x), Y(y), rx * m, ry * m, 0, 0, TAU); q.fill();
-    };
-    const weg = (k) => tief + sg * (5 + k * (Math.abs(fern - tief) - 5));
-    for (let i = 0; i < 12; i += 1) tal(weg(r()), ka.ya + r() * (ka.yb - ka.ya), 2.5 + r() * 5, 1.5 + r() * 3, "rgba(82,106,80,0.4)");
-    for (let i = 0; i < 110; i += 1) tal(weg(r()), ka.ya + r() * (ka.yb - ka.ya), 0.3 + r() * 0.3, 0.3 + r() * 0.3, "rgba(12,22,20,0.6)");
+    const weg = (k) => tief + sg * (2 + k * (Math.abs(fern - tief) - 2));
+    // Weit unten: Äcker und Wiesen als kleines Flickwerk, Waldstücke.
+    const AECKER = ["rgba(98,116,74,0.55)", "rgba(126,122,78,0.45)", "rgba(72,98,72,0.55)", "rgba(138,128,88,0.38)", "rgba(84,104,92,0.5)"];
+    for (let i = 0; i < 34; i += 1) {
+      const x = weg(r()), y = ka.ya + r() * (ka.yb - ka.ya);
+      q.save();
+      q.translate(X(x), Y(y));
+      q.rotate((r() - 0.5) * 0.7);
+      q.fillStyle = AECKER[Math.floor(r() * AECKER.length)];
+      q.fillRect(0, 0, (1.6 + r() * 3.6) * m, (1.2 + r() * 2.6) * m);
+      q.restore();
+    }
+    q.fillStyle = "rgba(14,26,22,0.78)";
+    for (let i = 0; i < 9; i += 1) {
+      const x0 = weg(r()), y0 = ka.ya + r() * (ka.yb - ka.ya);
+      for (let k = 0; k < 16; k += 1) {
+        q.beginPath();
+        q.arc(X(x0 + (r() - 0.5) * 6), Y(y0 + (r() - 0.5) * 5), (0.3 + r() * 0.35) * m, 0, TAU);
+        q.fill();
+      }
+    }
     const flussX = weg(0.3 + r() * 0.4);
-    q.strokeStyle = "rgba(150,176,206,0.5)";
-    q.lineWidth = 0.45 * m;
+    q.lineCap = "round";
+    q.lineJoin = "round";
+    for (const [breit, farbe] of [[1.2, "rgba(40,58,54,0.7)"], [0.5, "rgba(160,186,214,0.55)"]]) {
+      q.strokeStyle = farbe;
+      q.lineWidth = breit * m;
+      q.beginPath();
+      for (let y = ka.ya - 2; y <= ka.yb + 2; y += 2) q.lineTo(X(flussX + Math.sin(y * 0.11) * 2.5), Y(y));
+      q.stroke();
+    }
+    q.strokeStyle = "rgba(206,192,160,0.3)";
+    q.lineWidth = 0.22 * m;
     q.beginPath();
-    for (let y = ka.ya - 2; y <= ka.yb + 2; y += 2) q.lineTo(X(flussX + Math.sin(y * 0.11) * 2.5), Y(y));
+    for (let y = ka.ya - 2; y <= ka.yb + 2; y += 2) q.lineTo(X(flussX + sg * 2.6 + Math.sin(y * 0.07 + 1) * 3.2), Y(y));
     q.stroke();
     const dorfY = ka.ya + (0.3 + r() * 0.4) * (ka.yb - ka.ya);
     for (let i = 0; i < 11; i += 1) {
@@ -1618,30 +1648,33 @@
       q.fillStyle = w;
       q.fillRect(X(x) - 1.1 * m, Y(y) - 1.1 * m, 2.2 * m, 2.2 * m);
     }
-    // Dunst über dem Tal.
-    q.fillStyle = "rgba(120,128,170,0.16)";
+    // Dunst über dem Tal, bläulich im Abend.
+    q.fillStyle = "rgba(112,124,168,0.26)";
     q.fillRect(0, 0, c.width, c.height);
-    // Die Wand unter der Kante: oben Fels im letzten Licht, dann Schatten,
-    // senkrecht gefurcht.
+    // Die Wand fällt unter der Kante weg: ein weicher Schatten, der gegen
+    // das Tal hin ausläuft, senkrecht gefurcht, Felsrippen im letzten Licht.
     q.lineJoin = "round";
-    for (const [breit, farbe] of [[10, "rgba(14,12,20,0.75)"], [6.4, "#2c262b"], [3.8, "#4a4039"], [1.9, "#6f6253"]]) {
-      q.strokeStyle = farbe;
-      q.lineWidth = breit * m;
+    q.strokeStyle = "rgba(6,8,14,0.17)";
+    for (let k = 0; k < 10; k += 1) {
+      q.lineWidth = (15 - k * 1.4) * m;
       rand(); q.stroke();
     }
-    q.strokeStyle = "rgba(16,12,20,0.45)";
-    q.lineWidth = 0.22 * m;
-    q.beginPath();
+    q.lineCap = "round";
     for (let i = 1; i < ka.p.length; i += 1) {
       const a = ka.p[i - 1], b = ka.p[i];
-      for (let k = 0; k < 7; k += 1) {
+      for (let k = 0; k < 9; k += 1) {
         const t = r(), y = a.y + (b.y - a.y) * t, u = a.u + (b.u - a.u) * t;
-        const x = xVon(u);
-        q.moveTo(X(x), Y(y));
-        q.lineTo(X(x + sg * (1.2 + r() * 3)), Y(y + (r() - 0.5) * 0.6));
+        const x = xVon(u), lang = 1 + r() * 3.6, dy = (r() - 0.5) * 0.8;
+        q.strokeStyle = "rgba(4,6,10,0.55)";
+        q.lineWidth = (0.28 + r() * 0.3) * m;
+        q.beginPath(); q.moveTo(X(x), Y(y)); q.lineTo(X(x + sg * lang), Y(y + dy)); q.stroke();
+        if (r() < 0.6) {
+          q.strokeStyle = "rgba(150,128,104,0.32)";
+          q.lineWidth = 0.18 * m;
+          q.beginPath(); q.moveTo(X(x), Y(y - 0.35)); q.lineTo(X(x + sg * lang * 0.7), Y(y - 0.35 + dy)); q.stroke();
+        }
       }
     }
-    q.stroke();
     q.restore();
     // Die Kante selbst: Fels, oben im letzten Licht, Kies davor.
     q.lineJoin = "round";

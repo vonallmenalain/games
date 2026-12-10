@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|hh|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -735,7 +735,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "sheepDog"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4027,6 +4027,7 @@ try {
     ["/schneeball", "Schneeball", () => window.LernappSchneeball.kursText(60)],
     ["/heckenlaeufer", "Heckenläufer", () => window.LernappHeckenlaeufer.kursText(40)],
     ["/flipperturm", "Flipperturm", () => window.LernappFlipperturm.kursText(30)],
+    ["/huetehund", "Hütehund", () => window.LernappHuetehund.kursText(20)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -16249,6 +16250,342 @@ try {
     await kontext.close();
   }
 
+  // --- 4g63. Hütehund: treiben statt jagen – und das erste verlorene Schaf beendet die Runde ----
+  // Der eingebaute Pilot treibt die Herde von hinten: In vier festen Alpen
+  // ist er nach 45 Sekunden durch mehrere Gatter, und dieselbe Alp gibt
+  // denselben Lauf. Die Alp führt ihr Vokabular einzeln ein: erst breite
+  // Gatter, dann Felsen, die Kante links und rechts, den Bach mit der Furt,
+  // beides zusammen; die Gatter werden stetig schmaler, und kein neues Schaf
+  // grast an der Kante oder im Bach. Wer nichts tut, hat gut zehn Sekunden,
+  // bis der Abendschatten das erste Schaf holt. Ein Schaf flieht vor dem
+  // Hund und grast, wenn er fern ist; durch den Zaun geht es nur an der
+  // Öffnung, und hinter der Herde ist das Gatter zu. Über die Kante oder in
+  // den Bach getrieben ist es verloren, durch die Furt nicht. Nachgebildete
+  // Spieler mit 120 ms Verzug kommen klar weiter als mit 500 ms – und auch
+  // die ungenauen scheitern nicht in den ersten Sekunden.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/huetehund`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappHuetehund?.view?.cssW > 0 && window.LernappHuetehund.state.S, null, { timeout: 8000 });
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappHuetehund;
+      const { K, kern, pilot } = H;
+      const { L } = K;
+      const st = H.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      const wuerfel = (saat) => { let a = saat >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
+      const normal = (z) => Math.sqrt(-2 * Math.log(Math.max(1e-9, z()))) * Math.cos(2 * Math.PI * z());
+      const rund = (v, n = 10) => (v === null ? null : Math.round(v * n) / n);
+      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät.
+      const spiel = (saat, maxT) => {
+        H.halte(saat);
+        neu();
+        H.autopilot(true);
+        H.losGehts();
+        for (let n = 0; n < 1e5 && !st.endet && st.S.ms < maxT * 1000; n += 1) H.takt(1 / 60);
+        return { t: rund(st.S.ms / 1000), gatter: st.S.gatter, punkte: st.punkte, aus: st.S.aus, schafe: st.S.schafe.length, x: rund(st.S.hund.x, 1000), y: rund(st.S.hund.y, 1000) };
+      };
+      const genau = [1, 2, 3, 4].map((i) => spiel(i * 7919, 45));
+      const nochmal = spiel(7919, 45);
+      H.autopilot(false);
+      // Wer nichts tut.
+      H.halte(7919);
+      neu();
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) H.takt(1 / 60);
+      const nichts = { t: rund(st.S.ms / 1000), gatter: st.S.gatter, grund: st.grund };
+
+      // Die Alp: was ab wo vorkommt.
+      const art = (a) => `${a.kante ? (a.kante.seite < 0 ? "K" : "k") : ""}${a.bach ? "B" : ""}${a.steine.length ? "F" : ""}` || "-";
+      const gefahr = (a, p) => {
+        let g = 99;
+        if (a.kante) { const u = kern.kanteU(a.kante, p.y); if (u >= 0) g = Math.min(g, kern.uVon(a.kante, p.x) - u); }
+        if (a.bach && !kern.inFurt(a.bach, p.x)) g = Math.min(g, Math.abs(p.y - kern.bachY(a.bach, p.x)) - a.bach.halb);
+        return g;
+      };
+      const bau = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => {
+        const Wt = kern.neueWelt(wuerfel(i * 104729));
+        kern.weltBis(Wt, 40);
+        const ab = Wt.ab;
+        return {
+          anfang: ab.slice(0, 9).map(art).join(" "),
+          spaeter: [...new Set(ab.slice(9).map((a) => art(a).replace("F", "")))].sort().join(" "),
+          breiten: ab.slice(0, 16).map((a) => rund(a.gatter.breite)).join(" "),
+          drin: ab.every((a) => a.gatter.a >= 3 && a.gatter.b <= 97 && (!a.kante || kern.uVon(a.kante, a.kante.seite < 0 ? a.gatter.a : a.gatter.b) >= a.kante.tief * 0.6 - 0.1)),
+          furt: ab.filter((a) => a.bach).map((a) => rund(a.bach.fb - a.bach.fa)),
+          furtFrei: ab.every((a) => !a.bach || !a.kante || kern.uVon(a.kante, a.kante.seite < 0 ? a.bach.fa : a.bach.fb) >= a.kante.tiefst + 5),
+          neu: ab.slice(0, 13).map((a) => a.neu.length).join(""),
+          sicher: Math.min(...ab.flatMap((a) => a.neu.map((p) => gefahr(a, p)))),
+          gegenueber: ab.slice(9).every((a) => !a.kante || (a.kante.seite < 0) === (ab[a.s - 1].gatter.mitte >= 50)),
+        };
+      });
+
+      // Am Kern: ein einzelnes Schaf, der Hund daneben.
+      const frisch = (saat) => { const S = kern.neuerLauf(kern.neueWelt(wuerfel(saat))); kern.weltBis(S.W, 12); return S; };
+      const allein = (S, x, y, hx, hy) => {
+        S.schafe = [{ id: 1, x, y, vx: 0, vy: 0, angst: 0, fx: 0, fy: 0, neu: 0 }];
+        S.schafeBis = 99;
+        Object.assign(S.hund, { x: hx, y: hy, vx: 0, vy: 0, tx: hx, ty: hy });
+        return S.schafe[0];
+      };
+      // Der Hund folgt dem Schaf im Abstand (dx, dy) – alle drei Schritte, wie der Finger.
+      const treibe = (S, sek, dx, dy, f) => {
+        const a = S.schafe[0];
+        for (let i = 0; i < sek / kern.DT && !S.aus; i += 1) {
+          if (S.tick % K.EIN === 0) kern.schritt(S, a.x + dx, a.y + dy); else kern.schritt(S);
+          if (f && f(a) === false) break;
+        }
+      };
+      // Flucht: Der Hund steht zwölf Einheiten darunter – das Schaf rennt hangauf.
+      const F1 = frisch(11);
+      const f1 = allein(F1, 50, 50, 50, 38);
+      let angst = 0;
+      for (let i = 0; i < 91; i += 1) { kern.schritt(F1); angst = Math.max(angst, f1.angst); }
+      const flucht = { dy: rund(f1.y - 50), dx: rund(Math.abs(f1.x - 50)), angst: rund(angst, 100) };
+      // Ruhe: Der Hund ist weit weg – es grast und schlendert nur.
+      const F2 = frisch(12);
+      const f2 = allein(F2, 50, 50, 50, -80);
+      let vmax = 0;
+      for (let i = 0; i < 455; i += 1) { kern.schritt(F2); vmax = Math.max(vmax, Math.hypot(f2.vx, f2.vy)); }
+      const ruhe = { weg: rund(Math.hypot(f2.x - 50, f2.y - 50)), vmax: rund(vmax, 100), angst: rund(f2.angst, 100) };
+      // Am Zaun neben der Öffnung: Es kommt nicht durch.
+      const Z1 = frisch(13);
+      const gt = Z1.W.ab[0].gatter;
+      allein(Z1, 10, 100, 10, 90);
+      let amZaun = 0, zVor = 100;
+      const zDurch = [];
+      treibe(Z1, 5, 0, -9, (a) => {
+        if (a.y > gt.y - K.R - 1 && a.y < gt.y && a.x < gt.a - 2) amZaun += 1;
+        if (zVor < gt.y && a.y >= gt.y) zDurch.push(rund(a.x));
+        zVor = a.y;
+      });
+      const Z2 = frisch(13);
+      allein(Z2, 50, 100, 50, 90);
+      let vorY = 100;
+      const amZaunFrei = amZaun;
+      const ereignis = [];
+      treibe(Z2, 5, 0, -9, (a) => { if (vorY < gt.y && a.y >= gt.y) zDurch.push(rund(a.x)); vorY = a.y; for (const e of Z2.ereignis) ereignis.push(e.art); return a.y < gt.y + 10; });
+      const durchGatter = Z2.gatter;
+      // Und zurück? Das Gatter ist hinter ihm zu.
+      let zMin = 1e9;
+      treibe(Z2, 4, 0, 9, (a) => { zMin = Math.min(zMin, a.y); });
+      const zaun = { gt: [gt.a, gt.b, gt.y], amZaun: amZaunFrei, durch: zDurch, gatter: durchGatter, ereignis: [...new Set(ereignis)].join(), zurueck: rund(zMin), aus: Z1.aus || Z2.aus };
+      // Über die Kante (Abschnitt 4, links) – das Schaf ist verloren; der
+      // Hund selbst springt nicht.
+      const KA = frisch(14);
+      const ka = KA.W.ab[4].kante;
+      const ky = (ka.ya + ka.yb) / 2, ku = kern.kanteU(ka, ky);
+      allein(KA, ku + 5, ky, ku + 16, ky);
+      treibe(KA, 4, 9, 0);
+      const HK = frisch(14);
+      allein(HK, 50, ky + 30, 60, ky);
+      for (let i = 0; i < 91; i += 1) kern.schritt(HK, 0, ky);
+      const kante = { verlust: KA.verlust?.art || "", hund: rund(HK.hund.x - ku, 100), rand: K.R_HUND };
+      // In den Bach (Abschnitt 6) neben der Furt – verloren; durch die Furt – nicht.
+      const BA = frisch(15);
+      const b = BA.W.ab[6].bach;
+      const bx = b.fa > 32 ? b.fa - 14 : b.fb + 14;
+      allein(BA, bx, kern.bachY(b, bx) - 10, bx, kern.bachY(b, bx) - 19);
+      treibe(BA, 5, 0, -9);
+      const FU = frisch(15);
+      allein(FU, b.f, kern.bachY(b, b.f) - 10, b.f, kern.bachY(b, b.f) - 19);
+      treibe(FU, 5, 0, -9);
+      const bach = { x: rund(bx), furt: [b.fa, b.fb], verlust: BA.verlust?.art || "", furtAus: FU.aus, druebenFurt: rund(FU.schafe[0].y - kern.bachY(b, FU.schafe[0].x)) };
+
+      // Nachgebildete Spieler: Sie wollen, was der Pilot will, aber um eine
+      // feste Zeit verspätet, gestreut und mit einem Finger, der nicht
+      // springt, sondern mit begrenztem Tempo hinzieht.
+      const spieler = (saat, verz, streu, zug) => {
+        const S = frisch(saat);
+        const rz = wuerfel(saat * 31 + 7);
+        const schlange = [];
+        let ziel = { x: 50, y: 12 }, fx = 50, fy = 12;
+        while (!S.aus && S.ms < 200000) {
+          let tx, ty;
+          if (S.tick % K.EIN === 0 && S.tick > 0) {
+            const z = pilot.ziel(S);
+            schlange.push({ t: S.ms + verz, x: z.x + normal(rz) * streu, y: z.y + normal(rz) * streu });
+            while (schlange.length && schlange[0].t <= S.ms) ziel = schlange.shift();
+            const dx = ziel.x - fx, dy = ziel.y - fy, d = Math.hypot(dx, dy), m = zug * 0.033;
+            if (d > m) { fx += (dx / d) * m; fy += (dy / d) * m; } else { fx = ziel.x; fy = ziel.y; }
+            tx = Math.round(fx * 2) / 2; ty = Math.round(fy * 2) / 2;
+          }
+          kern.schritt(S, tx, ty);
+        }
+        return { t: rund(S.ms / 1000), gatter: S.gatter, wie: S.verlust?.art || "zeit" };
+      };
+      const mitte = (liste, was) => { const l = liste.map((r) => r[was]).sort((x, y) => x - y); return l[Math.floor(l.length / 2)]; };
+      const fein = [1, 2, 3, 4, 5, 6, 7].map((i) => spieler(i * 104729, 120, 2, 400));
+      const grob = [1, 2, 3, 4, 5, 6, 7].map((i) => spieler(i * 104729, 500, 12, 120));
+      H.halte(null);
+      return {
+        genau, nochmal, nichts, bau, flucht, ruhe, zaun, kante, bach,
+        fein: { gatter: mitte(fein, "gatter"), t: mitte(fein, "t") },
+        grob: { gatter: mitte(grob, "gatter"), t: mitte(grob, "t"), tMin: Math.min(...grob.map((r) => r.t)), gatterMin: Math.min(...grob.map((r) => r.gatter)) },
+        schatten: [K.SCH_V0, K.SCH_A, K.SCH_VMAX, K.SCH_FERN, L], furtMin: K.FURT_MIN, gatterMin: K.GATTER_MIN, fluchtR: K.R_FLUCHT,
+      };
+    });
+    pruefe(befund.genau.every((r) => r.t >= 45 && !r.aus && r.gatter >= 3 && r.punkte === r.gatter && r.schafe >= 5 + r.gatter)
+      && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]),
+      `Hütehund: Der Pilot kommt nicht auf jeder Alp durch mehrere Gatter, oder dieselbe Alp gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
+    pruefe(befund.nichts.grund === "schatten" && befund.nichts.gatter === 0 && befund.nichts.t >= 10 && befund.nichts.t <= 16,
+      `Hütehund: Wer nichts tut, verliert nicht nach gut zehn Sekunden ein Schaf an den Abendschatten: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.bau.every((b) => /^- - F F K kF B BF? [Kk]B$/.test(b.anfang) && b.spaeter.split(" ").length >= 3 && b.drin && b.furtFrei && b.gegenueber
+      && b.neu === "5111111111212" && b.sicher >= 6 && b.furt.every((f, i) => f >= befund.furtMin && (i === 0 || f <= b.furt[i - 1])))
+      && befund.bau.every((b) => { const l = b.breiten.split(" ").map(Number); return l[0] === 46 && l.every((v, i) => i === 0 || v < l[i - 1] || v === befund.gatterMin) && l[15] === befund.gatterMin; }),
+      `Hütehund: Die Alp führt Felsen, Kante, Bach und Furt nicht der Reihe nach ein, die Gatter werden nicht stetig schmaler, oder ein neues Schaf grast in der Gefahr: ${JSON.stringify(befund.bau)}`);
+    pruefe(befund.flucht.dy >= 6 && befund.flucht.dx < 3 && befund.flucht.angst >= 0.3 && befund.ruhe.weg < 6 && befund.ruhe.vmax <= 6.01 && befund.ruhe.angst === 0,
+      `Hütehund: Ein Schaf flieht nicht vor dem Hund, oder es rennt, wenn er weit weg ist: ${JSON.stringify({ flucht: befund.flucht, ruhe: befund.ruhe })}`);
+    pruefe(befund.zaun.amZaun >= 100 && befund.zaun.durch.length >= 1 && befund.zaun.durch.every((x) => x > befund.zaun.gt[0] && x < befund.zaun.gt[1])
+      && befund.zaun.gatter === 1 && /gatter/.test(befund.zaun.ereignis) && befund.zaun.zurueck > befund.zaun.gt[2] && !befund.zaun.aus,
+      `Hütehund: Durch den Zaun geht es nicht nur an der Öffnung, das Gatter zählt nicht, oder es ist hinter der Herde nicht zu: ${JSON.stringify(befund.zaun)}`);
+    pruefe(befund.kante.verlust === "kante" && befund.kante.hund >= befund.kante.rand - 0.01 && befund.bach.verlust === "bach" && !befund.bach.furtAus && befund.bach.druebenFurt > 4,
+      `Hütehund: Über die Kante oder in den Bach getrieben ist ein Schaf nicht verloren, der Hund springt in den Abgrund, oder durch die Furt kommt es nicht: ${JSON.stringify({ kante: befund.kante, bach: befund.bach })}`);
+    pruefe(befund.fein.gatter >= 6 && befund.grob.gatter <= befund.fein.gatter - 1 && befund.grob.tMin >= 30 && befund.grob.gatterMin >= 3,
+      `Hütehund: Genaue Spieler kommen nicht klar weiter als ungenaue (oder die ungenauen scheitern schon in den ersten Sekunden): ${JSON.stringify({ fein: befund.fein, grob: befund.grob })}`);
+    pruefe(befund.schatten[0] > 0 && befund.schatten[1] > 0 && befund.schatten[2] > befund.schatten[0] && befund.schatten[3] < befund.schatten[4],
+      `Hütehund: Der Abendschatten steigt nicht immer schneller nach, oder er bleibt mehr als einen Abschnitt zurück: ${JSON.stringify(befund.schatten)}`);
+
+    // Mit Finger und Maus: Die Maus führt den Hund, wo sie ist; der erste
+    // Druck startet die Runde. Ein Finger führt ihn ein Stück darüber – so
+    // verdeckt er ihn nicht –, und losgelassen bleibt das Ziel, wo es war.
+    await seite.evaluate(() => { const H = window.LernappHuetehund; H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    const bild = await seite.evaluate(() => {
+      const H = window.LernappHuetehund;
+      const r = document.querySelector(".hh-canvas").getBoundingClientRect();
+      const p = H.bildVon(50, 18), q = H.bildVon(70, 45);
+      return { x0: r.left, y0: r.top, p: [p.x + r.left, p.y + r.top], q: [q.x + r.left, q.y + r.top] };
+    });
+    const lage = () => seite.evaluate(([mx, my]) => {
+      const H = window.LernappHuetehund, S = H.state.S;
+      const r = document.querySelector(".hh-canvas").getBoundingClientRect();
+      const soll = H.weltVon(mx - r.left, my - r.top);
+      const z = (v) => Math.round(v * 10) / 10;
+      return { phase: H.state.phase, tx: z(S.hund.tx), ty: z(S.hund.ty), sollX: z(soll.x), sollY: z(soll.y), x: z(S.hund.x), y: z(S.hund.y), c: H.state.ziel.c };
+    }, bild.p);
+    await seite.mouse.move(bild.p[0], bild.p[1]);
+    await seite.waitForTimeout(200);
+    const bereit = await lage();
+    await seite.mouse.down();
+    await seite.waitForTimeout(900);
+    const maus = await lage();
+    await seite.mouse.up();
+    await seite.mouse.move(bild.x0 - 10, bild.y0 - 10);
+    const finger = await seite.evaluate(([x, y]) => {
+      const H = window.LernappHuetehund;
+      const host = document.querySelector("#hh-stage");
+      const r = document.querySelector(".hh-canvas").getBoundingClientRect();
+      host.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 7, pointerType: "touch", clientX: x, clientY: y, bubbles: true }));
+      for (let n = 0; n < 6; n += 1) H.takt(1 / 60);
+      const S = H.state.S;
+      const soll = H.weltVon(x - r.left, y - r.top - 44), unter = H.weltVon(x - r.left, y - r.top);
+      const auf = { tx: S.hund.tx, ty: S.hund.ty, sollX: soll.x, sollY: soll.y, unterY: unter.y, c: H.state.ziel.c, a: H.state.ziel.a, b: H.state.ziel.b };
+      window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 7, pointerType: "touch", clientX: x, clientY: y, bubbles: true }));
+      for (let n = 0; n < 6; n += 1) H.takt(1 / 60);
+      return { ...auf, wegC: H.state.ziel.c, wegA: H.state.ziel.a, wegB: H.state.ziel.b, wegTx: S.hund.tx, wegTy: S.hund.ty, rollt: window.scrollY };
+    }, bild.q);
+    pruefe(bereit.phase === "bereit" && maus.phase === "spiel" && Math.abs(maus.tx - maus.sollX) < 0.8 && Math.abs(maus.ty - maus.sollY) < 0.8 && Math.abs(maus.tx - 50) < 3 && Math.abs(maus.ty - 18) < 3 && Math.hypot(maus.x - maus.tx, maus.y - maus.ty) < 2 && maus.c === 1
+      && finger.c === 1 && Math.abs(finger.tx - finger.sollX) < 1 && Math.abs(finger.ty - finger.sollY) < 1 && finger.ty > finger.unterY + 3
+      && finger.wegC === 0 && finger.wegA === finger.a && finger.wegB === finger.b && finger.wegTx === finger.a / 2 && finger.wegTy === finger.b / 2 && finger.rollt === 0,
+      `Hütehund: Maus oder Finger führen den Hund nicht dorthin, wo sie sollen: ${JSON.stringify({ bereit, maus, finger })}`);
+
+    // Nun tut er nichts mehr: Der Abendschatten holt ein Schaf, und kurz
+    // darauf steht die Tafel da.
+    await seite.evaluate(() => { const H = window.LernappHuetehund; for (let n = 0; n < 1e5 && !H.state.endet; n += 1) H.takt(1 / 60); });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(300);
+    const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", phase: window.LernappHuetehund.state.phase, grund: window.LernappHuetehund.state.grund, punkte: window.LernappHuetehund.state.punkte }));
+    pruefe(ende.phase === "ende" && ende.grund === "schatten" && ende.zahl === String(ende.punkte) && /Gatter/.test(ende.label) && /^Der Abendschatten hat ein Schaf eingeholt · \d+ Sekunden$/.test(ende.text),
+      `Hütehund: Nach dem Ende steht keine Tafel mit Gattern und Grund da: ${JSON.stringify(ende)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Hütehund: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Er wird mit der Saat seiner Alp
+    // aufgezeichnet, und wer ihn anschaut, sieht dieselbe Alp, die Herde
+    // dort, wo sie war, dieselben Gatter zufallen und am Schluss das Schaf,
+    // das der Schatten holt – dann die Tafel.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__huetehund")) return;
+      sessionStorage.setItem("__huetehund", "1");
+      localStorage.setItem("mini.name", "Reto");
+    });
+    await seite.goto(`${BASIS}/huetehund`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappHuetehund?.view?.cssW > 0 && window.LernappHuetehund.state.S, null, { timeout: 8000 });
+    // Der Pilot treibt durch zwei Gatter, dann tut er nichts mehr. Die
+    // Aufzeichnung läuft nach der Spielzeit – das geht auch im Zeitraffer.
+    const spur = await seite.evaluate(() => {
+      const H = window.LernappHuetehund;
+      const st = H.state;
+      const weg = [];
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.S.gatter >= 2 && st.autopilot) H.autopilot(false);
+        H.takt(1 / 60);
+        const a = st.S.schafe[0];
+        weg.push([Math.round(st.S.ms), a.x, a.y, st.S.hund.x, st.S.hund.y]);
+      }
+      return weg;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("sheepDog_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappHuetehund.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`sheepDog_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn);
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1, punkte: st.punkte, grund: st.grund, kurs: window.LernappHuetehund.kursText(12) };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && gespielt.aus === 4 && gespielt.punkte === 2 && gespielt.grund === "schatten",
+      `Hütehund: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/huetehund?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappHuetehund?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappHuetehund.kursText(12));
+    pruefe(kurs === gespielt.kurs && kurs.length > 100, `Hütehund: Beim Zuschauen entsteht eine andere Alp:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+    await seite.evaluate(() => {
+      window.__schau = { sturz: 0, tafel: 0, weg: [] };
+      const st = window.LernappHuetehund.state;
+      const f = () => {
+        if (st.phase === "zuschauen" && !st.endet && st.S.ms > 100) { const a = st.S.schafe[0]; window.__schau.weg.push([st.S.ms, a.x, a.y, st.S.hund.x, st.S.hund.y]); }
+        if (!window.__schau.sturz && st.endet) window.__schau.sturz = performance.now();
+        if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    // Beim Zuschauen führt die Maus keinen Hund.
+    await seite.mouse.move(60, 300);
+    await seite.mouse.down();
+    await seite.mouse.move(300, 500);
+    const nachher = await seite.evaluate(() => ({ phase: window.LernappHuetehund.state.phase }));
+    await seite.mouse.up();
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
+    const angeschaut = await seite.evaluate(() => {
+      const st = window.LernappHuetehund.state;
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        gatterTon: toene.filter((t) => t === "huetehund.gatter").length, pfiff: toene.filter((t) => t === "huetehund.pfiff").length,
+        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.sturz), weg: window.__schau.weg,
+      };
+    });
+    // Schaf und Hund beim Zuschauen – zur selben Spielzeit genau dort, wo
+    // sie damals waren (beide Seiten rechnen in Schritten von 11 ms).
+    const damals = new Map(spur.map((p) => [p[0], p]));
+    const gleich = angeschaut.weg.filter((q) => damals.has(q[0])).map((q) => { const p = damals.get(q[0]); return Math.max(...[1, 2, 3, 4].map((j) => Math.abs(q[j] - p[j]))); });
+    const neben = { proben: angeschaut.weg.length, gleich: gleich.length, max: gleich.length ? Math.max(...gleich) : 99 };
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === "schatten" && nachher.phase === "zuschauen",
+      `Hütehund: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, nachher })}`);
+    pruefe(angeschaut.gatterTon === gespielt.punkte && angeschaut.vorTafel >= 800 && neben.gleich > 200 && neben.max < 1e-6,
+      `Hütehund: Beim Zuschauen fehlen Gatter oder der Verlust vor der Tafel, oder die Herde läuft nicht dort, wo sie lief: ${JSON.stringify({ ...angeschaut, weg: undefined, neben })}`);
+    await kontext.close();
+  }
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.
@@ -16488,7 +16825,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 54 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 55 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 2
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["T1", "T2", "T3", "T4", "T5"]),
@@ -16496,7 +16833,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /55/.test(umgeteilt.titel[0] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /56/.test(umgeteilt.titel[0] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
 
     // Unter den Tiers: «2 Spieler» mit Viererreihe, ohne Bestenliste. Der
@@ -16547,7 +16884,7 @@ try {
     await form.locator("button", { hasText: "Alle abwählen" }).click();
     await form.locator("button", { hasText: /^Tier 1$/ }).click();
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chimneySweep", "cliffFlight", "craneHarbor", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fishPond", "flagCommand", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeWalk", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "stampMill", "stoneSkip", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chimneySweep", "cliffFlight", "craneHarbor", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fishPond", "flagCommand", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeWalk", "sheepDog", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "stampMill", "stoneSkip", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
