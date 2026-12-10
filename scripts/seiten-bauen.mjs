@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-10-18";
+export const FASSUNG = "2026-12-10-19";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -62,7 +62,7 @@ export const SPIELE = [
   {
     seite: "fischteich", spiel: "fishPond", page: "pond", js: "fischteich.js",
     titel: "Fischteich", buehne: { id: "ft-stage", klasse: "cm-stage ft-stage" },
-    text: "Fischteich: Tippe jeden Fisch genau einmal an und merk dir, welche du schon hattest.",
+    text: "Fischteich: Tippe jeden Fisch an, bevor er davonschwimmt – aber keinen zweimal.",
     baut: "der Teich mit den Fischen",
   },
   {

@@ -215,8 +215,8 @@ gleich, den zweiten auch – aber einen anderen als den ersten. `npm run
 pruefen` besteht darauf.
 
 Nur was die Aufgabe entscheidet, kommt aus dem Turnier-Zufall. Was davon
-abhängt, wie jemand spielt – Funken beim perfekten Treffer, das Schlingern
-eines Fisches Bild für Bild –, bleibt bei `Math.random`. Sonst zöge der
+abhängt, wie jemand spielt – Funken beim perfekten Treffer, der
+Schwanzschlag eines Fisches –, bleibt bei `Math.random`. Sonst zöge der
 bessere Spieler mehr Zahlen, und ab seinem ersten Funken liefe sein Lauf
 anders als der aller anderen.
 
@@ -5080,6 +5080,101 @@ ein Touchpad (seine Bewegung mal `TOUCHPAD`, Absetzen und neu Ansetzen
 springt nicht); ein eigener Lauf wird hinterlegt und läuft angeschaut genau
 gleich.
 
+### Fischteich (Dezember 2026)
+
+**Fischteich** (`fischteich.js`, `fishPond`, Fassung `z2`) – ein Teich von
+oben, Fische in zwölf Farben. Eine Regel: **Tippe jeden Fisch genau einmal an
+– bevor er davonschwimmt.** Wer einen entwischen lässt, ist draussen, und wer
+einen zum zweiten Mal antippt, auch. Ein Punkt je Fisch. Ursprünglich aus der
+Kinder-App kopiert (Teiche mit 4, 5, 6 … Fischen, nach jedem Tipp anderthalb
+Sekunden Sperre); seit Dezember 2026 für Erwachsene neu gebaut, von Anfang an
+schwer und ohne Schnitt zwischen Teichen.
+
+**Ein Strom statt Teichen.** Die Fische schwimmen laufend vom Rand herein,
+bleiben eine Weile und schwimmen wieder hinaus. Gefangene sehen aus wie alle
+anderen und schwimmen weiter, bis ihre Zeit um ist – sie sind die Falle; das
+Häkchen blitzt nur 0,35 s auf (`FANG_MS`). Dass einer geht, sieht man jedem
+gleich an, ob man ihn schon hatte oder nicht: Er dreht zum nächsten Rand,
+schlägt dreimal so schnell mit dem Schwanz und zieht an (`abgang`: 1,5 s vom
+Abdrehen bis an den Rand, später 1,15 s). Erreicht ein ungefangener mit der
+Mitte den Rand, endet die Runde in genau diesem Augenblick, mit rotem Ring um
+ihn («Der rote Fisch ist dir entwischt.»). Nach einem Fang zählt eine
+Fünftelsekunde lang kein Tipp (`SPERRE_MS`) – gegen den Finger, der zweimal
+aufkommt, zu kurz, um zu warten. Getippt wird auf den Teich, nicht auf die
+Knöpfe: Welcher Fisch gemeint ist, sagt seine Figur (`treffer`, eine gedrehte
+Ellipse etwas grösser als der Körper); ein Tipp ins Wasser kostet nichts.
+
+**Der Anfang.** Die ersten sechs stehen still im Teich, bis zum ersten Tipp –
+erst dann läuft die Uhr (und im Turnier der Versuch). Sie gehen einer nach
+dem anderen, der erste dreht nach gut fünf Sekunden ab (`START_AB`,
+`START_ABSTAND`), und nach zwei Sekunden kommen schon die nächsten.
+
+**Die Kurve** (`KURVE`, Stützpunkte über die Zeit, dazwischen linear – kein
+Schritt, keine Stufe):
+
+    Sekunde                    0      30     60     100    160
+    Fische zugleich (Mittel)   6      7,2    8,8    10,5   13
+    bleiben bis zum Abdrehen   6,2 s  5 s    4,2 s  3,6 s  3,2 s
+    neue je Sekunde (etwa)     0,7    1,0    1,4    1,9    2,6
+    Tempo (Teichbreiten/s)     0,15   0,19   0,23   0,27   0,31
+    Anteil Spurts              12 %   20 %   28 %   34 %   38 %
+    Haken bis                  65°    90°    115°   135°   145°
+    im Schwarm (Mittel)        1,2    1,5    1,8    2,3    2,6
+
+Geschwister – dieselbe Farbe wie einer im Teich, ein anderes Muster (Streifen,
+Punkte, keins) – kommen ab 25 Sekunden (`geschwister`: 30 % bei 55 s, 40 %
+ab 120 s), Zwillinge, die sich gar nicht unterscheiden, ab 55 Sekunden
+(`zwilling`: 25 % bei 90 s, 40 % ab 160 s). Beide nur von einem, der noch
+mindestens zwei Sekunden bleibt (`BLEIBT_NOCH`); bis dahin ist jede Farbe nur
+einmal im Teich, und eine Farbe kommt erst 1,5 s nach ihrem letzten Fisch
+wieder (`FARB_PAUSE`). Dann merkt man sich keine Farben mehr, man folgt einem
+Fisch mit den Augen. Wann der nächste Schwarm kommt, richtet sich nach dem
+Soll: früher, wenn gerade wenige im Teich sind, später bei vielen.
+
+**Rein aus der Saat.** Der Strom (`neuerStrom`) ist eine Rechnung aus einer
+einzigen Zahl, die die Runde aus `LernappZufall` zieht: wann welcher Fisch
+kommt, wie er aussieht und seine ganze Bahn bis hinaus – Wegpunkte mit
+Zeiten, dazwischen ein kubischer Bogen (Hermite, `ort`). Wo ein Fisch ist,
+folgt aus der Uhr der Runde, nicht aus dem Bild davor; was der Spieler tut,
+ändert daran nichts. Im Turnier schwimmt deshalb für alle derselbe Fisch
+dieselbe Bahn, und wer zuschaut – im Multiplayer oder einen Lauf aus der Hall
+of Fame –, sieht dieselbe Runde. Nur Schwanzschlag und Spritzer nehmen
+`Math.random`. Ein Tab im Hintergrund beendet die Runde («Weggeschaut»): Die
+Uhr liefe dort weiter, und anhalten hiesse, jeder Wechsel wäre eine Pause.
+
+**Ausgespielt** mit nachgebildeten Spielern (je 400 Läufe; Tippzeit je Fisch
+lognormal plus Zuschlag fürs Tempo des Ziels, Tipps ins Wasser und auf den
+Nachbarn, Verwechseln, wenn sich zwei kreuzen – bei Geschwistern und
+Zwillingen viel öfter –, einen offenen aus den Augen verlieren, wenn zu viele
+offen sind, und bei einem, der geht, unsicher sein). Median (Quartile) der
+Fische und der Sekunden:
+
+                          vorher (Teiche)        nachher (Strom)
+    Neuling   (0,75 s)    28 (20–36), 67 s       10 (8–21), 14 s
+    mittel    (0,56 s)    46 (37–58), 102 s      36 (19–45), 45 s
+    gut       (0,42 s)    69 (57–92), 140 s      49 (33–61), 57 s
+
+Neun von zehn guten Läufen enden vor 80 Sekunden; vorher dauerte ein guter
+Lauf anderthalb bis viereinhalb Minuten, und gescheitert wurde nur am Merken.
+Jetzt endet etwa die Hälfte, weil einer entwischt, die andere Hälfte am
+Doppeltipp. Die Modelle sind eher zu gut (sie zögern nie und tippen genau);
+ein Mensch liegt darunter. Die Schrauben: `KURVE`, `START_AB`,
+`ERSTE_ANKUNFT`, `SPERRE_MS`.
+
+Aufgezeichnet werden die Fänge (`geist.js`, `zuege`; im Multiplayer dieselben
+Züge, `meldeZug`), immer der ganze Stand: `b` wie viele vom ersten an
+lückenlos gefangen sind, `a` welche danach als Bits, `c` was + 4 × Nummer
+des Fischs (0 Fang oder Anfang, 1 Seite verlassen, 2 doppelt, 3 entwischt).
+Läufe der Fassung `z1` (die Teiche) lassen sich nicht mehr anschauen – und
+ihre Bestwerte sind mit den neuen nicht zu vergleichen. Prüfung 4g64: Der
+Strom ist dieselbe Rechnung aus derselben Saat, beginnt mit sechs, wird
+stetig dichter, die Fische bleiben kürzer, Geschwister und Zwillinge kommen
+nicht zu früh; vor dem ersten Tipp steht alles still; der erste Tipp startet
+und fängt; gleich nach einem Fang zählt kein Tipp; ein Fisch zum zweiten Mal,
+einer, der entwischt, und eine verlassene Seite beenden die Runde mit dem
+richtigen Satz; im Turnier haben zwei Spieler denselben Strom, im zweiten
+Versuch einen anderen; ein eigener Lauf läuft angeschaut genau gleich ab.
+
 ### Die Klänge
 
 Bis Oktober 2026 klangen die Spiele wie die Kinder-App (`kids.js`,
@@ -5100,7 +5195,7 @@ das Spiel selbst.
 
 **Weniger ist mehr.** Ein Klang kommt zu dem, was man tut (Block landet,
 Liane gepackt), zu einem perfekten Zug – und dann nur zum ersten in Folge –
-oder wenn etwas geschafft ist: die Scheibe, der Teich, das Schiff, der Raum,
+oder wenn etwas geschafft ist: die Scheibe, das Schiff, der Raum,
 «On Fire», ein Ring. Nie nur, weil eine Zahl erreicht ist (alle 10 Blöcke,
 alle 100 m) oder eine Runde beginnt. Eine «Serie», die mit jedem Perfekt
 einen Ton höher stieg, und einen Ton zum Rundenstart gab es kurz; sie waren
@@ -5733,8 +5828,9 @@ trotzdem. Bis November 2026 stand so jemand mit 0 Punkten da – nach
 dem Leeren einer Liste sogar als «Rekord». Eine 0 als Ergebnis bleibt
 stehen. Und Wo hält der Zug?, das seine Runde früher schon beim Öffnen
 begann, beginnt sie jetzt mit dem ersten Griff aufs Gleis (`losGehts`) –
-Fischteich und Kacheln-Knobeln beginnen weiter beim Öffnen, dort läuft die
-Runde ohne Zutun los.
+und der Fischteich seit Dezember 2026 mit dem ersten Tipp in den Teich.
+Kacheln-Knobeln beginnt weiter beim Öffnen, dort läuft die Runde ohne Zutun
+los.
 
 **Nur mit Link heisst: nirgends aufgeführt.** Die Startseite fragt nur nach
 öffentlichen Turnieren, und die Regeln lassen keine andere Frage zu. Der Name
@@ -6109,9 +6205,9 @@ Formel, also genau wie beim anderen). Wer erst später zuschaut oder oben
 einen anderen antippt, sieht in einem Augenblick alles bis jetzt, ohne
 Fallen und Gehen; dafür behält jedes Gerät alle Proben der Runde. Was im
 Bild steht, prüft `scripts/check-zuschauen.mjs`: Am Schluss ist es Block
-für Block, Pfeil für Pfeil dasselbe wie beim anderen. Nur die Fische
-schwimmen bei jedem Zuschauer eigene Bögen – welche gefangen werden, ist
-dasselbe. Das Zahlengleis kennt kein Ausscheiden, aber wer seine zehn Zahlen
+für Block, Pfeil für Pfeil dasselbe wie beim anderen. Auch die Fische
+schwimmen seit Dezember 2026 bei jedem Zuschauer dieselben Bahnen (aus Saat
+und Uhr, `fischteich.js`) – und welche gefangen sind, ist dasselbe. Das Zahlengleis kennt kein Ausscheiden, aber wer seine zehn Zahlen
 schneller hat, schaut den anderen bei ihren zu. Bei «Blätter im Strom»
 enden alle zugleich. Die Leitung beendet die Runde auch beim Zuschauen
 über ihren Knopf «Leitung».

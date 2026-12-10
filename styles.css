@@ -1080,7 +1080,7 @@ h2 {
 .bl-prompt, .sk-prompt, .fr-prompt, .kh-prompt, .st-prompt,
 .hd-prompt, .zs-prompt, .bh-prompt,
 .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
-.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .sn-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt {
+.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .sn-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt {
   position: absolute;
   top: 12px;
   left: 50%;
@@ -3283,16 +3283,26 @@ h2 {
    Fischteich
    ---------------------------------------------------------------------------
    Dieselbe Bühne, nur mit einem Teich darauf. Die Fische stehen in Pixeln auf
-   dem Teich – wo genau, rechnet fischteich.js Bild für Bild aus; hier steht
-   nur, wie ein Fisch aussieht und was beim Antippen passiert.
+   dem Teich – wo genau, rechnet fischteich.js Bild für Bild aus der Uhr der
+   Runde; hier steht nur, wie ein Fisch aussieht, wie er mit dem Schwanz
+   schlägt und was beim Antippen passiert.
    =========================================================================== */
 
-.ft-stage { --cm-accent: #00A5B5; --cm-accent-dark: #00707c; }
+/* Kein Rollen, kein Markieren, kein Zoomen beim schnellen Tippen. */
+.ft-stage {
+  --cm-accent: #00A5B5;
+  --cm-accent-dark: #00707c;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 
-.ft-prompt { flex: 0 0 auto; }
+/* Der Satz liegt über dem Teich (wie bei den Spielen mit Leinwand) und geht
+   mit dem ersten Tipp: Danach braucht der Teich jede Zeile. */
+.ft-stage:not([data-phase="intro"]) .ft-prompt { opacity: 0; }
 
-/* Der Teich reicht bis an die Ränder (Die Bühne, Vollbild). Der Satz bleibt
-   darüber stehen: Er gilt die ganze Runde. */
+/* Der Teich reicht bis an die Ränder (Die Bühne, Vollbild). */
 .ft-stage .cm-play { padding-bottom: 0; }
 .ft-pond {
   position: relative;
@@ -3303,6 +3313,16 @@ h2 {
   overflow: clip;
 }
 
+/* Ein dunklerer Saum am Rand: Dort kommen die Fische her und gehen hin. */
+.ft-pond::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 28px rgba(8, 52, 82, 0.45);
+  pointer-events: none;
+  z-index: 1;
+}
+
 .ft-pond-art {
   position: absolute;
   inset: 0;
@@ -3310,9 +3330,11 @@ h2 {
   height: 100%;
 }
 
-/* Ein Fisch: kein Kasten, kein Rand, nur die Figur. Platz und Blickrichtung
-   kommen aus dem Stil-Attribut, das fischteich.js jedes Bild neu setzt –
-   deshalb hier auch keine Übergänge, die würden gegen die Bewegung arbeiten. */
+/* Ein Fisch: kein Kasten, kein Rand, nur die Figur. Platz, Blickrichtung und
+   Neigung kommen aus dem Stil-Attribut, das fischteich.js jedes Bild neu
+   setzt – deshalb hier keine Übergänge, die würden gegen die Bewegung
+   arbeiten. Getippt wird auf den Teich (fischteich.js, treffer): Der Kasten
+   um die Figur ragt bei vielen Fischen über den Nachbarn. */
 .ft-fisch {
   position: absolute;
   top: 0;
@@ -3321,28 +3343,41 @@ h2 {
   border: none;
   background: none;
   cursor: pointer;
+  pointer-events: none;
   will-change: transform;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Gespiegelt wird nur das Bild, nicht der Knopf: sonst stünde das Häkchen bei
-   nach links schwimmenden Fischen seitenverkehrt da. */
+/* Gespiegelt und geneigt wird nur das Bild, nicht der Knopf: sonst stünde das
+   Häkchen bei nach links schwimmenden Fischen seitenverkehrt da. */
 .ft-fisch-art {
   width: 100%;
   height: 100%;
   display: block;
-  transform: scaleX(var(--ft-blick, 1));
+  overflow: visible;
 }
 .ft-fisch:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-/* Nach dem letzten Tipp sind alle Fische gesperrt. Blass werden dürfen sie
-   dabei nicht – man soll ja noch sehen, welcher die Runde beendet hat. */
+/* Am Ende sind alle Fische gesperrt. Blass werden dürfen sie dabei nicht –
+   man soll ja noch sehen, welcher die Runde beendet hat. */
 .ft-fisch:disabled { cursor: default; opacity: 1; }
 
-/* Nach dem Tippen füllt sich erst ein kleines Rad über dem Fisch – anderthalb
-   Sekunden lang, in denen kein anderer Fisch zählt –, dann wird daraus das
-   Häkchen, das kurz stehen bleibt und wieder weggeht. Beides sitzt im Fisch
-   und schwimmt mit ihm mit. */
-.ft-ring,
+/* Der Schwanz schlägt, jeder Fisch in seinem Takt (--ft-takt). Wer geht,
+   schlägt dreimal so schnell – das sieht man jedem gleich an, ob man ihn
+   schon hatte oder nicht. */
+.ft-schwanz {
+  transform-box: view-box;
+  transform-origin: 23px 32px;
+  animation: ft-schwanz 0.5s ease-in-out var(--ft-takt, 0s) infinite alternate;
+}
+.ft-fisch.is-weg .ft-schwanz { animation-duration: 0.16s; }
+
+@keyframes ft-schwanz {
+  from { transform: scaleY(1) skewY(-9deg); }
+  to { transform: scaleY(0.82) skewY(9deg); }
+}
+
+/* Das Häkchen blitzt nur kurz auf – bliebe es stehen, müsste sich niemand
+   merken, wen er schon hatte. Es sitzt im Fisch und schwimmt mit. */
 .ft-haken {
   position: absolute;
   top: -6%;
@@ -3353,33 +3388,26 @@ h2 {
   pointer-events: none;
 }
 
-.ft-fisch.is-laden .ft-ring { opacity: 1; }
-.ft-fisch.is-laden .ft-ring-fill { animation: ft-ring var(--ft-sperre, 1500ms) linear forwards; }
-
-@keyframes ft-ring {
-  from { stroke-dashoffset: 50.27; }
-  to { stroke-dashoffset: 0; }
-}
-
-.ft-fisch.is-gefangen .ft-haken { animation: ft-haken 0.7s ease both; }
+.ft-fisch.is-gefangen .ft-haken { animation: ft-haken 0.35s ease-out both; }
 
 @keyframes ft-haken {
-  0% { opacity: 0; transform: scale(0.4); }
-  25% { opacity: 1; transform: scale(1.1); }
-  70% { opacity: 1; transform: scale(1); }
+  0% { opacity: 0; transform: scale(0.5); }
+  30% { opacity: 1; transform: scale(1.1); }
+  60% { opacity: 1; transform: scale(1); }
   100% { opacity: 0; transform: scale(1); }
 }
 
-/* Schon gefangen: derselbe rote Ring wie bei einem Schatz, den man zweimal
-   nimmt – damit zu sehen ist, welcher Fisch die Runde beendet hat. Wackeln darf
-   er nicht: seine Lage steht im selben transform, das hier überschrieben würde. */
-.ft-fisch.is-doppelt {
+/* Woran die Runde endete: der Fisch, den man schon hatte, oder der, der
+   entwischt ist – mit einem roten Ring. Wackeln darf er nicht: seine Lage
+   steht im selben transform, das hier überschrieben würde. */
+.ft-fisch.is-doppelt,
+.ft-fisch.is-entwischt {
   border-radius: 50%;
   box-shadow: 0 0 0 4px #e2694f, 0 0 0 9px rgba(226, 105, 79, 0.3);
 }
 
-/* Ein Tipp ins Wasser: ein Ring, der aufgeht und verschwindet. Punkte gibt es
-   dafür keine, aber stumm bleiben darf die App auch nicht. */
+/* Ein Tipp ins Wasser: ein Ring, der aufgeht und verschwindet. Er kostet
+   nichts, aber stumm bleiben darf die App auch nicht. */
 .ft-platsch {
   position: absolute;
   width: 12px;
@@ -3396,9 +3424,17 @@ h2 {
   to { transform: scale(4.5); opacity: 0; }
 }
 
+/* Ohne Bewegung schlägt kein Schwanz, und das Häkchen steht kurz, statt
+   aufzuspringen. Die Fische selbst schwimmen weiter – das ist das Spiel. */
 @media (prefers-reduced-motion: reduce) {
   .ft-platsch { animation-duration: 0.2s; }
-  .ft-fisch.is-gefangen .ft-haken { animation: none; opacity: 1; }
+  .ft-schwanz, .ft-fisch.is-weg .ft-schwanz { animation: none; }
+  .ft-fisch.is-gefangen .ft-haken { animation: ft-haken-still 0.35s step-end both; }
+}
+
+@keyframes ft-haken-still {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5413,7 +5449,7 @@ h2 {
   .bl-prompt, .sk-prompt, .fr-prompt, .kh-prompt, .st-prompt,
   .hd-prompt, .zs-prompt, .bh-prompt,
   .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
-.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt {
+.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt {
     top: calc(var(--cm-oben) + 8px);
   }
   .tb-combo, .br-combo { top: calc(var(--cm-oben) + 10px); }
