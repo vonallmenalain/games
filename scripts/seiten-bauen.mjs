@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-10-6";
+export const FASSUNG = "2026-12-10-7";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -454,6 +454,12 @@ export const SPIELE = [
     titel: "Zeitdreher", buehne: { id: "zd-stage", klasse: "cm-stage zd-stage" },
     text: "Zeitdreher: Halten dreht die Zeit zurück – im Innern einer riesigen Turmuhr läuft eine Aufziehfigur aus Messing von selbst über den Steg. Pendel, Gatter und Torräder laufen rückwärts, solange die Feder reicht; nur die Figur läuft weiter.",
     baut: "das Uhrwerk der Turmuhr mit der Aufziehfigur, Pendeln, Gattern und Torrädern",
+  },
+  {
+    seite: "duenneseis", spiel: "thinIce", page: "duenneseis", js: "duenneseis.js",
+    titel: "Dünnes Eis", buehne: { id: "di-stage", klasse: "cm-stage di-stage" },
+    text: "Dünnes Eis: Halten lenkt, die Laternen geben Schwung – ein Bergsee in der Mondnacht, schwarzes Eis unter Sternen und Nordlicht. Hinter der Läuferin bricht das Eis, und die Kante wird immer schneller: um Wasserlöcher herum, über dünnes Eis, das bremst, von Laterne zu Laterne.",
+    baut: "den Bergsee in der Mondnacht mit der Läuferin und den Laternen",
   },
 ];
 
