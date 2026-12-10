@@ -46,7 +46,7 @@
  *
  * Und nur, was die Aufgabe entscheidet, kommt von hier: welche Kacheln
  * leuchten, welche Zahl gesucht wird. Was davon abhängt, wie jemand spielt –
- * Funken beim perfekten Treffer, das Schlingern eines Fisches Bild für Bild –,
+ * Funken beim perfekten Treffer, der Schwanzschlag eines Fisches –,
  * bleibt bei Math.random. Sonst verbrauchte der bessere Spieler mehr Zahlen,
  * und ab seinem ersten Funken liefe sein Lauf anders als der aller anderen.
  */

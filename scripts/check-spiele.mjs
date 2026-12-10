@@ -735,7 +735,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4144,6 +4144,7 @@ try {
     ["/freihand", "Freihand", () => window.LernappFreihand.weltText()],
     ["/kopfkino", "Kopfkino", () => window.LernappKopfkino.weltText()],
     ["/eisstock", "Eisstock", () => window.LernappEisstock.weltText()],
+    ["/fischteich", "Fischteich", () => window.LernappFischteich.weltText()],
   ]) {
     const befunde3 = [];
     for (const name of ["Anna", "Ben"]) {
@@ -18343,6 +18344,285 @@ try {
       `Hütehund: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, nachher })}`);
     pruefe(angeschaut.gatterTon === gespielt.gatter && angeschaut.vorTafel >= 800 && neben.gleich > 200 && neben.max < 1e-6,
       `Hütehund: Beim Zuschauen fehlen Gatter oder der Verlust vor der Tafel, oder die Herde läuft nicht dort, wo sie lief: ${JSON.stringify({ ...angeschaut, weg: undefined, neben })}`);
+    await kontext.close();
+  }
+
+  // --- 4g64. Fischteich: jeder Fisch genau einmal – wer einen entwischen lässt oder zweimal tippt, ist draussen ----
+  // Ein Strom statt Teichen: Die Fische schwimmen laufend herein, bleiben eine
+  // Weile und gehen wieder. Wer einen nicht hatte, bevor er den Rand erreicht,
+  // ist draussen – und wer einen zum zweiten Mal antippt, auch. Der Strom ist
+  // eine reine Rechnung aus der Saat: dieselbe Saat, dieselben Fische auf
+  // denselben Bahnen, im Turnier für alle und beim Anschauen eines Laufs.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/fischteich`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappFischteich?.state?.fische?.length, null, { timeout: 8000 });
+    // Der Strom über zwölf Saaten: Er beginnt mit sechs im Teich, wird
+    // dichter und schneller, die Fische bleiben kürzer, und ähnliche kommen
+    // erst, wenn einer drin ist.
+    const strom = await seite.evaluate(() => {
+      const F = window.LernappFischteich;
+      const text = (s) => s.bis(90).filter((f) => f.tIn <= 90).map((f) => `${f.look.id}@${f.tIn.toFixed(3)}/${f.tWeg.toFixed(3)}/${F.ort(f, f.tVoll + 0.3).x.toFixed(4)}`).join(" ");
+      const FENSTER = [[0, 20], [20, 40], [40, 60], [60, 80], [80, 100]];
+      const fenster = FENSTER.map(() => ({ kommen: 0, bleiben: 0, drin: 0, proben: 0 }));
+      const raus = {
+        gleich: text(F.neuerStrom(4711)) === text(F.neuerStrom(4711)),
+        anders: text(F.neuerStrom(4711)) !== text(F.neuerStrom(4712)),
+        start: [], ordnung: 0, aussen: 0, farbeDoppelt: 0, geschwister: Infinity, zwilling: Infinity, geschwisterBis60: 0, zwillingBis100: 0,
+      };
+      for (let saat = 1; saat <= 12; saat += 1) {
+        const s = F.neuerStrom(saat * 7919);
+        const alle = s.bis(100).filter((f) => f.tIn < 100);
+        raus.start.push(s.imTeich(0).length);
+        let geschwister = Infinity;
+        let zwilling = Infinity;
+        alle.forEach((f) => {
+          if (!(f.tIn <= f.tVoll && f.tVoll < f.tAb && f.tAb < f.tWeg && f.tWeg < f.tAus)) raus.ordnung += 1;
+          // Solange er nicht kommt oder geht, ist er ganz im Teich.
+          for (let t = f.tVoll; t < f.tAb; t += 0.1) {
+            const o = F.ort(f, t);
+            if (o.x < 0.03 || o.x > 0.97 || o.y < 0.03 || o.y > 0.97) { raus.aussen += 1; break; }
+          }
+          const k = FENSTER.findIndex(([a, b]) => f.tIn >= a && f.tIn < b);
+          if (k >= 0 && f.tIn > 0) { fenster[k].kommen += 1; fenster[k].bleiben += f.tWeg - f.tIn; }
+          const da = alle.filter((g) => g !== f && g.tIn <= f.tIn && f.tIn < g.tWeg);
+          if (da.some((g) => g.look.id === f.look.id)) zwilling = Math.min(zwilling, f.tIn);
+          else if (da.some((g) => g.look.farbIndex === f.look.farbIndex)) geschwister = Math.min(geschwister, f.tIn);
+        });
+        FENSTER.forEach(([a, b], k) => {
+          for (let t = a; t < b; t += 0.5) { fenster[k].drin += s.imTeich(t).length; fenster[k].proben += 1; }
+        });
+        for (let t = 0; t < 24; t += 0.25) {
+          const farben = s.imTeich(t).map((f) => f.look.farbIndex);
+          if (new Set(farben).size !== farben.length) { raus.farbeDoppelt += 1; break; }
+        }
+        raus.geschwister = Math.min(raus.geschwister, geschwister);
+        raus.zwilling = Math.min(raus.zwilling, zwilling);
+        if (geschwister < 60) raus.geschwisterBis60 += 1;
+        if (zwilling < 100) raus.zwillingBis100 += 1;
+      }
+      raus.drin = fenster.map((w) => Math.round((w.drin / w.proben) * 10) / 10);
+      raus.kommen = fenster.map((w) => Math.round((w.kommen / 12) * 10) / 10);
+      raus.bleiben = fenster.map((w) => Math.round((w.bleiben / Math.max(1, w.kommen)) * 10) / 10);
+      const steigt = (name) => [0, 20, 40, 60, 80, 100, 140].every((t, i, a) => i === 0 || F.kurve(name, t) >= F.kurve(name, a[i - 1]));
+      raus.kurve = { fische: steigt("fische"), tempo: steigt("tempo"), spurt: steigt("spurt"), haken: steigt("haken"), bleibenFaellt: [0, 30, 60, 100, 160].every((t, i, a) => i === 0 || F.kurve("bleiben", t) < F.kurve("bleiben", a[i - 1])) };
+      return raus;
+    });
+    pruefe(strom.gleich && strom.anders && strom.start.every((n) => n === 6) && strom.ordnung === 0 && strom.aussen === 0,
+      `Fischteich: Der Strom ist keine reine Rechnung aus der Saat, beginnt nicht mit sechs Fischen, oder ein Fisch schwimmt aus dem Teich, bevor er geht: ${JSON.stringify(strom)}`);
+    pruefe(Object.values(strom.kurve).every(Boolean) && strom.drin[0] >= 5 && strom.drin[0] <= 7.5 && strom.drin[4] >= strom.drin[0] + 2.5
+      && strom.drin.every((n, i, a) => i === 0 || n >= a[i - 1] - 0.3)
+      && strom.kommen[4] >= strom.kommen[0] * 1.8 && strom.bleiben[4] <= strom.bleiben[0] - 1.5,
+      `Fischteich: Der Strom wird nicht stetig dichter, oder die Fische bleiben nicht kürzer: ${JSON.stringify({ drin: strom.drin, kommen: strom.kommen, bleiben: strom.bleiben, kurve: strom.kurve })}`);
+    pruefe(strom.farbeDoppelt === 0 && strom.geschwister >= 25 && strom.zwilling >= 55 && strom.geschwisterBis60 >= 8 && strom.zwillingBis100 >= 8,
+      `Fischteich: Ähnliche Fische kommen zu früh oder nie (in der ersten Minute muss jede Farbe einmal sein): ${JSON.stringify({ farbeDoppelt: strom.farbeDoppelt, geschwister: strom.geschwister, zwilling: strom.zwilling, geschwisterBis60: strom.geschwisterBis60, zwillingBis100: strom.zwillingBis100 })}`);
+
+    // Vor dem ersten Tipp: sechs Fische stehen still, der Satz steht da, und
+    // die Uhr läuft nicht.
+    const lage = () => seite.evaluate(() => {
+      const st = window.LernappFischteich.state;
+      return {
+        phase: st.phase, buehne: document.getElementById("ft-stage").dataset.phase, zahl: st.fische.length,
+        orte: st.fische.map((f) => `${Math.round(f.px)},${Math.round(f.py)}`).join(" "),
+        satz: getComputedStyle(document.querySelector(".ft-prompt")).opacity,
+      };
+    });
+    const vorher = await lage();
+    await seite.waitForTimeout(700);
+    const still = await lage();
+    pruefe(vorher.phase === "intro" && vorher.buehne === "intro" && vorher.zahl === 6 && still.orte === vorher.orte && still.phase === "intro" && vorher.satz === "1",
+      `Fischteich: Vor dem ersten Tipp schwimmen die Fische schon, oder der Satz fehlt: ${JSON.stringify({ vorher, still })}`);
+    // Der erste Tipp – mit dem Finger auf einen Fisch: Er startet die Runde
+    // und fängt ihn.
+    const ziel = await seite.evaluate(() => {
+      const f = window.LernappFischteich.state.fische[2];
+      const r = document.querySelector(".ft-pond").getBoundingClientRect();
+      return { x: r.left + f.px, y: r.top + f.py, nr: f.nr };
+    });
+    await seite.mouse.click(ziel.x, ziel.y);
+    const los = await seite.evaluate(() => {
+      const st = window.LernappFischteich.state;
+      return { phase: st.phase, buehne: document.getElementById("ft-stage").dataset.phase, punkte: st.punkte, gefangen: st.strom.fische.filter((f) => f.gefangen).map((f) => f.nr) };
+    });
+    pruefe(los.phase === "play" && los.buehne === "play" && los.punkte === 1 && JSON.stringify(los.gefangen) === JSON.stringify([ziel.nr]),
+      `Fischteich: Der erste Tipp auf einen Fisch startet die Runde nicht oder fängt ihn nicht: ${JSON.stringify({ los, ziel })}`);
+    // Gleich nach einem Fang zählt eine Fünftelsekunde lang kein Tipp – auch
+    // nicht der auf denselben Fisch. (Erst die Sperre des ersten abwarten.)
+    await seite.waitForTimeout(260);
+    const sperre = await seite.evaluate((nr) => {
+      const F = window.LernappFischteich;
+      const st = F.state;
+      const andere = st.fische.filter((f) => f.nr !== nr);
+      F.tap(andere[0]);
+      F.tap(andere[0]);
+      F.tap(andere[1]);
+      return { phase: st.phase, punkte: st.punkte, nr: andere[0].nr };
+    }, ziel.nr);
+    pruefe(sperre.phase === "play" && sperre.punkte === 2,
+      `Fischteich: Ein Tipp gleich nach einem Fang zählt (als Fang oder als Doppeltipp): ${JSON.stringify(sperre)}`);
+    // Der Strom läuft: Nach drei Sekunden sind neue Fische vom Rand gekommen.
+    await seite.waitForTimeout(3000);
+    const laeuft = await seite.evaluate(() => {
+      const F = window.LernappFischteich;
+      const st = F.state;
+      return { t: F.zeit(), neue: st.fische.filter((f) => f.tIn > 0 && f.node && f.tIn <= F.zeit()).length, phase: st.phase, satz: getComputedStyle(document.querySelector(".ft-prompt")).opacity };
+    });
+    pruefe(laeuft.phase === "play" && laeuft.t > 2.5 && laeuft.neue >= 1 && laeuft.satz === "0",
+      `Fischteich: Nach drei Sekunden schwimmen keine neuen Fische herein, oder der Satz steht noch da: ${JSON.stringify(laeuft)}`);
+    // Den zweiten noch einmal: vorbei.
+    await seite.evaluate((nr) => {
+      const F = window.LernappFischteich;
+      F.tap(F.state.fische.find((f) => f.nr === nr));
+    }, sperre.nr);
+    await seite.waitForSelector(".cm-result-score", { timeout: 6000 }).catch(() => {});
+    const doppelt = await seite.evaluate(() => {
+      const st = window.LernappFischteich.state;
+      const f = st.strom.fische[st.ende?.nr];
+      return {
+        phase: st.phase, ende: st.ende, zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "",
+        text: document.querySelector(".cm-result-detail")?.textContent || "", name: f?.look.name || "", ring: Boolean(f?.node?.classList.contains("is-doppelt")),
+      };
+    });
+    pruefe(doppelt.phase === "over" && doppelt.ende?.art === "doppelt" && doppelt.ende?.nr === sperre.nr && doppelt.zahl === "2" && /Fische/.test(doppelt.label)
+      && doppelt.ring && doppelt.text.toLowerCase() === `${doppelt.name}: den hattest du schon.`.toLowerCase(),
+      `Fischteich: Ein Fisch zum zweiten Mal beendet die Runde nicht mit Tafel und Grund: ${JSON.stringify(doppelt)}`);
+    pruefe((await klassenOhneRegel(seite)).length === 0, `Fischteich: Klassen ohne Regel: ${(await klassenOhneRegel(seite)).join(", ")}`);
+
+    // Wer nichts mehr tut: Der erste Fisch, den man nicht hatte, entwischt –
+    // in dem Moment, in dem er den Rand erreicht.
+    await seite.click(".cm-actions .cm-icon-again");
+    await seite.waitForFunction(() => window.LernappFischteich.state.phase === "intro", null, { timeout: 4000 }).catch(() => {});
+    const erwartet = await seite.evaluate(() => {
+      const F = window.LernappFischteich;
+      const st = F.state;
+      F.tap(st.fische[0]);
+      const frei = st.strom.bis(20).filter((f) => !f.gefangen).sort((a, b) => a.tWeg - b.tWeg)[0];
+      return { nr: frei.nr, tWeg: frei.tWeg, name: frei.look.name };
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
+    const entwischt = await seite.evaluate(() => {
+      const st = window.LernappFischteich.state;
+      const f = st.strom.fische[st.ende?.nr];
+      return {
+        ende: st.ende, t: st.t, zahl: document.querySelector(".cm-result-score")?.textContent,
+        text: document.querySelector(".cm-result-detail")?.textContent || "", ring: Boolean(f?.node?.classList.contains("is-entwischt")),
+      };
+    });
+    pruefe(entwischt.ende?.art === "entwischt" && entwischt.ende?.nr === erwartet.nr && Math.abs(entwischt.t - erwartet.tWeg) < 1e-6
+      && entwischt.zahl === "1" && entwischt.ring && entwischt.text.toLowerCase() === `${erwartet.name} ist dir entwischt.`.toLowerCase()
+      && erwartet.tWeg > 5 && erwartet.tWeg < 10,
+      `Fischteich: Ein Fisch, den man nicht hatte, entwischt nicht am Rand – oder die Tafel nennt ihn nicht: ${JSON.stringify({ erwartet, entwischt })}`);
+
+    // Wer die Seite verlässt, ist draussen: Im Hintergrund liefe die Uhr weiter.
+    await seite.click(".cm-actions .cm-icon-again");
+    await seite.waitForFunction(() => window.LernappFischteich.state.phase === "intro", null, { timeout: 4000 }).catch(() => {});
+    await seite.evaluate(() => {
+      const F = window.LernappFischteich;
+      F.tap(F.state.fische[0]);
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      delete document.hidden;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 4000 }).catch(() => {});
+    const weg = await seite.evaluate(() => ({ ende: window.LernappFischteich.state.ende, text: document.querySelector(".cm-result-detail")?.textContent || "" }));
+    pruefe(weg.ende?.art === "weg" && /^Weggeschaut/.test(weg.text), `Fischteich: Wer die Seite verlässt, spielt weiter: ${JSON.stringify(weg)}`);
+    await kontext.close();
+  }
+  {
+    // Im Turnier schwimmt für beide derselbe Strom – im ersten Versuch und im
+    // zweiten, der ein anderer ist als der erste.
+    const welten = [];
+    for (const name of ["Anna", "Ben"]) {
+      const { kontext, seite } = await mitTurnieren(`/fischteich?turnier=${GESCHICK}`);
+      await turnierLos(seite, name);
+      await seite.waitForTimeout(250);
+      const eins = await seite.evaluate(() => window.LernappFischteich.weltText(60));
+      await seite.evaluate(() => { const F = window.LernappFischteich; F.tap(F.state.fische[0]); });
+      await seite.waitForTimeout(300);
+      await seite.evaluate(() => { const F = window.LernappFischteich; F.tap(F.state.strom.fische.find((f) => f.gefangen)); });
+      await seite.waitForSelector(".cm-actions .cm-icon-again", { timeout: 6000 }).catch(() => {});
+      await seite.click(".cm-actions .cm-icon-again");
+      await seite.waitForFunction(() => window.LernappFischteich.state.phase === "intro", null, { timeout: 4000 }).catch(() => {});
+      const zwei = await seite.evaluate(() => ({ welt: window.LernappFischteich.weltText(60), runde: window.LernappZufall?.turnier?.()?.runde, fest: window.LernappZufall.istFest() }));
+      welten.push({ eins, ...zwei });
+      await kontext.close();
+    }
+    const [a, b] = welten;
+    pruefe(a.fest && b.fest && a.eins.length > 100 && a.eins === b.eins && a.welt === b.welt && a.eins !== a.welt && a.runde === "2" && b.runde === "2",
+      `Fischteich: Im Turnier schwimmt nicht für beide derselbe Strom (oder der zweite Versuch ist derselbe wie der erste): ${JSON.stringify({ runde: [a.runde, b.runde], eins: a.eins === b.eins, zwei: a.welt === b.welt, anders: a.eins !== a.welt })}`);
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Er wird mit Saat und Fängen hinterlegt;
+    // wer ihn anschaut, sieht denselben Strom, dieselben Fänge und denselben
+    // Fisch, an dem es endete.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__fischteich")) return;
+      sessionStorage.setItem("__fischteich", "1");
+      localStorage.setItem("mini.name", "Vreni");
+    });
+    await seite.goto(`${BASIS}/fischteich`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappFischteich?.state?.fische?.length, null, { timeout: 8000 });
+    // Ein Spieler in der Seite: fängt, wer drin ist – zuerst den, der als
+    // nächster geht –, und tippt nach acht Fängen einen zum zweiten Mal an.
+    await seite.evaluate(() => {
+      const F = window.LernappFischteich;
+      const st = F.state;
+      let warte = 0;
+      F.tap(st.fische[0]);
+      const f = (jetzt) => {
+        if (st.phase !== "play") return;
+        requestAnimationFrame(f);
+        if (jetzt < warte) return;
+        const t = F.zeit();
+        const drin = st.fische.filter((x) => x.tIn + 0.2 <= t && t < x.tWeg - 0.05);
+        if (st.punkte >= 8) {
+          const schon = drin.find((x) => x.gefangen && x.tAb > t);
+          if (schon) F.tap(schon);
+          return;
+        }
+        const frei = drin.filter((x) => !x.gefangen).sort((p, q) => p.tWeg - q.tWeg)[0];
+        if (frei) { F.tap(frei); warte = jetzt + 250; }
+      };
+      requestAnimationFrame(f);
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 20000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("fishPond_")), null, { timeout: 4000 }).catch(() => {});
+    const runde = () => {
+      const st = window.LernappFischteich.state;
+      return { punkte: st.punkte, gefangen: st.strom.fische.filter((f) => f.gefangen).map((f) => f.nr).join(","), ende: `${st.ende?.art}#${st.ende?.nr}` };
+    };
+    const gespielt = await seite.evaluate((quelle) => {
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`fishPond_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      return { kennung, level: geist?.level, saat: d?.s ?? null, zuege: d?.z?.t?.length || 0, punkte: geist?.punkte || 0, welt: window.LernappFischteich.weltText(30), runde: new Function(`return (${quelle})()`)() };
+    }, runde.toString());
+    pruefe(gespielt.kennung && gespielt.level === "z2" && Number.isInteger(gespielt.saat) && gespielt.zuege >= 8
+      && gespielt.punkte === 8 && gespielt.runde.punkte === 8 && /^doppelt#\d+$/.test(gespielt.runde.ende),
+      `Fischteich: Die Runde wird nicht mit Fängen und Saat hinterlegt: ${JSON.stringify(gespielt)}`);
+    await seite.goto(`${BASIS}/fischteich?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappFischteich?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const anfang = await seite.evaluate(() => ({
+      phase: window.LernappFischteich.state.phase,
+      leiste: document.querySelector(".gz-leiste")?.textContent || "",
+      gegner: document.querySelectorAll(".gs-chip").length,
+      welt: window.LernappFischteich.weltText(30),
+    }));
+    pruefe(anfang.phase === "zuschauen" && /Vreni · 8/.test(anfang.leiste) && anfang.gegner === 0 && anfang.welt === gespielt.welt,
+      `Fischteich: Das Anschauen beginnt nicht mit demselben Strom, oder es stehen Gegner-Schalter da: ${JSON.stringify({ ...anfang, welt: anfang.welt === gespielt.welt })}`);
+    // Ein Tipp gehört beim Anschauen nicht dem Spiel.
+    await seite.mouse.click(210, 420);
+    pruefe(await seite.evaluate(() => window.LernappFischteich.state.phase) === "zuschauen", "Fischteich: Ein Tipp beim Anschauen greift ins Spiel ein.");
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 30000 }).catch(() => {});
+    const angeschaut = await seite.evaluate((quelle) => new Function(`return (${quelle})()`)(), runde.toString());
+    pruefe(JSON.stringify(angeschaut) === JSON.stringify(gespielt.runde),
+      `Fischteich: Beim Anschauen läuft eine andere Runde ab:\n  gespielt ${JSON.stringify(gespielt.runde)}\n  angeschaut ${JSON.stringify(angeschaut)}`);
+    await seite.click(".gz-nochmal");
+    await seite.waitForTimeout(300);
+    const nochmal = await seite.evaluate(() => ({ phase: window.LernappFischteich.state.phase, punkte: window.LernappFischteich.state.punkte }));
+    pruefe(nochmal.phase === "zuschauen" && nochmal.punkte < 8, `Fischteich: «Nochmal» spielt die Runde nicht von vorn ab: ${JSON.stringify(nochmal)}`);
     await kontext.close();
   }
 
