@@ -7,25 +7,28 @@
  * ganze Werk läuft dann rückwärts – Pendel, Räder, Gatter, der Sand in der
  * Luft –, nur die Figur läuft weiter.
  *
- * Was zu früh geschah, lässt sich so zurückholen: Das Pendel, das gleich
+ * Was zu früh kommt, lässt sich so zurückholen: Das Pendel, das gleich
  * durch den Steg schwingt, weicht zurück; das Gatter, das schon fällt, hebt
- * sich wieder. Was noch nicht geschehen ist, lässt sich nicht herbeispulen:
- * Der Steg, der erst ausfährt, fährt beim Spulen wieder ein.
+ * sich wieder; der Steg, der eben eingefahren ist, kommt zurück. Nur wer zu
+ * viel spult, ist wieder zu früh – und zieht den Steg unter sich weg.
  *
  * Gespult wird mit der Feder im Rücken der Figur: Sie reicht für zwei
  * Sekunden und zieht sich nur langsam wieder auf, solange niemand hält. Ist
  * sie leer, läuft die Zeit vorwärts, auch wenn der Finger liegt. Wer genau
  * so viel spult wie nötig, kommt weiter.
  *
- * Vier Dinge stehen im Weg, eins nach dem andern eingeführt:
+ * Vier Dinge stehen im Weg, alle im eigenen Takt, eins nach dem andern
+ * eingeführt – jedes zuerst allein und mit viel Luft:
  *
- *   Pendel   schwingt quer durch den Steg. Die meiste Zeit ist der Weg frei.
- *   Gatter   fällt, sobald die Figur auf die Platte davor tritt – und zwar
- *            schneller, als sie dort ist. Spulen hält es oben.
- *   Steg     über eine Lücke: Er fährt aus, sobald die Figur auf seine
- *            Platte tritt. Wer hier spult, zieht ihn unter den Füssen weg.
+ *   Pendel   eine schwere Kugel, die weit quer über den Steg schwingt. Ein
+ *            roter Streifen auf den Planken zeigt, wo sie durchgeht.
+ *   Gatter   ein Fallgitter: geht hoch, ruckt, kracht herunter und geht
+ *            wieder hoch – alle zwei Sekunden, später schneller.
  *   Torrad   ein Rad quer über dem Steg mit einem einzigen Tor. Die meiste
- *            Zeit ist der Weg zu.
+ *            Zeit ist der Weg zu; später zwei hintereinander im Gegenlauf.
+ *   Steg     über eine Lücke: Er fährt aus, liegt eine Weile drüben und
+ *            fährt wieder ein. Wer zu früh kommt oder zu viel spult, tritt
+ *            ins Leere.
  *
  * Eine Berührung beendet die Runde, ein Tritt ins Leere auch. Gezählt werden
  * die Meter.
@@ -37,10 +40,10 @@
  * gestellt, dass dieser Weg hindurchkommt und dass seine Feder reicht.
  *
  * Damit das für jeden gilt, wie auch immer er vorher gespult hat, läuft
- * jedes Hindernis nach seiner eigenen Uhr: Sie beginnt, wenn es vor der
- * Figur auftaucht (Pendel, Torrad: SICHT voraus) oder wenn sie auf seine
- * Platte tritt (Gatter, Steg), und läuft von da an mit der Zeit des Werks –
- * vorwärts und rückwärts.
+ * jedes Hindernis nach seiner eigenen Uhr: Sie beginnt, wenn es SICHT voraus
+ * vor der Figur auftaucht, und läuft von da an mit der Zeit des Werks –
+ * vorwärts und rückwärts. Jede Sekunde Spulen verschiebt sie gegen die Figur
+ * um zwei Sekunden (SCHUB).
  *
  * Wo die Figur ist, hängt allein an der Spielzeit: Sie läuft immer gleich.
  * Gerechnet wird in festen Schritten (TAKT); wer zur selben Zeit hält und
@@ -86,33 +89,44 @@
       // Die Feder: so viele Sekunden Spulen – und so viel davon kommt in
       // jeder Sekunde zurück, in der niemand hält.
       FEDER: 2, LADEN: 0.16,
-      // So weit voraus beginnt die Uhr eines Pendels oder Torrads.
+      // So weit voraus beginnt die Uhr eines Hindernisses.
       SICHT: 240,
       // Was von der Figur zählt: der Leib, nicht Hutkrempe und Schlüssel.
       FIG_B: 3.2, FIG_H: 15,
-      // Das Pendel: halbe Dicke – und wie nah der Mitte seines Schwungs es
-      // im Steg steht (1 ist der Umkehrpunkt).
-      PD_HALB: 4.5, PD_ZN: 0.34,
+      // Das Pendel: halbe Dicke der Kugel, wie weit sie quer über den Steg
+      // hinaus schwingt – und wie nah der Mitte ihres Schwungs sie die Figur
+      // streift (1 ist der Umkehrpunkt).
+      PD_HALB: 6.5, PD_WEIT: 64, PD_ZN: 0.2,
       // Das Torrad: halbe Dicke.
       RD_HALB: 3,
-      // Das Gatter: halbe Dicke und wie hoch es offen hängt.
-      GT_HALB: 3, GT_H: 46,
-      // Der Steg: so viel schneller als die Figur fährt er aus, und so weit
-      // darf ihr Fuss über seine Spitze hinaus.
-      SG_TEMPO: 1.5, SG_ZEHE: 2, SG_DAUER: 0.46,
+      // Das Gatter: halbe Dicke, wie hoch es offen hängt, wie lange es zum
+      // Hochziehen braucht, wie lange vor dem Fallen es ruckt (und wie tief)
+      // und wie lange es fällt.
+      GT_HALB: 3, GT_H: 46, GT_HOCH: 0.3, GT_RUCK: 0.2, GT_RUCK_H: 4, GT_FALL: 0.16,
+      // Der Steg über eine Lücke: so lange fährt er aus und wieder ein, so
+      // lange ist die Figur über der Lücke, und so weit darf ihr Fuss über
+      // seine Spitze hinaus.
+      SG_AUS: 0.22, SG_EIN: 0.3, SG_DAUER: 0.5, SG_ZEHE: 2,
       // Die Härte wächst mit der Zeit: bis SANFT gar nicht, bei HART ist sie
       // voll da.
-      SANFT: 12, HART: 105,
+      SANFT: 16, HART: 95,
       ABSTAND: [3.2, 1.36],
-      PD_TAKT: [3.4, 2.3], RD_TAKT: [3.3, 2.4], RD_AUF: [0.18, 0.12],
-      GT_PREIS: [0.2, 0.38], RESERVE: [1.0, 0.3],
-      // Ab wann (Sekunden) was dazukommt.
-      STEG_AB: 24, RAD_AB: 34, PAAR_AB: 44, GS_AB: 51, SP_AB: 58,
+      // Der Takt jedes Hindernisses (Sekunden), anfangs und mit voller Härte –
+      // und wie lange es offen ist: Torrad und Gatter als Teil des Takts vor
+      // und nach seiner Mitte, der Steg als Fenster, in dem die Figur an die
+      // Lücke kommen darf (Sekunden).
+      PD_TAKT: [2.5, 1.7],
+      RD_TAKT: [2.7, 1.8], RD_AUF: [0.2, 0.14],
+      GT_TAKT: [1.9, 1.3], GT_AUF: [0.3, 0.24],
+      SG_TAKT: [2.3, 1.6], SG_FENSTER: [0.95, 0.5],
+      RESERVE: [1.0, 0.3],
+      // Ab wann (Sekunden) was dazukommt: zwei dicht hintereinander, zwei
+      // Torräder im Gegenlauf, ein Steg mit etwas gleich dahinter.
+      PAAR_AB: 22, RR_AB: 27, SP_AB: 33,
       // So viel länger als nötig spult der Weg, um den die Strecke gebaut ist.
       EPS: 0.06,
-      // So lange vor einem Hindernis ist er mit dem Spulen fertig, und so
-      // lange nach einer Platte fängt er an.
-      VORLAUF: 0.5, REAKTION: 0.2,
+      // So lange vor einem Hindernis ist er mit dem Spulen fertig.
+      VORLAUF: 0.5,
       ...Z,
     };
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -151,30 +165,83 @@
     }
 
     // -----------------------------------------------------------------------
-    // Das Werk: jedes Hindernis nach seiner eigenen Uhr u.
+    // Das Werk: jedes Hindernis nach seiner eigenen Uhr u, alle im eigenen
+    // Takt h.P. h.o ist der Bezugspunkt an seiner Uhr: beim Pendel steht es
+    // dann mitten im Steg, beim Torrad das Tor unten, beim Gatter und beim
+    // Steg ist es die Mitte der Zeit, in der sie offen sind.
     // -----------------------------------------------------------------------
-    // Das Pendel: wo es in seinem Schwung steht (0 im Steg, ±1 am Umkehrpunkt).
-    const pendelZ = (h, u) => Math.sin((TAU * (u - h.c)) / h.P);
-    // Das Torrad: wo sein Tor steht, in Umdrehungen von unten weg (−0,5 … 0,5).
-    function radLage(h, u) {
+    // Wo im Takt (Sekunden, −P/2 … P/2) ein Hindernis zur Uhr u steht.
+    function imTakt(h, u) {
       const p = (u - h.o) / h.P;
-      return p - Math.round(p);
+      return (p - Math.round(p)) * h.P;
     }
+    // Das Pendel: wo es in seinem Schwung steht (0 im Steg, ±1 am Umkehrpunkt).
+    const pendelZ = (h, u) => Math.sin((TAU * (u - h.o)) / h.P);
+    // Das Torrad: wo sein Tor steht, in Umdrehungen von unten weg (−0,5 … 0,5).
+    const radLage = (h, u) => imTakt(h, u) / h.P;
     const radOffen = (h, u) => Math.abs(radLage(h, u)) < h.auf;
-    // Das Gatter: wie hoch seine Unterkante hängt.
-    function gatterHoehe(h, u) {
-      if (u <= 0) return K.GT_H;
-      const k = u / h.zu;
-      return k >= 1 ? 0 : K.GT_H * (1 - k * k);
+    // Das Gatter: wie hoch seine Unterkante hängt. W = auf · P vor und nach
+    // der Mitte steht es eben so hoch wie die Figur: davor wird es in GT_HOCH
+    // hochgezogen, danach ruckt es (GT_RUCK vor dem Fallen) und fällt in
+    // GT_FALL. Den Rest des Takts ist es zu.
+    const GT_OBEN = K.GT_H - K.GT_RUCK_H;
+    const GT_HOCH_FIG = (K.GT_HOCH * K.FIG_H) / K.GT_H;
+    const GT_FALL_FIG = K.GT_FALL * Math.sqrt(1 - K.FIG_H / GT_OBEN);
+    function gatterTakt(h) {
+      const W = h.auf * h.P;
+      const fall = W - GT_FALL_FIG;
+      return { hoch: -W - GT_HOCH_FIG, ruck: fall - K.GT_RUCK, fall };
     }
-    // Der Steg: wo seine Spitze ist.
-    const stegSpitze = (h, u) => h.x0 + (h.x1 - h.x0) * clamp(u / h.e, 0, 1);
+    function gatterHoehe(h, u) {
+      const s = imTakt(h, u);
+      const g = gatterTakt(h);
+      if (s >= g.fall) { const k = (s - g.fall) / K.GT_FALL; return k >= 1 ? 0 : GT_OBEN * (1 - k * k); }
+      if (s >= g.ruck) return GT_OBEN + K.GT_RUCK_H * Math.max(0, 1 - (s - g.ruck) / 0.05);
+      if (s >= g.hoch) return Math.min(K.GT_H, ((s - g.hoch) * K.GT_H) / K.GT_HOCH);
+      return 0;
+    }
+    // Der Steg: wie weit er über die Lücke reicht (0 … 1). E vor und nach
+    // der Mitte liegt er ganz drüben; davor fährt er in SG_AUS aus, danach
+    // in SG_EIN wieder ein.
+    function stegAus(h, u) {
+      const s = imTakt(h, u);
+      if (s < -h.E - K.SG_AUS || s > h.E + K.SG_EIN) return 0;
+      if (s < -h.E) return (s + h.E + K.SG_AUS) / K.SG_AUS;
+      if (s <= h.E) return 1;
+      return 1 - (s - h.E) / K.SG_EIN;
+    }
+    const stegSpitze = (h, u) => h.x0 + (h.x1 - h.x0) * stegAus(h, u);
 
     // Wie lange vor und nach der Mitte eines Pendels der Weg zu ist, wenn die
     // Figur mit Tempo v hindurchläuft – und wie lange das Tor eines Rads um
     // seine Mitte herum reicht.
     const pendelZu = (P, v) => (P / TAU) * Math.asin(K.PD_ZN) + (K.PD_HALB + K.FIG_B) / v;
     const radAuf = (P, auf, v) => auf * P - (K.RD_HALB + K.FIG_B) / v;
+
+    // Wann die Figur an einem Hindernis ankommen darf (an seiner Mitte, beim
+    // Steg an der Kante der Lücke), wenn sie unterwegs nicht spult: an seiner
+    // Uhr ab lo nach h.o für lang Sekunden. Danach ist zu Sekunden lang zu,
+    // bis das nächste Fenster kommt (beim Pendel zweimal je Takt).
+    function fenster(h, v) {
+      if (h.art === "pendel") {
+        const zu = pendelZu(h.P, v);
+        return { lo: zu, lang: h.P / 2 - 2 * zu, zu: 2 * zu };
+      }
+      if (h.art === "rad") {
+        const offen = radAuf(h.P, h.auf, v);
+        return { lo: -offen, lang: 2 * offen, zu: h.P - 2 * offen };
+      }
+      if (h.art === "gatter") {
+        const rand = h.auf * h.P - (K.GT_HALB + K.FIG_B) / v;
+        return { lo: -rand, lang: 2 * rand, zu: h.P - 2 * rand };
+      }
+      // Der Steg: Fährt er eben aus, ist seine Spitze schneller als die
+      // Figur; fährt er ein, muss sie drüben sein, bevor die Spitze sie
+      // einholt.
+      const lo = -h.E - K.SG_AUS - K.SG_ZEHE / v;
+      const hi = h.E - K.SG_DAUER + (K.SG_ZEHE * K.SG_EIN) / (h.x1 - h.x0);
+      return { lo, lang: hi - lo, zu: h.P - (hi - lo) };
+    }
 
     // -----------------------------------------------------------------------
     // Die Strecke
@@ -183,7 +250,7 @@
     // Hindernis wird so gestellt, dass er hindurchkommt. T.tAn ist, wann er
     // beim letzten war, T.frei, ab wann er wieder spulen darf, T.feder seine
     // Feder zur Zeit T.federT.
-    const neueStrecke = (zahl) => ({ zahl, hind: [], halte: [], nr: 0, tAn: 0, frei: 0, feder: K.FEDER, federT: 0, da: {}, zuletzt: "" });
+    const neueStrecke = (zahl) => ({ zahl, hind: [], halte: [], nr: 0, tAn: 0, frei: 0, feder: K.FEDER, federT: 0, zuletzt: "" });
     const haerte = (t) => clamp((t - K.SANFT) / (K.HART - K.SANFT), 0, 1);
     const stufe = (paar, t) => lerp(paar[0], paar[1], haerte(t));
     const abstand = (t) => lerp(K.ABSTAND[0], K.ABSTAND[1], Math.pow(haerte(t), 0.6));
@@ -219,162 +286,131 @@
       return h;
     }
 
+    const TAKT_VON = { pendel: "PD_TAKT", rad: "RD_TAKT", gatter: "GT_TAKT", steg: "SG_TAKT" };
     /*
-     * Ein Pendel oder Torrad, an dem der Weg zur Zeit tAn ist.
+     * Ein Hindernis, an dem der Weg zur Zeit tAn ist (beim Steg: an der
+     * Kante der Lücke).
      *   preis   so lange muss mindestens gespult werden (0: gar nicht)
-     *   q       ohne Preis: wie viel Luft nach hinten bleibt (Sekunden des
-     *           Werks) – wer mehr als q / 2 spult, holt das Vergangene zurück
+     *   q       ohne Preis: wie weit im Fenster die Figur ankommt (Sekunden
+     *           an seiner Uhr) – wer mehr als q / 2 spult, holt das
+     *           Vergangene zurück
      *   bis     der Weg spult spätestens bis hier (sonst VORLAUF vor tAn)
+     *   P, auf, fenster, dir   Takt, Öffnung, Fenster des Stegs, Drehsinn
      */
     function periodisch(T, art, tAn, o = {}) {
       const x = xZurZeit(tAn);
       const v = tempo(x);
-      const halb = art === "pendel" ? K.PD_HALB : K.RD_HALB;
-      const tp = (halb + K.FIG_B) / v;
       const tAnker = zeitBei(x - K.SICHT);
-      const P = (o.P ?? stufe(art === "pendel" ? K.PD_TAKT : K.RD_TAKT, tAn)) * (0.94 + 0.12 * T.zahl());
-      const auf = o.auf ?? stufe(K.RD_AUF, tAn);
-      const zu = pendelZu(P, v);
-      const offen = radAuf(P, auf, v);
-      let preis = o.preis || 0;
-      if (art === "pendel") preis = Math.min(preis, zu - 0.05);
+      let P = (o.P ?? stufe(K[TAKT_VON[art]], tAn)) * (0.94 + 0.12 * T.zahl());
+      const h = { art, x, xl: x, xr: x, xa: x - K.SICHT, P, o: 0, preis: 0 };
+      // vor: so lange vor tAn ist die Figur schon im Weg, nach: so lange danach noch.
+      let vor = 0, nach = 0;
+      if (art === "steg") {
+        h.x0 = x;
+        h.x1 = xZurZeit(tAn + K.SG_DAUER);
+        h.xl = h.x0 + K.FIG_B;
+        h.xr = h.x1 - K.FIG_B;
+        const lang = o.fenster ?? stufe(K.SG_FENSTER, tAn);
+        h.E = Math.max(0.05, (lang - K.SG_AUS + K.SG_DAUER - K.SG_ZEHE / v - (K.SG_ZEHE * K.SG_EIN) / (h.x1 - h.x0)) / 2);
+        // Eingefahren bleibt er wenigstens 0,3 s.
+        h.P = P = Math.max(P, 2 * h.E + K.SG_AUS + K.SG_EIN + 0.3);
+        nach = K.SG_DAUER;
+      } else {
+        const halb = { pendel: K.PD_HALB, rad: K.RD_HALB, gatter: K.GT_HALB }[art];
+        h.xl = x - halb;
+        h.xr = x + halb;
+        vor = nach = (halb + K.FIG_B) / v;
+        if (art === "rad") {
+          h.auf = o.auf ?? stufe(K.RD_AUF, tAn);
+          h.dir = o.dir ?? 1;
+        } else if (art === "gatter") {
+          // Oben bleibt es so lange, dass es ganz hochkommt, bevor es ruckt.
+          h.auf = Math.max(o.auf ?? stufe(K.GT_AUF, tAn), (K.GT_HOCH + K.GT_RUCK + 0.1) / (2 * P));
+        }
+      }
+      const f = fenster(h, v);
+      let preis = Math.min(o.preis || 0, f.zu / SCHUB - 0.05);
       let a = 0, b = 0;
       if (preis > 0) {
         const dauer = preis + K.EPS;
         const von = Math.max(T.frei + 0.15, tAnker + 0.05);
-        b = Math.min(o.bis ?? tAn - tp - 0.2, Math.max(von + dauer, tAn - K.VORLAUF));
+        b = Math.min(o.bis ?? tAn - vor - 0.2, Math.max(von + dauer, tAn - K.VORLAUF));
         a = b - dauer;
         if (a < von - 1e-9 || !reicht(T, a, dauer)) preis = 0;
       }
       // Die Uhr des Hindernisses, wenn der Weg ohne eigenes Spulen ankommt.
       const u0 = (tAn - tAnker) - schub(T, tAnker, preis > 0 ? a : tAn);
-      const h = { art, x, xl: x - halb, xr: x + halb, xa: x - K.SICHT, P, preis };
-      if (art === "pendel") {
-        const frei = P / 2 - 2 * zu;
-        if (preis > 0) h.c = u0 - SCHUB * preis + zu;
-        else {
-          const q = clamp(o.q ?? 0.16 + T.zahl() * (frei - 0.32), 0.1, frei - 0.14);
-          h.c = u0 - zu - q;
-        }
-      } else {
-        h.auf = auf;
-        if (preis > 0) h.o = u0 - SCHUB * preis - offen;
-        else {
-          // q von der hinteren Kante des Tors weg.
-          const q = clamp(o.q ?? 0.14 + T.zahl() * (2 * offen - 0.28), 0.1, 2 * offen - 0.14);
-          h.o = u0 - q + offen;
-        }
-      }
+      // Wo sein Fenster beginnt: Mit Preis endet es eben dort, wo der Weg
+      // nach preis Sekunden Spulen ankäme; sonst kommt er q nach dem Beginn.
+      let beginn;
+      if (preis > 0) beginn = u0 - SCHUB * preis - f.lang;
+      else beginn = u0 - clamp(o.q ?? 0.14 + T.zahl() * (f.lang - 0.28), 0.1, f.lang - 0.14);
+      h.o = beginn - f.lo;
       if (preis > 0) spule(T, a, b);
       h.preis = preis;
-      T.frei = Math.max(T.frei, tAn + tp);
-      T.tAn = tAn;
+      T.frei = Math.max(T.frei, tAn + nach);
+      T.tAn = tAn + (art === "steg" ? K.SG_DAUER : 0);
       return dazu(T, h);
     }
 
-    /*
-     * Ein Gatter: Die Platte liegt tau vor ihm. Ohne Spulen ist es zu, bevor
-     * die Figur dort ist; der Weg spult gleich nach der Platte.
-     */
-    function gatter(T, tAn, preis, luft = null) {
-      const dauer = preis + K.EPS;
-      const tau = K.REAKTION + dauer + (luft ?? Math.max(0.25, preis));
-      let tPlatte = tAn - tau;
-      if (tPlatte < T.frei + 0.1) { tPlatte = T.frei + 0.1; tAn = tPlatte + tau; }
-      const x = xZurZeit(tAn);
-      const tp = (K.GT_HALB + K.FIG_B) / tempo(x);
-      // Mit genau dem Preis ist die Figur eben durch, wenn es ihr auf den Hut käme.
-      const durch = tau + tp - SCHUB * preis;
-      const h = { art: "gatter", x, xl: x - K.GT_HALB, xr: x + K.GT_HALB, xa: xZurZeit(tPlatte), preis, zu: durch / Math.sqrt(1 - K.FIG_H / K.GT_H) };
-      spule(T, tPlatte + K.REAKTION, tPlatte + K.REAKTION + dauer);
-      T.frei = tAn + tp;
-      T.tAn = tAn;
-      return dazu(T, h);
-    }
-
-    /*
-     * Ein Steg über eine Lücke: Die Platte liegt tau vor der Kante. Er fährt
-     * schneller aus, als die Figur läuft – wer nicht spult, kommt hinüber.
-     */
-    function steg(T, tEin, tau) {
-      let tPlatte = tEin - tau;
-      if (tPlatte < T.frei + 0.1) { tPlatte = T.frei + 0.1; tEin = tPlatte + tau; }
-      const x0 = xZurZeit(tEin);
-      const x1 = xZurZeit(tEin + K.SG_DAUER);
-      const h = { art: "steg", x: x0, x0, x1, xl: x0 + K.FIG_B, xr: x1 - K.FIG_B, xa: xZurZeit(tPlatte), preis: 0, e: (x1 - x0) / (K.SG_TEMPO * tempo(x0)), tau };
-      T.frei = tEin + K.SG_DAUER + 0.05;
-      T.tAn = tEin + K.SG_DAUER;
-      return dazu(T, h);
-    }
-
-    // Was als Nächstes kommt: erst der feste Anfang, dann gewürfelt – und
-    // jedes neue Ding beim ersten Mal allein und gutmütig.
+    // Was als Nächstes kommt: erst jedes Ding einmal allein und gutmütig,
+    // dann gewürfelt – und bald zu zweit.
     function einheit(T) {
       const z = T.zahl;
       const nr = T.nr;
       T.nr += 1;
       const t = T.tAn + abstand(T.tAn);
       const k = haerte(t);
-      if (nr === 0) return periodisch(T, "pendel", 3.7, { preis: 0.24, P: 3.5 });
-      if (nr === 1) return periodisch(T, "pendel", t, { preis: 0.18, P: 3.4 });
-      if (nr === 2) return periodisch(T, "pendel", t, { q: 0.8, P: 3.4 });
-      if (nr === 3) return gatter(T, t, 0.2, 0.42);
-      const erst = (art, ab) => t >= ab && !T.da[art] && (T.da[art] = true);
-      if (erst("steg", K.STEG_AB)) return steg(T, t, 0.85);
-      if (erst("rad", K.RAD_AB)) return periodisch(T, "rad", t + 0.4, { preis: 0.22, P: 3.4, auf: 0.19 });
-      const wahl = [["pendel", 3], ["gatter", 2 + k]];
-      if (T.da.steg && T.zuletzt !== "steg") wahl.push(["steg", 1]);
-      if (T.da.rad) wahl.push(["rad", 2.4 + k]);
+      if (nr === 0) return periodisch(T, "pendel", 3.7, { preis: 0.24, P: 3 });
+      if (nr === 1) return periodisch(T, "pendel", t, { preis: 0.18, P: 2.7 });
+      if (nr === 2) return periodisch(T, "gatter", t, { preis: 0.24, P: 2, auf: 0.3 });
+      if (nr === 3) return periodisch(T, "rad", t, { preis: 0.22, P: 2.8, auf: 0.23 });
+      if (nr === 4) return periodisch(T, "steg", t, { preis: 0.22, P: 2.4, fenster: 1.1 });
+      const wahl = [["pendel", 2.4], ["gatter", 2 + k], ["rad", 3 + k]];
+      if (T.zuletzt !== "steg") wahl.push(["steg", 1.4]);
       if (t >= K.PAAR_AB) wahl.push(["paar", 1.4 + 1.6 * k]);
-      if (t >= K.GS_AB && T.zuletzt !== "gs") wahl.push(["gs", 1.2 + k]);
-      if (t >= K.SP_AB && T.zuletzt !== "sp") wahl.push(["sp", 1.1 + k]);
+      if (t >= K.RR_AB && T.zuletzt !== "rr") wahl.push(["rr", 1.2 + 1.4 * k]);
+      if (t >= K.SP_AB && T.zuletzt !== "sp") wahl.push(["sp", 1 + k]);
       let r = z() * wahl.reduce((s, w) => s + w[1], 0);
       let art = wahl[wahl.length - 1][0];
       for (const w of wahl) { r -= w[1]; if (r < 0) { art = w[0]; break; } }
       T.zuletzt = art;
-      const gtPreis = () => stufe(K.GT_PREIS, t) + (z() - 0.5) * 0.1;
       if (art === "pendel") return periodisch(T, "pendel", t, z() < 0.62 ? { preis: 0.1 + z() * 0.24 } : {});
-      if (art === "rad") return periodisch(T, "rad", t, z() < 0.78 ? { preis: 0.12 + z() * 0.3 } : {});
-      if (art === "gatter") {
-        const preis = gtPreis();
-        // Reicht die Feder des Wegs nicht, kommt ein Pendel ohne Preis.
-        if (!reicht(T, t - 0.6, preis + K.EPS)) return periodisch(T, "pendel", t, {});
-        return gatter(T, t, preis);
-      }
-      if (art === "steg") return steg(T, t, lerp(0.8, 0.45, k));
+      if (art === "rad") return periodisch(T, "rad", t, z() < 0.78 ? { preis: 0.12 + z() * 0.3, dir: z() < 0.5 ? 1 : -1 } : { dir: z() < 0.5 ? 1 : -1 });
+      if (art === "gatter") return periodisch(T, "gatter", t, z() < 0.8 ? { preis: 0.12 + z() * 0.28 } : {});
+      if (art === "steg") return periodisch(T, "steg", t, z() < 0.75 ? { preis: 0.12 + z() * 0.3 } : {});
+      // Das zweite steht so, dass der Weg eben hindurchkommt: Wer viel mehr
+      // spult als nötig, holt dort das Vergangene zurück.
+      const zweit = (art2, tAn, extra = {}) => {
+        const q = art2 === "pendel" ? lerp(0.5, 0.26, k) : art2 === "steg" ? lerp(0.46, 0.24, k) : lerp(0.36, 0.18, k);
+        const auf = art2 === "rad" ? { auf: Math.max(stufe(K.RD_AUF, t), 0.13) } : {};
+        return periodisch(T, art2, tAn, { q, ...auf, ...extra });
+      };
       if (art === "paar") {
         // Zwei dicht hintereinander: Einmal spulen muss für beide stimmen.
-        const erstes = z() < 0.5 ? "pendel" : "rad";
-        const zweites = z() < 0.5 ? "pendel" : "rad";
-        const a = periodisch(T, erstes, t, { preis: 0.12 + z() * 0.22 });
-        const d = lerp(0.8, 0.56, k) + z() * 0.12;
-        const eng = lerp(0.44, 0.26, k);
-        // Das zweite steht so, dass der Weg eben hindurchkommt: Wer viel
-        // mehr spult als nötig, holt dort das Vergangene zurück.
-        return periodisch(T, zweites, a.x === undefined ? t + d : T.tAn + d, zweites === "pendel" ? { q: eng } : { q: 2 * K.EPS + 0.06, auf: Math.max(stufe(K.RD_AUF, t), 0.13) });
+        const erstes = ["pendel", "rad", "gatter"][Math.floor(z() * 3)];
+        const zweites = ["pendel", "rad", "gatter", "steg"][Math.floor(z() * 4)];
+        periodisch(T, erstes, t, { preis: 0.12 + z() * 0.22 });
+        return zweit(zweites, T.tAn + lerp(0.8, 0.56, k) + z() * 0.12);
       }
-      if (art === "gs") {
-        // Gatter und Steg ineinander: erst die Platte des Gatters, dann die
-        // des Stegs, dann das Gatter, dann die Lücke. Gespult wird gleich –
-        // wer zögert, spult dem Steg die Zeit weg.
-        const preis = Math.min(gtPreis(), 0.34);
-        if (!reicht(T, t - 0.6, preis + K.EPS)) return steg(T, t, lerp(0.8, 0.45, k));
-        const g = gatter(T, t, preis, lerp(0.5, 0.42, k));
-        const tG = T.tAn;
-        T.frei = tG - lerp(0.32, 0.26, k) - 0.1;
-        return steg(T, tG + lerp(0.3, 0.2, k), lerp(0.62, 0.46, k)) && g;
+      if (art === "rr") {
+        // Zwei Torräder im Gegenlauf, das zweite im eigenen Takt: Wann
+        // stehen beide Tore unten, wenn die Figur dort ist?
+        const dir = z() < 0.5 ? 1 : -1;
+        const P = stufe(K.RD_TAKT, t);
+        periodisch(T, "rad", t, { preis: 0.12 + z() * 0.26, dir });
+        const P2 = P * (0.8 + 0.4 * z());
+        return periodisch(T, "rad", T.tAn + lerp(0.62, 0.44, k) + z() * 0.1, { q: lerp(0.3, 0.16, k) + z() * 0.12, P: P2, dir: -dir, auf: Math.max(stufe(K.RD_AUF, t), 0.13) });
       }
-      // sp: ein Steg, und gleich dahinter ein Pendel oder Torrad, das seinen
-      // Preis hat – gespult wird vor der Platte.
-      const tau = lerp(0.7, 0.45, k);
-      const hinten = z() < 0.5 ? "pendel" : "rad";
-      const tEin = Math.max(t, T.frei + 0.15 + 0.4 + tau);
-      const tH = tEin + K.SG_DAUER + lerp(0.6, 0.42, k);
+      // sp: ein Steg, und gleich dahinter ein Pendel, Gatter oder Torrad mit
+      // Preis – gespult wird vor dem Steg, denn auf ihm wäre es zu spät.
+      const hinten = ["pendel", "rad", "gatter"][Math.floor(z() * 3)];
+      const tEin = Math.max(t, T.frei + 0.75);
+      const tH = tEin + K.SG_DAUER + lerp(0.5, 0.36, k);
+      const h = periodisch(T, hinten, tH, { preis: 0.12 + z() * 0.2, bis: tEin - 0.25 });
       const frei = T.frei;
-      const h = periodisch(T, hinten, tH, { preis: 0.12 + z() * 0.2, bis: tEin - tau - 0.12 });
+      zweit("steg", tEin, { q: 0.12 + z() * 0.3 });
       T.frei = frei;
-      steg(T, tEin, tau);
-      T.frei = Math.max(T.frei, tH + 0.12);
       T.tAn = tH;
       // In der Reihenfolge der Strecke: der Steg vor dem, was hinter ihm steht.
       const n = T.hind.length;
@@ -404,10 +440,7 @@
       for (let i = S.ie; i < T.hind.length; i += 1) {
         const h = T.hind[i];
         if (h.x - K.SICHT > S.x) break;
-        if (S.anker[i] === undefined && h.xa <= S.x) {
-          S.anker[i] = ankerWert ? ankerWert(h) : S.w;
-          if (h.art === "gatter" || h.art === "steg") S.ereignis.push({ art: "platte", i, was: h.art });
-        }
+        if (S.anker[i] === undefined && h.xa <= S.x) S.anker[i] = ankerWert ? ankerWert(h) : S.w;
       }
       while (S.ie < T.hind.length && S.x > T.hind[S.ie].xr + K.FIG_B) {
         S.ereignis.push({ art: "durch", i: S.ie, was: T.hind[S.ie].art });
@@ -427,7 +460,7 @@
         if (h.art === "pendel") zu = Math.abs(pendelZ(h, u)) < K.PD_ZN;
         else if (h.art === "rad") zu = !radOffen(h, u);
         else if (h.art === "gatter") zu = gatterHoehe(h, u) < K.FIG_H;
-        else zu = S.x > h.xl - K.FIG_B && S.x < h.xr + K.FIG_B && S.x > stegSpitze(h, S.anker[i] === undefined ? -1 : u) + K.SG_ZEHE;
+        else zu = S.x > stegSpitze(h, u) + K.SG_ZEHE;
         if (zu) { S.aus = { art: h.art, i }; S.ereignis.push({ art: "aus", was: h.art, i }); return; }
       }
     }
@@ -476,7 +509,7 @@
 
     return {
       K, tempo, xBei, nBei, zeitBei, xZurZeit, haerte, abstand, stufe,
-      pendelZ, radLage, radOffen, gatterHoehe, stegSpitze, pendelZu, radAuf,
+      imTakt, pendelZ, radLage, radOffen, gatterTakt, gatterHoehe, stegAus, stegSpitze, pendelZu, radAuf, fenster,
       neueStrecke, streckeBis, federBei, schub, neuerLauf, uhrVon, voran, treffer, schritt, wegStueck, wegHaelt, kopie, kaeme,
     };
   }
@@ -506,13 +539,14 @@
   const STEG_T = 11;              // der Laufsteg reicht so weit nach vorn und hinten
   const KX = 0.5;
   const KY = 0.3;
-  // Das Pendel: aufgehängt bei PIV, so lang, so weit quer, so dick die Kugel.
-  // Sein Weg im Kern (pendelZ, PD_ZN) passt dazu: Im Weg ist es, solange die
-  // Kugel über dem Steg hängt.
-  const PIV = 104;
-  const PL = 94;
-  const PA = 34;
-  const PR = 7;
+  // Das Pendel: aufgehängt bei PIV, so lang, so weit quer (PD_WEIT), so
+  // dick die Kugel – eine schwere Abrissbirne, die weit über den Steg
+  // hinaus schwingt. Sein Weg im Kern (pendelZ, PD_ZN) passt dazu: Im Weg
+  // ist es, solange die Kugel die Figur streifen kann.
+  const PIV = 112;
+  const PL = 100;
+  const PA = K.PD_WEIT;
+  const PR = 10;
   // Das Torrad: Mitte und Halbmesser. Sein Tor reicht von RT_INNEN bis fast
   // an den Rand; offen ist der Weg, solange das Tor die Figur umschliesst.
   const RY = 36;
@@ -541,16 +575,15 @@
     sturz: null,            // die Figur nach dem Ende: { art, x, y, vx, vy, dreh, om }
     gesperrt: false,        // der Finger, der die Runde begann, spult noch nicht
     neuling: false,
-    gezeigt: { pendel: 0, gatter: 0, rad: 0 },
+    gezeigt: { pendel: 0, gatter: 0, rad: 0, steg: 0 },
     hinweis: null,          // "halten" | "los" | null
     hinweisFuer: null,
     hinweisAb: 0,
     funken: [],             // an der Zeit des Werks: zurückgespult fliegen sie zurück
     teile: [],              // nach dem Sturz: Federn und Schrauben, in Echtzeit
-    platten: new Map(),     // Hindernis → Bildzeit, zu der seine Platte getreten wurde
     gatterH: new Map(),     // Hindernis → Höhe des Gatters im letzten Bild
     pendelZ: new Map(),     // Hindernis → Lage des Pendels im letzten Bild
-    stegU: new Map(),       // Hindernis → Uhr des Stegs im letzten Bild
+    stegF: new Map(),       // Hindernis → wie weit der Steg im letzten Bild draussen war
     tick: null,             // die letzte halbe Sekunde des Werks, die getickt hat
     leerBild: -9,           // wann die Feder zuletzt leer wurde (Bildzeit)
     autopilot: false,       // spielt der eingebaute Pilot? (Vorführung, Prüfskripte)
@@ -646,12 +679,9 @@
   function ereignis(e) {
     const S = state.S;
     const h = e.i !== undefined && e.i >= 0 ? S.T.hind[e.i] : null;
-    if (e.art === "platte") {
-      state.platten.set(e.i, state.zeit);
-      ton("zeitdreher.platte", { laut: 0.7 }, 30);
-    } else if (e.art === "durch" && h) {
+    if (e.art === "durch" && h) {
       // Geschafft: ein Pling, wo es auf das Spulen ankam.
-      if (h.preis > 0 || h.art === "gatter") ton("zeitdreher.durch", { laut: 0.55, hoehe: 1 + (e.i % 5) * 0.05 }, 80);
+      if (h.preis > 0) ton("zeitdreher.durch", { laut: 0.55, hoehe: 1 + (e.i % 5) * 0.05 }, 80);
     } else if (e.art === "leer") {
       state.leerBild = state.zeit;
       ton("zeitdreher.leer", { laut: 0.8 }, 300);
@@ -700,6 +730,15 @@
     stepTimer = window.setTimeout(finish, STURZ_MS);
   }
 
+  // Ist die Figur über einer Lücke (oder tritt gleich hinein)?
+  function ueberLuecke(S) {
+    for (let i = S.ie; i < S.T.hind.length && S.T.hind[i].x < S.x + 20; i += 1) {
+      const h = S.T.hind[i];
+      if (h.art === "steg" && S.x > h.x0 - 8 && S.x < h.x1) return true;
+    }
+    return false;
+  }
+
   // ---------------------------------------------------------------------------
   // Der Hinweis für Neulinge: Die ersten zwei Male jeder Art zeigt das Bild,
   // wann zu halten ist – kurz vorher, damit Zeit bleibt.
@@ -724,13 +763,9 @@
       state.hinweis = "halten";
       return;
     }
-    // Auf einem Steg, der ausfährt, wäre Spulen falsch.
-    if (haelt() && S.feder > 0) {
-      for (let i = S.ie; i < T.hind.length && T.hind[i].xa <= S.x; i += 1) {
-        const h = T.hind[i];
-        if (h.art === "steg" && S.anker[i] !== undefined && S.x < h.xr + K.FIG_B) { state.hinweis = "los"; return; }
-      }
-    }
+    // Über der Lücke ist Spulen gefährlich: Es holt den Steg zurück, auf
+    // dem die Figur gerade steht.
+    if (haelt() && S.feder > 0 && ueberLuecke(S)) state.hinweis = "los";
   }
 
   // ---------------------------------------------------------------------------
@@ -791,27 +826,39 @@
       if (h.x > bis) break;
       if (S.anker[i] === undefined) continue;
       const u = uhrBild(i);
+      // Zu hören ist, was gleich kommt oder eben war – je näher, desto lauter.
+      const nah = h.x > fx - 50 && h.x < fx + 170;
+      const laut = clamp(1 - Math.abs(h.x - fx) / 200, 0.25, 1);
       if (h.art === "gatter") {
         const hoch = kern.gatterHoehe(h, u);
         const vor = state.gatterH.get(i);
-        if (vor !== undefined && vor > 0 && hoch <= 0 && vorwaerts) {
-          ton("zeitdreher.gatter", { laut: 0.85 }, 60);
-          funkenStoss(h.x, 1, -STEG_T * 0.5, 7, 60, 1, 20);
-          funkenStoss(h.x, 1, STEG_T * 0.5, 7, 60, 1, 20);
-          state.stoss = Math.max(state.stoss || 0, Math.abs(h.x - fx) < 120 ? 0.5 : 0.2);
+        if (vor !== undefined && vorwaerts && nah) {
+          // Der Ruck kündigt an, dass es gleich fällt: ein Klacken.
+          if (vor >= K.GT_H - 0.01 && hoch < K.GT_H - 0.01) ton("zeitdreher.ruck", { laut: 0.75 * laut }, 60);
+          if (vor > 0 && hoch <= 0) {
+            ton("zeitdreher.gatter", { laut: 0.85 * laut }, 60);
+            funkenStoss(h.x, 1, -STEG_T * 0.5, 7, 60, 1, 20);
+            funkenStoss(h.x, 1, STEG_T * 0.5, 7, 60, 1, 20);
+            state.stoss = Math.max(state.stoss || 0, Math.abs(h.x - fx) < 120 ? 0.5 : 0.2);
+          }
         }
         state.gatterH.set(i, hoch);
       } else if (h.art === "pendel") {
         const z = kern.pendelZ(h, u);
         const vor = state.pendelZ.get(i);
-        if (vor !== undefined && Math.sign(vor) !== Math.sign(z) && Math.abs(h.x - fx) < 90) {
-          ton("zeitdreher.pendel", { laut: clamp(1 - Math.abs(h.x - fx) / 90, 0.2, 0.9), hoehe: 0.9 + (i % 3) * 0.06 }, 140);
+        if (vor !== undefined && Math.sign(vor) !== Math.sign(z) && Math.abs(h.x - fx) < 110) {
+          ton("zeitdreher.pendel", { laut: clamp(1 - Math.abs(h.x - fx) / 110, 0.25, 0.95), hoehe: 0.82 + (i % 3) * 0.06 }, 140);
         }
         state.pendelZ.set(i, z);
       } else if (h.art === "steg") {
-        const vor = state.stegU.get(i);
-        if (vor !== undefined && vor < h.e && u >= h.e && vorwaerts) ton("zeitdreher.steg", { laut: 0.6 }, 60);
-        state.stegU.set(i, u);
+        const f = kern.stegAus(h, u);
+        const vor = state.stegF.get(i);
+        if (vor !== undefined && vorwaerts && nah) {
+          // Drüben rastet er ein – und wenn er wieder einfährt, klackt es.
+          if (vor < 1 && f >= 1) ton("zeitdreher.steg", { laut: 0.6 * laut }, 60);
+          else if (vor >= 1 && f < 1) ton("zeitdreher.ruck", { laut: 0.6 * laut, hoehe: 0.8 }, 60);
+        }
+        state.stegF.set(i, f);
       }
     }
     // Funken an der Zeit des Werks.
@@ -1130,20 +1177,49 @@
     return c;
   }
 
-  // Die Kugel des Pendels.
+  // Die Kugel des Pendels: eine schwere Eisenkugel mit Messingband, dunklem
+  // Rand und einem Glanzlicht – hell genug vor dem dunklen Werk.
   function kugelBild() {
     if (bilder.kugel) return bilder.kugel;
     const r = PR * view.m;
-    const c = leinwand(r * 2 + 2, r * 2 + 2);
+    const rand = Math.max(1, r * 0.09);
+    const c = leinwand(r * 2 + 2 * rand + 2, r * 2 + 2 * rand + 2);
     const q = c.getContext("2d");
-    const v = q.createRadialGradient(r * 0.65, r * 0.6, r * 0.08, r + 1, r + 1, r);
-    v.addColorStop(0, "#fff3c8");
-    v.addColorStop(0.35, "#d9a548");
-    v.addColorStop(0.8, "#7a4d16");
-    v.addColorStop(1, "#3a2208");
+    const m = r + rand + 1;
+    // Der dunkle Rand: Sie hebt sich von allem dahinter ab.
+    q.fillStyle = "#0b0705";
+    q.beginPath();
+    q.arc(m, m, r + rand, 0, TAU);
+    q.fill();
+    const v = q.createRadialGradient(m - r * 0.38, m - r * 0.42, r * 0.06, m, m, r);
+    v.addColorStop(0, "#f4efe4");
+    v.addColorStop(0.22, "#a9a39a");
+    v.addColorStop(0.62, "#4d4842");
+    v.addColorStop(1, "#1a1613");
     q.fillStyle = v;
     q.beginPath();
-    q.arc(r + 1, r + 1, r, 0, TAU);
+    q.arc(m, m, r, 0, TAU);
+    q.fill();
+    // Das Messingband um den Bauch, ein wenig geneigt.
+    q.save();
+    q.beginPath();
+    q.arc(m, m, r, 0, TAU);
+    q.clip();
+    q.strokeStyle = "#c8913a";
+    q.lineWidth = r * 0.22;
+    q.beginPath();
+    q.ellipse(m, m + r * 0.08, r * 1.02, r * 0.3, -0.18, 0, Math.PI);
+    q.stroke();
+    q.strokeStyle = "rgba(255, 226, 150, 0.7)";
+    q.lineWidth = r * 0.06;
+    q.beginPath();
+    q.ellipse(m, m + r * 0.02, r * 1.02, r * 0.3, -0.18, 0.15, Math.PI - 0.15);
+    q.stroke();
+    q.restore();
+    // Das Glanzlicht.
+    q.fillStyle = "rgba(255, 255, 255, 0.85)";
+    q.beginPath();
+    q.ellipse(m - r * 0.36, m - r * 0.44, r * 0.18, r * 0.11, -0.6, 0, TAU);
     q.fill();
     bilder.kugel = c;
     return c;
@@ -1252,24 +1328,24 @@
   }
 
   // Das Pendel der Turmuhr selbst: gross, hinter dem Steg, im Takt des Ticks
-  // – beim Spulen schwingt es zurück.
+  // – beim Spulen schwingt es zurück. Gedämpft, damit es nicht mit den
+  // Pendeln am Steg verwechselt wird.
   function zeichneHauptpendel(w) {
     const u = uhrLage();
     const ph = canvas.height;
     const lang = Math.max(u.r * 1.3, ph - u.y - Math.max(40 * view.dpr, (ph - view.y0) * 0.22));
     const a = Math.sin(w * Math.PI) * 0.16;
     const ex = u.x + Math.sin(a) * lang, ey = u.y + Math.cos(a) * lang;
+    g.globalAlpha = 0.45;
     g.strokeStyle = "#2d1d0d";
     g.lineWidth = Math.max(2, u.r * 0.035);
     g.beginPath();
     g.moveTo(u.x, u.y);
     g.lineTo(ex, ey);
     g.stroke();
-    g.strokeStyle = "rgba(196, 150, 70, 0.35)";
-    g.lineWidth = Math.max(1, u.r * 0.008);
-    g.stroke();
     const bild = pendelscheibeBild(Math.max(10, u.r * 0.2));
     g.drawImage(bild, ex - bild.width / 2, ey - bild.height / 2);
+    g.globalAlpha = 1;
   }
 
   function pendelscheibeBild(r) {
@@ -1459,72 +1535,93 @@
     }
     g.stroke();
     for (const [s0, s1] of stuecke) stegStueck(s0, s1);
-    // Die Stege über den Lücken: Sie fahren aus, wenn die Figur ihre Platte
-    // tritt – drei Stücke, eins im andern.
+    // Die Lücken: ein Loch ins Dunkel. Drüben sieht man die Stirn der
+    // Planken, so dick wie der Steg, darunter nichts.
     for (const h of gaps) {
-      const u = uhrBild(h.i);
-      const spitze = S.anker[h.i] === undefined ? h.x0 : kern.stegSpitze(h, u);
-      if (spitze > h.x0 + 0.5) {
-        const lang = spitze - h.x0;
-        stegStueck(h.x0, h.x0 + lang, 1);
-        g.fillStyle = "#f0c878";
-        polygon([X(spitze - 1, -STEG_T), Y(0.4, -STEG_T), X(spitze, -STEG_T), Y(0.4, -STEG_T), X(spitze, STEG_T), Y(0.4, STEG_T), X(spitze - 1, STEG_T), Y(0.4, STEG_T)]);
-        g.fill();
-      }
-      // Die Kante drüben leuchtet, solange der Steg nicht dort ist.
-      g.fillStyle = spitze >= h.x1 - 0.5 ? "rgba(255, 210, 120, 0.25)" : "rgba(255, 120, 60, 0.6)";
-      polygon([X(h.x1, -STEG_T), Y(0, -STEG_T), X(h.x1 + 1.2, -STEG_T), Y(0, -STEG_T), X(h.x1 + 1.2, STEG_T), Y(0, STEG_T), X(h.x1, STEG_T), Y(0, STEG_T)]);
+      polygon([X(h.x0, -STEG_T), Y(0, -STEG_T), X(h.x1, -STEG_T), Y(0, -STEG_T), X(h.x1, STEG_T), Y(0, STEG_T), X(h.x0, STEG_T), Y(0, STEG_T)]);
+      g.fillStyle = "rgba(4, 2, 1, 0.82)";
+      g.fill();
+      polygon([X(h.x1, -STEG_T), Y(0, -STEG_T), X(h.x1, STEG_T), Y(0, STEG_T), X(h.x1, STEG_T), Y(-6, STEG_T), X(h.x1, -STEG_T), Y(-6, -STEG_T)]);
+      g.fillStyle = "#2e1d0c";
       g.fill();
     }
-    // Die Platten vor Gattern und Stegen, und der Draht zu ihnen.
-    for (let i = Math.max(0, S.ie - 6); i < S.T.hind.length; i += 1) {
-      const h = S.T.hind[i];
-      if (h.xa > bis) break;
-      if (h.art !== "gatter" && h.art !== "steg") continue;
-      if (h.x < von - 40) continue;
-      zeichnePlatte(h);
+    // Die Stege über den Lücken: Sie fahren im eigenen Takt aus und wieder
+    // ein. Vorn an der Spitze ein gelb-schwarzes Band, an der Kante ein
+    // Zahnrad, das ihn schiebt, und hinten eine Lampe: grün, solange er
+    // drüben liegt, gelb, solange er fährt, rot, solange er weg ist.
+    for (const h of gaps) {
+      const f = S.anker[h.i] === undefined ? 0 : kern.stegAus(h, uhrBild(h.i));
+      const spitze = h.x0 + (h.x1 - h.x0) * f;
+      if (spitze > h.x0 + 0.5) {
+        stegStueck(h.x0, spitze, 1);
+        const band = Math.min(3, spitze - h.x0);
+        polygon([X(spitze - band, -STEG_T), Y(0.3, -STEG_T), X(spitze, -STEG_T), Y(0.3, -STEG_T), X(spitze, STEG_T), Y(0.3, STEG_T), X(spitze - band, STEG_T), Y(0.3, STEG_T)]);
+        g.fillStyle = "#f2c230";
+        g.fill();
+        g.fillStyle = "#1a1208";
+        for (let k = -STEG_T; k < STEG_T; k += 5.5) {
+          polygon([X(spitze - band, k), Y(0.35, k), X(spitze - band, k + 2.2), Y(0.35, k + 2.2), X(spitze, k + 3.4), Y(0.35, k + 3.4), X(spitze, k + 1.2), Y(0.35, k + 1.2)]);
+          g.fill();
+        }
+        // Die Kante der Spitze, vorn.
+        polygon([X(spitze, -STEG_T), Y(0.3, -STEG_T), X(spitze, -STEG_T), Y(-6, -STEG_T), X(spitze - 0.8, -STEG_T), Y(-6, -STEG_T), X(spitze - 0.8, -STEG_T), Y(0.3, -STEG_T)]);
+        g.fillStyle = "#f2c230";
+        g.fill();
+      }
+      // Das Zahnrad an der Kante: Es dreht sich, während der Steg fährt.
+      const zr = radBild(4.2 * m, 10, ["#2a1a0b", "#7a5524", "#c39448"], 4);
+      const dreh = f * 5.2;
+      const c = Math.cos(dreh), sn = Math.sin(dreh);
+      g.setTransform(c, sn, -sn, c, X(h.x0 - 3, -STEG_T), Y(-3.5, -STEG_T));
+      g.drawImage(zr, -zr.width / 2, -zr.height / 2);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      // Die Kante drüben leuchtet, solange der Steg nicht dort ist.
+      g.fillStyle = f >= 1 ? "rgba(255, 210, 120, 0.25)" : "rgba(255, 120, 60, 0.6)";
+      polygon([X(h.x1, -STEG_T), Y(0, -STEG_T), X(h.x1 + 1.2, -STEG_T), Y(0, -STEG_T), X(h.x1 + 1.2, STEG_T), Y(0, STEG_T), X(h.x1, STEG_T), Y(0, STEG_T)]);
+      g.fill();
+      lampe(h.x0 - 1.5, 16, STEG_T, f >= 1 ? 0 : f > 0 ? 1 : 2);
     }
   }
 
-  function zeichnePlatte(h) {
+  // Eine Lampe an einem Pfosten: grün (0), gelb (1), rot (2) – gelb blinkt.
+  const LAMPE = ["#8dffb0", "#ffc040", "#ff5a3a"];
+  function lampe(x, y, zb, stand, blink = false, pfosten = true) {
     const m = view.m;
-    const getreten = state.S.anker[h.i] !== undefined;
-    const x = h.xa;
-    polygon([X(x - 4, -7), Y(0.2, -7), X(x + 4, -7), Y(0.2, -7), X(x + 4, 7), Y(0.2, 7), X(x - 4, 7), Y(0.2, 7)]);
-    g.fillStyle = getreten ? "#d98c3a" : "#5e4421";
-    g.fill();
-    g.strokeStyle = getreten ? "#ffd08a" : "#a67e3e";
-    g.lineWidth = Math.max(1, 0.5 * m);
-    g.stroke();
-    // Der Draht an der hinteren Kante, von der Platte zum Gatter oder Steg.
-    const ziel = h.art === "gatter" ? h.x : h.x0;
-    g.strokeStyle = getreten ? "rgba(255, 190, 110, 0.75)" : "rgba(140, 100, 50, 0.6)";
-    g.lineWidth = Math.max(1, 0.45 * m);
-    g.beginPath();
-    g.moveTo(X(x, 7), Y(0.3, 7));
-    g.lineTo(X(x, STEG_T - 1), Y(0.3, STEG_T - 1));
-    g.lineTo(X(ziel, STEG_T - 1), Y(0.3, STEG_T - 1));
-    g.stroke();
-    if (getreten) {
-      // Ein Funke läuft den Draht entlang – und zurück, wenn gespult wird.
-      const k = clamp(uhrBild(h.i) / 0.3, 0, 1);
-      if (k > 0 && k < 1) {
-        const lx = lerp(x, ziel, k);
-        const r = 3 * m;
-        g.globalCompositeOperation = "lighter";
-        g.drawImage(lichtBild(), X(lx, STEG_T - 1) - r, Y(0.3, STEG_T - 1) - r, r * 2, r * 2);
-        g.globalCompositeOperation = "source-over";
-      }
-      const seit = state.zeit - (state.platten.get(h.i) ?? -9);
-      if (seit < 0.5) {
-        const r = (6 + seit * 20) * m;
-        g.globalAlpha = 0.5 * (1 - seit / 0.5);
-        g.globalCompositeOperation = "lighter";
-        g.drawImage(lichtBild(), X(x, 0) - r, Y(0, 0) - r, r * 2, r * 2);
-        g.globalCompositeOperation = "source-over";
-        g.globalAlpha = 1;
-      }
+    if (pfosten) {
+      g.strokeStyle = "rgba(150, 108, 52, 0.85)";
+      g.lineWidth = Math.max(1, 0.8 * m);
+      g.beginPath();
+      g.moveTo(X(x, zb), Y(y - 1, zb));
+      g.lineTo(X(x, zb), Y(0, zb));
+      g.stroke();
     }
+    const an = !blink || Math.floor(state.zeit * 12) % 2 === 0;
+    g.fillStyle = an ? LAMPE[stand] : "#3a2a18";
+    g.beginPath();
+    g.arc(X(x, zb), Y(y, zb), Math.max(1.5, 1.7 * m), 0, TAU);
+    g.fill();
+    if (!an) return;
+    const r = 7 * m;
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = 0.55;
+    g.drawImage(lampenLicht(stand), X(x, zb) - r, Y(y, zb) - r, r * 2, r * 2);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = "source-over";
+  }
+
+  // Der Schein einer Lampe, je Farbe einmal gemalt.
+  function lampenLicht(stand) {
+    const key = `lampe${stand}`;
+    if (bilder[key]) return bilder[key];
+    const c = leinwand(48, 48);
+    const q = c.getContext("2d");
+    const v = q.createRadialGradient(24, 24, 0, 24, 24, 24);
+    v.addColorStop(0, LAMPE[stand]);
+    v.addColorStop(1, "rgba(0, 0, 0, 0)");
+    q.fillStyle = v;
+    q.fillRect(0, 0, 48, 48);
+    bilder[key] = c;
+    return c;
   }
 
   // ---------------------------------------------------------------------------
@@ -1536,18 +1633,41 @@
     g.setTransform(KX * m, -KY * m, 0, -m, X(x, 0), Y(0, 0));
   }
 
+  // Das Pendel hängt an einem schweren Träger quer über dem Steg. Hinten
+  // gestrichelt der Bogen, den die Kugel schlägt – so sieht man auf einen
+  // Blick, wie weit sie ausholt.
+  const PD_BOGEN = Math.asin(Math.min(1, PA / PL));
   function zeichnePendelBalken(h) {
     const m = view.m;
-    // Der Balken, an dem es hängt, quer über dem Steg.
     querEbene(h.x);
-    g.fillStyle = "#3b2610";
-    g.fillRect(-PA - 10, PIV + 2, 2 * PA + 20, 5);
-    g.fillStyle = "#a47a38";
-    g.fillRect(-PA - 10, PIV + 6, 2 * PA + 20, 1);
+    g.fillStyle = "#24170b";
+    g.fillRect(-PA - 16, PIV + 1, 2 * PA + 32, 7);
+    g.fillStyle = "#b48a44";
+    g.fillRect(-PA - 16, PIV + 7.2, 2 * PA + 32, 0.9);
+    g.fillStyle = "#8a6a36";
+    for (let zb = -PA - 12; zb <= PA + 12; zb += 12) {
+      g.beginPath();
+      g.arc(zb, PIV + 4.5, 0.9, 0, TAU);
+      g.fill();
+    }
+    if (!ruhig()) {
+      g.strokeStyle = "rgba(255, 196, 120, 0.16)";
+      g.lineWidth = 1.2;
+      g.setLineDash([3, 4]);
+      g.beginPath();
+      g.arc(0, PIV, PL, -Math.PI / 2 - PD_BOGEN, -Math.PI / 2 + PD_BOGEN);
+      g.stroke();
+      g.setLineDash([]);
+    }
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.fillStyle = "#c69a48";
+    // Das Lager.
+    g.fillStyle = "#1a1008";
     g.beginPath();
-    g.arc(X(h.x, 0), Y(PIV, 0), Math.max(1.5, 2.2 * m), 0, TAU);
+    g.arc(X(h.x, 0), Y(PIV, 0), Math.max(2, 3.4 * m), 0, TAU);
+    g.fill();
+    g.fillStyle = "#d6a650";
+    g.beginPath();
+    g.arc(X(h.x, 0), Y(PIV, 0), Math.max(1.2, 1.8 * m), 0, TAU);
     g.fill();
   }
 
@@ -1562,34 +1682,68 @@
     const m = view.m;
     const u = uhrBild(h.i);
     const p = pendelLage(h, u);
-    // Ein Schweif in Richtung, aus der sie kommt – beim Spulen von der andern.
-    const richtung = state.S.spult && !state.endet ? -1 : 1;
     const bild = kugelBild();
+    // Der Schleier: wo sie eben war – beim Spulen kommt sie von der andern
+    // Seite. Je schneller, desto länger.
     if (!ruhig()) {
-      for (let k = 2; k >= 1; k -= 1) {
-        const q = pendelLage(h, u - richtung * 0.035 * k);
-        g.globalAlpha = 0.18 / k;
-        g.drawImage(bild, X(h.x, q.zb) - bild.width / 2, Y(q.y, q.zb) - bild.height / 2);
+      const richtung = state.S.spult && !state.endet ? -1 : 1;
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      g.beginPath();
+      for (let k = 0; k <= 6; k += 1) {
+        const q = k ? pendelLage(h, u - richtung * 0.016 * k) : p;
+        if (k) g.lineTo(X(h.x, q.zb), Y(q.y, q.zb)); else g.moveTo(X(h.x, q.zb), Y(q.y, q.zb));
       }
-      g.globalAlpha = 1;
+      g.strokeStyle = "rgba(190, 180, 165, 0.2)";
+      g.lineWidth = 1.8 * PR * m;
+      g.stroke();
+      g.strokeStyle = "rgba(255, 236, 200, 0.14)";
+      g.lineWidth = 0.9 * PR * m;
+      g.stroke();
     }
-    // Die Stange.
-    g.strokeStyle = "#8c6a34";
-    g.lineWidth = Math.max(1, 1.1 * m);
+    // Die Stange: dunkel umrandet, mit Glanz.
+    g.lineCap = "round";
+    const sx = X(h.x, p.zb), sy = Y(p.y, p.zb);
     g.beginPath();
     g.moveTo(X(h.x, 0), Y(PIV, 0));
-    g.lineTo(X(h.x, p.zb), Y(p.y, p.zb));
+    g.lineTo(sx, sy);
+    g.strokeStyle = "#120b06";
+    g.lineWidth = Math.max(2, 3 * m);
     g.stroke();
-    g.drawImage(bild, X(h.x, p.zb) - bild.width / 2, Y(p.y, p.zb) - bild.height / 2);
+    g.strokeStyle = "#9a7542";
+    g.lineWidth = Math.max(1, 1.7 * m);
+    g.stroke();
+    g.strokeStyle = "rgba(255, 222, 150, 0.55)";
+    g.lineWidth = Math.max(1, 0.5 * m);
+    g.stroke();
+    g.lineCap = "butt";
+    g.drawImage(bild, sx - bild.width / 2, sy - bild.height / 2);
   }
 
+  // Auf dem Steg: der Streifen, durch den die Kugel schlägt. Er glüht auf,
+  // je näher sie der Mitte kommt, und unter ihr liegt ihr Schatten.
   function zeichnePendelSchatten(h) {
     const p = pendelLage(h, uhrBild(h.i));
-    if (Math.abs(p.zb) > STEG_T + PR) return;
     const m = view.m;
-    g.fillStyle = `rgba(0, 0, 0, ${0.35 * (1 - Math.abs(p.zb) / (STEG_T + PR))})`;
+    const gefahr = clamp(1 - (Math.abs(p.z) - K.PD_ZN) / 0.6, 0, 1);
+    const a = h.x - K.PD_HALB, b = h.x + K.PD_HALB;
+    polygon([X(a, -STEG_T), Y(0.25, -STEG_T), X(b, -STEG_T), Y(0.25, -STEG_T), X(b, STEG_T), Y(0.25, STEG_T), X(a, STEG_T), Y(0.25, STEG_T)]);
+    g.fillStyle = `rgba(255, 70, 36, ${(0.1 + 0.38 * gefahr * gefahr).toFixed(3)})`;
+    g.fill();
+    g.strokeStyle = "rgba(255, 140, 70, 0.45)";
+    g.lineWidth = Math.max(1, 0.45 * m);
     g.beginPath();
-    g.ellipse(X(h.x, p.zb), Y(0.2, p.zb), PR * m, PR * m * 0.32, 0, 0, TAU);
+    g.moveTo(X(a, -STEG_T), Y(0.25, -STEG_T));
+    g.lineTo(X(a, STEG_T), Y(0.25, STEG_T));
+    g.moveTo(X(b, -STEG_T), Y(0.25, -STEG_T));
+    g.lineTo(X(b, STEG_T), Y(0.25, STEG_T));
+    g.stroke();
+    const weit = STEG_T + PR * 1.6;
+    if (Math.abs(p.zb) > weit) return;
+    const k = (1 - Math.abs(p.zb) / weit) * clamp(1 - (p.y - PR) / 30, 0.3, 1);
+    g.fillStyle = `rgba(0, 0, 0, ${(0.5 * k).toFixed(3)})`;
+    g.beginPath();
+    g.ellipse(X(h.x, clamp(p.zb, -STEG_T, STEG_T)), Y(0.3, clamp(p.zb, -STEG_T, STEG_T)), PR * m * 1.1, PR * m * 0.34, 0, 0, TAU);
     g.fill();
   }
 
@@ -1599,7 +1753,8 @@
     const u = uhrBild(h.i);
     const lage = kern.radLage(h, u);
     const offen = kern.radOffen(h, u);
-    const a = -Math.PI / 2 + lage * TAU;
+    // Zwei Räder hintereinander drehen gegeneinander (dir).
+    const a = -Math.PI / 2 + (h.dir || 1) * lage * TAU;
     const halb = h.auf * TAU + RT_ZUGABE;
     querEbene(h.x);
     // Der Rahmen: ein Bogen, der das Rad hält.
@@ -1650,53 +1805,121 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
   }
 
-  // Das Gatter: ein Fallgitter quer über dem Steg.
+  // Das Gatter: ein schweres Fallgitter quer über dem Steg, mit Zähnen
+  // unten, an zwei Ketten von einer Winde im Kasten. Es geht im eigenen Takt
+  // auf und zu; bevor es fällt, ruckt es (und zittert) – und die Lampe auf
+  // dem Kasten blinkt gelb.
   function zeichneGatter(h) {
     const u = uhrBild(h.i);
-    const unten = state.S.anker[h.i] === undefined ? K.GT_H : kern.gatterHoehe(h, u);
-    const T = STEG_T + 1.5;
-    const oben = K.GT_H + 16;
+    const unten = kern.gatterHoehe(h, u);
+    const s = kern.imTakt(h, u);
+    const gt = kern.gatterTakt(h);
+    const ruckt = s >= gt.ruck && s < gt.fall + K.GT_FALL && unten > 0;
+    const T = STEG_T + 2;
+    const oben = K.GT_H + 14;
+    const B = K.GT_HALB - 0.4;
+    // Der Pfosten hinten, als Kasten aus Eisen.
+    kiste(h.x - B, h.x + B, -6, oben, T, T + 3.5, GATTER_TOENE);
     querEbene(h.x);
-    // Die Pfosten und der Kasten oben.
-    g.fillStyle = "#2b2b30";
-    g.fillRect(-T - 3, -6, 3, oben + 8);
-    g.fillRect(T, -6, 3, oben + 8);
-    g.fillStyle = "#3a3a42";
-    g.fillRect(-T - 4, oben - 2, 2 * T + 8, 9);
-    g.fillStyle = "#8d8d9c";
-    g.fillRect(-T - 4, oben + 6, 2 * T + 8, 1);
-    // Das Gitter, so weit es aus dem Kasten hängt.
+    // Der Schlitz im Boden.
+    g.fillStyle = "#0a0604";
+    g.fillRect(-T, -0.5, 2 * T, 1);
+    // Das Gitter, so weit es aus dem Kasten hängt – beim Ruck zittert es.
+    const zit = ruckt && !ruhig() ? Math.sin(state.zeit * 90) * 0.45 : 0;
     const bisOben = oben - 2;
     if (unten < bisOben) {
       g.save();
       g.beginPath();
-      g.rect(-T, unten - 4, 2 * T, bisOben - unten + 4);
+      g.rect(-T, unten - 6, 2 * T, bisOben - unten + 6);
       g.clip();
-      g.strokeStyle = "#7c7c8c";
-      g.lineWidth = 1.6;
+      g.translate(zit, 0);
+      // Die Stäbe.
+      g.lineCap = "butt";
+      g.strokeStyle = "#55555f";
+      g.lineWidth = 2;
       g.beginPath();
-      for (let zb = -T + 2; zb <= T - 1; zb += 4) {
+      for (let zb = -T + 1.6; zb <= T - 1; zb += 3.6) {
         g.moveTo(zb, unten);
-        g.lineTo(zb, unten + K.GT_H + 10);
-      }
-      for (let y = unten + 6; y < unten + K.GT_H + 10; y += 10) {
-        g.moveTo(-T, y);
-        g.lineTo(T, y);
+        g.lineTo(zb, unten + K.GT_H + 16);
       }
       g.stroke();
-      // Spitzen unten.
-      g.fillStyle = "#c4c4d2";
-      for (let zb = -T + 2; zb <= T - 1; zb += 4) {
+      g.strokeStyle = "rgba(200, 200, 215, 0.55)";
+      g.lineWidth = 0.5;
+      g.beginPath();
+      for (let zb = -T + 1.6; zb <= T - 1; zb += 3.6) {
+        g.moveTo(zb - 0.5, unten + 1);
+        g.lineTo(zb - 0.5, unten + K.GT_H + 16);
+      }
+      g.stroke();
+      // Die Querbänder mit Nieten.
+      g.fillStyle = "#3c3c46";
+      for (let y = unten + 3; y < unten + K.GT_H + 16; y += 11) g.fillRect(-T, y, 2 * T, 2.4);
+      // Die Zähne unten.
+      g.fillStyle = "#dadae6";
+      g.strokeStyle = "#202026";
+      g.lineWidth = 0.4;
+      for (let zb = -T + 1.6; zb <= T - 1; zb += 3.6) {
         g.beginPath();
-        g.moveTo(zb - 1.2, unten + 1.5);
-        g.lineTo(zb, unten - 2.5);
-        g.lineTo(zb + 1.2, unten + 1.5);
+        g.moveTo(zb - 1.4, unten + 2);
+        g.lineTo(zb, unten - 4.5);
+        g.lineTo(zb + 1.4, unten + 2);
         g.closePath();
         g.fill();
+        g.stroke();
       }
       g.restore();
     }
+    // Die Ketten: von der Winde zum untersten Querband.
+    g.strokeStyle = "#a0a0ae";
+    g.lineWidth = 0.9;
+    g.setLineDash([1.6, 1.1]);
+    g.beginPath();
+    for (const seite of [-1, 1]) {
+      g.moveTo(seite * 3 + zit, oben - 2);
+      g.lineTo(seite * (T - 1.5) + zit, Math.min(oben - 2, unten + 4));
+    }
+    g.stroke();
+    g.setLineDash([]);
     g.setTransform(1, 0, 0, 1, 0, 0);
+    // Der Pfosten vorn und der Kasten oben, quer über den Steg.
+    kiste(h.x - B, h.x + B, -6, oben, -T - 3.5, -T, GATTER_TOENE);
+    kiste(h.x - B - 0.8, h.x + B + 0.8, oben - 2, oben + 10, -T - 5, T + 5, GATTER_TOENE);
+    // Die Winde vorn am Kasten dreht sich mit.
+    const m = view.m;
+    const dreh = (K.GT_H - unten) * 0.35;
+    const wx = X(h.x, -T - 5), wy = Y(oben + 4, -T - 5);
+    g.fillStyle = "#6a6a78";
+    g.beginPath();
+    g.arc(wx, wy, 2.6 * m, 0, TAU);
+    g.fill();
+    g.strokeStyle = "#1b1b20";
+    g.lineWidth = Math.max(1, 0.6 * m);
+    g.beginPath();
+    for (let i = 0; i < 3; i += 1) {
+      const w = dreh + (i * Math.PI) / 3;
+      g.moveTo(wx - Math.cos(w) * 2.4 * m, wy - Math.sin(w) * 2.4 * m);
+      g.lineTo(wx + Math.cos(w) * 2.4 * m, wy + Math.sin(w) * 2.4 * m);
+    }
+    g.stroke();
+    // Die Lampe auf dem Kasten: grün offen, gelb blinkend beim Ruck, rot zu.
+    const stand = unten <= 0.01 ? 2 : ruckt ? 1 : unten >= K.FIG_H ? 0 : 1;
+    lampe(h.x, oben + 12.5, 0, stand, ruckt, false);
+  }
+
+  // Ein Kasten in der Welt: x0…x1, y0…y1, zb0…zb1. Zu sehen sind vorn, oben
+  // und die rechte Seite – in drei Tönen (Seite, oben, vorn) und einer Kante.
+  const GATTER_TOENE = ["#18181d", "#4a4a56", "#2c2c34", "#8a8a9a"];
+  function kiste(x0, x1, y0, y1, z0, z1, toene) {
+    polygon([X(x1, z0), Y(y0, z0), X(x1, z1), Y(y0, z1), X(x1, z1), Y(y1, z1), X(x1, z0), Y(y1, z0)]);
+    g.fillStyle = toene[0];
+    g.fill();
+    polygon([X(x0, z0), Y(y1, z0), X(x1, z0), Y(y1, z0), X(x1, z1), Y(y1, z1), X(x0, z1), Y(y1, z1)]);
+    g.fillStyle = toene[1];
+    g.fill();
+    g.fillStyle = toene[2];
+    g.fillRect(X(x0, z0), Y(y1, z0), X(x1, z0) - X(x0, z0), Y(y0, z0) - Y(y1, z0));
+    g.fillStyle = toene[3];
+    g.fillRect(X(x0, z0), Y(y1, z0), Math.max(1, 0.6 * view.m), Y(y0, z0) - Y(y1, z0));
   }
 
   // ---------------------------------------------------------------------------
@@ -2044,7 +2267,8 @@
   // Ein aufgezeichneter Lauf auf seiner eigenen Strecke: Der Zufall hält die
   // Saat, startRun baut damit dieselbe Strecke. Wo die Figur ist, folgt aus
   // der Zeit; das Werk aus der aufgezeichneten Zeit des Werks (b) – die Uhr
-  // jedes Hindernisses beginnt dort, wo die Figur damals seine Platte trat.
+  // jedes Hindernisses beginnt dort, wo es damals vor der Figur auftauchte
+  // (SICHT voraus).
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
     startRun();
@@ -2071,7 +2295,7 @@
     S.spult = Boolean(c & 1);
     S.an = Boolean(c & 2);
     S.ereignis.length = 0;
-    // Wann die Figur eine Platte trat, liegt zwischen den beiden Bildern.
+    // Wann ein Hindernis auftauchte, liegt zwischen den beiden Bildern.
     kern.voran(S, (h) => (xNeu > xVor ? wVor + (wNeu - wVor) * clamp((h.xa - xVor) / (xNeu - xVor), 0, 1) : wNeu));
     for (const e of S.ereignis) ereignis(e);
     const d = Math.max(0, S.t - tVor);
@@ -2156,14 +2380,13 @@
     state.stoss = 0;
     state.hinweis = null;
     state.hinweisFuer = null;
-    state.gezeigt = { pendel: 0, gatter: 0, rad: 0 };
+    state.gezeigt = { pendel: 0, gatter: 0, rad: 0, steg: 0 };
     state.neuling = !(Number(store.read()?.runs) >= 3);
     state.funken = [];
     state.teile = [];
-    state.platten = new Map();
     state.gatterH = new Map();
     state.pendelZ = new Map();
-    state.stegU = new Map();
+    state.stegF = new Map();
     state.tick = null;
     state.leerBild = -9;
     hinweisNr = 0;
@@ -2248,10 +2471,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: false },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "clockRewind", fassung: "t1", zufall, einheit: "Meter", nochmal: zuschauenStarten,
+    host, spiel: "clockRewind", fassung: "t2", zufall, einheit: "Meter", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "clockRewind", host, art: "tempo", fassung: "t1", alle: true, zufall, uhr: () => state.uhr * 1000 }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "clockRewind", host, art: "tempo", fassung: "t2", alle: true, zufall, uhr: () => state.uhr * 1000 }) || null;
   }
 
   startRun();
