@@ -124,6 +124,7 @@
     { id: "snowBall", seite: "schneeball", page: "schneeball" },
     { id: "hedgeRun", seite: "heckenlaeufer", page: "heckenlaeufer" },
     { id: "flipperTower", seite: "flipperturm", page: "flipperturm" },
+    { id: "signalBox", seite: "stellwerk", page: "stellwerk" },
     { id: "spinWorld", seite: "drehwelt", page: "drehwelt" },
   ];
 
@@ -150,7 +151,7 @@
     beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
     liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30", snowBall: "2026-11-30",
-    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", spinWorld: "2026-12-10",
+    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -233,6 +234,8 @@
     hedgeRun: 1,
     // Flipperturm: links und rechts die Flipper, Halten fängt – durch die Klappe in die nächste Etage, der Boden rückt nach.
     flipperTower: 1,
+    // Stellwerk: ein Tipp stellt die Weiche – jeder Zug in den Bahnhof seiner Farbe, umstellen in der Lücke.
+    signalBox: 1,
     // Drehwelt: links und rechts drehen die Kammer, die Murmel fällt immer nach unten – Stacheln, und der Sand rieselt.
     spinWorld: 1,
   };
@@ -386,6 +389,8 @@
     freeHand: { fassung: "z1" },
     mindsEye: { fassung: "z3" },
     iceStock: { fassung: "z3" },
+    // Die Züge sind die Tipps auf die Weichen, a der Schritt (120 je Sekunde) – stellwerk.js, meldeZug.
+    signalBox: { fassung: "z1" },
   };
 
   // Wie sich der Lauf eines Spiels anschauen lässt – oder null.
@@ -420,6 +425,7 @@
     freeHand: { zug: true },
     mindsEye: { zug: true },
     iceStock: { zug: true },
+    signalBox: { zug: true },
   };
 
   // Die Farbe des Bereichs, dieselbe wie in der App: Gedächtnis violett,
