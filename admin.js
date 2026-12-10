@@ -1070,12 +1070,19 @@
   // ---------------------------------------------------------------------------
   // Die Tiers
   // ---------------------------------------------------------------------------
-  // Fünf Gruppen, in die der Admin die Spiele einteilt – im Bereich
-  // «Spiele» mit T1 bis T5 neben jedem Spiel. Gespeichert in
-  // config/miniGames (cloud.js, setzeTiers); beim Anlegen eines Turniers
-  // stehen die Spiele danach gruppiert, mit einem Knopf je Tier. Nie
-  // eingeteilt: die Vorgabe (mini-games.js, TIERS_VORGABE).
-  const TIER_LISTE = () => mini()?.TIERS || [1, 2, 3, 4, 5];
+  // Fünf Gruppen, in die der Admin die Spiele einteilt, und dahinter zwei
+  // Fächer: EDIT (noch nicht fertig) und DEL (wird vielleicht gelöscht) – im
+  // Bereich «Spiele» mit T1 bis T5, EDIT und DEL neben jedem Spiel.
+  // Gespeichert in config/miniGames (cloud.js, setzeTiers; EDIT als 6, DEL
+  // als 7); beim Anlegen eines Turniers stehen die Spiele danach gruppiert,
+  // mit einem Knopf je Tier. Nie eingeteilt: die Vorgabe (mini-games.js,
+  // TIERS_VORGABE).
+  const TIER_LISTE = () => mini()?.TIERS || [1, 2, 3, 4, 5, 6, 7];
+  // Was sich der Wochencup selbst vorschlagen darf: alles ausser EDIT und DEL.
+  const TIERS_FERTIG = () => mini()?.TIERS_FERTIG || [1, 2, 3, 4, 5];
+  // Wie ein Tier heisst: «Tier 3» und «T3», aber «EDIT» und «DEL».
+  const tierName = (n) => mini()?.tierName?.(n) || `Tier ${n}`;
+  const tierKurz = (n) => mini()?.tierKurz?.(n) || `T${n}`;
 
   // Für jedes Spiel sein Tier – aus dem Gespeicherten, sonst aus der Vorgabe.
   function vollstaendig(gespeichert) {
@@ -1093,7 +1100,7 @@
 
   function tierTitel(n, anzahl) {
     const kopf = el("h3", "adm-tier-titel");
-    kopf.append(el("span", "adm-tier-marke", `Tier ${n}`), el("span", "adm-tier-zahl", `${anzahl} ${anzahl === 1 ? "Spiel" : "Spiele"}`));
+    kopf.append(el("span", "adm-tier-marke", tierName(n)), el("span", "adm-tier-zahl", `${anzahl} ${anzahl === 1 ? "Spiel" : "Spiele"}`));
     return kopf;
   }
 
@@ -1103,7 +1110,7 @@
     wahl.setAttribute("aria-label", `Tier von ${titel(spiel)}`);
     wahl.title = "In welches Tier dieses Spiel gehört";
     TIER_LISTE().forEach((n) => {
-      const option = el("option", "", `T${n}`);
+      const option = el("option", "", tierKurz(n));
       option.value = String(n);
       wahl.append(option);
     });
@@ -1351,7 +1358,7 @@
     tiers.setAttribute("role", "group");
     tiers.setAttribute("aria-label", "Nach Tier filtern");
     const tierKnoepfe = [0, ...TIER_LISTE()].map((n) => {
-      const b = knopf(n ? `Tier ${n}` : "Alle Tiers", "adm-chip", () => {
+      const b = knopf(n ? tierName(n) : "Alle Tiers", "adm-chip", () => {
         ansicht.filter.tier = n;
         stand.melde();
       });
@@ -2185,7 +2192,7 @@
       if (box.checked !== soll) box.click();
     });
     // Ein Tier dazu – oder, wenn es schon ganz gewählt ist, wieder weg.
-    const tierKnopf = (n) => knopf(`Tier ${n}`, "adm-knopf-klein", () => {
+    const tierKnopf = (n) => knopf(tierName(n), "adm-knopf-klein", () => {
       const ids = gruppen.get(n) || [];
       const ganz = ids.length > 0 && ids.every((id) => gewaehlt.has(id));
       setze(ganz ? [...gewaehlt].filter((id) => !ids.includes(id)) : [...new Set([...gewaehlt, ...ids])]);
@@ -3011,19 +3018,23 @@
    * mini-games.js), dann zuerst die Favoriten (Tier 1) – und jeder Bereich
    * (Geschwindigkeit, Konzentration, …) zuerst einmal, bevor einer doppelt
    * kommt. Innerhalb davon der Zufall: «Neu würfeln» gibt einen anderen.
+   * Was in EDIT oder DEL steht, schlägt er nie vor – auch nicht als neues
+   * Spiel; von Hand («Spiele ändern») lässt es sich trotzdem wählen.
    */
   function wochenVorschlag(anzahl, { offen, einteilung, gesperrt = new Set() }) {
     const seit = mini()?.SEIT || {};
     const neu = (s) => Boolean(seit[s]) && Date.now() - new Date(`${seit[s]}T00:00:00`).getTime() < WOCHE_NEU_TAGE * TAG;
     const bereich = (s) => hs()?.spiel?.(s)?.bereich || "";
     const mische = (liste) => liste.map((s) => [Math.random(), s]).sort((a, b) => a[0] - b[0]).map(([, s]) => s);
-    let frei = offen.filter((s) => !gesperrt.has(s));
+    const fertig = new Set(TIERS_FERTIG());
+    const moeglich = offen.filter((s) => fertig.has(einteilung[s] || 3));
+    let frei = moeglich.filter((s) => !gesperrt.has(s));
     // Zu wenige Spiele übrig: dann dürfen auch die von neulich wieder.
-    if (frei.length < anzahl) frei = [...offen];
+    if (frei.length < anzahl) frei = [...moeglich];
     const wahl = [];
     const nimm = (s) => { if (s && !wahl.includes(s) && wahl.length < anzahl) wahl.push(s); };
     nimm(mische(frei.filter(neu))[0]);
-    for (const tier of TIER_LISTE()) {
+    for (const tier of TIERS_FERTIG()) {
       let pool = mische(frei.filter((s) => (einteilung[s] || 3) === tier && !wahl.includes(s)));
       while (pool.length && wahl.length < anzahl) {
         const fehlt = pool.find((s) => !wahl.some((w) => bereich(w) === bereich(s))) || pool[0];
@@ -4207,21 +4218,19 @@
 
   function baueAktivitaet(stand, neuLaden, { nutzer = null, ganz = false } = {}) {
     aktivAus();
-    const box = el("section", "adm-aktiv");
-    box.setAttribute("aria-labelledby", "adm-aktiv-titel");
-    const kopf = el("header", "adm-aktiv-kopf");
-    const links = el("div", "adm-aktiv-titelbox");
-    const ueberschrift = el("h2", "adm-aktiv-titel", "Aktivität");
-    ueberschrift.id = "adm-aktiv-titel";
-    const lage = el("p", "adm-aktiv-lage");
-    links.append(ueberschrift, lage);
+    // Ein Bereich zum Aufklappen wie Wochencup, Turniere, Spiele und Spieler
+    // (klappBlock), zuerst zugeklappt. Im Kopf steht an der Stelle der Zahl,
+    // wer gerade spielt oder wer zuletzt – auch zugeklappt. (Bis zum
+    // 10. Dezember 2026 stand die Aktivität immer offen da.)
+    const bereich = klappBlock("aktivitaet", "Aktivität", "adm-aktiv");
+    const { block: box, zahl: lage } = bereich;
+    lage.classList.add("adm-aktiv-lage");
     const leute = new Set(stand.alle.map((e) => schluesselVon(e.name))).size;
     const gesamt = el("p", "adm-aktiv-gesamt",
       `Insgesamt ${zahlWort(leute, "Spieler", "Spieler")} · ${zahlWort(stand.alle.length, "Eintrag", "Einträge")} · ${zahlWort(rundenVon(stand.alle), "Runde", "Runden")}`);
-    kopf.append(links, gesamt);
     const inhalt = el("div", "adm-aktiv-inhalt");
     inhalt.append(el("p", "adm-hinweis", "Die Runden der letzten Tage werden geladen..."));
-    box.append(kopf, inhalt);
+    bereich.inhalt.append(gesamt, inhalt);
 
     let gelesen = null;
     let fehler = "";
@@ -4261,16 +4270,17 @@
     }
 
     // Neu zeichnen, ohne jemandem den Fokus unter den Fingern wegzunehmen:
-    // Steht er gerade in der Aktivität, wartet es, bis er sie verlässt.
+    // Steht er gerade in der Aktivität, wartet es, bis er sie verlässt. Der
+    // Knopf im Kopf zählt nicht – ihn zeichnet niemand neu.
     let wartet = false;
     function zeichneBald() {
-      if (box.contains(document.activeElement) && document.activeElement !== document.body) {
+      if (inhalt.contains(document.activeElement) && document.activeElement !== document.body) {
         if (wartet) return;
         wartet = true;
-        box.addEventListener("focusout", function weiter() {
+        inhalt.addEventListener("focusout", function weiter() {
           window.setTimeout(() => {
-            if (box.contains(document.activeElement)) return;
-            box.removeEventListener("focusout", weiter);
+            if (inhalt.contains(document.activeElement)) return;
+            inhalt.removeEventListener("focusout", weiter);
             wartet = false;
             zeichne();
           }, 0);
@@ -4912,7 +4922,7 @@
     return name;
   }
 
-  const tierMarke = (tier) => (tier ? el("span", "adm-tier-marke", `T${tier}`) : "–");
+  const tierMarke = (tier) => (tier ? el("span", "adm-tier-marke", tierKurz(tier)) : "–");
 
   function platzMarke(platz, von) {
     const wrap = el("span", "adm-platz-wrap");

@@ -619,11 +619,12 @@
 
   /*
    * Die Tiers: wie der Admin die Spiele einteilt (admin.js) – je Spiel 1
-   * bis 5, im selben Dokument wie die offenen Spiele. null heisst: nie
-   * eingeteilt, es gilt die Vorgabe (mini-games.js, TIERS_VORGABE).
+   * bis 5, dazu 6 für EDIT und 7 für DEL, im selben Dokument wie die offenen
+   * Spiele. null heisst: nie eingeteilt, es gilt die Vorgabe (mini-games.js,
+   * TIERS_VORGABE).
    */
   // Die Tiers, die es gibt – wie in mini-games.js (TIERS) und den Regeln.
-  const TIER_ZAHLEN = [1, 2, 3, 4, 5];
+  const TIER_ZAHLEN = [1, 2, 3, 4, 5, 6, 7];
   async function tiers() {
     const stand = await konfig();
     if (!stand) return null;

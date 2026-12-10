@@ -18191,14 +18191,19 @@ try {
     });
     await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
     // Zuerst ist alles zugeklappt: nur die Köpfe der Bereiche mit ihren
-    // Zahlen. Oben steht die Aktivität – die Kacheln von früher sind weg.
+    // Zahlen – auch die Aktivität oben. Die Kacheln von früher sind weg.
     await seite.waitForSelector(".adm-seite > .adm-klapp", { timeout: 8000 });
     const zu = await seite.evaluate(() => [...document.querySelectorAll(".adm-seite > .adm-klapp")].map((b) => ({
       titel: b.querySelector(".adm-klapp-name")?.textContent || "",
       offen: b.classList.contains("ist-offen") || !b.querySelector(".adm-klapp-inhalt").hidden,
     })));
-    pruefe(zu.length === 4 && zu.every((b) => !b.offen) && JSON.stringify(zu.map((b) => b.titel)) === JSON.stringify(["Wochencup", "Turniere", "Spiele", "Spieler"]),
-      `Der Adminbereich steht nicht zugeklappt da, oder nicht mit den Bereichen Wochencup, Turniere, Spiele, Spieler: ${JSON.stringify(zu)}`);
+    pruefe(zu.length === 5 && zu.every((b) => !b.offen) && JSON.stringify(zu.map((b) => b.titel)) === JSON.stringify(["Aktivität", "Wochencup", "Turniere", "Spiele", "Spieler"]),
+      `Der Adminbereich steht nicht zugeklappt da, oder nicht mit den Bereichen Aktivität, Wochencup, Turniere, Spiele, Spieler: ${JSON.stringify(zu)}`);
+    // Zugeklappt sagt der Kopf der Aktivität schon, wer zuletzt gespielt hat.
+    await seite.waitForFunction(() => /niemand gespielt/.test(document.querySelector("#adm-aktivitaet .adm-aktiv-lage")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
+    pruefe(/In den letzten 14 Tagen hat niemand gespielt/.test(await seite.locator("#adm-aktivitaet > .adm-block-kopf .adm-aktiv-lage").innerText().catch(() => "")),
+      "Im Kopf der zugeklappten Aktivität steht nicht, wer zuletzt gespielt hat.");
+    await bereichAuf(seite, "aktivitaet");
     await seite.waitForSelector(".adm-aktiv .adm-aktiv-oben", { timeout: 8000 });
     pruefe(await seite.locator(".adm-kachel").count() === 0
       && await seite.evaluate(() => document.querySelector(".adm-seite > .adm-aktiv")?.nextElementSibling?.id === "adm-wochencup"),
@@ -18300,10 +18305,10 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 60 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 60 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
-      && await seite.locator(".adm-tiers .adm-tier-leer").count() === 2
-      && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["T1", "T2", "T3", "T4", "T5"]),
+      && await seite.locator(".adm-tiers .adm-tier-leer").count() === 4
+      && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
       `Die Spiele stehen nicht nach Tier eingeteilt: ${JSON.stringify(await tierZahlen())}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
@@ -19409,6 +19414,7 @@ try {
       return route.fulfill({ status: dbAntwort.status, contentType: "application/json; charset=utf-8", body: JSON.stringify(dbAntwort.daten) });
     });
     await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
+    await bereichAuf(seite, "aktivitaet");
     await seite.waitForSelector(".adm-aktiv .adm-spieler", { timeout: 8000 });
     await seite.waitForSelector(".adm-aktiv-db .adm-db-reihe", { timeout: 4000 }).catch(() => {});
     const text = (wo) => seite.locator(wo).first().innerText().then((t) => t.replace(/\s+/g, " ").trim()).catch(() => "");

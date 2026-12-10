@@ -5670,7 +5670,8 @@ Turniere») zeigen nie eine Woche: Sie hat ihren eigenen Platz.
   drei, legt der Adminbereich sie beim Öffnen an, mit einem Vorschlag
   (`wochenVorschlag`): keines der Spiele aus den vier Wochen davor und
   danach, ein neues Spiel (SEIT in mini-games.js, zwei Wochen), dann die
-  Favoriten aus Tier 1 – und jeder Bereich zuerst einmal. So gibt es keine
+  Favoriten aus Tier 1 – und jeder Bereich zuerst einmal. Spiele in EDIT
+  oder DEL kommen dabei nie vor, auch nicht als neues Spiel. So gibt es keine
   Woche ohne Wochencup, solange hier alle paar Wochen jemand vorbeischaut.
 - **Gesperrt ab der ersten Runde**: Hat jemand in einer Woche gespielt,
   bleiben ihre Spiele, wie sie sind – sonst hingen Einträge an Spielen, die
@@ -7245,10 +7246,12 @@ Dafür gibt es die Anmeldung überhaupt. Eine Liste, in die jeder ohne Konto
 schreiben darf, ist irgendwann eine Liste mit einem Namen darin, den man dort
 nicht haben will.
 
-**Aufbau.** Oben die Aktivität: wer zuletzt gespielt hat, welche Runden und
-wie lange (siehe Die Aktivität). Darunter vier Bereiche, zuerst alle
-zugeklappt – nur Titel und Zahl; ein Tipp auf den Kopf klappt auf:
+**Aufbau.** Fünf Bereiche, zuerst alle zugeklappt – nur Titel und Zahl; ein
+Tipp auf den Kopf klappt auf:
 
+    Aktivität  wer zuletzt gespielt hat, welche Runden und wie lange (siehe
+               Die Aktivität); im Kopf statt einer Zahl, wer gerade spielt
+               oder wer zuletzt
     Wochencup  die Vorgaben, der Plan der nächsten Wochen, das Bonusspiel,
                die früheren Wochen (siehe Der Wochencup)
     Turniere   anlegen, ändern, anhalten, Multiplayer
@@ -7262,14 +7265,16 @@ zugeklappt – nur Titel und Zahl; ein Tipp auf den Kopf klappt auf:
 gespielt werden» mit den Haken und den Tiers, und «Spiele und Bestenlisten»
 mit einer Zeile je Spiel, die ihre Bestenliste aufklappte. Bis zum
 6. Dezember 2026 standen oben fünf Kacheln – Turniere, offene Spiele,
-Spieler, Einträge, Runden –, die je einen Bereich aufklappten.)
+Spieler, Einträge, Runden –, die je einen Bereich aufklappten. Bis zum
+10. Dezember 2026 stand die Aktivität immer offen da.)
 
 **Die Aktivität** (`admin.js`, `baueAktivitaet`) zeigt die letzten 14 Tage,
 gerechnet aus den einzelnen Runden (`miniRunden`):
 
     Kopf          wer gerade spielt (letzte Runde vor weniger als 10 min,
-                  mit Punkt) oder wer zuletzt; rechts, wie viele Spieler,
-                  Einträge und Runden es insgesamt gibt
+                  mit Punkt) oder wer zuletzt – auch zugeklappt; aufgeklappt
+                  zuoberst, wie viele Spieler, Einträge und Runden es
+                  insgesamt gibt
     Heute,        Spieler, Runden, Spielzeit – darunter die Köpfe derer,
     7 Tage        die gespielt haben (ein Tipp öffnet die Auswertung)
     Spielzeit     ein Balken je Tag, heute rechts; beschriftet sind heute
@@ -7560,9 +7565,15 @@ Und wurde ein Spiel so umgebaut, dass die alten Zahlen nichts mehr bedeuten,
 leert «Bestenliste leeren» im Fenster des Spiels die ganze Liste auf einmal.
 
 **Tiers.** Im Bereich «Spiele» stehen die Spiele in fünf
-Gruppen, Tier 1 bis 5, und neben jedem ein kleines T1 bis T5 zum Umteilen. Wer ein Spiel
+Gruppen, Tier 1 bis 5, und dahinter in zwei Fächern: **EDIT** (noch nicht
+fertig, muss bearbeitet werden) und **DEL** (wird vielleicht gelöscht).
+Neben jedem Spiel steht eine Wahl T1 bis T5, EDIT, DEL zum Umteilen. Wer ein Spiel
 umteilt, speichert die Einteilung sofort (`config/miniGames`, Feld `tiers`,
-`cloud.js` `setzeTiers`). Im Formular eines Turniers stehen die Spiele genauso
+`cloud.js` `setzeTiers`; EDIT als 6, DEL als 7 – die Regeln lassen 1 bis 7
+zu). EDIT und DEL sind gewöhnliche Gruppen: im Filter, im Turnierformular
+(mit Knopf), im Multiplayer und – wenn angehakt – auf der Startseite hinter
+Tier 5. Nur der Wochencup schlägt sie nie von selbst vor (`wochenVorschlag`,
+`TIERS_FERTIG`); von Hand lassen sie sich dort trotzdem wählen. Im Formular eines Turniers stehen die Spiele genauso
 gruppiert, mit einem Knopf je Tier: Er nimmt das ganze Tier dazu – oder, wenn
 es schon ganz gewählt ist, wieder weg. Solange nie eingeteilt wurde, gilt die
 Vorgabe aus `mini-games.js` (`TIERS_VORGABE`): Tier 1 Turmbau, Brückenbauer,

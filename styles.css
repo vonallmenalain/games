@@ -6318,21 +6318,12 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 /* --- Die Aktivität oben ------------------------------------------------------
    Wer zuletzt gespielt hat, was, wie lange – und was dabei an Rekorden fiel
    (admin.js, baueAktivitaet). Oben die Zahlen und die Spielzeit je Tag,
-   darunter links die Sitzungen, rechts Rekorde, Neue, Meistgespieltes. */
-.adm-aktiv {
-  background: var(--ar-flaeche);
-  border-radius: 18px;
-  border: 2px solid rgba(255, 255, 255, 0.09);
-  border-top-color: rgba(254, 121, 113, 0.55);
-  padding: 18px 20px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.adm-aktiv-kopf { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 16px; }
-.adm-aktiv-titelbox { min-width: 0; }
-.adm-aktiv-titel { margin: 0; font-size: 1.35rem; font-weight: 900; color: var(--ar-text); }
-.adm-aktiv-lage { margin: 3px 0 0; display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 700; color: var(--ar-leise); }
+   darunter links die Sitzungen, rechts Rekorde, Neue, Meistgespieltes.
+   Ein Bereich zum Aufklappen wie die übrigen (.adm-block, .adm-klapp); im
+   Kopf steht statt einer Zahl, wer gerade spielt oder wer zuletzt. Anders
+   als die Tabellen darunter scrollt sie nicht quer. */
+.adm-block.adm-aktiv { overflow: visible; }
+.adm-aktiv-lage { display: inline-flex; align-items: center; gap: 8px; }
 .adm-aktiv-lage.ist-jetzt { color: var(--ar-gruen); }
 .adm-aktiv-puls { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: var(--ar-gruen); box-shadow: 0 0 0 4px rgba(90, 216, 147, 0.2); }
 .adm-aktiv-gesamt { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--ar-leise); }
@@ -6741,7 +6732,6 @@ select.adm-feld { background-color: var(--ar-flaeche); }
   .adm-aktiv-seite { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 }
 @media (max-width: 560px) {
-  .adm-aktiv { padding: 14px 12px 14px; border-radius: 16px; }
   .adm-aktiv-oben { grid-template-columns: minmax(0, 1fr); }
   .adm-aktiv-kasten { padding: 10px 11px; }
   .adm-tag-datum { display: none; }
@@ -7096,10 +7086,11 @@ body.adm-dash-offen { overflow: hidden; }
 .adm-wahl.ist-verwaist { border-style: dashed; }
 .adm-wahl.ist-verwaist .adm-wahl-feld { padding-left: 12px; }
 
-/* Die Tiers: fünf Gruppen, je mit Titel, und neben jedem Spiel T1 bis T5. */
+/* Die Tiers: fünf Gruppen und EDIT und DEL, je mit Titel, und neben jedem
+   Spiel T1 bis T5, EDIT, DEL. */
 .adm-tiers { display: flex; flex-direction: column; gap: 4px; }
-/* Mit T1 bis T5 in der Zeile braucht ein Spiel mehr Breite, sonst steht von
-   «Brückenbauer» nur noch «Brücken…» da. */
+/* Mit T1 bis T5, EDIT und DEL in der Zeile braucht ein Spiel mehr Breite,
+   sonst steht von «Brückenbauer» nur noch «Brücken…» da. */
 .adm-tiers .adm-auswahl { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
 .adm-tier-titel {
   display: flex;

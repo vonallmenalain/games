@@ -628,13 +628,19 @@ pruefe("Turniere ohne Replays: Regel, Formular, Turnierseite und Spiel kennen oh
   && /ansehbar: !t\.ohneReplay/.test(lies("turnier.js")) && /if \(ansehbar && !ansehen\.has\(spiel\)\)/.test(miniJs)
   && /t\.ohneReplay \|\|/.test(lies("geist.js")));
 // Die Tiers: eine Vorgabe in mini-games.js, gespeichert in config/miniGames
-// (die Regeln lassen je Spiel 1, 2 oder 3 zu), eingeteilt und gruppiert im
-// Adminbereich.
+// (die Regeln lassen je Spiel 1 bis 5 zu, dazu 6 für EDIT und 7 für DEL),
+// eingeteilt und gruppiert im Adminbereich. EDIT und DEL schlägt der
+// Wochencup nie von selbst vor.
 pruefe("Tiers: Vorgabe, Speicher, Regel und Adminbereich passen zusammen",
   /const TIERS_VORGABE = \{/.test(miniJs) && /async function setzeTiers\(/.test(lies("cloud.js"))
-  && /d\.tiers\.values\(\)\.hasOnly\(\[1, 2, 3, 4, 5\]\)/.test(regeln)
-  && /const TIERS = \[1, 2, 3, 4, 5\];/.test(miniJs) && /const TIER_ZAHLEN = \[1, 2, 3, 4, 5\];/.test(lies("cloud.js"))
-  && /function nachTier\(/.test(lies("admin.js")) && /tierKnopf/.test(lies("admin.js")));
+  && /d\.tiers\.values\(\)\.hasOnly\(\[1, 2, 3, 4, 5, 6, 7\]\)/.test(regeln)
+  && /const TIERS = \[1, 2, 3, 4, 5, 6, 7\];/.test(miniJs) && /const TIER_ZAHLEN = \[1, 2, 3, 4, 5, 6, 7\];/.test(lies("cloud.js"))
+  && /const TIER_NAMEN = \{ 6: "EDIT", 7: "DEL" \};/.test(miniJs) && /tierName, tierKurz,/.test(miniJs)
+  && /function nachTier\(/.test(lies("admin.js")) && /tierKnopf/.test(lies("admin.js"))
+  && /for \(const tier of TIERS_FERTIG\(\)\)/.test(lies("admin.js")));
+// Die Aktivität klappt auf und zu wie die Bereiche darunter – zuerst zu.
+pruefe("Adminbereich: Die Aktivität ist ein Bereich zum Aufklappen",
+  /klappBlock\("aktivitaet", "Aktivität", "adm-aktiv"\)/.test(lies("admin.js")));
 // In einer Netlify-Vorschau meldet Google über die Live-Adresse an – und das
 // Token geht nur an eigene Vorschauen: die eines Pull Requests aus diesem
 // Repository (kein Fork) und einen Deploy, den Netlify als Stand von main
