@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-10-3";
+export const FASSUNG = "2026-12-10-6";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -430,6 +430,24 @@ export const SPIELE = [
     titel: "Flipperturm", buehne: { id: "fu-stage", klasse: "cm-stage fu-stage" },
     text: "Flipperturm: Links und rechts die Flipper, Halten fängt die Kugel – ein alter Flipperkasten aus Holz und Messing, hochkant und ohne Ende. Durch die leuchtende Klappe geht es in die nächste Etage, und von unten rückt der Boden nach.",
     baut: "den Flipperturm aus Holz und Messing mit Kugel, Flippern und Klappen",
+  },
+  {
+    seite: "stellwerk", spiel: "signalBox", page: "stellwerk", js: "stellwerk.js",
+    titel: "Stellwerk", buehne: { id: "wk-stage", klasse: "cm-stage wk-stage" },
+    text: "Stellwerk: Tippen stellt die Weiche – eine Modellbahn bei Nacht, von oben. Aus dem Tunnel kommen farbige Züge, und jeder muss in den Bahnhof seiner Farbe. Erst eine Weiche, dann drei, dann ein zweiter Tunnel und Schnellzüge – immer dichter, bis einer falsch abbiegt.",
+    baut: "die nächtliche Modellbahn mit Tunneln, Weichen und vier Bahnhöfen",
+  },
+  {
+    seite: "drehwelt", spiel: "spinWorld", page: "drehwelt", js: "drehwelt.js",
+    titel: "Drehwelt", buehne: { id: "dw-stage", klasse: "cm-stage dw-stage" },
+    text: "Drehwelt: Tippen dreht die Kammer, die Murmel fällt immer nach unten – ein Schacht voller Steinkammern. Durch den leuchtenden Ausgang geht es in die nächste, vorbei an Stacheln, und von hinten rieselt Sand, bis die Kammer voll ist.",
+    baut: "den Schacht mit den drehbaren Steinkammern und der Glasmurmel",
+  },
+  {
+    seite: "haengebruecke", spiel: "ropeBridge", page: "haengebruecke", js: "haengebruecke.js",
+    titel: "Hängebrücke", buehne: { id: "hb-stage", klasse: "cm-stage hb-stage" },
+    text: "Hängebrücke: Links ein Schritt, rechts ein Sprung übers nächste Brett – eine morsche Seilbrücke durch die Schlucht im Morgengrauen. Löcher überspringen, morsche Bretter nur betreten, nie draufspringen – und hinter dir reisst die Brücke, immer schneller.",
+    baut: "die Hängebrücke in der Schlucht mit der Wanderin",
   },
   {
     seite: "zeitdreher", spiel: "clockRewind", page: "zeitdreher", js: "zeitdreher.js",

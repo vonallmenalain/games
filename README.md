@@ -4398,6 +4398,215 @@ und kommt wieder hinauf; blindes Tippen bringt sie nie durch eine Wand;
 genaue Spieler kommen klar höher als ungenaue; Finger und Tasten tun, was sie
 sollen; ein eigener Lauf wird hinterlegt und sieht angeschaut gleich aus.
 
+### Stellwerk (Dezember 2026)
+
+**Stellwerk** (`stellwerk.js`, `signalBox`, Fassung `z1`) – eine Modellbahn bei
+Nacht, von oben (2D-Canvas): ein Hügel mit zwei Tunneln, drei Weichen, vier
+Bahnhofshallen mit erleuchtetem Glasfirst, dazwischen Wald, ein Teich mit dem
+Mond, Häuser und Laternen. Die Arcade-Fassung von «Weichen-Wirrwarr» aus der
+Kinder-App, für Erwachsene und allein gespielt (`weichensteller.js` bleibt das
+Spiel zu zweit). Eine Regel: **Jeder Zug muss in den Bahnhof seiner Farbe.**
+Ein Tipp stellt eine Weiche um – getippt wird irgendwo, es zählt die Weiche,
+die am nächsten liegt und schon offen ist (am Rechner 1, 2, 3 oder Pfeil
+hinauf, links, rechts). Jeder Zug, der richtig ankommt, ist ein Punkt; biegt
+einer falsch ab, bremst er, die Anlage hält an, und nach `STURZ_MS` steht die
+Tafel da («Der blaue Zug ist falsch abgebogen»). Der erste Tipp startet nur.
+
+**Lesbar.** Jeder Bahnhof hat Farbe und Zeichen (rot Kreis, gelb Dreieck, grün
+Quadrat, blau Raute – auch für alle, die Rot und Grün schlecht unterscheiden),
+die Lok trägt das Zeichen, die Wagen die Farbe. Über jedem Tunnel zeigt eine
+Tafel, wer als nächster kommt (gross) und wer danach (klein) – eine Sekunde
+vor der Einfahrt. Neben jeder Weiche steht ihre **Stellscheibe**: Der Pfeil
+zeigt, wohin sie gestellt ist, die Zunge und ein leuchtendes Stück Gleis
+zeigen dasselbe an der Weiche selbst. Steht ein Zug auf der Weiche (rotes
+Lämpchen), kann die Zunge nicht umlegen: Ein Tipp stellt dann nur die Scheibe
+(der Pfeil blinkt orange), und die Zunge folgt, sobald der letzte Wagen durch
+ist. Das ist der Kern: Zwei Züge kommen dicht hintereinander über dieselbe
+Weiche und wollen verschieden – umgestellt wird in der Lücke, frühestens wenn
+die Lok des ersten darüber ist. In den ersten drei Runden zeigt ein Ring mit
+«Tippen», wo eine Weiche für den nächsten Zug falsch steht.
+
+**Die Stufen** sind fest und nach der Zahl der Züge: zuerst eine Weiche und
+zwei Bahnhöfe (rot und blau, die anderen hinter Schranken), ab dem fünften
+Zug (`STUFE2`, nach gut 15 Sekunden) drei Weichen und vier Bahnhöfe, ab dem
+dreizehnten (`STUFE3`, gut 35 s) ein zweiter Tunnel, dessen Züge nur nach
+Grün oder Blau fahren, ab dem fünfundzwanzigsten (`STUFE4`, gut 60 s)
+silberne Schnellzüge (`SCHNELL`, 1,45-mal so schnell, mit Pfiff). Dazu werden
+die Züge mit jedem schneller (`tempoBei`: 17 → 44 Einheiten je Sekunde beim
+sechzigsten, die Anlage ist 100 breit) und kommen dichter (`abstandBei`: 3,7
+Sekunden von Einfahrt zu Einfahrt, nach 80 Zügen 0,75), ab dem siebten gut
+jeder vierte **dicht** hinter dem vorigen und an der ersten Weiche
+andersherum. Die erste Weiche steht am Anfang falsch für den ersten Zug: Wer
+nichts tut, verliert ihn nach 4,6 Sekunden.
+
+**Immer zu schaffen.** Der Fahrplan (`zugBauen`) würfelt Zug um Zug aus
+`LernappZufall` und schiebt jeden so lange nach hinten, bis er passt (`passt`):
+An jedem Knoten, den er mit einem der Züge davor teilt, dieselbe Reihenfolge
+(niemand fährt auf), und wo zwei verschieden weiterfahren, zwischen dem
+letzten Wagen samt Zunge des einen und der Lok des anderen eine Lücke
+(`lueckeBei`: 0,55 → 0,24 Sekunden). Gerechnet wird in festen Schritten
+(`TAKT`, 120 je Sekunde): Wo ein Zug ist, folgt aus Einfahrt und Tempo; wohin
+er fährt, aus der Lage der Zunge im Schritt, in dem er die Weiche erreicht.
+
+**Ausgespielt** mit nachgebildeten Spielern (je 150 Läufe; sie sehen einen Zug,
+sobald die Tafel ihn zeigt, stellen jede Weiche für den nächsten darüber mit
+Reaktionszeit und Streuung, einen Tipp nach dem andern, und setzen
+gelegentlich aus – mit der Stufe und dem Tempo öfter): ein Neuling (0,65 s,
+±0,18) im Mittel 48 Sekunden und 15 Züge, ein durchschnittlicher (0,5 s,
+±0,13) 69 s und 31, ein guter (0,38 s, ±0,08) 92 s und 48. Einer ohne
+Aussetzer (0,45 s) kommt 132 Sekunden weit – dort ist die Grenze. Unter 15
+Sekunden scheitert fast keiner. Die Modelle verwechseln nie eine Farbe und
+stellen nie zu früh um – ein Mensch liegt darunter. Die Schrauben:
+`tempoBei`, `abstandBei`, `lueckeBei`, `STUFE2` bis `STUFE4`, `SCHNELL`.
+
+Aufgezeichnet werden die Züge (`geist.js`, `zuege`): jeder Tipp mit dem
+Schritt, in dem er wirkte (`a`), und welche Weiche (`c`) – wer einen Lauf
+anschaut, stellt mit derselben Saat dieselben Weichen im selben Schritt.
+Im Multiplayer reisen die Tipps davor mit (`b`, `meldeZug`); kommt einer zu
+spät an, baut sich die Runde still bis hierher neu. Gegner zählen mit (`art:
+"ziel"`). Der eingebaute Pilot (`pilot`) stellt für die Vorführung und die
+Prüfung. Zehn Klänge, alle aus vorhandenen. Prüfung 4g60: Der Pilot ist in
+vier festen Fahrplänen nach zwei Minuten noch dabei, zweimal gleich; wer
+nichts tut, verliert den ersten Zug nach gut vier Sekunden; der Fahrplan führt
+die Stufen der Reihe nach ein, wird dichter und schneller und lässt an jeder
+Weiche die Lücke; unter einem Zug legt die Zunge nicht um und folgt danach
+der Scheibe; Finger und Tasten treffen die richtige Weiche; die Tafel nennt
+den Grund; ein eigener Lauf wird hinterlegt und läuft angeschaut genau gleich
+ab.
+
+### Drehwelt (Dezember 2026)
+
+**Drehwelt** (`drehwelt.js`, `spinWorld`, Fassung `t1`) – ein Schacht voller
+steinerner Kammern, eine unter der andern, von Fackeln beleuchtet, und darin
+eine Murmel aus Glas (2D-Canvas). Eine Regel: **Die Murmel fällt immer nach
+unten – links tippen dreht die ganze Kammer eine Vierteldrehung gegen den
+Uhrzeiger, rechts mit ihm** (am Rechner Pfeil links/rechts oder A/D). Nach der
+Drehung fällt sie, bis ein Stein sie hält. In jeder Kammer leuchtet türkis ein
+**Ausgang** im Rahmen; fällt sie hindurch, ist die Kammer geschafft (ein
+Punkt), und sie fällt durch den Schacht in die nächste. Vorbei ist es, wenn
+sie an einen **Stachel** stösst – oder wenn der **Sand**, der golden aus einem
+Loch in der Rückwand rieselt, die Kammer gefüllt hat. Der Sand liegt immer
+waagrecht und schwappt beim Drehen nach; wird es knapp, glimmt der Rand.
+
+**Fair.** Die Kammern (5 bis 8 Felder im Quadrat) kommen aus `LernappZufall`
+und werden gesucht (`kammerBauen`, Breitensuche über Ort und Schwerkraft,
+`suche`): Jede ist schaffbar, und aus jeder Lage, in die man geraten kann,
+führt ein Weg hinaus – ein falscher Zug kostet Zeit, nur ein Stachel die
+Runde. Gerechnet wird in festen Schritten (`TAKT`, 240 je Sekunde) und in
+ganzen Feldern: Wo die Murmel liegen bleibt, hängt nur von den Zügen ab, nicht
+vom Zeitpunkt. Tipps während einer Drehung warten (höchstens zwei) und machen
+alles schneller (`SCHNELL`); was beim Hinausfallen noch wartete, verfällt.
+Während des Falls von Kammer zu Kammer rieselt kein Sand.
+
+**Die Kurve.** Kammer 1 braucht eine Drehung, 2 und 3 zwei, ohne Stacheln.
+Ab 4 (`STACHEL_AB`) liegen Stachelblöcke auf Fehlwegen – jede Kammer hat dann
+mindestens eine Lage auf einem kürzesten Weg, in der der falsche Zug tödlich
+ist –, ab 8 (`RAND_AB`) sitzen Stacheln auch im Rahmen. Die Züge steigen
+(`plan`): 2–3 bis Kammer 5, 3–4 bis 8, 4–5 bis 12, 5–6 bis 18, danach 6–8.
+Am Anfang hat die Murmel 15 Sekunden (`START`, `VOLL`): Wer nichts tut, ist
+nach gut 15 Sekunden verschüttet. Jede Kammer gibt Zeit zurück, erst 6
+Sekunden, dann immer weniger bis gut 3,8 (`bonus`: `BONUS_MAX`, `BONUS_MIN`,
+`BONUS_ZUG`) – bald weniger, als die nächste braucht. Ausgespielt mit
+nachgebildeten Spielern (je 25 Läufe, Mitte; Bedenkzeit je Kammer plus je
+Zug, Fehlerquote je Zug): sehr schnell (0,5 s + 0,3 s je Zug, 2 % Fehler)
+114 s und 22 Kammern, menschlich sehr gut (0,8 + 0,45, 3 %) 85 s und 15,
+mittel (1,2 + 0,8, 7 %) 60 s und 9, neu (1,8 + 1,1, 12 %) 50 s und 6. Etwa
+die Hälfte der Läufe endet am Sand, die andern an einem Stachel. Der Pilot
+ohne Fehler: 0,45 s je Zug 120–160 s, 0,8 s rund 100 s, 1,4 s rund 65 s. Die
+Modelle kennen den kürzesten Weg – ein Mensch liegt darunter. Die Schrauben:
+`BONUS_MIN`, `BONUS_ZUG`, `plan`, `STACHEL_AB`, `RAND_AB`.
+
+Aufgezeichnet werden der Ort der Murmel in der Kammer (Zehntel eines Feldes)
+und die Drehungen der Kammer, dazu, ob ein Stachel oder der Sand die Runde
+beendet hat (`ortJetzt`), nach der Spielzeit (`uhr`): Gegner rollen als
+Murmeln aus Licht mit, wenn sie dieselben Kammern hatten (dieselbe Saat, so im
+Turnier) und gerade in derselben sind – sonst läge ihre Murmel womöglich in
+einem Stein –, und ein
+angeschauter Lauf baut mit seiner Saat dieselben Kammern; den Fall von Kammer
+zu Kammer rechnet das Zuschauen selbst (`rausVon`). Der eingebaute Pilot
+(`pilot`) spielt für die Vorführung und die Prüfung. Neulingen (unter drei
+Runden) zeigt in der ersten Kammer ein Bogen, wohin es geht. Acht Klänge, alle
+aus vorhandenen. Prüfung 4g62: Der Pilot kommt in vier festen Läufen weit,
+zweimal gleich, und wer bedächtig spielt, scheitert erst nach einer Weile am
+Sand; wer nichts tut, ist nach gut 15 Sekunden verschüttet; jede Kammer ist
+schaffbar und ohne Sackgasse, das Vokabular kommt der Reihe nach; ein Tipp
+dreht eine Vierteldrehung, zwei warten; die Murmel liegt, wo die Wand sie
+hält; beim Fall in die nächste Kammer rieselt nichts; ein Stachel beendet die
+Runde; Finger und Tasten tun, was sie sollen; ein eigener Lauf wird
+hinterlegt und sieht angeschaut gleich aus.
+
+### Hängebrücke (Dezember 2026)
+
+**Hängebrücke** (`haengebruecke.js`, `ropeBridge`, Fassung `t1`) – eine
+morsche Seilbrücke durch eine Schlucht im Morgengrauen (2D-Canvas mit eigener
+Projektion): Die Kamera steht hinter und über der Wanderin, die Brücke führt
+vor ihr hinauf in den Dunst, wo am Ende der Schlucht die Sonne aufgeht. Eine
+Regel: **Links ein Schritt aufs nächste Brett, rechts ein Sprung über das
+nächste hinweg** (am Rechner A und D oder die Pfeiltasten; gedrückt wird die
+ganze Bildhälfte, die zwei Knöpfe unten zeigen nur, wo). Gezählt wird das
+weiteste Brett. Hinter ihr **reisst die Brücke** – erst gemächlich, dann immer
+schneller; holt der Riss sie ein, stürzt sie mit.
+
+**Drei Bretter.** Heil, ein **Loch** (Schritt hinein: Sturz – also
+überspringen) und **morsch** (grau, rissig, Moos): drauftreten geht,
+draufspringen nicht, und wer darauf stehen bleibt, bricht nach
+`MORSCH_HAELT` (0,8 s) ein. Hinter ihr zerbröckelt jedes morsche Brett. Was
+getippt ist, geht nicht verloren: Bis zu `SCHLANGE` (4) Züge stehen an, und
+eine gehaltene Taste läuft nicht weiter. Ein Schritt dauert 0,24 s, ein Sprung
+0,34 s – Springen ist schneller, verlangt aber, zwei Bretter weit zu lesen.
+Wer noch keine drei Runden gespielt hat, sieht die ersten zwei Löcher und die
+ersten zwei morschen Bretter vorgemacht (Bogen, Ring, ein Satz, der passende
+Knopf leuchtet).
+
+**Fair.** Die Brücke ist aus Stücken gebaut (`STUECKE`), jedes hinter ein
+paar heilen Brettern (`luecke`): Nach einem Loch kommt immer ein heiles Brett,
+nie zwei Löcher hintereinander, nie mehr als drei morsche – jede Brücke ist zu
+schaffen (`gueltig`). Gerechnet wird in festen Schritten (`TAKT`, 240 je
+Sekunde); dieselben Tipps geben denselben Lauf.
+
+**Die Kurve.** Die ersten fünf Bretter sind heil, bis Brett 30 kommen nur
+einzelne Löcher mit drei bis fünf heilen Brettern dazwischen. Ab 30 morsche
+Bretter, dann der Reihe nach (jedes Stück zuerst einmal für sich) Folgen
+daraus – `LGL` ab 46, `MM` ab 56, `ML`, `LGM`, `MGM`, `MGL` bis 96, ab 110 die
+langen (`LGLGL`, `MLGM`, `MMGL`, `LGMM`) –, und die Lücken schrumpfen auf ein
+bis zwei Bretter. Der Riss beginnt mit 1,15 Brettern je Sekunde und wird je
+Sekunde um 0,025 schneller (`RISS_V0`, `RISS_A`, höchstens 6,5); er bleibt nie
+mehr als `RISS_FERN` (7) Bretter zurück – Vorsprung lässt sich nicht horten.
+Wer nach dem ersten Tipp nichts tut, hat gut fünf Sekunden. Ab gut zwei
+Minuten reicht Gehen allein nicht mehr, dann muss man springen. Ausgespielt mit
+nachgebildeten Spielern (je 60 Läufe, Mitte), die die nächsten zwei Bretter
+lesen, nach gestreuter Bedenkzeit tippen, ab und zu zögern und sich selten
+verlesen (öfter, wenn der Riss nah ist): 0,20 s Bedenkzeit 125 s und 520
+Bretter, 0,25 s 74 s und 246, 0,31 s 50 s und 131, 0,38 s 38 s und 61, 0,48 s
+29 s und 38. Der Pilot ohne Bedenkzeit kommt gut drei Minuten weit, blindes
+Tippen im Mittel neun Bretter weit (selten über zwanzig). Die Modelle sind gleichmässiger als ein
+Mensch. Die Schrauben: `RISS_A`, `RISS_FERN`, `MORSCH_HAELT`, `luecke`,
+`STUECKE`.
+
+**Das Bild.** Der Himmel, die Felswände (drei Reihen, in Streifen nach Tiefe
+im Dunst verblassend, Gegenlicht auf den Kanten) und der Dunst dazwischen sind
+vorgemalt und werden nur aufgelegt; je Bild kommen Felsnadeln mit
+Krüppelföhren, Nebelfetzen unter der Brücke, die Bretter, Trage- und Handseile
+(der Wind wiegt die Brücke, wo sie steht, hängt sie durch), trudelnde Bretter
+und Splitter dazu. Am Riss hängen die Seilenden lose hinab; kommt er nah,
+bebt die Brücke, es grollt, und von unten steigt das Dunkel. Quer steht die
+Kamera tiefer und näher, damit die Wanderin gross bleibt und der Himmel im
+Bild.
+
+Aufgezeichnet werden ihr Ort, der Riss und ob sie springt, auf morschem Holz
+steht oder gestürzt ist (`ortC`, dazu ein Bit, das mit jedem Zug wechselt),
+nach der Spielzeit (`uhr`): Gegner laufen als blasse Wanderinnen mit, und ein
+angeschauter Lauf baut mit seiner Saat dieselbe Brücke. Der eingebaute Pilot
+(`pilot`) spielt für die Vorführung und die Prüfung. Neun Klänge, alle aus
+vorhandenen. Prüfung 4g61: Der Pilot läuft in vier festen Brücken eine Minute
+ohne Sturz, zweimal gleich; wer nichts tut, holt nach gut fünf Sekunden der
+Riss; die Brücke führt Löcher, morsche Bretter und ihre Folgen der Reihe nach
+ein, wird dichter und hält ihre Regeln; Loch, morsches Brett und die Schlange
+der Tipps wirken wie vorgesehen; der Riss wird schneller und bleibt nie
+weiter als sieben Bretter zurück; blindes Tippen kommt nicht weit; schnelle
+Spieler kommen klar weiter als langsame; Finger und Tasten tun, was sie
+sollen; ein eigener Lauf wird hinterlegt und sieht angeschaut gleich aus.
+
 ### Zeitdreher (Dezember 2026)
 
 **Zeitdreher** (`zeitdreher.js`, `clockRewind`, Fassung `t1`) – im Innern einer

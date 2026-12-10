@@ -124,6 +124,9 @@
     { id: "snowBall", seite: "schneeball", page: "schneeball" },
     { id: "hedgeRun", seite: "heckenlaeufer", page: "heckenlaeufer" },
     { id: "flipperTower", seite: "flipperturm", page: "flipperturm" },
+    { id: "signalBox", seite: "stellwerk", page: "stellwerk" },
+    { id: "spinWorld", seite: "drehwelt", page: "drehwelt" },
+    { id: "ropeBridge", seite: "haengebruecke", page: "haengebruecke" },
     { id: "clockRewind", seite: "zeitdreher", page: "zeitdreher" },
   ];
 
@@ -150,7 +153,7 @@
     beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
     liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30", snowBall: "2026-11-30",
-    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", clockRewind: "2026-12-10",
+    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10", ropeBridge: "2026-12-10", clockRewind: "2026-12-10",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -233,6 +236,12 @@
     hedgeRun: 1,
     // Flipperturm: links und rechts die Flipper, Halten fängt – durch die Klappe in die nächste Etage, der Boden rückt nach.
     flipperTower: 1,
+    // Stellwerk: ein Tipp stellt die Weiche – jeder Zug in den Bahnhof seiner Farbe, umstellen in der Lücke.
+    signalBox: 1,
+    // Drehwelt: links und rechts drehen die Kammer, die Murmel fällt immer nach unten – Stacheln, und der Sand rieselt.
+    spinWorld: 1,
+    // Hängebrücke: links ein Schritt, rechts ein Sprung übers nächste Brett – Löcher, morsche Bretter, und hinten reisst sie.
+    ropeBridge: 1,
     // Zeitdreher: Halten dreht im Uhrwerk die Zeit zurück, die Aufziehfigur läuft weiter – Pendel, Gatter, Steg und Torrad.
     clockRewind: 1,
   };
@@ -354,6 +363,14 @@
     // c welche Flipper oben sind (1 die linken, 2 die rechten) und 4, sobald der Boden die Kugel geholt hat. Der
     // Turm folgt aus der Saat, Schieber und Boden aus der Spielzeit – flipperturm.js, zuschauenTakt.
     flipperTower: { fassung: "t1" },
+    // Die Drehwelt: a und b der Ort der Murmel in der Kammer (Zehntel einer Zelle, in der Kammer gemessen), c die
+    // Vierteldrehungen mal 4 und dazu 1, wenn ein Stachel sie zerschlagen hat, oder 2, wenn der Sand sie
+    // verschüttet hat. Die Kammern folgen aus der Saat, der Sand aus der Spielzeit – drehwelt.js, zuschauenTakt.
+    spinWorld: { fassung: "t1" },
+    // Die Hängebrücke: a wo die Wanderin ist (Hundertstel eines Bretts), b wo der Riss ist (ebenso), c 1 im
+    // Sprung, 2 auf einem morschen Brett, 4 der Sturz, 8 wechselt mit jedem Zug. Die Brücke folgt aus der
+    // Saat – haengebruecke.js, zuschauenTakt.
+    ropeBridge: { fassung: "t1" },
     // Der Zeitdreher: a wo die Figur ist (Einheiten, zehn je Meter), b die Zeit des Werks (ms) und c, ob gespult
     // wird (1), ob der Finger liegt (2) und ab 4, woran der Lauf endete. Wo die Figur ist, folgt aus der Spielzeit,
     // das Werk aus der Saat und b – zeitdreher.js, zuschauenTakt.
@@ -386,6 +403,8 @@
     freeHand: { fassung: "z1" },
     mindsEye: { fassung: "z3" },
     iceStock: { fassung: "z3" },
+    // Die Züge sind die Tipps auf die Weichen, a der Schritt (120 je Sekunde) – stellwerk.js, meldeZug.
+    signalBox: { fassung: "z1" },
   };
 
   // Wie sich der Lauf eines Spiels anschauen lässt – oder null.
@@ -420,6 +439,7 @@
     freeHand: { zug: true },
     mindsEye: { zug: true },
     iceStock: { zug: true },
+    signalBox: { zug: true },
   };
 
   // Die Farbe des Bereichs, dieselbe wie in der App: Gedächtnis violett,
