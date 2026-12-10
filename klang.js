@@ -460,6 +460,16 @@
     "duenneseis.einbruch": { d: "platsch" },
     "duenneseis.kante": { s: "brecher" },
     "duenneseis.ufer": { s: "whomp-weich" },
+    "huetehund.alp": { s: "a-grillen", schleife: true },
+    "huetehund.bach": { d: "blaetter-fluss", schleife: true },
+    "huetehund.pfiff": { s: "pfiff" },
+    "huetehund.glocke": { s: "glocke" },
+    "huetehund.gatter": { s: "harfe" },
+    "huetehund.holz": { s: "holzblock" },
+    "huetehund.fall": { s: "fall" },
+    "huetehund.platsch": { d: "platsch" },
+    "huetehund.schatten": { s: "whomp-weich" },
+    "huetehund.kies": { s: "klick" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -481,7 +491,7 @@
     beeFlight: "bienenflug", marsRover: "marsrover", mirrorLake: "spiegelsee",
     soapBubble: "seifenblase", pondSkater: "wasserlaeufer", poleSwitch: "polwechsel",
     liftBoy: "liftboy", bellTower: "glockenturm", pufferFish: "kugelfisch", snowBall: "schneeball",
-    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm", signalBox: "stellwerk", spinWorld: "drehwelt", ropeBridge: "haengebruecke", clockRewind: "zeitdreher", thinIce: "duenneseis",
+    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm", signalBox: "stellwerk", spinWorld: "drehwelt", ropeBridge: "haengebruecke", clockRewind: "zeitdreher", thinIce: "duenneseis", sheepDog: "huetehund",
   };
 
   // ---------------------------------------------------------------------------

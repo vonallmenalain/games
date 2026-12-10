@@ -4748,6 +4748,64 @@ Laternen holt die Kante auf; genaue Spieler kommen klar weiter als ungenaue;
 Finger und Tasten lenken, wie sie sollen; ein eigener Lauf wird hinterlegt
 und sieht angeschaut gleich aus.
 
+### Hütehund (Dezember 2026)
+
+**Hütehund** (`huetehund.js`, `sheepDog`, Fassung `t1`, Einheit «Gatter») –
+eine Alp im Abendlicht, von oben gesehen (2D-Canvas): Trockenmauern und Wald
+links und rechts, Zäune mit hölzernen Gattern quer über den Hang, dazwischen
+Felsbrocken, eine Felskante über einem Tal mit Dorflichtern und ein Bach mit
+einer Furt. Eine Regel: **Der Hund folgt dem Finger** (am Rechner der Maus) –
+ein Stück darüber, damit der Finger ihn nicht verdeckt (`VERSATZ_PX`, nur bei
+Berührung). Die Schafe fliehen vor ihm (`R_FLUCHT`, `K_FLUCHT`) und bleiben
+doch beieinander (Schwarm: Zusammenhalt, Gleichschritt, Abstand); ist er weit
+weg, grasen sie. So treibt man die Herde den Hang hinauf durch jedes Gatter.
+Ein Gatter zählt, sobald das letzte Schaf durch ist – dann fällt es hinter der
+Herde zu, und gleich dahinter grast ein neues Schaf, das dazukommt. Vorbei ist
+es beim **ersten verlorenen Schaf**: über die Kante getrieben, im Bach
+(hinüber geht es nur an der Furt) oder vom **Abendschatten** eingeholt, der
+von unten nachsteigt, immer schneller (`SCH_V0`, `SCH_A`, `SCH_VMAX`) und nie
+weiter als `SCH_FERN` unter dem letzten Schaf.
+
+**Fair.** Kante, Bach und Wald stossen ein Schaf sanft zurück (`K_KANTE`,
+`K_WASSER`, `K_WAND`) – es zögert dort, aber wer es hinüberjagt, verliert es.
+Ein Schaf in Gefahr trägt einen roten Ring. Der Hund selbst springt nicht in
+den Abgrund. Neue Schafe grasen nie an der Kante oder im Bach (wo der Zufall
+keinen Platz findet, nimmt die Alp den ersten freien von unten her). Später
+liegt die Kante immer gegenüber dem Gatter, durch das die Herde hereinkommt.
+Gerechnet wird in festen Schritten von 11 ms, nur mit Grundrechenarten und
+Wurzeln; der Finger zählt alle drei Schritte (33 ms) – genau im Takt der
+Aufzeichnung.
+
+**Die Kurve.** Abschnitte 1 und 2 frei, 3 und 4 je ein Fels, 5 die Kante
+links, 6 rechts mit Fels, 7 der Bach, 8 Bach und Fels, 9 Kante und Bach; danach
+würfelt `LernappZufall`. Die Gatter werden von 46 um 2,6 je Gatter schmaler bis
+18 (`GATTER_B0`, `GATTER_ZUG`, `GATTER_MIN`) und sitzen im Wechsel links und
+rechts, die Furt von 36 bis 20. Der Schatten steigt mit 3,5 Einheiten je
+Sekunde und 0,05 je Sekunde mehr (ein Abschnitt ist 115 hoch): Wer nichts tut,
+verliert nach gut zwölf Sekunden ein Schaf. Ausgespielt mit nachgebildeten
+Spielern, die wollen, was der Pilot will, aber verspätet, gestreut und mit
+einem Finger von begrenztem Tempo (je 9 Läufe, Mitte): Pilot 8 Gatter in
+119 s, 120 ms Verzug 8 in 115 s, 250 ms 8 in 112 s, 500 ms 6 in 87 s, 650 ms 5
+in 87 s – die Modelle kennen den besten Platz hinter der Herde; ein Mensch,
+der das erst lernt, liegt deutlich darunter. Die Schrauben: `SCH_A`,
+`SCH_FERN`, `GATTER_ZUG`, `R_FLUCHT`, `K_KANTE`, `FURT_MIN`.
+
+Aufgezeichnet wird, wohin der Hund wollte (in halben Einheiten), ob der Finger
+lag und dass ein Schaf verloren war (`c`, Bit 4), nach der Spielzeit (`uhr`):
+Gegner laufen als Hunde aus Licht mit, und ein angeschauter Lauf baut mit
+seiner Saat dieselbe Alp und lässt die Herde Schritt für Schritt genau so
+laufen wie damals. Der eingebaute Pilot (`pilot`) spielt für die Vorführung
+und die Prüfung. Zehn Klänge, alle aus vorhandenen (Grillen, Bach, Pfiff,
+Glocken je Schaf, Harfe am Gatter). Prüfung 4g63: Der Pilot kommt in vier
+festen Alpen nach 45 Sekunden durch mehrere Gatter, zweimal gleich; wer nichts
+tut, verliert nach gut zehn Sekunden; die Alp führt Felsen, Kante, Bach und
+Furt der Reihe nach ein, die Gatter werden stetig schmaler, kein neues Schaf
+grast in der Gefahr; ein Schaf flieht und grast; durch den Zaun geht es nur an
+der Öffnung, und hinter der Herde ist das Gatter zu; Kante und Bach kosten ein
+Schaf, die Furt nicht; genaue Spieler kommen klar weiter als ungenaue; Maus
+und Finger führen den Hund, wo sie sollen; ein eigener Lauf wird hinterlegt
+und läuft angeschaut genau gleich.
+
 ### Die Klänge
 
 Bis Oktober 2026 klangen die Spiele wie die Kinder-App (`kids.js`,

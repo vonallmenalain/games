@@ -118,6 +118,7 @@ service cloud.firestore {
         "ropeBridge",
         "clockRewind",
         "thinIce",
+        "sheepDog",
       ];
     }
 

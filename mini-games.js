@@ -129,6 +129,7 @@
     { id: "ropeBridge", seite: "haengebruecke", page: "haengebruecke" },
     { id: "clockRewind", seite: "zeitdreher", page: "zeitdreher" },
     { id: "thinIce", seite: "duenneseis", page: "duenneseis" },
+    { id: "sheepDog", seite: "huetehund", page: "huetehund" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -154,7 +155,7 @@
     beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
     liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30", snowBall: "2026-11-30",
-    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10", ropeBridge: "2026-12-10", clockRewind: "2026-12-10", thinIce: "2026-12-10",
+    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10", ropeBridge: "2026-12-10", clockRewind: "2026-12-10", thinIce: "2026-12-10", sheepDog: "2026-12-10",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -247,6 +248,8 @@
     clockRewind: 1,
     // Dünnes Eis: links und rechts halten lenkt, Laternen geben Schwung – hinter der Läuferin bricht das Eis.
     thinIce: 1,
+    // Hütehund: der Finger führt den Hund, die Schafe weichen aus – durchs Gatter, vorbei an Kante und Bach.
+    sheepDog: 1,
   };
   const TIERS = [1, 2, 3, 4, 5];
   // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
@@ -382,6 +385,10 @@
     // der Sturz (Platz in STURZ_ART + 1). Die Bruchkante rechnet das Spiel aus Zeit und Vorsprung nach –
     // duenneseis.js, zuschauenTakt.
     thinIce: { fassung: "t1" },
+    // Der Hütehund: a und b, wohin der Hund will (halbe Einheiten; die Alp ist 100 breit, ein Abschnitt 115
+    // hoch), c 1 solange der Finger liegt und 4, sobald ein Schaf verloren ist. Gelesen wird alle drei
+    // Schritte; die Herde läuft beim Zuschauen aus der Saat Schritt für Schritt neu – huetehund.js, zuschauenTakt.
+    sheepDog: { fassung: "t1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
