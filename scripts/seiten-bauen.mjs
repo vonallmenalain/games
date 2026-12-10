@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-08-5";
+export const FASSUNG = "2026-12-10-1";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -418,6 +418,12 @@ export const SPIELE = [
     titel: "Schneeball", buehne: { id: "sn-stage", klasse: "cm-stage sn-stage" },
     text: "Schneeball: Links und rechts lenken, Schnee sammeln – ein verschneiter Hang über dem Bergdorf. Schneehaufen machen den Ball grösser, Schanzen tragen ihn, hinter ihm folgt die Lawine.",
     baut: "den verschneiten Hang über dem Bergdorf mit dem Schneeball",
+  },
+  {
+    seite: "heckenlaeufer", spiel: "hedgeRun", page: "heckenlaeufer", js: "heckenlaeufer.js",
+    titel: "Heckenläufer", buehne: { id: "hk-stage", klasse: "cm-stage hk-stage" },
+    text: "Heckenläufer: Wischen biegt ab, springt und rutscht – ein Heckenlabyrinth im Schlossgarten in der Abenddämmerung. Der Gärtnerjunge rennt von selbst und immer schneller: links und rechts um die Ecken, hoch über Hecke und Wasserbecken, runter unter dem Rosenbogen durch.",
+    baut: "das Heckenlabyrinth im Schlossgarten mit dem Gärtnerjungen",
   },
 ];
 

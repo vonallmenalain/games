@@ -111,6 +111,7 @@ service cloud.firestore {
         "bellTower",
         "pufferFish",
         "snowBall",
+        "hedgeRun",
       ];
     }
 
