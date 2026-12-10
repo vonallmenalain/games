@@ -251,7 +251,18 @@
     // Hütehund: der Finger führt den Hund, die Schafe weichen aus – durchs Gatter, vorbei an Kante und Bach.
     sheepDog: 1,
   };
-  const TIERS = [1, 2, 3, 4, 5];
+  // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
+  // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
+  // und 7 – so bleibt die Reihenfolge eine Zahl, und die Regeln prüfen nur
+  // Zahlen. Auf der Startseite stehen sie, wenn sie angehakt sind, hinten;
+  // in einen Wochencup kommen sie nie von selbst (admin.js, wochenVorschlag).
+  const TIERS = [1, 2, 3, 4, 5, 6, 7];
+  const TIER_NAMEN = { 6: "EDIT", 7: "DEL" };
+  // Die Tiers ohne die beiden Fächer – die fertigen Spiele.
+  const TIERS_FERTIG = TIERS.filter((tier) => !TIER_NAMEN[tier]);
+  // Wie ein Tier heisst: lang («Tier 3», «EDIT») und kurz («T3», «EDIT»).
+  const tierName = (tier) => TIER_NAMEN[tier] || `Tier ${tier}`;
+  const tierKurz = (tier) => TIER_NAMEN[tier] || `T${tier}`;
   // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
   function tierVon(spiel, einteilung = null) {
     const tier = Number(einteilung?.[spiel] ?? TIERS_VORGABE[spiel] ?? 3);
@@ -5388,7 +5399,7 @@
     einheit,
     farbe,
     listeFuer,
-    TIERS, TIERS_VORGABE, tierVon,
+    TIERS, TIERS_VORGABE, TIERS_FERTIG, tierVon, tierName, tierKurz,
     listeBauen, gezeigteEintraege, abspielbareLaeufe, ansehbareLaeufe, ansehenFuer, ansehArt, ANSEHBAR, ANSEHBAR_ZUEGE, ZUSCHAUBAR,
     geister,
     rangliste,

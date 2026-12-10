@@ -153,12 +153,13 @@ service cloud.firestore {
         && d.spiele is list
         && d.spiele.size() <= 120
         && d.spiele.hasOnly(miniSpiele())
-        // Die Tiers (admin.js): je Spiel, das es gibt, 1 bis 5. Fehlt das
-        // Feld, gilt die Vorgabe aus mini-games.js.
+        // Die Tiers (admin.js): je Spiel, das es gibt, 1 bis 5 – dazu 6 für
+        // EDIT (noch nicht fertig) und 7 für DEL (wird vielleicht gelöscht).
+        // Fehlt das Feld, gilt die Vorgabe aus mini-games.js.
         && (!("tiers" in d) || (d.tiers is map
           && d.tiers.size() <= 120
           && d.tiers.keys().hasOnly(miniSpiele())
-          && d.tiers.values().hasOnly([1, 2, 3, 4, 5])))
+          && d.tiers.values().hasOnly([1, 2, 3, 4, 5, 6, 7])))
         // Die Spiele zu zweit auf der Startseite (viererreihe.js) – ohne
         // Bestenliste, darum nicht in miniSpiele. Fehlt das Feld, steht keines
         // dort.

@@ -1399,12 +1399,12 @@
     let einteilung = null;
     const spielOptionen = (wahl, wert) => {
       const tierVon = (id) => mini()?.tierVon?.(id, einteilung) ?? 3;
-      const gruppen = (mini()?.TIERS || [1, 2, 3, 4, 5])
+      const gruppen = (mini()?.TIERS || [1, 2, 3, 4, 5, 6, 7])
         .map((n) => [n, alleSpiele().filter((id) => tierVon(id) === n).sort((a, b) => titel(a).localeCompare(titel(b), "de"))])
         .filter(([, ids]) => ids.length);
       wahl.replaceChildren(...gruppen.map(([n, ids]) => {
         const gruppe = el("optgroup");
-        gruppe.label = `Tier ${n}`;
+        gruppe.label = mini()?.tierName?.(n) || `Tier ${n}`;
         ids.forEach((id) => {
           const o = el("option", "", titel(id));
           o.value = id;
