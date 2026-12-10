@@ -414,6 +414,16 @@
     "flipperturm.bock": { s: "pop" },
     "flipperturm.hinab": { s: "ab-sanft" },
     "flipperturm.aus": { s: "zisch" },
+    "stellwerk.nacht": { s: "a-grillen", schleife: true },
+    "stellwerk.fahrt": { s: "a-zug", schleife: true },
+    "stellwerk.weiche": { s: "klack" },
+    "stellwerk.vorgemerkt": { s: "klick" },
+    "stellwerk.ansage": { s: "perle" },
+    "stellwerk.pfeife": { d: "zahlengleis-pfeife" },
+    "stellwerk.ankunft": { s: "glocke" },
+    "stellwerk.halt": { d: "zahlengleis-halt" },
+    "stellwerk.falsch": { s: "whomp" },
+    "stellwerk.stufe": { s: "harfe-lang" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -435,7 +445,7 @@
     beeFlight: "bienenflug", marsRover: "marsrover", mirrorLake: "spiegelsee",
     soapBubble: "seifenblase", pondSkater: "wasserlaeufer", poleSwitch: "polwechsel",
     liftBoy: "liftboy", bellTower: "glockenturm", pufferFish: "kugelfisch", snowBall: "schneeball",
-    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm",
+    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm", signalBox: "stellwerk",
   };
 
   // ---------------------------------------------------------------------------
