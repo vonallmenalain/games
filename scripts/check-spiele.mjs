@@ -16924,10 +16924,12 @@ try {
   // Der eingebaute Pilot stellt jede Weiche für den Zug, der als nächster
   // darüber fährt: In vier festen Fahrplänen ist er nach zwei Minuten noch
   // dabei, und derselbe Fahrplan gibt denselben Lauf. Der Fahrplan führt die
-  // Stufen der Reihe nach ein (eine Weiche und zwei Bahnhöfe, dann drei und
-  // vier, dann der zweite Tunnel, dann Schnellzüge), kommt immer dichter und
-  // schneller – und lässt an jeder Weiche zwischen zwei Zügen, die verschieden
-  // fahren, eine Lücke. Wer nichts tut, verliert den ersten Zug nach gut vier
+  // Stufen der Reihe nach ein (zwei Züge über eine Weiche in zwei Bahnhöfe,
+  // dann drei und vier, dichte Züge – der erste vom elften bis zum
+  // sechzehnten –, dann der zweite Tunnel, dann Schnellzüge), beginnt flott,
+  // kommt stetig – ohne Sprung von Zug zu Zug – immer dichter und schneller
+  // und lässt an jeder Weiche zwischen zwei Zügen, die verschieden fahren,
+  // eine Lücke. Wer nichts tut, verliert den ersten Zug nach gut vier
   // Sekunden. Steht ein Zug auf der Weiche, stellt ein Tipp nur die Scheibe,
   // und die Zunge folgt, sobald er durch ist. Finger und Tasten treffen die
   // richtige Weiche; am Schluss steht die Tafel mit dem Grund.
@@ -16973,17 +16975,27 @@ try {
           if (Z[k].tunnel && Z[k - 1].tunnel && Z[k - 2].tunnel) dreiB += 1;
         }
         return {
-          anfang: Z.slice(0, 4).every((z) => z.tunnel === 0 && (z.ziel === 0 || z.ziel === 3)) && [1, 2].includes(Z[4].ziel),
-          b: erste((z) => z.tunnel === 1), schnell: erste((z) => z.schnell),
+          anfang: Z.slice(0, K.STUFE2).every((z) => z.tunnel === 0 && (z.ziel === 0 || z.ziel === 3)) && [1, 2].includes(Z[K.STUFE2].ziel),
+          b: erste((z) => z.tunnel === 1), schnell: erste((z) => z.schnell), dicht1: erste((z) => z.dicht),
           bZiel: Z.every((z) => !z.tunnel || z.ziel >= 2),
           steigend: Z.every((z, k) => k === 0 || z.tick0 > Z[k - 1].tick0),
           passt: Z.every((z, k) => kern.passt(z, Z.slice(0, k))),
           frueh: Math.round(abstand(0, 4) * 100) / 100, spaet: Math.round(abstand(80, 100) * 100) / 100,
           v: [Math.round(Z[0].v), Math.round(Z[60].v)],
           dicht: Z.filter((z) => z.dicht).length, dreimal, dreiB,
-          stufen: [K.STUFE2, K.STUFE3, K.STUFE4],
+          stufen: [K.STUFE2, K.DICHT_AB, K.STUFE3, K.STUFE4],
         };
       });
+      // Die Kurve: von Zug zu Zug ohne Sprung, der Abstand und die Lücke
+      // werden nie grösser, das Tempo nie kleiner.
+      const kurve = { abstand: 0, tempo: 0, luecke: 0, stetig: true };
+      for (let k = 0; k < 120; k += 1) {
+        const da = kern.abstandBei(k + 1) - kern.abstandBei(k), dt = kern.tempoBei(k + 1) - kern.tempoBei(k), dl = kern.lueckeBei(k + 1) - kern.lueckeBei(k);
+        kurve.abstand = Math.max(kurve.abstand, Math.abs(da));
+        kurve.tempo = Math.max(kurve.tempo, Math.abs(dt));
+        kurve.luecke = Math.max(kurve.luecke, Math.abs(dl));
+        if (da > 1e-9 || dt < -1e-9 || dl > 1e-9) kurve.stetig = false;
+      }
 
       // Die Weiche unter einem Zug: Ein Tipp stellt nur die Scheibe, die
       // Zunge folgt, sobald der letzte Wagen durch ist.
@@ -17021,16 +17033,18 @@ try {
       neu();
       const nurEine = [W.weicheBei(25, 84), W.weicheBei(75, 90), W.weicheBei(50, 42)].join("");
       W.halte(null);
-      return { genau, nochmal, nichts, plaene, sperre, zonen, nurEine };
+      return { genau, nochmal, nichts, plaene, kurve, sperre, zonen, nurEine };
     });
     pruefe(befund.genau.every((r) => r.t >= 120 && !r.aus && r.punkte >= 50 && r.stufe === 4 && r.tipps >= r.punkte / 3)
       && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]) && new Set(befund.genau.map((r) => r.kurs)).size === 4,
       `Stellwerk: Der Pilot kommt nicht in jedem Fahrplan durch, oder derselbe Fahrplan gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau.map((r) => ({ ...r, kurs: undefined })), nochmal: { ...befund.nochmal, kurs: undefined } })}`);
     pruefe(befund.nichts.grund === "falsch" && befund.nichts.punkte === 0 && befund.nichts.falsch?.k === 0 && befund.nichts.falsch?.weiche === 0 && befund.nichts.t >= 3.5 && befund.nichts.t <= 6,
       `Stellwerk: Wer nichts tut, verliert nicht den ersten Zug nach gut vier Sekunden: ${JSON.stringify(befund.nichts)}`);
-    pruefe(befund.plaene.every((p) => p.anfang && p.b === p.stufen[1] && p.schnell === p.stufen[2] && p.bZiel && p.steigend && p.passt
-      && p.frueh >= 2.6 && p.spaet <= 1.2 && p.spaet <= p.frueh * 0.4 && p.v[1] >= p.v[0] * 2 && p.dicht >= 12 && p.dreimal === 0 && p.dreiB === 0),
-      `Stellwerk: Der Fahrplan führt die Stufen nicht der Reihe nach ein, wird nicht dichter und schneller, oder lässt an einer Weiche keine Lücke: ${JSON.stringify(befund.plaene)}`);
+    pruefe(befund.plaene.every((p) => p.anfang && p.dicht1 >= p.stufen[1] && p.dicht1 <= p.stufen[1] + 5 && p.b === p.stufen[2] && p.schnell === p.stufen[3]
+      && p.bZiel && p.steigend && p.passt
+      && p.frueh >= 2.3 && p.frueh <= 3.2 && p.spaet <= 1.2 && p.spaet <= p.frueh * 0.4 && p.v[1] >= p.v[0] * 2 && p.dicht >= 12 && p.dreimal === 0 && p.dreiB === 0)
+      && befund.kurve.stetig && befund.kurve.abstand <= 0.1 && befund.kurve.tempo <= 1 && befund.kurve.luecke <= 0.05,
+      `Stellwerk: Der Fahrplan führt die Stufen nicht der Reihe nach ein, wird nicht stetig dichter und schneller, oder lässt an einer Weiche keine Lücke: ${JSON.stringify({ plaene: befund.plaene, kurve: befund.kurve })}`);
     pruefe(befund.sperre.vorgemerkt === "vorgemerkt" && befund.sperre.zurueck === "zurueck" && befund.sperre.gehalten && befund.sperre.umgelegt === 1
       && befund.sperre.lage === befund.sperre.ziel && befund.sperre.lage !== befund.sperre.lageVor && befund.sperre.weg === befund.sperre.route
       && Math.abs(befund.sperre.sek - befund.sperre.soll) <= 0.05,
@@ -17131,7 +17145,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, level: geist?.level, saat: d?.s ?? null, zuege: d?.z?.t?.length || 0, punkte: geist?.punkte || 0, kurs: window.LernappStellwerk.kursText(12), runde: new Function(`return (${quelle})()`)() };
     }, runde.toString());
-    pruefe(gespielt.kennung && gespielt.level === "z1" && Number.isInteger(gespielt.saat) && gespielt.zuege >= 3
+    pruefe(gespielt.kennung && gespielt.level === "z2" && Number.isInteger(gespielt.saat) && gespielt.zuege >= 3
       && gespielt.punkte === gespielt.runde.punkte && gespielt.runde.punkte >= 2 && gespielt.runde.falsch && gespielt.runde.endTick > 0,
       `Stellwerk: Die Runde wird nicht mit Zügen und Saat hinterlegt: ${JSON.stringify(gespielt)}`);
     await seite.goto(`${BASIS}/stellwerk?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });

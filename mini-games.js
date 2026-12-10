@@ -435,7 +435,7 @@
     mindsEye: { fassung: "z3" },
     iceStock: { fassung: "z3" },
     // Die Züge sind die Tipps auf die Weichen, a der Schritt (120 je Sekunde) – stellwerk.js, meldeZug.
-    signalBox: { fassung: "z1" },
+    signalBox: { fassung: "z2" },
   };
 
   // Wie sich der Lauf eines Spiels anschauen lässt – oder null.
