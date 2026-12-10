@@ -4474,6 +4474,67 @@ der Scheibe; Finger und Tasten treffen die richtige Weiche; die Tafel nennt
 den Grund; ein eigener Lauf wird hinterlegt und läuft angeschaut genau gleich
 ab.
 
+### Drehwelt (Dezember 2026)
+
+**Drehwelt** (`drehwelt.js`, `spinWorld`, Fassung `t1`) – ein Schacht voller
+steinerner Kammern, eine unter der andern, von Fackeln beleuchtet, und darin
+eine Murmel aus Glas (2D-Canvas). Eine Regel: **Die Murmel fällt immer nach
+unten – links tippen dreht die ganze Kammer eine Vierteldrehung gegen den
+Uhrzeiger, rechts mit ihm** (am Rechner Pfeil links/rechts oder A/D). Nach der
+Drehung fällt sie, bis ein Stein sie hält. In jeder Kammer leuchtet türkis ein
+**Ausgang** im Rahmen; fällt sie hindurch, ist die Kammer geschafft (ein
+Punkt), und sie fällt durch den Schacht in die nächste. Vorbei ist es, wenn
+sie an einen **Stachel** stösst – oder wenn der **Sand**, der golden aus einem
+Loch in der Rückwand rieselt, die Kammer gefüllt hat. Der Sand liegt immer
+waagrecht und schwappt beim Drehen nach; wird es knapp, glimmt der Rand.
+
+**Fair.** Die Kammern (5 bis 8 Felder im Quadrat) kommen aus `LernappZufall`
+und werden gesucht (`kammerBauen`, Breitensuche über Ort und Schwerkraft,
+`suche`): Jede ist schaffbar, und aus jeder Lage, in die man geraten kann,
+führt ein Weg hinaus – ein falscher Zug kostet Zeit, nur ein Stachel die
+Runde. Gerechnet wird in festen Schritten (`TAKT`, 240 je Sekunde) und in
+ganzen Feldern: Wo die Murmel liegen bleibt, hängt nur von den Zügen ab, nicht
+vom Zeitpunkt. Tipps während einer Drehung warten (höchstens zwei) und machen
+alles schneller (`SCHNELL`); was beim Hinausfallen noch wartete, verfällt.
+Während des Falls von Kammer zu Kammer rieselt kein Sand.
+
+**Die Kurve.** Kammer 1 braucht eine Drehung, 2 und 3 zwei, ohne Stacheln.
+Ab 4 (`STACHEL_AB`) liegen Stachelblöcke auf Fehlwegen – jede Kammer hat dann
+mindestens eine Lage auf einem kürzesten Weg, in der der falsche Zug tödlich
+ist –, ab 8 (`RAND_AB`) sitzen Stacheln auch im Rahmen. Die Züge steigen
+(`plan`): 2–3 bis Kammer 5, 3–4 bis 8, 4–5 bis 12, 5–6 bis 18, danach 6–8.
+Am Anfang hat die Murmel 15 Sekunden (`START`, `VOLL`): Wer nichts tut, ist
+nach gut 15 Sekunden verschüttet. Jede Kammer gibt Zeit zurück, erst 6
+Sekunden, dann immer weniger bis gut 3,8 (`bonus`: `BONUS_MAX`, `BONUS_MIN`,
+`BONUS_ZUG`) – bald weniger, als die nächste braucht. Ausgespielt mit
+nachgebildeten Spielern (je 25 Läufe, Mitte; Bedenkzeit je Kammer plus je
+Zug, Fehlerquote je Zug): sehr schnell (0,5 s + 0,3 s je Zug, 2 % Fehler)
+114 s und 22 Kammern, menschlich sehr gut (0,8 + 0,45, 3 %) 85 s und 15,
+mittel (1,2 + 0,8, 7 %) 60 s und 9, neu (1,8 + 1,1, 12 %) 50 s und 6. Etwa
+die Hälfte der Läufe endet am Sand, die andern an einem Stachel. Der Pilot
+ohne Fehler: 0,45 s je Zug 120–160 s, 0,8 s rund 100 s, 1,4 s rund 65 s. Die
+Modelle kennen den kürzesten Weg – ein Mensch liegt darunter. Die Schrauben:
+`BONUS_MIN`, `BONUS_ZUG`, `plan`, `STACHEL_AB`, `RAND_AB`.
+
+Aufgezeichnet werden der Ort der Murmel in der Kammer (Zehntel eines Feldes)
+und die Drehungen der Kammer, dazu, ob ein Stachel oder der Sand die Runde
+beendet hat (`ortJetzt`), nach der Spielzeit (`uhr`): Gegner rollen als
+Murmeln aus Licht mit, wenn sie dieselben Kammern hatten (dieselbe Saat, so im
+Turnier) und gerade in derselben sind – sonst läge ihre Murmel womöglich in
+einem Stein –, und ein
+angeschauter Lauf baut mit seiner Saat dieselben Kammern; den Fall von Kammer
+zu Kammer rechnet das Zuschauen selbst (`rausVon`). Der eingebaute Pilot
+(`pilot`) spielt für die Vorführung und die Prüfung. Neulingen (unter drei
+Runden) zeigt in der ersten Kammer ein Bogen, wohin es geht. Acht Klänge, alle
+aus vorhandenen. Prüfung 4g62: Der Pilot kommt in vier festen Läufen weit,
+zweimal gleich, und wer bedächtig spielt, scheitert erst nach einer Weile am
+Sand; wer nichts tut, ist nach gut 15 Sekunden verschüttet; jede Kammer ist
+schaffbar und ohne Sackgasse, das Vokabular kommt der Reihe nach; ein Tipp
+dreht eine Vierteldrehung, zwei warten; die Murmel liegt, wo die Wand sie
+hält; beim Fall in die nächste Kammer rieselt nichts; ein Stachel beendet die
+Runde; Finger und Tasten tun, was sie sollen; ein eigener Lauf wird
+hinterlegt und sieht angeschaut gleich aus.
+
 ### Die Klänge
 
 Bis Oktober 2026 klangen die Spiele wie die Kinder-App (`kids.js`,

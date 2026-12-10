@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-10-3";
+export const FASSUNG = "2026-12-10-4";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -436,6 +436,12 @@ export const SPIELE = [
     titel: "Stellwerk", buehne: { id: "wk-stage", klasse: "cm-stage wk-stage" },
     text: "Stellwerk: Tippen stellt die Weiche – eine Modellbahn bei Nacht, von oben. Aus dem Tunnel kommen farbige Züge, und jeder muss in den Bahnhof seiner Farbe. Erst eine Weiche, dann drei, dann ein zweiter Tunnel und Schnellzüge – immer dichter, bis einer falsch abbiegt.",
     baut: "die nächtliche Modellbahn mit Tunneln, Weichen und vier Bahnhöfen",
+  },
+  {
+    seite: "drehwelt", spiel: "spinWorld", page: "drehwelt", js: "drehwelt.js",
+    titel: "Drehwelt", buehne: { id: "dw-stage", klasse: "cm-stage dw-stage" },
+    text: "Drehwelt: Tippen dreht die Kammer, die Murmel fällt immer nach unten – ein Schacht voller Steinkammern. Durch den leuchtenden Ausgang geht es in die nächste, vorbei an Stacheln, und von hinten rieselt Sand, bis die Kammer voll ist.",
+    baut: "den Schacht mit den drehbaren Steinkammern und der Glasmurmel",
   },
 ];
 

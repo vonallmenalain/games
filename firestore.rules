@@ -114,6 +114,7 @@ service cloud.firestore {
         "hedgeRun",
         "flipperTower",
         "signalBox",
+        "spinWorld",
       ];
     }
 

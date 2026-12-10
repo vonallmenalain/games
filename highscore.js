@@ -132,6 +132,7 @@
     { id: "bimaru", titel: "Battleships", bereich: "problemloesen", art: "katalog" },
     { id: "shikaku", titel: "Tiergehege", bereich: "problemloesen", art: "katalog" },
     { id: "craneStack", titel: "Fässer stapeln", bereich: "problemloesen", art: "sterne", key: "lernapp.faesser" },
+    { id: "spinWorld", titel: "Drehwelt", bereich: "problemloesen", art: "punkte", key: "lernapp.drehwelt", einheit: "Kammern" },
 
     // Zahl und Buchstabe
     { id: "letterPuzzle", titel: "Buchstabenjagd", bereich: "zahlbuchstabe", art: "katalog" },
