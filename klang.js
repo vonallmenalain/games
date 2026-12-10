@@ -427,7 +427,7 @@
     "drehwelt.sand": { s: "a-kies", schleife: true },
     "drehwelt.dreh": { s: "whomp-weich" },
     "drehwelt.klack": { s: "klack" },
-    "drehwelt.kammer": { s: "glocke" },
+    "drehwelt.kammer": { s: "klack" },
     "drehwelt.durch": { s: "woosh-kurz" },
     "drehwelt.zu": { s: "holzblock" },
     "drehwelt.stachel": { s: "krach" },
@@ -464,7 +464,7 @@
     "huetehund.alp": { s: "a-grillen", schleife: true },
     "huetehund.bach": { d: "blaetter-fluss", schleife: true },
     "huetehund.pfiff": { s: "pfiff" },
-    "huetehund.glocke": { s: "glocke" },
+    "huetehund.wuff": { s: "wuff" },
     "huetehund.gatter": { s: "harfe" },
     "huetehund.holz": { s: "holzblock" },
     "huetehund.fall": { s: "fall" },
@@ -808,6 +808,14 @@
         .forEach(([k, l, r]) => ton(f * k, t, { a: 0.003, r: lang * r, laut: l }));
       rausch(t, { dauer: 0.03, f: Math.min(9000, f * 4), q: 3, r: 0.02, laut: 0.05 });
     },
+    // Hütehund: ein kurzes, gedämpftes «Wuff» – die Stimme gleitet erst hoch
+    // und dann tiefer, durch einen Tiefpass, darunter etwas Atem.
+    wuff: (t) => {
+      ton(290, t, { typ: "sawtooth", f2: 440, gleit: 0.035, a: 0.006, h: 0.025, r: 0.02, laut: 0.16, tief: 1600 });
+      ton(440, t + 0.035, { typ: "sawtooth", f2: 220, gleit: 0.11, a: 0.008, h: 0.03, r: 0.09, laut: 0.16, tief: 1300 });
+      ton(145, t, { typ: "triangle", f2: 110, gleit: 0.14, a: 0.006, h: 0.06, r: 0.08, laut: 0.1 });
+      rausch(t, { dauer: 0.11, f: 1100, f2: 650, q: 1.3, a: 0.005, r: 0.07, laut: 0.1 });
+    },
     // Der Stift auf dem Papier: drei kurze Striche, jeder etwas länger.
     stift: (t) => [0, 0.09, 0.2].forEach((d, i) => rausch(t + d, { dauer: 0.07 + i * 0.03, f: 3400 - i * 500, f2: 4600, q: 0.8, a: 0.012, r: 0.05, laut: 0.16 })),
   };
@@ -821,7 +829,7 @@
     marimba: 3.4, blubb: 5.9, kohle: 17.4, zisch: 2.1, absprung: 11.9, "schnee-landung": 0.2, trommelwirbel: 0.4,
     schirm: 2.3, sonar: 10.1, pling: 6.3, rip: -0.5, flosse: 4.0, perle: 5.0, atem: 9.0, stich: 8.0,
     zwitschern: 9.3, roehre: 3.4, brecher: -2.6, plitsch: 2.9, krach: -3.0, stift: 12.0, pfiff: 8.0,
-    glocke: 1.5,
+    glocke: 1.5, wuff: -2.0,
   };
   const PEGEL_SCHLEIFE = {
     "a-eis": 0.5, "a-fahrtwind": -1.2, "a-grillen": 18.1, "a-herz": -7.1, "a-kessel": 5.7, "a-kies": 5.3,

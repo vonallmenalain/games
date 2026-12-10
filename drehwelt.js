@@ -655,14 +655,15 @@
   }
 
   // Eine Kammer ist geschafft: Ihre Punkte stehen im Zähler, bis die Murmel
-  // in der nächsten liegt; die Glocke klingt umso heller, je mehr es waren.
+  // in der nächsten liegt. Dazu nur ein leiser Klick – keine Glocke, die
+  // nach der zwanzigsten Kammer nervt.
   function kammerGeschafft(e) {
     state.punkte = state.S.punkte;
     shell.setCount(state.punkte);
     state.gewinn = e.gewinn;
     state.gewinnSeit = state.zeit;
     ton("drehwelt.durch", { laut: 0.7 }, 0);
-    ton("drehwelt.kammer", { laut: 0.85, hoehe: 0.86 + e.gewinn * 0.034 }, 0);
+    ton("drehwelt.kammer", { laut: 0.5 }, 0);
     kids()?.vibrate?.(12);
     state.sandAlt = state.sand;
     state.sand = 0;
