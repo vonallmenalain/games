@@ -831,7 +831,7 @@
         q.lineWidth = view.dpr;
         for (let s = 0; s < 6; s += 1) {
           const y = r.oben - 4 - s * (4 + n * 3) - hash01(s * 5 + n) * 3;
-          q.strokeStyle = rgb(misch(r.farbe, [0, 0, 0], 0.4), 0.35);
+          q.strokeStyle = rgb(misch(r.farbe, [0, 0, 0], 0.4), 0.2);
           q.beginPath();
           let erst = true;
           for (let i = 0; i <= 30; i += 1) {
