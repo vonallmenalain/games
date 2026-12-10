@@ -420,7 +420,7 @@
     "stellwerk.vorgemerkt": { s: "klick" },
     "stellwerk.ansage": { s: "perle" },
     "stellwerk.pfeife": { d: "zahlengleis-pfeife" },
-    "stellwerk.ankunft": { s: "glocke" },
+    "stellwerk.ankunft": { s: "tschutschu" },
     "stellwerk.halt": { d: "zahlengleis-halt" },
     "stellwerk.falsch": { s: "whomp" },
     "stellwerk.stufe": { s: "harfe-lang" },
@@ -816,6 +816,17 @@
       ton(145, t, { typ: "triangle", f2: 110, gleit: 0.14, a: 0.006, h: 0.06, r: 0.08, laut: 0.1 });
       rausch(t, { dauer: 0.11, f: 1100, f2: 650, q: 1.3, a: 0.005, r: 0.07, laut: 0.1 });
     },
+    // Stellwerk: Ein Zug ist angekommen – zwei Dampfstösse, «tschu-tschuu»,
+    // der zweite länger, mit einem leisen Pfiff darunter. hoehe stimmt ihn
+    // je Bahnhof ein wenig anders.
+    tschutschu: (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      rausch(t, { dauer: 0.07, f: 2300 * h, f2: 1500 * h, q: 0.9, a: 0.004, r: 0.06, laut: 0.3 });
+      ton(120, t, { typ: "triangle", f2: 80, gleit: 0.08, r: 0.08, laut: 0.12 });
+      rausch(t + 0.17, { dauer: 0.28, f: 2100 * h, f2: 1000 * h, q: 0.8, a: 0.008, r: 0.22, laut: 0.3 });
+      ton(110, t + 0.17, { typ: "triangle", f2: 75, gleit: 0.1, r: 0.1, laut: 0.12 });
+      ton(740 * h, t + 0.19, { f2: 700 * h, gleit: 0.3, a: 0.04, h: 0.1, r: 0.18, laut: 0.035, vib: 6 });
+    },
     // Der Stift auf dem Papier: drei kurze Striche, jeder etwas länger.
     stift: (t) => [0, 0.09, 0.2].forEach((d, i) => rausch(t + d, { dauer: 0.07 + i * 0.03, f: 3400 - i * 500, f2: 4600, q: 0.8, a: 0.012, r: 0.05, laut: 0.16 })),
   };
@@ -829,7 +840,7 @@
     marimba: 3.4, blubb: 5.9, kohle: 17.4, zisch: 2.1, absprung: 11.9, "schnee-landung": 0.2, trommelwirbel: 0.4,
     schirm: 2.3, sonar: 10.1, pling: 6.3, rip: -0.5, flosse: 4.0, perle: 5.0, atem: 9.0, stich: 8.0,
     zwitschern: 9.3, roehre: 3.4, brecher: -2.6, plitsch: 2.9, krach: -3.0, stift: 12.0, pfiff: 8.0,
-    glocke: 1.5, wuff: -2.0,
+    glocke: 1.5, wuff: -2.0, tschutschu: -3.0,
   };
   const PEGEL_SCHLEIFE = {
     "a-eis": 0.5, "a-fahrtwind": -1.2, "a-grillen": 18.1, "a-herz": -7.1, "a-kessel": 5.7, "a-kies": 5.3,

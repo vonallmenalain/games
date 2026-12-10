@@ -4507,7 +4507,9 @@ anschaut, stellt mit derselben Saat dieselben Weichen im selben Schritt.
 Im Multiplayer reisen die Tipps davor mit (`b`, `meldeZug`); kommt einer zu
 spät an, baut sich die Runde still bis hierher neu. Gegner zählen mit (`art:
 "ziel"`). Der eingebaute Pilot (`pilot`) stellt für die Vorführung und die
-Prüfung. Zehn Klänge, alle aus vorhandenen. Prüfung 4g60: Der Pilot ist in
+Prüfung. Zehn Klänge, alle aus vorhandenen bis auf die Ankunft: Seit
+Dezember 2026 zwei Dampfstösse, «tschu-tschuu» (`tschutschu` in klang.js),
+statt der Glocke, die auf Dauer nervte. Prüfung 4g60: Der Pilot ist in
 vier festen Fahrplänen nach zwei Minuten noch dabei, zweimal gleich; wer
 nichts tut, verliert den ersten Zug nach gut vier Sekunden; der Fahrplan führt
 die Stufen der Reihe nach ein, wird dichter und schneller und lässt an jeder
