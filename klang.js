@@ -414,6 +414,15 @@
     "flipperturm.bock": { s: "pop" },
     "flipperturm.hinab": { s: "ab-sanft" },
     "flipperturm.aus": { s: "zisch" },
+    "duenneseis.wind": { s: "a-wind", schleife: true },
+    "duenneseis.kufen": { s: "a-eis", schleife: true },
+    "duenneseis.bogen": { s: "a-schnee", schleife: true },
+    "duenneseis.bruch": { s: "a-grollen", schleife: true },
+    "duenneseis.laterne": { s: "perle" },
+    "duenneseis.duenn": { s: "klack" },
+    "duenneseis.einbruch": { d: "platsch" },
+    "duenneseis.kante": { s: "brecher" },
+    "duenneseis.ufer": { s: "whomp-weich" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -435,7 +444,7 @@
     beeFlight: "bienenflug", marsRover: "marsrover", mirrorLake: "spiegelsee",
     soapBubble: "seifenblase", pondSkater: "wasserlaeufer", poleSwitch: "polwechsel",
     liftBoy: "liftboy", bellTower: "glockenturm", pufferFish: "kugelfisch", snowBall: "schneeball",
-    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm",
+    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm", thinIce: "duenneseis",
   };
 
   // ---------------------------------------------------------------------------

@@ -118,6 +118,7 @@
     { id: "snowBall", titel: "Schneeball", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.schneeball", einheit: "Punkte" },
     { id: "hedgeRun", titel: "Heckenläufer", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.heckenlaeufer", einheit: "Meter" },
     { id: "flipperTower", titel: "Flipperturm", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.flipperturm", einheit: "Etagen" },
+    { id: "thinIce", titel: "Dünnes Eis", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.duenneseis", einheit: "Laternen" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

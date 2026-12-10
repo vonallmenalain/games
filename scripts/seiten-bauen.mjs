@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-10-2";
+export const FASSUNG = "2026-12-10-3";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -430,6 +430,12 @@ export const SPIELE = [
     titel: "Flipperturm", buehne: { id: "fu-stage", klasse: "cm-stage fu-stage" },
     text: "Flipperturm: Links und rechts die Flipper, Halten fängt die Kugel – ein alter Flipperkasten aus Holz und Messing, hochkant und ohne Ende. Durch die leuchtende Klappe geht es in die nächste Etage, und von unten rückt der Boden nach.",
     baut: "den Flipperturm aus Holz und Messing mit Kugel, Flippern und Klappen",
+  },
+  {
+    seite: "duenneseis", spiel: "thinIce", page: "duenneseis", js: "duenneseis.js",
+    titel: "Dünnes Eis", buehne: { id: "di-stage", klasse: "cm-stage di-stage" },
+    text: "Dünnes Eis: Halten lenkt, die Laternen geben Schwung – ein Bergsee in der Mondnacht, schwarzes Eis unter Sternen und Nordlicht. Hinter der Läuferin bricht das Eis, und die Kante wird immer schneller: um Wasserlöcher herum, über dünnes Eis, das bremst, von Laterne zu Laterne.",
+    baut: "den Bergsee in der Mondnacht mit der Läuferin und den Laternen",
   },
 ];
 
