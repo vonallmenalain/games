@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-10-19";
+export const FASSUNG = "2026-12-10-20";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -466,6 +466,12 @@ export const SPIELE = [
     titel: "Hütehund", buehne: { id: "hh-stage", klasse: "cm-stage hh-stage" },
     text: "Hütehund: Der Finger führt den Hund, die Schafe weichen ihm aus – eine Alp im Abendlicht. Treib die Herde schnell und dicht durch Gatter um Gatter, hol das schwarze Schaf zurück, wate gegen die Strömung durch die Furt und vertreib den Wolf, bevor der Abendschatten sie einholt.",
     baut: "die Alp im Abendlicht mit Herde, Hund, Gattern, Felskante und Bach",
+  },
+  {
+    seite: "kreidebahn", spiel: "chalkTrack", page: "kreidebahn", js: "kreidebahn.js",
+    titel: "Kreidebahn", buehne: { id: "kb-stage", klasse: "cm-stage kb-stage" },
+    text: "Kreidebahn: Der Schlitten fährt auf deiner Kreidelinie – eine Schiefertafel bei Nacht, Berge, Tannen und Sterne in Kreide. Die Kreide zeichnet vor dem Schlitten auf der Höhe deines Fingers: Steil heisst schnell, über Felsen führt eine Rampe oder ein Sprung, und die Kreide ist knapp.",
+    baut: "die Schiefertafel mit Bergen, Felsen, Kreide und Schlitten",
   },
 ];
 

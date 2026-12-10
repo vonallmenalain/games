@@ -5175,6 +5175,123 @@ einer, der entwischt, und eine verlassene Seite beenden die Runde mit dem
 richtigen Satz; im Turnier haben zwei Spieler denselben Strom, im zweiten
 Versuch einen anderen; ein eigener Lauf läuft angeschaut genau gleich ab.
 
+### Kreidebahn (Dezember 2026)
+
+**Kreidebahn** (`kreidebahn.js`, `chalkTrack`, Fassung `k1`, Einheit
+«Punkte») – eine Schiefertafel bei Nacht, von der Seite gesehen (2D-Canvas):
+Berge und Wolken in Kreide, Sterne, ein schraffierter Mond, Hügel mit Tannen
+in grüner Kreide, unten die hölzerne Ablage mit Kreidestücken und Schwamm.
+Ein Schlitten mit Fahrerin und Schal fährt auf der Linie, die du vor ihm
+zeichnest. Eine Regel: **Der Finger hält die Höhe der Kreide.** Die Kreide
+steht 4,5 m vor dem Schlitten (`D`) und rückt mit ihm vor; sie zeichnet auf
+der Höhe, auf der der Finger liegt – eins zu eins, wo auch immer er liegt:
+hochkant am besten links hinter dem Schlitten, quer irgendwo. Über der Tafel
+steht sie zuoberst. So verdeckt der Finger weder den Schlitten noch das, was
+kommt. **Halten zeichnet, Loslassen hebt die Kreide ab:** Dann entsteht keine
+Linie, es kostet keine Kreide, und der Schlitten springt über die Lücke. Am
+Rechner zeigt die Maus die Höhe schon ohne Taste (die Kreide schwebt dort),
+gezeichnet wird mit gedrückter Taste; mit den Tasten zeichnet Leertaste oder
+Enter, und die Pfeile (oder W, S) schieben die Kreide, 7 m je Sekunde. Liegt
+der Finger links der Kreide, führt eine gepunktete Linie auf gleicher Höhe
+von ihm zu ihr. Die Kreide folgt dem
+Finger wie an einer gedämpften Feder (`PEN_W`, 20 rad/s) – gleich nach der
+vorgezeichneten Startrampe 3,5 m lang weicher (`PEN_W0`, `AUSLAUF`): Wo auch
+immer der Finger zum Start liegt, die Linie biegt dorthin, statt eine Wand zu
+ziehen.
+
+**Die Kamera** folgt dem Schlitten nur waagrecht. Senkrecht steht die Tafel
+still – und sie fällt nach rechts ab, erst 10 %, nach 800 m 17 % (`S0`, `S1`,
+`XS`). Ein ruhiger Finger zeichnet also eine Linie, die im Bild waagrecht
+aussieht und doch sanft bergab führt: Der Schlitten fährt dort gemächlich
+(8,5 m/s am Anfang, gut 11 später). Steil hinunter gezeichnet wird er schnell,
+hinauf bremst er, und unter 0,5 m/s bleibt er stehen und kippt (`V_STEH`).
+Dass es bergab geht, zeigen die Hügel: Sie steigen im Bild, je weiter er
+fährt (`HANG_BILD`); Berge (0,05) und Hügel (0,22) ziehen langsamer vorbei.
+Eine Kamera, die dem Schlitten auch senkrecht folgt, hätte den Finger zur
+Höhe auf einer wandernden Tafel gemacht – ruhig gehalten hiesse dann etwas
+anderes als ruhig gezeichnet. Quer steht die Kreide bei 60 % der Breite;
+hochkant weiter links (etwa 50 %, der Schlitten bei 20 %), denn 7 m vor der
+Kreide (`VOR`) muss man auf jedem Bildschirm sehen; mindestens 15 m sind im
+Bild (`SICHT_B`). Weiter rechts ist die Tafel noch leer: Felsen und Stummel
+erscheinen erst dort, mit etwas Kreidestaub an der Kante – auf jedem Gerät
+gleich früh.
+
+**Die Physik.** Auf der Linie gleitet er mit Schwerkraft (9,5), etwas
+Reibung (`MU`) und Fahrtwind (`ZUG`); ohne Linie fliegt er einen Bogen und
+dreht sich langsam in die Flugrichtung. Ist die Kreide abgehoben oder er in
+der Luft, zeigen Punkte, wohin er fliegt, wenn der Finger so bleibt – am
+Ende ein grünes Zeichen, wo er landet, ein rosa, wo er stürzt. Gestürzt ist
+er, wenn er schneller als 5,5 m/s senkrecht auf die Linie fällt (`VN_LAND`),
+auf der Linie gegen einen Knick prallt (`VN_WAND`, 7,5), stehen bleibt,
+gegen Fels stösst (vier Kreise an Kufen, Körper und Kopf, `KREISE`) oder
+unten aus der Tafel fällt (`TIEFE`). Unter eine Linie, die höher liegt, taucht
+er durch (`TOL`). **Fels:** Zacken ragen von unten herauf, Überhänge hängen
+von oben herab, schraffiert. Auf Fels hält die Kreide nicht – die Linie
+bricht dort ab (es bröckelt), und wer in den Zacken hineinzeichnet, fährt
+hinein. Über einen Zacken hilft nur eine Schanze: vorher die Linie hinauf,
+dann loslassen und hinter dem Fels wieder ansetzen. Unter einem Überhang
+muss die Linie tief genug liegen, sonst stösst die Fahrerin den Kopf an.
+
+**Die Kreide ist knapp.** Anfangs reicht sie für 70 m Linie, höchstens für
+100 (`KREIDE0`, `KREIDE_MAX`); jeder Meter Linie kostet seine Länge. Das
+Kreidestück wird kürzer, unter 12 m blinkt es, leer ist es nur noch ein
+gestrichelter Umriss («Die Kreide ist ausgegangen» – ohne Linie
+fällt er). Kreidestummel liegen auf der Bahn: anfangs je 22 m, zuletzt 9
+(`STUMMEL0`, `STUMMEL1`), anfangs in jedem Abschnitt, zuletzt in jedem
+zweiten; über manchen Zacken und Reihen schwebt einer in der Luft, anderthalb
+mal so viel wert – erreichbar nur im Sprung. **Punkte:** jeder Meter einer,
+in der Luft zwei (ein «×2» steht über dem Schlitten). Springen spart also
+Kreide und bringt mehr. Die Tafel zeigt «Deine Punkte», darunter Grund,
+gefahrene Meter, Meter in der Luft, Sprünge (ab 250 ms Flug) und die
+Spitze in km/h.
+
+**Die Kurve.** Die ersten 55 m sind frei (`EINSTIEG`), mit einem Stummel bei
+35 m; der erste Fels steht nach rund 70 m. Dann kommen die Hindernisse in
+fester Folge, jedes zuerst für sich: Zacke (niedrig), Zacke, Überhang, Zacke,
+Reihe von Zacken, Überhang, Tor (Zacke unter Überhang), Welle (Zacke, dann
+Überhang), Zacke, Tor; danach würfelt `LernappZufall` (dazu der Kamin:
+Überhang, dann Zacke). Über 500 m (`RAMPE`) wird es stetig schwerer: Die Luft
+zwischen der vorgeschlagenen Bahn und dem Zacken schrumpft von 1,5 auf
+0,55 m (`FREI_U0`, `FREI_U1`), unter dem Überhang über dem Kopf von 1,7 auf
+0,6 m (`FREI_O0`, `FREI_O1`), der Anlauf vor dem Hindernis von 13 bis 20 auf
+4,5 bis 7,5 m (`ANLAUF0`, `STREU0`, …). Die Bahn steigt nie steiler als 8 %
+im Bild (`STEIG`) – bergauf kostet Schwung. Wer nichts tut, fällt nach gut
+zwei Sekunden am Ende der Rampe aus der Tafel. Ausgespielt mit
+nachgebildeten Spielern, die der Bahn folgen und zittern (je 12 Tafeln, nur
+zeichnend, ohne zu springen): 0,3 m Zittern und 120 ms Verzug 209 bis 460 m,
+Mitte 303; 0,8 m und 500 ms 82 bis 280 m, Mitte 166 – fast alle enden, weil
+die Kreide ausgeht. Der Pilot fährt der Bahn nach 150 bis 260 m, springend
+150 bis 330 m und mit mehr Punkten. Eine Runde dauert so 10 bis 40 Sekunden.
+Die Schrauben: `FREI_U1`, `FREI_O1`, `ANLAUF1`, `RAMPE`, `KREIDE0`,
+`STUMMEL1`, `STUMMEL_P1`, `VN_LAND`, `S1`, `V_START`.
+
+Gerechnet wird in festen Schritten von 11 ms, nur mit Grundrechenarten und
+Wurzeln; der Finger zählt alle drei Schritte (33 ms). Aufgezeichnet werden,
+wo der Schlitten ist (Dezimeter), die Höhe der Kreide (Promille) und ob sie
+aufliegt, und dass er gestürzt ist (`c`: Höhe mal 8, plus 1, plus 4), nach
+der Spielzeit (`uhr`): Gegner fahren als blasse Schlitten in ihrer Farbe mit,
+und ein angeschauter Lauf baut mit seiner Saat dieselbe Tafel und fährt mit
+genau denselben Höhen. Der eingebaute Pilot (`pilot`) spielt für die
+Vorführung und die Prüfung; springend rechnet er jeden Sprung erst durch.
+Das Bild ist vorgerendert (Tafel, Berge, Hügel, Felsen, Schlitten, Kreide)
+und wird 1:1 kopiert; die Linie wird Punkt für Punkt in Stücke von 6 m
+gemalt, mit Schein, Körnung und Staub, und wo die Kufen fahren, verwischt
+sie ein wenig. Elf Klänge, darunter ein neuer: das leise Kratzen der Kreide
+(`a-kreide`, gefiltertes Rauschen mit feinem Korn, heller mit dem Tempo),
+dazu Fahrtwind, ein Wusch beim Absprung, ein weiches Aufsetzen, eine Perle
+für den Stummel, Bröckeln am Fels, ein sanftes Ab, wenn die Kreide leer ist,
+und drei Arten zu stürzen. Prüfung 4g65: Der Pilot kommt in vier festen
+Tafeln weit, springend weiter und mit mehr Punkten, zweimal gleich; dieselbe
+Saat gibt dieselbe Tafel, der Anfang ist frei, die Hindernisse kommen der
+Reihe nach, Luft und Anlauf werden knapper; gleich hoch gezeichnet fährt er,
+abwärts schneller, aufwärts bleibt er stehen; auf Fels hält die Kreide
+nicht, in den Zacken und unter dem Überhang zu hoch stürzt er, hoch abheben
+und ganz unten zeichnen ist zu hart gelandet; abgehoben kostet nichts, die
+Linie ihre Länge, ohne Kreide fällt er, und mit unendlich Kreide kommt der
+Pilot 1500 m weit; wer nichts tut, fällt; genaue Spieler kommen klar weiter
+als ungenaue; Maus, Finger und Tasten halten die Kreide, wo sie sollen; ein
+eigener Lauf wird hinterlegt und läuft angeschaut genau gleich.
+
 ### Die Klänge
 
 Bis Oktober 2026 klangen die Spiele wie die Kinder-App (`kids.js`,

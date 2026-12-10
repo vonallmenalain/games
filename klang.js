@@ -475,6 +475,17 @@
     "huetehund.wolf": { d: "blaetter-wisch" },
     "huetehund.verjagt": { s: "woosh-kurz" },
     "huetehund.riss": { s: "rip" },
+    "kreidebahn.los": { s: "stift" },
+    "kreidebahn.kratzen": { s: "a-kreide", schleife: true },
+    "kreidebahn.fahrt": { s: "a-fahrtwind", schleife: true },
+    "kreidebahn.sprung": { s: "woosh-kurz" },
+    "kreidebahn.landung": { s: "whomp-weich" },
+    "kreidebahn.stummel": { s: "perle" },
+    "kreidebahn.broeckeln": { s: "kohle" },
+    "kreidebahn.leer": { s: "ab-sanft" },
+    "kreidebahn.sturz": { s: "schnee-sturz" },
+    "kreidebahn.fels": { s: "krach" },
+    "kreidebahn.fall": { s: "fall" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -496,7 +507,7 @@
     beeFlight: "bienenflug", marsRover: "marsrover", mirrorLake: "spiegelsee",
     soapBubble: "seifenblase", pondSkater: "wasserlaeufer", poleSwitch: "polwechsel",
     liftBoy: "liftboy", bellTower: "glockenturm", pufferFish: "kugelfisch", snowBall: "schneeball",
-    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm", signalBox: "stellwerk", spinWorld: "drehwelt", ropeBridge: "haengebruecke", clockRewind: "zeitdreher", thinIce: "duenneseis", sheepDog: "huetehund",
+    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm", signalBox: "stellwerk", spinWorld: "drehwelt", ropeBridge: "haengebruecke", clockRewind: "zeitdreher", thinIce: "duenneseis", sheepDog: "huetehund", chalkTrack: "kreidebahn",
   };
 
   // ---------------------------------------------------------------------------
@@ -846,7 +857,7 @@
     "a-eis": 0.5, "a-fahrtwind": -1.2, "a-grillen": 18.1, "a-herz": -7.1, "a-kessel": 5.7, "a-kies": 5.3,
     "a-propeller": 3.9, "a-schnee": 3.6, "a-schritte": 10.2, "a-spur": 6.6, "a-summen": 9.9, "a-weltraum": 0.6,
     "a-wind": 1.8, "a-zug": 2.0, aufladen: -0.6, ratsche: 13.5, "a-unterwasser": 6.0,
-    "a-bremse": 4.0, "a-grollen": -2.0,
+    "a-bremse": 4.0, "a-grollen": -2.0, "a-kreide": 5.2,
   };
   const db = (x) => Math.pow(10, (x || 0) / 20);
 
@@ -927,6 +938,19 @@
       let k = 0.5;
       takt(() => glatt(g.gain, (0.04 + 0.2 * k) * (0.4 + Math.random()), 0.01), 35);
       return { setze: (w) => { k = w; } };
+    }),
+    // Kreide auf der Schiefertafel: ein trockenes, körniges Schaben – leise
+    // und ohne Quietschen (oben bei 4 kHz abgeschnitten), aus vielen kleinen
+    // Körnern; je schneller gezogen (k), desto heller.
+    "a-kreide": () => schleifeBauen(({ aus, merke, takt }) => {
+      const s = merke(rauschQuelle());
+      const bp = filter("bandpass", 2000, 0.8);
+      const lp = filter("lowpass", 4000, 0.6);
+      const g = verst(0.08);
+      s.connect(bp).connect(lp).connect(g).connect(aus);
+      let k = 0.5;
+      takt(() => glatt(g.gain, (0.03 + 0.16 * k) * (0.55 + Math.random() * 0.9), 0.006), 18);
+      return { setze: (w) => { k = w; glatt(bp.frequency, 1300 + 1400 * w); } };
     }),
     "a-schnee": () => schleifeBauen(({ aus, merke }) => {
       const s = merke(rauschQuelle());

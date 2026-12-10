@@ -130,6 +130,7 @@
     { id: "clockRewind", seite: "zeitdreher", page: "zeitdreher" },
     { id: "thinIce", seite: "duenneseis", page: "duenneseis" },
     { id: "sheepDog", seite: "huetehund", page: "huetehund" },
+    { id: "chalkTrack", seite: "kreidebahn", page: "kreidebahn" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -155,7 +156,7 @@
     beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
     liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30", snowBall: "2026-11-30",
-    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10", ropeBridge: "2026-12-10", clockRewind: "2026-12-10", thinIce: "2026-12-10", sheepDog: "2026-12-10",
+    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10", ropeBridge: "2026-12-10", clockRewind: "2026-12-10", thinIce: "2026-12-10", sheepDog: "2026-12-10", chalkTrack: "2026-12-10",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -250,6 +251,8 @@
     thinIce: 1,
     // Hütehund: der Finger führt den Hund, die Schafe weichen aus – schnell und dicht durchs Gatter, vorbei an Kante, Bach und Wolf.
     sheepDog: 1,
+    // Kreidebahn: die Fingerhöhe zeichnet die Linie vor dem Schlitten – loslassen springt, über Felsen Rampe oder Sprung, die Kreide ist knapp.
+    chalkTrack: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -406,6 +409,11 @@
     // Fassung t2: Seit Dezember 2026 zählen Tempo und dichte Herde statt der Gatter, und auf der Alp gibt es
     // schwarze Schafe, ein Lamm, Strömung und den Wolf – ältere Läufe passen nicht mehr.
     sheepDog: { fassung: "t2" },
+    // Die Kreidebahn: a, b, wo der Schlitten ist (Dezimeter; b über dem Tafelboden), c die Höhe der Kreide
+    // (Promille) mal 8, dazu 1 solange sie aufliegt und 4, sobald er gestürzt ist. Gelesen wird alle drei
+    // Schritte; der Schlitten fährt beim Zuschauen aus der Saat Schritt für Schritt neu – kreidebahn.js,
+    // zuschauenTakt.
+    chalkTrack: { fassung: "k1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

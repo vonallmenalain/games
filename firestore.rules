@@ -119,6 +119,7 @@ service cloud.firestore {
         "clockRewind",
         "thinIce",
         "sheepDog",
+        "chalkTrack",
       ];
     }
 
