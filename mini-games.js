@@ -124,6 +124,7 @@
     { id: "snowBall", seite: "schneeball", page: "schneeball" },
     { id: "hedgeRun", seite: "heckenlaeufer", page: "heckenlaeufer" },
     { id: "flipperTower", seite: "flipperturm", page: "flipperturm" },
+    { id: "spinWorld", seite: "drehwelt", page: "drehwelt" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -149,7 +150,7 @@
     beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
     liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30", snowBall: "2026-11-30",
-    hedgeRun: "2026-12-10", flipperTower: "2026-12-10",
+    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", spinWorld: "2026-12-10",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -232,6 +233,8 @@
     hedgeRun: 1,
     // Flipperturm: links und rechts die Flipper, Halten fängt – durch die Klappe in die nächste Etage, der Boden rückt nach.
     flipperTower: 1,
+    // Drehwelt: links und rechts drehen die Kammer, die Murmel fällt immer nach unten – Stacheln, und der Sand rieselt.
+    spinWorld: 1,
   };
   const TIERS = [1, 2, 3, 4, 5];
   // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
@@ -351,6 +354,10 @@
     // c welche Flipper oben sind (1 die linken, 2 die rechten) und 4, sobald der Boden die Kugel geholt hat. Der
     // Turm folgt aus der Saat, Schieber und Boden aus der Spielzeit – flipperturm.js, zuschauenTakt.
     flipperTower: { fassung: "t1" },
+    // Die Drehwelt: a und b der Ort der Murmel in der Kammer (Zehntel einer Zelle, in der Kammer gemessen), c die
+    // Vierteldrehungen mal 4 und dazu 1, wenn ein Stachel sie zerschlagen hat, oder 2, wenn der Sand sie
+    // verschüttet hat. Die Kammern folgen aus der Saat, der Sand aus der Spielzeit – drehwelt.js, zuschauenTakt.
+    spinWorld: { fassung: "t1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

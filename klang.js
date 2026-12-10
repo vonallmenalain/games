@@ -414,6 +414,14 @@
     "flipperturm.bock": { s: "pop" },
     "flipperturm.hinab": { s: "ab-sanft" },
     "flipperturm.aus": { s: "zisch" },
+    "drehwelt.sand": { s: "a-kies", schleife: true },
+    "drehwelt.dreh": { s: "ratsche" },
+    "drehwelt.klack": { s: "klack" },
+    "drehwelt.kammer": { s: "glocke" },
+    "drehwelt.durch": { s: "woosh-kurz" },
+    "drehwelt.zu": { s: "holzblock" },
+    "drehwelt.stachel": { s: "krach" },
+    "drehwelt.begraben": { s: "schnee-sturz" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -435,7 +443,7 @@
     beeFlight: "bienenflug", marsRover: "marsrover", mirrorLake: "spiegelsee",
     soapBubble: "seifenblase", pondSkater: "wasserlaeufer", poleSwitch: "polwechsel",
     liftBoy: "liftboy", bellTower: "glockenturm", pufferFish: "kugelfisch", snowBall: "schneeball",
-    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm",
+    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm", spinWorld: "drehwelt",
   };
 
   // ---------------------------------------------------------------------------

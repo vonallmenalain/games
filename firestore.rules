@@ -113,6 +113,7 @@ service cloud.firestore {
         "snowBall",
         "hedgeRun",
         "flipperTower",
+        "spinWorld",
       ];
     }
 
