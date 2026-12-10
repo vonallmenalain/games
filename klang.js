@@ -394,6 +394,16 @@
     "schneeball.ansage": { s: "pling" },
     "schneeball.steil": { s: "zisch" },
     "schneeball.bruecke": { s: "holzblock" },
+    "heckenlaeufer.abend": { s: "a-grillen", schleife: true },
+    "heckenlaeufer.schritte": { s: "a-schritte", schleife: true },
+    "heckenlaeufer.kies": { s: "a-kies", schleife: true },
+    "heckenlaeufer.sprung": { s: "absprung" },
+    "heckenlaeufer.landung": { s: "whomp-weich" },
+    "heckenlaeufer.rutschen": { s: "zisch" },
+    "heckenlaeufer.ecke": { s: "woosh-kurz" },
+    "heckenlaeufer.prall": { s: "krach" },
+    "heckenlaeufer.stolpern": { s: "whomp" },
+    "heckenlaeufer.platsch": { s: "plitsch" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -415,6 +425,7 @@
     beeFlight: "bienenflug", marsRover: "marsrover", mirrorLake: "spiegelsee",
     soapBubble: "seifenblase", pondSkater: "wasserlaeufer", poleSwitch: "polwechsel",
     liftBoy: "liftboy", bellTower: "glockenturm", pufferFish: "kugelfisch", snowBall: "schneeball",
+    hedgeRun: "heckenlaeufer",
   };
 
   // ---------------------------------------------------------------------------

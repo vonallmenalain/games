@@ -122,6 +122,7 @@
     { id: "bellTower", seite: "glockenturm", page: "glockenturm" },
     { id: "pufferFish", seite: "kugelfisch", page: "kugelfisch" },
     { id: "snowBall", seite: "schneeball", page: "schneeball" },
+    { id: "hedgeRun", seite: "heckenlaeufer", page: "heckenlaeufer" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -147,6 +148,7 @@
     beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
     liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30", snowBall: "2026-11-30",
+    hedgeRun: "2026-12-10",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -225,6 +227,8 @@
     pufferFish: 1,
     // Schneeball: links und rechts lenken, Schneehaufen machen ihn grösser – Schanzen, Eis, Sonne und Torbögen.
     snowBall: 1,
+    // Heckenläufer: wischen biegt ab, springt und rutscht – von hinten gesehen durchs Heckenlabyrinth.
+    hedgeRun: 1,
   };
   const TIERS = [1, 2, 3, 4, 5];
   // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
@@ -335,6 +339,11 @@
     // (wie viele, mal 1024) und woher der letzte kam (Richtung mal 32, Abstand vom Rand in 9 cm),
     // am Schluss negativ, woran er zerfallen ist – schneeball.js, ARTEN.
     snowBall: { fassung: "t2" },
+    // Der Heckenläufer: a die Strecke den Weg entlang (cm), b die Höhe der Füsse (cm), c die Haltung
+    // (0 steht, 1 läuft, 2 in der Luft, 3 rutscht), mal 4 der Sturz (Platz in STURZ_ART + 1), dazu
+    // 32, wenn er an der Ecke geradeaus weiterläuft, und 64, wenn er falsch abgebogen ist –
+    // heckenlaeufer.js, ortC. Wo er im Garten ist, folgt aus der Strecke.
+    hedgeRun: { fassung: "t1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

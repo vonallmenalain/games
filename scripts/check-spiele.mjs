@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -735,7 +735,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4025,6 +4025,7 @@ try {
     ["/glockenturm", "Glockenturm", () => window.LernappGlockenturm.kursText(30)],
     ["/kugelfisch", "Kugelfisch", () => window.LernappKugelfisch.kursText(220)],
     ["/schneeball", "Schneeball", () => window.LernappSchneeball.kursText(60)],
+    ["/heckenlaeufer", "Heckenläufer", () => window.LernappHeckenlaeufer.kursText(40)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -15634,6 +15635,252 @@ try {
     await kontext.close();
   }
 
+  // --- 4g56. Heckenläufer: abbiegen, springen, rutschen – und immer zu schaffen ----
+  // Ein genauer Autopilot wischt in vier festen Gärten mitten im Fenster und
+  // kommt 100 Sekunden weit; auch wer jedes Mal ganz früh oder ganz spät im
+  // Fenster wischt, kommt durch. Die Elemente kommen einzeln: erst nur
+  // Ecken, dann die niedrige Hecke, dann der Rosenbogen, dann das Becken –
+  // jedes zuerst allein in seinem Gang –, und weiter hinten werden alle
+  // drei länger (das Fenster enger). Nach jeder Ecke bleibt Zeit, den Gang
+  // zu lesen. Wer nichts tut, läuft an der ersten Ecke in die Hecke; wer
+  // falsch abbiegt, auch; wer nicht springt, bleibt hängen oder tritt ins
+  // Becken; wer nicht rutscht, stösst am Bogen an. Ein seitlicher Wisch ohne
+  // Ecke in Reichweite verfällt folgenlos, knapp zu früh wird er
+  // vorgemerkt, knapp hinter der Eckenmitte gilt er noch. Nachgebildete
+  // Spieler, deren Wische um 20 ms streuen, kommen klar weiter als solche
+  // mit 150 ms.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/heckenlaeufer`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappHeckenlaeufer?.view?.cssW > 0 && window.LernappHeckenlaeufer.welt.st.length > 3, null, { timeout: 8000 });
+    const befund = await seite.evaluate(() => {
+      const K = window.LernappHeckenlaeufer;
+      const st = K.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      const wuerfel = (saat) => { let a = saat >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
+      const normal = (z) => Math.sqrt(-2 * Math.log(Math.max(1e-9, z()))) * Math.cos(2 * Math.PI * z());
+      // Ein Lauf: wann(e) sagt, bei welcher Strecke der Wisch für e kommt
+      // (null: gar nicht), was(e), welcher (sonst der richtige).
+      const lauf = (saat, maxT, wann, was = (e) => e.wisch) => {
+        K.halte(saat);
+        neu();
+        K.losGehts();
+        const plan = new Map();
+        while (st.phase === "spiel" && st.schritt === "lauf" && st.uhr < maxT) {
+          for (const e of K.naechstes()) {
+            const id = `${e.art}${e.s.toFixed(2)}`;
+            if (!plan.has(id)) plan.set(id, { bei: wann(e), getan: false });
+            const p = plan.get(id);
+            if (p.getan || p.bei === null || st.lf.s < p.bei) continue;
+            p.getan = true;
+            K.wisch(was(e));
+          }
+          K.takt(1 / 60);
+        }
+        return { t: Math.round(st.uhr * 10) / 10, s: Math.floor(st.lf.s), punkte: st.punkte, warum: st.sturz?.warum || "", ecken: st.ecken, spruenge: st.spruenge, rutscher: st.rutscher };
+      };
+      const mitte = (e) => (e.art === "ecke" ? e.s - 4 : e.von + (e.bis - e.von) * 0.5);
+      const genau = [];
+      const erste = [];
+      const lesen = [];
+      const wachsen = [];
+      let allein = true;
+      for (let i = 1; i <= 4; i += 1) {
+        genau.push(lauf(i * 7919, 100, mitte));
+        K.weltBis(60);
+        const alle = K.welt.st.flatMap((t) => t.hind.map((o) => ({ ...o, nr: t.i, zahl: t.hind.length, v: K.tempoBei(t.s0), erst: o === t.hind[0] })));
+        const erst = (art) => alle.find((o) => o.art === art);
+        erste.push({ hecke: Math.round(erst("hecke")?.s || 0), bogen: Math.round(erst("bogen")?.s || 0), becken: Math.round(erst("becken")?.s || 0) });
+        allein = allein && ["hecke", "bogen", "becken"].every((art) => erst(art)?.zahl === 1);
+        // Nach der Ecke: SICHT Meter, bis die Kamera herum ist, dann gut zwei Drittel Sekunden.
+        lesen.push(Math.min(...alle.filter((o) => o.erst).map((o) => (o.u - o.halb - K.SICHT) / o.v)));
+        // Das erste jeder Art und das längste weit hinten.
+        wachsen.push(["hecke", "bogen", "becken"].map((art) => [Math.round((erst(art)?.halb || 0) * 100) / 100, Math.round(Math.max(0, ...alle.filter((o) => o.art === art && o.s >= 700).map((o) => o.halb)) * 100) / 100]));
+      }
+      const frueh = [1, 2].map((i) => lauf(i * 7919, 60, (e) => (e.art === "ecke" ? e.von + 0.3 : e.von + (e.bis - e.von) * 0.08)));
+      const spaet = [1, 2].map((i) => lauf(i * 7919, 60, (e) => (e.art === "ecke" ? e.s + K.SPAET - 0.4 : e.bis - (e.bis - e.von) * 0.08)));
+      const nichts = lauf(7919, 30, () => null);
+      const falsch = lauf(7919, 30, mitte, (e) => (e.art === "ecke" ? (e.wisch === "l" ? "r" : "l") : e.wisch));
+      const ohne = (art) => lauf(7919, 120, (e) => (e.art === art ? null : mitte(e)));
+      const stuerze = { hecke: ohne("hecke"), bogen: ohne("bogen"), becken: ohne("becken") };
+      // Ein seitlicher Wisch mitten im ersten Gang verfällt; einer knapp vor
+      // dem Fenster wird vorgemerkt.
+      const L0 = K.welt.st[0].L;
+      const verfaellt = lauf(7919, 30, (e) => (e.art === "ecke" && Math.abs(e.s - L0) < 0.01 ? 6 : mitte(e)));
+      const vorgemerkt = lauf(7919, 20, (e) => (e.art === "ecke" && Math.abs(e.s - L0) < 0.01 ? e.von - 0.3 * K.V0 : mitte(e)));
+      // Nachgebildete Spieler: Jeder Wisch kommt um eine gestreute Zeit
+      // daneben, und keiner früher als eine Reaktionszeit, nachdem der Gang
+      // zu sehen ist.
+      const spieler = (saat, streu) => {
+        const z = wuerfel(saat * 31 + 7);
+        const dt = new Map();
+        return lauf(saat, 200, (e) => {
+          const id = `${e.art}${e.s.toFixed(2)}`;
+          if (!dt.has(id)) dt.set(id, normal(z) * streu * K.tempoBei(e.s));
+          return (e.art === "ecke" ? e.von + (e.s - e.von) * 0.4 : e.von + (e.bis - e.von) * 0.5) + dt.get(id);
+        });
+      };
+      const median = (liste) => { const l = liste.map((r) => r.t).sort((a, b) => a - b); return l[Math.floor(l.length / 2)]; };
+      const fein = [1, 2, 3, 4, 5].map((i) => spieler(i * 104729, 0.02));
+      const grob = [1, 2, 3, 4, 5].map((i) => spieler(i * 104729, 0.15));
+      K.halte(null);
+      return {
+        genau, erste, allein, lesen: Math.round(Math.min(...lesen) * 100) / 100, wachsen, frueh, spaet, nichts, falsch, stuerze, verfaellt, vorgemerkt, L0,
+        fein: median(fein), grob: median(grob), grobMin: Math.min(...grob.map((r) => r.t)),
+        tempo: [0, 300, 1000, 5000].map((s) => Math.round(K.tempoBei(s) * 10) / 10), fenster: [K.V0, K.V1].map((v) => Math.round((K.fensterBei(v) / v) * 100) / 100),
+        ab: [K.AB_SPRUNG, K.AB_RUTSCH, K.AB_DICHT],
+      };
+    });
+    pruefe(befund.genau.every((r) => r.t >= 100 && r.warum === "" && r.ecken >= 25 && r.spruenge >= 20 && r.rutscher >= 8 && r.punkte === r.s),
+      `Heckenläufer: Der Autopilot kommt nicht durch jeden Garten (oder springt und rutscht kaum): ${JSON.stringify(befund.genau)}`);
+    pruefe(befund.erste.every((e) => e.hecke >= befund.ab[0] && e.hecke < befund.ab[1] && e.bogen >= befund.ab[1] && e.bogen < befund.ab[2] + 40 && e.becken >= befund.ab[2]) && befund.allein,
+      `Heckenläufer: Hecke, Rosenbogen und Becken kommen nicht der Reihe nach und zuerst allein: ${JSON.stringify({ erste: befund.erste, allein: befund.allein, ab: befund.ab })}`);
+    pruefe(befund.lesen >= 0.66 && befund.wachsen.every((garten) => garten.every(([klein, gross], i) => klein > 0 && gross >= klein * (i === 2 ? 1.4 : 2))),
+      `Heckenläufer: Nach einer Ecke bleibt keine Zeit zum Lesen, oder die Hindernisse werden weiter hinten nicht länger: ${JSON.stringify({ lesen: befund.lesen, wachsen: befund.wachsen })}`);
+    pruefe([...befund.frueh, ...befund.spaet].every((r) => r.t >= 60 && r.warum === ""),
+      `Heckenläufer: Wer ganz früh oder ganz spät im Fenster wischt, kommt nicht durch: ${JSON.stringify({ frueh: befund.frueh, spaet: befund.spaet })}`);
+    pruefe(befund.nichts.warum === "hecke" && befund.nichts.ecken === 0 && befund.nichts.s >= Math.floor(befund.L0) && befund.nichts.s <= befund.L0 + 2 && befund.nichts.t > 5
+      && befund.falsch.warum === "falsch" && befund.falsch.ecken === 0,
+      `Heckenläufer: Wer nichts tut oder falsch abbiegt, endet nicht an der ersten Ecke (und nicht erst nach fünf Sekunden): ${JSON.stringify({ nichts: befund.nichts, falsch: befund.falsch })}`);
+    pruefe(befund.stuerze.hecke.warum === "stolpern" && befund.stuerze.bogen.warum === "kopf" && befund.stuerze.becken.warum === "wasser"
+      && befund.stuerze.hecke.s < befund.stuerze.bogen.s && befund.stuerze.bogen.s < befund.stuerze.becken.s,
+      `Heckenläufer: Wer nicht springt oder nicht rutscht, stürzt nicht, wie er soll: ${JSON.stringify(befund.stuerze)}`);
+    pruefe(befund.verfaellt.warum === "hecke" && befund.verfaellt.ecken === 0 && befund.vorgemerkt.t >= 20 && befund.vorgemerkt.warum === "",
+      `Heckenläufer: Ein Wisch ohne Ecke in Reichweite verfällt nicht, oder ein knapp zu früher wird nicht vorgemerkt: ${JSON.stringify({ verfaellt: befund.verfaellt, vorgemerkt: befund.vorgemerkt })}`);
+    pruefe(befund.fein >= 70 && befund.grob <= befund.fein * 0.7 && befund.grobMin >= 8,
+      `Heckenläufer: Genaue Spieler kommen nicht klar weiter als ungenaue (oder die ungenauen scheitern schon in den ersten Sekunden): ${JSON.stringify({ fein: befund.fein, grob: befund.grob, grobMin: befund.grobMin })}`);
+    pruefe(befund.tempo[0] < befund.tempo[1] && befund.tempo[1] < befund.tempo[2] && befund.tempo[2] <= befund.tempo[3] && befund.tempo[3] <= 12.5 && befund.fenster.every((f) => f >= 1),
+      `Heckenläufer: Er wird nicht schneller, oder das Fenster vor der Ecke ist kürzer als eine Sekunde: ${JSON.stringify({ tempo: befund.tempo, fenster: befund.fenster })}`);
+
+    // Gewischt wird mit dem Finger, am Rechner mit den Tasten: Der erste
+    // Tipp startet, ein Zug nach oben springt, einer nach unten rutscht, die
+    // Pfeiltaste merkt die Ecke vor – und die Seite bleibt, wo sie ist.
+    await seite.evaluate(() => { window.LernappHeckenlaeufer.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    await seite.mouse.move(210, 520);
+    await seite.mouse.down();
+    await seite.waitForTimeout(250);
+    await seite.mouse.move(214, 440, { steps: 3 });
+    const gesprungen = await seite.evaluate(() => ({ phase: window.LernappHeckenlaeufer.state.phase, luft: window.LernappHeckenlaeufer.state.lf.luft, spruenge: window.LernappHeckenlaeufer.state.spruenge }));
+    await seite.mouse.up();
+    await seite.waitForFunction(() => !window.LernappHeckenlaeufer.state.lf.luft, null, { timeout: 3000 }).catch(() => {});
+    await seite.mouse.down();
+    await seite.mouse.move(206, 600, { steps: 3 });
+    await seite.mouse.up();
+    const gerutscht = await seite.evaluate(() => ({ rutsch: window.LernappHeckenlaeufer.state.lf.rutsch > 0, rutscher: window.LernappHeckenlaeufer.state.rutscher }));
+    await seite.keyboard.press("ArrowUp");
+    await seite.keyboard.press("a");
+    const tasten = await seite.evaluate(() => ({ spruenge: window.LernappHeckenlaeufer.state.spruenge, seit: window.LernappHeckenlaeufer.state.lf.seit, wunsch: window.LernappHeckenlaeufer.state.lf.wunsch, rollt: window.scrollY }));
+    pruefe(gesprungen.phase === "spiel" && gesprungen.luft && gesprungen.spruenge === 1 && gerutscht.rutsch && gerutscht.rutscher === 1
+      && tasten.spruenge === 2 && (tasten.seit === -1 || tasten.wunsch === -1) && tasten.rollt === 0,
+      `Heckenläufer: Wischen oder Tasten tun nicht, was sie sollen: ${JSON.stringify({ gesprungen, gerutscht, tasten })}`);
+
+    // Nach dem Sturz steht die Tafel da – in Echtzeit: Er tut nichts mehr.
+    await seite.waitForSelector(".cm-result-score", { timeout: 20000 }).catch(() => {});
+    const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", schritt: window.LernappHeckenlaeufer.state.schritt, phase: window.LernappHeckenlaeufer.state.phase, zaehler: document.querySelector(".cm-count")?.textContent || "" }));
+    pruefe(ende.schritt === "sturz" && ende.phase === "ende" && ende.zahl !== undefined && /Meter/.test(ende.label) && /^In die Hecke gelaufen · 0 Ecken$/.test(ende.text),
+      `Heckenläufer: Nach dem Sturz steht keine Tafel mit Metern und Grund da: ${JSON.stringify(ende)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Heckenläufer: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Er wird mit der Saat seines Gartens
+    // aufgezeichnet, und wer ihn anschaut, sieht denselben Garten, den
+    // Jungen auf dem Weg (nie in der Hecke), dieselben Sprünge und am
+    // Schluss denselben Sturz – dann die Tafel.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__heckenlaeufer")) return;
+      sessionStorage.setItem("__heckenlaeufer", "1");
+      localStorage.setItem("mini.name", "Reto");
+    });
+    await seite.goto(`${BASIS}/heckenlaeufer`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappHeckenlaeufer?.view?.cssW > 0, null, { timeout: 8000 });
+    // In Echtzeit: bis über die zweite niedrige Hecke, an der dritten nichts mehr.
+    await seite.evaluate(() => {
+      const K = window.LernappHeckenlaeufer;
+      const st = K.state;
+      K.losGehts();
+      K.weltBis(30);
+      const hecken = K.welt.st.flatMap((t) => t.hind).filter((o) => o.art === "hecke");
+      const ende = hecken[2].s - 1;
+      const getan = new Set();
+      const tick = () => {
+        if (st.phase !== "spiel" || st.schritt === "sturz") return;
+        requestAnimationFrame(tick);
+        for (const e of K.naechstes()) {
+          const id = `${e.art}${e.s.toFixed(2)}`;
+          if (getan.has(id) || e.s > ende) continue;
+          if (st.lf.s >= (e.art === "ecke" ? e.s - 4 : e.von + (e.bis - e.von) * 0.5)) { getan.add(id); K.wisch(e.wisch); }
+        }
+      };
+      requestAnimationFrame(tick);
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 60000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("hedgeRun_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappHeckenlaeufer.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`hedgeRun_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, ecken: st.ecken, spruenge: st.spruenge, warum: st.sturz?.warum || "", kurs: window.LernappHeckenlaeufer.kursText(40) };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && gespielt.punkte >= 100 && gespielt.ecken >= 4 && gespielt.spruenge === 2 && /^(stolpern|hecke)$/.test(gespielt.warum),
+      `Heckenläufer: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/heckenlaeufer?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappHeckenlaeufer?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappHeckenlaeufer.kursText(40));
+    pruefe(kurs === gespielt.kurs && kurs.length > 300, `Heckenläufer: Beim Zuschauen entsteht ein anderer Garten:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+    await seite.evaluate(() => {
+      window.__schau = { sturz: 0, tafel: 0, drin: 0, proben: 0, weit: 0 };
+      const K = window.LernappHeckenlaeufer;
+      const st = K.state;
+      const DX = [0, 1, 0, -1];
+      const DZ = [1, 0, -1, 0];
+      const ort = { x: 0, z: 0, gier: 0 };
+      // Wie weit er neben dem Kiesweg steht: im Gang, in dem er ist, oder im
+      // Gang davor (in der Ecke gehört er beiden).
+      const neben = (t) => {
+        const u = (ort.x - t.x) * DX[t.d] + (ort.z - t.z) * DZ[t.d];
+        const w = (ort.x - t.x) * DZ[t.d] - (ort.z - t.z) * DX[t.d];
+        return Math.max(Math.abs(w) - K.HB, u - (t.L + K.HB), -K.HB - u);
+      };
+      const f = () => {
+        if (st.phase === "zuschauen" && st.schritt === "lauf") {
+          K.laeuferOrt(ort);
+          const jetzt = K.welt.st[st.lf.st];
+          const davor = K.welt.st[Math.max(0, st.lf.st - 1)];
+          const d = Math.min(neben(jetzt), neben(davor));
+          window.__schau.proben += 1;
+          window.__schau.weit = Math.max(window.__schau.weit, d);
+          if (d > 0.05) window.__schau.drin += 1;
+        }
+        if (!window.__schau.sturz && st.schritt === "sturz") window.__schau.sturz = performance.now();
+        if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    // Beim Zuschauen wischt niemand.
+    await seite.keyboard.press("ArrowUp");
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 60000 }).catch(() => {});
+    const angeschaut = await seite.evaluate(() => {
+      const st = window.LernappHeckenlaeufer.state;
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        phase: st.phase, schritt: st.schritt, punkte: st.punkte, ecken: st.ecken, spruenge: st.spruenge, warum: st.sturz?.warum || "", tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        sprungTon: toene.filter((t) => t === "heckenlaeufer.sprung").length, eckenTon: toene.filter((t) => t === "heckenlaeufer.ecke").length,
+        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.sturz), drin: window.__schau.drin, proben: window.__schau.proben, weit: Math.round(window.__schau.weit * 100) / 100,
+      };
+    });
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.schritt === "sturz" && angeschaut.warum === gespielt.warum && angeschaut.ecken === gespielt.ecken && angeschaut.spruenge === gespielt.spruenge,
+      `Heckenläufer: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut })}`);
+    pruefe(angeschaut.sprungTon === gespielt.spruenge && angeschaut.eckenTon >= gespielt.ecken - 1 && angeschaut.vorTafel >= 800 && angeschaut.proben > 60 && angeschaut.drin <= angeschaut.proben * 0.02,
+      `Heckenläufer: Beim Zuschauen fehlen Sprünge, Ecken oder der Sturz vor der Tafel, oder der Junge steht in der Hecke: ${JSON.stringify(angeschaut)}`);
+    await kontext.close();
+  }
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.
@@ -15873,7 +16120,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 52 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 53 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 2
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["T1", "T2", "T3", "T4", "T5"]),
@@ -15881,7 +16128,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /53/.test(umgeteilt.titel[0] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /54/.test(umgeteilt.titel[0] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
 
     // Unter den Tiers: «2 Spieler» mit Viererreihe, ohne Bestenliste. Der
@@ -15932,7 +16179,7 @@ try {
     await form.locator("button", { hasText: "Alle abwählen" }).click();
     await form.locator("button", { hasText: /^Tier 1$/ }).click();
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chimneySweep", "cliffFlight", "craneHarbor", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fishPond", "flagCommand", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeWalk", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "stampMill", "stoneSkip", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chimneySweep", "cliffFlight", "craneHarbor", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fishPond", "flagCommand", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeWalk", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "stampMill", "stoneSkip", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
@@ -18246,7 +18493,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 338, `klang.js kennt nicht alle 338 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 348, `klang.js kennt nicht alle 348 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

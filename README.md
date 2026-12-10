@@ -4261,6 +4261,75 @@ beim Öffnen fängt nicht ab; die Leertaste zieht. Ein angeschauter Lauf
 (Fassung `t2`) springt dieselben Sprünge, landet butterweich wie gespielt
 und endet mit derselben Zahl und demselben Grund.
 
+### Heckenläufer (Dezember 2026)
+
+**Heckenläufer** (`heckenlaeufer.js`, `hedgeRun`, Fassung `t1`) – das
+Heckenlabyrinth eines Schlossgartens in der Abenddämmerung, von hinten
+gesehen und in 3D (WebGL2 ohne Bibliothek, wie der Felsflug: Welt, Himmel und
+Lichter als drei Programme, darüber eine Leinwand für Namen und Hinweise).
+Ein Gärtnerjunge mit Strohhut rennt von selbst über den Kiesweg, und der
+knickt immer wieder im rechten Winkel ab. Eine Regel: **Wischen.** Links und
+rechts biegt an der nächsten Ecke ab, hoch springt, runter rutscht – am
+Rechner die Pfeiltasten oder WASD. Wer an der Ecke geradeaus weiterläuft
+oder auf die falsche Seite abbiegt, läuft in die Hecke; wer an der niedrigen
+Hecke nicht springt, bleibt hängen; wer am Wasserbecken nicht springt, tritt
+hinein; wer am Rosenbogen nicht rutscht, stösst an. Der erste Fehler beendet
+die Runde. Gezählt werden die Meter – sonst nichts: keine Münzen, kein
+Neigen, keine Ansagen.
+
+**Lesbar.** Was hell und niedrig ist und Windlichter davor hat, wird
+übersprungen (Hecke, Becken); was einen Balken auf Hüfthöhe mit einer
+Lichterkette darunter hat, wird unterrutscht (Rosenbogen – ein Gitter, durch
+das man den Gang dahinter sieht, und das sich dicht vor der Kamera auflöst).
+An jeder Ecke öffnet sich auf der Seite, auf die es weitergeht, ein Parterre
+mit niedrigem Buchs, einer Laterne und einem Schmuckstück; an der Hecke
+geradeaus stehen drei Windlichter. Der Weg läuft nur nach Norden, Osten und
+Westen und nach jedem Quergang wieder nach Norden (`stueckNeu`): Er kreuzt
+sich nie, und das Schloss steht voraus oder zur Seite.
+
+**Fair.** Ein Wisch gilt schon in der Bewegung (`wischBewegt`, nach 14
+Bildpunkten oder 4 % der kürzeren Seite). Für die Ecke gilt er ab gut einer
+Sekunde davor (`fensterBei`, nie weniger als 7,5 m) bis einen Meter hinter
+der Eckenmitte (`SPAET`), und wer bis eine halbe Sekunde zu früh wischt,
+dessen Wisch ist vorgemerkt (`VORMERK`); ohne Ecke in Reichweite verfällt
+er folgenlos, und vor der Ecke gilt der letzte. Hoch kurz vor der Landung
+springt gleich wieder (`PUFFER_SPRUNG`), runter in der Luft bringt ihn sofort
+auf den Boden und ins Rutschen. Die Kamera fährt auf dem Weg hinter ihm her
+und behält ihn im Bild; `SICHT` Meter nach der Eckenmitte sieht sie in den
+neuen Gang, und erst `leseBei` Sekunden danach steht das erste Hindernis
+(zwei Drittel Sekunden bei vollem Tempo, am Anfang doppelt so viel).
+
+**Die Kurve.** Die ersten 70 Meter gibt es nur Ecken (das erste Stück ist 36
+Meter lang), ab `AB_SPRUNG` die niedrige Hecke, ab `AB_RUTSCH` (150 m) den
+Rosenbogen, ab `AB_DICHT` (240 m) das Becken und bis zu zwei Hindernisse je
+Gang, ab `AB_KOMBI` (360 m) bis zu drei, enge Paare aus Sprung und Rutschen
+und Hindernisse im Fenster der Ecke. Jedes Neue steht zuerst allein in
+seinem Gang. Er wird schneller (`V0` 6,5 bis `V1` 12,5 m/s), aber die Härte
+kommt nicht aus dem Tempo: Ab `AB_LANG` (180 m) werden Hecke, Becken und
+Rosenbogen **länger** (`halbFuer`, `engBei`) – aus der Hecke wird ein
+Heckenblock, aus dem Becken ein langes Bassin, aus dem Bogen ein Laubengang
+–, und damit wird das Fenster für den Wisch enger: beim Sprung über die
+Hecke von gut 0,4 Sekunden auf 0,24 nach 450 Metern, 0,15 nach 800 und nie
+unter 0,12. Wer weit kommen will, springt immer knapper vor der Kante ab.
+Ausgespielt mit nachgebildeten Spielern, deren Wische streuen und die erst
+eine Reaktionszeit nach der Ecke handeln (Mitte aus je 40 Läufen): 160 ms
+Streuung geben 31 Sekunden, 120 ms 46, 80 ms 57, 55 ms 78, 35 ms 116. Das
+Modell kennt den Weg und verwechselt nichts – ein Mensch liegt darunter.
+Die Schrauben: `engBei` (wie viel enger, wie schnell), `AB_LANG`, `leseBei`,
+`luftBei` (Abstand zweier Hindernisse).
+
+Aufgezeichnet werden die Strecke, die Höhe und die Haltung (rennt, springt,
+rutscht, wie gestürzt, an der Ecke geradeaus oder falsch – `ortC`): Gegner
+rennen als Figuren aus Licht mit, und ein angeschauter Lauf baut mit seiner
+Saat denselben Garten. Zehn Klänge, alle aus vorhandenen. Prüfung 4g56: Ein
+Autopilot kommt in vier festen Gärten 100 Sekunden weit, auch ganz früh und
+ganz spät im Fenster; die Elemente kommen der Reihe nach und zuerst allein,
+und sie werden länger; wer nichts tut, falsch abbiegt, nicht springt oder
+nicht rutscht, stürzt, wie er soll; ein Wisch ohne Ecke verfällt, ein knapp
+zu früher ist vorgemerkt; genaue Spieler kommen klar weiter als ungenaue;
+Wischen und Tasten tun, was sie sollen; ein eigener Lauf wird hinterlegt und
+sieht angeschaut gleich aus.
+
 ### Die Klänge
 
 Bis Oktober 2026 klangen die Spiele wie die Kinder-App (`kids.js`,
