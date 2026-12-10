@@ -311,20 +311,26 @@ const BOTS = {
     };
     requestAnimationFrame(tick);
   },
+  // Fängt, wer gerade im Teich ist – zuerst den, der als nächster geht –,
+  // und tippt nach raus Fängen einen zum zweiten Mal an.
   fishPond: ({ raus }) => {
     let getippt = 0;
     let warte = 0;
     const tick = () => {
-      const st = window.LernappFischteich.state;
+      const F = window.LernappFischteich;
+      const st = F.state;
       if (window.LernappLiveSpiel.istFertig() || st.phase === "over" || st.phase === "zuschauen") return;
       requestAnimationFrame(tick);
       if (st.phase !== "play" || performance.now() < warte || performance.now() < st.sperreBis) return;
       warte = performance.now() + 120;
+      const t = F.zeit();
+      const drin = st.fische.filter((f) => f.tIn + 0.2 <= t && t < f.tWeg - 0.1);
       if (getippt >= raus) {
-        const schon = st.fische.find((f) => f.gefangen);
-        if (schon) { schon.node.click(); return; }
+        const schon = drin.find((f) => f.gefangen);
+        if (schon) schon.node.click();
+        return;
       }
-      const frei = st.fische.find((f) => !f.gefangen);
+      const frei = drin.filter((f) => !f.gefangen).sort((a, b) => a.tWeg - b.tWeg)[0];
       if (!frei) return;
       getippt += 1;
       frei.node.click();
@@ -460,9 +466,12 @@ const BILD = {
   tileMemory: () => {
     return { punkte: Number(document.querySelector(".cm-count-value")?.textContent), kacheln: [...document.querySelectorAll(".kk-kachel")].map((k) => ["is-muster", "is-treffer", "is-daneben"].filter((c) => k.classList.contains(c)).join("+")).join(",") };
   },
+  // Welche Fische gefangen sind (ihre Nummern im Strom) und woran die Runde
+  // endete – die Bahnen kommen bei beiden aus derselben Saat.
   fishPond: () => {
     const st = window.LernappFischteich.state;
-    return { punkte: st.punkte, teich: st.teich, fische: st.fische.map((f) => `${f.art.id}${f.gefangen ? "!" : ""}${f.node.classList.contains("is-doppelt") ? "×" : ""}`).join(",") };
+    const ende = st.ende && st.ende.art !== "zeit" ? `${st.ende.art}#${st.ende.nr}` : "";
+    return { punkte: st.punkte, gefangen: (st.strom?.fische || []).filter((f) => f.gefangen).map((f) => f.nr).join(","), ende };
   },
   boilerRoom: () => {
     const st = window.LernappHeizer.state;

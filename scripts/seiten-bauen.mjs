@@ -62,7 +62,7 @@ export const SPIELE = [
   {
     seite: "fischteich", spiel: "fishPond", page: "pond", js: "fischteich.js",
     titel: "Fischteich", buehne: { id: "ft-stage", klasse: "cm-stage ft-stage" },
-    text: "Fischteich: Tippe jeden Fisch genau einmal an und merk dir, welche du schon hattest.",
+    text: "Fischteich: Tippe jeden Fisch an, bevor er davonschwimmt – aber keinen zweimal.",
     baut: "der Teich mit den Fischen",
   },
   {
