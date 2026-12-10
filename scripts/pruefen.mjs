@@ -806,6 +806,19 @@ pruefe("live.js führt in der Turnier-App zum Turnier statt zur Startseite", /Le
 const klangJs = lies("klang.js");
 const plaetze = [...klangJs.matchAll(/^    "?([a-z]+(?:\.[a-z]+)?)"?: \{ ([sd]): "([a-z0-9-]+)"/gm)].map((m) => ({ id: m[1], art: m[2], name: m[3] }));
 pruefe(`klang.js nennt 414 Plätze (gefunden: ${plaetze.length})`, plaetze.length === 414);
+// Ein Platz mit erzeugtem Klang (s) nennt einen, den es gibt: einen
+// Einmal-Klang in SYNTH, eine Kulisse (schleife) in SCHLEIFE. Sonst bleibt er
+// still – und die Probe im Browser (check-spiele 4q) merkt das nur, solange
+// nicht gerade ein fremder Zeitgeber tickt.
+const klangBlock = (kopf) => { const a = klangJs.indexOf(kopf); return a < 0 ? "" : klangJs.slice(a, klangJs.indexOf("\n  };", a)); };
+const klangNamen = (text) => new Set([...text.matchAll(/^    "?([a-z0-9-]+)"?(?::|,$)/gm)].map((m) => m[1]));
+const einmalKlaenge = klangNamen(klangBlock("  const SYNTH = {"));
+const kulissenKlaenge = klangNamen(klangBlock("  const SCHLEIFE = {"));
+pruefe(`klang.js: SYNTH und SCHLEIFE gefunden (${einmalKlaenge.size}, ${kulissenKlaenge.size})`, einmalKlaenge.size > 20 && kulissenKlaenge.size > 10);
+for (const m of klangJs.matchAll(/^    "([a-z]+\.[a-z]+)": \{ s: "([a-z0-9-]+)"([^}]*)\}/gm)) {
+  const kulisse = /schleife: true/.test(m[3]);
+  pruefe(`klang.js: «${m[1]}» spielt «${m[2]}», und den gibt es als ${kulisse ? "Kulisse" : "Einmal-Klang"}`, (kulisse ? kulissenKlaenge : einmalKlaenge).has(m[2]));
+}
 const klangDateien = existsSync(path.join(WURZEL, "klang")) ? readdirSync(path.join(WURZEL, "klang")) : [];
 const genannt = new Set(plaetze.filter((p) => p.art === "d").map((p) => `${p.name}.mp3`));
 for (const d of genannt) pruefe(`klang/${d} liegt da`, klangDateien.includes(d));

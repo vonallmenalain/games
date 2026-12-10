@@ -4544,13 +4544,17 @@ vor ihr hinauf in den Dunst, wo am Ende der Schlucht die Sonne aufgeht. Eine
 Regel: **Links ein Schritt aufs nächste Brett, rechts ein Sprung über das
 nächste hinweg** (am Rechner A und D oder die Pfeiltasten; gedrückt wird die
 ganze Bildhälfte, die zwei Knöpfe unten zeigen nur, wo). Gezählt wird das
-weiteste Brett. Hinter ihr **reisst die Brücke** – erst gemächlich, dann immer
-schneller; holt der Riss sie ein, stürzt sie mit.
+weiteste Brett. Hinter ihr **reisst die Brücke** – von Anfang an dicht hinter
+ihr, erst gemächlich, dann immer schneller, je weiter sie kommt; holt der Riss
+sie ein, stürzt sie mit.
 
 **Drei Bretter.** Heil, ein **Loch** (Schritt hinein: Sturz – also
-überspringen) und **morsch** (grau, rissig, Moos): drauftreten geht,
-draufspringen nicht, und wer darauf stehen bleibt, bricht nach
-`MORSCH_HAELT` (0,8 s) ein. Hinter ihr zerbröckelt jedes morsche Brett. Was
+überspringen) und **morsch** (dasselbe Braun, aber in drei Stücke gebrochen,
+mit Rissen, Splittern und Spalten, das Mittelstück abgesackt und angebissen):
+drauftreten geht, draufspringen nicht – wer per Sprung darauf landet, bricht
+immer ein –, und wer darauf stehen bleibt, bricht nach `MORSCH_HAELT` (0,8 s)
+ein; also drauftreten und gleich weiter (Schritt oder Sprung). Darüber
+hinwegspringen geht. Hinter ihr zerbröckelt jedes morsche Brett. Was
 getippt ist, geht nicht verloren: Bis zu `SCHLANGE` (4) Züge stehen an, und
 eine gehaltene Taste läuft nicht weiter. Ein Schritt dauert 0,24 s, ein Sprung
 0,34 s – Springen ist schneller, verlangt aber, zwei Bretter weit zu lesen.
@@ -4569,18 +4573,22 @@ einzelne Löcher mit drei bis fünf heilen Brettern dazwischen. Ab 30 morsche
 Bretter, dann der Reihe nach (jedes Stück zuerst einmal für sich) Folgen
 daraus – `LGL` ab 46, `MM` ab 56, `ML`, `LGM`, `MGM`, `MGL` bis 96, ab 110 die
 langen (`LGLGL`, `MLGM`, `MMGL`, `LGMM`) –, und die Lücken schrumpfen auf ein
-bis zwei Bretter. Der Riss beginnt mit 1,15 Brettern je Sekunde und wird je
-Sekunde um 0,025 schneller (`RISS_V0`, `RISS_A`, höchstens 6,5); er bleibt nie
-mehr als `RISS_FERN` (7) Bretter zurück – Vorsprung lässt sich nicht horten.
-Wer nach dem ersten Tipp nichts tut, hat gut fünf Sekunden. Ab gut zwei
-Minuten reicht Gehen allein nicht mehr, dann muss man springen. Ausgespielt mit
+bis zwei Bretter. Der Riss beginnt fünf Bretter hinter dem Start
+(`RISS_START`) und richtet sein Tempo nach der Strecke, nicht nach der Uhr
+(`tempoRiss`): 1,4 Bretter je Sekunde am Start (`RISS_V0`), 2,4 bei Brett
+100, 3,1 bei 200, 4,2 bei 500, gegen 6,5 hin (`RISS_VMAX`, halbwegs bei
+`RISS_H` = 400). Er bleibt nie mehr als `RISS_FERN` (4,5) Bretter zurück – er
+sitzt ihr von Anfang an im Nacken, und Vorsprung lässt sich nicht horten: Wer
+zögert, hat am Anfang gut drei Sekunden, bei Brett 200 noch anderthalb. Ab Brett 470 reicht
+Gehen allein nicht mehr, dann muss man springen. Ausgespielt mit
 nachgebildeten Spielern (je 60 Läufe, Mitte), die die nächsten zwei Bretter
 lesen, nach gestreuter Bedenkzeit tippen, ab und zu zögern und sich selten
-verlesen (öfter, wenn der Riss nah ist): 0,20 s Bedenkzeit 125 s und 520
-Bretter, 0,25 s 74 s und 246, 0,31 s 50 s und 131, 0,38 s 38 s und 61, 0,48 s
-29 s und 38. Der Pilot ohne Bedenkzeit kommt gut drei Minuten weit, blindes
-Tippen im Mittel neun Bretter weit (selten über zwanzig). Die Modelle sind gleichmässiger als ein
-Mensch. Die Schrauben: `RISS_A`, `RISS_FERN`, `MORSCH_HAELT`, `luecke`,
+verlesen (öfter, wenn der Riss nah ist): 0,20 s Bedenkzeit 78 s und 297
+Bretter, 0,25 s 64 s und 208, 0,31 s 56 s und 152, 0,38 s 46 s und 105,
+0,48 s 34 s und 64. Der Pilot ohne Bedenkzeit kommt rund fünf Minuten weit
+(gut 1500 Bretter), blindes Tippen im Mittel neun Bretter weit (selten über
+zwanzig). Die Modelle sind gleichmässiger als ein Mensch. Die Schrauben:
+`RISS_V0`, `RISS_VMAX`, `RISS_H`, `RISS_FERN`, `MORSCH_HAELT`, `luecke`,
 `STUECKE`.
 
 **Das Bild.** Der Himmel, die Felswände (drei Reihen, in Streifen nach Tiefe
@@ -4599,11 +4607,11 @@ nach der Spielzeit (`uhr`): Gegner laufen als blasse Wanderinnen mit, und ein
 angeschauter Lauf baut mit seiner Saat dieselbe Brücke. Der eingebaute Pilot
 (`pilot`) spielt für die Vorführung und die Prüfung. Neun Klänge, alle aus
 vorhandenen. Prüfung 4g61: Der Pilot läuft in vier festen Brücken eine Minute
-ohne Sturz, zweimal gleich; wer nichts tut, holt nach gut fünf Sekunden der
+ohne Sturz, zweimal gleich; wer nichts tut, holt nach gut drei Sekunden der
 Riss; die Brücke führt Löcher, morsche Bretter und ihre Folgen der Reihe nach
 ein, wird dichter und hält ihre Regeln; Loch, morsches Brett und die Schlange
-der Tipps wirken wie vorgesehen; der Riss wird schneller und bleibt nie
-weiter als sieben Bretter zurück; blindes Tippen kommt nicht weit; schnelle
+der Tipps wirken wie vorgesehen; der Riss beginnt gemächlich, wird mit der
+Strecke schneller und bleibt nie weiter als viereinhalb Bretter zurück; blindes Tippen kommt nicht weit; schnelle
 Spieler kommen klar weiter als langsame; Finger und Tasten tun, was sie
 sollen; ein eigener Lauf wird hinterlegt und sieht angeschaut gleich aus.
 

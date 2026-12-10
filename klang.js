@@ -437,7 +437,7 @@
     "haengebruecke.schritt": { s: "holzblock" },
     "haengebruecke.sprung": { s: "absprung" },
     "haengebruecke.landen": { s: "whomp-weich" },
-    "haengebruecke.morsch": { s: "ratsche" },
+    "haengebruecke.morsch": { s: "kohle" },
     "haengebruecke.bruch": { s: "krach" },
     "haengebruecke.reissen": { s: "rip" },
     "haengebruecke.fall": { s: "fall" },
