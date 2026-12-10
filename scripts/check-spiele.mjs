@@ -17113,7 +17113,7 @@ try {
   // --- 4g61. Hängebrücke: Schritt oder Sprung – und hinter dir reisst sie ------
   // Der eingebaute Pilot läuft in vier festen Brücken eine Minute lang, ohne
   // zu stürzen, und dieselbe Brücke gibt denselben Lauf. Wer nichts tut, hat
-  // gut drei Sekunden, dann holt ihn der Riss. Die Brücke führt ihre Teile
+  // anderthalb Sekunden, dann holt ihn der Riss. Die Brücke führt ihre Teile
   // einzeln ein: erst Löcher mit viel Heilem dazwischen, ab Brett 30 morsche
   // Bretter, dann Folgen davon, immer dichter – und hält dabei ihre Regeln
   // (nach einem Loch kommt ein heiles Brett). Ins Loch treten, aufs morsche
@@ -17263,8 +17263,8 @@ try {
     pruefe(befund.genau.every((r) => r.t >= 60 && !r.aus && r.hoch >= 200 && r.punkte === r.hoch && r.spruenge > 0 && r.spruenge < r.zuege)
       && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]),
       `Hängebrücke: Der Pilot kommt nicht in jeder Brücke eine Minute weit, oder dieselbe Brücke gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
-    pruefe(befund.nichts.grund === "riss" && befund.nichts.hoch === 0 && befund.nichts.t >= 2.5 && befund.nichts.t <= 4.5,
-      `Hängebrücke: Wer nichts tut, wird nicht nach gut drei Sekunden vom Riss geholt: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.nichts.grund === "riss" && befund.nichts.hoch === 0 && befund.nichts.t >= 1.2 && befund.nichts.t <= 2,
+      `Hängebrücke: Wer nichts tut, wird nicht nach anderthalb Sekunden vom Riss geholt: ${JSON.stringify(befund.nichts)}`);
     pruefe(befund.bau.every((b) => b.anfang === "G".repeat(befund.K.START) && b.loch >= befund.K.START && b.loch < 20 && b.morsch >= befund.K.MORSCH_AB && b.morsch < befund.K.MORSCH_AB + 6 && b.lgl >= 46 && b.mm >= 56 && b.gueltig
       && b.dicht[0] <= 0.25 && b.dicht[1] > b.dicht[0] && b.dicht[2] > b.dicht[1] && b.dicht[3] >= b.dicht[2] - 0.05 && b.dicht[3] >= 0.45 && b.dicht[3] <= 0.75),
       `Hängebrücke: Die Brücke führt Löcher, morsche Bretter und ihre Folgen nicht der Reihe nach ein, wird nicht dichter oder bricht ihre Regeln: ${JSON.stringify(befund.bau)}`);
@@ -17281,7 +17281,7 @@ try {
       `Hängebrücke: Der Riss bleibt zu weit zurück, beginnt nicht gemächlich oder wird mit der Strecke nicht schneller: ${JSON.stringify(befund.riss)}`);
     pruefe(befund.blind[3] < 25 && befund.blind[6] < 60,
       `Hängebrücke: Blindes Tippen kommt zu weit: ${JSON.stringify(befund.blind)}`);
-    pruefe(befund.fein.t >= 60 && befund.fein.hoch >= 200 && befund.grob.hoch <= befund.fein.hoch * 0.7 && befund.grob.tMin >= 5,
+    pruefe(befund.fein.t >= 35 && befund.fein.hoch >= 130 && befund.grob.hoch <= befund.fein.hoch * 0.7 && befund.grob.tMin >= 5,
       `Hängebrücke: Schnelle Spieler kommen nicht klar weiter als langsame (oder die langsamen scheitern schon in den ersten Sekunden): ${JSON.stringify({ fein: befund.fein, grob: befund.grob })}`);
 
     // Mit Finger und Tasten: Links ein Schritt, rechts ein Sprung; der erste

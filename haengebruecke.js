@@ -33,11 +33,12 @@
  * immer: Hinter jedem Loch liegt ein heiles Brett, nie fehlen zwei
  * nacheinander, und mehr als drei morsche liegen nie beisammen.
  *
- * Der Riss beginnt fünf Bretter hinter dem Start und rückt in Brettern je
- * Sekunde vor – je weiter sie gekommen ist, desto schneller (tempoRiss: von
- * RISS_V0 gegen RISS_VMAX). Weiter als RISS_FERN Bretter bleibt er nie
- * zurück: Er sitzt ihr von Anfang an im Nacken, und Vorsprung lässt sich
- * nicht horten.
+ * Der Riss beginnt knapp drei Bretter hinter dem Start und rückt in Brettern
+ * je Sekunde vor – je weiter sie gekommen ist, desto schneller (tempoRiss:
+ * von RISS_V0 gegen RISS_VMAX). Weiter als RISS_FERN Bretter bleibt er nie
+ * zurück: Er sitzt ihr von Anfang an im Nacken, man sieht ihn unten im Bild
+ * die Bretter verschlingen, und Vorsprung lässt sich nicht horten. Stehen
+ * bleiben liegt am Anfang anderthalb Sekunden drin, später kaum noch eine.
  *
  * Gerechnet wird in festen Schritten (TAKT); wer dieselben Eingaben zur
  * selben Zeit gibt, sieht denselben Lauf. Die Gegner (geist.js) gehen als
@@ -75,11 +76,11 @@
       SPRUNG: 0.34,         // und so lange ein Sprung über eines hinweg
       HOCH: 0.7,            // so hoch springt sie (ein Brett ist 1 lang)
       MORSCH_HAELT: 0.8,    // so lange trägt ein morsches Brett, wer darauf steht
-      RISS_V0: 1.4,         // Bretter je Sekunde, mit denen der Riss beginnt
-      RISS_VMAX: 6.5,       // so schnell würde er zuletzt …
-      RISS_H: 400,          // … und auf halbem Weg dorthin ist er bei Brett 400
-      RISS_START: -5,       // hier beginnt er (der Fels liegt hinter Brett −7)
-      RISS_FERN: 4.5,       // weiter bleibt er nie zurück
+      RISS_V0: 1.8,         // Bretter je Sekunde, mit denen der Riss beginnt
+      RISS_VMAX: 6,         // so schnell würde er zuletzt …
+      RISS_H: 500,          // … und auf halbem Weg dorthin ist er bei Brett 500
+      RISS_START: -2.7,     // hier beginnt er (der Fels liegt hinter Brett −7)
+      RISS_FERN: 2.7,       // weiter bleibt er nie zurück
       SCHLANGE: 4,          // so viele Eingaben merkt sie sich voraus
       START: 5,             // die ersten Bretter sind heil
       MORSCH_AB: 30,        // ab hier gibt es morsche Bretter
@@ -379,8 +380,9 @@
     klGrollen = null;
   }
 
-  // Wie nah der Riss ist: 0 weit weg, 1 unter ihren Füssen.
-  const gefahr = () => (state.S ? clamp(1 - (state.S.pos - state.S.riss - 0.6) / 4, 0, 1) : 0);
+  // Wie nah der Riss ist: 0,3, solange er so weit zurück ist, wie er kann
+  // (RISS_FERN) – ganz weg ist er nie –, 1 knapp hinter ihren Fersen.
+  const gefahr = () => (state.S ? 0.3 + 0.7 * clamp((K.RISS_FERN - (state.S.pos - state.S.riss)) / (K.RISS_FERN - 0.5), 0, 1) : 0);
 
   // ---------------------------------------------------------------------------
   // Was in die Tiefe fällt
@@ -429,7 +431,10 @@
         splitterStoss(e.i, 14, 1);
         ton("haengebruecke.bruch", { laut: 1 }, 0);
       } else if (e.art === "reisst") {
-        if (kern.brett(S.B, e.i) !== LOCH && !state.weg.has(e.i)) brettFaellt(e.i, kern.brett(S.B, e.i) === MORSCH);
+        if (kern.brett(S.B, e.i) !== LOCH && !state.weg.has(e.i)) {
+          brettFaellt(e.i, kern.brett(S.B, e.i) === MORSCH, 0.6);
+          splitterStoss(e.i, 5, kern.brett(S.B, e.i) === MORSCH ? 1 : 0);
+        }
         ton("haengebruecke.reissen", { laut: 0.35 + gefahr() * 0.45, hoehe: 0.85 + Math.random() * 0.3 }, 110);
       } else if (e.art === "brett") {
         state.punkte = S.hoch;
@@ -510,12 +515,15 @@
     }
   }
 
-  // Die Kamera folgt ihr – nicht im Sturz.
+  // Die Kamera folgt ihr – nicht im Sturz – und hängt ein Stück zurück
+  // (KAM_ZURUECK): So sieht man unten im Bild, wie hinter ihr die Bretter
+  // in die Tiefe gehen.
+  const KAM_ZURUECK = 0.7;
   function kameraTakt(dt, sofort = false) {
     const S = state.S;
     if (!S) return;
     if (state.endet) return;
-    const ziel = S.pos;
+    const ziel = S.pos - KAM_ZURUECK;
     state.kamZ = sofort ? ziel : state.kamZ + (ziel - state.kamZ) * (1 - Math.exp(-dt * 10));
   }
 
@@ -700,7 +708,10 @@
     const S = state.S;
     const da = S ? (state.endet ? state.fall.i : S.pos) : 0;
     const d = z - da;
-    return -0.13 * Math.exp(-(d * d) / 5);
+    // Wo sie steht, hängt die Brücke durch – und zum Riss hin sackt sie ab:
+    // Ihm fehlt der Halt. Kommt er nah, sinkt auch ihr Brett.
+    const zumRiss = S ? Math.max(0, z - S.riss) : 99;
+    return -0.13 * Math.exp(-(d * d) / 5) - 0.55 * Math.exp(-zumRiss * 1.5);
   }
 
   // ---------------------------------------------------------------------------
@@ -1606,8 +1617,8 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     // Bebt die Brücke, wenn der Riss nah ist?
     const bebt = state.endet ? 0 : gefahr();
-    const rx = bebt > 0.5 && !ruhig() ? Math.sin(t * 47) * (bebt - 0.5) * 3 * view.dpr : 0;
-    const ry = bebt > 0.5 && !ruhig() ? Math.sin(t * 61 + 1) * (bebt - 0.5) * 2 * view.dpr : 0;
+    const rx = bebt > 0.35 && !ruhig() ? Math.sin(t * 47) * (bebt - 0.35) * 4 * view.dpr : 0;
+    const ry = bebt > 0.35 && !ruhig() ? Math.sin(t * 61 + 1) * (bebt - 0.35) * 3 * view.dpr : 0;
     g.drawImage(hintergrund, 0, 0);
     g.save();
     g.translate(rx, ry);
@@ -1691,7 +1702,10 @@
     if (riss > S.riss) S.riss = riss;
     while (S.gerissen < Math.floor(S.riss)) {
       S.gerissen += 1;
-      if (kern.brett(S.B, S.gerissen) !== LOCH && !state.weg.has(S.gerissen)) brettFaellt(S.gerissen, kern.brett(S.B, S.gerissen) === MORSCH);
+      if (kern.brett(S.B, S.gerissen) !== LOCH && !state.weg.has(S.gerissen)) {
+        brettFaellt(S.gerissen, kern.brett(S.B, S.gerissen) === MORSCH, 0.6);
+        splitterStoss(S.gerissen, 5, kern.brett(S.B, S.gerissen) === MORSCH ? 1 : 0);
+      }
       ton("haengebruecke.reissen", { laut: 0.35 + gefahr() * 0.45 }, 110);
     }
     const springt = Boolean(c & 1);
