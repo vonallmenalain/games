@@ -16,8 +16,10 @@
  *   heil     braun und fest. Drauf darf man treten und springen.
  *   Loch     da fehlt das Brett, unten ist nur Nebel. Wer hineintritt,
  *            stürzt – darüber springt man.
- *   morsch   grau, rissig, voll Moos. Es trägt einen Schritt, aber keinen
- *            Sprung, und wer darauf stehen bleibt, bricht ein (MORSCH_HAELT).
+ *   morsch   dasselbe Holz, aber in Stücke gebrochen, mit Rissen und
+ *            Spalten. Es trägt einen Schritt, aber keinen Sprung, und wer
+ *            darauf stehen bleibt, bricht ein (MORSCH_HAELT). Darüber
+ *            springen darf man.
  *
  * Ein Sprung trägt zwei Bretter weit und dauert nur wenig länger als ein
  * Schritt: Wer springt, wo er kann, ist schneller – aber nur, wenn er sieht,
@@ -31,9 +33,11 @@
  * immer: Hinter jedem Loch liegt ein heiles Brett, nie fehlen zwei
  * nacheinander, und mehr als drei morsche liegen nie beisammen.
  *
- * Der Riss beginnt beim Fels hinter dem Start und rückt in Brettern je
- * Sekunde vor (RISS_V0 + RISS_A · Zeit). Weiter als RISS_FERN Bretter bleibt
- * er nie zurück: Vorsprung lässt sich nicht horten.
+ * Der Riss beginnt fünf Bretter hinter dem Start und rückt in Brettern je
+ * Sekunde vor – je weiter sie gekommen ist, desto schneller (tempoRiss: von
+ * RISS_V0 gegen RISS_VMAX). Weiter als RISS_FERN Bretter bleibt er nie
+ * zurück: Er sitzt ihr von Anfang an im Nacken, und Vorsprung lässt sich
+ * nicht horten.
  *
  * Gerechnet wird in festen Schritten (TAKT); wer dieselben Eingaben zur
  * selben Zeit gibt, sieht denselben Lauf. Die Gegner (geist.js) gehen als
@@ -71,11 +75,11 @@
       SPRUNG: 0.34,         // und so lange ein Sprung über eines hinweg
       HOCH: 0.7,            // so hoch springt sie (ein Brett ist 1 lang)
       MORSCH_HAELT: 0.8,    // so lange trägt ein morsches Brett, wer darauf steht
-      RISS_V0: 1.15,        // Bretter je Sekunde, mit denen der Riss beginnt
-      RISS_A: 0.025,        // so viel schneller wird er je Sekunde
-      RISS_VMAX: 6.5,
-      RISS_START: -6.5,     // hier beginnt er (der Fels liegt hinter Brett −7)
-      RISS_FERN: 7,         // weiter bleibt er nie zurück
+      RISS_V0: 1.4,         // Bretter je Sekunde, mit denen der Riss beginnt
+      RISS_VMAX: 6.5,       // so schnell würde er zuletzt …
+      RISS_H: 400,          // … und auf halbem Weg dorthin ist er bei Brett 400
+      RISS_START: -5,       // hier beginnt er (der Fels liegt hinter Brett −7)
+      RISS_FERN: 4.5,       // weiter bleibt er nie zurück
       SCHLANGE: 4,          // so viele Eingaben merkt sie sich voraus
       START: 5,             // die ersten Bretter sind heil
       MORSCH_AB: 30,        // ab hier gibt es morsche Bretter
@@ -169,7 +173,9 @@
       };
     }
 
-    const tempoRiss = (uhr) => Math.min(K.RISS_VMAX, K.RISS_V0 + K.RISS_A * uhr);
+    // Wie schnell der Riss kommt, hängt davon ab, wie weit sie ist: je weiter,
+    // desto schneller – erst rasch, dann langsamer gegen RISS_VMAX.
+    const tempoRiss = (hoch) => K.RISS_V0 + (K.RISS_VMAX - K.RISS_V0) * hoch / (hoch + K.RISS_H);
     const glatt = (k) => k * k * (3 - 2 * k);
 
     function eingabe(S, art) {
@@ -243,7 +249,7 @@
         return;
       }
       // Der Riss: Was hinter ihm liegt, ist weg.
-      S.riss = Math.max(S.riss + tempoRiss(S.uhr) * K.TAKT, S.pos - K.RISS_FERN);
+      S.riss = Math.max(S.riss + tempoRiss(S.hoch) * K.TAKT, S.pos - K.RISS_FERN);
       while (S.gerissen < Math.floor(S.riss)) {
         S.gerissen += 1;
         S.ereignis.push({ art: "reisst", i: S.gerissen });
@@ -703,7 +709,6 @@
   const NEBEL = [214, 168, 166];
   const HOLZ = [146, 96, 54];
   const HOLZ_HELL = [222, 166, 108];
-  const MOOS = [104, 112, 88];
   const SEIL = [206, 170, 118];
   const rgb = (c, a = 1) => (a >= 1 ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`);
   const misch = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
@@ -1003,22 +1008,25 @@
     }
   }
 
-  // Ein Brett: die Oberseite, die Kante zur Kamera, Maserung oder Risse.
+  // Ein Brett: die Oberseite, die Kante zur Kamera und die Maserung.
   function zeichneBrett(i, t) {
     const S = state.S;
     const art = kern.brett(S.B, i);
     if (art === LOCH || state.weg.has(i)) return;
     const ox = windX(i, t) + (hash01(i * 1.3) - 0.5) * 0.12;
-    const morsch = art === MORSCH;
-    // Wer auf einem morschen Brett steht, drückt es durch.
-    let sack = 0;
-    if (morsch && S.morschSeit >= 0 && S.p === i && !S.zug) sack = -0.05 - 0.08 * clamp((S.uhr - S.morschSeit) / K.MORSCH_HAELT, 0, 1);
-    if (morsch && state.phase === "zuschauen" && state.schau.morsch && state.schau.p === i) sack = -0.1;
-    const y = deckY(i) + sack;
-    const tief = 0.39 - (morsch ? 0.03 : 0) + (hash01(i * 2.7) - 0.5) * 0.04;
-    const l = -HALB + (hash01(i * 4.4) - 0.5) * 0.14 + (morsch ? 0.12 : 0);
-    const r = HALB + (hash01(i * 6.1) - 0.5) * 0.14 - (morsch ? 0.2 : 0);
-    const dreh = (hash01(i * 9.2) - 0.5) * 0.06 + (morsch ? 0.05 : 0);
+    if (art === MORSCH) {
+      // Wer auf einem morschen Brett steht, drückt es durch.
+      let druck = -1;
+      if (S.morschSeit >= 0 && S.p === i && !S.zug) druck = clamp((S.uhr - S.morschSeit) / K.MORSCH_HAELT, 0, 1);
+      if (state.phase === "zuschauen" && state.schau.morsch && state.schau.p === i) druck = 0.6;
+      zeichneMorsch(i, ox, deckY(i) + (druck >= 0 ? -0.04 - 0.05 * druck : 0), Math.max(0, druck));
+      return;
+    }
+    const y = deckY(i);
+    const tief = 0.39 + (hash01(i * 2.7) - 0.5) * 0.04;
+    const l = -HALB + (hash01(i * 4.4) - 0.5) * 0.14;
+    const r = HALB + (hash01(i * 6.1) - 0.5) * 0.14;
+    const dreh = (hash01(i * 9.2) - 0.5) * 0.06;
     const a = P(ox + l, y, i - tief + dreh * l);
     const ax = a.x; const ay = a.y; const d = a.d;
     const b = P(ox + r, y, i - tief + dreh * r);
@@ -1030,10 +1038,8 @@
     const nebel = dunst(d);
     if (nebel >= 0.995) return;
     const ton0 = (hash01(i * 3.3) - 0.5) * 0.18;
-    let farbe = morsch ? MOOS : HOLZ;
-    farbe = misch(farbe, ton0 > 0 ? HOLZ_HELL : [40, 26, 16], Math.abs(ton0));
+    const farbe = misch(HOLZ, ton0 > 0 ? HOLZ_HELL : [40, 26, 16], Math.abs(ton0));
     const k = P(ox + l, y - 0.11, i - tief + dreh * l);
-    const kx = k.x; const ky = k.y;
     const m = P(ox + r, y - 0.11, i - tief + dreh * r);
     // Die Kante zur Kamera.
     g.fillStyle = rgb(misch(misch(farbe, [20, 12, 8], 0.55), NEBEL, nebel));
@@ -1041,73 +1047,28 @@
     g.moveTo(ax, ay);
     g.lineTo(bx, by);
     g.lineTo(m.x, m.y);
-    g.lineTo(kx, ky);
+    g.lineTo(k.x, k.y);
     g.closePath();
     g.fill();
     // Die Oberseite: zur Sonne hin heller.
     g.fillStyle = rgb(misch(farbe, NEBEL, nebel));
     g.beginPath();
-    if (morsch) {
-      // Ein Stück fehlt an einer Ecke.
-      const ecke = hash01(i * 8.8) < 0.5;
-      if (ecke) {
-        g.moveTo(ax, ay);
-        g.lineTo(lerp(ax, bx, 0.7), lerp(ay, by, 0.7));
-        g.lineTo(lerp(lerp(ax, bx, 0.8), lerp(ex, cx, 0.8), 0.5), lerp(lerp(ay, by, 0.8), lerp(ey, cy, 0.8), 0.5));
-        g.lineTo(bx + (cx - bx) * 0.55, by + (cy - by) * 0.55);
-        g.lineTo(cx, cy);
-        g.lineTo(ex, ey);
-      } else {
-        g.moveTo(ax, ay);
-        g.lineTo(bx, by);
-        g.lineTo(cx, cy);
-        g.lineTo(lerp(ex, cx, 0.35), lerp(ey, cy, 0.35));
-        g.lineTo(lerp(lerp(ax, bx, 0.22), lerp(ex, cx, 0.22), 0.45), lerp(lerp(ay, by, 0.22), lerp(ey, cy, 0.22), 0.45));
-        g.lineTo(ax + (ex - ax) * 0.4, ay + (ey - ay) * 0.4);
-      }
-    } else {
-      g.moveTo(ax, ay);
-      g.lineTo(bx, by);
-      g.lineTo(cx, cy);
-      g.lineTo(ex, ey);
-    }
+    g.moveTo(ax, ay);
+    g.lineTo(bx, by);
+    g.lineTo(cx, cy);
+    g.lineTo(ex, ey);
     g.closePath();
     g.fill();
     if (d > 20) return;
     const fein = 1 - clamp((d - 9) / 11, 0, 1);
     // Die Kante zur Sonne glänzt.
-    g.strokeStyle = rgb(misch(morsch ? [170, 176, 150] : HOLZ_HELL, NEBEL, nebel), 0.75 * fein);
+    g.strokeStyle = rgb(misch(HOLZ_HELL, NEBEL, nebel), 0.75 * fein);
     g.lineWidth = Math.max(1, a.s * 0.025);
     g.beginPath();
     g.moveTo(ex, ey);
     g.lineTo(cx, cy);
     g.stroke();
-    if (morsch) {
-      // Risse und Moos: Das sieht man auch im Augenwinkel.
-      g.strokeStyle = rgb([28, 30, 24], 0.85 * fein);
-      g.lineWidth = Math.max(1, a.s * 0.03);
-      g.beginPath();
-      for (let j = 0; j < 3; j += 1) {
-        const u0 = 0.15 + hash01(i * 5 + j) * 0.7;
-        const v0 = hash01(i * 7 + j);
-        g.moveTo(lerp(lerp(ax, bx, u0), lerp(ex, cx, u0), v0), lerp(lerp(ay, by, u0), lerp(ey, cy, u0), v0));
-        const u1 = u0 + 0.12 + hash01(i * 11 + j) * 0.12;
-        g.lineTo(lerp(lerp(ax, bx, u1), lerp(ex, cx, u1), 0.5), lerp(lerp(ay, by, u1), lerp(ey, cy, u1), 0.5));
-        const u2 = u1 + 0.1;
-        g.lineTo(lerp(lerp(ax, bx, u2), lerp(ex, cx, u2), 1 - v0), lerp(lerp(ay, by, u2), lerp(ey, cy, u2), 1 - v0));
-      }
-      g.stroke();
-      g.fillStyle = rgb([126, 160, 78], 0.7 * fein);
-      for (let j = 0; j < 3; j += 1) {
-        const u = 0.1 + hash01(i * 13 + j) * 0.8;
-        const v = 0.2 + hash01(i * 17 + j) * 0.6;
-        const x = lerp(lerp(ax, bx, u), lerp(ex, cx, u), v);
-        const yy = lerp(lerp(ay, by, u), lerp(ey, cy, u), v);
-        g.beginPath();
-        g.ellipse(x, yy, a.s * 0.12, a.s * 0.05, 0, 0, TAU);
-        g.fill();
-      }
-    } else if (fein > 0.2) {
+    if (fein > 0.2) {
       // Maserung.
       g.strokeStyle = rgb([70, 42, 22], 0.35 * fein);
       g.lineWidth = Math.max(1, a.s * 0.012);
@@ -1118,6 +1079,143 @@
         g.lineTo(lerp(bx, cx, v), lerp(by, cy, v));
       }
       g.stroke();
+    }
+  }
+
+  // Ein morsches Brett: dasselbe Holz, aber in drei Stücke gebrochen. Zwischen
+  // ihnen klaffen zackige Spalten, das Mittelstück ist abgesackt und hat einen
+  // Biss verloren, die Enden hängen zum Bruch hin – so sieht man schon von
+  // weitem, dass es keinen Sprung aushält. druck (0 bis 1): Wer darauf steht,
+  // drückt es weiter durch, bis es bricht.
+  function zeichneMorsch(i, ox, y, druck) {
+    const tief = 0.37 + (hash01(i * 2.7) - 0.5) * 0.04;
+    const l = -HALB + 0.04 + (hash01(i * 4.4) - 0.5) * 0.12;
+    const r = HALB - 0.1 + (hash01(i * 6.1) - 0.5) * 0.12;
+    const dreh = (hash01(i * 9.2) - 0.5) * 0.08;
+    // Ein Punkt auf dem Brett: u quer (0 links, 1 rechts), v in die Tiefe
+    // (0 vorn, zur Kamera; 1 hinten), dy hebt oder senkt ihn.
+    const pkt = (u, v, dy) => {
+      const x = lerp(l, r, u);
+      return P(ox + x, y + dy, i + lerp(-tief, tief, v) + dreh * x);
+    };
+    const mitte = pkt(0.5, 0, 0);
+    const nebel = dunst(mitte.d);
+    if (nebel >= 0.995) return;
+    const fein = mitte.d > 20 ? 0 : 1 - clamp((mitte.d - 9) / 11, 0, 1);
+    const ton0 = (hash01(i * 3.3) - 0.5) * 0.18;
+    // Dasselbe Braun wie die anderen Bretter, nur etwas verwittert.
+    const farbe = misch(misch(HOLZ, [64, 44, 30], 0.18), ton0 > 0 ? HOLZ_HELL : [40, 26, 16], Math.abs(ton0));
+    const ton = (c, k = 1) => rgb(misch(c, NEBEL, nebel), k);
+    // Die Bruchlinien: zackig, und die beiden Seiten eines Bruchs passen
+    // nicht mehr genau aufeinander.
+    const VS = [0, 0.25, 0.5, 0.75, 1];
+    const spalt = 0.03 + druck * 0.035;
+    const bruch = (b, seite, n) => VS.map((v, k) => [b + seite * spalt + (hash01(i * 23 + n * 5 + k) - 0.5) * 0.09, v]);
+    const b1 = 0.3 + hash01(i * 5.1) * 0.08;
+    const b2 = 0.62 + hash01(i * 5.7) * 0.08;
+    const L1 = bruch(b1, -1, 1); const R1 = bruch(b1, 1, 2);
+    const L2 = bruch(b2, -1, 3); const R2 = bruch(b2, 1, 4);
+    // Wie die Stücke hängen: die Enden zum Bruch hin, die Mitte tief.
+    const fallA = 0.03 + druck * 0.05;
+    const dyL = (u) => -fallA * (u / b1) ** 1.5;
+    const dyR = (u) => -fallA * ((1 - u) / (1 - b2)) ** 1.5;
+    const kipp = (hash01(i * 7.7) - 0.5) * 0.06;
+    const dyM = (u) => -0.08 - druck * 0.09 + kipp * (u - 0.5) / 0.3;
+    // Die drei Stücke als Umriss (vorn links beginnend, gegen den Uhrzeiger
+    // im Brett), dazu ihre Vorderkante und ihre Bruchkante zur Mitte.
+    const ecke = hash01(i * 8.8) < 0.5;
+    const links = [[0, 0], L1[0], L1[1], L1[2], L1[3], L1[4], ...(ecke ? [[0.12, 1], [0.05, 0.86], [0, 0.66]] : [[0, 1]])];
+    const rechts = [R2[0], ...(ecke ? [[1, 0]] : [[0.9, 0], [0.94, 0.16], [1, 0.3]]), [1, 1], R2[4], R2[3], R2[2], R2[1]];
+    const biss = hash01(i * 12.1) < 0.5;
+    const mitteU = biss
+      ? [R1[0], L2[0], L2[1], L2[2], [L2[2][0] - 0.07, 0.62], [lerp(b1, b2, 0.55), 0.8], [lerp(b1, b2, 0.42), 1], R1[4], R1[3], R1[2], R1[1]]
+      : [R1[0], L2[0], L2[1], L2[2], L2[3], L2[4], [lerp(b1, b2, 0.6), 1], [lerp(b1, b2, 0.45), 0.8], [R1[2][0] + 0.07, 0.6], R1[2], R1[1]];
+    const stuecke = [
+      { pts: mitteU, dy: dyM, vorn: [R1[0][0], L2[0][0]], bruch: null },
+      { pts: links, dy: dyL, vorn: [0, L1[0][0]], bruch: L1 },
+      { pts: rechts, dy: dyR, vorn: [R2[0][0], ecke ? 1 : 0.9], bruch: R2 },
+    ];
+    for (const st of stuecke) {
+      const s = st.pts.map(([u, v]) => pkt(u, v, st.dy(u)));
+      // Die Bruchkante zur Mitte: frisches, helleres Holz quer zur Faser.
+      if (st.bruch) {
+        g.fillStyle = ton(misch(farbe, HOLZ_HELL, 0.3));
+        g.beginPath();
+        st.bruch.forEach(([u, v], k) => {
+          const p = pkt(u, v, st.dy(u));
+          if (k) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y);
+        });
+        for (let k = st.bruch.length - 1; k >= 0; k -= 1) {
+          const [u, v] = st.bruch[k];
+          const p = pkt(u, v, st.dy(u) - 0.1);
+          g.lineTo(p.x, p.y);
+        }
+        g.closePath();
+        g.fill();
+      }
+      // Die Kante zur Kamera.
+      const [u0, u1] = st.vorn;
+      const a = pkt(u0, 0, st.dy(u0)); const b = pkt(u1, 0, st.dy(u1));
+      const bu = pkt(u1, 0, st.dy(u1) - 0.11); const au = pkt(u0, 0, st.dy(u0) - 0.11);
+      g.fillStyle = ton(misch(farbe, [20, 12, 8], 0.55));
+      g.beginPath();
+      g.moveTo(a.x, a.y);
+      g.lineTo(b.x, b.y);
+      g.lineTo(bu.x, bu.y);
+      g.lineTo(au.x, au.y);
+      g.closePath();
+      g.fill();
+      // Die Oberseite.
+      g.fillStyle = ton(st.bruch ? farbe : misch(farbe, [40, 26, 16], 0.12));
+      g.beginPath();
+      s.forEach((p, k) => (k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
+      g.closePath();
+      g.fill();
+      if (fein <= 0) continue;
+      // Splitter am Bruch: helle Spitzen, die in die Spalte ragen.
+      if (st.bruch) {
+        const nachRechts = st === stuecke[1];
+        g.fillStyle = ton(misch(HOLZ_HELL, farbe, 0.3), 0.85 * fein);
+        g.beginPath();
+        for (let k = 0; k < 4; k += 1) {
+          const v0 = 0.1 + k * 0.22 + hash01(i * 29 + k) * 0.08;
+          const kk = Math.min(3, Math.floor(v0 * 4));
+          const f = v0 * 4 - kk;
+          const u0b = lerp(st.bruch[kk][0], st.bruch[kk + 1][0], f);
+          const spitze = (nachRechts ? 1 : -1) * (0.02 + hash01(i * 31 + k) * 0.035);
+          const p1 = pkt(u0b, v0 - 0.05, st.dy(u0b));
+          const p2 = pkt(u0b + spitze, v0, st.dy(u0b) - 0.01);
+          const p3 = pkt(u0b, v0 + 0.05, st.dy(u0b));
+          g.moveTo(p1.x, p1.y);
+          g.lineTo(p2.x, p2.y);
+          g.lineTo(p3.x, p3.y);
+        }
+        g.fill();
+      }
+      // Risse längs der Faser, dunkel und zackig.
+      const uA = Math.min(...st.pts.map((p) => p[0])) + 0.02;
+      const uB = Math.max(...st.pts.map((p) => p[0])) - 0.02;
+      g.strokeStyle = ton([34, 20, 10], 0.9 * fein);
+      g.lineWidth = Math.max(1, mitte.s * 0.022);
+      g.beginPath();
+      for (let j = 0; j < 2; j += 1) {
+        const v = 0.3 + j * 0.38 + (hash01(i * 37 + j + uA * 9) - 0.5) * 0.14;
+        const von = lerp(uA, uB, hash01(i * 41 + j + uA * 7) * 0.3);
+        const bis = lerp(uA, uB, 0.7 + hash01(i * 43 + j + uA * 5) * 0.3);
+        for (let k = 0; k <= 3; k += 1) {
+          const u = lerp(von, bis, (k + (k % 3 ? hash01(i * 59 + j * 4 + k) - 0.5 : 0) * 0.5) / 3);
+          const p = pkt(u, v + (hash01(i * 61 + j * 4 + k) - 0.5) * 0.22, st.dy(u));
+          if (k) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y);
+        }
+      }
+      g.stroke();
+      // Faule Stellen.
+      g.fillStyle = ton([52, 32, 18], 0.45 * fein);
+      const u = lerp(uA, uB, 0.3 + hash01(i * 47 + uA * 3) * 0.4);
+      const p = pkt(u, 0.35 + hash01(i * 53 + uA) * 0.3, st.dy(u));
+      g.beginPath();
+      g.ellipse(p.x, p.y, mitte.s * 0.09, mitte.s * 0.035, 0, 0, TAU);
+      g.fill();
     }
   }
 
@@ -1227,7 +1325,7 @@
       }).map((p) => [p.x, p.y, p.d]);
       const nebel = clamp(dunst(ecken[0][2]) + tau * 0.32, 0, 1);
       if (nebel >= 0.99) continue;
-      g.fillStyle = rgb(misch(f.morsch ? MOOS : HOLZ, [150, 150, 180], nebel * 0.9));
+      g.fillStyle = rgb(misch(f.morsch ? misch(HOLZ, [64, 44, 30], 0.18) : HOLZ, [150, 150, 180], nebel * 0.9));
       g.globalAlpha = 1 - nebel * 0.85;
       g.beginPath();
       ecken.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
@@ -1244,7 +1342,7 @@
       const p = P(s.x, s.y, s.z);
       const l = p.s * 0.12;
       g.globalAlpha = clamp(s.leben / s.max * 1.4, 0, 1);
-      g.strokeStyle = s.farbe ? "#7d8466" : "#9a6a3e";
+      g.strokeStyle = s.farbe ? "#6e4a2c" : "#9a6a3e";
       g.lineWidth = Math.max(1, p.s * 0.03);
       g.beginPath();
       g.moveTo(p.x - Math.cos(s.w) * l, p.y - Math.sin(s.w) * l);
@@ -1458,8 +1556,8 @@
     } else {
       // Ein Ring ums morsche Brett: drauftreten, nicht stehen bleiben.
       ziel = P(windX(S.p + 1, t), deckY(S.p + 1), S.p + 1);
-      g.strokeStyle = `rgba(190,230,150,${0.5 + 0.45 * k})`;
-      text = "Morsch: links drauftreten und gleich weiter";
+      g.strokeStyle = `rgba(255,186,120,${0.5 + 0.45 * k})`;
+      text = "Morsch: links drauf und sofort weiter";
     }
     g.lineWidth = Math.max(2, ziel.s * 0.05);
     g.beginPath();
@@ -1477,7 +1575,7 @@
     const x = clamp(ziel.x, halb + 8, view.W - halb - 8);
     const y = ziel.y - ziel.s * (hw === "sprung" ? 1.5 : 1.35);
     g.strokeText(text, x, y);
-    g.fillStyle = hw === "sprung" ? "#fff1cf" : "#e8f7d4";
+    g.fillStyle = hw === "sprung" ? "#fff1cf" : "#ffe2c4";
     g.fillText(text, x, y);
     g.restore();
   }
@@ -1693,7 +1791,7 @@
     gegner?.runde();
 
     shell.clear();
-    const prompt = shell.el("p", "cm-prompt hb-prompt", "Links: ein Brett vor. Rechts: eins überspringen. Hinter dir reisst die Brücke.");
+    const prompt = shell.el("p", "cm-prompt hb-prompt", "Links: ein Brett vor. Rechts: eins überspringen. Ein morsches Brett trägt dich nur kurz und keinen Sprung. Hinter dir reisst die Brücke.");
     shell.play.append(prompt, buildPlatz());
     view.cssW = 0;
     view.cssH = 0;

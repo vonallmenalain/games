@@ -17113,7 +17113,7 @@ try {
   // --- 4g61. Hängebrücke: Schritt oder Sprung – und hinter dir reisst sie ------
   // Der eingebaute Pilot läuft in vier festen Brücken eine Minute lang, ohne
   // zu stürzen, und dieselbe Brücke gibt denselben Lauf. Wer nichts tut, hat
-  // gut fünf Sekunden, dann holt ihn der Riss. Die Brücke führt ihre Teile
+  // gut drei Sekunden, dann holt ihn der Riss. Die Brücke führt ihre Teile
   // einzeln ein: erst Löcher mit viel Heilem dazwischen, ab Brett 30 morsche
   // Bretter, dann Folgen davon, immer dichter – und hält dabei ihre Regeln
   // (nach einem Loch kommt ein heiles Brett). Ins Loch treten, aufs morsche
@@ -17200,7 +17200,8 @@ try {
         morschWeiter: versuch("GMGGGGGG", [1, 2]),
         schlange: versuch("GGGGGGGGGGGG", [1, 1, 2, 1, 2]),
       };
-      // Der Riss bleibt nie weiter als RISS_FERN zurück, und er wird schneller.
+      // Der Riss bleibt nie weiter als RISS_FERN zurück, und je weiter sie
+      // ist, desto schneller kommt er (Bretter je Sekunde nach Brettern).
       const R = bruecke("GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG");
       R.riss = K.RISS_START;
       for (let i = 0; i < 12; i += 1) kern.eingabe(R, 2);
@@ -17210,7 +17211,7 @@ try {
         if (R.schlange.length < 2) kern.eingabe(R, 2);
         weitest = Math.max(weitest, R.pos - R.riss);
       }
-      const riss = { weitest: rund(weitest, 100), v0: kern.tempoRiss(0), v60: rund(kern.tempoRiss(60), 100), v120: rund(kern.tempoRiss(120), 100) };
+      const riss = { weitest: rund(weitest, 100), v0: kern.tempoRiss(0), v100: rund(kern.tempoRiss(100), 100), v300: rund(kern.tempoRiss(300), 100), v2000: rund(kern.tempoRiss(2000), 100), vmax: K.RISS_VMAX };
 
       // Blind tippen: links und rechts wahllos, in wechselndem Takt.
       const blind = [1, 2, 3, 4, 5, 6, 7].map((i) => {
@@ -17262,8 +17263,8 @@ try {
     pruefe(befund.genau.every((r) => r.t >= 60 && !r.aus && r.hoch >= 200 && r.punkte === r.hoch && r.spruenge > 0 && r.spruenge < r.zuege)
       && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]),
       `Hängebrücke: Der Pilot kommt nicht in jeder Brücke eine Minute weit, oder dieselbe Brücke gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
-    pruefe(befund.nichts.grund === "riss" && befund.nichts.hoch === 0 && befund.nichts.t >= 4.5 && befund.nichts.t <= 7,
-      `Hängebrücke: Wer nichts tut, wird nicht nach gut fünf Sekunden vom Riss geholt: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.nichts.grund === "riss" && befund.nichts.hoch === 0 && befund.nichts.t >= 2.5 && befund.nichts.t <= 4.5,
+      `Hängebrücke: Wer nichts tut, wird nicht nach gut drei Sekunden vom Riss geholt: ${JSON.stringify(befund.nichts)}`);
     pruefe(befund.bau.every((b) => b.anfang === "G".repeat(befund.K.START) && b.loch >= befund.K.START && b.loch < 20 && b.morsch >= befund.K.MORSCH_AB && b.morsch < befund.K.MORSCH_AB + 6 && b.lgl >= 46 && b.mm >= 56 && b.gueltig
       && b.dicht[0] <= 0.25 && b.dicht[1] > b.dicht[0] && b.dicht[2] > b.dicht[1] && b.dicht[3] >= b.dicht[2] - 0.05 && b.dicht[3] >= 0.45 && b.dicht[3] <= 0.75),
       `Hängebrücke: Die Brücke führt Löcher, morsche Bretter und ihre Folgen nicht der Reihe nach ein, wird nicht dichter oder bricht ihre Regeln: ${JSON.stringify(befund.bau)}`);
@@ -17275,8 +17276,9 @@ try {
         && !m.schlange.aus && m.schlange.angenommen === "11110" && m.schlange.zuege === 4 && m.schlange.p === 5,
         `Hängebrücke: Loch, morsches Brett oder die Schlange der Tipps wirken nicht wie vorgesehen: ${JSON.stringify(m)}`);
     }
-    pruefe(befund.riss.weitest <= befund.K.FERN + 0.01 && befund.riss.weitest >= befund.K.FERN - 0.5 && befund.riss.v60 > befund.riss.v0 && befund.riss.v120 > befund.riss.v60,
-      `Hängebrücke: Der Riss bleibt zu weit zurück oder wird nicht schneller: ${JSON.stringify(befund.riss)}`);
+    pruefe(befund.riss.weitest <= befund.K.FERN + 0.01 && befund.riss.weitest >= befund.K.FERN - 0.5 && befund.riss.v0 >= 1 && befund.riss.v0 <= 2
+      && befund.riss.v100 > befund.riss.v0 + 0.5 && befund.riss.v300 > befund.riss.v100 + 0.5 && befund.riss.v2000 > befund.riss.v300 && befund.riss.v2000 < befund.riss.vmax,
+      `Hängebrücke: Der Riss bleibt zu weit zurück, beginnt nicht gemächlich oder wird mit der Strecke nicht schneller: ${JSON.stringify(befund.riss)}`);
     pruefe(befund.blind[3] < 25 && befund.blind[6] < 60,
       `Hängebrücke: Blindes Tippen kommt zu weit: ${JSON.stringify(befund.blind)}`);
     pruefe(befund.fein.t >= 60 && befund.fein.hoch >= 200 && befund.grob.hoch <= befund.fein.hoch * 0.7 && befund.grob.tMin >= 5,
