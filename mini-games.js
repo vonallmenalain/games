@@ -355,8 +355,8 @@
     // Turm folgt aus der Saat, Schieber und Boden aus der Spielzeit – flipperturm.js, zuschauenTakt.
     flipperTower: { fassung: "t1" },
     // Die Hängebrücke: a wo die Wanderin ist (Hundertstel eines Bretts), b wo der Riss ist (ebenso), c 1 im
-    // Sprung, 2 auf einem morschen Brett, 4 der Sturz. Die Brücke folgt aus der Saat – haengebruecke.js,
-    // zuschauenTakt.
+    // Sprung, 2 auf einem morschen Brett, 4 der Sturz, 8 wechselt mit jedem Zug. Die Brücke folgt aus der
+    // Saat – haengebruecke.js, zuschauenTakt.
     ropeBridge: { fassung: "t1" },
   };
 

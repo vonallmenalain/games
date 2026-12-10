@@ -70,9 +70,9 @@
       SCHRITT: 0.24,        // so lange dauert ein Schritt aufs nächste Brett (s)
       SPRUNG: 0.34,         // und so lange ein Sprung über eines hinweg
       HOCH: 0.7,            // so hoch springt sie (ein Brett ist 1 lang)
-      MORSCH_HAELT: 0.6,    // so lange trägt ein morsches Brett, wer darauf steht
+      MORSCH_HAELT: 0.8,    // so lange trägt ein morsches Brett, wer darauf steht
       RISS_V0: 1.15,        // Bretter je Sekunde, mit denen der Riss beginnt
-      RISS_A: 0.03,         // so viel schneller wird er je Sekunde
+      RISS_A: 0.025,        // so viel schneller wird er je Sekunde
       RISS_VMAX: 6.5,
       RISS_START: -6.5,     // hier beginnt er (der Fels liegt hinter Brett −7)
       RISS_FERN: 7,         // weiter bleibt er nie zurück
@@ -319,7 +319,7 @@
     flocken: [],            // was der Wind durchs Bild trägt
     fall: null,             // wie sie stürzt: { t0, grund }
     sprungVon: 0,
-    schau: { springt: false, von: 0, morsch: false, p: 0 },
+    schau: { springt: false, von: 0, morsch: false, p: 0, zug: 0 },
     neuling: false,
     gezeigt: { loch: 0, morsch: 0 },
     hinweis: null,
@@ -450,10 +450,13 @@
     stepTimer = window.setTimeout(finish, STURZ_MS);
   }
 
-  // Was die Aufzeichnung ausser dem Ort festhält: im Sprung, auf morschem Holz.
+  // Was die Aufzeichnung ausser dem Ort festhält: im Sprung (1), auf
+  // morschem Holz (2), gestürzt (4, in sturz) und der wievielte Zug (8
+  // wechselt mit jedem – so trennt das Zuschauen auch Sprünge, die
+  // unmittelbar aufeinander folgen).
   const ortC = () => {
     const S = state.S;
-    return (S.zug?.art === 2 ? 1 : 0) + (!S.zug && S.morschSeit >= 0 ? 2 : 0);
+    return (S.zug?.art === 2 ? 1 : 0) + (!S.zug && S.morschSeit >= 0 ? 2 : 0) + (S.zuege & 1) * 8;
   };
 
   // ---------------------------------------------------------------------------
@@ -570,9 +573,11 @@
   // ---------------------------------------------------------------------------
   // Die Kamera steht hinter ihr und über ihr und schaut schräg hinab: So
   // liegt die Brücke weit voraus im Bild und führt nach oben in den Nebel.
+  // Quer steht sie tiefer und näher: Sonst wäre sie klein, oder der Himmel
+  // wäre weg.
   const CAM = { BACK: 4.2, H: 5.2, NEIG: 36 * Math.PI / 180 };
-  const SIN = Math.sin(CAM.NEIG);
-  const COS = Math.cos(CAM.NEIG);
+  let SIN = Math.sin(CAM.NEIG);
+  let COS = Math.cos(CAM.NEIG);
   const HALB = 1.5;                // die halbe Länge eines Bretts (quer)
   const GELAENDER = 1.62;          // wo die Handseile hängen (quer)
   const view = { dpr: 1, cssW: 0, cssH: 0, frei: 0, W: 0, H: 0, F: 400, cx: 0, cy: 0, yh: 0 };
@@ -643,15 +648,21 @@
     view.frei = frei;
     view.W = Math.round(cssW * dpr);
     view.H = Math.round(cssH * dpr);
-    // Wo sie im Bild steht (yP) und dass hinter ihr noch gut zwei Bretter zu
-    // sehen sind – dort kommt der Riss heran. Quer etwas weniger.
     const hochkant = cssH >= cssW * 0.9;
-    const yP = frei + (cssH - frei) * (hochkant ? 0.7 : 0.74);
-    const hinter = hochkant ? 2.6 : 2.0;
+    Object.assign(CAM, hochkant
+      ? { BACK: 4.2, H: 5.2, NEIG: 36 * Math.PI / 180 }
+      : { BACK: 3.4, H: 3.6, NEIG: 24 * Math.PI / 180 });
+    SIN = Math.sin(CAM.NEIG);
+    COS = Math.cos(CAM.NEIG);
     const r = (dz) => (CAM.H * COS - dz * SIN) / (dz * COS + CAM.H * SIN);
     const rP = r(CAM.BACK);
-    const rB = r(CAM.BACK - hinter);
-    let F = (cssH - yP) / (rB - rP);
+    // Hochkant: Wo sie im Bild steht (yP), und dass hinter ihr noch gut zwei
+    // Bretter zu sehen sind – dort kommt der Riss heran. Quer: Wo sie steht
+    // und wo der Himmel beginnt.
+    const yP = frei + (cssH - frei) * (hochkant ? 0.7 : 0.72);
+    let F = hochkant
+      ? (cssH - yP) / (r(CAM.BACK - 2.6) - rP)
+      : (yP - (frei + (cssH - frei) * 0.12)) / (rP + SIN / COS);
     // Das Brett unter ihr höchstens gut zwei Drittel so breit wie das Bild.
     F = Math.min(F, (cssW * 0.36 * (CAM.BACK * COS + CAM.H * SIN)) / HALB);
     view.F = F * dpr;
@@ -741,81 +752,119 @@
     gr.addColorStop(1, "rgba(240,150,140,0)");
     q.fillStyle = gr;
     q.fillRect(0, 0, W, H);
-    // Die Felswände der Schlucht, drei Reihen hintereinander, zum Licht hin
-    // immer blasser. Sie laufen parallel zur Brücke – im Bild also alle zum
-    // selben Punkt.
+    // Die Felswände der Schlucht, drei Reihen hintereinander: die fernen hoch
+    // und hell im Gegenlicht, die nahen dunkel und dicht an der Brücke. Sie
+    // laufen parallel zur Brücke – im Bild also alle zum selben Punkt.
     const reihen = [
-      { x: 30, oben: 26, farbe: [92, 74, 110], rand: [240, 170, 140] },
-      { x: 19, oben: 18, farbe: [60, 50, 84], rand: [226, 150, 128] },
-      { x: 11.5, oben: 12, farbe: [34, 32, 58], rand: [210, 128, 112] },
+      { x: 31, oben: 34, farbe: [118, 92, 130], licht: [255, 200, 160] },
+      { x: 17.5, oben: 17, farbe: [70, 54, 92], licht: [250, 176, 136] },
+      { x: 9.6, oben: 6.5, farbe: [36, 30, 56], licht: [242, 156, 120] },
     ];
-    // Nur, was vor der Kamera liegt (d > 1).
+    // Nur, was vor der Kamera liegt.
     const Q = (x, y, dz) => {
       const dy = CAM.H - y;
       const d = dz * COS + dy * SIN;
-      if (d < 1) return null;
-      return [view.cx + (view.F * x) / d, view.cy + (view.F * (dy * COS - dz * SIN)) / d];
+      if (d < 0.6) return null;
+      return { x: view.cx + (view.F * x) / d, y: view.cy + (view.F * (dy * COS - dz * SIN)) / d, d };
     };
+    const TIEF = -90;
+    const FERNE = [236, 170, 160];
+    const SCHLUND = [22, 24, 50];
     for (const [n, r] of reihen.entries()) {
       for (const seite of [-1, 1]) {
-        q.beginPath();
-        // Die Kante oben: zackig, in die Ferne.
-        const punkte = [];
-        for (let i = 0; i <= 60; i += 1) {
-          const dz = 6 + i * i * 0.16;
-          const zack = (hash01(i * 13.7 + n * 91 + seite * 7) - 0.5) * 5 + Math.sin(i * 0.9 + n) * 2;
-          const p = Q(seite * (r.x + (hash01(i * 2.3 + n) - 0.5) * 3), r.oben + zack, dz);
-          if (p) punkte.push(p);
+        // Die Kante oben, zackig, von nah bis fern.
+        const kante = [];
+        for (let i = 0; i <= 96; i += 1) {
+          const dz = 1 + i * i * 0.07;
+          const zack = (hash01(i * 13.7 + n * 91 + seite * 7) - 0.5) * (3 + n) + Math.sin(i * 0.9 + n * 2) * 1.4;
+          kante.push({ dz, x: seite * (r.x + (hash01(i * 2.3 + n * 5 + seite) - 0.5) * 2.4), y: r.oben + zack });
         }
-        const unten1 = Q(seite * r.x, -80, 600);
-        const unten0 = Q(seite * r.x, -80, 6);
-        q.moveTo(seite < 0 ? -10 : W + 10, H + 10);
-        q.lineTo(seite < 0 ? -10 : W + 10, punkte[0][1]);
-        punkte.forEach((p) => q.lineTo(p[0], p[1]));
-        q.lineTo(unten1[0], unten1[1]);
-        q.lineTo(unten0[0], Math.max(unten0[1], H + 10));
-        q.closePath();
-        const yo = Math.min(...punkte.map((p) => p[1]));
-        gr = q.createLinearGradient(0, Math.max(0, yo), 0, H);
-        gr.addColorStop(0, rgb(misch(r.farbe, r.rand, 0.35)));
-        gr.addColorStop(0.35, rgb(r.farbe));
-        gr.addColorStop(1, rgb(misch(r.farbe, [10, 14, 28], 0.6)));
-        q.fillStyle = gr;
-        q.fill();
-        // Licht auf der Kante.
-        q.strokeStyle = rgb(r.rand, 0.5 - n * 0.1);
-        q.lineWidth = (1.6 - n * 0.3) * view.dpr;
-        q.beginPath();
-        punkte.forEach((p, i) => (i ? q.lineTo(p[0], p[1]) : q.moveTo(p[0], p[1])));
-        q.stroke();
-        // Schichten im Fels, die zum Licht hin laufen.
-        q.strokeStyle = rgb(misch(r.farbe, [0, 0, 0], 0.35), 0.5);
-        q.lineWidth = 1 * view.dpr;
-        for (let s = 0; s < 7; s += 1) {
-          const y = r.oben - 3 - s * (5 + n * 2) - hash01(s * 5 + n) * 3;
+        // Die Wand in Streifen, von fern nach nah: Jeder Streifen ist eine
+        // Felsrippe, mal heller, mal dunkler, und je weiter weg, desto mehr
+        // verschwindet er im Licht.
+        for (let i = kante.length - 2; i >= 0; i -= 1) {
+          const a = kante[i];
+          const b = kante[i + 1];
+          const pa = Q(a.x, a.y, a.dz);
+          const pb = Q(b.x, b.y, b.dz);
+          const ua = Q(a.x * 0.97, TIEF, a.dz);
+          const ub = Q(b.x * 0.97, TIEF, b.dz);
+          if (!pa || !pb || !ua || !ub) continue;
+          const ferne = clamp((pa.d - 6) / 70, 0, 1) ** 0.7;
+          const rippe = (hash01(i * 7.7 + n * 3 + seite * 1.9) - 0.5) * 0.5;
+          const fels = misch(r.farbe, rippe > 0 ? r.licht : [6, 6, 18], Math.abs(rippe) * (n === 2 ? 0.55 : 0.35));
+          const oben = misch(misch(fels, r.licht, 0.22), FERNE, ferne * 0.85);
+          const mitte = misch(fels, FERNE, ferne * 0.6);
+          const unten = misch(misch(fels, SCHLUND, 0.75), [70, 64, 104], ferne * 0.5);
+          const y0 = Math.min(pa.y, pb.y);
+          const y1 = Math.max(ua.y, ub.y);
+          gr = q.createLinearGradient(0, y0, 0, Math.max(y0 + 1, y1));
+          gr.addColorStop(0, rgb(oben));
+          gr.addColorStop(0.3, rgb(mitte));
+          gr.addColorStop(1, rgb(unten));
+          q.fillStyle = gr;
+          q.strokeStyle = gr;
+          q.lineWidth = view.dpr;
+          q.beginPath();
+          q.moveTo(pa.x, pa.y);
+          q.lineTo(pb.x, pb.y);
+          q.lineTo(ub.x, ub.y);
+          q.lineTo(ua.x, ua.y);
+          q.closePath();
+          q.fill();
+          q.stroke();
+        }
+        // Das Gegenlicht auf der Kante, zur Sonne hin heller.
+        for (let i = 0; i < kante.length - 1; i += 1) {
+          const pa = Q(kante[i].x, kante[i].y, kante[i].dz);
+          const pb = Q(kante[i + 1].x, kante[i + 1].y, kante[i + 1].dz);
+          if (!pa || !pb) continue;
+          const ferne = clamp((pa.d - 6) / 60, 0, 1);
+          q.strokeStyle = rgb(misch(r.licht, [255, 236, 200], ferne), (0.35 + ferne * 0.5) * (1 - n * 0.12));
+          q.lineWidth = Math.max(1, (2.4 - n * 0.5) * (1 - ferne * 0.5)) * view.dpr;
+          q.beginPath();
+          q.moveTo(pa.x, pa.y);
+          q.lineTo(pb.x, pb.y);
+          q.stroke();
+        }
+        // Bänder im Fels, die zum Licht hin laufen.
+        q.lineWidth = view.dpr;
+        for (let s = 0; s < 6; s += 1) {
+          const y = r.oben - 4 - s * (4 + n * 3) - hash01(s * 5 + n) * 3;
+          q.strokeStyle = rgb(misch(r.farbe, [0, 0, 0], 0.4), 0.35);
           q.beginPath();
           let erst = true;
-          for (let i = 0; i <= 24; i += 1) {
-            const p = Q(seite * (r.x - 0.2), y + Math.sin(i * 0.7 + s) * 0.6, 8 + i * i * 0.9);
+          for (let i = 0; i <= 30; i += 1) {
+            const p = Q(seite * (r.x - 0.3), y + Math.sin(i * 0.7 + s) * 0.5, 4 + i * i * 0.6);
             if (!p) continue;
-            if (erst) { q.moveTo(p[0], p[1]); erst = false; } else q.lineTo(p[0], p[1]);
+            if (erst) { q.moveTo(p.x, p.y); erst = false; } else q.lineTo(p.x, p.y);
           }
           q.stroke();
         }
       }
+      // Zwischen den Reihen liegt Dunst: Er macht die Tiefe.
+      const dicht = [0.5, 0.36, 0][n];
+      if (dicht) {
+        gr = q.createLinearGradient(0, yh - H * 0.06, 0, H);
+        gr.addColorStop(0, "rgba(250,196,168,0)");
+        gr.addColorStop(0.04, `rgba(250,196,168,${dicht})`);
+        gr.addColorStop(0.3, `rgba(170,140,180,${dicht * 0.45})`);
+        gr.addColorStop(1, "rgba(60,60,100,0)");
+        q.fillStyle = gr;
+        q.fillRect(0, yh - H * 0.06, W, H);
+      }
     }
-    // Dunst über allem, zum Licht hin dichter.
-    gr = q.createRadialGradient(view.cx, yh, 0, view.cx, yh, Math.max(W, H) * 0.42);
-    gr.addColorStop(0, "rgba(250,200,170,0.55)");
-    gr.addColorStop(0.5, "rgba(200,150,170,0.16)");
-    gr.addColorStop(1, "rgba(200,150,170,0)");
+    // Das Licht am Ende der Schlucht liegt über allem.
+    gr = q.createRadialGradient(view.cx, yh, 0, view.cx, yh, Math.max(W, H) * 0.36);
+    gr.addColorStop(0, "rgba(255,226,190,0.7)");
+    gr.addColorStop(0.25, "rgba(250,190,160,0.22)");
+    gr.addColorStop(1, "rgba(220,150,160,0)");
     q.fillStyle = gr;
     q.fillRect(0, 0, W, H);
-    // Unten die Tiefe: Nebel, in dem alles verschwindet.
-    gr = q.createLinearGradient(0, yh + H * 0.25, 0, H);
-    gr.addColorStop(0, "rgba(120,130,170,0)");
-    gr.addColorStop(0.5, "rgba(70,84,124,0.35)");
-    gr.addColorStop(1, "rgba(16,22,40,0.75)");
+    // Unten die Tiefe: Dort wird es dunkel.
+    gr = q.createLinearGradient(0, yh + (H - yh) * 0.35, 0, H);
+    gr.addColorStop(0, "rgba(14,16,36,0)");
+    gr.addColorStop(1, "rgba(10,12,30,0.6)");
     q.fillStyle = gr;
     q.fillRect(0, 0, W, H);
     return c;
@@ -842,11 +891,12 @@
   function tiefeMalen() {
     const c = document.createElement("canvas");
     c.width = view.W;
-    c.height = Math.max(1, Math.round(view.H * 0.34));
+    c.height = Math.max(1, Math.round(view.H * 0.42));
     const q = c.getContext("2d");
     const gr = q.createLinearGradient(0, 0, 0, c.height);
-    gr.addColorStop(0, "rgba(18,8,20,0)");
-    gr.addColorStop(1, "rgba(30,6,16,0.72)");
+    gr.addColorStop(0, "rgba(40,6,18,0)");
+    gr.addColorStop(0.55, "rgba(70,10,24,0.45)");
+    gr.addColorStop(1, "rgba(36,4,14,0.85)");
     q.fillStyle = gr;
     q.fillRect(0, 0, c.width, c.height);
     return c;
@@ -864,26 +914,31 @@
       const x = seite * (4.6 + hash01(n * 2.9) * 4);
       const z = n * 9 + hash01(n * 6.3) * 5;
       const hoehe = 1.5 + hash01(n * 8.1) * 5;
-      const breit = 0.9 + hash01(n * 1.7) * 1.2;
+      const breit = 1.3 + hash01(n * 1.7) * 1.3;
+      const oben = P(x, hoehe, z);
+      if (oben.d < 1.5) continue;
+      const nebel = dunst(oben.d) * 0.8;
+      if (nebel >= 0.78) continue;
+      // Oben im Licht, nach unten in der Tiefe verschwunden.
       const fuss = P(x, -40, z);
-      if (fuss.d < 1.5) continue;
-      const nebel = dunst(fuss.d * 0.9);
-      if (nebel >= 0.98) continue;
-      const farbe = misch([40, 36, 62], NEBEL, nebel);
-      g.fillStyle = rgb(farbe);
+      const gr = g.createLinearGradient(0, oben.y, 0, Math.max(oben.y + 1, Math.min(fuss.y, view.H)));
+      gr.addColorStop(0, rgb(misch([120, 84, 104], NEBEL, nebel)));
+      gr.addColorStop(0.18, rgb(misch([46, 36, 64], NEBEL, nebel * 0.9)));
+      gr.addColorStop(1, rgb(misch([16, 16, 38], [70, 64, 104], nebel * 0.5)));
+      g.fillStyle = gr;
       g.beginPath();
       const zacken = 7;
       for (let i = 0; i <= zacken; i += 1) {
         const k = i / zacken;
         const y = lerp(-40, hoehe, k);
-        const w = breit * (1 - k * 0.75) * (0.8 + hash01(n * 9 + i) * 0.4);
+        const w = breit * (1 - k * 0.82) * (0.8 + hash01(n * 9 + i) * 0.4);
         const p = P(x - w, y, z);
         if (i) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y);
       }
       for (let i = zacken; i >= 0; i -= 1) {
         const k = i / zacken;
         const y = lerp(-40, hoehe, k);
-        const w = breit * (1 - k * 0.75) * (0.8 + hash01(n * 13 + i) * 0.4);
+        const w = breit * (1 - k * 0.82) * (0.8 + hash01(n * 13 + i) * 0.4);
         const p = P(x + w, y, z);
         g.lineTo(p.x, p.y);
       }
@@ -960,7 +1015,7 @@
     if (morsch && S.morschSeit >= 0 && S.p === i && !S.zug) sack = -0.05 - 0.08 * clamp((S.uhr - S.morschSeit) / K.MORSCH_HAELT, 0, 1);
     if (morsch && state.phase === "zuschauen" && state.schau.morsch && state.schau.p === i) sack = -0.1;
     const y = deckY(i) + sack;
-    const tief = 0.31 - (morsch ? 0.03 : 0) + (hash01(i * 2.7) - 0.5) * 0.04;
+    const tief = 0.39 - (morsch ? 0.03 : 0) + (hash01(i * 2.7) - 0.5) * 0.04;
     const l = -HALB + (hash01(i * 4.4) - 0.5) * 0.14 + (morsch ? 0.12 : 0);
     const r = HALB + (hash01(i * 6.1) - 0.5) * 0.14 - (morsch ? 0.2 : 0);
     const dreh = (hash01(i * 9.2) - 0.5) * 0.06 + (morsch ? 0.05 : 0);
@@ -1158,7 +1213,7 @@
       const wx = f.wx * tau;
       const wz = f.wz * tau;
       const x0 = f.x + f.vx * tau;
-      const ecken = [[-HALB, -0.3], [HALB, -0.3], [HALB, 0.3], [-HALB, 0.3]].map(([x, z]) => {
+      const ecken = [[-HALB, -0.38], [HALB, -0.38], [HALB, 0.38], [-HALB, 0.38]].map(([x, z]) => {
         // Gedreht um die Längsachse (wz) und um die Hochachse (wx).
         const cz = Math.cos(wz);
         const sz = Math.sin(wz);
@@ -1380,46 +1435,50 @@
     const S = state.S;
     const k = 0.55 + 0.45 * Math.sin(t * 6);
     g.save();
+    let ziel = null;
+    let text = "";
     if (hw === "sprung") {
-      // Ein Bogen über das Loch: hier springen.
-      const a = P(windX(S.p, t), deckY(S.p) + 0.2, S.p);
-      const ax = a.x; const ay = a.y;
-      const m = P(windX(S.p + 1, t), deckY(S.p + 1) + 1.6, S.p + 1);
-      const mx = m.x; const my = m.y;
-      const e = P(windX(S.p + 2, t), deckY(S.p + 2) + 0.2, S.p + 2);
-      g.strokeStyle = `rgba(255,236,170,${0.55 + 0.4 * k})`;
+      // Ein Bogen neben ihr über das Loch und ein Ring, wo sie landet.
+      const ox = (i) => windX(i, t);
+      const a = P(ox(S.p) + 0.85, deckY(S.p) + 0.3, S.p);
+      const m = P(ox(S.p + 1) + 0.85, deckY(S.p + 1) + 2.2, S.p + 1);
+      const e = P(ox(S.p + 2) + 0.85, deckY(S.p + 2) + 0.1, S.p + 2);
+      g.strokeStyle = `rgba(255,236,170,${0.6 + 0.4 * k})`;
       g.lineWidth = Math.max(2, a.s * 0.07);
-      g.setLineDash([a.s * 0.18, a.s * 0.12]);
+      g.setLineDash([a.s * 0.16, a.s * 0.11]);
       g.lineCap = "round";
       g.beginPath();
-      g.moveTo(ax + a.s * 0.5, ay);
-      g.quadraticCurveTo(mx + a.s * 0.5, my, e.x + e.s * 0.5, e.y);
+      g.moveTo(a.x, a.y);
+      g.quadraticCurveTo(m.x, m.y, e.x, e.y);
       g.stroke();
       g.setLineDash([]);
-      g.fillStyle = `rgba(255,236,170,${0.55 + 0.4 * k})`;
-      g.beginPath();
-      g.arc(e.x + e.s * 0.5, e.y, Math.max(3, e.s * 0.09), 0, TAU);
-      g.fill();
+      ziel = P(ox(S.p + 2), deckY(S.p + 2), S.p + 2);
+      g.strokeStyle = `rgba(255,226,150,${0.5 + 0.45 * k})`;
+      text = "Loch: rechts tippen und drüberspringen";
     } else {
-      // Ein Ring ums morsche Brett: draufgehen, nicht stehen bleiben.
-      const p = P(windX(S.p + 1, t), deckY(S.p + 1), S.p + 1);
+      // Ein Ring ums morsche Brett: drauftreten, nicht stehen bleiben.
+      ziel = P(windX(S.p + 1, t), deckY(S.p + 1), S.p + 1);
       g.strokeStyle = `rgba(190,230,150,${0.5 + 0.45 * k})`;
-      g.lineWidth = Math.max(2, p.s * 0.05);
-      g.beginPath();
-      g.ellipse(p.x, p.y, p.s * 1.9, p.s * 0.55, 0, 0, TAU);
-      g.stroke();
-      const gross = Math.round(clamp(view.cssH * 0.026, 11, 15) * view.dpr);
-      g.font = `800 ${gross}px system-ui, sans-serif`;
-      g.textAlign = "center";
-      g.textBaseline = "bottom";
-      g.lineWidth = 3 * view.dpr;
-      g.strokeStyle = "rgba(20,24,40,0.75)";
-      const text = "Morsch: drübergehen, nicht stehen bleiben";
-      const x = clamp(p.x, g.measureText(text).width / 2 + 8, view.W - g.measureText(text).width / 2 - 8);
-      g.strokeText(text, x, p.y - p.s * 0.75);
-      g.fillStyle = "#e8f7d4";
-      g.fillText(text, x, p.y - p.s * 0.75);
+      text = "Morsch: links drauftreten und gleich weiter";
     }
+    g.lineWidth = Math.max(2, ziel.s * 0.05);
+    g.beginPath();
+    g.ellipse(ziel.x, ziel.y, ziel.s * 1.9, ziel.s * 0.5, 0, 0, TAU);
+    g.stroke();
+    // Der Satz steht über dem Brett, um das es geht.
+    const gross = Math.round(clamp(view.cssH * 0.026, 11, 15) * view.dpr);
+    g.font = `800 ${gross}px system-ui, sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "bottom";
+    g.lineJoin = "round";
+    g.lineWidth = 3 * view.dpr;
+    g.strokeStyle = "rgba(20,24,40,0.8)";
+    const halb = g.measureText(text).width / 2;
+    const x = clamp(ziel.x, halb + 8, view.W - halb - 8);
+    const y = ziel.y - ziel.s * (hw === "sprung" ? 1.5 : 1.35);
+    g.strokeText(text, x, y);
+    g.fillStyle = hw === "sprung" ? "#fff1cf" : "#e8f7d4";
+    g.fillText(text, x, y);
     g.restore();
   }
 
@@ -1488,8 +1547,11 @@
     // Der Riss kommt: Von unten wird es dunkel.
     if (bebt > 0.02) {
       if (!tiefe) tiefe = tiefeMalen();
-      g.globalAlpha = bebt;
-      g.drawImage(tiefe, 0, view.H - tiefe.height);
+      // Je näher, desto höher steigt das Dunkel – und es pocht.
+      const puls = ruhig() ? 1 : 0.85 + 0.15 * Math.sin(t * (6 + bebt * 6));
+      const h = tiefe.height * (0.45 + 0.55 * bebt);
+      g.globalAlpha = Math.min(1, bebt * 1.2) * puls;
+      g.drawImage(tiefe, 0, view.H - h, view.W, h);
       g.globalAlpha = 1;
     }
     if (namen.length) {
@@ -1535,17 +1597,17 @@
       ton("haengebruecke.reissen", { laut: 0.35 + gefahr() * 0.45 }, 110);
     }
     const springt = Boolean(c & 1);
-    if (springt && !sc.springt) {
+    // Ein Sprung landet – auch, wenn gleich der nächste folgt.
+    const zug = (c >> 3) & 1;
+    if (sc.springt && (!springt || zug !== sc.zug) && !(c & 4)) ton("haengebruecke.landen", { laut: 0.75 }, 40);
+    // Ein neuer Zug beginnt (c, Bit 8, wechselt mit jedem): Was sie
+    // verlässt, zerbröckelt, wenn es morsch ist.
+    if (zug !== sc.zug) {
+      sc.zug = zug;
       sc.von = Math.round(vor);
       if (kern.brett(S.B, sc.von) === MORSCH && !state.weg.has(sc.von)) { state.weg.add(sc.von); brettFaellt(sc.von, true); splitterStoss(sc.von, 6, 1); }
-      ton("haengebruecke.sprung", { laut: 0.7 }, 40);
-    }
-    if (!springt && sc.springt && !(c & 4)) ton("haengebruecke.landen", { laut: 0.75 }, 40);
-    // Ein Schritt: Sie kommt auf dem nächsten Brett an.
-    if (!springt && !sc.springt && Math.round(S.pos) > Math.round(vor)) {
-      ton("haengebruecke.schritt", { laut: 0.55 }, 40);
-      const war = Math.round(vor);
-      if (kern.brett(S.B, war) === MORSCH && !state.weg.has(war)) { state.weg.add(war); brettFaellt(war, true); splitterStoss(war, 6, 1); }
+      if (springt) ton("haengebruecke.sprung", { laut: 0.7 }, 40);
+      else ton("haengebruecke.schritt", { laut: 0.55 }, 40);
     }
     sc.springt = springt;
     const morsch = Boolean(c & 2);
@@ -1621,7 +1683,7 @@
     state.splitter = [];
     state.fall = null;
     state.sprungVon = 0;
-    state.schau = { springt: false, von: 0, morsch: false, p: 0 };
+    state.schau = { springt: false, von: 0, morsch: false, p: 0, zug: 0 };
     state.neuling = !(Number(store.read()?.runs) >= 3);
     state.gezeigt = { loch: 0, morsch: 0 };
     state.hinweis = null;
