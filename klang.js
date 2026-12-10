@@ -471,6 +471,10 @@
     "huetehund.platsch": { d: "platsch" },
     "huetehund.schatten": { s: "whomp-weich" },
     "huetehund.kies": { s: "klick" },
+    "huetehund.dicht": { s: "perle" },
+    "huetehund.wolf": { d: "blaetter-wisch" },
+    "huetehund.verjagt": { s: "woosh-kurz" },
+    "huetehund.riss": { s: "rip" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden

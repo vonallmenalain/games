@@ -805,7 +805,7 @@ pruefe("live.js führt in der Turnier-App zum Turnier statt zur Startseite", /Le
 // seine Plätze und keinen der alten Kinder-App-Klänge mehr.
 const klangJs = lies("klang.js");
 const plaetze = [...klangJs.matchAll(/^    "?([a-z]+(?:\.[a-z]+)?)"?: \{ ([sd]): "([a-z0-9-]+)"/gm)].map((m) => ({ id: m[1], art: m[2], name: m[3] }));
-pruefe(`klang.js nennt 415 Plätze (gefunden: ${plaetze.length})`, plaetze.length === 415);
+pruefe(`klang.js nennt 419 Plätze (gefunden: ${plaetze.length})`, plaetze.length === 419);
 // Ein Platz mit erzeugtem Klang (s) nennt einen, den es gibt: einen
 // Einmal-Klang in SYNTH, eine Kulisse (schleife) in SCHLEIFE. Sonst bleibt er
 // still – und die Probe im Browser (check-spiele 4q) merkt das nur, solange
