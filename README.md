@@ -4290,9 +4290,34 @@ aus Abendlicht an allem, was zur Glut hin schaut – Kuppen, Schultern, Hut.
 Dazu Nebel in die Tiefe. Der Junge besteht aus runden Teilen (Kapseln,
 Kugeln, ein gedrehter Strohhut mit rotem Band), jedes einmal gebaut und in
 jedem Bild nur neu gestellt (`figurStellen`), mit dunklem Umriss (die Teile
-noch einmal, nach aussen geschoben, nur die Rückseite). Er rennt, springt mit
-angezogenen Knien und rutscht seitlich, auf eine Hand gestützt. Die
-niedrige Hecke ist Buchs mit Blüten obenauf und zwei Windlichtern davor; das
+noch einmal, nach aussen geschoben, nur die Rückseite). Er springt mit
+einem Knie voran, das andere Bein zieht angewinkelt nach, und landet auf
+dem vorderen Fuss, federnd in den Knien; er rutscht seitlich, auf eine Hand
+gestützt.
+
+**Wie er läuft.** Der Laufschritt kommt aus echten Bewegungsaufnahmen: zehn
+Laufzyklen eines Läufers aus der freien CMU-Datenbank
+(mocap.cs.cmu.edu, Subject 9, 3,5 m/s; die Datenbank entstand mit Mitteln
+der NSF, EIA-0196217), je Gelenk über die Phase gemittelt, links und rechts
+zusammengelegt. Daraus ist ein Sprint gemacht – zeitlich
+verzogen (kürzerer Bodenkontakt, das Bein schwingt früher durch) und in den
+Werten nach den Mittelwerten von 79 Sprintern bei 9,9 m/s (Miyashiro et
+al. 2019): Oberschenkel beim Aufsetzen 33° vor, beim Abheben 29° hinter der
+Senkrechten, vorn bis 70° hoch, das Knie im Schwung bis 148° gebeugt, die
+Ferse fast am Gesäss; die Arme um 90° gebeugt, im Sprint mit gut 130°
+Ausschlag an der Schulter. Das Standbein steht fest auf dem Boden (der Fuss
+rutscht nicht), die Hüfte federt beim Aufsetzen ein und fliegt dazwischen
+im Bogen; Becken und Schultern drehen gegeneinander, der Rumpf neigt sich
+vor, der Kopf bleibt ruhig, der Hut schwingt ein wenig nach. Im Spiel
+stehen davon nur je Gelenk ein paar Fourier-Koeffizienten (`LAUF`, zwei
+Zeilen: bei 8,5 m/s und ab 14 m/s, dazwischen gemischt), die
+`haltungLauf` zur Haltung in 24 Zahlen zusammenrechnet: je schneller, desto
+mehr Kniehub, Neigung und Armschwung. Schrittlänge und -takt folgen dem
+Tempo, wie bisher. `figurStellen` baut die Figur daraus von innen nach
+aussen – Becken, Beine mit Knie, Sprunggelenk und Sohle, Rumpf, Arme, Kopf
+und Hut.
+
+Die niedrige Hecke ist Buchs mit Blüten obenauf und zwei Windlichtern davor; das
 Becken hat einen runden Steinrand, spiegelt den Himmel und trägt Seerosen;
 der Rosenbogen ist ein eiserner Bogen voller Ranken und Rosen mit einer
 dicken Girlande auf Hüfthöhe und einer Lichterkette darunter; weiter hinten

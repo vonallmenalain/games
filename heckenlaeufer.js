@@ -51,10 +51,13 @@
  * Kanten, dunklere Füsse, Nebel in die Tiefe. Je Wegstück entsteht ein Netz,
  * wenn es in Sicht kommt (stueckBauen); der Junge besteht aus runden Teilen,
  * jedes einmal gebaut und in jedem Bild nur neu gestellt (figurStellen), mit
- * dunklem Umriss. Himmel, Schloss, Mond und Sterne rechnet ein Programm für
- * den ganzen Hintergrund. Scharf bleibt es immer: Kommen die Bilder zu
- * langsam, wird erst am Detail gespart, die Auflösung sinkt nie unter vier
- * Fünftel (gueteTakt).
+ * dunklem Umriss. Er läuft nach echten Bewegungsaufnahmen, zum Sprint
+ * verzogen (LAUF, haltungLauf): mit Flugphase, Kniehub und Fersenschwung,
+ * federndem Standbein, gegengleichen Armen, drehendem Becken und Schultern;
+ * je schneller, desto sprinthafter. Himmel, Schloss, Mond und Sterne
+ * rechnet ein Programm für den ganzen Hintergrund. Scharf bleibt es immer:
+ * Kommen die Bilder zu langsam, wird erst am Detail gespart, die Auflösung
+ * sinkt nie unter vier Fünftel (gueteTakt).
  *
  * Die Gegner (geist.js) rennen als Figuren aus Licht mit – alle im
  * Gleichschritt, darum leicht seitlich versetzt; wer gestürzt ist, bleibt
@@ -1862,36 +1865,151 @@
   // ---------------------------------------------------------------------------
   // Zeichnen: der Junge
   // ---------------------------------------------------------------------------
-  // Die Haltung in zehn Zahlen (Bogenmass, nach vorn positiv): Oberschenkel
-  // links und rechts, Knie links und rechts, Oberarme, Ellbogen, die Neigung
-  // des Rumpfs und die Höhe der Hüfte.
-  const H_STEH = [0.05, -0.05, 0.08, 0.08, 0.08, -0.08, 0.3, 0.3, 0.02, 0.89];
-  const H_LUFT = [1.3, 0.35, 1.7, 0.75, -1.0, 1.7, 0.8, 0.9, 0.2, 0.92];
-  const H_RUTSCH = [1.45, 2.1, 0.1, 1.9, -0.15, 1.9, 0.15, 0.6, -0.95, 0.26];
-  const H_PRALL = [1.0, 0.35, 0.7, 0.45, -2.3, -2.7, 0.4, 0.3, -0.15, 0.55];
-  const H_STOLPER = [-0.5, 0.3, 0.5, 1.0, 2.5, 2.85, 0.3, 0.2, 0.25, 0.45];
-  const haltung = new Float32Array(10);
-  const haltungGeist = new Float32Array(10);
+  // Die Haltung in 24 Zahlen (Bogenmass, nach vorn positiv; Höhe und
+  // Versatz in Metern), paarweise links und rechts:
+  //
+  //   0, 1    Oberschenkel gegen die Senkrechte
+  //   2, 3    Knie, gebeugt
+  //   4, 5    Oberarme gegen den Rumpf
+  //   6, 7    Ellbogen, gebeugt
+  //   8       Neigung des Rumpfs
+  //   9       Höhe der Hüfte über dem Boden
+  //   10, 11  Sprunggelenk: die Linie Knöchel–Ballen gegen den Unterschenkel
+  //           (77° in Ruhe – die Sohle steht dann rechtwinklig zum Bein)
+  //   12, 13  Bein nach aussen (negativ: der Fuss kommt unter den Körper)
+  //   14, 15  Oberarm nach aussen
+  //   16, 17  Unterarm zur Mitte hin
+  //   18, 19  Becken: dreht (linke Hüfte vor), kippt (rechte Hüfte hoch)
+  //   20, 21  Schultern: drehen (linke vor), kippen (rechte hoch)
+  //   22      Becken seitlich (nach rechts)
+  //   23      Kopf nickt
+  const H_ZAHL = 24;
+  const RUHE = 77 * Math.PI / 180;   // Sprunggelenk in Ruhe
+  const haltungAus = (werte) => {
+    const h = new Float32Array(H_ZAHL);
+    h[10] = RUHE;
+    h[11] = RUHE;
+    Object.entries(werte).forEach(([i, w]) => { h[Number(i)] = w; });
+    return h;
+  };
+  // Stehen, die Haltungen im Sprung (steigend: ein Knie vorn hoch, das andere
+  // Bein hinten angewinkelt, die Arme gegengleich; fallend: das vordere Bein
+  // greift nach dem Boden, das hintere zieht angewinkelt durch, die Arme
+  // halten das Gleichgewicht), Landen, Rutschen und Stürzen. Im Sprung und
+  // beim Landen führt das rechte Bein; führt das linke, wird gespiegelt.
+  const H_STEH = haltungAus({ 0: 0.05, 1: -0.05, 2: 0.08, 3: 0.08, 4: 0.06, 5: -0.1, 6: 0.3, 7: 0.3, 8: 0.02, 9: 0.89, 14: 0.12, 15: 0.12 });
+  const H_AUF = haltungAus({ 0: -0.2, 1: 1.35, 2: 1.85, 3: 1.45, 4: 0.95, 5: -0.75, 6: 1.5, 7: 0.9, 8: 0.32, 9: 0.92, 10: 1.0, 11: 1.15, 12: -0.04, 13: -0.08, 14: 0.2, 15: 0.3, 16: 0.35, 17: 0.1, 18: -0.12, 20: 0.22 });
+  const H_AB = haltungAus({ 0: 0.55, 1: 0.75, 2: 1.55, 3: 0.3, 4: 0.55, 5: -0.1, 6: 0.9, 7: 0.7, 8: 0.18, 9: 0.92, 10: 1.2, 11: 1.3, 12: 0.03, 13: -0.02, 14: 0.6, 15: 0.7, 16: 0.1, 17: 0.1, 18: -0.08, 20: 0.12 });
+  const H_LANDUNG = haltungAus({ 0: -0.1, 1: 0.85, 2: 1.3, 3: 1.45, 4: 0.6, 5: -0.4, 6: 1.3, 7: 1.0, 8: 0.4, 9: 0.74, 10: 1.2, 11: 1.75, 12: 0.02, 13: -0.02, 14: 0.3, 15: 0.35, 18: -0.08, 20: 0.12 });
+  const H_RUTSCH = haltungAus({ 0: 1.45, 1: 2.1, 2: 0.1, 3: 1.9, 4: -1.1, 5: 0.95, 6: 0.15, 7: 0.6, 8: -0.95, 9: 0.26, 10: 1.1, 11: 1.2, 14: 0.3 });
+  const H_PRALL = haltungAus({ 0: 1.0, 1: 0.35, 2: 0.7, 3: 0.45, 4: -2.45, 5: -2.85, 6: 0.4, 7: 0.3, 8: -0.15, 9: 0.55, 14: 0.4, 15: 0.4 });
+  const H_STOLPER = haltungAus({ 0: -0.5, 1: 0.3, 2: 0.5, 3: 1.0, 4: 2.75, 5: 3.1, 6: 0.3, 7: 0.2, 8: 0.25, 9: 0.45, 14: 0.3, 15: 0.3 });
+  const haltung = new Float32Array(H_ZAHL);
+  const haltungGeist = new Float32Array(H_ZAHL);
+  const gespiegelt = new Float32Array(H_ZAHL);
 
+  // Links und rechts getauscht – was zur Seite geht, kehrt um.
+  function spiegeln(h, aus) {
+    for (let i = 0; i < 18; i += 2) { aus[i] = h[i + 1]; aus[i + 1] = h[i]; }
+    aus[8] = h[8];
+    aus[9] = h[9];
+    for (let i = 18; i < 23; i += 1) aus[i] = -h[i];
+    aus[23] = h[23];
+    return aus;
+  }
+
+  // Der Laufzyklus aus echten Bewegungsaufnahmen. Vorlage sind zehn Zyklen
+  // eines Läufers aus der CMU-Datenbank (mocap.cs.cmu.edu, Subject 9, 3,5 m/s):
+  // je Gelenk über die Phase gemittelt, links und rechts zusammengelegt. Zum
+  // Sprint verzogen – zeitlich (kürzerer Bodenkontakt, das Bein schwingt
+  // früher durch) und in den Werten – nach den Mittelwerten von 79 Sprintern
+  // bei 9,9 m/s (Miyashiro et al. 2019): Oberschenkel beim Aufsetzen 33° vor,
+  // beim Abheben 29° hinter der Senkrechten, vorn bis 70° hoch, das Knie im
+  // Schwung bis 148° gebeugt (die Ferse fast am Gesäss). Das Standbein ist
+  // so gestellt, dass der Fuss am Boden stehen bleibt; die Hüfte federt
+  // dabei ein und fliegt dazwischen im Bogen. Arme, Schultern und Becken
+  // schwingen gegengleich, im Sprint weiter (die Schulter bis gut 130°, wie
+  // bei Mann gemessen), die Ellbogen um 90° gebeugt.
+  //
+  // Je Kanal die Fourier-Koeffizienten [a0, a1, b1, a2, b2, …] über die
+  // Phase (0: der linke Fuss setzt auf), in Grad – Hüfte und Seite in Metern
+  // –, links; rechts ist dieselbe Kurve eine halbe Phase später. Erste Zeile
+  // bei 8,5 m/s, zweite ab LAUF_V2: mehr Kniehub, mehr Neigung, kräftigere Arme.
+  const LAUF = {
+    th: [[19.4, 13.6, -43.4, .9, 2.6, 2.4, 5.1, -1.5, 2.6, -1.3, .7, -.8, -.3, -.3, -.2], [20.2, 8.9, -48, 0, 2.1, 6.9, 2.3, .3, 2.4, -.3, 2.2, -1.1, .6, -.6, 0]],
+    kn: [[75.1, -45.1, -35.9, 5.7, 13.6, .5, 8.8, -3, 4.5, -2, .6, -.4, -.1, .1, .5], [77.4, -51.9, -25.9, 8.4, 9.9, 3.8, 4, -.7, 6.2, -1.8, 2.9, -2, .8, -.9, -.1]],
+    sp: [[63.5, 15.6, -3.8, 2.6, 11.1, -4.8, 8.8, -7.4, 2.4, -4.4, -2.5, .1, -2.4, 1.2, .9, -.7, 2.2], [62, 12.5, -8.4, 5.1, 7.8, .8, 8.9, -4.5, 6.9, -6.8, 2.7, -5.3, -1.4, -1.7, -2.3, .6, -.8]],
+    fr: [[-3.5, .1, -3.1, -1.3, -.7, .2, -1.2], [-3.5, 0, -3.2, -1.3, -.3, -.1, -1.2]],
+    arm: [[1.1, -17, 54.4, -5.4, 7.4, -2.3, 2.6, -1.2, -.8], [4, .2, 65.5, -.2, 10.6, .8, 3.9, -1.4, 1]],
+    ell: [[90.3, -5.4, 21.6, -4.2, -8.8, .4, 1.3, -.6, -.6], [88, 1.6, 25.4, -9.7, -5.5, 1.5, .5, -.9, .4]],
+    qu: [[13.6, -8.2, 10.1, .6, -.5, -.6, 2.9], [14.1, -5, 12.6, .2, -.8, 2, 2.3]],
+    ab: [[9.4, -2, .9, .1, -.2], [9.4, -1.6, 1.4, 0, -.2]],
+    py: [[.907, 0, 0, .007, -.032, 0, 0, -.001, .002, 0, 0, 0, -.002, 0, 0, .001, .001], [.903, 0, 0, .001, -.03, 0, 0, .004, -.001, 0, 0, 0, 0, 0, 0, .001, -.001]],
+    neig: [[11, 0, 0, -.8, 1.1, 0, 0, -.3, -.2], [15, 0, 0, 0, 1.3, 0, 0, -.3, .2]],
+    bGier: [[0, -2.9, -1.1, 0, 0, -.1, -1.3], [0, -2.7, -.6, 0, 0, -.8, -1.2]],
+    bRoll: [[0, 2.1, -5.6, 0, 0, .5, -1.4], [0, 1.8, -5.9, 0, 0, .4, -1.3]],
+    sGier: [[0, -10.9, 7.7, 0, 0, .7, -1.2], [0, -8.5, 11.2, 0, 0, -.6, -1.3]],
+    sRoll: [[0, 2.2, 1.5, 0, 0, -.1, .1], [0, 2.6, .8, 0, 0, 0, .1]],
+    seite: [[0, .013, -.014, 0, 0, -.002, -.004], [0, .011, -.016, 0, 0, -.001, -.003]],
+    kopf: [[0, 0, 0, -.8, -.6, 0, 0, .3, .4], [0, 0, 0, -.9, 0, 0, 0, .5, -.2]],
+  };
+  const LAUF_V2 = 14;
+  const LAUF_METER = new Set(["py", "seite"]);
+  const LAUF_K = 9;
+  const lauf = {};
+  Object.entries(LAUF).forEach(([name, paar]) => {
+    const f = LAUF_METER.has(name) ? 1 : Math.PI / 180;
+    lauf[name] = paar.map((c) => Float64Array.from(c, (x) => x * f));
+  });
+  const basisC = new Float64Array(LAUF_K);
+  const basisS = new Float64Array(LAUF_K);
+
+  function reihe(c, gegen) {
+    let s = c[0];
+    for (let k = 1, j = 1; j < c.length; k += 1, j += 2) {
+      const z = c[j] * basisC[k] + c[j + 1] * basisS[k];
+      s += gegen && (k & 1) ? -z : z;
+    }
+    return s;
+  }
+
+  function kanal(name, w, gegen = false) {
+    const paar = lauf[name];
+    const x = reihe(paar[0], gegen);
+    return x + (reihe(paar[1], gegen) - x) * w;
+  }
+
+  const PAARIG = ["th", 0, "kn", 2, "arm", 4, "ell", 6, "sp", 10, "fr", 12, "ab", 14, "qu", 16];
+
+  // Die Haltung im Lauf: phi ist der Laufschritt (Bogenmass, ein Zyklus 2π).
   function haltungLauf(phi, v, aus) {
-    const A = 0.82 + 0.02 * v;
-    const s = Math.sin(phi);
-    const c = Math.cos(phi + 0.4);
-    aus[0] = A * s;
-    aus[1] = -A * s;
-    aus[2] = 0.26 + 1.35 * Math.pow(Math.max(0, c), 1.3);
-    aus[3] = 0.26 + 1.35 * Math.pow(Math.max(0, -c), 1.3);
-    aus[4] = -0.9 * s;
-    aus[5] = 0.9 * s;
-    aus[6] = 1.4;
-    aus[7] = 1.4;
-    aus[8] = 0.16 + 0.012 * v;
-    aus[9] = 0.86 + 0.035 * Math.cos(2 * phi + 0.6);
+    const c1 = Math.cos(phi);
+    const s1 = Math.sin(phi);
+    basisC[0] = 1;
+    basisS[0] = 0;
+    for (let k = 1; k < LAUF_K; k += 1) {
+      basisC[k] = basisC[k - 1] * c1 - basisS[k - 1] * s1;
+      basisS[k] = basisS[k - 1] * c1 + basisC[k - 1] * s1;
+    }
+    const w = glatt((v - V0) / (LAUF_V2 - V0));
+    // Was es links und rechts gibt: die rechte Seite ist eine halbe Phase weiter.
+    for (let j = 0; j < PAARIG.length; j += 2) {
+      aus[PAARIG[j + 1]] = kanal(PAARIG[j], w);
+      aus[PAARIG[j + 1] + 1] = kanal(PAARIG[j], w, true);
+    }
+    aus[8] = kanal("neig", w);
+    aus[9] = kanal("py", w);
+    aus[18] = kanal("bGier", w);
+    aus[19] = kanal("bRoll", w);
+    aus[20] = kanal("sGier", w);
+    aus[21] = kanal("sRoll", w);
+    aus[22] = kanal("seite", w);
+    aus[23] = kanal("kopf", w);
   }
 
   function mische(aus, ziel, k) {
     if (k <= 0) return;
-    for (let i = 0; i < 10; i += 1) aus[i] += (ziel[i] - aus[i]) * k;
+    for (let i = 0; i < H_ZAHL; i += 1) aus[i] += (ziel[i] - aus[i]) * k;
   }
 
   const HAUT = [0.95, 0.76, 0.62];
@@ -1991,10 +2109,17 @@
     gestellt.push({ teil: TEIL[name], m });
   }
 
-  // f: { x, y, z, gier, h (die Haltung), nick, roll, boden }. Die Figur dreht
-  // sich um die Hüfte (nick: nach vorn positiv) und legt sich um die Füsse
-  // zur Seite (roll: nach links positiv); steht sie am Boden, steht der
-  // tiefere Fuss auf ihm. Füllt gestellt mit Teil und Lage.
+  // f: { x, y, z, gier, h (die Haltung), nick, roll, boden, hut }. Die Figur
+  // dreht sich um die Hüfte (nick: nach vorn positiv) und legt sich um die
+  // Füsse zur Seite (roll: nach links positiv); steht sie am Boden, steht der
+  // tiefere Fuss auf ihm. hut: { hoch, nick } – wie der Hut nachschwingt.
+  // Gebaut wird von innen nach aussen: das Becken (dreht und kippt), daran
+  // die Beine mit Knie, Sprunggelenk und Sohle; der Rumpf (neigt sich, die
+  // Schultern drehen gegen das Becken), daran Arme und Kopf. Der Kopf bleibt
+  // aufrecht und schaut nach vorn. Füllt gestellt mit Teil und Lage.
+  const SOHLE = 13 * Math.PI / 180;     // so weit liegt die Sohle über der Linie Knöchel–Ballen
+  const bein = [new Float64Array(13), new Float64Array(13)];
+
   function figurStellen(f, voll = true) {
     gestellt.length = 0;
     const sg = Math.sin(f.gier);
@@ -2009,65 +2134,132 @@
     const F = [sg, 0, cg];
     const h = f.h;
     const py = h[9];
-    const bein = (a, kb) => {
-      const ky = py - 0.45 * Math.cos(a);
-      const kz = 0.45 * Math.sin(a);
-      const w = a - kb;
-      return { ky, kz, w, fy: ky - 0.45 * Math.cos(w), fz: kz + 0.45 * Math.sin(w) };
-    };
-    const bl = bein(h[0], h[2]);
-    const br = bein(h[1], h[3]);
-    const heb = f.boden ? Math.max(0, 0.05 - Math.min(bl.fy, br.fy)) : 0.05;
+    const px = h[22];
+    // Das Becken: Hüftgelenke 10 cm neben der Mitte, gedreht und gekippt.
+    const cbg = Math.cos(h[18]);
+    const sbg = Math.sin(h[18]);
+    const cbr = Math.cos(h[19]);
+    const sbr = Math.sin(h[19]);
+    // Die Beine im eigenen Mass (x rechts, y oben, z vorn): Hüfte, Knie,
+    // Knöchel, Ferse und Zehe (Mitte ihrer Rundung) – und der tiefste Punkt.
+    let tief = Infinity;
+    for (let i = 0; i < 2; i += 1) {
+      const s = i ? 1 : -1;
+      const b = bein[i];
+      const hx = px + s * 0.1 * cbg * cbr;
+      const hy = py + s * 0.1 * sbr;
+      const hz = -s * 0.1 * sbg * cbr;
+      const th = h[i];
+      const w = th - h[2 + i];
+      const sf = s * Math.sin(h[12 + i]);
+      const cf = Math.cos(h[12 + i]);
+      const kx = hx + 0.45 * sf;
+      const ky = hy - 0.45 * cf * Math.cos(th);
+      const kz = hz + 0.45 * cf * Math.sin(th);
+      const ax = kx + 0.45 * sf;
+      const ay = ky - 0.45 * cf * Math.cos(w);
+      const az = kz + 0.45 * cf * Math.sin(w);
+      // Die Sohle: entlang (0, sy, sz), nach oben (0, sz, -sy).
+      const fs = w + h[10 + i] + SOHLE;
+      const sy = -Math.cos(fs);
+      const sz = Math.sin(fs);
+      b[0] = hx; b[1] = hy; b[2] = hz;
+      b[3] = kx; b[4] = ky; b[5] = kz;
+      b[6] = ax; b[7] = ay; b[8] = az;
+      b[9] = ay - 0.05 * sy - 0.01 * sz; b[10] = az - 0.05 * sz + 0.01 * sy;
+      b[11] = sy; b[12] = sz;
+      const zy = ay + 0.1 * sy - 0.01 * sz;
+      tief = Math.min(tief, b[9] - 0.058, zy - 0.05);
+    }
+    const heb = f.boden ? Math.max(0, -(f.y + tief)) : 0.02;
     const W = (lx, ly, lz) => {
       const dy = ly - py;
       const y2 = py + heb + dy * cn - lz * sn;
       const z2 = lz * cn + dy * sn;
       return [f.x + R[0] * lx + U[0] * y2 + F[0] * z2, f.y + R[1] * lx + U[1] * y2, f.z + R[2] * lx + U[2] * y2 + F[2] * z2];
     };
-    // Die Achse nach oben, nach dem Nicken.
-    const O = [U[0] * cn + F[0] * sn, U[1] * cn, U[2] * cn + F[2] * sn];
+    // Eine Richtung im eigenen Mass, in der Welt.
+    const Wr = (lx, ly, lz) => {
+      const y2 = ly * cn - lz * sn;
+      const z2 = lz * cn + ly * sn;
+      return [R[0] * lx + U[0] * y2 + F[0] * z2, R[1] * lx + U[1] * y2, R[2] * lx + U[2] * y2 + F[2] * z2];
+    };
     // Beine.
-    for (const [seite, bb] of [[-1, bl], [1, br]]) {
-      const hx = seite * 0.1;
-      const knie = W(hx, bb.ky, bb.kz);
-      const fuss = W(hx, bb.fy, bb.fz);
-      stelle("schenkel", W(hx, py, 0), knie, R[0], R[1], R[2]);
+    for (let i = 0; i < 2; i += 1) {
+      const b = bein[i];
+      const knie = W(b[3], b[4], b[5]);
+      const fuss = W(b[6], b[7], b[8]);
+      stelle("schenkel", W(b[0], b[1], b[2]), knie, R[0], R[1], R[2]);
       stelle("schienbein", knie, fuss, R[0], R[1], R[2]);
-      stelle("stiefel", W(hx, lerp(bb.ky, bb.fy, 0.55), lerp(bb.kz, bb.fz, 0.55)), fuss, R[0], R[1], R[2]);
-      stelle("fuss", W(hx, bb.fy - 0.01, bb.fz - 0.05), W(hx, bb.fy - 0.01 + 0.15 * Math.sin(bb.w), bb.fz - 0.05 + 0.15 * Math.cos(bb.w)), R[0], R[1], R[2]);
+      stelle("stiefel", W(lerp(b[3], b[6], 0.55), lerp(b[4], b[7], 0.55), lerp(b[5], b[8], 0.55)), fuss, R[0], R[1], R[2]);
+      stelle("fuss", W(b[6], b[9], b[10]), W(b[6], b[9] + 0.15 * b[11], b[10] + 0.15 * b[12]), R[0], R[1], R[2]);
     }
-    // Rumpf: die Hose an der Hüfte, die rote Weste, darüber die Schultern im Hemd.
+    // Der Rumpf: geneigt (lam), die Schultern gedreht und gekippt. Seine
+    // Achsen ex (rechts), ey (oben), ez (vorn) – Rx(lam)·Ry(dreh)·Rz(kipp).
     const t = h[8];
-    const tc = Math.cos(t);
-    const ts = Math.sin(t);
-    const ny = py + 0.5 * tc;
-    const nz = 0.5 * ts;
-    stelle("huefte", W(0, py + 0.1 * tc, 0.1 * ts), W(0, py - 0.02, 0), R[0], R[1], R[2]);
-    stelle("rumpf", W(0, py + 0.43 * tc, 0.43 * ts), W(0, py + 0.11 * tc, 0.11 * ts), R[0], R[1], R[2]);
-    stelle("schultern", W(0.18, ny - 0.075 * tc, nz - 0.075 * ts), W(-0.18, ny - 0.075 * tc, nz - 0.075 * ts), O[0], O[1], O[2]);
-    // Arme.
-    for (const [seite, ba, e] of [[-1, h[4], h[6]], [1, h[5], h[7]]]) {
-      const sx = seite * 0.2;
-      const sy = ny - 0.07;
-      const ey = sy - 0.27 * Math.cos(ba);
-      const ez = nz + 0.27 * Math.sin(ba);
-      const w = ba + e;
-      const hy = ey - 0.25 * Math.cos(w);
-      const hz = ez + 0.25 * Math.sin(w);
-      const ell = W(sx + seite * 0.025, ey, ez);
-      const hand = W(sx + seite * 0.025, hy, hz);
-      stelle("oberarm", W(sx, sy, nz), ell, R[0], R[1], R[2]);
-      stelle("unterarm", ell, hand, R[0], R[1], R[2]);
-      if (voll) stelle("hand", hand, [hand[0] - O[0], hand[1] - O[1], hand[2] - O[2]], R[0], R[1], R[2]);
+    const cl = Math.cos(t);
+    const sl = Math.sin(t);
+    const cy = Math.cos(h[20]);
+    const sy = Math.sin(h[20]);
+    const cz = Math.cos(h[21]);
+    const sz = Math.sin(h[21]);
+    const ex = [cy * cz, cl * sz + sl * sy * cz, sl * sz - cl * sy * cz];
+    const ey = [-cy * sz, cl * cz - sl * sy * sz, sl * cz + cl * sy * sz];
+    const ez = [sy, -sl * cy, cl * cy];
+    const im = (a, b, c) => [px + ex[0] * a + ey[0] * b + ez[0] * c, py + ex[1] * a + ey[1] * b + ez[1] * c, ex[2] * a + ey[2] * b + ez[2] * c];
+    // Die Hose an der Hüfte dreht mit dem Becken, die Weste halb, die Schultern ganz.
+    const quer = Wr(cbg * cbr, sbr, -sbg * cbr);
+    const halb = Wr(cbg * cbr + ex[0], sbr + ex[1], -sbg * cbr + ex[2]);
+    const oben = Wr(ey[0], ey[1], ey[2]);
+    const p1 = im(0, 0.1, 0);
+    const p2 = im(0, 0.43, 0);
+    const p3 = im(0, 0.11, 0);
+    stelle("huefte", W(p1[0], p1[1], p1[2]), W(px, py - 0.02, 0), quer[0], quer[1], quer[2]);
+    stelle("rumpf", W(p2[0], p2[1], p2[2]), W(p3[0], p3[1], p3[2]), halb[0], halb[1], halb[2]);
+    const sa = im(0.18, 0.425, 0);
+    const sb = im(-0.18, 0.425, 0);
+    stelle("schultern", W(sa[0], sa[1], sa[2]), W(sb[0], sb[1], sb[2]), oben[0], oben[1], oben[2]);
+    // Arme: Oberarm nach vorn (sig) und zur Seite (ab), Unterarm im Ellbogen
+    // gebeugt (e) und zur Mitte hin (qu) – alles im Mass des Rumpfs.
+    const rechts = Wr(ex[0], ex[1], ex[2]);
+    for (let i = 0; i < 2; i += 1) {
+      const s = i ? 1 : -1;
+      const sig = h[4 + i];
+      const ab = h[14 + i];
+      const e = sig + h[6 + i];
+      const qu = h[16 + i];
+      const ua = s * Math.sin(ab);
+      const ub = -Math.cos(ab) * Math.cos(sig);
+      const uc = Math.cos(ab) * Math.sin(sig);
+      const fa = -s * Math.sin(qu);
+      const fb = -Math.cos(qu) * Math.cos(e);
+      const fc = Math.cos(qu) * Math.sin(e);
+      const sch = im(s * 0.2, 0.43, 0);
+      const el = im(s * 0.2 + 0.27 * ua, 0.43 + 0.27 * ub, 0.27 * uc);
+      const ha = im(s * 0.2 + 0.27 * ua + 0.25 * fa, 0.43 + 0.27 * ub + 0.25 * fb, 0.27 * uc + 0.25 * fc);
+      const ell = W(el[0], el[1], el[2]);
+      const hand = W(ha[0], ha[1], ha[2]);
+      stelle("oberarm", W(sch[0], sch[1], sch[2]), ell, rechts[0], rechts[1], rechts[2]);
+      stelle("unterarm", ell, hand, rechts[0], rechts[1], rechts[2]);
+      if (voll) stelle("hand", hand, [hand[0] - oben[0], hand[1] - oben[1], hand[2] - oben[2]], R[0], R[1], R[2]);
     }
-    // Kopf und Strohhut.
-    // Der Kopf neigt sich halb mit, nach hinten nur wenig: Er schaut nach vorn.
-    const tk = t > 0 ? t * 0.5 : t * 0.25;
-    const kopf = W(0, ny + 0.2 * Math.cos(tk), nz + 0.2 * Math.sin(tk));
-    const hals = W(0, ny - 0.03 * tc, nz - 0.03 * ts);
+    // Kopf und Strohhut. Der Kopf neigt sich halb mit, nach hinten nur wenig,
+    // und dreht nicht mit den Schultern: Er schaut nach vorn. Der Hut sitzt
+    // auf ihm und schwingt ein wenig nach (f.hut).
+    const nk = im(0, 0.5, 0);
+    const tk = (t > 0 ? t * 0.5 : t * 0.25) + h[23];
+    const kopfL = [nk[0], nk[1] + 0.2 * Math.cos(tk), nk[2] + 0.2 * Math.sin(tk)];
+    const halsL = im(0, 0.47, 0);
+    const kopf = W(kopfL[0], kopfL[1], kopfL[2]);
+    const hals = W(halsL[0], halsL[1], halsL[2]);
     stelle("hals", [lerp(hals[0], kopf[0], 0.55), lerp(hals[1], kopf[1], 0.55), lerp(hals[2], kopf[2], 0.55)], hals, R[0], R[1], R[2]);
     stelle("kopf", kopf, hals, R[0], R[1], R[2]);
-    stelle("hut", kopf, hals, R[0], R[1], R[2]);
+    const hh = f.hut ? f.hut.hoch : 0;
+    const hn = f.hut ? f.hut.nick : 0;
+    const dy = halsL[1] - kopfL[1];
+    const dz = halsL[2] - kopfL[2];
+    const hy = kopfL[1] + hh;
+    stelle("hut", W(kopfL[0], hy, kopfL[2]), W(halsL[0], hy + dy * Math.cos(hn) - dz * Math.sin(hn), kopfL[2] + dz * Math.cos(hn) + dy * Math.sin(hn)), R[0], R[1], R[2]);
   }
 
   // ---------------------------------------------------------------------------
@@ -2245,18 +2437,50 @@
     return ziel;
   }
 
+  // Was nur fürs Bild zählt: welches Bein im Sprung vorn ist, wann er
+  // abgesprungen ist, um wie viel der Laufschritt verschoben ist (damit nach
+  // dem Sprung das vordere Bein aufsetzt), und wie der Hut nachschwingt (eine
+  // Feder, die der Kopf mit seinem Auf und Ab anstösst).
+  const bildLauf = { luft: false, bein: 1, abUhr: -9, versatz: 0, y: 0, vy: 0, hutV: 0, erst: true };
+  const hut = { hoch: 0, nick: 0 };
+  const sprungH = new Float32Array(H_ZAHL);
+  figur.hut = hut;
+
+  function hutSchwingen(dt) {
+    const y = figur.y + haltung[9];
+    if (dt <= 0) return;
+    if (bildLauf.erst || dt > 0.1) {
+      bildLauf.erst = false;
+      bildLauf.y = y;
+      bildLauf.vy = 0;
+      return;
+    }
+    const vy = (y - bildLauf.y) / dt;
+    const a = clamp((vy - bildLauf.vy) / dt, -45, 45);
+    bildLauf.y = y;
+    bildLauf.vy = vy;
+    const n = Math.ceil(dt / (1 / 120));
+    const h = dt / n;
+    const w = 2 * Math.PI * 7;
+    for (let i = 0; i < n; i += 1) {
+      bildLauf.hutV += (-w * w * hut.hoch - 2 * 0.35 * w * bildLauf.hutV - a) * h;
+      hut.hoch = clamp(hut.hoch + bildLauf.hutV * h, -0.01, 0.025);
+    }
+    hut.nick = -2.5 * hut.hoch;
+  }
+
   // Die Haltung des Jungen aus dem, was er gerade tut.
   function haltungStellen(dt) {
     const lf = state.lf;
     const f = figur;
     f.nick = 0;
-    f.boden = !lf.luft;
+    f.boden = true;
     if (state.schritt === "sturz" && state.sturz) {
       const sz = state.sturz;
       const t = sz.zeit;
       const k = 1 - Math.exp(-t * 7);
       const vor = [Math.sin(sz.gier), Math.cos(sz.gier)];
-      haltungLauf(lf.lauf, sz.v, haltung);
+      haltungLauf(lf.lauf + bildLauf.versatz, sz.v, haltung);
       f.boden = false;
       f.roll *= Math.exp(-dt * 6);
       if (sz.warum === "stolpern" || sz.warum === "wasser") {
@@ -2278,6 +2502,7 @@
         f.y = Math.max(sz.y * (1 - glatt(t / 0.3)), 0) + 0.2 * Math.max(0, Math.sin(Math.min(1, t / 0.45) * Math.PI)) - 0.3 * glatt(t / 0.45);
       }
       f.gier = sz.gier;
+      hutSchwingen(dt);
       return;
     }
     laeuferOrt(L_ORT);
@@ -2288,23 +2513,52 @@
     lf.neig += (neigungZiel() - lf.neig) * (1 - Math.exp(-dt * 12));
     f.roll = lf.neig;
     if (state.schritt === "start") {
-      for (let i = 0; i < 10; i += 1) haltung[i] = H_STEH[i];
+      haltung.set(H_STEH);
       haltung[9] += 0.008 * Math.sin(state.zeit * 2.2);
+      bildLauf.luft = false;
+      bildLauf.versatz = 0;
+      hutSchwingen(dt);
       return;
     }
-    haltungLauf(lf.lauf, lf.v, haltung);
+    haltungLauf(lf.lauf + bildLauf.versatz, lf.v, haltung);
     mische(haltung, H_STEH, 1 - glatt(state.uhr / 0.35));
-    if (lf.luft) mische(haltung, H_LUFT, glatt(lf.y / 0.35));
-    else if (lf.rutsch > 0) {
+    if (lf.luft && !bildLauf.luft) {
+      // Abgesprungen: vorn ist das Bein, das gerade nach vorn schwingt.
+      const p = ((((lf.lauf + bildLauf.versatz) / (2 * Math.PI)) % 1) + 1) % 1;
+      bildLauf.bein = p < 0.5 ? 1 : -1;
+      bildLauf.abUhr = state.uhr;
+    }
+    bildLauf.luft = lf.luft;
+    if (lf.luft) {
+      // Steigend das Knie hoch, fallend greifen die Beine nach dem Boden.
+      const u = clamp(0.5 - lf.vy / (2 * VY0), 0, 1);
+      sprungH.set(H_AUF);
+      mische(sprungH, H_AB, glatt((u - 0.2) / 0.6));
+      const ziel = bildLauf.bein > 0 ? sprungH : spiegeln(sprungH, gespiegelt);
+      const k = Math.min(glatt((state.uhr - bildLauf.abUhr) / 0.1), glatt(lf.y / 0.5));
+      mische(haltung, ziel, k);
+      if (k > 0.98) {
+        // Solange man den Lauf darunter nicht sieht: den Schritt so legen,
+        // dass beim Landen das vordere Bein aufsetzt.
+        const rest = (lf.vy + Math.sqrt(lf.vy * lf.vy + 2 * G * lf.y)) / G;
+        const dann = lf.lauf + ((lf.v * rest) / (2.2 + 0.24 * lf.v)) * Math.PI * 2;
+        const auf = bildLauf.bein > 0 ? Math.PI : 0;
+        bildLauf.versatz = ((((auf - dann) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI));
+      }
+    } else if (lf.rutsch > 0) {
       const k = Math.min(glatt(lf.rutschSeit / 0.07), glatt(lf.rutsch / 0.1));
       mische(haltung, H_RUTSCH, k);
       // Er rutscht seitlich, auf eine Hand gestützt.
       f.roll += 0.42 * k;
     } else {
-      // Gelandet: Er federt kurz ein.
+      // Gelandet: Er federt in die Knie und läuft weiter.
       const seit = state.uhr - lf.landUhr;
-      if (seit < 0.16) haltung[9] -= 0.09 * Math.sin((seit / 0.16) * Math.PI);
+      if (seit >= 0 && seit < 0.26) {
+        const ziel = bildLauf.bein > 0 ? H_LANDUNG : spiegeln(H_LANDUNG, gespiegelt);
+        mische(haltung, ziel, 0.65 * (seit < 0.06 ? glatt(seit / 0.06) : 1 - glatt((seit - 0.06) / 0.2)));
+      }
     }
+    hutSchwingen(dt);
   }
 
   // Was leuchtet und was stiebt, als Funken in einen Speicher.
@@ -2521,11 +2775,16 @@
         gf.y = gt.y;
         gf.nick = 0;
         gf.roll = 0;
-        gf.boden = gt.wie !== 2;
+        gf.boden = true;
         const v = tempoBei(gt.s);
-        if (gt.wie === 0) for (let j = 0; j < 10; j += 1) haltungGeist[j] = H_STEH[j];
+        if (gt.wie === 0) haltungGeist.set(H_STEH);
         else haltungLauf((gt.s / (2.2 + 0.24 * v)) * Math.PI * 2 + gt.nr * 1.7, v, haltungGeist);
-        if (gt.wie === 2) mische(haltungGeist, H_LUFT, glatt(gf.y / 0.35));
+        if (gt.wie === 2) {
+          // Ob er steigt oder fällt, sagt die Aufzeichnung nicht: halb und halb.
+          sprungH.set(H_AUF);
+          mische(sprungH, H_AB, 0.5);
+          mische(haltungGeist, sprungH, glatt(gf.y / 0.5));
+        }
         if (gt.wie === 3) mische(haltungGeist, H_RUTSCH, 1);
         if ((gt.c >> 2) & 7) { mische(haltungGeist, H_PRALL, 1); gf.nick = -1.4; gf.y = -0.25; gf.boden = false; }
         figurStellen(gf, false);
