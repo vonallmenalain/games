@@ -4398,6 +4398,84 @@ und kommt wieder hinauf; blindes Tippen bringt sie nie durch eine Wand;
 genaue Spieler kommen klar höher als ungenaue; Finger und Tasten tun, was sie
 sollen; ein eigener Lauf wird hinterlegt und sieht angeschaut gleich aus.
 
+### Zeitdreher (Dezember 2026)
+
+**Zeitdreher** (`zeitdreher.js`, `clockRewind`, Fassung `t1`) – im Innern einer
+riesigen Turmuhr (2D-Canvas, ein wenig von vorn gesehen): Eine Aufziehfigur
+aus Messing läuft von selbst über den Laufsteg durchs Uhrwerk, immer etwas
+schneller, und anhalten kann sie nicht. Eine Regel: **Halten dreht die Zeit
+zurück** – irgendwo aufs Bild oder die Leertaste. Dann läuft das ganze Werk
+rückwärts: Pendel, Räder, Gatter, die Zeiger des grossen Zifferblatts, der
+Sand in den Sanduhren, die Funken, der Staub; nur die Figur läuft weiter, und
+das Bild färbt sich kühl. Gezählt werden die Meter.
+
+Gespult wird mit der **Feder** im Rücken der Figur: Der Schlüssel dreht sich
+dabei sichtbar zurück, und unter dem Steg zeigt ein Messingstab, wie viel
+noch da ist. Sie reicht für zwei Sekunden (`FEDER`) und zieht sich nur
+langsam wieder auf (`LADEN`, 0,16 je Sekunde), und nur, solange kein Finger
+liegt. Ist sie leer, läuft die Zeit vorwärts, auch wenn der Finger liegt –
+sie ist das, womit man auf lange Sicht haushaltet.
+
+Vier Dinge stehen im Weg, eins nach dem andern eingeführt:
+
+- **Pendel** schwingen quer durch den Steg; die meiste Zeit ist der Weg frei.
+  Spulen holt eines zurück, das gleich durchschwingt.
+- **Gatter** fallen, sobald die Figur auf die Platte davor tritt – schneller,
+  als sie dort ist. Wer gleich nach der Platte spult, hält es oben.
+- **Stege** über eine Lücke fahren aus, sobald die Figur auf ihre Platte
+  tritt, und schneller, als sie läuft: Wer nichts tut, kommt hinüber. Wer
+  nach der Platte spult, holt den Steg zurück und tritt ins Leere – was
+  noch nicht geschehen ist, lässt sich nicht herbeispulen.
+- **Torräder** stehen quer über dem Steg, mit einem einzigen Tor, dessen Rand
+  leuchtet, solange es unten steht. Die meiste Zeit ist der Weg zu.
+
+**Immer zu schaffen.** Die Strecke kommt aus `LernappZufall` (im Turnier für
+alle dieselbe) und entsteht um einen Weg herum: Zuerst steht fest, wann er
+wie lange spult (`T.halte`), dann wird jedes Hindernis so gestellt, dass er
+hindurchkommt und seine Feder reicht (`RESERVE`). Jedes Hindernis läuft dazu
+nach seiner eigenen Uhr: Sie beginnt, wenn es vor der Figur auftaucht
+(Pendel, Torrad: `SICHT` voraus, mehr ist im Bild nie zu sehen) oder wenn sie
+auf seine Platte tritt (Gatter, Steg), und läuft von da an mit der Zeit des
+Werks – vorwärts und rückwärts. Wo die Figur ist, hängt allein an der
+Spielzeit; gerechnet wird in festen Schritten (`TAKT`, 120 je Sekunde), und
+Drücken und Loslassen gelten zu der Zeit, zu der sie geschahen. Der erste
+Druck startet die Runde und spult nicht. Neulinge (bis zum dritten Lauf)
+sehen bei den ersten zwei Pendeln, Gattern und Torrädern kurz vorher
+«Halten», und «Lass los», wenn sie auf einem ausfahrenden Steg spulen.
+
+**Die Kurve.** Drei Pendel zum Lernen (das erste bei 3,7 s), dann das erste
+Gatter, ab `STEG_AB` (24 s) der Steg, ab `RAD_AB` (34 s) das Torrad, alle
+beim ersten Mal allein und gutmütig. Ab 44 s kommen Paare (einmal spulen muss
+für beide stimmen: Wer viel zu lange spult, holt beim zweiten das Vergangene
+zurück), ab 51 s Gatter und Steg ineinander, ab 58 s ein Steg mit einem
+Pendel oder Torrad gleich dahinter, für das vor der Platte gespult wird. Die
+Härte wächst von `SANFT` (12 s) bis `HART` (105 s): Abstände, Takt der
+Pendel und Räder, enger werdende Tore (`RD_AUF`), was ein Gatter kostet. Wie
+lange gehalten werden darf, ist anfangs gut 0,4 s weit offen, nach einer
+Minute meist 0,2 bis 0,4 s, nach anderthalb noch 0,2.
+Ausgespielt mit nachgebildeten Spielern, die sehen, dass es ohne Spulen
+nicht geht (ein Gatter erst, wenn es fällt), nach einer Reaktionszeit halten
+und loslassen, wenn es sicher aussieht – etwas später und gestreut (je 40
+Läufe, Mitte): 30 ms Streuung 105 s (ein Zehntel über 136 s), 60 ms 89 s,
+120 ms 66 s, 150 ms 52 s; vor 20 Sekunden scheitert fast keiner. Die
+Modelle sehen genau, wann es sicher ist – ein Mensch liegt darunter. Wer
+nichts tut, scheitert am ersten Pendel. Die Schrauben: `HART`, `ABSTAND`,
+`PD_TAKT`, `RD_TAKT`, `RD_AUF`, `GT_PREIS`, `RESERVE`, `LADEN`.
+
+Aufgezeichnet werden der Ort der Figur, die Zeit des Werks und ob gespult
+wird (`ortC`, nach der Spielzeit `uhr`): Gegner laufen als Figuren aus Licht
+neben ihr – alle gleich schnell, wen es erwischt, der bleibt liegen –, und
+ein angeschauter Lauf baut mit seiner Saat dieselbe Strecke und lässt das
+Werk laufen, wie es damals lief. Der eingebaute Pilot folgt dem Weg (Vorführung
+und Prüfung). Zehn Klänge, alle aus vorhandenen (die Ratsche beim Spulen, das
+Tick-Tack des Werks, vorwärts wie rückwärts). Prüfung 4g58: Der Pilot kommt in
+vier festen Strecken eine Minute weit, zweimal gleich; der Weg kommt durch
+jede Strecke vier Minuten weit, ohne dass seine Feder leer wird; die Dinge
+kommen der Reihe nach; Spulen, Feder und Laden rechnen genau; die ersten
+Fenster sind weit genug; Gatter und Steg tun, was sie sollen; genaue Spieler
+kommen klar weiter als ungenaue; Finger, Taste und Hinweis; die Tafel; ein
+eigener Lauf wird hinterlegt und sieht angeschaut gleich aus.
+
 ### Die Klänge
 
 Bis Oktober 2026 klangen die Spiele wie die Kinder-App (`kids.js`,

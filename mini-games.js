@@ -124,6 +124,7 @@
     { id: "snowBall", seite: "schneeball", page: "schneeball" },
     { id: "hedgeRun", seite: "heckenlaeufer", page: "heckenlaeufer" },
     { id: "flipperTower", seite: "flipperturm", page: "flipperturm" },
+    { id: "clockRewind", seite: "zeitdreher", page: "zeitdreher" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -149,7 +150,7 @@
     beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
     liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30", snowBall: "2026-11-30",
-    hedgeRun: "2026-12-10", flipperTower: "2026-12-10",
+    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", clockRewind: "2026-12-10",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -232,6 +233,8 @@
     hedgeRun: 1,
     // Flipperturm: links und rechts die Flipper, Halten fängt – durch die Klappe in die nächste Etage, der Boden rückt nach.
     flipperTower: 1,
+    // Zeitdreher: Halten dreht im Uhrwerk die Zeit zurück, die Aufziehfigur läuft weiter – Pendel, Gatter, Steg und Torrad.
+    clockRewind: 1,
   };
   const TIERS = [1, 2, 3, 4, 5];
   // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
@@ -351,6 +354,10 @@
     // c welche Flipper oben sind (1 die linken, 2 die rechten) und 4, sobald der Boden die Kugel geholt hat. Der
     // Turm folgt aus der Saat, Schieber und Boden aus der Spielzeit – flipperturm.js, zuschauenTakt.
     flipperTower: { fassung: "t1" },
+    // Der Zeitdreher: a wo die Figur ist (Einheiten, zehn je Meter), b die Zeit des Werks (ms) und c, ob gespult
+    // wird (1), ob der Finger liegt (2) und ab 4, woran der Lauf endete. Wo die Figur ist, folgt aus der Spielzeit,
+    // das Werk aus der Saat und b – zeitdreher.js, zuschauenTakt.
+    clockRewind: { fassung: "t1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-10-2";
+export const FASSUNG = "2026-12-10-3";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -430,6 +430,12 @@ export const SPIELE = [
     titel: "Flipperturm", buehne: { id: "fu-stage", klasse: "cm-stage fu-stage" },
     text: "Flipperturm: Links und rechts die Flipper, Halten fängt die Kugel – ein alter Flipperkasten aus Holz und Messing, hochkant und ohne Ende. Durch die leuchtende Klappe geht es in die nächste Etage, und von unten rückt der Boden nach.",
     baut: "den Flipperturm aus Holz und Messing mit Kugel, Flippern und Klappen",
+  },
+  {
+    seite: "zeitdreher", spiel: "clockRewind", page: "zeitdreher", js: "zeitdreher.js",
+    titel: "Zeitdreher", buehne: { id: "zd-stage", klasse: "cm-stage zd-stage" },
+    text: "Zeitdreher: Halten dreht die Zeit zurück – im Innern einer riesigen Turmuhr läuft eine Aufziehfigur aus Messing von selbst über den Steg. Pendel, Gatter und Torräder laufen rückwärts, solange die Feder reicht; nur die Figur läuft weiter.",
+    baut: "das Uhrwerk der Turmuhr mit der Aufziehfigur, Pendeln, Gattern und Torrädern",
   },
 ];
 
