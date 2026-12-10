@@ -1045,7 +1045,7 @@ h2 {
    rechnete der Browser über das Seitenverhältnis sonst auch die Höhe
    kleiner, und unter der Welt bliebe ein Streifen frei. */
 .tb-platz, .br-platz, .dr-platz, .li-platz, .tf-platz, .dt-platz, .ph-platz, .ml-platz, .sl-platz, .hf-platz,
-.bl-platz, .sk-platz, .fr-platz, .kh-platz, .st-platz, .hw-platz, .ef-platz, .gl-platz, .zr-platz, .am-platz, .fe-platz, .fk-platz, .zf-platz, .fh-platz, .kn-platz, .es-platz, .gw-platz, .kf-platz, .dl-platz, .sm-platz, .bf-platz, .mr-platz, .sg-platz, .sb-platz, .wa-platz, .pw-platz, .lb-platz, .gt-platz, .kg-platz, .sn-platz {
+.bl-platz, .sk-platz, .fr-platz, .kh-platz, .st-platz, .hw-platz, .ef-platz, .gl-platz, .zr-platz, .am-platz, .fe-platz, .fk-platz, .zf-platz, .fh-platz, .kn-platz, .es-platz, .gw-platz, .kf-platz, .dl-platz, .sm-platz, .bf-platz, .mr-platz, .sg-platz, .sb-platz, .wa-platz, .pw-platz, .lb-platz, .gt-platz, .kg-platz, .sn-platz, .fu-platz {
   position: absolute;
   inset: 0;
 }
@@ -1065,7 +1065,7 @@ h2 {
    Form: Ihre Fläche ist die ganze Spielfläche, ohne Seitenverhältnis. */
 .hd-feld, .zs-feld, .bh-feld,
 .jg-feld, .ts-feld, .fs-feld, .hl-feld, .fm-feld, .nj-feld, .fd-feld, .sw-feld, .wl-feld, .kw-feld, .sh-feld, .ek-feld, .ff-feld,
-.gl-feld, .zr-feld, .am-feld, .fe-feld, .fk-feld, .zf-feld, .fh-feld, .kn-feld, .es-feld, .gw-feld, .kf-feld, .dl-feld, .sm-feld, .bf-feld, .mr-feld, .sg-feld, .sb-feld, .wa-feld, .pw-feld, .lb-feld, .gt-feld, .kg-feld, .sn-feld, .hk-feld {
+.gl-feld, .zr-feld, .am-feld, .fe-feld, .fk-feld, .zf-feld, .fh-feld, .kn-feld, .es-feld, .gw-feld, .kf-feld, .dl-feld, .sm-feld, .bf-feld, .mr-feld, .sg-feld, .sb-feld, .wa-feld, .pw-feld, .lb-feld, .gt-feld, .kg-feld, .sn-feld, .hk-feld, .fu-feld {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -1080,7 +1080,7 @@ h2 {
 .bl-prompt, .sk-prompt, .fr-prompt, .kh-prompt, .st-prompt,
 .hd-prompt, .zs-prompt, .bh-prompt,
 .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
-.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .sn-prompt, .hk-prompt {
+.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .sn-prompt, .hk-prompt, .fu-prompt {
   position: absolute;
   top: 12px;
   left: 50%;
@@ -2495,6 +2495,81 @@ h2 {
   text-align: center;
 }
 /* === Heckenläufer – Ende ========================================================= */
+
+/* === Flipperturm (flipperturm.js) – Anfang ====================================== */
+.fu-stage {
+  --cm-accent: #F5A623;
+  --cm-accent-dark: #b9741a;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.fu-stage:not([data-phase="intro"]) .fu-prompt { opacity: 0; }
+.fu-prompt { transition: opacity 0.4s ease; }
+.fu-feld { width: 100%; background: #0a0605; }
+.fu-canvas { display: block; width: 100%; height: 100%; }
+/* Ein dunkler Rand ums Bild: Das Licht bleibt im Turm. */
+.fu-feld::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, 0) 62%, rgba(8, 4, 2, 0.42) 100%);
+}
+/* Die zwei Knöpfe: unten links die linken Flipper, unten rechts die rechten.
+   Gedrückt wird die ganze Hälfte des Bildes; die Knöpfe zeigen nur, wo, und
+   leuchten, solange ein Finger darauf liegt. Vor dem ersten Tipp pulsieren
+   sie. */
+.fu-tipp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(14px + var(--safe-bottom, 0px));
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 clamp(12px, 4%, 30px);
+  pointer-events: none;
+}
+.fu-knopf {
+  display: grid;
+  place-items: center;
+  width: clamp(50px, 13vmin, 72px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #ffd98a;
+  background: rgba(20, 10, 4, 0.45);
+  border: 1.5px solid currentColor;
+  opacity: 0.28;
+  transition: opacity 0.14s ease, transform 0.1s ease, box-shadow 0.14s ease;
+}
+.fu-knopf svg { width: 60%; height: 60%; display: block; }
+.fu-knopf.ist-an {
+  opacity: 0.95;
+  transform: scale(0.92);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.1), 0 0 22px currentColor;
+}
+.fu-stage[data-phase="intro"] .fu-knopf {
+  opacity: 0.95;
+  background: rgba(20, 10, 4, 0.6);
+  animation: fu-puls 1.4s ease-in-out infinite;
+}
+/* Im Wechsel: erst der linke, dann der rechte. */
+.fu-stage[data-phase="intro"] .fu-knopf-links { animation-delay: 0s; }
+.fu-stage[data-phase="intro"] .fu-knopf-rechts { animation-delay: 0.7s; }
+/* Beim Anschauen eines Laufs flippert niemand. */
+.fu-stage[data-zuschauen] .fu-tipp,
+.fu-stage[data-live="zuschauen"] .fu-tipp { display: none; }
+@keyframes fu-puls {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 217, 138, 0.35); }
+  50% { transform: scale(1.07); box-shadow: 0 0 0 10px rgba(255, 217, 138, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fu-stage[data-phase="intro"] .fu-knopf { animation: none; }
+}
+/* === Flipperturm – Ende ========================================================= */
 
 
 
@@ -5073,7 +5148,7 @@ h2 {
   .bl-prompt, .sk-prompt, .fr-prompt, .kh-prompt, .st-prompt,
   .hd-prompt, .zs-prompt, .bh-prompt,
   .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
-.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .hk-prompt {
+.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .hk-prompt, .fu-prompt {
     top: calc(var(--cm-oben) + 8px);
   }
   .tb-combo, .br-combo { top: calc(var(--cm-oben) + 10px); }

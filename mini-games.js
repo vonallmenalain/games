@@ -123,6 +123,7 @@
     { id: "pufferFish", seite: "kugelfisch", page: "kugelfisch" },
     { id: "snowBall", seite: "schneeball", page: "schneeball" },
     { id: "hedgeRun", seite: "heckenlaeufer", page: "heckenlaeufer" },
+    { id: "flipperTower", seite: "flipperturm", page: "flipperturm" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -148,7 +149,7 @@
     beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
     liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30", snowBall: "2026-11-30",
-    hedgeRun: "2026-12-10",
+    hedgeRun: "2026-12-10", flipperTower: "2026-12-10",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -229,6 +230,8 @@
     snowBall: 1,
     // Heckenläufer: wischen biegt ab, springt und rutscht – von hinten gesehen durchs Heckenlabyrinth.
     hedgeRun: 1,
+    // Flipperturm: links und rechts die Flipper, Halten fängt – durch die Klappe in die nächste Etage, der Boden rückt nach.
+    flipperTower: 1,
   };
   const TIERS = [1, 2, 3, 4, 5];
   // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
@@ -344,6 +347,10 @@
     // 32, wenn er an der Ecke geradeaus weiterläuft, und 64, wenn er falsch abgebogen ist –
     // heckenlaeufer.js, ortC. Wo er im Garten ist, folgt aus der Strecke.
     hedgeRun: { fassung: "t1" },
+    // Der Flipperturm: a und b der Ort der Kugel im Turm (Zehntel; der Turm ist 100 breit, eine Etage 112 hoch),
+    // c welche Flipper oben sind (1 die linken, 2 die rechten) und 4, sobald der Boden die Kugel geholt hat. Der
+    // Turm folgt aus der Saat, Schieber und Boden aus der Spielzeit – flipperturm.js, zuschauenTakt.
+    flipperTower: { fassung: "t1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
