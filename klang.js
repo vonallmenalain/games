@@ -404,6 +404,16 @@
     "heckenlaeufer.prall": { s: "krach" },
     "heckenlaeufer.stolpern": { s: "whomp" },
     "heckenlaeufer.platsch": { s: "plitsch" },
+    "flipperturm.kessel": { s: "a-kessel", schleife: true },
+    "flipperturm.flipper": { s: "klack" },
+    "flipperturm.schlag": { s: "kick" },
+    "flipperturm.durch": { s: "woosh-kurz" },
+    "flipperturm.etage": { s: "glocke" },
+    "flipperturm.holz": { s: "holzblock" },
+    "flipperturm.stift": { s: "pling" },
+    "flipperturm.bock": { s: "pop" },
+    "flipperturm.hinab": { s: "ab-sanft" },
+    "flipperturm.aus": { s: "zisch" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -425,7 +435,7 @@
     beeFlight: "bienenflug", marsRover: "marsrover", mirrorLake: "spiegelsee",
     soapBubble: "seifenblase", pondSkater: "wasserlaeufer", poleSwitch: "polwechsel",
     liftBoy: "liftboy", bellTower: "glockenturm", pufferFish: "kugelfisch", snowBall: "schneeball",
-    hedgeRun: "heckenlaeufer",
+    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm",
   };
 
   // ---------------------------------------------------------------------------

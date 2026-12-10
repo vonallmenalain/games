@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-10-1";
+export const FASSUNG = "2026-12-10-2";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -424,6 +424,12 @@ export const SPIELE = [
     titel: "Heckenläufer", buehne: { id: "hk-stage", klasse: "cm-stage hk-stage" },
     text: "Heckenläufer: Wischen biegt ab, springt und rutscht – ein Heckenlabyrinth im Schlossgarten in der Abenddämmerung. Der Gärtnerjunge rennt von selbst und immer schneller: links und rechts um die Ecken, hoch über Hecke und Wasserbecken, runter unter dem Rosenbogen durch.",
     baut: "das Heckenlabyrinth im Schlossgarten mit dem Gärtnerjungen",
+  },
+  {
+    seite: "flipperturm", spiel: "flipperTower", page: "flipperturm", js: "flipperturm.js",
+    titel: "Flipperturm", buehne: { id: "fu-stage", klasse: "cm-stage fu-stage" },
+    text: "Flipperturm: Links und rechts die Flipper, Halten fängt die Kugel – ein alter Flipperkasten aus Holz und Messing, hochkant und ohne Ende. Durch die leuchtende Klappe geht es in die nächste Etage, und von unten rückt der Boden nach.",
+    baut: "den Flipperturm aus Holz und Messing mit Kugel, Flippern und Klappen",
   },
 ];
 
