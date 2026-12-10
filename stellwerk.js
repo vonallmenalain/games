@@ -15,10 +15,12 @@
  * dicht hintereinander kommen.
  *
  * Über dem Tunnel leuchtet, welcher Zug als nächster kommt. Die Anlage wächst
- * in festen Stufen: Zuerst eine Weiche und zwei Bahnhöfe (rot und blau), ab
- * dem fünften Zug drei Weichen und vier Bahnhöfe, ab dem dreizehnten ein
- * zweiter Tunnel, ab dem fünfundzwanzigsten Schnellzüge. Dazu fahren die
- * Züge mit jedem schneller und kommen dichter.
+ * in festen Stufen: Die ersten zwei Züge fahren über eine Weiche in zwei
+ * Bahnhöfe (rot und blau), ab dem dritten gibt es drei Weichen und vier
+ * Bahnhöfe, ab dem elften dichte Züge, ab dem zwanzigsten einen zweiten
+ * Tunnel, ab dem zweiunddreissigsten Schnellzüge – jedes Neue mit einer
+ * kurzen Atempause. Dazu fahren die Züge mit jedem schneller und kommen
+ * dichter, gleichmässig und ohne Sprung.
  *
  * Die Züge kommen aus dem Zufall (zufall.js – im Turnier für alle dieselben)
  * und sind so gestellt, dass es immer geht: Wer jede Weiche rechtzeitig
@@ -183,22 +185,43 @@
     const PORTAL_S = [sBeiY("a", PORTAL_Y), sBeiY("b", PORTAL_Y)];
 
     // --- Die Stufen und die Kurve ---------------------------------------------
-    // Fest und vorhersehbar, nach der Zahl der Züge: zuerst eine Weiche und
-    // zwei Bahnhöfe, dann alle drei Weichen, dann der zweite Tunnel, dann
-    // Schnellzüge.
-    const STUFE2 = 4;           // ab diesem Zug: drei Weichen, vier Bahnhöfe
-    const STUFE3 = 12;          // der zweite Tunnel
-    const STUFE4 = 24;          // Schnellzüge
+    // Fest und vorhersehbar, nach der Zahl der Züge (k zählt ab 0): Die ersten
+    // zwei fahren über eine Weiche in zwei Bahnhöfe – zum Verstehen –, ab dem
+    // dritten gilt die ganze Anlage. Danach kommt eins nach dem andern dazu,
+    // jedes mit einer Atempause: dichte Züge, der zweite Tunnel, Schnellzüge.
+    const STUFE2 = 2;           // ab diesem Zug: drei Weichen, vier Bahnhöfe
+    const DICHT_AB = 10;        // ab hier kommen dichte Züge (der erste bis DICHT_AB + 5)
+    const STUFE3 = 19;          // der zweite Tunnel
+    const STUFE4 = 31;          // Schnellzüge
     const stufeVon = (k) => (k < STUFE2 ? 1 : k < STUFE3 ? 2 : k < STUFE4 ? 3 : 4);
-    // Das Tempo in Einheiten je Sekunde: mit jedem Zug ein wenig schneller.
-    const tempoBei = (k) => 17 + 0.45 * k;
+    // Die Atempause: Kommt etwas Neues dazu, bleiben Abstand, Tempo, Lücke und
+    // der Anteil dichter Züge drei Züge lang, wie sie sind. lauf(k) ist der
+    // Zug, nach dem sie sich richten – stetig, nur eben eine Weile flach.
+    const PAUSE = 3;
+    const lauf = (k) => k - [DICHT_AB, STUFE3, STUFE4].reduce((p, n) => p + Math.min(PAUSE, Math.max(0, k - n)), 0);
+    // Von 0 sanft auf 1 (ohne Knick am Anfang und am Ende).
+    const sanft = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+    // Das Tempo in Einheiten je Sekunde: mit jedem Zug ein wenig schneller,
+    // gegen Ende etwas rascher.
+    const tempoBei = (k) => { const x = lauf(k); return 20 + 0.36 * x + 0.002 * x * x; };
     const SCHNELL = 1.45;
-    // Wie dicht sie kommen (Sekunden von Einfahrt zu Einfahrt, im Mittel).
-    const abstandBei = (k) => (k < STUFE2 ? 3.7 : Math.max(0.75, 3.3 / (1 + 0.055 * (k - STUFE2))));
+    // Wie dicht sie kommen (Sekunden von Einfahrt zu Einfahrt, im Mittel):
+    // zuerst 2,8, dann kommen je Sekunde mehr Züge – in der Mitte sanft,
+    // gegen Ende rascher, bis 0,75.
+    const abstandBei = (k) => {
+      const x = Math.max(0, lauf(k) - 3);
+      return Math.max(0.75, 1 / (1 / 2.8 + 0.0086 * x + 0.00026 * x * x));
+    };
     // Die Lücke an einer Weiche zwischen zwei Zügen, die verschieden fahren:
-    // vom letzten Wagen des einen bis zur Lok des anderen.
-    const lueckeBei = (k) => Math.max(0.24, 0.55 - 0.008 * k);
+    // vom letzten Wagen des einen bis zur Lok des anderen – bei den ersten
+    // dichten Zügen grosszügig, dann allmählich knapper.
+    const lueckeBei = (k) => 0.24 + 0.56 * (1 - sanft((lauf(k) - 8) / 24));
     const FOLGE = 0.3;          // Abstand hinter einem Zug, der gleich fährt (Sekunden)
+    // Wie oft einer dicht hinter dem vorigen kommt, wie oft aus dem zweiten
+    // Tunnel, wie oft ein Schnellzug: zuerst selten, dann allmählich öfter.
+    const dichtBei = (k) => (k < DICHT_AB ? 0 : 0.1 + 0.18 * sanft((lauf(k) - DICHT_AB) / 20));
+    const tunnelBei = (k) => (k < STUFE3 ? 0 : 0.2 + 0.16 * sanft((k - STUFE3) / 12));
+    const schnellBei = (k) => (k < STUFE4 ? 0 : 0.12 + 0.15 * sanft((k - STUFE4) / 12));
 
     const laengeVon = (wagen, schnell) => LOK + wagen * (WAGEN + KUPPLUNG) + (schnell ? -1 : 0);
 
@@ -234,7 +257,7 @@
 
     // Die Züge: einer nach dem andern gewürfelt, so viele wie gebraucht.
     function neuerFahrplan(zahl) {
-      return { zahl, zuege: [] };
+      return { zahl, zuege: [], erstDicht: -1 };
     }
 
     function zugBauen(F, k) {
@@ -242,16 +265,20 @@
       const liste = F.zuege;
       const vor = liste[k - 1] || null;
       const stufe = stufeVon(k);
-      // Der Tunnel: ab Stufe 3 kommt etwa jeder dritte aus dem zweiten –
-      // der erste dort ist der dreizehnte, nie drei nacheinander von dort.
+      // Der Tunnel: ab Stufe 3 kommt zuerst jeder fünfte aus dem zweiten,
+      // bald etwa jeder dritte – der erste dort ist der zwanzigste, nie drei
+      // nacheinander von dort.
       let tunnel = 0;
       if (stufe >= 3) {
         const zuletztB = liste.slice(-2).every((q) => q.tunnel === 1);
-        tunnel = k === STUFE3 ? 1 : (!zuletztB && z() < 0.36 ? 1 : 0);
+        tunnel = k === STUFE3 ? 1 : (!zuletztB && z() < tunnelBei(k) ? 1 : 0);
       }
-      // Dicht hinter dem vorigen (der Kern: umstellen in der Lücke)? Ab dem
-      // siebten Zug gut jeder vierte.
-      const dicht = k >= 6 && z() < 0.28;
+      // Dicht hinter dem vorigen (der Kern: umstellen in der Lücke)? Der
+      // erste kommt irgendwann vom elften bis zum sechzehnten Zug – sicher
+      // vor dem zweiten Tunnel –, danach zuerst etwa jeder zehnte, mit der
+      // Zeit gut jeder vierte.
+      if (k === DICHT_AB) F.erstDicht = DICHT_AB + Math.floor(z() * 6);
+      const dicht = k >= DICHT_AB && (k === F.erstDicht || (k > F.erstDicht && z() < dichtBei(k)));
       // Der Bahnhof: in Stufe 1 rot oder blau, danach alle; der erste Zug
       // jeder neuen Stufe fährt dorthin, wo es neu ist. Nie dreimal derselbe.
       const moeglich = tunnel === 1 ? [2, 3] : stufe === 1 ? [0, 3] : [0, 1, 2, 3];
@@ -270,7 +297,7 @@
         ziel = wahl[Math.min(wahl.length - 1, Math.floor(z() * wahl.length))];
       }
       // Länge und Tempo.
-      const schnell = stufe >= 4 && (k === STUFE4 || z() < 0.27);
+      const schnell = stufe >= 4 && (k === STUFE4 || z() < schnellBei(k));
       let wagen = 2;
       if (schnell) wagen = 2;
       else if (stufe >= 4) wagen = 2 + Math.floor(z() * 3);
@@ -463,10 +490,10 @@
     return {
       K: {
         HZ, TAKT, ZUNGE, LOK, WAGEN, KUPPLUNG, DACH, WEG_Y, PORTAL_Y, FARBEN,
-        STUFE2, STUFE3, STUFE4, SCHNELL, FOLGE,
+        STUFE2, DICHT_AB, STUFE3, STUFE4, SCHNELL, FOLGE,
       },
       KANTEN, WEICHEN, NACH, ERREICHT, ROUTEN, PORTAL_S,
-      punktAuf, sBeiY, ortAuf, kopf, tempoBei, abstandBei, lueckeBei, stufeVon, kopfBei, freiBei, passt,
+      punktAuf, sBeiY, ortAuf, kopf, tempoBei, abstandBei, lueckeBei, dichtBei, stufeVon, kopfBei, freiBei, passt,
       neuerFahrplan, zugNr, neuerLauf, tippe, schritt, sperren, naechsterUeber,
     };
   }
@@ -2099,11 +2126,11 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "signalBox", fassung: "z1", zufall, zuege: true, einheit: "Züge", nochmal: zuschauenStarten,
+    host, spiel: "signalBox", fassung: "z2", zufall, zuege: true, einheit: "Züge", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
     gegner = window.LernappGeist?.fuer?.({ spiel: "signalBox", host, art: "ziel" }) || null;
-    aufnahme = window.LernappGeist?.zuege?.({ fassung: "z1", zufall }) || null;
+    aufnahme = window.LernappGeist?.zuege?.({ fassung: "z2", zufall }) || null;
   }
 
   startRun();

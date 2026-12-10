@@ -4442,7 +4442,7 @@ sollen; ein eigener Lauf wird hinterlegt und sieht angeschaut gleich aus.
 
 ### Stellwerk (Dezember 2026)
 
-**Stellwerk** (`stellwerk.js`, `signalBox`, Fassung `z1`) – eine Modellbahn bei
+**Stellwerk** (`stellwerk.js`, `signalBox`, Fassung `z2`) – eine Modellbahn bei
 Nacht, von oben (2D-Canvas): ein Hügel mit zwei Tunneln, drei Weichen, vier
 Bahnhofshallen mit erleuchtetem Glasfirst, dazwischen Wald, ein Teich mit dem
 Mond, Häuser und Laternen. Die Arcade-Fassung von «Weichen-Wirrwarr» aus der
@@ -4468,38 +4468,71 @@ Weiche und wollen verschieden – umgestellt wird in der Lücke, frühestens wen
 die Lok des ersten darüber ist. In den ersten drei Runden zeigt ein Ring mit
 «Tippen», wo eine Weiche für den nächsten Zug falsch steht.
 
-**Die Stufen** sind fest und nach der Zahl der Züge: zuerst eine Weiche und
-zwei Bahnhöfe (rot und blau, die anderen hinter Schranken), ab dem fünften
-Zug (`STUFE2`, nach gut 15 Sekunden) drei Weichen und vier Bahnhöfe, ab dem
-dreizehnten (`STUFE3`, gut 35 s) ein zweiter Tunnel, dessen Züge nur nach
-Grün oder Blau fahren, ab dem fünfundzwanzigsten (`STUFE4`, gut 60 s)
-silberne Schnellzüge (`SCHNELL`, 1,45-mal so schnell, mit Pfiff). Dazu werden
-die Züge mit jedem schneller (`tempoBei`: 17 → 44 Einheiten je Sekunde beim
-sechzigsten, die Anlage ist 100 breit) und kommen dichter (`abstandBei`: 3,7
-Sekunden von Einfahrt zu Einfahrt, nach 80 Zügen 0,75), ab dem siebten gut
-jeder vierte **dicht** hinter dem vorigen und an der ersten Weiche
-andersherum. Die erste Weiche steht am Anfang falsch für den ersten Zug: Wer
-nichts tut, verliert ihn nach 4,6 Sekunden.
+**Die Stufen** sind fest und nach der Zahl der Züge: Die ersten zwei fahren
+über eine Weiche in zwei Bahnhöfe (rot und blau, die anderen hinter
+Schranken) – zum Verstehen –, ab dem dritten (`STUFE2`, nach gut 6 Sekunden)
+gibt es drei Weichen und vier Bahnhöfe. Ab dem elften (`DICHT_AB`, gut 25 s)
+kommen **dichte** Züge, direkt hinter dem vorigen und an der ersten Weiche
+andersherum: der erste irgendwo bis zum sechzehnten, danach zuerst etwa
+jeder zehnte, gegen den vierzigsten gut jeder vierte (`dichtBei`). Ab dem
+zwanzigsten (`STUFE3`, gut 45 s) kommt ein zweiter Tunnel dazu, dessen Züge
+nur nach Grün oder Blau fahren (zuerst jeder fünfte, bald jeder dritte), ab
+dem zweiunddreissigsten (`STUFE4`, gut 65 s) silberne Schnellzüge
+(`SCHNELL`, 1,45-mal so schnell, mit Pfiff; zuerst jeder achte, bald gut
+jeder vierte). Bei jedem Neuen hält die Kurve drei Züge lang an (`PAUSE`,
+`lauf`): Abstand, Tempo, Lücke und der Anteil dichter Züge bleiben, wie sie
+sind. Sonst steigt alles stetig, ohne Sprung von Zug zu Zug: Die Züge werden
+schneller (`tempoBei`: 20 Einheiten je Sekunde am Anfang, 43 beim
+sechzigsten, die Anlage ist 100 breit) und kommen dichter (`abstandBei`: 2,8
+Sekunden von Einfahrt zu Einfahrt, in der Mitte sanft, gegen Ende rascher,
+ab dem sechzigsten 0,75). Die erste Weiche steht am Anfang falsch für den
+ersten Zug: Wer nichts tut, verliert ihn nach 4 Sekunden.
+
+Bis Fassung `z1` (bis 10.12.2026) kamen die ersten vier Züge über eine
+Weiche, 3,7 Sekunden auseinander, mit Tempo 17 – das war langweilig. Dann kam
+in drei Zügen alles Neue zugleich: ab dem fünften die ganze Anlage, ab dem
+siebten gut jeder vierte dicht, ab dem dreizehnten der zweite Tunnel, und der
+Abstand fiel am Anfang am steilsten (3,3 / (1 + 0,055 · (k − 4))). Das war
+die Klippe, die man um den zehnten Zug spürte.
 
 **Immer zu schaffen.** Der Fahrplan (`zugBauen`) würfelt Zug um Zug aus
 `LernappZufall` und schiebt jeden so lange nach hinten, bis er passt (`passt`):
 An jedem Knoten, den er mit einem der Züge davor teilt, dieselbe Reihenfolge
 (niemand fährt auf), und wo zwei verschieden weiterfahren, zwischen dem
 letzten Wagen samt Zunge des einen und der Lok des anderen eine Lücke
-(`lueckeBei`: 0,55 → 0,24 Sekunden). Gerechnet wird in festen Schritten
-(`TAKT`, 120 je Sekunde): Wo ein Zug ist, folgt aus Einfahrt und Tempo; wohin
-er fährt, aus der Lage der Zunge im Schritt, in dem er die Weiche erreicht.
+(`lueckeBei`: 0,8 Sekunden bei den ersten dichten Zügen, gegen den
+vierzigsten 0,24). Gerechnet wird in festen Schritten (`TAKT`, 120 je
+Sekunde): Wo ein Zug ist, folgt aus Einfahrt und Tempo; wohin er fährt, aus
+der Lage der Zunge im Schritt, in dem er die Weiche erreicht.
 
-**Ausgespielt** mit nachgebildeten Spielern (je 150 Läufe; sie sehen einen Zug,
-sobald die Tafel ihn zeigt, stellen jede Weiche für den nächsten darüber mit
-Reaktionszeit und Streuung, einen Tipp nach dem andern, und setzen
-gelegentlich aus – mit der Stufe und dem Tempo öfter): ein Neuling (0,65 s,
-±0,18) im Mittel 48 Sekunden und 15 Züge, ein durchschnittlicher (0,5 s,
-±0,13) 69 s und 31, ein guter (0,38 s, ±0,08) 92 s und 48. Einer ohne
-Aussetzer (0,45 s) kommt 132 Sekunden weit – dort ist die Grenze. Unter 15
-Sekunden scheitert fast keiner. Die Modelle verwechseln nie eine Farbe und
-stellen nie zu früh um – ein Mensch liegt darunter. Die Schrauben:
-`tempoBei`, `abstandBei`, `lueckeBei`, `STUFE2` bis `STUFE4`, `SCHNELL`.
+**Ausgespielt** (Dezember 2026, je 6000 Läufe auf 300 Fahrplänen, mit dem
+echten Kern nachgefahren) mit nachgebildeten Spielern: Sie lesen die Farbe,
+sobald die Tafel sie zeigt; für jede Weiche, die sie stellen müssen,
+entscheiden sie zuerst – länger, je mehr Bahnhöfe und Tunnel offen sind und
+je mehr Züge fahren, und ein paar Züge nach etwas Neuem deutlich länger –,
+dann tippen sie, sobald der Zug davor über die Weiche ist (Reaktionszeit im
+Mittel 250, 350 oder 450 ms). Kopf und Hand machen eins nach dem andern, das
+Dringendste zuerst; unter Zeitdruck verwechseln sie öfter. Median des Zuges,
+an dem sie scheitern, in den ersten Runden (mit Neuheit) und geübt:
+
+| Spieler | `z1` erste Runden | `z2` erste Runden | `z1` geübt | `z2` geübt |
+|---|---|---|---|---|
+| gut (250 ms) | 35 (73 s) | 41 (82 s) | 42 (82 s) | 47 (89 s) |
+| mittel (350 ms) | 15 (42 s) | 22 (52 s) | 25 (57 s) | 30 (66 s) |
+| Neuling (450 ms) | 9 (31 s) | 13 (34 s) | 16 (44 s) | 20 (49 s) |
+
+Bei Zug 8 bis 12 schied mit `z1` ein Drittel der mittleren Spieler aus (in
+den ersten Runden; die Ausfallrate sprang von Zug 4 bis 8 von 0,5 auf 6 %
+je Zug), mit `z2` ein Zehntel – die Ausfälle verteilen sich auf Zug 13 bis 45.
+Die Ausfallrate steigt jetzt vom ersten Zug an langsam (0,4–1 % je Zug bis
+zum neunten, 3–5 % um den elften bis siebzehnten) und dann gleichmässig; nur
+beim zweiten Tunnel und bei den ersten Schnellzügen gibt es in den ersten
+Runden je einen kleineren Buckel.
+Die Zahlen taugen zum Vergleich vorher/nachher, nicht als Mass: Die Modelle
+stellen nie zu früh um, und der Hinweisring der ersten Runden fehlt ihnen.
+Die Schrauben: `tempoBei`, `abstandBei`, `lueckeBei`, `dichtBei`,
+`tunnelBei`, `schnellBei`, `STUFE2` bis `STUFE4`, `DICHT_AB`, `PAUSE`,
+`SCHNELL`.
 
 Aufgezeichnet werden die Züge (`geist.js`, `zuege`): jeder Tipp mit dem
 Schritt, in dem er wirkte (`a`), und welche Weiche (`c`) – wer einen Lauf
@@ -4510,11 +4543,12 @@ spät an, baut sich die Runde still bis hierher neu. Gegner zählen mit (`art:
 Prüfung. Zehn Klänge, alle aus vorhandenen. Prüfung 4g60: Der Pilot ist in
 vier festen Fahrplänen nach zwei Minuten noch dabei, zweimal gleich; wer
 nichts tut, verliert den ersten Zug nach gut vier Sekunden; der Fahrplan führt
-die Stufen der Reihe nach ein, wird dichter und schneller und lässt an jeder
-Weiche die Lücke; unter einem Zug legt die Zunge nicht um und folgt danach
-der Scheibe; Finger und Tasten treffen die richtige Weiche; die Tafel nennt
-den Grund; ein eigener Lauf wird hinterlegt und läuft angeschaut genau gleich
-ab.
+die Stufen der Reihe nach ein (der erste dichte Zug vom elften bis zum
+sechzehnten), beginnt flott, wird stetig – ohne Sprung von Zug zu Zug –
+dichter und schneller und lässt an jeder Weiche die Lücke; unter einem Zug
+legt die Zunge nicht um und folgt danach der Scheibe; Finger und Tasten
+treffen die richtige Weiche; die Tafel nennt den Grund; ein eigener Lauf wird
+hinterlegt und läuft angeschaut genau gleich ab.
 
 ### Drehwelt (Dezember 2026)
 
