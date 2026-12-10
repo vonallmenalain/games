@@ -16258,15 +16258,18 @@ try {
   // --- 4g58. Zeitdreher: Halten dreht die Zeit zurück – und immer zu schaffen ---
   // Die Strecke entsteht um einen Weg herum, der weiss, wann er spult: Wer ihm
   // folgt, kommt in jeder Strecke vier Minuten weit, und dieselbe Strecke gibt
-  // denselben Lauf. Wer nichts tut, scheitert am ersten Pendel. Die Dinge
-  // kommen der Reihe nach: drei Pendel, ein Gatter, ab 24 s der Steg, ab 34 s
-  // das Torrad. Spulen dreht die Zeit des Werks zurück, solange die Feder
-  // reicht, und die Feder lädt nur ohne Finger. Das Gatter bleibt oben, wenn
-  // nach der Platte gespult wird; wer nach der Platte des Stegs spult, holt
-  // ihn zurück und tritt ins Leere. Die
-  // ersten Fenster sind gut 0,3 s weit. Nachgebildete Spieler, die sehen,
-  // dass es ohne Spulen nicht geht, und loslassen, wenn es sicher aussieht,
-  // kommen mit 30 ms Streuung klar weiter als mit 120 ms.
+  // denselben Lauf. Wer nichts tut, scheitert am ersten Pendel. Jedes Ding
+  // kommt zuerst einmal allein – zwei Pendel, ein Gatter, ein Torrad, ein
+  // Steg, alle mit Spulen –, und danach wird es rasch dichter; Torräder im
+  // Gegenlauf kommen auch. Gatter und Steg laufen im eigenen Takt: Das Gatter
+  // geht alle zwei Sekunden oder schneller auf und zu, der Steg liegt eine
+  // Weile drüben und ist eine Weile weg. Spulen dreht die Zeit des
+  // Werks zurück, solange die Feder reicht, und die Feder lädt nur ohne
+  // Finger. Bei jedem der ersten Dinge scheitert, wer nicht spult, und wer zu
+  // viel spult; dazwischen sind gut 0,3 s Platz (beim Torrad 0,25 s).
+  // Nachgebildete Spieler, die sehen, dass es ohne Spulen nicht geht, etwas
+  // vorausplanen und loslassen, wenn es sicher aussieht, kommen mit 30 ms
+  // Streuung klar weiter als mit 120 ms.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.goto(`${BASIS}/zeitdreher`, { waitUntil: "load" });
@@ -16305,19 +16308,45 @@ try {
       const bau = [1, 2, 3, 4, 5, 6].map((i) => {
         const S = weg(frisch(i * 104729), 240);
         const T = S.T;
-        const zeit = (h) => rund(kern.zeitBei(h.x), 100);
-        const erste = (art) => { const h = T.hind.find((x) => x.art === art); return h ? zeit(h) : -1; };
+        const zeit = (h) => kern.zeitBei(h.x);
+        const erste = (art) => { const h = T.hind.find((x) => x.art === art); return h ? rund(zeit(h), 100) : -1; };
         // Wie viel Feder der Weg braucht: nie mehr, als er hat.
         let minFeder = K.FEDER;
         const Z = frisch(i * 104729);
         while (!Z.aus && Z.t < 240) { kern.schritt(Z, kern.wegHaelt(Z)); minFeder = Math.min(minFeder, Z.feder); }
+        const zaehl = (a, b) => T.hind.filter((h) => zeit(h) >= a && zeit(h) < b).length;
         return {
           t: rund(S.t), aus: S.aus, minFeder: rund(minFeder, 100),
-          anfang: T.hind.slice(0, 4).map((h) => `${h.art}${h.preis > 0 ? "*" : ""}`).join(" "),
-          steg: erste("steg"), rad: erste("rad"), gatter: erste("gatter"),
-          vorher: T.hind.filter((h) => (h.art === "steg" && kern.zeitBei(h.x) < K.STEG_AB) || (h.art === "rad" && kern.zeitBei(h.x) < K.RAD_AB)).length,
+          anfang: T.hind.slice(0, 5).map((h) => `${h.art}${h.preis > 0 ? "*" : ""}`).join(" "),
+          gatter: erste("gatter"), rad: erste("rad"), steg: erste("steg"),
+          // Zwei Torräder dicht hintereinander, die sich gegeneinander drehen.
+          gegenlauf: T.hind.filter((h, n) => n > 0 && h.art === "rad" && T.hind[n - 1].art === "rad"
+            && (h.dir || 1) !== (T.hind[n - 1].dir || 1) && zeit(h) - zeit(T.hind[n - 1]) < 1.2).length,
+          dichte: [zaehl(0, 30), zaehl(60, 90)],
         };
       });
+
+      // Gatter und Steg im eigenen Takt: Das Gatter geht auf und zu, ohne
+      // dass jemand etwas tut, und ist gut ein Drittel des Takts ganz zu; der
+      // Steg fährt aus, liegt eine Weile drüben und fährt wieder ein.
+      const takt = (() => {
+        const T0 = frisch(104729).T;
+        kern.streckeBis(T0, 6000);
+        const g = T0.hind.find((x) => x.art === "gatter");
+        const s = T0.hind.find((x) => x.art === "steg");
+        const N = 600;
+        let offen = 0, zu = 0, wechsel = 0, vorher = null, aus = 0, weg0 = 0;
+        for (let k = 0; k < N; k += 1) {
+          const hoehe = kern.gatterHoehe(g, (k / N) * 2 * g.P);
+          const auf = hoehe >= K.FIG_H;
+          if (auf) offen += 1; else if (hoehe <= 0.01) zu += 1;
+          if (vorher !== null && auf !== vorher) wechsel += 1;
+          vorher = auf;
+          const f = kern.stegAus(s, (k / N) * 2 * s.P);
+          if (f >= 1) aus += 1; else if (f <= 0) weg0 += 1;
+        }
+        return { P: rund(g.P, 100), offen: rund(offen / N, 100), zu: rund(zu / N, 100), wechsel, stegP: rund(s.P, 100), stegAus: rund(aus / N, 100), stegWeg: rund(weg0 / N, 100) };
+      })();
 
       // Spulen: Die Zeit des Werks läuft zurück, solange die Feder reicht;
       // ist sie leer, läuft sie vorwärts, auch wenn der Finger liegt. Laden
@@ -16336,7 +16365,8 @@ try {
 
       // Wie viel Spielraum der Weg bei einem Hindernis hat: Sein Haltestück
       // dafür kürzer oder länger, alles andere wie der Weg – kommt die Figur
-      // an diesem Hindernis vorbei?
+      // an diesem Hindernis vorbei? Und woran scheitert, wer dort gar nicht
+      // spult oder ein wenig zu lange?
       const spielraum = (saat, art) => {
         const T0 = frisch(saat).T;
         kern.streckeBis(T0, 6000);
@@ -16344,56 +16374,44 @@ try {
         const j = T0.halte.findIndex((x) => x[2] === h);
         if (!h || j < 0) return { art, fehlt: true };
         const [a, b] = T0.halte[j];
-        const kommt = (bis) => {
+        const lauf = (bis) => {
           const S = frisch(saat);
           const plan = T0.halte.map((x, n) => (n === j ? [a, bis] : x));
           while (!S.aus && S.x <= h.xr + K.FIG_B + 1) {
             const t = (S.n + 0.5) * K.TAKT;
             kern.schritt(S, plan.some(([p, q]) => t >= p && t < q));
           }
-          return !S.aus;
+          return S.aus ? S.T.hind[S.aus.i].art : "";
         };
+        const kommt = (bis) => lauf(bis) === "";
         let lo = b, hi = b;
         while (lo - a > 0.01 && kommt(lo - 0.01)) lo -= 0.01;
         while (hi < a + 2.5 && kommt(hi + 0.01)) hi += 0.01;
-        return { art, bei: rund(a), preis: rund(h.preis, 100), breit: rund(hi - lo, 100), weg: kommt(b) };
+        return { art, bei: rund(a), preis: rund(h.preis, 100), breit: rund(hi - lo, 100), weg: kommt(b), ohne: lauf(a), zuViel: lauf(hi + 0.05) };
       };
-      const fenster = [spielraum(104729, "pendel"), spielraum(104729, "gatter"), spielraum(209458, "gatter"), spielraum(104729, "rad"), spielraum(209458, "rad")];
-
-      // Das Gatter: Wer nach der Platte nicht spult, steht vor dem zu; der
-      // Weg kommt durch. Der Steg: Wer nach seiner Platte spult, holt ihn
-      // zurück und tritt ins Leere.
-      const versuch = (saat, art, wie) => {
-        const S = frisch(saat);
-        kern.streckeBis(S.T, 6000);
-        const h = S.T.hind.find((x) => x.art === art);
-        weg(S, kern.zeitBei(h.xa) - 0.05);
-        let platte = false;
-        while (!S.aus && S.x <= h.xr + K.FIG_B + 1) {
-          if (S.anker[h.i] !== undefined) platte = true;
-          kern.schritt(S, wie(S, h));
-        }
-        return { aus: S.aus?.art || "", platte, hoeheAmEnde: art === "gatter" ? rund(kern.gatterHoehe(h, kern.uhrVon(S, h.i))) : null };
-      };
-      const gatter = {
-        ohne: versuch(104729, "gatter", () => false),
-        weg: versuch(104729, "gatter", (S) => kern.wegHaelt(S)),
-      };
-      const steg = {
-        ohne: versuch(104729, "steg", () => false),
-        danach: versuch(104729, "steg", (S, h) => S.anker[h.i] !== undefined && S.x < h.x0 - 20),
-      };
+      const fenster = [
+        spielraum(104729, "pendel"), spielraum(104729, "gatter"), spielraum(209458, "gatter"),
+        spielraum(104729, "rad"), spielraum(209458, "rad"), spielraum(104729, "steg"), spielraum(209458, "steg"),
+      ];
 
       // Nachgebildete Spieler: Sie sehen, dass die Figur ohne Spulen nicht
-      // durchkommt (ein Gatter erst, wenn es fällt), halten nach einer
-      // Reaktionszeit und lassen los, wenn es sicher aussieht – etwas später
-      // und gestreut. Auf einem Steg, der ausfährt, spulen sie nicht.
-      const vorbei = (S, i) => {
+      // durchkommt, halten nach einer Reaktionszeit und lassen los, wenn es
+      // sicher aussieht – etwas später und gestreut. Dabei planen sie ein
+      // wenig voraus: Sie lassen so los, dass auch das, was gleich dahinter
+      // kommt, noch passt, und spulen nicht, solange etwas vor ihrem Ziel
+      // gerade durchkäme. Über einer Lücke spulen sie nicht.
+      const vorbei = (S, i, ende = S.T.hind[i].xr + K.FIG_B + 0.5) => {
         const Z = kern.kopie(S);
-        const h = S.T.hind[i];
-        const bis = Z.n + Math.round(3 / K.TAKT);
-        while (!Z.aus && Z.x <= h.xr + K.FIG_B + 0.5 && Z.n < bis) kern.schritt(Z, false);
+        const bis = Z.n + Math.round(4 / K.TAKT);
+        while (!Z.aus && Z.x <= ende && Z.n < bis) kern.schritt(Z, false);
         return !Z.aus;
+      };
+      const ueberLuecke = (S) => {
+        for (let i = S.ie; i < S.T.hind.length && S.T.hind[i].x < S.x + 200; i += 1) {
+          const h = S.T.hind[i];
+          if (h.art === "steg" && S.x > h.x0 - 1 && S.x < h.x1 + 1) return true;
+        }
+        return false;
       };
       const spieler = (saat, streu, rand, maxT) => {
         const z = wuerfel(saat * 31 + 7);
@@ -16403,26 +16421,37 @@ try {
           const t = S.t;
           if (modus === "frei" && S.n % 3 === 0) {
             const tod = kern.kaeme(S, 1.6);
-            if (tod && tod.i !== gesehen && tod.art !== "steg" && !(tod.art === "gatter" && S.anker[tod.i] === undefined)) {
-              gesehen = tod.i; ziel = tod.i; modus = "warte"; ab = t + Math.max(0.05, 0.22 + normal(z) * streu);
-            }
+            if (tod && tod.i !== gesehen) { gesehen = tod.i; ziel = tod.i; modus = "warte"; ab = t + Math.max(0.05, 0.22 + normal(z) * streu); }
           }
           if (modus === "warte" && t >= ab) modus = "halte";
           if (modus === "halte" && S.n % 2 === 0 && vorbei(S, ziel)) {
-            let extra = 0;
+            // Wie lange darf er noch halten, damit er am Ziel vorbeikommt –
+            // und mit dem, was bis 1,2 s danach kommt?
+            const h = S.T.hind[ziel];
+            const ende = h.xr + K.FIG_B + 0.5 + 1.2 * kern.tempo(h.x);
             const Z = kern.kopie(S);
-            while (Z.feder > 0 && extra < 1.5) { kern.schritt(Z, true); extra += K.TAKT; if (Z.aus || !vorbei(Z, ziel)) break; }
-            bis = t + Math.max(0, Math.min(rand, extra / 2) + normal(z) * streu);
+            let lo = -1, hi = -1, e = 0;
+            while (Z.feder > 0 && e < 1.5) {
+              if (!vorbei(Z, ziel)) break;
+              if (vorbei(Z, ziel, ende)) { if (lo < 0) lo = e; hi = e; } else if (lo >= 0) break;
+              kern.schritt(Z, true); kern.schritt(Z, true); e += 2 * K.TAKT;
+              if (Z.aus) break;
+            }
+            const soll = lo >= 0 ? lo + Math.min(rand, (hi - lo) / 2) : Math.min(rand, e / 2);
+            bis = t + Math.max(0, soll + normal(z) * streu);
             modus = "los";
           }
           if (modus === "los" && t >= bis) modus = "frei";
           if (modus === "frei" && ziel >= 0 && S.ie > ziel) gesehen = -1;
-          let aufSteg = false;
-          for (let i = S.ie; i < S.T.hind.length && S.T.hind[i].x < S.x + 200; i += 1) {
-            const h = S.T.hind[i];
-            if (h.art === "steg" && S.anker[i] !== undefined && S.x < h.xr + K.FIG_B) { aufSteg = true; break; }
+          let darf = modus === "halte" || modus === "los";
+          if (darf && ziel > S.ie) {
+            const Z = kern.kopie(S);
+            kern.schritt(Z, true);
+            const b2 = Z.n + Math.round(3 / K.TAKT);
+            while (!Z.aus && Z.x < S.T.hind[ziel].xl - K.FIG_B && Z.n < b2) kern.schritt(Z, false);
+            if (Z.aus && Z.aus.i < ziel) darf = false;
           }
-          kern.schritt(S, !aufSteg && (modus === "halte" || modus === "los"));
+          kern.schritt(S, darf && !ueberLuecke(S));
         }
         return { t: rund(S.t), aus: S.aus?.art || "" };
       };
@@ -16430,9 +16459,8 @@ try {
       const fein = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => spieler(i * 104729, 0.03, 0.08, 130));
       const grob = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => spieler(i * 104729, 0.12, 0.18, 130));
       return {
-        genau, nochmal, nichts, bau, spulen, fenster, gatter, steg,
+        genau, nochmal, nichts, bau, takt, spulen, fenster,
         fein: { mitte: mitte(fein), liste: fein }, grob: { mitte: mitte(grob), min: Math.min(...grob.map((r) => r.t)), liste: grob },
-        ab: [K.STEG_AB, K.RAD_AB],
       };
     });
     pruefe(befund.genau.every((r) => r.t >= 60 && !r.aus && r.punkte === Math.floor(r.x / 10) && r.punkte >= 400)
@@ -16440,20 +16468,22 @@ try {
       `Zeitdreher: Der Pilot kommt nicht in jeder Strecke eine Minute weit, oder dieselbe Strecke gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
     pruefe(befund.nichts.grund === "pendel" && befund.nichts.t >= 3 && befund.nichts.t <= 4.5,
       `Zeitdreher: Wer nichts tut, scheitert nicht am ersten Pendel: ${JSON.stringify(befund.nichts)}`);
-    pruefe(befund.bau.every((b) => b.t >= 240 && !b.aus && b.minFeder >= 0 && b.anfang === "pendel* pendel* pendel gatter*"
-      && b.steg >= befund.ab[0] && b.steg < befund.ab[0] + 6 && b.rad >= befund.ab[1] && b.rad < befund.ab[1] + 6 && b.vorher === 0),
-      `Zeitdreher: Der Weg kommt nicht durch jede Strecke, oder Pendel, Gatter, Steg und Torrad kommen nicht der Reihe nach: ${JSON.stringify({ bau: befund.bau, ab: befund.ab })}`);
+    pruefe(befund.bau.every((b) => b.t >= 240 && !b.aus && b.minFeder >= 0 && b.anfang === "pendel* pendel* gatter* rad* steg*"
+      && b.gatter < b.rad && b.rad < b.steg && b.steg <= 20 && b.gegenlauf >= 1 && b.dichte[1] > b.dichte[0]),
+      `Zeitdreher: Der Weg kommt nicht durch jede Strecke, oder Pendel, Gatter, Torrad und Steg kommen nicht früh der Reihe nach, oder es wird nicht dichter: ${JSON.stringify(befund.bau)}`);
+    {
+      const t = befund.takt;
+      pruefe(t.P <= 2.2 && t.wechsel >= 3 && t.offen >= 0.3 && t.offen <= 0.65 && t.zu >= 0.3 && t.stegAus >= 0.25 && t.stegAus <= 0.75 && t.stegWeg >= 0.15,
+        `Zeitdreher: Gatter und Steg gehen nicht im eigenen Takt auf und zu (das Gatter rasch, der Steg eine Weile drüben und eine Weile weg): ${JSON.stringify(t)}`);
+    }
     {
       const s = befund.spulen;
       pruefe(s.vor.w === 1 && s.vor.feder === 2 && s.zurueck.w === 0.5 && s.zurueck.feder === 1.5 && s.zurueck.spult
         && s.leer.feder === 0 && !s.leer.spult && s.leer.an && Math.abs(s.leer.w + 0.5) <= 0.03 && Math.abs(s.geladen.w - 0.5) <= 0.03 && Math.abs(s.geladen.feder - s.laden) < 0.011,
         `Zeitdreher: Spulen dreht die Zeit nicht zurück, die Feder reicht nicht genau so lange, oder sie lädt, während der Finger liegt: ${JSON.stringify(s)}`);
     }
-    pruefe(befund.fenster.every((f) => !f.fehlt && f.weg && f.breit >= (f.art === "rad" ? 0.25 : 0.3)),
-      `Zeitdreher: Die ersten Fenster sind nicht grosszügig genug (Pendel und Gatter 0,3 s, Torrad 0,25 s): ${JSON.stringify(befund.fenster)}`);
-    pruefe(befund.gatter.ohne.aus === "gatter" && befund.gatter.ohne.platte && befund.gatter.weg.aus === ""
-      && befund.steg.ohne.aus === "" && befund.steg.ohne.platte && befund.steg.danach.aus === "steg",
-      `Zeitdreher: Gatter und Steg tun nicht, was sie sollen (zu ohne Spulen, oben mit; weg, wer nach seiner Platte spult): ${JSON.stringify({ gatter: befund.gatter, steg: befund.steg })}`);
+    pruefe(befund.fenster.every((f) => !f.fehlt && f.weg && f.breit >= (f.art === "rad" ? 0.25 : 0.3) && f.ohne === f.art && f.zuViel === f.art),
+      `Zeitdreher: Die ersten Fenster sind nicht grosszügig genug (Pendel, Gatter und Steg 0,3 s, Torrad 0,25 s), oder wer nicht oder zu viel spult, kommt trotzdem durch: ${JSON.stringify(befund.fenster)}`);
     pruefe(befund.fein.mitte >= 65 && befund.grob.mitte <= befund.fein.mitte * 0.85 && befund.grob.min >= 15,
       `Zeitdreher: Genaue Spieler kommen nicht klar weiter als ungenaue (oder die ungenauen scheitern schon in den ersten Sekunden): ${JSON.stringify({ fein: befund.fein, grob: befund.grob })}`);
 
@@ -16505,8 +16535,8 @@ try {
     await seite.waitForTimeout(1000);
     const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", phase: window.LernappZeitdreher.state.phase, grund: window.LernappZeitdreher.state.grund, punkte: window.LernappZeitdreher.state.punkte }));
     // (Wie weit er kommt, hängt davon ab, wie lange oben gespult wurde.)
-    pruefe(ende.phase === "ende" && ["pendel", "gatter", "rad"].includes(ende.grund) && ende.zahl === String(ende.punkte) && ende.punkte > 0 && /Meter/.test(ende.label)
-      && /^(Das Pendel hat dich erwischt|Das Gatter war zu|Das Torrad war zu) · \d+ Sekunden$/.test(ende.text),
+    pruefe(ende.phase === "ende" && ["pendel", "gatter", "rad", "steg"].includes(ende.grund) && ende.zahl === String(ende.punkte) && ende.punkte > 0 && /Meter/.test(ende.label)
+      && /^(Das Pendel hat dich erwischt|Das Gatter war zu|Das Torrad war zu|Ins Leere getreten) · \d+ Sekunden$/.test(ende.text),
       `Zeitdreher: Nach dem Ende steht keine Tafel mit Metern und Grund da: ${JSON.stringify(ende)}`);
     const ohneRegel = await klassenOhneRegel(seite);
     pruefe(ohneRegel.length === 0, `Zeitdreher: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
@@ -16525,9 +16555,10 @@ try {
     });
     await seite.goto(`${BASIS}/zeitdreher`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappZeitdreher?.view?.cssW > 0 && window.LernappZeitdreher.state.S, null, { timeout: 8000 });
-    // Der Pilot spielt bis über 13 Sekunden (zwei Pendel und ein Gatter mit
-    // Spulen), dann tut er nichts mehr. Die Aufzeichnung läuft nach der
-    // Spielzeit – das geht auch im Zeitraffer.
+    // Der Pilot spielt bis 14 Sekunden (zwei Pendel, ein Gatter und ein
+    // Torrad mit Spulen), dann tut er nichts mehr – am ersten Steg tritt die
+    // Figur ins Leere. Die Aufzeichnung läuft nach der Spielzeit – das geht
+    // auch im Zeitraffer.
     const spur = await seite.evaluate(() => {
       const F = window.LernappZeitdreher;
       const st = F.state;
@@ -16536,7 +16567,7 @@ try {
       F.losGehts();
       let gespult = 0;
       for (let n = 0; n < 1e5 && !st.endet; n += 1) {
-        if (st.S.t >= 13.5 && st.autopilot) F.autopilot(false);
+        if (st.S.t >= 14 && st.autopilot) F.autopilot(false);
         F.takt(1 / 60);
         if (st.S.spult) gespult += 1;
         weg.push([Math.round(st.S.t * 1000), Math.round(st.S.x * 10) / 10, Math.round(st.S.w * 1000) / 1000]);
@@ -16554,7 +16585,7 @@ try {
       const lauf = window.LernappGeist.entpacke(geist?.bahn);
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1, punkte: st.punkte, grund: st.grund, kurs: window.LernappZeitdreher.kursText(20) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && gespielt.aus >= 4 && gespielt.punkte >= 70 && spur.gespult >= 20,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.aus >= 4 && gespielt.punkte >= 70 && spur.gespult >= 20,
       `Zeitdreher: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, gespult: spur.gespult })}`);
     await seite.goto(`${BASIS}/zeitdreher?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappZeitdreher?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -16583,7 +16614,7 @@ try {
       const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
       return {
         phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
-        platteTon: toene.filter((t) => t === "zeitdreher.platte").length, ausTon: toene.filter((t) => t === "zeitdreher.aus").length,
+        gatterTon: toene.filter((t) => t === "zeitdreher.gatter").length, sturzTon: toene.filter((t) => t === "zeitdreher.aus" || t === "zeitdreher.fall").length,
         vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.sturz), weg: window.__schau.weg, spult: window.__schau.spult,
       };
     });
@@ -16600,8 +16631,8 @@ try {
     const neben = { proben: ab.length, x: quantil(ab.map((d) => d[0]), 0.95), w: quantil(ab.map((d) => d[1]), 0.95) };
     pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === gespielt.grund && !haelt,
       `Zeitdreher: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, haelt })}`);
-    pruefe(angeschaut.platteTon >= 1 && angeschaut.ausTon === 1 && angeschaut.vorTafel >= 800 && angeschaut.spult >= 5 && neben.proben > 200 && neben.x <= 1 && neben.w <= 0.05,
-      `Zeitdreher: Beim Zuschauen fehlen Platte, Spulen oder Sturz vor der Tafel, oder Figur und Werk sind nicht dort, wo sie waren: ${JSON.stringify({ ...angeschaut, weg: undefined, neben })}`);
+    pruefe(angeschaut.gatterTon >= 1 && angeschaut.sturzTon === 1 && angeschaut.vorTafel >= 800 && angeschaut.spult >= 5 && neben.proben > 200 && neben.x <= 1 && neben.w <= 0.05,
+      `Zeitdreher: Beim Zuschauen fehlen das Krachen des Gatters, Spulen oder Sturz vor der Tafel, oder Figur und Werk sind nicht dort, wo sie waren: ${JSON.stringify({ ...angeschaut, weg: undefined, neben })}`);
     await kontext.close();
   }
 
