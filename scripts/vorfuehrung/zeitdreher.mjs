@@ -1,6 +1,7 @@
 // Zeitdreher: Der eingebaute Pilot folgt dem Weg, um den die Strecke gebaut
-// ist – er hält, und das ganze Uhrwerk läuft zurück, bis das Tor des
-// Torrads unten steht; die Figur läuft hindurch.
+// ist – er hält, und das ganze Uhrwerk läuft zurück, bis das Fallgitter
+// wieder oben hängt oder das Tor des Torrads unten steht; die Figur läuft
+// hindurch.
 export default {
   bereit: () => Boolean(window.LernappZeitdreher?.state?.S && window.LernappZeitdreher.view.cssW > 0),
   spiele: () => {
@@ -11,9 +12,14 @@ export default {
     document.querySelector(".cm-bar-left .cm-icon-again")?.click();
     F.autopilot(true);
     F.losGehts();
-    // Vorgespult wird bis kurz vor das erste Torrad – dort beginnt die
-    // Aufnahme; danach spielt der Pilot im Takt des Bildes.
-    for (let n = 0; n < 20000 && st.S.t < F.K.RAD_AB - 1.5 && !st.endet; n += 1) F.takt(1 / 60);
+    // Vorgespult wird bis kurz vor das erste Gatter – dort beginnt die
+    // Aufnahme, und gleich danach kommen das Torrad und der Steg; danach
+    // spielt der Pilot im Takt des Bildes.
+    const vorDemGatter = () => {
+      const h = st.S.T.hind.find((x) => x.art === "gatter");
+      return h && F.kern.zeitBei(h.x) - st.S.t < 1.2;
+    };
+    for (let n = 0; n < 20000 && !vorDemGatter() && !st.endet; n += 1) F.takt(1 / 60);
   },
   vorlauf: 300,
   dauer: 10000,

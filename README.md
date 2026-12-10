@@ -4617,14 +4617,14 @@ sollen; ein eigener Lauf wird hinterlegt und sieht angeschaut gleich aus.
 
 ### Zeitdreher (Dezember 2026)
 
-**Zeitdreher** (`zeitdreher.js`, `clockRewind`, Fassung `t1`) – im Innern einer
+**Zeitdreher** (`zeitdreher.js`, `clockRewind`, Fassung `t2`) – im Innern einer
 riesigen Turmuhr (2D-Canvas, ein wenig von vorn gesehen): Eine Aufziehfigur
 aus Messing läuft von selbst über den Laufsteg durchs Uhrwerk, immer etwas
 schneller, und anhalten kann sie nicht. Eine Regel: **Halten dreht die Zeit
 zurück** – irgendwo aufs Bild oder die Leertaste. Dann läuft das ganze Werk
-rückwärts: Pendel, Räder, Gatter, die Zeiger des grossen Zifferblatts, der
-Sand in den Sanduhren, die Funken, der Staub; nur die Figur läuft weiter, und
-das Bild färbt sich kühl. Gezählt werden die Meter.
+rückwärts: Pendel, Räder, Gatter, Stege, die Zeiger des grossen Zifferblatts,
+der Sand in den Sanduhren, die Funken, der Staub; nur die Figur läuft weiter,
+und das Bild färbt sich kühl. Gezählt werden die Meter.
 
 Gespult wird mit der **Feder** im Rücken der Figur: Der Schlüssel dreht sich
 dabei sichtbar zurück, und unter dem Steg zeigt ein Messingstab, wie viel
@@ -4633,51 +4633,77 @@ langsam wieder auf (`LADEN`, 0,16 je Sekunde), und nur, solange kein Finger
 liegt. Ist sie leer, läuft die Zeit vorwärts, auch wenn der Finger liegt –
 sie ist das, womit man auf lange Sicht haushaltet.
 
-Vier Dinge stehen im Weg, eins nach dem andern eingeführt:
+Vier Dinge stehen im Weg, alle im **eigenen Takt** (`h.P`) – keines wartet
+auf die Figur, jedes will abgepasst werden:
 
-- **Pendel** schwingen quer durch den Steg; die meiste Zeit ist der Weg frei.
-  Spulen holt eines zurück, das gleich durchschwingt.
-- **Gatter** fallen, sobald die Figur auf die Platte davor tritt – schneller,
-  als sie dort ist. Wer gleich nach der Platte spult, hält es oben.
-- **Stege** über eine Lücke fahren aus, sobald die Figur auf ihre Platte
-  tritt, und schneller, als sie läuft: Wer nichts tut, kommt hinüber. Wer
-  nach der Platte spult, holt den Steg zurück und tritt ins Leere – was
-  noch nicht geschehen ist, lässt sich nicht herbeispulen.
-- **Torräder** stehen quer über dem Steg, mit einem einzigen Tor, dessen Rand
-  leuchtet, solange es unten steht. Die meiste Zeit ist der Weg zu.
+- **Pendel**: eine schwere Eisenkugel mit Messingband an einer Stange, die
+  weit quer über den Steg schwingt (`PD_WEIT` 64 Einheiten zu jeder Seite,
+  Takt `PD_TAKT` 2,5 bis 1,7 s). Oben am Träger zeigt ein gestrichelter Bogen,
+  wie weit sie ausholt; eine Schleppe zeigt, woher sie kommt, und auf den
+  Planken glüht ein roter Streifen auf, wenn sie gleich durchgeht.
+  Verlangt: so spulen, dass die Figur zwischen zwei Durchgängen ankommt.
+- **Gatter**: ein schweres Fallgitter mit Zähnen in einem eisernen Rahmen.
+  Es geht hoch, hängt oben, ruckt kurz (ein Klacken, die Lampe blinkt gelb)
+  und kracht herunter – wieder und wieder, alle `GT_TAKT` 1,9 bis 1,3 s,
+  ganz zu gut ein Drittel davon. Verlangt: so spulen, dass die Figur
+  ankommt, wenn es oben hängt.
+- **Torrad**: ein Rad quer über dem Steg mit einem einzigen Tor, dessen Rand
+  leuchtet, solange es unten steht (`RD_TAKT` 2,7 bis 1,8 s, Tor `RD_AUF`).
+  Später kommen zwei dicht hintereinander, die sich gegeneinander drehen:
+  Ein Spulen muss für beide stimmen.
+- **Steg** über eine Lücke: Er fährt aus, liegt eine Weile drüben (eine
+  Lampe leuchtet grün) und fährt wieder ein (gelb, dann rot; die Kante
+  drüben glüht). Verlangt: so spulen, dass die Figur an die Lücke kommt,
+  wenn er drüben liegt – wer zu wenig spult, kommt nach ihm, wer zu viel
+  spult, vor ihm, und wer auf ihm spult, holt ihn unter den Füssen zurück.
+
+In der ersten Fassung warteten Gatter und Steg auf eine Platte vor ihnen:
+Das Gatter fiel, sobald die Figur darauftrat, und wer danach spulte, hielt
+es oben – ohne jedes Timing. Der Steg fuhr aus, sobald sie darauftrat, und
+wer nichts tat, kam hinüber. Beides war zu offensichtlich; die Platten sind
+weg.
 
 **Immer zu schaffen.** Die Strecke kommt aus `LernappZufall` (im Turnier für
 alle dieselbe) und entsteht um einen Weg herum: Zuerst steht fest, wann er
 wie lange spult (`T.halte`), dann wird jedes Hindernis so gestellt, dass er
 hindurchkommt und seine Feder reicht (`RESERVE`). Jedes Hindernis läuft dazu
-nach seiner eigenen Uhr: Sie beginnt, wenn es vor der Figur auftaucht
-(Pendel, Torrad: `SICHT` voraus, mehr ist im Bild nie zu sehen) oder wenn sie
-auf seine Platte tritt (Gatter, Steg), und läuft von da an mit der Zeit des
-Werks – vorwärts und rückwärts. Wo die Figur ist, hängt allein an der
-Spielzeit; gerechnet wird in festen Schritten (`TAKT`, 120 je Sekunde), und
-Drücken und Loslassen gelten zu der Zeit, zu der sie geschahen. Der erste
-Druck startet die Runde und spult nicht. Neulinge (bis zum dritten Lauf)
-sehen bei den ersten zwei Pendeln, Gattern und Torrädern kurz vorher
-«Halten», und «Lass los», wenn sie auf einem ausfahrenden Steg spulen.
+nach seiner eigenen Uhr: Sie beginnt, wenn es `SICHT` voraus vor der Figur
+auftaucht (mehr ist im Bild nie zu sehen), und läuft von da an mit der Zeit
+des Werks – vorwärts und rückwärts; eine Sekunde Spulen verschiebt es gegen
+die Figur um zwei. Wo die Figur ist, hängt allein an der Spielzeit; gerechnet
+wird in festen Schritten (`TAKT`, 120 je Sekunde), und Drücken und Loslassen
+gelten zu der Zeit, zu der sie geschahen. Der erste Druck startet die Runde
+und spult nicht. Neulinge (bis zum dritten Lauf) sehen bei den ersten zwei
+Pendeln, Gattern, Torrädern und Stegen kurz vorher «Halten», und «Lass los»,
+wenn sie über einer Lücke spulen.
 
-**Die Kurve.** Drei Pendel zum Lernen (das erste bei 3,7 s), dann das erste
-Gatter, ab `STEG_AB` (24 s) der Steg, ab `RAD_AB` (34 s) das Torrad, alle
-beim ersten Mal allein und gutmütig. Ab 44 s kommen Paare (einmal spulen muss
-für beide stimmen: Wer viel zu lange spult, holt beim zweiten das Vergangene
-zurück), ab 51 s Gatter und Steg ineinander, ab 58 s ein Steg mit einem
-Pendel oder Torrad gleich dahinter, für das vor der Platte gespult wird. Die
-Härte wächst von `SANFT` (12 s) bis `HART` (105 s): Abstände, Takt der
-Pendel und Räder, enger werdende Tore (`RD_AUF`), was ein Gatter kostet. Wie
-lange gehalten werden darf, ist anfangs gut 0,4 s weit offen, nach einer
-Minute meist 0,2 bis 0,4 s, nach anderthalb noch 0,2.
+**Die Kurve.** Jedes Ding kommt zuerst einmal allein und mit viel Luft, alle
+3,2 s eines: Pendel (3,7 s), Pendel (6,9 s), Gatter (10,1 s), Torrad
+(13,3 s), Steg (16,5 s) – jedes verlangt Spulen, und das Fenster, wie
+lange, ist rund eine halbe Sekunde weit. Danach wird gemischt, und es wird rasch
+dichter: ab `SANFT` (16 s) wächst die Härte bis `HART` (95 s) – Abstände,
+Takte, Tore –, ab `PAAR_AB` (22 s) kommen zwei Dinge dicht hintereinander,
+ab `RR_AB` (27 s) zwei Torräder im Gegenlauf, ab `SP_AB` (33 s) ein Steg mit
+etwas gleich dahinter. Torräder kommen am häufigsten. Wie lange gehalten
+werden darf: anfangs um 0,5 s, nach 20 s um 0,4 s, nach 50 s um 0,3 s,
+nach anderthalb Minuten 0,15 bis 0,25 s (vorher: beim Gatter praktisch
+beliebig, das erste Torrad erst nach gut 35 s, der erste Steg nach 25 s).
+
 Ausgespielt mit nachgebildeten Spielern, die sehen, dass es ohne Spulen
-nicht geht (ein Gatter erst, wenn es fällt), nach einer Reaktionszeit halten
-und loslassen, wenn es sicher aussieht – etwas später und gestreut (je 40
-Läufe, Mitte): 30 ms Streuung 105 s (ein Zehntel über 136 s), 60 ms 89 s,
-120 ms 66 s, 150 ms 52 s; vor 20 Sekunden scheitert fast keiner. Die
-Modelle sehen genau, wann es sicher ist – ein Mensch liegt darunter. Wer
-nichts tut, scheitert am ersten Pendel. Die Schrauben: `HART`, `ABSTAND`,
-`PD_TAKT`, `RD_TAKT`, `RD_AUF`, `GT_PREIS`, `RESERVE`, `LADEN`.
+nicht geht, nach einer Reaktionszeit halten, ein wenig vorausplanen (so
+loslassen, dass auch das Nächste passt) und loslassen, wenn es sicher
+aussieht – etwas später und gestreut (je 40 Läufe, Mitte; in Klammern die
+alte Fassung mit denselben Spielern): 30 ms Streuung 93 s (109), 60 ms 80 s
+(100), 120 ms 55 s (62), 150 ms 45 s (58). Vor 20 Sekunden scheitert bis
+120 ms keiner, mit 150 ms jeder achte. Am häufigsten erwischt es einen am
+Torrad, dann am Gatter und am Steg. Die Modelle sehen genau, wann es sicher
+ist – ein Mensch liegt darunter. Wer nichts tut, scheitert am ersten Pendel.
+Die Schrauben: `HART`, `ABSTAND`, `PD_TAKT`, `RD_TAKT`, `RD_AUF`, `GT_TAKT`,
+`GT_AUF`, `SG_TAKT`, `SG_FENSTER`, `RESERVE`, `LADEN`.
+
+Umgebaut am 10. Dezember 2026 (Fassung `t1` → `t2`). Die Bestenliste zählt
+nach den alten Regeln – der Admin leert sie beim Veröffentlichen
+(«Bestenliste leeren»); Läufe der Fassung `t1` werden nicht mehr abgespielt.
 
 Aufgezeichnet werden der Ort der Figur, die Zeit des Werks und ob gespult
 wird (`ortC`, nach der Spielzeit `uhr`): Gegner laufen als Figuren aus Licht
@@ -4685,11 +4711,14 @@ neben ihr – alle gleich schnell, wen es erwischt, der bleibt liegen –, und
 ein angeschauter Lauf baut mit seiner Saat dieselbe Strecke und lässt das
 Werk laufen, wie es damals lief. Der eingebaute Pilot folgt dem Weg (Vorführung
 und Prüfung). Zehn Klänge, alle aus vorhandenen (die Ratsche beim Spulen, das
-Tick-Tack des Werks, vorwärts wie rückwärts). Prüfung 4g58: Der Pilot kommt in
+Tick-Tack des Werks, vorwärts wie rückwärts, das Klacken vor dem Fallen, das
+Krachen des Gatters, das Einrasten des Stegs). Prüfung 4g58: Der Pilot kommt in
 vier festen Strecken eine Minute weit, zweimal gleich; der Weg kommt durch
-jede Strecke vier Minuten weit, ohne dass seine Feder leer wird; die Dinge
-kommen der Reihe nach; Spulen, Feder und Laden rechnen genau; die ersten
-Fenster sind weit genug; Gatter und Steg tun, was sie sollen; genaue Spieler
+jede Strecke vier Minuten weit, ohne dass seine Feder leer wird; die ersten
+fünf Dinge kommen der Reihe nach, der Steg vor 20 s, Torräder im Gegenlauf
+kommen, und es wird dichter; Gatter und Steg gehen im eigenen Takt auf und
+zu; Spulen, Feder und Laden rechnen genau; die ersten Fenster sind weit
+genug, und wer dort nicht oder zu viel spult, scheitert; genaue Spieler
 kommen klar weiter als ungenaue; Finger, Taste und Hinweis; die Tafel; ein
 eigener Lauf wird hinterlegt und sieht angeschaut gleich aus.
 

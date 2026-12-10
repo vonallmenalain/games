@@ -443,7 +443,7 @@
     "haengebruecke.fall": { s: "fall" },
     "zeitdreher.spulen": { s: "ratsche", schleife: true },
     "zeitdreher.tick": { s: "klick" },
-    "zeitdreher.platte": { s: "klack" },
+    "zeitdreher.ruck": { s: "klack" },
     "zeitdreher.gatter": { s: "krach" },
     "zeitdreher.steg": { s: "kick" },
     "zeitdreher.pendel": { s: "woosh-kurz" },

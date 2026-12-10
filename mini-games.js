@@ -391,7 +391,7 @@
     // Der Zeitdreher: a wo die Figur ist (Einheiten, zehn je Meter), b die Zeit des Werks (ms) und c, ob gespult
     // wird (1), ob der Finger liegt (2) und ab 4, woran der Lauf endete. Wo die Figur ist, folgt aus der Spielzeit,
     // das Werk aus der Saat und b – zeitdreher.js, zuschauenTakt.
-    clockRewind: { fassung: "t1" },
+    clockRewind: { fassung: "t2" },
     // Dünnes Eis: a die Strecke voraus (cm), b quer (cm), c 0 steht, 1 fährt, 2 auf dünnem Eis, mal 4
     // der Sturz (Platz in STURZ_ART + 1). Die Bruchkante rechnet das Spiel aus Zeit und Vorsprung nach –
     // duenneseis.js, zuschauenTakt.
