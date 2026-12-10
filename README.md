@@ -4507,7 +4507,9 @@ anschaut, stellt mit derselben Saat dieselben Weichen im selben Schritt.
 Im Multiplayer reisen die Tipps davor mit (`b`, `meldeZug`); kommt einer zu
 spät an, baut sich die Runde still bis hierher neu. Gegner zählen mit (`art:
 "ziel"`). Der eingebaute Pilot (`pilot`) stellt für die Vorführung und die
-Prüfung. Zehn Klänge, alle aus vorhandenen. Prüfung 4g60: Der Pilot ist in
+Prüfung. Zehn Klänge, alle aus vorhandenen bis auf die Ankunft: Seit
+Dezember 2026 zwei Dampfstösse, «tschu-tschuu» (`tschutschu` in klang.js),
+statt der Glocke, die auf Dauer nervte. Prüfung 4g60: Der Pilot ist in
 vier festen Fahrplänen nach zwei Minuten noch dabei, zweimal gleich; wer
 nichts tut, verliert den ersten Zug nach gut vier Sekunden; der Fahrplan führt
 die Stufen der Reihe nach ein, wird dichter und schneller und lässt an jeder
@@ -4590,7 +4592,9 @@ Punkt): Geister und Aufzeichnungen aus `t1` laufen nicht mehr mit, die
 Bestenliste bleibt (die neuen Punkte liegen weit über den alten Kammern). Der
 eingebaute Pilot (`pilot`) spielt für die Vorführung und die Prüfung.
 Neulingen (unter drei Runden) zeigt in der ersten Kammer ein Bogen, wohin es
-geht. Neun Klänge, alle aus vorhandenen (`drehwelt.tick` für das Ticken).
+geht. Neun Klänge, alle aus vorhandenen (`drehwelt.tick` für das Ticken; der
+Kammerwechsel klackt seit Dezember 2026 nur noch leise – die Glocke dort nervte
+auf Dauer).
 Prüfung 4g62: Der Pilot kommt in vier festen Läufen weit und holt dabei
 Punkte, zweimal gleich, und wer bedächtig spielt, scheitert erst nach einer
 Weile am Sand; der Sand steht immer, wo der Zähler steht, und die Zahl ist der
@@ -4917,7 +4921,7 @@ elften Abschnitt ist jedes neue Schaf zu 20 % schwarz und zu 10 % ein Lamm.
 Ein schwarzes Schaf gehorcht nicht immer: Nachdem es 6 bis 10 Sekunden
 getrieben wurde (`TROTZ_NACH`, `TROTZ_STREU`; nur solange der Hund näher als
 `TROTZ_NAH` ist und nie im Wasser oder nah an einer Gefahr), bleibt es
-stehen, schüttelt den Kopf und bimmelt tief, ein Ausrufezeichen hüpft über
+stehen und schüttelt den Kopf, der Hund bellt es an, ein Ausrufezeichen hüpft über
 ihm (`TROTZ_ANK`, 0,55 s) – dann rennt es 1,1 s lang davon (`TROTZ_AUS`,
 `TROTZ_V`), weg vom Gatter und zur Seite, nie zur Kante hin und nicht in die
 Mauer; gerät es dabei in Gefahr, hält es an. Der Hund muss es zurückholen.
@@ -4992,10 +4996,13 @@ Gegner laufen als Hunde aus Licht mit, und ein angeschauter Lauf baut mit
 seiner Saat dieselbe Alp und lässt die Herde – samt schwarzem Schaf,
 Strömung und Wolf – Schritt für Schritt genau so laufen wie damals. Der
 eingebaute Pilot (`pilot`) spielt für die Vorführung und die Prüfung; er
-vertreibt den Wolf, sobald er ihn sieht. Vierzehn Klänge, alle aus
-vorhandenen (Grillen, Bach, Pfiff, Glocken je Schaf, Harfe am Gatter, eine
-Perle für die dichte Herde, Blätterrascheln, wenn der Wolf lauert, ein kurzes
-Wusch, wenn er flieht, ein Reissen, wenn er zubeisst). Prüfung 4g63: Der
+vertreibt den Wolf, sobald er ihn sieht. Vierzehn Klänge (Grillen, Bach,
+Pfiff, Harfe am Gatter, eine Perle für die dichte Herde, Blätterrascheln, wenn
+der Wolf lauert, ein kurzes Wusch, wenn er flieht, ein Reissen, wenn er
+zubeisst) und ein gedämpftes «Wuff» des Hundes (`wuff` in klang.js), wenn ein
+schwarzes Schaf bockt oder der Wolf flieht – höchstens alle drei Sekunden.
+Die Schafglocken sind seit Dezember 2026 stumm (das Gebimmel nervte auf
+Dauer); sie blitzen nur noch auf, wenn ein Schaf erschrickt. Prüfung 4g63: Der
 Pilot kommt in vier festen Alpen nach 45 Sekunden durch mehrere Gatter und
 holt Punkte fürs Tempo, zweimal gleich; die Uhr steht erst still und zählt
 dann auf null, die dichte Herde gibt bis 5, und die Punkte sind beides

@@ -1027,11 +1027,11 @@
     klBach = null;
   }
 
-  // Jedes Schaf hat seine Glocke – jede klingt ein wenig anders.
-  function glocke(a, laut = 0.34) {
+  // Jedes Schaf trägt eine Glocke um den Hals; erschrickt es, blitzt sie
+  // kurz auf. Zu hören ist sie nicht – das Gebimmel hat auf Dauer genervt.
+  function glocke(a) {
     const v = state.bild.get(a.id);
     if (v) v.glocke = state.zeit;
-    ton("huetehund.glocke", { laut, hoehe: 0.86 + (a.id % 6) * 0.06 }, 70);
   }
 
   // ---------------------------------------------------------------------------
@@ -1097,15 +1097,16 @@
       else if (e.art === "zaun") ton("huetehund.holz", { laut: clamp(e.v / 40, 0.2, 0.6), hoehe: 1.2 }, 140);
       else if (e.art === "gatter") gatterGeschafft(e);
       else if (e.art === "trotz") {
-        // Das schwarze Schaf bockt: Es schüttelt seine Glocke, tief und laut.
+        // Das schwarze Schaf bockt: Der Hund bellt es an, kurz und gedämpft –
+        // höchstens alle drei Sekunden einmal.
         const a = S.schafe[e.i];
         const v = state.bild.get(a.id);
-        if (v) v.trotz = state.zeit;
-        ton("huetehund.glocke", { laut: 0.7, hoehe: 0.62 }, 0);
+        if (v) { v.trotz = state.zeit; v.glocke = state.zeit; }
+        ton("huetehund.wuff", { laut: 0.45 }, 3000);
       } else if (e.art === "wolf") {
         if (e.wie === "lauert") { state.wolfSeit = state.zeit; ton("huetehund.wolf", { laut: 0.9 }, 0); kids()?.vibrate?.([10, 30, 10]); }
         else if (e.wie === "jagt") ton("huetehund.wolf", { laut: 0.6, hoehe: 0.8 }, 0);
-        else if (e.wie === "flieht") ton("huetehund.verjagt", { laut: 0.7 }, 0);
+        else if (e.wie === "flieht") { ton("huetehund.verjagt", { laut: 0.7 }, 0); ton("huetehund.wuff", { laut: 0.5, verzoegerung: 0.05 }, 3000); }
       } else if (e.art === "verlust") sturz(state.phase === "zuschauen");
     }
   }
@@ -1146,7 +1147,7 @@
     } else {
       ton("huetehund.schatten", { laut: 0.9 }, 0);
     }
-    glocke(S.schafe[v.i], 0.6);
+    glocke(S.schafe[v.i]);
     kids()?.vibrate?.([30, 40, 60]);
     if (nurBild) return;
     zeiger.da = false;
@@ -1340,11 +1341,6 @@
       const gt = kern.abschnittBei(S.W, nr * L - 1).gatter;
       for (let i = 0; i < (ruhig() ? 2 : 6); i += 1) teil("staub", gt.mitte + (Math.random() - 0.5) * gt.breite * 0.6, gt.y, (Math.random() - 0.5) * 4, 1 + Math.random() * 2, 0.7, 0.8);
     });
-    // Ab und zu bimmelt irgendwo eine Glocke.
-    if (state.phase !== "ende" && !state.endet && S.schafe.length && Math.random() < dt * 0.45) {
-      const a = S.schafe[Math.floor(Math.random() * S.schafe.length)];
-      if (a.y > unten && a.y < oben) glocke(a, 0.1 + Math.random() * 0.1);
-    }
   }
 
   // Das Bild folgt der Herde: Sie steht gut im unteren Drittel, das
