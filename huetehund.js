@@ -1,22 +1,33 @@
 /*
  * huetehund.js – Hütehund.
  * ---------------------------------------------------------------------------
- * Eine Alp im Abendlicht. Der Finger ist der Hund (am Rechner die Maus): Wo
- * er hinzeigt, rennt der Hund hin, und die Schafe weichen ihm aus – sie
+ * Eine Alp im Abendlicht. Am Rechner rennt der Hund dorthin, wo die Maus
+ * zeigt. Am Handy führt ihn der Finger wie auf einem Touchpad: Er kann
+ * irgendwo liegen, der Hund folgt seiner Bewegung (TOUCHPAD-mal so weit) –
+ * so verdeckt der Finger nichts. Die Schafe weichen dem Hund aus – sie
  * fliehen, sobald er ihnen zu nahe kommt, bleiben aber beieinander. So
- * treibt man die Herde den Hang hinauf, durch jedes Gatter. Jedes Gatter
- * zählt einen Punkt, und hinter jedem wartet ein neues Schaf.
+ * treibt man die Herde den Hang hinauf, durch jedes Gatter, und hinter jedem
+ * wartet ein neues Schaf.
+ *
+ * Punkte gibt es fürs Tempo: Mit jedem Gatter beginnt oben eine Uhr bei 10,
+ * steht kurz still und zählt dann auf null – was sie zeigt, wenn das letzte
+ * Schaf durch ist, zählt. Zieht die Herde dazu dicht beisammen hindurch
+ * (der Ring um sie wird golden), gibt es bis zu fünf Punkte mehr.
  *
  * Von unten steigt der Abendschatten nach, immer schneller. Ein Schaf, das
- * er einholt, ist verloren – ebenso eines, das über die Felskante stürzt
- * oder in den Bach gerät (nur an der Furt geht es hinüber). Das erste
- * verlorene Schaf beendet die Runde.
+ * er einholt, ist verloren – ebenso eines, das über die Felskante stürzt,
+ * in den Bach gerät (nur an der Furt geht es hinüber, und dort treibt die
+ * Strömung bachab) oder das der Wolf reisst. Das erste verlorene Schaf
+ * beendet die Runde.
  *
  * Die Alp führt eins nach dem andern ein, immer an derselben Stelle: erst
- * breite Gatter, dann Felsbrocken, die die Herde teilen (ab dem dritten
- * Abschnitt), die Felskante (ab dem fünften), den Bach mit der Furt (ab dem
- * siebten) und beides zusammen. Danach würfelt der Zufall (zufall.js – im
- * Turnier für alle dieselbe Alp), und die Gatter werden schmaler.
+ * breite Gatter, dann Felsbrocken (ab dem dritten Abschnitt) – hinter dem
+ * zweiten Gatter ein Lamm, das hinterherzottelt, hinter dem dritten ein
+ * schwarzes Schaf, das ab und zu bockt und davonrennt –, die Felskante (ab
+ * dem fünften), nach dem fünften Gatter den Wolf, der aus dem Wald kommt,
+ * den Bach mit breiter Furt (ab dem siebten) und alles zusammen. Danach
+ * würfelt der Zufall (zufall.js – im Turnier für alle dieselbe Alp), die
+ * Gatter und die Furten werden schmaler und die Strömung stärker.
  *
  * Gerechnet wird in festen Schritten (TAKT_MS) und in eigenen Einheiten: Die
  * Alp ist 100 breit, y zeigt den Hang hinauf. Der Kern rechnet nur mit
@@ -77,10 +88,38 @@
       // Die Gatter: die Öffnung des ersten, um so viel schmaler je Gatter,
       // höchstens so schmal.
       GATTER_B0: 46, GATTER_ZUG: 2.6, GATTER_MIN: 18, PFOSTEN: 1.1,
-      // Der Bach: halbe Breite, die Furt anfangs und zuletzt.
-      BACH_HALB: 4.4, FURT0: 36, FURT_MIN: 20,
+      // Der Bach: halbe Breite, die Furt anfangs und zuletzt. In der Furt
+      // trägt die Strömung, was im Wasser steht, bachab mit (Einheiten je
+      // Sekunde): am ersten Bach sanft, je Gatter danach stärker. Den Hund
+      // nur ein wenig – er schwimmt kräftig.
+      BACH_HALB: 5.2, FURT0: 50, FURT_MIN: 22,
+      STROM0: 3.2, STROM_ZUG: 0.35, STROM_MAX: 6.5, STROM_HUND: 0.35,
       // So weit voraus grasen die neuen Schafe schon.
       VORAUS: 300,
+      // Das Tempo: Mit jedem Gatter beginnt eine Uhr bei TEMPO_MAX. Sie
+      // steht erst still (TEMPO_FRIST ihrer Dauer), dann zählt sie auf null –
+      // in TEMPO_D0 Sekunden am ersten Gatter, je Gatter TEMPO_ZUG mehr,
+      // höchstens TEMPO_DMAX. Was sie zeigt, wenn das letzte Schaf durch ist,
+      // zählt.
+      TEMPO_MAX: 10, TEMPO_D0: 14, TEMPO_ZUG: 1.1, TEMPO_DMAX: 25, TEMPO_FRIST: 0.3,
+      // Die dichte Herde: Wie weit die Schafe im Mittel von ihrer Mitte weg
+      // sind, solange sie durchs Gatter ziehen (geteilt durch die Wurzel ihrer
+      // Zahl – eine grössere Herde braucht mehr Platz). Bis DICHT_GUT gibt es
+      // DICHT_MAX Punkte dazu, ab DICHT_LOSE keinen.
+      DICHT_MAX: 5, DICHT_GUT: 1.75, DICHT_LOSE: 2.6,
+      // Das schwarze Schaf: Nachdem es eine Weile getrieben wurde (TROTZ_NACH
+      // bis TROTZ_NACH + TROTZ_STREU ms, solange der Hund näher als TROTZ_NAH
+      // ist), bleibt es stehen und bimmelt (TROTZ_ANK ms) – dann rennt es
+      // TROTZ_AUS ms lang mit TROTZ_V davon, weg vom Gatter.
+      TROTZ_NACH: 6000, TROTZ_STREU: 4000, TROTZ_NAH: 30, TROTZ_ANK: 550, TROTZ_AUS: 1100, TROTZ_V: 15,
+      // Das Lamm: so viel langsamer als die Grossen.
+      LAMM_V: 0.7,
+      // Der Wolf: Er lauert WOLF_LAUER ms am Waldrand (die Augen leuchten),
+      // dann jagt er aufs nächste Schaf zu. Kommt ihm der Hund näher als
+      // WOLF_WEG, flieht er; erreicht er ein Schaf (WOLF_BISS), reisst er es.
+      // Die Schafe fliehen vor ihm, wenn er näher als R_WOLF ist.
+      WOLF_LAUER: 1700, WOLF_V: 27, WOLF_A: 90, WOLF_WEG: 10, WOLF_BISS: 3.4, WOLF_FLUCHT: 42,
+      R_WOLF: 15, K_WOLF: 190,
       ...Z,
     };
     const { W, L, R } = K;
@@ -150,28 +189,33 @@
       const z = Wt.zahl;
       const y0 = s * L, y1 = y0 + L, g = s + 1;
       const vor = s > 0 ? Wt.ab[s - 1] : null;
-      // Was hier vorkommt – die ersten Abschnitte führen eins nach dem andern ein.
-      let felsen = 0, kante = false, bach = false;
+      // Was hier vorkommt – die ersten Abschnitte führen eins nach dem andern
+      // ein: Felsen, die Kante, nach dem fünften Gatter der Wolf, der Bach.
+      let felsen = 0, kante = false, bach = false, wolf = false;
       if (s === 2 || s === 3) felsen = 1;
       else if (s === 4) kante = true;
-      else if (s === 5) { kante = true; felsen = 1; }
+      else if (s === 5) { wolf = true; felsen = 1; }
       else if (s === 6) bach = true;
-      else if (s === 7) { bach = true; felsen = 1; }
-      else if (s === 8) { kante = true; bach = true; }
-      else if (s >= 9) {
+      else if (s === 7) { kante = true; felsen = 1; }
+      else if (s === 8) { bach = true; felsen = 1; }
+      else if (s === 9) { kante = true; bach = true; }
+      else if (s >= 10) {
+        // Wo der Wolf kommt, ist keine Kante – die Herde flieht vor ihm zur
+        // Seite, und dort soll kein Abgrund sein.
         const w = z();
-        kante = w < 0.75;
+        wolf = z() < 0.45;
+        kante = !wolf && w < 0.75;
         bach = w > 0.4;
         felsen = z() < 0.65 ? 1 : 0;
-        if (s >= 12 && z() < 0.5) felsen += 1;
+        if (s >= 13 && z() < 0.5) felsen += 1;
       }
-      const a = { s, y0, y1, g, steine: [], kante: null, bach: null, neu: [], gatter: null };
+      const a = { s, y0, y1, g, steine: [], kante: null, bach: null, wolf: null, neu: [], gatter: null };
 
       if (kante) {
-        // Später liegt die Kante immer gegenüber dem Gatter, durch das die
-        // Herde hereinkommt – das nächste Gatter aber auf ihrer Seite.
-        const seite = s === 4 ? -1 : s === 5 ? 1 : (vor.gatter.mitte < 50 ? 1 : -1);
-        const tief = r2(s === 4 ? 15 : s === 5 ? 18 : 16 + z() * 10);
+        // Die Kante liegt gegenüber dem Gatter, durch das die Herde
+        // hereinkommt – das nächste Gatter aber auf ihrer Seite.
+        const seite = s === 4 ? -1 : (vor.gatter.mitte < 50 ? 1 : -1);
+        const tief = r2(s === 4 ? 15 : s === 7 ? 18 : 16 + z() * 10);
         const ya = y0 + (bach ? 6 : 14), yb = y1 - 12;
         const p = [{ y: ya, u: 0 }];
         for (let y = ya + 9; y < yb - 8; y += 9) p.push({ y: r2(y), u: r2(tief + (z() - 0.5) * 5) });
@@ -208,7 +252,20 @@
           else fhi = Math.min(fhi, W - a.kante.tiefst - 7 - fb / 2);
         }
         const f = r2(flo + z() * Math.max(0, fhi - flo));
-        a.bach = { ym, k, halb: K.BACH_HALB, fa: r2(f - fb / 2), fb: r2(f + fb / 2), f };
+        // Er fliesst bergab – und über die Kante, wo eine ist. Die Strömung
+        // folgt seinem Lauf (sx, sy: Einheiten je Sekunde).
+        const fl = a.kante ? a.kante.seite : k > 0 ? -1 : 1;
+        const strom = r2(Math.min(K.STROM_MAX, K.STROM0 + K.STROM_ZUG * Math.max(0, g - 7)));
+        const n = Math.sqrt(1 + k * k);
+        a.bach = { ym, k, halb: K.BACH_HALB, fa: r2(f - fb / 2), fb: r2(f + fb / 2), f, fl, strom, sx: (fl * strom) / n, sy: (fl * strom * k) / n };
+      }
+      if (wolf) {
+        // Wann er kommt: sobald die Herde im Mittel so weit ist – liegt ein
+        // Bach im Abschnitt, erst wenn sie drüben ist (oder, ist der Bach weit
+        // oben, lange davor). Von welcher Seite, würfelt die Alp.
+        let ya = y0 + 30 + z() * 24;
+        if (a.bach) ya = a.bach.ym + 26 < y1 - 30 ? a.bach.ym + 26 : y0 + 22;
+        a.wolf = { seite: z() < 0.5 ? -1 : 1, ya: r2(ya) };
       }
 
       for (let n = 0; n < felsen; n += 1) {
@@ -222,13 +279,20 @@
       }
 
       // Die Schafe: unten die Herde, in jedem weiteren Abschnitt eines (später
-      // zwei), das schon grast – erst nah am Gatter, dann abseits.
+      // zwei), das schon grast – erst nah am Gatter, dann abseits. Alle sind
+      // weiss; hinter dem zweiten Gatter wartet ein Lamm, hinter dem dritten
+      // und dem siebten ein schwarzes Schaf, danach würfelt die Alp.
       if (s === 0) {
         const muster = [[0, 0], [-6, 3], [6, 2], [-3, -5], [4, -6]];
-        for (const [dx, dy] of muster) a.neu.push({ x: r2(50 + dx + (z() - 0.5) * 2), y: r2(34 + dy + (z() - 0.5) * 2) });
+        for (const [dx, dy] of muster) a.neu.push({ x: r2(50 + dx + (z() - 0.5) * 2), y: r2(34 + dy + (z() - 0.5) * 2), art: 0 });
       } else {
         const zahl = s >= 10 && s % 2 === 0 ? 2 : 1;
         for (let n = 0; n < zahl; n += 1) {
+          let art = s === 2 ? 2 : s === 3 || s === 7 ? 1 : 0;
+          if (s >= 10) {
+            const w = z();
+            art = w < 0.2 ? 1 : w < 0.3 ? 2 : 0;
+          }
           let platz = null;
           for (let v = 0; v < 16 && !platz; v += 1) {
             const seitlich = s >= 5;
@@ -241,7 +305,7 @@
           for (let y = y0 + 16 + n * 6; y < y1 - 14 && !platz; y += 7) {
             for (const x of [50, 34, 66, 20, 80]) if (!platz && frei(a, x, y, R + 4)) platz = { x, y };
           }
-          a.neu.push(platz || { x: vor.gatter.mitte, y: y0 + 6 + n * 4 });
+          a.neu.push({ ...(platz || { x: vor.gatter.mitte, y: y0 + 6 + n * 4 }), art });
         }
       }
       return a;
@@ -250,6 +314,10 @@
     // -------------------------------------------------------------------------
     // Der Lauf
     // -------------------------------------------------------------------------
+    // punkte: Tempo und dichte Herde zusammen. uhrAb: wann die Uhr des
+    // nächsten Gatters zu laufen begann (ms). zug: die Herde, die gerade
+    // durchs Gatter zieht. wolf: der Wolf, solange er da ist; wolfAb: in
+    // welchem Abschnitt er zuletzt kam.
     function neuerLauf(Wt) {
       weltBis(Wt, 1);
       const S = {
@@ -257,20 +325,69 @@
         hund: { x: 50, y: 12, vx: 0, vy: 0, tx: 50, ty: 12 },
         schafe: [], schafeBis: -1,
         schatten: K.SCH_START, gatter: 0, aus: false, verlust: null, ereignis: [],
+        punkte: 0, tempo: 0, dicht: 0, uhrAb: 0, zug: null, wolf: null, wolfAb: -1,
       };
       neueSchafe(S);
       return S;
     }
 
+    // Ein Schaf: art 0 weiss, 1 schwarz, 2 Lamm; gt das letzte Gatter, durch
+    // das es ist (die neuen grasen schon hinter dem ihres Abschnitts); zug,
+    // mit welchem Gatter es zuletzt durchzog. Das schwarze zählt, wie lange es
+    // getrieben wurde (tMs), bis es bockt (tBei); ankBis und ausBis: bis wann
+    // es bimmelt und davonrennt, ex und ey wohin.
     function neueSchafe(S) {
       for (;;) {
         const s = S.schafeBis + 1;
         weltBis(S.W, s);
         const a = S.W.ab[s];
         if (a.y0 > S.schatten + K.VORAUS) return;
-        for (const p of a.neu) S.schafe.push({ id: S.schafe.length + 1, x: p.x, y: p.y, vx: 0, vy: 0, angst: 0, fx: 0, fy: 0, neu: 0 });
+        for (const p of a.neu) {
+          const id = S.schafe.length + 1;
+          S.schafe.push({
+            id, art: p.art || 0, x: p.x, y: p.y, vx: 0, vy: 0, angst: 0, fx: 0, fy: 0, neu: 0, gt: s, zug: 0,
+            tMs: 0, tN: 0, tBei: trotzBei(id, 0), ankBis: 0, ausBis: 0, ex: 0, ey: 0,
+          });
+        }
         S.schafeBis = s;
       }
+    }
+    const trotzBei = (id, n) => K.TROTZ_NACH + Math.round(rauschen(id * 13 + 5, n) * K.TROTZ_STREU);
+
+    // Die Uhr des nächsten Gatters: wie lange sie läuft (ms), was sie zeigt.
+    const uhrDauer = (g) => Math.min(K.TEMPO_DMAX, K.TEMPO_D0 + K.TEMPO_ZUG * (g - 1)) * 1000;
+    function tempoRest(S) {
+      const d = uhrDauer(S.gatter + 1), frist = d * K.TEMPO_FRIST;
+      const t = S.ms - S.uhrAb;
+      if (t <= frist) return K.TEMPO_MAX;
+      const k = 1 - (t - frist) / (d - frist);
+      return k > 0 ? K.TEMPO_MAX * k : 0;
+    }
+    const tempoPunkte = (S) => Math.ceil(tempoRest(S));
+
+    // Wie dicht die Herde ist: Mitte, mittlerer Abstand davon (r) und das
+    // Mass dafür (k, r geteilt durch die Wurzel der Zahl). Die Herde ist,
+    // was gerade durchs Gatter zieht – sonst, was noch davor steht.
+    function dichte(S) {
+      let n = 0, cx = 0, cy = 0;
+      const zg = S.zug ? S.zug.g : 0;
+      for (const a of S.schafe) {
+        if (zg ? a.zug !== zg : a.gt !== S.gatter) continue;
+        n += 1; cx += a.x; cy += a.y;
+      }
+      if (!n) return { n: 0, x: 0, y: 0, r: 0, k: 0 };
+      cx /= n; cy /= n;
+      let q = 0;
+      for (const a of S.schafe) {
+        if (zg ? a.zug !== zg : a.gt !== S.gatter) continue;
+        q += (a.x - cx) * (a.x - cx) + (a.y - cy) * (a.y - cy);
+      }
+      const r = Math.sqrt(q / n);
+      return { n, x: cx, y: cy, r, k: r / Math.sqrt(n) };
+    }
+    function dichtPunkte(k) {
+      const t = (K.DICHT_LOSE - k) / (K.DICHT_LOSE - K.DICHT_GUT);
+      return Math.round(K.DICHT_MAX * (t < 0 ? 0 : t > 1 ? 1 : t));
     }
 
     // Wie weit ein Punkt von der Kante, vom Wasser, von der Wand ist – für
@@ -295,6 +412,91 @@
     }
 
     const tmp = { x: 0, y: 0 };
+    // Im Wasser des Bachs? (Auch an der Furt – dort trägt die Strömung.)
+    function imBach(ab, x, y) {
+      if (!ab.bach) return false;
+      const d = y - bachY(ab.bach, x);
+      return d > -ab.bach.halb && d < ab.bach.halb;
+    }
+
+    // Der Wolf: Kommt die Herde in seinem Abschnitt so weit, lauert er am
+    // Waldrand ein Stück vor ihr; dann jagt er aufs nächste Schaf zu. Der
+    // Hund vertreibt ihn – auch schon, solange er lauert.
+    function wolfSchritt(S, dt) {
+      const H = S.hund;
+      if (!S.wolf) {
+        const s = S.gatter;
+        if (s <= S.wolfAb) return;
+        weltBis(S.W, s);
+        const ab = S.W.ab[s];
+        if (!ab.wolf) return;
+        let n = 0, my = 0;
+        for (const a of S.schafe) if (a.gt === s) { n += 1; my += a.y; }
+        if (!n || my / n < ab.wolf.ya) return;
+        S.wolfAb = s;
+        const y = Math.max(ab.y0 + 10, Math.min(ab.y1 - 12, my / n + 12));
+        S.wolf = { art: "lauert", s, seite: ab.wolf.seite, x: ab.wolf.seite < 0 ? -2.2 : W + 2.2, y, vx: 0, vy: 0, ab: S.ms, ziel: -1 };
+        S.ereignis.push({ art: "wolf", wie: "lauert" });
+        return;
+      }
+      const w = S.wolf;
+      const hx = w.x - H.x, hy = w.y - H.y;
+      if (w.art !== "flieht" && hx * hx + hy * hy < K.WOLF_WEG * K.WOLF_WEG) {
+        w.art = "flieht";
+        S.ereignis.push({ art: "wolf", wie: "flieht" });
+      }
+      if (w.art === "lauert") {
+        if (S.ms - w.ab >= K.WOLF_LAUER) { w.art = "jagt"; S.ereignis.push({ art: "wolf", wie: "jagt" }); }
+        return;
+      }
+      if (w.art === "flieht") {
+        // Zurück in den Wald, so schnell er kann – vom Hund weg.
+        const hd = Math.sqrt(hx * hx + hy * hy) + 1e-9;
+        let ux = w.seite + (hx / hd) * 0.6, uy = (hy / hd) * 0.6;
+        const ul = Math.sqrt(ux * ux + uy * uy) + 1e-9;
+        ux /= ul; uy /= ul;
+        w.vx += (ux * K.WOLF_FLUCHT - w.vx) * 8 * dt;
+        w.vy += (uy * K.WOLF_FLUCHT - w.vy) * 8 * dt;
+        w.x += w.vx * dt; w.y += w.vy * dt;
+        if (w.x < -14 || w.x > W + 14) S.wolf = null;
+        return;
+      }
+      // Er jagt: aufs nächste Schaf zu.
+      let best = -1, bd = Infinity;
+      for (let i = 0; i < S.schafe.length; i += 1) {
+        const a = S.schafe[i];
+        const d = (a.x - w.x) * (a.x - w.x) + (a.y - w.y) * (a.y - w.y);
+        if (d < bd) { bd = d; best = i; }
+      }
+      w.ziel = best;
+      const a = S.schafe[best];
+      const dx = a.x - w.x, dy = a.y - w.y, d = Math.sqrt(dx * dx + dy * dy) + 1e-9;
+      let ax = (dx / d) * K.WOLF_V - w.vx, ay = (dy / d) * K.WOLF_V - w.vy;
+      const am = Math.sqrt(ax * ax + ay * ay), lim = K.WOLF_A * dt;
+      if (am > lim) { ax *= lim / am; ay *= lim / am; }
+      w.vx += ax; w.vy += ay;
+      w.x += w.vx * dt; w.y += w.vy * dt;
+    }
+
+    // Das schwarze Schaf bockt: wohin es davonrennt – weg vom Gatter und zur
+    // Seite, aber nie zur Kante hin und nicht in die Wand.
+    function trotzRichtung(S, a) {
+      weltBis(S.W, S.gatter);
+      const ab = S.W.ab[S.gatter];
+      const gt = ab.gatter;
+      let ux = a.x - gt.mitte, uy = a.y - gt.y;
+      const ul = Math.sqrt(ux * ux + uy * uy) + 1e-9;
+      ux /= ul; uy /= ul;
+      let sg = a.x < 50 ? -1 : 1;
+      if (rauschen(a.id * 7 + 3, a.tN) < 0.35) sg = -sg;
+      const hier = abschnittBei(S.W, a.y);
+      if (hier.kante && hier.kante.seite === sg) sg = -sg;
+      if (a.x < 16) sg = 1; else if (a.x > W - 16) sg = -1;
+      let ex = sg + ux * 0.7, ey = uy * 0.7;
+      const el = Math.sqrt(ex * ex + ey * ey) + 1e-9;
+      a.ex = ex / el; a.ey = ey / el;
+    }
+
     // Ein Schritt. tx, ty: wohin der Hund will (nur an den Zählpunkten des
     // Fingers – sonst bleibt das alte Ziel).
     function schritt(S, tx, ty) {
@@ -314,10 +516,12 @@
         if (am > lim) { ax *= lim / am; ay *= lim / am; }
         H.vx += ax; H.vy += ay;
         H.x += H.vx * dt; H.y += H.vy * dt;
+        const ab = abschnittBei(S.W, H.y);
+        // Im Bach treibt ihn die Strömung ein wenig ab.
+        if (imBach(ab, H.x, H.y)) { H.x += ab.bach.sx * K.STROM_HUND * dt; H.y += ab.bach.sy * K.STROM_HUND * dt; }
         if (H.x < K.R_HUND) { H.x = K.R_HUND; H.vx = 0; }
         if (H.x > W - K.R_HUND) { H.x = W - K.R_HUND; H.vx = 0; }
         // Über den Abgrund springt er nicht.
-        const ab = abschnittBei(S.W, H.y);
         if (ab.kante) {
           const u = kanteU(ab.kante, H.y);
           if (u >= 0 && uVon(ab.kante, H.x) < u + K.R_HUND) {
@@ -328,17 +532,41 @@
       }
 
       neueSchafe(S);
+      wolfSchritt(S, dt);
       const sch = S.schafe, N = sch.length;
       const RN2 = K.R_NACHBAR * K.R_NACHBAR;
+      const wolf = S.wolf && S.wolf.art === "jagt" ? S.wolf : null;
       for (let i = 0; i < N; i += 1) {
         const a = sch[i];
         let fx = 0, fy = 0, angst = 0;
+        // Bockt das schwarze Schaf, hört es weder auf den Hund noch auf die
+        // Herde: Erst steht es und bimmelt, dann rennt es davon.
+        if (a.ankBis > S.ms || a.ausBis > S.ms) {
+          const v = a.ankBis > S.ms ? 0 : K.TROTZ_V;
+          fx = (a.ex * v - a.vx) * 8;
+          fy = (a.ey * v - a.vy) * 8;
+          randKraft(S, a, tmp);
+          a.fx = fx + tmp.x; a.fy = fy + tmp.y;
+          a.neu = Math.max(0, a.angst - K.ANGST_ZERFALL * dt);
+          continue;
+        }
         const hx = a.x - H.x, hy = a.y - H.y;
         const hd = Math.sqrt(hx * hx + hy * hy) + 1e-9;
         if (hd < K.R_FLUCHT) {
           angst = 1 - hd / K.R_FLUCHT;
           fx += (hx / hd) * K.K_FLUCHT * angst;
           fy += (hy / hd) * K.K_FLUCHT * angst;
+        }
+        // Vor dem Wolf fliehen sie auch – erst, wenn er nah ist.
+        if (wolf) {
+          const wx = a.x - wolf.x, wy = a.y - wolf.y;
+          const wd = Math.sqrt(wx * wx + wy * wy) + 1e-9;
+          if (wd < K.R_WOLF) {
+            const k = 1 - wd / K.R_WOLF;
+            fx += (wx / wd) * K.K_WOLF * k;
+            fy += (wy / wd) * K.K_WOLF * k;
+            if (k > angst) angst = k;
+          }
         }
         let n = 0, cx = 0, cy = 0, vx = 0, vy = 0, sx = 0, sy = 0, nAngst = 0;
         for (let j = 0; j < N; j += 1) {
@@ -382,13 +610,18 @@
         a.vx += a.fx * dt; a.vy += a.fy * dt;
         const st = a.angst * 2 > 1 ? 1 : a.angst * 2;
         const reib = K.REIB_RUHE + (K.REIB_ANGST - K.REIB_RUHE) * st;
-        a.vx *= 1 - reib * dt; a.vy *= 1 - reib * dt;
+        const bockt = a.ankBis > S.ms || a.ausBis > S.ms;
+        if (!bockt) { a.vx *= 1 - reib * dt; a.vy *= 1 - reib * dt; }
         const ab = abschnittBei(S.W, a.y);
-        let vmax = K.V_RUHE + (K.V_FLUCHT - K.V_RUHE) * (a.angst * 2.2 > 1 ? 1 : a.angst * 2.2);
+        let vmax = bockt ? K.TROTZ_V : K.V_RUHE + (K.V_FLUCHT - K.V_RUHE) * (a.angst * 2.2 > 1 ? 1 : a.angst * 2.2);
+        if (a.art === 2) vmax *= K.LAMM_V;
+        const nass = imBach(ab, a.x, a.y);
         if (ab.bach && inFurt(ab.bach, a.x) && Math.abs(a.y - bachY(ab.bach, a.x)) < ab.bach.halb + 1) vmax *= 0.85;
         const v = Math.sqrt(a.vx * a.vx + a.vy * a.vy);
         if (v > vmax) { a.vx *= vmax / v; a.vy *= vmax / v; }
         a.x += a.vx * dt; a.y += a.vy * dt;
+        // Im Wasser trägt die Strömung es bachab.
+        if (nass) { a.x += ab.bach.sx * dt; a.y += ab.bach.sy * dt; }
       }
       // Sie drängen sich, aber sie überlappen nicht.
       const D2 = 2 * R * 0.92;
@@ -427,6 +660,48 @@
           zaun(S, a, ab.gatter, ab.g);
         }
       }
+      // Durchs Gatter: Wer als Erstes der Herde durch ist, beginnt den Zug –
+      // ab da wird gemessen, wie dicht sie hindurchzieht. (Ein neues Schaf,
+      // das hinter einem offenen Gatter hinunterschlendert, gehört wieder
+      // zur Herde davor.)
+      for (let i = 0; i < N; i += 1) {
+        const a = sch[i];
+        if (a.y > (a.gt + 1) * L) {
+          if (a.gt === S.gatter && !S.zug) {
+            S.zug = { g: S.gatter + 1, n: 0, summe: 0 };
+            for (const b of sch) if (b.gt === S.gatter) b.zug = S.zug.g;
+          }
+          a.gt += 1;
+        } else if (a.gt > S.gatter && a.y < a.gt * L) a.gt -= 1;
+      }
+      if (S.zug) {
+        const d = dichte(S);
+        S.zug.n += 1;
+        S.zug.summe += d.k;
+      }
+      // Das schwarze Schaf: Wird es getrieben, bockt es nach einer Weile –
+      // nie im Wasser, nie nah an einer Gefahr, und es hört auf, sobald es
+      // einer zu nahe kommt.
+      for (let i = 0; i < N; i += 1) {
+        const a = sch[i];
+        if (a.art !== 1) continue;
+        if (a.ausBis > S.ms) {
+          if (a.ankBis <= S.ms && gefahrVon(S, a) > 0.25) a.ausBis = S.ms;
+          continue;
+        }
+        const hx = a.x - H.x, hy = a.y - H.y;
+        if (a.gt !== S.gatter || hx * hx + hy * hy > K.TROTZ_NAH * K.TROTZ_NAH) continue;
+        if (imBach(abschnittBei(S.W, a.y), a.x, a.y) || gefahrVon(S, a) > 0.1) continue;
+        a.tMs += K.TAKT_MS;
+        if (a.tMs < a.tBei) continue;
+        trotzRichtung(S, a);
+        a.tMs = 0;
+        a.tN += 1;
+        a.tBei = trotzBei(a.id, a.tN);
+        a.ankBis = S.ms + K.TROTZ_ANK;
+        a.ausBis = a.ankBis + K.TROTZ_AUS;
+        S.ereignis.push({ art: "trotz", i });
+      }
       // Verloren?
       let tief = Infinity;
       for (let i = 0; i < N && !S.aus; i += 1) {
@@ -440,6 +715,10 @@
         }
         if (!art && ab.bach && !inFurt(ab.bach, a.x) && Math.abs(a.y - bachY(ab.bach, a.x)) < ab.bach.halb - 1.2) art = "bach";
         if (!art && a.y < S.schatten) art = "schatten";
+        if (!art && wolf) {
+          const dx = a.x - wolf.x, dy = a.y - wolf.y;
+          if (dx * dx + dy * dy < K.WOLF_BISS * K.WOLF_BISS) art = "wolf";
+        }
         if (art) {
           S.aus = true;
           S.verlust = { art, i, x: a.x, y: a.y, vx: a.vx, vy: a.vy };
@@ -447,10 +726,20 @@
         }
       }
       // Ein Gatter ist geschafft, sobald das letzte Schaf durch ist – dann
-      // fällt es hinter der Herde zu.
+      // fällt es hinter der Herde zu. Es zählt, was die Uhr zeigt, und dazu
+      // die dichte Herde.
       while (!S.aus && tief > (S.gatter + 1) * L + R + 0.5) {
-        S.gatter += 1;
-        S.ereignis.push({ art: "gatter", g: S.gatter });
+        const g = S.gatter + 1;
+        const tempo = tempoPunkte(S);
+        const k = S.zug && S.zug.g === g && S.zug.n ? S.zug.summe / S.zug.n : K.DICHT_LOSE;
+        const dicht = dichtPunkte(k);
+        S.gatter = g;
+        S.punkte += tempo + dicht;
+        S.tempo += tempo;
+        S.dicht += dicht;
+        S.uhrAb = S.ms;
+        S.zug = null;
+        S.ereignis.push({ art: "gatter", g, tempo, dicht, k });
       }
       const t = S.ms / 1000;
       const v = Math.min(K.SCH_VMAX, K.SCH_V0 + K.SCH_A * t);
@@ -498,10 +787,17 @@
         if (u >= 0) g = Math.max(g, 1 - (uVon(ab.kante, a.x) - u) / 7);
       }
       if (ab.bach && !inFurt(ab.bach, a.x)) g = Math.max(g, 1 - (Math.abs(a.y - bachY(ab.bach, a.x)) - ab.bach.halb) / 6);
+      // In der Furt: je näher die Strömung es an ihren Rand trägt.
+      else if (imBach(ab, a.x, a.y)) g = Math.max(g, 1 - Math.min(a.x - ab.bach.fa, ab.bach.fb - a.x) / 5);
+      const w = S.wolf;
+      if (w && w.art === "jagt") g = Math.max(g, 1 - (Math.sqrt((a.x - w.x) * (a.x - w.x) + (a.y - w.y) * (a.y - w.y)) - K.WOLF_BISS) / 14);
       return Math.max(0, Math.min(1, g));
     }
 
-    return { K, DT, neueWelt, weltBis, abschnittBei, neuerLauf, schritt, kanteU, uVon, bachY, inFurt, gefahrVon, rauschen };
+    return {
+      K, DT, neueWelt, weltBis, abschnittBei, neuerLauf, schritt, kanteU, uVon, bachY, inFurt, imBach, gefahrVon, rauschen,
+      dichte, dichtPunkte, tempoRest, tempoPunkte, uhrDauer,
+    };
   }
   // --- Kern: Ende ---
 
@@ -521,6 +817,9 @@
       const gy = g * L;
       kern.weltBis(S.W, g);
       const ab = S.W.ab[g - 1];
+      // Der Wolf: sofort hin – solange er lauert, dorthin, wo er aus dem
+      // Wald kommt.
+      if (S.wolf && S.wolf.art !== "flieht") return { x: Math.max(1, Math.min(W - 1, S.wolf.x)), y: S.wolf.y };
       const herde = sch.filter((a) => a.y < gy + 3);
       if (!herde.length) return { x: S.hund.x, y: S.hund.y };
       let gx = 0, gyy = 0;
@@ -539,11 +838,13 @@
           const yc = kern.bachY(b, b.f);
           const uy = unten.reduce((s, a) => s + a.y, 0) / unten.length;
           const ux = unten.reduce((s, a) => s + a.x, 0) / unten.length;
-          if (uy < yc - 16 || Math.abs(ux - b.f) > (b.fb - b.fa) * 0.3) {
-            T = { x: b.f, y: Math.min(yc - 12, uy + 30) };
+          // Die Strömung trägt bachab: Er zielt ein Stück bachauf.
+          const fx = b.f - b.fl * Math.min((b.fb - b.fa) * 0.25, b.strom * 1.4);
+          if (uy < yc - 16 || Math.abs(ux - fx) > (b.fb - b.fa) * 0.3) {
+            T = { x: fx, y: Math.min(yc - 12, uy + 30) };
             sanft = uy > yc - 36 ? 0.6 : 0;
           } else {
-            T = { x: b.f, y: yc + b.halb + 18 };
+            T = { x: fx, y: yc + b.halb + 18 };
             sanft = 1;
           }
         }
@@ -631,7 +932,9 @@
 
   const TOP_COUNT = 5;
   const STURZ_MS = 1500;          // so lange sieht man das verlorene Schaf, bevor die Tafel kommt
-  const VERSATZ_PX = 44;          // so weit über dem Finger steht der Hund (nur bei Berührung)
+  // Der Finger als Touchpad: So viel weiter als der Finger auf dem Bild zieht
+  // das Ziel des Hundes auf der Alp. (Die Maus bleibt, wo sie zeigt.)
+  const TOUCHPAD = 1.5;
   const store = cloudApi
     ? cloudApi.register({ key: "lernapp.huetehund", empty: { runs: 0, scores: [] }, merge: cloudApi.mergeScores(TOP_COUNT) })
     : {
@@ -659,7 +962,15 @@
     ziel: { a: 100, b: 24, c: 0 },
     zu: [],                 // je Gatter: wann es zufiel (Bildzeit)
     klappe: [],             // je Gatter: ob es schon eingeschnappt ist
-    teile: [],              // Gischt, Nebel, Kies, Staub, Funken, Rauch
+    anzeigen: [],           // über dem Gatter: was es gebracht hat (Tempo, dichte Herde)
+    herdeBild: { x: 50, y: 30, r: 8, t: 0, sicht: 0 },  // der Ring um die Herde, weich nachgeführt
+    wolfBild: { w: 0, lauf: 0, tempo: 0 },
+    wolfSeit: -9,           // wann der Wolf zuletzt zu lauern begann (Bildzeit)
+    uhrZuletzt: 10,         // was die Uhr zuletzt zeigte – sie zuckt, wenn sie springt
+    uhrZuck: -9,
+    losZeit: 0,             // wann die Runde losging (Bildzeit) – die Uhr blendet sich ein
+    band: 0,                // wie sichtbar «verbunden» ist (Finger liegt, Maus im Bild): 0 bis 1
+    teile: [],             // Gischt, Nebel, Kies, Staub, Funken, Rauch
     stoss: 0,
     verlust: null,          // das verlorene Schaf und wie es geht
     bild: new Map(),        // je Schaf: Blickrichtung, Schritt, Nicken – nur fürs Bild
@@ -679,8 +990,9 @@
   let zuschauer = null;
   let klAlp = null;
   let klBach = null;
-  // Der Finger (oder die Maus): wo er liegt, in CSS-Pixeln der Leinwand.
-  const zeiger = { da: false, x: 0, y: 0, art: "touch", id: null };
+  // Der Finger (oder die Maus): wo er liegt, in CSS-Pixeln der Leinwand; zx,
+  // zy: wohin er den Hund gezogen hat (Einheiten der Alp, nur bei Berührung).
+  const zeiger = { da: false, x: 0, y: 0, art: "touch", id: null, zx: 0, zy: 0 };
 
   function clearStep() {
     if (stepTimer) { window.clearTimeout(stepTimer); stepTimer = null; }
@@ -739,11 +1051,9 @@
     }
   }
 
-  // In welche Richtung der Bach fliesst: bergab – und über die Kante, wo eine ist.
-  function flussRichtung(ab) {
-    if (ab.kante) return ab.kante.seite;
-    return ab.bach.k > 0 ? -1 : 1;
-  }
+  // In welche Richtung der Bach fliesst: bergab – und über die Kante, wo eine
+  // ist (der Kern kennt sie, abschnittBauen).
+  const flussRichtung = (ab) => ab.bach.fl;
 
   // Wo der Bach über die Kante fällt (oder null).
   const faelle = new Map();
@@ -766,23 +1076,37 @@
   // ---------------------------------------------------------------------------
   // Was auf der Alp geschieht
   // ---------------------------------------------------------------------------
-  // Ein Gatter ist geschafft: Es klingt, es funkelt – und es fällt zu.
-  function gatterGeschafft(nr) {
-    state.punkte = nr;
-    shell.setCount(nr);
+  // Ein Gatter ist geschafft: Es klingt (je schneller, desto heller), es
+  // funkelt, über dem Gatter steht, was es gebracht hat – und es fällt zu.
+  function gatterGeschafft(e) {
+    const S = state.S, nr = e.g;
+    state.punkte = S.punkte;
+    shell.setCount(S.punkte);
     state.zu[nr] = state.zeit;
-    ton("huetehund.gatter", { laut: 0.8, hoehe: 1 + ((nr - 1) % 8) * 0.05 }, 0);
+    ton("huetehund.gatter", { laut: 0.55 + e.tempo * 0.03, hoehe: 0.88 + e.tempo * 0.03 }, 0);
+    if (e.dicht > 0) ton("huetehund.dicht", { laut: 0.35 + e.dicht * 0.1, verzoegerung: 0.16 }, 0);
     kids()?.vibrate?.(12);
-    const gt = kern.abschnittBei(state.S.W, nr * L - 1).gatter;
-    funkenStoss(gt.mitte, gt.y, 16);
+    const gt = kern.abschnittBei(S.W, nr * L - 1).gatter;
+    funkenStoss(gt.mitte, gt.y, 4 + e.tempo + e.dicht * 2);
+    state.anzeigen.push({ x: gt.mitte, y: gt.y + 3, t0: state.zeit, tempo: e.tempo, dicht: e.dicht });
   }
 
   function ereignisse(S) {
     for (const e of S.ereignis) {
       if (e.art === "schreck") glocke(S.schafe[e.i]);
       else if (e.art === "zaun") ton("huetehund.holz", { laut: clamp(e.v / 40, 0.2, 0.6), hoehe: 1.2 }, 140);
-      else if (e.art === "gatter") gatterGeschafft(e.g);
-      else if (e.art === "verlust") sturz(state.phase === "zuschauen");
+      else if (e.art === "gatter") gatterGeschafft(e);
+      else if (e.art === "trotz") {
+        // Das schwarze Schaf bockt: Es schüttelt seine Glocke, tief und laut.
+        const a = S.schafe[e.i];
+        const v = state.bild.get(a.id);
+        if (v) v.trotz = state.zeit;
+        ton("huetehund.glocke", { laut: 0.7, hoehe: 0.62 }, 0);
+      } else if (e.art === "wolf") {
+        if (e.wie === "lauert") { state.wolfSeit = state.zeit; ton("huetehund.wolf", { laut: 0.9 }, 0); kids()?.vibrate?.([10, 30, 10]); }
+        else if (e.wie === "jagt") ton("huetehund.wolf", { laut: 0.6, hoehe: 0.8 }, 0);
+        else if (e.wie === "flieht") ton("huetehund.verjagt", { laut: 0.7 }, 0);
+      } else if (e.art === "verlust") sturz(state.phase === "zuschauen");
     }
   }
 
@@ -811,6 +1135,14 @@
         const w = Math.random() * TAU;
         teil("gischt", v.x, v.y, Math.cos(w) * (4 + Math.random() * 8), Math.sin(w) * (4 + Math.random() * 8), 0.4 + Math.random() * 0.4, 0.25 + Math.random() * 0.2);
       }
+    } else if (v.art === "wolf") {
+      state.stoss = 0.6;
+      ton("huetehund.riss", { laut: 1 }, 0);
+      for (let i = 0; i < (ruhig() ? 4 : 12); i += 1) {
+        const w = Math.random() * TAU;
+        teil("wolle", v.x, v.y, Math.cos(w) * (3 + Math.random() * 6), Math.sin(w) * (3 + Math.random() * 6), 0.7 + Math.random() * 0.5, 0.3 + Math.random() * 0.25);
+      }
+      state.verlust.wolf = S.wolf ? { x: S.wolf.x, y: S.wolf.y, seite: S.wolf.seite } : { x: v.x, y: v.y, seite: v.x < 50 ? -1 : 1 };
     } else {
       ton("huetehund.schatten", { laut: 0.9 }, 0);
     }
@@ -834,7 +1166,9 @@
 
   // Der Finger zählt alle drei Schritte (33 ms): Dort wird er gelesen und
   // aufgezeichnet – genau zur Spielzeit des Takts, so steht in der
-  // Aufzeichnung jeder Punkt, den der Hund je bekam.
+  // Aufzeichnung jeder Punkt, den der Hund je bekam. Die Maus gibt den Ort,
+  // ein Finger das Ziel, das er gezogen hat; der Kern bekommt so oder so nur
+  // einen Punkt.
   function fingerLesen() {
     const S = state.S;
     let { a, b } = state.ziel;
@@ -845,7 +1179,7 @@
       b = Math.round(z.y * 2);
       c = 1;
     } else if (zeiger.da) {
-      const p = weltVon(zeiger.x, zeiger.y - (zeiger.art === "mouse" ? 0 : VERSATZ_PX));
+      const p = zeiger.art === "mouse" ? weltVon(zeiger.x, zeiger.y) : { x: zeiger.zx, y: zeiger.zy };
       a = Math.round(clamp(p.x, 0, W) * 2);
       b = Math.round(p.y * 2);
       c = 1;
@@ -873,6 +1207,8 @@
   function nebenbei(dt) {
     const S = state.S;
     state.stoss = Math.max(0, state.stoss - dt * 2.6);
+    const verbunden = state.ziel.c & 1 && !state.endet && (state.phase === "spiel" || state.phase === "zuschauen") && !state.autopilot ? 1 : 0;
+    state.band += (verbunden - state.band) * Math.min(1, dt * 12);
     // Blickrichtung, Schritt und Nicken der Schafe.
     for (const a of S.schafe) {
       let v = state.bild.get(a.id);
@@ -910,6 +1246,35 @@
       d = (((d + Math.PI) % TAU) + TAU) % TAU - Math.PI;
       h.w += d * Math.min(1, dt * (sp > 4 ? 10 : 4));
       h.lauf += sp * dt * 0.9;
+    }
+    // Der Wolf: Er schaut, wohin er rennt; lauert er, aufs Feld.
+    if (S.wolf) {
+      const w = S.wolf, wb = state.wolfBild;
+      const sp = Math.sqrt(w.vx * w.vx + w.vy * w.vy);
+      wb.tempo = sp;
+      if (w.art === "lauert") wb.w = w.seite < 0 ? 0 : Math.PI;
+      else if (sp > 2) {
+        let d = Math.atan2(w.vy, w.vx) - wb.w;
+        d = (((d + Math.PI) % TAU) + TAU) % TAU - Math.PI;
+        wb.w += d * Math.min(1, dt * 10);
+      }
+      wb.lauf += sp * dt * 0.8;
+    }
+    // Der Ring um die Herde folgt ihr weich – golden, wenn sie dicht ist.
+    {
+      const d = kern.dichte(S), hb = state.herdeBild;
+      const gy = (S.gatter + 1) * L;
+      let sicht = 0;
+      if (d.n >= 2 && state.phase !== "bereit" && !state.endet) sicht = S.zug ? 1 : clamp(1 - (gy - d.y - 22) / 26, 0, 1);
+      const gold = clamp((K.DICHT_LOSE - d.k) / (K.DICHT_LOSE - K.DICHT_GUT), 0, 1);
+      const k = hb.sicht > 0.02 ? Math.min(1, dt * 8) : 1;
+      if (d.n) {
+        hb.x += (d.x - hb.x) * k;
+        hb.y += (d.y - hb.y) * k;
+        hb.r += (d.r * 1.5 + R + 1 - hb.r) * k;
+      }
+      hb.t += (gold - hb.t) * Math.min(1, dt * 6);
+      hb.sicht += (sicht - hb.sicht) * Math.min(1, dt * 5);
     }
     // Die Teilchen.
     for (let i = state.teile.length - 1; i >= 0; i -= 1) {
@@ -957,9 +1322,14 @@
           ton("huetehund.kies", { laut: 0.35 }, 260);
         }
       }
-      // Wer davonstiebt, wirbelt Staub auf.
+      // Wer davonstiebt, wirbelt Staub auf; wer durchs Wasser watet, zieht
+      // eine Spur bachab.
       for (const a of S.schafe) {
         if (a.vx * a.vx + a.vy * a.vy > 220 && Math.random() < dt * 5 * viel) teil("staub", a.x - a.vx * 0.06, a.y - a.vy * 0.06, -a.vx * 0.1, -a.vy * 0.1, 0.6, 0.7);
+        const ab = kern.abschnittBei(S.W, a.y);
+        if (kern.imBach(ab, a.x, a.y) && Math.random() < dt * 14 * viel) {
+          teil("gischt", a.x + ab.bach.fl * (1 + Math.random()), a.y + (Math.random() - 0.5) * 2, ab.bach.sx * 1.6, ab.bach.sy * 1.6 + (Math.random() - 0.5), 0.5 + Math.random() * 0.3, 0.2 + Math.random() * 0.15);
+        }
       }
     }
     // Ein Gatter schnappt ein.
@@ -990,6 +1360,10 @@
       if (a.y < gy) { n += 1; sy += a.y; }
     }
     const mitte = n ? sy / n : S.hund.y + 20;
+    // Hochkant bleibt so unter dem Hund meist ein Streifen für den Daumen
+    // frei. Die Herde höher zu stellen (0,40 statt 0,36) liess das nächste
+    // Gatter seltener sehen und den Streifen nicht öfter frei: Dort, wo der
+    // Hund unten liegt, hält den Blick der Abendschatten fest.
     return Math.max(Math.min(tief - 14, mitte - sicht * 0.36), S.schatten - 10);
   }
 
@@ -1123,13 +1497,14 @@
     return b;
   }
 
-  // Die Wolle: hell, beige – und ab und zu ein schwarzes Schaf.
+  // Die Wolle: Alle Schafe sind weiss – bis auf die schwarzen, die nicht
+  // immer gehorchen. Das Lamm ist noch heller (und kleiner gemalt).
   const WOLLE = [
-    ["#fbf5e8", "#e6dbc5", "#b9aa8f"],
-    ["#f0e4cc", "#d4c4a5", "#a6957a"],
-    ["#6e6058", "#4e433b", "#2e2722"],
+    ["#fdf8ee", "#e9e1d0", "#bdb19b"],
+    ["#3b3431", "#221d1b", "#0c0a09"],
+    ["#fffcf5", "#efe8da", "#c9bea9"],
   ];
-  const artVon = (a) => (a.id % 7 === 3 ? 2 : a.id % 3 === 1 ? 1 : 0);
+  const artVon = (a) => a.art || 0;
   function schafBild(art) {
     const u = view.m;
     return bild(`schaf${art}`, 6.4 * u, 6.4 * u, (q, w) => {
@@ -1159,7 +1534,7 @@
       for (let i = 0; i < 30; i += 1) {
         const t = r() * TAU, d = Math.sqrt(r());
         const x = c + Math.cos(t) * d * 1.8 * u, y = c + Math.sin(t) * d * 1.25 * u;
-        q.strokeStyle = r() < 0.6 ? "rgba(90,70,50,0.22)" : "rgba(255,255,255,0.35)";
+        q.strokeStyle = r() < 0.6 ? (art === 1 ? "rgba(0,0,0,0.35)" : "rgba(90,70,50,0.22)") : art === 1 ? "rgba(255,240,225,0.13)" : "rgba(255,255,255,0.35)";
         q.beginPath(); q.arc(x, y, (0.2 + r() * 0.18) * u, r() * TAU, r() * TAU + 2.4); q.stroke();
       }
     });
@@ -1830,14 +2205,19 @@
     g.fillText(String(nr), bx + 1.6 * m, by + 1.2 * m);
   }
 
-  // Ein Schaf: Beine (wenn es rennt), Wolle, Glocke, der schwarze Kopf.
+  // Ein Schaf: Beine (wenn es rennt), Wolle, Glocke, der schwarze Kopf. Das
+  // Lamm ist kleiner; das schwarze Schaf schüttelt den Kopf, wenn es bockt.
   function zeichneSchaf(a, v, sc = 1, alpha = 1) {
     const m = view.m;
+    const art = artVon(a);
+    if (art === 2) sc *= 0.72;
     const px = X(a.x), py = Y(a.y);
-    const cw = Math.cos(v.w) * sc, sw = Math.sin(v.w) * sc;
+    const bockt = art === 1 && a.ankBis > (state.S?.ms ?? 0);
+    const w = bockt ? v.w + Math.sin(state.zeit * 38) * 0.32 : v.w;
+    const cw = Math.cos(w) * sc, sw = Math.sin(w) * sc;
     g.globalAlpha = alpha;
     g.setTransform(cw, -sw, sw, cw, px, py);
-    const kopf = artVon(a) === 2 ? "#141110" : "#1d1815";
+    const kopf = art === 1 ? "#0e0b0a" : "#1d1815";
     if (v.tempo > 2.5) {
       const b = Math.sin(v.lauf) * 0.5 * m;
       g.fillStyle = kopf;
@@ -1845,7 +2225,7 @@
         g.beginPath(); g.ellipse(lx * m + s * b, ly * m, 0.32 * m, 0.22 * m, 0, 0, TAU); g.fill();
       }
     }
-    const b = schafBild(artVon(a));
+    const b = schafBild(art);
     g.drawImage(b, -b.width / 2, -b.height / 2);
     const kx = (2.25 + v.nick) * m;
     const klingt = state.zeit - v.glocke < 0.35;
@@ -1857,7 +2237,7 @@
     g.beginPath(); g.ellipse(kx - 0.35 * m, 0.68 * m, 0.42 * m, 0.17 * m, 0.6, 0, TAU); g.fill();
     g.setTransform(1, 0, 0, 1, 0, 0);
     const gl = glanzBild();
-    g.globalAlpha = alpha * (artVon(a) === 2 ? 0.45 : 0.7);
+    g.globalAlpha = alpha * (art === 1 ? 0.4 : 0.7);
     g.drawImage(gl, px + 0.6 * m * sc - gl.width / 2, py - 0.5 * m * sc - gl.height / 2);
     g.globalAlpha = 1;
   }
@@ -1933,6 +2313,10 @@
         g.globalAlpha = clamp(k * 1.5, 0, 0.85);
         g.fillStyle = "#f3fbfb";
         g.beginPath(); g.arc(X(t.x), Y(t.y), t.r * m, 0, TAU); g.fill();
+      } else if (t.art === "wolle") {
+        g.globalAlpha = clamp(k * 1.4, 0, 0.9);
+        g.fillStyle = "#f4efe4";
+        g.beginPath(); g.arc(X(t.x), Y(t.y), t.r * (0.6 + 0.6 * (1 - k)) * m, 0, TAU); g.fill();
       } else if (t.art === "nebel" || t.art === "rauch" || t.art === "staub") {
         const a = t.art === "nebel" ? 0.22 : t.art === "rauch" ? 0.2 : 0.22;
         g.globalAlpha = a * Math.sin(k * Math.PI);
@@ -1969,16 +2353,26 @@
     if (v.art === "kante") {
       const k = clamp(t / 0.95, 0, 1);
       const aus = v.ab.kante ? v.ab.kante.seite : -1;
-      const p = { id: a.id, x: v.x + aus * k * k * 10 + v.vx * 0.15 * k, y: v.y + v.vy * 0.15 * k - k * 2 };
+      const p = { id: a.id, art: a.art, x: v.x + aus * k * k * 10 + v.vx * 0.15 * k, y: v.y + v.vy * 0.15 * k - k * 2 };
       zeichneSchaf(p, { ...bildA, w: bildA.w + aus * k * 3, tempo: 6 }, 1 - 0.7 * k, 1 - k * k);
       ring(v.x, v.y);
     } else if (v.art === "bach" && v.ab.bach) {
       const fl = flussRichtung(v.ab);
       const x = v.x + fl * 16 * Math.min(t, 1.6);
-      const p = { id: a.id, x, y: kern.bachY(v.ab.bach, x) + Math.sin(t * 9) * 0.5 };
+      const p = { id: a.id, art: a.art, x, y: kern.bachY(v.ab.bach, x) + Math.sin(t * 9) * 0.5 };
       const sinkt = clamp((t - 0.6) / 0.9, 0, 1);
       zeichneSchaf(p, { ...bildA, w: bildA.w + Math.sin(t * 5) * 0.6, tempo: 0 }, 1 - 0.25 * sinkt, 1 - sinkt);
       ring(p.x, p.y);
+    } else if (v.art === "wolf" && v.wolf) {
+      // Der Wolf schleppt es in den Wald.
+      const k = clamp((t - 0.25) / 1.3, 0, 1), e = k * k;
+      const sg = v.wolf.seite, ziel = sg < 0 ? -10 : W + 10;
+      const wx = v.wolf.x + (ziel - v.wolf.x) * e, wy = v.wolf.y + Math.sin(k * 3) * 1.5;
+      const p = { id: a.id, art: a.art, x: wx - sg * 3.2, y: wy };
+      const weg = clamp((k - 0.6) / 0.4, 0, 1);
+      zeichneSchaf(p, { ...bildA, w: sg < 0 ? Math.PI : 0, tempo: 0 }, 1, 1 - weg);
+      zeichneWolf(wx, wy, sg < 0 ? Math.PI : 0, state.zeit * 14, k > 0 ? 20 : 0, 1 - weg * 0.6);
+      ring(v.x, v.y);
     } else {
       zeichneSchaf(a, bildA, 1, clamp(1 - t / 1.1, 0, 1));
       ring(a.x, a.y);
@@ -2001,6 +2395,263 @@
     g.globalAlpha = 1;
   }
 
+  // Der Wolf, von oben: grau, ein dunkler Sattel, die Halskrause, spitze
+  // Ohren. Beine und Rute kommen beim Zeichnen dazu.
+  function wolfBild() {
+    const u = view.m;
+    return bild("wolf", 8 * u, 8 * u, (q, w) => {
+      const c = w / 2;
+      const ell = (x, y, rx, ry, f, rot = 0) => {
+        q.fillStyle = f;
+        q.beginPath(); q.ellipse(c + x * u, c + y * u, rx * u, ry * u, rot, 0, TAU); q.fill();
+      };
+      ell(-0.2, 0, 2.15, 0.95, "#6f675d");
+      ell(-0.55, 0, 1.5, 0.52, "#47413a");
+      ell(0.9, 0, 0.78, 1.02, "#7d7468");
+      ell(2.0, 0, 0.74, 0.62, "#695f55");
+      ell(2.72, 0, 0.48, 0.27, "#8a8070");
+      ell(3.12, 0, 0.13, 0.13, "#0f0d0c");
+      q.fillStyle = "#3b3631";
+      for (const sg of [-1, 1]) {
+        q.beginPath();
+        q.moveTo(c + 1.95 * u, c + sg * 0.25 * u);
+        q.lineTo(c + 1.35 * u, c + sg * 0.95 * u);
+        q.lineTo(c + 1.6 * u, c + sg * 0.3 * u);
+        q.closePath();
+        q.fill();
+      }
+      ell(-0.4, -0.38, 1.5, 0.24, "rgba(255,232,196,0.14)");
+    });
+  }
+
+  // w: Blickrichtung, lauf: Schritt, tempo: wie schnell (für die Beine).
+  function zeichneWolf(x, y, w, lauf, tempo, alpha = 1) {
+    const m = view.m;
+    const cw = Math.cos(w), sw = Math.sin(w);
+    g.globalAlpha = alpha;
+    // Sein Schatten.
+    const sch = schattenBild();
+    g.drawImage(sch, X(x - 1.8) - sch.width * 0.55, Y(y - 1.1) - sch.height * 0.45, sch.width * 1.1, sch.height * 0.9);
+    g.setTransform(cw, -sw, sw, cw, X(x), Y(y));
+    g.fillStyle = "#3b3631";
+    if (tempo > 3) {
+      const b = Math.sin(lauf) * 0.7 * m;
+      for (const [lx, ly, s] of [[1.2, -0.85, 1], [1.2, 0.85, -1], [-1.5, -0.8, -1], [-1.5, 0.8, 1]]) {
+        g.beginPath(); g.ellipse(lx * m + s * b, ly * m, 0.38 * m, 0.24 * m, 0, 0, TAU); g.fill();
+      }
+    }
+    // Die Rute: buschig, die Spitze dunkel – beim Rennen gestreckt.
+    const wedel = Math.sin(state.zeit * 7) * (tempo > 3 ? 0.25 : 0.5);
+    g.lineCap = "round";
+    g.strokeStyle = "#5f574e";
+    g.lineWidth = 0.75 * m;
+    g.beginPath(); g.moveTo(-2.1 * m, 0); g.quadraticCurveTo(-3 * m, wedel * 0.5 * m, -3.8 * m, wedel * m); g.stroke();
+    g.fillStyle = "#2a2622";
+    g.beginPath(); g.arc(-3.9 * m, wedel * m, 0.36 * m, 0, TAU); g.fill();
+    const b = wolfBild();
+    g.drawImage(b, -b.width / 2, -b.height / 2);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+  }
+
+  // Er lauert: Am Waldrand zittern die Büsche, zwei Augen leuchten – und an
+  // der Mauer glüht es rot, damit man es auch aus dem Augenwinkel sieht.
+  function zeichneWolfLauert(w) {
+    const m = view.m, sg = w.seite;
+    const t = state.zeit - state.wolfSeit;
+    const rand = sg < 0 ? 0 : W;
+    const ein = clamp(t * 3, 0, 1);
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = ein * (0.42 + 0.24 * Math.sin(state.zeit * 9));
+    const sch = scheinBild("#ff6a3d");
+    g.drawImage(sch, X(rand - sg * 1.5) - 9 * m, Y(w.y) - 11 * m, 18 * m, 22 * m);
+    g.globalCompositeOperation = "source-over";
+    g.globalAlpha = 1;
+    // Es raschelt auf der Mauer …
+    for (let i = 0; i < 7; i += 1) {
+      const zit = Math.sin(state.zeit * 31 + i * 1.7) * 0.45;
+      const bx = rand + sg * (0.9 + (i % 3) * 0.9) + zit, by = w.y + (i - 3) * 1.15;
+      g.fillStyle = i % 2 ? "#1d3720" : "#28452a";
+      g.beginPath(); g.arc(X(bx), Y(by), (1.3 + (i % 3) * 0.22) * m, 0, TAU); g.fill();
+    }
+    // Wellen laufen vom Rascheln weg: Dort ist etwas.
+    g.strokeStyle = "#ffb347";
+    g.lineWidth = 0.3 * m;
+    for (let i = 0; i < 2; i += 1) {
+      const p = ((t * 0.9 + i * 0.5) % 1 + 1) % 1;
+      g.globalAlpha = ein * (1 - p) * 0.75;
+      g.beginPath(); g.arc(X(rand), Y(w.y), (2.5 + p * 8) * m, 0, TAU); g.stroke();
+    }
+    g.globalAlpha = 1;
+    // … und ein grauer Kopf schiebt sich vor und zurück.
+    const vor = ein * (0.55 + 0.45 * Math.sin(t * 2.4));
+    const kx = rand + sg * (0.8 - 1.8 * vor);
+    g.fillStyle = "#3a3532";
+    for (const dy of [-1, 1]) {
+      g.beginPath(); g.ellipse(X(kx + sg * 0.7), Y(w.y + dy), 0.7 * m, 0.48 * m, 0, 0, TAU); g.fill();
+    }
+    g.fillStyle = "#57514c";
+    g.beginPath(); g.ellipse(X(kx), Y(w.y), 1.7 * m, 1.35 * m, 0, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(X(kx - sg * 1.5), Y(w.y), 0.9 * m, 0.6 * m, 0, 0, TAU); g.fill();
+    g.fillStyle = "#151211";
+    g.beginPath(); g.arc(X(kx - sg * 2.25), Y(w.y), 0.3 * m, 0, TAU); g.fill();
+    // Die Augen blinzeln ab und zu.
+    const zu = (state.zeit * 1.3) % 1 > 0.92;
+    if (!zu) {
+      for (const dy of [-0.55, 0.55]) {
+        const ex = X(kx - sg * 0.7), ey = Y(w.y + dy);
+        g.globalCompositeOperation = "lighter";
+        g.globalAlpha = 0.7 * ein;
+        const gl = scheinBild("#ffd84a");
+        g.drawImage(gl, ex - 1.6 * m, ey - 1.6 * m, 3.2 * m, 3.2 * m);
+        g.globalCompositeOperation = "source-over";
+        g.globalAlpha = 1;
+        g.fillStyle = "#ffe46a";
+        g.beginPath(); g.ellipse(ex, ey, 0.4 * m, 0.27 * m, 0, 0, TAU); g.fill();
+      }
+    }
+  }
+
+  function zeichneWolfImBild() {
+    const S = state.S, w = S.wolf;
+    if (!w || (state.verlust && state.verlust.art === "wolf")) return;
+    if (w.art === "lauert") { zeichneWolfLauert(w); return; }
+    const wb = state.wolfBild;
+    const ab = w.art === "flieht" ? clamp((Math.abs(w.x - 50) - 50) / 12, 0, 1) : 0;
+    zeichneWolf(w.x, w.y, wb.w, wb.lauf, wb.tempo, 1 - ab);
+  }
+
+  // Die Herde, als Ring um sie: golden, wenn sie dicht beisammen ist – so
+  // sieht man, ob sie die Punkte für die dichte Herde holt. Er zeigt sich,
+  // wenn sie dem Gatter nahe kommt, und solange sie hindurchzieht.
+  function zeichneHerde() {
+    const hb = state.herdeBild;
+    if (!hb || hb.sicht <= 0.02 || state.endet || state.phase === "bereit") return;
+    const m = view.m;
+    const gold = hb.t;
+    const rr = Math.round(232 + (255 - 232) * gold), gg = Math.round(232 + (208 - 232) * gold), bb = Math.round(240 + (96 - 240) * gold);
+    g.globalAlpha = hb.sicht * (0.2 + 0.5 * gold);
+    g.strokeStyle = `rgb(${rr},${gg},${bb})`;
+    g.lineWidth = (0.26 + 0.14 * gold) * m;
+    g.setLineDash(gold > 0.97 ? [] : [1.4 * m, 1.1 * m]);
+    g.lineDashOffset = -state.zeit * 2 * m;
+    g.beginPath(); g.arc(X(hb.x), Y(hb.y), hb.r * m, 0, TAU); g.stroke();
+    g.setLineDash([]);
+    g.lineDashOffset = 0;
+    g.globalAlpha = 1;
+  }
+
+  // Bockt ein schwarzes Schaf, steht ein Ausrufezeichen über ihm: hüpfend,
+  // solange es den Kopf schüttelt, und leiser, solange es davonläuft.
+  function zeichneTrotz() {
+    const S = state.S, m = view.m;
+    if (state.endet) return;
+    for (const a of S.schafe) {
+      if (a.art !== 1) continue;
+      const ank = a.ankBis > S.ms;
+      if (!ank && !(a.ausBis > S.ms)) continue;
+      const k = ank ? 1 - (a.ankBis - S.ms) / K.TROTZ_ANK : 1;
+      const hupf = ank ? Math.abs(Math.sin(k * Math.PI * 2)) * 0.8 : 0;
+      const x = X(a.x), y = Y(a.y + 5 + hupf);
+      const sc = k < 0.18 ? 0.5 + k / 0.18 * 0.5 : ank ? 1 : 0.8;
+      g.globalAlpha = ank ? 0.45 : 0.2;
+      g.drawImage(scheinBild("#ff9a3c"), x - 3.4 * m, y - 3.4 * m, 6.8 * m, 6.8 * m);
+      g.globalAlpha = ank ? 1 : 0.8;
+      g.fillStyle = "rgba(24,16,12,0.85)";
+      g.beginPath(); g.arc(x, y, 1.8 * m * sc, 0, TAU); g.fill();
+      g.strokeStyle = "#ffb347";
+      g.lineWidth = 0.3 * m;
+      g.stroke();
+      g.fillStyle = "#ffc062";
+      g.fillRect(x - 0.24 * m * sc, y - 1.15 * m * sc, 0.48 * m * sc, 1.4 * m * sc);
+      g.beginPath(); g.arc(x, y + 0.82 * m * sc, 0.27 * m * sc, 0, TAU); g.fill();
+      g.globalAlpha = 1;
+    }
+  }
+
+  // Über dem Gatter, was es gebracht hat: die Punkte fürs Tempo, darunter
+  // die für die dichte Herde. Sie steigen auf und verblassen.
+  function zeichneAnzeigen() {
+    const m = view.m;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    for (let i = state.anzeigen.length - 1; i >= 0; i -= 1) {
+      const a = state.anzeigen[i];
+      const t = state.zeit - a.t0;
+      if (t > 1.8) { state.anzeigen.splice(i, 1); continue; }
+      const k = t / 1.8;
+      const y = a.y + 2 + t * 4;
+      const sc = t < 0.15 ? 0.6 + t / 0.15 * 0.4 : 1;
+      g.globalAlpha = 1 - k * k;
+      g.lineJoin = "round";
+      g.font = `900 ${Math.round(3.4 * m * sc)}px system-ui, sans-serif`;
+      g.lineWidth = 0.5 * m;
+      g.strokeStyle = "rgba(30,18,10,0.85)";
+      const text = `+${a.tempo}`;
+      g.strokeText(text, X(a.x), Y(y));
+      g.fillStyle = a.tempo >= 7 ? "#ffe08a" : a.tempo >= 4 ? "#ffd2a0" : "#e8dccb";
+      g.fillText(text, X(a.x), Y(y));
+      if (a.dicht > 0) {
+        g.font = `800 ${Math.round(2 * m * sc)}px system-ui, sans-serif`;
+        const d = `+${a.dicht} dicht`;
+        g.strokeText(d, X(a.x), Y(y - 3.2));
+        g.fillStyle = "#ffd46a";
+        g.fillText(d, X(a.x), Y(y - 3.2));
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  // Die Uhr des nächsten Gatters, oben in der Mitte: Sie zeigt, wie viele
+  // Punkte das Tempo jetzt noch bringt. Der Ring läuft mit, innen ein feiner
+  // zweiter, solange sie noch stillsteht. Vor dem ersten Tipp steht dort der
+  // Hinweis – die Uhr blendet sich erst mit dem Start ein.
+  function zeichneUhr() {
+    const S = state.S;
+    if (!S || state.phase === "bereit") return;
+    const ein = clamp((state.zeit - state.losZeit) / 0.35, 0, 1);
+    if (ein <= 0) return;
+    const dpr = view.dpr;
+    const rest = kern.tempoRest(S);
+    const zahl = Math.ceil(rest);
+    if (zahl < state.uhrZuletzt && !state.endet) state.uhrZuck = state.zeit;
+    state.uhrZuletzt = zahl;
+    const r = 21, cx = view.cssW / 2, cy = (view.frei || 0) + 10 + r;
+    const zuck = clamp(1 - (state.zeit - state.uhrZuck) / 0.28, 0, 1);
+    const sc = 1 + 0.14 * zuck;
+    g.save();
+    g.setTransform(dpr * sc, 0, 0, dpr * sc, cx * dpr, cy * dpr);
+    g.globalAlpha = (state.endet ? 0.5 : 1) * ein;
+    g.fillStyle = "rgba(18,13,28,0.62)";
+    g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+    g.strokeStyle = "rgba(255,255,255,0.14)";
+    g.lineWidth = 4;
+    g.beginPath(); g.arc(0, 0, r - 3.5, 0, TAU); g.stroke();
+    const farbe = zahl >= 7 ? "#ffd27a" : zahl >= 4 ? "#ffa04a" : zahl >= 1 ? "#ff5f3d" : "#8a8494";
+    g.strokeStyle = farbe;
+    g.lineCap = "round";
+    if (rest > 0.01) {
+      g.beginPath(); g.arc(0, 0, r - 3.5, -Math.PI / 2, -Math.PI / 2 + TAU * (rest / K.TEMPO_MAX)); g.stroke();
+    }
+    // Die Frist: solange die Uhr noch stillsteht, ein feiner Ring innen.
+    const d = kern.uhrDauer(S.gatter + 1), frist = d * K.TEMPO_FRIST, t = S.ms - S.uhrAb;
+    if (t < frist) {
+      g.strokeStyle = "rgba(255,244,220,0.55)";
+      g.lineWidth = 1.5;
+      g.beginPath(); g.arc(0, 0, r - 8, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - t / frist)); g.stroke();
+    }
+    g.fillStyle = farbe;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.font = "900 19px system-ui, sans-serif";
+    g.fillText(String(zahl), 0, 1);
+    g.font = "800 9px system-ui, sans-serif";
+    g.fillStyle = "rgba(255,244,220,0.8)";
+    g.fillText("TEMPO", 0, r + 9);
+    g.restore();
+    g.globalAlpha = 1;
+  }
+
   function zeichnen() {
     if (!g || !state.S || !view.feldPx) return;
     const S = state.S, m = view.m;
@@ -2019,23 +2670,40 @@
     const von = Math.max(-1, Math.floor(state.kam / L));
     const bis = Math.floor((state.kam + ph / m) / L);
     for (let s = von; s <= bis; s += 1) g.drawImage(kachel(s), dx, basis - (s + 1) * view.TH);
-    // Das Glitzern auf dem Wasser zieht mit dem Bach.
+    // Die Strömung: Striche ziehen mit dem Bach, so schnell wie er (und je
+    // stärker er ist, desto länger). Über der Furt wandern Pfeilspitzen
+    // bachab – dorthin treibt es, wer hinüberwatet.
     g.lineCap = "round";
+    g.lineJoin = "round";
     for (let s = Math.max(0, von); s <= bis; s += 1) {
       const ab = kern.abschnittBei(S.W, s * L + 1);
       if (!ab.bach) continue;
-      const b = ab.bach, fl = flussRichtung(ab);
+      const b = ab.bach, fl = b.fl, sp = b.strom;
       const xL = -view.feldX0 / m - RAND, span = pw / m;
       g.strokeStyle = "rgba(240,252,255,0.6)";
       g.lineWidth = 0.16 * m;
       g.beginPath();
-      for (let i = 0; i < 22; i += 1) {
-        const x = xL + ((((i * 0.618) % 1) * span + state.zeit * fl * (5 + (i % 4) * 1.5)) % span + span) % span;
-        const y = kern.bachY(b, x) + (((i * 0.37) % 1) - 0.5) * b.halb * 1.4;
-        const l = 0.5 + (i % 3) * 0.35;
+      for (let i = 0; i < 26; i += 1) {
+        const x = xL + ((((i * 0.618) % 1) * span + state.zeit * fl * sp * (1.3 + (i % 4) * 0.3)) % span + span) % span;
+        const y = kern.bachY(b, x) + (((i * 0.37) % 1) - 0.5) * b.halb * 1.5;
+        const l = 0.6 + (i % 3) * 0.4 + sp * 0.18;
         g.moveTo(X(x), Y(y)); g.lineTo(X(x + fl * l), Y(y + b.k * fl * l));
       }
       g.stroke();
+      const fw = b.fb - b.fa, n = Math.max(3, Math.round(fw / 8));
+      g.strokeStyle = "rgba(236,250,255,0.75)";
+      g.lineWidth = 0.22 * m;
+      for (const [reihe, versatz] of [[-0.45, 0.5], [0, 0], [0.45, 0.25]]) {
+        for (let i = 0; i < n; i += 1) {
+          const u = (((i + versatz) / n + state.zeit * sp * 0.9 / fw) % 1 + 1) % 1;
+          const x = b.fa + u * fw, y = kern.bachY(b, x) + reihe * b.halb;
+          g.globalAlpha = Math.sin(u * Math.PI) * 0.6;
+          g.beginPath();
+          g.moveTo(X(x - fl * 0.9), Y(y + 0.75)); g.lineTo(X(x), Y(y)); g.lineTo(X(x - fl * 0.9), Y(y - 0.75));
+          g.stroke();
+        }
+      }
+      g.globalAlpha = 1;
     }
     // Die Zäune mit ihren Gattern.
     g.font = `800 ${Math.round(1.5 * m)}px system-ui, sans-serif`;
@@ -2055,11 +2723,13 @@
     g.drawImage(sch, X(H.x - 1.5) - sch.width * 0.4, Y(H.y - 0.9) - sch.height * 0.35, sch.width * 0.8, sch.height * 0.7);
     g.globalAlpha = 1;
     zeichneGeister();
+    zeichneHerde();
     for (const i of reihe) {
       const a = S.schafe[i];
       if (a.y < state.kam - 6 || a.y > state.kam + ph / m + 6) continue;
       zeichneSchaf(a, state.bild.get(a.id) || { w: Math.PI / 2, lauf: 0, nick: 0, tempo: 0, glocke: -9 });
     }
+    zeichneWolfImBild();
     zeichneVerlust();
     // Der Fluchtkreis des Hundes: so nah, und die Schafe weichen.
     const neu = state.neuling && S.gatter === 0;
@@ -2073,13 +2743,27 @@
       g.setLineDash([]);
       g.globalAlpha = 1;
     }
-    // Wohin der Hund will: ein Punkt über dem Finger.
-    if (state.ziel.c & 1 && !state.endet && state.phase !== "bereit") {
+    // Verbunden: Solange ein Finger liegt (oder die Maus im Bild ist),
+    // leuchtet, wohin der Hund will, und ein feiner Ring liegt um ihn – wie
+    // der Zeiger auf einem Touchpad. Hebt der Finger ab, verblasst beides.
+    const band = state.band;
+    if (band > 0.02) {
       const zx = state.ziel.a / 2, zy = state.ziel.b / 2;
-      g.globalAlpha = 0.45;
+      g.globalCompositeOperation = "lighter";
+      g.globalAlpha = 0.55 * band;
+      g.drawImage(scheinBild("#ffcf8a"), X(zx) - 2.6 * m, Y(zy) - 2.6 * m, 5.2 * m, 5.2 * m);
+      g.globalCompositeOperation = "source-over";
+      g.globalAlpha = 0.9 * band;
+      g.fillStyle = "#fff4dc";
+      g.beginPath(); g.arc(X(zx), Y(zy), 0.42 * m, 0, TAU); g.fill();
+      g.globalAlpha = 0.5 * band;
       g.strokeStyle = "#fff4dc";
-      g.lineWidth = 0.28 * m;
-      g.beginPath(); g.arc(X(zx), Y(zy), 1.2 * m, 0, TAU); g.stroke();
+      g.lineWidth = 0.24 * m;
+      g.beginPath(); g.arc(X(zx), Y(zy), 1.3 * m, 0, TAU); g.stroke();
+      g.globalAlpha = 0.75 * band;
+      g.strokeStyle = "#ffe0ad";
+      g.lineWidth = 0.26 * m;
+      g.beginPath(); g.arc(X(H.x), Y(H.y), (3.1 + 0.25 * Math.sin(state.zeit * 5)) * m, 0, TAU); g.stroke();
       g.globalAlpha = 1;
     }
     zeichneHund(H.x, H.y, state.hund.w, state.hund.lauf, state.hund.tempo);
@@ -2092,6 +2776,8 @@
       if (yS < ph) { g.fillStyle = NACHT; g.fillRect(0, yS, pw, ph - yS); }
     }
     zeichneGefahr();
+    zeichneTrotz();
+    zeichneAnzeigen();
     // Für Neue: Pfeile ins erste Gatter.
     if (neu && !state.endet && state.phase !== "zuschauen") {
       const gt = kern.abschnittBei(S.W, L - 1).gatter;
@@ -2108,6 +2794,7 @@
       }
       g.globalAlpha = 1;
     }
+    zeichneUhr();
   }
 
   // ---------------------------------------------------------------------------
@@ -2159,7 +2846,8 @@
     const a = S.schafe[best];
     const ab = kern.abschnittBei(S.W, a.y);
     let art = "schatten";
-    if (ab.kante && kern.kanteU(ab.kante, a.y) >= 0) art = "kante";
+    if (S.wolf && S.wolf.art === "jagt" && Math.hypot(a.x - S.wolf.x, a.y - S.wolf.y) < 16) art = "wolf";
+    else if (ab.kante && kern.kanteU(ab.kante, a.y) >= 0) art = "kante";
     else if (ab.bach && Math.abs(a.y - kern.bachY(ab.bach, a.x)) < ab.bach.halb + 6) art = "bach";
     S.aus = true;
     S.verlust = { art, i: best, x: a.x, y: a.y, vx: a.vx, vy: a.vy };
@@ -2176,6 +2864,7 @@
     if (state.phase !== "bereit") return;
     state.phase = "spiel";
     state.rest = 0;
+    state.losZeit = state.zeit;
     shell.setPhase("play");
     fingerLesen();
     gegner?.los();
@@ -2202,6 +2891,14 @@
     state.rest = 0;
     state.zu = [];
     state.klappe = [];
+    state.anzeigen = [];
+    state.herdeBild = { x: 50, y: 30, r: 8, t: 0, sicht: 0 };
+    state.wolfBild = { w: 0, lauf: 0, tempo: 0 };
+    state.wolfSeit = -9;
+    state.uhrZuletzt = K.TEMPO_MAX;
+    state.uhrZuck = -9;
+    state.losZeit = 0;
+    state.band = 0;
     state.teile = [];
     state.stoss = 0;
     state.verlust = null;
@@ -2218,7 +2915,11 @@
     gegner?.runde();
 
     shell.clear();
-    const prompt = shell.el("p", "cm-prompt hh-prompt", "Der Hund folgt deinem Finger – treib die Herde durchs Gatter.");
+    // Am Handy wischt man irgendwo (wie auf einem Touchpad), am Rechner zeigt die Maus.
+    const beruehrung = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
+    const prompt = shell.el("p", "cm-prompt hh-prompt", beruehrung
+      ? "Wisch irgendwo – der Hund folgt deiner Bewegung. Schnell und dicht durchs Gatter!"
+      : "Der Hund läuft zur Maus – treib die Herde schnell und dicht durchs Gatter.");
     shell.play.append(prompt, buildPlatz());
     view.cssW = 0;
     view.cssH = 0;
@@ -2250,6 +2951,7 @@
     kante: "Ein Schaf ist über die Kante gestürzt",
     bach: "Der Bach hat ein Schaf mitgerissen",
     schatten: "Der Abendschatten hat ein Schaf eingeholt",
+    wolf: "Der Wolf hat ein Schaf gerissen",
     zeit: "",
   };
   function finish() {
@@ -2268,11 +2970,13 @@
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
     }));
-    const sekunden = `${Math.round((state.dauer || state.S.ms) / 1000)} Sekunden`;
+    // Darunter, wie die Punkte zustande kamen: Gatter, Tempo, dichte Herde.
+    const S = state.S;
+    const sekunden = `${Math.round((state.dauer || S.ms) / 1000)} Sekunden`;
     shell.showResult({
-      label: "Deine Gatter",
+      label: "Deine Punkte",
       points: punkte,
-      detail: [GRUND_TEXT[state.grund] || "", sekunden].filter(Boolean).join(" · "),
+      detail: [GRUND_TEXT[state.grund] || "", `${S.gatter} Gatter`, `Tempo ${S.tempo}`, `dichte Herde ${S.dicht}`, sekunden].filter(Boolean).join(" · "),
       geist,
     });
     zaehleHoch(punkte);
@@ -2292,17 +2996,21 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "sheepDog", fassung: "t1", zufall, einheit: "Gatter", nochmal: zuschauenStarten,
+    host, spiel: "sheepDog", fassung: "t2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "sheepDog", host, art: "tempo", fassung: "t1", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "sheepDog", host, art: "tempo", fassung: "t2", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();
   zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
 
-  // Der Finger: Wo er liegt, rennt der Hund hin – ein Stück darüber, damit
-  // der Finger ihn nicht verdeckt. Die Maus führt ihn, solange sie im Bild ist.
+  // Die Maus: Wo sie im Bild ist, rennt der Hund hin. Der Finger (und der
+  // Stift) wie auf einem Touchpad: Er kann irgendwo liegen – meist unten im
+  // Bild –, und das Ziel des Hundes zieht mit seiner Bewegung mit, TOUCHPAD-
+  // mal so weit. Absetzen und neu Ansetzen verschiebt nichts. Hinaus aus der
+  // Alp und aus dem Bild zieht er es nicht (war es schon draussen, springt es
+  // nicht herein – es kommt nur nicht weiter hinaus).
   function zeigerSetzen(event) {
     if (!canvas) return;
     const r = canvas.getBoundingClientRect();
@@ -2310,10 +3018,28 @@
     zeiger.y = event.clientY - r.top;
     zeiger.art = event.pointerType || "touch";
   }
+  const grenze = (v, d, lo, hi) => {
+    const n = v + d;
+    if (n > hi) return Math.max(hi, Math.min(v, n));
+    if (n < lo) return Math.min(lo, Math.max(v, n));
+    return n;
+  };
+  function fingerZieht(event) {
+    if (!canvas || !view.s) return;
+    const r = canvas.getBoundingClientRect();
+    const x = event.clientX - r.left, y = event.clientY - r.top;
+    const k = TOUCHPAD / view.s;
+    const unten = state.kam + 2, oben = state.kam + (view.sicht || 170) - 2;
+    zeiger.zx = grenze(zeiger.zx, (x - zeiger.x) * k, 0, W);
+    zeiger.zy = grenze(zeiger.zy, -(y - zeiger.y) * k, unten, oben);
+    zeiger.x = x;
+    zeiger.y = y;
+  }
   host.addEventListener("pointerdown", (event) => {
     if (event.target.closest("button, a, input")) return;
     if (state.phase === "zuschauen" || state.phase === "ende") return;
     zeigerSetzen(event);
+    if (zeiger.art !== "mouse") { zeiger.zx = state.ziel.a / 2; zeiger.zy = state.ziel.b / 2; }
     zeiger.da = true;
     zeiger.id = event.pointerId;
     if (state.phase === "bereit" && !shell.live) losGehts();
@@ -2325,8 +3051,8 @@
       zeiger.da = true;
       return;
     }
-    if (event.pointerId !== zeiger.id) return;
-    zeigerSetzen(event);
+    if (event.pointerId !== zeiger.id || !zeiger.da) return;
+    fingerZieht(event);
   });
   const fingerWeg = (event) => {
     if (event.pointerType !== "mouse" && event.pointerId === zeiger.id) zeiger.da = false;
@@ -2349,15 +3075,16 @@
       a.s,
       `G${z(a.gatter.a)}-${z(a.gatter.b)}`,
       a.kante ? `K${a.kante.seite < 0 ? "L" : "R"}${z(a.kante.tief)}` : "",
-      a.bach ? `B${z(a.bach.ym)}/${z(a.bach.k * 100)}/${z(a.bach.fa)}-${z(a.bach.fb)}` : "",
+      a.bach ? `B${z(a.bach.ym)}/${z(a.bach.k * 100)}/${z(a.bach.fa)}-${z(a.bach.fb)}~${z(a.bach.strom * a.bach.fl)}` : "",
+      a.wolf ? `W${a.wolf.seite < 0 ? "L" : "R"}${z(a.wolf.ya)}` : "",
       a.steine.map((st) => `s${z(st.x)}/${z(st.y)}`).join(","),
-      a.neu.map((p) => `n${z(p.x)}/${z(p.y)}`).join(","),
+      a.neu.map((p) => `n${z(p.x)}/${z(p.y)}${["", "s", "l"][p.art]}`).join(","),
     ].filter((t) => t !== "").join(" ")).join("\n");
   }
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappHuetehund = {
-    K, kern, state, view, takt, zeichnen, losGehts, kursText, pilot, weltVon,
+    K, kern, state, view, takt, zeichnen, losGehts, kursText, pilot, weltVon, TOUCHPAD,
     // Wo ein Punkt der Alp gerade im Bild steht (CSS-Pixel der Leinwand).
     bildVon: (x, y) => ({
       x: (view.feldX0 + (x + RAND) * view.m) / view.dpr,

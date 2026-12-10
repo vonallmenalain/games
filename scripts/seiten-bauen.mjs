@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-10-11";
+export const FASSUNG = "2026-12-10-12";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -464,7 +464,7 @@ export const SPIELE = [
   {
     seite: "huetehund", spiel: "sheepDog", page: "huetehund", js: "huetehund.js",
     titel: "Hütehund", buehne: { id: "hh-stage", klasse: "cm-stage hh-stage" },
-    text: "Hütehund: Der Finger führt den Hund, die Schafe weichen ihm aus – eine Alp im Abendlicht. Treib die Herde den Hang hinauf durch Gatter um Gatter, vorbei an der Felskante und über die Furt im Bach, bevor der Abendschatten sie einholt.",
+    text: "Hütehund: Der Finger führt den Hund, die Schafe weichen ihm aus – eine Alp im Abendlicht. Treib die Herde schnell und dicht durch Gatter um Gatter, hol das schwarze Schaf zurück, wate gegen die Strömung durch die Furt und vertreib den Wolf, bevor der Abendschatten sie einholt.",
     baut: "die Alp im Abendlicht mit Herde, Hund, Gattern, Felskante und Bach",
   },
 ];
