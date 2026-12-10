@@ -16250,6 +16250,310 @@ try {
     await kontext.close();
   }
 
+  // --- 4g62. Drehwelt: drehen, fallen – Stacheln und der Sand ---------------------
+  // Tippen dreht die ganze Kammer um eine Vierteldrehung, die Murmel fällt
+  // immer nach unten, bis eine Wand sie hält. Durch den leuchtenden Ausgang
+  // geht es in die nächste Kammer. Ein Stachel beendet die Runde, und der
+  // Sand auch, wenn die Kammer voll ist; jede geschaffte Kammer gibt etwas
+  // Zeit zurück. Jede Kammer ist schaffbar, und aus jeder Lage, in die man
+  // geraten kann, führt ein Weg hinaus: Ein falscher Zug kostet Zeit, nur ein
+  // Stachel die Runde. Die Kammern führen ihr Vokabular einzeln ein: erst
+  // ein, zwei Züge ohne Stacheln, dann Stachelblöcke, dann Stacheln im
+  // Rahmen, und die Züge werden mehr. Der eingebaute Pilot (mit Bedenkzeit)
+  // kommt in festen Läufen weit, derselbe Lauf gibt dasselbe, und wer nichts
+  // tut, hat gut fünfzehn Sekunden.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/drehwelt`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappDrehwelt?.view?.cssW > 0 && window.LernappDrehwelt.state.S, null, { timeout: 8000 });
+    const befund = await seite.evaluate(() => {
+      const D = window.LernappDrehwelt;
+      const { K, kern } = D;
+      const st = D.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      const rund = (v, n = 10) => Math.round(v * n) / n;
+      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät.
+      const pilot = (saat, maxT, denken) => {
+        D.halte(saat);
+        neu();
+        D.autopilot(true, denken);
+        D.losGehts();
+        for (let n = 0; n < 2e5 && !st.endet && st.S.uhr < maxT; n += 1) D.takt(1 / 60);
+        return { t: rund(st.S.uhr), punkte: st.punkte, aus: st.S.aus, grund: st.grund, x: rund(st.S.b.x, 1000), y: rund(st.S.b.y, 1000), q: st.S.q };
+      };
+      const schnell = [1, 2, 3, 4].map((i) => pilot(i * 7919, 45, 0.45));
+      const nochmal = pilot(7919, 45, 0.45);
+      const bedaechtig = [1, 2, 3, 4].map((i) => pilot(i * 7919, 200, 1.4));
+      D.autopilot(false);
+      // Wer nichts tut.
+      D.halte(7919);
+      neu();
+      D.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) D.takt(1 / 60);
+      const nichts = { t: rund(st.S.uhr), punkte: st.punkte, grund: st.grund };
+
+      // Die Kammern: was ab wo vorkommt, und dass jede schaffbar ist.
+      const bau = [];
+      for (let lauf = 1; lauf <= 4; lauf += 1) {
+        const S = kern.neuerLauf(lauf * 104729);
+        for (let nr = 1; nr <= 26; nr += 1) {
+          const k = kern.kammer(S, nr);
+          const s = kern.suche(k, k.start.x, k.start.y, 0);
+          const bloecke = [...k.z].filter((a) => a === 2).length;
+          const rand = k.rand.reduce((n, r) => n + [...r].filter(Boolean).length, 0);
+          bau.push({
+            lauf, nr, N: k.N, m: k.m, kuerzest: s.rest[s.s0], bloecke, rand, fallen: k.fallen, lagen: k.lagen,
+            frei: s.liste.every((x) => s.rest[x] > 0),
+            notbehelf: k.lagen === 0,
+          });
+        }
+      }
+      // Die Zeit, die eine Kammer zurückgibt: erst viel, dann weniger, nie nichts.
+      const bonus = [1, 2, 5, 10, 20, 40, 80].map((nr) => rund(kern.bonus(nr), 100));
+
+      // Am Kern, in einer leeren Kammer (der Ausgang rechts oben): Ein Tipp
+      // dreht, zwei weitere währenddessen warten – mehr nicht. Die Murmel fällt,
+      // bis eine Wand sie hält, und klackt dort.
+      const S = kern.neuerLauf(31337);
+      const N = 5;
+      const leer = { nr: 1, N, z: new Uint8Array(N * N), rand: [0, 1, 2, 3].map(() => new Uint8Array(N)), ein: 0, aus: { seite: 3, j: 0 }, start: { x: 0, y: 4, d: 4 }, m: 1, fallen: 0, lagen: 1 };
+      S.kammern[1] = leer;
+      S.k = leer;
+      S.b = { x: 0.5, y: 4.5 };
+      const vorher = { phase: S.phase, q: S.q };
+      [1, 1, 1].forEach((w) => kern.tippen(S, w));
+      const schlange = S.wunsch.length;
+      const arten = [];
+      let fertig = null;
+      for (let i = 0; i < 240 * 2; i += 1) {
+        kern.schritt(S);
+        for (const e of S.ereignis) arten.push(e.art);
+        if (fertig === null && S.q === 2 && S.phase === "ruhe") fertig = rund(S.uhr, 100);
+      }
+      const gedreht = { q: S.q, winkel: S.winkel, schlange, phase: S.phase, x: S.b.x, y: S.b.y, dreh: arten.filter((a) => a === "dreh").length, klack: arten.filter((a) => a === "klack").length, fertig };
+      // Das Kernmodell: Wo die Murmel liegt, sagt rutsch voraus.
+      const T = kern.neuerLauf(4242);
+      const kT = kern.kammer(T, 1);
+      for (let i = 0; i < 240; i += 1) kern.schritt(T);
+      const vor = { x: Math.floor(T.b.x), y: Math.floor(T.b.y), g: T.g };
+      const w = kern.naechsterZug(kT, vor.x, vor.y, vor.g);
+      const r = kern.rutsch(kT, vor.x, vor.y, kern.mod4(vor.g + w));
+      kern.tippen(T, w);
+      const punkteVor = T.punkte;
+      for (let i = 0; i < 240 * 3 && T.punkte === punkteVor && T.phase !== "ruhe" || i < 10; i += 1) kern.schritt(T);
+      const vorhersage = { art: r.art, x: r.x, y: r.y, punkte: T.punkte, lx: rund(T.b.x, 100), ly: rund(T.b.y, 100) };
+      // Während des Falls in die nächste Kammer rieselt kein Sand.
+      const U = kern.neuerLauf(4242);
+      for (let i = 0; i < 240; i += 1) kern.schritt(U);
+      kern.tippen(U, kern.naechsterZug(kern.kammer(U, 1), Math.floor(U.b.x), Math.floor(U.b.y), U.g));
+      let restRaus = null, restRein = null, phasen = new Set();
+      for (let i = 0; i < 240 * 4; i += 1) {
+        kern.schritt(U);
+        phasen.add(U.phase);
+        if (U.phase === "raus" && restRaus === null) restRaus = U.rest;
+        if (U.phase === "rein") restRein = U.rest;
+        if (U.punkte === 1 && U.phase === "ruhe") break;
+      }
+      const pause = { restRaus: rund(restRaus ?? -1, 1000), restRein: rund(restRein ?? -1, 1000), phasen: [...phasen].join(","), punkte: U.punkte, nr: U.nr };
+      // Ein Zug in einen Stachel beendet die Runde.
+      let stachel = null;
+      for (let saat = 1; saat < 400 && !stachel; saat += 1) {
+        const V = kern.neuerLauf(saat * 977);
+        for (let nr = 4; nr <= 12 && !stachel; nr += 1) {
+          const k = kern.kammer(V, nr);
+          const s = kern.suche(k, k.start.x, k.start.y, 0);
+          const lage = s.liste.find((x) => s.folge[x * 2] === -2 || s.folge[x * 2 + 1] === -2);
+          if (lage === undefined) continue;
+          const g = lage % 4, zelle = (lage - g) / 4;
+          const x = zelle % k.N, y = (zelle - x) / k.N;
+          const wZu = s.folge[lage * 2] === -2 ? 1 : -1;
+          // Die Murmel dorthin setzen und den tödlichen Zug tippen.
+          V.nr = nr; V.k = k; V.b = { x: x + 0.5, y: y + 0.5 }; V.q = g; V.g = g; V.winkel = g * 90; V.phase = "ruhe"; V.t = 0; V.wunsch = [];
+          kern.tippen(V, wZu);
+          for (let i = 0; i < 240 * 3 && !V.aus; i += 1) kern.schritt(V);
+          stachel = { aus: V.aus, grund: V.grund, nr };
+        }
+      }
+      return { schnell, nochmal, bedaechtig, nichts, bau, bonus, vorher, gedreht, vorhersage, pause, stachel };
+    });
+    const [a] = befund.schnell;
+    pruefe(befund.schnell.every((p) => p.punkte >= 9) && JSON.stringify(befund.nochmal) === JSON.stringify(a),
+      `Drehwelt: Der Pilot kommt in 45 Sekunden nicht weit, oder derselbe Lauf gibt nicht dasselbe: ${JSON.stringify({ schnell: befund.schnell, nochmal: befund.nochmal })}`);
+    pruefe(befund.bedaechtig.every((p) => p.aus && p.punkte >= 3 && p.t >= 25) && befund.bedaechtig.some((p) => p.grund === "sand"),
+      `Drehwelt: Wer bedächtig spielt, scheitert zu früh – oder nie am Sand: ${JSON.stringify(befund.bedaechtig)}`);
+    pruefe(befund.nichts.grund === "sand" && befund.nichts.punkte === 0 && befund.nichts.t >= 14.5 && befund.nichts.t <= 16,
+      `Drehwelt: Wer nichts tut, hat nicht gut fünfzehn Sekunden, bis der Sand die Murmel verschüttet: ${JSON.stringify(befund.nichts)}`);
+    const bei = (von, bis) => befund.bau.filter((k) => k.nr >= von && k.nr <= bis);
+    const schnitt = (liste, f) => liste.reduce((s, k) => s + f(k), 0) / Math.max(1, liste.length);
+    pruefe(befund.bau.every((k) => !k.notbehelf && k.frei && k.kuerzest === k.m && k.m >= 1),
+      `Drehwelt: Eine Kammer ist nicht schaffbar, aus einer Lage führt kein Weg hinaus, oder der Notbehelf musste her: ${JSON.stringify(befund.bau.filter((k) => k.notbehelf || !k.frei || k.kuerzest !== k.m))}`);
+    pruefe(bei(1, 1).every((k) => k.m === 1) && bei(1, 3).every((k) => k.bloecke === 0 && k.rand === 0 && k.m <= 2) && bei(2, 3).every((k) => k.m === 2)
+      && bei(1, 7).every((k) => k.rand === 0) && bei(4, 26).every((k) => k.fallen >= 1) && bei(11, 26).some((k) => k.rand > 0) && bei(4, 10).some((k) => k.bloecke > 0)
+      && schnitt(bei(19, 26), (k) => k.m) >= 5 && schnitt(bei(4, 8), (k) => k.m) <= 3.6 && bei(1, 26).every((k) => k.N >= 5 && k.N <= 8),
+      `Drehwelt: Die Kammern führen ihr Vokabular nicht der Reihe nach ein (erst ohne Stacheln, dann Blöcke, dann der Rahmen, immer mehr Züge): ${JSON.stringify(befund.bau.map((k) => `${k.nr}:${k.N}/m${k.m}/b${k.bloecke}/r${k.rand}/f${k.fallen}`))}`);
+    pruefe(befund.bonus[0] === 6 && befund.bonus.every((b, i) => i === 0 || b < befund.bonus[i - 1]) && befund.bonus[befund.bonus.length - 1] >= 3,
+      `Drehwelt: Die Zeit, die eine Kammer zurückgibt, nimmt nicht ab – oder fällt auf nichts: ${JSON.stringify(befund.bonus)}`);
+    const gd = befund.gedreht;
+    pruefe(befund.vorher.phase === "ruhe" && gd.schlange === 2 && gd.q === 2 && gd.winkel === 180 && gd.dreh === 2 && gd.klack === 1 && gd.x === 0.5 && gd.y === 0.5 && gd.phase === "ruhe" && gd.fertig !== null && gd.fertig <= 0.9,
+      `Drehwelt: Ein Tipp dreht nicht um eine Vierteldrehung, Tipps während der Drehung warten nicht (höchstens zwei), oder die Murmel fällt nicht bis an die Wand: ${JSON.stringify({ vorher: befund.vorher, gedreht: gd })}`);
+    pruefe(befund.vorhersage.art !== "tot" && (befund.vorhersage.art === "raus" ? befund.vorhersage.punkte === 1 : befund.vorhersage.lx === befund.vorhersage.x + 0.5 && befund.vorhersage.ly === befund.vorhersage.y + 0.5),
+      `Drehwelt: Die Murmel liegt nach dem Zug nicht dort, wo die Wand sie hält: ${JSON.stringify(befund.vorhersage)}`);
+    pruefe(befund.pause.punkte === 1 && befund.pause.nr === 2 && /raus/.test(befund.pause.phasen) && /rein/.test(befund.pause.phasen) && befund.pause.restRaus > 0 && befund.pause.restRaus === befund.pause.restRein,
+      `Drehwelt: Beim Fall in die nächste Kammer rieselt der Sand weiter, oder es geht nicht hinüber: ${JSON.stringify(befund.pause)}`);
+    pruefe(befund.stachel && befund.stachel.aus && befund.stachel.grund === "stachel",
+      `Drehwelt: Ein Zug in einen Stachel beendet die Runde nicht: ${JSON.stringify(befund.stachel)}`);
+
+    // Mit Finger und Tasten: Links dreht gegen den Uhrzeiger, rechts mit
+    // ihm; der erste Tipp startet die Runde und dreht schon. Die Seite bleibt,
+    // wo sie ist.
+    // Eine erste Kammer, aus der diese Tipps nicht hinausführen.
+    const ZUEGE = [1, -1, -1, 1, -1];
+    await seite.evaluate((zuege) => {
+      const D = window.LernappDrehwelt;
+      D.autopilot(false);
+      const sicher = (k) => {
+        let x = k.start.x, y = k.start.y, q = 0;
+        for (const w of zuege) {
+          q += w;
+          const r = D.kern.rutsch(k, x, y, D.kern.mod4(q));
+          if (r.art !== "halt") return false;
+          x = r.x; y = r.y;
+        }
+        return true;
+      };
+      for (let saat = 1; saat < 400; saat += 1) {
+        D.halte(saat);
+        document.querySelector(".cm-bar-left .cm-icon-again").click();
+        if (sicher(D.state.S.k)) break;
+      }
+    }, ZUEGE);
+    const lage = () => seite.evaluate(() => {
+      const D = window.LernappDrehwelt;
+      return { phase: D.state.phase, q: D.state.S.q, knopf: [".dw-knopf-links", ".dw-knopf-rechts"].map((k) => Number(document.querySelector(k)?.classList.contains("ist-an") || false)).join(""), punkte: D.state.punkte };
+    });
+    const bereit = await lage();
+    await seite.keyboard.press("ArrowLeft");
+    const sofort = await lage();
+    await seite.waitForTimeout(450);
+    const links = await lage();
+    await seite.keyboard.press("ArrowRight");
+    await seite.waitForTimeout(450);
+    const rechts = await lage();
+    await seite.keyboard.press("d");
+    await seite.waitForTimeout(450);
+    const taste = await lage();
+    await seite.mouse.click(100, 520);
+    await seite.waitForTimeout(450);
+    const finger = await lage();
+    await seite.mouse.click(330, 520);
+    const finger2 = await lage();
+    await seite.waitForTimeout(450);
+    const ruhig = { ...(await lage()), rollt: await seite.evaluate(() => window.scrollY) };
+    pruefe(bereit.phase === "bereit" && bereit.q === 0 && sofort.phase === "spiel" && sofort.knopf === "10" && links.q === 1
+      && rechts.q === 0 && taste.q === -1 && finger.q === 0 && finger2.knopf === "01" && ruhig.q === -1 && ruhig.punkte === 0 && ruhig.rollt === 0,
+      `Drehwelt: Finger oder Tasten drehen die Kammer nicht, wie sie sollen: ${JSON.stringify({ bereit, sofort, links, rechts, taste, finger, finger2, ruhig })}`);
+
+    // Nun tut niemand mehr etwas: Der Sand füllt die Kammer, und kurz darauf
+    // steht die Tafel da.
+    await seite.evaluate(() => { const D = window.LernappDrehwelt; for (let n = 0; n < 1e5 && !D.state.endet; n += 1) D.takt(1 / 60); });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(300);
+    const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", phase: window.LernappDrehwelt.state.phase, grund: window.LernappDrehwelt.state.grund }));
+    pruefe(ende.phase === "ende" && ende.grund === "sand" && /^\d+$/.test(ende.zahl || "") && /Kammern/.test(ende.label) && /^Der Sand hat die Murmel verschüttet · \d+ Sekunden$/.test(ende.text),
+      `Drehwelt: Nach dem Ende steht keine Tafel mit Kammern und Grund da: ${JSON.stringify(ende)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Drehwelt: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Er wird mit der Saat seiner Kammern
+    // aufgezeichnet, und wer ihn anschaut, sieht dieselben Kammern, die
+    // Murmel dort, wo sie war, die Kammer so gedreht, wie sie war, und am
+    // Schluss den Sand, der sie verschüttet – dann die Tafel.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__drehwelt")) return;
+      sessionStorage.setItem("__drehwelt", "1");
+      localStorage.setItem("mini.name", "Reto");
+    });
+    await seite.goto(`${BASIS}/drehwelt`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappDrehwelt?.view?.cssW > 0 && window.LernappDrehwelt.state.S, null, { timeout: 8000 });
+    // Der Pilot spielt vier Kammern, dann tut er nichts mehr. Die Aufzeichnung
+    // läuft nach der Spielzeit – das geht auch im Zeitraffer.
+    const spur = await seite.evaluate(() => {
+      const D = window.LernappDrehwelt;
+      const st = D.state;
+      const weg = [];
+      D.autopilot(true, 0.5);
+      D.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.punkte >= 4 && st.autopilot && st.S.phase === "ruhe") D.autopilot(false);
+        D.takt(1 / 60);
+        weg.push([Math.round(st.S.uhr * 1000), st.punkte, st.S.q, Math.round(st.S.b.x * 100) / 100, Math.round(st.S.b.y * 100) / 100, st.S.phase]);
+      }
+      return weg;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("spinWorld_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappDrehwelt.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`spinWorld_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn);
+      const letztes = lauf?.c ? lauf.c[lauf.c.length - 1] : -1;
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), flagge: ((letztes % 4) + 4) % 4, punkte: st.punkte, grund: st.grund, kurs: window.LernappDrehwelt.kursText(12) };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && gespielt.flagge === 2 && gespielt.punkte === 4 && gespielt.grund === "sand",
+      `Drehwelt: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/drehwelt?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappDrehwelt?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappDrehwelt.kursText(12));
+    pruefe(kurs === gespielt.kurs && kurs.length > 100, `Drehwelt: Beim Zuschauen entstehen andere Kammern:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+    await seite.evaluate(() => {
+      window.__schau = { sturz: 0, tafel: 0, weg: [] };
+      const st = window.LernappDrehwelt.state;
+      const f = () => {
+        if (st.phase === "zuschauen" && !st.endet && st.S.uhr > 0.1) window.__schau.weg.push([Math.round(st.S.uhr * 1000), st.punkte, st.S.q, st.S.b.x, st.S.b.y]);
+        if (!window.__schau.sturz && st.endet) window.__schau.sturz = performance.now();
+        if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    // Beim Zuschauen dreht niemand.
+    const qVor = await seite.evaluate(() => window.LernappDrehwelt.state.schau.q);
+    await seite.keyboard.press("ArrowLeft");
+    await seite.mouse.click(100, 520);
+    const qNach = await seite.evaluate(() => window.LernappDrehwelt.state.schau.q);
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 60000 }).catch(() => {});
+    const angeschaut = await seite.evaluate(() => {
+      const st = window.LernappDrehwelt.state;
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        kammerTon: toene.filter((t) => t === "drehwelt.kammer").length, drehTon: toene.filter((t) => t === "drehwelt.dreh").length, sandTon: toene.filter((t) => t === "drehwelt.begraben").length,
+        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.sturz), weg: window.__schau.weg,
+      };
+    });
+    // Wo die Murmel beim Zuschauen neben dem Weg von damals liegt – in
+    // derselben Kammer, bei derselben Drehung.
+    const zug = (t) => {
+      let lo = 0, hi = spur.length - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (spur[m][0] <= t) lo = m; else hi = m; }
+      return spur[lo];
+    };
+    const daneben = angeschaut.weg.map(([t, p, q, x, y]) => { const s = zug(t); return s[1] === p && s[2] === q ? Math.hypot(x - s[3], y - s[4]) : 99; }).sort((a, b) => a - b);
+    const neben = { proben: daneben.length, mitte: Math.round((daneben[Math.floor(daneben.length * 0.5)] ?? 99) * 100) / 100, fast: Math.round((daneben[Math.floor(daneben.length * 0.9)] ?? 99) * 100) / 100 };
+    const drehungen = spur.reduce((n, s, i) => n + (i > 0 && s[2] !== spur[i - 1][2] && s[1] === spur[i - 1][1] ? 1 : 0), 0);
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === "sand" && qVor === qNach,
+      `Drehwelt: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, qVor, qNach })}`);
+    pruefe(angeschaut.kammerTon === gespielt.punkte && angeschaut.drehTon === drehungen && angeschaut.sandTon === 1 && angeschaut.vorTafel >= 800 && neben.proben > 200 && neben.mitte <= 0.15 && neben.fast <= 1.2,
+      `Drehwelt: Beim Zuschauen fehlen Kammern, Drehungen oder der Sand vor der Tafel, oder die Murmel liegt nicht dort, wo sie war: ${JSON.stringify({ ...angeschaut, weg: undefined, drehungen, neben })}`);
+    await kontext.close();
+  }
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.

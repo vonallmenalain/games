@@ -28,8 +28,9 @@
  * N mal N Felder gross, x nach rechts, y nach unten, die Mitte eines Feldes
  * liegt bei +0,5. Der Winkel zählt in Vierteldrehungen gegen den Uhrzeiger.
  *
- * Die Gegner (geist.js) rollen als Murmeln aus Licht mit, solange sie in
- * derselben Kammer sind (a, b: der Ort in Zehnteln eines Feldes, c: die
+ * Die Gegner (geist.js) rollen als Murmeln aus Licht mit, wenn sie dieselben
+ * Kammern hatten (dieselbe Saat, so im Turnier) und gerade in derselben sind
+ * (a, b: der Ort in Zehnteln eines Feldes, c: die
  * Vierteldrehungen der Kammer mal 4 und darunter 1, wenn ein Stachel die
  * Murmel zerschlagen hat, 2, wenn der Sand sie verschüttet hat). Die besten
  * Läufe lassen sich anschauen (?zuschauen=): Dieselbe Saat baut dieselben
@@ -69,9 +70,10 @@
       RAUS: 0.62, REIN_V0: 9,
       // Der Rahmen um die Kammer und der Abstand der Kammern im Schacht.
       RAHMEN: 0.55, ABSTAND: 10.6, R_KUGEL: 0.36,
-      // Der Sand: so viele Sekunden fasst eine Kammer, so voll ist sie am
-      // Anfang leer, und das gibt jede geschaffte Kammer zurück.
-      VOLL: 15, START: 15, BONUS_MAX: 6, BONUS_MIN: 3.2, BONUS_ZUG: 12,
+      // Der Sand: So viele Sekunden dauert es, bis er eine Kammer füllt, so
+      // viele bleiben am Anfang, und so viele gibt eine geschaffte Kammer
+      // zurück – erst BONUS_MAX, mit der Zeit nur noch gut BONUS_MIN.
+      VOLL: 15, START: 15, BONUS_MAX: 6, BONUS_MIN: 3.8, BONUS_ZUG: 14,
       // Ab welcher Kammer Stacheln kommen, auch am Rand.
       STACHEL_AB: 4, RAND_AB: 8,
       ...Z,
@@ -324,6 +326,8 @@
       const bonusS = bonus(S.nr);
       S.rest = Math.min(K.VOLL, S.rest + bonusS);
       S.punkte += 1;
+      // Was noch wartete, galt der alten Kammer.
+      S.wunsch.length = 0;
       S.alt = { k: alt, winkel: S.winkel, nr: S.nr };
       S.nr += 1;
       S.k = kammer(S, S.nr);
@@ -562,7 +566,7 @@
   function ereignisse(S) {
     for (const e of S.ereignis) {
       if (e.art === "dreh") {
-        ton("drehwelt.dreh", { laut: 0.7, hoehe: e.w > 0 ? 0.94 : 1.06 }, 40);
+        ton("drehwelt.dreh", { laut: 0.45, hoehe: e.w > 0 ? 0.94 : 1.06 }, 40);
         kids()?.vibrate?.(5);
       } else if (e.art === "klack") {
         ton("drehwelt.klack", { laut: clamp(e.v / 30, 0.25, 0.9), hoehe: 0.9 + Math.random() * 0.2 }, 40);
@@ -947,7 +951,7 @@
     innen.addColorStop(1, "rgba(255,160,60,0)");
     tropfen(fw * 0.55, fh * 0.62, innen);
     // Das Licht: ein grosser warmer Hof.
-    const lr = m * 3.4;
+    const lr = m * 2.8;
     const hof = leinwand(lr * 2, lr * 2);
     x = hof.getContext("2d");
     const hg = x.createRadialGradient(lr, lr, 1, lr, lr, lr);
@@ -1496,7 +1500,10 @@
     const zeigen = [];
     orte.forEach((o) => {
       if (o.ziel) return;
-      // Nur wer in derselben Kammer ist.
+      // Nur wer dieselben Kammern hatte (dieselbe Saat, im Turnier alle) –
+      // in einer andern Kammer läge seine Murmel womöglich in einem Stein.
+      if (!Number.isInteger(o.lauf?.saat) || o.lauf.saat !== zufall.saat?.()) return;
+      // Und nur, wer gerade in derselben Kammer ist.
       if (Math.round(o.lauf?.wert?.(ms) ?? -1) !== state.punkte) return;
       const p = imSchacht(k, sichtWinkel(), o.a / 10, o.b / 10);
       const sx = akt.cx + p.x * akt.mm, sy = akt.cy + p.y * akt.mm;
@@ -1676,10 +1683,23 @@
     if (!zuschauer?.lauf) return;
     startRun();
     state.phase = "zuschauen";
-    state.schau = { q: 0, winkel: 0, punkte: 0, seit: 0, letzteUhr: 0 };
+    state.schau = { q: 0, winkel: 0, punkte: 0, seit: 0, bewegt: 0, vx: 0, vy: 0 };
     shell.setPhase("play");
     zuschauer.los();
     sandAn();
+  }
+
+  // Wo die Murmel die Kammer durch den Ausgang verlässt – im Feld der
+  // nächsten Kammer, wie es kern.geschafft rechnet. Beim Zuschauen kommt der
+  // Fall von Kammer zu Kammer daraus, nicht aus der Aufzeichnung: Deren Proben
+  // liegen hier einmal im Feld der alten und einmal in dem der neuen Kammer.
+  function rausVon(alt, neu) {
+    const N = alt.N, s = alt.aus.seite, j = alt.aus.j;
+    const lang = 0.5 + K.RAHMEN + 0.45;
+    const x = (s === 1 ? 0.5 : s === 3 ? N - 0.5 : j + 0.5) + kern.DX[s] * lang;
+    const y = (s === 2 ? 0.5 : s === 0 ? N - 0.5 : j + 0.5) + kern.DY[s] * lang;
+    const p = imSchacht(alt, s * 90, x, y);
+    return { x0: neu.N / 2 + p.x, y0: neu.N / 2 + p.y - K.ABSTAND, x1: neu.ein + 0.5, y1: -0.5 };
   }
 
   function zuschauenTakt(dt) {
@@ -1699,9 +1719,13 @@
     if (punkte > sch.punkte) {
       while (sch.punkte < punkte) {
         sch.punkte += 1;
-        S.alt = { k: S.k, winkel: sch.winkel, nr: S.nr };
+        const alt = S.k;
+        // Hinaus ging es nach unten: Die Kammer stand mit dem Ausgang dort.
+        const ende = Math.round((sch.winkel / 90 - alt.aus.seite) / 4) * 4 + alt.aus.seite;
+        S.alt = { k: alt, winkel: ende * 90, nr: S.nr };
         S.nr += 1;
         S.k = kern.kammer(S, S.nr);
+        S.raus = rausVon(alt, S.k);
         S.rest = Math.min(K.VOLL, S.rest + kern.bonus(S.nr - 1));
         S.punkte = sch.punkte;
         kammerGeschafft({ nr: sch.punkte, bonus: kern.bonus(S.nr - 1) });
@@ -1713,34 +1737,63 @@
       S.t = 0;
       sch.seit = 0;
     }
-    // Der Fall von Kammer zu Kammer dauert, was er beim Spielen dauerte.
-    if (S.phase === "raus") {
+    // Der Fall von Kammer zu Kammer: hinaus, durch den Eingang hinein und
+    // hinunter, bis sie liegt – so, wie kern.schritt ihn rechnet.
+    if (S.phase === "raus" || S.phase === "rein") {
       sch.seit += vergangen;
-      S.t = sch.seit / K.RAUS;
-      if (S.t >= 1) { S.phase = "rein"; S.t = 0; }
-    } else if (S.phase === "rein") {
-      if ((s.b || 0) / 10 >= S.k.start.y + 0.45) { S.phase = "ruhe"; S.alt = null; ton("drehwelt.klack", { laut: 0.6 }, 40); }
+      const R = S.raus;
+      if (S.phase === "raus") {
+        const k = Math.min(1, sch.seit / K.RAUS);
+        S.t = k;
+        const kx = k * k * (3 - 2 * k);
+        S.b.x = R.x0 + (R.x1 - R.x0) * kx;
+        S.b.y = R.y0 + (R.y1 - R.y0) * (k * k);
+        if (k >= 1) { S.phase = "rein"; S.t = 0; sch.seit -= K.RAUS; }
+      }
+      if (S.phase === "rein") {
+        const tau = sch.seit;
+        const lang = S.k.start.d + 1;
+        const weg = Math.min(lang, K.REIN_V0 * tau + 0.5 * K.FALL_A * tau * tau);
+        const vor = S.b.y;
+        S.b.x = R.x1;
+        S.b.y = R.y1 + weg;
+        if (vor < 0.55 && S.b.y >= 0.55) ton("drehwelt.zu", { laut: 0.6 }, 80);
+        if (weg >= lang) { S.phase = "ruhe"; S.alt = null; ton("drehwelt.klack", { laut: 0.6 }, 40); }
+      }
+      sch.bewegt = 0;
+      sch.vx = 0;
+      sch.vy = 0;
     } else {
       S.rest = Math.max(0, S.rest - vergangen);
-    }
-    // Die Drehung: Ändert sich q, dreht die Kammer dorthin – so schnell, wie
-    // sie es im Spiel höchstens tat.
-    if (q !== sch.q) {
-      ton("drehwelt.dreh", { laut: 0.7, hoehe: q > sch.q ? 0.94 : 1.06 }, 40);
-      sch.q = q;
-      S.q = q;
+      // Kurz bevor es in die nächste Kammer geht, mischen die Proben schon
+      // deren Feld hinein: Dann fällt die Murmel einfach weiter, wie sie fiel.
+      const bald = zuschauer.lauf?.wert?.(s.t + PROBE_MS + 8);
+      const gleichWeg = Number.isFinite(bald) && Math.round(bald) > punkte && !flagge;
+      if (gleichWeg) {
+        S.b.x += sch.vx * vergangen;
+        S.b.y += sch.vy * vergangen;
+      } else {
+        // Die Drehung: Ändert sich q, dreht die Kammer dorthin – so schnell,
+        // wie sie es im Spiel höchstens tat.
+        if (q !== sch.q) {
+          ton("drehwelt.dreh", { laut: 0.45, hoehe: q > sch.q ? 0.94 : 1.06 }, 40);
+          sch.q = q;
+          S.q = q;
+        }
+        // Die Murmel: wo sie war. Liegt sie danach still, klackt sie.
+        const nx = (s.a || 0) / 10, ny = (s.b || 0) / 10;
+        const bewegt = Math.hypot(nx - S.b.x, ny - S.b.y);
+        if (sch.bewegt > 0.02 && bewegt < 0.002) ton("drehwelt.klack", { laut: 0.6 }, 60);
+        sch.bewegt = bewegt;
+        if (vergangen > 0) { sch.vx = (nx - S.b.x) / vergangen; sch.vy = (ny - S.b.y) / vergangen; }
+        S.b.x = nx;
+        S.b.y = ny;
+      }
     }
     const ziel = sch.q * 90;
     const schritt = (90 / (K.DREH / K.SCHNELL)) * dt;
     sch.winkel += clamp(ziel - sch.winkel, -schritt, schritt);
     S.winkel = sch.winkel;
-    // Die Murmel: wo sie war. Liegt sie danach still, klackt sie.
-    const nx = (s.a || 0) / 10, ny = (s.b || 0) / 10;
-    const bewegt = Math.hypot(nx - S.b.x, ny - S.b.y);
-    if (S.phase === "ruhe" && sch.bewegt > 0.02 && bewegt < 0.002) ton("drehwelt.klack", { laut: 0.6 }, 60);
-    sch.bewegt = bewegt;
-    S.b.x = nx;
-    S.b.y = ny;
     if (flagge) {
       S.aus = true;
       S.grund = flagge === 2 ? "sand" : "stachel";
@@ -1774,6 +1827,7 @@
     if (state.endet) return;
     kern.tippen(state.S, w);
     leuchtBis[w > 0 ? 0 : 1] = performance.now() + 160;
+    knoepfeTakt();
   }
 
   function knoepfeTakt() {
@@ -1812,7 +1866,7 @@
     state.koerner = [];
     state.staub = [];
     state.texte = [];
-    state.schau = { q: 0, winkel: 0, punkte: 0, seit: 0 };
+    state.schau = { q: 0, winkel: 0, punkte: 0, seit: 0, bewegt: 0, vx: 0, vy: 0 };
     state.neuling = !(Number(store.read()?.runs) >= 3);
     if (state.autopilot) state.autopilot = pilotNeu(state.autopilot.denken);
     leuchtBis = [0, 0];

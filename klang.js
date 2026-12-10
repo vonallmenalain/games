@@ -415,7 +415,7 @@
     "flipperturm.hinab": { s: "ab-sanft" },
     "flipperturm.aus": { s: "zisch" },
     "drehwelt.sand": { s: "a-kies", schleife: true },
-    "drehwelt.dreh": { s: "ratsche" },
+    "drehwelt.dreh": { s: "whomp-weich" },
     "drehwelt.klack": { s: "klack" },
     "drehwelt.kammer": { s: "glocke" },
     "drehwelt.durch": { s: "woosh-kurz" },
