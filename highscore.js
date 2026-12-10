@@ -123,6 +123,7 @@
     { id: "clockRewind", titel: "Zeitdreher", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.zeitdreher", einheit: "Meter" },
     { id: "thinIce", titel: "Dünnes Eis", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.duenneseis", einheit: "Laternen" },
     { id: "sheepDog", titel: "Hütehund", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.huetehund", einheit: "Punkte" },
+    { id: "chalkTrack", titel: "Kreidebahn", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kreidebahn", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen
