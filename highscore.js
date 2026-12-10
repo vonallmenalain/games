@@ -119,6 +119,7 @@
     { id: "hedgeRun", titel: "Heckenläufer", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.heckenlaeufer", einheit: "Meter" },
     { id: "flipperTower", titel: "Flipperturm", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.flipperturm", einheit: "Etagen" },
     { id: "signalBox", titel: "Stellwerk", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.stellwerk", einheit: "Züge" },
+    { id: "ropeBridge", titel: "Hängebrücke", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.haengebruecke", einheit: "Bretter" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

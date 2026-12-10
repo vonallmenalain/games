@@ -126,6 +126,7 @@
     { id: "flipperTower", seite: "flipperturm", page: "flipperturm" },
     { id: "signalBox", seite: "stellwerk", page: "stellwerk" },
     { id: "spinWorld", seite: "drehwelt", page: "drehwelt" },
+    { id: "ropeBridge", seite: "haengebruecke", page: "haengebruecke" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -151,7 +152,7 @@
     beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
     liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30", snowBall: "2026-11-30",
-    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10",
+    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10", ropeBridge: "2026-12-10",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -238,6 +239,8 @@
     signalBox: 1,
     // Drehwelt: links und rechts drehen die Kammer, die Murmel fällt immer nach unten – Stacheln, und der Sand rieselt.
     spinWorld: 1,
+    // Hängebrücke: links ein Schritt, rechts ein Sprung übers nächste Brett – Löcher, morsche Bretter, und hinten reisst sie.
+    ropeBridge: 1,
   };
   const TIERS = [1, 2, 3, 4, 5];
   // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
@@ -361,6 +364,10 @@
     // Vierteldrehungen mal 4 und dazu 1, wenn ein Stachel sie zerschlagen hat, oder 2, wenn der Sand sie
     // verschüttet hat. Die Kammern folgen aus der Saat, der Sand aus der Spielzeit – drehwelt.js, zuschauenTakt.
     spinWorld: { fassung: "t1" },
+    // Die Hängebrücke: a wo die Wanderin ist (Hundertstel eines Bretts), b wo der Riss ist (ebenso), c 1 im
+    // Sprung, 2 auf einem morschen Brett, 4 der Sturz, 8 wechselt mit jedem Zug. Die Brücke folgt aus der
+    // Saat – haengebruecke.js, zuschauenTakt.
+    ropeBridge: { fassung: "t1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

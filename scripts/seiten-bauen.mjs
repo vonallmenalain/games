@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-10-4";
+export const FASSUNG = "2026-12-10-5";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -442,6 +442,12 @@ export const SPIELE = [
     titel: "Drehwelt", buehne: { id: "dw-stage", klasse: "cm-stage dw-stage" },
     text: "Drehwelt: Tippen dreht die Kammer, die Murmel fällt immer nach unten – ein Schacht voller Steinkammern. Durch den leuchtenden Ausgang geht es in die nächste, vorbei an Stacheln, und von hinten rieselt Sand, bis die Kammer voll ist.",
     baut: "den Schacht mit den drehbaren Steinkammern und der Glasmurmel",
+  },
+  {
+    seite: "haengebruecke", spiel: "ropeBridge", page: "haengebruecke", js: "haengebruecke.js",
+    titel: "Hängebrücke", buehne: { id: "hb-stage", klasse: "cm-stage hb-stage" },
+    text: "Hängebrücke: Links ein Schritt, rechts ein Sprung übers nächste Brett – eine morsche Seilbrücke durch die Schlucht im Morgengrauen. Löcher überspringen, morsche Bretter nur betreten, nie draufspringen – und hinter dir reisst die Brücke, immer schneller.",
+    baut: "die Hängebrücke in der Schlucht mit der Wanderin",
   },
 ];
 

@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -735,7 +735,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4029,6 +4029,7 @@ try {
     ["/flipperturm", "Flipperturm", () => window.LernappFlipperturm.kursText(30)],
     ["/stellwerk", "Stellwerk", () => window.LernappStellwerk.kursText(40)],
     ["/drehwelt", "Drehwelt", () => window.LernappDrehwelt.kursText(12)],
+    ["/haengebruecke", "Hängebrücke", () => window.LernappHaengebruecke.kursText(120)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -16492,6 +16493,317 @@ try {
     await kontext.close();
   }
 
+  // --- 4g61. Hängebrücke: Schritt oder Sprung – und hinter dir reisst sie ------
+  // Der eingebaute Pilot läuft in vier festen Brücken eine Minute lang, ohne
+  // zu stürzen, und dieselbe Brücke gibt denselben Lauf. Wer nichts tut, hat
+  // gut fünf Sekunden, dann holt ihn der Riss. Die Brücke führt ihre Teile
+  // einzeln ein: erst Löcher mit viel Heilem dazwischen, ab Brett 30 morsche
+  // Bretter, dann Folgen davon, immer dichter – und hält dabei ihre Regeln
+  // (nach einem Loch kommt ein heiles Brett). Ins Loch treten, aufs morsche
+  // Brett springen oder darauf stehen bleiben: Sturz; darüber hinweggehen
+  // nicht. Was getippt ist, geht nicht verloren. Blindes Tippen kommt nicht
+  // weit, und nachgebildete Spieler mit kurzer Bedenkzeit kommen klar weiter
+  // als langsame, ohne dass diese in den ersten Sekunden scheitern.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/haengebruecke`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappHaengebruecke?.view?.cssW > 0 && window.LernappHaengebruecke.state.S, null, { timeout: 8000 });
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappHaengebruecke;
+      const { K, kern } = H;
+      const { GUT, LOCH, MORSCH } = kern;
+      const st = H.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      const wuerfel = (saat) => { let a = saat >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
+      const normal = (z) => Math.sqrt(-2 * Math.log(Math.max(1e-9, z()))) * Math.cos(2 * Math.PI * z());
+      const rund = (v, n = 10) => Math.round(v * n) / n;
+      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät.
+      const pilot = (saat, maxT) => {
+        H.halte(saat);
+        neu();
+        H.autopilot(true);
+        H.losGehts();
+        for (let n = 0; n < 1e5 && !st.endet && st.S.uhr < maxT; n += 1) H.takt(1 / 60);
+        return { t: rund(st.S.uhr), hoch: st.S.hoch, punkte: st.punkte, aus: st.S.aus, zuege: st.S.zuege, spruenge: st.S.spruenge, pos: rund(st.S.pos, 1000), riss: rund(st.S.riss, 1000) };
+      };
+      const genau = [1, 2, 3, 4].map((i) => pilot(i * 7919, 60));
+      const nochmal = pilot(7919, 60);
+      H.autopilot(false);
+      // Wer nichts tut (nach dem ersten Tipp, der nur startet).
+      H.halte(7919);
+      neu();
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) H.takt(1 / 60);
+      const nichts = { t: rund(st.S.uhr), hoch: st.S.hoch, grund: st.grund };
+
+      // Die Brücke: was ab wo vorkommt, und wie dicht.
+      const bau = [1, 2, 3, 4, 5, 6].map((i) => {
+        const B = kern.neueBruecke(wuerfel(i * 104729));
+        kern.brueckeBis(B, 420);
+        const text = B.b.slice(0, 420).map((b) => "GLM"[b]).join("");
+        const dicht = (a, b) => rund(text.slice(a, b).replace(/G/g, "").length / (b - a), 100);
+        return {
+          anfang: text.slice(0, K.START), loch: text.indexOf("L"), morsch: text.indexOf("M"), lgl: text.indexOf("LGL"), mm: text.indexOf("MM"),
+          gueltig: kern.gueltig(B, 400), dicht: [dicht(0, 30), dicht(30, 60), dicht(100, 160), dicht(250, 400)],
+        };
+      });
+
+      // Am Kern: Was ein Tipp auf welchem Brett bewirkt.
+      const lauf = (S, sek) => { for (let i = 0; i < sek / K.TAKT; i += 1) kern.schritt(S); };
+      // Eine Brücke nach Mass: vorne Fels, dann was angegeben ist.
+      const bruecke = (text) => {
+        const B = kern.neueBruecke(wuerfel(5));
+        B.b = [...text].map((c) => ({ G: GUT, L: LOCH, M: MORSCH })[c]);
+        kern.brueckeBis(B, 200);
+        const S = kern.neuerLauf(B);
+        S.riss = -50;
+        return S;
+      };
+      const versuch = (text, zuege, sek = 1.5) => {
+        const S = bruecke(text);
+        const z = [];
+        for (const art of zuege) z.push(kern.eingabe(S, art));
+        let gelandet = null;
+        let bricht = null;
+        for (let i = 0; i < sek / K.TAKT && !S.aus; i += 1) {
+          kern.schritt(S);
+          for (const e of S.ereignis) {
+            if (e.art === "knarrt" && gelandet === null) gelandet = S.uhr;
+            if (e.art === "bricht" && bricht === null) bricht = S.uhr;
+          }
+        }
+        return { aus: S.aus, grund: S.grund, p: S.p, zuege: S.zuege, angenommen: z.map(Number).join(""), steht: gelandet !== null && bricht !== null ? rund(bricht - gelandet, 100) : null };
+      };
+      const mech = {
+        insLoch: versuch("GLGGGGGG", [1]),
+        ueberLoch: versuch("GLGGGGGG", [2]),
+        aufMorsch: versuch("GGMGGGGG", [2]),
+        morschStehen: versuch("GMGGGGGG", [1]),
+        ueberMorsch: versuch("GMGGGGGG", [1, 1]),
+        morschWeiter: versuch("GMGGGGGG", [1, 2]),
+        schlange: versuch("GGGGGGGGGGGG", [1, 1, 2, 1, 2]),
+      };
+      // Der Riss bleibt nie weiter als RISS_FERN zurück, und er wird schneller.
+      const R = bruecke("GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG");
+      R.riss = K.RISS_START;
+      for (let i = 0; i < 12; i += 1) kern.eingabe(R, 2);
+      let weitest = 0;
+      for (let i = 0; i < 4 / K.TAKT; i += 1) {
+        kern.schritt(R);
+        if (R.schlange.length < 2) kern.eingabe(R, 2);
+        weitest = Math.max(weitest, R.pos - R.riss);
+      }
+      const riss = { weitest: rund(weitest, 100), v0: kern.tempoRiss(0), v60: rund(kern.tempoRiss(60), 100), v120: rund(kern.tempoRiss(120), 100) };
+
+      // Blind tippen: links und rechts wahllos, in wechselndem Takt.
+      const blind = [1, 2, 3, 4, 5, 6, 7].map((i) => {
+        const S = kern.neuerLauf(kern.neueBruecke(wuerfel(i * 31)));
+        const z = wuerfel(i * 977);
+        let naechst = 0.2;
+        while (!S.aus && S.uhr < 120) {
+          if (S.uhr >= naechst) { kern.eingabe(S, z() < 0.5 ? 1 : 2); naechst = S.uhr + 0.15 + z() * 0.35; }
+          kern.schritt(S);
+        }
+        return S.hoch;
+      }).sort((a, b) => a - b);
+
+      // Nachgebildete Spieler: Sie lesen die nächsten zwei Bretter, entscheiden
+      // nach einer gestreuten Bedenkzeit, planen einen Zug voraus, springen
+      // gern, wo es sicher ist, zögern hin und wieder und verlesen sich selten
+      // – öfter, wenn der Riss nah ist.
+      const spieler = (saat, rt, streu) => {
+        const S = kern.neuerLauf(kern.neueBruecke(wuerfel(saat)));
+        const z = wuerfel(saat * 7 + 3);
+        let q = 0;
+        let ab = 0.35;
+        let plan = null;
+        while (!S.aus && S.uhr < 300) {
+          if (!plan && S.schlange.length + (S.zug ? 1 : 0) < 2) {
+            const n1 = kern.brett(S.B, q + 1);
+            const n2 = kern.brett(S.B, q + 2);
+            const richtig = n1 === LOCH || (n2 === GUT && z() < 0.5) ? 2 : 1;
+            const lage = S.pos - S.riss >= 4 ? 0.5 : S.pos - S.riss >= 2 ? 1 : 2.5;
+            let tau = rt * (n1 !== GUT || n2 === MORSCH ? 1.15 : 1) + Math.abs(normal(z)) * streu;
+            if (z() < 0.02) tau += 0.2 + z() * 0.5;
+            plan = { wahl: z() < 0.008 * lage ? 3 - richtig : richtig, t: Math.max(S.uhr, ab) + tau };
+          }
+          if (plan && S.uhr >= plan.t) { kern.eingabe(S, plan.wahl); q += plan.wahl; ab = S.uhr + 0.09; plan = null; }
+          kern.schritt(S);
+        }
+        return { t: rund(S.uhr), hoch: S.hoch };
+      };
+      const mitte = (liste, was) => { const l = liste.map((r) => r[was]).sort((a, b) => a - b); return l[Math.floor(l.length / 2)]; };
+      const fein = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => spieler(i * 104729, 0.22, 0.08));
+      const grob = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => spieler(i * 104729, 0.36, 0.15));
+      H.halte(null);
+      return {
+        genau, nochmal, nichts, bau, mech, riss, blind,
+        fein: { t: mitte(fein, "t"), hoch: mitte(fein, "hoch") }, grob: { t: mitte(grob, "t"), hoch: mitte(grob, "hoch"), tMin: Math.min(...grob.map((r) => r.t)) },
+        K: { START: K.START, MORSCH_AB: K.MORSCH_AB, HAELT: K.MORSCH_HAELT, FERN: K.RISS_FERN, SCHLANGE: K.SCHLANGE },
+      };
+    });
+    pruefe(befund.genau.every((r) => r.t >= 60 && !r.aus && r.hoch >= 200 && r.punkte === r.hoch && r.spruenge > 0 && r.spruenge < r.zuege)
+      && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]),
+      `Hängebrücke: Der Pilot kommt nicht in jeder Brücke eine Minute weit, oder dieselbe Brücke gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
+    pruefe(befund.nichts.grund === "riss" && befund.nichts.hoch === 0 && befund.nichts.t >= 4.5 && befund.nichts.t <= 7,
+      `Hängebrücke: Wer nichts tut, wird nicht nach gut fünf Sekunden vom Riss geholt: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.bau.every((b) => b.anfang === "G".repeat(befund.K.START) && b.loch >= befund.K.START && b.loch < 20 && b.morsch >= befund.K.MORSCH_AB && b.morsch < befund.K.MORSCH_AB + 6 && b.lgl >= 46 && b.mm >= 56 && b.gueltig
+      && b.dicht[0] <= 0.25 && b.dicht[1] > b.dicht[0] && b.dicht[2] > b.dicht[1] && b.dicht[3] >= b.dicht[2] - 0.05 && b.dicht[3] >= 0.45 && b.dicht[3] <= 0.75),
+      `Hängebrücke: Die Brücke führt Löcher, morsche Bretter und ihre Folgen nicht der Reihe nach ein, wird nicht dichter oder bricht ihre Regeln: ${JSON.stringify(befund.bau)}`);
+    {
+      const m = befund.mech;
+      pruefe(m.insLoch.aus && m.insLoch.grund === "loch" && !m.ueberLoch.aus && m.ueberLoch.p === 2
+        && m.aufMorsch.aus && m.aufMorsch.grund === "morsch" && m.morschStehen.aus && m.morschStehen.grund === "morsch" && Math.abs(m.morschStehen.steht - befund.K.HAELT) <= 0.02
+        && !m.ueberMorsch.aus && m.ueberMorsch.p === 2 && !m.morschWeiter.aus && m.morschWeiter.p === 3
+        && !m.schlange.aus && m.schlange.angenommen === "11110" && m.schlange.zuege === 4 && m.schlange.p === 5,
+        `Hängebrücke: Loch, morsches Brett oder die Schlange der Tipps wirken nicht wie vorgesehen: ${JSON.stringify(m)}`);
+    }
+    pruefe(befund.riss.weitest <= befund.K.FERN + 0.01 && befund.riss.weitest >= befund.K.FERN - 0.5 && befund.riss.v60 > befund.riss.v0 && befund.riss.v120 > befund.riss.v60,
+      `Hängebrücke: Der Riss bleibt zu weit zurück oder wird nicht schneller: ${JSON.stringify(befund.riss)}`);
+    pruefe(befund.blind[3] < 25 && befund.blind[6] < 60,
+      `Hängebrücke: Blindes Tippen kommt zu weit: ${JSON.stringify(befund.blind)}`);
+    pruefe(befund.fein.t >= 60 && befund.fein.hoch >= 200 && befund.grob.hoch <= befund.fein.hoch * 0.7 && befund.grob.tMin >= 5,
+      `Hängebrücke: Schnelle Spieler kommen nicht klar weiter als langsame (oder die langsamen scheitern schon in den ersten Sekunden): ${JSON.stringify({ fein: befund.fein, grob: befund.grob })}`);
+
+    // Mit Finger und Tasten: Links ein Schritt, rechts ein Sprung; der erste
+    // Tipp startet die Runde und zählt schon. Eine gehaltene Taste läuft
+    // nicht weiter, und die Seite rollt nicht.
+    await seite.evaluate(() => { const H = window.LernappHaengebruecke; H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    const lage = () => seite.evaluate(() => {
+      const H = window.LernappHaengebruecke;
+      const S = H.state.S;
+      return { phase: H.state.phase, p: S.p, zuege: S.zuege, spruenge: S.spruenge, punkte: H.state.punkte, knopf: [".hb-knopf-links", ".hb-knopf-rechts"].map((k) => Number(document.querySelector(k)?.classList.contains("ist-an") || false)).join("") };
+    });
+    const bereit = await lage();
+    await seite.keyboard.down("ArrowLeft");
+    await seite.waitForTimeout(60);
+    const links = await lage();
+    await seite.keyboard.down("ArrowLeft");
+    await seite.keyboard.up("ArrowLeft");
+    await seite.waitForTimeout(400);
+    const gehalten = await lage();
+    await seite.keyboard.press("d");
+    await seite.waitForTimeout(450);
+    const taste = await lage();
+    await seite.mouse.click(100, 520);
+    await seite.waitForTimeout(350);
+    const finger = await lage();
+    await seite.mouse.click(330, 520);
+    await seite.waitForTimeout(60);
+    const fingerRechts = await lage();
+    await seite.waitForTimeout(400);
+    const ruhig = { ...(await lage()), rollt: await seite.evaluate(() => window.scrollY), zaehler: await seite.evaluate(() => document.querySelector(".cm-count")?.textContent || "") };
+    pruefe(bereit.phase === "bereit" && links.phase === "spiel" && links.knopf === "10" && gehalten.p === 1 && gehalten.zuege === 1
+      && taste.p === 3 && taste.spruenge === 1 && finger.p === 4 && fingerRechts.knopf === "01" && ruhig.p === 6 && ruhig.zuege === 4 && ruhig.spruenge === 2
+      && ruhig.punkte === 6 && ruhig.rollt === 0 && /6/.test(ruhig.zaehler),
+      `Hängebrücke: Finger oder Tasten tun nicht, was sie sollen: ${JSON.stringify({ bereit, links, gehalten, taste, finger, fingerRechts, ruhig })}`);
+
+    // Nun tut sie nichts mehr: Der Riss holt sie, und kurz darauf steht die
+    // Tafel da.
+    await seite.evaluate(() => { const H = window.LernappHaengebruecke; for (let n = 0; n < 1e5 && !H.state.endet; n += 1) H.takt(1 / 60); });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(300);
+    const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", phase: window.LernappHaengebruecke.state.phase, grund: window.LernappHaengebruecke.state.grund }));
+    pruefe(ende.phase === "ende" && ende.grund === "riss" && ende.zahl === "6" && /Bretter/.test(ende.label) && /^Die Brücke ist unter dir gerissen · \d+ Sekunden$/.test(ende.text),
+      `Hängebrücke: Nach dem Ende steht keine Tafel mit Brettern und Grund da: ${JSON.stringify(ende)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Hängebrücke: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Er wird mit der Saat seiner Brücke
+    // aufgezeichnet, und wer ihn anschaut, sieht dieselbe Brücke, die
+    // Wanderin dort, wo sie war, ihre Sprünge, den Riss hinter ihr und am
+    // Schluss das Loch, in das sie tritt – dann die Tafel.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__haengebruecke")) return;
+      sessionStorage.setItem("__haengebruecke", "1");
+      localStorage.setItem("mini.name", "Reto");
+    });
+    await seite.goto(`${BASIS}/haengebruecke`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappHaengebruecke?.view?.cssW > 0 && window.LernappHaengebruecke.state.S, null, { timeout: 8000 });
+    // Der Pilot läuft bis Brett 40, dann geht es von Hand weiter bis vor
+    // ein Loch – und sie tritt hinein. Die Aufzeichnung läuft nach der Spielzeit – das geht auch
+    // im Zeitraffer.
+    const spur = await seite.evaluate(() => {
+      const H = window.LernappHaengebruecke;
+      const st = H.state;
+      const weg = [];
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        const S = st.S;
+        if (st.autopilot && S.hoch >= 40) H.autopilot(false);
+        if (!st.autopilot && !S.zug && !S.schlange.length) {
+          if (H.kern.brett(S.B, S.p + 1) === H.kern.LOCH) H.druecken("links");
+          else H.druecken(H.kern.pilot(S) === 2 ? "rechts" : "links");
+        }
+        H.takt(1 / 60);
+        weg.push([Math.round(S.uhr * 1000), Math.round(S.pos * 1000) / 1000]);
+      }
+      return weg;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("ropeBridge_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappHaengebruecke.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`ropeBridge_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn);
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1, punkte: st.punkte, grund: st.grund, spruenge: st.S.spruenge, kurs: window.LernappHaengebruecke.kursText(200) };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && (gespielt.aus & 4) === 4 && gespielt.punkte >= 40 && gespielt.grund === "loch" && gespielt.spruenge >= 5,
+      `Hängebrücke: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/haengebruecke?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappHaengebruecke?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappHaengebruecke.kursText(200));
+    pruefe(kurs === gespielt.kurs, `Hängebrücke: Beim Zuschauen entsteht eine andere Brücke:\n  gespielt ${gespielt.kurs}\n  angeschaut ${kurs}`);
+    await seite.evaluate(() => {
+      window.__schau = { sturz: 0, tafel: 0, weg: [] };
+      const st = window.LernappHaengebruecke.state;
+      const f = () => {
+        if (st.phase === "zuschauen" && !st.endet && st.S.uhr > 0.1) window.__schau.weg.push([Math.round(st.S.uhr * 1000), st.S.pos]);
+        if (!window.__schau.sturz && st.endet) window.__schau.sturz = performance.now();
+        if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    // Beim Zuschauen läuft niemand mit.
+    const vorher = await seite.evaluate(() => window.LernappHaengebruecke.state.S.schlange.length);
+    await seite.keyboard.press("ArrowLeft");
+    await seite.keyboard.press("d");
+    const nachher = await seite.evaluate(() => window.LernappHaengebruecke.state.S.schlange.length);
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 60000 }).catch(() => {});
+    const angeschaut = await seite.evaluate(() => {
+      const st = window.LernappHaengebruecke.state;
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        sprungTon: toene.filter((t) => t === "haengebruecke.sprung").length, fallTon: toene.filter((t) => t === "haengebruecke.fall").length, reissTon: toene.filter((t) => t === "haengebruecke.reissen").length,
+        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.sturz), weg: window.__schau.weg,
+      };
+    });
+    // Wie weit die Wanderin beim Zuschauen neben ihrem Weg von damals ist.
+    const bei = (t) => {
+      let lo = 0, hi = spur.length - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (spur[m][0] <= t) lo = m; else hi = m; }
+      const a = spur[lo], b = spur[hi], k = Math.max(0, Math.min(1, (t - a[0]) / Math.max(1, b[0] - a[0])));
+      return a[1] + (b[1] - a[1]) * k;
+    };
+    const daneben = angeschaut.weg.map(([t, pos]) => Math.abs(pos - bei(t))).sort((a, b) => a - b);
+    const neben = { proben: daneben.length, mitte: Math.round((daneben[Math.floor(daneben.length * 0.5)] ?? 99) * 100) / 100, fast: Math.round((daneben[Math.floor(daneben.length * 0.95)] ?? 99) * 100) / 100 };
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === "loch" && vorher === 0 && nachher === 0,
+      `Hängebrücke: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, vorher, nachher })}`);
+    pruefe(angeschaut.sprungTon >= gespielt.spruenge - 2 && angeschaut.sprungTon <= gespielt.spruenge + 1 && angeschaut.fallTon === 1 && angeschaut.reissTon >= 10 && angeschaut.vorTafel >= 800
+      && neben.proben > 100 && neben.mitte <= 0.1 && neben.fast <= 0.5,
+      `Hängebrücke: Beim Zuschauen fehlen Sprünge, der Riss oder der Sturz vor der Tafel, oder die Wanderin ist nicht dort, wo sie war: ${JSON.stringify({ ...angeschaut, weg: undefined, neben, spruenge: gespielt.spruenge })}`);
+    await kontext.close();
+  }
+
   // --- 4g62. Drehwelt: drehen, fallen – Stacheln und der Sand ---------------------
   // Tippen dreht die ganze Kammer um eine Vierteldrehung, die Murmel fällt
   // immer nach unten, bis eine Wand sie hält. Durch den leuchtenden Ausgang
@@ -17035,7 +17347,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 56 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 57 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 2
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["T1", "T2", "T3", "T4", "T5"]),
@@ -17043,7 +17355,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /57/.test(umgeteilt.titel[0] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /58/.test(umgeteilt.titel[0] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
 
     // Unter den Tiers: «2 Spieler» mit Viererreihe, ohne Bestenliste. Der
@@ -17094,7 +17406,7 @@ try {
     await form.locator("button", { hasText: "Alle abwählen" }).click();
     await form.locator("button", { hasText: /^Tier 1$/ }).click();
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chimneySweep", "cliffFlight", "craneHarbor", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fishPond", "flagCommand", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeWalk", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chimneySweep", "cliffFlight", "craneHarbor", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fishPond", "flagCommand", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeWalk", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
@@ -19408,7 +19720,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 376, `klang.js kennt nicht alle 376 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 385, `klang.js kennt nicht alle 385 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

@@ -115,6 +115,7 @@ service cloud.firestore {
         "flipperTower",
         "signalBox",
         "spinWorld",
+        "ropeBridge",
       ];
     }
 

@@ -432,6 +432,15 @@
     "drehwelt.zu": { s: "holzblock" },
     "drehwelt.stachel": { s: "krach" },
     "drehwelt.begraben": { s: "schnee-sturz" },
+    "haengebruecke.wind": { s: "a-wind", schleife: true },
+    "haengebruecke.grollen": { s: "a-grollen", schleife: true },
+    "haengebruecke.schritt": { s: "holzblock" },
+    "haengebruecke.sprung": { s: "absprung" },
+    "haengebruecke.landen": { s: "whomp-weich" },
+    "haengebruecke.morsch": { s: "ratsche" },
+    "haengebruecke.bruch": { s: "krach" },
+    "haengebruecke.reissen": { s: "rip" },
+    "haengebruecke.fall": { s: "fall" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -453,7 +462,7 @@
     beeFlight: "bienenflug", marsRover: "marsrover", mirrorLake: "spiegelsee",
     soapBubble: "seifenblase", pondSkater: "wasserlaeufer", poleSwitch: "polwechsel",
     liftBoy: "liftboy", bellTower: "glockenturm", pufferFish: "kugelfisch", snowBall: "schneeball",
-    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm", signalBox: "stellwerk", spinWorld: "drehwelt",
+    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm", signalBox: "stellwerk", spinWorld: "drehwelt", ropeBridge: "haengebruecke",
   };
 
   // ---------------------------------------------------------------------------
