@@ -113,6 +113,11 @@ service cloud.firestore {
         "snowBall",
         "hedgeRun",
         "flipperTower",
+        "signalBox",
+        "spinWorld",
+        "ropeBridge",
+        "clockRewind",
+        "thinIce",
         "sheepDog",
       ];
     }

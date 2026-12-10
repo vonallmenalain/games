@@ -118,6 +118,10 @@
     { id: "snowBall", titel: "Schneeball", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.schneeball", einheit: "Punkte" },
     { id: "hedgeRun", titel: "Heckenläufer", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.heckenlaeufer", einheit: "Meter" },
     { id: "flipperTower", titel: "Flipperturm", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.flipperturm", einheit: "Etagen" },
+    { id: "signalBox", titel: "Stellwerk", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.stellwerk", einheit: "Züge" },
+    { id: "ropeBridge", titel: "Hängebrücke", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.haengebruecke", einheit: "Bretter" },
+    { id: "clockRewind", titel: "Zeitdreher", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.zeitdreher", einheit: "Meter" },
+    { id: "thinIce", titel: "Dünnes Eis", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.duenneseis", einheit: "Laternen" },
     { id: "sheepDog", titel: "Hütehund", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.huetehund", einheit: "Gatter" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
@@ -132,6 +136,7 @@
     { id: "bimaru", titel: "Battleships", bereich: "problemloesen", art: "katalog" },
     { id: "shikaku", titel: "Tiergehege", bereich: "problemloesen", art: "katalog" },
     { id: "craneStack", titel: "Fässer stapeln", bereich: "problemloesen", art: "sterne", key: "lernapp.faesser" },
+    { id: "spinWorld", titel: "Drehwelt", bereich: "problemloesen", art: "punkte", key: "lernapp.drehwelt", einheit: "Kammern" },
 
     // Zahl und Buchstabe
     { id: "letterPuzzle", titel: "Buchstabenjagd", bereich: "zahlbuchstabe", art: "katalog" },

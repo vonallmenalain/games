@@ -1045,7 +1045,7 @@ h2 {
    rechnete der Browser über das Seitenverhältnis sonst auch die Höhe
    kleiner, und unter der Welt bliebe ein Streifen frei. */
 .tb-platz, .br-platz, .dr-platz, .li-platz, .tf-platz, .dt-platz, .ph-platz, .ml-platz, .sl-platz, .hf-platz,
-.bl-platz, .sk-platz, .fr-platz, .kh-platz, .st-platz, .hw-platz, .ef-platz, .gl-platz, .zr-platz, .am-platz, .fe-platz, .fk-platz, .zf-platz, .fh-platz, .kn-platz, .es-platz, .gw-platz, .kf-platz, .dl-platz, .sm-platz, .bf-platz, .mr-platz, .sg-platz, .sb-platz, .wa-platz, .pw-platz, .lb-platz, .gt-platz, .kg-platz, .sn-platz, .fu-platz, .hh-platz {
+.bl-platz, .sk-platz, .fr-platz, .kh-platz, .st-platz, .hw-platz, .ef-platz, .gl-platz, .zr-platz, .am-platz, .fe-platz, .fk-platz, .zf-platz, .fh-platz, .kn-platz, .es-platz, .gw-platz, .kf-platz, .dl-platz, .sm-platz, .bf-platz, .mr-platz, .sg-platz, .sb-platz, .wa-platz, .pw-platz, .lb-platz, .gt-platz, .kg-platz, .sn-platz, .fu-platz, .wk-platz, .dw-platz, .hb-platz, .zd-platz, .hh-platz {
   position: absolute;
   inset: 0;
 }
@@ -1065,7 +1065,7 @@ h2 {
    Form: Ihre Fläche ist die ganze Spielfläche, ohne Seitenverhältnis. */
 .hd-feld, .zs-feld, .bh-feld,
 .jg-feld, .ts-feld, .fs-feld, .hl-feld, .fm-feld, .nj-feld, .fd-feld, .sw-feld, .wl-feld, .kw-feld, .sh-feld, .ek-feld, .ff-feld,
-.gl-feld, .zr-feld, .am-feld, .fe-feld, .fk-feld, .zf-feld, .fh-feld, .kn-feld, .es-feld, .gw-feld, .kf-feld, .dl-feld, .sm-feld, .bf-feld, .mr-feld, .sg-feld, .sb-feld, .wa-feld, .pw-feld, .lb-feld, .gt-feld, .kg-feld, .sn-feld, .hk-feld, .fu-feld, .hh-feld {
+.gl-feld, .zr-feld, .am-feld, .fe-feld, .fk-feld, .zf-feld, .fh-feld, .kn-feld, .es-feld, .gw-feld, .kf-feld, .dl-feld, .sm-feld, .bf-feld, .mr-feld, .sg-feld, .sb-feld, .wa-feld, .pw-feld, .lb-feld, .gt-feld, .kg-feld, .sn-feld, .hk-feld, .fu-feld, .wk-feld, .dw-feld, .hb-feld, .zd-feld, .di-feld, .hh-feld {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -1080,7 +1080,7 @@ h2 {
 .bl-prompt, .sk-prompt, .fr-prompt, .kh-prompt, .st-prompt,
 .hd-prompt, .zs-prompt, .bh-prompt,
 .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
-.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .sn-prompt, .hk-prompt, .fu-prompt, .hh-prompt {
+.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .sn-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt {
   position: absolute;
   top: 12px;
   left: 50%;
@@ -2570,6 +2570,243 @@ h2 {
   .fu-stage[data-phase="intro"] .fu-knopf { animation: none; }
 }
 /* === Flipperturm – Ende ========================================================= */
+
+/* === Stellwerk (stellwerk.js) – Anfang ========================================== */
+.wk-stage {
+  --cm-accent: #F5A623;
+  --cm-accent-dark: #b9741a;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.wk-stage:not([data-phase="intro"]) .wk-prompt { opacity: 0; }
+.wk-prompt { transition: opacity 0.4s ease; }
+.wk-feld { background: #0b1611; }
+.wk-canvas { display: block; width: 100%; height: 100%; }
+/* === Stellwerk – Ende =========================================================== */
+
+/* === Drehwelt (drehwelt.js) – Anfang ============================================ */
+.dw-stage {
+  --cm-accent: #E3A64A;
+  --cm-accent-dark: #a8742a;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.dw-stage:not([data-phase="intro"]) .dw-prompt { opacity: 0; }
+.dw-prompt { transition: opacity 0.4s ease; }
+.dw-feld { width: 100%; background: #07090c; }
+.dw-canvas { display: block; width: 100%; height: 100%; }
+/* Der Schacht liegt im Dunkeln: am Rand fällt das Fackellicht ab. */
+.dw-feld::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 48%, rgba(0, 0, 0, 0) 58%, rgba(3, 4, 8, 0.5) 100%);
+}
+/* Die zwei Knöpfe: links dreht die Kammer gegen den Uhrzeiger, rechts mit ihm.
+   Getippt wird die ganze Hälfte des Bildes; die Knöpfe zeigen nur, wohin, und
+   leuchten kurz auf. Vor dem ersten Tipp pulsieren sie. */
+.dw-tipp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(14px + var(--safe-bottom, 0px));
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 clamp(12px, 4%, 30px);
+  pointer-events: none;
+}
+.dw-knopf {
+  display: grid;
+  place-items: center;
+  width: clamp(50px, 13vmin, 72px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #ffd48a;
+  background: rgba(10, 12, 18, 0.5);
+  border: 1.5px solid currentColor;
+  opacity: 0.28;
+  transition: opacity 0.14s ease, transform 0.1s ease, box-shadow 0.14s ease;
+}
+.dw-knopf svg { width: 62%; height: 62%; display: block; }
+.dw-knopf.ist-an {
+  opacity: 0.95;
+  transform: scale(0.92);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.1), 0 0 22px currentColor;
+}
+.dw-stage[data-phase="intro"] .dw-knopf {
+  opacity: 0.95;
+  background: rgba(10, 12, 18, 0.66);
+  animation: dw-puls 1.4s ease-in-out infinite;
+}
+.dw-stage[data-phase="intro"] .dw-knopf-links { animation-delay: 0s; }
+.dw-stage[data-phase="intro"] .dw-knopf-rechts { animation-delay: 0.7s; }
+/* Beim Anschauen eines Laufs dreht niemand. */
+.dw-stage[data-zuschauen] .dw-tipp,
+.dw-stage[data-live="zuschauen"] .dw-tipp { display: none; }
+@keyframes dw-puls {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 212, 138, 0.35); }
+  50% { transform: scale(1.07); box-shadow: 0 0 0 10px rgba(255, 212, 138, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dw-stage[data-phase="intro"] .dw-knopf { animation: none; }
+}
+/* === Drehwelt – Ende ============================================================ */
+
+/* === Hängebrücke (haengebruecke.js) – Anfang ==================================== */
+.hb-stage {
+  --cm-accent: #E9915C;
+  --cm-accent-dark: #a85a2e;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.hb-stage:not([data-phase="intro"]) .hb-prompt { opacity: 0; }
+.hb-prompt { transition: opacity 0.4s ease; }
+.hb-feld { width: 100%; background: #1d2349; }
+.hb-canvas { display: block; width: 100%; height: 100%; }
+/* Die zwei Knöpfe: unten links der Schritt, unten rechts der Sprung.
+   Gedrückt wird die ganze Hälfte des Bildes; die Knöpfe zeigen nur, wo, und
+   leuchten kurz bei jedem Tipp. Vor dem ersten Tipp pulsieren sie, und wer
+   noch kaum gespielt hat, sieht den richtigen vor einem Loch oder einem
+   morschen Brett pulsieren. */
+.hb-tipp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(14px + var(--safe-bottom, 0px));
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 clamp(12px, 4%, 30px);
+  pointer-events: none;
+}
+.hb-knopf {
+  display: grid;
+  place-items: center;
+  width: clamp(50px, 13vmin, 72px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #ffe2c4;
+  background: rgba(24, 16, 30, 0.45);
+  border: 1.5px solid currentColor;
+  opacity: 0.3;
+  transition: opacity 0.12s ease, transform 0.1s ease, box-shadow 0.12s ease;
+}
+.hb-knopf svg { width: 64%; height: 64%; display: block; }
+.hb-knopf.ist-an {
+  opacity: 0.95;
+  transform: scale(0.92);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.1), 0 0 22px currentColor;
+}
+.hb-knopf.ist-hinweis {
+  opacity: 0.95;
+  animation: hb-puls 0.9s ease-in-out infinite;
+}
+.hb-stage[data-phase="intro"] .hb-knopf {
+  opacity: 0.95;
+  background: rgba(24, 16, 30, 0.6);
+  animation: hb-puls 1.4s ease-in-out infinite;
+}
+/* Im Wechsel: erst der linke, dann der rechte. */
+.hb-stage[data-phase="intro"] .hb-knopf-links { animation-delay: 0s; }
+.hb-stage[data-phase="intro"] .hb-knopf-rechts { animation-delay: 0.7s; }
+/* Beim Anschauen eines Laufs tippt niemand. */
+.hb-stage[data-zuschauen] .hb-tipp,
+.hb-stage[data-live="zuschauen"] .hb-tipp { display: none; }
+@keyframes hb-puls {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 226, 196, 0.35); }
+  50% { transform: scale(1.07); box-shadow: 0 0 0 10px rgba(255, 226, 196, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-stage[data-phase="intro"] .hb-knopf,
+  .hb-knopf.ist-hinweis { animation: none; }
+}
+/* === Hängebrücke – Ende ========================================================= */
+
+/* === Zeitdreher (zeitdreher.js) – Anfang ======================================= */
+.zd-stage {
+  --cm-accent: #D9A441;
+  --cm-accent-dark: #9c6f22;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.zd-stage:not([data-phase="intro"]) .zd-prompt { opacity: 0; }
+.zd-prompt { transition: opacity 0.4s ease; }
+.zd-feld { width: 100%; background: #0d0806; }
+.zd-canvas { display: block; width: 100%; height: 100%; }
+/* Beim Spulen färbt sich das Bild kühl, am Rand mehr als in der Mitte. Der
+   Schleier ist eine eigene Ebene, die der Browser nur überblendet
+   (zeitdreher.js setzt allein die Deckkraft). */
+.zd-schleier {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(80, 170, 230, 0.05) 40%, rgba(60, 150, 220, 0.34) 100%),
+    rgba(40, 110, 170, 0.1);
+}
+/* Ein dunkler Rand ums Bild: Das Licht bleibt im Uhrwerk. */
+.zd-feld::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, 0) 60%, rgba(6, 3, 1, 0.45) 100%);
+}
+/* === Zeitdreher – Ende ========================================================== */
+
+/* === Dünnes Eis (duenneseis.js) – Anfang ======================================= */
+.di-stage {
+  --cm-accent: #5FC8E8;
+  --cm-accent-dark: #2a87a6;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.di-stage:not([data-phase="intro"]) .di-prompt { opacity: 0; }
+.di-prompt { transition: opacity 0.4s ease; }
+.di-feld { width: 100%; background: #060b1c; }
+/* Zwei Leinwände übereinander: der See (WebGL), darüber Namen, Hinweise und die Kante. */
+.di-canvas, .di-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.di-hud { pointer-events: none; }
+/* Ein dunkler Rand ums Bild: Nacht. */
+.di-feld::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 44%, rgba(0, 0, 0, 0) 56%, rgba(2, 4, 16, 0.45) 100%);
+}
+.di-ohne {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  color: var(--ar-text);
+  font-weight: 800;
+  text-align: center;
+}
+/* === Dünnes Eis – Ende =========================================================== */
 
 /* === Hütehund (huetehund.js) – Anfang =========================================== */
 .hh-stage {
@@ -5176,7 +5413,7 @@ h2 {
   .bl-prompt, .sk-prompt, .fr-prompt, .kh-prompt, .st-prompt,
   .hd-prompt, .zs-prompt, .bh-prompt,
   .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
-.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .hk-prompt, .fu-prompt, .hh-prompt {
+.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt {
     top: calc(var(--cm-oben) + 8px);
   }
   .tb-combo, .br-combo { top: calc(var(--cm-oben) + 10px); }
