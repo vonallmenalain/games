@@ -712,6 +712,21 @@
   const UNTEN = 0.9;              // unter dem Tafelboden: die Ablage (Meter)
   const OBEN = 0.8;               // über dem oberen Rand der Bahn
   const RECHTS = 0.5;             // so viel Tafel ist rechts nach dem Rand der Sicht
+  // Liegt die Leiste über der Leinwand (Handy), reicht weniger: Was über der
+  // Tafel liegt, steht ohnehin unter den Knöpfen.
+  const OBEN_KNAPP = 0.3;
+  const UNTEN_KNAPP = 0.65;
+  // Hochkant: Die Tafel füllt die Breite – hinter dem Schlitten nur ein
+  // Stück Linie (HINTEN), vor der Kreide genau die Sicht (K.VOR) und ein Hauch
+  // dazu (RECHTS_H). Darunter liegt die Daumenleiste: Der Daumen fährt dort
+  // hinauf und hinunter, gestreckt – höchstens DAUMEN_PX CSS-Pixel je Meter
+  // Kreide, mindestens DAUMEN_G mal so fein wie die Tafel selbst, oben und
+  // unten DAUMEN_RAND Pixel Anschlag.
+  const HINTEN = 1.4;
+  const RECHTS_H = 0.2;
+  const DAUMEN_PX = 44;
+  const DAUMEN_G = 1.25;
+  const DAUMEN_RAND = 18;
   const TASTE_TEMPO = 7;          // so schnell schieben die Pfeiltasten die Kreide (m/s)
   const STUECK = 6;               // die Linie wird in Stücken zu so vielen Metern gemalt
   const HANG_BILD = 0.12;         // so steil fallen die Hügel hinten (fürs Auge)
@@ -776,7 +791,9 @@
   let klFahrt = null;
   // Der Finger (oder die Maus): y in CSS-Pixeln der Leinwand. da: liegt er
   // (Maus: Taste gedrückt), schwebt: die Maus ist im Bild.
-  const zeiger = { da: false, schwebt: false, x: 0, y: 0, art: "touch", id: null };
+  // griff: wo er aufgesetzt wurde – "daumen" (die Leiste unter der Tafel,
+  // hochkant) oder "tafel".
+  const zeiger = { da: false, schwebt: false, x: 0, y: 0, art: "touch", id: null, griff: "tafel" };
   // Die Tasten: Leertaste (oder Enter) legt die Kreide auf, die Pfeile schieben sie.
   const tasten = { unten: false, hoch: false, runter: false, aktiv: false, rel: K.RAMPE_Y };
 
@@ -949,14 +966,21 @@
   // Der Finger – alle drei Schritte gelesen und aufgezeichnet
   // ---------------------------------------------------------------------------
   const promille = (rel) => Math.round(clamp(((rel - K.PEN_MIN) / (K.PEN_MAX - K.PEN_MIN)) * 1000, 0, 1000));
+  // Auf der Tafel: eins zu eins – die Kreide steht auf der Höhe des Fingers.
   const relVon = (cssY) => (view.boardY0 - cssY * view.dpr) / view.m;
+  // In der Daumenleiste (hochkant): gestreckt, jede Schreiblinie ein Meter.
+  const relDaumen = (cssY) => K.PEN_MAX - (cssY - view.daumen.a) / view.daumen.proM;
+  const inLeiste = (cssY) => Boolean(view.daumen) && cssY >= view.daumen.y0;
   const relAus = (t) => K.PEN_MIN + ((K.PEN_MAX - K.PEN_MIN) * t) / 1000;
 
   // Wohin der Spieler die Kreide gerade hält (Promille), und ob sie aufliegt.
+  // Wo der Finger aufgesetzt wurde, entscheidet, wie er zählt: in der
+  // Daumenleiste gestreckt, auf der Tafel eins zu eins. Aufgezeichnet wird
+  // nur die Höhe auf der Tafel – auf jedem Gerät dieselbe Zahl.
   function eingabe() {
     let t = state.zielT;
     if (tasten.aktiv) t = promille(tasten.rel);
-    else if (zeiger.da || zeiger.schwebt) t = promille(relVon(zeiger.y));
+    else if (zeiger.da || zeiger.schwebt) t = promille(zeiger.griff === "daumen" && view.daumen ? relDaumen(zeiger.y) : relVon(zeiger.y));
     return { t, d: zeiger.da || tasten.unten ? 1 : 0 };
   }
 
@@ -1114,8 +1138,11 @@
   // Die Fläche
   // ---------------------------------------------------------------------------
   // In Bildpunkten: m je Meter; boardY0, wo der Tafelboden (Höhe null) liegt;
-  // penPx, wo die Kreide steht.
-  const view = { dpr: 1, cssW: 0, cssH: 0, frei: 0, s: 30, m: 30, pw: 0, ph: 0, boardY0: 0, penPx: 0, oben: 0 };
+  // penPx, wo die Kreide steht; ut, wie hoch die Ablage ist (Meter); unten,
+  // wo sie aufhört. Hochkant (hoch) liegt darunter die Daumenleiste: daumen
+  // sagt in CSS-Pixeln, wo sie beginnt (y0) und welche Höhe der Kreide wo
+  // liegt (a: zuoberst, b: zuunterst).
+  const view = { dpr: 1, cssW: 0, cssH: 0, frei: 0, sicher: 0, s: 30, m: 30, pw: 0, ph: 0, boardY0: 0, penPx: 0, oben: 0, ut: UNTEN, unten: 0, hoch: false, daumen: null };
 
   function buildPlatz() {
     const platz = shell.el("div", "kb-platz");
@@ -1129,35 +1156,84 @@
     return platz;
   }
 
+  // Wie viel am unteren Bildrand frei bleiben muss (die Geste des Handys) –
+  // gemessen, sobald sich die Grösse ändert.
+  let sicherPx = null;
+  function sicherUnten() {
+    if (sicherPx !== null) return sicherPx;
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none";
+    document.body.append(probe);
+    sicherPx = probe.offsetHeight || 0;
+    probe.remove();
+    return sicherPx;
+  }
+
   function messen() {
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth);
     const cssH = Math.max(80, feld.clientHeight);
     const dpr = shellApi.bildpunkte(cssW, cssH, 2);
     const frei = Math.min(cssH * 0.3, shell?.frei?.(canvas) || 0);
-    if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr && frei === view.frei) return;
+    const sicher = Math.min(48, sicherUnten());
+    if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr && frei === view.frei && sicher === view.sicher) return;
     view.cssW = cssW;
     view.cssH = cssH;
     view.dpr = dpr;
     view.frei = frei;
-    // Der Massstab: Mindestens SICHT_B Meter Tafel in der Breite und die
-    // ganze Bahn in der Höhe (mit der Ablage darunter).
-    const s = Math.min(cssW / SICHT_B, (cssH - frei) / (K.H + UNTEN + OBEN));
-    view.s = s;
-    view.m = s * dpr;
+    view.sicher = sicher;
     view.pw = Math.round(cssW * dpr);
     view.ph = Math.round(cssH * dpr);
-    view.boardY0 = view.ph - Math.round(UNTEN * view.m);
-    // Die Kreide steht so weit rechts, dass vor ihr die ganze Sicht (VOR)
-    // Platz hat – im Querformat bei gut drei Fünfteln, hochkant knapp in der
-    // Mitte. Der Schlitten fährt D dahinter.
-    view.penPx = Math.round(Math.max((K.D + 2.2) * view.m, Math.min(view.pw * 0.6, view.pw - (K.VOR + RECHTS) * view.m)));
+    const spanne = K.PEN_MAX - K.PEN_MIN;
+    // Hochkant: deutlich höher als breit.
+    view.hoch = cssH - frei > cssW * 1.25;
+    if (view.hoch) {
+      // Der Massstab: Die Breite trägt genau Schlitten, Abstand und Sicht –
+      // die Tafel wird so gross, wie die Breite es zulässt. Darunter braucht
+      // die Daumenleiste Platz: mindestens DAUMEN_G mal so fein wie die Tafel.
+      const ut = UNTEN;
+      const s = Math.min(cssW / (HINTEN + K.D + K.VOR + RECHTS_H),
+        (cssH - frei - sicher - 2 * DAUMEN_RAND) / (OBEN_KNAPP + K.H + ut + spanne * DAUMEN_G));
+      const tafel = (OBEN_KNAPP + K.H + ut) * s;
+      const platz = cssH - frei - sicher - tafel;
+      // Die Leiste: so fein, wie es der Platz erlaubt, aber nicht feiner als
+      // DAUMEN_PX – sonst muss der Daumen zu weit. Was übrig bleibt, geht
+      // zu drei Fünfteln über die Tafel (Himmel), der Rest in die Leiste.
+      const proM = Math.max(1, Math.min(Math.max(DAUMEN_PX, s * DAUMEN_G), (platz - 2 * DAUMEN_RAND) / spanne));
+      const uebrig = Math.max(0, platz - 2 * DAUMEN_RAND - spanne * proM);
+      const himmel = Math.round(uebrig * 0.6);
+      view.s = s;
+      view.m = s * dpr;
+      view.ut = ut;
+      view.boardY0 = Math.round((frei + himmel + (OBEN_KNAPP + K.H) * s) * dpr);
+      view.unten = view.boardY0 + Math.round(ut * view.m);
+      const y0 = view.unten / dpr;
+      const a = y0 + DAUMEN_RAND + (uebrig - himmel) / 2;
+      view.daumen = { y0, a, b: a + spanne * proM, proM };
+      view.penPx = Math.round(Math.max((HINTEN + K.D) * view.m, Math.min(view.pw * 0.6, view.pw - (K.VOR + RECHTS_H) * view.m)));
+    } else {
+      // Quer: Mindestens SICHT_B Meter Tafel in der Breite und die ganze Bahn
+      // in der Höhe (mit der Ablage darunter). Die Kreide steht so weit
+      // rechts, dass vor ihr die ganze Sicht (VOR) Platz hat, bei gut drei
+      // Fünfteln; der Schlitten fährt D dahinter.
+      const knapp = frei > 0;
+      const ut = knapp ? UNTEN_KNAPP : UNTEN;
+      const s = Math.min(cssW / SICHT_B, (cssH - frei) / (K.H + ut + (knapp ? OBEN_KNAPP : OBEN)));
+      view.s = s;
+      view.m = s * dpr;
+      view.ut = ut;
+      view.boardY0 = view.ph - Math.round(ut * view.m);
+      view.unten = view.ph;
+      view.daumen = null;
+      view.penPx = Math.round(Math.max((K.D + 2.2) * view.m, Math.min(view.pw * 0.6, view.pw - (K.VOR + RECHTS) * view.m)));
+    }
     view.oben = view.boardY0 / view.m;
     if (canvas.width !== view.pw) canvas.width = view.pw;
     if (canvas.height !== view.ph) canvas.height = view.ph;
     bilder.clear();
     stuecke.clear();
     state.gemalt = -1;
+    promptSetzen();
   }
 
   // ---------------------------------------------------------------------------
@@ -1343,6 +1419,7 @@
       q.arc(mond.x, mond.y, mr, 0, TAU);
       q.stroke();
       q.restore();
+      if (view.daumen) { daumenTafel(q, w, h, rnd); kerbenMalen(q); }
       // Die Tafel wird zum Rand hin dunkler.
       const v = q.createRadialGradient(w * 0.5, h * 0.45, Math.min(w, h) * 0.35, w * 0.5, h * 0.45, Math.max(w, h) * 0.8);
       v.addColorStop(0, "rgba(0,0,0,0)");
@@ -1351,6 +1428,217 @@
       q.fillRect(0, 0, w, h);
       koernen(q, w, h, 0.0016, Math.max(1, 0.03 * m), rnd);
     });
+  }
+
+  // Hochkant: Unter der Ablage liegt die Daumenleiste – ein zweites, etwas
+  // dunkleres Stück Tafel mit Schreiblinien. Jede Linie steht für einen Meter
+  // Höhe der Kreide (links die Zahl), genau wie die Kerben am linken Rand der
+  // Tafel darüber.
+  function daumenY(rel) {
+    const d = view.daumen;
+    return d.a + (K.PEN_MAX - rel) * d.proM;
+  }
+
+  function daumenTafel(q, w, h, rnd) {
+    const { m, dpr } = view;
+    const top = view.unten;
+    q.save();
+    q.globalAlpha = 1;
+    q.fillStyle = "#1a2325";
+    q.fillRect(0, top, w, h - top);
+    for (let i = 0; i < 7; i += 1) {
+      const x = rnd() * w, y = top + rnd() * (h - top), r = (1.5 + rnd() * 3) * m;
+      const gr = q.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, rnd() < 0.6 ? "rgba(200,220,215,0.04)" : "rgba(0,0,0,0.08)");
+      gr.addColorStop(1, "rgba(0,0,0,0)");
+      q.fillStyle = gr;
+      q.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+    // Ein Bogen vom Schwamm.
+    q.strokeStyle = "rgba(210,225,220,0.025)";
+    q.lineWidth = 0.9 * m;
+    q.beginPath();
+    q.arc(w * 0.62, top + (h - top) * 0.75, 3.2 * m, Math.PI * 1.15, Math.PI * 1.75);
+    q.stroke();
+    dorfMalen(q, w, h, top, rnd);
+    // Der Schatten der Ablage.
+    const sch = q.createLinearGradient(0, top, 0, top + 0.6 * m);
+    sch.addColorStop(0, "rgba(0,0,0,0.55)");
+    sch.addColorStop(1, "rgba(0,0,0,0)");
+    q.fillStyle = sch;
+    q.fillRect(0, top, w, 0.6 * m);
+    // Die Schreiblinien, je Meter eine; dazu die Zahl.
+    const gross = Math.round(clamp(0.4 * m, 10 * dpr, 15 * dpr));
+    q.font = `italic 600 ${gross}px Georgia, "Times New Roman", serif`;
+    q.textAlign = "left";
+    q.textBaseline = "middle";
+    const links = 0.3 * m;
+    for (let k = 1; k <= 8; k += 1) {
+      const y = daumenY(k) * dpr;
+      const pts = [];
+      for (let x = links + gross * 1.3; x < w - links; x += 0.45 * m) pts.push([x, y + (rnd() - 0.5) * 0.025 * m]);
+      pts.push([w - links, y]);
+      strich(q, pts, Math.max(1, 0.03 * m), KREIDE, 0.1, rnd);
+      q.globalAlpha = 0.28;
+      q.fillStyle = KREIDE;
+      q.fillText(String(k), links, y);
+    }
+    q.globalAlpha = 1;
+    koernen(q, w, h, 0.0012, Math.max(1, 0.03 * m), rnd);
+    q.restore();
+  }
+
+  // Unten im Tal, wohin die Fahrt geht: ein Dorf in blasser Kreide – Hänge
+  // mit Tannen, Häuser mit hellen Fenstern, die Kirche, Rauch aus den
+  // Kaminen. Nur Schmuck: Der Daumen verdeckt hier nichts, was zählt.
+  function dorfMalen(q, w, h, top, rnd) {
+    const { m, dpr } = view;
+    const boden = h - view.sicher * dpr - 0.45 * m;
+    const Z = boden - top;
+    if (Z < 3 * m) return;
+    q.save();
+    q.lineCap = "round";
+    q.lineJoin = "round";
+    // Tannen: Zickzack in grüner Kreide.
+    const tanne = (x, y, gr, alpha) => {
+      const hh = gr * m, bb = gr * 0.4 * m;
+      q.strokeStyle = GRUEN;
+      q.lineWidth = Math.max(1, 0.03 * m);
+      q.globalAlpha = alpha;
+      q.beginPath();
+      q.moveTo(x, y); q.lineTo(x, y - hh);
+      for (let i = 0; i <= 3; i += 1) {
+        const t = i / 3, yy = y - hh + t * hh * 0.9, b = bb * (0.2 + t * 0.8);
+        q.moveTo(x - b, yy + 0.07 * m); q.lineTo(x, yy - 0.04 * m); q.lineTo(x + b, yy + 0.07 * m);
+      }
+      q.stroke();
+      q.globalAlpha = 1;
+    };
+    // Schnee: Schraffur unter einem Grat, nach unten auslaufend.
+    const schnee = (f, alpha) => {
+      const pts = [];
+      for (let x = 0; x <= w; x += 0.25 * m) pts.push([x, f(x)]);
+      q.beginPath();
+      q.moveTo(0, h);
+      pts.forEach(([x, y]) => q.lineTo(x, y));
+      q.lineTo(w, h);
+      q.closePath();
+      q.globalAlpha = 1;
+      q.fillStyle = `rgba(215,228,232,${0.035 * alpha})`;
+      q.fill();
+      q.save();
+      q.clip();
+      q.strokeStyle = KREIDE;
+      q.lineWidth = Math.max(1, 0.022 * m);
+      for (let x = 0; x < w; x += 0.16 * m) {
+        const y0 = f(x), l = (0.25 + rnd() * 0.6) * m;
+        q.globalAlpha = (0.05 + rnd() * 0.05) * alpha;
+        q.beginPath();
+        q.moveTo(x, y0 + 0.06 * m);
+        q.lineTo(x - l * 0.4, y0 + l);
+        q.stroke();
+      }
+      q.restore();
+      strich(q, pts, Math.max(1, 0.04 * m), KREIDE, 0.3 * alpha, rnd);
+    };
+    // Ein paar Sterne über dem Tal.
+    for (let i = 0; i < Math.round(w / m) * 1.4; i += 1) {
+      const x = rnd() * w, y = top + 0.8 * m + rnd() * (Z * 0.42 - 0.8 * m), r = (0.02 + rnd() * 0.035) * m;
+      q.globalAlpha = 0.18 + rnd() * 0.35;
+      q.fillStyle = rnd() < 0.15 ? GELB : KREIDE;
+      q.fillRect(x - r / 2, y - r / 2, r, r);
+    }
+    q.globalAlpha = 1;
+    // Hinten ein ferner, sanfter Grat über dem Tal, mit Tannen.
+    const grat = (x) => boden - Z * (0.48 + 0.07 * Math.sin((x / w) * 5.3 + 1) + 0.025 * Math.sin((x / w) * 14));
+    schnee(grat, 0.6);
+    for (let x = 0.2 * m; x < w; x += (0.4 + rnd() * 0.9) * m) if (rnd() < 0.6) tanne(x, grat(x) + 0.1 * m, 0.3 + rnd() * 0.2, 0.26);
+    // Die Hänge links und rechts, dazwischen der breite Talboden.
+    const hang = (x) => {
+      const u = x / w;
+      const l = Math.max(0, 1 - u / 0.36), r = Math.max(0, (u - 0.66) / 0.34);
+      return boden - (l ** 1.6 * 0.4 + r ** 1.6 * 0.34) * Z - Math.sin(u * 11) * 0.06 * m;
+    };
+    schnee(hang, 1);
+    for (let x = 0.3 * m; x < w * 0.3; x += (0.45 + rnd() * 0.7) * m) tanne(x, hang(x) + 0.12 * m, 0.55 + rnd() * 0.55, 0.38);
+    for (let x = w * 0.72; x < w - 0.3 * m; x += (0.45 + rnd() * 0.7) * m) tanne(x, hang(x) + 0.12 * m, 0.5 + rnd() * 0.55, 0.38);
+    // Die Häuser, dazwischen die Kirche.
+    const fenster = [];
+    const rauch = [];
+    const haus = (x, b, hh, dach) => {
+      const y = hang(x + b / 2) + 0.05 * m;
+      const umriss = [[x, y], [x, y - hh], [x - 0.12 * m, y - hh], [x + b / 2, y - hh - dach], [x + b + 0.12 * m, y - hh], [x + b, y - hh], [x + b, y]];
+      q.beginPath();
+      umriss.forEach(([px, py], i) => (i ? q.lineTo(px, py) : q.moveTo(px, py)));
+      q.closePath();
+      q.globalAlpha = 1;
+      q.fillStyle = "rgba(20,28,30,0.9)";
+      q.fill();
+      strich(q, umriss, Math.max(1, 0.035 * m), KREIDE, 0.42, rnd);
+      // Schnee auf dem Dach.
+      strich(q, [[x - 0.08 * m, y - hh - 0.02 * m], [x + b / 2, y - hh - dach - 0.03 * m], [x + b + 0.08 * m, y - hh - 0.02 * m]], Math.max(1.5, 0.07 * m), KREIDE, 0.5, rnd);
+      const n = b > 0.9 * m ? 2 : 1;
+      for (let i = 0; i < n; i += 1) if (rnd() < 0.8) fenster.push([x + (b * (i + 0.5)) / n, y - hh * 0.5]);
+      if (rnd() < 0.55) rauch.push([x + b * 0.72, y - hh - dach * 0.55]);
+      return y;
+    };
+    let x = w * 0.2;
+    const kirche = w * (0.5 + rnd() * 0.08);
+    while (x < w * 0.8) {
+      if (Math.abs(x - kirche) < 1.2 * m) {
+        // Die Kirche: Schiff und Turm mit spitzem Dach und Kreuz.
+        const y = haus(x, 1.3 * m, 0.75 * m, 0.45 * m);
+        const tx = x + 1.3 * m, tb = 0.48 * m, th = 1.75 * m;
+        const turm = [[tx, y], [tx, y - th], [tx + tb / 2, y - th - 0.85 * m], [tx + tb, y - th], [tx + tb, y]];
+        q.beginPath();
+        turm.forEach(([px, py], i) => (i ? q.lineTo(px, py) : q.moveTo(px, py)));
+        q.closePath();
+        q.globalAlpha = 1;
+        q.fillStyle = "rgba(20,28,30,0.9)";
+        q.fill();
+        strich(q, turm, Math.max(1, 0.035 * m), KREIDE, 0.45, rnd);
+        const kx = tx + tb / 2, ky = y - th - 0.85 * m;
+        strich(q, [[kx, ky], [kx, ky - 0.3 * m]], Math.max(1, 0.03 * m), GELB, 0.6, rnd);
+        strich(q, [[kx - 0.1 * m, ky - 0.2 * m], [kx + 0.1 * m, ky - 0.2 * m]], Math.max(1, 0.03 * m), GELB, 0.6, rnd);
+        fenster.push([kx, y - th * 0.62]);
+        x = tx + tb + (0.35 + rnd() * 0.4) * m;
+        continue;
+      }
+      const b = (0.8 + rnd() * 0.45) * m;
+      haus(x, b, (0.55 + rnd() * 0.3) * m, (0.32 + rnd() * 0.2) * m);
+      x += b + (0.3 + rnd() * 0.5) * m;
+    }
+    // Helle Fenster: ein warmer Schein und ein gelber Fleck.
+    for (const [fx, fy] of fenster) {
+      const gr = q.createRadialGradient(fx, fy, 0, fx, fy, 0.45 * m);
+      gr.addColorStop(0, "rgba(246,220,134,0.16)");
+      gr.addColorStop(1, "rgba(246,220,134,0)");
+      q.globalAlpha = 1;
+      q.fillStyle = gr;
+      q.fillRect(fx - 0.45 * m, fy - 0.45 * m, 0.9 * m, 0.9 * m);
+      q.fillStyle = GELB;
+      q.globalAlpha = 0.7;
+      q.fillRect(fx - 0.07 * m, fy - 0.08 * m, 0.14 * m, 0.16 * m);
+    }
+    // Rauch aus den Kaminen.
+    for (const [rx, ry] of rauch) {
+      const p = [];
+      for (let t = 0; t <= 1; t += 0.1) p.push([rx + Math.sin(t * 7) * 0.12 * m + t * 0.35 * m, ry - t * 1.1 * m]);
+      strich(q, p, Math.max(1, 0.03 * m), KREIDE, 0.16, rnd);
+    }
+    q.restore();
+  }
+
+  // Hochkant: Kerben am linken Rand der Tafel, je Meter eine – dieselben
+  // Höhen wie die Schreiblinien der Daumenleiste.
+  function kerbenMalen(q) {
+    const { m } = view;
+    q.save();
+    for (let k = 1; k <= 8; k += 1) {
+      const y = view.boardY0 - k * m;
+      strich(q, [[0, y], [0.3 * m, y]], Math.max(1, 0.04 * m), KREIDE, 0.32, Math.random);
+    }
+    q.restore();
   }
 
   function mondOrt() {
@@ -1365,10 +1653,10 @@
   // Schatten auf der Tafel.
   function ablageBild() {
     const { pw, m } = view;
-    const hoch = view.ph - view.boardY0;
-    return bild("ablage", pw, hoch + 0.25 * m, (q, w, h) => {
+    const hoch = view.unten - view.boardY0;
+    return bild("ablage", pw, hoch + Math.round(0.25 * m), (q, w, h) => {
       const rnd = zufallVon(5);
-      const o = 0.25 * m;
+      const o = Math.round(0.25 * m);
       const sch = q.createLinearGradient(0, 0, 0, o);
       sch.addColorStop(0, "rgba(0,0,0,0)");
       sch.addColorStop(1, "rgba(0,0,0,0.35)");
@@ -1410,6 +1698,13 @@
       q.fillRect(sx, o - 0.28 * m, 1.1 * m, 0.2 * m);
       q.fillStyle = "#3d3a52";
       q.fillRect(sx, o - 0.1 * m, 1.1 * m, 0.1 * m);
+      // Hochkant liegt darunter die Daumenleiste: Die Ablage hat eine Kante.
+      if (view.daumen) {
+        q.fillStyle = "rgba(20,10,4,0.45)";
+        q.fillRect(0, h - Math.max(2, 0.12 * m), w, Math.max(2, 0.12 * m));
+        q.fillStyle = "rgba(255,230,190,0.1)";
+        q.fillRect(0, h - Math.max(2, 0.12 * m), w, Math.max(1, 0.02 * m));
+      }
     });
   }
 
@@ -1575,7 +1870,7 @@
   function felsBild(f) {
     const { m } = view;
     const unten = f.art === "unten";
-    const y0 = unten ? -UNTEN : f.spitze - 0.15;
+    const y0 = unten ? -view.ut : f.spitze - 0.15;
     const y1 = unten ? f.spitze + 0.15 : view.oben + 0.2;
     const x0 = f.x0 - 0.15;
     const w = (f.x1 - f.x0 + 0.3) * m, h = (y1 - y0) * m;
@@ -1596,7 +1891,7 @@
           umriss.push([ax + (bx - ax) * t + (rnd() - 0.5) * 0.08 * m, ay + (by - ay) * t + (rnd() - 0.5) * 0.12 * m]);
         }
       }
-      const rand = unten ? py(-UNTEN) : py(y1);
+      const rand = unten ? py(-view.ut) : py(y1);
       q.beginPath();
       q.moveTo(umriss[0][0], rand);
       umriss.forEach(([x, y]) => q.lineTo(x, y));
@@ -1642,7 +1937,7 @@
         q.stroke();
       }
       q.restore();
-      strich(q, umriss, Math.max(1.5, 0.06 * m), "#dfe5e6", 0.95, rnd);
+      strich(q, umriss, Math.max(1.5, 0.06 * m, 2.4 * view.dpr), "#dfe5e6", 0.95, rnd);
       koernen(q, W, H, 0.006, Math.max(1, 0.025 * m), rnd);
     });
     return { b, x0, y1 };
@@ -1756,6 +2051,7 @@
   // ---------------------------------------------------------------------------
   const stuecke = new Map();
   const RAMPE_I = Math.round((K.RAMPE_BIS - K.X0) / K.DX);
+  const LINIE_PX = 3.6;
 
   function stueck(k) {
     let st = stuecke.get(k);
@@ -1763,7 +2059,7 @@
     const m = view.m;
     const c = document.createElement("canvas");
     c.width = Math.ceil(STUECK * m + 0.6 * m);
-    c.height = Math.ceil((view.oben + UNTEN + 0.2) * m);
+    c.height = Math.ceil((view.oben + view.ut + 0.2) * m);
     st = { c, q: c.getContext("2d"), k, x0: k * STUECK - 0.3, oben: view.oben + 0.2, y0: Infinity, y1: -Infinity };
     stuecke.set(k, st);
     // Was schon gezogen ist, gleich hinein.
@@ -1779,20 +2075,25 @@
     if (!(a === a && b === b) || a === undefined || b === undefined) return;
     const m = view.m;
     const q = st.q;
+    // Auf kleinem Massstab wird der Strich nicht dünner als LINIE_PX
+    // CSS-Pixel – dicker nur nach unten: Oben, wo die Kufen fahren, bleibt er,
+    // wo er ist.
+    const f = Math.max(1, (LINIE_PX * view.dpr) / (0.095 * m));
+    const tief = (f - 1) * 0.0475 * m;
     const xa = (K.X0 + (i - 1) * K.DX - st.x0) * m, xb = xa + K.DX * m;
-    const ya = (st.oben - a) * m, yb = (st.oben - b) * m;
+    const ya = (st.oben - a) * m + tief, yb = (st.oben - b) * m + tief;
     const rnd = zufallVon(i * 7919 + 13);
     const rampe = i <= RAMPE_I;
     // Ein leichter Schein.
     q.globalCompositeOperation = "source-over";
     q.lineCap = "butt";
     q.strokeStyle = rampe ? "rgba(246,220,134,0.07)" : "rgba(250,246,232,0.06)";
-    q.lineWidth = 0.34 * m;
+    q.lineWidth = 0.34 * m * Math.sqrt(f);
     q.beginPath(); q.moveTo(xa, ya); q.lineTo(xb, yb); q.stroke();
     // Der Strich.
     q.lineCap = "round";
     q.strokeStyle = rampe ? GELB : KREIDE;
-    q.lineWidth = (0.085 + rnd() * 0.025) * m;
+    q.lineWidth = (0.085 + rnd() * 0.025) * m * f;
     q.beginPath(); q.moveTo(xa, ya); q.lineTo(xb, yb); q.stroke();
     // Körnung: kleine Löcher im Strich.
     q.globalCompositeOperation = "destination-out";
@@ -1875,7 +2176,6 @@
 
   function zeichneHintergrund(camX) {
     const { pw, m } = view;
-    g.drawImage(tafelBild(), 0, 0);
     const basis = kern.basis(camX);
     // Die Berge ziehen langsam vorbei.
     const berge = bergBild();
@@ -1883,9 +2183,9 @@
     let bx = -((camX * 0.05 * m) % berge.width);
     for (; bx < pw; bx += berge.width) g.drawImage(berge, Math.round(bx), Math.round(by));
     const unterBerg = Math.round(by) + berge.height;
-    if (unterBerg < view.ph) {
+    if (unterBerg < view.unten) {
       g.fillStyle = "rgba(190,205,210,0.063)";
-      g.fillRect(0, unterBerg, pw, view.ph - unterBerg);
+      g.fillRect(0, unterBerg, pw, view.unten - unterBerg);
     }
     // Die Hügel schneller, und sie steigen, je weiter er hinunterfährt.
     const hu = huegelBild();
@@ -1895,11 +2195,14 @@
     const y0 = view.boardY0 - 4.4 * m;
     for (; hx < pw; hx += hu.width) {
       const hy = Math.round(y0 + HANG_BILD * hx - 1.2 * m);
-      g.drawImage(hu, Math.round(hx), hy);
+      // Hochkant nur bis zur Daumenleiste – darunter liegt ihr Bild.
+      const hoch = Math.min(hu.height, view.unten - hy);
+      if (hoch >= hu.height) g.drawImage(hu, Math.round(hx), hy);
+      else if (hoch > 0) g.drawImage(hu, 0, 0, hu.width, hoch, Math.round(hx), hy, hu.width, hoch);
       // Darunter: dieselbe helle Fläche bis zum Rand.
       g.fillStyle = "rgba(215,228,232,0.075)";
       const unter = hy + hu.height;
-      if (unter < view.ph) g.fillRect(Math.round(hx), unter, hu.width, view.ph - unter);
+      if (unter < view.unten) g.fillRect(Math.round(hx), unter, hu.width, view.unten - unter);
     }
   }
 
@@ -2059,12 +2362,16 @@
     const m = view.m;
     g.fillStyle = KREIDE;
     const n = B.punkte.length;
+    // Hochkant endet er an der Daumenleiste (dahinter verschwindet er ohnehin).
+    const tief = view.daumen ? 0.15 - view.ut : -Infinity;
     B.punkte.forEach(([x, y], i) => {
+      if (y < tief) return;
       g.globalAlpha = 0.75 * (1 - i / (n + 6));
       const r = Math.max(2, 0.07 * m);
       g.fillRect(X(x) - r / 2, Y(y) - r / 2, r, r);
     });
     const [x, y] = B.punkte[n - 1];
+    if (y < tief) { g.globalAlpha = 1; return; }
     g.globalAlpha = 0.6;
     g.strokeStyle = B.ende === "landet" ? GRUEN : ROSA;
     g.lineWidth = Math.max(1.5, 0.04 * m);
@@ -2082,7 +2389,9 @@
 
   function zeichneTeile() {
     const m = view.m;
+    const tief = view.daumen ? -view.ut : -Infinity;
     for (const t of state.teile) {
+      if (t.y < tief) continue;
       const k = t.leben / t.max;
       g.globalAlpha = (t.art === "staub" ? 0.5 : 0.85) * Math.min(1, k * 2);
       g.fillStyle = t.farbe;
@@ -2099,6 +2408,7 @@
     orte.forEach((o) => {
       if (o.ziel) return;
       const x = o.a / 10, y = o.b / 10;
+      if (view.daumen && y < -0.4) return;
       const dx = o.da || 1, dy = (o.db || 0) + kern.hangBei(x) * 0;
       const l = Math.hypot(dx, dy) || 1;
       zeichneSchlitten(x, y, dx / l, dy / l, 0.42 * o.blass, o.farbe);
@@ -2114,30 +2424,119 @@
   }
 
   // Für Neue: Wo der Finger hingehört, und was Halten und Loslassen heisst.
+  // Hochkant: in der Daumenleiste, auf der Linie der Kreide.
   function zeichneHilfe(stiftRel) {
     const S = state.S;
     const k = state.phase === "bereit" ? 1 : clamp(1 - (S.ms - 4000) / 1500, 0, 1);
     if (!(k > 0) || state.phase === "zuschauen" || state.autopilot) return;
     const m = view.m;
-    const x = Math.max(0.5 * m, X(S.sx) - 2.2 * m);
-    const y = Y(stiftRel);
+    const d = view.daumen;
+    const gross = Math.max(11, Math.round(0.36 * m));
     g.globalAlpha = 0.75 * k;
     g.strokeStyle = KREIDE;
+    g.fillStyle = KREIDE;
     g.lineWidth = Math.max(1.2, 0.035 * m);
+    g.textAlign = "center";
+    g.textBaseline = "top";
+    if (d) {
+      if (zeiger.da && zeiger.griff === "daumen") { g.globalAlpha = 1; return; }
+      const dpr = view.dpr;
+      const x = view.pw * 0.5;
+      const y = daumenY(stiftRel) * dpr;
+      const r = 24 * dpr;
+      g.setLineDash([0.12 * m, 0.14 * m]);
+      g.beginPath();
+      g.arc(x, y, r, 0, TAU);
+      g.stroke();
+      g.setLineDash([]);
+      // Pfeile hinauf und hinunter.
+      for (const z of [-1, 1]) {
+        const y0 = y + z * (r + 8 * dpr), y1 = y0 + z * 14 * dpr;
+        g.beginPath();
+        g.moveTo(x, y0); g.lineTo(x, y1);
+        g.moveTo(x - 5 * dpr, y1 - z * 5 * dpr); g.lineTo(x, y1); g.lineTo(x + 5 * dpr, y1 - z * 5 * dpr);
+        g.stroke();
+      }
+      const gr = Math.round(clamp(0.5 * m, 13 * dpr, 17 * dpr));
+      g.font = `italic 600 ${gr}px Georgia, "Times New Roman", serif`;
+      const unten = y + r + 28 * dpr;
+      const platz = d.b * dpr - unten > 2.2 * gr;
+      const ty = platz ? unten : y - r - 28 * dpr - 2.3 * gr;
+      g.fillText(state.beruehrung ? "Daumen hier" : "Maus hier", x, ty);
+      g.font = `italic 500 ${Math.round(gr * 0.85)}px Georgia, "Times New Roman", serif`;
+      g.fillText("halten: zeichnen · loslassen: springen", x, ty + 1.25 * gr);
+      g.globalAlpha = 1;
+      return;
+    }
+    const x = Math.max(0.5 * m, X(S.sx) - 2.2 * m);
+    const y = Y(stiftRel);
     g.setLineDash([0.12 * m, 0.14 * m]);
     g.beginPath();
     g.arc(x, y, 0.42 * m, 0, TAU);
     g.stroke();
     g.setLineDash([]);
-    g.fillStyle = KREIDE;
-    const gross = Math.max(11, Math.round(0.36 * m));
     g.font = `italic 600 ${gross}px Georgia, "Times New Roman", serif`;
-    g.textAlign = "center";
-    g.textBaseline = "top";
     const wort = state.beruehrung ? "Finger hier" : "Maus hier";
     g.fillText(wort, Math.max(x + 0.2 * m, g.measureText(wort).width / 2 + 6), y + 0.55 * m);
     g.font = `italic 500 ${Math.round(gross * 0.85)}px Georgia, "Times New Roman", serif`;
     g.fillText("halten: zeichnen · loslassen: springen", Math.max(x + 0.2 * m, Math.min(view.pw / 2, view.pw - 3.4 * m)), Y(Math.min(K.H - 0.6, stiftRel + 2.4)));
+    g.globalAlpha = 1;
+  }
+
+  // Hochkant: In der Daumenleiste steht, auf welcher Höhe die Kreide ist –
+  // gelbe Zungen an beiden Rändern, dazwischen ein Hauch –, und wo der Daumen
+  // liegt (ein Ring); von ihm führt eine gepunktete Linie zur Kreide. Spielt
+  // der Pilot oder schaut man einen Lauf an, liegt der Daumen dort, wo die
+  // Aufzeichnung (der Pilot) die Kreide hinhält: zielT, in Promille der Höhe
+  // auf der Tafel – auf jedem Gerät dieselbe Zahl.
+  function zeichneDaumen(stiftRel, camX) {
+    const d = view.daumen;
+    if (!d) return;
+    const { m, dpr, pw } = view;
+    const matt = state.endet ? 0.4 : 1;
+    const l = Math.round(0.6 * m), dick = Math.max(2, Math.round(0.08 * m));
+    const y = Math.round(daumenY(stiftRel) * dpr - dick / 2);
+    g.fillStyle = GELB;
+    g.globalAlpha = 0.85 * matt;
+    g.fillRect(0, y, l, dick);
+    g.fillRect(pw - l, y, l, dick);
+    g.globalAlpha = 0.2 * matt;
+    g.fillRect(l, y + Math.floor(dick / 3), pw - 2 * l, Math.max(1, Math.round(dick / 3)));
+    g.globalAlpha = 1;
+    if (state.endet) return;
+    let fx = null, fy = 0, liegt = false;
+    if (state.autopilot || state.phase === "zuschauen") {
+      if (state.phase !== "bereit") { fx = pw * 0.7; fy = daumenY(relAus(state.zielT)) * dpr; liegt = Boolean(state.drueck); }
+    } else if ((zeiger.da || (zeiger.schwebt && zeiger.art === "mouse")) && zeiger.griff === "daumen" && !tasten.aktiv) {
+      fx = zeiger.x * dpr; fy = zeiger.y * dpr; liegt = zeiger.da;
+    }
+    if (fx === null) return;
+    fy = clamp(fy, d.y0 * dpr + 4 * dpr, view.ph - 4 * dpr);
+    const r = 22 * dpr;
+    g.strokeStyle = KREIDE;
+    g.lineWidth = Math.max(1.5, 0.05 * m);
+    g.globalAlpha = liegt ? 0.55 : 0.35;
+    if (!liegt) g.setLineDash([0.1 * m, 0.12 * m]);
+    g.beginPath();
+    g.arc(fx, fy, r, 0, TAU);
+    g.stroke();
+    g.setLineDash([]);
+    if (liegt) {
+      // Vom Daumen zur Kreide.
+      const kx = X(camX), ky = Y(stiftRel);
+      const lang = Math.hypot(kx - fx, ky - fy);
+      if (lang > r + 0.8 * m) {
+        g.globalAlpha = 0.24;
+        g.fillStyle = KREIDE;
+        const p = Math.max(2, Math.round(0.045 * m));
+        g.beginPath();
+        for (let t = r + 0.25 * m; t < lang - 0.35 * m; t += 0.4 * m) {
+          const k = t / lang;
+          g.rect(Math.round(fx + (kx - fx) * k - p / 2), Math.round(fy + (ky - fy) * k - p / 2), p, p);
+        }
+        g.fill();
+      }
+    }
     g.globalAlpha = 1;
   }
 
@@ -2155,6 +2554,19 @@
     state.camX = camX;
     X = (x) => view.penPx + (x - camX) * m + dx;
     Y = (y) => view.boardY0 - y * m + dy;
+    g.drawImage(tafelBild(), 0, 0);
+    // Hochkant liegt unter der Ablage die Daumenleiste: Die Welt bleibt
+    // darüber. Was hinunterreichen könnte, wird ohnehin beschnitten (Hügel,
+    // Staub, Gegner, Bogen); nur wenn der Schlitten tief fährt oder stürzt,
+    // schneidet ein Rahmen alles ab – im Software-Raster kostet er etwas.
+    const leiste = Boolean(view.daumen);
+    const rahmen = leiste && (Boolean(state.verlust) || ort.rel < 0.4);
+    if (rahmen) {
+      g.save();
+      g.beginPath();
+      g.rect(0, 0, view.pw, view.unten);
+      g.clip();
+    }
     zeichneHintergrund(camX);
     // Was die Kreide vor sich sieht: bis VOR vor ihr ist die Welt gezeichnet.
     const rand = camX + K.VOR;
@@ -2186,7 +2598,7 @@
     const unten = state.phase === "bereit" ? zeiger.da || tasten.unten : P.unten;
     if (!state.endet) {
       // Vom Finger zur Kreide: eine gepunktete Linie auf gleicher Höhe.
-      if (zeiger.da && zeiger.art !== "mouse" && !state.autopilot && state.phase !== "zuschauen") {
+      if (zeiger.da && zeiger.griff !== "daumen" && zeiger.art !== "mouse" && !state.autopilot && state.phase !== "zuschauen") {
         const fx = zeiger.x * view.dpr;
         if (fx < X(camX) - 0.6 * m) {
           g.globalAlpha = 0.28;
@@ -2199,9 +2611,11 @@
       zeichneStift(camX, stiftRel, unten, S.kreide);
     }
     zeichneTeile();
+    if (rahmen) g.restore();
     // Die Ablage vorne – wer hinunterfällt, verschwindet dahinter.
     const ab = ablageBild();
-    g.drawImage(ab, 0, view.boardY0 - 0.25 * m + dy);
+    g.drawImage(ab, 0, view.boardY0 - Math.round(0.25 * m) + (leiste ? 0 : dy));
+    zeichneDaumen(stiftRel, camX);
     if (state.neuling) zeichneHilfe(stiftRel);
   }
 
@@ -2312,19 +2726,34 @@
     gegner?.runde();
 
     shell.clear();
-    const beruehrung = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
-    state.beruehrung = beruehrung;
-    const prompt = shell.el("p", "cm-prompt kb-prompt", beruehrung
-      ? "Halte den Finger links hinter dem Schlitten: Die Kreide zeichnet auf seiner Höhe. Loslassen heisst springen."
-      : "Maustaste halten und bewegen: Die Kreide zeichnet auf dieser Höhe. Loslassen heisst springen. (Oder Leertaste und Pfeile.)");
-    shell.play.append(prompt, buildPlatz());
+    state.beruehrung = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
+    promptEl = shell.el("p", "cm-prompt kb-prompt", "");
+    shell.play.append(promptEl, buildPlatz());
     view.cssW = 0;
     view.cssH = 0;
+    sicherPx = null;
     messen();
+    promptSetzen();
     nebenbei(0);
 
     last = performance.now();
     frame = window.requestAnimationFrame(loop);
+  }
+
+  // Der Satz vor dem ersten Tipp – hochkant für den Daumen in der Leiste.
+  let promptEl = null;
+  function promptSetzen() {
+    if (!promptEl) return;
+    const text = !state.beruehrung
+      ? "Maustaste halten und bewegen: Die Kreide zeichnet auf dieser Höhe. Loslassen heisst springen. (Oder Leertaste und Pfeile.)"
+      : view.hoch
+        ? "Leg den Daumen unten auf die Linien: Er führt die Kreide hinauf und hinunter. Halten zeichnet, Loslassen heisst springen."
+        : "Halte den Finger links hinter dem Schlitten: Die Kreide zeichnet auf seiner Höhe. Loslassen heisst springen.";
+    if (promptEl.textContent !== text) promptEl.textContent = text;
+    // Hochkant steht er in der Daumenleiste, gleich unter der Ablage – über
+    // der Tafel verdeckte er den Schlitten auf der Startrampe.
+    const oben = view.daumen ? `${Math.round(view.daumen.y0 + 10)}px` : "";
+    if (promptEl.style.top !== oben) promptEl.style.top = oben;
   }
 
   function zaehleHoch(ziel) {
@@ -2424,6 +2853,7 @@
     if (event.target.closest("button, a, input")) return;
     if (state.phase === "zuschauen" || state.phase === "ende") return;
     zeigerSetzen(event);
+    zeiger.griff = inLeiste(zeiger.y) ? "daumen" : "tafel";
     zeiger.da = true;
     zeiger.id = event.pointerId;
     if (state.phase === "bereit" && !shell.live) losGehts();
@@ -2432,6 +2862,7 @@
     if (event.pointerType === "mouse") {
       if (state.phase === "zuschauen" || state.phase === "ende") return;
       zeigerSetzen(event);
+      if (!zeiger.da) zeiger.griff = inLeiste(zeiger.y) ? "daumen" : "tafel";
       zeiger.schwebt = true;
       return;
     }
@@ -2474,8 +2905,8 @@
     else if (AUF.has(k)) tasten.unten = false;
   });
 
-  window.addEventListener("resize", messen);
-  window.addEventListener("orientationchange", messen);
+  window.addEventListener("resize", () => { sicherPx = null; messen(); });
+  window.addEventListener("orientationchange", () => { sicherPx = null; messen(); });
   window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulisseAus(); });
 
   // Die Welt als Text: die ersten n Abschnitte – für die Prüfung «dieselbe Welt».
@@ -2497,6 +2928,9 @@
     bildVon: (x, rel) => ({ x: X(x) / view.dpr, y: Y(rel) / view.dpr }),
     // Wo eine Höhe der Kreide im Bild liegt (CSS-Pixel, von oben).
     yVon: (rel) => (view.boardY0 - rel * view.m) / view.dpr,
+    // Hochkant: wo in der Daumenleiste der Daumen für diese Höhe liegt
+    // (CSS-Pixel, von oben) – quer null.
+    daumenVon: (rel) => (view.daumen ? daumenY(rel) : null),
     // Der eingebaute Pilot spielt (true, oder { springen: true }) oder der Finger (false).
     autopilot(an) {
       state.autopilotArt = an && typeof an === "object" ? an : {};
