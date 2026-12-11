@@ -3,8 +3,8 @@
  * ---------------------------------------------------------------------------
  * Eine Alp im Abendlicht. Am Rechner rennt der Hund dorthin, wo die Maus
  * zeigt. Am Handy führt ihn der Finger wie auf einem Touchpad: Er kann
- * irgendwo liegen, der Hund folgt seiner Bewegung (TOUCHPAD-mal so weit) –
- * so verdeckt der Finger nichts. Die Schafe weichen dem Hund aus – sie
+ * irgendwo liegen, der Hund geht seine Bewegung genau mit, gleich weit und
+ * gleich schnell – so verdeckt der Finger nichts. Die Schafe weichen dem Hund aus – sie
  * fliehen, sobald er ihnen zu nahe kommt, bleiben aber beieinander. So
  * treibt man die Herde den Hang hinauf, durch jedes Gatter, und hinter jedem
  * wartet ein neues Schaf.
@@ -70,8 +70,9 @@
       W: 100, L: 115, R: 2,
       // Ein Schritt dauert 11 ms; der Finger zählt alle EIN Schritte (33 ms).
       TAKT_MS: 11, EIN: 3,
-      // Der Hund: so schnell rennt er, so rasch kommt er auf Touren.
-      R_HUND: 2.4, V_HUND: 150, A_HUND: 1100,
+      // Der Hund: so gross ist er, und so schnell rennt er höchstens (Einheiten
+      // je Sekunde – schneller, als ein Finger auf dem Bild je zieht).
+      R_HUND: 2.4, V_HUND: 400,
       // Die Schafe: Fluchtdistanz und -kraft, Tempo in Ruhe und auf der Flucht.
       R_FLUCHT: 22, K_FLUCHT: 230, V_FLUCHT: 28, V_RUHE: 6,
       R_NACHBAR: 14, K_ZUSAMMEN: 2, K_ZUSAMMEN_ANGST: 5, K_GLEICH: 1.8,
@@ -506,15 +507,16 @@
       const H = S.hund;
       if (tx !== undefined) { H.tx = tx; H.ty = ty; }
 
-      // Der Hund rennt hin – rasch, aber nicht im Nu.
+      // Der Hund folgt dem Ziel auf dem Fuss: Bis der Finger das nächste Mal
+      // zählt (in EIN Schritten), ist er dort – genau so schnell, wie der
+      // Finger zog, gleichmässig, höchstens V_HUND. Kein Anlauf, kein
+      // Nachlaufen: Der Finger soll nicht nachgreifen müssen.
       {
         const dx = H.tx - H.x, dy = H.ty - H.y;
         const d = Math.sqrt(dx * dx + dy * dy);
-        const will = d < 1e-6 ? 0 : Math.min(K.V_HUND, d * 10) / d;
-        let ax = dx * will - H.vx, ay = dy * will - H.vy;
-        const am = Math.sqrt(ax * ax + ay * ay), lim = K.A_HUND * dt;
-        if (am > lim) { ax *= lim / am; ay *= lim / am; }
-        H.vx += ax; H.vy += ay;
+        const bis = (K.EIN - (S.tick % K.EIN)) * dt;
+        const will = d < 1e-6 ? 0 : Math.min(K.V_HUND, d / bis) / d;
+        H.vx = dx * will; H.vy = dy * will;
         H.x += H.vx * dt; H.y += H.vy * dt;
         const ab = abschnittBei(S.W, H.y);
         // Im Bach treibt ihn die Strömung ein wenig ab.
@@ -933,8 +935,10 @@
   const TOP_COUNT = 5;
   const STURZ_MS = 1500;          // so lange sieht man das verlorene Schaf, bevor die Tafel kommt
   // Der Finger als Touchpad: So viel weiter als der Finger auf dem Bild zieht
-  // das Ziel des Hundes auf der Alp. (Die Maus bleibt, wo sie zeigt.)
-  const TOUCHPAD = 1.5;
+  // das Ziel des Hundes – eins zu eins: Der Hund geht genau so weit und so
+  // schnell wie der Finger. (1,5 liess den Hund davonziehen, und der Finger
+  // musste nachgreifen.) Die Maus bleibt, wo sie zeigt.
+  const TOUCHPAD = 1;
   const store = cloudApi
     ? cloudApi.register({ key: "lernapp.huetehund", empty: { runs: 0, scores: [] }, merge: cloudApi.mergeScores(TOP_COUNT) })
     : {
@@ -991,8 +995,11 @@
   let klAlp = null;
   let klBach = null;
   // Der Finger (oder die Maus): wo er liegt, in CSS-Pixeln der Leinwand; zx,
-  // zy: wohin er den Hund gezogen hat (Einheiten der Alp, nur bei Berührung).
-  const zeiger = { da: false, x: 0, y: 0, art: "touch", id: null, zx: 0, zy: 0 };
+  // zh: wohin er den Hund gezogen hat (nur bei Berührung) – zx quer auf der
+  // Alp, zh über dem unteren Bildrand (Einheiten). Das Ziel hängt so am Bild,
+  // nicht an der Alp: Steigt die Kamera mit der Herde, steigt der Hund unter
+  // dem ruhenden Finger mit, und der Finger muss nicht hinterher.
+  const zeiger = { da: false, x: 0, y: 0, art: "touch", id: null, zx: 0, zh: 0 };
 
   function clearStep() {
     if (stepTimer) { window.clearTimeout(stepTimer); stepTimer = null; }
@@ -1180,7 +1187,7 @@
       b = Math.round(z.y * 2);
       c = 1;
     } else if (zeiger.da) {
-      const p = zeiger.art === "mouse" ? weltVon(zeiger.x, zeiger.y) : { x: zeiger.zx, y: zeiger.zy };
+      const p = zeiger.art === "mouse" ? weltVon(zeiger.x, zeiger.y) : { x: zeiger.zx, y: state.kam + zeiger.zh };
       a = Math.round(clamp(p.x, 0, W) * 2);
       b = Math.round(p.y * 2);
       c = 1;
@@ -2992,10 +2999,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "sheepDog", fassung: "t2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "sheepDog", fassung: "t3", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "sheepDog", host, art: "tempo", fassung: "t2", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "sheepDog", host, art: "tempo", fassung: "t3", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();
@@ -3003,10 +3010,11 @@
 
   // Die Maus: Wo sie im Bild ist, rennt der Hund hin. Der Finger (und der
   // Stift) wie auf einem Touchpad: Er kann irgendwo liegen – meist unten im
-  // Bild –, und das Ziel des Hundes zieht mit seiner Bewegung mit, TOUCHPAD-
-  // mal so weit. Absetzen und neu Ansetzen verschiebt nichts. Hinaus aus der
-  // Alp und aus dem Bild zieht er es nicht (war es schon draussen, springt es
-  // nicht herein – es kommt nur nicht weiter hinaus).
+  // Bild –, und der Hund geht mit seiner Bewegung mit, genau so weit
+  // (TOUCHPAD) und so schnell. Aufsetzen packt den Hund dort, wo er ist;
+  // Absetzen und neu Ansetzen verschiebt nichts. Hinaus aus der Alp und aus
+  // dem Bild zieht er ihn nicht (war er schon draussen, springt er nicht
+  // herein – er kommt nur nicht weiter hinaus).
   function zeigerSetzen(event) {
     if (!canvas) return;
     const r = canvas.getBoundingClientRect();
@@ -3025,9 +3033,8 @@
     const r = canvas.getBoundingClientRect();
     const x = event.clientX - r.left, y = event.clientY - r.top;
     const k = TOUCHPAD / view.s;
-    const unten = state.kam + 2, oben = state.kam + (view.sicht || 170) - 2;
     zeiger.zx = grenze(zeiger.zx, (x - zeiger.x) * k, 0, W);
-    zeiger.zy = grenze(zeiger.zy, -(y - zeiger.y) * k, unten, oben);
+    zeiger.zh = grenze(zeiger.zh, -(y - zeiger.y) * k, 2, (view.sicht || 170) - 2);
     zeiger.x = x;
     zeiger.y = y;
   }
@@ -3035,7 +3042,9 @@
     if (event.target.closest("button, a, input")) return;
     if (state.phase === "zuschauen" || state.phase === "ende") return;
     zeigerSetzen(event);
-    if (zeiger.art !== "mouse") { zeiger.zx = state.ziel.a / 2; zeiger.zy = state.ziel.b / 2; }
+    // Der Finger packt den Hund dort, wo er ist (nicht, wo er hin wollte –
+    // stand er an der Kante, ginge sonst die erste Bewegung ins Leere).
+    if (zeiger.art !== "mouse" && state.S) { zeiger.zx = state.S.hund.x; zeiger.zh = state.S.hund.y - state.kam; }
     zeiger.da = true;
     zeiger.id = event.pointerId;
     if (state.phase === "bereit" && !shell.live) losGehts();

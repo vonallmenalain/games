@@ -18077,7 +18077,8 @@ try {
       for (let i = 0; i < 91; i += 1) kern.schritt(ST);
       const strom = { fl: b.fl, strom: b.strom, breit: rund(b.fb - b.fa), dx: rund(ST.schafe[0].x - b.f, 100), aus: ST.aus };
       // Der Wolf (Abschnitt 6): Er lauert, jagt und reisst ein Schaf – ausser
-      // der Hund läuft auf ihn zu, gleich oder noch 1,5 Sekunden später.
+      // der Hund läuft auf ihn zu, gleich oder noch, wenn er schon jagt (der
+      // Hund ist ohne Anlauf im Nu dort, also erst 0,3 s nach dem Lauern).
       const wolfLauf = (hilft) => {
         const S = frisch(25);
         const ab = S.W.ab[5];
@@ -18098,7 +18099,7 @@ try {
         }
         return { ev: ev.join(), verlust: S.verlust?.art || "", biss: S.aus ? rund((S.ms - ab0) / 1000) : null, fort: fort > 0 ? rund((fort - ab0) / 1000) : null };
       };
-      const wolf = { allein: wolfLauf(0), sofort: wolfLauf(1), spaet: wolfLauf(1500), lauer: K.WOLF_LAUER };
+      const wolf = { allein: wolfLauf(0), sofort: wolfLauf(1), spaet: wolfLauf(K.WOLF_LAUER + 300), lauer: K.WOLF_LAUER };
 
       // Nachgebildete Spieler: Sie wollen, was der Pilot will, aber um eine
       // feste Zeit verspätet, gestreut und mit einem Finger, der nicht
@@ -18184,10 +18185,12 @@ try {
       `Hütehund: Der Abendschatten steigt nicht immer schneller nach, oder er bleibt mehr als einen Abschnitt zurück: ${JSON.stringify(befund.schatten)}`);
 
     // Mit Finger und Maus: Die Maus führt den Hund, wo sie ist; der erste
-    // Druck startet die Runde. Ein Finger wie ein Touchpad: Aufsetzen
-    // verschiebt nichts, seine Bewegung zieht das Ziel TOUCHPAD-mal so weit
-    // mit, losgelassen bleibt es, wo es war, und neu aufgesetzt – anderswo –
-    // springt es nicht.
+    // Druck startet die Runde. Ein Finger wie ein Touchpad: Aufsetzen packt
+    // den Hund, wo er ist, und verschiebt nichts; seine Bewegung zieht ihn
+    // eins zu eins mit (TOUCHPAD 1) – auch rasch gezogen ist der Hund gleich
+    // dort, ohne Anlauf und Nachlaufen; das Ziel hängt am Bild: Steigt die
+    // Kamera, steigt der Hund unter dem ruhenden Finger mit. Losgelassen
+    // bleibt er, wo er war, und neu aufgesetzt – anderswo – springt er nicht.
     await seite.evaluate(() => { const H = window.LernappHuetehund; H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
     const bild = await seite.evaluate(() => {
       const H = window.LernappHuetehund;
@@ -18214,12 +18217,14 @@ try {
       const H = window.LernappHuetehund;
       const host = document.querySelector("#hh-stage");
       const S = H.state.S;
-      const ziel = () => ({ a: H.state.ziel.a, b: H.state.ziel.b, c: H.state.ziel.c, tx: S.hund.tx, ty: S.hund.ty });
+      const z = (v) => Math.round(v * 100) / 100;
+      // h: wie hoch das Ziel über dem unteren Bildrand steht (Einheiten).
+      const ziel = () => ({ a: H.state.ziel.a, b: H.state.ziel.b, c: H.state.ziel.c, tx: S.hund.tx, ty: S.hund.ty, x: z(S.hund.x), y: z(S.hund.y), h: z(H.state.ziel.b / 2 - H.state.kam), kam: z(H.state.kam) });
       const tippe = (art, id, px, py) => (art === "pointerup" ? window : host).dispatchEvent(new PointerEvent(art, { pointerId: id, pointerType: "touch", clientX: px, clientY: py, bubbles: true }));
-      const weiter = () => { for (let n = 0; n < 6; n += 1) H.takt(1 / 60); };
+      const weiter = (n = 6) => { for (let i = 0; i < n; i += 1) H.takt(1 / 60); };
       weiter();
       const vor = ziel();
-      // Aufsetzen, weit weg vom Hund: Das Ziel bleibt.
+      // Aufsetzen, weit weg vom Hund: Das Ziel bleibt, wo der Hund ist.
       tippe("pointerdown", 7, x, y);
       weiter();
       const auf = ziel();
@@ -18228,8 +18233,12 @@ try {
       tippe("pointermove", 7, x + 40, y - 60);
       weiter();
       const gezogen = ziel();
-      tippe("pointerup", 7, x + 40, y - 60);
+      // Der Finger ruht, die Kamera steigt um 12: Der Hund steigt mit.
+      H.state.kam += 12;
       weiter();
+      const gestiegen = ziel();
+      tippe("pointerup", 7, x + 40, y - 60);
+      weiter(60);
       const weg = ziel();
       // Neu aufsetzen, ganz woanders: kein Sprung; dann 30 Pixel nach links.
       tippe("pointerdown", 8, x - 150, y + 80);
@@ -18238,18 +18247,28 @@ try {
       tippe("pointermove", 8, x - 180, y + 80);
       weiter();
       const links = ziel();
-      tippe("pointerup", 8, x - 180, y + 80);
+      // Rasch: 120 Pixel nach links in gut einer Zehntelsekunde (gut 900
+      // Pixel je Sekunde) – der Hund ist gleich dort, ohne Anlauf.
+      for (let i = 1; i <= 4; i += 1) { tippe("pointermove", 8, x - 180 - 30 * i, y + 80); weiter(2); }
+      weiter(2);
+      const rasch = ziel();
+      tippe("pointerup", 8, x - 300, y + 80);
       weiter();
-      return { vor, auf, gezogen, weg, wieder, links, k: H.TOUCHPAD / H.view.s, rollt: window.scrollY };
+      return { vor, auf, gezogen, gestiegen, weg, wieder, links, rasch, k: H.TOUCHPAD / H.view.s, s: H.view.s, touchpad: H.TOUCHPAD, rollt: window.scrollY };
     }, bild.q);
     const fz = finger;
-    const um = (p, q, dx, dy) => Math.abs((q.a - p.a) / 2 - dx) <= 0.6 && Math.abs((q.b - p.b) / 2 - dy) <= 0.6;
+    // Quer auf der Alp, und hoch im Bild (h) – beides eins zu eins mit dem Finger.
+    const um = (p, q, dx, dh) => Math.abs((q.a - p.a) / 2 - dx) <= 0.6 && Math.abs(q.h - p.h - dh) <= 0.9;
+    const amHund = (p) => Math.hypot(p.x - p.a / 2, p.y - p.b / 2) <= 0.8;
     pruefe(bereit.phase === "bereit" && maus.phase === "spiel" && Math.abs(maus.tx - maus.sollX) < 0.8 && Math.abs(maus.ty - maus.sollY) < 0.8 && Math.abs(maus.tx - 50) < 3 && Math.abs(maus.ty - 18) < 3 && Math.hypot(maus.x - maus.tx, maus.y - maus.ty) < 2 && maus.c === 1
-      && fz.auf.c === 1 && fz.auf.a === fz.vor.a && fz.auf.b === fz.vor.b
-      && um(fz.auf, fz.gezogen, 40 * fz.k, 60 * fz.k) && fz.gezogen.tx === fz.gezogen.a / 2 && fz.gezogen.ty === fz.gezogen.b / 2 && fz.k > 0.2
-      && fz.weg.c === 0 && fz.weg.a === fz.gezogen.a && fz.weg.b === fz.gezogen.b
-      && fz.wieder.c === 1 && fz.wieder.a === fz.gezogen.a && fz.wieder.b === fz.gezogen.b && um(fz.wieder, fz.links, -30 * fz.k, 0) && fz.rollt === 0,
-      `Hütehund: Die Maus führt den Hund nicht dorthin, wo sie ist, oder der Finger nicht wie ein Touchpad: ${JSON.stringify({ bereit, maus, finger })}`);
+      && fz.touchpad === 1 && fz.k > 0.2
+      && fz.auf.c === 1 && Math.abs(fz.auf.a - fz.vor.a) <= 1 && um(fz.vor, fz.auf, 0, 0) && amHund(fz.auf)
+      && um(fz.auf, fz.gezogen, 40 * fz.k, 60 * fz.k) && fz.gezogen.tx === fz.gezogen.a / 2 && fz.gezogen.ty === fz.gezogen.b / 2 && amHund(fz.gezogen)
+      && fz.gestiegen.c === 1 && Math.abs(fz.gestiegen.h - fz.gezogen.h) <= 1.5 && fz.gestiegen.b / 2 - fz.gezogen.b / 2 > 6 && amHund(fz.gestiegen)
+      && fz.weg.c === 0 && fz.weg.a === fz.gestiegen.a && fz.weg.b === fz.gestiegen.b
+      && fz.wieder.c === 1 && Math.abs(fz.wieder.a - fz.weg.a) <= 1 && Math.abs(fz.wieder.b - fz.weg.b) <= 1.2 && um(fz.wieder, fz.links, -30 * fz.k, 0)
+      && um(fz.links, fz.rasch, -120 * fz.k, 0) && amHund(fz.rasch) && fz.rollt === 0,
+      `Hütehund: Die Maus führt den Hund nicht dorthin, wo sie ist, oder der Finger nicht eins zu eins wie ein Touchpad: ${JSON.stringify({ bereit, maus, finger })}`);
 
     // Nun tut er nichts mehr: Der Abendschatten holt ein Schaf, und kurz
     // darauf steht die Tafel da.
@@ -18303,7 +18322,7 @@ try {
       const lauf = window.LernappGeist.entpacke(geist?.bahn);
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1, punkte: st.punkte, gatter: st.S.gatter, tempo: st.S.tempo, dicht: st.S.dicht, grund: st.grund, kurs: window.LernappHuetehund.kursText(12) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.aus === 4 && gespielt.gatter === 2 && gespielt.punkte === gespielt.tempo + gespielt.dicht && gespielt.tempo >= 6 && gespielt.grund === "schatten",
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.aus === 4 && gespielt.gatter === 2 && gespielt.punkte === gespielt.tempo + gespielt.dicht && gespielt.tempo >= 6 && gespielt.grund === "schatten",
       `Hütehund: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/huetehund?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappHuetehund?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
