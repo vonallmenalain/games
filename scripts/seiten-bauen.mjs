@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-11-4";
+export const FASSUNG = "2026-12-11-5";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -496,6 +496,12 @@ export const SPIELE = [
     titel: "Dominobahn", buehne: { id: "db-stage", klasse: "cm-stage db-stage" },
     text: "Dominobahn: Hinter deinem Finger kippt die Kette – ein langer Holztisch am Abend, Tassen, Bücher und Teelichter im Lampenlicht. Du legst die Steine mit einer Wischbewegung vor die fallende Kette: zu schnell gezogen, stehen sie zu weit auseinander, zu langsam, holt sie dich ein. Um Tassen herum, über Läufer und Bücherstufen, und über die Lücke zwischen zwei Tischen hilft ein Rampenstein.",
     baut: "den Holztisch am Abend mit Tassen, Büchern, Teelichtern und der Dominokette",
+  },
+  {
+    seite: "schneemann", spiel: "summerSnowman", page: "schneemann", js: "schneemann.js",
+    titel: "Schneemann im Sommer", buehne: { id: "smr-stage", klasse: "cm-stage smr-stage" },
+    text: "Schneemann im Sommer: Bleib im Schatten, die Sonne schmilzt ihn – ein Dorfplatz im Hochsommer, Pflaster, Brunnen, Café, Park und Badi. Der Finger führt den Schneemann von Schatten zu Schatten: unter Wolken, Sonnenschirmen und Bäumen, hinter Velos, Lieferwagen und dem Zeppelin her – bevor ihn die Mittagshitze einholt.",
+    baut: "den Dorfplatz im Hochsommer mit Schatten, Schirmen, Brunnen und dem Schneemann",
   },
 ];
 

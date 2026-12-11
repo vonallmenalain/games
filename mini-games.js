@@ -135,6 +135,7 @@
     { id: "lightningRod", seite: "blitzfaenger", page: "blitzfaenger" },
     { id: "avalancheBeacon", seite: "lawinenpieps", page: "lawinenpieps" },
     { id: "dominoRun", seite: "dominobahn", page: "dominobahn" },
+    { id: "summerSnowman", seite: "schneemann", page: "schneemann" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -164,6 +165,7 @@
     lightningRod: "2026-12-11",
     avalancheBeacon: "2026-12-11",
     dominoRun: "2026-12-11",
+    summerSnowman: "2026-12-11",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -268,6 +270,8 @@
     avalancheBeacon: 1,
     // Dominobahn: hinter dem Finger kippt die Kette – zu schnell gezogen stehen die Steine zu weit auseinander, zu langsam holt sie dich ein.
     dominoRun: 1,
+    // Schneemann im Sommer: der Finger führt den Schneemann von Schatten zu Schatten – die Sonne schmilzt ihn, von unten kommt die Mittagshitze.
+    summerSnowman: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -453,6 +457,11 @@
     // c 1 solange der Finger liegt und 4, sobald die Kette steht. Gelesen wird alle drei Schritte; die
     // Kette entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – dominobahn.js, zuschauenTakt.
     dominoRun: { fassung: "d1" },
+    // Der Schneemann im Sommer: a, b, wohin er will (halbe Einheiten des Wegs, 4 Einheiten sind ein Meter),
+    // c 1 solange ein Finger liegt (oder die Maus im Bild ist, eine Pfeiltaste gedrückt), dazu 4, sobald er
+    // geschmolzen ist. Gelesen wird alle drei Schritte; er geht beim Zuschauen aus der Saat Schritt für
+    // Schritt neu – schneemann.js, zuschauenTakt.
+    summerSnowman: { fassung: "s1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

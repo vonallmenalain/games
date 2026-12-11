@@ -525,6 +525,22 @@
     "dominobahn.fehler": { s: "ab-sanft" },
     "dominobahn.stillstand": { s: "whomp-weich" },
     "dominobahn.abend": { s: "a-grillen", schleife: true },
+    "schneemann.sommer": { s: "a-grillen", schleife: true },
+    "schneemann.badi": { s: "a-badi", schleife: true },
+    "schneemann.zischen": { s: "a-zischen", schleife: true },
+    "schneemann.brunnen": { d: "blaetter-fluss", schleife: true },
+    "schneemann.grill": { s: "a-brutzeln", schleife: true },
+    "schneemann.sprenger": { s: "a-schnee", schleife: true },
+    "schneemann.zeppelin": { s: "a-propeller", schleife: true },
+    "schneemann.schritt": { s: "knirsch" },
+    "schneemann.tropfen": { s: "plitsch" },
+    "schneemann.kuehl": { s: "atem" },
+    "schneemann.eis": { s: "eiswuerfel" },
+    "schneemann.glace": { s: "blubb" },
+    "schneemann.schirm": { s: "schirm" },
+    "schneemann.velo": { s: "woosh-kurz" },
+    "schneemann.wagen": { s: "boee" },
+    "schneemann.schmelzen": { d: "platsch" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -550,6 +566,7 @@
     lightningRod: "blitzfaenger",
     avalancheBeacon: "lawinenpieps",
     dominoRun: "dominobahn",
+    summerSnowman: "schneemann",
   };
 
   // ---------------------------------------------------------------------------
@@ -993,6 +1010,21 @@
       ton(1650 * h, t, { a: 0.0008, r: 0.022, laut: 0.06 });
       ton(520 * h, t, { typ: "triangle", f2: 430 * h, gleit: 0.03, a: 0.001, r: 0.045, laut: 0.11 });
     },
+    // Der Schneemann watschelt: ein weiches Knirschen, wie Schnee unter dem
+    // Fuss – dumpf, mit ein paar Körnern. hoehe wechselt von Fuss zu Fuss.
+    knirsch: (t, o) => {
+      const h = Math.max(0.6, Math.min(1.6, Number(o?.hoehe) || 1));
+      rausch(t, { dauer: 0.07, typ: "lowpass", f: 900 * h, f2: 400 * h, q: 0.8, a: 0.006, r: 0.05, laut: 0.3 });
+      for (let i = 0; i < 3; i += 1) rausch(t + 0.008 + Math.random() * 0.04, { dauer: 0.015, f: 1800 * h + Math.random() * 900, q: 2.5, r: 0.012, laut: 0.07 });
+    },
+    // Ein Eiswürfel: ein kurzes, kühles Knacken und ein Hauch Frische –
+    // kein Klirren.
+    eiswuerfel: (t) => {
+      rausch(t, { dauer: 0.09, f: 2600, q: 1.2, a: 0.004, r: 0.07, laut: 0.22 });
+      for (let i = 0; i < 5; i += 1) rausch(t + 0.02 + i * 0.03 + Math.random() * 0.02, { dauer: 0.02, f: 3200 + Math.random() * 1800, q: 3, r: 0.015, laut: 0.1 });
+      rausch(t + 0.05, { dauer: 0.45, typ: "highpass", f: 4200, a: 0.05, r: 0.35, laut: 0.07 });
+      rausch(t + 0.03, { dauer: 0.5, f: 1300, f2: 800, q: 0.7, a: 0.1, r: 0.3, laut: 0.12 });
+    },
   };
 
   // Korrektur in dB je Klang, gemessen: Einmal-Klänge auf -20 dB aktives RMS,
@@ -1008,6 +1040,7 @@
     pauke: -3.4, abschuss: -4.0, knall: -4.6, widerhall: 3.0, knistern: 13.9, verpuffen: 2.9,
     "blitz-fang": -1.0, einschlag: -4.8, donner: -1.2,
     pieps: -1.5, knirschen: 7.0, sonde: 5.0, schaufel: 8.5, aufatmen: 1.5,
+    knirsch: 12.6, eiswuerfel: 10.6,
   };
   const PEGEL_SCHLEIFE = {
     "a-eis": 0.5, "a-fahrtwind": -1.2, "a-grillen": 18.1, "a-herz": -7.1, "a-kessel": 5.7, "a-kies": 5.3,
@@ -1015,6 +1048,7 @@
     "a-wind": 1.8, "a-zug": 2.0, aufladen: -0.6, ratsche: 13.5, "a-unterwasser": 6.0,
     "a-bremse": 4.0, "a-grollen": -2.0, "a-kreide": 5.2, "a-publikum": 17.0,
     "a-regen": 2.5, "a-knistern": 8.6,
+    "a-zischen": 4.4, "a-brutzeln": 7.5, "a-badi": 14.6,
   };
   const db = (x) => Math.pow(10, (x || 0) / 20);
 
@@ -1288,6 +1322,58 @@
           rausch(ctx.currentTime + 0.01 + Math.random() * 0.03, { dauer: 0.014, f: 1100 + Math.random() * 1300, q: 1.2, a: 0.001, r: 0.012, laut: 0.04 + Math.random() * 0.06, ziel: aus });
         }
       }, 40);
+      return { setze: (w) => { k = w; } };
+    }),
+    // Der Schneemann schmilzt: ein leises, feines Zischen, ab und zu ein
+    // Knistern – je stärker er schmilzt (k), desto mehr und tiefer.
+    "a-zischen": () => schleifeBauen(({ aus, merke, takt }) => {
+      const s = merke(rauschQuelle());
+      const hp = filter("highpass", 3500, 0.7);
+      const lp = filter("lowpass", 8000, 0.5);
+      const g = verst(0.04);
+      s.connect(hp).connect(lp).connect(g).connect(aus);
+      let k = 0.5;
+      takt(() => {
+        glatt(g.gain, (0.02 + 0.07 * k) * (0.6 + Math.random() * 0.8), 0.03);
+        if (Math.random() < 0.15 + 0.35 * k) rausch(ctx.currentTime + 0.01, { dauer: 0.012, f: 4000 + Math.random() * 3000, q: 4, r: 0.01, laut: 0.04 + 0.05 * k, ziel: aus });
+      }, 60);
+      return { setze: (w) => { k = w; glatt(hp.frequency, 4200 - 1400 * w); } };
+    }),
+    // Der Grill: Fett brutzelt, Glut knackt.
+    "a-brutzeln": () => schleifeBauen(({ aus, merke, takt }) => {
+      const s = merke(rauschQuelle());
+      const bp = filter("bandpass", 2400, 0.6);
+      const g = verst(0.05);
+      s.connect(bp).connect(g).connect(aus);
+      let k = 0.5;
+      takt(() => {
+        glatt(g.gain, (0.03 + 0.06 * k) * (0.5 + Math.random()), 0.05);
+        if (Math.random() < 0.5) rausch(ctx.currentTime + 0.01, { dauer: 0.01, f: 2500 + Math.random() * 4000, q: 3, r: 0.01, laut: 0.06 + Math.random() * 0.08, ziel: aus });
+        if (Math.random() < 0.06) rausch(ctx.currentTime + 0.01, { dauer: 0.03, typ: "lowpass", f: 900, r: 0.025, laut: 0.12, ziel: aus });
+      }, 45);
+      return { setze: (w) => { k = w; } };
+    }),
+    // Die Badi von fern: Stimmen, die an- und abschwellen, ab und zu ein
+    // Platschen und ein ferner Ruf – gedämpft, nie schrill.
+    "a-badi": () => schleifeBauen(({ aus, merke, takt }) => {
+      const s = merke(rauschQuelle());
+      const bp = filter("bandpass", 700, 1.4);
+      const bp2 = filter("bandpass", 1400, 2);
+      const g = verst(0.05);
+      const g2 = verst(0.02);
+      s.connect(bp).connect(g).connect(aus);
+      s.connect(bp2).connect(g2).connect(aus);
+      let k = 0.5;
+      takt(() => {
+        glatt(g.gain, (0.03 + 0.05 * k) * (0.6 + Math.random() * 0.8), 0.25);
+        glatt(bp.frequency, 550 + Math.random() * 350, 0.3);
+        glatt(g2.gain, (0.01 + 0.02 * k) * Math.random(), 0.2);
+        if (Math.random() < 0.08) rausch(ctx.currentTime + 0.01, { dauer: 0.25, typ: "lowpass", f: 1800, f2: 500, a: 0.01, r: 0.2, laut: 0.06 + 0.06 * k, ziel: aus });
+        if (Math.random() < 0.05) {
+          const f = 600 + Math.random() * 500;
+          ton(f, ctx.currentTime + 0.01, { typ: "triangle", f2: f * 1.25, gleit: 0.12, a: 0.02, h: 0.05, r: 0.12, laut: 0.012, tief: 1500, ziel: aus });
+        }
+      }, 220);
       return { setze: (w) => { k = w; } };
     }),
     // Der Frosch lädt: ein Ton, der mit der Ladung k steigt.
