@@ -485,6 +485,16 @@
     "kreidebahn.sturz": { s: "schnee-sturz" },
     "kreidebahn.fels": { s: "krach" },
     "kreidebahn.fall": { s: "fall" },
+    "feuerwerker.puls": { s: "pauke" },
+    "feuerwerker.abschuss": { s: "abschuss" },
+    "feuerwerker.knall": { s: "knall" },
+    "feuerwerker.widerhall": { s: "widerhall" },
+    "feuerwerker.knistern": { s: "knistern" },
+    "feuerwerker.verpufft": { s: "verpuffen" },
+    "feuerwerker.leer": { s: "klick" },
+    "feuerwerker.aus": { s: "whomp" },
+    "feuerwerker.publikum": { s: "a-publikum", schleife: true },
+    "feuerwerker.nacht": { s: "a-grillen", schleife: true },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -506,7 +516,7 @@
     beeFlight: "bienenflug", marsRover: "marsrover", mirrorLake: "spiegelsee",
     soapBubble: "seifenblase", pondSkater: "wasserlaeufer", poleSwitch: "polwechsel",
     liftBoy: "liftboy", bellTower: "glockenturm", pufferFish: "kugelfisch", snowBall: "schneeball",
-    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm", signalBox: "stellwerk", spinWorld: "drehwelt", ropeBridge: "haengebruecke", clockRewind: "zeitdreher", thinIce: "duenneseis", sheepDog: "huetehund", chalkTrack: "kreidebahn",
+    hedgeRun: "heckenlaeufer", flipperTower: "flipperturm", signalBox: "stellwerk", spinWorld: "drehwelt", ropeBridge: "haengebruecke", clockRewind: "zeitdreher", thinIce: "duenneseis", sheepDog: "huetehund", chalkTrack: "kreidebahn", fireworks: "feuerwerker",
   };
 
   // ---------------------------------------------------------------------------
@@ -839,6 +849,50 @@
     },
     // Der Stift auf dem Papier: drei kurze Striche, jeder etwas länger.
     stift: (t) => [0, 0.09, 0.2].forEach((d, i) => rausch(t + d, { dauer: 0.07 + i * 0.03, f: 3400 - i * 500, f2: 4600, q: 0.8, a: 0.012, r: 0.05, laut: 0.16 })),
+    // Feuerwerker: der Puls des Abends – eine weiche, tiefe Pauke, kaum mehr
+    // als ein Druck. hoehe stimmt den ersten Schlag im Takt etwas tiefer.
+    pauke: (t, o) => {
+      const h = Math.max(0.7, Math.min(1.4, Number(o?.hoehe) || 1));
+      ton(96 * h, t, { f2: 58 * h, gleit: 0.12, a: 0.004, r: 0.24, laut: 0.5 });
+      ton(150 * h, t, { typ: "triangle", f2: 96 * h, gleit: 0.06, r: 0.07, laut: 0.07 });
+      rausch(t, { dauer: 0.035, typ: "lowpass", f: 650, r: 0.03, laut: 0.12 });
+    },
+    // Ein Mörser schiesst: ein dumpfer Stoss, dann das Zischen der Rakete,
+    // das steigt und sich entfernt.
+    abschuss: (t, o) => {
+      const h = Math.max(0.7, Math.min(1.4, Number(o?.hoehe) || 1));
+      ton(125 * h, t, { f2: 46, gleit: 0.09, r: 0.12, laut: 0.5 });
+      rausch(t, { dauer: 0.05, typ: "lowpass", f: 1300, r: 0.045, laut: 0.28 });
+      rausch(t + 0.02, { dauer: 0.5, f: 850 * h, f2: 2400 * h, q: 1.5, a: 0.05, r: 0.32, laut: 0.11 });
+    },
+    // Ein Bouquet zerplatzt: ein runder, tiefer Schlag ohne Schärfe, dahinter
+    // Luft, die nachrollt. hoehe ist die Grösse (über 1 grösser: tiefer, länger).
+    knall: (t, o) => {
+      const g = Math.max(0.6, Math.min(1.5, Number(o?.hoehe) || 1));
+      ton(88 / g, t, { f2: 31, gleit: 0.32 * g, a: 0.003, r: 0.5 * g, laut: 0.6 });
+      rausch(t, { dauer: 0.75 * g, typ: "lowpass", f: 2000 / g, f2: 170, a: 0.003, r: 0.62 * g, laut: 0.42 });
+      rausch(t, { dauer: 0.025, f: 2600, q: 0.8, r: 0.02, laut: 0.1 });
+    },
+    // Der Widerhall von den Bergen: derselbe Knall, weit weg – dumpf, weich
+    // einsetzend, zweimal.
+    widerhall: (t) => {
+      rausch(t, { dauer: 0.8, typ: "lowpass", f: 520, f2: 150, a: 0.07, r: 0.62, laut: 0.32 });
+      ton(56, t, { f2: 36, gleit: 0.4, a: 0.05, r: 0.55, laut: 0.22 });
+      rausch(t + 0.38, { dauer: 0.7, typ: "lowpass", f: 380, f2: 130, a: 0.08, r: 0.55, laut: 0.14 });
+    },
+    // Glitzernde Sterne knistern: viele kleine, trockene Knackser, dichter
+    // am Anfang.
+    knistern: (t) => {
+      for (let i = 0; i < 26; i += 1) {
+        const wann = Math.pow(Math.random(), 1.4) * 0.95;
+        rausch(t + wann, { dauer: 0.008 + Math.random() * 0.01, f: 2200 + Math.random() * 2600, q: 1.6, a: 0.001, r: 0.007, laut: 0.07 + Math.random() * 0.16 });
+      }
+    },
+    // Eine Fehlzündung: ein müdes «Pfff» und ein dumpfer Plopp.
+    verpuffen: (t) => {
+      rausch(t, { dauer: 0.36, f: 1100, f2: 300, q: 0.9, a: 0.01, r: 0.26, laut: 0.3 });
+      ton(160, t, { f2: 68, gleit: 0.2, r: 0.2, laut: 0.28 });
+    },
   };
 
   // Korrektur in dB je Klang, gemessen: Einmal-Klänge auf -20 dB aktives RMS,
@@ -851,12 +905,13 @@
     schirm: 2.3, sonar: 10.1, pling: 6.3, rip: -0.5, flosse: 4.0, perle: 5.0, atem: 9.0, stich: 8.0,
     zwitschern: 9.3, roehre: 3.4, brecher: -2.6, plitsch: 2.9, krach: -3.0, stift: 12.0, pfiff: 8.0,
     glocke: 1.5, wuff: -2.0, tschutschu: -3.0,
+    pauke: -3.4, abschuss: -4.0, knall: -4.6, widerhall: 3.0, knistern: 13.9, verpuffen: 2.9,
   };
   const PEGEL_SCHLEIFE = {
     "a-eis": 0.5, "a-fahrtwind": -1.2, "a-grillen": 18.1, "a-herz": -7.1, "a-kessel": 5.7, "a-kies": 5.3,
     "a-propeller": 3.9, "a-schnee": 3.6, "a-schritte": 10.2, "a-spur": 6.6, "a-summen": 9.9, "a-weltraum": 0.6,
     "a-wind": 1.8, "a-zug": 2.0, aufladen: -0.6, ratsche: 13.5, "a-unterwasser": 6.0,
-    "a-bremse": 4.0, "a-grollen": -2.0, "a-kreide": 5.2,
+    "a-bremse": 4.0, "a-grollen": -2.0, "a-kreide": 5.2, "a-publikum": 17.0,
   };
   const db = (x) => Math.pow(10, (x || 0) / 20);
 
@@ -1113,6 +1168,24 @@
         if (Math.random() < 0.15 + 0.5 * k) ton(70 + Math.random() * 60, ctx.currentTime + 0.01, { f2: 36, gleit: 0.18, r: 0.22, laut: 0.12 + 0.25 * k, ziel: aus });
       }, 180);
       return { setze: (w) => { k = w; glatt(lp.frequency, 90 + 180 * w); } };
+    }),
+    // Die Leute am Quai: ein leises Murmeln, und Applaus, der mit k dichter
+    // und lauter wird (k = 0: nur Murmeln, k = 1: alle klatschen).
+    "a-publikum": () => schleifeBauen(({ aus, merke, takt }) => {
+      const s = merke(rauschQuelle());
+      const bp = filter("bandpass", 480, 0.9);
+      const lp = filter("lowpass", 1400, 0.6);
+      const g = verst(0.05);
+      s.connect(bp).connect(lp).connect(g).connect(aus);
+      let k = 0.5;
+      takt(() => {
+        glatt(g.gain, (0.03 + 0.04 * k) * (0.7 + Math.random() * 0.6), 0.25);
+        const n = Math.random() < k * k * 1.6 ? 1 + Math.floor(Math.random() * 2 * k) : 0;
+        for (let i = 0; i < n; i += 1) {
+          rausch(ctx.currentTime + 0.01 + Math.random() * 0.03, { dauer: 0.014, f: 1100 + Math.random() * 1300, q: 1.2, a: 0.001, r: 0.012, laut: 0.04 + Math.random() * 0.06, ziel: aus });
+        }
+      }, 40);
+      return { setze: (w) => { k = w; } };
     }),
     // Der Frosch lädt: ein Ton, der mit der Ladung k steigt.
     aufladen: () => schleifeBauen(({ aus, merke }) => {

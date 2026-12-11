@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -735,7 +735,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4034,6 +4034,7 @@ try {
     ["/duenneseis", "Dünnes Eis", () => window.LernappDuennesEis.kursText(400)],
     ["/huetehund", "Hütehund", () => window.LernappHuetehund.kursText(20)],
     ["/kreidebahn", "Kreidebahn", () => window.LernappKreidebahn.kursText(20)],
+    ["/feuerwerker", "Feuerwerker", () => window.LernappFeuerwerker.kursText(30)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -19296,6 +19297,337 @@ try {
     await kontext.close();
   }
 
+  // --- 4g67. Feuerwerker: jede Rakete im Takt in ihren Ring ------------------------
+  // Der eingebaute Pilot schiesst in vier festen Shows anderthalb Minuten
+  // lang jeden Ring mitten hinein, und dieselbe Saat gibt dieselbe Show. Wer
+  // nichts tut, verliert nach dem dritten leeren Ring – in gut zehn Sekunden.
+  // Der Plan führt der Reihe nach ein, was neu ist (ein Rohr, zwei, drei; Rot
+  // erst ab dem siebten Ring; Doppelringe und Halbschläge spät), und der Puls
+  // zieht an. Zu früh, zu spät, gar nicht: Fehlzündung; ein leeres Rohr tut
+  // nichts. Nachgebildete Spieler mit genauem Takt und kurzer Bedenkzeit
+  // kommen klar weiter als ungenaue, ohne dass diese in den ersten Sekunden
+  // scheitern; blindes Tippen kommt nicht weit.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/feuerwerker`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappFeuerwerker?.view?.cssW > 0 && window.LernappFeuerwerker.state.S, null, { timeout: 8000 });
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappFeuerwerker;
+      const { K, kern } = H;
+      const st = H.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      const wuerfel = (saat) => { let a = saat >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
+      const normal = (z) => Math.sqrt(-2 * Math.log(Math.max(1e-9, z()))) * Math.cos(2 * Math.PI * z());
+      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät.
+      const pilot = (saat, maxMs) => {
+        H.halte(saat);
+        neu();
+        H.autopilot(true);
+        H.losGehts();
+        for (let n = 0; n < 1e5 && !st.endet && st.S.ms < maxMs; n += 1) H.takt(1 / 60);
+        const S = st.S;
+        return { ms: Math.round(S.ms), punkte: st.punkte, treffer: S.treffer, drei: S.drei, fehler: S.fehler, ringe: S.gezeigt, aus: S.aus };
+      };
+      const genau = [1, 2, 3, 4].map((i) => pilot(i * 7919, 90000));
+      const nochmal = pilot(7919, 90000);
+      H.autopilot(false);
+      // Wer nichts tut (nach dem ersten Tipp, der nur startet).
+      H.halte(7919);
+      neu();
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) H.takt(1 / 60);
+      const nichts = { ms: Math.round(st.S.ms), fehler: st.S.fehler, grund: st.grund, punkte: st.punkte };
+
+      // Der Plan: was ab wo vorkommt, und wie der Puls anzieht.
+      const plan = [1, 2, 3, 4, 5, 6].map((i) => {
+        const W = kern.neuerPlan(wuerfel(i * 104729));
+        while (W.ringe.length < 120) kern.anhaengen(W);
+        const R = W.ringe;
+        const erst = (f) => R.findIndex(f);
+        // Kein Rohr schiesst zweimal, bevor sein Ring gezündet hat, und jeder
+        // Ring lässt sich lesen, bevor er abgeschossen werden muss.
+        let sauber = true;
+        for (const s of W.schuesse) {
+          if (s.tS - s.ring.tE < 250) sauber = false;
+          if (s.T < kern.periode(0) * 0.4) sauber = false;
+        }
+        return {
+          rohre: [R.slice(0, 4).every((r) => r.rohr === 1), R.slice(4, 16).every((r) => r.rohr !== 1), erst((r) => r.rohr === 1 && r.n >= 4)],
+          rot: erst((r) => r.k === 1), doppel: erst((r) => r.zuend.length > 1), halb: erst((r) => r.zuend[0] % 2 === 1),
+          arten: [1, 2, 3].map((k) => R.slice(20, 120).filter((r) => r.k === k).length),
+          sauber,
+        };
+      });
+      const puls = [0, 14, 60, 150, 400].map((b) => Math.round(kern.periode(b)));
+
+      // Am Kern: was ein Abschuss bewirkt – genau, einen Schlag zu früh,
+      // einen halben zu spät, gar nicht; und ein Tipp auf ein leeres Rohr.
+      const W0 = () => { const W = kern.neuerPlan(wuerfel(5)); kern.planBis(W, 20000); return W; };
+      const versuch = (verschieben) => {
+        const W = W0();
+        const S = kern.neuerLauf(W);
+        const s0 = W.schuesse[0];
+        const P = kern.periode(0);
+        const wann = verschieben === null ? Infinity : s0.tS + K.VORHALT + verschieben * P;
+        const ereignisse = [];
+        let leer = 0;
+        while (!S.aus && S.ms < s0.tZ + 600) {
+          const los = [];
+          if (S.ms + K.TAKT_MS >= wann && !ereignisse.includes("start")) los.push(s0.rohr);
+          if (S.ms > 500 && S.ms < 504) { los.push((s0.rohr + 1) % 3); }
+          kern.schritt(S, los);
+          for (const e of S.ereignis) { if (e.art !== "schlag" && e.art !== "ring") ereignisse.push(e.art); if (e.art === "leer") leer += 1; }
+        }
+        return { punkte: S.punkte, fehler: S.fehler, grund: S.grund, leer, raketen: S.raketen.length };
+      };
+      const mech = { genau: versuch(0), knapp: versuch(0.2), frueh: versuch(-1), spaet: versuch(0.5), ohne: versuch(null) };
+
+      // Blind tippen: alle drei Rohre wahllos, in wechselndem Takt.
+      const blind = [1, 2, 3, 4, 5, 6, 7].map((i) => {
+        const S = kern.neuerLauf(kern.neuerPlan(wuerfel(i * 31)));
+        const z = wuerfel(i * 977);
+        let naechst = 300;
+        while (!S.aus && S.ms < 180000) {
+          const los = [];
+          if (S.ms >= naechst) { los.push(Math.floor(z() * 3)); naechst = S.ms + 200 + z() * 400; }
+          kern.schritt(S, los);
+        }
+        return S.treffer;
+      }).sort((a, b) => a - b);
+
+      // Nachgebildete Spieler: Sie lesen jeden Ring nach einer gestreuten
+      // Bedenkzeit (länger, wenn mehrere am Himmel sind), tippen dann mit
+      // Streuung um den Schlag und mit festem Verzug des Fingers. Wer den Ring
+      // zu spät gelesen hat, tippt unsicher; knappe Abschüsse auf anderen
+      // Rohren stören, und hin und wieder vergessen sie einen Ring oder
+      // erwischen das falsche Rohr.
+      const spieler = (saat, { sigma, verzug, bias, lapse, falsch, sync = 0.5 }) => {
+        const W = kern.neuerPlan(wuerfel(saat));
+        const S = kern.neuerLauf(W);
+        const z = wuerfel(saat * 7 + 3);
+        const tipps = [];
+        const geplant = new Set();
+        const eigen = bias + normal(z) * 15;
+        while (!S.aus && S.ms < 400000) {
+          for (let i = Math.max(0, S.ab - 12); i < W.ringe.length; i += 1) {
+            const ring = W.ringe[i];
+            if (!S.da[i] || geplant.has(ring)) continue;
+            geplant.add(ring);
+            const sichtbar = W.ringe.filter((r) => r.tE <= ring.tE && kern.halbMs(W, r.zuend[r.zuend.length - 1]) > ring.tE).length;
+            const gelesen = ring.tE + verzug * (1 + 0.25 * (sichtbar - 1)) + Math.abs(normal(z)) * 60;
+            const P = kern.periode(Math.floor(kern.schlagBei(W, ring.tE)));
+            for (const s of ring.schuesse) {
+              if (z() < lapse) continue;
+              let sg = sigma;
+              let bb = eigen;
+              const vor = s.tS - gelesen;
+              const noetig = sync * P + 120;
+              if (vor < noetig) { sg *= 1.8; bb += 60 * (1 - Math.max(0, vor) / noetig); }
+              const nah = W.schuesse.some((x) => x !== s && x.rohr !== s.rohr && Math.abs(x.tS - s.tS) < 0.6 * P);
+              if (nah) sg *= 1.25;
+              let rohr = s.rohr;
+              if (z() < falsch * (nah ? 2 : 1)) { const andere = [0, 1, 2].filter((r) => r !== rohr); rohr = andere[Math.floor(z() * 2)]; }
+              tipps.push({ t: s.tS + bb + normal(z) * sg, rohr });
+            }
+          }
+          const bis = S.ms + K.TAKT_MS;
+          const los = [];
+          for (let i = tipps.length - 1; i >= 0; i -= 1) if (tipps[i].t <= bis) { if (!los.includes(tipps[i].rohr)) los.push(tipps[i].rohr); tipps.splice(i, 1); }
+          kern.schritt(S, los);
+        }
+        return { ms: S.ms, treffer: S.treffer };
+      };
+      const mitte = (liste, was) => { const l = liste.map((r) => r[was]).sort((a, b) => a - b); return l[Math.floor(l.length / 2)]; };
+      const saaten = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => i * 104729);
+      const fein = saaten.map((x) => spieler(x, { sigma: 35, verzug: 160, bias: 30, lapse: 0.004, falsch: 0.004 }));
+      const grob = saaten.map((x) => spieler(x, { sigma: 90, verzug: 320, bias: 60, lapse: 0.03, falsch: 0.02, sync: 0.8 }));
+      H.halte(null);
+      return {
+        genau, nochmal, nichts, plan, puls, mech, blind,
+        fein: { ms: mitte(fein, "ms"), treffer: mitte(fein, "treffer") },
+        grob: { ms: mitte(grob, "ms"), treffer: mitte(grob, "treffer"), msMin: Math.min(...grob.map((r) => r.ms)), trefferMin: Math.min(...grob.map((r) => r.treffer)) },
+      };
+    });
+    pruefe(befund.genau.every((r) => r.ms >= 90000 && !r.aus && r.fehler === 0 && r.treffer >= 60 && r.punkte === 3 * r.treffer && r.drei === r.treffer)
+      && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]),
+      `Feuerwerker: Der Pilot trifft nicht in jeder Show anderthalb Minuten lang jeden Ring mitten hinein, oder dieselbe Saat gibt nicht dieselbe Show: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
+    pruefe(befund.nichts.grund === "ohne" && befund.nichts.fehler === 3 && befund.nichts.punkte === 0 && befund.nichts.ms >= 9000 && befund.nichts.ms <= 20000,
+      `Feuerwerker: Wer nichts tut, verliert nicht nach dem dritten leeren Ring in gut zehn Sekunden: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.plan.every((p) => p.rohre[0] && p.rohre[1] && p.rohre[2] >= 16 && p.rohre[2] <= 20 && p.rot === 6 && p.doppel >= 30 && p.halb >= 44 && p.arten.every((n) => n >= 20) && p.sauber)
+      && befund.puls[0] === 800 && befund.puls[1] === 800 && befund.puls[2] < 700 && befund.puls[3] < 560 && befund.puls[4] < 440 && befund.puls[4] > 360,
+      `Feuerwerker: Der Plan führt Rohre, Farben, Doppelringe und Halbschläge nicht der Reihe nach ein, oder der Puls zieht nicht an: ${JSON.stringify({ plan: befund.plan, puls: befund.puls })}`);
+    {
+      const m = befund.mech;
+      pruefe(m.genau.punkte === 3 && m.genau.fehler === 0 && m.genau.leer === 1 && m.knapp.punkte >= 1 && m.knapp.punkte <= 2 && m.knapp.fehler === 0
+        && m.frueh.fehler === 1 && m.frueh.grund === "frueh" && m.spaet.fehler === 1 && m.spaet.grund === "spaet" && m.ohne.fehler === 1 && m.ohne.grund === "ohne" && m.ohne.punkte === 0,
+        `Feuerwerker: Genau, knapp, zu früh, zu spät, gar nicht oder ein leeres Rohr wirken nicht wie vorgesehen: ${JSON.stringify(m)}`);
+    }
+    pruefe(befund.blind[3] <= 8 && befund.blind[6] <= 20,
+      `Feuerwerker: Blindes Tippen kommt zu weit: ${JSON.stringify(befund.blind)}`);
+    pruefe(befund.fein.ms >= 70000 && befund.grob.treffer <= befund.fein.treffer * 0.6 && befund.grob.msMin >= 15000 && befund.grob.trefferMin >= 4,
+      `Feuerwerker: Genaue Spieler kommen nicht klar weiter als ungenaue (oder die ungenauen scheitern schon in den ersten Sekunden): ${JSON.stringify({ fein: befund.fein, grob: befund.grob })}`);
+
+    // Mit Finger und Tasten: Der erste Tipp startet nur. Dann schiesst S (oder
+    // ein Klick über dem mittleren Rohr) die Rakete, deren Ring da ist; ein
+    // Klick links oder rechts meint das Rohr auf dieser Seite, sobald dort
+    // geschossen wird. Die Seite rollt nicht.
+    await seite.evaluate(() => { const H = window.LernappFeuerwerker; H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    const lage = () => seite.evaluate(() => {
+      const H = window.LernappFeuerwerker;
+      const S = H.state.S;
+      return { phase: H.state.phase, ms: Math.round(S.ms), raketen: S.raketen.map((r) => r.rohr).join(""), treffer: S.treffer, punkte: H.state.punkte, fehler: S.fehler };
+    });
+    // Wartet in echter Zeit, bis der n-te Schuss fällig ist (ein wenig davor).
+    const bisSchuss = (n) => seite.waitForFunction((n) => {
+      const H = window.LernappFeuerwerker;
+      const s = H.state.S.W.schuesse[n];
+      return s && H.state.S.ms >= s.tS + H.K.VORHALT - 40;
+    }, n, { timeout: 15000, polling: "raf" }).catch(() => {});
+    const bereit = await lage();
+    await seite.keyboard.press("s");
+    await seite.waitForTimeout(80);
+    const gestartet = await lage();
+    await bisSchuss(0);
+    await seite.keyboard.press("s");
+    await seite.waitForTimeout(120);
+    const taste = await lage();
+    await bisSchuss(1);
+    const mitteX = await seite.evaluate(() => { const H = window.LernappFeuerwerker; const r = document.querySelector(".fw-canvas").getBoundingClientRect(); return r.left + H.X(0); });
+    await seite.mouse.click(mitteX, 500);
+    await seite.waitForTimeout(120);
+    const klick = await lage();
+    const seiten = await seite.evaluate(() => {
+      const H = window.LernappFeuerwerker;
+      const v = H.view;
+      return [H.rohrBei(v.cssW * 0.1), H.rohrBei(v.cssW * 0.5), H.rohrBei(v.cssW * 0.9)].join("");
+    });
+    const ruhig = { ...(await lage()), rollt: await seite.evaluate(() => window.scrollY) };
+    pruefe(bereit.phase === "bereit" && gestartet.phase === "spiel" && gestartet.raketen === "" && taste.raketen === "1" && klick.raketen.replace(/^1/, "") === "1"
+      && seiten === "111" && ruhig.rollt === 0,
+      `Feuerwerker: Finger oder Tasten tun nicht, was sie sollen: ${JSON.stringify({ bereit, gestartet, taste, klick, seiten, ruhig })}`);
+    // Später, mit zwei Rohren, meint links das linke und rechts das rechte.
+    const spaeter = await seite.evaluate(() => {
+      const H = window.LernappFeuerwerker;
+      H.autopilot(true);
+      for (let n = 0; n < 1e5 && H.state.S.gezeigt < 8; n += 1) H.takt(1 / 60);
+      const v = H.view;
+      return { seiten: [H.rohrBei(v.cssW * 0.1), H.rohrBei(v.cssW * 0.9)].join(""), treffer: H.state.S.treffer, fehler: H.state.S.fehler };
+    });
+    pruefe(spaeter.seiten === "02" && spaeter.treffer >= 3,
+      `Feuerwerker: Mit zwei Rohren meint ein Tipp links oder rechts nicht das Rohr auf seiner Seite: ${JSON.stringify(spaeter)}`);
+
+    // Nun tut niemand mehr etwas: Drei Ringe bleiben leer, und kurz darauf
+    // steht die Tafel da.
+    await seite.evaluate(() => { const H = window.LernappFeuerwerker; H.autopilot(false); for (let n = 0; n < 1e5 && !H.state.endet; n += 1) H.takt(1 / 60); });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(1300);
+    const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", phase: window.LernappFeuerwerker.state.phase, grund: window.LernappFeuerwerker.state.grund, punkte: window.LernappFeuerwerker.state.punkte, treffer: window.LernappFeuerwerker.state.S.treffer }));
+    pruefe(ende.phase === "ende" && ende.grund === "ohne" && ende.zahl === String(ende.punkte) && ende.punkte >= 5 && /Punkte/.test(ende.label)
+      && new RegExp(`^Ein Ring blieb ohne Rakete · ${ende.treffer} Ringe gezündet · \\d+ Sekunden$`).test(ende.text),
+      `Feuerwerker: Nach dem Ende steht keine Tafel mit Punkten, Ringen und Grund da: ${JSON.stringify(ende)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Feuerwerker: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Er wird mit der Saat seines Plans
+    // aufgezeichnet, und wer ihn anschaut, sieht dieselben Ringe, dieselben
+    // Abschüsse auf den Schritt genau – jeder Schuss trifft gleich gut oder
+    // verpufft wie damals –, hört Abschüsse, Knall und Fehlzündungen, und
+    // nach der letzten Fehlzündung kommt die Tafel.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__feuerwerker")) return;
+      sessionStorage.setItem("__feuerwerker", "1");
+      localStorage.setItem("mini.name", "Reto");
+    });
+    await seite.goto(`${BASIS}/feuerwerker`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappFeuerwerker?.view?.cssW > 0 && window.LernappFeuerwerker.state.S, null, { timeout: 8000 });
+    // Der Pilot schiesst die ersten sechs Ringe, dann geht es von Hand weiter
+    // – jeder Abschuss ein wenig neben dem Schlag, mal früher, mal später –,
+    // und ab dem zwölften Ring tut niemand mehr etwas. Die Aufzeichnung läuft
+    // nach der Spielzeit – das geht auch im Zeitraffer.
+    const gespielt0 = await seite.evaluate(() => {
+      const H = window.LernappFeuerwerker;
+      const st = H.state;
+      H.autopilot(true);
+      H.losGehts();
+      const versatz = [70, -50, 95, 25, -90, 60, 40, -30, 85, 50, -60, 80];
+      let n = 0;
+      const gezielt = new Set();
+      for (let i = 0; i < 1e5 && !st.endet; i += 1) {
+        const S = st.S;
+        if (st.autopilot && S.gezeigt >= 6) H.autopilot(false);
+        if (!st.autopilot) {
+          for (let r = 0; r < 3; r += 1) {
+            const s = S.offen[r][0];
+            if (!s || gezielt.has(s) || s.ring.n >= 12) continue;
+            if (S.ms + st.rest >= s.tS + H.K.VORHALT + versatz[n % versatz.length]) { gezielt.add(s); n += 1; H.tippe(r); }
+          }
+        }
+        H.takt(1 / 60);
+      }
+      return { gezielt: n };
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("fireworks_")), null, { timeout: 4000 }).catch(() => {});
+    const schussText = () => {
+      const S = window.LernappFeuerwerker.state.S;
+      return S.W.schuesse.filter((s) => s.erledigt).map((s) => (s.treffer ? s.punkte : s.wie[0])).join("");
+    };
+    const gespielt = await seite.evaluate((schussText) => {
+      const H = window.LernappFeuerwerker;
+      const st = H.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`fireworks_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn);
+      // eslint-disable-next-line no-new-func
+      const text = new Function(`return (${schussText})();`)();
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1, punkte: st.punkte, treffer: st.S.treffer, grund: st.grund, schuesse: text, kurs: H.kursText(40) };
+    }, schussText.toString());
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "f1" && gespielt.mitOrt && (gespielt.aus & 4) === 4 && gespielt.treffer >= 10 && /[12]/.test(gespielt.schuesse) && gespielt.grund === "ohne" && gespielt0.gezielt >= 5,
+      `Feuerwerker: Der Lauf wird nicht mit Saat, Abschüssen und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, gespielt0 })}`);
+    await seite.goto(`${BASIS}/feuerwerker?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappFeuerwerker?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappFeuerwerker.kursText(40));
+    pruefe(kurs === gespielt.kurs, `Feuerwerker: Beim Zuschauen entsteht ein anderer Plan:\n  gespielt ${gespielt.kurs}\n  angeschaut ${kurs}`);
+    await seite.evaluate(() => {
+      window.__schau = { ende: 0, tafel: 0 };
+      const st = window.LernappFeuerwerker.state;
+      const f = () => {
+        if (!window.__schau.ende && st.endet) window.__schau.ende = performance.now();
+        if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    // Beim Zuschauen schiesst niemand mit.
+    await seite.waitForTimeout(400);
+    await seite.keyboard.press("s");
+    await seite.mouse.click(210, 500);
+    const mitgeschossen = await seite.evaluate(() => window.LernappFeuerwerker.state.tipps.length);
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
+    const angeschaut = await seite.evaluate((schussText) => {
+      const st = window.LernappFeuerwerker.state;
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      // eslint-disable-next-line no-new-func
+      const text = new Function(`return (${schussText})();`)();
+      return {
+        phase: st.phase, punkte: st.punkte, treffer: st.S.treffer, grund: st.grund, endet: st.endet > 0, schuesse: text, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        abschuss: toene.filter((t) => t === "feuerwerker.abschuss").length, knall: toene.filter((t) => t === "feuerwerker.knall").length, verpufft: toene.filter((t) => t === "feuerwerker.verpufft").length,
+        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.ende),
+      };
+    }, schussText.toString());
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.treffer === gespielt.treffer && angeschaut.schuesse === gespielt.schuesse
+      && angeschaut.endet && angeschaut.grund === gespielt.grund && mitgeschossen === 0,
+      `Feuerwerker: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut, mitgeschossen })}`);
+    pruefe(angeschaut.abschuss >= gespielt.treffer && angeschaut.knall >= gespielt.treffer - 1 && angeschaut.verpufft >= 3 && angeschaut.vorTafel >= 800,
+      `Feuerwerker: Beim Zuschauen fehlen Abschüsse, Knall oder Fehlzündungen, oder die Tafel kommt gleich: ${JSON.stringify(angeschaut)}`);
+    await kontext.close();
+  }
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.
@@ -19540,7 +19872,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 61 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 62 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 4
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -19548,7 +19880,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /62/.test(umgeteilt.titel[0] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /63/.test(umgeteilt.titel[0] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
 
     // Unter den Tiers: «2 Spieler» mit Viererreihe, ohne Bestenliste. Der
@@ -19599,7 +19931,7 @@ try {
     await form.locator("button", { hasText: "Alle abwählen" }).click();
     await form.locator("button", { hasText: /^Tier 1$/ }).click();
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fishPond", "flagCommand", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeWalk", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeWalk", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
@@ -21914,7 +22246,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 429, `klang.js kennt nicht alle 429 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 439, `klang.js kennt nicht alle 439 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),
