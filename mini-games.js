@@ -131,6 +131,7 @@
     { id: "thinIce", seite: "duenneseis", page: "duenneseis" },
     { id: "sheepDog", seite: "huetehund", page: "huetehund" },
     { id: "chalkTrack", seite: "kreidebahn", page: "kreidebahn" },
+    { id: "fireworks", seite: "feuerwerker", page: "feuerwerker" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -156,7 +157,7 @@
     beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
     liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30", snowBall: "2026-11-30",
-    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10", ropeBridge: "2026-12-10", clockRewind: "2026-12-10", thinIce: "2026-12-10", sheepDog: "2026-12-10", chalkTrack: "2026-12-10",
+    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10", ropeBridge: "2026-12-10", clockRewind: "2026-12-10", thinIce: "2026-12-10", sheepDog: "2026-12-10", chalkTrack: "2026-12-10", fireworks: "2026-12-11",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -253,6 +254,8 @@
     sheepDog: 1,
     // Kreidebahn: die Fingerhöhe zeichnet die Linie vor dem Schlitten – loslassen springt, über Felsen Rampe oder Sprung, über nasse Stellen nur mit Schwung und Schanze.
     chalkTrack: 1,
+    // Feuerwerker: jede Rakete im Takt in ihren Ring – Rot schnell, Gold mittel, Blau langsam, später drei Rohre, Doppelringe und Halbschläge.
+    fireworks: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -417,6 +420,12 @@
     // zuschauenTakt. Fassung k2: Seit Dezember 2026 geht die Kreide nie aus (keine Stummel mehr), die Welt
     // hat mehr Engpässe und alle hundert Meter eine nasse Stelle – ältere Läufe passen nicht mehr.
     chalkTrack: { fassung: "k2" },
+    // Der Feuerwerker: a die gezündeten Ringe, b die Fehlzündungen bisher, c die Abschüsse mal 8 und 4 am
+    // Ende. Die Abschüsse: je Rohr eine Ziffer zur Basis 9 (links ×1, Mitte ×9, rechts ×81) – 0 keiner, 1 bis 8
+    // in welchem der acht Schritte dieser 33 ms. Sie stehen in c, weil geist.js c nie mittelt (a und b schon).
+    // Die Show läuft beim Zuschauen aus der Saat mit denselben Abschüssen Schritt für Schritt neu –
+    // feuerwerker.js, zuschauenTakt.
+    fireworks: { fassung: "f1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

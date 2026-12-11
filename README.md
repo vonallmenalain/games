@@ -5442,6 +5442,114 @@ nasse Stelle ist dunkler als die Tafel daneben; ein eigener Lauf wird
 hinterlegt (Fassung k2) und läuft angeschaut genau gleich, mit derselben
 nassen Stelle.
 
+### Feuerwerker (Dezember 2026)
+
+**Feuerwerker** (`feuerwerker.js`, `fireworks`, Fassung `f1`, Einheit
+«Punkte») – eine Sommernacht am See, von der Seite gesehen (2D-Canvas):
+hinten Berge mit Schnee im Mondlicht, die Altstadt am Ufer mit Kirchturm,
+Fenstern und Laternen, die sich im Wasser spiegeln; draussen auf dem See ein
+Floss mit drei Mörsern, zwei Feuerwerkern und zwei Schweizer Fahnen, vorne am
+Quai zwei Reihen Zuschauer als Scherenschnitt. Am Himmel erscheinen leuchtende
+**Ringe**, und in jeden gehört eine Rakete – genau dann, wenn er zündet.
+
+**Die Regel.** Jeder Ring hat eine **Zündschnur**: Ein Funke brennt sie entlang zum Gipfel des Rings, je Schlag des Pulses
+einen Knoten weit (40°).
+Oben zündet der Ring. Der grosse, helle Knoten in der Farbe der Rakete ist
+der **Abschuss**: Wer tippt, wenn der Funke ihn erreicht, hat die Rakete beim
+Zünden mitten im Ring. Die Farbe sagt, wie schnell sie steigt: **Rot** einen
+Schlag weit, **Gold** zwei, **Blau** drei (sie wird oben langsamer, `BREMS`).
+Die langsame muss also früher los als die schnelle – wer mehrere Ringe am
+Himmel hat, schiesst sie oft in anderer Reihenfolge ab, als sie zünden.
+Punkte gibt es für jeden gezündeten Ring nach dem Abstand der Rakete von der
+Mitte: 3 im inneren Kreis (0,3 des Halbmessers), 2 bis 0,65, 1 bis zum Rand
+(`R` = 9). Ausserhalb ist es eine **Fehlzündung** – zu früh (die Rakete ist
+über den Ring hinaus, bevor er zündet), zu spät oder gar keine Rakete. **Drei
+Fehlzündungen**, und die Show ist vorbei (oben links drei kleine Kugelbomben).
+Ein Tipp auf ein Rohr ohne Rakete tut nichts; wer wahllos tippt, schiesst zu
+früh. Ein Rohr bekommt seinen nächsten Ring frühestens einen halben Schlag, nachdem
+sein letzter gezündet hat (`NACHLADEN`) – ein Tipp meint so nie zwei Ringe.
+Der erste Tipp startet die Show nur; der erste Ring zündet 4,8 s danach.
+
+**Steuerung.** Ein Tipp irgendwo aufs Bild schiesst aus dem Rohr, das gerade
+schiesst und am nächsten liegt (links, Mitte, rechts; mehrere Finger zugleich
+gehen). Am Rechner A, S, D (oder Pfeil links, Pfeil hoch/runter oder
+Leertaste, Pfeil rechts; J, K, L); schiesst nur ein Rohr, nimmt jede Taste
+dieses. Es zählt die Zeit des Tipps (`event.timeStamp`), nicht die des
+nächsten Bildes: Die Tipps warten auf ihren Schritt (je 4,125 ms). Und jede
+Rakete gilt als 30 ms früher abgeschossen, als der Tipp ankommt (`VORHALT`) –
+was Finger, Bildschirm und Ton zusammen an Verzug haben, ungefähr; für alle
+gleich. Wer neu ist (die ersten drei Runden), sieht beim ersten Ring, beim
+ersten blauen und beim ersten roten einen Satz und einen Pfeil zum Rohr.
+
+**Der Puls** (`periode`): eine leise, tiefe Pauke auf jedem Schlag, auf die
+Millisekunde im Voraus bestellt; die Ringe pulsieren mit. 800 ms je Schlag bis
+Schlag 14, dann zieht er gegen 360 ms an: Schlag 40 681 ms, 60 626 ms, 100
+557 ms, 150 510 ms, 200 480 ms. **Die Ringe** (`stufe`): Die ersten vier
+schiesst das mittlere Rohr allein, mit Gold und Blau, fünf bis sechs
+Halbschläge zum Lesen; ab dem fünften Ring schiessen links und rechts (fünf Halbschläge
+Lesezeit), Rot kommt mit dem siebten. Ab dem 17. schiessen alle drei, und die
+Reihenfolgen kreuzen sich (vier Halbschläge); ab dem 31. zünden zwei Ringe
+zugleich (15 %) und es gibt **Doppelringe** (12 %; zwei Raketen aus demselben
+Rohr, einen Schlag auseinander, ein zweiter Reif innen); ab dem 45. zünden
+Ringe auch zwischen zwei Schlägen, mit drei Halbschlägen Lesezeit, ab dem 71.
+dichter. Die Fenster bei mittlerer Höhe: Gold am Anfang ±290 ms für einen
+Punkt (±87 ms für drei), Rot ±145 ms (±43 ms); bei 480 ms je Schlag Rot
+±87 ms (±26 ms), Blau ±260 ms. Wind und wandernde Ringe gibt es bewusst nicht als Regel: Mit einem
+Tipp je Rakete gäben sie nichts zu entscheiden, nur Unlesbares. Der Wind
+treibt nur den Rauch und die Fahnen.
+
+**Wie lange eine Runde dauert** (nachgebildete Spieler, je 30 Shows: Bedenkzeit
+nach dem Erscheinen eines Rings, Streuung um den Schlag, gelegentlich ein
+vergessener Ring oder das falsche Rohr; dazu ein fester Verzug des Fingers
+von 0, 60 oder 100 ms): genau (Streuung 35 ms, Bedenkzeit 150 ms) 116 / 101 /
+66 s, mittel (55 ms, 220 ms) 81 / 74 / 55 s, schwach (80 ms, 300 ms) 61 / 58 /
+47 s, neu (100 ms, 350 ms) 45 / 43 / 40 s im Mittel – neu sind das gut 20
+Ringe. Der eingebaute Pilot trifft zwei Minuten lang jeden Ring mitten
+hinein; wer nichts tut, verliert nach 13,6 s.
+
+**Die Aufzeichnung.** Gerechnet wird in festen Schritten (`TAKT_MS` = 33/8 ms,
+acht je Probe von geist.js); der Plan kommt aus dem Zufall (zufall.js, im
+Turnier für alle derselbe). Je 33 ms Spielzeit: a die gezündeten Ringe, b die
+Fehlzündungen, c die Abschüsse (je Rohr eine Ziffer zur Basis 9: in welchem
+der acht Schritte es schoss) mal 8, dazu 4 am Ende. Die Abschüsse stehen in c,
+weil geist.js c nie mittelt. Beim Zuschauen rechnet der Kern mit denselben
+Abschüssen alles neu – Treffer, Fehlzündungen, Funken, Rauch und Töne. Die
+Gegner zünden ihr Feuerwerk klein und fern von Booten vor der Stadt, mit
+ihrer Laterne in ihrer Farbe und ihrem Namen darüber.
+
+**Das Bild.** Himmel, Berge, Stadt und See sind vorgemalt und werden 1:1
+kopiert; das Licht der Bouquets liegt als zweites vorgemaltes Bild darüber
+(mit `globalAlpha`), ebenso der Lichtrand der Zuschauer. Jeder Stern ist ein
+vorgemalter Leuchtpunkt mit Strich in Flugrichtung, frisch mit Hof; sieben
+Arten Bouquets: Päonie, Crossette (die Sterne vierteln sich), schräger Ring,
+Palme, Goldregen (hängt lange und rieselt), Chrysantheme mit grünem Kern,
+blauer Ring mit Silber; mitten im Ring dazu eine weisse Knisterkrone. Der
+Rauch treibt mit dem Wind und leuchtet, solange es hell ist. Der See spiegelt
+die Bouquets als zitternde Lichtbahnen und jeden Stern als Strich. Vor dem
+Start läuft ein kleines Vorprogramm. Mit `prefers-reduced-motion` gibt es
+etwa ein Drittel der Sterne, kein Schaukeln, kaum Licht und keinen Blitz.
+
+**Die Klänge** (zehn Plätze `feuerwerker.*`): der Puls (`pauke`), Abschuss mit
+Zischen (`abschuss`), ein runder, tiefer Knall ohne Schärfe (`knall`, die
+Grösse als Höhe), der Widerhall von den Bergen eine gute halbe Sekunde später
+(`widerhall`), Knistern (`knistern`), eine Fehlzündung (`verpuffen`), ein
+Klick fürs leere Rohr, das Ende (`whomp`), die Grillen am See und die Leute
+am Quai (`a-publikum`: Murmeln und Applaus, der mit den Treffern dichter
+wird).
+
+**Prüfung 4g67:** Der Pilot trifft in vier festen Shows anderthalb Minuten
+lang jeden Ring mitten hinein, zweimal gleich; wer nichts tut, verliert nach
+dem dritten leeren Ring in 9 bis 20 s; der Plan führt Rohre, Rot,
+Doppelringe und Halbschläge der Reihe nach ein, jede Farbe kommt oft genug,
+jeder Ring lässt sich lesen, und der Puls zieht an; genau, knapp, zu früh, zu
+spät, gar nicht und ein leeres Rohr wirken wie vorgesehen; blindes Tippen
+kommt nicht weit; genaue Spieler kommen klar weiter als ungenaue, und die
+ungenauen scheitern nicht in den ersten Sekunden; Taste und Klick schiessen
+das richtige Rohr, links und rechts meinen ihre Seite; die Tafel nennt
+Punkte, Ringe, Grund und Sekunden; ein eigener Lauf wird hinterlegt (Fassung
+f1) und läuft angeschaut genau gleich – jeder Schuss gleich gut, dieselben
+Fehlzündungen, mit Abschuss, Knall und Fehlzündung im Ton.
+
 ### Die Klänge
 
 Bis Oktober 2026 klangen die Spiele wie die Kinder-App (`kids.js`,
