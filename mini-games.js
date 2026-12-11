@@ -251,7 +251,7 @@
     thinIce: 1,
     // Hütehund: der Finger führt den Hund, die Schafe weichen aus – schnell und dicht durchs Gatter, vorbei an Kante, Bach und Wolf.
     sheepDog: 1,
-    // Kreidebahn: die Fingerhöhe zeichnet die Linie vor dem Schlitten – loslassen springt, über Felsen Rampe oder Sprung, die Kreide ist knapp.
+    // Kreidebahn: die Fingerhöhe zeichnet die Linie vor dem Schlitten – loslassen springt, über Felsen Rampe oder Sprung, über nasse Stellen nur mit Schwung und Schanze.
     chalkTrack: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
@@ -412,8 +412,9 @@
     // Die Kreidebahn: a, b, wo der Schlitten ist (Dezimeter; b über dem Tafelboden), c die Höhe der Kreide
     // (Promille) mal 8, dazu 1 solange sie aufliegt und 4, sobald er gestürzt ist. Gelesen wird alle drei
     // Schritte; der Schlitten fährt beim Zuschauen aus der Saat Schritt für Schritt neu – kreidebahn.js,
-    // zuschauenTakt.
-    chalkTrack: { fassung: "k1" },
+    // zuschauenTakt. Fassung k2: Seit Dezember 2026 geht die Kreide nie aus (keine Stummel mehr), die Welt
+    // hat mehr Engpässe und alle hundert Meter eine nasse Stelle – ältere Läufe passen nicht mehr.
+    chalkTrack: { fassung: "k2" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-10-22";
+export const FASSUNG = "2026-12-10-23";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -470,7 +470,7 @@ export const SPIELE = [
   {
     seite: "kreidebahn", spiel: "chalkTrack", page: "kreidebahn", js: "kreidebahn.js",
     titel: "Kreidebahn", buehne: { id: "kb-stage", klasse: "cm-stage kb-stage" },
-    text: "Kreidebahn: Der Schlitten fährt auf deiner Kreidelinie – eine Schiefertafel bei Nacht, Berge, Tannen und Sterne in Kreide. Die Kreide zeichnet vor dem Schlitten auf der Höhe deines Fingers: Steil heisst schnell, über Felsen führt eine Rampe oder ein Sprung, und die Kreide ist knapp.",
+    text: "Kreidebahn: Der Schlitten fährt auf deiner Kreidelinie – eine Schiefertafel bei Nacht, Berge, Tannen und Sterne in Kreide. Die Kreide zeichnet vor dem Schlitten auf der Höhe deines Fingers: Steil heisst schnell, zwischen Felsen führen enge Tore hindurch, und wo die Tafel nass ist, hält keine Kreide. Dort hilft nur Schwung und eine selbst gezeichnete Schanze.",
     baut: "die Schiefertafel mit Bergen, Felsen, Kreide und Schlitten",
   },
 ];

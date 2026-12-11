@@ -18706,21 +18706,29 @@ try {
 
   // --- 4g65. Kreidebahn: Der Schlitten fährt auf der Linie, die du vor ihm zeichnest ----
   // Der Finger hält nur die Höhe der Kreide; sie zeichnet, solange er
-  // aufliegt, und losgelassen springt der Schlitten über die Lücke – das
-  // spart Kreide. Dieselbe Saat gibt dieselbe Tafel. Die ersten Meter sind
-  // frei, dann kommen die Hindernisse in fester Folge (zwei Zacken, ein
-  // Überhang, …), später gemischt; die Luft über den Zacken und unter den
-  // Überhängen wird stetig knapper, der Anlauf kürzer. Gleich hoch
-  // gezeichnet fährt er, abwärts schneller, aufwärts bleibt er stehen und
-  // kippt. Auf Fels hält die Kreide nicht: Wer hineinzeichnet, fährt gegen
-  // den Zacken; wer unter dem Überhang zu hoch fährt, stösst den Kopf an.
-  // Hoch abgehoben und ganz unten wieder gezeichnet ist zu hart gelandet,
-  // wer nichts tut, fällt am Ende der Rampe aus der Tafel, und ohne Kreide
-  // fällt er auch. Der Pilot kommt der Bahn nach weit, springend weiter und
-  // mit mehr Punkten; mit unendlich Kreide kommt er 1500 Meter weit.
-  // Nachgebildete Spieler mit wenig Zittern kommen klar weiter als die
-  // ungenauen – und auch die ungenauen scheitern nicht gleich.
+  // aufliegt, und losgelassen springt der Schlitten über die Lücke. Die
+  // Kreide geht nie aus: kein Vorrat, keine Stummel, kein «leer». Dieselbe
+  // Saat gibt dieselbe Tafel. Die ersten Meter sind frei, dann kommen die
+  // Hindernisse in fester Folge (Zacken, Überhang, …), bald gemischt und eng:
+  // Tore, Kamine, Slaloms und Gassen. Die Luft über den Zacken und unter den
+  // Überhängen wird stetig knapper, der Anlauf kürzer – deutlich mehr Felsen
+  // und Engstellen als bis Fassung k1 (dort höchstens 14 Felsen und 2
+  // Engstellen je 100 m), aber ein sanfter Anfang. Alle hundert Meter ist die
+  // Tafel nass gewischt, zuerst 4 m, jedes Mal einen halben Meter mehr: Dort
+  // hält keine Kreide, davor und danach liegt kein Fels. Wer mit Schwung eine
+  // Schanze zeichnet, kommt hinüber; flach gezeichnet oder ohne Schwung fällt
+  // er ins Nasse. Die Flugvorschau rechnet auch über Nassem, wie er fliegt.
+  // Gleich hoch gezeichnet fährt er, abwärts schneller, aufwärts bleibt er
+  // stehen und kippt. Auf Fels hält die Kreide nicht: Wer hineinzeichnet,
+  // fährt gegen den Zacken; wer unter dem Überhang zu hoch fährt, stösst den
+  // Kopf an. Hoch abgehoben und ganz unten wieder gezeichnet ist zu hart
+  // gelandet, und wer nichts tut, fällt am Ende der Rampe aus der Tafel. Der
+  // Pilot kommt über die nassen Stellen, springend öfter in die Luft, und 1500
+  // Meter weit ohne Sturz. Nachgebildete Spieler mit wenig Zittern kommen
+  // klar weiter als die ungenauen (Runden von ein, zwei Minuten), und auch
+  // die ungenauen kommen bis zur ersten nassen Stelle.
   {
+    const quelle = readFileSync(path.join(WURZEL, "kreidebahn.js"), "utf8");
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.goto(`${BASIS}/kreidebahn`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappKreidebahn?.view?.cssW > 0 && window.LernappKreidebahn.state.S, null, { timeout: 8000 });
@@ -18743,7 +18751,14 @@ try {
         }
         return S;
       };
-      const ende = (S) => ({ x: rund(S.sx), t: rund(S.ms / 1000), wie: S.verlust?.wie || "-", leer: Boolean(S.verlust?.leer) });
+      const ende = (S) => ({ x: rund(S.sx), t: rund(S.ms / 1000), wie: S.verlust?.wie || "-", nass: Boolean(S.verlust?.nass) });
+      // Was im Spiel geschieht, Schritt für Schritt mitgeschrieben.
+      const schritt0 = kern.schritt;
+      let mitschrift = [];
+      kern.schritt = (S, z, d) => {
+        schritt0(S, z, d);
+        if (S === st.S) for (const e of S.ereignis) mitschrift.push(e);
+      };
 
       // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät.
       const spiel = (saat, art, maxT) => {
@@ -18751,25 +18766,54 @@ try {
         neu();
         H.autopilot(art);
         H.losGehts();
+        mitschrift = [];
         for (let n = 0; n < 1e5 && !st.endet && st.S.ms < maxT * 1000; n += 1) H.takt(1 / 60);
+        const ev = new Set(mitschrift.map((e) => e.art));
         const S = st.S;
-        return { x: Math.round(S.sx), t: rund(S.ms / 1000), punkte: st.punkte, rechnet: S.punkte === Math.floor(S.boden + 2 * S.luft + 1e-9), spruenge: S.spruenge, luft: rund(S.luft), grund: st.grund, kurs: H.kursText(4) };
+        return {
+          x: Math.round(S.sx), t: rund(S.ms / 1000), punkte: st.punkte, rechnet: S.punkte === Math.floor(S.boden + 2 * S.luft + 1e-9), spruenge: S.spruenge, luft: rund(S.luft),
+          nass: S.nassGeschafft, grund: st.grund, kurs: H.kursText(4), ev: [...ev].sort().join(), vorrat: ["kreide", "verbraucht", "stummel"].filter((k) => k in S || k in S.W).join(),
+        };
       };
       const bahn = [1, 2, 3, 4].map((i) => spiel(i * 7919, true, 45));
       const springt = [1, 2, 3, 4].map((i) => spiel(i * 7919, { springen: true }, 45));
       const nochmal = spiel(7919, { springen: true }, 45);
-      // Die Kreide geht aus: Er fällt, wo die Linie aufhört.
-      H.halte(7919);
-      neu();
-      H.autopilot(true);
-      H.losGehts();
-      const evLeer = [];
-      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
-        if (st.S.sx >= 38 && !evLeer.length) { st.S.kreide = 3; evLeer.push("-"); }
-        H.takt(1 / 60);
-      }
-      const leerSpiel = { x: rund(st.S.sx), grund: st.grund };
       H.autopilot(false);
+
+      // Die Flugvorschau über Nassem: Der Pilot fährt, bis die Kreide über
+      // der ersten nassen Stelle liegt; dann hält ein Finger sie auf einer
+      // Höhe. Die Vorschau zeigt, wo er landet – und dort landet er.
+      const host = document.querySelector("#kb-stage");
+      const c = document.querySelector(".kb-canvas").getBoundingClientRect();
+      const tippe = (art, px, py) => (art === "pointerup" ? window : host).dispatchEvent(new PointerEvent(art, { pointerId: 9, pointerType: "touch", clientX: px, clientY: py, bubbles: true }));
+      const vorschau = (unter) => {
+        H.halte(7919);
+        neu();
+        H.autopilot(true);
+        H.losGehts();
+        const w = kern.nassVor(0);
+        for (let n = 0; n < 1e5 && !st.endet && st.S.pen.x < w.x0 + 0.6; n += 1) H.takt(1 / 60);
+        H.autopilot(false);
+        const rel = kern.linieRel(st.S, w.x0 - 0.2) - unter;
+        tippe("pointerdown", c.left + 8, c.top + H.yVon(rel));
+        for (let n = 0; n < 4; n += 1) H.takt(1 / 60);
+        const B = st.bogen;
+        const vor = { auf: st.S.auf, ueberNass: st.S.pen.nass && st.S.pen.unten, ende: B?.ende || "", x: B ? rund(B.punkte[B.punkte.length - 1][0], 100) : null };
+        // Wo er wirklich landet: am Kern mitgeschrieben.
+        mitschrift = [];
+        let landung = null;
+        for (let n = 0; n < 1e5 && !st.endet && landung === null; n += 1) {
+          H.takt(1 / 60);
+          const e = mitschrift.find((e) => e.art === "landung");
+          if (e) landung = rund(e.x, 100);
+        }
+        tippe("pointerup", c.left + 8, c.top + H.yVon(rel));
+        const luecke = kern.linieRel(st.S, (w.x0 + w.x1) / 2);
+        return { ...vor, landung, sturz: st.endet ? st.grund : "", luecke };
+      };
+      const vorLandet = vorschau(1.2);
+      const vorZuHoch = vorschau(-0.8);
+
       // Wer nichts tut.
       H.halte(7919);
       neu();
@@ -18778,14 +18822,14 @@ try {
       const nichts = { x: rund(st.S.sx), t: rund(st.S.ms / 1000), grund: st.grund, linie: kern.linieRel(st.S, 9) };
 
       // Die Tafel aus der Saat: was ab wo vorkommt.
-      const weltText = (W, n) => { while (W.ab.length < n) kern.weltBis(W, W.x + 1); return W.ab.slice(0, n).map((a) => `${a.art} ${rund(a.x0)} ${a.felsen.map((f) => `${f.art[0]}${rund(f.x0)}/${rund(f.spitze)}`).join(",")} ${a.stummel.map((s) => `${rund(s.x)}+${s.wert}`).join(",")}`).join("|"); };
+      const weltText = (W, n) => { while (W.ab.length < n) kern.weltBis(W, W.x + 1); return W.ab.slice(0, n).map((a) => `${a.art} ${rund(a.x0)} ${a.felsen.map((f) => `${f.art[0]}${rund(f.x0)}/${rund(f.spitze)}`).join(",")}${a.nass ? ` N${rund(a.nass.x0)}-${rund(a.nass.x1)}` : ""}`).join("|"); };
       const mittel = (a) => a.reduce((s, v) => s + v, 0) / a.length;
       const bau = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => {
         const W = kern.neueWelt(wuerfel(i * 104729));
-        kern.weltBis(W, 900);
-        const hin = W.ab.filter((a) => a.art !== "-");
+        kern.weltBis(W, 1010);
+        const hin = W.ab.filter((a) => a.art !== "-" && a.art !== "nass");
         // Die Luft über den Zacken und unter den Überhängen (über dem Kopf), auf der Bahn.
-        const frei = hin.slice(0, 40).map((a) => {
+        const frei = hin.slice(0, 60).map((a) => {
           let u = 99, o = 99;
           for (const f of a.felsen) {
             for (let x = f.x0; x <= f.x1; x += 0.05) {
@@ -18798,18 +18842,33 @@ try {
         });
         const freiU = frei.map((f) => f[0]).filter((v) => v < 99);
         const freiO = frei.map((f) => f[1]).filter((v) => v < 99);
-        const anlauf = hin.slice(0, 30).map((a) => a.felsen[0].x0 - a.x0);
-        const st = W.stummel;
+        const anlauf = hin.slice(0, 40).map((a) => a.felsen[0].x0 - a.x0);
+        // Die nassen Stellen: wo sie beginnen, wie lang sie sind, und ob vor
+        // (13 m) oder in und gleich nach ihnen ein Fels liegt.
+        const nass = W.ab.filter((a) => a.art === "nass").map((a) => {
+          const w = a.nass;
+          return { x0: rund(w.x0), lang: rund(w.lang, 100), fels: W.felsen.filter((f) => f.x1 > w.x0 - 13 && f.x0 < w.x1 + K.NASS_FREI - 1).length };
+        });
+        // Felsen und Engstellen (von oben und unten weniger als 5 m Luft) je 100 m.
+        const felsen = [0, 0, 0, 0, 0, 0];
+        for (const f of W.felsen) if (f.x0 < 600) felsen[Math.floor(f.x0 / 100)] += 1;
+        const eng = [0, 0, 0, 0, 0, 0];
+        let drin = false;
+        for (let x = 0; x < 600; x += 0.1) {
+          const jetzt = kern.felsOben(W, x) - kern.felsUnten(W, x) < 5;
+          if (jetzt && !drin) eng[Math.floor(x / 100)] += 1;
+          drin = jetzt;
+        }
         return {
-          gleich: weltText(W, 30) === weltText(kern.neueWelt(wuerfel(i * 104729)), 30),
-          anders: weltText(W, 30) !== weltText(kern.neueWelt(wuerfel(i * 104729 + 1)), 30),
+          gleich: weltText(W, 40) === weltText(kern.neueWelt(wuerfel(i * 104729)), 40),
+          anders: weltText(W, 40) !== weltText(kern.neueWelt(wuerfel(i * 104729 + 1)), 40),
           ersterFels: rund(W.felsen[0].x0),
-          anfang: hin.slice(0, 10).map((a) => a.art).join(" "),
-          spaeter: [...new Set(hin.slice(10).map((a) => a.art))].sort().join(" "),
-          freiU: [freiU[0], Math.min(...freiU), Math.max(...freiU.slice(24))],
-          freiO: [freiO[0], Math.min(...freiO), Math.max(...freiO.slice(18))],
-          anlauf: [rund(mittel(anlauf.slice(0, 5))), rund(mittel(anlauf.slice(25, 30)))],
-          stummel: { erster: rund(st[0].x), wert: st[0].wert, spaeter: Math.max(...st.filter((s) => s.x > 600).map((s) => s.wert)), luft: st.filter((s) => s.luft).length },
+          anfang: hin.slice(0, 2).map((a) => a.art).join(" "),
+          arten: [...new Set(W.ab.filter((a) => a.x0 > 300).map((a) => a.art))].sort().join(" "),
+          freiU: [freiU[0], Math.min(...freiU), Math.max(...freiU.slice(30))],
+          freiO: [freiO[0], Math.min(...freiO), Math.max(...freiO.slice(25))],
+          anlauf: [rund(mittel(anlauf.slice(0, 5))), rund(mittel(anlauf.slice(35, 40)))],
+          nass: nass.slice(0, 10), felsen, eng,
         };
       });
 
@@ -18845,29 +18904,39 @@ try {
       const ueber = vorFels("oben", (f) => f.spitze - 0.7);
       // Hoch abgehoben und ganz unten wieder gezeichnet.
       const hart = ende(fahre(lauf(7919), (S) => (S.sx < 12 ? { t: promille(7.5), d: 1 } : { t: promille(S.sx < 15 ? 7.5 : 0.6), d: S.sx < 15 ? 0 : 1 })));
-      // Abgehoben kostet nichts; gezeichnet so viel Kreide, wie die Linie
-      // lang ist; ein Stummel bringt welche – und ohne Kreide fällt er.
-      const A = lauf(7919);
-      const pa = pilot.pilotNeu({});
-      fahre(A, (S) => pilot.ziel(S, pa), (S) => S.sx >= 20);
-      const k0 = A.kreide;
-      fahre(A, (S) => ({ ...pilot.ziel(S, pa), d: 0 }), (S) => S.sx >= 22);
-      const gespart = { k0: rund(k0), k1: rund(A.kreide), luecke: kern.linieRel(A, 21 + K.D) };
-      fahre(A, (S) => pilot.ziel(S, pa), (S) => S.sx >= 30);
-      const v0 = A.verbraucht, kk = A.kreide;
-      let gewinn = 0;
-      fahre(A, (S) => pilot.ziel(S, pa), (S) => { for (const e of S.ereignis) if (e.art === "stummel") gewinn += e.wert; return S.sx >= 45; });
-      const verbrauch = { m: rund(A.verbraucht - v0, 100), rest: rund(kk + gewinn - (A.verbraucht - v0) - A.kreide, 1000), gewinn };
-      A.kreide = 3;
-      const evA = [];
-      fahre(A, (S) => pilot.ziel(S, pa), (S) => { for (const e of S.ereignis) evA.push(e.art); return false; });
-      const leer = { ...ende(A), ev: [...new Set(evA)].join() };
-      // Mit unendlich Kreide ist die Tafel weit hinaus befahrbar.
+      // Die erste nasse Stelle: bis 40 m davor fährt der Pilot, dann folgt die
+      // Hand der vorgeschlagenen Bahn (Schwung holen, Schanze) – oder sie
+      // zeichnet flach weiter, oder bergauf (ohne Schwung). Die Kreide liegt
+      // dabei immer auf.
+      const nassFahrt = (saat, art) => {
+        const S = lauf(saat);
+        const p = pilot.pilotNeu({});
+        const w = kern.nassVor(0);
+        const ev = [];
+        let ab = null;
+        fahre(S, (S) => {
+          const x = S.pen.x, y0 = kern.pfadBei(S.W, w.x0 - 40);
+          if (x < w.x0 - 40) return pilot.ziel(S, p);
+          if (art === "schanze") return { t: promille(kern.pfadBei(S.W, x)), d: 1 };
+          return { t: promille(art === "flach" ? y0 : y0 + 0.13 * (x - w.x0 + 40)), d: 1 };
+        }, (S) => {
+          for (const e of S.ereignis) {
+            ev.push(e.art);
+            if (e.art === "absprung" && ab === null && e.x > w.x0 - 3) ab = { x: rund(e.x), v: rund(Math.hypot(S.vx, S.vy)) };
+          }
+          return S.sx > w.x1 + 12;
+        });
+        return { ...ende(S), w: [w.x0, w.x1], geschafft: S.nassGeschafft, ev: [...new Set(ev)].sort().join(), ab, luecke: kern.linieRel(S, (w.x0 + w.x1) / 2), dahinter: kern.linieRel(S, w.x1 + 0.5) !== null };
+      };
+      const schanze = [1, 2, 3].map((i) => nassFahrt(i * 7919, "schanze"));
+      const flach = [1, 2, 3].map((i) => nassFahrt(i * 7919, "flach"));
+      const rauf = [1, 2, 3].map((i) => nassFahrt(i * 7919, "rauf"));
+      // Der Pilot weit hinaus: über alle nassen Stellen bis 1500 m.
       const ewig = [1, 2].map((i) => {
         const S = lauf(i * 7919);
         const p = pilot.pilotNeu({});
-        fahre(S, (S) => { S.kreide = 50; return pilot.ziel(S, p); }, (S) => S.sx >= 1500, 1e6);
-        return ende(S);
+        fahre(S, (S) => pilot.ziel(S, p), (S) => S.sx >= 1500, 1e6);
+        return { ...ende(S), nass: S.nassGeschafft };
       });
       // Nachgebildete Spieler: Sie folgen der Bahn mit Verzug und zittern.
       const mensch = (sig, verzug) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => {
@@ -18879,36 +18948,54 @@ try {
           n = n * a + sig * Math.sqrt(1 - a * a) * normal(z);
           n2 += (n - n2) * (0.033 / 0.25);
           return { t: promille(kern.pfadBei(S.W, S.pen.x + Math.max(0, S.vx) * (0.09 - verzug)) + n2), d: 1 };
-        }, (S) => S.ms >= 90000);
-        return Math.round(S.sx);
-      }).sort((a, b) => a - b);
+        }, (S) => S.ms >= 150000, 1e6);
+        return [Math.round(S.sx), rund(S.ms / 1000)];
+      }).sort((a, b) => a[0] - b[0]);
       const fein = mensch(0.3, 0.12);
       const grob = mensch(0.8, 0.5);
-      return { bahn, springt, nochmal, leerSpiel, nichts, bau, gerade, steil, auf, zacke, ueber, hart, gespart, verbrauch, leer, ewig, fein, grob, EINSTIEG: K.EINSTIEG, FREI_U1: K.FREI_U1, FREI_O1: K.FREI_O1 };
+      kern.schritt = schritt0;
+      return {
+        bahn, springt, nochmal, vorLandet, vorZuHoch, nichts, bau, gerade, steil, auf, zacke, ueber, hart, schanze, flach, rauf, ewig, fein, grob,
+        EINSTIEG: K.EINSTIEG, FREI_U1: K.FREI_U1, FREI_O1: K.FREI_O1, NASS_FREI: K.NASS_FREI,
+      };
     });
     const b = befund;
-    pruefe(b.bahn.every((r) => r.x >= 120 && r.rechnet) && b.springt.every((r) => r.x >= 140 && r.spruenge >= 1 && r.luft > 5 && r.rechnet)
-      && b.springt.reduce((n, r) => n + r.punkte, 0) >= b.bahn.reduce((n, r) => n + r.punkte, 0) + 100
+    pruefe(b.bahn.every((r) => r.x >= 380 && r.rechnet && r.nass >= 3 && r.grund === "" && /nass/.test(r.ev) && !/leer|stummel/.test(r.ev) && r.vorrat === "")
+      && b.springt.every((r, i) => r.x >= 340 && r.nass >= 3 && r.spruenge >= b.bahn[i].spruenge + 2 && r.luft >= b.bahn[i].luft + 8 && r.rechnet)
       && JSON.stringify(b.nochmal) === JSON.stringify(b.springt[0]) && new Set(b.springt.map((r) => r.kurs)).size === 4,
-      `Kreidebahn: Der Pilot kommt nicht weit, springend nicht weiter, oder dieselbe Tafel gibt nicht denselben Lauf: ${JSON.stringify({ bahn: b.bahn, springt: b.springt, nochmal: b.nochmal })}`);
-    pruefe(b.bau.every((w) => w.gleich && w.anders && w.ersterFels >= b.EINSTIEG && w.anfang === "zacke zacke ueberhang zacke reihe ueberhang tor welle zacke tor" && w.spaeter === "kamin reihe tor ueberhang welle zacke"
-      && w.freiU[0] >= 1.4 && w.freiU[1] >= b.FREI_U1 - 0.01 && w.freiU[2] <= 0.9 && w.freiO[0] >= 1.5 && w.freiO[1] >= b.FREI_O1 - 0.01 && w.freiO[2] <= 0.7
-      && w.anlauf[0] >= 13 && w.anlauf[1] <= 7.5 && w.stummel.erster < b.EINSTIEG && w.stummel.wert === 22 && w.stummel.spaeter <= 14)
-      && b.bau.reduce((n, w) => n + w.stummel.luft, 0) >= 20,
-      `Kreidebahn: Die Tafel ist nicht aus der Saat, der Anfang nicht frei, die Hindernisse kommen nicht der Reihe nach, oder Luft und Anlauf werden nicht knapper: ${JSON.stringify(b.bau)}`);
+      `Kreidebahn: Der Pilot kommt nicht über die nassen Stellen, springend nicht öfter in die Luft, die Kreide hat noch einen Vorrat, oder dieselbe Tafel gibt nicht denselben Lauf: ${JSON.stringify({ bahn: b.bahn, springt: b.springt, nochmal: b.nochmal })}`);
+    pruefe(!/kreidebahn\.(leer|stummel)|Kreide ist ausgegangen|KREIDE_MAX|stummel/i.test(quelle),
+      "Kreidebahn: Im Spiel steht noch etwas von knapper Kreide (leer, Stummel, Vorrat)");
+    const k1Felsen = [2, 7.6, 9.1, 10.1, 11.5, 13.5];
+    const proBand = (f) => [0, 1, 2, 3, 4, 5].map((j) => b.bau.reduce((n, w) => n + w[f][j], 0) / b.bau.length);
+    const felsen = proBand("felsen"), eng = proBand("eng");
+    pruefe(b.bau.every((w) => w.gleich && w.anders && w.ersterFels >= b.EINSTIEG && w.anfang === "zacke ueberhang"
+      && ["gasse", "kamin", "nass", "slalom", "tor", "ueberhang", "welle", "zacke"].every((a) => w.arten.split(" ").includes(a))
+      && w.freiU[0] >= 1.4 && w.freiU[1] >= b.FREI_U1 - 0.05 && w.freiU[2] <= 0.8 && w.freiO[0] >= 1.5 && w.freiO[1] >= b.FREI_O1 - 0.05 && w.freiO[2] <= 0.7
+      && w.anlauf[0] >= 7.5 && w.anlauf[1] <= 4),
+      `Kreidebahn: Die Tafel ist nicht aus der Saat, der Anfang nicht frei, die Hindernisse kommen nicht der Reihe nach, oder Luft und Anlauf werden nicht knapper: ${JSON.stringify(b.bau.map((w) => ({ ...w, nass: undefined })))}`);
+    pruefe(b.bau.every((w) => w.nass.length === 10 && w.nass.every((n, k) => n.x0 === 100 * (k + 1) && n.lang === 4 + 0.5 * k && n.fels === 0)),
+      `Kreidebahn: Die nassen Stellen liegen nicht alle hundert Meter, werden nicht um einen halben Meter länger, oder davor und danach liegt Fels: ${JSON.stringify(b.bau.map((w) => w.nass))}`);
+    pruefe(felsen[0] <= 4 && eng[0] <= 0.5 && felsen[1] <= 9 && eng[1] <= 1.5 && felsen[3] >= 12 && felsen[4] >= 16 && felsen[5] >= 16
+      && eng[2] >= 2.5 && eng[3] + eng[4] + eng[5] >= 12 && felsen[4] + felsen[5] >= k1Felsen[4] + k1Felsen[5] + 8,
+      `Kreidebahn: Der Anfang ist nicht sanft, oder später kommen nicht deutlich mehr Felsen und Engstellen als früher: ${JSON.stringify({ felsen, eng })}`);
     pruefe(b.gerade.wie === "-" && b.steil.wie === "-" && b.steil.v >= b.gerade.v + 1.5 && b.auf.wie === "stehen" && b.auf.x < 60 && b.auf.v25 > 8,
       `Kreidebahn: Gleich hoch gezeichnet fährt er nicht, abwärts nicht schneller, oder aufwärts bleibt er nicht stehen: ${JSON.stringify({ gerade: b.gerade, steil: b.steil, auf: b.auf })}`);
     pruefe(b.zacke.wie === "fels" && /fels/.test(b.zacke.ev) && b.zacke.luecke === null && b.zacke.x >= b.zacke.f[0] - 0.5 && b.zacke.x <= b.zacke.f[1]
       && b.ueber.wie === "fels" && !/fels/.test(b.ueber.ev) && b.ueber.x >= b.ueber.f[0] - 1.5 && b.ueber.x <= b.ueber.f[1] && b.hart.wie === "landung" && b.hart.x > 15,
       `Kreidebahn: Auf Fels hält die Kreide, wer in den Zacken zeichnet oder unter dem Überhang zu hoch fährt, stürzt nicht, oder hart gelandet ist nicht gestürzt: ${JSON.stringify({ zacke: b.zacke, ueber: b.ueber, hart: b.hart })}`);
-    pruefe(b.gespart.k1 === b.gespart.k0 && b.gespart.luecke === null && b.verbrauch.m >= 15 && b.verbrauch.m <= 15.8 && Math.abs(b.verbrauch.rest) < 0.01
-      && b.leer.wie === "tiefe" && b.leer.leer && /leer/.test(b.leer.ev) && b.leerSpiel.grund === "leer" && b.ewig.every((r) => r.x >= 1500 && r.wie === "-"),
-      `Kreidebahn: Abheben kostet Kreide, die Linie kostet nicht ihre Länge, ohne Kreide fällt er nicht, oder die Tafel ist weiter hinten nicht befahrbar: ${JSON.stringify({ gespart: b.gespart, verbrauch: b.verbrauch, leer: b.leer, leerSpiel: b.leerSpiel, ewig: b.ewig })}`);
-    pruefe(b.nichts.grund === "tiefe" && b.nichts.x < 20 && b.nichts.t < 4 && b.nichts.linie === null,
-      `Kreidebahn: Wer nichts tut, fällt nicht am Ende der Rampe aus der Tafel: ${JSON.stringify(b.nichts)}`);
+    pruefe(b.schanze.every((r) => r.wie === "-" && r.geschafft === 1 && r.luecke === null && r.dahinter && /nass/.test(r.ev) && r.ab && r.ab.x > r.w[0] - 0.5 && r.ab.v >= 8)
+      && b.flach.every((r) => r.wie === "tiefe" && r.nass && r.geschafft === 0 && r.dahinter && r.x > r.w[0] && r.x < r.w[1] + 8)
+      && b.rauf.every((r) => r.wie === "tiefe" && r.nass && r.geschafft === 0 && r.ab && r.ab.v < 6),
+      `Kreidebahn: Über Nassem hält die Kreide, mit Schanze und Schwung kommt er nicht hinüber, oder flach (oder ohne Schwung) fällt er nicht ins Nasse: ${JSON.stringify({ schanze: b.schanze, flach: b.flach, rauf: b.rauf })}`);
+    pruefe([b.vorLandet, b.vorZuHoch].every((v) => v.auf && v.ueberNass && v.luecke === null) && b.vorLandet.ende === "landet" && b.vorLandet.landung !== null
+      && Math.abs(b.vorLandet.landung - b.vorLandet.x) < 0.05 && b.vorLandet.sturz === "" && b.vorZuHoch.ende === "tief" && b.vorZuHoch.sturz === "nass",
+      `Kreidebahn: Die Flugvorschau sagt über Nassem nicht, wo er landet oder dass er fällt: ${JSON.stringify({ vorLandet: b.vorLandet, vorZuHoch: b.vorZuHoch })}`);
+    pruefe(b.nichts.grund === "tiefe" && b.nichts.x < 20 && b.nichts.t < 4 && b.nichts.linie === null && b.ewig.every((r) => r.x >= 1500 && r.wie === "-" && r.nass >= 14),
+      `Kreidebahn: Wer nichts tut, fällt nicht am Ende der Rampe aus der Tafel, oder der Pilot kommt nicht 1500 m weit: ${JSON.stringify({ nichts: b.nichts, ewig: b.ewig })}`);
     const median = (l) => l[Math.floor(l.length / 2)];
-    pruefe(median(b.fein) >= median(b.grob) + 80 && b.grob[0] >= 60 && b.fein[0] >= 150,
-      `Kreidebahn: Genaue Spieler kommen nicht klar weiter als ungenaue (oder die ungenauen scheitern gleich): ${JSON.stringify({ fein: b.fein, grob: b.grob })}`);
+    pruefe(median(b.fein)[0] >= median(b.grob)[0] + 250 && median(b.fein)[1] >= 40 && median(b.fein)[1] <= 110 && b.grob.every((r) => r[0] >= 95) && b.fein.filter((r) => r[0] < 120).length <= 1,
+      `Kreidebahn: Genaue Spieler kommen nicht klar weiter als ungenaue, die Runden sind nicht kurz, oder die ungenauen kommen nicht bis zur ersten nassen Stelle: ${JSON.stringify({ fein: b.fein, grob: b.grob })}`);
 
     // Mit Maus, Finger und Tasten: Nur die Höhe zählt. Die Maus zeigt sie
     // auch ohne Taste; gezeichnet wird mit gedrückter Taste. Der Finger
@@ -18993,7 +19080,7 @@ try {
     await seite.waitForTimeout(1200);
     const tafel = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", phase: window.LernappKreidebahn.state.phase, grund: window.LernappKreidebahn.state.grund, punkte: window.LernappKreidebahn.state.punkte }));
     pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/.test(tafel.label)
-      && /^(Aus der Tafel gefallen|Stehen geblieben und umgekippt|Zu hart gelandet|Gegen eine zu steile Linie geprallt) · \d+ m gefahren · \d+ m in der Luft · \d+ (Sprung|Sprünge) · Spitze \d+ km\/h$/.test(tafel.text),
+      && /^(Aus der Tafel gefallen|Stehen geblieben und umgekippt|Zu hart gelandet|Gegen eine zu steile Linie geprallt|Gegen den Fels gefahren|Nicht über die nasse Stelle gekommen) · \d+ m gefahren · \d+ m in der Luft · \d+ (Sprung|Sprünge)( · \d+ nasse Stellen? überflogen)? · Spitze \d+ km\/h$/.test(tafel.text),
       `Kreidebahn: Nach dem Ende steht keine Tafel mit Punkten, Grund, Metern, Sprüngen und Spitze da: ${JSON.stringify(tafel)}`);
     const ohneRegel = await klassenOhneRegel(seite);
     pruefe(ohneRegel.length === 0, `Kreidebahn: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
@@ -19005,7 +19092,10 @@ try {
     // und steht oben, gleich unter den Knöpfen; darunter die Daumenleiste.
     // Dort zählt der Daumen gestreckt (feiner als die Tafel), auf der Tafel
     // eins zu eins; aufgezeichnet wird die Höhe auf der Tafel. Quer und am
-    // Rechner bleibt alles, wie es war.
+    // Rechner bleibt alles, wie es war. Auf jedem Format kommt das Schild
+    // vor der nassen Stelle gleich viele Meter vorher, mit denselben Metern,
+    // ganz im Bild und unter den Knöpfen; die nasse Stelle ist dunkler als
+    // die Tafel daneben.
     const masse = [];
     for (const [w, h, handy] of [[390, 844, true], [360, 780, true], [844, 390, true], [1280, 720, false]]) {
       const { kontext, seite } = await neueSeite({ width: w, height: h }, { handy });
@@ -19024,6 +19114,40 @@ try {
           schlittenPx: Math.round(1.9 * v.s), hinten: rund((schlitten - 0.95 * v.s) / v.s), sicht: rund((v.cssW - stift) / v.s),
           daumen: v.daumen ? { proM: rund(v.daumen.proM, 10), y0: Math.round(v.daumen.y0), b: Math.round(v.daumen.b) } : null,
         };
+        // Der Pilot fährt bis über die erste nasse Stelle: wann das Schild
+        // kommt, was darauf steht und wo es steht.
+        H.halte(7919);
+        document.querySelector(".cm-bar-left .cm-icon-again").click();
+        H.autopilot(true);
+        H.losGehts();
+        const w0 = H.kern.nassVor(0);
+        const schild = { ab: null, texte: [], drin: true };
+        let hell = null;
+        const helligkeit = (x, rel) => {
+          const p = H.bildVon(x, rel);
+          const d = document.querySelector(".kb-canvas").getContext("2d").getImageData(Math.round(p.x * v.dpr) - 4, Math.round(p.y * v.dpr) - 4, 8, 8).data;
+          let n = 0;
+          for (let i = 0; i < d.length; i += 4) n += (d[i] + d[i + 1] + d[i + 2]) / 3;
+          return n / (d.length / 4);
+        };
+        for (let n = 0; n < 1e5 && !st.endet && st.S.pen.x < w0.x0 + 4; n += 1) {
+          H.takt(1 / 60);
+          const t = H.schildText(st.S);
+          if (t && schild.ab === null) schild.ab = Math.round(t.d);
+          for (const bei of [70, 90, 99]) {
+            if (t && st.S.pen.x >= bei && schild.texte.length === [70, 90, 99].indexOf(bei)) {
+              H.zeichnen();
+              const o = st.schild;
+              schild.texte.push(o ? o.text : "");
+              if (!o || o.x < 0 || o.x + o.w > v.cssW || o.y < v.frei || o.y + o.h > H.yVon(0)) schild.drin = false;
+            }
+          }
+        }
+        H.zeichnen();
+        hell = { nass: Math.round(helligkeit(w0.x0 + w0.lang / 2, 7)), daneben: Math.round(helligkeit(w0.x1 + 1.5, 7)) };
+        H.autopilot(false);
+        r.schild = schild;
+        r.hell = hell;
         if (!v.daumen) return r;
         const tippe = (art, id, px, py) => (art === "pointerup" ? window : host).dispatchEvent(new PointerEvent(art, { pointerId: id, pointerType: "touch", clientX: px, clientY: py, bubbles: true }));
         const weiter = () => { for (let n = 0; n < 6; n += 1) H.takt(1 / 60); };
@@ -19066,12 +19190,14 @@ try {
       `Kreidebahn: Hochkant führt der Daumen in der Leiste die Kreide nicht (oder auf der Tafel nicht eins zu eins): ${JSON.stringify([h390, h360].map((r) => ({ d3: r.d3, d6: r.d6, hinauf: r.hinauf, zuunterst: r.zuunterst, weg: r.weg, t4: r.t4, c3: r.c3 })))}`);
     pruefe(!quer.hoch && !quer.daumen && quer.s >= 32 && quer.band >= 0.8 && !rechner.hoch && !rechner.daumen && rechner.s >= 55 && rechner.sicht >= 7.5,
       `Kreidebahn: Quer auf dem Handy oder am Rechner stimmt der Massstab nicht: ${JSON.stringify([quer, rechner])}`);
+    pruefe(masse.every((r) => r.schild.ab === 50 && r.schild.drin && r.schild.texte.join("|") === "nass · 4 m in 30 m|nass · 4 m in 10 m|nass · 4 m in 1 m" && r.hell.nass <= r.hell.daneben - 6),
+      `Kreidebahn: Das Schild vor der nassen Stelle kommt nicht auf jedem Format gleich viele Meter vorher, sagt nicht dasselbe, steht nicht ganz im Bild, oder die nasse Stelle ist nicht dunkler: ${JSON.stringify(masse.map((r) => ({ format: r.format, schild: r.schild, hell: r.hell })))}`);
   }
   {
     // Ein eigener Lauf, angeschaut: Er wird mit der Saat seiner Tafel
-    // aufgezeichnet, und wer ihn anschaut, sieht dieselbe Tafel, denselben
-    // Schlitten zur selben Spielzeit am selben Ort, dieselben Stummel und
-    // am Schluss den Sturz – dann die Tafel.
+    // aufgezeichnet (Fassung k2), und wer ihn anschaut, sieht dieselbe Tafel,
+    // denselben Schlitten zur selben Spielzeit am selben Ort, dieselbe nasse
+    // Stelle (mit ihrem Plitsch) und am Schluss den Sturz – dann die Tafel.
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.addInitScript(() => {
       if (sessionStorage.getItem("__kreidebahn")) return;
@@ -19103,9 +19229,10 @@ try {
       let d = null;
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       const lauf = window.LernappGeist.entpacke(geist?.bahn);
-      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1, punkte: st.punkte, grund: st.grund, x: st.S.sx, spruenge: st.S.spruenge, stummel: st.S.stummel.size, kurs: window.LernappKreidebahn.kursText(12) };
+      const nassTon = (window.ArcadeKlang?.protokoll || []).filter((p) => p.id === "kreidebahn.nass").length;
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1, punkte: st.punkte, grund: st.grund, x: st.S.sx, spruenge: st.S.spruenge, nass: st.S.nassGeschafft, nassTon, kurs: window.LernappKreidebahn.kursText(12) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "k1" && gespielt.mitOrt && (gespielt.aus & 4) === 4 && gespielt.x >= 120 && gespielt.punkte >= 120,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "k2" && gespielt.mitOrt && (gespielt.aus & 4) === 4 && gespielt.x >= 120 && gespielt.punkte >= 120 && gespielt.nass === 1,
       `Kreidebahn: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/kreidebahn?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappKreidebahn?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -19134,7 +19261,7 @@ try {
       const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
       return {
         phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
-        stummelTon: toene.filter((t) => t === "kreidebahn.stummel").length, stummel: st.S.stummel.size, spruenge: st.S.spruenge,
+        nassTon: toene.filter((t) => t === "kreidebahn.nass").length, nass: st.S.nassGeschafft, spruenge: st.S.spruenge,
         vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.sturz), weg: window.__schau.weg,
       };
     });
@@ -19145,8 +19272,8 @@ try {
     const neben = { proben: angeschaut.weg.length, gleich: gleich.length, max: gleich.length ? Math.max(...gleich) : 99 };
     pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === gespielt.grund && nachher.phase === "zuschauen",
       `Kreidebahn: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, nachher })}`);
-    pruefe(angeschaut.stummel === gespielt.stummel && angeschaut.stummelTon === gespielt.stummel && angeschaut.spruenge === gespielt.spruenge && angeschaut.vorTafel >= 800 && neben.gleich > 200 && neben.max < 1e-6,
-      `Kreidebahn: Beim Zuschauen fehlen Stummel, Sprünge oder der Sturz vor der Tafel, oder der Schlitten fährt nicht dort, wo er fuhr: ${JSON.stringify({ ...angeschaut, weg: undefined, neben })}`);
+    pruefe(angeschaut.nass === gespielt.nass && gespielt.nassTon >= 1 && angeschaut.nassTon === gespielt.nassTon && angeschaut.spruenge === gespielt.spruenge && angeschaut.vorTafel >= 800 && neben.gleich > 200 && neben.max < 1e-6,
+      `Kreidebahn: Beim Zuschauen fehlen die nasse Stelle, Sprünge oder der Sturz vor der Tafel, oder der Schlitten fährt nicht dort, wo er fuhr: ${JSON.stringify({ gespielt: { nass: gespielt.nass, nassTon: gespielt.nassTon }, ...angeschaut, weg: undefined, neben })}`);
     await kontext.close();
   }
 
@@ -21768,7 +21895,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 430, `klang.js kennt nicht alle 430 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 429, `klang.js kennt nicht alle 429 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

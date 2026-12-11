@@ -5225,7 +5225,7 @@ läuft angeschaut genau gleich ab.
 
 ### Kreidebahn (Dezember 2026)
 
-**Kreidebahn** (`kreidebahn.js`, `chalkTrack`, Fassung `k1`, Einheit
+**Kreidebahn** (`kreidebahn.js`, `chalkTrack`, Fassung `k2`, Einheit
 «Punkte») – eine Schiefertafel bei Nacht, von der Seite gesehen (2D-Canvas):
 Berge und Wolken in Kreide, Sterne, ein schraffierter Mond, Hügel mit Tannen
 in grüner Kreide, unten die hölzerne Ablage mit Kreidestücken und Schwamm.
@@ -5238,7 +5238,7 @@ liegt der Daumen besser in der **Daumenleiste** unter der Tafel (siehe
 unten): Dort zählt er gestreckt, feiner als auf der Tafel. So verdeckt der
 Finger weder den Schlitten noch das, was kommt. **Halten zeichnet,
 Loslassen hebt die Kreide ab:** Dann entsteht keine
-Linie, es kostet keine Kreide, und der Schlitten springt über die Lücke. Am
+Linie, und der Schlitten springt über die Lücke. Die Kreide geht nie aus. Am
 Rechner zeigt die Maus die Höhe schon ohne Taste (die Kreide schwebt dort),
 gezeichnet wird mit gedrückter Taste; mit den Tasten zeichnet Leertaste oder
 Enter, und die Pfeile (oder W, S) schieben die Kreide, 7 m je Sekunde. Liegt
@@ -5264,8 +5264,8 @@ mindestens 15 m sind im Bild (`SICHT_B`); auf dem Handy quer, wo die Knöpfe
 oben über dem Bild liegen, sind Rand oben und Ablage knapper (`OBEN_KNAPP`,
 `UNTEN_KNAPP`), die Tafel wird so etwas grösser. 7 m vor der Kreide (`VOR`)
 muss man auf jedem Bildschirm sehen. Weiter rechts ist die Tafel noch leer:
-Felsen und Stummel erscheinen erst dort, mit etwas Kreidestaub an der
-Kante – auf jedem Gerät gleich früh.
+Felsen und nasse Stellen erscheinen erst dort, die Felsen mit etwas
+Kreidestaub an der Kante – auf jedem Gerät gleich früh.
 
 **Hochkant** trägt die Breite genau, was es braucht: hinter dem Schlitten ein
 Stück Linie (`HINTEN`, 1,4 m), den Abstand zur Kreide, vor ihr die Sicht und
@@ -5292,9 +5292,11 @@ gleich, und aufgezeichnet wird die Höhe der Kreide, nicht die des Fingers.
 
 **Die Physik.** Auf der Linie gleitet er mit Schwerkraft (9,5), etwas
 Reibung (`MU`) und Fahrtwind (`ZUG`); ohne Linie fliegt er einen Bogen und
-dreht sich langsam in die Flugrichtung. Ist die Kreide abgehoben oder er in
-der Luft, zeigen Punkte, wohin er fliegt, wenn der Finger so bleibt – am
-Ende ein grünes Zeichen, wo er landet, ein rosa, wo er stürzt. Gestürzt ist
+dreht sich langsam in die Flugrichtung. Ist die Kreide abgehoben, liegt sie
+über einer nassen Stelle oder ist er in der Luft, zeigen Punkte, wohin er
+fliegt, wenn der Finger so bleibt (bis 190 Schritte, 2,1 s voraus – weit
+genug über die längste nasse Stelle) – am Ende ein grünes Zeichen, wo er
+landet, ein rosa, wo er stürzt. Gestürzt ist
 er, wenn er schneller als 5,5 m/s senkrecht auf die Linie fällt (`VN_LAND`),
 auf der Linie gegen einen Knick prallt (`VN_WAND`, 7,5), stehen bleibt,
 gegen Fels stösst (vier Kreise an Kufen, Körper und Kopf, `KREISE`) oder
@@ -5306,38 +5308,82 @@ hinein. Über einen Zacken hilft nur eine Schanze: vorher die Linie hinauf,
 dann loslassen und hinter dem Fels wieder ansetzen. Unter einem Überhang
 muss die Linie tief genug liegen, sonst stösst die Fahrerin den Kopf an.
 
-**Die Kreide ist knapp.** Anfangs reicht sie für 70 m Linie, höchstens für
-100 (`KREIDE0`, `KREIDE_MAX`); jeder Meter Linie kostet seine Länge. Das
-Kreidestück wird kürzer, unter 12 m blinkt es, leer ist es nur noch ein
-gestrichelter Umriss («Die Kreide ist ausgegangen» – ohne Linie
-fällt er). Kreidestummel liegen auf der Bahn: anfangs je 22 m, zuletzt 9
-(`STUMMEL0`, `STUMMEL1`), anfangs in jedem Abschnitt, zuletzt in jedem
-zweiten; über manchen Zacken und Reihen schwebt einer in der Luft, anderthalb
-mal so viel wert – erreichbar nur im Sprung. **Punkte:** jeder Meter einer,
-in der Luft zwei (ein «×2» steht über dem Schlitten). Springen spart also
-Kreide und bringt mehr. Die Tafel zeigt «Deine Punkte», darunter Grund,
-gefahrene Meter, Meter in der Luft, Sprünge (ab 250 ms Flug) und die
-Spitze in km/h.
+**Nasse Stellen.** Alle 100 m, ab 100 m (`NASS_AB`, `NASS_ALLE`), ist die
+Tafel nass gewischt: ein dunkler, glänzender Streifen von der Ablage bis
+oben, mit Wischbögen vom Schwamm, Tropfspuren und einer Pfütze auf der
+Ablage – was dort gezeichnet war (Hügel, Berge), ist weggewischt. Auf Nassem
+hält keine Kreide: Die Linie bricht am Rand ab, es plitscht und tropft von
+der Spitze. Die erste ist 4 m lang, jede weitere einen halben Meter länger,
+höchstens 9,5 m (`NASS_L0`, `NASS_DL`, `NASS_L1`) – bei 600 m sind es 7 m.
+Wo sie liegen und wie lang sie sind, steht fest, ohne Zufall. Davor bleibt
+der Anlauf frei, erst 24, später 13 m (`NASS_ANLAUF0`, `NASS_ANLAUF1`),
+dahinter 7 m (`NASS_FREI`). Hinüber kommt, wer Schwung holt, eine Schanze
+zeichnet und dahinter tiefer auf seiner eigenen Linie landet. Die Kreide
+darf dabei aufliegen (über Nassem zeichnet sie nichts) oder abgehoben sein –
+und die Flugvorschau zeigt in beiden Fällen, wo er landet. Flach
+gezeichnet oder ohne Schwung fällt er ins Nasse («Nicht über die nasse
+Stelle gekommen»): Wer im Flug über eine nasse Stelle aus der Tafel fällt,
+kam nicht hinüber. Die vorgeschlagene Bahn (für den Piloten und die
+nachgebildeten Spieler): oben anfahren (5,2 bis 6,1 m), 10 m lang mit 25 %
+hinunter (`NASS_TAUCH`, `NASS_TAUCH_S`), dann eine Schanze, 3 m lang und 1 m
+hoch (`NASS_SCH_L`, `NASS_SCH_H`); die Landung liegt 1 m tiefer als der
+Absprung, je Meter Nässe 6 cm mehr (`NASS_LANDE0`, `NASS_LANDE_L`), danach
+ein Landehang. **Das Schild:** 50 m vorher (`ANSAGE`, gemessen von der
+Kreide) steht oben auf der Tafel, zwischen Schlitten und Kreide, ein kleines
+Schild mit Tropfen: «nass · 4,5 m» und darunter «in 37 m», bis die Kreide
+die nasse Stelle erreicht. Gezählt wird in Metern, nicht nach dem Bild: Es
+kommt auf jedem Format gleich früh und sagt dasselbe – auch hochkant, wo man
+nur 7 m vor der Kreide sieht (bei 9 m/s eine knappe Sekunde, zu wenig für
+Anlauf und Schanze). 50 m sind gut 5 Sekunden: genug, um sich hoch zu legen,
+und es steht schon vor dem freien Anlauf da. Für Neue (die ersten drei
+Runden) steht bei der ersten darunter, was zu tun ist. **Punkte:** jeder
+Meter einer, in der Luft zwei (ein «×2» steht über dem Schlitten) – auch
+über den nassen Stellen. Die Tafel zeigt «Deine Punkte», darunter Grund,
+gefahrene Meter, Meter in der Luft, Sprünge (ab 250 ms Flug), wie viele
+nasse Stellen er überflog, und die Spitze in km/h.
 
-**Die Kurve.** Die ersten 55 m sind frei (`EINSTIEG`), mit einem Stummel bei
-35 m; der erste Fels steht nach rund 70 m. Dann kommen die Hindernisse in
-fester Folge, jedes zuerst für sich: Zacke (niedrig), Zacke, Überhang, Zacke,
-Reihe von Zacken, Überhang, Tor (Zacke unter Überhang), Welle (Zacke, dann
-Überhang), Zacke, Tor; danach würfelt `LernappZufall` (dazu der Kamin:
-Überhang, dann Zacke). Über 500 m (`RAMPE`) wird es stetig schwerer: Die Luft
-zwischen der vorgeschlagenen Bahn und dem Zacken schrumpft von 1,5 auf
-0,55 m (`FREI_U0`, `FREI_U1`), unter dem Überhang über dem Kopf von 1,7 auf
-0,6 m (`FREI_O0`, `FREI_O1`), der Anlauf vor dem Hindernis von 13 bis 20 auf
-4,5 bis 7,5 m (`ANLAUF0`, `STREU0`, …). Die Bahn steigt nie steiler als 8 %
-im Bild (`STEIG`) – bergauf kostet Schwung. Wer nichts tut, fällt nach gut
-zwei Sekunden am Ende der Rampe aus der Tafel. Ausgespielt mit
-nachgebildeten Spielern, die der Bahn folgen und zittern (je 12 Tafeln, nur
-zeichnend, ohne zu springen): 0,3 m Zittern und 120 ms Verzug 209 bis 460 m,
-Mitte 303; 0,8 m und 500 ms 82 bis 280 m, Mitte 166 – fast alle enden, weil
-die Kreide ausgeht. Der Pilot fährt der Bahn nach 150 bis 260 m, springend
-150 bis 330 m und mit mehr Punkten. Eine Runde dauert so 10 bis 40 Sekunden.
-Die Schrauben: `FREI_U1`, `FREI_O1`, `ANLAUF1`, `RAMPE`, `KREIDE0`,
-`STUMMEL1`, `STUMMEL_P1`, `VN_LAND`, `S1`, `V_START`.
+**Die Kurve.** Kurz und hart: Eine Runde endet nur mit einem Sturz. Die
+ersten 36 m sind frei (`EINSTIEG`), der erste Fels steht nach rund 46 m,
+niedrig und breit. Dann kommen die Hindernisse in fester Folge, jedes
+zuerst für sich: Zacke, Überhang, Tor (Zacke unter Überhang), Zacke, Reihe
+von Zacken, Welle (Zacke, dann Überhang), Tor, Kamin (Überhang, dann
+Zacke), Slalom (über eine Zacke, unter einem Überhang durch, über die
+nächste), Gasse (Zacken und Überhänge dicht an dicht, die Bahn schlängelt
+sich durch), Tor; passt eines nicht mehr vor eine nasse Stelle, kommt
+stattdessen eine Zacke oder ein Überhang. Danach würfelt `LernappZufall`,
+mit der Zeit öfter die engen (Tore, Slaloms, Gassen). Über 440 m (`RAMPE`,
+`KURVE` 1,15: erst sanft, dann zügig) wird es schwerer: Die Luft zwischen
+der vorgeschlagenen Bahn und dem Zacken schrumpft von 1,5 auf 0,5 m
+(`FREI_U0`, `FREI_U1`), unter dem Überhang über dem Kopf von 1,7 auf
+0,55 m (`FREI_O0`, `FREI_O1`), der Anlauf vor dem Hindernis von 9 bis 13
+auf 2 bis 4 m (`ANLAUF0`, `STREU0`, …). Die Bahn sucht eine mittlere Höhe
+(4,4 m, vor einer nassen Stelle 5,4 m, gestreut um 2,6 m) und steigt nie
+steiler als 8 % im Bild (`STEIG`, mehr, wo die Tafel steiler fällt) –
+bergauf kostet Schwung. Felsen und Engstellen (weniger als 5 m zwischen
+Zacke und Überhang) je 100 m, 40 Tafeln gemittelt:
+
+| Meter | 0–100 | 100–200 | 200–300 | 300–400 | 400–500 | 500–600 | 600–1000 |
+|---|---|---|---|---|---|---|---|
+| Felsen | 3 | 7 | 13 | 14,5 | 18,5 | 21 | 20 |
+| Engstellen | 0,1 | 0,8 | 3,7 | 4,3 | 5,6 | 6,7 | 6,3 |
+| bis Fassung k1: Felsen | 2 | 7,6 | 9,1 | 10,1 | 11,5 | 13,5 | 13,8 |
+| bis Fassung k1: Engstellen | 0 | 1 | 1,8 | 1,3 | 1,7 | 1,7 | 1,9 |
+
+Wer nichts tut, fällt nach gut zwei Sekunden am Ende der Rampe aus der
+Tafel. Ausgespielt mit nachgebildeten Spielern, die der vorgeschlagenen
+Bahn folgen und zittern (je 24 Tafeln, immer zeichnend): 0,15 m Zittern und
+80 ms Verzug kommen 540 bis 1410 m weit, Mitte 1110 m (knapp zwei Minuten);
+0,3 m und 120 ms 310 bis 950 m, Mitte 620 m, 70 s; 0,5 m und 250 ms 110 bis
+520 m, Mitte 240 m, 30 s – die Hälfte scheitert an der ersten oder zweiten
+nassen Stelle; 0,8 m und 500 ms kommen gut 100 m weit, 15 s, bis zur ersten
+nassen Stelle. Der Pilot fährt der Bahn nach 1500 m in 150 s, über 14 nasse
+Stellen, ohne Sturz; springend knapp 1400 m, öfter in der Luft. Nachgebildete
+Spieler sind zu gut – sie kennen die vorgeschlagene Bahn, die man im Spiel
+nicht sieht, und zeichnen die Schanze ohne nachzudenken. Darum ist der Start
+grosszügig (breite Hindernisse, erste nasse Stelle kurz, mit langem
+Anlauf), und erwartet sind Runden von einer halben bis anderthalb Minuten.
+Die Schrauben: `RAMPE`, `KURVE`, `FREI_U1`, `FREI_O1`, `ANLAUF1`,
+`NASS_DL`, `NASS_L1`, `NASS_ANLAUF1`, `NASS_LANDE0`, `VN_LAND`, `S1`.
 
 Gerechnet wird in festen Schritten von 11 ms, nur mit Grundrechenarten und
 Wurzeln; der Finger zählt alle drei Schritte (33 ms). Aufgezeichnet werden,
@@ -5351,26 +5397,39 @@ Das Bild ist vorgerendert (Tafel, Daumenleiste, Berge, Hügel, Felsen,
 Schlitten, Kreide) und wird 1:1 kopiert; die Linie wird Punkt für Punkt in
 Stücke von 6 m gemalt, mit Schein, Körnung und Staub, und wo die Kufen
 fahren, verwischt sie ein wenig. Auf kleinem Massstab wird sie nicht dünner
-als 3,6 px (`LINIE_PX`), die Felsen bekommen einen kräftigeren Rand. Elf Klänge, darunter ein neuer: das leise Kratzen der Kreide
-(`a-kreide`, gefiltertes Rauschen mit feinem Korn, heller mit dem Tempo),
-dazu Fahrtwind, ein Wusch beim Absprung, ein weiches Aufsetzen, eine Perle
-für den Stummel, Bröckeln am Fels, ein sanftes Ab, wenn die Kreide leer ist,
-und drei Arten zu stürzen. Prüfung 4g65: Der Pilot kommt in vier festen
-Tafeln weit, springend weiter und mit mehr Punkten, zweimal gleich; dieselbe
-Saat gibt dieselbe Tafel, der Anfang ist frei, die Hindernisse kommen der
-Reihe nach, Luft und Anlauf werden knapper; gleich hoch gezeichnet fährt er,
-abwärts schneller, aufwärts bleibt er stehen; auf Fels hält die Kreide
-nicht, in den Zacken und unter dem Überhang zu hoch stürzt er, hoch abheben
-und ganz unten zeichnen ist zu hart gelandet; abgehoben kostet nichts, die
-Linie ihre Länge, ohne Kreide fällt er, und mit unendlich Kreide kommt der
-Pilot 1500 m weit; wer nichts tut, fällt; genaue Spieler kommen klar weiter
-als ungenaue; Maus, Finger und Tasten halten die Kreide, wo sie sollen;
-hochkant (390×844, 360×780) nimmt das Spielband mindestens ein Drittel der
-Höhe ein, steht oben, der Schlitten ist mindestens 50 px lang, vor der
-Kreide sind 7 m zu sehen, und der Daumen in der Leiste führt die Kreide
-gestreckt (auf der Tafel eins zu eins), aufgezeichnet wie auf der Tafel;
-quer und am Rechner bleibt der Massstab; ein eigener Lauf wird hinterlegt
-und läuft angeschaut genau gleich.
+als 3,6 px (`LINIE_PX`), die Felsen bekommen einen kräftigeren Rand. Jede
+nasse Stelle ist ein eigenes vorgemaltes Bild (mit Verläufen, aber nur
+einmal gemalt), das Schild ebenso; Felsen und nasse Stellen hinter der
+Kamera fallen wieder weg. Zehn Klänge, darunter ein eigener: das leise
+Kratzen der Kreide (`a-kreide`, gefiltertes Rauschen mit feinem Korn, heller
+mit dem Tempo), dazu Fahrtwind, ein Wusch beim Absprung, ein weiches
+Aufsetzen, Bröckeln am Fels, ein Plitsch, wo die Kreide auf Nasses trifft
+(und wer hineinfällt), und drei Arten zu stürzen. Prüfung 4g65: Der Pilot
+kommt in vier festen Tafeln in 45 s über drei nasse Stellen, springend
+öfter und länger in der Luft, zweimal gleich, und die Kreide hat keinen Vorrat mehr
+(nichts von «leer» oder Stummeln im Spiel); dieselbe Saat gibt dieselbe
+Tafel, der Anfang ist frei, die Hindernisse kommen der Reihe nach, Luft und
+Anlauf werden knapper; die nassen Stellen liegen genau alle 100 m, jede
+einen halben Meter länger, ohne Fels davor und danach; der Anfang ist sanft,
+und ab 200 m kommen deutlich mehr Felsen und Engstellen als bis Fassung k1;
+gleich hoch gezeichnet fährt er, abwärts schneller, aufwärts bleibt er
+stehen; auf Fels hält die Kreide nicht, in den Zacken und unter dem
+Überhang zu hoch stürzt er, hoch abheben und ganz unten zeichnen ist zu hart
+gelandet; über Nassem hält die Kreide nicht, mit Schwung und Schanze kommt
+er hinüber, flach oder bergauf (ohne Schwung) fällt er ins Nasse; die
+Flugvorschau über Nassem sagt genau, wo er landet oder dass er fällt; der
+Pilot kommt 1500 m weit; wer nichts tut, fällt; genaue Spieler kommen klar
+weiter als ungenaue, in Runden von 40 bis 110 s, und auch die ungenauen
+bis zur ersten nassen Stelle; Maus, Finger und Tasten halten die Kreide, wo
+sie sollen; hochkant (390×844, 360×780) nimmt das Spielband mindestens ein
+Drittel der Höhe ein, steht oben, der Schlitten ist mindestens 50 px lang,
+vor der Kreide sind 7 m zu sehen, und der Daumen in der Leiste führt die
+Kreide gestreckt (auf der Tafel eins zu eins), aufgezeichnet wie auf der
+Tafel; quer und am Rechner bleibt der Massstab; auf allen vier Formaten
+kommt das Schild 50 m vorher, sagt dasselbe und steht ganz im Bild, und die
+nasse Stelle ist dunkler als die Tafel daneben; ein eigener Lauf wird
+hinterlegt (Fassung k2) und läuft angeschaut genau gleich, mit derselben
+nassen Stelle.
 
 ### Die Klänge
 

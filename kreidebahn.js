@@ -11,16 +11,21 @@
  * Höhe des Fingers. Der Finger kann irgendwo liegen, am besten links hinter
  * dem Schlitten: Dort verdeckt er nichts, was noch kommt. Halten heisst, die
  * Kreide liegt auf der Tafel und zeichnet; Loslassen heisst, sie ist
- * abgehoben – keine Linie, keine verbrauchte Kreide, und der Schlitten
- * springt über die Lücke. Am Rechner Maustaste halten und bewegen, oder die
- * Leertaste halten und mit den Pfeiltasten hinauf und hinunter.
+ * abgehoben – keine Linie, und der Schlitten springt über die Lücke. Am
+ * Rechner Maustaste halten und bewegen, oder die Leertaste halten und mit den
+ * Pfeiltasten hinauf und hinunter. Die Kreide geht nie aus.
  *
  * Steil heisst schnell, bergauf bremst. Wer zu wenig Schwung hat, bleibt
  * stehen und kippt. Ohne Linie fliegt der Schlitten; wer zu steil auf die
  * Linie prallt, gegen den Fels fährt oder unten aus der Tafel fällt, stürzt.
  * Kreide haftet nicht auf Fels: Eine Linie in den Fels bricht dort ab. Über
- * Zacken führt eine Rampe – oder ein Sprung. Und die Kreide ist knapp: Sie
- * wird kürzer, je mehr Linie sie zieht; unterwegs liegen Kreidestummel.
+ * Zacken führt eine Rampe – oder ein Sprung; zwischen Zacken und Überhängen
+ * hindurch führen enge Tore, Gassen und Slaloms. Und alle hundert Meter ist
+ * die Tafel nass gewischt (K.NASS_*): Dort hält keine Kreide. Wer hinüber
+ * will, holt vorher Schwung, zeichnet eine Schanze und landet dahinter auf
+ * seiner eigenen Linie. Die nassen Stellen werden länger; ein Schild sagt
+ * K.ANSAGE Meter vorher, wann und wie lang – in Metern, auf jedem Bildschirm
+ * gleich.
  *
  * Punkte: jeder Meter einer, in der Luft zwei.
  *
@@ -55,8 +60,9 @@
   const klang = () => window.ArcadeKlang || null;
   const ruhig = () => Boolean(kids()?.prefersReducedMotion?.());
 
-  // Der Zufall: nur die Welt – wo die Felsen stehen und die Kreidestummel
-  // liegen. Staub, Sterne und Schraffuren nehmen Math.random oder feste Zahlen.
+  // Der Zufall: nur die Welt – wo die Felsen stehen und wie die Bahn liegt.
+  // Wo die nassen Stellen sind, steht fest (alle K.NASS_ALLE Meter). Staub,
+  // Sterne und Schraffuren nehmen Math.random oder feste Zahlen.
   const zufall = window.LernappZufall?.fuer?.("chalkTrack") || {
     fest: false, neu() {}, zahl: Math.random,
   };
@@ -93,22 +99,34 @@
       // Wo er an Fels stösst: Kreise längs (t) und quer (n) zur Kufe, mit Radius.
       KREISE: [[0.62, 0.14, 0.13], [-0.6, 0.14, 0.13], [0.05, 0.55, 0.3], [-0.05, 1.02, 0.19]],
       HOCH: 1.25,
-      // Die Kreide: so viele Meter Linie anfangs und höchstens. Ein Stummel
-      // wird geholt, wenn ihn der Schlitten (sein Körper) so nah streift.
-      KREIDE0: 70, KREIDE_MAX: 100, GREIF: 0.75,
       // Die Welt: Die ersten EINSTIEG Meter sind frei, danach wird sie über
-      // RAMPE Meter schwerer (q von 0 bis 1).
-      EINSTIEG: 55, RAMPE: 500,
+      // RAMPE Meter schwerer (q von 0 bis 1) – erst sanft, dann zügig (KURVE).
+      EINSTIEG: 36, RAMPE: 440, KURVE: 1.15,
       // Der Anlauf vor jedem Hindernis (Meter): anfangs, zuletzt, dazu Streuung.
-      ANLAUF0: 13, ANLAUF1: 4.5, STREU0: 7, STREU1: 3,
+      ANLAUF0: 9, ANLAUF1: 2, STREU0: 4, STREU1: 2,
       // Wie viel Luft unter der Kufe (über dem Zacken) und über dem Kopf
       // (unter dem Überhang) die Bahn mindestens lässt: anfangs, zuletzt.
-      FREI_U0: 1.5, FREI_U1: 0.55, FREI_O0: 1.7, FREI_O1: 0.6,
+      FREI_U0: 1.5, FREI_U1: 0.5, FREI_O0: 1.7, FREI_O1: 0.55,
       // Die vorgeschlagene Bahn steigt höchstens so steil (im Bild) – bergauf
       // kostet Schwung.
-      STEIG: 0.08, FALL: 0.7, BAHN_MIN: 1.4, BAHN_MAX: 7.2,
-      // Kreidestummel: wie viel sie bringen und wie oft einer liegt.
-      STUMMEL0: 22, STUMMEL1: 9, STUMMEL_P0: 1, STUMMEL_P1: 0.5,
+      // Sie sucht eine mittlere Höhe (BAHN_MITTE, vor einer nassen Stelle
+      // BAHN_HOCH), gestreut um BAHN_STREU.
+      STEIG: 0.08, FALL: 0.7, BAHN_MIN: 1.4, BAHN_MAX: 7.2, BAHN_MITTE: 4.4, BAHN_HOCH: 5.4, BAHN_STREU: 2.6,
+      // Die nassen Stellen: Ab NASS_AB alle NASS_ALLE Meter ist die Tafel
+      // nass gewischt – dort hält keine Kreide. Die erste ist NASS_L0 lang,
+      // jede weitere NASS_DL länger, höchstens NASS_L1. Davor bleibt so viel
+      // frei (anfangs, zuletzt), danach NASS_FREI. Der Vorschlag davor: auf
+      // Höhe, NASS_TAUCH Meter hinunter (NASS_TAUCH_S je Meter, im Bild), um
+      // Schwung zu holen, dann eine Schanze (NASS_SCH_L lang, NASS_SCH_H
+      // hoch); dahinter ein Landehang (NASS_HANG_L lang, NASS_HANG_H tief).
+      NASS_AB: 100, NASS_ALLE: 100, NASS_L0: 4, NASS_DL: 0.5, NASS_L1: 9.5,
+      NASS_ANLAUF0: 24, NASS_ANLAUF1: 13, NASS_FREI: 7,
+      NASS_TAUCH: 10, NASS_TAUCH_S: 0.25, NASS_SCH_L: 3, NASS_SCH_H: 1, NASS_HANG_L: 4, NASS_HANG_H: 0.6,
+      // Wie viel tiefer als der Absprung die vorgeschlagene Landung liegt
+      // (am Ende der nassen Stelle): NASS_LANDE0, dazu NASS_LANDE_L je Meter.
+      NASS_LANDE0: 1, NASS_LANDE_L: 0.06,
+      // So weit vorher (Meter, vom Schlitten aus) steht das Schild «nass in … m».
+      ANSAGE: 50,
       ...Z,
     };
     const { H, D, DX, X0 } = K;
@@ -134,14 +152,38 @@
     }
 
     // -------------------------------------------------------------------------
-    // Die Welt: Abschnitte, jeder mit einem Hindernis (oder keinem), dazu die
-    // vorgeschlagene Bahn (pfad) – eine Höhe, auf der sich alles passieren
-    // lässt – und die Kreidestummel. Alle Höhen auf der Tafel gemessen.
+    // Die nassen Stellen: fest, ohne Zufall – die k-te (ab null) beginnt bei
+    // NASS_AB + k·NASS_ALLE und wird mit jeder länger.
     // -------------------------------------------------------------------------
-    const neueWelt = (zahl) => ({ zahl, ab: [], felsen: [], stummel: [], pfad: [[K.X0, K.RAMPE_Y + K.RAMPE_FALL * (K.RAMPE_BIS - K.X0)], [K.RAMPE_BIS, K.RAMPE_Y]], x: 0, p: K.RAMPE_Y, n: 0 });
-    const schwere = (x) => clamp((x - K.EINSTIEG) / K.RAMPE, 0, 1);
-    // Die ersten Hindernisse kommen in fester Folge – jedes zuerst für sich.
-    const EINFUEHRUNG = ["zacke", "zacke", "ueberhang", "zacke", "reihe", "ueberhang", "tor", "welle", "zacke", "tor"];
+    const nassX = (k) => K.NASS_AB + K.NASS_ALLE * k;
+    const nassLang = (k) => Math.min(K.NASS_L1, K.NASS_L0 + K.NASS_DL * k);
+    const nassStelle = (k) => ({ k, x0: nassX(k), x1: nassX(k) + nassLang(k), lang: nassLang(k) });
+    // Die nächste nasse Stelle, die bei x noch nicht vorbei ist.
+    function nassVor(x) {
+      let k = Math.max(0, Math.floor((x - K.NASS_AB) / K.NASS_ALLE));
+      if (x >= nassX(k) + nassLang(k)) k += 1;
+      return nassStelle(k);
+    }
+    const inNass = (x) => {
+      const w = nassVor(x);
+      return x >= w.x0 && x < w.x1;
+    };
+
+    // -------------------------------------------------------------------------
+    // Die Welt: Abschnitte, jeder mit einem Hindernis, einer nassen Stelle
+    // oder nichts, dazu die vorgeschlagene Bahn (pfad) – eine Höhe, auf der
+    // sich alles passieren lässt. Alle Höhen auf der Tafel gemessen.
+    // -------------------------------------------------------------------------
+    const neueWelt = (zahl) => ({ zahl, ab: [], felsen: [], pfad: [[K.X0, K.RAMPE_Y + K.RAMPE_FALL * (K.RAMPE_BIS - K.X0)], [K.RAMPE_BIS, K.RAMPE_Y]], x: 0, p: K.RAMPE_Y, n: 0, nk: 0 });
+    const schwere = (x) => clamp((x - K.EINSTIEG) / K.RAMPE, 0, 1) ** K.KURVE;
+    // Die ersten Hindernisse kommen in fester Folge – jedes zuerst für sich,
+    // breit; dann die engen Folgen.
+    const EINFUEHRUNG = ["zacke", "ueberhang", "tor", "zacke", "reihe", "welle", "tor", "kamin", "slalom", "gasse", "tor"];
+    // Danach würfelt die Welt, mit der Zeit öfter die engen.
+    const ARTEN = ["zacke", "ueberhang", "tor", "reihe", "welle", "kamin", "slalom", "gasse"];
+    const gewicht = (art, q) => ({
+      zacke: 1.6 - q, ueberhang: 1.3 - 0.6 * q, tor: 1.6 + q, reihe: 1, welle: 0.9, kamin: 0.9, slalom: 0.5 + 1.6 * q, gasse: 0.4 + 2 * q,
+    })[art];
 
     function pfadPunkt(W, x, p) {
       const l = W.pfad[W.pfad.length - 1];
@@ -159,7 +201,8 @@
       return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
     }
 
-    // Ein Zacken von unten: Fuss bei xa, Breite w, Spitze top.
+    // Ein Zacken von unten: Fuss bei xa, Breite w, Spitze top. Er reicht
+    // höchstens 0.8 vor xa und 0.7 hinter xa + w.
     function zacke(W, ab, xa, w, top) {
       const z = W.zahl;
       const p = [
@@ -171,13 +214,13 @@
         [xa + w * 0.88, top * (0.45 + z() * 0.2)],
         [xa + w + 0.35 + z() * 0.35, 0],
       ];
-      const f = { art: "unten", p, x0: p[0][0], x1: p[p.length - 1][0], spitze: top, s: ab.s, n: W.felsen.length };
-      W.felsen.push(f);
+      const f = { art: "unten", p, x0: p[0][0], x1: p[p.length - 1][0], spitze: top, s: ab.s, n: W.n0 + ab.felsen.length };
       ab.felsen.push(f);
       return f;
     }
 
-    // Ein Überhang von oben: Unterkante bei unten.
+    // Ein Überhang von oben: Unterkante bei unten. Er reicht höchstens 0.8
+    // vor xa und 0.7 hinter xa + w.
     function ueberhang(W, ab, xa, w, unten) {
       const z = W.zahl;
       const o = H + 0.4;
@@ -190,16 +233,168 @@
         [xa + w * 0.92, unten + (H - unten) * (0.4 + z() * 0.2)],
         [xa + w + 0.4 + z() * 0.3, o],
       ];
-      const f = { art: "oben", p, x0: p[0][0], x1: p[p.length - 1][0], spitze: unten, s: ab.s, n: W.felsen.length };
-      W.felsen.push(f);
+      const f = { art: "oben", p, x0: p[0][0], x1: p[p.length - 1][0], spitze: unten, s: ab.s, n: W.n0 + ab.felsen.length };
       ab.felsen.push(f);
       return f;
     }
 
-    function stummel(W, ab, x, y, wert, luft = false) {
-      const st = { x, y, wert, luft, n: W.stummel.length, s: ab.s };
-      W.stummel.push(st);
-      ab.stummel.push(st);
+    // Ein Hindernis, erst geplant: die Masse (gewürfelt), und wie weit es
+    // hinter seinem Anfang höchstens reicht (weit). So lässt sich prüfen, ob
+    // es vor die nächste nasse Stelle passt, bevor ein Fels entsteht.
+    function planen(W, art, q) {
+      const z = W.zahl;
+      const freiU = lerp(K.FREI_U0, K.FREI_U1, q);
+      const freiO = lerp(K.FREI_O0, K.FREI_O1, q);
+      const P = { art, freiU, freiO };
+      if (art === "zacke") { P.w = lerp(1.3, 2.2, q) + z() * 1.2; P.weit = P.w + 0.7; }
+      else if (art === "ueberhang") { P.w = lerp(1.5, 2.6, q) + z() * 1.4; P.weit = P.w + 0.7; }
+      else if (art === "tor") { P.w = lerp(1.6, 2.4, q) + z() * 0.9; P.dx = -0.2 + z() * 0.4; P.weit = P.w + 0.7 + Math.max(0, P.dx); }
+      else if (art === "reihe") {
+        const n = 2 + Math.floor(z() * lerp(1.6, 3, q));
+        P.teile = [];
+        P.weit = 0;
+        for (let i = 0; i < n; i += 1) {
+          const t = { w: 1 + z() * 0.8, tief: z() * 0.5, luecke: lerp(1.4, 0.6, q) + z() * 1.2 };
+          P.teile.push(t);
+          P.weit += t.w + 0.7 + (i < n - 1 ? t.luecke : 0);
+        }
+      } else if (art === "welle" || art === "kamin") {
+        P.w1 = 1.3 + z() * 0.9;
+        P.gap = lerp(6, 3, q) + z() * 1.5;
+        P.w2 = art === "welle" ? 1.4 + z() * 1.2 : 1.2 + z() * 0.8;
+        P.dy = z();
+        P.weit = P.w1 + 0.4 + 0.7 + P.gap + P.w2 + 0.7;
+      } else if (art === "slalom") {
+        // Über einen Zacken, unter einem Überhang durch, über den nächsten
+        // Zacken: Die Bahn muss hinunter (d) und wieder hinauf (e).
+        P.w1 = 1.1 + z() * 0.6;
+        P.g1 = lerp(4.5, 2.6, q) + z() * 1;
+        P.w2 = 1.2 + z() * 0.7;
+        P.g2 = lerp(4.6, 2.8, q) + z() * 1;
+        P.w3 = 1.1 + z() * 0.6;
+        P.d = freiO + 0.45 + z() * 0.4;
+        P.e = freiU + 0.45 + z() * 0.35;
+        P.weit = P.w1 + 0.7 + P.g1 + P.w2 + 0.7 + P.g2 + P.w3 + 0.7;
+      } else if (art === "gasse") {
+        // Ein Engpass: Zacken unten und Überhänge oben, dicht an dicht – die
+        // Bahn schlängelt sich durch.
+        const lang = lerp(4.5, 9, q) + z() * 2;
+        const n = Math.max(2, Math.round(lang / 2.2));
+        P.ws = lang / n;
+        P.teile = [];
+        for (let i = 0; i < n; i += 1) P.teile.push({ dy: (z() - 0.5) * lerp(0.3, 0.8, q), dx: (z() - 0.5) * 0.4 });
+        P.weit = lang + 0.9;
+      }
+      return P;
+    }
+
+    // Das geplante Hindernis bei xa, die Bahn dort auf p1. Gibt zurück, wo
+    // es endet und wo die Bahn dann liegt.
+    function bauen(W, ab, P, xa, p1) {
+      const { freiU, freiO } = P;
+      const maxUeber = H - K.HOCH - freiO - 0.9;
+      const minZacke = freiU + 0.9;
+      let xe = xa, pe = p1;
+      if (P.art === "zacke") {
+        xe = zacke(W, ab, xa, P.w, p1 - freiU).x1;
+      } else if (P.art === "ueberhang") {
+        xe = ueberhang(W, ab, xa, P.w, p1 + K.HOCH + freiO).x1;
+      } else if (P.art === "tor") {
+        const a = zacke(W, ab, xa, P.w, p1 - freiU);
+        const b = ueberhang(W, ab, xa + P.dx, P.w, p1 + K.HOCH + freiO);
+        xe = Math.max(a.x1, b.x1);
+      } else if (P.art === "reihe") {
+        let x = xa;
+        for (const t of P.teile) {
+          const f = zacke(W, ab, x, t.w, p1 - freiU - t.tief);
+          xe = f.x1;
+          x = f.x1 + t.luecke;
+        }
+      } else if (P.art === "welle") {
+        // Über einen Zacken, dann tiefer unter einem Überhang durch.
+        const a = zacke(W, ab, xa, P.w1, p1 - freiU);
+        const p2 = clamp(p1 - 0.8 - P.dy * 1.4, K.BAHN_MIN, maxUeber);
+        const xb = a.x1 + P.gap;
+        pfadPunkt(W, a.x1 + 0.3, p1);
+        pfadPunkt(W, xb - 0.8, p2);
+        xe = ueberhang(W, ab, xb, P.w2, p2 + K.HOCH + freiO).x1;
+        pe = p2;
+      } else if (P.art === "kamin") {
+        // Unter einem Überhang durch, dann über einen Zacken: dazwischen
+        // steigt es ein wenig.
+        const a = ueberhang(W, ab, xa, P.w1 + 0.4, p1 + K.HOCH + freiO);
+        const p2 = clamp(p1 + K.STEIG * (P.gap - 1), minZacke, K.BAHN_MAX);
+        const xb = a.x1 + P.gap;
+        pfadPunkt(W, a.x1 + 0.3, p1);
+        pfadPunkt(W, xb - 0.8, p2);
+        xe = zacke(W, ab, xb, P.w2, p2 - freiU).x1;
+        pe = p2;
+      } else if (P.art === "slalom") {
+        const a = zacke(W, ab, xa, P.w1, p1 - freiU);
+        const p2 = p1 - P.d;
+        const xb = a.x1 + P.g1;
+        pfadPunkt(W, xa + P.w1 * 0.8, p1);
+        pfadPunkt(W, xb - 0.2, p2);
+        const b = ueberhang(W, ab, xb, P.w2, p2 + K.HOCH + freiO);
+        const p3 = p2 + P.e;
+        const xc = b.x1 + P.g2;
+        pfadPunkt(W, xb + P.w2 * 0.8, p2);
+        pfadPunkt(W, xc - 0.5, p3);
+        xe = zacke(W, ab, xc, P.w3, p3 - freiU).x1;
+        pe = p3;
+      } else if (P.art === "gasse") {
+        let x = xa;
+        P.teile.forEach((t, i) => {
+          const p = clamp(p1 + t.dy, minZacke, maxUeber);
+          const a = zacke(W, ab, x, P.ws * 0.9, p - freiU);
+          const b = ueberhang(W, ab, x + t.dx, P.ws * 0.9, p + K.HOCH + freiO);
+          pfadPunkt(W, x + P.ws * 0.45, p);
+          xe = Math.max(a.x1, b.x1);
+          pe = p;
+          x += P.ws;
+        });
+      }
+      return { xe, pe };
+    }
+
+    // Die nasse Stelle k: davor frei – erst auf Höhe, dann hinunter, um
+    // Schwung zu holen, zuletzt die Schanze; dahinter der Landehang.
+    function nassBauen(W, ab) {
+      const z = W.zahl;
+      const w = nassStelle(W.nk);
+      W.nk += 1;
+      const { x0, p0 } = ab;
+      ab.art = "nass";
+      ab.nass = w;
+      const xs = w.x0 - K.NASS_SCH_L;
+      const tauch = Math.min(K.NASS_TAUCH, Math.max(4, xs - x0 - 5));
+      const xt = xs - tauch;
+      // Wie viel tiefer die Landung liegt als der Absprung – je länger die
+      // nasse Stelle, desto mehr.
+      const sprung = K.NASS_LANDE0 + K.NASS_LANDE_L * w.lang;
+      // So hoch muss der Abstieg beginnen, damit der Landehang über dem
+      // Boden der Bahn endet; so hoch kommt die Bahn bis dorthin.
+      const boden = K.BAHN_MIN + K.NASS_HANG_H + sprung - K.NASS_SCH_H;
+      const rauf = Math.min(K.BAHN_MAX, p0 + (0.14 + hangBei(x0) - K.S0) * Math.max(0, xt - x0 - 1));
+      const pA = Math.min(rauf, clamp(5.2 + z() * 0.9, boden, K.BAHN_MAX));
+      const pS = Math.min(pA, Math.max(pA - K.NASS_TAUCH_S * tauch, boden));
+      const pT = pS + K.NASS_SCH_H;
+      const pL = pT - sprung;
+      const pE = Math.max(1, pL - K.NASS_HANG_H);
+      pfadPunkt(W, xt, pA);
+      pfadPunkt(W, xs, pS);
+      // Über der nassen Stelle hält keine Kreide. Die Bahn steigt dort noch
+      // ein Stück weiter, damit, wer ihr folgt, die Schanze nicht vor ihrem
+      // Ende abrundet; dann liegt sie schon auf der Höhe der Landung.
+      pfadPunkt(W, w.x0, pT);
+      pfadPunkt(W, w.x0 + 1.2, pT + (1.2 * K.NASS_SCH_H) / K.NASS_SCH_L);
+      pfadPunkt(W, Math.min(w.x0 + 2.4, w.x1 - 1), pL);
+      pfadPunkt(W, w.x1, pL);
+      pfadPunkt(W, w.x1 + K.NASS_HANG_L, pE);
+      ab.x1 = w.x1 + K.NASS_FREI;
+      W.x = ab.x1;
+      W.p = pE;
+      return ab;
     }
 
     function abschnittNeu(W) {
@@ -208,99 +403,73 @@
       const x0 = W.x;
       const p0 = W.p;
       const q = schwere(x0);
-      const ab = { s, x0, x1: x0, p0, art: "-", q, felsen: [], stummel: [] };
+      const ab = { s, x0, x1: x0, p0, art: "-", q, felsen: [] };
       W.ab.push(ab);
-      const wert = Math.round(lerp(K.STUMMEL0, K.STUMMEL1, q));
-      // Der Anfang: frei, die Bahn wandert sanft; ein Stummel zum Kennenlernen.
+      W.n0 = W.felsen.length;
+      // Der Anfang: frei, die Bahn wandert sanft.
       if (x0 < K.EINSTIEG) {
-        const len = 14;
-        const p1 = s === 0 ? K.RAMPE_Y : clamp(p0 + (z() - 0.55) * 1.6, 3.6, 6.4);
+        const len = 12;
+        const p1 = s === 0 ? K.RAMPE_Y : clamp(p0 + (z() - 0.5) * 1.4, 4, 6.4);
         pfadPunkt(W, x0 + len, p1);
-        if (s === 2) stummel(W, ab, x0 + len * 0.5, pfadBei(W, x0 + len * 0.5) + 0.55, wert);
         ab.x1 = x0 + len;
         W.x = ab.x1;
         W.p = p1;
         return ab;
       }
-      const art = W.n < EINFUEHRUNG.length ? EINFUEHRUNG[W.n] : ["zacke", "zacke", "ueberhang", "tor", "tor", "reihe", "welle", "kamin"][Math.floor(z() * 8)];
+      // Vor der nächsten nassen Stelle bleibt der Anlauf frei: Passt kein
+      // Hindernis mehr davor, kommt sie jetzt.
+      const nx = nassX(W.nk);
+      const grenze = nx - lerp(K.NASS_ANLAUF0, K.NASS_ANLAUF1, schwere(nx));
+      if (grenze - x0 < 6) return nassBauen(W, ab);
+      let art;
+      if (W.n < EINFUEHRUNG.length) art = EINFUEHRUNG[W.n];
+      else {
+        let summe = 0;
+        for (const a of ARTEN) summe += gewicht(a, q);
+        let r = z() * summe;
+        art = ARTEN[ARTEN.length - 1];
+        for (const a of ARTEN) { r -= gewicht(a, q); if (r < 0) { art = a; break; } }
+      }
+      let anlauf = lerp(K.ANLAUF0, K.ANLAUF1, q) + z() * lerp(K.STREU0, K.STREU1, q);
+      let P = planen(W, art, q);
+      // Passt es nicht mehr vor die nasse Stelle: etwas Kürzeres, mit
+      // knapperem Anlauf – oder gleich die nasse Stelle.
+      if (x0 + anlauf + P.weit + 1.2 > grenze) {
+        P = planen(W, z() < 0.5 ? "zacke" : "ueberhang", q);
+        anlauf = Math.max(Math.min(anlauf, 2.5 + 3 * (1 - q)), grenze - 1.2 - P.weit - x0);
+        if (x0 + anlauf + P.weit + 1.2 > grenze + 1e-9) return nassBauen(W, ab);
+      }
+      art = P.art;
       W.n += 1;
       ab.art = art;
-      const anlauf = lerp(K.ANLAUF0, K.ANLAUF1, q) + z() * lerp(K.STREU0, K.STREU1, q);
-      const freiU = lerp(K.FREI_U0, K.FREI_U1, q);
-      const freiO = lerp(K.FREI_O0, K.FREI_O1, q);
+      const { freiU, freiO } = P;
       // Wie hoch die Bahn am Hindernis liegt: erreichbar (steigen kostet
       // Schwung, fallen nicht), und so, dass Zacken und Überhang Platz haben.
+      // Kommt bald eine nasse Stelle, eher hoch – für den Schwung.
       const minZacke = freiU + 0.9;
       const maxUeber = H - K.HOCH - freiO - 0.9;
       let lo = K.BAHN_MIN, hi = K.BAHN_MAX;
       if (art === "zacke" || art === "reihe" || art === "welle") lo = Math.max(lo, minZacke);
       if (art === "ueberhang" || art === "kamin") hi = Math.min(hi, maxUeber);
-      if (art === "tor") { lo = Math.max(lo, minZacke); hi = Math.min(hi, maxUeber); }
+      if (art === "tor" || art === "gasse") { lo = Math.max(lo, minZacke); hi = Math.min(hi, maxUeber); }
+      if (art === "slalom") { lo = Math.max(minZacke, K.BAHN_MIN + P.d); hi = Math.min(K.BAHN_MAX - P.e + P.d, maxUeber + P.d); }
       // Die ersten Zacken sind niedrig.
       if (W.n === 1) hi = Math.min(hi, minZacke + 0.6);
-      if (W.n === 2) hi = Math.min(hi, minZacke + 1.6);
-      const rauf = p0 + K.STEIG * (anlauf - 1);
+      if (W.n === 4) hi = Math.min(hi, minZacke + 1.6);
+      // Die Bahn sucht eine mittlere Höhe (vor einer nassen Stelle eine
+      // höhere – von dort holt man Schwung), mit Streuung. Steigen darf sie
+      // nur sanft; je steiler die Tafel fällt, desto mehr.
+      const rauf = p0 + (K.STEIG + hangBei(x0) - K.S0) * (anlauf - 1);
       const runter = p0 - K.FALL * (anlauf - 1);
-      const p1 = clamp(lerp(Math.max(lo, runter), Math.min(hi, rauf), z()), lo, hi);
+      const ziel = (grenze - x0 < 40 ? K.BAHN_HOCH : K.BAHN_MITTE) + (z() - 0.5) * K.BAHN_STREU;
+      const p1 = clamp(clamp(ziel, runter, rauf), lo, hi);
       const xa = x0 + anlauf;
       pfadPunkt(W, xa - 1, p1);
-      let xe = xa;
-      let pe = p1;
-      if (art === "zacke") {
-        const w = lerp(1.3, 2.2, q) + z() * 1.2;
-        const f = zacke(W, ab, xa, w, p1 - freiU);
-        xe = f.x1;
-        if (q > 0.12 && z() < 0.3) stummel(W, ab, xa + w * 0.5, p1 + 1.9, Math.round(wert * 1.5), true);
-      } else if (art === "ueberhang") {
-        const w = lerp(1.5, 2.6, q) + z() * 1.4;
-        const f = ueberhang(W, ab, xa, w, p1 + K.HOCH + freiO);
-        xe = f.x1;
-      } else if (art === "tor") {
-        const w = lerp(1.4, 2.2, q) + z() * 0.9;
-        const a = zacke(W, ab, xa, w, p1 - freiU);
-        const b = ueberhang(W, ab, xa - 0.2 + z() * 0.4, w, p1 + K.HOCH + freiO);
-        xe = Math.max(a.x1, b.x1);
-      } else if (art === "reihe") {
-        const n = 2 + Math.floor(z() * lerp(1.6, 3, q));
-        let x = xa;
-        for (let i = 0; i < n; i += 1) {
-          const w = 1 + z() * 0.8;
-          const f = zacke(W, ab, x, w, p1 - freiU - z() * 0.5);
-          x = f.x1 + 0.6 + z() * 1.4;
-          xe = f.x1;
-        }
-        if (z() < 0.5) stummel(W, ab, (xa + xe) / 2, p1 + 2.1, Math.round(wert * 1.5), true);
-      } else if (art === "welle" || art === "kamin") {
-        // Welle: über einen Zacken, dann unter einem Überhang durch. Kamin:
-        // umgekehrt – dort muss es nach dem Überhang wieder ein wenig steigen.
-        const w1 = 1.3 + z() * 0.9;
-        const gap = lerp(6.5, 3.8, q) + z() * 1.5;
-        if (art === "welle") {
-          const a = zacke(W, ab, xa, w1, p1 - freiU);
-          const p2 = clamp(p1 - 0.8 - z() * 1.4, K.BAHN_MIN, maxUeber);
-          const xb = a.x1 + gap;
-          pfadPunkt(W, a.x1 + 0.3, p1);
-          pfadPunkt(W, xb - 0.8, p2);
-          const b = ueberhang(W, ab, xb, 1.4 + z() * 1.2, p2 + K.HOCH + freiO);
-          xe = b.x1;
-          pe = p2;
-        } else {
-          const a = ueberhang(W, ab, xa, w1 + 0.4, p1 + K.HOCH + freiO);
-          const p2 = clamp(p1 + K.STEIG * (gap - 1), minZacke, K.BAHN_MAX);
-          const xb = a.x1 + gap;
-          pfadPunkt(W, a.x1 + 0.3, p1);
-          pfadPunkt(W, xb - 0.8, p2);
-          const b = zacke(W, ab, xb, 1.2 + z() * 0.8, p2 - freiU);
-          xe = b.x1;
-          pe = p2;
-        }
-      }
+      const { xe, pe } = bauen(W, ab, P, xa, p1);
       pfadPunkt(W, xe + 0.8, pe);
-      // Ein Kreidestummel im Anlauf, auf der Bahn.
-      if (z() < lerp(K.STUMMEL_P0, K.STUMMEL_P1, q)) {
-        const xs = x0 + anlauf * (0.35 + z() * 0.25);
-        stummel(W, ab, xs, pfadBei(W, xs) + 0.55, wert);
-      }
+      // Die Felsen der Reihe nach (wo sie beginnen) – so findet sie die Suche.
+      ab.felsen.sort((a, b) => a.x0 - b.x0);
+      for (const f of ab.felsen) W.felsen.push(f);
       ab.x1 = xe + 1.2;
       W.x = ab.x1;
       W.p = pe;
@@ -389,10 +558,10 @@
       const S = {
         W: Wt, tick: 0, ms: 0, L: [], bis: -1,
         sx: 0, sy: 0, vx: 0, vy: 0, tx: 1, ty: 0, auf: true,
-        pen: { x: K.D, y: K.RAMPE_Y, vy: 0, unten: false, fels: false, leer: false, rampe: true },
+        pen: { x: K.D, y: K.RAMPE_Y, vy: 0, unten: false, fels: false, nass: false, rampe: true },
         ziel: Math.round(((K.RAMPE_Y - K.PEN_MIN) / (K.PEN_MAX - K.PEN_MIN)) * 1000), drueck: 0,
-        kreide: K.KREIDE0, aus: false, verlust: null, ereignis: [],
-        boden: 0, luft: 0, punkte: 0, spruenge: 0, luftAb: -1, spitze: 0, stummel: new Set(), verbraucht: 0,
+        aus: false, verlust: null, ereignis: [],
+        boden: 0, luft: 0, punkte: 0, spruenge: 0, luftAb: -1, abX: 0, spitze: 0, nassGeschafft: 0,
       };
       // Die Startrampe: ein sanfter Hang, von der Lehrerin vorgezeichnet.
       for (let i = 0; X0 + i * DX <= K.RAMPE_BIS + 1e-9; i += 1) {
@@ -413,10 +582,16 @@
       S.vy = K.V_START * S.ty;
     }
 
+    // Er stürzt. Fällt er aus der Tafel, nachdem er vor einer nassen Stelle
+    // abgesprungen und über ihren Anfang hinaus geflogen ist, kam er nicht
+    // hinüber (nass) – ob er zu kurz sprang oder unter der Linie dahinter
+    // durchflog.
     function sturz(S, wie) {
       if (S.aus) return;
       S.aus = true;
-      S.verlust = { wie, x: S.sx, y: S.sy, vx: S.vx, vy: S.vy, leer: S.kreide <= 0 };
+      const w = nassVor(S.abX);
+      const nass = wie === "tiefe" && !S.auf && S.sx >= w.x0 - 0.3;
+      S.verlust = { wie, x: S.sx, y: S.sy, vx: S.vx, vy: S.vy, nass };
       S.ereignis.push({ art: "sturz", wie });
     }
 
@@ -441,7 +616,7 @@
     }
 
     // Die Kreide rückt von x0 nach x1 (dort steht sie auf y1) und zieht die
-    // Linie – wo sie aufliegt, Kreide hat und nicht auf Fels steht.
+    // Linie – wo sie aufliegt und weder auf Fels noch auf Nassem steht.
     function ziehen(S, x0, y0, x1, y1) {
       const P = S.pen;
       const L = S.L;
@@ -451,41 +626,21 @@
         const f = x1 > x0 ? clamp((x - x0) / (x1 - x0), 0, 1) : 1;
         const y = y0 + (y1 - y0) * f;
         let v = NaN;
-        if (P.unten) {
-          if (S.kreide <= 0) {
-            if (!P.leer) { P.leer = true; S.ereignis.push({ art: "leer", x, y }); }
-          } else if (imFels(S.W, x, y)) {
-            if (!P.fels) { P.fels = true; S.ereignis.push({ art: "fels", x, y }); }
-          } else {
-            P.fels = false;
-            const vor = L[i - 1];
-            const lang = vor === vor && vor !== undefined ? Math.sqrt(DX * DX + (y - vor) * (y - vor)) : DX;
-            S.kreide = Math.max(0, S.kreide - lang);
-            S.verbraucht += lang;
-            v = y;
-          }
-        } else P.fels = false;
+        if (!P.unten) { P.fels = false; P.nass = false; }
+        else if (inNass(x)) {
+          P.fels = false;
+          if (!P.nass) { P.nass = true; S.ereignis.push({ art: "nass", x, y }); }
+        } else if (imFels(S.W, x, y)) {
+          P.nass = false;
+          if (!P.fels) { P.fels = true; S.ereignis.push({ art: "fels", x, y }); }
+        } else {
+          P.fels = false;
+          P.nass = false;
+          v = y;
+        }
         L[i] = v;
       }
       if (bis > S.bis) S.bis = bis;
-    }
-
-    function stummelTakt(S) {
-      // Der Körper des Fahrers.
-      const bx = S.sx - S.ty * 0.55;
-      const by = S.sy + S.tx * 0.55 - basis(bx);
-      const W = S.W;
-      for (const st of W.stummel) {
-        if (st.x > bx + 2) break;
-        if (st.x < bx - 2 || S.stummel.has(st.n)) continue;
-        const dx = st.x - bx, dy = st.y - by;
-        if (dx * dx + dy * dy < K.GREIF * K.GREIF) {
-          S.stummel.add(st.n);
-          S.kreide = Math.min(K.KREIDE_MAX, S.kreide + st.wert);
-          S.pen.leer = false;
-          S.ereignis.push({ art: "stummel", n: st.n, wert: st.wert, x: st.x, y: st.y });
-        }
-      }
     }
 
     function felsTakt(S) {
@@ -534,6 +689,9 @@
           if (!war) {
             S.ereignis.push({ art: "landung", vn: -vn, x: nx, y: h });
             if (S.ms - S.luftAb >= 250) S.spruenge += 1;
+            // Über eine nasse Stelle gesprungen?
+            const w = nassVor(S.abX);
+            if (nx >= w.x1 && S.abX < w.x1) S.nassGeschafft += 1;
           }
           vx = vt * tx;
           vy = vt * ty;
@@ -549,7 +707,7 @@
         }
       }
       if (!auf) {
-        if (war) { S.luftAb = S.ms; S.ereignis.push({ art: "absprung", x: S.sx, y: S.sy }); }
+        if (war) { S.luftAb = S.ms; S.abX = S.sx; S.ereignis.push({ art: "absprung", x: S.sx, y: S.sy }); }
         // In der Luft dreht er sich langsam in die Flugrichtung.
         v = Math.sqrt(vx * vx + vy * vy);
         if (v > 0.5) {
@@ -589,7 +747,6 @@
       if (S.aus) return;
       if (felsTakt(S)) { sturz(S, "fels"); return; }
       if (S.sy - basis(S.sx) < K.TIEFE) { sturz(S, "tiefe"); return; }
-      stummelTakt(S);
       const x1 = S.sx + K.D;
       if (x1 > K.RAMPE_BIS) P.rampe = false;
       ziehen(S, x0, y0, x1, P.y);
@@ -602,15 +759,12 @@
     function klon(S) {
       const L = [];
       for (let i = Math.max(0, idx(S.sx) - 3); i <= S.bis; i += 1) L[i] = S.L[i];
-      return {
-        ...S, L, pen: { ...S.pen }, ereignis: [], stummel: new Set(S.stummel),
-        verlust: S.verlust ? { ...S.verlust } : null,
-      };
+      return { ...S, L, pen: { ...S.pen }, ereignis: [], verlust: S.verlust ? { ...S.verlust } : null };
     }
 
     return {
       K, DT, basis, hangBei, schwere, neueWelt, weltBis, abschnittBei, pfadBei, profil, felsUnten, felsOben, imFels,
-      linieRel, steigung, neuerLauf, anschub, schritt, sturz, idx, klon,
+      nassX, nassLang, nassVor, inNass, linieRel, steigung, neuerLauf, anschub, schritt, sturz, idx, klon,
     };
   }
   // --- Kern: Ende ---
@@ -618,20 +772,22 @@
   // --- Pilot: Anfang ---
   // Der eingebaute Pilot (Vorführung, Prüfskripte): Er hält die Kreide auf der
   // vorgeschlagenen Bahn, ein Stück voraus, weil die Kreide dem Finger
-  // nachläuft.
-  // Mit springen zieht er vor Zacken eine kleine Schanze, hebt die Kreide ab
-  // und setzt sie hinter dem Fels wieder auf – aber nur, wenn er den Sprung
-  // vorher durchgerechnet hat (mit dem Kern selbst, auf einer Kopie des
-  // Laufs) und der Schlitten dabei heil landet.
+  // nachläuft. Vor einer nassen Stelle rechnet er den Sprung durch (mit dem
+  // Kern selbst, auf einer Kopie des Laufs) und setzt die Kreide dahinter so
+  // tief an, dass der Schlitten heil landet.
+  // Mit springen zieht er auch vor Zacken eine kleine Schanze, hebt die
+  // Kreide ab und setzt sie hinter dem Fels wieder auf – wenn der Sprung
+  // durchgerechnet hält.
   function pilotBauen(kern) {
     const { K } = kern;
-    const pilotNeu = (o = {}) => ({ voraus: 0.09, springen: false, sprung: null, versucht: -1, ...o });
+    const pilotNeu = (o = {}) => ({ voraus: 0.09, springen: false, sprung: null, versucht: -1, nassVersucht: -1, ...o });
     const promille = (y) => Math.round(Math.max(0, Math.min(1000, ((y - K.PEN_MIN) / (K.PEN_MAX - K.PEN_MIN)) * 1000)));
 
-    // Die Zacken des nächsten Hindernisses vor x.
+    // Die Zacken des nächsten Hindernisses vor x – bis zum ersten Überhang.
     function zackenVor(S, x) {
       const ab = kern.abschnittBei(S.W, x + 4);
-      const z = ab.felsen.filter((f) => f.art === "unten" && f.x1 > x - 0.5);
+      const oben = ab.felsen.find((f) => f.art === "oben");
+      const z = ab.felsen.filter((f) => f.art === "unten" && f.x1 > x - 0.5 && (!oben || f.x1 < oben.x0 + 0.3));
       return z.length ? z : null;
     }
 
@@ -641,7 +797,17 @@
       const W = S.W;
       let y = kern.pfadBei(W, x);
       const b = p.sprung;
-      if (b && x >= b.bis) y -= b.tief * Math.max(0, 1 - (x - b.bis) / 5);
+      if (b && b.fang) {
+        // Hinter der nassen Stelle die Linie knapp unter dem Flug, so steil
+        // wie er, dann flacher und zurück zur Bahn. Die Kreide liegt schon
+        // vorher auf (ab), wo sie nicht hält: So läuft sie nicht nach.
+        const F = b.fang, u = x - F.x;
+        if (x < F.ab) return y;
+        if (u <= F.r) return F.y + F.m * (u - (Math.max(0, u) ** 2) / (2 * F.r));
+        const yf = F.y + (F.m * F.r) / 2;
+        return yf + (y - yf) * Math.min(1, (u - F.r) / 4);
+      }
+      if (b && x >= b.ab) y -= b.tief * Math.max(0, 1 - (x - b.bis) / 5);
       else if (p.springen && !b) {
         const z = zackenVor(S, x);
         if (z && z[0].x0 > x - 0.3) {
@@ -656,8 +822,26 @@
       const P = S.pen;
       const x = P.x + Math.max(0, S.vx) * p.voraus;
       const b = p.sprung;
-      const d = b && P.x < b.bis ? 0 : 1;
+      // Über Zacken hebt er die Kreide ab; über nassen Stellen nicht (sie
+      // hält dort ohnehin nicht).
+      const d = b && !b.nass && P.x < b.bis ? 0 : 1;
       return { t: promille(hoehe(S, p, x)), d };
+    }
+
+    // Der Flug über die nasse Stelle w, wenn die Kreide bis dorthin der Bahn
+    // folgt: die Orte (Höhe auf der Tafel) ab kurz vor ihrem Ende.
+    function flug(S, p, w) {
+      const T = kern.klon(S);
+      const bahn = [];
+      let z = null;
+      for (let n = 0; n < 450 && !T.aus && T.sx < w.x1 + 6; n += 1) {
+        if (T.tick % K.EIN === 0 || !z) {
+          z = T.pen.x < w.x0 ? { t: promille(kern.pfadBei(T.W, T.pen.x + Math.max(0, T.vx) * p.voraus)), d: 1 } : { t: T.ziel, d: 0 };
+        }
+        kern.schritt(T, z.t, z.d);
+        if (!T.auf && T.sx > w.x1 - 1) bahn.push([T.sx, T.sy - kern.basis(T.sx)]);
+      }
+      return bahn;
     }
 
     // Der Sprung, durchgerechnet: Hält er, wenn die Kreide jetzt abhebt und
@@ -671,25 +855,50 @@
         kern.schritt(T, T.tick % K.EIN === 0 ? z.t : undefined, z.d);
         if (T.aus) return false;
         for (const e of T.ereignis) if (e.art === "landung" && e.vn > 0.8 * K.VN_LAND) return false;
-        if (T.auf && T.sx > b.bis + 1.5) return true;
+        if (T.auf && T.sx > b.bis + (b.nass ? 5 : 1.5)) return true;
       }
       return false;
     }
 
     function ziel(S, p) {
       const P = S.pen;
-      if (p.springen && !S.aus && P.x > K.RAMPE_BIS + 3) {
+      if (!S.aus && P.x > K.RAMPE_BIS + 3) {
         const b = p.sprung;
-        if (b && P.x > b.bis + 5 && S.auf && S.sx > b.bis) p.sprung = null;
+        if (b && P.x > (b.fang ? b.fang.x + b.fang.r + 4 : b.bis + 5) && S.auf && S.sx > b.bis) p.sprung = null;
         if (!p.sprung && S.auf && P.unten) {
-          const z = zackenVor(S, P.x);
-          const f = z && z[0];
-          if (f && f.n !== p.versucht && f.x0 - P.x < 0.45 + Math.max(0, S.vx) * 0.035) {
-            p.versucht = f.n;
-            const bis = z[z.length - 1].x1 + 0.5;
-            for (const tief of [0, 0.5, 1, 1.5, 2]) {
-              const b2 = { bis, tief };
-              if (probe(S, p, b2)) { p.sprung = b2; break; }
+          const vor = 0.45 + Math.max(0, S.vx) * 0.035;
+          // Gleich beginnt die nasse Stelle: Wie fliegt er, und wo hinter ihr
+          // ansetzen? Knapp unter dem Flug, gleich steil – das fängt ihn weich.
+          const w = kern.nassVor(P.x);
+          if (w.k !== p.nassVersucht && w.x0 - P.x < vor) {
+            p.nassVersucht = w.k;
+            const bahn = flug(S, p, w);
+            const i = bahn.findIndex((q) => q[0] >= w.x1 + 0.3);
+            if (i > 0) {
+              const [xa, ya] = bahn[i - 1], [xb, yb] = bahn[i];
+              const m = (yb - ya) / Math.max(1e-6, xb - xa);
+              for (const [unter, r] of [[0.15, 4], [0.3, 4], [0.05, 4], [0.15, 2.5], [0.45, 4], [-0.1, 4], [0.15, 6]]) {
+                const b2 = { nass: true, bis: w.x1, fang: { ab: w.x1 - 2.5, x: xb, y: yb - unter, m, r } };
+                if (probe(S, p, b2)) { p.sprung = b2; break; }
+              }
+            }
+            if (!p.sprung) {
+              for (const tief of [0, -0.6, 0.6, 1.2, 2]) {
+                const b2 = { nass: true, bis: w.x1, ab: w.x1 - 2.5, tief };
+                if (probe(S, p, b2)) { p.sprung = b2; break; }
+              }
+            }
+            if (!p.sprung) p.sprung = { nass: true, bis: w.x1, ab: w.x1, tief: 0 };
+          } else if (p.springen) {
+            const z = zackenVor(S, P.x);
+            const f = z && z[0];
+            if (f && f.n !== p.versucht && f.x0 - P.x < vor) {
+              p.versucht = f.n;
+              const bis = z[z.length - 1].x1 + 0.5;
+              for (const tief of [0, 0.5, 1, 1.5, 2]) {
+                const b2 = { bis, ab: bis, tief };
+                if (probe(S, p, b2)) { p.sprung = b2; break; }
+              }
             }
           }
         }
@@ -746,6 +955,8 @@
   const GRUEN = "#a9d6a2";
   const ORANGE = "#f2b783";
   const SCHIEFER = "#1d2628";
+  const NASS = "#10181a";         // nass gewischter Schiefer
+  const NASS_HELL = "#bfe0ee";    // Wasser im Licht
 
   // ---------------------------------------------------------------------------
   // Zustand
@@ -763,14 +974,14 @@
     drueck: 0,              // ob sie aufliegt (1) oder abgehoben ist (0)
     ziel: { a: 0, b: 0, c: 0 },   // was die Aufzeichnung zuletzt bekam
     vor: null,              // der Schlitten einen Schritt zuvor – fürs Bild dazwischen
-    teile: [],              // Kreidestaub, Krümel, Splitter
+    teile: [],              // Kreidestaub, Krümel, Splitter, Tropfen
     stoss: 0,
     verlust: null,          // wie er stürzte, fürs Bild
     luftSeit: -9,           // seit wann er fliegt (Bildzeit)
     landung: -9,
     bogen: null,            // der vorausgerechnete Flug
     bogenBild: 0,
-    stummelWeg: new Map(),  // geholte Stummel: wann (Bildzeit)
+    schild: null,           // wo das Schild «nass in … m» steht (CSS-Pixel), für die Prüfung
     zeigeY: K.RAMPE_Y,      // wo die Kreide vor dem Start schwebt
     gemalt: -1,             // bis zu welchem Punkt die Linie gemalt ist
     neuling: true,
@@ -836,7 +1047,7 @@
     const laeuft = (state.phase === "spiel" || state.phase === "zuschauen") && !state.endet;
     const v = Math.hypot(S.vx, S.vy);
     const P = S.pen;
-    const zeichnet = laeuft && P.unten && S.kreide > 0 && !P.fels;
+    const zeichnet = laeuft && P.unten && !P.fels && !P.nass;
     // Die Kreide kratzt leise; schneller (und steiler) gezogen etwas heller.
     const k = zeichnet ? clamp(0.18 + v / 30 + Math.abs(P.vy) / 40, 0, 0.6) : 0;
     klKratzen?.setze?.(k);
@@ -847,7 +1058,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Teilchen: Kreidestaub, Krümel, Splitter
+  // Teilchen: Kreidestaub, Krümel, Splitter, Tropfen
   // ---------------------------------------------------------------------------
   // x, y in Metern (y auf der Tafel), v in m/s.
   function teil(art, x, y, vx, vy, leben, r, farbe = KREIDE) {
@@ -866,6 +1077,13 @@
   function kruemel(x, y, n, kraft = 1, farbe = KREIDE) {
     for (let i = 0; i < (ruhig() ? Math.ceil(n / 3) : n); i += 1) {
       teil("kruemel", x, y, (Math.random() - 0.3) * 2.4 * kraft, (Math.random() * 1.5 + 0.3) * kraft, 0.7 + Math.random() * 0.5, 0.025 + Math.random() * 0.035, farbe);
+    }
+  }
+
+  // Wasser: Tropfen, die von der Kreide (oder vom Schlitten) fallen.
+  function tropfen(x, y, n, kraft = 1) {
+    for (let i = 0; i < (ruhig() ? Math.ceil(n / 3) : n); i += 1) {
+      teil("tropfen", x, y, (Math.random() - 0.5) * 1.6 * kraft, (Math.random() * 1.2 + 0.2) * kraft, 0.5 + Math.random() * 0.4, 0.03 + Math.random() * 0.03, NASS_HELL);
     }
   }
 
@@ -901,18 +1119,14 @@
         ton("kreidebahn.landung", { laut: 0.3 + k * 0.55, hoehe: 1.1 - k * 0.25 }, 90);
         staub(e.x, e.y - kern.basis(e.x), 4 + Math.round(k * 10), 0.6 + k);
         if (k > 0.6) kids()?.vibrate?.(12);
-      } else if (e.art === "stummel") {
-        state.stummelWeg.set(e.n, state.zeit);
-        ton("kreidebahn.stummel", { laut: 0.55, hoehe: 0.95 + Math.random() * 0.1 }, 40);
-        staub(e.x, e.y, 8, 0.8, GELB);
-        kids()?.vibrate?.(6);
+      } else if (e.art === "nass") {
+        // Die Kreide setzt auf Nasses: Sie hält nicht, es spritzt.
+        ton("kreidebahn.nass", { laut: 0.55, hoehe: 0.95 + Math.random() * 0.1 }, 250);
+        tropfen(e.x, e.y, 6, 0.8);
       } else if (e.art === "fels") {
         // Die Kreide bricht am Fels ab.
         ton("kreidebahn.broeckeln", { laut: 0.6 }, 160);
         kruemel(e.x, e.y, 7, 1);
-      } else if (e.art === "leer") {
-        ton("kreidebahn.leer", { laut: 0.6 }, 400);
-        kruemel(e.x, e.y, 4, 0.6);
       } else if (e.art === "sturz") sturz(e.wie, state.phase === "zuschauen");
     }
   }
@@ -925,9 +1139,9 @@
     if (state.phase === "spiel") gegner?.takt(state.punkte, { ...state.ziel, c: state.ziel.c | 4 });
     state.endet = state.zeit || 1e-3;
     state.dauer = S.ms;
-    const v = S.verlust || { wie, x: S.sx, y: S.sy, vx: S.vx, vy: S.vy, leer: S.kreide <= 0 };
-    // Ohne Kreide endet die Linie: Was danach kommt, ist ihre Schuld.
-    state.grund = v.leer && (wie === "tiefe" || wie === "stehen" || wie === "fels") ? "leer" : wie;
+    const v = S.verlust || { wie, x: S.sx, y: S.sy, vx: S.vx, vy: S.vy, nass: false };
+    // Im Flug über eine nasse Stelle aus der Tafel gefallen: nicht hinübergekommen.
+    state.grund = v.nass ? "nass" : wie;
     const y = v.y - kern.basis(v.x);
     const w = Math.atan2(S.ty, S.tx);
     // Fahrer und Schlitten trennen sich (fürs Bild).
@@ -945,6 +1159,10 @@
       state.verlust.schlitten.vx = -0.8;
     } else if (wie === "tiefe") {
       ton("kreidebahn.fall", { laut: 0.8 }, 0);
+      if (v.nass) {
+        ton("kreidebahn.nass", { laut: 0.7, hoehe: 0.8 }, 0);
+        tropfen(v.x, Math.max(0.2, y), 10, 1.3);
+      }
       state.verlust.fahrer = null;
       state.verlust.schlitten.vy = v.vy + kern.hangBei(v.x) * v.vx;
       state.verlust.schlitten.vx = v.vx;
@@ -1027,17 +1245,19 @@
   }
 
   // Vorausgerechnet: wohin er fliegt, wenn der Finger so bleibt – solange
-  // die Kreide abgehoben ist oder er in der Luft ist.
+  // die Kreide abgehoben ist, über Nassem liegt oder er in der Luft ist.
+  // BOGEN_N Schritte reichen über die längste nasse Stelle.
+  const BOGEN_N = 190;
   function bogenTakt() {
     const S = state.S;
     state.bogen = null;
     if (state.endet || !(state.phase === "spiel" || state.phase === "zuschauen") || S.tick === 0) return;
-    if (S.auf && S.pen.unten) return;
+    if (S.auf && S.pen.unten && !S.pen.nass && !kern.inNass(S.pen.x)) return;
     const T = kern.klon(S);
     const punkte = [];
     let flog = !T.auf;
     let ende = null;
-    for (let n = 0; n < 130; n += 1) {
+    for (let n = 0; n < BOGEN_N; n += 1) {
       kern.schritt(T, state.zielT, state.drueck);
       if (T.aus) { ende = T.verlust.wie === "tiefe" ? "tief" : "sturz"; break; }
       if (!T.auf) { flog = true; if (n % 3 === 0) punkte.push([T.sx, T.sy - kern.basis(T.sx)]); }
@@ -1063,9 +1283,11 @@
     if (laeuft) {
       // Kreidestaub an der Spitze, solange sie zeichnet.
       const P = S.pen;
-      if (P.unten && S.kreide > 0 && !P.fels && Math.random() < dt * 22) {
+      if (P.unten && !P.fels && !P.nass && Math.random() < dt * 22) {
         teil("staub", P.x, P.y, -0.3 + Math.random() * 0.4, (Math.random() - 0.3) * 0.4, 0.4 + Math.random() * 0.4, 0.02 + Math.random() * 0.03);
       }
+      // Über Nassem hält sie nicht: Es tropft von der Spitze.
+      if (P.unten && P.nass && Math.random() < dt * 14) tropfen(P.x, P.y, 1, 0.4);
       // Wo die Welt eben gezeichnet wird (VOR vor der Kreide), staubt es
       // an den Felsen, die gerade erscheinen.
       const rand = S.pen.x + K.VOR;
@@ -1231,6 +1453,7 @@
     if (canvas.width !== view.pw) canvas.width = view.pw;
     if (canvas.height !== view.ph) canvas.height = view.ph;
     bilder.clear();
+    weltBilder.clear();
     stuecke.clear();
     state.gemalt = -1;
     promptSetzen();
@@ -1262,6 +1485,24 @@
     malen(b.getContext("2d"), b.width, b.height);
     bilder.set(key, b);
     return b;
+  }
+
+  // Felsen und nasse Stellen: je ein Bild, solange sie zu sehen sind – was
+  // hinter der Kamera liegt (bis x1), fällt wieder weg.
+  const weltBilder = new Map();
+  function weltBild(key, x1, w, h, malen) {
+    const e = weltBilder.get(key);
+    if (e) return e.b;
+    const b = document.createElement("canvas");
+    b.width = Math.max(1, Math.ceil(w));
+    b.height = Math.max(1, Math.ceil(h));
+    malen(b.getContext("2d"), b.width, b.height);
+    weltBilder.set(key, { b, x1 });
+    return b;
+  }
+
+  function weltBilderWeg(links) {
+    for (const [key, e] of weltBilder) if (e.x1 < links - 2) weltBilder.delete(key);
   }
 
   // Körnung: kleine Löcher in der Kreide, damit sie wie Kreide aussieht.
@@ -1874,7 +2115,7 @@
     const y1 = unten ? f.spitze + 0.15 : view.oben + 0.2;
     const x0 = f.x0 - 0.15;
     const w = (f.x1 - f.x0 + 0.3) * m, h = (y1 - y0) * m;
-    const b = bild(`fels${f.n}`, w, h, (q, W, H) => {
+    const b = weltBild(`fels${f.n}`, f.x1, w, h, (q, W, H) => {
       const rnd = zufallVon(f.n * 131 + 7);
       const px = (x) => (x - x0) * m;
       const py = (y) => (y1 - y) * m;
@@ -1943,21 +2184,156 @@
     return { b, x0, y1 };
   }
 
-  // Ein Kreidestummel (in der Luft: blaue Kreide).
-  function stummelBild(luft) {
-    const m = view.m;
-    return bild(`stummel${luft ? "L" : ""}`, 0.6 * m, 0.3 * m, (q, w, h) => {
-      const rnd = zufallVon(luft ? 3 : 4);
-      q.translate(w / 2, h / 2);
-      q.rotate(-0.25);
-      q.fillStyle = "rgba(0,0,0,0.3)";
-      q.fillRect(-0.2 * m + 0.03 * m, -0.05 * m + 0.03 * m, 0.4 * m, 0.1 * m);
-      q.fillStyle = luft ? BLAU : KREIDE;
-      q.fillRect(-0.2 * m, -0.055 * m, 0.4 * m, 0.11 * m);
+  // Eine nasse Stelle: ein Streifen, mit dem Schwamm nass gewischt, von der
+  // Ablage bis oben – was dort gezeichnet war, ist weg. Dunkel und glänzend,
+  // mit Wischbögen, Tropfspuren und einer Pfütze auf der Ablage. Der Rand
+  // wellt sich nur wenig um die Stelle, ab der die Kreide nicht hält.
+  const NASS_R = 0.35;
+  function nassBild(w) {
+    const { m } = view;
+    const x0 = w.x0 - NASS_R, y1 = view.oben + 0.05;
+    const breit = (w.lang + 2 * NASS_R) * m, hoch = (y1 + 0.02) * m;
+    const b = weltBild(`nass${w.k}`, w.x1 + NASS_R, breit, hoch, (q, W, H) => {
+      const rnd = zufallVon(w.k * 977 + 5);
+      const f = [0, 0, 0, 0].map(() => rnd() * TAU);
+      const welle = (y, a, c) => (0.07 * Math.sin(y / (0.9 * m) + a) + 0.03 * Math.sin(y / (0.27 * m) + c)) * m;
+      const links = (y) => NASS_R * m + welle(y, f[0], f[1]);
+      const rechts = (y) => (NASS_R + w.lang) * m + welle(y, f[2], f[3]);
+      const schritt = 0.15 * m;
+      const umriss = () => {
+        q.beginPath();
+        q.moveTo(links(0), 0);
+        for (let y = schritt; y < H; y += schritt) q.lineTo(links(y), y);
+        q.lineTo(links(H), H);
+        q.lineTo(rechts(H), H);
+        for (let y = H - schritt; y > 0; y -= schritt) q.lineTo(rechts(y), y);
+        q.lineTo(rechts(0), 0);
+        q.closePath();
+      };
+      const kante = (fx) => {
+        const pts = [];
+        for (let y = 0; y < H; y += schritt) pts.push([fx(y), y]);
+        pts.push([fx(H), H]);
+        return pts;
+      };
+      // Am Rand hat der Schwamm Kreidestaub zusammengeschoben.
+      q.lineJoin = "round";
+      q.lineCap = "round";
+      umriss();
+      q.strokeStyle = "rgba(200,214,218,0.08)";
+      q.lineWidth = 0.26 * m;
+      q.stroke();
+      // Der nasse Schiefer.
+      q.fillStyle = NASS;
+      q.fill();
+      q.save();
+      q.clip();
+      // Glanz: weiche, senkrechte Streifen – drei Lagen, zur Mitte heller.
+      q.fillStyle = "rgb(150,190,205)";
+      for (let i = 0; i < 2 + w.lang / 2; i += 1) {
+        const x = (NASS_R + rnd() * w.lang) * m, b2 = (0.12 + rnd() * 0.3) * m, a = 0.018 + rnd() * 0.017;
+        for (const k of [1, 0.6, 0.25]) {
+          q.globalAlpha = a;
+          q.fillRect(x - b2 * k, 0, 2 * b2 * k, H);
+        }
+      }
+      q.globalAlpha = 1;
+      // Die Bögen vom Schwamm, mit hellem Saum.
+      for (let i = 0; i < 2 + w.lang / 2.2; i += 1) {
+        const r = (1.1 + rnd() * 1.6) * m;
+        const cx = (NASS_R + rnd() * w.lang) * m, cy = (0.1 + rnd() * 0.75) * H - r;
+        const a0 = Math.PI * (0.12 + rnd() * 0.2), a1 = Math.PI * (0.62 + rnd() * 0.25);
+        const d = (0.3 + rnd() * 0.3) * m;
+        q.strokeStyle = "rgba(140,182,198,0.05)";
+        q.lineWidth = d;
+        q.beginPath(); q.arc(cx, cy, r, a0, a1); q.stroke();
+        q.strokeStyle = "rgba(205,232,242,0.1)";
+        q.lineWidth = Math.max(1, 0.02 * m);
+        q.beginPath(); q.arc(cx, cy, r + d / 2, a0, a1); q.stroke();
+      }
+      // Tropfspuren: von oben herab, am Ende ein Tropfen.
+      for (let i = 0; i < 3 + w.lang * 2.2; i += 1) {
+        let x = (NASS_R + (0.05 + rnd() * 0.9) * w.lang) * m;
+        let y = rnd() * H * 0.8;
+        const lang = (0.4 + rnd() * 2.4) * m;
+        const d = (0.022 + rnd() * 0.028) * m;
+        const pts = [[x, y]];
+        for (let t = 0; t < lang; t += 0.2 * m) {
+          x += (rnd() - 0.5) * 0.03 * m;
+          y = Math.min(H - 0.1 * m, y + 0.2 * m);
+          pts.push([x, y]);
+        }
+        q.strokeStyle = "rgba(185,215,228,0.16)";
+        q.lineWidth = Math.max(1, d);
+        q.beginPath();
+        pts.forEach(([px, py], k) => (k ? q.lineTo(px, py) : q.moveTo(px, py)));
+        q.stroke();
+        q.fillStyle = "rgba(200,228,240,0.34)";
+        q.beginPath();
+        q.ellipse(x, y + d, Math.max(1.2, d * 1.4), Math.max(1.6, d * 2), 0, 0, TAU);
+        q.fill();
+        q.fillStyle = "rgba(255,255,255,0.5)";
+        q.fillRect(x - d * 0.5, y + d * 0.2, Math.max(1, d * 0.6), Math.max(1, d * 0.6));
+      }
+      // Lichtpunkte auf dem Wasser.
+      q.fillStyle = "#ffffff";
+      for (let i = 0; i < w.lang * 2; i += 1) {
+        q.globalAlpha = 0.12 + rnd() * 0.2;
+        const r = Math.max(1, (0.02 + rnd() * 0.025) * m);
+        q.fillRect((NASS_R + rnd() * w.lang) * m, rnd() * H * 0.95, r, r);
+      }
+      q.globalAlpha = 1;
+      // Unten, auf der Ablage, sammelt es sich zur Pfütze.
+      const py = H - 0.02 * m;
+      q.fillStyle = "rgba(120,165,182,0.16)";
+      q.fillRect(0, py - 0.16 * m, W, 0.16 * m);
+      q.restore();
+      const pf = [];
+      for (let x = links(py) - 0.1 * m; x <= rechts(py) + 0.1 * m; x += 0.3 * m) pf.push([x, py - 0.16 * m + Math.sin(x / (0.4 * m)) * 0.015 * m]);
+      strich(q, pf, Math.max(1, 0.025 * m), NASS_HELL, 0.45, rnd);
+      // Der Rand: eine feine Wasserlinie.
+      strich(q, kante(links), Math.max(1, 0.03 * m), NASS_HELL, 0.28, rnd);
+      strich(q, kante(rechts), Math.max(1, 0.03 * m), NASS_HELL, 0.28, rnd);
+    });
+    return { b, x0, y1 };
+  }
+
+  // Das Schild: ein Stück Tafel mit Kreiderahmen, darauf ein Tropfen und
+  // «nass · 4,5 m». Die zweite Zeile (wie weit noch) kommt bei jedem Bild dazu.
+  function schildBild(oben, gr) {
+    const { dpr } = view;
+    g.font = `italic 700 ${gr}px Georgia, "Times New Roman", serif`;
+    const tw = g.measureText(oben).width;
+    const w = Math.ceil(tw + 2.6 * gr), h = Math.ceil(2.7 * gr);
+    return bild(`schild${oben}${gr}`, w, h, (q, W, H) => {
+      const rnd = zufallVon(41);
+      const r = 0.35 * gr;
+      q.fillStyle = "rgba(16,24,26,0.88)";
+      q.beginPath();
+      q.moveTo(r, 1); q.lineTo(W - r, 1); q.quadraticCurveTo(W - 1, 1, W - 1, r);
+      q.lineTo(W - 1, H - r); q.quadraticCurveTo(W - 1, H - 1, W - r, H - 1);
+      q.lineTo(r, H - 1); q.quadraticCurveTo(1, H - 1, 1, H - r);
+      q.lineTo(1, r); q.quadraticCurveTo(1, 1, r, 1);
+      q.fill();
+      const e = Math.max(2, 0.12 * gr);
+      strich(q, [[e, e], [W - e, e + 0.5], [W - e, H - e], [e + 0.5, H - e], [e, e]], Math.max(1, 1.6 * dpr), KREIDE, 0.55, rnd);
+      // Ein Tropfen.
+      const tx = 0.95 * gr, ty = 1.02 * gr;
+      q.fillStyle = BLAU;
+      q.beginPath();
+      q.moveTo(tx, ty - 0.5 * gr);
+      q.quadraticCurveTo(tx + 0.38 * gr, ty + 0.02 * gr, tx + 0.3 * gr, ty + 0.18 * gr);
+      q.arc(tx, ty + 0.18 * gr, 0.3 * gr, 0, Math.PI);
+      q.quadraticCurveTo(tx - 0.38 * gr, ty + 0.02 * gr, tx, ty - 0.5 * gr);
+      q.fill();
       q.fillStyle = "rgba(255,255,255,0.6)";
-      q.fillRect(-0.2 * m, -0.055 * m, 0.4 * m, 0.03 * m);
-      q.setTransform(1, 0, 0, 1, 0, 0);
-      koernen(q, w, h, 0.01, Math.max(1, 0.02 * m), rnd);
+      q.fillRect(tx - 0.14 * gr, ty + 0.05 * gr, 0.08 * gr, 0.14 * gr);
+      q.font = `italic 700 ${gr}px Georgia, "Times New Roman", serif`;
+      q.textAlign = "left";
+      q.textBaseline = "middle";
+      q.fillStyle = NASS_HELL;
+      q.fillText(oben, 1.55 * gr, ty + 0.02 * gr);
+      koernen(q, W, H, 0.004, Math.max(1, 0.05 * gr), rnd);
     });
   }
 
@@ -2011,7 +2387,7 @@
     });
   }
 
-  // Die Kreide in der Hand: ein Stück so lang, wie Kreide übrig ist.
+  // Die Kreide in der Hand.
   const STIFT_L = 1.25;
   const STIFT_D = 0.2;
   function stiftBild() {
@@ -2220,39 +2596,60 @@
     }
   }
 
-  function zeichneStummel(S, rand) {
+  // Die nassen Stellen: wie die Felsen bis zum Rand der Sicht.
+  function zeichneNass(S, rand) {
     const m = view.m;
     const links = state.camX - view.penPx / m - 1;
-    for (const st of S.W.stummel) {
-      if (st.x < links) continue;
-      if (st.x > rand) break;
-      const weg = state.stummelWeg.get(st.n);
-      if (S.stummel.has(st.n) && weg === undefined) continue;
-      const b = stummelBild(st.luft);
-      const schweb = Math.sin(state.zeit * 3 + st.n) * 0.05 * m;
-      let alpha = 1;
-      let x = X(st.x), y = Y(st.y) + schweb;
-      if (weg !== undefined) {
-        // Geholt: Er fliegt zur Kreide und verschwindet.
-        const k = (state.zeit - weg) / 0.35;
-        if (k >= 1) continue;
-        const P = S.pen;
-        x += (X(P.x) - x) * k * k;
-        y += (Y(P.y) - y) * k * k;
-        alpha = 1 - k;
-      }
-      if (st.luft) {
-        g.globalAlpha = 0.25 * alpha;
-        g.strokeStyle = BLAU;
-        g.lineWidth = Math.max(1, 0.03 * m);
-        g.beginPath();
-        g.arc(x, y, 0.32 * m, 0, TAU);
-        g.stroke();
-      }
-      g.globalAlpha = alpha;
-      g.drawImage(b, Math.round(x - b.width / 2), Math.round(y - b.height / 2));
-      g.globalAlpha = 1;
+    for (let w = kern.nassVor(links); w.x0 - NASS_R < rand; w = kern.nassVor(w.x1)) {
+      const { b, x0, y1 } = nassBild(w);
+      const sw = Math.min(b.width, Math.ceil((rand - x0) * m));
+      if (sw > 0) g.drawImage(b, 0, 0, sw, b.height, Math.round(X(x0)), Math.round(Y(y1)), sw, b.height);
     }
+  }
+
+  // Das Schild vor der nächsten nassen Stelle: K.ANSAGE Meter vorher, wie
+  // lang sie ist und wie weit die Kreide noch hat, bis sie dort nicht mehr
+  // hält. Nur aus dem Lauf gerechnet, in Metern – auf jedem Bildschirm
+  // dasselbe, auch hochkant, wo man nur K.VOR Meter weit sieht.
+  function schildText(S) {
+    if (!S || S.aus || S.tick === 0) return null;
+    const w = kern.nassVor(S.pen.x);
+    const d = w.x0 - S.pen.x;
+    if (d > K.ANSAGE || d < -1.5) return null;
+    return { k: w.k, lang: w.lang, d, oben: `nass · ${String(w.lang).replace(".", ",")} m`, unten: `in ${Math.max(0, Math.ceil(d))} m` };
+  }
+
+  function zeichneSchild(S) {
+    state.schild = null;
+    const t = schildText(S);
+    if (!t) return;
+    // Die nasse Stelle wird schon jetzt vorgemalt – nicht erst, wenn sie
+    // am Rand der Sicht erscheint und man die Schanze zeichnet.
+    nassBild(kern.nassVor(S.pen.x));
+    const { m, dpr, pw } = view;
+    const gr = Math.round(clamp(0.42 * m, 13 * dpr, 20 * dpr));
+    const b = schildBild(t.oben, gr);
+    // Oben auf der Tafel, zwischen Schlitten und Kreide: Dort liegt nichts
+    // mehr, was noch kommt.
+    const x = Math.round(clamp(X(state.camX - K.D * 0.5) - b.width / 2, 6 * dpr, pw - b.width - 6 * dpr));
+    const y = Math.round((view.frei + 8) * dpr);
+    g.globalAlpha = clamp((K.ANSAGE - t.d) / 3, 0, 1) * clamp((t.d + 1.5) / 1.5, 0, 1);
+    g.drawImage(b, x, y);
+    g.fillStyle = KREIDE;
+    g.font = `italic 600 ${Math.round(gr * 0.92)}px Georgia, "Times New Roman", serif`;
+    g.textAlign = "left";
+    g.textBaseline = "middle";
+    g.fillText(t.unten, x + 1.55 * gr, y + 2.02 * gr);
+    // Für Neue, bei der ersten: was dort zu tun ist.
+    if (state.neuling && t.k === 0 && !state.autopilot && state.phase === "spiel") {
+      g.font = `italic 500 ${Math.round(gr * 0.8)}px Georgia, "Times New Roman", serif`;
+      g.textAlign = "center";
+      const mx = clamp(x + b.width / 2, 0.36 * pw, 0.64 * pw);
+      g.fillText("Dort hält keine Kreide:", mx, y + b.height + 0.8 * gr);
+      g.fillText("Schwung holen, Schanze zeichnen, hinüber!", mx, y + b.height + 1.85 * gr);
+    }
+    g.globalAlpha = 1;
+    state.schild = { x: x / dpr, y: y / dpr, w: b.width / dpr, h: b.height / dpr, text: `${t.oben} ${t.unten}` };
   }
 
   function zeichneLinie() {
@@ -2266,8 +2663,10 @@
       if (y1 <= y0) continue;
       g.drawImage(st.c, 0, y0, st.c.width, y1 - y0, Math.round(X(st.x0)), Math.round(Y(st.oben) + y0), st.c.width, y1 - y0);
     }
-    // Stücke weit hinten fallen weg.
+    // Stücke weit hinten fallen weg, ebenso die Bilder der Felsen und der
+    // nassen Stellen.
     for (const k of stuecke.keys()) if (k < Math.floor(links / STUECK) - 1) stuecke.delete(k);
+    weltBilderWeg(links);
   }
 
   // Der Schlitten mit Fahrer an (x, rel), geneigt wie (tx, ty).
@@ -2317,42 +2716,25 @@
     }
   }
 
-  // Die Kreide: schräg, die Spitze auf der Linie, so lang, wie Kreide übrig
-  // ist. Abgehoben schwebt sie ein Stück darüber, ihr Schatten bleibt unten.
-  function zeichneStift(x, rel, unten, kreide) {
+  // Die Kreide: schräg, die Spitze auf der Linie. Abgehoben schwebt sie ein
+  // Stück darüber, ihr Schatten bleibt unten.
+  function zeichneStift(x, rel, unten) {
     const m = view.m;
     const b = stiftBild();
-    const l = 0.22 + (STIFT_L - 0.22) * clamp(kreide / K.KREIDE_MAX, 0, 1);
     const hoch = unten ? 0 : 0.28;
     const w = -0.95;
     const c = Math.cos(w), s = Math.sin(w);
-    const knapp = kreide < 12 && kreide > 0;
     const d = STIFT_D * m;
     // Schatten auf der Tafel.
     g.save();
     g.globalAlpha = unten ? 0.28 : 0.16;
     g.setTransform(c, s, -s, c, X(x) + (0.05 + hoch * 0.5) * m, Y(rel) + (0.04 + hoch * 0.3) * m);
     g.fillStyle = "#000";
-    g.fillRect(0, -d / 2, l * m, d);
+    g.fillRect(0, -d / 2, STIFT_L * m, d);
     g.restore();
     g.save();
     g.setTransform(c, s, -s, c, X(x), Y(rel + hoch));
-    if (kreide > 0) {
-      g.globalAlpha = knapp ? 0.55 + 0.45 * Math.abs(Math.sin(state.zeit * 6)) : 1;
-      // Vom Bild nur so viel, wie Kreide übrig ist – das hintere Ende bleibt rund.
-      const lp = (l + 0.04) * m;
-      g.drawImage(b, 0, 0, Math.min(b.width, lp * 0.55), b.height, -0.03 * m, -b.height / 2, Math.min(b.width, lp * 0.55), b.height);
-      const rest = Math.min(b.width, lp * 0.45);
-      g.drawImage(b, b.width - rest, 0, rest, b.height, lp * 0.55 - 0.03 * m, -b.height / 2, rest, b.height);
-    } else {
-      // Leer: nur noch ein Umriss.
-      g.strokeStyle = KREIDE;
-      g.globalAlpha = 0.45;
-      g.lineWidth = Math.max(1, 0.025 * m);
-      g.setLineDash([0.06 * m, 0.06 * m]);
-      g.strokeRect(0, -d / 2, 0.5 * m, d);
-      g.setLineDash([]);
-    }
+    g.drawImage(b, -0.03 * m, -b.height / 2);
     g.restore();
   }
 
@@ -2570,8 +2952,8 @@
     zeichneHintergrund(camX);
     // Was die Kreide vor sich sieht: bis VOR vor ihr ist die Welt gezeichnet.
     const rand = camX + K.VOR;
+    zeichneNass(S, rand);
     zeichneFelsen(S, rand);
-    zeichneStummel(S, rand);
     linieMalen();
     if (S.auf && !S.aus && (state.phase === "spiel" || state.phase === "zuschauen")) wischen(ort.sx - 0.2, ort.rel);
     zeichneLinie();
@@ -2608,9 +2990,10 @@
           g.globalAlpha = 1;
         }
       }
-      zeichneStift(camX, stiftRel, unten, S.kreide);
+      zeichneStift(camX, stiftRel, unten);
     }
     zeichneTeile();
+    zeichneSchild(S);
     if (rahmen) g.restore();
     // Die Ablage vorne – wer hinunterfällt, verschwindet dahinter.
     const ab = ablageBild();
@@ -2713,7 +3096,6 @@
     state.luftSeit = -9;
     state.landung = -9;
     state.bogen = null;
-    state.stummelWeg = new Map();
     state.zeigeY = K.RAMPE_Y;
     state.gemalt = -1;
     state.neuling = !((Number(store.read()?.runs) || 0) >= 3);
@@ -2744,11 +3126,12 @@
   let promptEl = null;
   function promptSetzen() {
     if (!promptEl) return;
-    const text = !state.beruehrung
+    const nass = " Wo die Tafel nass ist, hält keine Kreide: mit Schwung hinüber.";
+    const text = (!state.beruehrung
       ? "Maustaste halten und bewegen: Die Kreide zeichnet auf dieser Höhe. Loslassen heisst springen. (Oder Leertaste und Pfeile.)"
       : view.hoch
         ? "Leg den Daumen unten auf die Linien: Er führt die Kreide hinauf und hinunter. Halten zeichnet, Loslassen heisst springen."
-        : "Halte den Finger links hinter dem Schlitten: Die Kreide zeichnet auf seiner Höhe. Loslassen heisst springen.";
+        : "Halte den Finger links hinter dem Schlitten: Die Kreide zeichnet auf seiner Höhe. Loslassen heisst springen.") + nass;
     if (promptEl.textContent !== text) promptEl.textContent = text;
     // Hochkant steht er in der Daumenleiste, gleich unter der Ablage – über
     // der Tafel verdeckte er den Schlitten auf der Startrampe.
@@ -2778,7 +3161,7 @@
     wand: "Gegen eine zu steile Linie geprallt",
     stehen: "Stehen geblieben und umgekippt",
     tiefe: "Aus der Tafel gefallen",
-    leer: "Die Kreide ist ausgegangen",
+    nass: "Nicht über die nasse Stelle gekommen",
     zeit: "",
   };
   function finish() {
@@ -2809,6 +3192,7 @@
         `${strecke} m gefahren`,
         `${luft} m in der Luft`,
         `${S.spruenge} ${S.spruenge === 1 ? "Sprung" : "Sprünge"}`,
+        S.nassGeschafft ? `${S.nassGeschafft} ${S.nassGeschafft === 1 ? "nasse Stelle" : "nasse Stellen"} überflogen` : "",
         `Spitze ${Math.round(S.spitze * 3.6)} km/h`,
       ].filter(Boolean).join(" · "),
       geist,
@@ -2830,10 +3214,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "chalkTrack", fassung: "k1", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "chalkTrack", fassung: "k2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "chalkTrack", host, art: "tempo", fassung: "k1", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "chalkTrack", host, art: "tempo", fassung: "k2", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();
@@ -2917,13 +3301,13 @@
     return Wt.ab.slice(0, n + 1).map((a) => [
       a.s, a.art, `${z(a.x0)}-${z(a.x1)}`, `p${z(a.p0)}`,
       a.felsen.map((f) => `${f.art === "unten" ? "Z" : "U"}${z(f.x0)}-${z(f.x1)}/${z(f.spitze)}`).join(","),
-      a.stummel.map((s) => `k${z(s.x)}/${z(s.y)}${s.luft ? "L" : ""}+${s.wert}`).join(","),
+      a.nass ? `N${z(a.nass.x0)}-${z(a.nass.x1)}` : "",
     ].filter((t) => t !== "").join(" ")).join("\n");
   }
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappKreidebahn = {
-    K, kern, state, view, takt, zeichnen, losGehts, kursText, pilot, relVon,
+    K, kern, state, view, takt, zeichnen, losGehts, kursText, pilot, relVon, schildText,
     // Wo ein Punkt der Tafel gerade im Bild steht (CSS-Pixel der Leinwand).
     bildVon: (x, rel) => ({ x: X(x) / view.dpr, y: Y(rel) / view.dpr }),
     // Wo eine Höhe der Kreide im Bild liegt (CSS-Pixel, von oben).
