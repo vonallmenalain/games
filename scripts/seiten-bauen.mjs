@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-11-2";
+export const FASSUNG = "2026-12-11-3";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -484,6 +484,12 @@ export const SPIELE = [
     titel: "Blitzfänger", buehne: { id: "bz-stage", klasse: "cm-stage bz-stage" },
     text: "Blitzfänger: Ein Tipp setzt den Blitzableiter, bevor es einschlägt – ein Bergdorf in der Gewitternacht. Der Leitblitz tastet sich in Stufen von der Wolke herab und verästelt sich; der hellste Ast schlägt ein. Wer früh setzt, holt mehr Punkte, wer danebenliegt, sieht ein Dach brennen. Später kommen Täuschäste, Wind, Doppelblitze und ein Wanderer mit Schirm.",
     baut: "das Bergdorf in der Gewitternacht mit Leitblitzen und Blitzableiter",
+  },
+  {
+    seite: "lawinenpieps", spiel: "avalancheBeacon", page: "lawinenpieps", js: "lawinenpieps.js",
+    titel: "Lawinenpieps", buehne: { id: "lp-stage", klasse: "cm-stage lp-stage" },
+    text: "Lawinenpieps: Das Suchgerät piepst schneller, je näher du kommst – ein Lawinenkegel im klaren Winterlicht. Der Pfeil führt im Bogen der Feldlinie hin, unter drei Metern zählt nur noch die kleinste Zahl: dort sondieren, treffen, graben. Jeder Verschüttete hat eine Überlebensuhr, und später liegen zwei oder drei im Kegel.",
+    baut: "den Lawinenkegel im Winterlicht mit Retter, Suchgerät, Sonde und Schaufel",
   },
 ];
 
