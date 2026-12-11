@@ -124,6 +124,7 @@ service cloud.firestore {
         "lightningRod",
         "avalancheBeacon",
         "dominoRun",
+        "summerSnowman",
       ];
     }
 
