@@ -5184,10 +5184,12 @@ in grüner Kreide, unten die hölzerne Ablage mit Kreidestücken und Schwamm.
 Ein Schlitten mit Fahrerin und Schal fährt auf der Linie, die du vor ihm
 zeichnest. Eine Regel: **Der Finger hält die Höhe der Kreide.** Die Kreide
 steht 4,5 m vor dem Schlitten (`D`) und rückt mit ihm vor; sie zeichnet auf
-der Höhe, auf der der Finger liegt – eins zu eins, wo auch immer er liegt:
-hochkant am besten links hinter dem Schlitten, quer irgendwo. Über der Tafel
-steht sie zuoberst. So verdeckt der Finger weder den Schlitten noch das, was
-kommt. **Halten zeichnet, Loslassen hebt die Kreide ab:** Dann entsteht keine
+der Höhe, auf der der Finger liegt – auf der Tafel eins zu eins, wo auch
+immer er liegt; über der Tafel steht sie zuoberst. Hochkant auf dem Handy
+liegt der Daumen besser in der **Daumenleiste** unter der Tafel (siehe
+unten): Dort zählt er gestreckt, feiner als auf der Tafel. So verdeckt der
+Finger weder den Schlitten noch das, was kommt. **Halten zeichnet,
+Loslassen hebt die Kreide ab:** Dann entsteht keine
 Linie, es kostet keine Kreide, und der Schlitten springt über die Lücke. Am
 Rechner zeigt die Maus die Höhe schon ohne Taste (die Kreide schwebt dort),
 gezeichnet wird mit gedrückter Taste; mit den Tasten zeichnet Leertaste oder
@@ -5209,12 +5211,36 @@ Dass es bergab geht, zeigen die Hügel: Sie steigen im Bild, je weiter er
 fährt (`HANG_BILD`); Berge (0,05) und Hügel (0,22) ziehen langsamer vorbei.
 Eine Kamera, die dem Schlitten auch senkrecht folgt, hätte den Finger zur
 Höhe auf einer wandernden Tafel gemacht – ruhig gehalten hiesse dann etwas
-anderes als ruhig gezeichnet. Quer steht die Kreide bei 60 % der Breite;
-hochkant weiter links (etwa 50 %, der Schlitten bei 20 %), denn 7 m vor der
-Kreide (`VOR`) muss man auf jedem Bildschirm sehen; mindestens 15 m sind im
-Bild (`SICHT_B`). Weiter rechts ist die Tafel noch leer: Felsen und Stummel
-erscheinen erst dort, mit etwas Kreidestaub an der Kante – auf jedem Gerät
-gleich früh.
+anderes als ruhig gezeichnet. Quer steht die Kreide bei 60 % der Breite,
+mindestens 15 m sind im Bild (`SICHT_B`); auf dem Handy quer, wo die Knöpfe
+oben über dem Bild liegen, sind Rand oben und Ablage knapper (`OBEN_KNAPP`,
+`UNTEN_KNAPP`), die Tafel wird so etwas grösser. 7 m vor der Kreide (`VOR`)
+muss man auf jedem Bildschirm sehen. Weiter rechts ist die Tafel noch leer:
+Felsen und Stummel erscheinen erst dort, mit etwas Kreidestaub an der
+Kante – auf jedem Gerät gleich früh.
+
+**Hochkant** trägt die Breite genau, was es braucht: hinter dem Schlitten ein
+Stück Linie (`HINTEN`, 1,4 m), den Abstand zur Kreide, vor ihr die Sicht und
+einen Hauch (`RECHTS_H`), zusammen 13,1 m – der Schlitten steht bei gut
+10 %, die Kreide bei 45 %. Die Tafel wird so gross, wie die Breite es
+zulässt (390 px breit: 29,8 px je Meter statt 26, der Schlitten 57 px lang),
+und steht oben, gleich unter den Knöpfen, mit knappem Rand. Darunter, unter
+der Ablage, liegt die **Daumenleiste**: eine zweite, dunklere Tafel mit
+Linien und Zahlen 1 bis 8 (passend zu Kerben am linken Rand der Tafel),
+hinten ein Dorf im Tal bei Nacht – Häuser mit Licht, eine Kirche, Rauch.
+Der Daumen fährt dort hinauf und hinunter, und die Höhe zählt gestreckt:
+höchstens 44 px je Meter Kreide (`DAUMEN_PX`), aber mindestens 1,25-mal so
+fein wie die Tafel (`DAUMEN_G`), oben und unten 18 px Anschlag
+(`DAUMEN_RAND`), unten über dem Rand des Geräts (`safe-area-inset-bottom`).
+Ein gelber Schieber an beiden Rändern zeigt, wo die Kreide steht; liegt der
+Daumen, umgibt ihn ein Kreis, und eine gepunktete Linie führt von ihm zur
+Kreide. Jede Berührung behält, wo sie anfing: In der Leiste begonnen zählt
+sie gestreckt, auch wenn der Daumen auf die Tafel hinaufrutscht; auf der
+Tafel begonnen eins zu eins. Wer zuschaut (oder der Pilot spielt), sieht
+einen blassen Daumen in der Leiste, der der Aufzeichnung folgt. Der Hinweis
+zu Beginn steht in der Leiste, nicht über dem Schlitten. Nur der Finger
+zählt je nach Format anders – Physik, Abstand, Sicht und Welt sind überall
+gleich, und aufgezeichnet wird die Höhe der Kreide, nicht die des Fingers.
 
 **Die Physik.** Auf der Linie gleitet er mit Schwerkraft (9,5), etwas
 Reibung (`MU`) und Fahrtwind (`ZUG`); ohne Linie fliegt er einen Bogen und
@@ -5273,10 +5299,11 @@ der Spielzeit (`uhr`): Gegner fahren als blasse Schlitten in ihrer Farbe mit,
 und ein angeschauter Lauf baut mit seiner Saat dieselbe Tafel und fährt mit
 genau denselben Höhen. Der eingebaute Pilot (`pilot`) spielt für die
 Vorführung und die Prüfung; springend rechnet er jeden Sprung erst durch.
-Das Bild ist vorgerendert (Tafel, Berge, Hügel, Felsen, Schlitten, Kreide)
-und wird 1:1 kopiert; die Linie wird Punkt für Punkt in Stücke von 6 m
-gemalt, mit Schein, Körnung und Staub, und wo die Kufen fahren, verwischt
-sie ein wenig. Elf Klänge, darunter ein neuer: das leise Kratzen der Kreide
+Das Bild ist vorgerendert (Tafel, Daumenleiste, Berge, Hügel, Felsen,
+Schlitten, Kreide) und wird 1:1 kopiert; die Linie wird Punkt für Punkt in
+Stücke von 6 m gemalt, mit Schein, Körnung und Staub, und wo die Kufen
+fahren, verwischt sie ein wenig. Auf kleinem Massstab wird sie nicht dünner
+als 3,6 px (`LINIE_PX`), die Felsen bekommen einen kräftigeren Rand. Elf Klänge, darunter ein neuer: das leise Kratzen der Kreide
 (`a-kreide`, gefiltertes Rauschen mit feinem Korn, heller mit dem Tempo),
 dazu Fahrtwind, ein Wusch beim Absprung, ein weiches Aufsetzen, eine Perle
 für den Stummel, Bröckeln am Fels, ein sanftes Ab, wenn die Kreide leer ist,
@@ -5289,8 +5316,13 @@ nicht, in den Zacken und unter dem Überhang zu hoch stürzt er, hoch abheben
 und ganz unten zeichnen ist zu hart gelandet; abgehoben kostet nichts, die
 Linie ihre Länge, ohne Kreide fällt er, und mit unendlich Kreide kommt der
 Pilot 1500 m weit; wer nichts tut, fällt; genaue Spieler kommen klar weiter
-als ungenaue; Maus, Finger und Tasten halten die Kreide, wo sie sollen; ein
-eigener Lauf wird hinterlegt und läuft angeschaut genau gleich.
+als ungenaue; Maus, Finger und Tasten halten die Kreide, wo sie sollen;
+hochkant (390×844, 360×780) nimmt das Spielband mindestens ein Drittel der
+Höhe ein, steht oben, der Schlitten ist mindestens 50 px lang, vor der
+Kreide sind 7 m zu sehen, und der Daumen in der Leiste führt die Kreide
+gestreckt (auf der Tafel eins zu eins), aufgezeichnet wie auf der Tafel;
+quer und am Rechner bleibt der Massstab; ein eigener Lauf wird hinterlegt
+und läuft angeschaut genau gleich.
 
 ### Die Klänge
 
