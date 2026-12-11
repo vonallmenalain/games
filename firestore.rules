@@ -122,6 +122,7 @@ service cloud.firestore {
         "chalkTrack",
         "fireworks",
         "lightningRod",
+        "avalancheBeacon",
       ];
     }
 

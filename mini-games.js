@@ -133,6 +133,7 @@
     { id: "chalkTrack", seite: "kreidebahn", page: "kreidebahn" },
     { id: "fireworks", seite: "feuerwerker", page: "feuerwerker" },
     { id: "lightningRod", seite: "blitzfaenger", page: "blitzfaenger" },
+    { id: "avalancheBeacon", seite: "lawinenpieps", page: "lawinenpieps" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -160,6 +161,7 @@
     liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30", snowBall: "2026-11-30",
     hedgeRun: "2026-12-10", flipperTower: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10", ropeBridge: "2026-12-10", clockRewind: "2026-12-10", thinIce: "2026-12-10", sheepDog: "2026-12-10", chalkTrack: "2026-12-10", fireworks: "2026-12-11",
     lightningRod: "2026-12-11",
+    avalancheBeacon: "2026-12-11",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -260,6 +262,8 @@
     fireworks: 1,
     // Blitzfänger: ein Tipp setzt den Blitzableiter, bevor der Leitblitz einschlägt – früh gesetzt zählt mehr; Täuschäste, Wind, Doppelblitze, Wanderer.
     lightningRod: 1,
+    // Lawinenpieps: das Suchgerät führt im Bogen der Feldlinie zum Verschütteten – unter 3 m die kleinste Zahl suchen, sondieren, graben, gegen die Überlebensuhr.
+    avalancheBeacon: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -435,6 +439,12 @@
     // Zuschauen aus der Saat Schritt für Schritt neu, jeder neue Ableiter an seinem Ort – blitzfaenger.js,
     // zuschauenTakt.
     lightningRod: { fassung: "b1" },
+    // Der Lawinenpieps: a und b, wo der Retter steht (2 cm; x quer zum Hang, y hangab), c 1 solange der
+    // Knopf gehalten wird (graben), 2 sobald die Uhr abgelaufen ist, und ab 4 wie oft der Knopf gedrückt
+    // wurde (mal 4, die letzten sechs Bits – so geht beim Ausdünnen einer langen Aufzeichnung kein Stich
+    // verloren). Gelesen wird jeden Schritt; Gerät, Sonde, Graben und Uhr rechnet der Kern beim Zuschauen
+    // aus der Saat neu – lawinenpieps.js, zuschauenTakt.
+    avalancheBeacon: { fassung: "l1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

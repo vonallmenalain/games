@@ -505,6 +505,17 @@
     "blitzfaenger.einschlag": { s: "einschlag" },
     "blitzfaenger.donner": { s: "donner" },
     "blitzfaenger.brand": { s: "kohle" },
+    "lawinenpieps.pieps": { s: "pieps" },
+    "lawinenpieps.wind": { s: "a-wind", schleife: true },
+    "lawinenpieps.schritt": { s: "knirschen" },
+    "lawinenpieps.sonde": { s: "sonde" },
+    "lawinenpieps.treffer": { s: "whomp-weich" },
+    "lawinenpieps.schaufel": { s: "schaufel" },
+    "lawinenpieps.fund": { s: "aufatmen" },
+    "lawinenpieps.handy": { s: "klack" },
+    "lawinenpieps.stoerung": { s: "a-kies", schleife: true },
+    "lawinenpieps.aus": { s: "ab-sanft" },
+    "lawinenpieps.lawine": { s: "boee" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -528,6 +539,7 @@
     liftBoy: "liftboy", bellTower: "glockenturm", pufferFish: "kugelfisch", snowBall: "schneeball",
     hedgeRun: "heckenlaeufer", flipperTower: "flipperturm", signalBox: "stellwerk", spinWorld: "drehwelt", ropeBridge: "haengebruecke", clockRewind: "zeitdreher", thinIce: "duenneseis", sheepDog: "huetehund", chalkTrack: "kreidebahn", fireworks: "feuerwerker",
     lightningRod: "blitzfaenger",
+    avalancheBeacon: "lawinenpieps",
   };
 
   // ---------------------------------------------------------------------------
@@ -928,6 +940,40 @@
       }
       ton(55, t, { f2: 38, gleit: 1.5, a: 0.1, h: 0.3, r: 1.4, laut: 0.25 });
     },
+    // Lawinenpieps: das Suchgerät – ein runder, kurzer Ton (weich angesetzt,
+    // damit er auch zehnmal je Sekunde nicht sticht), darunter leise die
+    // Oktave. hoehe (0.9 … 1.4) hebt ihn in der Nähe.
+    pieps: (t, o) => {
+      const h = Math.max(0.7, Math.min(1.6, Number(o?.hoehe) || 1));
+      ton(1480 * h, t, { a: 0.006, h: 0.03, r: 0.05, laut: 0.2 });
+      ton(740 * h, t, { typ: "triangle", a: 0.006, h: 0.025, r: 0.06, laut: 0.08 });
+    },
+    // Ein Schritt im Schnee: ein kurzes, körniges Knirschen. hoehe färbt es
+    // (auf dem harten Kegel dumpfer).
+    knirschen: (t, o) => {
+      const h = Math.max(0.6, Math.min(1.6, Number(o?.hoehe) || 1));
+      rausch(t, { dauer: 0.09, f: 1500 * h, f2: 900 * h, q: 0.8, a: 0.008, r: 0.06, laut: 0.3 });
+      for (let i = 0; i < 3; i += 1) rausch(t + 0.01 + Math.random() * 0.05, { dauer: 0.015, f: 2800 * h, q: 3, r: 0.012, laut: 0.1 });
+    },
+    // Die Sonde fährt in den Schnee: ein gedämpftes Zischen, das dunkler
+    // wird, vorn ein feines Klicken des Metalls.
+    sonde: (t) => {
+      ton(2600, t, { a: 0.002, r: 0.03, laut: 0.04 });
+      rausch(t, { dauer: 0.26, typ: "lowpass", f: 2600, f2: 600, q: 0.9, a: 0.02, r: 0.12, laut: 0.3 });
+    },
+    // Eine Schaufel Schnee: das Blatt sticht ein, dann fliegt der Schnee.
+    schaufel: (t) => {
+      ton(150, t, { f2: 90, gleit: 0.06, r: 0.07, laut: 0.18 });
+      rausch(t, { dauer: 0.06, typ: "lowpass", f: 1800, r: 0.04, laut: 0.25 });
+      rausch(t + 0.07, { dauer: 0.2, f: 1100, f2: 500, q: 0.7, a: 0.03, r: 0.12, laut: 0.18 });
+    },
+    // Er ist draussen: ein warmer, aufatmender Klang – ein weicher Dur-Akkord,
+    // der langsam einsetzt, und ein Hauch Luft. Keine Glocke.
+    aufatmen: (t) => {
+      [55, 59, 62, 67].forEach((n, i) => ton(note(n), t + i * 0.035, { typ: "triangle", a: 0.08, h: 0.15, r: 0.7, laut: 0.1 - i * 0.01, tief: 1800 }));
+      ton(note(43), t, { a: 0.1, h: 0.1, r: 0.6, laut: 0.12 });
+      rausch(t, { dauer: 0.5, f: 900, f2: 500, q: 0.6, a: 0.15, r: 0.3, laut: 0.06 });
+    },
   };
 
   // Korrektur in dB je Klang, gemessen: Einmal-Klänge auf -20 dB aktives RMS,
@@ -942,6 +988,7 @@
     glocke: 1.5, wuff: -2.0, tschutschu: -3.0,
     pauke: -3.4, abschuss: -4.0, knall: -4.6, widerhall: 3.0, knistern: 13.9, verpuffen: 2.9,
     "blitz-fang": -1.0, einschlag: -4.8, donner: -1.2,
+    pieps: -1.5, knirschen: 7.0, sonde: 5.0, schaufel: 8.5, aufatmen: 1.5,
   };
   const PEGEL_SCHLEIFE = {
     "a-eis": 0.5, "a-fahrtwind": -1.2, "a-grillen": 18.1, "a-herz": -7.1, "a-kessel": 5.7, "a-kies": 5.3,
