@@ -426,10 +426,11 @@
     bridgeBuilder: { fassung: "z1" },
     dartWheel: { fassung: "z1" },
     tileMemory: { fassung: "z1" },
-    // Fassung z2: Seit Dezember 2026 ein Strom ohne Teiche, und wer einen entwischen lässt, ist raus. Die
-    // Züge sind die Fänge – b die lückenlos gefangenen ab dem ersten, a die danach als Bits, c was + 4 × Fisch;
-    // die Fische schwimmen beim Zuschauen aus der Saat auf denselben Bahnen (fischteich.js, meldeZug).
-    fishPond: { fassung: "z2" },
+    // Fassung z3: Seit Dezember 2026 ein Strom, in dem zuerst geht, wer zuerst kam; Gefangene tauchen weg,
+    // und wer einen entwischen lässt, ist raus. Die Züge sind die Fänge – b die lückenlos gefangenen ab dem
+    // ersten, a die danach als Bits, c was (0 Fang, 1 weg, 2 Fisch b entwischt); die Fische schwimmen beim
+    // Zuschauen aus der Saat auf denselben Bahnen (fischteich.js, meldeZug).
+    fishPond: { fassung: "z3" },
     numberLine: { fassung: "z2" },
     eyeMeasure: { fassung: "z3" },
     boilerRoom: { fassung: "z1" },
