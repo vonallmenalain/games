@@ -312,7 +312,7 @@ const BOTS = {
     requestAnimationFrame(tick);
   },
   // Fängt, wer gerade im Teich ist – zuerst den, der als nächster geht –,
-  // und tippt nach raus Fängen einen zum zweiten Mal an.
+  // und hört nach raus Fängen auf: Der nächste entwischt.
   fishPond: ({ raus }) => {
     let getippt = 0;
     let warte = 0;
@@ -321,16 +321,10 @@ const BOTS = {
       const st = F.state;
       if (window.LernappLiveSpiel.istFertig() || st.phase === "over" || st.phase === "zuschauen") return;
       requestAnimationFrame(tick);
-      if (st.phase !== "play" || performance.now() < warte || performance.now() < st.sperreBis) return;
+      if (st.phase !== "play" || performance.now() < warte || getippt >= raus) return;
       warte = performance.now() + 120;
       const t = F.zeit();
-      const drin = st.fische.filter((f) => f.tIn + 0.2 <= t && t < f.tWeg - 0.1);
-      if (getippt >= raus) {
-        const schon = drin.find((f) => f.gefangen);
-        if (schon) schon.node.click();
-        return;
-      }
-      const frei = drin.filter((f) => !f.gefangen).sort((a, b) => a.tWeg - b.tWeg)[0];
+      const frei = st.fische.filter((f) => !f.gefangen && f.tIn + 0.2 <= t && t < f.tWeg - 0.1).sort((a, b) => a.tWeg - b.tWeg)[0];
       if (!frei) return;
       getippt += 1;
       frei.node.click();

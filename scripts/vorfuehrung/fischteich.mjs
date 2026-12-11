@@ -1,8 +1,8 @@
-// Fischteich: Der erste Tipp lässt die Fische schwimmen, dann kommen laufend
-// neue vom Rand. Gefangen wird Fisch um Fisch, jeder genau einmal und bevor
-// er geht – zuerst der, der als nächster abdreht. Mit dem Tempo eines
-// Menschen (gut zwei Tipps je Sekunde), getippt wird ins Wasser, wo der Fisch
-// gerade ist. Doppelt getippt wird nie.
+// Fischteich: Der erste Tipp lässt den ersten Fisch schwimmen, dann kommt
+// einer nach dem anderen vom Rand. Gefangen wird, wer zuerst kam – aber erst,
+// wenn vier im Teich sind oder der älteste schon abdreht: So sind im Bild
+// mehrere Fische, und einer taucht gerade weg. Getippt wird ins Wasser, wo
+// der Fisch gerade ist, mit dem Tempo eines Menschen.
 export default {
   bereit: () => Boolean(window.LernappFischteich?.state?.fische?.length),
   spiele: () => {
@@ -20,26 +20,27 @@ export default {
       if (st.phase !== "play" && st.phase !== "intro") return;
       if (jetzt < warte) return;
       const t = F.zeit();
-      // Wer schon ganz zu sehen ist und noch nicht gefangen – zuerst der,
-      // der als nächster den Rand erreicht.
-      const frei = st.fische
-        .filter((f) => !f.gefangen && f.px !== undefined && (f.tIn === 0 || t >= f.tIn + 0.3) && t < f.tWeg - 0.05)
+      const m = F.masse();
+      const drin = st.fische
+        .filter((f) => !f.gefangen && f.px !== undefined && t >= f.tVoll && t < f.tWeg - 0.05)
         .sort((a, b) => a.tWeg - b.tWeg);
-      if (!frei.length) return;
+      if (!drin.length || !m) return;
+      if (st.phase === "play" && drin.length < 4 && t < drin[0].tAb) return;
       const lage = teich.getBoundingClientRect();
-      tippe(lage.left + frei[0].px, lage.top + frei[0].py);
-      warte = jetzt + 380 + Math.random() * 140;
+      tippe(lage.left + drin[0].px, lage.top + drin[0].py);
+      warte = jetzt + 420 + Math.random() * 160;
     };
     requestAnimationFrame(tick);
   },
   vorlauf: 1200,
   dauer: 10000,
-  // Das Bild: nach gut acht Sekunden, sobald mindestens sieben Fische ganz im
-  // Teich sind. (Das Häkchen blitzt zu kurz, um auf ein Bild zu warten.)
-  bild: 8200,
+  // Das Bild: nach gut neun Sekunden, sobald drei Fische ganz im Teich sind
+  // und ein vierter gerade wegtaucht.
+  bild: 9200,
   bildWenn: () => {
     const F = window.LernappFischteich;
     const t = F.zeit();
-    return F.state.fische.filter((f) => t >= f.tVoll && t < f.tWeg).length >= 7;
+    return F.state.fische.filter((f) => !f.gefangen && t >= f.tVoll && t < f.tWeg).length >= 3
+      && Boolean(document.querySelector(".ft-fisch.is-gefangen"));
   },
 };

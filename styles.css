@@ -3349,8 +3349,8 @@ h2 {
 /* Ein Fisch: kein Kasten, kein Rand, nur die Figur. Platz, Blickrichtung und
    Neigung kommen aus dem Stil-Attribut, das fischteich.js jedes Bild neu
    setzt – deshalb hier keine Übergänge, die würden gegen die Bewegung
-   arbeiten. Getippt wird auf den Teich (fischteich.js, treffer): Der Kasten
-   um die Figur ragt bei vielen Fischen über den Nachbarn. */
+   arbeiten. Getippt wird auf den Teich (fischteich.js, waehleTreffer): Der
+   Kasten um die Figur ragt bei vielen Fischen über den Nachbarn. */
 .ft-fisch {
   position: absolute;
   top: 0;
@@ -3378,8 +3378,8 @@ h2 {
 .ft-fisch:disabled { cursor: default; opacity: 1; }
 
 /* Der Schwanz schlägt, jeder Fisch in seinem Takt (--ft-takt). Wer geht,
-   schlägt dreimal so schnell – das sieht man jedem gleich an, ob man ihn
-   schon hatte oder nicht. */
+   schlägt dreimal so schnell – zusammen mit dem Abdrehen zum Rand sieht man
+   gut eine Sekunde vorher, wer als Nächster geht. */
 .ft-schwanz {
   transform-box: view-box;
   transform-origin: 23px 32px;
@@ -3392,8 +3392,9 @@ h2 {
   to { transform: scaleY(0.82) skewY(9deg); }
 }
 
-/* Das Häkchen blitzt nur kurz auf – bliebe es stehen, müsste sich niemand
-   merken, wen er schon hatte. Es sitzt im Fisch und schwimmt mit. */
+/* Gefangen: Das Häkchen springt auf, und der Fisch taucht weg – kleiner und
+   durchsichtig, in TAUCH_MS (fischteich.js). Gespiegelt und geneigt wird die
+   Figur im transform; das Wegtauchen nimmt scale, das dazukommt. */
 .ft-haken {
   position: absolute;
   top: -6%;
@@ -3404,7 +3405,8 @@ h2 {
   pointer-events: none;
 }
 
-.ft-fisch.is-gefangen .ft-haken { animation: ft-haken 0.35s ease-out both; }
+.ft-fisch.is-gefangen .ft-haken { animation: ft-haken 0.32s ease-out both; }
+.ft-fisch.is-gefangen .ft-fisch-art { animation: ft-tauchen 0.32s ease-in both; }
 
 @keyframes ft-haken {
   0% { opacity: 0; transform: scale(0.5); }
@@ -3413,17 +3415,22 @@ h2 {
   100% { opacity: 0; transform: scale(1); }
 }
 
-/* Woran die Runde endete: der Fisch, den man schon hatte, oder der, der
-   entwischt ist – mit einem roten Ring. Wackeln darf er nicht: seine Lage
-   steht im selben transform, das hier überschrieben würde. */
-.ft-fisch.is-doppelt,
+@keyframes ft-tauchen {
+  0% { scale: 1; opacity: 1; }
+  30% { scale: 1.08; opacity: 1; }
+  100% { scale: 0.35; opacity: 0; }
+}
+
+/* Woran die Runde endete: der Fisch, der entwischt ist – mit einem roten
+   Ring. Wackeln darf er nicht: seine Lage steht im selben transform, das hier
+   überschrieben würde. */
 .ft-fisch.is-entwischt {
   border-radius: 50%;
   box-shadow: 0 0 0 4px #e2694f, 0 0 0 9px rgba(226, 105, 79, 0.3);
 }
 
-/* Ein Tipp ins Wasser: ein Ring, der aufgeht und verschwindet. Er kostet
-   nichts, aber stumm bleiben darf die App auch nicht. */
+/* Ein Ring im Wasser: wo der erste Tipp ins Wasser ging (er beginnt die
+   Runde) und, grösser, wo ein Fisch wegtaucht. */
 .ft-platsch {
   position: absolute;
   width: 12px;
@@ -3434,18 +3441,47 @@ h2 {
   pointer-events: none;
   animation: ft-platsch 0.45s ease-out both;
 }
+.ft-platsch.is-fang { border-color: rgba(255, 255, 255, 0.95); animation: ft-fang 0.4s ease-out both; }
 
 @keyframes ft-platsch {
   from { transform: scale(0.4); opacity: 0.9; }
   to { transform: scale(4.5); opacity: 0; }
 }
 
+@keyframes ft-fang {
+  from { transform: scale(1.5); opacity: 0.95; }
+  to { transform: scale(6); opacity: 0; }
+}
+
+/* Daneben: ein dunkler Ring, der sich zusammenzieht – so lange, wie danach
+   kein Tipp fängt (ZOEGERN_MS). Ein Tipp in dieser Zeit hinterlässt nur einen
+   kleinen Punkt: Er kam an, fängt aber nichts. */
+.ft-platsch.is-daneben {
+  border-color: rgba(9, 44, 70, 0.75);
+  animation: ft-daneben 0.5s ease-in both;
+}
+.ft-platsch.is-zoegern {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-width: 2px;
+  border-color: rgba(9, 44, 70, 0.6);
+  animation: ft-platsch 0.25s ease-out both;
+}
+
+@keyframes ft-daneben {
+  from { transform: scale(3.2); opacity: 0.95; }
+  to { transform: scale(0.5); opacity: 0.2; }
+}
+
 /* Ohne Bewegung schlägt kein Schwanz, und das Häkchen steht kurz, statt
-   aufzuspringen. Die Fische selbst schwimmen weiter – das ist das Spiel. */
+   aufzuspringen; der Fisch verschwindet, statt wegzutauchen. Die Fische selbst
+   schwimmen weiter – das ist das Spiel. */
 @media (prefers-reduced-motion: reduce) {
-  .ft-platsch { animation-duration: 0.2s; }
+  .ft-platsch, .ft-platsch.is-fang { animation-duration: 0.2s; }
   .ft-schwanz, .ft-fisch.is-weg .ft-schwanz { animation: none; }
-  .ft-fisch.is-gefangen .ft-haken { animation: ft-haken-still 0.35s step-end both; }
+  .ft-fisch.is-gefangen .ft-haken { animation: ft-haken-still 0.32s step-end both; }
+  .ft-fisch.is-gefangen .ft-fisch-art { animation: ft-haken-still 0.32s step-end both; }
 }
 
 @keyframes ft-haken-still {

@@ -1,38 +1,37 @@
 /*
- * fischteich.js – Fischteich: ein Strom von Fischen, jeder genau einmal.
+ * fischteich.js – Fischteich: Wer zuerst kam, geht zuerst.
  *
- * Fische schwimmen laufend vom Rand in den Teich, bleiben eine Weile und
- * schwimmen wieder hinaus. Jeden muss man genau einmal antippen, bevor er den
- * Teich verlässt: Entwischt einer, den man nicht hatte, ist die Runde vorbei –
- * und ebenso, wenn man einen zum zweiten Mal antippt. Gefangene Fische sehen
- * aus wie alle anderen und schwimmen weiter, bis ihre Zeit um ist; sie sind
- * die Falle. Was zählt, ist, wie viele Fische zusammenkommen: ein Punkt je
- * Fisch.
+ * Fische schwimmen einer nach dem anderen vom Rand in den Teich, bleiben eine
+ * Weile und schwimmen wieder hinaus – in derselben Reihenfolge, in der sie
+ * gekommen sind. Wer einen antippt, hat ihn: Er taucht weg. Entwischt einer,
+ * den man nicht hatte, ist die Runde vorbei. Ein Punkt je Fisch.
  *
- * Kein Schnitt zwischen Teichen: Der Strom wird fliessend dichter. Mit der
- * Zeit sind mehr Fische zugleich im Teich, sie bleiben kürzer, schwimmen
- * flinker, schlagen Haken und ziehen öfter kurz an, und sie kommen öfter im
- * Schwarm. Nach einer knappen halben Minute kommen Geschwister dazu – dieselbe
- * Farbe, ein anderes Muster –, ab einer knappen Minute Zwillinge, die sich gar
- * nicht mehr unterscheiden: Dann merkt man sich keine Farben mehr, man folgt
- * einem Fisch mit den Augen (KURVE).
+ * Der Anfang ist ruhig: Ein Fisch steht im Teich, bis zum ersten Tipp; der
+ * zweite und der dritte kommen je gut eine Sekunde später, und die ersten
+ * schwimmen langsam in sanften Bögen. Ab dem achten Fisch zieht es an,
+ * stetig und ohne Stufe (KURVE): Die Fische kommen dichter, bleiben kürzer,
+ * schwimmen schneller und unruhiger – Zickzack, Haken, Spurts.
  *
- * Ob ein Fisch gefangen ist, sieht man ihm nie an – das Häkchen blitzt nur
- * kurz auf. Dass er geht, sieht man jedem gleich an: Er dreht zum Rand,
- * schlägt schneller mit dem Schwanz und zieht an. Nach einem Fang zählt eine
- * Fünftelsekunde lang kein Tipp – genug gegen einen Doppeltipp aus Versehen,
- * zu kurz, um zu warten.
+ * Wer zuerst kam, geht zuerst, mindestens ABGANG_ABSTAND nach dem vor ihm:
+ * Der älteste, den man noch nicht hat, ist immer der dringendste. Dass einer
+ * geht, sieht man ihm gut eine Sekunde vorher an – er dreht zum Rand, schlägt
+ * schneller mit dem Schwanz und zieht an.
  *
- * Die Runde beginnt mit dem ersten Tipp in den Teich. Bis dahin stehen die
- * ersten sechs Fische still im Wasser – Zeit, sie anzuschauen.
+ * Ein Tipp ins leere Wasser kostet ein kurzes Zögern (ZOEGERN_MS): So lange
+ * fängt kein Tipp. Sonst wäre Trommeln mit zwei Fingern besser als Zielen.
+ *
+ * Getroffen ist ein Fisch grosszügig: in einer Ellipse um die Figur, gut ein
+ * Drittel grösser als sie und nie kleiner als ein Finger – und auch dort, wo
+ * er eben noch war (NACHLAUF). Ein Finger landet, wo man den Fisch gesehen
+ * hat, nicht wo er inzwischen ist.
  *
  * Der Strom kommt ganz aus der Saat (zufall.js, neuerStrom): wann welcher
  * Fisch kommt, wie er aussieht und seine ganze Bahn bis hinaus – als
  * Wegpunkte mit Zeiten, dazwischen ein weicher Bogen (Hermite). Wo ein Fisch
  * ist, folgt aus der Uhr der Runde, nicht aus dem Bild davor. Was der Spieler
- * tut, ändert am Strom nichts: Im Turnier schwimmt für alle derselbe Fisch
- * dieselbe Bahn, und wer zuschaut – im Multiplayer oder einen Lauf aus der
- * Hall of Fame –, sieht dieselbe Runde.
+ * tut, ändert am Strom nichts – er nimmt nur Fische heraus: Im Turnier
+ * schwimmt für alle derselbe Fisch dieselbe Bahn, und wer zuschaut – im
+ * Multiplayer oder einen Lauf aus der Hall of Fame –, sieht dieselbe Runde.
  *
  * Bühne, Knöpfe und Bestenliste kommen aus game-shell.js; hier steht nur die
  * Regel und das Schwimmen.
@@ -47,33 +46,23 @@
   // ---------------------------------------------------------------------------
   // Alles, was schwerer wird, als Stützpunkte über die Zeit der Runde (in
   // Sekunden, ab dem ersten Tipp); dazwischen linear, nach dem letzten bleibt
-  // der Wert. Stetig, ohne Stufen – und hier nachzuziehen, ohne die Logik
-  // anzufassen. Abgestimmt mit einem Spielermodell (Reaktions- und Zielzeit
-  // je Tipp, Verwechseln beim Kreuzen ähnlicher Fische): Schon die ersten
-  // Sekunden verlangen etwas, und wer gut ist, hält etwa eine Minute durch –
-  // nicht mehrere.
+  // der Wert. Bis zur achten Sekunde – den ersten sieben, acht Fischen –
+  // bleibt alles ruhig, danach steigt es stetig: kein Schritt, keine Stufe.
+  // Nach einer Minute ist es für jeden schwer, nach anderthalb kaum zu halten.
   const KURVE = {
-    // So viele Fische sind im Mittel zugleich im Teich.
-    fische: [[0, 6], [30, 7.2], [60, 8.8], [100, 10.5], [160, 13]],
-    // So lange bleibt ein Fisch im Mittel, vom Hereinschwimmen, bis er
-    // abdreht (Sekunden; jeder einzelne 0,8- bis 1,25-mal so lange).
-    bleiben: [[0, 6.2], [30, 5], [60, 4.2], [100, 3.6], [160, 3.2]],
+    // Wie lange es bis zum nächsten Fisch dauert (Sekunden; jeder einzelne
+    // 0,85- bis 1,15-mal so lange).
+    abstand: [[0, 1.2], [8, 1.2], [15, 1.1], [30, 0.94], [45, 0.81], [60, 0.71], [80, 0.61], [100, 0.54], [130, 0.47]],
+    // Wie lange einer bleibt, vom Hereinschwimmen, bis er abdreht (Sekunden).
+    bleiben: [[0, 5], [8, 5], [20, 4.5], [40, 3.8], [60, 3.3], [90, 2.9], [130, 2.6]],
+    // Vom Abdrehen, bis er mit der Mitte am Rand ist (Sekunden): So lange
+    // sieht man ihm an, dass er geht.
+    abgang: [[0, 1.25], [8, 1.25], [60, 1.1], [100, 1.0]],
     // Das Reisetempo in Teichbreiten je Sekunde.
-    tempo: [[0, 0.15], [30, 0.19], [60, 0.23], [100, 0.27], [160, 0.31]],
-    // Der Anteil der Strecken, auf denen ein Fisch kurz anzieht.
-    spurt: [[0, 0.12], [60, 0.28], [120, 0.38]],
-    // Wie scharf ein Fisch an einem Wegpunkt höchstens abbiegt (Grad).
-    haken: [[0, 65], [60, 115], [120, 145]],
-    // Vom Abdrehen, bis er am Rand ist (Sekunden): So lange bleibt, um einen
-    // zu erwischen, der gerade geht.
-    abgang: [[0, 1.5], [60, 1.3], [120, 1.15]],
-    // Wie viele im Mittel zusammen hereinkommen.
-    schwarm: [[0, 1.2], [40, 1.6], [90, 2.2], [150, 2.6]],
-    // Der Anteil der Geschwister: dieselbe Farbe wie einer im Teich, ein
-    // anderes Muster.
-    geschwister: [[0, 0], [25, 0], [55, 0.3], [120, 0.4]],
-    // Der Anteil der Zwillinge: genau wie einer im Teich.
-    zwilling: [[0, 0], [55, 0], [90, 0.25], [160, 0.4]],
+    tempo: [[0, 0.075], [8, 0.075], [15, 0.095], [30, 0.14], [45, 0.18], [60, 0.22], [80, 0.26], [100, 0.29], [130, 0.32]],
+    // Wie unruhig: 0 sanfte Bögen, 1 Zickzack, scharfe Haken und oft ein
+    // Spurt (wandern).
+    unruhe: [[0, 0], [8, 0], [15, 0.12], [30, 0.36], [45, 0.56], [60, 0.72], [80, 0.86], [100, 0.94], [130, 1]],
   };
 
   function kurve(name, t) {
@@ -89,33 +78,29 @@
     return punkte[punkte.length - 1][1];
   }
 
-  // Die ersten sechs stehen schon im Teich. Der erste dreht nach gut fünf
-  // Sekunden ab, die anderen je eine Sekunde später – bis dahin will der
-  // ganze erste Schwarm gefangen sein, während schon die nächsten kommen.
-  const START_FISCHE = 6;
-  const START_AB = 5.5;
-  const START_ABSTAND = 1.0;
-  const ERSTE_ANKUNFT = 2;
+  // Der erste steht schon im Teich; der zweite und der dritte kommen je so
+  // viel später (Sekunden). Danach gilt KURVE.abstand.
+  const ERSTE_ABSTAENDE = [1.2, 1.2];
+  // So weit gehen zwei Fische mindestens auseinander (Sekunden) – auch wenn
+  // sie dicht nacheinander kamen und die Fische später kürzer bleiben.
+  const ABGANG_ABSTAND = 0.45;
   // So weit hinter dem Rand beginnt und endet eine Bahn (in Teichbreiten):
   // weit genug, dass dort nichts mehr vom Fisch zu sehen ist.
   const AUSSEN = 0.13;
   // Innerhalb dieses Rands bleiben die Wegpunkte – der Fisch soll ganz zu
   // sehen sein, solange er nicht kommt oder geht.
-  const RAND_X = 0.1;
+  const RAND_X = 0.12;
   const RAND_Y = 0.13;
   // Senkrecht etwas kürzere Strecken: Die meisten Teiche stehen hochkant,
   // und dort wäre dieselbe Strecke in Teichhöhen ein weiter Weg.
   const KY = 0.8;
   // Eine Farbe kommt erst wieder, wenn ihr letzter Fisch so lange weg ist.
-  const FARB_PAUSE = 1.5;
-  // Geschwister und Zwillinge nur von einem, der noch eine Weile bleibt – nie
-  // einer, der kommt, während sein Ebenbild am Rand verschwindet.
-  const BLEIBT_NOCH = 2;
+  const FARB_PAUSE = 0.8;
   // Wie weit im Voraus der Strom gebaut wird (Sekunden).
   const VORLAUF = 2.5;
 
-  // Jede Farbe hat ihr Muster. Bis die Geschwister kommen, ist jeder Fisch im
-  // Teich eine andere Farbe – das ist der Haken, an dem das Merken hängt.
+  // Zwölf Farben, jede mit ihrem Muster. Im Teich ist jede Farbe nur einmal,
+  // solange es geht – so lässt sich einer mit den Augen verfolgen.
   const FISCHE = [
     { id: "rot", farbe: "rote", body: "#e2694f", fin: "#b9452c", muster: "streifen" },
     { id: "gelb", farbe: "gelbe", body: "#f0b429", fin: "#c08710", muster: "punkte" },
@@ -130,21 +115,10 @@
     { id: "hellgruen", farbe: "hellgrüne", body: "#a8cf5c", fin: "#7ea431", muster: "punkte" },
     { id: "dunkelblau", farbe: "dunkelblaue", body: "#3a5f9e", fin: "#233f73", muster: "keins" },
   ];
-  const MUSTER = ["streifen", "punkte", "keins"];
-  const MUSTER_NAME = { streifen: "mit Streifen", punkte: "mit Punkten", keins: "ohne Muster" };
 
-  // Wie ein Fisch aussieht: eine Farbe und ein Muster. Ein Name für die Tafel
-  // – mit dem Muster nur, wo es nicht das gewohnte ist.
-  function aussehen(farbIndex, muster) {
+  function aussehen(farbIndex) {
     const f = FISCHE[farbIndex];
-    return {
-      id: `${f.id}-${muster}`,
-      farbIndex,
-      muster,
-      body: f.body,
-      fin: f.fin,
-      name: muster === f.muster ? `der ${f.farbe} Fisch` : `der ${f.farbe} Fisch ${MUSTER_NAME[muster]}`,
-    };
+    return { id: f.id, farbIndex, muster: f.muster, body: f.body, fin: f.fin, name: `der ${f.farbe} Fisch` };
   }
 
   // mulberry32, wie in zufall.js – als eigene Kopie, damit der Strom eine
@@ -161,6 +135,8 @@
   }
 
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+  // Ein Winkel auf -π … π.
+  const winkel = (w) => Math.atan2(Math.sin(w), Math.cos(w));
 
   // ---------------------------------------------------------------------------
   // Der Strom
@@ -179,96 +155,116 @@
    *
    * Gebaut wird der Strom Fisch für Fisch in der Reihenfolge, in der sie
    * kommen, immer ein Stück voraus (bis). Was er dafür würfelt, kommt aus der
-   * eigenen Saat – in derselben Reihenfolge auf jedem Gerät.
+   * eigenen Saat – in derselben Reihenfolge auf jedem Gerät. tWeg steigt mit
+   * der Nummer, jedes um mindestens ABGANG_ABSTAND: Wer zuerst kam, geht
+   * zuerst.
    */
   function neuerStrom(saat) {
     const rnd = mulberry32(saat >>> 0);
     const von = (a, b) => a + rnd() * (b - a);
     const ganz = (n) => Math.floor(rnd() * n);
     const fische = [];
-    let naechste = ERSTE_ANKUNFT;
+    let naechste = 0;
+    let kante = ganz(4);
 
     const imTeich = (t) => fische.filter((f) => f.tIn <= t && t < f.tWeg);
 
-    // Wie er aussieht. Erst jede Farbe nur einmal im Teich; später auch
-    // Geschwister und Zwillinge von einem, der noch eine Weile bleibt.
+    // Eine Farbe, die gerade keiner im Teich hat. Sind alle zwölf da (erst
+    // sehr spät, und nur, wenn keiner gefangen würde): die, deren letzter
+    // Fisch als erster geht.
     function waehleAussehen(t) {
-      const da = fische.filter((f) => f.tIn <= t + 1 && t < f.tWeg + FARB_PAUSE);
-      const bleibend = fische.filter((f) => f.tIn <= t && f.tAb > t + BLEIBT_NOCH);
-      const wurf = rnd();
-      const qZwilling = kurve("zwilling", t);
-      const qGeschwister = kurve("geschwister", t);
-      if (wurf < qZwilling && bleibend.length) {
-        const vorbild = bleibend[ganz(bleibend.length)].look;
-        return aussehen(vorbild.farbIndex, vorbild.muster);
-      }
-      if (wurf < qZwilling + qGeschwister && bleibend.length) {
-        const vorbild = bleibend[ganz(bleibend.length)].look;
-        const belegt = new Set(da.filter((f) => f.look.farbIndex === vorbild.farbIndex).map((f) => f.look.muster));
-        const frei = MUSTER.filter((m) => !belegt.has(m));
-        if (frei.length) return aussehen(vorbild.farbIndex, frei[ganz(frei.length)]);
-      }
-      const farbenDa = new Set(da.map((f) => f.look.farbIndex));
-      const freieFarben = FISCHE.map((_, i) => i).filter((i) => !farbenDa.has(i));
-      if (freieFarben.length) {
-        const i = freieFarben[ganz(freieFarben.length)];
-        return aussehen(i, FISCHE[i].muster);
-      }
-      // Alle zwölf Farben im Teich (erst sehr spät): irgendein Aussehen.
-      return aussehen(ganz(FISCHE.length), MUSTER[ganz(MUSTER.length)]);
+      const belegt = new Map();
+      fische.forEach((f) => {
+        if (f.tWeg + FARB_PAUSE > t) belegt.set(f.look.farbIndex, Math.max(belegt.get(f.look.farbIndex) ?? -Infinity, f.tWeg));
+      });
+      const frei = FISCHE.map((_, i) => i).filter((i) => !belegt.has(i));
+      if (frei.length) return aussehen(frei[ganz(frei.length)]);
+      let beste = -1;
+      belegt.forEach((tWeg, i) => { if (beste < 0 || tWeg < belegt.get(beste)) beste = i; });
+      return aussehen(beste);
     }
 
     // Von einem Punkt aus weiter durch den Teich, bis die Zeit um ist: Strecke
-    // um Strecke, mit Haken und ab und zu einem Spurt.
+    // um Strecke. Ruhig (unruhe 0) lange Strecken, die höchstens 30° abbiegen
+    // – sanfte Bögen; am Rand dreht er so wenig wie möglich. Unruhig kürzere
+    // Strecken, Haken bis 150°, oft im Zickzack (abwechselnd links und rechts)
+    // und ab und zu ein Spurt. Ein scharfer Haken ist ein Wegpunkt, an dem der
+    // Fisch kurz abbremst und in die neue Richtung schiesst (haken).
     function wandern(weg, richtung, bis) {
       let h = richtung;
       let p = weg[weg.length - 1];
+      let dreh = rnd() < 0.5 ? 1 : -1;
       for (let n = 0; n < 400 && p.t < bis; n += 1) {
-        const spurt = rnd() < kurve("spurt", p.t);
-        const haken = (kurve("haken", p.t) * Math.PI) / 180;
-        const laenge = spurt ? von(0.14, 0.26) : von(0.09, 0.22);
-        const tempo = kurve("tempo", p.t) * von(0.8, 1.2) * (spurt ? 2.4 : 1);
+        const u = kurve("unruhe", p.t);
+        const spurt = rnd() < 0.35 * u;
+        const zick = !spurt && rnd() < 0.5 * u;
+        const bogen = ((30 + 120 * u) * Math.PI) / 180;
+        const laenge = spurt ? von(0.16, 0.26) : von(0.13, 0.24) * (1 - 0.45 * u);
+        const tempo = kurve("tempo", p.t) * von(0.85, 1.15) * (spurt ? 2.2 : 1);
         let ziel = null;
-        for (let versuch = 0; versuch < 8 && !ziel; versuch += 1) {
-          const r = versuch < 4
-            ? h + (rnd() * 2 - 1) * haken
-            : Math.atan2(0.5 - p.y, 0.5 - p.x) + (rnd() * 2 - 1) * 0.9;
+        let r = h;
+        for (let versuch = 0; versuch < 12 && !ziel; versuch += 1) {
+          // Erst im eigenen Bogen; geht es dort nicht weiter (der Rand), alle
+          // drei Versuche 30° weiter.
+          const weite = Math.min(Math.PI, bogen + Math.floor(versuch / 3) * (Math.PI / 6));
+          r = zick && versuch < 3 ? h - dreh * bogen * von(0.6, 1) : h + (rnd() * 2 - 1) * weite;
           const x = p.x + Math.cos(r) * laenge;
           const y = p.y + Math.sin(r) * laenge * KY;
-          if (x >= RAND_X && x <= 1 - RAND_X && y >= RAND_Y && y <= 1 - RAND_Y) {
-            ziel = { x, y };
-            h = r;
-          }
+          if (x >= RAND_X && x <= 1 - RAND_X && y >= RAND_Y && y <= 1 - RAND_Y) ziel = { x, y };
         }
         if (!ziel) {
           // Eingeklemmt in einer Ecke: ein Stück zur Mitte.
           ziel = { x: p.x + (0.5 - p.x) * 0.4, y: p.y + (0.5 - p.y) * 0.4 };
-          h = Math.atan2(0.5 - p.y, 0.5 - p.x);
+          r = Math.atan2(0.5 - p.y, 0.5 - p.x);
         }
+        // Ein Haken nur bei einem, der schon unruhig ist – ein ruhiger biegt
+        // auch am Rand im Bogen ab.
+        const knick = winkel(r - h);
+        if (n > 0 && u >= 0.25 && Math.abs(knick) > (75 * Math.PI) / 180) p.haken = true;
+        if (knick) dreh = Math.sign(knick);
+        h = r;
         const strecke = Math.hypot(ziel.x - p.x, ziel.y - p.y);
         p = { t: p.t + Math.max(0.12, strecke / tempo), x: ziel.x, y: ziel.y };
         weg.push(p);
       }
     }
 
-    // Abdrehen zum nächsten Rand und hinaus – jeder Fisch gleich: in
-    // abgang Sekunden an den Rand, schneller werdend, dann ganz hinaus.
-    function hinaus(weg) {
+    // Die Geschwindigkeit an jedem Wegpunkt: aus den Nachbarn (Catmull-Rom
+    // über die Zeit), wo nicht schon eine steht. An einem Haken fast still –
+    // dort bremst er und schiesst in die neue Richtung.
+    function geschwindigkeiten(weg) {
+      weg.forEach((p, k) => {
+        if (p.vx !== undefined) return;
+        const vor = weg[Math.max(0, k - 1)];
+        const nach = weg[Math.min(weg.length - 1, k + 1)];
+        if (p.haken && nach !== p) {
+          const dt = Math.max(0.05, nach.t - p.t);
+          p.vx = ((nach.x - p.x) / dt) * 0.3;
+          p.vy = ((nach.y - p.y) / dt) * 0.3;
+          return;
+        }
+        const dt = Math.max(0.05, nach.t - vor.t);
+        p.vx = (nach.x - vor.x) / dt;
+        p.vy = (nach.y - vor.y) / dt;
+      });
+    }
+
+    // Abdrehen zum nächsten Rand und hinaus: von tAb (dem letzten Wegpunkt)
+    // bis tWeg an den Rand, schneller werdend, dann ganz hinaus.
+    function hinaus(weg, tWeg) {
       const letzter = weg[weg.length - 1];
-      const tAb = letzter.t;
-      const dauer = kurve("abgang", tAb);
+      const dauer = tWeg - letzter.t;
       const abstand = [letzter.x, 1 - letzter.x, letzter.y, 1 - letzter.y];
-      const kante = abstand.indexOf(Math.min(...abstand));
+      const rand = abstand.indexOf(Math.min(...abstand));
       const quer = von(-0.1, 0.1);
       const randPunkt = [
         { x: 0, y: clamp(letzter.y + quer, RAND_Y, 1 - RAND_Y) },
         { x: 1, y: clamp(letzter.y + quer, RAND_Y, 1 - RAND_Y) },
         { x: clamp(letzter.x + quer, RAND_X, 1 - RAND_X), y: 0 },
         { x: clamp(letzter.x + quer, RAND_X, 1 - RAND_X), y: 1 },
-      ][kante];
-      const aus = [[-1, 0], [1, 0], [0, -1], [0, 1]][kante];
+      ][rand];
+      const aus = [[-1, 0], [1, 0], [0, -1], [0, 1]][rand];
       const tempo = (Math.hypot(randPunkt.x - letzter.x, randPunkt.y - letzter.y) / dauer) * 1.8 + 0.05;
-      const tWeg = tAb + dauer;
       weg.push({ t: tWeg, x: randPunkt.x, y: randPunkt.y, vx: aus[0] * tempo, vy: aus[1] * tempo });
       weg.push({
         t: tWeg + AUSSEN / tempo,
@@ -277,107 +273,82 @@
         vx: aus[0] * tempo,
         vy: aus[1] * tempo,
       });
-      return { tAb, tWeg, tAus: tWeg + AUSSEN / tempo };
+      return tWeg + AUSSEN / tempo;
     }
 
-    // Die Geschwindigkeit an jedem Wegpunkt: aus den Nachbarn (Catmull-Rom
-    // über die Zeit), wo nicht schon eine steht.
-    function geschwindigkeiten(weg) {
-      weg.forEach((p, k) => {
-        if (p.vx !== undefined) return;
-        const vor = weg[Math.max(0, k - 1)];
-        const nach = weg[Math.min(weg.length - 1, k + 1)];
-        const dt = Math.max(0.05, nach.t - vor.t);
-        p.vx = (nach.x - vor.x) / dt;
-        p.vy = (nach.y - vor.y) / dt;
-      });
-    }
-
-    function fischAus(weg, look, tIn, tVoll, richtung, bleiben) {
-      wandern(weg, richtung, tVoll + bleiben);
-      const zeiten = hinaus(weg);
-      geschwindigkeiten(weg);
-      const fisch = { nr: fische.length, look, weg, k: 0, tIn, tVoll, ...zeiten };
-      fische.push(fisch);
-      return fisch;
-    }
-
-    // Die ersten sechs: schon im Teich, auf einem gemischten Raster (zwei, die
-    // zu Beginn übereinander liegen, wären nicht auseinanderzuhalten). Sie
-    // gehen einer nach dem anderen, der erste nach START_AB Sekunden.
-    function startSchwarm() {
-      const spalten = 3;
-      const reihen = 2;
-      const zellen = [...Array(spalten * reihen).keys()];
-      for (let i = zellen.length - 1; i > 0; i -= 1) {
-        const j = ganz(i + 1);
-        [zellen[i], zellen[j]] = [zellen[j], zellen[i]];
-      }
-      const breit = 1 - 2 * RAND_X - 0.06;
-      const hoch = 1 - 2 * RAND_Y - 0.06;
-      zellen.slice(0, START_FISCHE).forEach((zelle, k) => {
-        const x = RAND_X + 0.03 + breit * (((zelle % spalten) + 0.5 + von(-0.25, 0.25)) / spalten);
-        const y = RAND_Y + 0.03 + hoch * ((Math.floor(zelle / spalten) + 0.5 + von(-0.25, 0.25)) / reihen);
-        const richtung = von(0, Math.PI * 2);
-        const look = waehleAussehen(0);
-        const tempo = kurve("tempo", 0);
-        const weg = [{ t: 0, x, y, vx: Math.cos(richtung) * tempo, vy: Math.sin(richtung) * tempo * KY }];
-        fischAus(weg, look, 0, 0, richtung, START_AB + k * START_ABSTAND + von(0, 0.4));
-      });
-    }
-
-    // Ein Schwarm kommt herein: alle vom selben Rand, kurz nacheinander, und
-    // jeder flitzt an seinen eigenen Platz.
-    function schwarm() {
-      const t = naechste;
-      const mittel = kurve("schwarm", t);
-      let groesse = Math.floor(mittel) + (rnd() < mittel - Math.floor(mittel) ? 1 : 0);
-      if (rnd() < 0.2) groesse += rnd() < 0.5 ? -1 : 1;
-      groesse = clamp(groesse, 1, 4);
-      const kante = ganz(4);
-      const mitte = von(0.25, 0.75);
-      for (let k = 0; k < groesse; k += 1) {
-        const tIn = t + k * 0.14;
-        const u = clamp(mitte + (k - (groesse - 1) / 2) * 0.08, 0.15, 0.85);
-        const look = waehleAussehen(tIn);
-        const tiefe = von(0.2, 0.42);
-        const querX = clamp(u + von(-0.2, 0.2), RAND_X, 1 - RAND_X);
-        const querY = clamp(u + von(-0.2, 0.2), RAND_Y, 1 - RAND_Y);
+    // Der nächste Fisch: Er kommt (der erste steht schon im Teich, die
+    // anderen schwimmen vom Rand herein, nie vom selben wie der vor ihnen),
+    // schwimmt herum und geht – nicht vor dem, der vor ihm kam.
+    function neuerFisch() {
+      const nr = fische.length;
+      const tIn = naechste;
+      const look = waehleAussehen(tIn);
+      let weg;
+      let tVoll;
+      let richtung;
+      if (nr === 0) {
+        const x = von(0.35, 0.65);
+        const y = von(0.35, 0.6);
+        richtung = von(0, Math.PI * 2);
+        const v = kurve("tempo", 0);
+        weg = [{ t: 0, x, y, vx: Math.cos(richtung) * v, vy: Math.sin(richtung) * v * KY }];
+        tVoll = 0;
+      } else {
+        kante = (kante + 1 + ganz(3)) % 4;
+        const u = von(0.2, 0.8);
+        const tiefe = von(0.24, 0.36);
+        const querX = clamp(u + von(-0.15, 0.15), RAND_X + 0.05, 1 - RAND_X - 0.05);
+        const querY = clamp(u + von(-0.15, 0.15), RAND_Y + 0.05, 1 - RAND_Y - 0.05);
         const [p0, p1] = [
           [{ x: -AUSSEN, y: u }, { x: tiefe, y: querY }],
           [{ x: 1 + AUSSEN, y: u }, { x: 1 - tiefe, y: querY }],
           [{ x: u, y: -AUSSEN }, { x: querX, y: tiefe }],
           [{ x: u, y: 1 + AUSSEN }, { x: querX, y: 1 - tiefe }],
         ][kante];
-        const sprint = kurve("tempo", tIn) * 2.4;
-        const dauer = Math.max(0.35, Math.hypot(p1.x - p0.x, p1.y - p0.y) / sprint);
-        const tVoll = tIn + dauer;
+        // Herein etwas flotter als er dann schwimmt – aber nie ein Strich.
+        const tempo = 0.22 + 1.2 * kurve("tempo", tIn);
+        const dauer = Math.max(0.5, Math.hypot(p1.x - p0.x, p1.y - p0.y) / tempo);
+        tVoll = tIn + dauer;
         const vx = (p1.x - p0.x) / dauer;
         const vy = (p1.y - p0.y) / dauer;
-        const weg = [{ t: tIn, x: p0.x, y: p0.y, vx, vy }, { t: tVoll, x: p1.x, y: p1.y }];
-        fischAus(weg, look, tIn, tVoll, Math.atan2(vy, vx), kurve("bleiben", tIn) * von(0.8, 1.25));
+        weg = [{ t: tIn, x: p0.x, y: p0.y, vx, vy }, { t: tVoll, x: p1.x, y: p1.y }];
+        richtung = Math.atan2(vy, vx);
       }
-      // Der nächste: im Mittel so oft, dass etwa kurve("fische") im Teich
-      // sind – etwas früher, wenn gerade wenige da sind, später bei vielen.
-      const soll = kurve("fische", t);
-      const proSekunde = soll / (kurve("bleiben", t) + 0.6 + kurve("abgang", t));
-      const druck = clamp(1 + 0.3 * (soll - imTeich(t + 0.5).length), 0.35, 1.8);
-      naechste = t + (groesse / (proSekunde * druck)) * von(0.75, 1.25);
+      // Wann er geht: nach seiner Zeit im Teich – aber nie vor dem, der vor
+      // ihm kam, und mindestens ABGANG_ABSTAND nach ihm.
+      const abgang = kurve("abgang", tIn);
+      const vor = fische[nr - 1];
+      const tWeg = Math.max(tVoll + kurve("bleiben", tIn) + abgang, vor ? vor.tWeg + ABGANG_ABSTAND : 0);
+      const tAb = tWeg - abgang;
+      wandern(weg, richtung, tAb);
+      geschwindigkeiten(weg);
+      // Die Bahn bis tAb, dort abgeschnitten: Wo er dann ist und wie er
+      // schwimmt, ist der Anfang des Abgangs.
+      const dort = ort({ weg, k: 0 }, tAb);
+      const bahn = weg.filter((p) => p.t < tAb - 0.08);
+      bahn.push({ t: tAb, x: dort.x, y: dort.y, vx: dort.vx, vy: dort.vy });
+      const tAus = hinaus(bahn, tWeg);
+      const fisch = { nr, look, weg: bahn, k: 0, tIn, tVoll, tAb, tWeg, tAus };
+      fische.push(fisch);
+      naechste = nr < ERSTE_ABSTAENDE.length
+        ? tIn + ERSTE_ABSTAENDE[nr] * von(0.95, 1.1)
+        : tIn + kurve("abstand", tIn) * von(0.85, 1.15);
+      return fisch;
     }
 
-    startSchwarm();
+    neuerFisch();
 
     return {
       saat: saat >>> 0,
       fische,
       // Gebaut bis kurz nach t.
       bis(t) {
-        for (let n = 0; n < 200 && naechste <= t + VORLAUF; n += 1) schwarm();
+        for (let n = 0; n < 200 && naechste <= t + VORLAUF; n += 1) neuerFisch();
         return fische;
       },
       // Gebaut, bis es den Fisch nr gibt.
       bisNr(nr) {
-        for (let n = 0; n < 400 && fische.length <= nr; n += 1) schwarm();
+        for (let n = 0; n < 2000 && fische.length <= nr; n += 1) neuerFisch();
         return fische[nr] || null;
       },
       imTeich,
@@ -422,9 +393,87 @@
     };
   }
 
+  // ---------------------------------------------------------------------------
+  // Getroffen?
+  // ---------------------------------------------------------------------------
+  // Ein Finger landet, wo man den Fisch eben gesehen hat: Zwischen Sehen und
+  // Aufsetzen vergehen gut 100 ms, und ein flinker Fisch ist dann eine halbe
+  // Länge weiter. Deshalb zählt auch, wo er so lange vorher war (Sekunden).
+  const NACHLAUF = [0, 0.04, 0.08, 0.12];
+
+  // Wie die Figur liegt (zeige): Blickrichtung und Neigung aus dem Tempo in
+  // Pixeln. Gespiegelt wird erst, wenn er wirklich zur anderen Seite
+  // schwimmt – nicht bei jedem Zucken, wenn er gerade senkrecht zieht.
+  function lageDerFigur(vx, vy, blick) {
+    const v = Math.hypot(vx, vy);
+    const b = v > 1 && Math.abs(vx) > v * 0.25 ? (vx < 0 ? -1 : 1) : blick;
+    const neigung = v > 1 ? clamp((Math.atan2(vy, Math.abs(vx)) * 180) / Math.PI, -32, 32) : 0;
+    return { blick: b, neigung };
+  }
+
+  /*
+   * Wie gut ein Tipp bei (px, py) – in Pixeln im Teich – den Fisch zur Zeit t
+   * trifft: 0 mitten drauf, unter 1 getroffen. Die Fläche ist eine Ellipse
+   * längs der Figur: das 1,3-fache von Länge und Höhe, aber mindestens
+   * MIN_TREFFER Pixel in jede Richtung – ein Finger ist breit. Gerechnet für
+   * jeden Augenblick im NACHLAUF; zurück kommen der beste Wert (getroffen?)
+   * und, zum Vergleichen mit Nachbarn, einer, der frühere Augenblicke etwas
+   * schlechter stellt (wer jetzt unter dem Finger ist, geht vor).
+   */
+  const MIN_TREFFER = 26;
+
+  function trefferWert(fisch, px, py, t, m) {
+    const rx = Math.max(MIN_TREFFER, m.size * 0.54);
+    const ry = Math.max(MIN_TREFFER, m.size * 0.27);
+    let wert = Infinity;
+    let rang = Infinity;
+    NACHLAUF.forEach((dt) => {
+      const tt = Math.max(fisch.tIn, t - dt);
+      if (dt > 0 && tt === fisch.tIn && t - dt < fisch.tIn) return;
+      const o = ort(fisch, tt);
+      const lage = lageDerFigur(o.vx * m.width, o.vy * m.height, fisch.blick || 1);
+      const dx = px - o.x * m.width;
+      const dy = py - o.y * m.height;
+      const w = (-lage.blick * lage.neigung * Math.PI) / 180;
+      const lx = dx * Math.cos(w) - dy * Math.sin(w);
+      const ly = dx * Math.sin(w) + dy * Math.cos(w);
+      const roh = (lx / rx) ** 2 + (ly / ry) ** 2;
+      wert = Math.min(wert, roh);
+      rang = Math.min(rang, roh + 0.25 * (dt / NACHLAUF[NACHLAUF.length - 1]));
+    });
+    return { wert, rang };
+  }
+
+  /*
+   * Welchen Fisch ein Tipp meint. Getroffen sind alle, deren Wert unter 1
+   * liegt; gemeint ist der, auf dem der Finger am ehesten liegt (rang). Nur
+   * wo zwei Figuren unter dem Finger übereinander liegen (beide im Kern, rang
+   * unter KERN), gewinnt der dringendste – der, der zuerst geht: Dort kann
+   * niemand auf den einen gezielt haben, und es ist der, an dem sonst die
+   * Runde endet. Ein Fisch, der weiter weg liegt, wird nie dem vorgezogen,
+   * auf den man getippt hat.
+   */
+  const KERN = 0.35;
+
+  function waehleTreffer(kandidaten, px, py, t, m) {
+    const getroffen = [];
+    kandidaten.forEach((fisch) => {
+      if (fisch.gefangen || t < fisch.tIn - 0.05 || t >= fisch.tWeg) return;
+      const { wert, rang } = trefferWert(fisch, px, py, t, m);
+      if (wert < 1) getroffen.push({ fisch, rang });
+    });
+    if (!getroffen.length) return null;
+    const imKern = getroffen.filter((g) => g.rang < KERN);
+    if (imKern.length > 1) return imKern.sort((a, b) => a.fisch.tWeg - b.fisch.tWeg)[0].fisch;
+    return getroffen.sort((a, b) => a.rang - b.rang)[0].fisch;
+  }
+
   // Für die Prüfskripte (und das Spielermodell, mit dem die Kurve abgestimmt
   // ist): die reine Rechnung, ohne Bühne.
-  window.LernappFischteich = { KURVE, kurve, FISCHE, MUSTER, aussehen, neuerStrom, ort, START_FISCHE };
+  window.LernappFischteich = {
+    KURVE, kurve, FISCHE, aussehen, neuerStrom, ort, trefferWert, waehleTreffer,
+    ERSTE_ABSTAENDE, ABGANG_ABSTAND, NACHLAUF, MIN_TREFFER,
+  };
 
   const host = document.querySelector("#ft-stage");
   const shellApi = window.LernappGameShell;
@@ -444,12 +493,12 @@
     ganz: (n) => Math.floor(Math.random() * n),
   };
 
-  // Nach einem Fang zählt so lange kein Tipp – gegen den Doppeltipp aus
-  // Versehen (ein Finger, der zweimal aufkommt; zwei Finger zugleich).
-  const SPERRE_MS = 200;
-  // So lange blitzt das Häkchen über einem gefangenen Fisch. Bliebe es,
-  // müsste sich niemand mehr merken, wen er schon hatte.
-  const FANG_MS = 350;
+  // Ein Tipp ins leere Wasser: So lange fängt danach kein Tipp. Kurz genug,
+  // dass man es kaum merkt, wenn man zielt – lang genug, dass Trommeln mit
+  // zwei Fingern weniger bringt als Zielen.
+  const ZOEGERN_MS = 500;
+  // So lange taucht ein gefangener Fisch weg: Häkchen, Spritzer, weg.
+  const TAUCH_MS = 320;
   // Vom Ende der Runde bis zur Tafel – Zeit, zu sehen, welcher es war.
   const ENDE_MS = 900;
 
@@ -520,17 +569,19 @@
   // Zustand
   // ---------------------------------------------------------------------------
   /*
-   * phase   intro (die ersten sechs stehen still, bis zum ersten Tipp), play,
-   *         over, zuschauen, zuschauen-aus (der Lauf, dem zugeschaut wird, ist
-   *         zu Ende)
-   * strom   die Fische dieser Runde (neuerStrom)
-   * fische  die, die gerade im Bild sind – mit ihrem Knopf (node) und ob sie
-   *         gefangen sind
-   * t0      wann die Uhr der Runde losging (performance.now); t ist ihre Zeit
-   *         in Sekunden im letzten Bild
-   * ende    woran die Runde endete: { art: doppelt | entwischt | weg | zeit, nr }
+   * phase      intro (der erste Fisch steht still, bis zum ersten Tipp), play,
+   *            over, zuschauen, zuschauen-aus (der Lauf, dem zugeschaut wird,
+   *            ist zu Ende)
+   * strom      die Fische dieser Runde (neuerStrom)
+   * fische     die, die gerade im Bild sind – mit ihrem Knopf (node); ein
+   *            gefangener nur, solange er wegtaucht
+   * zoegernBis bis wann nach einem Tipp ins Wasser kein Tipp fängt
+   *            (performance.now)
+   * t0         wann die Uhr der Runde losging (performance.now); t ist ihre
+   *            Zeit in Sekunden im letzten Bild
+   * ende       woran die Runde endete: { art: entwischt | weg | zeit, nr }
    */
-  const state = { phase: "intro", punkte: 0, strom: null, fische: [], sperreBis: 0, t0: 0, t: 0, ende: null, tafel: false };
+  const state = { phase: "intro", punkte: 0, strom: null, fische: [], zoegernBis: 0, t0: 0, t: 0, ende: null, tafel: false };
   let shell = null;
   let prompt = null;
   let pond = null;
@@ -554,6 +605,9 @@
   function stopLoop() {
     if (frame) { window.cancelAnimationFrame(frame); frame = null; }
   }
+
+  // Die Zeit der Runde jetzt (Sekunden) – vor dem ersten Tipp steht sie.
+  const zeitJetzt = () => (state.phase === "play" ? Math.max(0, (performance.now() - state.t0) / 1000) : state.t);
 
   // ---------------------------------------------------------------------------
   // Klänge
@@ -580,8 +634,8 @@
     klang()?.ton?.("fischteich.fisch", { laut: 0.8 });
   }
 
-  // Einer zweimal oder einer entwischt: der Fehler – ein eigener Klang für
-  // das Ende fehlt diesem Spiel.
+  // Einer entwischt: der Fehler – ein eigener Klang für das Ende fehlt diesem
+  // Spiel.
   function endeKlang() {
     teichAus();
     klang()?.ton?.("fischteich.fisch", { laut: 0.5 });
@@ -618,39 +672,32 @@
     ]);
     wrap.append(back);
     // Getippt wird auf den Teich, nicht auf die Knöpfe der Fische: Welcher
-    // gemeint ist, sagt die Figur (treffer) – nicht der Kasten um sie herum,
-    // der bei vielen Fischen über den Nachbarn ragt. Ein Tipp ins Wasser
-    // kostet nichts, aber stumm bleiben darf er nicht.
-    wrap.addEventListener("pointerdown", (event) => {
-      if (state.phase !== "play" && state.phase !== "intro") return;
-      const fisch = treffer(event.clientX, event.clientY);
-      if (fisch) tap(fisch);
-      else {
-        splash(event);
-        if (state.phase === "intro") beginne();
-      }
-    });
+    // gemeint ist, sagt die Figur (waehleTreffer) – nicht der Kasten um sie
+    // herum. pointerdown, nicht click: Es zählt der Augenblick, in dem der
+    // Finger aufsetzt.
+    wrap.addEventListener("pointerdown", tippAufTeich);
     return wrap;
   }
 
-  function splash(event) {
-    const b = pond.getBoundingClientRect();
-    const ring = shell.el("span", "ft-platsch");
-    ring.style.left = `${event.clientX - b.left}px`;
-    ring.style.top = `${event.clientY - b.top}px`;
-    pond.append(ring);
-    window.setTimeout(() => ring.remove(), 460);
+  // Ein Ring im Wasser, wo getippt wurde (oder wo ein Fisch wegtaucht).
+  function ring(x, y, klasse = "") {
+    const r = shell.el("span", `ft-platsch${klasse ? ` ${klasse}` : ""}`);
+    r.style.left = `${x}px`;
+    r.style.top = `${y}px`;
+    pond.append(r);
+    window.setTimeout(() => r.remove(), 520);
   }
 
   // Wie gross der Teich ist und ein Fisch darin – in Pixeln. Gemerkt, bis
-  // sich die Grösse ändert. Hochkant gross genug für einen Finger (gut ein
-  // Achtel der Breite), quer begrenzt die Höhe: Auf einem flachen Teich
-  // lägen grosse Fische sonst ständig übereinander.
+  // sich die Grösse ändert. Hochkant gut ein Fünftel der Breite (ein Fisch
+  // ist dann etwa so lang wie eine Fingerkuppe breit, doppelt), quer
+  // begrenzt die Höhe: Auf einem flachen Teich lägen grosse Fische sonst
+  // ständig übereinander.
   function masse() {
     if (!box) {
       const b = pond?.getBoundingClientRect();
       if (!b || !b.width) return null;
-      box = { width: b.width, height: b.height, size: Math.round(clamp(Math.min(b.width * 0.13, b.height * 0.2), 40, 96)) };
+      box = { width: b.width, height: b.height, size: Math.round(clamp(Math.min(b.width * 0.19, b.height * 0.21), 52, 104)) };
     }
     return box;
   }
@@ -658,31 +705,6 @@
   function neueMasse() {
     box = null;
     if (state.strom) zeige(state.t);
-  }
-
-  // Welchen Fisch ein Tipp meint: den, in dessen Figur (eine Ellipse, etwas
-  // grösser als der Körper – ein Finger ist breit) er am ehesten liegt.
-  function treffer(clientX, clientY) {
-    const m = masse();
-    const lage = pond?.getBoundingClientRect();
-    if (!m || !lage) return null;
-    const px = clientX - lage.left;
-    const py = clientY - lage.top;
-    let best = null;
-    let bestWert = 1;
-    state.fische.forEach((fisch) => {
-      if (fisch.px === undefined) return;
-      const dx = px - fisch.px;
-      const dy = py - fisch.py;
-      const w = (-fisch.neigung * Math.PI) / 180;
-      const lx = dx * Math.cos(w) - dy * Math.sin(w);
-      const ly = dx * Math.sin(w) + dy * Math.cos(w);
-      const rx = m.size * 0.46 + 6;
-      const ry = m.size * 0.24 + 8;
-      const wert = (lx / rx) ** 2 + (ly / ry) ** 2;
-      if (wert < bestWert) { bestWert = wert; best = fisch; }
-    });
-    return best;
   }
 
   // ---------------------------------------------------------------------------
@@ -695,24 +717,30 @@
     node.append(fischSvg(fisch.look), hakenSvg());
     // Der Schwanz jedes Fischs schlägt in seinem eigenen Takt.
     node.style.setProperty("--ft-takt", `${(-Math.random() * 0.5).toFixed(2)}s`);
-    // Mit der Tastatur (oder aus einer Prüfung): derselbe Tipp.
+    // Mit der Tastatur: derselbe Fang.
     node.addEventListener("click", () => tap(fisch));
     if (state.phase !== "play" && state.phase !== "intro") node.disabled = true;
     fisch.node = node;
     fisch.groesse = 0;
+    fisch.geht = false;
     fisch.blick = Math.cos(Math.atan2(fisch.weg[0].vy, fisch.weg[0].vx)) < 0 ? -1 : 1;
+    if (fisch.gefangen) node.classList.add("is-gefangen");
     pond.append(node);
   }
 
+  // Ein gefangener ist noch im Bild, solange er wegtaucht.
+  const tauchtNoch = (fisch) => fisch.gefangen && performance.now() < (fisch.tauchtBis || 0);
+
   // Die Fische zur Zeit t: wer im Bild ist, bekommt einen Knopf, wer draussen
-  // ist, verliert ihn, und jeder steht, wo seine Bahn ihn hinführt.
+  // (oder weggetaucht) ist, verliert ihn, und jeder steht, wo seine Bahn ihn
+  // hinführt.
   function zeige(t) {
     if (!pond || !state.strom) return;
     const m = masse();
     const alle = state.strom.bis(t);
     const imBild = [];
     alle.forEach((fisch) => {
-      const da = t >= fisch.tIn - 0.05 && t < fisch.tAus;
+      const da = t >= fisch.tIn - 0.05 && t < fisch.tAus && (!fisch.gefangen || tauchtNoch(fisch));
       if (!da) {
         if (fisch.node) { fisch.node.remove(); fisch.node = null; fisch.px = undefined; }
         return;
@@ -730,18 +758,13 @@
         node.style.width = `${m.size}px`;
         node.style.height = `${Math.round(m.size * 0.9)}px`;
       }
-      const vx = o.vx * m.width;
-      const vy = o.vy * m.height;
-      const v = Math.hypot(vx, vy);
-      // Gespiegelt wird erst, wenn er wirklich zur anderen Seite schwimmt –
-      // nicht bei jedem Zucken, wenn er gerade senkrecht zieht.
-      if (v > 1 && Math.abs(vx) > v * 0.25) fisch.blick = vx < 0 ? -1 : 1;
-      const neigung = v > 1 ? clamp((Math.atan2(vy, Math.abs(vx)) * 180) / Math.PI, -32, 32) : 0;
-      fisch.neigung = fisch.blick * neigung;
+      const lage = lageDerFigur(o.vx * m.width, o.vy * m.height, fisch.blick);
+      fisch.blick = lage.blick;
+      fisch.neigung = lage.blick * lage.neigung;
       fisch.px = o.x * m.width;
       fisch.py = o.y * m.height;
       node.style.transform = `translate3d(${(fisch.px - m.size / 2).toFixed(1)}px, ${(fisch.py - m.size * 0.45).toFixed(1)}px, 0)`;
-      node.firstChild.style.transform = `scaleX(${fisch.blick}) rotate(${neigung.toFixed(1)}deg)`;
+      node.firstChild.style.transform = `scaleX(${fisch.blick}) rotate(${lage.neigung.toFixed(1)}deg)`;
       const geht = t >= fisch.tAb;
       if (geht !== fisch.geht) {
         fisch.geht = geht;
@@ -764,19 +787,19 @@
   // ---------------------------------------------------------------------------
   function neuerTeich() {
     shell.clear();
-    prompt = shell.el("p", "cm-prompt ft-prompt", "Tippe jeden Fisch genau einmal an – bevor er davonschwimmt.");
+    prompt = shell.el("p", "cm-prompt ft-prompt", "Tippe jeden Fisch an, bevor er davonschwimmt – wer zuerst kam, geht zuerst.");
     pond = buildPond();
     box = null;
     shell.play.append(prompt, pond);
   }
 
   function zuruecksetzen() {
-    Object.assign(state, { phase: "intro", punkte: 0, fische: [], sperreBis: 0, t0: 0, t: 0, ende: null, tafel: false });
+    Object.assign(state, { phase: "intro", punkte: 0, fische: [], zoegernBis: 0, t0: 0, t: 0, ende: null, tafel: false });
     state.strom = neuerStrom(Math.floor(zufall.zahl() * 4294967296));
     shell.setCount(0);
   }
 
-  // Eine neue Runde: Die ersten sechs stehen im Teich. Los geht es mit dem
+  // Eine neue Runde: Der erste Fisch steht im Teich. Los geht es mit dem
   // ersten Tipp – im Multiplayer gleich, zum gemeinsamen Start.
   function startRun() {
     clearStep();
@@ -810,15 +833,12 @@
   }
 
   // Einer, den man nicht hatte, ist über den Rand: vorbei. Gefragt wird vor
-  // jedem Bild und vor jedem Tipp – so zählt kein Tipp, der später kam.
+  // jedem Bild und vor jedem Tipp – so zählt kein Tipp, der später kam. Wer
+  // zuerst kam, geht zuerst: Es ist immer der älteste, den man nicht hat.
   function pruefeEntwischt(t) {
     if (state.phase !== "play" || !state.strom) return false;
-    let weg = null;
-    state.strom.bis(t).forEach((fisch) => {
-      if (fisch.gefangen || fisch.tWeg > t) return;
-      if (!weg || fisch.tWeg < weg.tWeg) weg = fisch;
-    });
-    if (!weg) return false;
+    const weg = state.strom.bis(t).find((fisch) => !fisch.gefangen);
+    if (!weg || weg.tWeg > t) return false;
     // Im Bild: der Augenblick, in dem er den Rand erreicht.
     state.t = weg.tWeg;
     zeige(weg.tWeg);
@@ -826,43 +846,63 @@
     return true;
   }
 
+  // Ein Finger setzt auf den Teich. Liegt er auf einem Fisch, ist der
+  // gefangen; sonst ein Ring im Wasser und ein kurzes Zögern. Der Tipp, der
+  // die Runde beginnt, kostet nichts, auch ins Wasser.
+  function tippAufTeich(event) {
+    if (state.phase !== "play" && state.phase !== "intro") return;
+    const lage = pond.getBoundingClientRect();
+    const px = event.clientX - lage.left;
+    const py = event.clientY - lage.top;
+    const jetzt = performance.now();
+    if (state.phase === "play") {
+      if (pruefeEntwischt(zeitJetzt())) return;
+      if (jetzt < state.zoegernBis) { ring(px, py, "is-zoegern"); return; }
+    }
+    const m = masse();
+    const fisch = m ? waehleTreffer(state.fische, px, py, zeitJetzt(), m) : null;
+    if (fisch) { tap(fisch); return; }
+    ring(px, py, state.phase === "play" ? "is-daneben" : "");
+    if (state.phase === "intro") { beginne(); return; }
+    state.zoegernBis = jetzt + ZOEGERN_MS;
+  }
+
+  // Ein Fisch ist gefangen – mit dem Finger (tippAufTeich), der Tastatur oder
+  // aus einer Prüfung.
   function tap(fisch) {
     if (state.phase === "intro") beginne();
-    if (state.phase !== "play" || !fisch) return;
-    const jetzt = performance.now();
-    const t = Math.max(0, (jetzt - state.t0) / 1000);
+    if (state.phase !== "play" || !fisch || fisch.gefangen) return;
+    const t = zeitJetzt();
     if (pruefeEntwischt(t)) return;
     // Noch nicht da oder schon über den Rand: kein Fisch zum Antippen.
-    if (t < fisch.tIn || t >= fisch.tWeg) return;
-    // Eben einer gefangen: Dieser Tipp ist wohl derselbe Finger noch einmal.
-    if (jetzt < state.sperreBis) return;
-    if (fisch.gefangen) { ende("doppelt", fisch); return; }
+    if (t < fisch.tIn - 0.05 || t >= fisch.tWeg) return;
 
     fisch.gefangen = true;
     state.punkte += 1;
-    state.sperreBis = jetzt + SPERRE_MS;
     shell.setCount(state.punkte);
     gegner?.takt(state.punkte);
     fangKlang();
     kids()?.vibrate?.(14);
     gefangenBild(fisch);
-    meldeZug(0, fisch.nr);
+    meldeZug(0);
   }
 
-  // Das Häkchen blitzt auf und ist gleich wieder weg.
+  // Er taucht weg: Häkchen, ein Spritzer, und in TAUCH_MS ist er fort.
   function gefangenBild(fisch) {
+    fisch.tauchtBis = performance.now() + TAUCH_MS;
     const node = fisch.node;
     if (!node) return;
-    node.classList.remove("is-gefangen");
-    void node.offsetWidth;
     node.classList.add("is-gefangen");
-    window.setTimeout(() => node.classList.remove("is-gefangen"), FANG_MS + 50);
+    if (fisch.px !== undefined) ring(fisch.px, fisch.py, "is-fang");
+    window.setTimeout(() => {
+      if (fisch.node === node) { node.remove(); fisch.node = null; fisch.px = undefined; }
+    }, TAUCH_MS + 20);
   }
 
-  // Woran die Runde endet: einer zweimal (doppelt), einer entwischt, die
-  // Seite verlassen (weg). Alles bleibt stehen, wie es war; der Fisch, an dem
-  // es lag, bekommt einen roten Ring.
-  const ZUG_ENDE = { weg: 1, doppelt: 2, entwischt: 3 };
+  // Woran die Runde endet: einer entwischt, die Seite verlassen (weg). Alles
+  // bleibt stehen, wie es war; der Fisch, an dem es lag, bekommt einen roten
+  // Ring.
+  const ZUG_ENDE = { weg: 1, entwischt: 2 };
 
   function ende(artDesEndes, fisch) {
     if (state.phase !== "play") return;
@@ -870,11 +910,11 @@
     stopLoop();
     state.phase = "over";
     state.ende = { art: artDesEndes, nr: fisch ? fisch.nr : -1 };
-    if (fisch?.node) fisch.node.classList.add(artDesEndes === "doppelt" ? "is-doppelt" : "is-entwischt");
+    if (fisch?.node) fisch.node.classList.add("is-entwischt");
     state.fische.forEach((other) => { if (other.node) other.node.disabled = true; });
     endeKlang();
     kids()?.vibrate?.([30, 40, 30]);
-    meldeZug(ZUG_ENDE[artDesEndes] || 1, fisch ? fisch.nr : 0);
+    meldeZug(ZUG_ENDE[artDesEndes] || 1);
     stepTimer = window.setTimeout(() => finish(artDesEndes, fisch), artDesEndes === "weg" ? 0 : ENDE_MS);
   }
 
@@ -887,12 +927,14 @@
    *
    *   b   wie viele Fische vom ersten an lückenlos gefangen sind
    *   a   welche danach gefangen sind, als Bits (Fisch b + k ↔ 2^k)
-   *   c   was + 4 × Nummer des Fischs: 0 gefangen (oder, im Multiplayer mit
-   *       Nummer 0 und ohne Punkte, der Anfang), 1 Seite verlassen,
-   *       2 einen zweimal getippt, 3 einer entwischt
+   *   c   was: 0 gefangen (oder, im Multiplayer ohne Punkte, der Anfang),
+   *       1 Seite verlassen, 2 einer entwischt – immer Fisch b, der erste,
+   *       den man nicht hat: Wer zuerst kam, geht zuerst.
    *
    * Der Strom kommt aus derselben Saat, die Bahnen aus der Uhr: Wer zuschaut,
    * sieht dieselben Fische auf denselben Bahnen und welche der andere fängt.
+   * Mehr als ein paar Bits braucht a nie – wer weiter als ein paar Fische
+   * zurückliegt, dem ist der älteste längst entwischt.
    */
   function gefangenCode() {
     const fische = state.strom?.fische || [];
@@ -905,10 +947,10 @@
     return { a, b };
   }
 
-  function meldeZug(was, nr = 0) {
+  function meldeZug(was) {
     if (zuschauer) return;
     const { a, b } = gefangenCode();
-    const ort = { a, b, c: was + 4 * nr };
+    const ort = { a, b, c: was };
     aufnahme?.zug(state.punkte, ort);
     const live = window.LernappLiveSpiel;
     if (shell?.live && live?.zug && live.gestartet?.()) live.zug(state.punkte, ort);
@@ -917,14 +959,13 @@
   const zuschau = { gezeigt: "", frame: 0, tEnde: null };
 
   // Der Stand des anderen, wie ihn der letzte Zug sagt. sofort: Er liegt
-  // schon zurück (beim Einsteigen) – dann ohne Häkchen und ohne Klang.
+  // schon zurück (beim Einsteigen) – dann ohne Wegtauchen und ohne Klang.
   function zeigeZug(probe, sofort) {
     if (!state.strom) return;
-    const was = probe.c % 4;
-    const nr = Math.floor(probe.c / 4);
+    const was = probe.c;
     const a = Math.max(0, probe.a);
     const b = Math.max(0, probe.b);
-    let hoechster = Math.max(nr, b);
+    let hoechster = b;
     for (let k = 0; k < 52 && 2 ** k <= a; k += 1) if (Math.floor(a / 2 ** k) % 2 === 1) hoechster = Math.max(hoechster, b + k);
     state.strom.bisNr(hoechster);
     let neu = 0;
@@ -938,14 +979,14 @@
     });
     if (neu && !sofort) fangKlang();
     if (was !== 0 && state.phase === "zuschauen") {
-      const fisch = state.strom.fische[nr];
+      const fisch = was === 2 ? state.strom.fische[b] : null;
       state.phase = "zuschauen-aus";
-      state.ende = { art: was === 2 ? "doppelt" : was === 3 ? "entwischt" : "weg", nr: was === 1 ? -1 : nr };
+      state.ende = { art: was === 2 ? "entwischt" : "weg", nr: fisch ? fisch.nr : -1 };
       zuschau.tEnde = probe.t / 1000;
-      if (was === 3 && fisch) zuschau.tEnde = Math.min(zuschau.tEnde, fisch.tWeg);
+      if (fisch) zuschau.tEnde = Math.min(zuschau.tEnde, fisch.tWeg);
       state.t = zuschau.tEnde;
       zeige(zuschau.tEnde);
-      if (was !== 1 && fisch?.node) fisch.node.classList.add(was === 2 ? "is-doppelt" : "is-entwischt");
+      if (fisch?.node) fisch.node.classList.add("is-entwischt");
       if (sofort) teichAus();
       else endeKlang();
     }
@@ -1002,7 +1043,6 @@
   const gross = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
   function endeText(artDesEndes, fisch) {
-    if (artDesEndes === "doppelt" && fisch) return `${gross(fisch.look.name)}: den hattest du schon.`;
     if (artDesEndes === "entwischt" && fisch) return `${gross(fisch.look.name)} ist dir entwischt.`;
     if (artDesEndes === "weg") return "Weggeschaut – die Fische sind davongeschwommen.";
     return "Die Zeit ist um.";
@@ -1055,8 +1095,8 @@
   // ---------------------------------------------------------------------------
   // Start
   // ---------------------------------------------------------------------------
-  // Kein Erklärbild und kein Startknopf: Die ersten Fische stehen im Teich,
-  // und der erste Tipp lässt sie schwimmen.
+  // Kein Erklärbild und kein Startknopf: Der erste Fisch steht im Teich, und
+  // der erste Tipp lässt ihn schwimmen.
   shell = shellApi.mount({
     host,
     title: "Fischteich",
@@ -1069,11 +1109,11 @@
     live: { los: startRun, stopp: liveStopp, zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "fishPond", fassung: "z2", zufall, zuege: true, nochmal: zuschauenStarten,
+    host, spiel: "fishPond", fassung: "z3", zufall, zuege: true, nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
     gegner = window.LernappGeist?.fuer?.({ spiel: "fishPond", host, art: "ziel" }) || null;
-    aufnahme = window.LernappGeist?.zuege?.({ fassung: "z2", zufall }) || null;
+    aufnahme = window.LernappGeist?.zuege?.({ fassung: "z3", zufall }) || null;
   }
 
   // Wer einen Lauf anschaut, spielt keinen: Die Fische kommen mit dem Lauf.
@@ -1101,7 +1141,7 @@
 
   // Für die Prüfskripte und die Vorführung.
   Object.assign(window.LernappFischteich, {
-    state, SPERRE_MS, RUNS_FOR_DONE, weltText, beginne, tap,
-    zeit: () => (state.phase === "play" ? Math.max(0, (performance.now() - state.t0) / 1000) : state.t),
+    state, ZOEGERN_MS, TAUCH_MS, RUNS_FOR_DONE, weltText, beginne, tap, masse,
+    zeit: zeitJetzt,
   });
 })();
