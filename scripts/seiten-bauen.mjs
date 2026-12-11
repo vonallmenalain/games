@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-10-24";
+export const FASSUNG = "2026-12-11-1";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -472,6 +472,12 @@ export const SPIELE = [
     titel: "Kreidebahn", buehne: { id: "kb-stage", klasse: "cm-stage kb-stage" },
     text: "Kreidebahn: Der Schlitten fährt auf deiner Kreidelinie – eine Schiefertafel bei Nacht, Berge, Tannen und Sterne in Kreide. Die Kreide zeichnet vor dem Schlitten auf der Höhe deines Fingers: Steil heisst schnell, zwischen Felsen führen enge Tore hindurch, und wo die Tafel nass ist, hält keine Kreide. Dort hilft nur Schwung und eine selbst gezeichnete Schanze.",
     baut: "die Schiefertafel mit Bergen, Felsen, Kreide und Schlitten",
+  },
+  {
+    seite: "blitzfaenger", spiel: "lightningRod", page: "blitzfaenger", js: "blitzfaenger.js",
+    titel: "Blitzfänger", buehne: { id: "bz-stage", klasse: "cm-stage bz-stage" },
+    text: "Blitzfänger: Ein Tipp setzt den Blitzableiter, bevor es einschlägt – ein Bergdorf in der Gewitternacht. Der Leitblitz tastet sich in Stufen von der Wolke herab und verästelt sich; der hellste Ast schlägt ein. Wer früh setzt, holt mehr Punkte, wer danebenliegt, sieht ein Dach brennen. Später kommen Täuschäste, Wind, Doppelblitze und ein Wanderer mit Schirm.",
+    baut: "das Bergdorf in der Gewitternacht mit Leitblitzen und Blitzableiter",
   },
 ];
 

@@ -5442,6 +5442,153 @@ nasse Stelle ist dunkler als die Tafel daneben; ein eigener Lauf wird
 hinterlegt (Fassung k2) und läuft angeschaut genau gleich, mit derselben
 nassen Stelle.
 
+### Blitzfänger (Dezember 2026)
+
+**Blitzfänger** (`blitzfaenger.js`, `lightningRod`, Fassung `b1`, Einheit
+«Punkte») – ein Bergdorf in der Gewitternacht, von der Seite gesehen
+(2D-Canvas): Bergketten mit Schnee, Wald am Hang, ein Bauernhaus, der Stall,
+die Kirche mit Turm, Chalets, Tannen und Kühe auf der Weide, Pfützen im
+Gras; darüber ein schweres Wolkenband und Regen. Aus der Wolke tastet sich
+der Leitblitz in Stufen herab und verästelt sich, schwach leuchtend. Eine
+Regel: **Ein Tipp setzt den Blitzableiter.** Gezählt wird nur, wo quer über
+dem Dorf (Promille der Dorfbreite); ob oben oder unten getippt, ist gleich –
+am besten tippt man unten auf die Wiese, dort verdeckt der Finger nichts von
+dem, was herabkommt. Am Rechner zeigt die Maus schon ohne Taste, wo der
+Ableiter hinkäme (ein blasser Stab), ein Klick setzt ihn. **Kein Umsetzen:**
+Je laufendem Leitblitz steht ein Ableiter, weitere Tipps und Tipps in der
+Pause zählen nicht. Der erste Tipp auf dem Startbild startet nur. Steht der
+Ableiter nah genug am Einschlag (der Bogen um ihn zeigt, wie nah: anfangs
+10 Einheiten von 100, zwischen Gruppe 8 und 18 enger bis 7, `R0`, `R1`),
+fängt er den Blitz: Es zischt, die Spitze glüht, Funken fallen. Sonst
+schlägt es ein, das Dorf leuchtet auf, ein Leben ist weg (drei hat man,
+oben als drei Häuser) – und dort brennt es bis zum Schluss.
+
+**Früh ist mehr wert.** Ein Fang bringt so viele Punkte, wie dem Leitblitz
+beim Setzen noch Zeit blieb: 10 ganz am Anfang, 1 kurz vor dem Einschlag
+(`WERT`, aufgerundet; ein Ring an der Wolke zählt herunter). Und sobald für
+jeden laufenden Leitblitz ein Ableiter steht, stösst der Rest
+zweieinhalbmal so schnell herab (`EILE`): Wer früh entscheidet, ist
+schneller durch, und die nächsten Blitze kommen früher. Wer zu früh rät,
+verliert Leben – die Wahl, wann man sich festlegt, ist das Spiel.
+
+**Lesbar, nicht Glück.** Der Hauptast ist der hellste und dickste; er folgt
+einer ruhigen Bahn (ohne Wind gerade, mit Wind gebogen), um die seine Stufen
+nur zacken (`ZACKE0` 1,6, später 2,6 Einheiten). Wer die Bahn liest, sieht
+früh, wohin er zielt. Seitenäste sind blass, langsamer und versiegen in der
+Luft. Das Neue kommt der Reihe nach, jedes zuerst allein und mit einer
+längeren Pause (`NEU_MS`, 1,1 s) und einem Satz dazu: **mehr Äste** ab
+Gruppe 8 (eine Gruppe sind ein oder zwei Leitblitze, die zusammen kommen;
+gezählt ab 0), **Täuschäste** ab 15 – sie zweigen früh ab, stossen 1,55- bis
+1,85-mal so schnell vor wie der Hauptast und führen bei 30 bis 50 % des Wegs
+fast immer, sind aber blasser und versiegen, bevor sie unten sind (im Mittel
+nach 47 % der Zeit); die ersten zwei ohne andere Äste, danach jeder zweite,
+später bis 62 %. **Wind** ab 22, in Stufen von −2 bis 2, zu sehen am Regen,
+an den Tannen und am Rauch: Er biegt alle Äste gleich, je Stufe 6 Einheiten
+bis zum Boden (`WIND_K`); vier Gruppen lang bleibt er gleich, zuerst sanft
+(±1), dann dreht er. **Doppelblitze** ab 30: zwei Leitblitze, mindestens 32
+Einheiten auseinander, zwei Ableiter; die ersten zwei gleichzeitig, ab 34
+auch versetzt. **Der Wanderer** mit dem Schirm ab 38: Er geht quer durchs
+Dorf; zielt ein Blitz näher als 11 Einheiten (`A`) an ihm vorbei, springt er
+auf den Schirm – das letzte Viertel biegt zu ihm, und nur ein Ableiter beim
+Wanderer fängt ihn. Trifft ihn ein Blitz, ist die Runde aus («Der Blitz traf
+den Wanderer»). Sonst bleibt jeder Blitz mindestens 16 Einheiten von ihm weg.
+Ab Gruppe 44 mischt sich alles, der Wanderer kommt alle zehn Gruppen für
+vier Gruppen wieder. Nichts davon zielt näher als 7 Einheiten an den Rand.
+
+**Die Kurve.** Kurz und fair: Eine Runde endet mit dem dritten Einschlag (oder
+dem Wanderer). Die Vorwarnung – wie lange ein Leitblitz von der Wolke bis
+zum Boden braucht, wenn man nichts setzt – wird von Gruppe zu Gruppe kürzer
+(`T0`, `T_EIN`, `T1`, `KURVE_BIS`, `T_MIN`), die Pause davor auch (`PAUSE0`
+bis `PAUSE1`):
+
+| Gruppe | 0 | 8 | 15 | 22 | 30 | 38 | 50 | 60 | 70 | 90 | 120 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Leitblitz (ms) | 1750 | 1638 | 1535 | 1433 | 1316 | 1198 | 1022 | 876 | 729 | 646 | 560 |
+| Pause (ms) | 1100 | 1036 | 980 | 924 | 860 | 796 | 700 | 620 | 620 | 620 | 620 |
+
+Ausgespielt am Kern mit nachgebildeten Spielern (je 30 Welten; Verzug,
+Streuung beim Tippen, Schätzfehler am Anfang der Bahn, ab welchem Anteil
+des Wegs sie setzen, wie oft sie dem tiefsten statt dem hellsten Ast
+folgen), Mitte der Punkte: Neue (setzen bei 55 %, 300 ms Verzug, grob)
+69 Punkte, Gruppe 25, gut eine Minute – 17 % verlieren in den ersten zehn
+Gruppen ein Leben, keiner zwei; Neue, die früh raten (30 %), 77 Punkte, aber
+60 % verlieren früh ein Leben; geübte (40 %, 220 ms) 166 Punkte, Gruppe 33,
+76 s; gute 257, Gruppe 40, 85 s; genaue (35 %, 150 ms) 384, Gruppe 62, knapp
+zwei Minuten; ungenaue (35 %, 300 ms, grob) 75, Gruppe 17, 43 s. Der Pilot
+(35 %) 653 Punkte, Gruppe 83, 134 s. Wer nichts tut, verliert nach der
+dritten Gruppe, in rund 9 Sekunden. Im Browser in Echtzeit mit Fingertipps
+gespielt (geübt) kam der Lauf auf 390×844 und auf 1280×800 gleich weit:
+Gruppe 53, 266 Punkte, 112 s. Die Schrauben: `T1`, `KURVE_BIS`, `T_MIN`,
+`R1`, `R_BIS`, `EILE`, `DRIFT0`–`DRIFT2`, `TAEUSCH_AB` und die anderen
+`…_AB`.
+
+**Licht.** Kein weisser Bildschirm und kein Flackern: Beim Einschlag wird
+eine vorgemalte, erhellte Fassung des Dorfs (Himmel, Berge, Wände, Dächer)
+mit höchstens 50 % Deckkraft darübergelegt und klingt in einer halben
+Sekunde ab; neu aufleuchten kann das Dorf höchstens alle 0,4 s (bei einem
+Doppelblitz einmal) – nie mehr als drei Mal in einer Sekunde. Mit
+«Bewegung reduzieren» (`prefers-reduced-motion`) höchstens 16 %. Die Blitze selbst sind schmale Linien mit Schein (vorgemalte
+Leuchtpunkte, `lighter`).
+
+**Das Bild.** Hintergrund (Himmel, drei Bergketten mit Schnee, Dunst,
+Waldhang, Dorf, Wiese) und Wolkenband sind vorgemalt, je dunkel und
+erhellt, und werden 1:1 kopiert; die Wolken ziehen langsam. Der Regen sind
+drei Schichten Striche, je ein Pfad, schräg mit dem Wind. Der Leitblitz wird
+so gestreckt, dass der Hauptast genau auf dem Dach (oder im Gras) endet, das
+unter seinem Ziel steht. Hochkant (390×844) steht ein eigenes, kleineres
+Dorf (neun Teile statt vierzehn: Häuser, Kirche, Turm, Tannen, Weide) in
+anderthalbfacher Grösse, damit man die
+Häuser erkennt; quer und am Rechner das ganze Dorf. Auf dem Startbild läuft
+eine stumme Vorführung (eine zufällige Welt, die ersten fünf Gruppen, von
+einem Piloten gefangen) – das erste Bild ist schon ein Gewitter. Für Neue
+(die ersten drei Runden) steht in den ersten zwei Gruppen ein Satz unten:
+«Tipp dorthin, wo der hellste Ast einschlägt – je früher, desto mehr».
+
+**Klänge** (sieben Plätze `blitzfaenger.*`): Regen als Kulisse (`a-regen`,
+gefiltertes Rauschen mit Tropfen), das Knistern des Leitblitzes (`a-knistern`,
+lauter, solange einer läuft), ein Klack beim Setzen, das Zischen am Ableiter
+beim Fang (`blitz-fang`, weich, ohne Glocke), der Knall beim Einschlag
+(`einschlag`), der Donner (`donner`, tief und rollend – je weiter der
+Einschlag von der Mitte, desto später, bis gut eine Sekunde, und leiser) und
+die Glut, wenn es brennt.
+
+Gerechnet wird in festen Schritten von 11 ms mit einer eigenen Uhr je Gruppe,
+nur mit Grundrechenarten; die Tipps zählen alle drei Schritte (33 ms). Die
+Welt kommt aus `LernappZufall.fuer("lightningRod")`: Jede Gruppe bekommt aus
+ihr eine Saat, und was sie ist, folgt aus ihrer Nummer und dieser Saat – im
+Turnier für alle dieselben Blitze. Aufgezeichnet werden, wo der zuletzt
+gesetzte Ableiter steht (`a`, Promille), wie viele es sind (`b`) und dass das
+letzte Leben weg ist (`c`: 4), nach der Spielzeit (`uhr`): Gegner stehen als
+blasse Ableiter in ihrer Farbe im Dorf, und ein angeschauter Lauf entsteht
+mit seiner Saat Schritt für Schritt neu, mit genau denselben Tipps. Die Tafel
+zeigt «Deine Punkte», darunter den Grund, wie viele Blitze gefangen, die
+Punkte je Fang im Schnitt und wie viele Doppelblitze ganz gefangen.
+
+Prüfung 4g68: Der Pilot kommt in vier festen Welten über Gruppe 40 und 250
+Punkte, zweimal gleich, und das Dorf leuchtet dabei nie zwei Mal binnen
+0,4 s auf; wer nichts tut, verliert nach höchstens vier Gruppen; dieselbe
+Saat gibt dieselbe Welt, eine andere eine andere; das Neue kommt in Gruppe
+8, 15, 22, 30 und 38, jedes zuerst allein (Täuschäste ohne Wind, Wind ohne
+Täuschast, Doppelblitze gleichzeitig, der Wanderer zieht die ersten zwei
+sicher an), später gemischt in genug Gruppen; Doppelblitze liegen mindestens
+30 Einheiten auseinander, nichts am Rand; der Wanderer zieht nach der Regel
+an; Täuschäste führen, sind blasser und versiegen in der Luft; die Kurve
+fällt wie oben, der Fangbogen wird von 10 auf 7 enger; nah gesetzt fängt,
+knapp daneben nicht, am Rand wie in der Mitte; je Leitblitz ein Ableiter,
+in der Pause keiner, und mit Ableiter eilt er; die Punkte fallen von 10 auf
+1, und früh setzen bringt fast doppelt so viel wie spät; drei Fehler beenden
+die Runde, ein Blitz auf den Wanderer auch; genaue Spieler holen mindestens
+zweieinhalbmal so viel wie ungenaue, in Runden von 50 bis 200 s, Neue
+verlieren in den ersten zehn Gruppen höchstens ein Leben; keine Wertung ohne
+Wirkung im Text; auf 390×844 (Finger), 1280×800 (Maus) und mit reduzierter
+Bewegung startet der erste Tipp ohne Ableiter, der nächste setzt ihn genau
+dort, ein zweiter und einer in der Pause zählen nicht, ein Tipp in den
+Himmel zählt; hochkant ist das Dorf grösser, die Wolke liegt unter den
+Knöpfen, der Fangbogen ist gut zu sehen, das Aufleuchten bleibt unter 50 %
+(reduziert unter 20 %); ein eigener Lauf wird hinterlegt (Fassung b1) und
+läuft angeschaut genau gleich, mit derselben Welt, denselben Ableitern und
+demselben Ende.
+
 ### Die Klänge
 
 Bis Oktober 2026 klangen die Spiele wie die Kinder-App (`kids.js`,

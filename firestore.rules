@@ -120,6 +120,7 @@ service cloud.firestore {
         "thinIce",
         "sheepDog",
         "chalkTrack",
+        "lightningRod",
       ];
     }
 
