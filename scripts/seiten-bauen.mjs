@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-11-1";
+export const FASSUNG = "2026-12-11-2";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -478,6 +478,12 @@ export const SPIELE = [
     titel: "Feuerwerker", buehne: { id: "fw-stage", klasse: "cm-stage fw-stage" },
     text: "Feuerwerker: Jede Rakete im Takt in ihren Ring – eine Sommernacht am See, das Feuerwerk über der Altstadt spiegelt sich im Wasser. Rot steigt schnell, Gold mittel, Blau langsam: Wer im Puls des Abends abschiesst, hat sie mitten im Ring, wenn er zündet.",
     baut: "die Sommernacht am See mit Floss, Ringen und Feuerwerk",
+  },
+  {
+    seite: "blitzfaenger", spiel: "lightningRod", page: "blitzfaenger", js: "blitzfaenger.js",
+    titel: "Blitzfänger", buehne: { id: "bz-stage", klasse: "cm-stage bz-stage" },
+    text: "Blitzfänger: Ein Tipp setzt den Blitzableiter, bevor es einschlägt – ein Bergdorf in der Gewitternacht. Der Leitblitz tastet sich in Stufen von der Wolke herab und verästelt sich; der hellste Ast schlägt ein. Wer früh setzt, holt mehr Punkte, wer danebenliegt, sieht ein Dach brennen. Später kommen Täuschäste, Wind, Doppelblitze und ein Wanderer mit Schirm.",
+    baut: "das Bergdorf in der Gewitternacht mit Leitblitzen und Blitzableiter",
   },
 ];
 

@@ -132,6 +132,7 @@
     { id: "sheepDog", seite: "huetehund", page: "huetehund" },
     { id: "chalkTrack", seite: "kreidebahn", page: "kreidebahn" },
     { id: "fireworks", seite: "feuerwerker", page: "feuerwerker" },
+    { id: "lightningRod", seite: "blitzfaenger", page: "blitzfaenger" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -158,6 +159,7 @@
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
     liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30", snowBall: "2026-11-30",
     hedgeRun: "2026-12-10", flipperTower: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10", ropeBridge: "2026-12-10", clockRewind: "2026-12-10", thinIce: "2026-12-10", sheepDog: "2026-12-10", chalkTrack: "2026-12-10", fireworks: "2026-12-11",
+    lightningRod: "2026-12-11",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -256,6 +258,8 @@
     chalkTrack: 1,
     // Feuerwerker: jede Rakete im Takt in ihren Ring – Rot schnell, Gold mittel, Blau langsam, später drei Rohre, Doppelringe und Halbschläge.
     fireworks: 1,
+    // Blitzfänger: ein Tipp setzt den Blitzableiter, bevor der Leitblitz einschlägt – früh gesetzt zählt mehr; Täuschäste, Wind, Doppelblitze, Wanderer.
+    lightningRod: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -426,6 +430,11 @@
     // Die Show läuft beim Zuschauen aus der Saat mit denselben Abschüssen Schritt für Schritt neu –
     // feuerwerker.js, zuschauenTakt.
     fireworks: { fassung: "f1" },
+    // Der Blitzfänger: a, wo der zuletzt gesetzte Ableiter steht (Promille der Dorfbreite), b wie viele Ableiter
+    // gesetzt sind, c 4, sobald das letzte Leben weg ist. Gelesen wird alle drei Schritte; die Blitze kommen beim
+    // Zuschauen aus der Saat Schritt für Schritt neu, jeder neue Ableiter an seinem Ort – blitzfaenger.js,
+    // zuschauenTakt.
+    lightningRod: { fassung: "b1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

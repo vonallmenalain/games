@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -735,7 +735,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4035,6 +4035,7 @@ try {
     ["/huetehund", "Hütehund", () => window.LernappHuetehund.kursText(20)],
     ["/kreidebahn", "Kreidebahn", () => window.LernappKreidebahn.kursText(20)],
     ["/feuerwerker", "Feuerwerker", () => window.LernappFeuerwerker.kursText(30)],
+    ["/blitzfaenger", "Blitzfänger", () => window.LernappBlitzfaenger.kursText(40)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -19628,6 +19629,404 @@ try {
     await kontext.close();
   }
 
+  // --- 4g68. Blitzfänger: Ein Tipp setzt den Blitzableiter, bevor es einschlägt ----
+  // Der Leitblitz tastet sich in Stufen herab; ein Tipp setzt den Ableiter –
+  // gezählt wird nur, wo quer über dem Dorf. Je laufendem Leitblitz steht
+  // einer, kein Umsetzen, in der Pause keiner. Steht er nah genug (anfangs
+  // 10, ab Gruppe 18 noch 7 Einheiten), fängt er den Blitz: so viele Punkte,
+  // wie beim Setzen noch Zeit blieb (10 ganz früh, 1 kurz vor dem Einschlag),
+  // und der Rest des Leitblitzes läuft zweieinhalbmal so schnell. Sonst
+  // schlägt es ein, ein Leben ist weg; nach dem dritten ist Schluss. Dieselbe
+  // Saat gibt dieselben Blitze. Das Neue kommt der Reihe nach und je zuerst
+  // allein: mehr Äste (ab 8), Täuschäste (ab 15, die ersten zwei ohne
+  // anderes; sie führen, versiegen aber und sind blasser), Wind (ab 22, zuerst
+  // sanft, vier Gruppen lang gleich), Doppelblitze (ab 30, die ersten zwei
+  // gleichzeitig) und der Wanderer (ab 38: Nahe bei ihm springt der Blitz auf
+  // seinen Schirm, sonst bleibt er weit weg). Der Leitblitz wird von Gruppe
+  // zu Gruppe schneller. Der Pilot kommt weit, und das Dorf leuchtet dabei
+  // nie zwei Mal binnen 0,4 s auf; wer nichts tut, verliert in
+  // wenigen Sekunden. Nachgebildete Spieler (Verzug, Streuung, Schätzfehler):
+  // die genauen holen klar mehr als die ungenauen, Neue verlieren in den
+  // ersten zehn Gruppen höchstens ein Leben.
+  {
+    const quelle = readFileSync(path.join(WURZEL, "blitzfaenger.js"), "utf8");
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/blitzfaenger`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappBlitzfaenger?.view?.cssW > 0 && window.LernappBlitzfaenger.state.S, null, { timeout: 8000 });
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappBlitzfaenger;
+      const { K, kern, pilot } = H;
+      const st = H.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      const wuerfel = (saat) => { let a = saat >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
+      const lauf = (saat) => kern.neuerLauf(kern.neueWelt(wuerfel(saat)));
+      const median = (l) => { const s = [...l].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
+      const reihe = (a, b) => Array.from({ length: b - a }, (_, k) => a + k);
+      // Am Kern: Eine Hand f(S) gibt alle drei Schritte einen Tipp (Promille) oder null.
+      const spiele = (S, f, max = 4e6, bis = () => false) => {
+        const ev = [];
+        for (let n = 0; n < max && !S.aus && !bis(S); n += 1) {
+          kern.schritt(S);
+          for (const e of S.ereignis) ev.push({ art: e.art, g: e.a ? e.a.def.g : -1, wanderer: Boolean(e.wanderer), wert: e.wert || 0 });
+          if (!S.aus && S.tick % K.EIN === 0) {
+            const xp = f(S);
+            if (xp !== null) kern.tippe(S, xp);
+          }
+        }
+        return ev;
+      };
+      // Eine Hand, die den Einschlag kennt: für jeden laufenden Leitblitz
+      // einen Ableiter, sobald ab vorbei ist – in den Gruppen von fehl weit
+      // daneben.
+      const kenner = (ab, fehl = []) => (S) => {
+        if (!S.G) return null;
+        const a = S.akt.filter((b) => b.an)[S.ruten.length];
+        if (!a || a.ein || kern.anteil(S, a) < ab) return null;
+        const x = fehl.includes(a.def.g) ? (a.def.ziel > 50 ? a.def.ziel - 40 : a.def.ziel + 40) : a.def.ziel;
+        return Math.round(x * 10);
+      };
+
+      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät.
+      const spiel = (saat, art, maxS = 400) => {
+        H.halte(saat);
+        neu();
+        H.autopilot(art);
+        H.losGehts();
+        // Wann das Dorf aufleuchtet: nie zwei Mal binnen 0,4 s (höchstens drei
+        // Mal je Sekunde), auch bei Doppelblitzen.
+        let letzt = st.flashZeit;
+        let blitze = 0;
+        let abstand = 99;
+        for (let n = 0; n < 3e5 && !st.endet && st.S.ms < maxS * 1000; n += 1) {
+          H.takt(1 / 60);
+          if (st.flashZeit !== letzt) {
+            if (blitze) abstand = Math.min(abstand, st.flashZeit - letzt);
+            letzt = st.flashZeit;
+            blitze += 1;
+          }
+        }
+        const S = st.S;
+        return { g: S.gNr, punkte: st.punkte, rechnet: S.punkte === S.wertSumme, gefangen: S.gefangen, leben: S.leben, grund: st.grund, t: Math.round(S.ms / 1000), kurs: H.kursText(6), hell: { blitze, abstand: Math.round(abstand * 1000) / 1000 } };
+      };
+      const piloten = [1, 2, 3, 4].map((i) => spiel(i * 7919, { ab: 0.35 }));
+      const nochmal = spiel(7919, { ab: 0.35 });
+      H.autopilot(false);
+
+      // Wer nichts tut.
+      H.halte(7919);
+      neu();
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) H.takt(1 / 60);
+      const nichts = { g: st.S.gNr, t: Math.round(st.S.ms / 100) / 10, grund: st.grund, punkte: st.punkte, leben: st.S.leben };
+
+      // Die Welt aus der Saat: was in welcher Gruppe vorkommt.
+      const bau = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => {
+        const W = kern.neueWelt(wuerfel(i * 104729));
+        const G = (g) => kern.gruppe(W, g);
+        const taeusch = (g) => G(g).blitze.some((b) => b.aeste.some((a) => a.art === "taeusch"));
+        const aeste = (g) => Math.max(...G(g).blitze.map((b) => b.aeste.filter((a) => a.art === "ast").length));
+        const spaet = reihe(44, 140);
+        return {
+          gleich: kern.weltText(W, 80) === kern.weltText(kern.neueWelt(wuerfel(i * 104729)), 80),
+          anders: kern.weltText(W, 80) !== kern.weltText(kern.neueWelt(wuerfel(i * 104729 + 1)), 80),
+          einstieg: reihe(0, 8).every((g) => G(g).blitze.length === 1 && !taeusch(g) && G(g).wind === 0 && !G(g).wanderer && aeste(g) <= 1),
+          aeste: reihe(8, 15).every((g) => aeste(g) >= 2 && !taeusch(g) && G(g).wind === 0 && G(g).blitze.length === 1),
+          taeuschAllein: [15, 16].every((g) => taeusch(g) && aeste(g) <= 2 && G(g).wind === 0 && G(g).blitze.length === 1),
+          taeuschDann: reihe(17, 22).filter(taeusch).length,
+          windAllein: [22, 23].every((g) => Math.abs(G(g).wind) === 1 && !taeusch(g) && G(g).blitze.length === 1),
+          windBlock: reihe(22, 26).every((g) => G(g).wind === G(22).wind) && reihe(26, 30).every((g) => G(g).wind === -G(22).wind),
+          doppelAllein: [30, 31].every((g) => G(g).blitze.length === 2 && G(g).wind === 0 && !taeusch(g) && G(g).blitze[1].s === 0),
+          wandererAllein: [38, 39].every((g) => G(g).wanderer && G(g).blitze.length === 1 && G(g).wind === 0 && !taeusch(g) && G(g).blitze[0].zieht),
+          spaeter: {
+            doppel: spaet.filter((g) => G(g).blitze.length === 2).length,
+            versetzt: spaet.filter((g) => G(g).blitze.length === 2 && G(g).blitze[1].s > 0).length,
+            taeusch: spaet.filter(taeusch).length,
+            wind2: spaet.filter((g) => Math.abs(G(g).wind) === 2).length,
+            wanderer: spaet.filter((g) => G(g).wanderer).length,
+            zieht: spaet.filter((g) => G(g).blitze.some((b) => b.zieht)).length,
+          },
+          neu: reihe(0, 60).filter((g) => G(g).neu).map((g) => `${g}:${G(g).neu}`).join(" "),
+          rand: reihe(0, 140).every((g) => G(g).blitze.every((b) => b.ziel >= K.RAND - 1e-9 && b.ziel <= K.B - K.RAND + 1e-9)),
+          weit: reihe(30, 140).every((g) => G(g).blitze.length < 2 || Math.abs(G(g).blitze[0].ziel - G(g).blitze[1].ziel) >= 30),
+          // Der Wanderer: Zieht er den Blitz an, endet der Hauptast bei ihm
+          // (und hätte nah an ihm vorbei gezielt); sonst bleibt der Blitz
+          // weiter als K.A von ihm weg.
+          wandererRegel: reihe(0, 140).filter((g) => G(g).wanderer).every((g) => G(g).blitze.every((b) => {
+            const wx = kern.wandererX(G(g), b.s + b.T);
+            return b.zieht ? Math.abs(b.ziel - Math.max(K.RAND, Math.min(K.B - K.RAND, wx))) < 0.01 && Math.abs(b.xs - wx) < K.A : Math.abs(b.ziel - wx) >= K.A;
+          })),
+          // Die Täuschäste führen bei 40 % des Wegs und versiegen in der Luft.
+          taeuschFuehrt: (() => {
+            let n = 0, vorn = 0, luft = true, blass = true;
+            for (const g of reihe(15, 140)) {
+              for (const b of G(g).blitze) {
+                const d = b.aeste.find((a) => a.art === "taeusch");
+                if (!d) continue;
+                n += 1;
+                const tau = b.s + 0.4 * b.T;
+                const tief = (ast) => { let y = Infinity; for (const k of ast.knoten) if (k.t <= tau) y = k.y; return y; };
+                if (tief(d) < tief(b.aeste[0])) vorn += 1;
+                if (d.knoten[d.knoten.length - 1].y < 0.12 * K.H) luft = false;
+                if (!(d.hell < b.aeste[0].hell)) blass = false;
+              }
+            }
+            return { n, vorn: Math.round((100 * vorn) / Math.max(1, n)), luft, blass };
+          })(),
+        };
+      });
+      const kurve = { T: [0, 8, 15, 30, 45, 60, 75, 90, 120].map((g) => Math.round(kern.dauerVon(g))), pause: [0, 30, 60, 90].map((g) => Math.round(kern.pauseVon(g))), R: [0, 8, 13, 18, 40].map((g) => kern.rVon(g)) };
+
+      // Der Ableiter: nah genug fängt er, knapp daneben nicht; je Leitblitz
+      // einer, in der Pause keiner; sobald er steht, eilt der Leitblitz.
+      const fang = (g, d) => {
+        const S = lauf(31);
+        S.gNr = g - 1;
+        S.naechsteAb = 0;
+        const dahin = (z) => z + (z + d > K.B || z + d < 0 ? -d : d);
+        const ev = spiele(S, (S) => (S.G && kern.anteil(S, S.akt[0]) >= 0.3 && !S.ruten.length ? Math.round(dahin(S.akt[0].def.ziel) * 10) : null), 2e4);
+        return ev.filter((e) => e.g === g && (e.art === "fang" || e.art === "einschlag")).map((e) => e.art).join() || "-";
+      };
+      const nah = [fang(1, 10 - 0.3), fang(1, -(10 - 0.3)), fang(32, 7 - 0.3), fang(32, -(7 - 0.3))];
+      const weg = [fang(1, 10 + 0.5), fang(32, 7 + 0.5), fang(32, -(7 + 0.5))];
+      const E = lauf(77);
+      for (let n = 0; n < 1e5 && !(E.G && kern.anteil(E, E.akt[0]) >= 0.15); n += 1) kern.schritt(E);
+      const vorher = E.tau;
+      kern.schritt(E);
+      const langsam = E.tau - vorher;
+      const pVor = E.akt[0];
+      const erste = kern.tippe(E, 500);
+      const zweite = kern.tippe(E, 600);
+      const t0 = E.tau;
+      kern.schritt(E);
+      const schnell = E.tau - t0;
+      let wert = null;
+      for (let n = 0; n < 1e5 && E.G; n += 1) { kern.schritt(E); for (const e of E.ereignis) if (e.art === "fang") wert = e.wert; }
+      const inPause = kern.tippe(E, 500);
+      const eile = { langsam, schnell, erste: Boolean(erste), zweite: Boolean(zweite), inPause: Boolean(inPause), anteil: Math.round(100 * (erste ? erste.pVon[pVor.def.id] : -1)), ziel: Math.round(pVor.def.ziel * 10), wert };
+      const werte = [0, 0.05, 0.1, 0.5, 0.95, 0.999, 1].map((a) => kern.wertVon(a));
+      // Früh gesetzt zählt mehr: dieselbe kennende Hand, früh und spät.
+      const frueh = lauf(5);
+      spiele(frueh, kenner(0.1), 3e6, (S) => S.gNr >= 40);
+      const spaetL = lauf(5);
+      spiele(spaetL, kenner(0.8), 3e6, (S) => S.gNr >= 40);
+      const wertVergleich = { frueh: frueh.punkte, fruehG: frueh.gNr, spaet: spaetL.punkte, spaetG: spaetL.gNr, fruehMs: frueh.ms, spaetMs: spaetL.ms };
+      // Wie es endet: dreimal daneben – oder zuletzt am Wanderer vorbei.
+      const D = lauf(11);
+      spiele(D, kenner(0.2, [3, 5, 7]));
+      const dach = { aus: D.aus, grund: D.grund, g: D.gNr, leben: D.leben, verfehlt: D.verfehlt };
+      const Wd = lauf(11);
+      const wEv = spiele(Wd, kenner(0.2, [3, 5, K.WANDERER_AB]));
+      const wanderer = { aus: Wd.aus, grund: Wd.grund, g: Wd.gNr, getroffen: wEv.filter((e) => e.art === "einschlag" && e.wanderer).length };
+
+      // Nachgebildete Spieler am Kern: Verzug (ms), Streuung des Fingers,
+      // Schätzfehler (je früher, desto grösser), manchmal dem führenden Ast
+      // gefolgt.
+      const menschen = (art) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => {
+        const S = lauf(i * 7919);
+        const p = pilot.pilotNeu({ ...art, saat: i * 31 + 7 });
+        const ev = spiele(S, (S) => pilot.ziel(S, p), 2e7);
+        const verlust = ev.filter((e) => e.art === "einschlag").map((e) => e.g);
+        return { punkte: S.punkte, g: S.gNr, t: Math.round(S.ms / 1000), frueh: verlust.filter((g) => g < 10).length };
+      });
+      const genau = menschen({ ab: 0.35, verzug: 160, streu: 1.2, schaetz: 2, taeuscht: 0.05 });
+      const grob = menschen({ ab: 0.35, verzug: 300, streu: 4, schaetz: 6, taeuscht: 0.3 });
+      const neuling = menschen({ ab: 0.55, verzug: 300, streu: 3, schaetz: 6, taeuscht: 0.3 });
+      return {
+        piloten, nochmal, nichts, bau, kurve, nah, weg, eile, werte, wertVergleich, dach, wanderer,
+        genau: { punkte: median(genau.map((r) => r.punkte)), t: median(genau.map((r) => r.t)), g: median(genau.map((r) => r.g)), alle: genau.map((r) => r.punkte) },
+        grob: { punkte: median(grob.map((r) => r.punkte)), t: median(grob.map((r) => r.t)), g: median(grob.map((r) => r.g)), alle: grob.map((r) => r.punkte), minG: Math.min(...grob.map((r) => r.g)) },
+        neuling: { zweiFrueh: neuling.filter((r) => r.frueh >= 2).length, einsFrueh: neuling.filter((r) => r.frueh >= 1).length, g: median(neuling.map((r) => r.g)) },
+      };
+    });
+    const b = befund;
+    pruefe(b.piloten.every((r) => r.g >= 40 && r.rechnet && r.punkte >= 250 && r.hell.blitze >= 40 && r.hell.abstand >= 0.399) && JSON.stringify(b.nochmal) === JSON.stringify(b.piloten[0]) && new Set(b.piloten.map((r) => r.kurs)).size === 4,
+      `Blitzfänger: Der Pilot kommt nicht weit, die Punkte stimmen nicht, das Dorf leuchtet zu oft auf, oder dieselbe Welt gibt nicht denselben Lauf: ${JSON.stringify({ piloten: b.piloten.map((r) => ({ ...r, kurs: undefined })), nochmal: { ...b.nochmal, kurs: undefined } })}`);
+    pruefe(b.nichts.grund === "dach" && b.nichts.leben === 0 && b.nichts.punkte === 0 && b.nichts.g <= 3 && b.nichts.t <= 12,
+      `Blitzfänger: Wer nichts tut, verliert nicht bald alle drei Leben: ${JSON.stringify(b.nichts)}`);
+    pruefe(b.bau.every((w) => w.gleich && w.anders && w.einstieg && w.aeste && w.taeuschAllein && w.windAllein && w.windBlock && w.doppelAllein && w.wandererAllein && w.rand && w.weit
+      && w.neu === "8:aeste 15:taeusch 22:wind 30:doppel 38:wanderer")
+      // Nach den ersten zwei Täuschästen jeder zweite (Gruppe 17 bis 21, in
+      // acht Welten zusammen um 20).
+      && b.bau.reduce((n, w) => n + w.taeuschDann, 0) >= 10 && b.bau.reduce((n, w) => n + w.taeuschDann, 0) <= 30
+      && b.bau.every((w) => w.spaeter.doppel >= 12 && w.spaeter.versetzt >= 4 && w.spaeter.taeusch >= 30 && w.spaeter.wind2 >= 12 && w.spaeter.wanderer >= 24 && w.spaeter.zieht >= 6),
+      `Blitzfänger: Die Welt ist nicht aus der Saat, oder das Neue kommt nicht der Reihe nach und zuerst allein: ${JSON.stringify(b.bau.map((w) => ({ ...w, taeuschFuehrt: undefined, wandererRegel: undefined })))}`);
+    pruefe(b.bau.every((w) => w.wandererRegel && w.taeuschFuehrt.n >= 40 && w.taeuschFuehrt.vorn >= 70 && w.taeuschFuehrt.luft && w.taeuschFuehrt.blass),
+      `Blitzfänger: Der Wanderer zieht nicht nach der Regel an, oder die Täuschäste führen nicht, sind nicht blasser oder kommen bis unten: ${JSON.stringify(b.bau.map((w) => ({ wandererRegel: w.wandererRegel, taeusch: w.taeuschFuehrt })))}`);
+    const T = b.kurve.T;
+    pruefe(T[0] === 1750 && T.every((t, i) => i === 0 || t < T[i - 1]) && T[3] <= 1350 && T[5] <= 900 && T[8] >= 560 && b.kurve.pause[0] > b.kurve.pause[3]
+      && b.kurve.R.join() === "10,10,8.5,7,7",
+      `Blitzfänger: Der Leitblitz wird nicht von Gruppe zu Gruppe schneller, oder der Fangbereich stimmt nicht: ${JSON.stringify(b.kurve)}`);
+    pruefe(b.nah.every((e) => e === "fang") && b.weg.every((e) => e === "einschlag"),
+      `Blitzfänger: Der Ableiter fängt nicht, was nah genug ist, oder fängt, was zu weit weg ist: ${JSON.stringify({ nah: b.nah, weg: b.weg })}`);
+    pruefe(b.eile.langsam === 11 && b.eile.schnell === 27.5 && b.eile.erste && !b.eile.zweite && !b.eile.inPause && b.werte.join() === "10,10,9,5,1,1,1",
+      `Blitzfänger: Je Leitblitz steht nicht genau ein Ableiter, er eilt nicht, sobald einer steht, oder der Wert stimmt nicht: ${JSON.stringify({ eile: b.eile, werte: b.werte })}`);
+    pruefe(b.wertVergleich.frueh >= 1.8 * b.wertVergleich.spaet && b.wertVergleich.fruehG === b.wertVergleich.spaetG && b.wertVergleich.fruehMs < b.wertVergleich.spaetMs,
+      `Blitzfänger: Früh gesetzt zählt nicht mehr oder ist nicht schneller durch: ${JSON.stringify(b.wertVergleich)}`);
+    pruefe(b.dach.aus && b.dach.grund === "dach" && b.dach.g === 7 && b.dach.leben === 0 && b.wanderer.aus && b.wanderer.grund === "wanderer" && b.wanderer.g === 38 && b.wanderer.getroffen === 1,
+      `Blitzfänger: Nach dem dritten Einschlag ist nicht Schluss, oder der Wanderer am Ende zählt nicht: ${JSON.stringify({ dach: b.dach, wanderer: b.wanderer })}`);
+    pruefe(b.genau.punkte >= 2.5 * b.grob.punkte && b.genau.t >= 50 && b.genau.t <= 200 && b.grob.minG >= 6 && b.neuling.zweiFrueh <= 1 && b.neuling.einsFrueh <= 6,
+      `Blitzfänger: Genaue Spieler holen nicht klar mehr als ungenaue, die Runden sind nicht kurz, oder Neue verlieren zu früh: ${JSON.stringify({ genau: b.genau, grob: b.grob, neuling: b.neuling })}`);
+
+    // Nun tut keiner mehr etwas: Es schlägt ein, und kurz darauf steht die Tafel da.
+    await seite.evaluate(() => { const H = window.LernappBlitzfaenger; H.autopilot({ ab: 0.4 }); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.losGehts(); for (let n = 0; n < 1e5 && H.state.S.gNr < 12; n += 1) H.takt(1 / 60); H.autopilot(false); for (let n = 0; n < 1e5 && !H.state.endet; n += 1) H.takt(1 / 60); });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(1200);
+    const tafel = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", phase: window.LernappBlitzfaenger.state.phase, punkte: window.LernappBlitzfaenger.state.punkte }));
+    pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && tafel.punkte > 0 && /Punkte/.test(tafel.label)
+      && /^(Das dritte Mal eingeschlagen|Der Blitz traf den Wanderer) · \d+ (Blitz|Blitze) gefangen · im Schnitt \d+,\d Punkte je Fang( · \d+ Doppelblitze? ganz gefangen)?$/.test(tafel.text),
+      `Blitzfänger: Nach dem Ende steht keine Tafel mit Punkten, Grund und Fängen da: ${JSON.stringify(tafel)}`);
+    pruefe(!/Perfekt|Knapp|Serie|Volltreffer/.test(quelle), "Blitzfänger: Im Spiel steht eine Bewertung ohne Wirkung (Perfekt, Knapp, Serie …)");
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Blitzfänger: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Finger, Maus und Format: Der erste Tipp beginnt die Runde (ohne
+    // Ableiter); dann setzt ein Tipp den Ableiter dorthin, wo er quer über
+    // dem Dorf liegt – unten auf der Wiese so gut wie oben am Himmel. Ein
+    // zweiter Tipp für denselben Leitblitz und einer in der Pause tun nichts.
+    // Die Maus klickt ebenso. Hochkant stehen weniger, dafür grössere Häuser,
+    // die Wolke liegt unter den Knöpfen, und der Fangbereich ist auch zuletzt
+    // gut 25 Pixel breit je Seite. Das Licht eines Einschlags bleibt
+    // gedämpft, mit «weniger Bewegung» noch mehr.
+    const masse = [];
+    for (const [w, h, handy, bewegung] of [[390, 844, true, ""], [1280, 800, false, ""], [390, 844, true, "reduce"]]) {
+      const { kontext, seite } = await neueSeite({ width: w, height: h }, { handy, bewegung });
+      await seite.goto(`${BASIS}/blitzfaenger`, { waitUntil: "load" });
+      await seite.waitForFunction(() => window.LernappBlitzfaenger?.view?.cssW > 0 && window.LernappBlitzfaenger.state.S, null, { timeout: 8000 });
+      await seite.waitForTimeout(250);
+      const r = await seite.evaluate(([handy]) => {
+        const H = window.LernappBlitzfaenger, st = H.state, v = H.view, K = H.K;
+        const host = document.querySelector("#bz-stage");
+        const c = document.querySelector(".bz-canvas").getBoundingClientRect();
+        const tippe = (x, y) => host.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 4, pointerType: handy ? "touch" : "mouse", clientX: c.left + H.bildX(x), clientY: c.top + y, bubbles: true }));
+        const weiter = (n = 4) => { for (let k = 0; k < n; k += 1) H.takt(1 / 60); };
+        H.halte(7919);
+        document.querySelector(".cm-bar-left .cm-icon-again").click();
+        const wiese = H.bodenY() + 12;
+        tippe(30, wiese);
+        weiter();
+        const start = { phase: st.phase, taps: st.S.taps };
+        const bis = (f) => { for (let n = 0; n < 2e4 && !f(st.S); n += 1) H.takt(1 / 60); };
+        bis((S) => S.G && H.kern.anteil(S, S.akt[0]) > 0.2);
+        tippe(30, wiese);
+        weiter();
+        const erste = { taps: st.S.taps, x: st.S.ruten[0] ? st.S.ruten[0].x : null };
+        tippe(70, wiese);
+        weiter();
+        const zweite = st.S.taps;
+        bis((S) => !S.G);
+        weiter(3);
+        tippe(50, wiese);
+        weiter();
+        const pause = st.S.taps;
+        bis((S) => S.G && H.kern.anteil(S, S.akt[0]) > 0.2);
+        tippe(62.5, v.wolke / v.dpr + 30);
+        weiter();
+        const himmel = st.S.ruten[0] ? st.S.ruten[0].x : null;
+        // Wie hell es beim Einschlag höchstens wird.
+        let hell = 0;
+        for (let n = 0; n < 600; n += 1) { H.takt(1 / 60); H.zeichnen(); hell = Math.max(hell, st.flash); }
+        return {
+          start, erste, zweite, pause, himmel, hell: Math.round(hell * 100) / 100,
+          hochkant: v.bs / v.sx > 1.3, wolkeUnterKnoepfen: v.wolke / v.dpr >= v.frei + 30, breit: Math.round(v.breit / v.dpr), cssW: v.cssW,
+          fangPx: Math.round((K.R1 * v.sx) / v.dpr), rollt: window.scrollY,
+        };
+      }, [handy]);
+      if (!handy) {
+        // Die Maus: Der erste Klick beginnt, der nächste setzt den Ableiter.
+        await seite.evaluate(() => { const H = window.LernappBlitzfaenger; H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+        const ziel = await seite.evaluate(() => { const H = window.LernappBlitzfaenger; const c = document.querySelector(".bz-canvas").getBoundingClientRect(); return { x: c.left + H.bildX(41), y: c.top + H.bodenY() + 10 }; });
+        await seite.mouse.click(ziel.x, ziel.y);
+        await seite.evaluate(() => { const H = window.LernappBlitzfaenger; for (let n = 0; n < 2e4 && !(H.state.S.G && H.kern.anteil(H.state.S, H.state.S.akt[0]) > 0.2 && !H.state.S.ruten.length); n += 1) H.takt(1 / 60); });
+        await seite.mouse.click(ziel.x, ziel.y);
+        await seite.evaluate(() => { for (let n = 0; n < 4; n += 1) window.LernappBlitzfaenger.takt(1 / 60); });
+        r.maus = await seite.evaluate(() => { const S = window.LernappBlitzfaenger.state.S; return S.ruten.length ? S.ruten[0].x : null; });
+      }
+      masse.push({ format: `${w}x${h}${bewegung ? " ruhig" : ""}`, ...r });
+      await kontext.close();
+    }
+    const [hoch, quer, ruhig] = masse;
+    const nahe = (a, b, e = 0.6) => a !== null && Math.abs(a - b) <= e;
+    pruefe(masse.every((r) => r.start.phase === "spiel" && r.start.taps === 0 && r.erste.taps === 1 && nahe(r.erste.x, 30) && r.zweite === 1 && r.pause === 1 && nahe(r.himmel, 62.5) && r.rollt === 0)
+      && nahe(quer.maus, 41),
+      `Blitzfänger: Finger oder Maus setzen den Ableiter nicht dorthin, wo getippt wurde, der erste Tipp setzt schon einen, oder ein zweiter (oder einer in der Pause) zählt: ${JSON.stringify(masse)}`);
+    pruefe(hoch.hochkant && !quer.hochkant && hoch.wolkeUnterKnoepfen && hoch.breit === hoch.cssW && quer.breit <= quer.cssW && hoch.fangPx >= 25 && quer.fangPx >= 40,
+      `Blitzfänger: Hochkant stehen nicht grössere Häuser, die Wolke liegt unter den Knöpfen, oder der Fangbereich ist zu schmal: ${JSON.stringify(masse)}`);
+    pruefe(hoch.hell > 0.2 && hoch.hell <= 0.5 && quer.hell <= 0.5 && ruhig.hell > 0 && ruhig.hell <= 0.2,
+      `Blitzfänger: Das Licht eines Einschlags ist zu grell (oder fehlt), oder mit «weniger Bewegung» nicht gedämpfter: ${JSON.stringify(masse.map((r) => ({ format: r.format, hell: r.hell })))}`);
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Er wird mit der Saat seiner Welt
+    // aufgezeichnet (Fassung b1), und wer ihn anschaut, sieht dieselben
+    // Blitze, jeden Ableiter zur selben Spielzeit am selben Ort, dieselben
+    // Fänge (mit ihrem Klang) und am Schluss den Einschlag – dann die Tafel.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__blitzfaenger")) return;
+      sessionStorage.setItem("__blitzfaenger", "1");
+      localStorage.setItem("mini.name", "Reto");
+    });
+    await seite.goto(`${BASIS}/blitzfaenger`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappBlitzfaenger?.view?.cssW > 0 && window.LernappBlitzfaenger.state.S, null, { timeout: 8000 });
+    // Der Pilot spielt bis Gruppe 12, dann tut keiner mehr etwas.
+    await seite.evaluate(() => {
+      const H = window.LernappBlitzfaenger;
+      const st = H.state;
+      H.autopilot({ ab: 0.4 });
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.S.gNr >= 12 && st.autopilot) H.autopilot(false);
+        H.takt(1 / 60);
+      }
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("lightningRod_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappBlitzfaenger.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`lightningRod_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn);
+      const fangTon = (window.ArcadeKlang?.protokoll || []).filter((p) => p.id === "blitzfaenger.fang").length;
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1, punkte: st.punkte, grund: st.grund, gefangen: st.S.gefangen, spur: st.S.spur, fangTon, kurs: window.LernappBlitzfaenger.kursText(20) };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "b1" && gespielt.mitOrt && (gespielt.aus & 4) === 4 && gespielt.gefangen >= 10 && gespielt.punkte >= 40 && gespielt.spur.length >= 10,
+      `Blitzfänger: Der Lauf wird nicht mit Saat, Ableitern und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, spur: gespielt.spur.length })}`);
+    await seite.goto(`${BASIS}/blitzfaenger?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappBlitzfaenger?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappBlitzfaenger.kursText(20));
+    pruefe(kurs === gespielt.kurs && kurs.length > 100, `Blitzfänger: Beim Zuschauen entstehen andere Blitze:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+    await seite.evaluate(() => {
+      window.__schau = { einschlag: 0, tafel: 0 };
+      const st = window.LernappBlitzfaenger.state;
+      const f = () => {
+        if (!window.__schau.einschlag && st.endet) window.__schau.einschlag = performance.now();
+        if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    // Beim Zuschauen setzt ein Tipp nichts.
+    await seite.mouse.click(200, 600);
+    const nachher = await seite.evaluate(() => ({ phase: window.LernappBlitzfaenger.state.phase, tipps: window.LernappBlitzfaenger.state.tipps.length }));
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 120000 }).catch(() => {});
+    const angeschaut = await seite.evaluate(() => {
+      const st = window.LernappBlitzfaenger.state;
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, gefangen: st.S.gefangen, spur: st.S.spur, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        fangTon: toene.filter((t) => t === "blitzfaenger.fang").length, vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.einschlag),
+      };
+    });
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === gespielt.grund && nachher.phase === "zuschauen" && nachher.tipps === 0,
+      `Blitzfänger: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined, spur: undefined }, angeschaut: { ...angeschaut, spur: undefined }, nachher })}`);
+    pruefe(JSON.stringify(angeschaut.spur) === JSON.stringify(gespielt.spur) && angeschaut.gefangen === gespielt.gefangen && gespielt.fangTon >= 1 && angeschaut.fangTon === gespielt.fangTon && angeschaut.vorTafel >= 800,
+      `Blitzfänger: Beim Zuschauen stehen die Ableiter nicht zur selben Zeit am selben Ort, es fehlen Fänge oder ihr Klang, oder der Einschlag vor der Tafel: ${JSON.stringify({ gespielt: { spur: gespielt.spur.slice(0, 20), fangTon: gespielt.fangTon, gefangen: gespielt.gefangen }, angeschaut: { spur: angeschaut.spur.slice(0, 20), fangTon: angeschaut.fangTon, gefangen: angeschaut.gefangen, vorTafel: angeschaut.vorTafel } })}`);
+    await kontext.close();
+  }
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.
@@ -19872,7 +20271,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 62 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 63 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 4
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -19880,7 +20279,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /63/.test(umgeteilt.titel[0] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /64/.test(umgeteilt.titel[0] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
 
     // Unter den Tiers: «2 Spieler» mit Viererreihe, ohne Bestenliste. Der
@@ -19931,7 +20330,7 @@ try {
     await form.locator("button", { hasText: "Alle abwählen" }).click();
     await form.locator("button", { hasText: /^Tier 1$/ }).click();
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeWalk", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeWalk", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
@@ -22246,7 +22645,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 439, `klang.js kennt nicht alle 439 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 446, `klang.js kennt nicht alle 446 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),
