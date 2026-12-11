@@ -18923,6 +18923,74 @@ try {
     await kontext.close();
   }
   {
+    // Hochkant auf dem Handy: Die Tafel füllt die Breite – hinter dem
+    // Schlitten nur ein Stück Linie, vor der Kreide genau die Sicht von 7 m –
+    // und steht oben, gleich unter den Knöpfen; darunter die Daumenleiste.
+    // Dort zählt der Daumen gestreckt (feiner als die Tafel), auf der Tafel
+    // eins zu eins; aufgezeichnet wird die Höhe auf der Tafel. Quer und am
+    // Rechner bleibt alles, wie es war.
+    const masse = [];
+    for (const [w, h, handy] of [[390, 844, true], [360, 780, true], [844, 390, true], [1280, 720, false]]) {
+      const { kontext, seite } = await neueSeite({ width: w, height: h }, { handy });
+      await seite.goto(`${BASIS}/kreidebahn`, { waitUntil: "load" });
+      await seite.waitForFunction(() => window.LernappKreidebahn?.view?.cssW > 0 && window.LernappKreidebahn.state.S, null, { timeout: 8000 });
+      await seite.waitForTimeout(250);
+      masse.push(await seite.evaluate(([w, h]) => {
+        const H = window.LernappKreidebahn, v = H.view, K = H.K, st = H.state;
+        const c = document.querySelector(".kb-canvas").getBoundingClientRect();
+        const host = document.querySelector("#kb-stage");
+        const rund = (x, n = 100) => Math.round(x * n) / n;
+        const oben = H.yVon(K.H), unten = H.yVon(0) + v.ut * v.s;
+        const schlitten = H.bildVon(st.S.sx, 0).x, stift = H.bildVon(st.S.sx + K.D, 0).x;
+        const r = {
+          format: `${w}x${h}`, hoch: v.hoch, s: rund(v.s, 10), band: rund((unten - oben) / h), oben: Math.round(oben), frei: Math.round(v.frei),
+          schlittenPx: Math.round(1.9 * v.s), hinten: rund((schlitten - 0.95 * v.s) / v.s), sicht: rund((v.cssW - stift) / v.s),
+          daumen: v.daumen ? { proM: rund(v.daumen.proM, 10), y0: Math.round(v.daumen.y0), b: Math.round(v.daumen.b) } : null,
+        };
+        if (!v.daumen) return r;
+        const tippe = (art, id, px, py) => (art === "pointerup" ? window : host).dispatchEvent(new PointerEvent(art, { pointerId: id, pointerType: "touch", clientX: px, clientY: py, bubbles: true }));
+        const weiter = () => { for (let n = 0; n < 6; n += 1) H.takt(1 / 60); };
+        const lies = () => ({ rel: rund(K.PEN_MIN + ((K.PEN_MAX - K.PEN_MIN) * st.zielT) / 1000), d: st.drueck, c: st.ziel.c });
+        const x = c.left + w * 0.7;
+        H.autopilot(false);
+        H.halte(7919);
+        document.querySelector(".cm-bar-left .cm-icon-again").click();
+        // Der Hinweis steht in der Leiste, nicht über dem Schlitten.
+        const hinweis = document.querySelector(".kb-prompt");
+        r.prompt = hinweis && hinweis.textContent ? Math.round(hinweis.getBoundingClientRect().top - c.top) : -1;
+        tippe("pointerdown", 5, x, c.top + H.daumenVon(3)); weiter();
+        r.d3 = lies();
+        tippe("pointermove", 5, x, c.top + H.daumenVon(6)); weiter();
+        r.d6 = lies();
+        // Hinauf bis auf die Tafel: Es bleibt der Daumen – zuoberst.
+        tippe("pointermove", 5, x, c.top + H.yVon(2)); weiter();
+        r.hinauf = lies();
+        tippe("pointermove", 5, x, c.top + c.height - 1); weiter();
+        r.zuunterst = lies();
+        tippe("pointerup", 5, x, c.top + c.height - 1); weiter();
+        r.weg = lies();
+        // Auf der Tafel, links hinter dem Schlitten: eins zu eins.
+        tippe("pointerdown", 6, c.left + 6, c.top + H.yVon(4)); weiter();
+        r.t4 = lies();
+        tippe("pointerup", 6, c.left + 6, c.top + H.yVon(4)); weiter();
+        r.c3 = Math.round(((3 - K.PEN_MIN) / (K.PEN_MAX - K.PEN_MIN)) * 1000) * 8 + 1;
+        return r;
+      }, [w, h]));
+      await kontext.close();
+    }
+    const [h390, h360, quer, rechner] = masse;
+    const nah = (a, b, e = 0.06) => Math.abs(a - b) <= e;
+    pruefe([h390, h360].every((r) => r.hoch && r.band >= 0.33 && r.oben <= r.frei + 40 && r.s >= r.format.split("x")[0] / 13.2 && r.schlittenPx >= 50
+      && r.hinten >= 0.3 && r.hinten <= 0.6 && r.sicht >= 7 && r.sicht <= 7.4 && r.daumen && r.daumen.proM >= 1.3 * r.s && r.daumen.b <= r.format.split("x")[1] - 10 && r.prompt >= r.daumen.y0)
+      && h390.s >= 29 && h390.schlittenPx >= 55 && h390.daumen.proM >= 42,
+      `Kreidebahn: Hochkant füllt die Tafel die Breite nicht, steht nicht oben, oder die Daumenleiste ist nicht feiner als die Tafel: ${JSON.stringify([h390, h360])}`);
+    pruefe([h390, h360].every((r) => r.d3 && r.d3.d === 1 && nah(r.d3.rel, 3) && r.d3.c === r.c3 && nah(r.d6.rel, 6) && r.d6.d === 1 && r.hinauf.rel === 8.65 && r.zuunterst.rel === 0.35
+      && r.weg.d === 0 && nah(r.t4.rel, 4) && r.t4.d === 1),
+      `Kreidebahn: Hochkant führt der Daumen in der Leiste die Kreide nicht (oder auf der Tafel nicht eins zu eins): ${JSON.stringify([h390, h360].map((r) => ({ d3: r.d3, d6: r.d6, hinauf: r.hinauf, zuunterst: r.zuunterst, weg: r.weg, t4: r.t4, c3: r.c3 })))}`);
+    pruefe(!quer.hoch && !quer.daumen && quer.s >= 32 && quer.band >= 0.8 && !rechner.hoch && !rechner.daumen && rechner.s >= 55 && rechner.sicht >= 7.5,
+      `Kreidebahn: Quer auf dem Handy oder am Rechner stimmt der Massstab nicht: ${JSON.stringify([quer, rechner])}`);
+  }
+  {
     // Ein eigener Lauf, angeschaut: Er wird mit der Saat seiner Tafel
     // aufgezeichnet, und wer ihn anschaut, sieht dieselbe Tafel, denselben
     // Schlitten zur selben Spielzeit am selben Ort, dieselben Stummel und
