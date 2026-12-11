@@ -121,6 +121,7 @@ service cloud.firestore {
         "sheepDog",
         "chalkTrack",
         "fireworks",
+        "lightningRod",
       ];
     }
 

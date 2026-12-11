@@ -495,6 +495,16 @@
     "feuerwerker.aus": { s: "whomp" },
     "feuerwerker.publikum": { s: "a-publikum", schleife: true },
     "feuerwerker.nacht": { s: "a-grillen", schleife: true },
+    // Blitzfänger: Regen und das Knistern der Leitblitze als Kulisse, der
+    // Ableiter, der Fang, der Einschlag, der Donner (verzögert nach dem
+    // Abstand) und das Feuer.
+    "blitzfaenger.regen": { s: "a-regen", schleife: true },
+    "blitzfaenger.knistern": { s: "a-knistern", schleife: true },
+    "blitzfaenger.setzen": { s: "klack" },
+    "blitzfaenger.fang": { s: "blitz-fang" },
+    "blitzfaenger.einschlag": { s: "einschlag" },
+    "blitzfaenger.donner": { s: "donner" },
+    "blitzfaenger.brand": { s: "kohle" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -517,6 +527,7 @@
     soapBubble: "seifenblase", pondSkater: "wasserlaeufer", poleSwitch: "polwechsel",
     liftBoy: "liftboy", bellTower: "glockenturm", pufferFish: "kugelfisch", snowBall: "schneeball",
     hedgeRun: "heckenlaeufer", flipperTower: "flipperturm", signalBox: "stellwerk", spinWorld: "drehwelt", ropeBridge: "haengebruecke", clockRewind: "zeitdreher", thinIce: "duenneseis", sheepDog: "huetehund", chalkTrack: "kreidebahn", fireworks: "feuerwerker",
+    lightningRod: "blitzfaenger",
   };
 
   // ---------------------------------------------------------------------------
@@ -893,6 +904,30 @@
       rausch(t, { dauer: 0.36, f: 1100, f2: 300, q: 0.9, a: 0.01, r: 0.26, laut: 0.3 });
       ton(160, t, { f2: 68, gleit: 0.2, r: 0.2, laut: 0.28 });
     },
+    // Blitzfänger: Der Ableiter fängt den Blitz – ein sattes, elektrisches
+    // Zischen: ein tiefer Schlag, ein Brummen, das verklingt, und ein
+    // Zischen, das dunkler wird (oben bei 4 kHz beginnend, nie schrill).
+    "blitz-fang": (t) => {
+      ton(120, t, { f2: 45, gleit: 0.25, r: 0.3, laut: 0.45 });
+      ton(98, t, { typ: "sawtooth", f2: 70, gleit: 0.5, a: 0.005, h: 0.08, r: 0.45, laut: 0.07, tief: 900, vib: 30 });
+      rausch(t, { dauer: 0.55, f: 4000, f2: 1100, q: 0.7, a: 0.004, r: 0.45, laut: 0.22 });
+      rausch(t, { dauer: 0.04, typ: "lowpass", f: 4500, r: 0.03, laut: 0.25 });
+    },
+    // Der Einschlag: ein Knall (breit, oben gedämpft) und ein tiefer Schlag.
+    einschlag: (t) => {
+      rausch(t, { dauer: 0.09, typ: "lowpass", f: 4500, f2: 1200, a: 0.002, r: 0.08, laut: 0.5 });
+      rausch(t + 0.01, { dauer: 0.5, typ: "lowpass", f: 1500, f2: 200, a: 0.005, r: 0.45, laut: 0.35 });
+      ton(85, t, { f2: 32, gleit: 0.4, r: 0.5, laut: 0.6 });
+    },
+    // Der Donner rollt nach: tiefes Rauschen, darin Schläge, die leiser werden.
+    donner: (t) => {
+      rausch(t, { dauer: 2.6, typ: "lowpass", f: 420, f2: 90, a: 0.08, r: 2.0, laut: 0.45 });
+      for (let i = 0; i < 6; i += 1) {
+        const s = 0.1 + i * 0.3 + Math.random() * 0.2;
+        rausch(t + s, { dauer: 0.5, typ: "lowpass", f: 300 + Math.random() * 200, f2: 120, a: 0.06, r: 0.4, laut: 0.35 * (1 - i / 7) });
+      }
+      ton(55, t, { f2: 38, gleit: 1.5, a: 0.1, h: 0.3, r: 1.4, laut: 0.25 });
+    },
   };
 
   // Korrektur in dB je Klang, gemessen: Einmal-Klänge auf -20 dB aktives RMS,
@@ -906,12 +941,14 @@
     zwitschern: 9.3, roehre: 3.4, brecher: -2.6, plitsch: 2.9, krach: -3.0, stift: 12.0, pfiff: 8.0,
     glocke: 1.5, wuff: -2.0, tschutschu: -3.0,
     pauke: -3.4, abschuss: -4.0, knall: -4.6, widerhall: 3.0, knistern: 13.9, verpuffen: 2.9,
+    "blitz-fang": -1.0, einschlag: -4.8, donner: -1.2,
   };
   const PEGEL_SCHLEIFE = {
     "a-eis": 0.5, "a-fahrtwind": -1.2, "a-grillen": 18.1, "a-herz": -7.1, "a-kessel": 5.7, "a-kies": 5.3,
     "a-propeller": 3.9, "a-schnee": 3.6, "a-schritte": 10.2, "a-spur": 6.6, "a-summen": 9.9, "a-weltraum": 0.6,
     "a-wind": 1.8, "a-zug": 2.0, aufladen: -0.6, ratsche: 13.5, "a-unterwasser": 6.0,
     "a-bremse": 4.0, "a-grollen": -2.0, "a-kreide": 5.2, "a-publikum": 17.0,
+    "a-regen": 2.5, "a-knistern": 8.6,
   };
   const db = (x) => Math.pow(10, (x || 0) / 20);
 
@@ -1196,6 +1233,34 @@
       trem.connect(tg).connect(g.gain);
       o.connect(g).connect(aus);
       return { setze: (k) => { glatt(o.frequency, 200 + 620 * k, 0.04); glatt(trem.frequency, 6 + 18 * k); } };
+    }),
+    // Blitzfänger: Regen auf Dächern und Wiese – ein leises, breites
+    // Rauschen, dazu einzelne Tropfen; k: wie dicht.
+    "a-regen": () => schleifeBauen(({ aus, merke, takt }) => {
+      const s = merke(rauschQuelle());
+      const bp = filter("bandpass", 1600, 0.4);
+      const lp = filter("lowpass", 5000, 0.5);
+      const g = verst(0.12);
+      s.connect(bp).connect(lp).connect(g).connect(aus);
+      let k = 0.5;
+      takt(() => {
+        if (Math.random() < 0.3 + 0.5 * k) {
+          rausch(ctx.currentTime + 0.01 + Math.random() * 0.05, { dauer: 0.02, f: 2200 + Math.random() * 2200, q: 3, r: 0.015, laut: 0.03 + 0.05 * Math.random(), ziel: aus });
+        }
+      }, 40);
+      return { setze: (w) => { k = w; glatt(g.gain, 0.05 + 0.15 * w, 0.6); glatt(bp.frequency, 1200 + 800 * w, 0.6); } };
+    }),
+    // Blitzfänger: das Knistern der Leitblitze – kurze, trockene Funken,
+    // je dichter, je mehr laufen (k); oben gedämpft.
+    "a-knistern": () => schleifeBauen(({ aus, takt }) => {
+      let k = 0;
+      takt(() => {
+        const n = Math.random() < k ? (Math.random() < k * 0.6 ? 2 : 1) : 0;
+        for (let i = 0; i < n; i += 1) {
+          rausch(ctx.currentTime + 0.005 + Math.random() * 0.02, { dauer: 0.012 + Math.random() * 0.02, f: 1600 + Math.random() * 2400, q: 1.2, a: 0.001, r: 0.01, laut: 0.08 + 0.1 * Math.random(), ziel: aus });
+        }
+      }, 22);
+      return { setze: (w) => { k = w; } };
     }),
   };
 
