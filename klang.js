@@ -516,6 +516,15 @@
     "lawinenpieps.stoerung": { s: "a-kies", schleife: true },
     "lawinenpieps.aus": { s: "ab-sanft" },
     "lawinenpieps.lawine": { s: "boee" },
+    "dominobahn.los": { s: "klack" },
+    "dominobahn.klack": { s: "domino" },
+    "dominobahn.legen": { s: "domino" },
+    "dominobahn.zurueck": { s: "domino" },
+    "dominobahn.rampe": { s: "holzblock" },
+    "dominobahn.bonus": { s: "marimba" },
+    "dominobahn.fehler": { s: "ab-sanft" },
+    "dominobahn.stillstand": { s: "whomp-weich" },
+    "dominobahn.abend": { s: "a-grillen", schleife: true },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -540,6 +549,7 @@
     hedgeRun: "heckenlaeufer", flipperTower: "flipperturm", signalBox: "stellwerk", spinWorld: "drehwelt", ropeBridge: "haengebruecke", clockRewind: "zeitdreher", thinIce: "duenneseis", sheepDog: "huetehund", chalkTrack: "kreidebahn", fireworks: "feuerwerker",
     lightningRod: "blitzfaenger",
     avalancheBeacon: "lawinenpieps",
+    dominoRun: "dominobahn",
   };
 
   // ---------------------------------------------------------------------------
@@ -974,6 +984,15 @@
       ton(note(43), t, { a: 0.1, h: 0.1, r: 0.6, laut: 0.12 });
       rausch(t, { dauer: 0.5, f: 900, f2: 500, q: 0.6, a: 0.15, r: 0.3, laut: 0.06 });
     },
+    // Dominobahn: ein Stein auf den nächsten – ein kurzes, trockenes Klacken
+    // aus Holz, hell oben, ein wenig Körper darunter. hoehe stimmt es: Die
+    // schnelle Kette klackt etwas heller, das Legen leiser und höher.
+    domino: (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      rausch(t, { dauer: 0.016, f: 3200 * h, q: 2.5, a: 0.0008, r: 0.013, laut: 0.5 });
+      ton(1650 * h, t, { a: 0.0008, r: 0.022, laut: 0.06 });
+      ton(520 * h, t, { typ: "triangle", f2: 430 * h, gleit: 0.03, a: 0.001, r: 0.045, laut: 0.11 });
+    },
   };
 
   // Korrektur in dB je Klang, gemessen: Einmal-Klänge auf -20 dB aktives RMS,
@@ -985,7 +1004,7 @@
     marimba: 3.4, blubb: 5.9, kohle: 17.4, zisch: 2.1, absprung: 11.9, "schnee-landung": 0.2, trommelwirbel: 0.4,
     schirm: 2.3, sonar: 10.1, pling: 6.3, rip: -0.5, flosse: 4.0, perle: 5.0, atem: 9.0, stich: 8.0,
     zwitschern: 9.3, roehre: 3.4, brecher: -2.6, plitsch: 2.9, krach: -3.0, stift: 12.0, pfiff: 8.0,
-    glocke: 1.5, wuff: -2.0, tschutschu: -3.0,
+    glocke: 1.5, wuff: -2.0, tschutschu: -3.0, domino: 7.2,
     pauke: -3.4, abschuss: -4.0, knall: -4.6, widerhall: 3.0, knistern: 13.9, verpuffen: 2.9,
     "blitz-fang": -1.0, einschlag: -4.8, donner: -1.2,
     pieps: -1.5, knirschen: 7.0, sonde: 5.0, schaufel: 8.5, aufatmen: 1.5,
