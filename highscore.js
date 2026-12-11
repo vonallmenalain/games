@@ -126,6 +126,7 @@
     { id: "chalkTrack", titel: "Kreidebahn", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kreidebahn", einheit: "Punkte" },
     { id: "fireworks", titel: "Feuerwerker", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.feuerwerker", einheit: "Punkte" },
     { id: "lightningRod", titel: "Blitzfänger", bereich: "konzentration", art: "punkte", key: "lernapp.blitzfaenger", einheit: "Punkte" },
+    { id: "dominoRun", titel: "Dominobahn", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.dominobahn", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

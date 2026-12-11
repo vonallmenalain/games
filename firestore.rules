@@ -123,6 +123,7 @@ service cloud.firestore {
         "fireworks",
         "lightningRod",
         "avalancheBeacon",
+        "dominoRun",
       ];
     }
 

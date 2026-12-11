@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-11-3";
+export const FASSUNG = "2026-12-11-4";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -490,6 +490,12 @@ export const SPIELE = [
     titel: "Lawinenpieps", buehne: { id: "lp-stage", klasse: "cm-stage lp-stage" },
     text: "Lawinenpieps: Das Suchgerät piepst schneller, je näher du kommst – ein Lawinenkegel im klaren Winterlicht. Der Pfeil führt im Bogen der Feldlinie hin, unter drei Metern zählt nur noch die kleinste Zahl: dort sondieren, treffen, graben. Jeder Verschüttete hat eine Überlebensuhr, und später liegen zwei oder drei im Kegel.",
     baut: "den Lawinenkegel im Winterlicht mit Retter, Suchgerät, Sonde und Schaufel",
+  },
+  {
+    seite: "dominobahn", spiel: "dominoRun", page: "dominobahn", js: "dominobahn.js",
+    titel: "Dominobahn", buehne: { id: "db-stage", klasse: "cm-stage db-stage" },
+    text: "Dominobahn: Hinter deinem Finger kippt die Kette – ein langer Holztisch am Abend, Tassen, Bücher und Teelichter im Lampenlicht. Du legst die Steine mit einer Wischbewegung vor die fallende Kette: zu schnell gezogen, stehen sie zu weit auseinander, zu langsam, holt sie dich ein. Um Tassen herum, über Läufer und Bücherstufen, und über die Lücke zwischen zwei Tischen hilft ein Rampenstein.",
+    baut: "den Holztisch am Abend mit Tassen, Büchern, Teelichtern und der Dominokette",
   },
 ];
 

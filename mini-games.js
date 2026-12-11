@@ -134,6 +134,7 @@
     { id: "fireworks", seite: "feuerwerker", page: "feuerwerker" },
     { id: "lightningRod", seite: "blitzfaenger", page: "blitzfaenger" },
     { id: "avalancheBeacon", seite: "lawinenpieps", page: "lawinenpieps" },
+    { id: "dominoRun", seite: "dominobahn", page: "dominobahn" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -162,6 +163,7 @@
     hedgeRun: "2026-12-10", flipperTower: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10", ropeBridge: "2026-12-10", clockRewind: "2026-12-10", thinIce: "2026-12-10", sheepDog: "2026-12-10", chalkTrack: "2026-12-10", fireworks: "2026-12-11",
     lightningRod: "2026-12-11",
     avalancheBeacon: "2026-12-11",
+    dominoRun: "2026-12-11",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -264,6 +266,8 @@
     lightningRod: 1,
     // Lawinenpieps: das Suchgerät führt im Bogen der Feldlinie zum Verschütteten – unter 3 m die kleinste Zahl suchen, sondieren, graben, gegen die Überlebensuhr.
     avalancheBeacon: 1,
+    // Dominobahn: hinter dem Finger kippt die Kette – zu schnell gezogen stehen die Steine zu weit auseinander, zu langsam holt sie dich ein.
+    dominoRun: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -445,6 +449,10 @@
     // verloren). Gelesen wird jeden Schritt; Gerät, Sonde, Graben und Uhr rechnet der Kern beim Zuschauen
     // aus der Saat neu – lawinenpieps.js, zuschauenTakt.
     avalancheBeacon: { fassung: "l1" },
+    // Die Dominobahn: a, b, wohin der Stift soll (Zehntel einer Steinlänge; a quer, b längs des Tischs),
+    // c 1 solange der Finger liegt und 4, sobald die Kette steht. Gelesen wird alle drei Schritte; die
+    // Kette entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – dominobahn.js, zuschauenTakt.
+    dominoRun: { fassung: "d1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
