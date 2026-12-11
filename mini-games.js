@@ -407,8 +407,10 @@
     // hoch), c 1 solange der Finger liegt und 4, sobald ein Schaf verloren ist. Gelesen wird alle drei
     // Schritte; die Herde läuft beim Zuschauen aus der Saat Schritt für Schritt neu – huetehund.js, zuschauenTakt.
     // Fassung t2: Seit Dezember 2026 zählen Tempo und dichte Herde statt der Gatter, und auf der Alp gibt es
-    // schwarze Schafe, ein Lamm, Strömung und den Wolf – ältere Läufe passen nicht mehr.
-    sheepDog: { fassung: "t2" },
+    // schwarze Schafe, ein Lamm, Strömung und den Wolf – ältere Läufe passen nicht mehr. Fassung t3: Seit
+    // Dezember 2026 folgt der Hund dem Ziel ohne Anlauf (bis zum nächsten Lesen ist er dort) – ältere Läufe
+    // liefen mit dem trägen Hund und gingen anders aus.
+    sheepDog: { fassung: "t3" },
     // Die Kreidebahn: a, b, wo der Schlitten ist (Dezimeter; b über dem Tafelboden), c die Höhe der Kreide
     // (Promille) mal 8, dazu 1 solange sie aufliegt und 4, sobald er gestürzt ist. Gelesen wird alle drei
     // Schritte; der Schlitten fährt beim Zuschauen aus der Saat Schritt für Schritt neu – kreidebahn.js,

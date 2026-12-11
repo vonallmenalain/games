@@ -4924,17 +4924,26 @@ und sieht angeschaut gleich aus.
 
 ### Hütehund (Dezember 2026)
 
-**Hütehund** (`huetehund.js`, `sheepDog`, Fassung `t2`, Einheit «Punkte») –
+**Hütehund** (`huetehund.js`, `sheepDog`, Fassung `t3`, Einheit «Punkte») –
 eine Alp im Abendlicht, von oben gesehen (2D-Canvas): Trockenmauern und Wald
 links und rechts, Zäune mit hölzernen Gattern quer über den Hang, dazwischen
 Felsbrocken, eine Felskante über einem Tal mit Dorflichtern, ein Bach mit
 einer Furt und im Wald ein Wolf. Eine Regel: **Der Hund folgt dem Finger.**
 Am Rechner rennt er dorthin, wo die Maus zeigt. Am Handy (Finger und Stift,
 `pointerType` nicht «mouse») wie auf einem **Touchpad**: Der Finger kann
-irgendwo liegen – hochkant meist unten, quer im Wald daneben –, und das Ziel
-des Hundes zieht mit seiner Bewegung mit, 1,5-mal so weit wie der Finger auf
-dem Bild (`TOUCHPAD`). Absetzen und neu Ansetzen verschiebt nichts; aus der
-Alp und aus dem Bild zieht der Finger das Ziel nicht hinaus. So verdeckt er
+irgendwo liegen – hochkant meist unten, quer im Wald daneben –, und der Hund
+geht seine Bewegung **eins zu eins** mit: gleich weit wie der Finger auf dem
+Bild (`TOUCHPAD` 1) und gleich schnell. Aufsetzen packt den Hund dort, wo er
+ist; absetzen und neu Ansetzen verschiebt nichts; aus der Alp und aus dem
+Bild zieht der Finger ihn nicht hinaus. Das Ziel hängt dabei am Bild, nicht
+an der Alp (`zeiger.zh`, die Höhe über dem unteren Bildrand): Steigt die
+Kamera mit der Herde, steigt der Hund unter dem ruhenden Finger mit. Der Hund
+selbst folgt seinem Ziel ohne Anlauf: Bis der Finger das nächste Mal zählt
+(33 ms), ist er dort, höchstens 400 Einheiten je Sekunde (`V_HUND`) – mehr,
+als ein Finger auf dem Bild je zieht. (Bis Dezember 2026 zog der Finger das
+Ziel 1,5-mal so weit, es lag fest auf der Alp, und der Hund rannte mit
+Anlauf hinterher, höchstens 150 je Sekunde: Der Finger lief ihm davon und
+musste nachgreifen – deshalb Fassung `t3`.) So verdeckt er
 weder Hund noch Herde (früher stand der Hund 44 Pixel über dem Finger, und
 der Finger war doch im Weg). Solange ein Finger liegt, leuchtet das Ziel,
 und ein feiner Ring liegt um den Hund («verbunden»); hebt er ab, verblasst
@@ -5073,12 +5082,14 @@ ein Schaf flieht und grast, das Lamm langsamer; durch den Zaun geht es nur
 an der Öffnung, und hinter der Herde ist das Gatter zu; Kante und Bach kosten
 ein Schaf, die Furt nicht, aber dort treibt es bachab; das schwarze Schaf
 bockt nach der Weile und rennt vom Gatter weg, ein weisses nie; der Wolf
-lauert, jagt und reisst – ausser der Hund vertreibt ihn, gleich oder noch
-1,5 Sekunden später; genaue Spieler kommen klar weiter und holen mehr Punkte
+lauert, jagt und reisst – ausser der Hund vertreibt ihn, gleich oder noch,
+wenn er schon jagt; genaue Spieler kommen klar weiter und holen mehr Punkte
 als ungenaue; die Maus führt den Hund dorthin, wo sie ist, der Finger wie
-ein Touchpad (seine Bewegung mal `TOUCHPAD`, Absetzen und neu Ansetzen
-springt nicht); ein eigener Lauf wird hinterlegt und läuft angeschaut genau
-gleich.
+ein Touchpad: Aufsetzen packt den Hund, wo er ist, seine Bewegung zieht ihn
+eins zu eins mit, auch rasch gezogen (120 Pixel in gut einer Zehntelsekunde)
+ist der Hund gleich dort, steigt die Kamera, steigt er unter dem ruhenden
+Finger mit, und Absetzen und neu Ansetzen springt nicht; ein eigener Lauf
+wird hinterlegt und läuft angeschaut genau gleich.
 
 ### Fischteich (Dezember 2026)
 
