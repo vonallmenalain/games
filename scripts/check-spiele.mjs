@@ -136,6 +136,17 @@ const ATTRAPPE = `
   const gSichern = () => { try { localStorage.setItem(GLAGER, JSON.stringify([...geisterLager])); } catch {} };
   window.__miniGeister = geisterLager;
 
+  // Die Rekorde der Turniere: unter "<turnier>/<spiel>_<spieler>_<nr>", wie
+  // in den Regeln einmal je Versuch und nur mit einem Eintrag, der die Punkte
+  // hat. Ein Turnier bringt sie in __miniTurniereAnfang.rekorde mit.
+  const RELAGER = "__mini_rekorde_attrappe";
+  let reGemerkt = null;
+  try { reGemerkt = JSON.parse(localStorage.getItem(RELAGER) || "null"); } catch { reGemerkt = null; }
+  const rekordeLager = new Map(Array.isArray(reGemerkt) ? reGemerkt : ((window.__miniTurniereAnfang || {}).rekorde || [])
+    .map((r) => [r.turnier + "/" + r.game + "_" + r.spieler + "_" + r.nr, { ...r, id: r.game + "_" + r.spieler + "_" + r.nr }]));
+  const reSichern = () => { try { localStorage.setItem(RELAGER, JSON.stringify([...rekordeLager])); } catch {} };
+  window.__miniRekorde = rekordeLager;
+
   // Das Rundenprotokoll (miniRunden): wie in cloud.js je gezaehlter Runde ein
   // Eintrag unter "<spiel>_<spieler>_<nr>", mit Uhrzeit und Dauer. Eigene
   // Runden legt die Pruefung in window.__miniRundenAnfang hin.
@@ -443,11 +454,15 @@ const ATTRAPPE = `
     loescheTurnier: async (id) => {
       turniere.delete(id);
       for (const k of [...tEintraege.keys()]) if (k.startsWith(id + "/")) tEintraege.delete(k);
+      for (const k of [...rekordeLager.keys()]) if (k.startsWith(id + "/")) rekordeLager.delete(k);
       tSichern();
+      reSichern();
     },
     loescheTurnierEintraege: async (id, ids) => {
       (ids || []).forEach((e) => tEintraege.delete(id + "/" + e));
+      for (const [k, r] of [...rekordeLager]) if ((ids || []).includes(r.game + "_" + r.spieler) && k.startsWith(id + "/")) rekordeLager.delete(k);
       tSichern();
+      reSichern();
       return (ids || []).length;
     },
     turnierErgebnisse: async (id, { game = "" } = {}) => {
@@ -601,6 +616,22 @@ const ATTRAPPE = `
       tEintraege.set(k, { ...alt, name, punkte: neu, offen: false, updatedAtMs: Date.now() });
       tSichern();
       return { punkte: neu, runde: punkte, versuche: alt.versuche, rekord: !summe && alt.versuche > 1 && punkte > alt.punkte };
+    },
+    // Wie cloud.js: ein Rekord je Versuch, der neuste zuerst gelesen.
+    speichereTurnierRekord: async (id, { game, spieler, name, punkte, nr }) => {
+      const k = id + "/" + game + "_" + spieler + "_" + nr;
+      const e = tEintraege.get(id + "/" + game + "_" + spieler);
+      if (rekordeLager.has(k) || !e || e.versuche < nr || e.punkte < punkte || !(punkte > 0)) throw fehler("abgewiesen", "permission-denied");
+      const r = { id: game + "_" + spieler + "_" + nr, game, spieler, name, punkte, nr, zeitMs: Date.now() };
+      rekordeLager.set(k, r);
+      reSichern();
+      return { ...r };
+    },
+    turnierRekorde: async (id, { anzahl = 5 } = {}) => {
+      if (window.__miniOhneNetz) throw fehler("kein Netz", "unavailable");
+      window.__miniRekordeGelesen = (window.__miniRekordeGelesen || 0) + 1;
+      return [...rekordeLager.entries()].filter(([k]) => k.startsWith(id + "/")).map(([, r]) => ({ ...r }))
+        .sort((a, b) => b.zeitMs - a.zeitMs).slice(0, anzahl);
     },
     turnierUmbenennen: async (id, { spieler, name }) => {
       let geaendert = 0;
@@ -756,6 +787,16 @@ const TURNIERE = {
     { turnier: KOENIG, game: "towerStack", spieler: "mini_leoleoleoleo", name: "Leo", punkte: 20, versuche: 1, offen: false, updatedAtMs: 1100 },
     { turnier: KOENIG, game: "fishPond", spieler: "mini_koenigkoenig", name: "König", punkte: 9, versuche: 1, offen: false, updatedAtMs: 1200 },
     { turnier: LEVEL_EINS, game: "numberLine", spieler: "mini_levellevellevel", name: "Lea", punkte: 4, versuche: 4, offen: false, updatedAtMs: 1000 },
+  ],
+  // Die Rekorde im Herbstcup (Reiter «Rekorde»), der neuste zuerst: Grosi
+  // holt den im Turmbau (steht), davor Leo im Fischteich (steht) und im
+  // Turmbau (überboten). Kim gibt es nicht mehr – ihr Eintrag ist gelöscht,
+  // ihr Rekord fällt weg.
+  rekorde: [
+    { turnier: HERBST, game: "towerStack", spieler: "mini_vorherdagewesen", name: "Grosi", punkte: 30, nr: 2, zeitMs: JETZT - 5 * MINUTE },
+    { turnier: HERBST, game: "towerStack", spieler: "mini_kimkimkimkimkim", name: "Kim", punkte: 28, nr: 1, zeitMs: JETZT - 70 * MINUTE },
+    { turnier: HERBST, game: "fishPond", spieler: "mini_leoleoleoleo", name: "Leo", punkte: 12, nr: 1, zeitMs: JETZT - 2 * STUNDE },
+    { turnier: HERBST, game: "towerStack", spieler: "mini_leoleoleoleo", name: "Leo", punkte: 25, nr: 1, zeitMs: JETZT - 3 * STUNDE },
   ],
 };
 
@@ -1958,7 +1999,7 @@ try {
     await seite.waitForFunction(() => document.querySelector(".ar-fenster.ist-gesamt .tn-sieger") && document.querySelectorAll(".ar-fenster .tn-woche-knopf").length >= 2, null, { timeout: 6000 }).catch(() => {});
     const endstand = await imFenster();
     pruefe(endstand.titel === "Endstand" && endstand.ueber === `Wochencup KW ${v.kw}` && endstand.erster === "Leo" && /200/.test(endstand.wert)
-      && JSON.stringify(endstand.reiter) === JSON.stringify(["Gesamtwertung", "Spiele", "Vergleich"]),
+      && JSON.stringify(endstand.reiter) === JSON.stringify(["Wertung", "Spiele", "Vergleich", "Rekorde"]),
       `${wo}: Ein Tipp auf den Sieger zeigt nicht den Endstand der Vorwoche: ${JSON.stringify(endstand)}`);
     pruefe(JSON.stringify(endstand.wochen) === JSON.stringify([w.id, `${v.id}*`]) && JSON.stringify(endstand.gemerkt) === JSON.stringify({ ids: [v.id], bis: v.id }),
       `${wo}: Über dem Endstand steht nicht die Leiste der Wochen (diese, die davor – gewählt): ${JSON.stringify(endstand)}`);
@@ -2014,8 +2055,8 @@ try {
     await seite.click('.ar-fenster .tn-reiter-knopf[data-reiter="vergleich"]');
     await seite.waitForSelector(".ar-fenster .tn-vergleich", { timeout: 3000 }).catch(() => {});
     const vgl = await vergleich();
-    pruefe(JSON.stringify(vgl.reiter) === JSON.stringify(["Gesamtwertung", "Spiele", "Vergleich*"]) && vgl.reiterGanz,
-      `${wo}: Oben stehen nicht die drei Reiter, «Vergleich» gewählt und jeder ganz: ${JSON.stringify(vgl)}`);
+    pruefe(JSON.stringify(vgl.reiter) === JSON.stringify(["Wertung", "Spiele", "Vergleich*", "Rekorde"]) && vgl.reiterGanz,
+      `${wo}: Oben stehen nicht die vier Reiter, «Vergleich» gewählt und jeder ganz: ${JSON.stringify(vgl)}`);
     pruefe(JSON.stringify(vgl.wahl) === JSON.stringify(["3. Sam (du)", "2. Leo"]) && JSON.stringify(vgl.werte) === JSON.stringify(["197", "292"])
       && vgl.mitte === "2 : 2" && vgl.abstand === "Leo liegt 95 Punkte vor Sam.",
       `${wo}: Der Vergleich stellt nicht Sam (du) und Leo, der direkt davor liegt, gegenüber: ${JSON.stringify(vgl)}`);
@@ -2042,7 +2083,7 @@ try {
     await seite.click(`.ar-fenster .tn-woche-knopf[data-woche="${v.id}"]`);
     await seite.waitForFunction(() => document.querySelector(".ar-fenster .tn-vgl-zeile")?.dataset.spiel === "fishPond", null, { timeout: 4000 }).catch(() => {});
     const vorher = await vergleich();
-    pruefe(JSON.stringify(vorher.reiter) === JSON.stringify(["Gesamtwertung", "Spiele", "Vergleich*"]) && JSON.stringify(vorher.wahl) === JSON.stringify(["1. Leo", "2. Mia"])
+    pruefe(JSON.stringify(vorher.reiter) === JSON.stringify(["Wertung", "Spiele", "Vergleich*", "Rekorde"]) && JSON.stringify(vorher.wahl) === JSON.stringify(["1. Leo", "2. Mia"])
       && JSON.stringify(vorher.zeilen) === JSON.stringify(["fishPond 100 (30)* 83 (25)", "leafFlow 100 (50)* 0 (-)"]) && vorher.mitte === "2 : 0"
       && vorher.abstand === "Leo liegt 117 Punkte vor Mia.",
       `${wo}: In der Woche davor bleibt der Vergleich von Leo und Mia nicht stehen: ${JSON.stringify(vorher)}`);
@@ -3098,8 +3139,42 @@ try {
       `${lage}: Die Gesamtwertung rechnet falsch – vorne steht ${gesamt.erster} mit ${gesamt.ersterWert} (dahinter ${gesamt.zweiterWert}) statt Grosi mit 1 und Leo mit 1,5.`);
     pruefe(gesamt.zeilen === 3, `${lage}: In der Gesamtwertung stehen ${gesamt.zeilen} Spieler statt drei.`);
     pruefe(gesamt.zu === 0, `${lage}: In der Gesamtwertung steht schon vor dem ersten Tipp, woraus sich ein Rang zusammensetzt.`);
-    pruefe(JSON.stringify(gesamt.reiter) === JSON.stringify(["Gesamtwertung*", "Spiele", "Vergleich"]) && gesamt.reiterGanz && gesamt.spieleSchonDa === 0,
-      `${lage}: Oben im Fenster stehen nicht die Reiter «Gesamtwertung» (gewählt), «Spiele» und «Vergleich», jeder ganz: ${JSON.stringify(gesamt)}`);
+    pruefe(JSON.stringify(gesamt.reiter) === JSON.stringify(["Wertung*", "Spiele", "Vergleich", "Rekorde"]) && gesamt.reiterGanz && gesamt.spieleSchonDa === 0,
+      `${lage}: Oben im Fenster stehen nicht die Reiter «Wertung» (gewählt), «Spiele», «Vergleich» und «Rekorde», jeder ganz: ${JSON.stringify(gesamt)}`);
+    // Der vierte Reiter, «Rekorde»: die letzten, der neuste zuerst – gelesen
+    // erst, wenn er aufgeht. Kims Rekord fällt weg (ihr Eintrag ist
+    // gelöscht). Die Krone trägt, wessen Rekord noch steht. Ein Tipp auf eine
+    // Zeile zeigt das Spiel unter «Spiele».
+    const rekordeVorher = await seite.evaluate(() => window.__miniRekordeGelesen || 0);
+    await seite.click('dialog.ist-gesamt .tn-reiter-knopf[data-reiter="rekorde"]');
+    await seite.waitForSelector("dialog.ist-gesamt .tn-rekord-zeile", { timeout: 4000 }).catch(() => {});
+    const rekorde = await seite.evaluate(() => ({
+      zeilen: [...document.querySelectorAll("dialog.ist-gesamt .tn-rekord-zeile")].map((z) => [
+        z.querySelector(".tn-rekord-name")?.firstChild?.textContent || "",
+        z.querySelector(".tn-rekord-unter")?.textContent.split(" · ")[0] || "",
+        z.querySelector(".tn-rekord-wert")?.firstChild?.textContent || "",
+        z.querySelector(".tn-rekord-krone") ? "krone" : "",
+        z.classList.contains("ist-ueberboten") ? "überboten" : "",
+      ].filter(Boolean).join(" ")),
+      wann: document.querySelector("dialog.ist-gesamt .tn-rekord-zeile .tn-rekord-unter")?.textContent || "",
+      reiterGanz: [...document.querySelectorAll("dialog.ist-gesamt .tn-reiter-knopf")].every((k) => k.scrollWidth <= k.clientWidth + 1),
+      gelesen: window.__miniRekordeGelesen || 0,
+      ueber: (() => { const r = document.querySelector("dialog.ist-gesamt .ar-fenster-inhalt"); return r ? r.scrollWidth - r.clientWidth : -1; })(),
+    }));
+    pruefe(JSON.stringify(rekorde.zeilen) === JSON.stringify(["Grosi Turmbau 30 krone", "Leo Fischteich 12 krone", "Leo Turmbau 25 überboten"])
+      && /^Turmbau · vor\s5\sMin\.$/.test(rekorde.wann) && rekorde.reiterGanz && rekorde.ueber <= 0,
+      `${lage}: Unter «Rekorde» stehen nicht die letzten Rekorde, der neuste zuerst: ${JSON.stringify(rekorde)}`);
+    pruefe(rekordeVorher === 0 && rekorde.gelesen === 1, `${lage}: Die Rekorde werden nicht erst beim Öffnen und dann einmal gelesen: vorher ${rekordeVorher}, danach ${rekorde.gelesen}`);
+    const rekordeOhneRegel = await klassenOhneRegel(seite);
+    pruefe(rekordeOhneRegel.length === 0, `${lage}: Rekorde – Klassen ohne Regel: ${rekordeOhneRegel.join(", ")}`);
+    await seite.click("dialog.ist-gesamt .tn-rekord-zeile:nth-child(2) .tn-rekord-knopf").catch(() => {});
+    const zumSpiel = await seite.evaluate(() => ({
+      reiter: document.querySelector("dialog.ist-gesamt .tn-reiter-knopf.ist-an")?.dataset.reiter,
+      gezeigt: document.querySelector("dialog.ist-gesamt .tn-spiel.ist-gezeigt")?.dataset.spiel || "",
+    }));
+    pruefe(zumSpiel.reiter === "spiele" && zumSpiel.gezeigt === "fishPond", `${lage}: Ein Tipp auf einen Rekord zeigt nicht sein Spiel: ${JSON.stringify(zumSpiel)}`);
+    await seite.click('dialog.ist-gesamt .tn-reiter-knopf[data-reiter="gesamt"]');
+    await seite.waitForSelector("dialog.ist-gesamt .tn-sieger", { timeout: 4000 }).catch(() => {});
     // Ein Tipp auf den Zweiten klappt auf, woraus sich sein Schnitt
     // zusammensetzt – ein zweiter klappt es wieder zu.
     await seite.click("dialog.ist-gesamt .tn-sieger .ist-stelle-2");
@@ -23229,6 +23304,8 @@ try {
         neu,
         eintrag: window.__miniTurnierEintraege.get(`${id}/towerStack_mini_leoleoleoleo`) || null,
         rekord: block.querySelector(".tn-rekord")?.textContent || "",
+        rekordDoc: window.__miniRekorde.get(`${id}/towerStack_mini_leoleoleoleo_2`) || null,
+        rekorde: [...window.__miniRekorde.keys()].filter((k) => k.startsWith(id + "/")),
         vorne: tn.stand().vorne,
         weg: window.__weg || "",
       };
@@ -23239,6 +23316,10 @@ try {
       `«Noch einmal» weiss nicht gleich, dass die Runde nach vorne geführt hat: ${JSON.stringify(befund.sofort)}`);
     pruefe(befund.vorne, "Nach der Runde, die nach vorne führte, weiss die Seite nicht, dass Leo vorne liegt.");
     pruefe(befund.rekord === "Neuer Rekord!", `Wer sich auf Platz 1 spielt, liest nicht «Neuer Rekord!»: ${befund.rekord || "nichts"}`);
+    // Und der Rekord steht im Turnier (Reiter «Rekorde»): einer, mit den
+    // Punkten und dem Versuch dieser Runde.
+    pruefe(befund.rekordDoc?.punkte === 50 && befund.rekordDoc?.nr === 2 && befund.rekordDoc?.name === "Leo" && befund.rekorde.length === 1,
+      `Wer sich auf Platz 1 spielt, steht nicht unter den Rekorden des Turniers: ${JSON.stringify({ doc: befund.rekordDoc, alle: befund.rekorde })}`);
     pruefe(befund.neu && befund.weg === `/turnier?t=${KOENIG}`, `Wer nach vorne gespielt hat, kommt beim Neustart nicht zurück zum Turnier: ${befund.weg || "nirgends hin"}`);
     await kontext.close();
   }

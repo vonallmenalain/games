@@ -6273,8 +6273,9 @@ Text wie möglich:
   sie mehr als jede einzelne Liste: der Pokal und die ersten drei, daneben
   der eigene Platz, wer weiter hinten steht («Du 5.»). Schmal steht sie unter
   dem Namen, breit (und auf dem Handy quer) daneben. Ein Tipp öffnet sie im
-  Fenster, mit drei Reitern oben (`turnier.js`, `gesamtZeigen`):
-  «Gesamtwertung» zeigt die Beschreibung des Turniers, ein Podest – Platz 1
+  Fenster, mit bis zu vier Reitern oben (`turnier.js`, `gesamtZeigen`; sind
+  es vier, heisst der erste kurz «Wertung», damit sie auf ein schmales Handy
+  passen): «Gesamtwertung» zeigt die Beschreibung des Turniers, ein Podest – Platz 1
   in der Mitte und am höchsten, mit Krone, links der Zweite, rechts der
   Dritte – und darunter alle weiteren Ränge, je nur Name und Schnitt
   (`gesamtAnsicht`). Ein Tipp auf einen Rang klappt auf, woraus sich sein
@@ -6296,8 +6297,20 @@ Text wie möglich:
   Erster: gegen den Zweiten), ohne eigenen Namen der Erste gegen den
   Zweiten. Wählt man auf einer Seite, wer schon auf der anderen steht,
   tauschen die beiden. Die Wahl bleibt beim Wechsel der Woche stehen; wer
-  in einer Woche fehlt, für den steht dort der Vorschlag. Verdeckt steht
-  unter den Reitern nur, wie viele dabei sind – und es gibt sie nicht.
+  in einer Woche fehlt, für den steht dort der Vorschlag. «Rekorde» zeigt
+  die letzten fünf Rekorde, der neuste zuerst (`rekordeAnsicht`): wer in
+  welchem Spiel allein auf Platz 1 gesprungen ist, mit wie viel und wann
+  («Turmbau · vor 5 Min.»). Die Krone trägt, wessen Rekord noch steht; ein
+  überbotener steht leiser da. Ein Tipp auf eine Zeile führt zu «Spiele»
+  bei diesem Spiel. Geschrieben wird ein Rekord nach der Runde, sobald der
+  Server sie hat und die frische Liste sagt, dass sie allein nach vorne
+  führte – Gleichstand an der Spitze zählt nicht (`meldeRekord`,
+  `miniTurniere/<id>/rekorde`, firestore.rules `istRekord`). Gelesen wird
+  erst, wenn jemand den Reiter öffnet (fünf Dokumente), danach nur, wenn
+  sich die Liste ändert. Eine Runde, die ohne Netz gespielt wurde und erst
+  später hinausgeht, bringt keinen. Rekorde gibt es seit Dezember 2026 –
+  frühere stehen nirgends. Verdeckt steht unter den Reitern nur, wie viele
+  dabei sind – und es gibt sie nicht.
   Daneben, in den Einzelheiten je Zeile und unter «Spiele» oben in jeder
   Karte, steht ein kleiner **Play-Knopf** – rund und weiss, das Dreieck in
   der Farbe des Spiels, wie das grosse Play der Bühne und anders als der

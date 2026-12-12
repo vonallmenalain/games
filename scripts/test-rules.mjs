@@ -668,6 +668,45 @@ await darfNicht("Gast löscht einen Lauf im Turnier", () => gast().doc(TGEIST).d
 await darfNicht("Ein angemeldeter Fremder löscht einen Lauf im Turnier", () => fremder().doc(TGEIST).delete());
 await darf("Admin löscht einen Lauf im Turnier", () => admin().doc(TGEIST).delete());
 
+// --- Rekorde im Turnier (turnier.js, Reiter «Rekorde») ------------------------
+// Eine Runde, die jemanden allein auf Platz 1 brachte. Ob sie das tat, prüft
+// die Seite; die Regeln prüfen, dass der Eintrag dazu passt: so viele Versuche,
+// so viele Punkte, jetzt gespielt – und dass ein Rekord nie geändert wird.
+// Hier steht im Eintrag: 42 Punkte nach zwei Versuchen.
+const REKORD = `${OEFFENTLICH}/rekorde/towerStack_mini_abcdefghijkl_2`;
+const rekord = (aenderung = {}) => ({
+  game: "towerStack",
+  spieler: "mini_abcdefghijkl",
+  name: "Alain",
+  punkte: 42,
+  nr: 2,
+  zeitMs: JETZT,
+  ...aenderung,
+});
+await darf("Gast liest die letzten Rekorde eines Turniers", () => gast().collection(`${OEFFENTLICH}/rekorde`).orderBy("zeitMs", "desc").limit(5).get());
+await darfNicht("Gast meldet einen Rekord mit mehr Punkten, als im Eintrag stehen", () => gast().doc(REKORD).set(rekord({ punkte: 99 })));
+await darfNicht("Gast meldet einen Rekord für einen Versuch, den es noch nicht gab",
+  () => gast().doc(`${OEFFENTLICH}/rekorde/towerStack_mini_abcdefghijkl_3`).set(rekord({ nr: 3 })));
+await darfNicht("Gast meldet einen Rekord unter fremdem Dokumentnamen",
+  () => gast().doc(`${OEFFENTLICH}/rekorde/towerStack_mini_abcdefghijkl_1`).set(rekord()));
+await darfNicht("Gast meldet einen Rekord, ohne im Turnier gespielt zu haben",
+  () => gast().doc(`${OEFFENTLICH}/rekorde/towerStack_mini_niegespielt1_1`).set(rekord({ spieler: "mini_niegespielt1", nr: 1 })));
+await darfNicht("Gast meldet einen Rekord mit null Punkten", () => gast().doc(REKORD).set(rekord({ punkte: 0 })));
+await darfNicht("Gast meldet einen Rekord mit der Uhr von vor zwei Stunden", () => gast().doc(REKORD).set(rekord({ zeitMs: JETZT - 2 * STUNDE })));
+await darfNicht("Gast meldet einen Rekord in einem Spiel, das nicht zum Turnier gehört",
+  () => gast().doc(`${OEFFENTLICH}/rekorde/leafFlow_mini_abcdefghijkl_2`).set(rekord({ game: "leafFlow" })));
+await darfNicht("Gast meldet einen Rekord in einem Turnier, das längst vorbei ist",
+  () => gast().doc("miniTurniere/laengst-a1b2c3d4/rekorde/towerStack_mini_abcdefghijkl_1").set(rekord({ punkte: 12, nr: 1 })));
+await darfNicht("Gast schmuggelt ein Feld in seinen Rekord", () => gast().doc(REKORD).set(rekord({ platz: 1 })));
+await darf("Gast meldet seinen Rekord", () => gast().doc(REKORD).set(rekord()));
+await darfNicht("Gast ändert seinen Rekord", () => gast().doc(REKORD).set(rekord({ punkte: 40 })));
+await darfNicht("Gast meldet denselben Rekord noch einmal", () => gast().doc(REKORD).set(rekord({ zeitMs: JETZT + 1000 })));
+await darf("Gast meldet kurz nach dem Schluss noch den Rekord seines letzten Versuchs",
+  () => gast().doc("miniTurniere/eben-a1b2c3d4/rekorde/towerStack_mini_abcdefghijkl_2").set(rekord({ punkte: 35 })));
+await darfNicht("Gast löscht einen Rekord", () => gast().doc(REKORD).delete());
+await darfNicht("Ein angemeldeter Fremder löscht einen Rekord", () => fremder().doc(REKORD).delete());
+await darf("Admin löscht einen Rekord", () => admin().doc(REKORD).delete());
+
 await darfNicht("Gast löscht einen Turniereintrag", () => gast().doc(VERSUCH).delete());
 await darfNicht("Ein angemeldeter Fremder löscht einen Turniereintrag", () => fremder().doc(VERSUCH).delete());
 await darf("Admin löscht einen Turniereintrag", () => admin().doc(VERSUCH).delete());
@@ -1022,6 +1061,15 @@ await darf("cloud.js: Gast spielt im Turnier ohne Zeitlimite", async () => {
   const stand = await gastCloud.turnierErgebnis(DAUER, { ...ICH, punkte: 7 });
   erwarte(stand.punkte === 7, JSON.stringify(stand));
 });
+await darf("cloud.js: Gast meldet seinen Rekord – einmal je Versuch – und liest ihn wieder", async () => {
+  const gemeldet = await gastCloud.speichereTurnierRekord(DAUER, { ...ICH, punkte: 7, nr: 1 });
+  erwarte(gemeldet?.punkte === 7 && gemeldet.nr === 1, JSON.stringify(gemeldet));
+  let zweimal = false;
+  try { await gastCloud.speichereTurnierRekord(DAUER, { ...ICH, punkte: 7, nr: 1 }); zweimal = true; } catch { /* so soll es sein */ }
+  erwarte(!zweimal, "derselbe Versuch liess sich zweimal als Rekord melden");
+  const liste = await gastCloud.turnierRekorde(DAUER);
+  erwarte(liste.length === 1 && liste[0].name === ICH.name && liste[0].punkte === 7 && liste[0].game === ICH.game, JSON.stringify(liste));
+});
 await darf("cloud.js: Gast hinterlegt seinen Lauf, ein schwächerer ersetzt ihn nicht", async () => {
   const erster = await gastCloud.speichereTurnierGeist(DAUER, { ...ICH, punkte: 7, level: "t1", bahn: '{"v":1,"dt":250,"p":[0,7]}' });
   erwarte(erster?.punkte === 7, JSON.stringify(erster));
@@ -1039,15 +1087,19 @@ await darf("cloud.js: Admin entfernt einen Spieler aus dem Turnier", async () =>
   await adminCloud.loescheTurnierEintraege(DAUER, vorher.map((e) => e.id));
   erwarte((await gastCloud.turnierErgebnisse(DAUER)).length === 0, "der Eintrag ist noch da");
   erwarte(await gastCloud.turnierGeist(DAUER, ICH.game, ICH.spieler) === null, "sein Lauf ist noch da");
+  erwarte((await gastCloud.turnierRekorde(DAUER)).length === 0, "sein Rekord ist noch da");
   erwarte((await gastCloud.turnier(DAUER))?.name === "Endloscup", "das Turnier ist mit verschwunden");
 });
-await darf("cloud.js: Admin löscht das Turnier samt Einträgen und Läufen", async () => {
+await darf("cloud.js: Admin löscht das Turnier samt Einträgen, Läufen und Rekorden", async () => {
   await gastCloud.speichereTurnierGeist(CT, { ...ICH, name: "Cloud Zwei", punkte: 30, level: "t1", bahn: '{"v":1,"dt":250,"p":[0,30]}' });
   erwarte((await gast().collection(`miniTurniere/${CT}/geister`).get()).size === 1, "der Lauf kam gar nicht erst an");
+  await gastCloud.speichereTurnierRekord(CT, { ...ICH, name: "Cloud Zwei", punkte: 42, nr: 2 });
+  erwarte((await gastCloud.turnierRekorde(CT)).length === 1, "der Rekord kam gar nicht erst an");
   await adminCloud.loescheTurnier(CT);
   erwarte(await gastCloud.turnier(CT) === null, "das Turnier ist noch da");
   erwarte((await gastCloud.turnierErgebnisse(CT)).length === 0, "Einträge sind liegen geblieben");
   erwarte((await gast().collection(`miniTurniere/${CT}/geister`).get()).size === 0, "Läufe sind liegen geblieben");
+  erwarte((await gastCloud.turnierRekorde(CT)).length === 0, "Rekorde sind liegen geblieben");
 });
 
 // Ein grosses Turnier: mehr Einträge, als auf eine Seite gehen – und mehr als
