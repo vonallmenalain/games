@@ -146,6 +146,15 @@
  *     name, gewicht (0–3), endstand [{ spieler, name, punkte, platz }],
  *     runden, spiele, erstelltMs. Nur der Admin schreibt ihn.
  *
+ *   miniTurniere/<id>/rekorde/towerStack_mini_a7f3…_3
+ *     eine Runde, die jemanden in einem Spiel allein auf Platz 1 brachte
+ *     (turnier.js, ergebnis) – für den Reiter «Rekorde»:
+ *     game / spieler / name       wie im Eintrag
+ *     punkte     42               was danach im Eintrag stand
+ *     nr         3                der wievielte Versuch
+ *     zeitMs     1761473400000    wann
+ *     Einmal geschrieben, nie geändert.
+ *
  * Ein Turnier-Eintrag ist nicht miniScores mit anderem Namen: Ein Versuch
  * zählt dort, sobald er beginnt (turnierVersuch), und sein Ergebnis kommt
  * danach genau einmal (turnierErgebnis). firestore.rules erzählt, warum.
@@ -1537,6 +1546,11 @@
     const kennung = String(id || "").trim();
     return ref && kennung ? ref.doc(kennung).collection("live") : null;
   }
+  function turnierRekordeRef(id) {
+    const ref = turnierSammlung();
+    const kennung = String(id || "").trim();
+    return ref && kennung ? ref.doc(kennung).collection("rekorde") : null;
+  }
 
   // ---------------------------------------------------------------------------
   // Multiplayer eines Turniers (live.js)
@@ -1995,8 +2009,9 @@
     const eintraege = turnierEintraege(id);
     const geister = turnierGeisterRef(id);
     const abende = turnierLiveRef(id);
-    if (!db || !ref || !eintraege || !geister || !abende) throw new Error("Firestore ist nicht bereit.");
-    for (const unter of [eintraege, geister, abende]) {
+    const rekorde = turnierRekordeRef(id);
+    if (!db || !ref || !eintraege || !geister || !abende || !rekorde) throw new Error("Firestore ist nicht bereit.");
+    for (const unter of [eintraege, geister, abende, rekorde]) {
       for (let runde = 0; runde < 50; runde += 1) {
         const stapel = zaehleAbfrage("loescheTurnier", await unter.limit(400).get());
         if (stapel.empty) break;
@@ -2009,19 +2024,33 @@
   }
 
   // Einzelne Einträge eines Turniers weg – für den Namen, den man dort nicht
-  // haben will, und mit ihnen seine Läufe: Sie tragen denselben Namen. Das
-  // Turnier selbst und alle anderen bleiben. Nur der Admin darf das
-  // (firestore.rules, eintraege und geister: delete).
+  // haben will, und mit ihnen seine Läufe und Rekorde: Sie tragen denselben
+  // Namen. Das Turnier selbst und alle anderen bleiben. Nur der Admin darf
+  // das (firestore.rules, eintraege, geister und rekorde: delete).
   async function loescheTurnierEintraege(id, eintragIds) {
     const db = starte();
     const ref = turnierEintraege(id);
     const geister = turnierGeisterRef(id);
-    if (!db || !ref || !geister) throw new Error("Firestore ist nicht bereit.");
+    const rekorde = turnierRekordeRef(id);
+    if (!db || !ref || !geister || !rekorde) throw new Error("Firestore ist nicht bereit.");
     const ids = [...new Set((eintragIds || []).map((e) => String(e || "").trim()).filter(Boolean))];
     for (let i = 0; i < ids.length; i += 200) {
       const weg = db.batch();
       ids.slice(i, i + 200).forEach((e) => { weg.delete(ref.doc(e)); weg.delete(geister.doc(e)); });
       await weg.commit();
+    }
+    // Die Rekorde heissen <spiel>_<spieler>_<nr> – gefragt wird je Spieler
+    // (ein Feld, kein eigener Index), gelöscht, was zu einem dieser Einträge
+    // gehört.
+    const weg = new Set(ids);
+    for (const spieler of new Set(ids.map((e) => e.slice(e.indexOf("_") + 1)).filter(Boolean))) {
+      const stapel = zaehleAbfrage("loescheTurnierEintraege", await rekorde.where("spieler", "==", spieler).get());
+      const passend = stapel.docs.filter((doc) => weg.has(`${doc.data()?.game}_${spieler}`));
+      for (let i = 0; i < passend.length; i += 400) {
+        const schreiben = db.batch();
+        passend.slice(i, i + 400).forEach((doc) => schreiben.delete(doc.ref));
+        await schreiben.commit();
+      }
     }
     // Ein gelöschter Eintrag sagt niemandem, dass er weg ist – die Turnierseiten
     // hören aber nur auf Geändertes (turnierHoeren, seit). Eine neue Uhr am
@@ -2100,6 +2129,53 @@
       updatedAt: jetztAufDemServer(),
     });
     return { punkte: zahl };
+  }
+
+  /*
+   * Die Rekorde eines Turniers (firestore.rules, istRekord): Geschrieben wird
+   * einer, wenn eine Runde jemanden in einem Spiel allein auf Platz 1
+   * gebracht hat – das weiss die Seite (turnier.js, ergebnis), nicht die
+   * Datenbank. Je Versuch höchstens einer: Ein zweites Schreiben desselben
+   * Versuchs weisen die Regeln ab (nie geändert).
+   */
+  function liesRekord(doc) {
+    const d = doc?.data?.() || null;
+    if (!d) return null;
+    const game = String(d.game || "");
+    const spieler = String(d.spieler || "");
+    const name = String(d.name || "").trim().slice(0, NAME_MAX);
+    if (!game || !spieler || !name) return null;
+    return {
+      id: doc.id,
+      game,
+      spieler,
+      name,
+      punkte: Math.max(0, Math.round(Number(d.punkte) || 0)),
+      nr: Math.max(1, Math.round(Number(d.nr) || 1)),
+      zeitMs: Math.round(Number(d.zeitMs) || 0),
+    };
+  }
+
+  async function speichereTurnierRekord(id, { game, spieler, name, punkte, nr }) {
+    const ref = turnierRekordeRef(id);
+    const spielId = String(game || "").trim();
+    const spielerId = String(spieler || "").trim();
+    const wie = sauber(name);
+    const zahl = Math.max(0, Math.min(TURNIER_PUNKTE_MAX, Math.round(Number(punkte) || 0)));
+    const nummer = Math.round(Number(nr) || 0);
+    if (!ref || !spielId || !spielerId || !wie || zahl <= 0 || nummer < 1) return null;
+    const rekord = { game: spielId, spieler: spielerId, name: wie, punkte: zahl, nr: nummer, zeitMs: Date.now() };
+    await ref.doc(`${spielId}_${spielerId}_${nummer}`).set(rekord);
+    return { id: `${spielId}_${spielerId}_${nummer}`, ...rekord };
+  }
+
+  // Die jüngsten Rekorde, der neuste zuerst – eine Abfrage über ein einziges
+  // Feld, ohne zusammengesetzten Index.
+  async function turnierRekorde(id, { anzahl = 5 } = {}) {
+    const ref = turnierRekordeRef(id);
+    if (!ref) throw new Error("Firestore ist nicht bereit.");
+    const n = Math.max(1, Math.min(50, Math.round(Number(anzahl) || 5)));
+    return sammle(zaehleAbfrage("turnierRekorde", await ref.orderBy("zeitMs", "desc").limit(n).get()), liesRekord);
   }
 
   // Die Liste eines Turniers, auf Wunsch nur die eines Spiels – eine Abfrage
@@ -2483,6 +2559,7 @@
     eintraegeSeit,
     mitschauenSchreiben, mitschauenHoeren, amSpielenSchreiben, amSpielenHoeren, zuschauerMelden, zuschauerHoeren,
     turnierGeist, speichereTurnierGeist,
+    turnierRekorde, speichereTurnierRekord,
     turnierLive, speichereTurnierLive, liveZeiger, offeneMultiplayer, offeneDuelle, multiplayer,
     presets, speicherePreset, loeschePreset, PRESETS_MAX, PRESET_NAME_MAX,
     lesevorgaenge, lesevorgaengeZuruecksetzen,

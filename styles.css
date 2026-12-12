@@ -10116,6 +10116,88 @@ body.ar {
 /* Drei Reiter (mit «Vergleich»): jeder so breit wie sein Wort, damit
    «Gesamtwertung» auch auf einem schmalen Handy ganz dasteht. */
 .tn-reiter.ist-drei .tn-reiter-knopf { flex: 1 1 auto; padding: 0 10px; }
+/* Vier Reiter (mit «Vergleich» und «Rekorde»): ebenso, nur enger – und auf
+   einem schmalen Handy kleiner geschrieben, damit jedes Wort ganz dasteht. */
+.tn-reiter.ist-vier .tn-reiter-knopf { flex: 1 1 auto; padding: 0 8px; }
+@media (max-width: 400px) {
+  .tn-reiter.ist-vier { gap: 2px; }
+  .tn-reiter.ist-vier .tn-reiter-knopf { padding: 0 6px; font-size: 0.8rem; }
+}
+@media (max-width: 340px) {
+  .tn-reiter.ist-vier .tn-reiter-knopf { padding: 0 4px; font-size: 0.74rem; }
+}
+/* Der vierte Reiter: die letzten Rekorde, der neuste zuerst. Je Zeile das
+   Bild des Spiels – mit Krone, solange der Rekord steht –, wer und wann,
+   rechts die Zahl. Ein überbotener Rekord steht leiser da. */
+.tn-rekorde { display: flex; flex-direction: column; gap: 8px; }
+.tn-rekord-liste { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tn-rekord-zeile { --mini-farbe: var(--ar-gold); }
+.tn-rekord-knopf {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px 10px 10px;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.035);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+}
+button.tn-rekord-knopf { cursor: pointer; transition: background-color 0.2s ease; }
+button.tn-rekord-knopf:hover { background: rgba(255, 255, 255, 0.07); }
+button.tn-rekord-knopf:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; }
+.tn-rekord-zeile.ist-stehend .tn-rekord-knopf { background: rgba(255, 212, 94, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 212, 94, 0.22); }
+.tn-rekord-zeile.ist-ich .tn-rekord-knopf { box-shadow: inset 0 0 0 2px var(--mini-farbe); }
+.tn-rekord-bild { position: relative; display: block; }
+.tn-rekord-bild .tn-spiel-bild { display: block; }
+.tn-rekord-krone {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ar-gold);
+  color: #3d2700;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.tn-rekord-krone .gk-icon { width: 12px; height: 12px; }
+.tn-rekord-texte { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tn-rekord-name { display: flex; align-items: center; min-width: 0; overflow: hidden; font-size: 0.98rem; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
+.tn-rekord-unter { overflow: hidden; color: var(--ar-leise); font-size: 0.76rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.tn-rekord-wert { display: flex; flex-direction: column; align-items: flex-end; font-size: 1.15rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tn-rekord-wert small { color: var(--ar-leise); font-size: 0.68rem; font-weight: 800; }
+.tn-rekord-zeile.ist-stehend .tn-rekord-wert { color: var(--ar-gold); }
+.tn-rekord-zeile.ist-ueberboten .tn-rekord-bild,
+.tn-rekord-zeile.ist-ueberboten .tn-rekord-wert { opacity: 0.6; }
+/* Schmal: ein kleineres Bild, und Spiel und Zeit dürfen umbrechen, statt
+   abgeschnitten zu werden. */
+@media (max-width: 400px) {
+  .tn-rekord-knopf { gap: 10px; padding: 9px 12px 9px 9px; }
+  .tn-rekord-bild .tn-spiel-bild { width: 48px; height: 27px; }
+  .tn-rekord-unter { white-space: normal; }
+}
+.tn-rekorde-leer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 28px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--ar-leise);
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-align: center;
+}
+.tn-rekorde-leer strong { color: #fff; font-size: 1rem; font-weight: 900; }
+.tn-rekorde-leer-krone { width: 28px; height: 28px; margin-bottom: 4px; color: var(--ar-gold); }
+.tn-rekorde-leer-krone .gk-icon { width: 100%; height: 100%; }
 /* Der dritte Reiter: zwei Spieler nebeneinander. Links Blau, rechts
    Orange – die Balken je Spiel in denselben Farben; wer vorne liegt, steht
    in Gold. */

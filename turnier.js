@@ -1994,12 +1994,16 @@
     }
 
     /*
-     * Die Gesamtwertung im Fenster, mit zwei Reitern oben:
+     * Die Gesamtwertung im Fenster, mit Reitern oben:
      *
      *   Gesamtwertung   zuerst: die Beschreibung, das Podest und alle Ränge
      *                   (gesamtAnsicht)
      *   Spiele          jedes Spiel mit seiner ganzen Rangliste, dazu die
      *                   Multiplayer, die schon gezählt haben (spieleAnsicht)
+     *   Vergleich       zwei Spieler nebeneinander, ab zwei Spielern
+     *                   (vergleichAnsicht)
+     *   Rekorde         die letzten Rekorde: wer wann in welchem Spiel
+     *                   allein auf Platz 1 sprang (rekordeAnsicht)
      *
      * Wer gerade spielt, steht in beiden – das Fenster zeichnet sich neu, wenn
      * sich das ändert (zeichneSpielen), und behält dabei den Reiter und
@@ -2084,8 +2088,9 @@
         if (wid === gewaehlt) return;
         gewaehlt = wid;
         offen = "";
-        // Der Vergleich bleibt offen: dieselben zwei, eine andere Woche.
-        if (reiter !== "vergleich") reiter = "gesamt";
+        // Der Vergleich bleibt offen: dieselben zwei, eine andere Woche –
+        // ebenso die Rekorde.
+        if (reiter !== "vergleich" && reiter !== "rekorde") reiter = "gesamt";
         erstesMal = true;
         if (wid && geladen.get(wid) === "fehler") geladen.delete(wid);
         if (wid && !geladen.has(wid)) {
@@ -2127,6 +2132,43 @@
         if (gescrollt != null) leiste.scrollLeft = gescrollt;
         return leiste;
       };
+      /*
+       * Die Rekorde, je Turnier (auch je Woche davor): gelesen erst, wenn
+       * jemand den Reiter öffnet – fünf Dokumente –, und danach nur, wenn
+       * sich in der Liste etwas getan hat. Ein neuer Rekord ist immer auch ein
+       * neues Ergebnis; er kommt kurz danach (turnier.js, meldeRekord), darum
+       * wird mit etwas Abstand gelesen. Eine Woche davor ändert sich nicht
+       * mehr und wird einmal gelesen.
+       */
+      const rekorde = new Map();
+      const rekordeLesen = (tid, r) => {
+        if (r.laedt) { r.nochmal = true; return; }
+        r.laedt = true;
+        Promise.resolve(cloud()?.turnierRekorde?.(tid, { anzahl: REKORDE_ANZAHL })).then(
+          (liste) => { r.liste = Array.isArray(liste) ? liste : []; r.fehler = false; },
+          (fehler) => { console.warn("Die Rekorde waren nicht zu lesen", fehler); r.fehler = true; },
+        ).then(() => {
+          r.laedt = false;
+          if (r.nochmal) { r.nochmal = false; rekordeLesen(tid, r); return; }
+          if (gesamtZeichnen === zeichneFenster && reiter === "rekorde") zeichneFenster();
+        });
+      };
+      const rekordeFuer = (q) => {
+        const tid = q.t.id;
+        let r = rekorde.get(tid);
+        if (!r) {
+          r = { liste: null, fehler: false, laedt: false, nochmal: false, zeichen: null, uhr: 0 };
+          rekorde.set(tid, r);
+        }
+        const zeichen = `${q.eintraege.length}:${q.eintraege.reduce((m, e) => Math.max(m, Number(e.updatedAtMs) || 0), 0)}`;
+        if (r.zeichen === zeichen) return r;
+        const zuerst = r.zeichen === null;
+        r.zeichen = zeichen;
+        window.clearTimeout(r.uhr);
+        if (zuerst) rekordeLesen(tid, r);
+        else if (!gewaehlt) r.uhr = window.setTimeout(() => rekordeLesen(tid, r), REKORDE_NACH_MS);
+        return r;
+      };
       const zeichneFenster = () => {
         const gescrollt = inhalt.querySelector(".tn-wochen")?.scrollLeft;
         // Wer gerade einen Spieler wählt, behält die Auswahl, auch wenn das
@@ -2161,11 +2203,23 @@
         // nicht gibt, steht die Gesamtwertung (und er bleibt gewählt).
         const mitReitern = !verdeckt && personen.length > 0 && (!t.nurLive || alleAbende.length > 0);
         const mitVergleich = mitReitern && personen.length > 1;
-        const zeigt = reiter === "vergleich" && !mitVergleich ? "gesamt" : reiter;
+        // Rekorde gibt es nur in Spielen mit Rangliste, nicht im Multiplayer.
+        const mitRekorden = mitReitern && !t.nurLive;
+        const zeigt = (reiter === "vergleich" && !mitVergleich) || (reiter === "rekorde" && !mitRekorden) ? "gesamt" : reiter;
         if (mitReitern) {
-          const reiterLeiste = el("div", `tn-reiter${mitVergleich ? " ist-drei" : ""}`);
+          // Bei vier Reitern heisst der erste kurz «Wertung» – sonst passen
+          // sie auf einem schmalen Handy nicht nebeneinander. Was er zeigt,
+          // sagt der Titel des Fensters ohnehin.
+          const vier = mitVergleich && mitRekorden;
+          const arten = [
+            ["gesamt", vier ? "Wertung" : "Gesamtwertung"],
+            ["spiele", t.nurLive ? "Multiplayer" : "Spiele"],
+            ...(mitVergleich ? [["vergleich", "Vergleich"]] : []),
+            ...(mitRekorden ? [["rekorde", "Rekorde"]] : []),
+          ];
+          const reiterLeiste = el("div", `tn-reiter${arten.length === 3 ? " ist-drei" : arten.length === 4 ? " ist-vier" : ""}`);
           reiterLeiste.setAttribute("role", "tablist");
-          [["gesamt", "Gesamtwertung"], ["spiele", t.nurLive ? "Multiplayer" : "Spiele"], ...(mitVergleich ? [["vergleich", "Vergleich"]] : [])].forEach(([art, wort]) => {
+          arten.forEach(([art, wort]) => {
             const knopf = el("button", `tn-reiter-knopf${zeigt === art ? " ist-an" : ""}`, wort);
             knopf.type = "button";
             knopf.dataset.reiter = art;
@@ -2174,6 +2228,8 @@
             knopf.addEventListener("click", () => {
               if (zeigt === art) return;
               reiter = art;
+              // Wer die Rekorde öffnet, sieht sie frisch.
+              if (art === "rekorde" && rekorde.get(t.id) && !gewaehlt) rekorde.get(t.id).zeichen = null;
               zeichneFenster();
               inhalt.querySelector(`.tn-reiter-knopf[data-reiter="${art}"]`)?.focus({ preventScroll: true });
               inhalt.closest(".ar-fenster-inhalt")?.scrollTo({ top: 0 });
@@ -2185,6 +2241,10 @@
         if (mitReitern && zeigt === "spiele") {
           inhalt.append(spieleAnsicht(t, q.wertung.listen, spielen, { ansehen: ansehenIn(t), spielWeg }));
           if (alleAbende.length) inhalt.append(liveAbende(alleAbende, verdeckt));
+          return;
+        }
+        if (zeigt === "rekorde") {
+          inhalt.append(rekordeAnsicht(t, rekordeFuer(q), q.eintraege, { zuSpiel: zeigeSpiel }));
           return;
         }
         if (zeigt === "vergleich") {
@@ -2898,6 +2958,91 @@
   }
 
   /*
+   * Der vierte Reiter: die letzten Rekorde des Turniers, der neuste zuerst –
+   * wer in welchem Spiel allein auf Platz 1 gesprungen ist, mit wie viel und
+   * wann (firestore.rules, istRekord). Die Krone trägt, wessen Rekord heute
+   * noch steht; ein überbotener steht leiser da. Der Name ist der von heute
+   * (aus den Einträgen): Wer sich umbenannt hat, steht unter dem neuen. Ein
+   * Rekord, dessen Eintrag der Admin gelöscht hat, fällt weg.
+   *
+   * Ein Tipp auf eine Zeile öffnet den Reiter «Spiele» bei diesem Spiel.
+   *
+   *   r        was gelesen ist: { liste, fehler } (gesamtZeigen, rekordeFuer)
+   *   zuSpiel  was ein Tipp auf ein Spiel tut
+   */
+  const REKORDE_ANZAHL = 5;
+  const REKORDE_NACH_MS = 4000;
+  function vorWann(ms, jetzt = Date.now()) {
+    const her = Math.max(0, jetzt - ms);
+    if (her < MINUTE) return "eben";
+    // Mit geschützten Leerzeichen: Wird es eng, bricht die Zeile vor «vor»
+    // um, nicht mitten darin.
+    if (her < STUNDE) return `vor\u00a0${Math.floor(her / MINUTE)}\u00a0Min.`;
+    if (her < 12 * STUNDE) return `vor\u00a0${Math.floor(her / STUNDE)}\u00a0Std.`;
+    return datum(ms);
+  }
+  function rekordeAnsicht(t, r, eintraege = [], { zuSpiel = null } = {}) {
+    const teil = el("div", "tn-rekorde");
+    if (!r?.liste) {
+      teil.append(el("p", "mini-hinweis", r?.fehler
+        ? "Die Rekorde sind gerade nicht zu lesen. Versuch es gleich noch einmal."
+        : "Die Rekorde werden geladen …"));
+      return teil;
+    }
+    const nach = new Map(eintraege.map((e) => [`${e.game}_${e.spieler}`, e]));
+    const liste = r.liste.filter((x) => nach.has(`${x.game}_${x.spieler}`) && t.spiele.includes(x.game));
+    if (!liste.length) {
+      const leer = el("div", "tn-rekorde-leer");
+      leer.append(mini()?.mitIcon?.("span", "tn-rekorde-leer-krone", "krone") || el("span"),
+        el("strong", "", "Noch kein Rekord."),
+        el("span", "", "Wer in einem Spiel allein auf Platz 1 springt, steht hier."));
+      teil.append(leer);
+      return teil;
+    }
+    const jetzt = Date.now();
+    const kennung = mini()?.kennungFallsDa?.() || "";
+    const vorne = new Map();
+    const ol = el("ol", "tn-rekord-liste");
+    liste.forEach((x) => {
+      if (!vorne.has(x.game)) vorne.set(x.game, rangliste(eintraege, x.game)[0] || null);
+      const oben = vorne.get(x.game);
+      const steht = Boolean(oben) && oben.spieler === x.spieler && Number(oben.punkte) === x.punkte;
+      const name = nach.get(`${x.game}_${x.spieler}`)?.name || x.name;
+      const ich = Boolean(kennung) && x.spieler === kennung;
+      const zeile = el("li", `tn-rekord-zeile${steht ? " ist-stehend" : " ist-ueberboten"}${ich ? " ist-ich" : ""}`);
+      const f = mini()?.farbe?.(x.game);
+      if (f) zeile.style.setProperty("--mini-farbe", f.hell);
+      const knopf = el(zuSpiel ? "button" : "div", "tn-rekord-knopf");
+      if (zuSpiel) {
+        knopf.type = "button";
+        knopf.addEventListener("click", () => zuSpiel(x.game));
+      }
+      const bildWirt = el("span", "tn-rekord-bild");
+      const bild = el("img", "tn-spiel-bild");
+      bild.alt = "";
+      bild.loading = "lazy";
+      bild.decoding = "async";
+      bild.src = mini()?.bildPfad?.(x.game, "klein") || "";
+      bild.addEventListener("error", () => bild.classList.add("ist-leer"), { once: true });
+      bildWirt.append(bild);
+      if (steht) bildWirt.append(mini()?.mitIcon?.("span", "tn-rekord-krone", "krone") || el("span"));
+      const texte = el("span", "tn-rekord-texte");
+      const wer = el("strong", "tn-rekord-name", name);
+      if (ich) wer.append(el("small", "gk-du", "Du"));
+      const wann = vorWann(x.zeitMs, jetzt);
+      texte.append(wer, el("span", "tn-rekord-unter", `${titel(x.game)} · ${wann}${steht ? "" : " · überboten"}`));
+      const wert = el("span", "tn-rekord-wert", String(x.punkte));
+      wert.append(el("small", "", einheit(x.game)));
+      knopf.append(bildWirt, texte, wert);
+      knopf.setAttribute("aria-label", `${name}: Rekord in ${titel(x.game)} mit ${x.punkte} ${einheit(x.game)}, ${wann}${steht ? ", steht noch" : ", überboten"}`);
+      zeile.append(knopf);
+      ol.append(zeile);
+    });
+    teil.append(ol);
+    return teil;
+  }
+
+  /*
    * Der dritte Reiter: zwei Spieler nebeneinander. Oben je der Name (zum
    * Wählen), die Wertung und in der Mitte, in wie vielen Spielen jeder vor
    * dem anderen liegt; darunter je Spiel, was beide davon haben – gross die
@@ -3549,6 +3694,9 @@
     hier.laeuft = false;
     const id = hier.auftrag;
     hier.auftrag = null;
+    // Wer diese Runde gespielt hat und wo – bevor die nächste beginnt und
+    // hier.vorlage ersetzt.
+    const vorlage = hier.vorlage;
     // Der Lauf, für die, die im Turnier gegen ihn spielen (geist.js), und für
     // die, die ihn anschauen (der ▶). Ein Turnier ohne Gegner und ohne
     // Replays braucht ihn nicht.
@@ -3599,12 +3747,40 @@
       zeigeWochenPlatz([...(g?.eintraege || []).filter((e) => e.game !== spiel), ...hier.liste]);
     }
 
+    /*
+     * Ein Rekord fürs Turnier (cloud.js, speichereTurnierRekord; zu sehen im
+     * Reiter «Rekorde» der Gesamtwertung): Die Runde hat den Eintrag
+     * hochgebracht – beim besten Versuch über den bisher besten, beim
+     * Zusammenzählen um mehr als null –, und nach der frischen Liste vom
+     * Server liegt dieser Name damit allein auf Platz 1. Gleichstand an der
+     * Spitze ist kein Rekord: eingeholt, nicht überholt.
+     *
+     * Gemeldet nur von hier, mit der frischen Liste. Eine Runde, die ohne
+     * Netz gespielt wurde und erst später von einer anderen Seite hinausgeht
+     * (Postausgang), bringt keinen – die Liste, gegen die sie zählte, wäre
+     * bis dahin eine andere.
+     */
+    let rekordGemeldet = false;
+    function meldeRekord(stand, alle) {
+      if (rekordGemeldet || !stand || !vorlage) return;
+      const runde = Number(stand.runde) || 0;
+      const hoch = runde > 0 && (t.zaehlt === "summe" || Number(stand.versuche) === 1 || stand.rekord === true);
+      if (!hoch) return;
+      const reihe = rangliste(alle, spiel);
+      if (!alleinVorne(reihe) || Number(reihe[0].punkte) !== Number(stand.punkte)) return;
+      const meiner = alle.find((e) => e.spieler === vorlage.spieler);
+      rekordGemeldet = true;
+      Promise.resolve(cloud()?.speichereTurnierRekord?.(vorlage.turnier, {
+        game: spiel, spieler: vorlage.spieler, name: meiner?.name || nameFuer(vorlage), punkte: stand.punkte, nr: stand.versuche,
+      })).catch((fehler) => console.warn("Der Rekord kam nicht ins Turnier", fehler));
+    }
+
     let draussen = false;
     const hinweisUhr = window.setTimeout(() => {
       if (draussen) return;
       meldung.textContent = "Gespeichert – kommt ins Turnier, sobald die Verbindung steht.";
     }, AUSSTEHEND_HINWEIS_MS);
-    postWarteAuf(id).then(() => {
+    postWarteAuf(id).then((stand) => {
       draussen = true;
       window.clearTimeout(hinweisUhr);
       meldung.textContent = "";
@@ -3623,7 +3799,9 @@
         const ganz = await ganzeNachgefuehrt(frisch);
         const liste = await listeDesSpiels(frisch, spiel, ganz);
         hier.liste = (liste || []).filter((e) => e.game === spiel);
-        zeigeListe(rechne());
+        const alle = rechne();
+        zeigeListe(alle);
+        meldeRekord(stand, alle);
         // Im Wochencup: die ganze Liste der Woche, für den Platz darin. Hat
         // das Gerät sie (die Startseite hat sie gemerkt), ist sie eben
         // nachgeführt – nur ohne sie wird sie ganz gelesen, und danach auch
