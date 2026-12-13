@@ -11,8 +11,9 @@ rules_version = '2';
  *
  * In dieser Datenbank steht genau eine Sache: die Bestenliste – die ewige und
  * die der Turniere, dazu wann ihre Runden gespielt wurden (miniRunden, nur
- * für den Admin). Keine Konten, keine Kinder, kein Fortschritt – wer hier
- * spielt, hat einen Link angeklickt.
+ * für den Admin) und, bis der Admin sie löscht, die Läufe dieser Runden für
+ * die Anti-Cheat-Analyse (miniLaeufe, antiCheat). Keine Konten, keine
+ * Kinder, kein Fortschritt – wer hier spielt, hat einen Link angeklickt.
  *
  * Angemeldet ist deshalb nur einer: der Admin. Er braucht die Anmeldung für
  * genau eine Sache, die kein Gast dürfen darf – aufräumen.
@@ -461,6 +462,59 @@ service cloud.firestore {
         && zaehltInMiniScores(request.resource.data);
       allow create: if istAdmin() && istRunde(rundeId);
       allow delete: if istAdmin();
+    }
+
+    // --- Läufe für die Anti-Cheat-Analyse ------------------------------------
+    // Zu jeder Runde im Protokoll ihr Lauf, wenn das Spiel eine Aufzeichnung
+    // mitgibt (cloud.js, speichereLauf) – jeder, nicht nur der beste wie in
+    // miniGeister, und unter derselben ID wie die Runde. Gebraucht wird er
+    // nur für die Analyse (scripts/anti-cheat.mjs). Die liest ohne Anmeldung,
+    // so wie jeder die besten Läufe in miniGeister lesen kann.
+    //
+    //   die Runde gibt es                   unter derselben ID in miniRunden,
+    //                                       mit denselben Feldern (ein get) –
+    //                                       so gibt es nie mehr Läufe als
+    //                                       Runden, und keinen ohne Runde
+    //   der Lauf in den Grenzen von         miniGeister: Fassung bis 16,
+    //                                       Aufzeichnung bis 12'000 Zeichen
+    //   zeichen ist ihre Länge              zum Zusammenzählen (sum)
+    //   nie geändert                        ein Lauf je Runde
+    //
+    // Löschen darf nur der Admin (admin.js, Anti-Cheat) – von Hand, wenn die
+    // Analyse durch ist. Eine Frist, nach der sie von selbst verschwinden,
+    // gibt es nicht.
+    function istLauf(laufId) {
+      let d = request.resource.data;
+      let r = get(/databases/$(database)/documents/miniRunden/$(laufId)).data;
+      return d.keys().hasAll(["game", "spieler", "name", "nr", "punkte", "ms", "zeitMs", "level", "bahn", "zeichen"])
+        && d.keys().hasOnly(["game", "spieler", "name", "nr", "punkte", "ms", "zeitMs", "quelle", "level", "bahn", "zeichen"])
+        && d.level is string && d.level.size() <= 16
+        && d.bahn is string && d.bahn.size() > 0 && d.bahn.size() <= 12000
+        && d.zeichen is int && d.zeichen == d.bahn.size()
+        && r.game == d.game
+        && r.spieler == d.spieler
+        && r.name == d.name
+        && r.nr == d.nr
+        && r.punkte == d.punkte
+        && r.ms == d.ms
+        && r.zeitMs == d.zeitMs
+        && r.get("quelle", "") == d.get("quelle", "");
+    }
+
+    match /miniLaeufe/{laufId} {
+      allow read: if true;
+      allow create: if istLauf(laufId);
+      allow delete: if istAdmin();
+    }
+
+    // --- Anti-Cheat ------------------------------------------------------------
+    // Der Bericht der letzten Analyse (admin.js, Anti-Cheat). Geschrieben
+    // wird er von GitHub aus mit dem Dienstkonto, an diesen Regeln vorbei
+    // (.github/workflows/anti-cheat.yml); der Admin hängt an, was er gelöscht
+    // hat (cloud.js, merkeGeloescht). Sehen darf ihn nur der Admin: Er nennt
+    // Namen.
+    match /antiCheat/{dokument} {
+      allow read, write: if istAdmin();
     }
 
     // --- Turniere ------------------------------------------------------------

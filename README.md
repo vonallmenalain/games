@@ -74,7 +74,9 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                           miniUmzuege (wohin eine zusammengeführte Kennung zog) –
                           miniRunden, jede Runde mit ihrer Uhrzeit (nur für
                           den Admin), miniGeister, die Aufzeichnungen der
-                          Läufe, und miniTurniere mit ihren Einträgen.
+                          Läufe, miniLaeufe, jede Runde mit Aufzeichnung (für
+                          die Anti-Cheat-Analyse), und miniTurniere mit ihren
+                          Einträgen.
     turnier.js            der Turniermodus: die Turnierseite, der Hinweis auf
                           der Startseite, die Sperre vor dem Spiel, der Versuch,
                           das Ergebnis, die Gesamtwertung – und der
@@ -187,6 +189,10 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     scripts/check-zuschauen.mjs  schaut den anderen zu, in jedem Spiel, in dem
                                man ausscheidet, und vergleicht die Bilder
     scripts/test-rules.mjs     spielt die Regeln im Emulator durch
+    scripts/anti-cheat.mjs     die Anti-Cheat-Analyse, für Claude Code: liest die
+                               Läufe, entwirft den Bericht, schickt ihn ab
+    scripts/anti-cheat-schreiben.mjs  legt den Bericht in die Datenbank und
+                               löscht Läufe (im Workflow anti-cheat.yml)
     scripts/icons-bauen.mjs    rendert das Zeichen der App aus icons/icon.svg
                                (die zwei alae-Winkel als 8-Bit-Figur) und
                                icons/favicon.svg in alle Grössen, dazu das
@@ -8388,8 +8394,9 @@ veröffentlicht die Regeln. In der Console wird nichts von Hand geändert.
 
 Was in der Datenbank steht, beschreibt der Kopf von `cloud.js`: `miniScores`
 (je Spiel und Spieler die Summen), `miniRunden` (jede Runde einzeln, siehe
-unten beim Adminbereich), `miniGeister`, `config/miniGames` und
-`miniTurniere`. Abgefragt wird immer nur über ein einziges Feld – es braucht
+unten beim Adminbereich), `miniGeister`, `miniLaeufe` (jede Runde mit
+Aufzeichnung, siehe **Anti-Cheat**), `config/miniGames`, `miniTurniere` und
+`antiCheat/bericht`. Abgefragt wird immer nur über ein einziges Feld – es braucht
 keinen zusammengesetzten Index und damit keine Datei, die jemand von Hand
 nach Firebase bringen muss.
 
@@ -8913,6 +8920,64 @@ Einträgen in diesem Turnier, ohne das Turnier selbst anzurühren.
 Er gehört bewusst nicht zur installierten App: kein Manifest, kein Service
 Worker, nicht im Zwischenspeicher. Wer hierherkommt, will die aktuellen Zahlen
 sehen, nicht die von gestern.
+
+## Anti-Cheat
+
+Seit Dezember 2026 bleibt jede Runde mit Aufzeichnung liegen, nicht nur die
+beste: in `miniLaeufe`, unter derselben ID wie ihre Runde in `miniRunden`
+(`<spiel>_<kennung>_<nr>`). Angeschaut werden sie nirgends – sie sind für die
+Analyse da, die Claude Code von Hand anstösst, etwa einmal die Woche. Die
+Hall of Fame, die Gegner und «Die besten Läufe anschauen» lesen weiter nur
+`miniGeister`, den besten Lauf je Spieler und Spiel (im Turnier je Turnier).
+
+**Geschrieben** wird der Lauf nach der Runde, ohne dass jemand darauf wartet
+(`mini-games.js`, `laufProtokollieren`; `cloud.js`, `speichereLauf`): ein
+Schreibvorgang mehr je Runde, und die Regel liest die Runde einmal nach
+(`get` auf `miniRunden`, ein Lesevorgang). Die Regel lässt nur einen Lauf zu,
+der zu einer gespeicherten Runde gehört – Spiel, Kennung, Name, Nummer,
+Punkte, Dauer und Uhrzeit wie dort –, und nur einmal: Ändern darf ihn
+niemand, löschen nur der Admin. Ohne Netz gespielte Runden schicken ihren Lauf
+mit, sobald die Runde nachgereicht ist, solange die Seite offen bleibt.
+
+**Die Analyse** (`scripts/anti-cheat.mjs`) liest alle Läufe und die Hall of
+Fame (je Dokument ein Lesevorgang), rechnet je Lauf ein paar Merkmale aus und
+schreibt einen Entwurf: Zustände, die kürzer als ein Takt wechseln (ein
+Finger, der schneller drückt, als ein Bild dauert), Züge in unter 35 ms,
+Abstände, die sich auffällig wiederholen, im Zahlengleis Zahlen, die auf den
+Millionstel genau getroffen sind (aus der Saat nachgerechnet wie
+`zufall.js`), Sprünge weit über die eigenen übrigen Läufe. Den Entwurf liest
+Claude, prüft nach, stuft ein (Bot, Verdacht, Hinweis) und schickt ihn ab:
+
+```
+node scripts/anti-cheat.mjs --cache anti-cheat-daten.json
+node scripts/anti-cheat.mjs --senden anti-cheat-bericht.json [--loeschen analyse]
+```
+
+**Der Bericht nennt Namen und kommt nie ins Repository** – das ist
+öffentlich. Dateien heissen `anti-cheat-*.json` und stehen in `.gitignore`.
+Abgeschickt wird er als Eingabe des Workflows `anti-cheat.yml`
+(`workflow_dispatch`, nur von `main`, mit dem Schlüssel aus der Umgebung
+`produktion`), der ihn mit dem Admin-SDK nach `antiCheat/bericht` schreibt.
+Die Eingabe liest `scripts/anti-cheat-schreiben.mjs` aus der Datei des
+Ereignisses; ins Protokoll schreibt es nur Zahlen. Lesen und schreiben darf
+den Bericht nur der Admin.
+
+**Im Adminbereich** steht er unter «Anti-Cheat» (zugeklappt; gelesen wird er
+erst beim Aufklappen, ein Lesevorgang): wann analysiert wurde, das Fazit, die
+Befunde mit Belegen, was unauffällig war und was die Analyse nicht sehen
+kann. Daneben, wie viele Läufe gespeichert sind. Eine Zahl, die immer stimmt,
+gibt es nicht ohne zu lesen (eine Zählabfrage kostet einen Lesevorgang je
+1000 Dokumente) – deshalb steht da die Zahl der Analyse, abzüglich dessen,
+was seither gelöscht wurde (`geloescht` im Bericht), und dazu, was die
+Datenbank insgesamt belegt: aus Cloud Monitoring
+(`firestore.googleapis.com/storage/data_and_index_storage_bytes`, über
+`/api/nutzung`, ohne Lesevorgang), gegen das freie GiB. Google misst den
+Speicher nur in Abständen; die Zahl hinkt etwas hinterher.
+
+**Gelöscht** wird von Hand, nie von selbst: im Adminbereich unter
+«Anti-Cheat» (bis zur Analyse, älter als 7, 14 oder 21 Tage, oder alle) oder
+mit `--loeschen` beim Abschicken (`analyse`, `alle` oder eine Zahl von Tagen).
+Jeder gelöschte Lauf kostet einen Lese- und einen Löschvorgang.
 
 ## Ohne Konto
 

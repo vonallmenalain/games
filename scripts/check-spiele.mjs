@@ -163,11 +163,24 @@ const ATTRAPPE = `
   };
   const protokolliere = (game, spieler, name, nr, punkte, ms) => {
     const id = game + "_" + spieler + "_" + nr;
-    if (rundenLager.has(id)) return;
+    if (rundenLager.has(id)) return null;
     const quelle = woher();
-    rundenLager.set(id, { id, game, spieler, name, nr, punkte, ms, zeitMs: Date.now(), ...(quelle ? { quelle } : {}) });
+    const runde = { game, spieler, name, nr, punkte, ms, zeitMs: Date.now(), ...(quelle ? { quelle } : {}) };
+    rundenLager.set(id, { id, ...runde });
     rSichern();
+    return runde;
   };
+
+  // Die Läufe für die Anti-Cheat-Analyse (miniLaeufe): wie in den Regeln nur
+  // zu einer Runde im Protokoll, mit ihren Feldern, und einmal je Runde. Der
+  // Bericht der Analyse kommt aus window.__miniAntiCheatAnfang.
+  const LLAGER = "__mini_laeufe_attrappe";
+  let lGemerkt = null;
+  try { lGemerkt = JSON.parse(localStorage.getItem(LLAGER) || "null"); } catch { lGemerkt = null; }
+  const laeufeLager = new Map(Array.isArray(lGemerkt) ? lGemerkt : (window.__miniLaeufeAnfang || []).map((l) => [l.game + "_" + l.spieler + "_" + l.nr, l]));
+  const lSichern = () => { try { localStorage.setItem(LLAGER, JSON.stringify([...laeufeLager])); } catch {} };
+  window.__miniLaeufe = laeufeLager;
+  window.__miniAntiCheat = window.__miniAntiCheatAnfang || null;
 
   window.MiniCloud = {
     offeneSpiele: async () => {
@@ -257,15 +270,43 @@ const ATTRAPPE = `
       if (!alt) {
         eintraege.set(id, { id, game, spieler, name, punkte, versuche: 1, spielMs: ms, updatedAtMs: Date.now() });
         sichern();
-        protokolliere(game, spieler, name, 1, punkte, ms);
-        return { rekord: true, punkte, versuche: 1, name };
+        const runde = protokolliere(game, spieler, name, 1, punkte, ms);
+        return { rekord: true, punkte, versuche: 1, name, runde };
       }
       // Wie cloud.js: Der Eintrag behaelt seinen Namen.
       const rekord = punkte > alt.punkte;
       eintraege.set(id, { ...alt, punkte: rekord ? punkte : alt.punkte, versuche: alt.versuche + 1, spielMs: (alt.spielMs || 0) + ms, updatedAtMs: Date.now() });
       sichern();
-      protokolliere(game, spieler, alt.name, alt.versuche + 1, punkte, ms);
-      return { rekord, punkte: rekord ? punkte : alt.punkte, versuche: alt.versuche + 1, name: alt.name };
+      const runde = protokolliere(game, spieler, alt.name, alt.versuche + 1, punkte, ms);
+      return { rekord, punkte: rekord ? punkte : alt.punkte, versuche: alt.versuche + 1, name: alt.name, runde };
+    },
+
+    speichereLauf: async (runde, { level, bahn } = {}) => {
+      const id = runde.game + "_" + runde.spieler + "_" + runde.nr;
+      const r = rundenLager.get(id);
+      if (!r || r.punkte !== runde.punkte || r.zeitMs !== runde.zeitMs || laeufeLager.has(id) || !bahn) throw fehler("abgewiesen", "permission-denied");
+      laeufeLager.set(id, { ...runde, level: String(level || ""), bahn, zeichen: bahn.length });
+      lSichern();
+      return true;
+    },
+    loescheLaeufe: async ({ bisMs, fortschritt = () => {} } = {}) => {
+      window.__miniLaeufeGeloeschtBis = bisMs;
+      let n = 0;
+      for (const [id, l] of [...laeufeLager]) {
+        if (l.zeitMs <= bisMs) { laeufeLager.delete(id); n += 1; }
+      }
+      lSichern();
+      fortschritt(n);
+      return n;
+    },
+    antiCheatBericht: async () => {
+      window.__miniAntiCheatGelesen = (window.__miniAntiCheatGelesen || 0) + 1;
+      return window.__miniAntiCheat ? JSON.parse(JSON.stringify(window.__miniAntiCheat)) : null;
+    },
+    merkeGeloescht: async ({ bisMs, anzahl }) => {
+      const b = window.__miniAntiCheat || (window.__miniAntiCheat = {});
+      b.geloescht = [{ zeitMs: Date.now(), bisMs, anzahl }, ...(b.geloescht || [])].slice(0, 10);
+      return b.geloescht;
     },
 
     // Fuer den Adminbereich: das Rundenprotokoll lesen, loeschen, umziehen.
@@ -4930,6 +4971,22 @@ try {
       }
       return { folge: window.__folge, perfekt: window.LernappHuegel.state.perfekt, serieMax: d?.c ? Math.max(...d.c.map((c) => (c & 4 ? Math.floor(c / 8) : -1))) : -2 };
     }, kennung);
+    // Und jeder Lauf, nicht nur der beste, für die Anti-Cheat-Analyse:
+    // neben seiner Runde, mit ihren Feldern (mini-games.js, laufProtokollieren).
+    await seite.waitForFunction((id) => window.__miniLaeufe?.has?.(`hillGlide_${id}_1`), kennung, { timeout: 4000 }).catch(() => {});
+    const protokoll = await seite.evaluate((id) => {
+      const lauf = window.__miniLaeufe?.get(`hillGlide_${id}_1`);
+      const runde = window.__miniRunden?.get(`hillGlide_${id}_1`);
+      const geist = window.__miniGeister?.get(`hillGlide_${id}`);
+      return {
+        lauf: Boolean(lauf),
+        wieGeist: Boolean(lauf && geist && lauf.bahn === geist.bahn && lauf.level === geist.level),
+        wieRunde: Boolean(lauf && runde && lauf.punkte === runde.punkte && lauf.zeitMs === runde.zeitMs && lauf.ms === runde.ms && lauf.nr === 1),
+        zeichen: Boolean(lauf && lauf.zeichen === lauf.bahn.length),
+      };
+    }, kennung);
+    pruefe(protokoll.lauf && protokoll.wieGeist && protokoll.wieRunde && protokoll.zeichen,
+      `Hügelflieger: Der Lauf der Runde steht nicht für die Anti-Cheat-Analyse in miniLaeufe – ${JSON.stringify(protokoll)}`);
     const zuschauen = async (id) => {
       await seite.goto(`${BASIS}/huegel?zuschauen=${id}`, { waitUntil: "load" });
       await seite.waitForFunction(() => window.LernappHuegel?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -21479,6 +21536,112 @@ try {
     await kontext.close();
   }
 
+  // --- 4i2. Anti-Cheat im Adminbereich -------------------------------------------
+  // Der Bericht der letzten Analyse wird erst gelesen, wenn der Bereich
+  // aufgeht – einmal. Die Zahl der Läufe kommt aus dem Bericht, der Platz
+  // der Datenbank aus /api/nutzung (Cloud Monitoring). Löschen: bis zur
+  // Analyse, und danach steht da, wie viele weg sind.
+  {
+    const kontext = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
+    const seite = await kontext.newPage();
+    const fehlerHier = [];
+    seite.on("pageerror", (fehler) => fehlerHier.push(String(fehler.message || fehler)));
+    seite.on("console", (n) => { if (n.type() === "error") fehlerHier.push(n.text()); });
+    const fragen = [];
+    seite.on("dialog", (frage) => { fragen.push(frage.message()); frage.accept(); });
+    const analyseMs = JETZT - 2 * TAG;
+    const bisMs = analyseMs - 5 * MINUTE;
+    const bericht = {
+      v: 1, zeitMs: analyseMs, vonMs: bisMs - 7 * TAG, bisMs,
+      laeufe: { anzahl: 1234, zeichen: 3.5 * 1024 * 1024, geprueft: 1234, spieler: 42, jeTag: 180 },
+      zusammenfassung: "Ein Bot, sonst nichts Auffälliges.",
+      befunde: [
+        { stufe: "hinweis", name: "Leo", spiele: ["towerStack"], titel: "Viele Runden kurz hintereinander", text: "Harmlos.", belege: [] },
+        { stufe: "bot", name: "Robo Testbot", spiele: ["numberLine", "hillGlide"], titel: "Trifft auf den Millionstel genau", text: "9 von 10 Zahlen exakt.", belege: ["Finger jedes Mal 52 ms", "<b>kein HTML</b>"] },
+      ],
+      unauffaellig: "Alle anderen.",
+      grenzen: "Nur Spiele mit Aufzeichnung.",
+      quellen: ["miniLaeufe", "Hall of Fame"],
+    };
+    const lauf = (nr, zeitMs) => ({ game: "towerStack", spieler: "mini_laufprobelauf", name: "Probe", nr, punkte: 5, ms: 1000, zeitMs, level: "t1", bahn: "AAAA", zeichen: 4 });
+    await seite.addInitScript(({ b, l }) => {
+      window.__miniAntiCheatAnfang = b;
+      window.__miniLaeufeAnfang = l;
+    }, { b: bericht, l: [lauf(1, bisMs - TAG), lauf(2, bisMs), lauf(3, JETZT - MINUTE)] });
+    await seite.route("**/cloud.js*", (route) => route.fulfill({ contentType: "text/javascript; charset=utf-8", body: ATTRAPPE }));
+    await seite.route("**/api/nutzung", (route) => route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        stand: JETZT, zone: "America/Los_Angeles", heute: "2026-12-06",
+        tage: [{ tag: "2026-12-05", lesen: 10, schreiben: 1, loeschen: 0 }, { tag: "2026-12-06", lesen: 20, schreiben: 2, loeschen: 0 }],
+        kontingent: { lesen: 50000, schreiben: 20000, loeschen: 20000 },
+        speicher: { bytes: 160 * 1024 * 1024, standMs: JETZT - 30 * MINUTE, gratis: 1024 ** 3, tage: [{ tag: "2026-12-05", bytes: 150 * 1024 * 1024 }, { tag: "2026-12-06", bytes: 160 * 1024 * 1024 }] },
+      }),
+    }));
+    await seite.route("https://www.gstatic.com/firebasejs/**", (route) => {
+      if (route.request().url().includes("auth-compat")) {
+        return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: `
+          window.firebase = window.firebase || {};
+          window.firebase.auth = function () {
+            return {
+              getRedirectResult: async () => null,
+              isSignInWithEmailLink: () => false,
+              onAuthStateChanged: (fn) => fn({ email: "alain.sc2@gmail.com", emailVerified: true, getIdToken: async () => "probe" }),
+              signOut: async () => {},
+            };
+          };
+          window.firebase.auth.GoogleAuthProvider = function () {};
+        ` });
+      }
+      return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: "/* in der Prüfung nicht gebraucht */" });
+    });
+    await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
+    await seite.waitForSelector("#adm-antiCheat", { timeout: 8000 });
+    await seite.waitForTimeout(400);
+    const zu = await seite.evaluate(() => ({ gelesen: window.__miniAntiCheatGelesen || 0, kopf: document.querySelector("#adm-antiCheat .adm-block-zahl")?.textContent || "", letzter: document.querySelector(".adm-seite > .adm-klapp:last-of-type")?.id }));
+    pruefe(zu.gelesen === 0 && zu.kopf === "" && zu.letzter === "adm-antiCheat",
+      `Anti-Cheat: Zugeklappt wird der Bericht schon gelesen, oder der Bereich steht nicht zuunterst: ${JSON.stringify(zu)}`);
+    await bereichAuf(seite, "antiCheat");
+    await seite.waitForSelector(".adm-anti-befund", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => /160 MB/.test(document.querySelector(".adm-anti-laeufe")?.textContent || ""), null, { timeout: 6000 }).catch(() => {});
+    const offen = await seite.evaluate(() => ({
+      kopf: document.querySelector("#adm-antiCheat .adm-block-zahl")?.textContent || "",
+      befunde: [...document.querySelectorAll(".adm-anti-befund")].map((b) => `${b.className.replace("adm-anti-befund ", "")}|${b.querySelector(".adm-anti-name")?.textContent}|${b.querySelector(".adm-anti-spiele")?.textContent || ""}`),
+      belege: [...document.querySelectorAll(".adm-anti-belege li")].map((li) => li.textContent),
+      fett: document.querySelectorAll(".adm-anti-belege b").length,
+      laeufe: document.querySelector(".adm-anti-laeufe")?.innerText || "",
+      gelesen: window.__miniAntiCheatGelesen || 0,
+    }));
+    pruefe(/^\d+\.\d+\. · 1 Bot · 1 Hinweis$/.test(offen.kopf), `Anti-Cheat: Im Kopf steht nicht, was die Analyse fand: «${offen.kopf}»`);
+    pruefe(offen.befunde.length === 2 && /^ist-bot\|Robo Testbot\|/.test(offen.befunde[0]) && !/numberLine|hillGlide/.test(offen.befunde[0]) && /^ist-hinweis\|Leo/.test(offen.befunde[1]),
+      `Anti-Cheat: Die Befunde stehen nicht (Bot zuerst, mit den Namen der Spiele) da: ${JSON.stringify(offen.befunde)}`);
+    pruefe(offen.belege.includes("<b>kein HTML</b>") && offen.fett === 0, `Anti-Cheat: Ein Beleg wird als HTML gelesen: ${JSON.stringify(offen.belege)}`);
+    pruefe(/1’234 Läufe\s*Aufzeichnungen\s*3\.5 MB/.test(offen.laeufe) && /etwa 180 am Tag/.test(offen.laeufe) && /160 MB/.test(offen.laeufe) && /16 %/.test(offen.laeufe) && /\+10 MB/.test(offen.laeufe) && /ohne Lesevorgang/.test(offen.laeufe),
+      `Anti-Cheat: Das Controlling der Läufe stimmt nicht: ${offen.laeufe.replace(/\n/g, " | ")}`);
+    pruefe(offen.gelesen === 1, `Anti-Cheat: Der Bericht wurde ${offen.gelesen}-mal gelesen statt einmal.`);
+
+    // Löschen bis zur Analyse: zwei Läufe gehen, der neuere bleibt.
+    pruefe(await seite.locator(".adm-anti-wahl").inputValue() === "analyse", "Anti-Cheat: Zum Löschen ist nicht «bis zur letzten Analyse» gewählt.");
+    await seite.locator(".adm-anti-los").click();
+    await seite.waitForFunction(() => /gelöscht\./.test(document.querySelector(".adm-anti-meldung")?.textContent || ""), null, { timeout: 6000 }).catch(() => {});
+    const danach = await seite.evaluate(() => ({
+      meldung: document.querySelector(".adm-anti-meldung")?.textContent || "",
+      uebrig: [...window.__miniLaeufe.keys()],
+      bis: window.__miniLaeufeGeloeschtBis,
+      laeufe: document.querySelector(".adm-anti-laeufe")?.innerText || "",
+      vermerkt: window.__miniAntiCheat?.geloescht?.[0]?.anzahl,
+    }));
+    pruefe(fragen.length === 1 && /nicht rückgängig/.test(fragen[0]) && /Lese- und einen Löschvorgang/.test(fragen[0]),
+      `Anti-Cheat: Vor dem Löschen kommt keine Frage mit den Kosten: ${JSON.stringify(fragen)}`);
+    pruefe(danach.meldung === "2 Läufe gelöscht." && danach.uebrig.join() === "towerStack_mini_laufprobelauf_3" && danach.bis === bisMs && danach.vermerkt === 2
+      && /Seither gelöscht\s*2 Läufe/.test(danach.laeufe) && /Zuletzt gelöscht\s*2 Läufe/.test(danach.laeufe),
+      `Anti-Cheat: Löschen bis zur Analyse ging nicht wie gedacht: ${JSON.stringify(danach)}`);
+    const ohneRegel = (await klassenOhneRegel(seite)).filter((k) => k.startsWith("adm-anti"));
+    pruefe(!ohneRegel.length, `Anti-Cheat: Klassen ohne Regel im Stylesheet: ${ohneRegel.join(", ")}`);
+    pruefe(!fehlerHier.length, `Anti-Cheat: Fehler im Browser: ${fehlerHier.join(" | ")}`);
+    await kontext.close();
+  }
+
   // --- 4j. Der Adminbereich, angemeldet --------------------------------------------
   // Anmelden merkt sich den Admin (für den Knopf auf der Startseite), Abmelden
   // vergisst ihn. Dazwischen: Turniere sehen, anlegen, anhalten, löschen.
@@ -21538,8 +21701,8 @@ try {
       titel: b.querySelector(".adm-klapp-name")?.textContent || "",
       offen: b.classList.contains("ist-offen") || !b.querySelector(".adm-klapp-inhalt").hidden,
     })));
-    pruefe(zu.length === 5 && zu.every((b) => !b.offen) && JSON.stringify(zu.map((b) => b.titel)) === JSON.stringify(["Aktivität", "Wochencup", "Turniere", "Spiele", "Spieler"]),
-      `Der Adminbereich steht nicht zugeklappt da, oder nicht mit den Bereichen Aktivität, Wochencup, Turniere, Spiele, Spieler: ${JSON.stringify(zu)}`);
+    pruefe(zu.length === 6 && zu.every((b) => !b.offen) && JSON.stringify(zu.map((b) => b.titel)) === JSON.stringify(["Aktivität", "Wochencup", "Turniere", "Spiele", "Spieler", "Anti-Cheat"]),
+      `Der Adminbereich steht nicht zugeklappt da, oder nicht mit den Bereichen Aktivität, Wochencup, Turniere, Spiele, Spieler, Anti-Cheat: ${JSON.stringify(zu)}`);
     // Zugeklappt sagt der Kopf der Aktivität schon, wer zuletzt gespielt hat.
     await seite.waitForFunction(() => /niemand gespielt/.test(document.querySelector("#adm-aktivitaet .adm-aktiv-lage")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
     pruefe(/In den letzten 14 Tagen hat niemand gespielt/.test(await seite.locator("#adm-aktivitaet > .adm-block-kopf .adm-aktiv-lage").innerText().catch(() => "")),
@@ -24227,10 +24390,19 @@ try {
       const id = () => `hillGlide_${localStorage.getItem("mini.id")}`;
       while (Date.now() < bis && window.__miniGeister.get(id())?.punkte !== 950) await new Promise((r) => setTimeout(r, 100));
       await new Promise((r) => setTimeout(r, 200));
-      return { geist: window.__miniGeister.get(id())?.punkte, nachher: localStorage.getItem("mini.ausstehend") };
+      const geist = window.__miniGeister.get(id())?.punkte;
+      const nachher = localStorage.getItem("mini.ausstehend");
+      // Und eine schwächere: kein Geist, aber ihr Lauf für die Analyse.
+      await window.LernappMini.melde("hillGlide", 500, { level: "t1", bahn }, { hintergrund: true });
+      const bis3 = Date.now() + 5000;
+      while (Date.now() < bis3 && !window.__miniLaeufe.has(`${id()}_3`)) await new Promise((r) => setTimeout(r, 100));
+      const laeufe = [1, 2, 3].map((nr) => window.__miniLaeufe.get(`${id()}_${nr}`)).map((l) => (l ? `${l.nr}:${l.punkte}:${l.bahn === bahn}` : "fehlt"));
+      return { geist, nachher, laeufe };
     }, BAHN);
     pruefe(turnierRunde.geist === 950 && !turnierRunde.nachher,
       `Nach einer Runde im Hintergrund (Turnier, Wochencup): Lauf oben ${turnierRunde.geist}, auf dem Gerät noch ${turnierRunde.nachher}`);
+    pruefe(turnierRunde.laeufe.join(" ") === "1:900:true 2:950:true 3:500:true",
+      `Nicht jede Runde hat ihren Lauf für die Anti-Cheat-Analyse (miniLaeufe), auch im Hintergrund und ohne Rekord: ${turnierRunde.laeufe.join(" ")}`);
     await kontext.close();
   }
 } finally {

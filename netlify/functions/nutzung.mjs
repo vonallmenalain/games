@@ -12,7 +12,8 @@
  *   GET /api/nutzung      Authorization: Bearer <Firebase-ID-Token>
  *
  *   200  { stand, zone, heute, tage: [{ tag, lesen, schreiben, loeschen }],
- *          kontingent: { lesen, schreiben, loeschen } }
+ *          kontingent: { lesen, schreiben, loeschen },
+ *          speicher: { bytes, standMs, gratis, tage: [{ tag, bytes }] } }
  *   401  ohne gültige Anmeldung      403  angemeldet, aber nicht der Admin
  *   503  noch nicht eingerichtet     502  Google antwortet nicht wie erwartet
  *
@@ -31,6 +32,14 @@
  * Gelesen wird je Zahl der neuere Messwert (document/read_ops_count, je
  * Datenbank); kommt dafür gar nichts, der ältere (document/read_count).
  * Beide zählen dasselbe; welchen ein Projekt füllt, hängt an seinem Alter.
+ *
+ * Dazu, wie viel Platz die Datenbank belegt – Daten und Indexe zusammen
+ * (storage/data_and_index_storage_bytes), der letzte Wert und je Tag der
+ * letzte. Für das Controlling der Läufe im Bereich Anti-Cheat (admin.js):
+ * Wie viele Dokumente es sind, sagt Cloud Monitoring nicht, wie viel Platz
+ * sie brauchen schon – und das ohne einen einzigen Lesevorgang in Firestore.
+ * Kommt dafür nichts oder geht es schief, ist speicher null und der Rest
+ * trotzdem da.
  *
  * Einzurichten einmal: FIREBASE.md, «Die Nutzung im Adminbereich». Zwei
  * Umgebungsvariablen in Netlify:
@@ -57,6 +66,10 @@ const MESSWERTE = {
   schreiben: ["firestore.googleapis.com/document/write_ops_count", "firestore.googleapis.com/document/write_count"],
   loeschen: ["firestore.googleapis.com/document/delete_ops_count", "firestore.googleapis.com/document/delete_count"],
 };
+// Kein Zähler, sondern ein Stand (GAUGE): je Stunde der höchste Wert.
+const SPEICHER = "firestore.googleapis.com/storage/data_and_index_storage_bytes";
+// Gratis gespeichert (Spark und Blaze gleich): 1 GiB.
+const SPEICHER_GRATIS = 1024 * 1024 * 1024;
 
 const SCHLUESSEL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 const AUSSTELLER = `https://securetoken.google.com/${PROJEKT}`;
@@ -209,8 +222,9 @@ async function googleSagt(antwort) {
 }
 
 // Ein Messwert über alle Datenbanken und Arten zusammen, in Stücken von
-// periodeS Sekunden: [{ endeMs, wert }].
-async function messung(token, konto, typ, vonMs, bisMs, periodeS) {
+// periodeS Sekunden: [{ endeMs, wert }]. Ein Zähler wird je Stück
+// zusammengezählt (ALIGN_SUM), ein Stand wie der Speicher nicht (ALIGN_MAX).
+async function messung(token, konto, typ, vonMs, bisMs, periodeS, ausrichten = "ALIGN_SUM") {
   const punkte = [];
   let seite = "";
   for (let runde = 0; runde < 5; runde += 1) {
@@ -219,7 +233,7 @@ async function messung(token, konto, typ, vonMs, bisMs, periodeS) {
       "interval.startTime": new Date(vonMs).toISOString(),
       "interval.endTime": new Date(bisMs).toISOString(),
       "aggregation.alignmentPeriod": `${periodeS}s`,
-      "aggregation.perSeriesAligner": "ALIGN_SUM",
+      "aggregation.perSeriesAligner": ausrichten,
       "aggregation.crossSeriesReducer": "REDUCE_SUM",
     });
     if (seite) frage.set("pageToken", seite);
@@ -256,6 +270,23 @@ async function messung(token, konto, typ, vonMs, bisMs, periodeS) {
 const tagFormat = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
 export const tagIn = (ms) => tagFormat.format(new Date(ms));
 
+// Wie viel Platz die Datenbank belegt: der letzte Wert, und je Tag der
+// letzte dieses Tages (null, wo Google nichts hat). Ohne Werte null.
+async function speicherJeTag(token, konto, tage, vonMs, jetzt) {
+  const punkte = await messung(token, konto, SPEICHER, vonMs, jetzt, 3600, "ALIGN_MAX");
+  if (!punkte.length) return null;
+  punkte.sort((a, b) => a.endeMs - b.endeMs);
+  const jeTag = new Map();
+  punkte.forEach(({ endeMs, wert }) => jeTag.set(tagIn(endeMs - 1), wert));
+  const letzter = punkte[punkte.length - 1];
+  return {
+    bytes: letzter.wert,
+    standMs: letzter.endeMs,
+    gratis: SPEICHER_GRATIS,
+    tage: tage.map((tag) => ({ tag, bytes: jeTag.has(tag) ? jeTag.get(tag) : null })),
+  };
+}
+
 /*
  * Die letzten TAGE Tage nach pazifischer Zeit, heute zuletzt. Je Zahl zwei
  * Abfragen: die vollen Stunden bis zur letzten vollen (jede Stunde gehört
@@ -290,7 +321,11 @@ export async function nutzungJeTag({ konto, schluessel, jetzt = Date.now() }) {
     }
     return "";
   };
-  const [lesen, schreiben, loeschen] = await Promise.all(["lesen", "schreiben", "loeschen"].map(lies));
+  const [[lesen, schreiben, loeschen], speicher] = await Promise.all([
+    Promise.all(["lesen", "schreiben", "loeschen"].map(lies)),
+    // Der Speicher ist eine Zugabe: Geht er schief, bleiben die Zahlen.
+    speicherJeTag(token, konto, tage, vonMs, jetzt).catch(() => null),
+  ]);
   return {
     stand: jetzt,
     zone: ZONE,
@@ -298,6 +333,7 @@ export async function nutzungJeTag({ konto, schluessel, jetzt = Date.now() }) {
     tage: [...zahlen.values()],
     kontingent: KONTINGENT,
     messwerte: { lesen, schreiben, loeschen },
+    speicher,
   };
 }
 

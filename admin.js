@@ -4161,7 +4161,14 @@
     return null;
   }
 
-  async function nutzungLaden(nutzer, { ganz = false } = {}) {
+  // Fragen zwei Bereiche zugleich (Aktivität, Anti-Cheat), geht eine Frage.
+  let nutzungUnterwegs = null;
+  function nutzungLaden(nutzer, mehr = {}) {
+    if (!nutzungUnterwegs) nutzungUnterwegs = nutzungHolen(nutzer, mehr).finally(() => { nutzungUnterwegs = null; });
+    return nutzungUnterwegs;
+  }
+
+  async function nutzungHolen(nutzer, { ganz = false } = {}) {
     const vorher = nutzungGemerkt();
     if (!ganz && vorher?.daten && Date.now() - vorher.zeitMs < NUTZUNG_ALT) {
       nutzungStand = vorher;
@@ -4877,6 +4884,302 @@
         zeichne();
       });
     return box;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Anti-Cheat
+  // ---------------------------------------------------------------------------
+  /*
+   * Was die letzte Anti-Cheat-Analyse gefunden hat, und wie viele Läufe für
+   * sie gespeichert sind (cloud.js, miniLaeufe: jeder Lauf jeder Runde).
+   * Analysiert wird nicht hier, sondern in Claude Code
+   * (scripts/anti-cheat.mjs) – von Hand, etwa einmal die Woche. Der Bericht
+   * kommt über GitHub in die Datenbank (.github/workflows/anti-cheat.yml) und
+   * wird gelesen, sobald der Bereich aufgeht: ein Lesevorgang, einmal je
+   * Seite, mit «Neu laden» noch einmal.
+   *
+   * Wie viele Läufe es gerade sind, sagt Firestore nur, wer fragt – und jede
+   * Frage kostet (ein Lesevorgang je 1000 Läufe). Deshalb steht hier die Zahl
+   * der letzten Analyse, abzüglich dessen, was seither gelöscht wurde, und
+   * daneben, wie viel Platz die ganze Datenbank belegt: aus Cloud Monitoring
+   * (nutzungLaden), ohne einen Lesevorgang.
+   *
+   * Gelöscht wird von Hand, hier: alle Läufe bis zu einer Zeit. Jeder kostet
+   * einen Lese- und einen Löschvorgang (cloud.js, loescheLaeufe). Eine Frist,
+   * nach der sie von selbst gehen, gibt es nicht.
+   */
+  const ANTI_STUFEN = [["bot", "Bot", "Bots"], ["verdacht", "Verdacht", "Verdachtsfälle"], ["hinweis", "Hinweis", "Hinweise"]];
+  const ANTI_ALTER = [7, 14, 21];
+  // { zeitMs, bericht } oder { zeitMs, fehler } – über «Neu laden» hinweg,
+  // bis ganz neu gelesen wird. antiWahl: was zum Löschen gewählt wurde.
+  let antiStand = null;
+  let antiUnterwegs = null;
+  let antiWahl = "";
+
+  function antiLaden({ ganz = false } = {}) {
+    if (antiUnterwegs) return antiUnterwegs;
+    if (antiStand && !antiStand.fehler && !ganz) return Promise.resolve(antiStand);
+    antiUnterwegs = Promise.resolve()
+      .then(() => cloud().antiCheatBericht())
+      .then((bericht) => ({ zeitMs: Date.now(), bericht: bericht && typeof bericht === "object" ? bericht : null }),
+        (fehler) => ({ zeitMs: Date.now(), fehler: fehlerText(fehler) }))
+      .then((neu) => { antiStand = neu; return neu; })
+      .finally(() => { antiUnterwegs = null; });
+    return antiUnterwegs;
+  }
+
+  // 820 KB, 9.4 MB, 152 MB, 1.21 GB, 1 GB – wie die Firebase-Konsole in
+  // Zweierpotenzen.
+  function speicherText(bytes) {
+    const b = Math.max(0, Number(bytes) || 0);
+    const mb = b / 1024 / 1024;
+    if (mb < 1) return `${Math.round(b / 1024)} KB`;
+    if (mb < 10) return `${mb.toFixed(1)} MB`;
+    if (mb < 1024) return `${zahlText(mb)} MB`;
+    return `${Number((mb / 1024).toFixed(2))} GB`;
+  }
+  const antiTag = (ms) => {
+    const d = new Date(ms);
+    return `${d.getDate()}.${d.getMonth() + 1}.`;
+  };
+  const antiListe = (wert) => (Array.isArray(wert) ? wert : []);
+  const antiText = (wert) => (typeof wert === "string" ? wert : "");
+  const antiZahl = (wert) => (Number.isFinite(Number(wert)) ? Number(wert) : 0);
+
+  // Im Kopf, auch zugeklappt: wann, und was gefunden wurde.
+  function antiKopf(s) {
+    if (!s) return "";
+    if (s.fehler) return "nicht zu haben";
+    const b = s.bericht;
+    if (!(antiZahl(b?.zeitMs) > 0)) return "noch keine Analyse";
+    const befunde = antiListe(b.befunde);
+    const teile = ANTI_STUFEN.map(([stufe, eins, viele]) => {
+      const n = befunde.filter((f) => f?.stufe === stufe).length;
+      return n ? `${n} ${n === 1 ? eins : viele}` : "";
+    }).filter(Boolean);
+    return `${antiTag(b.zeitMs)} · ${teile.length ? teile.join(" · ") : "nichts gefunden"}`;
+  }
+
+  function baueAntiCheat(stand, neuLaden, { nutzer = null, ganz = false } = {}) {
+    const bereich = klappBlock("antiCheat", "Anti-Cheat", "adm-anti");
+    const { block, inhalt, zahl } = bereich;
+    let geoeffnet = false;
+    let loescht = false;
+    let meldung = "";
+
+    const kasten = (klasse, ueber) => {
+      const k = el("section", `adm-aktiv-kasten adm-anti-teil ${klasse}`);
+      k.append(el("h3", "adm-aktiv-ueber", ueber));
+      return k;
+    };
+
+    // Die letzte Analyse: wann, über welche Läufe, was sie fand.
+    function analyseTeil() {
+      const k = kasten("adm-anti-analyse", "Letzte Analyse");
+      const s = antiStand;
+      const b = s?.bericht;
+      if (!s) {
+        k.append(el("p", "adm-hinweis", "Der Bericht wird geladen..."));
+        return k;
+      }
+      if (s.fehler) {
+        k.append(el("p", "adm-hinweis ist-fehler", `Der Bericht ist gerade nicht zu haben: ${s.fehler}`));
+        return k;
+      }
+      if (!(antiZahl(b?.zeitMs) > 0)) {
+        k.append(el("p", "adm-hinweis", "Noch keine Analyse. Sie läuft in Claude Code (scripts/anti-cheat.mjs) und kommt über GitHub hierher."));
+        return k;
+      }
+      const laeufe = b.laeufe && typeof b.laeufe === "object" ? b.laeufe : {};
+      const ueber = [`${datumText(b.zeitMs)}, ${uhrText(b.zeitMs)}`];
+      if (antiZahl(b.vonMs) > 0 && antiZahl(b.bisMs) > 0) ueber.push(`Läufe vom ${antiTag(b.vonMs)} bis ${antiTag(b.bisMs)}`);
+      if (antiZahl(laeufe.geprueft) > 0) {
+        ueber.push(`${zahlText(laeufe.geprueft)} Läufe${antiZahl(laeufe.spieler) > 0 ? ` von ${zahlWort(antiZahl(laeufe.spieler), "Spieler", "Spielern")}` : ""} geprüft`);
+      }
+      k.append(el("p", "adm-anti-wann", ueber.join(" · ")));
+      if (antiText(b.zusammenfassung)) k.append(el("p", "adm-anti-fazit", antiText(b.zusammenfassung)));
+
+      const befunde = antiListe(b.befunde).filter((f) => f && typeof f === "object");
+      if (!befunde.length) k.append(el("p", "adm-hinweis", "Keine Befunde."));
+      else {
+        const liste = el("ul", "adm-anti-befunde");
+        const rang = (f) => Math.max(0, ANTI_STUFEN.findIndex(([stufe]) => stufe === f.stufe));
+        befunde.sort((x, y) => rang(x) - rang(y)).forEach((f) => {
+          const stufe = ANTI_STUFEN.find(([st]) => st === f.stufe) || ANTI_STUFEN[2];
+          const li = el("li", `adm-anti-befund ist-${stufe[0]}`);
+          const kopf = el("div", "adm-anti-befund-kopf");
+          kopf.append(el("span", "adm-anti-stufe", stufe[1]), el("strong", "adm-anti-name", antiText(f.name) || "unbekannt"));
+          const spiele = antiListe(f.spiele).filter((x) => typeof x === "string").map(titel);
+          if (spiele.length) kopf.append(el("span", "adm-anti-spiele", spiele.join(", ")));
+          li.append(kopf);
+          if (antiText(f.titel)) li.append(el("p", "adm-anti-titel", antiText(f.titel)));
+          if (antiText(f.text)) li.append(el("p", "adm-anti-text", antiText(f.text)));
+          const belege = antiListe(f.belege).filter((x) => typeof x === "string" && x);
+          if (belege.length) {
+            const ul = el("ul", "adm-anti-belege");
+            belege.forEach((beleg) => ul.append(el("li", "", beleg)));
+            li.append(ul);
+          }
+          liste.append(li);
+        });
+        k.append(liste);
+      }
+      if (antiText(b.unauffaellig)) {
+        k.append(el("h4", "adm-anti-unter", "Unauffällig"), el("p", "adm-anti-text", antiText(b.unauffaellig)));
+      }
+      const klein = [];
+      if (antiListe(b.quellen).length) klein.push(`Geprüft: ${antiListe(b.quellen).filter((x) => typeof x === "string").join(", ")}.`);
+      if (antiText(b.grenzen)) klein.push(`Grenzen: ${antiText(b.grenzen)}`);
+      if (klein.length) k.append(el("p", "adm-db-klein", klein.join(" ")));
+      return k;
+    }
+
+    // Das Controlling: wie viele Läufe, wie viel Platz.
+    function laeufeTeil(jetzt) {
+      const k = kasten("adm-anti-laeufe adm-aktiv-db", "Gespeicherte Läufe");
+      const b = antiStand?.bericht;
+      const laeufe = b?.laeufe && typeof b.laeufe === "object" ? b.laeufe : null;
+      const geloescht = antiListe(b?.geloescht).filter((g) => g && antiZahl(g.zeitMs) > 0);
+      const zeilen = el("dl", "adm-anti-zahlen");
+      const zeile = (wort, wert) => zeilen.append(el("dt", "", wort), el("dd", "", wert));
+      if (laeufe && antiZahl(b.zeitMs) > 0) {
+        zeile(`Bei der Analyse (${antiTag(b.zeitMs)})`, `${zahlText(laeufe.anzahl)} Läufe`);
+        if (antiZahl(laeufe.zeichen) > 0) zeile("Aufzeichnungen", speicherText(laeufe.zeichen));
+        const seither = geloescht.filter((g) => g.zeitMs > b.zeitMs).reduce((n, g) => n + antiZahl(g.anzahl), 0);
+        if (seither) zeile("Seither gelöscht", `${zahlText(seither)} Läufe`);
+        if (antiZahl(laeufe.jeTag) > 0) zeile("Neu dazu", `etwa ${zahlText(laeufe.jeTag)} am Tag`);
+      } else if (antiStand && !antiStand.fehler) {
+        zeile("Läufe", "die Zahl kommt mit der ersten Analyse");
+      }
+      if (geloescht.length) {
+        const g = geloescht[0];
+        zeile("Zuletzt gelöscht", `${zahlText(g.anzahl)} Läufe, ${tagUndZeit(g.zeitMs, jetzt)}`);
+      }
+      if (zeilen.children.length) k.append(zeilen);
+
+      // Der Platz der ganzen Datenbank, gegen das, was gratis ist.
+      const n = nutzungStand;
+      const sp = n?.daten?.speicher;
+      if (sp && antiZahl(sp.bytes) > 0) {
+        const gratis = antiZahl(sp.gratis) || 1024 ** 3;
+        const anteil = sp.bytes / gratis;
+        const reihe = el("div", `adm-db-reihe adm-anti-platz${anteil >= 1 ? " ist-drueber" : anteil >= 0.8 ? " ist-knapp" : ""}`);
+        const spur = el("span", "adm-db-spur");
+        const balken = el("span", "adm-db-balken");
+        balken.style.width = `${Math.min(100, anteil * 100).toFixed(1)}%`;
+        spur.append(balken);
+        reihe.append(el("span", "adm-db-wort", "Datenbank"), el("strong", "adm-db-wert", speicherText(sp.bytes)), spur, el("span", "adm-db-anteil", `${Math.round(anteil * 100)} %`));
+        reihe.title = `${speicherText(sp.bytes)} von ${speicherText(gratis)} gratis`;
+        k.append(reihe);
+        const tage = antiListe(sp.tage).filter((t) => antiZahl(t?.bytes) > 0);
+        const erster = tage[0];
+        const satz = [`Daten und Indexe der ganzen Datenbank, nicht nur der Läufe – ${speicherText(gratis)} sind gratis.`];
+        if (erster && tage.length > 1) {
+          const mehr = sp.bytes - erster.bytes;
+          satz.push(`Seit ${kontingentTag(erster.tag)} ${mehr >= 0 ? "+" : "−"}${speicherText(Math.abs(mehr))}.`);
+        }
+        satz.push(`Stand ${tagUndZeit(antiZahl(sp.standMs) || n.zeitMs, jetzt)}, aus Cloud Monitoring – ohne Lesevorgang.`);
+        k.append(el("p", "adm-db-klein", satz.join(" ")));
+      } else if (!nutzer) {
+        k.append(el("p", "adm-db-klein", "Wie viel Platz die Datenbank belegt, gibt es nur angemeldet."));
+      } else if (!n) {
+        k.append(el("p", "adm-db-klein", "Wie viel Platz die Datenbank belegt, wird geladen..."));
+      } else {
+        k.append(el("p", "adm-db-klein", n.fehlt ? "Wie viel Platz die Datenbank belegt, gibt es nur auf der Site bei Netlify."
+          : n.daten ? "Wie viel Platz die Datenbank belegt, hat Google gerade nicht."
+            : `Wie viel Platz die Datenbank belegt, ist gerade nicht zu haben: ${n.fehler}`));
+      }
+      k.append(el("p", "adm-db-klein", "Eine Zahl, die jetzt stimmt, gäbe es nur mit Lesevorgängen – deshalb steht hier die der letzten Analyse."));
+      return k;
+    }
+
+    // Löschen, von Hand: bis zur Analyse, nach Alter oder alle.
+    function loeschenTeil() {
+      const k = kasten("adm-anti-loeschen", "Läufe löschen");
+      const b = antiStand?.bericht;
+      const wahlen = [];
+      if (antiZahl(b?.bisMs) > 0) wahlen.push(["analyse", `Bis zur Analyse (${antiTag(b.bisMs)}, ${uhrText(b.bisMs)})`, b.bisMs]);
+      ANTI_ALTER.forEach((tage) => wahlen.push([String(tage), `Älter als ${tage} Tage`, Date.now() - tage * TAG]));
+      wahlen.push(["alle", "Alle", Number.MAX_SAFE_INTEGER]);
+      // Was zuletzt gewählt war – sonst das Erste (bis zur Analyse, sobald
+      // ihr Bericht da ist).
+      const vorgewaehlt = wahlen.some(([w]) => w === antiWahl) ? antiWahl : wahlen[0][0];
+      const zeile = el("div", "adm-anti-loeschzeile");
+      const wahl = el("select", "adm-feld adm-anti-wahl");
+      wahl.setAttribute("aria-label", "Welche Läufe gelöscht werden");
+      wahlen.forEach(([wert, text]) => {
+        const o = el("option", "", text);
+        o.value = wert;
+        wahl.append(o);
+      });
+      wahl.value = vorgewaehlt;
+      wahl.disabled = loescht;
+      wahl.addEventListener("change", () => { antiWahl = wahl.value; });
+      const los = knopf(loescht ? "Wird gelöscht..." : "Löschen…", "adm-knopf-weg adm-anti-los", async () => {
+        const gewaehlt = wahlen.find(([w]) => w === wahl.value);
+        if (!gewaehlt || loescht) return;
+        const [, text, bisMs] = gewaehlt;
+        if (!window.confirm(`Läufe löschen: ${text}?\n\nDas lässt sich nicht rückgängig machen. Jeder Lauf kostet einen Lese- und einen Löschvorgang. Die Runden, Bestenlisten und besten Läufe bleiben.`)) return;
+        loescht = true;
+        meldung = "Wird gelöscht...";
+        zeichne();
+        try {
+          const anzahl = await cloud().loescheLaeufe({
+            bisMs,
+            fortschritt: (bisher) => {
+              meldung = `${zahlText(bisher)} gelöscht...`;
+              const status = inhalt.querySelector(".adm-anti-meldung");
+              if (status) status.textContent = meldung;
+            },
+          });
+          meldung = anzahl ? `${zahlText(anzahl)} ${anzahl === 1 ? "Lauf" : "Läufe"} gelöscht.` : "Da war nichts zu löschen.";
+          if (anzahl) {
+            try {
+              const liste = await cloud().merkeGeloescht({ bisMs, anzahl });
+              if (antiStand && !antiStand.fehler) antiStand.bericht = { ...(antiStand.bericht || {}), geloescht: liste };
+            } catch (fehler) {
+              meldung += ` Vermerkt ist es nicht: ${fehlerText(fehler)}`;
+            }
+          }
+        } catch (fehler) {
+          meldung = `Das ging nicht: ${fehlerText(fehler)}`;
+        }
+        loescht = false;
+        zeichne();
+      });
+      los.disabled = loescht;
+      zeile.append(wahl, los);
+      k.append(zeile);
+      const status = el("p", "adm-anti-meldung", meldung);
+      status.setAttribute("role", "status");
+      k.append(status);
+      k.append(el("p", "adm-db-klein", "Jeder Lauf kostet beim Löschen einen Lese- und einen Löschvorgang (gratis am Tag: 50’000 und 20’000). Gelöscht werden nur die Läufe für die Analyse – Runden, Bestenlisten und die besten Läufe bleiben."));
+      return k;
+    }
+
+    function zeichne() {
+      zahl.textContent = antiKopf(antiStand);
+      if (!geoeffnet) return;
+      const jetzt = Date.now();
+      const raster = el("div", "adm-anti-raster");
+      const seite = el("div", "adm-anti-seite");
+      seite.append(laeufeTeil(jetzt), loeschenTeil());
+      raster.append(analyseTeil(), seite);
+      inhalt.replaceChildren(raster);
+    }
+
+    function oeffnen() {
+      if (geoeffnet) return;
+      geoeffnet = true;
+      zeichne();
+      antiLaden({ ganz }).then(zeichne);
+      if (nutzer) nutzungLaden(nutzer).then(zeichne, zeichne);
+    }
+
+    zeichne();
+    if (!inhalt.hidden) oeffnen();
+    block.querySelector(".adm-klapp-knopf")?.addEventListener("click", () => { if (!inhalt.hidden) oeffnen(); });
+    return bereich;
   }
 
   // ---------------------------------------------------------------------------
@@ -6884,6 +7187,7 @@
     wirt.append(baueTurniere(stand, neuLaden).block);
     wirt.append(baueSpiele(stand, neuLaden).block);
     wirt.append(baueSpieler(stand, neuLaden).block);
+    wirt.append(baueAntiCheat(stand, neuLaden, { nutzer, ganz }).block);
     if (person) zeigeAuswertung(stand, person, neuLaden, { wieder: true });
     else if (spiel && alleSpiele(stand).includes(spiel)) zeigeSpielFenster(stand, spiel, neuLaden);
   }

@@ -1231,13 +1231,22 @@
     meldeWartende();
   }
 
+  // Die Läufe der wartenden Runden, für die Anti-Cheat-Analyse
+  // (laufProtokollieren): nur im Speicher dieser Seite, nach der ID der
+  // Runde. Ein Lauf ist bis 12 KB gross – dreihundert davon passten nicht in
+  // den localStorage. Ist die Seite weg, bevor die Runde hinausging, fehlt
+  // eben ihr Lauf; die Runde selbst wartet weiter.
+  const wartendeLaeufe = new Map();
+
   // Die Runde wartet; der Bestwert auf dem Gerät gilt gleich. sofort: Sie
   // wartet nicht auf das Netz, sondern geht gleich im Hintergrund hinaus
   // (melde, hintergrund).
-  function ohneNetzMerken({ spiel, ich, wie, zahl, ms, sofort = false }) {
+  function ohneNetzMerken({ spiel, ich, wie, zahl, ms, sofort = false, lauf = null }) {
     const vorher = bestwert(spiel);
+    const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    if (lauf) wartendeLaeufe.set(id, lauf);
     merkeWartend({
-      id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+      id,
       spiel,
       spieler: ich,
       name: wie,
@@ -1299,6 +1308,8 @@
           });
           streicheWartend(runde.id);
           oben += 1;
+          laufProtokollieren(ergebnis?.runde, wartendeLaeufe.get(runde.id));
+          wartendeLaeufe.delete(runde.id);
           // Eine neue Bestmarke: ihr Lauf gleich hinterher, wie in melde.
           // Bis Dezember 2026 tat das nur nachreichen – und das läuft je
           // Seite einmal, kurz nach dem Laden. Eine Runde im Turnier oder
@@ -1316,6 +1327,7 @@
           // vor zu langer Zeit. Sie käme nie an.
           console.warn("Eine Runde ohne Netz kam nicht in die Liste", fehler);
           streicheWartend(runde.id);
+          wartendeLaeufe.delete(runde.id);
         }
       }
       // Ein Lauf darf scheitern, ohne die Runden mitzunehmen (laufHinauf
@@ -1945,7 +1957,7 @@
     const ms = rundeMs;
     rundeMs = 0;
     if (hintergrund) {
-      const gemerkt = ohneNetzMerken({ spiel, ich, wie, zahl, ms, sofort: true });
+      const gemerkt = ohneNetzMerken({ spiel, ich, wie, zahl, ms, sofort: true, lauf });
       sendeWartende();
       return gemerkt;
     }
@@ -1953,19 +1965,20 @@
     // Netz erst beim Eintragen wegbricht. Was zuerst wartet, geht zuerst:
     // Warten noch Runden von vorher, gehen erst sie hinaus.
     if (imNetz() && wartende().length) await sendeWartende();
-    if (!imNetz() || wartende().length) return ohneNetzMerken({ spiel, ich, wie, zahl, ms });
+    if (!imNetz() || wartende().length) return ohneNetzMerken({ spiel, ich, wie, zahl, ms, lauf });
     let ergebnis;
     try {
       ergebnis = await cloud()?.speichere?.({ game: spiel, spieler: ich, name: wie, punkte: zahl, ms });
     } catch (fehler) {
       if (!istNetzfehler(fehler)) throw fehler;
-      return ohneNetzMerken({ spiel, ich, wie, zahl, ms });
+      return ohneNetzMerken({ spiel, ich, wie, zahl, ms, lauf });
     }
     if (!ergebnis) {
       zwischenspeicher = null;
       return null;
     }
     trageEin(spiel, ich, ergebnis, ms);
+    laufProtokollieren(ergebnis.runde, lauf);
     // Der Eintrag behält seinen Namen (cloud.js, speichere). Heisst er anders
     // als das Gerät, hat sich der Spieler anderswo umbenannt: Dann gilt der.
     if (ergebnis.name) uebernimmName([{ spieler: ich, name: ergebnis.name, updatedAtMs: Date.now() }]);
@@ -2053,6 +2066,21 @@
     const alle = ausstehende();
     const rest = alle.filter((l) => !(laufSchluessel(l) === laufSchluessel(lauf) && l.punkte <= lauf.punkte));
     if (rest.length !== alle.length) schreibe(AUSSTEHEND_KEY, rest.length ? rest : null);
+  }
+
+  /*
+   * Jeder Lauf, nicht nur der beste: für die Anti-Cheat-Analyse
+   * (scripts/anti-cheat.mjs), in miniLaeufe neben der Runde, zu der er
+   * gehört (cloud.js, speichereLauf). runde ist die Runde, wie speichere sie
+   * ins Protokoll schrieb – ohne sie (kein Protokoll, ein älteres cloud.js)
+   * geht nichts hinaus. Niemand wartet darauf, und ein Fehler bleibt in der
+   * Konsole: Die Runde zählt so oder so.
+   */
+  function laufProtokollieren(runde, lauf) {
+    if (!runde || !lauf?.bahn || !cloud()?.speichereLauf) return;
+    Promise.resolve()
+      .then(() => cloud().speichereLauf(runde, lauf))
+      .catch((fehler) => console.warn("Der Lauf für die Analyse ist nicht angekommen", fehler));
   }
 
   async function laufHinauf(lauf, spieler = lauf.spieler, wie = lauf.name) {

@@ -58,6 +58,22 @@
  * sich (admin.js, Spielverlauf). Was vor dieser Sammlung gespielt wurde,
  * steht nur in den Summen.
  *
+ * Und zu jeder solchen Runde, wenn das Spiel eine Aufzeichnung mitgibt, der
+ * Lauf selbst – nicht nur der beste wie in miniGeister. Er ist für die
+ * Anti-Cheat-Analyse da (scripts/anti-cheat.mjs), niemand schaut ihn an, und
+ * er bleibt nur, bis der Admin ihn löscht (admin.js, Anti-Cheat):
+ *
+ *   miniLaeufe/towerStack_mini_a7f3…_7      dieselbe ID wie die Runde
+ *     game / spieler / name / nr / punkte / ms / zeitMs / quelle
+ *                                 genau wie in miniRunden – die Regeln
+ *                                 prüfen das gegen die Runde
+ *     level      "t1"             welche Fassung des Spiels
+ *     bahn       "AAEC…"          die Aufzeichnung (geist.js)
+ *     zeichen    2511             wie lang sie ist – zum Zusammenzählen
+ *
+ * Ein eigenes Dokument nach der Runde, nicht in ihrer Transaktion: Geht der
+ * Lauf nicht hinaus, bleibt die Runde, wie sie ist (speichereLauf).
+ *
  * Und welche Spiele offen sind und wie der Admin sie einteilt:
  *
  *   config/miniGames
@@ -236,6 +252,7 @@
   const sammlung = () => starte()?.collection("miniScores") || null;
   const geisterSammlung = () => starte()?.collection("miniGeister") || null;
   const rundenSammlung = () => starte()?.collection("miniRunden") || null;
+  const laeufeSammlung = () => starte()?.collection("miniLaeufe") || null;
   // Dieselbe Grenze wie in firestore.rules. Sie steht hier ein zweites Mal,
   // damit eine zu lange Aufzeichnung gar nicht erst hinausgeht – abgewiesen
   // würde sie ohnehin, aber erst nach der Reise.
@@ -795,6 +812,10 @@
    * offline und der Uhrzeit, zu der sie zu Ende war (zeitMs), und woher sie
    * kam (quelle). Sie steht dann im Protokoll zu ihrer Zeit, nicht zu der
    * des Hochladens – die Regeln lassen dafür bis zu 30 Tage zurück zu.
+   *
+   * Zurück kommt neben Bestwert und Versuchen die Runde, wie sie im
+   * Protokoll steht (runde) – oder null, wenn sie nicht hineinkam. Zu ihr
+   * gehört der Lauf (speichereLauf).
    */
   // Die Dauer einer Runde zählt zur Spielzeit des Eintrags (spielMs) – nie
   // mehr als eine halbe Stunde: So viel lassen die Regeln je Runde zu.
@@ -842,9 +863,11 @@
       // melde).
       const hiess = alt ? alt.name : wie;
 
+      // Die Runde, wie sie im Protokoll steht – für ihren Lauf (speichereLauf).
+      let runde = null;
       if (mitRunde && protokoll) {
         const nr = alt ? alt.versuche + 1 : 1;
-        lauf.set(protokoll.doc(`${spielId}_${spielerId}_${nr}`), {
+        runde = {
           game: spielId,
           spieler: spielerId,
           name: hiess,
@@ -853,6 +876,9 @@
           ms: dauer,
           zeitMs: jetzt,
           ...(quelle ? { quelle } : {}),
+        };
+        lauf.set(protokoll.doc(`${spielId}_${spielerId}_${nr}`), {
+          ...runde,
           ...(spaeter ? { offline: true } : {}),
         });
       }
@@ -870,7 +896,7 @@
           updatedAt: jetztAufDemServer(),
         });
         danach = { id: doc.id, game: spielId, spieler: spielerId, name: wie, punkte: zahl, versuche: 1, erstesMs: jetzt, spielMs: dauer, updatedAtMs: jetzt };
-        return { rekord: true, punkte: zahl, versuche: 1, name: wie };
+        return { rekord: true, punkte: zahl, versuche: 1, name: wie, runde };
       }
 
       const rekord = zahl > alt.punkte;
@@ -883,7 +909,7 @@
         updatedAt: jetztAufDemServer(),
       }, { merge: true });
       danach = { ...alt, punkte: rekord ? zahl : alt.punkte, versuche: alt.versuche + 1, spielMs: alt.spielMs + dauer, updatedAtMs: Math.max(alt.updatedAtMs, jetzt) };
-      return { rekord, punkte: rekord ? zahl : alt.punkte, versuche: alt.versuche + 1, name: hiess };
+      return { rekord, punkte: rekord ? zahl : alt.punkte, versuche: alt.versuche + 1, name: hiess, runde };
     });
 
     // Die Runde ist das Versprechen, das Protokoll die Zugabe. Weist die
@@ -1073,6 +1099,96 @@
       updatedAt: jetztAufDemServer(),
     });
     return { punkte: zahl };
+  }
+
+  /*
+   * Der Lauf einer Runde, für die Anti-Cheat-Analyse (miniLaeufe, siehe
+   * oben): jeder, nicht nur der beste. runde ist, was speichere zurückgab –
+   * die Regeln lassen den Lauf nur zu, wenn genau diese Runde im Protokoll
+   * steht. Er ist eine Zugabe: Wer ihn ruft, wartet nicht auf ihn und fängt
+   * jeden Fehler ab (mini-games.js, laufProtokollieren).
+   */
+  async function speichereLauf(runde, { level, bahn } = {}) {
+    const strecke = String(bahn || "");
+    const fassung = String(level || "").trim().slice(0, 16);
+    if (!runde?.game || !runde?.spieler || !(runde.nr >= 1) || !(runde.punkte > 0) || !strecke || strecke.length > BAHN_MAX) return false;
+    const ref = laeufeSammlung();
+    if (!ref) return false;
+    await ref.doc(`${runde.game}_${runde.spieler}_${runde.nr}`).set({
+      game: runde.game,
+      spieler: runde.spieler,
+      name: runde.name,
+      nr: runde.nr,
+      punkte: runde.punkte,
+      ms: runde.ms,
+      zeitMs: runde.zeitMs,
+      ...(runde.quelle ? { quelle: runde.quelle } : {}),
+      level: fassung,
+      bahn: strecke,
+      zeichen: strecke.length,
+    });
+    return true;
+  }
+
+  /*
+   * Läufe löschen, nur der Admin (admin.js, Anti-Cheat): alle, die bis bisMs
+   * zu Ende waren. Wer sie löschen will, muss sie erst finden – jeder kostet
+   * deshalb einen Lese- und einen Löschvorgang. In Stücken von LOESCHEN_STUECK,
+   * nach jedem Stück meldet fortschritt, wie viele es bisher waren.
+   */
+  const LOESCHEN_STUECK = 300;
+  async function loescheLaeufe({ bisMs, fortschritt = () => {} } = {}) {
+    const db = starte();
+    const ref = laeufeSammlung();
+    if (!db || !ref) throw new Error("Firestore ist nicht bereit.");
+    const grenze = Number.isFinite(Number(bisMs)) ? Number(bisMs) : Number.MAX_SAFE_INTEGER;
+    let geloescht = 0;
+    for (let runde = 0; runde < 1000; runde += 1) {
+      const stand = zaehleAbfrage("loescheLaeufe", await ref.where("zeitMs", "<=", grenze).limit(LOESCHEN_STUECK).get());
+      if (stand.empty) break;
+      const stapel = db.batch();
+      stand.forEach((doc) => stapel.delete(doc.ref));
+      await stapel.commit();
+      geloescht += stand.size;
+      fortschritt(geloescht);
+      if (stand.size < LOESCHEN_STUECK) break;
+    }
+    return geloescht;
+  }
+
+  /*
+   * Der letzte Bericht der Anti-Cheat-Analyse, nur der Admin. Geschrieben
+   * wird er von GitHub aus (.github/workflows/anti-cheat.yml); der Admin
+   * hängt nur an, was er gelöscht hat (merkeGeloescht). Ein Lesevorgang.
+   *
+   *   antiCheat/bericht
+   *     zeitMs, vonMs, bisMs   wann geprüft wurde, und welcher Zeitraum
+   *     laeufe     { anzahl, zeichen }    was zu der Zeit gespeichert war
+   *     ...                    der Rest steht in scripts/anti-cheat-schreiben.mjs
+   *     geloescht  [{ zeitMs, bisMs, anzahl }]   die letzten Löschungen
+   */
+  const berichtDoc = () => starte()?.doc("antiCheat/bericht") || null;
+  const GELOESCHT_MAX = 10;
+  async function antiCheatBericht() {
+    const doc = berichtDoc();
+    if (!doc) throw new Error("Firestore ist nicht bereit.");
+    const stand = zaehleDokument("antiCheatBericht", await doc.get());
+    return stand.exists ? stand.data() : null;
+  }
+
+  async function merkeGeloescht({ bisMs, anzahl }) {
+    const db = starte();
+    const doc = berichtDoc();
+    if (!db || !doc) throw new Error("Firestore ist nicht bereit.");
+    const eintrag = { zeitMs: Date.now(), bisMs: Math.min(Number.MAX_SAFE_INTEGER, Math.round(Number(bisMs) || 0)), anzahl: Math.max(0, Math.round(Number(anzahl) || 0)) };
+    return db.runTransaction(async (t) => {
+      const da = await t.get(doc);
+      zaehle("merkeGeloescht", 1);
+      const vorher = Array.isArray(da.data()?.geloescht) ? da.data().geloescht : [];
+      const liste = [eintrag, ...vorher].slice(0, GELOESCHT_MAX);
+      t.set(doc, { geloescht: liste }, { merge: true });
+      return liste;
+    });
   }
 
   /*
@@ -2550,6 +2666,7 @@
     projektId: firebaseConfig.projectId,
     ergebnisse, speichere, benenneUm, lies, meinErgebnis, unterNamen, vonKennung, umzug, setzeUmzuege,
     speichereGeist, geister,
+    speichereLauf, loescheLaeufe, antiCheatBericht, merkeGeloescht,
     runden, ersteRunde, rundenVonGeraeten, loescheRunden, zieheRundenUm, rundenAb, rundenNach, rundenHoeren,
     offeneSpiele, setzeOffeneSpiele, tiers, setzeTiers, offeneZweiSpieler, setzeZweiSpieler, vorschauApp,
     wochencupVorgaben, setzeWochencupVorgaben,

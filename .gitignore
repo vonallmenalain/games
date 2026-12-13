@@ -4,3 +4,6 @@ firestore-debug.log
 firebase-debug.log
 database-debug.log
 .DS_Store
+
+# Anti-Cheat-Berichte nennen Namen – nie ins (öffentliche) Repository.
+anti-cheat-*.json

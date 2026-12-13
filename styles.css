@@ -7028,6 +7028,54 @@ select.adm-feld { background-color: var(--ar-flaeche); }
   .adm-aktiv-raster { grid-template-columns: minmax(0, 1fr); }
   .adm-aktiv-seite { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 }
+
+/* --- Anti-Cheat (admin.js, baueAntiCheat) -------------------------------------
+   Links die letzte Analyse mit ihren Befunden, rechts das Controlling der
+   gespeicherten Läufe und das Löschen. Die Stufe steht als Wort da und als
+   Farbe am Rand: Rot ein Bot, Gold ein Verdacht, Grau ein Hinweis. */
+.adm-anti-raster { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.adm-anti-seite { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.adm-anti-teil .adm-hinweis { font-size: 0.86rem; }
+.adm-anti-wann { margin: 0 0 8px; font-size: 0.8rem; font-weight: 700; color: var(--ar-leise); }
+.adm-anti-fazit { margin: 0 0 12px; font-size: 0.95rem; font-weight: 800; line-height: 1.4; color: var(--ar-text); }
+.adm-anti-befunde { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.adm-anti-befund {
+  --adm-stufe: #a9a4b8;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--ar-linie);
+  border-left: 4px solid var(--adm-stufe);
+  background: rgba(255, 255, 255, 0.03);
+}
+.adm-anti-befund.ist-bot { --adm-stufe: #ff9a94; background: rgba(254, 121, 113, 0.07); }
+.adm-anti-befund.ist-verdacht { --adm-stufe: var(--ar-gold); background: rgba(255, 212, 94, 0.06); }
+.adm-anti-befund-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.adm-anti-stufe {
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--adm-stufe);
+}
+.adm-anti-name { font-size: 1rem; font-weight: 900; color: var(--ar-text); }
+.adm-anti-spiele { font-size: 0.8rem; font-weight: 700; color: var(--ar-leise); }
+.adm-anti-titel { margin: 6px 0 0; font-size: 0.88rem; font-weight: 800; color: var(--ar-text); }
+.adm-anti-text { margin: 4px 0 0; font-size: 0.86rem; line-height: 1.45; color: #d4d0e2; }
+.adm-anti-belege { margin: 6px 0 0; padding-left: 1.1em; font-size: 0.8rem; line-height: 1.45; color: var(--ar-leise); }
+.adm-anti-belege li + li { margin-top: 2px; }
+.adm-anti-unter { margin: 14px 0 0; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ar-leise); }
+.adm-anti-zahlen { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0 0 10px; font-size: 0.84rem; }
+.adm-anti-zahlen dt { font-weight: 700; color: var(--ar-leise); }
+.adm-anti-zahlen dd { margin: 0; font-weight: 800; color: var(--ar-text); font-variant-numeric: tabular-nums; }
+.adm-anti-loeschzeile { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.adm-anti-wahl { flex: 1 1 180px; padding: 7px 10px; font-size: 0.86rem; }
+.adm-anti-los { flex: 0 0 auto; padding: 8px 14px; }
+.adm-anti-meldung { margin: 8px 0 0; min-height: 1.2em; font-size: 0.86rem; font-weight: 800; color: var(--ar-text); }
+.adm-anti-meldung:empty { display: none; }
+
+@media (max-width: 920px) {
+  .adm-anti-raster { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 560px) {
   .adm-aktiv-oben { grid-template-columns: minmax(0, 1fr); }
   .adm-aktiv-kasten { padding: 10px 11px; }

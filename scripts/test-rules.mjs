@@ -383,6 +383,73 @@ await darf("Admin löscht einen Geist", () => admin().doc(GEIST).delete());
   });
 }
 
+// --- Die Läufe für die Anti-Cheat-Analyse ------------------------------------
+// Zu jeder Runde im Protokoll ihr Lauf (miniLaeufe) – nur zu einer Runde, die
+// es gibt, mit genau ihren Feldern. Lesen darf jeder (die Analyse liest ohne
+// Anmeldung), löschen nur der Admin, ändern niemand. Dazu der Bericht der
+// Analyse (antiCheat): nur für den Admin.
+{
+  const WER = "mini_laufprotokoll";
+  const RUNDE = (nr) => `miniRunden/towerStack_${WER}_${nr}`;
+  const LAUF = (nr) => `miniLaeufe/towerStack_${WER}_${nr}`;
+  const ZEIT = Date.now() - 5000;
+  const runde = (nr, aenderung = {}) => ({
+    game: "towerStack", spieler: WER, name: "Lea", nr, punkte: 10 + nr, ms: 30000, zeitMs: ZEIT, ...aenderung,
+  });
+  const lauf = (nr, aenderung = {}) => ({ ...runde(nr), level: "t1", bahn: "AAECAwQF", zeichen: 8, ...aenderung });
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.doc(RUNDE(1)).set(runde(1));
+    await db.doc(RUNDE(2)).set(runde(2, { quelle: "turnier", offline: true }));
+  });
+
+  await darfNicht("Gast legt einen Lauf zu einer Runde an, die es nicht gibt", () => gast().doc(LAUF(3)).set(lauf(3)));
+  await darfNicht("Gast legt einen Lauf mit anderen Punkten als seine Runde an", () => gast().doc(LAUF(1)).set(lauf(1, { punkte: 99 })));
+  await darfNicht("Gast legt einen Lauf mit anderer Uhrzeit als seine Runde an", () => gast().doc(LAUF(1)).set(lauf(1, { zeitMs: ZEIT + 1 })));
+  await darfNicht("Gast legt einen Lauf unter anderem Namen als seine Runde an", () => gast().doc(LAUF(1)).set(lauf(1, { name: "Jemand" })));
+  await darfNicht("Gast legt einen Lauf unter der ID einer anderen Runde an", () => gast().doc(LAUF(1)).set(lauf(2, { quelle: "turnier" })));
+  await darfNicht("Gast legt einen Lauf mit falscher Länge an", () => gast().doc(LAUF(1)).set(lauf(1, { zeichen: 3 })));
+  await darfNicht("Gast legt einen Lauf ohne Aufzeichnung an", () => gast().doc(LAUF(1)).set(lauf(1, { bahn: "", zeichen: 0 })));
+  await darfNicht("Gast legt einen zu langen Lauf an", () => gast().doc(LAUF(1)).set(lauf(1, { bahn: "A".repeat(12001), zeichen: 12001 })));
+  await darfNicht("Gast schmuggelt ein Feld in den Lauf", () => gast().doc(LAUF(1)).set(lauf(1, { heimlich: true })));
+  await darfNicht("Gast legt einen Lauf ohne die Herkunft seiner Runde an", () => gast().doc(LAUF(2)).set(lauf(2)));
+  await darf("Gast legt den Lauf seiner Runde an", () => gast().doc(LAUF(1)).set(lauf(1)));
+  await darf("Gast legt den Lauf einer Turnierrunde an", () => gast().doc(LAUF(2)).set(lauf(2, { quelle: "turnier" })));
+  await darfNicht("Gast legt denselben Lauf ein zweites Mal an", () => gast().doc(LAUF(1)).set(lauf(1)));
+  await darfNicht("Gast ändert einen Lauf", () => gast().doc(LAUF(1)).set({ bahn: "BBBB", zeichen: 4 }, { merge: true }));
+  await darfNicht("Auch der Admin ändert keinen Lauf", () => admin().doc(LAUF(1)).set({ bahn: "BBBB", zeichen: 4 }, { merge: true }));
+  await darf("Gast liest einen Lauf", () => gast().doc(LAUF(1)).get());
+  await darf("Gast liest die Läufe seit einer Zeit (die Analyse)", async () => {
+    const stand = await gast().collection("miniLaeufe").where("zeitMs", ">=", ZEIT - 1000).get();
+    if (stand.size !== 2) throw new Error(`${stand.size} Läufe statt 2`);
+  });
+  await darfNicht("Gast löscht einen Lauf", () => gast().doc(LAUF(1)).delete());
+  await darfNicht("Ein angemeldeter Fremder löscht einen Lauf", () => fremder().doc(LAUF(1)).delete());
+  await darfNicht("Der Admin mit unbestätigter Adresse löscht einen Lauf", () => adminOhneVerifikation().doc(LAUF(1)).delete());
+  await darf("Admin löscht die Läufe bis zu einer Zeit, wie im Anti-Cheat-Bereich", async () => {
+    const db = admin();
+    const stand = await db.collection("miniLaeufe").where("zeitMs", "<=", ZEIT).limit(300).get();
+    if (stand.size !== 2) throw new Error(`${stand.size} Läufe statt 2`);
+    const stapel = db.batch();
+    stand.forEach((doc) => stapel.delete(doc.ref));
+    await stapel.commit();
+  });
+
+  const BERICHT = "antiCheat/bericht";
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(BERICHT).set({ zeitMs: ZEIT, befunde: [{ name: "Jemand", stufe: "bot" }] }));
+  await darfNicht("Gast liest den Anti-Cheat-Bericht", () => gast().doc(BERICHT).get());
+  await darfNicht("Ein angemeldeter Fremder liest den Anti-Cheat-Bericht", () => fremder().doc(BERICHT).get());
+  await darfNicht("Der Admin mit unbestätigter Adresse liest den Anti-Cheat-Bericht", () => adminOhneVerifikation().doc(BERICHT).get());
+  await darfNicht("Gast schreibt einen Anti-Cheat-Bericht", () => gast().doc(BERICHT).set({ zeitMs: 1 }));
+  await darfNicht("Gast schreibt sich in die Löschungen", () => gast().doc(BERICHT).set({ geloescht: [] }, { merge: true }));
+  await darf("Admin liest den Anti-Cheat-Bericht", () => admin().doc(BERICHT).get());
+  await darf("Admin merkt sich, was er gelöscht hat", () => admin().doc(BERICHT).set({ geloescht: [{ zeitMs: ZEIT, bisMs: ZEIT, anzahl: 2 }] }, { merge: true }));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    for (const pfad of [RUNDE(1), RUNDE(2), BERICHT]) await db.doc(pfad).delete();
+  });
+}
+
 // --- Turniere ----------------------------------------------------------------
 // Anlegen darf nur der Admin, und nur ein vollständiges Turnier. Lesen darf
 // jeder, der den Namen kennt; auflisten nur die öffentlichen – ein Turnier
