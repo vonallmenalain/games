@@ -1067,6 +1067,111 @@
     return kopf;
   }
 
+  /*
+   * Die Reihenfolge der Spiele eines Turniers oder einer Woche des
+   * Wochencups – so stehen sie auf der Turnierseite, auf der Startseite und
+   * in der Wertung (turnier.js nimmt t.spiele, wie es ist).
+   *
+   * Je Spiel eine Zeile: am Griff ziehen (Maus, Finger, Stift), oder mit ↑
+   * und ↓ einen Platz weiter – das geht auch mit der Tastatur, und der Fokus
+   * bleibt beim Spiel, das gerade wandert.
+   *
+   *   reihenListe(ids, { beiAenderung })
+   *     → { knoten, liste(), setze(ids), dazu(id), weg(id) }
+   */
+  function reihenListe(anfang, { beiAenderung = () => {} } = {}) {
+    let reihe = [...new Set(anfang)];
+    const knoten = el("ol", "adm-reihe");
+    const melde = () => beiAenderung([...reihe]);
+
+    function zeile(spiel, i) {
+      const li = el("li", "adm-reihe-zeile");
+      li.dataset.spiel = spiel;
+      li.style.setProperty("--adm-farbe", farbe(spiel).hell);
+      const griff = el("span", "adm-reihe-griff", "⠿");
+      griff.title = "Ziehen, um das Spiel zu verschieben";
+      griff.setAttribute("aria-hidden", "true");
+      griff.addEventListener("pointerdown", (ereignis) => ziehen(ereignis, li));
+      const bild = el("img", "adm-reihe-bild");
+      bild.alt = "";
+      bild.loading = "lazy";
+      bild.src = mini()?.bildPfad?.(spiel, "klein") || "";
+      const hoch = knopf("↑", "adm-knopf-klein adm-reihe-hoch", () => schiebe(spiel, -1));
+      hoch.setAttribute("aria-label", `${titel(spiel)} einen Platz nach oben`);
+      hoch.disabled = i === 0;
+      const runter = knopf("↓", "adm-knopf-klein adm-reihe-runter", () => schiebe(spiel, 1));
+      runter.setAttribute("aria-label", `${titel(spiel)} einen Platz nach unten`);
+      runter.disabled = i === reihe.length - 1;
+      li.append(griff, el("span", "adm-reihe-nr", `${i + 1}.`), bild, el("span", "adm-reihe-name", titel(spiel)), hoch, runter);
+      return li;
+    }
+
+    function zeichne() {
+      knoten.replaceChildren(...reihe.map(zeile));
+    }
+
+    function schiebe(spiel, um) {
+      const i = reihe.indexOf(spiel);
+      const j = i + um;
+      if (i < 0 || j < 0 || j >= reihe.length) return;
+      [reihe[i], reihe[j]] = [reihe[j], reihe[i]];
+      zeichne();
+      // Der Fokus wandert mit: auf denselben Pfeil – oder, wenn es damit
+      // nicht weitergeht (ganz oben, ganz unten), auf den anderen.
+      const neu = knoten.querySelector(`[data-spiel="${CSS.escape(spiel)}"]`);
+      const gleich = neu?.querySelector(um < 0 ? ".adm-reihe-hoch" : ".adm-reihe-runter");
+      (gleich && !gleich.disabled ? gleich : neu?.querySelector(um < 0 ? ".adm-reihe-runter" : ".adm-reihe-hoch"))?.focus();
+      melde();
+    }
+
+    // Ziehen am Griff: Die Zeile wandert mit, sobald der Zeiger über die Mitte
+    // einer anderen kommt. Gespeichert wird die neue Reihe beim Loslassen.
+    // Gehorcht wird am Fenster, nicht am Griff: Die Zeile zieht im Baum um,
+    // und damit verlöre der Griff einen festgehaltenen Zeiger.
+    function ziehen(start, li) {
+      if (start.button !== undefined && start.button !== 0) return;
+      start.preventDefault();
+      li.classList.add("ist-gezogen");
+      let bewegt = false;
+      const weiter = (ereignis) => {
+        if (ereignis.pointerId !== start.pointerId) return;
+        const zeilen = [...knoten.children];
+        const von = zeilen.indexOf(li);
+        let nach = zeilen.findIndex((z) => {
+          const r = z.getBoundingClientRect();
+          return ereignis.clientY < r.top + r.height / 2;
+        });
+        if (nach < 0) nach = zeilen.length;
+        if (nach === von || nach === von + 1) return;
+        knoten.insertBefore(li, zeilen[nach] || null);
+        bewegt = true;
+      };
+      const ende = (ereignis) => {
+        if (ereignis.pointerId !== start.pointerId) return;
+        window.removeEventListener("pointermove", weiter);
+        window.removeEventListener("pointerup", ende);
+        window.removeEventListener("pointercancel", ende);
+        li.classList.remove("ist-gezogen");
+        if (!bewegt) return;
+        reihe = [...knoten.children].map((z) => z.dataset.spiel);
+        zeichne();
+        melde();
+      };
+      window.addEventListener("pointermove", weiter);
+      window.addEventListener("pointerup", ende);
+      window.addEventListener("pointercancel", ende);
+    }
+
+    zeichne();
+    return {
+      knoten,
+      liste: () => [...reihe],
+      setze(ids) { reihe = [...new Set(ids)]; zeichne(); },
+      dazu(id) { if (!reihe.includes(id)) { reihe.push(id); zeichne(); } },
+      weg(id) { if (reihe.includes(id)) { reihe = reihe.filter((s) => s !== id); zeichne(); } },
+    };
+  }
+
   // ---------------------------------------------------------------------------
   // Die Tiers
   // ---------------------------------------------------------------------------
@@ -2157,6 +2262,9 @@
       spieleTitel.textContent = `Spiele – ${gewaehlt.size} gewählt${zwei.length ? ` · ${zwei.join(", ")}` : ""}`;
     };
     const haken = [];
+    // Die Reihenfolge (reihenListe, unten): Neu angehakte kommen ans Ende,
+    // abgehakte fallen weg.
+    let spielReihe = null;
     // Nach Tier gruppiert, so wie im Bereich «Spiele»
     // eingeteilt.
     const gruppen = nachTier(einteilung);
@@ -2168,13 +2276,38 @@
         const { zeile, box } = wahlZeile(id, gewaehlt.has(id), (an) => {
           if (an) gewaehlt.add(id);
           else gewaehlt.delete(id);
+          if (an) spielReihe?.dazu(id);
+          else spielReihe?.weg(id);
           zaehle();
+          zeigeReihe();
         });
         gitter.append(zeile);
         haken.push(box);
       });
       spieleGruppe.append(gitter);
     });
+    // Die Reihenfolge, in der die Spiele auf der Turnierseite stehen. Beim
+    // Ändern die gespeicherte; bei einem neuen Turnier zuerst die der Tiers,
+    // wie bisher.
+    const angehakt = () => haken.filter((b) => b.checked).map((b) => b.value);
+    spielReihe = reihenListe(vorlage ? (t.spiele || []).filter((id) => angehakt().includes(id)) : angehakt(), { beiAenderung: () => zeigeReihe() });
+    angehakt().forEach((id) => spielReihe.dazu(id));
+    const reiheTeil = el("details", "adm-reihe-teil");
+    const reiheKopf = el("summary", "adm-reihe-kopf");
+    reiheTeil.append(reiheKopf, el("p", "adm-klein", "So stehen die Spiele auf der Turnierseite und in der Wertung. Am Griff ⠿ ziehen oder mit ↑ ↓ verschieben – neu angehakte kommen ans Ende."), spielReihe.knoten);
+    // Wenige Spiele: offen. Viele (anfangs alle offenen): zu – die Liste wäre
+    // länger als das ganze Formular. Das folgt den Haken, bis jemand selbst
+    // auf- oder zuklappt.
+    let vonHand = false;
+    reiheKopf.addEventListener("click", () => { vonHand = true; });
+    function zeigeReihe() {
+      if (!spielReihe) return;
+      const l = spielReihe.liste();
+      reiheKopf.replaceChildren(el("span", "adm-reihe-wort", "Reihenfolge"), el("span", "adm-reihe-vorschau", l.length ? `${l.slice(0, 3).map(titel).join(", ")}${l.length > 3 ? ` … (${l.length})` : ""}` : "noch kein Spiel gewählt"));
+      if (!vonHand) reiheTeil.open = l.length > 0 && l.length <= 10;
+    }
+    zeigeReihe();
+    spieleGruppe.append(reiheTeil);
     // Unter den Tiers: die Spiele zu zweit (zweiSpieler im Turnier; das Feld
     // viererreihe von vorher zählt mit).
     spieleGruppe.append(zweiTitel(zweiSpieler().length));
@@ -2443,7 +2576,8 @@
     const ausDemFormular = () => ({
       name: nameFeld.value.replace(/\s+/g, " ").trim(),
       beschreibung: beschreibung.value.trim(),
-      spiele: haken.filter((b) => b.checked).map((b) => b.value),
+      // In der Reihenfolge, die oben eingestellt ist (reihenListe).
+      spiele: [...spielReihe.liste().filter((id) => angehakt().includes(id)), ...angehakt().filter((id) => !spielReihe.liste().includes(id))],
       startMs: ausFeld(beginn.value),
       endeMs: endeMs(),
       versuche: unbegrenzt() ? 0 : getippt(),
@@ -2487,7 +2621,11 @@
       const w = p.turnier || {};
       if (typeof w.name === "string") nameFeld.value = w.name;
       if (typeof w.beschreibung === "string") beschreibung.value = w.beschreibung;
-      if (Array.isArray(w.spiele)) setze(w.spiele);
+      if (Array.isArray(w.spiele)) {
+        setze(w.spiele);
+        spielReihe.setze([...w.spiele.filter((id) => angehakt().includes(id)), ...angehakt().filter((id) => !w.spiele.includes(id))]);
+        zeigeReihe();
+      }
       const dauern = [...dauer.options].map((o) => o.value);
       if (dauern.includes(String(w.dauer))) dauer.value = String(w.dauer);
       if (dauer.value === "eigen") ende.value = fuerFeld(ausFeld(beginn.value) + (Number(w.dauerMs) || TAG));
@@ -2971,6 +3109,11 @@
    * Sonst hingen Einträge an Spielen, die nicht mehr dazugehören. Das
    * Bonusspiel lässt sich auch danach noch dazunehmen und verschieben –
    * wegnehmen, solange es noch niemand gespielt hat.
+   *
+   * Die Reihenfolge der Spiele («Reihenfolge», reihenListe) lässt sich
+   * ändern, bis die Woche vorbei ist – auch wenn schon gespielt wurde: Es
+   * bleiben dieselben Spiele, nur stehen sie anders. Das Bonusspiel kommt
+   * immer zuletzt.
    */
   const WOCHEN_VORAUS = 8;     // so viele Wochen nach der laufenden im Plan
   const WOCHEN_SELBST = 4;     // so viele legt der Adminbereich selbst an
@@ -3238,16 +3381,40 @@
             speichere(x, wochenTurnier(w, neu, { bonus, vorher: t }), `${w.kurz}: neu gewürfelt.`);
           }));
         }
+        if (wochenSpiele(t).length > 1) {
+          aktionen.append(knopf("Reihenfolge", "adm-knopf-hell adm-knopf-klein adm-woche-reihe-knopf", () => { offen = offen === `reihe:${w.id}` ? "" : `reihe:${w.id}`; zeichne(); }));
+        }
         aktionen.append(knopf(bonus ? "Bonus ändern" : "Bonusspiel", "adm-knopf-hell adm-knopf-klein", () => { offen = offen === `bonus:${w.id}` ? "" : `bonus:${w.id}`; zeichne(); }));
         aktionen.append(knopf(t.aktiv ? "Aussetzen" : "Wieder aufnehmen", "adm-knopf-still adm-knopf-klein", () => {
           speichere(x, { ...t, aktiv: !t.aktiv }, t.aktiv ? `${w.kurz} ist ausgesetzt – die Startseite zeigt dann alle Spiele wie früher.` : `${w.kurz} läuft wieder.`);
         }));
       }
       karte.append(aktionen);
-      if (gesperrt && k === 0 && lage !== "beendet") karte.append(el("p", "adm-klein", "Die Spiele bleiben, wie sie sind: Es wurde schon gespielt. Das Bonusspiel geht noch."));
+      if (gesperrt && k === 0 && lage !== "beendet") karte.append(el("p", "adm-klein", "Die Spiele bleiben, wie sie sind: Es wurde schon gespielt. Die Reihenfolge und das Bonusspiel gehen noch."));
       if (offen === w.id) karte.append(spielEditor(x));
       if (offen === `bonus:${w.id}`) karte.append(bonusEditor(x));
+      if (offen === `reihe:${w.id}`) karte.append(reihenEditor(x));
       return karte;
+    }
+
+    // Die Reihenfolge der Spiele einer Woche – so stehen sie auf der
+    // Startseite und auf /woche. Geht auch, wenn schon gespielt wurde.
+    function reihenEditor(x) {
+      const { w, t } = x;
+      const box = el("div", "adm-woche-editor");
+      const bonus = W().bonus(t);
+      box.append(el("p", "adm-klein", `So stehen die Spiele auf der Startseite und auf /woche. Am Griff ⠿ ziehen oder mit ↑ ↓ verschieben.${bonus ? ` Das Bonusspiel (${titel(bonus.spiel)}) kommt immer zuletzt.` : ""}`));
+      const reihe = reihenListe(wochenSpiele(t));
+      box.append(reihe.knoten);
+      const knoepfe = el("div", "adm-kopf-aktionen");
+      knoepfe.append(
+        knopf("Speichern", "adm-knopf-voll", () => {
+          speichere(x, wochenTurnier(w, reihe.liste(), { bonus, vorher: t }), `${w.kurz}: Reihenfolge gespeichert – ${reihe.liste().map(titel).join(", ")}.`);
+        }),
+        knopf("Abbrechen", "adm-knopf-still", () => { offen = ""; zeichne(); }),
+      );
+      box.append(knoepfe);
+      return box;
     }
 
     // Die Spiele einer Woche wählen – nach Tier, wie im Turnierformular.
@@ -3277,7 +3444,10 @@
       knoepfe.append(
         knopf("Speichern", "adm-knopf-voll", () => {
           if (!gewaehlt.size) { sage("Mindestens ein Spiel – sonst gibt es nichts zu spielen.", "ist-fehler"); return; }
-          const spiele = (mini()?.SPIELE || []).map((s) => s.id).filter((id) => gewaehlt.has(id));
+          // Die eingestellte Reihenfolge bleibt; was neu dazukommt, steht
+          // dahinter (in der Reihenfolge des Regals).
+          const bisher = wochenSpiele(t).filter((id) => gewaehlt.has(id));
+          const spiele = [...bisher, ...(mini()?.SPIELE || []).map((s) => s.id).filter((id) => gewaehlt.has(id) && !bisher.includes(id))];
           speichere(x, wochenTurnier(w, spiele, { bonus: W().bonus(t), vorher: t }), `${w.kurz}: ${zahlWort(spiele.length, "Spiel", "Spiele")} gespeichert.`);
         }),
         knopf("Abbrechen", "adm-knopf-still", () => { offen = ""; zeichne(); }),

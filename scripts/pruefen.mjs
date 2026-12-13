@@ -1532,6 +1532,51 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
   pruefe("Der Hinweis «Neue Version geladen» hat eine Regel im Stylesheet", /\n\.pwa-neu \{/.test(lies("styles.css")));
 }
 
+// --- 20e. Die Reihenfolge der Spiele (admin.js, reihenListe) ------------------
+// Wie die Spiele eines Turniers und eines Wochencups dastehen, legt der Admin
+// fest: t.spiele ist eine Liste, und ihre Reihenfolge gilt überall – auf der
+// Turnierseite, auf der Startseite, auf /woche. Was im Browser zu prüfen ist
+// (ziehen, ↑ ↓, Fokus), prüft check-spiele.mjs; hier: dass nichts unterwegs
+// umsortiert.
+{
+  const admin = lies("admin.js");
+  const css = lies("styles.css");
+  const turnierJs = lies("turnier.js");
+  const reihenFn = /function reihenListe\(anfang, \{ beiAenderung = \(\) => \{\} \} = \{\}\) \{([\s\S]*?)\n  \}\n/.exec(admin)?.[1] || "";
+  pruefe("admin.js: reihenListe gibt die Liste, setze, dazu und weg heraus",
+    /return \{\s*knoten,\s*liste: \(\) => \[\.\.\.reihe\],\s*setze\(ids\)/.test(reihenFn) && /dazu\(id\) \{ if \(!reihe\.includes\(id\)\) \{ reihe\.push\(id\)/.test(reihenFn)
+    && /weg\(id\)/.test(reihenFn));
+  pruefe("admin.js: Die Pfeile der Reihenfolge sagen, welches Spiel sie verschieben, und sind am Rand gesperrt",
+    /aria-label", `\$\{titel\(spiel\)\} einen Platz nach oben`/.test(reihenFn) && /aria-label", `\$\{titel\(spiel\)\} einen Platz nach unten`/.test(reihenFn)
+    && /hoch\.disabled = i === 0;/.test(reihenFn) && /runter\.disabled = i === reihe\.length - 1;/.test(reihenFn));
+  pruefe("admin.js: Gezogen wird am Fenster, nach dem Zeiger, der angefangen hat",
+    /window\.addEventListener\("pointermove", weiter\)/.test(reihenFn) && /window\.removeEventListener\("pointerup", ende\)/.test(reihenFn)
+    && /ereignis\.pointerId !== start\.pointerId/.test(reihenFn) && !/setPointerCapture/.test(reihenFn));
+  const formular = /function turnierFormular\([\s\S]*?\n  \}\n/.exec(admin)?.[0] || "";
+  pruefe("admin.js: Das Turnierformular speichert die Spiele in der eingestellten Reihenfolge",
+    /spiele: \[\.\.\.spielReihe\.liste\(\)\.filter\(\(id\) => angehakt\(\)\.includes\(id\)\), \.\.\.angehakt\(\)\.filter\(\(id\) => !spielReihe\.liste\(\)\.includes\(id\)\)\]/.test(formular)
+    && /spielReihe = reihenListe\(vorlage \? \(t\.spiele \|\| \[\]\)\.filter/.test(formular));
+  pruefe("admin.js: Ein Haken im Turnierformular nimmt das Spiel in die Reihenfolge auf oder heraus",
+    /if \(an\) spielReihe\?\.dazu\(id\);\s*else spielReihe\?\.weg\(id\);/.test(formular));
+  pruefe("admin.js: Die Reihenfolge klappt nach den Haken auf und zu – bis jemand selbst klappt",
+    /reiheKopf\.addEventListener\("click", \(\) => \{ vonHand = true; \}\);/.test(formular)
+    && /if \(!vonHand\) reiheTeil\.open = l\.length > 0 && l\.length <= 10;/.test(formular));
+  pruefe("admin.js: Ein Preset bringt seine Reihenfolge mit",
+    /spielReihe\.setze\(\[\.\.\.w\.spiele\.filter\(\(id\) => angehakt\(\)\.includes\(id\)\)/.test(formular));
+  const woche = /function baueWochencup\([\s\S]*?\n  \}\n/.exec(admin)?.[0] || "";
+  pruefe("admin.js: Der Wochencup hat «Reihenfolge», solange die Woche nicht vorbei ist – auch wenn schon gespielt wurde",
+    /if \(lage !== "beendet"\) \{\s*if \(!gesperrt\) \{[\s\S]*?\}\s*if \(wochenSpiele\(t\)\.length > 1\) \{\s*aktionen\.append\(knopf\("Reihenfolge", "adm-knopf-hell adm-knopf-klein adm-woche-reihe-knopf"/.test(woche));
+  pruefe("admin.js: Die Reihenfolge des Wochencups speichert mit Bonusspiel (das zuletzt bleibt)",
+    /function reihenEditor\(x\) \{[\s\S]*?reihenListe\(wochenSpiele\(t\)\)[\s\S]*?wochenTurnier\(w, reihe\.liste\(\), \{ bonus, vorher: t \}\)/.test(woche));
+  pruefe("admin.js: «Spiele ändern» im Wochencup lässt die eingestellte Reihenfolge stehen",
+    /const bisher = wochenSpiele\(t\)\.filter\(\(id\) => gewaehlt\.has\(id\)\);\s*const spiele = \[\.\.\.bisher, /.test(woche));
+  pruefe("turnier.js nimmt die Spiele in der Reihenfolge des Turniers",
+    /reihenfolge: spiele,/.test(turnierJs) && !/t\.spiele(\.filter\([^)]*\))?\.sort\(/.test(turnierJs) && !/\[\.\.\.t\.spiele\]\.sort\(/.test(turnierJs));
+  pruefe("styles.css: Der Griff der Reihenfolge lässt den Finger ziehen, statt zu scrollen",
+    /\.adm-reihe-griff \{[^}]*touch-action: none;[^}]*\}/.test(css) && /\.adm-reihe-zeile\.ist-gezogen \{/.test(css)
+    && /\.adm-reihe-hoch:disabled|\.adm-reihe-runter:disabled/.test(css));
+}
+
 // --- 21. Die Spiele zu zweit (zwei.js) -----------------------------------------
 // Eigene Seiten wie der Multiplayer, keine Spiele der Tabelle: keine
 // Bestenliste, keine Bühne. Alle im selben Rahmen (zwei.js); gegen den

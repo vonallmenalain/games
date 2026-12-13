@@ -15474,6 +15474,55 @@ body[data-page="garten"] { overscroll-behavior: none; }
 .adm-woche-sieger { margin: 0; color: var(--ar-gold); font-weight: 900; }
 .adm-woche-aktionen { justify-content: flex-start; flex-wrap: wrap; }
 .adm-woche-editor { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding-top: 10px; border-top: 2px solid rgba(255, 255, 255, 0.09); }
+
+/* --- Die Reihenfolge der Spiele (admin.js, reihenListe) ------------------------
+   Im Wochencup («Reihenfolge») und im Turnierformular: je Spiel eine Zeile
+   mit Griff, Platz, Bild, Name und ↑ ↓. Der Griff fängt den Finger selbst
+   (touch-action: none) – sonst scrollte die Seite statt der Zeile. */
+.adm-reihe { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-width: 560px; }
+.adm-reihe-zeile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 4px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.09);
+  background: var(--ar-flaeche);
+  box-shadow: inset 4px 0 0 var(--adm-farbe, var(--ar-koralle));
+  font-weight: 800;
+  color: var(--ar-text);
+}
+.adm-reihe-zeile.ist-gezogen { border-color: var(--adm-farbe, var(--ar-koralle)); box-shadow: inset 4px 0 0 var(--adm-farbe, var(--ar-koralle)), 0 6px 18px rgba(0, 0, 0, 0.45); opacity: 0.92; }
+.adm-reihe-griff {
+  flex: 0 0 auto;
+  width: 28px;
+  padding: 8px 0;
+  text-align: center;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: var(--ar-leise);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.adm-reihe-zeile.ist-gezogen .adm-reihe-griff { cursor: grabbing; color: var(--ar-text); }
+.adm-reihe-nr { flex: 0 0 auto; min-width: 1.6em; font-variant-numeric: tabular-nums; color: var(--ar-leise); }
+.adm-reihe-bild { flex: 0 0 auto; width: 56px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: var(--adm-farbe, #333); }
+.adm-reihe-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-reihe-hoch, .adm-reihe-runter { flex: 0 0 auto; min-width: 36px; padding: 6px 10px; font-size: 0.95rem; }
+.adm-reihe-hoch:disabled, .adm-reihe-runter:disabled { opacity: 0.3; cursor: default; }
+/* Im Turnierformular: zugeklappt, wenn es viele Spiele sind. */
+.adm-reihe-teil { margin: 12px 0 4px; }
+.adm-reihe-teil > .adm-klein { margin: 8px 0; }
+.adm-reihe-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; cursor: pointer; font-weight: 800; color: var(--ar-text); list-style: none; }
+.adm-reihe-kopf::-webkit-details-marker { display: none; }
+.adm-reihe-kopf::before { content: "▸"; color: var(--ar-leise); }
+.adm-reihe-teil[open] > .adm-reihe-kopf::before { content: "▾"; }
+.adm-reihe-wort { font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.adm-reihe-vorschau { font-size: 0.84rem; font-weight: 700; color: var(--ar-leise); }
+@media (max-width: 480px) {
+  .adm-reihe-bild { display: none; }
+}
 .adm-woche-bonus { display: flex; flex-wrap: wrap; gap: 10px 16px; }
 .adm-woche-zeit { width: auto; }
 
