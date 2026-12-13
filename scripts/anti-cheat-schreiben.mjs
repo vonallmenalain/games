@@ -14,6 +14,11 @@
  * eines Schritts steht, kann jeder lesen, der das Repository lesen kann. Ins
  * Protokoll schreibt dieses Skript nur Zahlen, nie einen Namen.
  *
+ * Jeder Bericht bleibt auch im Archiv stehen: antiCheatBerichte/<zeitMs>,
+ * ohne die Löschungen. Dort holt ihn der Admin, wenn er «Frühere Berichte»
+ * aufmacht. Der Bericht, der ersetzt wird, kommt mit, falls er noch nicht
+ * dort ist (so auch die Berichte von vor dem Archiv).
+ *
  *   bericht    der Bericht als JSON (siehe pruefeBericht), oder leer
  *   loeschen   leer: nichts; "analyse": alle Läufe bis zum Stand des
  *              Berichts (bisMs); "alle"; oder eine Zahl: älter als so viele
@@ -36,7 +41,11 @@ import { fileURLToPath } from "node:url";
 
 export const PROJEKT = "games-a0cd4";
 export const BERICHT_PFAD = "antiCheat/bericht";
-export const STUFEN = ["bot", "verdacht", "hinweis"];
+export const ARCHIV = "antiCheatBerichte";
+// geprueft: von Hand nachgesehen, und nichts gefunden – etwa, wenn der Admin
+// nach jemandem fragt.
+export const STUFEN = ["bot", "verdacht", "hinweis", "geprueft"];
+const FELDER = ["v", "zeitMs", "vonMs", "bisMs", "laeufe", "zusammenfassung", "befunde", "unauffaellig", "grenzen", "quellen"];
 // Die Eingaben eines workflow_dispatch dürfen zusammen 65'535 Zeichen lang
 // sein – der Bericht bleibt deutlich darunter.
 export const BERICHT_MAX = 60000;
@@ -91,8 +100,9 @@ function nurDiese(objekt, wo, erlaubt) {
  *   laeufe          { anzahl, zeichen }: was zur Zeit der Analyse gespeichert
  *                   war; dazu geprueft, spieler, jeTag (freiwillig)
  *   zusammenfassung ein Satz
- *   befunde         [{ stufe: bot|verdacht|hinweis, name, spieler: [mini_…],
- *                      spiele: [id], titel, text, belege: [Text] }]
+ *   befunde         [{ stufe: bot|verdacht|hinweis|geprueft, name,
+ *                      spieler: [mini_…], spiele: [id], titel, text,
+ *                      belege: [Text] }]
  *   unauffaellig    was geprüft wurde und in Ordnung ist
  *   grenzen         was die Analyse nicht sehen kann
  *   quellen         was gelesen wurde
@@ -113,7 +123,7 @@ export function pruefeBericht(roh, { jetzt = Date.now() } = {}) {
   }
   if (!istObjekt(daten)) throw new Falsch("Der Bericht ist kein Objekt.");
   if (JSON.stringify(daten).length > BERICHT_MAX) throw new Falsch(`Der Bericht ist länger als ${BERICHT_MAX} Zeichen.`);
-  nurDiese(daten, "Der Bericht", ["v", "zeitMs", "vonMs", "bisMs", "laeufe", "zusammenfassung", "befunde", "unauffaellig", "grenzen", "quellen"]);
+  nurDiese(daten, "Der Bericht", FELDER);
   if (daten.v !== undefined && daten.v !== 1) throw new Falsch(`Den Bericht in Fassung ${JSON.stringify(daten.v)} gibt es nicht (nur 1).`);
   const frueh = Date.UTC(2026, 0, 1);
   const zeitMs = zahl(daten.zeitMs, "zeitMs", { min: frueh, max: jetzt + TAG });
@@ -189,6 +199,17 @@ export function loeschGrenze(wahl, { bericht = null, jetzt = Date.now() } = {}) 
   return jetzt - Number(w) * TAG;
 }
 
+// Was von einem Bericht ins Archiv kommt: seine Felder und wann er
+// geschrieben wurde – nicht die Löschungen (geloescht), die gehören zu den
+// Läufen, nicht zur Analyse. Die ID ist seine Zeit.
+export const archivId = (zeitMs) => String(Math.round(Number(zeitMs) || 0));
+export function archivFassung(bericht, geschriebenMs) {
+  const fassung = {};
+  FELDER.forEach((feld) => { if (bericht?.[feld] !== undefined) fassung[feld] = bericht[feld]; });
+  fassung.geschriebenMs = Math.round(Number(bericht?.geschriebenMs) || Number(geschriebenMs) || 0);
+  return fassung;
+}
+
 const zaehle = (befunde) => STUFEN.map((s) => `${befunde.filter((f) => f.stufe === s).length} ${s}`).join(", ");
 
 function holeAdmin() {
@@ -241,8 +262,22 @@ async function los(argv) {
   let geloescht = Array.isArray(alt?.geloescht) ? alt.geloescht : [];
 
   if (neu) {
-    await doc.set({ ...neu, geloescht, geschriebenMs: Date.now() });
+    // Bericht und Archiv in einem: Entweder steht beides, oder nichts.
+    const jetzt = Date.now();
+    const stapel = db.batch();
+    stapel.set(doc, { ...neu, geloescht, geschriebenMs: jetzt });
+    stapel.set(db.doc(`${ARCHIV}/${archivId(neu.zeitMs)}`), archivFassung(neu, jetzt));
+    let vorigen = false;
+    if (Number(alt?.zeitMs) > 0 && archivId(alt.zeitMs) !== archivId(neu.zeitMs)) {
+      const ort = db.doc(`${ARCHIV}/${archivId(alt.zeitMs)}`);
+      if (!(await ort.get()).exists) {
+        stapel.set(ort, archivFassung(alt, alt.zeitMs));
+        vorigen = true;
+      }
+    }
+    await stapel.commit();
     zeilen.push(`Bericht geschrieben: ${neu.befunde.length} Befunde (${zaehle(neu.befunde)}), ${neu.laeufe.anzahl} Läufe gespeichert.`);
+    zeilen.push(`Im Archiv: der neue Bericht${vorigen ? " und der vorige, der noch fehlte" : ""}.`);
   }
 
   const bisMs = loeschGrenze(wahl, { bericht: neu || alt });

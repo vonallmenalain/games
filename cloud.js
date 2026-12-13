@@ -1176,6 +1176,24 @@
     return stand.exists ? stand.data() : null;
   }
 
+  /*
+   * Die Berichte im Archiv, der neueste zuerst: antiCheatBerichte/<zeitMs>,
+   * jeder Bericht, den GitHub je geschrieben hat (anti-cheat-schreiben.mjs).
+   * Gelesen erst, wenn der Admin «Frühere Berichte» aufmacht – ein
+   * Lesevorgang je Bericht, höchstens ANTI_STUECK auf einmal; vorMs: nur die
+   * vor diesem, für «Noch ältere».
+   */
+  const ANTI_STUECK = 20;
+  async function antiCheatBerichte({ vorMs = 0, anzahl = ANTI_STUECK } = {}) {
+    const db = starte();
+    if (!db) throw new Error("Firestore ist nicht bereit.");
+    const n = Math.max(1, Math.min(ANTI_STUECK, Math.round(Number(anzahl) || ANTI_STUECK)));
+    let frage = db.collection("antiCheatBerichte").orderBy("zeitMs", "desc");
+    if (Number(vorMs) > 0) frage = frage.where("zeitMs", "<", Number(vorMs));
+    const stand = zaehleAbfrage("antiCheatBerichte", await frage.limit(n).get());
+    return stand.docs.map((d) => ({ ...d.data(), id: d.id }));
+  }
+
   async function merkeGeloescht({ bisMs, anzahl }) {
     const db = starte();
     const doc = berichtDoc();
@@ -2666,7 +2684,7 @@
     projektId: firebaseConfig.projectId,
     ergebnisse, speichere, benenneUm, lies, meinErgebnis, unterNamen, vonKennung, umzug, setzeUmzuege,
     speichereGeist, geister,
-    speichereLauf, loescheLaeufe, antiCheatBericht, merkeGeloescht,
+    speichereLauf, loescheLaeufe, antiCheatBericht, antiCheatBerichte, merkeGeloescht,
     runden, ersteRunde, rundenVonGeraeten, loescheRunden, zieheRundenUm, rundenAb, rundenNach, rundenHoeren,
     offeneSpiele, setzeOffeneSpiele, tiers, setzeTiers, offeneZweiSpieler, setzeZweiSpieler, vorschauApp,
     wochencupVorgaben, setzeWochencupVorgaben,
