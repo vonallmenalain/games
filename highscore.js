@@ -66,7 +66,7 @@
 
     // Geschwindigkeit
     { id: "tiersprung", titel: "Tier-Sprung", bereich: "geschwindigkeit", art: "sterne", key: "lernapp.tiersprung.progress" },
-    { id: "leafFlow", titel: "Blätter im Strom", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.blaetter", einheit: "Blätter" },
+    { id: "leafFlow", titel: "Blätter im Strom", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.blaetter", einheit: "Punkte" },
     { id: "towerStack", titel: "Turmbau", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.turmbau", einheit: "Blöcke" },
     { id: "vineSwing", titel: "Lianenschwung", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.liane", einheit: "Meter" },
     { id: "driftRace", titel: "Drift-Rennen", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.drift", einheit: "Meter" },
