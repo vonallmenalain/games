@@ -149,9 +149,13 @@
     host.style.setProperty("--cm-accent-dark", accentDark);
     host.innerHTML = "";
     host.dataset.phase = "intro";
-    // Für pwa.js: eine laufende Runde verträgt kein Neuladen. Eine neue
-    // Fassung wartet, bis ohnehin die Seite gewechselt wird.
-    window.LernappBusy = () => host.dataset.phase === "play";
+    // Für pwa.js: Eine laufende Runde verträgt kein Neuladen – von «play» bis
+    // zum Ergebnis, auch wenn ein Spiel dazwischen eine andere Phase setzt.
+    // Und eine Runde im Live-Modus nie: Dort führt der Live-Abend (live.js).
+    // Eine neue Fassung wartet, bis «Noch einmal» getippt wird (neuStart)
+    // oder die Seite ohnehin wechselt.
+    let rundeLaeuft = false;
+    window.LernappBusy = () => rundeLaeuft || host.dataset.phase === "play" || Boolean(live());
 
     // Keine Landschaft dahinter. In der App steht das Spiel vor der Landschaft,
     // die das Kind ausgewählt hat; hier ist das Spiel das ganze Bild
@@ -163,7 +167,13 @@
     // gebrauchter Versuch, und wer keinen mehr hat, bekommt die Tafel statt
     // einer neuen Runde.
     function neuStart(mitten = false) {
-      const los = () => { stopClock(); closeOverlay(); klang()?.stille?.(); onRestart(); };
+      const los = () => {
+        // Wartet eine neue Fassung (pwa.js), kommt die Seite jetzt neu statt
+        // der nächsten Runde – im Turnier, bevor ein Versuch zählt.
+        if (window.LernappUpdate?.uebernimm?.()) return;
+        rundeLaeuft = false;
+        stopClock(); closeOverlay(); klang()?.stille?.(); onRestart();
+      };
       const t = turnier();
       if (t) t.neuStart({ mitten, los });
       else los();
@@ -323,6 +333,7 @@
     // wird nichts eingetragen, und ein Rekord ist es nie.
     function showResult({ points, detail, label = "Deine Punkte", geist = null, eintragen = true }) {
       host.dataset.phase = "over";
+      rundeLaeuft = false;
       // Der Bestwert von vorher – bevor die Runde ihn ersetzt (mini-games.js,
       // ergebnis). Wer ihn schlägt, hört den Rekord statt der Tafel. Ohne
       // Bestwert ist die erste Runde kein Rekord: Den gäbe es umsonst.
@@ -445,6 +456,7 @@
       // überall der, ab dem die Spielzeit läuft (mini-games.js).
       setPhase(phase) {
         if (phase === "play") {
+          rundeLaeuft = true;
           turnier()?.rundeBeginnt?.();
           mini()?.rundeBeginnt?.();
         }

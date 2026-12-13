@@ -1,8 +1,9 @@
 /*
  * pwa.js – Die Mini-Games als eigene App.
  * ---------------------------------------------------------------------------
- * Meldet den Service Worker an, hält eine neue Fassung bereit (und lädt sie
- * erst nach, wenn gerade keine Runde läuft), und hebt das Ereignis auf, mit
+ * Meldet den Service Worker an, sucht laufend nach einer neuen Fassung, hält
+ * sie bereit (und lädt sie erst, wenn es nichts zerstört), und hebt das
+ * Ereignis auf, mit
  * dem der Browser meldet, dass sich die Seite installieren lässt – den
  * Hinweis dazu zeigt mini-games.js auf der Übersicht, nicht über einem
  * laufenden Spiel.
@@ -12,7 +13,19 @@
  */
 (() => {
   const displayModeQueries = ["(display-mode: standalone)", "(display-mode: fullscreen)"];
-  const UPDATE_CHECK_INTERVAL = 60 * 1000;
+  // Nach einer neuen Fassung fragen: beim Laden, beim Zurückkommen, und
+  // solange die Seite zu sehen ist jede Minute. Bis Dezember 2026 fragte nur
+  // das Laden und das Zurückkommen – wer im Turnier Runde um Runde auf
+  // derselben Seite spielte (oder die Turnierseite offen liess), bekam eine
+  // Korrektur erst, wenn er die App von Hand neu lud. Gefragt wird nach
+  // service-worker.js: Bleibt er gleich, antwortet Netlify mit «unverändert»
+  // – ein paar hundert Byte, kein Lesevorgang in der Datenbank.
+  const UPDATE_CHECK_INTERVAL = 30 * 1000;
+  const UPDATE_POLL_MS = 60 * 1000;
+  // Wartet eine neue Fassung, wird so oft nachgesehen, ob jetzt ein guter
+  // Moment ist.
+  const SICHER_PRUEFEN_MS = 2000;
+  const NEU_GELADEN_KEY = "mini.pwa.neu";
   let lastUpdateCheck = 0;
   let hasController = "serviceWorker" in navigator && Boolean(navigator.serviceWorker.controller);
   let refreshing = false;
@@ -69,26 +82,58 @@
   });
 
   // Ob gerade etwas läuft, das ein Neuladen zerstören würde: eine Runde im
-  // Spiel. Ein Neuladen mitten darin sieht aus, als stürze die App ab – und es
-  // träfe ausgerechnet den Moment nach einer Runde, weil dann nach neuen
-  // Fassungen gesucht wird. game-shell.js meldet über window.LernappBusy, wann
-  // das ist.
+  // Spiel (game-shell.js), eine Partie zu zweit (zwei.js), ein Live-Abend
+  // (live.js) – sie melden das über window.LernappBusy. Ein Neuladen mitten
+  // darin sieht aus, als stürze die App ab, und im Turnier wäre der Versuch
+  // verloren: Er zählt schon beim Start.
   function appBusy() {
     try { return Boolean(window.LernappBusy && window.LernappBusy()); }
     catch { return false; }
   }
 
-  // Aufgeschoben, nicht aufgehoben: sobald die Seite aus dem Blick ist – beim
-  // Wechsel in ein Spiel, beim Weglegen des Geräts –, wird nachgeholt. Dort
-  // sieht niemand etwas davon, und beim Zurückkommen steht die neue Fassung.
-  function reloadForUpdate() {
-    if (refreshing) return;
-    if (appBusy()) { pendingReload = true; return; }
-    neuLaden();
+  // Und ob gerade eine Runde zur Datenbank unterwegs ist (mini-games.js,
+  // melde; turnier.js, Postausgang). Das Turnier hat seine Runden zwar auf
+  // dem Gerät, aber halb gesendet ist nicht gut: Erst warten, bis die Antwort
+  // da ist.
+  function speichertGerade() {
+    try { return Boolean(window.LernappMini?.speichertGerade?.() || window.LernappTurnier?.postUnterwegs?.()); }
+    catch { return false; }
   }
 
-  function reloadWhenHidden() {
-    if (!pendingReload || refreshing || document.visibilityState !== "hidden") return;
+  // Was nur stört, solange jemand hinschaut: die Tafel nach der Runde (die
+  // Zahl, der Platz, das Namensfeld), ein Feld, in das gerade getippt wird,
+  // ein offenes Fenster (die Gesamtwertung). Ist die Seite aus dem Blick,
+  // darf es weg.
+  function stoertSichtbar() {
+    if (document.querySelector('[data-phase="over"]')) return true;
+    if (document.querySelector("dialog[open]")) return true;
+    const aktiv = document.activeElement;
+    return Boolean(aktiv && (aktiv.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(aktiv.tagName || "")));
+  }
+
+  // Eine neue Fassung ist da (controllerchange): geladen wird, sobald es
+  // nichts zerstört – sofort, wenn nichts läuft; sonst nach der Runde, und
+  // zwar
+  //   - wenn jemand «Noch einmal» tippt (game-shell.js, uebernimm unten):
+  //     Statt der nächsten Runde kommt die Seite neu, in der neuen Fassung,
+  //     und die nächste Runde beginnt dort. Im Turnier kostet das keinen
+  //     Versuch – der zählt erst beim Start.
+  //   - wenn die Seite aus dem Blick ist (anderes Spiel, Gerät weggelegt) –
+  //     aber nie mitten in einer Runde, auch dann nicht: Wer kurz eine
+  //     Nachricht liest, kommt zu seiner Runde zurück.
+  //   - beim nächsten Seitenwechsel ohnehin: Den bedient schon die neue Fassung.
+  let sicherUhr = 0;
+  function reloadForUpdate() {
+    if (refreshing) return;
+    pendingReload = true;
+    versucheNeuLaden();
+    if (pendingReload && !refreshing && !sicherUhr) sicherUhr = window.setInterval(versucheNeuLaden, SICHER_PRUEFEN_MS);
+  }
+
+  function versucheNeuLaden() {
+    if (!pendingReload || refreshing) return;
+    if (appBusy() || speichertGerade()) return;
+    if (document.visibilityState !== "hidden" && stoertSichtbar()) return;
     neuLaden();
   }
 
@@ -96,12 +141,30 @@
   // die Seite darin selbst neu – sie hat ihr eigenes pwa.js. Hier oben neu
   // zu laden, beendete das Vollbild.
   function neuLaden() {
-    if (window.LernappVollbild?.rahmen?.()) return;
+    if (window.LernappVollbild?.rahmen?.()) return false;
     refreshing = true;
+    if (sicherUhr) window.clearInterval(sicherUhr);
+    try { sessionStorage.setItem(NEU_GELADEN_KEY, "1"); } catch { /* privater Modus */ }
     window.location.reload();
+    return true;
   }
-  document.addEventListener("visibilitychange", reloadWhenHidden);
-  window.addEventListener("pagehide", reloadWhenHidden);
+  document.addEventListener("visibilitychange", versucheNeuLaden);
+  window.addEventListener("pagehide", versucheNeuLaden);
+
+  // Nach dem Neuladen ein Wort, warum der Bildschirm eben neu kam.
+  function zeigeNeuGeladen() {
+    let war = false;
+    try { war = sessionStorage.getItem(NEU_GELADEN_KEY) === "1"; sessionStorage.removeItem(NEU_GELADEN_KEY); } catch { /* privater Modus */ }
+    if (!war || !document.body) return;
+    const hinweis = document.createElement("div");
+    hinweis.className = "pwa-neu";
+    hinweis.setAttribute("role", "status");
+    hinweis.textContent = "Neue Version geladen";
+    document.body.append(hinweis);
+    window.setTimeout(() => hinweis.remove(), 2600);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", zeigeNeuGeladen, { once: true });
+  else zeigeNeuGeladen();
 
   function activateWaitingWorker(registration) {
     if (registration.waiting) {
@@ -124,6 +187,7 @@
   }
 
   function checkForUpdates(registration) {
+    if (refreshing) return;
     const now = Date.now();
     if (now - lastUpdateCheck < UPDATE_CHECK_INTERVAL) return;
 
@@ -175,6 +239,19 @@
     try { return localStorage.getItem(INSTALL_HINT_KEY) || ""; } catch { return ""; }
   }
 
+  /*
+   * Für game-shell.js: «Noch einmal» getippt. Wartet eine neue Fassung und
+   * ist nichts unterwegs, lädt die Seite jetzt neu statt eine Runde zu
+   * beginnen – und sagt true. Sonst false, und die Runde beginnt wie immer.
+   */
+  window.LernappUpdate = {
+    wartet: () => pendingReload && !refreshing,
+    uebernimm() {
+      if (!pendingReload || refreshing || speichertGerade()) return false;
+      return neuLaden();
+    },
+  };
+
   window.LernappInstall = {
     isStandalone: isStandaloneMode,
     // Ob ein Hinweis überhaupt Sinn hat: nicht installiert, nicht schon
@@ -225,6 +302,9 @@
         document.addEventListener("visibilitychange", () => {
           if (document.visibilityState === "visible") checkForUpdates(registration);
         });
+        window.setInterval(() => {
+          if (document.visibilityState === "visible") checkForUpdates(registration);
+        }, UPDATE_POLL_MS);
       }).catch(() => {});
     });
   }

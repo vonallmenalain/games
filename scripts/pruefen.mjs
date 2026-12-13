@@ -1300,6 +1300,195 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
   pruefe("Das Schreibskript gibt den Bericht nicht aus", !/console\.(log|error|warn)\([^)]*\b(roh|bericht\.zusammenfassung|befunde\[)/.test(schreiben));
 }
 
+// --- 20d. Neue Fassungen (pwa.js) ----------------------------------------------
+// pwa.js in einem Fenster aus Pappe, mit einem Service Worker zum Anfassen und
+// einer Uhr, die hier weiterläuft: Gefragt wird jede Minute, neu geladen nur,
+// wenn es nichts zerstört.
+{
+  function pwaKasten({ busy = () => false, mitController = true, session = new Map() } = {}) {
+    let jetzt = 1_000_000;
+    const lauscher = { win: {}, doc: {}, sw: {} };
+    const an = (ziel) => (typ, fn) => { (ziel[typ] ||= []).push(fn); };
+    const uhren = [];
+    const z = { reloads: 0, updates: 0, sichtbar: "visible", tafel: false, dialog: false, fokus: null, hinweise: [], session };
+    const reg = { waiting: null, update: () => { z.updates += 1; return Promise.resolve(); }, addEventListener() {} };
+    const sw = { controller: mitController ? {} : null, addEventListener: an(lauscher.sw), register: () => Promise.resolve(reg) };
+    const document = {
+      documentElement: { classList: { toggle() {} } },
+      addEventListener: an(lauscher.doc),
+      get visibilityState() { return z.sichtbar; },
+      readyState: "complete",
+      querySelector: (sel) => (sel === '[data-phase="over"]' ? (z.tafel ? {} : null) : sel === "dialog[open]" ? (z.dialog ? {} : null) : null),
+      get activeElement() { return z.fokus; },
+      body: { append: (el) => z.hinweise.push(el.textContent) },
+      createElement: () => ({ setAttribute() {}, remove() {} }),
+    };
+    const speicher = (m) => ({ getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) });
+    const window = {
+      addEventListener: an(lauscher.win),
+      matchMedia: () => ({ matches: false, addEventListener() {} }),
+      navigator: { serviceWorker: sw, maxTouchPoints: 0 },
+      location: { reload: () => { z.reloads += 1; } },
+      setInterval: (fn, ms) => { uhren.push({ fn, ms, bis: jetzt + ms, wieder: true }); return uhren.length; },
+      clearInterval: (id) => { if (uhren[id - 1]) uhren[id - 1].aus = true; },
+      setTimeout: (fn, ms) => { uhren.push({ fn, ms, bis: jetzt + ms, wieder: false }); return uhren.length; },
+      LernappBusy: busy,
+    };
+    const kasten = { window, document, navigator: window.navigator, sessionStorage: speicher(session), localStorage: speicher(new Map()), Date: { now: () => jetzt } };
+    vm.createContext(kasten);
+    vm.runInContext(lies("pwa.js"), kasten);
+    const ruhe = () => new Promise((r) => setImmediate(r));
+    return {
+      z, window,
+      feuere: async (ziel, typ) => { (lauscher[ziel][typ] || []).forEach((fn) => fn({})); await ruhe(); await ruhe(); },
+      async warte(ms) {
+        const ziel = jetzt + ms;
+        for (;;) {
+          const naechste = uhren.filter((u) => !u.aus && u.bis <= ziel).sort((a, b) => a.bis - b.bis)[0];
+          if (!naechste) break;
+          jetzt = naechste.bis;
+          if (naechste.wieder) naechste.bis += naechste.ms; else naechste.aus = true;
+          naechste.fn();
+          await ruhe();
+        }
+        jetzt = ziel;
+        await ruhe();
+      },
+    };
+  }
+
+  // Gefragt wird beim Laden, dann jede Minute – aber nur, solange die Seite
+  // zu sehen ist.
+  {
+    const k = pwaKasten();
+    await k.feuere("win", "load");
+    const beimLaden = k.z.updates;
+    await k.warte(3 * 60 * 1000);
+    const nachDreiMinuten = k.z.updates;
+    k.z.sichtbar = "hidden";
+    await k.feuere("doc", "visibilitychange");
+    await k.warte(10 * 60 * 1000);
+    const versteckt = k.z.updates;
+    k.z.sichtbar = "visible";
+    await k.feuere("doc", "visibilitychange");
+    pruefe(`pwa.js fragt beim Laden und dann jede Minute nach einer neuen Fassung (${beimLaden}, ${nachDreiMinuten})`, beimLaden === 1 && nachDreiMinuten === 4);
+    pruefe(`pwa.js fragt nicht, solange die Seite nicht zu sehen ist – und gleich, wenn sie zurück ist (${versteckt}, ${k.z.updates})`, versteckt === 4 && k.z.updates === 5);
+    pruefe("pwa.js lädt nichts neu, solange keine neue Fassung da ist", k.z.reloads === 0 && k.window.LernappUpdate.wartet() === false);
+  }
+  // Nichts läuft: sofort – und danach ein Wort dazu.
+  {
+    const k = pwaKasten();
+    await k.feuere("win", "load");
+    await k.feuere("sw", "controllerchange");
+    pruefe("pwa.js lädt eine neue Fassung sofort, wenn nichts läuft", k.z.reloads === 1 && k.z.session.get("mini.pwa.neu") === "1");
+    const danach = pwaKasten({ session: k.z.session });
+    pruefe("Nach dem Neuladen steht «Neue Version geladen» – einmal", danach.z.hinweise.join() === "Neue Version geladen" && !danach.z.session.has("mini.pwa.neu"));
+  }
+  // Die erste Installation ist keine neue Fassung.
+  {
+    const k = pwaKasten({ mitController: false });
+    await k.feuere("win", "load");
+    await k.feuere("sw", "controllerchange");
+    pruefe("pwa.js lädt beim ersten Mal (noch kein Service Worker) nicht neu", k.z.reloads === 0);
+  }
+  // Eine Runde läuft: nicht neu laden, auch nicht im Hintergrund. Danach
+  // bleibt die Tafel stehen, bis «Noch einmal» kommt.
+  {
+    let runde = true;
+    const k = pwaKasten({ busy: () => runde });
+    await k.feuere("win", "load");
+    await k.feuere("sw", "controllerchange");
+    await k.warte(20 * 1000);
+    const inDerRunde = k.z.reloads;
+    k.z.sichtbar = "hidden";
+    await k.feuere("doc", "visibilitychange");
+    await k.feuere("win", "pagehide");
+    await k.warte(20 * 1000);
+    const imHintergrund = k.z.reloads;
+    k.z.sichtbar = "visible";
+    runde = false;
+    k.z.tafel = true;
+    await k.warte(20 * 1000);
+    const aufDerTafel = k.z.reloads;
+    const wartet = k.window.LernappUpdate.wartet();
+    const nochmal = k.window.LernappUpdate.uebernimm();
+    pruefe(`pwa.js lädt nicht mitten in eine Runde – auch nicht, wenn die App kurz weg ist (${inDerRunde}, ${imHintergrund})`, inDerRunde === 0 && imHintergrund === 0);
+    pruefe(`pwa.js lässt die Tafel nach der Runde stehen (${aufDerTafel})`, aufDerTafel === 0 && wartet === true);
+    pruefe("«Noch einmal» holt die neue Fassung (LernappUpdate.uebernimm)", nochmal === true && k.z.reloads === 1);
+  }
+  // Die Tafel, aus dem Blick: dann darf sie weg.
+  {
+    const k = pwaKasten();
+    k.z.tafel = true;
+    await k.feuere("win", "load");
+    await k.feuere("sw", "controllerchange");
+    const sichtbar = k.z.reloads;
+    k.z.sichtbar = "hidden";
+    await k.feuere("doc", "visibilitychange");
+    pruefe("pwa.js lädt die Tafel neu, sobald sie aus dem Blick ist", sichtbar === 0 && k.z.reloads === 1);
+  }
+  // Eine Meldung ist unterwegs: warten, auch bei «Noch einmal».
+  {
+    let unterwegs = true;
+    const k = pwaKasten();
+    k.window.LernappMini = { speichertGerade: () => unterwegs };
+    await k.feuere("win", "load");
+    await k.feuere("sw", "controllerchange");
+    const nochmal = k.window.LernappUpdate.uebernimm();
+    k.z.sichtbar = "hidden";
+    await k.feuere("doc", "visibilitychange");
+    const versteckt = k.z.reloads;
+    k.z.sichtbar = "visible";
+    unterwegs = false;
+    await k.warte(2500);
+    pruefe("pwa.js lädt nicht neu, solange eine Runde zur Datenbank unterwegs ist", nochmal === false && versteckt === 0 && k.z.reloads === 1);
+  }
+  {
+    let unterwegs = true;
+    const k = pwaKasten();
+    k.window.LernappTurnier = { postUnterwegs: () => unterwegs };
+    await k.feuere("win", "load");
+    await k.feuere("sw", "controllerchange");
+    await k.warte(5000);
+    const vorher = k.z.reloads;
+    unterwegs = false;
+    await k.warte(2500);
+    pruefe("pwa.js wartet auf den Postausgang des Turniers", vorher === 0 && k.z.reloads === 1);
+  }
+  // Jemand tippt, oder ein Fenster ist offen: danach.
+  {
+    const k = pwaKasten();
+    k.z.fokus = { tagName: "INPUT" };
+    await k.feuere("win", "load");
+    await k.feuere("sw", "controllerchange");
+    await k.warte(5000);
+    const beimTippen = k.z.reloads;
+    k.z.fokus = null;
+    k.z.dialog = true;
+    await k.warte(5000);
+    const mitFenster = k.z.reloads;
+    k.z.dialog = false;
+    await k.warte(2500);
+    pruefe("pwa.js lädt nicht neu, während jemand tippt oder ein Fenster offen ist", beimTippen === 0 && mitFenster === 0 && k.z.reloads === 1);
+  }
+
+  // Wer «belegt» meldet: die Runde (bis zur Tafel), der Live-Abend, die
+  // Partie zu zweit. Und «Noch einmal» fragt pwa.js, bevor eine Runde beginnt.
+  const shell = lies("game-shell.js");
+  pruefe("game-shell.js meldet die Runde von «play» bis zur Tafel als belegt, und den Live-Modus immer",
+    /window\.LernappBusy = \(\) => rundeLaeuft \|\| host\.dataset\.phase === "play" \|\| Boolean\(live\(\)\);/.test(shell)
+    && /if \(phase === "play"\) \{\s*rundeLaeuft = true;/.test(shell)
+    && /host\.dataset\.phase = "over";\s*rundeLaeuft = false;/.test(shell));
+  pruefe("game-shell.js: «Noch einmal» übernimmt eine wartende Fassung, bevor die Runde beginnt",
+    /const los = \(\) => \{[\s\S]{0,200}?if \(window\.LernappUpdate\?\.uebernimm\?\.\(\)\) return;[\s\S]{0,120}?onRestart\(\);/.test(shell));
+  pruefe("zwei.js meldet Partie, Warteraum und Namensfeld als belegt",
+    /window\.LernappBusy = \(\) => \["computer", "duell", "lobby", "name"\]\.includes\(S\.ansicht\);/.test(lies("zwei.js")));
+  pruefe("live.js meldet den Live-Abend als belegt", /window\.LernappBusy = \(\) =>/.test(lies("live.js")));
+  pruefe("mini-games.js zählt die Meldungen, die unterwegs sind", /speichertGerade: \(\) => meldungenUnterwegs > 0/.test(lies("mini-games.js")));
+  pruefe("turnier.js sagt, ob der Postausgang sendet", /postUnterwegs: \(\) => Boolean\(postLaeuft\)/.test(lies("turnier.js")));
+  pruefe("Der Hinweis «Neue Version geladen» hat eine Regel im Stylesheet", /\n\.pwa-neu \{/.test(lies("styles.css")));
+}
+
 // --- 21. Die Spiele zu zweit (zwei.js) -----------------------------------------
 // Eigene Seiten wie der Multiplayer, keine Spiele der Tabelle: keine
 // Bestenliste, keine Bühne. Alle im selben Rahmen (zwei.js); gegen den

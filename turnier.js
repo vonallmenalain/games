@@ -3868,8 +3868,9 @@
     seitenLink, spielLink, volleAdresse, eigenerLink,
     aufSpielseite, anBuehne, rundeBeginnt, neuStart, ergebnis, nochmalKnopf, ziel, geistLage, mitschauenZiel, listeFuer,
     oeffentlichLaufend, mitschauenErlaubt, liveErlaubt, mitschauLink,
-    // Der Postausgang (mini-games.js, offlineZeichen; die Prüfung im Browser).
-    wartend, postSenden, postLesen,
+    // Der Postausgang (mini-games.js, offlineZeichen; die Prüfung im Browser;
+    // pwa.js lädt nicht neu, solange etwas unterwegs ist).
+    wartend, postSenden, postLesen, postUnterwegs: () => Boolean(postLaeuft),
     // Das Turnier, in dem diese App lebt – leer, wenn sie keines hat.
     heim: () => heim,
     hinweis,

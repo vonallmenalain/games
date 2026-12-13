@@ -8344,6 +8344,47 @@ WLAN konnte so kaum jemand spielen. Jetzt:
 
 Ein Multiplayer braucht das Netz: Er ist ein gemeinsamer Moment.
 
+## Neue Fassungen
+
+Wird auf Netlify eine neue Fassung veröffentlicht, kommt sie von selbst auf
+jedes Gerät – auch mitten in einem Turnier, ohne dass jemand die App neu
+laden muss (`pwa.js`).
+
+**Gefragt wird jede Minute**, solange eine Seite zu sehen ist, dazu beim
+Laden und beim Zurückkommen in die App: nach `service-worker.js`, dessen
+Fassung (`FASSUNG`, `scripts/seiten-bauen.mjs`) sich mit jeder Änderung
+ändert. Bleibt er gleich, antwortet Netlify mit «unverändert» – ein paar
+hundert Byte, kein Lesevorgang in der Datenbank. Bis Dezember 2026 fragte nur
+das Laden und das Zurückkommen: Wer Runde um Runde auf derselben Seite
+spielte oder die Turnierseite offen liess, bekam eine Korrektur erst nach
+einem Neuladen von Hand.
+
+**Die neue Fassung lädt im Hintergrund** (der Service Worker holt alle
+Dateien, vier zugleich) und übernimmt dann die Seite. Neu geladen wird erst,
+wenn es nichts zerstört:
+
+- **Sofort**, wo nichts läuft: auf der Start- und der Turnierseite, in einem
+  Spiel vor der ersten Runde – ausser jemand tippt gerade in ein Feld, ein
+  Fenster ist offen (die Gesamtwertung) oder eine Runde ist zur Datenbank
+  unterwegs. Dann, sobald das vorbei ist.
+- **Nie in einer Runde** – von «Start» bis zur Tafel (`game-shell.js`,
+  `LernappBusy`), auch nicht, wenn die App kurz im Hintergrund ist: Wer eine
+  Nachricht liest, kommt zu seiner Runde zurück. Ebenso wenig in einer
+  Partie zu zweit (`zwei.js`) und während eines Live-Abends (`live.js`).
+  Die Runde läuft in der alten Fassung zu Ende und zählt wie jede andere.
+- **Nach der Runde** bleibt die Tafel stehen (Punkte, Platz, Namensfeld).
+  Wer «Noch einmal» tippt, bekommt statt der nächsten Runde die Seite in der
+  neuen Fassung und beginnt dort – im Turnier kostet das keinen Versuch, der
+  zählt erst beim Start. Wer zur Hall of Fame oder zum Turnier geht, ist
+  ohnehin in der neuen Fassung; wer die App weglegt, findet sie beim
+  Zurückkommen.
+- Nie, solange eine Meldung unterwegs ist (`mini-games.js`,
+  `speichertGerade`; `turnier.js`, `postUnterwegs`).
+
+Danach steht unten kurz «Neue Version geladen». Von der Veröffentlichung bis
+zum Neuladen vergehen so höchstens gut eine Minute und der Download – bei
+jemandem mitten in einer Runde bis zu deren Ende.
+
 ## Vollbild
 
 Jedes Spiel füllt das Bild: Die Spielfläche reicht bis an den linken, rechten

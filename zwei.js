@@ -1609,6 +1609,10 @@
     const los = () => {
       S.wirt = document.querySelector("[data-zwei]");
       if (!S.wirt) return;
+      // Für pwa.js: Eine neue Fassung lädt nicht mitten in eine Partie, nicht
+      // in den Warteraum und nicht ins Namensfeld – erst im Menü, oder wenn
+      // die Seite ohnehin wechselt.
+      window.LernappBusy = () => ["computer", "duell", "lobby", "name"].includes(S.ansicht);
       window.addEventListener("popstate", route);
       // Wieder vorne (Handy aus der Tasche): da sein und neu zeichnen – wer
       // im Turnier wartet, meldet sich wieder. Weg (Tablet zu, andere App):

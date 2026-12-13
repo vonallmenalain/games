@@ -1937,7 +1937,16 @@
   // Dort steht die ewige Liste gar nicht da, und das Spiel soll nicht auf
   // eine Datenbank warten, die im Keller gerade nicht antwortet. Ohne die
   // ganze Liste danach noch einmal zu lesen.
-  async function melde(spiel, punkte, geist = null, { hintergrund = false } = {}) {
+  //
+  // Solange eine Meldung unterwegs ist, lädt pwa.js keine neue Fassung
+  // (speichertGerade): Eine Runde, die nicht im Hintergrund geht, steht vor
+  // der Antwort nirgends auf dem Gerät.
+  let meldungenUnterwegs = 0;
+  async function melde(...args) {
+    meldungenUnterwegs += 1;
+    try { return await meldeJetzt(...args); } finally { meldungenUnterwegs -= 1; }
+  }
+  async function meldeJetzt(spiel, punkte, geist = null, { hintergrund = false } = {}) {
     const wie = name();
     if (!wie) return null;
     // Erst die Kennung, die zu diesem Namen gehört: Wer ihn eben zum ersten
@@ -5500,6 +5509,7 @@
     rangliste,
     marke,
     melde,
+    speichertGerade: () => meldungenUnterwegs > 0,
     nachreichen,
     rundeBeginnt,
     rundeEndet,
