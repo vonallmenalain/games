@@ -1908,7 +1908,9 @@
       wc.sieger.querySelector(".wc-sieger-text").append(el("strong", "", namen), satz);
       wc.sieger.title = `Endstand ${s.kw}`;
       wc.sieger.setAttribute("aria-label", `${namen}${satz} – Endstand ansehen`);
-      wc.sieger.hidden = false;
+      // In einer anderen als der laufenden Woche steht hier der Weg zu ihr
+      // (wochenKopf); die Woche davor ist im Fenster in der Leiste.
+      wc.sieger.hidden = !wc.aktuell.hidden;
       if (stand.t) zeichneBald();
     }
 
@@ -2026,6 +2028,11 @@
       let vergleich = ["", ""];
       // Die gewählte Woche davor – leer: die eigene (stand).
       let gewaehlt = woche && zeige && zeige !== id ? zeige : "";
+      // Die laufende Woche. Ist diese Seite eine andere (eine davor, oder
+      // eine geplante), steht die laufende trotzdem in der Leiste – als Weg
+      // zu ihr, samt den Wochen dazwischen.
+      const jetztWoche = woche ? wocheVon() : null;
+      const fremd = Boolean(woche && jetztWoche.id !== woche.id);
       // Die Wochen davor, sobald bekannt, und was von ihnen geladen ist:
       // { t, eintraege, abende, wertung } – oder «fehlt» (keinen Wochencup)
       // und «fehler» (nicht zu lesen; beim nächsten Wählen noch einmal).
@@ -2108,17 +2115,29 @@
         inhalt.querySelector(`.tn-woche-knopf[data-woche="${CSS.escape(wid || woche.id)}"]`)?.focus({ preventScroll: true });
         inhalt.closest(".ar-fenster-inhalt")?.scrollTo({ top: 0 });
       };
-      // Die Leiste der Wochen: die eigene zuerst, dann die davor, die
-      // jüngste zuerst. Erst wenn es eine davor gibt.
+      // Die Leiste der Wochen, die jüngste zuerst: die eigene und die davor –
+      // und auf der Seite einer anderen Woche vorne die laufende, als Link
+      // dorthin (das Fenster geht mit der Seite zu). Erst wenn es mehr als
+      // eine gibt.
       const wochenLeiste = (gescrollt) => {
-        const ids = [...new Set([woche.id, ...(wochen || []), ...(gewaehlt ? [gewaehlt] : [])])];
+        const ids = [...new Set([...(fremd ? [jetztWoche.id] : []), woche.id, ...(wochen || []), ...(gewaehlt ? [gewaehlt] : [])])]
+          .filter((wid) => wocheAus(wid))
+          .sort((a, b) => wocheAus(b).startMs - wocheAus(a).startMs);
         if (ids.length < 2) return null;
         const leiste = el("div", "tn-wochen");
         leiste.setAttribute("role", "group");
         leiste.setAttribute("aria-label", "Woche");
         ids.forEach((wid) => {
           const w = wocheAus(wid);
-          if (!w) return;
+          if (fremd && wid === jetztWoche.id) {
+            const weg = el("a", "tn-woche-knopf ist-jetzt");
+            weg.href = heimLink(wid);
+            weg.dataset.woche = wid;
+            weg.setAttribute("aria-label", `Zur aktuellen Woche, ${w.kurz}`);
+            weg.append(el("strong", "", w.kurz), el("span", "", "aktuell →"));
+            leiste.append(weg);
+            return;
+          }
           const an = (wid === woche.id ? "" : wid) === gewaehlt;
           const knopf = el("button", `tn-woche-knopf${an ? " ist-an" : ""}`);
           knopf.type = "button";
@@ -2297,7 +2316,7 @@
       dlg.addEventListener("close", () => { if (gesamtZeichnen === zeichneFenster) gesamtZeichnen = null; });
       // Welche Wochen es davor gab: im Hintergrund, die Leiste kommt dazu.
       if (woche) {
-        vergangeneWochen(woche).then((liste) => {
+        vergangeneWochen(fremd ? jetztWoche : woche).then((liste) => {
           wochen = liste;
           if (gesamtZeichnen === zeichneFenster) zeichneFenster();
         }, () => {});
@@ -2486,11 +2505,22 @@
     sieger.type = "button";
     sieger.setAttribute("aria-haspopup", "dialog");
     sieger.hidden = true;
+    // Ist es nicht die laufende Woche (eine davor, oder eine geplante), steht
+    // an der Stelle des Siegers der Weg zur laufenden – nie ist man in einer
+    // Woche gefangen.
+    const jetzt = wocheVon();
+    const aktuell = el("a", "wc-aktuell");
+    aktuell.hidden = woche.id === jetzt.id;
+    if (!aktuell.hidden) {
+      aktuell.href = heimLink(jetzt.id);
+      aktuell.append(el("span", "wc-aktuell-text", `Zur aktuellen Woche · ${jetzt.kurz}`), mini()?.mitIcon?.("span", "wc-aktuell-pfeil", "pfeil") || "");
+      aktuell.setAttribute("aria-label", `Zur aktuellen Woche, ${jetzt.kurz}`);
+    }
     const wertung = el("div", "wc-wertung");
     const liste = el("ol", "wc-liste");
     liste.hidden = true;
-    block.append(zeile, sieger, wertung, liste);
-    return { block, noch, fortschritt, sieger, wertung, liste };
+    block.append(zeile, aktuell, sieger, wertung, liste);
+    return { block, noch, fortschritt, sieger, aktuell, wertung, liste };
   }
 
   // Die Startseite fragt: Läuft gerade ein Wochencup? Dann steht er dort

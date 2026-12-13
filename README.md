@@ -6915,6 +6915,15 @@ von `mini-games.js`, `baueUebersicht` über `wochencupStart`; der Kopf ist
   davor**, mit Krone, die ganze Woche lang («Leo gewann KW 48 · 300
   Punkte»; ist die Woche vorbei, merkt ihn sich das Gerät). Seine Krone steht
   auch bei seinem Namen in der Wertung.
+- **Eine andere Woche** (seit Dezember 2026): Die Seite einer Woche, die
+  vorbei ist (`/turnier?t=woche-2026-49` – über «Deine Turniere», den
+  Adminbereich oder einen alten Link), oder einer geplanten zeigt an der
+  Stelle des Siegers gut sichtbar **«Zur aktuellen Woche · KW 50 ›»** – zur
+  Startseite (`heimLink`). Und im Fenster der Wertung steht die laufende
+  Woche vorne in der Leiste der Wochen («KW 50 · aktuell →», ein Link dorthin),
+  dahinter alle Wochen bis zur ersten. Vorher zeigte die Leiste dort nur die
+  Woche der Seite und die davor: In KW 49, der ersten, gab es gar keine
+  Leiste und keinen Weg zurück.
 - **Die Wertung** golden wie im Turnier: Pokal, die ersten drei, der eigene
   Platz. Ein Tipp öffnet sie ganz. Quer, wo Platz ist, steht daneben die
   Rangliste der ersten fünf (und man selbst), mit einem Balken je Spiel:
