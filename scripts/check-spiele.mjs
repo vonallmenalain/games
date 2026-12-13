@@ -23801,38 +23801,69 @@ try {
     });
     await seite.goto(`${BASIS}/blaetter`, { waitUntil: "load" });
     await seite.waitForSelector(".cm-start", { timeout: 8000 });
+    pruefe(/richtig \+1/.test(await seite.locator(".bs-regel").innerText().catch(() => "")) && /falsch −2/.test(await seite.locator(".bs-regel").innerText().catch(() => "")),
+      "Blätter im Strom nennt im Startbild nicht «richtig +1 · falsch −2».");
     await seite.click(".cm-start");
-    for (const taste of ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) {
+    // Die Wertung: +1 richtig, −2 falsch, nie unter null. Zuerst falsch (bei
+    // 0 bleibt es 0), dann viermal richtig (4), einmal falsch (2), einmal
+    // richtig (3). Die Wische gehen nach der Welle, wie sie gerade ist.
+    const TASTE = { hoch: "ArrowUp", rechts: "ArrowRight", runter: "ArrowDown", links: "ArrowLeft" };
+    const stand = () => seite.evaluate(() => {
+      const s = window.LernappBlaetter.state;
+      return { punkte: s.punkte, richtig: s.richtig, falsch: s.falsch };
+    });
+    const zwischen = [];
+    for (const richtig of [false, true, true, true, true, false, true]) {
       await seite.waitForTimeout(250);
+      const antwort = await seite.evaluate(() => window.LernappBlaetter.state.welle.antwort);
+      const taste = richtig ? TASTE[antwort] : Object.entries(TASTE).find(([r]) => r !== antwort)[1];
       await seite.keyboard.press(taste);
+      zwischen.push((await stand()).punkte);
     }
+    pruefe(JSON.stringify(zwischen) === JSON.stringify([0, 1, 2, 3, 4, 2, 3]),
+      `Blätter im Strom zählt nicht +1 richtig, −2 falsch, nie unter null: ${JSON.stringify(zwischen)}`);
+    // Eine gehaltene Taste zählt nur einmal: Die Wiederholungen des
+    // Betriebssystems (repeat) wischen nicht.
+    const gehalten = await seite.evaluate(() => {
+      const s = window.LernappBlaetter.state;
+      const vorher = s.richtig + s.falsch;
+      for (let i = 0; i < 20; i += 1) {
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", repeat: true, bubbles: true, cancelable: true }));
+      }
+      return s.richtig + s.falsch - vorher;
+    });
+    pruefe(gehalten === 0, `Blätter im Strom wertet die Wiederholungen einer gehaltenen Taste als Wische: ${gehalten}`);
     await seite.waitForTimeout(300);
     const runde = await seite.evaluate(() => {
       const s = window.LernappBlaetter.state;
-      const stand = { richtig: s.richtig, falsch: s.falsch, wellen: window.__wellen.join(" ") };
+      const stand = { punkte: s.punkte, richtig: s.richtig, falsch: s.falsch, wellen: window.__wellen.join(" ") };
       window.LernappBlaetter.zeitUm();
       return stand;
     });
+    const tafel = await seite.evaluate(() => ({
+      punkte: document.querySelector(".cm-result-score")?.textContent?.trim() || "",
+      detail: document.querySelector(".cm-result-detail")?.textContent?.replace(/\s+/g, " ").trim() || "",
+    }));
+    pruefe(runde.punkte === 3 && tafel.punkte === "3" && /5 richtig/.test(tafel.detail) && /2 falsch/.test(tafel.detail) && !/verpasst/.test(tafel.detail),
+      `Blätter im Strom zeigt auf der Tafel nicht die Punkte mit Abzug: ${JSON.stringify({ runde, tafel })}`);
     await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("leafFlow_")), null, { timeout: 4000 }).catch(() => {});
     const blatt = await seite.evaluate(() => {
       const kennung = localStorage.getItem("mini.id");
       const geist = window.__miniGeister?.get(`leafFlow_${kennung}`) || null;
       let d = null;
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
-      return { kennung, v: d?.v, p: window.LernappGeist.entpacke(geist?.bahn)?.p?.length > 0, zuege: d?.z?.t?.length || 0, saat: d?.s ?? null };
+      return { kennung, v: d?.v, p: window.LernappGeist.entpacke(geist?.bahn)?.p?.length > 0, zuege: d?.z?.t?.length || 0, saat: d?.s ?? null, level: geist?.level || "" };
     });
-    pruefe(runde.richtig + runde.falsch === 6 && (runde.richtig === 0 || (blatt.v === 4 && blatt.p && blatt.zuege === 6 && Number.isInteger(blatt.saat))),
-      `Blätter im Strom hinterlegt die Wische nicht mit dem Lauf für die Gegner: ${JSON.stringify({ runde, blatt })}`);
-    if (runde.richtig > 0) {
-      await seite.goto(`${BASIS}/blaetter?zuschauen=${blatt.kennung}`, { waitUntil: "load" });
-      await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 15000 }).catch(() => {});
-      const angeschaut = await seite.evaluate(() => {
-        const s = window.LernappBlaetter.state;
-        return { richtig: s.richtig, falsch: s.falsch, wellen: window.__wellen.join(" ") };
-      });
-      pruefe(angeschaut.richtig === runde.richtig && angeschaut.falsch === runde.falsch && angeschaut.wellen === runde.wellen,
-        `Beim Anschauen kommen andere Wellen oder andere Wische:\n  gespielt ${JSON.stringify(runde)}\n  angeschaut ${JSON.stringify(angeschaut)}`);
-    }
+    pruefe(runde.richtig + runde.falsch === 7 && blatt.v === 4 && blatt.p && blatt.zuege === 7 && Number.isInteger(blatt.saat) && blatt.level === "t2",
+      `Blätter im Strom hinterlegt die Wische nicht mit dem Lauf für die Gegner (Fassung t2): ${JSON.stringify({ runde, blatt })}`);
+    await seite.goto(`${BASIS}/blaetter?zuschauen=${blatt.kennung}`, { waitUntil: "load" });
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 15000 }).catch(() => {});
+    const angeschaut = await seite.evaluate(() => {
+      const s = window.LernappBlaetter.state;
+      return { punkte: s.punkte, richtig: s.richtig, falsch: s.falsch, wellen: window.__wellen.join(" ") };
+    });
+    pruefe(angeschaut.punkte === runde.punkte && angeschaut.richtig === runde.richtig && angeschaut.falsch === runde.falsch && angeschaut.wellen === runde.wellen,
+      `Beim Anschauen kommen andere Wellen, andere Wische oder andere Punkte:\n  gespielt ${JSON.stringify(runde)}\n  angeschaut ${JSON.stringify(angeschaut)}`);
     await kontext.close();
   }
   {

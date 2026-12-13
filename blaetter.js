@@ -13,10 +13,16 @@
  * So aber muss bei jeder Welle neu entschieden werden, worauf es ankommt – und
  * genau dieses Umschalten ist die Übung.
  *
- * Ein Level, fünfundvierzig Sekunden, so viele richtige Wische wie möglich.
- * Keine Stufen, keine Diagonalen, keine Minuspunkte. Nach jedem Wisch kommt
- * sofort die nächste Welle – Haken oder Kreuz blitzen nur kurz auf, der Ton
- * sagt dasselbe, und nichts hält den nächsten Wisch auf.
+ * Ein Level, fünfundvierzig Sekunden. Ein richtiger Wisch gibt einen Punkt,
+ * ein falscher kostet zwei (nie unter null). Keine Stufen, keine Diagonalen.
+ * Nach jedem Wisch kommt sofort die nächste Welle – «+1» oder «−2» blitzt nur
+ * kurz auf, der Ton sagt dasselbe, und nichts hält den nächsten Wisch auf.
+ *
+ * Warum der Abzug: Ohne ihn traf blindes Wischen in eine Richtung jede vierte
+ * Welle, und wer schnell genug wischte – oder am Computer eine Pfeiltaste
+ * gedrückt hielt –, kam ohne hinzuschauen weit über jeden ehrlichen Lauf
+ * (Dezember 2026, vor dem Wochencup). Mit −2 kostet blindes Raten im Schnitt
+ * mehr, als es bringt; es lohnt sich nur noch, richtig zu wischen.
  *
  * Gespielt wird nur mit dem Finger: ein Wisch auf dem Wasser, gemessen ab dem
  * ersten Stück Weg, nicht erst beim Loslassen.
@@ -56,6 +62,12 @@
   // Drei Blätter je Welle. Alle zeigen dasselbe an; wer eines übersieht, hat
   // immer noch zwei. Mehr wären auf einem Handy nur noch Gewimmel.
   const BLAETTER = 3;
+
+  // Die Punkte: einer für jeden richtigen Wisch, zwei weg für jeden falschen.
+  // Unter null fällt der Stand nicht. Eine Welle, die ungewischt vorbeitreibt,
+  // kostet keinen Punkt – sie hat schon vier Sekunden gekostet.
+  const PLUS_RICHTIG = 1;
+  const ABZUG_FALSCH = 2;
 
   // Nach einem Wisch kommt die nächste Welle sofort – richtig oder falsch.
   // Eine verpasste Welle hat schon fast vier Sekunden gekostet; danach lange
@@ -137,7 +149,7 @@
   // ---------------------------------------------------------------------------
   // Zustand
   // ---------------------------------------------------------------------------
-  const state = { phase: "intro", welle: null, letzte: null, richtig: 0, falsch: 0, wellen: 0 };
+  const state = { phase: "intro", welle: null, letzte: null, punkte: 0, richtig: 0, falsch: 0, verpasst: 0, wellen: 0 };
   let shell = null;
   let prompt = null;
   let wasser = null;
@@ -328,11 +340,13 @@
   // ---------------------------------------------------------------------------
   // Antworten
   // ---------------------------------------------------------------------------
-  // Ein Haken oder ein Kreuz, das kurz auf dem Wasser aufblitzt. Es hält
+  // Was der Wisch gebracht hat, kurz auf dem Wasser: «+1» grün, «−2» rot,
+  // ein graues Kreuz für eine Welle, die ungewischt vorbeitrieb. Es hält
   // nichts auf: die nächste Welle ist schon da, während es verblasst.
-  function flash(richtig) {
+  function flash(was) {
     if (!wasser) return;
-    const mark = shell.el("span", `bs-flash ${richtig ? "is-richtig" : "is-falsch"}`, richtig ? "✓" : "✗");
+    const text = { richtig: `+${PLUS_RICHTIG}`, falsch: `−${ABZUG_FALSCH}`, verpasst: "✗" }[was];
+    const mark = shell.el("span", `bs-flash is-${was}`, text);
     mark.setAttribute("aria-hidden", "true");
     wasser.append(mark);
     window.setTimeout(() => mark.remove(), 440);
@@ -349,18 +363,20 @@
     klang()?.ton?.("blaetter.wisch", { laut: 0.7 });
     if (richtig) {
       state.richtig += 1;
+      state.punkte += PLUS_RICHTIG;
       brumm(16);
     } else {
       state.falsch += 1;
-      // Kein Abzug: der Ton sagt "nicht ganz", nicht "falsch gemacht".
+      // Zwei Punkte weg, aber nie unter null.
+      state.punkte = Math.max(0, state.punkte - ABZUG_FALSCH);
       klang()?.ton?.("fehler");
     }
-    shell.setCount(state.richtig);
-    gegner?.takt(state.richtig);
+    shell.setCount(state.punkte);
+    gegner?.takt(state.punkte);
     if (!zuschauend()) {
-      aufnahme?.zug(state.richtig, { a: RICHTUNGEN.findIndex((r) => r.id === id), b: 0, c: welle.nr * 4 + 1 });
+      aufnahme?.zug(state.punkte, { a: RICHTUNGEN.findIndex((r) => r.id === id), b: 0, c: welle.nr * 4 + 1 });
     }
-    flash(richtig);
+    flash(richtig ? "richtig" : "falsch");
     // Sofort weiter: die nächste Welle ist da, bevor der Finger wieder oben
     // ist. Wer schnell ist, soll nicht auf das Spiel warten müssen.
     nextWelle();
@@ -370,11 +386,11 @@
     const welle = state.welle;
     if (!welle || welle.fertig) return;
     welle.fertig = true;
-    state.falsch += 1;
+    state.verpasst += 1;
     welle.gruppe.classList.add("is-vorbei");
     klang()?.ton?.("fehler");
-    flash(false);
-    if (!zuschauend()) aufnahme?.zug(state.richtig, { a: 0, b: 0, c: welle.nr * 4 + 2 });
+    flash("verpasst");
+    if (!zuschauend()) aufnahme?.zug(state.punkte, { a: 0, b: 0, c: welle.nr * 4 + 2 });
     stepTimer = window.setTimeout(nextWelle, PAUSE_VERPASST);
   }
 
@@ -391,8 +407,10 @@
     state.phase = "intro";
     state.welle = null;
     state.letzte = null;
+    state.punkte = 0;
     state.richtig = 0;
     state.falsch = 0;
+    state.verpasst = 0;
     shell.setCount(0);
     gegner?.runde();
 
@@ -417,6 +435,15 @@
     });
     shell.play.append(demo);
 
+    // Die Wertung in einer Zeile, damit niemand erst nach der Runde merkt,
+    // dass Raten kostet.
+    const regel = shell.el("p", "bs-regel");
+    regel.append(
+      shell.el("span", "bs-regel-plus", `richtig +${PLUS_RICHTIG}`),
+      shell.el("span", "bs-regel-minus", `falsch −${ABZUG_FALSCH}`),
+    );
+    shell.play.append(regel);
+
     const start = shell.el("button", "cm-start", "Starten");
     start.type = "button";
     start.addEventListener("click", beginRound);
@@ -429,6 +456,10 @@
     zufall.neu();
     state.phase = "play";
     state.letzte = null;
+    state.punkte = 0;
+    state.richtig = 0;
+    state.falsch = 0;
+    state.verpasst = 0;
     shell.setPhase("play");
     shell.setCount(0);
     state.wellen = 0;
@@ -457,7 +488,8 @@
    *
    *   c   die wievielte Welle × 4 + was: 1 gewischt, 2 verpasst
    *   a   wohin gewischt wurde (RICHTUNGEN)
-   *   p   wie viele bis dahin richtig waren
+   *   p   der Punktestand danach (Fassung t2: +1 richtig, −2 falsch, nie
+   *       unter null; in t1 waren es die richtigen Wische)
    *
    * Die Wellen kommen aus derselben Saat in derselben Reihe. Die Wiedergabe
    * wischt zur selben Zeit in dieselbe Richtung – und holt, falls eine Welle
@@ -474,7 +506,7 @@
     }
     if (was === 1) answer(RICHTUNGEN[probe.a]?.id || "");
     else if (was === 2) verpasst();
-    state.richtig = probe.p;
+    state.punkte = probe.p;
     shell.setCount(probe.p);
   }
 
@@ -496,8 +528,10 @@
     zufall.neu();
     state.phase = "zuschauen";
     state.letzte = null;
+    state.punkte = 0;
     state.richtig = 0;
     state.falsch = 0;
+    state.verpasst = 0;
     state.wellen = 0;
     gesehenBis = -Infinity;
     shell.setPhase("play");
@@ -533,13 +567,16 @@
     stopLoop();
     flussAus();
     state.phase = "over";
-    const points = state.richtig;
+    const points = state.punkte;
     const geist = aufnahme?.ende(gegner?.ende(points) || null) || null;
     const next = recordRun(points);
+    // Neutral, wie es kam: richtige und falsche Wische, dazu verpasste Wellen,
+    // falls es welche gab.
+    const teile = [`${state.richtig} richtig`, `${state.falsch} falsch`];
+    if (state.verpasst) teile.push(`${state.verpasst} verpasst`);
     shell.showResult({
-      label: "Richtige Blätter",
       points,
-      detail: `${state.richtig} richtig · ${state.falsch} daneben`,
+      detail: teile.join(" · "),
       scores: next.scores,
       top: TOP_COUNT,
       note: { text: runsText(next.runs), done: next.runs >= RUNS_FOR_DONE },
@@ -560,12 +597,16 @@
     // Live-Modus: Die Runde beginnt zum gemeinsamen Start, ohne «Starten».
     live: { los: beginRound, stopp: () => finish() },
   });
+  // Fassung t2 seit Dezember 2026: Die Zahl ist der Punktestand mit Abzug,
+  // nicht mehr die Zahl der richtigen Wische. Läufe aus t1 laufen deshalb
+  // nicht mehr als Gegner mit und lassen sich nicht mehr anschauen. Dieselbe
+  // Fassung steht in mini-games.js (ANSEHBAR_ZUEGE).
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "leafFlow", fassung: "t1", zufall, zuege: true, nochmal: zuschauenStarten,
+    host, spiel: "leafFlow", fassung: "t2", zufall, zuege: true, nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "leafFlow", host, art: "tempo" }) || null;
-    aufnahme = window.LernappGeist?.zuege?.({ fassung: "t1", zufall }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "leafFlow", host, art: "tempo", fassung: "t2" }) || null;
+    aufnahme = window.LernappGeist?.zuege?.({ fassung: "t2", zufall }) || null;
   }
 
   showIntro();
@@ -609,10 +650,17 @@
   // --- Tastatur --------------------------------------------------------------
   const TASTEN = { ArrowUp: "hoch", ArrowRight: "rechts", ArrowDown: "runter", ArrowLeft: "links" };
 
+  // Eine gehaltene Taste zählt nur einmal: Die Wiederholung, die das
+  // Betriebssystem schickt (event.repeat, 10- bis 30-mal je Sekunde), wischt
+  // nicht. Wer die nächste Welle will, lässt los und drückt neu – wie der
+  // Finger, der für jeden Wisch neu aufsetzt.
   document.addEventListener("keydown", (event) => {
     if (state.phase === "play") {
       const richtung = TASTEN[event.key];
-      if (richtung) { event.preventDefault(); answer(richtung); }
+      if (richtung) {
+        event.preventDefault();
+        if (!event.repeat) answer(richtung);
+      }
       return;
     }
     if (event.key === " " || event.key === "Enter") {
@@ -628,7 +676,7 @@
 
   // Für die Prüfskripte. zeitUm beendet die Runde, ohne 45 Sekunden zu warten.
   window.LernappBlaetter = {
-    RICHTUNGEN, RICHTUNG, WELLE_MS, ROUND_MS, RUNS_FOR_DONE, state,
+    RICHTUNGEN, RICHTUNG, WELLE_MS, ROUND_MS, RUNS_FOR_DONE, PLUS_RICHTIG, ABZUG_FALSCH, state,
     zeitUm() { shell.stopClock(); finish(); },
   };
 })();

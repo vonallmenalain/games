@@ -3781,9 +3781,10 @@ h2 {
   -webkit-user-select: none;
 }
 
-/* Die Antwort auf einen Wisch: ein grüner Haken oder ein graues Kreuz, das
-   kurz in der Mitte des Wassers aufblitzt, während schon die nächste Welle
-   kommt. Es hält nichts auf – der Ton sagt dasselbe. */
+/* Die Antwort auf einen Wisch: «+1» grün oder «−2» rot, kurz in der Mitte
+   des Wassers, während schon die nächste Welle kommt; ein graues Kreuz für
+   eine Welle, die ungewischt vorbeitrieb. Es hält nichts auf – der Ton sagt
+   dasselbe. */
 .bs-flash {
   position: absolute;
   left: 50%;
@@ -3804,7 +3805,8 @@ h2 {
 }
 
 .bs-flash.is-richtig { background: rgba(63, 191, 116, 0.92); }
-.bs-flash.is-falsch { background: rgba(120, 132, 148, 0.85); }
+.bs-flash.is-falsch { background: rgba(214, 69, 65, 0.92); }
+.bs-flash.is-verpasst { background: rgba(120, 132, 148, 0.85); }
 
 @keyframes bs-flash {
   0% { transform: scale(0.4); opacity: 0; }
@@ -3840,6 +3842,19 @@ h2 {
 }
 
 .bs-demo-blatt svg { width: 100%; height: 100%; display: block; }
+
+/* Die Wertung unter den Beispielen: «richtig +1» grün, «falsch −2» rot. */
+.bs-regel {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4em 1.1em;
+  font-size: clamp(1rem, 2.4vh, 1.2rem);
+  font-weight: 900;
+}
+.bs-regel-plus { color: #8fe3a5; }
+.bs-regel-minus { color: #ff8f86; }
 
 /* Das orange Blatt treibt, das grüne wippt nur: dieselbe Unterscheidung wie im
    Spiel, damit das Startbild nicht etwas anderes zeigt als die Runde danach. */

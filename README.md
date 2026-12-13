@@ -6047,6 +6047,45 @@ der Leine, die Pfeiltasten, solange gedrückt; die Tafel zeigt Meter, Grund
 und Sekunden; ein eigener Lauf wird hinterlegt (Fassung s1) und läuft
 angeschaut genau gleich, mit denselben Eiswürfeln und ihrem Klang.
 
+### Blätter im Strom: Raten kostet (Dezember 2026)
+
+**Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026
+nur die richtigen Wische; ein falscher kostete nichts, und die nächste Welle
+kam sofort. Vor dem Wochencup (KW 51) zeigte eine Prüfung, dass sich das
+ausnutzen liess: Jede Richtung ist in einem Viertel der Wellen die richtige,
+also traf blindes Wischen in eine Richtung jede vierte Welle. Gemessen im
+Spiel: blind 5-mal je Sekunde gewischt 53 Punkte, 8-mal 83, eine gedrückt
+gehaltene Pfeiltaste (die Tastenwiederholung des Betriebssystems, 11- bis
+30-mal je Sekunde) 127 bis 322 – ohne hinzuschauen. Der beste ehrliche Lauf
+in der Hall of Fame stand bei 56.
+
+Seitdem:
+
+    richtiger Wisch      +1
+    falscher Wisch       −2, nie unter null (auch nicht während der Runde)
+    verpasste Welle      kein Abzug – sie hat schon 3,8 s gekostet
+    gehaltene Taste      zählt einmal (event.repeat wischt nicht)
+
+Mit −2 bringt blindes Raten im Schnitt −1,25 je Wisch; wer blind spammt,
+bleibt bei null. Auch halbes Raten lohnt sich nicht mehr: Wer bei Grün die
+Spitze liest und bei Orange unter den drei übrigen Richtungen rät, verliert
+bei jedem orangen Wisch im Schnitt einen Punkt. Raten lohnt sich erst ab
+zwei Dritteln Trefferchance. Eine Sperre nach einem Fehler gibt es
+bewusst nicht – nach jedem Wisch kommt weiterhin sofort die nächste Welle.
+
+Im Spiel blitzt «+1» grün oder «−2» rot auf, ein graues Kreuz bei einer
+verpassten Welle; das Startbild nennt die Wertung («richtig +1 · falsch
+−2»), die Tafel die Punkte und darunter «N richtig · N falsch», dazu
+«N verpasst», falls es welche gab. Die Einheit in den Ranglisten heisst
+«Punkte» statt «Blätter».
+
+Die Aufzeichnung hat seitdem die Fassung `t2` (`ANSEHBAR_ZUEGE`): `p` ist
+der Punktestand mit Abzug, nicht mehr die Zahl der richtigen Wische. Läufe
+aus `t1` laufen nicht mehr als Gegner mit und lassen sich nicht mehr
+anschauen; ihre Punkte bleiben in der Hall of Fame stehen. Prüfung: der
+Block «Blätter im Strom» in `scripts/check-spiele.mjs` (Wertung Wisch für
+Wisch, gehaltene Taste, Tafel, Anschauen mit denselben Punkten).
+
 ### Die Klänge
 
 Bis Oktober 2026 klangen die Spiele wie die Kinder-App (`kids.js`,
