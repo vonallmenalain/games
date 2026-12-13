@@ -223,6 +223,21 @@ const adminJs = lies("admin.js");
 pruefe("admin.js baut nur auf der Adminseite", adminJs.includes('dataset?.page !== "admin"'));
 pruefe("admin.js legt keinen zweiten Firebase-Client an", !adminJs.includes("initializeApp"));
 pruefe("styles.css kennt den Adminbereich", /\.adm-seite(?![\w-])/.test(css));
+// Einen Spieler löschen (loeschWahl): Hall of Fame UND Turniere, abgehakt nur
+// ein Teil. Bis Dezember 2026 löschte der Knopf nur die Hall of Fame, und ein
+// gelöschter Bot stand danach noch im Wochencup.
+{
+  const wahl = adminJs.match(/function loeschWahl\([\s\S]*?\n  \}\n/)?.[0] || "";
+  pruefe("admin.js: «Löschen…» in der Auswertung öffnet die Auswahl (loeschWahl)", /knopf\("Löschen…", "adm-knopf-weg"[\s\S]{0,240}?loeschWahl\(wegWahl/.test(adminJs));
+  pruefe("admin.js: Die Auswahl löscht die Hall of Fame (loesche) und die Turniere (entferneAusTurnier)",
+    /await loesche\(hofEintraege\)/.test(wahl) && /stand\.entferneAusTurnier/.test(wahl) && /alleTurnierStaende/.test(wahl));
+  pruefe("admin.js: Die Auswahl fragt vor dem Löschen nach", /window\.confirm\(`\$\{alles \? "Alles" : "Das"\} von «\$\{name\}» löschen\?/.test(wahl));
+  pruefe("admin.js: Gelöscht wird erst, wenn die Turniere gelesen sind", /loeschKnopf\.disabled = loescht \|\| !gewaehlt\.length \|\| !turniereDa/.test(wahl));
+  pruefe("admin.js: Der Bereich «Turniere» entfernt für die Auswertung (entferneAusTurnier, mit ohneEintraege)",
+    /stand\.entferneAusTurnier = async \(t, ids\) => \{\s*await cloud\(\)\.loescheTurnierEintraege\(t\.id, ids\);\s*ohneEintraege\(t, ids\);/.test(adminJs));
+  pruefe("admin.js: Kein Knopf mehr, der nur die Hall of Fame löscht («Alle … Einträge löschen»)", !/`Alle \$\{wieViele\} löschen`/.test(adminJs));
+  pruefe("styles.css: Die Auswahl zum Löschen hat ihre Regeln", ["adm-weg-wahl", "adm-weg-gruppe", "adm-weg-detail", "adm-weg-fuss"].every((k) => new RegExp(`\\.${k}\\b`).test(css)));
+}
 
 // --- 11. Die Regeln und das Projekt -----------------------------------------
 // Vier Stellen nennen dasselbe Firebase-Projekt. Laufen sie auseinander,
