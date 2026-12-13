@@ -15397,3 +15397,37 @@ body[data-page="garten"] { overscroll-behavior: none; }
 }
 .ar-seite .wc-unten .tn-hinweis-text span { display: none; }
 .ar-auswahl.ist-voll .ar-kachel-titel { left: 5px; right: 4px; bottom: 4px; font-size: clamp(0.6rem, 0.5rem + 0.5vw, 0.9rem); }
+
+/* --- Neue Version geladen (pwa.js) ---------------------------------------
+   Nach dem Neuladen auf eine neue Fassung: ein Wort, warum der Bildschirm
+   eben neu kam. Unten, über allem, ohne Tipp zu verschlucken; nach gut zwei
+   Sekunden wieder weg. */
+.pwa-neu {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + var(--safe-bottom));
+  z-index: 2147483000;
+  padding: 9px 16px;
+  border: 1px solid var(--ar-linie);
+  border-radius: 999px;
+  background: var(--ar-flaeche-hoch);
+  color: var(--ar-text);
+  font-size: 0.9rem;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: pwa-neu 2.6s ease-out both;
+}
+@keyframes pwa-neu {
+  0% { opacity: 0; transform: translate(-50%, 8px); }
+  10%, 80% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, 0); }
+}
+@keyframes pwa-neu-ruhig {
+  0%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pwa-neu { animation: pwa-neu-ruhig 2.6s linear both; }
+}
