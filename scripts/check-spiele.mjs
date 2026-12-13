@@ -3202,8 +3202,12 @@ try {
       gelesen: window.__miniRekordeGelesen || 0,
       ueber: (() => { const r = document.querySelector("dialog.ist-gesamt .ar-fenster-inhalt"); return r ? r.scrollWidth - r.clientWidth : -1; })(),
     }));
+    // Grosis Rekord ist von JETZT − 5 Min. – und JETZT ist der Start der
+    // ganzen Prüfung, die bis hierher eine Weile läuft.
+    const vorMin = Number(/^Turmbau · vor\s(\d+)\sMin\.$/.exec(rekorde.wann)?.[1]);
+    const seitStart = Math.ceil((Date.now() - JETZT) / MINUTE);
     pruefe(JSON.stringify(rekorde.zeilen) === JSON.stringify(["Grosi Turmbau 30 krone", "Leo Fischteich 12 krone", "Leo Turmbau 25 überboten"])
-      && /^Turmbau · vor\s5\sMin\.$/.test(rekorde.wann) && rekorde.reiterGanz && rekorde.ueber <= 0,
+      && vorMin >= 5 && vorMin <= 5 + seitStart && rekorde.reiterGanz && rekorde.ueber <= 0,
       `${lage}: Unter «Rekorde» stehen nicht die letzten Rekorde, der neuste zuerst: ${JSON.stringify(rekorde)}`);
     pruefe(rekordeVorher === 0 && rekorde.gelesen === 1, `${lage}: Die Rekorde werden nicht erst beim Öffnen und dann einmal gelesen: vorher ${rekordeVorher}, danach ${rekorde.gelesen}`);
     const rekordeOhneRegel = await klassenOhneRegel(seite);
