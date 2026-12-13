@@ -303,6 +303,15 @@ const ATTRAPPE = `
       window.__miniAntiCheatGelesen = (window.__miniAntiCheatGelesen || 0) + 1;
       return window.__miniAntiCheat ? JSON.parse(JSON.stringify(window.__miniAntiCheat)) : null;
     },
+    // Das Archiv der Berichte: window.__miniAntiCheatAlte, der neueste zuerst.
+    antiCheatBerichte: async ({ vorMs = 0, anzahl = 20 } = {}) => {
+      window.__miniAntiCheatArchivGelesen = (window.__miniAntiCheatArchivGelesen || 0) + 1;
+      return (window.__miniAntiCheatAlte || [])
+        .filter((b) => !vorMs || b.zeitMs < vorMs)
+        .sort((x, y) => y.zeitMs - x.zeitMs)
+        .slice(0, anzahl)
+        .map((b) => JSON.parse(JSON.stringify(b)));
+    },
     merkeGeloescht: async ({ bisMs, anzahl }) => {
       const b = window.__miniAntiCheat || (window.__miniAntiCheat = {});
       b.geloescht = [{ zeitMs: Date.now(), bisMs, anzahl }, ...(b.geloescht || [])].slice(0, 10);
@@ -21568,10 +21577,20 @@ try {
       quellen: ["miniLaeufe", "Hall of Fame"],
     };
     const lauf = (nr, zeitMs) => ({ game: "towerStack", spieler: "mini_laufprobelauf", name: "Probe", nr, punkte: 5, ms: 1000, zeitMs, level: "t1", bahn: "AAAA", zeichen: 4 });
-    await seite.addInitScript(({ b, l }) => {
+    // Das Archiv: der neueste Bericht und zwei frühere.
+    const frueher = {
+      v: 1, zeitMs: analyseMs - 7 * TAG, vonMs: analyseMs - 14 * TAG, bisMs: analyseMs - 7 * TAG - MINUTE,
+      laeufe: { anzahl: 600, zeichen: 1024 * 1024, geprueft: 600, spieler: 30 },
+      zusammenfassung: "Nichts gefunden, Robo Zwei nachgeprüft.",
+      befunde: [{ stufe: "geprueft", name: "Robo Zwei", spiele: ["numberLine"], titel: "Auf Nachfrage geprüft: sauber", text: "Menschlich.", belege: [] }],
+      unauffaellig: "Alle.", grenzen: "", quellen: [], geschriebenMs: analyseMs - 7 * TAG,
+    };
+    const ganzFrueh = { ...frueher, zeitMs: analyseMs - 14 * TAG, zusammenfassung: "Ein Verdacht.", befunde: [{ stufe: "verdacht", name: "Robo Drei", spiele: [], titel: "Zu genau", text: "", belege: [] }] };
+    await seite.addInitScript(({ b, l, alte }) => {
       window.__miniAntiCheatAnfang = b;
       window.__miniLaeufeAnfang = l;
-    }, { b: bericht, l: [lauf(1, bisMs - TAG), lauf(2, bisMs), lauf(3, JETZT - MINUTE)] });
+      window.__miniAntiCheatAlte = alte;
+    }, { b: bericht, l: [lauf(1, bisMs - TAG), lauf(2, bisMs), lauf(3, JETZT - MINUTE)], alte: [ganzFrueh, { ...bericht, geschriebenMs: analyseMs }, frueher] });
     await seite.route("**/cloud.js*", (route) => route.fulfill({ contentType: "text/javascript; charset=utf-8", body: ATTRAPPE }));
     await seite.route("**/api/nutzung", (route) => route.fulfill({
       contentType: "application/json",
@@ -21623,6 +21642,38 @@ try {
     pruefe(/1’234 Läufe\s*Aufzeichnungen\s*3\.5 MB/.test(offen.laeufe) && /etwa 180 am Tag/.test(offen.laeufe) && /160 MB/.test(offen.laeufe) && /16 %/.test(offen.laeufe) && /\+10 MB/.test(offen.laeufe) && /ohne Lesevorgang/.test(offen.laeufe),
       `Anti-Cheat: Das Controlling der Läufe stimmt nicht: ${offen.laeufe.replace(/\n/g, " | ")}`);
     pruefe(offen.gelesen === 1, `Anti-Cheat: Der Bericht wurde ${offen.gelesen}-mal gelesen statt einmal.`);
+
+    // Frühere Berichte: erst auf Wunsch gelesen, einmal. Einer davon steht
+    // dann links, der Kopf bleibt beim neuesten, «Zum neuesten» holt ihn zurück.
+    const archiv = () => seite.evaluate(() => ({
+      gelesen: window.__miniAntiCheatArchivGelesen || 0,
+      ueber: document.querySelector(".adm-anti-analyse .adm-aktiv-ueber")?.textContent || "",
+      fazit: document.querySelector(".adm-anti-analyse .adm-anti-fazit")?.textContent || "",
+      leiste: document.querySelector(".adm-anti-zurueck")?.textContent || "",
+      befunde: [...document.querySelectorAll(".adm-anti-analyse .adm-anti-befund")].map((b) => `${b.className.replace("adm-anti-befund ", "")}|${b.querySelector(".adm-anti-stufe")?.textContent}|${b.querySelector(".adm-anti-name")?.textContent}`),
+      liste: [...document.querySelectorAll(".adm-anti-eintrag")].map((z) => `${z.getAttribute("aria-pressed")}|${z.textContent}`),
+      kopf: document.querySelector("#adm-antiCheat .adm-block-zahl")?.textContent || "",
+      knopf: document.querySelector(".adm-anti-alte")?.textContent || "",
+    }));
+    const vorher = await archiv();
+    pruefe(vorher.gelesen === 0 && vorher.knopf === "Frühere Berichte zeigen" && !vorher.liste.length,
+      `Anti-Cheat: Die früheren Berichte werden gelesen, bevor jemand fragt: ${JSON.stringify(vorher)}`);
+    await seite.locator(".adm-anti-alte").click();
+    await seite.waitForSelector(".adm-anti-eintrag", { timeout: 6000 }).catch(() => {});
+    const liste = await archiv();
+    pruefe(liste.gelesen === 1 && liste.liste.length === 3 && /^true\|.*neuester.*1 Bot · 1 Hinweis$/.test(liste.liste[0])
+      && /^false\|.*nichts gefunden$/.test(liste.liste[1]) && /^false\|.*1 Verdacht$/.test(liste.liste[2]),
+      `Anti-Cheat: Die Liste aller Berichte stimmt nicht (der neueste zuerst, einmal, ohne Doppel): ${JSON.stringify(liste)}`);
+    await seite.locator(".adm-anti-eintrag").nth(1).click();
+    const alt = await archiv();
+    pruefe(alt.ueber === "Früherer Bericht" && /nicht der neueste/.test(alt.leiste) && alt.fazit === frueher.zusammenfassung
+      && JSON.stringify(alt.befunde) === JSON.stringify(["ist-geprueft|Nachgeprüft|Robo Zwei"])
+      && /^true\|/.test(alt.liste[1]) && /^false\|/.test(alt.liste[0]) && alt.kopf === offen.kopf && alt.gelesen === 1,
+      `Anti-Cheat: Ein früherer Bericht steht nicht links (mit Leiste, nachgeprüft grün, Kopf beim neuesten): ${JSON.stringify(alt)}`);
+    await seite.locator(".adm-anti-neuester").click();
+    const zurueck = await archiv();
+    pruefe(zurueck.ueber === "Letzte Analyse" && !zurueck.leiste && zurueck.fazit === bericht.zusammenfassung && /^true\|/.test(zurueck.liste[0]) && zurueck.gelesen === 1,
+      `Anti-Cheat: «Zum neuesten» holt den neuesten Bericht nicht zurück: ${JSON.stringify(zurueck)}`);
 
     // Löschen bis zur Analyse: zwei Läufe gehen, der neuere bleibt.
     pruefe(await seite.locator(".adm-anti-wahl").inputValue() === "analyse", "Anti-Cheat: Zum Löschen ist nicht «bis zur letzten Analyse» gewählt.");

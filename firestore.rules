@@ -517,6 +517,14 @@ service cloud.firestore {
       allow read, write: if istAdmin();
     }
 
+    // Alle Berichte, je einer (antiCheatBerichte/<zeitMs>): das Archiv, das
+    // scripts/anti-cheat-schreiben.mjs mit jedem neuen Bericht füllt – an
+    // diesen Regeln vorbei. Der Admin liest es, wenn er «Frühere Berichte»
+    // aufmacht. Auch diese Berichte nennen Namen: nur er, und nur lesen.
+    match /antiCheatBerichte/{berichtId} {
+      allow read: if istAdmin();
+    }
+
     // --- Turniere ------------------------------------------------------------
     // Ein Turnier ist eine eigene, kleine Bestenliste mit Regeln: wann es
     // läuft, welche Spiele dazugehören, wie viele Versuche jeder hat. Anlegen,

@@ -4915,14 +4915,27 @@
    * Gelöscht wird von Hand, hier: alle Läufe bis zu einer Zeit. Jeder kostet
    * einen Lese- und einen Löschvorgang (cloud.js, loescheLaeufe). Eine Frist,
    * nach der sie von selbst gehen, gibt es nicht.
+   *
+   * Frühere Berichte bleiben im Archiv (antiCheatBerichte). Gelesen werden
+   * sie erst, wenn der Admin «Frühere Berichte» aufmacht – je Bericht ein
+   * Lesevorgang. Einer davon steht dann links an Stelle des neuesten, bis
+   * «Zum neuesten» ihn zurückholt.
    */
-  const ANTI_STUFEN = [["bot", "Bot", "Bots"], ["verdacht", "Verdacht", "Verdachtsfälle"], ["hinweis", "Hinweis", "Hinweise"]];
+  // Nachgeprüft: von Hand nachgesehen, nichts gefunden – zählt im Kopf nicht.
+  const ANTI_STUFEN = [["bot", "Bot", "Bots"], ["verdacht", "Verdacht", "Verdachtsfälle"], ["hinweis", "Hinweis", "Hinweise"], ["geprueft", "Nachgeprüft", "Nachgeprüft"]];
   const ANTI_ALTER = [7, 14, 21];
+  const ANTI_STUECK = 20;
   // { zeitMs, bericht } oder { zeitMs, fehler } – über «Neu laden» hinweg,
   // bis ganz neu gelesen wird. antiWahl: was zum Löschen gewählt wurde.
   let antiStand = null;
   let antiUnterwegs = null;
   let antiWahl = "";
+  // Das Archiv: { liste, mehr } oder { liste, fehler } – erst auf Wunsch.
+  // antiGezeigt: die zeitMs des früheren Berichts, der links steht (0: der
+  // neueste).
+  let antiAlte = null;
+  let antiAlteUnterwegs = null;
+  let antiGezeigt = 0;
 
   function antiLaden({ ganz = false } = {}) {
     if (antiUnterwegs) return antiUnterwegs;
@@ -4934,6 +4947,23 @@
       .then((neu) => { antiStand = neu; return neu; })
       .finally(() => { antiUnterwegs = null; });
     return antiUnterwegs;
+  }
+
+  // Die nächsten ANTI_STUECK Berichte aus dem Archiv, an die schon gelesenen
+  // angehängt (mehr) – oder von vorn.
+  function antiAlteLaden({ mehr = false } = {}) {
+    if (antiAlteUnterwegs) return antiAlteUnterwegs;
+    const bisher = mehr ? antiListe(antiAlte?.liste) : [];
+    const vorMs = bisher.length ? antiZahl(bisher[bisher.length - 1].zeitMs) : 0;
+    antiAlteUnterwegs = Promise.resolve()
+      .then(() => cloud().antiCheatBerichte({ vorMs, anzahl: ANTI_STUECK }))
+      .then((liste) => {
+        const neu = antiListe(liste).filter((b) => b && typeof b === "object" && antiZahl(b.zeitMs) > 0);
+        return { liste: [...bisher, ...neu], mehr: neu.length >= ANTI_STUECK };
+      }, (fehler) => ({ liste: bisher, fehler: fehlerText(fehler) }))
+      .then((neu) => { antiAlte = neu; return neu; })
+      .finally(() => { antiAlteUnterwegs = null; });
+    return antiAlteUnterwegs;
   }
 
   // 820 KB, 9.4 MB, 152 MB, 1.21 GB, 1 GB – wie die Firebase-Konsole in
@@ -4954,18 +4984,24 @@
   const antiText = (wert) => (typeof wert === "string" ? wert : "");
   const antiZahl = (wert) => (Number.isFinite(Number(wert)) ? Number(wert) : 0);
 
+  // Was ein Bericht fand, in einer Zeile: «1 Bot · 2 Hinweise». Was nur
+  // nachgeprüft wurde, zählt nicht.
+  function antiFund(b) {
+    const befunde = antiListe(b?.befunde);
+    const teile = ANTI_STUFEN.filter(([stufe]) => stufe !== "geprueft").map(([stufe, eins, viele]) => {
+      const n = befunde.filter((f) => f?.stufe === stufe).length;
+      return n ? `${n} ${n === 1 ? eins : viele}` : "";
+    }).filter(Boolean);
+    return teile.length ? teile.join(" · ") : "nichts gefunden";
+  }
+
   // Im Kopf, auch zugeklappt: wann, und was gefunden wurde.
   function antiKopf(s) {
     if (!s) return "";
     if (s.fehler) return "nicht zu haben";
     const b = s.bericht;
     if (!(antiZahl(b?.zeitMs) > 0)) return "noch keine Analyse";
-    const befunde = antiListe(b.befunde);
-    const teile = ANTI_STUFEN.map(([stufe, eins, viele]) => {
-      const n = befunde.filter((f) => f?.stufe === stufe).length;
-      return n ? `${n} ${n === 1 ? eins : viele}` : "";
-    }).filter(Boolean);
-    return `${antiTag(b.zeitMs)} · ${teile.length ? teile.join(" · ") : "nichts gefunden"}`;
+    return `${antiTag(b.zeitMs)} · ${antiFund(b)}`;
   }
 
   function baueAntiCheat(stand, neuLaden, { nutzer = null, ganz = false } = {}) {
@@ -4981,23 +5017,8 @@
       return k;
     };
 
-    // Die letzte Analyse: wann, über welche Läufe, was sie fand.
-    function analyseTeil() {
-      const k = kasten("adm-anti-analyse", "Letzte Analyse");
-      const s = antiStand;
-      const b = s?.bericht;
-      if (!s) {
-        k.append(el("p", "adm-hinweis", "Der Bericht wird geladen..."));
-        return k;
-      }
-      if (s.fehler) {
-        k.append(el("p", "adm-hinweis ist-fehler", `Der Bericht ist gerade nicht zu haben: ${s.fehler}`));
-        return k;
-      }
-      if (!(antiZahl(b?.zeitMs) > 0)) {
-        k.append(el("p", "adm-hinweis", "Noch keine Analyse. Sie läuft in Claude Code (scripts/anti-cheat.mjs) und kommt über GitHub hierher."));
-        return k;
-      }
+    // Ein Bericht: wann, über welche Läufe, was er fand.
+    function berichtZeigen(k, b) {
       const laeufe = b.laeufe && typeof b.laeufe === "object" ? b.laeufe : {};
       const ueber = [`${datumText(b.zeitMs)}, ${uhrText(b.zeitMs)}`];
       if (antiZahl(b.vonMs) > 0 && antiZahl(b.bisMs) > 0) ueber.push(`Läufe vom ${antiTag(b.vonMs)} bis ${antiTag(b.bisMs)}`);
@@ -5011,9 +5032,11 @@
       if (!befunde.length) k.append(el("p", "adm-hinweis", "Keine Befunde."));
       else {
         const liste = el("ul", "adm-anti-befunde");
-        const rang = (f) => Math.max(0, ANTI_STUFEN.findIndex(([stufe]) => stufe === f.stufe));
+        const hinweis = ANTI_STUFEN.find(([st]) => st === "hinweis");
+        const stufeVon = (f) => ANTI_STUFEN.find(([st]) => st === f.stufe) || hinweis;
+        const rang = (f) => ANTI_STUFEN.indexOf(stufeVon(f));
         befunde.sort((x, y) => rang(x) - rang(y)).forEach((f) => {
-          const stufe = ANTI_STUFEN.find(([st]) => st === f.stufe) || ANTI_STUFEN[2];
+          const stufe = stufeVon(f);
           const li = el("li", `adm-anti-befund ist-${stufe[0]}`);
           const kopf = el("div", "adm-anti-befund-kopf");
           kopf.append(el("span", "adm-anti-stufe", stufe[1]), el("strong", "adm-anti-name", antiText(f.name) || "unbekannt"));
@@ -5039,6 +5062,105 @@
       if (antiListe(b.quellen).length) klein.push(`Geprüft: ${antiListe(b.quellen).filter((x) => typeof x === "string").join(", ")}.`);
       if (antiText(b.grenzen)) klein.push(`Grenzen: ${antiText(b.grenzen)}`);
       if (klein.length) k.append(el("p", "adm-db-klein", klein.join(" ")));
+    }
+
+    // Der frühere Bericht, der gerade links steht – oder null.
+    const gezeigterAlter = () => (antiGezeigt
+      ? antiListe(antiAlte?.liste).find((x) => antiZahl(x.zeitMs) === antiGezeigt) || null
+      : null);
+
+    // Links: die letzte Analyse – oder ein früherer Bericht, mit dem Weg
+    // zurück zum neuesten.
+    function analyseTeil() {
+      const frueher = gezeigterAlter();
+      if (frueher) {
+        const k = kasten("adm-anti-analyse ist-frueher", "Früherer Bericht");
+        const leiste = el("div", "adm-anti-zurueck");
+        leiste.append(
+          el("span", "adm-anti-zurueck-text", `Vom ${datumText(frueher.zeitMs)}, ${uhrText(frueher.zeitMs)} – nicht der neueste.`),
+          knopf("Zum neuesten", "adm-knopf-klein adm-anti-neuester", () => zeigeBericht(0)),
+        );
+        k.append(leiste);
+        berichtZeigen(k, frueher);
+        return k;
+      }
+      const k = kasten("adm-anti-analyse", "Letzte Analyse");
+      const s = antiStand;
+      const b = s?.bericht;
+      if (!s) {
+        k.append(el("p", "adm-hinweis", "Der Bericht wird geladen..."));
+        return k;
+      }
+      if (s.fehler) {
+        k.append(el("p", "adm-hinweis ist-fehler", `Der Bericht ist gerade nicht zu haben: ${s.fehler}`));
+        return k;
+      }
+      if (!(antiZahl(b?.zeitMs) > 0)) {
+        k.append(el("p", "adm-hinweis", "Noch keine Analyse. Sie läuft in Claude Code (scripts/anti-cheat.mjs) und kommt über GitHub hierher."));
+        return k;
+      }
+      berichtZeigen(k, b);
+      return k;
+    }
+
+    // Einen Bericht links zeigen (0: den neuesten) – und dorthin blättern,
+    // wenn er oben aus dem Blick ist (schmal steht die Liste darunter).
+    function zeigeBericht(zeitMs) {
+      antiGezeigt = zeitMs;
+      zeichne();
+      const links = inhalt.querySelector(".adm-anti-analyse");
+      if (links && links.getBoundingClientRect().top < 0) links.scrollIntoView({ block: "start" });
+    }
+
+    // Alle Berichte: der neueste und die aus dem Archiv – erst auf Wunsch.
+    function verlaufTeil() {
+      const k = kasten("adm-anti-verlauf", "Alle Berichte");
+      const neuester = antiZahl(antiStand?.bericht?.zeitMs) > 0 ? antiStand.bericht : null;
+      if (!antiAlte && !antiAlteUnterwegs) {
+        k.append(el("p", "adm-db-klein", "Jeder Bericht bleibt gespeichert. Die früheren werden erst geladen, wenn du sie ansehen willst – je Bericht ein Lesevorgang."));
+        k.append(knopf("Frühere Berichte zeigen", "adm-knopf-klein adm-anti-alte", () => {
+          antiAlteLaden().then(zeichne);
+          zeichne();
+        }));
+        return k;
+      }
+      if (!antiAlte) {
+        k.append(el("p", "adm-hinweis", "Die Berichte werden geladen..."));
+        return k;
+      }
+      const eintraege = [];
+      if (neuester) eintraege.push({ b: neuester, zeitMs: antiZahl(neuester.zeitMs), neu: true });
+      antiListe(antiAlte.liste)
+        .filter((b) => antiZahl(b.zeitMs) !== antiZahl(neuester?.zeitMs))
+        .forEach((b) => eintraege.push({ b, zeitMs: antiZahl(b.zeitMs), neu: false }));
+      if (eintraege.length) {
+        const liste = el("ul", "adm-anti-liste");
+        eintraege.forEach(({ b, zeitMs, neu }) => {
+          const gezeigt = neu ? !gezeigterAlter() : antiGezeigt === zeitMs;
+          const zeile = knopf("", `adm-anti-eintrag${gezeigt ? " ist-gezeigt" : ""}`, () => zeigeBericht(neu ? 0 : zeitMs));
+          zeile.setAttribute("aria-pressed", gezeigt ? "true" : "false");
+          const wann = el("span", "adm-anti-eintrag-wann", `${datumText(zeitMs)}, ${uhrText(zeitMs)}`);
+          if (neu) wann.append(el("span", "adm-anti-marke", "neuester"));
+          zeile.append(wann, el("span", "adm-anti-eintrag-fund", antiFund(b)));
+          const li = el("li", "");
+          li.append(zeile);
+          liste.append(li);
+        });
+        k.append(liste);
+      }
+      if (!antiListe(antiAlte.liste).some((b) => antiZahl(b.zeitMs) !== antiZahl(neuester?.zeitMs)) && !antiAlte.fehler) {
+        k.append(el("p", "adm-db-klein", "Noch keine früheren Berichte – das Archiv füllt sich mit jedem neuen."));
+      }
+      if (antiAlte.fehler) k.append(el("p", "adm-hinweis ist-fehler", `Die früheren Berichte sind gerade nicht zu haben: ${antiAlte.fehler}`));
+      if (antiAlte.mehr || antiAlte.fehler) {
+        const wort = antiAlteUnterwegs ? "Wird geladen..." : antiAlte.fehler ? "Noch einmal versuchen" : "Noch ältere";
+        const mehr = knopf(wort, "adm-knopf-klein adm-anti-mehr", () => {
+          antiAlteLaden({ mehr: !antiAlte?.fehler }).then(zeichne);
+          zeichne();
+        });
+        mehr.disabled = Boolean(antiAlteUnterwegs);
+        k.append(mehr);
+      }
       return k;
     }
 
@@ -5171,7 +5293,7 @@
       const jetzt = Date.now();
       const raster = el("div", "adm-anti-raster");
       const seite = el("div", "adm-anti-seite");
-      seite.append(laeufeTeil(jetzt), loeschenTeil());
+      seite.append(verlaufTeil(), laeufeTeil(jetzt), loeschenTeil());
       raster.append(analyseTeil(), seite);
       inhalt.replaceChildren(raster);
     }
@@ -5179,6 +5301,10 @@
     function oeffnen() {
       if (geoeffnet) return;
       geoeffnet = true;
+      if (ganz) {
+        antiAlte = null;
+        antiGezeigt = 0;
+      }
       zeichne();
       antiLaden({ ganz }).then(zeichne);
       if (nutzer) nutzungLaden(nutzer).then(zeichne, zeichne);

@@ -8475,8 +8475,9 @@ veröffentlicht die Regeln. In der Console wird nichts von Hand geändert.
 Was in der Datenbank steht, beschreibt der Kopf von `cloud.js`: `miniScores`
 (je Spiel und Spieler die Summen), `miniRunden` (jede Runde einzeln, siehe
 unten beim Adminbereich), `miniGeister`, `miniLaeufe` (jede Runde mit
-Aufzeichnung, siehe **Anti-Cheat**), `config/miniGames`, `miniTurniere` und
-`antiCheat/bericht`. Abgefragt wird immer nur über ein einziges Feld – es braucht
+Aufzeichnung, siehe **Anti-Cheat**), `config/miniGames`, `miniTurniere`,
+`antiCheat/bericht` und `antiCheatBerichte` (das Archiv aller Berichte).
+Abgefragt wird immer nur über ein einziges Feld – es braucht
 keinen zusammengesetzten Index und damit keine Datei, die jemand von Hand
 nach Firebase bringen muss.
 
@@ -9052,7 +9053,8 @@ Finger, der schneller drückt, als ein Bild dauert), Züge in unter 35 ms,
 Abstände, die sich auffällig wiederholen, im Zahlengleis Zahlen, die auf den
 Millionstel genau getroffen sind (aus der Saat nachgerechnet wie
 `zufall.js`), Sprünge weit über die eigenen übrigen Läufe. Den Entwurf liest
-Claude, prüft nach, stuft ein (Bot, Verdacht, Hinweis) und schickt ihn ab:
+Claude, prüft nach, stuft ein (Bot, Verdacht, Hinweis – oder Nachgeprüft,
+wenn jemand auf Nachfrage angesehen wurde und sauber ist) und schickt ihn ab:
 
 ```
 node scripts/anti-cheat.mjs --cache anti-cheat-daten.json
@@ -9068,6 +9070,12 @@ Die Eingabe liest `scripts/anti-cheat-schreiben.mjs` aus der Datei des
 Ereignisses; ins Protokoll schreibt es nur Zahlen. Lesen und schreiben darf
 den Bericht nur der Admin.
 
+**Jeder Bericht bleibt** im Archiv `antiCheatBerichte/<zeitMs>`: Das Skript
+legt den neuen Bericht im selben Zug dort ab (ohne die Löschungen, die gehören
+zum neuesten), und den bisherigen gleich mit, falls er dort noch fehlt – so
+kamen auch die Berichte von vor dem Archiv hinein. Das Archiv füllt nur das
+Dienstkonto; lesen darf es nur der Admin, ändern und löschen niemand.
+
 **Im Adminbereich** steht er unter «Anti-Cheat» (zugeklappt; gelesen wird er
 erst beim Aufklappen, ein Lesevorgang): wann analysiert wurde, das Fazit, die
 Befunde mit Belegen, was unauffällig war und was die Analyse nicht sehen
@@ -9079,6 +9087,13 @@ Datenbank insgesamt belegt: aus Cloud Monitoring
 (`firestore.googleapis.com/storage/data_and_index_storage_bytes`, über
 `/api/nutzung`, ohne Lesevorgang), gegen das freie GiB. Google misst den
 Speicher nur in Abständen; die Zahl hinkt etwas hinterher.
+
+**Frühere Berichte** stehen rechts unter «Alle Berichte». Gelesen werden sie
+erst mit «Frühere Berichte zeigen» (je Bericht ein Lesevorgang, 20 auf
+einmal, dann «Noch ältere»): je einer eine Zeile mit Datum und Fund, der
+neueste markiert. Ein Klick stellt den gewählten links an die Stelle der
+letzten Analyse, mit einer Leiste «nicht der neueste» und «Zum neuesten».
+Der Kopf, die Zahl der Läufe und das Löschen gehören immer zum neuesten.
 
 **Gelöscht** wird von Hand, nie von selbst: im Adminbereich unter
 «Anti-Cheat» (bis zur Analyse, älter als 7, 14 oder 21 Tage, oder alle) oder

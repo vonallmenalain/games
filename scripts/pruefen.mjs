@@ -17,7 +17,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SPIELE, FASSUNG, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, ZWEI, zweiSkripte } from "./seiten-bauen.mjs";
 import vm from "node:vm";
-import { pruefeBericht, loeschWahl, loeschGrenze, BERICHT_MAX } from "./anti-cheat-schreiben.mjs";
+import { pruefeBericht, loeschWahl, loeschGrenze, BERICHT_MAX, ARCHIV, archivId, archivFassung } from "./anti-cheat-schreiben.mjs";
 import { merkmale, sieben, entwurf, ladeGeist, zahlengleisZahlen } from "./anti-cheat.mjs";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -1212,7 +1212,8 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
   const mit = (aendern) => { const x = gut(); aendern(x); return wirft(() => pruefeBericht(x, { jetzt })); };
   pruefe("Anti-Cheat: Ein unbekanntes Feld wird abgewiesen", /kennt «geheim»/.test(mit((x) => { x.geheim = 1; })));
   pruefe("Anti-Cheat: … auch in einem Befund", /kennt «html»/.test(mit((x) => { x.befunde[0].html = "<b>"; })));
-  pruefe("Anti-Cheat: Nur bot, verdacht und hinweis", /stufe/.test(mit((x) => { x.befunde[0].stufe = "gesperrt"; })));
+  pruefe("Anti-Cheat: Nur bot, verdacht, hinweis und geprueft", /stufe/.test(mit((x) => { x.befunde[0].stufe = "gesperrt"; }))
+    && !mit((x) => { x.befunde[0].stufe = "geprueft"; }));
   pruefe("Anti-Cheat: Eine Spielerkennung beginnt mit mini_", /Kennung/.test(mit((x) => { x.befunde[0].spieler = ["admin@example.com"]; })));
   pruefe("Anti-Cheat: Ein Name ist höchstens 40 Zeichen lang", /40/.test(mit((x) => { x.befunde[0].name = "x".repeat(41); })));
   pruefe("Anti-Cheat: Höchstens 40 Befunde", /40/.test(mit((x) => { x.befunde = Array.from({ length: 41 }, () => gut().befunde[0]); })));
@@ -1312,6 +1313,33 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     lies("scripts/anti-cheat-schreiben.mjs").includes(`export const PROJEKT = "${PROJEKT}";`) && ac.includes(`const PROJEKT = "${PROJEKT}";`));
   const schreiben = lies("scripts/anti-cheat-schreiben.mjs");
   pruefe("Das Schreibskript liest den Bericht aus GITHUB_EVENT_PATH", /GITHUB_EVENT_PATH/.test(schreiben));
+
+  // Das Archiv (antiCheatBerichte): jeder Bericht, ohne die Löschungen, in
+  // einem Zug mit dem neuesten – und der vorige, falls er dort noch fehlt.
+  const imArchiv = archivFassung({ ...gut(), geloescht: [{ zeitMs: 1, bisMs: 1, anzahl: 3 }], geschriebenMs: 77, fremd: "x" }, 5);
+  pruefe("Anti-Cheat: Ins Archiv kommt der Bericht ohne die Löschungen und fremde Felder",
+    ARCHIV === "antiCheatBerichte" && !("geloescht" in imArchiv) && !("fremd" in imArchiv) && imArchiv.geschriebenMs === 77
+    && imArchiv.zusammenfassung === gut().zusammenfassung && imArchiv.befunde.length === 1 && archivFassung(gut(), 5).geschriebenMs === 5);
+  pruefe("Anti-Cheat: Die ID im Archiv ist die Zeit des Berichts", archivId(1797181188842) === "1797181188842" && archivId(12.4) === "12");
+  pruefe("Anti-Cheat: Das Schreibskript legt Bericht und Archiv in einem Zug ab, den vorigen nur, wenn er fehlt",
+    /const stapel = db\.batch\(\);\s*stapel\.set\(doc, \{ \.\.\.neu, geloescht, geschriebenMs: jetzt \}\);\s*stapel\.set\(db\.doc\(`\$\{ARCHIV\}\/\$\{archivId\(neu\.zeitMs\)\}`\), archivFassung\(neu, jetzt\)\);/.test(schreiben)
+    && /if \(!\(await ort\.get\(\)\)\.exists\) \{\s*stapel\.set\(ort, archivFassung\(alt, alt\.zeitMs\)\);/.test(schreiben)
+    && /await stapel\.commit\(\);/.test(schreiben));
+  const regelnAnti = /match \/antiCheatBerichte\/\{berichtId\} \{([^}]*)\}/.exec(lies("firestore.rules"))?.[1] || "";
+  pruefe("firestore.rules: Das Archiv der Berichte liest nur der Admin, schreiben niemand (nur das Dienstkonto)",
+    /^\s*allow read: if istAdmin\(\);\s*$/.test(regelnAnti.replace(/\/\/.*$/gm, "")));
+  const wolke = lies("cloud.js");
+  pruefe("cloud.js: Das Archiv wird gezählt, der neueste zuerst, in Stücken gelesen",
+    /async function antiCheatBerichte\(\{ vorMs = 0, anzahl = ANTI_STUECK \} = \{\}\) \{[\s\S]*?collection\("antiCheatBerichte"\)\.orderBy\("zeitMs", "desc"\)[\s\S]*?zaehleAbfrage\("antiCheatBerichte", await frage\.limit\(n\)\.get\(\)\)/.test(wolke)
+    && /antiCheatBericht, antiCheatBerichte, merkeGeloescht/.test(wolke));
+  const adminAnti = lies("admin.js");
+  const oeffnenAnti = /function baueAntiCheat[\s\S]*?function oeffnen\(\) \{([\s\S]*?)\n    \}/.exec(adminAnti)?.[1] || "";
+  pruefe("admin.js: Frühere Berichte werden erst auf Wunsch gelesen, nicht beim Aufklappen",
+    oeffnenAnti.includes("antiLaden(") && !oeffnenAnti.includes("antiAlteLaden(")
+    && /knopf\("Frühere Berichte zeigen", "adm-knopf-klein adm-anti-alte", \(\) => \{\s*antiAlteLaden\(\)/.test(adminAnti));
+  pruefe("admin.js: Nachgeprüft zählt im Kopf nicht mit",
+    /\["geprueft", "Nachgeprüft", "Nachgeprüft"\]/.test(adminAnti) && /ANTI_STUFEN\.filter\(\(\[stufe\]\) => stufe !== "geprueft"\)/.test(adminAnti)
+    && /\.adm-anti-befund\.ist-geprueft \{/.test(lies("styles.css")));
   pruefe("Das Schreibskript gibt den Bericht nicht aus", !/console\.(log|error|warn)\([^)]*\b(roh|bericht\.zusammenfassung|befunde\[)/.test(schreiben));
 }
 

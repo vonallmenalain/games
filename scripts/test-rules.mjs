@@ -444,9 +444,34 @@ await darf("Admin löscht einen Geist", () => admin().doc(GEIST).delete());
   await darfNicht("Gast schreibt sich in die Löschungen", () => gast().doc(BERICHT).set({ geloescht: [] }, { merge: true }));
   await darf("Admin liest den Anti-Cheat-Bericht", () => admin().doc(BERICHT).get());
   await darf("Admin merkt sich, was er gelöscht hat", () => admin().doc(BERICHT).set({ geloescht: [{ zeitMs: ZEIT, bisMs: ZEIT, anzahl: 2 }] }, { merge: true }));
+
+  // Das Archiv der Berichte: Es füllt nur das Dienstkonto (an den Regeln
+  // vorbei), lesen darf es nur der Admin – auch als Liste, der neueste zuerst.
+  const ALT = (zeitMs) => `antiCheatBerichte/${zeitMs}`;
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    for (const pfad of [RUNDE(1), RUNDE(2), BERICHT]) await db.doc(pfad).delete();
+    await db.doc(ALT(ZEIT - 2000)).set({ zeitMs: ZEIT - 2000, befunde: [{ name: "Jemand", stufe: "bot" }] });
+    await db.doc(ALT(ZEIT - 1000)).set({ zeitMs: ZEIT - 1000, befunde: [] });
+  });
+  await darfNicht("Gast liest einen früheren Anti-Cheat-Bericht", () => gast().doc(ALT(ZEIT - 2000)).get());
+  await darfNicht("Gast listet die früheren Anti-Cheat-Berichte", () => gast().collection("antiCheatBerichte").orderBy("zeitMs", "desc").limit(20).get());
+  await darfNicht("Ein angemeldeter Fremder listet die früheren Anti-Cheat-Berichte", () => fremder().collection("antiCheatBerichte").limit(20).get());
+  await darfNicht("Der Admin mit unbestätigter Adresse liest einen früheren Anti-Cheat-Bericht", () => adminOhneVerifikation().doc(ALT(ZEIT - 2000)).get());
+  await darfNicht("Gast legt einen Bericht ins Archiv", () => gast().doc(ALT(ZEIT)).set({ zeitMs: ZEIT }));
+  await darfNicht("Auch der Admin schreibt nicht ins Archiv", () => admin().doc(ALT(ZEIT)).set({ zeitMs: ZEIT }));
+  await darfNicht("Auch der Admin ändert keinen früheren Bericht", () => admin().doc(ALT(ZEIT - 2000)).set({ befunde: [] }, { merge: true }));
+  await darfNicht("Auch der Admin löscht keinen früheren Bericht", () => admin().doc(ALT(ZEIT - 2000)).delete());
+  await darf("Admin liest die früheren Berichte, der neueste zuerst, wie im Anti-Cheat-Bereich", async () => {
+    const stand = await admin().collection("antiCheatBerichte").orderBy("zeitMs", "desc").limit(20).get();
+    if (stand.size !== 2 || stand.docs[0].data().zeitMs !== ZEIT - 1000) throw new Error(`${stand.size} Berichte, zuerst ${stand.docs[0]?.data().zeitMs}`);
+  });
+  await darf("Admin liest die noch älteren (vor einer Zeit)", async () => {
+    const stand = await admin().collection("antiCheatBerichte").orderBy("zeitMs", "desc").where("zeitMs", "<", ZEIT - 1000).limit(20).get();
+    if (stand.size !== 1) throw new Error(`${stand.size} Berichte statt 1`);
+  });
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    for (const pfad of [RUNDE(1), RUNDE(2), BERICHT, ALT(ZEIT - 2000), ALT(ZEIT - 1000)]) await db.doc(pfad).delete();
   });
 }
 
