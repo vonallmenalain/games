@@ -5258,7 +5258,11 @@ Loslassen hebt die Kreide ab:** Dann entsteht keine
 Linie, und der Schlitten springt über die Lücke. Die Kreide geht nie aus. Am
 Rechner zeigt die Maus die Höhe schon ohne Taste (die Kreide schwebt dort),
 gezeichnet wird mit gedrückter Taste; mit den Tasten zeichnet Leertaste oder
-Enter, und die Pfeile (oder W, S) schieben die Kreide, 7 m je Sekunde. Liegt
+Enter, und die Pfeile (oder W, S) schieben die Kreide, 7 m je Sekunde. Einen
+Kreis «Maus hier» gibt es für Neue am Rechner nicht mehr (seit dem 13.12.2026):
+Die Maus zeichnet, wo auch immer sie steht – den Ablauf sagt der Satz vor dem
+ersten Klick. Mit dem Finger zeigt ein Kreis für die ersten Runden, wo er
+hingehört («Finger hier», hochkant «Daumen hier» in der Leiste). Liegt
 der Finger links der Kreide, führt eine gepunktete Linie auf gleicher Höhe
 von ihm zu ihr. Die Kreide folgt dem
 Finger wie an einer gedämpften Feder (`PEN_W`, 20 rad/s) – gleich nach der

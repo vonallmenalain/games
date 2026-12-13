@@ -1577,6 +1577,16 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     && /\.adm-reihe-hoch:disabled|\.adm-reihe-runter:disabled/.test(css));
 }
 
+// --- 20f. Kreidebahn: kein Kreis «Maus hier» -----------------------------------
+// Die Maus zeichnet, wo auch immer sie steht; ein Kreis an einer Stelle
+// führte Neue in die Irre. Mit dem Finger bleibt er (check-spiele.mjs prüft
+// das Bild).
+{
+  const kreide = lies("kreidebahn.js");
+  pruefe("kreidebahn.js zeichnet den Hinweis für Neue nur bei Berührung, nie «Maus hier»",
+    /function zeichneHilfe\(stiftRel\) \{\s*if \(!state\.beruehrung\) return;/.test(kreide) && !/Maus hier/.test(kreide.replace(/\/\/.*$/gm, "")));
+}
+
 // --- 21. Die Spiele zu zweit (zwei.js) -----------------------------------------
 // Eigene Seiten wie der Multiplayer, keine Spiele der Tabelle: keine
 // Bestenliste, keine Bühne. Alle im selben Rahmen (zwei.js); gegen den
