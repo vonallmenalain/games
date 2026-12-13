@@ -2806,8 +2806,12 @@
   }
 
   // Für Neue: Wo der Finger hingehört, und was Halten und Loslassen heisst.
-  // Hochkant: in der Daumenleiste, auf der Linie der Kreide.
+  // Hochkant: in der Daumenleiste, auf der Linie der Kreide. Mit der Maus
+  // nicht: Sie zeichnet, wo auch immer sie steht – ein Kreis «Maus hier»
+  // an einer Stelle führte nur in die Irre (der Satz vor dem ersten Klick
+  // sagt, was zu tun ist).
   function zeichneHilfe(stiftRel) {
+    if (!state.beruehrung) return;
     const S = state.S;
     const k = state.phase === "bereit" ? 1 : clamp(1 - (S.ms - 4000) / 1500, 0, 1);
     if (!(k > 0) || state.phase === "zuschauen" || state.autopilot) return;
@@ -2844,7 +2848,7 @@
       const unten = y + r + 28 * dpr;
       const platz = d.b * dpr - unten > 2.2 * gr;
       const ty = platz ? unten : y - r - 28 * dpr - 2.3 * gr;
-      g.fillText(state.beruehrung ? "Daumen hier" : "Maus hier", x, ty);
+      g.fillText("Daumen hier", x, ty);
       g.font = `italic 500 ${Math.round(gr * 0.85)}px Georgia, "Times New Roman", serif`;
       g.fillText("halten: zeichnen · loslassen: springen", x, ty + 1.25 * gr);
       g.globalAlpha = 1;
@@ -2858,7 +2862,7 @@
     g.stroke();
     g.setLineDash([]);
     g.font = `italic 600 ${gross}px Georgia, "Times New Roman", serif`;
-    const wort = state.beruehrung ? "Finger hier" : "Maus hier";
+    const wort = "Finger hier";
     g.fillText(wort, Math.max(x + 0.2 * m, g.measureText(wort).width / 2 + 6), y + 0.55 * m);
     g.font = `italic 500 ${Math.round(gross * 0.85)}px Georgia, "Times New Roman", serif`;
     g.fillText("halten: zeichnen · loslassen: springen", Math.max(x + 0.2 * m, Math.min(view.pw / 2, view.pw - 3.4 * m)), Y(Math.min(K.H - 0.6, stiftRel + 2.4)));

@@ -19295,6 +19295,42 @@ try {
     pruefe(taste.phase === "spiel" && taste.d === 1 && pfeil.rel <= taste.rel - 1.2 && pfeil.d === 1 && tasteWeg.d === 0,
       `Kreidebahn: Die Leertaste zeichnet nicht, oder die Pfeile schieben die Kreide nicht: ${JSON.stringify({ taste, pfeil, tasteWeg })}`);
 
+    // Der Hinweis für Neue: Mit der Maus kein Kreis «Maus hier» – sie
+    // zeichnet, wo auch immer sie steht; was zu tun ist, sagt der Satz vor
+    // dem ersten Klick. Mit dem Finger der Kreis, hochkant «Daumen hier» in
+    // der Leiste, quer «Finger hier».
+    const hilfe = async (finger) => {
+      await seite.evaluate(() => { const H = window.LernappKreidebahn; H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+      await seite.waitForFunction(() => window.LernappKreidebahn.view.cssW > 0 && window.LernappKreidebahn.state.phase === "bereit", null, { timeout: 4000 }).catch(() => {});
+      return seite.evaluate((f) => {
+        const H = window.LernappKreidebahn, st = H.state;
+        st.neuling = true;
+        st.beruehrung = f;
+        const texte = [];
+        const echt = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) { texte.push(String(text)); return echt.call(this, text, ...rest); };
+        try { H.zeichnen(); } finally { CanvasRenderingContext2D.prototype.fillText = echt; }
+        return { hoch: Boolean(H.daumenVon(4)), hinweis: texte.filter((t) => /hier$|halten: zeichnen/.test(t)) };
+      }, finger);
+    };
+    const satz = await seite.evaluate(() => document.querySelector(".kb-prompt")?.textContent || "");
+    const mausHoch = await hilfe(false);
+    const fingerHoch = await hilfe(true);
+    await seite.setViewportSize({ width: 1100, height: 700 });
+    await seite.waitForFunction(() => !window.LernappKreidebahn.daumenVon(4), null, { timeout: 4000 }).catch(() => {});
+    const mausQuer = await hilfe(false);
+    const fingerQuer = await hilfe(true);
+    await seite.setViewportSize({ width: 420, height: 760 });
+    await seite.waitForFunction(() => Boolean(window.LernappKreidebahn.daumenVon(4)), null, { timeout: 4000 }).catch(() => {});
+    // Eine frische Runde, die läuft – wie nach den Tasten oben.
+    await hilfe(false);
+    await seite.evaluate(() => window.LernappKreidebahn.losGehts());
+    pruefe(mausHoch.hoch && mausHoch.hinweis.length === 0 && !mausQuer.hoch && mausQuer.hinweis.length === 0 && /^Maustaste halten und bewegen/.test(satz),
+      `Kreidebahn: Am Rechner steht für Neue noch ein Hinweis «Maus hier» auf der Tafel (oder der Satz vor dem ersten Klick fehlt): ${JSON.stringify({ satz, mausHoch, mausQuer })}`);
+    pruefe(fingerHoch.hoch && fingerHoch.hinweis.includes("Daumen hier") && fingerHoch.hinweis.includes("halten: zeichnen · loslassen: springen")
+      && !fingerQuer.hoch && fingerQuer.hinweis.includes("Finger hier") && fingerQuer.hinweis.includes("halten: zeichnen · loslassen: springen"),
+      `Kreidebahn: Mit dem Finger zeigt Neuen kein Kreis, wo er hingehört: ${JSON.stringify({ fingerHoch, fingerQuer })}`);
+
     // Nun tut keiner mehr etwas: Er fällt, und kurz darauf steht die Tafel da.
     await seite.evaluate(() => { const H = window.LernappKreidebahn; for (let n = 0; n < 1e5 && !H.state.endet; n += 1) H.takt(1 / 60); });
     await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
