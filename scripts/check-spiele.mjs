@@ -2170,6 +2170,73 @@ try {
     await seite.setViewportSize({ width: 420, height: 820 });
     await seite.waitForTimeout(300);
 
+    // Die Seite einer Woche davor (über «Deine Turniere», den Adminbereich
+    // oder einen alten Link): Dort ist man nie gefangen. Im Kopf steht an der
+    // Stelle des Siegers der Weg zur laufenden Woche – auch quer auf dem
+    // kleinsten Handy ganz –, und im Fenster steht die laufende vorne in der
+    // Leiste, als Link dorthin.
+    await seite.goto(`${BASIS}/turnier?t=${v.id}`, { waitUntil: "load" });
+    await seite.waitForSelector(".wc-titel", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => document.querySelector(".wc-wertung .tn-wertung"), null, { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(400);
+    const altKopf = () => seite.evaluate(() => {
+      const r = (q) => document.querySelector(q)?.getBoundingClientRect();
+      const a = document.querySelector(".wc-aktuell");
+      const block = r(".wc-block");
+      const knopf = r(".wc-wertung .tn-wertung");
+      const weg = r(".wc-aktuell");
+      return {
+        woche: document.querySelector(".wc-woche")?.textContent || "",
+        da: Boolean(a && !a.hidden && weg.height > 0),
+        href: a?.getAttribute("href") || "",
+        text: a?.querySelector(".wc-aktuell-text")?.textContent || "",
+        sieger: Boolean(document.querySelector(".wc-sieger:not([hidden])")),
+        imBlock: Boolean(weg && block && weg.top >= block.top && weg.bottom <= block.bottom + 1 && weg.right <= block.right + 1),
+        wertungGanz: Boolean(knopf && block && knopf.bottom <= block.bottom + 1),
+        blatt: document.documentElement.scrollHeight,
+      };
+    });
+    const altHoch = await altKopf();
+    pruefe(altHoch.woche.startsWith(`KW ${v.kw} ·`) && altHoch.da && altHoch.href === "/" && altHoch.text === `Zur aktuellen Woche · KW ${w.kw}` && !altHoch.sieger && altHoch.imBlock,
+      `${wo}: Auf der Seite der Vorwoche steht im Kopf kein Weg zur laufenden Woche: ${JSON.stringify(altHoch)}`);
+    await seite.setViewportSize({ width: 740, height: 360 });
+    await seite.waitForTimeout(400);
+    const altQuer = await altKopf();
+    pruefe(altQuer.da && altQuer.imBlock && altQuer.wertungGanz && altQuer.blatt <= 361,
+      `${wo}: Quer (740×360) ist der Weg zur laufenden Woche auf der Seite der Vorwoche nicht ganz da, oder etwas wird abgeschnitten: ${JSON.stringify(altQuer)}`);
+    await seite.setViewportSize({ width: 420, height: 820 });
+    await seite.waitForTimeout(300);
+    await seite.click(".wc-wertung .tn-wertung").catch(() => {});
+    await seite.waitForFunction(() => document.querySelector(".ar-fenster.ist-gesamt .tn-sieger") && document.querySelectorAll(".ar-fenster .tn-woche-knopf").length >= 2, null, { timeout: 6000 }).catch(() => {});
+    const altFenster = await imFenster();
+    const altLink = await seite.evaluate((wid) => {
+      const a = document.querySelector(`.ar-fenster a.tn-woche-knopf.ist-jetzt[data-woche="${wid}"]`);
+      return { href: a?.getAttribute("href") || "", text: a?.textContent || "" };
+    }, w.id);
+    pruefe(altFenster.titel === "Endstand" && altFenster.ueber === `Wochencup KW ${v.kw}` && altFenster.erster === "Leo"
+      && JSON.stringify(altFenster.wochen) === JSON.stringify([w.id, `${v.id}*`]) && altLink.href === "/" && altLink.text === `KW ${w.kw}aktuell →`,
+      `${wo}: Im Endstand der Vorwoche (auf ihrer Seite) steht die laufende Woche nicht vorne in der Leiste, als Link: ${JSON.stringify({ altFenster, altLink })}`);
+    const altOhneRegel = await klassenOhneRegel(seite);
+    pruefe(altOhneRegel.length === 0, `${wo}: Seite der Vorwoche – Klassen ohne Regel: ${altOhneRegel.join(", ")}`);
+    await seite.click(`.ar-fenster a.tn-woche-knopf[data-woche="${w.id}"]`).catch(() => {});
+    await seite.waitForURL(`${BASIS}/`, { timeout: 8000 }).catch(() => {});
+    await seite.waitForSelector(".wc-titel", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(400);
+    const wiederDa = await seite.evaluate(() => ({
+      pfad: location.pathname + location.search,
+      woche: document.querySelector(".wc-woche")?.textContent || "",
+      weg: Boolean(document.querySelector(".wc-aktuell:not([hidden])")),
+      fenster: Boolean(document.querySelector(".ar-fenster[open]")),
+    }));
+    pruefe(wiederDa.pfad === "/" && wiederDa.woche.startsWith(`KW ${w.kw} ·`) && !wiederDa.weg && !wiederDa.fenster,
+      `${wo}: Der Link in der Leiste führt nicht zurück zur laufenden Woche: ${JSON.stringify(wiederDa)}`);
+    // Was folgt, beginnt auf der Startseite – auch wenn der Link fehlte.
+    if (wiederDa.pfad !== "/" || wiederDa.fenster) {
+      await seite.goto(`${BASIS}/`, { waitUntil: "load" });
+      await seite.waitForSelector(".wc-alle", { timeout: 8000 }).catch(() => {});
+      await seite.waitForTimeout(400);
+    }
+
     // «Alle … Spiele»: das Regal gleich über dem Wochencup. Zu – und man ist
     // wieder auf der Startseite, nicht auf /?alle. Ein Spiel der Woche kommt
     // auf die Bühne, jedes andere startet.

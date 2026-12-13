@@ -10223,6 +10223,9 @@ body.ar {
 .tn-woche-knopf:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: -2px; }
 .tn-woche-knopf.ist-an { border-color: var(--ar-gold); background: rgba(255, 212, 94, 0.12); color: var(--ar-gold); }
 .tn-woche-knopf.ist-an strong { color: var(--ar-gold); }
+/* Auf der Seite einer anderen Woche: vorne die laufende – ein Link zu ihr. */
+.tn-woche-knopf.ist-jetzt { border-color: rgba(255, 212, 94, 0.35); text-decoration: none; }
+.tn-woche-knopf.ist-jetzt span { color: var(--ar-gold); }
 /* Der zweite Reiter: die Spiele, je mit ihrer ganzen Rangliste. */
 .tn-spiele { display: flex; flex-direction: column; gap: 12px; }
 .ar-gesamt .tn-spiele + .tn-abende { margin-top: 12px; }
@@ -15205,6 +15208,32 @@ body[data-page="garten"] { overscroll-behavior: none; }
 .wc-sieger:hover { color: #fff; }
 .wc-sieger:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; }
 .wc-sieger[hidden] { display: none; }
+/* In einer anderen als der laufenden Woche, an der Stelle des Siegers: der
+   Weg zur laufenden – nicht zu übersehen. */
+.wc-aktuell {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  margin: -3px 0 -2px;
+  padding: 5px 10px 5px 12px;
+  border: 1px solid rgba(255, 212, 94, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 212, 94, 0.1);
+  color: var(--ar-gold);
+  font-size: 0.8rem;
+  font-weight: 900;
+  text-decoration: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.wc-aktuell-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wc-aktuell-pfeil { flex: 0 0 auto; display: inline-grid; }
+.wc-aktuell-pfeil .gk-icon { width: 15px; height: 15px; transform: rotate(-90deg); }
+.wc-aktuell:hover { border-color: var(--ar-gold); background: rgba(255, 212, 94, 0.18); }
+.wc-aktuell:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; }
+.wc-aktuell[hidden] { display: none; }
 .wc-krone { flex: 0 0 auto; display: inline-grid; width: 16px; height: 16px; color: var(--ar-gold); }
 .wc-krone .gk-icon { width: 100%; height: 100%; }
 .tn-podest .wc-krone { width: 14px; height: 14px; margin-left: -2px; }
@@ -15334,6 +15363,7 @@ body[data-page="garten"] { overscroll-behavior: none; }
   .wc-woche { margin-bottom: 2px; font-size: 0.62rem; }
   .wc-sieger { margin: -4px 0 -3px; font-size: 0.72rem; }
   .wc-sieger .wc-krone { width: 14px; height: 14px; }
+  .wc-aktuell { margin: -3px 0 -2px; padding: 3px 8px 3px 10px; font-size: 0.72rem; }
   .wc-fortschritt { font-size: 0.66rem; }
   .wc-wertung .tn-wertung { height: 42px; }
   .ar-buehne.mit-oberteil { row-gap: 8px; }

@@ -1587,6 +1587,30 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     /function zeichneHilfe\(stiftRel\) \{\s*if \(!state\.beruehrung\) return;/.test(kreide) && !/Maus hier/.test(kreide.replace(/\/\/.*$/gm, "")));
 }
 
+// --- 20g. Wochencup: nie in einer Woche gefangen -------------------------------
+// Auf der Seite einer anderen als der laufenden Woche (eine davor, eine
+// geplante) steht im Kopf der Weg zur laufenden, und im Fenster der Wertung
+// steht sie vorne in der Leiste – samt den Wochen dazwischen. Bis Dezember
+// 2026 zeigte die Leiste nur die Woche der Seite und die davor: In KW 49, der
+// ersten, gab es gar keine, und keinen Weg zurück.
+{
+  const tn = lies("turnier.js");
+  const css = lies("styles.css");
+  const kopf = /function wochenKopf\(woche\) \{([\s\S]*?)\n  \}\n/.exec(tn)?.[1] || "";
+  pruefe("turnier.js: Im Kopf einer anderen Woche steht der Weg zur laufenden",
+    /const aktuell = el\("a", "wc-aktuell"\);\s*aktuell\.hidden = woche\.id === jetzt\.id;/.test(kopf) && /aktuell\.href = heimLink\(jetzt\.id\);/.test(kopf)
+    && /block\.append\(zeile, aktuell, sieger, wertung, liste\);/.test(kopf));
+  pruefe("turnier.js: Dort weicht der Sieger der Woche davor dem Weg zur laufenden",
+    /wc\.sieger\.hidden = !wc\.aktuell\.hidden;/.test(tn));
+  pruefe("turnier.js: Im Fenster steht die laufende Woche immer in der Leiste, mit den Wochen dazwischen",
+    /const fremd = Boolean\(woche && jetztWoche\.id !== woche\.id\);/.test(tn)
+    && /const ids = \[\.\.\.new Set\(\[\.\.\.\(fremd \? \[jetztWoche\.id\] : \[\]\), woche\.id,/.test(tn)
+    && /if \(fremd && wid === jetztWoche\.id\) \{\s*const weg = el\("a", "tn-woche-knopf ist-jetzt"\);\s*weg\.href = heimLink\(wid\);/.test(tn)
+    && /vergangeneWochen\(fremd \? jetztWoche : woche\)/.test(tn));
+  pruefe("styles.css: Der Weg zur laufenden Woche hat seine Regeln (Kopf und Leiste)",
+    /\n\.wc-aktuell \{/.test(css) && /\n\.wc-aktuell\[hidden\] \{ display: none; \}/.test(css) && /\n\.tn-woche-knopf\.ist-jetzt \{[^}]*text-decoration: none;/.test(css));
+}
+
 // --- 21. Die Spiele zu zweit (zwei.js) -----------------------------------------
 // Eigene Seiten wie der Multiplayer, keine Spiele der Tabelle: keine
 // Bestenliste, keine Bühne. Alle im selben Rahmen (zwei.js); gegen den
