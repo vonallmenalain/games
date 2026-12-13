@@ -2326,6 +2326,58 @@ try {
     const mitBonus = await admin.evaluate((id) => window.__miniTurniere.get(id)?.bonus || null, naechste.id);
     pruefe(mitBonus && mitBonus.spiel === optionen[0] && mitBonus.abMs === naechste.bonusMs,
       `${wo} im Adminbereich: Das Bonusspiel beginnt nicht am Freitag um 18 Uhr: ${JSON.stringify(mitBonus)} (erwartet ${naechste.bonusMs})`);
+
+    // Die Reihenfolge der laufenden Woche: Es wurde schon gespielt, die
+    // Spiele bleiben – die Reihenfolge geht trotzdem. ↓ und Ziehen am Griff,
+    // das Bonusspiel bleibt zuletzt, und die Startseite zeigt die neue.
+    const laufend = admin.locator(".adm-woche", { has: admin.locator(".adm-woche-name", { hasText: `KW ${w.kw} · ` }) });
+    const knoepfeLaufend = await laufend.locator(".adm-woche-aktionen button").allTextContents();
+    pruefe(!knoepfeLaufend.includes("Spiele ändern") && knoepfeLaufend.includes("Reihenfolge"),
+      `${wo} im Adminbereich: Nach den ersten Runden fehlt «Reihenfolge» (oder «Spiele ändern» ist noch da): ${JSON.stringify(knoepfeLaufend)}`);
+    await laufend.locator(".adm-woche-reihe-knopf").click().catch(() => {});
+    const reiheVon = () => laufend.locator(".adm-reihe-zeile").evaluateAll((zeilen) => zeilen.map((z) => z.dataset.spiel));
+    const reiheAnfang = await reiheVon();
+    const pfeile = await laufend.locator(".adm-reihe-zeile").evaluateAll((zeilen) => zeilen.map((z) => [z.querySelector(".adm-reihe-hoch").disabled, z.querySelector(".adm-reihe-runter").disabled]));
+    pruefe(JSON.stringify(reiheAnfang) === JSON.stringify(["towerStack", "skiSlalom", "juggler", "iceStock", "speedClimb"])
+      && pfeile[0][0] && !pfeile[0][1] && !pfeile[4][0] && pfeile[4][1] && /Bonusspiel \(Kranhafen\) kommt immer zuletzt/.test(await laufend.locator(".adm-woche-editor").first().innerText()),
+      `${wo} im Adminbereich: Die Reihenfolge zeigt nicht die Spiele der Woche ohne Bonus (oben kein ↑, unten kein ↓): ${JSON.stringify({ reiheAnfang, pfeile })}`);
+    await laufend.locator('.adm-reihe-zeile[data-spiel="towerStack"] .adm-reihe-runter').click().catch(() => {});
+    const nachPfeil = await reiheVon();
+    const fokus = await admin.evaluate(() => `${document.activeElement?.closest(".adm-reihe-zeile")?.dataset.spiel}|${document.activeElement?.className}`);
+    pruefe(JSON.stringify(nachPfeil) === JSON.stringify(["skiSlalom", "towerStack", "juggler", "iceStock", "speedClimb"]) && /^towerStack\|.*adm-reihe-runter/.test(fokus),
+      `${wo} im Adminbereich: ↓ schiebt das Spiel nicht einen Platz weiter (oder der Fokus bleibt nicht bei ihm): ${JSON.stringify({ nachPfeil, fokus })}`);
+    // Am Griff ziehen: das letzte Spiel ganz nach oben.
+    const griff = await laufend.locator('.adm-reihe-zeile[data-spiel="speedClimb"] .adm-reihe-griff').boundingBox({ timeout: 3000 }).catch(() => null);
+    const oben = await laufend.locator(".adm-reihe-zeile").first().boundingBox({ timeout: 3000 }).catch(() => null);
+    if (griff && oben) {
+      await admin.mouse.move(griff.x + griff.width / 2, griff.y + griff.height / 2);
+      await admin.mouse.down();
+      for (let schritt = 1; schritt <= 8; schritt += 1) {
+        await admin.mouse.move(griff.x + griff.width / 2, griff.y + griff.height / 2 + (oben.y + 4 - griff.y - griff.height / 2) * (schritt / 8));
+      }
+      await admin.mouse.up();
+    }
+    const nachZiehen = await reiheVon();
+    pruefe(JSON.stringify(nachZiehen) === JSON.stringify(["speedClimb", "skiSlalom", "towerStack", "juggler", "iceStock"]),
+      `${wo} im Adminbereich: Am Griff gezogen, kommt das Spiel nicht nach oben: ${JSON.stringify(nachZiehen)}`);
+    await laufend.locator(".adm-woche-editor button", { hasText: "Speichern" }).click().catch(() => {});
+    await admin.waitForTimeout(500);
+    const gespeichert = await admin.evaluate((id) => {
+      const t = window.__miniTurniere.get(id);
+      return { spiele: t?.spiele, bonus: t?.bonus?.spiel, eintraege: [...window.__miniTurnierEintraege.keys()].filter((k) => k.startsWith(`${id}/`)).length };
+    }, w.id);
+    const bildchenLaufend = await laufend.locator(".adm-woche-spiel-name").allTextContents();
+    pruefe(JSON.stringify(gespeichert.spiele) === JSON.stringify(["speedClimb", "skiSlalom", "towerStack", "juggler", "iceStock", "craneHarbor"]) && gespeichert.bonus === "craneHarbor"
+      && gespeichert.eintraege === WOCHE.eintraege.filter((x) => x.turnier === w.id).length && /Kletterwand|Speed/i.test(bildchenLaufend[0] || "") && /Bonus/.test(bildchenLaufend[5] || ""),
+      `${wo} im Adminbereich: Die Reihenfolge ist nicht so gespeichert (Bonus zuletzt, Einträge unberührt): ${JSON.stringify({ gespeichert, bildchenLaufend })}`);
+    await admin.goto(`${BASIS}/`, { waitUntil: "load" });
+    await admin.waitForSelector(".wc-titel", { timeout: 8000 }).catch(() => {});
+    await admin.waitForTimeout(400);
+    const aufDerStartseite = await admin.evaluate(() => [...document.querySelectorAll(".ar-kachel")].map((k) => k.dataset.spiel));
+    pruefe(JSON.stringify(aufDerStartseite.slice(0, 5)) === JSON.stringify(["speedClimb", "skiSlalom", "towerStack", "juggler", "iceStock"]),
+      `${wo}: Die Startseite zeigt die Spiele der Woche nicht in der eingestellten Reihenfolge: ${JSON.stringify(aufDerStartseite)}`);
+    await admin.goto(`${BASIS}/admin`, { waitUntil: "load" });
+    await admin.waitForSelector("#adm-wochencup .adm-klapp-knopf", { timeout: 8000 }).catch(() => {});
     const ohneRegelAdmin = await klassenOhneRegel(admin);
     pruefe(ohneRegelAdmin.length === 0, `${wo} im Adminbereich: Klassen ohne Regel – ${ohneRegelAdmin.join(", ")}`);
     await adminKontext.close();
@@ -21922,6 +21974,8 @@ try {
     // es schon ganz gewählt, wieder weg.
     await form.locator("button", { hasText: "Alle abwählen" }).click();
     await form.locator("button", { hasText: /^Tier 1$/ }).click();
+    pruefe(!(await form.locator("details.adm-reihe-teil").evaluate((d) => d.open)),
+      "Bei allen Spielen von Tier 1 ist die Reihenfolge im Turnierformular offen (und länger als das Formular).");
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
     pruefe(JSON.stringify(tierEins) === JSON.stringify(["avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeWalk", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
@@ -21932,9 +21986,50 @@ try {
     pruefe(JSON.stringify(tierZwei) === JSON.stringify(["boilerRoom", "dartWheel", "leafFlow", "planetHop"]),
       `«Tier 2» dazu und «Tier 1» wieder weg ergibt nicht Tier 2: ${tierZwei.join(", ")}`);
     await form.locator('input[type="text"]').first().fill("Test-Cup Ä");
+    // Eben nur noch Tier 2: vier Spiele, die Reihenfolge ist offen. Ohne
+    // Spiel ist sie zu – mit «noch kein Spiel gewählt».
+    pruefe(await form.locator("details.adm-reihe-teil").evaluate((d) => d.open),
+      "Bei vier Spielen geht die Reihenfolge im Turnierformular nicht von selbst auf.");
     await form.locator("button", { hasText: "Alle abwählen" }).click();
+    pruefe(!(await form.locator("details.adm-reihe-teil").evaluate((d) => d.open))
+      && /noch kein Spiel gewählt/.test(await form.locator(".adm-reihe-vorschau").innerText()),
+      `Ohne Spiel steht über der Reihenfolge nicht «noch kein Spiel gewählt»: ${await form.locator(".adm-reihe-kopf").innerText()}`);
     await form.locator('input[value="towerStack"]').check();
     await form.locator('input[value="fishPond"]').check();
+    // Die Reihenfolge (reihenListe): Bei wenigen Spielen gleich offen, in der
+    // Reihenfolge der Haken – neu angehakte ans Ende. Mit ↓ wandert Turmbau
+    // ans Ende, und der Fokus bleibt bei ihm (auf ↑, weil ↓ nicht mehr geht).
+    const reiheIds = () => form.locator(".adm-reihe-zeile").evaluateAll((liste) => liste.map((z) => z.dataset.spiel));
+    pruefe(await form.locator("details.adm-reihe-teil").evaluate((d) => d.open).catch(() => false),
+      "Bei zwei Spielen ist die Reihenfolge im Turnierformular nicht gleich offen.");
+    pruefe(JSON.stringify(await reiheIds()) === JSON.stringify(["towerStack", "fishPond"]),
+      `Die Reihenfolge im Turnierformular folgt nicht den Haken: ${JSON.stringify(await reiheIds())}`);
+    pruefe(/^Reihenfolge\s*Turmbau, Fischteich$/i.test((await form.locator(".adm-reihe-kopf").innerText()).trim()),
+      `Im Kopf der Reihenfolge steht nicht die Vorschau: ${await form.locator(".adm-reihe-kopf").innerText()}`);
+    await form.locator('.adm-reihe-zeile[data-spiel="towerStack"] .adm-reihe-runter').click();
+    pruefe(JSON.stringify(await reiheIds()) === JSON.stringify(["fishPond", "towerStack"]),
+      `↓ verschiebt Turmbau im Turnierformular nicht: ${JSON.stringify(await reiheIds())}`);
+    pruefe(await seite.evaluate(() => document.activeElement?.closest(".adm-reihe-zeile")?.dataset.spiel === "towerStack"
+      && document.activeElement.classList.contains("adm-reihe-hoch")),
+      "Nach ↓ ganz nach unten steht der Fokus nicht auf ↑ desselben Spiels.");
+    pruefe(/Fischteich, Turmbau/.test(await form.locator(".adm-reihe-vorschau").innerText()),
+      `Die Vorschau der Reihenfolge zieht nicht mit: ${await form.locator(".adm-reihe-vorschau").innerText()}`);
+    // Wer selbst zuklappt, dem klappt ein Haken die Liste nicht wieder auf.
+    await form.locator(".adm-reihe-kopf").click();
+    await form.locator('input[value="skiSlalom"]').check();
+    await form.locator('input[value="skiSlalom"]').uncheck();
+    pruefe(!(await form.locator("details.adm-reihe-teil").evaluate((d) => d.open)),
+      "Die eigens zugeklappte Reihenfolge geht beim nächsten Haken wieder auf.");
+    pruefe(JSON.stringify(await reiheIds()) === JSON.stringify(["fishPond", "towerStack"]),
+      `Ein Haken hin und zurück verschiebt die Reihenfolge: ${JSON.stringify(await reiheIds())}`);
+    if (!(await form.locator("details.adm-reihe-teil").evaluate((d) => d.open))) await form.locator(".adm-reihe-kopf").click();
+    // Und mit ↑ wieder zuoberst: Turmbau vor Fischteich – anders als in den
+    // Tiers. So kommt es ins Turnier und ins Preset.
+    await form.locator('.adm-reihe-zeile[data-spiel="towerStack"] .adm-reihe-hoch').click();
+    pruefe(JSON.stringify(await reiheIds()) === JSON.stringify(["towerStack", "fishPond"])
+      && await seite.evaluate(() => document.activeElement?.closest(".adm-reihe-zeile")?.dataset.spiel === "towerStack"
+        && document.activeElement.classList.contains("adm-reihe-runter")),
+      `↑ bringt Turmbau nicht zuoberst (oder der Fokus bleibt nicht bei ihm): ${JSON.stringify(await reiheIds())}`);
     await form.locator('input[type="radio"][value="frei"]').check();
     const summeGesperrt = await form.locator('input[type="radio"][value="summe"]').isDisabled();
     pruefe(summeGesperrt, "Bei unbegrenzten Versuchen lässt sich «alle zusammen» wählen.");
@@ -21972,7 +22067,7 @@ try {
     pruefe(await seite.evaluate(() => localStorage.getItem("mini.admin.presets")) === null, "Das Preset liegt noch im Browser statt nur in der Datenbank.");
     const p0 = preset[0]?.turnier || {};
     pruefe(preset.length === 1 && preset[0].name === "Mein Preset" && p0.name === "Test-Cup Ä"
-      && JSON.stringify([...(p0.spiele || [])].sort()) === JSON.stringify(["fishPond", "towerStack"])
+      && JSON.stringify(p0.spiele || []) === JSON.stringify(["towerStack", "fishPond"])
       && p0.versuchsart === "zahl" && p0.anzahl === "4" && p0.zaehlt === "summe" && p0.wertung === "prozent"
       && p0.aufgaben === "wieErster" && p0.sichtbar === "link" && p0.verdeckt === true && p0.ohneGeist === true && p0.ohneReplay === true
       && p0.dauer === String(TAG) && !("startMs" in p0),
@@ -21986,7 +22081,7 @@ try {
     pruefe(Boolean(neu), "Das neue Turnier kam nicht an.");
     if (neu) {
       pruefe(/^test-cup-ae-[a-km-np-z2-9]{8}$/.test(neu.id), `Der Name des neuen Turniers taugt nicht als Link: ${neu.id}`);
-      pruefe(JSON.stringify(neu.spiele) === JSON.stringify(["fishPond", "towerStack"]), `Im neuen Turnier stehen die Spiele ${neu.spiele.join(", ")}.`);
+      pruefe(JSON.stringify(neu.spiele) === JSON.stringify(["towerStack", "fishPond"]), `Im neuen Turnier stehen die Spiele nicht in der eingestellten Reihenfolge: ${neu.spiele.join(", ")}.`);
       pruefe(neu.versuche === 4 && neu.zaehlt === "summe" && neu.wertung === "prozent" && neu.aufgaben === "wieErster"
         && neu.sichtbar === "link" && neu.verdeckt === true && neu.aktiv === true && neu.ohneGeist === true && neu.ohneReplay === true
         && neu.viererreihe === true,
@@ -22011,6 +22106,19 @@ try {
     pruefe(await seite.locator('.adm-turnier-form input[type="radio"][value="zahl"]').isChecked()
       && await seite.inputValue(".adm-turnier-form input.adm-feld-zahl") === "2",
       "Beim Ändern stehen die zwei Versuche des Herbstcups nicht im Formular.");
+    // Beim Ändern steht die gespeicherte Reihenfolge da – nicht die der
+    // Tiers. Ein neu angehaktes Spiel kommt ans Ende, ein abgehaktes fällt weg.
+    const herbstReihe = () => seite.locator(".adm-turnier-form .adm-reihe-zeile").evaluateAll((liste) => liste.map((z) => z.dataset.spiel));
+    pruefe(JSON.stringify(await herbstReihe()) === JSON.stringify(["towerStack", "fishPond", "numberLine"]),
+      `Beim Ändern zeigt die Reihenfolge nicht die gespeicherte: ${JSON.stringify(await herbstReihe())}`);
+    await seite.locator('.adm-turnier-form .adm-wahl input[value="skiSlalom"]').check();
+    await seite.locator('.adm-turnier-form .adm-wahl input[value="fishPond"]').uncheck();
+    pruefe(JSON.stringify(await herbstReihe()) === JSON.stringify(["towerStack", "numberLine", "skiSlalom"]),
+      `Haken setzen und wegnehmen bringt die Reihenfolge durcheinander: ${JSON.stringify(await herbstReihe())}`);
+    pruefe(await seite.locator('.adm-turnier-form .adm-reihe-zeile[data-spiel="towerStack"] .adm-reihe-hoch').isDisabled()
+      && await seite.locator('.adm-turnier-form .adm-reihe-zeile[data-spiel="skiSlalom"] .adm-reihe-runter').isDisabled()
+      && !(await seite.locator('.adm-turnier-form .adm-reihe-zeile[data-spiel="numberLine"] .adm-reihe-hoch').isDisabled()),
+      "Die Pfeile der Reihenfolge sind ganz oben, ganz unten oder dazwischen falsch gesperrt.");
     await seite.evaluate(() => history.back());
     await seite.waitForFunction(() => !document.querySelector(".adm-turnier-form"), null, { timeout: 4000 }).catch(() => {});
     pruefe(await seite.locator(".adm-turnier-form").count() === 0, "Der Zurück-Knopf des Browsers schliesst das Formular nicht.");
@@ -22031,11 +22139,13 @@ try {
         regeln: [an("zahl"), f.querySelector("input.adm-feld-zahl").value, an("summe"), an("prozent"), an("link"), an("wieErster")],
         haken: [haken("verdecken"), haken("Gegner beim Spielen"), haken("Replays anschauen")],
         vierer: Boolean(f.querySelector(".adm-zwei-wahl input")?.checked),
+        reihe: [...f.querySelectorAll(".adm-reihe-zeile")].map((z) => z.dataset.spiel),
       };
     });
     pruefe(ausPreset.name === "Test-Cup Ä" && JSON.stringify(ausPreset.spiele) === JSON.stringify(["fishPond", "towerStack"])
       && JSON.stringify(ausPreset.regeln) === JSON.stringify([true, "4", true, true, true, true])
-      && JSON.stringify(ausPreset.haken) === JSON.stringify([true, false, false]) && ausPreset.vierer === true,
+      && JSON.stringify(ausPreset.haken) === JSON.stringify([true, false, false]) && ausPreset.vierer === true
+      && JSON.stringify(ausPreset.reihe) === JSON.stringify(["towerStack", "fishPond"]),
       `Das Preset stellt das Formular nicht wieder her: ${JSON.stringify(ausPreset)}`);
     await seite.locator(".adm-turnier-form button", { hasText: "Preset löschen" }).click();
     await seite.waitForFunction(() => window.__miniPresets.size === 0, null, { timeout: 3000 }).catch(() => {});

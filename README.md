@@ -6964,8 +6964,17 @@ Turniere») zeigen nie eine Woche: Sie hat ihren eigenen Platz.
 - **Der Plan**: die laufende Woche und die nächsten acht – je die Spiele als
   Bildchen, ob sie läuft, geplant oder ausgesetzt ist, wer vorne liegt.
   «Spiele ändern» (nach Tier, wie im Turnierformular), «Neu würfeln»,
-  «Bonusspiel» (Spiel, Tag, Uhrzeit), «Aussetzen» (dann zeigt die
-  Startseite in dieser Woche alle Spiele wie früher) und «Öffnen».
+  «Reihenfolge», «Bonusspiel» (Spiel, Tag, Uhrzeit), «Aussetzen» (dann zeigt
+  die Startseite in dieser Woche alle Spiele wie früher) und «Öffnen».
+- **Die Reihenfolge** (seit Dezember 2026): «Reihenfolge» öffnet die Spiele
+  der Woche als Liste mit Bildchen – am Griff ⠿ ziehen (Maus oder Finger)
+  oder mit ↑ ↓ je einen Platz weiter (auch mit der Tastatur; der Fokus
+  wandert mit). «Speichern» schreibt sie in `t.spiele`, und so stehen die
+  Spiele auf der Startseite, auf /woche und in der Wertung. Das Bonusspiel
+  kommt immer zuletzt (`wochenTurnier`). Die Reihenfolge geht, bis die Woche
+  vorbei ist – auch wenn schon gespielt wurde: An den Einträgen ändert sie
+  nichts. «Spiele ändern» lässt sie stehen; was neu dazukommt, steht
+  dahinter.
 - **Von selbst angelegt**: Fehlt die laufende Woche oder eine der nächsten
   drei, legt der Adminbereich sie beim Öffnen an, mit einem Vorschlag
   (`wochenVorschlag`): keines der Spiele aus den vier Wochen davor und
@@ -8993,6 +9002,16 @@ Formular offen ist, steht darunter nichts anderes. «Zurück zur Übersicht»,
 «Abbrechen» oder der Zurück-Knopf des Browsers führen wieder zur ganzen Seite.
 Gleich unter «Spiele» stehen «Alle abwählen», «Alle wählen», die Tiers,
 «Nur die offenen» und «3 zufällige» – oben, nicht unter dem letzten Spiel.
+
+**Die Reihenfolge der Spiele** (seit Dezember 2026): Unter den Tiers steht
+«Reihenfolge» mit den ersten drei gewählten Spielen; aufgeklappt die ganze
+Liste, wie beim Wochencup – am Griff ⠿ ziehen oder mit ↑ ↓ verschieben
+(`admin.js`, `reihenListe`). Neu angehakte Spiele kommen ans Ende,
+abgehakte fallen weg. Beim Ändern steht die gespeicherte Reihenfolge da,
+ein Preset bringt seine mit. Gespeichert wird `t.spiele` genau so, und so
+stehen die Spiele auf der Turnierseite und in der Wertung. Bei bis zu zehn
+Spielen ist die Liste offen, bei mehr zu (sie wäre länger als das
+Formular) – das folgt den Haken, bis man selbst auf- oder zuklappt.
 
 **Presets.** Unten neben «Turnier anlegen» steht «Als Preset speichern»: Es
 merkt sich alles, was im Formular eingestellt ist – Name, Beschreibung,
