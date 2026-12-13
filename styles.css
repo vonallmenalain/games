@@ -3342,6 +3342,25 @@ h2 {
 @media (prefers-reduced-motion: reduce) {
   .cm-result-rekord { animation: none; }
 }
+/* Die Rechnung unter der Zahl (showResult, rechnung): wie ein Kassenzettel,
+   links was, rechts die Punkte, unten zusammen. Der Faktor leuchtet. */
+.cm-result-rechnung {
+  display: grid;
+  grid-template-columns: auto auto;
+  row-gap: 1px;
+  margin: 2px 0 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ar-text);
+  font-variant-numeric: tabular-nums;
+}
+.cm-rechnung-was { text-align: left; opacity: 0.85; }
+.cm-rechnung-pkt { padding-left: 18px; text-align: right; font-weight: 850; white-space: nowrap; }
+.cm-rechnung-mal { color: var(--cm-accent); font-weight: 950; white-space: nowrap; }
+.cm-rechnung-summe { margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(255, 255, 255, 0.22); }
+.cm-rechnung-was.cm-rechnung-summe { color: var(--ar-leise); opacity: 1; }
+.cm-rechnung-pkt.cm-rechnung-summe { color: var(--cm-accent); }
 /* Woraus die Zahl besteht: eine Zeile je Spiel, leiser als Zahl und Liste. */
 .cm-result-detail { margin: 0; max-width: 40ch; font-size: 0.95rem; font-weight: 700; line-height: 1.3; color: var(--ar-text); opacity: 0.82; text-wrap: balance; }
 .cm-result-teil { display: inline-block; }
@@ -3406,6 +3425,21 @@ h2 {
   .cm-result-label { grid-area: label; font-size: 0.85rem; }
   .cm-result-score { grid-area: wert; font-size: clamp(2.2rem, 13vh, 3.6rem); }
   .cm-result-rekord { grid-area: rekord; padding: 2px 14px; }
+  /* Die Rechnung (nur wo ein Spiel eine bringt – sonst bliebe bei allen
+     eine leere Zeile mit ihrem Abstand). */
+  .cm-panel:has(.cm-result-rechnung) {
+    grid-template-areas:
+      "spiel liste"
+      "label liste"
+      "wert liste"
+      "rekord liste"
+      "rechnung liste"
+      "detail liste"
+      "note liste"
+      "knoepfe liste";
+  }
+  .cm-result-rechnung { grid-area: rechnung; margin: 0; font-size: 0.82rem; line-height: 1.2; row-gap: 0; }
+  .cm-rechnung-summe { margin-top: 1px; padding-top: 1px; }
   .cm-result-detail { grid-area: detail; font-size: 0.88rem; }
   .cm-actions { grid-area: knoepfe; margin-top: 2px; }
   .cm-icon.big { width: 56px; height: 56px; }

@@ -1611,6 +1611,36 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     /\n\.wc-aktuell \{/.test(css) && /\n\.wc-aktuell\[hidden\] \{ display: none; \}/.test(css) && /\n\.tn-woche-knopf\.ist-jetzt \{[^}]*text-decoration: none;/.test(css));
 }
 
+// --- 20h. Kreidebahn: die Tafel rechnet vor -------------------------------------
+// Gleich unter den Punkten steht die Rechnung wie auf einem Kassenzettel
+// (showResult, rechnung): «87 m am Boden 87 / 22 m in der Luft × 2 + 44 /
+// zusammen 131» – damit man sieht, dass die Luft doppelt zählt. Sie geht
+// immer auf (die Luft nie mehr als die halben Punkte). Die Spitze in km/h
+// steht seit Dezember 2026 nicht mehr da (check-spiele.mjs prüft die Tafel
+// im Lauf, und in allen Grössen).
+{
+  const kreide = lies("kreidebahn.js");
+  const shellJs = lies("game-shell.js");
+  const css = lies("styles.css");
+  const ende = /function finish\(\) \{([\s\S]*?)\n  \}\n/.exec(kreide)?.[1] || "";
+  pruefe("kreidebahn.js: Die Tafel zeigt die Rechnung Boden + Luft × 2, und sie geht auf",
+    /const luft = Math\.max\(0, Math\.min\(Math\.floor\(S\.luft \+ 1e-9\), Math\.floor\(punkte \/ 2\)\)\);/.test(ende)
+    && /const boden = punkte - 2 \* luft;/.test(ende)
+    && ende.includes("{ was: `${boden} m am Boden`, punkte: boden },")
+    && ende.includes('{ was: `${luft} m in der Luft`, mal: "× 2", punkte: 2 * luft },'));
+  pruefe("kreidebahn.js: Auf der Tafel steht keine Spitze in km/h mehr",
+    ende.length > 0 && !/km\/h|S\.spitze/.test(ende.replace(/\/\/.*$/gm, "")));
+  pruefe("game-shell.js: showResult setzt eine Rechnung gleich unter die Zahl, mit «zusammen»",
+    /function showResult\(\{[^}]*rechnung = null \}\)/.test(shellJs)
+    && /const kasse = el\("div", "cm-result-rechnung"\);/.test(shellJs) && shellJs.includes('el("span", "cm-rechnung-was cm-rechnung-summe", "zusammen")')
+    && shellJs.indexOf('"cm-result-rechnung"') > shellJs.indexOf('el("p", "cm-result-score"') && shellJs.indexOf('"cm-result-rechnung"') < shellJs.indexOf('el("p", "cm-result-detail")'));
+  pruefe("styles.css: Die Rechnung hat ihre Regeln, auch auf der flachen Tafel",
+    /\n\.cm-result-rechnung \{[^}]*display: grid;/.test(css) && /\n\.cm-rechnung-mal \{/.test(css) && /\n\.cm-rechnung-summe \{/.test(css)
+    && /\.cm-panel:has\(\.cm-result-rechnung\) \{\s*grid-template-areas:[^}]*"rekord liste"\s*"rechnung liste"\s*"detail liste"/.test(css)
+    && /\.cm-result-rechnung \{ grid-area: rechnung;/.test(css)
+    && !/"rechnung liste"/.test(css.replace(/\.cm-panel:has\(\.cm-result-rechnung\) \{[^}]*\}/, "")));
+}
+
 // --- 21. Die Spiele zu zweit (zwei.js) -----------------------------------------
 // Eigene Seiten wie der Multiplayer, keine Spiele der Tabelle: keine
 // Bestenliste, keine Bühne. Alle im selben Rahmen (zwei.js); gegen den

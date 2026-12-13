@@ -5359,9 +5359,14 @@ Anlauf und Schanze). 50 m sind gut 5 Sekunden: genug, um sich hoch zu legen,
 und es steht schon vor dem freien Anlauf da. Für Neue (die ersten drei
 Runden) steht bei der ersten darunter, was zu tun ist. **Punkte:** jeder
 Meter einer, in der Luft zwei (ein «×2» steht über dem Schlitten) – auch
-über den nassen Stellen. Die Tafel zeigt «Deine Punkte», darunter Grund,
-gefahrene Meter, Meter in der Luft, Sprünge (ab 250 ms Flug), wie viele
-nasse Stellen er überflog, und die Spitze in km/h.
+über den nassen Stellen. Die Tafel zeigt «Deine Punkte» und gleich darunter
+die Rechnung wie auf einem Kassenzettel, damit man sieht, dass die Luft
+doppelt zählt: «87 m am Boden – 87», «22 m in der Luft **× 2** – + 44»,
+«zusammen – 131» (die Luftmeter abgerundet, die am Boden so, dass sie
+aufgeht). Darunter den Grund, die Sprünge (ab 250 ms Flug) und wie viele
+nasse Stellen er überflog. Die Spitze in km/h steht seit dem 13.12.2026 nicht
+mehr da. Die Rechnung kann jedes Spiel zeigen (`showResult({ rechnung })` in
+`game-shell.js`), bisher tut es nur die Kreidebahn.
 
 **Die Kurve.** Kurz und hart: Eine Runde endet nur mit einem Sturz. Die
 ersten 36 m sind frei (`EINSTIEG`), der erste Fels steht nach rund 46 m,

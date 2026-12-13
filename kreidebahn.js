@@ -3184,20 +3184,27 @@
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),
     }));
-    // Darunter, wie die Punkte zustande kamen.
+    // Gleich unter der Zahl, wie sie zustande kam – als Rechnung, damit man
+    // sieht, dass die Luft doppelt zählt: «87 m am Boden 87 · 22 m in der
+    // Luft × 2 + 44 · zusammen 131». Die Meter in der Luft abgerundet, die
+    // am Boden so, dass die Rechnung aufgeht (punkte = floor(boden + 2 ·
+    // luft), kern) – auch wenn die Punkte einen Takt hinter den Metern
+    // liegen: nie mehr Luft als die halben Punkte, nie weniger als 0 m am
+    // Boden. Darunter, woran die Fahrt endete, die Sprünge, die nassen Stellen.
     const S = state.S;
-    const strecke = Math.max(0, Math.round(S.boden + S.luft));
-    const luft = Math.round(S.luft);
+    const luft = Math.max(0, Math.min(Math.floor(S.luft + 1e-9), Math.floor(punkte / 2)));
+    const boden = punkte - 2 * luft;
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
+      rechnung: [
+        { was: `${boden} m am Boden`, punkte: boden },
+        { was: `${luft} m in der Luft`, mal: "× 2", punkte: 2 * luft },
+      ],
       detail: [
         GRUND_TEXT[state.grund] || "",
-        `${strecke} m gefahren`,
-        `${luft} m in der Luft`,
         `${S.spruenge} ${S.spruenge === 1 ? "Sprung" : "Sprünge"}`,
         S.nassGeschafft ? `${S.nassGeschafft} ${S.nassGeschafft === 1 ? "nasse Stelle" : "nasse Stellen"} überflogen` : "",
-        `Spitze ${Math.round(S.spitze * 3.6)} km/h`,
       ].filter(Boolean).join(" · "),
       geist,
     });
