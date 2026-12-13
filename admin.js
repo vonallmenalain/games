@@ -3487,6 +3487,14 @@
       await laden();
     }
 
+    // Für die Auswertung eines Spielers (loeschWahl): seine Einträge in einem
+    // Turnier entfernen wie «Entfernen» hier – ohne Meldung und ohne neu zu
+    // lesen, das tut danach neuLaden.
+    stand.entferneAusTurnier = async (t, ids) => {
+      await cloud().loescheTurnierEintraege(t.id, ids);
+      ohneEintraege(t, ids);
+    };
+
     async function entferne(t, name, ids) {
       sage("Wird entfernt...");
       try {
@@ -6520,6 +6528,178 @@
     };
   }
 
+  // ---------------------------------------------------------------------------
+  // Einen Spieler löschen – alles oder abgehakt
+  // ---------------------------------------------------------------------------
+  /*
+   * «Löschen…» in der Auswertung eines Spielers: Alles, was es von ihm gibt,
+   * steht zum Abhaken da, angehakt ist alles.
+   *
+   *   Hall of Fame          je Spiel seine Einträge (alle Geräte) samt Lauf
+   *                         und Runden (loesche)
+   *   Turniere, Wochencup   je Turnier seine Einträge samt Läufen und
+   *                         Rekorden (cloud.js, loescheTurnierEintraege)
+   *
+   * Bis Dezember 2026 löschte der Knopf nur die Hall of Fame. Wer einen Bot
+   * «überall» gelöscht hatte, fand ihn danach noch im Wochencup: Die Turniere
+   * führen eigene Listen (miniTurniere/<id>/eintraege), und ein Name war dort
+   * einzeln zu entfernen. In den Turnieren wird er über den Namen gefunden,
+   * wie bei «Entfernen» im Bereich «Turniere».
+   *
+   * Der Endstand eines Multiplayers bleibt: Er ist ein Dokument für alle,
+   * aus dem sich kein Einzelner herausnehmen lässt.
+   */
+  function loeschWahl(wirt, { stand, name, seine, neuLaden, schliessen }) {
+    const schluessel = namensSchluessel(name);
+    const lauf = String((Number(wirt.dataset.lauf) || 0) + 1);
+    wirt.dataset.lauf = lauf;
+    // Was es von ihm gibt: { art: "hof" | "turnier", titel, detail, eintraege, t, an }.
+    const teile = [];
+    const jeSpiel = new Map();
+    seine.filter((e) => e?.id).forEach((e) => {
+      if (!jeSpiel.has(e.game)) jeSpiel.set(e.game, []);
+      jeSpiel.get(e.game).push(e);
+    });
+    [...jeSpiel]
+      .map(([spiel, eintraege]) => {
+        const punkte = Math.max(0, ...eintraege.map((e) => Number(e.punkte) || 0));
+        const geraete = new Set(eintraege.map((e) => e.spieler)).size;
+        return {
+          art: "hof", titel: stand.bekannte.includes(spiel) ? titel(spiel) : spiel, eintraege, an: true,
+          detail: [`${punkte} ${einheit(spiel)}`, geraete > 1 ? `${geraete} Geräte` : ""].filter(Boolean).join(" · "),
+        };
+      })
+      .sort((a, b) => a.titel.localeCompare(b.titel, "de"))
+      .forEach((teil) => teile.push(teil));
+    let unlesbar = 0;
+    let turniereDa = false;
+    let loescht = false;
+
+    const status = el("p", "adm-klein adm-weg-status");
+    status.setAttribute("role", "status");
+    const loeschKnopf = knopf("Alles löschen", "adm-knopf-weg adm-weg-los", () => loeschen());
+    const alleKnopf = knopf("Alle abhaken", "adm-knopf-klein adm-weg-alle", () => {
+      const alleAn = teile.every((t) => t.an);
+      teile.forEach((t) => { t.an = !alleAn; });
+      zeichne();
+    });
+    const abbrechen = knopf("Abbrechen", "adm-knopf-klein", () => schliessen());
+
+    // Was angehakt ist, und was der Knopf dann sagt.
+    function aktualisiere() {
+      const gewaehlt = teile.filter((t) => t.an);
+      const zahl = gewaehlt.reduce((summe, t) => summe + t.eintraege.length, 0);
+      const alles = teile.length > 0 && gewaehlt.length === teile.length;
+      loeschKnopf.textContent = loescht ? "Wird gelöscht..." : alles ? `Alles löschen (${zahlWort(zahl, "Eintrag", "Einträge")})`
+        : gewaehlt.length ? `Auswahl löschen (${zahlWort(zahl, "Eintrag", "Einträge")})` : "Nichts angehakt";
+      loeschKnopf.disabled = loescht || !gewaehlt.length || !turniereDa;
+      alleKnopf.textContent = alles ? "Alle abhaken" : "Alle anhaken";
+      alleKnopf.disabled = loescht || !teile.length;
+      abbrechen.disabled = loescht;
+    }
+
+    function zeile(teil) {
+      const z = el("div", `adm-wahl adm-weg-teil${teil.an ? " ist-an" : ""}`);
+      const haken = el("label", "adm-wahl-haken");
+      const kasten = el("input");
+      kasten.type = "checkbox";
+      kasten.checked = teil.an;
+      kasten.disabled = loescht;
+      kasten.addEventListener("change", () => {
+        teil.an = kasten.checked;
+        z.classList.toggle("ist-an", teil.an);
+        aktualisiere();
+      });
+      const text = el("span", "adm-weg-text");
+      text.append(el("span", "adm-wahl-name", teil.titel), el("small", "adm-weg-detail", teil.detail));
+      haken.append(kasten, text);
+      z.append(haken);
+      return z;
+    }
+
+    function zeichne() {
+      wirt.replaceChildren(el("h4", "adm-weg-titel", `Was von «${name}» soll weg?`));
+      if (turniereDa && !teile.length) {
+        wirt.append(el("p", "adm-hinweis", "Von diesem Namen gibt es nichts zu löschen."));
+      } else {
+        wirt.append(el("p", "adm-klein", "Angehakt ist alles. Was bleiben soll, abhaken."));
+      }
+      [["hof", "Hall of Fame"], ["turnier", "Turniere und Wochencup"]].forEach(([art, ueber]) => {
+        const darin = teile.filter((t) => t.art === art);
+        if (art === "turnier" && !turniereDa) {
+          wirt.append(el("h5", "adm-weg-gruppe", ueber), el("p", "adm-hinweis", "Die Turniere werden geladen..."));
+          return;
+        }
+        if (!darin.length) return;
+        const raster = el("div", "adm-auswahl adm-weg-raster");
+        darin.forEach((t) => raster.append(zeile(t)));
+        wirt.append(el("h5", "adm-weg-gruppe", ueber), raster);
+      });
+      if (unlesbar) {
+        wirt.append(el("p", "adm-klein ist-fehler", `${unlesbar === 1 ? "Ein Turnier liess" : `${unlesbar} Turniere liessen`} sich nicht lesen – dort bleibt alles stehen.`));
+      }
+      const fuss = el("div", "adm-kopf-aktionen adm-weg-fuss");
+      fuss.append(loeschKnopf, alleKnopf, abbrechen);
+      wirt.append(fuss, status);
+      aktualisiere();
+    }
+
+    async function loeschen() {
+      const gewaehlt = teile.filter((t) => t.an);
+      if (!gewaehlt.length || loescht) return;
+      const alles = gewaehlt.length === teile.length;
+      const hof = gewaehlt.filter((t) => t.art === "hof");
+      const turniere = gewaehlt.filter((t) => t.art === "turnier");
+      const hofEintraege = hof.flatMap((t) => t.eintraege);
+      const was = [];
+      if (hof.length) {
+        was.push(`– Hall of Fame: ${hof.length === 1 ? hof[0].titel : zahlWort(hof.length, "Spiel", "Spiele")} (${zahlWort(hofEintraege.length, "Eintrag", "Einträge")} samt Läufen und Runden)`);
+      }
+      turniere.forEach((t) => was.push(`– ${t.titel}: ${zahlWort(t.eintraege.length, "Eintrag", "Einträge")} samt Läufen`));
+      const bleibt = teile.length - gewaehlt.length;
+      const rest = bleibt ? `\n\nStehen bleibt, was nicht angehakt ist (${bleibt === 1 ? "ein Teil" : `${bleibt} Teile`}).` : "";
+      if (!window.confirm(`${alles ? "Alles" : "Das"} von «${name}» löschen?\n\n${was.join("\n")}${rest}\n\nDas lässt sich nicht rückgängig machen.`)) return;
+      loescht = true;
+      zeichne();
+      status.textContent = "Wird gelöscht...";
+      const fehler = [];
+      if (hofEintraege.length) {
+        try { await loesche(hofEintraege); } catch (f) { fehler.push(`Hall of Fame: ${fehlerText(f)}`); }
+      }
+      const entferne = stand.entferneAusTurnier || ((t, ids) => cloud().loescheTurnierEintraege(t.id, ids));
+      for (const t of turniere) {
+        try { await entferne(t.t, t.eintraege.map((e) => e.id)); } catch (f) { fehler.push(`${t.titel}: ${fehlerText(f)}`); }
+      }
+      if (fehler.length) window.alert(`Nicht alles liess sich löschen:\n${fehler.join("\n")}`);
+      await neuLaden();
+    }
+
+    zeichne();
+    // Die Turniere: aus dem, was der Bereich «Turniere» gelesen hat – die
+    // Auswertung hat sie für ihre Plätze schon geholt (ladeTurniere).
+    (async () => {
+      let staende = [];
+      try { staende = (await stand.alleTurnierStaende?.()) || stand.turnierStaende || []; } catch { staende = stand.turnierStaende || []; }
+      if (wirt.dataset.lauf !== lauf || wirt.hidden || loescht) return;
+      staende
+        .map((s) => {
+          if (s.eintraege === null) { unlesbar += 1; return null; }
+          const darin = (Array.isArray(s.eintraege) ? s.eintraege : []).filter((e) => e?.id && namensSchluessel(e.name) === schluessel);
+          if (!darin.length) return null;
+          const lage = tn()?.lage?.(s.t) || "laeuft";
+          return {
+            art: "turnier", t: s.t, titel: s.t.name, eintraege: darin, an: true,
+            detail: `${zahlWort(darin.length, "Eintrag", "Einträge")} · ${LAGE_WORT[lage] || lage}`,
+          };
+        })
+        .filter(Boolean)
+        .sort((a, b) => (Number(b.t.startMs) || 0) - (Number(a.t.startMs) || 0))
+        .forEach((teil) => teile.push(teil));
+      turniereDa = true;
+      zeichne();
+    })();
+  }
+
   function zeigeAuswertung(stand, schluessel, neuLaden, { wieder = false } = {}) {
     dashboard?.zu({ still: true });
     // Neu geöffnet ist alles zugeklappt (dashTeil); nach einer Änderung
@@ -6662,17 +6842,25 @@
       }));
     }
     // Der Weg für den Tag, an dem jemand einen Namen einträgt, den man hier
-    // nicht haben will: alles von ihm auf einmal.
-    if (seine.length) {
-      const wieViele = zahlWort(seine.length, "Eintrag", "Einträge");
-      aktionen.append(knopf(seine.length === 1 ? "Eintrag löschen" : `Alle ${wieViele} löschen`, "adm-knopf-weg", async () => {
-        if (!window.confirm(`Wirklich ${seine.length === 1 ? "den Eintrag" : `alle ${wieViele}`} von "${name}" löschen? Das lässt sich nicht rückgängig machen.`)) return;
-        await undNeu(() => loesche(seine), neuLaden);
-      }));
-    }
-    aufraeumen.append(aktionen);
+    // nicht haben will: alles von ihm – Hall of Fame, Turniere, Wochencup –
+    // oder abgehakt nur ein Teil (loeschWahl).
+    const wegWahl = el("div", "adm-weg-wahl");
+    wegWahl.hidden = true;
+    const wegZu = () => {
+      wegWahl.hidden = true;
+      wegKnopf.setAttribute("aria-expanded", "false");
+    };
+    const wegKnopf = knopf("Löschen…", "adm-knopf-weg", () => {
+      if (!wegWahl.hidden) { wegZu(); return; }
+      wegWahl.hidden = false;
+      wegKnopf.setAttribute("aria-expanded", "true");
+      loeschWahl(wegWahl, { stand, name, seine, neuLaden, schliessen: () => { wegZu(); wegKnopf.focus(); } });
+    });
+    wegKnopf.setAttribute("aria-expanded", "false");
+    aktionen.append(wegKnopf);
+    aufraeumen.append(aktionen, wegWahl);
     if (!seine.length) {
-      aufraeumen.append(el("p", "adm-klein", "In der App hat er oder sie nicht gespielt. Aus einem Turnier entfernen lässt sich ein Name im Bereich «Turniere», beim Turnier."));
+      aufraeumen.append(el("p", "adm-klein", "In der App hat er oder sie nicht gespielt – «Löschen…» zeigt die Turniere, in denen der Name steht."));
     }
 
     karte.append(filter.leiste, zeit.leiste, zahlen, jeSpiel.box, turniere.box, verlauf.box, aufraeumen);

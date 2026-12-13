@@ -22522,18 +22522,30 @@ try {
       `Das Fenster von Turmbau mit dem Herbstcup im Filter: ${JSON.stringify(turmImHerbst)}`);
     await seite.keyboard.press("Escape");
     // Wer nur im Turnier spielte, hat jetzt auch eine Auswertung – mit dem,
-    // was er dort spielte, und ohne «Löschen», das die App träfe.
+    // was er dort spielte. «Löschen…» bietet ihm nur die Turniere an, nichts
+    // aus der App: Dort hat er keinen Eintrag, und die Einträge der Turniere
+    // tragen dieselben Kennungen wie die der App (loeschWahl).
     await seite.locator(`${liste} .adm-person`, { hasText: "Leo" }).click();
     await seite.waitForSelector(".adm-dash", { timeout: 4000 });
     await klappAuf("Je Spiel");
     const leoImHerbst = await seite.evaluate(() => ({
       kopf: document.querySelector(".adm-dash .adm-dash-kopf")?.innerText.replace(/\s+/g, " ") || "",
       zeilen: [...document.querySelectorAll(".adm-dash .adm-sortierbar:not(.adm-verlauf-tabelle) tbody tr")].map((z) => z.innerText.replace(/\s+/g, " ").trim()),
-      loeschen: [...document.querySelectorAll(".adm-dash button")].filter((b) => /löschen/i.test(b.textContent)).length,
+      loeschen: [...document.querySelectorAll(".adm-dash button")].filter((b) => /löschen/i.test(b.textContent)).map((b) => b.textContent),
     }));
     pruefe(/^Leo /.test(leoImHerbst.kopf) && /nur im Turnier/.test(leoImHerbst.kopf)
-      && leoImHerbst.zeilen.length === 1 && /^Turmbau T\d 2\. von 2 25 /.test(leoImHerbst.zeilen[0]) && !leoImHerbst.loeschen,
+      && leoImHerbst.zeilen.length === 1 && /^Turmbau T\d 2\. von 2 25 /.test(leoImHerbst.zeilen[0]) && JSON.stringify(leoImHerbst.loeschen) === JSON.stringify(["Löschen…"]),
       `Leos Auswertung mit dem Herbstcup im Filter: ${JSON.stringify(leoImHerbst)}`);
+    await seite.locator(".adm-dash button", { hasText: "Löschen…" }).click().catch(() => {});
+    await seite.waitForFunction(() => /löschen/.test(document.querySelector(".adm-weg-wahl .adm-weg-los")?.textContent || ""), null, { timeout: 6000 }).catch(() => {});
+    const leoWeg = await seite.evaluate(() => ({
+      gruppen: [...document.querySelectorAll(".adm-weg-wahl .adm-weg-gruppe")].map((g) => g.textContent),
+      teile: [...document.querySelectorAll(".adm-weg-wahl .adm-weg-teil .adm-wahl-name")].map((n) => n.textContent),
+    }));
+    pruefe(JSON.stringify(leoWeg.gruppen) === JSON.stringify(["Turniere und Wochencup"]) && leoWeg.teile.includes("Herbstcup"),
+      `«Löschen…» bei Leo (nur im Turnier) bietet nicht nur die Turniere an: ${JSON.stringify(leoWeg)}`);
+    await seite.locator(".adm-weg-wahl button", { hasText: "Abbrechen" }).click().catch(() => {});
+    pruefe(await seite.locator(".adm-weg-wahl").isHidden().catch(() => false), "«Abbrechen» schliesst die Auswahl zum Löschen nicht.");
     // «Namen ändern» geht auch für ihn – in den Turnieren; in der App hat er
     // keinen Eintrag, und dort entsteht auch keiner. Danach geht das Fenster
     // wieder auf, sobald das Turnier gelesen ist, mit «Je Spiel» offen wie
@@ -22832,6 +22844,109 @@ try {
     await seite.waitForSelector(".adm-anmeldung", { timeout: 4000 }).catch(() => {});
     pruefe(await seite.evaluate(() => localStorage.getItem("mini.admin")) === null, "Nach dem Abmelden bleibt das Merkzeichen für den Admin-Knopf stehen.");
     pruefe(fehlerHier.length === 0, `Der Adminbereich mit Turnieren hat sich beschwert – ${fehlerHier.join(" / ")}`);
+    await kontext.close();
+  }
+
+  // --- 4j1. Einen Spieler löschen, mit Auswahl (admin.js, loeschWahl) --------------
+  // «Robo Testbot» steht in der Hall of Fame (Turmbau, Fischteich) und in
+  // zwei Turnieren. «Löschen…» in seiner Auswertung zeigt alles angehakt –
+  // auch die Turniere: Bis Dezember 2026 löschte der Knopf nur die Hall of
+  // Fame, und ein gelöschter Bot stand danach noch im Wochencup. Was
+  // abgehakt wird, bleibt stehen; Leo bleibt sowieso.
+  {
+    const kontext = await browser.newContext({ viewport: { width: 1100, height: 1000 }, serviceWorkers: "block" });
+    const seite = await kontext.newPage();
+    const fehlerHier = [];
+    seite.on("pageerror", (fehler) => fehlerHier.push(String(fehler.message || fehler)));
+    seite.on("console", (n) => { if (n.type() === "error") fehlerHier.push(n.text()); });
+    const fragen = [];
+    seite.on("dialog", (frage) => { fragen.push(frage.message()); frage.accept(); });
+    const ROBO = "mini_robotestbot01";
+    const LEO = "mini_leoloeschtest1";
+    const FAMILIE = "familie-geheim2345";
+    const hof = [
+      { game: "towerStack", spieler: ROBO, name: "Robo Testbot", punkte: 77, versuche: 9 },
+      { game: "fishPond", spieler: ROBO, name: "Robo Testbot", punkte: 8, versuche: 2 },
+      { game: "towerStack", spieler: LEO, name: "Leo", punkte: 50, versuche: 3 },
+    ].map((e) => [`${e.game}_${e.spieler}`, { ...e, id: `${e.game}_${e.spieler}`, updatedAtMs: 2000 }]);
+    const turnierDaten = {
+      turniere: TURNIERE.turniere,
+      eintraege: [
+        { turnier: HERBST, game: "towerStack", spieler: ROBO, name: "Robo Testbot", punkte: 40, versuche: 3, offen: false, updatedAtMs: 2000 },
+        { turnier: FAMILIE, game: "numberLine", spieler: ROBO, name: "Robo Testbot", punkte: 500, versuche: 1, offen: false, updatedAtMs: 2000 },
+        { turnier: HERBST, game: "towerStack", spieler: LEO, name: "Leo", punkte: 25, versuche: 1, offen: false, updatedAtMs: 2000 },
+      ],
+    };
+    await seite.addInitScript(({ hof, turnierDaten }) => {
+      window.__miniTurniereAnfang = turnierDaten;
+      if (!localStorage.getItem("__mini_attrappe")) localStorage.setItem("__mini_attrappe", JSON.stringify(hof));
+    }, { hof, turnierDaten });
+    await seite.route("**/cloud.js*", (route) => route.fulfill({ contentType: "text/javascript; charset=utf-8", body: ATTRAPPE }));
+    // Angemeldet als der Admin, den admin.js kennt (ADMINS).
+    const admin = readFileSync(path.join(WURZEL, "admin.js"), "utf8").match(/const ADMINS = \["([^"]+)"\]/)[1];
+    await seite.route("https://www.gstatic.com/firebasejs/**", (route) => {
+      if (route.request().url().includes("auth-compat")) {
+        return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: `
+          window.firebase = window.firebase || {};
+          window.firebase.auth = function () {
+            return {
+              getRedirectResult: async () => null,
+              isSignInWithEmailLink: () => false,
+              onAuthStateChanged: (fn) => { window.__adminZustand = fn; fn({ email: ${JSON.stringify(admin)}, emailVerified: true }); },
+              signOut: async () => { window.__adminZustand(null); },
+            };
+          };
+          window.firebase.auth.GoogleAuthProvider = function () {};
+        ` });
+      }
+      return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: "/* in der Prüfung nicht gebraucht */" });
+    });
+    await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
+    await bereichAuf(seite, "spieler");
+    await seite.locator("#adm-spieler .adm-person", { hasText: "Robo Testbot" }).click({ timeout: 8000 }).catch(() => {});
+    await seite.waitForSelector(".adm-dash", { timeout: 4000 }).catch(() => {});
+    await seite.locator(".adm-dash button", { hasText: "Löschen…" }).click({ timeout: 4000 }).catch(() => {});
+    const los = seite.locator(".adm-weg-wahl .adm-weg-los");
+    await seite.waitForFunction(() => /Alles löschen/.test(document.querySelector(".adm-weg-wahl .adm-weg-los")?.textContent || ""), null, { timeout: 6000 }).catch(() => {});
+    const wahl = await seite.evaluate(() => ({
+      gruppen: [...document.querySelectorAll(".adm-weg-wahl .adm-weg-gruppe")].map((g) => g.textContent),
+      teile: [...document.querySelectorAll(".adm-weg-wahl .adm-weg-teil")].map((z) => ({
+        name: z.querySelector(".adm-wahl-name")?.textContent || "",
+        detail: z.querySelector(".adm-weg-detail")?.textContent || "",
+        an: Boolean(z.querySelector("input")?.checked),
+      })),
+      knopf: document.querySelector(".adm-weg-wahl .adm-weg-los")?.textContent || "",
+    }));
+    const namen = wahl.teile.map((t) => t.name);
+    pruefe(JSON.stringify(wahl.gruppen) === JSON.stringify(["Hall of Fame", "Turniere und Wochencup"])
+      && JSON.stringify(namen.slice(0, 2)) === JSON.stringify(["Fischteich", "Turmbau"])
+      && JSON.stringify([...namen.slice(2)].sort()) === JSON.stringify(["Familienabend", "Herbstcup"])
+      && wahl.teile.every((t) => t.an) && wahl.knopf === "Alles löschen (4 Einträge)",
+      `«Löschen…» zeigt nicht alles von Robo Testbot angehakt – Hall of Fame und beide Turniere: ${JSON.stringify(wahl)}`);
+    pruefe(/77 Blöcke/.test(wahl.teile.find((t) => t.name === "Turmbau")?.detail || "") && /1 Eintrag/.test(wahl.teile.find((t) => t.name === "Herbstcup")?.detail || ""),
+      `Neben den Haken fehlt, was gelöscht würde: ${JSON.stringify(wahl.teile)}`);
+
+    // Den Familienabend abhaken: Er bleibt.
+    await seite.locator(".adm-weg-wahl .adm-weg-teil", { hasText: "Familienabend" }).locator("input").uncheck().catch(() => {});
+    pruefe(await los.textContent().catch(() => "") === "Auswahl löschen (3 Einträge)",
+      `Abgehakt sagt der Knopf nicht «Auswahl löschen (3 Einträge)»: ${await los.textContent().catch(() => "")}`);
+    await los.click().catch(() => {});
+    await seite.waitForFunction((robo) => ![...window.__miniTurnierEintraege.keys()].some((k) => k.startsWith("herbstcup-test2345/") && k.endsWith(robo)), ROBO, { timeout: 6000 }).catch(() => {});
+    await seite.waitForFunction(() => !document.querySelector(".adm-dash"), null, { timeout: 6000 }).catch(() => {});
+    const danach = await seite.evaluate(({ robo, leo }) => ({
+      hof: [...window.__miniEintraege.keys()].filter((k) => k.endsWith(robo) || k.endsWith(leo)).sort(),
+      turnier: [...window.__miniTurnierEintraege.keys()].filter((k) => k.endsWith(robo) || k.endsWith(leo)).sort(),
+      offen: Boolean(document.querySelector(".adm-dash")),
+    }), { robo: ROBO, leo: LEO });
+    const frage = fragen.find((f) => /Robo Testbot/.test(f)) || "";
+    pruefe(/^Das von «Robo Testbot» löschen\?/.test(frage) && /Hall of Fame: 2 Spiele/.test(frage) && /Herbstcup: 1 Eintrag/.test(frage)
+      && !/Familienabend/.test(frage) && /Stehen bleibt/.test(frage) && /nicht rückgängig/.test(frage),
+      `Die Rückfrage nennt nicht genau, was gelöscht wird: ${JSON.stringify(frage)}`);
+    pruefe(JSON.stringify(danach.hof) === JSON.stringify([`towerStack_${LEO}`])
+      && JSON.stringify(danach.turnier) === JSON.stringify([`${FAMILIE}/numberLine_${ROBO}`, `${HERBST}/towerStack_${LEO}`].sort()),
+      `Gelöscht ist nicht genau das Angehakte (Robo in der Hall of Fame und im Herbstcup; der Familienabend und Leo bleiben): ${JSON.stringify(danach)}`);
+    pruefe(!danach.offen, "Ohne Einträge in der Hall of Fame bleibt die Auswertung von Robo Testbot offen.");
+    pruefe(!fehlerHier.length, `Löschen mit Auswahl: Fehler im Browser: ${fehlerHier.join(" | ")}`);
     await kontext.close();
   }
 

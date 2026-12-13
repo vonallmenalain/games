@@ -8728,10 +8728,36 @@ Geht das Fenster nach einer Änderung wieder auf (ein Löschen, «Namen
 ändern»), bleibt offen, was offen war; neu geöffnet ist wieder alles zu.
 Ebenso im Fenster eines Spielers im Turnier. Mit einem Zeitraum gilt das alles für
 die Runden darin. Aufräumen geht dort auch: ein einzelnes
-Ergebnis löschen, alle löschen, den Namen in allen Spielen und Turnieren
+Ergebnis löschen, den Namen in allen Spielen und Turnieren
 ändern (die Geräte übernehmen ihn beim nächsten Öffnen), von mehreren Geräten
-zusammenführen. Ein Name ist dabei, was er überall ist:
+zusammenführen – und «Löschen…» (`loeschWahl`). Ein Name ist dabei, was er überall ist:
 gross oder klein geschrieben derselbe, auf allen Geräten zusammen.
+
+**Einen Spieler löschen.** «Löschen…» in seiner Auswertung klappt darunter
+auf, was es von ihm gibt, zum Abhaken – angehakt ist alles:
+
+- **Hall of Fame:** je Spiel seine Einträge (alle Geräte), mit Bestwert,
+  samt bestem Lauf und Runden.
+- **Turniere und Wochencup:** je Turnier seine Einträge, mit Zahl und
+  Zustand (läuft, beendet …), samt Läufen und Rekorden
+  (`cloud.js`, `loescheTurnierEintraege`). Gefunden wird er dort über den
+  Namen, wie bei «Entfernen» beim Turnier.
+
+Der Knopf sagt, was geschieht: «Alles löschen (4 Einträge)» oder, sobald
+etwas abgehakt ist, «Auswahl löschen (3 Einträge)». Davor fragt der
+Adminbereich noch einmal nach und zählt auf, was weggeht und dass der Rest
+stehen bleibt. Gelöscht werden kann erst, wenn die Turniere gelesen sind –
+sonst hiesse «Alles» nicht alles. Ein Turnier, das sich nicht lesen lässt,
+steht als Hinweis da; dort bleibt alles. Wer nur im Turnier spielte (mit
+dem Turnier im Filter), bekommt nur die Turniere angeboten: Seine Kennung
+ist dieselbe wie in der App, und dort hat er nichts. Der Endstand eines
+Multiplayers bleibt, wie er ist – er ist ein Dokument für alle. Die Seiten
+der Turniere lesen nach dem Löschen einmal alles (das Turnier bekommt eine
+neue Uhr), die Startseiten ebenso (der Stempel in `config/miniGames`).
+
+Bis Dezember 2026 hiess der Knopf «Alle … Einträge löschen» und löschte nur
+die Hall of Fame. Ein gelöschter Bot stand danach noch im Wochencup und war
+dort im Bereich «Turniere» einzeln zu entfernen.
 
 **Der Spielverlauf.** In der Auswertung steht unter den Turnieren jede
 einzelne Runde: Tag und Uhrzeit auf die Sekunde (wann sie zu Ende war; beim

@@ -7357,6 +7357,42 @@ body.adm-dash-offen { overflow: hidden; }
   .adm-verlauf-tabelle.ohne-woher .adm-verlauf-woher-klein { display: none; }
 }
 
+/* --- Einen Spieler löschen (admin.js, loeschWahl) ------------------------- */
+/* Unter «Löschen…» in der Auswertung: was es von ihm gibt, zum Abhaken – mit
+   dem Rot der Löschknöpfe umrandet, damit klar ist, was hier geschieht. Die
+   Haken selbst sind die der Spielauswahl (.adm-wahl), mit Rot statt der
+   Farbe eines Bereichs. */
+.adm-weg-wahl {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(254, 121, 113, 0.3);
+  background: rgba(254, 121, 113, 0.05);
+}
+.adm-weg-titel { margin: 0; font-size: 1rem; }
+.adm-weg-gruppe {
+  margin: 14px 0 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ar-leise);
+}
+.adm-weg-raster { --adm-farbe: #fe7971; margin: 6px 0 0; }
+.adm-weg-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.adm-weg-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ar-leise);
+}
+.adm-weg-fuss { margin-top: 14px; align-items: center; }
+.adm-weg-los { padding: 8px 14px; font-size: 0.85rem; }
+.adm-weg-alle { white-space: nowrap; }
+.adm-weg-teil .adm-wahl-haken { padding-right: 10px; }
+.adm-weg-status:empty { display: none; }
+
 /* --- Die Spielauswahl im Adminbereich -------------------------------------- */
 /* Ein Haken je Spiel, in der Reihenfolge der Bereiche. Angehakt trägt die
    Farbe des Bereichs – so sieht man mit einem Blick, was offen ist, ohne die
