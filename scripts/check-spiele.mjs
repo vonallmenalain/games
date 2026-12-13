@@ -24759,6 +24759,44 @@ try {
     await kontext.close();
   }
 
+  // --- 6c. Der Adminbereich bleibt draussen -------------------------------------
+  // Wer die App kennt, hat ihren Service Worker – und der bedient die ganze
+  // Site. Den Adminbereich soll er nicht speichern: Seite und admin.js kommen
+  // immer vom Server. Bis Dezember 2026 lagen sie im Zwischenspeicher, und nach
+  // einem Publish zeigte der erste Besuch die alte Fassung (das Archiv der
+  // Anti-Cheat-Berichte fehlte, bis man neu lud). Nichts geht nach aussen.
+  {
+    const kontext = await browser.newContext({ viewport: { width: 1100, height: 800 } });
+    await kontext.route((url) => !url.href.startsWith(BASIS), (route) => route.abort());
+    await kontext.route("**/cloud.js*", (route) => route.fulfill({ contentType: "text/javascript; charset=utf-8", body: ATTRAPPE }));
+    const seite = await kontext.newPage();
+    await seite.goto(`${BASIS}/`, { waitUntil: "load" });
+    await seite.evaluate(() => Promise.race([navigator.serviceWorker.ready, new Promise((weiter) => setTimeout(weiter, 15000))]));
+    if (!(await seite.evaluate(() => Boolean(navigator.serviceWorker.controller)))) await seite.reload({ waitUntil: "load" });
+    await seite.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 10000 }).catch(() => {});
+    const zweimal = [];
+    for (let n = 0; n < 2; n += 1) {
+      await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
+      await seite.waitForTimeout(800);
+      zweimal.push(await seite.evaluate(async () => {
+        const gespeichert = [];
+        for (const name of await caches.keys()) {
+          const c = await caches.open(name);
+          for (const req of await c.keys()) if (/\/admin(\.html|\.js)?$/.test(new URL(req.url).pathname)) gespeichert.push(new URL(req.url).pathname);
+        }
+        return { gesteuert: Boolean(navigator.serviceWorker.controller), seite: document.body?.dataset?.page || "", gespeichert };
+      }));
+    }
+    // Die App selbst speichert er weiter.
+    const app = await seite.evaluate(async () => {
+      const c = await caches.open((await caches.keys()).find((k) => k.startsWith("mini-games-")) || "-");
+      return (await c.keys()).some((req) => new URL(req.url).pathname === "/index.html");
+    });
+    pruefe(zweimal.every((z) => z.gesteuert && z.seite === "admin" && !z.gespeichert.length) && app,
+      `Der Service Worker speichert den Adminbereich (Seite oder admin.js) – nach einem Publish zeigte er die alte Fassung: ${JSON.stringify({ zweimal, app })}`);
+    await kontext.close();
+  }
+
   // --- 7. Läufe nachreichen ----------------------------------------------------
   // Zu jeder Bestmarke ihr Lauf, auch wenn die Seite weg war, bevor er oben
   // war (mini-games.js, nachreichen). Ninja: Die Runde im Turnier kam an, der
