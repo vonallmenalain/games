@@ -299,6 +299,8 @@ heute gelesen, geschrieben und gelöscht hat – gegen das Gratiskontingent
 (50’000 / 20’000 / 20’000 am Tag) –, und das Lesen der letzten 14 Tage. Das
 sind dieselben Zahlen wie in der Firebase-Konsole unter *Nutzung und
 Abrechnung*, mit denselben Tagen (pazifische Zeit, bei uns meist 9 bis 9 Uhr).
+Unter «Anti-Cheat» steht dazu, wie viel Speicher die Datenbank belegt (Daten
+und Indexe, gegen das freie GiB) – aus derselben Abfrage, mit derselben Rolle.
 
 Die Zahlen stehen nicht in Firestore, sondern in **Cloud Monitoring**. Dorthin
 kommt der Browser nicht; es braucht ein Google-Konto, das Messwerte lesen darf.
@@ -308,7 +310,7 @@ kann Zahlen lesen, aber weder die Datenbank noch sonst etwas im Projekt. Die
 Function antwortet nur dem Admin: Sie prüft das ID-Token der Anmeldung (von
 Google signiert, dieses Projekt, bestätigte Adresse aus `ADMINS`).
 
-Ein Aufbau des Adminbereichs fragt einmal (sechs kleine Abfragen bei Cloud
+Ein Aufbau des Adminbereichs fragt einmal (sieben kleine Abfragen bei Cloud
 Monitoring); der Tab merkt sich die Zahlen 10 Minuten, «Neu laden» fragt
 neu. In Firestore kostet das **keinen** Lesevorgang.
 
@@ -367,7 +369,8 @@ Netlify ersetzen. Mehr als Zahlen lesen konnte er nie.
 Keine Konten von Spielern, kein Fortschritt, keine Käufe, keine Besuchszahlen.
 Wer über einen Mini-Link hereinkommt, hinterlässt eine Zeile in `miniScores`,
 sobald er seinen Namen einträgt, und in einem Turnier eine in dessen Liste –
-und sonst nichts.
+dazu seine Runden (`miniRunden`, mit Aufzeichnung auch der Lauf in
+`miniLaeufe`, bis der Admin ihn löscht) – und sonst nichts.
 
 ## 5. Die alten Ergebnisse
 
@@ -380,6 +383,29 @@ Admin-SDK mit demselben Dienstkonto-Schlüssel, der für die Regeln ohnehin
 gebraucht wird. Über den Browser ginge es nicht – die Regeln lassen einen
 Eintrag nur mit `versuche == 1` anlegen, und damit wäre die Zahl der Runden
 verloren.
+
+## 6. Der Anti-Cheat-Bericht
+
+Die Analyse läuft in Claude Code (`scripts/anti-cheat.mjs`, im README unter
+**Anti-Cheat**). Ihr Bericht nennt Namen; ins Repository darf er nicht, es ist
+öffentlich. Deshalb bringt ihn ein Workflow in die Datenbank:
+`.github/workflows/anti-cheat.yml`, nur von Hand gestartet (`workflow_dispatch`,
+der Bericht als Eingabe), nur von `main`, mit dem Schlüssel aus der Umgebung
+**`produktion`** – demselben Secret `FIREBASE_SERVICE_ACCOUNT` wie für die
+Regeln. Einzurichten ist dafür nichts weiter.
+
+Das Skript dahinter (`scripts/anti-cheat-schreiben.mjs`) schreibt mit dem
+Admin-SDK nach `antiCheat/bericht` und löscht auf Wunsch Läufe aus
+`miniLaeufe`. Das darf das Admin-SDK-Konto von Haus aus. Wer nach **Weniger
+Rechte** ein eigenes Konto nur mit den drei Rollen für die Regeln hinterlegt
+hat, gibt ihm dazu `Cloud Datastore-Nutzer` (`roles/datastore.user`) – sonst
+endet dieser Workflow mit `PERMISSION_DENIED`, und nur dieser.
+
+Ins Protokoll schreibt das Skript nur Zahlen (wie viele Befunde je Stufe, wie
+viele Läufe gelöscht). Die Eingabe liest es aus der Datei des Ereignisses,
+sie steht in keinem Befehl und in keiner Umgebungsvariablen des Workflows.
+
+Wie die Regeln wirkt das **sofort** auf die Datenbank.
 
 ## Prüfen, ohne etwas anzufassen
 

@@ -1,0 +1,86 @@
+# Der Bericht der Anti-Cheat-Analyse kommt von hier in die Datenbank – und
+# auf Wunsch werden dabei Läufe gelöscht (scripts/anti-cheat-schreiben.mjs).
+#
+# Die Analyse läuft in Claude Code (scripts/anti-cheat.mjs), von Hand, etwa
+# einmal die Woche. Ihr Bericht nennt Namen und gehört deshalb NICHT ins
+# Repository: Das ist öffentlich. Er kommt als Eingabe dieses Workflows
+# (workflow_dispatch) und landet in antiCheat/bericht, wo ihn nur der Admin
+# lesen kann (admin.js, Anti-Cheat).
+#
+# Die Eingabe liest das Skript aus der Datei des Ereignisses
+# (GITHUB_EVENT_PATH). Sie steht in keinem Schritt als Umgebungsvariable oder
+# im Befehl: Was dort steht, zeigt das Protokoll, und das Protokoll kann jeder
+# lesen, der das Repository lesen kann. Das Skript selbst schreibt nur Zahlen
+# hinein.
+#
+# Gestartet wird von main aus, mit dem Schlüssel aus der Umgebung
+# "produktion" – demselben wie für die Regeln (firestore-rules.yml, FIREBASE.md).
+# Wie dort sagen die Bedingung und die Umgebung dasselbe: Die Bedingung lässt
+# den Job anderswo gar nicht erst anlaufen, die Umgebung gibt den Schlüssel
+# nur an main heraus.
+#
+# Anders als ein Netlify-Deploy wirkt das sofort auf die Datenbank.
+
+name: Anti-Cheat
+
+on:
+  workflow_dispatch:
+    inputs:
+      bericht:
+        description: "Der Bericht als JSON (scripts/anti-cheat.mjs). Leer: nur löschen."
+        required: false
+        default: ""
+        type: string
+      loeschen:
+        description: "Läufe löschen: leer = nichts, analyse = bis zum Bericht, alle, oder eine Zahl = älter als so viele Tage."
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+# Nie zwei auf einmal: Beide läsen die Löschungen und schrieben sie zurück.
+concurrency:
+  group: anti-cheat
+  cancel-in-progress: false
+
+jobs:
+  schreiben:
+    name: Bericht schreiben
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: produktion
+    steps:
+      - name: Repository holen
+        uses: actions/checkout@v4
+
+      - name: Node einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Schlüssel prüfen
+        env:
+          DIENSTKONTO: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DIENSTKONTO:-}" ]; then
+            echo "::error::In der Umgebung 'produktion' fehlt das Secret FIREBASE_SERVICE_ACCOUNT."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "${DIENSTKONTO}" | node scripts/pruefe-dienstkonto.mjs
+          printf '%s' "${DIENSTKONTO}" > "${RUNNER_TEMP}/dienstkonto.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=${RUNNER_TEMP}/dienstkonto.json" >> "$GITHUB_ENV"
+
+      # Nur firebase-admin, in einen eigenen Ordner – nicht die Werkzeuge des
+      # Repositorys (package.json), die hier niemand braucht.
+      - name: Firebase Admin installieren
+        run: |
+          set -euo pipefail
+          npm install --prefix "${RUNNER_TEMP}/admin-sdk" --no-audit --no-fund --ignore-scripts firebase-admin@13
+          echo "ADMIN_SDK=${RUNNER_TEMP}/admin-sdk" >> "$GITHUB_ENV"
+
+      - name: Bericht schreiben, Läufe löschen
+        run: node scripts/anti-cheat-schreiben.mjs

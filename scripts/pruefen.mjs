@@ -17,6 +17,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SPIELE, FASSUNG, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, ZWEI, zweiSkripte } from "./seiten-bauen.mjs";
 import vm from "node:vm";
+import { pruefeBericht, loeschWahl, loeschGrenze, BERICHT_MAX } from "./anti-cheat-schreiben.mjs";
+import { merkmale, sieben, entwurf, ladeGeist, zahlengleisZahlen } from "./anti-cheat.mjs";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const lies = (p) => readFileSync(path.join(WURZEL, p), "utf8");
@@ -1000,10 +1002,13 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
 
   // Das nachgemachte Google. Cloud Monitoring zählt je volle Stunde 100
   // Lesevorgänge (der neue Messwert) und 10 Schreibvorgänge (nur der alte),
-  // eine angebrochene Stunde 7; Löschen gibt es nicht.
+  // eine angebrochene Stunde 7; Löschen gibt es nicht. Der Speicher wächst
+  // je Stunde um 1000 Bytes, von 200 MB an.
+  const SPEICHER = "firestore.googleapis.com/storage/data_and_index_storage_bytes";
   const gefragt = { schluessel: 0, token: 0, monitoring: [] };
   let monitoringStatus = 200;
   let monitoringGrund = "";
+  let speicherStatus = 200;
   const echtesFetch = globalThis.fetch;
   globalThis.fetch = async (adresse, optionen = {}) => {
     const url = new URL(String(adresse));
@@ -1027,6 +1032,14 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
       gefragt.monitoring.push({ pfad: url.pathname, auth: new Headers(optionen.headers).get("authorization"), ...frage });
       if (monitoringStatus !== 200) return json({ error: { code: monitoringStatus, message: monitoringGrund } }, monitoringStatus);
       const typ = /metric\.type = "([^"]+)"/.exec(frage.filter)?.[1];
+      if (typ === SPEICHER) {
+        if (speicherStatus !== 200) return json({ error: { code: speicherStatus, message: "kaputt" } }, speicherStatus);
+        const von = Date.parse(frage["interval.startTime"]);
+        const bis = Date.parse(frage["interval.endTime"]);
+        const stand = [];
+        for (let t = von + 3600000, i = 0; t <= bis; t += 3600000, i += 1) stand.push({ interval: { startTime: new Date(t).toISOString(), endTime: new Date(t).toISOString() }, value: { int64Value: String(200000000 + i * 1000) } });
+        return json({ timeSeries: [{ metric: { type: typ }, points: stand.reverse() }] });
+      }
       const jeStunde = { "firestore.googleapis.com/document/read_ops_count": 100, "firestore.googleapis.com/document/write_count": 10 }[typ];
       if (!jeStunde) return json({});
       const von = Date.parse(frage["interval.startTime"]);
@@ -1068,7 +1081,9 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
       && da.daten.zone === "America/Los_Angeles" && JSON.stringify(da.daten.kontingent) === JSON.stringify({ lesen: 50000, schreiben: 20000, loeschen: 20000 }));
     pruefe("Nutzung: Cloud Monitoring wird mit dem Zugang des Dienstkontos und für dieses Projekt gefragt",
       gefragt.monitoring.length > 0 && gefragt.monitoring.every((m) => m.auth === "Bearer zugang-123" && m.pfad === "/v3/projects/games-a0cd4/timeSeries"
-        && m["aggregation.perSeriesAligner"] === "ALIGN_SUM" && m["aggregation.crossSeriesReducer"] === "REDUCE_SUM"));
+        && m["aggregation.perSeriesAligner"] === (m.filter.includes(SPEICHER) ? "ALIGN_MAX" : "ALIGN_SUM") && m["aggregation.crossSeriesReducer"] === "REDUCE_SUM"));
+    pruefe("Nutzung: Der Speicher wird einmal gefragt, je Stunde der höchste Stand",
+      gefragt.monitoring.filter((m) => m.filter.includes(SPEICHER)).length === 1 && da.daten.speicher?.gratis === 1024 ** 3 && da.daten.speicher.bytes > 200000000);
     const tokenVorher = gefragt.token;
     await frage(await idToken());
     pruefe("Nutzung: Der Zugang des Dienstkontos wird wiederverwendet, solange er gilt", gefragt.token === tokenVorher && tokenVorher === 1);
@@ -1083,11 +1098,19 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     const lesen = r.tage.map((t) => t.lesen);
     pruefe(`Nutzung: Je Tag die vollen Stunden nach pazifischer Zeit, heute mit der angebrochenen (${r.tage[0].tag}…${r.heute}: ${lesen.join(",")})`,
       r.heute === "2026-12-06" && r.tage[0].tag === "2026-11-23" && lesen.slice(0, 13).every((n) => n === 2400) && lesen[13] === 11 * 100 + 7);
+    const tagBytes = r.speicher?.tage?.map((t) => t.bytes) || [];
+    pruefe(`Nutzung: Der Speicher ist der letzte Stand, je Tag der letzte des Tages (${r.speicher?.bytes}, ${tagBytes.join(",")})`,
+      r.speicher?.standMs === Date.UTC(2026, 11, 6, 19, 0) && r.speicher.bytes === 200000000 + 337 * 1000
+      && r.speicher.tage.length === 14 && r.speicher.tage.every((t, i) => t.tag === r.tage[i].tag)
+      && tagBytes[13] === r.speicher.bytes && tagBytes[12] === r.speicher.bytes - 11 * 1000 && tagBytes.every((b) => b > 200000000));
     pruefe("Nutzung: Fehlt der neue Messwert, zählt der alte – und was es nicht gibt, ist null",
       r.messwerte.lesen.endsWith("read_ops_count") && r.messwerte.schreiben.endsWith("/write_count") && r.messwerte.loeschen === ""
       && r.tage[13].schreiben === 11 * 10 + 7 && r.tage[0].schreiben === 240 && r.tage.every((t) => t.loeschen === 0));
-    const voll = gefragt.monitoring.filter((m) => m["aggregation.alignmentPeriod"] === "3600s");
-    const angebrochen = gefragt.monitoring.filter((m) => m["aggregation.alignmentPeriod"] !== "3600s");
+    // Der Speicher ist ein Stand und wird bis jetzt gefragt – hier geht es
+    // um die Zähler.
+    const zaehler = gefragt.monitoring.filter((m) => !m.filter.includes(SPEICHER));
+    const voll = zaehler.filter((m) => m["aggregation.alignmentPeriod"] === "3600s");
+    const angebrochen = zaehler.filter((m) => m["aggregation.alignmentPeriod"] !== "3600s");
     pruefe("Nutzung: Gefragt wird bis zur letzten vollen Stunde und die angebrochene für sich",
       voll.length > 0 && voll.every((m) => m["interval.endTime"] === "2026-12-06T19:00:00.000Z")
       && angebrochen.length > 0 && angebrochen.every((m) => m["interval.startTime"] === "2026-12-06T19:00:00.000Z" && m["aggregation.alignmentPeriod"] === "2400s"));
@@ -1096,6 +1119,13 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     const nov1 = herbst.tage.find((t) => t.tag === "2026-11-01");
     pruefe(`Nutzung: Der Tag der Zeitumstellung hat 25 Stunden (${nov1?.lesen}), heute ohne angebrochene Stunde (${herbst.tage[13].lesen})`,
       nov1?.lesen === 2500 && herbst.tage[13].tag === "2026-11-03" && herbst.tage[13].lesen === 1200 && herbst.tage[0].tag === "2026-10-21" && herbst.tage[0].lesen === 2400);
+
+    nutzung.vergiss();
+    speicherStatus = 500;
+    const ohneSpeicher = await frage(await idToken());
+    pruefe("Nutzung: Geht der Speicher schief, kommen die Zahlen trotzdem – ohne ihn",
+      ohneSpeicher.status === 200 && ohneSpeicher.daten.speicher === null && ohneSpeicher.daten.tage.length === 14 && ohneSpeicher.daten.tage[0].lesen === 2400);
+    speicherStatus = 200;
 
     nutzung.vergiss();
     monitoringStatus = 403;
@@ -1143,6 +1173,131 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
   pruefe("Die Function liegt unter /api/nutzung", nutzung.config?.path === "/api/nutzung");
   pruefe("admin.js fragt die Function mit dem ID-Token des Admins",
     adminJs.includes('const NUTZUNG_ADRESSE = "/api/nutzung";') && /Authorization: `Bearer \$\{token\}`/.test(adminJs) && /nutzer\?\.getIdToken\?\.\(\)/.test(adminJs));
+}
+
+// --- 20c. Die Anti-Cheat-Analyse (scripts/anti-cheat*.mjs) --------------------
+// Claude Code liest die Läufe (miniLaeufe), schreibt einen Bericht, und der
+// Workflow anti-cheat.yml legt ihn nach antiCheat/bericht. Der Bericht nennt
+// Namen – ins Repository darf er nie, und ins Protokoll des Workflows auch
+// nicht: Beides ist öffentlich.
+{
+  const TAG_MS = 24 * 60 * 60 * 1000;
+  const jetzt = Date.UTC(2026, 11, 13, 12);
+  const gut = () => ({
+    v: 1, zeitMs: jetzt - 1000, vonMs: jetzt - 7 * TAG_MS, bisMs: jetzt - 2000,
+    laeufe: { anzahl: 12, zeichen: 3400, geprueft: 12, spieler: 3, jeTag: 1.7 },
+    zusammenfassung: " Ein Bot. ",
+    befunde: [{ stufe: "bot", name: "Robo", spieler: ["mini_abcdefgh12"], spiele: ["numberLine"], titel: "Exakt", text: "9 von 10.", belege: ["numberLine · Runde 1"] }],
+    unauffaellig: "Der Rest.", grenzen: "Nur Aufzeichnungen.", quellen: ["miniLaeufe (12 Läufe)"],
+  });
+  const wirft = (f) => { try { f(); return ""; } catch (e) { return String(e?.message || e); } };
+  const b = pruefeBericht(JSON.stringify(gut()), { jetzt });
+  pruefe("Anti-Cheat: Ein gültiger Bericht geht durch – getrimmt, jeTag gerundet",
+    b.zusammenfassung === "Ein Bot." && b.laeufe.jeTag === 2 && b.befunde[0].spieler[0] === "mini_abcdefgh12" && b.quellen.length === 1);
+  const mit = (aendern) => { const x = gut(); aendern(x); return wirft(() => pruefeBericht(x, { jetzt })); };
+  pruefe("Anti-Cheat: Ein unbekanntes Feld wird abgewiesen", /kennt «geheim»/.test(mit((x) => { x.geheim = 1; })));
+  pruefe("Anti-Cheat: … auch in einem Befund", /kennt «html»/.test(mit((x) => { x.befunde[0].html = "<b>"; })));
+  pruefe("Anti-Cheat: Nur bot, verdacht und hinweis", /stufe/.test(mit((x) => { x.befunde[0].stufe = "gesperrt"; })));
+  pruefe("Anti-Cheat: Eine Spielerkennung beginnt mit mini_", /Kennung/.test(mit((x) => { x.befunde[0].spieler = ["admin@example.com"]; })));
+  pruefe("Anti-Cheat: Ein Name ist höchstens 40 Zeichen lang", /40/.test(mit((x) => { x.befunde[0].name = "x".repeat(41); })));
+  pruefe("Anti-Cheat: Höchstens 40 Befunde", /40/.test(mit((x) => { x.befunde = Array.from({ length: 41 }, () => gut().befunde[0]); })));
+  pruefe("Anti-Cheat: Ein Bericht aus der Zukunft wird abgewiesen", /zeitMs/.test(mit((x) => { x.zeitMs = jetzt + 2 * TAG_MS; })));
+  pruefe("Anti-Cheat: bisMs liegt nicht vor vonMs", /bisMs/.test(mit((x) => { x.bisMs = x.vonMs - 1; })));
+  pruefe("Anti-Cheat: Ohne laeufe kein Bericht", /laeufe/.test(mit((x) => { delete x.laeufe; })));
+  pruefe("Anti-Cheat: Nur Fassung 1", /Fassung/.test(mit((x) => { x.v = 2; })));
+  const kaputt = wirft(() => pruefeBericht('{"zusammenfassung": "Geheimer Name', { jetzt }));
+  pruefe("Anti-Cheat: Kaputtes JSON nennt die Stelle, nicht den Inhalt (das Protokoll ist öffentlich)",
+    /kein JSON/.test(kaputt) && !/Geheim/.test(kaputt));
+  pruefe("Anti-Cheat: Ein zu langer Bericht wird abgewiesen, bevor er gelesen wird",
+    /Zeichen lang/.test(wirft(() => pruefeBericht(" ".repeat(BERICHT_MAX + 1), { jetzt }))));
+  pruefe("Anti-Cheat: Löschen geht nur mit leer, analyse, alle oder 1–365 Tagen",
+    ["", "analyse", "alle", "14", " ALLE "].every((w) => !wirft(() => loeschWahl(w)))
+    && ["0", "366", "bald", "7d", "-1", "1e3"].every((w) => wirft(() => loeschWahl(w))));
+  pruefe("Anti-Cheat: Die Grenze zum Löschen",
+    loeschGrenze("", { jetzt }) === null && loeschGrenze("analyse", { bericht: { bisMs: 123 }, jetzt }) === 123
+    && loeschGrenze("14", { jetzt }) === jetzt - 14 * TAG_MS && loeschGrenze("alle", { jetzt }) >= jetzt
+    && /bisMs/.test(wirft(() => loeschGrenze("analyse", { bericht: null, jetzt }))));
+
+  // Die Merkmale, an Läufen aus der Werkstatt. Zahlengleis: c = Zahl × 4 + 1
+  // beim Loslassen, a = wo, in Millionsteln. Wie zufall.js die Zahlen zieht,
+  // rechnet anti-cheat.mjs nach – hier gegen zufall.js selbst.
+  {
+    const kasten = { window: { location: { search: "" } }, URLSearchParams };
+    vm.createContext(kasten);
+    vm.runInContext(lies("zufall.js"), kasten);
+    const z = kasten.window.LernappZufall.fuer("numberLine");
+    z.halte(987654321);
+    z.neu();
+    const quelle = lies("zahlengleis.js");
+    const bis = [...(/const GLEISE = \[([^\]]+)\]/.exec(quelle)?.[1] || "").matchAll(/bis:\s*(\d+)/g)].map((m) => Number(m[1]));
+    const plan = JSON.parse(/const PLAN = (\[[^\]]+\])/.exec(quelle)?.[1] || "[]");
+    let vorher = null;
+    const imSpiel = plan.map((g) => { const m = []; for (let n = 1; n < bis[g]; n += 1) if (n !== vorher) m.push(n); vorher = m[z.ganz(m.length)]; return vorher; });
+    pruefe("Anti-Cheat: Die Zahlen des Zahlengleises rechnet das Skript nach wie zufall.js",
+      imSpiel.length === 10 && JSON.stringify(zahlengleisZahlen(987654321).map((x) => x.zahl)) === JSON.stringify(imSpiel));
+    pruefe("Anti-Cheat: zahlengleis.js zieht die Zahlen noch so, wie das Skript es nachrechnet",
+      /function zahlFuer\(gleis, vorher = null\) \{\s*const moeglich = \[\];\s*for \(let n = 1; n < gleis\.bis; n \+= 1\) if \(n !== vorher\) moeglich\.push\(n\);\s*return moeglich\[zufall\.ganz\(moeglich\.length\)\];/.test(quelle));
+  }
+  const G = ladeGeist();
+  const schritte = (w) => w.map((x, i) => (i ? x - w[i - 1] : x));
+  const zuegeBahn = (saat, proben) => JSON.stringify({ s: saat, e: proben[proben.length - 1].t + 500, z: Object.fromEntries(["t", "a", "c", "p"].map((k) => [k, schritte(proben.map((p) => p[k] || 0))])) });
+  const zahlenLauf = (spieler, saat, daneben) => {
+    const proben = [];
+    zahlengleisZahlen(saat).forEach(({ zahl, bis: ende }, k) => {
+      const t0 = 1000 + k * 4000;
+      proben.push({ t: t0, a: 300000, c: k * 4 });
+      proben.push({ t: t0 + 900 + k * 37, a: Math.round((zahl / ende) * 1e6) + daneben, c: k * 4 + 1, p: (k + 1) * 90 });
+    });
+    return { id: `numberLine_${spieler}_1`, game: "numberLine", spieler, name: spieler, nr: 1, punkte: 900, ms: 41000, zeitMs: jetzt - 3600000, level: "", bahn: zuegeBahn(saat, proben) };
+  };
+  const bot = merkmale(zahlenLauf("mini_botbotbot1", 4242, 0), G);
+  const mensch = merkmale(zahlenLauf("mini_menschmensch", 4243, 2500), G);
+  pruefe("Anti-Cheat: Wer auf den Millionstel genau trifft, fällt auf – wer daneben liegt, nicht",
+    bot.art === "zuege" && bot.exakt === 10 && bot.antworten === 10 && mensch.exakt === 0 && mensch.antworten === 10);
+  // Ein Lauf mit Lage (c) je Probe: Wechsel, die nach einer Probe zurückkehren.
+  // (Lage c gibt es nur mit Ort a, b – Format v2: jede Liste als Schritte.)
+  const lageBahn = (c) => JSON.stringify({ v: 2, dt: 33, p: schritte(c.map((_, i) => i)), a: c.map(() => 0), b: c.map(() => 0), c: schritte(c) });
+  const lageLauf = (spieler, c) => ({ id: `hillGlide_${spieler}_1`, game: "hillGlide", spieler, name: spieler, nr: 1, punkte: c.length - 1, ms: c.length * 33, zeitMs: jetzt - 7200000, level: "", bahn: lageBahn(c) });
+  const ruhig = (i) => (Math.floor(i / 60) % 2);
+  const laeufe = [
+    ...Array.from({ length: 6 }, (_, k) => lageLauf(`mini_ruhig${k}xxxxx`, Array.from({ length: 1800 }, (_, i) => ruhig(i + k * 7)))),
+    lageLauf("mini_zappelzappel", Array.from({ length: 1800 }, (_, i) => (i % 20 === 5 ? 1 - ruhig(i) : ruhig(i)))),
+  ];
+  const alle = [bot, mensch, ...laeufe.map((l) => merkmale(l, G))];
+  const zappel = alle.find((r) => r.spieler === "mini_zappelzappel");
+  pruefe("Anti-Cheat: Die Lage lässt sich lesen (das Format von geist.js)",
+    zappel?.art === "bahn" && zappel.blips === 90 && alle.filter((r) => r.game === "hillGlide" && r.spieler !== "mini_zappelzappel").every((r) => r.blips === 0));
+  const treffer = sieben(alle);
+  pruefe("Anti-Cheat: Das Sieb findet den genauen Finger und den Zappler – und sonst niemanden",
+    JSON.stringify(treffer.map((t) => `${t.merkmal}:${t.r.spieler}`).sort()) === JSON.stringify(["blipsMin:mini_zappelzappel", "exakt:mini_botbotbot1"]));
+  const e = entwurf({ laeufe: [...laeufe, zahlenLauf("a", 1, 0), zahlenLauf("b", 2, 0)], scores: [] }, alle, treffer, { jetzt });
+  pruefe("Anti-Cheat: Der Entwurf ist als ENTWURF markiert und hält das Schema ein",
+    /^ENTWURF/.test(e.zusammenfassung) && e.befunde.every((f) => /ENTWURF/.test(f.text)) && !wirft(() => pruefeBericht(JSON.stringify(e), { jetzt }))
+    && e.befunde.length === 2 && e.befunde.every((f) => f.stufe === "verdacht") && e.laeufe.anzahl === 9);
+  const ac = lies("scripts/anti-cheat.mjs");
+  pruefe("Anti-Cheat: Einen Entwurf sendet das Skript nicht", /ENTWURF[\s\S]*erst von Hand fertig machen/.test(ac));
+  pruefe("Anti-Cheat: Das Skript schreibt im Repository nur unter anti-cheat-*.json", /anti-cheat-\[\^\/\\\\\]\*\\\.json/.test(ac));
+  pruefe(".gitignore hält anti-cheat-*.json aus dem Repository (die Berichte nennen Namen)",
+    lies(".gitignore").split("\n").map((z) => z.trim()).includes("anti-cheat-*.json"));
+  pruefe("Kein Anti-Cheat-Bericht liegt im Repository",
+    readdirSync(WURZEL).every((d) => !/^anti-cheat-.*\.json$/.test(d)) && readdirSync(path.join(WURZEL, "scripts")).every((d) => !/^anti-cheat-.*\.json$/.test(d)));
+
+  // Der Workflow: nur von Hand, nur von main, der Schlüssel nur aus produktion
+  // – und die Eingabe nie im Befehl oder in einer Umgebungsvariablen. Was
+  // dort steht, zeigt das Protokoll.
+  const wf = lies(".github/workflows/anti-cheat.yml");
+  pruefe("anti-cheat.yml startet nur von Hand", /^on:\s*\n\s+workflow_dispatch:/m.test(wf) && !/^\s+(push|pull_request|pull_request_target|schedule|workflow_run):/m.test(wf));
+  pruefe("anti-cheat.yml läuft nur auf main, mit der Umgebung produktion",
+    /schreiben:[\s\S]*if: github\.ref == 'refs\/heads\/main'[\s\S]*environment: produktion/.test(wf));
+  pruefe("anti-cheat.yml darf das Repository nur lesen", /^permissions:\s*\n\s+contents: read\s*$/m.test(wf) && !/: write\b/.test(wf));
+  pruefe("anti-cheat.yml setzt die Eingaben nirgends ein (sie stünden sonst im Protokoll)",
+    !/\$\{\{\s*(github\.event\.)?inputs\b/.test(wf) && !/\$\{\{\s*toJSON\(github\.event/.test(wf));
+  pruefe("anti-cheat.yml führt scripts/anti-cheat-schreiben.mjs aus", /run: node scripts\/anti-cheat-schreiben\.mjs\s*$/m.test(wf));
+  pruefe("anti-cheat.yml zeigt auf dasselbe Projekt",
+    lies("scripts/anti-cheat-schreiben.mjs").includes(`export const PROJEKT = "${PROJEKT}";`) && ac.includes(`const PROJEKT = "${PROJEKT}";`));
+  const schreiben = lies("scripts/anti-cheat-schreiben.mjs");
+  pruefe("Das Schreibskript liest den Bericht aus GITHUB_EVENT_PATH", /GITHUB_EVENT_PATH/.test(schreiben));
+  pruefe("Das Schreibskript gibt den Bericht nicht aus", !/console\.(log|error|warn)\([^)]*\b(roh|bericht\.zusammenfassung|befunde\[)/.test(schreiben));
 }
 
 // --- 21. Die Spiele zu zweit (zwei.js) -----------------------------------------
