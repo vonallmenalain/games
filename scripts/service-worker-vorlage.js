@@ -181,6 +181,15 @@ async function documentFirstFromCache(event) {
   }
 }
 
+// Der Adminbereich gehört nicht zur App (seiten-bauen.mjs, adminSeite): Seine
+// Seite und sein Skript gehen am Zwischenspeicher vorbei, direkt zum Server.
+// Bis Dezember 2026 nahm der Service Worker sie wie jede andere Seite in die
+// Hand – und zeigte nach einem Publish beim ersten Besuch noch die alte
+// Fassung (das Archiv der Anti-Cheat-Berichte fehlte, bis man neu lud).
+function nurVomServer(wo) {
+  return /^\/admin(?:\.html|\.js)?\/?$/.test(wo.pathname);
+}
+
 self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
   const antwort = event.ports && event.ports[0];
@@ -201,6 +210,8 @@ self.addEventListener("fetch", (event) => {
     if (FIREBASE_SDK.includes(requestUrl.href)) event.respondWith(cacheFirst(event));
     return;
   }
+
+  if (nurVomServer(requestUrl)) return;
 
   if (event.request.mode === "navigate" || event.request.destination === "document") {
     event.respondWith(documentFirstFromCache(event));

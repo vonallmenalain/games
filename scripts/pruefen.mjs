@@ -127,6 +127,22 @@ for (const datei of NUR_ADMIN) {
   pruefe(`SW lässt ${datei} aussen vor`, !sw.includes(datei));
 }
 pruefe("SW lässt admin.html aussen vor", !sw.includes("admin.html"));
+// … auch beim Besuch: Seite und Skript des Adminbereichs reicht er am
+// Zwischenspeicher vorbei, bevor er eine Seite in die Hand nimmt. Bis
+// Dezember 2026 speicherte er sie wie jede andere und zeigte nach einem
+// Publish die alte Fassung (check-spiele.mjs, 6c, prüft es im Browser).
+{
+  const vorbei = /function nurVomServer\(wo\) \{\s*return \/\^\\\/admin\(\?:\\\.html\|\\\.js\)\?\\\/\?\$\/\.test\(wo\.pathname\);\s*\}/.test(sw);
+  const holen = sw.slice(sw.indexOf('self.addEventListener("fetch"'));
+  pruefe("SW reicht den Adminbereich (Seite und Skript) am Zwischenspeicher vorbei",
+    vorbei && holen.includes("if (nurVomServer(requestUrl)) return;")
+    && holen.indexOf("if (nurVomServer(requestUrl)) return;") < holen.indexOf("documentFirstFromCache(event)"));
+  const muster = /function nurVomServer\(wo\) \{\s*return (\/[^\n]*\/)\.test/.exec(sw)?.[1];
+  const greift = muster ? new Function(`return ${muster}`)() : null;
+  pruefe("SW: Das Muster trifft /admin, /admin.html, /admin.js – und sonst nichts",
+    Boolean(greift) && ["/admin", "/admin/", "/admin.html", "/admin.js"].every((p) => greift.test(p))
+    && !["/", "/index.html", "/turnier", "/administrator", "/admin.js.map", "/cloud.js", "/kreidebahn"].some((p) => greift.test(p)));
+}
 for (const s of SPIELE) pruefe(`SW kennt ${s.seite}.html`, sw.includes(`"./${s.seite}.html"`));
 pruefe("SW kennt die Startseite", sw.includes('"./"') && sw.includes('"./index.html"'));
 pruefe("SW kennt styles.css", sw.includes(`"./styles.css?v=${FASSUNG}"`));

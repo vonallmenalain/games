@@ -8412,6 +8412,14 @@ Danach steht unten kurz «Neue Version geladen». Von der Veröffentlichung bis
 zum Neuladen vergehen so höchstens gut eine Minute und der Download – bei
 jemandem mitten in einer Runde bis zu deren Ende.
 
+**Der Adminbereich ist nicht dabei.** Er lädt kein `pwa.js`, und der Service
+Worker reicht seine Seite und `admin.js` am Zwischenspeicher vorbei
+(`nurVomServer` in `scripts/service-worker-vorlage.js`): Sie kommen bei jedem
+Besuch vom Server, also gleich in der neuen Fassung. Bis Dezember 2026 nahm
+der Service Worker sie wie jede andere Seite – zuerst aus dem Speicher, die
+neue im Hintergrund. Nach einem Publish zeigte der erste Besuch darum noch die
+alte Fassung (das Archiv der Anti-Cheat-Berichte fehlte, bis man neu lud).
+
 ## Vollbild
 
 Jedes Spiel füllt das Bild: Die Spielfläche reicht bis an den linken, rechten
