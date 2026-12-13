@@ -22864,15 +22864,24 @@ try {
     const ROBO = "mini_robotestbot01";
     const LEO = "mini_leoloeschtest1";
     const FAMILIE = "familie-geheim2345";
+    // Eine Woche des Wochencups, die vorbei ist: Im Bereich «Turniere» steht
+    // sie nicht (die Wochen haben ihren eigenen Bereich, und der hat kein
+    // «Entfernen») – über die Auswertung lässt sich ein Name dort löschen.
+    const WOCHE = "woche-2026-40";
+    const ZWEI = "mini_robozweitest01";
     const hof = [
       { game: "towerStack", spieler: ROBO, name: "Robo Testbot", punkte: 77, versuche: 9 },
       { game: "fishPond", spieler: ROBO, name: "Robo Testbot", punkte: 8, versuche: 2 },
       { game: "towerStack", spieler: LEO, name: "Leo", punkte: 50, versuche: 3 },
     ].map((e) => [`${e.game}_${e.spieler}`, { ...e, id: `${e.game}_${e.spieler}`, updatedAtMs: 2000 }]);
     const turnierDaten = {
-      turniere: TURNIERE.turniere,
+      turniere: [...TURNIERE.turniere, turnierVorlage(WOCHE, {
+        name: "Wochencup KW 40", woche: true, sichtbar: "link", versuche: 0, startMs: JETZT - 70 * TAG, endeMs: JETZT - 63 * TAG,
+      })],
       eintraege: [
         { turnier: HERBST, game: "towerStack", spieler: ROBO, name: "Robo Testbot", punkte: 40, versuche: 3, offen: false, updatedAtMs: 2000 },
+        { turnier: WOCHE, game: "fishPond", spieler: ROBO, name: "Robo Testbot", punkte: 6, versuche: 4, offen: false, updatedAtMs: 2000 },
+        { turnier: WOCHE, game: "towerStack", spieler: ZWEI, name: "Robo Zwei", punkte: 33, versuche: 2, offen: false, updatedAtMs: 2000 },
         { turnier: FAMILIE, game: "numberLine", spieler: ROBO, name: "Robo Testbot", punkte: 500, versuche: 1, offen: false, updatedAtMs: 2000 },
         { turnier: HERBST, game: "towerStack", spieler: LEO, name: "Leo", punkte: 25, versuche: 1, offen: false, updatedAtMs: 2000 },
       ],
@@ -22920,32 +22929,53 @@ try {
     const namen = wahl.teile.map((t) => t.name);
     pruefe(JSON.stringify(wahl.gruppen) === JSON.stringify(["Hall of Fame", "Turniere und Wochencup"])
       && JSON.stringify(namen.slice(0, 2)) === JSON.stringify(["Fischteich", "Turmbau"])
-      && JSON.stringify([...namen.slice(2)].sort()) === JSON.stringify(["Familienabend", "Herbstcup"])
-      && wahl.teile.every((t) => t.an) && wahl.knopf === "Alles löschen (4 Einträge)",
-      `«Löschen…» zeigt nicht alles von Robo Testbot angehakt – Hall of Fame und beide Turniere: ${JSON.stringify(wahl)}`);
+      && JSON.stringify([...namen.slice(2, 4)].sort()) === JSON.stringify(["Familienabend", "Herbstcup"]) && namen[4] === "Wochencup KW 40"
+      && wahl.teile.every((t) => t.an) && wahl.knopf === "Alles löschen (5 Einträge)",
+      `«Löschen…» zeigt nicht alles von Robo Testbot angehakt – Hall of Fame, beide Turniere und die Woche des Wochencups: ${JSON.stringify(wahl)}`);
     pruefe(/77 Blöcke/.test(wahl.teile.find((t) => t.name === "Turmbau")?.detail || "") && /1 Eintrag/.test(wahl.teile.find((t) => t.name === "Herbstcup")?.detail || ""),
       `Neben den Haken fehlt, was gelöscht würde: ${JSON.stringify(wahl.teile)}`);
 
     // Den Familienabend abhaken: Er bleibt.
     await seite.locator(".adm-weg-wahl .adm-weg-teil", { hasText: "Familienabend" }).locator("input").uncheck().catch(() => {});
-    pruefe(await los.textContent().catch(() => "") === "Auswahl löschen (3 Einträge)",
-      `Abgehakt sagt der Knopf nicht «Auswahl löschen (3 Einträge)»: ${await los.textContent().catch(() => "")}`);
+    pruefe(await los.textContent().catch(() => "") === "Auswahl löschen (4 Einträge)",
+      `Abgehakt sagt der Knopf nicht «Auswahl löschen (4 Einträge)»: ${await los.textContent().catch(() => "")}`);
     await los.click().catch(() => {});
     await seite.waitForFunction((robo) => ![...window.__miniTurnierEintraege.keys()].some((k) => k.startsWith("herbstcup-test2345/") && k.endsWith(robo)), ROBO, { timeout: 6000 }).catch(() => {});
     await seite.waitForFunction(() => !document.querySelector(".adm-dash"), null, { timeout: 6000 }).catch(() => {});
-    const danach = await seite.evaluate(({ robo, leo }) => ({
+    const danach = await seite.evaluate(({ robo, leo, zwei }) => ({
       hof: [...window.__miniEintraege.keys()].filter((k) => k.endsWith(robo) || k.endsWith(leo)).sort(),
-      turnier: [...window.__miniTurnierEintraege.keys()].filter((k) => k.endsWith(robo) || k.endsWith(leo)).sort(),
+      turnier: [...window.__miniTurnierEintraege.keys()].filter((k) => k.endsWith(robo) || k.endsWith(leo) || k.endsWith(zwei)).sort(),
       offen: Boolean(document.querySelector(".adm-dash")),
-    }), { robo: ROBO, leo: LEO });
+    }), { robo: ROBO, leo: LEO, zwei: ZWEI });
     const frage = fragen.find((f) => /Robo Testbot/.test(f)) || "";
-    pruefe(/^Das von «Robo Testbot» löschen\?/.test(frage) && /Hall of Fame: 2 Spiele/.test(frage) && /Herbstcup: 1 Eintrag/.test(frage)
+    pruefe(/^Das von «Robo Testbot» löschen\?/.test(frage) && /Hall of Fame: 2 Spiele/.test(frage) && /Herbstcup: 1 Eintrag/.test(frage) && /Wochencup KW 40: 1 Eintrag/.test(frage)
       && !/Familienabend/.test(frage) && /Stehen bleibt/.test(frage) && /nicht rückgängig/.test(frage),
       `Die Rückfrage nennt nicht genau, was gelöscht wird: ${JSON.stringify(frage)}`);
     pruefe(JSON.stringify(danach.hof) === JSON.stringify([`towerStack_${LEO}`])
-      && JSON.stringify(danach.turnier) === JSON.stringify([`${FAMILIE}/numberLine_${ROBO}`, `${HERBST}/towerStack_${LEO}`].sort()),
-      `Gelöscht ist nicht genau das Angehakte (Robo in der Hall of Fame und im Herbstcup; der Familienabend und Leo bleiben): ${JSON.stringify(danach)}`);
+      && JSON.stringify(danach.turnier) === JSON.stringify([`${FAMILIE}/numberLine_${ROBO}`, `${HERBST}/towerStack_${LEO}`, `${WOCHE}/towerStack_${ZWEI}`].sort()),
+      `Gelöscht ist nicht genau das Angehakte (Robo in der Hall of Fame, im Herbstcup und in der Woche; der Familienabend, Leo und Robo Zwei bleiben): ${JSON.stringify(danach)}`);
     pruefe(!danach.offen, "Ohne Einträge in der Hall of Fame bleibt die Auswertung von Robo Testbot offen.");
+
+    // «Robo Zwei» steht nur in der Woche, nicht in der Hall of Fame – wie ein
+    // Bot, den man dort schon gelöscht hat. Der Weg zu ihm: die Woche im
+    // Filter «Im Turnier», dann sein Name, dann «Löschen…».
+    await bereichAuf(seite, "spieler");
+    await seite.locator("#adm-spieler .adm-filter-wahl").selectOption(`t:${WOCHE}`).catch(() => {});
+    await seite.locator("#adm-spieler .adm-person", { hasText: "Robo Zwei" }).click({ timeout: 8000 }).catch(() => {});
+    await seite.waitForSelector(".adm-dash", { timeout: 4000 }).catch(() => {});
+    await seite.locator(".adm-dash button", { hasText: "Löschen…" }).click({ timeout: 4000 }).catch(() => {});
+    await seite.waitForFunction(() => /Alles löschen/.test(document.querySelector(".adm-weg-wahl .adm-weg-los")?.textContent || ""), null, { timeout: 6000 }).catch(() => {});
+    const zweiWahl = await seite.evaluate(() => ({
+      gruppen: [...document.querySelectorAll(".adm-weg-wahl .adm-weg-gruppe")].map((g) => g.textContent),
+      teile: [...document.querySelectorAll(".adm-weg-wahl .adm-weg-teil .adm-wahl-name")].map((n) => n.textContent),
+      knopf: document.querySelector(".adm-weg-wahl .adm-weg-los")?.textContent || "",
+    }));
+    pruefe(JSON.stringify(zweiWahl) === JSON.stringify({ gruppen: ["Turniere und Wochencup"], teile: ["Wochencup KW 40"], knopf: "Alles löschen (1 Eintrag)" }),
+      `Wer nur in einer Woche des Wochencups steht, bekommt sie nicht zum Löschen angeboten: ${JSON.stringify(zweiWahl)}`);
+    await los.click().catch(() => {});
+    await seite.waitForFunction((k) => !window.__miniTurnierEintraege.has(k), `${WOCHE}/towerStack_${ZWEI}`, { timeout: 6000 }).catch(() => {});
+    pruefe(!(await seite.evaluate((k) => window.__miniTurnierEintraege.has(k), `${WOCHE}/towerStack_${ZWEI}`)) && /^Alles von «Robo Zwei» löschen\?/.test(fragen.at(-1) || ""),
+      `Robo Zwei steht noch in der Woche des Wochencups: ${JSON.stringify(fragen.at(-1))}`);
     pruefe(!fehlerHier.length, `Löschen mit Auswahl: Fehler im Browser: ${fehlerHier.join(" | ")}`);
     await kontext.close();
   }
