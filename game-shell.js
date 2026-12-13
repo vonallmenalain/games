@@ -331,7 +331,7 @@
     // eintragen: false – eine Runde zum Ausprobieren (Kopfkino, Testrunde):
     // die Tafel mit Zahl und Satz, aber ohne Namensfeld und Bestenliste. Es
     // wird nichts eingetragen, und ein Rekord ist es nie.
-    function showResult({ points, detail, label = "Deine Punkte", geist = null, eintragen = true }) {
+    function showResult({ points, detail, label = "Deine Punkte", geist = null, eintragen = true, rechnung = null }) {
       host.dataset.phase = "over";
       rundeLaeuft = false;
       // Der Bestwert von vorher – bevor die Runde ihn ersetzt (mini-games.js,
@@ -363,6 +363,23 @@
       parts.push(el("p", "cm-result-label", label));
       parts.push(el("p", "cm-result-score", String(points)));
       if (rekord) parts.push(el("p", "cm-result-rekord", "Neuer Rekord!"));
+      // Rechnet ein Spiel seine Zahl aus Teilen zusammen (rechnung: Zeilen
+      // { was, mal, punkte }), steht die Rechnung gleich darunter, wie auf
+      // einem Kassenzettel: links was, rechts die Punkte, unten zusammen –
+      // die Zahl oben. Ein Faktor («× 2») leuchtet, damit man ihn sieht.
+      // Bisher nur die Kreidebahn (Boden + Luft × 2).
+      if (Array.isArray(rechnung) && rechnung.length) {
+        const kasse = el("div", "cm-result-rechnung");
+        kasse.setAttribute("role", "group");
+        kasse.setAttribute("aria-label", "So kommen die Punkte zustande");
+        rechnung.forEach((z, i) => {
+          const was = el("span", "cm-rechnung-was", z.was);
+          if (z.mal) was.append(" ", el("strong", "cm-rechnung-mal", z.mal));
+          kasse.append(was, el("span", "cm-rechnung-pkt", `${i ? "+ " : ""}${z.punkte}`));
+        });
+        kasse.append(el("span", "cm-rechnung-was cm-rechnung-summe", "zusammen"), el("span", "cm-rechnung-pkt cm-rechnung-summe", String(points)));
+        parts.push(kasse);
+      }
       // Darunter eine Zeile, wie die Zahl zustande kam – was das Spiel dazu
       // sagt (detail: Perfekte, Bonus, Tempo, woran die Runde endete). Sie
       // steht überall, auch im Turnier: Die Zahl und die Liste bleiben vorn,

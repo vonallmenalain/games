@@ -19402,10 +19402,23 @@ try {
     await seite.evaluate(() => { const H = window.LernappKreidebahn; for (let n = 0; n < 1e5 && !H.state.endet; n += 1) H.takt(1 / 60); });
     await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
     await seite.waitForTimeout(1200);
-    const tafel = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", phase: window.LernappKreidebahn.state.phase, grund: window.LernappKreidebahn.state.grund, punkte: window.LernappKreidebahn.state.punkte }));
+    const tafel = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "",
+      kasse: [...document.querySelectorAll(".cm-result-rechnung > span")].map((t) => t.textContent), mal: document.querySelector(".cm-result-rechnung .cm-rechnung-mal")?.textContent || "",
+      nachZahl: document.querySelector(".cm-result-score")?.nextElementSibling?.className || "",
+      phase: window.LernappKreidebahn.state.phase, grund: window.LernappKreidebahn.state.grund, punkte: window.LernappKreidebahn.state.punkte, boden: window.LernappKreidebahn.state.S.boden, luft: window.LernappKreidebahn.state.S.luft }));
+    // Gleich unter der Zahl die Rechnung wie auf einem Kassenzettel: Boden,
+    // Luft × 2 (abgerundet), zusammen – sie geht auf und stimmt mit dem Lauf.
+    // Darunter Grund, Sprünge, nasse Stellen; keine Spitze in km/h mehr.
+    const k = tafel.kasse;
+    const kb = /^(\d+) m am Boden$/.exec(k[0] || "");
+    const kl = /^(\d+) m in der Luft × 2$/.exec(k[2] || "");
     pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/.test(tafel.label)
-      && /^(Aus der Tafel gefallen|Stehen geblieben und umgekippt|Zu hart gelandet|Gegen eine zu steile Linie geprallt|Gegen den Fels gefahren|Nicht über die nasse Stelle gekommen) · \d+ m gefahren · \d+ m in der Luft · \d+ (Sprung|Sprünge)( · \d+ nasse Stellen? überflogen)? · Spitze \d+ km\/h$/.test(tafel.text),
-      `Kreidebahn: Nach dem Ende steht keine Tafel mit Punkten, Grund, Metern, Sprüngen und Spitze da: ${JSON.stringify(tafel)}`);
+      && tafel.nachZahl === "cm-result-rechnung" && k.length === 6 && Boolean(kb) && Boolean(kl) && tafel.mal === "× 2"
+      && k[1] === kb[1] && k[3] === `+ ${2 * Number(kl[1])}` && k[4] === "zusammen" && k[5] === String(tafel.punkte)
+      && Number(kb[1]) + 2 * Number(kl[1]) === tafel.punkte && Number(kl[1]) === Math.floor(tafel.luft + 1e-9) && Math.abs(Number(kb[1]) - tafel.boden) <= 2
+      && /^(Aus der Tafel gefallen|Stehen geblieben und umgekippt|Zu hart gelandet|Gegen eine zu steile Linie geprallt|Gegen den Fels gefahren|Nicht über die nasse Stelle gekommen) · \d+ (Sprung|Sprünge)( · \d+ nasse Stellen? überflogen)?$/.test(tafel.text)
+      && !/km\/h/.test(tafel.text),
+      `Kreidebahn: Nach dem Ende steht keine Tafel mit Punkten, darunter der Rechnung Boden + Luft × 2 = zusammen, Grund und Sprüngen (oder noch die Spitze): ${JSON.stringify(tafel)}`);
     const ohneRegel = await klassenOhneRegel(seite);
     pruefe(ohneRegel.length === 0, `Kreidebahn: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
     await kontext.close();
