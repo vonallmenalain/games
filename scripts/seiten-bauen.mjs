@@ -68,7 +68,7 @@ export const SPIELE = [
   {
     seite: "blaetter", spiel: "leafFlow", page: "leaves", js: "blaetter.js",
     titel: "Blätter im Strom", buehne: { id: "bs-stage", klasse: "cm-stage bs-stage" },
-    text: "Blätter im Strom: 45 Sekunden lang wischen – orange Blätter wohin sie schwimmen, grüne wohin sie zeigen.",
+    text: "Blätter im Strom: 45 Sekunden lang wischen – orange Blätter wohin sie schwimmen, grüne wohin sie zeigen; richtig +1, falsch −2.",
     baut: "das Wasser mit den Blättern",
   },
   {

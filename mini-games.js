@@ -467,9 +467,10 @@
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
   // Zug anschauen (geist.js, zuege) – das Spiel baut nach, was damals
   // geschah, wie beim Zuschauen im Multiplayer. Blätter im Strom schreibt
-  // seine Züge in den Lauf mit Uhr (Fassung t1), den die Gegner lesen.
+  // seine Züge in den Lauf mit Uhr, den die Gegner lesen – seit Dezember 2026
+  // in Fassung t2 (Punkte mit Abzug: +1 richtig, −2 falsch).
   const ANSEHBAR_ZUEGE = {
-    leafFlow: { fassung: "t1" },
+    leafFlow: { fassung: "t2" },
     towerStack: { fassung: "z1" },
     bridgeBuilder: { fassung: "z1" },
     dartWheel: { fassung: "z1" },
