@@ -2243,7 +2243,11 @@
    * denen, die gerade dastehen). Gibt die Adressen zurück: Kennung des
    * Spielers → Weg zum Zuschauen.
    */
-  async function ansehbareLaeufe(spiel, liste, { aus = "" } = {}) {
+  //
+  // Ein ▶ nur, wo der Lauf genau die Punkte hat, die in der Liste stehen –
+  // sonst zeigte das Replay eine andere Zahl als die Liste daneben (im
+  // Turnier: cloud.js, turnierLauf). turnier ist das Turnier zu aus.
+  async function ansehbareLaeufe(spiel, liste, { aus = "", turnier = null } = {}) {
     const art = ansehArt(spiel);
     const raus = new Map();
     if (!art || !cloud()) return raus;
@@ -2253,10 +2257,13 @@
     let gefunden = [];
     try {
       if (aus) {
-        gefunden = (await Promise.all(wer.map((spieler) => Promise.resolve(cloud().turnierGeist?.(aus, spiel, spieler, { punkte: punkte[spieler] })).catch(() => null))))
+        const t = { ...(turnier || {}), id: aus };
+        gefunden = (await Promise.all(wer.map((spieler) => Promise.resolve(cloud().turnierLauf
+          ? cloud().turnierLauf(t, spiel, spieler, { punkte: punkte[spieler], level: art.fassung })
+          : null).catch(() => null))))
           .filter((g) => g && g.level === art.fassung);
       } else {
-        gefunden = await abspielbareLaeufe(spiel, wer, { punkte });
+        gefunden = (await abspielbareLaeufe(spiel, wer, { punkte })).filter((g) => g.punkte === punkte[g.spieler]);
       }
     } catch { return raus; }
     gefunden.forEach((g) => {
@@ -2276,7 +2283,7 @@
    *   listeBauen(liste, spiel, { ansehen });   ansehen(eintrag) → Adresse
    *   ansehen.frage();                         nach dem Zeichnen
    */
-  function ansehenFuer(spiel, gezeigt, neu, { aus = "" } = {}) {
+  function ansehenFuer(spiel, gezeigt, neu, { aus = "", turnier = null } = {}) {
     const laeufe = new Map();
     const gefragt = new Set();
     const ansehen = (eintrag) => laeufe.get(eintrag.spieler) || null;
@@ -2285,7 +2292,7 @@
       const offen = (gezeigt() || []).filter((e) => e.spieler && !gefragt.has(e.spieler));
       if (!offen.length) return;
       offen.forEach((e) => gefragt.add(e.spieler));
-      ansehbareLaeufe(spiel, offen, { aus }).then((gefunden) => {
+      ansehbareLaeufe(spiel, offen, { aus, turnier }).then((gefunden) => {
         if (!gefunden.size) return;
         gefunden.forEach((weg, spieler) => laeufe.set(spieler, weg));
         neu();
@@ -3903,6 +3910,7 @@
    *   weg(spiel)    { link }: wohin Play und ein Tipp aufs Bild führen – oder
    *                 { sperre }: warum es gerade nicht geht (Turnier)
    *   aus           die Turnier-Kennung für den ▶ in der Rangliste
+   *   turnier       das Turnier dazu (ansehbareLaeufe)
    *   ansehbar      ob es den ▶ überhaupt gibt
    *   liveWirt      wo der Knopf «● 3 live» hinkommt (oben im Kopf) – wer
    *                 gerade spielt (spielen); ohne ihn gibt es keinen
@@ -3923,6 +3931,7 @@
     vorne = null,
     weg = (spiel) => ({ link: spielLink(spiel) }),
     aus = "",
+    turnier = null,
     ansehbar = true,
     liveWirt = null,
     liveVorne = true,
@@ -4268,7 +4277,7 @@
         if (!geladen) { wirtListe.append(el("p", "mini-hinweis", "Wird geladen...")); return; }
         if (verdeckt) { wirtListe.append(el("p", "mini-hinweis tn-verdeckt", "Die Rangliste bleibt bis zum Schluss verdeckt.")); return; }
         const liste = listen.get(spiel) || [];
-        if (ansehbar && !ansehen.has(spiel)) ansehen.set(spiel, ansehenFuer(spiel, () => listen.get(spiel) || [], () => offeneFenster.forEach((z) => z()), { aus }));
+        if (ansehbar && !ansehen.has(spiel)) ansehen.set(spiel, ansehenFuer(spiel, () => listen.get(spiel) || [], () => offeneFenster.forEach((z) => z()), { aus, turnier }));
         const fuer = ansehen.get(spiel) || null;
         wirtListe.append(bestenliste(liste, spiel, { ansehen: fuer, spielt: spieltIn(spiel) }));
         fuer?.frage();
