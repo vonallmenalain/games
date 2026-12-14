@@ -1657,6 +1657,26 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     && !/"rechnung liste"/.test(css.replace(/\.cm-panel:has\(\.cm-result-rechnung\) \{[^}]*\}/, "")));
 }
 
+// --- 20i. Blätter im Strom: die Regel in Worten ---------------------------------
+// Das Startbild zeigte bis Dezember 2026 nur zwei Bilder, beide mit der
+// Antwort «rechts» – Spieler meldeten, die Regel sei nicht klar. Jetzt steht
+// unter jedem Beispiel, worauf es bei dieser Farbe ankommt, und ein Pfeil,
+// wohin dort gewischt wird; das grüne zeigt nach links (check-spiele.mjs
+// prüft das Startbild im Browser).
+{
+  const bl = lies("blaetter.js");
+  const css = lies("styles.css");
+  pruefe("blaetter.js: Das Startbild sagt die Regel in Worten, je mit Pfeil",
+    bl.includes('"Die Farbe sagt dir, wohin du wischst:"')
+    && bl.includes('{ sorte: "treibt", dreh: 0, wisch: 0, farbe: "Orange", regel: "wohin es schwimmt" },')
+    && bl.includes('{ sorte: "zeigt", dreh: 270, wisch: 180, farbe: "Grün", regel: "wohin die Spitze zeigt" },')
+    && /const pfeil = shell\.el\("span", "bs-demo-wisch"\);/.test(bl) && !bl.includes("wo die Blätter hinwollen"));
+  pruefe("styles.css: Regeltext und Pfeil haben ihre Regeln, quer steht der Text neben dem Wasser",
+    /\n\.bs-demo-fall \{/.test(css) && /\n\.bs-demo-wisch \{/.test(css) && /\n\.bs-demo-farbe \{/.test(css)
+    && /@media \(orientation: landscape\) and \(max-height: 520px\) \{\s*\.bs-demo \{ align-items: center; \}\s*\.bs-demo-fall \{ flex-direction: row;/.test(css)
+    && css.indexOf("\n.bs-demo-chip {") < css.indexOf(".bs-demo-chip { width: clamp(112px"));
+}
+
 // --- 21. Die Spiele zu zweit (zwei.js) -----------------------------------------
 // Eigene Seiten wie der Multiplayer, keine Spiele der Tabelle: keine
 // Bestenliste, keine Bühne. Alle im selben Rahmen (zwei.js); gegen den

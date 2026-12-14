@@ -3850,10 +3850,34 @@ h2 {
 
 /* --- Das Startbild --- */
 
-/* Zwei Wasserstücke nebeneinander, ohne ein Wort dazu: links treibt ein oranges
-   Blatt quer durch, obwohl seine Spitze nach oben zeigt, rechts liegt ein
-   grünes still. Damit steht die ganze Regel als Bild da. */
-.bs-demo { display: flex; gap: clamp(10px, 3vw, 20px); }
+/* Zwei Wasserstücke nebeneinander, jedes mit seiner Regel darunter: links
+   treibt ein oranges Blatt quer durch, obwohl seine Spitze nach oben zeigt
+   («Orange – wohin es schwimmt»), rechts liegt ein grünes still und zeigt
+   nach links («Grün – wohin die Spitze zeigt»). Unten im Wasser ein Pfeil:
+   so wird dort gewischt. */
+.bs-demo { display: flex; align-items: flex-start; gap: clamp(10px, 3vw, 20px); }
+.bs-demo-fall { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bs-demo-text { max-width: clamp(130px, 20vw, 190px); text-align: center; line-height: 1.2; }
+.bs-demo-farbe { display: block; font-size: clamp(1rem, 2.4vh, 1.15rem); font-weight: 950; }
+.bs-demo-fall.is-treibt .bs-demo-farbe { color: #ffbf5e; }
+.bs-demo-fall.is-zeigt .bs-demo-farbe { color: #8fe3a5; }
+.bs-demo-regel { display: block; font-size: clamp(0.88rem, 2.1vh, 1rem); font-weight: 800; color: var(--ar-text); }
+.bs-demo-wisch {
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  width: clamp(22px, 3.2vw, 28px);
+  height: clamp(22px, 3.2vw, 28px);
+  margin-left: calc(clamp(22px, 3.2vw, 28px) / -2);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.9);
+  color: #1d4f66;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  z-index: 1;
+}
+.bs-demo-wisch svg { width: 72%; height: 72%; display: block; transform: rotate(var(--bs-wisch, 0deg)); }
 
 .bs-demo-chip {
   position: relative;
@@ -3876,6 +3900,14 @@ h2 {
 }
 
 .bs-demo-blatt svg { width: 100%; height: 100%; display: block; }
+/* Quer auf dem Handy steht die Regel neben dem Wasser statt darunter: Unter
+   den Bildern war kein Platz mehr, «Starten» rutschte aus dem Bild. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .bs-demo { align-items: center; }
+  .bs-demo-fall { flex-direction: row; gap: 8px; }
+  .bs-demo-chip { width: clamp(112px, 18vw, 170px); }
+  .bs-demo-text { max-width: 7.8em; text-align: left; }
+}
 
 /* Die Wertung unter den Beispielen: «richtig +1» grün, «falsch −2» rot. */
 .bs-regel {

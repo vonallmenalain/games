@@ -415,23 +415,35 @@
     gegner?.runde();
 
     shell.clear();
-    shell.play.append(shell.el("p", "cm-prompt", "Wisch dorthin, wo die Blätter hinwollen."));
+    shell.play.append(shell.el("p", "cm-prompt", "Die Farbe sagt dir, wohin du wischst:"));
 
-    // Zwei Beispiele nebeneinander, ohne ein Wort dazu: links treibt ein
-    // oranges Blatt nach rechts, obwohl seine Spitze nach oben zeigt – rechts
-    // liegt ein grünes still und zeigt nach rechts. Was zu tun ist, sieht man
-    // daran schneller als an jedem Satz.
+    // Zwei Beispiele nebeneinander, jedes mit seiner Regel darunter und einem
+    // Pfeil, wohin man dort wischt: links treibt ein oranges Blatt nach rechts,
+    // obwohl seine Spitze nach oben zeigt – gewischt wird nach rechts. Rechts
+    // liegt ein grünes still und zeigt nach links – gewischt wird nach links.
+    // Bis Dezember 2026 standen die Bilder ohne ein Wort da, und beide
+    // wollten nach rechts: Spieler meldeten, die Regel sei nicht klar.
     const demo = shell.el("div", "bs-demo");
     [
-      { sorte: "treibt", dreh: 0 },
-      { sorte: "zeigt", dreh: 90 },
+      { sorte: "treibt", dreh: 0, wisch: 0, farbe: "Orange", regel: "wohin es schwimmt" },
+      { sorte: "zeigt", dreh: 270, wisch: 180, farbe: "Grün", regel: "wohin die Spitze zeigt" },
     ].forEach((beispiel) => {
+      const fall = shell.el("figure", `bs-demo-fall is-${beispiel.sorte}`);
       const chip = shell.el("span", `bs-demo-chip is-${beispiel.sorte}`);
       const blatt = shell.el("span", "bs-demo-blatt");
       blatt.style.setProperty("--bs-dreh", `${beispiel.dreh}deg`);
       blatt.append(blattSvg(beispiel.sorte));
-      chip.append(blatt);
-      demo.append(chip);
+      // Der Pfeil: so wird hier gewischt.
+      const pfeil = shell.el("span", "bs-demo-wisch");
+      pfeil.style.setProperty("--bs-wisch", `${beispiel.wisch}deg`);
+      pfeil.append(art.el("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, [
+        art.el("path", { d: "M4 12 H18 M12 6 L18 12 L12 18", fill: "none", stroke: "currentColor", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round" }),
+      ]));
+      chip.append(blatt, pfeil);
+      const text = shell.el("figcaption", "bs-demo-text");
+      text.append(shell.el("strong", "bs-demo-farbe", beispiel.farbe), shell.el("span", "bs-demo-regel", beispiel.regel));
+      fall.append(chip, text);
+      demo.append(fall);
     });
     shell.play.append(demo);
 
