@@ -1713,6 +1713,34 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     && /cloud\(\)\.turnierLauf\(t, spiel, eintrag\.spieler, \{ punkte: eintrag\.punkte, level: fassung \}\)/.test(gj));
 }
 
+// --- 20k. Anschauen: spulen, anhalten, halbes und doppeltes Tempo --------------
+// Eine Uhr für den Lauf (geist.js, zuschauer): Die Spiele fragen ohnehin nur
+// sie (zeit, jetzt, stand, seit). Zurück fängt das Spiel über nochmal von
+// vorn an, und los() startet die Uhr am Ziel. Die Uhr oben geht mit
+// (game-shell.js, laufUhr); check-spiele.mjs spult die Kreidebahn im Browser.
+{
+  const gj = lies("geist.js");
+  const shellJs = lies("game-shell.js");
+  const css = lies("styles.css");
+  pruefe("geist.js: Die Uhr des Laufs kennt Tempo, Anhalten und Spulen, und los() beginnt am Ziel",
+    gj.includes("const zeit = () => (!z.t0 ? 0 : z.halt ? z.basis : z.basis + (performance.now() - z.anker) * z.tempo);")
+    && /los\(\) \{\s*z\.t0 = performance\.now\(\);\s*stelleUhr\(z\.ab \?\? 0\);\s*z\.ab = null;/.test(gj)
+    && /z\.ab = ziel;\s*tafel\.hidden = true;\s*if \(nochmal\) nochmal\(\);/.test(gj)
+    && gj.includes("const TEMPI = [0.5, 1, 2];"));
+  pruefe("geist.js: Unten steht die Steuerung (anhalten, Balken, Zeit, ½× 1× 2×), und Tipps auf sie gehören nicht dem Spiel",
+    /steuer\.append\(halten, balken, uhrText, tempoWahl\);/.test(gj) && gj.includes('balken.type = "range";')
+    && /const FREI = "[^"]*\.gz-steuer[^"]*";/.test(gj));
+  pruefe("geist.js: Der Balken springt an die gewählte Stelle – auch mit den Pfeiltasten, ohne Ziehen",
+    /balken\.addEventListener\("input", \(\) => \{\s*gewollt = Number\(balken\.value\);/.test(gj)
+    && /const ziel = gewollt \?\? Number\(balken\.value\);/.test(gj) && /if \(ziel !== zuletztZiel\) \{/.test(gj));
+  pruefe("game-shell.js: Die Uhr oben geht beim Anschauen mit dem Lauf",
+    /const rest = lauf === null \? Math\.max\(0, endsAt - Date\.now\(\)\) : Math\.max\(0, duration - lauf\);/.test(shellJs)
+    && /laufUhr: \(\) => \(laufUhrHier \? laufUhrHier\(\) : null\),/.test(gj));
+  pruefe("styles.css: Die Steuerung liegt unten über der Tafel, und schmal fällt nur die Zeit weg",
+    /\n\.gz-steuer \{[^}]*z-index: 8;[^}]*\}/.test(css) && /\n\.gz-tempo\[aria-pressed="true"\]/.test(css)
+    && /@media \(max-width: 359px\) \{\s*\.gz-steuer \{ gap: 6px; \}\s*\.gz-uhr \{ display: none; \}\s*\}/.test(css));
+}
+
 // --- 21. Die Spiele zu zweit (zwei.js) -----------------------------------------
 // Eigene Seiten wie der Multiplayer, keine Spiele der Tabelle: keine
 // Bestenliste, keine Bühne. Alle im selben Rahmen (zwei.js); gegen den

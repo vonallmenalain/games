@@ -5184,6 +5184,25 @@ try {
       return seite.evaluate(() => window.__folge);
     };
     const genau = await zuschauen(kennung);
+    // Die Uhr oben geht mit dem Lauf (game-shell.js, laufUhr): im doppelten
+    // Tempo doppelt so schnell, angehalten gar nicht.
+    await seite.goto(`${BASIS}/huegel?zuschauen=${kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappHuegel?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const uhr = () => seite.evaluate(() => {
+      const m = /scaleX\(([\d.]+)\)/.exec(document.querySelector(".cm-time-fill")?.style.transform || "");
+      return { rest: m ? Number(m[1]) * 60000 : -1, lauf: window.LernappGeist.laufUhr() };
+    });
+    await seite.click('.gz-tempo[data-tempo="2"]');
+    const u1 = await uhr();
+    await seite.waitForTimeout(1000);
+    const u2 = await uhr();
+    await seite.click(".gz-halt");
+    await seite.waitForTimeout(250);
+    const u3 = await uhr();
+    await seite.waitForTimeout(600);
+    const u4 = await uhr();
+    pruefe(u1.rest - u2.rest > 1500 && u1.rest - u2.rest < 2600 && Math.abs(60000 - u2.lauf - u2.rest) < 400 && Math.abs(u3.rest - u4.rest) < 1,
+      `Hügelflieger: Die Uhr oben geht nicht mit dem Lauf (2×, angehalten): ${JSON.stringify([u1, u2, u3, u4])}`);
     const geschaetzt = await zuschauen("mini_altaltaltalt");
     const wahr = gespielt.folge;
     const mitPunkten = (folge) => folge.some((k) => k === "1-" || k === "2-");
@@ -7529,7 +7548,9 @@ try {
     const zu = await seite.evaluate(() => ({ phase: window.LernappFreitaucher.state.phase, welt: window.LernappFreitaucher.weltText() }));
     pruefe(zu.phase === "zuschauen" && zu.welt === welt,
       `Freitaucher: Beim Zuschauen entstehen andere Plätze:\n  gespielt ${welt}\n  angeschaut ${JSON.stringify(zu)}`);
-    await seite.waitForFunction(() => window.LernappFreitaucher.state.schritt === "tauchen", null, { timeout: 15000 }).catch(() => {});
+    // Gleich nach der Schwelle (UNTEN_AB, 1,5 m) pendelt er noch um sie –
+    // gewartet wird, bis er wirklich darunter ist.
+    await seite.waitForFunction(() => window.LernappFreitaucher.state.schritt === "tauchen" && -window.LernappFreitaucher.state.taucher.y > 1.5, null, { timeout: 15000 }).catch(() => {});
     const unterwegs = await seite.evaluate(() => ({ schritt: window.LernappFreitaucher.state.schritt, tiefe: -window.LernappFreitaucher.state.taucher.y }));
     pruefe(unterwegs.schritt === "tauchen" && unterwegs.tiefe > 1.5, `Freitaucher: Beim Zuschauen taucht er nicht ab: ${JSON.stringify(unterwegs)}`);
     await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 120000 }).catch(() => {});
@@ -19668,6 +19689,109 @@ try {
       `Kreidebahn: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, nachher })}`);
     pruefe(angeschaut.nass === gespielt.nass && gespielt.nassTon >= 1 && angeschaut.nassTon === gespielt.nassTon && angeschaut.spruenge === gespielt.spruenge && angeschaut.vorTafel >= 800 && neben.gleich > 200 && neben.max < 1e-6,
       `Kreidebahn: Beim Zuschauen fehlen die nasse Stelle, Sprünge oder der Sturz vor der Tafel, oder der Schlitten fährt nicht dort, wo er fuhr: ${JSON.stringify({ gespielt: { nass: gespielt.nass, nassTon: gespielt.nassTon }, ...angeschaut, weg: undefined, neben })}`);
+    await kontext.close();
+  }
+
+  // --- 4g66b. Anschauen: spulen, anhalten, halbes und doppeltes Tempo ----------------
+  // Unten im Bild (geist.js, zuschauer): anhalten, der Balken durch den
+  // ganzen Lauf, ½× 1× 2×. Die Kreidebahn rechnet ihren Schlitten Schritt für
+  // Schritt nach: Vorwärts holt sie auf, zurück beginnt sie von vorn mit
+  // derselben Welt – und am Ende steht trotzdem genau die Runde von damals.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__spulen")) return;
+      sessionStorage.setItem("__spulen", "1");
+      localStorage.setItem("mini.name", "Spula");
+    });
+    await seite.goto(`${BASIS}/kreidebahn`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappKreidebahn?.view?.cssW > 0 && window.LernappKreidebahn.state.S, null, { timeout: 8000 });
+    await seite.evaluate(() => {
+      const H = window.LernappKreidebahn;
+      const st = H.state;
+      H.autopilot({ springen: true });
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.S.sx >= 160 && st.autopilot) H.autopilot(false);
+        H.takt(1 / 60);
+      }
+    });
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("chalkTrack_")), null, { timeout: 6000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => ({ kennung: localStorage.getItem("mini.id"), punkte: window.LernappKreidebahn.state.punkte, grund: window.LernappKreidebahn.state.grund }));
+    pruefe(await seite.evaluate(() => !document.querySelector(".gz-steuer") && window.LernappGeist.laufUhr() === null),
+      "Beim Spielen steht unten die Steuerung des Anschauens, oder die Uhr des Laufs läuft.");
+    await seite.goto(`${BASIS}/kreidebahn?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappKreidebahn?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const ms = () => seite.evaluate(() => window.LernappKreidebahn.state.S.ms);
+    const steuer = await seite.evaluate(() => {
+      const s = document.querySelector(".gz-steuer");
+      const r = s?.getBoundingClientRect();
+      return {
+        da: Boolean(s && !s.hidden && r.width > 0), unten: r ? window.innerHeight - r.bottom : -1, breit: r ? r.width : 0,
+        teile: s ? [...s.children].map((k) => k.className) : [],
+        tempi: [...document.querySelectorAll(".gz-tempo")].map((k) => `${k.textContent}:${k.getAttribute("aria-pressed")}`),
+        max: Number(document.querySelector(".gz-balken")?.max || 0),
+      };
+    });
+    pruefe(steuer.da && steuer.unten >= 0 && steuer.unten < 60 && steuer.breit <= 420 && JSON.stringify(steuer.teile) === JSON.stringify(["gz-halt", "gz-balken", "gz-uhr", "gz-tempi"])
+      && JSON.stringify(steuer.tempi) === JSON.stringify(["½×:false", "1×:true", "2×:false"]) && steuer.max > 3000,
+      `Beim Anschauen fehlt unten die Steuerung (anhalten, Balken, Zeit, ½× 1× 2×): ${JSON.stringify(steuer)}`);
+    // Doppelt und halb so schnell: die Uhr des Laufs gegen die Wand.
+    const tempo = async (knopf) => {
+      await seite.click(`.gz-tempo[data-tempo="${knopf}"]`);
+      const a = await ms();
+      await seite.waitForTimeout(1000);
+      return (await ms()) - a;
+    };
+    const doppelt = await tempo("2");
+    const halb = await tempo("0.5");
+    pruefe(doppelt > 1600 && doppelt < 2500 && halb > 350 && halb < 700,
+      `Das Tempo beim Anschauen stimmt nicht – in einer Sekunde 2×: ${doppelt} ms, ½×: ${halb} ms`);
+    await seite.click('.gz-tempo[data-tempo="1"]');
+    // Anhalten: Der Schlitten steht, bis es weitergeht. Im nächsten Bild
+    // holt er noch die letzten Millisekunden bis zur angehaltenen Uhr nach.
+    await seite.click(".gz-halt");
+    await seite.waitForTimeout(150);
+    const steht = await ms();
+    await seite.waitForTimeout(700);
+    const haltKnopf = await seite.evaluate(() => document.querySelector(".gz-halt").getAttribute("aria-label"));
+    pruefe((await ms()) === steht && haltKnopf === "Weiter", `Angehalten läuft der Lauf weiter (${steht} → ${await ms()}), oder der Knopf sagt «${haltKnopf}».`);
+    await seite.click(".gz-halt");
+    // Der Balken: vorwärts holt das Spiel auf, zurück beginnt es von vorn.
+    const springe = (wert) => seite.evaluate((w) => {
+      const b = document.querySelector(".gz-balken");
+      b.value = String(w);
+      b.dispatchEvent(new Event("input", { bubbles: true }));
+      b.dispatchEvent(new Event("change", { bubbles: true }));
+    }, wert);
+    const ziel = Math.round(steuer.max * 0.6);
+    await springe(ziel);
+    await seite.waitForFunction((z) => window.LernappKreidebahn.state.S.ms >= z, ziel, { timeout: 4000 }).catch(() => {});
+    pruefe((await ms()) >= ziel, `Vorwärts gespult steht der Schlitten bei ${await ms()} ms statt nach ${ziel}.`);
+    await springe(1000);
+    await seite.waitForTimeout(150);
+    const zurueck = await seite.evaluate(() => ({ ms: window.LernappKreidebahn.state.S.ms, phase: window.LernappKreidebahn.state.phase, endet: window.LernappKreidebahn.state.endet }));
+    pruefe(zurueck.ms >= 1000 && zurueck.ms < 2500 && zurueck.phase === "zuschauen" && !zurueck.endet,
+      `Zurückgespult beginnt der Lauf nicht von vorn an der Stelle: ${JSON.stringify(zurueck)}`);
+    // Doppelt bis zum Schluss: dieselbe Runde wie gespielt.
+    await seite.click('.gz-tempo[data-tempo="2"]');
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 60000 }).catch(() => {});
+    const ende = await seite.evaluate(() => ({ punkte: window.LernappKreidebahn.state.punkte, grund: window.LernappKreidebahn.state.grund, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden])")) }));
+    pruefe(ende.tafel && ende.punkte === gespielt.punkte && ende.grund === gespielt.grund,
+      `Gespult und im doppelten Tempo endet der Lauf anders als gespielt: ${JSON.stringify({ gespielt, ende })}`);
+    // Von der Tafel am Schluss zurück: Die Steuerung liegt über ihr.
+    const oben = await seite.evaluate(() => {
+      const r = document.querySelector(".gz-balken").getBoundingClientRect();
+      const da = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return Boolean(da?.closest(".gz-steuer"));
+    });
+    await springe(500);
+    await seite.waitForFunction(() => document.querySelector(".gz-tafel")?.hidden, null, { timeout: 3000 }).catch(() => {});
+    const wieder = await seite.evaluate(() => ({ tafel: !document.querySelector(".gz-tafel").hidden, phase: window.LernappKreidebahn.state.phase, ms: window.LernappKreidebahn.state.S.ms }));
+    pruefe(oben && !wieder.tafel && wieder.phase === "zuschauen" && wieder.ms < 3000,
+      `Von der Tafel am Schluss lässt sich nicht zurückspulen: ${JSON.stringify({ oben, ...wieder })}`);
+    const ohne = await klassenOhneRegel(seite);
+    pruefe(ohne.length === 0, `Steuerung beim Anschauen – Klassen ohne Regel: ${ohne.join(", ")}`);
     await kontext.close();
   }
 

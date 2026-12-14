@@ -1624,8 +1624,9 @@
   // die Tafel am Schluss – auch der Ton mit seinem Regler (kids.js): Er hängt
   // nicht in der Leiste, sondern am Dokument, und war bis November 2026
   // beim Zuschauen nicht zu bedienen.
+  let laufUhrHier = null;
   const GESPERRT = ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "click", "keydown", "keyup"];
-  const FREI = ".gz-leiste, .gz-tafel, .cm-bar, .cm-vollbild, .sound-toggle, .ton-regler";
+  const FREI = ".gz-leiste, .gz-tafel, .gz-steuer, .cm-bar, .cm-vollbild, .sound-toggle, .ton-regler";
   function sperreEingaben() {
     const sperrt = (ereignis) => {
       if (ereignis.target?.closest?.(FREI)) return;
@@ -1671,7 +1672,10 @@
     if (!einheit) einheit = mini()?.einheit?.(spiel) || "";
     if (wo.live) return mitschauer({ host, spiel, zufall, einheit, mitZuegen, wo });
     sperreEingaben();
-    const z = { lauf: null, name: "", punkte: 0, t0: 0, fertig: false, uhr: null };
+    // Die Uhr des Laufs: basis ms des Laufs, als die Wand anker zeigte
+    // (performance.now) – von da an im Tempo tempo, oder angehalten. ab: wo
+    // der nächste Start beginnt (Zurückspulen, springe).
+    const z = { lauf: null, name: "", punkte: 0, t0: 0, fertig: false, uhr: null, basis: 0, anker: 0, tempo: 1, halt: false, ab: null };
     // Aus dem Adminbereich (?von=admin, admin.js ansehenKnopf) geht es dorthin
     // zurück – im Fenster über ihm, indem das Fenster zugeht.
     const ausAdmin = Boolean(mini()?.ausAdmin?.());
@@ -1730,26 +1734,207 @@
       z.punkte = g.punkte;
       if (g.lauf.saat !== null) zufall?.halte?.(g.lauf.saat);
       titel.textContent = `${g.name} · ${g.punkte}${einheit ? ` ${einheit}` : ""}`;
+      balken.max = String(Math.max(1, Math.round(g.lauf.dauer || 0)));
       return true;
     });
 
-    const zeit = () => (z.t0 ? performance.now() - z.t0 : 0);
+    const zeit = () => (!z.t0 ? 0 : z.halt ? z.basis : z.basis + (performance.now() - z.anker) * z.tempo);
+    function stelleUhr(ms) {
+      z.basis = Math.max(0, ms);
+      z.anker = performance.now();
+    }
     function tafelZeigen() {
       if (z.fertig) return;
       z.fertig = true;
       zeigeTafel(`Das war der Lauf von ${z.name}: ${z.punkte}${einheit ? ` ${einheit}` : ""}.`, true);
     }
-    return {
+    // Für die Uhr oben (game-shell.js, laufUhr): Sie geht mit dem Lauf.
+    laufUhrHier = () => (z.t0 ? zeit() : null);
+
+    /*
+     * Spulen und Tempo, unten im Bild (Dezember 2026): anhalten, der Balken
+     * durch den ganzen Lauf, ½× 1× 2×. Vorwärts springt nur die Uhr – das
+     * Spiel holt nach, was dazwischen lag, wie nach einer Zeit im
+     * Hintergrund. Zurück fängt es von vorn an, mit derselben Welt
+     * (nochmal), und die Uhr steht gleich am Ziel: Was bis dorthin geschah,
+     * rechnet es in einem Zug nach.
+     */
+    const TEMPI = [0.5, 1, 2];
+    const steuer = el("div", "gz-steuer");
+    steuer.hidden = true;
+    const halten = el("button", "gz-halt");
+    halten.type = "button";
+    const balken = el("input", "gz-balken");
+    balken.type = "range";
+    balken.min = "0";
+    balken.step = "any";
+    balken.setAttribute("aria-label", "Stelle im Lauf");
+    const uhrText = el("span", "gz-uhr");
+    const tempoWahl = el("div", "gz-tempi");
+    tempoWahl.setAttribute("role", "group");
+    tempoWahl.setAttribute("aria-label", "Tempo");
+    const tempoKnoepfe = TEMPI.map((wert) => {
+      const k = el("button", "gz-tempo", wert === 0.5 ? "½×" : `${wert}×`);
+      k.type = "button";
+      k.dataset.tempo = String(wert);
+      k.setAttribute("aria-label", wert === 0.5 ? "Halbes Tempo" : wert === 2 ? "Doppeltes Tempo" : "Normales Tempo");
+      k.addEventListener("click", () => setzeTempo(wert));
+      tempoWahl.append(k);
+      return k;
+    });
+    steuer.append(halten, balken, uhrText, tempoWahl);
+    host.append(steuer);
+
+    const mmss = (ms) => {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    };
+    let gezeigtStand = "";
+    function zeigeSteuer() {
+      const dauer = z.lauf?.dauer || 0;
+      const t = Math.min(zeit(), dauer);
+      if (!ziehen) balken.value = String(t);
+      const gezeigt = ziehen ? Number(balken.value) : t;
+      // Jedes Bild – geschrieben wird nur, was sich geändert hat.
+      const text = `${mmss(gezeigt)} / ${mmss(dauer)}`;
+      if (uhrText.textContent !== text) uhrText.textContent = text;
+      const steht = z.halt || z.fertig;
+      if (gezeigtStand !== `${steht}|${z.tempo}`) {
+        gezeigtStand = `${steht}|${z.tempo}`;
+        halten.classList.toggle("ist-halt", steht);
+        halten.textContent = steht ? "▶" : "❚❚";
+        halten.setAttribute("aria-label", steht ? "Weiter" : "Anhalten");
+        tempoKnoepfe.forEach((k) => k.setAttribute("aria-pressed", String(Number(k.dataset.tempo) === z.tempo)));
+      }
+    }
+    let bild = 0;
+    function steuerTakt() {
+      bild = 0;
+      if (steuer.hidden || !steuer.isConnected) return;
+      zeigeSteuer();
+      bild = window.requestAnimationFrame(steuerTakt);
+    }
+
+    // Die Tafel am Schluss bei einem Lauf, der vorher stillsteht (stillAb,
+    // weiter): im Tempo des Laufs, und angehalten gar nicht.
+    function tafelPlanen(t) {
+      if (z.uhr) window.clearTimeout(z.uhr);
+      z.uhr = null;
+      if (z.fertig || z.halt || !z.lauf || !z.t0) return;
+      const t0 = z.t0;
+      z.uhr = window.setTimeout(() => {
+        z.uhr = null;
+        if (z.t0 === t0 && !z.halt && zeit() >= z.lauf.dauer) tafelZeigen();
+      }, Math.max(0, (z.lauf.dauer + 400 - t) / z.tempo));
+    }
+    function nachUhr() {
+      if (z.uhr) window.clearTimeout(z.uhr);
+      z.uhr = null;
+      steuerObjekt?.weiter?.();
+      zeigeSteuer();
+    }
+
+    function setzeTempo(wert) {
+      if (!TEMPI.includes(wert) || wert === z.tempo) return;
+      stelleUhr(zeit());
+      z.tempo = wert;
+      nachUhr();
+    }
+    function setzeHalt(an) {
+      if (z.fertig && !an) { springe(0); return; }
+      if (Boolean(an) === z.halt || !z.t0) return;
+      stelleUhr(zeit());
+      z.halt = Boolean(an);
+      nachUhr();
+    }
+    halten.addEventListener("click", () => setzeHalt(!(z.halt || z.fertig)));
+
+    function springe(ms) {
+      if (!z.lauf || !z.t0) return;
+      const ziel = Math.max(0, Math.min(Number(ms) || 0, z.lauf.dauer));
+      if (!z.fertig && ziel >= zeit()) {
+        stelleUhr(ziel);
+        nachUhr();
+        return;
+      }
+      z.ab = ziel;
+      tafel.hidden = true;
+      if (nochmal) nochmal();
+      else { z.ab = null; z.fertig = false; stelleUhr(ziel); nachUhr(); }
+    }
+    // Beim Ziehen: vorwärts gleich, zurück höchstens fünfmal je Sekunde –
+    // jedes Zurück baut die Welt neu; das letzte kommt auf jeden Fall.
+    // gewollt: die Stelle der letzten Eingabe. Der Balken selbst zeigt gleich
+    // wieder die Uhr (zeigeSteuer) – mit den Pfeiltasten gibt es kein
+    // Ziehen, und «change» käme sonst mit der alten Stelle.
+    let ziehen = false;
+    let gewollt = null;
+    let zuletztZiel = null;
+    let zuletztZurueck = 0;
+    let nachzug = 0;
+    function hinZu(ziel) {
+      zuletztZiel = ziel;
+      springe(ziel);
+    }
+    function zurueckGedrosselt() {
+      if (nachzug) return;
+      const warte = 200 - (performance.now() - zuletztZurueck);
+      if (warte <= 0) {
+        zuletztZurueck = performance.now();
+        hinZu(gewollt);
+        return;
+      }
+      nachzug = window.setTimeout(() => {
+        nachzug = 0;
+        if (gewollt === null || gewollt === zuletztZiel) return;
+        zuletztZurueck = performance.now();
+        hinZu(gewollt);
+      }, warte);
+    }
+    balken.addEventListener("pointerdown", () => { ziehen = true; });
+    const losgelassen = () => { ziehen = false; };
+    balken.addEventListener("pointerup", losgelassen);
+    balken.addEventListener("pointercancel", losgelassen);
+    balken.addEventListener("input", () => {
+      gewollt = Number(balken.value);
+      if (!z.fertig && gewollt >= zeit()) hinZu(gewollt);
+      else zurueckGedrosselt();
+      zeigeSteuer();
+    });
+    balken.addEventListener("change", () => {
+      ziehen = false;
+      const ziel = gewollt ?? Number(balken.value);
+      gewollt = null;
+      if (nachzug) window.clearTimeout(nachzug);
+      nachzug = 0;
+      if (ziel !== zuletztZiel) {
+        zuletztZurueck = performance.now();
+        hinZu(ziel);
+      }
+      zuletztZiel = null;
+      zeigeSteuer();
+    });
+
+    let steuerObjekt = null;
+    return steuerObjekt = {
       laden,
       get lauf() { return z.lauf; },
       get name() { return z.name; },
       los() {
         z.t0 = performance.now();
+        stelleUhr(z.ab ?? 0);
+        z.ab = null;
         z.fertig = false;
         if (z.uhr) window.clearTimeout(z.uhr);
         z.uhr = null;
         tafel.hidden = true;
+        steuer.hidden = !z.lauf;
+        if (!bild && !steuer.hidden) bild = window.requestAnimationFrame(steuerTakt);
       },
+      // Für die Prüfung im Browser und für Spiele, die es brauchen.
+      springe,
+      tempo: (wert) => (wert === undefined ? z.tempo : setzeTempo(wert)),
+      halt: (an) => (an === undefined ? z.halt : setzeHalt(an)),
       zeit,
       // Für die Spiele, die Zug um Zug nachbauen (zuege).
       jetzt: zeit,
@@ -1781,10 +1966,7 @@
         // wenn das Spiel nicht mehr fragt.
         const still = z.lauf.stillAb ?? z.lauf.dauer;
         if (still < z.lauf.dauer && t > still + TAKT_MS) {
-          if (!z.fertig && !z.uhr) {
-            const t0 = z.t0;
-            z.uhr = window.setTimeout(() => { z.uhr = null; if (z.t0 === t0) tafelZeigen(); }, Math.max(0, z.lauf.dauer + 400 - t));
-          }
+          if (!z.fertig && !z.uhr) tafelPlanen(t);
           return false;
         }
         return !z.fertig;
@@ -2114,8 +2296,12 @@
     };
   }
 
+  // Die Uhr des Laufs, den diese Seite gerade abspielt (zuschauer) – oder
+  // null. Die Uhr oben (game-shell.js) geht beim Anschauen mit ihr: im
+  // Tempo des Laufs, angehalten und gespult.
   window.LernappGeist = {
     LEVEL, TAKT_MS, AB_MS, FARBE,
+    laufUhr: () => (laufUhrHier ? laufUhrHier() : null),
     fuer, wahl, setzeWahl, entpacke, abspieler, eigenerLauf, namen, orte, kurve,
     zuschauer, zuschauAdresse, ansehbar, zuege, entpackeZuege, zugAbspieler,
     // Für die Prüfung im Browser: was die Spiele dieser Seite angemeldet haben.

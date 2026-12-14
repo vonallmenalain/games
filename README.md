@@ -6487,6 +6487,34 @@ gleich. Läufe von vor dieser Fassung haben keine Saat – sie lassen sich erst
 nach dem nächsten Rekord anschauen (der Lianenschwung braucht keine, seine
 Strecke ist fest).
 
+**Spulen und Tempo (Dezember 2026).** Unten im Bild steht beim Anschauen
+eine Leiste: anhalten, ein Balken durch den ganzen Lauf mit der Zeit daneben
+(«0:12 / 0:45»), und ½× 1× 2×. Sie liegt über der Tafel am Schluss, man kann
+also auch von dort zurückspulen. Auf sehr schmalen Handys (unter 360 px)
+fällt nur die Zeit weg.
+Gebaut ist das an einer einzigen Stelle, der Uhr des Laufs (`geist.js`,
+`zuschauer`). Alle Spiele fragen beim Anschauen nur sie (`zeit`, `jetzt`,
+`stand`, `seit`), deshalb gilt es für alle 75 gleich. Die Uhr läuft im
+gewählten Tempo, angehalten steht sie. Vorwärts springt nur die Uhr, und das
+Spiel holt nach, was dazwischen lag, wie nach einer Zeit im Hintergrund: Die
+Kreidebahn rechnet ihren Schlitten Schritt für Schritt nach, der Turmbau
+setzt die übersprungenen Blöcke gleich hin. Zurück fängt das Spiel über
+`nochmal` von vorn an, mit derselben Welt, und `los()` startet die Uhr
+gleich am Ziel (`springe`). Beim Ziehen springt es vorwärts sofort, zurück
+höchstens fünfmal in der Sekunde, denn jedes Zurück baut die Welt neu; die
+letzte Stelle kommt immer an. «change» nimmt die Stelle der letzten Eingabe
+und nicht den Balken, denn der zeigt gleich wieder die Uhr: Mit den
+Pfeiltasten gibt es kein Ziehen, und der Lauf sprang sonst nach dem Zurück
+gleich wieder vor. Die
+Uhr oben (Lianenschwung, Hügelflieger, Blätter im Strom, Entenfamilie) geht
+mit dem Lauf: `game-shell.js` fragt beim Anschauen `LernappGeist.laufUhr()`
+statt der Wanduhr. Beim Spielen und beim Live-Mitschauen gibt es die Leiste
+nicht. Prüfung: Abschnitt 20k in `scripts/pruefen.mjs`, in
+`scripts/check-spiele.mjs` der Block 4g66b (die Kreidebahn halb und doppelt
+so schnell, angehalten, vor- und zurückgespult, im doppelten Tempo bis zum
+Schluss mit derselben Runde wie gespielt, von der Tafel aus zurück) und die
+Uhr oben im Hügelflieger.
+
 Die zwölf Spiele ohne Figur im Bild (Turmbau, Brückenbauer, Drehscheibe,
 Fischteich, Kacheln-Knobeln, Wo hält der Zug?, Augenmass, Der Heizer,
 Blätter im Strom, Kranhafen, Jongleur, Holzfäller)

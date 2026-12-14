@@ -255,8 +255,16 @@
     let duration = 0;
     let onTimeUp = null;
 
+    // Beim Anschauen eines Laufs geht die Uhr mit ihm (geist.js, laufUhr) –
+    // auch gespult, angehalten, im halben oder doppelten Tempo. Die Spiele
+    // stellen sie dort ohnehin auf «gesamt minus die Zeit des Laufs».
+    function laufUhr() {
+      try { return window.LernappGeist?.laufUhr?.() ?? null; } catch { return null; }
+    }
+
     function paintClock() {
-      const rest = Math.max(0, endsAt - Date.now());
+      const lauf = laufUhr();
+      const rest = lauf === null ? Math.max(0, endsAt - Date.now()) : Math.max(0, duration - lauf);
       timeFill.style.transform = `scaleX(${duration ? rest / duration : 1})`;
       return rest;
     }
