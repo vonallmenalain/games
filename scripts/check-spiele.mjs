@@ -24392,6 +24392,32 @@ try {
     await seite.waitForSelector(".cm-start", { timeout: 8000 });
     pruefe(/richtig \+1/.test(await seite.locator(".bs-regel").innerText().catch(() => "")) && /falsch −2/.test(await seite.locator(".bs-regel").innerText().catch(() => "")),
       "Blätter im Strom nennt im Startbild nicht «richtig +1 · falsch −2».");
+    // Das Startbild sagt die Regel in Worten, unter (quer: neben) jedem
+    // Beispiel, mit dem Pfeil, wohin dort gewischt wird: Orange treibt nach
+    // rechts, die Spitze oben – rechts. Grün zeigt nach links – links. Und
+    // «Starten» bleibt im Bild (900×520 liegt quer).
+    const startbild = await seite.evaluate(() => ({
+      satz: document.querySelector(".cm-prompt")?.textContent || "",
+      faelle: [...document.querySelectorAll(".bs-demo-fall")].map((f) => ({
+        sorte: f.classList.contains("is-treibt") ? "treibt" : f.classList.contains("is-zeigt") ? "zeigt" : "",
+        farbe: f.querySelector(".bs-demo-farbe")?.textContent || "",
+        regel: f.querySelector(".bs-demo-regel")?.textContent || "",
+        dreh: f.querySelector(".bs-demo-blatt")?.style.getPropertyValue("--bs-dreh") || "",
+        wisch: f.querySelector(".bs-demo-wisch")?.style.getPropertyValue("--bs-wisch") || "",
+        pfeil: Boolean(f.querySelector(".bs-demo-chip .bs-demo-wisch svg")),
+        neben: getComputedStyle(f).flexDirection,
+      })),
+      startUnten: Math.round(document.querySelector(".cm-start")?.getBoundingClientRect().bottom ?? 9999),
+      hoch: innerHeight,
+    }));
+    const [orange, gruen] = startbild.faelle;
+    pruefe(startbild.satz === "Die Farbe sagt dir, wohin du wischst:" && startbild.faelle.length === 2
+      && orange.sorte === "treibt" && orange.farbe === "Orange" && orange.regel === "wohin es schwimmt" && orange.dreh === "0deg" && orange.wisch === "0deg"
+      && gruen.sorte === "zeigt" && gruen.farbe === "Grün" && gruen.regel === "wohin die Spitze zeigt" && gruen.dreh === "270deg" && gruen.wisch === "180deg"
+      && startbild.faelle.every((f) => f.pfeil && f.neben === "row") && startbild.startUnten <= startbild.hoch,
+      `Blätter im Strom sagt im Startbild die Regel nicht in Worten (Orange: wohin es schwimmt, Grün: wohin die Spitze zeigt, je mit Pfeil), oder «Starten» liegt ausserhalb: ${JSON.stringify(startbild)}`);
+    const ohneRegelStart = await klassenOhneRegel(seite);
+    pruefe(ohneRegelStart.length === 0, `Blätter im Strom, Startbild: Klassen ohne Regel: ${ohneRegelStart.join(", ")}`);
     await seite.click(".cm-start");
     // Die Wertung: +1 richtig, −2 falsch, nie unter null. Zuerst falsch (bei
     // 0 bleibt es 0), dann viermal richtig (4), einmal falsch (2), einmal

@@ -6101,6 +6101,23 @@ anschauen; ihre Punkte bleiben in der Hall of Fame stehen. Prüfung: der
 Block «Blätter im Strom» in `scripts/check-spiele.mjs` (Wertung Wisch für
 Wisch, gehaltene Taste, Tafel, Anschauen mit denselben Punkten).
 
+### Blätter im Strom: die Regel in Worten (Dezember 2026)
+
+Das Startbild zeigte zwei Wasserstücke ohne ein Wort, dazu «Wisch dorthin, wo
+die Blätter hinwollen.» – und beide Beispiele wollten nach rechts. Spieler
+meldeten, die Regel sei nicht klar. Seitdem steht da:
+
+    Die Farbe sagt dir, wohin du wischst:
+    [oranges Blatt treibt nach rechts, Spitze oben]   Orange – wohin es schwimmt
+    [grünes Blatt liegt still, Spitze links]          Grün – wohin die Spitze zeigt
+
+Unten in jedem Wasserstück ein Pfeil: so wird dort gewischt (→ beim orangen,
+← beim grünen). Das grüne Beispiel zeigt nach links, damit nicht beide
+Antworten «rechts» sind. Hochkant steht die Regel unter dem Bild, quer auf dem
+Handy daneben – sonst rutschte «Starten» aus dem Bild. Prüfung: Abschnitt 20i
+in `scripts/pruefen.mjs` und das Startbild im Block «Blätter im Strom» in
+`scripts/check-spiele.mjs`.
+
 ### Die Klänge
 
 Bis Oktober 2026 klangen die Spiele wie die Kinder-App (`kids.js`,
