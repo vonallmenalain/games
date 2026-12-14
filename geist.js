@@ -990,14 +990,21 @@
   // nur, wenn sein Spieler besser wird – dann steht in der Liste eine andere
   // Zahl. Bis dahin wird er nicht bei jeder Runde neu geholt (bis zu zwanzig
   // Läufe zu je einigen Kilobyte).
+  //
+  // Nur der Lauf, der zur Zahl in der Liste gehört (cloud.js, turnierLauf):
+  // Wer «326» neben dem Namen sieht, spielt nicht gegen dessen älteren mit
+  // 223.
   const turnierGeister = new Map();
-  function turnierGeistFuer(id, spiel, eintrag) {
+  function turnierGeistFuer(t, spiel, eintrag, fassung) {
+    const id = t.id;
     const schluessel = `${id}|${spiel}|${eintrag.spieler}`;
     const da = turnierGeister.get(schluessel);
     if (da && da.punkte === eintrag.punkte) return da.geist;
     // Mit der Zahl aus der Liste: Dann liest auch die nächste Seite den Lauf
     // nicht noch einmal (cloud.js, laeufeLesen).
-    const geist = vielleicht(() => cloud()?.turnierGeist?.(id, spiel, eintrag.spieler, { punkte: eintrag.punkte })).then((g) => {
+    const geist = vielleicht(() => (cloud()?.turnierLauf
+      ? cloud().turnierLauf(t, spiel, eintrag.spieler, { punkte: eintrag.punkte, level: fassung })
+      : cloud()?.turnierGeist?.(id, spiel, eintrag.spieler, { punkte: eintrag.punkte }))).then((g) => {
       if (!g) turnierGeister.delete(schluessel);
       return g;
     });
@@ -1038,7 +1045,7 @@
       // Alle, die in diesem Turnier mitspielen – mit ihrem besten Lauf hier.
       if (mitAllen) {
         const andere = liste.filter((e) => e.spieler && !e.eigen && e.punkte > 0).slice(0, ALLE_MAX);
-        const laeufe = await Promise.all(andere.map((e) => turnierGeistFuer(lage.id, spiel, e)));
+        const laeufe = await Promise.all(andere.map((e) => turnierGeistFuer({ ...t, id: lage.id || t.id }, spiel, e, fassung)));
         andere.forEach((e, i) => {
           const geist = laeufe[i];
           const lauf = geist?.bahn && geist.level === fassung ? abspieler(geist.bahn, { winkel: cIstWinkel(spiel) }) : null;
@@ -1048,7 +1055,7 @@
       const vorne = liste[0];
       if (!vorne || !(vorne.punkte > 0)) return stand;
       const geist = art === "tempo" && vorne.spieler
-        ? await turnierGeistFuer(lage.id, spiel, vorne)
+        ? await turnierGeistFuer({ ...t, id: lage.id || t.id }, spiel, vorne, fassung)
         : null;
       const passt = geist?.bahn && geist.level === fassung;
       // Zählen alle Versuche zusammen, ist die Zahl in der Liste eine Summe –
@@ -1574,16 +1581,26 @@
   // Ein Turnier ohne Replays lässt keinen Lauf anschauen, eines mit
   // verdeckter Rangliste erst am Schluss – auch nicht über eine Adresse, die
   // jemand von Hand tippt ({ gesperrt }).
-  async function ladeLauf(spiel, fassung, { spieler, aus }, fest, mitZuegen = false) {
+  //
+  // Gezeigt wird nur der Lauf, dessen Punkte in der Liste stehen (cloud.js,
+  // turnierLauf) – nie ein älterer neben einer neueren Zahl. Nur der
+  // Adminbereich (streng: false) zeigt auch einen früheren; sein ▶ sagt es
+  // dann (admin.js, ansehenKnopf).
+  async function ladeLauf(spiel, fassung, { spieler, aus }, fest, mitZuegen = false, { streng = true } = {}) {
     let geist = null;
     if (aus) {
       const t = await vielleicht(() => cloud()?.turnier?.(aus));
       if (t && (t.ohneReplay || (t.verdeckt && window.LernappTurnier?.lage?.(t) !== "beendet"))) return { gesperrt: true };
-      geist = await vielleicht(() => cloud()?.turnierGeist?.(aus, spiel, spieler));
+      const eintrag = t && cloud()?.turnierLauf ? await vielleicht(() => cloud().meinTurnierEintrag?.(aus, { game: spiel, spieler })) : null;
+      geist = eintrag
+        ? await vielleicht(() => cloud().turnierLauf(t, spiel, spieler, { punkte: eintrag.punkte, level: fassung }))
+        : await vielleicht(() => cloud()?.turnierGeist?.(aus, spiel, spieler));
       if (geist && geist.level !== fassung) geist = null;
     } else {
       const gefunden = await vielleicht(() => cloud()?.geister?.(spiel, [spieler], fassung));
       geist = (gefunden || [])[0] || null;
+      const eintrag = geist && streng ? await vielleicht(() => cloud()?.meinErgebnis?.(spiel, spieler)) : null;
+      if (eintrag && eintrag.punkte !== geist.punkte) geist = null;
     }
     if (!geist) return null;
     const lauf = mitZuegen ? zugAbspieler(geist.bahn) : abspieler(geist.bahn, { winkel: cIstWinkel(spiel) });
@@ -1697,7 +1714,7 @@
       tafel.hidden = false;
     }
 
-    const laden = ladeLauf(spiel, fassung, wo, fest, mitZuegen).then((g) => {
+    const laden = ladeLauf(spiel, fassung, wo, fest, mitZuegen, { streng: !ausAdmin }).then((g) => {
       if (g?.gesperrt) {
         titel.textContent = "Kein Replay";
         zeigeTafel("In diesem Turnier lassen sich die Läufe nicht anschauen.", false);

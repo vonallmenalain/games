@@ -1305,13 +1305,16 @@
       punkte: Math.max(0, Math.round(Number(daten.punkte) || 0)),
       level: gehoert,
       bahn,
+      ms: Math.round(Number(daten.ms) || 0),
     };
   }
 
   // Die rohen Felder eines Laufs, so wie sie gemerkt werden.
+  // ms: wann er hingelegt wurde (turnierLauf).
   const laufFelder = (d) => ({
     game: String(d.game || ""), spieler: String(d.spieler || ""), name: String(d.name || ""),
     punkte: Number(d.punkte) || 0, level: String(d.level || ""), bahn: String(d.bahn || ""),
+    ms: Math.round(Number(d.updatedAtMs) || 0),
   });
 
   /*
@@ -1653,6 +1656,9 @@
   // Höher als in miniScores: Mit "alle Versuche zusammen" wächst die Zahl mit
   // jedem Versuch.
   const TURNIER_PUNKTE_MAX = 10000000;
+  // So lange nach dem Ende nimmt ein Turnier noch Läufe an (firestore.rules,
+  // geister: imZeitraum) – für eine Runde, die kurz vor Schluss begann.
+  const TURNIER_NACHSPIEL_MS = 7800000;
   const MAX_TURNIERE = 100;
   // Der Adminbereich liest alle – mit den Wochen des Wochencups (eine je
   // Woche, «nur mit Link») sind das bald mehr als hundert.
@@ -2266,6 +2272,45 @@
   }
 
   /*
+   * Der Lauf zu einer Zahl in der Liste eines Turniers – für den ▶ daneben,
+   * fürs Zuschauen und für die Gegner (mini-games.js, ansehbareLaeufe;
+   * geist.js). Ein Replay zeigt nie einen anderen Lauf als den, dessen
+   * Punkte in der Liste stehen: Im Dezember 2026 stand im Wochencup 326, und
+   * das Replay dazu zeigte 223 – das Hochladen des besseren Laufs war
+   * verloren gegangen, der ältere stand noch da.
+   *
+   * Zuerst der Lauf aus dem Turnier. Passt er nicht, liegt derselbe Lauf oft
+   * in der Hall of Fame: Jede Runde im Turnier geht auch dorthin
+   * (mini-games.js, melde). Er gilt, wenn er genau diese Punkte hat und
+   * während des Turniers hingelegt wurde – frisch gelesen, denn wann, weiss
+   * das Gedächtnis von früher nicht. Sonst gibt es keinen: lieber kein
+   * Replay als ein falsches.
+   *
+   * Zählen alle Versuche zusammen, ist die Zahl in der Liste eine Summe, und
+   * kein Lauf hat sie. Dann gilt der beste einzelne, wie bisher.
+   *
+   *   t        das Turnier (id, startMs, endeMs, zaehlt)
+   *   punkte   die Zahl aus der Liste
+   *   level    die Fassung des Spiels – ein Lauf aus einer anderen liefe
+   *            durch Wände
+   */
+  async function turnierLauf(t, game, spieler, { punkte, level = "" } = {}) {
+    const zahl = Math.round(Number(punkte));
+    if (!t?.id || !Number.isFinite(zahl)) return null;
+    const fassung = String(level || "").trim();
+    const hier = await turnierGeist(t.id, game, spieler, { punkte: zahl });
+    const gehoert = (g) => Boolean(g?.bahn) && (!fassung || g.level === fassung);
+    if (t.zaehlt === "summe") return gehoert(hier) ? hier : null;
+    if (gehoert(hier) && hier.punkte === zahl) return hier;
+    if (!(zahl > 0)) return null;
+    const [ewig] = await geister(game, [spieler], fassung);
+    const vonMs = Number(t.startMs) || 0;
+    const bisMs = (Number(t.endeMs) || 0) + TURNIER_NACHSPIEL_MS;
+    if (gehoert(ewig) && ewig.punkte === zahl && ewig.ms >= vonMs && ewig.ms <= bisMs) return ewig;
+    return null;
+  }
+
+  /*
    * Die Rekorde eines Turniers (firestore.rules, istRekord): Geschrieben wird
    * einer, wenn eine Runde jemanden in einem Spiel allein auf Platz 1
    * gebracht hat – das weiss die Seite (turnier.js, ergebnis), nicht die
@@ -2524,7 +2569,14 @@
       const vorher = await lauf.get(doc);
       zaehle("turnierErgebnis", 1);
       const alt = vorher.exists ? liesTurnierEintrag(vorher) : null;
-      if (!alt?.offen) throw turnierFehler("Zu dieser Runde gibt es keinen angemeldeten Versuch.", "turnier/kein-versuch");
+      if (!alt?.offen) {
+        // Mit der Zahl, die schon dasteht: Ist es genau die dieser Runde, kam
+        // ihr Ergebnis schon an, nur die Antwort darauf nicht (turnier.js,
+        // postRunde) – ihr Lauf gehört dann trotzdem hinauf.
+        const fehler = turnierFehler("Zu dieser Runde gibt es keinen angemeldeten Versuch.", "turnier/kein-versuch");
+        fehler.punkte = alt ? alt.punkte : null;
+        throw fehler;
+      }
       const summe = zaehlt === "summe";
       const neu = summe ? Math.min(TURNIER_PUNKTE_MAX, alt.punkte + zahl) : Math.max(alt.punkte, zahl);
       // Die Uhr der Runde, wenn sie gewartet hat – nie früher als die
@@ -2693,7 +2745,7 @@
     turnierErgebnisse, meinTurnierEintrag, turnierHoeren, turnierGeaendert, turnierVersuch, turnierErgebnis, turnierUmbenennen, turnierEintraegeBenennen,
     eintraegeSeit,
     mitschauenSchreiben, mitschauenHoeren, amSpielenSchreiben, amSpielenHoeren, zuschauerMelden, zuschauerHoeren,
-    turnierGeist, speichereTurnierGeist,
+    turnierGeist, speichereTurnierGeist, turnierLauf,
     turnierRekorde, speichereTurnierRekord,
     turnierLive, speichereTurnierLive, liveZeiger, offeneMultiplayer, offeneDuelle, multiplayer,
     presets, speicherePreset, loeschePreset, PRESETS_MAX, PRESET_NAME_MAX,

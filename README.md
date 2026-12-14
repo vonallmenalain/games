@@ -6531,6 +6531,44 @@ Kennung, nie nach ganzen Listen. Das Zusammenführen im Adminbereich bricht
 ab, wenn sich ein Lauf nicht lesen lässt, statt den Eintrag samt Lauf zu
 löschen.
 
+**Der Lauf im Turnier wartet wie die Runde (Dezember 2026).** Im Wochencup
+stand bei der Kreidebahn 326, und das Replay daneben zeigte 223. Der Lauf
+eines Turniers ging einmal hinaus, gleich nachdem das Ergebnis angekommen
+war, und niemand wartete darauf (`speichereTurnierGeist`, ohne zweiten
+Versuch). Wer danach sofort «Zurück» tippte, ein anderes Spiel öffnete oder
+die App schloss, nahm ihn mit. Oben blieb der ältere Lauf liegen. Derselbe
+Lauf war in der Hall of Fame angekommen, die nachreicht. Seither kommt der
+Lauf in einen eigenen Postausgang (`turnier.js`, `mini.turnier.laeufe`), noch
+bevor die Runde aus dem Postausgang der Runden verschwindet. Er bleibt dort,
+bis er oben ist, auch über das Neuladen hinweg. Gesendet wird er mit den
+Runden (`postSenden`, `laeufeHinaus`), und eine neue Fassung lädt erst neu,
+wenn er draussen ist (`postUnterwegs`). Was am Netz scheitert, wartet. Was
+das Turnier abweist (vorbei, oder oben steht schon ein besserer), braucht es
+nicht mehr. Je Turnier, Spiel und Spieler wartet nur der beste. Kam das
+Ergebnis an, aber die Antwort darauf nicht, meldet der Server beim zweiten
+Senden die Zahl, die schon dasteht (`turnier/kein-versuch` mit `punkte`). Ist
+es genau die dieser Runde, geht ihr Lauf trotzdem hinauf.
+
+**Ein Replay zeigt nur den Lauf zur Zahl in der Liste.** Der ▶, das
+Zuschauen über die Adresse und die Gegner im Turnier fragen nach dem Lauf
+mit genau den Punkten, die in der Liste stehen (`cloud.js`, `turnierLauf`).
+Passt der Lauf des Turniers nicht, gilt derselbe aus der Hall of Fame, wenn
+er genau diese Punkte hat und während des Turniers hingelegt wurde
+(`updatedAtMs` zwischen Start und Ende samt Nachspielzeit). Sonst gibt es
+keinen ▶, und über die Adresse steht «Kein Lauf». Lieber kein Replay als
+ein falsches. Zählen alle Versuche zusammen, ist die Zahl eine Summe; dann
+gilt wie bisher der beste einzelne Lauf. In der Hall of Fame steht der ▶
+ebenso nur bei einem Lauf mit der Zahl des Eintrags. Nur der Adminbereich
+zeigt auch einen früheren Lauf, mit gestricheltem Kreis («vom Bestwert gibt
+es keine Aufzeichnung»). Die Wochencups bis KW 51 hatten 128 Einträge mit
+Punkten. Bei vier passte der Lauf nicht oder fehlte. Bei dreien lag der
+richtige in der Hall of Fame, sie haben jetzt den passenden ▶. Beim vierten
+fehlt er ganz; dort steht jetzt kein ▶ statt eines falschen. Prüfung: Abschnitt 20j in `scripts/pruefen.mjs`, die
+Fälle «Das Replay im Turnier gehört zur Zahl in der Liste» in
+`scripts/test-rules.mjs` und in `scripts/check-spiele.mjs` der Postausgang
+(«Der Lauf einer Runde im Turnier geht nicht verloren») und die Replays im
+Turnier (ein veralteter Lauf ohne ▶, einer aus der Hall of Fame mit).
+
 Platz 1 ist der Erste der Hall of Fame, im Turnier der Erste des Turniers –
 bei einer verdeckten Rangliste bleibt er verborgen, und ein Turnier kann die
 Gegner ganz abschalten. Die Bestmarke ist der eigene Bestwert – der beste

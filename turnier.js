@@ -954,6 +954,83 @@
 
   const postAbbrechen = (id) => postAendern(id, (a) => (a.punkte === null ? { ...a, ohneErgebnis: true } : a));
 
+  /*
+   * Die Läufe, die noch ins Turnier müssen (cloud.js, speichereTurnierGeist):
+   * der ▶ neben dem Eintrag und der Gegner für die anderen. Ein Lauf kommt
+   * hierher, sobald das Ergebnis seiner Runde angekommen ist, und bleibt, bis
+   * er oben ist – wie die Runden selbst, über das Neuladen und das Schliessen
+   * der Seite hinweg.
+   *
+   * Bis Dezember 2026 ging er einmal hinaus, ohne dass jemand darauf
+   * wartete. Wer gleich nach der Runde die Seite verliess («Zurück», ein
+   * anderes Spiel, die App zu), nahm ihn mit: In der Liste stand 326, und das
+   * Replay zeigte den älteren Lauf mit 223.
+   *
+   * Je Turnier, Spiel und Spieler wartet nur der beste – ein schwächerer
+   * ersetzte oben ohnehin keinen besseren.
+   */
+  const LAEUFE_KEY = "mini.turnier.laeufe";
+  const LAEUFE_MAX = 20;
+  // Älter nimmt sie kein Turnier mehr (firestore.rules, imZeitraum).
+  const LAUF_ALT_MS = 10 * 24 * 60 * MINUTE;
+  let laeufeNotfall = null;
+  const laufSchluessel = (l) => `${l.turnier}/${l.game}_${l.spieler}`;
+
+  function wartendeLaeufe() {
+    try {
+      const roh = JSON.parse(localStorage.getItem(LAEUFE_KEY) || "[]");
+      return Array.isArray(roh)
+        ? roh.filter((l) => l && l.turnier && l.game && l.spieler && l.name && typeof l.bahn === "string" && l.bahn && l.level && Number.isFinite(l.punkte))
+        : [];
+    } catch { return laeufeNotfall ? [...laeufeNotfall] : []; }
+  }
+
+  function laeufeSchreiben(liste) {
+    const rest = liste.slice(0, LAEUFE_MAX);
+    try {
+      if (rest.length) localStorage.setItem(LAEUFE_KEY, JSON.stringify(rest));
+      else localStorage.removeItem(LAEUFE_KEY);
+    } catch { laeufeNotfall = rest; }
+  }
+
+  function laufVormerken(auftrag) {
+    if (!auftrag?.geist?.bahn || !auftrag.geist.level) return;
+    const lauf = {
+      turnier: auftrag.turnier, game: auftrag.game, spieler: auftrag.spieler, name: nameFuer(auftrag),
+      punkte: Math.round(Number(auftrag.punkte) || 0), level: auftrag.geist.level, bahn: auftrag.geist.bahn, ms: Date.now(),
+    };
+    const alle = wartendeLaeufe();
+    const da = alle.find((l) => laufSchluessel(l) === laufSchluessel(lauf));
+    if (da && da.punkte >= lauf.punkte) return;
+    laeufeSchreiben([lauf, ...alle.filter((l) => l !== da)]);
+  }
+
+  function laufErledigt(lauf) {
+    laeufeSchreiben(wartendeLaeufe().filter((l) => !(laufSchluessel(l) === laufSchluessel(lauf) && l.punkte <= lauf.punkte)));
+  }
+
+  // Hinaus, einer nach dem anderen. Was am Netz scheitert, wartet aufs
+  // nächste Mal; was das Turnier abweist (vorbei, oder oben steht schon ein
+  // besserer), braucht es nicht mehr.
+  async function laeufeHinaus() {
+    const wolke = cloud();
+    if (!wolke?.speichereTurnierGeist) return;
+    for (const lauf of wartendeLaeufe()) {
+      if (mini()?.imNetz && !mini().imNetz()) return;
+      if (!(Date.now() - (Number(lauf.ms) || 0) < LAUF_ALT_MS)) { laufErledigt(lauf); continue; }
+      try {
+        await wolke.speichereTurnierGeist(lauf.turnier, {
+          game: lauf.game, spieler: lauf.spieler, name: nameFuer(lauf), punkte: lauf.punkte, level: lauf.level, bahn: lauf.bahn,
+        });
+        laufErledigt(lauf);
+      } catch (fehler) {
+        if (amNetz(fehler)) return;
+        console.warn("Der Lauf kam nicht ins Turnier", fehler);
+        laufErledigt(lauf);
+      }
+    }
+  }
+
   // Wer auf einen Auftrag wartet (die Tafel nach der Runde): id → Rückrufe.
   const postWarter = new Map();
   function postWarteAuf(id) {
@@ -996,7 +1073,7 @@
   let postLaeuft = null;
   let postNochmal = false;
   function postSenden() {
-    if (!cloud()?.turnierVersuch || !postLesen().length) return Promise.resolve();
+    if (!cloud()?.turnierVersuch || (!postLesen().length && !wartendeLaeufe().length)) return Promise.resolve();
     if (postLaeuft) { postNochmal = true; return postLaeuft; }
     // Zwei Fenster desselben Geräts sollen denselben Versuch nicht zweimal
     // anmelden: Gesendet wird unter einer Sperre, die alle Fenster teilen.
@@ -1004,7 +1081,10 @@
     postLaeuft = (async () => {
       do {
         postNochmal = false;
-        await mitSperre(postRunde);
+        await mitSperre(async () => {
+          await postRunde();
+          await laeufeHinaus();
+        });
       } while (postNochmal);
     })().catch((fehler) => console.warn("Der Postausgang des Turniers", fehler))
       .finally(() => { postLaeuft = null; });
@@ -1061,17 +1141,17 @@
           game: auftrag.game, spieler: auftrag.spieler, name: nameFuer(auftrag), punkte: auftrag.punkte, zaehlt: auftrag.zaehlt, zeitMs: auftrag.endeMs,
         });
         eintragNachfuehren(auftrag, { punkte: stand.punkte, versuche: stand.versuche, offen: false, updatedAtMs: auftrag.endeMs || Date.now() });
+        // Der Lauf, für die, die gegen ihn spielen und ihn anschauen: in den
+        // Postausgang der Läufe, bevor die Runde hier verschwindet – hinaus
+        // geht er gleich danach (postSenden, laeufeHinaus).
+        laufVormerken(auftrag);
         postAendern(id, () => null);
         postMelde(auftrag, { stand });
-        // Der Lauf, für die, die gegen ihn spielen – er darf scheitern, ohne
-        // die Runde mitzunehmen.
-        if (auftrag.geist?.bahn && wolke.speichereTurnierGeist) {
-          Promise.resolve(wolke.speichereTurnierGeist(auftrag.turnier, {
-            game: auftrag.game, spieler: auftrag.spieler, name: nameFuer(auftrag), punkte: auftrag.punkte, level: auftrag.geist.level, bahn: auftrag.geist.bahn,
-          })).catch((fehler) => console.warn("Der Lauf kam nicht ins Turnier", fehler));
-        }
       } catch (fehler) {
         if (amNetz(fehler)) return;
+        // Steht dort schon genau diese Zahl, kam das Ergebnis an, nur die
+        // Antwort darauf nicht: Der Lauf gehört trotzdem hinauf.
+        if (fehler?.code === "turnier/kein-versuch" && auftrag.zaehlt !== "summe" && fehler.punkte === auftrag.punkte) laufVormerken(auftrag);
         console.warn("Ein Ergebnis im Turnier wurde abgewiesen", fehler);
         postAendern(id, () => null);
         postMelde(auftrag, { fehler });
@@ -1771,6 +1851,7 @@
           reihenfolge: spiele,
           weg: wegFuer,
           aus: t.id,
+          turnier: t,
           ansehbar: !t.ohneReplay,
           liveWirt: oben,
           liveVorne: false,
@@ -2043,7 +2124,7 @@
       const laeufe = new Map();
       const ansehenIn = (t) => (spiel, gezeigt) => {
         const k = `${t.id}\n${spiel}`;
-        if (!laeufe.has(k)) laeufe.set(k, m.ansehenFuer?.(spiel, gezeigt, () => gesamtZeichnen?.(), { aus: t.id }) || null);
+        if (!laeufe.has(k)) laeufe.set(k, m.ansehenFuer?.(spiel, gezeigt, () => gesamtZeichnen?.(), { aus: t.id, turnier: t }) || null);
         return laeufe.get(k);
       };
       // Wohin Play bei einem Spiel führt: ins Turnier dieser Seite, wenn das
@@ -3900,7 +3981,7 @@
     oeffentlichLaufend, mitschauenErlaubt, liveErlaubt, mitschauLink,
     // Der Postausgang (mini-games.js, offlineZeichen; die Prüfung im Browser;
     // pwa.js lädt nicht neu, solange etwas unterwegs ist).
-    wartend, postSenden, postLesen, postUnterwegs: () => Boolean(postLaeuft),
+    wartend, postSenden, postLesen, wartendeLaeufe, postUnterwegs: () => Boolean(postLaeuft),
     // Das Turnier, in dem diese App lebt – leer, wenn sie keines hat.
     heim: () => heim,
     hinweis,
@@ -3920,7 +4001,7 @@
   }
   // Was im Postausgang wartet, geht hinaus – von jeder Seite aus, sobald sie
   // geladen ist, wenn das Netz zurückkommt und wenn sie wieder vorne ist.
-  const hinaus = () => { if (document.visibilityState !== "hidden" && postLesen().length) postSenden(); };
+  const hinaus = () => { if (document.visibilityState !== "hidden" && (postLesen().length || wartendeLaeufe().length)) postSenden(); };
   window.addEventListener("online", hinaus);
   document.addEventListener("visibilitychange", hinaus);
   if (document.readyState === "complete") window.setTimeout(hinaus, 500);

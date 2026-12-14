@@ -401,7 +401,7 @@ const ATTRAPPE = `
       const id = game + "_" + spieler;
       const alt = geisterLager.get(id);
       if (alt && alt.punkte > punkte) throw fehler("abgewiesen", "permission-denied");
-      geisterLager.set(id, { game, spieler, name, punkte, level, bahn });
+      geisterLager.set(id, { game, spieler, name, punkte, level, bahn, ms: Date.now() });
       gSichern();
       return { punkte };
     },
@@ -413,7 +413,28 @@ const ATTRAPPE = `
       const g = geisterLager.get(id + "/" + game + "_" + spieler);
       return g ? { ...g } : null;
     },
+    // Wie cloud.js: nur der Lauf mit genau der Zahl aus der Liste – aus dem
+    // Turnier oder, aus der Zeit des Turniers, aus der Hall of Fame. Mit
+    // window.__miniTurnierLaufAus scheitert das Hochladen eines Laufs am
+    // Netz (so oft, wie die Zahl sagt); window.__miniTurnierLaufVersuche
+    // zählt, wie oft es versucht wurde.
+    turnierLauf: async (t, game, spieler, { punkte, level = "" } = {}) => {
+      const zahl = Math.round(Number(punkte));
+      const hier = geisterLager.get(t.id + "/" + game + "_" + spieler);
+      const gehoert = (g) => Boolean(g && g.bahn) && (!level || g.level === level);
+      if (t.zaehlt === "summe") return gehoert(hier) ? { ...hier } : null;
+      if (gehoert(hier) && hier.punkte === zahl) return { ...hier };
+      const ewig = geisterLager.get(game + "_" + spieler);
+      const ms = Number(ewig && ewig.ms) || 0;
+      if (gehoert(ewig) && ewig.punkte === zahl && ms >= (t.startMs || 0) && ms <= (t.endeMs || 0) + 7800000) return { ...ewig };
+      return null;
+    },
     speichereTurnierGeist: async (id, { game, spieler, name, punkte, level, bahn }) => {
+      window.__miniTurnierLaufVersuche = (window.__miniTurnierLaufVersuche || 0) + 1;
+      if (window.__miniTurnierLaufAus > 0) {
+        window.__miniTurnierLaufAus -= 1;
+        throw fehler("Netz weg", "unavailable");
+      }
       const k = id + "/" + game + "_" + spieler;
       const alt = geisterLager.get(k);
       if (alt && alt.level === level && alt.punkte >= punkte) return null;
@@ -3997,6 +4018,42 @@ try {
     pruefe(!zwei.nochmal, "Nach dem letzten Versuch steht noch «Noch einmal» da.");
     pruefe(zwei.pokal === `/turnier?t=${HERBST}`, `Nach dem letzten Versuch führt der Pokal nach ${zwei.pokal}.`);
     pruefe(fehlerAufSeite.length === vorher, `Das Turnier hat sich beschwert – ${fehlerAufSeite.slice(vorher).join(" / ")}`);
+    await kontext.close();
+  }
+  {
+    // Der Lauf einer Runde im Turnier geht nicht verloren, wenn sein
+    // Hochladen am Netz scheitert. Bis Dezember 2026 ging er einmal hinaus,
+    // ohne dass jemand wartete: In der Liste stand 326, im Replay 223. Jetzt
+    // wartet er im Postausgang der Läufe – auch über das Neuladen hinweg –
+    // und geht hinaus, sobald es wieder geht.
+    const { kontext, seite } = await mitTurnieren(`/turmbau?turnier=${HERBST}`, { vorher: () => {
+      if (sessionStorage.getItem("__laufAus")) return;
+      sessionStorage.setItem("__laufAus", "1");
+      localStorage.setItem("mini.name", "Laufkind");
+      window.__miniTurnierLaufAus = 99;
+    } });
+    await turnierLos(seite, "Laufkind");
+    pruefe(await spieleZuEnde(seite), "Die Runde im Turnier kam zu keinem Ergebnis (Postausgang der Läufe).");
+    const lage = () => seite.evaluate((id) => {
+      const ich = localStorage.getItem("mini.id");
+      return {
+        eintrag: window.__miniTurnierEintraege.get(`${id}/towerStack_${ich}`) || null,
+        lauf: window.__miniGeister.get(`${id}/towerStack_${ich}`) || null,
+        wartend: JSON.parse(localStorage.getItem("mini.turnier.laeufe") || "[]").map((l) => ({ ...l, bahn: Boolean(l.bahn) })),
+        versuche: window.__miniTurnierLaufVersuche || 0,
+      };
+    }, HERBST);
+    await seite.waitForFunction(() => (window.__miniTurnierLaufVersuche || 0) > 0, null, { timeout: 6000 }).catch(() => {});
+    const wartet = await lage();
+    pruefe(wartet.eintrag?.offen === false && wartet.versuche >= 1 && !wartet.lauf
+      && wartet.wartend.length === 1 && wartet.wartend[0].punkte === wartet.eintrag.punkte && wartet.wartend[0].bahn && wartet.wartend[0].turnier === HERBST,
+      `Ein Lauf, dessen Hochladen scheiterte, wartet nicht im Postausgang: ${JSON.stringify(wartet)}`);
+    // Neu geladen – das Netz ist wieder da: Er geht hinaus, mit der Zahl aus der Liste.
+    await seite.reload({ waitUntil: "load" });
+    await seite.waitForFunction(() => !JSON.parse(localStorage.getItem("mini.turnier.laeufe") || "[]").length, null, { timeout: 8000 }).catch(() => {});
+    const oben = await lage();
+    pruefe(oben.wartend.length === 0 && oben.lauf?.punkte === oben.eintrag?.punkte && oben.lauf?.name === "Laufkind",
+      `Nach dem Neuladen ist der wartende Lauf nicht oben: ${JSON.stringify({ ...oben, lauf: oben.lauf && { punkte: oben.lauf.punkte, name: oben.lauf.name } })}`);
     await kontext.close();
   }
   {
@@ -24517,19 +24574,27 @@ try {
     const OHNE_REPLAY = "ohnereplay-test234";
     const daten = {
       turniere: [...TURNIERE.turniere, turnierVorlage(OHNE_REPLAY, { name: "Geheimcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneReplay: true })],
-      eintraege: [...TURNIERE.eintraege, { turnier: OHNE_REPLAY, game: "towerStack", spieler: "mini_leoleoleoleo", name: "Leo", punkte: 25, versuche: 1, offen: false, updatedAtMs: 1100 }],
+      eintraege: [...TURNIERE.eintraege, { turnier: OHNE_REPLAY, game: "towerStack", spieler: "mini_leoleoleoleo", name: "Leo", punkte: 25, versuche: 1, offen: false, updatedAtMs: 1100 },
+        // Tom: In der Liste 22, oben nur sein älterer Lauf mit 18 – das
+        // Hochladen des besseren ging verloren. Eva: im Turnier gar keiner,
+        // aber derselbe Lauf (21) liegt aus der Zeit des Turniers in der
+        // Hall of Fame (cloud.js, turnierLauf).
+        { turnier: HERBST, game: "towerStack", spieler: "mini_tomtomtomtom", name: "Tom", punkte: 22, versuche: 3, offen: false, updatedAtMs: 1500 },
+        { turnier: HERBST, game: "towerStack", spieler: "mini_evaevaevaeva", name: "Eva", punkte: 21, versuche: 2, offen: false, updatedAtMs: 1600 }],
     };
     const bahn = JSON.stringify({ v: 3, s: 7, e: 900, z: { t: [0, 400], c: [0, 1], p: [0, 0] } });
     const { kontext, seite } = await neueSeite({ width: 900, height: 760 });
-    await seite.addInitScript(([d, b, herbst, ohne]) => {
+    await seite.addInitScript(([d, b, herbst, ohne, jetzt]) => {
       window.__miniTurniereAnfang = d;
       if (sessionStorage.getItem("__tnReplay")) return;
       sessionStorage.setItem("__tnReplay", "1");
       const geist = (t, id, name, punkte) => [`${t}/towerStack_${id}`, { game: "towerStack", spieler: id, name, punkte, level: "z1", bahn: b }];
       localStorage.setItem("__mini_geister_attrappe", JSON.stringify([
         geist(herbst, "mini_leoleoleoleo", "Leo", 25), geist(herbst, "mini_miamiamiamia", "Mia", 20), geist(ohne, "mini_leoleoleoleo", "Leo", 25),
+        geist(herbst, "mini_tomtomtomtom", "Tom", 18),
+        ["towerStack_mini_evaevaevaeva", { game: "towerStack", spieler: "mini_evaevaevaeva", name: "Eva", punkte: 21, level: "z1", bahn: b, ms: jetzt - 60000 }],
       ]));
-    }, [daten, bahn, HERBST, OHNE_REPLAY]);
+    }, [daten, bahn, HERBST, OHNE_REPLAY, JETZT]);
     // Der ▶ steht in der Rangliste des Turmbaus – im Fenster hinter dem
     // Knopf mit der Krone.
     const playIn = async (id) => {
@@ -24544,8 +24609,10 @@ try {
       return fenster.locator(".gk-ansehen").evaluateAll((liste) => liste.map((a) => a.getAttribute("href")));
     };
     const herbst = await playIn(HERBST);
-    pruefe(herbst.length === 2 && herbst.includes(`/turmbau?zuschauen=mini_leoleoleoleo&aus=${HERBST}`) && herbst.includes(`/turmbau?zuschauen=mini_miamiamiamia&aus=${HERBST}`),
-      `Im Turnier steht der ▶ nicht bei Platz 2 und 3, die einen Lauf haben: ${JSON.stringify(herbst)}`);
+    pruefe(herbst.includes(`/turmbau?zuschauen=mini_leoleoleoleo&aus=${HERBST}`) && herbst.includes(`/turmbau?zuschauen=mini_miamiamiamia&aus=${HERBST}`),
+      `Im Turnier steht der ▶ nicht bei denen, die einen Lauf haben: ${JSON.stringify(herbst)}`);
+    pruefe(herbst.length === 3 && herbst.includes(`/turmbau?zuschauen=mini_evaevaevaeva&aus=${HERBST}`) && !herbst.some((a) => a.includes("mini_tomtomtomtom")),
+      `Der ▶ steht bei einem Lauf, der nicht zur Zahl in der Liste passt, oder fehlt beim Lauf aus der Hall of Fame: ${JSON.stringify(herbst)}`);
     const ohne = await playIn(OHNE_REPLAY);
     pruefe(ohne.length === 0, `Im Turnier ohne Replays steht trotzdem ein ▶: ${JSON.stringify(ohne)}`);
     await seite.goto(`${BASIS}/turmbau?zuschauen=mini_leoleoleoleo&aus=${OHNE_REPLAY}`, { waitUntil: "load" });
@@ -24559,6 +24626,16 @@ try {
     await seite.goto(`${BASIS}/turmbau?zuschauen=mini_miamiamiamia&aus=${HERBST}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappTurmbau?.state?.phase === "zuschauen", null, { timeout: 6000 }).catch(() => {});
     pruefe(await seite.evaluate(() => window.LernappTurmbau?.state?.phase) === "zuschauen", "Ein Lauf aus dem Herbstcup lässt sich nicht anschauen.");
+    // Über die Adresse: Toms älterer Lauf läuft nicht unter seiner neueren
+    // Zahl – Evas aus der Hall of Fame schon, mit ihrer Zahl oben.
+    await seite.goto(`${BASIS}/turmbau?zuschauen=mini_tomtomtomtom&aus=${HERBST}`, { waitUntil: "load" });
+    await seite.waitForSelector(".gz-tafel:not([hidden])", { timeout: 6000 }).catch(() => {});
+    const tom = await seite.evaluate(() => ({ titel: document.querySelector(".gz-titel")?.textContent || "", phase: window.LernappTurmbau?.state?.phase }));
+    pruefe(tom.titel === "Kein Lauf" && tom.phase !== "zuschauen", `Über die Adresse läuft ein Lauf, der nicht zur Zahl in der Liste passt: ${JSON.stringify(tom)}`);
+    await seite.goto(`${BASIS}/turmbau?zuschauen=mini_evaevaevaeva&aus=${HERBST}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappTurmbau?.state?.phase === "zuschauen", null, { timeout: 6000 }).catch(() => {});
+    const eva = await seite.evaluate(() => ({ titel: document.querySelector(".gz-titel")?.textContent || "", phase: window.LernappTurmbau?.state?.phase }));
+    pruefe(eva.phase === "zuschauen" && /^Eva · 21/.test(eva.titel), `Evas Lauf aus der Hall of Fame läuft nicht, oder nicht mit ihrer Zahl: ${JSON.stringify(eva)}`);
     await kontext.close();
   }
 

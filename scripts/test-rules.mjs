@@ -1170,6 +1170,32 @@ await darf("cloud.js: Gast hinterlegt seinen Lauf, ein schwächerer ersetzt ihn 
   const gelesen = await gastCloud.turnierGeist(DAUER, ICH.game, ICH.spieler);
   erwarte(gelesen?.punkte === 7 && gelesen.level === "t1" && gelesen.name === ICH.name, JSON.stringify(gelesen));
 });
+// Das Replay zeigt nur den Lauf, der zur Zahl in der Liste gehört
+// (cloud.js, turnierLauf). Im Dezember 2026 stand im Wochencup 326, und das
+// Replay zeigte 223: Das Hochladen des besseren Laufs war verloren gegangen.
+await darf("cloud.js: Das Replay im Turnier gehört zur Zahl in der Liste", async () => {
+  const t = await gastCloud.turnier(DAUER);
+  const passend = await gastCloud.turnierLauf(t, ICH.game, ICH.spieler, { punkte: 7, level: "t1" });
+  erwarte(passend?.punkte === 7, JSON.stringify(passend));
+  erwarte(await gastCloud.turnierLauf(t, ICH.game, ICH.spieler, { punkte: 7, level: "t2" }) === null, "ein Lauf aus einer anderen Fassung");
+  // Ein besserer Versuch kommt an, sein Lauf nicht.
+  await gastCloud.turnierVersuch(DAUER, { ...ICH, grenze: 0 });
+  erwarte((await gastCloud.turnierErgebnis(DAUER, { ...ICH, punkte: 9 })).punkte === 9, "das Ergebnis 9 kam nicht an");
+  erwarte(await gastCloud.turnierLauf(t, ICH.game, ICH.spieler, { punkte: 9, level: "t1" }) === null, "zur 9 gab es den Lauf mit 7");
+  // Derselbe Lauf liegt in der Hall of Fame – den nimmt das Replay.
+  await gastCloud.speichereGeist({ ...ICH, punkte: 9, level: "t1", bahn: '{"v":1,"dt":250,"p":[0,9]}' });
+  const ewig = await gastCloud.turnierLauf(t, ICH.game, ICH.spieler, { punkte: 9, level: "t1" });
+  erwarte(ewig?.punkte === 9 && ewig.bahn.includes("[0,9]"), JSON.stringify(ewig));
+  // Aber nur einer aus der Zeit des Turniers.
+  const vorher = await gastCloud.turnierLauf({ ...t, startMs: Date.now() + STUNDE }, ICH.game, ICH.spieler, { punkte: 9, level: "t1" });
+  erwarte(vorher === null, "ein Lauf von vor dem Turnier");
+  await admin().doc(`miniGeister/${ICH.game}_${ICH.spieler}`).delete();
+});
+await darf("cloud.js: Ein zweites Ergebnis zur selben Runde sagt, welche Zahl dasteht", async () => {
+  let fehler = null;
+  try { await gastCloud.turnierErgebnis(DAUER, { ...ICH, punkte: 9 }); } catch (f) { fehler = f; }
+  erwarte(fehler?.code === "turnier/kein-versuch" && fehler.punkte === 9, `${fehler?.code} ${fehler?.punkte}`);
+});
 // Einen Namen aus einem Turnier nehmen, ohne das Turnier zu löschen.
 await darfNicht("cloud.js: Gast entfernt einen Eintrag aus einem Turnier",
   () => gastCloud.loescheTurnierEintraege(DAUER, [`towerStack_${ICH.spieler}`]));

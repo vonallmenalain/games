@@ -1677,6 +1677,42 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     && css.indexOf("\n.bs-demo-chip {") < css.indexOf(".bs-demo-chip { width: clamp(112px"));
 }
 
+// --- 20j. Replays: nur der Lauf zur Zahl in der Liste --------------------------
+// Im Dezember 2026 stand im Wochencup 326, und das Replay daneben zeigte 223:
+// Der Lauf eines Turniers ging einmal hinaus, ohne dass jemand darauf
+// wartete – wer gleich nach der Runde die Seite verliess, nahm ihn mit.
+// Jetzt wartet er im Postausgang der Läufe, bis er oben ist, und ein Replay
+// zeigt nur den Lauf mit genau der Zahl aus der Liste (cloud.js,
+// turnierLauf; test-rules.mjs spielt es im Emulator durch).
+{
+  const tj = lies("turnier.js");
+  const cj = lies("cloud.js");
+  const gj = lies("geist.js");
+  const runde = tj.slice(tj.indexOf("async function postRunde()"), tj.indexOf("function mitPost("));
+  pruefe("turnier.js: Der Lauf einer Runde kommt in den Postausgang der Läufe, bevor die Runde dort verschwindet",
+    tj.includes('const LAEUFE_KEY = "mini.turnier.laeufe";')
+    && /laufVormerken\(auftrag\);\s*postAendern\(id, \(\) => null\);\s*postMelde\(auftrag, \{ stand \}\);/.test(runde)
+    && !/speichereTurnierGeist/.test(runde));
+  pruefe("turnier.js: Der Postausgang schickt auch die Läufe, und ein Lauf geht erst weg, wenn er oben ist oder abgewiesen",
+    /await postRunde\(\);\s*await laeufeHinaus\(\);/.test(tj)
+    && /await wolke\.speichereTurnierGeist\(lauf\.turnier, \{[^}]*\}\);\s*laufErledigt\(lauf\);\s*\} catch \(fehler\) \{\s*if \(amNetz\(fehler\)\) return;/.test(tj)
+    && /\(postLesen\(\)\.length \|\| wartendeLaeufe\(\)\.length\)\) postSenden\(\)/.test(tj));
+  pruefe("cloud.js: turnierLauf gibt nur einen Lauf mit genau der Zahl – aus dem Turnier oder, aus seiner Zeit, aus der Hall of Fame",
+    /async function turnierLauf\(t, game, spieler, \{ punkte, level = "" \} = \{\}\)/.test(cj)
+    && cj.includes("if (gehoert(hier) && hier.punkte === zahl) return hier;")
+    && cj.includes("if (gehoert(ewig) && ewig.punkte === zahl && ewig.ms >= vonMs && ewig.ms <= bisMs) return ewig;")
+    && /turnierGeist, speichereTurnierGeist, turnierLauf,/.test(cj));
+  pruefe("mini-games.js: Der ▶ in den Listen nur beim Lauf zur Zahl – im Turnier wie in der Hall of Fame",
+    /cloud\(\)\.turnierLauf\(t, spiel, spieler, \{ punkte: punkte\[spieler\], level: art\.fassung \}\)/.test(miniJs)
+    && miniJs.includes("(await abspielbareLaeufe(spiel, wer, { punkte })).filter((g) => g.punkte === punkte[g.spieler])")
+    && tj.includes("{ aus: t.id, turnier: t }") && /aus: t\.id,\s*turnier: t,/.test(tj));
+  pruefe("geist.js: Zuschauen und Gegner nur mit dem Lauf zur Zahl (der Adminbereich darf auch einen früheren zeigen)",
+    /cloud\(\)\.turnierLauf\(t, spiel, spieler, \{ punkte: eintrag\.punkte, level: fassung \}\)/.test(gj)
+    && gj.includes("if (eintrag && eintrag.punkte !== geist.punkte) geist = null;")
+    && gj.includes("{ streng: !ausAdmin }")
+    && /cloud\(\)\.turnierLauf\(t, spiel, eintrag\.spieler, \{ punkte: eintrag\.punkte, level: fassung \}\)/.test(gj));
+}
+
 // --- 21. Die Spiele zu zweit (zwei.js) -----------------------------------------
 // Eigene Seiten wie der Multiplayer, keine Spiele der Tabelle: keine
 // Bestenliste, keine Bühne. Alle im selben Rahmen (zwei.js); gegen den
