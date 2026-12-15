@@ -1,0 +1,67 @@
+# Die App «Games Admin» mit dem Widget «Aktivität» (android/README.md):
+# Tests mit Robolectric, Lint, eine Debug-APK und die Bilder des Widgets als
+# Artefakt. Von Hand (workflow_dispatch) dazu eine signierte APK – mit dem
+# Schlüssel aus den Secrets GAMES_ADMIN_KEYSTORE_B64 und
+# GAMES_ADMIN_KEYSTORE_PASSWORT. Er steht nie im Repo und nie im Protokoll.
+name: Android-Widget
+
+on:
+  pull_request:
+    paths: ['android/**', '.github/workflows/android.yml']
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+    inputs:
+      signiert:
+        description: 'Signierte APK bauen (Artefakt games-admin-apk)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  bauen:
+    name: Widget-App bauen und testen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Tests, Lint, Debug-APK
+        working-directory: android
+        run: ./gradlew testDebugUnitTest lintRelease assembleDebug --console=plain
+      - name: Bilder des Widgets
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: widget-bilder
+          path: android/app/build/widget/
+          if-no-files-found: ignore
+
+      - name: Signierte APK
+        if: github.event_name == 'workflow_dispatch' && inputs.signiert
+        working-directory: android
+        env:
+          GAMES_ADMIN_KEYSTORE_B64: ${{ secrets.GAMES_ADMIN_KEYSTORE_B64 }}
+          GAMES_ADMIN_KEYSTORE_PASSWORT: ${{ secrets.GAMES_ADMIN_KEYSTORE_PASSWORT }}
+        run: |
+          if [ -z "$GAMES_ADMIN_KEYSTORE_B64" ] || [ -z "$GAMES_ADMIN_KEYSTORE_PASSWORT" ]; then
+            echo "::error::Secrets GAMES_ADMIN_KEYSTORE_B64 und GAMES_ADMIN_KEYSTORE_PASSWORT fehlen (android/README.md)."
+            exit 1
+          fi
+          echo "$GAMES_ADMIN_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/games-admin.keystore"
+          export GAMES_ADMIN_KEYSTORE="$RUNNER_TEMP/games-admin.keystore"
+          ./gradlew assembleRelease --console=plain
+          rm -f "$GAMES_ADMIN_KEYSTORE"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/games-admin.apk"
+      - name: Signierte APK ablegen
+        if: github.event_name == 'workflow_dispatch' && inputs.signiert
+        uses: actions/upload-artifact@v4
+        with:
+          name: games-admin-apk
+          path: ${{ runner.temp }}/games-admin.apk

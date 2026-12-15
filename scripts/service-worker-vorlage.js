@@ -186,8 +186,10 @@ async function documentFirstFromCache(event) {
 // Bis Dezember 2026 nahm der Service Worker sie wie jede andere Seite in die
 // Hand – und zeigte nach einem Publish beim ersten Besuch noch die alte
 // Fassung (das Archiv der Anti-Cheat-Berichte fehlte, bis man neu lud).
+// Dasselbe für die Downloads (die App mit dem Widget, downloads/): Nach
+// einem Update käme sonst noch die alte Datei.
 function nurVomServer(wo) {
-  return /^\/admin(?:\.html|\.js)?\/?$/.test(wo.pathname);
+  return /^\/admin(?:\.html|\.js)?\/?$/.test(wo.pathname) || wo.pathname.startsWith("/downloads/");
 }
 
 self.addEventListener("message", (event) => {

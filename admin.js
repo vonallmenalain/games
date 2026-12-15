@@ -7671,15 +7671,106 @@
     wirt.append(baueTurniere(stand, neuLaden).block);
     wirt.append(baueSpiele(stand, neuLaden).block);
     wirt.append(baueSpieler(stand, neuLaden).block);
+    wirt.append(baueWidget(nutzer).block);
     wirt.append(baueAntiCheat(stand, neuLaden, { nutzer, ganz }).block);
     if (person) zeigeAuswertung(stand, person, neuLaden, { wieder: true });
     else if (spiel && alleSpiele(stand).includes(spiel)) zeigeSpielFenster(stand, spiel, neuLaden);
   }
 
   // ---------------------------------------------------------------------------
+  // Das Android-Widget «Aktivität» (android/README.md)
+  // ---------------------------------------------------------------------------
+  /*
+   * Ein Widget auf dem Startbildschirm des Telefons: wer zuletzt gespielt hat,
+   * wer gerade spielt, die Lesevorgänge von heute, die ersten drei im
+   * Wochencup. Es steckt in einer kleinen App («Games Admin»), die
+   * /api/widget fragt (netlify/functions/widget/widget.mjs) – mit der
+   * Anmeldung von hier.
+   *
+   * Die bekommt sie mit «Widget verbinden»: ein Link, den nur Chrome auf
+   * Android versteht und der genau diese App öffnet (package=…). Er trägt das
+   * Refresh-Token von Firebase, nicht das Passwort. Die App öffnet den
+   * Adminbereich mit ?widget=verbinden – dann steht dieser Bereich gleich
+   * offen; ist die App gar nicht da, kommt Chrome mit ?widget=fehlt zurück.
+   */
+  const WIDGET_APP = "/downloads/games-admin.apk";
+  const WIDGET_PAKET = "app.alae.games.admin";
+  const WIDGET_WUNSCH = "adm.widget";
+  // Wie die App ihn erwartet (AndroidManifest.xml, VerbindenActivity; der
+  // Test StartTest.link baut denselben, scripts/pruefen.mjs hält sie gleich).
+  const widgetLink = (token) => `intent://verbinden#Intent;scheme=alaegamesadmin;package=${WIDGET_PAKET};`
+    + `S.token=${encodeURIComponent(token)};S.browser_fallback_url=${encodeURIComponent(`${window.location.origin}/admin?widget=fehlt`)};end`;
+
+  // ?widget=… gilt auch nach der Anmeldung noch (die Google-Weiterleitung
+  // verliert die Adresse): Es wartet in sessionStorage, bis der Bereich steht.
+  function merkeWidgetWunsch() {
+    const wunsch = new URLSearchParams(window.location.search).get("widget");
+    if (wunsch === null) return;
+    try { sessionStorage.setItem(WIDGET_WUNSCH, wunsch); } catch { /* privater Modus */ }
+    window.history.replaceState({}, "", hierher());
+  }
+
+  function nimmWidgetWunsch() {
+    try {
+      const wunsch = sessionStorage.getItem(WIDGET_WUNSCH) || "";
+      sessionStorage.removeItem(WIDGET_WUNSCH);
+      return wunsch;
+    } catch {
+      return "";
+    }
+  }
+
+  function baueWidget(nutzer) {
+    const bereich = klappBlock("widget", "Android-Widget", "adm-widget");
+    const android = /Android/i.test(navigator.userAgent || "");
+    const status = el("p", "adm-hinweis");
+    const sage = (text, klasse = "") => { status.textContent = text; status.className = `adm-hinweis ${klasse}`.trim(); };
+
+    const laden = knopfLink("App herunterladen", "adm-knopf-hell", WIDGET_APP);
+    laden.setAttribute("download", "games-admin.apk");
+    const verbinden = knopf("Widget verbinden", "adm-knopf-voll", () => {
+      const token = nutzer?.refreshToken;
+      if (!android) { sage("Das geht auf dem Android-Telefon mit der App: dort den Adminbereich öffnen und hier tippen.", "ist-fehler"); return; }
+      if (!token) { sage("Keine Anmeldung zum Weitergeben – bitte ab- und wieder anmelden.", "ist-fehler"); return; }
+      sage("Die App übernimmt die Anmeldung …");
+      // Die Prüfung (scripts/check-spiele.mjs) fängt den Link hier ab.
+      (window.__adminWidgetLink || ((link) => { window.location.href = link; }))(widgetLink(token));
+    });
+    const schritt = (nr, text, ...dazu) => {
+      const zeile = el("li", "adm-widget-schritt");
+      zeile.append(el("span", "adm-widget-nr", String(nr)), el("span", "adm-widget-text", text), ...dazu);
+      return zeile;
+    };
+    const schritte = el("ol", "adm-widget-schritte");
+    schritte.append(
+      schritt(1, "Die App «Games Admin» aufs Telefon laden und installieren (Android 8 oder neuer).", laden),
+      schritt(2, "Auf dem Telefon hier angemeldet: die App mit deiner Anmeldung verbinden.", verbinden),
+      schritt(3, "Startbildschirm lange drücken → Widgets → Games Admin → «Aktivität» hinziehen – am besten über eine ganze Seite."),
+    );
+    bereich.inhalt.append(
+      el("p", "adm-klein", "Auf dem Startbildschirm, was hier unter «Aktivität» steht: wer zuletzt gespielt hat, wer gerade spielt, die Lesevorgänge von heute und die ersten drei im Wochencup. Es fragt von sich aus einmal in der Stunde (rund 60 Lesevorgänge), sonst auf ↻."),
+      schritte,
+      status,
+      el("p", "adm-klein", "Die App bekommt deine Anmeldung, nicht dein Passwort, und behält sie nur auf dem Telefon. «Abmelden» in der App vergisst sie; ganz ungültig wird sie, wenn du dein Passwort änderst."),
+    );
+
+    const wunsch = nimmWidgetWunsch();
+    if (wunsch) {
+      if (wunsch === "fehlt") sage("Die App ist auf diesem Telefon noch nicht installiert – zuerst herunterladen (Schritt 1).", "ist-fehler");
+      else sage("Tippe auf «Widget verbinden» – die App übernimmt deine Anmeldung.");
+      // Gleich offen und im Blick
+      if (!bereich.block.classList.contains("ist-offen")) bereich.block.querySelector(".adm-klapp-knopf")?.click();
+      bereich.block.classList.add("ist-gewuenscht");
+      window.setTimeout(() => bereich.block.scrollIntoView({ block: "start", behavior: "smooth" }), 300);
+    }
+    return bereich;
+  }
+
+  // ---------------------------------------------------------------------------
   // Start
   // ---------------------------------------------------------------------------
   async function los() {
+    merkeWidgetWunsch();
     // Das Fenster, das eine Vorschau auf der Live-Adresse geöffnet hat.
     const vorschau = new URLSearchParams(window.location.search).get("vorschau");
     if (vorschau !== null) { zeigeVorschauAnmeldung(vorschau); return; }

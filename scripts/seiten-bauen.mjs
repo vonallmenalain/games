@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-14-3";
+export const FASSUNG = "2026-12-15-1";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -1091,6 +1091,30 @@ export function serviceWorker() {
 
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Die Spiele für das Widget des Admins (netlify/functions/widget/widget.mjs)
+// ---------------------------------------------------------------------------
+// Die Function nennt die Spiele beim Namen, mit ihrer Einheit («326 Punkte»,
+// «22 Blöcke»). Laden kann sie weder diese Tabelle noch highscore.js (eine
+// Datei für den Browser) – darum steht beides hier als kleines Modul neben
+// ihr: der Titel aus SPIELE, die Einheit aus highscore.js.
+export function widgetSpiele() {
+  const highscore = readFileSync(path.join(WURZEL, "highscore.js"), "utf8");
+  const einheiten = new Map();
+  for (const zeile of highscore.split("\n")) {
+    const id = /^\s*\{ id: "([^"]+)", titel: "/.exec(zeile)?.[1];
+    const einheit = /einheit: "([^"]+)"/.exec(zeile)?.[1];
+    if (id && einheit) einheiten.set(id, einheit);
+  }
+  const zeilen = SPIELE.map((s) => `  ${JSON.stringify(s.spiel)}: [${JSON.stringify(s.titel)}, ${JSON.stringify(einheiten.get(s.spiel) || "Punkte")}],`);
+  return `// Erzeugt von scripts/seiten-bauen.mjs – nicht von Hand ändern.
+// Je Spiel der Titel und die Einheit seiner Punkte, für /api/widget.
+export const SPIELE = {
+${zeilen.join("\n")}
+};
+`;
+}
+
 export function alleDateien() {
   const raus = new Map();
   raus.set("index.html", hubSeite());
@@ -1102,6 +1126,7 @@ export function alleDateien() {
   raus.set("404.html", weiterSeite());
   raus.set("app.webmanifest", manifest());
   raus.set("service-worker.js", serviceWorker());
+  raus.set("netlify/functions/widget/spiele.mjs", widgetSpiele());
   return raus;
 }
 

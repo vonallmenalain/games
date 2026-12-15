@@ -9156,6 +9156,30 @@ Er gehört bewusst nicht zur installierten App: kein Manifest, kein Service
 Worker, nicht im Zwischenspeicher. Wer hierherkommt, will die aktuellen Zahlen
 sehen, nicht die von gestern.
 
+### Das Android-Widget «Aktivität»
+
+Ein Zusammenzug der Aktivität für den Startbildschirm des Telefons, nur für
+den Admin: wer zuletzt gespielt hat (die letzten drei, mit Spiel, Punkten und
+Uhrzeit, dazu die Runden von heute), wer gerade spielt, die Lesevorgänge von
+heute gegen das Kontingent und die ersten drei im Wochencup. Es darf eine
+ganze Seite füllen; ist es kleiner, fallen zuerst Live und dann der
+Wochencup weg.
+
+- Das Widget steckt in einer kleinen App, **«Games Admin»** (`android/`,
+  Anleitung in [android/README.md](android/README.md)). Die APK liegt unter
+  `downloads/games-admin.apk` und kommt mit auf die Site; der Service Worker
+  lässt sie aus dem Zwischenspeicher.
+- Die Zahlen holt es in einer Frage von **`/api/widget`**
+  (`netlify/functions/widget/widget.mjs`): Firestore mit dem Token des Admins
+  (dieselben Regeln wie hier), die Realtime Database für Live, Cloud
+  Monitoring für die Lesevorgänge (dasselbe Dienstkonto wie `/api/nutzung`).
+  Eine Frage kostet rund 60 Lesevorgänge; das Widget fragt einmal in der
+  Stunde und auf ↻.
+- Angemeldet wird im Adminbereich: Der Bereich **«Android-Widget»** hat den
+  Download und **«Widget verbinden»**. Das gibt der App das Refresh-Token der
+  Anmeldung (nicht das Passwort) über einen `intent://`-Link, den nur diese
+  App bekommt.
+
 ## Anti-Cheat
 
 Seit Dezember 2026 bleibt jede Runde mit Aufzeichnung liegen, nicht nur die

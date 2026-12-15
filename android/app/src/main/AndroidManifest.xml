@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  «Games Admin»: das Widget «Aktivität» für den Admin von games.alae.app
+  (android/README.md). Keine Trusted Web Activity – der Adminbereich öffnet
+  sich im Browser. Die App hält nur die Anmeldung für das Widget.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Kein Backup, auch nicht beim Umzug auf ein neues Telefon: Die
+         Anmeldung soll das Telefon nie verlassen. -->
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/keine_sicherung"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="false"
+        android:theme="@style/Admin">
+
+        <activity
+            android:name=".StartActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          Die Übergabe aus dem Adminbereich: «Widget verbinden» (admin.js)
+          öffnet intent://verbinden#Intent;scheme=alaegamesadmin;package=…;
+          S.token=…;end. Das Paket steht im Link: Chrome gibt die Anmeldung
+          nur dieser App, nie einer anderen mit demselben Schema.
+        -->
+        <activity
+            android:name=".VerbindenActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@style/Admin.Unsichtbar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="verbinden"
+                    android:scheme="alaegamesadmin" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".AktivitaetWidget"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_aktivitaet_info" />
+        </receiver>
+    </application>
+</manifest>

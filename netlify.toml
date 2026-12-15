@@ -11,7 +11,9 @@
 # lesen darf. Seine Adresse und sein Schlüssel stehen in Netlify als
 # Umgebungsvariablen NUTZUNG_KONTO und NUTZUNG_SCHLUESSEL (FIREBASE.md, «Die
 # Nutzung im Adminbereich»). Netlify findet die Function von selbst in
-# netlify/functions/.
+# netlify/functions/ – auch die zweite, netlify/functions/widget/ (/api/widget,
+# das Android-Widget des Admins, android/README.md), die dieselben zwei
+# Variablen benutzt.
 #
 # Eine einzige Edge Function, und sie braucht keine Zeile hier – Netlify
 # findet sie in netlify/edge-functions/: turnier-vorschau.js schreibt den

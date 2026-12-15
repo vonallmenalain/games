@@ -82,7 +82,9 @@ const SPIEL_S = 300;
 const STUNDE = 60 * 60 * 1000;
 const RSA = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
 
-class Antwort extends Error {
+// Auch für /api/widget (netlify/functions/widget/widget.mjs), wie umgebung
+// und pruefeAnmeldung.
+export class Antwort extends Error {
   constructor(status, text, mehr = {}) {
     super(text);
     this.status = status;
@@ -105,7 +107,7 @@ const kodiert = (text) => new TextEncoder().encode(text);
 const jsonAus = (teil) => JSON.parse(new TextDecoder().decode(ausB64url(teil)));
 const signal = () => AbortSignal.timeout(WARTEN_MS);
 
-function umgebung(name) {
+export function umgebung(name) {
   const wert = globalThis.Netlify?.env?.get?.(name) ?? globalThis.process?.env?.[name];
   return typeof wert === "string" ? wert.trim() : "";
 }

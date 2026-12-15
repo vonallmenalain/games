@@ -132,9 +132,9 @@ pruefe("SW lässt admin.html aussen vor", !sw.includes("admin.html"));
 // Dezember 2026 speicherte er sie wie jede andere und zeigte nach einem
 // Publish die alte Fassung (check-spiele.mjs, 6c, prüft es im Browser).
 {
-  const vorbei = /function nurVomServer\(wo\) \{\s*return \/\^\\\/admin\(\?:\\\.html\|\\\.js\)\?\\\/\?\$\/\.test\(wo\.pathname\);\s*\}/.test(sw);
+  const vorbei = /function nurVomServer\(wo\) \{\s*return \/\^\\\/admin\(\?:\\\.html\|\\\.js\)\?\\\/\?\$\/\.test\(wo\.pathname\) \|\| wo\.pathname\.startsWith\("\/downloads\/"\);\s*\}/.test(sw);
   const holen = sw.slice(sw.indexOf('self.addEventListener("fetch"'));
-  pruefe("SW reicht den Adminbereich (Seite und Skript) am Zwischenspeicher vorbei",
+  pruefe("SW reicht den Adminbereich (Seite und Skript) und die Downloads (die App mit dem Widget) am Zwischenspeicher vorbei",
     vorbei && holen.includes("if (nurVomServer(requestUrl)) return;")
     && holen.indexOf("if (nurVomServer(requestUrl)) return;") < holen.indexOf("documentFirstFromCache(event)"));
   const muster = /function nurVomServer\(wo\) \{\s*return (\/[^\n]*\/)\.test/.exec(sw)?.[1];
@@ -1739,6 +1739,257 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
   pruefe("styles.css: Die Steuerung liegt unten über der Tafel, und schmal fällt nur die Zeit weg",
     /\n\.gz-steuer \{[^}]*z-index: 8;[^}]*\}/.test(css) && /\n\.gz-tempo\[aria-pressed="true"\]/.test(css)
     && /@media \(max-width: 359px\) \{\s*\.gz-steuer \{ gap: 6px; \}\s*\.gz-uhr \{ display: none; \}\s*\}/.test(css));
+}
+
+// --- 20l. Das Widget des Admins (netlify/functions/widget/widget.mjs) ----------
+// Die Aktivität auf einen Blick für den Startbildschirm (android/): wer gerade
+// spielt, die letzten Spieler, die Lesevorgänge und die Spitze des
+// Wochencups – ohne Netlify und ohne Netz. Nachgemacht sind Google (die
+// Schlüssel von Firebase, das Dienstkonto, Cloud Monitoring), Firestore und
+// die Realtime Database; echt sind die Prüfung des ID-Tokens und die
+// Rechnungen.
+{
+  const widget = await import(new URL("../netlify/functions/widget/widget.mjs", import.meta.url));
+  const nutzung = await import(new URL("../netlify/functions/nutzung.mjs", import.meta.url));
+  const { SPIELE: WIDGET_SPIELE } = await import(new URL("../netlify/functions/widget/spiele.mjs", import.meta.url));
+  const seiten = await import(new URL("./seiten-bauen.mjs", import.meta.url));
+  const RSA = { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" };
+  const b64url = (bytes) => Buffer.from(bytes).toString("base64url");
+  const firebase = await crypto.subtle.generateKey(RSA, true, ["sign", "verify"]);
+  const konto = await crypto.subtle.generateKey(RSA, true, ["sign", "verify"]);
+  const jwk = await crypto.subtle.exportKey("jwk", firebase.publicKey);
+  const pem = `-----BEGIN PRIVATE KEY-----\n${Buffer.from(await crypto.subtle.exportKey("pkcs8", konto.privateKey)).toString("base64").match(/.{1,64}/g).join("\n")}\n-----END PRIVATE KEY-----\n`;
+  const signiere = async (kopf, inhalt) => {
+    const vorne = `${b64url(Buffer.from(JSON.stringify(kopf)))}.${b64url(Buffer.from(JSON.stringify(inhalt)))}`;
+    return `${vorne}.${b64url(new Uint8Array(await crypto.subtle.sign(RSA.name, firebase.privateKey, Buffer.from(vorne))))}`;
+  };
+  const s = Math.floor(Date.now() / 1000);
+  const idToken = (mehr = {}) => signiere({ alg: "RS256", kid: "w1", typ: "JWT" }, {
+    iss: "https://securetoken.google.com/games-a0cd4", aud: "games-a0cd4", sub: "admin-uid", auth_time: s - 60, iat: s - 60, exp: s + 3000,
+    email: "alain.sc2@gmail.com", email_verified: true, ...mehr,
+  });
+  const MIN = 60 * 1000;
+  const jetzt = Date.now();
+  const FS = "https://firestore.googleapis.com/v1/projects/games-a0cd4/databases/(default)/documents";
+  const RTDB = "https://games-a0cd4-default-rtdb.europe-west1.firebasedatabase.app";
+  const woche = seiten && (await import(new URL("../netlify/edge-functions/turnier-vorschau.js", import.meta.url))).wochenKennung(jetzt);
+  // Firestore-Werte, wie REST sie schickt.
+  const fsWert = (v) => (typeof v === "string" ? { stringValue: v } : typeof v === "boolean" ? { booleanValue: v }
+    : Array.isArray(v) ? { arrayValue: { values: v.map(fsWert) } }
+    : v && typeof v === "object" ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, w]) => [k, fsWert(w)])) } }
+    : Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v });
+  const fsDoc = (pfad, daten) => ({ name: `projects/games-a0cd4/databases/(default)/documents${pfad}`, fields: Object.fromEntries(Object.entries(daten).map(([k, v]) => [k, fsWert(v)])) });
+
+  // Die Runden: Eva zuletzt (zweimal, einmal klein geschrieben), dann Tom im
+  // Turnier, dann Lea, dann Max – drei Namen zeigt das Widget.
+  const runden = [
+    { game: "chalkTrack", name: "Eva", punkte: 326, zeitMs: jetzt - 2 * MIN, quelle: "" },
+    { game: "towerStack", name: "eva ", punkte: 12, zeitMs: jetzt - 4 * MIN, quelle: "" },
+    { game: "towerStack", name: "Tom", punkte: 22, zeitMs: jetzt - 9 * MIN, quelle: "turnier" },
+    { game: "fishPond", name: "Lea", punkte: 31, zeitMs: jetzt - 60 * MIN, quelle: "live" },
+    { game: "fishPond", name: "Max", punkte: 5, zeitMs: jetzt - 90 * MIN, quelle: "" },
+  ];
+  // Der Wochencup: zwei Spiele, Wochenpunkte. Kreidebahn: Ana 200 (100),
+  // Ben 150 (75), Cleo 100 (50); Turmbau: Ben 40 (100), Ana 10 (25), Dora
+  // 30 (75); ein alter offener Versuch ohne Ergebnis zählt nicht.
+  const eintraege = [
+    { game: "chalkTrack", name: "Ana", punkte: 200, updatedAtMs: jetzt - 50 * MIN, offen: false },
+    { game: "chalkTrack", name: "ben", punkte: 120, updatedAtMs: jetzt - 40 * MIN, offen: false },
+    { game: "chalkTrack", name: "Ben", punkte: 150, updatedAtMs: jetzt - 30 * MIN, offen: false },
+    { game: "chalkTrack", name: "Cleo", punkte: 100, updatedAtMs: jetzt - 20 * MIN, offen: false },
+    { game: "towerStack", name: "Ben", punkte: 40, updatedAtMs: jetzt - 20 * MIN, offen: false },
+    { game: "towerStack", name: "Ana", punkte: 10, updatedAtMs: jetzt - 20 * MIN, offen: false },
+    { game: "towerStack", name: "Dora", punkte: 30, updatedAtMs: jetzt - 10 * MIN, offen: false },
+    { game: "towerStack", name: "Emil", punkte: 0, updatedAtMs: jetzt - 90 * MIN, offen: true },
+  ];
+  const gefragt = { firestore: [], rtdb: [] };
+  let cupDa = true;
+  let rtdbStatus = 200;
+  const echtesFetch = globalThis.fetch;
+  globalThis.fetch = async (adresse, optionen = {}) => {
+    const url = new URL(String(adresse));
+    const json = (daten, status = 200, kopf = {}) => new Response(JSON.stringify(daten), { status, headers: { "content-type": "application/json", ...kopf } });
+    if (url.href === "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com") {
+      return json({ keys: [{ ...jwk, kid: "w1", alg: "RS256", use: "sig" }] }, 200, { "cache-control": "public, max-age=19000" });
+    }
+    if (url.href === "https://oauth2.googleapis.com/token") return json({ access_token: "zugang-w", expires_in: 3599 });
+    if (url.origin === "https://monitoring.googleapis.com") {
+      const frage = Object.fromEntries(url.searchParams);
+      if (!/read_ops_count/.test(frage.filter)) return json({});
+      const von = Date.parse(frage["interval.startTime"]);
+      const bis = Date.parse(frage["interval.endTime"]);
+      const periode = Number.parseInt(frage["aggregation.alignmentPeriod"], 10) * 1000;
+      const points = [];
+      if (periode === 3600000) for (let t = von + periode; t <= bis; t += periode) points.push({ interval: { endTime: new Date(t).toISOString() }, value: { int64Value: "100" } });
+      else points.push({ interval: { endTime: new Date(bis).toISOString() }, value: { int64Value: "7" } });
+      return json({ timeSeries: [{ points }] });
+    }
+    if (url.origin === RTDB) {
+      gefragt.rtdb.push(url.pathname);
+      if (rtdbStatus !== 200) return json({ error: "kaputt" }, rtdbStatus);
+      if (url.pathname === "/amSpielen.json") {
+        return json({
+          mini_aaaaaaaaaa: { name: "Eva", spiel: "chalkTrack", lebt: jetzt - 10000, p: 120 },
+          mini_bbbbbbbbbb: { name: "Alt", spiel: "chalkTrack", lebt: jetzt - 5 * MIN },
+          mini_cccccccccc: { name: "Lea", spiel: "fishPond", lebt: jetzt - 70000, fertig: true, p: 31 },
+          mini_dddddddddd: { name: "Fremd", spiel: "gibtEsNicht", lebt: jetzt },
+          mini_eeeeeeeeee: { name: "eva", spiel: "chalkTrack", lebt: jetzt - 5000 },
+        });
+      }
+      if (url.pathname === `/turnierAmSpielen/${woche}.json`) return json({ mini_ffffffffff: { name: "Tom", spiel: "towerStack", lebt: jetzt + 20000 } });
+      return json(null);
+    }
+    if (url.href.startsWith(FS)) {
+      const pfad = decodeURIComponent(url.pathname).replace("/v1/projects/games-a0cd4/databases/(default)/documents", "");
+      const koerper = optionen.body ? JSON.parse(optionen.body) : null;
+      gefragt.firestore.push({ pfad, auth: new Headers(optionen.headers).get("authorization"), koerper, suche: url.search });
+      if (pfad === ":runQuery") {
+        const bis = Number(koerper.structuredQuery.where.fieldFilter.value.integerValue);
+        return json(runden.filter((r) => r.zeitMs <= bis).sort((a, b) => b.zeitMs - a.zeitMs)
+          .slice(0, koerper.structuredQuery.limit).map((r, i) => ({ document: fsDoc(`/miniRunden/r${i}`, r), readTime: "x" })));
+      }
+      if (pfad === ":runAggregationQuery") return json([{ result: { aggregateFields: { runden: { integerValue: "42" } } }, readTime: "x" }]);
+      if (pfad === `/miniTurniere/${woche}`) {
+        return cupDa ? json(fsDoc(pfad, { name: "Wochencup KW 51", spiele: ["chalkTrack", "towerStack"], wertung: "punkte", endeMs: jetzt + 3 * 24 * 60 * MIN })) : json({ error: { code: 404 } }, 404);
+      }
+      if (pfad === `/miniTurniere/${woche}/eintraege`) return json({ documents: eintraege.map((e, i) => fsDoc(`${pfad}/e${i}`, e)) });
+      if (pfad === `/miniTurniere/${woche}/live`) return json({});
+      return json({ error: { code: 404 } }, 404);
+    }
+    return json({}, 404);
+  };
+  const umgebung = { NUTZUNG_KONTO: process.env.NUTZUNG_KONTO, NUTZUNG_SCHLUESSEL: process.env.NUTZUNG_SCHLUESSEL };
+  const frage = async (token, methode = "GET") => {
+    const antwort = await widget.default(new Request("https://games.alae.app/api/widget", { method: methode, headers: token ? { authorization: `Bearer ${token}` } : {} }));
+    return { status: antwort.status, daten: await antwort.json(), kopf: antwort.headers };
+  };
+  try {
+    nutzung.vergiss();
+    delete process.env.NUTZUNG_KONTO;
+    delete process.env.NUTZUNG_SCHLUESSEL;
+    pruefe("Widget: Ohne Anmeldung gibt es nichts (401)", (await frage("")).status === 401);
+    pruefe("Widget: Ein anderer Angemeldeter bekommt nichts (403)", (await frage(await idToken({ email: "jemand@example.com" }))).status === 403);
+    pruefe("Widget: Nur GET (405)", (await frage(await idToken(), "POST")).status === 405);
+    pruefe("Widget: Vor der Anmeldung wird nichts gelesen", gefragt.firestore.length === 0 && gefragt.rtdb.length === 0);
+
+    const token = await idToken();
+    const da = await frage(token);
+    const d = da.daten;
+    pruefe(`Widget: Der Admin bekommt alle vier Teile (${da.status} ${JSON.stringify(d).slice(0, 200)})`,
+      da.status === 200 && d.stand > 0 && d.live && d.zuletzt && d.datenbank && d.wochencup && da.kopf.get("cache-control") === "no-store");
+    pruefe("Widget: Firestore liest mit dem Token des Admins – die Function hat keine eigenen Rechte",
+      gefragt.firestore.length >= 4 && gefragt.firestore.every((f) => f.auth === `Bearer ${token}`));
+    const q = gefragt.firestore.find((f) => f.pfad === ":runQuery")?.koerper?.structuredQuery;
+    pruefe("Widget: Die letzten 20 Runden, die jüngste zuerst, keine aus der Zukunft (miniRunden)",
+      q?.from?.[0]?.collectionId === "miniRunden" && q.limit === 20 && q.orderBy?.[0]?.direction === "DESCENDING" && q.orderBy[0].field.fieldPath === "zeitMs"
+      && q.where.fieldFilter.op === "LESS_THAN_OR_EQUAL" && Math.abs(Number(q.where.fieldFilter.value.integerValue) - (jetzt + 5 * MIN)) < 5000);
+    pruefe(`Widget: Drei Namen, je mit ihrer letzten Runde – «eva» ist Eva (${JSON.stringify(d.zuletzt)})`,
+      JSON.stringify(d.zuletzt.spieler.map((p) => [p.name, p.spiel, p.punkte, p.einheit, p.wo])) === JSON.stringify([
+        ["Eva", "Kreidebahn", 326, "Punkte", ""], ["Tom", "Turmbau", 22, "Blöcke", "Turnier"], ["Lea", "Fischteich", 31, "Fische", "Multiplayer"],
+      ]) && d.zuletzt.spieler[0].zeitMs === jetzt - 2 * MIN);
+    const zaehlung = gefragt.firestore.find((f) => f.pfad === ":runAggregationQuery")?.koerper?.structuredAggregationQuery;
+    const ab = Number(zaehlung?.structuredQuery?.where?.compositeFilter?.filters?.[0]?.fieldFilter?.value?.integerValue);
+    pruefe("Widget: Die Runden von heute gezählt, nicht gelesen – ab Mitternacht in Zürich",
+      d.zuletzt.rundenHeute === 42 && zaehlung?.aggregations?.[0]?.count && ab === widget.mitternacht("Europe/Zurich", jetzt) && ab <= jetzt && jetzt - ab < 24 * 60 * MIN);
+    pruefe(`Widget: Live – wer spielt, wer eben fertig ist, im Wochencup; kein Alter, kein fremdes Spiel, kein Name doppelt (${JSON.stringify(d.live)})`,
+      JSON.stringify(d.live.spielen.map((p) => [p.name, p.spiel, p.punkte, p.pause, p.wo])) === JSON.stringify([
+        ["Eva", "Kreidebahn", 120, false, ""], ["Tom", "Turmbau", null, false, "Wochencup"], ["Lea", "Fischteich", 31, true, ""],
+      ]) && gefragt.rtdb.includes("/amSpielen.json") && gefragt.rtdb.includes(`/turnierAmSpielen/${woche}.json`));
+    pruefe(`Widget: Der Wochencup – Wochenpunkte, ein Name eine Person, ein alter Versuch ohne Ergebnis zählt nicht (${JSON.stringify(d.wochencup)})`,
+      d.wochencup.id === woche && d.wochencup.name === "Wochencup KW 51" && d.wochencup.kurz === `KW ${Number(woche.slice(-2))}` && d.wochencup.personen === 4
+      && JSON.stringify(d.wochencup.spitze) === JSON.stringify([{ platz: 1, name: "Ben", wert: "175" }, { platz: 2, name: "Ana", wert: "125" }, { platz: 3, name: "Dora", wert: "75" }]));
+    const eintragsFrage = gefragt.firestore.find((f) => f.pfad === `/miniTurniere/${woche}/eintraege`);
+    pruefe("Widget: Von den Einträgen nur die Felder, die die Wertung braucht",
+      /mask\.fieldPaths=game/.test(eintragsFrage?.suche || "") && /mask\.fieldPaths=punkte/.test(eintragsFrage.suche) && !/fieldPaths=spieler/.test(eintragsFrage.suche));
+    pruefe(`Widget: Ohne Dienstkonto sagt der Teil Datenbank, was fehlt – die anderen sind trotzdem da (${JSON.stringify(d.datenbank)})`,
+      /NUTZUNG_KONTO/.test(d.datenbank.fehler || "") && !d.zuletzt.fehler && !d.wochencup.fehler && !d.live.fehler);
+
+    process.env.NUTZUNG_KONTO = "nutzung@games-a0cd4.iam.gserviceaccount.com";
+    process.env.NUTZUNG_SCHLUESSEL = pem;
+    nutzung.vergiss();
+    const mitDb = (await frage(token)).daten.datenbank;
+    pruefe(`Widget: Die Lesevorgänge von heute und gestern, mit dem Kontingent und seit wann (${JSON.stringify(mitDb)})`,
+      mitDb.heute?.lesen > 0 && [2300, 2400, 2500].includes(mitDb.gestern?.lesen) && mitDb.kontingent?.lesen === 50000
+      && mitDb.tag === nutzung.tagIn(Date.now()) && mitDb.abMs === widget.mitternacht("America/Los_Angeles", Date.now()));
+
+    rtdbStatus = 500;
+    cupDa = false;
+    const halb = (await frage(token)).daten;
+    pruefe(`Widget: Geht ein Teil schief, sagt er es – ohne Wochencup steht «fehlt» (${JSON.stringify({ live: halb.live, cup: halb.wochencup })})`,
+      /500/.test(halb.live.fehler || "") && halb.wochencup.fehlt === true && halb.zuletzt.spieler.length === 3);
+  } finally {
+    globalThis.fetch = echtesFetch;
+    for (const [name, wert] of Object.entries(umgebung)) {
+      if (wert === undefined) delete process.env[name];
+      else process.env[name] = wert;
+    }
+    nutzung.vergiss();
+  }
+
+  // Die Rechnungen für sich.
+  const zh = (iso) => widget.mitternacht("Europe/Zurich", Date.parse(iso));
+  pruefe("Widget: Mitternacht in Zürich, auch an den Tagen der Umstellung",
+    zh("2026-03-29T12:00:00Z") === Date.parse("2026-03-28T23:00:00Z") && zh("2026-03-30T12:00:00Z") === Date.parse("2026-03-29T22:00:00Z")
+    && zh("2026-10-25T20:00:00Z") === Date.parse("2026-10-24T22:00:00Z") && zh("2026-12-15T22:59:00Z") === Date.parse("2026-12-14T23:00:00Z")
+    && widget.mitternacht("America/Los_Angeles", Date.parse("2026-11-01T12:00:00Z")) === Date.parse("2026-11-01T07:00:00Z"));
+  const t0 = Date.parse("2026-12-15T12:00:00Z");
+  const zwei = [
+    { game: "a", name: "Ana", punkte: 10, updatedAtMs: 1 }, { game: "a", name: "Ben", punkte: 10, updatedAtMs: 2 }, { game: "a", name: "Cleo", punkte: 5, updatedAtMs: 3 },
+    { game: "b", name: "Cleo", punkte: 8, updatedAtMs: 1 }, { game: "b", name: "Ana", punkte: 4, updatedAtMs: 2 },
+  ];
+  const platz = widget.gesamtwertung({ spiele: ["a", "b"], wertung: "platz" }, zwei, [], t0);
+  const prozent = widget.gesamtwertung({ spiele: ["a", "b"], wertung: "prozent" }, zwei, [], t0);
+  // Platz: Ana (1 und 2) 1,5; Ben (1) 1; Cleo (3 und 1) 2. Prozent: Ana
+  // (100, 50) 75; Ben (100) 100; Cleo (50, 100) 75 – bei Gleichstand vorne,
+  // wer mehr gespielt hat, gleicher Platz.
+  pruefe(`Widget: Platz im Schnitt und Prozent wie die Turnierseite (${JSON.stringify({ platz, prozent })})`,
+    JSON.stringify(platz.map((p) => [p.platz, p.name, p.wertText])) === JSON.stringify([[1, "Ben", "1"], [2, "Ana", "1,5"], [3, "Cleo", "2"]])
+    && JSON.stringify(prozent.map((p) => [p.platz, p.name, p.wertText])) === JSON.stringify([[1, "Ben", "100"], [2, "Ana", "75"], [2, "Cleo", "75"]]));
+  const mitAbend = widget.gesamtwertung({ spiele: ["a"], wertung: "punkte" }, zwei.filter((e) => e.game === "a"),
+    [{ id: "m1", gewicht: 2, endstand: [{ name: "Cleo", punkte: 30, platz: 1 }, { name: "Ana", punkte: 15, platz: 2 }] }, { id: "m2", gewicht: 0, endstand: [{ name: "Ben", punkte: 99, platz: 1 }] }], t0);
+  pruefe(`Widget: Ein Multiplayer zählt mit seinem Gewicht, einer mit 0 gar nicht (${JSON.stringify(mitAbend)})`,
+    JSON.stringify(mitAbend.map((p) => [p.platz, p.name, p.wertText])) === JSON.stringify([[1, "Cleo", "250"], [2, "Ana", "200"], [3, "Ben", "100"]]));
+
+  pruefe("Widget: Die Liste der Spiele hat jedes Spiel, mit Titel und Einheit (aus seiten-bauen.mjs und highscore.js)",
+    seiten.SPIELE.every((sp) => WIDGET_SPIELE[sp.spiel]?.[0] === sp.titel) && Object.keys(WIDGET_SPIELE).length === seiten.SPIELE.length
+    && WIDGET_SPIELE.towerStack?.[1] === "Blöcke" && WIDGET_SPIELE.chalkTrack?.[1] === "Punkte");
+  const quelle = lies("netlify/functions/widget/widget.mjs");
+  pruefe("Widget: Die Function liegt unter /api/widget und fragt nach dem Projekt und der Realtime Database aus cloud.js",
+    widget.config?.path === "/api/widget" && quelle.includes(`const PROJEKT = "${PROJEKT}";`)
+    && quelle.includes(`const DATENBANK = "${/databaseURL: "([^"]+)"/.exec(lies("cloud.js"))?.[1]}";`));
+
+  // Die App mit dem Widget (android/) und der Adminbereich gehören zusammen:
+  // Gebaut und getestet wird sie in der CI (android.yml), hier nur, dass
+  // beide Seiten dasselbe meinen.
+  const APP = "android/app/src/main";
+  const kontoJava = lies(`${APP}/java/app/alae/games/admin/Konto.java`);
+  const manifest = lies(`${APP}/AndroidManifest.xml`);
+  const verbinden = lies(`${APP}/java/app/alae/games/admin/VerbindenActivity.java`);
+  const startTest = lies("android/app/src/test/java/app/alae/games/admin/StartTest.java");
+  const adminQuelle = lies("admin.js");
+  const webSchluessel = lies("cloud.js").match(/apiKey: "([^"]+)"/)?.[1] || "";
+  pruefe("Widget-App: Der Web-Schlüssel ist der aus cloud.js",
+    Boolean(webSchluessel) && kontoJava.includes(`static final String SCHLUESSEL = "${webSchluessel}";`));
+  pruefe("Widget-App: fragt /api/widget auf games.alae.app und schickt zum Anmelden nach /admin?widget=verbinden – das der Adminbereich versteht",
+    kontoJava.includes('static final String SEITE = "https://games.alae.app";') && kontoJava.includes('ZUSAMMENZUG = SEITE + "/api/widget";')
+    && kontoJava.includes('ANMELDEN = SEITE + "/admin?widget=verbinden";') && adminQuelle.includes('new URLSearchParams(window.location.search).get("widget")')
+    && adminQuelle.includes('wunsch === "fehlt"') && adminQuelle.includes("/admin?widget=fehlt"));
+  const linkAdmin = /intent:\/\/verbinden#Intent;scheme=alaegamesadmin;package=\$\{WIDGET_PAKET\};`\s*\+ `S\.token=\$\{encodeURIComponent\(token\)\};S\.browser_fallback_url=/.test(adminQuelle);
+  pruefe("Widget-App: Der Link von «Widget verbinden» passt zum Manifest, zur App und zu ihrem Test",
+    linkAdmin && adminQuelle.includes('const WIDGET_PAKET = "app.alae.games.admin";')
+    && lies("android/app/build.gradle").includes("applicationId = 'app.alae.games.admin'")
+    && manifest.includes('android:host="verbinden"') && manifest.includes('android:scheme="alaegamesadmin"')
+    && verbinden.includes('EXTRA_TOKEN = "token";') && startTest.includes('"intent://verbinden#Intent;scheme=alaegamesadmin;package=app.alae.games.admin;S.token="'));
+  const apk = path.join(WURZEL, "downloads", "games-admin.apk");
+  const apkDaten = existsSync(apk) ? readFileSync(apk) : Buffer.alloc(0);
+  pruefe("Widget-App: liegt als downloads/games-admin.apk bereit, kommt mit auf die Site und nie aus dem Zwischenspeicher",
+    apkDaten.length > 50000 && apkDaten[0] === 0x50 && apkDaten[1] === 0x4b
+    && adminQuelle.includes('const WIDGET_APP = "/downloads/games-admin.apk";')
+    && /const ORDNER = \[[^\]]*"downloads"/.test(lies("netlify/build.mjs"))
+    && lies("service-worker.js").includes('wo.pathname.startsWith("/downloads/")'));
+  pruefe("Widget-App: Der Schlüssel zum Signieren liegt nie im Repo",
+    !readdirSync(path.join(WURZEL, "android"), { recursive: true }).some((d) => /\.(keystore|jks)$/i.test(String(d)))
+    && /\*\.keystore/.test(lies("android/.gitignore")) && /\*\.jks/.test(lies("android/.gitignore")));
 }
 
 // --- 21. Die Spiele zu zweit (zwei.js) -----------------------------------------

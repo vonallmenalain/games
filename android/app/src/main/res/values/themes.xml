@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Admin" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/hintergrund</item>
+        <item name="android:statusBarColor">@color/hintergrund</item>
+        <item name="android:navigationBarColor">@color/hintergrund</item>
+    </style>
+    <!-- Die Übergabe der Anmeldung zeigt nichts: Sie speichert und ist weg. -->
+    <style name="Admin.Unsichtbar" parent="@android:style/Theme.Translucent.NoTitleBar" />
+</resources>
