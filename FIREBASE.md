@@ -364,6 +364,13 @@ Einen Schlüssel loswerden (verloren, geteilt, nicht mehr gebraucht): beim
 Dienstkonto unter *Schlüssel* löschen. Dann einen neuen erzeugen und in
 Netlify ersetzen. Mehr als Zahlen lesen konnte er nie.
 
+Dieselben zwei Variablen braucht das **Android-Widget** des Admins
+(`netlify/functions/widget/widget.mjs`, `/api/widget`, siehe
+[android/README.md](android/README.md)) für «Datenbank heute». Fehlen sie,
+zeigt das Widget alles andere und an dieser Stelle «Nicht eingerichtet».
+Firestore liest diese Function nicht mit dem Dienstkonto, sondern mit dem
+ID-Token des Admins – es gelten dieselben Regeln wie im Adminbereich.
+
 ## 4. Was hier NICHT steht
 
 Keine Konten von Spielern, kein Fortschritt, keine Käufe, keine Besuchszahlen.

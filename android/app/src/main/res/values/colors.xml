@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- die Farben der arcade (styles.css, Variablen ar-…) -->
+    <color name="hintergrund">#0d0c11</color>
+    <color name="flaeche">#1a1920</color>
+    <color name="flaeche_hoch">#24222d</color>
+    <color name="linie">#17ffffff</color>
+    <color name="text">#f4f2f8</color>
+    <color name="leise">#a39fb2</color>
+    <color name="koralle">#fe7971</color>
+    <color name="gold">#ffd45e</color>
+    <color name="gruen">#5ad893</color>
+    <color name="violett">#7c5ce6</color>
+</resources>

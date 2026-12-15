@@ -6777,6 +6777,16 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 .adm-klapp-inhalt { display: flex; flex-direction: column; gap: 10px; }
 .adm-werkzeug { margin-bottom: 4px; }
 
+/* --- Das Android-Widget ------------------------------------------------------
+   Drei Schritte zum Widget «Aktivität» auf dem Telefon (admin.js,
+   baueWidget). Kommt die App mit ?widget=verbinden, steht der Bereich offen
+   und ist umrandet. */
+.adm-widget-schritte { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.adm-widget-schritt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px; border-radius: 14px; background: var(--ar-flaeche); }
+.adm-widget-nr { flex: 0 0 auto; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ar-flaeche-hoch); color: var(--ar-gold); font-size: 0.85rem; font-weight: 800; }
+.adm-widget-text { flex: 1 1 220px; }
+.adm-klapp.ist-gewuenscht { outline: 2px solid var(--ar-koralle); outline-offset: 2px; }
+
 /* --- Die Aktivität oben ------------------------------------------------------
    Wer zuletzt gespielt hat, was, wie lange – und was dabei an Rekorden fiel
    (admin.js, baueAktivitaet). Oben die Zahlen und die Spielzeit je Tag,

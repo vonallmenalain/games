@@ -1,0 +1,63 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Die Versionsnummer zählt bei jedem Release eins hoch (android/README.md).
+def versionNr = 1
+
+android {
+    namespace = 'app.alae.games.admin'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'app.alae.games.admin'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = versionNr
+        versionName = "1.${versionNr - 1}"
+    }
+
+    // Der Schlüssel liegt nie im Repo: Pfad und Passwort kommen aus der
+    // Umgebung (lokal oder aus den GitHub-Secrets, siehe android/README.md).
+    signingConfigs {
+        release {
+            def datei = System.getenv('GAMES_ADMIN_KEYSTORE')
+            if (datei) {
+                storeFile = file(datei)
+                storePassword = System.getenv('GAMES_ADMIN_KEYSTORE_PASSWORT')
+                keyAlias = System.getenv('GAMES_ADMIN_KEY_ALIAS') ?: 'games-admin'
+                keyPassword = System.getenv('GAMES_ADMIN_KEYSTORE_PASSWORT')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (System.getenv('GAMES_ADMIN_KEYSTORE')) signingConfig = signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all {
+                // Bilder des Widgets zur Kontrolle (WidgetTest.bild)
+                systemProperty 'widget.bild', "${layout.buildDirectory.get().asFile}/widget"
+            }
+        }
+    }
+}
+
+// Nur Android selbst: Netz (HttpURLConnection) und JSON (org.json) bringt es mit.
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16'
+}

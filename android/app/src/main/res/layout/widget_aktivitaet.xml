@@ -1,0 +1,494 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Widget «Aktivität» – ein Zusammenzug aus dem Register Aktivität im
+  Adminbereich. Was drinsteht, setzt AktivitaetWidget.java aus /api/widget
+  (netlify/functions/widget/widget.mjs); hier stehen nur die Plätze.
+  Wie viel Platz es gibt, entscheidet AktivitaetWidget.teile: zuerst
+  «Zuletzt gespielt» und die Datenbank, dann der Wochencup, dann Live.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_hintergrund"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/kopf"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/titel"
+                style="@style/Name"
+                android:layout_width="match_parent"
+                android:text="@string/titel"
+                android:textSize="17sp" />
+
+            <TextView
+                android:id="@+id/stand"
+                style="@style/Klein"
+                android:layout_width="match_parent"
+                android:text="@string/leer" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/aktualisieren"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/kreis"
+            android:contentDescription="@string/aktualisieren"
+            android:padding="7dp"
+            android:src="@drawable/ic_neu" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/hinweis"
+        style="@style/Zeile"
+        android:layout_width="match_parent"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/teil_hintergrund"
+        android:maxLines="4"
+        android:padding="12dp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/live_teil"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/teil_hintergrund"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/live_titel"
+                style="@style/Abschnitt"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="@string/live" />
+
+            <TextView
+                android:id="@+id/live_zahl"
+                style="@style/Klein"
+                android:layout_width="wrap_content"
+                android:layout_marginStart="8dp"
+                android:gravity="end" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/live_leer"
+            style="@style/Klein"
+            android:layout_width="match_parent"
+            android:layout_marginTop="4dp"
+            android:maxLines="2"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/l0"
+            style="@style/Zeile"
+            android:layout_width="match_parent"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/l1"
+            style="@style/Zeile"
+            android:layout_width="match_parent"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/l2"
+            style="@style/Zeile"
+            android:layout_width="match_parent"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/l3"
+            style="@style/Zeile"
+            android:layout_width="match_parent"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/zuletzt_teil"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/teil_hintergrund"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/zuletzt_titel"
+                style="@style/Abschnitt"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="@string/zuletzt" />
+
+            <TextView
+                android:id="@+id/zuletzt_heute"
+                style="@style/Klein"
+                android:layout_width="wrap_content"
+                android:layout_marginStart="8dp"
+                android:gravity="end" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/zuletzt_leer"
+            style="@style/Klein"
+            android:layout_width="match_parent"
+            android:layout_marginTop="4dp"
+            android:maxLines="2"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/z0"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/z0_name"
+                    style="@style/Name"
+                    android:layout_width="match_parent" />
+
+                <TextView
+                    android:id="@+id/z0_info"
+                    style="@style/Klein"
+                    android:layout_width="match_parent" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/z0_zeit"
+                style="@style/Klein"
+                android:layout_width="wrap_content"
+                android:layout_marginStart="8dp"
+                android:gravity="end" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/z1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/z1_name"
+                    style="@style/Name"
+                    android:layout_width="match_parent" />
+
+                <TextView
+                    android:id="@+id/z1_info"
+                    style="@style/Klein"
+                    android:layout_width="match_parent" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/z1_zeit"
+                style="@style/Klein"
+                android:layout_width="wrap_content"
+                android:layout_marginStart="8dp"
+                android:gravity="end" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/z2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/z2_name"
+                    style="@style/Name"
+                    android:layout_width="match_parent" />
+
+                <TextView
+                    android:id="@+id/z2_info"
+                    style="@style/Klein"
+                    android:layout_width="match_parent" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/z2_zeit"
+                style="@style/Klein"
+                android:layout_width="wrap_content"
+                android:layout_marginStart="8dp"
+                android:gravity="end" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/db_teil"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/teil_hintergrund"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/db_titel"
+                style="@style/Abschnitt"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="@string/datenbank" />
+
+            <TextView
+                android:id="@+id/db_seit"
+                style="@style/Klein"
+                android:layout_width="wrap_content"
+                android:layout_marginStart="8dp"
+                android:gravity="end" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/db_leer"
+            style="@style/Klein"
+            android:layout_width="match_parent"
+            android:layout_marginTop="4dp"
+            android:maxLines="2"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/db_zahlen"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:baselineAligned="true"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/db_lesen"
+                    style="@style/Name"
+                    android:layout_width="0dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/db_prozent"
+                    style="@style/Zeile"
+                    android:layout_width="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/db_balken"
+                style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="6dp"
+                android:layout_marginTop="6dp"
+                android:max="1000"
+                android:progressDrawable="@drawable/balken" />
+
+            <TextView
+                android:id="@+id/db_mehr"
+                style="@style/Klein"
+                android:layout_width="match_parent"
+                android:layout_marginTop="6dp" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/cup_teil"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/teil_hintergrund"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/cup_titel"
+                style="@style/Abschnitt"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="@string/wochencup" />
+
+            <TextView
+                android:id="@+id/cup_info"
+                style="@style/Klein"
+                android:layout_width="wrap_content"
+                android:layout_marginStart="8dp"
+                android:gravity="end" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/cup_leer"
+            style="@style/Klein"
+            android:layout_width="match_parent"
+            android:layout_marginTop="4dp"
+            android:maxLines="2"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/c0"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/c0_platz"
+                style="@style/Zeile"
+                android:layout_width="26dp"
+                android:textColor="@color/gold"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/c0_name"
+                style="@style/Zeile"
+                android:layout_width="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/c0_wert"
+                style="@style/Zeile"
+                android:layout_width="wrap_content"
+                android:layout_marginStart="8dp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/c1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/c1_platz"
+                style="@style/Zeile"
+                android:layout_width="26dp"
+                android:textColor="@color/gold"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/c1_name"
+                style="@style/Zeile"
+                android:layout_width="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/c1_wert"
+                style="@style/Zeile"
+                android:layout_width="wrap_content"
+                android:layout_marginStart="8dp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/c2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/c2_platz"
+                style="@style/Zeile"
+                android:layout_width="26dp"
+                android:textColor="@color/gold"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/c2_name"
+                style="@style/Zeile"
+                android:layout_width="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/c2_wert"
+                style="@style/Zeile"
+                android:layout_width="wrap_content"
+                android:layout_marginStart="8dp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+    </LinearLayout>
+</LinearLayout>

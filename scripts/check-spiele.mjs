@@ -23788,6 +23788,81 @@ try {
     await kontext.close();
   }
 
+  // --- 4j3. Das Android-Widget im Adminbereich -------------------------------------
+  // Die App «Games Admin» (android/) öffnet /admin?widget=verbinden: Der
+  // Bereich «Android-Widget» steht dann offen, und «Widget verbinden» gibt
+  // die Anmeldung mit einem intent://-Link an genau diese App (admin.js,
+  // baueWidget). Auf einem Telefon wie dem Pixel – und am Computer, wo es
+  // nicht geht und das auch sagt. Nichts geht nach aussen.
+  {
+    const ANMELDUNG = "AMf-vBx_probe-erneuerung.0123456789+/=";
+    const widgetSeite = async (geraet, adresse) => {
+      const kontext = await browser.newContext({ ...geraet, serviceWorkers: "block" });
+      await kontext.route((url) => !url.href.startsWith(BASIS) && !url.href.startsWith("https://www.gstatic.com/firebasejs/"), (route) => route.abort());
+      await kontext.route("**/api/**", (route) => route.fulfill({ status: 503, contentType: "application/json", body: "{}" }));
+      await kontext.route("**/cloud.js*", (route) => route.fulfill({ contentType: "text/javascript; charset=utf-8", body: ATTRAPPE }));
+      await kontext.route("https://www.gstatic.com/firebasejs/**", (route) => route.fulfill({
+        contentType: "text/javascript; charset=utf-8",
+        body: route.request().url().includes("auth-compat") ? `
+          window.firebase = window.firebase || {};
+          window.firebase.auth = function () {
+            return {
+              getRedirectResult: async () => null,
+              isSignInWithEmailLink: () => false,
+              onAuthStateChanged: (fn) => fn({ email: "alain.sc2@gmail.com", emailVerified: true, refreshToken: ${JSON.stringify(ANMELDUNG)}, getIdToken: async () => "probe" }),
+              signOut: async () => {},
+            };
+          };
+          window.firebase.auth.GoogleAuthProvider = function () {};
+        ` : "/* in der Prüfung nicht gebraucht */",
+      }));
+      const seite = await kontext.newPage();
+      const fehlerHier = [];
+      seite.on("pageerror", (fehler) => fehlerHier.push(String(fehler.message || fehler)));
+      await seite.addInitScript(() => { window.__adminWidgetLink = (link) => { window.__widgetLinks = [...(window.__widgetLinks || []), link]; }; });
+      await seite.goto(`${BASIS}${adresse}`, { waitUntil: "load" });
+      await seite.waitForSelector("#adm-widget", { timeout: 8000 });
+      return { kontext, seite, fehlerHier };
+    };
+    const zustand = (seite) => seite.evaluate(() => {
+      const block = document.querySelector("#adm-widget");
+      const laden = block.querySelector('a[href="/downloads/games-admin.apk"]');
+      return {
+        adresse: window.location.pathname + window.location.search,
+        offen: block.classList.contains("ist-offen"),
+        gewuenscht: block.classList.contains("ist-gewuenscht"),
+        status: block.querySelector(".adm-hinweis")?.textContent || "",
+        laden: Boolean(laden && laden.hasAttribute("download")),
+        reihe: [...document.querySelectorAll(".adm-seite > .adm-klapp")].map((b) => b.id).slice(-2),
+        links: window.__widgetLinks || [],
+      };
+    });
+
+    const telefon = await widgetSeite(playwright.devices["Pixel 7"], "/admin?widget=verbinden");
+    let z = await zustand(telefon.seite);
+    pruefe(z.adresse === "/admin" && z.offen && z.gewuenscht && /^Tippe auf «Widget verbinden»/.test(z.status) && z.laden,
+      `Aus der App (?widget=verbinden) steht der Bereich «Android-Widget» nicht offen, oder der Download fehlt: ${JSON.stringify(z)}`);
+    pruefe(JSON.stringify(z.reihe) === JSON.stringify(["adm-widget", "adm-antiCheat"]), `Das Android-Widget steht nicht vor dem Anti-Cheat: ${JSON.stringify(z.reihe)}`);
+    await telefon.seite.click("#adm-widget >> text=Widget verbinden");
+    z = await zustand(telefon.seite);
+    const erwartet = `intent://verbinden#Intent;scheme=alaegamesadmin;package=app.alae.games.admin;S.token=${encodeURIComponent(ANMELDUNG)};`
+      + `S.browser_fallback_url=${encodeURIComponent(`${BASIS}/admin?widget=fehlt`)};end`;
+    pruefe(z.links.length === 1 && z.links[0] === erwartet, `«Widget verbinden» gibt der App nicht die Anmeldung: ${JSON.stringify(z.links)}`);
+    const apk = await telefon.seite.evaluate(async () => { const r = await fetch("/downloads/games-admin.apk"); const b = new Uint8Array(await r.arrayBuffer()); return { status: r.status, gross: b.length, zip: b[0] === 0x50 && b[1] === 0x4b }; });
+    pruefe(apk.status === 200 && apk.zip && apk.gross > 50000, `Die App liegt nicht unter /downloads/games-admin.apk: ${JSON.stringify(apk)}`);
+    pruefe(telefon.fehlerHier.length === 0, `Das Android-Widget im Adminbereich hat sich beschwert – ${telefon.fehlerHier.join(" / ")}`);
+    await telefon.kontext.close();
+
+    // Am Computer, und die App fehlte (Chrome kam mit ?widget=fehlt zurück)
+    const computer = await widgetSeite({ viewport: { width: 1100, height: 900 } }, "/admin?widget=fehlt");
+    z = await zustand(computer.seite);
+    pruefe(z.offen && /noch nicht installiert/.test(z.status), `Ohne App sagt der Adminbereich nicht, dass sie fehlt: ${JSON.stringify(z)}`);
+    await computer.seite.click("#adm-widget >> text=Widget verbinden");
+    z = await zustand(computer.seite);
+    pruefe(z.links.length === 0 && /auf dem Android-Telefon/.test(z.status), `Am Computer versucht «Widget verbinden» die App zu öffnen: ${JSON.stringify(z)}`);
+    await computer.kontext.close();
+  }
+
   // --- 4k. Aus dem Adminbereich zählt die Runde -----------------------------------
   // Der Admin startet ein Spiel mit ▶ (admin.js). Die Runde läuft wie jede
   // andere und geht unter dem Namen des Geräts in die ewige Liste; nur der Weg

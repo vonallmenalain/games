@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Schriften im Widget (layout/widget_aktivitaet.xml) -->
+    <style name="Zeile">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+    <style name="Name" parent="Zeile">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="Klein" parent="Zeile">
+        <item name="android:textColor">@color/leise</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+    <style name="Abschnitt" parent="Zeile">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textColor">@color/leise</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Eine ganze Seite: 4 × 5 Felder. Von sich aus fragt das Widget einmal in der
+  Stunde nach (jede Frage kostet rund 60 Lesevorgänge in Firestore), sonst
+  nur auf ↻ (AktivitaetWidget).
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:description="@string/widget_beschreibung"
+    android:initialLayout="@layout/widget_aktivitaet"
+    android:minWidth="250dp"
+    android:minHeight="250dp"
+    android:minResizeWidth="220dp"
+    android:minResizeHeight="180dp"
+    android:previewImage="@drawable/widget_vorschau"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="5"
+    android:updatePeriodMillis="3600000"
+    android:widgetCategory="home_screen"
+    tools:targetApi="s" />
