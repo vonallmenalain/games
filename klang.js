@@ -595,6 +595,16 @@
     "toeffli.leer": { s: "ab-sanft" },
     "toeffli.sturz": { s: "krach" },
     "toeffli.fall": { s: "fall" },
+    "doppelgaenger.halle": { s: "a-wind", schleife: true },
+    "doppelgaenger.rueck": { s: "aufladen", schleife: true },
+    "doppelgaenger.los": { s: "woosh-kurz" },
+    "doppelgaenger.ticken": { s: "klick" },
+    "doppelgaenger.knapp": { s: "pieps" },
+    "doppelgaenger.schluessel": { s: "pling" },
+    "doppelgaenger.zu": { s: "klack" },
+    "doppelgaenger.tor": { s: "harfe" },
+    "doppelgaenger.begegnung": { s: "widerhall" },
+    "doppelgaenger.glocke": { s: "glocke" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -626,6 +636,7 @@
     ropeTeam: "seilschaft",
     fleaCircus: "flohzirkus",
     mopedFlip: "toeffli",
+    doppelganger: "doppelgaenger",
   };
 
   // ---------------------------------------------------------------------------

@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-6";
+export const FASSUNG = "2026-12-16-7";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -532,6 +532,12 @@ export const SPIELE = [
     titel: "Töffli", buehne: { id: "tfl-stage", klasse: "cm-stage tfl-stage" },
     text: "Töffli: Halten gibt Gas, in der Luft dreht Halten einen Salto – eine Passstrasse im Alpenglühen, Arven, Heuschober und die Lichter im Tal. Das Töffli knattert über Holzrampen, Tobel und die grosse Heuschanze: rechtzeitig loslassen und auf beiden Rädern landen. Jeder Salto füllt den Tank, der sich sonst leert.",
     baut: "die Passstrasse im Alpenglühen mit Rampen, Tobeln, Heuschanze und dem Töffli",
+  },
+  {
+    seite: "doppelgaenger", spiel: "doppelganger", page: "doppelgaenger", js: "doppelgaenger.js",
+    titel: "Doppelgänger", buehne: { id: "dpg-stage", klasse: "cm-stage dpg-stage" },
+    text: "Doppelgänger: Hol den Schlüssel, geh durchs Tor – dann läuft die Zeit zurück. Nachts im Uhrturm, auf der Rückseite des grossen Zifferblatts: In jeder neuen Schleife geht jedes frühere Ich seinen Weg noch einmal, genau so, wie du ihn gegangen bist, alle zugleich. Begegnest du einem, ist es aus. Die Uhr wird knapper, die Wege werden weiter, und jede Schleife bringt ein Echo mehr.",
+    baut: "das Zifferblatt im Uhrturm, die Türen und die Zeit",
   },
 ];
 

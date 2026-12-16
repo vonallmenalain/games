@@ -6598,6 +6598,109 @@ und geben Gas; die Tafel rechnet Meter und Saltos zusammen; ein eigener
 Lauf wird hinterlegt (Fassung t1) und läuft angeschaut genau gleich, mit
 denselben Saltos und ihrem Klang.
 
+### Doppelgänger (Dezember 2026)
+
+**Doppelgänger** (`doppelgaenger.js`, `doppelganger`, Fassung `d1`, Einheit
+«Punkte») – nachts im Uhrturm, von oben (2D-Canvas): Man steht auf der
+Rückseite des grossen Zifferblatts, Mondlicht fällt durchs Milchglas, die
+Ziffern stehen spiegelverkehrt, die Schatten der Zeiger ziehen darüber,
+ringsum Balken und Zahnräder aus Messing. Eine Regel: **Hol den Schlüssel
+und geh durchs Tor, bevor die Uhr abläuft. Dann läuft die Zeit zurück – und
+jedes frühere Ich geht seinen Weg noch einmal. Begegne keinem.**
+
+**Die Schleife.** Eine Schleife dauert 7 s (`L0`), von der vierten an
+knapper bis 5,2 s in der 16. (`L1`, `Q_AB`, `Q_BIS`), danach je Schleife
+50 ms weniger bis 4,6 s (`L2`). Der Ring um das Zifferblatt und der Schatten
+des grossen Zeigers zeigen, was bleibt; jede Sekunde tickt, die letzten drei
+piepen. Rund um den Rand liegen 72 Türplätze (je 5°, `TUEREN`). Man kommt
+durch die Tür herein, durch die man zuletzt hinausging (die erste: unten,
+6 Uhr, `START`); das Tor ist eine Tür, die noch nie benutzt wurde, zu Beginn
+70° bis 100° weiter am Rand, später bis gegenüber, und bis zur 14. Schleife
+mindestens 15° von jeder benutzten (`ABSTAND`). Der Schlüssel liegt zuerst
+nah (240 bis 380 Einheiten von der Tür, ohne grossen Umweg), später weiter
+und mit mehr Umweg. Ohne Schlüssel bleibt das Tor zu (ein Klacken). Wer
+durchs Tor geht, bekommt 10 Punkte und jede volle Sekunde, die noch auf der
+Uhr stand («+14» über dem Tor); dann läuft die Zeit 0,9 s zurück (`RUECK`):
+Ring und Zeiger drehen zurück, die Echos laufen ihre Wege rückwärts, und die
+Figur tritt in die Tür, durch die die nächste Schleife beginnt.
+
+**Die Echos.** Jeder Weg wird Schritt für Schritt festgehalten und endet in
+der Tür des Tors. In jeder neuen Schleife geht jedes frühere Ich seinen Weg
+noch einmal, alle zugleich und im selben Takt; durch sein Tor verschwindet
+es. Kommen sich die Figur und ein Echo näher als 50 Einheiten (`KOLL`, auch
+zwischen zwei Schritten gemessen), ist Schluss – ebenso, wenn die Uhr
+abläuft. Weil das letzte Ich genau in die Tür zurückkommt, durch die man
+hereinkam, kann man dort nicht stehen bleiben. Die Echos sind kalt und
+durchscheinend, tragen ihre Nummer, eine feine Spur der letzten halben
+Sekunde und drei Punkte, wohin sie gleich gehen (0,15, 0,3 und 0,45 s
+voraus). Schwerer wird es von selbst – jede Schleife ein Echo mehr –, dazu
+mit der knapperen Uhr und den weiteren Wegen (im Mittel rund 700 Einheiten
+in den ersten vier Schleifen, gut 1050 ab der 15.). Wer eng und kurz läuft,
+baut sich weniger Hindernisse. Ausgespielt mit nachgebildeten Spielern (je
+40 Welten): mit kurzer Sicht (0,2 s), langsamem Blick (alle 165 ms) und
+gestreut im Mittel 8 Schleifen in 24 s (jeder zehnte nur 4); genauer
+(0,33 s, alle 100 ms) 19 Schleifen in gut einer Minute; der eingebaute
+Pilot 24 Schleifen. Menschen sehen die Wege nicht so weit voraus wie diese
+Spieler, darum ist der Anfang grosszügig (7 s, nahe Schlüssel, Tore nicht
+gegenüber). Die Schrauben: `L0`, `L1`, `L2`, `Q_AB`, `Q_BIS`, `KOLL`, `V` und in
+`neueSchleife` die Weiten.
+
+**Die Steuerung.** Am Rechner läuft die Figur zur Maus (oder mit den
+Pfeiltasten, WASD), höchstens 13 Einheiten je Schritt (394 je Sekunde, für
+alle gleich, `V`). Am Handy führt sie der Finger wie auf einem Touchpad: Er
+kann irgendwo liegen, die Figur geht seiner Bewegung nach, so schnell sie
+kann – der Finger verdeckt nichts. Ein feiner Ring zeigt, wohin sie will.
+Der erste Tipp, Klick oder Pfeil startet die Runde. In den ersten drei
+Runden zeigt in den ersten zwei Schleifen eine gestrichelte Linie zum
+Schlüssel, dann zum Tor.
+
+Gerechnet wird in ganzen Einheiten (2 cm, Halbmesser des Zifferblatts 500)
+und festen Schritten von 33 ms, nur mit Grundrechenarten und Wurzeln (Sinus
+als Reihe). Die Welt (Türen, Schlüssel, Zeiten) kommt nur aus der Saat
+(`LernappZufall`), nie daraus, wie jemand spielt. Aufgezeichnet wird in jedem
+Schritt, wo die Figur ist (`a`, `b`), und `c`: die Schleife mal 8, dazu 1 mit
+Schlüssel, 2 während die Zeit zurückläuft, 4 am Schluss. Ein angeschauter
+Lauf baut mit seiner Saat dieselben Türen und Schlüssel, die Figur geht
+Schritt für Schritt aus der Aufzeichnung, und die Echos sind ihre eigenen
+Wege von damals – deckungsgleich, mit denselben Toren und Klängen; erst nach
+der Begegnung kommt die Tafel. Gegner (Platz 1, Bestmarke, im Live-Modus die
+anderen) erscheinen nur als kleines Licht mit Namen, wo ihre Figur ging –
+keine Figur, damit sie niemand für ein Echo hält. Der eingebaute Pilot
+(`pilot`) kennt die Wege der Echos und probiert in jedem Schritt gut
+60 Wege aus – für die Vorführung und die Prüfung. Die Tafel zeigt «Deine
+Punkte», darunter die Rechnung (Schleifen × 10, Restzeit, zusammen), woran
+es endete («Deinem 4. Ich begegnet», «Die Zeit ist abgelaufen») und die
+schnellste Schleife.
+
+**Das Bild.** Dachstuhl, Zahnräder, Mondlicht, das Milchglas mit seinen
+Scheiben, Schlieren und spiegelverkehrten Ziffern und die Achse aus Messing
+sind ein vorgemaltes Bild, das 1:1 aufgelegt wird; Figur, Echo, Schatten,
+Schlüssel und Türen (zu mit Vorhängeschloss, offen golden, die Eingangstür
+kühl, benutzte dunkel) sind vorgemalte Bilder, das Licht ein vorgemalter
+Schein. Bewegt werden nur die Zeigerschatten, der Ring, die Figuren mit
+ihren Spuren und ein paar Funken. Hochkant steht über dem Zifferblatt ein
+Band mit Schleife, Zahl der früheren Ichs und der Zeit; quer dasselbe in
+den Ecken. Zehn Klänge aus vorhandenen: Wind im Turm als Schleife, ein
+fallender Ton während des Rücklaufs, ein Wusch beim Start jeder Schleife,
+das Ticken, ein Piepen in den letzten drei Sekunden, ein Pling beim
+Schlüssel, ein Klacken am verschlossenen Tor, eine Harfe beim Tor, ein
+Widerhall bei der Begegnung und die Glocke, wenn die Zeit abläuft.
+
+Prüfung 4g77: Vor dem Start steht die Regel in einem Satz; der Pilot kommt
+in vier festen Welten über zehn Schleifen, zweimal gleich; wer nichts tut,
+ist nach sieben Sekunden draussen; in zwölf Welten beginnt die erste
+Schleife unten, jede weitere am letzten Tor, kein Tor kommt zweimal, die
+Türen liegen getrennt, die Schlüssel auf dem Zifferblatt und zuerst nah,
+und dieselbe Saat gibt dieselbe Welt; die Uhr wird von der vierten Schleife
+an knapper und die Wege weiter; Gehen, das verschlossene Tor, Schlüssel,
+Tor mit Restzeit, Rücklauf, der Beginn an der Tür und die Begegnung mit dem
+früheren Ich (auch wer stehen bleibt) wirken wie beschrieben; ungenaue
+Spieler kommen durch den Anfang, genaue klar weiter; Maus, Pfeiltaste und
+Finger (wie ein Touchpad) führen die Figur; die Tafel rechnet Schleifen und
+Restzeit zusammen; zwei eigene Läufe werden hinterlegt (Fassung d1) und
+laufen angeschaut genau gleich – Figur und jedes Echo zu jeder Zeit am
+selben Ort, mit denselben Toren und ihrem Klang.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026
