@@ -3235,7 +3235,7 @@ h2 {
 .hbr-canvas { display: block; width: 100%; height: 100%; }
 /* === Hackbrett – Ende ============================================================ */
 
-/* === Seilschaft (seilschaft.js) – Anfang ========================================= */
+/* === Abseilen (abseilen.js) – Anfang ============================================= */
 /* Die Granitwand im ersten Morgenlicht. Die ganze Spielfläche ist die
    Leinwand; getippt wird überall. Der Grund ist der Dämmerhimmel, bis das
    erste Bild steht. */
@@ -3263,7 +3263,7 @@ h2 {
 }
 
 /* Der Hinweis vor dem ersten Tipp: zwei Ringe, die aufgehen – über ihr
-   (seilschaft.js setzt left und top). */
+   (abseilen.js setzt left und top). */
 .ssf-tipp {
   position: absolute;
   z-index: 1;
@@ -3282,7 +3282,7 @@ h2 {
 @media (prefers-reduced-motion: reduce) {
   .ssf-tipp-ring { animation: none; opacity: 0.35; }
 }
-/* === Seilschaft – Ende =========================================================== */
+/* === Abseilen – Ende ============================================================= */
 
 /* === Flohzirkus (flohzirkus.js) – Anfang ========================================= */
 .flz-stage {

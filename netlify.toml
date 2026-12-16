@@ -54,3 +54,14 @@
   from = "/glockenstuhl.html"
   to = "/glockenturm"
   status = 301
+
+# Abseilen hiess bis zum 16. Dezember 2026 «Seilschaft» (und ging hinauf).
+[[redirects]]
+  from = "/seilschaft"
+  to = "/abseilen"
+  status = 301
+
+[[redirects]]
+  from = "/seilschaft.html"
+  to = "/abseilen"
+  status = 301

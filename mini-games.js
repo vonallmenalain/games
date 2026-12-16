@@ -138,7 +138,7 @@
     { id: "summerSnowman", seite: "schneemann", page: "schneemann" },
     { id: "stormEye", seite: "sturmauge", page: "sturmauge" },
     { id: "dulcimer", seite: "hackbrett", page: "hackbrett" },
-    { id: "ropeTeam", seite: "seilschaft", page: "seilschaft" },
+    { id: "ropeTeam", seite: "abseilen", page: "abseilen" },
     { id: "fleaCircus", seite: "flohzirkus", page: "flohzirkus" },
     { id: "mopedFlip", seite: "toeffli", page: "toeffli" },
   ];
@@ -286,7 +286,7 @@
     stormEye: 1,
     // Hackbrett: die leuchtende Saite anschlagen, bevor sie über den Steg rutscht – falsche Saite oder verpasst ist aus; lange Noten halten, Doppelgriffe, ein Medley, das schneller wird.
     dulcimer: 1,
-    // Seilschaft: einer am Haken, der andere kreist am Seil – ein Tipp, wenn er am nächsten Haken ist, und die Rollen wechseln; schneller, kleinere Greifweite, Felsnasen, Rost, Umlenkhaken.
+    // Abseilen: vom Gipfel hinunter, einer am Haken, der andere kreist am Seil – ein Tipp, wenn er am nächsten Haken ist, und die Rollen wechseln; schneller, kleinere Greifweite, Felsnasen, Rost, Umlenkhaken.
     ropeTeam: 1,
     // Flohzirkus: ein Strich spannt einen Faden unter dem Floh – flach gerade hinauf, schräg zur Seite, jeder Faden hält einen Sprung; durch Feuerreifen gibt es Punkte.
     fleaCircus: 1,
@@ -506,11 +506,11 @@
     // Stück läuft beim Zuschauen aus der Saat mit denselben Anschlägen Schritt für Schritt neu – hackbrett.js,
     // zuschauenTakt.
     dulcimer: { fassung: "h1" },
-    // Die Seilschaft: a der Winkel des Schwingenden ohne Sprung (Tausendstel, eine halbe Drehung je Anker
-    // abgezogen), b die Höhe des Ankers (cm), c die Lage (1 unterwegs, 2 gestürzt), der Grund (4 ×), der Anker
-    // (16 ×) und wo er quer steht (65536 ×). Die Wand kommt beim Zuschauen aus der Saat – seilschaft.js,
-    // zuschauenTakt.
-    ropeTeam: { fassung: "t1" },
+    // Abseilen: a der Winkel des Schwingenden ohne Sprung (Tausendstel, eine halbe Drehung je Anker
+    // abgezogen), b die Höhe des Ankers (cm, unter dem Gipfel negativ), c die Lage (1 unterwegs, 2 gestürzt),
+    // der Grund (4 ×), der Anker (16 ×) und wo er quer steht (65536 ×). Die Wand kommt beim Zuschauen aus der
+    // Saat – abseilen.js, zuschauenTakt. Fassung t2: seit es hinuntergeht (bis t1 hinauf, «Seilschaft»).
+    ropeTeam: { fassung: "t2" },
     // Der Flohzirkus: a, b, wo der Floh ist (halbe cm), c der Finger: 0 frei, sonst 2 · (qx + 256 · qy)
     // und 1, solange er liegt (qx, qy: Fünftelzentimeter, qy vom unteren Bildrand aus), 2, sobald die
     // Runde vorbei ist. Gelesen wird alle drei Schritte; der Floh springt beim Zuschauen aus der Saat

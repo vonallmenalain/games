@@ -6271,24 +6271,31 @@ Grund, Stück und Sekunden; ein eigener Lauf wird hinterlegt und läuft
 angeschaut genau gleich – dieselben Anschläge, dieselben gehaltenen Zeilen,
 derselbe Fehlgriff, mit Saiten und Fehlgriff im Ton.
 
-### Seilschaft (Dezember 2026)
+### Abseilen (Dezember 2026)
 
-**Seilschaft** (`seilschaft.js`, `ropeTeam`, Fassung `t1`, Einheit «Punkte»)
-– ein Granitpfeiler im ersten Morgenlicht (2D-Canvas, von vorn, endlos nach
-oben): unten der Gletscher mit Spalten und Wächte, rundum das Wolkenmeer, am
-Horizont zwei Bergketten im Alpenglühen; je höher die Seilschaft kommt, desto
-weiter steigt die Sonne, die Sterne verblassen, das Wolkenmeer sinkt tiefer.
-Zwei Kletterer (rote und türkise Jacke, von hinten gesehen) am gelben Seil:
+**Abseilen** (`abseilen.js`, `ropeTeam`, Fassung `t2`, Einheit «Punkte»; bis
+zum 16. Dezember 2026 hiess es «Seilschaft» unter `/seilschaft` und ging
+hinauf – `netlify.toml` leitet die alte Adresse weiter, die Bestenliste ist
+dieselbe, Läufe der Fassung `t1` lassen sich nicht mehr anschauen) – ein
+Granitpfeiler im ersten Morgenlicht (2D-Canvas, von vorn, endlos nach
+unten): oben der verschneite Gipfel mit dem Gipfelkreuz (Lärchenbalken,
+in der Mitte ein Strahlenkranz aus Messing, der in der Sonne blinkt), tief
+unten das Wolkenmeer, am Horizont zwei Bergketten im Alpenglühen; je tiefer
+die Seilschaft kommt, desto höher steigt die Sonne, die Sterne verblassen,
+die fernen Gipfel ragen höher, und das Wolkenmeer kommt herauf.
+Zwei Bergsteiger (rote und türkise Jacke, von hinten gesehen) am gelben Seil:
 **Einer hängt am Haken, der andere kreist am Seil gleichmässig um ihn
 herum.** Eine Regel: **Tippen, wenn der Schwingende am leuchtenden Haken
 ist** – dann klinkt er ein, der andere löst sich und schwingt weiter (der
-Drehsinn bleibt). Wer daneben tippt, stürzt. Gezählt werden die Höhenmeter
-über dem Einstieg, dazu 10 je gepflücktem Edelweiss. Tippen irgendwo aufs
+Drehsinn bleibt). Wer daneben tippt, stürzt. Gezählt werden die Meter, die
+der tiefste Anker unter dem ersten Haken liegt, dazu 10 je gepflücktem
+Edelweiss. Am Anfang steht die Rote oben am Gipfelkreuz, der Türkise hängt
+eine Seillänge darunter am ersten Haken. Tippen irgendwo aufs
 Bild, am Rechner Leertaste, Enter oder eine Pfeiltaste; der erste Tipp
 startet.
 
 **Was man sieht.** Der nächste Haken liegt immer eine Seillänge (4,5 m) vom
-Anker; die Bahn ist als feine Punktlinie gezeichnet, und ein goldener Bogen
+Anker, mindestens 20° unter der Waagrechten; die Bahn ist als feine Punktlinie gezeichnet, und ein goldener Bogen
 zeigt die Greifweite um den Haken. Ein Haken hält nur eine Weile: Ein Ring
 um den Anker läuft ab (weiss, orange, rot, zuletzt blinkend), der Haken
 wackelt, Steinchen rieseln, es bröckelt hörbar – dann bricht er aus. Am
@@ -6298,7 +6305,7 @@ gespielt hat, sieht an den ersten drei Haken einen Ring aufgehen, solange
 die Seilschaft in der Greifweite ist.
 
 **Was dazukommt – im festen Takt, nie überraschend.** Die ersten sechs Haken
-(`SANFT`) liegen fast gerade hinauf, ohne Besonderes. Dann:
+(`SANFT`) liegen fast gerade hinunter, ohne Besonderes. Dann:
 
 - **Edelweiss** an jedem achten Anker ab dem 6. (6, 14, 22 …): Es blüht auf
   der Bahn hinter dem Haken, und dieser Anker hält eine Runde länger. Wer eine
@@ -6326,14 +6333,14 @@ ganze (`bogen`). Ausgespielt mit nachgebildeten Spielern (je 400 Läufe,
 Mitte; gestreute Hand, auf kurzen Wegen ungenauer, ab und zu ein Aussetzer):
 Streuung 75 ms 12 Haken, 61 Punkte, 21 s; 55 ms 21 Haken, 106 Punkte, 35 s;
 38 ms 37 Haken, 187 Punkte, 56 s; 27 ms 58 Haken, 299 Punkte, 82 s. Der
-Pilot klettert in 40 von 40 Wänden vier Minuten ohne Sturz (rund 245 Haken,
+Pilot seilt sich in 40 von 40 Wänden vier Minuten ohne Sturz ab (rund 245 Haken,
 1200 Punkte); blindes Tippen kommt kaum über den ersten Haken. Gestürzt wird
 meist ins Leere, dann an der Felsnase. Die Schrauben: `U0`, `UMIN`, `U_K`,
 `F0`, `FMIN`, `F_K`, `EXTRA0`, `EXTRAMIN`, `EXTRA_K`, `bogen`, `felsOft`,
 `rostOft`.
 
 **Fair.** Die Wand kommt aus dem Zufall (im Turnier für alle dieselbe) und
-hält ihre Regeln (`gueltig`): jeder Haken eine Seillänge über dem Anker,
+hält ihre Regeln (`gueltig`): jeder Haken eine Seillänge unter dem Anker,
 erreichbar, bevor der Anker bricht, und keine Felsnase auf einer Bahn vor
 einem Haken. Über eine Felsnase wird erst entschieden, wenn alle Haken
 stehen, deren Bahnen sie kreuzen könnte (`FELS_NACH`). Gerechnet wird in
@@ -6344,8 +6351,9 @@ nicht erst im nächsten Bild.
 Lichtstrahlen und Sternen), die zwei Bergketten, das Wolkenmeer und die
 Glanzlichter sind vorgemalt und werden nur aufgelegt; die Wand wird in
 Stücken zu zehn Metern vorgemalt (Granitplatten mit Licht- und
-Schattenkanten, Risse, Bänder mit Schnee, Flechten, Körnung, unten der
-Gletscher) und mit der Kamera geschoben. Je Bild kommen die Haken, die Bahn,
+Schattenkanten, Risse, Bänder mit Schnee, Flechten, Körnung, oben die
+Gipfelkuppe mit Schneehaube und Wächte) und mit der Kamera geschoben;
+solange der erste Haken der Anker ist, bleiben Gipfel und Kreuz im Bild. Je Bild kommen die Haken, die Bahn,
 das Edelweiss mit Schimmer, die Felsnasen, die zwei Kletterer (Helm,
 Rucksack mit Seilring, Gurt mit Karabinern, der Arm greift nach dem Haken),
 das Seil, Kreide- und Felsstaub, Funken beim Einklinken, Blütenblätter,
@@ -6356,17 +6364,17 @@ gross bleibt.
 
 Aufgezeichnet werden der Winkel des Schwingenden (ohne Sprung beim
 Einklinken), die Höhe des Ankers sowie Lage, Grund, Anker und Ort quer
-(`ort`), nach der Spielzeit: Gegner klettern als Seilschaft aus Licht mit,
+(`ort`), nach der Spielzeit: Gegner seilen sich als Seilschaft aus Licht mit ab,
 und ein angeschauter Lauf baut mit seiner Saat dieselbe Wand. Der eingebaute
 Pilot (`pilot`) spielt für die Vorführung und die Prüfung. Zwölf Klänge, alle
 aus vorhandenen (Wind und Bröckeln als Schleifen, Einklinken, Schwung,
 Umlenkung, Edelweiss, Ausbruch, Fels, Fehlgriff, Fall, Dohle).
 
-Prüfung 4g73: Das Startbild zeigt die Regel; der Pilot klettert in vier
-festen Wänden eine Minute ohne Sturz und zählt richtig, zweimal gleich; wer
+Prüfung 4g73: Das Startbild zeigt die Regel; der Pilot seilt sich in vier
+festen Wänden eine Minute ohne Sturz ab und zählt richtig, zweimal gleich; wer
 nichts tut, hängt gut zwei Umläufe am ersten Haken, dann bricht er aus; die
-Wand führt in sechs Wänden Edelweiss, Felsnasen, Rost und Umlenkung der Reihe
-nach und im festen Takt ein und hält ihre Regeln; Umlauf, Greifweite und
+Wand führt in sechs Wänden hinunter, Edelweiss, Felsnasen, Rost und Umlenkung
+kommen der Reihe nach und im festen Takt, und sie hält ihre Regeln; Umlauf, Greifweite und
 Haltezeit werden kürzer, die Wege weiter; zu früh und zu spät ist ein Sturz,
 knapp in der Greifweite nicht, die zweite Runde geht, die Felsnase nimmt die
 späte Greifweite und die zweite Runde, das Edelweiss zählt 10, die Umlenkung
@@ -6374,7 +6382,7 @@ dreht den Schwung, Rost verkürzt Greifweite und Haltezeit; blindes Tippen
 kommt nicht weit; genaue Spieler kommen klar weiter als ungenaue, ohne dass
 diese in den ersten Sekunden scheitern; Finger und Tasten tun, was sie
 sollen, die Tafel zeigt Punkte, Grund und Höhe; ein eigener Lauf wird
-hinterlegt (Fassung t1) und sieht angeschaut gleich aus, mit jedem
+hinterlegt (Fassung t2) und sieht angeschaut gleich aus, mit jedem
 Einklinken, dem Edelweiss und dem Sturz.
 
 ### Flohzirkus (Dezember 2026)

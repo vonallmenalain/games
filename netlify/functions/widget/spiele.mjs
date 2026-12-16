@@ -78,7 +78,7 @@ export const SPIELE = {
   "summerSnowman": ["Schneemann im Sommer", "Meter"],
   "stormEye": ["Auge des Sturms", "Ringe"],
   "dulcimer": ["Hackbrett", "Noten"],
-  "ropeTeam": ["Seilschaft", "Punkte"],
+  "ropeTeam": ["Abseilen", "Punkte"],
   "fleaCircus": ["Flohzirkus", "Punkte"],
   "mopedFlip": ["Töffli", "Punkte"],
 };
