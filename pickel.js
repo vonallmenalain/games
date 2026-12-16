@@ -7,12 +7,18 @@
  * klettert sie hinauf – nur mit seinem kleinen Eispickel.
  *
  * Der Finger (oder die Maus) führt allein den Pickel: Die Spitze strebt
- * dorthin, wo der Finger sie haben will, höchstens eine Armlänge (K.L) vom
- * Murmeltier. Trifft sie Eis oder einen verschneiten Absatz, hakt sie ein –
- * und von da an bewegt der Finger nicht mehr den Pickel, sondern das Tier:
- * Wer den Pickel unter sich zieht, zieht sich hinauf; wer ihn über sich
- * stemmt, drückt sich hoch. Nach oben oder von der Wand weg gerissen, löst
- * er sich (K.LOS). Felswände und Glatteis halten nicht.
+ * dorthin, wo der Finger sie haben will, höchstens eine Armlänge (K.L, 2 m)
+ * vom Murmeltier. Trifft sie Eis oder einen verschneiten Absatz, hakt sie
+ * ein – und von da an bewegt der Finger nicht mehr den Pickel, sondern das
+ * Tier: Wer den Pickel unter sich zieht, zieht sich hinauf; wer ihn über
+ * sich stemmt, drückt sich hoch. Nach oben oder von der Wand weg gerissen,
+ * löst er sich (K.LOS). Felswände und Glatteis halten nicht.
+ *
+ * Schwung: Wischt der Finger am eingehakten Pickel schnell (K.SCHWUNG_AB …
+ * K.SCHWUNG_VOLL), bremst der Arm kaum noch und zieht kräftiger – das Tier
+ * schiesst über sein Ziel hinaus, und kommt es mit mehr als K.REISS über
+ * die Armlänge, reisst der Pickel aus und es fliegt weiter (eine Weile
+ * fasst er dann nicht, K.FREI). Wer ruhig zieht, bleibt am Pickel.
  *
  * Eine Runde dauert 60 Sekunden; es zählt der höchste Punkt (in Metern).
  * Abrutschen kostet nur Zeit. Die Wand wird mit der Höhe schwerer (K.EINSTIEG,
@@ -25,12 +31,13 @@
  * Grundrechenarten und Wurzeln: dieselbe Saat (zufall.js – im Turnier für
  * alle dieselbe Wand) und derselbe Finger geben auf jedem Gerät denselben
  * Lauf. Der Finger zählt alle drei Schritte (33 ms) als Ziel des Pickels in
- * Vierzigstelmetern; genau das hält die Aufzeichnung (geist.js) fest, und
+ * Dreissigstelmetern; genau das hält die Aufzeichnung (geist.js) fest, und
  * wer einen Lauf anschaut, sieht ihn Schritt für Schritt neu entstehen.
  *
  * Die Gegner (geist.js) klettern als blasse Murmeltiere mit (a, b: wo das
  * Tier war, in Dezimetern; c: das Ziel des Pickels, (x + 64) + 128 (y + 64)
- * in Vierzigstelmetern, und 16384 nach dem Ende).
+ * in Dreissigstelmetern, und 16384 nach dem Ende). Fassung p2 (bis Dezember
+ * 2026 p1: 1,5 m Arm, Vierzigstelmeter, ohne Schwung).
  */
 (() => {
   "use strict";
@@ -60,13 +67,20 @@
       RUNDE_MS: 60000,      // eine Runde
       G: 13,                // Schwerkraft (m/s²)
       RB: 0.3,              // das Murmeltier: ein Kreis
-      L: 1.5,               // so weit reicht der Pickel
+      L: 2.0,               // so weit reicht der Pickel
       LMIN: 0.45,           // so nah kommt er dem Tier höchstens
-      QU: 40,               // der Finger zählt in Vierzigstelmetern
+      QU: 30,               // der Finger zählt in Dreissigstelmetern (±63: bis 2.1 m)
       VT: 12,               // so schnell folgt die freie Spitze (m/s)
       KP: 260,              // der Arm: Feder …
       KD: 30,               // … und Dämpfer
       AMAX: 36,             // mehr Zug hat er nicht (m/s², mit dem eigenen Gewicht)
+      SCHWUNG_AB: 6,        // Schwung: Wischt der Finger am Pickel schneller als das (m/s) …
+      SCHWUNG_VOLL: 16,     // … bis zu so schnell, bremst der Dämpfer immer weniger,
+      SCHWUNG_ZUG: 20,      // und der Arm zieht um so viel kräftiger (m/s²);
+      SCHWUNG_HALT: 0.988,  // so viel davon bleibt je Schritt
+      VZUG: 8,              // schneller zieht der Arm das Tier nicht
+      FREI: 25,             // so viele Schritte fasst der ausgerissene Pickel nicht
+      REISS: 4.5,           // so schnell (m/s) über die Armlänge hinaus: der Pickel reisst aus
       LOS: 0.22,            // so weit muss der Pickel hinaus wollen, bis er sich löst
       VMAX: 13,
       MU: { eis: 0.9, fels: 0.95, glatt: 0.04 },
@@ -215,7 +229,8 @@
             else platte(W, Math.min(frei, 1.4 + R() * 1.0), 0.4 + R() * 0.35, "eis", 0.75 + R() * 0.3, R() < 0.5 ? "eis" : "fels");
           } else {
             const h = Math.min(frei, 0.7 + R() * (0.35 + 0.55 * Qy));
-            const mwZ = h <= 1.45 && R() < 0.2 + 0.5 * Qy ? "fels" : "eis";
+            // Eine Felsstufe nur so hoch, dass der Pickel von ihrem Fuss über die Kante reicht.
+            const mwZ = h <= K.L - 0.05 && R() < 0.2 + 0.5 * Qy ? "fels" : "eis";
             const glatt = R() < 0.3 * Qy;
             // Unter einem Glatteisboden immer Eis: Sonst hielte die ganze Stufe
             // nichts, und über Fels und Glatteis hinweg reicht kein Pickel.
@@ -232,7 +247,7 @@
       }
       // Die letzte Stufe genau bis zum Rastband.
       const rest = yZiel - W.y;
-      if (rest > 1.45) wand(W, rest, 1.8, 0, 0.06, "fels");
+      if (rest > K.L - 0.05) wand(W, rest, 1.8, 0, 0.06, "fels");
       else stufe(W, rest, 1.8, k > 0 && W.rnd() < 0.4 ? "fels" : "eis", "fels");
       W.y = yZiel;
       W.rast.push({ x: W.x - 1.8, xe: W.x, y: yZiel, n: k + 1 });
@@ -285,6 +300,8 @@
         x: -0.9, y: K.RB, vx: 0, vy: 0,
         ox: 0.5, oy: 0.45,          // wo die Spitze ist, vom Tier aus
         ux: 0.5, uy: 0.45,          // wo der Finger sie will
+        schwung: 0,                 // 0 … 1: wie schnell der Finger zuletzt gewischt hat
+        frei: 0,                    // so lange fasst der Pickel nach dem Ausreissen nicht
         haken: null,
         hoch: 0, punkte: 0, rast: 0,
         hiebe: 0, stuerze: 0, steht: true, wandKontakt: false,
@@ -293,7 +310,7 @@
       };
     }
 
-    // Der Finger als ganze Zahlen (Vierzigstelmeter), auf die Armlänge begrenzt.
+    // Der Finger als ganze Zahlen (Dreissigstelmeter), auf die Armlänge begrenzt.
     function eingabe(u) {
       let ux = Number(u?.x) || 0, uy = Number(u?.y) || 0;
       const l = wurzel(ux * ux + uy * uy);
@@ -381,7 +398,7 @@
         const h = schnitt(W, px, py, tx, ty);
         if (!h) break;
         const E = h.e;
-        if (haelt(E)) {
+        if (haelt(E) && S.frei <= 0) {
           const vx = (tx - px) / DT, vy = (ty - py) / DT;
           const rl = wurzel(0.49 * E.nx * E.nx + (0.7 * E.ny + 1) * (0.7 * E.ny + 1));
           S.haken = {
@@ -389,6 +406,7 @@
             rx: rl > 0.25 ? (0.7 * E.nx) / rl : 0, ry: rl > 0.25 ? (0.7 * E.ny + 1) / rl : 1,
           };
           S.hiebe += 1;
+          S.schwung = 0;
           S.ox = h.x - S.x;
           S.oy = h.y - S.y;
           S.tx = h.x;
@@ -411,17 +429,17 @@
       S.oy = ty - S.y;
     }
 
-    function loesen(S) {
+    function loesen(S, schwung = 0) {
       const H = S.haken;
       S.haken = null;
       S.tx = H.x + H.nx * 0.02;
       S.ty = H.y + H.ny * 0.02;
       S.ox = S.tx - S.x;
       S.oy = S.ty - S.y;
-      ereignis(S, { art: "los", x: H.x, y: H.y, m: H.m });
+      ereignis(S, { art: "los", x: H.x, y: H.y, m: H.m, schwung });
     }
 
-    // Ein Schritt. ein: das Ziel des Pickels in Vierzigstelmetern (eingabe).
+    // Ein Schritt. ein: das Ziel des Pickels in Dreissigstelmetern (eingabe).
     function schritt(S, ein) {
       S.ereignis.length = 0;
       if (S.aus) return;
@@ -434,41 +452,55 @@
       else if (ul < K.LMIN) {
         if (ul < 1e-9) { ux = 0; uy = K.LMIN; } else { ux *= K.LMIN / ul; uy *= K.LMIN / ul; }
       }
+      // Schwung: Wischt der Finger schnell, bremst der Dämpfer des Arms kaum
+      // noch – das Tier schiesst über das Ziel hinaus, und eine Weile bleibt
+      // es so (K.SCHWUNG_HALT).
+      S.schwung *= K.SCHWUNG_HALT;
+      if (S.haken && (ux !== S.ux || uy !== S.uy)) {
+        const dx = ux - S.ux, dy = uy - S.uy;
+        const w = clamp((wurzel(dx * dx + dy * dy) / (K.EIN * DT) - K.SCHWUNG_AB) / (K.SCHWUNG_VOLL - K.SCHWUNG_AB), 0, 1);
+        if (w > S.schwung) S.schwung = w;
+      }
       S.ux = ux;
       S.uy = uy;
       // Der Arm zieht (oder stemmt) das Tier dorthin, wo der Pickel zum Finger passt.
       let ax = 0, ay = -K.G;
       const H = S.haken;
       if (H) {
-        let fx = K.KP * (H.x - ux - S.x) - K.KD * S.vx;
-        let fy = K.KP * (H.y - uy - S.y) - K.KD * S.vy + K.G;
+        const kd = K.KD * (1 - S.schwung), amax = K.AMAX + K.SCHWUNG_ZUG * S.schwung;
+        let fx = K.KP * (H.x - ux - S.x) - kd * S.vx;
+        let fy = K.KP * (H.y - uy - S.y) - kd * S.vy + K.G;
         const f = wurzel(fx * fx + fy * fy);
-        if (f > K.AMAX) { fx *= K.AMAX / f; fy *= K.AMAX / f; }
+        if (f > amax) { fx *= amax / f; fy *= amax / f; }
         ax += fx;
         ay += fy;
       }
       S.vx += ax * DT;
       S.vy += ay * DT;
-      const v = wurzel(S.vx * S.vx + S.vy * S.vy);
-      if (v > K.VMAX) { S.vx *= K.VMAX / v; S.vy *= K.VMAX / v; }
+      const v = wurzel(S.vx * S.vx + S.vy * S.vy), vmax = H ? K.VZUG : K.VMAX;
+      if (v > vmax) { S.vx *= vmax / v; S.vy *= vmax / v; }
       S.x += S.vx * DT;
       S.y += S.vy * DT;
       koerperStoss(S);
       if (H) {
-        // Weiter als eine Armlänge geht es nicht.
+        // Weiter als eine Armlänge geht es nicht – ausser mit Schwung: Dann
+        // reisst der Pickel aus, und das Tier fliegt weiter.
         const dx = S.x - H.x, dy = S.y - H.y, d = wurzel(dx * dx + dy * dy);
+        let reiss = 0;
         if (d > K.L) {
           S.x = H.x + (dx * K.L) / d;
           S.y = H.y + (dy * K.L) / d;
           const vr = (S.vx * dx + S.vy * dy) / d;
-          if (vr > 0) { S.vx -= (vr * dx) / d; S.vy -= (vr * dy) / d; }
+          if (vr > K.REISS) reiss = vr;
+          else if (vr > 0) { S.vx -= (vr * dx) / d; S.vy -= (vr * dy) / d; }
         }
         // Will der Pickel nach oben oder aus der Wand, löst er sich.
         const ex = S.x + ux - H.x, ey = S.y + uy - H.y;
-        if (ex * H.rx + ey * H.ry > K.LOS) loesen(S);
+        if (reiss) { loesen(S, reiss); S.frei = K.FREI; }
+        else if (ex * H.rx + ey * H.ry > K.LOS) loesen(S, wurzel(S.vx * S.vx + S.vy * S.vy));
         else { S.ox = H.x - S.x; S.oy = H.y - S.y; S.tx = H.x; S.ty = H.y; }
       }
-      if (!S.haken) spitze(S);
+      if (!S.haken) { spitze(S); if (S.frei > 0) S.frei -= 1; }
       const h = S.y - K.RB;
       if (h > S.hoch) {
         S.hoch = h;
@@ -507,7 +539,7 @@
       return () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; };
     }
     function pilotNeu(art = {}) {
-      const A = { streu: 0, reakt: 0, tempo: 0, zoegern: 0, saat: 1, ...art };
+      const A = { streu: 0, reakt: 0, tempo: 0, zoegern: 0, schwung: false, saat: 1, ...art };
       return { art: A, rnd: wuerfel(A.saat), phase: "zielen", plan: null, planMs: -1e9, pi: 0, wege: null, wi: 0, warte: 0, ux: 0.5, uy: 0.45, nx: 0, ny: 0, rx: 0, ry: 0, seit: 0, besteD: 9, ms: 0, meide: [], want: null };
     }
 
@@ -639,7 +671,7 @@
         }
         P.phase = "zielen";
         P.plan = null;
-        if (P.art.reakt > 0) { P.warte = P.art.reakt; return { x: P.weg.x - S.x, y: P.weg.y - S.y }; }
+        if (P.art.reakt > 0 && P.weg) { P.warte = P.art.reakt; return { x: P.weg.x - S.x, y: P.weg.y - S.y }; }
       }
       if (H && P.phase !== "ziehen") {
         const sB = koerperS(S);
@@ -669,10 +701,16 @@
       }
       // Zielen – hängt oder fällt das Tier, öfter neu.
       if (!P.plan || P.ms - P.planMs > (S.steht ? 300 : 100)) { P.plan = waehle(S, P); P.planMs = P.ms; P.pi = 0; }
-      if (!P.plan) return { x: 0.35, y: 1.2 };
+      const tx = S.x + S.ox, ty = S.y + S.oy;
+      if (!P.plan) {
+        // Nichts in Reichweite: die Spitze hoch – steckt sie hinter einer Kante, um sie herum.
+        const gx = S.x + 0.35, gy = S.y + 1.2;
+        if (!kern.schnitt(S.W, tx, ty, gx, gy, false)) return { x: 0.35, y: 1.2 };
+        const w = umweg(S.W, tx, ty, gx, gy)[0];
+        return { x: w.x - S.x, y: w.y - S.y };
+      }
       const pts = P.plan.pts;
       let w = pts[P.pi];
-      const tx = S.x + S.ox, ty = S.y + S.oy;
       while (abst(tx, ty, w.x, w.y) < 0.12 && P.pi < pts.length - 1) { P.pi += 1; w = pts[P.pi]; }
       return { x: w.x - S.x, y: w.y - S.y };
     }
@@ -685,8 +723,10 @@
       if (P.warte > 0) P.warte -= K.TAKT_MS * K.EIN;
       else want = planen(S, P);
       P.want = want;
-      if (P.art.tempo > 0) {
-        const dx = want.x - P.ux, dy = want.y - P.uy, d = wurzel(dx * dx + dy * dy), m = P.art.tempo * K.TAKT_MS * K.EIN / 1000;
+      // Am Pickel zieht er ruhig – ausser er will Schwung holen.
+      const tempo = S.haken && !P.art.schwung ? Math.min(P.art.tempo || 1e9, K.SCHWUNG_AB * 0.9) : P.art.tempo;
+      if (tempo > 0) {
+        const dx = want.x - P.ux, dy = want.y - P.uy, d = wurzel(dx * dx + dy * dy), m = tempo * K.TAKT_MS * K.EIN / 1000;
         if (d > m) { P.ux += (dx * m) / d; P.uy += (dy * m) / d; } else { P.ux = want.x; P.uy = want.y; }
       } else { P.ux = want.x; P.uy = want.y; }
       if (P.art.streu > 0) {
@@ -713,7 +753,7 @@
 
   const TOP_COUNT = 5;
   const ENDE_MS = 1100;           // so lange steht das Ende, bevor die Tafel kommt
-  const TOUCH_PX = 80;            // so viele Bildpunkte Fingerweg sind ein Meter Pickel
+  const TOUCH_PX = 70;            // so viele Bildpunkte Fingerweg sind ein Meter Pickel
   const store = cloudApi
     ? cloudApi.register({ key: "lernapp.pickel", empty: { runs: 0, scores: [] }, merge: cloudApi.mergeScores(TOP_COUNT) })
     : {
@@ -734,7 +774,7 @@
     endet: 0,               // die Bildzeit, zu der die Runde endete
     zeit: 0,
     rest: 0,
-    ein: { x: 20, y: 18 },  // der Finger für den Kern (Vierzigstelmeter)
+    ein: { x: 15, y: 14 },  // der Finger für den Kern (Dreissigstelmeter)
     ziel: { a: 0, b: 0, c: 0 },
     vor: null,              // das Tier einen Schritt zuvor – fürs Bild dazwischen
     teile: [],
@@ -853,7 +893,13 @@
         if (e.m === "glatt") splitter(e.x, e.y, 0, 1, 2, "#bff3f5");
         else funken(e.x, e.y, 0, 1, 2);
       } else if (e.art === "los") {
-        ton("pickel.los", { laut: 0.25 }, 80);
+        if (e.schwung >= K.REISS) {
+          // Mit Schwung ausgerissen: Eis stiebt, und das Tier fliegt.
+          ton("pickel.los", { laut: 0.55, hoehe: 1.25 }, 80);
+          splitter(e.x, e.y, 0, 1, 6);
+          staub(e.x, e.y, 5, 0.8);
+          kids()?.vibrate?.(12);
+        } else ton("pickel.los", { laut: 0.25 }, 80);
       } else if (e.art === "landung") {
         ton("pickel.landung", { laut: clamp(e.v / 9, 0.2, 0.6) }, 120);
         staub(e.x, e.y, 3 + Math.round(e.v));
@@ -2060,7 +2106,7 @@
   function promptSetzen() {
     if (!promptEl) return;
     const wie = state.beruehrung ? "Wisch übers Bild, der Pickel folgt deinem Finger." : "Der Pickel folgt deiner Maus (Klick zum Start).";
-    const text = `${wie} Hakt er ins Eis, zieh dich daran hoch – nach oben oder weg von der Wand löst er sich. Felswände und Glatteis halten nicht. Wie hoch kommst du in 60 Sekunden?`;
+    const text = `${wie} Hakt er ins Eis, zieh dich daran hoch – schnell gewischt, schleudert er dich hinauf. Nach oben oder weg von der Wand löst er sich. Felswände und Glatteis halten nicht. Wie hoch kommst du in 60 Sekunden?`;
     if (promptEl.textContent !== text) promptEl.textContent = text;
   }
 
@@ -2124,10 +2170,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "iceAxe", fassung: "p1", zufall, einheit: "Meter", nochmal: zuschauenStarten,
+    host, spiel: "iceAxe", fassung: "p2", zufall, einheit: "Meter", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "iceAxe", host, art: "tempo", fassung: "p1", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "iceAxe", host, art: "tempo", fassung: "p2", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();
