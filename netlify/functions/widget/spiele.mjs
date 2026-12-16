@@ -79,4 +79,5 @@ export const SPIELE = {
   "stormEye": ["Auge des Sturms", "Ringe"],
   "dulcimer": ["Hackbrett", "Noten"],
   "ropeTeam": ["Seilschaft", "Punkte"],
+  "fleaCircus": ["Flohzirkus", "Punkte"],
 };

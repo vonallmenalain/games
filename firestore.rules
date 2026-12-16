@@ -129,6 +129,7 @@ service cloud.firestore {
         "stormEye",
         "dulcimer",
         "ropeTeam",
+        "fleaCircus",
       ];
     }
 

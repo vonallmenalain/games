@@ -6359,6 +6359,120 @@ sollen, die Tafel zeigt Punkte, Grund und Höhe; ein eigener Lauf wird
 hinterlegt (Fassung t1) und sieht angeschaut gleich aus, mit jedem
 Einklinken, dem Edelweiss und dem Sturz.
 
+### Flohzirkus (Dezember 2026)
+
+**Flohzirkus** (`flohzirkus.js`, `fleaCircus`, Fassung `f1`, Einheit
+«Punkte») – ein alter Flohzirkus unter der Lupe, nachts im Zelt (2D-Canvas,
+hochkant, endlos nach oben). Das Feld ist 30 cm breit (`W`), zwischen zwei
+Messingmasten mit Zentimeterteilung; das Bild steigt von der Manege
+(Sägemehl, Podest, Rampenlicht, roter Samtvorhang mit Fransen, kreuzende
+Scheinwerfer) über die Zeltbahnen mit Lichterketten (ab 330 cm) und
+Wimpeln, das Netz und die Trapeze bis unter die Kuppel mit ihrem
+Messingring – und darüber der Nachthimmel mit Sternen und Mond. Eine Regel:
+**Zieh einen Strich unter den Floh – der Faden federt ihn hoch.**
+
+**Der Faden.** Ein Strich (Finger oder Maus, vom Aufsetzen bis zum
+Loslassen) spannt einen Seidenfaden, höchstens 15 cm lang (`L0`), zwischen
+120 und 1300 cm Höhe kürzer bis 7,5 cm (`L1`, `L_AB`, `L_BIS`); was der Strich
+länger ist, wird abgeschnitten. Erst ab 2,2 cm (`L_MIN`) ersetzt er den alten
+Faden – es gibt immer nur einen. Ein Faden fängt nur von oben: Der Floh fliegt
+von unten durch ihn hindurch und federt erst, wenn er auf ihn fällt –
+senkrecht zum Faden weg, immer gleich stark (58 cm/s, `V`; flach gespannt
+knapp 16 cm hoch). Flach geht es gerade hinauf, schräg zur Seite. Danach ist
+der Faden verbraucht. Die Wände der Masten werfen ihn zurück (0,6, `WAND`).
+Solange ein Faden gespannt ist, zeigen blasse Punkte, wohin er fliegen wird.
+
+**Das Bild** wartet, bis der erste Faden hält, höchstens 5 s (`WARTE`) – so
+lange hüpft der Floh auf seinem Podest, und das Podest federt ihn, bis das
+Bild darüber hinweg ist. Dann steigt es, 3,5 cm/s (`U0`) und bis 1500 cm
+Höhe immer schneller bis 20 cm/s (`U1`, `U_AB`, `U_BIS`), darüber je 100 cm
+um 0,8 cm/s mehr (`U_NACH`); fliegt der Floh mehr als 30 cm über den unteren
+Rand (`FOLGE`), folgt es ihm. Fällt er unten aus dem Bild, ist die Runde
+vorbei. Ein Strich gilt so, wie er auf dem Glas gezogen wurde: Alle seine
+Punkte rechnen mit der Höhe des Bilds beim Aufsetzen – ein Finger, der liegen
+bleibt, während das Bild steigt, kippt den Faden nicht.
+
+**Was ihm schadet:** Messer (von der Seite herein, später länger, zu zweit
+übereinander oder als Gasse von beiden Seiten), Kerzen auf einem
+Messingleuchter (Stange, Kerze und Flamme), Fackeln am Mast, Jonglierkeulen
+(sie fliegen im Bogen über den Abschnitt und unten zurück), die drehende
+Messerscheibe, der untere Bildrand und das Sägemehl. **Die Feuerreifen**: Wer
+mitten hindurch hinaufspringt, bekommt 30 Punkte (`BONUS`, je Reifen einmal);
+die beiden Enden des Rands sind tödlich. Die Punkte: die Höhe in Zentimetern
+plus 30 je Feuerreifen. Den Faden fängt der Floh 1 cm über ihm (`R`),
+getroffen wird er im Umkreis von 0,75 cm (`RH`) – etwas knapper, als er
+gemalt ist.
+
+**Die Kurve.** Die ersten 70 cm sind frei (`FREI`), dann ist ein Abschnitt
+30 cm hoch (`HS`). Die ersten fünfzehn führen eins nach dem andern ein, immer
+an derselben Stelle: ein Messer, Luft, der erste Feuerreifen (weit, mitten
+über der Manege: wer flach spannt, springt gerade hindurch), eine Kerze, ein
+Messer, eine Fackel, zwei Messer, der zweite Reifen, ein Leuchter mit zwei
+Kerzen, die Keulen, eine Gasse, … die Messerscheibe (Abschnitt 14). Jeder
+fünfte Abschnitt trägt einen Feuerreifen (`RING_ALLE`, ab Abschnitt 2), ab
+dem vierten wandert er hin und her. Danach würfelt `LernappZufall`, und bis
+Abschnitt 45 (`D_BIS`, gut 14 m) wird es schwerer: längere Messer, engere
+Reifen (Öffnung 15 → 9 cm), die weiter und schneller wandern, schnellere
+Keulen (drei statt zwei) und Scheiben (vier Klingen), weniger leere
+Abschnitte, und ab Abschnitt 20 kommen zwei Dinge in einen. Wer nichts tut,
+fällt nach knapp 9 Sekunden aus dem Bild. Ausgespielt mit nachgebildeten
+Spielern, die wollen, was der Pilot will, aber verspätet, gestreut und schief
+(je 30 bis 40 Zelte): 150 ms Verzug, 0,5 cm Streuung, 5° schief: Mitte
+43 s, gut 1000 Punkte; 280 ms, 1 cm, 9°: 44 s, 830; 450 ms, 1,6 cm, 14°:
+20 s, 400 (ein Zehntel unter 12 s). Der Pilot ohne Fehler kommt knapp eine
+Minute weit, 1400 bis 1500 Punkte – die Steigerung des Bilds holt jeden ein.
+Nachgebildete Spieler sind zu gut, darum ist der Anfang grosszügig (der erste
+Reifen weit und in der Mitte, die ersten Leuchter schmal, das Bild langsam).
+Die Schrauben: `V`, `G`, `L0`, `L1`, `U0`, `U1`, `U_BIS`, `U_NACH`, und in
+`abschnittBauen` die Steigerung (`d`) und die Arten.
+
+Gerechnet wird in festen Schritten von 11 ms, nur mit Grundrechenarten,
+Wurzeln und einem Sinus als Polynom; der Finger zählt alle drei Schritte
+(33 ms). Aufgezeichnet wird, wo der Floh ist (`a`, `b` in halben cm) und der
+Finger (`c`: 2 · (Ort in Fünftelzentimetern) + liegt; 2 heisst «vorbei»),
+nach der Spielzeit: Gegner fliegen als blasse Flöhe mit Namen mit, und ein
+angeschauter Lauf baut mit seiner Saat dasselbe Zelt, spannt dieselben Fäden
+und springt genau gleich – mit denselben Reifen und Klängen, und erst nach dem
+Sturz kommt die Tafel. Der eingebaute Pilot (`pilot`) rechnet mit dem Kern
+voraus, wo er den nächsten Faden spannt (Tiefe unter dem Floh, Neigung), und
+zieht ihn wie ein Finger – für die Vorführung und die Prüfung. Die Tafel
+zeigt «Deine Punkte», die Rechnung (Höhe + Feuerreifen × 30), den Grund («Aus
+dem Bild gefallen», «Ins Sägemehl gefallen», «In ein Messer gesprungen», «An
+einer Kerze verbrannt», «An einer Fackel verbrannt», «Von einer Keule
+getroffen», «An der Messerscheibe hängen geblieben», «Am Rand des
+Feuerreifens verbrannt») und die Sprünge.
+
+**Das Bild.** Das Zelt hinten ist in Kacheln von 512 Bildpunkten vorgemalt
+(Vorhang, Bahnen, Lichterketten, Wimpel, Netz, Trapeze, Kuppel, Sterne) und
+zieht mit 0,3 der Geschwindigkeit (Parallaxe); Masten, Manege, Flammen,
+Scheine und der Floh mit Zylinder sind vorgemalte Bilder und werden 1:1
+aufgelegt. Flammen flackern und werfen Licht, Staub schwebt im Scheinwerfer,
+der gespannte Faden schwingt nach, wenn er federt; beim Sturz fliegen
+Sägemehl, Funken, Fasern oder der Hut, durch den Reifen Konfetti und «+30».
+Der Rand der Lupe ist eine CSS-Ebene über dem Canvas. Zwölf Klänge aus dem
+Vorrat: das Publikum im Zelt und das Knistern der Flammen (Schleifen, lauter
+nahe am Feuer), ein Trommelwirbel zum Start, ein Klick beim Spannen, ein
+Pling beim Federn (höher, je höher er ist), der Absprung vom Podest, ein Pop
+an der Wand, eine kleine Fanfare im Reifen, Verpuffen, Stich, Klack und Fall.
+
+Prüfung 4g74: Der Pilot kommt in vier festen Zelten mindestens 25 s und 700
+Punkte weit, durch mindestens zwei Reifen, zweimal gleich; wer nichts tut,
+hüpft auf dem Podest, das Bild wartet 5 s und er fällt nach 7,5 bis 10 s aus
+dem Bild; die Welt führt in sechs Zelten alles der Reihe nach ein, die ersten
+70 cm sind frei, Reifen in jedem fünften Abschnitt, der erste wandernde im
+17., zwei Dinge erst ab dem 20., kein Messer sperrt das Feld; später längere
+Messer, engere Reifen, schnellere Keulen und Scheiben, schnelleres Bild,
+kürzere Fäden; der Faden federt senkrecht und immer gleich stark, fängt nur
+von oben, hält einen Sprung, wird erst ab `L_MIN` ersetzt und auf die
+erlaubte Länge gekürzt; Messer, Flamme, Reifenrand, Keule, Scheibe und der
+untere Rand beenden die Runde, der Reifen gibt einmal 30; genaue Spieler
+kommen klar weiter als ungenaue, die mittleren in 15 bis 80 s; Maus und
+Finger spannen vom Aufsetzen bis zum Loslassen (auch ein schneller Strich
+zwischen zwei Proben, auch bei steigendem Bild), ein zweiter Finger zählt
+nicht; die Tafel zeigt die Rechnung, Grund und Sprünge; ein eigener Lauf wird
+hinterlegt (Fassung f1) und läuft angeschaut genau gleich, mit denselben
+Reifen und ihrem Klang.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026
