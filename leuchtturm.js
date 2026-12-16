@@ -3,7 +3,8 @@
  * ---------------------------------------------------------------------------
  * Ein alter Leuchtturm in einer Sturmnacht, vorn aufgeschnitten: Stockwerk um
  * Stockwerk runde Böden um die Mittelsäule, aus Holz, aus Eisenrost, und auf
- * dem obersten hüpft eine Flamme aus dem Leuchtfeuer. Waagrecht ziehen dreht
+ * dem obersten hüpft eine Flamme aus dem Leuchtfeuer – ein kleines Feuermonster
+ * mit Augen, Mund und Flammenschopf. Waagrecht ziehen dreht
  * den Turm (am Rechner Pfeil links/rechts oder A/D). Die Flamme hüpft im
  * gleichmässigen Takt auf der Stelle; liegt unter ihr eine Luke, wenn sie
  * aufsetzt, fällt sie ins nächste Stockwerk. Jedes Stockwerk zählt.
@@ -11,11 +12,16 @@
  * Wo es durchs Dach regnet, stehen Pfützen auf den Brettern: Setzt die Flamme
  * dort auf, zischt sie aus. Und sie braucht Zug: Bleibt sie zu lange auf einem
  * Stockwerk, wird sie kleiner und erlischt – jedes neue facht sie wieder an.
- * Erst lässt der Zug sich Zeit, dann immer weniger.
+ * Erst lässt der Zug sich Zeit, dann immer weniger – und tief unten noch
+ * weniger, damit auch ein sehr genauer Lauf ein Ende hat.
  *
- * Fällt die Flamme durch drei Stockwerke am Stück, schlägt sie durch den
- * nächsten Boden – auch durch eine Pfütze, die dabei verdampft – und gibt
- * fünf Punkte dazu. Dafür liegen in jedem Umgang (acht Stockwerke) drei
+ * Fällt die Flamme durch drei Stockwerke am Stück, glüht sie weiss und schlägt
+ * durch den nächsten Boden – auch durch eine Pfütze, die dabei verdampft – und
+ * gibt fünf Punkte dazu. Weissglühend bleibt sie, bis sie wieder aufsetzt:
+ * Liegt dort eine Pfütze, verdampft auch die. Wo sie nach einem Durchschlag
+ * landet, entscheidet also kein Zufall (das wäre es sonst: Der Boden darunter
+ * ist nur unter der eigenen Luke trocken, nicht unter der zwei höher, durch
+ * die sie fiel). Dafür liegen in jedem Umgang (acht Stockwerke) drei
  * Eisenroste mit fast übereinander liegenden Luken: der Schacht.
  *
  * Der Turm kommt aus dem Zufall (zufall.js – im Turnier für alle derselbe),
@@ -72,8 +78,10 @@
       // So viel (Umdrehungen) am Rand einer Pfütze ist noch trocken.
       GNADE: 0.012,
       // Der Zug: So lange (s) brennt die Flamme ohne neues Stockwerk – erst
-      // ZUG0, dann gegen ZUG_MIN.
-      ZUG0: 6.5, ZUG_MIN: 1.6, ZUG_N: 36,
+      // ZUG0, dann gegen ZUG_MIN; ab ZUG_TIEF Stockwerken je Stockwerk noch
+      // ZUG_SCHWUND weniger, bis ZUG_BODEN. So hat auch ein sehr genauer Lauf
+      // ein Ende, und es ist nie Zufall, wann.
+      ZUG0: 6.5, ZUG_MIN: 1.4, ZUG_N: 22, ZUG_TIEF: 150, ZUG_SCHWUND: 0.004, ZUG_BODEN: 0.75,
       // Der Takt des Turms: Bis SANFT keine Pfützen. Ab SCHACHT_AB liegen
       // je Umgang (UMGANG Stockwerke) drei Roste mit fast übereinander
       // liegenden Luken – der Schacht –, ab DREH_AB dreht sich der erste
@@ -224,13 +232,19 @@
       if (b.weg) return "luecke";
       const u = mod1(-alpha - drehBei(b, t));
       for (const l of b.luecken) if (imBogen(u, l.a, l.w)) return "luecke";
-      const s = schwappBei(b, t);
-      for (const p of b.naesse) if (imBogen(u - s, p.a + K.GNADE, p.w - 2 * K.GNADE)) return "nass";
+      if (pfuetzeBei(b, alpha, t)) return "nass";
       return "fest";
     }
 
+    // Die Pfütze unter der Flamme (oder null) – eine verdampfte zählt nicht.
+    function pfuetzeBei(b, alpha, t) {
+      const u = mod1(-alpha - drehBei(b, t));
+      const s = schwappBei(b, t);
+      return b.naesse.find((p) => !p.weg && imBogen(u - s, p.a + K.GNADE, p.w - 2 * K.GNADE)) || null;
+    }
+
     // Wie lange die Flamme nach n Stockwerken ohne neues brennt (s).
-    const zugVoll = (n) => K.ZUG_MIN + (K.ZUG0 - K.ZUG_MIN) * Math.exp(-n / K.ZUG_N);
+    const zugVoll = (n) => Math.max(K.ZUG_BODEN, K.ZUG_MIN + (K.ZUG0 - K.ZUG_MIN) * Math.exp(-n / K.ZUG_N) - Math.max(0, n - K.ZUG_TIEF) * K.ZUG_SCHWUND);
 
     // -----------------------------------------------------------------------
     // Der Lauf
@@ -241,7 +255,7 @@
     function neuerLauf(saat) {
       const S = {
         saat: saat >>> 0, boeden: [], tick: 0, ms: 0, alpha: 0, ein: 0, einVor: 0, n: K.EIN,
-        y: 0, vy: -hupfV(0), f: 0, kette: 0, zug: zugVoll(0), stock: 0, schlaege: 0, punkte: 0, hupfer: 0,
+        y: 0, vy: -hupfV(0), f: 0, kette: 0, glut: false, zug: zugVoll(0), stock: 0, schlaege: 0, punkte: 0, hupfer: 0,
         aus: false, grund: "", ereignis: [],
       };
       boden(S, 4);
@@ -272,6 +286,7 @@
         S.schlaege += 1;
         S.punkte += K.BONUS;
         S.kette = 0;
+        S.glut = true;
         S.vy *= 0.72;
       } else S.kette += 1;
       S.zug = zugVoll(S.stock);
@@ -297,14 +312,18 @@
         const was = unter(b, S.alpha, t);
         if (was === "luecke") durch(S, false);
         else if (S.kette >= K.DURCH) durch(S, true);
-        else if (was === "nass") { S.y = S.f; ende(S, "nass"); }
+        else if (was === "nass" && !S.glut) { S.y = S.f; ende(S, "nass"); }
         else {
+          // Nach einem Durchschlag glüht sie noch: Eine Pfütze verdampft.
+          const dampf = was === "nass";
+          if (dampf) pfuetzeBei(b, S.alpha, t).weg = true;
           S.y = S.f;
           const v = S.vy;
           S.vy = -hupfV(S.stock);
           S.kette = 0;
+          S.glut = false;
           S.hupfer += 1;
-          S.ereignis.push({ art: "hupf", nr: S.f, v, rost: b.art === "schacht" || b.art === "dreh" });
+          S.ereignis.push({ art: "hupf", nr: S.f, v, rost: b.art === "schacht" || b.art === "dreh", dampf });
         }
       }
     }
@@ -439,7 +458,7 @@
   // Flamme hüpft (R_B), der Boden (R_O), die Mauer innen (R_W) und aussen
   // (R_M). Wie dick ein Boden ist und wie schräg wir von oben schauen (TILT).
   const R_I = 0.24, R_B = 0.62, R_O = 1, R_W = 1.07, R_M = 1.2, DICKE = 0.075, TILT = 0.36;
-  const KUGEL = 0.11;             // der Radius der Flamme (Radien des Bodens)
+  const KUGEL = 0.12;             // der Radius des Feuermonsters (Radien des Bodens)
 
   // ---------------------------------------------------------------------------
   // Zustand
@@ -463,6 +482,12 @@
     blitz: { naechst: 3, hell: 0, seit: -9, x: 0.2, pfad: null, donner: 0 },
     gischtNaechst: 1,
     stoss: 0,
+    quetsch: 0,             // wie platt das Monster gerade aufgesetzt hat
+    blinzeln: 0,            // 0 offen, 1 zu
+    blinzelnAb: 2,          // wann es das nächste Mal blinzelt (Bildzeit)
+    blick: 0,               // wohin es schaut (-1 links, 1 rechts)
+    winkelVor: 0,
+    bereitVy: 0,            // wie schnell es vor dem Start hüpft (fürs Strecken)
     neuling: false,
     autopilot: null,        // spielt der eingebaute Pilot? (Vorführung, Prüfskripte)
     tasten: { links: false, rechts: false },
@@ -523,6 +548,11 @@
       if (e.art === "hupf") {
         ton(e.rost ? "leuchtturm.rost" : "leuchtturm.hupf", { laut: clamp(0.25 + e.v / 9, 0.25, 0.75), hoehe: 0.92 + Math.random() * 0.16 }, 40);
         funkenStoss(0, R_B, S.f, 4, 0.6);
+        state.quetsch = clamp(0.45 + e.v / 7, 0.45, 1);
+        if (e.dampf) {
+          ton("leuchtturm.zisch", { laut: 0.55, hoehe: 1.2 }, 0);
+          dampfStoss(0, R_B, S.f, 16);
+        }
       } else if (e.art === "durch") {
         ton("leuchtturm.durch", { laut: 0.42, hoehe: 0.9 + Math.min(4, e.kette) * 0.08 }, 30);
         state.auf = 1;
@@ -649,14 +679,16 @@
     state.flamme += (ziel - state.flamme) * Math.min(1, dt * 8);
     state.auf = Math.max(0, state.auf - dt * 2.2);
     state.stoss = Math.max(0, state.stoss - dt * 2.5);
+    monsterTakt(dt);
     state.erloschen = state.endet ? Math.min(1, state.erloschen + dt * 2.2) : 0;
     // Wer zu lange bleibt, hört die Flamme knistern.
     if (laeuft && zugAnteil(S) < 0.3) ton("leuchtturm.flackern", { laut: 0.25 + (0.3 - zugAnteil(S)) * 1.4 }, 260);
     // Ein Funke, ab und zu – im Durchschlag viele.
-    const feuer = laeuft && S.kette >= K.DURCH;
-    if ((laeuft || state.phase === "bereit") && !ruhig() && Math.random() < dt * (feuer ? 60 : 9)) {
+    const feuer = laeuft && (S.kette >= K.DURCH || S.glut);
+    const faellt = laeuft && S.vy > 2.7;
+    if ((laeuft || state.phase === "bereit") && !ruhig() && Math.random() < dt * (feuer ? 60 : faellt ? 34 : 9)) {
       const f = flammenOrt();
-      funkenStoss(0, R_B, f.y - 0.12, 1, feuer ? 1.2 : 0.5);
+      funkenStoss(0, R_B, f.y - 0.34, 1, feuer ? 1.2 : 0.5);
     }
     teile(state.funken, dt, (p) => { p.vy += 1.2 * dt; });
     teile(state.splitter, dt, (p) => { p.vy += 3.2 * dt; p.w += p.dw * dt; });
@@ -680,6 +712,30 @@
     }
     regenTakt(dt);
     gischtTakt(dt);
+  }
+
+  // Das Monster lebt: Es blinzelt ab und zu, schaut dorthin, wohin der Turm
+  // dreht, und federt nach dem Aufsetzen wieder auf.
+  function monsterTakt(dt) {
+    state.quetsch = Math.max(0, state.quetsch - dt * 5.5);
+    if (state.zeit >= state.blinzelnAb) {
+      const seit = state.zeit - state.blinzelnAb;
+      state.blinzeln = seit < 0.07 ? seit / 0.07 : seit < 0.14 ? 1 - (seit - 0.07) / 0.07 : 0;
+      if (seit >= 0.14) {
+        state.blinzeln = 0;
+        state.blinzelnAb = state.zeit + 1.8 + Math.random() * 3.2;
+      }
+    }
+    const w = turmWinkel();
+    const dw = dt > 0 ? (w - state.winkelVor) / dt : 0;
+    state.winkelVor = w;
+    state.blick += (clamp(-dw * 1.6, -1, 1) - state.blick) * Math.min(1, dt * 6);
+    if (state.phase === "bereit") {
+      const T = kern.hupfT(0);
+      const p = (state.zeit % T) / T;
+      state.bereitVy = -(K.G * T / 2) * (1 - 2 * p);
+      if (p < dt / T + 1e-6) state.quetsch = 0.6;
+    }
   }
 
   function teile(liste, dt, extra) {
@@ -885,6 +941,8 @@
       laterne: laterneBild(),
       glut: glutBild(),
       pool: poolBild(),
+      funke: funkeBild(),
+      monster: { warm: koerperBild("warm"), heiss: koerperBild("heiss"), blau: koerperBild("blau"), kohle: koerperBild("kohle") },
     };
     return bilder;
   }
@@ -1223,6 +1281,20 @@
     return c;
   }
 
+  // Ein Funke: ein weicher, heller Punkt.
+  function funkeBild() {
+    const r = Math.max(3, Math.round(view.S * 0.03));
+    const c = leinwand(2 * r, 2 * r);
+    const x = c.getContext("2d");
+    const v = x.createRadialGradient(r, r, 0, r, r, r);
+    v.addColorStop(0, "rgba(255,250,220,1)");
+    v.addColorStop(0.35, "rgba(255,190,90,0.9)");
+    v.addColorStop(1, "rgba(255,120,40,0)");
+    x.fillStyle = v;
+    x.fillRect(0, 0, 2 * r, 2 * r);
+    return c;
+  }
+
   // Der Lichtkreis auf dem Boden unter der Flamme (schon schräg gesehen).
   function poolBild() {
     const rx = Math.max(8, Math.round(view.S * 0.62)), ry = Math.max(4, Math.round(rx * TILT));
@@ -1410,12 +1482,13 @@
       g.stroke();
     }
     // Die Pfützen: dunkles Wasser mit hellem Rand und Ringen von den Tropfen.
-    if (b.naesse.length) {
+    const naesse = b.naesse.filter((p) => !p.weg);
+    if (naesse.length) {
       const s = kern.schwappBei(b, t);
       const welle = 0.5 + 0.5 * Math.sin(state.zeit * 3 + b.nr);
       g.fillStyle = `rgba(${Math.round(30 * k + 10)},${Math.round(92 * k + 14)},${Math.round(150 * k + 20)},0.96)`;
       g.beginPath();
-      for (const p of b.naesse) bogenPfad(cx, yy, p.a + dreh + s, p.a + p.w + dreh + s, R_I + 0.04, R_O - 0.04);
+      for (const p of naesse) bogenPfad(cx, yy, p.a + dreh + s, p.a + p.w + dreh + s, R_I + 0.04, R_O - 0.04);
       g.fill();
       g.strokeStyle = `rgba(150,215,255,${(0.55 + 0.25 * welle) * k})`;
       g.lineWidth = Math.max(1.5, S * 0.014);
@@ -1424,7 +1497,7 @@
       g.strokeStyle = `rgba(220,240,255,${0.3 * k})`;
       g.lineWidth = Math.max(1, S * 0.01);
       g.beginPath();
-      for (const p of b.naesse) {
+      for (const p of naesse) {
         const m = p.a + p.w / 2 + dreh + s;
         const p0 = Math.PI / 2 - TAU * (m - p.w * 0.3), p1 = Math.PI / 2 - TAU * (m + p.w * 0.3);
         const r = (R_I + R_O) / 2 + 0.12;
@@ -1661,10 +1734,124 @@
 
   // Die Flamme: ein Tropfen aus Licht, der Kern weiss, oben eine Zunge, die
   // flackert. Im Durchschlag weissglühend mit Schweif.
+  // ---------------------------------------------------------------------------
+  // Das Feuermonster: ein kleiner, glühender Tropfen mit Flammenschopf,
+  // grossen Augen und einem Mund, der zeigt, wie es ihm geht. Der Körper ist
+  // vorgemalt (je Farbe einmal: warm, weissglühend, blau ohne Zug, Kohle);
+  // im Bild kommen nur Schopf, Ärmchen, Füsschen und das Gesicht dazu –
+  // ein paar kleine Pfade.
+  // ---------------------------------------------------------------------------
+  // Die Farben: Körper (innen → aussen), Schopf (aussen, innen), Ärmchen.
+  const GLUT_FARBEN = {
+    warm: { koerper: ["#fff8d6", "#ffd65c", "#ff9a33", "#e9561f"], schopf: [[241, 92, 34], [255, 196, 70]], arm: [236, 104, 38] },
+    heiss: { koerper: ["#ffffff", "#fff4b8", "#ffd65a", "#ff9a26"], schopf: [[255, 186, 60], [255, 248, 214]], arm: [255, 170, 60] },
+    blau: { koerper: ["#f2fbff", "#bfe2ff", "#6fa9ff", "#3a63d6"], schopf: [[70, 116, 232], [170, 214, 255]], arm: [86, 126, 224] },
+    kohle: { koerper: ["#806156", "#5e4840", "#45352f", "#2c221e"], schopf: [[60, 46, 40], [92, 70, 60]], arm: [58, 44, 38] },
+  };
+  const AUGE = "#33140a";
+
+  // Der Umriss des Körpers um seine Mitte (Radius r): unten rund, oben spitz
+  // in den Schopf hinein.
+  function koerperPfad(c, r) {
+    c.beginPath();
+    c.moveTo(0, -1.22 * r);
+    c.bezierCurveTo(0.42 * r, -1.02 * r, 1.04 * r, -0.52 * r, 1.02 * r, 0.08 * r);
+    c.bezierCurveTo(1.0 * r, 0.66 * r, 0.56 * r, 1.0 * r, 0, 1.0 * r);
+    c.bezierCurveTo(-0.56 * r, 1.0 * r, -1.0 * r, 0.66 * r, -1.02 * r, 0.08 * r);
+    c.bezierCurveTo(-1.04 * r, -0.52 * r, -0.42 * r, -1.02 * r, 0, -1.22 * r);
+    c.closePath();
+  }
+
+  // Der vorgemalte Körper einer Farbe – gross genug für ein angefachtes
+  // Monster (K_GROSS), damit er nie unscharf wird.
+  const K_GROSS = 1.35;
+  function koerperBild(farbe) {
+    const r = Math.max(4, KUGEL * view.S * K_GROSS);
+    const w = Math.ceil(r * 2.3), h = Math.ceil(r * 2.6);
+    const c = leinwand(w, h);
+    const x = c.getContext("2d");
+    x.translate(w / 2, r * 1.4);
+    const f = GLUT_FARBEN[farbe].koerper;
+    const v = x.createRadialGradient(0, r * 0.32, r * 0.05, 0, r * 0.1, r * 1.28);
+    v.addColorStop(0, f[0]);
+    v.addColorStop(0.32, f[1]);
+    v.addColorStop(0.72, f[2]);
+    v.addColorStop(1, f[3]);
+    koerperPfad(x, r);
+    x.fillStyle = v;
+    x.fill();
+    // Ein dunklerer Saum unten – so steht es auf dem Boden – und der Glanz
+    // oben links, der es rund macht.
+    x.save();
+    x.clip();
+    const s = x.createLinearGradient(0, r * 0.35, 0, r);
+    s.addColorStop(0, "rgba(120,30,0,0)");
+    s.addColorStop(1, farbe === "kohle" ? "rgba(0,0,0,0.35)" : "rgba(150,40,0,0.28)");
+    x.fillStyle = s;
+    x.fillRect(-r * 1.2, r * 0.3, r * 2.4, r);
+    x.restore();
+    if (farbe !== "kohle") {
+      const gl = x.createRadialGradient(-r * 0.42, -r * 0.42, 0, -r * 0.42, -r * 0.42, r * 0.36);
+      gl.addColorStop(0, "rgba(255,255,255,0.75)");
+      gl.addColorStop(1, "rgba(255,255,255,0)");
+      x.fillStyle = gl;
+      x.beginPath();
+      x.ellipse(-r * 0.42, -r * 0.42, r * 0.3, r * 0.22, -0.6, 0, TAU);
+      x.fill();
+    } else {
+      // Ein paar Glutpunkte in der Kohle.
+      x.fillStyle = "rgba(255,110,40,0.7)";
+      for (const [gx, gy, gr] of [[0.45, 0.5, 0.07], [-0.55, 0.3, 0.05], [0.1, 0.78, 0.05]]) {
+        x.beginPath();
+        x.arc(gx * r, gy * r, gr * r, 0, TAU);
+        x.fill();
+      }
+    }
+    return { bild: c, r, ox: w / 2, oy: r * 1.4 };
+  }
+
+  const mischRgb = (a, b, k) => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * k));
+  const rgbText = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  // Die Farbe des Schopfs: warm, zum Weissen hin (glühend), zum Blauen hin
+  // (ohne Zug), zur Kohle hin (erloschen).
+  function schopfFarbe(i, feuer, blau, aus) {
+    let c = mischRgb(GLUT_FARBEN.warm.schopf[i], GLUT_FARBEN.heiss.schopf[i], feuer);
+    c = mischRgb(c, GLUT_FARBEN.blau.schopf[i], blau * (1 - feuer));
+    return mischRgb(c, GLUT_FARBEN.kohle.schopf[i], aus);
+  }
+
+  // Eine Flammenzunge des Schopfs: Fuss bei (fx, fy), b breit, h hoch, die
+  // Spitze um neig zur Seite.
+  function zunge(fx, fy, b, h, neig) {
+    g.moveTo(fx - b / 2, fy);
+    g.bezierCurveTo(fx - b * 0.55, fy - h * 0.45, fx + neig - b * 0.18, fy - h * 0.7, fx + neig, fy - h);
+    g.bezierCurveTo(fx + neig * 0.5 + b * 0.3, fy - h * 0.62, fx + b * 0.58, fy - h * 0.4, fx + b / 2, fy);
+    g.closePath();
+  }
+
+  // Wie es dem Monster geht: «aus», «feuer» (weissglühend), «fall» (im
+  // freien Fall), «angst» (unter ihm eine Pfütze), «muede» (kaum noch Zug),
+  // «juhu» (eben ein Stockwerk tiefer), «muede» (der Zug geht aus) oder «froh».
+  function stimmung(feuer, aus) {
+    if (aus > 0.02) return "aus";
+    if (feuer > 0.5) return "feuer";
+    if (state.phase === "bereit") return "froh";
+    const S = state.S;
+    if (S.vy > 2.7 && S.y < S.f - 0.02) return "fall";
+    if (!S.aus && S.y < S.f - 0.02 && kern.unter(kern.boden(S, S.f), S.alpha, S.ms / 1000) === "nass") return "angst";
+    if (state.auf > 0.35) return "juhu";
+    if (zugAnteil(S) < 0.28) return "muede";
+    return "froh";
+  }
+
   function zeichneFlamme(x, y, groesse, feuer, aus, alpha = 1) {
-    const S = view.S;
-    const r = KUGEL * S * groesse;
     const B = alleBilder();
+    // Ohne Zug wird es kleiner – aber nur so weit, dass man es noch gut sieht.
+    const r = KUGEL * view.S * (0.62 + 0.38 * groesse);
+    const z = state.zeit;
+    const still = ruhig();
+    const blau = clamp(1 - state.flamme * 1.6, 0, 1) * (state.phase === "bereit" ? 0 : 1);
+    // Der Schein ringsum.
     if (aus < 1) {
       g.globalCompositeOperation = "lighter";
       g.globalAlpha = (0.65 + 0.35 * feuer) * (1 - aus) * alpha * (0.6 + 0.4 * groesse);
@@ -1673,36 +1860,196 @@
       g.globalAlpha = 1;
       g.globalCompositeOperation = "source-over";
     }
-    const f = 1 - aus;
-    const z = state.zeit;
-    const flacker = 1 + 0.12 * Math.sin(z * 23) + 0.08 * Math.sin(z * 37 + 1);
-    const zunge = r * (1.3 + 0.5 * feuer) * flacker;
-    const blau = clamp(1 - state.flamme * 1.6, 0, 1) * (state.phase === "bereit" ? 0 : 1);
-    const schichten = [
-      [1, `rgba(${Math.round(240 - 30 * blau)},${Math.round(110 + 30 * blau)},${Math.round(40 + 150 * blau)},${0.85 * f * alpha})`],
-      [0.7, `rgba(255,${Math.round(196 + 40 * feuer)},${Math.round(80 + 100 * feuer + 60 * blau)},${0.95 * f * alpha})`],
-      [0.42, `rgba(255,252,${Math.round(220 + 30 * feuer)},${f * alpha})`],
-    ];
-    for (const [s, farbe] of schichten) {
-      g.fillStyle = farbe;
+    const art = stimmung(feuer, aus);
+    // Quetschen beim Aufsetzen, Strecken im Flug – die Füsse bleiben unten.
+    const vy = state.phase === "bereit" ? state.bereitVy : state.S.vy;
+    const flug = clamp(Math.abs(vy) / K.V_MAX, 0, 1) * (aus > 0 ? 0 : 1);
+    const q = still ? 0 : state.quetsch;
+    const sx = (1 + 0.22 * q) * (1 - 0.08 * flug);
+    const sy = (1 - 0.2 * q) * (1 + 0.14 * flug);
+    // Im Fall flattert alles nach oben, sonst flackert es.
+    const fl = still ? 0 : 1;
+    const wehen = art === "fall" ? 1 : art === "feuer" && vy > 2.7 ? 0.7 : 0;
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(x, y);
+    g.scale(sx, sy);
+    g.translate(0, -r);
+    // Hinten: der Schopf (drei Zungen, aussen und innen), Ärmchen, Füsschen.
+    const schopfHoch = (1 - aus * 0.8) * (1 + 0.35 * feuer + 0.25 * wehen) * (1 - 0.25 * blau);
+    if (schopfHoch > 0.05) {
+      const zungen = [
+        [0, -0.92, 0.92, 1.05, 0.12 * Math.sin(z * 6.1) * fl, 1 + 0.1 * Math.sin(z * 17) * fl],
+        [-0.42, -0.72, 0.62, 0.66, -0.28 + 0.1 * Math.sin(z * 7.3 + 1) * fl, 1 + 0.14 * Math.sin(z * 21 + 2) * fl],
+        [0.42, -0.72, 0.62, 0.66, 0.28 + 0.1 * Math.sin(z * 6.7 + 2) * fl, 1 + 0.14 * Math.sin(z * 19 + 4) * fl],
+      ];
+      for (let i = 0; i < 2; i += 1) {
+        const k = i ? 0.58 : 1;
+        g.fillStyle = rgbText(schopfFarbe(i, feuer, blau, aus), i ? 0.95 : 1);
+        g.beginPath();
+        for (const [fx, fy, b, h, neig, flack] of zungen) {
+          zunge(fx * r, (fy + (i ? 0.12 : 0)) * r, b * r * k, h * r * k * flack * schopfHoch + (i ? 0 : 0.15 * r), neig * r * (1 - 0.6 * wehen));
+        }
+        g.fill();
+      }
+    }
+    const armFarbe = rgbText(mischRgb(mischRgb(GLUT_FARBEN.warm.arm, GLUT_FARBEN.heiss.arm, feuer), GLUT_FARBEN.kohle.arm, aus));
+    g.fillStyle = armFarbe;
+    g.beginPath();
+    // Die Ärmchen: oben im Fall und vor Freude, sonst unten, ein wenig wippend.
+    const arme = art === "fall" || art === "feuer" || art === "juhu" ? -1 : art === "angst" ? -0.35 : art === "aus" ? 0.5 : 0.25;
+    for (const s of [-1, 1]) {
+      const wink = art === "juhu" || art === "feuer" ? 0.25 * Math.sin(z * 18 + s) * fl : 0.08 * Math.sin(z * 4 + s) * fl;
+      g.save();
+      g.translate(s * 0.86 * r, 0.22 * r);
+      g.rotate(s * (0.9 * arme + wink) + (s < 0 ? Math.PI : 0));
+      g.ellipse(0.22 * r, 0, 0.26 * r, 0.13 * r, 0, 0, TAU);
+      g.restore();
+    }
+    // Die Füsschen, halb unter dem Bauch.
+    const spreiz = 1 + 0.4 * q;
+    g.ellipse(-0.36 * r * spreiz, 0.93 * r, 0.22 * r, 0.12 * r, 0, 0, TAU);
+    g.ellipse(0.36 * r * spreiz, 0.93 * r, 0.22 * r, 0.12 * r, 0, 0, TAU);
+    g.fill();
+    // Der Körper: vorgemalt, je nach Lage überblendet.
+    const kb = (name, a) => {
+      if (a <= 0.01) return;
+      const K = B.monster[name];
+      const m = r / K.r;
+      g.globalAlpha = alpha * Math.min(1, a);
+      g.drawImage(K.bild, -K.ox * m, -K.oy * m, K.bild.width * m, K.bild.height * m);
+    };
+    kb("warm", 1);
+    kb("blau", blau * (1 - feuer));
+    kb("heiss", feuer);
+    kb("kohle", aus);
+    g.globalAlpha = alpha;
+    gesicht(r, art, aus, z);
+    g.restore();
+  }
+
+  // Das Gesicht: Augen mit Lichtpunkten (sie blinzeln und schauen mit),
+  // Bäckchen und ein Mund.
+  function gesicht(r, art, aus, z) {
+    const bx0 = state.blick * 0.07 * r;
+    const by0 = (art === "fall" || art === "angst" ? 0.07 : 0) * r;
+    const zu = state.blinzeln;
+    const lw = Math.max(1, 0.075 * r);
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    // Bäckchen.
+    if (art !== "aus") {
+      g.fillStyle = art === "feuer" ? "rgba(255,120,90,0.4)" : "rgba(255,84,70,0.42)";
       g.beginPath();
-      const rr = r * s;
-      g.moveTo(x - rr, y - rr);
-      g.quadraticCurveTo(x - rr * 0.9, y - rr - zunge * s * 0.6, x + Math.sin(z * 9) * rr * 0.25, y - rr - zunge * s);
-      g.quadraticCurveTo(x + rr * 0.9, y - rr - zunge * s * 0.6, x + rr, y - rr);
-      g.arc(x, y - rr, rr, 0, Math.PI);
+      g.ellipse(-0.6 * r, 0.25 * r, 0.15 * r, 0.085 * r, 0, 0, TAU);
+      g.ellipse(0.6 * r, 0.25 * r, 0.15 * r, 0.085 * r, 0, 0, TAU);
       g.fill();
     }
-    if (aus > 0) {
-      // Was übrig bleibt: ein dunkles Stück Docht mit Glut.
-      g.fillStyle = `rgba(40,30,28,${aus * alpha})`;
+    const ax = 0.34 * r, ay = -0.04 * r;
+    g.strokeStyle = art === "aus" ? "rgba(255,176,120,0.95)" : AUGE;
+    g.fillStyle = AUGE;
+    g.lineWidth = art === "aus" ? lw * 1.2 : lw;
+    if (art === "aus") {
+      // Erloschen: die Augen zu, ein trauriger kleiner Mund.
       g.beginPath();
-      g.arc(x, y - r * 0.5, r * 0.45, 0, TAU);
-      g.fill();
-      g.fillStyle = `rgba(255,90,30,${aus * (1 - aus) * 1.6 * alpha})`;
+      for (const s of [-1, 1]) {
+        g.moveTo(s * ax - 0.13 * r, ay + 0.02 * r);
+        g.quadraticCurveTo(s * ax, ay + 0.12 * r, s * ax + 0.13 * r, ay + 0.02 * r);
+      }
+      g.moveTo(-0.1 * r, 0.42 * r);
+      g.quadraticCurveTo(0, 0.33 * r, 0.1 * r, 0.42 * r);
+      g.stroke();
+      return;
+    }
+    if (art === "feuer" || (art === "juhu" && zu < 0.5)) {
+      // Glücklich zugekniffen: ^ ^
       g.beginPath();
-      g.arc(x, y - r * 0.55, r * 0.2, 0, TAU);
+      for (const s of [-1, 1]) {
+        g.moveTo(s * ax - 0.14 * r, ay + 0.06 * r);
+        g.quadraticCurveTo(s * ax, ay - 0.16 * r, s * ax + 0.14 * r, ay + 0.06 * r);
+      }
+      g.stroke();
+    } else {
+      // Grosse runde Augen; im Fall und in der Angst noch grösser.
+      const gross = art === "fall" ? 1.18 : art === "angst" ? 1.1 : 1;
+      const ex = 0.165 * r * gross, ey = 0.235 * r * gross;
+      const offen = art === "muede" ? 0.55 : 1;
+      const h = ey * Math.max(0.08, 1 - zu) * offen;
+      for (const s of [-1, 1]) {
+        const cx = s * ax + bx0 * 0.5, cy = ay + (ey - h) * (art === "muede" ? 1 : 0.4);
+        g.fillStyle = AUGE;
+        g.beginPath();
+        g.ellipse(cx, cy, ex, h, 0, 0, TAU);
+        g.fill();
+        if (h > ey * 0.35) {
+          // Die Lichtpunkte – sie verraten, wohin es schaut.
+          g.fillStyle = "#ffffff";
+          g.beginPath();
+          g.arc(cx - ex * 0.28 + bx0, cy - h * 0.38 + by0, ex * 0.42, 0, TAU);
+          g.fill();
+          g.beginPath();
+          g.arc(cx + ex * 0.36 + bx0 * 0.6, cy + h * 0.36 + by0 * 0.6, ex * 0.18, 0, TAU);
+          g.fill();
+        }
+        if (art === "muede") {
+          // Schwere Lider.
+          g.beginPath();
+          g.moveTo(cx - ex * 1.15, cy - h * 0.2);
+          g.quadraticCurveTo(cx, cy - h * 1.35, cx + ex * 1.15, cy - h * 0.2);
+          g.stroke();
+        }
+      }
+      if (art === "angst") {
+        // Hochgezogene Brauen und ein Schweisstropfen.
+        g.beginPath();
+        for (const s of [-1, 1]) {
+          g.moveTo(s * (ax + 0.16 * r), ay - 0.36 * r);
+          g.lineTo(s * (ax - 0.1 * r), ay - 0.44 * r);
+        }
+        g.stroke();
+        const tx = 0.78 * r, ty = -0.5 * r + ((z * 1.6) % 1) * 0.18 * r;
+        g.fillStyle = "rgba(170,220,255,0.95)";
+        g.beginPath();
+        g.moveTo(tx, ty - 0.16 * r);
+        g.quadraticCurveTo(tx + 0.11 * r, ty, tx, ty + 0.07 * r);
+        g.quadraticCurveTo(tx - 0.11 * r, ty, tx, ty - 0.16 * r);
+        g.fill();
+      }
+    }
+    // Der Mund.
+    const my = 0.34 * r;
+    g.fillStyle = AUGE;
+    g.beginPath();
+    if (art === "fall") {
+      g.ellipse(0, my + 0.04 * r, 0.09 * r, 0.12 * r, 0, 0, TAU);
       g.fill();
+    } else if (art === "feuer" || art === "juhu") {
+      // Weit offen vor Freude, mit Zunge.
+      g.moveTo(-0.17 * r, my - 0.03 * r);
+      g.quadraticCurveTo(0, my - 0.07 * r, 0.17 * r, my - 0.03 * r);
+      g.quadraticCurveTo(0.15 * r, my + 0.24 * r, 0, my + 0.24 * r);
+      g.quadraticCurveTo(-0.15 * r, my + 0.24 * r, -0.17 * r, my - 0.03 * r);
+      g.fill();
+      g.fillStyle = "#ff6f6a";
+      g.beginPath();
+      g.ellipse(0, my + 0.17 * r, 0.085 * r, 0.06 * r, 0, 0, TAU);
+      g.fill();
+    } else if (art === "angst") {
+      // Ein zittriger Mund.
+      const w = ruhig() ? 0 : Math.sin(z * 30) * 0.015 * r;
+      g.moveTo(-0.15 * r, my + 0.06 * r + w);
+      g.quadraticCurveTo(-0.075 * r, my - 0.01 * r, 0, my + 0.06 * r - w);
+      g.quadraticCurveTo(0.075 * r, my + 0.13 * r, 0.15 * r, my + 0.06 * r + w);
+      g.stroke();
+    } else if (art === "muede") {
+      g.moveTo(-0.08 * r, my + 0.06 * r);
+      g.lineTo(0.08 * r, my + 0.06 * r);
+      g.stroke();
+    } else {
+      // Ein kleines Lächeln.
+      g.moveTo(-0.13 * r, my);
+      g.quadraticCurveTo(0, my + 0.14 * r, 0.13 * r, my);
+      g.stroke();
     }
   }
 
@@ -1747,14 +2094,16 @@
     }
     // Funken.
     if (state.funken.length) {
+      const F = alleBilder().funke;
       g.globalCompositeOperation = "lighter";
       for (const p of state.funken) {
         const o = teilOrt(p);
         const a = clamp(p.leben / p.max, 0, 1);
-        g.fillStyle = `rgba(255,${Math.round(160 + 80 * a)},90,${a})`;
-        const r = Math.max(1, S * 0.012 * (0.5 + a));
-        g.fillRect(o.x - r, o.y - r, r * 2, r * 2);
+        const r = Math.max(1.5, S * 0.022 * (0.4 + a));
+        g.globalAlpha = a;
+        g.drawImage(F, o.x - r, o.y - r, r * 2, r * 2);
       }
+      g.globalAlpha = 1;
       g.globalCompositeOperation = "source-over";
     }
   }
@@ -1793,11 +2142,20 @@
       const x = bx(w, R_B), yy = by(w, R_B, y);
       if (yy < -view.S || yy > view.ph + view.S) return;
       const vorn = Math.cos(TAU * w) > -0.3;
+      // Ein kleines Monster in ihrer Farbe, mit zwei hellen Augen.
+      const r = KUGEL * view.S * 0.72;
       g.globalAlpha = (vorn ? 0.55 : 0.25) * o.blass;
+      g.save();
+      g.translate(x, yy - r);
       g.fillStyle = o.farbe;
-      g.beginPath();
-      g.arc(x, yy - KUGEL * view.S * 0.8, KUGEL * view.S * 0.7, 0, TAU);
+      koerperPfad(g, r);
       g.fill();
+      g.fillStyle = "rgba(255,255,255,0.9)";
+      g.beginPath();
+      g.ellipse(-0.34 * r, -0.04 * r, 0.13 * r, 0.19 * r, 0, 0, TAU);
+      g.ellipse(0.34 * r, -0.04 * r, 0.13 * r, 0.19 * r, 0, 0, TAU);
+      g.fill();
+      g.restore();
       g.globalAlpha = 1;
       zeigen.push({ ...o, sx: x / view.dpr, sy: (yy - KUGEL * view.S * 2) / view.dpr });
     });
@@ -1889,7 +2247,7 @@
         if (hoch < 1.05) zeichnePool(nr, hoch, state.flamme);
         if (nr === 0) zeichneHinweis(alpha);
         const x = view.cx, y = by(0, R_B, f.y);
-        const feuer = state.phase !== "bereit" && S.kette >= K.DURCH ? 1 : 0;
+        const feuer = state.phase !== "bereit" && (S.kette >= K.DURCH || S.glut) ? 1 : 0;
         zeichneFlamme(x, y, state.flamme * (1 + 0.25 * state.auf), feuer, state.erloschen);
       }
     }
@@ -1982,6 +2340,11 @@
     state.dampf = [];
     state.zahlen = [];
     state.stoss = 0;
+    state.quetsch = 0;
+    state.blinzeln = 0;
+    state.blinzelnAb = 1.5 + Math.random() * 2;
+    state.blick = 0;
+    state.winkelVor = 0;
     state.blitz.naechst = 2.5 + Math.random() * 2;
     state.blitz.hell = 0;
     state.tasten.links = false;
@@ -2073,10 +2436,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "lighthouse", fassung: "l1", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "lighthouse", fassung: "l2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "lighthouse", host, art: "tempo", fassung: "l1", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "lighthouse", host, art: "tempo", fassung: "l2", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();

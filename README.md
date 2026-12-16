@@ -6626,12 +6626,13 @@ denselben Saltos und ihrem Klang.
 
 ### Leuchtturm (Dezember 2026)
 
-**Leuchtturm** (`leuchtturm.js`, `lighthouse`, Fassung `l1`, Einheit
+**Leuchtturm** (`leuchtturm.js`, `lighthouse`, Fassung `l2`, Einheit
 «Punkte») – ein Leuchtturm in einer Sturmnacht, aufgeschnitten und von
 schräg oben gesehen (2D-Canvas). Um die Mittelsäule mit ihrer Wendeltreppe
 liegen Böden aus Holz, Eisengittern und Messing, durch die Fenster zucken
 Blitze, draussen schwappt die Brandung, und oben dreht das Leuchtfeuer.
-Eine Flamme aus der Laterne hüpft im festen Takt. Eine Regel: **Ziehe
+Eine Flamme aus der Laterne – ein kleines Feuermonster mit grossen Augen
+und Flammenschopf – hüpft im festen Takt. Eine Regel: **Ziehe
 waagrecht, um den Turm zu drehen. Die Flamme fällt durch jede Luke ein
 Stockwerk tiefer – eine Pfütze löscht sie, und bleibt sie zu lange oben,
 geht ihr der Zug aus.**
@@ -6641,9 +6642,12 @@ und wird mit jedem Stockwerk kürzer, bis 0,44 s nach 100 (`HUPF_T_MIN`,
 `HUPF_N`). Liegt beim Aufsetzen eine Luke unter ihr, fällt sie durch; eine
 Pfütze (nasse Bretter, der Regen kommt durchs Dach) löscht sie, mit 0,012
 Umdrehungen Gnade am Rand (`GNADE`). **Der Zug:** Auf jedem Boden brennt sie
-6,5 s (`ZUG0`), später nur noch 1,6 s (`ZUG_MIN`, `ZUG_N`); jedes neue
-Stockwerk füllt ihn wieder. Wer drei Stockwerke am Stück fällt (`DURCH`),
-schlägt durch den nächsten Boden – auch durch eine Pfütze. **Punkte:** jedes
+6,5 s (`ZUG0`), später nur noch 1,4 s (`ZUG_MIN`, `ZUG_N` 22), ab 150
+Stockwerken je Stockwerk noch 0,004 s weniger bis 0,75 s (`ZUG_TIEF`,
+`ZUG_SCHWUND`, `ZUG_BODEN`); jedes neue Stockwerk füllt ihn wieder. Wer drei Stockwerke am Stück fällt (`DURCH`),
+glüht weiss und schlägt durch den nächsten Boden – auch durch eine Pfütze.
+Weissglühend bleibt die Flamme, bis sie wieder aufsetzt (`glut`): Liegt dort
+eine Pfütze, verdampft sie, und die Flamme hüpft weiter. **Punkte:** jedes
 Stockwerk einer, jeder Durchschlag 5 dazu (`BONUS`), als «+5» im Bild.
 
 **Der Turm.** Jeder Boden hat eine Luke, die ersten fünf 0,3 Umdrehungen breit,
@@ -6660,10 +6664,29 @@ Schwappen), ein Drehboden ist trocken, und nach ihm kommt ein trockener.
 `LernappZufall` würfelt Lage und Breite, je Boden aus der Saat und der
 Nummer – hochkant und quer derselbe Turm.
 
+**Nach dem Durchschlag entscheidet kein Zufall** (Fassung `l2`). Vorher war
+die Landung danach Glückssache: Die Flamme fiel durch die Luke eines Bodens,
+schlug durch den nächsten und landete zwei Böden tiefer – dort war es nur
+unter der Luke direkt darüber trocken, nicht unter der, durch die sie fiel.
+Am Kern nachgerechnet (12 Türme, je 110 Böden, 24 Stellen im Rund) endeten
+so 4345 von 31 680 Durchschlägen (14 %) in einer Pfütze. Eine Regel im
+Turm (auch zwei Böden tiefer trocken) hätte das behoben, aber ein Drittel
+der Pfützen gekostet (ab 15 Stockwerken 0,59 statt 0,88 je Boden, ab 30
+0,83 statt 1,26) – der Turm wäre spürbar leichter geworden. Die Glut lässt
+den Turm, wie er ist, und man sieht sie: Solange die Flamme weiss glüht,
+kann ihr keine Pfütze etwas anhaben. Der Zufall war der häufigste Grund,
+dass eine Runde endete: Von je 20 nachgebildeten Läufen endeten so 17 der
+genauen, 16 der mittleren und 7 der ungenauen. Ohne ihn kam der genaue
+Spieler kaum noch an ein Ende – darum geht der Zug jetzt etwas schneller
+zur Neige (`ZUG_MIN` 1,4 statt 1,6 s, `ZUG_N` 22 statt 36), und tief unten
+wird er immer knapper. Jetzt endet eine Runde fast immer am Zug (sichtbar:
+das Monster wird klein, blau und müde), selten in einer Pfütze.
+
 Ausgespielt mit nachgebildeten Spielern (je 7 Türme): genau (dreht 1,3
-Umdrehungen je s, zielt 0,02 daneben, wartet 80 ms): Mitte 125 Stockwerke
-in 57 s; mittel (0,9, 0,045, 200 ms, übersieht manche Pfütze): 45 in 35 s;
-ungenau (0,7, 0,06, 300 ms, wagt keinen Schacht): 31 in 37 s, keiner vor 24 s.
+Umdrehungen je s, zielt 0,02 daneben, wartet 80 ms): Mitte 237 Stockwerke
+in 104 s (vorher 125 in 57 s); mittel (0,9, 0,045, 200 ms, übersieht manche
+Pfütze): 61 in 47 s (vorher 45 in 35 s); ungenau (0,7, 0,06, 300 ms, wagt
+keinen Schacht): 31 in 36 s, keiner vor 24 s (wie vorher).
 Wer blind dreht, kommt etwa 11 Stockwerke weit. Simulierte Spieler sehen die
 Böden voraus, darum ist der Anfang grosszügiger, als sie es bräuchten. Der
 Pilot kommt in 24 Türmen anderthalb Minuten weit.
@@ -6696,9 +6719,24 @@ Stockwerke), Säule, Gesims, Laterne und Glut sind vorgemalte Bilder, 1:1
 aufgelegt; für Blitze gibt es helle Fassungen, die überblendet werden. Die
 Böden werden von unten nach oben gezeichnet: Stirn, Bretter (Fugen, Gitter
 oder Zahnkranz), Pfützen mit Glanz, dann die Säule mit den Stufen der
-Wendeltreppe und dem Handlauf, dann die Flamme mit ihrem Lichtkreis. Die
-Flamme wird kleiner und bläulich, wenn der Zug ausgeht. Regen, Gischt,
-Funken, Splitter und Dampf sind wenige kleine Teilchen. Für Neue zeigt ein
+Wendeltreppe und dem Handlauf, dann die Flamme mit ihrem Lichtkreis.
+
+**Das Feuermonster.** Ein glühender Tropfen mit drei flackernden
+Flammenzungen als Schopf, grossen dunklen Augen mit zwei Lichtpunkten,
+Bäckchen, Ärmchen und Füsschen. Der Körper ist vorgemalt, je Farbe einmal
+(warm, weissglühend, blau ohne Zug, Kohle) und wird überblendet; Schopf,
+Ärmchen und Gesicht sind ein paar kleine Pfade. Es blinzelt alle paar
+Sekunden, schaut dorthin, woher der Turm dreht, wird beim Aufsetzen platt
+und streckt sich im Flug. Das Gesicht sagt, was los ist: ein Lächeln beim
+Hüpfen, «juhu» mit offenem Mund nach jedem neuen Stockwerk, grosse Augen und
+ein «o» im freien Fall (die Ärmchen oben), zugekniffene Augen und ein
+breites Grinsen, solange es weiss glüht, hochgezogene Brauen, ein zittriger
+Mund und ein Schweisstropfen, wenn unter ihm eine Pfütze liegt (es würde
+gleich darin landen), schwere Lider, wenn der Zug ausgeht, und erloschen ein
+Stück Kohle mit geschlossenen Augen. Ohne Zug wird es kleiner (nur bis gut
+die Hälfte) und bläulich. Die Gegner hüpfen als kleine Monster in ihrer Farbe
+mit. Regen, Gischt, Funken (weiche, vorgemalte Punkte; im Fall eine Spur),
+Splitter und Dampf sind wenige kleine Teilchen. Für Neue zeigt ein
 Bogen auf dem obersten Boden zur Luke, unten wischt ein Finger. Zehn Klänge
 aus vorhandenen: Sturm und Regen als Schleifen, ein Klacken beim Hüpfen (auf
 Eisen heller), ein Wusch durch die Luke, ein Brecher beim Durchschlag, ein
@@ -6713,11 +6751,14 @@ Türme haben denselben Takt der Böden, die ersten sechs sind trocken, unter
 keiner Luke liegt eine Pfütze, Drehböden und die Böden danach sind trocken,
 Schächte liegen übereinander; Luken, Zug, Hupf und Drehböden werden
 schmaler, knapper und schneller, Pfützen mehr; Luke, Hüpfen, Pfütze und
-Durchschlag wirken wie beschrieben; genaue Spieler kommen klar weiter als
-ungenaue, die mittleren in 20 bis 90 s, ungenaue überleben den Anfang, und
+Durchschlag wirken wie beschrieben; nach einem Durchschlag landet die Flamme
+nie in einer Pfütze (am Kern in 12 Türmen an 24 Stellen je Boden: über
+31 000 Durchschläge, über 4000 davon über einer Pfütze, die verdampft – mit
+dem alten Kern endeten genau diese im Wasser), danach ist die Glut weg;
+genaue Spieler kommen klar weiter als ungenaue, die mittleren in 20 bis 90 s, ungenaue überleben den Anfang, und
 wer blind dreht, kommt nicht weit; Finger und Pfeiltasten starten und
 drehen; die Tafel rechnet Stockwerke und Durchschläge zusammen; ein eigener
-Lauf wird hinterlegt (Fassung l1) und läuft angeschaut genau gleich, mit
+Lauf wird hinterlegt (Fassung l2) und läuft angeschaut genau gleich, mit
 denselben Durchschlägen und ihrem Klang.
 
 ### Doppelgänger (Dezember 2026)

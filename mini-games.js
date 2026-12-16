@@ -539,7 +539,7 @@
     // Der Leuchtturm: a, wohin die Hand den Turm stellte (Teile, 2048 je Umdrehung), b, wo die Flamme ist
     // (Hundertstel Stockwerke), c das Ende (1 Pfütze, 2 kein Zug). Gelesen wird alle drei Schritte; die
     // Flamme fällt beim Zuschauen aus der Saat Schritt für Schritt neu – leuchtturm.js, zuschauenTakt.
-    lighthouse: { fassung: "l1" },
+    lighthouse: { fassung: "l2" },
     // Doppelgänger: a, b wo die Figur ist (Einheiten zu 2 cm), c die Schleife mal 8, dazu 1 mit Schlüssel,
     // 2 während die Zeit zurückläuft, 4 am Schluss. Türen und Schlüssel kommen beim Zuschauen aus der Saat,
     // die Echos aus der Aufzeichnung selbst – doppelgaenger.js, zuschauenTakt.
