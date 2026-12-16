@@ -81,5 +81,8 @@ export const SPIELE = {
   "ropeTeam": ["Seilschaft", "Punkte"],
   "fleaCircus": ["Flohzirkus", "Punkte"],
   "mopedFlip": ["Töffli", "Punkte"],
+  "lighthouse": ["Leuchtturm", "Punkte"],
+  "doppelganger": ["Doppelgänger", "Punkte"],
+  "mirrorCabinet": ["Spiegelkabinett", "Punkte"],
   "iceAxe": ["Pickel", "Meter"],
 };
