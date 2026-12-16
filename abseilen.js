@@ -79,24 +79,30 @@
       L: 4.5,               // die Seillänge (m): so weit liegt der nächste Haken
       KOERPER: 0.4,         // so breit ist der Schwingende (Fels, Edelweiss)
       FELS_R: 0.45,         // so weit ragt eine Felsnase
-      U0: 3.1,              // so lange dauert ein Umlauf am Anfang (s) …
+      U0: 2.8,              // so lange dauert ein Umlauf am Anfang (s) …
       UMIN: 1.42,           // … und so kurz würde er zuletzt …
-      U_K: 40,              // … und so schnell geht es dorthin (Haken)
+      U_K: 20,              // … und so schnell geht es dorthin (Haken)
       F0: 0.215,            // die halbe Greifweite am Anfang (s) …
-      FMIN: 0.072,          // … zuletzt …
-      F_K: 24,              // … und wie schnell
+      FMIN: 0.096,          // … zuletzt …
+      F_K: 5.5,             // … und wie schnell
       EXTRA0: 1.8,          // so viele Runden hält ein Haken anfangs über den ersten Durchgang hinaus …
       EXTRAMIN: 0.35,       // … und zuletzt …
-      EXTRA_K: 45,          // … und wie schnell das weniger wird
-      SANFT: 6,             // so viele Anker zu Beginn: nur Haken, fast gerade hinunter
-      EDEL_ALLE: 8,         // jeder achte Anker trägt ein Edelweiss …
-      EDEL_REST: 6,         // … der 6., 14., 22. …
+      EXTRA_K: 18,          // … und wie schnell das weniger wird
+      SANFT: 4,             // so viele Anker zu Beginn: nur Haken, fast gerade hinunter
+      ALLE: 8,              // Edelweiss, Pendel, Umlenkung und Doppelhaken kommen jeden achten Haken …
+      EDEL_REST: 6,         // … das Edelweiss am 6., 14., 22. Anker …
+      PENDEL_AB: 9,         // … der Pendelhaken als 9., 17., 25. …
+      UMLENK_AB: 10,        // … der Umlenkhaken als 10., 18., 26. …
+      DOPPEL_AB: 11,        // … und die zwei Haken eines Doppels als 11. und 12., 19. und 20. …
       EDEL_PUNKTE: 10,
-      FELS_AB: 10,          // die erste Felsnase
-      ROST_AB: 13,          // der erste rostige Haken
+      FELS_AB: 5,           // die erste Felsnase
+      ROST_AB: 7,           // der erste rostige Haken
       ROST_FENSTER: 0.65,   // so viel Greifweite hat ein rostiger
-      UMLENK_AB: 18,        // der erste Umlenkhaken …
-      UMLENK_REST: 2,       // … und danach jeder achte (18, 26, 34 …)
+      PENDEL_L: 2.6,        // so lang ist die Schlinge eines Pendelhakens (m) …
+      PENDEL_AUS: 1.35,     // … so weit schwingt er aus, gesehen vom Anker (Greifweiten) …
+      PENDEL_P: [2.0, 2.6], // … und so lange dauert ein Hin und Her (s)
+      DOPPEL_ZEIT: [0.32, 0.42], // so lange (s) fliegt er vom ersten Haken eines Doppels zum zweiten …
+      DOPPEL_MIN: 0.12,     // … und mindestens so weit (Runden)
       FELS_SPAET: 0.45,     // so viel der Greifweite bleibt hinter dem Haken, wo Fels ist
       VORAUS: 12,           // so weit voraus steht die Wand (Haken)
       FELS_NACH: 6,         // so viele Haken später wird über eine Felsnase entschieden
@@ -114,12 +120,12 @@
     // Wie weit (in Runden) der nächste Haken um den Anker herum liegt.
     function bogen(k) {
       if (k < K.SANFT) return [0.42, 0.58];
-      const f = 1 - Math.exp(-(k - K.SANFT) / 30);
+      const f = 1 - Math.exp(-(k - K.SANFT) / 15);
       return [0.38 - 0.2 * f, 0.62 + 0.26 * f];
     }
     // Wie oft Fels und Rost vorkommen, sobald es sie gibt.
-    const felsOft = (k) => 0.45 + 0.35 * (1 - Math.exp(-(k - K.FELS_AB) / 30));
-    const rostOft = (k) => 0.1 + 0.18 * (1 - Math.exp(-(k - K.ROST_AB) / 30));
+    const felsOft = (k) => 0.3 + 0.4 * (1 - Math.exp(-(k - K.FELS_AB) / 25));
+    const rostOft = (k) => 0.2 + 0.3 * (1 - Math.exp(-(k - K.ROST_AB) / 20));
 
     // Wo die Wand ist: Die Haken bleiben in einem Band um die Mitte, die
     // langsam hin und her wandert; der Pfeiler ist breiter als jede Bahn.
@@ -142,13 +148,26 @@
       return R;
     }
 
-    // Welcher Art der Haken j ist (n normal, e Edelweiss-Anker, r Rost, u
-    // Umlenkung). Edelweiss und Umlenkung kommen im festen Takt.
-    function artVon(R, j) {
-      if (j >= K.EDEL_REST && j % K.EDEL_ALLE === K.EDEL_REST) return "e";
-      if (j >= K.UMLENK_AB && j % K.EDEL_ALLE === K.UMLENK_REST) return "u";
+    // Welcher Art der Haken j ist: n normal, e Edelweiss-Anker, r Rost, u
+    // Umlenkung, p Pendel, d und z die zwei Haken eines Doppels. Alles ausser
+    // Rost kommt im festen Takt.
+    function festeArt(j) {
+      const im = (ab) => j >= ab && j % K.ALLE === ab % K.ALLE;
+      if (im(K.EDEL_REST)) return "e";
+      if (im(K.PENDEL_AB)) return "p";
+      if (im(K.UMLENK_AB)) return "u";
+      if (im(K.DOPPEL_AB)) return "d";
+      if (im(K.DOPPEL_AB + 1)) return "z";
       if (j === K.ROST_AB) return "r";
-      if (j > K.ROST_AB + 1 && R.H[j - 1]?.art !== "r" && R.zahl() < rostOft(j)) return "r";
+      return "n";
+    }
+    // Rost nie zweimal hintereinander und nie vor einem Pendel- oder
+    // Doppelhaken: Ein rostiger Anker hält dafür nicht lange genug.
+    function artVon(R, j) {
+      const art = festeArt(j);
+      if (art !== "n") return art;
+      const naechste = festeArt(j + 1);
+      if (j > K.ROST_AB + 1 && R.H[j - 1]?.art !== "r" && naechste !== "p" && naechste !== "d" && R.zahl() < rostOft(j)) return "r";
       return "n";
     }
 
@@ -156,15 +175,59 @@
 
     // Ob ein neuer Haken an (x, y) gut liegt: im Band, nicht zu nah an den
     // letzten und nicht auf der Kreisbahn des vorletzten Ankers.
-    function passt(R, j, x, y) {
+    // Der zweite Haken eines Doppels liegt zwangsläufig nahe der Bahn um den
+    // vorletzten Anker (locker): Dort zählt nur der Abstand.
+    function passt(R, j, x, y, band = BAND * K.L, locker = false) {
       const H = R.H;
-      if (Math.abs(x - mitte(R, y)) > BAND * K.L) return false;
+      if (Math.abs(x - mitte(R, y)) > band) return false;
       for (let i = Math.max(0, j - 4); i < j - 1; i += 1) {
         const d = dist(x, y, H[i].x, H[i].y);
         if (d < 2.2) return false;
-        if (i === j - 2 && Math.abs(d - K.L) < 1.1) return false;
+        if (i === j - 2 && !locker && Math.abs(d - K.L) < 1.1) return false;
       }
       return true;
+    }
+
+    // Der Pendelhaken hängt an einer Schlinge, die an der Wand über ihm
+    // festgemacht ist, und schwingt hin und her – nach der Uhr des Laufs (tau
+    // in s), also bei jedem Lauf durch dieselbe Wand gleich. Ruhe ist (x, y).
+    function hakenOrt(B, tau) {
+      const P = B.pendel;
+      if (!P) return { x: B.x, y: B.y, phi: 0 };
+      const phi = P.amp * Math.sin(P.om * tau + P.ph);
+      return { x: P.qx + P.l * Math.sin(phi), y: P.qy - P.l * Math.cos(phi), phi };
+    }
+    // Unter welchem Winkel um den Anker A der nächste Haken B zur Zeit tau ist.
+    function zielWinkel(A, B, tau) {
+      if (!B?.pendel) return A.beta;
+      const h = hakenOrt(B, tau);
+      return Math.atan2(h.y - A.y, h.x - A.x);
+    }
+    // Wann (s nach tk, dem Einklinken am Anker j) der Schwingende in der
+    // Runde runde um um (Bogenmass, + dahinter) am Haken j+1 vorbei ist. Der
+    // Pendelhaken ist um den Anker langsamer als der Schwingende: Es gibt
+    // genau einen Zeitpunkt, die Halbierung findet ihn.
+    function bisHaken(R, j, tk, runde = 0, um = 0) {
+      const A = R.H[j];
+      const B = R.H[j + 1];
+      const weg = (A.s + runde) * TAU + um;
+      if (!B?.pendel) return weg / A.w;
+      const rest = (t) => A.w * t - weg - A.d * wrap(zielWinkel(A, B, tk + t) - A.beta);
+      let lo = (weg - 0.8) / A.w;
+      let hi = (weg + 0.8) / A.w;
+      for (let n = 0; n < 40; n += 1) {
+        const m = (lo + hi) / 2;
+        if (rest(m) < 0) lo = m; else hi = m;
+      }
+      return (lo + hi) / 2;
+    }
+    // Wie spät der Weg zum Pendelhaken B schlimmstenfalls hinter der ganzen
+    // Greifweite endet: über alle Lagen der Schlinge beim Einklinken.
+    function pendelSpaetestens(R, j) {
+      const P = R.H[j + 1].pendel;
+      let max = 0;
+      for (let n = 0; n < 48; n += 1) max = Math.max(max, bisHaken(R, j, (n / 48) * (TAU / P.om), 0, R.H[j].spaet));
+      return max;
     }
 
     // Baut Haken j+1 vom Anker j aus – und legt fest, wie es am Anker j
@@ -176,8 +239,9 @@
       const art = artVon(R, j + 1);
       const U = umlauf(j);
       const w = TAU / U;
+      const dNeu = art === "u" ? -A.d : A.d;
       let [lo, hi] = bogen(j);
-      if (A.art === "r") hi = Math.min(hi, 0.45);
+      if (A.art === "r") hi = Math.min(hi, 0.5);
       if (A.art === "e") { lo = Math.max(lo, 0.3); hi = Math.min(hi, 0.62); }
       // Jeder Haken liegt tiefer als der Anker, mindestens 20° unter der Waagrechten.
       const sinMin = Math.sin(20 * Math.PI / 180);
@@ -188,24 +252,80 @@
         if (Math.sin(beta) > -sinMin) return null;
         return { s, beta, x, y };
       };
-      // Am Edelweiss-Anker muss hinter dem Haken Platz für die Blume sein.
+      // Der Haken unter dem Winkel beta – wie weit er auf der Bahn liegt.
+      const bei = (beta) => versuche((((A.d * (beta - A.sigma)) % TAU) + TAU) % TAU / TAU);
+      // Wo der erste Haken eines Doppels von hier aus läge (e Grad mehr als
+      // die 20°): knapp unter der Waagrechten, wo der Schwingende wieder steigt.
+      const doppelWinkel = (d, e) => {
+        const b = (20 + e) * Math.PI / 180;
+        return d > 0 ? -b : b - Math.PI;
+      };
+      // Am Edelweiss-Anker muss hinter dem Haken Platz für die Blume sein;
+      // vor einem Doppel muss der erste Haken davon noch im Band liegen.
       const mitBlume = (v) => A.art !== "e" || Boolean(edelOrt(R, j, v));
+      // Der erste Haken eines Doppels liegt weit draussen: Er darf über das
+      // Band hinaus, muss aber gut auf dem Fels sitzen.
+      const doppelGut = (x, y, rand) => Math.abs(x - mitte(R, y)) <= BAND * K.L + 1 && aufFels(R, x, y, rand);
+      // Vor einem Pendelhaken liegt der Anker nah der Mitte: Der Pendelhaken
+      // hängt fast senkrecht darunter.
+      const vor = (v) => {
+        const nach = festeArt(j + 2);
+        // Ein rostiger Haken hat nur einen kurzen Weg zum nächsten: Er
+        // sitzt darum nah der Mitte.
+        if (nach === "p" || art === "r") return Math.abs(v.x - mitte(R, v.y)) <= 1.6;
+        if (nach !== "d") return true;
+        const b = doppelWinkel(dNeu, 10);
+        const x = v.x + K.L * Math.cos(b);
+        const y = v.y + K.L * Math.sin(b);
+        return doppelGut(x, y, 0.9) && passt(R, j + 2, x, y, BAND * K.L + 1);
+      };
+      // Der Pendelhaken bleibt auch ganz ausgeschwungen über dem Fels.
+      const pendelGut = (v) => art !== "p" || (aufFels(R, v.x - 1.9, v.y + 0.6, 0) && aufFels(R, v.x + 1.9, v.y + 0.6, 0));
+      const gut = (v) => mitBlume(v) && vor(v) && pendelGut(v) && (art !== "d" || doppelGut(v.x, v.y, 0.7));
+      // Wie gewürfelt wird: der Weg auf dem Bogen – beim Pendelhaken nah unter
+      // dem Anker (die Bahn läuft dort waagrecht), beim Doppel knapp unter der
+      // Waagrechten und dann ein kurzes Stück weiter.
+      let wurf = () => versuche(lo + R.zahl() * (hi - lo));
+      let band = BAND * K.L;
+      let locker = false;
+      let raster = [lo, hi];
+      if (art === "p") {
+        wurf = () => bei(-Math.PI / 2 + (R.zahl() - 0.5) * 0.76);
+        band = BAND * K.L - 0.3;
+        raster = null;
+      } else if (art === "d") {
+        wurf = () => bei(doppelWinkel(A.d, R.zahl() * 20));
+        band = BAND * K.L + 1;
+        raster = null;
+      } else if (art === "z") {
+        // Der Schwingende fängt knapp über der Waagrechten an und fällt: Nach
+        // einem kurzen Stück ist er wieder 20° darunter (versuche prüft das).
+        const [z0, z1] = K.DOPPEL_ZEIT.map((t) => Math.max(K.DOPPEL_MIN, t / U));
+        wurf = () => versuche(z0 + R.zahl() * (z1 - z0));
+        locker = true;
+        raster = [K.DOPPEL_MIN, 0.32];
+      }
       let wahl = null;
       for (let n = 0; n < 24 && !wahl; n += 1) {
-        const v = versuche(lo + R.zahl() * (hi - lo));
-        if (v && passt(R, j + 1, v.x, v.y) && mitBlume(v)) wahl = v;
+        const v = wurf();
+        if (v && passt(R, j + 1, v.x, v.y, band, locker) && gut(v)) wahl = v;
       }
-      // Kein Wurf passt: der beste Weg auf einem Raster – erst mit allen
-      // Regeln, dann nur noch hinunter.
+      // Kein Wurf passt: der beste Weg auf einem Raster. Am schwersten wiegt,
+      // wenn der Haken aus dem Band (und bald vom Fels) liefe, dann ein zu
+      // kleiner Abstand, dann die übrigen Wünsche – und ein Weg ausserhalb
+      // des Bogens nur, wenn es nicht anders geht.
       if (!wahl) {
         let best = null;
-        for (let s = lo; s <= hi + 1e-9; s += 0.01) {
-          const v = versuche(s);
-          if (!v) continue;
+        const pruefe = (v, aussen = 0) => {
+          if (!v) return;
           const m = Math.abs(v.x - mitte(R, v.y));
-          const note = (passt(R, j + 1, v.x, v.y) ? 0 : 100) + (mitBlume(v) ? 0 : 50) + m;
+          const note = 40 * Math.max(0, m - band) + (passt(R, j + 1, v.x, v.y, Infinity, locker) ? 0 : 30) + (gut(v) ? 0 : 20) + aussen + m;
           if (!best || note < best.note) best = { ...v, note };
-        }
+        };
+        if (art === "p") for (let b = -0.38; b <= 0.38 + 1e-9; b += 0.02) pruefe(bei(-Math.PI / 2 + b));
+        else if (art === "d") for (let e = 0; e <= 20; e += 1) pruefe(bei(doppelWinkel(A.d, e)));
+        else if (art === "z") for (let s = raster[0]; s <= raster[1] + 1e-9; s += 0.01) pruefe(versuche(s));
+        else for (let s = 0.1; s <= 0.95 + 1e-9; s += 0.01) pruefe(versuche(s), s >= raster[0] - 1e-9 && s <= raster[1] + 1e-9 ? 0 : 60);
         wahl = best || versuche(0.5) || { s: 0.5, beta: -Math.PI / 2, x: A.x, y: A.y - K.L };
       }
       const F = fenster(j) * (art === "r" ? K.ROST_FENSTER : 1);
@@ -219,8 +339,26 @@
         A.T = Math.max(A.T, (wahl.s + 1.28) * U + F);
         A.edel = edelOrt(R, j, wahl);
       }
-      const d = art === "u" ? -A.d : A.d;
-      H.push({ i: j + 1, x: wahl.x, y: wahl.y, art, d, sigma: wahl.beta + Math.PI });
+      const B = { i: j + 1, x: wahl.x, y: wahl.y, art, d: dNeu, sigma: wahl.beta + Math.PI };
+      H.push(B);
+      if (art === "p") {
+        // Die Schlinge hängt senkrecht über dem Haken; wie schnell und in
+        // welcher Lage sie schwingt, kommt aus dem Zufall der Wand.
+        const P = K.PENDEL_P[0] + R.zahl() * (K.PENDEL_P[1] - K.PENDEL_P[0]);
+        B.pendel = { qx: B.x, qy: B.y + K.PENDEL_L, l: K.PENDEL_L, amp: 0, om: TAU / P, ph: R.zahl() * TAU };
+        // So weit ausschwingen, dass er – vom Anker aus gesehen – nach
+        // beiden Seiten gut eine Greifweite neben der Ruhe hängt: Wer dort
+        // tippt, wo er ruht, greift ins Leere.
+        let a0 = 0.1;
+        let a1 = 1.4;
+        for (let n = 0; n < 30; n += 1) {
+          B.pendel.amp = (a0 + a1) / 2;
+          const um = (phi) => Math.abs(wrap(Math.atan2(B.pendel.qy - B.pendel.l * Math.cos(phi) - A.y, B.pendel.qx + B.pendel.l * Math.sin(phi) - A.x) - A.beta));
+          if (Math.min(um(B.pendel.amp), um(-B.pendel.amp)) < K.PENDEL_AUS * A.W) a0 = B.pendel.amp; else a1 = B.pendel.amp;
+        }
+        // Der Anker hält, bis auch der späteste Weg durch die Greifweite ist.
+        A.T = pendelSpaetestens(R, j) + extra(j) * U;
+      }
       // Über die Felsnase am Anker j+1−FELS_NACH entscheiden: Jetzt stehen
       // alle Haken, deren Bahnen sie kreuzen könnte.
       const f = j + 1 - K.FELS_NACH;
@@ -250,6 +388,8 @@
       const H = R.H;
       const A = H[f];
       if (A.art === "e" || !A.beta) return;
+      // Vor einem Pendel- oder Doppelhaken bleibt die Bahn frei.
+      if (["p", "d", "z"].includes(H[f + 1]?.art)) return;
       if (f > K.FELS_AB && R.zahl() >= felsOft(f)) return;
       // Wie weit (als Winkel) Fels und Kletterer einander berühren.
       const rand = 2 * Math.asin((K.KOERPER + K.FELS_R) / (2 * K.L)) + 0.01;
@@ -320,7 +460,7 @@
       if (S.aus) return false;
       if (!S.laeuft) { starten(S); return true; }
       const A = S.R.H[S.k];
-      const fehl = A.d * wrap(S.theta - A.beta);
+      const fehl = A.d * wrap(S.theta - zielWinkel(A, S.R.H[S.k + 1], S.uhr));
       if (fehl >= -A.W && fehl <= A.spaet) {
         const von = S.k;
         S.k += 1;
@@ -376,7 +516,7 @@
       if (!S.laeuft) return true;
       const A = S.R.H[S.k];
       if (A.edel && !S.genommen.has(S.k)) return false;
-      const fehl = A.d * wrap(S.theta - A.beta);
+      const fehl = A.d * wrap(S.theta - zielWinkel(A, S.R.H[S.k + 1], S.uhr));
       return fehl >= 0 && fehl <= A.spaet;
     }
 
@@ -394,12 +534,19 @@
         if (A.T < A.s * A.U + A.F) return false;
         if (A.edel && A.T < (A.s + 1) * A.U + A.F) return false;
         if (j < K.SANFT && (A.art !== "n" || A.fels)) return false;
+        // Der Pendelhaken: Wie die Schlinge auch liegt, wenn der Anker
+        // eingeklinkt wird – der Weg durch die ganze Greifweite endet, bevor
+        // der Anker bricht; er hängt dicht unter dem Anker, und kein Fels ist
+        // vor dem Haken. Ein Doppel: der zweite Haken nach einem kurzen Stück.
+        if ((B.art === "p") !== Boolean(B.pendel)) return false;
+        if (B.pendel && (A.T < pendelSpaetestens(R, j) + 0.2 || Math.cos(A.beta) ** 2 > Math.sin(0.4) ** 2 || A.fels)) return false;
+        if (B.art === "z" && (A.art !== "d" || A.s < K.DOPPEL_MIN - 1e-9 || A.s > 0.32 + 1e-9)) return false;
         // Die Felsnasen: auf dem Weg vom Start der Bahn bis zum Haken (und
         // durch die ganze Greifweite) ist keine im Weg.
         for (let i = Math.max(0, j - 5); i <= j + 6 && i < H.length; i += 1) {
           const F = H[i].fels;
           if (!F) continue;
-          for (let a = 0; a <= A.s * TAU + A.spaet; a += 0.02) {
+          for (let a = 0; a <= A.s * TAU + A.spaet + (B.pendel ? 0.5 : 0); a += 0.02) {
             const th = A.sigma + A.d * a;
             if (dist(A.x + K.L * Math.cos(th), A.y + K.L * Math.sin(th), F.x, F.y) < K.KOERPER + F.r - 1e-6) return false;
           }
@@ -410,7 +557,9 @@
 
     return {
       K, TAU, wrap, umlauf, fenster, extra, bogen, mitte, kante, aufFels, neueRoute, routeBis, neuerLauf,
-      starten, tippen, schritt, lage, haelt, pilot, gueltig,
+      starten, tippen, schritt, lage, haelt, pilot, gueltig, festeArt, hakenOrt, zielWinkel, bisHaken,
+      // Wann (s nach dem Einklinken) der Schwingende am nächsten Haken ist.
+      ankunft: (S, runde = 0, um = 0) => bisHaken(S.R, S.k, S.tk, runde, um),
     };
   }
   // --- Kern: Ende ---
@@ -455,6 +604,7 @@
     wickel: 0,              // was zum Winkel kommt, damit a beim Umklinken nicht springt
     koerper: [null, null],  // wie die beiden gerade im Bild sind (Ort, Lage), weich nachgeführt
     griff: null,            // das letzte Einklinken: { t0, k, von: {x, y} }
+    nachPendel: null,       // am Pendelhaken eingeklinkt: { k, t0, phi, dphi, om } – er schwingt aus
     teile: [],              // Staub, Schnee, Funken, Blüten
     schilder: [],           // «+10» am Edelweiss
     fetzen: [],             // Wolkenfetzen vor der Wand
@@ -519,6 +669,28 @@
   const anker = () => state.S.R.H[state.S.k];
   // Wer schwingt: am Anfang sie (0), nach jedem Einklinken der andere.
   const schwinger = () => state.S.k & 1;
+  // Wo (als Winkel um den Anker) der nächste Haken gerade ist.
+  const ziel = () => kern.zielWinkel(anker(), state.S.R.H[state.S.k + 1], state.S.uhr);
+  // Wo der Anker im Bild ist: Am Pendelhaken eingeklinkt, schwingt die
+  // Schlinge gedämpft in die Ruhe zurück – der Kern rechnet schon mit der Ruhe.
+  function ankerBild() {
+    const A = anker();
+    const n = state.nachPendel;
+    if (!A.pendel || !n || n.k !== state.S.k) return { x: A.x, y: A.y, phi: 0 };
+    const t = Math.max(0, state.zeit - n.t0);
+    const daempf = 2.6;
+    const phi = Math.exp(-daempf * t) * (n.phi * Math.cos(n.om * t) + ((n.dphi + daempf * n.phi) / n.om) * Math.sin(n.om * t));
+    const P = A.pendel;
+    return { x: P.qx + P.l * Math.sin(phi), y: P.qy - P.l * Math.cos(phi), phi };
+  }
+  // Wo Haken i im Bild hängt: Ein Pendelhaken schwingt, bis er Anker ist.
+  function hakenBild(i) {
+    const S = state.S;
+    const B = S.R.H[i];
+    if (!B.pendel || i < S.k) return { x: B.x, y: B.y, phi: 0 };
+    if (i === S.k) return ankerBild();
+    return kern.hakenOrt(B, S.uhr);
+  }
   const u = (w) => ({ x: Math.cos(w), y: Math.sin(w) });
 
   // Was die Aufzeichnung festhält: a der Winkel ohne Sprung (in Tausendsteln),
@@ -580,6 +752,13 @@
     state.wickel = Math.round((vorPhi - roh) / TAU) * TAU;
     const p = { x: alt.x + K.L * Math.cos(vorTheta), y: alt.y + K.L * Math.sin(vorTheta) };
     state.griff = { t0: state.zeit, k: S.k, von: p };
+    // Am Pendelhaken: Er schwingt mit, wie er gerade war, und kommt zur Ruhe.
+    if (neu.pendel) {
+      const P = neu.pendel;
+      const w = P.om * S.uhr + P.ph;
+      state.nachPendel = { k: S.k, t0: state.zeit, phi: P.amp * Math.sin(w), dphi: P.amp * P.om * Math.cos(w), om: P.om };
+      ton("seilschaft.umlenk", { laut: 0.4, hoehe: 1.25 }, 30);
+    }
     staub(neu.x, neu.y, 7, "kreide", 0.9);
     funken(neu.x, neu.y, 6);
     // Der alte Haken bröckelt hinter ihnen weg.
@@ -612,6 +791,7 @@
     state.dauer = S.uhr;
     state.grund = grund;
     const A = anker();
+    const ab = ankerBild();
     const p = kern.lage(S);
     const w = A.w * A.d;
     // Der Schwingende fliegt in der Richtung weiter, in der er war; der Anker
@@ -623,7 +803,7 @@
       grund,
       k: S.k,
       a: { x: p.x, y: p.y, vx: tang.x * stopp, vy: tang.y * stopp, w: (Math.random() - 0.5) * 5 },
-      b: { x: A.x, y: A.y - 0.3, vx: tang.x * 0.15, vy: 0.6, w: (Math.random() - 0.5) * 4 },
+      b: { x: ab.x, y: ab.y - 0.3, vx: tang.x * 0.15, vy: 0.6, w: (Math.random() - 0.5) * 4 },
     };
     if (grund === "haken") {
       state.ausgebrochen = S.k;
@@ -745,7 +925,6 @@
   function koerperTakt(dt, sofort = false) {
     const S = state.S;
     if (!S || state.fall) return;
-    const A = anker();
     const p = kern.lage(S);
     const i = schwinger();
     const steht = !S.laeuft;
@@ -753,7 +932,8 @@
     ziel[i] = { x: p.x, y: p.y, w: steht ? Math.PI / 2 : S.theta + Math.PI };
     // Am Anker: Er hängt unter dem Haken und lehnt sich gegen den Zug.
     const zug = Math.cos(S.theta);
-    ziel[1 - i] = { x: A.x - zug * 0.12, y: A.y - 0.32, w: Math.PI / 2 - zug * 0.22 * (steht ? 0 : 1) };
+    const ab = ankerBild();
+    ziel[1 - i] = { x: ab.x - zug * 0.12, y: ab.y - 0.32, w: Math.PI / 2 - zug * 0.22 * (steht ? 0 : 1) + ab.phi * 0.5 };
     for (const j of [0, 1]) {
       const k = state.koerper[j];
       const z = ziel[j];
@@ -1728,7 +1908,8 @@
     g.arc(X(A.x), Y(A.y), K.L * s, 0, TAU);
     g.stroke();
     // Der Weg bis zum Haken, deutlicher.
-    const bisHaken = A.d * kern.wrap(A.beta - S.theta);
+    const zw = ziel();
+    const bisHaken = A.d * kern.wrap(zw - S.theta);
     const weg = bisHaken > -A.W ? bisHaken : bisHaken + TAU;
     if (weg > 0.05) {
       g.strokeStyle = "rgba(255,250,236,0.6)";
@@ -1738,8 +1919,8 @@
     }
     g.setLineDash([]);
     // Die Greifweite: das helle Stück um den Haken.
-    const a0 = A.beta - A.d * A.W;
-    const a1 = A.beta + A.d * A.spaet;
+    const a0 = zw - A.d * A.W;
+    const a1 = zw + A.d * A.spaet;
     const puls = ruhig() ? 1 : 0.85 + 0.15 * Math.sin(t * 5);
     g.strokeStyle = `rgba(255,214,120,${(0.28 * puls).toFixed(3)})`;
     g.lineWidth = 0.42 * s;
@@ -1752,14 +1933,28 @@
     g.restore();
   }
 
-  // Ein Haken: eine Lasche mit Ring. art n, e (solide), r (Rost), u (Umlenkung).
-  function haken(x, y, art, licht, alpha = 1, wackel = 0) {
+  // Ein Haken: eine Lasche mit Ring. art n, e (solide), r (Rost), u
+  // (Umlenkung), d und z (die zwei eines Doppels, rot), p (ein Karabiner an
+  // der Pendelschlinge, um dreh gedreht).
+  function haken(x, y, art, licht, alpha = 1, wackel = 0, dreh = 0) {
     const s = view.s;
     const px = X(x) + wackel;
     const py = Y(y);
+    if (art === "p") { karabiner(px, py, licht, alpha, dreh); return; }
     g.save();
     g.globalAlpha = alpha;
     const r = (art === "e" ? 0.26 : 0.21) * s;
+    if (art === "d" || art === "z") {
+      // Rot umrandet: Hier geht es zweimal schnell hintereinander.
+      g.strokeStyle = "rgba(20,12,30,0.55)";
+      g.lineWidth = Math.max(2.4, 0.13 * s);
+      g.beginPath();
+      g.arc(px, py, r * 1.6, 0, TAU);
+      g.stroke();
+      g.strokeStyle = "#e8453c";
+      g.lineWidth = Math.max(1.6, 0.08 * s);
+      g.stroke();
+    }
     // Die Lasche, an die Wand geschraubt.
     g.fillStyle = art === "r" ? "#5c3a26" : "#5a5e6e";
     g.beginPath();
@@ -1770,7 +1965,7 @@
     g.arc(px, py - r * 1.05, r * 0.22, 0, TAU);
     g.fill();
     // Der Ring.
-    const ring = art === "r" ? "#b8622e" : art === "e" ? "#f0f2f8" : licht ? "#ffe39a" : "#d8dce6";
+    const ring = art === "r" ? "#b8622e" : art === "e" ? "#f0f2f8" : licht ? "#ffe39a" : art === "d" || art === "z" ? "#ffb4a8" : "#d8dce6";
     g.lineWidth = Math.max(1.6, r * 0.42);
     g.strokeStyle = "rgba(20,12,30,0.6)";
     g.beginPath();
@@ -1803,6 +1998,40 @@
     g.fillStyle = "rgba(255,255,255,0.9)";
     g.beginPath();
     g.arc(px + r * 0.55, py - r * 0.55, Math.max(1, r * 0.16), 0, TAU);
+    g.fill();
+    g.restore();
+  }
+
+  // Der Karabiner am Ende einer Pendelschlinge: ein ovaler Ring mit Schnapper,
+  // längs der Schlinge.
+  function karabiner(px, py, licht, alpha, dreh) {
+    const s = view.s;
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(px, py);
+    g.rotate(-dreh);
+    const rx = 0.17 * s;
+    const ry = 0.27 * s;
+    g.lineWidth = Math.max(2, 0.1 * s);
+    g.strokeStyle = "rgba(20,12,30,0.6)";
+    g.beginPath();
+    g.ellipse(0, 0, rx, ry, 0, 0, TAU);
+    g.stroke();
+    g.lineWidth = Math.max(1.4, 0.065 * s);
+    g.strokeStyle = licht ? "#ffe39a" : "#e2e5ee";
+    g.beginPath();
+    g.ellipse(0, 0, rx, ry, 0, 0, TAU);
+    g.stroke();
+    // Der Schnapper auf der einen Seite, ein Glanz auf der anderen.
+    g.strokeStyle = licht ? "#c89a3a" : "#8c92a6";
+    g.lineWidth = Math.max(1, 0.04 * s);
+    g.beginPath();
+    g.moveTo(rx * 0.95, -ry * 0.45);
+    g.lineTo(rx * 0.55, ry * 0.5);
+    g.stroke();
+    g.fillStyle = "rgba(255,255,255,0.9)";
+    g.beginPath();
+    g.arc(-rx * 0.55, -ry * 0.5, Math.max(1, 0.04 * s), 0, TAU);
     g.fill();
     g.restore();
   }
@@ -1864,41 +2093,175 @@
         g.drawImage(sp, X(A.edel.x) - gr * puls / 2, Y(A.edel.y) - gr * puls / 2, gr * puls, gr * puls);
       }
     }
+    // Ein Doppel: Die zwei Haken verbindet eine rote Schlinge – erst den
+    // oberen, gleich danach den unteren.
+    for (let i = Math.max(von, S.k); i < bis; i += 1) {
+      if (H[i].art !== "d" || H[i + 1].art !== "z" || H[i].y < unten || H[i + 1].y > oben) continue;
+      doppelSchlinge(H[i], H[i + 1], i > S.k ? 1 : 0.55, t);
+    }
     for (let i = von; i <= bis; i += 1) {
       const A = H[i];
-      if (A.y < unten || A.y > oben) continue;
+      if (A.y < unten - 1 || A.y > oben + 3) continue;
       if (i === state.ausgebrochen) continue;
       if (i < S.k) {
-        // Verlassene Haken: nur noch ein Bohrloch und die Lasche.
+        // Verlassene Haken: nur noch ein Bohrloch und die Lasche – eine
+        // Pendelschlinge hängt leer.
+        if (A.pendel) schlinge(A, { x: A.x, y: A.y + 0.25 }, 0.5);
         g.fillStyle = "rgba(30,18,40,0.55)";
         g.beginPath();
         g.arc(X(A.x), Y(A.y + 0.18), 0.08 * s, 0, TAU);
         g.fill();
         continue;
       }
+      const ort = hakenBild(i);
       const naechster = i === S.k + 1 && !state.fall;
       if (naechster) {
         const gl = sprite("glanzGold", () => glanzMalen([255, 220, 140]));
         const puls = ruhig() ? 1 : 0.8 + 0.2 * Math.sin(t * 6);
         const gr = 1.9 * s * puls;
-        g.drawImage(gl, X(A.x) - gr / 2, Y(A.y) - gr / 2, gr, gr);
+        g.drawImage(gl, X(ort.x) - gr / 2, Y(ort.y) - gr / 2, gr, gr);
       }
       let wackel = 0;
       if (i === S.k && S.laeuft && !state.fall) {
         const h = kern.haelt(S);
         if (h < 0.35 && !ruhig()) wackel = Math.sin(t * 60) * (0.35 - h) * 0.25 * s;
       }
+      const alpha = i > S.k + 1 ? 0.85 : 1;
+      if (A.pendel) pendel(A, ort, i > S.k, alpha);
       if (A.art === "u") umlenkPfeil(A.x, A.y, A.d);
-      haken(A.x, A.y, A.art, naechster, i > S.k + 1 ? 0.85 : 1, wackel);
+      haken(ort.x, ort.y, A.art, naechster, alpha, wackel, ort.phi);
     }
     zeichneHalt(t);
+  }
+
+  // Die Schlinge eines Pendelhakens: ein Bandschlingenstück vom Bohrhaken an
+  // der Wand (q) zum Karabiner (h), violett mit heller Naht.
+  function schlinge(B, h, alpha = 1) {
+    const s = view.s;
+    const P = B.pendel;
+    const qx = X(P.qx);
+    const qy = Y(P.qy);
+    g.save();
+    g.globalAlpha = alpha;
+    g.lineCap = "round";
+    // Der Bohrhaken, an dem sie hängt.
+    g.fillStyle = "#4a4e5e";
+    g.beginPath();
+    g.ellipse(qx, qy, 0.13 * s, 0.17 * s, 0, 0, TAU);
+    g.fill();
+    g.fillStyle = "#c4c8d4";
+    g.beginPath();
+    g.arc(qx, qy - 0.03 * s, 0.05 * s, 0, TAU);
+    g.fill();
+    // Schatten auf dem Fels, dann das Band.
+    g.strokeStyle = "rgba(24,10,36,0.3)";
+    g.lineWidth = Math.max(2, 0.13 * s);
+    g.beginPath();
+    g.moveTo(qx - 0.2 * s, qy + 0.3 * s);
+    g.lineTo(X(h.x) - 0.2 * s, Y(h.y) + 0.3 * s);
+    g.stroke();
+    g.strokeStyle = "#3b2a78";
+    g.lineWidth = Math.max(2.4, 0.15 * s);
+    g.beginPath();
+    g.moveTo(qx, qy);
+    g.lineTo(X(h.x), Y(h.y));
+    g.stroke();
+    g.strokeStyle = "#7b62e0";
+    g.lineWidth = Math.max(1.6, 0.1 * s);
+    g.stroke();
+    g.setLineDash([0.07 * s, 0.09 * s]);
+    g.strokeStyle = "rgba(230,224,255,0.75)";
+    g.lineWidth = Math.max(1, 0.025 * s);
+    g.stroke();
+    g.restore();
+  }
+
+  // Ein Pendelhaken, solange er schwingt: der Weg, den er nimmt (eine feine
+  // Bogenlinie), ein Schleier hinter dem Karabiner, wenn er schnell ist, die
+  // Schlinge.
+  function pendel(B, h, frei, alpha) {
+    const S = state.S;
+    const s = view.s;
+    const P = B.pendel;
+    if (frei) {
+      g.save();
+      g.globalAlpha = alpha;
+      g.lineCap = "round";
+      g.setLineDash([0.1 * s, 0.16 * s]);
+      g.strokeStyle = "rgba(214,204,255,0.55)";
+      g.lineWidth = Math.max(1.2, 0.07 * s);
+      g.beginPath();
+      // Die Welt dreht im Bild andersherum: unten am Bohrhaken ist +π/2.
+      g.arc(X(P.qx), Y(P.qy), P.l * s, Math.PI / 2 - P.amp, Math.PI / 2 + P.amp);
+      g.stroke();
+      g.restore();
+      if (!ruhig()) {
+        // Der Schleier: wo er eben noch war, blasser.
+        for (let n = 3; n >= 1; n -= 1) {
+          const v = kern.hakenOrt(B, S.uhr - n * 0.035);
+          const schnell = Math.abs(v.x - h.x) * s;
+          if (schnell < 2) continue;
+          g.save();
+          g.globalAlpha = alpha * (0.32 - n * 0.08);
+          g.strokeStyle = "#e8eaf2";
+          g.lineWidth = Math.max(1.2, 0.07 * s);
+          g.beginPath();
+          g.ellipse(X(v.x), Y(v.y), 0.15 * s, 0.24 * s, -v.phi, 0, TAU);
+          g.stroke();
+          g.restore();
+        }
+      }
+    }
+    schlinge(B, h, alpha);
+  }
+
+  // Die rote Schlinge zwischen den zwei Haken eines Doppels, leicht
+  // durchhängend, mit zwei Pfeilspitzen in der Reihenfolge.
+  function doppelSchlinge(A, B, alpha, t) {
+    const s = view.s;
+    const mx = (A.x + B.x) / 2;
+    const my = (A.y + B.y) / 2 - 0.5;
+    g.save();
+    g.globalAlpha = alpha;
+    g.lineCap = "round";
+    g.strokeStyle = "rgba(24,10,36,0.35)";
+    g.lineWidth = Math.max(2, 0.12 * s);
+    g.beginPath();
+    g.moveTo(X(A.x), Y(A.y));
+    g.quadraticCurveTo(X(mx), Y(my), X(B.x), Y(B.y));
+    g.stroke();
+    const puls = ruhig() ? 0 : (t * 0.9) % 1;
+    g.setLineDash([0.2 * s, 0.12 * s]);
+    g.lineDashOffset = -puls * 0.32 * s;
+    g.strokeStyle = "#e8453c";
+    g.lineWidth = Math.max(1.6, 0.08 * s);
+    g.stroke();
+    g.setLineDash([]);
+    // Pfeilspitzen auf halbem Weg: von oben nach unten.
+    const pm = { x: 0.25 * A.x + 0.5 * mx + 0.25 * B.x, y: 0.25 * A.y + 0.5 * my + 0.25 * B.y };
+    const rx = B.x - A.x;
+    const ry = B.y - A.y;
+    const w = Math.atan2(-ry, rx);
+    const k = 0.24 * s;
+    g.fillStyle = "#ff6a5a";
+    for (const off of [-0.18, 0.18]) {
+      const px = X(pm.x) + Math.cos(w) * off * s;
+      const py = Y(pm.y) + Math.sin(w) * off * s;
+      g.beginPath();
+      g.moveTo(px + Math.cos(w) * k * 0.6, py + Math.sin(w) * k * 0.6);
+      g.lineTo(px + Math.cos(w + 2.4) * k * 0.6, py + Math.sin(w + 2.4) * k * 0.6);
+      g.lineTo(px + Math.cos(w - 2.4) * k * 0.6, py + Math.sin(w - 2.4) * k * 0.6);
+      g.closePath();
+      g.fill();
+    }
+    g.restore();
   }
 
   // Wie lange der Anker noch hält: ein Ring um den Haken, der kürzer wird.
   function zeichneHalt(t) {
     const S = state.S;
     if (!S.laeuft || state.fall) return;
-    const A = anker();
+    const A = ankerBild();
     const h = kern.haelt(S);
     const s = view.s;
     const r = 0.5 * s;
@@ -2127,13 +2490,14 @@
     const ka = state.koerper[1 - i];
     if (!kw || !ka) return;
     // Wie weit er nach dem Haken greift: im Anflug auf die Greifweite.
-    const bis = A.d * kern.wrap(A.beta - S.theta);
+    const bis = A.d * kern.wrap(ziel() - S.theta);
     const greif = S.laeuft ? clamp(1 - (bis - A.W) / 1.2, 0, 1) * (bis > -A.spaet - 0.3 ? 1 : 0) : 0;
     schatten(ka.x, ka.y, ka.w);
     schatten(kw.x, kw.y, kw.w);
     // Das Seil: vom Schwingenden zum Karabiner am Haken, von dort zum Anker.
-    seil(kw.x, kw.y, A.x, A.y);
-    seil(A.x, A.y, ka.x, ka.y + 0.02, 1, 0.08);
+    const ab = ankerBild();
+    seil(kw.x, kw.y, ab.x, ab.y);
+    seil(ab.x, ab.y, ka.x, ka.y + 0.02, 1, 0.08);
     // Wer eben einklinkte, holt mit dem Arm noch zum Haken.
     figur(ka.x, ka.y, ka.w, FARBEN[1 - i], "haengt", 0, A.d, t);
     figur(kw.x, kw.y, kw.w, FARBEN[i], S.laeuft ? "schwingt" : "steht", greif, A.d, t);
@@ -2143,7 +2507,7 @@
       const gl = sprite("glanzWeiss", () => glanzMalen([255, 250, 230]));
       const gr = (0.6 + k * 1.4) * view.s;
       g.globalAlpha = 1 - k;
-      g.drawImage(gl, X(A.x) - gr / 2, Y(A.y) - gr / 2, gr, gr);
+      g.drawImage(gl, X(ab.x) - gr / 2, Y(ab.y) - gr / 2, gr, gr);
       g.globalAlpha = 1;
     }
   }
@@ -2271,9 +2635,9 @@
     const S = state.S;
     if (!state.neuling || state.hinweise >= 3 || !S.laeuft || state.fall || state.phase !== "spiel") return;
     const A = anker();
-    const fehl = A.d * kern.wrap(S.theta - A.beta);
+    const fehl = A.d * kern.wrap(S.theta - ziel());
     if (fehl < -A.W || fehl > A.spaet) return;
-    const B = S.R.H[S.k + 1];
+    const B = hakenBild(S.k + 1);
     const k = (t * 2.4) % 1;
     g.save();
     g.strokeStyle = `rgba(255,255,255,${(1 - k).toFixed(3)})`;
@@ -2443,6 +2807,7 @@
     state.wickel = 0;
     state.koerper = [null, null];
     state.griff = null;
+    state.nachPendel = null;
     state.teile = [];
     state.schilder = [];
     state.fall = null;
@@ -2533,10 +2898,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "ropeTeam", fassung: "t2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "ropeTeam", fassung: "t3", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "ropeTeam", host, art: "tempo", fassung: "t2", alle: true, zufall, uhr: () => (state.S ? state.S.uhr * 1000 : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "ropeTeam", host, art: "tempo", fassung: "t3", alle: true, zufall, uhr: () => (state.S ? state.S.uhr * 1000 : 0) }) || null;
   }
 
   startRun();

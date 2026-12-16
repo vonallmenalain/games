@@ -85,5 +85,8 @@ export const SPIELE = {
   "doppelganger": ["Doppelgänger", "Punkte"],
   "mirrorCabinet": ["Spiegelkabinett", "Punkte"],
   "iceAxe": ["Pickel", "Meter"],
+  "glowWorm": ["Glühwurm", "Lichter"],
+  "safeCrack": ["Tresor", "Punkte"],
+  "airTraffic": ["Fluglotse", "Landungen"],
   "iceDrill": ["Eisbohrer", "Punkte"],
 };
