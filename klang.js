@@ -595,6 +595,57 @@
     "toeffli.leer": { s: "ab-sanft" },
     "toeffli.sturz": { s: "krach" },
     "toeffli.fall": { s: "fall" },
+    // Leuchtturm: Sturm und Regen, der Hüpfer auf Holz und auf Eisen, der
+    // Fall durch die Luke, der Durchschlag, das Zischen in der Pfütze, das
+    // Verlöschen ohne Zug, der Donner und das Knistern, wenn der Zug ausgeht.
+    "leuchtturm.sturm": { s: "a-wind", schleife: true },
+    "leuchtturm.regen": { s: "a-regen", schleife: true },
+    "leuchtturm.hupf": { s: "klack" },
+    "leuchtturm.rost": { s: "klick" },
+    "leuchtturm.durch": { s: "woosh-kurz" },
+    "leuchtturm.schlag": { s: "brecher" },
+    "leuchtturm.zisch": { s: "zisch" },
+    "leuchtturm.aus": { s: "verpuffen" },
+    "leuchtturm.donner": { s: "donner" },
+    "leuchtturm.flackern": { s: "knistern" },
+    "doppelgaenger.halle": { s: "a-wind", schleife: true },
+    "doppelgaenger.rueck": { s: "aufladen", schleife: true },
+    "doppelgaenger.los": { s: "woosh-kurz" },
+    "doppelgaenger.ticken": { s: "klick" },
+    "doppelgaenger.knapp": { s: "pieps" },
+    "doppelgaenger.schluessel": { s: "pling" },
+    "doppelgaenger.zu": { s: "klack" },
+    "doppelgaenger.tor": { s: "harfe" },
+    "doppelgaenger.begegnung": { s: "widerhall" },
+    "doppelgaenger.glocke": { s: "glocke" },
+    // Spiegelkabinett: draussen der Rummel, drinnen summt das Licht; ein
+    // Spiegel klappt (oder klemmt), der Strahl prallt ab, ein Kristall
+    // klingt (ein goldener mit Fanfare), ein fester Spiegel erscheint, der
+    // Strahl beginnt, zerstiebt am Rahmen oder erlischt.
+    "spiegelkabinett.rummel": { s: "a-publikum", schleife: true },
+    "spiegelkabinett.summen": { s: "a-summen", schleife: true },
+    "spiegelkabinett.los": { s: "woosh-kurz" },
+    "spiegelkabinett.klapp": { s: "klick" },
+    "spiegelkabinett.gesperrt": { s: "knirsch" },
+    "spiegelkabinett.spiegel": { s: "pling" },
+    "spiegelkabinett.kristall": { s: "glocke" },
+    "spiegelkabinett.gold": { s: "fanfare-klein" },
+    "spiegelkabinett.eisen": { s: "klack" },
+    "spiegelkabinett.wand": { s: "krach" },
+    "spiegelkabinett.aus": { s: "ab-sanft" },
+    // Pickel: der Hieb ins Eis, das Abgleiten am Fels, das Rutschen auf
+    // Glatteis, das Lösen, Landung und Sturz, das Rastband, die letzten
+    // Sekunden, das Ende und der Nachtwind an der Wand.
+    "pickel.eis": { s: "stich" },
+    "pickel.fels": { s: "klack" },
+    "pickel.rutsch": { s: "rip" },
+    "pickel.los": { s: "knirsch" },
+    "pickel.landung": { s: "schnee-landung" },
+    "pickel.sturz": { s: "schnee-sturz" },
+    "pickel.rast": { s: "harfe" },
+    "pickel.tick": { s: "countdown" },
+    "pickel.ende": { s: "glocke" },
+    "pickel.wind": { s: "a-wind", schleife: true },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -626,6 +677,10 @@
     ropeTeam: "seilschaft",
     fleaCircus: "flohzirkus",
     mopedFlip: "toeffli",
+    lighthouse: "leuchtturm",
+    doppelganger: "doppelgaenger",
+    mirrorCabinet: "spiegelkabinett",
+    iceAxe: "pickel",
   };
 
   // ---------------------------------------------------------------------------

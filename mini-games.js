@@ -141,6 +141,10 @@
     { id: "ropeTeam", seite: "abseilen", page: "abseilen" },
     { id: "fleaCircus", seite: "flohzirkus", page: "flohzirkus" },
     { id: "mopedFlip", seite: "toeffli", page: "toeffli" },
+    { id: "lighthouse", seite: "leuchtturm", page: "leuchtturm" },
+    { id: "doppelganger", seite: "doppelgaenger", page: "doppelgaenger" },
+    { id: "mirrorCabinet", seite: "spiegelkabinett", page: "spiegelkabinett" },
+    { id: "iceAxe", seite: "pickel", page: "pickel" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -176,6 +180,10 @@
     ropeTeam: "2026-12-16",
     fleaCircus: "2026-12-16",
     mopedFlip: "2026-12-16",
+    lighthouse: "2026-12-16",
+    doppelganger: "2026-12-16",
+    mirrorCabinet: "2026-12-16",
+    iceAxe: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -292,6 +300,14 @@
     fleaCircus: 1,
     // Töffli: Halten gibt Gas, in der Luft dreht Halten einen Salto – rechtzeitig loslassen und auf den Rädern landen; jeder Salto füllt den Tank.
     mopedFlip: 1,
+    // Leuchtturm: Ziehen dreht den Turm, die Flamme hüpft – liegt beim Aufsetzen eine Luke unter ihr, fällt sie ein Stockwerk tiefer; Pfützen löschen sie, ohne neues Stockwerk geht ihr der Zug aus.
+    lighthouse: 1,
+    // Doppelgänger: Schlüssel holen, durchs Tor – dann läuft die Zeit zurück, und jedes frühere Ich geht seinen Weg noch einmal; wer einem begegnet, ist draussen.
+    doppelganger: 1,
+    // Spiegelkabinett: Ein Tipp klappt einen Spiegel um, der Lichtstrahl biegt ab – durch die Kristalle lenken, nie an den Rahmen; das Licht verblasst, jeder Kristall macht es wieder hell.
+    mirrorCabinet: 1,
+    // Pickel: der Finger führt nur den Eispickel – hakt er im Eis, zieht der Finger das Murmeltier daran hoch; 60 Sekunden, so hoch wie möglich.
+    iceAxe: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -520,6 +536,23 @@
     // Neigung in 64steln einer Drehung mal 8 (fürs Bild der Gegner). Gelesen wird alle drei Schritte; die
     // Fahrt entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – toeffli.js, zuschauenTakt.
     mopedFlip: { fassung: "t1" },
+    // Der Leuchtturm: a, wohin die Hand den Turm stellte (Teile, 2048 je Umdrehung), b, wo die Flamme ist
+    // (Hundertstel Stockwerke), c das Ende (1 Pfütze, 2 kein Zug). Gelesen wird alle drei Schritte; die
+    // Flamme fällt beim Zuschauen aus der Saat Schritt für Schritt neu – leuchtturm.js, zuschauenTakt.
+    lighthouse: { fassung: "l1" },
+    // Doppelgänger: a, b wo die Figur ist (Einheiten zu 2 cm), c die Schleife mal 8, dazu 1 mit Schlüssel,
+    // 2 während die Zeit zurückläuft, 4 am Schluss. Türen und Schlüssel kommen beim Zuschauen aus der Saat,
+    // die Echos aus der Aufzeichnung selbst – doppelgaenger.js, zuschauenTakt.
+    doppelganger: { fassung: "d1" },
+    // Das Spiegelkabinett: a, b, wo der Strahl ist (Zehntel eines Feldes), c im untersten Bit 1 nach
+    // dem Ende, darüber das zuletzt umgeklappte Feld + 1 (mal 2) und darüber, wie viele Spiegel
+    // umgeklappt sind (mal 128). Gelesen wird alle drei Schritte; der Lauf entsteht beim Zuschauen
+    // aus der Saat und denselben Tipps Schritt für Schritt neu – spiegelkabinett.js, zuschauenTakt.
+    mirrorCabinet: { fassung: "s1" },
+    // Das Murmeltier: a, b, wo es ist (Dezimeter), c der Finger als Zahl ((x + 64) + 128 · (y + 64), x, y in
+    // Vierzigstelmetern vom Tier aus), nach dem Ende mit 16384. Gelesen wird alle drei Schritte; der Aufstieg
+    // entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – pickel.js, zuschauenTakt.
+    iceAxe: { fassung: "p1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

@@ -133,6 +133,9 @@
     { id: "ropeTeam", titel: "Abseilen", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.seilschaft", einheit: "Punkte" },
     { id: "fleaCircus", titel: "Flohzirkus", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.flohzirkus", einheit: "Punkte" },
     { id: "mopedFlip", titel: "Töffli", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.toeffli", einheit: "Punkte" },
+    { id: "lighthouse", titel: "Leuchtturm", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.leuchtturm", einheit: "Punkte" },
+    { id: "doppelganger", titel: "Doppelgänger", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.doppelgaenger", einheit: "Punkte" },
+    { id: "iceAxe", titel: "Pickel", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.pickel", einheit: "Meter" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen
@@ -148,6 +151,7 @@
     { id: "craneStack", titel: "Fässer stapeln", bereich: "problemloesen", art: "sterne", key: "lernapp.faesser" },
     { id: "spinWorld", titel: "Drehwelt", bereich: "problemloesen", art: "punkte", key: "lernapp.drehwelt", einheit: "Punkte" },
     { id: "avalancheBeacon", titel: "Lawinenpieps", bereich: "problemloesen", art: "punkte", key: "lernapp.lawinenpieps", einheit: "Punkte" },
+    { id: "mirrorCabinet", titel: "Spiegelkabinett", bereich: "problemloesen", art: "punkte", key: "lernapp.spiegelkabinett", einheit: "Punkte" },
 
     // Zahl und Buchstabe
     { id: "letterPuzzle", titel: "Buchstabenjagd", bereich: "zahlbuchstabe", art: "katalog" },
