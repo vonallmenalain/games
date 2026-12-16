@@ -6678,18 +6678,20 @@ kann ihr keine Pfütze etwas anhaben. Der Zufall war der häufigste Grund,
 dass eine Runde endete: Von je 20 nachgebildeten Läufen endeten so 17 der
 genauen, 16 der mittleren und 7 der ungenauen. Ohne ihn kam der genaue
 Spieler kaum noch an ein Ende – darum geht der Zug jetzt etwas schneller
-zur Neige (`ZUG_MIN` 1,4 statt 1,6 s, `ZUG_N` 22 statt 36), und tief unten
-wird er immer knapper. Jetzt endet eine Runde fast immer am Zug (sichtbar:
+zur Neige (`ZUG_MIN` 1,4 statt 1,6 s, `ZUG_N` 22 statt 36), und ab 80
+Stockwerken wird er je Stockwerk um 6 ms knapper, bis 0,75 s – so dauern
+gute Runden etwa so lang wie vorher, nur endet keine mehr durch Zufall. Jetzt endet eine Runde fast immer am Zug (sichtbar:
 das Monster wird klein, blau und müde), selten in einer Pfütze.
 
 Ausgespielt mit nachgebildeten Spielern (je 7 Türme): genau (dreht 1,3
-Umdrehungen je s, zielt 0,02 daneben, wartet 80 ms): Mitte 237 Stockwerke
-in 104 s (vorher 125 in 57 s); mittel (0,9, 0,045, 200 ms, übersieht manche
+Umdrehungen je s, zielt 0,02 daneben, wartet 80 ms): Mitte 145 Stockwerke
+in 65 s (vorher 125 in 57 s); mittel (0,9, 0,045, 200 ms, übersieht manche
 Pfütze): 61 in 47 s (vorher 45 in 35 s); ungenau (0,7, 0,06, 300 ms, wagt
 keinen Schacht): 31 in 36 s, keiner vor 24 s (wie vorher).
 Wer blind dreht, kommt etwa 11 Stockwerke weit. Simulierte Spieler sehen die
 Böden voraus, darum ist der Anfang grosszügiger, als sie es bräuchten. Der
-Pilot kommt in 24 Türmen anderthalb Minuten weit.
+Pilot kommt in 24 Türmen 50 s und über 150 Stockwerke weit; bei 0,75 s Zug
+endet auch sein Lauf irgendwann.
 
 **Bewusst anders als im Auftrag:** Statt fauler oder glühender Bretter sind
 es Pfützen – blaues Wasser liest sich neben warmem Holz und gelber Flamme

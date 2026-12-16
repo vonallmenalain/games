@@ -23884,7 +23884,7 @@ try {
   // einem Drehboden kommt ein trockener. Später werden die Luken schmaler, die
   // Pfützen zahlreicher, der Zug knapper und das Hüpfen schneller. Der Pilot
   // kommt in vier festen Türmen eine Minute weit (und in 24 weiteren am Kern
-  // anderthalb), derselbe Turm gibt denselben Lauf; genaue nachgebildete
+  // 50 s und 150 Stockwerke), derselbe Turm gibt denselben Lauf; genaue nachgebildete
   // Spieler kommen klar weiter als ungenaue, und die ungenauen überleben den
   // Anfang.
   {
@@ -24040,7 +24040,7 @@ try {
       const mittelS = gruppe((s) => spieler(s, { tempo: 0.9, streu: 0.045, reakt: 0.2, vorsicht: 0.85 }));
       const grob = gruppe((s) => spieler(s, { tempo: 0.7, streu: 0.06, reakt: 0.3, vorsicht: 0.65, kette: false }));
       const dreher = gruppe((s) => blind(s, 0.5));
-      const ausdauer = Array.from({ length: 24 }, (_, i) => spieler((i + 1) * 7907, {}, 90)).filter((r) => r.grund !== "zeit");
+      const ausdauer = Array.from({ length: 24 }, (_, i) => spieler((i + 1) * 7907, {}, 50)).filter((r) => r.grund !== "zeit" || r.stock < 150);
       H.halte(null);
       return {
         genau, nochmal, nichts, arten, gleicheArten, fehler, nachSchlag, kurve, luke, hupf, nass, schlag, fastSchlag, fein, mittel: mittelS, grob, dreher, ausdauer,

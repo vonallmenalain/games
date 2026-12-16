@@ -81,7 +81,7 @@
       // ZUG0, dann gegen ZUG_MIN; ab ZUG_TIEF Stockwerken je Stockwerk noch
       // ZUG_SCHWUND weniger, bis ZUG_BODEN. So hat auch ein sehr genauer Lauf
       // ein Ende, und es ist nie Zufall, wann.
-      ZUG0: 6.5, ZUG_MIN: 1.4, ZUG_N: 22, ZUG_TIEF: 150, ZUG_SCHWUND: 0.004, ZUG_BODEN: 0.75,
+      ZUG0: 6.5, ZUG_MIN: 1.4, ZUG_N: 22, ZUG_TIEF: 80, ZUG_SCHWUND: 0.006, ZUG_BODEN: 0.75,
       // Der Takt des Turms: Bis SANFT keine Pfützen. Ab SCHACHT_AB liegen
       // je Umgang (UMGANG Stockwerke) drei Roste mit fast übereinander
       // liegenden Luken – der Schacht –, ab DREH_AB dreht sich der erste
