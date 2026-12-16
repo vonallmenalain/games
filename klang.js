@@ -556,6 +556,18 @@
     "hackbrett.fehl": { s: "hackbrett-fehl" },
     "hackbrett.aus": { s: "whomp-weich" },
     "hackbrett.ofen": { s: "a-knistern", schleife: true },
+    "seilschaft.wind": { s: "a-wind", schleife: true },
+    "seilschaft.broeckeln": { s: "a-kies", schleife: true },
+    "seilschaft.los": { s: "schnee-landung" },
+    "seilschaft.greifen": { s: "klack" },
+    "seilschaft.schwung": { s: "woosh-kurz" },
+    "seilschaft.umlenk": { s: "pling" },
+    "seilschaft.edelweiss": { s: "harfe" },
+    "seilschaft.ausbruch": { s: "krach" },
+    "seilschaft.fels": { s: "whomp" },
+    "seilschaft.fehlgriff": { s: "knirschen" },
+    "seilschaft.fall": { s: "fall" },
+    "seilschaft.dohle": { s: "schrei" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -584,6 +596,7 @@
     summerSnowman: "schneemann",
     stormEye: "sturmauge",
     dulcimer: "hackbrett",
+    ropeTeam: "seilschaft",
   };
 
   // ---------------------------------------------------------------------------

@@ -138,6 +138,7 @@
     { id: "summerSnowman", seite: "schneemann", page: "schneemann" },
     { id: "stormEye", seite: "sturmauge", page: "sturmauge" },
     { id: "dulcimer", seite: "hackbrett", page: "hackbrett" },
+    { id: "ropeTeam", seite: "seilschaft", page: "seilschaft" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -170,6 +171,7 @@
     summerSnowman: "2026-12-11",
     stormEye: "2026-12-16",
     dulcimer: "2026-12-16",
+    ropeTeam: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -280,6 +282,8 @@
     stormEye: 1,
     // Hackbrett: die leuchtende Saite anschlagen, bevor sie über den Steg rutscht – falsche Saite oder verpasst ist aus; lange Noten halten, Doppelgriffe, ein Medley, das schneller wird.
     dulcimer: 1,
+    // Seilschaft: einer am Haken, der andere kreist am Seil – ein Tipp, wenn er am nächsten Haken ist, und die Rollen wechseln; schneller, kleinere Greifweite, Felsnasen, Rost, Umlenkhaken.
+    ropeTeam: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -494,6 +498,11 @@
     // Stück läuft beim Zuschauen aus der Saat mit denselben Anschlägen Schritt für Schritt neu – hackbrett.js,
     // zuschauenTakt.
     dulcimer: { fassung: "h1" },
+    // Die Seilschaft: a der Winkel des Schwingenden ohne Sprung (Tausendstel, eine halbe Drehung je Anker
+    // abgezogen), b die Höhe des Ankers (cm), c die Lage (1 unterwegs, 2 gestürzt), der Grund (4 ×), der Anker
+    // (16 ×) und wo er quer steht (65536 ×). Die Wand kommt beim Zuschauen aus der Saat – seilschaft.js,
+    // zuschauenTakt.
+    ropeTeam: { fassung: "t1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

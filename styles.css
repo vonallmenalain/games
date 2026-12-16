@@ -1129,7 +1129,7 @@ h2 {
    rechnete der Browser über das Seitenverhältnis sonst auch die Höhe
    kleiner, und unter der Welt bliebe ein Streifen frei. */
 .tb-platz, .br-platz, .dr-platz, .li-platz, .tf-platz, .dt-platz, .ph-platz, .ml-platz, .sl-platz, .hf-platz,
-.bl-platz, .sk-platz, .fr-platz, .kh-platz, .st-platz, .hw-platz, .ef-platz, .gl-platz, .zr-platz, .am-platz, .fe-platz, .fk-platz, .zf-platz, .fh-platz, .kn-platz, .es-platz, .gw-platz, .kf-platz, .dl-platz, .sm-platz, .bf-platz, .mr-platz, .sg-platz, .sb-platz, .wa-platz, .pw-platz, .lb-platz, .gt-platz, .kg-platz, .sn-platz, .fu-platz, .wk-platz, .dw-platz, .hb-platz, .zd-platz, .hh-platz, .kb-platz, .fw-platz, .bz-platz, .lp-platz, .db-platz, .smr-platz, .stm-platz, .hbr-platz {
+.bl-platz, .sk-platz, .fr-platz, .kh-platz, .st-platz, .hw-platz, .ef-platz, .gl-platz, .zr-platz, .am-platz, .fe-platz, .fk-platz, .zf-platz, .fh-platz, .kn-platz, .es-platz, .gw-platz, .kf-platz, .dl-platz, .sm-platz, .bf-platz, .mr-platz, .sg-platz, .sb-platz, .wa-platz, .pw-platz, .lb-platz, .gt-platz, .kg-platz, .sn-platz, .fu-platz, .wk-platz, .dw-platz, .hb-platz, .zd-platz, .hh-platz, .kb-platz, .fw-platz, .bz-platz, .lp-platz, .db-platz, .smr-platz, .stm-platz, .hbr-platz, .ssf-platz {
   position: absolute;
   inset: 0;
 }
@@ -1149,7 +1149,7 @@ h2 {
    Form: Ihre Fläche ist die ganze Spielfläche, ohne Seitenverhältnis. */
 .hd-feld, .zs-feld, .bh-feld,
 .jg-feld, .ts-feld, .fs-feld, .hl-feld, .fm-feld, .nj-feld, .fd-feld, .sw-feld, .wl-feld, .kw-feld, .sh-feld, .ek-feld, .ff-feld,
-.gl-feld, .zr-feld, .am-feld, .fe-feld, .fk-feld, .zf-feld, .fh-feld, .kn-feld, .es-feld, .gw-feld, .kf-feld, .dl-feld, .sm-feld, .bf-feld, .mr-feld, .sg-feld, .sb-feld, .wa-feld, .pw-feld, .lb-feld, .gt-feld, .kg-feld, .sn-feld, .hk-feld, .fu-feld, .wk-feld, .dw-feld, .hb-feld, .zd-feld, .di-feld, .hh-feld, .kb-feld, .fw-feld, .bz-feld, .lp-feld, .db-feld, .smr-feld, .stm-feld, .hbr-feld {
+.gl-feld, .zr-feld, .am-feld, .fe-feld, .fk-feld, .zf-feld, .fh-feld, .kn-feld, .es-feld, .gw-feld, .kf-feld, .dl-feld, .sm-feld, .bf-feld, .mr-feld, .sg-feld, .sb-feld, .wa-feld, .pw-feld, .lb-feld, .gt-feld, .kg-feld, .sn-feld, .hk-feld, .fu-feld, .wk-feld, .dw-feld, .hb-feld, .zd-feld, .di-feld, .hh-feld, .kb-feld, .fw-feld, .bz-feld, .lp-feld, .db-feld, .smr-feld, .stm-feld, .hbr-feld, .ssf-feld {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -1164,7 +1164,7 @@ h2 {
 .bl-prompt, .sk-prompt, .fr-prompt, .kh-prompt, .st-prompt,
 .hd-prompt, .zs-prompt, .bh-prompt,
 .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
-.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .sn-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt {
+.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .sn-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt {
   position: absolute;
   top: 12px;
   left: 50%;
@@ -3234,6 +3234,55 @@ h2 {
 .hbr-feld { width: 100%; background: #1c0f07; }
 .hbr-canvas { display: block; width: 100%; height: 100%; }
 /* === Hackbrett – Ende ============================================================ */
+
+/* === Seilschaft (seilschaft.js) – Anfang ========================================= */
+/* Die Granitwand im ersten Morgenlicht. Die ganze Spielfläche ist die
+   Leinwand; getippt wird überall. Der Grund ist der Dämmerhimmel, bis das
+   erste Bild steht. */
+.ssf-stage {
+  --cm-accent: #E8553A;
+  --cm-accent-dark: #a8361f;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.ssf-stage:not([data-phase="intro"]) .ssf-prompt { opacity: 0; }
+.ssf-prompt { transition: opacity 0.4s ease; }
+.ssf-feld { width: 100%; background: linear-gradient(#16204c, #74548c 45%, #ee8c78 75%, #ffd6a0); }
+.ssf-canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+/* Die Ecken etwas dunkler, als Ebene über der Leinwand – ein Verlauf über
+   das ganze Bild in jedem Bild wäre auf dem iPhone zu teuer. */
+.ssf-feld::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 55% 45%, rgba(0, 0, 0, 0) 58%, rgba(30, 14, 46, 0.28) 100%);
+}
+
+/* Der Hinweis vor dem ersten Tipp: zwei Ringe, die aufgehen – über ihr
+   (seilschaft.js setzt left und top). */
+.ssf-tipp {
+  position: absolute;
+  z-index: 1;
+  width: clamp(40px, 11%, 60px);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 6px rgba(20, 8, 40, 0.6));
+}
+.ssf-stage[data-phase="intro"] .ssf-tipp { opacity: 0.95; }
+.ssf-tipp svg { width: 100%; height: auto; display: block; overflow: visible; }
+.ssf-tipp-ring { transform-origin: 32px 32px; animation: tb-tipp 1.8s ease-out infinite; }
+.ssf-tipp-ring.is-spaet { animation-delay: 0.9s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ssf-tipp-ring { animation: none; opacity: 0.35; }
+}
+/* === Seilschaft – Ende =========================================================== */
 
 
 
@@ -5965,7 +6014,7 @@ h2 {
   .bl-prompt, .sk-prompt, .fr-prompt, .kh-prompt, .st-prompt,
   .hd-prompt, .zs-prompt, .bh-prompt,
   .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
-.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt {
+.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt {
     top: calc(var(--cm-oben) + 8px);
   }
   .tb-combo, .br-combo { top: calc(var(--cm-oben) + 10px); }

@@ -6253,6 +6253,112 @@ Grund, Stück und Sekunden; ein eigener Lauf wird hinterlegt und läuft
 angeschaut genau gleich – dieselben Anschläge, dieselben gehaltenen Zeilen,
 derselbe Fehlgriff, mit Saiten und Fehlgriff im Ton.
 
+### Seilschaft (Dezember 2026)
+
+**Seilschaft** (`seilschaft.js`, `ropeTeam`, Fassung `t1`, Einheit «Punkte»)
+– ein Granitpfeiler im ersten Morgenlicht (2D-Canvas, von vorn, endlos nach
+oben): unten der Gletscher mit Spalten und Wächte, rundum das Wolkenmeer, am
+Horizont zwei Bergketten im Alpenglühen; je höher die Seilschaft kommt, desto
+weiter steigt die Sonne, die Sterne verblassen, das Wolkenmeer sinkt tiefer.
+Zwei Kletterer (rote und türkise Jacke, von hinten gesehen) am gelben Seil:
+**Einer hängt am Haken, der andere kreist am Seil gleichmässig um ihn
+herum.** Eine Regel: **Tippen, wenn der Schwingende am leuchtenden Haken
+ist** – dann klinkt er ein, der andere löst sich und schwingt weiter (der
+Drehsinn bleibt). Wer daneben tippt, stürzt. Gezählt werden die Höhenmeter
+über dem Einstieg, dazu 10 je gepflücktem Edelweiss. Tippen irgendwo aufs
+Bild, am Rechner Leertaste, Enter oder eine Pfeiltaste; der erste Tipp
+startet.
+
+**Was man sieht.** Der nächste Haken liegt immer eine Seillänge (4,5 m) vom
+Anker; die Bahn ist als feine Punktlinie gezeichnet, und ein goldener Bogen
+zeigt die Greifweite um den Haken. Ein Haken hält nur eine Weile: Ein Ring
+um den Anker läuft ab (weiss, orange, rot, zuletzt blinkend), der Haken
+wackelt, Steinchen rieseln, es bröckelt hörbar – dann bricht er aus. Am
+ersten Haken sind das gut zwei Umläufe (`EXTRA0` 1,8 Runden über den ersten
+Durchgang hinaus), später weniger (0,35 zuletzt). Wer noch keine drei Runden
+gespielt hat, sieht an den ersten drei Haken einen Ring aufgehen, solange
+die Seilschaft in der Greifweite ist.
+
+**Was dazukommt – im festen Takt, nie überraschend.** Die ersten sechs Haken
+(`SANFT`) liegen fast gerade hinauf, ohne Besonderes. Dann:
+
+- **Edelweiss** an jedem achten Anker ab dem 6. (6, 14, 22 …): Es blüht auf
+  der Bahn hinter dem Haken, und dieser Anker hält eine Runde länger. Wer eine
+  Runde mehr schwingt, pflückt es (+10) – das Einzige, was man wählen kann:
+  sicher weiter oder eine Runde riskieren. Es zählt nur, wenn man es holt.
+- **Felsnase** ab dem 10. Anker, mit der Zeit öfter: Fels ragt knapp hinter
+  dem Haken in die Bahn. Wer zu spät ist, schlägt an – sie kürzt die
+  Greifweite hinten auf 45 % (`FELS_SPAET`) und nimmt die zweite Runde. Sie
+  steht nie auf einem Weg vor dem Haken (`gueltig`).
+- **Rost** ab dem 13. Haken, später häufiger (nie zwei hintereinander): Ein
+  rostiger Haken lässt sich nur mit 65 % der Greifweite treffen
+  (`ROST_FENSTER`), und als Anker bröckelt er sofort – der nächste Haken liegt
+  dafür nah (höchstens eine knappe halbe Runde).
+- **Umlenkhaken** ab dem 18. jeder achte (18, 26, 34 …), mit Pfeil: Wer dort
+  einklinkt, schwingt danach andersherum.
+
+Steinschlag gibt es nicht: Er wäre nicht vorherzusehen.
+
+**Die Kurve.** Ein Umlauf dauert am Anfang 3,1 s (`U0`), beim 30. Haken 2,2
+s, beim 100. 1,56 s, zuletzt 1,42 (`UMIN`). Die Greifweite ist am Anfang
+±215 ms (`F0`), beim 30. ±113, beim 100. ±74, zuletzt ±72 (`FMIN`). Der Weg
+um den Anker bis zum nächsten Haken ist am Anfang immer etwa eine halbe
+Runde und wird bald unregelmässig – mal ein knappes Fünftel, mal fast eine
+ganze (`bogen`). Ausgespielt mit nachgebildeten Spielern (je 400 Läufe,
+Mitte; gestreute Hand, auf kurzen Wegen ungenauer, ab und zu ein Aussetzer):
+Streuung 75 ms 12 Haken, 61 Punkte, 21 s; 55 ms 21 Haken, 106 Punkte, 35 s;
+38 ms 37 Haken, 187 Punkte, 56 s; 27 ms 58 Haken, 299 Punkte, 82 s. Der
+Pilot klettert in 40 von 40 Wänden vier Minuten ohne Sturz (rund 245 Haken,
+1200 Punkte); blindes Tippen kommt kaum über den ersten Haken. Gestürzt wird
+meist ins Leere, dann an der Felsnase. Die Schrauben: `U0`, `UMIN`, `U_K`,
+`F0`, `FMIN`, `F_K`, `EXTRA0`, `EXTRAMIN`, `EXTRA_K`, `bogen`, `felsOft`,
+`rostOft`.
+
+**Fair.** Die Wand kommt aus dem Zufall (im Turnier für alle dieselbe) und
+hält ihre Regeln (`gueltig`): jeder Haken eine Seillänge über dem Anker,
+erreichbar, bevor der Anker bricht, und keine Felsnase auf einer Bahn vor
+einem Haken. Über eine Felsnase wird erst entschieden, wenn alle Haken
+stehen, deren Bahnen sie kreuzen könnte (`FELS_NACH`). Gerechnet wird in
+festen Schritten (`TAKT`, 240 je Sekunde); ein Tipp gilt zu seiner Zeit,
+nicht erst im nächsten Bild.
+
+**Das Bild.** Himmel (24 Stufen nach der Höhe, mit Sonnenscheibe,
+Lichtstrahlen und Sternen), die zwei Bergketten, das Wolkenmeer und die
+Glanzlichter sind vorgemalt und werden nur aufgelegt; die Wand wird in
+Stücken zu zehn Metern vorgemalt (Granitplatten mit Licht- und
+Schattenkanten, Risse, Bänder mit Schnee, Flechten, Körnung, unten der
+Gletscher) und mit der Kamera geschoben. Je Bild kommen die Haken, die Bahn,
+das Edelweiss mit Schimmer, die Felsnasen, die zwei Kletterer (Helm,
+Rucksack mit Seilring, Gurt mit Karabinern, der Arm greift nach dem Haken),
+das Seil, Kreide- und Felsstaub, Funken beim Einklinken, Blütenblätter,
+Wolkenfetzen vor der Wand und Dohlen dazu. Beim Sturz fliegt der Schwingende
+in seiner Richtung weiter, der andere fällt vom Haken, das Seil spannt sich.
+Hochkant und quer passt die Kamera den Massstab an, damit die Seilschaft
+gross bleibt.
+
+Aufgezeichnet werden der Winkel des Schwingenden (ohne Sprung beim
+Einklinken), die Höhe des Ankers sowie Lage, Grund, Anker und Ort quer
+(`ort`), nach der Spielzeit: Gegner klettern als Seilschaft aus Licht mit,
+und ein angeschauter Lauf baut mit seiner Saat dieselbe Wand. Der eingebaute
+Pilot (`pilot`) spielt für die Vorführung und die Prüfung. Zwölf Klänge, alle
+aus vorhandenen (Wind und Bröckeln als Schleifen, Einklinken, Schwung,
+Umlenkung, Edelweiss, Ausbruch, Fels, Fehlgriff, Fall, Dohle).
+
+Prüfung 4g73: Das Startbild zeigt die Regel; der Pilot klettert in vier
+festen Wänden eine Minute ohne Sturz und zählt richtig, zweimal gleich; wer
+nichts tut, hängt gut zwei Umläufe am ersten Haken, dann bricht er aus; die
+Wand führt in sechs Wänden Edelweiss, Felsnasen, Rost und Umlenkung der Reihe
+nach und im festen Takt ein und hält ihre Regeln; Umlauf, Greifweite und
+Haltezeit werden kürzer, die Wege weiter; zu früh und zu spät ist ein Sturz,
+knapp in der Greifweite nicht, die zweite Runde geht, die Felsnase nimmt die
+späte Greifweite und die zweite Runde, das Edelweiss zählt 10, die Umlenkung
+dreht den Schwung, Rost verkürzt Greifweite und Haltezeit; blindes Tippen
+kommt nicht weit; genaue Spieler kommen klar weiter als ungenaue, ohne dass
+diese in den ersten Sekunden scheitern; Finger und Tasten tun, was sie
+sollen, die Tafel zeigt Punkte, Grund und Höhe; ein eigener Lauf wird
+hinterlegt (Fassung t1) und sieht angeschaut gleich aus, mit jedem
+Einklinken, dem Edelweiss und dem Sturz.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026
