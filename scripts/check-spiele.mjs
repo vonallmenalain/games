@@ -25631,13 +25631,17 @@ try {
     const kurs = await seite.evaluate(() => window.LernappEisbohrer.kursText(30));
     pruefe(kurs === gespielt.kurs && kurs.length > 600, `Eisbohrer: Beim Zuschauen entsteht ein anderer Gletscher:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
     const beobachten = (leeren) => seite.evaluate((leeren) => {
-      window.__schau = { aus: 0, tafel: 0, weg: [] };
+      // Die Tafel zählt erst, wenn sie einmal weg war (beim zweiten Mal steht
+      // die alte noch, bis «Nochmal» gedrückt ist).
+      window.__schau = { aus: 0, tafel: 0, weg: [], zu: false };
       if (leeren && window.ArcadeKlang) window.ArcadeKlang.protokoll.length = 0;
       const st = window.LernappEisbohrer.state;
       const f = () => {
         if (st.phase === "zuschauen" && !st.endet && st.S.ms > 100) window.__schau.weg.push([st.S.ms, st.S.y, st.S.i, st.S.frost, st.S.halt]);
         if (!window.__schau.aus && st.endet) window.__schau.aus = performance.now();
-        if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+        const offen = Boolean(document.querySelector(".gz-tafel:not([hidden])"));
+        if (!offen) window.__schau.zu = true;
+        if (!window.__schau.tafel && window.__schau.zu && offen) window.__schau.tafel = performance.now();
         if (!window.__schau.tafel) requestAnimationFrame(f);
       };
       requestAnimationFrame(f);
@@ -25656,7 +25660,10 @@ try {
     // Frost genau dort (beide Seiten rechnen in Schritten von 11 ms).
     const damals = new Map(spur.map((p) => [p[0], p]));
     const vergleich = (weg) => {
-      const gleich = weg.filter((q) => damals.has(q[0])).map((q) => { const p = damals.get(q[0]); return Math.max(...[1, 2, 3, 4].map((j) => Math.abs(q[j] - p[j]))); });
+      // Verglichen werden Tiefe, Schicht und Frost. Ob die Hand schon
+      // gelesen ist, hängt nur davon ab, wo zwischen zwei Schritten das Bild
+      // fiel (gespielt wird nach dem Schritt gelesen, angeschaut davor).
+      const gleich = weg.filter((q) => damals.has(q[0])).map((q) => { const p = damals.get(q[0]); return Math.max(...[1, 2, 3].map((j) => Math.abs(q[j] - p[j]))); });
       return { proben: weg.length, gleich: gleich.length, max: gleich.length ? Math.max(...gleich) : 99 };
     };
     await beobachten(false);

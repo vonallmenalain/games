@@ -444,6 +444,7 @@
     kamY: -1, kamV: 0,      // welche Tiefe (m) im Bild am Anker steht und wie schnell es folgt
     dreh: 0,                // wie weit sich die Bohrkrone gedreht hat (Bild)
     glut: 0,                // wie warm die Krone glüht (die Kette)
+    licht: 0,               // wie hell der Bohrkopf ins Eis leuchtet (bohrt er?)
     blitz: 0,               // ein kurzes Aufleuchten beim Durchbruch
     taue: 0,                // das warme Licht der Wasserader
     vereist: 0,             // wie weit der Bohrer am Ende eingefroren ist
@@ -638,11 +639,13 @@
     const bohrt = laeuft && S.halt && S.rast <= 0;
     state.dreh += dt * (bohrt ? 16 : laeuft && S.halt ? 5 : 0);
     state.glut += ((laeuft ? Math.min(S.kette, K.KETTE_MAX) / K.KETTE_MAX : 0) - state.glut) * Math.min(1, dt * 6);
+    state.licht += ((bohrt ? 1 : 0) - state.licht) * Math.min(1, dt * 8);
     state.blitz = Math.max(0, state.blitz - dt * 4);
     state.taue = Math.max(0, state.taue - dt * 0.9);
     state.stoss = Math.max(0, state.stoss - dt * 2.5);
     if (state.endet && state.grund === "frost") state.vereist = Math.min(1, state.vereist + dt * 2.4);
     if (bohrt && !ruhig() && state.spaene.length < 90 && Math.random() < dt * 45) spanStoss(S.y, 1, 1);
+    if (bohrt && !ruhig() && state.splitter.length < 40 && Math.random() < dt * 8) funkeStoss(S.y);
     if (laeuft) {
       const d = S.y - S.frost;
       if (d < 1.8) ton("eisbohrer.knister", { laut: clamp(0.2 + (1.8 - d) * 0.35, 0.2, 0.8) }, 200 + d * 220);
@@ -700,6 +703,16 @@
         funke: k % 3 === 0,
       });
     }
+  }
+
+  // Beim Bohren: ab und zu ein Funke an der Spitze.
+  function funkeStoss(y) {
+    const seite = Math.random() < 0.5 ? -1 : 1;
+    state.splitter.push({
+      x: seite * K.BREIT * 0.3, y: y - 0.03,
+      vx: seite * (0.6 + Math.random() * 1.6), vy: -(0.6 + Math.random() * 1.4),
+      leben: 0.18 + Math.random() * 0.2, max: 0.4, w: 0, dw: 0, l: 0.03, funke: true,
+    });
   }
 
   // Die Wasserader: Es spritzt aus dem Bohrloch.
@@ -796,6 +809,12 @@
       krone: glutBild(1.1, [190, 230, 255], 0.5),
       kette: glutBild(0.8, [255, 170, 80], 0.75),
       rand: randBilder(),
+      licht: glutBild(3.4, [170, 222, 255], 0.5),
+      wendel: wendelBild(),
+      kopf: kopfBild(),
+      loch: lochBild(),
+      frost: frostBild(),
+      kante: kanteBild(),
       boden: bodenBild(),
     };
     return bilder;
@@ -1013,8 +1032,230 @@
     return c;
   }
 
-  // Die Ränder: Wo das Bild breiter ist als der offene Gletscher, liegt
-  // er im Dunkeln – hoch und quer sieht man gleich viel.
+  // Die Wendel, ein Gang länger als gezeigt: Wer sie um einen Teil des
+  // Gangs verschoben auflegt, sieht sie drehen.
+  function wendelBild() {
+    const M = view.M;
+    const r = (K.BREIT / 2) * M * 0.92;
+    const w = Math.ceil(r * 2) + 2;
+    const p = Math.max(6, Math.round(STEIGUNG * M));
+    const L = Math.round(WENDEL * M);
+    const c = leinwand(w, L + p);
+    const x = c.getContext("2d");
+    const mx = w / 2;
+    const dick = Math.max(2, 0.05 * M);
+    const seele = Math.max(1.5, 0.045 * M);
+    const band = (y0, a0, a1) => {
+      x.beginPath();
+      const n = 16;
+      for (let k = 0; k <= n; k += 1) {
+        const t = a0 + ((a1 - a0) * k) / n;
+        x.lineTo(mx + r * Math.sin(t), y0 + (p * t) / TAU);
+      }
+      for (let k = n; k >= 0; k -= 1) {
+        const t = a0 + ((a1 - a0) * k) / n;
+        x.lineTo(mx + r * Math.sin(t), y0 + (p * t) / TAU + dick);
+      }
+      x.closePath();
+      x.fill();
+    };
+    const gaenge = [];
+    for (let k = -2; k * p < L + 2 * p; k += 1) gaenge.push(k * p);
+    // Die Rückseite der Gänge, im Schatten
+    x.fillStyle = "#283041";
+    for (const y0 of gaenge) band(y0, Math.PI / 2, (3 * Math.PI) / 2);
+    // Die Seele
+    const sg = x.createLinearGradient(mx - seele, 0, mx + seele, 0);
+    sg.addColorStop(0, "#56617a");
+    sg.addColorStop(0.35, "#cfd8e8");
+    sg.addColorStop(1, "#252c3a");
+    x.fillStyle = sg;
+    x.fillRect(mx - seele, 0, seele * 2, L + p);
+    // Die Vorderseite: rund schattiert, oben eine helle Kante
+    const fg = x.createLinearGradient(mx - r, 0, mx + r, 0);
+    fg.addColorStop(0, "#7d889e");
+    fg.addColorStop(0.28, "#eef3fb");
+    fg.addColorStop(0.55, "#a2aec2");
+    fg.addColorStop(1, "#323a4c");
+    x.fillStyle = fg;
+    for (const y0 of gaenge) band(y0, -Math.PI / 2, Math.PI / 2);
+    x.strokeStyle = "rgba(255,255,255,0.75)";
+    x.lineWidth = Math.max(1, M * 0.01);
+    x.beginPath();
+    for (const y0 of gaenge) {
+      for (let k = 0; k <= 10; k += 1) {
+        const t = -Math.PI / 2 + (Math.PI * 0.7 * k) / 10;
+        const px = mx + r * Math.sin(t), py = y0 + (p * t) / TAU;
+        if (k) x.lineTo(px, py); else x.moveTo(px, py);
+      }
+    }
+    x.stroke();
+    x.strokeStyle = "rgba(10,14,24,0.55)";
+    x.beginPath();
+    for (const y0 of gaenge) {
+      for (let k = 0; k <= 10; k += 1) {
+        const t = -Math.PI / 2 + (Math.PI * k) / 10;
+        const px = mx + r * Math.sin(t), py = y0 + (p * t) / TAU + dick;
+        if (k) x.lineTo(px, py); else x.moveTo(px, py);
+      }
+    }
+    x.stroke();
+    return { bild: c, p, L, w };
+  }
+
+  // Der Bohrkopf: ein Stahlkragen und eine Spitze aus Hartmetall.
+  function kopfBild() {
+    const M = view.M;
+    const r = (K.BREIT / 2) * M * 0.96;
+    const w = Math.ceil(r * 2) + 2;
+    const H = Math.round(KOPF * M) + 1;
+    const c = leinwand(w, H);
+    const x = c.getContext("2d");
+    const mx = w / 2;
+    const kragen = Math.max(3, Math.round(0.08 * M));
+    const kg = x.createLinearGradient(mx - r, 0, mx + r, 0);
+    kg.addColorStop(0, "#5f6a80");
+    kg.addColorStop(0.3, "#f2f6fc");
+    kg.addColorStop(0.55, "#8a96ab");
+    kg.addColorStop(1, "#262d3c");
+    x.fillStyle = kg;
+    x.fillRect(mx - r, 0, r * 2, kragen);
+    x.fillStyle = "rgba(10,14,24,0.6)";
+    x.fillRect(mx - r, kragen - Math.max(1, M * 0.012), r * 2, Math.max(1, M * 0.012));
+    const sg = x.createLinearGradient(mx - r, 0, mx + r, 0);
+    sg.addColorStop(0, "#6e5a34");
+    sg.addColorStop(0.3, "#f6e2a4");
+    sg.addColorStop(0.6, "#b8923e");
+    sg.addColorStop(1, "#3e3018");
+    x.fillStyle = sg;
+    x.beginPath();
+    x.moveTo(mx - r, kragen);
+    x.quadraticCurveTo(mx - r * 0.8, kragen + (H - kragen) * 0.75, mx, H);
+    x.quadraticCurveTo(mx + r * 0.8, kragen + (H - kragen) * 0.75, mx + r, kragen);
+    x.closePath();
+    x.fill();
+    x.strokeStyle = "rgba(40,28,10,0.6)";
+    x.lineWidth = Math.max(1, M * 0.01);
+    x.stroke();
+    return { bild: c, r, kragen, H, w };
+  }
+
+  // Das offene Loch: hell gebrochene Kanten, innen dunkel und blau.
+  function lochBild() {
+    const M = view.M;
+    const halb = (K.BREIT / 2) * M;
+    const rand = Math.max(1.5, 0.035 * M);
+    const w = Math.round(halb * 2 + rand * 2);
+    const c = leinwand(w, 1);
+    const x = c.getContext("2d");
+    const v = x.createLinearGradient(0, 0, w, 0);
+    const k = rand / w;
+    v.addColorStop(0, "rgba(232,248,255,0.9)");
+    v.addColorStop(k * 0.6, "rgba(150,200,236,0.95)");
+    v.addColorStop(k, "#0a1628");
+    v.addColorStop(0.5, "#17345a");
+    v.addColorStop(1 - k, "#081222");
+    v.addColorStop(1 - k * 0.6, "rgba(110,160,210,0.95)");
+    v.addColorStop(1, "rgba(200,232,255,0.8)");
+    x.fillStyle = v;
+    x.fillRect(0, 0, w, 1);
+    return c;
+  }
+
+  // Gefrorenes Bohrloch, eine Kachel: dichter Reif mit Eisnadeln, an den
+  // Wänden blasser Raureif.
+  function frostBild() {
+    const M = view.M;
+    const halb = (K.BREIT / 2) * M;
+    const w = Math.round(halb * 2 * 2.4), H = Math.max(8, Math.round(0.8 * M));
+    const c = leinwand(w, H);
+    const x = c.getContext("2d");
+    const mx = w / 2;
+    const z = bildWuerfel(77031);
+    for (const seite of [-1, 1]) {
+      const v = x.createLinearGradient(mx + seite * halb, 0, seite < 0 ? 0 : w, 0);
+      v.addColorStop(0, "rgba(215,238,255,0.55)");
+      v.addColorStop(1, "rgba(215,238,255,0)");
+      x.fillStyle = v;
+      if (seite < 0) x.fillRect(0, 0, mx - halb, H);
+      else x.fillRect(mx + halb, 0, w - mx - halb, H);
+    }
+    const v = x.createLinearGradient(mx - halb, 0, mx + halb, 0);
+    v.addColorStop(0, "rgba(246,251,255,0.97)");
+    v.addColorStop(0.5, "rgba(196,224,250,0.93)");
+    v.addColorStop(1, "rgba(238,247,255,0.97)");
+    x.fillStyle = v;
+    x.fillRect(mx - halb, 0, halb * 2, H);
+    const nadel = (px, py, l, w0, farbe) => {
+      x.strokeStyle = farbe;
+      x.beginPath();
+      for (const d of [-H, 0, H]) {
+        const ex = px + Math.cos(w0) * l, ey = py + d + Math.sin(w0) * l;
+        x.moveTo(px, py + d);
+        x.lineTo(ex, ey);
+        for (const t of [0.35, 0.6, 0.85]) {
+          const bx = px + Math.cos(w0) * l * t, by = py + d + Math.sin(w0) * l * t;
+          for (const s of [-1, 1]) {
+            x.moveTo(bx, by);
+            x.lineTo(bx + Math.cos(w0 + s * 1.0) * l * 0.25, by + Math.sin(w0 + s * 1.0) * l * 0.25);
+          }
+        }
+      }
+      x.stroke();
+    };
+    x.lineWidth = Math.max(1, M * 0.01);
+    for (let k = 0; k < 16; k += 1) {
+      const innen = k < 10;
+      const px = innen ? mx + (z() - 0.5) * halb * 1.6 : (z() < 0.5 ? mx - halb - z() * halb * 0.9 : mx + halb + z() * halb * 0.9);
+      const w0 = Math.PI / 2 + (z() < 0.5 ? -1 : 1) * (0.3 + 0.7 * z());
+      nadel(px, z() * H, M * (0.06 + 0.08 * z()), w0, innen ? "rgba(120,170,226,0.5)" : "rgba(235,248,255,0.5)");
+    }
+    return c;
+  }
+
+  // Die Frostfront: Kristalle, die nach unten wachsen.
+  function kanteBild() {
+    const M = view.M;
+    const halb = (K.BREIT / 2) * M;
+    const w = Math.round(halb * 2 * 2.4), H = Math.max(8, Math.round(0.5 * M));
+    const c = leinwand(w, H);
+    const x = c.getContext("2d");
+    const mx = w / 2;
+    const z = bildWuerfel(90210);
+    x.fillStyle = "rgba(250,253,255,0.95)";
+    x.fillRect(mx - halb, 0, halb * 2, Math.max(2, M * 0.025));
+    for (let k = 0; k < 11; k += 1) {
+      const innen = k < 8;
+      const px = innen ? mx - halb * 0.9 + (halb * 1.8 * k) / 7 : mx + (k % 2 ? -1 : 1) * (halb + M * 0.02 + z() * halb * 0.4);
+      const l = M * (innen ? 0.1 + 0.3 * z() : 0.06 + 0.1 * z());
+      const breit = M * (innen ? 0.02 + 0.025 * z() : 0.012);
+      const v = x.createLinearGradient(0, 0, 0, l);
+      v.addColorStop(0, "rgba(248,252,255,0.95)");
+      v.addColorStop(1, "rgba(200,232,255,0)");
+      x.fillStyle = v;
+      x.beginPath();
+      x.moveTo(px - breit, 0);
+      x.lineTo(px + breit, 0);
+      x.lineTo(px + (z() - 0.5) * breit, l);
+      x.closePath();
+      x.fill();
+      // Seitenäste wie bei Raureif
+      x.strokeStyle = "rgba(240,250,255,0.6)";
+      x.lineWidth = Math.max(1, M * 0.008);
+      x.beginPath();
+      for (const t of [0.3, 0.55]) {
+        for (const s of [-1, 1]) {
+          x.moveTo(px, l * t);
+          x.lineTo(px + s * l * 0.18, l * (t + 0.14));
+        }
+      }
+      x.stroke();
+    }
+    return c;
+  }
+
+  // Die Ränder: Wo das Bild breiter ist als der offene Gletscher, läuft er
+  // gedämpft weiter – hell und deutlich ist hoch und quer dasselbe Stück.
   function randBilder() {
     const M = view.M;
     const kante = view.cx - SPALTE * M;
@@ -1023,9 +1264,10 @@
     const c = leinwand(w, 4);
     const x = c.getContext("2d");
     const v = x.createLinearGradient(w, 0, 0, 0);
-    v.addColorStop(0, "rgba(3,7,16,0)");
-    v.addColorStop(Math.min(0.9, (0.8 * M) / w), "rgba(3,7,16,0.9)");
-    v.addColorStop(1, "rgba(3,7,16,0.94)");
+    v.addColorStop(0, "rgba(4,10,26,0)");
+    v.addColorStop(Math.min(0.3, (0.6 * M) / w), "rgba(4,10,26,0.14)");
+    v.addColorStop(Math.min(0.6, (2.2 * M) / w), "rgba(4,10,26,0.4)");
+    v.addColorStop(1, "rgba(4,10,26,0.74)");
     x.fillStyle = v;
     x.fillRect(0, 0, w, 4);
     const r = leinwand(w, 4);
@@ -1049,24 +1291,28 @@
     return c;
   }
 
-  // Die Farbe einer Schicht: klar, trüb oder tiefblau – tiefer dunkler.
+  // Die Farbe einer Schicht: klar, trüb oder tiefblau – je tiefer, desto
+  // dunkler und blauer, damit man die Tiefe spürt.
   const FARBE = {
     schnee: [236, 243, 252],
-    wasser: [14, 34, 66],
-    moraene: [146, 154, 164],
-    pendel: [112, 204, 210],
-    eis: [[166, 212, 240], [196, 214, 230], [94, 158, 220]],
+    wasser: [10, 30, 64],
+    moraene: [128, 140, 156],
+    pendel: [92, 192, 206],
+    eis: [[150, 204, 238], [186, 208, 230], [78, 144, 214]],
   };
+  const TIEFBLAU = [8, 30, 84];
+  const tiefe = (s) => 1 - Math.exp(-Math.max(0, s.top) / 30);
   function grundFarbe(s) {
     const f = s.art === "eis" ? FARBE.eis[s.optik] : FARBE[s.art];
-    if (s.art === "wasser" || s.art === "schnee") return f;
-    const tief = clamp(s.top / 55, 0, 1);
-    const k = 1 - 0.45 * tief;
-    const blau = [16, 40, 84];
-    return f.map((v, j) => Math.round(lerp(v * k, blau[j], 0.42 * tief)));
+    if (s.art === "schnee") return f;
+    const tief = tiefe(s);
+    const k = 1 - 0.55 * tief;
+    const mix = (s.art === "wasser" ? 0.25 : 0.5) * tief;
+    return f.map((v, j) => Math.round(lerp(v * k, TIEFBLAU[j], mix)));
   }
 
   // Ein Band der Schicht: RING Meter breit, nahtlos, mit allem, was mitzieht.
+  // Alles hier wird einmal gemalt und dann nur noch 1:1 aufgelegt.
   function streifenBild(s) {
     const M = view.M;
     const W = Math.max(8, Math.round(K.RING * M));
@@ -1077,162 +1323,342 @@
     const x = c.getContext("2d");
     const z = bildWuerfel((state.S.saat ^ Math.imul(s.nr + 1, 2654435761)) >>> 0);
     const f = grundFarbe(s);
+    const tief = tiefe(s);
+    const fein = Math.max(1, Math.round(M * 0.012));
     // Etwas nahtlos malen: am Rand noch einmal auf der anderen Seite.
     const rund = (px, breite, malen) => {
       malen(px);
       if (px - breite < 0) malen(px + W);
       if (px + breite > W) malen(px - W);
     };
+    // Der Grund: oben fällt Licht ein, unten wird es dunkler.
     const v = x.createLinearGradient(0, oben, 0, oben + hh);
-    v.addColorStop(0, rgba(f, 1, 1.1));
-    v.addColorStop(0.45, rgba(f));
-    v.addColorStop(1, rgba(f, 1, 0.8));
+    v.addColorStop(0, rgba(f, 1, 1.22));
+    v.addColorStop(0.3, rgba(f, 1, 1.04));
+    v.addColorStop(1, rgba(f, 1, 0.7));
     x.fillStyle = v;
     x.fillRect(0, oben, W, H - oben);
 
-    if (s.art === "schnee") {
-      // Die Schneedecke: sanfte Wehen, im Mondlicht bläulich schattiert.
-      x.fillStyle = rgba(f);
-      x.beginPath();
-      x.moveTo(0, oben + 2);
-      const n = 14;
-      for (let k = 0; k <= n; k += 1) {
-        const px = (k / n) * W;
-        const py = oben - (0.05 + 0.18 * Math.abs(Math.sin(k * 1.7 + 0.4))) * M * (k === 0 || k === n ? 0.3 : 1);
-        x.lineTo(px, py);
-      }
-      x.lineTo(W, oben + 2);
-      x.closePath();
-      x.fill();
-      x.fillStyle = "rgba(120,150,210,0.18)";
-      for (let k = 0; k < 10; k += 1) {
-        rund(z() * W, M * 1.2, (px) => {
-          x.beginPath();
-          x.ellipse(px, oben + hh * (0.3 + 0.5 * z()), M * (0.6 + z()), M * 0.08, 0, 0, TAU);
-          x.fill();
-        });
-      }
-      x.fillStyle = "rgba(255,255,255,0.9)";
-      for (let k = 0; k < 40; k += 1) x.fillRect(z() * W, oben + z() * hh, Math.max(1, M * 0.012), Math.max(1, M * 0.012));
-    } else if (s.art === "wasser") {
-      // Die Ader: dunkles Wasser, helle Strömungsfäden, Bläschen.
-      x.strokeStyle = "rgba(120,180,240,0.22)";
-      x.lineWidth = Math.max(1, M * 0.012);
-      for (let k = 0; k < 18; k += 1) {
-        const py = oben + hh * (0.15 + 0.7 * z()), l = M * (0.8 + 2 * z());
-        rund(z() * W, l, (px) => {
-          x.beginPath();
-          x.moveTo(px, py);
-          x.bezierCurveTo(px + l * 0.3, py - M * 0.04, px + l * 0.6, py + M * 0.04, px + l, py);
-          x.stroke();
-        });
-      }
-      x.fillStyle = "rgba(160,210,255,0.35)";
-      for (let k = 0; k < 24; k += 1) {
+    if (s.art === "schnee") schneeMalen(x, z, W, oben, hh, f, rund);
+    else if (s.art === "wasser") wasserMalen(x, z, W, oben, hh, rund);
+    else eisMalen(x, s, z, W, oben, hh, tief, rund);
+
+    // Die Grenzen: oben eine Glanzkante mit einem Saum Licht, darunter ein
+    // feiner Strich wie gebrochenes Licht; unten ein Schatten.
+    if (s.art !== "schnee") {
+      const saum = x.createLinearGradient(0, oben, 0, oben + 0.16 * M);
+      saum.addColorStop(0, `rgba(235,248,255,${0.26 - 0.1 * tief})`);
+      saum.addColorStop(1, "rgba(235,248,255,0)");
+      x.fillStyle = saum;
+      x.fillRect(0, oben, W, Math.min(hh, 0.16 * M));
+      x.fillStyle = `rgba(255,255,255,${0.62 - 0.2 * tief})`;
+      x.fillRect(0, oben, W, fein);
+      x.fillStyle = `rgba(150,236,255,${0.3 - 0.1 * tief})`;
+      x.fillRect(0, oben + Math.round(M * 0.035), W, fein);
+      const schatten = x.createLinearGradient(0, oben + hh - 0.14 * M, 0, oben + hh);
+      schatten.addColorStop(0, "rgba(2,8,22,0)");
+      schatten.addColorStop(1, "rgba(2,8,22,0.34)");
+      x.fillStyle = schatten;
+      x.fillRect(0, oben + hh - 0.14 * M, W, 0.14 * M);
+    }
+    return { bild: c, oben };
+  }
+
+  function schneeMalen(x, z, W, oben, hh, f, rund) {
+    const M = view.M;
+    // Die Schneedecke: sanfte Wehen, im Mondlicht bläulich schattiert.
+    x.fillStyle = rgba(f);
+    x.beginPath();
+    x.moveTo(0, oben + 2);
+    const n = 14;
+    for (let k = 0; k <= n; k += 1) {
+      const px = (k / n) * W;
+      const py = oben - (0.05 + 0.18 * Math.abs(Math.sin(k * 1.7 + 0.4))) * M * (k === 0 || k === n ? 0.3 : 1);
+      x.lineTo(px, py);
+    }
+    x.lineTo(W, oben + 2);
+    x.closePath();
+    x.fill();
+    x.fillStyle = "rgba(120,150,210,0.18)";
+    for (let k = 0; k < 10; k += 1) {
+      rund(z() * W, M * 1.2, (px) => {
         x.beginPath();
-        x.arc(z() * W, oben + hh * (0.2 + 0.6 * z()), Math.max(1, M * (0.01 + 0.015 * z())), 0, TAU);
+        x.ellipse(px, oben + hh * (0.3 + 0.5 * z()), M * (0.6 + z()), M * 0.08, 0, 0, TAU);
         x.fill();
-      }
-    } else {
-      // Eis: Schlieren, Luftblasen, feine Risse.
-      const trueb = s.art === "eis" && s.optik === 1;
-      const tiefblau = s.art === "eis" && s.optik === 2;
-      x.strokeStyle = "rgba(255,255,255,0.07)";
-      x.lineWidth = Math.max(1, M * 0.01);
-      for (let k = 0; k < 10; k += 1) {
-        const py = oben + hh * z(), l = M * (1 + 3 * z());
-        rund(z() * W, l, (px) => {
+      });
+    }
+    // Firn: Körner und ein paar glitzernde Kristalle
+    x.fillStyle = "rgba(255,255,255,0.9)";
+    for (let k = 0; k < 40; k += 1) x.fillRect(z() * W, oben + z() * hh, Math.max(1, M * 0.012), Math.max(1, M * 0.012));
+    for (let k = 0; k < 10; k += 1) glitzer(x, z() * W, oben + hh * (0.15 + 0.7 * z()), M * (0.04 + 0.03 * z()), 0.75);
+  }
+
+  function wasserMalen(x, z, W, oben, hh, rund) {
+    const M = view.M;
+    // In der Mitte ein kaltes Leuchten, als fiele Licht durch das Wasser.
+    const mitte = x.createLinearGradient(0, oben, 0, oben + hh);
+    mitte.addColorStop(0, "rgba(60,140,220,0)");
+    mitte.addColorStop(0.5, "rgba(60,140,220,0.22)");
+    mitte.addColorStop(1, "rgba(60,140,220,0)");
+    x.fillStyle = mitte;
+    x.fillRect(0, oben, W, hh);
+    // Strömungsfäden
+    x.lineWidth = Math.max(1, M * 0.012);
+    for (let k = 0; k < 22; k += 1) {
+      const py = oben + hh * (0.15 + 0.7 * z()), l = M * (0.8 + 2 * z());
+      x.strokeStyle = `rgba(130,195,250,${0.12 + 0.2 * z()})`;
+      rund(z() * W, l, (px) => {
+        x.beginPath();
+        x.moveTo(px, py);
+        x.bezierCurveTo(px + l * 0.3, py - M * 0.04, px + l * 0.6, py + M * 0.04, px + l, py);
+        x.stroke();
+      });
+    }
+    // Lichtnetz an der Oberkante
+    x.strokeStyle = "rgba(170,225,255,0.3)";
+    x.beginPath();
+    for (let k = 0; k <= 80; k += 1) {
+      const px = (k / 80) * W;
+      const py = oben + M * (0.05 + 0.025 * Math.sin(k * 2.3) + 0.015 * Math.sin(k * 5.1));
+      if (k) x.lineTo(px, py); else x.moveTo(px, py);
+    }
+    x.stroke();
+    // Bläschen, die aufsteigen: kleine Ketten
+    for (let k = 0; k < 9; k += 1) {
+      const px0 = z() * W;
+      let py = oben + hh * (0.7 + 0.25 * z());
+      for (let j = 0; j < 5; j += 1) {
+        const r = Math.max(1, M * (0.012 + 0.012 * (5 - j) / 5));
+        rund(px0 + Math.sin(j * 1.3) * M * 0.03, r, (px) => {
+          x.strokeStyle = "rgba(190,230,255,0.5)";
+          x.lineWidth = Math.max(1, r * 0.35);
           x.beginPath();
-          x.moveTo(px, py);
-          x.lineTo(px + l, py + (z() - 0.5) * M * 0.06);
+          x.arc(px, py, r, 0, TAU);
           x.stroke();
         });
+        py -= hh * 0.13;
+        if (py < oben + 2) break;
       }
-      if (s.art === "pendel") {
-        // Gebänderte Wellen: Diese Schicht pendelt.
-        x.strokeStyle = "rgba(230,255,255,0.22)";
-        x.lineWidth = Math.max(1, M * 0.018);
-        for (let b = 1; b <= 3; b += 1) {
-          const py = oben + (hh * b) / 4;
-          x.beginPath();
-          for (let k = 0; k <= 56; k += 1) {
-            const px = (k / 56) * W;
-            const yy = py + Math.sin((k / 56) * TAU * 7) * M * 0.05;
-            if (k) x.lineTo(px, yy); else x.moveTo(px, yy);
-          }
-          x.stroke();
+    }
+  }
+
+  // Ein kleiner Glanzpunkt: ein Stern aus vier Strahlen.
+  function glitzer(x, px, py, r, a) {
+    x.fillStyle = `rgba(255,255,255,${a})`;
+    const d = Math.max(1, r * 0.16);
+    x.fillRect(px - r, py - d / 2, r * 2, d);
+    x.fillRect(px - d / 2, py - r, d, r * 2);
+    x.fillStyle = `rgba(255,255,255,${a * 0.5})`;
+    x.fillRect(px - r * 0.35, py - r * 0.35, r * 0.7, r * 0.7);
+  }
+
+  // Ein Eiskristall: sechs Arme mit Seitenästen.
+  function kristall(x, px, py, r, a, dreh) {
+    x.strokeStyle = `rgba(240,250,255,${a})`;
+    x.lineWidth = Math.max(1, r * 0.12);
+    x.beginPath();
+    for (let k = 0; k < 6; k += 1) {
+      const w = dreh + (k / 6) * TAU;
+      const cx = Math.cos(w), sy = Math.sin(w);
+      x.moveTo(px, py);
+      x.lineTo(px + cx * r, py + sy * r);
+      for (const t of [0.45, 0.7]) {
+        const bx = px + cx * r * t, by = py + sy * r * t, l = r * (0.85 - t) * 0.9;
+        for (const s of [-1, 1]) {
+          const w2 = w + s * 0.9;
+          x.moveTo(bx, by);
+          x.lineTo(bx + Math.cos(w2) * l, by + Math.sin(w2) * l);
         }
       }
-      if (s.art === "moraene") {
-        // Grus zwischen den Steinen
-        for (let k = 0; k < 160; k += 1) {
-          x.fillStyle = `rgba(${60 + Math.round(40 * z())},${55 + Math.round(30 * z())},${50 + Math.round(30 * z())},${0.25 + 0.3 * z()})`;
-          const r = Math.max(1, M * (0.006 + 0.01 * z()));
-          x.fillRect(z() * W, oben + hh * (0.1 + 0.8 * z()), r, r);
+    }
+    x.stroke();
+  }
+
+  // Eis: Tiefe in Wolken, Lichtbahnen, Schlieren, Blasen, Risse und Kristalle.
+  function eisMalen(x, s, z, W, oben, hh, tief, rund) {
+    const M = view.M;
+    const trueb = s.art === "eis" && s.optik === 1;
+    const tiefblau = s.art === "eis" && s.optik === 2;
+    const hell = 1 - 0.45 * tief;
+    // Wolken im Eis: hellere und dunklere Tiefen.
+    for (let k = 0; k < 9; k += 1) {
+      const rx = M * (0.8 + 1.6 * z()), ry = Math.max(2, hh * (0.25 + 0.35 * z()));
+      const py = oben + hh * (0.2 + 0.6 * z());
+      const licht = k % 3 !== 0;
+      rund(z() * W, rx, (px) => {
+        x.save();
+        x.translate(px, py);
+        x.scale(1, ry / rx);
+        const g2 = x.createRadialGradient(0, 0, 0, 0, 0, rx);
+        g2.addColorStop(0, licht ? `rgba(215,245,255,${0.13 * hell})` : "rgba(4,18,52,0.2)");
+        g2.addColorStop(1, licht ? "rgba(215,245,255,0)" : "rgba(4,18,52,0)");
+        x.fillStyle = g2;
+        x.beginPath();
+        x.arc(0, 0, rx, 0, TAU);
+        x.fill();
+        x.restore();
+      });
+    }
+    // Lichtbahnen: schräg einfallendes, gebrochenes Licht.
+    for (let k = 0; k < 6; k += 1) {
+      const b = M * (0.15 + 0.5 * z()), schraeg = hh * 0.55;
+      rund(z() * W, b + schraeg, (px) => {
+        const g2 = x.createLinearGradient(px, 0, px + b, 0);
+        g2.addColorStop(0, "rgba(230,250,255,0)");
+        g2.addColorStop(0.5, `rgba(230,250,255,${0.08 * hell})`);
+        g2.addColorStop(1, "rgba(230,250,255,0)");
+        x.fillStyle = g2;
+        x.beginPath();
+        x.moveTo(px, oben);
+        x.lineTo(px + b, oben);
+        x.lineTo(px + b - schraeg, oben + hh);
+        x.lineTo(px - schraeg, oben + hh);
+        x.closePath();
+        x.fill();
+        x.fillStyle = `rgba(160,240,255,${0.1 * hell})`;
+        x.beginPath();
+        x.moveTo(px + b, oben);
+        x.lineTo(px + b + Math.max(1, M * 0.012), oben);
+        x.lineTo(px + b - schraeg + Math.max(1, M * 0.012), oben + hh);
+        x.lineTo(px + b - schraeg, oben + hh);
+        x.closePath();
+        x.fill();
+      });
+    }
+    // Schlieren
+    x.lineWidth = Math.max(1, M * 0.01);
+    for (let k = 0; k < 12; k += 1) {
+      const py = oben + hh * z(), l = M * (1 + 3 * z());
+      x.strokeStyle = `rgba(255,255,255,${0.05 + 0.06 * z()})`;
+      rund(z() * W, l, (px) => {
+        x.beginPath();
+        x.moveTo(px, py);
+        x.quadraticCurveTo(px + l / 2, py + (z() - 0.5) * M * 0.12, px + l, py + (z() - 0.5) * M * 0.06);
+        x.stroke();
+      });
+    }
+    if (s.art === "pendel") {
+      // Gebänderte Wellen: Diese Schicht pendelt.
+      x.lineWidth = Math.max(1, M * 0.018);
+      for (let b = 1; b <= 3; b += 1) {
+        const py = oben + (hh * b) / 4;
+        x.strokeStyle = `rgba(225,255,255,${0.16 + 0.05 * b})`;
+        x.beginPath();
+        for (let k = 0; k <= 56; k += 1) {
+          const px = (k / 56) * W;
+          const yy = py + Math.sin((k / 56) * TAU * 7) * M * 0.05;
+          if (k) x.lineTo(px, yy); else x.moveTo(px, yy);
         }
+        x.stroke();
       }
-      const blasen = trueb ? 70 : tiefblau ? 10 : 22;
-      for (let k = 0; k < blasen; k += 1) {
-        const r = Math.max(1, M * (trueb ? 0.008 + 0.016 * z() : 0.015 + 0.045 * z() * z()));
-        const py = oben + r + (hh - 2 * r) * z();
-        rund(z() * W, r, (px) => {
-          x.fillStyle = trueb ? "rgba(255,255,255,0.4)" : "rgba(235,248,255,0.16)";
+    }
+    if (s.art === "moraene") {
+      // Grus und Sand zwischen den Steinen
+      for (let k = 0; k < 220; k += 1) {
+        x.fillStyle = `rgba(${60 + Math.round(50 * z())},${55 + Math.round(40 * z())},${50 + Math.round(35 * z())},${0.25 + 0.35 * z()})`;
+        const r = Math.max(1, M * (0.006 + 0.014 * z()));
+        x.fillRect(z() * W, oben + hh * (0.08 + 0.84 * z()), r, r);
+      }
+    }
+    // Luftblasen: grosse mit Rand und Lichtpunkt, Ketten kleiner, Staub.
+    const blasen = trueb ? 16 : tiefblau ? 8 : 18;
+    for (let k = 0; k < blasen; k += 1) {
+      const r = Math.max(1.5, M * (0.018 + 0.05 * z() * z()));
+      const py = oben + r + (hh - 2 * r) * z();
+      rund(z() * W, r, (px) => {
+        x.fillStyle = `rgba(4,20,50,${0.18 * hell})`;
+        x.beginPath();
+        x.arc(px, py, r, 0, TAU);
+        x.fill();
+        x.strokeStyle = `rgba(235,250,255,${0.55 * hell})`;
+        x.lineWidth = Math.max(1, r * 0.18);
+        x.beginPath();
+        x.arc(px, py, r * 0.92, 0, TAU);
+        x.stroke();
+        x.fillStyle = `rgba(255,255,255,${0.75 * hell})`;
+        x.beginPath();
+        x.arc(px - r * 0.35, py - r * 0.35, Math.max(1, r * 0.26), 0, TAU);
+        x.fill();
+      });
+    }
+    for (let k = 0; k < (tiefblau ? 3 : 7); k += 1) {
+      const px0 = z() * W;
+      let py = oben + hh * (0.55 + 0.4 * z());
+      const n = 4 + Math.floor(z() * 5);
+      for (let j = 0; j < n && py > oben + 3; j += 1) {
+        const r = Math.max(1, M * (0.006 + 0.014 * (n - j) / n));
+        rund(px0 + Math.sin(j * 1.7) * M * 0.02, r, (px) => {
+          x.fillStyle = `rgba(235,250,255,${0.5 * hell})`;
           x.beginPath();
           x.arc(px, py, r, 0, TAU);
           x.fill();
-          if (!trueb) {
-            x.strokeStyle = "rgba(255,255,255,0.45)";
-            x.lineWidth = Math.max(1, r * 0.25);
-            x.beginPath();
-            x.arc(px, py, r * 0.95, Math.PI * 1.05, Math.PI * 1.6);
-            x.stroke();
-          }
+        });
+        py -= M * (0.05 + 0.03 * z());
+      }
+    }
+    if (trueb) {
+      for (let k = 0; k < 140; k += 1) {
+        x.fillStyle = `rgba(255,255,255,${0.15 + 0.35 * z()})`;
+        const r = Math.max(1, M * (0.005 + 0.01 * z()));
+        x.fillRect(z() * W, oben + hh * z(), r, r);
+      }
+      x.fillStyle = "rgba(255,255,255,0.07)";
+      for (let k = 0; k < 8; k += 1) {
+        rund(z() * W, M * 1.5, (px) => {
+          x.beginPath();
+          x.ellipse(px, oben + hh * (0.2 + 0.6 * z()), M * (0.8 + z()), hh * 0.25, 0, 0, TAU);
+          x.fill();
         });
       }
-      if (trueb) {
-        x.fillStyle = "rgba(255,255,255,0.07)";
-        for (let k = 0; k < 8; k += 1) {
-          rund(z() * W, M * 1.5, (px) => {
-            x.beginPath();
-            x.ellipse(px, oben + hh * (0.2 + 0.6 * z()), M * (0.8 + z()), hh * 0.25, 0, 0, TAU);
-            x.fill();
-          });
-        }
-      }
-      if (tiefblau) {
-        x.strokeStyle = "rgba(200,235,255,0.22)";
-        x.lineWidth = Math.max(1, M * 0.01);
-        for (let k = 0; k < 5; k += 1) {
-          rund(z() * W, M, (px) => {
-            let py = oben + hh * z();
-            x.beginPath();
-            x.moveTo(px, py);
-            let qx = px;
-            for (let j = 0; j < 4; j += 1) {
-              qx += M * (0.1 + 0.2 * z());
-              py += (z() - 0.5) * M * 0.25;
-              x.lineTo(qx, py);
-            }
-            x.stroke();
-          });
-        }
-      }
-      // Ein Fund im Eis, ab und zu: ein Blatt, eine Feder, eine Muschel.
-      if (s.art === "eis" && z() < 0.3) fundMalen(x, s, z, W, oben, hh, rund);
-      // Ein dunkler Hof um die Brocken, dann die Brocken selbst.
-      for (const st of s.steine) {
-        const w = st.w * M;
-        rund(st.a * M + w / 2, w, (px) => steinMalen(x, px - w / 2, oben, w, hh, z, s.art === "moraene"));
-      }
     }
-    // Die Grenze zur Schicht darüber: ein heller und ein dunkler Strich.
-    if (s.art !== "schnee") {
-      x.fillStyle = "rgba(255,255,255,0.3)";
-      x.fillRect(0, oben, W, Math.max(1, Math.round(M * 0.02)));
-      x.fillStyle = "rgba(8,16,34,0.28)";
-      x.fillRect(0, oben + Math.max(1, Math.round(M * 0.02)), W, Math.max(1, Math.round(M * 0.018)));
+    // Feine Risse: ein Schatten darunter, eine helle Kante darüber.
+    const risse = tiefblau ? 7 : trueb ? 3 : 5;
+    for (let k = 0; k < risse; k += 1) {
+      const laenge = M * (0.6 + 1.2 * z());
+      const pts = [];
+      let qx = 0, qy = 0;
+      const steil = (z() - 0.5) * 1.4;
+      pts.push([0, 0]);
+      for (let j = 0; j < 5; j += 1) {
+        qx += (laenge / 5) * (0.6 + 0.6 * z());
+        qy += (laenge / 5) * (steil + (z() - 0.5) * 0.9);
+        pts.push([qx, qy]);
+      }
+      const ast = 1 + Math.floor(z() * 4);
+      const astWinkel = (z() < 0.5 ? -1 : 1) * (0.6 + 0.6 * z());
+      const px0 = z() * W, py0 = oben + hh * (0.15 + 0.7 * z());
+      rund(px0, laenge * 1.3, (px) => {
+        for (const [farbe, d] of [[`rgba(2,12,34,${0.32 * hell + 0.1})`, 1], [`rgba(240,252,255,${0.5 * hell + 0.1})`, 0]]) {
+          x.strokeStyle = farbe;
+          x.lineWidth = Math.max(1, M * 0.011);
+          x.beginPath();
+          pts.forEach(([a, b], j) => {
+            const yy = Math.max(oben + 1, Math.min(oben + hh - 1, py0 + b + d));
+            if (j) x.lineTo(px + a, yy); else x.moveTo(px + a, yy);
+          });
+          const [ax, ay] = pts[ast];
+          x.moveTo(px + ax, Math.max(oben + 1, Math.min(oben + hh - 1, py0 + ay + d)));
+          x.lineTo(px + ax + Math.cos(astWinkel) * laenge * 0.3, Math.max(oben + 1, Math.min(oben + hh - 1, py0 + ay + d + Math.sin(astWinkel) * laenge * 0.3)));
+          x.stroke();
+        }
+      });
     }
-    return { bild: c, oben };
+    // Eiskristalle und Glanzpunkte
+    for (let k = 0; k < (trueb ? 6 : 9); k += 1) {
+      const r = M * (0.035 + 0.05 * z());
+      const py = oben + r + (hh - 2 * r) * z();
+      const a = (0.22 + 0.3 * z()) * hell + 0.08;
+      const dreh = z() * TAU;
+      rund(z() * W, r, (px) => kristall(x, px, py, r, a, dreh));
+    }
+    for (let k = 0; k < 5; k += 1) glitzer(x, z() * W, oben + hh * (0.1 + 0.8 * z()), M * (0.03 + 0.04 * z()), 0.3 + 0.4 * hell);
+    // Ein Fund im Eis, ab und zu: Blatt, Feder, Muschel, Ammonit, Fisch, Knochen.
+    if (s.art === "eis" && z() < 0.4) fundMalen(x, s, z, W, oben, hh, rund);
+    // Dann die Brocken selbst.
+    for (const st of s.steine) {
+      const w = st.w * M;
+      rund(st.a * M + w / 2, w, (px) => steinMalen(x, px - w / 2, oben, w, hh, z, s.art === "moraene", tief));
+    }
   }
 
   function fundMalen(x, s, z, W, oben, hh, rund) {
@@ -1244,20 +1670,23 @@
       ok = s.steine.every((st) => {
         let d = m - (st.a + st.w / 2);
         d -= K.RING * Math.round(d / K.RING);
-        return Math.abs(d) > st.w / 2 + 0.5;
+        return Math.abs(d) > st.w / 2 + 0.6;
       });
     }
     if (!ok) return;
     const M = view.M;
     const py = oben + hh * (0.3 + 0.4 * z());
-    const art = Math.floor(z() * 3);
+    const art = Math.floor(z() * 6);
     const dreh = (z() - 0.5) * 1.6;
-    rund(px, M * 0.4, (qx) => {
+    // Funde sind blass und flach – Schmuck, nichts, woran der Bohrer bricht.
+    rund(px, M * 0.5, (qx) => {
       x.save();
       x.translate(qx, py);
       x.rotate(dreh);
       x.scale(1.5, 1.5);
-      x.globalAlpha = 0.75;
+      x.globalAlpha = 0.6;
+      x.lineCap = "round";
+      const strich = Math.max(1, M * 0.008);
       if (art === 0) {
         // Ein Blatt
         x.fillStyle = "#8a7a3a";
@@ -1265,15 +1694,21 @@
         x.ellipse(0, 0, M * 0.13, M * 0.06, 0, 0, TAU);
         x.fill();
         x.strokeStyle = "#5a4a20";
-        x.lineWidth = Math.max(1, M * 0.008);
+        x.lineWidth = strich;
         x.beginPath();
         x.moveTo(-M * 0.17, 0);
         x.lineTo(M * 0.12, 0);
+        for (let k = -2; k <= 2; k += 1) {
+          x.moveTo(k * M * 0.04, 0);
+          x.lineTo(k * M * 0.04 + M * 0.035, -M * 0.04);
+          x.moveTo(k * M * 0.04, 0);
+          x.lineTo(k * M * 0.04 + M * 0.035, M * 0.04);
+        }
         x.stroke();
       } else if (art === 1) {
         // Eine Feder
         x.strokeStyle = "#e8e4dc";
-        x.lineWidth = Math.max(1, M * 0.008);
+        x.lineWidth = strich;
         x.beginPath();
         x.moveTo(-M * 0.14, 0);
         x.lineTo(M * 0.14, 0);
@@ -1284,7 +1719,7 @@
           x.lineTo(k * M * 0.025 + M * 0.03, M * 0.05);
         }
         x.stroke();
-      } else {
+      } else if (art === 2) {
         // Eine Muschel
         x.fillStyle = "#d9c3a5";
         x.beginPath();
@@ -1301,96 +1736,225 @@
           x.lineTo(Math.cos(a) * M * 0.1, M * 0.05 + Math.sin(a) * M * 0.1);
         }
         x.stroke();
+      } else if (art === 3) {
+        // Ein Ammonit: eine Spirale mit Rippen
+        x.strokeStyle = "#e2cfa8";
+        x.lineWidth = strich * 1.4;
+        x.beginPath();
+        for (let k = 0; k <= 60; k += 1) {
+          const w = k * 0.32, r = M * 0.012 * Math.exp(w * 0.17);
+          if (k) x.lineTo(Math.cos(w) * r, Math.sin(w) * r); else x.moveTo(Math.cos(w) * r, Math.sin(w) * r);
+        }
+        x.stroke();
+        x.lineWidth = strich;
+        x.beginPath();
+        for (let k = 20; k <= 60; k += 3) {
+          const w = k * 0.32, r = M * 0.012 * Math.exp(w * 0.17), r2 = r * 0.72;
+          x.moveTo(Math.cos(w) * r, Math.sin(w) * r);
+          x.lineTo(Math.cos(w) * r2, Math.sin(w) * r2);
+        }
+        x.stroke();
+      } else if (art === 4) {
+        // Ein Fischskelett
+        x.strokeStyle = "#e8e2d4";
+        x.lineWidth = strich;
+        x.beginPath();
+        x.moveTo(-M * 0.15, 0);
+        x.lineTo(M * 0.1, 0);
+        for (let k = -4; k <= 3; k += 1) {
+          const l = M * (0.05 - Math.abs(k + 0.5) * 0.006);
+          x.moveTo(k * M * 0.025, 0);
+          x.quadraticCurveTo(k * M * 0.025 - M * 0.01, -l * 0.6, k * M * 0.025 - M * 0.02, -l);
+          x.moveTo(k * M * 0.025, 0);
+          x.quadraticCurveTo(k * M * 0.025 - M * 0.01, l * 0.6, k * M * 0.025 - M * 0.02, l);
+        }
+        x.moveTo(-M * 0.15, 0);
+        x.lineTo(-M * 0.2, -M * 0.04);
+        x.moveTo(-M * 0.15, 0);
+        x.lineTo(-M * 0.2, M * 0.04);
+        x.stroke();
+        x.beginPath();
+        x.ellipse(M * 0.13, 0, M * 0.035, M * 0.028, 0, 0, TAU);
+        x.stroke();
+      } else {
+        // Ein Knochen
+        x.fillStyle = "#e6dcc6";
+        x.fillRect(-M * 0.1, -M * 0.014, M * 0.2, M * 0.028);
+        for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+          x.beginPath();
+          x.arc(sx * M * 0.105, sy * M * 0.018, M * 0.022, 0, TAU);
+          x.fill();
+        }
       }
       x.restore();
     });
   }
 
-  // Ein Felsbrocken: unregelmässig, aber nie breiter als sein Kasten – so
-  // sieht man genau, wann er den Bohrer streift.
-  function steinMalen(x, x0, y0, w, h, z, klein) {
+  // Ein Felsbrocken, eingefroren: ein kantiger Kern aus einem von sieben
+  // Gesteinen, darum eine Hülle aus Eis. Die Hülle reicht genau bis an den
+  // Kasten des Brockens, der Kern bis auf die Gnade – streift nur die Hülle
+  // das Bohrloch, geht es noch gut.
+  const GESTEINE = [
+    { grund: [120, 112, 110], punkte: [[34, 30, 32], [236, 228, 222], [178, 118, 104]], art: "korn" },      // Granit
+    { grund: [56, 60, 70], punkte: [[22, 24, 30], [110, 116, 128]], art: "saeulen" },                       // Basalt
+    { grund: [158, 120, 80], punkte: [[110, 78, 48], [200, 168, 120]], art: "lagen" },                      // Sandstein
+    { grund: [104, 100, 106], punkte: [[40, 38, 44], [216, 210, 204]], art: "baender" },                    // Gneis
+    { grund: [196, 198, 208], punkte: [[150, 156, 170], [255, 255, 255]], art: "ader" },                    // Quarz
+    { grund: [66, 78, 96], punkte: [[36, 44, 58], [120, 136, 156]], art: "schiefer" },                      // Schiefer
+    { grund: [140, 64, 52], punkte: [[86, 34, 28], [214, 150, 120]], art: "korn" },                         // Jaspis
+  ];
+  function steinMalen(x, x0, y0, w, h, z, klein, tief) {
     const M = view.M;
-    const rand = klein ? h * 0.1 : Math.max(1, h * 0.06);
-    const cx = x0 + w / 2, cy = y0 + h / 2, rx = w / 2, ry = h / 2 - rand;
-    const n = klein ? 10 : 16;
-    const pk = klein ? 0.85 : 0.72;
-    const pts = [];
-    const schief = (z() - 0.5) * 0.5;
+    const huelle = Math.min(K.GNADE * M, w * 0.12);
+    const rand = Math.max(1, h * (klein ? 0.14 : 0.07));
+    // Wie hoch der Kern ist und wo er in der Schicht sitzt.
+    const kernH = (h - 2 * rand - 2 * huelle) * (klein ? 0.75 + 0.2 * z() : 0.7 + 0.28 * z());
+    const kernY = y0 + rand + huelle + (h - 2 * rand - 2 * huelle - kernH) * z();
+    // Die Form: ein kantiges Vieleck, auf den Kasten gestreckt.
+    const n = klein ? 5 + Math.floor(z() * 3) : 6 + Math.floor(z() * 4);
+    const roh = [];
+    const start = z() * TAU;
     for (let k = 0; k < n; k += 1) {
-      const a = (k / n) * TAU + 0.2;
-      const ca = Math.cos(a), sa = Math.sin(a);
-      // Die breiteste Stelle reicht bis an den Kasten, sonst Kanten und Dellen.
-      const f = Math.abs(ca) > 0.97 ? 1 : 1 - 0.16 * z();
-      pts.push([cx + rx * Math.sign(ca) * Math.abs(ca) ** pk * f, cy + ry * Math.sign(sa) * Math.abs(sa) ** pk * f + schief * ca * ry * 0.3]);
+      const a = start + ((k + (z() - 0.5) * 0.55) / n) * TAU;
+      const r = 0.72 + 0.28 * z();
+      roh.push([Math.cos(a) * r, Math.sin(a) * r]);
     }
-    const pfad = () => {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const [a, b] of roh) {
+      minX = Math.min(minX, a); maxX = Math.max(maxX, a);
+      minY = Math.min(minY, b); maxY = Math.max(maxY, b);
+    }
+    const kx0 = x0 + huelle, kw = w - 2 * huelle;
+    const pts = roh.map(([a, b]) => [kx0 + ((a - minX) / (maxX - minX)) * kw, kernY + ((b - minY) / (maxY - minY)) * kernH]);
+    const cx = x0 + w / 2, cy = kernY + kernH / 2;
+    const pfad = (liste) => {
       x.beginPath();
-      pts.forEach(([a, b], k) => (k ? x.lineTo(a, b) : x.moveTo(a, b)));
+      liste.forEach(([a, b], k) => (k ? x.lineTo(a, b) : x.moveTo(a, b)));
       x.closePath();
     };
-    // Der Hof im Eis
-    x.fillStyle = "rgba(6,14,30,0.2)";
-    x.beginPath();
-    x.ellipse(cx, cy, rx + M * 0.08, ry + M * 0.05, 0, 0, TAU);
-    x.fill();
-    const TOENE = [[92, 86, 84], [96, 82, 70], [70, 74, 84], [100, 84, 76], [84, 82, 72]];
-    const ton = TOENE[Math.floor(z() * TOENE.length)];
-    const v = x.createLinearGradient(cx - rx, cy - ry, cx + rx * 0.6, cy + ry);
-    v.addColorStop(0, rgba(ton, 1, 1.4));
-    v.addColorStop(0.5, rgba(ton));
-    v.addColorStop(1, rgba(ton, 1, 0.45));
-    x.fillStyle = v;
-    pfad();
-    x.fill();
-    // Ein matter Glanz oben links
+    // Schatten im Eis hinter und unter dem Brocken
     x.save();
-    pfad();
-    x.clip();
-    const glanz = x.createRadialGradient(cx - rx * 0.35, cy - ry * 0.4, 0, cx - rx * 0.35, cy - ry * 0.4, Math.max(rx, ry) * 0.9);
-    glanz.addColorStop(0, "rgba(255,245,230,0.22)");
-    glanz.addColorStop(1, "rgba(255,245,230,0)");
-    x.fillStyle = glanz;
-    x.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
-    // Schichtung im Gestein
-    if (!klein) {
-      x.strokeStyle = "rgba(20,14,12,0.18)";
-      x.lineWidth = Math.max(1, M * 0.018);
-      for (let k = 0; k < 3; k += 1) {
-        const yy = cy - ry + ry * 2 * (0.25 + 0.25 * k) + (z() - 0.5) * ry * 0.2;
-        x.beginPath();
-        x.moveTo(cx - rx, yy + schief * rx * 0.3);
-        x.lineTo(cx + rx, yy - schief * rx * 0.3);
-        x.stroke();
-      }
-    }
+    x.translate(cx, cy + kernH * 0.12);
+    x.scale(1, (kernH * 0.75) / (w * 0.5));
+    const hof = x.createRadialGradient(0, 0, 0, 0, 0, w * 0.5);
+    hof.addColorStop(0, "rgba(2,8,24,0.42)");
+    hof.addColorStop(1, "rgba(2,8,24,0)");
+    x.fillStyle = hof;
+    x.beginPath();
+    x.arc(0, 0, w * 0.5, 0, TAU);
+    x.fill();
     x.restore();
-    // Körner und ein Riss
-    for (let k = 0; k < (klein ? 4 : 14); k += 1) {
-      x.fillStyle = z() < 0.5 ? "rgba(200,190,175,0.35)" : "rgba(20,16,14,0.35)";
-      const r = Math.max(1, M * 0.012);
-      x.fillRect(cx + (z() - 0.5) * rx * 1.3, cy + (z() - 0.5) * ry * 1.3, r, r);
-    }
-    if (!klein) {
-      x.strokeStyle = "rgba(20,14,12,0.5)";
-      x.lineWidth = Math.max(1, M * 0.012);
+    // Die Eishülle: der Kern, auf den Kasten aufgeweitet.
+    const sx = w / kw, sy = (kernH + 2 * huelle) / kernH;
+    const schale = pts.map(([a, b]) => [cx + (a - cx) * sx, cy + (b - cy) * sy]);
+    x.fillStyle = `rgba(200,236,255,${0.3 - 0.08 * tief})`;
+    x.lineJoin = "round";
+    pfad(schale);
+    x.fill();
+    x.strokeStyle = `rgba(236,250,255,${0.65 - 0.15 * tief})`;
+    x.lineWidth = Math.max(1, M * 0.012);
+    x.stroke();
+    // Der Kern: Facetten, vom Licht oben links verschieden hell.
+    const stein = GESTEINE[Math.floor(z() * GESTEINE.length)];
+    const dunkler = 1 - 0.3 * tief;
+    const px = cx - kw * 0.12 + (z() - 0.5) * kw * 0.12, py = cy - kernH * 0.15;
+    for (let k = 0; k < n; k += 1) {
+      const [a1, b1] = pts[k], [a2, b2] = pts[(k + 1) % n];
+      const mx = (a1 + a2) / 2 - px, my = (b1 + b2) / 2 - py;
+      const l = Math.hypot(mx, my) || 1;
+      const licht = 0.72 + 0.42 * ((-0.6 * mx - 0.8 * my) / l) + (z() - 0.5) * 0.12;
+      x.fillStyle = rgba(stein.grund, 1, licht * dunkler);
       x.beginPath();
-      let qx = cx - rx * 0.4, qy = cy - ry * 0.5;
-      x.moveTo(qx, qy);
-      for (let k = 0; k < 3; k += 1) {
-        qx += rx * 0.25;
-        qy += ry * (0.2 + 0.25 * z());
-        x.lineTo(qx, qy);
-      }
+      x.moveTo(px, py);
+      x.lineTo(a1, b1);
+      x.lineTo(a2, b2);
+      x.closePath();
+      x.fill();
+      x.strokeStyle = rgba(stein.grund, 1, licht * dunkler);
+      x.lineWidth = 1;
       x.stroke();
     }
-    x.lineWidth = Math.max(1, M * 0.02);
-    x.strokeStyle = "rgba(16,12,12,0.75)";
-    pfad();
+    // Das Gestein: Körner, Lagen, Bänder, Säulen oder eine Quarzader.
+    x.save();
+    pfad(pts);
+    x.clip();
+    const fleck = Math.max(1, M * 0.014);
+    if (stein.art === "korn" || klein) {
+      for (let k = 0; k < (klein ? 6 : 34); k += 1) {
+        const p = stein.punkte[Math.floor(z() * stein.punkte.length)];
+        x.fillStyle = rgba(p, 0.75, dunkler);
+        x.fillRect(kx0 + kw * z(), kernY + kernH * z(), fleck * (1 + z()), fleck * (1 + z()));
+      }
+    } else if (stein.art === "lagen" || stein.art === "schiefer" || stein.art === "baender") {
+      const zahl = stein.art === "schiefer" ? 7 : stein.art === "lagen" ? 4 : 3;
+      const neig = (z() - 0.5) * 0.5;
+      for (let k = 0; k < zahl; k += 1) {
+        const p = stein.punkte[k % stein.punkte.length];
+        const yy = kernY + kernH * ((k + 0.5) / zahl) + (z() - 0.5) * kernH * 0.08;
+        x.strokeStyle = rgba(p, stein.art === "baender" ? 0.55 : 0.4, dunkler);
+        x.lineWidth = Math.max(1, M * (stein.art === "baender" ? 0.035 : 0.014));
+        x.beginPath();
+        x.moveTo(kx0, yy - neig * kw * 0.5);
+        if (stein.art === "baender") x.bezierCurveTo(kx0 + kw * 0.3, yy - kernH * 0.15, kx0 + kw * 0.6, yy + kernH * 0.15, kx0 + kw, yy + neig * kw * 0.5);
+        else x.lineTo(kx0 + kw, yy + neig * kw * 0.5);
+        x.stroke();
+      }
+    } else if (stein.art === "saeulen") {
+      x.strokeStyle = rgba(stein.punkte[0], 0.6, dunkler);
+      x.lineWidth = Math.max(1, M * 0.014);
+      x.beginPath();
+      for (let k = 1; k < 4; k += 1) {
+        const xx = kx0 + (kw * k) / 4 + (z() - 0.5) * kw * 0.06;
+        x.moveTo(xx, kernY);
+        x.lineTo(xx + kw * 0.04, kernY + kernH);
+      }
+      x.stroke();
+    } else if (stein.art === "ader") {
+      x.strokeStyle = "rgba(255,255,255,0.7)";
+      x.lineWidth = Math.max(1, M * 0.02);
+      x.beginPath();
+      x.moveTo(kx0, kernY + kernH * (0.2 + 0.3 * z()));
+      x.lineTo(kx0 + kw, kernY + kernH * (0.5 + 0.3 * z()));
+      x.stroke();
+      glitzer(x, kx0 + kw * (0.3 + 0.3 * z()), kernY + kernH * 0.35, M * 0.06, 0.8);
+    }
+    // Eis im Spalt: ein bläulicher Hauch über dem unteren Teil des Kerns
+    const reif = x.createLinearGradient(0, kernY, 0, kernY + kernH);
+    reif.addColorStop(0, "rgba(190,230,255,0)");
+    reif.addColorStop(1, "rgba(150,200,240,0.18)");
+    x.fillStyle = reif;
+    x.fillRect(kx0, kernY, kw, kernH);
+    x.restore();
+    // Kanten: dunkel rundum, hell oben links.
+    x.lineWidth = Math.max(1, M * 0.018);
+    x.strokeStyle = "rgba(10,8,10,0.7)";
+    pfad(pts);
     x.stroke();
     x.lineWidth = Math.max(1, M * 0.012);
-    x.strokeStyle = "rgba(225,215,200,0.4)";
+    x.strokeStyle = "rgba(255,248,236,0.45)";
     x.beginPath();
-    pts.slice(Math.round(n * 0.45), Math.round(n * 0.8)).forEach(([a, b], k) => (k ? x.lineTo(a, b) : x.moveTo(a, b)));
+    for (let k = 0; k < n; k += 1) {
+      const [a1, b1] = pts[k], [a2, b2] = pts[(k + 1) % n];
+      const nx = (b2 - b1), ny = -(a2 - a1);
+      if (-0.6 * nx - 0.8 * ny > 0) {
+        x.moveTo(a1, b1);
+        x.lineTo(a2, b2);
+      }
+    }
+    x.stroke();
+    // Ein Glanzlicht auf der Eishülle
+    x.strokeStyle = "rgba(255,255,255,0.6)";
+    x.lineWidth = Math.max(1, M * 0.014);
+    x.beginPath();
+    let beste = 0, wert = -Infinity;
+    for (let k = 0; k < n; k += 1) {
+      const [a1, b1] = schale[k], [a2, b2] = schale[(k + 1) % n];
+      const d = (-0.6 * (b2 - b1) + 0.8 * (a2 - a1)) / (Math.hypot(a2 - a1, b2 - b1) || 1);
+      if (d > wert) { wert = d; beste = k; }
+    }
+    const [g1x, g1y] = schale[beste], [g2x, g2y] = schale[(beste + 1) % n];
+    x.moveTo(g1x + (g2x - g1x) * 0.2, g1y + (g2y - g1y) * 0.2);
+    x.lineTo(g1x + (g2x - g1x) * 0.6, g1y + (g2y - g1y) * 0.6);
     x.stroke();
   }
 
@@ -1476,10 +2040,15 @@
     }
   }
 
-  // Das Bohrloch: verrohrt, wo die Schichten durch sind, offen in der
-  // Schicht, in der die Spitze steckt. Darin das Gestänge und der Frost.
+  // Das Bohrloch: verrohrt, wo die Schichten durch sind, offen und mit
+  // Kanten in der Schicht, in der die Spitze steckt. Darin Gestänge,
+  // Wendel und Bohrkopf – und von oben wächst der Frost herein.
+  const WENDEL = 1.05;            // so lang ist die Wendel über dem Kopf (m)
+  const STEIGUNG = 0.26;          // ein Gang der Wendel (m)
+  const KOPF = 0.3;               // der Bohrkopf mit Kragen (m)
   function zeichneSchacht() {
     const S = state.S;
+    const B = bilder;
     const M = view.M;
     const s = kern.schicht(S, S.i);
     const halb = (K.BREIT / 2) * M;
@@ -1487,10 +2056,27 @@
     const yRohr = Ysc(s.top);
     const ySp = Ysc(S.y);
     const cx = view.cx;
-    // Das offene Loch in der aktuellen Schicht
+    // Das offene Loch in der aktuellen Schicht, mit ausgebrochenen Kanten
     if (ySp > yRohr + 0.5) {
-      g.fillStyle = "#0c1626";
-      g.fillRect(cx - halb, yRohr, halb * 2, ySp - yRohr);
+      const a = Math.max(yRohr, -4), b = Math.min(ySp, view.ph + 4);
+      if (b > a) {
+        g.drawImage(B.loch, 0, 0, B.loch.width, 1, Math.round(cx - B.loch.width / 2), a, B.loch.width, b - a);
+        g.fillStyle = "rgba(225,246,255,0.8)";
+        for (let m = Math.ceil(s.top / 0.13) * 0.13; m < S.y - 0.04; m += 0.13) {
+          const yy = Ysc(m);
+          if (yy < -4 || yy > view.ph + 4) continue;
+          const h = (Math.sin(m * 91.7 + s.nr * 13.1) * 43758.5453) % 1;
+          const seite = h < 0 ? -1 : 1;
+          const gr = M * (0.025 + 0.03 * Math.abs(h));
+          const kx = cx + seite * halb;
+          g.beginPath();
+          g.moveTo(kx, yy - gr);
+          g.lineTo(kx - seite * gr * 0.8, yy);
+          g.lineTo(kx, yy + gr * 0.7);
+          g.closePath();
+          g.fill();
+        }
+      }
     }
     // Das Rohr
     if (yRohr > yTop) {
@@ -1514,25 +2100,6 @@
         }
       }
     }
-    // Der Frost im Bohrloch: von oben bis zur Front, mit Zapfen.
-    const fy = Ysc(Math.min(S.frost, S.y));
-    if (S.frost > 0 && fy > yTop) {
-      const a = Math.max(yTop, -4);
-      g.fillStyle = "rgba(205,228,250,0.16)";
-      g.fillRect(cx - halb * 1.8, a, halb * 3.6, fy - a);
-      g.fillStyle = "rgba(226,240,255,0.95)";
-      g.fillRect(cx - halb, a, halb * 2, fy - a);
-      g.beginPath();
-      const n = 6;
-      g.moveTo(cx - halb, fy);
-      for (let k = 0; k < n; k += 1) {
-        const x0 = cx - halb + (k / n) * halb * 2;
-        g.lineTo(x0 + halb / n, fy + M * (0.08 + 0.09 * (((k * 7) % 3) / 2)));
-        g.lineTo(x0 + (halb * 2) / n, fy);
-      }
-      g.closePath();
-      g.fill();
-    }
     // Die Bohrlinie: zwei feine Striche unter der Spitze zeigen, wo der
     // Bohrer durch die nächsten Schichten kommt.
     if (!state.endet) {
@@ -1546,20 +2113,27 @@
       }
       g.globalAlpha = 1;
     }
-    // Das Gestänge vom Turm bis zur Krone
-    const kopf = ySp - 0.34 * M;
+    // Das Licht des Bohrkopfs fällt ins Eis.
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = state.endet ? 0.25 : 0.4 + 0.5 * state.licht;
+    g.drawImage(B.licht, Math.round(cx - B.licht.width / 2), Math.round(ySp - 0.1 * M - B.licht.height / 2));
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = "source-over";
+    // Das Gestänge vom Turm bis zur Wendel
+    const W = B.wendel;
+    const yWendel = ySp - KOPF * M - W.L;
     const ya = Math.max(-4, Ysc(-TURM_HOCH - 0.05));
     const st = Math.max(2, M * 0.11);
-    if (kopf > ya) {
+    if (yWendel > ya) {
       g.fillStyle = "#4a5468";
-      g.fillRect(cx - st / 2, ya, st, kopf - ya);
+      g.fillRect(cx - st / 2, ya, st, yWendel - ya);
       g.fillStyle = "rgba(230,238,255,0.55)";
-      g.fillRect(cx + st * 0.12, ya, Math.max(1, st * 0.2), kopf - ya);
-      // Es dreht sich: schräge Marken wandern mit.
+      g.fillRect(cx - st * 0.22, ya, Math.max(1, st * 0.2), yWendel - ya);
+      // Es dreht sich: Marken wandern mit.
       g.fillStyle = "rgba(20,24,34,0.55)";
       const abst = 0.5 * M;
       const ph = ((state.dreh * 0.08) % 1) * abst;
-      const von = Math.max(ya, 0), bis = Math.min(kopf, view.ph);
+      const von = Math.max(ya, 0), bis = Math.min(yWendel, view.ph);
       for (let yy = von - ((von - ya + ph) % abst); yy < bis; yy += abst) {
         if (yy < ya) continue;
         g.fillRect(cx - st / 2, yy, st, Math.max(1, M * 0.03));
@@ -1574,61 +2148,122 @@
         g.stroke();
       }
     }
-    zeichneKrone(cx, ySp);
+    // Die Wendel: Sie dreht sich, die Gänge wandern nach oben.
+    if (yWendel < view.ph && yWendel + W.L > 0) {
+      const ab = Math.round((((state.dreh * 0.25) % 1) + 1) % 1 * W.p);
+      g.drawImage(W.bild, 0, ab, W.w, W.L, Math.round(cx - W.w / 2), Math.round(yWendel), W.w, W.L);
+    }
+    zeichneKopf(cx, ySp);
+    zeichneEisfront(S, cx, yTop, ySp);
   }
 
-  // Die Bohrkrone: ein Stahlkörper mit Zähnen, die sich drehen; sie glüht
-  // warm, je länger der Zug, und leuchtet das Eis um sich herum an.
-  function zeichneKrone(cx, y) {
+  // Der Bohrkopf: Kragen und Hartmetallspitze, drei Schneiden drehen sich.
+  // Er glüht warm, je länger der Zug.
+  function zeichneKopf(cx, y) {
     const M = view.M;
     const B = bilder;
-    const halb = (K.BREIT / 2) * M * 0.94;
-    const hoch = 0.34 * M;
-    if (y < -hoch || y > view.ph + hoch) return;
+    const k = B.kopf;
+    const y0 = y - KOPF * M;
+    if (y < -k.H || y0 > view.ph) return;
+    const gebrochen = state.endet && state.grund === "fels";
     g.globalCompositeOperation = "lighter";
-    g.drawImage(B.krone, Math.round(cx - B.krone.width / 2), Math.round(y - hoch * 0.4 - B.krone.height / 2));
     if (state.glut > 0.05 && !state.endet) {
       g.globalAlpha = Math.min(1, state.glut * 1.2);
       g.drawImage(B.kette, Math.round(cx - B.kette.width / 2), Math.round(y - B.kette.height / 2));
-      g.globalAlpha = 1;
     }
     if (state.blitz > 0.02) {
       g.globalAlpha = state.blitz * 0.8;
       g.drawImage(B.krone, Math.round(cx - B.krone.width / 2), Math.round(y - B.krone.height / 2));
-      g.globalAlpha = 1;
     }
+    g.globalAlpha = 1;
     g.globalCompositeOperation = "source-over";
-    const gebrochen = state.endet && state.grund === "fels";
-    // Der Körper
-    g.fillStyle = gebrochen ? "#3a3f4c" : "#7f8aa0";
-    g.fillRect(cx - halb, y - hoch, halb * 2, hoch * 0.62);
-    g.fillStyle = "rgba(240,246,255,0.55)";
-    g.fillRect(cx + halb * 0.35, y - hoch, Math.max(1, halb * 0.25), hoch * 0.62);
-    g.fillStyle = "#3e4658";
-    g.fillRect(cx - halb, y - hoch * 0.42, halb * 2, Math.max(1, hoch * 0.08));
-    // Die Zähne – sie wandern, wenn er dreht.
-    const zahn = (halb * 2) / 4;
-    const ph = ((state.dreh % 1) + 1) % 1;
-    g.save();
-    g.beginPath();
-    g.rect(cx - halb, y - hoch * 0.4, halb * 2, hoch * 0.42);
-    g.clip();
-    for (let k = -1; k <= 4; k += 1) {
-      const x0 = cx - halb + (k + ph) * zahn;
-      g.fillStyle = gebrochen && k % 2 ? "rgba(0,0,0,0)" : k % 2 ? "#d9b45a" : "#b8923e";
-      g.beginPath();
-      g.moveTo(x0, y - hoch * 0.38);
-      g.lineTo(x0 + zahn, y - hoch * 0.38);
-      g.lineTo(x0 + zahn * 0.5, y + (gebrochen ? -hoch * 0.15 : 0));
-      g.closePath();
-      g.fill();
+    if (gebrochen) {
+      // Abgebrochen: nur der Kragen und ein Stumpf.
+      g.drawImage(k.bild, 0, 0, k.w, Math.round(k.kragen + k.H * 0.25), Math.round(cx - k.w / 2), Math.round(y0), k.w, Math.round(k.kragen + k.H * 0.25));
+      return;
     }
-    g.restore();
-    // Eingefroren: Reif auf der Krone.
+    g.drawImage(k.bild, Math.round(cx - k.w / 2), Math.round(y0));
+    // Die Schneiden
+    const w0 = state.dreh * TAU * 0.25;
+    g.lineWidth = Math.max(1, M * 0.016);
+    for (let n = 0; n < 3; n += 1) {
+      const w = w0 + (n * TAU) / 3;
+      if (Math.cos(w) <= 0) continue;
+      const sx = Math.sin(w) * k.r * 0.9;
+      g.strokeStyle = `rgba(40,30,14,${0.35 + 0.4 * Math.cos(w)})`;
+      g.beginPath();
+      g.moveTo(cx + sx, y0 + k.kragen);
+      g.quadraticCurveTo(cx + sx * 0.7, y0 + k.kragen + (k.H - k.kragen) * 0.6, cx, y);
+      g.stroke();
+      g.fillStyle = `rgba(255,246,214,${0.5 * Math.cos(w)})`;
+      g.fillRect(cx + sx - 1, y0 + k.kragen, Math.max(2, M * 0.02), Math.max(2, M * 0.04));
+    }
+    // Eingefroren: Reif auf dem Kopf.
     if (state.vereist > 0) {
       g.fillStyle = `rgba(232,244,255,${0.85 * state.vereist})`;
-      g.fillRect(cx - halb * 1.15, y - hoch * (0.2 + 1.1 * state.vereist), halb * 2.3, hoch * (0.25 + 1.1 * state.vereist));
+      g.fillRect(cx - k.r * 1.15, y - KOPF * M * (0.2 + 1.1 * state.vereist), k.r * 2.3, KOPF * M * (0.25 + 1.1 * state.vereist));
     }
+  }
+
+  // Der Frost: Von oben wächst Eis ins Bohrloch, unten an der Front hängen
+  // Kristalle. Was gefroren ist, verschwindet unter Reif.
+  function zeichneEisfront(S, cx, yTop, ySp) {
+    if (S.frost <= 0) return;
+    const M = view.M;
+    const F = bilder.frost, Kt = bilder.kante;
+    const fy = Math.min(Ysc(S.frost), ySp);
+    const a = Math.max(yTop, 0);
+    if (fy <= a) return;
+    // Kacheln, an der Tiefe festgemacht, damit nichts rutscht.
+    const hm = F.height / M;
+    let wy = Math.floor(Math.max(0, state.kamY - view.anker / M) / hm) * hm;
+    const fx = Math.round(cx - F.width / 2);
+    for (let yy = Ysc(wy); yy < fy; wy += hm, yy = Ysc(wy)) {
+      const von = Math.max(yy, a);
+      const h = Math.min(F.height - (von - yy), fy - von);
+      if (h <= 0) continue;
+      g.drawImage(F, 0, Math.round(von - yy), F.width, Math.round(h), fx, Math.round(von), F.width, Math.round(h));
+    }
+    // Die Front mit hängenden Kristallen; nah am Bohrer funkelt sie.
+    g.drawImage(Kt, Math.round(cx - Kt.width / 2), Math.round(fy - 1));
+    const nah = S.y - S.frost < 1.5 && !state.endet;
+    if (nah && !ruhig()) {
+      const halb = (K.BREIT / 2) * M;
+      for (let k = 0; k < 3; k += 1) {
+        const p = 0.5 + 0.5 * Math.sin(state.zeit * (7 + k * 2.3) + k * 1.9);
+        const r = M * 0.05 * p;
+        g.fillStyle = `rgba(255,255,255,${0.9 * p})`;
+        const gx = cx + (k - 1) * halb * 0.7, gy = fy + M * (0.08 + 0.07 * k);
+        g.fillRect(gx - r, gy - 1, r * 2, 2);
+        g.fillRect(gx - 1, gy - r, 2, r * 2);
+      }
+    }
+  }
+
+  // Links neben dem Bohrloch: wie weit der Frost noch weg ist.
+  function zeichneFrost() {
+    const S = state.S;
+    if (state.phase === "bereit" || state.endet) return;
+    const M = view.M;
+    const d = Math.max(0, S.y - Math.max(0, S.frost));
+    const yMin = view.oben + 0.45 * M, yMax = Ysc(S.y) - 0.4 * M;
+    const yF = Ysc(Math.max(0, S.frost));
+    const y = Math.round(clamp(yF, yMin, Math.max(yMin, yMax)));
+    const xr = view.cx - (K.BREIT / 2) * M - 0.16 * M;
+    const nah = d < 1.5;
+    const puls = nah && !ruhig() ? 0.5 + 0.5 * Math.sin(state.zeit * 10) : 0;
+    g.save();
+    g.font = `700 ${Math.max(10, Math.round(M * 0.2))}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    g.textAlign = "right";
+    g.textBaseline = "middle";
+    const text = `${yF < yMin - 1 ? "↑ " : ""}Frost ${d.toFixed(1)} m`;
+    g.lineWidth = Math.max(2, M * 0.05);
+    g.strokeStyle = "rgba(2,8,22,0.75)";
+    g.strokeText(text, xr - 0.1 * M, y);
+    g.fillStyle = nah ? `rgba(${Math.round(200 + 55 * puls)},${Math.round(240 + 15 * puls)},255,1)` : "rgba(222,238,255,0.85)";
+    g.fillText(text, xr - 0.1 * M, y);
+    g.fillRect(xr - 0.04 * M, y - Math.max(1, M * 0.01), 0.12 * M, Math.max(2, M * 0.02));
+    g.restore();
   }
 
   function zeichneTeile() {
@@ -1683,50 +2318,24 @@
     if (yb < view.ph) g.drawImage(B.boden, 0, yb - (view.ph - B.boden.height), 4, B.boden.height, 0, view.ph - B.boden.height, view.pw, B.boden.height);
   }
 
-  // Am linken Rand die Tiefe in Metern.
+  // Am linken Rand alle fünf Meter die Tiefe.
   function zeichneSkala() {
     const M = view.M;
     const xl = Xsc(-SPALTE + 0.2);
     const yA = state.kamY - view.anker / M, yB = state.kamY + (view.ph - view.anker) / M;
-    g.fillStyle = "rgba(235,244,255,0.45)";
     g.font = `600 ${Math.max(9, Math.round(M * 0.24))}px system-ui, -apple-system, "Segoe UI", sans-serif`;
     g.textBaseline = "middle";
     g.textAlign = "left";
-    for (let m = Math.max(1, Math.ceil(yA)); m <= yB; m += 1) {
+    g.lineWidth = Math.max(2, M * 0.045);
+    g.strokeStyle = "rgba(2,8,22,0.55)";
+    for (let m = Math.max(5, Math.ceil(yA / 5) * 5); m <= yB; m += 5) {
       const y = Math.round(Ysc(m));
-      const lang = m % 5 === 0;
-      g.fillRect(xl, y, (lang ? 0.32 : 0.14) * M, Math.max(1, Math.round(M * 0.018)));
-      if (lang) g.fillText(`${m} m`, xl + 0.42 * M, y);
+      if (y < view.oben + 0.3 * M) continue;
+      g.fillStyle = "rgba(235,244,255,0.6)";
+      g.fillRect(xl, y, 0.32 * M, Math.max(1, Math.round(M * 0.018)));
+      g.strokeText(`${m} m`, xl + 0.42 * M, y);
+      g.fillText(`${m} m`, xl + 0.42 * M, y);
     }
-  }
-
-  // Rechts oben: wie nah der Frost ist – die Säule füllt sich von oben mit Reif.
-  function zeichneFrost() {
-    const S = state.S;
-    const M = view.M;
-    if (state.phase === "bereit") return;
-    const w = Math.max(5, Math.round(M * 0.16));
-    const h = Math.round(Math.min(view.ph * 0.26, 3.4 * M));
-    const x = Math.round(Xsc(SPALTE - 0.45) - w / 2);
-    const y = Math.round(view.oben + 0.75 * M);
-    const voll = clamp(1 - (S.y - S.frost) / K.ABSTAND, 0, 1);
-    g.fillStyle = "rgba(4,10,24,0.55)";
-    g.fillRect(x - 2, y - 2, w + 4, h + 4);
-    const nah = voll > 0.7 && !state.endet;
-    const puls = nah ? 0.5 + 0.5 * Math.sin(state.zeit * 12) : 0;
-    g.fillStyle = nah ? `rgba(255,${Math.round(235 - 90 * puls)},${Math.round(240 - 120 * puls)},0.95)` : "rgba(225,240,255,0.92)";
-    g.fillRect(x, y, w, Math.round(h * voll));
-    // Ein Eiskristall darüber
-    const kx = x + w / 2, ky = y - 0.38 * M, r = 0.22 * M;
-    g.strokeStyle = "rgba(225,240,255,0.9)";
-    g.lineWidth = Math.max(1.5, M * 0.035);
-    g.beginPath();
-    for (let k = 0; k < 3; k += 1) {
-      const a = (k / 3) * Math.PI + Math.PI / 2;
-      g.moveTo(kx - Math.cos(a) * r, ky - Math.sin(a) * r);
-      g.lineTo(kx + Math.cos(a) * r, ky + Math.sin(a) * r);
-    }
-    g.stroke();
   }
 
   function zeichneZahlen() {

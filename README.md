@@ -7033,8 +7033,9 @@ Klang.
 ein Gletscher in einer klaren Nacht, seitlich aufgeschnitten (2D-Canvas):
 oben Sterne, Mond und zwei Bergketten, auf dem Schnee ein Bohrturm aus Stahl
 mit Arbeitslampe, rotem Motor und einem Schlitten voller Kisten, darunter
-Schicht um Schicht Eis – klar, trüb oder tiefblau, mit Luftblasen, Rissen
-und ab und zu einem Fund (Blatt, Feder, Muschel), nach unten immer dunkler.
+Schicht um Schicht Eis – klar, trüb oder tiefblau, mit Luftblasen, Rissen,
+Kristallen, schräg gebrochenem Licht und ab und zu einem Fund (Blatt, Feder,
+Muschel, Ammonit, Fischskelett, Knochen), nach unten immer dunkler und blauer.
 Eine Regel: **Halten bohrt in die nächste Schicht, loslassen zieht den
 Bohrer zurück. Kommt ein Felsbrocken an die Spitze, bricht er – und von oben
 friert das Bohrloch nach.**
@@ -7047,11 +7048,16 @@ der Rast loslässt, bleibt sicher an der Grenze. Loslassen mitten in einer
 Schicht zieht ihn mit 6 m/s (`ZURUECK`) an ihre obere Grenze zurück; was dort
 schon gebohrt war, ist verloren. Steckt die Spitze in einer Schicht, wenn
 ein Brocken an den Bohrer kommt (0,06 m Gnade am Rand, `GNADE`), bricht er.
+Die Gnade sieht man: Jeder Brocken steckt in einer Eishülle, die genau bis
+an seinen Kasten reicht, der kantige Fels darin endet 0,06 m davor – streift
+nur die Hülle das Loch, geht es noch gut.
 Was durchbohrt ist, ist verrohrt und sicher. **Der Frost:** Er beginnt 2,2 m
 über dem Schnee (`FROST0`) und kriecht mit 0,3 m/s herab, jede Sekunde
 0,014 m/s schneller (`FROST_V`, `FROST_A`), nie mehr als 5,5 m über der
-Grenze (`ABSTAND`); holt er die Spitze ein, friert sie ein. Rechts oben füllt
-sich eine Säule mit Reif, je näher er kommt, und er knistert. **Punkte:** Die
+Grenze (`ABSTAND`); holt er die Spitze ein, friert sie ein. Man sieht ihn
+als Reif, der von oben ins Bohrloch wächst, mit Eiskristallen an der Front;
+links daneben steht, wie weit er noch weg ist («Frost 2.4 m», mit ↑, wenn
+die Front über dem Bild liegt), nah funkelt er, und er knistert. **Punkte:** Die
 k-te Schicht eines Zugs zählt k (höchstens 5, `KETTE_MAX`), als «+k» im Bild.
 
 **Der Gletscher.** Ein fester Takt (`ADER` = 8): zuerst Schnee, jede achte
@@ -7108,17 +7114,25 @@ Grund («Am Felsbrocken zerbrochen», «Eingefroren»), die Tiefe und die
 Sekunden.
 
 **Das Bild.** Himmel mit Sternen, Mond und Bergen, der Bohrturm mit seinem
-Licht auf dem Schnee, die Ränder (quer liegt der Gletscher neben der
-offenen Spalte von 10,4 m im Dunkeln, damit hoch und quer gleich viel zu
-sehen ist) und das Dunkel ganz unten sind vorgemalt. Jede Schicht ist ein
-vorgemaltes Band von 14 m (`RING`) mit allem, was mitzieht – Eis, Blasen,
-Risse, Funde, die Brocken (runde Felsen in fünf Tönen, mit Glanz und
-Schichtung, nie breiter als ihr Kasten) – und wird nur verschoben, 1:1
-aufgelegt; Bänder weit oben fallen weg. Frisch gezeichnet werden nur das
-Rohr mit seinen Flanschen, der Frost mit Zapfen, das drehende Gestänge,
-die Bohrkrone mit wandernden Zähnen und ihrem Licht (warm, je länger der
-Zug), zwei feine Striche unter der Spitze, die zeigen, wo der Bohrer
-durchkommt, Eissplitter, Tropfen, Funken und die Tiefenskala links. Zehn
+Licht auf dem Schnee, die Ränder (quer läuft der Gletscher neben der
+offenen Spalte von 10,4 m gedämpft weiter, hell und deutlich ist hoch und
+quer dasselbe Stück) und das Dunkel ganz unten sind vorgemalt. Jede Schicht
+ist ein vorgemaltes Band von 14 m (`RING`) mit allem, was mitzieht – helle
+und dunkle Tiefen im Eis, schräge Lichtbahnen, Schlieren, Luftblasen und
+Blasenketten, feine Risse mit Schatten, Eiskristalle, Glanzpunkte, oben eine
+Glanzkante, unten ein Schatten, die Funde und die Brocken (kantige Felsen
+aus sieben Gesteinen – Granit, Basalt, Sandstein, Gneis, Quarz, Schiefer,
+Jaspis – mit Facetten im Licht von oben links, in ihrer Eishülle, mit
+Schatten, nie breiter als ihr Kasten) – und wird nur verschoben, 1:1
+aufgelegt; Bänder weit oben fallen weg. Wendel, Bohrkopf, das offene Loch,
+das gefrorene Loch und die Frostfront sind ebenfalls vorgemalt: Die Wendel
+ist einen Gang länger gemalt und wird um einen Teil davon verschoben
+aufgelegt – so dreht sie sich beim Bohren, die Gänge wandern nach oben.
+Frisch gezeichnet werden nur das Rohr mit seinen Flanschen, die Kanten des
+offenen Lochs, das Gestänge, die drei Schneiden des Kopfs, sein Licht im
+Eis (heller beim Bohren, warm, je länger der Zug), zwei feine Striche unter
+der Spitze, die zeigen, wo der Bohrer durchkommt, Eissplitter, Funken,
+Tropfen, die Frostanzeige und alle fünf Meter die Tiefe links. Zehn
 Klänge aus vorhandenen: der Motor (schneller beim Bohren), Wind über dem
 Schnee, das Knacken im Gletscher (beide mit der Tiefe überblendet), das
 Knirschen jeder Schicht (höher in der Kette), ein Klingen ab der zweiten,
