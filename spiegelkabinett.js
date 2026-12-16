@@ -2327,8 +2327,8 @@
   let promptEl = null;
   function promptSetzen() {
     if (!promptEl) return;
-    const wie = state.beruehrung ? "Ein Tipp" : "Ein Klick (die Leertaste: der nächste vor dem Strahl)";
-    const text = `${wie} klappt einen Spiegel um. Lenk den Lichtstrahl durch die Kristalle – trifft er den Rahmen, ist es aus. Das Licht verblasst; jeder Kristall macht es wieder hell.`;
+    const wie = state.beruehrung ? "Ein Tipp klappt einen Spiegel um." : "Ein Klick klappt einen Spiegel um, die Leertaste den nächsten vor dem Strahl.";
+    const text = `${wie} Lenk den Lichtstrahl durch die Kristalle – trifft er den Rahmen, ist es aus. Das Licht verblasst; jeder Kristall macht es wieder hell.`;
     if (promptEl.textContent !== text) promptEl.textContent = text;
   }
 

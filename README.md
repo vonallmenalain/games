@@ -5270,6 +5270,24 @@ vorgezeichneten Startrampe 3,5 m lang weicher (`PEN_W0`, `AUSLAUF`): Wo auch
 immer der Finger zum Start liegt, die Linie biegt dorthin, statt eine Wand zu
 ziehen.
 
+**Die Maus wird eingefangen** (seit dem 16.12.2026): Am Rechner holt der
+erste Klick in der Runde den Zeiger per Pointer Lock ins Spiel – er
+verschwindet und kann nicht mehr aus dem Browserfenster wandern. Wer auf die
+Kreide schaut statt auf den Zeiger, schob ihn sonst mit der Zeit über den
+Rand: Dort kam keine Bewegung mehr an (die Kreide zog nur noch eine gerade
+Linie), und ein Klick traf ein anderes Fenster. Eingefangen zählt nur, wie
+weit sich die Maus bewegt (`movementY`), auf derselben Skala wie der freie
+Zeiger davor (bei Zoom an den freien Bewegungen gemessen, `fang.skala`). An
+den Rändern der Kreide (`PEN_MIN`, `PEN_MAX`, hochkant die Daumenleiste)
+bleibt die Höhe stehen, und wer zurückfährt, zeichnet sofort wieder. Nicht
+zählen leere Bewegungen, die ersten 100 ms nach dem Einfangen (Chromium
+meldet dort einen Sprung) und Sätze über fast die halbe Höhe in einem Bild.
+Ein neuer Klick setzt die Höhe nicht zurück. Escape gibt den Zeiger frei
+(der Browser blendet beim Einfangen kurz einen Hinweis darauf ein), der
+nächste Klick fängt ihn wieder; nach der Runde und beim Zuschauen ist er
+frei. Kann der Browser keinen Pointer Lock, zählt die Maus wie bisher, wo
+sie steht. Die Aufzeichnung ändert sich nicht (Fassung bleibt `k2`).
+
 **Die Kamera** folgt dem Schlitten nur waagrecht. Senkrecht steht die Tafel
 still – und sie fällt nach rechts ab, erst 10 %, nach 800 m 17 % (`S0`, `S1`,
 `XS`). Ein ruhiger Finger zeichnet also eine Linie, die im Bild waagrecht
@@ -6597,6 +6615,205 @@ wer keinen Salto wagt, kommt durch den Anfang; Finger und Leertaste starten
 und geben Gas; die Tafel rechnet Meter und Saltos zusammen; ein eigener
 Lauf wird hinterlegt (Fassung t1) und läuft angeschaut genau gleich, mit
 denselben Saltos und ihrem Klang.
+
+### Leuchtturm (Dezember 2026)
+
+**Leuchtturm** (`leuchtturm.js`, `lighthouse`, Fassung `l1`, Einheit
+«Punkte») – ein Leuchtturm in einer Sturmnacht, aufgeschnitten und von
+schräg oben gesehen (2D-Canvas). Um die Mittelsäule mit ihrer Wendeltreppe
+liegen Böden aus Holz, Eisengittern und Messing, durch die Fenster zucken
+Blitze, draussen schwappt die Brandung, und oben dreht das Leuchtfeuer.
+Eine Flamme aus der Laterne hüpft im festen Takt. Eine Regel: **Ziehe
+waagrecht, um den Turm zu drehen. Die Flamme fällt durch jede Luke ein
+Stockwerk tiefer – eine Pfütze löscht sie, und bleibt sie zu lange oben,
+geht ihr der Zug aus.**
+
+**Die Flamme.** Sie hüpft immer gleich hoch, ein Hupf dauert 0,62 s (`HUPF_T`)
+und wird mit jedem Stockwerk kürzer, bis 0,44 s nach 100 (`HUPF_T_MIN`,
+`HUPF_N`). Liegt beim Aufsetzen eine Luke unter ihr, fällt sie durch; eine
+Pfütze (nasse Bretter, der Regen kommt durchs Dach) löscht sie, mit 0,012
+Umdrehungen Gnade am Rand (`GNADE`). **Der Zug:** Auf jedem Boden brennt sie
+6,5 s (`ZUG0`), später nur noch 1,6 s (`ZUG_MIN`, `ZUG_N`); jedes neue
+Stockwerk füllt ihn wieder. Wer drei Stockwerke am Stück fällt (`DURCH`),
+schlägt durch den nächsten Boden – auch durch eine Pfütze. **Punkte:** jedes
+Stockwerk einer, jeder Durchschlag 5 dazu (`BONUS`), als «+5» im Bild.
+
+**Der Turm.** Jeder Boden hat eine Luke, die ersten fünf 0,3 Umdrehungen breit,
+nach 15 Stockwerken 0,22, nach 40 0,17, nach 100 0,13, zuletzt 0,1. Die
+ersten sechs Böden sind trocken (`SANFT`), dann kommt eine Pfütze, ab 15 eher
+zwei, ab 60 bis zu vier. Die Luke liegt weit weg von der vorigen. Im Umgang
+von acht Böden (`UMGANG`) steht alles am festen Platz: ab 9 drei Gitterböden,
+deren Luken fast übereinander liegen (ein Schacht – wer ihn trifft, schlägt
+durch den vierten), ab 16 ein Drehboden aus Messing, der sich selbst dreht
+(abwechselnd links und rechts, schneller mit der Tiefe), ab 20 eine Pfütze,
+die hin und her schwappt (weiter und schneller mit der Tiefe). Fair bleibt
+es so: Unter jeder Luke liegt im nächsten Boden keine Pfütze (auch nicht im
+Schwappen), ein Drehboden ist trocken, und nach ihm kommt ein trockener.
+`LernappZufall` würfelt Lage und Breite, je Boden aus der Saat und der
+Nummer – hochkant und quer derselbe Turm.
+
+Ausgespielt mit nachgebildeten Spielern (je 7 Türme): genau (dreht 1,3
+Umdrehungen je s, zielt 0,02 daneben, wartet 80 ms): Mitte 125 Stockwerke
+in 57 s; mittel (0,9, 0,045, 200 ms, übersieht manche Pfütze): 45 in 35 s;
+ungenau (0,7, 0,06, 300 ms, wagt keinen Schacht): 31 in 37 s, keiner vor 24 s.
+Wer blind dreht, kommt etwa 11 Stockwerke weit. Simulierte Spieler sehen die
+Böden voraus, darum ist der Anfang grosszügiger, als sie es bräuchten. Der
+Pilot kommt in 24 Türmen anderthalb Minuten weit.
+
+**Bewusst anders als im Auftrag:** Statt fauler oder glühender Bretter sind
+es Pfützen – blaues Wasser liest sich neben warmem Holz und gelber Flamme
+viel besser als rote Glut, und im Sturm zischt die Flamme darin aus. Die
+«wandernde Glut» ist die schwappende Pfütze: Sie bewegt sich, aber
+gleichmässig und vorhersehbar.
+
+**Die Steuerung.** Waagrecht ziehen dreht den Turm so weit, wie der Finger
+zieht (eine Umdrehung auf 2,7 Turmbreiten); am Rechner auch ←/→ oder A/D
+(0,85 Umdrehungen je s). Der erste Zug startet die Runde.
+
+Gerechnet wird in festen Schritten von 11 ms; die Hand zählt alle drei
+Schritte (33 ms), in 2048steln einer Umdrehung (`TEIL`). Aufgezeichnet wird,
+wie der Turm steht (`a`), wo die Flamme ist (`b`, Hundertstel Stockwerke)
+und wie sie erlosch (`c`: 1 Pfütze, 2 kein Zug), nach der Spielzeit: Gegner
+im selben Turm hüpfen als blasse Flammen mit Namen mit, und ein angeschauter
+Lauf baut mit seiner Saat denselben Turm und spielt ihn genau nach, mit
+denselben Durchschlägen und Klängen; erst nach dem Erlöschen kommt die
+Tafel. Der eingebaute Pilot (`pilotZiel`) sucht beim nächsten Aufsetzen die
+beste erreichbare Stellung – für die Vorführung und die Prüfung. Die Tafel
+zeigt «Deine Punkte», darunter die Rechnung (Stockwerke, Durchschläge × 5,
+zusammen), den Grund («In einer Pfütze erloschen», «Ohne Zug erloschen»)
+und die Sekunden.
+
+**Das Bild.** Himmel, Mauer (mit Fenstern, eine Kachel über zwei
+Stockwerke), Säule, Gesims, Laterne und Glut sind vorgemalte Bilder, 1:1
+aufgelegt; für Blitze gibt es helle Fassungen, die überblendet werden. Die
+Böden werden von unten nach oben gezeichnet: Stirn, Bretter (Fugen, Gitter
+oder Zahnkranz), Pfützen mit Glanz, dann die Säule mit den Stufen der
+Wendeltreppe und dem Handlauf, dann die Flamme mit ihrem Lichtkreis. Die
+Flamme wird kleiner und bläulich, wenn der Zug ausgeht. Regen, Gischt,
+Funken, Splitter und Dampf sind wenige kleine Teilchen. Für Neue zeigt ein
+Bogen auf dem obersten Boden zur Luke, unten wischt ein Finger. Zehn Klänge
+aus vorhandenen: Sturm und Regen als Schleifen, ein Klacken beim Hüpfen (auf
+Eisen heller), ein Wusch durch die Luke, ein Brecher beim Durchschlag, ein
+Zischen in der Pfütze, ein Verpuffen ohne Zug, Donner und ein Knistern, wenn
+der Zug knapp wird.
+
+Prüfung 4g76: Vor dem Start steht die Regel in einem Satz; der Pilot kommt
+in vier festen Türmen eine Minute weit (mindestens 100 Stockwerke und drei
+Durchschläge), zweimal gleich, und in 24 weiteren am Kern anderthalb
+Minuten; wer nichts tut, hüpft oben, bis nach 6,5 s der Zug ausgeht; zwölf
+Türme haben denselben Takt der Böden, die ersten sechs sind trocken, unter
+keiner Luke liegt eine Pfütze, Drehböden und die Böden danach sind trocken,
+Schächte liegen übereinander; Luken, Zug, Hupf und Drehböden werden
+schmaler, knapper und schneller, Pfützen mehr; Luke, Hüpfen, Pfütze und
+Durchschlag wirken wie beschrieben; genaue Spieler kommen klar weiter als
+ungenaue, die mittleren in 20 bis 90 s, ungenaue überleben den Anfang, und
+wer blind dreht, kommt nicht weit; Finger und Pfeiltasten starten und
+drehen; die Tafel rechnet Stockwerke und Durchschläge zusammen; ein eigener
+Lauf wird hinterlegt (Fassung l1) und läuft angeschaut genau gleich, mit
+denselben Durchschlägen und ihrem Klang.
+
+### Doppelgänger (Dezember 2026)
+
+**Doppelgänger** (`doppelgaenger.js`, `doppelganger`, Fassung `d1`, Einheit
+«Punkte») – nachts im Uhrturm, von oben (2D-Canvas): Man steht auf der
+Rückseite des grossen Zifferblatts, Mondlicht fällt durchs Milchglas, die
+Ziffern stehen spiegelverkehrt, die Schatten der Zeiger ziehen darüber,
+ringsum Balken und Zahnräder aus Messing. Eine Regel: **Hol den Schlüssel
+und geh durchs Tor, bevor die Uhr abläuft. Dann läuft die Zeit zurück – und
+jedes frühere Ich geht seinen Weg noch einmal. Begegne keinem.**
+
+**Die Schleife.** Eine Schleife dauert 7 s (`L0`), von der vierten an
+knapper bis 5,2 s in der 16. (`L1`, `Q_AB`, `Q_BIS`), danach je Schleife
+50 ms weniger bis 4,6 s (`L2`). Der Ring um das Zifferblatt und der Schatten
+des grossen Zeigers zeigen, was bleibt; jede Sekunde tickt, die letzten drei
+piepen. Rund um den Rand liegen 72 Türplätze (je 5°, `TUEREN`). Man kommt
+durch die Tür herein, durch die man zuletzt hinausging (die erste: unten,
+6 Uhr, `START`); das Tor ist eine Tür, die noch nie benutzt wurde, zu Beginn
+70° bis 100° weiter am Rand, später bis gegenüber, und bis zur 14. Schleife
+mindestens 15° von jeder benutzten (`ABSTAND`). Der Schlüssel liegt zuerst
+nah (240 bis 380 Einheiten von der Tür, ohne grossen Umweg), später weiter
+und mit mehr Umweg. Ohne Schlüssel bleibt das Tor zu (ein Klacken). Wer
+durchs Tor geht, bekommt 10 Punkte und jede volle Sekunde, die noch auf der
+Uhr stand («+14» über dem Tor); dann läuft die Zeit 0,9 s zurück (`RUECK`):
+Ring und Zeiger drehen zurück, die Echos laufen ihre Wege rückwärts, und die
+Figur tritt in die Tür, durch die die nächste Schleife beginnt.
+
+**Die Echos.** Jeder Weg wird Schritt für Schritt festgehalten und endet in
+der Tür des Tors. In jeder neuen Schleife geht jedes frühere Ich seinen Weg
+noch einmal, alle zugleich und im selben Takt; durch sein Tor verschwindet
+es. Kommen sich die Figur und ein Echo näher als 50 Einheiten (`KOLL`, auch
+zwischen zwei Schritten gemessen), ist Schluss – ebenso, wenn die Uhr
+abläuft. Weil das letzte Ich genau in die Tür zurückkommt, durch die man
+hereinkam, kann man dort nicht stehen bleiben. Die Echos sind kalt und
+durchscheinend, tragen ihre Nummer, eine feine Spur der letzten halben
+Sekunde und drei Punkte, wohin sie gleich gehen (0,15, 0,3 und 0,45 s
+voraus). Schwerer wird es von selbst – jede Schleife ein Echo mehr –, dazu
+mit der knapperen Uhr und den weiteren Wegen (im Mittel rund 690 Einheiten
+in den ersten vier Schleifen, gut 1000 ab der 15.). Wer eng und kurz läuft,
+baut sich weniger Hindernisse. Ausgespielt mit nachgebildeten Spielern (je
+40 Welten): mit kurzer Sicht (0,2 s), langsamem Blick (alle 165 ms) und
+gestreut im Mittel 8 Schleifen in 24 s (jeder zehnte nur 4); genauer
+(0,33 s, alle 100 ms) 19 Schleifen in gut einer Minute; der eingebaute
+Pilot 24 Schleifen. Menschen sehen die Wege nicht so weit voraus wie diese
+Spieler, darum ist der Anfang grosszügig (7 s, nahe Schlüssel, Tore nicht
+gegenüber). Die Schrauben: `L0`, `L1`, `L2`, `Q_AB`, `Q_BIS`, `KOLL`, `V` und in
+`neueSchleife` die Weiten.
+
+**Die Steuerung.** Am Rechner läuft die Figur zur Maus (oder mit den
+Pfeiltasten, WASD), höchstens 13 Einheiten je Schritt (394 je Sekunde, für
+alle gleich, `V`). Am Handy führt sie der Finger wie auf einem Touchpad: Er
+kann irgendwo liegen, die Figur geht seiner Bewegung nach, so schnell sie
+kann – der Finger verdeckt nichts. Ein feiner Ring zeigt, wohin sie will.
+Der erste Tipp, Klick oder Pfeil startet die Runde. In den ersten drei
+Runden zeigt in den ersten zwei Schleifen eine gestrichelte Linie zum
+Schlüssel, dann zum Tor.
+
+Gerechnet wird in ganzen Einheiten (2 cm, Halbmesser des Zifferblatts 500)
+und festen Schritten von 33 ms, nur mit Grundrechenarten und Wurzeln (Sinus
+als Reihe). Die Welt (Türen, Schlüssel, Zeiten) kommt nur aus der Saat
+(`LernappZufall`), nie daraus, wie jemand spielt. Aufgezeichnet wird in jedem
+Schritt, wo die Figur ist (`a`, `b`), und `c`: die Schleife mal 8, dazu 1 mit
+Schlüssel, 2 während die Zeit zurückläuft, 4 am Schluss. Ein angeschauter
+Lauf baut mit seiner Saat dieselben Türen und Schlüssel, die Figur geht
+Schritt für Schritt aus der Aufzeichnung, und die Echos sind ihre eigenen
+Wege von damals – deckungsgleich, mit denselben Toren und Klängen; erst nach
+der Begegnung kommt die Tafel. Gegner (Platz 1, Bestmarke, im Live-Modus die
+anderen) erscheinen nur als kleines Licht mit Namen, wo ihre Figur ging –
+keine Figur, damit sie niemand für ein Echo hält. Der eingebaute Pilot
+(`pilot`) kennt die Wege der Echos und probiert in jedem Schritt 65
+Richtungen aus – für die Vorführung und die Prüfung. Die Tafel zeigt «Deine
+Punkte», darunter die Rechnung (Schleifen × 10, Restzeit, zusammen), woran
+es endete («Deinem 4. Ich begegnet», «Die Zeit ist abgelaufen») und die
+schnellste Schleife.
+
+**Das Bild.** Dachstuhl, Zahnräder, Mondlicht, das Milchglas mit seinen
+Scheiben, Schlieren und spiegelverkehrten Ziffern und die Achse aus Messing
+sind ein vorgemaltes Bild, das 1:1 aufgelegt wird; Figur, Echo, Schatten,
+Schlüssel und Türen (zu mit Vorhängeschloss, offen golden, die Eingangstür
+kühl, benutzte dunkel) sind vorgemalte Bilder, das Licht ein vorgemalter
+Schein. Bewegt werden nur die Zeigerschatten, der Ring, die Figuren mit
+ihren Spuren und ein paar Funken. Hochkant steht über dem Zifferblatt ein
+Band mit Schleife, Zahl der früheren Ichs und der Zeit; quer dasselbe in
+den Ecken. Zehn Klänge aus vorhandenen: Wind im Turm als Schleife, ein
+fallender Ton während des Rücklaufs, ein Wusch beim Start jeder Schleife,
+das Ticken, ein Piepen in den letzten drei Sekunden, ein Pling beim
+Schlüssel, ein Klacken am verschlossenen Tor, eine Harfe beim Tor, ein
+Widerhall bei der Begegnung und die Glocke, wenn die Zeit abläuft.
+
+Prüfung 4g77: Vor dem Start steht die Regel in einem Satz; der Pilot kommt
+in vier festen Welten über zehn Schleifen, zweimal gleich; wer nichts tut,
+ist nach sieben Sekunden draussen; in zwölf Welten beginnt die erste
+Schleife unten, jede weitere am letzten Tor, kein Tor kommt zweimal, die
+Türen liegen getrennt, die Schlüssel auf dem Zifferblatt und zuerst nah,
+und dieselbe Saat gibt dieselbe Welt; die Uhr wird von der vierten Schleife
+an knapper und die Wege weiter; Gehen, das verschlossene Tor, Schlüssel,
+Tor mit Restzeit, Rücklauf, der Beginn an der Tür und die Begegnung mit dem
+früheren Ich (auch wer stehen bleibt) wirken wie beschrieben; ungenaue
+Spieler kommen durch den Anfang, genaue klar weiter; Maus, Pfeiltaste und
+Finger (wie ein Touchpad) führen die Figur; die Tafel rechnet Schleifen und
+Restzeit zusammen; zwei eigene Läufe werden hinterlegt (Fassung d1) und
+laufen angeschaut genau gleich – Figur und jedes Echo zu jeder Zeit am
+selben Ort, mit denselben Toren und ihrem Klang.
 
 ### Spiegelkabinett (Dezember 2026)
 
