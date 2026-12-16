@@ -136,6 +136,7 @@
     { id: "lighthouse", titel: "Leuchtturm", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.leuchtturm", einheit: "Punkte" },
     { id: "doppelganger", titel: "Doppelgänger", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.doppelgaenger", einheit: "Punkte" },
     { id: "iceAxe", titel: "Pickel", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.pickel", einheit: "Meter" },
+    { id: "iceDrill", titel: "Eisbohrer", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.eisbohrer", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

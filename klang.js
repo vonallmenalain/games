@@ -646,6 +646,19 @@
     "pickel.tick": { s: "countdown" },
     "pickel.ende": { s: "glocke" },
     "pickel.wind": { s: "a-wind", schleife: true },
+    // Eisbohrer: der Motor des Bohrturms (schneller, wenn er bohrt), Wind
+    // über dem Schnee, das Knacken im Gletscher; jede Schicht knirscht, eine
+    // Kette klingt, ein Brocken kracht, der Frost knistert und friert zu.
+    "eisbohrer.motor": { d: "drift-motor", schleife: true, tempo: true },
+    "eisbohrer.wind": { s: "a-wind", schleife: true },
+    "eisbohrer.eis": { s: "a-eis", schleife: true },
+    "eisbohrer.durch": { s: "knirsch" },
+    "eisbohrer.kette": { s: "pling" },
+    "eisbohrer.zurueck": { s: "woosh-kurz" },
+    "eisbohrer.wasser": { s: "blubb" },
+    "eisbohrer.bruch": { s: "krach" },
+    "eisbohrer.knister": { s: "knistern" },
+    "eisbohrer.frost": { s: "eiswuerfel" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -681,6 +694,7 @@
     doppelganger: "doppelgaenger",
     mirrorCabinet: "spiegelkabinett",
     iceAxe: "pickel",
+    iceDrill: "eisbohrer",
   };
 
   // ---------------------------------------------------------------------------

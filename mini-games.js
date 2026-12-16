@@ -145,6 +145,7 @@
     { id: "doppelganger", seite: "doppelgaenger", page: "doppelgaenger" },
     { id: "mirrorCabinet", seite: "spiegelkabinett", page: "spiegelkabinett" },
     { id: "iceAxe", seite: "pickel", page: "pickel" },
+    { id: "iceDrill", seite: "eisbohrer", page: "eisbohrer" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -184,6 +185,7 @@
     doppelganger: "2026-12-16",
     mirrorCabinet: "2026-12-16",
     iceAxe: "2026-12-16",
+    iceDrill: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -308,6 +310,8 @@
     mirrorCabinet: 1,
     // Pickel: der Finger führt nur den Eispickel – hakt er im Eis, zieht der Finger das Murmeltier daran hoch; 60 Sekunden, so hoch wie möglich.
     iceAxe: 1,
+    // Eisbohrer: Halten bohrt in die nächste Schicht, loslassen zieht zurück – steckt die Spitze drin, wenn ein Felsbrocken kommt, bricht der Bohrer; von oben friert das Loch nach.
+    iceDrill: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -553,6 +557,10 @@
     // Vierzigstelmetern vom Tier aus), nach dem Ende mit 16384. Gelesen wird alle drei Schritte; der Aufstieg
     // entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – pickel.js, zuschauenTakt.
     iceAxe: { fassung: "p1" },
+    // Der Eisbohrer: a gehalten (0/1), b wo die Spitze ist (cm), c das Ende (1 Felsbrocken, 2 Frost).
+    // Gelesen wird alle drei Schritte; der Bohrer läuft beim Zuschauen aus der Saat und demselben
+    // Halten Schritt für Schritt neu – eisbohrer.js, zuschauenTakt.
+    iceDrill: { fassung: "e1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

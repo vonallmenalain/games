@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-12";
+export const FASSUNG = "2026-12-16-13";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -556,6 +556,12 @@ export const SPIELE = [
     titel: "Pickel", buehne: { id: "pkl-stage", klasse: "cm-stage pkl-stage" },
     text: "Pickel: Der Finger führt den Eispickel, hakt er, zieht er dich hoch – eine Eiswand im Mondlicht, tief unten das Dorf, darüber das Nordlicht. Ein Murmeltier mit Helm und Stirnlampe: Hau den Pickel ins Eis und zieh dich daran hinauf, Fels und Glatteis halten nicht. Erst griffige Stufen, dann Eisfälle, Dächer, Glatteisplatten und Spalten. Wie viele Meter schaffst du in 60 Sekunden?",
     baut: "die Eiswand im Mondlicht mit Eisfällen, Dächern, Glatteis und dem Murmeltier",
+  },
+  {
+    seite: "eisbohrer", spiel: "iceDrill", page: "eisbohrer", js: "eisbohrer.js",
+    titel: "Eisbohrer", buehne: { id: "ebo-stage", klasse: "cm-stage ebo-stage" },
+    text: "Eisbohrer: Halten bohrt in die nächste Schicht, loslassen zieht zurück – ein Gletscher in klarer Nacht, seitlich aufgeschnitten, oben Sterne und der Bohrturm im Schnee. Die Eisschichten ziehen seitlich vorbei und tragen Felsbrocken mit: Steckt die Spitze drin, wenn einer kommt, bricht der Bohrer. Mehrere Schichten am Stück zählen mehr, und von oben friert das Bohrloch nach.",
+    baut: "den Gletscher mit Eisschichten, Felsbrocken, Wasseradern und dem Bohrturm unter dem Sternenhimmel",
   },
 ];
 
