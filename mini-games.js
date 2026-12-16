@@ -136,6 +136,7 @@
     { id: "avalancheBeacon", seite: "lawinenpieps", page: "lawinenpieps" },
     { id: "dominoRun", seite: "dominobahn", page: "dominobahn" },
     { id: "summerSnowman", seite: "schneemann", page: "schneemann" },
+    { id: "ropeTeam", seite: "seilschaft", page: "seilschaft" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -166,6 +167,7 @@
     avalancheBeacon: "2026-12-11",
     dominoRun: "2026-12-11",
     summerSnowman: "2026-12-11",
+    ropeTeam: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -272,6 +274,8 @@
     dominoRun: 1,
     // Schneemann im Sommer: der Finger führt den Schneemann von Schatten zu Schatten – die Sonne schmilzt ihn, von unten kommt die Mittagshitze.
     summerSnowman: 1,
+    // Seilschaft: einer am Haken, der andere kreist am Seil – ein Tipp, wenn er am nächsten Haken ist, und die Rollen wechseln; schneller, kleinere Greifweite, Felsnasen, Rost, Umlenkhaken.
+    ropeTeam: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -475,6 +479,11 @@
     // geschmolzen ist. Gelesen wird alle drei Schritte; er geht beim Zuschauen aus der Saat Schritt für
     // Schritt neu – schneemann.js, zuschauenTakt.
     summerSnowman: { fassung: "s1" },
+    // Die Seilschaft: a der Winkel des Schwingenden ohne Sprung (Tausendstel, eine halbe Drehung je Anker
+    // abgezogen), b die Höhe des Ankers (cm), c die Lage (1 unterwegs, 2 gestürzt), der Grund (4 ×), der Anker
+    // (16 ×) und wo er quer steht (65536 ×). Die Wand kommt beim Zuschauen aus der Saat – seilschaft.js,
+    // zuschauenTakt.
+    ropeTeam: { fassung: "t1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
