@@ -552,7 +552,7 @@
     // Das Murmeltier: a, b, wo es ist (Dezimeter), c der Finger als Zahl ((x + 64) + 128 · (y + 64), x, y in
     // Vierzigstelmetern vom Tier aus), nach dem Ende mit 16384. Gelesen wird alle drei Schritte; der Aufstieg
     // entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – pickel.js, zuschauenTakt.
-    iceAxe: { fassung: "p1" },
+    iceAxe: { fassung: "p2" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

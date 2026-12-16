@@ -24410,7 +24410,8 @@ try {
   }
   {
     // Die Eingaben: Die Maus zieht die Figur zu sich, die Pfeiltaste nach
-    // rechts, der Finger wie auf einem Touchpad (er kann irgendwo liegen).
+    // rechts. Der Finger wie beim Zeitlupen-Ninja: Er liegt irgendwo, ein
+    // Wisch gibt die Richtung, still liegen läuft weiter, Loslassen hält an.
     const { kontext, seite } = await neueSeite({ width: 900, height: 760 });
     await seite.goto(`${BASIS}/doppelgaenger`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappDoppelgaenger?.view?.cssW > 0, null, { timeout: 8000 });
@@ -24438,22 +24439,50 @@ try {
     const { kontext, seite } = await neueSeite({ width: 390, height: 780 }, { handy: true });
     await seite.goto(`${BASIS}/doppelgaenger`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappDoppelgaenger?.view?.cssW > 0, null, { timeout: 8000 });
-    // Ein Finger setzt weit weg von der Figur auf und zieht 60 Pixel nach oben.
+    // Der Finger wie beim Zeitlupen-Ninja: Er setzt weit weg von der Figur
+    // auf (unten am Rand), ein kurzer Wisch nach oben gibt die Richtung, und
+    // die Figur läuft weiter, solange er still liegt. Ein Wisch nach rechts
+    // lenkt sie um, Loslassen hält sie an. Nur aufsetzen bewegt nichts.
     const finger = await seite.evaluate(async () => {
       const H = window.LernappDoppelgaenger;
       const c = document.querySelector(".dpg-canvas");
       const r = c.getBoundingClientRect();
-      const x = r.left + r.width * 0.8, y = r.top + r.height * 0.3;
-      const pe = (typ, yy, ziel = c) => ziel.dispatchEvent(new PointerEvent(typ, { pointerType: "touch", pointerId: 7, clientX: x, clientY: yy, bubbles: true, isPrimary: true }));
-      const vorher = { x: H.state.S.x, y: H.state.S.y };
-      pe("pointerdown", y);
-      for (let i = 1; i <= 6; i += 1) pe("pointermove", y - i * 10);
-      pe("pointerup", y - 60, window);
-      await new Promise((res) => setTimeout(res, 900));
-      return { phase: H.state.phase, vorher, x: H.state.S.x, y: H.state.S.y, soll: 60 / H.view.s, satz: document.querySelector(".dpg-prompt")?.textContent || "" };
+      let x = r.left + r.width * 0.8, y = r.bottom - 12;
+      const pe = (typ, ziel = c) => ziel.dispatchEvent(new PointerEvent(typ, { pointerType: "touch", pointerId: 7, clientX: x, clientY: y, bubbles: true, isPrimary: true }));
+      const warte = (ms) => new Promise((res) => setTimeout(res, ms));
+      const ort = () => { const S = H.state.S; return { x: S.x, y: S.y, lage: S.lage, n: S.n }; };
+      const vorher = ort();
+      pe("pointerdown");
+      await warte(400);
+      const still = ort();
+      for (let i = 1; i <= 3; i += 1) { y -= 10; pe("pointermove"); }
+      await warte(150);
+      const hoch1 = ort();
+      await warte(500);
+      const hoch2 = ort();
+      for (let i = 1; i <= 3; i += 1) { x += 10; pe("pointermove"); }
+      await warte(120);
+      const rechts1 = ort();
+      await warte(450);
+      const rechts2 = ort();
+      pe("pointerup", window);
+      await warte(120);
+      const los1 = ort();
+      await warte(400);
+      const los2 = ort();
+      return { phase: H.state.phase, s: H.view.s, vorher, still, hoch1, hoch2, rechts1, rechts2, los1, los2, satz: document.querySelector(".dpg-prompt")?.textContent || "" };
     });
-    pruefe(finger.phase === "spiel" && Math.abs(finger.x - finger.vorher.x) < 3 && Math.abs(finger.y - finger.vorher.y - finger.soll) < 4 && /Finger/.test(finger.satz),
-      `Doppelgänger: Der Finger führt die Figur nicht wie ein Touchpad (gleich weit, wo immer er liegt): ${JSON.stringify(finger)}`);
+    {
+      const f = finger;
+      const wisch = 30 / f.s;
+      const alle = [f.still, f.hoch1, f.hoch2, f.rechts1, f.rechts2, f.los1, f.los2];
+      pruefe(f.phase === "spiel" && alle.every((o) => o.lage === "lauf" && o.n === f.vorher.n) && /Finger/.test(f.satz) && /loslässt/.test(f.satz)
+        && Math.hypot(f.still.x - f.vorher.x, f.still.y - f.vorher.y) < 2
+        && f.hoch2.y - f.hoch1.y > 120 && f.hoch2.y - f.vorher.y > wisch + 100 && Math.abs(f.hoch2.x - f.hoch1.x) < 6
+        && f.rechts2.x - f.rechts1.x > 110 && f.rechts2.x - f.hoch2.x > wisch + 80 && Math.abs(f.rechts2.y - f.rechts1.y) < 6
+        && f.los1.x === f.los2.x && f.los1.y === f.los2.y,
+        `Doppelgänger: Der Finger lenkt nicht wie beim Zeitlupen-Ninja (Wisch gibt die Richtung, still liegen läuft weiter, neuer Wisch lenkt um, Loslassen hält an): ${JSON.stringify(f)}`);
+    }
     await kontext.close();
   }
   {
@@ -24956,7 +24985,10 @@ try {
   // und dieselbe Wand gibt denselben Lauf. Nachgebildete Spieler, die genau
   // und schnell zielen, kommen klar höher als ungenaue, und auch die
   // ungenauesten über den Einstieg. Mit echten Maus- und Fingerbewegungen
-  // klettert das Tier wie mit dem Pilot direkt.
+  // klettert das Tier wie mit dem Pilot direkt. Der Pickel reicht zwei Meter
+  // weit, und wer eingehakt schnell wischt, holt Schwung: Der Pickel reisst
+  // aus, das Tier fliegt weit über die Armlänge hinaus – wer ruhig zieht,
+  // bleibt am Pickel. Spieler, die so Schwung holen, kommen klar höher.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.goto(`${BASIS}/pickel`, { waitUntil: "load" });
@@ -25031,6 +25063,39 @@ try {
       const felsWand = probe(kante((E) => E.m === "fels" && Math.abs(E.ny) < 0.2));
       const felsBoden = probe(kante((E) => E.m === "fels" && E.ny > 0.9));
       const glattE = probe(kante((E) => E.m === "glatt"));
+      // Der Pickel reicht weit: Das Tier hängt 1.85 m vor einer Eiswand, der Finger will 1.95 m.
+      const weitHaken = (() => {
+        const E = kante((F) => F.m === "eis" && Math.abs(F.ny) < 0.2);
+        const S = kern.neuerLauf(W0);
+        const ax = (E.x0 + E.x1) / 2, ay = (E.y0 + E.y1) / 2;
+        Object.assign(S, { x: ax + E.nx * 1.85, y: ay + E.ny * 1.85, vx: 0, vy: 0, ox: E.nx * 0.5, oy: 0.3, tx: null, ty: null, steht: false });
+        const ein = kern.eingabe({ x: -E.nx * 1.95, y: -E.ny * 1.95 });
+        const ev = [];
+        for (let i = 0; i < 30 && !S.haken; i += 1) { kern.schritt(S, ein); for (const e of S.ereignis) ev.push(e.art); }
+        return (S.haken ? (S.haken.e === E ? "diese " : "eine andere ") + S.haken.m : null) + "|" + [...new Set(ev)].join();
+      })();
+      // Schwung: Auf einem Eisabsatz eingehakt, das Tier 0.6 m darüber. Der
+      // Finger stösst den Pickel in einer Lesung (schnell) oder in einer halben
+      // Sekunde (ruhig) ganz hinunter, hält ihn dort und zielt dann in die Luft.
+      const wurf = (lesungen) => {
+        const { S } = probe(kante((E) => E.m === "eis" && E.ny > 0.9));
+        // Langsam auf 0.6 m unter dem Tier, und dort ruhig.
+        for (let i = 0; i < 90; i += 1) kern.schritt(S, kern.eingabe({ x: 0, y: -1.25 + 0.65 * Math.min(1, Math.floor(i / K.EIN) / 20) }));
+        const H0 = S.haken;
+        if (!H0) return null;
+        const start = S.y - H0.y;
+        let hoch = S.y, amPickel = S.y, schwung = 0, k = 0;
+        for (; k < 300; k += 1) {
+          const f = Math.floor(k / K.EIN) / lesungen;
+          const u = f > 1 + 0.6 / (lesungen * K.EIN * K.TAKT_MS / 1000) ? { x: 0.6, y: 1.2 } : { x: 0, y: -0.6 - (K.L - 0.6) * Math.min(1, f) };
+          kern.schritt(S, kern.eingabe(u));
+          for (const e of S.ereignis) if (e.art === "los" && !schwung) schwung = e.schwung || 0.001;
+          hoch = Math.max(hoch, S.y);
+          if (S.haken === H0) amPickel = Math.max(amPickel, S.y);
+        }
+        return { start: rund(start), hoch: rund(hoch - H0.y), amPickel: rund(amPickel - H0.y), schwung: rund(schwung) };
+      };
+      const schnell = wurf(1), ruhig = wurf(15);
       // Hakt er auf einem Absatz, zieht der Finger unter dem Tier es hinauf –
       // nie weiter als eine Armlänge; nach oben gerissen löst er sich.
       const zug = (() => {
@@ -25087,18 +25152,22 @@ try {
       const mittelS = gruppe({ streu: 0.1, reakt: 250, tempo: 7 });
       const grob = gruppe({ streu: 0.25, reakt: 500, tempo: 4 });
       const neuling = gruppe({ streu: 0.35, reakt: 700, tempo: 3 });
+      // Dieselben, aber eingehakt wischen sie schnell und holen Schwung.
+      const genauS = gruppe({ schwung: true }, 16);
+      const feinS = gruppe({ streu: 0.05, reakt: 150, tempo: 10, schwung: true });
       return {
         genauImSpiel, nochmal, nichts,
         anfaenge: anfaenge.size, rast: [...new Set(rast)], glattUnten, dachBei: [...new Set(dachBei)], frueh, spaet,
         eisWand: eisWand.haken + "|" + eisWand.ev, eisBoden: eisBoden.haken + "|" + eisBoden.ev, felsWand: felsWand.haken + "|" + felsWand.ev,
         felsBoden: felsBoden.haken + "|" + felsBoden.ev, glatt: glattE.haken + "|" + glattE.ev,
         zug, eisRutsch: rutsch("eis"), felsRutsch: rutsch("fels"), tief: fall(3), klein: fall(0.6),
-        genau, fein, mittel: mittelS, grob, neuling,
-        K: { L: K.L, KRALLE_V: K.KRALLE_V, RUNDE_MS: K.RUNDE_MS },
+        weitHaken, schnell, ruhig,
+        genau, fein, mittel: mittelS, grob, neuling, genauS, feinS,
+        K: { L: K.L, KRALLE_V: K.KRALLE_V, RUNDE_MS: K.RUNDE_MS, REISS: K.REISS },
       };
     });
     const bK = befund.K;
-    pruefe(/^(Wisch übers Bild, der Pickel folgt deinem Finger\.|Der Pickel folgt deiner Maus \(Klick zum Start\)\.) Hakt er ins Eis, zieh dich daran hoch – nach oben oder weg von der Wand löst er sich\. Felswände und Glatteis halten nicht\. Wie hoch kommst du in 60 Sekunden\?$/.test(satz),
+    pruefe(/^(Wisch übers Bild, der Pickel folgt deinem Finger\.|Der Pickel folgt deiner Maus \(Klick zum Start\)\.) Hakt er ins Eis, zieh dich daran hoch – schnell gewischt, schleudert er dich hinauf\. Nach oben oder weg von der Wand löst er sich\. Felswände und Glatteis halten nicht\. Wie hoch kommst du in 60 Sekunden\?$/.test(satz),
       `Pickel: Vor dem Start steht die Regel nicht in einem Satz: ${satz}`);
     pruefe(befund.genauImSpiel.every((r) => r.t >= 60 && r.t <= 60.1 && r.grund === "zeit" && r.p >= 70 && r.rast >= 7) && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genauImSpiel[0]),
       `Pickel: Der Pilot kommt im Spiel nicht in jeder Wand über 70 Meter, die Runde dauert nicht 60 Sekunden, oder dieselbe Wand gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genauImSpiel, nochmal: befund.nochmal })}`);
@@ -25114,12 +25183,22 @@ try {
       && befund.eisRutsch >= -bK.KRALLE_V - 0.05 && befund.felsRutsch < -3
       && befund.tief.stuerze === 1 && /sturz/.test(befund.tief.ev) && befund.klein.stuerze === 0 && /landung/.test(befund.klein.ev),
       `Pickel: Der Finger zieht das Tier nicht am Pickel hinauf (höchstens eine Armlänge), nach oben löst er sich nicht, die Krallen bremsen nicht an Eis, oder Stürze zählen falsch: ${JSON.stringify({ zug: befund.zug, eisRutsch: befund.eisRutsch, felsRutsch: befund.felsRutsch, tief: befund.tief, klein: befund.klein })}`);
+    pruefe(bK.L >= 1.95 && befund.weitHaken === "diese eis|hieb",
+      `Pickel: Der Pickel reicht nicht zwei Meter weit – aus 1,85 m hakt er nicht in die Eiswand: ${JSON.stringify({ L: bK.L, weitHaken: befund.weitHaken })}`);
     {
-      const { genau, fein, mittel, grob, neuling } = befund;
-      pruefe(genau.min >= 75 && genau.haengt === 0 && [genau, fein, mittel, grob, neuling].every((g) => g.t === 60)
-        && fein.mitte <= genau.mitte - 15 && fein.mitte >= mittel.mitte * 1.2 && mittel.mitte >= grob.mitte * 1.4 && grob.mitte >= neuling.mitte * 1.3
-        && neuling.min >= 9,
+      const { schnell, ruhig } = befund;
+      pruefe(schnell && ruhig && schnell.schwung >= bK.REISS && schnell.amPickel <= bK.L + 0.05 && schnell.hoch >= bK.L + 1.2 && schnell.hoch >= ruhig.hoch + 1
+        && ruhig.amPickel >= bK.L - 0.1 && ruhig.hoch <= bK.L + 0.3 && ruhig.schwung < bK.REISS,
+        `Pickel: Schnell gewischt, holt das Tier keinen Schwung (der Pickel reisst nicht aus, es fliegt nicht weit über die Armlänge), oder ruhig gezogen, reisst er doch aus: ${JSON.stringify({ L: bK.L, REISS: bK.REISS, schnell, ruhig })}`);
+    }
+    {
+      const { genau, fein, mittel, grob, neuling, genauS, feinS } = befund;
+      pruefe(genau.min >= 75 && genau.haengt === 0 && [genau, fein, mittel, grob, neuling, genauS, feinS].every((g) => g.t === 60)
+        && fein.mitte <= genau.mitte - 15 && fein.mitte >= mittel.mitte * 1.2 && mittel.mitte >= grob.mitte * 1.4 && grob.mitte >= neuling.mitte * 1.2
+        && neuling.min >= 18,
         `Pickel: Der Pilot bleibt in einer Wand hängen, genaue Spieler kommen nicht klar höher als ungenaue, oder die ungenauesten nicht über den Einstieg: ${JSON.stringify({ genau, fein, mittel, grob, neuling })}`);
+      pruefe(genauS.mitte >= genau.mitte + 25 && genauS.min >= 75 && feinS.mitte >= fein.mitte + 5,
+        `Pickel: Wer eingehakt schnell wischt und Schwung holt, kommt nicht klar höher als wer ruhig zieht: ${JSON.stringify({ genau, genauS, fein, feinS })}`);
     }
 
     // Finger: Der erste Druck startet die Runde, Wischen verschiebt den
@@ -25148,11 +25227,12 @@ try {
       zeig("pointermove", r.left + o.x, r.top + o.y, "mouse");
       weiter(4);
       const u3 = { ...st.ein };
-      return { vor, los, u0, u1, u2, u3, rollt: window.scrollY, satz: document.querySelector(".pkl-prompt")?.textContent || "" };
+      return { vor, los, u0, u1, u2, u3, qu: H.K.QU, rollt: window.scrollY, satz: document.querySelector(".pkl-prompt")?.textContent || "" };
     });
     const nah = (a, b) => Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
-    pruefe(eingaben.vor === "bereit" && eingaben.los === "spiel" && nah(eingaben.u1, { x: eingaben.u0.x + 20, y: eingaben.u0.y + 20 }) && nah(eingaben.u2, eingaben.u1)
-      && Math.abs(eingaben.u3.x - 40) <= 2 && Math.abs(eingaben.u3.y + 20) <= 2 && eingaben.rollt === 0 && /^Wisch übers Bild/.test(eingaben.satz),
+    const qu = eingaben.qu;
+    pruefe(eingaben.vor === "bereit" && eingaben.los === "spiel" && nah(eingaben.u1, { x: eingaben.u0.x + qu / 2, y: eingaben.u0.y + qu / 2 }) && nah(eingaben.u2, eingaben.u1)
+      && Math.abs(eingaben.u3.x - qu) <= 2 && Math.abs(eingaben.u3.y + qu / 2) <= 2 && eingaben.rollt === 0 && /^Wisch übers Bild/.test(eingaben.satz),
       `Pickel: Der erste Druck startet nicht, Wischen verschiebt den Pickel nicht um den Weg des Fingers, oder die Maus führt ihn nicht dorthin, wo sie steht: ${JSON.stringify(eingaben)}`);
 
     // Mit echten Maus- und Fingerbewegungen: Der Pilot zielt, aber sein Ziel
@@ -25272,7 +25352,7 @@ try {
         punkte: st.punkte, hiebe: st.S.hiebe, stuerze: st.S.stuerze, rast: st.S.rast, kurs: window.LernappPickel.kursText(30),
       };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "p1" && gespielt.mitOrt && (gespielt.aus & 16384) === 16384 && gespielt.punkte >= 25 && gespielt.hiebe >= 20,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "p2" && gespielt.mitOrt && (gespielt.aus & 16384) === 16384 && gespielt.punkte >= 25 && gespielt.hiebe >= 20,
       `Pickel: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/pickel?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappPickel?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
