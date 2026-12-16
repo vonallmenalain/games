@@ -88,4 +88,5 @@ export const SPIELE = {
   "glowWorm": ["Glühwurm", "Lichter"],
   "safeCrack": ["Tresor", "Punkte"],
   "airTraffic": ["Fluglotse", "Landungen"],
+  "iceDrill": ["Eisbohrer", "Punkte"],
 };

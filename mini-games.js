@@ -148,6 +148,7 @@
     { id: "glowWorm", seite: "gluehwurm", page: "gluehwurm" },
     { id: "safeCrack", seite: "tresor", page: "tresor" },
     { id: "airTraffic", seite: "fluglotse", page: "fluglotse" },
+    { id: "iceDrill", seite: "eisbohrer", page: "eisbohrer" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -190,6 +191,7 @@
     glowWorm: "2026-12-16",
     safeCrack: "2026-12-16",
     airTraffic: "2026-12-16",
+    iceDrill: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -320,6 +322,8 @@
     safeCrack: 1,
     // Fluglotse: Linien vom Flugzeug auf seinen Platz ziehen – Piste, H, See; zwei zu nah, und die Runde ist vorbei.
     airTraffic: 1,
+    // Eisbohrer: Halten bohrt in die nächste Schicht, loslassen zieht zurück – steckt die Spitze drin, wenn ein Felsbrocken kommt, bricht der Bohrer; von oben friert das Loch nach.
+    iceDrill: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -579,6 +583,10 @@
     // c 1 solange er drückt, 2 nach dem Ende. Gelesen wird jeden Schritt; die Flüge entstehen beim Zuschauen
     // aus der Saat und demselben Finger Schritt für Schritt neu – fluglotse.js, zuschauenTakt.
     airTraffic: { fassung: "f1" },
+    // Der Eisbohrer: a gehalten (0/1), b wo die Spitze ist (cm), c das Ende (1 Felsbrocken, 2 Frost).
+    // Gelesen wird alle drei Schritte; der Bohrer läuft beim Zuschauen aus der Saat und demselben
+    // Halten Schritt für Schritt neu – eisbohrer.js, zuschauenTakt.
+    iceDrill: { fassung: "e1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

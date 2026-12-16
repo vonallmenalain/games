@@ -7453,6 +7453,135 @@ und Tresore; ein eigener Lauf wird hinterlegt (Fassung r1) und läuft
 angeschaut – zweimal – genau gleich, mit denselben Klicks und ihrem Klang
 und dem Alarm vor der Tafel.
 
+### Eisbohrer (Dezember 2026)
+
+**Eisbohrer** (`eisbohrer.js`, `iceDrill`, Fassung `e1`, Einheit «Punkte») –
+ein Gletscher in einer klaren Nacht, seitlich aufgeschnitten (2D-Canvas):
+oben Sterne, Mond und zwei Bergketten, auf dem Schnee ein Bohrturm aus Stahl
+mit Arbeitslampe, rotem Motor und einem Schlitten voller Kisten, darunter
+Schicht um Schicht Eis – klar, trüb oder tiefblau, mit Luftblasen, Rissen,
+Kristallen, schräg gebrochenem Licht und ab und zu einem Fund (Blatt, Feder,
+Muschel, Ammonit, Fischskelett, Knochen), nach unten immer dunkler und blauer.
+Eine Regel: **Halten bohrt in die nächste Schicht, loslassen zieht den
+Bohrer zurück. Kommt ein Felsbrocken an die Spitze, bricht er – und von oben
+friert das Bohrloch nach.**
+
+**Der Bohrer** steht fest. Die Schichten ziehen seitlich an ihm vorbei,
+jede mit eigenem Tempo und eigener Richtung, und tragen Felsbrocken mit.
+Halten bohrt mit 2 m/s (`BOHR`); ist die Schicht durch, rastet er 0,28 s an
+der Grenze (`RAST`) – wer weiter hält, bohrt gleich in die nächste, wer in
+der Rast loslässt, bleibt sicher an der Grenze. Loslassen mitten in einer
+Schicht zieht ihn mit 6 m/s (`ZURUECK`) an ihre obere Grenze zurück; was dort
+schon gebohrt war, ist verloren. Steckt die Spitze in einer Schicht, wenn
+ein Brocken an den Bohrer kommt (0,06 m Gnade am Rand, `GNADE`), bricht er.
+Die Gnade sieht man: Jeder Brocken steckt in einer Eishülle, die genau bis
+an seinen Kasten reicht, der kantige Fels darin endet 0,06 m davor – streift
+nur die Hülle das Loch, geht es noch gut.
+Was durchbohrt ist, ist verrohrt und sicher. **Der Frost:** Er beginnt 2,2 m
+über dem Schnee (`FROST0`) und kriecht mit 0,3 m/s herab, jede Sekunde
+0,014 m/s schneller (`FROST_V`, `FROST_A`), nie mehr als 5,5 m über der
+Grenze (`ABSTAND`); holt er die Spitze ein, friert sie ein. Man sieht ihn
+als Reif, der von oben ins Bohrloch wächst, mit Eiskristallen an der Front;
+links daneben steht, wie weit er noch weg ist («Frost 2.4 m», mit ↑, wenn
+die Front über dem Bild liegt), nah funkelt er, und er knistert. **Punkte:** Die
+k-te Schicht eines Zugs zählt k (höchstens 5, `KETTE_MAX`), als «+k» im Bild.
+
+**Der Gletscher.** Ein fester Takt (`ADER` = 8): zuerst Schnee, jede achte
+Schicht eine dünne Wasserader ohne Brocken – wer sie durchbohrt, taut das
+Loch auf, der Frost fängt wieder 5,5 m weiter oben an. Bis zur neunten
+ziehen alle Schichten nach rechts, danach in beide Richtungen
+(`WECHSEL_AB`). Ab der 19. pendelt jede achte hin und her und wird an der
+Wende sichtbar langsamer (ab der 43. mit zwei Brocken links und rechts der
+Mitte: dann bleibt nur, an der Wende zu bohren), ab der 30. zieht jede achte
+als Moräne voller kleiner Steine im gleichmässigen Takt schnell vorbei. Die
+Schichten werden dicker (0,75 m → 1,1 m nach 20 → 1,65 m nach 60 → 2 m),
+schneller (0,7 → 1,4 → 2,2 → 2,8 m/s) und voller (ein Brocken in den ersten
+zwei, dann zwei, drei, vier, fünf, soweit Platz ist). Fair bleibt es so:
+Zwischen zwei Brocken ist immer das 2,6-fache dessen frei, was der Bohrer
+zum Durchkommen braucht, nach 40 Schichten noch das 1,35-fache, zuletzt
+1,2-fach; in den ersten zwei Schichten steht der Bohrer im grössten Spalt,
+der nächste Brocken kommt erst nach rund zwölf Sekunden. `LernappZufall`
+würfelt Lage, Breite, Tempo und Richtung, je Schicht aus der Saat und der
+Nummer – hochkant und quer derselbe Gletscher.
+
+Ausgespielt mit nachgebildeten Spielern (je 11 Gletscher; sie sehen die
+Brocken voraus und verschätzen sich um bis zu `streu` Meter): genau (120 ms,
+0,06 m, bis vier Schichten am Stück): Mitte 120 Punkte, 71 Schichten in
+88 s; mittel (200 ms, 0,14 m, bis drei): 61 Punkte, 38 Schichten in 52 s;
+ungenau (300 ms, 0,3 m, bis zwei): 38 Punkte in 42 s; wer immer nur eine
+Schicht bohrt: 38 Punkte in 56 s – die Gier zahlt sich aus. Wer blind hält,
+bricht nach etwa sechs Schichten (20 Punkte, keiner nach 15 s), wer nichts
+tut, friert nach gut sechs Sekunden oben ein. Am Ende holt jeden der Frost:
+Auch der Pilot schafft selten mehr als anderthalb Minuten. Simulierte
+Spieler sehen die Brocken voraus, darum ist der Anfang grosszügiger, als sie
+es bräuchten.
+
+**Bewusst anders als im Auftrag:** Nach jeder Schicht rastet der Bohrer
+kurz – sonst müsste man auf die Hundertstelsekunde genau nach dem
+Durchbruch loslassen, um eine Schicht zu behalten; so reicht ein Loslassen
+nach dem Knirschen. Der Druck ist ein Frost, der das Bohrloch von oben
+zufriert, und die Wasseradern in festem Abstand sind das Ziel, auf das man
+hinbohrt.
+
+**Die Steuerung.** Finger, Maus oder Stift irgendwo auf der Fläche halten;
+am Rechner auch Leertaste, Enter oder ↓. Das erste Halten startet die Runde.
+
+Gerechnet wird in festen Schritten von 11 ms; die Hand zählt alle drei
+Schritte (33 ms). Aufgezeichnet wird, ob gehalten wird (`a`), wo die Spitze
+ist (`b`, Zentimeter) und wie es endete (`c`: 1 Felsbrocken, 2 Frost), nach
+der Spielzeit: Gegner im selben Gletscher bohren als blasse Spitzen mit
+Namen neben dem Loch mit, und ein angeschauter Lauf baut mit seiner Saat
+denselben Gletscher und bohrt ihn genau nach, mit denselben Schichten,
+Ketten und Klängen; erst nach dem Ende kommt die Tafel. Der eingebaute
+Pilot (`pilotZiel`) plant an jeder Grenze, wie viele Schichten er am Stück
+für frei hält – für die Vorführung und die Prüfung. Die Tafel zeigt «Deine
+Punkte», darunter die Rechnung (Schichten, Kettenbonus, zusammen), den
+Grund («Am Felsbrocken zerbrochen», «Eingefroren»), die Tiefe und die
+Sekunden.
+
+**Das Bild.** Himmel mit Sternen, Mond und Bergen, der Bohrturm mit seinem
+Licht auf dem Schnee, die Ränder (quer läuft der Gletscher neben der
+offenen Spalte von 10,4 m gedämpft weiter, hell und deutlich ist hoch und
+quer dasselbe Stück) und das Dunkel ganz unten sind vorgemalt. Jede Schicht
+ist ein vorgemaltes Band von 14 m (`RING`) mit allem, was mitzieht – helle
+und dunkle Tiefen im Eis, schräge Lichtbahnen, Schlieren, Luftblasen und
+Blasenketten, feine Risse mit Schatten, Eiskristalle, Glanzpunkte, oben eine
+Glanzkante, unten ein Schatten, die Funde und die Brocken (kantige Felsen
+aus sieben Gesteinen – Granit, Basalt, Sandstein, Gneis, Quarz, Schiefer,
+Jaspis – mit Facetten im Licht von oben links, in ihrer Eishülle, mit
+Schatten, nie breiter als ihr Kasten) – und wird nur verschoben, 1:1
+aufgelegt; Bänder weit oben fallen weg. Wendel, Bohrkopf, das offene Loch,
+das gefrorene Loch und die Frostfront sind ebenfalls vorgemalt: Die Wendel
+ist einen Gang länger gemalt und wird um einen Teil davon verschoben
+aufgelegt – so dreht sie sich beim Bohren, die Gänge wandern nach oben.
+Frisch gezeichnet werden nur das Rohr mit seinen Flanschen, die Kanten des
+offenen Lochs, das Gestänge, die drei Schneiden des Kopfs, sein Licht im
+Eis (heller beim Bohren, warm, je länger der Zug), zwei feine Striche unter
+der Spitze, die zeigen, wo der Bohrer durchkommt, Eissplitter, Funken,
+Tropfen, die Frostanzeige und alle fünf Meter die Tiefe links. Zehn
+Klänge aus vorhandenen: der Motor (schneller beim Bohren), Wind über dem
+Schnee, das Knacken im Gletscher (beide mit der Tiefe überblendet), das
+Knirschen jeder Schicht (höher in der Kette), ein Klingen ab der zweiten,
+das Zurückziehen, das Blubbern der Wasserader, das Krachen am Felsbrocken,
+das Knistern des nahen Frosts und das Zufrieren.
+
+Prüfung 4g81: Vor dem Start steht die Regel in einem Satz; der Pilot kommt
+in vier Gletschern über 40 Schichten mit Ketten und Wasseradern, bis ihn
+der Frost einholt, zweimal gleich und quer wie hoch; wer nichts tut,
+friert oben ein; die Schichten folgen in 12 Gletschern dem festen Takt, die
+ersten zwei tragen einen Brocken, der lange nicht kommt, die Richtungen
+wechseln erst ab der neunten, und zwischen zwei Brocken ist immer genug
+Platz; die Schichten werden dicker, schneller und voller, die Zeit, in der
+man durchkommt, knapper, der Frost schneller, und ab der 43. pendeln zwei
+Brocken; Durchbruch, Kette, Rast, Loslassen, Felsbrocken, Wasserader und
+Frost wirken am Kern wie beschrieben; genaue Spieler kommen klar weiter als
+ungenaue, Ketten lohnen sich, die Runden sind kurz, die ungenauen
+überleben den Anfang, und wer blind hält, kommt nicht weit; Finger und
+Leertaste bohren und ziehen zurück; die Tafel zeigt Schichten, Kettenbonus
+und zusammen; ein eigener Lauf wird hinterlegt (Fassung e1) und läuft
+angeschaut genau gleich – zweimal –, mit denselben Schichten, Ketten und
+ihrem Klang.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026
