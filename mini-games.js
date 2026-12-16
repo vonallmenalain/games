@@ -147,6 +147,7 @@
     { id: "iceAxe", seite: "pickel", page: "pickel" },
     { id: "glowWorm", seite: "gluehwurm", page: "gluehwurm" },
     { id: "safeCrack", seite: "tresor", page: "tresor" },
+    { id: "airTraffic", seite: "fluglotse", page: "fluglotse" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -188,6 +189,7 @@
     iceAxe: "2026-12-16",
     glowWorm: "2026-12-16",
     safeCrack: "2026-12-16",
+    airTraffic: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -316,6 +318,8 @@
     glowWorm: 1,
     // Tresor: Ein Zeiger läuft ums Zahlenschloss – tippen, wenn er in der leuchtenden Kerbe steht, dann kehrt er um; daneben oder vorbei löst den Alarm aus.
     safeCrack: 1,
+    // Fluglotse: Linien vom Flugzeug auf seinen Platz ziehen – Piste, H, See; zwei zu nah, und die Runde ist vorbei.
+    airTraffic: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -571,6 +575,10 @@
     // (eine Probe); der Lauf entsteht beim Zuschauen aus der Saat und denselben Tipps Schritt für
     // Schritt neu – tresor.js, zuschauenTakt.
     safeCrack: { fassung: "r1" },
+    // Der Fluglotse: a, b, wo der Finger ist ((x + 10) · 2 und (y + 10) · 2, in halben Einheiten der Welt),
+    // c 1 solange er drückt, 2 nach dem Ende. Gelesen wird jeden Schritt; die Flüge entstehen beim Zuschauen
+    // aus der Saat und demselben Finger Schritt für Schritt neu – fluglotse.js, zuschauenTakt.
+    airTraffic: { fassung: "f1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

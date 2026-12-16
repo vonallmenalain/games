@@ -137,6 +137,7 @@ service cloud.firestore {
         "iceAxe",
         "glowWorm",
         "safeCrack",
+        "airTraffic",
       ];
     }
 

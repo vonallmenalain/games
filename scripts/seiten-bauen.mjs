@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-18";
+export const FASSUNG = "2026-12-16-19";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -568,6 +568,12 @@ export const SPIELE = [
     titel: "Tresor", buehne: { id: "trs-stage", klasse: "cm-stage trs-stage" },
     text: "Tresor: Tippe, wenn der Zeiger in der Kerbe steht, und knack das Schloss – nachts im Tresorraum einer Bank, eine schwere Stahltür mit Messingschloss im Licht der Taschenlampe, dahinter die Laserschranken. Der Zeiger läuft ums Schloss; ein Tipp in der leuchtenden Kerbe lässt ihn umkehren, daneben oder vorbei heult der Alarm. Jeder Tresor ist schneller, die Kerben schmaler. Wie viele knackst du?",
     baut: "den Tresorraum mit Stahltür, Zahlenschloss, Laserschranken und Gold",
+  },
+  {
+    seite: "fluglotse", spiel: "airTraffic", page: "fluglotse", js: "fluglotse.js",
+    titel: "Fluglotse", buehne: { id: "flg-stage", klasse: "cm-stage flg-stage" },
+    text: "Fluglotse: Zieh jedem Flugzeug die Linie auf seinen Platz – ein Flugplatz im Alpental in der Dämmerung, mit Bergsee, Dorf und Pistenlichtern. Orange auf die Piste in Pfeilrichtung, Grün aufs H, Blau auf den See. Erst eins, dann immer mehr und immer schneller, später Jets. Kommen sich zwei zu nahe, ist die Runde vorbei. Wie viele bringst du herunter?",
+    baut: "den Flugplatz im Alpental mit Piste, Helikopterplatz, Bergsee und den Flugzeugen",
   },
 ];
 

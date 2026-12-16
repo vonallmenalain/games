@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -837,7 +837,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4355,6 +4355,7 @@ try {
     ["/pickel", "Pickel", () => window.LernappPickel.kursText(20)],
     ["/gluehwurm", "Glühwurm", () => window.LernappGluehwurm.kursText(20)],
     ["/tresor", "Tresor", () => window.LernappTresor.kursText(20)],
+    ["/fluglotse", "Fluglotse", () => window.LernappFluglotse.kursText(20)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -25479,6 +25480,407 @@ try {
     await kontext.close();
   }
 
+  // --- 4g80. Fluglotse: Linien auf Piste, H und See, keine zwei zu nahe ----
+  // Die Flugzeuge kommen in festem Takt, jedes 2.6 Sekunden vorher mit einem
+  // Pfeil am Rand angesagt, und fliegen geradeaus; am Rand kehren sie um.
+  // Ein Druck fasst das nächste Flugzeug, Ziehen malt seine Linie, und es
+  // fliegt sie ab. Orange (Flugzeug, Jet) landet nur auf der Piste in
+  // Pfeilrichtung (nach Norden), Grün (Helikopter) nur aufs H, Blau
+  // (Wasserflugzeug) nur auf dem See. Kommen sich zwei nahe, leuchten sie
+  // vorher rot; berühren sie sich, ist die Runde vorbei. Die ersten drei
+  // kommen in jeder Welt gleich, die ersten zwölf in fester Folge, ab dem
+  // dreizehnten jedes vierte ein Jet; die Abstände werden immer kürzer, die
+  // Neuen später schneller. Der Pilot landet in jeder Welt viele, und
+  // dieselbe Welt gibt denselben Lauf; wer nichts tut, ist bald vorbei.
+  // Nachgebildete Spieler, die genau und schnell ziehen, landen klar mehr
+  // als ungenaue, und niemand hält Minuten durch. Mit echten Finger- und
+  // Mausbewegungen landet das erste Flugzeug.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/fluglotse`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappFluglotse?.view?.cssW > 0 && window.LernappFluglotse.state.S, null, { timeout: 8000 });
+    const satz = await seite.evaluate(() => document.querySelector(".flg-prompt")?.textContent || "");
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappFluglotse;
+      const st = H.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät.
+      const imSpiel = (saat) => {
+        H.halte(saat);
+        neu();
+        H.autopilot(true);
+        H.losGehts();
+        for (let n = 0; n < 1e5 && !st.endet; n += 1) H.takt(1 / 60);
+        const S = st.S;
+        return {
+          t: Math.round(S.ms / 100) / 10, p: S.punkte, zahl: Object.values(S.zahl).join(), wege: S.wege, grund: st.grund,
+          crash: S.crash ? `${S.crash.a}/${S.crash.b}@${S.crash.x.toFixed(5)},${S.crash.y.toFixed(5)}` : "",
+        };
+      };
+      const genauImSpiel = [1, 2, 3].map((i) => imSpiel(i * 7919));
+      const nochmal = imSpiel(7919);
+      H.autopilot(false);
+      // Wer nichts tut: Alle fliegen geradeaus, kehren am Rand um, und bald stossen zwei zusammen.
+      H.halte(7919);
+      neu();
+      H.losGehts();
+      let draussen = 0;
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        H.takt(1 / 60);
+        for (const F of st.S.F) if (F.drin && (F.x < -1.5 || F.x > H.K.W + 1.5 || F.y < -1.5 || F.y > H.K.H + 1.5)) draussen += 1;
+      }
+      const nichts = { t: Math.round(st.S.ms / 100) / 10, p: st.S.punkte, wege: st.S.wege, kehren: st.S.kehren, grund: st.grund, draussen };
+      H.halte(null);
+      const { K, kern, pilot } = H;
+      const wuerfel = (saat) => { let a = saat >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
+      const rund = (v, n = 100) => Math.round(v * n) / n;
+
+      // Der Plan: die ersten drei in jeder Welt gleich, die ersten zwölf in
+      // fester Folge, dann jedes vierte ein Jet; die Abstände immer kürzer.
+      const plaene = Array.from({ length: 16 }, (_, i) => kern.neuerPlan(wuerfel((i + 1) * 104729)));
+      const anfang = new Set(plaene.map((L) => L.slice(0, 3).map((p) => `${p.t}${p.typ}:${p.kand.map((c) => [c.x, c.y, rund(c.hx, 1e4), rund(c.hy, 1e4)].join()).join("/")}`).join(" ")));
+      const fest = plaene.filter((L) => L.slice(0, 12).map((p) => p.typ).join("") === K.FEST).length;
+      const jets = plaene.filter((L) => L.slice(12, 120).every((p) => ((p.k - K.JET_AB) % K.JET_ALLE === 0) === (p.typ === "J"))).length;
+      const mix = { P: 0, H: 0, S: 0, J: 0 };
+      for (const L of plaene) for (const p of L.slice(12, 120)) mix[p.typ] += 1;
+      for (const k of Object.keys(mix)) mix[k] = rund(mix[k] / (16 * 108));
+      const zeiten = new Set(plaene.map((L) => L.slice(0, 80).map((p) => p.t).join())).size;
+      const t = plaene[0].map((p) => p.t);
+      const abstand = t.slice(1, 80).map((v, i) => v - t[i]);
+      const enger = abstand.slice(2).every((v, i, l) => i === 0 || v <= l[i - 1]);
+      const vor = (k) => t[k - 1] - t[k - 2];
+      const takt = [4, 10, 19, 40, 60].map(vor);
+      const kandRaus = plaene.every((L) => L.slice(3, 120).every((p) => p.kand.length === 3 && p.kand.every((c) => (c.x < 0 || c.x > K.W || c.y < 0 || c.y > K.H)
+        && c.x + c.hx * 30 > 0 && c.x + c.hx * 30 < K.W && c.y + c.hy * 30 > 0 && c.y + c.hy * 30 < K.H)));
+      const tempo = [0, K.TEMPO_AB, 85000].map((ms) => rund(kern.tempo(ms), 1000));
+      // Angesagt wird 2.6 Sekunden vorher (das erste schon vor dem Start), es kommt pünktlich.
+      const ansage = (() => {
+        const S = kern.neuerLauf(plaene[0]);
+        const erst = S.ansage.map((a) => a.k).join();
+        const am = new Map(), da = new Map();
+        const ein = kern.eingabe({ d: 0 });
+        while (S.ms < 60000) {
+          kern.schritt(S, ein);
+          for (const e of S.ereignis) if (e.art === "ansage") am.set(e.k, S.ms);
+          for (const F of S.F) if (!da.has(F.k)) da.set(F.k, S.ms);
+          S.F.length = 0;
+        }
+        const vorher = [...da.keys()].filter((k) => k >= 2).map((k) => da.get(k) - am.get(k));
+        const puenktlich = [...da.keys()].every((k) => da.get(k) - plaene[0][k - 1].t >= 0 && da.get(k) - plaene[0][k - 1].t < K.TAKT_MS);
+        return { erst, n: da.size, min: Math.min(...vorher), max: Math.max(...vorher), puenktlich };
+      })();
+
+      // Einzelne Flugzeuge, von Hand hingestellt.
+      const flieger = (id, typ, x, y, hx, hy, v = K.ARTEN[typ].v) => ({
+        id, k: id, typ, x, y, hx, hy, v, r: K.ARTEN[typ].r, pfad: [], pi: 0, lx: x, ly: y, ziel: false, drin: true, kehre: null, kehrt: false, land: 0, ab: 0,
+      });
+      const welt = (...F) => { const S = kern.neuerLauf([]); S.F.push(...F); S.id = 50; return S; };
+      const fliegen = (S, n, finger = null) => {
+        const erst = {};
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+        for (let i = 0; i < n && !S.aus; i += 1) {
+          kern.schritt(S, kern.eingabe(finger ? finger(i) : { d: 0 }));
+          for (const e of S.ereignis) if (!(e.art in erst)) erst[e.art] = S.ms;
+          for (const F of S.F) { x0 = Math.min(x0, F.x); x1 = Math.max(x1, F.x); y0 = Math.min(y0, F.y); y1 = Math.max(y1, F.y); }
+        }
+        return { S, erst, x0, x1, y0, y1 };
+      };
+      const landet = (typ, x, y, hx, hy) => fliegen(welt(flieger(1, typ, x, y, hx, hy)), 150).S.punkte;
+      const plaetze = {
+        pisteNord: landet("P", 62, 118, 0, -1), jetNord: landet("J", 62, 120, 0, -1), pisteSued: landet("P", 62, 84, 0, 1), nebenPiste: landet("P", 48, 118, 0, -1),
+        quer: landet("P", 45, 100, 1, 0), heli: landet("H", 25, 116, 0, -1), heliAufPiste: landet("H", 62, 118, 0, -1), heliAufSee: landet("H", 30, 46, 0, -1),
+        see: landet("S", 30, 46, 0, -1), seeAufH: landet("S", 25, 116, 0, -1), pisteAufH: landet("P", 25, 116, 0, -1),
+      };
+      // Der Finger fasst das Flugzeug und zieht eine Linie bis vor die Piste
+      // und in Pfeilrichtung hinein: Es fliegt sie ab und landet.
+      const zug = (() => {
+        const S = welt(flieger(1, "P", 20, 60, 1, 0));
+        const weg = [[21, 61], [40, 90], [62, 122], [62, 100]];
+        const r = fliegen(S, 900, (i) => (i < weg.length ? { d: 1, x: weg[i][0], y: weg[i][1] } : { d: 0, x: 62, y: 100 }));
+        return { ev: Object.keys(r.erst).join(), griff: r.erst.griff, ziel: r.erst.ziel, landung: r.erst.landung ?? -1, punkte: S.punkte, wege: S.wege, x1: rund(r.x1), y1: rund(r.y1) };
+      })();
+      // Ein Helikopter auf die Piste gezogen: Die Linie trifft nichts, er fliegt sie ab und weiter.
+      const falsch = (() => {
+        const S = welt(flieger(1, "H", 40, 118, 1, 0));
+        const weg = [[40, 118], [62, 122], [62, 100]];
+        const r = fliegen(S, 600, (i) => (i < weg.length ? { d: 1, x: weg[i][0], y: weg[i][1] } : { d: 0 }));
+        return { ev: Object.keys(r.erst).join(), punkte: S.punkte, pfad: S.F[0] ? S.F[0].pfad.length : -1, hy: S.F[0] ? rund(S.F[0].hy) : null };
+      })();
+      // Gefasst wird das nächste Flugzeug in Griffweite – sonst keines.
+      const griff = (y) => { const S = welt(flieger(1, "P", 50, 70, 1, 0), flieger(2, "H", 50, 82, 1, 0)); kern.schritt(S, kern.eingabe({ d: 1, x: 50, y })); return S.griff; };
+      const greifen = { oben: griff(74), unten: griff(78), weit: griff(60) };
+      // Am Rand kehren sie um – auch ein schneller Jet bleibt im Bild.
+      const rand = (typ, x, y, hx, hy, v) => {
+        const r = fliegen(welt(flieger(1, typ, x, y, hx, hy, v)), 400);
+        const F = r.S.F[0];
+        return { kehren: r.S.kehren, x0: rund(r.x0), x1: rund(r.x1), y0: rund(r.y0), y1: rund(r.y1), hy: F ? rund(F.hy) : null, ev: Object.keys(r.erst).join() };
+      };
+      const kehre = { nord: rand("P", 50, 12, 0, -1), ecke: rand("J", 12, 12, -Math.SQRT1_2, -Math.SQRT1_2, 15) };
+      // Zwei aufeinander zu: erst die Warnung, deutlich später der Zusammenstoss –
+      // dann steht alles still. Nebeneinander oder auseinander: keine Warnung.
+      const stoss = (() => {
+        const S = welt(flieger(1, "P", 35, 70, 1, 0), flieger(2, "P", 65, 70, -1, 0));
+        const r = fliegen(S, 200);
+        const tick = S.tick;
+        kern.schritt(S, kern.eingabe({ d: 0 }));
+        return { warn: r.erst.warnung ?? -1, crash: r.erst.crash ?? -1, aus: S.aus, grund: S.grund, steht: S.tick === tick, paar: S.crash ? [S.crash.a, S.crash.b].sort().join() : "" };
+      })();
+      const ruhig = (A, B) => { const r = fliegen(welt(A, B), 90); return { warn: r.erst.warnung ?? -1, aus: r.S.aus }; };
+      const nebenher = ruhig(flieger(1, "P", 30, 60, 1, 0), flieger(2, "P", 30, 68.5, 1, 0));
+      const auseinander = ruhig(flieger(1, "P", 50, 60, -1, 0), flieger(2, "P", 57, 60, 1, 0));
+
+      // Nachgebildete Spieler: Sie ziehen wie der Pilot, aber um streu
+      // Einheiten gestreut, reakt ms später, mit langsamerem Finger (tempo
+      // Einheiten je Sekunde) und kürzerem Blick voraus (weit Sekunden).
+      const spieler = (saat, art) => {
+        const S = kern.neuerLauf(kern.neuerPlan(wuerfel(saat)));
+        const P = pilot.pilotNeu({ ...art, saat: saat * 7 + 1 });
+        let ein = kern.eingabe({ d: 0, x: 50, y: 70 });
+        while (!S.aus && S.ms < 400000) { kern.schritt(S, ein); ein = kern.eingabe(pilot.ziel(S, P)); }
+        return { p: S.punkte, t: rund(S.ms / 1000, 10) };
+      };
+      const gruppe = (art, n = 12) => {
+        const l = Array.from({ length: n }, (_, i) => spieler((i + 1) * 7919, art));
+        const p = l.map((r) => r.p).sort((a, b) => a - b);
+        const s = l.map((r) => r.t).sort((a, b) => a - b);
+        return { mitte: p[n >> 1], min: p[0], max: p[n - 1], tMin: s[0], tMitte: s[n >> 1], t: s[n - 1] };
+      };
+      const genau = gruppe({ streu: 0, reakt: 0, tempo: 120, weit: 14 });
+      const fein = gruppe({ streu: 0.5, reakt: 250, tempo: 80, weit: 10 });
+      const mittelS = gruppe({ streu: 1, reakt: 500, tempo: 60, weit: 7 });
+      const grob = gruppe({ streu: 1.6, reakt: 800, tempo: 45, weit: 5 });
+      const neuling = gruppe({ streu: 2.2, reakt: 1200, tempo: 32, weit: 3 });
+      return {
+        genauImSpiel, nochmal, nichts,
+        anfang: anfang.size, fest, jets, mix, zeiten, erste: t.slice(0, 3).join(), enger, takt, kandRaus, tempo, ansage,
+        plaetze, zug, falsch, greifen, kehre, stoss, nebenher, auseinander,
+        genau, fein, mittel: mittelS, grob, neuling,
+        K: { W: K.W, H: K.H, TAKT0: K.TAKT0, TAKT_MIN: K.TAKT_MIN, TAKT_MS: K.TAKT_MS, ANSAGE_MS: K.ANSAGE_MS },
+      };
+    });
+    const bK = befund.K;
+    pruefe(/^Zieh mit (dem Finger|der Maus \(Taste gedrückt\)) eine Linie vom Flugzeug auf seinen Platz – es fliegt sie ab\. Orange auf die Piste in Pfeilrichtung, Grün aufs H, Blau auf den See\. Kommen sich zwei zu nahe, ist die Runde vorbei\. Nur mit Finger oder Maus/.test(satz),
+      `Fluglotse: Vor dem Start steht die Regel nicht in einem Satz: ${satz}`);
+    pruefe(befund.genauImSpiel.every((r) => r.grund === "crash" && r.crash && r.p >= 10 && r.t >= 50 && r.t <= 150) && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genauImSpiel[0]),
+      `Fluglotse: Der Pilot landet im Spiel nicht in jeder Welt viele, die Runde dauert nicht ein bis zwei Minuten, oder dieselbe Welt gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genauImSpiel, nochmal: befund.nochmal })}`);
+    pruefe(befund.nichts.grund === "crash" && befund.nichts.p <= 3 && befund.nichts.wege === 0 && befund.nichts.t >= 15 && befund.nichts.t <= 90 && befund.nichts.kehren >= 1 && befund.nichts.draussen === 0,
+      `Fluglotse: Wer nichts tut, landet trotzdem, ist nicht bald vorbei, oder ein Flugzeug fliegt aus dem Bild: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.anfang === 1 && befund.fest === 16 && befund.jets === 16 && befund.zeiten === 1 && befund.mix.J === 0.25 && befund.mix.P >= 0.22 && befund.mix.H >= 0.15 && befund.mix.S >= 0.15
+      && befund.erste === "1000,6500,11500" && befund.enger && befund.takt[0] === bK.TAKT0 && befund.takt[2] < bK.TAKT_MIN && befund.takt[3] < 1300 && befund.takt[4] < 1000 && befund.kandRaus
+      && befund.tempo[0] === 1 && befund.tempo[1] === 1 && befund.tempo[2] >= 1.5,
+      `Fluglotse: Der Anfang ist nicht in jeder Welt gleich, die Folge (zwölf fest, dann jedes vierte ein Jet) stimmt nicht, die Abstände werden nicht kürzer, die Neuen nicht schneller, oder sie kommen nicht von aussen: ${JSON.stringify({ anfang: befund.anfang, fest: befund.fest, jets: befund.jets, mix: befund.mix, zeiten: befund.zeiten, erste: befund.erste, enger: befund.enger, takt: befund.takt, kandRaus: befund.kandRaus, tempo: befund.tempo })}`);
+    pruefe(befund.ansage.erst === "1" && befund.ansage.n >= 8 && befund.ansage.min >= bK.ANSAGE_MS - bK.TAKT_MS - 1 && befund.ansage.max <= bK.ANSAGE_MS + bK.TAKT_MS + 1 && befund.ansage.puenktlich,
+      `Fluglotse: Die Flugzeuge werden nicht 2.6 Sekunden vorher angesagt (das erste schon vor dem Start) oder kommen nicht pünktlich: ${JSON.stringify(befund.ansage)}`);
+    pruefe(JSON.stringify(befund.plaetze) === JSON.stringify({ pisteNord: 1, jetNord: 1, pisteSued: 0, nebenPiste: 0, quer: 0, heli: 1, heliAufPiste: 0, heliAufSee: 0, see: 1, seeAufH: 0, pisteAufH: 0 }),
+      `Fluglotse: Flugzeug und Jet landen nicht nur nach Norden auf der Piste, der Helikopter nicht nur aufs H, das Wasserflugzeug nicht nur auf dem See: ${JSON.stringify(befund.plaetze)}`);
+    pruefe(befund.zug.griff === bK.TAKT_MS && befund.zug.ziel > 0 && befund.zug.ziel <= 4 * bK.TAKT_MS && befund.zug.landung > befund.zug.ziel && befund.zug.punkte === 1 && befund.zug.wege === 1
+      && befund.zug.y1 >= 120 && befund.zug.y1 <= 124 && !/warnung|crash/.test(befund.zug.ev)
+      && befund.falsch.punkte === 0 && !/ziel|landung/.test(befund.falsch.ev) && /griff/.test(befund.falsch.ev) && befund.falsch.pfad === 0 && befund.falsch.hy === -1
+      && befund.greifen.oben === 1 && befund.greifen.unten === 2 && befund.greifen.weit === -1,
+      `Fluglotse: Der Finger fasst nicht das nächste Flugzeug, es fliegt seine Linie nicht ab und landet nicht, oder eine Linie zum falschen Platz zählt: ${JSON.stringify({ zug: befund.zug, falsch: befund.falsch, greifen: befund.greifen })}`);
+    pruefe(befund.kehre.nord.kehren >= 1 && befund.kehre.nord.y0 >= 0 && befund.kehre.nord.hy === 1 && /kehre/.test(befund.kehre.nord.ev)
+      && befund.kehre.ecke.kehren >= 2 && befund.kehre.ecke.x0 >= -1.5 && befund.kehre.ecke.y0 >= -1.5 && befund.kehre.ecke.x1 <= bK.W + 1.5 && befund.kehre.ecke.y1 <= bK.H + 1.5,
+      `Fluglotse: Am Rand kehren die Flugzeuge nicht um, oder ein schneller Jet fliegt aus dem Bild: ${JSON.stringify(befund.kehre)}`);
+    pruefe(befund.stoss.warn > 0 && befund.stoss.crash >= befund.stoss.warn + 500 && befund.stoss.aus && befund.stoss.grund === "crash" && befund.stoss.steht && befund.stoss.paar === "1,2"
+      && befund.nebenher.warn === -1 && !befund.nebenher.aus && befund.auseinander.warn === -1 && !befund.auseinander.aus,
+      `Fluglotse: Vor dem Zusammenstoss leuchtet keine Warnung (oder zu spät), danach steht nicht alles still, oder es warnt, wer sich nicht nähert: ${JSON.stringify({ stoss: befund.stoss, nebenher: befund.nebenher, auseinander: befund.auseinander })}`);
+    {
+      const { genau, fein, mittel, grob, neuling } = befund;
+      pruefe(genau.min >= 10 && genau.mitte >= 18 && genau.mitte >= fein.mitte + 2 && fein.mitte >= grob.mitte && genau.mitte >= neuling.mitte * 1.4
+        && neuling.mitte >= 8 && neuling.tMin >= 25
+        && [genau, fein, mittel, grob, neuling].every((g) => g.t <= 140) && genau.tMitte <= 115,
+        `Fluglotse: Genaue Spieler landen nicht klar mehr als ungenaue, die ungenauesten nicht über den Anfang, oder jemand hält Minuten durch: ${JSON.stringify({ genau, fein, mittel, grob, neuling })}`);
+    }
+
+    // Mit echten Finger- und Mausbewegungen: Der erste Druck startet die
+    // Runde. Aufsetzen auf dem ersten Flugzeug fasst es – auch wenn der
+    // Finger gleich weiterwischt –, die Linie läuft um die Piste herum und
+    // von Süden hinein, und es landet. Ein Finger meint die Stelle etwas
+    // über der Berührung.
+    const eingaben = {};
+    for (const art of ["touch", "mouse"]) {
+      eingaben[art] = await seite.evaluate((art) => {
+        const H = window.LernappFluglotse, st = H.state;
+        H.autopilot(false);
+        H.halte(4243);
+        document.querySelector(".cm-bar-left .cm-icon-again").click();
+        const host = document.querySelector("#flg-stage");
+        const flaeche = document.querySelector(".flg-canvas");
+        const zeig = (typ, x, y) => (typ === "pointerdown" ? host : window).dispatchEvent(new PointerEvent(typ, { pointerId: 5, pointerType: art, clientX: x, clientY: y, bubbles: true }));
+        const weiter = (n) => { for (let i = 0; i < n && !st.endet; i += 1) H.takt(1 / 60); };
+        const auf = (x, y) => {
+          H.zeichnen();
+          const r = flaeche.getBoundingClientRect(), o = H.bildVon(x, y);
+          return { x: r.left + o.x, y: r.top + o.y + (art === "touch" ? H.TOUCH_HOCH : 0) };
+        };
+        const vor = st.phase;
+        let p = auf(80, 20);
+        zeig("pointerdown", p.x, p.y);
+        const los = st.phase;
+        zeig("pointerup", p.x, p.y);
+        weiter(210);
+        const F = st.S.F.find((f) => f.k === 1);
+        p = auf(F.x, F.y);
+        zeig("pointerdown", p.x, p.y);
+        const weg = [[30, 124], [50, 126], [62, 122], [62, 112], [62, 100]];
+        p = auf(...weg[0]);
+        zeig("pointermove", p.x, p.y);
+        weiter(4);
+        const griff = st.S.griff === F.id;
+        for (const [x, y] of weg.slice(1)) { p = auf(x, y); zeig("pointermove", p.x, p.y); weiter(4); }
+        const ziel = F.ziel;
+        zeig("pointerup", p.x, p.y);
+        for (let n = 0; n < 60 * 40 && !st.endet && st.S.punkte < 1; n += 1) H.takt(1 / 60);
+        return { vor, los, griff, ziel, punkte: st.S.punkte, P: st.S.zahl.P, gelandet: F.land > 0, endet: st.endet > 0, wege: st.S.wege, t: Math.round(st.S.ms / 100) / 10, rollt: window.scrollY };
+      }, art);
+    }
+    pruefe(["touch", "mouse"].every((a) => { const e = eingaben[a]; return e.vor === "bereit" && e.los === "spiel" && e.griff && e.ziel && e.punkte === 1 && e.gelandet && !e.endet && e.wege === 1 && e.rollt === 0; }),
+      `Fluglotse: Mit Finger oder Maus startet der erste Druck nicht, das Flugzeug wird nicht gefasst, oder es fliegt die gezogene Linie nicht bis zur Landung: ${JSON.stringify(eingaben)}`);
+
+    // Der Pilot landet sechs, dann lässt er los; die Runde endet im
+    // Zusammenstoss, und die Tafel zeigt die Landungen, darunter je Art und
+    // die Zeit im Turm. Ansage, Fassen, Treffen, Landen, Warnen und
+    // Zusammenstoss klingen (eine Pause vorher, damit kein Klang des
+    // vorigen Laufs den ersten zurückhält).
+    await seite.waitForTimeout(500);
+    await seite.evaluate(() => {
+      const H = window.LernappFluglotse, st = H.state;
+      window.__fluglotseAb = performance.now();
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.S.punkte >= 6 && st.autopilot) H.autopilot(false);
+        H.takt(1 / 60);
+      }
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(1600);
+    const tafel = await seite.evaluate(() => {
+      const st = window.LernappFluglotse.state, S = st.S, K = window.LernappFluglotse.K;
+      const toene = (window.ArcadeKlang?.protokoll || []).filter((p) => p.ms >= window.__fluglotseAb).map((p) => p.id);
+      const name = { P: ["Flugzeug", "Flugzeuge"], J: ["Jet", "Jets"], H: ["Helikopter", "Helikopter"], S: ["Wasserflugzeug", "Wasserflugzeuge"] };
+      const s = Math.floor((S.tick * K.TAKT_MS) / 1000);
+      const soll = [...["P", "J", "H", "S"].filter((t) => S.zahl[t]).map((t) => `${S.zahl[t]} ${name[t][S.zahl[t] === 1 ? 0 : 1]}`), `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} im Turm`].join(" · ");
+      return {
+        zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "",
+        text: document.querySelector(".cm-result-detail")?.textContent || "", soll, phase: st.phase, punkte: st.punkte, grund: st.grund, crash: Boolean(S.crash),
+        toene: ["ansage", "griff", "ziel", "landung", "warnung", "crash"].map((t) => toene.filter((x) => x === `fluglotse.${t}`).length),
+      };
+    });
+    pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && tafel.label === "Deine Landungen" && tafel.punkte >= 6 && tafel.punkte <= 14 && tafel.text === tafel.soll
+      && tafel.grund === "crash" && tafel.crash,
+      `Fluglotse: Nach dem Zusammenstoss steht keine Tafel mit den Landungen, darunter je Art und die Zeit im Turm: ${JSON.stringify(tafel)}`);
+    pruefe(tafel.toene.every((n) => n >= 1),
+      `Fluglotse: Ansage, Fassen, Treffen, Landen, Warnen oder Zusammenstoss klingen nicht (ansage, griff, ziel, landung, warnung, crash): ${JSON.stringify(tafel.toene)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Fluglotse: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut – zweimal: Er wird mit der Saat seiner
+    // Welt aufgezeichnet, und wer ihn anschaut, sieht dieselben Flugzeuge zur
+    // selben Spielzeit genau dort, wo sie waren, dieselben Linien, Landungen
+    // (mit Klang) und denselben Zusammenstoss – und danach die Tafel.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__fluglotse")) return;
+      sessionStorage.setItem("__fluglotse", "1");
+      localStorage.setItem("mini.name", "Mira");
+    });
+    await seite.goto(`${BASIS}/fluglotse`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappFluglotse?.view?.cssW > 0 && window.LernappFluglotse.state.S, null, { timeout: 8000 });
+    // Ein nachgebildeter Spieler mit Streuung; nach acht Landungen lässt er los.
+    // Je Schritt eine Prüfsumme: wie viele, wo (nach Nummer gewichtet), Linien, Griff, Landungen.
+    const spur = await seite.evaluate(() => {
+      const H = window.LernappFluglotse, st = H.state;
+      const sum = (S) => { let n = 0, x = 0, y = 0, l = 0; for (const F of S.F) { n += 1; x += F.id * F.x; y += F.id * F.y; l += F.pfad.length * F.id + (F.ziel ? 1000 : 0) + (F.land ? 7 : 0); } return [n, x, y, l, S.griff, S.punkte]; };
+      H.halte(31337);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.halte(null);
+      H.autopilot({ streu: 0.5, reakt: 250, tempo: 80, weit: 10, saat: 5 });
+      H.losGehts();
+      const weg = [];
+      let ms = -1;
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.S.punkte >= 8 && st.autopilot) H.autopilot(false);
+        H.takt(1 / 60);
+        if (!st.endet && st.S.ms !== ms) { ms = st.S.ms; weg.push([ms, ...sum(st.S)]); }
+      }
+      return weg;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("airTraffic_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappFluglotse.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`airTraffic_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn);
+      return {
+        kennung, saat: d?.s ?? null, level: geist?.level || "", laenge: geist?.bahn?.length || 0, mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1,
+        punkte: st.punkte, wege: st.S.wege, kehren: st.S.kehren, zahl: Object.values(st.S.zahl).join(), crash: st.S.crash ? `${st.S.crash.a}/${st.S.crash.b}` : "", kurs: window.LernappFluglotse.kursText(30),
+      };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "f1" && gespielt.mitOrt && (gespielt.aus & 2) === 2 && gespielt.laenge > 500 && gespielt.laenge < 10000
+      && gespielt.punkte >= 8 && gespielt.wege >= 8 && gespielt.crash,
+      `Fluglotse: Der Lauf wird nicht mit Saat, Finger und Ende hinterlegt (oder die Aufzeichnung ist zu lang): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    const anschauen = async () => {
+      await seite.goto(`${BASIS}/fluglotse?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+      await seite.waitForFunction(() => window.LernappFluglotse?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+      const kurs = await seite.evaluate(() => window.LernappFluglotse.kursText(30));
+      // Doppelt so schnell angeschaut – die Flugzeuge fliegen trotzdem Schritt für Schritt.
+      await seite.evaluate(() => {
+        const sum = (S) => { let n = 0, x = 0, y = 0, l = 0; for (const F of S.F) { n += 1; x += F.id * F.x; y += F.id * F.y; l += F.pfad.length * F.id + (F.ziel ? 1000 : 0) + (F.land ? 7 : 0); } return [n, x, y, l, S.griff, S.punkte]; };
+        window.LernappFluglotse.zuschauer?.tempo?.(2);
+        window.__schau = { ende: 0, tafel: 0, weg: [], ab: performance.now(), ms: -1 };
+        const st = window.LernappFluglotse.state;
+        const f = () => {
+          if (st.phase === "zuschauen" && !st.endet && st.S.ms > 100 && st.S.ms !== window.__schau.ms) { window.__schau.ms = st.S.ms; window.__schau.weg.push([st.S.ms, ...sum(st.S)]); }
+          if (!window.__schau.ende && st.endet) window.__schau.ende = performance.now();
+          if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+          requestAnimationFrame(f);
+        };
+        requestAnimationFrame(f);
+      });
+      // Beim Zuschauen zieht die Maus keine Linie.
+      await seite.mouse.move(150, 300);
+      await seite.mouse.down();
+      await seite.mouse.move(300, 600, { steps: 6 });
+      await seite.mouse.up();
+      const nachher = await seite.evaluate(() => ({ phase: window.LernappFluglotse.state.phase }));
+      await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
+      const angeschaut = await seite.evaluate(() => {
+        const st = window.LernappFluglotse.state;
+        const toene = (window.ArcadeKlang?.protokoll || []).filter((p) => p.ms >= window.__schau.ab).map((p) => p.id);
+        return {
+          phase: st.phase, punkte: st.punkte, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+          wege: st.S.wege, kehren: st.S.kehren, zahl: Object.values(st.S.zahl).join(), crash: st.S.crash ? `${st.S.crash.a}/${st.S.crash.b}` : "",
+          landTon: toene.filter((t) => t === "fluglotse.landung").length, crashTon: toene.filter((t) => t === "fluglotse.crash").length,
+          griffTon: toene.filter((t) => t === "fluglotse.griff").length,
+          vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.ende), weg: window.__schau.weg,
+        };
+      });
+      return { kurs, nachher, angeschaut };
+    };
+    const damals = new Map(spur.map((p) => [p[0], p]));
+    for (const mal of [1, 2]) {
+      const { kurs, nachher, angeschaut } = await anschauen();
+      pruefe(kurs === gespielt.kurs && kurs.length > 300, `Fluglotse (${mal}. Mal): Beim Zuschauen entsteht eine andere Welt:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+      const gleich = angeschaut.weg.filter((q) => damals.has(q[0])).map((q) => { const p = damals.get(q[0]); return Math.max(...[1, 2, 3, 4, 5, 6].map((j) => Math.abs(q[j] - p[j]))); });
+      const neben = { proben: angeschaut.weg.length, gleich: gleich.length, max: gleich.length ? Math.max(...gleich) : 99 };
+      pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.endet && angeschaut.punkte === gespielt.punkte && nachher.phase === "zuschauen",
+        `Fluglotse (${mal}. Mal): Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, nachher })}`);
+      pruefe(angeschaut.wege === gespielt.wege && angeschaut.kehren === gespielt.kehren && angeschaut.zahl === gespielt.zahl && angeschaut.crash === gespielt.crash
+        && angeschaut.landTon >= gespielt.punkte - 1 && angeschaut.landTon <= gespielt.punkte && angeschaut.crashTon === 1 && angeschaut.griffTon >= 3
+        && angeschaut.vorTafel >= 300 && neben.gleich > 300 && neben.max < 1e-9,
+        `Fluglotse (${mal}. Mal): Beim Zuschauen fehlen Linien, Landungen, ihr Klang oder der Zusammenstoss, oder die Flugzeuge sind nicht dort, wo sie waren: ${JSON.stringify({ gespielt: { wege: gespielt.wege, kehren: gespielt.kehren, zahl: gespielt.zahl, crash: gespielt.crash }, ...angeschaut, weg: undefined, neben })}`);
+    }
+    await kontext.close();
+  }
+
   // --- 4g82. Glühwurm: Bögen über dem Weiher – Lichter sammeln, nie in die eigene Spur ----
   // Der eingebaute Pilot fliegt in vier festen Nächten weit über ein Dutzend
   // Lichter, und dieselbe Saat gibt denselben Flug. Wer nichts tut, holt das
@@ -26552,7 +26954,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 77 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 78 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 5
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -26560,7 +26962,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /78/.test(umgeteilt.titel[1] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /79/.test(umgeteilt.titel[1] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
     // TTop, das höchste Tier: gespeichert als 8, steht aber zuoberst – vor
     // Tier 1, im Bereich «Spiele», in der Wahl neben jedem Spiel und unter
@@ -26583,7 +26985,7 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*77 Spiele$/.test(imTop.titel[1])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*78 Spiele$/.test(imTop.titel[1])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
       && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier 1"])
       && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 1, 7, 8])
@@ -26642,7 +27044,7 @@ try {
     pruefe(!(await form.locator("details.adm-reihe-teil").evaluate((d) => d.open)),
       "Bei allen Spielen von Tier 1 ist die Reihenfolge im Turnierformular offen (und länger als das Formular).");
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "doppelganger", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "glowWorm", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceAxe", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lighthouse", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorCabinet", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "safeCrack", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["airTraffic", "avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "doppelganger", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "glowWorm", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceAxe", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lighthouse", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorCabinet", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "safeCrack", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
@@ -29316,7 +29718,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 587, `klang.js kennt nicht alle 587 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 595, `klang.js kennt nicht alle 595 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

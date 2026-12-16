@@ -7141,6 +7141,120 @@ Rastbänder; ein eigener Lauf wird hinterlegt (Fassung p2) und läuft
 angeschaut genau gleich, mit denselben Hieben und Rastbändern und ihrem
 Klang.
 
+### Fluglotse (Dezember 2026)
+
+**Fluglotse** (`fluglotse.js`, `airTraffic`, Fassung `f1`, Einheit
+«Landungen») – ein Flugplatz in einem Alpental in der Abenddämmerung, von
+oben (2D-Canvas): ringsum Berge mit Schnee und Alpenglühen, ein Fluss, Wald,
+ein Dorf mit Kirche und warmen Lichtern, ein Bergsee mit Steg, ein
+Helikopterlandeplatz und die Piste mit Anflugbefeuerung, Tower und Hangar.
+Flugzeuge kommen in festem, angesagtem Takt und fliegen geradeaus. Eine
+Regel: **Zieh eine Linie vom Flugzeug auf seinen Platz – es fliegt sie ab.
+Orange auf die Piste in Pfeilrichtung, Grün aufs H, Blau auf den See. Kommen
+sich zwei zu nahe, ist die Runde vorbei.** Es zählen die Landungen.
+
+**Die Welt** ist 100 × 140 Einheiten gross, Norden oben; im Querformat
+liegt sie gedreht (Norden links), es ist dieselbe Welt. Vier Arten: das
+Flugzeug (orange, 5,2 Einheiten je Sekunde, Radius 2,3), der Jet (rot-orange,
+7,4, Radius 2,9), der Helikopter (grün, 4,3, Radius 2,1)
+und das Wasserflugzeug (blau, 4,8, Radius 2,3). Flugzeug und Jet landen nur
+auf der Piste, und nur in Pfeilrichtung nach Norden: im Tor vor der
+Schwelle (`TOR`, x 56,5–67,5, y 95–109) mit einem Kurs, der mindestens zu
+55 % nach Norden zeigt. Der Helikopter landet nur aufs H (`HELI`, Radius
+6), das Wasserflugzeug nur auf dem See (`SEE`, Radius 6,5). Gelandet rollt
+ein Flugzeug auf der Piste aus, Helikopter und Wasserflugzeug setzen sachte
+in der Mitte auf; erst dann verschwinden sie. Am Rand kehren alle um, in
+festen Drehschritten (schnelle drehen je Schritt öfter, damit der Bogen
+klein bleibt).
+
+**Der Finger.** Aufsetzen fasst das nächste Flugzeug in Griffweite (9
+Einheiten, `GRIFF`) – auch wenn der Finger im selben Bild schon
+weiterwischt, zählt, wo er aufsetzte. Ziehen malt seine Linie (alle 1,5
+Einheiten ein Punkt, `PUNKT`), und das Flugzeug fliegt sie ab, auch nach dem
+Loslassen. Erreicht die Linie den richtigen Platz (die Piste nur in
+Pfeilrichtung), wird sie durchgezogen und leuchtet auf; was danach kommt,
+zählt nicht mehr. Ein neuer Griff ersetzt die alte Linie. Ein Finger meint
+die Stelle 8 Bildpunkte über der Berührung (`TOUCH_HOCH`), damit er das
+Flugzeug nicht verdeckt. Keine Tastatur; der Satz vor dem Start sagt
+«Finger oder Maus», und der erste Druck aufs Bild startet.
+
+**Die Gefahr.** Kommen sich zwei näher als ihre Radien plus 7 Einheiten
+(`WARN`) und nähern sie sich, leuchten beide rot, und ein Sonar ertönt;
+berühren sie sich, gibt es einen Zusammenstoss, und die Runde ist vorbei.
+Wer nichts tut, ist nach 30 bis 65 Sekunden vorbei.
+
+**Der Takt.** Jedes Flugzeug wird 2,6 Sekunden vorher (`ANSAGE_MS`) mit
+einem Pfeil am Rand angesagt, der sich als Ring füllt – das erste schon vor
+dem Start; von drei gewürfelten Einflugorten nimmt die Ansage den, der am
+weitesten von allen anderen liegt. Die ersten drei kommen in jeder Welt
+gleich (nach 1, 6,5 und 11,5 Sekunden, alle drei orange, aus drei
+verschiedenen Richtungen), die ersten zwölf in fester Folge (`FEST`: Flugzeuge, dann der erste
+Helikopter, das erste Wasserflugzeug), ab dem dreizehnten jedes vierte ein
+Jet (`JET_AB`, `JET_ALLE`), dazwischen würfelt `LernappZufall` Flugzeug,
+Helikopter oder Wasserflugzeug. Nach dem dritten kommt das nächste nach 6,5
+Sekunden (`TAKT0`), jedes weitere 0,33 Sekunden früher (`TAKT_AB`) bis
+hinunter auf 1,6 Sekunden (`TAKT_MIN`, beim neunzehnten), danach je
+Flugzeug 1,5 % kürzer (`TAKT_SPAET`) – ohne Ende. Ab 25 Sekunden
+(`TEMPO_AB`) sind die Neuen je Sekunde 0,94 % schneller (`TEMPO_JE_S`).
+Kein Wind, kein Nebel, keine Überraschung: Was kommt, steht am Rand.
+Ausgespielt mit nachgebildeten Spielern, die wie der Pilot ziehen, aber
+gestreut, später, mit langsamerem Finger und kürzerem Blick voraus (je 12
+Welten, Mitte): ohne Fehler 24 Landungen in 102 s; 0,5 Einheiten Streuung,
+250 ms, 80 Einheiten je Sekunde, 10 s voraus: 18 in 92 s; 1 Einheit, 500
+ms, 60, 7 s: 17 in 89 s; 1,6, 800 ms, 45, 5 s: 16 in 87 s; 2,2, 1200 ms,
+32, 3 s: 13 in 82 s. Die Kurve, nicht die Hand, setzt die Grenze: Ab etwa
+90 Sekunden kommt alle Sekunde eines, und auch der Pilot hält kaum länger
+als zwei Minuten. Simulationen waren bisher zu optimistisch, darum ist der
+Anfang so grosszügig.
+
+Gerechnet wird in festen Schritten von 33 ms, nur mit Grundrechenarten und
+Wurzeln; die Drehung am Rand ist als feste Zahl hinterlegt. Der Finger wird
+jeden Schritt in halben Einheiten gelesen und so aufgezeichnet (`a`, `b`;
+`c` ist 1, solange er drückt, nach dem Ende plus 2): Ein angeschauter Lauf
+baut mit seiner Saat denselben Plan und fliegt mit dem Finger von damals
+Schritt für Schritt genau gleich. Der eingebaute Pilot (`pilot`) schaut
+voraus (`kern.vorschau`), wer wem zu nahe kommt, nimmt das dringendste
+Flugzeug und zieht ihm eine Linie auf seinen Platz – direkt, über einen
+Seitenpunkt um die Piste herum oder mit Warteschleifen –, für die
+Vorführung und die Prüfung. Die Tafel zeigt «Deine Landungen», darunter je
+Art und die Zeit im Turm.
+
+**Das Bild.** Das Tal ist einmal je Grösse vorgemalt (Gelände mit
+Schattierung, Schnee mit Alpenglühen auf den Sonnenhängen, Fluss, Strassen,
+Wald, Dorf, Flugplatz mit Pistenmarkierungen, Rollwegen und geparkten
+Flugzeugen) und wird 1:1 aufgelegt. Darüber blinken Anflug-, Pisten- und
+Seelichter und das Leuchtfeuer des Towers; die Flugzeuge sind vorgemalte
+Bilder mit Schatten, Positionslichtern und Blitzern, der Helikopter mit
+drehendem Rotor. Hält der Finger ein Flugzeug, leuchtet sein Platz auf. Die
+Linie ist gestrichelt in seiner Farbe und wird durchgezogen, sobald sie den
+Platz trifft. Beim Landen stäubt es (auf dem See Gischt) und steigt ein «+1»
+auf; beim Zusammenstoss gibt es Feuer und Rauch, und das Bild ruckt. Für Neue
+nennt in den ersten drei Runden ein Satz unten jede neue Art beim ersten
+Auftauchen. Acht Klänge aus vorhandenen: der Piepser der Ansage, das Klicken
+beim Fassen, ein Pling, wenn die Linie trifft, eine Glocke bei der Landung,
+das Sonar der Warnung, ein kurzes Rauschen beim Umkehren, der Einschlag und
+das Propellerbrummen als Schleife (mit dem Verkehr lauter).
+
+Prüfung 4g80: Vor dem Start steht die Regel in einem Satz; der Pilot landet
+im Spiel in drei Welten mindestens zehn, zweimal gleich, und die Runde
+dauert 50 bis 150 s; wer nichts tut, landet (fast) nichts, ist nach 15 bis
+90 s vorbei, und niemand fliegt aus dem Bild; die ersten drei sind in 16
+Welten gleich, die ersten zwölf in fester Folge, dann jedes vierte ein Jet,
+die Abstände werden immer kürzer, die Neuen schneller, und alle kommen von
+aussen; jedes wird 2,6 s vorher angesagt und kommt pünktlich; Flugzeug und
+Jet landen nur nach Norden auf der Piste, der Helikopter nur aufs H, das
+Wasserflugzeug nur auf dem See; der Finger fasst das nächste Flugzeug in
+Griffweite, es fliegt seine Linie ab und landet, eine Linie zum falschen
+Platz zählt nicht; am Rand kehren alle um, auch ein schneller Jet bleibt im
+Bild; vor einem Zusammenstoss warnt es deutlich früher, danach steht alles
+still, und wer sich nicht nähert, wird nicht gewarnt; genaue Spieler landen
+klar mehr als ungenaue, auch die ungenauesten kommen über den Anfang, und
+niemand hält Minuten durch; mit echten Finger- und Mausbewegungen landet
+das erste Flugzeug; die Tafel zeigt Landungen je Art und die Zeit im Turm,
+und alle Klänge erklingen; ein eigener Lauf wird hinterlegt (Fassung f1)
+und läuft zweimal angeschaut genau gleich, mit denselben Linien, Landungen,
+ihrem Klang und demselben Zusammenstoss.
+
 ### Glühwurm (Dezember 2026)
 
 **Glühwurm** (`gluehwurm.js`, `glowWorm`, Fassung `g1`, Einheit «Lichter») –

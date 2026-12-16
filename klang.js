@@ -666,6 +666,17 @@
     "tresor.gold": { s: "pling" },
     "tresor.los": { s: "klick" },
     "tresor.raum": { s: "a-summen", schleife: true },
+    // Fluglotse: die Ansage am Rand, das Fassen, die Linie auf dem Platz,
+    // die Landung, die Warnung (zu nah), das Umkehren am Rand, der
+    // Zusammenstoss und das Brummen der Motoren.
+    "fluglotse.ansage": { s: "pieps" },
+    "fluglotse.griff": { s: "klick" },
+    "fluglotse.ziel": { s: "pling" },
+    "fluglotse.landung": { s: "glocke" },
+    "fluglotse.warnung": { s: "sonar" },
+    "fluglotse.kehre": { s: "woosh-kurz" },
+    "fluglotse.crash": { s: "einschlag" },
+    "fluglotse.motor": { s: "a-propeller", schleife: true },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -703,6 +714,7 @@
     iceAxe: "pickel",
     glowWorm: "gluehwurm",
     safeCrack: "tresor",
+    airTraffic: "fluglotse",
   };
 
   // ---------------------------------------------------------------------------

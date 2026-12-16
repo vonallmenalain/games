@@ -87,4 +87,5 @@ export const SPIELE = {
   "iceAxe": ["Pickel", "Meter"],
   "glowWorm": ["Glühwurm", "Lichter"],
   "safeCrack": ["Tresor", "Punkte"],
+  "airTraffic": ["Fluglotse", "Landungen"],
 };
