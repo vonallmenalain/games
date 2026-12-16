@@ -16,12 +16,15 @@
  * schneller, mit schmaleren Kerben, die enger beieinander liegen. Jede Kerbe
  * zählt einen Punkt, jeder offene Tresor fünf dazu.
  *
- * In festem Takt kommt mehr dazu: ab dem dritten Tresor endet jeder mit einer
- * Doppelkerbe (zwei Kerben hintereinander, dazwischen kehrt der Zeiger nicht
- * um – die zweite ist schon zu sehen), ab dem fünften wandert die zweite
- * Kerbe langsam (die Pfeilchen zeigen wohin), ab dem siebten schnappt die
- * dritte hinter dem Zeiger zu, sobald er ihre Mitte überquert (der helle
- * Strich) – sie gilt nur bis dorthin.
+ * Die ersten fünf Tresore haben nur gewöhnliche Kerben: Nach jedem Klick
+ * kehrt der Zeiger um. In festem Takt kommt danach mehr dazu: ab dem sechsten
+ * Tresor endet jeder mit einer Doppelkerbe (zwei Kerben hintereinander,
+ * dazwischen kehrt der Zeiger nicht um – die zweite ist schon zu sehen, ein
+ * Pfeil zeigt «weiter»; erst gut eine halbe Sekunde auseinander, dann
+ * näher), ab dem achten wandert die zweite Kerbe langsam (die Pfeilchen
+ * zeigen wohin), ab dem zehnten schnappt die dritte hinter dem Zeiger zu,
+ * sobald er ihre Mitte überquert (der helle Strich) – sie gilt nur bis
+ * dorthin.
  *
  * Wo die Kerben liegen, kommt aus dem Zufall (zufall.js – im Turnier für alle
  * dasselbe): Jede liegt eine bestimmte Laufzeit des Zeigers hinter der
@@ -59,18 +62,18 @@
       // in der Aufzeichnung.
       TAKT_MS: 33 / 8, EIN: 8,
       // Der Zeiger (Umdrehungen je s): erst V0, je Tresor V_PLUS mehr, bis V_MAX.
-      V0: 0.26, V_PLUS: 0.065, V_MAX: 1.2,
+      V0: 0.26, V_PLUS: 0.055, V_MAX: 1.2,
       // Die Kerbe (Umdrehungen): erst B0 breit, je Tresor mal B_FAKTOR, nie
       // schmaler als B_MIN.
-      B0: 0.085, B_FAKTOR: 0.8, B_MIN: 0.012,
+      B0: 0.085, B_FAKTOR: 0.83, B_MIN: 0.012,
       // Was man nicht sieht: So viel früher und später (s Zeigerlauf) zählt
       // ein Tipp noch – das Auge sieht den Zeiger immer ein wenig zu spät.
       FRUEH: 0.025, SPAET: 0.04,
       // Wie weit die nächste Kerbe liegt (s Zeigerlauf): zwischen T_LO und
       // T_HI, je Tresor näher (T_LO_N, T_HI_N), bis T_LO_MIN und T_HI_MIN.
       // Die erste Kerbe jedes Tresors liegt ERSTE weit (je Tresor ERSTE_N näher).
-      T_LO: 0.95, T_LO_N: 0.09, T_LO_MIN: 0.3,
-      T_HI: 1.6, T_HI_N: 0.12, T_HI_MIN: 0.7,
+      T_LO: 0.95, T_LO_N: 0.08, T_LO_MIN: 0.3,
+      T_HI: 1.6, T_HI_N: 0.1, T_HI_MIN: 0.7,
       ERSTE: 1.25, ERSTE_N: 0.05, ERSTE_MIN: 0.8,
       // Kerben je Tresor: Nummer + KERBEN_PLUS. Jede zählt einen Punkt, ein
       // offener Tresor BONUS.
@@ -80,12 +83,17 @@
       // So lange (ms) schwingt die Tür auf und wieder zu.
       OFFEN_MS: 1500,
       // Der Takt der Besonderheiten: Doppelkerbe, Wanderkerbe, Schnappkerbe ab
-      // diesem Tresor. Die Wanderkerbe wandert mit WANDER mal dem Tempo des
-      // Zeigers, die Schnappkerbe ist SCHNAPP mal so breit – und gilt nur bis
-      // zur Mitte (mit der halben unsichtbaren Gnade dahinter).
-      DOPPEL_AB: 3, WANDER_AB: 5, SCHNAPP_AB: 7, WANDER: 0.22, SCHNAPP: 1.8,
-      // Der Abstand der zweiten Kerbe einer Doppelkerbe (s Zeigerlauf).
-      DOPPEL_T: 0.3, DOPPEL_T_PLUS: 0.12,
+      // diesem Tresor – die ersten fünf haben nur gewöhnliche Kerben. Die
+      // Wanderkerbe wandert mit WANDER mal dem Tempo des Zeigers, die
+      // Schnappkerbe ist SCHNAPP mal so breit – und gilt nur bis zur Mitte
+      // (mit der halben unsichtbaren Gnade dahinter, aber nie weiter als
+      // SCHNAPP_REST ihrer Breite: Sie schnappt zu, solange der Zeiger noch
+      // in ihr steht).
+      DOPPEL_AB: 6, WANDER_AB: 8, SCHNAPP_AB: 10, WANDER: 0.22, SCHNAPP: 2, SCHNAPP_REST: 0.45,
+      // Der Abstand der zweiten Kerbe einer Doppelkerbe (s Zeigerlauf): im
+      // ersten Tresor mit Doppelkerbe DOPPEL_T bis DOPPEL_T + DOPPEL_T_PLUS,
+      // je Tresor DOPPEL_T_N näher, nie unter DOPPEL_T_MIN.
+      DOPPEL_T: 0.55, DOPPEL_T_N: 0.04, DOPPEL_T_MIN: 0.32, DOPPEL_T_PLUS: 0.1,
       ...Z,
     };
     const DT = K.TAKT_MS / 1000;
@@ -111,6 +119,7 @@
     const reiseVon = (n) => Math.max(K.T_LO_MIN, K.T_LO - K.T_LO_N * (n - 1));
     const reiseBis = (n) => Math.max(K.T_HI_MIN, K.T_HI - K.T_HI_N * (n - 1));
     const ersteBei = (n) => Math.max(K.ERSTE_MIN, K.ERSTE - K.ERSTE_N * (n - 1));
+    const doppelBei = (n) => Math.max(K.DOPPEL_T_MIN, K.DOPPEL_T - K.DOPPEL_T_N * (n - K.DOPPEL_AB));
 
     // Was die Kerbe i im Tresor n ist: «» (gewöhnlich), «doppel1»/«doppel2»
     // (die letzten zwei ab DOPPEL_AB), «wander» (die zweite ab WANDER_AB),
@@ -136,7 +145,7 @@
         const seite = r() < 0.5 ? -1 : 1;
         let t = reiseVon(n) + (reiseBis(n) - reiseVon(n)) * u;
         if (i === 0) t = ersteBei(n);
-        if (art === "doppel2") t = K.DOPPEL_T + K.DOPPEL_T_PLUS * u;
+        if (art === "doppel2") t = doppelBei(n) + K.DOPPEL_T_PLUS * u;
         if (art === "wander") t = Math.max(t, 0.9);
         liste.push({ i, art, t, seite: art === "wander" ? seite : 0 });
       }
@@ -196,7 +205,7 @@
       const v = zuTempo(S.n, k);
       return {
         von: -k.breite / 2 - K.FRUEH * v,
-        bis: k.art === "schnapp" ? K.SPAET * v * 0.5 : k.breite / 2 + K.SPAET * v,
+        bis: k.art === "schnapp" ? Math.min(K.SPAET * v * 0.5, k.breite * K.SCHNAPP_REST) : k.breite / 2 + K.SPAET * v,
       };
     }
 
@@ -295,7 +304,7 @@
     const GRUND = { 1: "daneben", 2: "vorbei" };
 
     return {
-      K, DT, OFFEN_SCHRITTE, wuerfel, saatFuer, tempo, breiteBei, kerbenZahl, reiseVon, reiseBis, ersteBei, artBei, plan,
+      K, DT, OFFEN_SCHRITTE, wuerfel, saatFuer, tempo, breiteBei, kerbenZahl, reiseVon, reiseBis, ersteBei, doppelBei, artBei, plan,
       zuTempo, kerbeBauen, vorschau, neuerLauf, lage, fenster, ende, tippen, schritt, offenAnteil, pilotZiel, pilotWill,
       spielen, FLAGGE, GRUND,
     };
@@ -1145,7 +1154,7 @@
     g.globalCompositeOperation = "lighter";
     // Drei Lagen, nach aussen breiter und blasser: ein weicher Rand.
     for (const [spann, dicke, a] of [[1.7, 2.5, 0.06], [1.35, 2, 0.11], [1, 1.45, 0.3]]) {
-      g.strokeStyle = rgba(f, (neben ? a * 0.45 : a) * hell);
+      g.strokeStyle = rgba(f, (neben ? a * 0.7 : a) * hell);
       g.lineWidth = dick * dicke;
       g.beginPath();
       g.arc(cx, cy, rm, am - halb * spann, am + halb * spann);
@@ -1160,7 +1169,7 @@
       g.stroke();
     }
     // Die Kanten.
-    g.strokeStyle = rgba([255, 255, 255], (neben ? 0.35 : 0.85) * Math.min(1, hell));
+    g.strokeStyle = rgba([255, 255, 255], (neben ? 0.55 : 0.85) * Math.min(1, hell));
     g.lineWidth = Math.max(1, 1.4 * dpr);
     g.beginPath();
     for (const a of [a0, a1]) {
@@ -1216,18 +1225,33 @@
     const drin = Math.abs(kern.lage(S)) < k.breite / 2;
     const v = kern.vorschau(S);
     if (v) {
-      // Die zweite Kerbe der Doppelkerbe – schon zu sehen, und ein Bogen
-      // verbindet die beiden.
+      // Die zweite Kerbe der Doppelkerbe – schon zu sehen, ein Bogen
+      // verbindet die beiden, und ein Pfeil in seiner Mitte zeigt: weiter in
+      // dieselbe Richtung, hier kehrt der Zeiger nicht um.
       zeichneKerbe(v, 1, false, true);
       const { R, cx, cy, dpr } = view;
-      g.strokeStyle = "rgba(110,236,255,0.35)";
-      g.lineWidth = Math.max(1, 1.5 * dpr);
-      g.setLineDash([3 * dpr, 4 * dpr]);
-      g.beginPath();
+      const rb = R * (R_SPUR0 - 0.03);
       const w0 = k.mitte, w1 = v.mitte;
-      g.arc(cx, cy, R * (R_SPUR0 - 0.03), winkel(Math.min(w0, w1)), winkel(Math.max(w0, w1)));
-      g.stroke();
-      g.setLineDash([]);
+      const am = winkel((w0 + w1) / 2), s = S.dir, b = (7 * dpr) / rb * s;
+      // Erst dunkel darunter, dann hell: auf dem Messing gut zu sehen.
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      for (const [farbe, dicke] of [["rgba(8,26,32,0.6)", 3.6], ["rgba(140,242,255,0.95)", 1.8]]) {
+        g.strokeStyle = farbe;
+        g.lineWidth = Math.max(1, dicke * dpr);
+        g.setLineDash([3 * dpr, 4 * dpr]);
+        g.beginPath();
+        g.arc(cx, cy, rb, winkel(Math.min(w0, w1)), winkel(Math.max(w0, w1)));
+        g.stroke();
+        g.setLineDash([]);
+        g.lineWidth = Math.max(1.2, (dicke + 0.6) * dpr);
+        g.beginPath();
+        g.moveTo(cx + Math.cos(am - b) * (rb - 6 * dpr), cy + Math.sin(am - b) * (rb - 6 * dpr));
+        g.lineTo(cx + Math.cos(am + b * 0.5) * rb, cy + Math.sin(am + b * 0.5) * rb);
+        g.lineTo(cx + Math.cos(am - b) * (rb + 6 * dpr), cy + Math.sin(am - b) * (rb + 6 * dpr));
+        g.stroke();
+      }
+      g.lineCap = "butt";
     }
     zeichneKerbe(k, (drin ? 1.35 : 1) * puls, alarm);
     // Für Neulinge: ein Ring um die erste Kerbe.
@@ -1792,10 +1816,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "safeCrack", fassung: "r1", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "safeCrack", fassung: "r2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "safeCrack", host, art: "tempo", fassung: "r1", zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "safeCrack", host, art: "tempo", fassung: "r2", zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();

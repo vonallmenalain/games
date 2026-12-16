@@ -13,9 +13,9 @@ export default {
     // Ohne den Ring für Neue: Das Bild zeigt das Spiel.
     st.neuling = false;
     H.losGehts();
-    // Vorgespult bis in den dritten Tresor; danach spielt der Pilot im Takt
-    // des Bildes.
-    for (let n = 0; n < 40000 && st.S.n < 3 && !st.endet; n += 1) H.takt(1 / 60);
+    // Vorgespult bis in den sechsten Tresor (den ersten mit Doppelkerbe);
+    // danach spielt der Pilot im Takt des Bildes.
+    for (let n = 0; n < 40000 && st.S.n < 6 && !st.endet; n += 1) H.takt(1 / 60);
   },
   vorlauf: 300,
   dauer: 10000,
