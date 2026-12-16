@@ -13500,7 +13500,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, spruenge: st.spruenge, wand: Boolean(st.sturz && st.sturz.vx < 0), kurs: window.LernappDachlaeufer.kursText(4000) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.spruenge === 5 && gespielt.punkte >= 40,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.spruenge === 5 && gespielt.punkte >= 40,
       `Dachläufer: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/dachlaeufer?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappDachlaeufer?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -13680,7 +13680,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, x: Math.round(st.maus.x), kurs: window.LernappStampfwerk.kursText(40) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.punkte >= 5,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.punkte >= 5,
       `Stampfwerk: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/stampfwerk?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappStampfwerk?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -15257,7 +15257,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), lifte: st.k, punkte: st.punkte, buendig: st.buendig, warum: st.sturz?.warum || "", kurs: window.LernappLiftboy.kursText(20) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.lifte === 6 && gespielt.buendig >= 4 && gespielt.punkte === gespielt.lifte + gespielt.buendig && /^(stolpern|kopf|leer|besetzt)$/.test(gespielt.warum),
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.lifte === 6 && gespielt.buendig >= 4 && gespielt.punkte === gespielt.lifte + gespielt.buendig && /^(stolpern|kopf|leer|besetzt)$/.test(gespielt.warum),
       `Liftboy: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/liftboy?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappLiftboy?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -15477,7 +15477,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, warum: st.sturz?.warum || "", kurs: window.LernappGlockenturm.kursText(16) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.punkte === 6 && /^(hoch|tief|taube|eule)$/.test(gespielt.warum),
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.punkte === 6 && /^(hoch|tief|taube|eule)$/.test(gespielt.warum),
       `Glockenturm: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/glockenturm?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappGlockenturm?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -15966,7 +15966,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, spruenge: st.spruenge, warum: st.zerfallen?.art || "", rMax: Math.round(window.__rMax), kurs: window.LernappSchneeball.kursText(30) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.punkte >= 12 && gespielt.spruenge >= 1 && gespielt.warum,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.punkte >= 12 && gespielt.spruenge >= 1 && gespielt.warum,
       `Schneeball: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/schneeball?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappSchneeball?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -16220,7 +16220,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, ecken: st.ecken, spruenge: st.spruenge, warum: st.sturz?.warum || "", kurs: window.LernappHeckenlaeufer.kursText(40) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.punkte >= 60 && gespielt.punkte >= vorher.ende - 2 && gespielt.ecken >= 3 && gespielt.spruenge === vorher.sprung && /^(stolpern|hecke)$/.test(gespielt.warum),
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.punkte >= 60 && gespielt.punkte >= vorher.ende - 2 && gespielt.ecken >= 3 && gespielt.spruenge === vorher.sprung && /^(stolpern|hecke)$/.test(gespielt.warum),
       `Heckenläufer: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, vorher })}`);
     await seite.goto(`${BASIS}/heckenlaeufer?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappHeckenlaeufer?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -16972,7 +16972,7 @@ try {
       const lauf = window.LernappGeist.entpacke(geist?.bahn);
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1, punkte: st.punkte, grund: st.grund, kurs: window.LernappZeitdreher.kursText(20) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.aus >= 4 && gespielt.punkte >= 70 && spur.gespult >= 20,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.aus >= 4 && gespielt.punkte >= 70 && spur.gespult >= 20,
       `Zeitdreher: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, gespult: spur.gespult })}`);
     await seite.goto(`${BASIS}/zeitdreher?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappZeitdreher?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -18176,7 +18176,7 @@ try {
       const letztes = window.LernappDrehwelt.kern.cLesen(lauf?.c ? Math.round(lauf.c[lauf.c.length - 1]) : -1);
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), flagge: letztes.flagge, cKammern: letztes.kammern, punkte: st.punkte, kammern: st.S.nr - 1, grund: st.grund, kurs: window.LernappDrehwelt.kursText(12) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.flagge === 2 && gespielt.kammern === 4 && gespielt.cKammern === 4
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.flagge === 2 && gespielt.kammern === 4 && gespielt.cKammern === 4
       && gespielt.punkte >= 4 && gespielt.punkte <= 40 && gespielt.grund === "sand",
       `Drehwelt: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/drehwelt?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
