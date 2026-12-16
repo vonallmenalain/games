@@ -78,7 +78,8 @@
  *
  *   config/miniGames
  *     spiele     ["towerStack", …]   was auf der Startseite steht
- *     tiers      { towerStack: 1 }    Tier 1 bis 5 je Spiel (admin.js).
+ *     tiers      { towerStack: 1 }    Tier je Spiel (admin.js): 1 bis 5,
+ *                                     8 für TTop, 6 für EDIT, 7 für DEL.
  *                                     Fehlt, wo nie eingeteilt wurde.
  *     zweiSpieler ["viererreihe"]     die Spiele zu zweit, die auf der
  *                                     Startseite stehen – ohne Bestenliste
@@ -645,12 +646,12 @@
 
   /*
    * Die Tiers: wie der Admin die Spiele einteilt (admin.js) – je Spiel 1
-   * bis 5, dazu 6 für EDIT und 7 für DEL, im selben Dokument wie die offenen
-   * Spiele. null heisst: nie eingeteilt, es gilt die Vorgabe (mini-games.js,
-   * TIERS_VORGABE).
+   * bis 5, dazu 8 für TTop (das höchste, vor Tier 1), 6 für EDIT und 7 für
+   * DEL, im selben Dokument wie die offenen Spiele. null heisst: nie
+   * eingeteilt, es gilt die Vorgabe (mini-games.js, TIERS_VORGABE).
    */
   // Die Tiers, die es gibt – wie in mini-games.js (TIERS) und den Regeln.
-  const TIER_ZAHLEN = [1, 2, 3, 4, 5, 6, 7];
+  const TIER_ZAHLEN = [1, 2, 3, 4, 5, 6, 7, 8];
   async function tiers() {
     const stand = await konfig();
     if (!stand) return null;

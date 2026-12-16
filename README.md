@@ -7080,7 +7080,7 @@ Turniere») zeigen nie eine Woche: Sie hat ihren eigenen Platz.
   drei, legt der Adminbereich sie beim Öffnen an, mit einem Vorschlag
   (`wochenVorschlag`): keines der Spiele aus den vier Wochen davor und
   danach, ein neues Spiel (SEIT in mini-games.js, zwei Wochen), dann die
-  Favoriten aus Tier 1 – und jeder Bereich zuerst einmal. Spiele in EDIT
+  Favoriten aus TTop und Tier 1 – und jeder Bereich zuerst einmal. Spiele in EDIT
   oder DEL kommen dabei nie vor, auch nicht als neues Spiel. So gibt es keine
   Woche ohne Wochencup, solange hier alle paar Wochen jemand vorbeischaut.
 - **Gesperrt ab der ersten Runde**: Hat jemand in einer Woche gespielt,
@@ -7120,7 +7120,7 @@ es sie gibt. Einer nur mit Link ginge sonst mit dem Tab verloren.
 
 **Anlegen.** Ein Name, das Programm (Spiele in ihrer Reihenfolge, je 1–5
 Runden und 0–2 Übungsrunden) und die Einstellungen. In der Wahl der Spiele
-stehen sie in Gruppen nach Tier (Tier 1 zuoberst, die Einteilung aus dem
+stehen sie in Gruppen nach Tier (TTop zuoberst, dann Tier 1, die Einteilung aus dem
 Adminbereich) und in jeder Gruppe nach dem Alphabet:
 
 | Einstellung | Auswahl |
@@ -9051,13 +9051,18 @@ Fenster sagt es, und «Zusammenführen» holt es später nach.
 Und wurde ein Spiel so umgebaut, dass die alten Zahlen nichts mehr bedeuten,
 leert «Bestenliste leeren» im Fenster des Spiels die ganze Liste auf einmal.
 
-**Tiers.** Im Bereich «Spiele» stehen die Spiele in fünf
-Gruppen, Tier 1 bis 5, und dahinter in zwei Fächern: **EDIT** (noch nicht
-fertig, muss bearbeitet werden) und **DEL** (wird vielleicht gelöscht).
-Neben jedem Spiel steht eine Wahl T1 bis T5, EDIT, DEL zum Umteilen. Wer ein Spiel
-umteilt, speichert die Einteilung sofort (`config/miniGames`, Feld `tiers`,
-`cloud.js` `setzeTiers`; EDIT als 6, DEL als 7 – die Regeln lassen 1 bis 7
-zu). EDIT und DEL sind gewöhnliche Gruppen: im Filter, im Turnierformular
+**Tiers.** Im Bereich «Spiele» stehen die Spiele in sechs
+Gruppen – zuoberst **TTop** («Tier Top», das höchste), dann Tier 1 bis 5 –
+und dahinter in zwei Fächern: **EDIT** (noch nicht fertig, muss bearbeitet
+werden) und **DEL** (wird vielleicht gelöscht). Neben jedem Spiel steht eine
+Wahl TTop, T1 bis T5, EDIT, DEL zum Umteilen. Wer ein Spiel umteilt,
+speichert die Einteilung sofort (`config/miniGames`, Feld `tiers`,
+`cloud.js` `setzeTiers`; TTop als 8, EDIT als 6, DEL als 7 – die Regeln
+lassen 1 bis 8 zu). TTop ist 8 und nicht 0, weil eine 0 im Adminbereich
+«kein Tier» oder «alle Tiers» heisst; geordnet wird darum nach der Liste
+`TIERS` in `mini-games.js` (`[8, 1, 2, 3, 4, 5, 6, 7]`, `tierRang`), nie
+nach der Zahl. TTop und Tier 1 sind die Favoriten: Auf der Startseite
+blättert die Uhr durch sie, und der Wochencup schlägt sie zuerst vor. EDIT und DEL sind gewöhnliche Gruppen: im Filter, im Turnierformular
 (mit Knopf), im Multiplayer und – wenn angehakt – auf der Startseite hinter
 Tier 5. Nur der Wochencup schlägt sie nie von selbst vor (`wochenVorschlag`,
 `TIERS_FERTIG`); von Hand lassen sie sich dort trotzdem wählen. Im Formular eines Turniers stehen die Spiele genauso

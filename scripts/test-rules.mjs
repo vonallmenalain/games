@@ -223,7 +223,9 @@ await darfNicht("Gast setzt die Vorgaben des Wochencups", () => gast().doc(LISTE
 await darf("Admin teilt Spiele in Tier 4 und 5 ein", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 4, fishPond: 5, leafFlow: 2 } })));
 await darfNicht("Admin teilt ein erfundenes Spiel ein", () => admin().doc(LISTE).set(spieleListe({ tiers: { schachweltmeister: 1 } })));
 await darf("Admin legt Spiele in EDIT und DEL (6 und 7)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 6, fishPond: 7, leafFlow: 1 } })));
-await darfNicht("Admin setzt ein Tier 8", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 8 } })));
+// TTop, das höchste Tier vor Tier 1, ist 8 (seit Dezember 2026).
+await darf("Admin legt Spiele in TTop (8)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 8, fishPond: 8, leafFlow: 1 } })));
+await darfNicht("Admin setzt ein Tier 9", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 9 } })));
 await darfNicht("Admin setzt ein Tier 0", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 0 } })));
 await darfNicht("Admin setzt ein Tier als Text", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: "1" } })));
 await darfNicht("Gast teilt die Spiele ein", () => gast().doc(LISTE).set(spieleListe({ tiers: { towerStack: 1 } })));
@@ -241,7 +243,7 @@ const ALLE_SPIELE = [...(rules.match(/function miniSpiele\(\) \{\s*return \[([\s
 if (ALLE_SPIELE.length <= 50) befunde.push(`Es gibt nur ${ALLE_SPIELE.length} Spiele – der Fall «mehr als 50» prüft so nichts.`);
 await darf(`Admin hakt alle ${ALLE_SPIELE.length} Spiele an und teilt jedes in ein Tier ein`, () => admin().doc(LISTE).set(spieleListe({
   spiele: ALLE_SPIELE,
-  tiers: Object.fromEntries(ALLE_SPIELE.map((id, i) => [id, (i % 7) + 1])),
+  tiers: Object.fromEntries(ALLE_SPIELE.map((id, i) => [id, (i % 8) + 1])),
 })));
 await darf(`Admin ändert danach ein Tier, mit allen ${ALLE_SPIELE.length} im selben Dokument`, () => admin().doc(LISTE).set({ tiers: { [ALLE_SPIELE[0]]: 2 }, updatedAtMs: 5 }, { merge: true }));
 // Die Spiele zu zweit auf der Startseite (zweiSpieler): nur solche, die es

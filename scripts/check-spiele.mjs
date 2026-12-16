@@ -22210,24 +22210,53 @@ try {
       };
     });
 
-    // Die Tiers: Vorgabe 28 / 4 / 5, Tier 4 und 5 noch leer, neben jedem
-    // Spiel T1 bis T5. Wer eines umteilt, speichert es – und das nächste
-    // Turnier sieht es so.
+    // Die Tiers: Vorgabe 28 / 4 / 5, TTop, Tier 4 und 5 noch leer, neben
+    // jedem Spiel TTop und T1 bis T5. Wer eines umteilt, speichert es – und
+    // das nächste Turnier sieht es so.
     await bereichAuf(seite, "spiele");
     const auswahlText = await seite.locator("#adm-spiele").innerText();
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier 1 66 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 66 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
-      && await seite.locator(".adm-tiers .adm-tier-leer").count() === 4
-      && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
+      && await seite.locator(".adm-tiers .adm-tier-leer").count() === 5
+      && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
       `Die Spiele stehen nicht nach Tier eingeteilt: ${JSON.stringify(await tierZahlen())}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /67/.test(umgeteilt.titel[0] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /67/.test(umgeteilt.titel[1] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
+    // TTop, das höchste Tier: gespeichert als 8, steht aber zuoberst – vor
+    // Tier 1, im Bereich «Spiele», in der Wahl neben jedem Spiel und unter
+    // den Favoriten der Startseite. Danach wieder zurück nach Tier 1.
+    await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("8");
+    await seite.waitForFunction(() => window.__miniTiers?.towerStack === 8, null, { timeout: 4000 }).catch(() => {});
+    const imTop = await seite.evaluate(() => {
+      const M = window.LernappMini;
+      const gitter = document.querySelector(".adm-tiers");
+      const ersteGruppe = gitter?.querySelector(".adm-tier-titel")?.nextElementSibling;
+      return {
+        gespeichert: window.__miniTiers?.towerStack,
+        titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].slice(0, 2).map((t) => t.textContent.replace(/\s+/g, " ").trim()),
+        drin: [...(ersteGruppe?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
+        wert: document.querySelector('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]')?.value,
+        chips: [...document.querySelectorAll("#adm-spiele .adm-chip[data-tier]")].map((b) => b.textContent).slice(0, 3),
+        namen: [M.tierName(8), M.tierKurz(8), M.tierRang(8), M.tierRang(1), M.tierRang(7), M.tierVon("towerStack", { towerStack: 8 })],
+        favoriten: M.TIERS_FAVORITEN,
+        fertig: M.TIERS_FERTIG,
+      };
+    });
+    pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*66 Spiele$/.test(imTop.titel[1])
+      && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
+      && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier 1"])
+      && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 1, 7, 8])
+      && JSON.stringify(imTop.favoriten) === JSON.stringify([8, 1]) && JSON.stringify(imTop.fertig) === JSON.stringify([8, 1, 2, 3, 4, 5]),
+      `TTop steht nicht als höchstes Tier zuoberst, oder wird nicht als 8 gespeichert: ${JSON.stringify(imTop)}`);
+    await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("1");
+    await seite.waitForFunction(() => window.__miniTiers?.towerStack === 1, null, { timeout: 4000 }).catch(() => {});
 
     // Unter den Tiers: «2 Spieler» mit Viererreihe, ohne Bestenliste. Der
     // Haken stellt sie auf die Startseite (zweiSpieler) und nimmt sie wieder
