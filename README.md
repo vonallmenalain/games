@@ -6273,10 +6273,11 @@ derselbe Fehlgriff, mit Saiten und Fehlgriff im Ton.
 
 ### Abseilen (Dezember 2026)
 
-**Abseilen** (`abseilen.js`, `ropeTeam`, Fassung `t2`, Einheit «Punkte»; bis
+**Abseilen** (`abseilen.js`, `ropeTeam`, Fassung `t3`, Einheit «Punkte»; bis
 zum 16. Dezember 2026 hiess es «Seilschaft» unter `/seilschaft` und ging
 hinauf – `netlify.toml` leitet die alte Adresse weiter, die Bestenliste ist
-dieselbe, Läufe der Fassung `t1` lassen sich nicht mehr anschauen) – ein
+dieselbe; Läufe der Fassungen `t1` und `t2`, noch ohne Pendel- und
+Doppelhaken, lassen sich nicht mehr anschauen) – ein
 Granitpfeiler im ersten Morgenlicht (2D-Canvas, von vorn, endlos nach
 unten): oben der verschneite Gipfel mit dem Gipfelkreuz (Lärchenbalken,
 in der Mitte ein Strahlenkranz aus Messing, der in der Sonne blinkt), tief
@@ -6300,49 +6301,86 @@ zeigt die Greifweite um den Haken. Ein Haken hält nur eine Weile: Ein Ring
 um den Anker läuft ab (weiss, orange, rot, zuletzt blinkend), der Haken
 wackelt, Steinchen rieseln, es bröckelt hörbar – dann bricht er aus. Am
 ersten Haken sind das gut zwei Umläufe (`EXTRA0` 1,8 Runden über den ersten
-Durchgang hinaus), später weniger (0,35 zuletzt). Wer noch keine drei Runden
+Durchgang hinaus), am zehnten noch 1,2, zuletzt 0,35. Wer noch keine drei Runden
 gespielt hat, sieht an den ersten drei Haken einen Ring aufgehen, solange
 die Seilschaft in der Greifweite ist.
 
-**Was dazukommt – im festen Takt, nie überraschend.** Die ersten sechs Haken
-(`SANFT`) liegen fast gerade hinunter, ohne Besonderes. Dann:
+**Was dazukommt – im festen Takt, nie überraschend.** Die ersten vier Haken
+(`SANFT`) liegen fast gerade hinunter, ohne Besonderes. Dann kommt fast mit
+jedem Haken etwas Neues dazu, und ab dem 9. geht es jeden achten Haken
+reihum (`ALLE`):
 
+- **Felsnase** ab dem 5. Anker, mit der Zeit öfter: Fels ragt knapp hinter
+  dem Haken in die Bahn. Wer zu spät ist, schlägt an – sie kürzt die
+  Greifweite hinten auf 45 % (`FELS_SPAET`) und nimmt die zweite Runde. Sie
+  steht nie auf einem Weg vor dem Haken (`gueltig`) und nie vor einem Pendel-
+  oder Doppelhaken.
 - **Edelweiss** an jedem achten Anker ab dem 6. (6, 14, 22 …): Es blüht auf
   der Bahn hinter dem Haken, und dieser Anker hält eine Runde länger. Wer eine
   Runde mehr schwingt, pflückt es (+10) – das Einzige, was man wählen kann:
   sicher weiter oder eine Runde riskieren. Es zählt nur, wenn man es holt.
-- **Felsnase** ab dem 10. Anker, mit der Zeit öfter: Fels ragt knapp hinter
-  dem Haken in die Bahn. Wer zu spät ist, schlägt an – sie kürzt die
-  Greifweite hinten auf 45 % (`FELS_SPAET`) und nimmt die zweite Runde. Sie
-  steht nie auf einem Weg vor dem Haken (`gueltig`).
-- **Rost** ab dem 13. Haken, später häufiger (nie zwei hintereinander): Ein
-  rostiger Haken lässt sich nur mit 65 % der Greifweite treffen
-  (`ROST_FENSTER`), und als Anker bröckelt er sofort – der nächste Haken liegt
-  dafür nah (höchstens eine knappe halbe Runde).
-- **Umlenkhaken** ab dem 18. jeder achte (18, 26, 34 …), mit Pfeil: Wer dort
+- **Rost** ab dem 7. Haken, später häufiger (nie zwei hintereinander, nie vor
+  einem Pendel- oder Doppelhaken): Ein rostiger Haken lässt sich nur mit 65 %
+  der Greifweite treffen (`ROST_FENSTER`), und als Anker bröckelt er sofort –
+  der nächste Haken liegt dafür nah (höchstens eine halbe Runde) und nah der
+  Mitte der Wand.
+- **Pendelhaken** ab dem 9. jeder achte (9, 17, 25 …): Der Karabiner hängt
+  an einer 2,6 m langen violetten Bandschlinge (`PENDEL_L`) senkrecht unter
+  ihrem Bohrhaken und schwingt hin und her – ein Hin und Her dauert 2 bis
+  2,6 s (`PENDEL_P`), eine feine Bogenlinie zeigt seinen Weg. Er hängt fast
+  senkrecht unter dem Anker, wo die Bahn waagrecht läuft, und schwingt so
+  weit aus, dass er vom Anker aus gesehen nach beiden Seiten 1,35
+  Greifweiten neben seiner Ruhe hängt (`PENDEL_AUS`): Wer im alten Takt
+  tippt, dort, wo er ruht, greift ins Leere. Wann er erreicht ist, verschiebt
+  sich je nach Lage der Schlinge um gut eine Greifweite (± 0,13 s), und die
+  Greifweite dauert 0,7- bis 1,7-mal so lang wie an einem festen Haken – je
+  nachdem, ob der Haken gegen den Schwingenden oder mit ihm schwingt. Der
+  goldene Bogen der Greifweite wandert mit. Geschwungen wird nach der Uhr
+  des Laufs (`hakenOrt`): Dieselbe Wand schwingt bei jedem Lauf gleich, und
+  beim Zuschauen auch. Eingeklinkt, schwingt die Schlinge mit dem Kletterer
+  gedämpft in die Ruhe zurück (`ankerBild`) – gerechnet wird ab da mit der
+  Ruhe.
+- **Umlenkhaken** ab dem 10. jeder achte (10, 18, 26 …), mit Pfeil: Wer dort
   einklinkt, schwingt danach andersherum.
+- **Doppelhaken** ab dem 11. jeder achte (11 und 12, 19 und 20 …): zwei
+  rot umrandete Haken, verbunden mit einer roten Schlinge, deren Pfeile die
+  Reihenfolge zeigen. Der erste liegt 20° bis 40° unter der Waagrechten auf
+  der Seite, wo der Schwingende wieder steigt; eingeklinkt, fällt der andere
+  von knapp über der Waagrechten und ist nach 0,32 bis 0,42 s
+  (`DOPPEL_ZEIT`, mindestens 0,12 Runden) am zweiten – also zweimal schnell
+  hintereinander tippen.
 
 Steinschlag gibt es nicht: Er wäre nicht vorherzusehen.
 
-**Die Kurve.** Ein Umlauf dauert am Anfang 3,1 s (`U0`), beim 30. Haken 2,2
-s, beim 100. 1,56 s, zuletzt 1,42 (`UMIN`). Die Greifweite ist am Anfang
-±215 ms (`F0`), beim 30. ±113, beim 100. ±74, zuletzt ±72 (`FMIN`). Der Weg
-um den Anker bis zum nächsten Haken ist am Anfang immer etwa eine halbe
-Runde und wird bald unregelmässig – mal ein knappes Fünftel, mal fast eine
-ganze (`bogen`). Ausgespielt mit nachgebildeten Spielern (je 400 Läufe,
-Mitte; gestreute Hand, auf kurzen Wegen ungenauer, ab und zu ein Aussetzer):
-Streuung 75 ms 12 Haken, 61 Punkte, 21 s; 55 ms 21 Haken, 106 Punkte, 35 s;
-38 ms 37 Haken, 187 Punkte, 56 s; 27 ms 58 Haken, 299 Punkte, 82 s. Der
-Pilot seilt sich in 40 von 40 Wänden vier Minuten ohne Sturz ab (rund 245 Haken,
-1200 Punkte); blindes Tippen kommt kaum über den ersten Haken. Gestürzt wird
-meist ins Leere, dann an der Felsnase. Die Schrauben: `U0`, `UMIN`, `U_K`,
-`F0`, `FMIN`, `F_K`, `EXTRA0`, `EXTRAMIN`, `EXTRA_K`, `bogen`, `felsOft`,
-`rostOft`.
+**Die Kurve.** Sie zieht früh an: Ein Umlauf dauert am Anfang 2,8 s (`U0`),
+beim 10. Haken 2,26 s, beim 30. 1,73, zuletzt 1,42 (`UMIN`, `U_K` 20). Die
+Greifweite ist am Anfang ±215 ms (`F0`), beim 5. Haken ±135, beim 10. ±115,
+beim 30. ±97, zuletzt ±96 (`FMIN`, `F_K` 5,5) – die ersten Haken sind
+gemütlich, die Greifweite wird aber bald eng; dafür bleibt sie zuletzt etwas
+weiter als früher, weil Pendel, Doppel, Rost und Fels die Arbeit tun. Ein
+Anker hält beim 10. Haken noch 1,2 Runden über den ersten Durchgang hinaus,
+beim 30. 0,6 (`EXTRA_K` 18). Der Weg um den Anker bis zum nächsten Haken ist
+am Anfang immer etwa eine halbe Runde und wird bald unregelmässig – mal ein
+knappes Fünftel, mal fast eine ganze (`bogen`). Ausgespielt mit
+nachgebildeten Spielern (je 2000 Läufe, Mitte; gestreute Hand, auf kurzen
+Wegen ungenauer, am Pendelhaken 1,3-mal so ungenau, ab und zu ein
+Aussetzer; in Klammern bis Fassung `t2`): Streuung 75 ms 7 Haken, 38 Punkte,
+12 s (21 s); 55 ms 11 Haken, 55 Punkte, 17 s (35 s); 38 ms 24 Haken, 116
+Punkte, 32 s (56 s); 27 ms 51 Haken, 249 Punkte, 59 s (82 s). Gestürzt wird
+meist an der Felsnase, am Rost, am Pendelhaken und am zweiten Haken eines
+Doppels. Der Pilot seilt sich in 40 von 40 Wänden vier Minuten ohne Sturz ab
+(rund 270 Haken, 1400 Punkte); blindes Tippen kommt nicht über den ersten
+Haken. Die Schrauben: `U0`, `UMIN`, `U_K`, `F0`, `FMIN`, `F_K`, `EXTRA0`,
+`EXTRAMIN`, `EXTRA_K`, `bogen`, `felsOft`, `rostOft`, `PENDEL_AUS`,
+`PENDEL_P`, `DOPPEL_ZEIT`.
 
 **Fair.** Die Wand kommt aus dem Zufall (im Turnier für alle dieselbe) und
 hält ihre Regeln (`gueltig`): jeder Haken eine Seillänge unter dem Anker,
-erreichbar, bevor der Anker bricht, und keine Felsnase auf einer Bahn vor
-einem Haken. Über eine Felsnase wird erst entschieden, wenn alle Haken
+erreichbar, bevor der Anker bricht – beim Pendelhaken in jeder Lage der
+Schlinge, wann immer am Anker davor eingeklinkt wird (`bisHaken` sucht den
+Zeitpunkt, `pendelSpaetestens` den spätesten) –, und keine Felsnase auf
+einer Bahn vor einem Haken. Findet sich kein Ort, der alle Wünsche erfüllt,
+geht der Haken lieber vom Wunschbogen ab als vom Fels. Über eine Felsnase wird erst entschieden, wenn alle Haken
 stehen, deren Bahnen sie kreuzen könnte (`FELS_NACH`). Gerechnet wird in
 festen Schritten (`TAKT`, 240 je Sekunde); ein Tipp gilt zu seiner Zeit,
 nicht erst im nächsten Bild.
@@ -6354,7 +6392,9 @@ Stücken zu zehn Metern vorgemalt (Granitplatten mit Licht- und
 Schattenkanten, Risse, Bänder mit Schnee, Flechten, Körnung, oben die
 Gipfelkuppe mit Schneehaube und Wächte) und mit der Kamera geschoben;
 solange der erste Haken der Anker ist, bleiben Gipfel und Kreuz im Bild. Je Bild kommen die Haken, die Bahn,
-das Edelweiss mit Schimmer, die Felsnasen, die zwei Kletterer (Helm,
+das Edelweiss mit Schimmer, die Felsnasen, die Pendelschlingen mit
+Bohrhaken, Karabiner, Bogenlinie und einem Schleier, wenn er schnell
+schwingt, die rote Schlinge eines Doppels, die zwei Kletterer (Helm,
 Rucksack mit Seilring, Gurt mit Karabinern, der Arm greift nach dem Haken),
 das Seil, Kreide- und Felsstaub, Funken beim Einklinken, Blütenblätter,
 Wolkenfetzen vor der Wand und Dohlen dazu. Beim Sturz fliegt der Schwingende
@@ -6373,17 +6413,26 @@ Umlenkung, Edelweiss, Ausbruch, Fels, Fehlgriff, Fall, Dohle).
 Prüfung 4g73: Das Startbild zeigt die Regel; der Pilot seilt sich in vier
 festen Wänden eine Minute ohne Sturz ab und zählt richtig, zweimal gleich; wer
 nichts tut, hängt gut zwei Umläufe am ersten Haken, dann bricht er aus; die
-Wand führt in sechs Wänden hinunter, Edelweiss, Felsnasen, Rost und Umlenkung
-kommen der Reihe nach und im festen Takt, und sie hält ihre Regeln; Umlauf, Greifweite und
-Haltezeit werden kürzer, die Wege weiter; zu früh und zu spät ist ein Sturz,
-knapp in der Greifweite nicht, die zweite Runde geht, die Felsnase nimmt die
-späte Greifweite und die zweite Runde, das Edelweiss zählt 10, die Umlenkung
-dreht den Schwung, Rost verkürzt Greifweite und Haltezeit; blindes Tippen
-kommt nicht weit; genaue Spieler kommen klar weiter als ungenaue, ohne dass
-diese in den ersten Sekunden scheitern; Finger und Tasten tun, was sie
-sollen, die Tafel zeigt Punkte, Grund und Höhe; ein eigener Lauf wird
-hinterlegt (Fassung t2) und sieht angeschaut gleich aus, mit jedem
-Einklinken, dem Edelweiss und dem Sturz.
+Wand führt in sechs Wänden hinunter, Felsnasen (ab 5), Edelweiss (6), Rost
+(7), Pendel (9), Umlenkung (10) und Doppel (11 und 12) kommen der Reihe nach
+und im festen Takt, nie Rost oder Fels vor einem Pendel- oder Doppelhaken,
+der Pendelhaken hängt unter dem Anker und schwingt, die zwei Haken eines
+Doppels liegen 0,3 bis 0,45 s auseinander, und sie hält ihre Regeln;
+Umlauf, Greifweite und Haltezeit sind schon beim 10. Haken deutlich kürzer,
+die Wege weiter; zu früh und zu spät ist ein Sturz, knapp in der
+Greifweite nicht, die zweite Runde geht, die Felsnase nimmt die späte
+Greifweite und die zweite Runde, das Edelweiss zählt 10, die Umlenkung dreht
+den Schwung, Rost verkürzt Greifweite und Haltezeit; am Pendelhaken greift
+ins Leere, wer dort tippt, wo er ruht, während er weit draussen hängt, am
+Haken selbst – um mehr als eine halbe Greifweite verschoben – klinkt er
+ein, und die Greifweite dauert je nach Lage der Schlinge kürzer oder länger;
+am Doppel klinkt ein zweiter Tipp kurz nach dem ersten ein, ein zu später
+greift daneben; blindes Tippen kommt nicht weit; genaue Spieler kommen klar
+weiter als ungenaue, die nach 8 bis 16 s, aber selten in den ersten
+Sekunden scheitern; Finger und Tasten tun, was sie sollen, die Tafel zeigt
+Punkte, Grund und Höhe; ein eigener Lauf wird hinterlegt (Fassung t3) und
+sieht angeschaut gleich aus, mit jedem Einklinken, dem Edelweiss und dem
+Sturz.
 
 ### Flohzirkus (Dezember 2026)
 

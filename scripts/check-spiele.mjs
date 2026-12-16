@@ -13497,7 +13497,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, spruenge: st.spruenge, wand: Boolean(st.sturz && st.sturz.vx < 0), kurs: window.LernappDachlaeufer.kursText(4000) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.spruenge === 5 && gespielt.punkte >= 40,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.spruenge === 5 && gespielt.punkte >= 40,
       `Dachläufer: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/dachlaeufer?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappDachlaeufer?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -13677,7 +13677,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, x: Math.round(st.maus.x), kurs: window.LernappStampfwerk.kursText(40) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.punkte >= 5,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.punkte >= 5,
       `Stampfwerk: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/stampfwerk?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappStampfwerk?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -15254,7 +15254,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), lifte: st.k, punkte: st.punkte, buendig: st.buendig, warum: st.sturz?.warum || "", kurs: window.LernappLiftboy.kursText(20) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.lifte === 6 && gespielt.buendig >= 4 && gespielt.punkte === gespielt.lifte + gespielt.buendig && /^(stolpern|kopf|leer|besetzt)$/.test(gespielt.warum),
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.lifte === 6 && gespielt.buendig >= 4 && gespielt.punkte === gespielt.lifte + gespielt.buendig && /^(stolpern|kopf|leer|besetzt)$/.test(gespielt.warum),
       `Liftboy: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/liftboy?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappLiftboy?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -15474,7 +15474,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, warum: st.sturz?.warum || "", kurs: window.LernappGlockenturm.kursText(16) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.punkte === 6 && /^(hoch|tief|taube|eule)$/.test(gespielt.warum),
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.punkte === 6 && /^(hoch|tief|taube|eule)$/.test(gespielt.warum),
       `Glockenturm: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/glockenturm?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappGlockenturm?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -15963,7 +15963,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, spruenge: st.spruenge, warum: st.zerfallen?.art || "", rMax: Math.round(window.__rMax), kurs: window.LernappSchneeball.kursText(30) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.punkte >= 12 && gespielt.spruenge >= 1 && gespielt.warum,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.punkte >= 12 && gespielt.spruenge >= 1 && gespielt.warum,
       `Schneeball: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/schneeball?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappSchneeball?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -16217,7 +16217,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(window.LernappGeist.entpacke(geist?.bahn)?.c), punkte: st.punkte, ecken: st.ecken, spruenge: st.spruenge, warum: st.sturz?.warum || "", kurs: window.LernappHeckenlaeufer.kursText(40) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.punkte >= 60 && gespielt.punkte >= vorher.ende - 2 && gespielt.ecken >= 3 && gespielt.spruenge === vorher.sprung && /^(stolpern|hecke)$/.test(gespielt.warum),
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.punkte >= 60 && gespielt.punkte >= vorher.ende - 2 && gespielt.ecken >= 3 && gespielt.spruenge === vorher.sprung && /^(stolpern|hecke)$/.test(gespielt.warum),
       `Heckenläufer: Der Lauf wird nicht mit Saat und Weg hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, vorher })}`);
     await seite.goto(`${BASIS}/heckenlaeufer?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappHeckenlaeufer?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -16969,7 +16969,7 @@ try {
       const lauf = window.LernappGeist.entpacke(geist?.bahn);
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1, punkte: st.punkte, grund: st.grund, kurs: window.LernappZeitdreher.kursText(20) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.aus >= 4 && gespielt.punkte >= 70 && spur.gespult >= 20,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.aus >= 4 && gespielt.punkte >= 70 && spur.gespult >= 20,
       `Zeitdreher: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, gespult: spur.gespult })}`);
     await seite.goto(`${BASIS}/zeitdreher?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappZeitdreher?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -18173,7 +18173,7 @@ try {
       const letztes = window.LernappDrehwelt.kern.cLesen(lauf?.c ? Math.round(lauf.c[lauf.c.length - 1]) : -1);
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), flagge: letztes.flagge, cKammern: letztes.kammern, punkte: st.punkte, kammern: st.S.nr - 1, grund: st.grund, kurs: window.LernappDrehwelt.kursText(12) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.flagge === 2 && gespielt.kammern === 4 && gespielt.cKammern === 4
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.flagge === 2 && gespielt.kammern === 4 && gespielt.cKammern === 4
       && gespielt.punkte >= 4 && gespielt.punkte <= 40 && gespielt.grund === "sand",
       `Drehwelt: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/drehwelt?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
@@ -22735,13 +22735,17 @@ try {
   // sich in vier festen Wänden eine Minute lang ab, ohne zu stürzen, und
   // dieselbe Wand gibt denselben Lauf; jeder Haken liegt unter dem vorigen. Wer nichts tut, hängt gut zwei Umläufe am
   // ersten Haken, dann bricht er aus. Die Wand führt ihre Teile der Reihe
-  // nach ein – sechs gerade Haken, das Edelweiss jeden achten ab dem 6.,
-  // Felsnasen ab dem 10., Rost ab dem 13., Umlenkung jeden achten ab dem 18.
-  // – und hält ihre Regeln; Umlauf, Greifweite und Haltezeit werden kürzer,
-  // die Wege um den Anker weiter. Am Kern: Was ein Tipp wann bewirkt, die
-  // Felsnase, das Edelweiss, die Umlenkung, der Rost. Blindes Tippen kommt
-  // nicht weit, und nachgebildete Spieler mit genauer Hand kommen klar
-  // weiter als ungenaue, ohne dass diese in den ersten Sekunden scheitern.
+  // nach ein – vier gerade Haken, Felsnasen ab dem 5. Anker, das Edelweiss
+  // jeden achten ab dem 6., Rost ab dem 7., dann jeden achten der
+  // Pendelhaken (ab 9), der Umlenkhaken (ab 10) und ein Doppel (ab 11 und
+  // 12) – und hält ihre Regeln; Umlauf, Greifweite und Haltezeit werden
+  // schon in den ersten zehn Haken deutlich kürzer, die Wege um den Anker
+  // weiter. Am Kern: Was ein Tipp wann bewirkt, die Felsnase, das Edelweiss,
+  // die Umlenkung, der Rost, der Pendelhaken (wer dort tippt, wo er ruht,
+  // greift ins Leere) und das Doppel (ein zweiter Tipp kurz nach dem ersten).
+  // Blindes Tippen kommt nicht weit, und nachgebildete Spieler mit genauer
+  // Hand kommen klar weiter als ungenaue – die bald, aber nicht in den
+  // ersten Sekunden scheitern.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.goto(`${BASIS}/abseilen`, { waitUntil: "load" });
@@ -22793,14 +22797,25 @@ try {
         kern.routeBis(R, 300);
         const W = R.H.slice(0, 300);
         const wo = (f) => W.map((h, j) => (f(h) ? j : -1)).filter((j) => j >= 0);
-        const e = wo((h) => h.art === "e"), u = wo((h) => h.art === "u"), r = wo((h) => h.art === "r"), fels = wo((h) => h.fels);
+        const r = wo((h) => h.art === "r"), fels = wo((h) => h.fels);
+        const erst = (art) => W.findIndex((h) => h.art === art);
         const zahl = (l, a, b) => l.filter((j) => j >= a && j < b).length;
+        const takt = (art, ab) => W.every((h, j) => (h.art === art) === (j >= ab && j % K.ALLE === ab % K.ALLE));
+        // Wie lange er vom ersten Haken eines Doppels zum zweiten fliegt (s).
+        const zwischen = W.map((h, j) => (h.art === "z" ? W[j - 1].s * W[j - 1].U : null)).filter((t) => t !== null);
         return {
           sanft: W.slice(0, K.SANFT).every((h) => h.art === "n" && !h.fels),
-          eTakt: W.every((h, j) => (h.art === "e") === (j >= K.EDEL_REST && j % K.EDEL_ALLE === K.EDEL_REST)),
-          uTakt: W.every((h, j) => (h.art === "u") === (j >= K.UMLENK_AB && j % K.EDEL_ALLE === K.UMLENK_REST)),
-          blumen: e.every((j) => W[j].edel), e0: e[0], u0: u[0], r0: r[0], f0: fels[0],
-          fels: [zahl(fels, 10, 60), zahl(fels, 150, 300)], rost: [zahl(r, 14, 60), zahl(r, 150, 300)],
+          takt: takt("e", K.EDEL_REST) && takt("p", K.PENDEL_AB) && takt("u", K.UMLENK_AB) && takt("d", K.DOPPEL_AB) && takt("z", K.DOPPEL_AB + 1),
+          blumen: W.every((h) => h.art !== "e" || h.edel), e0: erst("e"), p0: erst("p"), u0: erst("u"), d0: erst("d"), r0: r[0], f0: fels[0],
+          fels: [zahl(fels, 5, 60), zahl(fels, 150, 300)], rost: [zahl(r, 8, 60), zahl(r, 150, 300)],
+          // Kein Rost vor einem Pendel- oder Doppelhaken, keine Felsnase auf dem Weg zu einem.
+          frei: W.every((h, j) => (h.art !== "r" || !["p", "d"].includes(R.H[j + 1].art)) && (!h.fels || !["p", "d", "z"].includes(R.H[j + 1].art))),
+          // Der Pendelhaken hängt fast senkrecht unter seinem Anker an einer
+          // Schlinge; der erste eines Doppels liegt knapp unter der
+          // Waagrechten, der zweite ein kurzes Stück dahinter.
+          pendel: W.every((h, j) => h.art !== "p" || (h.pendel && h.pendel.amp > 0.3 && Math.abs(Math.cos(W[j - 1].beta)) <= Math.sin(0.4))),
+          doppel: W.every((h, j) => h.art !== "d" || (R.H[j + 1].art === "z" && Math.sin(W[j - 1].beta) <= -Math.sin(Math.PI / 9) + 1e-9 && Math.sin(W[j - 1].beta) >= -Math.sin(41 * Math.PI / 180))),
+          zwischen: [rund(Math.min(...zwischen), 100), rund(Math.max(...zwischen), 100), zwischen.filter((t) => t > 0.45).length / zwischen.length],
           umlenk: W.every((h, j) => j === 0 || (h.art === "u" ? h.d === -W[j - 1].d : h.d === W[j - 1].d)),
           // Hinunter: der erste Haken eine Seillänge unter dem Gipfel, jeder
           // weitere mindestens 20° unter seinem Anker.
@@ -22808,7 +22823,7 @@ try {
           gueltig: kern.gueltig(R, 300),
         };
       });
-      const kurve = [0, 30, 100, 300].map((k) => ({ U: rund(kern.umlauf(k), 100), F: rund(kern.fenster(k) * 1000), extra: rund(kern.extra(k), 100), bogen: kern.bogen(k).map((b) => rund(b, 100)) }));
+      const kurve = [0, 10, 30, 100].map((k) => ({ U: rund(kern.umlauf(k), 100), F: rund(kern.fenster(k) * 1000), extra: rund(kern.extra(k), 100), bogen: kern.bogen(k).map((b) => rund(b, 100)) }));
 
       // Am Kern: was ein Tipp wann bewirkt.
       const lauf = (S, sek) => { const n = Math.round(sek / K.TAKT); for (let i = 0; i < n && !S.aus; i += 1) kern.schritt(S); };
@@ -22819,8 +22834,8 @@ try {
         return S;
       };
       // Wie lange (s), bis sie am Haken ist – in der wievielten Runde, um wie
-      // viele Greifweiten versetzt.
-      const dahin = (S, runde, mal) => { const A = S.R.H[S.k]; return S.tk + (A.s + runde) * A.U + mal * A.F - S.uhr; };
+      // viele Greifweiten versetzt (beim Pendelhaken dort, wo er dann ist).
+      const dahin = (S, runde, mal) => { const A = S.R.H[S.k]; return S.tk + kern.ankunft(S, runde, mal * A.W) - S.uhr; };
       const wand = (saat) => kern.neuerLauf(kern.neueRoute(wuerfel(saat)));
       const versuch = (k, runde, mal) => {
         const S = bis(wand(5), k);
@@ -22863,6 +22878,57 @@ try {
         const [A, B, C] = [R5.H[K.ROST_AB - 2], R5.H[K.ROST_AB - 1], R5.H[K.ROST_AB]];
         mech.rost = { art: C.art, vor: rund(A.F / kern.fenster(K.ROST_AB - 2), 100), hin: rund(B.F / kern.fenster(K.ROST_AB - 1), 100), haelt: rund(C.T - C.s * C.U - C.F, 100), weg: rund(C.s, 100) };
       }
+      // Der Pendelhaken schwingt an seiner Schlinge: Gesucht ist ein Anflug,
+      // bei dem er weit draussen hängt, wenn der Schwingende dort vorbeikommt,
+      // wo er ruht. Wer dort tippt, greift ins Leere; am Haken – früher oder
+      // später als an der Ruhe – klinkt er ein. Die Greifweite dauert länger
+      // oder kürzer, je nachdem, ob der Haken mit ihm oder gegen ihn schwingt.
+      mech.pendel = (() => {
+        for (let saat = 1; saat < 60; saat += 1) {
+          for (const k of [K.PENDEL_AB - 1, K.PENDEL_AB + K.ALLE - 1]) {
+            const S = bis(wand(saat), k);
+            if (S.aus || S.k !== k) continue;
+            const A = S.R.H[k];
+            const B = S.R.H[k + 1];
+            const ruhe = A.s * A.U;
+            const weg = kern.wrap(kern.zielWinkel(A, B, S.tk + ruhe) - A.beta);
+            if (Math.abs(weg) < 1.15 * A.W) continue;
+            const t = kern.ankunft(S);
+            const dauer = [];
+            for (let n = 0; n < 24; n += 1) dauer.push(kern.bisHaken(S.R, k, n * 0.1, 0, A.spaet) - kern.bisHaken(S.R, k, n * 0.1, 0, -A.W));
+            const tipp = (wann) => {
+              const T = bis(wand(saat), k);
+              lauf(T, T.tk + wann - T.uhr);
+              const vor = T.k;
+              if (!T.aus) kern.tippen(T);
+              return { k: T.k - vor, aus: T.aus, grund: T.grund };
+            };
+            return {
+              art: B.art, verschoben: rund(Math.abs(t - ruhe) / A.F, 100), weg: rund(Math.abs(weg) / A.W, 100),
+              ruhe: tipp(ruhe), haken: tipp(t), knapp: tipp(kern.ankunft(S, 0, -0.85 * A.W)), spaet: tipp(kern.ankunft(S, 0, 0.85 * A.W)), zuSpaet: tipp(kern.ankunft(S, 0, 1.15 * A.W)),
+              dauer: [rund(Math.min(...dauer) / (2 * A.F), 100), rund(Math.max(...dauer) / (2 * A.F), 100)],
+            };
+          }
+        }
+        return null;
+      })();
+      // Das Doppel: Am ersten Haken eingeklinkt, ist der zweite gleich da –
+      // ein zweiter Tipp kurz danach; wer zu lange wartet, greift daneben.
+      mech.doppel = (() => {
+        const k = K.DOPPEL_AB - 1;
+        const zweiter = (mal) => {
+          const S = bis(wand(5), k);
+          lauf(S, dahin(S, 0, 0));
+          kern.tippen(S);
+          const t1 = S.uhr;
+          const erst = S.R.H[S.k].art;
+          lauf(S, dahin(S, 0, mal));
+          const vor = S.k;
+          if (!S.aus) kern.tippen(S);
+          return { erst, k: S.k - vor, art: S.R.H[S.k].art, aus: S.aus, grund: S.grund, zwischen: rund(S.uhr - t1, 100) };
+        };
+        return { genau: zweiter(0), knapp: zweiter(0.85), zuSpaet: zweiter(1.15) };
+      })();
 
       // Blind tippen, in wechselndem Takt.
       const blind = [1, 2, 3, 4, 5, 6, 7].map((i) => {
@@ -22878,8 +22944,9 @@ try {
       }).sort((a, b) => a - b);
 
       // Nachgebildete Spieler: Sie sehen den Haken kommen und tippen mit
-      // gestreuter Hand – auf kurzen Wegen ungenauer –, nehmen das Edelweiss
-      // meist mit und greifen selten ganz daneben.
+      // gestreuter Hand – auf kurzen Wegen und am schwingenden Haken
+      // ungenauer –, nehmen das Edelweiss meist mit und greifen selten ganz
+      // daneben.
       const spieler = (saat, streu, patzer) => {
         const S = wand(saat);
         const z = wuerfel(saat * 7 + 3);
@@ -22890,9 +22957,9 @@ try {
           if (!plan || plan.k !== S.k) {
             const runde = A.edel && z() < 0.7 ? 1 : 0;
             const kurz = Math.min(1, Math.max(0, (0.55 - A.s * A.U) / 0.35));
-            let e = normal(z) * streu * (1 + 0.8 * kurz);
+            let e = normal(z) * streu * (1 + 0.8 * kurz) * (S.R.H[S.k + 1].pendel ? 1.3 : 1);
             if (z() < patzer) e = (z() < 0.5 ? -1 : 1) * (0.25 + z() * 0.3);
-            plan = { k: S.k, t: S.tk + (A.s + runde) * A.U + e };
+            plan = { k: S.k, t: S.tk + kern.ankunft(S, runde) + e };
           }
           kern.schritt(S);
           if (!S.aus && S.uhr >= plan.t) { kern.tippen(S); plan.t = Infinity; }
@@ -22900,8 +22967,9 @@ try {
         return { t: rund(S.uhr), k: S.k };
       };
       const mitte = (liste, was) => { const l = liste.map((r) => r[was]).sort((a, b) => a - b); return l[Math.floor(l.length / 2)]; };
-      const fein = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => spieler(i * 104729, 0.035, 0.005));
-      const grob = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => spieler(i * 104729, 0.07, 0.02));
+      const waende = Array.from({ length: 15 }, (_, i) => (i + 1) * 104729);
+      const fein = waende.map((saat) => spieler(saat, 0.035, 0.005));
+      const grob = waende.map((saat) => spieler(saat, 0.07, 0.02));
       H.halte(null);
       return {
         genau, nochmal, nichts, bau, kurve, mech, blind,
@@ -22916,28 +22984,39 @@ try {
     {
       const b = befund.bau;
       const summe = (was, i) => b.reduce((s, x) => s + x[was][i], 0);
-      pruefe(b.every((x) => x.sanft && x.eTakt && x.uTakt && x.blumen && x.e0 === 6 && x.u0 === 18 && x.r0 === 13 && x.f0 >= 10 && x.f0 <= 30 && x.umlenk && x.abwaerts && x.gueltig)
-        && summe("rost", 1) / 150 > summe("rost", 0) / 46 + 0.03 && summe("fels", 0) / 300 >= 0.05 && summe("fels", 1) / 900 >= 0.1 && summe("fels", 1) / 900 <= 0.35,
-        `Abseilen: Die Wand führt nicht hinunter, Edelweiss, Felsnasen, Rost und Umlenkung kommen nicht der Reihe nach und im festen Takt, oder sie bricht ihre Regeln: ${JSON.stringify(b)}`);
-      const [k0, k30, k100, k300] = befund.kurve;
-      pruefe(k0.U >= 2.8 && k30.U < k0.U - 0.5 && k100.U < k30.U - 0.4 && k300.U <= k100.U && k0.F >= 190 && k30.F < k0.F * 0.65 && k100.F < k30.F && k0.extra >= 1.6 && k100.extra < k30.extra && k30.extra < k0.extra
-        && k0.bogen[1] - k0.bogen[0] <= 0.2 && k30.bogen[1] - k30.bogen[0] > k0.bogen[1] - k0.bogen[0] + 0.2 && k100.bogen[1] - k100.bogen[0] > k30.bogen[1] - k30.bogen[0],
-        `Abseilen: Umlauf, Greifweite, Haltezeit oder Weg werden mit den Haken nicht schwerer: ${JSON.stringify(befund.kurve)}`);
+      pruefe(b.every((x) => x.sanft && x.takt && x.blumen && x.e0 === 6 && x.r0 === 7 && x.p0 === 9 && x.u0 === 10 && x.d0 === 11 && x.f0 >= 5 && x.f0 <= 45
+        && x.frei && x.pendel && x.doppel && x.zwischen[0] >= 0.3 && x.zwischen[1] <= 0.75 && x.zwischen[2] <= 0.1 && x.umlenk && x.abwaerts && x.gueltig)
+        && summe("rost", 1) / 900 > summe("rost", 0) / 312 && summe("rost", 1) / 900 >= 0.08 && summe("fels", 0) / 330 >= 0.05 && summe("fels", 1) / 900 >= 0.1 && summe("fels", 1) / 900 <= 0.35,
+        `Abseilen: Die Wand führt nicht hinunter, Edelweiss, Felsnasen, Rost, Pendel, Umlenkung und Doppel kommen nicht der Reihe nach und im festen Takt, oder sie bricht ihre Regeln: ${JSON.stringify(b)}`);
+      // Schon nach zehn Haken deutlich schneller, enger und kürzer gehalten.
+      const [k0, k10, k30, k100] = befund.kurve;
+      pruefe(k0.U >= 2.6 && k10.U <= 2.3 && k10.U < k0.U - 0.45 && k30.U < k10.U - 0.4 && k100.U <= k30.U && k0.F >= 190 && k10.F <= 120 && k30.F < k10.F && k100.F <= k30.F
+        && k0.extra >= 1.6 && k10.extra <= 1.25 && k30.extra < k10.extra && k100.extra < k30.extra
+        && k0.bogen[1] - k0.bogen[0] <= 0.2 && k10.bogen[1] - k10.bogen[0] > k0.bogen[1] - k0.bogen[0] + 0.2 && k30.bogen[1] - k30.bogen[0] > k10.bogen[1] - k10.bogen[0],
+        `Abseilen: Umlauf, Greifweite, Haltezeit oder Weg werden mit den Haken nicht früh genug schwerer: ${JSON.stringify(befund.kurve)}`);
     }
     {
       const m = befund.mech;
       pruefe(m.genau.k === 1 && !m.genau.aus && m.frueh.aus && m.frueh.grund === "fehlgriff" && m.knapp.k === 1 && m.spaet.k === 1 && m.zuSpaet.aus && m.zuSpaet.grund === "fehlgriff"
         && m.zweite.k === 1 && m.zweiteSpaet.k === 1
-        && m.fk >= 10 && m.felsAnteil === 0.45 && m.felsKnapp.k === 1 && m.felsSpaet.aus && m.felsSpaet.grund === "fels" && m.felsZweite.aus && m.felsZweite.grund === "fels"
+        && m.fk >= 5 && m.felsAnteil === 0.45 && m.felsKnapp.k === 1 && m.felsSpaet.aus && m.felsSpaet.grund === "fels" && m.felsZweite.aus && m.felsZweite.grund === "fels"
         && m.edel.edel === 1 && m.edel.plus === 10 && !m.edel.aus && m.edel.k === 7 && m.edel.punkte === m.edel.tief + 10
         && m.umlenk.art === "u" && m.umlenk.vor === -m.umlenk.nach && m.umlenk.vor !== 0 && !m.umlenk.aus
-        && m.rost.art === "r" && m.rost.vor === 1 && m.rost.hin === 0.65 && m.rost.haelt <= 0.2 && m.rost.weg <= 0.45,
+        && m.rost.art === "r" && m.rost.vor === 1 && m.rost.hin === 0.65 && m.rost.haelt <= 0.2 && m.rost.weg <= 0.5,
         `Abseilen: Tipp, Felsnase, Edelweiss, Umlenkung oder Rost wirken nicht wie vorgesehen: ${JSON.stringify(m)}`);
+      const p = m.pendel;
+      pruefe(p && p.art === "p" && p.weg >= 1.15 && p.verschoben >= 0.5 && p.ruhe.aus && p.ruhe.grund === "fehlgriff" && p.haken.k === 1 && !p.haken.aus
+        && p.knapp.k === 1 && p.spaet.k === 1 && p.zuSpaet.aus && p.zuSpaet.grund === "fehlgriff" && p.dauer[0] <= 0.85 && p.dauer[1] >= 1.25,
+        `Abseilen: Der Pendelhaken schwingt nicht, wie vorgesehen – oder wer dort tippt, wo er ruht, klinkt trotzdem ein: ${JSON.stringify(p)}`);
+      const d = m.doppel;
+      pruefe(d.genau.erst === "d" && d.genau.art === "z" && d.genau.k === 1 && !d.genau.aus && d.genau.zwischen >= 0.28 && d.genau.zwischen <= 0.45
+        && d.knapp.k === 1 && !d.knapp.aus && d.zuSpaet.aus && d.zuSpaet.grund === "fehlgriff",
+        `Abseilen: Am Doppel geht der zweite Tipp kurz nach dem ersten nicht, oder ein zu später greift nicht daneben: ${JSON.stringify(d)}`);
     }
     pruefe(befund.blind[3] <= 2 && befund.blind[6] <= 5,
       `Abseilen: Blindes Tippen kommt zu weit: ${JSON.stringify(befund.blind)}`);
-    pruefe(befund.fein.k >= 25 && befund.fein.t >= 35 && befund.grob.k <= befund.fein.k * 0.6 && befund.grob.t >= 10 && befund.grob.frueh <= 2,
-      `Abseilen: Genaue Spieler kommen nicht klar weiter als ungenaue (oder die ungenauen scheitern schon in den ersten Sekunden): ${JSON.stringify({ fein: befund.fein, grob: befund.grob })}`);
+    pruefe(befund.fein.k >= 20 && befund.fein.t >= 25 && befund.fein.t <= 60 && befund.grob.k <= befund.fein.k * 0.5 && befund.grob.t >= 8 && befund.grob.t <= 16 && befund.grob.frueh <= 3,
+      `Abseilen: Genaue Spieler kommen nicht klar weiter als ungenaue, die Kurve ist zu flach, oder die ungenauen scheitern schon in den ersten Sekunden: ${JSON.stringify({ fein: befund.fein, grob: befund.grob })}`);
 
     // Mit Finger und Tasten: Der erste Tipp startet, ein Tipp am Haken klinkt
     // ein, einer daneben ist der Sturz. Eine gehaltene Taste tippt nicht
@@ -23037,7 +23116,7 @@ try {
       const letzt = lauf?.c ? H.ortLesen(lauf.c[lauf.c.length - 1]) : null;
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), letzt, punkte: st.punkte, grund: st.grund, k: st.S.k, edel: st.S.edel, kurs: H.kursText(40) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.letzt?.wie === 2 && gespielt.letzt?.grund === "fehlgriff" && gespielt.letzt?.k === gespielt.k
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t3" && gespielt.mitOrt && gespielt.letzt?.wie === 2 && gespielt.letzt?.grund === "fehlgriff" && gespielt.letzt?.k === gespielt.k
       && gespielt.k === 15 && gespielt.edel >= 1 && gespielt.grund === "fehlgriff",
       `Abseilen: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/abseilen?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
