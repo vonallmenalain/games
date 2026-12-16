@@ -2099,8 +2099,10 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
   const angemeldet = {};
   // Mühle gehört seit dem 26.11.2026 dazu: Ihr Computer würfelt, und acht
   // Partien mit der Schwelle sechs fielen ohne festen Zufall etwa jedes
-  // zehnte Mal durch (in der CI gesehen: 5 von 8).
-  const FESTER_ZUFALL = ["muehle", "bohnen", "wolf", "ratetier", "brueckenschlag", "kippen", "rechnen", "leiter", "baumeister", "echo", "kanu", "weichensteller", "raumschiff", "garten"];
+  // zehnte Mal durch (in der CI gesehen: 5 von 8). Käsekästchen seit dem
+  // 16.12.2026: «Schwer schlägt Mittel» kam mit echtem Zufall einmal auf 9 von
+  // 16 (Schwelle 10) – mit festem Zufall sind es 15.
+  const FESTER_ZUFALL = ["kaesekaestchen", "muehle", "bohnen", "wolf", "ratetier", "brueckenschlag", "kippen", "rechnen", "leiter", "baumeister", "echo", "kanu", "weichensteller", "raumschiff", "garten"];
   const kunst = miniJs.match(/const ZWEI_KUNST = \{([\s\S]*?)\n  \};/)?.[1] || "";
   for (const z of ZWEI) {
     const id = ZWEI_IN_MINI.find((m) => m.seite === z.seite)?.id;
