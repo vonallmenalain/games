@@ -7346,7 +7346,7 @@ fliegt angeschaut genau gleich, mit denselben Lichtern und ihrem Klang.
 
 ### Tresor (Dezember 2026)
 
-**Tresor** (`tresor.js`, `safeCrack`, Fassung `r1`, Einheit «Punkte») –
+**Tresor** (`tresor.js`, `safeCrack`, Fassung `r2`, Einheit «Punkte») –
 nachts im Tresorraum einer Bank (2D-Canvas): Stahlplatten mit Nieten, eine
 schwere runde Tür in einem Rahmen mit Sechskantbolzen, in der Mitte ein
 grosses Zahlenschloss aus Messing mit hundert Strichen. Eine Taschenlampe
@@ -7357,20 +7357,21 @@ um, und die nächste leuchtet. Wer daneben tippt oder die Kerbe vorbeilässt,
 löst den Alarm aus.** Die Runde endet mit dem Alarm; kurze Runden.
 
 **Das Schloss.** Ein Zeiger läuft gleichmässig ums Zifferblatt, im ersten
-Tresor 0,26 Umdrehungen je Sekunde (`V0`), je Tresor 0,065 mehr
+Tresor 0,26 Umdrehungen je Sekunde (`V0`), je Tresor 0,055 mehr
 (`V_PLUS`, höchstens 1,2). Die Kerbe ist erst 0,085 Umdrehungen breit
-(`B0`, rund 31°), je Tresor nur noch 80 % davon (`B_FAKTOR`, mindestens
+(`B0`, rund 31°), je Tresor nur noch 83 % davon (`B_FAKTOR`, mindestens
 0,012). Dazu eine unsichtbare Gnade: 25 ms Zeigerlauf vor der Kerbe
 (`FRUEH`) und 40 ms nach ihr (`SPAET`) zählen noch – das Auge sieht den
 Zeiger immer etwas zu spät. Ein Tipp in diesem Fenster ist ein Klick: Der
 Zeiger kehrt um, ein Riegel am Rand der Tür fährt zurück, und die nächste
 Kerbe leuchtet – auf der anderen Seite, eine gewürfelte Laufzeit des
 Zeigers hinter der vorigen (im ersten Tresor 0,95 bis 1,6 s, je Tresor
-näher, bis 0,3 bis 0,7 s; die erste Kerbe jedes Tresors 1,25 s, später
+0,08 bzw. 0,1 s näher, bis 0,3 bis 0,7 s; die erste Kerbe jedes Tresors
+1,25 s, später
 0,8 s). Danach zählt 50 ms lang kein Tipp (`SPERRE`), ein Doppeltipp
 schadet also nicht. Daneben getippt: Alarm («daneben»); die Kerbe ganz
 überlaufen: Alarm («vorbei»). Das Zeitfenster ist im ersten Tresor 392 ms
-lang, im dritten 204, im fünften 132, im achten 90 und ab dem zehnten
+lang, im dritten 223, im fünften 149, im achten 101 und ab dem zwölften
 knapp 80 ms.
 
 **Die Tresore.** Jeder Tresor hat so viele Kerben, wie er Riegel hat: der
@@ -7383,25 +7384,34 @@ Tresor, der Zeiger beginnt oben im Uhrzeigersinn. Jede Kerbe zählt einen
 Punkt, jeder offene Tresor fünf dazu (`BONUS`). Ein Messingschild auf der
 Tür zeigt die Nummer des Tresors, darunter leuchtet je Kerbe ein Lämpchen.
 
-**Im festen Takt.** Ab dem dritten Tresor endet jeder mit einer
-**Doppelkerbe**: zwei Kerben kurz hintereinander (0,3 bis 0,42 s), dazwischen
-kehrt der Zeiger nicht um – die zweite ist schon blass zu sehen, ein
-gestrichelter Bogen verbindet beide. Ab dem fünften **wandert** die zweite
+**Im festen Takt.** Die ersten fünf Tresore haben nur gewöhnliche Kerben,
+nach jedem Klick kehrt der Zeiger um – man lernt den Takt, nur schneller
+und schmaler wird es. Ab dem sechsten Tresor endet jeder mit einer
+**Doppelkerbe**: zwei Kerben hintereinander, dazwischen kehrt der Zeiger
+nicht um – die zweite ist schon zu sehen, ein gestrichelter Bogen mit
+einem Pfeil in der Mitte verbindet beide. Im sechsten Tresor liegen sie
+0,55 bis 0,65 s auseinander (`DOPPEL_T`, `DOPPEL_T_PLUS`), je Tresor
+0,04 s näher (`DOPPEL_T_N`), bis 0,32 s (`DOPPEL_T_MIN`). Ab dem achten **wandert** die zweite
 Kerbe langsam (mit 22 % des Zeigertempos, `WANDER`), mit dem Zeiger oder
 ihm entgegen; grüne Pfeilchen zeigen wohin, und der Weg zu ihr ist so
-bemessen, dass er gleich lange dauert. Ab dem siebten **schnappt** die
+bemessen, dass er gleich lange dauert. Ab dem zehnten **schnappt** die
 dritte zu, sobald der Zeiger ihre Mitte überquert (ein heller Strich, violett,
-1,8-mal so breit, `SCHNAPP`): Sie gilt nur bis zur Mitte (mit der halben
-Gnade dahinter). Wo die Kerben liegen, würfelt `LernappZufall` je Tresor
+doppelt so breit, `SCHNAPP`): Sie gilt nur bis zur Mitte (mit der halben
+Gnade dahinter, höchstens bis 45 % ihrer Breite, `SCHNAPP_REST` – sie
+schnappt zu, solange der Zeiger noch in ihr steht). Wo die Kerben liegen, würfelt `LernappZufall` je Tresor
 mit eigenem Würfel; im Turnier haben alle dasselbe Schloss.
 
 **Die Kurve.** Ausgespielt am Kern mit nachgebildeten Spielern, die auf die
 Mitte zielen und normalverteilt daneben tippen, stärker, wenn die Kerbe
 kurz nach der vorigen kommt (unter 0,7 s bis doppelt so stark; je 300
-Schlösser, Mitte): 15 ms Streuung 97 Punkte in 59 s (Tresor 8), 25 ms
-64 Punkte in 41 s, 35 ms 44 Punkte in 30 s, 50 ms 29 Punkte in 21 s
-(Tresor 3). Simulationen waren bisher zu optimistisch, darum ist der
-Anfang so grosszügig: Der erste Tresor ist mit 50 ms Streuung fast sicher.
+Schlösser, Mitte): 15 ms Streuung 126 Punkte in 77 s (Tresor 11), 25 ms
+79 Punkte in 53 s, 35 ms 55 Punkte in 40 s, 50 ms 39 Punkte in 28 s
+(Tresor 5). Die Simulation kennt die Doppelkerbe schon, bevor sie kommt,
+und war bisher zu optimistisch, darum ist der Anfang so grosszügig: Der
+erste Tresor ist mit 50 ms Streuung fast sicher. Seit Fassung `r2`
+(Dezember 2026, nach dem ersten Anspielen: die Doppelkerbe im dritten
+Tresor kam zu früh und zu schnell) steigt die Kurve sanfter, und die
+Besonderheiten kommen drei Tresore später.
 
 **Die Steuerung.** Ein Tipp irgendwo auf die Bühne (nicht auf einen Knopf),
 ein Klick oder die Leertaste (gehalten tippt sie nicht weiter). Der erste
@@ -7441,15 +7451,18 @@ Geprüft (`check-spiele.mjs`, 4g83): die Regel vor dem Start; der Pilot
 kommt in vier Schlössern eine Minute weit (mindestens bis Tresor 8),
 dasselbe Schloss gibt denselben Lauf; wer nichts tut, lässt die erste Kerbe
 nach 1,3 bis 1,7 s vorbei, wer gleich tippt, tippt daneben; die
-Besonderheiten kommen in zwölf Schlössern im selben Takt, die Kerben liegen
-in jedem anders; das Fenster ist anfangs über 350 ms und wird Tresor um
+ersten fünf Tresore haben nur gewöhnliche Kerben, die Besonderheiten kommen
+in zwölf Schlössern im selben Takt, die Kerben liegen in jedem anders, die
+Doppelkerbe liegt anfangs über eine halbe Sekunde auseinander und rückt
+später näher; das Fenster ist anfangs über 350 ms, im fünften Tresor noch
+über 140 ms, und wird Tresor um
 Tresor kürzer (ab dem zwölften unter 85 ms); ein Klick kehrt den Zeiger um,
 ein Doppeltipp zählt nicht, die Gnade an beiden Rändern, Doppel-, Wander-
 und Schnappkerbe und der offene Tresor wirken wie beschrieben; genaue
 Spieler kommen klar weiter als ungenaue, ungenaue knacken den ersten
 Tresor und spielen keine 30 s, wer blind im Sekundentakt tippt, scheitert
 sofort; Finger und Leertaste starten und klicken; die Tafel zeigt Kerben
-und Tresore; ein eigener Lauf wird hinterlegt (Fassung r1) und läuft
+und Tresore; ein eigener Lauf wird hinterlegt (Fassung r2) und läuft
 angeschaut – zweimal – genau gleich, mit denselben Klicks und ihrem Klang
 und dem Alarm vor der Tafel.
 

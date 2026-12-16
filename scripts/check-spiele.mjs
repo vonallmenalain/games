@@ -26625,9 +26625,11 @@ try {
   // leuchtenden Kerbe steht, lässt ihn umkehren, und die nächste Kerbe
   // leuchtet. Daneben getippt oder vorbeigelassen: Alarm. Jeder Tresor hat
   // eine Kerbe mehr (der erste drei) und gibt 5 Punkte dazu; der nächste ist
-  // schneller, mit schmaleren, näheren Kerben. Die Besonderheiten kommen im
-  // festen Takt (Doppelkerbe ab dem dritten Tresor, Wanderkerbe ab dem
-  // fünften, Schnappkerbe ab dem siebten). Der Pilot kommt in vier festen
+  // schneller, mit schmaleren, näheren Kerben. Die ersten fünf Tresore haben
+  // nur gewöhnliche Kerben; danach kommen die Besonderheiten im festen Takt
+  // (Doppelkerbe ab dem sechsten Tresor, erst gut eine halbe Sekunde
+  // auseinander, Wanderkerbe ab dem achten, Schnappkerbe ab dem zehnten).
+  // Der Pilot kommt in vier festen
   // Schlössern eine Minute weit, dasselbe Schloss gibt denselben Lauf;
   // genaue nachgebildete Spieler kommen klar weiter als ungenaue, ungenaue
   // knacken den ersten Tresor, und ihre Runden bleiben kurz.
@@ -26672,7 +26674,7 @@ try {
 
       // Der Takt der Besonderheiten – in jedem Schloss gleich; wo die Kerben
       // liegen, ist in jedem anders.
-      const arten = (saat) => Array.from({ length: 8 }, (_, i) => kern.plan(saat, i + 1).map((p) => p.art || "-").join(" ")).join(" | ");
+      const arten = (saat) => Array.from({ length: 10 }, (_, i) => kern.plan(saat, i + 1).map((p) => p.art || "-").join(" ")).join(" | ");
       const artenListe = Array.from({ length: 12 }, (_, i) => arten((i + 1) * 104729));
       const wege = new Set(Array.from({ length: 12 }, (_, i) => kern.plan((i + 1) * 104729, 2).map((p) => p.t.toFixed(4)).join())).size;
       const kurve = {
@@ -26713,28 +26715,30 @@ try {
         return { spaet: tippBei(f.bis - 0.002), frueh: tippBei(f.von + 0.0005), zuFrueh: tippBei(f.von - 0.004), vorbei, gnade: f.bis > b / 2 && f.von < -b / 2 };
       })();
       const doppel = (() => {
-        const S = pilotBis(kern.neuerLauf(31), 3, 3);
+        const S = pilotBis(kern.neuerLauf(31), 6, 6);
         const art = S.kerbe.art, dir0 = S.dir, sicht = kern.vorschau(S);
         bis(S, 0);
         kern.tippen(S);
-        return { art, n: S.n, dir0, dir: S.dir, art2: S.kerbe.art, t2: rund(S.kerbe.d / kern.tempo(S.n), 1000), sicht: sicht ? rund(sicht.mitte - S.kerbe.mitte, 1e9) : null };
+        return { art, n: S.n, dir0, dir: S.dir, art2: S.kerbe.art, t2: rund(S.kerbe.d / kern.tempo(S.n), 1000), sicht: sicht ? rund(sicht.mitte - S.kerbe.mitte, 1e9) : null,
+          spaeter: [7, 9, 12].map((n) => rund(kern.doppelBei(n), 1000)) };
       })();
       const wander = (() => {
-        const S = pilotBis(kern.neuerLauf(31), 5, 1);
+        const S = pilotBis(kern.neuerLauf(31), 8, 1);
         const art = S.kerbe.art, m0 = S.kerbe.mitte;
         for (let i = 0; i < 50; i += 1) kern.schritt(S);
-        return { art, weg: Math.abs(S.kerbe.mitte - m0), soll: 50 * kern.DT * K.WANDER * kern.tempo(5) };
+        return { art, weg: Math.abs(S.kerbe.mitte - m0), soll: 50 * kern.DT * K.WANDER * kern.tempo(8) };
       })();
       const schnapp = (() => {
-        const S = pilotBis(kern.neuerLauf(31), 7, 2);
+        const S = pilotBis(kern.neuerLauf(31), 10, 2);
         const b = S.kerbe.breite;
         const A = structuredClone(S), B = structuredClone(S);
         bis(A, -b * 0.25);
         kern.tippen(A);
-        // Ohne Tipp schnappt sie zu, solange der Zeiger noch in ihr steht.
+        // Ohne Tipp schnappt sie zu, solange der Zeiger noch in ihr steht (bis
+        // auf den einen Rechenschritt, in dem es geschieht).
         let lage = -1;
         for (let i = 0; i < 1e5 && !B.aus; i += 1) { kern.schritt(B); lage = kern.lage(B); }
-        return { art: S.kerbe.art, vor: { aus: A.aus, k: A.kerben - S.kerben }, nach: { aus: B.aus, grund: B.grund, drin: lage > 0 && lage < b / 2 } };
+        return { art: S.kerbe.art, vor: { aus: A.aus, k: A.kerben - S.kerben }, nach: { aus: B.aus, grund: B.grund, drin: lage > 0 && lage < b / 2 + kern.tempo(B.n) * kern.DT, lage, b } };
       })();
       const offen = (() => {
         const S = pilotBis(kern.neuerLauf(31), 1, 2);
@@ -26762,7 +26766,7 @@ try {
       H.halte(null);
       return {
         genau, nochmal, nichts, daneben, artenListe, wege, kurve, treffer, rand, doppel, wander, schnapp, offen, fein, mittel, grob, blind,
-        K: { BONUS: K.BONUS, V0: K.V0, B0: K.B0, B_MIN: K.B_MIN, DOPPEL_T: K.DOPPEL_T, DOPPEL_T_PLUS: K.DOPPEL_T_PLUS, OFFEN_MS: K.OFFEN_MS },
+        K: { BONUS: K.BONUS, V0: K.V0, B0: K.B0, B_MIN: K.B_MIN, DOPPEL_T: K.DOPPEL_T, DOPPEL_T_MIN: K.DOPPEL_T_MIN, DOPPEL_T_PLUS: K.DOPPEL_T_PLUS, OFFEN_MS: K.OFFEN_MS },
       };
     });
     const bK = befund.K;
@@ -26774,15 +26778,15 @@ try {
     pruefe(befund.nichts.grund === "vorbei" && befund.nichts.t >= 1.3 && befund.nichts.t <= 1.7 && befund.nichts.p === 0 && befund.nichts.tipps === 0
       && befund.daneben.grund === "daneben" && befund.daneben.t < 0.5 && befund.daneben.p === 0 && befund.daneben.tipps === 1,
       `Tresor: Wer nichts tut, lässt die erste Kerbe nicht nach gut einer Sekunde vorbei – oder wer gleich tippt, tippt nicht daneben: ${JSON.stringify({ nichts: befund.nichts, daneben: befund.daneben })}`);
-    pruefe(befund.artenListe.every((a) => a === "- - - | - - - - | - - - doppel1 doppel2 | - - - - doppel1 doppel2 | - wander - - - doppel1 doppel2 | - wander - - - - doppel1 doppel2 | - wander schnapp - - - - doppel1 doppel2 | - wander schnapp - - - - - doppel1 doppel2")
+    pruefe(befund.artenListe.every((a) => a === "- - - | - - - - | - - - - - | - - - - - - | - - - - - - - | - - - - - - doppel1 doppel2 | - - - - - - - doppel1 doppel2 | - wander - - - - - - doppel1 doppel2 | - wander - - - - - - - doppel1 doppel2 | - wander schnapp - - - - - - - doppel1 doppel2")
       && befund.wege === 12,
-      `Tresor: Die Besonderheiten kommen nicht im festen Takt, oder die Kerben liegen in jedem Schloss gleich: ${JSON.stringify({ arten: befund.artenListe[0], wege: befund.wege })}`);
+      `Tresor: Die ersten fünf Tresore haben nicht nur gewöhnliche Kerben, die Besonderheiten kommen nicht im festen Takt, oder die Kerben liegen in jedem Schloss gleich: ${JSON.stringify({ arten: befund.artenListe[0], wege: befund.wege })}`);
     {
       const k = befund.kurve;
       const steigt = (l) => l.every((v, i) => i === 0 || v > l[i - 1]);
       const faellt = (l) => l.every((v, i) => i === 0 || v < l[i - 1]);
       pruefe(k.tempo[0] === bK.V0 && steigt(k.tempo) && k.breite[0] === bK.B0 && faellt(k.breite.slice(0, 4)) && k.breite[4] === bK.B_MIN
-        && k.fenster[0] >= 350 && faellt(k.fenster) && k.fenster[3] <= 100 && k.fenster[4] <= 85 && faellt(k.weg) && JSON.stringify(k.kerben) === "[3,4,5,10]",
+        && k.fenster[0] >= 350 && faellt(k.fenster) && k.fenster[2] >= 140 && k.fenster[3] <= 110 && k.fenster[4] <= 85 && faellt(k.weg) && JSON.stringify(k.kerben) === "[3,4,5,10]",
         `Tresor: Am Anfang ist das Fenster nicht grosszügig, oder später wird der Zeiger nicht schneller, die Kerbe nicht schmaler und näher, oder ein Tresor hat nicht eine Kerbe mehr: ${JSON.stringify(k)}`);
     }
     {
@@ -26792,7 +26796,8 @@ try {
         && rand.gnade && !rand.spaet.vorher && !rand.spaet.aus && rand.spaet.k === 1 && !rand.frueh.aus && rand.frueh.k === 1
         && rand.zuFrueh.aus && rand.zuFrueh.grund === "daneben" && rand.vorbei.aus && rand.vorbei.grund === "vorbei" && rand.vorbei.k === 0,
         `Tresor: Ein Klick kehrt den Zeiger nicht um (die nächste Kerbe nicht auf der anderen Seite), ein Doppeltipp zählt, oder der Rand der Kerbe wirkt nicht wie beschrieben: ${JSON.stringify({ treffer, rand })}`);
-      pruefe(doppel.art === "doppel1" && doppel.n === 3 && doppel.dir === doppel.dir0 && doppel.art2 === "doppel2" && doppel.t2 >= bK.DOPPEL_T - 0.001 && doppel.t2 <= bK.DOPPEL_T + bK.DOPPEL_T_PLUS + 0.001 && doppel.sicht === 0
+      pruefe(doppel.art === "doppel1" && doppel.n === 6 && doppel.dir === doppel.dir0 && doppel.art2 === "doppel2" && doppel.t2 >= bK.DOPPEL_T - 0.001 && doppel.t2 <= bK.DOPPEL_T + bK.DOPPEL_T_PLUS + 0.001 && doppel.sicht === 0
+        && bK.DOPPEL_T >= 0.5 && doppel.spaeter[0] < bK.DOPPEL_T && doppel.spaeter[1] < doppel.spaeter[0] && doppel.spaeter[2] === bK.DOPPEL_T_MIN
         && wander.art === "wander" && Math.abs(wander.weg - wander.soll) < 1e-9 && wander.weg > 0.005
         && schnapp.art === "schnapp" && !schnapp.vor.aus && schnapp.vor.k === 1 && schnapp.nach.aus && schnapp.nach.grund === "vorbei" && schnapp.nach.drin
         && offen.ev === "klick,offen" && offen.tresore === 1 && offen.p === 3 + bK.BONUS && offen.offen > 0 && offen.kerbe && offen.zaehlt === false
@@ -26923,7 +26928,7 @@ try {
         alarmTon: toene.filter((t) => t === "tresor.alarm").length, kurs: window.LernappTresor.kursText(30),
       };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "r1" && gespielt.mitOrt && gespielt.aus === 2 && gespielt.punkte >= 40
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "r2" && gespielt.mitOrt && gespielt.aus === 2 && gespielt.punkte >= 40
       && gespielt.tresore >= 3 && gespielt.klickTon === gespielt.kerben && gespielt.offenTon === gespielt.tresore && gespielt.alarmTon === 1,
       `Tresor: Der Lauf wird nicht mit Saat, Tipps und Ende hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/tresor?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });

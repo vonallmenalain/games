@@ -578,7 +578,7 @@
     // c das Ende (1 daneben, 2 vorbei). Zwischen zwei gezählten Tipps liegen mehr als acht Schritte
     // (eine Probe); der Lauf entsteht beim Zuschauen aus der Saat und denselben Tipps Schritt für
     // Schritt neu – tresor.js, zuschauenTakt.
-    safeCrack: { fassung: "r1" },
+    safeCrack: { fassung: "r2" },
     // Der Fluglotse: a, b, wo der Finger ist ((x + 10) · 2 und (y + 10) · 2, in halben Einheiten der Welt),
     // c 1 solange er drückt, 2 nach dem Ende. Gelesen wird jeden Schritt; die Flüge entstehen beim Zuschauen
     // aus der Saat und demselben Finger Schritt für Schritt neu – fluglotse.js, zuschauenTakt.
