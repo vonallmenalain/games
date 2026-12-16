@@ -22634,19 +22634,30 @@ try {
       const vorhalt = [0.9, 0.3, 1.6, 0.55, 2.2, 0.7, 1.1];
       let n = 0;
       let lang = 0;
-      const gedrueckt = new Set();
+      // Ein Chor nimmt höchstens einen Anschlag je 33 ms an, ein zweiter so
+      // knapp danach verfällt. Liegt die Note auf derselben Saite wie die
+      // vorige, verfiel der Anschlag manchmal (nur ein Bild danach) – dann
+      // schlägt die Hand drei Bilder später nochmals an, nur die Chöre, die
+      // noch fehlen. versucht: Note → Bild des letzten Anschlags.
+      const versucht = new Map();
+      const loslassenNach = new Set();
       for (let i = 0; i < 1e5 && !st.endet; i += 1) {
         const S = st.S;
         if (st.autopilot && S.offen >= 30) H.autopilot(false);
         if (!st.autopilot) {
           const note = S.W.noten[S.offen];
-          if (!gedrueckt.has(note) && note.r - S.s <= vorhalt[n % vorhalt.length]) {
-            gedrueckt.add(note);
-            n += 1;
+          const erst = !versucht.has(note);
+          if (note && (erst ? note.r - S.s <= vorhalt[n % vorhalt.length] : i - versucht.get(note) >= 3)) {
+            versucht.set(note, i);
+            if (erst) n += 1;
             if (S.offen >= 70) H.druecken((note.zellen[0].spur + 1) % 4, null, "x");
             else {
-              for (const z of note.zellen) H.druecken(z.spur, null, `f${z.spur}`);
-              if (note.L > 1) { lang += 1; if (lang % 2 === 0) { H.takt(1 / 60); note.zellen.forEach((z) => H.loslassen(`f${z.spur}`, null)); } }
+              for (const z of note.zellen) if (!z.ok) H.druecken(z.spur, null, `f${z.spur}`);
+              if (erst && note.L > 1) { lang += 1; if (lang % 2 === 0) loslassenNach.add(note); }
+              if (loslassenNach.has(note)) {
+                H.takt(1 / 60);
+                if (note.fertig) { loslassenNach.delete(note); note.zellen.forEach((z) => H.loslassen(`f${z.spur}`, null)); }
+              }
             }
           }
         }
