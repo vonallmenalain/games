@@ -15418,7 +15418,10 @@ try {
       `Glockenturm: Ein Viertel vor dem Fenster greift er nicht daneben: ${JSON.stringify({ zuFrueh: befund.zuFrueh, art: befund.zuFruehArt })}`);
     pruefe(befund.nichts.haltung === "sturz" && befund.nichts.warum === "lange" && befund.nichts.punkte === 0 && befund.nichts.uhr < 5,
       `Glockenturm: Wer nichts tut, dem werden nicht bald die Hände kalt: ${JSON.stringify(befund.nichts)}`);
-    pruefe(befund.fenster[0] >= 180 && befund.fenster[1] >= 180 && befund.fenster.every((e, i) => i < 2 || e < befund.fenster[i - 1] + 8) && befund.fenster[3] <= 110 && befund.fenster[5] >= 25
+    // Enger wird es erst nach dem Gleichtakt (bis Seil 16): Um Seil 10 hat
+    // die Luft noch mindestens gut 200 ms und ist zufällig oft breiter als im
+    // Einstieg (in 1000 Türmen bis 86 ms mehr als um Seil 4).
+    pruefe(befund.fenster[0] >= 180 && befund.fenster[1] >= 180 && befund.fenster.every((e, i) => i < 3 || e < befund.fenster[i - 1] + 8) && befund.fenster[3] <= 110 && befund.fenster[5] >= 25
       && befund.takt[5] < 0.65 * befund.takt[0] && befund.steigtMin >= 28 && befund.steigtMax <= 112 && befund.melodie,
       `Glockenturm: Das Fenster bleibt im Einstieg nicht über 180 ms oder wird danach nicht enger (nie unter 25 ms), die Glocken nicht schneller, die Seile steigen falsch, oder die Glocken spielen nicht «Stille Nacht»: ${JSON.stringify({ fenster: befund.fenster, takt: befund.takt, min: befund.steigtMin, max: befund.steigtMax, melodie: befund.melodie })}`);
     // Nach dem Sturz steht die Tafel da – in Echtzeit: Er hängt zu lange.
@@ -16210,7 +16213,8 @@ try {
       requestAnimationFrame(tick);
       return { sprung, ende: Math.floor(ende) };
     });
-    await seite.waitForSelector(".cm-result-score", { timeout: 60000 }).catch(() => {});
+    // Bis zur vierten Hecke dauert es je nach Garten eine halbe bis gut eine Minute.
+    await seite.waitForSelector(".cm-result-score", { timeout: 120000 }).catch(() => {});
     await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("hedgeRun_")), null, { timeout: 4000 }).catch(() => {});
     const gespielt = await seite.evaluate(() => {
       const st = window.LernappHeckenlaeufer.state;
@@ -16256,9 +16260,10 @@ try {
       };
       requestAnimationFrame(f);
     });
-    // Beim Zuschauen wischt niemand.
+    // Beim Zuschauen wischt niemand. (Es dauert so lange wie der Lauf und
+    // der Vorlauf – mehr als eine Minute, wenn der Lauf so lang war.)
     await seite.keyboard.press("ArrowUp");
-    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 60000 }).catch(() => {});
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 120000 }).catch(() => {});
     const angeschaut = await seite.evaluate(() => {
       const st = window.LernappHeckenlaeufer.state;
       const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
