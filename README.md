@@ -6937,18 +6937,19 @@ genau gleich, mit denselben Kristallen und ihrem Klang.
 
 ### Pickel (Dezember 2026)
 
-**Pickel** (`pickel.js`, `iceAxe`, Fassung `p1`, Einheit «Meter») – eine
+**Pickel** (`pickel.js`, `iceAxe`, Fassung `p2`, Einheit «Meter») – eine
 vereiste Felswand im Mondlicht, von der Seite (2D-Canvas): unten das Tal mit
 dem Wald und den Lichtern eines Dorfs, darüber das Nebelmeer, zwei
 verschneite Bergketten, oben Sterne, Mond und ein Nordlicht; je höher, desto
 tiefer die Nacht. Ein Murmeltier mit rotem Helm und Stirnlampe klettert die
 Wand hinauf – nur mit seinem kleinen Eispickel. Eine Regel: **Der Finger
-führt den Pickel. Hakt er ins Eis, zieh dich daran hoch – nach oben oder weg
-von der Wand löst er sich. Felswände und Glatteis halten nicht.** 60
-Sekunden; es zählt die grösste erreichte Höhe in Metern.
+führt den Pickel. Hakt er ins Eis, zieh dich daran hoch – schnell gewischt,
+schleudert er dich hinauf. Nach oben oder weg von der Wand löst er sich.
+Felswände und Glatteis halten nicht.** 60 Sekunden; es zählt die grösste
+erreichte Höhe in Metern.
 
 **Der Pickel.** Die Spitze strebt dorthin, wo der Finger sie haben will,
-höchstens eine Armlänge vom Tier (1,5 m, `L`, mindestens 0,45 m, `LMIN`),
+höchstens eine Armlänge vom Tier (2 m, `L`, mindestens 0,45 m, `LMIN`),
 mit 12 m/s (`VT`). Trifft sie Eis oder einen verschneiten Absatz (Fels, der
 nach oben schaut, `FELS_HALT`), hakt sie ein; an einer Felswand und an
 Glatteis gleitet sie ab (Kratzen, Funken). **Eingehakt** bewegt der Finger
@@ -6957,7 +6958,16 @@ nicht mehr den Pickel, sondern das Tier: Ein Arm aus Feder und Dämpfer
 zum Finger passt – wer den Pickel unter sich zieht, zieht sich hinauf, wer
 ihn über sich stemmt, drückt sich hoch, nie weiter als eine Armlänge. Will
 der Finger den Pickel nach oben oder aus der Wand (um 0,22 m, `LOS`), löst
-er sich. **Das Tier** ist ein Kreis (0,3 m, `RB`) mit Schwerkraft (13 m/s²,
+er sich. **Schwung:** Wischt der Finger am eingehakten Pickel schneller als
+6 m/s (`SCHWUNG_AB`, voll ab 16 m/s, `SCHWUNG_VOLL`), bremst der Dämpfer
+kaum noch und der Arm zieht bis 20 m/s² kräftiger (`SCHWUNG_ZUG`); das
+klingt in rund einer Sekunde ab (`SCHWUNG_HALT`). Das Tier schiesst dann
+über sein Ziel hinaus (am Pickel höchstens 8 m/s, `VZUG`); kommt es mit
+mehr als 4,5 m/s über die Armlänge (`REISS`), reisst der Pickel aus – Eis
+stiebt –, das Tier fliegt weiter, und eine Viertelsekunde fasst der Pickel
+nicht (`FREI`). Auf einem Absatz gestemmt, fliegt es so 3,8 m über den
+Haken statt 2 m; an einer Eiswand hängend, bis 3,6 m statt 1,5 m über den
+Haken. Wer ruhig zieht, bleibt am Pickel. **Das Tier** ist ein Kreis (0,3 m, `RB`) mit Schwerkraft (13 m/s²,
 `G`); an steilen Wänden gleitet es, auf Böden reibt es (Glatteis fast gar
 nicht), an einer Eiswand krallt es sich fest und rutscht höchstens 1,1 m/s
 (`KRALLE_V`). Schlägt es mit mehr als 5,5 m/s auf (`STURZ_V`), ist es ein
@@ -6967,39 +6977,44 @@ Absturz – das kostet nur Zeit. Wer nichts tut, kommt nicht vom Fleck.
 ist Eis, Fels oder Glatteis. Alle zehn Meter ein Rastband mit Fähnchen
 (`RAST`). Die ersten zehn Meter sind in jeder Wand gleich: griffige
 Eisstufen, dazwischen zwei Felsstufen (über die Kante greifen) und eine
-kurze Eiswand. Danach in fester Folge nach jedem Rastband ein Eisfall
+kurze Eiswand. Felsstufen sind höchstens so hoch, dass der Pickel von ihrem
+Fuss über die Kante reicht (bis 1,95 m). Danach in fester Folge nach jedem Rastband ein Eisfall
 (höher, später mit Glatteisstücken und überhängend), ein Dach (der Pickel
 muss über die Kante greifen) und eine Glatteisplatte. Dazwischen würfelt
 `LernappZufall` Stufen, Eiswände, Platten und Spalten; ab 8 m auf 52 m
 (`EINSTIEG`, `RAMPE`) werden die Stufen höher, die Absätze schmaler, Fels
 und Glatteis häufiger, die Wände höher und schiefer (im Mittel über 16
-Wände: zwischen 10 und 30 m halten 92 % der Kanten, zwischen 60 und 90 m
-82 %; Glatteis 2 %, dann 13 %). Unter einem Glatteisboden ist die Wand immer
+Wände: zwischen 10 und 30 m halten 90 % der Kanten, zwischen 60 und 90 m
+78 %; Glatteis 2 %, dann 14 %). Unter einem Glatteisboden ist die Wand immer
 Eis, und eine Glatteisplatte bleibt so klein, dass der Pickel von ihrem Fuss
 über die Kante reicht – sonst gäbe es Stellen, über die kein Pickel reicht.
 Ausgespielt mit nachgebildeten Spielern, die wie der Pilot zielen, aber
-gestreut, später und mit langsamerem Finger (je 12 Wände): ohne Fehler 89 m
-(Mitte), 5 cm Streuung, 150 ms, 10 m/s: 59 m; 10 cm, 250 ms, 7 m/s: 43 m;
-15 cm, 350 ms, 5 m/s: 33 m; 25 cm, 500 ms, 4 m/s: 24 m; 35 cm, 700 ms,
-3 m/s: 16 m. Simulationen waren bisher zu optimistisch, darum ist der
-Einstieg so grosszügig.
+gestreut, später und mit langsamerem Finger, am Pickel ruhig (16 bzw. 8
+Wände, Mitte; in Klammern Fassung p1 mit 1,5 m Arm und ohne Schwung): ohne
+Fehler 93 m (89), 5 cm Streuung, 150 ms, 10 m/s: 70 m (59); 10 cm, 250 ms,
+7 m/s: 56 m (43); 25 cm, 500 ms, 4 m/s: 31 m (25); 35 cm, 700 ms, 3 m/s:
+24 m (15). Wer eingehakt schnell wischt und Schwung holt, kommt ohne Fehler
+auf 139 m, mit 5 cm Streuung auf 85 m. Simulationen waren bisher zu
+optimistisch, darum ist der Einstieg so grosszügig.
 
 **Die Steuerung.** Finger oder Stift: Wischen verschiebt den Pickel um den
-Weg des Fingers (80 Bildpunkte je Meter, `TOUCH_PX`), wo auch immer er
+Weg des Fingers (70 Bildpunkte je Meter, `TOUCH_PX`), wo auch immer er
 liegt – der Finger verdeckt so nie das Tier. Maus: Der Pickel steht dort,
 wo die Maus vom Tier aus steht; ein Klick startet. Keine Tastatur. Für Neue
 steht in den ersten drei Runden unten, was der Finger gerade tut.
 
 Gerechnet wird in festen Schritten von 11 ms, in Metern, nur mit
 Grundrechenarten und Wurzeln; der Finger zählt alle drei Schritte (33 ms)
-als Ziel des Pickels in Vierzigstelmetern. Aufgezeichnet wird, wo das Tier
+als Ziel des Pickels in Dreissigstelmetern (Fassung p1: Vierzigstelmeter).
+Aufgezeichnet wird, wo das Tier
 ist (`a`, `b` in Dezimetern), und das Ziel des Pickels (`c`, nach dem Ende
 plus 16384): Gegner klettern als blasse Murmeltiere mit Namen mit, und ein
 angeschauter Lauf baut mit seiner Saat dieselbe Wand und klettert Schritt
 für Schritt genau gleich. Der eingebaute Pilot (`pilot`) sucht in
 Reichweite den Haltepunkt am weitesten die Wand hinauf, führt die Spitze aus
-der Luft hinein und zieht das Tier um die Kanten herum hinauf – für die
-Vorführung und die Prüfung. Die Tafel zeigt «Deine Meter», darunter die
+der Luft hinein und zieht das Tier um die Kanten herum hinauf – am Pickel
+ruhig, auf Wunsch (`schwung`) mit Schwung; steckt die Spitze hinter einer
+Kante, führt er sie darum herum – für die Vorführung und die Prüfung. Die Tafel zeigt «Deine Meter», darunter die
 Hiebe, die Abstürze und die Rastbänder.
 
 **Das Bild.** Himmel, Bergketten mit Tal und Nebelmeer sind vorgemalte
@@ -7022,13 +7037,15 @@ gleich und ohne Glatteis, die Rastbänder stehen alle zehn Meter, die Dächer
 bei 20, 50 und 80 m, und weiter oben hält weniger; Eis und verschneiter
 Fels halten den Pickel, Felswand und Glatteis nicht; eingehakt zieht der
 Finger das Tier hinauf, nie weiter als eine Armlänge, nach oben löst er
-sich; die Krallen bremsen an Eis, nicht an Fels, ein tiefer Fall ist ein
+sich; der Pickel hakt aus 1,85 m in eine Eiswand; schnell gewischt, reisst
+er aus und das Tier fliegt mehr als 1,2 m über die Armlänge, ruhig gezogen,
+bleibt es am Pickel; die Krallen bremsen an Eis, nicht an Fels, ein tiefer Fall ist ein
 Absturz, ein kleiner nicht; der Pilot bleibt in 16 Wänden nirgends hängen,
 genaue Spieler kommen klar höher als ungenaue und auch die ungenauesten
-über den Einstieg; Finger und Maus führen den Pickel wie beschrieben, und
+über 18 m, und wer Schwung holt, kommt klar höher als wer ruhig zieht; Finger und Maus führen den Pickel wie beschrieben, und
 mit echten Maus- und Fingerbewegungen klettert das Tier in 20 s fast so
 hoch wie mit dem Pilot direkt; die Tafel zeigt Meter, Hiebe und
-Rastbänder; ein eigener Lauf wird hinterlegt (Fassung p1) und läuft
+Rastbänder; ein eigener Lauf wird hinterlegt (Fassung p2) und läuft
 angeschaut genau gleich, mit denselben Hieben und Rastbändern und ihrem
 Klang.
 
