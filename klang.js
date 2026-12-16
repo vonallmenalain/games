@@ -646,6 +646,26 @@
     "pickel.tick": { s: "countdown" },
     "pickel.ende": { s: "glocke" },
     "pickel.wind": { s: "a-wind", schleife: true },
+    // Glühwurm: das Losfliegen, jedes Licht (die Höhe steigt), der Mondtropfen,
+    // das Erlöschen in der eigenen Spur, das Platschen am Schilf, die Grillen
+    // der Sommernacht und das Summen der Flügel.
+    "gluehwurm.start": { s: "woosh-kurz" },
+    "gluehwurm.licht": { s: "perle" },
+    "gluehwurm.mond": { s: "harfe-lang" },
+    "gluehwurm.spur": { s: "verpuffen" },
+    "gluehwurm.ufer": { s: "plitsch" },
+    "gluehwurm.nacht": { s: "a-grillen", schleife: true },
+    "gluehwurm.summen": { s: "a-summen", schleife: true },
+    // Tresor: das Schloss rastet ein, der Alarm, die Riegel, die schwere Tür,
+    // das Gold, der Start und das Summen im Tresorraum.
+    "tresor.klick": { s: "tresor-klick" },
+    "tresor.alarm": { s: "tresor-alarm" },
+    "tresor.riegel": { s: "klack" },
+    "tresor.tuer": { s: "whomp" },
+    "tresor.offen": { s: "fanfare-klein" },
+    "tresor.gold": { s: "pling" },
+    "tresor.los": { s: "klick" },
+    "tresor.raum": { s: "a-summen", schleife: true },
     // Fluglotse: die Ansage am Rand, das Fassen, die Linie auf dem Platz,
     // die Landung, die Warnung (zu nah), das Umkehren am Rand, der
     // Zusammenstoss und das Brummen der Motoren.
@@ -692,6 +712,8 @@
     doppelganger: "doppelgaenger",
     mirrorCabinet: "spiegelkabinett",
     iceAxe: "pickel",
+    glowWorm: "gluehwurm",
+    safeCrack: "tresor",
     airTraffic: "fluglotse",
   };
 
@@ -1167,6 +1189,28 @@
       ton(note(m - 24), t, { typ: "sawtooth", f2: note(m - 25), gleit: 0.3, r: 0.32, laut: 0.1, tief: 900 });
       rausch(t, { dauer: 0.06, f: 650, q: 2, a: 0.001, r: 0.05, laut: 0.3 });
     },
+    // Tresor: Das Schloss rastet ein – ein trockenes Metallklicken, darunter
+    // das kurze Klingen der Feder und ein dumpfer Schlag im Stahl. hoehe
+    // steigt Kerbe um Kerbe.
+    "tresor-klick": (t, o) => {
+      const h = Math.max(0.6, Math.min(2, Number(o?.hoehe) || 1));
+      rausch(t, { dauer: 0.01, typ: "highpass", f: 4200, a: 0.0005, r: 0.008, laut: 0.32 });
+      rausch(t + 0.004, { dauer: 0.025, f: 2400 * h, q: 6, a: 0.0006, r: 0.02, laut: 0.22 });
+      ton(1320 * h, t, { typ: "triangle", a: 0.0008, r: 0.09, laut: 0.07 });
+      ton(2650 * h, t, { a: 0.0005, r: 0.05, laut: 0.03 });
+      ton(190, t, { f2: 90, gleit: 0.04, a: 0.001, r: 0.05, laut: 0.16 });
+    },
+    // Tresor: der Alarm – eine Sirene heult zweimal auf und ab, darunter ein
+    // harter Schlag und eine schrille Klingel.
+    "tresor-alarm": (t) => {
+      for (let i = 0; i < 2; i += 1) {
+        const s = t + i * 0.5;
+        ton(620, s, { typ: "sawtooth", f2: 980, gleit: 0.24, a: 0.01, h: 0.2, r: 0.12, laut: 0.11, tief: 2400 });
+        ton(980, s + 0.25, { typ: "sawtooth", f2: 620, gleit: 0.24, a: 0.01, h: 0.12, r: 0.12, laut: 0.1, tief: 2400 });
+      }
+      ton(1900, t, { typ: "square", a: 0.002, h: 0.35, r: 0.05, laut: 0.025, vib: 28, tief: 4000 });
+      rausch(t, { dauer: 0.08, typ: "lowpass", f: 600, r: 0.06, laut: 0.22 });
+    },
   };
 
   // Eine Hackbrett-Saite (Karplus-Strong): drei Saiten je Chor, ein wenig
@@ -1258,6 +1302,7 @@
     pieps: -1.5, knirschen: 7.0, sonde: 5.0, schaufel: 8.5, aufatmen: 1.5,
     knirsch: 12.6, eiswuerfel: 10.6,
     hackbrett: 3.4, "hackbrett-fehl": 1.0,
+    "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {
     "a-eis": 0.5, "a-fahrtwind": -1.2, "a-grillen": 18.1, "a-herz": -7.1, "a-kessel": 5.7, "a-kies": 5.3,

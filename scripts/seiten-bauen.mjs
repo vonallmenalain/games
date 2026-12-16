@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-13";
+export const FASSUNG = "2026-12-16-19";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -518,7 +518,7 @@ export const SPIELE = [
   {
     seite: "abseilen", spiel: "ropeTeam", page: "abseilen", js: "abseilen.js",
     titel: "Abseilen", buehne: { id: "ssf-stage", klasse: "cm-stage ssf-stage" },
-    text: "Abseilen: Vom Gipfelkreuz die Granitwand hinunter – im ersten Morgenlicht, tief unten das Wolkenmeer. Einer hängt am Haken, der andere kreist am Seil. Tipp, wenn er am leuchtenden Haken darunter ist: Er klinkt ein, und der andere schwingt weiter. Die Haken bröckeln, es wird schneller, die Greifweite kleiner, und Felsnasen, Rost und Umlenkhaken kommen dazu. Edelweiss gibt es für eine Extrarunde.",
+    text: "Abseilen: Vom Gipfelkreuz die Granitwand hinunter – im ersten Morgenlicht, tief unten das Wolkenmeer. Einer hängt am Haken, der andere kreist am Seil. Tipp, wenn er am leuchtenden Haken darunter ist: Er klinkt ein, und der andere schwingt weiter. Die Haken bröckeln, es wird bald schneller, die Greifweite kleiner, und Felsnasen, Rost und Umlenkhaken kommen dazu – dann Pendelhaken, die an ihrer Schlinge hin und her schwingen, und Doppelhaken, rot verbunden: zweimal schnell hintereinander tippen. Edelweiss gibt es für eine Extrarunde.",
     baut: "die Granitwand unter dem Gipfelkreuz mit Wolkenmeer und der Seilschaft",
   },
   {
@@ -536,8 +536,8 @@ export const SPIELE = [
   {
     seite: "leuchtturm", spiel: "lighthouse", page: "leuchtturm", js: "leuchtturm.js",
     titel: "Leuchtturm", buehne: { id: "lht-stage", klasse: "cm-stage lht-stage" },
-    text: "Leuchtturm: Dreh den Turm, die Flamme fällt durch die Luken – ein alter Leuchtturm in der Sturmnacht, vorn aufgeschnitten, Blitze über dem Meer. Die Flamme aus dem Leuchtfeuer hüpft auf den Böden; liegt eine Luke unter ihr, fällt sie ein Stockwerk tiefer. Pfützen löschen sie, ohne neues Stockwerk geht ihr der Zug aus – und drei am Stück schlagen durch den nächsten Boden.",
-    baut: "den Leuchtturm in der Sturmnacht mit Böden, Pfützen, Säule, Leuchtfeuer und der Flamme",
+    text: "Leuchtturm: Dreh den Turm, die Flamme fällt durch die Luken – ein alter Leuchtturm in der Sturmnacht, vorn aufgeschnitten, Blitze über dem Meer. Die Flamme aus dem Leuchtfeuer, ein kleines Feuermonster, hüpft auf den Böden; liegt eine Luke unter ihr, fällt sie ein Stockwerk tiefer. Pfützen löschen sie, ohne neues Stockwerk geht ihr der Zug aus – und drei am Stück schlagen durch den nächsten Boden: Weissglühend kann ihr bis zur Landung keine Pfütze etwas anhaben.",
+    baut: "den Leuchtturm in der Sturmnacht mit Böden, Pfützen, Säule, Leuchtfeuer und dem kleinen Feuermonster",
   },
   {
     seite: "doppelgaenger", spiel: "doppelganger", page: "doppelgaenger", js: "doppelgaenger.js",
@@ -558,9 +558,21 @@ export const SPIELE = [
     baut: "die Eiswand im Mondlicht mit Eisfällen, Dächern, Glatteis und dem Murmeltier",
   },
   {
+    seite: "gluehwurm", spiel: "glowWorm", page: "gluehwurm", js: "gluehwurm.js",
+    titel: "Glühwurm", buehne: { id: "glw-stage", klasse: "cm-stage glw-stage" },
+    text: "Glühwurm: Halte links oder rechts, sammle die Lichter, flieg nie in die eigene Leuchtspur – eine Sommernacht am Waldweiher, Seerosen, Schilf und Farn, der Mond spiegelt sich im Wasser. Der Glühwurm fliegt immer und zieht seine Spur hinter sich her; jedes Licht macht sie länger, jeder fünfte, ein Mondtropfen, brennt sie wieder kürzer. Erst ruhig und nah, dann immer schneller und weiter.",
+    baut: "den Waldweiher bei Nacht mit Seerosen, Schilf, Mondspiegel und dem Glühwurm",
+  },
+  {
+    seite: "tresor", spiel: "safeCrack", page: "tresor", js: "tresor.js",
+    titel: "Tresor", buehne: { id: "trs-stage", klasse: "cm-stage trs-stage" },
+    text: "Tresor: Tippe, wenn der Zeiger in der Kerbe steht, und knack das Schloss – nachts im Tresorraum einer Bank, eine schwere Stahltür mit Messingschloss im Licht der Taschenlampe, dahinter die Laserschranken. Der Zeiger läuft ums Schloss; ein Tipp in der leuchtenden Kerbe lässt ihn umkehren, daneben oder vorbei heult der Alarm. Jeder Tresor ist schneller, die Kerben schmaler. Wie viele knackst du?",
+    baut: "den Tresorraum mit Stahltür, Zahlenschloss, Laserschranken und Gold",
+  },
+  {
     seite: "fluglotse", spiel: "airTraffic", page: "fluglotse", js: "fluglotse.js",
     titel: "Fluglotse", buehne: { id: "flg-stage", klasse: "cm-stage flg-stage" },
-    text: "Fluglotse: Zieh jedem Flugzeug die Linie auf seinen Platz – ein Flugplatz im Alpental in der Dämmerung, mit Bergsee, Dorf und Pistenlichtern. Orange auf die Piste, von Süden her, Grün aufs H, Blau auf den See. Erst eins, dann immer mehr und immer schneller, später Jets. Kommen sich zwei zu nahe, ist die Runde vorbei. Wie viele bringst du herunter?",
+    text: "Fluglotse: Zieh jedem Flugzeug die Linie auf seinen Platz – ein Flugplatz im Alpental in der Dämmerung, mit Bergsee, Dorf und Pistenlichtern. Orange auf die Piste in Pfeilrichtung, Grün aufs H, Blau auf den See. Erst eins, dann immer mehr und immer schneller, später Jets. Kommen sich zwei zu nahe, ist die Runde vorbei. Wie viele bringst du herunter?",
     baut: "den Flugplatz im Alpental mit Piste, Helikopterplatz, Bergsee und den Flugzeugen",
   },
 ];

@@ -145,6 +145,8 @@
     { id: "doppelganger", seite: "doppelgaenger", page: "doppelgaenger" },
     { id: "mirrorCabinet", seite: "spiegelkabinett", page: "spiegelkabinett" },
     { id: "iceAxe", seite: "pickel", page: "pickel" },
+    { id: "glowWorm", seite: "gluehwurm", page: "gluehwurm" },
+    { id: "safeCrack", seite: "tresor", page: "tresor" },
     { id: "airTraffic", seite: "fluglotse", page: "fluglotse" },
   ];
 
@@ -185,6 +187,8 @@
     doppelganger: "2026-12-16",
     mirrorCabinet: "2026-12-16",
     iceAxe: "2026-12-16",
+    glowWorm: "2026-12-16",
+    safeCrack: "2026-12-16",
     airTraffic: "2026-12-16",
   };
 
@@ -296,7 +300,7 @@
     stormEye: 1,
     // Hackbrett: die leuchtende Saite anschlagen, bevor sie über den Steg rutscht – falsche Saite oder verpasst ist aus; lange Noten halten, Doppelgriffe, ein Medley, das schneller wird.
     dulcimer: 1,
-    // Abseilen: vom Gipfel hinunter, einer am Haken, der andere kreist am Seil – ein Tipp, wenn er am nächsten Haken ist, und die Rollen wechseln; schneller, kleinere Greifweite, Felsnasen, Rost, Umlenkhaken.
+    // Abseilen: vom Gipfel hinunter, einer am Haken, der andere kreist am Seil – ein Tipp, wenn er am nächsten Haken ist, und die Rollen wechseln; schneller, kleinere Greifweite, Felsnasen, Rost, Umlenk-, Pendel- und Doppelhaken.
     ropeTeam: 1,
     // Flohzirkus: ein Strich spannt einen Faden unter dem Floh – flach gerade hinauf, schräg zur Seite, jeder Faden hält einen Sprung; durch Feuerreifen gibt es Punkte.
     fleaCircus: 1,
@@ -310,6 +314,10 @@
     mirrorCabinet: 1,
     // Pickel: der Finger führt nur den Eispickel – hakt er im Eis, zieht der Finger das Murmeltier daran hoch; 60 Sekunden, so hoch wie möglich.
     iceAxe: 1,
+    // Glühwurm: links oder rechts halten fliegt einen Bogen über den nächtlichen Weiher – Lichter sammeln, die Leuchtspur wird länger, nie in die eigene Spur, nie ins Schilf.
+    glowWorm: 1,
+    // Tresor: Ein Zeiger läuft ums Zahlenschloss – tippen, wenn er in der leuchtenden Kerbe steht, dann kehrt er um; daneben oder vorbei löst den Alarm aus.
+    safeCrack: 1,
     // Fluglotse: Linien vom Flugzeug auf seinen Platz ziehen – Piste, H, See; zwei zu nah, und die Runde ist vorbei.
     airTraffic: 1,
   };
@@ -529,8 +537,9 @@
     // Abseilen: a der Winkel des Schwingenden ohne Sprung (Tausendstel, eine halbe Drehung je Anker
     // abgezogen), b die Höhe des Ankers (cm, unter dem Gipfel negativ), c die Lage (1 unterwegs, 2 gestürzt),
     // der Grund (4 ×), der Anker (16 ×) und wo er quer steht (65536 ×). Die Wand kommt beim Zuschauen aus der
-    // Saat – abseilen.js, zuschauenTakt. Fassung t2: seit es hinuntergeht (bis t1 hinauf, «Seilschaft»).
-    ropeTeam: { fassung: "t2" },
+    // Saat – abseilen.js, zuschauenTakt. Fassung t3: mit Pendel- und Doppelhaken und der steileren Kurve
+    // (t2 ging schon hinunter, aber ohne sie; bis t1 hinauf, «Seilschaft»).
+    ropeTeam: { fassung: "t3" },
     // Der Flohzirkus: a, b, wo der Floh ist (halbe cm), c der Finger: 0 frei, sonst 2 · (qx + 256 · qy)
     // und 1, solange er liegt (qx, qy: Fünftelzentimeter, qy vom unteren Bildrand aus), 2, sobald die
     // Runde vorbei ist. Gelesen wird alle drei Schritte; der Floh springt beim Zuschauen aus der Saat
@@ -543,7 +552,7 @@
     // Der Leuchtturm: a, wohin die Hand den Turm stellte (Teile, 2048 je Umdrehung), b, wo die Flamme ist
     // (Hundertstel Stockwerke), c das Ende (1 Pfütze, 2 kein Zug). Gelesen wird alle drei Schritte; die
     // Flamme fällt beim Zuschauen aus der Saat Schritt für Schritt neu – leuchtturm.js, zuschauenTakt.
-    lighthouse: { fassung: "l1" },
+    lighthouse: { fassung: "l2" },
     // Doppelgänger: a, b wo die Figur ist (Einheiten zu 2 cm), c die Schleife mal 8, dazu 1 mit Schlüssel,
     // 2 während die Zeit zurückläuft, 4 am Schluss. Türen und Schlüssel kommen beim Zuschauen aus der Saat,
     // die Echos aus der Aufzeichnung selbst – doppelgaenger.js, zuschauenTakt.
@@ -556,7 +565,16 @@
     // Das Murmeltier: a, b, wo es ist (Dezimeter), c der Finger als Zahl ((x + 64) + 128 · (y + 64), x, y in
     // Vierzigstelmetern vom Tier aus), nach dem Ende mit 16384. Gelesen wird alle drei Schritte; der Aufstieg
     // entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – pickel.js, zuschauenTakt.
-    iceAxe: { fassung: "p1" },
+    iceAxe: { fassung: "p2" },
+    // Der Glühwurm: a, b, wo er ist (Zweitausendstel des Weiher-Radius), c 1 links, 2 rechts, 4 erloschen,
+    // dazu 8 je geholtes Licht. Die Lichter kommen beim Zuschauen aus der Saat, die Spur entsteht aus den
+    // Orten neu – gluehwurm.js, zuschauenTakt.
+    glowWorm: { fassung: "g1" },
+    // Das Zahlenschloss: a, wie oft gezählt getippt wurde, b, im wievielten Schritt zuletzt (+1),
+    // c das Ende (1 daneben, 2 vorbei). Zwischen zwei gezählten Tipps liegen mehr als acht Schritte
+    // (eine Probe); der Lauf entsteht beim Zuschauen aus der Saat und denselben Tipps Schritt für
+    // Schritt neu – tresor.js, zuschauenTakt.
+    safeCrack: { fassung: "r1" },
     // Der Fluglotse: a, b, wo der Finger ist ((x + 10) · 2 und (y + 10) · 2, in halben Einheiten der Welt),
     // c 1 solange er drückt, 2 nach dem Ende. Gelesen wird jeden Schritt; die Flüge entstehen beim Zuschauen
     // aus der Saat und demselben Finger Schritt für Schritt neu – fluglotse.js, zuschauenTakt.
