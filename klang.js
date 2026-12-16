@@ -541,6 +541,21 @@
     "schneemann.velo": { s: "woosh-kurz" },
     "schneemann.wagen": { s: "boee" },
     "schneemann.schmelzen": { d: "platsch" },
+    // Töffli: der Zweitakter (schneller mit Gas) und die Grillen am Abend,
+    // der Kickstart, Absprung, Landung, das Holz der Rampe, Salto und
+    // Doppelsalto, das Nachtanken, der leere Tank, der Sturz und der Tobel.
+    "toeffli.motor": { s: "a-propeller", schleife: true },
+    "toeffli.abend": { s: "a-grillen", schleife: true },
+    "toeffli.los": { s: "kick" },
+    "toeffli.sprung": { s: "woosh-kurz" },
+    "toeffli.landung": { s: "whomp-weich" },
+    "toeffli.holz": { s: "klack" },
+    "toeffli.salto": { s: "harfe" },
+    "toeffli.doppel": { s: "fanfare-klein" },
+    "toeffli.tanken": { s: "tanken" },
+    "toeffli.leer": { s: "ab-sanft" },
+    "toeffli.sturz": { s: "krach" },
+    "toeffli.fall": { s: "fall" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -567,6 +582,7 @@
     avalancheBeacon: "lawinenpieps",
     dominoRun: "dominobahn",
     summerSnowman: "schneemann",
+    mopedFlip: "toeffli",
   };
 
   // ---------------------------------------------------------------------------

@@ -136,6 +136,7 @@
     { id: "avalancheBeacon", seite: "lawinenpieps", page: "lawinenpieps" },
     { id: "dominoRun", seite: "dominobahn", page: "dominobahn" },
     { id: "summerSnowman", seite: "schneemann", page: "schneemann" },
+    { id: "mopedFlip", seite: "toeffli", page: "toeffli" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -166,6 +167,7 @@
     avalancheBeacon: "2026-12-11",
     dominoRun: "2026-12-11",
     summerSnowman: "2026-12-11",
+    mopedFlip: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -272,6 +274,8 @@
     dominoRun: 1,
     // Schneemann im Sommer: der Finger führt den Schneemann von Schatten zu Schatten – die Sonne schmilzt ihn, von unten kommt die Mittagshitze.
     summerSnowman: 1,
+    // Töffli: Halten gibt Gas, in der Luft dreht Halten einen Salto – rechtzeitig loslassen und auf den Rädern landen; jeder Salto füllt den Tank.
+    mopedFlip: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -475,6 +479,10 @@
     // geschmolzen ist. Gelesen wird alle drei Schritte; er geht beim Zuschauen aus der Saat Schritt für
     // Schritt neu – schneemann.js, zuschauenTakt.
     summerSnowman: { fassung: "s1" },
+    // Das Töffli: a, b, wo es ist (Dezimeter), c 1 solange der Finger liegt und 4 nach dem Ende, dazu die
+    // Neigung in 64steln einer Drehung mal 8 (fürs Bild der Gegner). Gelesen wird alle drei Schritte; die
+    // Fahrt entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – toeffli.js, zuschauenTakt.
+    mopedFlip: { fassung: "t1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
