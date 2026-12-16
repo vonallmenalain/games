@@ -1,7 +1,7 @@
-// Leuchtturm: Der eingebaute Pilot dreht den Turm, die Flamme fällt Luke um
-// Luke durch die Sturmnacht hinunter. Das Bild zeigt sie mitten im Fall durch
-// einen Schacht aus Eisengittern, über ihr die Wendeltreppe, unter ihr der
-// nächste Boden mit Pfützen.
+// Leuchtturm: Der eingebaute Pilot dreht den Turm, das kleine Feuermonster
+// fällt Luke um Luke durch die Sturmnacht hinunter. Das Bild zeigt es mitten
+// im Hüpfer auf einem Boden, die Augen offen und froh – um es herum die
+// Wendeltreppe, die Luken und Pfützen.
 export default {
   bereit: () => Boolean(window.LernappLeuchtturm?.state?.S && window.LernappLeuchtturm.view.cssW > 0),
   spiele: () => {
@@ -21,7 +21,8 @@ export default {
   vorlauf: 300,
   dauer: 10000,
   bild: 300,
-  // Sie fällt eben durch eine Luke. Findet sich das nicht bald, genügt
+  // Es springt eben ab (froh: kein neues Stockwerk gerade, keine Pfütze
+  // darunter, genug Zug, die Augen offen). Findet sich das nicht bald, genügt
   // irgendein Augenblick.
   bildWenn: () => {
     const H = window.LernappLeuchtturm;
@@ -30,6 +31,8 @@ export default {
     if (st.phase !== "spiel" || st.endet) return false;
     window.__lhtSeit = window.__lhtSeit || performance.now();
     if ((performance.now() - window.__lhtSeit) / 1000 > 12) return true;
-    return S.vy > 2 && S.y - S.f > -0.45 && S.y - S.f < -0.2;
+    const unter = H.kern.unter(H.kern.boden(S, S.f), S.alpha, S.ms / 1000);
+    return S.vy < -0.7 && S.vy > -1.9 && S.kette === 0 && !S.glut && st.auf < 0.2 && st.blinzeln === 0
+      && unter !== "nass" && H.zugAnteil(S) > 0.35;
   },
 };

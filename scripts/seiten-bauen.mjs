@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-13";
+export const FASSUNG = "2026-12-16-16";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -536,8 +536,8 @@ export const SPIELE = [
   {
     seite: "leuchtturm", spiel: "lighthouse", page: "leuchtturm", js: "leuchtturm.js",
     titel: "Leuchtturm", buehne: { id: "lht-stage", klasse: "cm-stage lht-stage" },
-    text: "Leuchtturm: Dreh den Turm, die Flamme fällt durch die Luken – ein alter Leuchtturm in der Sturmnacht, vorn aufgeschnitten, Blitze über dem Meer. Die Flamme aus dem Leuchtfeuer hüpft auf den Böden; liegt eine Luke unter ihr, fällt sie ein Stockwerk tiefer. Pfützen löschen sie, ohne neues Stockwerk geht ihr der Zug aus – und drei am Stück schlagen durch den nächsten Boden.",
-    baut: "den Leuchtturm in der Sturmnacht mit Böden, Pfützen, Säule, Leuchtfeuer und der Flamme",
+    text: "Leuchtturm: Dreh den Turm, die Flamme fällt durch die Luken – ein alter Leuchtturm in der Sturmnacht, vorn aufgeschnitten, Blitze über dem Meer. Die Flamme aus dem Leuchtfeuer, ein kleines Feuermonster, hüpft auf den Böden; liegt eine Luke unter ihr, fällt sie ein Stockwerk tiefer. Pfützen löschen sie, ohne neues Stockwerk geht ihr der Zug aus – und drei am Stück schlagen durch den nächsten Boden: Weissglühend kann ihr bis zur Landung keine Pfütze etwas anhaben.",
+    baut: "den Leuchtturm in der Sturmnacht mit Böden, Pfützen, Säule, Leuchtfeuer und dem kleinen Feuermonster",
   },
   {
     seite: "doppelgaenger", spiel: "doppelganger", page: "doppelgaenger", js: "doppelgaenger.js",
