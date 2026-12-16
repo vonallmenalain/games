@@ -543,7 +543,7 @@
     // Der Leuchtturm: a, wohin die Hand den Turm stellte (Teile, 2048 je Umdrehung), b, wo die Flamme ist
     // (Hundertstel Stockwerke), c das Ende (1 Pfütze, 2 kein Zug). Gelesen wird alle drei Schritte; die
     // Flamme fällt beim Zuschauen aus der Saat Schritt für Schritt neu – leuchtturm.js, zuschauenTakt.
-    lighthouse: { fassung: "l1" },
+    lighthouse: { fassung: "l2" },
     // Doppelgänger: a, b wo die Figur ist (Einheiten zu 2 cm), c die Schleife mal 8, dazu 1 mit Schlüssel,
     // 2 während die Zeit zurückläuft, 4 am Schluss. Türen und Schlüssel kommen beim Zuschauen aus der Saat,
     // die Echos aus der Aufzeichnung selbst – doppelgaenger.js, zuschauenTakt.
@@ -556,7 +556,7 @@
     // Das Murmeltier: a, b, wo es ist (Dezimeter), c der Finger als Zahl ((x + 64) + 128 · (y + 64), x, y in
     // Vierzigstelmetern vom Tier aus), nach dem Ende mit 16384. Gelesen wird alle drei Schritte; der Aufstieg
     // entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – pickel.js, zuschauenTakt.
-    iceAxe: { fassung: "p1" },
+    iceAxe: { fassung: "p2" },
     // Der Glühwurm: a, b, wo er ist (Zweitausendstel des Weiher-Radius), c 1 links, 2 rechts, 4 erloschen,
     // dazu 8 je geholtes Licht. Die Lichter kommen beim Zuschauen aus der Saat, die Spur entsteht aus den
     // Orten neu – gluehwurm.js, zuschauenTakt.
