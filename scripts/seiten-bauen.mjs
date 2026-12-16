@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-12";
+export const FASSUNG = "2026-12-16-13";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -556,6 +556,12 @@ export const SPIELE = [
     titel: "Pickel", buehne: { id: "pkl-stage", klasse: "cm-stage pkl-stage" },
     text: "Pickel: Der Finger führt den Eispickel, hakt er, zieht er dich hoch – eine Eiswand im Mondlicht, tief unten das Dorf, darüber das Nordlicht. Ein Murmeltier mit Helm und Stirnlampe: Hau den Pickel ins Eis und zieh dich daran hinauf, Fels und Glatteis halten nicht. Erst griffige Stufen, dann Eisfälle, Dächer, Glatteisplatten und Spalten. Wie viele Meter schaffst du in 60 Sekunden?",
     baut: "die Eiswand im Mondlicht mit Eisfällen, Dächern, Glatteis und dem Murmeltier",
+  },
+  {
+    seite: "tresor", spiel: "safeCrack", page: "tresor", js: "tresor.js",
+    titel: "Tresor", buehne: { id: "trs-stage", klasse: "cm-stage trs-stage" },
+    text: "Tresor: Tippe, wenn der Zeiger in der Kerbe steht, und knack das Schloss – nachts im Tresorraum einer Bank, eine schwere Stahltür mit Messingschloss im Licht der Taschenlampe, dahinter die Laserschranken. Der Zeiger läuft ums Schloss; ein Tipp in der leuchtenden Kerbe lässt ihn umkehren, daneben oder vorbei heult der Alarm. Jeder Tresor ist schneller, die Kerben schmaler. Wie viele knackst du?",
+    baut: "den Tresorraum mit Stahltür, Zahlenschloss, Laserschranken und Gold",
   },
 ];
 

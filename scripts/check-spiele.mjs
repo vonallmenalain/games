@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|trs|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -837,7 +837,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "safeCrack"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4353,6 +4353,7 @@ try {
     ["/doppelgaenger", "Doppelgänger", () => window.LernappDoppelgaenger.kursText(20)],
     ["/spiegelkabinett", "Spiegelkabinett", () => window.LernappSpiegelkabinett.kursText(20)],
     ["/pickel", "Pickel", () => window.LernappPickel.kursText(20)],
+    ["/tresor", "Tresor", () => window.LernappTresor.kursText(20)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -25278,6 +25279,362 @@ try {
     await kontext.close();
   }
 
+  // --- 4g83. Tresor: Tippen, wenn der Zeiger in der Kerbe steht -------------
+  // Ein Zeiger läuft ums Zahlenschloss; ein Tipp, während er in der
+  // leuchtenden Kerbe steht, lässt ihn umkehren, und die nächste Kerbe
+  // leuchtet. Daneben getippt oder vorbeigelassen: Alarm. Jeder Tresor hat
+  // eine Kerbe mehr (der erste drei) und gibt 5 Punkte dazu; der nächste ist
+  // schneller, mit schmaleren, näheren Kerben. Die Besonderheiten kommen im
+  // festen Takt (Doppelkerbe ab dem dritten Tresor, Wanderkerbe ab dem
+  // fünften, Schnappkerbe ab dem siebten). Der Pilot kommt in vier festen
+  // Schlössern eine Minute weit, dasselbe Schloss gibt denselben Lauf;
+  // genaue nachgebildete Spieler kommen klar weiter als ungenaue, ungenaue
+  // knacken den ersten Tresor, und ihre Runden bleiben kurz.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/tresor`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappTresor?.view?.cssW > 0 && window.LernappTresor.state.S, null, { timeout: 8000 });
+    const satz = await seite.evaluate(() => document.querySelector(".trs-prompt")?.textContent || "");
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappTresor;
+      const { K, kern } = H;
+      const st = H.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      const rund = (v, n = 10) => Math.round(v * n) / n;
+      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät.
+      const spiel = (saat, maxT) => {
+        H.halte(saat);
+        neu();
+        H.autopilot(true);
+        H.losGehts();
+        for (let n = 0; n < 1e5 && !st.endet && st.S.ms < maxT * 1000; n += 1) H.takt(1 / 60);
+        const S = st.S;
+        return { t: rund(S.ms / 1000), p: S.punkte, n: S.n, kerben: S.kerben, tresore: S.tresore, aus: S.aus, w: rund(S.w, 1e6), tipps: S.tipps };
+      };
+      const genau = [1, 2, 3, 4].map((i) => spiel(i * 7919, 60));
+      const nochmal = spiel(7919, 60);
+      H.autopilot(false);
+      // Wer nichts tut: Der Zeiger läuft an der ersten Kerbe vorbei.
+      H.halte(7919);
+      neu();
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) H.takt(1 / 60);
+      const nichts = { t: rund(st.S.ms / 1000, 100), p: st.S.punkte, grund: st.grund, tipps: st.S.tipps };
+      // Wer gleich tippt, tippt daneben.
+      H.halte(7919);
+      neu();
+      H.losGehts();
+      for (let n = 0; n < 12; n += 1) H.takt(1 / 60);
+      H.druecken();
+      for (let n = 0; n < 1e4 && !st.endet; n += 1) H.takt(1 / 60);
+      const daneben = { t: rund(st.S.ms / 1000, 100), p: st.S.punkte, grund: st.grund, tipps: st.S.tipps };
+
+      // Der Takt der Besonderheiten – in jedem Schloss gleich; wo die Kerben
+      // liegen, ist in jedem anders.
+      const arten = (saat) => Array.from({ length: 8 }, (_, i) => kern.plan(saat, i + 1).map((p) => p.art || "-").join(" ")).join(" | ");
+      const artenListe = Array.from({ length: 12 }, (_, i) => arten((i + 1) * 104729));
+      const wege = new Set(Array.from({ length: 12 }, (_, i) => kern.plan((i + 1) * 104729, 2).map((p) => p.t.toFixed(4)).join())).size;
+      const kurve = {
+        tempo: [1, 3, 5, 8, 12].map((n) => rund(kern.tempo(n), 1000)),
+        breite: [1, 3, 5, 8, 12].map((n) => rund(kern.breiteBei(n), 1e4)),
+        fenster: [1, 3, 5, 8, 12].map((n) => Math.round((kern.breiteBei(n) / kern.tempo(n) + K.FRUEH + K.SPAET) * 1000)),
+        weg: [1, 3, 5, 8, 12].map((n) => rund((kern.reiseVon(n) + kern.reiseBis(n)) / 2, 100)),
+        kerben: [1, 2, 3, 8].map((n) => kern.kerbenZahl(n)),
+      };
+
+      // Am Kern: Klick, Sperre, Rand, Alarm, Doppel-, Wander-, Schnappkerbe,
+      // der offene Tresor.
+      const bis = (S, x) => { for (let i = 0; i < 1e5 && !S.aus && S.kerbe && kern.lage(S) < x; i += 1) kern.schritt(S); };
+      const leer = (S) => { const e = S.ereignis.map((x) => x.art).join(); S.ereignis.length = 0; return e; };
+      const pilotBis = (S, n, i) => {
+        for (let j = 0; j < 1e6 && !S.aus && !(S.n === n && S.i === i && S.offen === 0); j += 1) {
+          if (kern.pilotWill(S)) kern.tippen(S);
+          kern.schritt(S);
+          S.ereignis.length = 0;
+        }
+        return S;
+      };
+      const treffer = (() => {
+        const S = kern.neuerLauf(31);
+        bis(S, 0);
+        leer(S);
+        const k = S.kerbe, dir0 = S.dir;
+        const zaehlt = kern.tippen(S);
+        const ev = leer(S);
+        const doppelt = kern.tippen(S);
+        return { zaehlt, ev, doppelt, tipps: S.tipps, dir: S.dir, dir0, i: S.i, p: S.punkte, aus: S.aus, neu: rund(S.kerbe.mitte - k.mitte, 1e6), d: rund(S.kerbe.d, 1e6), sperre: S.sperre };
+      })();
+      const rand = (() => {
+        const tippBei = (x) => { const S = kern.neuerLauf(31); bis(S, x); const vorher = S.aus; kern.tippen(S); return { vorher, aus: S.aus, grund: S.grund, k: S.kerben }; };
+        const S0 = kern.neuerLauf(31);
+        const f = kern.fenster(S0), b = S0.kerbe.breite;
+        const vorbei = (() => { const S = kern.neuerLauf(31); bis(S, f.bis + 0.01); return { aus: S.aus, grund: S.grund, k: S.kerben }; })();
+        return { spaet: tippBei(f.bis - 0.002), frueh: tippBei(f.von + 0.0005), zuFrueh: tippBei(f.von - 0.004), vorbei, gnade: f.bis > b / 2 && f.von < -b / 2 };
+      })();
+      const doppel = (() => {
+        const S = pilotBis(kern.neuerLauf(31), 3, 3);
+        const art = S.kerbe.art, dir0 = S.dir, sicht = kern.vorschau(S);
+        bis(S, 0);
+        kern.tippen(S);
+        return { art, n: S.n, dir0, dir: S.dir, art2: S.kerbe.art, t2: rund(S.kerbe.d / kern.tempo(S.n), 1000), sicht: sicht ? rund(sicht.mitte - S.kerbe.mitte, 1e9) : null };
+      })();
+      const wander = (() => {
+        const S = pilotBis(kern.neuerLauf(31), 5, 1);
+        const art = S.kerbe.art, m0 = S.kerbe.mitte;
+        for (let i = 0; i < 50; i += 1) kern.schritt(S);
+        return { art, weg: Math.abs(S.kerbe.mitte - m0), soll: 50 * kern.DT * K.WANDER * kern.tempo(5) };
+      })();
+      const schnapp = (() => {
+        const S = pilotBis(kern.neuerLauf(31), 7, 2);
+        const b = S.kerbe.breite;
+        const A = structuredClone(S), B = structuredClone(S);
+        bis(A, -b * 0.25);
+        kern.tippen(A);
+        // Ohne Tipp schnappt sie zu, solange der Zeiger noch in ihr steht.
+        let lage = -1;
+        for (let i = 0; i < 1e5 && !B.aus; i += 1) { kern.schritt(B); lage = kern.lage(B); }
+        return { art: S.kerbe.art, vor: { aus: A.aus, k: A.kerben - S.kerben }, nach: { aus: B.aus, grund: B.grund, drin: lage > 0 && lage < b / 2 } };
+      })();
+      const offen = (() => {
+        const S = pilotBis(kern.neuerLauf(31), 1, 2);
+        bis(S, 0);
+        kern.tippen(S);
+        const ev = leer(S);
+        const nachher = { tresore: S.tresore, p: S.punkte, offen: S.offen, kerbe: S.kerbe, zaehlt: kern.tippen(S) };
+        for (let i = 0; i < kern.OFFEN_SCHRITTE; i += 1) kern.schritt(S);
+        return { ev, ...nachher, kerbe: nachher.kerbe === null, n: S.n, w: S.w, dir: S.dir, i: S.i, art: S.kerbe?.art, ev2: leer(S), ms: rund(kern.OFFEN_SCHRITTE * K.TAKT_MS) };
+      })();
+
+      // Nachgebildete Spieler (am Kern): genau, mittel, ungenau – und einer,
+      // der blind im Sekundentakt tippt.
+      const mitteVon = (liste, was) => { const l = liste.map((r) => r[was]).sort((x, y) => x - y); return l[Math.floor(l.length / 2)]; };
+      const gruppe = (streu) => {
+        const l = Array.from({ length: 15 }, (_, i) => kern.spielen((i + 1) * 104729, { streu, saat: i + 1 }));
+        return { p: mitteVon(l, "punkte"), t: rund(mitteVon(l, "ms") / 1000), tMin: rund(Math.min(...l.map((r) => r.ms)) / 1000), kMin: Math.min(...l.map((r) => r.kerben)), n: mitteVon(l, "n") };
+      };
+      const blind = Array.from({ length: 7 }, (_, i) => {
+        const S = kern.neuerLauf((i + 1) * 104729);
+        while (!S.aus && S.ms < 300000) { if (S.tick % 242 === 120 + i * 13) kern.tippen(S); kern.schritt(S); S.ereignis.length = 0; }
+        return { t: rund(S.ms / 1000), k: S.kerben, grund: S.grund };
+      });
+      const fein = gruppe(0.015), mittel = gruppe(0.035), grob = gruppe(0.05);
+      H.halte(null);
+      return {
+        genau, nochmal, nichts, daneben, artenListe, wege, kurve, treffer, rand, doppel, wander, schnapp, offen, fein, mittel, grob, blind,
+        K: { BONUS: K.BONUS, V0: K.V0, B0: K.B0, B_MIN: K.B_MIN, DOPPEL_T: K.DOPPEL_T, DOPPEL_T_PLUS: K.DOPPEL_T_PLUS, OFFEN_MS: K.OFFEN_MS },
+      };
+    });
+    const bK = befund.K;
+    pruefe(satz === "Tippe, sobald der Zeiger in der leuchtenden Kerbe steht – er kehrt um, und die nächste leuchtet. Wer daneben tippt oder die Kerbe vorbeilässt, löst den Alarm aus.",
+      `Tresor: Vor dem Start steht die Regel nicht in einem Satz: ${satz}`);
+    pruefe(befund.genau.every((r) => r.t >= 60 && !r.aus && r.n >= 8 && r.tresore >= 7 && r.p === r.kerben + r.tresore * bK.BONUS) && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0])
+      && new Set(befund.genau.map((r) => r.w)).size === 4,
+      `Tresor: Der Pilot kommt nicht in jedem Schloss eine Minute weit, oder dasselbe Schloss gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
+    pruefe(befund.nichts.grund === "vorbei" && befund.nichts.t >= 1.3 && befund.nichts.t <= 1.7 && befund.nichts.p === 0 && befund.nichts.tipps === 0
+      && befund.daneben.grund === "daneben" && befund.daneben.t < 0.5 && befund.daneben.p === 0 && befund.daneben.tipps === 1,
+      `Tresor: Wer nichts tut, lässt die erste Kerbe nicht nach gut einer Sekunde vorbei – oder wer gleich tippt, tippt nicht daneben: ${JSON.stringify({ nichts: befund.nichts, daneben: befund.daneben })}`);
+    pruefe(befund.artenListe.every((a) => a === "- - - | - - - - | - - - doppel1 doppel2 | - - - - doppel1 doppel2 | - wander - - - doppel1 doppel2 | - wander - - - - doppel1 doppel2 | - wander schnapp - - - - doppel1 doppel2 | - wander schnapp - - - - - doppel1 doppel2")
+      && befund.wege === 12,
+      `Tresor: Die Besonderheiten kommen nicht im festen Takt, oder die Kerben liegen in jedem Schloss gleich: ${JSON.stringify({ arten: befund.artenListe[0], wege: befund.wege })}`);
+    {
+      const k = befund.kurve;
+      const steigt = (l) => l.every((v, i) => i === 0 || v > l[i - 1]);
+      const faellt = (l) => l.every((v, i) => i === 0 || v < l[i - 1]);
+      pruefe(k.tempo[0] === bK.V0 && steigt(k.tempo) && k.breite[0] === bK.B0 && faellt(k.breite.slice(0, 4)) && k.breite[4] === bK.B_MIN
+        && k.fenster[0] >= 350 && faellt(k.fenster) && k.fenster[3] <= 100 && k.fenster[4] <= 85 && faellt(k.weg) && JSON.stringify(k.kerben) === "[3,4,5,10]",
+        `Tresor: Am Anfang ist das Fenster nicht grosszügig, oder später wird der Zeiger nicht schneller, die Kerbe nicht schmaler und näher, oder ein Tresor hat nicht eine Kerbe mehr: ${JSON.stringify(k)}`);
+    }
+    {
+      const { treffer, rand, doppel, wander, schnapp, offen } = befund;
+      pruefe(treffer.zaehlt && treffer.ev === "klick" && treffer.doppelt === false && treffer.tipps === 1 && treffer.dir === -treffer.dir0 && treffer.i === 1 && treffer.p === 1 && !treffer.aus
+        && treffer.neu === -treffer.d && treffer.sperre > 0
+        && rand.gnade && !rand.spaet.vorher && !rand.spaet.aus && rand.spaet.k === 1 && !rand.frueh.aus && rand.frueh.k === 1
+        && rand.zuFrueh.aus && rand.zuFrueh.grund === "daneben" && rand.vorbei.aus && rand.vorbei.grund === "vorbei" && rand.vorbei.k === 0,
+        `Tresor: Ein Klick kehrt den Zeiger nicht um (die nächste Kerbe nicht auf der anderen Seite), ein Doppeltipp zählt, oder der Rand der Kerbe wirkt nicht wie beschrieben: ${JSON.stringify({ treffer, rand })}`);
+      pruefe(doppel.art === "doppel1" && doppel.n === 3 && doppel.dir === doppel.dir0 && doppel.art2 === "doppel2" && doppel.t2 >= bK.DOPPEL_T - 0.001 && doppel.t2 <= bK.DOPPEL_T + bK.DOPPEL_T_PLUS + 0.001 && doppel.sicht === 0
+        && wander.art === "wander" && Math.abs(wander.weg - wander.soll) < 1e-9 && wander.weg > 0.005
+        && schnapp.art === "schnapp" && !schnapp.vor.aus && schnapp.vor.k === 1 && schnapp.nach.aus && schnapp.nach.grund === "vorbei" && schnapp.nach.drin
+        && offen.ev === "klick,offen" && offen.tresore === 1 && offen.p === 3 + bK.BONUS && offen.offen > 0 && offen.kerbe && offen.zaehlt === false
+        && offen.n === 2 && offen.w === 0 && offen.dir === 1 && offen.i === 0 && offen.art === "" && offen.ev2 === "neu" && Math.abs(offen.ms - bK.OFFEN_MS) < 5,
+        `Tresor: Doppel-, Wander- oder Schnappkerbe oder der offene Tresor wirken nicht wie beschrieben: ${JSON.stringify({ doppel, wander, schnapp, offen })}`);
+    }
+    pruefe(befund.fein.p >= befund.grob.p * 2.5 && befund.mittel.p >= befund.grob.p * 1.2 && befund.fein.t <= 120
+      && befund.mittel.t >= 15 && befund.mittel.t <= 60 && befund.grob.t <= 30 && befund.grob.kMin >= 3 && befund.grob.tMin >= 4
+      && befund.blind.every((r) => r.t <= 3 && r.k === 0 && r.grund === "daneben"),
+      `Tresor: Genaue Spieler kommen nicht klar weiter als ungenaue, die Runden sind nicht kurz, ungenaue knacken den ersten Tresor nicht, oder wer blind tippt, kommt zu weit: ${JSON.stringify({ fein: befund.fein, mittel: befund.mittel, grob: befund.grob, blind: befund.blind })}`);
+
+    // Finger und Leertaste: Der erste Tipp startet nur (er zählt nicht), der
+    // nächste auf der Kerbe klickt; eine gehaltene Taste tippt nicht weiter.
+    await seite.evaluate(() => { const H = window.LernappTresor; H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    const finger = await seite.evaluate(() => {
+      const H = window.LernappTresor, st = H.state, kern = H.kern;
+      const host = document.querySelector("#trs-stage");
+      const tipp = () => host.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 5, pointerType: "touch", clientX: 200, clientY: 500, bubbles: true }));
+      const vor = st.phase;
+      tipp();
+      const los = st.phase;
+      for (let i = 0; i < 5; i += 1) H.takt(1 / 60);
+      const tippsLos = st.S.tipps;
+      for (let i = 0; i < 2000 && kern.lage(st.S) < -0.004; i += 1) H.takt(1 / 240);
+      tipp();
+      for (let i = 0; i < 6; i += 1) H.takt(1 / 60);
+      return { vor, los, tippsLos, kerben: st.S.kerben, dir: st.S.dir, endet: st.endet > 0, rollt: window.scrollY };
+    });
+    await seite.evaluate(() => { const H = window.LernappTresor; H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    await seite.keyboard.press("Space");
+    const taste1 = await seite.evaluate(() => {
+      const H = window.LernappTresor, st = H.state, kern = H.kern;
+      const phase = st.phase;
+      for (let i = 0; i < 2000 && kern.lage(st.S) < -0.012; i += 1) H.takt(1 / 240);
+      return { phase, tipps: st.S.tipps };
+    });
+    await seite.keyboard.press("Space");
+    const taste2 = await seite.evaluate(() => {
+      const H = window.LernappTresor, st = H.state;
+      for (let i = 0; i < 6; i += 1) H.takt(1 / 60);
+      const vor = st.tippQ.length;
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", repeat: true, bubbles: true, cancelable: true }));
+      return { kerben: st.S.kerben, endet: st.endet > 0, vor, nach: st.tippQ.length };
+    });
+    pruefe(finger.vor === "bereit" && finger.los === "spiel" && finger.tippsLos === 0 && finger.kerben === 1 && finger.dir === -1 && !finger.endet && finger.rollt === 0
+      && taste1.phase === "spiel" && taste1.tipps === 0 && taste2.kerben === 1 && !taste2.endet && taste2.vor === 0 && taste2.nach === 0,
+      `Tresor: Finger oder Leertaste starten die Runde nicht, oder ein Tipp auf der Kerbe klickt nicht: ${JSON.stringify({ finger, taste1, taste2 })}`);
+
+    // Der Pilot spielt bis 30 Punkte, dann hört er auf: Alarm, und kurz
+    // darauf steht die Tafel da – unter der Zahl die Rechnung: Kerben und
+    // offene Tresore, zusammen.
+    await seite.evaluate(() => {
+      const H = window.LernappTresor, st = H.state;
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.S.punkte >= 30 && st.autopilot) H.autopilot(false);
+        H.takt(1 / 60);
+      }
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(1600);
+    const tafel = await seite.evaluate(() => {
+      const st = window.LernappTresor.state, S = st.S;
+      return {
+        zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "",
+        text: document.querySelector(".cm-result-detail")?.textContent || "",
+        kasse: [...document.querySelectorAll(".cm-result-rechnung > span")].map((t) => t.textContent),
+        phase: st.phase, grund: st.grund, punkte: st.punkte, kerben: S.kerben, tresore: S.tresore,
+      };
+    });
+    const k = tafel.kasse;
+    pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/.test(tafel.label) && tafel.punkte >= 30 && tafel.tresore >= 2
+      && k.length === 6 && k[0] === `${tafel.kerben} Kerben` && k[1] === String(tafel.kerben)
+      && k[2] === `${tafel.tresore} Tresore offen × ${bK.BONUS}` && k[3] === `+ ${tafel.tresore * bK.BONUS}` && k[4] === "zusammen" && k[5] === String(tafel.punkte)
+      && tafel.kerben + tafel.tresore * bK.BONUS === tafel.punkte && tafel.grund === "vorbei"
+      && /^Kerbe verpasst – Alarm · \d+ Sekunden$/.test(tafel.text),
+      `Tresor: Nach dem Alarm steht keine Tafel mit Punkten, darunter Kerben + offene Tresore = zusammen, Grund und Sekunden: ${JSON.stringify(tafel)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Tresor: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Er wird mit der Saat seines Schlosses
+    // aufgezeichnet, und wer ihn anschaut, sieht dieselben Kerben, den Zeiger
+    // zur selben Spielzeit genau dort, wo er war, dieselben Klicks (mit Klang)
+    // und offenen Tresore – und am Schluss den Alarm, dann die Tafel. Noch
+    // einmal angeschaut, geschieht wieder dasselbe.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__tresor")) return;
+      sessionStorage.setItem("__tresor", "1");
+      localStorage.setItem("mini.name", "Knacker");
+    });
+    await seite.goto(`${BASIS}/tresor`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappTresor?.view?.cssW > 0 && window.LernappTresor.state.S, null, { timeout: 8000 });
+    // Der Pilot spielt bis 40 Punkte, dann hört er auf.
+    const spur = await seite.evaluate(() => {
+      const H = window.LernappTresor;
+      const st = H.state;
+      const weg = [];
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.S.punkte >= 40 && st.autopilot) H.autopilot(false);
+        // Ungleiche Bilder: So fallen die Proben auf alle Schritte.
+        H.takt(1 / 60 + (n % 7) * 0.0005);
+        if (!st.endet) weg.push([Math.round(st.S.ms), st.S.w, st.S.n, st.S.i]);
+      }
+      return weg;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("safeCrack_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappTresor.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`safeCrack_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn);
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1,
+        punkte: st.punkte, grund: st.grund, kerben: st.S.kerben, tresore: st.S.tresore, tipps: st.S.tipps,
+        klickTon: toene.filter((t) => t === "tresor.klick").length, offenTon: toene.filter((t) => t === "tresor.offen").length,
+        alarmTon: toene.filter((t) => t === "tresor.alarm").length, kurs: window.LernappTresor.kursText(30),
+      };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "r1" && gespielt.mitOrt && gespielt.aus === 2 && gespielt.punkte >= 40
+      && gespielt.tresore >= 3 && gespielt.klickTon === gespielt.kerben && gespielt.offenTon === gespielt.tresore && gespielt.alarmTon === 1,
+      `Tresor: Der Lauf wird nicht mit Saat, Tipps und Ende hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/tresor?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappTresor?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappTresor.kursText(30));
+    pruefe(kurs === gespielt.kurs && kurs.length > 300, `Tresor: Beim Zuschauen entsteht ein anderes Schloss:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+    const anschauen = async (runde) => {
+      await seite.evaluate(() => {
+        window.__schau = { aus: 0, tafel: 0, weg: [], protokoll: (window.ArcadeKlang?.protokoll || []).length };
+        const st = window.LernappTresor.state;
+        const f = () => {
+          if (st.phase === "zuschauen" && !st.endet && st.S.ms > 100) window.__schau.weg.push([st.S.ms, st.S.w, st.S.n, st.S.i]);
+          if (!window.__schau.aus && st.endet) window.__schau.aus = performance.now();
+          if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+          requestAnimationFrame(f);
+        };
+        requestAnimationFrame(f);
+      });
+      // Beim Zuschauen tippt der Finger nichts.
+      if (runde === 1) {
+        await seite.mouse.click(200, 500);
+        await seite.keyboard.press("Space");
+      }
+      const nachher = await seite.evaluate(() => ({ phase: window.LernappTresor.state.phase, q: window.LernappTresor.state.tippQ.length }));
+      await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 120000 }).catch(() => {});
+      const angeschaut = await seite.evaluate(() => {
+        const st = window.LernappTresor.state;
+        const toene = (window.ArcadeKlang?.protokoll || []).slice(window.__schau.protokoll).map((p) => p.id);
+        return {
+          phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+          kerben: st.S.kerben, tresore: st.S.tresore, tipps: st.S.tipps, klickTon: toene.filter((t) => t === "tresor.klick").length, alarmTon: toene.filter((t) => t === "tresor.alarm").length,
+          vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.aus), weg: window.__schau.weg,
+        };
+      });
+      // Der Zeiger beim Zuschauen – zur selben Spielzeit genau dort, im selben
+      // Tresor bei derselben Kerbe (beide Seiten rechnen in Schritten von 33/8 ms).
+      const damals = new Map(spur.map((p) => [p[0], p]));
+      const gleich = angeschaut.weg.filter((q) => damals.has(Math.round(q[0]))).map((q) => { const p = damals.get(Math.round(q[0])); return Math.max(...[1, 2, 3].map((j) => Math.abs(q[j] - p[j]))); });
+      const neben = { proben: angeschaut.weg.length, gleich: gleich.length, max: gleich.length ? Math.max(...gleich) : 99 };
+      pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === gespielt.grund && nachher.phase === "zuschauen" && nachher.q === 0,
+        `Tresor: Beim Zuschauen (${runde}. Mal) geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, nachher })}`);
+      pruefe(angeschaut.kerben === gespielt.kerben && angeschaut.tresore === gespielt.tresore && angeschaut.tipps === gespielt.tipps && angeschaut.klickTon === gespielt.kerben && angeschaut.alarmTon === 1
+        && angeschaut.vorTafel >= 800 && neben.gleich > 150 && neben.max < 1e-9,
+        `Tresor: Beim Zuschauen (${runde}. Mal) fehlen Klicks, Tresore, ihr Klang oder der Alarm vor der Tafel, oder der Zeiger ist nicht dort, wo er war: ${JSON.stringify({ gespielt: { kerben: gespielt.kerben, tresore: gespielt.tresore }, ...angeschaut, weg: undefined, neben })}`);
+    };
+    await anschauen(1);
+    await seite.click(".gz-tafel:not([hidden]) .gz-nochmal").catch(() => {});
+    await seite.waitForFunction(() => window.LernappTresor.state.phase === "zuschauen" && !window.LernappTresor.state.endet, null, { timeout: 8000 }).catch(() => {});
+    await anschauen(2);
+    await kontext.close();
+  }
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.
@@ -25670,7 +26027,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 75 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 76 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 5
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -25678,7 +26035,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /76/.test(umgeteilt.titel[1] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /77/.test(umgeteilt.titel[1] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
     // TTop, das höchste Tier: gespeichert als 8, steht aber zuoberst – vor
     // Tier 1, im Bereich «Spiele», in der Wahl neben jedem Spiel und unter
@@ -25701,7 +26058,7 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*75 Spiele$/.test(imTop.titel[1])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*76 Spiele$/.test(imTop.titel[1])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
       && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier 1"])
       && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 1, 7, 8])
@@ -25760,7 +26117,7 @@ try {
     pruefe(!(await form.locator("details.adm-reihe-teil").evaluate((d) => d.open)),
       "Bei allen Spielen von Tier 1 ist die Reihenfolge im Turnierformular offen (und länger als das Formular).");
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "doppelganger", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceAxe", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lighthouse", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorCabinet", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "doppelganger", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceAxe", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lighthouse", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorCabinet", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "safeCrack", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
@@ -28434,7 +28791,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 572, `klang.js kennt nicht alle 572 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 580, `klang.js kennt nicht alle 580 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

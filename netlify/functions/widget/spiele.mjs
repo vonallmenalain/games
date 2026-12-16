@@ -85,4 +85,5 @@ export const SPIELE = {
   "doppelganger": ["Doppelgänger", "Punkte"],
   "mirrorCabinet": ["Spiegelkabinett", "Punkte"],
   "iceAxe": ["Pickel", "Meter"],
+  "safeCrack": ["Tresor", "Punkte"],
 };
