@@ -541,6 +541,15 @@
     "schneemann.velo": { s: "woosh-kurz" },
     "schneemann.wagen": { s: "boee" },
     "schneemann.schmelzen": { d: "platsch" },
+    "sturmauge.sturm": { s: "a-wind", schleife: true },
+    "sturmauge.regen": { s: "a-regen", schleife: true },
+    "sturmauge.grollen": { s: "a-grollen", schleife: true },
+    "sturmauge.donner": { s: "donner" },
+    "sturmauge.ring": { s: "woosh-kurz" },
+    "sturmauge.anstoss": { s: "flatter" },
+    "sturmauge.wende": { s: "boee" },
+    "sturmauge.absturz": { s: "brecher" },
+    "sturmauge.schrei": { s: "schrei" },
     // Hackbrett: jede Saite mit ihrer eigenen Tonhöhe ({ note }: MIDI), der
     // falsche Griff, das Ende und das Feuer im Ofen der Stube.
     "hackbrett.ton": { s: "hackbrett" },
@@ -573,6 +582,7 @@
     avalancheBeacon: "lawinenpieps",
     dominoRun: "dominobahn",
     summerSnowman: "schneemann",
+    stormEye: "sturmauge",
     dulcimer: "hackbrett",
   };
 
