@@ -608,6 +608,16 @@
     "leuchtturm.aus": { s: "verpuffen" },
     "leuchtturm.donner": { s: "donner" },
     "leuchtturm.flackern": { s: "knistern" },
+    "doppelgaenger.halle": { s: "a-wind", schleife: true },
+    "doppelgaenger.rueck": { s: "aufladen", schleife: true },
+    "doppelgaenger.los": { s: "woosh-kurz" },
+    "doppelgaenger.ticken": { s: "klick" },
+    "doppelgaenger.knapp": { s: "pieps" },
+    "doppelgaenger.schluessel": { s: "pling" },
+    "doppelgaenger.zu": { s: "klack" },
+    "doppelgaenger.tor": { s: "harfe" },
+    "doppelgaenger.begegnung": { s: "widerhall" },
+    "doppelgaenger.glocke": { s: "glocke" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -640,6 +650,7 @@
     fleaCircus: "flohzirkus",
     mopedFlip: "toeffli",
     lighthouse: "leuchtturm",
+    doppelganger: "doppelgaenger",
   };
 
   // ---------------------------------------------------------------------------

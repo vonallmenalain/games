@@ -132,6 +132,7 @@ service cloud.firestore {
         "fleaCircus",
         "mopedFlip",
         "lighthouse",
+        "doppelganger",
       ];
     }
 

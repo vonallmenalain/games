@@ -134,6 +134,7 @@
     { id: "fleaCircus", titel: "Flohzirkus", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.flohzirkus", einheit: "Punkte" },
     { id: "mopedFlip", titel: "Töffli", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.toeffli", einheit: "Punkte" },
     { id: "lighthouse", titel: "Leuchtturm", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.leuchtturm", einheit: "Punkte" },
+    { id: "doppelganger", titel: "Doppelgänger", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.doppelgaenger", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

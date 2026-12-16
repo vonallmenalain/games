@@ -142,6 +142,7 @@
     { id: "fleaCircus", seite: "flohzirkus", page: "flohzirkus" },
     { id: "mopedFlip", seite: "toeffli", page: "toeffli" },
     { id: "lighthouse", seite: "leuchtturm", page: "leuchtturm" },
+    { id: "doppelganger", seite: "doppelgaenger", page: "doppelgaenger" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -178,6 +179,7 @@
     fleaCircus: "2026-12-16",
     mopedFlip: "2026-12-16",
     lighthouse: "2026-12-16",
+    doppelganger: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -296,6 +298,8 @@
     mopedFlip: 1,
     // Leuchtturm: Ziehen dreht den Turm, die Flamme hüpft – liegt beim Aufsetzen eine Luke unter ihr, fällt sie ein Stockwerk tiefer; Pfützen löschen sie, ohne neues Stockwerk geht ihr der Zug aus.
     lighthouse: 1,
+    // Doppelgänger: Schlüssel holen, durchs Tor – dann läuft die Zeit zurück, und jedes frühere Ich geht seinen Weg noch einmal; wer einem begegnet, ist draussen.
+    doppelganger: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -528,6 +532,10 @@
     // (Hundertstel Stockwerke), c das Ende (1 Pfütze, 2 kein Zug). Gelesen wird alle drei Schritte; die
     // Flamme fällt beim Zuschauen aus der Saat Schritt für Schritt neu – leuchtturm.js, zuschauenTakt.
     lighthouse: { fassung: "l1" },
+    // Doppelgänger: a, b wo die Figur ist (Einheiten zu 2 cm), c die Schleife mal 8, dazu 1 mit Schlüssel,
+    // 2 während die Zeit zurückläuft, 4 am Schluss. Türen und Schlüssel kommen beim Zuschauen aus der Saat,
+    // die Echos aus der Aufzeichnung selbst – doppelgaenger.js, zuschauenTakt.
+    doppelganger: { fassung: "d1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

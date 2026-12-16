@@ -82,4 +82,5 @@ export const SPIELE = {
   "fleaCircus": ["Flohzirkus", "Punkte"],
   "mopedFlip": ["Töffli", "Punkte"],
   "lighthouse": ["Leuchtturm", "Punkte"],
+  "doppelganger": ["Doppelgänger", "Punkte"],
 };

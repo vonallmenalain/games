@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -837,7 +837,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4350,6 +4350,7 @@ try {
     ["/flohzirkus", "Flohzirkus", () => window.LernappFlohzirkus.kursText(20)],
     ["/toeffli", "Töffli", () => window.LernappToeffli.kursText(20)],
     ["/leuchtturm", "Leuchtturm", () => window.LernappLeuchtturm.kursText(30)],
+    ["/doppelgaenger", "Doppelgänger", () => window.LernappDoppelgaenger.kursText(20)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -24206,6 +24207,322 @@ try {
       `Leuchtturm: Beim Zuschauen fehlen Stockwerke, Durchschläge, ihr Klang oder das Erlöschen vor der Tafel, oder die Flamme ist nicht dort, wo sie war: ${JSON.stringify({ gespielt: { stock: gespielt.stock, schlaege: gespielt.schlaege }, ...angeschaut, weg: undefined, neben })}`);
     await kontext.close();
   }
+  // --- 4g77. Doppelgänger: Schlüssel holen, durchs Tor – und den früheren Ichs ausweichen ----
+  // Eine Schleife dauert ein paar Sekunden: Schlüssel holen, durchs Tor.
+  // Dann läuft die Zeit zurück, und jedes frühere Ich geht seinen Weg
+  // genau noch einmal. Wer einem begegnet oder das Tor nicht rechtzeitig
+  // erreicht, ist draussen. Man kommt dort herein, wo man hinausging. Die
+  // Welt (Türen, Schlüssel, Zeiten) kommt nur aus der Saat: Die erste Tür
+  // ist unten, kein Tor wird zweimal benutzt, die Schlüssel liegen zuerst
+  // nah, später weiter, und die Uhr wird von der vierten Schleife an
+  // knapper. Der Pilot kommt in vier festen Welten weit, und dieselbe Welt
+  // gibt denselben Lauf; nachgebildete Spieler mit kurzer Sicht und
+  // langsamem Blick kommen durch den Anfang, genauere weiter.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 800 });
+    await seite.goto(`${BASIS}/doppelgaenger`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappDoppelgaenger?.view?.cssW > 0 && window.LernappDoppelgaenger.state.S, null, { timeout: 8000 });
+    const satz = await seite.evaluate(() => document.querySelector(".dpg-prompt")?.textContent || "");
+    pruefe(/Schlüssel/.test(satz) && /Tor/.test(satz) && /läuft die Zeit zurück/.test(satz) && /jedes frühere Ich geht seinen Weg/.test(satz) && /Begegne keinem/.test(satz),
+      `Doppelgänger: Vor dem Start steht die Regel nicht in einem Satz: «${satz}»`);
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappDoppelgaenger;
+      const { K, kern, pilot } = H;
+      const st = H.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      const wuerfel = (saat) => { let a = saat >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
+      const mittel = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
+      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät.
+      const spiel = (saat) => {
+        H.halte(saat);
+        neu();
+        H.autopilot({ sicht: 18 });
+        H.losGehts();
+        for (let n = 0; n < 2e5 && !st.endet; n += 1) H.takt(1 / 60);
+        const S = st.S;
+        return { n: S.geschafft, p: S.punkte, bonus: S.bonus, ms: S.ms, grund: st.grund, x: S.x, y: S.y };
+      };
+      const piloten = [1, 2, 3, 4].map((i) => spiel(i * 7919));
+      const nochmal = spiel(7919);
+      H.autopilot(false);
+      // Wer nichts tut, steht an der ersten Tür, bis die Zeit abläuft.
+      H.halte(7919);
+      neu();
+      H.losGehts();
+      for (let n = 0; n < 1e4 && !st.endet; n += 1) H.takt(1 / 60);
+      const nichts = { ms: st.S.ms, p: st.S.punkte, grund: st.grund, lt: st.S.lt };
+
+      // Die Welt: 12 Saaten, je 20 Schleifen.
+      const welten = Array.from({ length: 12 }, (_, i) => {
+        const W = kern.neueWelt(wuerfel((i + 1) * 104729));
+        return Array.from({ length: 20 }, (_, n) => kern.schleife(W, n + 1));
+      });
+      const T = kern.TUER;
+      const ab = (L) => Math.hypot(L.kx - T[L.s].x, L.ky - T[L.s].y);
+      const weg = (L) => ab(L) + Math.hypot(L.kx - T[L.g].x, L.ky - T[L.g].y);
+      const bau = {
+        start: welten.every((w) => w[0].s === K.START),
+        kette: welten.every((w) => w.every((L, i) => i === 0 || L.s === w[i - 1].g)),
+        // Kein Tor zweimal, und bis zur 14. Schleife alle Türen um mindestens drei Plätze (15°) getrennt.
+        einmal: welten.every((w) => new Set([K.START, ...w.map((L) => L.g)]).size === 21),
+        getrennt: welten.every((w) => {
+          const tueren = [K.START, ...w.slice(0, 14).map((L) => L.g)];
+          return tueren.every((a, i) => tueren.every((b, j) => i === j || kern.platzAbstand(a, b) >= 3));
+        }),
+        drin: welten.every((w) => w.every((L) => { const r = Math.hypot(L.kx, L.ky); return r <= K.RAND - 40 && r >= K.NABE + K.RF + 40; })),
+        nah: welten.every((w) => w.slice(0, 4).every((L) => ab(L) >= 240 && ab(L) <= 380)),
+        zeiten: JSON.stringify(welten[0].map((L) => L.L)),
+        wegFrueh: Math.round(mittel(welten.flatMap((w) => w.slice(0, 4)).map(weg))),
+        wegSpaet: Math.round(mittel(welten.flatMap((w) => w.slice(14, 20)).map(weg))),
+      };
+      const gleich = (() => {
+        const a = kern.neueWelt(wuerfel(99)), b = kern.neueWelt(wuerfel(99));
+        return JSON.stringify(Array.from({ length: 12 }, (_, n) => kern.schleife(a, n + 1))) === JSON.stringify(Array.from({ length: 12 }, (_, n) => kern.schleife(b, n + 1)));
+      })();
+
+      // Am Kern: gehen, Schlüssel, Tor, Rücklauf, Echo, Begegnung, Zeit.
+      const mech = (() => {
+        const W = kern.neueWelt(wuerfel(31));
+        const S = kern.neuerLauf(W);
+        const L1 = kern.schleife(W, 1);
+        const x0 = S.x, y0 = S.y;
+        kern.schritt(S, { x: S.x + 400, y: S.y + 300 });
+        const schritt1 = Math.round(Math.hypot(S.x - x0, S.y - y0));
+        const ev = [];
+        const geh = (ziel, max = 400) => {
+          for (let i = 0; i < max && S.lage === "lauf"; i += 1) {
+            kern.schritt(S, ziel);
+            for (const e of S.ereignis) ev.push(e.art);
+            if (Math.hypot(S.x - ziel.x, S.y - ziel.y) < 1) break;
+          }
+        };
+        // Erst zum Tor (zu), dann zum Schlüssel, dann durchs Tor.
+        const G = kern.TUER[L1.g];
+        geh({ x: G.x, y: G.y });
+        const zu = ev.includes("zu") && !ev.includes("tor");
+        geh({ x: L1.kx, y: L1.ky });
+        const griff = S.schluessel;
+        geh({ x: G.x, y: G.y });
+        const tor = { lage: S.lage, punkte: S.punkte, bonus: S.bonus, echos: S.echos.length };
+        let rueck = 0;
+        while (S.lage === "rueck" && rueck < 100) { kern.schritt(S, { x: 0, y: 0 }); rueck += 1; }
+        const neu2 = { n: S.n, lt: S.lt, x: S.x, y: S.y, tuer: kern.TUER[kern.schleife(W, 2).s], gx: G.x, gy: G.y };
+        // Das erste Ich geht seinen Weg: In Schleife 2 steht es Schritt für
+        // Schritt dort, wo die Figur in Schleife 1 war. Wer sich ihm in den
+        // Weg stellt, begegnet ihm.
+        const E = S.echos[0];
+        const mitte = Math.floor(E.e / 2);
+        const S2 = JSON.parse(JSON.stringify(S));
+        S2.W = W;
+        let begegnet = null;
+        for (let i = 0; i < 400 && S2.lage === "lauf"; i += 1) {
+          kern.schritt(S2, { x: E.x[mitte], y: E.y[mitte] });
+          if (S2.lage === "aus") begegnet = { grund: S2.grund, wer: S2.wer, lt: S2.lt };
+        }
+        // Wer an der Tür stehen bleibt, durch die er kam, dem kommt das
+        // letzte Ich genau dorthin entgegen: Sein Weg endet in dieser Tür
+        // (hier kam es schon einmal vorbei, als es sie zu fand).
+        const S3 = JSON.parse(JSON.stringify(S));
+        S3.W = W;
+        for (let i = 0; i < 400 && S3.lage === "lauf"; i += 1) kern.schritt(S3, null);
+        const endeTuer = E.x[E.e] === neu2.tuer.x && E.y[E.e] === neu2.tuer.y && E.t < E.e;
+        const nah = E.x.findIndex((x, i) => Math.hypot(x - neu2.tuer.x, E.y[i] - neu2.tuer.y) < K.KOLL);
+        return { schritt1, zu, griff, tor, rueck, neu2, begegnet, steht: { grund: S3.grund, wer: S3.wer, lt: S3.lt, nah, endeTuer } };
+      })();
+
+      // Nachgebildete Spieler: genau (lange Sicht, schneller Blick) und ungenau
+      // (kurze Sicht, langsamer Blick, gestreut) – je 12 Welten, ohne Bild.
+      const spieler = (art, n) => Array.from({ length: n }, (_, i) => {
+        const S = kern.neuerLauf(kern.neueWelt(wuerfel((i + 1) * 15485863)));
+        const P = pilot.pilotNeu({ ...art, saat: i + 11 });
+        for (let j = 0; j < 4e4 && S.lage !== "aus"; j += 1) kern.schritt(S, pilot.ziel(S, P));
+        return S.geschafft;
+      });
+      const genau = spieler({ sicht: 10, takt: 3, rand: 4, streu: 0.15 }, 12);
+      const ungenau = spieler({ sicht: 6, takt: 5, rand: 2, streu: 0.3 }, 12);
+      return { piloten, nochmal, nichts, bau, gleich, mech, genau, ungenau };
+    });
+    const b = befund;
+    pruefe(b.piloten.every((r) => r.n >= 10 && r.p >= 10 * r.n) && JSON.stringify(b.nochmal) === JSON.stringify(b.piloten[0]),
+      `Doppelgänger: Der Pilot kommt nicht in jeder Welt über zehn Schleifen, oder dieselbe Welt gibt nicht denselben Lauf: ${JSON.stringify({ piloten: b.piloten, nochmal: b.nochmal })}`);
+    pruefe(b.nichts.grund === "zeit" && b.nichts.p === 0 && b.nichts.ms >= 6900 && b.nichts.ms <= 7200,
+      `Doppelgänger: Wer nichts tut, ist nicht nach sieben Sekunden draussen: ${JSON.stringify(b.nichts)}`);
+    pruefe(b.bau.start && b.bau.kette && b.bau.einmal && b.bau.getrennt && b.bau.drin && b.bau.nah && b.gleich,
+      `Doppelgänger: Die Welt ist nicht gebaut wie beschrieben (erste Tür unten, jede Schleife beginnt am letzten Tor, kein Tor zweimal, Türen getrennt, Schlüssel drin und zuerst nah, dieselbe Saat gibt dieselbe Welt): ${JSON.stringify({ ...b.bau, gleich: b.gleich })}`);
+    const zeiten = JSON.parse(b.bau.zeiten);
+    pruefe(zeiten.slice(0, 4).every((z) => z === 7000) && zeiten[15] === 5200 && zeiten.every((z, i) => i === 0 || z <= zeiten[i - 1]) && zeiten[19] < 5200
+      && b.bau.wegSpaet > b.bau.wegFrueh + 120,
+      `Doppelgänger: Die Uhr wird nicht knapper oder die Wege nicht weiter: ${JSON.stringify({ zeiten, frueh: b.bau.wegFrueh, spaet: b.bau.wegSpaet })}`);
+    const m = b.mech;
+    pruefe(m.schritt1 >= 12 && m.schritt1 <= 14 && m.zu && m.griff && m.tor.lage === "rueck" && m.tor.echos === 1 && m.tor.punkte === 10 + m.tor.bonus && m.tor.bonus >= 2
+      && m.rueck === 27 && m.neu2.n === 2 && m.neu2.lt === 0 && m.neu2.x === m.neu2.tuer.x && m.neu2.y === m.neu2.tuer.y && Math.hypot(m.neu2.x - m.neu2.gx, m.neu2.y - m.neu2.gy) < 1
+      && m.begegnet?.grund === "echo" && m.begegnet.wer === 1 && m.steht.grund === "echo" && m.steht.wer === 1 && Math.abs(m.steht.lt - m.steht.nah) <= 1 && m.steht.endeTuer,
+      `Doppelgänger: Gehen, Schlüssel, Tor, Rücklauf oder die Begegnung mit dem früheren Ich wirken nicht wie beschrieben: ${JSON.stringify(m)}`);
+    const median = (l) => [...l].sort((x, y) => x - y)[Math.floor(l.length / 2)];
+    pruefe(b.ungenau.filter((n) => n >= 2).length >= 10 && median(b.genau) >= median(b.ungenau) + 4 && median(b.genau) <= 40,
+      `Doppelgänger: Ungenaue Spieler kommen nicht durch den Anfang, oder genaue nicht klar weiter: ${JSON.stringify({ genau: b.genau, ungenau: b.ungenau })}`);
+    await kontext.close();
+  }
+  {
+    // Die Eingaben: Die Maus zieht die Figur zu sich, die Pfeiltaste nach
+    // rechts, der Finger wie auf einem Touchpad (er kann irgendwo liegen).
+    const { kontext, seite } = await neueSeite({ width: 900, height: 760 });
+    await seite.goto(`${BASIS}/doppelgaenger`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappDoppelgaenger?.view?.cssW > 0, null, { timeout: 8000 });
+    const box = await seite.locator(".dpg-canvas").boundingBox();
+    const ziel = await seite.evaluate(() => window.LernappDoppelgaenger.bildVon(200, -300));
+    await seite.mouse.move(box.x + ziel.x, box.y + ziel.y);
+    await seite.mouse.down();
+    await seite.mouse.up();
+    await seite.waitForTimeout(900);
+    const maus = await seite.evaluate(() => { const S = window.LernappDoppelgaenger.state.S; return { phase: window.LernappDoppelgaenger.state.phase, x: S.x, y: S.y }; });
+    pruefe(maus.phase === "spiel" && maus.x > 120 && Math.hypot(maus.x - 200, maus.y + 300) < 120,
+      `Doppelgänger: Ein Klick startet die Runde nicht, oder die Figur läuft nicht zur Maus: ${JSON.stringify(maus)}`);
+    await seite.mouse.move(box.x + 5, box.y + box.height - 5);
+    await seite.evaluate(() => { document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    await seite.mouse.move(box.x + box.width + 50, box.y + 10);
+    await seite.keyboard.down("ArrowRight");
+    await seite.waitForTimeout(500);
+    await seite.keyboard.up("ArrowRight");
+    const taste = await seite.evaluate(() => { const S = window.LernappDoppelgaenger.state.S; return { phase: window.LernappDoppelgaenger.state.phase, x: S.x, y: S.y }; });
+    pruefe(taste.phase === "spiel" && taste.x > 80 && Math.abs(taste.y - (-468)) < 60,
+      `Doppelgänger: Die Pfeiltaste startet nicht oder führt die Figur nicht nach rechts: ${JSON.stringify(taste)}`);
+    await kontext.close();
+  }
+  {
+    const { kontext, seite } = await neueSeite({ width: 390, height: 780 }, { handy: true });
+    await seite.goto(`${BASIS}/doppelgaenger`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappDoppelgaenger?.view?.cssW > 0, null, { timeout: 8000 });
+    // Ein Finger setzt weit weg von der Figur auf und zieht 60 Pixel nach oben.
+    const finger = await seite.evaluate(async () => {
+      const H = window.LernappDoppelgaenger;
+      const c = document.querySelector(".dpg-canvas");
+      const r = c.getBoundingClientRect();
+      const x = r.left + r.width * 0.8, y = r.top + r.height * 0.3;
+      const pe = (typ, yy, ziel = c) => ziel.dispatchEvent(new PointerEvent(typ, { pointerType: "touch", pointerId: 7, clientX: x, clientY: yy, bubbles: true, isPrimary: true }));
+      const vorher = { x: H.state.S.x, y: H.state.S.y };
+      pe("pointerdown", y);
+      for (let i = 1; i <= 6; i += 1) pe("pointermove", y - i * 10);
+      pe("pointerup", y - 60, window);
+      await new Promise((res) => setTimeout(res, 900));
+      return { phase: H.state.phase, vorher, x: H.state.S.x, y: H.state.S.y, soll: 60 / H.view.s, satz: document.querySelector(".dpg-prompt")?.textContent || "" };
+    });
+    pruefe(finger.phase === "spiel" && Math.abs(finger.x - finger.vorher.x) < 3 && Math.abs(finger.y - finger.vorher.y - finger.soll) < 4 && /Finger/.test(finger.satz),
+      `Doppelgänger: Der Finger führt die Figur nicht wie ein Touchpad (gleich weit, wo immer er liegt): ${JSON.stringify(finger)}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut – zweimal, in zwei Welten: Er wird mit der
+    // Saat aufgezeichnet, und wer ihn anschaut, sieht dieselben Türen, die
+    // Figur Schritt für Schritt dort, wo sie war, und jedes Echo genau auf
+    // seinem Weg, dieselben Tore mit ihrem Klang – und am Schluss die
+    // Begegnung, dann die Tafel.
+    for (const [saat, bis] of [[4242, 5], [777, 9]]) {
+      const { kontext, seite } = await neueSeite({ width: 420, height: 800 });
+      await seite.addInitScript(() => {
+        if (sessionStorage.getItem("__dpg")) return;
+        sessionStorage.setItem("__dpg", "1");
+        localStorage.setItem("mini.name", "Reto");
+      });
+      await seite.goto(`${BASIS}/doppelgaenger`, { waitUntil: "load" });
+      await seite.waitForFunction(() => window.LernappDoppelgaenger?.view?.cssW > 0 && window.LernappDoppelgaenger.state.S, null, { timeout: 8000 });
+      // Der Pilot spielt bis zur Schleife «bis», dann bleibt die Figur an
+      // ihrer Tür stehen – bis ihr letztes Ich durch diese Tür zurückkommt.
+      const spur = await seite.evaluate(({ saat, bis }) => {
+        const H = window.LernappDoppelgaenger;
+        const st = H.state;
+        H.halte(saat);
+        document.querySelector(".cm-bar-left .cm-icon-again").click();
+        H.autopilot({ sicht: 18 });
+        H.losGehts();
+        const weg = [];
+        for (let n = 0; n < 2e5 && !st.endet; n += 1) {
+          if (st.autopilot && st.S.n >= bis && st.S.lage === "lauf") H.autopilot(false);
+          H.takt(1 / 60);
+          if (!st.endet && st.phase === "spiel") weg.push([Math.round(st.S.ms), st.S.x, st.S.y, st.S.n, st.S.echos.map((E) => { const o = H.kern.echoBei(E, st.S.lt); return o ? `${o.x},${o.y}` : "-"; }).join(";")]);
+        }
+        return weg;
+      }, { saat, bis });
+      await seite.waitForSelector(".cm-result-score", { timeout: 15000 }).catch(() => {});
+      await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("doppelganger_")), null, { timeout: 4000 }).catch(() => {});
+      // Die Zahl zählt hoch – bis sie steht.
+      await seite.waitForFunction(() => document.querySelector(".cm-result-score")?.textContent === String(window.LernappDoppelgaenger.state.punkte), null, { timeout: 4000 }).catch(() => {});
+      const gespielt = await seite.evaluate(() => {
+        const st = window.LernappDoppelgaenger.state;
+        const kennung = localStorage.getItem("mini.id");
+        const geist = window.__miniGeister?.get(`doppelganger_${kennung}`) || null;
+        let d = null;
+        try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+        const lauf = window.LernappGeist.entpacke(geist?.bahn);
+        const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+        return {
+          kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.c), dt: lauf?.dt, aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1,
+          punkte: st.punkte, grund: st.grund, wer: st.wer, n: st.S.geschafft, torTon: toene.filter((t) => t === "doppelgaenger.tor").length,
+          endeTon: toene.filter((t) => t === "doppelgaenger.begegnung" || t === "doppelgaenger.glocke").length, kurs: window.LernappDoppelgaenger.kursText(12),
+          kasse: [...document.querySelectorAll(".cm-result-rechnung > span")].map((t) => t.textContent), bonus: st.S.bonus,
+          zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "",
+          detail: document.querySelector(".cm-result-detail")?.textContent || "",
+        };
+      });
+      pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "d1" && gespielt.mitOrt && gespielt.dt === 33 && (gespielt.aus & 4) === 4
+        && gespielt.n === bis - 1 && gespielt.grund === "echo" && gespielt.wer === bis - 1 && gespielt.torTon === gespielt.n && gespielt.endeTon >= 1,
+        `Doppelgänger (Welt ${saat}): Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+      const k = gespielt.kasse;
+      pruefe(gespielt.zahl === String(gespielt.punkte) && /Punkte/.test(gespielt.label) && k.length === 6 && k[0] === `${gespielt.n} Schleifen × 10` && k[1] === String(gespielt.n * 10)
+        && k[2] === "Restzeit (volle Sekunden)" && k[3] === `+ ${gespielt.bonus}` && k[4] === "zusammen" && k[5] === String(gespielt.punkte) && gespielt.n * 10 + gespielt.bonus === gespielt.punkte
+        && new RegExp(`^Deinem ${gespielt.wer}\\. Ich begegnet · schnellste Schleife \\d+,\\d s$`).test(gespielt.detail),
+        `Doppelgänger (Welt ${saat}): Nach dem Ende steht keine Tafel mit Punkten, darunter Schleifen + Restzeit = zusammen, und woran es endete: ${JSON.stringify({ zahl: gespielt.zahl, label: gespielt.label, kasse: k, detail: gespielt.detail })}`);
+      if (saat === 4242) {
+        const ohneRegel = await klassenOhneRegel(seite);
+        pruefe(ohneRegel.length === 0, `Doppelgänger: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+      }
+      await seite.goto(`${BASIS}/doppelgaenger?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+      await seite.waitForFunction(() => window.LernappDoppelgaenger?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+      const kurs = await seite.evaluate(() => window.LernappDoppelgaenger.kursText(12));
+      pruefe(kurs === gespielt.kurs && kurs.length > 100, `Doppelgänger (Welt ${saat}): Beim Zuschauen entsteht eine andere Welt:\n  gespielt ${gespielt.kurs.slice(0, 200)}\n  angeschaut ${kurs.slice(0, 200)}`);
+      await seite.evaluate(() => {
+        window.__schau = { ende: 0, tafel: 0, weg: [] };
+        const H = window.LernappDoppelgaenger;
+        const st = H.state;
+        const f = () => {
+          if (st.phase === "zuschauen" && !st.endet && st.S.ms > 0) window.__schau.weg.push([Math.round(st.S.ms), st.S.x, st.S.y, st.S.n, st.S.echos.map((E) => { const o = H.kern.echoBei(E, st.S.lt); return o ? `${o.x},${o.y}` : "-"; }).join(";")]);
+          if (!window.__schau.ende && st.endet) window.__schau.ende = performance.now();
+          if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+          requestAnimationFrame(f);
+        };
+        requestAnimationFrame(f);
+      });
+      // Beim Zuschauen bewegt der Finger nichts.
+      await seite.mouse.move(100, 300);
+      await seite.mouse.down();
+      await seite.keyboard.down("ArrowLeft");
+      await seite.waitForTimeout(300);
+      await seite.keyboard.up("ArrowLeft");
+      await seite.mouse.up();
+      const nachher = await seite.evaluate(() => ({ phase: window.LernappDoppelgaenger.state.phase }));
+      await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 120000 }).catch(() => {});
+      const angeschaut = await seite.evaluate(() => {
+        const st = window.LernappDoppelgaenger.state;
+        const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+        return {
+          phase: st.phase, punkte: st.punkte, grund: st.grund, wer: st.wer, n: st.S.geschafft, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+          torTon: toene.filter((t) => t === "doppelgaenger.tor").length, vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.ende), weg: window.__schau.weg,
+        };
+      });
+      // Zur selben Spielzeit: die Figur genau dort und jedes Echo genau dort, wo es damals war.
+      const damals = new Map(spur.map((p) => [p[0], p]));
+      const vergleich = angeschaut.weg.filter((q) => damals.has(q[0]));
+      const daneben = vergleich.filter((q) => { const p = damals.get(q[0]); return p[1] !== q[1] || p[2] !== q[2] || p[3] !== q[3] || p[4] !== q[4]; });
+      const echos = vergleich.filter((q) => q[4] && q[4] !== "-").length;
+      pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === gespielt.grund
+        && angeschaut.wer === gespielt.wer && angeschaut.n === gespielt.n && nachher.phase === "zuschauen",
+        `Doppelgänger (Welt ${saat}): Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, nachher })}`);
+      pruefe(angeschaut.torTon === gespielt.torTon && angeschaut.vorTafel >= 800 && vergleich.length > 100 && echos > 60 && !daneben.length,
+        `Doppelgänger (Welt ${saat}): Beim Zuschauen fehlen Tore oder ihr Klang, das Ende vor der Tafel, oder Figur und Echos gehen nicht dort, wo sie gingen: ${JSON.stringify({ torTon: [gespielt.torTon, angeschaut.torTon], vorTafel: angeschaut.vorTafel, proben: vergleich.length, echos, daneben: daneben.slice(0, 3).map((q) => [q, damals.get(q[0])]) })}`);
+      await kontext.close();
+    }
+  }
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.
@@ -24598,7 +24915,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 72 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 73 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 5
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -24606,7 +24923,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /73/.test(umgeteilt.titel[1] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /74/.test(umgeteilt.titel[1] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
     // TTop, das höchste Tier: gespeichert als 8, steht aber zuoberst – vor
     // Tier 1, im Bereich «Spiele», in der Wahl neben jedem Spiel und unter
@@ -24629,7 +24946,7 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*72 Spiele$/.test(imTop.titel[1])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*73 Spiele$/.test(imTop.titel[1])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
       && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier 1"])
       && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 1, 7, 8])
@@ -24688,7 +25005,7 @@ try {
     pruefe(!(await form.locator("details.adm-reihe-teil").evaluate((d) => d.open)),
       "Bei allen Spielen von Tier 1 ist die Reihenfolge im Turnierformular offen (und länger als das Formular).");
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lighthouse", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "doppelganger", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lighthouse", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
@@ -27362,7 +27679,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 541, `klang.js kennt nicht alle 541 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 551, `klang.js kennt nicht alle 551 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),
