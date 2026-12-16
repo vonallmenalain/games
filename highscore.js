@@ -132,6 +132,7 @@
     { id: "dulcimer", titel: "Hackbrett", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.hackbrett", einheit: "Noten" },
     { id: "ropeTeam", titel: "Seilschaft", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.seilschaft", einheit: "Punkte" },
     { id: "fleaCircus", titel: "Flohzirkus", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.flohzirkus", einheit: "Punkte" },
+    { id: "mopedFlip", titel: "Töffli", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.toeffli", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

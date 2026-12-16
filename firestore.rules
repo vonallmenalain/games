@@ -130,6 +130,7 @@ service cloud.firestore {
         "dulcimer",
         "ropeTeam",
         "fleaCircus",
+        "mopedFlip",
       ];
     }
 

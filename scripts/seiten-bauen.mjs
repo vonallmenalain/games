@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-5";
+export const FASSUNG = "2026-12-16-6";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -526,6 +526,12 @@ export const SPIELE = [
     titel: "Flohzirkus", buehne: { id: "flz-stage", klasse: "cm-stage flz-stage" },
     text: "Flohzirkus: Spann einen Faden, der Floh federt davon hoch – ein alter Flohzirkus unter der Lupe, nachts im Zelt, von der Manege bis unter die Kuppel. Ein Strich ist ein Seidenfaden: flach gespannt geht es gerade hinauf, schräg zur Seite, und jeder Faden hält nur einen Sprung. Das Bild steigt immer schneller – vorbei an Messern, Kerzen, Fackeln und Jonglierkeulen, mitten durch die Feuerreifen.",
     baut: "das Zirkuszelt bei Nacht mit Manege, Messern, Kerzen, Feuerreifen und dem Floh",
+  },
+  {
+    seite: "toeffli", spiel: "mopedFlip", page: "toeffli", js: "toeffli.js",
+    titel: "Töffli", buehne: { id: "tfl-stage", klasse: "cm-stage tfl-stage" },
+    text: "Töffli: Halten gibt Gas, in der Luft dreht Halten einen Salto – eine Passstrasse im Alpenglühen, Arven, Heuschober und die Lichter im Tal. Das Töffli knattert über Holzrampen, Tobel und die grosse Heuschanze: rechtzeitig loslassen und auf beiden Rädern landen. Jeder Salto füllt den Tank, der sich sonst leert.",
+    baut: "die Passstrasse im Alpenglühen mit Rampen, Tobeln, Heuschanze und dem Töffli",
   },
 ];
 

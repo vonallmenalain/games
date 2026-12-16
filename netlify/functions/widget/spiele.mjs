@@ -80,4 +80,5 @@ export const SPIELE = {
   "dulcimer": ["Hackbrett", "Noten"],
   "ropeTeam": ["Seilschaft", "Punkte"],
   "fleaCircus": ["Flohzirkus", "Punkte"],
+  "mopedFlip": ["Töffli", "Punkte"],
 };

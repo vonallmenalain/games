@@ -6473,6 +6473,131 @@ nicht; die Tafel zeigt die Rechnung, Grund und Sprünge; ein eigener Lauf wird
 hinterlegt (Fassung f1) und läuft angeschaut genau gleich, mit denselben
 Reifen und ihrem Klang.
 
+### Töffli (Dezember 2026)
+
+**Töffli** (`toeffli.js`, `mopedFlip`, Fassung `t1`, Einheit «Punkte») – eine
+Passstrasse in der Abenddämmerung, von der Seite (2D-Canvas): hinten glühen
+die Gipfel, davor Arvenwälder, Wiesen mit Heuschobern, Kühen und Hütten, in
+deren Fenstern das Licht angeht. Mit jedem Meter wird es dunkler (Alpenglühen bei
+0 m, Dämmerung bei 280 m, Nacht mit Mond und Sternen ab 700 m). Auf der
+Strasse knattert ein Töffli mit Fahrer, Helm und Schal über Holzrampen,
+Tobel und alle acht Abschnitte über die grosse Heuschanze. Eine Regel:
+**Halten gibt Gas. In der Luft dreht Halten einen Salto rückwärts –
+loslassen, und auf beiden Rädern landen.** Der Tank leert sich; jeder
+gelandete Salto füllt ihn nach.
+
+**Das Töffli.** Am Boden zieht Halten mit 8 m/s² aus dem Stand (`GAS`), bis
+11,5 m/s (`VMAX0`, später 14, `VMAX1`); losgelassen rollt es aus (1,2 m/s²,
+`ROLL`). Fällt die Strasse schneller weg als das Töffli fällt (Rampenkante,
+Tobel), hebt es ab (Schwerkraft 14 m/s², `G`). In der Luft dreht Halten
+einen Rückwärtssalto, immer gleich schnell (7,6 rad/s, später 10,5, `ROT`)
+– erst nach einem kurzen Moment in der Luft (0,25 s, später 0,12,
+`LUFT_ROT`), damit wer über die Kante Gas gibt, nicht schon dreht.
+Loslassen hält die Drehung an; liegt das Töffli dann weniger als 0,8 rad
+(später 0,3, `FOLGE`) neben der Flugbahn, legt es sich nach ihr und kurz vor
+dem Boden nach dem Hang. Gelandet wird mit den Rädern, höchstens 0,62 rad
+(gut 35°, `TOL`) schief; schief aufgesetzt kostet Schwung (bis 40 %,
+`VERLUST`). **Schluss** ist, wenn es zu schief aufsetzt, Helm oder Brust
+zuerst aufschlagen, es an eine Kante fährt, in den Tobel fällt, 1,5 s steht
+(`STEHEN_S`) oder ohne Benzin 2,5 s ausrollt (`LEER_S`). **Der Tank** leert
+sich je Sekunde um 5 % (`TANK_AB0`), später 9,5 % (`TANK_AB1`, höchstens
+11 %); ein Salto füllt 32 % nach, ein Doppelsalto 80 %, ein dreifacher alles
+(`TANK_SALTO`). **Punkte:** jeder Meter einer, dazu ein Salto 10, ein
+Doppelsalto 30, ein dreifacher 60 – als «Salto +10» über dem Töffli, nur wenn
+er gelandet ist.
+
+**Die Strecke.** 24 m Strasse (`START`), dann Abschnitte: die ersten sieben
+immer gleich – kleine Rampe, mittlere, kleiner Tobel, mittlere Rampe, ein
+Stück Strasse, kleiner Tobel, grosse Rampe –, jeder achte die Heuschanze
+(`HEU_ALLE`, immer gleich gebaut, 1,85 s Flug: Zeit für einen Doppelsalto).
+Dazwischen würfelt `LernappZufall` Strasse (20 %, später 4 %, nie zweimal
+hintereinander), Tobel (28 %, später 48 %) oder Rampen (klein, mittel,
+gross); kleine Sprünge – Hüpfer, zu kurz für einen Salto – werden später
+selten. Jede Rampe hat einen
+Anlauf, einen Kicker und einen Landehang, dessen Neigung (8° bis 40°,
+`HANG_MAX`) so gesucht wird, dass ein Flug mit vollem Gas so lange dauert,
+wie es die Rampe verspricht (mittel 1,24 s, später 0,98; gross 1,62, später
+1,3); ein Tobel ist so breit, dass er mit Schwung zu schaffen ist (60 % bis
+gut 90 % der Weite bei voller Fahrt), und hinter einem mittleren Tobel ist
+der Hang so gebaut, dass er so lange fliegt wie über eine mittlere Rampe.
+Knapp hinter einer Kante fährt das Töffli in der Richtung weiter, aus der
+es kam (`KNICK`), und hebt ab, statt die Wand hinunterzufahren. **Schwerer**
+wird es ab 60 m auf
+650 m (`EINSTIEG`, `RAMPE`): kürzere Anläufe (im Mittel 12,4 m früh, 10 m
+spät), breitere Tobel (6 m, dann 7,7 m), kürzere Flüge, schnellere
+Drehung, weniger Hilfe beim Ausrichten, ein durstigerer Motor. Ausgespielt
+mit nachgebildeten Spielern, die dort loslassen, wo der Pilot loslassen
+würde, aber nur in einem Fenster, das ihnen breit genug ist, gestreut und
+etwas zu spät (je 7 Strecken): 30 ms Streuung, Fenster 90 ms: Mitte 91 s,
+1173 m; 50 ms, 140 ms, 10 ms zu spät: 42 s, 506 m; 80 ms, 200 ms, 20 ms zu
+spät: 22 s, 245 m. Wer keinen Salto wagt, stürzt am Anfang nicht, aber nach
+gut 20 s (knapp 250 m) ist das Benzin alle. Der Pilot fährt ohne Ende (in
+300 Strecken keiner, dem vor einer Minute das Benzin ausgeht).
+Nachgebildete Spieler sehen die Fenster voraus, darum ist der Anfang
+grosszügig (lange Flüge, viel Hilfe beim Ausrichten, langsame Drehung).
+Die Schrauben: `ROT`, `FOLGE`, `LUFT_ROT`, `TOL`, `TANK_AB0`, `TANK_AB1`,
+`TANK_SALTO`, `FLUG_MITTEL`, `FLUG_GROSS` und in `abschnitt` die Anteile.
+
+**Bewusst anders als ein reines Physikspiel:** Die Drehung beginnt erst nach
+einem Moment in der Luft, das Töffli legt sich ohne Halten nach der
+Flugbahn (eine Hilfe, die mit der Strecke kleiner wird), die Landehänge
+sind so gerechnet, dass die Flugzeit stimmt, und mit leerem Tank ist nach
+2,5 s Schluss statt nach einer langen Talfahrt. So ist jeder Sprung lesbar
+und fair, und das Können steckt im Loslassen.
+
+**Die Steuerung.** Finger, Maus oder Stift irgendwo auf der Fläche halten;
+am Rechner auch Leertaste, Enter oder Pfeil hoch. Der erste Druck startet
+die Runde. Kein Neigen, kein zweiter Knopf.
+
+Gerechnet wird in festen Schritten von 11 ms, in Metern, nur mit
+Grundrechenarten und Wurzeln (Sinus und Arcustangens als Reihen); der
+Finger zählt alle drei Schritte (33 ms). Aufgezeichnet wird, wo das Töffli
+ist (`a`, `b` in Dezimetern), ob der Finger liegt (`c` 1), dass Schluss ist
+(plus 4) und wie es geneigt ist (64stel einer Drehung mal 8), nach der
+Spielzeit: Gegner fahren als blasse Töffli mit Namen mit, und ein
+angeschauter Lauf baut mit seiner Saat dieselbe Strecke und fährt genau
+gleich, mit denselben Saltos und Klängen; erst nach dem Sturz kommt die
+Tafel. Der eingebaute Pilot (`pilot`) probiert beim Absprung aus, wie lange
+er halten kann, und nimmt die meisten Saltos, deren Fenster breit genug ist
+– für die Vorführung und die Prüfung. Die Tafel zeigt «Deine Punkte»,
+darunter die Rechnung (Meter gefahren, Saltos, zusammen), den Grund («Zu
+schief gelandet», «Kopfüber aufgeschlagen», «An der Kante hängen
+geblieben», «In den Tobel gestürzt», «Stehen geblieben», «Benzin alle»),
+die Sprünge und die Doppelsaltos.
+
+**Das Bild.** Der Himmel ist eine vorgemalte Ebene (Verlauf, Glühen,
+Wolkenstreifen, Mond), alle 6 m neu gemalt; Gipfel, Wald und Wiese sind
+vorgemalte Kacheln in drei Tiefen, die 1:1 aufgelegt werden; Töffli und
+Fahrer sind vorgemalte Bilder. Die Erde hat Schichten und Steine, ein
+Tobel Felswände, Felsbänder und unten einen Bach; Holzrampen stehen auf
+Stützen, die Heuschanze ist aus Ballen und trägt Fähnchen, alle 20 m steht
+ein Pfosten. Bei
+Nacht leuchtet der Scheinwerfer (ein vorgemalter Kegel, aufgehellt), aus dem
+Auspuff kommt blauer Rauch, mit Gas mehr. Für Neue steht in den ersten
+Runden unten ein kurzer Hinweis. Zwölf Klänge aus vorhandenen: der Motor
+als Schleife (lauter mit Gas und Fahrt), Grillen am Abend, ein Kick beim
+Start, ein Zischen beim Absprung, ein weiches Aufsetzen, das Klacken der
+Holzrampe, eine Harfe beim Salto, eine kleine Fanfare beim Doppelsalto, das
+Nachtanken, ein sanftes Absinken, wenn der Tank leer ist, ein Krachen beim
+Sturz und ein Fall in den Tobel.
+
+Prüfung 4g75: Vor dem Start steht die Regel in einem Satz; der Pilot kommt
+in vier festen Strecken eine Minute weit (mindestens 500 m, acht Saltos und
+ein Doppelsalto), zweimal gleich, und in 24 weiteren Strecken geht ihm vor
+einer Minute das Benzin nicht aus; wer nichts tut, bleibt nach 1,5 s stehen;
+sechs Strecken beginnen mit derselben Folge, und die Heuschanze steht
+genau in jedem achten Abschnitt, nie folgen sich zwei Strassenstücke; über
+20 Strecken sind die Tobel später
+breiter und die Anläufe kürzer, Fahrt, Durst und Drehung steigen; Gas,
+Ausrollen, das Drehen (erst nach dem Moment in der Luft) und Anhalten,
+gerade, schiefe und kopfüber Landungen, Salto und Doppelsalto (Punkte und
+Benzin), der Tobel und der leere Tank wirken wie beschrieben; genaue
+Spieler kommen klar weiter als ungenaue, die mittleren in 25 bis 90 s, und
+wer keinen Salto wagt, kommt durch den Anfang; Finger und Leertaste starten
+und geben Gas; die Tafel rechnet Meter und Saltos zusammen; ein eigener
+Lauf wird hinterlegt (Fassung t1) und läuft angeschaut genau gleich, mit
+denselben Saltos und ihrem Klang.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026
