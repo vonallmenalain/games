@@ -141,6 +141,7 @@
     { id: "ropeTeam", seite: "seilschaft", page: "seilschaft" },
     { id: "fleaCircus", seite: "flohzirkus", page: "flohzirkus" },
     { id: "mopedFlip", seite: "toeffli", page: "toeffli" },
+    { id: "iceAxe", seite: "pickel", page: "pickel" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -176,6 +177,7 @@
     ropeTeam: "2026-12-16",
     fleaCircus: "2026-12-16",
     mopedFlip: "2026-12-16",
+    iceAxe: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -292,6 +294,8 @@
     fleaCircus: 1,
     // Töffli: Halten gibt Gas, in der Luft dreht Halten einen Salto – rechtzeitig loslassen und auf den Rädern landen; jeder Salto füllt den Tank.
     mopedFlip: 1,
+    // Pickel: der Finger führt nur den Eispickel – hakt er im Eis, zieht der Finger das Murmeltier daran hoch; 60 Sekunden, so hoch wie möglich.
+    iceAxe: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -520,6 +524,10 @@
     // Neigung in 64steln einer Drehung mal 8 (fürs Bild der Gegner). Gelesen wird alle drei Schritte; die
     // Fahrt entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – toeffli.js, zuschauenTakt.
     mopedFlip: { fassung: "t1" },
+    // Das Murmeltier: a, b, wo es ist (Dezimeter), c der Finger als Zahl ((x + 64) + 128 · (y + 64), x, y in
+    // Vierzigstelmetern vom Tier aus), nach dem Ende mit 16384. Gelesen wird alle drei Schritte; der Aufstieg
+    // entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – pickel.js, zuschauenTakt.
+    iceAxe: { fassung: "p1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

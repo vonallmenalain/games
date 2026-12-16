@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|pkl|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -837,7 +837,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "iceAxe"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4349,6 +4349,7 @@ try {
     ["/seilschaft", "Seilschaft", () => window.LernappSeilschaft.kursText(40)],
     ["/flohzirkus", "Flohzirkus", () => window.LernappFlohzirkus.kursText(20)],
     ["/toeffli", "Töffli", () => window.LernappToeffli.kursText(20)],
+    ["/pickel", "Pickel", () => window.LernappPickel.kursText(20)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -23762,6 +23763,381 @@ try {
     await kontext.close();
   }
 
+  // --- 4g79. Pickel: Der Finger führt den Pickel, hakt er, zieht er dich hoch ----
+  // Der Finger (die Maus) führt nur den Eispickel, höchstens eine Armlänge
+  // vom Murmeltier. Eis und verschneite Absätze halten, Felswände und
+  // Glatteis nicht. Hakt er, zieht der Finger das Tier daran hinauf – nie
+  // weiter als eine Armlänge –, und nach oben gerissen löst er sich. An einer
+  // Eiswand bremsen die Krallen, aus der Höhe ist es ein Absturz. 60 Sekunden,
+  // es zählt die grösste Höhe in Metern. Die ersten zehn Meter sind in jeder
+  // Wand gleich, alle zehn Meter ein Rastband, danach in fester Folge ein
+  // Eisfall, ein Dach, eine Glatteisplatte; weiter oben hält weniger. Der
+  // Pilot kommt in jeder Wand weit über 70 Meter, nirgends bleibt er hängen,
+  // und dieselbe Wand gibt denselben Lauf. Nachgebildete Spieler, die genau
+  // und schnell zielen, kommen klar höher als ungenaue, und auch die
+  // ungenauesten über den Einstieg. Mit echten Maus- und Fingerbewegungen
+  // klettert das Tier wie mit dem Pilot direkt.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/pickel`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappPickel?.view?.cssW > 0 && window.LernappPickel.state.S, null, { timeout: 8000 });
+    const satz = await seite.evaluate(() => document.querySelector(".pkl-prompt")?.textContent || "");
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappPickel;
+      const st = H.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät.
+      const imSpiel = (saat) => {
+        H.halte(saat);
+        neu();
+        H.autopilot(true);
+        H.losGehts();
+        for (let n = 0; n < 1e5 && !st.endet; n += 1) H.takt(1 / 60);
+        const S = st.S;
+        return { t: Math.round(S.ms / 100) / 10, p: S.punkte, hiebe: S.hiebe, rast: S.rast, x: Math.round(S.x * 1000) / 1000, y: Math.round(S.y * 1000) / 1000, grund: st.grund };
+      };
+      const genauImSpiel = [1, 2, 3].map((i) => imSpiel(i * 7919));
+      const nochmal = imSpiel(7919);
+      H.autopilot(false);
+      // Wer nichts tut, kommt nicht hoch – und nach 60 Sekunden ist Schluss.
+      H.halte(7919);
+      neu();
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) H.takt(1 / 60);
+      const nichts = { t: Math.round(st.S.ms / 100) / 10, p: st.S.punkte, hiebe: st.S.hiebe, grund: st.grund };
+      H.halte(null);
+      const { K, kern, pilot } = H;
+      const wuerfel = (saat) => { let a = saat >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
+      const rund = (v, n = 100) => Math.round(v * n) / n;
+      // Die Wand: der Einstieg (die ersten zehn Meter) in jeder Wand gleich,
+      // alle zehn Meter ein Rastband, danach in fester Folge Eisfall, Dach,
+      // Glatteisplatte – und weiter oben weniger Halt.
+      const welten = Array.from({ length: 16 }, (_, i) => { const W = kern.neueWelt(wuerfel((i + 1) * 104729)); kern.weltBis(W, 100); return W; });
+      const anfang = (W) => W.e.filter((E) => Math.max(E.y0, E.y1) <= 10 + 1e-9).map((E) => `${E.m[0]}${rund(E.x1)}/${rund(E.y1)}`).join(" ");
+      const anfaenge = new Set(welten.map(anfang));
+      const rast = welten.map((W) => W.rast.slice(0, 9).map((r) => r.y).join());
+      const glattUnten = welten.filter((W) => W.e.some((E) => E.m === "glatt" && Math.min(E.y0, E.y1) < 10)).length;
+      const dachBei = welten.map((W) => W.dach.slice(0, 3).map((i) => Math.floor(W.e[i].y0 / 10) * 10).join());
+      const band = (W, ya, yb) => {
+        let halt = 0, alle = 0, glatt = 0;
+        for (const E of W.e) {
+          const y = (E.y0 + E.y1) / 2;
+          if (y < ya || y >= yb) continue;
+          alle += E.len;
+          if (kern.haelt(E)) halt += E.len;
+          if (E.m === "glatt") glatt += E.len;
+        }
+        return { halt: halt / alle, glatt: glatt / alle };
+      };
+      const mittel = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+      const frueh = { halt: rund(mittel(welten.map((W) => band(W, 10, 30).halt))), glatt: rund(mittel(welten.map((W) => band(W, 10, 30).glatt))) };
+      const spaet = { halt: rund(mittel(welten.map((W) => band(W, 60, 90).halt))), glatt: rund(mittel(welten.map((W) => band(W, 60, 90).glatt))) };
+
+      // Der Pickel: Eis und verschneite Absätze halten, Felswände und
+      // Glatteis nicht. Das Tier hängt 0.9 m vor der Kante, die Spitze fährt hinein.
+      const W0 = welten[0];
+      const kante = (wie) => W0.e.find((E) => E.len > 0.5 && Math.min(E.y0, E.y1) > 2 && wie(E));
+      const probe = (E) => {
+        const S = kern.neuerLauf(W0);
+        const ax = (E.x0 + E.x1) / 2, ay = (E.y0 + E.y1) / 2;
+        Object.assign(S, { x: ax + E.nx * 0.9, y: ay + E.ny * 0.9, vx: 0, vy: 0, ox: -E.nx * 0.55, oy: -E.ny * 0.55, tx: null, ty: null, steht: false });
+        const ein = kern.eingabe({ x: -E.nx * 1.25, y: -E.ny * 1.25 });
+        const ev = [];
+        for (let i = 0; i < 9 && !S.haken; i += 1) { kern.schritt(S, ein); for (const e of S.ereignis) ev.push(e.art); }
+        return { S, haken: S.haken ? S.haken.m : null, ev: [...new Set(ev)].join() };
+      };
+      const eisWand = probe(kante((E) => E.m === "eis" && Math.abs(E.ny) < 0.2));
+      const eisBoden = probe(kante((E) => E.m === "eis" && E.ny > 0.9));
+      const felsWand = probe(kante((E) => E.m === "fels" && Math.abs(E.ny) < 0.2));
+      const felsBoden = probe(kante((E) => E.m === "fels" && E.ny > 0.9));
+      const glattE = probe(kante((E) => E.m === "glatt"));
+      // Hakt er auf einem Absatz, zieht der Finger unter dem Tier es hinauf –
+      // nie weiter als eine Armlänge; nach oben gerissen löst er sich.
+      const zug = (() => {
+        const { S } = probe(kante((E) => E.m === "eis" && E.ny > 0.9));
+        const H0 = S.haken;
+        let weit = 0;
+        const y0 = S.y;
+        for (let i = 0; i < 60; i += 1) { kern.schritt(S, kern.eingabe({ x: 0, y: -1.3 })); weit = Math.max(weit, Math.hypot(S.x - H0.x, S.y - H0.y)); }
+        const hoch = S.y - H0.y, haelt = Boolean(S.haken);
+        const ev = [];
+        for (let i = 0; i < 30 && S.haken; i += 1) { kern.schritt(S, kern.eingabe({ x: 0.3, y: 1.2 })); for (const e of S.ereignis) ev.push(e.art); }
+        return { vorher: rund(y0 - H0.y), hoch: rund(hoch), haelt, weit: rund(weit, 1000), los: !S.haken, ev: [...new Set(ev)].join() };
+      })();
+      // Fällt das Tier an einer Eiswand, bremsen die Krallen; an Fels nicht.
+      const rutsch = (m) => {
+        const E = kante((F) => F.m === m && Math.abs(F.ny) < 0.2 && F.len > 0.8);
+        const S = kern.neuerLauf(W0);
+        Object.assign(S, { x: E.x1 + E.nx * 0.3, y: Math.max(E.y0, E.y1) - 0.05, vx: 0, vy: -3, ox: E.nx * 0.6, oy: 0.2, tx: null, ty: null });
+        let vmin = 0;
+        for (let i = 0; i < 25; i += 1) { kern.schritt(S, kern.eingabe({ x: E.nx * 0.6, y: 0.2 })); vmin = Math.min(vmin, S.vy); }
+        return rund(vmin);
+      };
+      // Aus der Höhe auf einen Boden: abgestürzt; ein kleiner Hüpfer nicht.
+      const fall = (h) => {
+        const E = kante((F) => F.ny > 0.9 && F.len > 0.9);
+        const S = kern.neuerLauf(W0);
+        Object.assign(S, { x: (E.x0 + E.x1) / 2, y: E.y0 + K.RB + h, vx: 0, vy: 0, ox: -0.6, oy: 0.3, tx: null, ty: null });
+        const ev = [];
+        for (let i = 0; i < 150; i += 1) { kern.schritt(S, kern.eingabe({ x: -0.6, y: 0.3 })); for (const e of S.ereignis) ev.push(e.art); }
+        return { stuerze: S.stuerze, ev: [...new Set(ev)].join() };
+      };
+
+      // Nachgebildete Spieler: Sie zielen wie der Pilot, aber um streu Meter
+      // gestreut, reakt ms später und mit langsamerem Finger (tempo m/s).
+      const spieler = (saat, art) => {
+        const S = kern.neuerLauf(kern.neueWelt(wuerfel(saat)));
+        const P = pilot.pilotNeu({ ...art, saat: saat * 7 + 1 });
+        let ein = kern.eingabe({ x: S.ux, y: S.uy }), lastH = 0, lastT = 0, haengt = 0;
+        while (!S.aus) {
+          if (S.tick % K.EIN === 0) ein = kern.eingabe(pilot.ziel(S, P));
+          kern.schritt(S, ein);
+          if (S.hoch > lastH + 0.05) { lastH = S.hoch; lastT = S.ms; }
+          if (S.ms - lastT > 15000) haengt = 1;
+        }
+        return { p: S.punkte, t: rund(S.ms / 1000, 10), haengt };
+      };
+      const gruppe = (art, n = 8) => {
+        const l = Array.from({ length: n }, (_, i) => spieler((i + 1) * 7919, art));
+        const p = l.map((r) => r.p).sort((a, b) => a - b);
+        return { mitte: p[n >> 1], min: p[0], max: p[n - 1], t: Math.max(...l.map((r) => r.t)), haengt: l.reduce((a, r) => a + r.haengt, 0) };
+      };
+      const genau = gruppe({}, 16);
+      const fein = gruppe({ streu: 0.05, reakt: 150, tempo: 10 });
+      const mittelS = gruppe({ streu: 0.1, reakt: 250, tempo: 7 });
+      const grob = gruppe({ streu: 0.25, reakt: 500, tempo: 4 });
+      const neuling = gruppe({ streu: 0.35, reakt: 700, tempo: 3 });
+      return {
+        genauImSpiel, nochmal, nichts,
+        anfaenge: anfaenge.size, rast: [...new Set(rast)], glattUnten, dachBei: [...new Set(dachBei)], frueh, spaet,
+        eisWand: eisWand.haken + "|" + eisWand.ev, eisBoden: eisBoden.haken + "|" + eisBoden.ev, felsWand: felsWand.haken + "|" + felsWand.ev,
+        felsBoden: felsBoden.haken + "|" + felsBoden.ev, glatt: glattE.haken + "|" + glattE.ev,
+        zug, eisRutsch: rutsch("eis"), felsRutsch: rutsch("fels"), tief: fall(3), klein: fall(0.6),
+        genau, fein, mittel: mittelS, grob, neuling,
+        K: { L: K.L, KRALLE_V: K.KRALLE_V, RUNDE_MS: K.RUNDE_MS },
+      };
+    });
+    const bK = befund.K;
+    pruefe(/^(Wisch übers Bild, der Pickel folgt deinem Finger\.|Der Pickel folgt deiner Maus \(Klick zum Start\)\.) Hakt er ins Eis, zieh dich daran hoch – nach oben oder weg von der Wand löst er sich\. Felswände und Glatteis halten nicht\. Wie hoch kommst du in 60 Sekunden\?$/.test(satz),
+      `Pickel: Vor dem Start steht die Regel nicht in einem Satz: ${satz}`);
+    pruefe(befund.genauImSpiel.every((r) => r.t >= 60 && r.t <= 60.1 && r.grund === "zeit" && r.p >= 70 && r.rast >= 7) && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genauImSpiel[0]),
+      `Pickel: Der Pilot kommt im Spiel nicht in jeder Wand über 70 Meter, die Runde dauert nicht 60 Sekunden, oder dieselbe Wand gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genauImSpiel, nochmal: befund.nochmal })}`);
+    pruefe(befund.nichts.grund === "zeit" && befund.nichts.t >= 60 && befund.nichts.t <= 60.1 && befund.nichts.p === 0 && befund.nichts.hiebe === 0,
+      `Pickel: Wer nichts tut, kommt trotzdem hoch, oder die Runde endet nicht nach 60 Sekunden: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.anfaenge === 1 && befund.glattUnten === 0 && JSON.stringify(befund.rast) === JSON.stringify(["10,20,30,40,50,60,70,80,90"]) && JSON.stringify(befund.dachBei) === JSON.stringify(["20,50,80"])
+      && befund.spaet.halt < befund.frueh.halt - 0.05 && befund.spaet.glatt > befund.frueh.glatt + 0.06,
+      `Pickel: Der Einstieg ist nicht in jeder Wand gleich (ohne Glatteis), die Rastbänder stehen nicht alle zehn Meter, die Dächer nicht in fester Folge, oder weiter oben hält nicht weniger: ${JSON.stringify({ anfaenge: befund.anfaenge, glattUnten: befund.glattUnten, rast: befund.rast, dachBei: befund.dachBei, frueh: befund.frueh, spaet: befund.spaet })}`);
+    pruefe(befund.eisWand === "eis|hieb" && befund.eisBoden === "eis|hieb" && befund.felsBoden === "fels|hieb"
+      && /^null\|.*kratz/.test(befund.felsWand) && !/hieb/.test(befund.felsWand) && /^null\|.*kratz/.test(befund.glatt) && !/hieb/.test(befund.glatt),
+      `Pickel: Eis und verschneiter Fels halten den Pickel nicht, oder Felswand und Glatteis halten ihn: ${JSON.stringify({ eisWand: befund.eisWand, eisBoden: befund.eisBoden, felsBoden: befund.felsBoden, felsWand: befund.felsWand, glatt: befund.glatt })}`);
+    pruefe(befund.zug.haelt && befund.zug.hoch >= 1.2 && befund.zug.hoch > befund.zug.vorher + 0.3 && befund.zug.weit <= bK.L + 1e-6 && befund.zug.los && /los/.test(befund.zug.ev)
+      && befund.eisRutsch >= -bK.KRALLE_V - 0.05 && befund.felsRutsch < -3
+      && befund.tief.stuerze === 1 && /sturz/.test(befund.tief.ev) && befund.klein.stuerze === 0 && /landung/.test(befund.klein.ev),
+      `Pickel: Der Finger zieht das Tier nicht am Pickel hinauf (höchstens eine Armlänge), nach oben löst er sich nicht, die Krallen bremsen nicht an Eis, oder Stürze zählen falsch: ${JSON.stringify({ zug: befund.zug, eisRutsch: befund.eisRutsch, felsRutsch: befund.felsRutsch, tief: befund.tief, klein: befund.klein })}`);
+    {
+      const { genau, fein, mittel, grob, neuling } = befund;
+      pruefe(genau.min >= 75 && genau.haengt === 0 && [genau, fein, mittel, grob, neuling].every((g) => g.t === 60)
+        && fein.mitte <= genau.mitte - 15 && fein.mitte >= mittel.mitte * 1.2 && mittel.mitte >= grob.mitte * 1.4 && grob.mitte >= neuling.mitte * 1.3
+        && neuling.min >= 9,
+        `Pickel: Der Pilot bleibt in einer Wand hängen, genaue Spieler kommen nicht klar höher als ungenaue, oder die ungenauesten nicht über den Einstieg: ${JSON.stringify({ genau, fein, mittel, grob, neuling })}`);
+    }
+
+    // Finger: Der erste Druck startet die Runde, Wischen verschiebt den
+    // Pickel um den Weg des Fingers (TOUCH_PX Bildpunkte je Meter), nach dem
+    // Loslassen nichts mehr. Maus: Der Pickel steht dort, wo sie vom Tier aus steht.
+    await seite.evaluate(() => { const H = window.LernappPickel; H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    const eingaben = await seite.evaluate(() => {
+      const H = window.LernappPickel, st = H.state;
+      const host = document.querySelector("#pkl-stage");
+      const zeig = (art, x, y, typ = "touch") => (art === "pointerdown" ? host : window).dispatchEvent(new PointerEvent(art, { pointerId: 7, pointerType: typ, clientX: x, clientY: y, bubbles: true }));
+      const weiter = (n) => { for (let i = 0; i < n; i += 1) H.takt(1 / 60); };
+      const vor = st.phase;
+      const u0 = { ...st.ein };
+      zeig("pointerdown", 200, 500);
+      const los = st.phase;
+      zeig("pointermove", 200 + H.TOUCH_PX * 0.5, 500 - H.TOUCH_PX * 0.5);
+      weiter(4);
+      const u1 = { ...st.ein };
+      zeig("pointerup", 240, 460);
+      zeig("pointermove", 100, 650);
+      weiter(4);
+      const u2 = { ...st.ein };
+      H.zeichnen();
+      const r = document.querySelector(".pkl-canvas").getBoundingClientRect();
+      const o = H.bildVon(st.S.x + 1, st.S.y - 0.5);
+      zeig("pointermove", r.left + o.x, r.top + o.y, "mouse");
+      weiter(4);
+      const u3 = { ...st.ein };
+      return { vor, los, u0, u1, u2, u3, rollt: window.scrollY, satz: document.querySelector(".pkl-prompt")?.textContent || "" };
+    });
+    const nah = (a, b) => Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
+    pruefe(eingaben.vor === "bereit" && eingaben.los === "spiel" && nah(eingaben.u1, { x: eingaben.u0.x + 20, y: eingaben.u0.y + 20 }) && nah(eingaben.u2, eingaben.u1)
+      && Math.abs(eingaben.u3.x - 40) <= 2 && Math.abs(eingaben.u3.y + 20) <= 2 && eingaben.rollt === 0 && /^Wisch übers Bild/.test(eingaben.satz),
+      `Pickel: Der erste Druck startet nicht, Wischen verschiebt den Pickel nicht um den Weg des Fingers, oder die Maus führt ihn nicht dorthin, wo sie steht: ${JSON.stringify(eingaben)}`);
+
+    // Mit echten Maus- und Fingerbewegungen: Der Pilot zielt, aber sein Ziel
+    // kommt als Mausposition (vom Bild des Tiers aus, die Kamera läuft mit)
+    // bzw. als Wischweg an. In 20 Sekunden klettert das Tier fast so hoch wie
+    // mit dem Pilot direkt.
+    const klettern = {};
+    for (const art of ["direkt", "mouse", "touch"]) {
+      klettern[art] = await seite.evaluate((art) => {
+        const H = window.LernappPickel, st = H.state, { pilot, K } = H;
+        H.autopilot(art === "direkt");
+        H.halte(7919);
+        document.querySelector(".cm-bar-left .cm-icon-again").click();
+        const host = document.querySelector("#pkl-stage");
+        const flaeche = document.querySelector(".pkl-canvas");
+        const zeig = (typ, x, y) => (typ === "pointerdown" ? host : window).dispatchEvent(new PointerEvent(typ, { pointerId: 9, pointerType: art, clientX: x, clientY: y, bubbles: true }));
+        const P = pilot.pilotNeu({ saat: 1 });
+        const mein = { x: st.S.ux, y: st.S.uy };
+        let fx = 200, fy = 520, zuletzt = -1;
+        H.zeichnen();
+        if (art === "direkt") H.losGehts();
+        else zeig("pointerdown", fx, fy);
+        for (let n = 0; n < 20 * 60 && !st.endet; n += 1) {
+          H.zeichnen();
+          const takt = Math.floor(st.S.tick / K.EIN);
+          if (art !== "direkt" && takt !== zuletzt) {
+            zuletzt = takt;
+            let u = pilot.ziel(st.S, P);
+            const l = Math.hypot(u.x, u.y);
+            if (l > K.L) u = { x: (u.x * K.L) / l, y: (u.y * K.L) / l };
+            if (art === "mouse") {
+              const r = flaeche.getBoundingClientRect();
+              const o = H.bildVon(st.S.x + u.x, st.S.y + u.y);
+              zeig("pointermove", r.left + o.x, r.top + o.y);
+            } else {
+              fx += (u.x - mein.x) * H.TOUCH_PX;
+              fy -= (u.y - mein.y) * H.TOUCH_PX;
+              mein.x = u.x;
+              mein.y = u.y;
+              zeig("pointermove", fx, fy);
+            }
+          }
+          H.takt(1 / 60);
+        }
+        if (art === "touch") zeig("pointerup", fx, fy);
+        return { h: Math.round(st.S.hoch * 10) / 10, hiebe: st.S.hiebe, t: Math.round(st.S.ms / 100) / 10 };
+      }, art);
+    }
+    pruefe(klettern.direkt.h >= 22 && klettern.mouse.h >= klettern.direkt.h * 0.75 && klettern.touch.h >= klettern.direkt.h * 0.75 && klettern.mouse.t >= 19.5,
+      `Pickel: Mit echten Maus- oder Fingerbewegungen klettert das Tier nicht wie mit dem Pilot direkt: ${JSON.stringify(klettern)}`);
+
+    // Der Pilot klettert bis 30 Meter, dann lässt er los; nach 60 Sekunden
+    // steht die Tafel da: die Meter, darunter Hiebe und Rastbänder.
+    await seite.evaluate(() => {
+      const H = window.LernappPickel, st = H.state;
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.S.punkte >= 30 && st.autopilot) H.autopilot(false);
+        H.takt(1 / 60);
+      }
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(1600);
+    const tafel = await seite.evaluate(() => {
+      const st = window.LernappPickel.state, S = st.S;
+      return {
+        zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "",
+        text: document.querySelector(".cm-result-detail")?.textContent || "", phase: st.phase, punkte: st.punkte, hiebe: S.hiebe, rast: S.rast, stuerze: S.stuerze,
+      };
+    });
+    pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Meter/.test(tafel.label) && tafel.punkte >= 30 && tafel.punkte < 40
+      && tafel.text === [`${tafel.hiebe} Hiebe`, tafel.stuerze ? `${tafel.stuerze} Mal abgestürzt` : "", `${tafel.rast} Rastbänder`].filter(Boolean).join(" · "),
+      `Pickel: Nach 60 Sekunden steht keine Tafel mit den Metern, darunter Hiebe und Rastbänder: ${JSON.stringify(tafel)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Pickel: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Er wird mit der Saat seiner Wand
+    // aufgezeichnet, und wer ihn anschaut, sieht dieselbe Wand, das Tier und
+    // den Pickel zur selben Spielzeit genau dort, wo sie waren, dieselben
+    // Hiebe und Rastbänder (mit Klang) – und nach 60 Sekunden die Tafel.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__pickel")) return;
+      sessionStorage.setItem("__pickel", "1");
+      localStorage.setItem("mini.name", "Mira");
+    });
+    await seite.goto(`${BASIS}/pickel`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappPickel?.view?.cssW > 0 && window.LernappPickel.state.S, null, { timeout: 8000 });
+    // Ein nachgebildeter Spieler mit Streuung – mit Fehlgriffen und Abrutschen.
+    const spur = await seite.evaluate(() => {
+      const H = window.LernappPickel, st = H.state;
+      const weg = [];
+      H.autopilot({ streu: 0.08, reakt: 200, tempo: 8, saat: 5 });
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        H.takt(1 / 60);
+        if (!st.endet) weg.push([Math.round(st.S.ms), st.S.x, st.S.y, st.S.ox, st.S.oy]);
+      }
+      return weg;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("iceAxe_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappPickel.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`iceAxe_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn);
+      return {
+        kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1,
+        punkte: st.punkte, hiebe: st.S.hiebe, stuerze: st.S.stuerze, rast: st.S.rast, kurs: window.LernappPickel.kursText(30),
+      };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "p1" && gespielt.mitOrt && (gespielt.aus & 16384) === 16384 && gespielt.punkte >= 25 && gespielt.hiebe >= 20,
+      `Pickel: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/pickel?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappPickel?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappPickel.kursText(30));
+    pruefe(kurs === gespielt.kurs && kurs.length > 200, `Pickel: Beim Zuschauen entsteht eine andere Wand:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+    // Doppelt so schnell angeschaut – das Tier klettert trotzdem Schritt für Schritt.
+    await seite.evaluate(() => {
+      window.LernappPickel.zuschauer?.tempo?.(2);
+      window.__schau = { ende: 0, tafel: 0, weg: [], ab: performance.now() };
+      const st = window.LernappPickel.state;
+      const f = () => {
+        if (st.phase === "zuschauen" && !st.endet && st.S.ms > 100) window.__schau.weg.push([Math.round(st.S.ms), st.S.x, st.S.y, st.S.ox, st.S.oy]);
+        if (!window.__schau.ende && st.endet) window.__schau.ende = performance.now();
+        if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    // Beim Zuschauen führt die Maus nichts.
+    await seite.mouse.move(300, 300);
+    await seite.mouse.down();
+    await seite.mouse.move(100, 600, { steps: 5 });
+    await seite.mouse.up();
+    const nachher = await seite.evaluate(() => ({ phase: window.LernappPickel.state.phase }));
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 70000 }).catch(() => {});
+    const angeschaut = await seite.evaluate(() => {
+      const st = window.LernappPickel.state;
+      const toene = (window.ArcadeKlang?.protokoll || []).filter((p) => p.ms >= window.__schau.ab).map((p) => p.id);
+      return {
+        phase: st.phase, punkte: st.punkte, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        hiebe: st.S.hiebe, stuerze: st.S.stuerze, rast: st.S.rast, rastTon: toene.filter((t) => t === "pickel.rast").length, hiebTon: toene.filter((t) => t === "pickel.eis" || t === "pickel.fels").length,
+        endeTon: toene.filter((t) => t === "pickel.ende").length, vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.ende), weg: window.__schau.weg,
+      };
+    });
+    const damals = new Map(spur.map((p) => [p[0], p]));
+    const gleich = angeschaut.weg.filter((q) => damals.has(q[0])).map((q) => { const p = damals.get(q[0]); return Math.max(...[1, 2, 3, 4].map((j) => Math.abs(q[j] - p[j]))); });
+    const neben = { proben: angeschaut.weg.length, gleich: gleich.length, max: gleich.length ? Math.max(...gleich) : 99 };
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.endet && angeschaut.punkte === gespielt.punkte && nachher.phase === "zuschauen",
+      `Pickel: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, nachher })}`);
+    pruefe(angeschaut.hiebe === gespielt.hiebe && angeschaut.stuerze === gespielt.stuerze && angeschaut.rast === gespielt.rast && angeschaut.rastTon === gespielt.rast && angeschaut.hiebTon >= 5 && angeschaut.endeTon === 1
+      && angeschaut.vorTafel >= 300 && neben.gleich > 300 && neben.max < 1e-9,
+      `Pickel: Beim Zuschauen fehlen Hiebe, Rastbänder oder ihr Klang, oder Tier und Pickel sind nicht dort, wo sie waren: ${JSON.stringify({ gespielt: { hiebe: gespielt.hiebe, stuerze: gespielt.stuerze, rast: gespielt.rast }, ...angeschaut, weg: undefined, neben })}`);
+    await kontext.close();
+  }
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.
@@ -24154,7 +24530,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 71 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 72 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 5
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -24162,7 +24538,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /72/.test(umgeteilt.titel[1] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /73/.test(umgeteilt.titel[1] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
     // TTop, das höchste Tier: gespeichert als 8, steht aber zuoberst – vor
     // Tier 1, im Bereich «Spiele», in der Wahl neben jedem Spiel und unter
@@ -24185,7 +24561,7 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*71 Spiele$/.test(imTop.titel[1])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*72 Spiele$/.test(imTop.titel[1])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
       && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier 1"])
       && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 1, 7, 8])
@@ -24244,7 +24620,7 @@ try {
     pruefe(!(await form.locator("details.adm-reihe-teil").evaluate((d) => d.open)),
       "Bei allen Spielen von Tier 1 ist die Reihenfolge im Turnierformular offen (und länger als das Formular).");
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceAxe", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
@@ -26918,7 +27294,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 531, `klang.js kennt nicht alle 531 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 541, `klang.js kennt nicht alle 541 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

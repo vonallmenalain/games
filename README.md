@@ -6598,6 +6598,103 @@ und geben Gas; die Tafel rechnet Meter und Saltos zusammen; ein eigener
 Lauf wird hinterlegt (Fassung t1) und läuft angeschaut genau gleich, mit
 denselben Saltos und ihrem Klang.
 
+### Pickel (Dezember 2026)
+
+**Pickel** (`pickel.js`, `iceAxe`, Fassung `p1`, Einheit «Meter») – eine
+vereiste Felswand im Mondlicht, von der Seite (2D-Canvas): unten das Tal mit
+dem Wald und den Lichtern eines Dorfs, darüber das Nebelmeer, zwei
+verschneite Bergketten, oben Sterne, Mond und ein Nordlicht; je höher, desto
+tiefer die Nacht. Ein Murmeltier mit rotem Helm und Stirnlampe klettert die
+Wand hinauf – nur mit seinem kleinen Eispickel. Eine Regel: **Der Finger
+führt den Pickel. Hakt er ins Eis, zieh dich daran hoch – nach oben oder weg
+von der Wand löst er sich. Felswände und Glatteis halten nicht.** 60
+Sekunden; es zählt die grösste erreichte Höhe in Metern.
+
+**Der Pickel.** Die Spitze strebt dorthin, wo der Finger sie haben will,
+höchstens eine Armlänge vom Tier (1,5 m, `L`, mindestens 0,45 m, `LMIN`),
+mit 12 m/s (`VT`). Trifft sie Eis oder einen verschneiten Absatz (Fels, der
+nach oben schaut, `FELS_HALT`), hakt sie ein; an einer Felswand und an
+Glatteis gleitet sie ab (Kratzen, Funken). **Eingehakt** bewegt der Finger
+nicht mehr den Pickel, sondern das Tier: Ein Arm aus Feder und Dämpfer
+(`KP`, `KD`, höchstens 36 m/s² Zug, `AMAX`) zieht es dorthin, wo der Pickel
+zum Finger passt – wer den Pickel unter sich zieht, zieht sich hinauf, wer
+ihn über sich stemmt, drückt sich hoch, nie weiter als eine Armlänge. Will
+der Finger den Pickel nach oben oder aus der Wand (um 0,22 m, `LOS`), löst
+er sich. **Das Tier** ist ein Kreis (0,3 m, `RB`) mit Schwerkraft (13 m/s²,
+`G`); an steilen Wänden gleitet es, auf Böden reibt es (Glatteis fast gar
+nicht), an einer Eiswand krallt es sich fest und rutscht höchstens 1,1 m/s
+(`KRALLE_V`). Schlägt es mit mehr als 5,5 m/s auf (`STURZ_V`), ist es ein
+Absturz – das kostet nur Zeit. Wer nichts tut, kommt nicht vom Fleck.
+
+**Die Wand.** Eine Linie von unten nach oben, rechts davon Fels; jede Kante
+ist Eis, Fels oder Glatteis. Alle zehn Meter ein Rastband mit Fähnchen
+(`RAST`). Die ersten zehn Meter sind in jeder Wand gleich: griffige
+Eisstufen, dazwischen zwei Felsstufen (über die Kante greifen) und eine
+kurze Eiswand. Danach in fester Folge nach jedem Rastband ein Eisfall
+(höher, später mit Glatteisstücken und überhängend), ein Dach (der Pickel
+muss über die Kante greifen) und eine Glatteisplatte. Dazwischen würfelt
+`LernappZufall` Stufen, Eiswände, Platten und Spalten; ab 8 m auf 52 m
+(`EINSTIEG`, `RAMPE`) werden die Stufen höher, die Absätze schmaler, Fels
+und Glatteis häufiger, die Wände höher und schiefer (im Mittel über 16
+Wände: zwischen 10 und 30 m halten 92 % der Kanten, zwischen 60 und 90 m
+82 %; Glatteis 2 %, dann 13 %). Unter einem Glatteisboden ist die Wand immer
+Eis, und eine Glatteisplatte bleibt so klein, dass der Pickel von ihrem Fuss
+über die Kante reicht – sonst gäbe es Stellen, über die kein Pickel reicht.
+Ausgespielt mit nachgebildeten Spielern, die wie der Pilot zielen, aber
+gestreut, später und mit langsamerem Finger (je 12 Wände): ohne Fehler 89 m
+(Mitte), 5 cm Streuung, 150 ms, 10 m/s: 59 m; 10 cm, 250 ms, 7 m/s: 43 m;
+15 cm, 350 ms, 5 m/s: 33 m; 25 cm, 500 ms, 4 m/s: 24 m; 35 cm, 700 ms,
+3 m/s: 16 m. Simulationen waren bisher zu optimistisch, darum ist der
+Einstieg so grosszügig.
+
+**Die Steuerung.** Finger oder Stift: Wischen verschiebt den Pickel um den
+Weg des Fingers (80 Bildpunkte je Meter, `TOUCH_PX`), wo auch immer er
+liegt – der Finger verdeckt so nie das Tier. Maus: Der Pickel steht dort,
+wo die Maus vom Tier aus steht; ein Klick startet. Keine Tastatur. Für Neue
+steht in den ersten drei Runden unten, was der Finger gerade tut.
+
+Gerechnet wird in festen Schritten von 11 ms, in Metern, nur mit
+Grundrechenarten und Wurzeln; der Finger zählt alle drei Schritte (33 ms)
+als Ziel des Pickels in Vierzigstelmetern. Aufgezeichnet wird, wo das Tier
+ist (`a`, `b` in Dezimetern), und das Ziel des Pickels (`c`, nach dem Ende
+plus 16384): Gegner klettern als blasse Murmeltiere mit Namen mit, und ein
+angeschauter Lauf baut mit seiner Saat dieselbe Wand und klettert Schritt
+für Schritt genau gleich. Der eingebaute Pilot (`pilot`) sucht in
+Reichweite den Haltepunkt am weitesten die Wand hinauf, führt die Spitze aus
+der Luft hinein und zieht das Tier um die Kanten herum hinauf – für die
+Vorführung und die Prüfung. Die Tafel zeigt «Deine Meter», darunter die
+Hiebe, die Abstürze und die Rastbänder.
+
+**Das Bild.** Himmel, Bergketten mit Tal und Nebelmeer sind vorgemalte
+Ebenen, die Wand vorgemalte Kacheln zu fünf Metern (Fels mit Schichten und
+Rissen, Eis, Glatteis mit Glanz, Schnee auf allem, was nach oben schaut,
+Mondlicht auf den Kanten, Eiszapfen unter Dächern); alles wird 1:1
+aufgelegt. Das Murmeltier ist in drei Mienen vorgemalt, Arm und Pickel
+frisch; die Stirnlampe wirft einen vorgemalten Kegel. Beim Hieb splittert
+Eis, auf Fels sprühen Funken, beim Landen stäubt Schnee. Eine Linie zeigt,
+wie hoch es diese Runde schon war; die Uhr oben wird in den letzten zehn
+Sekunden rot. Zehn Klänge aus vorhandenen: der Hieb ins Eis, das Klacken
+auf Fels, das Rutschen, das Lösen, Landung und Sturz im Schnee, eine Harfe
+am Rastband, das Ticken der letzten fünf Sekunden, eine Glocke am Ende und
+der Nachtwind als Schleife (mit der Höhe lauter).
+
+Prüfung 4g79: Vor dem Start steht die Regel in einem Satz; der Pilot kommt
+im Spiel in drei Wänden über 70 m, zweimal gleich, und die Runde dauert
+genau 60 s; wer nichts tut, kommt nicht hoch; der Einstieg ist in 16 Wänden
+gleich und ohne Glatteis, die Rastbänder stehen alle zehn Meter, die Dächer
+bei 20, 50 und 80 m, und weiter oben hält weniger; Eis und verschneiter
+Fels halten den Pickel, Felswand und Glatteis nicht; eingehakt zieht der
+Finger das Tier hinauf, nie weiter als eine Armlänge, nach oben löst er
+sich; die Krallen bremsen an Eis, nicht an Fels, ein tiefer Fall ist ein
+Absturz, ein kleiner nicht; der Pilot bleibt in 16 Wänden nirgends hängen,
+genaue Spieler kommen klar höher als ungenaue und auch die ungenauesten
+über den Einstieg; Finger und Maus führen den Pickel wie beschrieben, und
+mit echten Maus- und Fingerbewegungen klettert das Tier in 20 s fast so
+hoch wie mit dem Pilot direkt; die Tafel zeigt Meter, Hiebe und
+Rastbänder; ein eigener Lauf wird hinterlegt (Fassung p1) und läuft
+angeschaut genau gleich, mit denselben Hieben und Rastbändern und ihrem
+Klang.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026
