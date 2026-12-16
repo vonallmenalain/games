@@ -136,6 +136,8 @@
     { id: "avalancheBeacon", seite: "lawinenpieps", page: "lawinenpieps" },
     { id: "dominoRun", seite: "dominobahn", page: "dominobahn" },
     { id: "summerSnowman", seite: "schneemann", page: "schneemann" },
+    { id: "stormEye", seite: "sturmauge", page: "sturmauge" },
+    { id: "dulcimer", seite: "hackbrett", page: "hackbrett" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -166,6 +168,8 @@
     avalancheBeacon: "2026-12-11",
     dominoRun: "2026-12-11",
     summerSnowman: "2026-12-11",
+    stormEye: "2026-12-16",
+    dulcimer: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -272,6 +276,10 @@
     dominoRun: 1,
     // Schneemann im Sommer: der Finger führt den Schneemann von Schatten zu Schatten – die Sonne schmilzt ihn, von unten kommt die Mittagshitze.
     summerSnowman: 1,
+    // Auge des Sturms: links und rechts halten kreist die Sturmschwalbe im Auge – durch die Lücken der Wolkenringe, die sich zur Mitte zusammenziehen.
+    stormEye: 1,
+    // Hackbrett: die leuchtende Saite anschlagen, bevor sie über den Steg rutscht – falsche Saite oder verpasst ist aus; lange Noten halten, Doppelgriffe, ein Medley, das schneller wird.
+    dulcimer: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -475,6 +483,17 @@
     // geschmolzen ist. Gelesen wird alle drei Schritte; er geht beim Zuschauen aus der Saat Schritt für
     // Schritt neu – schneemann.js, zuschauenTakt.
     summerSnowman: { fassung: "s1" },
+    // Das Auge des Sturms: a, wo die Schwalbe auf ihrer Bahn ist (Tausendstelradiant, frei weitergezählt –
+    // nie über den ganzen Kreis gesprungen), c 1 solange links gehalten wird, 2 rechts, 4 sobald ein Ring sie
+    // erfasst hat, 8 solange sie seitlich an einer Wand anliegt. Die Ringe kommen beim Zuschauen aus der Saat
+    // neu – sturmauge.js, zuschauenTakt.
+    stormEye: { fassung: "e1" },
+    // Das Hackbrett: a die Zeile der untersten offenen Note, b das Stück des Medleys, c die Anschläge mal 8 und
+    // 4 am Ende. Die Anschläge: je Chor eine Ziffer zur Basis 9 (×1, ×9, ×81, ×729) – 0 keiner, 1 bis 8 in welchem
+    // der acht Schritte dieser 33 ms –, dazu ×6561 der Schritt, in dem die lange Note losgelassen wurde. Das
+    // Stück läuft beim Zuschauen aus der Saat mit denselben Anschlägen Schritt für Schritt neu – hackbrett.js,
+    // zuschauenTakt.
+    dulcimer: { fassung: "h1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

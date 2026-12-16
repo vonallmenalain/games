@@ -128,6 +128,8 @@
     { id: "lightningRod", titel: "Blitzfänger", bereich: "konzentration", art: "punkte", key: "lernapp.blitzfaenger", einheit: "Punkte" },
     { id: "dominoRun", titel: "Dominobahn", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.dominobahn", einheit: "Punkte" },
     { id: "summerSnowman", titel: "Schneemann", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.schneemann", einheit: "Meter" },
+    { id: "stormEye", titel: "Auge des Sturms", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.sturmauge", einheit: "Ringe" },
+    { id: "dulcimer", titel: "Hackbrett", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.hackbrett", einheit: "Noten" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen
