@@ -141,6 +141,7 @@
     { id: "ropeTeam", seite: "seilschaft", page: "seilschaft" },
     { id: "fleaCircus", seite: "flohzirkus", page: "flohzirkus" },
     { id: "mopedFlip", seite: "toeffli", page: "toeffli" },
+    { id: "lighthouse", seite: "leuchtturm", page: "leuchtturm" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -176,6 +177,7 @@
     ropeTeam: "2026-12-16",
     fleaCircus: "2026-12-16",
     mopedFlip: "2026-12-16",
+    lighthouse: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -292,6 +294,8 @@
     fleaCircus: 1,
     // Töffli: Halten gibt Gas, in der Luft dreht Halten einen Salto – rechtzeitig loslassen und auf den Rädern landen; jeder Salto füllt den Tank.
     mopedFlip: 1,
+    // Leuchtturm: Ziehen dreht den Turm, die Flamme hüpft – liegt beim Aufsetzen eine Luke unter ihr, fällt sie ein Stockwerk tiefer; Pfützen löschen sie, ohne neues Stockwerk geht ihr der Zug aus.
+    lighthouse: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -520,6 +524,10 @@
     // Neigung in 64steln einer Drehung mal 8 (fürs Bild der Gegner). Gelesen wird alle drei Schritte; die
     // Fahrt entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – toeffli.js, zuschauenTakt.
     mopedFlip: { fassung: "t1" },
+    // Der Leuchtturm: a, wohin die Hand den Turm stellte (Teile, 2048 je Umdrehung), b, wo die Flamme ist
+    // (Hundertstel Stockwerke), c das Ende (1 Pfütze, 2 kein Zug). Gelesen wird alle drei Schritte; die
+    // Flamme fällt beim Zuschauen aus der Saat Schritt für Schritt neu – leuchtturm.js, zuschauenTakt.
+    lighthouse: { fassung: "l1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
