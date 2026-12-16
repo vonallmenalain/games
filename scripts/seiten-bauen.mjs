@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-1";
+export const FASSUNG = "2026-12-16-2";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -502,6 +502,12 @@ export const SPIELE = [
     titel: "Schneemann im Sommer", buehne: { id: "smr-stage", klasse: "cm-stage smr-stage" },
     text: "Schneemann im Sommer: Bleib im Schatten, die Sonne schmilzt ihn – ein Dorfplatz im Hochsommer, Pflaster, Brunnen, Café, Park und Badi. Der Finger führt den Schneemann von Schatten zu Schatten: unter Wolken, Sonnenschirmen und Bäumen, hinter Velos, Lieferwagen und dem Zeppelin her – bevor ihn die Mittagshitze einholt.",
     baut: "den Dorfplatz im Hochsommer mit Schatten, Schirmen, Brunnen und dem Schneemann",
+  },
+  {
+    seite: "flohzirkus", spiel: "fleaCircus", page: "flohzirkus", js: "flohzirkus.js",
+    titel: "Flohzirkus", buehne: { id: "flz-stage", klasse: "cm-stage flz-stage" },
+    text: "Flohzirkus: Spann einen Faden, der Floh federt davon hoch – ein alter Flohzirkus unter der Lupe, nachts im Zelt, von der Manege bis unter die Kuppel. Ein Strich ist ein Seidenfaden: flach gespannt geht es gerade hinauf, schräg zur Seite, und jeder Faden hält nur einen Sprung. Das Bild steigt immer schneller – vorbei an Messern, Kerzen, Fackeln und Jonglierkeulen, mitten durch die Feuerreifen.",
+    baut: "das Zirkuszelt bei Nacht mit Manege, Messern, Kerzen, Feuerreifen und dem Floh",
   },
 ];
 

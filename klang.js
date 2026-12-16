@@ -541,6 +541,18 @@
     "schneemann.velo": { s: "woosh-kurz" },
     "schneemann.wagen": { s: "boee" },
     "schneemann.schmelzen": { d: "platsch" },
+    "flohzirkus.zelt": { s: "a-publikum", schleife: true },
+    "flohzirkus.knistern": { s: "a-knistern", schleife: true },
+    "flohzirkus.los": { s: "trommelwirbel" },
+    "flohzirkus.spannen": { s: "klick" },
+    "flohzirkus.faden": { s: "pling" },
+    "flohzirkus.podest": { s: "absprung" },
+    "flohzirkus.wand": { s: "pop" },
+    "flohzirkus.reifen": { s: "fanfare-klein" },
+    "flohzirkus.feuer": { s: "verpuffen" },
+    "flohzirkus.messer": { s: "stich" },
+    "flohzirkus.keule": { s: "klack" },
+    "flohzirkus.fall": { s: "fall" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -567,6 +579,7 @@
     avalancheBeacon: "lawinenpieps",
     dominoRun: "dominobahn",
     summerSnowman: "schneemann",
+    fleaCircus: "flohzirkus",
   };
 
   // ---------------------------------------------------------------------------

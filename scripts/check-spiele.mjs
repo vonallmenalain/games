@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|flz|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -837,7 +837,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "fleaCircus"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4344,6 +4344,7 @@ try {
     ["/lawinenpieps", "Lawinenpieps", () => window.LernappLawinenpieps.kursText(12)],
     ["/dominobahn", "Dominobahn", () => window.LernappDominobahn.kursText(20)],
     ["/schneemann", "Schneemann im Sommer", () => window.LernappSchneemann.kursText(20)],
+    ["/flohzirkus", "Flohzirkus", () => window.LernappFlohzirkus.kursText(20)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -21826,6 +21827,428 @@ try {
     await kontext.close();
   }
 
+  // --- 4g71. Flohzirkus: Ein Strich spannt den Faden, der Floh federt davon hoch ----
+  // Der eingebaute Pilot spannt die Fäden unter dem Floh: In vier festen
+  // Zelten kommt er weit hinauf, und dasselbe Zelt gibt denselben Lauf. Wer
+  // nichts tut, hüpft auf dem Podest, bis das Bild nach fünf Sekunden zu
+  // steigen beginnt und das Podest unter ihm verschwindet. Ein Faden federt
+  // den Floh senkrecht zu sich weg, immer gleich stark – flach gerade hinauf,
+  // schräg zur Seite –, fängt nur von oben, hält einen Sprung und wird erst
+  // ab L_MIN durch einen neuen ersetzt, höchstens L0 (später L1) lang.
+  // Die Welt: die ersten FREI cm frei, dann kommt jedes Hindernis zuerst
+  // allein, in fester Folge, und jeder fünfte Abschnitt trägt einen
+  // Feuerreifen (durch die Mitte: BONUS Punkte, an den Rand: vorbei);
+  // später werden die Messer länger, die Reifen enger, Keulen und Scheiben
+  // schneller, die Reifen wandern, und es kommt zu zweit. Das Bild steigt
+  // immer schneller. Nachgebildete Spieler mit wenig Verzug kommen klar
+  // weiter als mit viel – und auch die ungenauen nicht nur ein paar Sekunden.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/flohzirkus`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappFlohzirkus?.view?.cssW > 0 && window.LernappFlohzirkus.state.S, null, { timeout: 8000 });
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappFlohzirkus;
+      const { K, kern, pilot } = H;
+      const st = H.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      const wuerfel = (saat) => { let a = saat >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
+      const rund = (v, n = 100) => (v === null ? null : Math.round(v * n) / n);
+      const mittel = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
+      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät.
+      const spiel = (saat, maxT) => {
+        H.halte(saat);
+        neu();
+        H.autopilot(true);
+        H.losGehts();
+        for (let n = 0; n < 1e5 && !st.endet && st.S.ms < maxT * 1000; n += 1) H.takt(1 / 60);
+        const S = st.S;
+        return { t: rund(S.ms / 1000, 10), p: st.punkte, hoch: rund(S.hoch), reifen: S.reifen, faeden: S.faeden, grund: st.grund || "", x: rund(S.fx, 1000), y: rund(S.fy, 1000) };
+      };
+      const genau = [1, 2, 3, 4].map((i) => spiel(i * 7919, 120));
+      const nochmal = spiel(7919, 120);
+      H.autopilot(false);
+      // Wer nichts tut: Das Bild wartet, dann verschwindet das Podest.
+      H.halte(7919);
+      neu();
+      H.losGehts();
+      let camBei = null;
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        H.takt(1 / 60);
+        if (camBei === null && st.S.ms >= 4500) camBei = { vor: st.S.cam };
+        if (camBei && camBei.nach === undefined && st.S.ms >= 5600) camBei.nach = st.S.cam;
+      }
+      const nichts = { t: rund(st.S.ms / 1000, 10), p: st.punkte, grund: st.grund, spruenge: st.S.spruenge, cam: camBei };
+
+      // Die Welt: was ab wo vorkommt, und wie es später wird.
+      const welten = Array.from({ length: 16 }, (_, i) => {
+        const Wt = kern.neueWelt(wuerfel((i + 1) * 104729));
+        kern.weltBis(Wt, K.FREI + 61 * K.HS);
+        return Wt.ab;
+      });
+      const bau = welten.slice(0, 6).map((ab) => ({
+        folge: ab.slice(0, 11).map((a) => a.art).join(" "),
+        zwoelf: `${ab[12].art} ${ab[14].art}`,
+        frei: ab.every((a) => a.teile.every((t) => (t.y0 ?? t.y) >= K.FREI)),
+        reifen: ab.every((a) => (a.art === "reifen") === (a.k % K.RING_ALLE === K.RING_AB)),
+        keule: ab.findIndex((a) => a.teile.some((t) => t.typ === "keulen")),
+        scheibe: ab.findIndex((a) => a.teile.some((t) => t.typ === "scheibe")),
+        wandert: ab.findIndex((a) => a.teile.some((t) => t.typ === "reifen" && t.amp > 0)),
+        zwei: ab.findIndex((a) => a.art.endsWith("+")),
+        // Kein Messer sperrt die Manege: Es bleibt immer Platz daneben.
+        messer: Math.max(...ab.flatMap((a) => a.teile.filter((t) => t.grund === "messer").map((t) => Math.abs(t.x1 - t.x0)))),
+      }));
+      const teil = (von, bis) => {
+        const ab = welten.flatMap((w) => w.slice(von, bis));
+        const alle = ab.flatMap((a) => a.teile);
+        return {
+          messer: rund(mittel(alle.filter((t) => t.grund === "messer").map((t) => Math.abs(t.x1 - t.x0)))),
+          reifen: rund(mittel(alle.filter((t) => t.typ === "reifen").map((t) => t.a))),
+          keule: rund(mittel(alle.filter((t) => t.typ === "keulen").map((t) => t.T))),
+          scheibe: rund(mittel(alle.filter((t) => t.typ === "scheibe").map((t) => Math.abs(t.w)))),
+          leer: rund(ab.filter((a) => a.art === "leer").length / ab.length),
+        };
+      };
+      const frueh = teil(9, 22), spaet = teil(40, 61);
+      const tempo = { u0: kern.tempo(K.CAM0), u1: rund(kern.tempo(K.U_BIS)), oben: rund(kern.tempo(K.U_BIS + 500)), mitte: rund(kern.tempo((K.U_AB + K.U_BIS) / 2)) };
+      const faden = { l0: kern.fadenMax(0), l1: kern.fadenMax(K.L_BIS + 100), mitte: rund(kern.fadenMax((K.L_AB + K.L_BIS) / 2)) };
+
+      // Am Kern: der Floh allein, die Abschnitte leer geräumt, das Bild weit
+      // unter ihm.
+      const leer = () => {
+        const S = kern.neuerLauf(kern.neueWelt(wuerfel(31)));
+        kern.weltBis(S.W, 700);
+        for (const a of S.W.ab) a.teile = [];
+        Object.assign(S, { gestartet: true, bild: true, cam: 100, fx: 15, fy: 130, vx: 0, vy: 0, hoch: 130 });
+        return S;
+      };
+      const ins = (S, t) => { const A = S.W.ab[Math.floor(((t.y0 ?? t.y) - K.FREI) / K.HS)]; A.teile.push({ ...t, ab: A.k }); return S; };
+      // Ein Faden, w Grad geneigt (steigt nach rechts), 10 cm lang, Mitte (15, 120).
+      const federn = (w) => {
+        const S = leer();
+        const c = Math.cos((w * Math.PI) / 180) * 5, s = Math.sin((w * Math.PI) / 180) * 5;
+        kern.setzeFaden(S, 15 - c, 120 - s, 15 + c, 120 + s);
+        let nach = null, top = null;
+        for (let n = 0; n < 400 && !S.aus; n += 1) {
+          kern.schritt(S);
+          if (!nach && S.ereignis.some((e) => e.art === "sprung")) nach = { vx: S.vx, vy: S.vy, y: S.fy, weg: S.faden === null };
+          if (nach && S.vy <= 0) { top = S.fy; break; }
+        }
+        return nach ? { vx: rund(nach.vx), vy: rund(nach.vy), hoch: rund(top - nach.y), weg: nach.weg, spruenge: S.spruenge } : null;
+      };
+      const flach = federn(0), schraeg = federn(30), anders = federn(-30);
+      // Von unten durch den Faden hinauf: Er hält nicht – erst, wenn der Floh
+      // von oben wieder darauf fällt.
+      const einseitig = (() => {
+        const S = leer();
+        Object.assign(S, { fy: 110, vy: 55 });
+        kern.setzeFaden(S, 10, 120, 20, 120);
+        let durch = false, sprungBeiFall = false;
+        for (let n = 0; n < 400 && !S.aus && !sprungBeiFall; n += 1) {
+          const vor = S.vy;
+          kern.schritt(S);
+          if (S.fy > 121 && S.spruenge === 0) durch = true;
+          if (S.ereignis.some((e) => e.art === "sprung")) sprungBeiFall = vor < 0;
+        }
+        return { durch, sprungBeiFall, spruenge: S.spruenge };
+      })();
+      // Der Finger: anfangen, zu kurz (der alte Faden bleibt), lang genug
+      // (ersetzt), zu lang (höchstens fadenMax), loslassen.
+      const strich = (() => {
+        const S = leer();
+        kern.setzeFaden(S, 10, 120, 20, 120);
+        const alt = S.faden;
+        const f = () => (S.faden ? [rund(S.faden.x0, 10), rund(S.faden.y0, 10), rund(S.faden.x1, 10), rund(S.faden.y1, 10), rund(S.faden.len, 10)] : null);
+        kern.eingabe(S, kern.code(5, 140, S.cam, true));
+        const anfang = S.faden === alt;
+        kern.eingabe(S, kern.code(6.4, 140, S.cam, true));
+        const kurz = S.faden === alt;
+        kern.eingabe(S, kern.code(9, 140, S.cam, true));
+        const ersetzt = f();
+        kern.eingabe(S, kern.code(40, 140, S.cam, true));
+        const lang = f();
+        kern.eingabe(S, kern.code(40, 140, S.cam, false));
+        const los = { zug: S.zug, f: f() };
+        kern.eingabe(S, 0);
+        return { anfang, kurz, ersetzt, lang, los, faeden: S.faeden, max: rund(kern.fadenMax(S.hoch), 10) };
+      })();
+      // Was ihm schadet – und der Feuerreifen.
+      const sturz = (t, x, y, vy = 30) => {
+        const S = ins(leer(), t);
+        Object.assign(S, { fx: x, fy: y - 1.6, vy });
+        for (let n = 0; n < 30 && !S.aus; n += 1) kern.schritt(S);
+        return S.verlust?.wie || "";
+      };
+      const reifen = { typ: "reifen", x: 15, y: 140, a: 6, amp: 0, T: 3, versatz: 0, r: 0.7, grund: "reifen", nr: 999 };
+      const durchReifen = (() => {
+        const S = ins(leer(), reifen);
+        Object.assign(S, { fx: 15, fy: 132, vy: 50 });
+        const p0 = S.punkte;
+        for (let n = 0; n < 60 && !S.aus; n += 1) kern.schritt(S);
+        // Wieder hinunter und noch einmal hinauf: Er zählt nur einmal.
+        Object.assign(S, { fy: 132, vy: 50 });
+        for (let n = 0; n < 60 && !S.aus; n += 1) kern.schritt(S);
+        return { reifen: S.reifen, plus: S.punkte - Math.floor(S.hoch + 1e-9), p0, aus: S.aus };
+      })();
+      const keulen = { typ: "keulen", y: 140, xa: 1.5, xb: 28.5, h: 8, T: 2, n: 2, versatz: 0, r: 1.25, grund: "keule" };
+      const ko = kern.keulenOrt(keulen, 0, 500);
+      const scheibe = { typ: "scheibe", x: 15, y: 140, rs: 3, l: 4.5, n: 3, w: 0.3, versatz: 0, grund: "scheibe" };
+      const sw = kern.scheibeWinkel(scheibe, 0);
+      const schaden = {
+        messer: sturz({ typ: "kapsel", x0: 0, y0: 140, x1: 10, y1: 140, r: 0.45, grund: "messer", s: -1 }, 6, 140),
+        nebenMesser: sturz({ typ: "kapsel", x0: 0, y0: 140, x1: 10, y1: 140, r: 0.45, grund: "messer", s: -1 }, 13, 140),
+        kerze: sturz({ typ: "kreis", x: 15, y: 140, r: 1, grund: "kerze", flamme: true }, 15, 140),
+        rand: sturz(reifen, 21, 140),
+        keule: kern.trifft(keulen, ko.x, ko.y, 500) && !kern.trifft(keulen, ko.x, ko.y + 4, 500),
+        scheibe: kern.trifft(scheibe, 15 + Math.cos(sw * 2 * Math.PI) * 6, 140 + Math.sin(sw * 2 * Math.PI) * 6, 0) && kern.trifft(scheibe, 15, 141, 0) && !kern.trifft(scheibe, 15, 150, 0),
+        tief: (() => { const S = leer(); Object.assign(S, { fy: 101, vy: -40 }); for (let n = 0; n < 30 && !S.aus; n += 1) kern.schritt(S); return S.verlust?.wie || ""; })(),
+      };
+
+      // Nachgebildete Spieler: Sie wollen, was der Pilot will, aber sehen
+      // später, dass ein neuer Faden nötig ist (verzug), ziehen ihn langsamer
+      // (proben), daneben (streu) und schief (zittern) – und planen mit
+      // Vorsicht so, dass ein kleiner Fehler nicht gleich schadet.
+      const spieler = (saat, o) => {
+        const S = kern.neuerLauf(kern.neueWelt(wuerfel(saat)));
+        const p = pilot.pilotNeu({ ...o, wuerfel: wuerfel(saat * 31 + 7) });
+        while (!S.aus && S.ms < 300000) {
+          kern.schritt(S);
+          if (S.tick % K.EIN === 0) kern.eingabe(S, pilot.ziel(S, p));
+        }
+        return { t: rund(S.ms / 1000, 10), p: S.punkte, grund: S.verlust?.wie || "zeit" };
+      };
+      const mitte = (liste, was) => { const l = liste.map((r) => r[was]).sort((x, y) => x - y); return l[Math.floor(l.length / 2)]; };
+      const FEIN = { verzug: 150, streu: 0.5, zittern: 5, vorsicht: 6, proben: 3 };
+      const MITTEL = { verzug: 280, streu: 1.0, zittern: 9, vorsicht: 9, proben: 4, tiefen: [3, 6, 10], lang: 11 };
+      const GROB = { verzug: 450, streu: 1.6, zittern: 14, vorsicht: 12, proben: 5, tiefen: [3, 6, 10], winkel: [-24, -12, 0, 12, 24], lang: 13 };
+      const fein = [1, 2, 3, 4, 5, 6].map((i) => spieler(i * 104729, FEIN));
+      const mittelS = [1, 2, 3, 4, 5].map((i) => spieler(i * 104729, MITTEL));
+      const grob = [1, 2, 3, 4, 5, 6, 7].map((i) => spieler(i * 104729, GROB));
+      H.halte(null);
+      return {
+        genau, nochmal, nichts, bau, frueh, spaet, tempo, faden, flach, schraeg, anders, einseitig, strich, durchReifen, schaden,
+        fein: { p: mitte(fein, "p"), t: mitte(fein, "t") },
+        mittel: { p: mitte(mittelS, "p"), t: mitte(mittelS, "t") },
+        grob: { p: mitte(grob, "p"), t: mitte(grob, "t"), tMin: Math.min(...grob.map((r) => r.t)) },
+        wie: [...fein, ...mittelS, ...grob].map((r) => r.grund).join(),
+        K: { V: K.V, G: K.G, L0: K.L0, L1: K.L1, L_MIN: K.L_MIN, U0: K.U0, U1: K.U1, BONUS: K.BONUS, CAM0: K.CAM0, FREI: K.FREI },
+      };
+    });
+    const bK = befund.K;
+    const nah = (a, b, d = 0.05) => Math.abs(a - b) <= d;
+    pruefe(befund.genau.every((r) => r.t >= 25 && r.p >= 700 && r.reifen >= 2 && r.faeden >= 40) && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]),
+      `Flohzirkus: Der Pilot kommt nicht in jedem Zelt weit hinauf, oder dasselbe Zelt gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
+    pruefe(befund.nichts.grund === "tief" && befund.nichts.t >= 7.5 && befund.nichts.t <= 10 && befund.nichts.p <= 21 && befund.nichts.spruenge >= 5
+      && befund.nichts.cam?.vor === bK.CAM0 && befund.nichts.cam?.nach > bK.CAM0 + 1,
+      `Flohzirkus: Wer nichts tut, hüpft nicht auf dem Podest, bis das Bild nach fünf Sekunden steigt und er hinunterfällt: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.bau.every((b) => b.folge === "messer leer reifen kerze messer fackel messer2 reifen kerzen keulen gasse" && b.zwoelf === "reifen scheibe"
+      && b.frei && b.reifen && b.keule === 9 && b.scheibe === 14 && b.wandert === 17 && b.zwei >= 20 && b.messer <= 30 - 9),
+      `Flohzirkus: Die Welt führt die Hindernisse nicht eins nach dem andern ein, die ersten ${bK.FREI} cm sind nicht frei, die Feuerreifen kommen nicht in jedem fünften Abschnitt, oder ein Messer sperrt die Manege: ${JSON.stringify(befund.bau)}`);
+    pruefe(befund.spaet.messer > befund.frueh.messer + 2 && befund.spaet.reifen < befund.frueh.reifen - 1 && befund.spaet.keule < befund.frueh.keule - 0.4
+      && befund.spaet.scheibe > befund.frueh.scheibe + 0.05 && befund.spaet.leer < befund.frueh.leer - 0.04
+      && befund.tempo.u0 === bK.U0 && nah(befund.tempo.u1, bK.U1) && befund.tempo.oben > bK.U1 + 2 && befund.tempo.mitte > bK.U0 + 4 && befund.tempo.mitte < bK.U1 - 2
+      && befund.faden.l0 === bK.L0 && befund.faden.l1 === bK.L1 && befund.faden.mitte < bK.L0 && befund.faden.mitte > bK.L1,
+      `Flohzirkus: Später werden die Messer nicht länger, die Reifen nicht enger, Keulen und Scheiben nicht schneller, das Bild nicht schneller oder die Fäden nicht kürzer: ${JSON.stringify({ frueh: befund.frueh, spaet: befund.spaet, tempo: befund.tempo, faden: befund.faden })}`);
+    {
+      const { flach, schraeg, anders, einseitig: e, strich: s, durchReifen: r, schaden: h } = befund;
+      const sin = Math.sin(Math.PI / 6) * bK.V, cos = Math.cos(Math.PI / 6) * bK.V;
+      pruefe(flach && nah(flach.vx, 0) && nah(flach.vy, bK.V) && nah(flach.hoch, (bK.V * bK.V) / (2 * bK.G), 0.6) && flach.weg && flach.spruenge === 1
+        && schraeg && nah(schraeg.vx, -sin, 0.1) && nah(schraeg.vy, cos, 0.1) && anders && nah(anders.vx, sin, 0.1) && nah(anders.vy, cos, 0.1)
+        && e.durch && e.sprungBeiFall && e.spruenge === 1,
+        `Flohzirkus: Der Faden federt den Floh nicht senkrecht zu sich und immer gleich stark weg, hält nicht genau einen Sprung, oder er fängt auch von unten: ${JSON.stringify({ flach, schraeg, anders, einseitig: e })}`);
+      pruefe(s.anfang && s.kurz && JSON.stringify(s.ersetzt) === JSON.stringify([5, 140, 9, 140, 4]) && s.lang && nah(s.lang[4], s.max, 0.11) && s.lang[2] < 40 && s.los.zug === null && s.los.f && s.faeden === 1,
+        `Flohzirkus: Ein neuer Strich ersetzt den alten Faden nicht erst ab ${bK.L_MIN} cm, oder er wird nicht auf die erlaubte Länge gekürzt: ${JSON.stringify(s)}`);
+      pruefe(r.reifen === 1 && r.plus === bK.BONUS && !r.aus && h.messer === "messer" && h.nebenMesser === "" && h.kerze === "kerze" && h.rand === "reifen" && h.keule && h.scheibe && h.tief === "tief",
+        `Flohzirkus: Der Feuerreifen gibt nicht einmal ${bK.BONUS} Punkte, oder Messer, Flamme, Reifenrand, Keule, Scheibe und der untere Bildrand beenden die Runde nicht: ${JSON.stringify({ reifen: r, schaden: h })}`);
+    }
+    pruefe(befund.fein.p >= befund.grob.p * 1.6 && befund.fein.t >= befund.grob.t + 10 && befund.mittel.t >= 15 && befund.mittel.t <= 80 && befund.grob.tMin >= 6 && befund.fein.t <= 120,
+      `Flohzirkus: Genaue Spieler kommen nicht klar weiter als ungenaue, die Runden sind nicht kurz, oder die ungenauen scheitern schon in den ersten Sekunden: ${JSON.stringify({ fein: befund.fein, mittel: befund.mittel, grob: befund.grob, wie: befund.wie })}`);
+
+    // Mit Maus und Finger: Der erste Druck startet die Runde; ein Strich
+    // spannt den Faden vom Aufsetzen bis zum Loslassen – auch ein schneller
+    // zwischen zwei Proben ganz, und so, wie er auf dem Glas gezogen wurde,
+    // selbst wenn das Bild unterdessen steigt. Ein zweiter Finger zählt nicht.
+    await seite.evaluate(() => { const H = window.LernappFlohzirkus; H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    const bild = await seite.evaluate(() => {
+      const H = window.LernappFlohzirkus;
+      const r = document.querySelector(".flz-canvas").getBoundingClientRect();
+      const a = H.bildVon(10, 14), b = H.bildVon(20, 14);
+      return { a: [a.x + r.left, a.y + r.top], b: [b.x + r.left, b.y + r.top] };
+    });
+    const satz = await seite.evaluate(() => document.querySelector(".flz-prompt")?.textContent || "");
+    await seite.mouse.move(bild.a[0], bild.a[1]);
+    await seite.mouse.down();
+    await seite.mouse.move((bild.a[0] + bild.b[0]) / 2, bild.a[1], { steps: 3 });
+    await seite.mouse.move(bild.b[0], bild.b[1], { steps: 3 });
+    await seite.waitForTimeout(120);
+    const maus = await seite.evaluate(() => {
+      const H = window.LernappFlohzirkus, S = H.state.S, f = S.faden;
+      return { phase: H.state.phase, f: f && [f.x0, f.y0, f.x1, f.y1].map((v) => Math.round(v * 10) / 10), liegt: H.state.ziel.c & 1 };
+    });
+    await seite.mouse.up();
+    await seite.waitForTimeout(1500);
+    const sprung = await seite.evaluate(() => { const S = window.LernappFlohzirkus.state.S; return { faeden: S.faeden, spruenge: S.spruenge, hoch: Math.round(S.hoch), aus: S.aus }; });
+    const finger = await seite.evaluate(() => {
+      const H = window.LernappFlohzirkus;
+      const host = document.querySelector("#flz-stage");
+      const st = H.state;
+      const r = document.querySelector(".flz-canvas").getBoundingClientRect();
+      const z = (v) => Math.round(v * 10) / 10;
+      // Wo ein Punkt der Welt jetzt auf dem Glas liegt – ein Finger, der
+      // liegen bleibt, bleibt dort, auch wenn das Bild darunter steigt.
+      const glas = (x, y) => { const p = H.bildVon(x, y); return [p.x + r.left, p.y + r.top]; };
+      const tippe = (art, id, [x, y]) => {
+        (art === "pointerup" ? window : host).dispatchEvent(new PointerEvent(art, { pointerId: id, pointerType: "touch", clientX: x, clientY: y, bubbles: true }));
+      };
+      // Wie im Spiel: nach jedem Schritt ein Bild.
+      const weiter = (n = 3) => { for (let i = 0; i < n; i += 1) { H.takt(1 / 60); H.zeichnen(); } };
+      const faden = () => { const f = st.S.faden; return f ? [z(f.x0), z(f.y0), z(f.x1), z(f.y1)] : null; };
+      weiter(2);
+      // Aufsetzen, ziehen und loslassen, alles vor der nächsten Probe.
+      const y = st.S.cam + 20;
+      tippe("pointerdown", 7, glas(6, y));
+      tippe("pointermove", 7, glas(9, y + 1));
+      tippe("pointerup", 7, glas(12, y + 2));
+      weiter(8);
+      const schnell = { f: faden(), soll: [6, z(y), 12, z(y + 2)] };
+      // Ein zweiter Finger, während der erste liegt, zählt nicht.
+      const y2 = st.S.cam + 25;
+      const a8 = glas(20, y2), b8 = glas(26, y2);
+      tippe("pointerdown", 8, a8);
+      weiter(2);
+      tippe("pointerdown", 9, glas(4, y2 - 10));
+      tippe("pointermove", 9, glas(8, y2 - 14));
+      weiter(2);
+      tippe("pointermove", 8, b8);
+      weiter(3);
+      tippe("pointerup", 9, glas(8, y2 - 14));
+      weiter(3);
+      const zwei = { f: faden(), soll: [20, z(y2), 26, z(y2)] };
+      // Festhalten, während das Bild steigt: Der Faden bleibt, wie er auf dem
+      // Glas gezogen wurde – er wandert nicht mit dem Bild.
+      const cam0 = st.S.cam;
+      weiter(40);
+      const gestiegen = z(st.S.cam - cam0);
+      const gehalten = faden();
+      tippe("pointerup", 8, b8);
+      weiter(4);
+      return { schnell, zwei, gestiegen, gehalten, flach: faden(), aus: st.S.aus, rollt: window.scrollY };
+    });
+    const gleichF = (a, b) => Boolean(a && b) && a.every((v, i) => Math.abs(v - b[i]) <= 0.31);
+    pruefe(/^Zieh mit gedrückter Maustaste einen Strich unter den Floh/.test(satz) && maus.phase === "spiel" && gleichF(maus.f, [10, 14, 20, 14]) && maus.liegt === 1
+      && sprung.faeden === 1 && sprung.spruenge >= 1 && sprung.hoch > 25 && !sprung.aus
+      && gleichF(finger.schnell.f, finger.schnell.soll) && gleichF(finger.zwei.f, finger.zwei.soll)
+      && finger.gestiegen > 1 && gleichF(finger.gehalten, finger.zwei.soll) && gleichF(finger.flach, finger.zwei.soll) && !finger.aus && finger.rollt === 0,
+      `Flohzirkus: Maus oder Finger spannen den Faden nicht vom Aufsetzen bis zum Loslassen (auch schnell, auch bei steigendem Bild), oder ein zweiter Finger zählt mit: ${JSON.stringify({ satz, maus, sprung, finger })}`);
+
+    // Nun tut keiner mehr etwas: Er fällt, und kurz darauf steht die Tafel da.
+    await seite.evaluate(() => { const H = window.LernappFlohzirkus; for (let n = 0; n < 1e5 && !H.state.endet; n += 1) H.takt(1 / 60); });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(1200);
+    const tafel = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "",
+      kasse: [...document.querySelectorAll(".cm-result-rechnung > span")].map((t) => t.textContent),
+      phase: window.LernappFlohzirkus.state.phase, grund: window.LernappFlohzirkus.state.grund, punkte: window.LernappFlohzirkus.state.punkte, reifen: window.LernappFlohzirkus.state.S.reifen, hoch: window.LernappFlohzirkus.state.S.hoch }));
+    const k = tafel.kasse;
+    const kh = /^(\d+) cm hoch$/.exec(k[0] || "");
+    const kr = /^(\d+) Feuerreifen × (\d+)$/.exec(k[2] || "");
+    pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/.test(tafel.label)
+      && k.length === 6 && Boolean(kh) && Boolean(kr) && k[1] === kh[1] && k[3] === `+ ${Number(kr[1]) * Number(kr[2])}` && k[4] === "zusammen" && k[5] === String(tafel.punkte)
+      && Number(kh[1]) === Math.floor(tafel.hoch + 1e-9) && Number(kr[1]) === tafel.reifen && Number(kr[2]) === bK.BONUS
+      && /^(Aus dem Bild gefallen|Ins Sägemehl gefallen|In ein Messer gesprungen|An einer Kerze verbrannt|An einer Fackel verbrannt|Von einer Keule getroffen|An der Messerscheibe hängen geblieben|Am Rand des Feuerreifens verbrannt) · \d+ (Sprung|Sprünge)$/.test(tafel.text),
+      `Flohzirkus: Nach dem Ende steht keine Tafel mit Punkten, darunter der Rechnung Höhe + Feuerreifen × ${bK.BONUS} = zusammen, Grund und Sprüngen: ${JSON.stringify(tafel)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Flohzirkus: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Er wird mit der Saat seines Zelts und
+    // jedem Strich aufgezeichnet, und wer ihn anschaut, sieht dasselbe Zelt
+    // und den Floh zur selben Spielzeit genau dort, wo er war – dieselben
+    // Feuerreifen, dasselbe Ende, dann die Tafel.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__flohzirkus")) return;
+      sessionStorage.setItem("__flohzirkus", "1");
+      localStorage.setItem("mini.name", "Reto");
+    });
+    await seite.goto(`${BASIS}/flohzirkus`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappFlohzirkus?.view?.cssW > 0 && window.LernappFlohzirkus.state.S, null, { timeout: 8000 });
+    // Der Pilot spielt bis 400 Punkte, dann tut er nichts mehr. Die
+    // Aufzeichnung läuft nach der Spielzeit – das geht auch im Zeitraffer.
+    const spur = await seite.evaluate(() => {
+      const H = window.LernappFlohzirkus;
+      const st = H.state;
+      const weg = [];
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.S.punkte >= 400 && st.autopilot) H.autopilot(false);
+        H.takt(1 / 60);
+        weg.push([Math.round(st.S.ms), st.S.fx, st.S.fy, st.S.cam]);
+      }
+      return weg;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("fleaCircus_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappFlohzirkus.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`fleaCircus_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn);
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1, dt: lauf?.dt || 0,
+        laenge: (geist?.bahn || "").length, punkte: st.punkte, grund: st.grund, reifen: st.S.reifen, faeden: st.S.faeden,
+        reifenTon: toene.filter((t) => t === "flohzirkus.reifen").length, kurs: window.LernappFlohzirkus.kursText(12),
+      };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "f1" && gespielt.mitOrt && gespielt.aus === 2 && gespielt.dt === 33 && gespielt.punkte >= 400 && /^(tief|boden|messer|kerze|fackel|keule|scheibe|reifen)$/.test(gespielt.grund) && gespielt.reifen >= 1,
+      `Flohzirkus: Der Lauf wird nicht mit Saat, Strichen und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/flohzirkus?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappFlohzirkus?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappFlohzirkus.kursText(12));
+    pruefe(kurs === gespielt.kurs && kurs.length > 100, `Flohzirkus: Beim Zuschauen entsteht ein anderes Zelt:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+    await seite.evaluate(() => {
+      window.__schau = { sturz: 0, tafel: 0, weg: [] };
+      const st = window.LernappFlohzirkus.state;
+      const f = () => {
+        if (st.phase === "zuschauen" && !st.endet && st.S.ms > 100) window.__schau.weg.push([st.S.ms, st.S.fx, st.S.fy, st.S.cam]);
+        if (!window.__schau.sturz && st.endet) window.__schau.sturz = performance.now();
+        if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    // Beim Zuschauen spannt die Maus keinen Faden.
+    await seite.mouse.move(60, 300);
+    await seite.mouse.down();
+    await seite.mouse.move(300, 320);
+    const nachher = await seite.evaluate(() => ({ phase: window.LernappFlohzirkus.state.phase, zug: Boolean(window.LernappFlohzirkus.state.S.zug && !window.LernappFlohzirkus.state.S.zug.gespannt) }));
+    await seite.mouse.up();
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
+    const angeschaut = await seite.evaluate(() => {
+      const st = window.LernappFlohzirkus.state;
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        reifen: st.S.reifen, faeden: st.S.faeden, reifenTon: toene.filter((t) => t === "flohzirkus.reifen").length,
+        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.sturz), weg: window.__schau.weg,
+      };
+    });
+    // Der Floh beim Zuschauen – zur selben Spielzeit genau dort, wo er
+    // damals war (beide Seiten rechnen in Schritten von 11 ms).
+    const damals = new Map(spur.map((p) => [p[0], p]));
+    const gleich = angeschaut.weg.filter((q) => damals.has(q[0])).map((q) => { const p = damals.get(q[0]); return Math.max(...[1, 2, 3].map((j) => Math.abs(q[j] - p[j]))); });
+    const neben = { proben: angeschaut.weg.length, gleich: gleich.length, max: gleich.length ? Math.max(...gleich) : 99 };
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === gespielt.grund && nachher.phase === "zuschauen" && !nachher.zug,
+      `Flohzirkus: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, nachher })}`);
+    pruefe(angeschaut.reifen === gespielt.reifen && angeschaut.faeden === gespielt.faeden && angeschaut.reifenTon === gespielt.reifenTon && angeschaut.reifenTon === angeschaut.reifen
+      && angeschaut.vorTafel >= 800 && neben.gleich > 200 && neben.max < 1e-6,
+      `Flohzirkus: Beim Zuschauen fehlen Feuerreifen, Fäden oder ihr Klang, die Tafel kommt ohne Sturz davor, oder der Floh springt nicht dort, wo er sprang: ${JSON.stringify({ gespielt: { reifen: gespielt.reifen, faeden: gespielt.faeden, reifenTon: gespielt.reifenTon }, ...angeschaut, weg: undefined, neben })}`);
+    await kontext.close();
+  }
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.
@@ -22218,7 +22641,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 66 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 67 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 5
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -22226,7 +22649,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /67/.test(umgeteilt.titel[1] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /68/.test(umgeteilt.titel[1] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
     // TTop, das höchste Tier: gespeichert als 8, steht aber zuoberst – vor
     // Tier 1, im Bereich «Spiele», in der Wahl neben jedem Spiel und unter
@@ -22249,7 +22672,7 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*66 Spiele$/.test(imTop.titel[1])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*67 Spiele$/.test(imTop.titel[1])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
       && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier 1"])
       && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 1, 7, 8])
@@ -22308,7 +22731,7 @@ try {
     pruefe(!(await form.locator("details.adm-reihe-teil").evaluate((d) => d.open)),
       "Bei allen Spielen von Tier 1 ist die Reihenfolge im Turnierformular offen (und länger als das Formular).");
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeWalk", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "driftRace", "duckCrossing", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeWalk", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
@@ -24982,7 +25405,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 482, `klang.js kennt nicht alle 482 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 494, `klang.js kennt nicht alle 494 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

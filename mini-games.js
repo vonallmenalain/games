@@ -136,6 +136,7 @@
     { id: "avalancheBeacon", seite: "lawinenpieps", page: "lawinenpieps" },
     { id: "dominoRun", seite: "dominobahn", page: "dominobahn" },
     { id: "summerSnowman", seite: "schneemann", page: "schneemann" },
+    { id: "fleaCircus", seite: "flohzirkus", page: "flohzirkus" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -166,6 +167,7 @@
     avalancheBeacon: "2026-12-11",
     dominoRun: "2026-12-11",
     summerSnowman: "2026-12-11",
+    fleaCircus: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -272,6 +274,8 @@
     dominoRun: 1,
     // Schneemann im Sommer: der Finger führt den Schneemann von Schatten zu Schatten – die Sonne schmilzt ihn, von unten kommt die Mittagshitze.
     summerSnowman: 1,
+    // Flohzirkus: ein Strich spannt einen Faden unter dem Floh – flach gerade hinauf, schräg zur Seite, jeder Faden hält einen Sprung; durch Feuerreifen gibt es Punkte.
+    fleaCircus: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -475,6 +479,11 @@
     // geschmolzen ist. Gelesen wird alle drei Schritte; er geht beim Zuschauen aus der Saat Schritt für
     // Schritt neu – schneemann.js, zuschauenTakt.
     summerSnowman: { fassung: "s1" },
+    // Der Flohzirkus: a, b, wo der Floh ist (halbe cm), c der Finger: 0 frei, sonst 2 · (qx + 256 · qy)
+    // und 1, solange er liegt (qx, qy: Fünftelzentimeter, qy vom unteren Bildrand aus), 2, sobald die
+    // Runde vorbei ist. Gelesen wird alle drei Schritte; der Floh springt beim Zuschauen aus der Saat
+    // Schritt für Schritt neu – flohzirkus.js, zuschauenTakt.
+    fleaCircus: { fassung: "f1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
