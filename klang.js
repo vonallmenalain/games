@@ -541,6 +541,12 @@
     "schneemann.velo": { s: "woosh-kurz" },
     "schneemann.wagen": { s: "boee" },
     "schneemann.schmelzen": { d: "platsch" },
+    // Hackbrett: jede Saite mit ihrer eigenen Tonhöhe ({ note }: MIDI), der
+    // falsche Griff, das Ende und das Feuer im Ofen der Stube.
+    "hackbrett.ton": { s: "hackbrett" },
+    "hackbrett.fehl": { s: "hackbrett-fehl" },
+    "hackbrett.aus": { s: "whomp-weich" },
+    "hackbrett.ofen": { s: "a-knistern", schleife: true },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -567,6 +573,7 @@
     avalancheBeacon: "lawinenpieps",
     dominoRun: "dominobahn",
     summerSnowman: "schneemann",
+    dulcimer: "hackbrett",
   };
 
   // ---------------------------------------------------------------------------
@@ -1025,7 +1032,97 @@
       rausch(t + 0.05, { dauer: 0.45, typ: "highpass", f: 4200, a: 0.05, r: 0.35, laut: 0.07 });
       rausch(t + 0.03, { dauer: 0.5, f: 1300, f2: 800, q: 0.7, a: 0.1, r: 0.3, laut: 0.12 });
     },
+    // Hackbrett: eine angeschlagene Saite in der Tonhöhe o.note (MIDI) –
+    // dazu das kurze Klopfen des Schlegels auf dem Chor.
+    hackbrett: (t, o) => {
+      const m = Math.round(Number(o?.note)) || 69;
+      saiteSpielen(m, t, 1, 1);
+      rausch(t, { dauer: 0.012, f: 2600 + (m - 60) * 40, q: 0.8, a: 0.0006, r: 0.01, laut: 0.06 });
+    },
+    // Die falsche Saite: zwei Töne einen Halbton auseinander, hart
+    // angeschlagen, darunter ein schnarrender Bass und das Holz.
+    "hackbrett-fehl": (t, o) => {
+      const m = Math.round(Number(o?.note)) || 62;
+      saiteSpielen(m, t, 0.8, 1);
+      saiteSpielen(m + 1, t + 0.014, 0.7, 1.004);
+      ton(note(m - 24), t, { typ: "sawtooth", f2: note(m - 25), gleit: 0.3, r: 0.32, laut: 0.1, tief: 900 });
+      rausch(t, { dauer: 0.06, f: 650, q: 2, a: 0.001, r: 0.05, laut: 0.3 });
+    },
   };
+
+  // Eine Hackbrett-Saite (Karplus-Strong): drei Saiten je Chor, ein wenig
+  // gegeneinander verstimmt – das gibt die Schwebung, die ein Hackbrett
+  // schimmern lässt. Angeregt wie vom Schlegel: ein kurzer, runder Stoss
+  // mit etwas Rauschen, an einem Siebtel der Saite (Kammfilter). Jede
+  // Tonhöhe wird einmal gerechnet und dann nur noch abgespielt.
+  const saitenKlang = new Map();
+  function saiteRechnen(midi) {
+    const sr = ctx.sampleRate;
+    const key = `${midi}:${sr}`;
+    let b = saitenKlang.get(key);
+    if (b) return b;
+    const f0 = note(midi);
+    const dauer = Math.max(1.3, Math.min(2.4, 2.4 - (midi - 57) * 0.04));
+    const n = Math.floor(sr * dauer);
+    b = ctx.createBuffer(1, n, sr);
+    const d = b.getChannelData(0);
+    const S = 0.18;           // wie stark die Saite die Höhen dämpft (0.5: stark)
+    const T60 = dauer * 0.85;  // so lange, bis sie 60 dB leiser ist
+    const y = new Float32Array(n);
+    [[-1.7, 0.95], [0, 1], [2.1, 0.9]].forEach(([cent, w]) => {
+      const f = f0 * Math.pow(2, cent / 1200);
+      const N = sr / f;
+      const D = N - S;
+      const rho = Math.pow(10, -3 / (f * T60));
+      const len = Math.ceil(N) + 2;
+      const exc = new Float32Array(len);
+      const breit = Math.max(2, Math.round(N * 0.1));
+      for (let i = 0; i < breit; i += 1) exc[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / breit);
+      let lp = 0;
+      for (let i = 0; i < len; i += 1) { lp += 0.5 * ((Math.random() * 2 - 1) - lp); exc[i] += lp * 0.25; }
+      const pos = Math.max(1, Math.round(N / 7));
+      for (let i = len - 1; i >= pos; i -= 1) exc[i] -= exc[i - pos];
+      y.fill(0);
+      for (let i = 0; i < n; i += 1) {
+        let v = i < len ? exc[i] : 0;
+        const p = i - D;
+        if (p >= 1) {
+          const j = Math.floor(p);
+          const fr = p - j;
+          const a = y[j] + (y[j + 1] - y[j]) * fr;
+          const c = y[j - 1] + (y[j] - y[j - 1]) * fr;
+          v += rho * ((1 - S) * a + S * c);
+        }
+        y[i] = v;
+        d[i] += v * w;
+      }
+    });
+    // Ohne Gleichanteil, auf eine feste Spitze, am Ende ausgeblendet.
+    let x1 = 0;
+    let y1 = 0;
+    let spitze = 0;
+    for (let i = 0; i < n; i += 1) {
+      const x = d[i];
+      y1 = x - x1 + 0.995 * y1;
+      x1 = x;
+      d[i] = y1;
+      spitze = Math.max(spitze, Math.abs(y1));
+    }
+    const k = 0.9 / (spitze || 1);
+    const aus = Math.floor(sr * 0.08);
+    for (let i = 0; i < n; i += 1) d[i] *= k * (i > n - aus ? (n - i) / aus : 1);
+    saitenKlang.set(key, b);
+    return b;
+  }
+  function saiteSpielen(midi, t, laut, rate) {
+    const s = ctx.createBufferSource();
+    s.buffer = saiteRechnen(midi);
+    s.playbackRate.value = rate;
+    const g = ctx.createGain();
+    g.gain.value = laut;
+    s.connect(g).connect(bus);
+    s.start(t);
+  }
 
   // Korrektur in dB je Klang, gemessen: Einmal-Klänge auf -20 dB aktives RMS,
   // Schleifen bei k = 0.5 auf -27 dB (wie die Aufnahmen in klang/).
@@ -1041,6 +1138,7 @@
     "blitz-fang": -1.0, einschlag: -4.8, donner: -1.2,
     pieps: -1.5, knirschen: 7.0, sonde: 5.0, schaufel: 8.5, aufatmen: 1.5,
     knirsch: 12.6, eiswuerfel: 10.6,
+    hackbrett: 3.4, "hackbrett-fehl": 1.0,
   };
   const PEGEL_SCHLEIFE = {
     "a-eis": 0.5, "a-fahrtwind": -1.2, "a-grillen": 18.1, "a-herz": -7.1, "a-kessel": 5.7, "a-kies": 5.3,
@@ -1614,5 +1712,12 @@
     if (ctx) rauschen();
   });
 
-  window.ArcadeKlang = { ton: spieleTon, kulisse, laeuft, stille, vorladen, PLAETZE, protokoll };
+  // Die Saiten des Hackbretts werden erst gerechnet: stimmen(midi) tut es
+  // schon vor dem ersten Anschlag, damit der Ton beim Tippen nicht wartet.
+  function stimmen(midi) {
+    if (!kontext()) return;
+    try { saiteRechnen(Math.round(Number(midi)) || 69); } catch { /* ein Klang darf nie ein Spiel anhalten */ }
+  }
+
+  window.ArcadeKlang = { ton: spieleTon, kulisse, laeuft, stille, vorladen, stimmen, PLAETZE, protokoll };
 })();

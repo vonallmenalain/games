@@ -76,4 +76,5 @@ export const SPIELE = {
   "avalancheBeacon": ["Lawinenpieps", "Punkte"],
   "dominoRun": ["Dominobahn", "Punkte"],
   "summerSnowman": ["Schneemann im Sommer", "Meter"],
+  "dulcimer": ["Hackbrett", "Noten"],
 };
