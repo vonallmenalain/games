@@ -133,6 +133,7 @@ service cloud.firestore {
         "mopedFlip",
         "lighthouse",
         "doppelganger",
+        "mirrorCabinet",
       ];
     }
 

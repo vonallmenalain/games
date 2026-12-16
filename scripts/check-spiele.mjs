@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -837,7 +837,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4351,6 +4351,7 @@ try {
     ["/toeffli", "Töffli", () => window.LernappToeffli.kursText(20)],
     ["/leuchtturm", "Leuchtturm", () => window.LernappLeuchtturm.kursText(30)],
     ["/doppelgaenger", "Doppelgänger", () => window.LernappDoppelgaenger.kursText(20)],
+    ["/spiegelkabinett", "Spiegelkabinett", () => window.LernappSpiegelkabinett.kursText(20)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -24523,6 +24524,381 @@ try {
     }
   }
 
+  // --- 4g78. Spiegelkabinett: Spiegel klappen, den Strahl durch die Kristalle lenken ---
+  // Ein Lichtstrahl läuft Feld für Feld über ein Brett mit 7 × 7 Feldern; ein
+  // Tipp klappt einen Spiegel um (/ wird \ und umgekehrt), nur der Spiegel,
+  // durch den der Strahl gerade läuft, klemmt. Jeder Kristall gibt einen
+  // Punkt (jeder fünfte ist golden und gibt drei) und macht das Licht wieder
+  // hell; trifft der Strahl den Rahmen oder erlischt das Licht, ist es aus.
+  // Der erste Kristall liegt genau einen Klapp weit weg (den Spiegel vor der
+  // Lampe), wer nichts tut, ist nach wenigen Sekunden draussen. Später läuft
+  // der Strahl schneller, das Licht hält kürzer, die Kristalle liegen weiter
+  // weg, und ab dem sechsten Kristall kommt jeder dritte mit einem festen
+  // Spiegel. Der Pilot spielt in vier festen Welten eine Minute durch, und
+  // dieselbe Welt gibt denselben Lauf. Nachgebildete Spieler, die schnell
+  // denken und genau tippen, kommen klar weiter als langsame.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/spiegelkabinett`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappSpiegelkabinett?.view?.cssW > 0 && window.LernappSpiegelkabinett.state.S, null, { timeout: 8000 });
+    const satz = await seite.evaluate(() => document.querySelector(".spk-prompt")?.textContent || "");
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappSpiegelkabinett;
+      const { K, kern, pilot } = H;
+      const st = H.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      const wuerfel = (saat) => { let a = saat >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
+      const rund = (v, n = 10) => Math.round(v * n) / n;
+      const mittel = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
+      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät.
+      const spiel = (saat, maxT) => {
+        H.halte(saat);
+        neu();
+        H.autopilot(true);
+        H.losGehts();
+        for (let n = 0; n < 1e5 && !st.endet && st.S.ms < maxT * 1000; n += 1) H.takt(1 / 60);
+        const S = st.S;
+        const k = kern.kopf(S);
+        return { t: rund(S.ms / 1000), p: S.punkte, k: S.k, gold: S.gold, klapps: S.klapps, aus: S.aus, x: rund(k.x, 1000), y: rund(k.y, 1000), licht: rund(S.licht, 1000) };
+      };
+      const genau = [1, 2, 3, 4].map((i) => spiel(i * 7919, 60));
+      const nochmal = spiel(7919, 60);
+      H.autopilot(false);
+      // Wer nichts tut, ist bald draussen.
+      H.halte(7919);
+      neu();
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) H.takt(1 / 60);
+      const nichts = { t: rund(st.S.ms / 1000), p: st.S.punkte, grund: st.grund };
+
+      // Die Welten: der erste Kristall einen Klapp weit, die goldenen, die
+      // festen Spiegel und wie es später wird – über 20 Welten.
+      const welten = Array.from({ length: 20 }, (_, i) => {
+        const W = kern.neueWelt(wuerfel((i + 1) * 104729));
+        kern.kristallBis(W, 40);
+        return W;
+      });
+      const bis = (S, n = 4000) => { for (let i = 0; i < n && !S.aus && S.k === 0; i += 1) { S.ereignis = []; kern.schritt(S); } return S; };
+      const anfang = welten.map((W) => {
+        const mit = kern.neuerLauf(W);
+        kern.klappe(mit, kern.idx(2, K.LAMPE_Y));
+        bis(mit);
+        const ohne = bis(kern.neuerLauf(W));
+        return { mit: mit.k, ohne: ohne.k, ohneT: rund(ohne.ms / 1000) };
+      });
+      const gold = welten.every((W) => W.kr.slice(0, 40).every((k, j) => k.gold === (j % K.GOLD_ALLE === K.GOLD_ALLE - 1)));
+      const fest = welten.map((W) => {
+        const kr = W.kr.slice(0, 40);
+        const wo = kr.map((k, j) => (k.fest ? j : -1)).filter((j) => j >= 0);
+        const aufKristall = kr.some((k, j) => k.fest && kr.slice(j).some((l) => l.z === k.fest.z));
+        return { n: wo.length, regel: wo.every((j) => kern.festBei(j)), erster: wo[0] ?? -1, aufKristall };
+      });
+      const wegen = (von, bisJ) => rund(mittel(welten.flatMap((W) => W.kr.slice(von, bisJ).map((k) => k.weg))), 100);
+      const kurve = {
+        v: [0, K.RAMPE_AB, 15, K.RAMPE_BIS, 60].map((j) => rund(kern.tempo(j), 100)),
+        licht: [0, K.RAMPE_AB, 15, K.RAMPE_BIS, 60].map((j) => rund(kern.lichtS(j), 100)),
+        weg: [wegen(1, 5), wegen(5, 15), wegen(15, 30)],
+      };
+
+      // Am Kern: Spiegel lenken, der Spiegel unter dem Strahl klemmt, ein
+      // fester Spiegel klappt nie, Kristalle geben Punkte und Licht.
+      const frisch = () => kern.neuerLauf(kern.neueWelt(wuerfel(31)));
+      const dreht = [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [2, 1], [3, 0], [3, 1]].map(([d, o]) => kern.dreh(d, o)).join("");
+      const sperre = (() => {
+        const S = frisch();
+        const z = kern.idx(2, K.LAMPE_Y);
+        for (let i = 0; i < 4000 && !S.aus && kern.hier(S) !== z; i += 1) { S.ereignis = []; kern.schritt(S); }
+        S.ereignis = [];
+        const vorher = S.o[z];
+        const ok = kern.klappe(S, z);
+        return { drin: kern.hier(S) === z, ok, gleich: S.o[z] === vorher, klapps: S.klapps, ev: S.ereignis.map((e) => e.art).join() };
+      })();
+      const eisern = (() => {
+        const S = frisch();
+        const z = S.o.findIndex((o, i) => o >= 0 && i !== kern.idx(2, K.LAMPE_Y));
+        S.fest[z] = 1;
+        const vorher = S.o[z];
+        const ok = kern.klappe(S, z);
+        const frei = kern.klappe(S, kern.idx(2, K.LAMPE_Y));
+        return { ok, gleich: S.o[z] === vorher, frei, klapps: S.klapps, ev: S.ereignis.map((e) => e.art).join() };
+      })();
+      const wand = (() => {
+        const S = frisch();
+        S.o.fill(-1);
+        for (let i = 0; i < 4000 && !S.aus; i += 1) kern.schritt(S);
+        return { grund: S.grund, x: S.x, y: S.y, felder: S.felder, t: rund(S.ms / 1000, 100) };
+      })();
+      const dunkel = (() => {
+        const S = frisch();
+        kern.klappe(S, kern.idx(2, K.LAMPE_Y));
+        S.licht = 0.02;
+        for (let i = 0; i < 4000 && !S.aus; i += 1) kern.schritt(S);
+        return { grund: S.grund, licht: S.licht };
+      })();
+      // Der Pilot am Kern bis zum sechsten Kristall: fünf normale Punkte plus drei.
+      const kristalle = (() => {
+        const S = frisch();
+        const P = pilot.pilotNeu({});
+        const nach = [];
+        for (let i = 0; i < 1e5 && !S.aus && S.k < 6; i += 1) {
+          if (S.tick % K.EIN === 0) { const z = pilot.zug(S, P); if (z >= 0) kern.klappe(S, z); }
+          S.ereignis = [];
+          S.licht = Math.min(S.licht, 0.9);
+          kern.schritt(S);
+          for (const e of S.ereignis) if (e.art === "kristall") nach.push({ k: e.k, p: S.punkte, licht: S.licht, v: rund(S.v, 1000), gold: e.gold });
+        }
+        const festNach = S.fest.reduce((a, b) => a + b, 0);
+        return { nach, festNach, sollFest: S.W.kr[5].fest ? 1 : 0 };
+      })();
+
+      // Nachgebildete Spieler: wie schnell sie den Weg sehen (denk) und
+      // tippen (hand), wie oft sie danebentippen (irr).
+      const spieler = (saat, art) => {
+        const W = kern.neueWelt(wuerfel(saat));
+        const S = kern.neuerLauf(W);
+        const P = pilot.pilotNeu({ ...art, saat: saat * 3 + 1 });
+        while (!S.aus && S.ms < 240000) {
+          if (S.tick % K.EIN === 0) { const z = pilot.zug(S, P); if (z >= 0) kern.klappe(S, z); }
+          S.ereignis = [];
+          kern.schritt(S);
+        }
+        return { t: S.ms / 1000, k: S.k };
+      };
+      const mitte = (l) => { const s = [...l].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+      const gruppe = (art) => {
+        const l = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => spieler(i * 104729, art));
+        return { t: rund(mitte(l.map((r) => r.t))), k: mitte(l.map((r) => r.k)), tMin: rund(Math.min(...l.map((r) => r.t))), kMittel: rund(mittel(l.map((r) => r.k))) };
+      };
+      const fein = gruppe({ denk: 0.45, hand: 0.26, streu: 0.3, irr: 0.03 });
+      const mittelS = gruppe({ denk: 0.7, hand: 0.34, streu: 0.35, irr: 0.06 });
+      const grob = gruppe({ denk: 1.0, hand: 0.42, streu: 0.4, irr: 0.1 });
+      H.halte(null);
+      return {
+        genau, nochmal, nichts, anfang, gold, fest, kurve, dreht, sperre, eisern, wand, dunkel, kristalle, fein, mittel: mittelS, grob,
+        K: { V0: K.V0, V1: K.V1, LICHT0: K.LICHT0, LICHT1: K.LICHT1, GOLD_P: K.GOLD_P, N: K.N },
+      };
+    });
+    const bK = befund.K;
+    pruefe(/^(Ein Tipp klappt einen Spiegel um\.|Ein Klick klappt einen Spiegel um, die Leertaste den nächsten vor dem Strahl\.) Lenk den Lichtstrahl durch die Kristalle – trifft er den Rahmen, ist es aus\. Das Licht verblasst; jeder Kristall macht es wieder hell\.$/.test(satz),
+      `Spiegelkabinett: Vor dem Start steht die Regel nicht in einem Satz: ${satz}`);
+    pruefe(befund.genau.every((r) => r.t >= 60 && !r.aus && r.k >= 10 && r.gold >= 2) && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]),
+      `Spiegelkabinett: Der Pilot kommt nicht in jeder Welt eine Minute weit (mit goldenen Kristallen), oder dieselbe Welt gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
+    pruefe(/^(wand|licht)$/.test(befund.nichts.grund) && befund.nichts.t <= 16 && befund.nichts.p === 0,
+      `Spiegelkabinett: Wer nichts tut, ist nicht nach wenigen Sekunden draussen: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.anfang.every((a) => a.mit === 1 && a.ohne === 0 && a.ohneT <= 16) && befund.gold
+      && befund.fest.every((f) => f.n >= 6 && f.regel && f.erster === 5 && !f.aufKristall),
+      `Spiegelkabinett: Der erste Kristall liegt nicht genau einen Klapp weit, die goldenen stehen nicht an jeder fünften Stelle, oder die festen Spiegel kommen nicht ab dem sechsten Kristall bei jedem dritten (und nie auf einen Kristall): ${JSON.stringify({ anfang: befund.anfang, gold: befund.gold, fest: befund.fest })}`);
+    {
+      const { v, licht, weg } = befund.kurve;
+      pruefe(v[0] === bK.V0 && v[1] === bK.V0 && v[2] > bK.V0 + 0.5 && v[3] === bK.V1 && v[4] === bK.V1
+        && licht[0] === bK.LICHT0 && licht[3] === bK.LICHT1 && licht[2] < licht[1]
+        && weg[1] > weg[0] + 0.5 && weg[2] > weg[1] + 1,
+        `Spiegelkabinett: Später läuft der Strahl nicht schneller, das Licht hält nicht kürzer, oder die Kristalle liegen nicht weiter weg: ${JSON.stringify({ kurve: befund.kurve, K: bK })}`);
+    }
+    {
+      const { dreht, sperre, eisern, wand, dunkel, kristalle: kr } = befund;
+      pruefe(dreht === "31201302" && sperre.drin && !sperre.ok && sperre.gleich && sperre.klapps === 0 && sperre.ev === "gesperrt"
+        && !eisern.ok && eisern.gleich && eisern.frei && eisern.klapps === 1 && eisern.ev === "fest,klapp",
+        `Spiegelkabinett: Die Spiegel lenken nicht richtig, oder der Spiegel unter dem Strahl bzw. ein fester klappt doch: ${JSON.stringify({ dreht, sperre, eisern })}`);
+      pruefe(wand.grund === "wand" && wand.x === bK.N && wand.y === 3 && wand.felder === bK.N + 1 && wand.t >= 5 && wand.t <= 7
+        && dunkel.grund === "licht" && dunkel.licht === 0
+        && kr.nach.length === 6 && kr.nach.every((n, i) => n.k === i + 1 && n.licht > 0.99 && n.gold === (i === 4))
+        && kr.nach.map((n) => n.p).join() === "1,2,3,4,7,8" && kr.nach[5].v > bK.V0 && kr.festNach === kr.sollFest && kr.sollFest === 1,
+        `Spiegelkabinett: Rahmen, erloschenes Licht oder Kristalle (Punkte, goldene × ${bK.GOLD_P}, Licht wieder voll, fester Spiegel) wirken nicht wie beschrieben: ${JSON.stringify({ wand, dunkel, kr })}`);
+    }
+    pruefe(befund.fein.k >= befund.grob.k * 1.6 && befund.fein.t >= befund.grob.t + 15 && befund.mittel.k > befund.grob.k
+      && befund.mittel.t >= 25 && befund.mittel.t <= 120 && befund.fein.t <= 200 && befund.grob.t >= 15,
+      `Spiegelkabinett: Schnelle, genaue Spieler kommen nicht klar weiter als langsame, oder die Runden sind nicht kurz: ${JSON.stringify({ fein: befund.fein, mittel: befund.mittel, grob: befund.grob })}`);
+
+    // Finger und Tasten: Der erste Tipp auf den Spiegel vor der Lampe startet
+    // die Runde und klappt ihn; den Spiegel unter dem Strahl klappt kein Tipp.
+    // Die Leertaste klappt den nächsten Spiegel vor dem Strahl, Pfeile wählen
+    // ein Feld, Enter klappt es.
+    await seite.evaluate(() => { const H = window.LernappSpiegelkabinett; H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    const finger = await seite.evaluate(() => {
+      const H = window.LernappSpiegelkabinett, st = H.state, { kern, K } = H;
+      const host = document.querySelector("#spk-stage");
+      const leinwand = host.querySelector("canvas").getBoundingClientRect();
+      const weiter = (n) => { for (let i = 0; i < n; i += 1) H.takt(1 / 60); };
+      const tippe = (z, dx = 0) => { const p = H.bildVon(z); host.querySelector("canvas").dispatchEvent(new PointerEvent("pointerdown", { pointerId: 5, pointerType: "touch", clientX: leinwand.left + p.x + dx, clientY: leinwand.top + p.y, bubbles: true })); };
+      const z = kern.idx(2, K.LAMPE_Y);
+      const o0 = st.S.o[z];
+      const vor = st.phase;
+      tippe(z, H.view.c / H.view.dpr * 0.3);
+      const los = { phase: st.phase, klapps: st.S.klapps, um: st.S.o[z] !== o0 };
+      for (let i = 0; i < 2000 && kern.hier(st.S) !== z && !st.endet; i += 1) H.takt(1 / 120);
+      const drin = kern.hier(st.S) === z;
+      const o1 = st.S.o[z];
+      tippe(z);
+      weiter(2);
+      return { vor, los, drin, klemmt: st.S.o[z] === o1 && st.S.klapps === 1 && st.nein.has(z), rollt: window.scrollY };
+    });
+    await seite.evaluate(() => { const H = window.LernappSpiegelkabinett; H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    await seite.keyboard.press(" ");
+    const taste = await seite.evaluate(() => {
+      const H = window.LernappSpiegelkabinett, st = H.state, { kern, K } = H;
+      const z = kern.idx(2, K.LAMPE_Y);
+      return { phase: st.phase, klapps: st.S.klapps, um: st.S.o[z] !== st.S.W.o0[z] };
+    });
+    const ziel = await seite.evaluate(() => {
+      const H = window.LernappSpiegelkabinett, st = H.state, { kern, K } = H;
+      const S = st.S;
+      const z = S.o.findIndex((o, i) => o >= 0 && !S.fest[i] && i !== kern.hier(S) && i !== kern.idx(2, K.LAMPE_Y) && i % K.N < K.N - 1);
+      st.cursor.x = z % K.N;
+      st.cursor.y = Math.floor(z / K.N);
+      st.cursor.an = false;
+      return { z, o: S.o[z] };
+    });
+    await seite.keyboard.press("ArrowUp");
+    await seite.keyboard.press("Enter");
+    await seite.keyboard.press("ArrowRight");
+    const pfeile = await seite.evaluate((ziel) => {
+      const H = window.LernappSpiegelkabinett, st = H.state;
+      // Ein Tipp wartet bis zum nächsten Eingabeschritt (alle 33 ms).
+      for (let i = 0; i < 4; i += 1) H.takt(1 / 60);
+      return { um: st.S.o[ziel.z] !== ziel.o, klapps: st.S.klapps, an: st.cursor.an, x: st.cursor.x, soll: (ziel.z % H.K.N) + 1 };
+    }, ziel);
+    pruefe(finger.vor === "bereit" && finger.los.phase === "spiel" && finger.los.klapps === 1 && finger.los.um && finger.drin && finger.klemmt && finger.rollt === 0
+      && taste.phase === "spiel" && taste.klapps === 1 && taste.um
+      && pfeile.um && pfeile.klapps === 2 && pfeile.an && pfeile.x === pfeile.soll,
+      `Spiegelkabinett: Tipp, Leertaste oder Pfeile + Enter starten die Runde nicht oder klappen nicht den richtigen Spiegel, oder der Spiegel unter dem Strahl klappt doch: ${JSON.stringify({ finger, taste, pfeile })}`);
+
+    // Der Pilot spielt bis zum siebten Kristall, dann lässt er los: Der
+    // Strahl trifft den Rahmen (oder erlischt), und kurz darauf steht die
+    // Tafel da – unter der Zahl die Rechnung: Kristalle und goldene.
+    await seite.evaluate(() => {
+      const H = window.LernappSpiegelkabinett, st = H.state;
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.S.k >= 7 && st.autopilot) H.autopilot(false);
+        H.takt(1 / 60);
+      }
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(1600);
+    const tafel = await seite.evaluate(() => {
+      const st = window.LernappSpiegelkabinett.state, S = st.S;
+      return {
+        zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "",
+        text: document.querySelector(".cm-result-detail")?.textContent || "",
+        kasse: [...document.querySelectorAll(".cm-result-rechnung > span")].map((t) => t.textContent),
+        phase: st.phase, grund: st.grund, punkte: st.punkte, k: S.k, gold: S.gold, klapps: S.klapps,
+      };
+    });
+    const k = tafel.kasse;
+    const normal = tafel.k - tafel.gold;
+    pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/.test(tafel.label) && tafel.k >= 7 && tafel.gold >= 1
+      && k.length === 6 && k[0] === `${normal} ${normal === 1 ? "Kristall" : "Kristalle"}` && k[1] === String(normal)
+      && k[2] === `${tafel.gold} ${tafel.gold === 1 ? "goldener" : "goldene"} × 3` && k[3] === `+ ${tafel.gold * 3}` && k[4] === "zusammen" && k[5] === String(tafel.punkte)
+      && normal + 3 * tafel.gold === tafel.punkte
+      && new RegExp(`^(Der Strahl traf den Rahmen|Das Licht ist erloschen) · ${tafel.klapps} Spiegel geklappt · \\d+ s$`).test(tafel.text),
+      `Spiegelkabinett: Nach dem Ende steht keine Tafel mit Punkten, darunter Kristalle + goldene = zusammen, Grund, Klapps und Zeit: ${JSON.stringify(tafel)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Spiegelkabinett: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Er wird mit der Saat seiner Welt
+    // aufgezeichnet, und wer ihn anschaut, sieht dasselbe Brett, dieselben
+    // Spiegel zur selben Zeit umklappen, den Strahl dort, wo er war, dieselben
+    // Kristalle (mit Klang) – und am Schluss den Strahl am Rahmen, dann die Tafel.
+    // Zweimal angeschaut, zweimal dasselbe.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__spiegelkabinett")) return;
+      sessionStorage.setItem("__spiegelkabinett", "1");
+      localStorage.setItem("mini.name", "Reto");
+    });
+    await seite.goto(`${BASIS}/spiegelkabinett`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappSpiegelkabinett?.view?.cssW > 0 && window.LernappSpiegelkabinett.state.S, null, { timeout: 8000 });
+    // Der Pilot spielt bis zum zehnten Kristall, dann lässt er los. Die
+    // Aufzeichnung läuft nach der Spielzeit – das geht auch im Zeitraffer.
+    const spur = await seite.evaluate(() => {
+      const H = window.LernappSpiegelkabinett;
+      const st = H.state;
+      const weg = [];
+      H.autopilot({ denk: 0.3, hand: 0.2, streu: 0.2, irr: 0.05, saat: 11 });
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.S.k >= 10 && st.autopilot) H.autopilot(false);
+        H.takt(1 / 60);
+        const k = H.kern.kopf(st.S);
+        if (!st.endet) weg.push([Math.round(st.S.ms), k.x, k.y, st.S.klapps]);
+      }
+      return weg;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("mirrorCabinet_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappSpiegelkabinett.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`mirrorCabinet_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn);
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1,
+        punkte: st.punkte, grund: st.grund, k: st.S.k, klapps: st.S.klapps, o: Array.from(st.S.o).join(""),
+        kristallTon: toene.filter((t) => t === "spiegelkabinett.kristall" || t === "spiegelkabinett.gold").length,
+        endeTon: toene.filter((t) => t === "spiegelkabinett.wand" || t === "spiegelkabinett.aus").length, kurs: window.LernappSpiegelkabinett.kursText(12),
+      };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "s1" && gespielt.mitOrt && (gespielt.aus & 1) === 1 && gespielt.k >= 10 && gespielt.klapps >= 10 && gespielt.endeTon >= 1,
+      `Spiegelkabinett: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    const anschauen = async () => {
+      await seite.goto(`${BASIS}/spiegelkabinett?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+      await seite.waitForFunction(() => window.LernappSpiegelkabinett?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+      const kurs = await seite.evaluate(() => window.LernappSpiegelkabinett.kursText(12));
+      await seite.evaluate(() => {
+        window.__schau = { ende: 0, tafel: 0, weg: [] };
+        const H = window.LernappSpiegelkabinett, st = H.state;
+        const f = () => {
+          if (st.phase === "zuschauen" && !st.endet && st.S.ms > 100) { const k = H.kern.kopf(st.S); window.__schau.weg.push([st.S.ms, k.x, k.y, st.S.klapps]); }
+          if (!window.__schau.ende && st.endet) window.__schau.ende = performance.now();
+          if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+          requestAnimationFrame(f);
+        };
+        requestAnimationFrame(f);
+      });
+      // Beim Zuschauen klappt der Finger nichts.
+      const vorher = await seite.evaluate(() => { const H = window.LernappSpiegelkabinett; const p = H.bildVon(H.kern.idx(3, 3)); const r = document.querySelector("#spk-stage canvas").getBoundingClientRect(); return { x: r.left + p.x, y: r.top + p.y }; });
+      await seite.mouse.click(vorher.x, vorher.y);
+      const nachher = await seite.evaluate(() => ({ phase: window.LernappSpiegelkabinett.state.phase, warte: window.LernappSpiegelkabinett.state.warte.length }));
+      await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 120000 }).catch(() => {});
+      const angeschaut = await seite.evaluate(() => {
+        const st = window.LernappSpiegelkabinett.state;
+        const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+        return {
+          phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+          k: st.S.k, klapps: st.S.klapps, o: Array.from(st.S.o).join(""),
+          kristallTon: toene.filter((t) => t === "spiegelkabinett.kristall" || t === "spiegelkabinett.gold").length,
+          vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.ende), weg: window.__schau.weg,
+        };
+      });
+      return { kurs, nachher, angeschaut };
+    };
+    const damals = new Map(spur.map((p) => [p[0], p]));
+    for (const mal of [1, 2]) {
+      const { kurs, nachher, angeschaut } = await anschauen();
+      pruefe(kurs === gespielt.kurs && kurs.length > 60, `Spiegelkabinett (${mal}. Mal): Beim Zuschauen entsteht eine andere Welt:\n  gespielt ${gespielt.kurs.slice(0, 200)}\n  angeschaut ${kurs.slice(0, 200)}`);
+      // Der Strahl beim Zuschauen – zur selben Spielzeit genau dort, mit
+      // gleich vielen umgeklappten Spiegeln (beide Seiten rechnen in Schritten von 11 ms).
+      const gleich = angeschaut.weg.filter((q) => damals.has(q[0])).map((q) => { const p = damals.get(q[0]); return Math.max(Math.abs(q[1] - p[1]), Math.abs(q[2] - p[2]), Math.abs(q[3] - p[3])); });
+      const neben = { proben: angeschaut.weg.length, gleich: gleich.length, max: gleich.length ? Math.max(...gleich) : 99 };
+      pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === gespielt.grund
+        && nachher.phase === "zuschauen" && nachher.warte === 0,
+        `Spiegelkabinett (${mal}. Mal): Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, nachher })}`);
+      pruefe(angeschaut.k === gespielt.k && angeschaut.klapps === gespielt.klapps && angeschaut.o === gespielt.o && angeschaut.kristallTon === gespielt.k
+        && angeschaut.vorTafel >= 800 && neben.gleich > 200 && neben.max < 1e-6,
+        `Spiegelkabinett (${mal}. Mal): Beim Zuschauen fehlen Kristalle, ihr Klang, umgeklappte Spiegel oder das Ende vor der Tafel, oder der Strahl läuft nicht dort, wo er lief: ${JSON.stringify({ gespielt: { k: gespielt.k, klapps: gespielt.klapps, kristallTon: gespielt.kristallTon }, ...angeschaut, weg: undefined, neben })}`);
+    }
+    await kontext.close();
+  }
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.
@@ -24915,7 +25291,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 73 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 74 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 5
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -24923,7 +25299,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /74/.test(umgeteilt.titel[1] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /75/.test(umgeteilt.titel[1] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
     // TTop, das höchste Tier: gespeichert als 8, steht aber zuoberst – vor
     // Tier 1, im Bereich «Spiele», in der Wahl neben jedem Spiel und unter
@@ -24946,7 +25322,7 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*73 Spiele$/.test(imTop.titel[1])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*74 Spiele$/.test(imTop.titel[1])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
       && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier 1"])
       && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 1, 7, 8])
@@ -25005,7 +25381,7 @@ try {
     pruefe(!(await form.locator("details.adm-reihe-teil").evaluate((d) => d.open)),
       "Bei allen Spielen von Tier 1 ist die Reihenfolge im Turnierformular offen (und länger als das Formular).");
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "doppelganger", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lighthouse", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "doppelganger", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lighthouse", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorCabinet", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
@@ -27679,7 +28055,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 551, `klang.js kennt nicht alle 551 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 562, `klang.js kennt nicht alle 562 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

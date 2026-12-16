@@ -618,6 +618,21 @@
     "doppelgaenger.tor": { s: "harfe" },
     "doppelgaenger.begegnung": { s: "widerhall" },
     "doppelgaenger.glocke": { s: "glocke" },
+    // Spiegelkabinett: draussen der Rummel, drinnen summt das Licht; ein
+    // Spiegel klappt (oder klemmt), der Strahl prallt ab, ein Kristall
+    // klingt (ein goldener mit Fanfare), ein fester Spiegel erscheint, der
+    // Strahl beginnt, zerstiebt am Rahmen oder erlischt.
+    "spiegelkabinett.rummel": { s: "a-publikum", schleife: true },
+    "spiegelkabinett.summen": { s: "a-summen", schleife: true },
+    "spiegelkabinett.los": { s: "woosh-kurz" },
+    "spiegelkabinett.klapp": { s: "klick" },
+    "spiegelkabinett.gesperrt": { s: "knirsch" },
+    "spiegelkabinett.spiegel": { s: "pling" },
+    "spiegelkabinett.kristall": { s: "glocke" },
+    "spiegelkabinett.gold": { s: "fanfare-klein" },
+    "spiegelkabinett.eisen": { s: "klack" },
+    "spiegelkabinett.wand": { s: "krach" },
+    "spiegelkabinett.aus": { s: "ab-sanft" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -651,6 +666,7 @@
     mopedFlip: "toeffli",
     lighthouse: "leuchtturm",
     doppelganger: "doppelgaenger",
+    mirrorCabinet: "spiegelkabinett",
   };
 
   // ---------------------------------------------------------------------------

@@ -83,4 +83,5 @@ export const SPIELE = {
   "mopedFlip": ["Töffli", "Punkte"],
   "lighthouse": ["Leuchtturm", "Punkte"],
   "doppelganger": ["Doppelgänger", "Punkte"],
+  "mirrorCabinet": ["Spiegelkabinett", "Punkte"],
 };

@@ -143,6 +143,7 @@
     { id: "mopedFlip", seite: "toeffli", page: "toeffli" },
     { id: "lighthouse", seite: "leuchtturm", page: "leuchtturm" },
     { id: "doppelganger", seite: "doppelgaenger", page: "doppelgaenger" },
+    { id: "mirrorCabinet", seite: "spiegelkabinett", page: "spiegelkabinett" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -180,6 +181,7 @@
     mopedFlip: "2026-12-16",
     lighthouse: "2026-12-16",
     doppelganger: "2026-12-16",
+    mirrorCabinet: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -300,6 +302,8 @@
     lighthouse: 1,
     // Doppelgänger: Schlüssel holen, durchs Tor – dann läuft die Zeit zurück, und jedes frühere Ich geht seinen Weg noch einmal; wer einem begegnet, ist draussen.
     doppelganger: 1,
+    // Spiegelkabinett: Ein Tipp klappt einen Spiegel um, der Lichtstrahl biegt ab – durch die Kristalle lenken, nie an den Rahmen; das Licht verblasst, jeder Kristall macht es wieder hell.
+    mirrorCabinet: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -536,6 +540,11 @@
     // 2 während die Zeit zurückläuft, 4 am Schluss. Türen und Schlüssel kommen beim Zuschauen aus der Saat,
     // die Echos aus der Aufzeichnung selbst – doppelgaenger.js, zuschauenTakt.
     doppelganger: { fassung: "d1" },
+    // Das Spiegelkabinett: a, b, wo der Strahl ist (Zehntel eines Feldes), c im untersten Bit 1 nach
+    // dem Ende, darüber das zuletzt umgeklappte Feld + 1 (mal 2) und darüber, wie viele Spiegel
+    // umgeklappt sind (mal 128). Gelesen wird alle drei Schritte; der Lauf entsteht beim Zuschauen
+    // aus der Saat und denselben Tipps Schritt für Schritt neu – spiegelkabinett.js, zuschauenTakt.
+    mirrorCabinet: { fassung: "s1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

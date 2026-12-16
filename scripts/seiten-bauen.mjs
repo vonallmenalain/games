@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-9";
+export const FASSUNG = "2026-12-16-10";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -544,6 +544,12 @@ export const SPIELE = [
     titel: "Doppelgänger", buehne: { id: "dpg-stage", klasse: "cm-stage dpg-stage" },
     text: "Doppelgänger: Hol den Schlüssel, geh durchs Tor – dann läuft die Zeit zurück. Nachts im Uhrturm, auf der Rückseite des grossen Zifferblatts: In jeder neuen Schleife geht jedes frühere Ich seinen Weg noch einmal, genau so, wie du ihn gegangen bist, alle zugleich. Begegnest du einem, ist es aus. Die Uhr wird knapper, die Wege werden weiter, und jede Schleife bringt ein Echo mehr.",
     baut: "das Zifferblatt im Uhrturm, die Türen und die Zeit",
+  },
+  {
+    seite: "spiegelkabinett", spiel: "mirrorCabinet", page: "spiegelkabinett", js: "spiegelkabinett.js",
+    titel: "Spiegelkabinett", buehne: { id: "spk-stage", klasse: "cm-stage spk-stage" },
+    text: "Spiegelkabinett: Klapp die Spiegel, lenk das Licht durch die Kristalle – ein Spiegelkabinett auf dem nächtlichen Jahrmarkt, roter Samt und ein goldener Rahmen voller Glühbirnen. Ein Lichtstrahl läuft Feld für Feld über das Brett; ein Tipp klappt einen Spiegel um, und der Strahl biegt ab. Trifft er den Rahmen, ist es aus, und das Licht verblasst, bis der nächste Kristall es wieder hell macht.",
+    baut: "das Spiegelkabinett mit Samtvorhängen, goldenem Rahmen, Spiegeln, Kristallen und dem Lichtstrahl",
   },
 ];
 
