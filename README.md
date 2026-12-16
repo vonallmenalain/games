@@ -6271,6 +6271,351 @@ Grund, Stück und Sekunden; ein eigener Lauf wird hinterlegt und läuft
 angeschaut genau gleich – dieselben Anschläge, dieselben gehaltenen Zeilen,
 derselbe Fehlgriff, mit Saiten und Fehlgriff im Ton.
 
+### Seilschaft (Dezember 2026)
+
+**Seilschaft** (`seilschaft.js`, `ropeTeam`, Fassung `t1`, Einheit «Punkte»)
+– ein Granitpfeiler im ersten Morgenlicht (2D-Canvas, von vorn, endlos nach
+oben): unten der Gletscher mit Spalten und Wächte, rundum das Wolkenmeer, am
+Horizont zwei Bergketten im Alpenglühen; je höher die Seilschaft kommt, desto
+weiter steigt die Sonne, die Sterne verblassen, das Wolkenmeer sinkt tiefer.
+Zwei Kletterer (rote und türkise Jacke, von hinten gesehen) am gelben Seil:
+**Einer hängt am Haken, der andere kreist am Seil gleichmässig um ihn
+herum.** Eine Regel: **Tippen, wenn der Schwingende am leuchtenden Haken
+ist** – dann klinkt er ein, der andere löst sich und schwingt weiter (der
+Drehsinn bleibt). Wer daneben tippt, stürzt. Gezählt werden die Höhenmeter
+über dem Einstieg, dazu 10 je gepflücktem Edelweiss. Tippen irgendwo aufs
+Bild, am Rechner Leertaste, Enter oder eine Pfeiltaste; der erste Tipp
+startet.
+
+**Was man sieht.** Der nächste Haken liegt immer eine Seillänge (4,5 m) vom
+Anker; die Bahn ist als feine Punktlinie gezeichnet, und ein goldener Bogen
+zeigt die Greifweite um den Haken. Ein Haken hält nur eine Weile: Ein Ring
+um den Anker läuft ab (weiss, orange, rot, zuletzt blinkend), der Haken
+wackelt, Steinchen rieseln, es bröckelt hörbar – dann bricht er aus. Am
+ersten Haken sind das gut zwei Umläufe (`EXTRA0` 1,8 Runden über den ersten
+Durchgang hinaus), später weniger (0,35 zuletzt). Wer noch keine drei Runden
+gespielt hat, sieht an den ersten drei Haken einen Ring aufgehen, solange
+die Seilschaft in der Greifweite ist.
+
+**Was dazukommt – im festen Takt, nie überraschend.** Die ersten sechs Haken
+(`SANFT`) liegen fast gerade hinauf, ohne Besonderes. Dann:
+
+- **Edelweiss** an jedem achten Anker ab dem 6. (6, 14, 22 …): Es blüht auf
+  der Bahn hinter dem Haken, und dieser Anker hält eine Runde länger. Wer eine
+  Runde mehr schwingt, pflückt es (+10) – das Einzige, was man wählen kann:
+  sicher weiter oder eine Runde riskieren. Es zählt nur, wenn man es holt.
+- **Felsnase** ab dem 10. Anker, mit der Zeit öfter: Fels ragt knapp hinter
+  dem Haken in die Bahn. Wer zu spät ist, schlägt an – sie kürzt die
+  Greifweite hinten auf 45 % (`FELS_SPAET`) und nimmt die zweite Runde. Sie
+  steht nie auf einem Weg vor dem Haken (`gueltig`).
+- **Rost** ab dem 13. Haken, später häufiger (nie zwei hintereinander): Ein
+  rostiger Haken lässt sich nur mit 65 % der Greifweite treffen
+  (`ROST_FENSTER`), und als Anker bröckelt er sofort – der nächste Haken liegt
+  dafür nah (höchstens eine knappe halbe Runde).
+- **Umlenkhaken** ab dem 18. jeder achte (18, 26, 34 …), mit Pfeil: Wer dort
+  einklinkt, schwingt danach andersherum.
+
+Steinschlag gibt es nicht: Er wäre nicht vorherzusehen.
+
+**Die Kurve.** Ein Umlauf dauert am Anfang 3,1 s (`U0`), beim 30. Haken 2,2
+s, beim 100. 1,56 s, zuletzt 1,42 (`UMIN`). Die Greifweite ist am Anfang
+±215 ms (`F0`), beim 30. ±113, beim 100. ±74, zuletzt ±72 (`FMIN`). Der Weg
+um den Anker bis zum nächsten Haken ist am Anfang immer etwa eine halbe
+Runde und wird bald unregelmässig – mal ein knappes Fünftel, mal fast eine
+ganze (`bogen`). Ausgespielt mit nachgebildeten Spielern (je 400 Läufe,
+Mitte; gestreute Hand, auf kurzen Wegen ungenauer, ab und zu ein Aussetzer):
+Streuung 75 ms 12 Haken, 61 Punkte, 21 s; 55 ms 21 Haken, 106 Punkte, 35 s;
+38 ms 37 Haken, 187 Punkte, 56 s; 27 ms 58 Haken, 299 Punkte, 82 s. Der
+Pilot klettert in 40 von 40 Wänden vier Minuten ohne Sturz (rund 245 Haken,
+1200 Punkte); blindes Tippen kommt kaum über den ersten Haken. Gestürzt wird
+meist ins Leere, dann an der Felsnase. Die Schrauben: `U0`, `UMIN`, `U_K`,
+`F0`, `FMIN`, `F_K`, `EXTRA0`, `EXTRAMIN`, `EXTRA_K`, `bogen`, `felsOft`,
+`rostOft`.
+
+**Fair.** Die Wand kommt aus dem Zufall (im Turnier für alle dieselbe) und
+hält ihre Regeln (`gueltig`): jeder Haken eine Seillänge über dem Anker,
+erreichbar, bevor der Anker bricht, und keine Felsnase auf einer Bahn vor
+einem Haken. Über eine Felsnase wird erst entschieden, wenn alle Haken
+stehen, deren Bahnen sie kreuzen könnte (`FELS_NACH`). Gerechnet wird in
+festen Schritten (`TAKT`, 240 je Sekunde); ein Tipp gilt zu seiner Zeit,
+nicht erst im nächsten Bild.
+
+**Das Bild.** Himmel (24 Stufen nach der Höhe, mit Sonnenscheibe,
+Lichtstrahlen und Sternen), die zwei Bergketten, das Wolkenmeer und die
+Glanzlichter sind vorgemalt und werden nur aufgelegt; die Wand wird in
+Stücken zu zehn Metern vorgemalt (Granitplatten mit Licht- und
+Schattenkanten, Risse, Bänder mit Schnee, Flechten, Körnung, unten der
+Gletscher) und mit der Kamera geschoben. Je Bild kommen die Haken, die Bahn,
+das Edelweiss mit Schimmer, die Felsnasen, die zwei Kletterer (Helm,
+Rucksack mit Seilring, Gurt mit Karabinern, der Arm greift nach dem Haken),
+das Seil, Kreide- und Felsstaub, Funken beim Einklinken, Blütenblätter,
+Wolkenfetzen vor der Wand und Dohlen dazu. Beim Sturz fliegt der Schwingende
+in seiner Richtung weiter, der andere fällt vom Haken, das Seil spannt sich.
+Hochkant und quer passt die Kamera den Massstab an, damit die Seilschaft
+gross bleibt.
+
+Aufgezeichnet werden der Winkel des Schwingenden (ohne Sprung beim
+Einklinken), die Höhe des Ankers sowie Lage, Grund, Anker und Ort quer
+(`ort`), nach der Spielzeit: Gegner klettern als Seilschaft aus Licht mit,
+und ein angeschauter Lauf baut mit seiner Saat dieselbe Wand. Der eingebaute
+Pilot (`pilot`) spielt für die Vorführung und die Prüfung. Zwölf Klänge, alle
+aus vorhandenen (Wind und Bröckeln als Schleifen, Einklinken, Schwung,
+Umlenkung, Edelweiss, Ausbruch, Fels, Fehlgriff, Fall, Dohle).
+
+Prüfung 4g73: Das Startbild zeigt die Regel; der Pilot klettert in vier
+festen Wänden eine Minute ohne Sturz und zählt richtig, zweimal gleich; wer
+nichts tut, hängt gut zwei Umläufe am ersten Haken, dann bricht er aus; die
+Wand führt in sechs Wänden Edelweiss, Felsnasen, Rost und Umlenkung der Reihe
+nach und im festen Takt ein und hält ihre Regeln; Umlauf, Greifweite und
+Haltezeit werden kürzer, die Wege weiter; zu früh und zu spät ist ein Sturz,
+knapp in der Greifweite nicht, die zweite Runde geht, die Felsnase nimmt die
+späte Greifweite und die zweite Runde, das Edelweiss zählt 10, die Umlenkung
+dreht den Schwung, Rost verkürzt Greifweite und Haltezeit; blindes Tippen
+kommt nicht weit; genaue Spieler kommen klar weiter als ungenaue, ohne dass
+diese in den ersten Sekunden scheitern; Finger und Tasten tun, was sie
+sollen, die Tafel zeigt Punkte, Grund und Höhe; ein eigener Lauf wird
+hinterlegt (Fassung t1) und sieht angeschaut gleich aus, mit jedem
+Einklinken, dem Edelweiss und dem Sturz.
+
+### Flohzirkus (Dezember 2026)
+
+**Flohzirkus** (`flohzirkus.js`, `fleaCircus`, Fassung `f1`, Einheit
+«Punkte») – ein alter Flohzirkus unter der Lupe, nachts im Zelt (2D-Canvas,
+hochkant, endlos nach oben). Das Feld ist 30 cm breit (`W`), zwischen zwei
+Messingmasten mit Zentimeterteilung; das Bild steigt von der Manege
+(Sägemehl, Podest, Rampenlicht, roter Samtvorhang mit Fransen, kreuzende
+Scheinwerfer) über die Zeltbahnen mit Lichterketten (ab 330 cm) und
+Wimpeln, das Netz und die Trapeze bis unter die Kuppel mit ihrem
+Messingring – und darüber der Nachthimmel mit Sternen und Mond. Eine Regel:
+**Zieh einen Strich unter den Floh – der Faden federt ihn hoch.**
+
+**Der Faden.** Ein Strich (Finger oder Maus, vom Aufsetzen bis zum
+Loslassen) spannt einen Seidenfaden, höchstens 15 cm lang (`L0`), zwischen
+120 und 1300 cm Höhe kürzer bis 7,5 cm (`L1`, `L_AB`, `L_BIS`); was der Strich
+länger ist, wird abgeschnitten. Erst ab 2,2 cm (`L_MIN`) ersetzt er den alten
+Faden – es gibt immer nur einen. Ein Faden fängt nur von oben: Der Floh fliegt
+von unten durch ihn hindurch und federt erst, wenn er auf ihn fällt –
+senkrecht zum Faden weg, immer gleich stark (58 cm/s, `V`; flach gespannt
+knapp 16 cm hoch). Flach geht es gerade hinauf, schräg zur Seite. Danach ist
+der Faden verbraucht. Die Wände der Masten werfen ihn zurück (0,6, `WAND`).
+Solange ein Faden gespannt ist, zeigen blasse Punkte, wohin er fliegen wird.
+
+**Das Bild** wartet, bis der erste Faden hält, höchstens 5 s (`WARTE`) – so
+lange hüpft der Floh auf seinem Podest, und das Podest federt ihn, bis das
+Bild darüber hinweg ist. Dann steigt es, 3,5 cm/s (`U0`) und bis 1500 cm
+Höhe immer schneller bis 20 cm/s (`U1`, `U_AB`, `U_BIS`), darüber je 100 cm
+um 0,8 cm/s mehr (`U_NACH`); fliegt der Floh mehr als 30 cm über den unteren
+Rand (`FOLGE`), folgt es ihm. Fällt er unten aus dem Bild, ist die Runde
+vorbei. Ein Strich gilt so, wie er auf dem Glas gezogen wurde: Alle seine
+Punkte rechnen mit der Höhe des Bilds beim Aufsetzen – ein Finger, der liegen
+bleibt, während das Bild steigt, kippt den Faden nicht.
+
+**Was ihm schadet:** Messer (von der Seite herein, später länger, zu zweit
+übereinander oder als Gasse von beiden Seiten), Kerzen auf einem
+Messingleuchter (Stange, Kerze und Flamme), Fackeln am Mast, Jonglierkeulen
+(sie fliegen im Bogen über den Abschnitt und unten zurück), die drehende
+Messerscheibe, der untere Bildrand und das Sägemehl. **Die Feuerreifen**: Wer
+mitten hindurch hinaufspringt, bekommt 30 Punkte (`BONUS`, je Reifen einmal);
+die beiden Enden des Rands sind tödlich. Die Punkte: die Höhe in Zentimetern
+plus 30 je Feuerreifen. Den Faden fängt der Floh 1 cm über ihm (`R`),
+getroffen wird er im Umkreis von 0,75 cm (`RH`) – etwas knapper, als er
+gemalt ist.
+
+**Die Kurve.** Die ersten 70 cm sind frei (`FREI`), dann ist ein Abschnitt
+30 cm hoch (`HS`). Die ersten fünfzehn führen eins nach dem andern ein, immer
+an derselben Stelle: ein Messer, Luft, der erste Feuerreifen (weit, mitten
+über der Manege: wer flach spannt, springt gerade hindurch), eine Kerze, ein
+Messer, eine Fackel, zwei Messer, der zweite Reifen, ein Leuchter mit zwei
+Kerzen, die Keulen, eine Gasse, … die Messerscheibe (Abschnitt 14). Jeder
+fünfte Abschnitt trägt einen Feuerreifen (`RING_ALLE`, ab Abschnitt 2), ab
+dem vierten wandert er hin und her. Danach würfelt `LernappZufall`, und bis
+Abschnitt 45 (`D_BIS`, gut 14 m) wird es schwerer: längere Messer, engere
+Reifen (Öffnung 15 → 9 cm), die weiter und schneller wandern, schnellere
+Keulen (drei statt zwei) und Scheiben (vier Klingen), weniger leere
+Abschnitte, und ab Abschnitt 20 kommen zwei Dinge in einen. Wer nichts tut,
+fällt nach knapp 9 Sekunden aus dem Bild. Ausgespielt mit nachgebildeten
+Spielern, die wollen, was der Pilot will, aber verspätet, gestreut und schief
+(je 30 bis 40 Zelte): 150 ms Verzug, 0,5 cm Streuung, 5° schief: Mitte
+43 s, gut 1000 Punkte; 280 ms, 1 cm, 9°: 44 s, 830; 450 ms, 1,6 cm, 14°:
+20 s, 400 (ein Zehntel unter 12 s). Der Pilot ohne Fehler kommt knapp eine
+Minute weit, 1400 bis 1500 Punkte – die Steigerung des Bilds holt jeden ein.
+Nachgebildete Spieler sind zu gut, darum ist der Anfang grosszügig (der erste
+Reifen weit und in der Mitte, die ersten Leuchter schmal, das Bild langsam).
+Die Schrauben: `V`, `G`, `L0`, `L1`, `U0`, `U1`, `U_BIS`, `U_NACH`, und in
+`abschnittBauen` die Steigerung (`d`) und die Arten.
+
+Gerechnet wird in festen Schritten von 11 ms, nur mit Grundrechenarten,
+Wurzeln und einem Sinus als Polynom; der Finger zählt alle drei Schritte
+(33 ms). Aufgezeichnet wird, wo der Floh ist (`a`, `b` in halben cm) und der
+Finger (`c`: 2 · (Ort in Fünftelzentimetern) + liegt; 2 heisst «vorbei»),
+nach der Spielzeit: Gegner fliegen als blasse Flöhe mit Namen mit, und ein
+angeschauter Lauf baut mit seiner Saat dasselbe Zelt, spannt dieselben Fäden
+und springt genau gleich – mit denselben Reifen und Klängen, und erst nach dem
+Sturz kommt die Tafel. Der eingebaute Pilot (`pilot`) rechnet mit dem Kern
+voraus, wo er den nächsten Faden spannt (Tiefe unter dem Floh, Neigung), und
+zieht ihn wie ein Finger – für die Vorführung und die Prüfung. Die Tafel
+zeigt «Deine Punkte», die Rechnung (Höhe + Feuerreifen × 30), den Grund («Aus
+dem Bild gefallen», «Ins Sägemehl gefallen», «In ein Messer gesprungen», «An
+einer Kerze verbrannt», «An einer Fackel verbrannt», «Von einer Keule
+getroffen», «An der Messerscheibe hängen geblieben», «Am Rand des
+Feuerreifens verbrannt») und die Sprünge.
+
+**Das Bild.** Das Zelt hinten ist in Kacheln von 512 Bildpunkten vorgemalt
+(Vorhang, Bahnen, Lichterketten, Wimpel, Netz, Trapeze, Kuppel, Sterne) und
+zieht mit 0,3 der Geschwindigkeit (Parallaxe); Masten, Manege, Flammen,
+Scheine und der Floh mit Zylinder sind vorgemalte Bilder und werden 1:1
+aufgelegt. Flammen flackern und werfen Licht, Staub schwebt im Scheinwerfer,
+der gespannte Faden schwingt nach, wenn er federt; beim Sturz fliegen
+Sägemehl, Funken, Fasern oder der Hut, durch den Reifen Konfetti und «+30».
+Der Rand der Lupe ist eine CSS-Ebene über dem Canvas. Zwölf Klänge aus dem
+Vorrat: das Publikum im Zelt und das Knistern der Flammen (Schleifen, lauter
+nahe am Feuer), ein Trommelwirbel zum Start, ein Klick beim Spannen, ein
+Pling beim Federn (höher, je höher er ist), der Absprung vom Podest, ein Pop
+an der Wand, eine kleine Fanfare im Reifen, Verpuffen, Stich, Klack und Fall.
+
+Prüfung 4g74: Der Pilot kommt in vier festen Zelten mindestens 25 s und 700
+Punkte weit, durch mindestens zwei Reifen, zweimal gleich; wer nichts tut,
+hüpft auf dem Podest, das Bild wartet 5 s und er fällt nach 7,5 bis 10 s aus
+dem Bild; die Welt führt in sechs Zelten alles der Reihe nach ein, die ersten
+70 cm sind frei, Reifen in jedem fünften Abschnitt, der erste wandernde im
+17., zwei Dinge erst ab dem 20., kein Messer sperrt das Feld; später längere
+Messer, engere Reifen, schnellere Keulen und Scheiben, schnelleres Bild,
+kürzere Fäden; der Faden federt senkrecht und immer gleich stark, fängt nur
+von oben, hält einen Sprung, wird erst ab `L_MIN` ersetzt und auf die
+erlaubte Länge gekürzt; Messer, Flamme, Reifenrand, Keule, Scheibe und der
+untere Rand beenden die Runde, der Reifen gibt einmal 30; genaue Spieler
+kommen klar weiter als ungenaue, die mittleren in 15 bis 80 s; Maus und
+Finger spannen vom Aufsetzen bis zum Loslassen (auch ein schneller Strich
+zwischen zwei Proben, auch bei steigendem Bild), ein zweiter Finger zählt
+nicht; die Tafel zeigt die Rechnung, Grund und Sprünge; ein eigener Lauf wird
+hinterlegt (Fassung f1) und läuft angeschaut genau gleich, mit denselben
+Reifen und ihrem Klang.
+
+### Töffli (Dezember 2026)
+
+**Töffli** (`toeffli.js`, `mopedFlip`, Fassung `t1`, Einheit «Punkte») – eine
+Passstrasse in der Abenddämmerung, von der Seite (2D-Canvas): hinten glühen
+die Gipfel, davor Arvenwälder, Wiesen mit Heuschobern, Kühen und Hütten, in
+deren Fenstern das Licht angeht. Mit jedem Meter wird es dunkler (Alpenglühen bei
+0 m, Dämmerung bei 280 m, Nacht mit Mond und Sternen ab 700 m). Auf der
+Strasse knattert ein Töffli mit Fahrer, Helm und Schal über Holzrampen,
+Tobel und alle acht Abschnitte über die grosse Heuschanze. Eine Regel:
+**Halten gibt Gas. In der Luft dreht Halten einen Salto rückwärts –
+loslassen, und auf beiden Rädern landen.** Der Tank leert sich; jeder
+gelandete Salto füllt ihn nach.
+
+**Das Töffli.** Am Boden zieht Halten mit 8 m/s² aus dem Stand (`GAS`), bis
+11,5 m/s (`VMAX0`, später 14, `VMAX1`); losgelassen rollt es aus (1,2 m/s²,
+`ROLL`). Fällt die Strasse schneller weg als das Töffli fällt (Rampenkante,
+Tobel), hebt es ab (Schwerkraft 14 m/s², `G`). In der Luft dreht Halten
+einen Rückwärtssalto, immer gleich schnell (7,6 rad/s, später 10,5, `ROT`)
+– erst nach einem kurzen Moment in der Luft (0,25 s, später 0,12,
+`LUFT_ROT`), damit wer über die Kante Gas gibt, nicht schon dreht.
+Loslassen hält die Drehung an; liegt das Töffli dann weniger als 0,8 rad
+(später 0,3, `FOLGE`) neben der Flugbahn, legt es sich nach ihr und kurz vor
+dem Boden nach dem Hang. Gelandet wird mit den Rädern, höchstens 0,62 rad
+(gut 35°, `TOL`) schief; schief aufgesetzt kostet Schwung (bis 40 %,
+`VERLUST`). **Schluss** ist, wenn es zu schief aufsetzt, Helm oder Brust
+zuerst aufschlagen, es an eine Kante fährt, in den Tobel fällt, 1,5 s steht
+(`STEHEN_S`) oder ohne Benzin 2,5 s ausrollt (`LEER_S`). **Der Tank** leert
+sich je Sekunde um 5 % (`TANK_AB0`), später 9,5 % (`TANK_AB1`, höchstens
+11 %); ein Salto füllt 32 % nach, ein Doppelsalto 80 %, ein dreifacher alles
+(`TANK_SALTO`). **Punkte:** jeder Meter einer, dazu ein Salto 10, ein
+Doppelsalto 30, ein dreifacher 60 – als «Salto +10» über dem Töffli, nur wenn
+er gelandet ist.
+
+**Die Strecke.** 24 m Strasse (`START`), dann Abschnitte: die ersten sieben
+immer gleich – kleine Rampe, mittlere, kleiner Tobel, mittlere Rampe, ein
+Stück Strasse, kleiner Tobel, grosse Rampe –, jeder achte die Heuschanze
+(`HEU_ALLE`, immer gleich gebaut, 1,85 s Flug: Zeit für einen Doppelsalto).
+Dazwischen würfelt `LernappZufall` Strasse (20 %, später 4 %, nie zweimal
+hintereinander), Tobel (28 %, später 48 %) oder Rampen (klein, mittel,
+gross); kleine Sprünge – Hüpfer, zu kurz für einen Salto – werden später
+selten. Jede Rampe hat einen
+Anlauf, einen Kicker und einen Landehang, dessen Neigung (8° bis 40°,
+`HANG_MAX`) so gesucht wird, dass ein Flug mit vollem Gas so lange dauert,
+wie es die Rampe verspricht (mittel 1,24 s, später 0,98; gross 1,62, später
+1,3); ein Tobel ist so breit, dass er mit Schwung zu schaffen ist (60 % bis
+gut 90 % der Weite bei voller Fahrt), und hinter einem mittleren Tobel ist
+der Hang so gebaut, dass er so lange fliegt wie über eine mittlere Rampe.
+Knapp hinter einer Kante fährt das Töffli in der Richtung weiter, aus der
+es kam (`KNICK`), und hebt ab, statt die Wand hinunterzufahren. **Schwerer**
+wird es ab 60 m auf
+650 m (`EINSTIEG`, `RAMPE`): kürzere Anläufe (im Mittel 12,4 m früh, 10 m
+spät), breitere Tobel (6 m, dann 7,7 m), kürzere Flüge, schnellere
+Drehung, weniger Hilfe beim Ausrichten, ein durstigerer Motor. Ausgespielt
+mit nachgebildeten Spielern, die dort loslassen, wo der Pilot loslassen
+würde, aber nur in einem Fenster, das ihnen breit genug ist, gestreut und
+etwas zu spät (je 7 Strecken): 30 ms Streuung, Fenster 90 ms: Mitte 91 s,
+1173 m; 50 ms, 140 ms, 10 ms zu spät: 42 s, 506 m; 80 ms, 200 ms, 20 ms zu
+spät: 22 s, 245 m. Wer keinen Salto wagt, stürzt am Anfang nicht, aber nach
+gut 20 s (knapp 250 m) ist das Benzin alle. Der Pilot fährt ohne Ende (in
+300 Strecken keiner, dem vor einer Minute das Benzin ausgeht).
+Nachgebildete Spieler sehen die Fenster voraus, darum ist der Anfang
+grosszügig (lange Flüge, viel Hilfe beim Ausrichten, langsame Drehung).
+Die Schrauben: `ROT`, `FOLGE`, `LUFT_ROT`, `TOL`, `TANK_AB0`, `TANK_AB1`,
+`TANK_SALTO`, `FLUG_MITTEL`, `FLUG_GROSS` und in `abschnitt` die Anteile.
+
+**Bewusst anders als ein reines Physikspiel:** Die Drehung beginnt erst nach
+einem Moment in der Luft, das Töffli legt sich ohne Halten nach der
+Flugbahn (eine Hilfe, die mit der Strecke kleiner wird), die Landehänge
+sind so gerechnet, dass die Flugzeit stimmt, und mit leerem Tank ist nach
+2,5 s Schluss statt nach einer langen Talfahrt. So ist jeder Sprung lesbar
+und fair, und das Können steckt im Loslassen.
+
+**Die Steuerung.** Finger, Maus oder Stift irgendwo auf der Fläche halten;
+am Rechner auch Leertaste, Enter oder Pfeil hoch. Der erste Druck startet
+die Runde. Kein Neigen, kein zweiter Knopf.
+
+Gerechnet wird in festen Schritten von 11 ms, in Metern, nur mit
+Grundrechenarten und Wurzeln (Sinus und Arcustangens als Reihen); der
+Finger zählt alle drei Schritte (33 ms). Aufgezeichnet wird, wo das Töffli
+ist (`a`, `b` in Dezimetern), ob der Finger liegt (`c` 1), dass Schluss ist
+(plus 4) und wie es geneigt ist (64stel einer Drehung mal 8), nach der
+Spielzeit: Gegner fahren als blasse Töffli mit Namen mit, und ein
+angeschauter Lauf baut mit seiner Saat dieselbe Strecke und fährt genau
+gleich, mit denselben Saltos und Klängen; erst nach dem Sturz kommt die
+Tafel. Der eingebaute Pilot (`pilot`) probiert beim Absprung aus, wie lange
+er halten kann, und nimmt die meisten Saltos, deren Fenster breit genug ist
+– für die Vorführung und die Prüfung. Die Tafel zeigt «Deine Punkte»,
+darunter die Rechnung (Meter gefahren, Saltos, zusammen), den Grund («Zu
+schief gelandet», «Kopfüber aufgeschlagen», «An der Kante hängen
+geblieben», «In den Tobel gestürzt», «Stehen geblieben», «Benzin alle»),
+die Sprünge und die Doppelsaltos.
+
+**Das Bild.** Der Himmel ist eine vorgemalte Ebene (Verlauf, Glühen,
+Wolkenstreifen, Mond), alle 6 m neu gemalt; Gipfel, Wald und Wiese sind
+vorgemalte Kacheln in drei Tiefen, die 1:1 aufgelegt werden; Töffli und
+Fahrer sind vorgemalte Bilder. Die Erde hat Schichten und Steine, ein
+Tobel Felswände, Felsbänder und unten einen Bach; Holzrampen stehen auf
+Stützen, die Heuschanze ist aus Ballen und trägt Fähnchen, alle 20 m steht
+ein Pfosten. Bei
+Nacht leuchtet der Scheinwerfer (ein vorgemalter Kegel, aufgehellt), aus dem
+Auspuff kommt blauer Rauch, mit Gas mehr. Für Neue steht in den ersten
+Runden unten ein kurzer Hinweis. Zwölf Klänge aus vorhandenen: der Motor
+als Schleife (lauter mit Gas und Fahrt), Grillen am Abend, ein Kick beim
+Start, ein Zischen beim Absprung, ein weiches Aufsetzen, das Klacken der
+Holzrampe, eine Harfe beim Salto, eine kleine Fanfare beim Doppelsalto, das
+Nachtanken, ein sanftes Absinken, wenn der Tank leer ist, ein Krachen beim
+Sturz und ein Fall in den Tobel.
+
+Prüfung 4g75: Vor dem Start steht die Regel in einem Satz; der Pilot kommt
+in vier festen Strecken eine Minute weit (mindestens 500 m, acht Saltos und
+ein Doppelsalto), zweimal gleich, und in 24 weiteren Strecken geht ihm vor
+einer Minute das Benzin nicht aus; wer nichts tut, bleibt nach 1,5 s stehen;
+sechs Strecken beginnen mit derselben Folge, und die Heuschanze steht
+genau in jedem achten Abschnitt, nie folgen sich zwei Strassenstücke; über
+20 Strecken sind die Tobel später
+breiter und die Anläufe kürzer, Fahrt, Durst und Drehung steigen; Gas,
+Ausrollen, das Drehen (erst nach dem Moment in der Luft) und Anhalten,
+gerade, schiefe und kopfüber Landungen, Salto und Doppelsalto (Punkte und
+Benzin), der Tobel und der leere Tank wirken wie beschrieben; genaue
+Spieler kommen klar weiter als ungenaue, die mittleren in 25 bis 90 s, und
+wer keinen Salto wagt, kommt durch den Anfang; Finger und Leertaste starten
+und geben Gas; die Tafel rechnet Meter und Saltos zusammen; ein eigener
+Lauf wird hinterlegt (Fassung t1) und läuft angeschaut genau gleich, mit
+denselben Saltos und ihrem Klang.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026

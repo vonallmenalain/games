@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-4";
+export const FASSUNG = "2026-12-16-7";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -514,6 +514,24 @@ export const SPIELE = [
     titel: "Hackbrett", buehne: { id: "hbr-stage", klasse: "cm-stage hbr-stage" },
     text: "Hackbrett: Schlag die leuchtende Saite an – ein altes Appenzeller Hackbrett in der Stube, unter der Lampe. Die Noten rutschen auf vier Saitenchören dem Steg entgegen; jeder Anschlag spielt die nächste Note eines Medleys von Grieg bis Mozart, immer schneller. Eine falsche Saite oder eine verpasste Note, und das Stück ist aus.",
     baut: "das Hackbrett in der Stube mit Saiten, Stegen, Rosetten und Schlegeln",
+  },
+  {
+    seite: "seilschaft", spiel: "ropeTeam", page: "seilschaft", js: "seilschaft.js",
+    titel: "Seilschaft", buehne: { id: "ssf-stage", klasse: "cm-stage ssf-stage" },
+    text: "Seilschaft: Einer hängt am Haken, der andere kreist am Seil – eine Granitwand im ersten Morgenlicht, unten Gletscher und Wolkenmeer. Tipp, wenn er am leuchtenden Haken ist: Er klinkt ein, und der andere schwingt weiter. Die Haken bröckeln, es wird schneller, die Greifweite kleiner, und Felsnasen, Rost und Umlenkhaken kommen dazu. Edelweiss gibt es für eine Extrarunde.",
+    baut: "die Granitwand im Morgenlicht mit Gletscher, Wolkenmeer und der Seilschaft",
+  },
+  {
+    seite: "flohzirkus", spiel: "fleaCircus", page: "flohzirkus", js: "flohzirkus.js",
+    titel: "Flohzirkus", buehne: { id: "flz-stage", klasse: "cm-stage flz-stage" },
+    text: "Flohzirkus: Spann einen Faden, der Floh federt davon hoch – ein alter Flohzirkus unter der Lupe, nachts im Zelt, von der Manege bis unter die Kuppel. Ein Strich ist ein Seidenfaden: flach gespannt geht es gerade hinauf, schräg zur Seite, und jeder Faden hält nur einen Sprung. Das Bild steigt immer schneller – vorbei an Messern, Kerzen, Fackeln und Jonglierkeulen, mitten durch die Feuerreifen.",
+    baut: "das Zirkuszelt bei Nacht mit Manege, Messern, Kerzen, Feuerreifen und dem Floh",
+  },
+  {
+    seite: "toeffli", spiel: "mopedFlip", page: "toeffli", js: "toeffli.js",
+    titel: "Töffli", buehne: { id: "tfl-stage", klasse: "cm-stage tfl-stage" },
+    text: "Töffli: Halten gibt Gas, in der Luft dreht Halten einen Salto – eine Passstrasse im Alpenglühen, Arven, Heuschober und die Lichter im Tal. Das Töffli knattert über Holzrampen, Tobel und die grosse Heuschanze: rechtzeitig loslassen und auf beiden Rädern landen. Jeder Salto füllt den Tank, der sich sonst leert.",
+    baut: "die Passstrasse im Alpenglühen mit Rampen, Tobeln, Heuschanze und dem Töffli",
   },
 ];
 
