@@ -145,6 +145,7 @@
     { id: "doppelganger", seite: "doppelgaenger", page: "doppelgaenger" },
     { id: "mirrorCabinet", seite: "spiegelkabinett", page: "spiegelkabinett" },
     { id: "iceAxe", seite: "pickel", page: "pickel" },
+    { id: "glowWorm", seite: "gluehwurm", page: "gluehwurm" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -184,6 +185,7 @@
     doppelganger: "2026-12-16",
     mirrorCabinet: "2026-12-16",
     iceAxe: "2026-12-16",
+    glowWorm: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -308,6 +310,8 @@
     mirrorCabinet: 1,
     // Pickel: der Finger führt nur den Eispickel – hakt er im Eis, zieht der Finger das Murmeltier daran hoch; 60 Sekunden, so hoch wie möglich.
     iceAxe: 1,
+    // Glühwurm: links oder rechts halten fliegt einen Bogen über den nächtlichen Weiher – Lichter sammeln, die Leuchtspur wird länger, nie in die eigene Spur, nie ins Schilf.
+    glowWorm: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -554,6 +558,10 @@
     // Vierzigstelmetern vom Tier aus), nach dem Ende mit 16384. Gelesen wird alle drei Schritte; der Aufstieg
     // entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – pickel.js, zuschauenTakt.
     iceAxe: { fassung: "p2" },
+    // Der Glühwurm: a, b, wo er ist (Zweitausendstel des Weiher-Radius), c 1 links, 2 rechts, 4 erloschen,
+    // dazu 8 je geholtes Licht. Die Lichter kommen beim Zuschauen aus der Saat, die Spur entsteht aus den
+    // Orten neu – gluehwurm.js, zuschauenTakt.
+    glowWorm: { fassung: "g1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
