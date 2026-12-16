@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|dpg|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -837,7 +837,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "doppelganger"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4349,6 +4349,7 @@ try {
     ["/seilschaft", "Seilschaft", () => window.LernappSeilschaft.kursText(40)],
     ["/flohzirkus", "Flohzirkus", () => window.LernappFlohzirkus.kursText(20)],
     ["/toeffli", "Töffli", () => window.LernappToeffli.kursText(20)],
+    ["/leuchtturm", "Leuchtturm", () => window.LernappLeuchtturm.kursText(30)],
     ["/doppelgaenger", "Doppelgänger", () => window.LernappDoppelgaenger.kursText(20)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
@@ -19377,8 +19378,14 @@ try {
     // Mit Maus, Finger und Tasten: Nur die Höhe zählt. Die Maus zeigt sie
     // auch ohne Taste; gezeichnet wird mit gedrückter Taste. Der Finger
     // darf irgendwo liegen – links hinter dem Schlitten so gut wie rechts;
-    // über der Tafel hält er die Kreide zuoberst.
-    await seite.evaluate(() => { const H = window.LernappKreidebahn; H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    // über der Tafel hält er die Kreide zuoberst. Hier ohne Pointer Lock (wie
+    // in einem Browser, der ihn verweigert): Die Maus zählt, wo sie steht.
+    // Eingefangen prüft der Teil nach den Tasten.
+    await seite.evaluate(() => {
+      const H = window.LernappKreidebahn;
+      document.querySelector("#kb-stage").requestPointerLock = () => Promise.reject(new Error("Kein Pointer Lock"));
+      H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click();
+    });
     const ort = await seite.evaluate(() => {
       const H = window.LernappKreidebahn;
       const r = document.querySelector(".kb-canvas").getBoundingClientRect();
@@ -19450,6 +19457,90 @@ try {
       `Kreidebahn: Der Finger hält die Kreide nicht auf seiner Höhe, wo auch immer er liegt: ${JSON.stringify(finger)}`);
     pruefe(taste.phase === "spiel" && taste.d === 1 && pfeil.rel <= taste.rel - 1.2 && pfeil.d === 1 && tasteWeg.d === 0,
       `Kreidebahn: Die Leertaste zeichnet nicht, oder die Pfeile schieben die Kreide nicht: ${JSON.stringify({ taste, pfeil, tasteWeg })}`);
+
+    // Am Rechner fängt die Bühne die Maus ein, sobald die Taste in der Runde
+    // drückt (Pointer Lock): Der Zeiger kann nicht mehr aus dem Fenster
+    // wandern. Eingefangen zählt nur die Bewegung (movementY), auf der Skala
+    // der freien Maus davor (hier Zoom 125 %: 1,25 Einheiten je Pixel); die
+    // Höhe bleibt an den Rändern stehen, und zurück zeichnet sie sofort. Der
+    // Sprung beim Einfangen, leere Bewegungen und Aussetzer zählen nicht, ein
+    // neuer Klick setzt die Höhe nicht zurück, nach Escape fängt ihn der
+    // nächste Klick wieder, und nach der Runde ist der Zeiger frei. Der Lock
+    // selbst ist eine Attrappe: Headless-Chromium meldet eingefangen keine
+    // brauchbaren Wege für Playwrights Maus.
+    const fangen = await seite.evaluate(async () => {
+      const H = window.LernappKreidebahn, st = H.state, K = H.K;
+      const host = document.querySelector("#kb-stage");
+      let gefangen = null;
+      const zaehl = { bitten: 0, frei: 0 };
+      Object.defineProperty(document, "pointerLockElement", { configurable: true, get: () => gefangen });
+      const melden = () => document.dispatchEvent(new Event("pointerlockchange"));
+      host.requestPointerLock = function () { zaehl.bitten += 1; gefangen = this; melden(); return Promise.resolve(); };
+      document.exitPointerLock = () => { zaehl.frei += 1; gefangen = null; melden(); };
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      const r = document.querySelector(".kb-canvas").getBoundingClientRect();
+      const yVon = (rel) => r.top + H.yVon(rel);
+      const proM = H.yVon(4) - H.yVon(5);
+      const maus = (art, o = {}) => (art === "pointerup" ? window : host).dispatchEvent(new PointerEvent(art, { pointerId: 1, pointerType: "mouse", bubbles: true, clientX: r.left + 30, ...o }));
+      const weiter = () => { for (let n = 0; n < 6; n += 1) H.takt(1 / 60); };
+      const warte = (ms) => new Promise((f) => { setTimeout(f, ms); });
+      const lies = () => ({ phase: st.phase, rel: Math.round((K.PEN_MIN + ((K.PEN_MAX - K.PEN_MIN) * st.zielT) / 1000) * 100) / 100, d: st.drueck, t: st.zielT, gefangen: gefangen === host, ...zaehl });
+      // Frei, bei Zoom 125 %: 30 Pixel der Seite sind 37,5 Einheiten.
+      maus("pointermove", { clientY: yVon(4) - 60, movementY: 0 });
+      maus("pointermove", { clientY: yVon(4) - 30, movementY: 37.5 });
+      maus("pointermove", { clientY: yVon(4), movementY: 37.5 });
+      weiter();
+      const frei = lies();
+      maus("pointerdown", { clientY: yVon(4), buttons: 1 });
+      maus("pointermove", { clientY: yVon(4), movementY: -Math.round(yVon(4)) });
+      weiter();
+      const gedrueckt = lies();
+      await warte(160);
+      maus("pointermove", { clientY: yVon(4), movementY: -2 * proM * 1.25 });
+      weiter();
+      const hoch = lies();
+      for (let n = 0; n < 40; n += 1) maus("pointermove", { clientY: yVon(4), movementY: 50 });
+      weiter();
+      const unten = lies();
+      maus("pointermove", { clientY: yVon(4), movementY: -proM * 1.25 });
+      maus("pointermove", { clientY: yVon(4), movementY: 0 });
+      maus("pointermove", { clientY: yVon(4), movementY: -5000 });
+      weiter();
+      const zurueck = lies();
+      maus("pointerup", { clientY: yVon(4) });
+      weiter();
+      const los = lies();
+      maus("pointerdown", { clientY: yVon(8), buttons: 1 });
+      weiter();
+      const wieder = lies();
+      // Escape: frei – der nächste Klick fängt ihn wieder.
+      maus("pointerup", { clientY: yVon(4) });
+      gefangen = null;
+      melden();
+      maus("pointerdown", { clientY: yVon(4), buttons: 1 });
+      maus("pointerup", { clientY: yVon(4) });
+      const nachEscape = lies();
+      // Ohne Kreide fällt er aus der Tafel; nach dem Sturz kommt die Tafel.
+      for (let n = 0; n < 900 && !st.endet; n += 1) H.takt(1 / 60);
+      for (let n = 0; n < 40 && st.phase !== "ende"; n += 1) await warte(100);
+      const ende = lies();
+      maus("pointerdown", { clientY: yVon(4), buttons: 1 });
+      maus("pointerup", { clientY: yVon(4) });
+      const danach = lies();
+      return { proM, frei, gedrueckt, hoch, unten, zurueck, los, wieder, nachEscape, ende, danach };
+    });
+    {
+      const f = fangen, nah = (a, b, e = 0.1) => Math.abs(a - b) <= e;
+      pruefe(f.frei.phase === "bereit" && !f.frei.gefangen && f.frei.bitten === 0
+        && f.gedrueckt.phase === "spiel" && f.gedrueckt.d === 1 && f.gedrueckt.gefangen && f.gedrueckt.bitten === 1 && nah(f.gedrueckt.rel, 4)
+        && nah(f.hoch.rel, 6) && f.unten.t === 0 && nah(f.zurueck.rel, 0.35 + 1)
+        && f.los.d === 0 && nah(f.los.rel, 1.35) && f.wieder.d === 1 && nah(f.wieder.rel, 1.35) && f.wieder.bitten === 1,
+        `Kreidebahn: Eingefangen folgt die Kreide nicht der Bewegung der Maus (Skala, Ränder, Aussetzer, neuer Klick): ${JSON.stringify(f)}`);
+      pruefe(f.nachEscape.gefangen && f.nachEscape.bitten === 2 && f.ende.phase === "ende" && !f.ende.gefangen && f.ende.frei >= 1
+        && !f.danach.gefangen && f.danach.bitten === 2,
+        `Kreidebahn: Nach Escape fängt der nächste Klick die Maus nicht wieder, oder nach der Runde ist der Zeiger nicht frei: ${JSON.stringify({ nachEscape: f.nachEscape, ende: f.ende, danach: f.danach })}`);
+    }
 
     // Der Hinweis für Neue: Mit der Maus kein Kreis «Maus hier» – sie
     // zeichnet, wo auch immer sie steht; was zu tun ist, sagt der Satz vor
@@ -22545,19 +22636,30 @@ try {
       const vorhalt = [0.9, 0.3, 1.6, 0.55, 2.2, 0.7, 1.1];
       let n = 0;
       let lang = 0;
-      const gedrueckt = new Set();
+      // Ein Chor nimmt höchstens einen Anschlag je 33 ms an, ein zweiter so
+      // knapp danach verfällt. Liegt die Note auf derselben Saite wie die
+      // vorige, verfiel der Anschlag manchmal (nur ein Bild danach) – dann
+      // schlägt die Hand drei Bilder später nochmals an, nur die Chöre, die
+      // noch fehlen. versucht: Note → Bild des letzten Anschlags.
+      const versucht = new Map();
+      const loslassenNach = new Set();
       for (let i = 0; i < 1e5 && !st.endet; i += 1) {
         const S = st.S;
         if (st.autopilot && S.offen >= 30) H.autopilot(false);
         if (!st.autopilot) {
           const note = S.W.noten[S.offen];
-          if (!gedrueckt.has(note) && note.r - S.s <= vorhalt[n % vorhalt.length]) {
-            gedrueckt.add(note);
-            n += 1;
+          const erst = !versucht.has(note);
+          if (note && (erst ? note.r - S.s <= vorhalt[n % vorhalt.length] : i - versucht.get(note) >= 3)) {
+            versucht.set(note, i);
+            if (erst) n += 1;
             if (S.offen >= 70) H.druecken((note.zellen[0].spur + 1) % 4, null, "x");
             else {
-              for (const z of note.zellen) H.druecken(z.spur, null, `f${z.spur}`);
-              if (note.L > 1) { lang += 1; if (lang % 2 === 0) { H.takt(1 / 60); note.zellen.forEach((z) => H.loslassen(`f${z.spur}`, null)); } }
+              for (const z of note.zellen) if (!z.ok) H.druecken(z.spur, null, `f${z.spur}`);
+              if (erst && note.L > 1) { lang += 1; if (lang % 2 === 0) loslassenNach.add(note); }
+              if (loslassenNach.has(note)) {
+                H.takt(1 / 60);
+                if (note.fertig) { loslassenNach.delete(note); note.zellen.forEach((z) => H.loslassen(`f${z.spur}`, null)); }
+              }
             }
           }
         }
@@ -23763,6 +23865,348 @@ try {
     await kontext.close();
   }
 
+  // --- 4g76. Leuchtturm: Der Turm dreht sich, die Flamme fällt durch die Luken ----
+  // Waagrecht ziehen (oder ←/→) dreht den Turm; die Flamme hüpft im festen
+  // Takt und fällt durch jede Luke, die beim Aufsetzen unter ihr liegt, ein
+  // Stockwerk tiefer. Eine Pfütze löscht sie; bleibt sie zu lange auf einem
+  // Boden, geht ihr der Zug aus (jedes neue Stockwerk füllt ihn wieder). Wer
+  // drei Stockwerke am Stück fällt, schlägt durch den nächsten Boden (auch
+  // durch eine Pfütze) und bekommt 5 Punkte dazu. Die Böden folgen einem
+  // festen Takt je Umgang (Schacht, Drehboden, schwappende Pfütze), die
+  // ersten sind trocken, unter einer Luke liegt nie eine Pfütze, und nach
+  // einem Drehboden kommt ein trockener. Später werden die Luken schmaler, die
+  // Pfützen zahlreicher, der Zug knapper und das Hüpfen schneller. Der Pilot
+  // kommt in vier festen Türmen eine Minute weit (und in 24 weiteren am Kern
+  // anderthalb), derselbe Turm gibt denselben Lauf; genaue nachgebildete
+  // Spieler kommen klar weiter als ungenaue, und die ungenauen überleben den
+  // Anfang.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/leuchtturm`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappLeuchtturm?.view?.cssW > 0 && window.LernappLeuchtturm.state.S, null, { timeout: 8000 });
+    const satz = await seite.evaluate(() => document.querySelector(".lht-prompt")?.textContent || "");
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappLeuchtturm;
+      const { K, kern } = H;
+      const st = H.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      const rund = (v, n = 10) => Math.round(v * n) / n;
+      const mittel = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
+      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät.
+      const spiel = (saat, maxT) => {
+        H.halte(saat);
+        neu();
+        H.autopilot(true);
+        H.losGehts();
+        for (let n = 0; n < 1e5 && !st.endet && st.S.ms < maxT * 1000; n += 1) H.takt(1 / 60);
+        const S = st.S;
+        return { t: rund(S.ms / 1000), p: S.punkte, stock: S.stock, schlaege: S.schlaege, aus: S.aus, y: rund(S.y, 1000), alpha: rund(S.alpha, 1e4), zug: rund(S.zug, 1000) };
+      };
+      const genau = [1, 2, 3, 4].map((i) => spiel(i * 7919, 60));
+      const nochmal = spiel(7919, 60);
+      H.autopilot(false);
+      // Wer nichts tut, dem geht oben der Zug aus.
+      H.halte(7919);
+      neu();
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) H.takt(1 / 60);
+      const nichts = { t: rund(st.S.ms / 1000, 100), p: st.S.punkte, grund: st.grund, hupfer: st.S.hupfer };
+
+      // Die Böden über 12 Türme: der feste Takt je Umgang, die trockenen
+      // ersten, die trockene Landezone unter jeder Luke, der trockene Boden
+      // nach einem Drehboden, die Schächte fast übereinander.
+      const tuerme = Array.from({ length: 12 }, (_, i) => {
+        const S = kern.neuerLauf((i + 1) * 104729);
+        return Array.from({ length: 121 }, (_, nr) => kern.boden(S, nr));
+      });
+      const arten = tuerme[0].slice(0, 41).map((b) => b.art || "-").join(" ");
+      const gleicheArten = tuerme.every((t) => t.slice(0, 41).map((b) => b.art || "-").join(" ") === arten);
+      const mitte = (l) => l.a + l.w / 2;
+      const fehler = { frueh: 0, landung: 0, nachDreh: 0, dreh: 0, schacht: 0 };
+      const probe = (b, u, ts) => ts.some((t) => kern.unter(b, -u, t) === "nass");
+      tuerme.forEach((t) => t.forEach((b, nr) => {
+        if (nr < K.SANFT && b.naesse.length) fehler.frueh += 1;
+        if (b.art === "dreh" && b.naesse.length) fehler.dreh += 1;
+        if (nr > 0 && t[nr - 1].art === "dreh" && b.naesse.length) fehler.nachDreh += 1;
+        if (nr > 0 && t[nr - 1].art !== "dreh" && b.art !== "dreh") {
+          const ts = b.schwapp ? Array.from({ length: 12 }, (_, k) => (k / 12) * b.schwapp.P) : [0];
+          for (const l of t[nr - 1].luecken) for (let k = 0; k <= 8; k += 1) if (probe(b, l.a + (l.w * k) / 8, ts)) { fehler.landung += 1; break; }
+        }
+        if (b.art === "schacht" && t[nr - 1].art === "schacht" && Math.abs(kern.wrap(mitte(b.luecken[0]) - mitte(t[nr - 1].luecken[0]))) > 0.07) fehler.schacht += 1;
+      }));
+      // Wie es später wird.
+      const pfuetzen = (von, bis) => rund(mittel(tuerme.flatMap((t) => t.slice(von, bis).map((b) => b.naesse.length))), 100);
+      const kurve = {
+        luke: [0, 15, 40, 100, 160].map((n) => rund(kern.plan(n).lw, 1000)),
+        zug: [0, 30, 100, 300].map((n) => rund(kern.zugVoll(n), 100)),
+        hupf: [0, 50, 100, 200].map((n) => rund(kern.hupfT(n), 1000)),
+        dreh: [16, 48, 96].map((n) => rund(kern.plan(n).dreh, 1000)),
+        pfuetzen: [pfuetzen(6, 15), pfuetzen(30, 60), pfuetzen(90, 120)],
+      };
+
+      // Am Kern: Luke, Pfütze, Hüpfen, Durchschlag.
+      const stelle = (S, nr, u, kette = 0) => {
+        kern.boden(S, nr + 2);
+        const a = Math.round(-u * K.TEIL);
+        Object.assign(S, { f: nr, y: nr - 0.3, vy: 0.5, kette, ein: a, einVor: a, n: K.EIN, zug: 5, stock: nr });
+        const ev = [];
+        for (let i = 0; i < 200 && !S.aus && !ev.length; i += 1) { kern.schritt(S); for (const e of S.ereignis) ev.push(e.art); }
+        return ev.join() || S.grund;
+      };
+      // Wo auf Boden nr was liegt (in Umdrehungen des Bodens).
+      const finde = (S, nr, was) => {
+        const b = kern.boden(S, nr);
+        for (let k = 0; k < 1000; k += 1) {
+          const u = k / 1000;
+          if (kern.unter(b, -u, 0) === was && kern.unter(b, -u - 0.02, 0) === was && kern.unter(b, -u + 0.02, 0) === was) return u;
+        }
+        return null;
+      };
+      const S0 = kern.neuerLauf(31);
+      const nrNass = [6, 7, 8, 12, 13, 14, 15].find((nr) => finde(S0, nr, "nass") !== null && finde(S0, nr, "fest") !== null && kern.boden(S0, nr).art === "");
+      const luke = (() => { const S = kern.neuerLauf(31); const ev = stelle(S, 3, finde(S, 3, "luecke")); return { ev, f: S.f, stock: S.stock, zug: rund(S.zug, 100), soll: rund(kern.zugVoll(4), 100), p: S.punkte }; })();
+      const hupf = (() => { const S = kern.neuerLauf(31); const ev = stelle(S, 3, finde(S, 3, "fest")); return { ev, f: S.f, vy: rund(S.vy, 1000), soll: rund(-kern.hupfV(3), 1000) }; })();
+      const nass = (() => { const S = kern.neuerLauf(31); const ev = stelle(S, nrNass, finde(S, nrNass, "nass")); return { nr: nrNass, ev, grund: S.grund, aus: S.aus }; })();
+      const schlag = (() => { const S = kern.neuerLauf(31); const p0 = S.punkte; const ev = stelle(S, nrNass, finde(S, nrNass, "nass"), K.DURCH); return { ev, aus: S.aus, weg: kern.boden(S, nrNass).weg, schlaege: S.schlaege, p: S.punkte - p0, f: S.f, kette: S.kette }; })();
+      const fastSchlag = (() => { const S = kern.neuerLauf(31); const ev = stelle(S, nrNass, finde(S, nrNass, "fest"), K.DURCH - 1); return { ev, f: S.f }; })();
+
+      // Nachgebildete Spieler (am Kern): genau, mittel, ungenau – und einer,
+      // der blind dreht, ohne hinzuschauen.
+      const spieler = (saat, art, maxS = 300) => {
+        const S = kern.neuerLauf(saat);
+        const P = kern.pilotNeu({ ...art, saat: saat * 7 + 1 });
+        kern.eingabe(S, kern.pilotZiel(S, P));
+        while (!S.aus && S.ms < maxS * 1000) {
+          kern.schritt(S);
+          if (!S.aus && S.tick % K.EIN === 0) kern.eingabe(S, kern.pilotZiel(S, P));
+        }
+        return { t: rund(S.ms / 1000), stock: S.stock, grund: S.grund || "zeit" };
+      };
+      const blind = (saat, tempo) => {
+        const S = kern.neuerLauf(saat);
+        let a = 0;
+        while (!S.aus && S.ms < 300000) {
+          kern.schritt(S);
+          if (!S.aus && S.tick % K.EIN === 0) { a += tempo * 0.033 * K.TEIL; kern.eingabe(S, a); }
+        }
+        return { t: rund(S.ms / 1000), stock: S.stock, grund: S.grund || "zeit" };
+      };
+      const mitteVon = (liste, was) => { const l = liste.map((r) => r[was]).sort((x, y) => x - y); return l[Math.floor(l.length / 2)]; };
+      const gruppe = (f) => {
+        const l = [1, 2, 3, 4, 5, 6, 7].map((i) => f(i * 104729));
+        return { stock: mitteVon(l, "stock"), t: mitteVon(l, "t"), tMin: Math.min(...l.map((r) => r.t)), sMin: Math.min(...l.map((r) => r.stock)), tMax: Math.max(...l.map((r) => r.t)), wie: l.map((r) => r.grund).join() };
+      };
+      const fein = gruppe((s) => spieler(s, { tempo: 1.3, streu: 0.02, reakt: 0.08, vorsicht: 0.98 }));
+      const mittelS = gruppe((s) => spieler(s, { tempo: 0.9, streu: 0.045, reakt: 0.2, vorsicht: 0.85 }));
+      const grob = gruppe((s) => spieler(s, { tempo: 0.7, streu: 0.06, reakt: 0.3, vorsicht: 0.65, kette: false }));
+      const dreher = gruppe((s) => blind(s, 0.5));
+      const ausdauer = Array.from({ length: 24 }, (_, i) => spieler((i + 1) * 7907, {}, 90)).filter((r) => r.grund !== "zeit");
+      H.halte(null);
+      return {
+        genau, nochmal, nichts, arten, gleicheArten, fehler, kurve, luke, hupf, nass, schlag, fastSchlag, fein, mittel: mittelS, grob, dreher, ausdauer,
+        K: { ZUG0: K.ZUG0, ZUG_MIN: K.ZUG_MIN, HUPF_T: K.HUPF_T, HUPF_T_MIN: K.HUPF_T_MIN, BONUS: K.BONUS, DURCH: K.DURCH },
+      };
+    });
+    const bK = befund.K;
+    pruefe(satz === "Ziehe waagrecht, um den Turm zu drehen. Die Flamme fällt durch jede Luke ein Stockwerk tiefer – eine Pfütze löscht sie, und bleibt sie zu lange oben, geht ihr der Zug aus.",
+      `Leuchtturm: Vor dem Start steht die Regel nicht in einem Satz: ${satz}`);
+    pruefe(befund.genau.every((r) => r.t >= 60 && !r.aus && r.stock >= 100 && r.schlaege >= 3 && r.p === r.stock + r.schlaege * bK.BONUS) && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0])
+      && befund.ausdauer.length === 0,
+      `Leuchtturm: Der Pilot kommt nicht in jedem Turm weit genug (mit Durchschlägen), oder derselbe Turm gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal, ausdauer: befund.ausdauer })}`);
+    pruefe(befund.nichts.grund === "zug" && befund.nichts.t >= bK.ZUG0 - 0.05 && befund.nichts.t <= bK.ZUG0 + 0.3 && befund.nichts.p === 0 && befund.nichts.hupfer >= 8,
+      `Leuchtturm: Wer nichts tut, hüpft oben nicht, bis ihr nach ${bK.ZUG0} Sekunden der Zug ausgeht: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.gleicheArten && befund.arten === "- - - - - - - - - schacht schacht schacht - - - - dreh schacht schacht schacht schwapp - - - dreh schacht schacht schacht schwapp - - - dreh schacht schacht schacht schwapp - - - dreh"
+      && Object.values(befund.fehler).every((n) => n === 0),
+      `Leuchtturm: Die Böden folgen nicht dem festen Takt, die ersten sind nicht trocken, unter einer Luke liegt eine Pfütze, nach einem Drehboden ist es nicht trocken, oder ein Schacht liegt nicht über dem nächsten: ${JSON.stringify({ arten: befund.arten, gleich: befund.gleicheArten, fehler: befund.fehler })}`);
+    {
+      const k = befund.kurve;
+      pruefe(k.luke[0] === 0.3 && k.luke.every((v, i) => i === 0 || v < k.luke[i - 1]) && k.luke[4] === 0.1
+        && k.zug[0] === bK.ZUG0 && k.zug.every((v, i) => i === 0 || v < k.zug[i - 1]) && k.zug[3] < bK.ZUG_MIN + 0.05
+        && k.hupf[0] === bK.HUPF_T && k.hupf[1] < bK.HUPF_T && k.hupf[2] === bK.HUPF_T_MIN && k.hupf[3] === bK.HUPF_T_MIN
+        && k.dreh[2] > k.dreh[0] * 1.8 && k.pfuetzen[1] > k.pfuetzen[0] + 0.15 && k.pfuetzen[2] > k.pfuetzen[1] + 0.2,
+        `Leuchtturm: Später werden die Luken nicht schmaler, der Zug nicht knapper, das Hüpfen nicht schneller, die Drehböden nicht schneller oder die Pfützen nicht mehr: ${JSON.stringify(k)}`);
+    }
+    {
+      const { luke, hupf, nass, schlag, fastSchlag } = befund;
+      pruefe(luke.ev === "durch" && luke.f === 4 && luke.stock === 4 && luke.zug === luke.soll && luke.p === 1
+        && hupf.ev === "hupf" && hupf.f === 3 && hupf.vy === hupf.soll
+        && Number.isInteger(nass.nr) && nass.ev === "aus" && nass.grund === "nass" && nass.aus
+        && schlag.ev === "schlag" && !schlag.aus && schlag.weg && schlag.schlaege === 1 && schlag.p === 1 + bK.BONUS && schlag.f === nass.nr + 1 && schlag.kette === 0
+        && fastSchlag.ev === "hupf",
+        `Leuchtturm: Luke, Hüpfen, Pfütze oder Durchschlag (nach ${bK.DURCH} Stockwerken am Stück) wirken nicht wie beschrieben: ${JSON.stringify({ luke, hupf, nass, schlag, fastSchlag })}`);
+    }
+    pruefe(befund.fein.stock >= befund.grob.stock * 2.5 && befund.mittel.stock > befund.grob.stock * 1.2 && befund.fein.t <= 200
+      && befund.mittel.t >= 20 && befund.mittel.t <= 90 && befund.grob.tMin >= 12 && befund.grob.sMin >= 12
+      && befund.dreher.stock * 2 <= befund.grob.stock && befund.dreher.tMax <= 60,
+      `Leuchtturm: Genaue Spieler kommen nicht klar weiter als ungenaue, die Runden sind nicht kurz, ungenaue überleben den Anfang nicht, oder wer blind dreht, kommt zu weit: ${JSON.stringify({ fein: befund.fein, mittel: befund.mittel, grob: befund.grob, dreher: befund.dreher })}`);
+
+    // Finger und Tasten: Der erste Zug startet die Runde und dreht den Turm
+    // so weit, wie der Finger zieht; ←/→ drehen ihn, solange sie gedrückt sind.
+    await seite.evaluate(() => { const H = window.LernappLeuchtturm; H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    const finger = await seite.evaluate(() => {
+      const H = window.LernappLeuchtturm, st = H.state;
+      const host = document.querySelector("#lht-stage");
+      const weiter = (n) => { for (let i = 0; i < n; i += 1) H.takt(1 / 60); };
+      const zeig = (art, x) => (art === "pointerdown" ? host : window).dispatchEvent(new PointerEvent(art, { pointerId: 5, pointerType: "touch", clientX: x, clientY: 400, bubbles: true }));
+      const vor = st.phase;
+      zeig("pointerdown", 150);
+      const los = st.phase;
+      zeig("pointermove", 250);
+      weiter(10);
+      const hand1 = st.hand, alpha1 = st.S.alpha;
+      zeig("pointermove", 200);
+      weiter(10);
+      const hand2 = st.hand, alpha2 = st.S.alpha;
+      zeig("pointerup", 200);
+      zeig("pointermove", 400);
+      weiter(5);
+      return { vor, los, hand1, alpha1, hand2, alpha2, nachher: st.hand, rollt: window.scrollY };
+    });
+    await seite.evaluate(() => { const H = window.LernappLeuchtturm; H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    await seite.keyboard.down("ArrowRight");
+    const taste = await seite.evaluate(() => {
+      const H = window.LernappLeuchtturm, st = H.state;
+      for (let i = 0; i < 30; i += 1) H.takt(1 / 60);
+      return { phase: st.phase, hand: st.hand };
+    });
+    await seite.keyboard.up("ArrowRight");
+    await seite.keyboard.down("ArrowLeft");
+    const links = await seite.evaluate(() => { const H = window.LernappLeuchtturm; for (let i = 0; i < 15; i += 1) H.takt(1 / 60); return { hand: H.state.hand }; });
+    await seite.keyboard.up("ArrowLeft");
+    // Losgelassen dreht nichts mehr (gemessen in einem Zug: Das Bild läuft
+    // nebenher weiter und könnte vor dem Loslassen noch einmal gedreht haben).
+    const tasteWeg = await seite.evaluate(() => { const H = window.LernappLeuchtturm; const vor = H.state.hand; for (let i = 0; i < 15; i += 1) H.takt(1 / 60); return { vor, hand: H.state.hand }; });
+    pruefe(finger.vor === "bereit" && finger.los === "spiel" && finger.hand1 > 0.05 && Math.abs(finger.alpha1 - finger.hand1) < 0.002
+      && Math.abs(finger.hand2 - finger.hand1 / 2) < 0.002 && Math.abs(finger.alpha2 - finger.hand2) < 0.002 && finger.nachher === finger.hand2 && finger.rollt === 0
+      && taste.phase === "spiel" && taste.hand > 0.3 && taste.hand < 0.55 && links.hand < taste.hand - 0.15 && Math.abs(tasteWeg.hand - tasteWeg.vor) < 1e-9 && Math.abs(tasteWeg.vor - links.hand) < 0.05,
+      `Leuchtturm: Finger oder Pfeiltasten starten die Runde nicht oder drehen den Turm nicht wie beschrieben: ${JSON.stringify({ finger, taste, links, tasteWeg })}`);
+
+    // Der Pilot spielt bis 40 Punkte, dann lässt er los: Die Flamme erlischt,
+    // und kurz darauf steht die Tafel da – unter der Zahl die Rechnung:
+    // Stockwerke und Durchschläge, zusammen.
+    await seite.evaluate(() => {
+      const H = window.LernappLeuchtturm, st = H.state;
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.S.punkte >= 40 && st.autopilot) H.autopilot(false);
+        H.takt(1 / 60);
+      }
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(1600);
+    const tafel = await seite.evaluate(() => {
+      const st = window.LernappLeuchtturm.state, S = st.S;
+      return {
+        zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "",
+        text: document.querySelector(".cm-result-detail")?.textContent || "",
+        kasse: [...document.querySelectorAll(".cm-result-rechnung > span")].map((t) => t.textContent),
+        phase: st.phase, grund: st.grund, punkte: st.punkte, stock: S.stock, schlaege: S.schlaege,
+      };
+    });
+    const k = tafel.kasse;
+    pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/.test(tafel.label) && tafel.punkte >= 40 && tafel.schlaege >= 1
+      && k.length === 6 && k[0] === `${tafel.stock} Stockwerke` && k[1] === String(tafel.stock)
+      && k[2] === `${tafel.schlaege} ${tafel.schlaege === 1 ? "Durchschlag" : "Durchschläge"} × ${bK.BONUS}` && k[3] === `+ ${tafel.schlaege * bK.BONUS}` && k[4] === "zusammen" && k[5] === String(tafel.punkte)
+      && tafel.stock + tafel.schlaege * bK.BONUS === tafel.punkte
+      && /^(In einer Pfütze erloschen|Ohne Zug erloschen) · \d+ Sekunden$/.test(tafel.text),
+      `Leuchtturm: Nach dem Ende steht keine Tafel mit Punkten, darunter Stockwerke + Durchschläge = zusammen, Grund und Sekunden: ${JSON.stringify(tafel)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Leuchtturm: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Er wird mit der Saat seines Turms
+    // aufgezeichnet, und wer ihn anschaut, sieht denselben Turm, gleich
+    // gedreht, die Flamme dort, wo sie war, dieselben Luken und Durchschläge
+    // (mit Klang) – und am Schluss, wie sie erlischt, dann die Tafel.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__leuchtturm")) return;
+      sessionStorage.setItem("__leuchtturm", "1");
+      localStorage.setItem("mini.name", "Wärter");
+    });
+    await seite.goto(`${BASIS}/leuchtturm`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappLeuchtturm?.view?.cssW > 0 && window.LernappLeuchtturm.state.S, null, { timeout: 8000 });
+    // Der Pilot spielt bis 60 Punkte, dann lässt er los.
+    const spur = await seite.evaluate(() => {
+      const H = window.LernappLeuchtturm;
+      const st = H.state;
+      const weg = [];
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.S.punkte >= 60 && st.autopilot) H.autopilot(false);
+        H.takt(1 / 60);
+        if (!st.endet) weg.push([Math.round(st.S.ms), st.S.y, st.S.alpha, st.S.f]);
+      }
+      return weg;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("lighthouse_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappLeuchtturm.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`lighthouse_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn);
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1,
+        punkte: st.punkte, grund: st.grund, stock: st.S.stock, schlaege: st.S.schlaege,
+        durchTon: toene.filter((t) => t === "leuchtturm.durch").length, schlagTon: toene.filter((t) => t === "leuchtturm.schlag").length,
+        ausTon: toene.filter((t) => t === "leuchtturm.zisch" || t === "leuchtturm.aus").length, kurs: window.LernappLeuchtturm.kursText(30),
+      };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "l1" && gespielt.mitOrt && (gespielt.aus === 1 || gespielt.aus === 2) && gespielt.punkte >= 60
+      && gespielt.schlaege >= 1 && gespielt.schlagTon === gespielt.schlaege && gespielt.durchTon >= 1 && gespielt.ausTon >= 1,
+      `Leuchtturm: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/leuchtturm?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappLeuchtturm?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappLeuchtturm.kursText(30));
+    pruefe(kurs === gespielt.kurs && kurs.length > 300, `Leuchtturm: Beim Zuschauen entsteht ein anderer Turm:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+    await seite.evaluate(() => {
+      window.__schau = { aus: 0, tafel: 0, weg: [] };
+      const st = window.LernappLeuchtturm.state;
+      const f = () => {
+        if (st.phase === "zuschauen" && !st.endet && st.S.ms > 100) window.__schau.weg.push([st.S.ms, st.S.y, st.S.alpha, st.S.f]);
+        if (!window.__schau.aus && st.endet) window.__schau.aus = performance.now();
+        if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    // Beim Zuschauen dreht der Finger nichts.
+    await seite.mouse.move(150, 400);
+    await seite.mouse.down();
+    await seite.mouse.move(300, 400);
+    const nachher = await seite.evaluate(() => ({ phase: window.LernappLeuchtturm.state.phase }));
+    await seite.mouse.up();
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 120000 }).catch(() => {});
+    const angeschaut = await seite.evaluate(() => {
+      const st = window.LernappLeuchtturm.state;
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        stock: st.S.stock, schlaege: st.S.schlaege, schlagTon: toene.filter((t) => t === "leuchtturm.schlag").length,
+        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.aus), weg: window.__schau.weg,
+      };
+    });
+    // Die Flamme beim Zuschauen – zur selben Spielzeit genau dort, und der
+    // Turm genau so gedreht, wie damals (beide Seiten rechnen in Schritten von 11 ms).
+    const damals = new Map(spur.map((p) => [p[0], p]));
+    const gleich = angeschaut.weg.filter((q) => damals.has(q[0])).map((q) => { const p = damals.get(q[0]); return Math.max(...[1, 2, 3].map((j) => Math.abs(q[j] - p[j]))); });
+    const neben = { proben: angeschaut.weg.length, gleich: gleich.length, max: gleich.length ? Math.max(...gleich) : 99 };
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === gespielt.grund && nachher.phase === "zuschauen",
+      `Leuchtturm: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, nachher })}`);
+    pruefe(angeschaut.stock === gespielt.stock && angeschaut.schlaege === gespielt.schlaege && angeschaut.schlagTon === gespielt.schlaege
+      && angeschaut.vorTafel >= 800 && neben.gleich > 200 && neben.max < 1e-9,
+      `Leuchtturm: Beim Zuschauen fehlen Stockwerke, Durchschläge, ihr Klang oder das Erlöschen vor der Tafel, oder die Flamme ist nicht dort, wo sie war: ${JSON.stringify({ gespielt: { stock: gespielt.stock, schlaege: gespielt.schlaege }, ...angeschaut, weg: undefined, neben })}`);
+    await kontext.close();
+  }
   // --- 4g77. Doppelgänger: Schlüssel holen, durchs Tor – und den früheren Ichs ausweichen ----
   // Eine Schleife dauert ein paar Sekunden: Schlüssel holen, durchs Tor.
   // Dann läuft die Zeit zurück, und jedes frühere Ich geht seinen Weg
@@ -24471,7 +24915,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 72 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 73 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 5
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -24479,7 +24923,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /73/.test(umgeteilt.titel[1] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /74/.test(umgeteilt.titel[1] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
     // TTop, das höchste Tier: gespeichert als 8, steht aber zuoberst – vor
     // Tier 1, im Bereich «Spiele», in der Wahl neben jedem Spiel und unter
@@ -24502,7 +24946,7 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*72 Spiele$/.test(imTop.titel[1])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*73 Spiele$/.test(imTop.titel[1])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
       && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier 1"])
       && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 1, 7, 8])
@@ -24561,7 +25005,7 @@ try {
     pruefe(!(await form.locator("details.adm-reihe-teil").evaluate((d) => d.open)),
       "Bei allen Spielen von Tier 1 ist die Reihenfolge im Turnierformular offen (und länger als das Formular).");
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "doppelganger", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "doppelganger", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lighthouse", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
@@ -27235,7 +27679,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 541, `klang.js kennt nicht alle 541 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 551, `klang.js kennt nicht alle 551 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),
