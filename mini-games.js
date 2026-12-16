@@ -145,6 +145,7 @@
     { id: "doppelganger", seite: "doppelgaenger", page: "doppelgaenger" },
     { id: "mirrorCabinet", seite: "spiegelkabinett", page: "spiegelkabinett" },
     { id: "iceAxe", seite: "pickel", page: "pickel" },
+    { id: "airTraffic", seite: "fluglotse", page: "fluglotse" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -184,6 +185,7 @@
     doppelganger: "2026-12-16",
     mirrorCabinet: "2026-12-16",
     iceAxe: "2026-12-16",
+    airTraffic: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -308,6 +310,8 @@
     mirrorCabinet: 1,
     // Pickel: der Finger führt nur den Eispickel – hakt er im Eis, zieht der Finger das Murmeltier daran hoch; 60 Sekunden, so hoch wie möglich.
     iceAxe: 1,
+    // Fluglotse: Linien vom Flugzeug auf seinen Platz ziehen – Piste, H, See; zwei zu nah, und die Runde ist vorbei.
+    airTraffic: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -553,6 +557,10 @@
     // Vierzigstelmetern vom Tier aus), nach dem Ende mit 16384. Gelesen wird alle drei Schritte; der Aufstieg
     // entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – pickel.js, zuschauenTakt.
     iceAxe: { fassung: "p1" },
+    // Der Fluglotse: a, b, wo der Finger ist ((x + 10) · 2 und (y + 10) · 2, in halben Einheiten der Welt),
+    // c 1 solange er drückt, 2 nach dem Ende. Gelesen wird jeden Schritt; die Flüge entstehen beim Zuschauen
+    // aus der Saat und demselben Finger Schritt für Schritt neu – fluglotse.js, zuschauenTakt.
+    airTraffic: { fassung: "f1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

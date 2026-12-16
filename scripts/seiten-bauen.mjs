@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-12";
+export const FASSUNG = "2026-12-16-13";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -556,6 +556,12 @@ export const SPIELE = [
     titel: "Pickel", buehne: { id: "pkl-stage", klasse: "cm-stage pkl-stage" },
     text: "Pickel: Der Finger führt den Eispickel, hakt er, zieht er dich hoch – eine Eiswand im Mondlicht, tief unten das Dorf, darüber das Nordlicht. Ein Murmeltier mit Helm und Stirnlampe: Hau den Pickel ins Eis und zieh dich daran hinauf, Fels und Glatteis halten nicht. Erst griffige Stufen, dann Eisfälle, Dächer, Glatteisplatten und Spalten. Wie viele Meter schaffst du in 60 Sekunden?",
     baut: "die Eiswand im Mondlicht mit Eisfällen, Dächern, Glatteis und dem Murmeltier",
+  },
+  {
+    seite: "fluglotse", spiel: "airTraffic", page: "fluglotse", js: "fluglotse.js",
+    titel: "Fluglotse", buehne: { id: "flg-stage", klasse: "cm-stage flg-stage" },
+    text: "Fluglotse: Zieh jedem Flugzeug die Linie auf seinen Platz – ein Flugplatz im Alpental in der Dämmerung, mit Bergsee, Dorf und Pistenlichtern. Orange auf die Piste, von Süden her, Grün aufs H, Blau auf den See. Erst eins, dann immer mehr und immer schneller, später Jets. Kommen sich zwei zu nahe, ist die Runde vorbei. Wie viele bringst du herunter?",
+    baut: "den Flugplatz im Alpental mit Piste, Helikopterplatz, Bergsee und den Flugzeugen",
   },
 ];
 
