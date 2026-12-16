@@ -3015,6 +3015,7 @@
   // Kreide damals bekam.
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
+    freigeben();
     startRun();
     state.phase = "zuschauen";
     shell.setPhase("play");
@@ -3176,6 +3177,8 @@
     if (state.phase === "ende") return;
     if (!state.grund) state.grund = "zeit";
     state.phase = "ende";
+    // Die Tafel braucht den Zeiger wieder.
+    freigeben();
     zeiger.da = false;
     tasten.unten = false;
     const punkte = state.punkte;
@@ -3244,18 +3247,98 @@
     zeiger.art = event.pointerType || "touch";
     tasten.aktiv = false;
   }
+
+  // Am Rechner fängt die Bühne die Maus ein (Pointer Lock), sobald die Taste
+  // in der Runde drückt: Der Zeiger verschwindet und kann nicht mehr aus dem
+  // Fenster wandern. Wer auf die Kreide schaut statt auf den Zeiger, schob
+  // ihn sonst mit der Zeit über den Rand – dort kam keine Bewegung mehr an,
+  // und ein Klick traf ein anderes Fenster. Eingefangen zählt nur, wie weit
+  // die Maus sich bewegt (movementY), auf derselben Skala wie der Zeiger
+  // vorher; die Höhe bleibt an den Rändern der Kreide stehen, und wer
+  // zurückfährt, zeichnet sofort wieder. Escape gibt den Zeiger frei (der
+  // nächste Klick fängt ihn wieder), nach der Runde kommt er von selbst.
+  // skala: CSS-Pixel je Einheit von movementY – bei Zoom nicht eins; gemessen
+  // an den freien Bewegungen davor (summiert, bis genug zusammenkommt).
+  // seit: wann er eingefangen wurde (performance.now).
+  const fang = { an: false, skala: 1, cy: null, sc: 0, sm: 0, seit: 0 };
+  const skalaNeu = () => { fang.cy = null; fang.sc = 0; fang.sm = 0; };
+  function fangen() {
+    if (fang.an || typeof host.requestPointerLock !== "function") return;
+    try {
+      host.requestPointerLock()?.catch?.(() => {});
+    } catch {}
+  }
+  function freigeben() {
+    if (document.pointerLockElement === host) {
+      try { document.exitPointerLock?.(); } catch {}
+    }
+  }
+  document.addEventListener("pointerlockchange", () => {
+    fang.an = document.pointerLockElement === host;
+    fang.seit = performance.now();
+    skalaNeu();
+    if (fang.an) zeiger.schwebt = true;
+  });
+  // Wo die Höhe der Kreide aufhört – oben PEN_MAX, unten PEN_MIN – in
+  // CSS-Pixeln: auf der Tafel oder in der Daumenleiste, je nach Griff.
+  function zeigerSpanne() {
+    if (zeiger.griff === "daumen" && view.daumen) {
+      return [view.daumen.a, view.daumen.b];
+    }
+    return [(view.boardY0 - K.PEN_MAX * view.m) / view.dpr, (view.boardY0 - K.PEN_MIN * view.m) / view.dpr];
+  }
+  function zeigerSchieben(event) {
+    const dy = (Number(event.movementY) || 0) * fang.skala;
+    // Ohne Weg nichts: Der Browser schickt eingefangen auch leere Bewegungen,
+    // und die dürfen den Tasten die Kreide nicht wegnehmen.
+    if (!dy) return;
+    const [lo, hi] = zeigerSpanne();
+    // Gleich nach dem Einfangen und als Satz über fast die halbe Höhe in
+    // einem Bild ist es keine Hand, sondern ein Aussetzer: Chromium meldete
+    // im Test beim Einfangen einen Sprung bis zum oberen Rand – er zöge eine
+    // Wand.
+    if (performance.now() - fang.seit < 100 || Math.abs(dy) > Math.max(120, 0.45 * (hi - lo))) return;
+    zeiger.y = clamp(zeiger.y + dy, lo, hi);
+    zeiger.art = "mouse";
+    zeiger.schwebt = true;
+    tasten.aktiv = false;
+  }
+  function skalaMessen(event) {
+    // Schon eingefangen, nur noch nicht gemeldet: clientY steht still.
+    if (document.pointerLockElement) { skalaNeu(); return; }
+    const my = Number(event.movementY) || 0;
+    if (fang.cy !== null && my) {
+      fang.sc += event.clientY - fang.cy;
+      fang.sm += my;
+      if (Math.abs(fang.sm) >= 40) {
+        const k = fang.sc / fang.sm;
+        if (k > 0.25 && k < 4) fang.skala = Math.abs(k - 1) < 0.04 ? 1 : k;
+        fang.sc = 0;
+        fang.sm = 0;
+      }
+    }
+    fang.cy = event.clientY;
+  }
+
   host.addEventListener("pointerdown", (event) => {
     if (event.target.closest("button, a, input")) return;
     if (state.phase === "zuschauen" || state.phase === "ende") return;
-    zeigerSetzen(event);
-    zeiger.griff = inLeiste(zeiger.y) ? "daumen" : "tafel";
+    // Eingefangen steht clientY still: Die Höhe bleibt, wo die Maus sie hält.
+    if (fang.an && event.pointerType === "mouse") zeiger.art = "mouse";
+    else {
+      zeigerSetzen(event);
+      zeiger.griff = inLeiste(zeiger.y) ? "daumen" : "tafel";
+    }
     zeiger.da = true;
     zeiger.id = event.pointerId;
     if (state.phase === "bereit" && !shell.live) losGehts();
+    if (event.pointerType === "mouse" && state.phase === "spiel") fangen();
   });
   host.addEventListener("pointermove", (event) => {
     if (event.pointerType === "mouse") {
       if (state.phase === "zuschauen" || state.phase === "ende") return;
+      if (fang.an) { zeigerSchieben(event); return; }
+      skalaMessen(event);
       zeigerSetzen(event);
       if (!zeiger.da) zeiger.griff = inLeiste(zeiger.y) ? "daumen" : "tafel";
       zeiger.schwebt = true;
@@ -3269,7 +3352,11 @@
   };
   window.addEventListener("pointerup", fingerWeg);
   window.addEventListener("pointercancel", fingerWeg);
-  host.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") zeiger.schwebt = false; });
+  host.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "mouse" || fang.an) return;
+    zeiger.schwebt = false;
+    skalaNeu();
+  });
   window.addEventListener("blur", () => { zeiger.da = false; tasten.unten = false; tasten.hoch = false; tasten.runter = false; });
 
   const AUF = new Set([" ", "Enter"]);
@@ -3302,7 +3389,7 @@
 
   window.addEventListener("resize", () => { sicherPx = null; messen(); });
   window.addEventListener("orientationchange", () => { sicherPx = null; messen(); });
-  window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulisseAus(); });
+  window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulisseAus(); freigeben(); });
 
   // Die Welt als Text: die ersten n Abschnitte – für die Prüfung «dieselbe Welt».
   function kursText(n = 20) {

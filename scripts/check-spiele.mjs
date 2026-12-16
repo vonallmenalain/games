@@ -19376,8 +19376,14 @@ try {
     // Mit Maus, Finger und Tasten: Nur die Höhe zählt. Die Maus zeigt sie
     // auch ohne Taste; gezeichnet wird mit gedrückter Taste. Der Finger
     // darf irgendwo liegen – links hinter dem Schlitten so gut wie rechts;
-    // über der Tafel hält er die Kreide zuoberst.
-    await seite.evaluate(() => { const H = window.LernappKreidebahn; H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    // über der Tafel hält er die Kreide zuoberst. Hier ohne Pointer Lock (wie
+    // in einem Browser, der ihn verweigert): Die Maus zählt, wo sie steht.
+    // Eingefangen prüft der Teil nach den Tasten.
+    await seite.evaluate(() => {
+      const H = window.LernappKreidebahn;
+      document.querySelector("#kb-stage").requestPointerLock = () => Promise.reject(new Error("Kein Pointer Lock"));
+      H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click();
+    });
     const ort = await seite.evaluate(() => {
       const H = window.LernappKreidebahn;
       const r = document.querySelector(".kb-canvas").getBoundingClientRect();
@@ -19449,6 +19455,90 @@ try {
       `Kreidebahn: Der Finger hält die Kreide nicht auf seiner Höhe, wo auch immer er liegt: ${JSON.stringify(finger)}`);
     pruefe(taste.phase === "spiel" && taste.d === 1 && pfeil.rel <= taste.rel - 1.2 && pfeil.d === 1 && tasteWeg.d === 0,
       `Kreidebahn: Die Leertaste zeichnet nicht, oder die Pfeile schieben die Kreide nicht: ${JSON.stringify({ taste, pfeil, tasteWeg })}`);
+
+    // Am Rechner fängt die Bühne die Maus ein, sobald die Taste in der Runde
+    // drückt (Pointer Lock): Der Zeiger kann nicht mehr aus dem Fenster
+    // wandern. Eingefangen zählt nur die Bewegung (movementY), auf der Skala
+    // der freien Maus davor (hier Zoom 125 %: 1,25 Einheiten je Pixel); die
+    // Höhe bleibt an den Rändern stehen, und zurück zeichnet sie sofort. Der
+    // Sprung beim Einfangen, leere Bewegungen und Aussetzer zählen nicht, ein
+    // neuer Klick setzt die Höhe nicht zurück, nach Escape fängt ihn der
+    // nächste Klick wieder, und nach der Runde ist der Zeiger frei. Der Lock
+    // selbst ist eine Attrappe: Headless-Chromium meldet eingefangen keine
+    // brauchbaren Wege für Playwrights Maus.
+    const fangen = await seite.evaluate(async () => {
+      const H = window.LernappKreidebahn, st = H.state, K = H.K;
+      const host = document.querySelector("#kb-stage");
+      let gefangen = null;
+      const zaehl = { bitten: 0, frei: 0 };
+      Object.defineProperty(document, "pointerLockElement", { configurable: true, get: () => gefangen });
+      const melden = () => document.dispatchEvent(new Event("pointerlockchange"));
+      host.requestPointerLock = function () { zaehl.bitten += 1; gefangen = this; melden(); return Promise.resolve(); };
+      document.exitPointerLock = () => { zaehl.frei += 1; gefangen = null; melden(); };
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      const r = document.querySelector(".kb-canvas").getBoundingClientRect();
+      const yVon = (rel) => r.top + H.yVon(rel);
+      const proM = H.yVon(4) - H.yVon(5);
+      const maus = (art, o = {}) => (art === "pointerup" ? window : host).dispatchEvent(new PointerEvent(art, { pointerId: 1, pointerType: "mouse", bubbles: true, clientX: r.left + 30, ...o }));
+      const weiter = () => { for (let n = 0; n < 6; n += 1) H.takt(1 / 60); };
+      const warte = (ms) => new Promise((f) => { setTimeout(f, ms); });
+      const lies = () => ({ phase: st.phase, rel: Math.round((K.PEN_MIN + ((K.PEN_MAX - K.PEN_MIN) * st.zielT) / 1000) * 100) / 100, d: st.drueck, t: st.zielT, gefangen: gefangen === host, ...zaehl });
+      // Frei, bei Zoom 125 %: 30 Pixel der Seite sind 37,5 Einheiten.
+      maus("pointermove", { clientY: yVon(4) - 60, movementY: 0 });
+      maus("pointermove", { clientY: yVon(4) - 30, movementY: 37.5 });
+      maus("pointermove", { clientY: yVon(4), movementY: 37.5 });
+      weiter();
+      const frei = lies();
+      maus("pointerdown", { clientY: yVon(4), buttons: 1 });
+      maus("pointermove", { clientY: yVon(4), movementY: -Math.round(yVon(4)) });
+      weiter();
+      const gedrueckt = lies();
+      await warte(160);
+      maus("pointermove", { clientY: yVon(4), movementY: -2 * proM * 1.25 });
+      weiter();
+      const hoch = lies();
+      for (let n = 0; n < 40; n += 1) maus("pointermove", { clientY: yVon(4), movementY: 50 });
+      weiter();
+      const unten = lies();
+      maus("pointermove", { clientY: yVon(4), movementY: -proM * 1.25 });
+      maus("pointermove", { clientY: yVon(4), movementY: 0 });
+      maus("pointermove", { clientY: yVon(4), movementY: -5000 });
+      weiter();
+      const zurueck = lies();
+      maus("pointerup", { clientY: yVon(4) });
+      weiter();
+      const los = lies();
+      maus("pointerdown", { clientY: yVon(8), buttons: 1 });
+      weiter();
+      const wieder = lies();
+      // Escape: frei – der nächste Klick fängt ihn wieder.
+      maus("pointerup", { clientY: yVon(4) });
+      gefangen = null;
+      melden();
+      maus("pointerdown", { clientY: yVon(4), buttons: 1 });
+      maus("pointerup", { clientY: yVon(4) });
+      const nachEscape = lies();
+      // Ohne Kreide fällt er aus der Tafel; nach dem Sturz kommt die Tafel.
+      for (let n = 0; n < 900 && !st.endet; n += 1) H.takt(1 / 60);
+      for (let n = 0; n < 40 && st.phase !== "ende"; n += 1) await warte(100);
+      const ende = lies();
+      maus("pointerdown", { clientY: yVon(4), buttons: 1 });
+      maus("pointerup", { clientY: yVon(4) });
+      const danach = lies();
+      return { proM, frei, gedrueckt, hoch, unten, zurueck, los, wieder, nachEscape, ende, danach };
+    });
+    {
+      const f = fangen, nah = (a, b, e = 0.1) => Math.abs(a - b) <= e;
+      pruefe(f.frei.phase === "bereit" && !f.frei.gefangen && f.frei.bitten === 0
+        && f.gedrueckt.phase === "spiel" && f.gedrueckt.d === 1 && f.gedrueckt.gefangen && f.gedrueckt.bitten === 1 && nah(f.gedrueckt.rel, 4)
+        && nah(f.hoch.rel, 6) && f.unten.t === 0 && nah(f.zurueck.rel, 0.35 + 1)
+        && f.los.d === 0 && nah(f.los.rel, 1.35) && f.wieder.d === 1 && nah(f.wieder.rel, 1.35) && f.wieder.bitten === 1,
+        `Kreidebahn: Eingefangen folgt die Kreide nicht der Bewegung der Maus (Skala, Ränder, Aussetzer, neuer Klick): ${JSON.stringify(f)}`);
+      pruefe(f.nachEscape.gefangen && f.nachEscape.bitten === 2 && f.ende.phase === "ende" && !f.ende.gefangen && f.ende.frei >= 1
+        && !f.danach.gefangen && f.danach.bitten === 2,
+        `Kreidebahn: Nach Escape fängt der nächste Klick die Maus nicht wieder, oder nach der Runde ist der Zeiger nicht frei: ${JSON.stringify({ nachEscape: f.nachEscape, ende: f.ende, danach: f.danach })}`);
+    }
 
     // Der Hinweis für Neue: Mit der Maus kein Kreis «Maus hier» – sie
     // zeichnet, wo auch immer sie steht; was zu tun ist, sagt der Satz vor
