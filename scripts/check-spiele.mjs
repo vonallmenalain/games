@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -837,7 +837,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4356,6 +4356,7 @@ try {
     ["/gluehwurm", "Glühwurm", () => window.LernappGluehwurm.kursText(20)],
     ["/tresor", "Tresor", () => window.LernappTresor.kursText(20)],
     ["/fluglotse", "Fluglotse", () => window.LernappFluglotse.kursText(20)],
+    ["/eisbohrer", "Eisbohrer", () => window.LernappEisbohrer.kursText(20)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -25957,6 +25958,419 @@ try {
     await kontext.close();
   }
 
+  // --- 4g81. Eisbohrer: Halten bohrt Schicht um Schicht, Felsbrocken brechen den Bohrer ----
+  // Der Bohrer steht fest, die Eisschichten ziehen seitlich vorbei und tragen
+  // Felsbrocken mit. Halten (Finger, Maus, Leertaste) bohrt in die nächste
+  // Schicht; ist sie durch, rastet er kurz an der Grenze, und wer weiter
+  // hält, bohrt gleich in die nächste – die k-te Schicht eines Zugs zählt k
+  // Punkte (höchstens fünf). Loslassen zieht ihn zurück an die Grenze über
+  // der Schicht, in der die Spitze steckt. Steckt sie in einer Schicht, wenn
+  // ein Brocken kommt, bricht er; von oben friert das Loch nach, immer
+  // schneller, und eine Wasserader taut es wieder auf. Die Schichten folgen
+  // einem festen Takt (Schnee, Wasseradern, Pendel, Moräne), die ersten
+  // tragen einen Brocken, der lange nicht kommt, und zwischen zwei Brocken
+  // ist immer Platz genug. Später werden die Schichten dicker, schneller und
+  // voller. Der Pilot kommt in vier festen Gletschern weit (bis ihn der
+  // Frost einholt), derselbe Gletscher gibt denselben Lauf – hoch wie quer;
+  // genaue nachgebildete Spieler kommen klar weiter als ungenaue, wer blind
+  // hält, bricht bald, und wer nichts tut, friert oben ein.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/eisbohrer`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappEisbohrer?.view?.cssW > 0 && window.LernappEisbohrer.state.S, null, { timeout: 8000 });
+    const satz = await seite.evaluate(() => document.querySelector(".ebo-prompt")?.textContent || "");
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappEisbohrer;
+      const { K, kern } = H;
+      const st = H.state;
+      const DT = K.TAKT_MS / 1000;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      const rund = (v, n = 10) => Math.round(v * n) / n;
+      const mittel = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
+      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät.
+      const spiel = (saat) => {
+        H.halte(saat);
+        neu();
+        H.autopilot(true);
+        H.losGehts();
+        for (let n = 0; n < 1e5 && !st.endet; n += 1) H.takt(1 / 60);
+        const S = st.S;
+        return { t: rund(S.ms / 1000), p: S.punkte, fertig: S.fertig, bonus: S.bonus, kette: S.besteKette, adern: S.adern, grund: S.grund, y: rund(S.y, 1000) };
+      };
+      const genau = [1, 2, 3, 4].map((i) => spiel(i * 7919));
+      const nochmal = spiel(7919);
+      H.autopilot(false);
+      // Wer nichts tut, friert oben ein.
+      H.halte(7919);
+      neu();
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) H.takt(1 / 60);
+      const nichts = { t: rund(st.S.ms / 1000, 100), p: st.S.punkte, grund: st.grund, y: st.S.y };
+
+      // Die Schichten über 12 Gletscher: der feste Takt, die ersten mit einem
+      // Brocken, der nicht gleich kommt, die Richtungen, genug Platz.
+      const gletscher = Array.from({ length: 12 }, (_, i) => {
+        const S = kern.neuerLauf((i + 1) * 104729);
+        return Array.from({ length: 121 }, (_, nr) => kern.schicht(S, nr));
+      });
+      const arten = gletscher[0].slice(0, 41).map((s) => s.art[0]).join("");
+      const gleicheArten = gletscher.every((g) => g.slice(0, 41).map((s) => s.art[0]).join("") === arten);
+      const ankunft = (s) => { for (let t = 0; t < 30; t += 0.01) if (kern.blockiert(s, t)) return t; return 30; };
+      const fehler = { schnee: 0, frueh: 0, ader: 0, ankunft: 0, richtung: 0, platz: 0, luecke: 0 };
+      let wechsel = 0;
+      gletscher.forEach((g) => g.forEach((s, nr) => {
+        if (nr === 0 && s.steine.length) fehler.schnee += 1;
+        if (nr >= 1 && nr <= 2 && s.steine.length !== 1) fehler.frueh += 1;
+        if (s.art === "wasser" && s.steine.length) fehler.ader += 1;
+        if ((nr === 1 || nr === 2) && ankunft(s) < 8) fehler.ankunft += 1;
+        if (nr < K.WECHSEL_AB && s.dir !== 1) fehler.richtung += 1;
+        if (nr >= K.WECHSEL_AB && s.dir < 0 && s.art === "eis") wechsel += 1;
+        if (s.steine.length && kern.freiZeit(s) < 1.25 * (s.h / K.BOHR)) fehler.platz += 1;
+        if (!s.pendel && s.steine.length > 1) {
+          const st = s.steine.slice().sort((a, b) => a.a - b.a);
+          st.forEach((r, j) => {
+            const n = st[(j + 1) % st.length];
+            if (n.a + (j + 1 === st.length ? K.RING : 0) - (r.a + r.w) < s.luecke - 1e-9) fehler.luecke += 1;
+          });
+        }
+      }));
+      // Wie es später wird: dicker, schneller, mehr Brocken, weniger Zeit, in
+      // der man durchkommt – und der Frost immer schneller.
+      const freiAnteil = (s) => {
+        const st = s.steine.slice().sort((a, b) => a.a - b.a);
+        let f = 0;
+        st.forEach((r, j) => {
+          const n = st[(j + 1) % st.length];
+          f += Math.max(0, n.a + (j + 1 === st.length ? K.RING : 0) - (r.a + r.w) - K.BREIT + 2 * K.GNADE - (s.v * s.h) / K.BOHR);
+        });
+        return st.length ? f / K.RING : 1;
+      };
+      const eis = (von, bis) => gletscher.flatMap((g) => g.slice(von, bis).filter((s) => s.art === "eis"));
+      const kurve = {
+        dick: [1, 20, 60, 120].map((n) => rund(kern.plan(n).dick, 100)),
+        tempo: [1, 20, 60, 120].map((n) => rund(kern.plan(n).tempo, 100)),
+        brocken: [[1, 3], [3, 6], [6, 12], [12, 24], [24, 120]].map(([a, b]) => rund(mittel(eis(a, b).map((s) => s.steine.length)), 100)),
+        frei: [[1, 11], [20, 41], [60, 101]].map(([a, b]) => rund(mittel(eis(a, b).map(freiAnteil)), 1000)),
+        frost: [0, 30, 60, 90].map((t) => rund(K.FROST_V + K.FROST_A * t, 100)),
+        pendelZwei: gletscher.filter((g) => g[43].steine.length === 4).length,
+      };
+
+      // Am Kern: Durchbruch und Kette, Rast, Loslassen, Brocken, Wasserader, Frost.
+      const halten = (S, a, n) => { const ev = []; for (let i = 0; i < n && !S.aus; i += 1) { if (S.tick % K.EIN === 0) kern.eingabe(S, a); kern.schritt(S); for (const e of S.ereignis) ev.push(e.art); } return ev; };
+      const S1 = kern.neuerLauf(104729);
+      const s0 = kern.schicht(S1, 0);
+      let ev = [];
+      for (let i = 0; i < 400 && !ev.includes("durch"); i += 1) ev = ev.concat(halten(S1, 1, 1));
+      const durch1 = { y: S1.y, soll: s0.bot, i: S1.i, p: S1.punkte, rast: rund(S1.rast, 1000), kette: S1.kette };
+      ev = [];
+      for (let i = 0; i < 400 && !ev.includes("durch"); i += 1) ev = ev.concat(halten(S1, 1, 1));
+      const durch2 = { i: S1.i, p: S1.punkte, bonus: S1.bonus, kette: S1.kette, aus: S1.aus };
+      // Mitten in der Schicht losgelassen: zurück an ihre Grenze, und der Zug ist vorbei.
+      halten(S1, 1, 45);
+      const tief = S1.y - kern.schicht(S1, S1.i).top;
+      const zurueckEv = halten(S1, 0, 40);
+      const zurueck = { tief: rund(tief, 100), y: S1.y, soll: kern.schicht(S1, S1.i).top, i: S1.i, p: S1.punkte, kette: S1.kette, ev: zurueckEv.includes("zurueck"), aus: S1.aus };
+      // In der Rast losgelassen: Er bleibt an der Grenze.
+      const S2 = kern.neuerLauf(104729);
+      for (let i = 0; i < 400 && !S2.fertig; i += 1) halten(S2, 1, 1);
+      const rastAuf = S2.y;
+      halten(S2, 0, 30);
+      const rast = { y: S2.y, soll: rastAuf, i: S2.i, p: S2.punkte, aus: S2.aus };
+      // Ein Brocken kommt, die Spitze steckt in der Schicht: Er bricht. Steht
+      // sie an der Grenze, zieht derselbe Brocken vorbei.
+      const S3 = kern.neuerLauf(104729);
+      const nr3 = 12;
+      const s3 = kern.schicht(S3, nr3);
+      let t3 = 0;
+      while (!kern.blockiert(s3, t3 + DT * 4)) t3 += DT;
+      const stelle = (S, y, a) => { Object.assign(S, { i: nr3, y, ms: Math.round(t3 * 1000), tick: 0, frost: s3.top - K.ABSTAND, zug: Boolean(a) }); kern.eingabe(S, a); };
+      stelle(S3, s3.top + s3.h * 0.4, 1);
+      const felsEv = halten(S3, 1, 20);
+      const fels = { aus: S3.aus, grund: S3.grund, ev: felsEv.join() };
+      const S4 = kern.neuerLauf(104729);
+      kern.schicht(S4, nr3);
+      stelle(S4, s3.top, 0);
+      halten(S4, 0, Math.round(2 / DT));
+      const sicher = { aus: S4.aus, grund: S4.grund, y: S4.y, soll: s3.top };
+      // Die Wasserader: Durchbohrt setzt sie den Frost ganz nach oben zurück.
+      const S5 = kern.neuerLauf(104729);
+      const ader = kern.schicht(S5, 7);
+      Object.assign(S5, { i: 7, y: ader.top, frost: ader.top - 0.8 });
+      for (let i = 0; i < 400 && S5.fertig < 1 && !S5.aus; i += 1) halten(S5, 1, 1);
+      const wasser = { art: ader.art, frost: rund(S5.frost, 1000), soll: rund(ader.bot - K.ABSTAND, 1000), adern: S5.adern, aus: S5.aus };
+      // Der Frost holt die Spitze ein, die an der Grenze wartet.
+      const S6 = kern.neuerLauf(104729);
+      Object.assign(S6, { i: 3, y: kern.schicht(S6, 3).top, frost: kern.schicht(S6, 3).top - 0.5, ms: 20000 });
+      halten(S6, 0, 400);
+      const frost = { aus: S6.aus, grund: S6.grund, t: rund(S6.ms / 1000 - 20, 100) };
+
+      // Nachgebildete Spieler: genau, mittel, ungenau – und einer, der nur hält.
+      const spieler = (saat, art) => {
+        const S = kern.neuerLauf(saat);
+        const P = kern.pilotNeu({ saat: saat ^ 0x5bd1, ...art });
+        kern.eingabe(S, kern.pilotZiel(S, P));
+        while (!S.aus && S.ms < 300000) {
+          kern.schritt(S);
+          if (!S.aus && S.tick % K.EIN === 0) kern.eingabe(S, kern.pilotZiel(S, P));
+        }
+        return { t: rund(S.ms / 1000), p: S.punkte, fertig: S.fertig, grund: S.grund };
+      };
+      const mitteVon = (liste, was) => { const l = liste.map((r) => r[was]).sort((x, y) => x - y); return l[Math.floor(l.length / 2)]; };
+      const gruppe = (art) => {
+        const l = Array.from({ length: 11 }, (_, i) => spieler((i + 1) * 104729, art));
+        return { p: mitteVon(l, "p"), fertig: mitteVon(l, "fertig"), t: mitteVon(l, "t"), tMax: Math.max(...l.map((r) => r.t)), wie: l.map((r) => r.grund).join() };
+      };
+      const fein = gruppe({ reakt: 0.12, streu: 0.06, rand: 0.06, gier: 4 });
+      const mittelS = gruppe({ reakt: 0.2, streu: 0.14, rand: 0.1, gier: 3 });
+      const grob = gruppe({ reakt: 0.3, streu: 0.3, rand: 0.15, gier: 2 });
+      const einzeln = gruppe({ reakt: 0.2, streu: 0.14, rand: 0.1, gier: 1 });
+      const blind = gruppe({ blind: true });
+      H.halte(null);
+      return {
+        genau, nochmal, nichts, arten, gleicheArten, fehler, wechsel, kurve, durch1, durch2, zurueck, rast, fels, sicher, wasser, frost,
+        fein, mittel: mittelS, grob, einzeln, blind,
+        K: { RAST: K.RAST, ABSTAND: K.ABSTAND, FROST0: K.FROST0, FROST_V: K.FROST_V, KETTE_MAX: K.KETTE_MAX },
+      };
+    });
+    const bK = befund.K;
+    pruefe(satz === "Maustaste (oder Leertaste) halten bohrt in die nächste Schicht, loslassen zieht den Bohrer zurück. Kommt ein Felsbrocken an die Spitze, bricht er – und von oben friert das Bohrloch nach.",
+      `Eisbohrer: Vor dem Start steht die Regel nicht in einem Satz: ${satz}`);
+    pruefe(befund.genau.every((r) => r.grund === "frost" && r.t >= 45 && r.fertig >= 40 && r.kette >= 4 && r.adern >= 4 && r.p === r.fertig + r.bonus && r.bonus >= r.fertig * 0.4)
+      && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]),
+      `Eisbohrer: Der Pilot kommt nicht in jedem Gletscher weit genug (mit Ketten, bis ihn der Frost einholt), oder derselbe Gletscher gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
+    {
+      // So lange braucht der Frost von FROST0 bis zum Schnee: FROST_V·t + FROST_A·t²/2 = −FROST0.
+      const soll = -bK.FROST0 / bK.FROST_V;
+      pruefe(befund.nichts.grund === "frost" && befund.nichts.p === 0 && befund.nichts.y === 0 && befund.nichts.t >= soll * 0.8 && befund.nichts.t <= soll + 0.1,
+        `Eisbohrer: Wer nichts tut, friert nicht nach gut ${Math.round(soll * 0.9)} Sekunden oben ein: ${JSON.stringify(befund.nichts)}`);
+    }
+    pruefe(befund.gleicheArten && befund.arten === "seeeeeeweeeeeeeweeepeeeweeepeemweeepeemwe" && Object.values(befund.fehler).every((n) => n === 0) && befund.wechsel >= 100,
+      `Eisbohrer: Die Schichten folgen nicht dem festen Takt, die ersten tragen nicht genau einen Brocken, der lange nicht kommt, die Richtung wechselt zu früh oder nie, oder zwischen zwei Brocken ist zu wenig Platz: ${JSON.stringify({ arten: befund.arten, gleich: befund.gleicheArten, fehler: befund.fehler, wechsel: befund.wechsel })}`);
+    {
+      const k = befund.kurve;
+      const steigt = (l) => l.every((v, i) => i === 0 || v > l[i - 1]);
+      pruefe(steigt(k.dick) && k.dick[0] <= 0.8 && k.dick[3] >= 1.8 && steigt(k.tempo) && k.tempo[0] <= 0.8 && k.tempo[3] >= 2.5
+        && k.brocken[0] === 1 && steigt(k.brocken.slice(0, 4)) && k.brocken[3] >= 3.5 && k.brocken[4] >= 2.5
+        && k.frei[0] >= 0.7 && k.frei[1] <= k.frei[0] - 0.3 && k.frei[2] <= k.frei[1] - 0.01 && steigt(k.frost) && k.frost[3] >= k.frost[0] * 4 && k.pendelZwei >= 8,
+        `Eisbohrer: Später werden die Schichten nicht dicker, schneller und voller, der Frost nicht schneller, oder es pendeln nie zwei Brocken: ${JSON.stringify(k)}`);
+    }
+    {
+      const { durch1, durch2, zurueck, rast, fels, sicher, wasser, frost } = befund;
+      pruefe(durch1.y === durch1.soll && durch1.i === 1 && durch1.p === 1 && durch1.kette === 1 && durch1.rast > bK.RAST - 0.02
+        && durch2.i === 2 && durch2.p === 3 && durch2.bonus === 1 && durch2.kette === 2 && !durch2.aus
+        && zurueck.tief > 0.2 && zurueck.y === zurueck.soll && zurueck.i === 2 && zurueck.p === 3 && zurueck.kette === 0 && zurueck.ev && !zurueck.aus
+        && rast.y === rast.soll && rast.i === 1 && rast.p === 1 && !rast.aus
+        && fels.aus && fels.grund === "fels" && !sicher.aus && sicher.y === sicher.soll
+        && wasser.art === "wasser" && Math.abs(wasser.frost - wasser.soll) < 0.01 && wasser.adern === 1 && !wasser.aus
+        && frost.aus && frost.grund === "frost" && frost.t > 0.5 && frost.t < 2,
+        `Eisbohrer: Durchbruch, Kette, Rast, Loslassen, Felsbrocken, Wasserader oder Frost wirken nicht wie beschrieben: ${JSON.stringify({ durch1, durch2, zurueck, rast, fels, sicher, wasser, frost })}`);
+    }
+    pruefe(befund.fein.p >= befund.grob.p * 2 && befund.mittel.p >= befund.grob.p * 1.3 && befund.mittel.p > befund.einzeln.p * 1.3 && befund.fein.tMax <= 200
+      && befund.mittel.t >= 20 && befund.mittel.t <= 90 && befund.grob.fertig >= 12 && befund.grob.t >= 15
+      && befund.blind.p * 1.5 <= befund.grob.p && befund.blind.p * 2.5 <= befund.mittel.p && befund.blind.tMax <= 15,
+      `Eisbohrer: Genaue Spieler kommen nicht klar weiter als ungenaue, Ketten lohnen sich nicht, die Runden sind nicht kurz, ungenaue überleben den Anfang nicht, oder wer blind hält, kommt zu weit: ${JSON.stringify({ fein: befund.fein, mittel: befund.mittel, grob: befund.grob, einzeln: befund.einzeln, blind: befund.blind })}`);
+
+    // Hoch und quer derselbe Gletscher, derselbe Lauf.
+    await seite.setViewportSize({ width: 1280, height: 720 });
+    await seite.waitForTimeout(150);
+    const quer = await seite.evaluate(() => {
+      const H = window.LernappEisbohrer, st = H.state;
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) H.takt(1 / 60);
+      const S = st.S;
+      const r = { t: Math.round(S.ms / 100) / 10, p: S.punkte, fertig: S.fertig, bonus: S.bonus, kette: S.besteKette, adern: S.adern, grund: S.grund, y: Math.round(S.y * 1000) / 1000 };
+      H.autopilot(false);
+      H.halte(null);
+      return { r, breit: H.view.cssW };
+    });
+    pruefe(quer.breit > 1000 && JSON.stringify(quer.r) === JSON.stringify(befund.genau[0]),
+      `Eisbohrer: Quer entsteht ein anderer Lauf als hoch: ${JSON.stringify({ quer, hoch: befund.genau[0] })}`);
+    await seite.setViewportSize({ width: 420, height: 760 });
+    await seite.waitForTimeout(150);
+
+    // Finger und Leertaste: Das erste Halten startet die Runde und bohrt,
+    // Loslassen zieht zurück; die Seite rollt nicht.
+    await seite.evaluate(() => { const H = window.LernappEisbohrer; H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    const finger = await seite.evaluate(() => {
+      const H = window.LernappEisbohrer, st = H.state;
+      const host = document.querySelector("#ebo-stage");
+      const weiter = (n) => { for (let i = 0; i < n; i += 1) H.takt(1 / 60); };
+      const zeig = (art) => (art === "pointerdown" ? host : window).dispatchEvent(new PointerEvent(art, { pointerId: 5, pointerType: "touch", clientX: 200, clientY: 500, bubbles: true }));
+      const vor = st.phase;
+      zeig("pointerdown");
+      const los = st.phase;
+      weiter(12);
+      const gehalten = { halt: st.S.halt, y: st.S.y };
+      zeig("pointerup");
+      weiter(12);
+      return { vor, los, gehalten, los2: { halt: st.S.halt, y: st.S.y, oben: H.kern.schicht(st.S, st.S.i).top }, rollt: window.scrollY };
+    });
+    await seite.evaluate(() => { const H = window.LernappEisbohrer; H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    await seite.keyboard.down(" ");
+    const taste = await seite.evaluate(() => {
+      const H = window.LernappEisbohrer, st = H.state;
+      for (let i = 0; i < 30; i += 1) H.takt(1 / 60);
+      return { phase: st.phase, halt: st.S.halt, y: st.S.y, fertig: st.S.fertig };
+    });
+    await seite.keyboard.up(" ");
+    const tasteWeg = await seite.evaluate(() => { const H = window.LernappEisbohrer; for (let i = 0; i < 20; i += 1) H.takt(1 / 60); return { halt: H.state.S.halt, y: H.state.S.y, oben: H.kern.schicht(H.state.S, H.state.S.i).top, rollt: window.scrollY }; });
+    pruefe(finger.vor === "bereit" && finger.los === "spiel" && finger.gehalten.halt === 1 && finger.gehalten.y > 0.2 && finger.los2.halt === 0 && finger.los2.y === finger.los2.oben && finger.rollt === 0
+      && taste.phase === "spiel" && taste.halt === 1 && taste.y > 0.6 && taste.fertig >= 1 && tasteWeg.halt === 0 && tasteWeg.y === tasteWeg.oben && tasteWeg.rollt === 0,
+      `Eisbohrer: Finger oder Leertaste starten die Runde nicht, bohren nicht oder ziehen den Bohrer nicht zurück: ${JSON.stringify({ finger, taste, tasteWeg })}`);
+
+    // Der Pilot spielt bis 30 Punkte, dann lässt er los: Der Frost holt ihn
+    // ein (oder ein Brocken), und kurz darauf steht die Tafel da – unter der
+    // Zahl die Rechnung: Schichten und Kettenbonus, zusammen.
+    await seite.evaluate(() => {
+      const H = window.LernappEisbohrer, st = H.state;
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.S.punkte >= 30 && st.autopilot) H.autopilot(false);
+        H.takt(1 / 60);
+      }
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(1600);
+    const tafel = await seite.evaluate(() => {
+      const st = window.LernappEisbohrer.state, S = st.S;
+      return {
+        zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "",
+        text: document.querySelector(".cm-result-detail")?.textContent || "",
+        kasse: [...document.querySelectorAll(".cm-result-rechnung > span")].map((t) => t.textContent),
+        phase: st.phase, grund: st.grund, punkte: st.punkte, fertig: S.fertig, bonus: S.bonus,
+      };
+    });
+    const k = tafel.kasse;
+    pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/.test(tafel.label) && tafel.punkte >= 30 && tafel.bonus >= 1
+      && k.length === 6 && k[0] === `${tafel.fertig} Schichten` && k[1] === String(tafel.fertig) && k[2] === "Kettenbonus" && k[3] === `+ ${tafel.bonus}`
+      && k[4] === "zusammen" && k[5] === String(tafel.punkte) && tafel.fertig + tafel.bonus === tafel.punkte
+      && /^(Am Felsbrocken zerbrochen|Eingefroren) · \d+(\.\d)? m tief · \d+ Sekunden$/.test(tafel.text),
+      `Eisbohrer: Nach dem Ende steht keine Tafel mit Punkten, darunter Schichten + Kettenbonus = zusammen, Grund, Tiefe und Sekunden: ${JSON.stringify(tafel)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Eisbohrer: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut – zweimal: Er wird mit der Saat seines
+    // Gletschers aufgezeichnet, und wer ihn anschaut, sieht denselben
+    // Gletscher, den Bohrer zur selben Zeit in derselben Tiefe, dieselben
+    // Schichten (mit Klang) und am Schluss, wie er bricht oder einfriert,
+    // dann die Tafel. «Nochmal» zeigt genau dasselbe noch einmal.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__eisbohrer")) return;
+      sessionStorage.setItem("__eisbohrer", "1");
+      localStorage.setItem("mini.name", "Bohrmeisterin");
+    });
+    await seite.goto(`${BASIS}/eisbohrer`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappEisbohrer?.view?.cssW > 0 && window.LernappEisbohrer.state.S, null, { timeout: 8000 });
+    // Der Pilot spielt bis 30 Punkte, dann lässt er los.
+    const spur = await seite.evaluate(() => {
+      const H = window.LernappEisbohrer;
+      const st = H.state;
+      const weg = [];
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.S.punkte >= 30 && st.autopilot) H.autopilot(false);
+        H.takt(1 / 60);
+        if (!st.endet) weg.push([Math.round(st.S.ms), st.S.y, st.S.i, st.S.frost, st.S.halt]);
+      }
+      return weg;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("iceDrill_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappEisbohrer.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`iceDrill_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn);
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1,
+        gehalten: lauf?.a ? lauf.a.filter((a) => a === 1).length : 0,
+        punkte: st.punkte, grund: st.grund, fertig: st.S.fertig, bonus: st.S.bonus,
+        durchTon: toene.filter((t) => t === "eisbohrer.durch").length,
+        endeTon: toene.filter((t) => t === "eisbohrer.bruch" || t === "eisbohrer.frost").length, kurs: window.LernappEisbohrer.kursText(30),
+      };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "e1" && gespielt.mitOrt && gespielt.aus === (gespielt.grund === "fels" ? 1 : 2)
+      && gespielt.gehalten >= 20 && gespielt.punkte >= 30 && gespielt.bonus >= 1 && gespielt.durchTon >= 1 && gespielt.endeTon === 1,
+      `Eisbohrer: Der Lauf wird nicht mit Saat, Halten und Ende hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/eisbohrer?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappEisbohrer?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappEisbohrer.kursText(30));
+    pruefe(kurs === gespielt.kurs && kurs.length > 600, `Eisbohrer: Beim Zuschauen entsteht ein anderer Gletscher:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+    const beobachten = (leeren) => seite.evaluate((leeren) => {
+      // Die Tafel zählt erst, wenn sie einmal weg war (beim zweiten Mal steht
+      // die alte noch, bis «Nochmal» gedrückt ist).
+      window.__schau = { aus: 0, tafel: 0, weg: [], zu: false };
+      if (leeren && window.ArcadeKlang) window.ArcadeKlang.protokoll.length = 0;
+      const st = window.LernappEisbohrer.state;
+      const f = () => {
+        if (st.phase === "zuschauen" && !st.endet && st.S.ms > 100) window.__schau.weg.push([st.S.ms, st.S.y, st.S.i, st.S.frost, st.S.halt]);
+        if (!window.__schau.aus && st.endet) window.__schau.aus = performance.now();
+        const offen = Boolean(document.querySelector(".gz-tafel:not([hidden])"));
+        if (!offen) window.__schau.zu = true;
+        if (!window.__schau.tafel && window.__schau.zu && offen) window.__schau.tafel = performance.now();
+        if (!window.__schau.tafel) requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }, leeren);
+    const ansehen = () => seite.evaluate(() => {
+      const st = window.LernappEisbohrer.state;
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        fertig: st.S.fertig, bonus: st.S.bonus, durchTon: toene.filter((t) => t === "eisbohrer.durch").length,
+        endeTon: toene.filter((t) => t === "eisbohrer.bruch" || t === "eisbohrer.frost").length,
+        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.aus), weg: window.__schau.weg,
+      };
+    });
+    // Der Bohrer beim Zuschauen – zur selben Spielzeit genau dort, mit dem
+    // Frost genau dort (beide Seiten rechnen in Schritten von 11 ms).
+    const damals = new Map(spur.map((p) => [p[0], p]));
+    const vergleich = (weg) => {
+      // Verglichen werden Tiefe, Schicht und Frost. Ob die Hand schon
+      // gelesen ist, hängt nur davon ab, wo zwischen zwei Schritten das Bild
+      // fiel (gespielt wird nach dem Schritt gelesen, angeschaut davor).
+      const gleich = weg.filter((q) => damals.has(q[0])).map((q) => { const p = damals.get(q[0]); return Math.max(...[1, 2, 3].map((j) => Math.abs(q[j] - p[j]))); });
+      return { proben: weg.length, gleich: gleich.length, max: gleich.length ? Math.max(...gleich) : 99 };
+    };
+    await beobachten(false);
+    // Beim Zuschauen bohrt der Finger nicht.
+    await seite.mouse.move(200, 500);
+    await seite.mouse.down();
+    await seite.waitForTimeout(300);
+    const nachher = await seite.evaluate(() => ({ phase: window.LernappEisbohrer.state.phase }));
+    await seite.mouse.up();
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
+    const erstes = await ansehen();
+    // Und noch einmal von vorn.
+    await beobachten(true);
+    await seite.click(".gz-nochmal");
+    await seite.waitForFunction(() => window.LernappEisbohrer.state.phase === "zuschauen" && !window.LernappEisbohrer.state.endet, null, { timeout: 4000 }).catch(() => {});
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
+    const zweites = await ansehen();
+    [["erste", erstes], ["zweite", zweites]].forEach(([wie, a]) => {
+      const neben = vergleich(a.weg);
+      pruefe(a.phase === "zuschauen" && a.tafel && a.endet && a.punkte === gespielt.punkte && a.grund === gespielt.grund && nachher.phase === "zuschauen",
+        `Eisbohrer: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...a, weg: undefined }, nachher })}`);
+      pruefe(a.fertig === gespielt.fertig && a.bonus === gespielt.bonus && a.durchTon === gespielt.fertig && a.endeTon === 1
+        && a.vorTafel >= 800 && neben.gleich > 300 && neben.max < 1e-9,
+        `Eisbohrer: Beim ${wie}n Zuschauen fehlen Schichten, Ketten, ihr Klang oder das Ende vor der Tafel, oder der Bohrer ist nicht dort, wo er war: ${JSON.stringify({ gespielt: { fertig: gespielt.fertig, bonus: gespielt.bonus }, ...a, weg: undefined, neben })}`);
+    });
+    await kontext.close();
+  }
+
   // --- 4g82. Glühwurm: Bögen über dem Weiher – Lichter sammeln, nie in die eigene Spur ----
   // Der eingebaute Pilot fliegt in vier festen Nächten weit über ein Dutzend
   // Lichter, und dieselbe Saat gibt denselben Flug. Wer nichts tut, holt das
@@ -27030,7 +27444,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 78 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 79 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 5
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -27038,7 +27452,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /79/.test(umgeteilt.titel[1] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /80/.test(umgeteilt.titel[1] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
     // TTop, das höchste Tier: gespeichert als 8, steht aber zuoberst – vor
     // Tier 1, im Bereich «Spiele», in der Wahl neben jedem Spiel und unter
@@ -27061,7 +27475,7 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*78 Spiele$/.test(imTop.titel[1])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*79 Spiele$/.test(imTop.titel[1])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
       && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier 1"])
       && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 1, 7, 8])
@@ -27120,7 +27534,7 @@ try {
     pruefe(!(await form.locator("details.adm-reihe-teil").evaluate((d) => d.open)),
       "Bei allen Spielen von Tier 1 ist die Reihenfolge im Turnierformular offen (und länger als das Formular).");
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["airTraffic", "avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "doppelganger", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "glowWorm", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceAxe", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lighthouse", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorCabinet", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "safeCrack", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["airTraffic", "avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "doppelganger", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "glowWorm", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceAxe", "iceDrill", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lighthouse", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorCabinet", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "safeCrack", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
@@ -29794,7 +30208,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 595, `klang.js kennt nicht alle 595 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 605, `klang.js kennt nicht alle 605 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),
