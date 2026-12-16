@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-12";
+export const FASSUNG = "2026-12-16-13";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -556,6 +556,12 @@ export const SPIELE = [
     titel: "Pickel", buehne: { id: "pkl-stage", klasse: "cm-stage pkl-stage" },
     text: "Pickel: Der Finger führt den Eispickel, hakt er, zieht er dich hoch – eine Eiswand im Mondlicht, tief unten das Dorf, darüber das Nordlicht. Ein Murmeltier mit Helm und Stirnlampe: Hau den Pickel ins Eis und zieh dich daran hinauf, Fels und Glatteis halten nicht. Erst griffige Stufen, dann Eisfälle, Dächer, Glatteisplatten und Spalten. Wie viele Meter schaffst du in 60 Sekunden?",
     baut: "die Eiswand im Mondlicht mit Eisfällen, Dächern, Glatteis und dem Murmeltier",
+  },
+  {
+    seite: "gluehwurm", spiel: "glowWorm", page: "gluehwurm", js: "gluehwurm.js",
+    titel: "Glühwurm", buehne: { id: "glw-stage", klasse: "cm-stage glw-stage" },
+    text: "Glühwurm: Halte links oder rechts, sammle die Lichter, flieg nie in die eigene Leuchtspur – eine Sommernacht am Waldweiher, Seerosen, Schilf und Farn, der Mond spiegelt sich im Wasser. Der Glühwurm fliegt immer und zieht seine Spur hinter sich her; jedes Licht macht sie länger, jeder fünfte, ein Mondtropfen, brennt sie wieder kürzer. Erst ruhig und nah, dann immer schneller und weiter.",
+    baut: "den Waldweiher bei Nacht mit Seerosen, Schilf, Mondspiegel und dem Glühwurm",
   },
 ];
 

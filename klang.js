@@ -646,6 +646,16 @@
     "pickel.tick": { s: "countdown" },
     "pickel.ende": { s: "glocke" },
     "pickel.wind": { s: "a-wind", schleife: true },
+    // Glühwurm: das Losfliegen, jedes Licht (die Höhe steigt), der Mondtropfen,
+    // das Erlöschen in der eigenen Spur, das Platschen am Schilf, die Grillen
+    // der Sommernacht und das Summen der Flügel.
+    "gluehwurm.start": { s: "woosh-kurz" },
+    "gluehwurm.licht": { s: "perle" },
+    "gluehwurm.mond": { s: "harfe-lang" },
+    "gluehwurm.spur": { s: "verpuffen" },
+    "gluehwurm.ufer": { s: "plitsch" },
+    "gluehwurm.nacht": { s: "a-grillen", schleife: true },
+    "gluehwurm.summen": { s: "a-summen", schleife: true },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -681,6 +691,7 @@
     doppelganger: "doppelgaenger",
     mirrorCabinet: "spiegelkabinett",
     iceAxe: "pickel",
+    glowWorm: "gluehwurm",
   };
 
   // ---------------------------------------------------------------------------

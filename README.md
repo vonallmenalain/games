@@ -7027,6 +7027,95 @@ Rastbänder; ein eigener Lauf wird hinterlegt (Fassung p1) und läuft
 angeschaut genau gleich, mit denselben Hieben und Rastbändern und ihrem
 Klang.
 
+### Glühwurm (Dezember 2026)
+
+**Glühwurm** (`gluehwurm.js`, `glowWorm`, Fassung `g1`, Einheit «Lichter») –
+eine Sommernacht an einem runden Waldweiher, von oben (2D-Canvas): Seerosen
+(eine blüht), Schilf mit Rohrkolben am Ufer, Steine, Farn und Gras in der
+Wiese, Nebelschwaden, Mond und Sterne spiegeln sich im Wasser, draussen
+blinken andere Glühwürmchen. Eine Regel: **Halte links oder rechts, und der
+Glühwurm fliegt einen Bogen. Sammle die Lichter – jedes macht die
+Leuchtspur länger. Flieg nicht in die eigene Spur und nicht ins Schilf.**
+Gezählt werden die Lichter.
+
+**Der Flug.** Der Glühwurm fliegt immer; Halten dreht ihn mit fester Rate
+(der engste Bogen hat am Anfang 0,165 Weiher-Radien, `R0`, später 0,22,
+`RMAX`), nichts halten fliegt geradeaus. Er beginnt unten in der Mitte und
+fliegt nach oben, gemächlich (0,32 Radien je Sekunde, `V0`); schneller wird
+er mit jedem Licht (`DV`) und jeder Sekunde (`DVT`), höchstens 1,12
+(`VMAX`). Hinter ihm bleibt die Leuchtspur: am Anfang 0,55 lang (`L0`,
+kürzer als ein voller Kreis – wer am Anfang kreist, kreist sicher), dazu
+0,2 je Licht (`DL`) und 0,008 je Sekunde (`DLT`). Die ganze Spur ist
+tödlich, nur das Stück gleich hinter dem Kopf nicht (`HALS`); das Schilf
+beginnt am Wasserrand (`RAND`).
+
+**Die Lichter.** Immer eins hell, das nächste blass voraus. Sie kommen aus
+der Saat (`LernappZufall`), eins nach dem andern und für alle gleich, ganz
+gleich, wo einer fliegt. Die ersten drei liegen immer gleich: geradeaus,
+dann rechts oben, dann oben; danach bis zum 30. Licht immer weiter vom
+vorigen (0,5 bis 0,8, später 0,75 bis 1,35 Radien), erst nah der Mitte
+(höchstens 0,62, später 0,86) und nicht weit von der Richtung, aus der man
+kommt (±1,75 rad, ab dem 15. Licht irgendwo). **Jedes fünfte Licht ist ein
+Mondtropfen** (silbern, funkelnd): Er zählt wie jedes Licht, brennt aber
+0,6 Spur ab (`MOND_KUERZER`) – fest alle fünf Lichter, damit man ihn
+kommen sieht und darauf hinfliegen kann; die abgebrannte Spur verglimmt
+rot. Er zählt bewusst nicht mehr als ein Licht: Alle holen die Lichter in
+derselben Reihe, ein Bonus würde nur die Zahl aufblähen.
+
+**Die Kurve.** Ausgespielt mit nachgebildeten Spielern, die wie der Pilot
+planen, aber erst nach ihrer Bedenkzeit lenken (schwankend) und manchmal
+daneben greifen (je 10 Nächte, Mitte): 80 ms Takt, 150 ms Bedenkzeit 23
+Lichter in 58 s; 120 ms, 220 ms, 2 % daneben 13 in 40 s; 160 ms, 300 ms,
+4 % 7 in 24 s; 220 ms, 380 ms, 6 % 7 in 28 s (die kürzeste Runde 10 s).
+Der Pilot selbst 29 Lichter in 92 s. Simulationen waren bisher zu
+optimistisch, darum ist der Anfang so ruhig.
+
+**Die Steuerung.** Linke Bildhälfte, A oder Pfeil links: Bogen nach links;
+rechte Hälfte, D oder Pfeil rechts: nach rechts; jeder Finger für sich, der
+letzte zählt. Der erste Druck startet, Leertaste und Enter starten
+geradeaus. Wer noch kaum gespielt hat, sieht in den ersten 16 Sekunden den
+Knopf pulsieren, der zum Licht führt.
+
+Gerechnet wird in festen Schritten von 1/240 s; die Spur ist eine Reihe
+von Punkten (alle 0,008) in einem Raster von Fächern, damit die Suche nach
+der nächsten Spur schnell bleibt. Aufgezeichnet wird, wo er ist (`a`, `b`
+in Zweitausendsteln des Radius), und `c`: 1 links, 2 rechts, 4 erloschen,
+dazu 8 je Licht. Gegner fliegen als farbige Lichtpunkte mit kurzem Schweif
+und Namen mit; ein angeschauter Lauf baut mit seiner Saat dieselben Lichter,
+der Glühwurm fliegt durch seine aufgezeichneten Orte, und die Spur entsteht
+daraus neu. Der eingebaute Pilot (`pilot`, alle 50 ms) probiert neun kurze
+Pläne (links, geradeaus, rechts, dann noch einmal eins davon) gegen die Spur
+und das Ufer und nimmt den sichersten, der zum Licht führt – für die
+Vorführung, den Hinweis und die Prüfung. Die Tafel zeigt «Deine Lichter»
+und darunter, wie es endete und wie lange er flog.
+
+**Das Bild.** Wiese, Farn, Steine, der Weiher mit Mond, Sternen und
+Seerosen und das Schilf sind einmal vorgemalt (in voller Auflösung) und
+werden 1:1 aufgelegt; Lichter, Glühwurm und Funken sind vorgemalte Scheine.
+Die Spur sind vier Striche übereinander im Mischmodus «lighter» (weiter
+Schein, Schein, heller Kern, Glanzlinie), ihr hinteres Ende wird blasser,
+und alle anderthalb Sekunden läuft ein Lichtpuls hinab. Jedes Licht wirft
+Wellenringe und Funken, auf dem gespiegelten Mond zittern helle Striche,
+drei Nebelschwaden ziehen langsam über das Bild. Sieben Klänge aus
+vorhandenen: das Losfliegen, ein Perlenklang je Licht (eine pentatonische
+Leiter hinauf, nach jedem Mondtropfen von vorn und etwas höher), eine Harfe
+für den Mondtropfen, das Verpuffen beim Erlöschen, ein Platschen am Schilf,
+die Grillen der Sommernacht und das Summen der Flügel (je schneller, desto
+lauter) als Schleifen.
+
+Prüfung 4g82: Vor dem Start steht die Regel in einem Satz; der Pilot holt
+im Spiel in vier Nächten über ein Dutzend Lichter, zweimal gleich; wer
+nichts tut, holt das erste Licht und fliegt ins Schilf; die ersten drei
+Lichter liegen immer gleich, die ersten zwölf nah der Mitte, die
+Mondtropfen sind das 5., 10., … Licht, später liegen die Lichter weiter
+auseinander, Tempo und Spur steigen; am Anfang lässt sich kreisen, mit
+langer Spur fliegt er sich im Kreis in die eigene, geradeaus holt er das
+erste Licht und endet im Schilf; blindes Halten holt kaum ein Licht, schnelle
+Spieler kommen klar weiter als langsame, und auch die langsamsten fliegen
+über sechs Sekunden; Tasten und Finger lenken wie beschrieben; die Tafel
+zeigt Lichter und Grund; ein eigener Lauf wird hinterlegt (Fassung g1) und
+fliegt angeschaut genau gleich, mit denselben Lichtern und ihrem Klang.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026
