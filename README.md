@@ -6598,6 +6598,113 @@ und geben Gas; die Tafel rechnet Meter und Saltos zusammen; ein eigener
 Lauf wird hinterlegt (Fassung t1) und läuft angeschaut genau gleich, mit
 denselben Saltos und ihrem Klang.
 
+### Spiegelkabinett (Dezember 2026)
+
+**Spiegelkabinett** (`spiegelkabinett.js`, `mirrorCabinet`, Fassung `s1`,
+Einheit «Punkte») – ein Spiegelkabinett auf dem nächtlichen Jahrmarkt, von
+vorn (2D-Canvas): zwischen roten Samtvorhängen mit goldenen Fransen ein Brett
+aus schwarzem Marmor in einem goldenen Rahmen voller Glühbirnen, hinten durch
+den Spalt das Riesenrad und die Lichterketten des Rummels. Auf dem Brett
+sieben mal sieben Felder, in fast jedem zweiten ein schräger Spiegel im
+Goldrahmen. Links im Rahmen steht eine Messinglampe, und aus ihr läuft ein
+Lichtstrahl, Feld für Feld, gleichmässig. Eine Regel: **Ein Tipp klappt
+einen Spiegel um. Lenk den Lichtstrahl durch die Kristalle – trifft er den
+Rahmen, ist es aus. Das Licht verblasst; jeder Kristall macht es wieder
+hell.** Eine Denkaufgabe gegen die Uhr: Wer den Weg zwei, drei Spiegel
+voraus sieht, klappt rechtzeitig.
+
+**Der Strahl.** Er läuft mit 1,25 Feldern je Sekunde (`V0`), später 3,5
+(`V1`), und biegt in der Mitte eines Feldes mit Spiegel ab: «/» schickt nach
+rechts Laufendes nach oben, «\» nach unten. Ein Tipp klappt den Spiegel
+darunter um (steht dort keiner, den nächsten in knapp acht Zehnteln eines
+Feldes – der Finger muss nicht genau treffen); den Spiegel, durch dessen Feld der Strahl gerade
+läuft, kann man nicht mehr klappen (er klemmt hörbar). Ein Kristall zählt
+einen Punkt, jeder fünfte ist golden und zählt drei (`GOLD_ALLE`,
+`GOLD_P`); der nächste schimmert schon, bevor er dran ist. **Das Licht**
+reicht 14 s (`LICHT0`), später 7,5 s (`LICHT1`): Die Birnen im Rahmen gehen
+eine nach der andern aus, und jeder Kristall macht sie alle wieder an – wer
+im Kreis läuft, dem geht das Licht aus. **Schluss** ist, wenn der Strahl den
+Rahmen trifft oder das Licht erlischt.
+
+**Die Welt** kommt aus `LernappZufall` (im Turnier für alle dieselbe): welche
+Felder Spiegel tragen (46 %, `DICHTE`, jede Zeile und Spalte mindestens
+zwei), wie sie zu Beginn stehen, wo die Kristalle und die festen Spiegel
+liegen. Sie ist gesucht: Von der Lampe aus muss der Strahl fast überall
+hinkommen können (`NETZ`), der erste Kristall liegt genau einen Klapp weit
+(der Spiegel vor der Lampe), und jeder weitere ist von überall, wo man den
+vorigen erreichen kann, auf einem Weg zu erreichen, nach dem es weitergeht
+(`LEBT`) – nicht näher als nötig und nicht weiter, als das Licht reicht
+(`weite`). **Schwerer** wird es vom dritten bis zum dreissigsten Kristall
+(`RAMPE_AB`, `RAMPE_BIS`): schnellerer Strahl, kürzeres Licht, weitere Wege
+(im Mittel 4,4 Felder bei den ersten fünf, 7,7 vom 16. bis 30.). Nach dem
+sechsten Kristall erscheint der erste feste Spiegel aus dunklem Eisen (nicht
+klappbar), dann nach jedem dritten weiteren einer, höchstens neun
+(`FEST_AB`, `FEST_ALLE`, `FEST_MAX`) – angekündigt, solange der Kristall
+davor dran ist. Ausgespielt mit nachgebildeten Spielern, die alle `denk`
+Sekunden neu hinschauen, für jeden Tipp `hand` Sekunden brauchen und sich
+mit `irr` vertippen (je 30 Welten): 0,45 s, 0,26 s, 3 %: Mitte 85 s, 19
+Kristalle; 0,7 s, 0,34 s, 6 %: 52 s, 11; 1,0 s, 0,42 s, 10 %: 39 s, 7. Wer
+nichts tut, trifft nach gut 8 s den Rahmen. Menschen brauchen zum Verfolgen
+des Strahls länger als die Nachbildung, darum ist der Anfang langsam und
+der erste Kristall nur einen Tipp entfernt. Die Schrauben: `V0`, `V1`,
+`LICHT0`, `LICHT1`, `LUFT0`, `LUFT1`, `RAMPE_AB`, `RAMPE_BIS`, `DICHTE`.
+
+**Die Steuerung.** Finger, Maus oder Stift tippen auf einen Spiegel; der
+erste Tipp startet die Runde. Am Rechner klappt die Leertaste den nächsten
+klappbaren Spiegel vor dem Strahl, die Pfeile wählen ein Feld (goldener
+Rahmen), Enter klappt es. Getippt wird, wann man will; umgeklappt wird alle
+drei Schritte (33 ms) höchstens ein Spiegel, bis zu drei Tipps warten.
+Quer auf dem Handy steht der Satz links und der Hinweis an Neue rechts neben
+dem Brett, damit es so gross wie möglich wird.
+
+Gerechnet wird in festen Schritten von 11 ms und in Feldern, nur mit
+Grundrechenarten. Aufgezeichnet wird, wo der Strahl ist (`a`, `b` in
+Zehnteln eines Feldes), und in `c`, wie viele Spiegel umgeklappt sind (mal
+128), der zuletzt geklappte (Feld + 1, mal 2) und im untersten Bit, dass
+Schluss ist: Gegner mit derselben Welt laufen als blasse Funken mit, und ein
+angeschauter Lauf baut mit seiner Saat dasselbe Brett und lässt den Strahl
+mit denselben Tipps Schritt für Schritt neu laufen, mit denselben Kristallen
+und Klängen; erst nach dem Ende kommt die Tafel. Der eingebaute Pilot
+(`pilot`) sucht den kürzesten Weg zum Kristall, nach dem es auch kurz zum
+nächsten ist, und klappt die Spiegel darauf der Reihe nach – für die
+Vorführung und die Prüfung. Die Tafel zeigt «Deine Punkte», darunter die
+Rechnung (Kristalle, goldene × 3, zusammen), den Grund («Der Strahl traf
+den Rahmen», «Das Licht ist erloschen»), die geklappten Spiegel und die
+Zeit.
+
+**Das Bild.** Himmel, Rummel, Vorhänge, Rahmen und Brett sind ein
+vorgemaltes Bild, das 1:1 aufgelegt wird; Spiegel (klappbar und fest),
+Kristalle und Birnen sind vorgemalte Bilder. Ein Spiegel dreht sich beim
+Klappen sichtbar um, blitzt auf, wenn der Strahl abprallt, und wackelt, wenn
+er klemmt; der Strahl ist eine leuchtende Linie mit Hof, vorn ein heller
+Kopf, und ein Stück voraus zeigt eine gepunktete Spur, wohin er bis zum
+übernächsten Spiegel läuft – mit einem roten Glühen, wo er sonst den Rahmen
+träfe. Im Licht tanzt Staub, ein Kristall zerstiebt in
+Funken mit «+1» (golden «+3»), am Rahmen sprühen Funken. Für Neue pulsiert
+in den ersten Runden ein Ring um den Spiegel vor der Lampe, darunter ein
+kurzer Hinweis. Elf Klänge aus vorhandenen: der Rummel und das Summen des
+Lichts (lauter, je heller, höher, je schneller) als Schleifen, ein Woosh
+beim Start, das Klicken eines Spiegels, ein Knirschen, wenn er klemmt, ein
+Pling beim Abprallen, eine Glocke beim Kristall, eine kleine Fanfare beim
+goldenen, ein Klacken beim festen Spiegel, ein Krachen am Rahmen und ein
+sanftes Absinken, wenn das Licht erlischt.
+
+Prüfung 4g78: Vor dem Start steht die Regel in einem Satz; der Pilot kommt
+in vier festen Welten eine Minute weit (mindestens zehn Kristalle, zwei
+goldene), zweimal gleich; wer nichts tut, ist nach wenigen Sekunden
+draussen; in vier Welten liegt der erste Kristall genau einen Klapp weit,
+die goldenen stehen an jeder fünften Stelle, die festen Spiegel kommen ab
+dem sechsten Kristall bei jedem dritten und nie auf einen Kristall; später
+läuft der Strahl schneller, das Licht hält kürzer, die Kristalle liegen
+weiter weg; die Spiegel lenken richtig, der Spiegel unter dem Strahl und ein
+fester klappen nicht, Rahmen, erloschenes Licht und Kristalle (Punkte,
+goldene, Licht wieder voll, fester Spiegel) wirken wie beschrieben;
+schnelle, genaue Spieler kommen klar weiter als langsame, die mittleren in
+25 bis 120 s; Tipp, Leertaste und Pfeile + Enter starten und klappen den
+richtigen Spiegel; die Tafel rechnet Kristalle und goldene zusammen; ein
+eigener Lauf wird hinterlegt (Fassung s1) und läuft angeschaut zweimal
+genau gleich, mit denselben Kristallen und ihrem Klang.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026

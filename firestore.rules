@@ -131,6 +131,7 @@ service cloud.firestore {
         "ropeTeam",
         "fleaCircus",
         "mopedFlip",
+        "mirrorCabinet",
       ];
     }
 

@@ -81,4 +81,5 @@ export const SPIELE = {
   "ropeTeam": ["Seilschaft", "Punkte"],
   "fleaCircus": ["Flohzirkus", "Punkte"],
   "mopedFlip": ["Töffli", "Punkte"],
+  "mirrorCabinet": ["Spiegelkabinett", "Punkte"],
 };

@@ -148,6 +148,7 @@
     { id: "craneStack", titel: "Fässer stapeln", bereich: "problemloesen", art: "sterne", key: "lernapp.faesser" },
     { id: "spinWorld", titel: "Drehwelt", bereich: "problemloesen", art: "punkte", key: "lernapp.drehwelt", einheit: "Punkte" },
     { id: "avalancheBeacon", titel: "Lawinenpieps", bereich: "problemloesen", art: "punkte", key: "lernapp.lawinenpieps", einheit: "Punkte" },
+    { id: "mirrorCabinet", titel: "Spiegelkabinett", bereich: "problemloesen", art: "punkte", key: "lernapp.spiegelkabinett", einheit: "Punkte" },
 
     // Zahl und Buchstabe
     { id: "letterPuzzle", titel: "Buchstabenjagd", bereich: "zahlbuchstabe", art: "katalog" },
