@@ -4346,7 +4346,7 @@ try {
     ["/schneemann", "Schneemann im Sommer", () => window.LernappSchneemann.kursText(20)],
     ["/sturmauge", "Auge des Sturms", () => window.LernappSturmauge.kursText(20)],
     ["/hackbrett", "Hackbrett", () => window.LernappHackbrett.kursText(60)],
-    ["/seilschaft", "Seilschaft", () => window.LernappSeilschaft.kursText(40)],
+    ["/abseilen", "Abseilen", () => window.LernappAbseilen.kursText(40)],
     ["/flohzirkus", "Flohzirkus", () => window.LernappFlohzirkus.kursText(20)],
     ["/toeffli", "Töffli", () => window.LernappToeffli.kursText(20)],
     ["/leuchtturm", "Leuchtturm", () => window.LernappLeuchtturm.kursText(30)],
@@ -22729,10 +22729,10 @@ try {
     await kontext.close();
   }
 
-  // --- 4g73. Seilschaft: einklinken, wenn sie am Haken ist – der andere schwingt weiter ----
-  // Die Seite lädt mit der Regel im Startbild. Der eingebaute Pilot klettert
-  // in vier festen Wänden eine Minute lang, ohne zu stürzen, und dieselbe
-  // Wand gibt denselben Lauf. Wer nichts tut, hängt gut zwei Umläufe am
+  // --- 4g73. Abseilen: einklinken, wenn sie am Haken ist – der andere schwingt weiter ------
+  // Die Seite lädt mit der Regel im Startbild. Der eingebaute Pilot seilt
+  // sich in vier festen Wänden eine Minute lang ab, ohne zu stürzen, und
+  // dieselbe Wand gibt denselben Lauf; jeder Haken liegt unter dem vorigen. Wer nichts tut, hängt gut zwei Umläufe am
   // ersten Haken, dann bricht er aus. Die Wand führt ihre Teile der Reihe
   // nach ein – sechs gerade Haken, das Edelweiss jeden achten ab dem 6.,
   // Felsnasen ab dem 10., Rost ab dem 13., Umlenkung jeden achten ab dem 18.
@@ -22743,22 +22743,22 @@ try {
   // weiter als ungenaue, ohne dass diese in den ersten Sekunden scheitern.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
-    await seite.goto(`${BASIS}/seilschaft`, { waitUntil: "load" });
-    await seite.waitForFunction(() => window.LernappSeilschaft?.view?.cssW > 0 && window.LernappSeilschaft.state.S, null, { timeout: 8000 });
+    await seite.goto(`${BASIS}/abseilen`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappAbseilen?.view?.cssW > 0 && window.LernappAbseilen.state.S, null, { timeout: 8000 });
     const startbild = await seite.evaluate(() => {
       const prompt = document.querySelector(".ssf-prompt");
       const tipp = document.querySelector(".ssf-tipp");
       const canvas = document.querySelector(".ssf-canvas");
       return {
         regel: prompt?.textContent || "", sichtbar: Boolean(prompt && prompt.getBoundingClientRect().height > 0 && getComputedStyle(prompt).opacity !== "0"),
-        tipp: Boolean(tipp && tipp.getBoundingClientRect().width > 0), canvas: canvas ? [canvas.width, canvas.height] : null, phase: window.LernappSeilschaft.state.phase,
+        tipp: Boolean(tipp && tipp.getBoundingClientRect().width > 0), canvas: canvas ? [canvas.width, canvas.height] : null, phase: window.LernappAbseilen.state.phase,
       };
     });
     pruefe(startbild.phase === "bereit" && startbild.sichtbar && /Tippen/.test(startbild.regel) && /Haken/.test(startbild.regel) && /Sturz/.test(startbild.regel) && startbild.tipp
       && startbild.canvas && startbild.canvas[0] > 200 && startbild.canvas[1] > 300,
-      `Seilschaft: Das Startbild zeigt die Regel, den Tipp-Hinweis oder die Wand nicht: ${JSON.stringify(startbild)}`);
+      `Abseilen: Das Startbild zeigt die Regel, den Tipp-Hinweis oder die Wand nicht: ${JSON.stringify(startbild)}`);
     const befund = await seite.evaluate(() => {
-      const H = window.LernappSeilschaft;
+      const H = window.LernappAbseilen;
       const { K, kern } = H;
       const st = H.state;
       const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
@@ -22773,7 +22773,7 @@ try {
         H.losGehts();
         for (let n = 0; n < 1e5 && !st.endet && st.S.uhr < maxT; n += 1) H.takt(1 / 60);
         const S = st.S;
-        return { t: rund(S.uhr), k: S.k, hoch: S.hoch, edel: S.edel, punkte: st.punkte, aus: S.aus, theta: rund(S.theta, 1000) };
+        return { t: rund(S.uhr), k: S.k, tief: S.tief, edel: S.edel, punkte: st.punkte, aus: S.aus, theta: rund(S.theta, 1000) };
       };
       const genau = [1, 2, 3, 4].map((i) => pilot(i * 7919, 60));
       const nochmal = pilot(7919, 60);
@@ -22801,6 +22801,9 @@ try {
           blumen: e.every((j) => W[j].edel), e0: e[0], u0: u[0], r0: r[0], f0: fels[0],
           fels: [zahl(fels, 10, 60), zahl(fels, 150, 300)], rost: [zahl(r, 14, 60), zahl(r, 150, 300)],
           umlenk: W.every((h, j) => j === 0 || (h.art === "u" ? h.d === -W[j - 1].d : h.d === W[j - 1].d)),
+          // Hinunter: der erste Haken eine Seillänge unter dem Gipfel, jeder
+          // weitere mindestens 20° unter seinem Anker.
+          abwaerts: W[0].y === -K.L && W.every((h, j) => j === 0 || h.y <= W[j - 1].y - K.L * Math.sin(Math.PI / 9) + 1e-9),
           gueltig: kern.gueltig(R, 300),
         };
       });
@@ -22840,7 +22843,7 @@ try {
         lauf(S, dahin(S, 1, 0));
         const da = { edel: S.edel, plus: S.punkte - vorher, aus: S.aus };
         kern.tippen(S);
-        return { ...da, k: S.k, punkte: S.punkte, hoch: S.hoch };
+        return { ...da, k: S.k, punkte: S.punkte, tief: S.tief };
       })();
       // Am Umlenkhaken dreht sich der Schwung um.
       mech.umlenk = (() => {
@@ -22904,51 +22907,51 @@ try {
         fein: { t: mitte(fein, "t"), k: mitte(fein, "k") }, grob: { t: mitte(grob, "t"), k: mitte(grob, "k"), frueh: grob.filter((r) => r.t < 5).length },
       };
     });
-    pruefe(befund.genau.every((r) => r.t >= 60 && !r.aus && r.k >= 30 && r.edel >= 3 && r.punkte === r.hoch + 10 * r.edel && r.hoch >= 100)
+    pruefe(befund.genau.every((r) => r.t >= 60 && !r.aus && r.k >= 30 && r.edel >= 3 && r.punkte === r.tief + 10 * r.edel && r.tief >= 100)
       && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]),
-      `Seilschaft: Der Pilot kommt nicht in jeder Wand eine Minute weit, zählt falsch, oder dieselbe Wand gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
+      `Abseilen: Der Pilot kommt nicht in jeder Wand eine Minute weit, zählt falsch, oder dieselbe Wand gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
     pruefe(befund.nichts.grund === "haken" && befund.nichts.k === 0 && Math.abs(befund.nichts.t - befund.nichts.T0) <= 0.05 && befund.nichts.runden >= 2.1 && befund.nichts.t >= 6,
-      `Seilschaft: Wer nichts tut, hängt nicht gut zwei Umläufe am ersten Haken, bevor er ausbricht: ${JSON.stringify(befund.nichts)}`);
+      `Abseilen: Wer nichts tut, hängt nicht gut zwei Umläufe am ersten Haken, bevor er ausbricht: ${JSON.stringify(befund.nichts)}`);
     {
       const b = befund.bau;
       const summe = (was, i) => b.reduce((s, x) => s + x[was][i], 0);
-      pruefe(b.every((x) => x.sanft && x.eTakt && x.uTakt && x.blumen && x.e0 === 6 && x.u0 === 18 && x.r0 === 13 && x.f0 >= 10 && x.f0 <= 30 && x.umlenk && x.gueltig)
+      pruefe(b.every((x) => x.sanft && x.eTakt && x.uTakt && x.blumen && x.e0 === 6 && x.u0 === 18 && x.r0 === 13 && x.f0 >= 10 && x.f0 <= 30 && x.umlenk && x.abwaerts && x.gueltig)
         && summe("rost", 1) / 150 > summe("rost", 0) / 46 + 0.03 && summe("fels", 0) / 300 >= 0.05 && summe("fels", 1) / 900 >= 0.1 && summe("fels", 1) / 900 <= 0.35,
-        `Seilschaft: Die Wand führt Edelweiss, Felsnasen, Rost und Umlenkung nicht der Reihe nach und im festen Takt ein, oder bricht ihre Regeln: ${JSON.stringify(b)}`);
+        `Abseilen: Die Wand führt nicht hinunter, Edelweiss, Felsnasen, Rost und Umlenkung kommen nicht der Reihe nach und im festen Takt, oder sie bricht ihre Regeln: ${JSON.stringify(b)}`);
       const [k0, k30, k100, k300] = befund.kurve;
       pruefe(k0.U >= 2.8 && k30.U < k0.U - 0.5 && k100.U < k30.U - 0.4 && k300.U <= k100.U && k0.F >= 190 && k30.F < k0.F * 0.65 && k100.F < k30.F && k0.extra >= 1.6 && k100.extra < k30.extra && k30.extra < k0.extra
         && k0.bogen[1] - k0.bogen[0] <= 0.2 && k30.bogen[1] - k30.bogen[0] > k0.bogen[1] - k0.bogen[0] + 0.2 && k100.bogen[1] - k100.bogen[0] > k30.bogen[1] - k30.bogen[0],
-        `Seilschaft: Umlauf, Greifweite, Haltezeit oder Weg werden mit den Haken nicht schwerer: ${JSON.stringify(befund.kurve)}`);
+        `Abseilen: Umlauf, Greifweite, Haltezeit oder Weg werden mit den Haken nicht schwerer: ${JSON.stringify(befund.kurve)}`);
     }
     {
       const m = befund.mech;
       pruefe(m.genau.k === 1 && !m.genau.aus && m.frueh.aus && m.frueh.grund === "fehlgriff" && m.knapp.k === 1 && m.spaet.k === 1 && m.zuSpaet.aus && m.zuSpaet.grund === "fehlgriff"
         && m.zweite.k === 1 && m.zweiteSpaet.k === 1
         && m.fk >= 10 && m.felsAnteil === 0.45 && m.felsKnapp.k === 1 && m.felsSpaet.aus && m.felsSpaet.grund === "fels" && m.felsZweite.aus && m.felsZweite.grund === "fels"
-        && m.edel.edel === 1 && m.edel.plus === 10 && !m.edel.aus && m.edel.k === 7 && m.edel.punkte === m.edel.hoch + 10
+        && m.edel.edel === 1 && m.edel.plus === 10 && !m.edel.aus && m.edel.k === 7 && m.edel.punkte === m.edel.tief + 10
         && m.umlenk.art === "u" && m.umlenk.vor === -m.umlenk.nach && m.umlenk.vor !== 0 && !m.umlenk.aus
         && m.rost.art === "r" && m.rost.vor === 1 && m.rost.hin === 0.65 && m.rost.haelt <= 0.2 && m.rost.weg <= 0.45,
-        `Seilschaft: Tipp, Felsnase, Edelweiss, Umlenkung oder Rost wirken nicht wie vorgesehen: ${JSON.stringify(m)}`);
+        `Abseilen: Tipp, Felsnase, Edelweiss, Umlenkung oder Rost wirken nicht wie vorgesehen: ${JSON.stringify(m)}`);
     }
     pruefe(befund.blind[3] <= 2 && befund.blind[6] <= 5,
-      `Seilschaft: Blindes Tippen kommt zu weit: ${JSON.stringify(befund.blind)}`);
+      `Abseilen: Blindes Tippen kommt zu weit: ${JSON.stringify(befund.blind)}`);
     pruefe(befund.fein.k >= 25 && befund.fein.t >= 35 && befund.grob.k <= befund.fein.k * 0.6 && befund.grob.t >= 10 && befund.grob.frueh <= 2,
-      `Seilschaft: Genaue Spieler kommen nicht klar weiter als ungenaue (oder die ungenauen scheitern schon in den ersten Sekunden): ${JSON.stringify({ fein: befund.fein, grob: befund.grob })}`);
+      `Abseilen: Genaue Spieler kommen nicht klar weiter als ungenaue (oder die ungenauen scheitern schon in den ersten Sekunden): ${JSON.stringify({ fein: befund.fein, grob: befund.grob })}`);
 
     // Mit Finger und Tasten: Der erste Tipp startet, ein Tipp am Haken klinkt
     // ein, einer daneben ist der Sturz. Eine gehaltene Taste tippt nicht
     // weiter, und die Seite rollt nicht.
-    await seite.evaluate(() => { const H = window.LernappSeilschaft; H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    await seite.evaluate(() => { const H = window.LernappAbseilen; H.autopilot(false); H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
     const lage = () => seite.evaluate(() => {
-      const H = window.LernappSeilschaft;
+      const H = window.LernappAbseilen;
       const S = H.state.S;
-      return { phase: H.state.phase, laeuft: S.laeuft, k: S.k, aus: S.aus, grund: S.grund, punkte: H.state.punkte, hoch: S.hoch };
+      return { phase: H.state.phase, laeuft: S.laeuft, k: S.k, aus: S.aus, grund: S.grund, punkte: H.state.punkte, tief: S.tief };
     });
     // Wie lange (s), bis sie am leuchtenden Haken ist.
     const amHaken = (von, bis) => seite.waitForFunction(([von, bis]) => {
-      const S = window.LernappSeilschaft.state.S;
+      const S = window.LernappAbseilen.state.S;
       const A = S.R.H[S.k];
-      const t = window.LernappSeilschaft.kern.wrap(S.theta - A.beta) * A.d / A.w;
+      const t = window.LernappAbseilen.kern.wrap(S.theta - A.beta) * A.d / A.w;
       return S.laeuft && !S.aus && t >= von && t <= bis;
     }, [von, bis], { timeout: 8000, polling: "raf" }).catch(() => null);
     const bereit = await lage();
@@ -22973,18 +22976,18 @@ try {
     await seite.waitForTimeout(80);
     const daneben = { ...(await lage()), rollt: await seite.evaluate(() => window.scrollY) };
     pruefe(bereit.phase === "bereit" && !bereit.laeuft && los.phase === "spiel" && los.laeuft && los.k === 0 && !gehalten.aus && gehalten.k === 0
-      && taste.k === 1 && !taste.aus && finger.k === 2 && !finger.aus && finger.punkte === finger.hoch && finger.hoch >= 5 && zaehler.includes(String(finger.punkte))
+      && taste.k === 1 && !taste.aus && finger.k === 2 && !finger.aus && finger.punkte === finger.tief && finger.tief >= 5 && zaehler.includes(String(finger.punkte))
       && daneben.aus && daneben.grund === "fehlgriff" && daneben.k === 2 && daneben.rollt === 0,
-      `Seilschaft: Finger oder Tasten tun nicht, was sie sollen: ${JSON.stringify({ bereit, los, gehalten, taste, finger, zaehler, daneben })}`);
+      `Abseilen: Finger oder Tasten tun nicht, was sie sollen: ${JSON.stringify({ bereit, los, gehalten, taste, finger, zaehler, daneben })}`);
 
     // Nach dem Sturz steht die Tafel da: Punkte, Grund und Höhe.
     await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
     await seite.waitForFunction((p) => document.querySelector(".cm-result-score")?.textContent === String(p), daneben.punkte, { timeout: 3000 }).catch(() => {});
-    const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", phase: window.LernappSeilschaft.state.phase, grund: window.LernappSeilschaft.state.grund }));
+    const ende = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", phase: window.LernappAbseilen.state.phase, grund: window.LernappAbseilen.state.grund }));
     pruefe(ende.phase === "ende" && ende.grund === "fehlgriff" && ende.zahl === String(daneben.punkte) && /Punkte/.test(ende.label) && /^Ins Leere geklinkt · \d+ m( · \d+ Edelweiss)?$/.test(ende.text),
-      `Seilschaft: Nach dem Sturz steht keine Tafel mit Punkten, Grund und Höhe da: ${JSON.stringify(ende)}`);
+      `Abseilen: Nach dem Sturz steht keine Tafel mit Punkten, Grund und Höhe da: ${JSON.stringify(ende)}`);
     const ohneRegel = await klassenOhneRegel(seite);
-    pruefe(ohneRegel.length === 0, `Seilschaft: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    pruefe(ohneRegel.length === 0, `Abseilen: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
     await kontext.close();
   }
   {
@@ -22994,16 +22997,16 @@ try {
     // und am Schluss den Griff ins Leere – dann die Tafel.
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.addInitScript(() => {
-      if (sessionStorage.getItem("__seilschaft")) return;
-      sessionStorage.setItem("__seilschaft", "1");
+      if (sessionStorage.getItem("__abseilen")) return;
+      sessionStorage.setItem("__abseilen", "1");
       localStorage.setItem("mini.name", "Gämse");
     });
-    await seite.goto(`${BASIS}/seilschaft`, { waitUntil: "load" });
-    await seite.waitForFunction(() => window.LernappSeilschaft?.view?.cssW > 0 && window.LernappSeilschaft.state.S, null, { timeout: 8000 });
-    // Der Pilot klettert bis zum 15. Haken, dann tippt es zu früh. Die
+    await seite.goto(`${BASIS}/abseilen`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappAbseilen?.view?.cssW > 0 && window.LernappAbseilen.state.S, null, { timeout: 8000 });
+    // Der Pilot seilt sich bis zum 15. Haken ab, dann tippt es zu früh. Die
     // Aufzeichnung läuft nach der Spielzeit – das geht auch im Zeitraffer.
     const spur = await seite.evaluate(() => {
-      const H = window.LernappSeilschaft;
+      const H = window.LernappAbseilen;
       const st = H.state;
       const weg = [];
       H.autopilot(true);
@@ -23023,7 +23026,7 @@ try {
     await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
     await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("ropeTeam_")), null, { timeout: 4000 }).catch(() => {});
     const gespielt = await seite.evaluate(() => {
-      const H = window.LernappSeilschaft;
+      const H = window.LernappAbseilen;
       const st = H.state;
       const kennung = localStorage.getItem("mini.id");
       const geist = window.__miniGeister?.get(`ropeTeam_${kennung}`) || null;
@@ -23033,16 +23036,16 @@ try {
       const letzt = lauf?.c ? H.ortLesen(lauf.c[lauf.c.length - 1]) : null;
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), letzt, punkte: st.punkte, grund: st.grund, k: st.S.k, edel: st.S.edel, kurs: H.kursText(40) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && gespielt.letzt?.wie === 2 && gespielt.letzt?.grund === "fehlgriff" && gespielt.letzt?.k === gespielt.k
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.letzt?.wie === 2 && gespielt.letzt?.grund === "fehlgriff" && gespielt.letzt?.k === gespielt.k
       && gespielt.k === 15 && gespielt.edel >= 1 && gespielt.grund === "fehlgriff",
-      `Seilschaft: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
-    await seite.goto(`${BASIS}/seilschaft?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
-    await seite.waitForFunction(() => window.LernappSeilschaft?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
-    const kurs = await seite.evaluate(() => window.LernappSeilschaft.kursText(40));
-    pruefe(kurs === gespielt.kurs, `Seilschaft: Beim Zuschauen entsteht eine andere Wand:\n  gespielt ${gespielt.kurs}\n  angeschaut ${kurs}`);
+      `Abseilen: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/abseilen?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappAbseilen?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappAbseilen.kursText(40));
+    pruefe(kurs === gespielt.kurs, `Abseilen: Beim Zuschauen entsteht eine andere Wand:\n  gespielt ${gespielt.kurs}\n  angeschaut ${kurs}`);
     await seite.evaluate(() => {
       window.__schau = { sturz: 0, tafel: 0, weg: [] };
-      const st = window.LernappSeilschaft.state;
+      const st = window.LernappAbseilen.state;
       const f = () => {
         const S = st.S;
         if (st.phase === "zuschauen" && !st.endet && S.laeuft && S.uhr > 0.1) window.__schau.weg.push([Math.round(S.uhr * 1000), S.k, S.theta + st.wickel - Math.PI * S.k]);
@@ -23052,14 +23055,14 @@ try {
       };
       requestAnimationFrame(f);
     });
-    // Beim Zuschauen klettert niemand mit.
+    // Beim Zuschauen seilt sich niemand mit ab.
     await seite.waitForTimeout(400);
     await seite.keyboard.press("Space");
     await seite.mouse.click(210, 420);
-    const mitgetippt = await seite.evaluate(() => ({ aus: window.LernappSeilschaft.state.S.aus, phase: window.LernappSeilschaft.state.phase }));
+    const mitgetippt = await seite.evaluate(() => ({ aus: window.LernappAbseilen.state.S.aus, phase: window.LernappAbseilen.state.phase }));
     await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
     const angeschaut = await seite.evaluate(() => {
-      const st = window.LernappSeilschaft.state;
+      const st = window.LernappAbseilen.state;
       const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
       return {
         phase: st.phase, punkte: st.punkte, grund: st.grund, k: st.S.k, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
@@ -23081,10 +23084,10 @@ try {
     const neben = { proben: daneben.length, mitte: Math.round((daneben[Math.floor(daneben.length * 0.5)] ?? 99) * 1000) / 1000, fast: Math.round((daneben[Math.floor(daneben.length * 0.95)] ?? 99) * 1000) / 1000, anker: Math.round(ankerGleich * 100) / 100 };
     pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === "fehlgriff" && angeschaut.k === gespielt.k
       && !mitgetippt.aus && mitgetippt.phase === "zuschauen",
-      `Seilschaft: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, mitgetippt })}`);
+      `Abseilen: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, mitgetippt })}`);
     pruefe(angeschaut.greifTon >= gespielt.k - 1 && angeschaut.greifTon <= gespielt.k && angeschaut.edelTon === gespielt.edel && angeschaut.fehlTon === 1 && angeschaut.fallTon === 1 && angeschaut.vorTafel >= 800
       && neben.proben > 200 && neben.mitte <= 0.05 && neben.fast <= 0.3 && neben.anker >= 0.95,
-      `Seilschaft: Beim Zuschauen fehlen Griffe, Edelweiss oder der Sturz vor der Tafel, oder die Seilschaft ist nicht dort, wo sie war: ${JSON.stringify({ ...angeschaut, weg: undefined, neben, k: gespielt.k, edel: gespielt.edel })}`);
+      `Abseilen: Beim Zuschauen fehlen Griffe, Edelweiss oder der Sturz vor der Tafel, oder die Seilschaft ist nicht dort, wo sie war: ${JSON.stringify({ ...angeschaut, weg: undefined, neben, k: gespielt.k, edel: gespielt.edel })}`);
     await kontext.close();
   }
 

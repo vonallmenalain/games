@@ -1,16 +1,18 @@
 /*
- * seilschaft.js – Seilschaft.
+ * abseilen.js – Abseilen (bis zum 16.12.2026 «Seilschaft», unter
+ * /seilschaft, und damals ging es hinauf).
  * ---------------------------------------------------------------------------
- * Eine Granitwand über dem Gletscher, im ersten Morgenlicht. Unten liegt das
- * Wolkenmeer, hinten glühen die Gipfel. Zwei Kletterer hängen am selben
- * Seil: Der eine ist am Haken eingeklinkt (der Anker), der andere schwingt
- * am gespannten Seil um ihn herum – im Kreis, gleichmässig, rundherum.
+ * Ein Granitpfeiler im ersten Morgenlicht. Oben auf dem Gipfel steht das
+ * Kreuz, tief unten liegt das Wolkenmeer, hinten glühen die Gipfel. Zwei
+ * Bergsteiger hängen am selben Seil und steigen die Wand hinunter: Der eine
+ * ist am Haken eingeklinkt (der Anker), der andere schwingt am gespannten
+ * Seil um ihn herum – im Kreis, gleichmässig, rundherum.
  *
  * Ein Tipp: Der Schwingende klinkt sich am Haken ein, an dem er gerade ist,
  * und der andere lässt los und schwingt nun um ihn – in derselben Richtung
  * weiter. Ist kein Haken in Greifweite, hält niemand mehr: Sturz. Der nächste
  * Haken (er leuchtet) sitzt immer genau eine Seillänge vom Anker entfernt,
- * und das helle Stück der Kreisbahn ist die Greifweite.
+ * immer tiefer, und das helle Stück der Kreisbahn ist die Greifweite.
  *
  * Ein Haken hält nur eine Weile – er bröckelt, der Ring um ihn wird kürzer.
  * Anfangs reicht er für gut zwei Umläufe: Wer einen Durchgang verpasst, darf
@@ -37,20 +39,21 @@
  *   Umlenkung   ab dem 18. Haken jeder achte (18, 26, 34 …): ein Haken mit
  *               Pfeil. Wer dort einklinkt, schwingt danach andersherum.
  *
- * Gezählt werden die Höhenmeter über dem Einstieg, dazu 10 je Edelweiss.
+ * Gezählt werden die Meter, die der tiefste Anker unter dem ersten Haken
+ * liegt, dazu 10 je Edelweiss.
  *
  * Die Wand (die Haken, die Felsnasen, wo es Rost gibt) kommt aus dem Zufall
  * (zufall.js; im Turnier für alle dieselbe). Gerechnet wird in festen
  * Schritten (TAKT); ein Tipp gilt zu seiner Zeit, nicht erst im nächsten
- * Bild. Die Gegner (geist.js) klettern als Seilschaft aus Licht mit (a: der
- * Winkel des Schwingenden, b: die Höhe des Ankers, c: Lage, Anker-Nummer und
+ * Bild. Die Gegner (geist.js) seilen sich als Seilschaft aus Licht mit ab
+ * (a: der Winkel des Schwingenden, b: die Höhe des Ankers, c: Lage, Anker-Nummer und
  * Ort quer), und die besten Läufe lassen sich anschauen (?zuschauen=): mit
  * derselben Saat dieselbe Wand.
  */
 (() => {
   "use strict";
 
-  if (document.body.dataset.page !== "seilschaft") return;
+  if (document.body.dataset.page !== "abseilen") return;
 
   const host = document.querySelector("#ssf-stage");
   const shellApi = window.LernappGameShell;
@@ -85,7 +88,7 @@
       EXTRA0: 1.8,          // so viele Runden hält ein Haken anfangs über den ersten Durchgang hinaus …
       EXTRAMIN: 0.35,       // … und zuletzt …
       EXTRA_K: 45,          // … und wie schnell das weniger wird
-      SANFT: 6,             // so viele Anker zu Beginn: nur Haken, fast gerade hinauf
+      SANFT: 6,             // so viele Anker zu Beginn: nur Haken, fast gerade hinunter
       EDEL_ALLE: 8,         // jeder achte Anker trägt ein Edelweiss …
       EDEL_REST: 6,         // … der 6., 14., 22. …
       EDEL_PUNKTE: 10,
@@ -124,10 +127,9 @@
     const BAND = 0.5;       // so weit (in Seillängen) darf ein Haken von der Mitte weg
     // Die Kanten des Pfeilers (seite −1 links, 1 rechts): Er ist schmaler
     // als eine Kreisbahn – wer schwingt, fliegt auch über den Abgrund hinaus.
-    // Unten, über dem Gletscher, wird er breit.
+    // Oben schliesst ihn der Gipfel ab (im Bild, gipfelY).
     function kante(R, y, seite) {
-      const w = 0.95 * K.L + 0.5 * Math.sin(y / 9 + R.ph[2] + seite * 2.1) + 0.35 * Math.sin(y / 3.7 + R.ph[3] + seite)
-        + (y < 3 ? (3 - y) * 1.3 : 0);
+      const w = 0.95 * K.L + 0.5 * Math.sin(y / 9 + R.ph[2] + seite * 2.1) + 0.35 * Math.sin(y / 3.7 + R.ph[3] + seite);
       return mitte(R, y) + seite * w;
     }
     // Liegt (x, y) auf dem Fels, mit rand Metern Abstand zur Kante?
@@ -135,7 +137,8 @@
 
     function neueRoute(zahl) {
       const R = { H: [], zahl, ph: [zahl() * TAU, zahl() * TAU, zahl() * TAU, zahl() * TAU], fels: 0 };
-      R.H.push({ i: 0, x: 0, y: K.L, art: "n", d: 1, sigma: -Math.PI / 2 });
+      // Der erste Haken eine Seillänge unter dem Gipfel; sie steht oben darüber.
+      R.H.push({ i: 0, x: 0, y: -K.L, art: "n", d: 1, sigma: Math.PI / 2 });
       return R;
     }
 
@@ -176,12 +179,13 @@
       let [lo, hi] = bogen(j);
       if (A.art === "r") hi = Math.min(hi, 0.45);
       if (A.art === "e") { lo = Math.max(lo, 0.3); hi = Math.min(hi, 0.62); }
+      // Jeder Haken liegt tiefer als der Anker, mindestens 20° unter der Waagrechten.
       const sinMin = Math.sin(20 * Math.PI / 180);
       const versuche = (s) => {
         const beta = wrap(A.sigma + A.d * s * TAU);
         const x = A.x + K.L * Math.cos(beta);
         const y = A.y + K.L * Math.sin(beta);
-        if (Math.sin(beta) < sinMin) return null;
+        if (Math.sin(beta) > -sinMin) return null;
         return { s, beta, x, y };
       };
       // Am Edelweiss-Anker muss hinter dem Haken Platz für die Blume sein.
@@ -192,7 +196,7 @@
         if (v && passt(R, j + 1, v.x, v.y) && mitBlume(v)) wahl = v;
       }
       // Kein Wurf passt: der beste Weg auf einem Raster – erst mit allen
-      // Regeln, dann nur noch hinauf.
+      // Regeln, dann nur noch hinunter.
       if (!wahl) {
         let best = null;
         for (let s = lo; s <= hi + 1e-9; s += 0.01) {
@@ -202,7 +206,7 @@
           const note = (passt(R, j + 1, v.x, v.y) ? 0 : 100) + (mitBlume(v) ? 0 : 50) + m;
           if (!best || note < best.note) best = { ...v, note };
         }
-        wahl = best || versuche(0.5) || { s: 0.5, beta: Math.PI / 2, x: A.x, y: A.y + K.L };
+        wahl = best || versuche(0.5) || { s: 0.5, beta: -Math.PI / 2, x: A.x, y: A.y - K.L };
       }
       const F = fenster(j) * (art === "r" ? K.ROST_FENSTER : 1);
       Object.assign(A, {
@@ -261,7 +265,7 @@
         const d = dist(x, y, H[i].x, H[i].y);
         if (d < 1.3 || Math.abs(d - K.L) < K.KOERPER + K.FELS_R + 0.25) return;
       }
-      if (y - K.FELS_R < 1 || !aufFels(R, x, y, 0.2)) return;
+      if (y + K.FELS_R > -1 || !aufFels(R, x, y, 0.2)) return;
       A.fels = { ang, x, y, r: K.FELS_R };
       A.spaet = A.W * K.FELS_SPAET;
       R.fels += 1;
@@ -284,7 +288,7 @@
         k: 0,               // der Anker
         tk: 0,              // seit wann er Anker ist
         theta: A.sigma,     // wo der Schwingende ist (um den Anker)
-        hoch: 0,            // die Höhenmeter des höchsten Ankers
+        tief: 0,            // so viele Meter liegt der tiefste Anker unter dem ersten
         edel: 0,            // gepflückte Edelweiss
         punkte: 0,
         genommen: new Set(),
@@ -324,9 +328,9 @@
         routeBis(S.R, S.k + K.VORAUS);
         const B = S.R.H[S.k];
         S.theta = B.sigma;
-        const hoch = Math.max(S.hoch, Math.floor(B.y - S.R.H[0].y + 1e-9));
+        const tief = Math.max(S.tief, Math.floor(S.R.H[0].y - B.y + 1e-9));
         S.ereignis.push({ art: "greift", k: S.k, von, fehl: fehl / A.w });
-        if (hoch > S.hoch) { S.hoch = hoch; S.punkte = S.hoch + S.edel * K.EDEL_PUNKTE; S.ereignis.push({ art: "punkte" }); }
+        if (tief > S.tief) { S.tief = tief; S.punkte = S.tief + S.edel * K.EDEL_PUNKTE; S.ereignis.push({ art: "punkte" }); }
         return true;
       }
       fallen(S, "fehlgriff");
@@ -346,7 +350,7 @@
       if (A.edel && !S.genommen.has(S.k) && dist(p.x, p.y, A.edel.x, A.edel.y) < K.KOERPER + 0.35) {
         S.genommen.add(S.k);
         S.edel += 1;
-        S.punkte = S.hoch + S.edel * K.EDEL_PUNKTE;
+        S.punkte = S.tief + S.edel * K.EDEL_PUNKTE;
         S.ereignis.push({ art: "edelweiss", k: S.k }, { art: "punkte" });
       }
       // Fels in der Bahn?
@@ -377,7 +381,7 @@
     }
 
     // Ob die Wand bis n die Regeln hält, nach denen sie gebaut ist: jeder
-    // Haken hinauf, eine Seillänge vom Anker, erreichbar, bevor der Anker
+    // Haken hinunter, eine Seillänge vom Anker, erreichbar, bevor der Anker
     // bricht, und keine Felsnase vor einem Haken auf irgendeiner Bahn.
     function gueltig(R, n) {
       routeBis(R, n + 1);
@@ -386,7 +390,7 @@
         const A = H[j];
         const B = H[j + 1];
         if (Math.abs(dist(A.x, A.y, B.x, B.y) - K.L) > 1e-6) return false;
-        if (B.y <= A.y) return false;
+        if (B.y >= A.y) return false;
         if (A.T < A.s * A.U + A.F) return false;
         if (A.edel && A.T < (A.s + 1) * A.U + A.F) return false;
         if (j < K.SANFT && (A.art !== "n" || A.fels)) return false;
@@ -789,12 +793,14 @@
     }
   }
 
-  // Die Kamera folgt dem Anker – im Sturz bleibt sie stehen.
+  // Die Kamera folgt dem Anker – im Sturz bleibt sie stehen. Vor dem Start
+  // schaut sie zwischen den Gipfel und den ersten Haken, und solange der
+  // erste Haken der Anker ist, bleiben Gipfel und Kreuz im Bild.
   function kameraTakt(dt, sofort = false) {
     const S = state.S;
     if (!S || state.fall) return;
     const A = anker();
-    const ziel = S.laeuft ? { x: A.x, y: A.y + 0.4 } : { x: A.x, y: A.y - 2.2 };
+    const ziel = { x: A.x, y: A.y + (!S.laeuft ? 2.2 : S.k === 0 ? 1.6 : -0.4) };
     const f = sofort ? 1 : 1 - Math.exp(-dt * 4.5);
     state.kam.x += (ziel.x - state.kam.x) * f;
     state.kam.y += (ziel.y - state.kam.y) * f;
@@ -805,7 +811,8 @@
     if (!S || state.endet || !S.laeuft) { klBroeckeln?.laut(0); return; }
     const h = kern.haelt(S);
     klBroeckeln?.laut(h < 0.4 ? (0.4 - h) * 1.6 : 0);
-    klWind?.laut(0.25 + clamp(state.kam.y / 400, 0, 0.25));
+    // Oben am Gipfel pfeift der Wind, weiter unten wird es ruhiger.
+    klWind?.laut(0.25 + clamp(0.25 + state.kam.y / 400, 0, 0.25));
     // Ganz unten in der Bahn, wo er am schnellsten ist: ein Rauschen.
     const unten = Math.sin(S.theta) < -0.97;
     if (unten && !state.unten) ton("seilschaft.schwung", { laut: 0.3, hoehe: 0.9 + Math.random() * 0.2 }, 300);
@@ -903,7 +910,8 @@
     const sCss = Math.min((0.92 * cssW) / (2 * K.L + 2.2), hoch / ((view.hochkant ? 4.3 : 2.8) * K.L));
     view.s = sCss * dpr;
     view.cx = view.W / 2;
-    view.cy = (frei + hoch * 0.6) * dpr;
+    // Es geht hinunter: Der Anker steht im oberen Teil, darunter ist mehr Platz.
+    view.cy = (frei + hoch * 0.4) * dpr;
     if (canvas.width !== view.W) canvas.width = view.W;
     if (canvas.height !== view.H) canvas.height = view.H;
     lager = {};
@@ -946,8 +954,9 @@
     return c;
   };
 
-  // Wie hoch die Sonne steht: Mit jedem Meter wird es heller und wärmer.
-  const tag = () => clamp(state.kam.y / 260, 0, 1);
+  // Wie hoch die Sonne steht: Mit jedem Meter hinunter vergeht Zeit – es wird
+  // heller und wärmer.
+  const tag = () => clamp(-state.kam.y / 260, 0, 1);
 
   // ---------------------------------------------------------------------------
   // Vorgemalt: der Himmel – neu gemalt, wenn es merklich heller wurde
@@ -970,7 +979,8 @@
     verlauf.addColorStop(1, rgb(misch(saum, [255, 255, 255], 0.3)));
     h.fillStyle = verlauf;
     h.fillRect(0, 0, view.W, H);
-    // Die Sonne geht rechts hinter den Gipfeln auf – mit jedem Meter höher.
+    // Die Sonne geht rechts hinter den Gipfeln auf – sie steigt, während die
+    // zwei hinuntersteigen.
     const sx = view.W * (view.hochkant ? 0.84 : 0.8);
     const sy = H * (0.74 - 0.2 * k);
     const r = Math.max(view.W, H) * 0.55;
@@ -1252,26 +1262,36 @@
   // ---------------------------------------------------------------------------
   const SEG = 10;
   const WAND_X = 12;         // so breit (± m) ist ein Stück Wand
-  const GLETSCHER_X = 30;    // und unten, wo der Gletscher bis zum Rand reicht
-  const SOCKEL = -0.85;      // hier steht sie am Anfang, auf dem Band über dem Gletscher
+  const SOCKEL = -0.85;      // hier steht sie am Anfang, zuoberst auf dem Gipfel
 
-  // Die Schneekuppe des Gletschers unter dem Pfeiler.
-  const gletscherY = (x) => SOCKEL - 0.03 * x * x - 0.00004 * x * x * x * x;
+  // Der Gipfel: eine Kuppe, die zu beiden Seiten abfällt – darüber nur Himmel.
+  const gipfelY = (x) => SOCKEL - 0.03 * x * x - 0.00004 * x * x * x * x;
+  // Die Kuppe als Pfad (für Clip und Schnee): von links unten über den Gipfel
+  // nach rechts unten.
+  function kuppe(h, cx, cy, breitX, unten) {
+    h.beginPath();
+    h.moveTo(cx(-breitX), cy(unten));
+    for (let x = -breitX; x <= breitX + 1e-9; x += 0.25) h.lineTo(cx(x), cy(gipfelY(x)));
+    h.lineTo(cx(breitX), cy(unten));
+    h.closePath();
+  }
 
   function wandStueck(i) {
     if (wand.has(i)) return wand.get(i);
     const R = state.S.R;
     const s = view.s;
-    const breitX = i < 0 ? GLETSCHER_X : WAND_X;
+    const breitX = WAND_X;
     const y0 = i * SEG;
     const y1 = y0 + SEG;
+    // Reicht das Stück an den Gipfel, schneidet ihn die Kuppe oben ab.
+    const gipfel = y1 > gipfelY(breitX);
     // Zwei Bildpunkte mehr als das Stück hoch ist, und auch die voll gemalt:
     // Die Stücke überlappen, sonst bliebe zwischen ihnen eine helle Naht.
     const c = leinwand(breitX * 2 * s, Math.ceil(SEG * s) + 2);
     const h = c.getContext("2d");
     const cx = (x) => (x + breitX) * s;
     const cy = (y) => (y1 - y) * s;
-    const hoch = clamp(y0 / 260, 0, 1);
+    const hoch = clamp(-y1 / 260, 0, 1);
 
     // Die Umrisse des Pfeilers in diesem Stück.
     const schritt = 0.25;
@@ -1287,6 +1307,7 @@
     for (let k = rechts.length - 1; k >= 0; k -= 1) h.lineTo(cx(rechts[k][0]), cy(rechts[k][1]));
     h.closePath();
     h.clip();
+    if (gipfel) { kuppe(h, cx, cy, breitX, y0 - 1); h.clip(); }
 
     // Der Fels in Streifen: links im Schatten (kühl), rechts im Morgenlicht.
     const schattenF = misch([70, 62, 98], [92, 80, 104], hoch);
@@ -1434,7 +1455,10 @@
     }
     h.restore();
 
-    // Die Kanten: rechts ein heller Saum (Sonne), links eine dunkle Linie.
+    // Die Kanten: rechts ein heller Saum (Sonne), links eine dunkle Linie –
+    // am Gipfel nur bis zur Kuppe.
+    h.save();
+    if (gipfel) { kuppe(h, cx, cy, breitX, y0 - 1); h.clip(); }
     h.lineJoin = "round";
     h.strokeStyle = rgb(misch(saumF, [255, 255, 255], 0.3), 0.85);
     h.lineWidth = Math.max(1.5, 0.08 * s);
@@ -1446,78 +1470,180 @@
     h.beginPath();
     links.forEach(([x, y], k) => (k ? h.lineTo(cx(x), cy(y)) : h.moveTo(cx(x), cy(y))));
     h.stroke();
+    h.restore();
 
-    // Ganz unten: der Gletscher und das Band, auf dem sie steht.
-    if (y0 < SOCKEL + 0.5) gletscherMalen(h, cx, cy, s, breitX, y0, y1);
+    // Zuoberst: der Schnee auf der Kuppe, auf dem sie steht.
+    if (gipfel) gipfelMalen(h, cx, cy, s, breitX, y0, links, rechts);
     const stueck = { c, y1, breitX };
     wand.set(i, stueck);
     return stueck;
   }
 
-  function gletscherMalen(h, cx, cy, s, breitX, y0, y1) {
+  // Der Gipfel: Schnee auf der Kuppe, so weit der Pfeiler reicht – auf der
+  // Sonnenseite (rechts) warm, links bläulich im Schatten, oben eine helle
+  // Wächte. Darunter ein paar Flecken Schnee in den Absätzen.
+  function gipfelMalen(h, cx, cy, s, breitX, y0, links, rechts) {
     const z = wurf(777);
     h.save();
     h.beginPath();
-    h.moveTo(cx(-breitX), cy(y0 - 1));
-    for (let x = -breitX; x <= breitX + 1e-9; x += 0.5) h.lineTo(cx(x), cy(gletscherY(x)));
-    h.lineTo(cx(breitX), cy(y0 - 1));
+    links.forEach(([x, y], k) => (k ? h.lineTo(cx(x), cy(y)) : h.moveTo(cx(x), cy(y))));
+    for (let k = rechts.length - 1; k >= 0; k -= 1) h.lineTo(cx(rechts[k][0]), cy(rechts[k][1]));
     h.closePath();
-    const v = h.createLinearGradient(0, cy(SOCKEL + 0.2), 0, cy(SOCKEL - 16));
-    v.addColorStop(0, "#fdf6f4");
-    v.addColorStop(0.25, "#e8e2f2");
-    v.addColorStop(0.6, "#b9c4e6");
-    v.addColorStop(1, "rgba(196,186,226,0)");
-    h.fillStyle = v;
-    h.fill();
     h.clip();
-    // Licht von rechts auf der Kuppe, Schatten links.
-    const quer = h.createLinearGradient(cx(-12), 0, cx(12), 0);
-    quer.addColorStop(0, "rgba(90,90,160,0.28)");
-    quer.addColorStop(0.5, "rgba(255,255,255,0)");
-    quer.addColorStop(1, "rgba(255,214,190,0.3)");
+    kuppe(h, cx, cy, breitX, y0 - 1);
+    h.clip();
+    // Die Schneehaube: oben dick, zu den Kanten hin dünner.
+    const dicke = (x) => 0.42 * Math.exp(-(x * x) / 30) + 0.12;
+    h.beginPath();
+    for (let x = -breitX; x <= breitX + 1e-9; x += 0.25) h.lineTo(cx(x), cy(gipfelY(x) + 0.05));
+    for (let x = breitX; x >= -breitX - 1e-9; x -= 0.25) {
+      const wellig = 0.05 * Math.sin(x * 3.1) + 0.04 * Math.sin(x * 7.3);
+      h.lineTo(cx(x), cy(gipfelY(x) - dicke(x) - wellig));
+    }
+    h.closePath();
+    const quer = h.createLinearGradient(cx(-5), 0, cx(5), 0);
+    quer.addColorStop(0, "#c9cdec");
+    quer.addColorStop(0.45, "#f1eefb");
+    quer.addColorStop(0.8, "#fff3ea");
+    quer.addColorStop(1, "#ffe1cc");
     h.fillStyle = quer;
-    h.fillRect(cx(-breitX), cy(SOCKEL + 1), 2 * breitX * s, 20 * s);
-    // Spalten im Eis.
-    h.lineCap = "round";
-    for (let n = 0; n < 16; n += 1) {
-      const x = (z() - 0.5) * 2 * 16;
-      const y = gletscherY(x) - 0.8 - z() * 5;
-      const w = 0.8 + z() * 2.4;
-      h.strokeStyle = "rgba(70,96,170,0.55)";
-      h.lineWidth = Math.max(1, (0.06 + z() * 0.08) * s);
+    h.fill();
+    // Unter der Haube ein Schatten auf dem Fels.
+    h.strokeStyle = "rgba(40,24,64,0.35)";
+    h.lineWidth = Math.max(1, 0.07 * s);
+    h.beginPath();
+    for (let x = -breitX; x <= breitX + 1e-9; x += 0.25) {
+      const wellig = 0.05 * Math.sin(x * 3.1) + 0.04 * Math.sin(x * 7.3);
+      const py = cy(gipfelY(x) - dicke(x) - wellig - 0.04);
+      if (x === -breitX) h.moveTo(cx(x), py); else h.lineTo(cx(x), py);
+    }
+    h.stroke();
+    // Flecken Schnee in den Absätzen gleich unter dem Gipfel.
+    for (let n = 0; n < 9; n += 1) {
+      const x = (z() - 0.5) * 9;
+      const y = gipfelY(x) - 0.8 - z() * 4.5;
+      const w = 0.4 + z() * 1.1;
+      h.fillStyle = "rgba(244,242,255,0.9)";
       h.beginPath();
-      h.moveTo(cx(x - w / 2), cy(y + 0.1));
-      h.quadraticCurveTo(cx(x), cy(y - 0.2), cx(x + w / 2), cy(y + 0.05));
-      h.stroke();
-      h.strokeStyle = "rgba(255,255,255,0.6)";
-      h.lineWidth = Math.max(1, 0.03 * s);
-      h.beginPath();
-      h.moveTo(cx(x - w / 2), cy(y + 0.16));
-      h.quadraticCurveTo(cx(x), cy(y - 0.12), cx(x + w / 2), cy(y + 0.12));
-      h.stroke();
+      h.moveTo(cx(x - w / 2), cy(y));
+      h.quadraticCurveTo(cx(x), cy(y + 0.16 + z() * 0.08), cx(x + w / 2), cy(y));
+      h.quadraticCurveTo(cx(x), cy(y - 0.05), cx(x - w / 2), cy(y));
+      h.fill();
     }
     h.restore();
-    // Das Band vor dem Pfeiler: eine Schneewechte, auf der sie steht.
-    h.fillStyle = "#fffaf6";
+    // Die Wächte: ein heller Grat, wo die Sonne hinscheint.
+    h.save();
     h.beginPath();
-    h.moveTo(cx(-3.2), cy(SOCKEL - 0.3));
-    h.quadraticCurveTo(cx(-1.6), cy(SOCKEL + 0.12), cx(0), cy(SOCKEL + 0.05));
-    h.quadraticCurveTo(cx(1.8), cy(SOCKEL + 0.1), cx(3.4), cy(SOCKEL - 0.35));
-    h.lineTo(cx(3.4), cy(SOCKEL - 0.6));
-    h.lineTo(cx(-3.2), cy(SOCKEL - 0.6));
+    links.forEach(([x, y], k) => (k ? h.lineTo(cx(x), cy(y)) : h.moveTo(cx(x), cy(y))));
+    for (let k = rechts.length - 1; k >= 0; k -= 1) h.lineTo(cx(rechts[k][0]), cy(rechts[k][1]));
     h.closePath();
-    h.fill();
+    h.clip();
+    h.lineCap = "round";
+    h.strokeStyle = "rgba(255,250,240,0.95)";
+    h.lineWidth = Math.max(1.5, 0.07 * s);
+    h.beginPath();
+    for (let x = -breitX; x <= breitX + 1e-9; x += 0.25) {
+      if (x === -breitX) h.moveTo(cx(x), cy(gipfelY(x) + 0.02)); else h.lineTo(cx(x), cy(gipfelY(x) + 0.02));
+    }
+    h.stroke();
+    h.restore();
+  }
+
+  // Das Gipfelkreuz neben ihr – Holz, die Sonnenseite golden. Es ragt über
+  // das Stück Wand hinaus und wird darum jedes Bild gemalt (wenige Striche).
+  let kreuzX = null;
+  function kreuzOrt() {
+    if (kreuzX !== null) return kreuzX;
+    const R = state.S.R;
+    kreuzX = [-2.3, 2.3, -1.7, 1.7].find((x) => {
+      const y = gipfelY(x);
+      return x > kern.kante(R, y, -1) + 0.7 && x < kern.kante(R, y, 1) - 0.7;
+    }) ?? 2.3;
+    return kreuzX;
+  }
+  // Das Gipfelkreuz: Lärchenbalken, die Sonnenseite glüht, in der Mitte ein
+  // Strahlenkranz aus Messing, der im Morgenlicht blinkt.
+  function zeichneKreuz(t) {
+    const s = view.s;
+    const x = kreuzOrt();
+    const fuss = gipfelY(x);
+    if (Y(fuss + 2.6) > view.H || Y(fuss) < 0) return;
+    const pb = 0.16, bb = 0.14, oben = fuss + 2.45, quer = fuss + 1.8, arm = 0.64;
+    const kante = Math.max(1, 0.04 * s);
+    // Der Schatten auf dem Schnee, nach links weg von der Sonne.
+    g.fillStyle = "rgba(70,60,110,0.28)";
+    g.beginPath();
+    g.ellipse(X(x - 0.35), Y(fuss + 0.02), 0.55 * s, 0.07 * s, 0, 0, TAU);
+    g.fill();
+    const balken = (x0, y0, w, h) => {
+      const v = g.createLinearGradient(X(x0), 0, X(x0 + w), 0);
+      v.addColorStop(0, "#2a1c27");
+      v.addColorStop(0.55, "#4a3036");
+      v.addColorStop(1, "#7a4c3e");
+      g.fillStyle = v;
+      g.fillRect(X(x0), Y(y0), w * s, h * s);
+    };
+    balken(x - pb / 2, oben, pb, 2.5);
+    balken(x - arm, quer, arm * 2, bb);
+    // Die Sonnenseite (rechts) und die Oberkanten.
+    g.fillStyle = "rgba(255,190,120,0.9)";
+    g.fillRect(X(x + pb / 2) - kante, Y(oben), kante, 2.5 * s);
+    g.fillRect(X(x + arm) - kante, Y(quer), kante, bb * s);
+    g.fillStyle = "rgba(255,214,160,0.75)";
+    g.fillRect(X(x - pb / 2), Y(oben), pb * s, kante);
+    g.fillRect(X(x - arm), Y(quer), arm * 2 * s, kante);
+    // Der Strahlenkranz.
+    const cx = X(x), cy = Y(quer - bb / 2);
+    const r = 0.36 * s;
+    const blink = 0.55 + 0.45 * Math.max(0, Math.sin(t * 1.3)) ** 6;
+    g.save();
+    g.strokeStyle = `rgba(255,214,130,${0.85 * blink + 0.15})`;
+    g.lineWidth = Math.max(1, 0.035 * s);
+    g.lineCap = "round";
+    g.beginPath();
+    for (let i = 0; i < 16; i += 1) {
+      const w = (i / 16) * TAU + Math.PI / 16;
+      const l = i % 2 ? 0.72 : 1;
+      g.moveTo(cx + Math.cos(w) * r * 0.42, cy + Math.sin(w) * r * 0.42);
+      g.lineTo(cx + Math.cos(w) * r * l, cy + Math.sin(w) * r * l);
+    }
+    g.stroke();
+    g.fillStyle = "#e9b766";
+    g.beginPath();
+    g.arc(cx, cy, r * 0.36, 0, TAU);
+    g.fill();
+    g.fillStyle = "rgba(255,246,214,0.9)";
+    g.beginPath();
+    g.arc(cx + r * 0.1, cy - r * 0.1, r * 0.13, 0, TAU);
+    g.fill();
+    // Ab und zu ein Glanzstern, wo die Sonne das Messing trifft.
+    if (blink > 0.7) {
+      const a = (blink - 0.7) / 0.3;
+      g.globalCompositeOperation = "lighter";
+      const glanz = g.createRadialGradient(cx, cy, 0, cx, cy, r * 1.6);
+      glanz.addColorStop(0, `rgba(255,236,190,${0.5 * a})`);
+      glanz.addColorStop(1, "rgba(255,236,190,0)");
+      g.fillStyle = glanz;
+      g.fillRect(cx - r * 1.6, cy - r * 1.6, r * 3.2, r * 3.2);
+    }
+    g.restore();
+    // Ein Hauch Schnee am Fuss.
+    g.fillStyle = "rgba(250,246,255,0.95)";
+    g.beginPath();
+    g.ellipse(X(x), Y(fuss + 0.04), 0.32 * s, 0.09 * s, 0, 0, TAU);
+    g.fill();
   }
 
   // Die Stücke, die gleich ins Bild kommen, malt jedes Bild eines vor – so
-  // ruckelt nichts, wenn eines gebraucht wird.
+  // ruckelt nichts, wenn eines gebraucht wird. Es geht hinunter: das Stück
+  // unter dem Bild.
   function wandVormalen() {
     if (!state.S) return;
-    const oben = state.kam.y + (view.cy / view.s) + SEG;
-    const i = Math.floor(oben / SEG);
-    if (!wand.has(i)) wandStueck(i);
-    // Was weit unter dem Bild liegt, braucht niemand mehr.
-    for (const j of wand.keys()) if (j < Math.floor((state.kam.y - view.H / view.s) / SEG) - 1 && j >= 0) wand.delete(j);
+    const unten = state.kam.y - (view.H - view.cy) / view.s - SEG;
+    const i = Math.floor(unten / SEG);
+    if (i <= 0 && !wand.has(i)) wandStueck(i);
+    // Was weit über dem Bild liegt, braucht niemand mehr – ausser dem Gipfel.
+    for (const j of wand.keys()) if (j > Math.floor((state.kam.y + view.H / view.s) / SEG) + 1 && j < -1) wand.delete(j);
   }
 
   // ---------------------------------------------------------------------------
@@ -1548,14 +1674,16 @@
         g.stroke();
       }
     }
-    // Die Gipfel sinken, je höher sie klettern; das Wolkenmeer noch mehr.
-    const hoch = Math.max(0, state.kam.y);
+    // Oben am Gipfel liegen die fernen Gipfel tief und das Wolkenmeer weit
+    // unten am Rand; je tiefer sie sich abseilen, desto höher ragen die
+    // Gipfel, und das Wolkenmeer kommt herauf.
+    const tief = Math.max(0, -state.kam.y);
     if (!lager.berge) lager.berge = bergeMalen();
-    const yb = view.H * (0.36 + 0.3 * (1 - Math.exp(-hoch / 160)));
+    const yb = view.H * (0.62 - 0.26 * (1 - Math.exp(-tief / 160)));
     g.drawImage(lager.berge, 0, yb);
     if (!lager.meer) lager.meer = meerMalen();
     const meer = lager.meer;
-    const ym = view.H * (0.66 + 0.4 * (1 - Math.exp(-hoch / 110)));
+    const ym = view.H * (0.93 - 0.27 * (1 - Math.exp(-tief / 110)));
     if (ym < view.H) {
       const dx = -((t * 6 * view.dpr) % meer.width);
       g.drawImage(meer, dx, ym);
@@ -1563,15 +1691,17 @@
     }
   }
 
-  function zeichneWand() {
+  function zeichneWand(t) {
     const s = view.s;
     const oben = state.kam.y + view.cy / s;
     const unten = state.kam.y - (view.H - view.cy) / s;
     for (let i = Math.floor(unten / SEG); i <= Math.floor(oben / SEG); i += 1) {
-      if (i < -3) continue;
+      // Über dem Gipfel ist nur Himmel.
+      if (i > -1) continue;
       const st = wandStueck(i);
       g.drawImage(st.c, Math.round(X(-st.breitX)), Math.round(Y(st.y1)));
     }
+    zeichneKreuz(t);
   }
 
   // ---------------------------------------------------------------------------
@@ -2043,7 +2173,7 @@
       const py = ay + K.L * Math.sin(th);
       const unten = l.wie === 2 ? 1.5 : 0;
       if (Math.abs(ay - state.kam.y) > view.H / s + K.L) {
-        namen.push({ ...o, sx: X(ax) / view.dpr, sy: clamp(Y(ay), 0, view.H) / view.dpr, weit: `${ay > state.kam.y ? "+" : ""}${Math.round(ay - anker().y)} m` });
+        namen.push({ ...o, sx: X(ax) / view.dpr, sy: clamp(Y(ay), 0, view.H) / view.dpr, weit: `${ay < state.kam.y ? "+" : ""}${Math.round(anker().y - ay)} m` });
         return;
       }
       g.save();
@@ -2159,7 +2289,7 @@
     const t = state.zeit;
     g.setTransform(1, 0, 0, 1, 0, 0);
     zeichneFerne(t);
-    zeichneWand();
+    zeichneWand(t);
     zeichneBahn(t);
     zeichneHaken(t);
     const namen = zeichneGeister();
@@ -2206,7 +2336,7 @@
       S.tk = S.uhr;
       abheben();
     }
-    // Eingeklinkt (der Anker zählt hoch): für jeden Haken Klang und Staub.
+    // Eingeklinkt (die Nummer des Ankers wächst): für jeden Haken Klang und Staub.
     while (S.laeuft && S.k < l.k) {
       const vor = S.theta;
       const von = S.k;
@@ -2214,7 +2344,7 @@
       S.tk = S.uhr;
       kern.routeBis(S.R, S.k + K.VORAUS);
       S.theta = S.R.H[S.k].sigma;
-      S.hoch = Math.max(S.hoch, Math.floor(S.R.H[S.k].y - S.R.H[0].y + 1e-9));
+      S.tief = Math.max(S.tief, Math.floor(S.R.H[0].y - S.R.H[S.k].y + 1e-9));
       eingeklinkt(von, vor);
     }
     if (S.laeuft) {
@@ -2233,7 +2363,7 @@
       S.edel += 1;
       gepflueckt(S.k);
     }
-    const punkte = Math.max(gemessen, S.hoch + S.edel * K.EDEL_PUNKTE);
+    const punkte = Math.max(gemessen, S.tief + S.edel * K.EDEL_PUNKTE);
     if (punkte > state.punkte) {
       state.punkte = punkte;
       shell.setCount(punkte);
@@ -2331,6 +2461,7 @@
     view.cssW = 0;
     view.cssH = 0;
     wand = new Map();
+    kreuzX = null;
     koerperTakt(0, true);
     kameraTakt(0, true);
     messen();
@@ -2382,7 +2513,7 @@
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
-      detail: [GRUND_TEXT[state.grund] || "", `${S.hoch} m`, edel].filter(Boolean).join(" · "),
+      detail: [GRUND_TEXT[state.grund] || "", `${S.tief} m`, edel].filter(Boolean).join(" · "),
       geist,
     });
     zaehleHoch(punkte);
@@ -2393,7 +2524,7 @@
   // ---------------------------------------------------------------------------
   shell = shellApi.mount({
     host,
-    title: "Seilschaft",
+    title: "Abseilen",
     area: "geschwindigkeit",
     accent: "#E8553A",
     accentDark: "#a8361f",
@@ -2402,10 +2533,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "ropeTeam", fassung: "t1", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "ropeTeam", fassung: "t2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "ropeTeam", host, art: "tempo", fassung: "t1", alle: true, zufall, uhr: () => (state.S ? state.S.uhr * 1000 : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "ropeTeam", host, art: "tempo", fassung: "t2", alle: true, zufall, uhr: () => (state.S ? state.S.uhr * 1000 : 0) }) || null;
   }
 
   startRun();
@@ -2440,7 +2571,7 @@
   }
 
   // Für die Prüfskripte und die Vorführung.
-  window.LernappSeilschaft = {
+  window.LernappAbseilen = {
     K, kern, state, view, takt, zeichnen, tippen, losGehts, kursText, X, Y, ortLesen,
     // Der eingebaute Pilot spielt (true) oder der Finger (false).
     autopilot(an) { state.autopilot = Boolean(an); },
