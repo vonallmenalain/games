@@ -5270,6 +5270,24 @@ vorgezeichneten Startrampe 3,5 m lang weicher (`PEN_W0`, `AUSLAUF`): Wo auch
 immer der Finger zum Start liegt, die Linie biegt dorthin, statt eine Wand zu
 ziehen.
 
+**Die Maus wird eingefangen** (seit dem 16.12.2026): Am Rechner holt der
+erste Klick in der Runde den Zeiger per Pointer Lock ins Spiel – er
+verschwindet und kann nicht mehr aus dem Browserfenster wandern. Wer auf die
+Kreide schaut statt auf den Zeiger, schob ihn sonst mit der Zeit über den
+Rand: Dort kam keine Bewegung mehr an (die Kreide zog nur noch eine gerade
+Linie), und ein Klick traf ein anderes Fenster. Eingefangen zählt nur, wie
+weit sich die Maus bewegt (`movementY`), auf derselben Skala wie der freie
+Zeiger davor (bei Zoom an den freien Bewegungen gemessen, `fang.skala`). An
+den Rändern der Kreide (`PEN_MIN`, `PEN_MAX`, hochkant die Daumenleiste)
+bleibt die Höhe stehen, und wer zurückfährt, zeichnet sofort wieder. Nicht
+zählen leere Bewegungen, die ersten 100 ms nach dem Einfangen (Chromium
+meldet dort einen Sprung) und Sätze über fast die halbe Höhe in einem Bild.
+Ein neuer Klick setzt die Höhe nicht zurück. Escape gibt den Zeiger frei
+(der Browser blendet beim Einfangen kurz einen Hinweis darauf ein), der
+nächste Klick fängt ihn wieder; nach der Runde und beim Zuschauen ist er
+frei. Kann der Browser keinen Pointer Lock, zählt die Maus wie bisher, wo
+sie steht. Die Aufzeichnung ändert sich nicht (Fassung bleibt `k2`).
+
 **Die Kamera** folgt dem Schlitten nur waagrecht. Senkrecht steht die Tafel
 still – und sie fällt nach rechts ab, erst 10 %, nach 800 m 17 % (`S0`, `S1`,
 `XS`). Ein ruhiger Finger zeichnet also eine Linie, die im Bild waagrecht
