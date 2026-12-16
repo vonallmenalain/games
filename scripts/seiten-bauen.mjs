@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-12";
+export const FASSUNG = "2026-12-16-13";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -518,7 +518,7 @@ export const SPIELE = [
   {
     seite: "abseilen", spiel: "ropeTeam", page: "abseilen", js: "abseilen.js",
     titel: "Abseilen", buehne: { id: "ssf-stage", klasse: "cm-stage ssf-stage" },
-    text: "Abseilen: Vom Gipfelkreuz die Granitwand hinunter – im ersten Morgenlicht, tief unten das Wolkenmeer. Einer hängt am Haken, der andere kreist am Seil. Tipp, wenn er am leuchtenden Haken darunter ist: Er klinkt ein, und der andere schwingt weiter. Die Haken bröckeln, es wird schneller, die Greifweite kleiner, und Felsnasen, Rost und Umlenkhaken kommen dazu. Edelweiss gibt es für eine Extrarunde.",
+    text: "Abseilen: Vom Gipfelkreuz die Granitwand hinunter – im ersten Morgenlicht, tief unten das Wolkenmeer. Einer hängt am Haken, der andere kreist am Seil. Tipp, wenn er am leuchtenden Haken darunter ist: Er klinkt ein, und der andere schwingt weiter. Die Haken bröckeln, es wird bald schneller, die Greifweite kleiner, und Felsnasen, Rost und Umlenkhaken kommen dazu – dann Pendelhaken, die an ihrer Schlinge hin und her schwingen, und Doppelhaken, rot verbunden: zweimal schnell hintereinander tippen. Edelweiss gibt es für eine Extrarunde.",
     baut: "die Granitwand unter dem Gipfelkreuz mit Wolkenmeer und der Seilschaft",
   },
   {
