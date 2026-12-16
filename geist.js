@@ -92,7 +92,8 @@
   const TAKT_MS = 33;
   // Sechs Minuten. Die Runden mit Uhr dauern höchstens zwei; die ohne Uhr
   // (Mondlandung, Schwerkraft-Läufer …) auch bei den Besten selten länger.
-  // Was zu lang für die Datenbank ist, verdichtet packe().
+  // Was zu lang für die Datenbank ist, verdichtet packe() – die Eingabe
+  // zuletzt.
   const PROBEN_MAX = Math.ceil((6 * 60 * 1000) / TAKT_MS);
   const BAHN_MAX = 12000;
   // Über wie viel Zeit je Seite die Beschleunigung beim Zuschauen geschätzt
@@ -532,7 +533,8 @@
   //   {"v":4,"dt":33,"p":"A~kC…","a":"gBGG~E…","b":"…","c":"…","s":123456789}
   //
   // v 1 schrieb die Zahlen selbst, v 2 (bis Oktober 2026) die Schritte als
-  // Liste ([0,31,30,…]); entpacke liest alle drei.
+  // Liste ([0,31,30,…]); v 5 ist eine verdichtete lange Aufzeichnung (packe).
+  // entpacke liest alle vier.
   // s ist die Saat der Welt (zufall.js) – damit lässt sich der Lauf später
   // in derselben Welt anschauen. u ist, wo die Uhr des Spiels stand, als die
   // Runde begann (in ms) – für Welten, die sich mit der Zeit bewegen
@@ -652,29 +654,88 @@
     return liste;
   }
 
-  // Zu lang für die Datenbank? Dann jede zweite Probe, mit doppeltem Takt –
-  // die letzte bleibt, was sie war: das Ergebnis.
-  function packe(auf, saat = null, vorlauf = null) {
+  // Zu lang für die Datenbank? Bis Dezember 2026 hiess das: jede zweite
+  // Probe, mit doppeltem Takt, bis es passt – auch in den Listen, aus denen
+  // ein Spiel seinen Lauf beim Zuschauen Schritt für Schritt neu rechnet (die
+  // Höhe der Kreide). Fehlt dort jede zweite, fährt der Lauf anders als
+  // damals: Eine Kreidebahn von knapp drei Minuten stürzte beim Anschauen
+  // nach einer halben Minute, wo sie nie gestürzt war.
+  //
+  // Was als v 4 Platz hat, steht weiter genau so da. Sonst (v 5) zuerst zwei
+  // Schritte, die nichts verlieren:
+  //  - Eine Liste aus einem Wert und ein paar Merkbits (Kreidebahn: Höhe × 8,
+  //    dazu 1, solange die Kreide aufliegt) steht geteilt da, wo das kürzer
+  //    ist: oben Math.floor(x / 2^k), unten der Rest, je als Schritte. Die
+  //    Merkbits ändern sich selten und kosten fast nichts.
+  //  - Was das Spiel beim Zuschauen nur zeigt – die Punkte und von a, b, c,
+  //    was nicht seine Eingabe ist (mini-games.js, ANSEHBAR, eingabe) –, wird
+  //    dünner; die Eingabe bleibt im vollen Takt.
+  // Erst wenn auch das nicht reicht, wird auch die Eingabe dünner. Dann ist
+  // der Lauf beim Anschauen nicht mehr ganz der von damals.
+  //
+  //   {"v":5,"dt":264,"p":"…","dg":33,"g":"c","a":"…","b":"…","c":"…","ck":3,"cl":"…","s":123456789}
+  //
+  // dt ist der Takt der Punkte und der Listen, die nicht in g stehen, dg der
+  // der Listen in g (fehlen g und dg, haben alle den Takt dt). xk, xl: Liste x
+  // geteilt, x = oben · 2^xk + xl.
+  const jedes = (liste, m) => (m > 1 ? liste.filter((_, i) => i % m === 0) : liste.slice());
+
+  // Eine Liste als Text – geteilt, wo das kürzer ist (k: wie viele Bits unten).
+  function alsTeile(liste) {
+    let best = { oben: alsText(liste), k: 0, unten: "" };
+    for (let k = 1; k <= 8; k += 1) {
+      const f = 2 ** k;
+      const oben = liste.map((x) => Math.floor(x / f));
+      const a = alsText(oben);
+      const b = alsText(liste.map((x, i) => x - oben[i] * f));
+      // Zwei Schlüssel mehr im JSON: gut zehn Zeichen.
+      if (a.length + b.length + 12 < best.oben.length + best.unten.length) best = { oben: a, k, unten: b };
+    }
+    return best;
+  }
+
+  function packe(auf, saat = null, vorlauf = null, eingabe = "") {
     const ende = auf.p[auf.p.length - 1];
-    let dt = TAKT_MS;
-    let p = auf.p;
-    let a = auf.ort ? auf.a : null;
-    let b = auf.ort ? auf.b : null;
-    let c = auf.ort && auf.mitC ? auf.c : null;
-    for (let versuch = 0; versuch < 6 && p.length; versuch += 1) {
-      const daten = { v: 4, dt, p: alsText(p) };
-      if (a) Object.assign(daten, { a: alsText(a), b: alsText(b) });
-      if (c) daten.c = alsText(c);
+    const listen = { a: auf.ort ? auf.a : null, b: auf.ort ? auf.b : null, c: auf.ort && auf.mitC ? auf.c : null };
+    const punkte = (m) => {
+      const p = jedes(auf.p, m);
+      p[p.length - 1] = ende;
+      return alsText(p);
+    };
+    const dazu = (daten) => {
       if (saat !== null && saat !== undefined) daten.s = saat;
       if (vorlauf !== null && vorlauf !== undefined) daten.u = Math.max(0, Math.round(vorlauf));
-      const text = JSON.stringify(daten);
+      return JSON.stringify(daten);
+    };
+    // v 4: alles im selben Takt, ungeteilt.
+    const v4 = { v: 4, dt: TAKT_MS, p: punkte(1) };
+    if (listen.a) Object.assign(v4, { a: alsText(listen.a), b: alsText(listen.b) });
+    if (listen.c) v4.c = alsText(listen.c);
+    const text4 = dazu(v4);
+    if (text4.length <= BAHN_MAX) return text4;
+
+    // v 5. Die Stufen: [Takt der Eingabe, Takt des Übrigen], als Vielfache
+    // von TAKT_MS. Ohne Eingabe wie bisher alles zugleich.
+    const g = ["a", "b", "c"].filter((k) => listen[k] && String(eingabe || "").includes(k)).join("");
+    const stufen = g
+      ? [[1, 1], [1, 2], [1, 4], [1, 8], [1, 16], [2, 16], [4, 16], [8, 32], [16, 64], [32, 64]]
+      : [[1, 1], [2, 2], [4, 4], [8, 8], [16, 16], [32, 32]];
+    const schon = new Map();
+    const teile = (k, m) => {
+      if (!schon.has(k + m)) schon.set(k + m, alsTeile(jedes(listen[k], m)));
+      return schon.get(k + m);
+    };
+    for (const [mg, mr] of stufen) {
+      const daten = { v: 5, dt: TAKT_MS * mr, p: punkte(mr) };
+      if (g && mg !== mr) Object.assign(daten, { dg: TAKT_MS * mg, g });
+      ["a", "b", "c"].forEach((k) => {
+        if (!listen[k]) return;
+        const t = teile(k, g.includes(k) ? mg : mr);
+        daten[k] = t.oben;
+        if (t.k) { daten[`${k}k`] = t.k; daten[`${k}l`] = t.unten; }
+      });
+      const text = dazu(daten);
       if (text.length <= BAHN_MAX) return text;
-      const halb = (liste) => liste.filter((_, i) => i % 2 === 0);
-      dt *= 2;
-      p = halb(p);
-      p[p.length - 1] = ende;
-      if (a) { a = halb(a); b = halb(b); }
-      if (c) c = halb(c);
     }
     return "";
   }
@@ -682,26 +743,47 @@
   function entpacke(bahn) {
     let d = null;
     try { d = JSON.parse(String(bahn || "")); } catch { return null; }
-    if (!d || ![1, 2, 4].includes(d.v)) return null;
+    if (!d || ![1, 2, 4, 5].includes(d.v)) return null;
     const zahl = (x) => (Number.isFinite(Number(x)) ? Number(x) : 0);
     // Jede Liste als Zahlen – oder null, wo sie fehlt oder kaputt ist.
     const lies = (feld) => {
-      if (d.v === 4) return typeof feld === "string" ? ausText(feld) : null;
+      if (d.v >= 4) return typeof feld === "string" ? ausText(feld) : null;
       if (!Array.isArray(feld)) return null;
       return d.v === 2 ? summen(feld.map(zahl)) : feld.map(zahl);
     };
+    // v 5: eine geteilte Liste wieder zusammengesetzt.
+    const liste = (k) => {
+      const oben = lies(d[k]);
+      if (!oben || d.v !== 5 || d[`${k}k`] === undefined) return oben;
+      const bits = Number(d[`${k}k`]);
+      const unten = lies(d[`${k}l`]);
+      if (!Number.isInteger(bits) || bits < 1 || bits > 16 || unten?.length !== oben.length) return null;
+      const f = 2 ** bits;
+      return oben.map((x, i) => x * f + unten[i]);
+    };
     const p = lies(d.p);
     if (!p?.length) return null;
-    const passt = (liste) => (liste?.length === p.length ? liste : null);
-    let a = passt(lies(d.a));
-    let b = passt(lies(d.b));
+    const dt = Number(d.dt) > 0 ? Number(d.dt) : TAKT_MS;
+    const g = d.v === 5 && typeof d.g === "string" && /^a?b?c?$/.test(d.g) && Number(d.dg) > 0 ? d.g : "";
+    const dg = g ? Number(d.dg) : dt;
+    // Eine Liste im Takt dt hat so viele Proben wie die Punkte; eine im Takt
+    // dg (g) so viele, dass sie dieselbe Zeit überspannt.
+    const passt = (l, k) => {
+      if (!l?.length) return null;
+      if (!g.includes(k)) return l.length === p.length ? l : null;
+      return (l.length - 1) * dg < p.length * dt && l.length * dg > (p.length - 1) * dt ? l : null;
+    };
+    let a = passt(liste("a"), "a");
+    let b = passt(liste("b"), "b");
     if (!a || !b) { a = null; b = null; }
     return {
-      dt: Number(d.dt) > 0 ? Number(d.dt) : TAKT_MS,
+      dt,
+      dg,
+      g,
       p,
       a,
       b,
-      c: a ? passt(lies(d.c)) : null,
+      c: a ? passt(liste("c"), "c") : null,
       s: Number.isInteger(d.s) && d.s >= 0 ? d.s : null,
       u: Number.isFinite(d.u) && d.u >= 0 ? d.u : 0,
     };
@@ -948,6 +1030,9 @@
 
   // Ob c in diesem Spiel ein Winkel ist (mini-games.js, ANSEHBAR).
   const cIstWinkel = (spiel) => Boolean(mini()?.ANSEHBAR?.[spiel]?.winkel);
+  // Aus welchen Listen (a, b, c) das Spiel seinen Lauf beim Zuschauen neu
+  // rechnet – sie bleiben in einer langen Aufzeichnung am längsten genau (packe).
+  const eingabeVon = (spiel) => String(mini()?.ANSEHBAR?.[spiel]?.eingabe || "");
 
   // Ein Lauf zum Abspielen: Punkte und Ort zu jeder Zeit, auf der Kurve durch
   // seine Proben. Nach seinem Ende bleibt er stehen, wo er aufgehört hat.
@@ -955,13 +1040,34 @@
     const d = entpacke(bahn);
     if (!d) return null;
     const n = d.p.length;
-    const dauer = (n - 1) * d.dt;
-    const proben = d.a ? d.p.map((_, i) => ({ t: i * d.dt, a: d.a[i], b: d.b[i], c: d.c ? d.c[i] : 0 })) : null;
-    // Die erste Probe schreibt los(), bevor das Spiel seinen Ort gemeldet
-    // hat: dort steht (0, 0, 0). Beim Abspielen gälte das als Ort – ein Sprung
-    // vom Nullpunkt in den ersten Bildern. Sie nimmt den Ort der zweiten.
-    if (proben?.length > 1 && !proben[0].a && !proben[0].b && !proben[0].c) {
-      proben[0] = { ...proben[1], t: 0 };
+    let dauer = (n - 1) * d.dt;
+    let proben = null;
+    if (d.a) {
+      const liste = { a: d.a, b: d.b, c: d.c || d.p.map(() => 0) };
+      // Die erste Probe schreibt los(), bevor das Spiel seinen Ort gemeldet
+      // hat: dort steht (0, 0, 0). Beim Abspielen gälte das als Ort – ein
+      // Sprung vom Nullpunkt in den ersten Bildern. Sie nimmt den Ort der
+      // zweiten.
+      if (!liste.a[0] && !liste.b[0] && !liste.c[0] && liste.a.length > 1 && liste.b.length > 1 && liste.c.length > 1) {
+        liste.a = [liste.a[1], ...liste.a.slice(1)];
+        liste.b = [liste.b[1], ...liste.b.slice(1)];
+        liste.c = [liste.c[1], ...liste.c.slice(1)];
+      }
+      proben = d.p.map((_, i) => ({ t: i * d.dt, a: liste.a[i], b: liste.b[i], c: liste.c[i] }));
+      // v 5 mit der Eingabe im feineren Takt dg (packe): Die Proben stehen
+      // in diesem Takt – die Eingabe genau, wie sie war, das Übrige auf der
+      // Kurve durch seine Proben.
+      if (d.g) {
+        const ng = Math.max(...[...d.g].map((k) => liste[k].length));
+        dauer = Math.max(dauer, (ng - 1) * d.dg);
+        const grob = proben;
+        proben = Array.from({ length: Math.floor(dauer / d.dg + 1e-9) + 1 }, (_, i) => {
+          const t = i * d.dg;
+          const o = kurve(grob, t, { winkel });
+          const wert = (k) => (d.g.includes(k) ? liste[k][Math.min(i, liste[k].length - 1)] : o[k]);
+          return { t, a: wert("a"), b: wert("b"), c: wert("c") };
+        });
+      }
     }
     return {
       dauer,
@@ -1427,7 +1533,7 @@
       zeichne();
       if (!lief) return null;
       if (art === "tempo") sender()?.ende?.("o", ms, z.punkte);
-      const bahn = art === "tempo" && z.auf.p.length ? packe(z.auf, zufall?.saat?.() ?? null, z.vorlauf) : "";
+      const bahn = art === "tempo" && z.auf.p.length ? packe(z.auf, zufall?.saat?.() ?? null, z.vorlauf, eingabeVon(spiel)) : "";
       // Der eigene beste Lauf bleibt auf dem Gerät – auch ohne Namen, auch
       // ohne Netz.
       if (z.punkte > 0 && z.punkte > (eigenerLauf(spiel, fassung)?.punkte || 0)) {

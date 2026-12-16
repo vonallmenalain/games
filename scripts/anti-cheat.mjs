@@ -188,7 +188,8 @@ export function merkmale(lauf, G) {
         if (c[i] !== c[i - 1]) wechsel += 1;
         if (i < c.length - 1 && c[i] !== c[i - 1] && c[i + 1] === c[i - 1]) blips += 1;
       }
-      const minuten = Math.max(1 / 60, (c.length * bahn.dt) / MINUTE);
+      // In einer verdichteten Aufzeichnung (v 5) kann c feiner stehen als die Punkte.
+      const minuten = Math.max(1 / 60, (c.length * (bahn.g?.includes("c") ? bahn.dg : bahn.dt)) / MINUTE);
       r.wechselMin = runde2(wechsel / minuten);
       r.blipsMin = runde2(blips / minuten);
       r.blips = blips;
