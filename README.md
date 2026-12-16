@@ -6062,6 +6062,197 @@ der Leine, die Pfeiltasten, solange gedrückt; die Tafel zeigt Meter, Grund
 und Sekunden; ein eigener Lauf wird hinterlegt (Fassung s1) und läuft
 angeschaut genau gleich, mit denselben Eiswürfeln und ihrem Klang.
 
+### Auge des Sturms (Dezember 2026)
+
+**Auge des Sturms** (`sturmauge.js`, `stormEye`, Fassung `e1`) – von oben
+ins Auge eines Hurrikans über dem nächtlichen Meer (2D-Canvas): Rundum steht
+die Wolkenwand, in ihr zucken Blitze, in der Mitte glitzert der Mond auf dem
+Wasser. Eine Sturmschwalbe kreist auf einer festen Bahn um die Mitte. Eine
+Regel: **Links halten fliegt gegen den Uhrzeigersinn, rechts halten mit
+ihm** (am Rechner ← und → oder A und D; gedrückt wird die ganze Bildhälfte,
+die zwei Knöpfe unten zeigen nur, wo); loslassen hält sie an. Aus der Wand
+ziehen **Wolkenringe mit Lücken** zur Mitte zusammen; jeder Ring, durch
+dessen Lücke sie kommt, zählt. Erfasst sie ein Ring, stürzt sie ins Meer.
+Seitlich an eine Wand stossen ist kein Sturz – sie hält dort an (es stäubt
+und flattert), nur wer beim Ankommen eines Rings unter seiner Wand ist,
+stürzt.
+
+**Die Ringe.** Jeder Ring hat sechs Sektoren, ein paar davon offen. Sie
+kommen in Mustern, jedes zum ersten Mal für sich und an fester Stelle der
+Kurve, danach nach Gewicht gewürfelt: das **Tor** (eine Lücke), das
+**Doppel** (zwei Tore knapp hintereinander, versetzt), der **Zickzack**
+(halb zu, halb offen im Wechsel), der **Kranz** (jeder zweite Sektor zu), das
+**Gegenüber** (zwei Lücken einander gegenüber – man wählt), die
+**Wendeltreppe** (die Lücke wandert Ring um Ring weiter), die **Schlange**
+(sie springt einen Sektor hin oder her) und der **Wirbel** (violett, mit
+Pfeilen: ein Ring, der sich dreht, während er herankommt, und die Schwalbe
+vor seiner Wand herschiebt). Alle 20 s (`WENDE`) **kehrt der Sturm um** –
+die Kamera dreht nun andersherum, in der Mitte zeigt ein Pfeil die neue
+Richtung, es kracht –, und gleich danach kommt die **Böe**: eine lange
+Wendeltreppe in die neue Richtung, fünf Ringe und mit jeder Wende einer mehr
+(höchstens zehn), nach der ersten Wende mit doppelt breiten Lücken. Was
+kommt, ist also vorhersehbar: neue Muster an festen Stellen, die Böe im
+festen Takt.
+
+**Fair.** Jeder Ring wird erst so spät gesetzt (`setze`), dass die Schwalbe
+von jeder Stelle der vorigen Lücke aus rechtzeitig in eine seiner Lücken
+kommt (`abstand` durch ihre Geschwindigkeit, dazu ein Rand), und er muss
+lesbar bleiben: Der Weg dorthin muss in die Zeit passen, in der man ihn
+sieht, abzüglich `LESE` (0,22 s). Passt ein Muster so nicht, beginnt es dort,
+wo die vorige Lücke war, und passt es dann noch nicht, kommt an seiner Stelle
+ein Tor (über 40 Saaten und je 130 s kommt das nie vor). Ob ein Ring trifft,
+entscheidet nur seine Ankunftszeit auf der Bahn, nicht das Bild. Gerechnet
+wird in festen Schritten (`TAKT`, 240 je Sekunde); die Ringe kommen aus der
+Saat, dieselben Finger geben denselben Lauf. Die Kamera dreht, pulsiert und
+kehrt um – das ist nur Bild, die Steuerung bleibt links/rechts.
+
+**Die Kurve.** Die ersten vier Sekunden (`EINFLUG`) bleibt alles auf der
+ersten Stufe, der erste Ring kommt nach 2,4 s mit einer breiten Lücke genau
+dort, wo sie fliegt, und bis 12 s kommen nur Tore mit drei Sektoren Lücke.
+Danach steigt die Stufe (`stufe`) bis zur Minute auf 1 und danach langsamer
+weiter bis 1,5: Man sieht einen Ring statt 1,5 s noch 0,62 s kommen
+(`SICHT_T0`, `SICHT_T1`, höchstens 0,55), die Schwalbe kreist statt 5,0 mit
+6,8 rad/s (`W0`, `W1`, höchstens 7,6), die Lücken werden schmaler (drei, dann
+zwei, dann meist einer) und die Ringe dichter (`randAussen`, `pause`). Doppel
+kommt ab etwa 13 s, Zickzack 18 s, die erste Böe 21 s, Kranz 26 s, Gegenüber
+30 s, Wendeltreppe 35 s, Schlange 40 s, Wirbel 47 s; nach 10, 20, 40 und 60 s
+sind es etwa 5, 13, 40 und 76 Ringe. Ausgespielt mit nachgebildeten Spielern
+(je 40 Läufe, Mitte), die einen Ring erst eine Reaktionszeit nach dem
+Auftauchen sehen, eine Bewegung planen, sie ungenau halten (Fehler mit der
+Dauer) und nach einer Pause nachbessern: 0,20 s Reaktion 101 s und 174
+Ringe, 0,26 s 60 s und 76, 0,36 s 43 s und 44 (frühester Sturz nach 19 s).
+Der Pilot (`pilot`) hält über drei Minuten durch; wer nichts tut, stürzt nach
+gut 4 s am zweiten Ring, blindes Halten nach 2 bis 6 s. Die Modelle sind
+gleichmässiger als ein Mensch, echte Anfänger stürzen früher. Die Schrauben:
+`SICHT_T0`, `SICHT_T1`, `W0`, `W1`, `LESE`, `EINFLUG`, `VOLL`, die `ab` der
+`MUSTER`, `breite`, `randAussen`, `pause`, `dicke`, `WENDE`.
+
+**Das Bild.** Das Meer (Verlauf, Wellenkämme, Gischtstreifen), der
+Mondglanz mit Glitzer in der Mitte, die Regenbänder draussen, die Wolkenwand
+mit mondbeschienenen Kuppen und der Randschatten sind einmal vorgemalt und
+werden je Bild nur gedreht aufgelegt. Je Bild kommen die Ringe dazu (unruhig
+gebuchtet, mit Schatten, weichen Lichtkuppen und hellem Innenrand, von fern
+nach nah), Blitze in der Wand (Zickzack mit Ast, ein Schein, der die nahen
+Ringe aufhellt, Donner danach), Regen nur ausserhalb des Auges, die Bahn als
+gestrichelter Kreis, Staubwolken an den Wänden, die Schwalbe mit
+Flügelschlag, Schleppe und Schein, beim Sturz trudelnd mit Federn und einem
+Platsch. Hochkant bleibt unten Platz für die Knöpfe. Wer noch keine drei
+Runden gespielt hat, sieht in den ersten 16 s, welcher Knopf gerade hilft
+(er leuchtet).
+
+Aufgezeichnet werden ihr Winkel (in Tausendstelradiant, nicht auf eine Runde
+gestutzt), die Richtung und ob sie an einer Wand anliegt oder gestürzt ist
+(`ortC`), nach der Spielzeit (`uhr`): Gegner fliegen als blasse Schwalben
+mit, und ein angeschauter Lauf baut mit seiner Saat dieselben Ringe. Neun
+Klänge, alle aus vorhandenen: Sturm, Regen und Grollen als Schleifen, die mit
+der Stufe lauter werden, Donner, ein Woosh je Ring, Flattern an der Wand, die
+Böe bei der Wende, Brecher und Schrei beim Sturz.
+
+Prüfung 4g71: Der Pilot fliegt in vier festen Stürmen 75 s ohne Sturz,
+zweimal gleich; wer nichts tut, stürzt nach 3 bis 15 s an einem Ring; über
+sechs Saaten beginnt der erste Ring dort, wo sie fliegt, bis 12 s kommen nur
+Tore, die Muster der Reihe nach bis 55 s, die Böe nach jeder Wende, kein Ring
+unerreichbar oder unlesbar; die Stufe, die Sichtzeit und das Tempo steigen wie
+vorgesehen; ein Ring erfasst sie unter seiner Wand, lässt sie durch die
+Lücke, hält sie seitlich nur an, und ein Wirbel schiebt sie; blindes Halten
+kommt nicht weit; genaue Spieler kommen klar weiter als ungenaue, und auch
+die ungenauen nicht nur ein paar Sekunden; Finger, Maus und Tasten tun, was
+sie sollen, Anfänger sehen den Hinweis; die Tafel zeigt Ringe, Grund und
+Sekunden; ein eigener Lauf wird hinterlegt (Fassung e1) und läuft angeschaut
+gleich, mit denselben Ringen und Klängen.
+
+### Hackbrett (Dezember 2026)
+
+**Hackbrett** (`hackbrett.js`, `dulcimer`, Fassung `h1`, Einheit «Noten») –
+ein altes Appenzeller Hackbrett liegt auf dem Nussbaumtisch einer Stube,
+unter der Lampe, von oben gesehen und ein wenig in die Tiefe geneigt
+(2D-Canvas, hoch wie quer): der Rahmen aus Nussbaum mit heller Ahorneinlage
+und Rauten, der dunkle Resonanzboden mit Maserung und zwei Rosetten, die
+Stege mit Beinkappen, die Anhänge- und die Stimmwirbel, daneben (quer) Noten,
+Ersatzschlegel und der Stimmschlüssel. Vier Saitenchöre sind die vier
+Spalten. Eine Regel: **Schlag die leuchtende Saite an – immer die unterste,
+bevor sie über den Steg rutscht.**
+
+**Die Noten.** Jede Zeile hat genau eine leuchtende Saite (beim Doppelgriff
+zwei); die Zeilen rutschen dem Steg unten entgegen. Wer den Chor einer
+Note anschlägt, spielt sie – egal wie früh, solange sie in Sicht ist (4,4
+Zeilen, `SICHT`). Ein Tipp ins Leere (noch nichts in Sicht) tut nichts.
+**Aus** ist es mit dem ersten Fehlgriff (ein Chor, auf dem die unterste
+offene Note nicht liegt – auch ein zweiter Schlag auf dieselbe Saite eines
+halben Doppelgriffs) und mit der ersten Note, die 0,8 Zeilen über den Steg
+hinaus ist (`GNADE`). **Punkte:** jede angeschlagene Saite einen, dazu je
+Zeile, die eine lange Note gehalten wird, einen. Loslassen ist kein Fehler,
+es kostet nur diese Punkte; wer die nächste Note anschlägt, lässt die lange
+los.
+
+**Die Melodie.** Jeder Anschlag spielt die nächste Note eines Medleys
+gemeinfreier Stücke, immer in derselben Folge: Morgenstimmung (Grieg, 1875,
+24 Noten), Wiegenlied (Brahms, 1868, 27), Ode an die Freude (Beethoven,
+1824, in D-Dur, 62), Menuett G-Dur (Petzold, 1725, beide Teile, 64), Für
+Elise (Beethoven, 1810, 35), Eine kleine Nachtmusik (Mozart, 1787, 18), In
+der Halle des Bergkönigs (Grieg, 1875, 26), Rondo alla turca (Mozart, 1783,
+23) – 279 Noten, dann von vorn. Lange Noten liegen dort, wo die Melodie
+einen Ton hält; der Doppelgriff spielt die Terz der Tonart darunter auf dem
+linken Chor. Fängt ein Stück an, steht sein Titel mit Komponist und Jahr
+auf einem Schild über dem Brett.
+
+**Die Kurve.** Die ersten zehn Zeilen kommen ruhig und gleichmässig (1,9
+Zeilen je Sekunde, `V0`, `RUHIG`), dann zieht das Tempo stetig an: je
+Sekunde um 0,16 Zeilen je Sekunde (`ZUG`), höchstens 14 (`VMAX`) – nach
+etwa 30 s sind es 5,7, nach 45 s 8. Alles Neue kommt an festen Stellen:
+lange Noten ab der 25. Note (`LANG_AB`), Doppelgriffe ab der 57. jede achte
+(`DOPPEL_AB`), ab der 161. jede vierte (`DICHT_AB`), dieselbe Saite zweimal
+hintereinander erst ab der 41. (`GLEICH_AB`; nie dreimal, nie nach einer
+langen Note oder einem Doppelgriff). Der Zufall (zufall.js; im Turnier für
+alle derselbe) wählt nur die Chöre. Bis zur 12. Note gibt es also nichts
+als einfache Noten auf wechselnden Chören.
+
+**Die Steuerung.** Ein Finger irgendwo in der Spalte – die ganze Höhe zählt,
+oben wie unten –, mehrere Finger zugleich für Doppelgriffe; gedrückt halten
+für lange Noten. Am Rechner D F J K (oder 1 2 3 4). Der erste Tipp startet
+nur. Der Ton kommt sofort beim Tippen, nicht erst mit dem nächsten Bild:
+Ein Tipp, der sicher trifft, schlägt die Saite gleich an.
+
+**Der Klang.** Jede Saite ist ein gezupftes Hackbrett nach Karplus-Strong,
+in klang.js vorgerechnet und zwischengespeichert (`hackbrett`): drei leicht
+verstimmte Saiten je Chor (die Schwebung), angeschlagen mit einem weichen
+Schlegel und etwas Geräusch, mit dem Nachklingen eines Resonanzbodens; die
+Tonhöhen der nächsten Noten werden schon vorher gerechnet (`stimmen`).
+Gehaltene Noten klingen im Tremolo, beide Schlegel abwechselnd. Dazu ein
+Fehlgriff (`hackbrett-fehl`: zwei Saiten einen Halbton auseinander, ein
+Schnarren), das Ende (`whomp-weich`) und der Kachelofen (`a-knistern`). Vier
+Plätze `hackbrett.*`.
+
+**Aufzeichnung und Zuschauen** (geist.js, Fassung `h1`): je 33 ms a die
+Zeile der untersten offenen Note, b ihr Stück, c die Anschläge (je Chor der
+Schritt 1 bis 8, in dem er angeschlagen wurde, zur Basis 9, dazu der
+Schritt des Loslassens) mal 8, dazu 4 am Ende. Die Anschläge stehen in c,
+weil geist.js c nie mittelt. Beim Zuschauen rechnet der Kern mit denselben
+Anschlägen alles neu – Noten, Halten, Fehler und Töne. Die Gegner sind
+Lichter am Rand des Bretts, auf der Höhe, wo sie gerade spielen.
+
+**Das Bild.** Tisch, Rahmen, Resonanzboden, Stege, Saiten und Lampenlicht
+sind vorgemalt und werden 1:1 kopiert; die Noten sind vorgemalte Kapseln aus
+Licht (gold, beim Fehler rot), in drei Stücken gestreckt. Was sich bewegt:
+die Schlegel (sie fliegen zur nächsten Note und schlagen an, mit Schatten),
+die angeschlagenen Saiten (sie schwingen), Funken, Staub im Lampenlicht und
+beim Verpassen die Bahn, die ein Stück zurückrollt.
+
+**Prüfung 4g72:** Der Pilot spielt in vier festen Läufen anderthalb Minuten
+lang jede Note und hält jede lange, zweimal gleich; wer nichts tut, verpasst
+die erste Note nach knapp zwei Sekunden; das Medley, die Chöre, die langen
+Noten und die Doppelgriffe stehen, wo sie sollen, und das Tempo bleibt erst
+ruhig und zieht dann an; Anschlag, Fehlgriff, Tipp ins Leere, Verpassen,
+Doppelgriff und lange Note wirken wie vorgesehen; blindes Tippen kommt nicht
+weit; flinke Spieler kommen klar weiter als langsame, ohne dass diese in den
+ersten Sekunden scheitern – und auch die flinken nicht über Minuten; die
+Taste startet, dann trifft sie, und der Ton kommt noch vor dem nächsten
+Bild; ein Klick oben in der Spalte meint ihren Chor; zwei Finger spielen
+den Doppelgriff, die gehaltene Taste die lange Note; die Tafel nennt Noten,
+Grund, Stück und Sekunden; ein eigener Lauf wird hinterlegt und läuft
+angeschaut genau gleich – dieselben Anschläge, dieselben gehaltenen Zeilen,
+derselbe Fehlgriff, mit Saiten und Fehlgriff im Ton.
+
 ### Seilschaft (Dezember 2026)
 
 **Seilschaft** (`seilschaft.js`, `ropeTeam`, Fassung `t1`, Einheit «Punkte»)
@@ -6153,7 +6344,7 @@ Pilot (`pilot`) spielt für die Vorführung und die Prüfung. Zwölf Klänge, al
 aus vorhandenen (Wind und Bröckeln als Schleifen, Einklinken, Schwung,
 Umlenkung, Edelweiss, Ausbruch, Fels, Fehlgriff, Fall, Dohle).
 
-Prüfung 4g71: Das Startbild zeigt die Regel; der Pilot klettert in vier
+Prüfung 4g73: Das Startbild zeigt die Regel; der Pilot klettert in vier
 festen Wänden eine Minute ohne Sturz und zählt richtig, zweimal gleich; wer
 nichts tut, hängt gut zwei Umläufe am ersten Haken, dann bricht er aus; die
 Wand führt in sechs Wänden Edelweiss, Felsnasen, Rost und Umlenkung der Reihe

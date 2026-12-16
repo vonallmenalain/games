@@ -2214,20 +2214,27 @@
       S.tk = S.uhr;
       kern.routeBis(S.R, S.k + K.VORAUS);
       S.theta = S.R.H[S.k].sigma;
+      S.hoch = Math.max(S.hoch, Math.floor(S.R.H[S.k].y - S.R.H[0].y + 1e-9));
       eingeklinkt(von, vor);
     }
     if (S.laeuft) {
       const th = s.a / 1000 + Math.PI * S.k - state.wickel;
       S.theta = th;
     }
-    const punkte = Math.max(0, Math.round(s.punkte));
+    // Die Punkte der Probe – Lage und Anker (c) kommen aber aus der nächsten
+    // Probe, die auch eine spätere sein kann: Was der Anker an Höhe bringt,
+    // zählt darum schon, sobald er da ist. Sonst fehlte, wer im selben
+    // Augenblick einklinkt und stürzt, der letzte Haken.
+    const gemessen = Math.max(0, Math.round(s.punkte));
+    // Ein Sprung um mehr, als ein Haken an Höhe bringt: das Edelweiss.
+    const A = anker();
+    if (A.edel && !S.genommen.has(S.k) && gemessen - state.punkte >= K.EDEL_PUNKTE) {
+      S.genommen.add(S.k);
+      S.edel += 1;
+      gepflueckt(S.k);
+    }
+    const punkte = Math.max(gemessen, S.hoch + S.edel * K.EDEL_PUNKTE);
     if (punkte > state.punkte) {
-      // Ein Sprung um mehr, als ein Haken an Höhe bringt: das Edelweiss.
-      const A = anker();
-      if (A.edel && !S.genommen.has(S.k) && punkte - state.punkte >= K.EDEL_PUNKTE) {
-        S.genommen.add(S.k);
-        gepflueckt(S.k);
-      }
       state.punkte = punkte;
       shell.setCount(punkte);
     }
