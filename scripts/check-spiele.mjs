@@ -24370,7 +24370,8 @@ try {
   }
   {
     // Die Eingaben: Die Maus zieht die Figur zu sich, die Pfeiltaste nach
-    // rechts, der Finger wie auf einem Touchpad (er kann irgendwo liegen).
+    // rechts. Der Finger wie beim Zeitlupen-Ninja: Er liegt irgendwo, ein
+    // Wisch gibt die Richtung, still liegen läuft weiter, Loslassen hält an.
     const { kontext, seite } = await neueSeite({ width: 900, height: 760 });
     await seite.goto(`${BASIS}/doppelgaenger`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappDoppelgaenger?.view?.cssW > 0, null, { timeout: 8000 });
@@ -24398,22 +24399,50 @@ try {
     const { kontext, seite } = await neueSeite({ width: 390, height: 780 }, { handy: true });
     await seite.goto(`${BASIS}/doppelgaenger`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappDoppelgaenger?.view?.cssW > 0, null, { timeout: 8000 });
-    // Ein Finger setzt weit weg von der Figur auf und zieht 60 Pixel nach oben.
+    // Der Finger wie beim Zeitlupen-Ninja: Er setzt weit weg von der Figur
+    // auf (unten am Rand), ein kurzer Wisch nach oben gibt die Richtung, und
+    // die Figur läuft weiter, solange er still liegt. Ein Wisch nach rechts
+    // lenkt sie um, Loslassen hält sie an. Nur aufsetzen bewegt nichts.
     const finger = await seite.evaluate(async () => {
       const H = window.LernappDoppelgaenger;
       const c = document.querySelector(".dpg-canvas");
       const r = c.getBoundingClientRect();
-      const x = r.left + r.width * 0.8, y = r.top + r.height * 0.3;
-      const pe = (typ, yy, ziel = c) => ziel.dispatchEvent(new PointerEvent(typ, { pointerType: "touch", pointerId: 7, clientX: x, clientY: yy, bubbles: true, isPrimary: true }));
-      const vorher = { x: H.state.S.x, y: H.state.S.y };
-      pe("pointerdown", y);
-      for (let i = 1; i <= 6; i += 1) pe("pointermove", y - i * 10);
-      pe("pointerup", y - 60, window);
-      await new Promise((res) => setTimeout(res, 900));
-      return { phase: H.state.phase, vorher, x: H.state.S.x, y: H.state.S.y, soll: 60 / H.view.s, satz: document.querySelector(".dpg-prompt")?.textContent || "" };
+      let x = r.left + r.width * 0.8, y = r.bottom - 12;
+      const pe = (typ, ziel = c) => ziel.dispatchEvent(new PointerEvent(typ, { pointerType: "touch", pointerId: 7, clientX: x, clientY: y, bubbles: true, isPrimary: true }));
+      const warte = (ms) => new Promise((res) => setTimeout(res, ms));
+      const ort = () => { const S = H.state.S; return { x: S.x, y: S.y, lage: S.lage, n: S.n }; };
+      const vorher = ort();
+      pe("pointerdown");
+      await warte(400);
+      const still = ort();
+      for (let i = 1; i <= 3; i += 1) { y -= 10; pe("pointermove"); }
+      await warte(150);
+      const hoch1 = ort();
+      await warte(500);
+      const hoch2 = ort();
+      for (let i = 1; i <= 3; i += 1) { x += 10; pe("pointermove"); }
+      await warte(120);
+      const rechts1 = ort();
+      await warte(450);
+      const rechts2 = ort();
+      pe("pointerup", window);
+      await warte(120);
+      const los1 = ort();
+      await warte(400);
+      const los2 = ort();
+      return { phase: H.state.phase, s: H.view.s, vorher, still, hoch1, hoch2, rechts1, rechts2, los1, los2, satz: document.querySelector(".dpg-prompt")?.textContent || "" };
     });
-    pruefe(finger.phase === "spiel" && Math.abs(finger.x - finger.vorher.x) < 3 && Math.abs(finger.y - finger.vorher.y - finger.soll) < 4 && /Finger/.test(finger.satz),
-      `Doppelgänger: Der Finger führt die Figur nicht wie ein Touchpad (gleich weit, wo immer er liegt): ${JSON.stringify(finger)}`);
+    {
+      const f = finger;
+      const wisch = 30 / f.s;
+      const alle = [f.still, f.hoch1, f.hoch2, f.rechts1, f.rechts2, f.los1, f.los2];
+      pruefe(f.phase === "spiel" && alle.every((o) => o.lage === "lauf" && o.n === f.vorher.n) && /Finger/.test(f.satz) && /loslässt/.test(f.satz)
+        && Math.hypot(f.still.x - f.vorher.x, f.still.y - f.vorher.y) < 2
+        && f.hoch2.y - f.hoch1.y > 120 && f.hoch2.y - f.vorher.y > wisch + 100 && Math.abs(f.hoch2.x - f.hoch1.x) < 6
+        && f.rechts2.x - f.rechts1.x > 110 && f.rechts2.x - f.hoch2.x > wisch + 80 && Math.abs(f.rechts2.y - f.rechts1.y) < 6
+        && f.los1.x === f.los2.x && f.los1.y === f.los2.y,
+        `Doppelgänger: Der Finger lenkt nicht wie beim Zeitlupen-Ninja (Wisch gibt die Richtung, still liegen läuft weiter, neuer Wisch lenkt um, Loslassen hält an): ${JSON.stringify(f)}`);
+    }
     await kontext.close();
   }
   {
