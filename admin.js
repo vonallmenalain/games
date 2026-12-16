@@ -1175,19 +1175,25 @@
   // ---------------------------------------------------------------------------
   // Die Tiers
   // ---------------------------------------------------------------------------
-  // Fünf Gruppen, in die der Admin die Spiele einteilt, und dahinter zwei
-  // Fächer: EDIT (noch nicht fertig) und DEL (wird vielleicht gelöscht) – im
-  // Bereich «Spiele» mit T1 bis T5, EDIT und DEL neben jedem Spiel.
-  // Gespeichert in config/miniGames (cloud.js, setzeTiers; EDIT als 6, DEL
-  // als 7); beim Anlegen eines Turniers stehen die Spiele danach gruppiert,
-  // mit einem Knopf je Tier. Nie eingeteilt: die Vorgabe (mini-games.js,
-  // TIERS_VORGABE).
-  const TIER_LISTE = () => mini()?.TIERS || [1, 2, 3, 4, 5, 6, 7];
+  // Sechs Gruppen, in die der Admin die Spiele einteilt – zuoberst TTop,
+  // dann Tier 1 bis 5 –, und dahinter zwei Fächer: EDIT (noch nicht fertig)
+  // und DEL (wird vielleicht gelöscht) – im Bereich «Spiele» mit TTop, T1 bis
+  // T5, EDIT und DEL neben jedem Spiel. Gespeichert in config/miniGames
+  // (cloud.js, setzeTiers; TTop als 8, EDIT als 6, DEL als 7); beim Anlegen
+  // eines Turniers stehen die Spiele danach gruppiert, mit einem Knopf je
+  // Tier. Nie eingeteilt: die Vorgabe (mini-games.js, TIERS_VORGABE).
+  const TIER_LISTE = () => mini()?.TIERS || [8, 1, 2, 3, 4, 5, 6, 7];
   // Was sich der Wochencup selbst vorschlagen darf: alles ausser EDIT und DEL.
-  const TIERS_FERTIG = () => mini()?.TIERS_FERTIG || [1, 2, 3, 4, 5];
-  // Wie ein Tier heisst: «Tier 3» und «T3», aber «EDIT» und «DEL».
+  const TIERS_FERTIG = () => mini()?.TIERS_FERTIG || [8, 1, 2, 3, 4, 5];
+  // Wie ein Tier heisst: «Tier 3» und «T3», «Tier Top» und «TTop», aber
+  // «EDIT» und «DEL».
   const tierName = (n) => mini()?.tierName?.(n) || `Tier ${n}`;
   const tierKurz = (n) => mini()?.tierKurz?.(n) || `T${n}`;
+  // Wo ein Tier in der Reihenfolge steht (TTop zuoberst) – nicht seine Zahl.
+  const tierRang = (n) => {
+    const liste = TIER_LISTE();
+    return liste.includes(n) ? liste.indexOf(n) : liste.length;
+  };
 
   // Für jedes Spiel sein Tier – aus dem Gespeicherten, sonst aus der Vorgabe.
   function vollstaendig(gespeichert) {
@@ -3158,7 +3164,7 @@
   /*
    * Ein Vorschlag für eine Woche: anzahl Spiele, keines aus den Wochen
    * rundherum (gesperrt), ein neues dabei, wenn es eines gibt (SEIT in
-   * mini-games.js), dann zuerst die Favoriten (Tier 1) – und jeder Bereich
+   * mini-games.js), dann zuerst die Favoriten (TTop, dann Tier 1) – und jeder Bereich
    * (Geschwindigkeit, Konzentration, …) zuerst einmal, bevor einer doppelt
    * kommt. Innerhalb davon der Zufall: «Neu würfeln» gibt einen anderen.
    * Was in EDIT oder DEL steht, schlägt er nie vor – auch nicht als neues
@@ -7057,7 +7063,7 @@
 
     const tabelle = sortierTabelle("auswertung", [
       { key: "spiel", titel: "Spiel", wert: (z) => (z.bekannt ? titel(z.id) : z.id), zelle: (z) => spielName(z.id, z.bekannt) },
-      { key: "tier", titel: "Tier", klasse: "adm-breit", wert: (z) => z.tier || 9, zelle: (z) => tierMarke(z.tier) },
+      { key: "tier", titel: "Tier", klasse: "adm-breit", wert: (z) => (z.tier ? tierRang(z.tier) : 99), zelle: (z) => tierMarke(z.tier) },
       { key: "platz", titel: "Platz", zahl: true, wert: (z) => z.platz, zelle: (z) => platzMarke(z.platz, z.von) },
       {
         key: "punkte", titel: "Bestwert", zahl: true,

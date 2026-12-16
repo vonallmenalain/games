@@ -172,8 +172,8 @@
   // Anlegen eines Turniers stehen sie danach gruppiert (admin.js). Was hier
   // steht, ist die Vorgabe; der Admin teilt im Adminbereich selbst ein, und
   // das steht dann in config/miniGames (cloud.js, tiers). Ein Spiel, das in
-  // keiner der beiden Listen steht, ist Tier 3. Tier 4 und 5 sind in der
-  // Vorgabe leer – dorthin teilt nur der Admin ein.
+  // keiner der beiden Listen steht, ist Tier 3. TTop, Tier 4 und 5 sind in
+  // der Vorgabe leer – dorthin teilt nur der Admin ein.
   const TIERS_VORGABE = {
     towerStack: 1, bridgeBuilder: 1, vineSwing: 1, tunnelFlight: 1, driftRace: 1, hillGlide: 1,
     leafFlow: 2, dartWheel: 2, planetHop: 2, boilerRoom: 2,
@@ -275,16 +275,29 @@
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
-  // und 7 – so bleibt die Reihenfolge eine Zahl, und die Regeln prüfen nur
-  // Zahlen. Auf der Startseite stehen sie, wenn sie angehakt sind, hinten;
-  // in einen Wochencup kommen sie nie von selbst (admin.js, wochenVorschlag).
-  const TIERS = [1, 2, 3, 4, 5, 6, 7];
-  const TIER_NAMEN = { 6: "EDIT", 7: "DEL" };
+  // und 7, damit die Regeln nur Zahlen prüfen. Auf der Startseite stehen sie,
+  // wenn sie angehakt sind, hinten; in einen Wochencup kommen sie nie von
+  // selbst (admin.js, wochenVorschlag).
+  //
+  // Vor Tier 1 das höchste: TTop (seit Dezember 2026). Gespeichert als 8 –
+  // nicht als 0, denn «kein Tier» und «alle Tiers» heissen im Adminbereich 0,
+  // und vieles liest eine 0 als «nicht eingeteilt». Die Reihenfolge ist darum
+  // die dieser Liste, nicht die der Zahlen (tierRang).
+  const TIERS = [8, 1, 2, 3, 4, 5, 6, 7];
+  const TIER_NAMEN = { 8: "Tier Top", 6: "EDIT", 7: "DEL" };
+  const TIER_KURZ = { 8: "TTop" };
   // Die Tiers ohne die beiden Fächer – die fertigen Spiele.
-  const TIERS_FERTIG = TIERS.filter((tier) => !TIER_NAMEN[tier]);
-  // Wie ein Tier heisst: lang («Tier 3», «EDIT») und kurz («T3», «EDIT»).
+  const FAECHER = [6, 7];
+  const TIERS_FERTIG = TIERS.filter((tier) => !FAECHER.includes(tier));
+  // Die Favoriten: was der Admin zuoberst einteilt – TTop und Tier 1.
+  const TIERS_FAVORITEN = [8, 1];
+  // Wie ein Tier heisst: lang («Tier 3», «Tier Top», «EDIT») und kurz («T3»,
+  // «TTop», «EDIT»).
   const tierName = (tier) => TIER_NAMEN[tier] || `Tier ${tier}`;
-  const tierKurz = (tier) => TIER_NAMEN[tier] || `T${tier}`;
+  const tierKurz = (tier) => TIER_KURZ[tier] || TIER_NAMEN[tier] || `T${tier}`;
+  // Wo ein Tier in der Reihenfolge steht: TTop 0, Tier 1 eins, … – zum
+  // Sortieren. Was es nicht gibt, kommt ans Ende.
+  const tierRang = (tier) => (TIERS.includes(Number(tier)) ? TIERS.indexOf(Number(tier)) : TIERS.length);
   // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
   function tierVon(spiel, einteilung = null) {
     const tier = Number(einteilung?.[spiel] ?? TIERS_VORGABE[spiel] ?? 3);
@@ -4943,12 +4956,12 @@
   }
 
   // Die Spiele in der Reihenfolge der Startseite: nach Tier, wie der Admin
-  // sie eingeteilt hat – Favoriten zuerst.
+  // sie eingeteilt hat – Favoriten (TTop, dann Tier 1) zuerst.
   async function spieleReihe(offen) {
     let einteilung = null;
     try { einteilung = await cloud()?.tiers?.(); } catch { einteilung = null; }
     const reihenfolge = TIERS.flatMap((tier) => offen.filter((s) => tierVon(s, einteilung) === tier));
-    return { reihenfolge, favoriten: reihenfolge.filter((s) => tierVon(s, einteilung) === 1) };
+    return { reihenfolge, favoriten: reihenfolge.filter((s) => TIERS_FAVORITEN.includes(tierVon(s, einteilung))) };
   }
 
   /*
@@ -5512,7 +5525,7 @@
     einheit,
     farbe,
     listeFuer,
-    TIERS, TIERS_VORGABE, TIERS_FERTIG, tierVon, tierName, tierKurz,
+    TIERS, TIERS_VORGABE, TIERS_FERTIG, TIERS_FAVORITEN, tierVon, tierName, tierKurz, tierRang,
     listeBauen, gezeigteEintraege, abspielbareLaeufe, ansehbareLaeufe, ansehenFuer, ansehArt, ANSEHBAR, ANSEHBAR_ZUEGE, ZUSCHAUBAR,
     geister,
     rangliste,
