@@ -136,6 +136,7 @@
     { id: "avalancheBeacon", seite: "lawinenpieps", page: "lawinenpieps" },
     { id: "dominoRun", seite: "dominobahn", page: "dominobahn" },
     { id: "summerSnowman", seite: "schneemann", page: "schneemann" },
+    { id: "stormEye", seite: "sturmauge", page: "sturmauge" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -166,6 +167,7 @@
     avalancheBeacon: "2026-12-11",
     dominoRun: "2026-12-11",
     summerSnowman: "2026-12-11",
+    stormEye: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -272,6 +274,8 @@
     dominoRun: 1,
     // Schneemann im Sommer: der Finger führt den Schneemann von Schatten zu Schatten – die Sonne schmilzt ihn, von unten kommt die Mittagshitze.
     summerSnowman: 1,
+    // Auge des Sturms: links und rechts halten kreist die Sturmschwalbe im Auge – durch die Lücken der Wolkenringe, die sich zur Mitte zusammenziehen.
+    stormEye: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -475,6 +479,11 @@
     // geschmolzen ist. Gelesen wird alle drei Schritte; er geht beim Zuschauen aus der Saat Schritt für
     // Schritt neu – schneemann.js, zuschauenTakt.
     summerSnowman: { fassung: "s1" },
+    // Das Auge des Sturms: a, wo die Schwalbe auf ihrer Bahn ist (Tausendstelradiant, frei weitergezählt –
+    // nie über den ganzen Kreis gesprungen), c 1 solange links gehalten wird, 2 rechts, 4 sobald ein Ring sie
+    // erfasst hat, 8 solange sie seitlich an einer Wand anliegt. Die Ringe kommen beim Zuschauen aus der Saat
+    // neu – sturmauge.js, zuschauenTakt.
+    stormEye: { fassung: "e1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
