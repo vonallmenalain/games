@@ -144,6 +144,7 @@
     { id: "lighthouse", seite: "leuchtturm", page: "leuchtturm" },
     { id: "doppelganger", seite: "doppelgaenger", page: "doppelgaenger" },
     { id: "mirrorCabinet", seite: "spiegelkabinett", page: "spiegelkabinett" },
+    { id: "iceAxe", seite: "pickel", page: "pickel" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -182,6 +183,7 @@
     lighthouse: "2026-12-16",
     doppelganger: "2026-12-16",
     mirrorCabinet: "2026-12-16",
+    iceAxe: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -304,6 +306,8 @@
     doppelganger: 1,
     // Spiegelkabinett: Ein Tipp klappt einen Spiegel um, der Lichtstrahl biegt ab – durch die Kristalle lenken, nie an den Rahmen; das Licht verblasst, jeder Kristall macht es wieder hell.
     mirrorCabinet: 1,
+    // Pickel: der Finger führt nur den Eispickel – hakt er im Eis, zieht der Finger das Murmeltier daran hoch; 60 Sekunden, so hoch wie möglich.
+    iceAxe: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -545,6 +549,10 @@
     // umgeklappt sind (mal 128). Gelesen wird alle drei Schritte; der Lauf entsteht beim Zuschauen
     // aus der Saat und denselben Tipps Schritt für Schritt neu – spiegelkabinett.js, zuschauenTakt.
     mirrorCabinet: { fassung: "s1" },
+    // Das Murmeltier: a, b, wo es ist (Dezimeter), c der Finger als Zahl ((x + 64) + 128 · (y + 64), x, y in
+    // Vierzigstelmetern vom Tier aus), nach dem Ende mit 16384. Gelesen wird alle drei Schritte; der Aufstieg
+    // entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – pickel.js, zuschauenTakt.
+    iceAxe: { fassung: "p1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

@@ -633,6 +633,19 @@
     "spiegelkabinett.eisen": { s: "klack" },
     "spiegelkabinett.wand": { s: "krach" },
     "spiegelkabinett.aus": { s: "ab-sanft" },
+    // Pickel: der Hieb ins Eis, das Abgleiten am Fels, das Rutschen auf
+    // Glatteis, das Lösen, Landung und Sturz, das Rastband, die letzten
+    // Sekunden, das Ende und der Nachtwind an der Wand.
+    "pickel.eis": { s: "stich" },
+    "pickel.fels": { s: "klack" },
+    "pickel.rutsch": { s: "rip" },
+    "pickel.los": { s: "knirsch" },
+    "pickel.landung": { s: "schnee-landung" },
+    "pickel.sturz": { s: "schnee-sturz" },
+    "pickel.rast": { s: "harfe" },
+    "pickel.tick": { s: "countdown" },
+    "pickel.ende": { s: "glocke" },
+    "pickel.wind": { s: "a-wind", schleife: true },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -667,6 +680,7 @@
     lighthouse: "leuchtturm",
     doppelganger: "doppelgaenger",
     mirrorCabinet: "spiegelkabinett",
+    iceAxe: "pickel",
   };
 
   // ---------------------------------------------------------------------------

@@ -134,6 +134,7 @@ service cloud.firestore {
         "lighthouse",
         "doppelganger",
         "mirrorCabinet",
+        "iceAxe",
       ];
     }
 

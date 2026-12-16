@@ -84,4 +84,5 @@ export const SPIELE = {
   "lighthouse": ["Leuchtturm", "Punkte"],
   "doppelganger": ["Doppelgänger", "Punkte"],
   "mirrorCabinet": ["Spiegelkabinett", "Punkte"],
+  "iceAxe": ["Pickel", "Meter"],
 };
