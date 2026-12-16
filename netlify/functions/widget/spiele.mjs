@@ -86,4 +86,5 @@ export const SPIELE = {
   "mirrorCabinet": ["Spiegelkabinett", "Punkte"],
   "iceAxe": ["Pickel", "Meter"],
   "glowWorm": ["Glühwurm", "Lichter"],
+  "safeCrack": ["Tresor", "Punkte"],
 };

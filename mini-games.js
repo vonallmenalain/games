@@ -146,6 +146,7 @@
     { id: "mirrorCabinet", seite: "spiegelkabinett", page: "spiegelkabinett" },
     { id: "iceAxe", seite: "pickel", page: "pickel" },
     { id: "glowWorm", seite: "gluehwurm", page: "gluehwurm" },
+    { id: "safeCrack", seite: "tresor", page: "tresor" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -186,6 +187,7 @@
     mirrorCabinet: "2026-12-16",
     iceAxe: "2026-12-16",
     glowWorm: "2026-12-16",
+    safeCrack: "2026-12-16",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -312,6 +314,8 @@
     iceAxe: 1,
     // Glühwurm: links oder rechts halten fliegt einen Bogen über den nächtlichen Weiher – Lichter sammeln, die Leuchtspur wird länger, nie in die eigene Spur, nie ins Schilf.
     glowWorm: 1,
+    // Tresor: Ein Zeiger läuft ums Zahlenschloss – tippen, wenn er in der leuchtenden Kerbe steht, dann kehrt er um; daneben oder vorbei löst den Alarm aus.
+    safeCrack: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -562,6 +566,11 @@
     // dazu 8 je geholtes Licht. Die Lichter kommen beim Zuschauen aus der Saat, die Spur entsteht aus den
     // Orten neu – gluehwurm.js, zuschauenTakt.
     glowWorm: { fassung: "g1" },
+    // Das Zahlenschloss: a, wie oft gezählt getippt wurde, b, im wievielten Schritt zuletzt (+1),
+    // c das Ende (1 daneben, 2 vorbei). Zwischen zwei gezählten Tipps liegen mehr als acht Schritte
+    // (eine Probe); der Lauf entsteht beim Zuschauen aus der Saat und denselben Tipps Schritt für
+    // Schritt neu – tresor.js, zuschauenTakt.
+    safeCrack: { fassung: "r1" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

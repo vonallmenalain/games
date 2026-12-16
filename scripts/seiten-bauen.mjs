@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-17";
+export const FASSUNG = "2026-12-16-18";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -562,6 +562,12 @@ export const SPIELE = [
     titel: "Glühwurm", buehne: { id: "glw-stage", klasse: "cm-stage glw-stage" },
     text: "Glühwurm: Halte links oder rechts, sammle die Lichter, flieg nie in die eigene Leuchtspur – eine Sommernacht am Waldweiher, Seerosen, Schilf und Farn, der Mond spiegelt sich im Wasser. Der Glühwurm fliegt immer und zieht seine Spur hinter sich her; jedes Licht macht sie länger, jeder fünfte, ein Mondtropfen, brennt sie wieder kürzer. Erst ruhig und nah, dann immer schneller und weiter.",
     baut: "den Waldweiher bei Nacht mit Seerosen, Schilf, Mondspiegel und dem Glühwurm",
+  },
+  {
+    seite: "tresor", spiel: "safeCrack", page: "tresor", js: "tresor.js",
+    titel: "Tresor", buehne: { id: "trs-stage", klasse: "cm-stage trs-stage" },
+    text: "Tresor: Tippe, wenn der Zeiger in der Kerbe steht, und knack das Schloss – nachts im Tresorraum einer Bank, eine schwere Stahltür mit Messingschloss im Licht der Taschenlampe, dahinter die Laserschranken. Der Zeiger läuft ums Schloss; ein Tipp in der leuchtenden Kerbe lässt ihn umkehren, daneben oder vorbei heult der Alarm. Jeder Tresor ist schneller, die Kerben schmaler. Wie viele knackst du?",
+    baut: "den Tresorraum mit Stahltür, Zahlenschloss, Laserschranken und Gold",
   },
 ];
 
