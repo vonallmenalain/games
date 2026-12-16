@@ -595,6 +595,19 @@
     "toeffli.leer": { s: "ab-sanft" },
     "toeffli.sturz": { s: "krach" },
     "toeffli.fall": { s: "fall" },
+    // Leuchtturm: Sturm und Regen, der Hüpfer auf Holz und auf Eisen, der
+    // Fall durch die Luke, der Durchschlag, das Zischen in der Pfütze, das
+    // Verlöschen ohne Zug, der Donner und das Knistern, wenn der Zug ausgeht.
+    "leuchtturm.sturm": { s: "a-wind", schleife: true },
+    "leuchtturm.regen": { s: "a-regen", schleife: true },
+    "leuchtturm.hupf": { s: "klack" },
+    "leuchtturm.rost": { s: "klick" },
+    "leuchtturm.durch": { s: "woosh-kurz" },
+    "leuchtturm.schlag": { s: "brecher" },
+    "leuchtturm.zisch": { s: "zisch" },
+    "leuchtturm.aus": { s: "verpuffen" },
+    "leuchtturm.donner": { s: "donner" },
+    "leuchtturm.flackern": { s: "knistern" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -626,6 +639,7 @@
     ropeTeam: "seilschaft",
     fleaCircus: "flohzirkus",
     mopedFlip: "toeffli",
+    lighthouse: "leuchtturm",
   };
 
   // ---------------------------------------------------------------------------
