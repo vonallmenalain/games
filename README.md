@@ -6273,10 +6273,11 @@ derselbe Fehlgriff, mit Saiten und Fehlgriff im Ton.
 
 ### Abseilen (Dezember 2026)
 
-**Abseilen** (`abseilen.js`, `ropeTeam`, Fassung `t2`, Einheit «Punkte»; bis
+**Abseilen** (`abseilen.js`, `ropeTeam`, Fassung `t3`, Einheit «Punkte»; bis
 zum 16. Dezember 2026 hiess es «Seilschaft» unter `/seilschaft` und ging
 hinauf – `netlify.toml` leitet die alte Adresse weiter, die Bestenliste ist
-dieselbe, Läufe der Fassung `t1` lassen sich nicht mehr anschauen) – ein
+dieselbe; Läufe der Fassungen `t1` und `t2`, noch ohne Pendel- und
+Doppelhaken, lassen sich nicht mehr anschauen) – ein
 Granitpfeiler im ersten Morgenlicht (2D-Canvas, von vorn, endlos nach
 unten): oben der verschneite Gipfel mit dem Gipfelkreuz (Lärchenbalken,
 in der Mitte ein Strahlenkranz aus Messing, der in der Sonne blinkt), tief
@@ -6300,49 +6301,86 @@ zeigt die Greifweite um den Haken. Ein Haken hält nur eine Weile: Ein Ring
 um den Anker läuft ab (weiss, orange, rot, zuletzt blinkend), der Haken
 wackelt, Steinchen rieseln, es bröckelt hörbar – dann bricht er aus. Am
 ersten Haken sind das gut zwei Umläufe (`EXTRA0` 1,8 Runden über den ersten
-Durchgang hinaus), später weniger (0,35 zuletzt). Wer noch keine drei Runden
+Durchgang hinaus), am zehnten noch 1,2, zuletzt 0,35. Wer noch keine drei Runden
 gespielt hat, sieht an den ersten drei Haken einen Ring aufgehen, solange
 die Seilschaft in der Greifweite ist.
 
-**Was dazukommt – im festen Takt, nie überraschend.** Die ersten sechs Haken
-(`SANFT`) liegen fast gerade hinunter, ohne Besonderes. Dann:
+**Was dazukommt – im festen Takt, nie überraschend.** Die ersten vier Haken
+(`SANFT`) liegen fast gerade hinunter, ohne Besonderes. Dann kommt fast mit
+jedem Haken etwas Neues dazu, und ab dem 9. geht es jeden achten Haken
+reihum (`ALLE`):
 
+- **Felsnase** ab dem 5. Anker, mit der Zeit öfter: Fels ragt knapp hinter
+  dem Haken in die Bahn. Wer zu spät ist, schlägt an – sie kürzt die
+  Greifweite hinten auf 45 % (`FELS_SPAET`) und nimmt die zweite Runde. Sie
+  steht nie auf einem Weg vor dem Haken (`gueltig`) und nie vor einem Pendel-
+  oder Doppelhaken.
 - **Edelweiss** an jedem achten Anker ab dem 6. (6, 14, 22 …): Es blüht auf
   der Bahn hinter dem Haken, und dieser Anker hält eine Runde länger. Wer eine
   Runde mehr schwingt, pflückt es (+10) – das Einzige, was man wählen kann:
   sicher weiter oder eine Runde riskieren. Es zählt nur, wenn man es holt.
-- **Felsnase** ab dem 10. Anker, mit der Zeit öfter: Fels ragt knapp hinter
-  dem Haken in die Bahn. Wer zu spät ist, schlägt an – sie kürzt die
-  Greifweite hinten auf 45 % (`FELS_SPAET`) und nimmt die zweite Runde. Sie
-  steht nie auf einem Weg vor dem Haken (`gueltig`).
-- **Rost** ab dem 13. Haken, später häufiger (nie zwei hintereinander): Ein
-  rostiger Haken lässt sich nur mit 65 % der Greifweite treffen
-  (`ROST_FENSTER`), und als Anker bröckelt er sofort – der nächste Haken liegt
-  dafür nah (höchstens eine knappe halbe Runde).
-- **Umlenkhaken** ab dem 18. jeder achte (18, 26, 34 …), mit Pfeil: Wer dort
+- **Rost** ab dem 7. Haken, später häufiger (nie zwei hintereinander, nie vor
+  einem Pendel- oder Doppelhaken): Ein rostiger Haken lässt sich nur mit 65 %
+  der Greifweite treffen (`ROST_FENSTER`), und als Anker bröckelt er sofort –
+  der nächste Haken liegt dafür nah (höchstens eine halbe Runde) und nah der
+  Mitte der Wand.
+- **Pendelhaken** ab dem 9. jeder achte (9, 17, 25 …): Der Karabiner hängt
+  an einer 2,6 m langen violetten Bandschlinge (`PENDEL_L`) senkrecht unter
+  ihrem Bohrhaken und schwingt hin und her – ein Hin und Her dauert 2 bis
+  2,6 s (`PENDEL_P`), eine feine Bogenlinie zeigt seinen Weg. Er hängt fast
+  senkrecht unter dem Anker, wo die Bahn waagrecht läuft, und schwingt so
+  weit aus, dass er vom Anker aus gesehen nach beiden Seiten 1,35
+  Greifweiten neben seiner Ruhe hängt (`PENDEL_AUS`): Wer im alten Takt
+  tippt, dort, wo er ruht, greift ins Leere. Wann er erreicht ist, verschiebt
+  sich je nach Lage der Schlinge um gut eine Greifweite (± 0,13 s), und die
+  Greifweite dauert 0,7- bis 1,7-mal so lang wie an einem festen Haken – je
+  nachdem, ob der Haken gegen den Schwingenden oder mit ihm schwingt. Der
+  goldene Bogen der Greifweite wandert mit. Geschwungen wird nach der Uhr
+  des Laufs (`hakenOrt`): Dieselbe Wand schwingt bei jedem Lauf gleich, und
+  beim Zuschauen auch. Eingeklinkt, schwingt die Schlinge mit dem Kletterer
+  gedämpft in die Ruhe zurück (`ankerBild`) – gerechnet wird ab da mit der
+  Ruhe.
+- **Umlenkhaken** ab dem 10. jeder achte (10, 18, 26 …), mit Pfeil: Wer dort
   einklinkt, schwingt danach andersherum.
+- **Doppelhaken** ab dem 11. jeder achte (11 und 12, 19 und 20 …): zwei
+  rot umrandete Haken, verbunden mit einer roten Schlinge, deren Pfeile die
+  Reihenfolge zeigen. Der erste liegt 20° bis 40° unter der Waagrechten auf
+  der Seite, wo der Schwingende wieder steigt; eingeklinkt, fällt der andere
+  von knapp über der Waagrechten und ist nach 0,32 bis 0,42 s
+  (`DOPPEL_ZEIT`, mindestens 0,12 Runden) am zweiten – also zweimal schnell
+  hintereinander tippen.
 
 Steinschlag gibt es nicht: Er wäre nicht vorherzusehen.
 
-**Die Kurve.** Ein Umlauf dauert am Anfang 3,1 s (`U0`), beim 30. Haken 2,2
-s, beim 100. 1,56 s, zuletzt 1,42 (`UMIN`). Die Greifweite ist am Anfang
-±215 ms (`F0`), beim 30. ±113, beim 100. ±74, zuletzt ±72 (`FMIN`). Der Weg
-um den Anker bis zum nächsten Haken ist am Anfang immer etwa eine halbe
-Runde und wird bald unregelmässig – mal ein knappes Fünftel, mal fast eine
-ganze (`bogen`). Ausgespielt mit nachgebildeten Spielern (je 400 Läufe,
-Mitte; gestreute Hand, auf kurzen Wegen ungenauer, ab und zu ein Aussetzer):
-Streuung 75 ms 12 Haken, 61 Punkte, 21 s; 55 ms 21 Haken, 106 Punkte, 35 s;
-38 ms 37 Haken, 187 Punkte, 56 s; 27 ms 58 Haken, 299 Punkte, 82 s. Der
-Pilot seilt sich in 40 von 40 Wänden vier Minuten ohne Sturz ab (rund 245 Haken,
-1200 Punkte); blindes Tippen kommt kaum über den ersten Haken. Gestürzt wird
-meist ins Leere, dann an der Felsnase. Die Schrauben: `U0`, `UMIN`, `U_K`,
-`F0`, `FMIN`, `F_K`, `EXTRA0`, `EXTRAMIN`, `EXTRA_K`, `bogen`, `felsOft`,
-`rostOft`.
+**Die Kurve.** Sie zieht früh an: Ein Umlauf dauert am Anfang 2,8 s (`U0`),
+beim 10. Haken 2,26 s, beim 30. 1,73, zuletzt 1,42 (`UMIN`, `U_K` 20). Die
+Greifweite ist am Anfang ±215 ms (`F0`), beim 5. Haken ±135, beim 10. ±115,
+beim 30. ±97, zuletzt ±96 (`FMIN`, `F_K` 5,5) – die ersten Haken sind
+gemütlich, die Greifweite wird aber bald eng; dafür bleibt sie zuletzt etwas
+weiter als früher, weil Pendel, Doppel, Rost und Fels die Arbeit tun. Ein
+Anker hält beim 10. Haken noch 1,2 Runden über den ersten Durchgang hinaus,
+beim 30. 0,6 (`EXTRA_K` 18). Der Weg um den Anker bis zum nächsten Haken ist
+am Anfang immer etwa eine halbe Runde und wird bald unregelmässig – mal ein
+knappes Fünftel, mal fast eine ganze (`bogen`). Ausgespielt mit
+nachgebildeten Spielern (je 2000 Läufe, Mitte; gestreute Hand, auf kurzen
+Wegen ungenauer, am Pendelhaken 1,3-mal so ungenau, ab und zu ein
+Aussetzer; in Klammern bis Fassung `t2`): Streuung 75 ms 7 Haken, 38 Punkte,
+12 s (21 s); 55 ms 11 Haken, 55 Punkte, 17 s (35 s); 38 ms 24 Haken, 116
+Punkte, 32 s (56 s); 27 ms 51 Haken, 249 Punkte, 59 s (82 s). Gestürzt wird
+meist an der Felsnase, am Rost, am Pendelhaken und am zweiten Haken eines
+Doppels. Der Pilot seilt sich in 40 von 40 Wänden vier Minuten ohne Sturz ab
+(rund 270 Haken, 1400 Punkte); blindes Tippen kommt nicht über den ersten
+Haken. Die Schrauben: `U0`, `UMIN`, `U_K`, `F0`, `FMIN`, `F_K`, `EXTRA0`,
+`EXTRAMIN`, `EXTRA_K`, `bogen`, `felsOft`, `rostOft`, `PENDEL_AUS`,
+`PENDEL_P`, `DOPPEL_ZEIT`.
 
 **Fair.** Die Wand kommt aus dem Zufall (im Turnier für alle dieselbe) und
 hält ihre Regeln (`gueltig`): jeder Haken eine Seillänge unter dem Anker,
-erreichbar, bevor der Anker bricht, und keine Felsnase auf einer Bahn vor
-einem Haken. Über eine Felsnase wird erst entschieden, wenn alle Haken
+erreichbar, bevor der Anker bricht – beim Pendelhaken in jeder Lage der
+Schlinge, wann immer am Anker davor eingeklinkt wird (`bisHaken` sucht den
+Zeitpunkt, `pendelSpaetestens` den spätesten) –, und keine Felsnase auf
+einer Bahn vor einem Haken. Findet sich kein Ort, der alle Wünsche erfüllt,
+geht der Haken lieber vom Wunschbogen ab als vom Fels. Über eine Felsnase wird erst entschieden, wenn alle Haken
 stehen, deren Bahnen sie kreuzen könnte (`FELS_NACH`). Gerechnet wird in
 festen Schritten (`TAKT`, 240 je Sekunde); ein Tipp gilt zu seiner Zeit,
 nicht erst im nächsten Bild.
@@ -6354,7 +6392,9 @@ Stücken zu zehn Metern vorgemalt (Granitplatten mit Licht- und
 Schattenkanten, Risse, Bänder mit Schnee, Flechten, Körnung, oben die
 Gipfelkuppe mit Schneehaube und Wächte) und mit der Kamera geschoben;
 solange der erste Haken der Anker ist, bleiben Gipfel und Kreuz im Bild. Je Bild kommen die Haken, die Bahn,
-das Edelweiss mit Schimmer, die Felsnasen, die zwei Kletterer (Helm,
+das Edelweiss mit Schimmer, die Felsnasen, die Pendelschlingen mit
+Bohrhaken, Karabiner, Bogenlinie und einem Schleier, wenn er schnell
+schwingt, die rote Schlinge eines Doppels, die zwei Kletterer (Helm,
 Rucksack mit Seilring, Gurt mit Karabinern, der Arm greift nach dem Haken),
 das Seil, Kreide- und Felsstaub, Funken beim Einklinken, Blütenblätter,
 Wolkenfetzen vor der Wand und Dohlen dazu. Beim Sturz fliegt der Schwingende
@@ -6373,17 +6413,26 @@ Umlenkung, Edelweiss, Ausbruch, Fels, Fehlgriff, Fall, Dohle).
 Prüfung 4g73: Das Startbild zeigt die Regel; der Pilot seilt sich in vier
 festen Wänden eine Minute ohne Sturz ab und zählt richtig, zweimal gleich; wer
 nichts tut, hängt gut zwei Umläufe am ersten Haken, dann bricht er aus; die
-Wand führt in sechs Wänden hinunter, Edelweiss, Felsnasen, Rost und Umlenkung
-kommen der Reihe nach und im festen Takt, und sie hält ihre Regeln; Umlauf, Greifweite und
-Haltezeit werden kürzer, die Wege weiter; zu früh und zu spät ist ein Sturz,
-knapp in der Greifweite nicht, die zweite Runde geht, die Felsnase nimmt die
-späte Greifweite und die zweite Runde, das Edelweiss zählt 10, die Umlenkung
-dreht den Schwung, Rost verkürzt Greifweite und Haltezeit; blindes Tippen
-kommt nicht weit; genaue Spieler kommen klar weiter als ungenaue, ohne dass
-diese in den ersten Sekunden scheitern; Finger und Tasten tun, was sie
-sollen, die Tafel zeigt Punkte, Grund und Höhe; ein eigener Lauf wird
-hinterlegt (Fassung t2) und sieht angeschaut gleich aus, mit jedem
-Einklinken, dem Edelweiss und dem Sturz.
+Wand führt in sechs Wänden hinunter, Felsnasen (ab 5), Edelweiss (6), Rost
+(7), Pendel (9), Umlenkung (10) und Doppel (11 und 12) kommen der Reihe nach
+und im festen Takt, nie Rost oder Fels vor einem Pendel- oder Doppelhaken,
+der Pendelhaken hängt unter dem Anker und schwingt, die zwei Haken eines
+Doppels liegen 0,3 bis 0,45 s auseinander, und sie hält ihre Regeln;
+Umlauf, Greifweite und Haltezeit sind schon beim 10. Haken deutlich kürzer,
+die Wege weiter; zu früh und zu spät ist ein Sturz, knapp in der
+Greifweite nicht, die zweite Runde geht, die Felsnase nimmt die späte
+Greifweite und die zweite Runde, das Edelweiss zählt 10, die Umlenkung dreht
+den Schwung, Rost verkürzt Greifweite und Haltezeit; am Pendelhaken greift
+ins Leere, wer dort tippt, wo er ruht, während er weit draussen hängt, am
+Haken selbst – um mehr als eine halbe Greifweite verschoben – klinkt er
+ein, und die Greifweite dauert je nach Lage der Schlinge kürzer oder länger;
+am Doppel klinkt ein zweiter Tipp kurz nach dem ersten ein, ein zu später
+greift daneben; blindes Tippen kommt nicht weit; genaue Spieler kommen klar
+weiter als ungenaue, die nach 8 bis 16 s, aber selten in den ersten
+Sekunden scheitern; Finger und Tasten tun, was sie sollen, die Tafel zeigt
+Punkte, Grund und Höhe; ein eigener Lauf wird hinterlegt (Fassung t3) und
+sieht angeschaut gleich aus, mit jedem Einklinken, dem Edelweiss und dem
+Sturz.
 
 ### Flohzirkus (Dezember 2026)
 
@@ -6626,12 +6675,13 @@ denselben Saltos und ihrem Klang.
 
 ### Leuchtturm (Dezember 2026)
 
-**Leuchtturm** (`leuchtturm.js`, `lighthouse`, Fassung `l1`, Einheit
+**Leuchtturm** (`leuchtturm.js`, `lighthouse`, Fassung `l2`, Einheit
 «Punkte») – ein Leuchtturm in einer Sturmnacht, aufgeschnitten und von
 schräg oben gesehen (2D-Canvas). Um die Mittelsäule mit ihrer Wendeltreppe
 liegen Böden aus Holz, Eisengittern und Messing, durch die Fenster zucken
 Blitze, draussen schwappt die Brandung, und oben dreht das Leuchtfeuer.
-Eine Flamme aus der Laterne hüpft im festen Takt. Eine Regel: **Ziehe
+Eine Flamme aus der Laterne – ein kleines Feuermonster mit grossen Augen
+und Flammenschopf – hüpft im festen Takt. Eine Regel: **Ziehe
 waagrecht, um den Turm zu drehen. Die Flamme fällt durch jede Luke ein
 Stockwerk tiefer – eine Pfütze löscht sie, und bleibt sie zu lange oben,
 geht ihr der Zug aus.**
@@ -6641,9 +6691,12 @@ und wird mit jedem Stockwerk kürzer, bis 0,44 s nach 100 (`HUPF_T_MIN`,
 `HUPF_N`). Liegt beim Aufsetzen eine Luke unter ihr, fällt sie durch; eine
 Pfütze (nasse Bretter, der Regen kommt durchs Dach) löscht sie, mit 0,012
 Umdrehungen Gnade am Rand (`GNADE`). **Der Zug:** Auf jedem Boden brennt sie
-6,5 s (`ZUG0`), später nur noch 1,6 s (`ZUG_MIN`, `ZUG_N`); jedes neue
-Stockwerk füllt ihn wieder. Wer drei Stockwerke am Stück fällt (`DURCH`),
-schlägt durch den nächsten Boden – auch durch eine Pfütze. **Punkte:** jedes
+6,5 s (`ZUG0`), später nur noch 1,4 s (`ZUG_MIN`, `ZUG_N` 22), ab 150
+Stockwerken je Stockwerk noch 0,004 s weniger bis 0,75 s (`ZUG_TIEF`,
+`ZUG_SCHWUND`, `ZUG_BODEN`); jedes neue Stockwerk füllt ihn wieder. Wer drei Stockwerke am Stück fällt (`DURCH`),
+glüht weiss und schlägt durch den nächsten Boden – auch durch eine Pfütze.
+Weissglühend bleibt die Flamme, bis sie wieder aufsetzt (`glut`): Liegt dort
+eine Pfütze, verdampft sie, und die Flamme hüpft weiter. **Punkte:** jedes
 Stockwerk einer, jeder Durchschlag 5 dazu (`BONUS`), als «+5» im Bild.
 
 **Der Turm.** Jeder Boden hat eine Luke, die ersten fünf 0,3 Umdrehungen breit,
@@ -6660,13 +6713,34 @@ Schwappen), ein Drehboden ist trocken, und nach ihm kommt ein trockener.
 `LernappZufall` würfelt Lage und Breite, je Boden aus der Saat und der
 Nummer – hochkant und quer derselbe Turm.
 
+**Nach dem Durchschlag entscheidet kein Zufall** (Fassung `l2`). Vorher war
+die Landung danach Glückssache: Die Flamme fiel durch die Luke eines Bodens,
+schlug durch den nächsten und landete zwei Böden tiefer – dort war es nur
+unter der Luke direkt darüber trocken, nicht unter der, durch die sie fiel.
+Am Kern nachgerechnet (12 Türme, je 110 Böden, 24 Stellen im Rund) endeten
+so 4345 von 31 680 Durchschlägen (14 %) in einer Pfütze. Eine Regel im
+Turm (auch zwei Böden tiefer trocken) hätte das behoben, aber ein Drittel
+der Pfützen gekostet (ab 15 Stockwerken 0,59 statt 0,88 je Boden, ab 30
+0,83 statt 1,26) – der Turm wäre spürbar leichter geworden. Die Glut lässt
+den Turm, wie er ist, und man sieht sie: Solange die Flamme weiss glüht,
+kann ihr keine Pfütze etwas anhaben. Der Zufall war der häufigste Grund,
+dass eine Runde endete: Von je 20 nachgebildeten Läufen endeten so 17 der
+genauen, 16 der mittleren und 7 der ungenauen. Ohne ihn kam der genaue
+Spieler kaum noch an ein Ende – darum geht der Zug jetzt etwas schneller
+zur Neige (`ZUG_MIN` 1,4 statt 1,6 s, `ZUG_N` 22 statt 36), und ab 80
+Stockwerken wird er je Stockwerk um 6 ms knapper, bis 0,75 s – so dauern
+gute Runden etwa so lang wie vorher, nur endet keine mehr durch Zufall. Jetzt endet eine Runde fast immer am Zug (sichtbar:
+das Monster wird klein, blau und müde), selten in einer Pfütze.
+
 Ausgespielt mit nachgebildeten Spielern (je 7 Türme): genau (dreht 1,3
-Umdrehungen je s, zielt 0,02 daneben, wartet 80 ms): Mitte 125 Stockwerke
-in 57 s; mittel (0,9, 0,045, 200 ms, übersieht manche Pfütze): 45 in 35 s;
-ungenau (0,7, 0,06, 300 ms, wagt keinen Schacht): 31 in 37 s, keiner vor 24 s.
+Umdrehungen je s, zielt 0,02 daneben, wartet 80 ms): Mitte 145 Stockwerke
+in 65 s (vorher 125 in 57 s); mittel (0,9, 0,045, 200 ms, übersieht manche
+Pfütze): 61 in 47 s (vorher 45 in 35 s); ungenau (0,7, 0,06, 300 ms, wagt
+keinen Schacht): 31 in 36 s, keiner vor 24 s (wie vorher).
 Wer blind dreht, kommt etwa 11 Stockwerke weit. Simulierte Spieler sehen die
 Böden voraus, darum ist der Anfang grosszügiger, als sie es bräuchten. Der
-Pilot kommt in 24 Türmen anderthalb Minuten weit.
+Pilot kommt in 24 Türmen 50 s und über 150 Stockwerke weit; bei 0,75 s Zug
+endet auch sein Lauf irgendwann.
 
 **Bewusst anders als im Auftrag:** Statt fauler oder glühender Bretter sind
 es Pfützen – blaues Wasser liest sich neben warmem Holz und gelber Flamme
@@ -6696,9 +6770,24 @@ Stockwerke), Säule, Gesims, Laterne und Glut sind vorgemalte Bilder, 1:1
 aufgelegt; für Blitze gibt es helle Fassungen, die überblendet werden. Die
 Böden werden von unten nach oben gezeichnet: Stirn, Bretter (Fugen, Gitter
 oder Zahnkranz), Pfützen mit Glanz, dann die Säule mit den Stufen der
-Wendeltreppe und dem Handlauf, dann die Flamme mit ihrem Lichtkreis. Die
-Flamme wird kleiner und bläulich, wenn der Zug ausgeht. Regen, Gischt,
-Funken, Splitter und Dampf sind wenige kleine Teilchen. Für Neue zeigt ein
+Wendeltreppe und dem Handlauf, dann die Flamme mit ihrem Lichtkreis.
+
+**Das Feuermonster.** Ein glühender Tropfen mit drei flackernden
+Flammenzungen als Schopf, grossen dunklen Augen mit zwei Lichtpunkten,
+Bäckchen, Ärmchen und Füsschen. Der Körper ist vorgemalt, je Farbe einmal
+(warm, weissglühend, blau ohne Zug, Kohle) und wird überblendet; Schopf,
+Ärmchen und Gesicht sind ein paar kleine Pfade. Es blinzelt alle paar
+Sekunden, schaut dorthin, woher der Turm dreht, wird beim Aufsetzen platt
+und streckt sich im Flug. Das Gesicht sagt, was los ist: ein Lächeln beim
+Hüpfen, «juhu» mit offenem Mund nach jedem neuen Stockwerk, grosse Augen und
+ein «o» im freien Fall (die Ärmchen oben), zugekniffene Augen und ein
+breites Grinsen, solange es weiss glüht, hochgezogene Brauen, ein zittriger
+Mund und ein Schweisstropfen, wenn unter ihm eine Pfütze liegt (es würde
+gleich darin landen), schwere Lider, wenn der Zug ausgeht, und erloschen ein
+Stück Kohle mit geschlossenen Augen. Ohne Zug wird es kleiner (nur bis gut
+die Hälfte) und bläulich. Die Gegner hüpfen als kleine Monster in ihrer Farbe
+mit. Regen, Gischt, Funken (weiche, vorgemalte Punkte; im Fall eine Spur),
+Splitter und Dampf sind wenige kleine Teilchen. Für Neue zeigt ein
 Bogen auf dem obersten Boden zur Luke, unten wischt ein Finger. Zehn Klänge
 aus vorhandenen: Sturm und Regen als Schleifen, ein Klacken beim Hüpfen (auf
 Eisen heller), ein Wusch durch die Luke, ein Brecher beim Durchschlag, ein
@@ -6713,11 +6802,14 @@ Türme haben denselben Takt der Böden, die ersten sechs sind trocken, unter
 keiner Luke liegt eine Pfütze, Drehböden und die Böden danach sind trocken,
 Schächte liegen übereinander; Luken, Zug, Hupf und Drehböden werden
 schmaler, knapper und schneller, Pfützen mehr; Luke, Hüpfen, Pfütze und
-Durchschlag wirken wie beschrieben; genaue Spieler kommen klar weiter als
-ungenaue, die mittleren in 20 bis 90 s, ungenaue überleben den Anfang, und
+Durchschlag wirken wie beschrieben; nach einem Durchschlag landet die Flamme
+nie in einer Pfütze (am Kern in 12 Türmen an 24 Stellen je Boden: über
+31 000 Durchschläge, über 4000 davon über einer Pfütze, die verdampft – mit
+dem alten Kern endeten genau diese im Wasser), danach ist die Glut weg;
+genaue Spieler kommen klar weiter als ungenaue, die mittleren in 20 bis 90 s, ungenaue überleben den Anfang, und
 wer blind dreht, kommt nicht weit; Finger und Pfeiltasten starten und
 drehen; die Tafel rechnet Stockwerke und Durchschläge zusammen; ein eigener
-Lauf wird hinterlegt (Fassung l1) und läuft angeschaut genau gleich, mit
+Lauf wird hinterlegt (Fassung l2) und läuft angeschaut genau gleich, mit
 denselben Durchschlägen und ihrem Klang.
 
 ### Doppelgänger (Dezember 2026)
@@ -6769,9 +6861,13 @@ gegenüber). Die Schrauben: `L0`, `L1`, `L2`, `Q_AB`, `Q_BIS`, `KOLL`, `V` und i
 
 **Die Steuerung.** Am Rechner läuft die Figur zur Maus (oder mit den
 Pfeiltasten, WASD), höchstens 13 Einheiten je Schritt (394 je Sekunde, für
-alle gleich, `V`). Am Handy führt sie der Finger wie auf einem Touchpad: Er
-kann irgendwo liegen, die Figur geht seiner Bewegung nach, so schnell sie
-kann – der Finger verdeckt nichts. Ein feiner Ring zeigt, wohin sie will.
+alle gleich, `V`). Am Handy wie beim Zeitlupen-Ninja: Der Finger kann
+irgendwo liegen (auch unten am Rand – er verdeckt nichts), ein Wisch von
+9 Pixeln (`ZUG_SCHRITT`) gibt die Richtung, und die Figur läuft darin
+weiter, solange der Finger liegt, auch wenn er still ist – bis ein neuer
+Wisch sie umlenkt; der Anker wandert dabei mit, kleine Korrekturen genügen.
+Loslassen hält sie an. Ein Ring unter dem Finger mit einem Pfeil zeigt die
+Richtung; mit der Maus zeigt ein feiner Ring, wohin sie will.
 Der erste Tipp, Klick oder Pfeil startet die Runde. In den ersten drei
 Runden zeigt in den ersten zwei Schleifen eine gestrichelte Linie zum
 Schlüssel, dann zum Tor.
@@ -6818,7 +6914,8 @@ an knapper und die Wege weiter; Gehen, das verschlossene Tor, Schlüssel,
 Tor mit Restzeit, Rücklauf, der Beginn an der Tür und die Begegnung mit dem
 früheren Ich (auch wer stehen bleibt) wirken wie beschrieben; ungenaue
 Spieler kommen durch den Anfang, genaue klar weiter; Maus, Pfeiltaste und
-Finger (wie ein Touchpad) führen die Figur; die Tafel rechnet Schleifen und
+Finger führen die Figur – ein Wisch gibt die Richtung, still liegen läuft
+weiter, ein neuer Wisch lenkt um, Loslassen hält an; die Tafel rechnet Schleifen und
 Restzeit zusammen; zwei eigene Läufe werden hinterlegt (Fassung d1) und
 laufen angeschaut genau gleich – Figur und jedes Echo zu jeder Zeit am
 selben Ort, mit denselben Toren und ihrem Klang.
@@ -6932,18 +7029,19 @@ genau gleich, mit denselben Kristallen und ihrem Klang.
 
 ### Pickel (Dezember 2026)
 
-**Pickel** (`pickel.js`, `iceAxe`, Fassung `p1`, Einheit «Meter») – eine
+**Pickel** (`pickel.js`, `iceAxe`, Fassung `p2`, Einheit «Meter») – eine
 vereiste Felswand im Mondlicht, von der Seite (2D-Canvas): unten das Tal mit
 dem Wald und den Lichtern eines Dorfs, darüber das Nebelmeer, zwei
 verschneite Bergketten, oben Sterne, Mond und ein Nordlicht; je höher, desto
 tiefer die Nacht. Ein Murmeltier mit rotem Helm und Stirnlampe klettert die
 Wand hinauf – nur mit seinem kleinen Eispickel. Eine Regel: **Der Finger
-führt den Pickel. Hakt er ins Eis, zieh dich daran hoch – nach oben oder weg
-von der Wand löst er sich. Felswände und Glatteis halten nicht.** 60
-Sekunden; es zählt die grösste erreichte Höhe in Metern.
+führt den Pickel. Hakt er ins Eis, zieh dich daran hoch – schnell gewischt,
+schleudert er dich hinauf. Nach oben oder weg von der Wand löst er sich.
+Felswände und Glatteis halten nicht.** 60 Sekunden; es zählt die grösste
+erreichte Höhe in Metern.
 
 **Der Pickel.** Die Spitze strebt dorthin, wo der Finger sie haben will,
-höchstens eine Armlänge vom Tier (1,5 m, `L`, mindestens 0,45 m, `LMIN`),
+höchstens eine Armlänge vom Tier (2 m, `L`, mindestens 0,45 m, `LMIN`),
 mit 12 m/s (`VT`). Trifft sie Eis oder einen verschneiten Absatz (Fels, der
 nach oben schaut, `FELS_HALT`), hakt sie ein; an einer Felswand und an
 Glatteis gleitet sie ab (Kratzen, Funken). **Eingehakt** bewegt der Finger
@@ -6952,7 +7050,16 @@ nicht mehr den Pickel, sondern das Tier: Ein Arm aus Feder und Dämpfer
 zum Finger passt – wer den Pickel unter sich zieht, zieht sich hinauf, wer
 ihn über sich stemmt, drückt sich hoch, nie weiter als eine Armlänge. Will
 der Finger den Pickel nach oben oder aus der Wand (um 0,22 m, `LOS`), löst
-er sich. **Das Tier** ist ein Kreis (0,3 m, `RB`) mit Schwerkraft (13 m/s²,
+er sich. **Schwung:** Wischt der Finger am eingehakten Pickel schneller als
+6 m/s (`SCHWUNG_AB`, voll ab 16 m/s, `SCHWUNG_VOLL`), bremst der Dämpfer
+kaum noch und der Arm zieht bis 20 m/s² kräftiger (`SCHWUNG_ZUG`); das
+klingt in rund einer Sekunde ab (`SCHWUNG_HALT`). Das Tier schiesst dann
+über sein Ziel hinaus (am Pickel höchstens 8 m/s, `VZUG`); kommt es mit
+mehr als 4,5 m/s über die Armlänge (`REISS`), reisst der Pickel aus – Eis
+stiebt –, das Tier fliegt weiter, und eine Viertelsekunde fasst der Pickel
+nicht (`FREI`). Auf einem Absatz gestemmt, fliegt es so 3,8 m über den
+Haken statt 2 m; an einer Eiswand hängend, bis 3,6 m statt 1,5 m über den
+Haken. Wer ruhig zieht, bleibt am Pickel. **Das Tier** ist ein Kreis (0,3 m, `RB`) mit Schwerkraft (13 m/s²,
 `G`); an steilen Wänden gleitet es, auf Böden reibt es (Glatteis fast gar
 nicht), an einer Eiswand krallt es sich fest und rutscht höchstens 1,1 m/s
 (`KRALLE_V`). Schlägt es mit mehr als 5,5 m/s auf (`STURZ_V`), ist es ein
@@ -6962,39 +7069,44 @@ Absturz – das kostet nur Zeit. Wer nichts tut, kommt nicht vom Fleck.
 ist Eis, Fels oder Glatteis. Alle zehn Meter ein Rastband mit Fähnchen
 (`RAST`). Die ersten zehn Meter sind in jeder Wand gleich: griffige
 Eisstufen, dazwischen zwei Felsstufen (über die Kante greifen) und eine
-kurze Eiswand. Danach in fester Folge nach jedem Rastband ein Eisfall
+kurze Eiswand. Felsstufen sind höchstens so hoch, dass der Pickel von ihrem
+Fuss über die Kante reicht (bis 1,95 m). Danach in fester Folge nach jedem Rastband ein Eisfall
 (höher, später mit Glatteisstücken und überhängend), ein Dach (der Pickel
 muss über die Kante greifen) und eine Glatteisplatte. Dazwischen würfelt
 `LernappZufall` Stufen, Eiswände, Platten und Spalten; ab 8 m auf 52 m
 (`EINSTIEG`, `RAMPE`) werden die Stufen höher, die Absätze schmaler, Fels
 und Glatteis häufiger, die Wände höher und schiefer (im Mittel über 16
-Wände: zwischen 10 und 30 m halten 92 % der Kanten, zwischen 60 und 90 m
-82 %; Glatteis 2 %, dann 13 %). Unter einem Glatteisboden ist die Wand immer
+Wände: zwischen 10 und 30 m halten 90 % der Kanten, zwischen 60 und 90 m
+78 %; Glatteis 2 %, dann 14 %). Unter einem Glatteisboden ist die Wand immer
 Eis, und eine Glatteisplatte bleibt so klein, dass der Pickel von ihrem Fuss
 über die Kante reicht – sonst gäbe es Stellen, über die kein Pickel reicht.
 Ausgespielt mit nachgebildeten Spielern, die wie der Pilot zielen, aber
-gestreut, später und mit langsamerem Finger (je 12 Wände): ohne Fehler 89 m
-(Mitte), 5 cm Streuung, 150 ms, 10 m/s: 59 m; 10 cm, 250 ms, 7 m/s: 43 m;
-15 cm, 350 ms, 5 m/s: 33 m; 25 cm, 500 ms, 4 m/s: 24 m; 35 cm, 700 ms,
-3 m/s: 16 m. Simulationen waren bisher zu optimistisch, darum ist der
-Einstieg so grosszügig.
+gestreut, später und mit langsamerem Finger, am Pickel ruhig (16 bzw. 8
+Wände, Mitte; in Klammern Fassung p1 mit 1,5 m Arm und ohne Schwung): ohne
+Fehler 93 m (89), 5 cm Streuung, 150 ms, 10 m/s: 70 m (59); 10 cm, 250 ms,
+7 m/s: 56 m (43); 25 cm, 500 ms, 4 m/s: 31 m (25); 35 cm, 700 ms, 3 m/s:
+24 m (15). Wer eingehakt schnell wischt und Schwung holt, kommt ohne Fehler
+auf 139 m, mit 5 cm Streuung auf 85 m. Simulationen waren bisher zu
+optimistisch, darum ist der Einstieg so grosszügig.
 
 **Die Steuerung.** Finger oder Stift: Wischen verschiebt den Pickel um den
-Weg des Fingers (80 Bildpunkte je Meter, `TOUCH_PX`), wo auch immer er
+Weg des Fingers (70 Bildpunkte je Meter, `TOUCH_PX`), wo auch immer er
 liegt – der Finger verdeckt so nie das Tier. Maus: Der Pickel steht dort,
 wo die Maus vom Tier aus steht; ein Klick startet. Keine Tastatur. Für Neue
 steht in den ersten drei Runden unten, was der Finger gerade tut.
 
 Gerechnet wird in festen Schritten von 11 ms, in Metern, nur mit
 Grundrechenarten und Wurzeln; der Finger zählt alle drei Schritte (33 ms)
-als Ziel des Pickels in Vierzigstelmetern. Aufgezeichnet wird, wo das Tier
+als Ziel des Pickels in Dreissigstelmetern (Fassung p1: Vierzigstelmeter).
+Aufgezeichnet wird, wo das Tier
 ist (`a`, `b` in Dezimetern), und das Ziel des Pickels (`c`, nach dem Ende
 plus 16384): Gegner klettern als blasse Murmeltiere mit Namen mit, und ein
 angeschauter Lauf baut mit seiner Saat dieselbe Wand und klettert Schritt
 für Schritt genau gleich. Der eingebaute Pilot (`pilot`) sucht in
 Reichweite den Haltepunkt am weitesten die Wand hinauf, führt die Spitze aus
-der Luft hinein und zieht das Tier um die Kanten herum hinauf – für die
-Vorführung und die Prüfung. Die Tafel zeigt «Deine Meter», darunter die
+der Luft hinein und zieht das Tier um die Kanten herum hinauf – am Pickel
+ruhig, auf Wunsch (`schwung`) mit Schwung; steckt die Spitze hinter einer
+Kante, führt er sie darum herum – für die Vorführung und die Prüfung. Die Tafel zeigt «Deine Meter», darunter die
 Hiebe, die Abstürze und die Rastbänder.
 
 **Das Bild.** Himmel, Bergketten mit Tal und Nebelmeer sind vorgemalte
@@ -7017,15 +7129,106 @@ gleich und ohne Glatteis, die Rastbänder stehen alle zehn Meter, die Dächer
 bei 20, 50 und 80 m, und weiter oben hält weniger; Eis und verschneiter
 Fels halten den Pickel, Felswand und Glatteis nicht; eingehakt zieht der
 Finger das Tier hinauf, nie weiter als eine Armlänge, nach oben löst er
-sich; die Krallen bremsen an Eis, nicht an Fels, ein tiefer Fall ist ein
+sich; der Pickel hakt aus 1,85 m in eine Eiswand; schnell gewischt, reisst
+er aus und das Tier fliegt mehr als 1,2 m über die Armlänge, ruhig gezogen,
+bleibt es am Pickel; die Krallen bremsen an Eis, nicht an Fels, ein tiefer Fall ist ein
 Absturz, ein kleiner nicht; der Pilot bleibt in 16 Wänden nirgends hängen,
 genaue Spieler kommen klar höher als ungenaue und auch die ungenauesten
-über den Einstieg; Finger und Maus führen den Pickel wie beschrieben, und
+über 18 m, und wer Schwung holt, kommt klar höher als wer ruhig zieht; Finger und Maus führen den Pickel wie beschrieben, und
 mit echten Maus- und Fingerbewegungen klettert das Tier in 20 s fast so
 hoch wie mit dem Pilot direkt; die Tafel zeigt Meter, Hiebe und
-Rastbänder; ein eigener Lauf wird hinterlegt (Fassung p1) und läuft
+Rastbänder; ein eigener Lauf wird hinterlegt (Fassung p2) und läuft
 angeschaut genau gleich, mit denselben Hieben und Rastbändern und ihrem
 Klang.
+
+### Glühwurm (Dezember 2026)
+
+**Glühwurm** (`gluehwurm.js`, `glowWorm`, Fassung `g1`, Einheit «Lichter») –
+eine Sommernacht an einem runden Waldweiher, von oben (2D-Canvas): Seerosen
+(eine blüht), Schilf mit Rohrkolben am Ufer, Steine, Farn und Gras in der
+Wiese, Nebelschwaden, Mond und Sterne spiegeln sich im Wasser, draussen
+blinken andere Glühwürmchen. Eine Regel: **Halte links oder rechts, und der
+Glühwurm fliegt einen Bogen. Sammle die Lichter – jedes macht die
+Leuchtspur länger. Flieg nicht in die eigene Spur und nicht ins Schilf.**
+Gezählt werden die Lichter.
+
+**Der Flug.** Der Glühwurm fliegt immer; Halten dreht ihn mit fester Rate
+(der engste Bogen hat am Anfang 0,165 Weiher-Radien, `R0`, später 0,22,
+`RMAX`), nichts halten fliegt geradeaus. Er beginnt unten in der Mitte und
+fliegt nach oben, gemächlich (0,32 Radien je Sekunde, `V0`); schneller wird
+er mit jedem Licht (`DV`) und jeder Sekunde (`DVT`), höchstens 1,12
+(`VMAX`). Hinter ihm bleibt die Leuchtspur: am Anfang 0,55 lang (`L0`,
+kürzer als ein voller Kreis – wer am Anfang kreist, kreist sicher), dazu
+0,2 je Licht (`DL`) und 0,008 je Sekunde (`DLT`). Die ganze Spur ist
+tödlich, nur das Stück gleich hinter dem Kopf nicht (`HALS`); das Schilf
+beginnt am Wasserrand (`RAND`).
+
+**Die Lichter.** Immer eins hell, das nächste blass voraus. Sie kommen aus
+der Saat (`LernappZufall`), eins nach dem andern und für alle gleich, ganz
+gleich, wo einer fliegt. Die ersten drei liegen immer gleich: geradeaus,
+dann rechts oben, dann oben; danach bis zum 30. Licht immer weiter vom
+vorigen (0,5 bis 0,8, später 0,75 bis 1,35 Radien), erst nah der Mitte
+(höchstens 0,62, später 0,86) und nicht weit von der Richtung, aus der man
+kommt (±1,75 rad, ab dem 15. Licht irgendwo). **Jedes fünfte Licht ist ein
+Mondtropfen** (silbern, funkelnd): Er zählt wie jedes Licht, brennt aber
+0,6 Spur ab (`MOND_KUERZER`) – fest alle fünf Lichter, damit man ihn
+kommen sieht und darauf hinfliegen kann; die abgebrannte Spur verglimmt
+rot. Er zählt bewusst nicht mehr als ein Licht: Alle holen die Lichter in
+derselben Reihe, ein Bonus würde nur die Zahl aufblähen.
+
+**Die Kurve.** Ausgespielt mit nachgebildeten Spielern, die wie der Pilot
+planen, aber erst nach ihrer Bedenkzeit lenken (schwankend) und manchmal
+daneben greifen (je 10 Nächte, Mitte): 80 ms Takt, 150 ms Bedenkzeit 23
+Lichter in 58 s; 120 ms, 220 ms, 2 % daneben 13 in 40 s; 160 ms, 300 ms,
+4 % 7 in 24 s; 220 ms, 380 ms, 6 % 7 in 28 s (die kürzeste Runde 10 s).
+Der Pilot selbst 29 Lichter in 92 s. Simulationen waren bisher zu
+optimistisch, darum ist der Anfang so ruhig.
+
+**Die Steuerung.** Linke Bildhälfte, A oder Pfeil links: Bogen nach links;
+rechte Hälfte, D oder Pfeil rechts: nach rechts; jeder Finger für sich, der
+letzte zählt. Der erste Druck startet, Leertaste und Enter starten
+geradeaus. Wer noch kaum gespielt hat, sieht in den ersten 16 Sekunden den
+Knopf pulsieren, der zum Licht führt.
+
+Gerechnet wird in festen Schritten von 1/240 s; die Spur ist eine Reihe
+von Punkten (alle 0,008) in einem Raster von Fächern, damit die Suche nach
+der nächsten Spur schnell bleibt. Aufgezeichnet wird, wo er ist (`a`, `b`
+in Zweitausendsteln des Radius), und `c`: 1 links, 2 rechts, 4 erloschen,
+dazu 8 je Licht. Gegner fliegen als farbige Lichtpunkte mit kurzem Schweif
+und Namen mit; ein angeschauter Lauf baut mit seiner Saat dieselben Lichter,
+der Glühwurm fliegt durch seine aufgezeichneten Orte, und die Spur entsteht
+daraus neu. Der eingebaute Pilot (`pilot`, alle 50 ms) probiert neun kurze
+Pläne (links, geradeaus, rechts, dann noch einmal eins davon) gegen die Spur
+und das Ufer und nimmt den sichersten, der zum Licht führt – für die
+Vorführung, den Hinweis und die Prüfung. Die Tafel zeigt «Deine Lichter»
+und darunter, wie es endete und wie lange er flog.
+
+**Das Bild.** Wiese, Farn, Steine, der Weiher mit Mond, Sternen und
+Seerosen und das Schilf sind einmal vorgemalt (in voller Auflösung) und
+werden 1:1 aufgelegt; Lichter, Glühwurm und Funken sind vorgemalte Scheine.
+Die Spur sind vier Striche übereinander im Mischmodus «lighter» (weiter
+Schein, Schein, heller Kern, Glanzlinie), ihr hinteres Ende wird blasser,
+und alle anderthalb Sekunden läuft ein Lichtpuls hinab. Jedes Licht wirft
+Wellenringe und Funken, auf dem gespiegelten Mond zittern helle Striche,
+drei Nebelschwaden ziehen langsam über das Bild. Sieben Klänge aus
+vorhandenen: das Losfliegen, ein Perlenklang je Licht (eine pentatonische
+Leiter hinauf, nach jedem Mondtropfen von vorn und etwas höher), eine Harfe
+für den Mondtropfen, das Verpuffen beim Erlöschen, ein Platschen am Schilf,
+die Grillen der Sommernacht und das Summen der Flügel (je schneller, desto
+lauter) als Schleifen.
+
+Prüfung 4g82: Vor dem Start steht die Regel in einem Satz; der Pilot holt
+im Spiel in vier Nächten über ein Dutzend Lichter, zweimal gleich; wer
+nichts tut, holt das erste Licht und fliegt ins Schilf; die ersten drei
+Lichter liegen immer gleich, die ersten zwölf nah der Mitte, die
+Mondtropfen sind das 5., 10., … Licht, später liegen die Lichter weiter
+auseinander, Tempo und Spur steigen; am Anfang lässt sich kreisen, mit
+langer Spur fliegt er sich im Kreis in die eigene, geradeaus holt er das
+erste Licht und endet im Schilf; blindes Halten holt kaum ein Licht, schnelle
+Spieler kommen klar weiter als langsame, und auch die langsamsten fliegen
+über sechs Sekunden; Tasten und Finger lenken wie beschrieben; die Tafel
+zeigt Lichter und Grund; ein eigener Lauf wird hinterlegt (Fassung g1) und
+fliegt angeschaut genau gleich, mit denselben Lichtern und ihrem Klang.
 
 ### Tresor (Dezember 2026)
 

@@ -135,6 +135,7 @@ service cloud.firestore {
         "doppelganger",
         "mirrorCabinet",
         "iceAxe",
+        "glowWorm",
         "safeCrack",
       ];
     }
