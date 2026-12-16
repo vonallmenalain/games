@@ -127,6 +127,7 @@ service cloud.firestore {
         "dominoRun",
         "summerSnowman",
         "stormEye",
+        "dulcimer",
       ];
     }
 

@@ -77,4 +77,5 @@ export const SPIELE = {
   "dominoRun": ["Dominobahn", "Punkte"],
   "summerSnowman": ["Schneemann im Sommer", "Meter"],
   "stormEye": ["Auge des Sturms", "Ringe"],
+  "dulcimer": ["Hackbrett", "Noten"],
 };

@@ -6161,6 +6161,98 @@ sie sollen, Anfänger sehen den Hinweis; die Tafel zeigt Ringe, Grund und
 Sekunden; ein eigener Lauf wird hinterlegt (Fassung e1) und läuft angeschaut
 gleich, mit denselben Ringen und Klängen.
 
+### Hackbrett (Dezember 2026)
+
+**Hackbrett** (`hackbrett.js`, `dulcimer`, Fassung `h1`, Einheit «Noten») –
+ein altes Appenzeller Hackbrett liegt auf dem Nussbaumtisch einer Stube,
+unter der Lampe, von oben gesehen und ein wenig in die Tiefe geneigt
+(2D-Canvas, hoch wie quer): der Rahmen aus Nussbaum mit heller Ahorneinlage
+und Rauten, der dunkle Resonanzboden mit Maserung und zwei Rosetten, die
+Stege mit Beinkappen, die Anhänge- und die Stimmwirbel, daneben (quer) Noten,
+Ersatzschlegel und der Stimmschlüssel. Vier Saitenchöre sind die vier
+Spalten. Eine Regel: **Schlag die leuchtende Saite an – immer die unterste,
+bevor sie über den Steg rutscht.**
+
+**Die Noten.** Jede Zeile hat genau eine leuchtende Saite (beim Doppelgriff
+zwei); die Zeilen rutschen dem Steg unten entgegen. Wer den Chor einer
+Note anschlägt, spielt sie – egal wie früh, solange sie in Sicht ist (4,4
+Zeilen, `SICHT`). Ein Tipp ins Leere (noch nichts in Sicht) tut nichts.
+**Aus** ist es mit dem ersten Fehlgriff (ein Chor, auf dem die unterste
+offene Note nicht liegt – auch ein zweiter Schlag auf dieselbe Saite eines
+halben Doppelgriffs) und mit der ersten Note, die 0,8 Zeilen über den Steg
+hinaus ist (`GNADE`). **Punkte:** jede angeschlagene Saite einen, dazu je
+Zeile, die eine lange Note gehalten wird, einen. Loslassen ist kein Fehler,
+es kostet nur diese Punkte; wer die nächste Note anschlägt, lässt die lange
+los.
+
+**Die Melodie.** Jeder Anschlag spielt die nächste Note eines Medleys
+gemeinfreier Stücke, immer in derselben Folge: Morgenstimmung (Grieg, 1875,
+24 Noten), Wiegenlied (Brahms, 1868, 27), Ode an die Freude (Beethoven,
+1824, in D-Dur, 62), Menuett G-Dur (Petzold, 1725, beide Teile, 64), Für
+Elise (Beethoven, 1810, 35), Eine kleine Nachtmusik (Mozart, 1787, 18), In
+der Halle des Bergkönigs (Grieg, 1875, 26), Rondo alla turca (Mozart, 1783,
+23) – 279 Noten, dann von vorn. Lange Noten liegen dort, wo die Melodie
+einen Ton hält; der Doppelgriff spielt die Terz der Tonart darunter auf dem
+linken Chor. Fängt ein Stück an, steht sein Titel mit Komponist und Jahr
+auf einem Schild über dem Brett.
+
+**Die Kurve.** Die ersten zehn Zeilen kommen ruhig und gleichmässig (1,9
+Zeilen je Sekunde, `V0`, `RUHIG`), dann zieht das Tempo stetig an: je
+Sekunde um 0,16 Zeilen je Sekunde (`ZUG`), höchstens 14 (`VMAX`) – nach
+etwa 30 s sind es 5,7, nach 45 s 8. Alles Neue kommt an festen Stellen:
+lange Noten ab der 25. Note (`LANG_AB`), Doppelgriffe ab der 57. jede achte
+(`DOPPEL_AB`), ab der 161. jede vierte (`DICHT_AB`), dieselbe Saite zweimal
+hintereinander erst ab der 41. (`GLEICH_AB`; nie dreimal, nie nach einer
+langen Note oder einem Doppelgriff). Der Zufall (zufall.js; im Turnier für
+alle derselbe) wählt nur die Chöre. Bis zur 12. Note gibt es also nichts
+als einfache Noten auf wechselnden Chören.
+
+**Die Steuerung.** Ein Finger irgendwo in der Spalte – die ganze Höhe zählt,
+oben wie unten –, mehrere Finger zugleich für Doppelgriffe; gedrückt halten
+für lange Noten. Am Rechner D F J K (oder 1 2 3 4). Der erste Tipp startet
+nur. Der Ton kommt sofort beim Tippen, nicht erst mit dem nächsten Bild:
+Ein Tipp, der sicher trifft, schlägt die Saite gleich an.
+
+**Der Klang.** Jede Saite ist ein gezupftes Hackbrett nach Karplus-Strong,
+in klang.js vorgerechnet und zwischengespeichert (`hackbrett`): drei leicht
+verstimmte Saiten je Chor (die Schwebung), angeschlagen mit einem weichen
+Schlegel und etwas Geräusch, mit dem Nachklingen eines Resonanzbodens; die
+Tonhöhen der nächsten Noten werden schon vorher gerechnet (`stimmen`).
+Gehaltene Noten klingen im Tremolo, beide Schlegel abwechselnd. Dazu ein
+Fehlgriff (`hackbrett-fehl`: zwei Saiten einen Halbton auseinander, ein
+Schnarren), das Ende (`whomp-weich`) und der Kachelofen (`a-knistern`). Vier
+Plätze `hackbrett.*`.
+
+**Aufzeichnung und Zuschauen** (geist.js, Fassung `h1`): je 33 ms a die
+Zeile der untersten offenen Note, b ihr Stück, c die Anschläge (je Chor der
+Schritt 1 bis 8, in dem er angeschlagen wurde, zur Basis 9, dazu der
+Schritt des Loslassens) mal 8, dazu 4 am Ende. Die Anschläge stehen in c,
+weil geist.js c nie mittelt. Beim Zuschauen rechnet der Kern mit denselben
+Anschlägen alles neu – Noten, Halten, Fehler und Töne. Die Gegner sind
+Lichter am Rand des Bretts, auf der Höhe, wo sie gerade spielen.
+
+**Das Bild.** Tisch, Rahmen, Resonanzboden, Stege, Saiten und Lampenlicht
+sind vorgemalt und werden 1:1 kopiert; die Noten sind vorgemalte Kapseln aus
+Licht (gold, beim Fehler rot), in drei Stücken gestreckt. Was sich bewegt:
+die Schlegel (sie fliegen zur nächsten Note und schlagen an, mit Schatten),
+die angeschlagenen Saiten (sie schwingen), Funken, Staub im Lampenlicht und
+beim Verpassen die Bahn, die ein Stück zurückrollt.
+
+**Prüfung 4g72:** Der Pilot spielt in vier festen Läufen anderthalb Minuten
+lang jede Note und hält jede lange, zweimal gleich; wer nichts tut, verpasst
+die erste Note nach knapp zwei Sekunden; das Medley, die Chöre, die langen
+Noten und die Doppelgriffe stehen, wo sie sollen, und das Tempo bleibt erst
+ruhig und zieht dann an; Anschlag, Fehlgriff, Tipp ins Leere, Verpassen,
+Doppelgriff und lange Note wirken wie vorgesehen; blindes Tippen kommt nicht
+weit; flinke Spieler kommen klar weiter als langsame, ohne dass diese in den
+ersten Sekunden scheitern – und auch die flinken nicht über Minuten; die
+Taste startet, dann trifft sie, und der Ton kommt noch vor dem nächsten
+Bild; ein Klick oben in der Spalte meint ihren Chor; zwei Finger spielen
+den Doppelgriff, die gehaltene Taste die lange Note; die Tafel nennt Noten,
+Grund, Stück und Sekunden; ein eigener Lauf wird hinterlegt und läuft
+angeschaut genau gleich – dieselben Anschläge, dieselben gehaltenen Zeilen,
+derselbe Fehlgriff, mit Saiten und Fehlgriff im Ton.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026
