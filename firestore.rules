@@ -126,6 +126,10 @@ service cloud.firestore {
         "avalancheBeacon",
         "dominoRun",
         "summerSnowman",
+        "stormEye",
+        "dulcimer",
+        "ropeTeam",
+        "fleaCircus",
         "mopedFlip",
       ];
     }
