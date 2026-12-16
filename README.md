@@ -6769,9 +6769,13 @@ gegenüber). Die Schrauben: `L0`, `L1`, `L2`, `Q_AB`, `Q_BIS`, `KOLL`, `V` und i
 
 **Die Steuerung.** Am Rechner läuft die Figur zur Maus (oder mit den
 Pfeiltasten, WASD), höchstens 13 Einheiten je Schritt (394 je Sekunde, für
-alle gleich, `V`). Am Handy führt sie der Finger wie auf einem Touchpad: Er
-kann irgendwo liegen, die Figur geht seiner Bewegung nach, so schnell sie
-kann – der Finger verdeckt nichts. Ein feiner Ring zeigt, wohin sie will.
+alle gleich, `V`). Am Handy wie beim Zeitlupen-Ninja: Der Finger kann
+irgendwo liegen (auch unten am Rand – er verdeckt nichts), ein Wisch von
+9 Pixeln (`ZUG_SCHRITT`) gibt die Richtung, und die Figur läuft darin
+weiter, solange der Finger liegt, auch wenn er still ist – bis ein neuer
+Wisch sie umlenkt; der Anker wandert dabei mit, kleine Korrekturen genügen.
+Loslassen hält sie an. Ein Ring unter dem Finger mit einem Pfeil zeigt die
+Richtung; mit der Maus zeigt ein feiner Ring, wohin sie will.
 Der erste Tipp, Klick oder Pfeil startet die Runde. In den ersten drei
 Runden zeigt in den ersten zwei Schleifen eine gestrichelte Linie zum
 Schlüssel, dann zum Tor.
@@ -6818,7 +6822,8 @@ an knapper und die Wege weiter; Gehen, das verschlossene Tor, Schlüssel,
 Tor mit Restzeit, Rücklauf, der Beginn an der Tür und die Begegnung mit dem
 früheren Ich (auch wer stehen bleibt) wirken wie beschrieben; ungenaue
 Spieler kommen durch den Anfang, genaue klar weiter; Maus, Pfeiltaste und
-Finger (wie ein Touchpad) führen die Figur; die Tafel rechnet Schleifen und
+Finger führen die Figur – ein Wisch gibt die Richtung, still liegen läuft
+weiter, ein neuer Wisch lenkt um, Loslassen hält an; die Tafel rechnet Schleifen und
 Restzeit zusammen; zwei eigene Läufe werden hinterlegt (Fassung d1) und
 laufen angeschaut genau gleich – Figur und jedes Echo zu jeder Zeit am
 selben Ort, mit denselben Toren und ihrem Klang.

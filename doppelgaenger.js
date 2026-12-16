@@ -27,9 +27,10 @@
  * entstehen – mit genau denselben Echos, die ja selbst aufgezeichnet sind.
  *
  * Steuerung: Am Rechner läuft die Figur zur Maus (oder mit den Pfeiltasten,
- * WASD). Am Handy führt sie der Finger wie auf einem Touchpad: Er kann
- * irgendwo liegen, die Figur geht seiner Bewegung nach, so schnell sie kann
- * (für alle gleich schnell) – der Finger verdeckt nichts.
+ * WASD). Am Handy wie beim Zeitlupen-Ninja: Der Finger liegt irgendwo (auch
+ * unten am Rand – er verdeckt nichts), ein Wisch gibt die Richtung, und die
+ * Figur läuft darin weiter, solange der Finger liegt, auch wenn er still
+ * ist – bis ein neuer Wisch sie umlenkt (ZUG_SCHRITT). Loslassen hält sie an.
  */
 (() => {
   "use strict";
@@ -536,9 +537,12 @@
   let zuschauer = null;
   let klHalle = null;
   let klRueck = null;
-  // Der Zeiger: wo die Maus ist (x, y in CSS-Pixeln), oder wohin der Finger
-  // die Figur gezogen hat (zx, zy in Einheiten, wie auf einem Touchpad).
-  const zeiger = { da: false, art: "touch", id: null, x: 0, y: 0, zx: 0, zy: 0, ziel: false, maus: false };
+  // Der Zeiger: wo die Maus ist oder der Finger liegt (x, y in CSS-Pixeln).
+  // Der Finger gibt eine Richtung (richtung, Einheitsvektor, y nach oben):
+  // Sie gilt, bis er vom Anker (ankerX, ankerY) wieder ZUG_SCHRITT weit
+  // gezogen wird – dann gilt die neue, und der Anker rückt nach.
+  const ZUG_SCHRITT = 9;
+  const zeiger = { da: false, art: "touch", id: null, x: 0, y: 0, ankerX: 0, ankerY: 0, richtung: null, maus: false };
   const tasten = new Set();
 
   function clearStep() {
@@ -717,7 +721,8 @@
     }
     if (tasten.size) return { x: S.x, y: S.y };
     if (zeiger.maus) return weltVon(zeiger.x, zeiger.y);
-    if (zeiger.ziel) return { x: zeiger.zx, y: zeiger.zy };
+    const f = zeiger.da && zeiger.richtung;
+    if (f) return { x: S.x + f.x * 200, y: S.y + f.y * 200 };
     return null;
   }
 
@@ -1563,23 +1568,51 @@
     }
   }
 
-  // Wohin der Finger (oder die Maus) die Figur zieht – ein feiner Ring.
+  // Wohin die Maus die Figur zieht – ein feiner Ring. Wo der Finger liegt:
+  // ein leiser Ring, und gilt eine Richtung, ein Pfeil dorthin.
   function zeichneZiel() {
     const S = state.S;
     if (state.phase !== "spiel" || state.endet || state.autopilot || S.lage !== "lauf") return;
-    let z = null;
-    if (zeiger.maus) z = weltVon(zeiger.x, zeiger.y);
-    else if (zeiger.ziel) z = { x: zeiger.zx, y: zeiger.zy };
-    if (!z) return;
-    const p = kern.grenze(Math.round(z.x), Math.round(z.y));
-    const d = Math.hypot(p.x - S.x, p.y - S.y);
-    if (d < 30) return;
     const m = view.m;
+    if (zeiger.maus) {
+      const w = weltVon(zeiger.x, zeiger.y);
+      const p = kern.grenze(Math.round(w.x), Math.round(w.y));
+      if (Math.hypot(p.x - S.x, p.y - S.y) < 30) return;
+      g.beginPath();
+      g.arc(X(p.x), Y(p.y), 14 * m, 0, TAU);
+      g.strokeStyle = "rgba(255, 220, 160, 0.45)";
+      g.lineWidth = Math.max(1, 3 * m);
+      g.stroke();
+      return;
+    }
+    if (!zeiger.da) return;
+    const d = view.dpr;
+    const x = zeiger.x * d, y = zeiger.y * d;
+    g.save();
+    g.lineCap = "round";
+    g.lineJoin = "round";
     g.beginPath();
-    g.arc(X(p.x), Y(p.y), 14 * m, 0, TAU);
-    g.strokeStyle = "rgba(255, 220, 160, 0.45)";
-    g.lineWidth = Math.max(1, 3 * m);
+    g.arc(x, y, 26 * d, 0, TAU);
+    g.fillStyle = "rgba(8, 6, 14, 0.22)";
+    g.fill();
+    g.strokeStyle = "rgba(255, 228, 180, 0.4)";
+    g.lineWidth = 1.5 * d;
     g.stroke();
+    const r = zeiger.richtung;
+    if (r) {
+      const ux = r.x, uy = -r.y;
+      const sx = x + ux * 40 * d, sy = y + uy * 40 * d;
+      g.strokeStyle = "rgba(255, 236, 200, 0.8)";
+      g.lineWidth = 3 * d;
+      g.beginPath();
+      g.moveTo(x + ux * 12 * d, y + uy * 12 * d);
+      g.lineTo(sx, sy);
+      g.moveTo(sx - (ux * 9 + uy * 7) * d, sy - (uy * 9 - ux * 7) * d);
+      g.lineTo(sx, sy);
+      g.lineTo(sx - (ux * 9 - uy * 7) * d, sy - (uy * 9 + ux * 7) * d);
+      g.stroke();
+    }
+    g.restore();
   }
 
   // Für Neue: eine gestrichelte Linie zum Schlüssel, dann zum Tor.
@@ -1803,7 +1836,7 @@
     state.neuling = !((Number(store.read()?.runs) || 0) >= 3);
     if (state.autopilot) state.autopilot = pilot.pilotNeu(state.autopilotArt || {});
     zeiger.da = false;
-    zeiger.ziel = false;
+    zeiger.richtung = null;
     tasten.clear();
     shell.setCount(0);
     gegner?.runde();
@@ -1827,7 +1860,7 @@
   function promptSetzen() {
     if (!promptEl) return;
     const wie = state.beruehrung
-      ? "Zieh mit dem Finger, die Figur geht mit"
+      ? "Wisch irgendwo mit dem Finger – die Figur läuft in diese Richtung, bis du loslässt"
       : "Die Figur läuft zur Maus (oder mit den Pfeiltasten)";
     const text = `${wie}: Hol den Schlüssel und geh durchs Tor, bevor die Uhr abläuft. Dann läuft die Zeit zurück – und jedes frühere Ich geht seinen Weg noch einmal. Begegne keinem.`;
     if (promptEl.textContent !== text) promptEl.textContent = text;
@@ -1864,7 +1897,7 @@
     if (!state.grund) state.grund = "zeit";
     state.phase = "ende";
     zeiger.da = false;
-    zeiger.ziel = false;
+    zeiger.richtung = null;
     tasten.clear();
     const S = state.S;
     const punkte = S.punkte;
@@ -1916,8 +1949,9 @@
   zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
 
   // Die Maus: Wo sie im Bild ist, läuft die Figur hin. Der Finger (und der
-  // Stift) wie auf einem Touchpad: Er kann irgendwo liegen, die Figur geht
-  // seiner Bewegung nach, genau so weit. Aufsetzen packt sie dort, wo sie ist.
+  // Stift) wie beim Zeitlupen-Ninja: Er liegt irgendwo, ein Wisch gibt die
+  // Richtung, und sie gilt, solange er liegt – auch still –, bis ein neuer
+  // Wisch sie ändert. Loslassen hält die Figur an.
   function zeigerSetzen(event) {
     if (!canvas) return;
     const r = canvas.getBoundingClientRect();
@@ -1925,19 +1959,25 @@
     zeiger.y = event.clientY - r.top;
     zeiger.art = event.pointerType || "touch";
   }
+  // Ist der Finger seit dem Anker ZUG_SCHRITT weit gezogen, gilt genau diese
+  // Richtung, und der Anker rückt nach – die nächste misst ab hier.
   function fingerZieht(event) {
-    if (!canvas || !view.s) return;
+    if (!canvas) return;
     const r = canvas.getBoundingClientRect();
-    const x = event.clientX - r.left, y = event.clientY - r.top;
-    let zx = zeiger.zx + (x - zeiger.x) / view.s;
-    let zy = zeiger.zy - (y - zeiger.y) / view.s;
-    // Nicht über den Rand hinaus: Dort bliebe das Ziel sonst draussen hängen.
-    const d = Math.hypot(zx, zy);
-    if (d > K.RAND) { zx *= K.RAND / d; zy *= K.RAND / d; }
-    zeiger.zx = zx;
-    zeiger.zy = zy;
-    zeiger.x = x;
-    zeiger.y = y;
+    zeiger.x = event.clientX - r.left;
+    zeiger.y = event.clientY - r.top;
+    const dx = zeiger.x - zeiger.ankerX;
+    const dy = zeiger.ankerY - zeiger.y;
+    const l = Math.hypot(dx, dy);
+    if (l < ZUG_SCHRITT) return;
+    zeiger.richtung = { x: dx / l, y: dy / l };
+    zeiger.ankerX = zeiger.x;
+    zeiger.ankerY = zeiger.y;
+  }
+  function fingerLos() {
+    zeiger.da = false;
+    zeiger.id = null;
+    zeiger.richtung = null;
   }
   host.addEventListener("pointerdown", (event) => {
     if (event.target.closest("button, a, input")) return;
@@ -1945,11 +1985,11 @@
     zeigerSetzen(event);
     if (zeiger.art === "mouse") {
       zeiger.maus = true;
-    } else if (state.S) {
+    } else {
       zeiger.maus = false;
-      zeiger.zx = state.S.x;
-      zeiger.zy = state.S.y;
-      zeiger.ziel = true;
+      zeiger.ankerX = zeiger.x;
+      zeiger.ankerY = zeiger.y;
+      zeiger.richtung = null;
     }
     zeiger.da = true;
     zeiger.id = event.pointerId;
@@ -1957,21 +1997,23 @@
   });
   host.addEventListener("pointermove", (event) => {
     if (state.phase === "zuschauen" || state.phase === "ende") return;
-    if (event.pointerType === "mouse") {
-      zeigerSetzen(event);
-      if (state.phase === "spiel") zeiger.maus = true;
-      return;
-    }
-    if (event.pointerId !== zeiger.id || !zeiger.da) return;
+    if (event.pointerType !== "mouse") return;
+    zeigerSetzen(event);
+    if (state.phase === "spiel") zeiger.maus = true;
+  });
+  // Der Finger darf beim Wischen aus dem Bild gleiten: gelesen wird überall.
+  window.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "mouse" || event.pointerId !== zeiger.id || !zeiger.da) return;
+    if (state.phase === "zuschauen" || state.phase === "ende") return;
     fingerZieht(event);
   });
   const fingerWeg = (event) => {
-    if (event.pointerType !== "mouse" && event.pointerId === zeiger.id) zeiger.da = false;
+    if (event.pointerType !== "mouse" && event.pointerId === zeiger.id) fingerLos();
   };
   window.addEventListener("pointerup", fingerWeg);
   window.addEventListener("pointercancel", fingerWeg);
   host.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") zeiger.maus = false; });
-  window.addEventListener("blur", () => { zeiger.da = false; tasten.clear(); });
+  window.addEventListener("blur", () => { fingerLos(); tasten.clear(); });
 
   const TASTEN = {
     ArrowLeft: "l", ArrowRight: "r", ArrowUp: "o", ArrowDown: "u",
@@ -1985,7 +2027,6 @@
     event.preventDefault();
     tasten.add(t);
     zeiger.maus = false;
-    zeiger.ziel = false;
     if (state.phase === "bereit" && !shell.live) losGehts();
   });
   document.addEventListener("keyup", (event) => {
