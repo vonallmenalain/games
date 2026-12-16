@@ -19752,9 +19752,9 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       const lauf = window.LernappGeist.entpacke(geist?.bahn);
       const nassTon = (window.ArcadeKlang?.protokoll || []).filter((p) => p.id === "kreidebahn.nass").length;
-      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1, punkte: st.punkte, grund: st.grund, x: st.S.sx, spruenge: st.S.spruenge, nass: st.S.nassGeschafft, nassTon, kurs: window.LernappKreidebahn.kursText(12) };
+      return { kennung, v: d?.v, dt: d?.dt, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1, punkte: st.punkte, grund: st.grund, x: st.S.sx, spruenge: st.S.spruenge, nass: st.S.nassGeschafft, nassTon, kurs: window.LernappKreidebahn.kursText(12) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "k2" && gespielt.mitOrt && (gespielt.aus & 4) === 4 && gespielt.x >= 120 && gespielt.punkte >= 120 && gespielt.nass === 1,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "k2" && gespielt.v === 4 && gespielt.dt === 33 && gespielt.mitOrt && (gespielt.aus & 4) === 4 && gespielt.x >= 120 && gespielt.punkte >= 120 && gespielt.nass === 1,
       `Kreidebahn: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/kreidebahn?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappKreidebahn?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -19796,6 +19796,82 @@ try {
       `Kreidebahn: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, nachher })}`);
     pruefe(angeschaut.nass === gespielt.nass && gespielt.nassTon >= 1 && angeschaut.nassTon === gespielt.nassTon && angeschaut.spruenge === gespielt.spruenge && angeschaut.vorTafel >= 800 && neben.gleich > 200 && neben.max < 1e-6,
       `Kreidebahn: Beim Zuschauen fehlen die nasse Stelle, Sprünge oder der Sturz vor der Tafel, oder der Schlitten fährt nicht dort, wo er fuhr: ${JSON.stringify({ gespielt: { nass: gespielt.nass, nassTon: gespielt.nassTon }, ...angeschaut, weg: undefined, neben })}`);
+    await kontext.close();
+  }
+
+  // --- 4g66c. Kreidebahn: Auch ein langer Lauf lässt sich genau anschauen ----------
+  // Zwei Minuten mit unruhiger Hand passen nicht im vollen Takt in die
+  // Datenbank (12000 Zeichen). Bis Dezember 2026 fehlte dann jede zweite
+  // Höhe der Kreide, und beim Anschauen stürzte der Schlitten nach einer
+  // halben Minute, wo er nie gestürzt war. Jetzt (geist.js, packe, v 5)
+  // bleibt die Eingabe im vollen Takt und steht geteilt da (Höhe, Merkbits);
+  // dünner werden nur die Punkte und der Weg des Schlittens. Nachgerechnet
+  // fährt er genau wie damals: dieselbe Zeit, derselbe Ort, dieselben Punkte.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__lang")) return;
+      sessionStorage.setItem("__lang", "1");
+      localStorage.setItem("mini.name", "Langa");
+    });
+    await seite.goto(`${BASIS}/kreidebahn`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappKreidebahn?.view?.cssW > 0 && window.LernappKreidebahn.state.S, null, { timeout: 8000 });
+    // Der Pilot mit unruhiger Hand (je Lesen bis 3 Promille daneben) zwei
+    // Minuten lang, dann drückt er die Kreide ganz unten auf.
+    const damals = await seite.evaluate(() => {
+      const H = window.LernappKreidebahn;
+      const st = H.state;
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.autopilot(true);
+      const ruhig = H.pilot.ziel;
+      let a = 12345;
+      const z = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
+      let schluss = false;
+      H.pilot.ziel = (S, p) => {
+        if (schluss) return { t: 0, d: 1 };
+        const r = ruhig(S, p);
+        return { t: Math.max(0, Math.min(1000, r.t + Math.round((z() - 0.5) * 6))), d: r.d };
+      };
+      H.losGehts();
+      for (let n = 0; n < 2e5 && !st.endet && st.S.ms < 120000; n += 1) H.takt(1 / 60);
+      const zweiMinuten = st.S.ms >= 120000 && !st.endet;
+      schluss = true;
+      for (let n = 0; n < 2e4 && !st.endet; n += 1) H.takt(1 / 60);
+      H.pilot.ziel = ruhig;
+      return { zweiMinuten, ms: st.dauer, x: st.S.sx, punkte: st.punkte, grund: st.grund };
+    });
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("chalkTrack_")), null, { timeout: 8000 }).catch(() => {});
+    const angeschaut = await seite.evaluate(() => {
+      const H = window.LernappKreidebahn;
+      const { K, kern } = H;
+      const st = H.state;
+      H.autopilot(false);
+      const geist = window.__miniGeister?.get(`chalkTrack_${localStorage.getItem("mini.id")}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.abspieler(geist?.bahn);
+      if (!d || !lauf) return { kaputt: true };
+      // Nachgerechnet wie beim Zuschauen (kreidebahn.js, zuschauenTakt).
+      H.halte(d.s);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      const S = st.S;
+      let t = 0;
+      let dr = 0;
+      for (let n = 0; n < 3e5 && !S.aus && S.ms <= lauf.dauer; n += 1) {
+        if (S.tick % K.EIN === 0) {
+          const c = Math.round(lauf.ort(S.ms).c) || 0;
+          if (c & 4) break;
+          t = c >> 3;
+          dr = c & 1;
+        }
+        kern.schritt(S, t, dr);
+      }
+      return { zeichen: geist.bahn.length, v: d.v, dt: d.dt, dg: d.dg, g: d.g, geteilt: d.ck, ms: S.ms, x: S.sx, punkte: S.punkte, aus: S.aus };
+    });
+    pruefe(damals.zweiMinuten && angeschaut.v === 5 && angeschaut.zeichen <= 12000 && angeschaut.dt > 33 && angeschaut.dg === 33 && angeschaut.g === "c" && angeschaut.geteilt === 3
+      && angeschaut.aus && angeschaut.ms === damals.ms && angeschaut.x === damals.x && angeschaut.punkte === damals.punkte,
+      `Kreidebahn: Ein langer Lauf lässt sich nicht genau anschauen (die Eingabe ist zu dünn, oder der Schlitten fährt anders): ${JSON.stringify({ damals, angeschaut })}`);
     await kontext.close();
   }
 

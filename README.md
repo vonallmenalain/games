@@ -8011,7 +8011,32 @@ Probe zu Probe, die Schritte als Text (`v: 4`, Base64-VLQ wie in den
 Quellkarten der Browser, Wiederholungen als `~` und Anzahl): meist ein
 Zeichen je Zahl. Zwei Minuten Flug brauchen so um 7 400 Zeichen – gut drei
 Minuten passen in die Grenze von 12 000, ohne dass die Regeln sie anheben
-müssen; erst ein längerer Lauf wird verdichtet (jede zweite Probe). Abgespielt
+müssen; erst ein längerer Lauf wird verdichtet (`v: 5`, `geist.js`, `packe`).
+
+Verdichtet wird seit Dezember 2026 so, dass ein Lauf beim Anschauen derselbe
+bleibt. Viele Spiele rechnen ihn dabei Schritt für Schritt neu – aus der
+Eingabe, die mit aufgezeichnet ist (Kreidebahn: die Höhe der Kreide und ob
+sie aufliegt). Bis dahin fehlte in einem langen Lauf jede zweite Probe, auch
+die der Eingabe: Die Kreide hob beim Anschauen bis zu 33 ms zu früh ab, und
+eine Kreidebahn von knapp drei Minuten stürzte nach einer halben Minute ins
+Nasse, wo sie nie gestürzt war. Jetzt:
+
+- Eine Liste aus einem Wert und ein paar Merkbits (Höhe × 8, dazu 1 für
+  «liegt auf») steht geteilt da, wo das kürzer ist – die Merkbits ändern
+  sich selten und kosten fast nichts (die Kreide: gut 40 % kürzer).
+- Welche Listen Eingabe sind, steht in `mini-games.js` (`ANSEHBAR`,
+  `eingabe`: Kreidebahn, Flohzirkus und Spiegelkabinett `c`, Leuchtturm
+  `ac`). Sie bleiben im vollen Takt; dünner werden zuerst die Punkte und der
+  Rest, bis auf eine Probe je halbe Sekunde (für die Geister reicht das, sie
+  fahren auf der Kurve).
+- Erst wenn auch das nicht reicht, wird die Eingabe dünner.
+
+Eine Kreidebahn mit unruhiger Hand passt so gut vier Minuten lang genau in
+die 12 000 Zeichen (vorher anderthalb). Was als `v: 4` Platz hat, steht
+weiter Zeichen für Zeichen so da wie bisher. Schon gespeicherte, ausgedünnte
+Läufe lassen sich nicht mehr retten – die fehlenden Proben sind weg.
+
+Abgespielt
 wird auf derselben weichen Kurve wie die Geister im Multiplayer (`geist.js`,
 `kurve`) – so läuft der Lauf so flüssig wie damals. Ältere Aufzeichnungen
 (viermal je Sekunde als Zahlen, `v: 1`; zehnmal als Liste von Schritten,

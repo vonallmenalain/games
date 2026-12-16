@@ -786,8 +786,13 @@ pruefe("live-spiel.js zeigt die anderen mit gemessenem Verzug auf einer Kurve",
 // in Text gepackt (v 4), abgespielt auf derselben Kurve wie im Multiplayer.
 const geistJs = lies("geist.js");
 pruefe("geist.js zeichnet dreissigmal je Sekunde auf (TAKT_MS 33)", /const TAKT_MS = 33;/.test(geistJs));
-pruefe("geist.js packt die Aufzeichnung als Text (v 4) und liest auch v 1 und v 2",
-  /v: 4, dt, p: alsText\(p\)/.test(geistJs) && /!\[1, 2, 4\]\.includes\(d\.v\)/.test(geistJs));
+pruefe("geist.js packt die Aufzeichnung als Text (v 4, lang verdichtet v 5) und liest auch v 1 und v 2",
+  /v: 4, dt: TAKT_MS, p: punkte\(1\)/.test(geistJs) && /v: 5, dt: TAKT_MS \* mr/.test(geistJs) && /!\[1, 2, 4, 5\]\.includes\(d\.v\)/.test(geistJs));
+// Eine lange Aufzeichnung wird dünner – die Eingabe, aus der ein Spiel beim
+// Zuschauen seinen Lauf neu rechnet, zuletzt (Kreidebahn, Dezember 2026).
+pruefe("geist.js verdichtet die Eingabe einer langen Aufzeichnung zuletzt (ANSEHBAR, eingabe)",
+  /packe\(z\.auf, zufall\?\.saat\?\.\(\) \?\? null, z\.vorlauf, eingabeVon\(spiel\)\)/.test(geistJs)
+  && /chalkTrack: \{ fassung: "k\d+", eingabe: "c" \}/.test(miniJs));
 pruefe("geist.js spielt auf der Kurve ab (abspieler → kurve)", /ort: \(ms\) => \(proben \? kurve\(proben, ms, \{ winkel \}\) : null\)/.test(geistJs));
 
 // Zuschauen in den Spielen ohne Figur: Sie melden ihre Züge (zug) und bauen

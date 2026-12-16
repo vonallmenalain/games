@@ -359,6 +359,11 @@
   // winkel: c in der Lage ist ein Winkel (mal 100) – im Multiplayer gleitet
   // er bei den anderen mit, statt zehnmal je Sekunde zu springen
   // (live-spiel.js). In den übrigen ist c ein Zustand (Ast, Schub).
+  // eingabe: aus welchen Listen (a, b, c) das Spiel seinen Lauf beim
+  // Zuschauen Schritt für Schritt neu rechnet. Wird eine lange Aufzeichnung
+  // für die Datenbank verdichtet, bleiben sie am längsten im vollen Takt
+  // (geist.js, packe) – fehlte dort jede zweite Probe, führe der Lauf beim
+  // Anschauen anders als damals.
   const ANSEHBAR = {
     vineSwing: { fassung: "s1", fest: true },
     tunnelFlight: { fassung: "t1", winkel: true },
@@ -496,7 +501,7 @@
     // Schritte; der Schlitten fährt beim Zuschauen aus der Saat Schritt für Schritt neu – kreidebahn.js,
     // zuschauenTakt. Fassung k2: Seit Dezember 2026 geht die Kreide nie aus (keine Stummel mehr), die Welt
     // hat mehr Engpässe und alle hundert Meter eine nasse Stelle – ältere Läufe passen nicht mehr.
-    chalkTrack: { fassung: "k2" },
+    chalkTrack: { fassung: "k2", eingabe: "c" },
     // Der Feuerwerker: a die gezündeten Ringe, b die Fehlzündungen bisher, c die Abschüsse mal 8 und 4 am
     // Ende. Die Abschüsse: je Rohr eine Ziffer zur Basis 9 (links ×1, Mitte ×9, rechts ×81) – 0 keiner, 1 bis 8
     // in welchem der acht Schritte dieser 33 ms. Sie stehen in c, weil geist.js c nie mittelt (a und b schon).
@@ -544,7 +549,7 @@
     // und 1, solange er liegt (qx, qy: Fünftelzentimeter, qy vom unteren Bildrand aus), 2, sobald die
     // Runde vorbei ist. Gelesen wird alle drei Schritte; der Floh springt beim Zuschauen aus der Saat
     // Schritt für Schritt neu – flohzirkus.js, zuschauenTakt.
-    fleaCircus: { fassung: "f1" },
+    fleaCircus: { fassung: "f1", eingabe: "c" },
     // Das Töffli: a, b, wo es ist (Dezimeter), c 1 solange der Finger liegt und 4 nach dem Ende, dazu die
     // Neigung in 64steln einer Drehung mal 8 (fürs Bild der Gegner). Gelesen wird alle drei Schritte; die
     // Fahrt entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – toeffli.js, zuschauenTakt.
@@ -552,7 +557,7 @@
     // Der Leuchtturm: a, wohin die Hand den Turm stellte (Teile, 2048 je Umdrehung), b, wo die Flamme ist
     // (Hundertstel Stockwerke), c das Ende (1 Pfütze, 2 kein Zug). Gelesen wird alle drei Schritte; die
     // Flamme fällt beim Zuschauen aus der Saat Schritt für Schritt neu – leuchtturm.js, zuschauenTakt.
-    lighthouse: { fassung: "l2" },
+    lighthouse: { fassung: "l2", eingabe: "ac" },
     // Doppelgänger: a, b wo die Figur ist (Einheiten zu 2 cm), c die Schleife mal 8, dazu 1 mit Schlüssel,
     // 2 während die Zeit zurückläuft, 4 am Schluss. Türen und Schlüssel kommen beim Zuschauen aus der Saat,
     // die Echos aus der Aufzeichnung selbst – doppelgaenger.js, zuschauenTakt.
@@ -561,7 +566,7 @@
     // dem Ende, darüber das zuletzt umgeklappte Feld + 1 (mal 2) und darüber, wie viele Spiegel
     // umgeklappt sind (mal 128). Gelesen wird alle drei Schritte; der Lauf entsteht beim Zuschauen
     // aus der Saat und denselben Tipps Schritt für Schritt neu – spiegelkabinett.js, zuschauenTakt.
-    mirrorCabinet: { fassung: "s1" },
+    mirrorCabinet: { fassung: "s1", eingabe: "c" },
     // Das Murmeltier: a, b, wo es ist (Dezimeter), c der Finger als Zahl ((x + 64) + 128 · (y + 64), x, y in
     // Vierzigstelmetern vom Tier aus), nach dem Ende mit 16384. Gelesen wird alle drei Schritte; der Aufstieg
     // entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – pickel.js, zuschauenTakt.
