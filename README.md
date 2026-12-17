@@ -5844,7 +5844,7 @@ angeschaut genau gleich.
 
 ### Dominobahn (Dezember 2026)
 
-**Dominobahn** (`dominobahn.js`, `dominoRun`, Fassung `d1`, Einheit
+**Dominobahn** (`dominobahn.js`, `dominoRun`, Fassung `d2`, Einheit
 «Punkte») – ein langer Holztisch am Abend, schräg von oben gesehen (2D-Canvas,
 Blick aus 53°): Bretter aus Eiche, Nussbaum, Kirsche und Kiefer, darauf
 Tassen mit Kaffee, Teekannen, Gläser, Teelichter mit flackernder Flamme,
@@ -5852,33 +5852,45 @@ Tassen mit Kaffee, Teekannen, Gläser, Teelichter mit flackernder Flamme,
 dem Boden Teppiche. Über dem Tisch hängen Lampen, alle 22 Einheiten eine: Wo
 sie scheinen, ist es warm und hell, dazwischen dämmrig. Eine Murmel stösst
 die Kette an. **Hinter deinem Finger kippt die Kette, und du legst die
-Steine davor.** Der Stift (ein heller Ring) ist der Kopf der Kette; der
-Finger führt ihn wie ein Touchpad, eins zu eins, wo auch immer er liegt –
-am besten unten, wo er nichts verdeckt. Aufsetzen packt den Stift dort, wo
-er ist; Absetzen und neu Ansetzen verschiebt nichts. Der Stift hängt am
-Tisch, nicht am Bild: Die Kamera folgt der Front, ein ruhender Finger legt
-keine Steine. Am Rechner zieht die Maus mit gedrückter Taste; Tasten gibt es
-nicht (mit Pfeilen liesse sich keine Kurve so legen wie mit dem Finger).
+Steine davor.** Der Stift (ein heller Ring mit einem Pfeil, wohin er
+läuft) ist der Kopf der Kette. **Gesteuert wird wie im Zeitlupen-Ninja
+(seit Dezember 2026, Fassung `d2`):** Ziehen gibt die Richtung – es zählt
+die letzte Zugrichtung ab 8 Bildpunkten (`ZUG_SCHRITT`), nicht, wo der Finger
+liegt –, und solange er liegt, läuft der Stift von selbst weiter, ohne
+Nachgreifen. Wo der Finger liegt, zeigt ein leiser Ring mit Pfeil die
+Richtung. Loslassen hält den Stift an, die Front nicht. Am Rechner zieht die
+Maus mit gedrückter Taste, oder es gelten die Pfeiltasten und WASD. Die
+Richtung wird in `kern.lenken` zu einem Ziel für den Stift (alle drei
+Schritte): Er läuft auf einem Strahl vom letzten Stein aus, mit 9 Einheiten
+je Sekunde (`V_STIFT0`) oder dem 1,35-fachen der Front (`V_STIFT_F`),
+höchstens 20 (`V_STIFT_MAX`), und biegt je Stein höchstens 30°
+(`DREH_COS`) – ein Zug zur Seite gibt einen Bogen, nie eine zu enge Kurve.
+**Ein Zug gegen die Kette** (mehr als 125°, `ZURUECK_COS`) lässt ihn die
+Kette zurücklaufen: Am Stein davor nimmt er den letzten auf (`UNDO_R`), und
+so fort, solange gezogen wird und die Steine noch nicht fallen. Weiter als
+bis zum oberen Rand der Sicht und zum Tischrand läuft er nicht. (Bis
+Fassung `d1` führte der Finger den Stift wie ein Touchpad, eins zu eins; am
+Handy musste man dauernd nachgreifen, und einen roten Stein nahm nur zurück,
+wer den Stein davor traf.)
 
 **Der Abstand wächst mit dem Tempo:** Ist der Stift einen Abstand vom
-letzten Stein entfernt, steht dort der nächste – ruhig gezogen (bis
-`V_RUHIG`, 10 Einheiten je Sekunde) 0,9 (`A0`), schneller weiter, bei
-`V_GRENZE` (26) 1,4 (`A_MAX`). Darüber reicht der Stein nicht mehr hinüber,
-und die Kette bleibt dort stehen. Gezählt wird nur das Tempo vom letzten
-Stein weg (zurückziehen und daneben warten macht die Steine nicht weiter).
-Wer zu langsam ist, wird eingeholt: Die Front kippt die ersten zwölf
-Sekunden ruhig mit 3,6 (`V0`, `T0`), dann bis 50 s auf 12 (`V1`, `T1`) und
-danach jede Sekunde 0,12 schneller (`V2`). Ein Stein ist 1,5 hoch, 0,8 breit.
+letzten Stein entfernt, steht dort der nächste – bis `V_RUHIG` (10
+Einheiten je Sekunde) 0,9 (`A0`), schneller weiter, bei `V_GRENZE` (26)
+1,4 (`A_MAX`); weil der Stift höchstens 20 läuft, bleibt es unter 1,25.
+Wer zögert, wird eingeholt: Die Front kippt die ersten zwölf Sekunden ruhig
+mit 3,6 (`V0`, `T0`), dann bis 50 s auf 12 (`V1`, `T1`) und danach jede
+Sekunde 0,12 schneller (`V2`). Ein Stein ist 1,5 hoch, 0,8 breit.
 
-**Was die Kette stoppt, ist vorher zu sehen:** Der nächste Stein steht als
-Schatten am Stift, bernsteinfarben, wenn er schon weit ist, rot mit einem
-Wort, wenn er nicht hält – zu weit, zu eng (mehr als 38° je Stein,
-`KNICK_COS`), auf einem Ding, im Kaffee, auf der eigenen Kette, zu schräg
-über die Kante eines Läufers oder einer Bücherstufe (mehr als 35°,
-`KANTE_COS`) oder in der Lücke. Liegt doch ein roter Stein, legt der Stift
-nichts mehr, bis er zurückgezogen ist: Zurück über den Stein davor nimmt ihn
-wieder auf (`UNDO_R_F`), ebenso gewöhnliche Steine, solange sie noch nicht
-fallen. **Lücken zwischen zwei Tischen:** Wer gerade darauf zu legt, dessen
+**Was die Kette stoppen würde, ist vorher zu sehen:** Der nächste Stein
+steht als Schatten am Stift, rot mit einem Wort, wenn er nicht hielte – zu
+eng (mehr als 38° je Stein, `KNICK_COS`), auf einem Ding, im Kaffee, auf der
+eigenen Kette, zu schräg über die Kante eines Läufers oder einer
+Bücherstufe (mehr als 35°, `KANTE_COS`), in der Lücke oder zu weit. **Ein
+solcher Stein wird nie gelegt:** Der Stift bleibt davor stehen und pulsiert
+rot (`S.block`), bis eine andere Richtung frei ist; wer neu ist, liest
+«Andere Richtung – oder kurz zurückziehen». Derweil kommt die Front näher –
+holt sie ihn ein, nennt die Tafel, was im Weg war. **Lücken zwischen zwei
+Tischen:** Wer gerade darauf zu legt, dessen
 letzter Stein vor der Kante wird zum Rampenstein – dunkles Holz, doppelt so
 hoch, er reicht 3,1 weit hinüber (`RAMPE_REICH`); der nächste Stein kommt
 drüben hin. Über breite Lücken (3,1 bis 3,8, `BRETT0`, `BRETT1`) führt ein
@@ -5886,10 +5898,9 @@ schmales Brett. **Fähnchen** auf Korken (rot mit weissem Kreuz) stehen neben
 der Bahn: Steht ein fallender Stein höchstens 1,5 daneben (`BONUS_R`), fällt
 das Fähnchen um, +25 (`BONUS`). Es hindert nichts.
 
-**Punkte:** jeder Stein, der fällt, einer – dazu die Fähnchen. Dicht gelegt
-gibt mehr Steine je Strecke, aber die Front kommt näher. Die Tafel am Ende
-nennt, was die Kette stoppte, wie viele Steine fielen, die Fähnchen und die
-Zeit.
+**Punkte:** jeder Stein, der fällt, einer – dazu die Fähnchen. Die Tafel am
+Ende nennt, dass die Kette einholte (und was den Stift blockierte, wenn er
+stand), wie viele Steine fielen, die Fähnchen und die Zeit.
 
 **Die Welt** kommt aus der Saat (`LernappZufall.fuer("dominoRun")`, im
 Turnier für alle dieselbe): ein Pfad mit Knoten, an dem die Abschnitte
@@ -5903,17 +5914,22 @@ Einheiten): die Öffnungen enger (1,6 → 0,6, `ENGE0`, `ENGE1`) und weiter zur
 Seite versetzt, die Lücken breiter (1,15 → 2,05), Läufer und Treppen
 schräger, der Anlauf kürzer.
 
-**Die Kurve:** Der Pilot kommt in jeder Welt gut zwei Minuten weit (129 s,
-eingeholt, weil die Front dann schneller ist als er legen mag);
-nachgebildete Spieler mit 100 bis 300 ms Verzug, Zittern quer und Strichen
-mit abgehobenem Finger kommen sehr gut 98 s, gut 68 s, mittel 48 s,
-schwach 34 s weit; genau (0,12 Zittern) 70 s gegen ungenau (0,6) 57 s im
-Median, hastig (ruckige Striche) 40 s. Die Nachbildung folgt der Bahn des
-Piloten – echte Spieler müssen die Lücken zwischen den Dingen selbst finden.
+**Die Kurve:** Der Pilot kommt in jeder Welt gut zwei Minuten weit (137 s,
+eingeholt, weil die Front dann schneller ist als der Stift mit höchstens
+20 läuft); er hält die Richtung auf seine Bahn 1,8 Einheiten voraus und
+zieht zurück, wenn der Stift 120 ms blockiert steht. Nachgebildete Spieler
+lenken genauso, nur mit Verzug, Zittern in der Richtung und Zögern, bis sie
+zurückziehen: genau (150 ms, 0,12, 350 ms) kommen im Median 66 s weit,
+ungenau (0,6 Zittern) 38 s, spät (400 ms Verzug, 600 ms Zögern) 37 s;
+die ersten 20 Sekunden übersteht jeder, das erste Brett trennt sie. Die
+Nachbildung folgt der Bahn des Piloten – echte Spieler müssen die Lücken
+zwischen den Dingen selbst finden.
 
 Gerechnet wird in festen Schritten (11 ms), nur mit Grundrechenarten und
 Wurzeln; der Finger zählt alle drei Schritte (33 ms). Aufgezeichnet werden,
-wohin der Stift soll (Zehntel, `a` quer, `b` längs), ob der Finger liegt
+wohin der Stift soll (Zehntel, `a` quer, `b` längs – das Ziel, das
+`kern.lenken` aus der Richtung macht, nicht die Richtung selbst; `eingabe:
+"ab"`), ob der Finger liegt
 und dass die Kette steht (`c`: 1, plus 4), nach der Spielzeit (`uhr`):
 Gegner ziehen als blasse Ringe in ihrer Farbe mit, und ein angeschauter Lauf
 baut mit seiner Saat denselben Tisch und legt Stein für Stein dieselbe Kette,
@@ -5926,20 +5942,28 @@ Flächen gerechnet – stehend, fallend, schindelartig liegend, mit Augen und
 Schatten. Neun Klänge, darunter ein eigener: das trockene Klacken der Kette
 (`domino`, kurzes Rauschen, ein heller Ton und etwas Körper; schneller
 heisst etwas heller), dazu Legen, Zurücknehmen, der Rampenstein (Holzblock),
-das Fähnchen (Marimba), ein roter Stein (sanft abwärts), der Stillstand und
-Grillen vor dem Fenster. Prüfung 4g66: Der Pilot kommt im Spiel in drei
-Welten über 75 s, über Lücken und an Fähnchen vorbei, die Punkte stimmen,
-zweimal gleich; dieselbe Saat gibt denselben Tisch, der Anfang ist frei,
-jedes Hindernis kommt zuerst allein, später enger und breiter, und kein Ding
-steht neben dem Tisch; die Front ist anfangs ruhig und wird stetig
-schneller; jedes Ende kommt vor (eingeholt, zu weit, zu eng, Kette, Ding,
-Kaffee, Kante, neben dem Brett in die Lücke), wer nichts tut, ist nach drei
-Sekunden eingeholt; ein roter Stein lässt sich zurückziehen; genaue
-nachgebildete Spieler kommen weiter als ungenaue und hastige, in Runden von
-45 bis 110 s; Maus und Finger führen den Stift eins zu eins, Aufsetzen packt
-ihn, wo er ist; auf drei Formaten ist der ganze Tisch und die ganze Sicht
-im Bild; ein eigener Lauf wird hinterlegt (Fassung d1) und läuft angeschaut
-genau gleich, mit denselben Fähnchen und ihrem Ton.
+das Fähnchen (Marimba), der blockierte Stift (sanft abwärts, mit kurzem
+Rütteln), der Stillstand und Grillen vor dem Fenster. Prüfung 4g66: Der
+Pilot kommt im Spiel in drei Welten über 75 s, über Lücken und an
+Fähnchen vorbei, ohne roten Stein, die Punkte stimmen, zweimal gleich;
+dieselbe Saat gibt denselben Tisch, der Anfang ist frei, jedes Hindernis
+kommt zuerst allein, später enger und breiter, und kein Ding steht neben
+dem Tisch; die Front ist anfangs ruhig und wird stetig schneller; wer
+nichts tut, ist nach drei Sekunden eingeholt; wer den Stift in jedes
+Hindernis führt (zu weit, zu eng, Kette, Ding, Kaffee, Kante, neben dem
+Brett in die Lücke), legt keinen roten Stein, sondern steht davor, bis die
+Front ihn einholt, und die Tafel nennt, was im Weg war; eine gehaltene
+Richtung lässt den Stift eine Sekunde lang mit 3,6 geradeaus laufen,
+Loslassen hält ihn an, ein Zug zur Seite gibt einen Bogen von höchstens
+30° je Stein, hin und her zappeln nie einen Knick; vor der Tasse bleibt er
+stehen, 400 ms zurückgezogen nimmt er zwei Steine auf und legt danach
+weiter; der Pilot kommt über zwei Minuten weit, genaue nachgebildete
+Spieler klar weiter als ungenaue und späte, im Median 45 bis 110 s, keiner
+unter 25 s; Maus, Finger und Pfeiltasten lassen den Stift laufen, Loslassen
+hält ihn an, ein Zug zurück nimmt Steine auf; auf drei Formaten ist der
+ganze Tisch und die ganze Sicht im Bild; ein eigener Lauf wird hinterlegt
+(Fassung d2) und läuft angeschaut genau gleich, mit denselben Fähnchen und
+ihrem Ton.
 
 ### Schneemann im Sommer (Dezember 2026)
 
