@@ -690,6 +690,23 @@
     "eisbohrer.bruch": { s: "krach" },
     "eisbohrer.knister": { s: "knistern" },
     "eisbohrer.frost": { s: "eiswuerfel" },
+    // Schattentheater: die Kerze knistert, durchs Dach zieht ein wenig Wind,
+    // er geht hörbar; eine Stufe klopft leise, nach einem Fall setzt er auf,
+    // jedes geschaffte Stück klingt eine Stufe höher, Neues wird mit der
+    // Harfe angekündigt. Ins Licht verpufft er, an der Wand gibt es einen
+    // dumpfen Schlag, Stacheln stechen, und die Laterne bimmelt.
+    "schattentheater.start": { s: "woosh-kurz" },
+    "schattentheater.kerze": { s: "a-knistern", schleife: true },
+    "schattentheater.wind": { s: "a-wind", schleife: true },
+    "schattentheater.schritte": { s: "a-schritte", schleife: true },
+    "schattentheater.stufe": { s: "holzblock" },
+    "schattentheater.landen": { s: "ab-sanft" },
+    "schattentheater.strecke": { s: "marimba" },
+    "schattentheater.neu": { s: "harfe" },
+    "schattentheater.licht": { s: "verpuffen" },
+    "schattentheater.stoss": { s: "whomp" },
+    "schattentheater.stich": { s: "stich" },
+    "schattentheater.kopf": { s: "glocke" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -729,6 +746,7 @@
     safeCrack: "tresor",
     airTraffic: "fluglotse",
     iceDrill: "eisbohrer",
+    shadowPlay: "schattentheater",
   };
 
   // ---------------------------------------------------------------------------

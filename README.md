@@ -7595,6 +7595,110 @@ und zusammen; ein eigener Lauf wird hinterlegt (Fassung e1) und läuft
 angeschaut genau gleich – zweimal –, mit denselben Schichten, Ketten und
 ihrem Klang.
 
+### Schattentheater (Dezember 2026)
+
+**Schattentheater** (`schattentheater.js`, `shadowPlay`, Fassung `s1`,
+Einheit «Meter») – ein Dachboden bei Nacht, von vorn (2D-Canvas): Bretter
+und Sparren, ein Dachfenster mit dem Mond und seinem kalten Strahl, an
+einer Leine ein Leintuch mit Falten und Klammern, davor ein Tisch mit einer
+flackernden Kerze. Auf dem Tisch stehen Dinge als dunkle Umrisse (Kisten,
+Koffer, Bücher, Hocker, Kaktus, Gabeln im Glas, eine Flasche, eine Laterne
+an der Schnur, eine schleichende Katze), und ihre Schatten fallen gross und
+weich aufs Tuch. Eine Regel: **Schieb die Kerze, und die Schatten wandern.
+Der kleine Schattenmann geht von selbst auf den Schatten – schliess die
+Lücken, bevor er hinkommt.** Gezählt werden die Meter, die er geht.
+
+**Die Geometrie.** Jedes Ding hat eine Tiefe k = D/d (Abstand Kerze–Tuch
+durch Abstand Kerze–Ding): Dinge an der Wand haben k = 1, ihr Schatten
+steht still; je näher ein Ding an der Kerze, desto grösser k. Ein Punkt
+(x, y) des Dings landet bei x_s = L + (x − L)·k, y_s = y·k (L: wo die
+Kerze steht, auf Tischhöhe). Vereinfacht, damit es lesbar bleibt: Die
+Kerze steht fest in Wandkoordinaten (die Welt steht still, solange sie
+still steht – man sieht eine Lücke zugehen), und die Höhen hängen nur an
+k, nicht an L. Darum wirken Dinge nur seitlich: Brücken schiebt man unter
+die Lücke, Stufen vor die hohe Wand, Stacheln auf den Sockel, die Laterne
+über die Mulde. Die Kerze darf höchstens 1,6 hinter und 5 vor dem Mann
+stehen (`U_MIN`, `U_MAX`), sie folgt dem Finger mit 12 Einheiten je
+Sekunde (`KERZE_V`), den Tasten mit 6 (`TASTE_V`). Der Finger schiebt
+relativ, irgendwo auf der Bühne, 1:1 auf dem Tuch gemessen.
+
+**Der Mann.** Er geht von selbst, anfangs 1,6 Einheiten je Sekunde (`V0`),
+dann jede Sekunde etwas schneller (`BESCHL` 0,03), höchstens 3,8 (`VMAX`);
+10 Einheiten sind 3 Meter (`METER`). Er steigt Stufen bis 0,5 hoch
+(`STUFE`), fällt, wo kein Schatten unter ihm ist, und landet, wenn einer
+herankommt. Er verschwindet, wenn er ins Licht fällt (mehr als 1 unter
+seinem Weg, `FALL`), an eine Wand höher als eine Stufe stösst, in Stacheln
+tritt oder mit dem Kopf (Grösse 1, `KOERPER`) an eine hängende Laterne
+stösst.
+
+**Die Welt.** Sie kommt aus der Saat (`LernappZufall`) und ist für alle
+gleich. Zuerst der Weg, dann die Dinge: Für jedes Stück wählt der Bau eine
+Kerzenstelle, die von der vorigen aus bei begrenzter Kerzengeschwindigkeit
+erreichbar ist, die man verschieben muss (stehen lassen scheitert) und von
+der aus die Dinge so stehen, dass ihr Schatten genau dorthin fällt. Ein
+Probelauf prüft jedes Stück (mit kleinen Abweichungen von der Ideal-Linie),
+sonst wird es neu gebaut, nach fünf Versuchen kommt ein freies Stück. Die
+ersten acht Stücke sind in jeder Welt gleich: drei Lücken mit Brücken an
+der Wand, ein Fall, eine Stufe, eine Lücke, die Stacheln, eine Lücke; dann
+Laterne, Doppellücke, Flasche und Katze. Jede neue Art wird einmal auf dem
+Tuch angesagt (mit einer Harfe). Wo der Boden fehlt, zeigen Lichtpunkte die
+Lücke; gefährliche Dinge, die noch nicht weggeschoben sind, glimmen rot.
+Danach mischt der Bau die Arten (nie dieselbe besondere zweimal hinter
+einander).
+
+**Die Kurve.** Die ersten drei Stücke sind ruhig (Brücken nah an der Wand,
+k 1,3 bis 1,4, viel Platz), bis zum 13. Stück steigt die Schwere rasch
+(`schwer`), danach wird es noch einmal enger, kürzer und schneller
+(`ueber`, bis zum 31. Stück): Die Pausen zwischen den Stücken schrumpfen
+von gut 5,5 auf rund 2 Einheiten, die Brücken kommen näher an die Kerze
+(k bis 2,4), das Fenster, in dem die Kerze richtig steht, schrumpft auf
+rund ein Fünftel. Ausgespielt mit nachgebildeten Spielern (sehen 5,2 Einheiten
+voraus, Bedenkzeit, erster Griff daneben, Zittern, je 9 Welten, Mitte):
+fein (0,35 s) 50 Meter in 66 s, grob (0,65 s) 28 Meter in 43 s, Neuling
+(0,9 s) 21 Meter in 34 s – keiner scheitert vor dem dritten Stück. Wer
+nichts tut, fällt nach gut vier Sekunden ins erste Loch; die Kerze ganz
+links oder rechts kommt nicht über das zweite Stück. Der Pilot geht in
+150 s rund 146 Meter.
+
+**Die Steuerung.** Finger oder Maus (gedrückt) irgendwo auf der Bühne
+ziehen; A oder Pfeil links, D oder Pfeil rechts schieben, solange sie
+gedrückt sind. Der erste Druck startet. Wer noch kaum gespielt hat, sieht
+bei den ersten vier Stücken einen pulsierenden Ring auf dem Tisch, wohin
+die Kerze gehört.
+
+Gerechnet wird in festen Schritten von 1/120 s. Aufgezeichnet werden die
+Kerze (`a`, Hundertstel, in voller Rate), die Höhe des Manns (`b`) und
+`c`: 1 fällt, 2 verschwunden, dazu 4 × Grund (1 Licht, 2 Wand, 3
+Stacheln, 4 Kopf). Gegner gehen als blasse Kerzen mit Namen mit; ein
+angeschauter Lauf baut mit seiner Saat dieselbe Welt, und Kerze und Mann
+stehen Bild für Bild dort, wo sie waren. Der eingebaute Pilot (`pilot`)
+folgt der Ideal-Linie des Baus – für die Vorführung und die Prüfung. Die
+Tafel zeigt «Deine Meter» und darunter, wie es endete und wie lange er
+ging.
+
+**Das Bild.** Dach, Tuch mit Falten, Leine, Klammern und Tisch sind eine
+vorgemalte Kachel (12 Einheiten breit), Kerzenschein, Flamme, Mondhof,
+Fenster und Mondstrahl vorgemalte Scheine. Die Schatten sind einfache
+Pfade ohne Filter: ein Rand je Tiefe als breiter, blasser Strich (der
+Halbschatten wird mit k breiter), darüber eine Füllung. Das Licht flackert
+(die Dunkelheit um die Kerze atmet mit), Staub tanzt im Schein, der
+Mondstrahl fällt schräg übers Tuch. Hochkant hat das Dach zwei Fenster je
+Kachel, damit stets eins im Bild ist. Zwölf Klänge aus vorhandenen: das
+Losgehen, das Knistern der Kerze, der Wind unterm Dach, die Schritte (je
+schneller, desto lauter) als Schleifen; ein Holzklotz für jede Stufe, ein
+sanftes Landen, eine Marimba je geschafftes Stück (eine Leiter hinauf), die
+Harfe für Neues und je ein Klang für Licht, Wand, Stacheln und Kopf.
+
+Prüfung 4g87: Vor dem Start steht die Regel; der Pilot geht im Spiel in
+vier Welten eine Minute, zweimal gleich; wer nichts tut, scheitert am
+ersten Loch; die ersten acht Stücke sind in jeder Welt gleich, Neues wird
+genau einmal angesagt, die Pausen schrumpfen, Tempo und Schwere steigen;
+die Kerze ganz am Rand oder blind kommt kaum weiter; schnelle Spieler kommen
+klar weiter als langsame, und auch die langsamsten schaffen die ersten
+Stücke; Tasten und Finger schieben wie beschrieben; die Tafel zeigt Meter
+und Grund; ein eigener Lauf wird hinterlegt (Fassung s1) und läuft
+angeschaut genau gleich, mit denselben Dingen und ihrem Klang.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026

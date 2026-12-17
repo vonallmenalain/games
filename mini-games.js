@@ -149,6 +149,7 @@
     { id: "safeCrack", seite: "tresor", page: "tresor" },
     { id: "airTraffic", seite: "fluglotse", page: "fluglotse" },
     { id: "iceDrill", seite: "eisbohrer", page: "eisbohrer" },
+    { id: "shadowPlay", seite: "schattentheater", page: "schattentheater" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -192,6 +193,7 @@
     safeCrack: "2026-12-16",
     airTraffic: "2026-12-16",
     iceDrill: "2026-12-16",
+    shadowPlay: "2026-12-17",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -324,6 +326,8 @@
     airTraffic: 1,
     // Eisbohrer: Halten bohrt in die nächste Schicht, loslassen zieht zurück – steckt die Spitze drin, wenn ein Felsbrocken kommt, bricht der Bohrer; von oben friert das Loch nach.
     iceDrill: 1,
+    // Schattentheater: der Finger schiebt die Kerze – die Schatten der Dinge wandern übers Tuch, und der kleine Mann geht auf ihnen; Lücken schliessen, Stufen hinschieben, Kaktus auf den Sockel, Laterne über die Mulde.
+    shadowPlay: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -592,6 +596,11 @@
     // Gelesen wird alle drei Schritte; der Bohrer läuft beim Zuschauen aus der Saat und demselben
     // Halten Schritt für Schritt neu – eisbohrer.js, zuschauenTakt.
     iceDrill: { fassung: "e1" },
+    // Das Schattentheater: a die Kerze, b seine Höhe (je in Hundertsteln einer Einheit), c 1 solange er
+    // fällt, 2 am Ende, dazu 4 mal der Grund (1 Licht, 2 Wand, 3 Stacheln, 4 Kopf). Wo er geht, folgt aus
+    // der Zeit, die Dinge aus der Saat; Kerze und Mann stehen beim Zuschauen dort, wo sie waren –
+    // schattentheater.js, zuschauenTakt.
+    shadowPlay: { fassung: "s1", eingabe: "a" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
