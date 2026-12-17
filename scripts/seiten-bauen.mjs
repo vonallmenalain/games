@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-26";
+export const FASSUNG = "2026-12-17-1";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -494,7 +494,7 @@ export const SPIELE = [
   {
     seite: "dominobahn", spiel: "dominoRun", page: "dominobahn", js: "dominobahn.js",
     titel: "Dominobahn", buehne: { id: "db-stage", klasse: "cm-stage db-stage" },
-    text: "Dominobahn: Hinter deinem Finger kippt die Kette – ein langer Holztisch am Abend, Tassen, Bücher und Teelichter im Lampenlicht. Du legst die Steine mit einer Wischbewegung vor die fallende Kette: zu schnell gezogen, stehen sie zu weit auseinander, zu langsam, holt sie dich ein. Um Tassen herum, über Läufer und Bücherstufen, und über die Lücke zwischen zwei Tischen hilft ein Rampenstein.",
+    text: "Dominobahn: Hinter deinem Finger kippt die Kette – ein langer Holztisch am Abend, Tassen, Bücher und Teelichter im Lampenlicht. Du hältst eine Richtung, und der Ring legt die Steine von selbst vor die fallende Kette: zur Seite gezogen biegt sie im Bogen, zurückgezogen nimmt er Steine wieder auf – wer zögert, wird eingeholt. Um Tassen herum, über Läufer und Bücherstufen, und über die Lücke zwischen zwei Tischen hilft ein Rampenstein.",
     baut: "den Holztisch am Abend mit Tassen, Büchern, Teelichtern und der Dominokette",
   },
   {

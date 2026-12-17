@@ -6,27 +6,29 @@
  * Tischen Lücken. Hinter deinem Finger kippt eine Dominokette, und du legst
  * die Steine davor.
  *
- * Der Stift ist der Kopf der Kette. Der Finger führt ihn wie ein Touchpad,
- * eins zu eins – er kann irgendwo liegen, am besten unten, wo er nichts
- * verdeckt. Wer zieht, legt Steine: Ist der Stift einen Abstand vom letzten
- * Stein entfernt, steht dort der nächste. Der Abstand wächst mit dem Tempo:
- * ruhig gezogen K.A0, schneller weiter – über K.A_MAX reicht der Stein nicht
- * mehr hinüber, und die Kette bleibt dort stehen. Wer zu langsam ist, wird
- * eingeholt: Die Front kippt mit wachsendem Tempo (K.V0 … K.V1, dann
- * weiter), und erreicht sie den letzten Stein, ist Schluss.
+ * Der Stift ist der Kopf der Kette. Gesteuert wird wie im Zeitlupen-Ninja:
+ * Ziehen gibt die Richtung (es zählt die letzte Zugrichtung, nicht wo der
+ * Finger liegt), und solange er liegt, läuft der Stift von selbst weiter –
+ * kein Nachgreifen. Loslassen hält ihn an, die Front nicht. Am Rechner zieht
+ * die Maus mit gedrückter Taste, oder es gelten die Pfeiltasten und WASD.
+ * Der Stift läuft mit K.V_STIFT0 oder dem K.V_STIFT_F-fachen der Front
+ * (höchstens K.V_STIFT_MAX), und ist er einen Abstand vom letzten Stein
+ * entfernt, steht dort der nächste – schneller weiter (K.A0 … K.A_MAX).
+ * Er biegt je Stein höchstens 30° (K.DREH_COS): Ein Zug zur Seite gibt einen
+ * Bogen. Ein Zug gegen die Kette (mehr als 125°, K.ZURUECK_COS) lässt ihn
+ * die Kette zurücklaufen und Steine aufnehmen, solange sie noch nicht
+ * fallen. Die Kamera folgt der Front; weiter als bis zum oberen Rand der
+ * Sicht läuft der Stift nicht. Wer zu langsam ist, wird eingeholt: Die Front
+ * kippt mit wachsendem Tempo (K.V0 … K.V1, dann weiter), und erreicht sie
+ * den letzten Stein, ist Schluss.
  *
- * Absetzen und neu Ansetzen verschiebt nichts: Der Stift bleibt, wo er ist,
- * und das Aufsetzen packt ihn dort. Er hängt an der Welt, nicht am Bild –
- * die Kamera folgt der Front, und ein ruhender Finger soll keine Steine
- * legen. Zurückziehen (über den vorletzten Stein) nimmt Steine wieder auf,
- * solange sie noch nicht fallen.
- *
- * Was die Kette stoppt, ist vorher zu sehen: Der nächste Stein steht als
- * Schatten am Stift, rot, wenn er nicht hält – zu weit, Kurve zu eng (über
+ * Was die Kette stoppen würde, ist vorher zu sehen: Der nächste Stein steht
+ * als Schatten am Stift, rot, wenn er nicht hielte – Kurve zu eng (über
  * K.KNICK_COS), auf einem Ding, im Kaffee, auf der eigenen Kette, schräg über
  * eine Kante (Läufer, Bücher-Treppe: höchstens K.KANTE_COS schräg) oder in
- * der Lücke. Liegt doch ein roter Stein, legt der Stift nichts mehr, bis er
- * zurückgenommen ist. Vor einer Lücke zwischen zwei Tischen wird der letzte
+ * der Lücke. Ein solcher Stein wird nie gelegt: Der Stift bleibt davor
+ * stehen und pulsiert rot, bis eine andere Richtung frei ist – derweil kommt
+ * die Front näher. Vor einer Lücke zwischen zwei Tischen wird der letzte
  * Stein zum Rampenstein: hoch, so dass er K.RAMPE_REICH weit hinüberreicht.
  * Über breite Lücken führt ein schmales Brett. Fähnchen auf Korken geben
  * K.BONUS Punkte, wenn ein fallender Stein höchstens K.BONUS_R daneben steht.
@@ -37,7 +39,8 @@
  * Grundrechenarten und Wurzeln: dieselbe Saat (zufall.js – im Turnier für
  * alle dieselbe Welt) und derselbe Finger geben auf jedem Gerät dieselbe
  * Kette. Der Finger zählt alle drei Schritte (33 ms, im Takt der
- * Aufzeichnung): Die Aufzeichnung (geist.js) hält genau diese Ziele fest,
+ * Aufzeichnung): Die Steuerung (kern.lenken) macht aus seiner Richtung ein
+ * Ziel für den Stift, und die Aufzeichnung (geist.js) hält genau diese Ziele fest,
  * und wer einen Lauf anschaut, sieht ihn Schritt für Schritt neu entstehen.
  *
  * Die Gegner (geist.js) ziehen als blasse Ringe mit (a, b: wohin ihr Stift
@@ -88,9 +91,16 @@
       // (cos 35°). Ein Stein braucht STEIN_R Platz bis zu jedem Ding und
       // KETTE_R bis zu jedem anderen Stein.
       KNICK_COS: 0.788, KANTE_COS: 0.819, STEIN_R: 0.38, KETTE_R: 0.72,
-      // Zurücknehmen: Der Stift kommt bis UNDO_R an den vorletzten Stein
-      // (UNDO_R_F, wenn der letzte rot ist).
-      UNDO_R: 0.45, UNDO_R_F: 0.7,
+      // Zurücknehmen: Der Stift kommt bis UNDO_R an den vorletzten Stein.
+      UNDO_R: 0.45,
+      // Die Steuerung «Richtung halten»: Solange der Finger liegt, läuft der
+      // Stift von selbst in die gewählte Richtung – mit V_STIFT0 Einheiten je
+      // Sekunde oder dem V_STIFT_F-fachen der Front, höchstens V_STIFT_MAX
+      // (so stehen die Steine nie zu weit). Er biegt je Stein höchstens um
+      // den Winkel von DREH_COS/DREH_SIN (30°, sicher unter KNICK). Zeigt die
+      // Richtung mehr als ZURUECK_COS (125°) gegen die Kette, läuft er die
+      // Kette zurück und nimmt Steine auf.
+      V_STIFT0: 9, V_STIFT_F: 1.35, V_STIFT_MAX: 20, DREH_COS: 0.866, DREH_SIN: 0.5, ZURUECK_COS: -0.574,
       // Die Lücke: Der Rampenstein steht RAND_M vor ihrer Kante, ist RAMPE_H
       // hoch und reicht RAMPE_REICH weit; drüben steht der nächste Stein LANDE
       // hinter der Kante. Das Brett über breite Lücken ist LINEAL_B breit.
@@ -525,7 +535,6 @@
       eintragen(S.zs, y - 0.01, y + 0.01, st);
       S.ereignis.push({ art: "gelegt", st });
       if (n >= K.N0) S.gelegt += 1;
-      if (f) S.fehler += 1;
       return st;
     }
 
@@ -556,8 +565,9 @@
       const S = {
         W, tick: 0, ms: 0, st: [], zs: new Map(),
         fs: -1e-3, fi: -1, vf: 0, cam: -K.FRONT_U,
-        px: 0, py: 0, zx: 0, zy: 0, vg: 0,
-        punkte: 0, bonus: 0, fahnen: 0, geholt: {}, gelegt: 0, zurueck: 0, fehler: 0, rampen: 0,
+        px: 0, py: 0, zx: 0, zy: 0, vg: 0, vg0: 0,
+        punkte: 0, bonus: 0, fahnen: 0, geholt: {}, gelegt: 0, zurueck: 0, rampen: 0,
+        block: null, blocks: 0, blockWie: "", blockDing: null,
         aus: false, wie: "", halt: null, ereignis: [],
       };
       for (let i = 0; i < K.N0; i += 1) steinDazu(S, 0, i * K.A0, 0, 1, i ? K.A0 : 0, null, false);
@@ -622,13 +632,35 @@
       return k;
     }
 
+    // Ein Stein, der nicht hielte, wird nie gelegt: Der Stift bleibt kurz
+    // vor seiner Stelle stehen, bis eine Richtung frei ist (oder die Front
+    // ihn einholt). S.block sagt, was im Weg ist.
+    function blockieren(S, k) {
+      const L = S.st[S.st.length - 1];
+      // Er steht: Sein Tempo zählt nicht weiter, die Steine stünden wieder
+      // dichter.
+      S.vg = S.vg0 * (1 - K.V_GLATT);
+      const halt = Math.max(0, (k.ueber ? k.a : abstand(S.vg)) - 0.02);
+      S.px = L.x + k.ux * halt;
+      S.py = L.y + k.uy * halt;
+      const neu = !S.block;
+      const ox = k.umbau ? L.x + k.ux * K.A0 : k.x, oy = k.umbau ? L.y + k.uy * K.A0 : k.y;
+      S.block = { f: k.f, ding: k.ding || null, x: ox, y: oy, ux: k.ux, uy: k.uy };
+      if (neu) {
+        S.blocks += 1;
+        S.ereignis.push({ art: "block", f: k.f, ding: k.ding || null });
+      }
+    }
+
     function legen(S) {
+      const war = S.block;
+      S.block = null;
       for (let n = 0; n < 6; n += 1) {
         const k = kandidat(S, S.px, S.py);
         if (!k || !k.bereit) return;
+        if (k.f) { S.block = war; blockieren(S, k); return; }
         if (k.umbau) {
           const L = S.st[S.st.length - 1];
-          if (k.f) { steinDazu(S, L.x + k.ux * K.A0, L.y + k.uy * K.A0, k.ux, k.uy, K.A0, k.f, false, null, null); return; }
           L.r = 1;
           L.gb = k.gb;
           L.umbau = 1;
@@ -636,9 +668,8 @@
           S.ereignis.push({ art: "rampe", st: L });
           continue;
         }
-        const st = steinDazu(S, k.x, k.y, k.ux, k.uy, k.a, k.f, k.r, k.gb, k.ding);
-        if (k.r && !k.f) { S.rampen += 1; S.ereignis.push({ art: "rampe", st }); }
-        if (k.f) return;
+        const st = steinDazu(S, k.x, k.y, k.ux, k.uy, k.a, null, k.r, k.gb, k.ding);
+        if (k.r) { S.rampen += 1; S.ereignis.push({ art: "rampe", st }); }
       }
     }
 
@@ -651,9 +682,8 @@
         const L = S.st[i], V = S.st[i - 1];
         if (S.fs >= V.s - 0.05) return;
         const dx = S.px - V.x, dy = S.py - V.y;
-        const r = L.f ? K.UNDO_R_F : K.UNDO_R;
-        if (dx * dx + dy * dy >= r * r) return;
-        if (L.umbau && !L.f) {
+        if (dx * dx + dy * dy >= K.UNDO_R * K.UNDO_R) return;
+        if (L.umbau) {
           // Ein umgebauter Rampenstein wird erst wieder ein gewöhnlicher.
           L.r = 0; L.gb = null; L.umbau = 0;
           S.rampen -= 1;
@@ -713,10 +743,13 @@
         fahnenPruefen(S, x);
       }
       const k = st[S.fi];
-      if (!k) return;
-      const nx = st[S.fi + 1];
-      if (nx && !nx.f) return;
-      if (S.fs >= k.s + (k.r ? K.RAMPE_FALL : K.REICH)) halt(S, nx ? nx.f : "eingeholt", nx || k);
+      if (!k || st[S.fi + 1]) return;
+      // Eingeholt – womöglich, während der Weg blockiert war.
+      if (S.fs >= k.s + (k.r ? K.RAMPE_FALL : K.REICH)) {
+        S.blockWie = S.block ? S.block.f : "";
+        S.blockDing = S.block ? S.block.ding : null;
+        halt(S, "eingeholt", k);
+      }
     }
 
     function kamera(S) {
@@ -747,6 +780,7 @@
       const vor = ll > 1e-6 ? ((nx - S.px) * lx + (ny - S.py) * ly) / ll : 0;
       S.px = nx;
       S.py = ny;
+      S.vg0 = S.vg;
       S.vg += ((vor > 0 ? vor : 0) / DT - S.vg) * K.V_GLATT;
       zuruecknehmen(S);
       legen(S);
@@ -757,6 +791,53 @@
       if (S.W.y < S.cam + K.SICHT + 40) weltBis(S.W, S.cam + K.SICHT + 60);
     }
 
+    // Wie schnell der Stift von selbst läuft (Einheiten je Sekunde).
+    function stiftTempo(S) {
+      return Math.min(K.V_STIFT_MAX, Math.max(K.V_STIFT0, S.vf * K.V_STIFT_F));
+    }
+
+    // Die Steuerung «Richtung halten» – für Finger, Maus, Tasten und den
+    // Piloten: Wohin der Stift in den nächsten EIN Schritten soll (Zehntel,
+    // wie der Kern es liest), wenn die Richtung (rx, ry) gilt. (0, 0): Er
+    // bleibt, wo er ist. Nach vorn läuft er auf einem Strahl vom letzten
+    // Stein aus, höchstens DREH von der Kette weg – so biegt sie in einem
+    // Bogen und nie zu eng. Gegen die Kette läuft er zum Stein davor zurück;
+    // dort nimmt der Kern den letzten auf, und so fort.
+    // wie: "steht", "vor" oder "zurueck"; hx, hy: die Richtung, in die er läuft.
+    function lenken(S, rx, ry) {
+      const L = S.st[S.st.length - 1];
+      const rl = Math.sqrt(rx * rx + ry * ry);
+      if (rl < 1e-6 || S.aus) return { a: Math.round(S.px * 10), b: Math.round(S.py * 10), wie: "steht", hx: 0, hy: 0 };
+      rx /= rl;
+      ry /= rl;
+      const weg = (stiftTempo(S) * K.EIN * K.TAKT_MS) / 1000;
+      const cx = L.dx, cy = L.dy;
+      if (rx * cx + ry * cy < K.ZURUECK_COS) {
+        // Zurück: zum Stein davor, solange der noch nicht fällt – sonst nur
+        // bis zum letzten.
+        const i = S.st.length - 1;
+        const Z = i >= K.N0 && S.fs < S.st[i - 1].s - 0.05 ? S.st[i - 1] : L;
+        const ex = Z.x - S.px, ey = Z.y - S.py;
+        const e = Math.sqrt(ex * ex + ey * ey);
+        const s = e > 1e-6 ? Math.min(1, weg / e) : 0;
+        return { a: Math.round((S.px + ex * s) * 10), b: Math.round((S.py + ey * s) * 10), wie: "zurueck", hx: -cx, hy: -cy };
+      }
+      let hx = rx, hy = ry;
+      if (rx * cx + ry * cy < K.DREH_COS) {
+        const seite = cx * ry - cy * rx >= 0 ? 1 : -1;
+        hx = cx * K.DREH_COS - seite * cy * K.DREH_SIN;
+        hy = cy * K.DREH_COS + seite * cx * K.DREH_SIN;
+      }
+      const dx = S.px - L.x, dy = S.py - L.y;
+      let t = Math.sqrt(dx * dx + dy * dy) + weg;
+      // Nicht über den Rand, den der Stift erreicht, und nicht über die Sicht.
+      if (hx > 1e-9) t = Math.min(t, (K.XR - L.x) / hx);
+      else if (hx < -1e-9) t = Math.min(t, (-K.XR - L.x) / hx);
+      if (hy > 1e-9) t = Math.min(t, (S.cam + K.SICHT - K.OBEN_RAND - L.y) / hy);
+      t = Math.max(0, t);
+      return { a: Math.round((L.x + hx * t) * 10), b: Math.round((L.y + hy * t) * 10), wie: "vor", hx, hy };
+    }
+
     // Der Abschnitt der Welt bei y (für Hinweise und die Prüfung).
     function abschnittBei(W, y) {
       for (let i = W.ab.length - 1; i >= 0; i -= 1) if (W.ab[i].y0 <= y) return W.ab[i];
@@ -764,25 +845,25 @@
     }
 
     return {
-      K, tempo, abstand, schwer, neueWelt, weltBis, neuerLauf, schritt, kandidat, frontOrt,
+      K, tempo, abstand, schwer, neueWelt, weltBis, neuerLauf, schritt, kandidat, frontOrt, lenken, stiftTempo,
       flaeche, lueckeBei, dingBei, abstandDing, pfadX, pfadSteig, abschnittBei, zelle, ketteBei,
     };
   }
   // --- Kern: Ende ---
 
   // --- Pilot: Anfang ---
-  // Der eingebaute Pilot (Vorführung, Prüfskripte): Er zieht den Stift auf
-  // der vorgeschlagenen Bahn, so weit voraus, wie die Sicht erlaubt, ruhig
-  // (unter K.V_RUHIG) – schneller nur, wenn ihm die Front nahe kommt. Liegt
-  // ein roter Stein, zieht er zurück.
+  // Der eingebaute Pilot (Vorführung, Prüfskripte): Er hält eine Richtung,
+  // wie ein Finger – auf einen Punkt der vorgeschlagenen Bahn BLICK voraus –,
+  // und der Stift läuft (kern.lenken). Bleibt er blockiert stehen, zieht der
+  // Pilot zurück, bis zwei Steine aufgenommen sind, und versucht es dann mit
+  // kürzerem Blick wieder.
   //
-  // Als Mensch (mensch: { verzug, streu, zug, pause, tempo, ruck, saat })
-  // sieht er alles verzug ms zu spät, zittert quer (streu, Einheiten), zieht
-  // in Strichen (zug Einheiten lang, dann pause ms Finger heben), im Mittel
-  // tempo Einheiten je Sekunde, bei Not 1.3-mal – und wie ein Finger: erst
-  // langsam, in der Mitte schnell (ruck 1: bis 1.9-mal, 0: gleichmässig).
+  // Als Mensch (mensch: { verzug, streu, zoegern, saat }) sieht er alles
+  // verzug ms zu spät, zielt quer daneben (streu, Einheiten, in sanften
+  // Wellen) und merkt eine Blockade erst nach zoegern ms.
   function pilotBauen(kern) {
     const { K } = kern;
+    const BLICK = 1.8, BLICK_NAH = 0.9;
     function zufallVon(saat) {
       let a = saat >>> 0;
       return () => {
@@ -794,77 +875,42 @@
     }
     function pilotNeu(o = {}) {
       const m = o.mensch || null;
-      return {
-        y: null, blend: 0, blendY: 0, strecke: 0, mensch: m, rnd: zufallVon((m && m.saat) || 7),
-        gezogen: 0, pauseBis: -1, verlauf: [], zx: 0, zy: 0, zurueck: false,
-      };
+      return { mensch: m, rnd: zufallVon((m && m.saat) || 7), verlauf: [], blockSeit: -1, zurueckBis: -1, nahBis: -1, wellen: null };
     }
 
-    // Daneben, wie ein Finger daneben ist: sanfte Wellen (0.3 bis 1.4 Hz),
+    // Daneben, wie ein Finger daneben zielt: sanfte Wellen (0.3 bis 1.4 Hz),
     // die sich überlagern – um streu herum.
     function welle(S, p) {
       const m = p.mensch;
       if (!m || !m.streu) return 0;
       if (!p.wellen) p.wellen = [0, 1, 2].map(() => ({ f: 0.3 + 1.1 * p.rnd(), ph: p.rnd() * 6.283 }));
-      // Die Wellen laufen mit dem Weg, den der Finger zieht (beim Heben
-      // und Warten steht er still).
-      const t = p.strecke / m.tempo;
+      const t = S.ms / 1000;
       return (m.streu / 0.62) * p.wellen.reduce((s, w, i) => s + [0.6, 0.45, 0.3][i] * Math.sin(6.283 * w.f * t + w.ph), 0);
     }
 
-    // Was der Pilot gerade will (ohne Verzug).
+    // Welche Richtung er gerade hält (ohne Verzug).
     function plan(S, p) {
-      const W = S.W;
-      const kopf = S.st[S.st.length - 1];
       const m = p.mensch;
-      if (kopf.f) {
-        // Ein roter Stein: zurück zum Stein davor.
-        const V = S.st[S.st.length - 2];
-        p.zurueck = true;
-        p.zx = V.x;
-        p.zy = V.y;
-        return { x: V.x, y: V.y, d: 1 };
+      const L = S.st[S.st.length - 1];
+      const i = S.st.length - 1;
+      const kann = i >= K.N0 && S.fs < S.st[i - 1].s - 0.05;
+      if (p.zurueckBis >= 0) {
+        // Zurück, bis zwei Steine weg sind – oder es nicht weiter geht.
+        if (S.st.length > p.zurueckBis && kann) return { x: -L.dx, y: -L.dy };
+        p.zurueckBis = -1;
+        p.nahBis = S.ms + 1500;
       }
-      if (p.zurueck || p.y === null) {
-        // Neu ansetzen: vom letzten Stein aus geradeaus, dann sanft zur Bahn.
-        p.zurueck = false;
-        p.y = kopf.y + 0.05;
-        p.gezogen = 0;
-        p.blendY = p.y;
-        p.blend = kopf.x - kern.pfadX(W, p.y) - welle(S, p);
-      }
-      p.y = Math.max(p.y, kopf.y - 0.5);
-      const oben = S.cam + K.SICHT - K.OBEN_RAND - 0.3;
-      const vorsprung = kopf.s - S.fs;
-      const dt = (K.TAKT_MS * K.EIN) / 1000;
-      let v;
-      if (m) {
-        v = m.tempo * (vorsprung < 5 ? 1.3 : 1);
-        if (m.zug) {
-          // Finger gehoben: Der Stift bleibt.
-          if (S.ms < p.pauseBis) return { x: p.zx, y: p.zy, d: 0 };
-          if (p.gezogen >= m.zug) {
-            p.gezogen = 0;
-            p.pauseBis = S.ms + m.pause * (0.8 + 0.4 * p.rnd());
-            return { x: p.zx, y: p.zy, d: 0 };
-          }
-          const f = p.gezogen / m.zug;
-          const k = m.ruck ?? 0.7;
-          v *= 1 - k + k * 30 * f * f * (1 - f) * (1 - f) + 0.08;
+      if (S.block) {
+        if (p.blockSeit < 0) p.blockSeit = S.ms;
+        if (S.ms - p.blockSeit >= (m ? m.zoegern ?? 300 : 120) && kann) {
+          p.zurueckBis = S.st.length - 2;
+          p.blockSeit = -1;
+          return { x: -L.dx, y: -L.dy };
         }
-      } else {
-        v = vorsprung > 7 ? K.V_RUHIG * 0.93 : K.V_RUHIG * 0.93 + (7 - vorsprung) * 2.2;
-        v = Math.min(v, K.V_GRENZE * 0.8);
-      }
-      const st = kern.pfadSteig(W, p.y);
-      const weg = Math.min(v * dt, Math.max(0, oben - p.y) * Math.sqrt(1 + st * st));
-      p.y += weg / Math.sqrt(1 + st * st);
-      p.gezogen += Math.max(weg, v * dt * 0.25);
-      p.strecke += weg;
-      const x = kern.pfadX(W, p.y) + welle(S, p) + p.blend * Math.max(0, 1 - (p.y - p.blendY) / 2.5);
-      p.zx = Math.max(-K.XR, Math.min(K.XR, x));
-      p.zy = p.y;
-      return { x: p.zx, y: p.zy, d: 1 };
+      } else p.blockSeit = -1;
+      const y = Math.max(S.py, L.y) + (S.ms < p.nahBis ? BLICK_NAH : BLICK);
+      const x = kern.pfadX(S.W, y) + welle(S, p);
+      return { x: x - S.px, y: y - S.py };
     }
 
     function ziel(S, p) {
@@ -872,13 +918,13 @@
       const m = p.mensch;
       let o = z;
       if (m && m.verzug) {
-        // Was er tut, kommt verzug ms später an: Er sieht zu spät, was die
-        // Kette tut, und hört zu spät auf.
+        // Was er tut, kommt verzug ms später an.
         p.verlauf.push({ ms: S.ms, z });
         while (p.verlauf.length > 1 && p.verlauf[1].ms <= S.ms - m.verzug) p.verlauf.shift();
         o = p.verlauf[0].z;
       }
-      return { a: Math.round(o.x * 10), b: Math.round(o.y * 10), c: o.d };
+      const t = kern.lenken(S, o.x, o.y);
+      return { a: t.a, b: t.b, c: 1, wie: t.wie, hx: t.hx, hy: t.hy };
     }
     return { pilotNeu, ziel };
   }
@@ -947,6 +993,8 @@
     autopilotArt: {},
     vorschau: null,         // der nächste Stein, wie er läge (fürs Bild)
     fallend: [],            // Steine, die in eine Lücke fallen (fürs Bild)
+    lenkung: { wie: "steht", hx: 0, hy: 0 },   // wohin der Stift gerade läuft (fürs Bild)
+    blockSeit: -1,          // seit wann (Bildzeit) der Stift blockiert steht
     fahnenBild: {},         // wann welches Fähnchen umfiel (Bildzeit)
     murmel: 0,              // wie weit die Murmel gerollt ist (0 … 1)
   };
@@ -962,8 +1010,14 @@
   let zuschauer = null;
   let klAbend = null;
   // Der Finger (oder die Maus mit gedrückter Taste): wo er liegt, in
-  // CSS-Pixeln der Leinwand; zx, zy: wohin er den Stift gezogen hat (Welt).
-  const zeiger = { da: false, x: 0, y: 0, art: "touch", id: null, zx: 0, zy: 0 };
+  // CSS-Pixeln der Leinwand; von wo die nächste Richtung gemessen wird
+  // (ankerX, ankerY) und die, die gerade gilt (rx, ry: auf dem Tisch, Länge
+  // 1 – oder 0, solange er nur liegt).
+  const zeiger = { da: false, x: 0, y: 0, art: "touch", id: null, ankerX: 0, ankerY: 0, rx: 0, ry: 0 };
+  // So weit (Bildpunkte) muss er ziehen, bis eine Richtung gilt – und jede neue.
+  const ZUG_SCHRITT = 8;
+  // Am Rechner auch die Pfeiltasten und WASD.
+  const tasten = { links: false, rechts: false, hoch: false, runter: false };
 
   function clearStep() {
     if (stepTimer) { window.clearTimeout(stepTimer); stepTimer = null; }
@@ -1048,12 +1102,13 @@
         if (klackN % 3 === 0 && st.z !== null) staub(st.x + st.dx * 0.9, st.y + st.dy * 0.9, st.z || 0, 2, 0.6);
       } else if (e.art === "gelegt") {
         const st = e.st;
-        if (st.f) {
-          ton("dominobahn.fehler", { laut: 0.45 }, 300);
-          kids()?.vibrate?.(18);
-          if (st.z === null) state.fallend.push({ st, t0: state.zeit });
-        } else if (st.r) ton("dominobahn.rampe", { laut: 0.4, hoehe: 1.15 }, 60);
+        if (st.r) ton("dominobahn.rampe", { laut: 0.4, hoehe: 1.15 }, 60);
         else ton("dominobahn.legen", { laut: 0.16 + Math.random() * 0.05, hoehe: 1.12 + Math.random() * 0.1 }, 35);
+      } else if (e.art === "block") {
+        // Der nächste Stein hielte nicht: Der Stift bleibt stehen.
+        state.blockSeit = state.zeit;
+        ton("dominobahn.fehler", { laut: 0.45 }, 300);
+        kids()?.vibrate?.(18);
       } else if (e.art === "rampe") {
         if (e.st.umbau) ton("dominobahn.rampe", { laut: 0.4, hoehe: 1.15 }, 60);
       } else if (e.art === "zurueck") {
@@ -1081,7 +1136,7 @@
     ton("dominobahn.stillstand", { laut: 0.7 }, 0);
     kids()?.vibrate?.([30, 40, 60]);
     if (nurBild) return;
-    zeiger.da = false;
+    fingerLos();
     clearStep();
     stepTimer = window.setTimeout(finish, ENDE_MS);
   }
@@ -1089,13 +1144,30 @@
   // ---------------------------------------------------------------------------
   // Der Finger – alle drei Schritte gelesen und aufgezeichnet
   // ---------------------------------------------------------------------------
-  // Wohin der Stift soll: wohin der Finger ihn gezogen hat (Zehntel). c: 1,
-  // solange der Finger liegt.
+  // Die Richtung, die gerade gilt: die Tasten, sonst der Finger (oder die
+  // Maus mit gedrückter Taste) – oder keine.
+  function richtungJetzt() {
+    const x = (tasten.rechts ? 1 : 0) - (tasten.links ? 1 : 0);
+    const y = (tasten.hoch ? 1 : 0) - (tasten.runter ? 1 : 0);
+    if (x || y) return { x, y, da: true };
+    if (zeiger.da) return { x: zeiger.rx, y: zeiger.ry, da: true };
+    return { x: 0, y: 0, da: false };
+  }
+
+  // Wohin der Stift soll (Zehntel): Solange eine Richtung gilt, läuft er
+  // von selbst dorthin (kern.lenken). c: 1, solange der Finger liegt.
   function fingerLesen() {
     const S = state.S;
     let z;
-    if (state.autopilot) z = pilot.ziel(S, state.autopilot);
-    else z = { a: Math.round(zeiger.zx * 10), b: Math.round(zeiger.zy * 10), c: zeiger.da ? 1 : 0 };
+    if (state.autopilot) {
+      z = pilot.ziel(S, state.autopilot);
+      state.lenkung = { wie: z.wie, hx: z.hx, hy: z.hy };
+    } else {
+      const r = richtungJetzt();
+      const l = kern.lenken(S, r.x, r.y);
+      state.lenkung = { wie: l.wie, hx: l.hx, hy: l.hy };
+      z = { a: l.a, b: l.b, c: r.da ? 1 : 0 };
+    }
     state.ziel = { a: z.a, b: z.b, c: z.c };
     gegner?.takt(state.punkte, state.ziel);
   }
@@ -1133,6 +1205,7 @@
     if (laeuft) state.murmel = clamp(S.ms / 1000 / K.VORLAUF, 0, 1);
     // Der nächste Stein, wie er läge – als Schatten am Stift.
     state.vorschau = !S.aus && state.phase !== "ende" ? kern.kandidat(S, S.px, S.py) : null;
+    if (!S.block) state.blockSeit = -1;
     // Dampf über den Tassen und Kannen im Bild.
     if (!ruhig() && view.m) {
       const y0 = S.cam - 2, y1 = S.cam + K.SICHT + 2;
@@ -2584,8 +2657,7 @@
     const v = state.vorschau;
     const licht = lichtBei(S.px, S.py);
     if (v && !v.umbau) {
-      const warn = !v.f && v.a > K.A0 + (K.A_MAX - K.A0) * 0.6 && !v.ueber && !v.r;
-      const farbe = v.f ? [235, 90, 70] : warn ? [240, 180, 80] : v.r ? RAMPE_HOLZ : ELFENBEIN;
+      const farbe = v.f ? [235, 90, 70] : v.r ? RAMPE_HOLZ : ELFENBEIN;
       const z = kern.flaeche(S.W, v.x, v.y) ?? 0;
       steinMalen(v.x, v.y, z, v.ux, v.uy, 0, v.r ? K.RAMPE_H : K.ST_H, farbe, licht, v.f ? 0.62 : 0.34, null);
       if (v.f) zeichneWarnung(v.x, v.y, z, v.f, v.ding);
@@ -2593,36 +2665,97 @@
       // Der letzte Stein wird gleich zum Rampenstein.
       steinMalen(kopf.x, kopf.y, kopf.z || 0, kopf.dx, kopf.dy, 0, K.RAMPE_H, RAMPE_HOLZ, licht, 0.4, null);
     }
-    // Liegt ein roter Stein: zurück zum Stein davor.
-    if (kopf.f) {
-      const V = S.st[S.st.length - 2];
-      const p = ruhig() ? 1 : 0.6 + 0.4 * Math.sin(state.zeit * 6);
-      g.strokeStyle = `rgba(255,214,150,${0.55 * p + 0.25})`;
-      g.lineWidth = Math.max(1.5, 0.06 * m);
-      g.beginPath();
-      g.ellipse(X(V.x), Y(V.y, V.z || 0), K.UNDO_R_F * m, K.UNDO_R_F * KY * m, 0, 0, TAU);
-      g.stroke();
-      zeichneWarnung(kopf.x, kopf.y, kopf.z || 0, kopf.f, kopf.ding);
-    }
-    // Der Ring.
+    // Der Ring: warm, solange er läuft; rot und pulsierend, solange er
+    // blockiert steht; bernsteinfarben, wenn er die Kette zurückläuft.
     const z = kern.flaeche(S.W, S.px, S.py) ?? 0;
     const x = X(S.px), y = Y(S.py, z);
-    const da = zeiger.da || state.autopilot;
-    const gl = glutBild(0.9, "255,228,170");
+    const l = lenkungImBild(S);
+    const da = zeiger.da || state.autopilot || l.wie !== "steht";
+    const blockiert = Boolean(S.block);
+    const puls = blockiert && !ruhig() ? 0.5 + 0.5 * Math.sin(state.zeit * 10) : 1;
+    const farbe = blockiert ? "255,120,96" : l.wie === "zurueck" ? "255,196,110" : "255,240,205";
+    const gl = glutBild(0.9, blockiert ? "255,120,96" : l.wie === "zurueck" ? "255,200,120" : "255,228,170");
     g.globalCompositeOperation = "lighter";
-    g.globalAlpha = da ? 0.8 : 0.5;
+    g.globalAlpha = (da ? 0.8 : 0.5) * (blockiert ? 0.55 + 0.45 * puls : 1);
     g.drawImage(gl, Math.round(x - gl.width / 2), Math.round(y - gl.height / 2));
     g.globalCompositeOperation = "source-over";
     g.globalAlpha = 1;
-    g.strokeStyle = da ? "rgba(255,240,205,0.95)" : "rgba(255,240,205,0.65)";
-    g.lineWidth = Math.max(1.5, 0.06 * m);
+    const r = 0.32 * (blockiert ? 1 + 0.18 * puls : 1);
+    g.strokeStyle = `rgba(${farbe},${da ? 0.95 : 0.65})`;
+    g.lineWidth = Math.max(1.5, (blockiert ? 0.08 : 0.06) * m);
     g.beginPath();
-    g.ellipse(x, y, 0.32 * m, 0.32 * KY * m, 0, 0, TAU);
+    g.ellipse(x, y, r * m, r * KY * m, 0, 0, TAU);
     g.stroke();
-    g.fillStyle = "rgba(255,244,220,0.9)";
+    g.fillStyle = `rgba(${farbe},0.9)`;
     g.beginPath();
     g.arc(x, y, Math.max(1.5, 0.06 * m), 0, TAU);
     g.fill();
+    // Wohin er läuft: ein Pfeil vor dem Ring, auf dem Tisch.
+    if (l.wie !== "steht" && !blockiert && (l.hx || l.hy)) {
+      const ax = l.hx * m, ay = -l.hy * KY * m;
+      const al = Math.hypot(ax, ay) || 1;
+      const ux = ax / al, uy = ay / al;
+      const r0 = 0.42 * m, r1 = 0.95 * m, sp = 0.2 * m;
+      const sx = x + ux * r1, sy = y + uy * r1;
+      g.strokeStyle = `rgba(${farbe},0.85)`;
+      g.lineWidth = Math.max(1.5, 0.07 * m);
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      g.beginPath();
+      g.moveTo(x + ux * r0, y + uy * r0);
+      g.lineTo(sx, sy);
+      g.moveTo(sx - ux * sp - uy * sp * 0.8, sy - uy * sp + ux * sp * 0.8);
+      g.lineTo(sx, sy);
+      g.lineTo(sx - ux * sp + uy * sp * 0.8, sy - uy * sp - ux * sp * 0.8);
+      g.stroke();
+      g.lineCap = "butt";
+    }
+  }
+
+  // Wohin der Stift gerade läuft – im Spiel aus der Steuerung, beim
+  // Zuschauen aus dem Ziel, das er damals bekam.
+  function lenkungImBild(S) {
+    if (state.phase !== "zuschauen") return state.lenkung;
+    const dx = state.ziel.a / 10 - S.px, dy = state.ziel.b / 10 - S.py;
+    const d = Math.hypot(dx, dy);
+    if (d < 0.05) return { wie: "steht", hx: 0, hy: 0 };
+    const L = S.st[S.st.length - 1];
+    return { wie: dx * L.dx + dy * L.dy < 0 ? "zurueck" : "vor", hx: dx / d, hy: dy / d };
+  }
+
+  // Wo der Finger liegt (oder die Maus gedrückt ist): ein leiser Ring, und
+  // gilt eine Richtung, ein Pfeil in diese Richtung – wie im Bild auf dem
+  // Tisch, nur dort, wo der Finger ist.
+  function zeichneFinger() {
+    if (!zeiger.da || state.autopilot || (state.phase !== "spiel" && state.phase !== "bereit")) return;
+    const d = view.dpr;
+    const x = zeiger.x * d, y = zeiger.y * d;
+    g.save();
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    g.fillStyle = "rgba(20,10,4,0.22)";
+    g.strokeStyle = "rgba(255,240,215,0.42)";
+    g.lineWidth = 1.5 * d;
+    g.beginPath();
+    g.arc(x, y, 26 * d, 0, TAU);
+    g.fill();
+    g.stroke();
+    if (zeiger.rx || zeiger.ry) {
+      const ax = zeiger.rx, ay = -zeiger.ry * KY;
+      const al = Math.hypot(ax, ay) || 1;
+      const ux = ax / al, uy = ay / al;
+      const sx = x + ux * 40 * d, sy = y + uy * 40 * d;
+      g.strokeStyle = "rgba(255,240,215,0.8)";
+      g.lineWidth = 3 * d;
+      g.beginPath();
+      g.moveTo(x + ux * 12 * d, y + uy * 12 * d);
+      g.lineTo(sx, sy);
+      g.moveTo(sx - ux * 9 * d - uy * 7 * d, sy - uy * 9 * d + ux * 7 * d);
+      g.lineTo(sx, sy);
+      g.lineTo(sx - ux * 9 * d + uy * 7 * d, sy - uy * 9 * d - ux * 7 * d);
+      g.stroke();
+    }
+    g.restore();
   }
 
   const WARN_TEXT = {
@@ -2747,9 +2880,9 @@
       zeigen(HINWEIS[a.art], X(clamp(kern.pfadX(W, y), -3, 3)), Y(y, 2.2), 0.92);
       break;
     }
-    if (S.st[S.st.length - 1].f) {
-      const V = S.st[S.st.length - 2];
-      zeigen("Zurückziehen nimmt ihn wieder weg", X(V.x), Y(V.y, 0) + 1.4 * m, 0.95);
+    // Steht der Stift eine Weile blockiert: was hilft.
+    if (S.block && state.blockSeit >= 0 && state.zeit - state.blockSeit > 0.5) {
+      zeigen("Andere Richtung – oder kurz zurückziehen", X(S.px), Y(S.py, 0) + 1.4 * m, 0.95);
     }
   }
 
@@ -2776,6 +2909,12 @@
     zeichneTeile();
     zeichneGeister();
     if (state.phase !== "ende") zeichneStift(S);
+    // Stand der Stift blockiert, als die Kette ihn einholte: was im Weg war.
+    if (state.endet && S.blockWie && S.block) {
+      const bz = kern.flaeche(S.W, S.block.x, S.block.y) ?? 0;
+      steinMalen(S.block.x, S.block.y, bz, S.block.ux, S.block.uy, 0, K.ST_H, [235, 90, 70], lichtBei(S.block.x, S.block.y), 0.55, null);
+      zeichneWarnung(S.block.x, S.block.y, bz, S.blockWie, S.blockDing);
+    }
     // Wo die Kette stand: ein Ring und warum.
     if (state.endet && S.halt) {
       const h = S.halt;
@@ -2794,6 +2933,7 @@
     g.drawImage(ro, 0, 0, view.pw, ro.height);
     g.drawImage(ru, 0, view.ph - ru.height, view.pw, ru.height);
     if (state.neuling && state.phase === "spiel") zeichneHilfe(S);
+    zeichneFinger();
   }
 
   // ---------------------------------------------------------------------------
@@ -2886,9 +3026,10 @@
     state.murmel = 0;
     state.neuling = !((Number(store.read()?.runs) || 0) >= 3);
     if (state.autopilot) state.autopilot = pilot.pilotNeu(state.autopilotArt || {});
-    zeiger.da = false;
-    zeiger.zx = S.zx;
-    zeiger.zy = S.zy;
+    fingerLos();
+    tasten.links = tasten.rechts = tasten.hoch = tasten.runter = false;
+    state.lenkung = { wie: "steht", hx: 0, hy: 0 };
+    state.blockSeit = -1;
     dingBilder.clear();
     kacheln.clear();
     shell.setCount(0);
@@ -2914,8 +3055,8 @@
   function promptSetzen() {
     if (!promptEl) return;
     const text = state.beruehrung
-      ? "Zieh mit dem Finger, irgendwo – unten am besten: Der Ring legt Steine. Zu schnell, und sie stehen zu weit auseinander; zu langsam, und die Kette holt dich ein."
-      : "Maustaste halten und ziehen: Der Ring legt Steine. Zu schnell, und sie stehen zu weit auseinander; zu langsam, und die Kette holt dich ein.";
+      ? "Zieh in eine Richtung und halt den Finger: Der Ring läuft weiter und legt Steine. Zieh dagegen, und er nimmt sie wieder auf. Loslassen hält ihn an – die Kette nicht."
+      : "Maustaste halten und in eine Richtung ziehen (oder Pfeiltasten): Der Ring läuft weiter und legt Steine. Kurz zurückziehen nimmt sie wieder auf. Loslassen hält ihn an – die Kette nicht.";
     if (promptEl.textContent !== text) promptEl.textContent = text;
   }
 
@@ -2937,14 +3078,11 @@
 
   const GRUND_TEXT = {
     eingeholt: "Die Kette hat dich eingeholt",
-    weit: "Zu schnell gezogen: zwei Steine zu weit auseinander",
-    knick: "Die Kurve war zu eng",
-    ding: "Ein Stein stand auf einem Ding",
-    fleck: "Ein Stein stand im Kaffee",
-    kette: "Ein Stein stand auf der eigenen Kette",
-    kante: "Zu schräg über eine Kante",
-    luecke: "Ein Stein fiel in die Lücke",
     zeit: "",
+  };
+  // Stand der Stift blockiert, als sie ihn einholte: was im Weg war.
+  const BLOCK_TEXT = {
+    weit: "zu weit", knick: "zu eng", fleck: "Kaffee", kette: "eigene Kette", kante: "zu schräg über die Kante", luecke: "Lücke",
   };
   function finish() {
     if (state.phase === "zuschauen") return;
@@ -2954,7 +3092,7 @@
     if (state.phase === "ende") return;
     if (!state.grund) state.grund = "zeit";
     state.phase = "ende";
-    zeiger.da = false;
+    fingerLos();
     const punkte = state.punkte;
     const geist = gegner?.ende(punkte) || null;
     store.update((old) => ({
@@ -2963,7 +3101,8 @@
     }));
     const S = state.S;
     const gefallen = Math.max(0, S.punkte - S.bonus);
-    const dingName = state.grund === "ding" && S.halt?.ding ? ` (${DING_TEXT[S.halt.ding.art] || "Ding"})` : "";
+    const blockiert = !S.blockWie ? "" : S.blockWie === "ding" ? DING_TEXT[S.blockDing?.art] || "ein Ding" : BLOCK_TEXT[S.blockWie] || "";
+    const dingName = blockiert ? ` – der Weg war blockiert (${blockiert})` : "";
     shell.showResult({
       label: "Deine Punkte",
       points: punkte,
@@ -2992,21 +3131,21 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "dominoRun", fassung: "d1", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "dominoRun", fassung: "d2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "dominoRun", host, art: "tempo", fassung: "d1", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "dominoRun", host, art: "tempo", fassung: "d2", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();
   zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
 
-  // Finger, Stift und Maus wie auf einem Touchpad: Er kann irgendwo liegen –
-  // meist unten im Bild –, und der Ring geht mit seiner Bewegung mit, genau
-  // so weit und so schnell. Aufsetzen packt den Ring dort, wo er ist;
-  // Absetzen und neu Ansetzen verschiebt nichts. Der Ring hängt am Tisch,
-  // nicht am Bild: Ein ruhender Finger legt keine Steine, auch wenn die
-  // Kamera der Kette folgt. Die Maus zieht mit gedrückter Taste.
+  // Finger und Maus (mit gedrückter Taste) wie im Zeitlupen-Ninja: Ziehen
+  // gibt die Richtung, und solange er liegt, läuft der Stift von selbst
+  // weiter – kein Nachgreifen. Es zählt die letzte Zugrichtung (ab
+  // ZUG_SCHRITT Bildpunkten), nicht, wo er aufgesetzt wurde. Loslassen hält
+  // den Stift an. Ein Zug gegen die Kette lässt ihn zurücklaufen und Steine
+  // aufnehmen. Gelesen wird alle drei Schritte (fingerLesen).
   function zeigerSetzen(event) {
     if (!canvas) return;
     const r = canvas.getBoundingClientRect();
@@ -3014,29 +3153,34 @@
     zeiger.y = event.clientY - r.top;
     zeiger.art = event.pointerType || "touch";
   }
-  const grenze = (v, d, lo, hi) => {
-    const n = v + d;
-    if (n > hi) return Math.max(hi, Math.min(v, n));
-    if (n < lo) return Math.min(lo, Math.max(v, n));
-    return n;
-  };
   function fingerZieht(event) {
-    if (!canvas || !view.s || !state.S) return;
-    const r = canvas.getBoundingClientRect();
-    const x = event.clientX - r.left, y = event.clientY - r.top;
-    const S = state.S;
-    zeiger.zx = grenze(zeiger.zx, (x - zeiger.x) / view.s, -K.XR, K.XR);
-    zeiger.zy = grenze(zeiger.zy, -(y - zeiger.y) / (view.s * KY), S.cam - 30, S.cam + K.SICHT - K.OBEN_RAND);
-    zeiger.x = x;
-    zeiger.y = y;
+    if (!canvas || !view.s) return;
+    zeigerSetzen(event);
+    const dx = zeiger.x - zeiger.ankerX, dy = zeiger.y - zeiger.ankerY;
+    if (Math.hypot(dx, dy) < ZUG_SCHRITT) return;
+    // Auf dem Tisch: quer wie im Bild, längs gestaucht (Blick von schräg oben).
+    const wx = dx, wy = -dy / KY;
+    const l = Math.hypot(wx, wy);
+    zeiger.rx = wx / l;
+    zeiger.ry = wy / l;
+    zeiger.ankerX = zeiger.x;
+    zeiger.ankerY = zeiger.y;
+  }
+  function fingerLos() {
+    zeiger.da = false;
+    zeiger.id = null;
+    zeiger.rx = 0;
+    zeiger.ry = 0;
   }
   host.addEventListener("pointerdown", (event) => {
     if (event.target.closest("button, a, input")) return;
     if (state.phase === "zuschauen" || state.phase === "ende") return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     zeigerSetzen(event);
-    // Der Finger packt den Ring dort, wo er ist.
-    if (state.S) { zeiger.zx = state.S.px; zeiger.zy = state.S.py; }
+    zeiger.ankerX = zeiger.x;
+    zeiger.ankerY = zeiger.y;
+    zeiger.rx = 0;
+    zeiger.ry = 0;
     zeiger.da = true;
     zeiger.id = event.pointerId;
     if (state.phase === "bereit" && !shell.live) losGehts();
@@ -3047,11 +3191,34 @@
     fingerZieht(event);
   });
   const fingerWeg = (event) => {
-    if (event.pointerId === zeiger.id) zeiger.da = false;
+    if (event.pointerId === zeiger.id) fingerLos();
   };
   window.addEventListener("pointerup", fingerWeg);
   window.addEventListener("pointercancel", fingerWeg);
-  window.addEventListener("blur", () => { zeiger.da = false; });
+  // Pfeile und WASD: eine Richtung, solange sie gedrückt sind.
+  const TASTEN = {
+    ArrowLeft: "links", ArrowRight: "rechts", ArrowUp: "hoch", ArrowDown: "runter",
+    a: "links", d: "rechts", w: "hoch", s: "runter", A: "links", D: "rechts", W: "hoch", S: "runter",
+  };
+  document.addEventListener("keydown", (event) => {
+    const art = TASTEN[event.key];
+    if (!art || event.altKey || event.ctrlKey || event.metaKey) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === "BUTTON" || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    event.preventDefault();
+    if (state.phase === "zuschauen" || state.phase === "ende") return;
+    tasten[art] = true;
+    if (state.phase === "bereit" && !shell.live) losGehts();
+  });
+  document.addEventListener("keyup", (event) => {
+    const art = TASTEN[event.key];
+    if (art) tasten[art] = false;
+  });
+  const allesLos = () => {
+    fingerLos();
+    tasten.links = tasten.rechts = tasten.hoch = tasten.runter = false;
+  };
+  window.addEventListener("blur", allesLos);
 
   window.addEventListener("resize", () => { sicherPx = null; messen(); });
   window.addEventListener("orientationchange", () => { sicherPx = null; messen(); });
@@ -3075,7 +3242,7 @@
       state.autopilotArt = an && typeof an === "object" ? an : {};
       state.autopilot = an ? pilot.pilotNeu(state.autopilotArt) : null;
       // Danach führt wieder der Finger – von dort, wo der Stift ist.
-      if (!an && state.S) { zeiger.zx = state.S.px; zeiger.zy = state.S.py; }
+      if (!an) state.lenkung = { wie: "steht", hx: 0, hy: 0 };
     },
     halte: (saat) => zufall.halte?.(saat),
   };
