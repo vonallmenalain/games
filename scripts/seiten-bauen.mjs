@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-23";
+export const FASSUNG = "2026-12-16-24";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -586,6 +586,12 @@ export const SPIELE = [
     titel: "Zündschnur", buehne: { id: "zds-stage", klasse: "cm-stage zds-stage" },
     text: "Zündschnur: Leg die Schnur, bevor der Funke dich einholt – ein alter Estrich in der Nacht vor dem 1. August, voller Kisten, Truhen und Koffer, und das einzige Licht ist der Funke, der sprühend die Schnur entlangfrisst. Mit dem Finger legst du das Ende um das Gerümpel, der Funke folgt immer schneller. Wo es durchs Dach tropft, geht es nur nach dem Tropfen durch; Feuerwerk am Weg zündest du mit; Kerzen flackern auf. Wie weit kommt der Funke?",
     baut: "den dunklen Estrich mit Gerümpel, Dachschrägen, Mondlicht und dem sprühenden Funken",
+  },
+  {
+    seite: "eispalast", spiel: "icePalace", page: "eispalast", js: "eispalast.js",
+    titel: "Eispalast", buehne: { id: "eip-stage", klasse: "cm-stage eip-stage" },
+    text: "Eispalast: Wische, und das Hermelin rutscht übers Eis, bis es anstösst – ein Palast aus Gletschereis tief im Berg, nachts, blaues Licht in den Wänden, Raureif glitzert. Gang um Gang geht es nach oben, von unten steigt das Schmelzwasser. Schneehaufen bremsen, Eiszapfen und Löcher im dünnen Eis sind das Ende, Pfeilplatten lenken um. Wie hoch kommst du?",
+    baut: "den Eispalast mit Gängen aus Gletschereis, Schneehaufen, Eiszapfen, dünnem Eis, Kristallen und dem Hermelin",
   },
 ];
 

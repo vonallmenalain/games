@@ -150,6 +150,7 @@
     { id: "airTraffic", seite: "fluglotse", page: "fluglotse" },
     { id: "iceDrill", seite: "eisbohrer", page: "eisbohrer" },
     { id: "fuseSpark", seite: "zuendschnur", page: "zuendschnur" },
+    { id: "icePalace", seite: "eispalast", page: "eispalast" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -194,6 +195,7 @@
     airTraffic: "2026-12-16",
     iceDrill: "2026-12-16",
     fuseSpark: "2026-12-17",
+    icePalace: "2026-12-17",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -328,6 +330,8 @@
     iceDrill: 1,
     // Zündschnur: Die Schnur mit dem Finger durch den dunklen Estrich legen, der Funke frisst sich immer schneller hinterher – Tropfen, Feuerwerk und Kerzen unterwegs.
     fuseSpark: 1,
+    // Eispalast: Wischen, und das Hermelin rutscht bis zur Wand – Gang um Gang nach oben durch den Eispalast, bevor das Schmelzwasser es einholt.
+    icePalace: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -600,6 +604,11 @@
     // Gelesen wird alle drei Schritte; Schnur und Funke entstehen beim Zuschauen aus der Saat und
     // derselben Hand Schritt für Schritt neu – zuendschnur.js, zuschauenTakt.
     fuseSpark: { fassung: "z1", eingabe: "ab" },
+    // Der Eispalast: a wie viele Züge, b in welchem Schritt der letzte (+1), c seine Richtung (1 auf, 2 rechts,
+    // 3 ab, 4 links) + 10 × das Ende (1 Wasser, 2 Zapfen, 3 Loch, 4 eingebrochen). Gelesen wird jeden
+    // Schritt; der Palast entsteht beim Zuschauen aus der Saat, das Hermelin rutscht Schritt für Schritt
+    // neu – eispalast.js, zuschauenTakt.
+    icePalace: { fassung: "e1", eingabe: "abc" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

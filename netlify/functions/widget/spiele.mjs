@@ -90,4 +90,5 @@ export const SPIELE = {
   "airTraffic": ["Fluglotse", "Landungen"],
   "iceDrill": ["Eisbohrer", "Punkte"],
   "fuseSpark": ["Zündschnur", "Punkte"],
+  "icePalace": ["Eispalast", "Punkte"],
 };

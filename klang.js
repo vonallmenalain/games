@@ -700,6 +700,17 @@
     "zuendschnur.knall": { s: "knall" },
     "zuendschnur.kerze": { s: "woosh-kurz" },
     "zuendschnur.aus": { s: "verpuffen" },
+    "eispalast.rutsch": { s: "woosh-kurz" },
+    "eispalast.stoss": { s: "eiswuerfel" },
+    "eispalast.schnee": { s: "schnee-landung" },
+    "eispalast.kristall": { s: "pling" },
+    "eispalast.knacks": { s: "knistern" },
+    "eispalast.bruch": { s: "krach" },
+    "eispalast.pfeil": { s: "klick" },
+    "eispalast.halle": { s: "fanfare-klein" },
+    "eispalast.zapfen": { s: "stich" },
+    "eispalast.platsch": { s: "brecher" },
+    "eispalast.kulisse": { s: "a-eis", schleife: true },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -740,6 +751,7 @@
     airTraffic: "fluglotse",
     iceDrill: "eisbohrer",
     fuseSpark: "zuendschnur",
+    icePalace: "eispalast",
   };
 
   // ---------------------------------------------------------------------------

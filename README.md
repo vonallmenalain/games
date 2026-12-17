@@ -7466,6 +7466,126 @@ und Tresore; ein eigener Lauf wird hinterlegt (Fassung r2) und läuft
 angeschaut – zweimal – genau gleich, mit denselben Klicks und ihrem Klang
 und dem Alarm vor der Tafel.
 
+### Eispalast (Dezember 2026)
+
+**Eispalast** (`eispalast.js`, `icePalace`, Fassung `e1`, Einheit «Punkte»)
+– nachts tief im Berg, ein Palast aus Gletschereis (2D-Canvas): Die Wände
+sind durchscheinend blau mit Rissen, Lufteinschlüssen und Eisblumen, ihre
+Kanten leuchten, unter jeder Wand hängen kleine Zapfen, in den Blöcken
+glimmen Laternen, Raureif glitzert. Ein Hermelin (weisses Fell, schwarze
+Schwanzspitze) rutscht durch die Gänge. Eine Regel: **Wische – das Hermelin
+rutscht, bis es anstösst. Klettere Gang um Gang nach oben, bevor dich das
+Schmelzwasser einholt.** Kurze, harte Runden.
+
+**Rutschen.** Ein Wisch (oder eine Pfeiltaste, WASD) schickt das Hermelin
+in eine Richtung; es rutscht, bis es an eine Wand stösst – 14 Zellen je
+Sekunde (`V0`), je Halle 0,7 mehr (`V_PLUS`), höchstens 21. Ein Wisch
+während der Fahrt wartet und kommt dran, sobald es steht (höchstens zwei
+warten; wer im selben Zug weiterwischt, hängt den nächsten an) – nichts
+geht verloren. Ein Wisch gegen die Wand zählt nicht (ein kurzes Stupsen).
+Der Palast ist 11 Zellen breit (die äusseren sind Mauer) und in Hallen zu
+24 Zeilen geteilt; das Bild folgt dem Hermelin nach oben.
+
+**Was im Palast liegt.** **Schneehaufen** halten mitten im Gang an.
+**Eiszapfen** sind tödlich: Wer hineinrutscht, ist draussen. **Dünnes Eis**
+trägt einmal – wer darüber rutscht oder davon wegrutscht, hinterlässt ein
+Loch, und wer darauf stehen bleibt, bricht nach 1,1 s ein (`KNACK`, ab der
+vierten Halle je Halle 0,07 s weniger, mindestens 0,6 s); das Eis knackt
+und zittert dabei sichtbar. **Pfeilplatten** lenken mitten in der Fahrt um.
+**Kristalle** (violett) zählen je 5 Punkte (`KRISTALL`). Schiebbare Blöcke
+gibt es (noch) nicht: Sie hätten den Weg-zuerst-Bau und die Aufzeichnung
+schwerer gemacht als sie dem Spiel bringen.
+
+**Jede Halle zeigt ihr Neues zuerst allein.** Halle 1 hat nur Gänge, ab
+der zweiten kommt das Neue an fester Stelle – der erste Zug der Halle hält
+an einem Schneehaufen (Halle 2), der erste Seitengang endet an einem Zapfen
+(3), der erste Halt ist dünnes Eis (4), der erste Zug führt über eine
+Pfeilplatte (5), die erste Falle steht gleich neben einem Halt (6), der
+erste Zug führt abwärts (7). Danach ruht das Neue drei Züge lang. Ein
+Band über dem Bild sagt es an («Halle 4 · Dünnes Eis trägt nur einmal –
+nicht stehen bleiben»), ab der achten «Das Wasser steigt schneller». Die
+ersten drei Hallen haben abseits des Wegs nur Eis, ab der vierten gibt es
+Nischen neben den Gängen (`dichteBei`), ab der achten auch dünnes Eis
+mitten im Weg.
+
+**Weg zuerst.** Die Welt entsteht aus der Saat (`LernappZufall`), Zug um
+Zug: Zuerst wird der Weg gelegt (jeder Zug endet an einer Wand, einem
+Schneehaufen oder einer Platte, die dafür gesetzt wird), dann wird das,
+was er braucht, festgeschrieben, und erst dann kommt der Rest des Palasts
+darum – Seitengänge mit Kristall oder Zapfen am Ende, Fallen, Nischen.
+Jeder Halt kommt nur einmal vor, so kreist der Weg nie. Führt ein Zug in
+eine Sackgasse, wird er zurückgenommen (bis zu zwölf Züge, `STAPEL`); was
+tiefer als 14 Zeilen unter dem ältesten offenen Zug liegt, steht fest. So
+ist jede Welt lösbar, und dieselbe Saat gibt denselben Palast – im Turnier
+haben alle denselben.
+
+**Das Schmelzwasser.** Es beginnt 4 Zeilen unter dem Start (`W_START`) und
+steigt erst nach dem ersten Zug: 0,5 Zeilen je Sekunde (`W_V0`), je Zeile,
+die es schon steht, 0,0085 mehr (`W_A`), höchstens 3,2 (`W_MAX`). Wer mehr
+als 7 Zeilen voraus ist (`W_LUECKE`), den holt es mit 0,4 Zeilen je Sekunde
+je Zeile Vorsprung schneller ein (`W_NACH`) – das Wasser bleibt also nah.
+Es fängt, wenn es 0,45 Zeilen über dem Hermelin steht. Wer nach dem ersten
+Zug gar nichts mehr tut, ist nach gut 16 s nass. Steht es unter dem Bild,
+zeigt ein Pfeil unten, wie weit es noch ist.
+
+**Die Punkte.** Die Höhe in Metern (die höchste erreichte Zeile) und 5 je
+Kristall. Die Tafel zeigt «Deine Punkte», darunter die Rechnung (Meter,
+Kristalle × 5, zusammen) und Grund, Halle und Sekunden.
+
+**Die Kurve.** Ausgespielt am Kern (`spielen`) mit nachgebildeten Spielern,
+die nach jedem Zug nachdenken (gestreut) und manchmal falsch wischen (je 15
+bis 25 Welten, Mitte): 0,4 s und 2 % Fehler rund 190 Meter in 55 s
+(Halle 8), 0,6 s und 5 % rund 120 Meter in 48 s (Halle 5), 0,85 s und 10 %
+rund 85 Meter in 49 s (Halle 4), 1,2 s und 12 % rund 70 Meter in 60 s
+(Halle 3). Der Pilot (260 ms je Zug) kommt in einer Minute 250 bis 300
+Meter weit (Halle 11 bis 13). Die Simulationen sind eher zu optimistisch,
+darum ist der Anfang grosszügig: Erst ab der sechsten Halle zieht das
+Wasser an, und Fallen kommen erst dann.
+
+Gerechnet wird in festen Schritten von 33/8 ms. Die Aufzeichnung
+(`geist.js`, alle 33 ms, `a`/`b`/`c` in voller Rate) hält fest, wie viele
+Züge (`a`), in welchem Schritt der letzte (`b`, plus eins) und seine
+Richtung samt Ende (`c`: Richtung + 10 × 1 Wasser, 2 Zapfen, 3 Loch,
+4 eingebrochen); zwischen zwei Zügen liegen immer mehr als acht Schritte.
+Ein angeschauter Lauf baut mit seiner Saat denselben Palast und lässt das
+Hermelin Schritt für Schritt neu rutschen, jeder Zug fällt in genau
+denselben Schritt. Gegner laufen als blasses Hermelin in einem farbigen
+Ring mit Namen mit. Der
+eingebaute Pilot folgt dem Weg (und sucht, wer davon abkam, fünf Züge tief
+zurück) – für die Vorführung und die Prüfung.
+
+**Das Bild.** Die Eistextur (nahtlos, 11 × 8 Zellen), der Boden, die
+Laternen, Kristalle, Funkeln, dünnes Eis, Loch, Wasserglanz, Rand und
+Seitenwände sind vorgemalte Bilder; jede Zeile des Palasts wird einmal
+als Streifen gemalt (Boden mit Lichtschein und Schatten, Schnee, Pfeile,
+Zapfen, Wandkanten, Gravuren, Hallenschild) und aus einem Speicher (90
+Zeilen) aufgelegt – frisch gemalt werden nur das Hermelin (gestaucht beim
+Aufprall, gestreckt in der Fahrt, der Schwanz wedelt), knackendes Eis,
+Löcher, Kristalle, Glitzern, Teilchen, das Licht der Laternen und das
+Wasser mit Lichtnetz und Wellenkante. Elf Plätze in der Klangauswahl
+(`eispalast.*`): das Rutschen, der Aufprall, die Landung im Schnee, der
+Kristall, das Knacken, der Einbruch, die Pfeilplatte, die neue Halle, der
+Zapfen, das Platschen und das Eis als Kulisse (Schleife).
+
+Geprüft (`check-spiele.mjs`, 4g84): die Regel vor dem Start; in zwölf
+Welten zeigt jede Halle ihr Neues zuerst (Schnee 2, Zapfen 3, dünnes Eis
+4, Pfeile 5, Fallen 6, abwärts 7), kein Zapfen liegt vor dem Ende der
+zweiten Halle, in den ersten drei Hallen liegt abseits des Wegs nur Eis;
+wer den Weg abfährt, kommt in jeder Welt zehn Hallen weit; Schnee, Pfeil,
+dünnes Eis (Einbruch nach genau `knackBei` Sekunden, Loch beim
+Zurückrutschen), Zapfen und ein Wisch gegen die Wand wirken wie
+beschrieben, vor der dritten Halle führt kein Wisch in einen Zapfen; das
+Wasser wartet auf den ersten Zug, holt ein, wer stehen bleibt, und holt
+schneller ein, wer weit voraus ist; Tempo, Knacken und Nischen folgen der
+Kurve; der Pilot kommt in vier Welten eine Minute weit (bis Halle 9),
+dieselbe Welt gibt denselben Lauf; flinke Spieler kommen klar weiter als
+lahme, auch lahme schaffen drei Hallen, keine Runde dauert über 150 s;
+Finger (auch angehängte Wische während der Fahrt) und Tasten ziehen, eine
+gehaltene Taste nicht weiter; die Tafel zeigt Meter, Kristalle, Grund und
+Halle; ein eigener Lauf wird hinterlegt (Fassung e1) und läuft angeschaut
+– zweimal – genau gleich, mit denselben Zügen, ihrem Klang und dem Wasser
+vor der Tafel.
+
 ### Eisbohrer (Dezember 2026)
 
 **Eisbohrer** (`eisbohrer.js`, `iceDrill`, Fassung `e1`, Einheit «Punkte») –
