@@ -149,6 +149,7 @@
     { id: "safeCrack", seite: "tresor", page: "tresor" },
     { id: "airTraffic", seite: "fluglotse", page: "fluglotse" },
     { id: "iceDrill", seite: "eisbohrer", page: "eisbohrer" },
+    { id: "lampLighter", seite: "laternenanzuender", page: "laternenanzuender" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -192,6 +193,7 @@
     safeCrack: "2026-12-16",
     airTraffic: "2026-12-16",
     iceDrill: "2026-12-16",
+    lampLighter: "2026-12-17",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -324,6 +326,9 @@
     airTraffic: 1,
     // Eisbohrer: Halten bohrt in die nächste Schicht, loslassen zieht zurück – steckt die Spitze drin, wenn ein Felsbrocken kommt, bricht der Bohrer; von oben friert das Loch nach.
     iceDrill: 1,
+    // Laternenanzünder: Der Finger hebt und senkt die Stange – jede Laterne, die die Flamme an der Spitze berührt,
+    // brennt und erhellt die Gasse; wer an ein Schild, einen Balkon oder eine Leine stösst, bricht die Stange.
+    lampLighter: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -592,6 +597,11 @@
     // Gelesen wird alle drei Schritte; der Bohrer läuft beim Zuschauen aus der Saat und demselben
     // Halten Schritt für Schritt neu – eisbohrer.js, zuschauenTakt.
     iceDrill: { fassung: "e1" },
+    // Der Laternenanzünder: a, wo das Velo ist (Dezimeter), b die Höhe der Spitze (Zentimeter), c die
+    // Höhe, auf die der Finger sie hält (Promille), mal 8, dazu 1 solange er liegt und 4 nach dem Ende.
+    // Gelesen wird alle drei Schritte; Velo und Stange laufen beim Zuschauen aus der Saat und demselben
+    // Finger Schritt für Schritt neu – laternenanzuender.js, zuschauenTakt.
+    lampLighter: { fassung: "a1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

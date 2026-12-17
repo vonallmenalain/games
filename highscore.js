@@ -140,6 +140,7 @@
     { id: "safeCrack", titel: "Tresor", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.tresor", einheit: "Punkte" },
     { id: "airTraffic", titel: "Fluglotse", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.fluglotse", einheit: "Landungen" },
     { id: "iceDrill", titel: "Eisbohrer", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.eisbohrer", einheit: "Punkte" },
+    { id: "lampLighter", titel: "Laternenanzünder", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.laternenanzuender", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

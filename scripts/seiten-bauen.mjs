@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-22";
+export const FASSUNG = "2026-12-17-1";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -580,6 +580,12 @@ export const SPIELE = [
     titel: "Eisbohrer", buehne: { id: "ebo-stage", klasse: "cm-stage ebo-stage" },
     text: "Eisbohrer: Halten bohrt in die nächste Schicht, loslassen zieht zurück – ein Gletscher in klarer Nacht, seitlich aufgeschnitten, oben Sterne und der Bohrturm im Schnee. Die Eisschichten ziehen seitlich vorbei und tragen Felsbrocken mit: Steckt die Spitze drin, wenn einer kommt, bricht der Bohrer. Mehrere Schichten am Stück zählen mehr, und von oben friert das Bohrloch nach.",
     baut: "den Gletscher mit Eisschichten, Felsbrocken, Wasseradern und dem Bohrturm unter dem Sternenhimmel",
+  },
+  {
+    seite: "laternenanzuender", spiel: "lampLighter", page: "laternenanzuender", js: "laternenanzuender.js",
+    titel: "Laternenanzünder", buehne: { id: "lta-stage", klasse: "cm-stage lta-stage" },
+    text: "Laternenanzünder: Der Finger hebt und senkt die Stange, die Flamme zündet jede Laterne – Heiligabend in der Altstadt, Schnee fällt, der Weihnachtsmarkt leuchtet. Das Velo fährt von selbst und immer schneller durch die Gassen: Jede Laterne, die du anzündest, erhellt den Weg vor dir, wer eine verpasst, fährt ins Dunkel. Wirtshausschilder, Balkone, Wäscheleinen und Torbögen – stösst die Spitze an, bricht die Stange.",
+    baut: "die Altstadt am Heiligabend mit Giebelhäusern, Laternen, Weihnachtsmarkt und dem Laternenanzünder auf dem Velo",
   },
 ];
 

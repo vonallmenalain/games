@@ -7595,6 +7595,116 @@ und zusammen; ein eigener Lauf wird hinterlegt (Fassung e1) und läuft
 angeschaut genau gleich – zweimal –, mit denselben Schichten, Ketten und
 ihrem Klang.
 
+### Laternenanzünder (Dezember 2026)
+
+**Laternenanzünder** (`laternenanzuender.js`, `lampLighter`, Fassung `a1`,
+Einheit «Punkte») – Heiligabend in der Altstadt, seitlich gesehen
+(2D-Canvas): Fachwerk- und Bürgerhäuser mit Schwibbögen, Sternen und
+Vorhängen in den Fenstern, Kränze an den Türen, Ladenfenster mit Namen,
+viel Schnee auf den Dächern und Eiszapfen an der Traufe, dahinter eine
+zweite Häuserreihe mit dem Münster. Ein Laternenanzünder fährt auf einem
+alten Velo von selbst nach rechts, mit einer langen Stange, an deren Spitze
+eine Flamme brennt. Eine Regel: **Die Flamme folgt dem Finger hinauf und
+hinunter. Berührt sie einen Docht, brennt die Laterne – stösst die Stange
+irgendwo an, bricht sie.**
+
+**Die Stange.** Die Hand sitzt vor dem Lenker (`HAND_X` 0,42 m, 1,62 m
+über der Strasse), die Spitze 3,15 m davor (`SPITZE`), zwischen 0,7 und
+4,9 m hoch (`TIP_MIN`, `TIP_MAX`). Sie hängt an einer Feder (13 rad/s,
+Dämpfung 0,58, `OM`, `ZETA`): Sie folgt dem Finger weich, mit einem kleinen
+Nachschwingen – wer ruckt, schwingt über. Angestossen wird mit einer Spitze
+von 0,09 m (`R_TIP`). **Laternen:** Kommt die Flamme bis auf 0,4 m an den
+Docht (später 0,27 m, `R0`, `R1`), brennt sie – ein gestrichelter Ring um
+jede dunkle Laterne zeigt genau diesen Abstand. Jede zählt einen Punkt, der
+Stern auf dem Christbaum fünf (`STERN`). Eine verpasste Laterne kostet
+nichts, aber die Strecke um sie bleibt dunkel: Die Hindernisse dort sieht
+man nur noch als Schattenriss vor den Fenstern – nie ganz unsichtbar.
+**Hindernisse:** Wirtshausschilder, Balkone (Lauben), Erker und Fahnen
+hängen von oben und reichen bis an die Hauswand hinauf; Brunnen, Schneemänner
+und Tannen stehen auf der Strasse; Wäscheleinen, Girlanden und Tannenäste
+spannen sich quer über die Gasse. Was gemalt ist, ist so gross wie das, was
+zählt, oder grösser – nie kleiner.
+
+**Die Gasse.** Das Velo fährt die ersten 30 m 4,4 m/s (`V0`, `V_AB`), dann
+gleichmässig schneller bis 9,2 m/s bei 620 m (`V1`, `V_BIS`), danach
+langsamer weiter bis 10,8 m/s bei 1500 m (`V2`, `V_BIS2`). Die Gasse kommt
+in Abschnitten zu sechs Laternen (`PRO`), in festem Takt: zuerst ein
+Abschnitt ohne Hindernisse, im ersten nur Wirtshausschilder, im zweiten nur
+Wäscheleinen und Girlanden, jeder achte ab dem dritten ein
+**Weihnachtsmarkt** (unter den Lichterketten der Stände durch, die Laternen
+hängen tief, am Ende ein Christbaum mit dem Stern oben), jeder achte ab dem
+fünften das **Stadttor** (die Laterne hängt im Gewölbe, darüber die Decke),
+jeder achte ab dem siebten der **Föhn** (Böen drücken die Spitze um
+0,3 bis 0,59 m hinunter; man sieht sie als Schneeschlieren kommen und hört sie).
+Jedes Neue kommt zuerst allein und wird oben angesagt («Wirtshausschilder –
+unten durch», «Wäscheleinen und Girlanden», «Weihnachtsmarkt: …, oben der
+Stern, +5», «Balkone, Erker, Brunnen», «Das Stadttor – …», «Föhn! …»).
+Über 14 Abschnitte (`Q_BIS`) wird es eng: Die Laternen rücken von 7,4 auf
+4,3 m zusammen, der Weg der Flamme darf steiler werden (1,25 → 3,9 m/s),
+die Luft um ihn schrumpft von 0,8 auf 0,32 m, der Ring von 0,4 auf 0,27 m.
+Zuerst wird der Weg der Flamme gewürfelt, dann die Hindernisse darum
+herum – so ist jede Gasse lösbar. Mit dem Weg wird es Nacht: hell bis
+110 m, dunkel ab 470 m (`HELL_BIS`, `NACHT_AB`). `LernappZufall` würfelt
+alles aus der Saat und der Nummer des Abschnitts – hochkant und quer
+dieselbe Gasse.
+
+Ausgespielt mit nachgebildeten Spielern (je 40 Gassen; sie sehen den Weg
+voraus, reagieren um `verzug` verspätet und irren um bis zu `fehler`
+Meter): gut (60 ms, 0,1 m): Mitte 648 m, 119 Punkte, 17 Abschnitte in 99 s;
+mittel (100 ms, 0,16 m): 559 m, 97 Punkte in 90 s; neu (160 ms, 0,24 m):
+482 m, 72 Punkte in 76 s; schlecht (220 ms, 0,32 m): acht Abschnitte in
+65 s. Gestürzt wird an allem, nicht an einer Art. Der Pilot kommt in zwölf
+Gassen bis 2735 m (92 Abschnitte).
+
+**Die Steuerung.** Am Telefon den Finger irgendwo hinlegen und hinauf- oder
+hinunterziehen: Die Flamme folgt relativ (die Hand verdeckt nichts; oben und
+unten fasst der Finger neu). Am Rechner folgt sie der Maus; ein Klick
+startet und fängt den Zeiger (Pointer Lock) – dann zählt nur noch, wie weit
+die Maus fährt. Pfeile ↑ ↓ gehen auch; Leertaste oder Enter starten.
+
+Gerechnet wird in festen Schritten von 11 ms; der Finger zählt alle drei
+Schritte (33 ms). Aufgezeichnet wird, wie weit das Velo ist (`a`,
+Dezimeter), wo die Spitze ist (`b`, Zentimeter) und wohin der Finger will
+(`c`: Promille der Höhe mal 8, dazu 1, wenn er liegt, und 4 am Ende): Gegner
+in derselben Gasse fahren als blasse Velos mit Namen mit, und ein
+angeschauter Lauf baut mit seiner Saat dieselbe Gasse und fährt sie genau
+nach, mit denselben Laternen, Böen und Klängen; erst nach dem Sturz kommt
+die Tafel. Der eingebaute Pilot fährt dem Weg nach – für die Vorführung und
+die Prüfung. Die Tafel zeigt «Deine Punkte», mit Stern darunter die
+Rechnung (Laternen, Sterne × 5, zusammen), dann den Grund («Am
+Wirtshausschild hängen geblieben», «In der Wäsche verfangen», …), die
+Meter und wie viele Laternen dunkel blieben.
+
+**Das Bild.** Himmel (Abendrot, das in eine Sternennacht mit Vollmond
+übergeht), die hintere Häuserreihe, die Häuser der Gasse, die Marktstände
+und die Hindernisse sind vorgemalt – in 20 Stufen der Nacht – und werden
+nur verschoben, 1:1 aufgelegt. Hindernisse gibt es zweimal vorgemalt, dunkel
+und im Laternenlicht, und das helle wird so stark darübergelegt, wie das
+Licht dort reicht. Das Licht der Laternen, die Flamme und die Spiegelung
+auf der Strasse sind kleine vorgemalte Lichtflecken, vergrössert und
+addiert aufgelegt. Frisch gezeichnet werden nur der Fahrer (Knie, Pedale,
+Speichen), die Stange, die Flamme, Funken und Splitter, der Schnee (30
+Flocken mit «weniger Bewegung», 80 hochkant, 120 quer), die Böen und die
+Ansage. Hochkant liegt unter der Strasse eine nasse Fahrbahn: Dort ist Platz
+für den Finger. Neun Klänge aus vorhandenen: Fahrt im Schnee, das Knistern
+der Flamme und der Föhn (Kulissen), der Start, das Zünden, das Dunkelbleiben,
+der Stern, die Böe und das Brechen der Stange.
+
+Prüfung 4g86: Vor dem Start steht die Regel in einem Satz; der Pilot kommt
+im Spiel in vier Gassen bis 400 m und bricht danach an einem Hindernis,
+zweimal gleich und quer wie hoch, und am Kern in zwölf Gassen bis 1500 m,
+ohne eine Laterne zu verpassen; die Abschnitte folgen dem Takt (erst nichts,
+dann nur Schilder, nur Leinen und Girlanden, Markt mit Stern, Tor mit der
+Laterne im Gewölbe, Föhn ohne Hindernisse, vorher keine Böe), die Gasse
+wird enger, schneller und dunkler; Zünden, Verpassen, Anstossen, darunter
+durch und die Böe wirken am Kern wie beschrieben; genaue Spieler kommen
+klar weiter als ungenaue, auch die ungenauen überleben den Anfang, und
+gestürzt wird an Verschiedenem; Finger, Pfeiltasten und Maus heben und
+senken die Spitze, die Seite rollt nicht, der Satz geht weg; die Tafel
+zeigt Laternen, Sterne × 5 und zusammen, Grund, Meter und dunkle Laternen;
+ein eigener Lauf wird hinterlegt (Fassung a1) und läuft angeschaut genau
+gleich – zweimal –, mit denselben Laternen und ihrem Klang.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026
