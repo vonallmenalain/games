@@ -92,4 +92,5 @@ export const SPIELE = {
   "fuseSpark": ["Zündschnur", "Punkte"],
   "icePalace": ["Eispalast", "Punkte"],
   "shadowPlay": ["Schattentheater", "Meter"],
+  "lampLighter": ["Laternenanzünder", "Punkte"],
 };

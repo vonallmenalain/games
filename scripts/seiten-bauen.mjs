@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-25";
+export const FASSUNG = "2026-12-16-26";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -598,6 +598,12 @@ export const SPIELE = [
     titel: "Schattentheater", buehne: { id: "sth-stage", klasse: "cm-stage sth-stage" },
     text: "Schattentheater: Der Finger schiebt die Kerze, und der kleine Schattenmann geht auf den Schatten – ein Dachboden bei Nacht, ein altes Leintuch an der Wand, davor Kisten, Koffer, Bücher, ein Kaktus und eine Laterne, nur als Umrisse. Je näher ein Ding an der Kerze steht, desto grösser sein Schatten und desto weiter wandert er. Lücken schliessen, eine Stufe vor die hohe Wand schieben, den Kaktus auf den Sockel stellen – ins Licht fallen, anstossen oder in Stacheln treten heisst: vorbei.",
     baut: "den Dachboden mit Leintuch, Dachfenster und Mond, die Dinge auf dem Tisch, die Kerze und den Schattenmann",
+  },
+  {
+    seite: "laternenanzuender", spiel: "lampLighter", page: "laternenanzuender", js: "laternenanzuender.js",
+    titel: "Laternenanzünder", buehne: { id: "lta-stage", klasse: "cm-stage lta-stage" },
+    text: "Laternenanzünder: Der Finger hebt und senkt die Stange, die Flamme zündet jede Laterne – Heiligabend in der Altstadt, Schnee fällt, der Weihnachtsmarkt leuchtet. Das Velo fährt von selbst und immer schneller durch die Gassen: Jede Laterne, die du anzündest, erhellt den Weg vor dir, wer eine verpasst, fährt ins Dunkel. Wirtshausschilder, Balkone, Wäscheleinen und Torbögen – stösst die Spitze an, bricht die Stange.",
+    baut: "die Altstadt am Heiligabend mit Giebelhäusern, Laternen, Weihnachtsmarkt und dem Laternenanzünder auf dem Velo",
   },
 ];
 

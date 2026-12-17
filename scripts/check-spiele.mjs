@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|eip|zds|sth|scene|sound|confetti)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|eip|zds|sth|lta|scene|sound|confetti)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -837,7 +837,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4360,6 +4360,7 @@ try {
     ["/eispalast", "Eispalast", () => window.LernappEispalast.kursText(20)],
     ["/zuendschnur", "Zündschnur", () => window.LernappZuendschnur.kursText(20)],
     ["/schattentheater", "Schattentheater", () => window.LernappSchattentheater.kursText(20)],
+    ["/laternenanzuender", "Laternenanzünder", () => window.LernappLaternenanzuender.kursText(20)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -27820,6 +27821,399 @@ try {
     await kontext.close();
   }
 
+  // --- 4g86. Laternenanzünder: Die Flamme folgt dem Finger, die Stange bricht am Hindernis ----
+  // Heiligabend in der Altstadt: Das Velo fährt von selbst, immer schneller,
+  // der Finger hebt und senkt die Stange. Berührt die Flamme einen Docht,
+  // brennt die Laterne (ein Punkt, der Stern auf dem Christbaum fünf); eine
+  // verpasste bleibt dunkel und kostet nichts. Stösst die Stange an ein
+  // Schild, eine Leine, einen Brunnen …, bricht sie. Die Abschnitte folgen
+  // einem festen Takt (zuerst nichts, dann nur Schilder, nur Leinen und
+  // Girlanden, Markt, Tor, Föhn), die Gasse wird enger, schneller und
+  // dunkler. Der Pilot kommt in zwölf Gassen bis 1500 m und zündet jede
+  // Laterne; dieselbe Gasse gibt denselben Lauf – hoch wie quer; genaue
+  // nachgebildete Spieler kommen klar weiter als ungenaue, und auch die
+  // ungenauen überleben den Anfang.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/laternenanzuender`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappLaternenanzuender?.view?.cssW > 0 && window.LernappLaternenanzuender.state.S, null, { timeout: 8000 });
+    const satz = await seite.evaluate(() => document.querySelector(".lta-prompt")?.textContent || "");
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappLaternenanzuender;
+      const { K, kern, pilot } = H;
+      const st = H.state;
+      const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
+      const rund = (v, n = 10) => Math.round(v * n) / n;
+      const mittel = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
+      // Die Maus ganz oben: Die Spitze geht an den Anschlag.
+      const mausOben = () => document.querySelector("#lta-stage").dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, pointerType: "mouse", clientX: 200, clientY: -400, bubbles: true }));
+      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät –, bis
+      // genug(S) gilt; dann fährt die Maus ganz hinauf, bis die Stange bricht.
+      const spiel = (saat, genug) => {
+        H.halte(saat);
+        neu();
+        H.autopilot(true);
+        H.losGehts();
+        for (let n = 0; n < 2e5 && !st.endet; n += 1) {
+          if (st.autopilot && genug(st.S)) { H.autopilot(false); mausOben(); }
+          H.takt(1 / 60);
+        }
+        const S = st.S;
+        return { x: rund(kern.spitzeX(S), 100), lampen: S.lampen, sterne: S.sterne, dunkel: S.dunkel, punkte: st.punkte, grund: st.grund, ms: S.ms };
+      };
+      const genau = [1, 2, 3, 4].map((i) => spiel(i * 7919, (S) => S.x >= 400));
+      const nochmal = spiel(7919, (S) => S.x >= 400);
+      H.autopilot(false);
+
+      const wuerfel = (saat) => { let a = saat >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+      const welt = (saat) => kern.neueWelt(wuerfel(saat));
+      // Ein Lauf am Kern: ziel(S) sagt alle EIN Schritte, wohin die Spitze soll.
+      const fahre = (S, ziel, bis) => { let z = ziel(S); const ev = []; while (!S.aus && !bis(S)) { if (S.tick % K.EIN === 0) z = ziel(S); kern.schritt(S, z); for (const e of S.ereignis) ev.push(e.art); } return ev; };
+      // Die Gassen über 12 Welten: der Takt, was in den ersten Abschnitten steht.
+      const welten = Array.from({ length: 12 }, (_, i) => { const W = welt((i + 1) * 104729); kern.weltBis(W, 1500); return W; });
+      const typen = welten[0].ab.slice(0, 24).map((A) => A.typ[0]).join("");
+      const gleicheTypen = welten.every((W) => W.ab.slice(0, 24).map((A) => A.typ[0]).join("") === typen);
+      const fehler = { anfang: 0, schilder: 0, leinen: 0, markt: 0, tor: 0, wind: 0, frueheBoe: 0, laternen: 0 };
+      welten.forEach((W) => {
+        const arten = (s) => [...new Set(W.hind.filter((h) => h.s === s).map((h) => h.art))].sort().join();
+        const lampen = (s) => W.lampen.filter((l) => l.s === s);
+        if (arten(0) !== "") fehler.anfang += 1;
+        if (arten(1) !== "schild") fehler.schilder += 1;
+        if (!/^(girlande|leine)(,leine)?$/.test(arten(2))) fehler.leinen += 1;
+        if (!/baldachin/.test(arten(3)) || !/baum/.test(arten(3)) || lampen(3).filter((l) => l.art === "stern").length !== 1) fehler.markt += 1;
+        if (!/tor/.test(arten(5)) || lampen(5).filter((l) => l.art === "bogen").length !== 1) fehler.tor += 1;
+        const A7 = W.ab[7];
+        if (arten(7) !== "" || !W.boeen.some((b) => b.x0 >= A7.x0 && b.x0 < A7.x1)) fehler.wind += 1;
+        if (W.boeen.some((b) => b.x0 < A7.x0)) fehler.frueheBoe += 1;
+        W.ab.slice(1, 40).forEach((A) => { if (A.typ === "gasse" && lampen(A.s).length !== K.PRO) fehler.laternen += 1; });
+      });
+      // Die Kurve: Abstand der Laternen in den Gassen, Ring, Tempo, Nacht.
+      const abstand = (von, bis) => rund(mittel(welten.flatMap((W) => W.lampen.map((l, i) => (i > 0 && l.s >= von && l.s < bis && W.ab[l.s].typ === "gasse" && W.lampen[i - 1].s === l.s ? l.x - W.lampen[i - 1].x : null)).filter((d) => d !== null))), 100);
+      const ring = (von, bis) => rund(mittel(welten.flatMap((W) => W.lampen.filter((l) => l.s >= von && l.s < bis && l.art !== "stern").map((l) => l.r))), 1000);
+      const kurve = {
+        abstand: [[1, 3], [6, 9], [16, 30]].map(([a, b]) => abstand(a, b)),
+        ring: [[1, 3], [6, 9], [16, 30]].map(([a, b]) => ring(a, b)),
+        tempo: [0, 100, 620, 1500].map((x) => rund(kern.tempo(x), 100)),
+        nacht: [0, 110, 300, 470, 900].map((x) => rund(kern.daemmerung(x), 100)),
+        abschnitt: [1, 8, 16].map((s) => rund(mittel(welten.map((W) => W.ab[s].x1 - W.ab[s].x0)), 10)),
+      };
+      // Der Pilot fährt durch alle 12 Welten bis 1500 m und zündet jede Laterne.
+      const pilotWeit = welten.map((W, i) => {
+        const S = kern.neuerLauf(W);
+        const P = pilot.pilotNeu({ saat: i + 1 });
+        fahre(S, (S) => pilot.ziel(S, P), (S) => S.x >= 1500);
+        return { x: Math.round(S.x), aus: S.aus, dunkel: S.dunkel, sterne: S.sterne };
+      });
+      // Am Kern: zünden, verpassen, anstossen, darunter durch, Böe.
+      const W1 = welt(104729);
+      const S1 = kern.neuerLauf(W1);
+      const [L0, L1] = W1.lampen;
+      const zuendEv = fahre(S1, () => kern.promille(L0.y), (S) => kern.spitzeX(S) > L0.x + 0.6);
+      const zuenden = { an: S1.an.has(L0.k), lampen: S1.lampen, punkte: S1.punkte, ev: zuendEv.includes("an"), aus: S1.aus };
+      const daneben = L1.y > 2.8 ? L1.y - 1.4 : L1.y + 1.4;
+      const dunkelEv = fahre(S1, () => kern.promille(daneben), (S) => kern.spitzeX(S) > L1.x + 1);
+      const verpassen = { an: S1.an.has(L1.k), lampen: S1.lampen, dunkel: S1.dunkel, punkte: S1.punkte, ev: dunkelEv.includes("dunkel"), aus: S1.aus };
+      const S2 = kern.neuerLauf(welt(104729));
+      kern.weltBis(S2.W, 200);
+      const schild = S2.W.hind.find((h) => h.art === "schild");
+      const hoch = Math.min(schild.y0 + 0.3, K.TIP_MAX);
+      const stossEv = fahre(S2, () => kern.promille(hoch), (S) => kern.spitzeX(S) > schild.x1 + 1);
+      const anstossen = { aus: S2.aus, wie: S2.verlust?.wie, ev: stossEv.includes("sturz"), x: rund(S2.verlust?.x ?? 0, 100), x0: rund(schild.x0 - K.R_TIP, 100), x1: rund(schild.x1 + K.R_TIP, 100) };
+      const S3 = kern.neuerLauf(welt(104729));
+      kern.weltBis(S3.W, 200);
+      const schild3 = S3.W.hind.find((h) => h.art === "schild");
+      fahre(S3, () => kern.promille(schild3.y0 - 1), (S) => kern.spitzeX(S) > schild3.x1 + 0.5);
+      const unterDurch = { aus: S3.aus, wie: S3.verlust?.wie || "" };
+      const W4 = welt(104729);
+      kern.weltBis(W4, 400);
+      const boe = W4.boeen[0];
+      const S4 = kern.neuerLauf(W4);
+      Object.assign(S4, { x: W4.ab[7].x0 - K.SPITZE, y: 3, l0: W4.lampen.findIndex((l) => l.s === 7), h0: W4.hind.findIndex((h) => h.s >= 7) });
+      let tief = 3;
+      const boeEv = fahre(S4, (S) => { tief = Math.min(tief, S.y); return kern.promille(3); }, (S) => kern.spitzeX(S) > boe.x1 + 0.5);
+      const boee = { tief: rund(3 - tief, 100), a: rund(boe.a, 100), ev: boeEv.includes("boee"), aus: S4.aus, vorher: rund(kern.wind(W4, boe.x0 - 0.01), 100) };
+
+      // Nachgebildete Spieler: Sie sehen den Weg verspätet und greifen daneben.
+      const spieler = (saat, art) => {
+        const S = kern.neuerLauf(welt(saat));
+        const P = pilot.pilotNeu({ saat: saat * 7 + 1, ...art });
+        fahre(S, (S) => pilot.ziel(S, P), (S) => S.ms > 400000);
+        return { x: S.x, p: S.punkte, s: kern.abschnittBei(S.W, S.x)?.s ?? 0, t: S.ms / 1000, wie: S.verlust?.wie };
+      };
+      const mitteVon = (l, was) => { const v = l.map((r) => r[was]).sort((x, y) => x - y); return v[Math.floor(v.length / 2)]; };
+      const gruppe = (art) => {
+        const l = Array.from({ length: 15 }, (_, i) => spieler((i + 1) * 7919, art));
+        return { x: Math.round(mitteVon(l, "x")), p: mitteVon(l, "p"), s: mitteVon(l, "s"), t: Math.round(mitteVon(l, "t")), sMin: Math.min(...l.map((r) => r.s)), tMax: Math.round(Math.max(...l.map((r) => r.t))), wie: [...new Set(l.map((r) => r.wie))].join() };
+      };
+      const gut = gruppe({ verzug: 0.06, fehler: 0.1 });
+      const mittelS = gruppe({ verzug: 0.1, fehler: 0.16 });
+      const ungenau = gruppe({ verzug: 0.16, fehler: 0.24 });
+      const schlecht = gruppe({ verzug: 0.22, fehler: 0.32 });
+      H.halte(null);
+      return {
+        genau, nochmal, typen, gleicheTypen, fehler, kurve, pilotWeit, zuenden, verpassen, anstossen, unterDurch, boee,
+        gut, mittel: mittelS, ungenau, schlecht,
+      };
+    });
+    pruefe(satz === "Maus hinauf und hinunter: Die Flamme folgt (Klick startet; oder Pfeile ↑ ↓). Zünde jede Laterne an – und stoss nirgends an.",
+      `Laternenanzünder: Vor dem Start steht die Regel nicht in einem Satz: ${satz}`);
+    pruefe(befund.genau.every((r) => r.x >= 400 && r.lampen >= 55 && r.sterne >= 1 && r.punkte === r.lampen + 5 * r.sterne && r.dunkel <= 6 && /^(schild|balkon|erker|leine|girlande|fahne|ast|brunnen|schneemann|tanne|baum|tor|baldachin)$/.test(r.grund))
+      && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]),
+      `Laternenanzünder: Der Pilot kommt nicht in jeder Gasse bis 400 m (mit Stern, fast ohne dunkle Laterne), die Stange bricht danach nicht an einem Hindernis, oder dieselbe Gasse gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
+    pruefe(befund.gleicheTypen && befund.typen === "aggmgtgwgggmgtgwgggmgtgw" && Object.values(befund.fehler).every((n) => n === 0),
+      `Laternenanzünder: Die Abschnitte folgen nicht dem festen Takt (erst nichts, dann nur Schilder, nur Leinen und Girlanden, Markt mit Stern, Tor mit Laterne im Gewölbe, Föhn ohne Hindernisse, vorher keine Böe, sechs Laternen je Gasse): ${JSON.stringify({ typen: befund.typen, gleich: befund.gleicheTypen, fehler: befund.fehler })}`);
+    {
+      const k = befund.kurve;
+      const faellt = (l) => l.every((v, i) => i === 0 || v < l[i - 1]);
+      const steigt = (l) => l.every((v, i) => i === 0 || v > l[i - 1]);
+      pruefe(faellt(k.abstand) && k.abstand[0] >= 6.5 && k.abstand[2] <= 4.7 && faellt(k.ring) && k.ring[0] >= 0.37 && k.ring[2] <= 0.29
+        && steigt(k.tempo) && k.tempo[0] === 4.4 && k.tempo[3] >= 10.5 && k.nacht[0] === 1 && k.nacht[1] === 1 && k.nacht[2] < 0.8 && k.nacht[4] <= 0.2 && faellt(k.abschnitt),
+        `Laternenanzünder: Die Gasse wird nicht enger, schneller und dunkler: ${JSON.stringify(k)}`);
+    }
+    pruefe(befund.pilotWeit.every((r) => r.x >= 1500 && !r.aus && r.dunkel === 0 && r.sterne >= 5),
+      `Laternenanzünder: Der Pilot kommt nicht in jeder Gasse bis 1500 m und zündet nicht jede Laterne – ist eine Gasse unlösbar? ${JSON.stringify(befund.pilotWeit)}`);
+    {
+      const { zuenden, verpassen, anstossen, unterDurch, boee } = befund;
+      pruefe(zuenden.an && zuenden.lampen === 1 && zuenden.punkte === 1 && zuenden.ev && !zuenden.aus
+        && !verpassen.an && verpassen.lampen === 1 && verpassen.dunkel === 1 && verpassen.punkte === 1 && verpassen.ev && !verpassen.aus
+        && anstossen.aus && anstossen.wie === "schild" && anstossen.ev && anstossen.x >= anstossen.x0 && anstossen.x <= anstossen.x1
+        && !unterDurch.aus && boee.ev && boee.vorher === 0 && boee.tief >= boee.a * 0.6 && !boee.aus,
+        `Laternenanzünder: Zünden, Verpassen, Anstossen oder die Böe wirken am Kern nicht wie beschrieben: ${JSON.stringify({ zuenden, verpassen, anstossen, unterDurch, boee })}`);
+    }
+    {
+      const { gut, mittel, ungenau, schlecht } = befund;
+      pruefe(gut.x >= ungenau.x * 1.25 && gut.x > mittel.x && mittel.x > ungenau.x && schlecht.x <= ungenau.x
+        && ungenau.sMin >= 4 && schlecht.sMin >= 3 && ungenau.t >= 40 && gut.tMax <= 240 && gut.wie.split(",").length >= 3 && ungenau.wie.split(",").length >= 3,
+        `Laternenanzünder: Genaue Spieler kommen nicht klar weiter als ungenaue, die ungenauen überleben den Anfang nicht, die Runden sind zu lang, oder gestürzt wird immer am selben: ${JSON.stringify({ gut, mittel, ungenau, schlecht })}`);
+    }
+
+    // Hoch und quer dieselbe Gasse, derselbe Lauf.
+    await seite.setViewportSize({ width: 1280, height: 720 });
+    await seite.waitForTimeout(150);
+    const quer = await seite.evaluate(() => {
+      const H = window.LernappLaternenanzuender, st = H.state;
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 2e5 && !st.endet; n += 1) {
+        if (st.autopilot && st.S.x >= 400) {
+          H.autopilot(false);
+          document.querySelector("#lta-stage").dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, pointerType: "mouse", clientX: 200, clientY: -400, bubbles: true }));
+        }
+        H.takt(1 / 60);
+      }
+      const S = st.S;
+      const r = { x: Math.round(H.kern.spitzeX(S) * 100) / 100, lampen: S.lampen, sterne: S.sterne, dunkel: S.dunkel, punkte: st.punkte, grund: st.grund, ms: S.ms };
+      H.halte(null);
+      return { r, breit: H.view.cssW, hoch: H.view.hoch };
+    });
+    pruefe(quer.breit > 1000 && !quer.hoch && JSON.stringify(quer.r) === JSON.stringify(befund.genau[0]),
+      `Laternenanzünder: Quer entsteht ein anderer Lauf als hoch: ${JSON.stringify({ quer, hoch: befund.genau[0] })}`);
+    await seite.setViewportSize({ width: 420, height: 760 });
+    await seite.waitForTimeout(150);
+
+    // Der Finger: Er setzt irgendwo an und startet die Runde; was er zieht,
+    // zieht die Spitze mit. Die Pfeiltasten heben und senken sie, die Maus
+    // stellt sie auf ihre Höhe. Die Seite rollt nicht, der Satz geht weg.
+    await seite.evaluate(() => { const H = window.LernappLaternenanzuender; H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+    const finger = await seite.evaluate(() => {
+      const H = window.LernappLaternenanzuender, st = H.state;
+      const host = document.querySelector("#lta-stage");
+      const px = Math.min(80, Math.max(40, H.view.mc));
+      const weiter = (n) => { for (let i = 0; i < n; i += 1) H.takt(1 / 60); };
+      const zeig = (art, y) => (art === "pointerup" ? window : host).dispatchEvent(new PointerEvent(art, { pointerId: 5, pointerType: "touch", clientX: 200, clientY: y, bubbles: true }));
+      const vor = { phase: st.phase, halte: H.halteY() };
+      zeig("pointerdown", 600);
+      const los = st.phase;
+      zeig("pointermove", 600 - 1.5 * px);
+      const hoch = H.halteY();
+      weiter(40);
+      const hochY = st.S.y;
+      zeig("pointermove", 600 + 1 * px);
+      const runter = H.halteY();
+      weiter(40);
+      const runterY = st.S.y;
+      zeig("pointerup", 600 + px);
+      // Ohne Finger bleibt die Spitze, wo sie ist.
+      weiter(20);
+      return { vor, los, hoch, hochY, runter, runterY, danach: H.halteY(), aus: st.S.aus, rollt: window.scrollY };
+    });
+    await seite.waitForTimeout(700);
+    const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".lta-prompt")).opacity);
+    await seite.evaluate(() => { const H = window.LernappLaternenanzuender; H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); document.activeElement?.blur?.(); });
+    await seite.keyboard.down("ArrowUp");
+    const taste = await seite.evaluate(() => { const H = window.LernappLaternenanzuender, st = H.state; for (let i = 0; i < 18; i += 1) H.takt(1 / 60); return { phase: st.phase, halte: H.halteY() }; });
+    await seite.keyboard.up("ArrowUp");
+    await seite.keyboard.down("ArrowDown");
+    const tasteRunter = await seite.evaluate(() => { const H = window.LernappLaternenanzuender; for (let i = 0; i < 30; i += 1) H.takt(1 / 60); return { halte: H.halteY(), y: H.state.S.y }; });
+    await seite.keyboard.up("ArrowDown");
+    const maus = await seite.evaluate(() => {
+      const H = window.LernappLaternenanzuender;
+      const r = document.querySelector(".lta-canvas").getBoundingClientRect();
+      const ziel = H.bildVon(0, 3.5);
+      document.querySelector("#lta-stage").dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, pointerType: "mouse", clientX: r.left + 100, clientY: r.top + ziel.y, bubbles: true }));
+      return { halte: Math.round(H.halteY() * 100) / 100, rollt: window.scrollY };
+    });
+    pruefe(finger.vor.phase === "bereit" && finger.los === "spiel" && Math.abs(finger.hoch - (finger.vor.halte + 1.5)) < 0.01 && finger.hochY > finger.vor.halte + 1.2
+      && Math.abs(finger.runter - (finger.vor.halte - 1)) < 0.01 && finger.runterY < finger.vor.halte - 0.7 && finger.danach === finger.runter && !finger.aus && finger.rollt === 0 && weg === "0"
+      && taste.phase === "spiel" && taste.halte >= 3.5 && tasteRunter.halte <= taste.halte - 1.5 && tasteRunter.y < taste.halte
+      && Math.abs(maus.halte - 3.5) < 0.05 && maus.rollt === 0,
+      `Laternenanzünder: Finger, Pfeiltasten oder Maus starten die Runde nicht oder heben und senken die Spitze nicht wie beschrieben (oder der Satz bleibt stehen): ${JSON.stringify({ finger, weg, taste, tasteRunter, maus })}`);
+
+    // Der Pilot fährt, bis der erste Stern brennt; dann fährt die Maus
+    // hinauf, die Stange bricht, und kurz darauf steht die Tafel da – unter
+    // der Zahl die Rechnung: Laternen, Sterne × 5, zusammen.
+    await seite.evaluate(() => {
+      const H = window.LernappLaternenanzuender, st = H.state;
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 2e5 && !st.endet; n += 1) {
+        if (st.autopilot && st.S.sterne >= 1) {
+          H.autopilot(false);
+          document.querySelector("#lta-stage").dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, pointerType: "mouse", clientX: 200, clientY: -400, bubbles: true }));
+        }
+        H.takt(1 / 60);
+      }
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(1600);
+    const tafel = await seite.evaluate(() => {
+      const st = window.LernappLaternenanzuender.state, S = st.S;
+      return {
+        zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "",
+        text: document.querySelector(".cm-result-detail")?.textContent || "",
+        kasse: [...document.querySelectorAll(".cm-result-rechnung > span")].map((t) => t.textContent),
+        phase: st.phase, grund: st.grund, punkte: st.punkte, lampen: S.lampen, sterne: S.sterne, dunkel: S.dunkel,
+      };
+    });
+    const k = tafel.kasse;
+    pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/.test(tafel.label) && tafel.sterne === 1 && tafel.lampen >= 15
+      && k.length === 6 && k[0] === `${tafel.lampen} Laternen` && k[1] === String(tafel.lampen) && k[2] === "1 Stern × 5" && k[3] === "+ 5"
+      && k[4] === "zusammen" && k[5] === String(tafel.punkte) && tafel.lampen + 5 === tafel.punkte
+      && /^[A-ZÄÖÜ][^·]+ · \d+ m · (\d+ Laternen? dunkel geblieben|alle Laternen brennen)$/.test(tafel.text),
+      `Laternenanzünder: Nach dem Ende steht keine Tafel mit Punkten, darunter Laternen + Sterne × 5 = zusammen, Grund, Meter und dunkle Laternen: ${JSON.stringify(tafel)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Laternenanzünder: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut – zweimal: Er wird mit der Saat seiner
+    // Gasse aufgezeichnet, und wer ihn anschaut, sieht dieselbe Gasse, das
+    // Velo zur selben Zeit am selben Ort, die Spitze auf derselben Höhe,
+    // dieselben Laternen (mit Klang) und am Schluss, wie die Stange bricht,
+    // dann die Tafel. «Nochmal» zeigt genau dasselbe noch einmal.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__laterne")) return;
+      sessionStorage.setItem("__laterne", "1");
+      localStorage.setItem("mini.name", "Nachtwächterin");
+    });
+    await seite.goto(`${BASIS}/laternenanzuender`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappLaternenanzuender?.view?.cssW > 0 && window.LernappLaternenanzuender.state.S, null, { timeout: 8000 });
+    // Der Pilot fährt 60 m, dann fährt die Maus hinauf an ein Schild.
+    const spur = await seite.evaluate(() => {
+      const H = window.LernappLaternenanzuender;
+      const st = H.state;
+      const weg = [];
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 2e5 && !st.endet; n += 1) {
+        if (st.autopilot && st.S.x >= 60) {
+          H.autopilot(false);
+          document.querySelector("#lta-stage").dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, pointerType: "mouse", clientX: 200, clientY: -400, bubbles: true }));
+        }
+        H.takt(1 / 60);
+        if (!st.endet) weg.push([Math.round(st.S.ms), st.S.x, st.S.y]);
+      }
+      return weg;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("lampLighter_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappLaternenanzuender.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`lampLighter_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn);
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] & 4 : -1,
+        punkte: st.punkte, grund: st.grund, lampen: st.S.lampen, dunkel: st.S.dunkel,
+        zuendTon: toene.filter((t) => t === "laternenanzuender.zuend").length,
+        bruchTon: toene.filter((t) => t === "laternenanzuender.bruch").length, kurs: window.LernappLaternenanzuender.kursText(30),
+      };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "a1" && gespielt.mitOrt && gespielt.aus === 4
+      && gespielt.lampen >= 7 && gespielt.punkte === gespielt.lampen && gespielt.grund !== "" && gespielt.zuendTon >= 1 && gespielt.bruchTon === 1,
+      `Laternenanzünder: Der Lauf wird nicht mit Saat, Ort und Ende hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/laternenanzuender?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappLaternenanzuender?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappLaternenanzuender.kursText(30));
+    pruefe(kurs === gespielt.kurs && kurs.length > 2000, `Laternenanzünder: Beim Zuschauen entsteht eine andere Gasse:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+    const beobachten = (leeren) => seite.evaluate((leeren) => {
+      // Die Tafel zählt erst, wenn sie einmal weg war (beim zweiten Mal steht
+      // die alte noch, bis «Nochmal» gedrückt ist).
+      window.__schau = { aus: 0, tafel: 0, weg: [], zu: false };
+      if (leeren && window.ArcadeKlang) window.ArcadeKlang.protokoll.length = 0;
+      const st = window.LernappLaternenanzuender.state;
+      const f = () => {
+        if (st.phase === "zuschauen" && !st.endet && st.S.ms > 100) window.__schau.weg.push([st.S.ms, st.S.x, st.S.y]);
+        if (!window.__schau.aus && st.endet) window.__schau.aus = performance.now();
+        const offen = Boolean(document.querySelector(".gz-tafel:not([hidden])"));
+        if (!offen) window.__schau.zu = true;
+        if (!window.__schau.tafel && window.__schau.zu && offen) window.__schau.tafel = performance.now();
+        if (!window.__schau.tafel) requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }, leeren);
+    const ansehen = () => seite.evaluate(() => {
+      const st = window.LernappLaternenanzuender.state;
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        lampen: st.S.lampen, dunkel: st.S.dunkel, zuendTon: toene.filter((t) => t === "laternenanzuender.zuend").length,
+        bruchTon: toene.filter((t) => t === "laternenanzuender.bruch").length,
+        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.aus), weg: window.__schau.weg,
+      };
+    });
+    // Das Velo beim Zuschauen – zur selben Spielzeit genau dort, die Spitze
+    // genau auf derselben Höhe (beide Seiten rechnen in Schritten von 11 ms).
+    const damals = new Map(spur.map((p) => [p[0], p]));
+    const vergleich = (weg) => {
+      const gleich = weg.filter((q) => damals.has(q[0])).map((q) => { const p = damals.get(q[0]); return Math.max(Math.abs(q[1] - p[1]), Math.abs(q[2] - p[2])); });
+      return { proben: weg.length, gleich: gleich.length, max: gleich.length ? Math.max(...gleich) : 99 };
+    };
+    await beobachten(false);
+    // Beim Zuschauen lenkt der Finger nicht.
+    await seite.mouse.move(200, 500);
+    await seite.mouse.down();
+    await seite.mouse.move(200, 300);
+    await seite.waitForTimeout(300);
+    const nachher = await seite.evaluate(() => ({ phase: window.LernappLaternenanzuender.state.phase }));
+    await seite.mouse.up();
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
+    const erstes = await ansehen();
+    // Und noch einmal von vorn.
+    await beobachten(true);
+    await seite.click(".gz-nochmal").catch(() => {});
+    await seite.waitForFunction(() => window.LernappLaternenanzuender.state.phase === "zuschauen" && !window.LernappLaternenanzuender.state.endet, null, { timeout: 4000 }).catch(() => {});
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
+    const zweites = await ansehen();
+    [["erste", erstes], ["zweite", zweites]].forEach(([wie, a]) => {
+      const neben = vergleich(a.weg);
+      pruefe(a.phase === "zuschauen" && a.tafel && a.endet && a.punkte === gespielt.punkte && a.grund === gespielt.grund && nachher.phase === "zuschauen",
+        `Laternenanzünder: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...a, weg: undefined }, nachher })}`);
+      pruefe(a.lampen === gespielt.lampen && a.dunkel === gespielt.dunkel && a.zuendTon === gespielt.lampen && a.bruchTon === 1
+        && a.vorTafel >= 800 && neben.gleich > 200 && neben.max < 1e-9,
+        `Laternenanzünder: Beim ${wie}n Zuschauen fehlen Laternen, ihr Klang oder das Brechen vor der Tafel, oder das Velo ist nicht dort, wo es war: ${JSON.stringify({ gespielt: { lampen: gespielt.lampen, dunkel: gespielt.dunkel }, ...a, weg: undefined, neben })}`);
+    });
+    await kontext.close();
+  }
+
   // --- 4g87. Schattentheater: Die Kerze schieben, der Schattenmann geht über die Schatten ----
   // Eine Kerze steht auf dem Tisch, davor Dinge, dahinter ein Leintuch. Wer
   // die Kerze schiebt, schiebt die Schatten: Ein Ding nah an der Kerze wirft
@@ -28510,7 +28904,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 82 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 5
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -28518,7 +28912,7 @@ try {
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /83/.test(umgeteilt.titel[1] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /84/.test(umgeteilt.titel[1] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
     // TTop, das höchste Tier: gespeichert als 8, steht aber zuoberst – vor
     // Tier 1, im Bereich «Spiele», in der Wahl neben jedem Spiel und unter
@@ -28541,7 +28935,7 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*82 Spiele$/.test(imTop.titel[1])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[1])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
       && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier 1"])
       && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 1, 7, 8])
@@ -28600,7 +28994,7 @@ try {
     pruefe(!(await form.locator("details.adm-reihe-teil").evaluate((d) => d.open)),
       "Bei allen Spielen von Tier 1 ist die Reihenfolge im Turnierformular offen (und länger als das Formular).");
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["airTraffic", "avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "doppelganger", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "fuseSpark", "glowWorm", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceAxe", "iceDrill", "icePalace", "iceRun", "iceStock", "juggler", "keepyUppy", "liftBoy", "lighthouse", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorCabinet", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "safeCrack", "shadowPlay", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["airTraffic", "avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "doppelganger", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "fuseSpark", "glowWorm", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceAxe", "iceDrill", "icePalace", "iceRun", "iceStock", "juggler", "keepyUppy", "lampLighter", "liftBoy", "lighthouse", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorCabinet", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "safeCrack", "shadowPlay", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
       && await form.locator(".adm-tier-titel").count() === 3,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
@@ -31274,7 +31668,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 638, `klang.js kennt nicht alle 638 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 647, `klang.js kennt nicht alle 647 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

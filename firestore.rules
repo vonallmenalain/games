@@ -142,6 +142,7 @@ service cloud.firestore {
         "fuseSpark",
         "icePalace",
         "shadowPlay",
+        "lampLighter",
       ];
     }
 

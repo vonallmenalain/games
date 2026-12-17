@@ -152,6 +152,7 @@
     { id: "fuseSpark", seite: "zuendschnur", page: "zuendschnur" },
     { id: "icePalace", seite: "eispalast", page: "eispalast" },
     { id: "shadowPlay", seite: "schattentheater", page: "schattentheater" },
+    { id: "lampLighter", seite: "laternenanzuender", page: "laternenanzuender" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -198,6 +199,7 @@
     fuseSpark: "2026-12-17",
     icePalace: "2026-12-17",
     shadowPlay: "2026-12-17",
+    lampLighter: "2026-12-17",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -336,6 +338,9 @@
     icePalace: 1,
     // Schattentheater: der Finger schiebt die Kerze – die Schatten der Dinge wandern übers Tuch, und der kleine Mann geht auf ihnen; Lücken schliessen, Stufen hinschieben, Kaktus auf den Sockel, Laterne über die Mulde.
     shadowPlay: 1,
+    // Laternenanzünder: Der Finger hebt und senkt die Stange – jede Laterne, die die Flamme an der Spitze berührt,
+    // brennt und erhellt die Gasse; wer an ein Schild, einen Balkon oder eine Leine stösst, bricht die Stange.
+    lampLighter: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -618,6 +623,11 @@
     // der Zeit, die Dinge aus der Saat; Kerze und Mann stehen beim Zuschauen dort, wo sie waren –
     // schattentheater.js, zuschauenTakt.
     shadowPlay: { fassung: "s1", eingabe: "a" },
+    // Der Laternenanzünder: a, wo das Velo ist (Dezimeter), b die Höhe der Spitze (Zentimeter), c die
+    // Höhe, auf die der Finger sie hält (Promille), mal 8, dazu 1 solange er liegt und 4 nach dem Ende.
+    // Gelesen wird alle drei Schritte; Velo und Stange laufen beim Zuschauen aus der Saat und demselben
+    // Finger Schritt für Schritt neu – laternenanzuender.js, zuschauenTakt.
+    lampLighter: { fassung: "a1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

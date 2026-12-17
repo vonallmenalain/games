@@ -728,6 +728,18 @@
     "schattentheater.stoss": { s: "whomp" },
     "schattentheater.stich": { s: "stich" },
     "schattentheater.kopf": { s: "glocke" },
+    // Laternenanzünder: Schnee knirscht unter den Reifen, die Flamme an der
+    // Spitze knistert, der Wind pfeift; eine Laterne geht an, eine bleibt
+    // dunkel, der Christbaum leuchtet auf, die Stange bricht.
+    "laternenanzuender.fahrt": { s: "a-schnee", schleife: true },
+    "laternenanzuender.flamme": { s: "a-knistern", schleife: true },
+    "laternenanzuender.wind": { s: "a-wind", schleife: true },
+    "laternenanzuender.los": { s: "harfe" },
+    "laternenanzuender.zuend": { s: "pling" },
+    "laternenanzuender.dunkel": { s: "ab-sanft" },
+    "laternenanzuender.stern": { s: "glocke" },
+    "laternenanzuender.boee": { s: "boee" },
+    "laternenanzuender.bruch": { s: "krach" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -770,6 +782,7 @@
     fuseSpark: "zuendschnur",
     icePalace: "eispalast",
     shadowPlay: "schattentheater",
+    lampLighter: "laternenanzuender",
   };
 
   // ---------------------------------------------------------------------------

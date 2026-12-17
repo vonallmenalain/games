@@ -143,6 +143,7 @@
     { id: "fuseSpark", titel: "Zündschnur", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.zuendschnur", einheit: "Punkte" },
     { id: "icePalace", titel: "Eispalast", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.eispalast", einheit: "Punkte" },
     { id: "shadowPlay", titel: "Schattentheater", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.schattentheater", einheit: "Meter" },
+    { id: "lampLighter", titel: "Laternenanzünder", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.laternenanzuender", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen
