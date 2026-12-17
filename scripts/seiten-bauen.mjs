@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-22";
+export const FASSUNG = "2026-12-16-23";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -580,6 +580,12 @@ export const SPIELE = [
     titel: "Eisbohrer", buehne: { id: "ebo-stage", klasse: "cm-stage ebo-stage" },
     text: "Eisbohrer: Halten bohrt in die nächste Schicht, loslassen zieht zurück – ein Gletscher in klarer Nacht, seitlich aufgeschnitten, oben Sterne und der Bohrturm im Schnee. Die Eisschichten ziehen seitlich vorbei und tragen Felsbrocken mit: Steckt die Spitze drin, wenn einer kommt, bricht der Bohrer. Mehrere Schichten am Stück zählen mehr, und von oben friert das Bohrloch nach.",
     baut: "den Gletscher mit Eisschichten, Felsbrocken, Wasseradern und dem Bohrturm unter dem Sternenhimmel",
+  },
+  {
+    seite: "zuendschnur", spiel: "fuseSpark", page: "zuendschnur", js: "zuendschnur.js",
+    titel: "Zündschnur", buehne: { id: "zds-stage", klasse: "cm-stage zds-stage" },
+    text: "Zündschnur: Leg die Schnur, bevor der Funke dich einholt – ein alter Estrich in der Nacht vor dem 1. August, voller Kisten, Truhen und Koffer, und das einzige Licht ist der Funke, der sprühend die Schnur entlangfrisst. Mit dem Finger legst du das Ende um das Gerümpel, der Funke folgt immer schneller. Wo es durchs Dach tropft, geht es nur nach dem Tropfen durch; Feuerwerk am Weg zündest du mit; Kerzen flackern auf. Wie weit kommt der Funke?",
+    baut: "den dunklen Estrich mit Gerümpel, Dachschrägen, Mondlicht und dem sprühenden Funken",
   },
 ];
 

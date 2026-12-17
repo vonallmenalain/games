@@ -7595,6 +7595,102 @@ und zusammen; ein eigener Lauf wird hinterlegt (Fassung e1) und läuft
 angeschaut genau gleich – zweimal –, mit denselben Schichten, Ketten und
 ihrem Klang.
 
+### Zündschnur (Dezember 2026)
+
+**Zündschnur** (`zuendschnur.js`, `fuseSpark`, Fassung `z1`, Einheit
+«Punkte») – ein alter Estrich in der Nacht vor dem 1. August, von oben
+(2D-Canvas): Dielen in Laufrichtung, links und rechts die Dachschräge mit
+Sparren und Spinnweben, dazwischen Kisten mit Schablonenschrift, Truhen mit
+Eisenbändern, Koffer mit Reiseaufklebern, Fässer, Jutesäcke, Bücherstapel,
+Kommoden und Ständer. Durch die Dachluken fällt Mondlicht, durchs undichte
+Dach tropft der Regen. Das einzige warme Licht ist der Funke: Er frisst sich
+sprühend und rauchend die Schnur entlang, flackert und wirft harte Schatten
+hinter jede Kiste; hinter ihm bleiben Asche und ein Brandfleck. Eine Regel:
+**Leg die Schnur, bevor der Funke dich einholt.**
+
+**Die Schnur** legt man selbst: Ihr Ende folgt dem Finger – nicht dorthin,
+wo er liegt, sondern so, wie er sich bewegt (wie bei der Kreidebahn; der
+Finger kann irgendwo liegen und verdeckt nichts). Das Ende wächst höchstens
+mit 1,5 m/s (`LEGEN`) und läuft dem Finger nie mehr als 10 cm nach (`NAH`).
+Sie liegt nur auf freiem Boden – nicht durch Kisten, Pfützen oder in die
+Schräge – und nie über ihr eigenes, noch heiles Stück; an Kanten gleitet sie
+entlang. Vor dem Funken liegen höchstens 78 cm heile Schnur (`L0`), je Meter
+Weite 1,2 cm weniger, nie unter 40 cm (`L_MIN`): Weiter geht das Ende nicht.
+Der Funke läuft mit 16 cm/s (`V0`), je Meter 1,4 cm/s schneller, höchstens
+70 cm/s (`V_MAX`). Holt er das Ende ein, ist es aus. Ein Ring um das Ende
+zeigt den Vorrat; wird es knapp (unter 0,9 s Vorsprung), pulsiert er rot.
+**Punkte:** je 10 cm Weite einer, dazu 10 je gezündetes Feuerwerk.
+
+**Tropfen.** Unter einer undichten Stelle tropft es im festen Takt; ein
+blauer Ring füllt sich bis zum nächsten Tropfen (auch im Dunkeln sichtbar),
+kurz davor hängt der Tropfen schon. Was beim Tropfen an heiler Schnur im
+Ring liegt, ist nass; der Funke erlischt, sobald er hinkommt. Durch geht es
+also nur nach einem Tropfen, und der Funke muss vor dem nächsten hinaus.
+Davor liegt immer ein freier Vorraum (30 × 30 cm): Wer zu früh dran ist,
+wartet dort oder legt eine Schlaufe – die Länge des Wegs ist das Timing.
+Links und rechts des Rings stehen Kisten. Der Takt ist Durchbrennen plus
+Luft: an der ersten Tropfstelle 3,6 s Luft (`LUFT_ERST`), danach 2,6 s,
+je Abschnitt 0,045 s weniger, nie unter 0,6 s; der Ring wird von 12 auf
+9 cm enger.
+
+**Feuerwerk.** Vulkan, Feuerrad und Rakete stehen am Weg, mit einem
+goldenen, gestrichelten Ring: Wer die Schnur hindurchlegt, zündet es, wenn
+der Funke vorbeikommt – 10 Punkte, ein Funkenregen und ein Schwall Licht
+(die Rakete steigt durch die Dachluke und zerplatzt).
+
+**Kerzen** (später). Ihre Flamme flackert im festen Takt auf (alle 2,8 s,
+mit der Weite bis 1,9 s): 0,8 s glimmt der helle Ring auf, dann brennt er
+0,45 s. Liegt dann heile Schnur im Ring, fängt sie dort Feuer, und der Funke
+springt vor – der Vorsprung ist weg; liegt das Ende selbst drin, ist es aus.
+
+**Der Estrich** entsteht Abschnitt um Abschnitt (1 m) aus der Saat
+(`LernappZufall`, im Turnier für alle derselbe) und ist immer zu schaffen:
+Zuerst entsteht ein Weg, der pendelnd hinaufführt – mit dem Vorraum vor
+jeder Tropfstelle und einem Abstecher durch jedes Feuerwerk –, dann kommt
+das Gerümpel darum herum, nie näher als die Gasse (14 cm, je Abschnitt
+0,3 cm enger, nie unter 6,5 cm). Der Weg läuft immer 40 cm voraus, damit
+ihm später nichts in die Quere kommt. Neues kommt zuerst an fester Stelle
+allein und mit einem Zettel daneben: Feuerwerk im dritten Abschnitt,
+Tropfen im fünften (wieder im neunten), Pfützen frühestens im
+achten, die Kerze im zwölften; danach würfelt der Zufall.
+
+Ausgespielt mit nachgebildeten Spielern (je 10 Estriche; sie folgen dem
+Piloten mit 170, 230 oder 300 ms Verzögerung, begrenztem Fingertempo,
+Absetzen und Zittern): in der Mitte 155 bis 190 Punkte in 65 bis 100 s, die
+schwächsten Läufe enden mit gut 50 Punkten an der ersten Tropfstelle; die
+meisten scheitern an einer Tropfstelle oder an der ersten Kerze, das Tempo
+unterscheidet die Profile kaum. Wer nichts tut, ist nach 1,5 s aus. Der Pilot selbst kommt unbegrenzt weit; simulierte Spieler
+reagieren sauberer als Menschen, darum ist der Anfang grosszügig.
+
+**Die Steuerung.** Finger irgendwo auf der Bühne ziehen; die Maus wird beim
+ersten Klick eingefangen (Pointer Lock), dann schiebt jede Bewegung. Am
+Rechner gehen auch die Pfeiltasten oder WASD. Die erste Berührung oder Taste
+startet die Runde.
+
+Gerechnet wird in festen Schritten von 11 ms; die Hand zählt alle drei
+Schritte (33 ms). Aufgezeichnet wird, wohin der Finger das Ende zieht
+(`a`, `b`, Millimeter, im vollen Takt: `eingabe: "ab"`) und wie es endete
+(`c`: 1 eingeholt, 2 nass): Gegner im selben Estrich ziehen als blasse
+Punkte mit Namen mit, und ein angeschauter Lauf legt mit seiner Saat und
+derselben Hand dieselbe Schnur Schritt für Schritt neu, mit demselben
+Feuerwerk und denselben Klängen; erst nach dem Erlöschen kommt die Tafel.
+Der eingebaute Pilot (`pilotZiel`) folgt dem Weg und probiert vor jeder
+Tropfstelle im Kopf, mit wie vielen Schlaufen er durchkommt – für die
+Vorführung und die Prüfung. Die Tafel zeigt «Deine Punkte», darunter die
+Rechnung (Weite, Feuerwerk, zusammen), den Grund («Der Funke hat das Ende
+eingeholt», «Der Funke ist im Nassen erloschen») und die Sekunden.
+
+**Das Bild.** Gemalt wird alles im Licht des Funkens; darüber liegt die
+Nacht, nur um den Funken offen. Was hinter einer Kiste liegt, deckt die
+Nacht wieder zu: harte Schatten, die mit dem Flackern zittern (je Kiste ein
+Vieleck von ihrer Rückseite weg, in einer Lichtkarte von 1,28 m, die je
+Bild 1:1 aufs Bild kommt – keine Vollbild-Ebene). Vorgemalt sind der Boden
+(ein Stück von 64 cm, das sich wiederholt), jedes Gerümpel, Feuerwerk,
+Kerze, Zettel und die Lichter. Tropfringe, goldene Ringe, Kerzenringe und
+Zettel liegen über der Nacht, damit man sie vorausplanen kann. Klänge
+(`zuendschnur.*`): Zischen der Lunte und Regen als Kulissen, Tropfen,
+Zünden, Knistern, Knall, Kerze, Verpuffen und das Nasswerden.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026
