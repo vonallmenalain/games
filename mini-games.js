@@ -149,6 +149,7 @@
     { id: "safeCrack", seite: "tresor", page: "tresor" },
     { id: "airTraffic", seite: "fluglotse", page: "fluglotse" },
     { id: "iceDrill", seite: "eisbohrer", page: "eisbohrer" },
+    { id: "icePalace", seite: "eispalast", page: "eispalast" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -192,6 +193,7 @@
     safeCrack: "2026-12-16",
     airTraffic: "2026-12-16",
     iceDrill: "2026-12-16",
+    icePalace: "2026-12-17",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -324,6 +326,8 @@
     airTraffic: 1,
     // Eisbohrer: Halten bohrt in die nächste Schicht, loslassen zieht zurück – steckt die Spitze drin, wenn ein Felsbrocken kommt, bricht der Bohrer; von oben friert das Loch nach.
     iceDrill: 1,
+    // Eispalast: Wischen, und das Hermelin rutscht bis zur Wand – Gang um Gang nach oben durch den Eispalast, bevor das Schmelzwasser es einholt.
+    icePalace: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -592,6 +596,11 @@
     // Gelesen wird alle drei Schritte; der Bohrer läuft beim Zuschauen aus der Saat und demselben
     // Halten Schritt für Schritt neu – eisbohrer.js, zuschauenTakt.
     iceDrill: { fassung: "e1" },
+    // Der Eispalast: a wie viele Züge, b in welchem Schritt der letzte (+1), c seine Richtung (1 auf, 2 rechts,
+    // 3 ab, 4 links) + 10 × das Ende (1 Wasser, 2 Zapfen, 3 Loch, 4 eingebrochen). Gelesen wird jeden
+    // Schritt; der Palast entsteht beim Zuschauen aus der Saat, das Hermelin rutscht Schritt für Schritt
+    // neu – eispalast.js, zuschauenTakt.
+    icePalace: { fassung: "e1", eingabe: "abc" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

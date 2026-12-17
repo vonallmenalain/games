@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-22";
+export const FASSUNG = "2026-12-16-23";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -580,6 +580,12 @@ export const SPIELE = [
     titel: "Eisbohrer", buehne: { id: "ebo-stage", klasse: "cm-stage ebo-stage" },
     text: "Eisbohrer: Halten bohrt in die nächste Schicht, loslassen zieht zurück – ein Gletscher in klarer Nacht, seitlich aufgeschnitten, oben Sterne und der Bohrturm im Schnee. Die Eisschichten ziehen seitlich vorbei und tragen Felsbrocken mit: Steckt die Spitze drin, wenn einer kommt, bricht der Bohrer. Mehrere Schichten am Stück zählen mehr, und von oben friert das Bohrloch nach.",
     baut: "den Gletscher mit Eisschichten, Felsbrocken, Wasseradern und dem Bohrturm unter dem Sternenhimmel",
+  },
+  {
+    seite: "eispalast", spiel: "icePalace", page: "eispalast", js: "eispalast.js",
+    titel: "Eispalast", buehne: { id: "eip-stage", klasse: "cm-stage eip-stage" },
+    text: "Eispalast: Wische, und das Hermelin rutscht übers Eis, bis es anstösst – ein Palast aus Gletschereis tief im Berg, nachts, blaues Licht in den Wänden, Raureif glitzert. Gang um Gang geht es nach oben, von unten steigt das Schmelzwasser. Schneehaufen bremsen, Eiszapfen und Löcher im dünnen Eis sind das Ende, Pfeilplatten lenken um. Wie hoch kommst du?",
+    baut: "den Eispalast mit Gängen aus Gletschereis, Schneehaufen, Eiszapfen, dünnem Eis, Kristallen und dem Hermelin",
   },
 ];
 
