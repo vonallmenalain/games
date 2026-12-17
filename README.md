@@ -4930,11 +4930,12 @@ und sieht angeschaut gleich aus.
 
 ### Hütehund (Dezember 2026)
 
-**Hütehund** (`huetehund.js`, `sheepDog`, Fassung `t3`, Einheit «Punkte») –
+**Hütehund** (`huetehund.js`, `sheepDog`, Fassung `t4`, Einheit «Punkte») –
 eine Alp im Abendlicht, von oben gesehen (2D-Canvas): Trockenmauern und Wald
 links und rechts, Zäune mit hölzernen Gattern quer über den Hang, dazwischen
-Felsbrocken, eine Felskante über einem Tal mit Dorflichtern, ein Bach mit
-einer Furt und im Wald ein Wolf. Eine Regel: **Der Hund folgt dem Finger.**
+Felsbrocken, Felskanten über einem Tal mit Dorflichtern, reissende Bäche mit
+einer Furt, Wölfe im Wald und ein Adler am Himmel. Eine Regel: **Der Hund
+folgt dem Finger.**
 Am Rechner rennt er dorthin, wo die Maus zeigt. Am Handy (Finger und Stift,
 `pointerType` nicht «mouse») wie auf einem **Touchpad**: Der Finger kann
 irgendwo liegen – hochkant meist unten, quer im Wald daneben –, und der Hund
@@ -4949,7 +4950,7 @@ selbst folgt seinem Ziel ohne Anlauf: Bis der Finger das nächste Mal zählt
 als ein Finger auf dem Bild je zieht. (Bis Dezember 2026 zog der Finger das
 Ziel 1,5-mal so weit, es lag fest auf der Alp, und der Hund rannte mit
 Anlauf hinterher, höchstens 150 je Sekunde: Der Finger lief ihm davon und
-musste nachgreifen – deshalb Fassung `t3`.) So verdeckt er
+musste nachgreifen – deshalb damals Fassung `t3`.) So verdeckt er
 weder Hund noch Herde (früher stand der Hund 44 Pixel über dem Finger, und
 der Finger war doch im Weg). Solange ein Finger liegt, leuchtet das Ziel,
 und ein feiner Ring liegt um den Hund («verbunden»); hebt er ab, verblasst
@@ -4961,141 +4962,197 @@ Platz; sie höher zu stellen, liess das nächste Gatter seltener sehen (hochkant
 liegt der Hund ganz unten, hält den Blick der Abendschatten fest. Die Schafe
 fliehen vor dem Hund (`R_FLUCHT`, `K_FLUCHT`) und bleiben doch beieinander
 (Schwarm: Zusammenhalt, Gleichschritt, Abstand); ist er weit weg, grasen
-sie. So treibt man die Herde den Hang hinauf durch jedes Gatter. Ein Gatter
-ist geschafft, sobald das letzte Schaf durch ist – dann fällt es hinter der Herde zu, und gleich
-dahinter grast ein neues Schaf, das dazukommt. Vorbei ist es beim **ersten
-verlorenen Schaf**: über die Kante getrieben, im Bach (hinüber geht es nur an
-der Furt), vom Wolf gerissen oder vom **Abendschatten** eingeholt, der von
-unten nachsteigt, immer schneller (`SCH_V0`, `SCH_A`, `SCH_VMAX`) und nie
-weiter als `SCH_FERN` unter dem letzten Schaf.
+sie. So treibt man die Herde den Hang hinauf durch jedes Gatter.
 
-**Punkte fürs Tempo.** Mit jedem Gatter beginnt oben in der Mitte eine Uhr
-bei 10 (`TEMPO_MAX`). Sie steht erst still – 30 % ihrer Dauer, ein feiner
-Ring innen läuft ab (`TEMPO_FRIST`) –, dann zählt sie auf null: in 14
-Sekunden am ersten Gatter, je Gatter 1,1 mehr, höchstens 25 (`TEMPO_D0`,
-`TEMPO_ZUG`, `TEMPO_DMAX`). Was sie zeigt, wenn das letzte Schaf durch ist,
-zählt (aufgerundet, `tempoPunkte`). Bei null ist die Runde **nicht** vorbei,
-es gibt nur keine Tempopunkte mehr: Die harte Frist ist schon der
-Abendschatten, eine zweite würde doppelt strafen. **Die dichte Herde:**
-Solange die Herde durchs Gatter zieht, misst der Kern, wie weit die Schafe im
-Mittel (quadratisch) von ihrer Mitte weg sind, geteilt durch die Wurzel ihrer
-Zahl – eine grössere Herde braucht mehr Platz (`dichte`). Bis 1,75 gibt es 5
-Punkte dazu, ab 2,6 keinen, dazwischen stetig (`DICHT_MAX`, `DICHT_GUT`,
-`DICHT_LOSE`, `dichtPunkte`). Ein Ring um die Herde zeigt es, nahe am Gatter
-und solange sie hindurchzieht: gestrichelt und hell, golden, wenn sie dicht
-beisammen ist. Über dem Gatter steigen die Punkte auf («+8», darunter «+3
-dicht»), die Harfe klingt höher, je schneller es ging, und eine Perle zur
-dichten Herde. Tempo und Dichte ziehen gegeneinander: Wer hetzt, reisst die
-Herde auseinander. Die Tafel zeigt «Deine Punkte», darunter Grund, Gatter,
-Tempo, dichte Herde und Sekunden.
+**Die Herde ist das Leben.** Die Runde beginnt mit fünf Schafen. Ein Gatter
+ist geschafft, sobald das letzte Schaf der Herde durch ist – dann fällt es
+hinter ihr zu, und das Schaf, das gleich dahinter grast, gehört nun dazu:
+hinter jedem Gatter eines. Ein verlorenes Schaf ist einfach fort; **vorbei ist
+es erst, wenn keines mehr in der Herde ist** (dann steht in der Aufzeichnung
+`c`, Bit 4). Verloren geht ein Schaf über die Kante, im Bach neben der Furt,
+an einen Wolf, an den Adler oder an den **Abendschatten**, der von unten
+nachsteigt: mit 3 Einheiten je Sekunde, je Sekunde 0,02 schneller, höchstens
+7 (`SCH_V0`, `SCH_A`, `SCH_VMAX`), nie weiter als `SCH_FERN` unter dem
+letzten Schaf. Er nimmt sich nur eines auf einmal und weicht danach um 15
+zurück (`SCH_RUECK`) – wer nichts tut, verliert nach knapp 15 Sekunden das
+erste Schaf und dann alle paar Sekunden das nächste. Oben links zeigt ein
+Schild die Herde (ein Schaf und die Zahl): Es schüttelt sich rot, wenn eines
+fehlt, und leuchtet golden, wenn eines dazukommt; wo eines verloren geht,
+steigt ein «−1» auf.
 
-**Schwarze Schafe, ein Lamm.** Alle Schafe sind weiss. Hinter dem dritten
-Gatter grast das erste schwarze, hinter dem siebten das zweite; ab dem
-elften Abschnitt ist jedes neue Schaf zu 20 % schwarz und zu 10 % ein Lamm.
-Ein schwarzes Schaf gehorcht nicht immer: Nachdem es 6 bis 10 Sekunden
-getrieben wurde (`TROTZ_NACH`, `TROTZ_STREU`; nur solange der Hund näher als
-`TROTZ_NAH` ist und nie im Wasser oder nah an einer Gefahr), bleibt es
-stehen und schüttelt den Kopf, der Hund bellt es an, ein Ausrufezeichen hüpft über
-ihm (`TROTZ_ANK`, 0,55 s) – dann rennt es 1,1 s lang davon (`TROTZ_AUS`,
+**Punkte.** Je Gatter zählt jedes Schaf, das mit der Herde durchkommt, 2
+Punkte (`SCHAF_PUNKTE`) – eine grosse Herde bringt am meisten. Dazu das
+**Tempo:** Mit jedem Gatter beginnt oben in der Mitte eine Uhr bei 10
+(`TEMPO_MAX`). Sie steht erst still – 30 % ihrer Dauer, ein feiner Ring
+innen läuft ab (`TEMPO_FRIST`) –, dann zählt sie auf null: in 14 Sekunden
+am ersten Gatter, je Gatter 1,1 mehr, höchstens 25 (`TEMPO_D0`, `TEMPO_ZUG`,
+`TEMPO_DMAX`). Was sie zeigt, wenn das letzte Schaf durch ist, zählt
+(aufgerundet, `tempoPunkte`); bei null gibt es nur keine Tempopunkte mehr.
+**Die dichte Herde:** Solange die Herde durchs Gatter zieht, misst der Kern,
+wie weit die Schafe im Mittel (quadratisch) von ihrer Mitte weg sind, geteilt
+durch die Wurzel ihrer Zahl – eine grössere Herde braucht mehr Platz
+(`dichte`). Bis 1,75 gibt es 5 Punkte dazu, ab 2,6 keinen, dazwischen stetig
+(`DICHT_MAX`, `DICHT_GUT`, `DICHT_LOSE`, `dichtPunkte`). Ein Ring um die
+Herde zeigt es, nahe am Gatter und solange sie hindurchzieht: gestrichelt
+und hell, golden, wenn sie dicht beisammen ist. Über dem Gatter steigen die
+Punkte auf («+19», darunter «5 Schafe» und «+3 dicht»), die Harfe klingt
+höher, je schneller es ging, und eine Perle zur dichten Herde. Tempo und
+Dichte ziehen gegeneinander: Wer hetzt, reisst die Herde auseinander. Die
+Tafel zeigt «Deine Punkte», darunter nüchtern, was verloren ging und woran
+(«Verloren: Wolf 3, Adler 2, Bach 1, Abendschatten 4»), dann Gatter, die
+Punkte für die Schafe, Tempo, dichte Herde und Sekunden.
+
+**Schwarze Schafe, ein Lamm.** Hinter dem ersten Gatter wartet ein **Lamm**
+(kleiner, heller, 70 % so schnell, `LAMM_V`): Es zottelt hinterher und zieht
+die Herde auseinander. Hinter dem zweiten Gatter grast das erste schwarze
+Schaf, hinter dem sechsten das zweite; ab dem zehnten Abschnitt ist jedes
+neue Schaf zu 20 % schwarz und zu 10 % ein Lamm. Ein schwarzes Schaf
+gehorcht nicht immer: Nachdem es 6 bis 10 Sekunden getrieben wurde
+(`TROTZ_NACH`, `TROTZ_STREU`; nur solange der Hund näher als `TROTZ_NAH` ist
+und nie im Wasser oder nah an einer Gefahr), bleibt es stehen und schüttelt
+den Kopf, der Hund bellt es an, ein Ausrufezeichen hüpft über ihm
+(`TROTZ_ANK`, 0,55 s) – dann rennt es 1,1 s lang davon (`TROTZ_AUS`,
 `TROTZ_V`), weg vom Gatter und zur Seite, nie zur Kante hin und nicht in die
 Mauer; gerät es dabei in Gefahr, hält es an. Der Hund muss es zurückholen.
-Hinter dem zweiten Gatter wartet ein **Lamm** (kleiner, heller, 70 % so
-schnell, `LAMM_V`): Es zottelt hinterher und zieht die Herde auseinander.
 
-**Die Strömung.** Die Furt ist am ersten Bach 50 breit und wird je Gatter um
-2 schmaler bis 22 (`FURT0`, `FURT_MIN`). Wer im Wasser steht, treibt bachab
-mit – am ersten Bach 3,2 Einheiten je Sekunde, je Gatter 0,35 mehr, höchstens
-6,5 (`STROM0`, `STROM_ZUG`, `STROM_MAX`), der Hund nur zu 35 % (`STROM_HUND`).
-Bachab heisst: über die Kante, wo eine ist. Striche ziehen mit dem Bach, so
-schnell wie er, über der Furt wandern Pfeilspitzen bachab, und wer an den
-Rand der Furt abdriftet, trägt den roten Ring der Gefahr. Der Pilot setzt die
-Herde bachauf an.
+**Der Bach.** 17 breit (`BACH_HALB` 8,5), mit einer Furt, die am ersten Bach
+50 breit ist und ab dem fünften Gatter je Gatter um 2 schmaler wird bis 24
+(`FURT0`, `FURT_MIN`). Wer in der Furt steht, treibt bachab mit – am ersten
+Bach 6,5 Einheiten je Sekunde, ab dem fünften Gatter je Gatter 0,5 mehr,
+höchstens 13 (`STROM0`, `STROM_ZUG`, `STROM_MAX`), der Hund nur zu 35 %
+(`STROM_HUND`). Bachab heisst: über die Kante, wo eine ist. Die Strömung ist
+zu sehen: Wellen und Striche ziehen so schnell wie der Bach, Schaum spritzt
+an den Ufern, und Zweige und Blätter treiben bachab; wer an den Rand der
+Furt abdriftet, trägt den roten Ring der Gefahr. Eine ganze Herde
+hinüberzubringen, gelingt nur, wer sie weit bachauf ansetzt und dicht hält.
 
-**Der Wolf.** Nach dem fünften Gatter kommt er zum ersten Mal, ab dem elften
-Abschnitt in 45 % der Abschnitte – nie dort, wo eine Kante ist (die Herde
-flieht vor ihm zur Seite). Hat die Herde im Mittel seine Höhe erreicht,
-lauert er 1,7 Sekunden auf der Mauer (`WOLF_LAUER`): Es raschelt, ein
-Schein und Wellen gehen von dort aus, ein grauer Kopf mit gelben Augen
-schiebt sich vor, dazu ein Rascheln und ein kurzes Vibrieren. Dann jagt er
-aufs nächste Schaf zu (`WOLF_V`, `WOLF_A`), und die Schafe fliehen vor ihm
-(`R_WOLF`, `K_WOLF`). Kommt ihm der Hund näher als 10 (`WOLF_WEG`) – auch
-schon, solange er lauert –, flieht er in den Wald (`WOLF_FLUCHT`); erreicht er
-ein Schaf (`WOLF_BISS`), reisst er es: «Der Wolf hat ein Schaf gerissen», die
-Runde ist vorbei. Ausgespielt in zwölf Alpen: Wer ihn übersieht, verliert in
-neun ein Schaf, 3,3 bis 6,2 Sekunden, nachdem er zu lauern begann; wer
-innert 2,5 Sekunden auf ihn zuläuft, vertreibt ihn jedes Mal.
+**Die Wölfe.** Hat die Herde im Mittel die Höhe des Wolfs erreicht, lauert
+er 1,5 Sekunden auf der Mauer (`WOLF_LAUER`; jeder weitere im selben
+Abschnitt 0,3 s länger, `WOLF_LAUER2`): Es raschelt, ein Schein und Wellen
+gehen von dort aus, ein grauer Kopf mit gelben Augen schiebt sich vor. Dann
+jagt er aufs nächste Schaf der Herde zu (`WOLF_V`, `WOLF_A`), und die Schafe
+fliehen vor ihm (`R_WOLF`, `K_WOLF`). Vertreiben geht nur mit Ausdauer: Um
+jeden Wolf liegt ein gestrichelter Kreis (`WOLF_NAH` 9), und solange der Hund
+darin ist, füllt sich der Balken über dem Wolf – in 1,1 Sekunden beim ersten
+Wolf, je Abschnitt 0,15 mehr, höchstens 2,4 (`WOLF_VOLL0`, `WOLF_VOLL_ZUG`,
+`WOLF_VOLL_MAX`). Erst wenn er voll ist, flieht der Wolf in den Wald
+(`WOLF_FLUCHT`); ist der Hund weg, sinkt der Balken um 0,3 je Sekunde
+(`WOLF_SINK`). Bedrängt (näher als `WOLF_AUS`), schlägt der Wolf einen Bogen
+um den Hund. Erreicht er ein Schaf (`WOLF_BISS`), reisst er es und schleppt
+es in den Wald. Beim ersten Wolf steht «Hund hin – vertreiben» über dem
+Balken. Später kommen zwei, dann bis zu drei Wölfe zugleich, von beiden
+Seiten: Einen nach dem anderen vertreibt man, und während der Hund beim einen
+ist, holt der andere oft ein Schaf.
+
+**Der Adler.** Er fliegt herbei (von oben gesehen, mit Flügelschlag und
+Schatten am Boden), kreist mit seinem Schatten um die Herde (`ADLER_R`,
+`ADLER_W`) und nimmt nach 2,6 Sekunden (später 1,7, `ADLER_KREIS0`,
+`ADLER_KREIS1`) das Schaf ins Auge, das am weitesten von der Herde weg ist:
+Es duckt sich und bleibt stehen, ein gestrichelter Ring um es zieht sich
+zusammen und färbt sich rot. Nach 2 Sekunden (später 1,4, `ADLER_WARN0`,
+`ADLER_WARN1`) stösst er herab; 0,55 s vorher schreit er (`ADLER_SCHREI`, ein
+«!» springt auf). Abwehren lässt er sich **nur im letzten Augenblick:** Ist
+der Hund in den letzten 0,3 Sekunden (`ADLER_FENSTER`) näher als 7,5 am Schaf
+(`ADLER_SCHUTZ`), dreht er ab, kreist 1,3 s (`ADLER_PAUSE`) und versucht es
+noch einmal – bis die Herde durchs Gatter ist; dann zieht er davon. Ist der
+Hund **zu früh** dort, nimmt er ein anderes Schaf ins Auge und stösst schon
+nach 0,7 s herab (`ADLER_NOCHMAL`; «zu früh – kurz weg»); ein Hund, der schon
+dort stand, zählt erst, wenn er kurz weg war. Wen er packt, den trägt er mit
+Flügelschlag davon. Solange ein Schaf der Herde im Wasser steht, nimmt er
+keines ins Auge.
 
 **Fair.** Kante, Bach und Wald stossen ein Schaf sanft zurück (`K_KANTE`,
 `K_WASSER`, `K_WAND`) – es zögert dort, aber wer es hinüberjagt, verliert es.
-Ein Schaf in Gefahr trägt einen roten Ring (auch, wenn der Wolf nah ist). Der
-Hund selbst springt nicht in den Abgrund. Neue Schafe grasen nie an der Kante
-oder im Bach (wo der Zufall keinen Platz findet, nimmt die Alp den ersten
-freien von unten her). Später liegt die Kante immer gegenüber dem Gatter,
-durch das die Herde hereinkommt. Gerechnet wird in festen Schritten von
-11 ms, nur mit Grundrechenarten und Wurzeln; der Finger zählt alle drei
-Schritte (33 ms) – genau im Takt der Aufzeichnung.
+Ein Schaf in Gefahr trägt einen roten Ring (auch, wenn ein Wolf nah ist).
+Der Hund selbst springt nicht in den Abgrund. Wölfe und Adler jagen nur die
+Herde, nie ein Schaf, das vorne noch grast. Neue Schafe grasen nie an der
+Kante oder im Bach (wo der Zufall keinen Platz findet, nimmt die Alp den
+ersten freien von unten her). Später liegt die Kante immer gegenüber dem
+Gatter, durch das die Herde hereinkommt, und wo zwei Wölfe kommen, ist keine
+Kante. Gerechnet wird in festen Schritten von 11 ms, nur mit
+Grundrechenarten und Wurzeln; der Finger zählt alle drei Schritte (33 ms) –
+genau im Takt der Aufzeichnung.
 
-**Die Kurve.** Abschnitte 1 und 2 frei, 3 und 4 je ein Fels (hinter Gatter 2
-das Lamm, hinter Gatter 3 das schwarze Schaf), 5 die Kante links, 6 der Wolf
-und ein Fels, 7 der Bach mit der breiten Furt, 8 die Kante gegenüber mit Fels
-(und das zweite schwarze Schaf), 9 Bach und Fels, 10 Kante und Bach; danach
-würfelt `LernappZufall` (Wolf, sonst oft eine Kante, Bach, Felsen, ab dem
-14. Abschnitt mehr Felsen, in jedem zweiten Abschnitt zwei neue Schafe). Die
-Gatter werden von 46 um 2,6 je Gatter schmaler bis 18 (`GATTER_B0`,
-`GATTER_ZUG`, `GATTER_MIN`) und sitzen im Wechsel links und rechts. Der
-Schatten steigt mit 3,5 Einheiten je Sekunde und 0,05 je Sekunde mehr (ein
-Abschnitt ist 115 hoch): Wer nichts tut, verliert nach gut zwölf Sekunden
-ein Schaf. Ausgespielt mit nachgebildeten Spielern, die wollen, was der
-Pilot will, aber verspätet, gestreut und mit einem Finger von begrenztem
-Tempo (je 9 Läufe, Mitte): Pilot 8 Gatter und 55 Punkte in 117 s, 120 ms
-Verzug 7 Gatter und 39 Punkte, 250 ms 7 und 52, 500 ms 4 bis 5 Gatter und 30
-Punkte in 76 s. Am ersten Gatter holt der Pilot 8 bis 10 Tempopunkte (5 bis
-6 Sekunden), später 1 bis 5 (12 bis 20 Sekunden); die dichte Herde bringt ihm
-0 bis 5 je Gatter, ruhige Spieler holen dort mehr. Die Modelle kennen den
-besten Platz hinter der Herde; ein Mensch, der das erst lernt, liegt deutlich
-darunter. Die Schrauben: `TEMPO_D0`, `TEMPO_ZUG`, `TEMPO_FRIST`, `DICHT_GUT`,
-`DICHT_LOSE`, `TROTZ_NACH`, `STROM0`, `STROM_ZUG`, `WOLF_LAUER`, `WOLF_WEG`,
-`SCH_A`, `SCH_FERN`, `GATTER_ZUG`, `R_FLUCHT`, `K_KANTE`, `FURT_MIN`.
+**Die Kurve.** Jede Gefahr kommt zuerst allein an festem Ort: Abschnitt 1
+ein Fels, 2 der erste Wolf (und das Lamm), 3 die Kante rechts (und das erste
+schwarze Schaf), 4 der Bach mit der breiten Furt, 5 der Adler, 6 zwei Wölfe,
+7 der Adler über dem Bach (und das zweite schwarze Schaf), 8 Kante, Wolf und
+Fels, 9 zwei Wölfe am Bach. Danach würfelt `LernappZufall` dicht: in jedem
+Abschnitt ein Wolf oder der Adler, oft beides, zu 65 % Wölfe (ab dem
+zwölften Abschnitt öfter zwei, ab dem dreizehnten auch drei), dazu Bach,
+Kante und Felsen. Die Gatter werden von 46 um 2,6 je Gatter schmaler bis 18
+(`GATTER_B0`, `GATTER_ZUG`, `GATTER_MIN`) und sitzen im Wechsel links und
+rechts. Ausgespielt mit nachgebildeten Spielern, die wollen, was der Pilot
+will, aber verspätet, gestreut, mit einem Finger von begrenztem Tempo und
+einem ungenauen Gefühl für den Augenblick beim Adler (je 40 Läufe, Mitte):
+120 ms Verzug 17 Gatter und 367 Punkte in 281 s, 250 ms 11 Gatter und 228
+Punkte in 171 s, 500 ms 9 Gatter und 142 Punkte in 165 s. Die Mittleren
+verlieren ihre Schafe zu 32 % an Wölfe, 25 % an den Bach, 13 % an den Adler,
+12 % an die Kante und nur zu 19 % an den Abendschatten; der Adler holt sich
+bei ihnen in gut der Hälfte der Abschnitte ein Schaf, bei den Ungenauen fast
+immer. Schon der erste Wolf kostet die Ungenauen oft ein Schaf. (Vorher
+endete die Runde beim ersten verlorenen Schaf, und das war fast immer der
+Abendschatten: in 34, 25 und 38 von 40 Läufen; ein Wolf riss nie.) Die
+Schrauben: `SCH_V0`, `SCH_A`, `SCH_RUECK`, `STROM0`, `STROM_ZUG`,
+`WOLF_VOLL0`, `WOLF_VOLL_ZUG`, `WOLF_NAH`, `WOLF_SINK`, `ADLER_FENSTER`,
+`ADLER_WARN0`, `ADLER_NOCHMAL`, `SCHAF_PUNKTE`, `TEMPO_D0`, `DICHT_GUT`,
+`TROTZ_NACH`, `GATTER_ZUG`, `FURT_MIN`.
 
-Umgebaut im Dezember 2026: Vorher zählte jedes Gatter einen Punkt (Einheit
+Umgebaut im Dezember 2026: Zuerst zählte jedes Gatter einen Punkt (Einheit
 «Gatter», Fassung `t1`), die Schafe trugen ohne Bedeutung verschiedene
 Wolle, die Furt war 36 bis 20 breit und ohne Strömung, und es gab keinen
-Wolf. Die Bestenliste zählt nach den alten Regeln – der Admin leert sie beim
-Veröffentlichen («Bestenliste leeren»); Läufe der Fassung `t1` werden nicht
-mehr abgespielt.
+Wolf. Bis Fassung `t3` war es beim ersten verlorenen Schaf vorbei, es gab
+einen Wolf, den der Hund schon im Vorbeilaufen verscheuchte, keinen Adler,
+einen schmalen Bach mit schwacher Strömung (3,2 bis 6,5), und der
+Abendschatten stieg schneller (3,5, je Sekunde 0,05 mehr). Die Bestenliste
+zählt nach den alten Regeln – der Admin leert sie beim Veröffentlichen
+(«Bestenliste leeren»); Läufe älterer Fassungen werden nicht mehr
+abgespielt.
 
 Aufgezeichnet wird, wohin der Hund wollte (in halben Einheiten), ob der Finger
-lag und dass ein Schaf verloren war (`c`, Bit 4), nach der Spielzeit (`uhr`):
+lag und dass die Herde fort war (`c`, Bit 4), nach der Spielzeit (`uhr`):
 Gegner laufen als Hunde aus Licht mit, und ein angeschauter Lauf baut mit
 seiner Saat dieselbe Alp und lässt die Herde – samt schwarzem Schaf,
-Strömung und Wolf – Schritt für Schritt genau so laufen wie damals. Der
-eingebaute Pilot (`pilot`) spielt für die Vorführung und die Prüfung; er
-vertreibt den Wolf, sobald er ihn sieht. Vierzehn Klänge (Grillen, Bach,
-Pfiff, Harfe am Gatter, eine Perle für die dichte Herde, Blätterrascheln, wenn
-der Wolf lauert, ein kurzes Wusch, wenn er flieht, ein Reissen, wenn er
-zubeisst) und ein gedämpftes «Wuff» des Hundes (`wuff` in klang.js), wenn ein
-schwarzes Schaf bockt oder der Wolf flieht – höchstens alle drei Sekunden.
-Die Schafglocken sind seit Dezember 2026 stumm (das Gebimmel nervte auf
-Dauer); sie blitzen nur noch auf, wenn ein Schaf erschrickt. Prüfung 4g63: Der
-Pilot kommt in vier festen Alpen nach 45 Sekunden durch mehrere Gatter und
-holt Punkte fürs Tempo, zweimal gleich; die Uhr steht erst still und zählt
-dann auf null, die dichte Herde gibt bis 5, und die Punkte sind beides
-zusammen; wer nichts tut, verliert nach gut zehn Sekunden; die Alp führt
-Felsen, Kante, Wolf, Bach und Furt der Reihe nach ein, Lamm und schwarze
-Schafe an ihrer Stelle, die Gatter und Furten werden stetig schmaler, die
-Strömung stärker, kein Wolf bei einer Kante, kein neues Schaf in der Gefahr;
-ein Schaf flieht und grast, das Lamm langsamer; durch den Zaun geht es nur
-an der Öffnung, und hinter der Herde ist das Gatter zu; Kante und Bach kosten
+Strömung, Wölfen und Adler – Schritt für Schritt genau so laufen wie damals.
+Der eingebaute Pilot (`pilot`) spielt für die Vorführung und die Prüfung; er
+vertreibt den drängendsten Wolf zuerst und wartet beim Adler vor dem Kreis
+auf den letzten Augenblick. Sechzehn Klänge (Grillen, Bach, Pfiff, Harfe am
+Gatter, eine Perle für die dichte Herde, Blätterrascheln, wenn ein Wolf
+lauert, ein kurzes Wusch, wenn er flieht, ein Reissen, wenn er zubeisst, der
+Schrei des Adlers und sein Flügelschlag) und ein gedämpftes «Wuff» des Hundes
+(`wuff` in klang.js), wenn ein schwarzes Schaf bockt, ein Wolf flieht oder
+der Adler abdreht – höchstens alle drei Sekunden. Die Schafglocken sind seit
+Dezember 2026 stumm (das Gebimmel nervte auf Dauer); sie blitzen nur noch
+auf, wenn ein Schaf erschrickt. Prüfung 4g63: Der Pilot kommt in vier festen
+Alpen nach 45 Sekunden mit seiner Herde durch mehrere Gatter und holt Punkte
+für Schafe und Tempo, zweimal gleich; die Uhr steht erst still und zählt dann
+auf null, die dichte Herde gibt bis 5, und die Punkte sind Schafe, Tempo und
+dichte Herde zusammen; wer nichts tut, verliert nach knapp fünfzehn Sekunden
+das erste Schaf an den Abendschatten und dann eines nach dem anderen; die Alp
+führt Felsen, Wolf, Kante, Bach, Adler und ihre Paare einzeln ein, danach ist
+in jedem Abschnitt ein Wolf oder der Adler, bis zu drei Wölfe kommen von
+beiden Seiten, bei zwei Wölfen keine Kante; Lamm und schwarze Schafe an ihrer
+Stelle, die Gatter und Furten werden stetig schmaler, der Bach ist breit, die
+Strömung wird stärker bis zum Höchsten, kein neues Schaf in der Gefahr; ein
+Schaf flieht und grast, das Lamm langsamer; durch den Zaun geht es nur an
+der Öffnung, und hinter der Herde ist das Gatter zu; Kante und Bach kosten
 ein Schaf, die Furt nicht, aber dort treibt es bachab; das schwarze Schaf
 bockt nach der Weile und rennt vom Gatter weg, ein weisses nie; der Wolf
-lauert, jagt und reisst – ausser der Hund vertreibt ihn, gleich oder noch,
-wenn er schon jagt; genaue Spieler kommen klar weiter und holen mehr Punkte
-als ungenaue; die Maus führt den Hund dorthin, wo sie ist, der Finger wie
+lauert, jagt und reisst – ausser der Hund bleibt bei ihm, bis sein Balken
+voll ist, auch noch, wenn er schon jagt; geht der Hund zu früh, reisst er
+doch, und bei zwei Wölfen von beiden Seiten holt der eine ein Schaf, solange
+der Hund beim anderen ist; der Adler nimmt das Schaf am weitesten draussen,
+schreit 0,55 s vor dem Stoss und trägt es davon, abgewehrt ist er nur im
+letzten Augenblick, zu früh nimmt er ein anderes, und nach dem Gatter zieht
+er ab; genaue Spieler kommen klar weiter, bringen mehr Schafe durch und holen
+mehr Punkte als ungenaue, die ihre Herde vor allem an Wolf, Adler, Bach und
+Kante verlieren; die Maus führt den Hund dorthin, wo sie ist, der Finger wie
 ein Touchpad: Aufsetzen packt den Hund, wo er ist, seine Bewegung zieht ihn
 eins zu eins mit, auch rasch gezogen (120 Pixel in gut einer Zehntelsekunde)
 ist der Hund gleich dort, steigt die Kamera, steigt er unter dem ruhenden
-Finger mit, und Absetzen und neu Ansetzen springt nicht; ein eigener Lauf
-wird hinterlegt und läuft angeschaut genau gleich.
+Finger mit, und Absetzen und neu Ansetzen springt nicht; die Tafel nennt die
+verlorenen Schafe und woran; ein eigener Lauf wird hinterlegt und läuft
+angeschaut genau gleich.
 
 ### Fischteich (Dezember 2026)
 

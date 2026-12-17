@@ -475,6 +475,8 @@
     "huetehund.wolf": { d: "blaetter-wisch" },
     "huetehund.verjagt": { s: "woosh-kurz" },
     "huetehund.riss": { s: "rip" },
+    "huetehund.adler": { s: "schrei" },
+    "huetehund.fluegel": { s: "flatter" },
     "kreidebahn.los": { s: "stift" },
     "kreidebahn.kratzen": { s: "a-kreide", schleife: true },
     "kreidebahn.fahrt": { s: "a-fahrtwind", schleife: true },
