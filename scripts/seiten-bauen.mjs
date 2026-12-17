@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-16-24";
+export const FASSUNG = "2026-12-16-25";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -592,6 +592,12 @@ export const SPIELE = [
     titel: "Eispalast", buehne: { id: "eip-stage", klasse: "cm-stage eip-stage" },
     text: "Eispalast: Wische, und das Hermelin rutscht übers Eis, bis es anstösst – ein Palast aus Gletschereis tief im Berg, nachts, blaues Licht in den Wänden, Raureif glitzert. Gang um Gang geht es nach oben, von unten steigt das Schmelzwasser. Schneehaufen bremsen, Eiszapfen und Löcher im dünnen Eis sind das Ende, Pfeilplatten lenken um. Wie hoch kommst du?",
     baut: "den Eispalast mit Gängen aus Gletschereis, Schneehaufen, Eiszapfen, dünnem Eis, Kristallen und dem Hermelin",
+  },
+  {
+    seite: "schattentheater", spiel: "shadowPlay", page: "schattentheater", js: "schattentheater.js",
+    titel: "Schattentheater", buehne: { id: "sth-stage", klasse: "cm-stage sth-stage" },
+    text: "Schattentheater: Der Finger schiebt die Kerze, und der kleine Schattenmann geht auf den Schatten – ein Dachboden bei Nacht, ein altes Leintuch an der Wand, davor Kisten, Koffer, Bücher, ein Kaktus und eine Laterne, nur als Umrisse. Je näher ein Ding an der Kerze steht, desto grösser sein Schatten und desto weiter wandert er. Lücken schliessen, eine Stufe vor die hohe Wand schieben, den Kaktus auf den Sockel stellen – ins Licht fallen, anstossen oder in Stacheln treten heisst: vorbei.",
+    baut: "den Dachboden mit Leintuch, Dachfenster und Mond, die Dinge auf dem Tisch, die Kerze und den Schattenmann",
   },
 ];
 

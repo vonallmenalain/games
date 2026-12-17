@@ -91,4 +91,5 @@ export const SPIELE = {
   "iceDrill": ["Eisbohrer", "Punkte"],
   "fuseSpark": ["Zündschnur", "Punkte"],
   "icePalace": ["Eispalast", "Punkte"],
+  "shadowPlay": ["Schattentheater", "Meter"],
 };

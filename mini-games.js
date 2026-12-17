@@ -151,6 +151,7 @@
     { id: "iceDrill", seite: "eisbohrer", page: "eisbohrer" },
     { id: "fuseSpark", seite: "zuendschnur", page: "zuendschnur" },
     { id: "icePalace", seite: "eispalast", page: "eispalast" },
+    { id: "shadowPlay", seite: "schattentheater", page: "schattentheater" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -196,6 +197,7 @@
     iceDrill: "2026-12-16",
     fuseSpark: "2026-12-17",
     icePalace: "2026-12-17",
+    shadowPlay: "2026-12-17",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -332,6 +334,8 @@
     fuseSpark: 1,
     // Eispalast: Wischen, und das Hermelin rutscht bis zur Wand – Gang um Gang nach oben durch den Eispalast, bevor das Schmelzwasser es einholt.
     icePalace: 1,
+    // Schattentheater: der Finger schiebt die Kerze – die Schatten der Dinge wandern übers Tuch, und der kleine Mann geht auf ihnen; Lücken schliessen, Stufen hinschieben, Kaktus auf den Sockel, Laterne über die Mulde.
+    shadowPlay: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -609,6 +613,11 @@
     // Schritt; der Palast entsteht beim Zuschauen aus der Saat, das Hermelin rutscht Schritt für Schritt
     // neu – eispalast.js, zuschauenTakt.
     icePalace: { fassung: "e1", eingabe: "abc" },
+    // Das Schattentheater: a die Kerze, b seine Höhe (je in Hundertsteln einer Einheit), c 1 solange er
+    // fällt, 2 am Ende, dazu 4 mal der Grund (1 Licht, 2 Wand, 3 Stacheln, 4 Kopf). Wo er geht, folgt aus
+    // der Zeit, die Dinge aus der Saat; Kerze und Mann stehen beim Zuschauen dort, wo sie waren –
+    // schattentheater.js, zuschauenTakt.
+    shadowPlay: { fassung: "s1", eingabe: "a" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

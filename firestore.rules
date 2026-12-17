@@ -141,6 +141,7 @@ service cloud.firestore {
         "iceDrill",
         "fuseSpark",
         "icePalace",
+        "shadowPlay",
       ];
     }
 
