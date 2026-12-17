@@ -546,7 +546,9 @@
     // Die Dominobahn: a, b, wohin der Stift soll (Zehntel einer Steinlänge; a quer, b längs des Tischs),
     // c 1 solange der Finger liegt und 4, sobald die Kette steht. Gelesen wird alle drei Schritte; die
     // Kette entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – dominobahn.js, zuschauenTakt.
-    dominoRun: { fassung: "d1" },
+    // Fassung d2: Seit Dezember 2026 hält man eine Richtung, der Stift läuft von selbst, und ein Stein,
+    // der nicht hielte, wird nie gelegt (der Stift bleibt stehen) – ältere Läufe gingen anders aus.
+    dominoRun: { fassung: "d2", eingabe: "ab" },
     // Der Schneemann im Sommer: a, b, wohin er will (halbe Einheiten des Wegs, 4 Einheiten sind ein Meter),
     // c 1 solange ein Finger liegt (oder die Maus im Bild ist, eine Pfeiltaste gedrückt), dazu 4, sobald er
     // geschmolzen ist. Gelesen wird alle drei Schritte; er geht beim Zuschauen aus der Saat Schritt für

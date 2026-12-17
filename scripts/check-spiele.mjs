@@ -21307,20 +21307,21 @@ try {
   }
 
   // --- 4g66. Dominobahn: Hinter deinem Finger kippt die Kette, und du legst die Steine davor ----
-  // Der Finger führt den Stift wie ein Touchpad, eins zu eins; wo der Stift
-  // einen Abstand vom letzten Stein entfernt ist, steht der nächste. Der
-  // Abstand wächst mit dem Tempo: zu schnell gezogen steht er zu weit, und die
-  // Kette bleibt dort stehen; zu langsam, und sie holt dich ein. Dieselbe Saat
-  // gibt denselben Tisch; die ersten 22 Einheiten sind frei, dann kommt jedes
-  // Hindernis zuerst allein (Insel, Durchlass, Fähnchen, Kaffeefleck, Läufer,
-  // Lücke, Treppe, Brett), danach gemischt – die Durchlässe enger, die Lücken
-  // breiter. Die Front ist die ersten zwölf Sekunden ruhig und wird dann
-  // stetig schneller. Jedes Ende kommt vor: eingeholt, zu weit, zu eng, auf
-  // einem Ding, im Kaffee, auf der eigenen Kette, schräg über die Kante,
-  // neben dem Brett in die Lücke. Ein roter Stein lässt sich zurückziehen.
-  // Der Pilot kommt über zwei Minuten weit; nachgebildete Spieler (100 ms
-  // Verzug) mit wenig Zittern kommen klar weiter als ungenaue und als
-  // hastige, und die Runden der genauen dauern eine gute Minute.
+  // Gesteuert wird wie im Zeitlupen-Ninja: Ziehen gibt die Richtung, und
+  // solange der Finger liegt (oder die Maustaste, eine Pfeiltaste), läuft der
+  // Stift von selbst weiter – kein Nachgreifen; Loslassen hält ihn an. Er biegt
+  // je Stein höchstens 30°, ein Zug zur Seite gibt einen Bogen; ein Zug gegen
+  // die Kette lässt ihn zurücklaufen und Steine aufnehmen. Ein Stein, der
+  // nicht hielte (zu eng, auf einem Ding, im Kaffee, auf der eigenen Kette,
+  // schräg über die Kante, neben dem Brett in die Lücke, zu weit), wird nie
+  // gelegt: Der Stift bleibt davor stehen, bis die Front ihn einholt – die
+  // Tafel nennt dann, was im Weg war. Dieselbe Saat gibt denselben Tisch; die
+  // ersten 22 Einheiten sind frei, dann kommt jedes Hindernis zuerst allein,
+  // danach gemischt – die Durchlässe enger, die Lücken breiter. Die Front ist
+  // die ersten zwölf Sekunden ruhig und wird dann stetig schneller. Der Pilot
+  // kommt gut zwei Minuten weit; nachgebildete Spieler (150 ms Verzug) mit
+  // wenig Zittern kommen klar weiter als ungenaue und als späte, und ihre
+  // Runden dauern rund eine Minute.
   {
     const quelle = readFileSync(path.join(WURZEL, "dominobahn.js"), "utf8");
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
@@ -21352,6 +21353,7 @@ try {
         return {
           t: rund(S.ms / 1000), punkte: st.punkte, grund: st.grund, fahnen: S.fahnen, rampen: S.rampen,
           rechnet: st.punkte === S.punkte && S.punkte === S.fi + 1 + S.bonus && S.bonus === K.BONUS * S.fahnen,
+          rot: S.st.filter((s) => s.f).length,
           ev: [...new Set(mitschrift)].sort().join(), kurs: D.kursText(6),
         };
       };
@@ -21363,16 +21365,24 @@ try {
         const { K } = kern;
         const rund = (v, n = 10) => (v === null ? null : Math.round(v * n) / n);
         const lauf = (saat) => kern.neuerLauf(kern.neueWelt(wuerfel(saat)));
-        // Eine Hand f(S) gibt { x, y }: wohin der Stift soll – gelesen alle drei Schritte, wie der Finger.
+        // Eine Hand f(S) gibt { x, y }: wohin der Stift soll – gelesen alle
+        // drei Schritte, wie der Finger. Mitgeschrieben wird, was ihn blockiert.
         const fahre = (S, f, bis = () => false, max = 60000) => {
+          S.blockArten = S.blockArten || {};
           let z = f(S);
           for (let n = 0; n < max && !S.aus && !bis(S); n += 1) {
             kern.schritt(S, Math.round(z.x * 10), Math.round(z.y * 10));
+            for (const e of S.ereignis) if (e.art === "block") S.blockArten[e.f] = (S.blockArten[e.f] || 0) + 1;
             if (S.tick % K.EIN === 0 && !S.aus) z = f(S);
           }
           return S;
         };
-        const ende = (S) => ({ t: rund(S.ms / 1000), wie: S.wie || "-", ding: S.halt?.ding?.art || "", steine: S.st.length, punkte: S.punkte });
+        // Eine Richtung halten (rx, ry) – über die Steuerung des Spiels.
+        const richtung = (r) => (S) => { const l = kern.lenken(S, r(S).x, r(S).y); return { x: l.a / 10, y: l.b / 10 }; };
+        const ende = (S) => ({
+          t: rund(S.ms / 1000), wie: S.wie || "-", block: S.blockWie || "-", ding: S.blockDing?.art || "",
+          arten: Object.keys(S.blockArten || {}).sort().join(), rot: S.st.filter((s) => s.f).length, steine: S.st.length, punkte: S.punkte,
+        });
         // Der Pilot als Hand, bis bis(S); dann die Hand h.
         const mitPilot = (S, bis, h) => {
           const p = pilot.pilotNeu({});
@@ -21393,16 +21403,16 @@ try {
         // Wer nichts tut: Die Kette holt ihn sofort ein.
         const S0 = lauf(7919);
         const nichts = ende(fahre(S0, () => ({ x: 0, y: S0.py })));
-        // Zu schnell gezogen: Der nächste Stein steht zu weit, und die Kette bleibt dort stehen.
+        // Was nicht hielte, wird nie gelegt – auch wenn eine Hand den Stift
+        // dorthin zieht: zu schnell gezogen, scharf zur Seite, im Kreis auf die
+        // eigene Kette, in die erste Tasse und den ersten Kaffeefleck, schräg
+        // über die Kante des ersten Läufers, neben dem Brett über die breite Lücke.
         const weit = ende(fahre(lauf(7919), (S) => ({ x: 0, y: S.py + 1.6 })));
-        // Ruhig gezogen, dann scharf zur Seite: Die Kurve ist zu eng.
         const knick = ende(fahre(lauf(7919), (S) => (S.py < 12 ? { x: 0, y: S.py + 0.27 } : { x: S.px + 0.3, y: S.py })));
-        // Im Kreis, in der freien Strecke am Anfang: Der Stein steht auf der eigenen Kette.
         const kette = ende(fahre(lauf(7919), (S) => {
           const w = Math.max(0, (S.ms / 1000 - 0.15) * 3.4);
           return { x: 2.2 - 2.2 * Math.cos(w), y: 5 + 2.2 * Math.sin(w) };
         }));
-        // Mitten in die erste Tasse und den ersten Kaffeefleck.
         const auf = (saat, arten) => {
           const S = lauf(saat);
           kern.weltBis(S.W, 200);
@@ -21411,7 +21421,6 @@ try {
         };
         const tasse = auf(7919, ["tasse", "kanne"]);
         const fleck = auf(7919, ["fleck"]);
-        // Schräg über die Kante des ersten Läufers.
         const kante = (() => {
           const S = lauf(7919);
           kern.weltBis(S.W, 300);
@@ -21423,7 +21432,6 @@ try {
             return { x: S.px + s * Math.sin(w) * 0.27, y: S.py + Math.cos(w) * 0.27 };
           })), neig: rund(b.neig, 100) };
         })();
-        // Neben dem Brett über die breite Lücke: Der Rampenstein reicht nicht hinüber.
         const daneben = (() => {
           const S = lauf(7919);
           kern.weltBis(S.W, 400);
@@ -21431,19 +21439,77 @@ try {
           const x = b.lx + (b.lx > 1 ? -2.6 : 2.6);
           return { ...ende(mitPilot(S, (S) => S.py >= b.e0 - 12, (S) => ({ x: S.px + Math.max(-0.08, Math.min(0.08, x - S.px)), y: S.py + 0.27 }))), breite: rund(b.e1 - b.e0, 100), x: rund(x) };
         })();
-        // Zu weit gelegt und gleich zurückgezogen: Der rote Stein ist wieder weg, und es geht weiter.
-        const zurueck = (() => {
+
+        // Die Steuerung: eine Richtung halten, loslassen, zur Seite, gegen eine
+        // Tasse, zurück.
+        const lenk = (() => {
           const S = lauf(7919);
+          const p0 = { x: S.px, y: S.py }, n0 = S.st.length;
+          // Eine Sekunde geradeaus hinauf: Der Stift läuft von selbst, mit V_STIFT0.
+          fahre(S, richtung(() => ({ x: 0, y: 1 })), (S) => S.ms >= 1000);
+          const lauf1 = { weg: rund(S.py - p0.y), quer: rund(S.px - p0.x, 100), steine: S.st.length - n0 };
+          // Loslassen: Er geht noch zum letzten Ziel (höchstens 33 ms weit), dann
+          // steht er, und es kommt kein Stein dazu.
+          const p1 = { x: S.px, y: S.py, n: S.st.length };
+          fahre(S, richtung(() => ({ x: 0, y: 0 })), (S) => S.ms >= 2000);
+          const steht = { weg: rund(Math.hypot(S.px - p1.x, S.py - p1.y), 100), steine: S.st.length - p1.n };
+          // Ganz zur Seite: ein Bogen, nie enger als 30° je Stein, nichts blockiert.
+          const n2 = S.st.length;
+          fahre(S, richtung(() => ({ x: 1, y: 0 })), (S) => S.ms >= 2800);
+          const bogen = S.st.slice(n2 - 1);
+          let eng = 1;
+          for (let i = 1; i < bogen.length; i += 1) eng = Math.min(eng, bogen[i].dx * bogen[i - 1].dx + bogen[i].dy * bogen[i - 1].dy);
+          const seite = { steine: bogen.length - 1, eng: rund(eng, 1000), zuletzt: rund(S.st[S.st.length - 1].dx, 100), blocks: S.blocks, rot: S.st.filter((s) => s.f).length };
+          return { lauf1, steht, seite, V0: K.V_STIFT0, DREH: K.DREH_COS };
+        })();
+        // Geradewegs auf die erste Tasse zu: Der Stift bleibt davor stehen,
+        // kein roter Stein liegt; zurückgezogen nimmt er Steine auf, und
+        // danach legt er wieder.
+        const tasseLenk = (() => {
+          const S = lauf(7919);
+          kern.weltBis(S.W, 200);
+          const d = S.W.dinge.find((g) => ["tasse", "kanne"].includes(g.art) && g.y > K.EINSTIEG);
           const p = pilot.pilotNeu({});
-          let rot = 0, phase = 0;
+          let phase = 0, t0 = 0, n0 = 0, pos = null, zurueckSteine = 0;
+          const out = {};
           fahre(S, (S) => {
-            const kopf = S.st[S.st.length - 1];
-            if (phase === 0) { if (kopf.f) { rot += 1; phase = 1; } else return { x: 0, y: S.py + (S.ms > 2500 ? 1.6 : 0.2) }; }
-            if (phase === 1) { if (!kopf.f) phase = 2; else { const V = S.st[S.st.length - 2]; return { x: V.x, y: V.y }; } }
+            if (phase === 0 && S.py >= d.y - 4) phase = 1;
+            if (phase === 0) { const z = pilot.ziel(S, p); return { x: z.a / 10, y: z.b / 10 }; }
+            if (phase === 1) {
+              if (S.block) { phase = 2; t0 = S.ms; n0 = S.st.length; pos = { x: S.px, y: S.py }; out.block = S.block.f; out.ding = S.block.ding?.art || ""; }
+              const l = kern.lenken(S, d.x - S.px, d.y - S.py);
+              return { x: l.a / 10, y: l.b / 10 };
+            }
+            if (phase === 2) {
+              if (S.ms - t0 >= 600) { out.steht = { steine: S.st.length - n0, weg: rund(Math.hypot(S.px - pos.x, S.py - pos.y), 100), rot: S.st.filter((s) => s.f).length }; phase = 3; t0 = S.ms; n0 = S.st.length; zurueckSteine = S.zurueck; }
+              const l = kern.lenken(S, d.x - S.px, d.y - S.py);
+              return { x: l.a / 10, y: l.b / 10 };
+            }
+            if (phase === 3) {
+              const L = S.st[S.st.length - 1];
+              if (S.ms - t0 >= 400) { out.zurueck = { steine: n0 - S.st.length, aufgenommen: S.zurueck - zurueckSteine }; phase = 4; t0 = S.ms; n0 = S.st.length; }
+              const l = kern.lenken(S, -L.dx, -L.dy);
+              return { x: l.a / 10, y: l.b / 10 };
+            }
+            if (S.ms - t0 >= 1500) { out.weiter = { steine: S.st.length - n0 }; phase = 5; }
             const z = pilot.ziel(S, p);
             return { x: z.a / 10, y: z.b / 10 };
-          }, (S) => S.ms > 30000);
-          return { ...ende(S), rot, zurueck: S.zurueck, fehler: S.fehler };
+          }, (S) => phase === 5);
+          return { ...out, y: rund(d.y), aus: S.aus };
+        })();
+        // Hin und her, wie ein unruhiger Finger: nie zu eng, nie ein roter Stein.
+        const zappel = (() => {
+          const S = lauf(31337);
+          const z = wuerfel(99);
+          let r = { x: 0, y: 1 };
+          fahre(S, (S) => {
+            if (S.tick % 30 === 0) { const w = (z() - 0.5) * 3.4; r = { x: Math.sin(w), y: Math.cos(w) }; }
+            const l = kern.lenken(S, r.x, r.y);
+            return { x: l.a / 10, y: l.b / 10 };
+          }, (S) => S.ms >= 15000);
+          let eng = 1;
+          for (let i = K.N0; i < S.st.length; i += 1) eng = Math.min(eng, S.st[i].dx * S.st[i - 1].dx + S.st[i].dy * S.st[i - 1].dy);
+          return { eng: rund(eng, 1000), knick: (S.blockArten || {}).knick || 0, weit: (S.blockArten || {}).weit || 0, rot: S.st.filter((s) => s.f).length, steine: S.st.length };
         })();
 
         // Die Welt aus der Saat: jedes erst allein, in fester Folge; später enger und weiter.
@@ -21467,30 +21533,30 @@ try {
         });
         const tempo = [0, 10, 12, 30, 50, 80, 120].map((t) => rund(kern.tempo(t)));
 
-        // Der Pilot weit hinaus, und nachgebildete Spieler mit 100 ms Verzug:
-        // genau gegen ungenau, ruhig gegen hastig.
+        // Der Pilot weit hinaus, und nachgebildete Spieler mit 150 ms Verzug:
+        // genau gegen ungenau, und spät (400 ms Verzug, langsam bei einer Blockade).
         const spieler = (art, saaten = [1, 2, 3, 4, 5, 6, 7, 8]) => saaten.map((i) => {
           const S = lauf(i * 7919);
           const p = pilot.pilotNeu(art);
           let z = pilot.ziel(S, p);
-          for (let n = 0; n < 40000 && !S.aus; n += 1) {
+          for (let n = 0; n < 60000 && !S.aus; n += 1) {
             kern.schritt(S, z.a, z.b);
             if (S.tick % K.EIN === 0 && !S.aus) z = pilot.ziel(S, p);
           }
-          return [rund(S.ms / 1000), S.punkte, S.wie];
+          return [rund(S.ms / 1000), S.punkte, S.wie, S.st.filter((s) => s.f).length];
         }).sort((a, b) => a[0] - b[0]);
         const ewig = spieler({}, [1, 2]);
-        const m = (streu, ruck, saat) => ({ mensch: { verzug: 100, streu, zug: 11, pause: 200, tempo: 15, ruck, saat } });
-        const fein = spieler(m(0.12, 0.5, 4));
-        const grob = spieler(m(0.6, 0.5, 4));
-        const hastig = spieler(m(0.12, 0.95, 4));
-        return { nichts, weit, knick, kette, tasse, fleck, kante, daneben, zurueck, bau, tempo, ewig, fein, grob, hastig, EINSTIEG: K.EINSTIEG, V0: K.V0 };
+        const m = (verzug, streu, zoegern) => ({ mensch: { verzug, streu, zoegern, saat: 4 } });
+        const fein = spieler(m(150, 0.12, 350));
+        const grob = spieler(m(150, 0.6, 350));
+        const spaet = spieler(m(400, 0.12, 600));
+        return { nichts, weit, knick, kette, tasse, fleck, kante, daneben, lenk, tasseLenk, zappel, bau, tempo, ewig, fein, grob, spaet, EINSTIEG: K.EINSTIEG, V0: K.V0 };
       })(kern, pilot, wuerfel);
       return { ...b, bahn, nochmal };
     });
     const b = befund;
     pruefe(!/Perfekt|Super!|Toll!|Serie|Combo|Streak/i.test(quelle), "Dominobahn: Im Spiel steht eine Bewertung ohne Wirkung (Perfekt, Serie …)");
-    pruefe(b.bahn.every((r) => r.t >= 75 && r.grund === "" && r.rechnet && r.fahnen >= 1 && r.rampen >= 1 && ["bonus", "gelegt", "klack", "rampe"].every((e) => r.ev.split(",").includes(e)))
+    pruefe(b.bahn.every((r) => r.t >= 75 && r.grund === "" && r.rechnet && r.rot === 0 && r.fahnen >= 1 && r.rampen >= 1 && ["bonus", "gelegt", "klack", "rampe"].every((e) => r.ev.split(",").includes(e)))
       && JSON.stringify(b.nochmal) === JSON.stringify(b.bahn[0]) && new Set(b.bahn.map((r) => r.kurs)).size === 3,
       `Dominobahn: Der Pilot kommt im Spiel nicht über 75 s, über Lücken und an Fähnchen vorbei, die Punkte stimmen nicht, oder dieselbe Welt gibt nicht denselben Lauf: ${JSON.stringify({ bahn: b.bahn, nochmal: b.nochmal })}`);
     const FOLGE = "insel durchlass fahne fleck laeufer durchlass luecke durchlass durchlass treppe fahne bruecke";
@@ -21500,29 +21566,41 @@ try {
       `Dominobahn: Der Tisch ist nicht aus der Saat, der Anfang nicht frei, die Hindernisse kommen nicht erst allein, später nicht enger und weiter, oder Dinge stehen neben dem Tisch: ${JSON.stringify(b.bau)}`);
     pruefe(b.tempo[0] === b.V0 && b.tempo[2] === b.V0 && b.tempo[3] > b.tempo[2] + 2 && b.tempo[5] > b.tempo[4] + 2 && b.tempo[6] > b.tempo[5] + 3,
       `Dominobahn: Die Front ist am Anfang nicht ruhig oder wird danach nicht stetig schneller: ${JSON.stringify(b.tempo)}`);
-    const wie = { nichts: "eingeholt", weit: "weit", knick: "knick", kette: "kette", tasse: "ding", fleck: "fleck", kante: "kante", daneben: "luecke" };
-    pruefe(Object.entries(wie).every(([k, w]) => b[k].wie === w) && b.nichts.t <= 4 && b.weit.t <= 6 && b.knick.t <= 7 && b.kette.t <= 9
-      && ["tasse", "kanne"].includes(b.tasse.ding) && b.fleck.ding === "fleck" && b.daneben.breite > 3.1,
-      `Dominobahn: Nicht jedes Ende kommt so, wie es soll (oder wer nichts tut, ist nicht bald eingeholt): ${JSON.stringify(Object.fromEntries(Object.keys(wie).map((k) => [k, b[k]])))}`);
-    pruefe(b.zurueck.rot === 1 && b.zurueck.zurueck >= 1 && b.zurueck.wie === "-" && b.zurueck.t >= 30,
-      `Dominobahn: Ein roter Stein lässt sich nicht zurückziehen, oder danach geht es nicht weiter: ${JSON.stringify(b.zurueck)}`);
+    const wie = { weit: "weit", knick: "knick", kette: "kette", tasse: "ding", fleck: "fleck", kante: "kante", daneben: "luecke" };
+    pruefe(b.nichts.wie === "eingeholt" && b.nichts.block === "-" && b.nichts.t <= 4
+      && Object.entries(wie).every(([k, w]) => b[k].wie === "eingeholt" && b[k].rot === 0 && b[k].arten.split(",").includes(w))
+      && b.knick.block === "knick" && b.tasse.block === "ding" && ["tasse", "kanne"].includes(b.tasse.ding)
+      && b.fleck.block === "fleck" && b.kante.block === "kante" && b.daneben.block === "luecke" && b.daneben.breite > 3.1,
+      `Dominobahn: Ein Stein, der nicht hielte, liegt doch, der Stift bleibt nicht davor stehen, oder die Tafel nennt nicht, was im Weg war: ${JSON.stringify(Object.fromEntries(["nichts", ...Object.keys(wie)].map((k) => [k, b[k]])))}`);
+    const l = b.lenk;
+    pruefe(l.lauf1.weg >= l.V0 * 0.8 && l.lauf1.weg <= l.V0 * 1.05 && Math.abs(l.lauf1.quer) <= 0.05 && l.lauf1.steine >= 8
+      && l.steht.weg <= l.V0 * 0.033 + 0.08 && l.steht.steine === 0
+      && l.seite.steine >= 3 && l.seite.eng >= l.DREH - 0.03 && l.seite.zuletzt >= 0.9 && l.seite.blocks === 0 && l.seite.rot === 0,
+      `Dominobahn: Eine gehaltene Richtung lässt den Stift nicht von selbst laufen, Loslassen hält ihn nicht an, oder ein Zug zur Seite gibt keinen sanften Bogen: ${JSON.stringify(l)}`);
+    const t = b.tasseLenk;
+    pruefe(t.block === "ding" && ["tasse", "kanne"].includes(t.ding) && t.steht?.steine === 0 && t.steht?.weg <= 0.06 && t.steht?.rot === 0
+      && t.zurueck?.aufgenommen >= 2 && t.zurueck?.steine >= 2 && t.weiter?.steine >= 6 && !t.aus,
+      `Dominobahn: Vor der Tasse bleibt der Stift nicht stehen, zurückgezogen nimmt er keine Steine auf, oder danach legt er nicht weiter: ${JSON.stringify(t)}`);
+    pruefe(b.zappel.eng >= 0.82 && b.zappel.knick === 0 && b.zappel.weit === 0 && b.zappel.rot === 0 && b.zappel.steine >= 40,
+      `Dominobahn: Wer mit der Richtung hin und her zieht, bekommt eine zu enge Kurve oder zu weite Steine: ${JSON.stringify(b.zappel)}`);
     const median = (l) => l[Math.floor(l.length / 2)][0];
-    pruefe(b.ewig.every((r) => r[0] >= 110) && median(b.fein) >= median(b.grob) + 5 && median(b.fein) >= median(b.hastig) + 15
-      && median(b.fein) >= 45 && median(b.fein) <= 110 && b.grob.every((r) => r[0] >= 25) && b.hastig.every((r) => r[0] >= 25),
-      `Dominobahn: Der Pilot kommt nicht weit, genaue Spieler nicht klar weiter als ungenaue und hastige, oder die Runden sind nicht kurz: ${JSON.stringify({ ewig: b.ewig, fein: b.fein, grob: b.grob, hastig: b.hastig })}`);
+    pruefe(b.ewig.every((r) => r[0] >= 120 && r[3] === 0) && median(b.fein) >= median(b.grob) + 8 && median(b.fein) >= median(b.spaet) + 8
+      && median(b.fein) >= 45 && median(b.fein) <= 110 && b.grob.every((r) => r[0] >= 25) && b.spaet.every((r) => r[0] >= 25)
+      && [...b.fein, ...b.grob, ...b.spaet].every((r) => r[3] === 0),
+      `Dominobahn: Der Pilot kommt nicht weit, genaue Spieler nicht klar weiter als ungenaue und späte, oder die Runden sind nicht kurz: ${JSON.stringify({ ewig: b.ewig, fein: b.fein, grob: b.grob, spaet: b.spaet })}`);
 
-    // Mit Maus und Finger wie auf einem Touchpad: Die Bewegung zählt, eins zu
-    // eins, nicht wo er liegt. Aufsetzen packt den Stift dort, wo er ist;
-    // Absetzen und anderswo neu Ansetzen verschiebt nichts. Die Maus zieht
-    // mit gedrückter Taste, ohne Taste rührt sich nichts.
+    // Mit Maus und Finger wie im Zeitlupen-Ninja: Ziehen gibt die Richtung,
+    // halten lässt den Stift weiterlaufen – kein Nachgreifen. Loslassen hält
+    // ihn an; ein kurzer Zug zurück nimmt Steine auf. Ohne Taste rührt die
+    // Maus nichts.
     await seite.evaluate(() => { const D = window.LernappDominobahn; D.autopilot(false); D.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
     const ort = await seite.evaluate(() => {
       const r = document.querySelector(".db-canvas").getBoundingClientRect();
-      return { x0: r.left, y0: r.top, w: r.width, h: r.height, s: window.LernappDominobahn.view.s, KY: window.LernappDominobahn.KY };
+      return { x0: r.left, y0: r.top, w: r.width, h: r.height };
     });
     const lage = () => seite.evaluate(() => {
       const D = window.LernappDominobahn, st = D.state;
-      return { phase: st.phase, a: st.ziel.a, b: st.ziel.b, c: st.ziel.c, px: Math.round(st.S.px * 10), py: Math.round(st.S.py * 10), steine: st.S.st.length };
+      return { phase: st.phase, a: st.ziel.a, b: st.ziel.b, c: st.ziel.c, px: Math.round(st.S.px * 100) / 100, py: Math.round(st.S.py * 100) / 100, steine: st.S.st.length, zurueck: st.S.zurueck, ms: Math.round(st.S.ms) };
     });
     const start = await lage();
     await seite.mouse.move(ort.x0 + ort.w * 0.3, ort.y0 + ort.h * 0.85);
@@ -21532,54 +21610,79 @@ try {
     await seite.mouse.down();
     await seite.waitForTimeout(120);
     const gedrueckt = await lage();
-    for (let i = 1; i <= 10; i += 1) {
-      await seite.mouse.move(ort.x0 + ort.w * 0.4 + 2 * i, ort.y0 + ort.h * 0.8 - 8 * i);
+    for (let i = 1; i <= 3; i += 1) {
+      await seite.mouse.move(ort.x0 + ort.w * 0.4, ort.y0 + ort.h * 0.8 - 8 * i);
       await seite.waitForTimeout(16);
     }
-    await seite.waitForTimeout(150);
-    const gezogen = await lage();
+    // Die Maus steht still, die Taste bleibt gedrückt.
+    await seite.waitForTimeout(900);
+    const gehalten = await lage();
     await seite.mouse.up();
-    await seite.waitForTimeout(120);
+    await seite.waitForTimeout(150);
     const losgelassen = await lage();
+    await seite.waitForTimeout(400);
+    const stehtNoch = await lage();
+    // Kurz zurückziehen (gegen die Kette) und halten: Steine kommen wieder weg.
+    await seite.mouse.down();
+    for (let i = 1; i <= 3; i += 1) {
+      await seite.mouse.move(ort.x0 + ort.w * 0.4, ort.y0 + ort.h * 0.8 - 24 + 8 * i);
+      await seite.waitForTimeout(16);
+    }
+    await seite.waitForTimeout(300);
+    const zurueck = await lage();
+    await seite.mouse.up();
+    // Die Pfeiltaste hinauf: Er läuft wieder.
+    await seite.keyboard.down("ArrowUp");
+    await seite.waitForTimeout(500);
+    const taste = await lage();
+    await seite.keyboard.up("ArrowUp");
+    const maus = { start, schwebt, gedrueckt, gehalten, losgelassen, stehtNoch, zurueck, taste };
     const finger = await seite.evaluate(([o]) => {
       const D = window.LernappDominobahn, st = D.state;
       const host = document.querySelector("#db-stage");
       const tippe = (art, id, px, py) => (art === "pointerup" ? window : host).dispatchEvent(new PointerEvent(art, { pointerId: id, pointerType: "touch", clientX: px, clientY: py, bubbles: true }));
-      const weiter = () => { for (let n = 0; n < 6; n += 1) D.takt(1 / 60); };
-      const lies = () => ({ phase: st.phase, a: st.ziel.a, b: st.ziel.b, c: st.ziel.c, px: Math.round(st.S.px * 10), py: Math.round(st.S.py * 10), steine: st.S.st.length });
+      const weiter = (s) => { for (let n = 0; n < Math.round(s * 60); n += 1) D.takt(1 / 60); };
+      const lies = () => ({ phase: st.phase, a: st.ziel.a, b: st.ziel.b, c: st.ziel.c, px: Math.round(st.S.px * 100) / 100, py: Math.round(st.S.py * 100) / 100, steine: st.S.st.length, zurueck: st.S.zurueck });
       D.halte(7919);
       document.querySelector(".cm-bar-left .cm-icon-again").click();
       const vorher = lies();
       // Ganz unten links aufsetzen: Der Stift bleibt, wo er ist.
       tippe("pointerdown", 7, o.x0 + 10, o.y0 + o.h - 10);
-      weiter();
+      weiter(0.1);
       const auf = lies();
-      // Hinauf und etwas nach rechts ziehen, in kleinen Schritten.
-      for (let i = 1; i <= 12; i += 1) { tippe("pointermove", 7, o.x0 + 10 + i, o.y0 + o.h - 10 - 6 * i); D.takt(1 / 60); }
-      weiter();
-      const zieht = lies();
-      tippe("pointerup", 7, o.x0 + 22, o.y0 + o.h - 82);
-      weiter();
+      // Ein kurzer Zug hinauf (18 Bildpunkte), dann liegt der Finger still.
+      for (let i = 1; i <= 3; i += 1) { tippe("pointermove", 7, o.x0 + 10, o.y0 + o.h - 10 - 6 * i); D.takt(1 / 60); }
+      weiter(0.9);
+      const gehalten = lies();
+      tippe("pointerup", 7, o.x0 + 10, o.y0 + o.h - 28);
+      weiter(0.1);
       const weg = lies();
-      // Rechts oben neu ansetzen: Nichts springt.
+      weiter(0.4);
+      const stehtNoch = lies();
+      // Rechts oben neu ansetzen, ohne zu ziehen: Nichts springt, nichts läuft.
       tippe("pointerdown", 8, o.x0 + o.w - 10, o.y0 + o.h * 0.3);
-      weiter();
+      weiter(0.3);
       const neuAuf = lies();
-      tippe("pointerup", 8, o.x0 + o.w - 10, o.y0 + o.h * 0.3);
-      return { vorher, auf, zieht, weg, neuAuf, rollt: window.scrollY };
+      // Und kurz zurück (hinunter) ziehen: Steine kommen wieder weg.
+      for (let i = 1; i <= 3; i += 1) { tippe("pointermove", 8, o.x0 + o.w - 10, o.y0 + o.h * 0.3 + 6 * i); D.takt(1 / 60); }
+      weiter(0.3);
+      const zurueck = lies();
+      tippe("pointerup", 8, o.x0 + o.w - 10, o.y0 + o.h * 0.3 + 18);
+      return { vorher, auf, gehalten, weg, stehtNoch, neuAuf, zurueck, rollt: window.scrollY };
     }, [ort]);
-    const nah = (a, b, e = 1) => Math.abs(a - b) <= e;
-    // Erwartet in Zehnteln: 20 px quer und 80 px hinauf (Maus), 12 und 72 px (Finger).
-    const quer = (px) => Math.round((px / ort.s) * 10), laengs = (px) => Math.round((px / (ort.s * ort.KY)) * 10);
-    pruefe(start.phase === "bereit" && schwebt.phase === "bereit" && schwebt.a === start.a && schwebt.b === start.b
-      && gedrueckt.phase === "spiel" && gedrueckt.c === 1 && gedrueckt.a === start.a && gedrueckt.b === start.b
-      && nah(gezogen.a - start.a, quer(20), 2) && nah(gezogen.b - start.b, laengs(80), 2) && gezogen.c === 1 && gezogen.steine > start.steine
-      && losgelassen.c === 0 && losgelassen.a === gezogen.a && losgelassen.b === gezogen.b,
-      `Dominobahn: Die Maus führt den Stift nicht eins zu eins mit gedrückter Taste, oder er springt: ${JSON.stringify({ ort, start, schwebt, gedrueckt, gezogen, losgelassen })}`);
-    pruefe(finger.auf.phase === "spiel" && finger.auf.c === 1 && finger.auf.a === finger.vorher.a && finger.auf.b === finger.vorher.b
-      && nah(finger.zieht.a - finger.vorher.a, quer(12), 2) && nah(finger.zieht.b - finger.vorher.b, laengs(72), 2) && finger.zieht.steine > finger.vorher.steine
-      && finger.weg.c === 0 && finger.neuAuf.c === 1 && finger.neuAuf.a === finger.weg.a && finger.neuAuf.b === finger.weg.b && finger.rollt === 0,
-      `Dominobahn: Der Finger führt den Stift nicht wie ein Touchpad (eins zu eins, Aufsetzen packt ihn, wo er ist): ${JSON.stringify(finger)}`);
+    pruefe(maus.start.phase === "bereit" && maus.schwebt.phase === "bereit" && maus.schwebt.steine === maus.start.steine
+      && maus.gedrueckt.phase === "spiel" && maus.gedrueckt.c === 1 && maus.gedrueckt.steine === maus.start.steine
+      && maus.gehalten.c === 1 && maus.gehalten.steine >= maus.start.steine + 6 && maus.gehalten.py >= maus.start.py + 5
+      && maus.losgelassen.c === 0 && maus.stehtNoch.steine === maus.losgelassen.steine && Math.abs(maus.stehtNoch.py - maus.losgelassen.py) <= 0.06
+      && maus.zurueck.zurueck >= 2 && maus.zurueck.steine < maus.stehtNoch.steine
+      && maus.taste.c === 1 && maus.taste.steine > maus.zurueck.steine + 2,
+      `Dominobahn: Mit der Maus läuft der Stift nicht in der gehaltenen Richtung weiter, Loslassen hält ihn nicht an, ein Zug zurück nimmt keine Steine auf, oder die Pfeiltaste geht nicht: ${JSON.stringify(maus)}`);
+    pruefe(finger.auf.phase === "spiel" && finger.auf.c === 1 && finger.auf.steine === finger.vorher.steine && finger.auf.py === finger.vorher.py
+      && finger.gehalten.steine >= finger.vorher.steine + 6 && finger.gehalten.py >= finger.vorher.py + 5 && finger.gehalten.c === 1
+      && finger.weg.c === 0 && finger.stehtNoch.steine === finger.weg.steine && Math.abs(finger.stehtNoch.py - finger.weg.py) <= 0.06
+      && finger.neuAuf.c === 1 && finger.neuAuf.steine === finger.stehtNoch.steine && Math.abs(finger.neuAuf.py - finger.stehtNoch.py) <= 0.06
+      && finger.zurueck.zurueck >= 2 && finger.zurueck.steine < finger.neuAuf.steine && finger.rollt === 0,
+      `Dominobahn: Der Finger lässt den Stift nicht in der gezogenen Richtung weiterlaufen (ohne Nachgreifen), Loslassen hält ihn nicht an, oder ein Zug zurück nimmt keine Steine auf: ${JSON.stringify(finger)}`);
 
     // Nun tut keiner mehr etwas: Die Kette holt ihn ein, und kurz darauf steht die Tafel da.
     await seite.evaluate(() => { const D = window.LernappDominobahn; for (let n = 0; n < 1e5 && !D.state.endet; n += 1) D.takt(1 / 60); });
@@ -21614,7 +21717,7 @@ try {
   }
   {
     // Ein eigener Lauf, angeschaut: Er wird mit der Saat seines Tischs
-    // aufgezeichnet (Fassung d1), und wer ihn anschaut, sieht denselben Tisch,
+    // aufgezeichnet (Fassung d2), und wer ihn anschaut, sieht denselben Tisch,
     // den Stift zur selben Spielzeit am selben Ort, dieselben Fähnchen (mit
     // ihrem Ton) und am Schluss die stehende Kette – dann die Tafel.
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
@@ -21650,7 +21753,7 @@ try {
       const lauf = window.LernappGeist.entpacke(geist?.bahn);
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] : -1, punkte: st.punkte, grund: st.grund, fahnen: st.S.fahnen, steine: st.S.st.length, kurs: window.LernappDominobahn.kursText(12) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "d1" && gespielt.mitOrt && (gespielt.aus & 4) === 4 && gespielt.punkte >= 100 && gespielt.fahnen >= 1 && gespielt.grund === "eingeholt",
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "d2" && gespielt.mitOrt && (gespielt.aus & 4) === 4 && gespielt.punkte >= 100 && gespielt.fahnen >= 1 && gespielt.grund === "eingeholt",
       `Dominobahn: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/dominobahn?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.evaluate(() => {

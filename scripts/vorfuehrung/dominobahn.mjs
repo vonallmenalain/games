@@ -1,5 +1,6 @@
-// Dominobahn: Der eingebaute Pilot legt die Steine vor der fallenden Kette
-// her, um Tassen und Bücher herum. Vor der ersten Lücke zwischen zwei Tischen
+// Dominobahn: Der eingebaute Pilot hält eine Richtung wie ein Spieler (der
+// Ring mit Pfeil läuft von selbst) und legt die Steine vor der fallenden
+// Kette her, um Tassen und Bücher herum. Vor der ersten Lücke zwischen zwei Tischen
 // wird der letzte Stein zum Rampenstein; die Kette kippt hinüber und läuft
 // auf dem nächsten Tisch weiter.
 export default {
