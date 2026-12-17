@@ -89,5 +89,7 @@ export const SPIELE = {
   "safeCrack": ["Tresor", "Punkte"],
   "airTraffic": ["Fluglotse", "Landungen"],
   "iceDrill": ["Eisbohrer", "Punkte"],
+  "fuseSpark": ["Zündschnur", "Punkte"],
+  "icePalace": ["Eispalast", "Punkte"],
   "shadowPlay": ["Schattentheater", "Meter"],
 };

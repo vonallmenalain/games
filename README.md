@@ -7466,6 +7466,126 @@ und Tresore; ein eigener Lauf wird hinterlegt (Fassung r2) und läuft
 angeschaut – zweimal – genau gleich, mit denselben Klicks und ihrem Klang
 und dem Alarm vor der Tafel.
 
+### Eispalast (Dezember 2026)
+
+**Eispalast** (`eispalast.js`, `icePalace`, Fassung `e1`, Einheit «Punkte»)
+– nachts tief im Berg, ein Palast aus Gletschereis (2D-Canvas): Die Wände
+sind durchscheinend blau mit Rissen, Lufteinschlüssen und Eisblumen, ihre
+Kanten leuchten, unter jeder Wand hängen kleine Zapfen, in den Blöcken
+glimmen Laternen, Raureif glitzert. Ein Hermelin (weisses Fell, schwarze
+Schwanzspitze) rutscht durch die Gänge. Eine Regel: **Wische – das Hermelin
+rutscht, bis es anstösst. Klettere Gang um Gang nach oben, bevor dich das
+Schmelzwasser einholt.** Kurze, harte Runden.
+
+**Rutschen.** Ein Wisch (oder eine Pfeiltaste, WASD) schickt das Hermelin
+in eine Richtung; es rutscht, bis es an eine Wand stösst – 14 Zellen je
+Sekunde (`V0`), je Halle 0,7 mehr (`V_PLUS`), höchstens 21. Ein Wisch
+während der Fahrt wartet und kommt dran, sobald es steht (höchstens zwei
+warten; wer im selben Zug weiterwischt, hängt den nächsten an) – nichts
+geht verloren. Ein Wisch gegen die Wand zählt nicht (ein kurzes Stupsen).
+Der Palast ist 11 Zellen breit (die äusseren sind Mauer) und in Hallen zu
+24 Zeilen geteilt; das Bild folgt dem Hermelin nach oben.
+
+**Was im Palast liegt.** **Schneehaufen** halten mitten im Gang an.
+**Eiszapfen** sind tödlich: Wer hineinrutscht, ist draussen. **Dünnes Eis**
+trägt einmal – wer darüber rutscht oder davon wegrutscht, hinterlässt ein
+Loch, und wer darauf stehen bleibt, bricht nach 1,1 s ein (`KNACK`, ab der
+vierten Halle je Halle 0,07 s weniger, mindestens 0,6 s); das Eis knackt
+und zittert dabei sichtbar. **Pfeilplatten** lenken mitten in der Fahrt um.
+**Kristalle** (violett) zählen je 5 Punkte (`KRISTALL`). Schiebbare Blöcke
+gibt es (noch) nicht: Sie hätten den Weg-zuerst-Bau und die Aufzeichnung
+schwerer gemacht als sie dem Spiel bringen.
+
+**Jede Halle zeigt ihr Neues zuerst allein.** Halle 1 hat nur Gänge, ab
+der zweiten kommt das Neue an fester Stelle – der erste Zug der Halle hält
+an einem Schneehaufen (Halle 2), der erste Seitengang endet an einem Zapfen
+(3), der erste Halt ist dünnes Eis (4), der erste Zug führt über eine
+Pfeilplatte (5), die erste Falle steht gleich neben einem Halt (6), der
+erste Zug führt abwärts (7). Danach ruht das Neue drei Züge lang. Ein
+Band über dem Bild sagt es an («Halle 4 · Dünnes Eis trägt nur einmal –
+nicht stehen bleiben»), ab der achten «Das Wasser steigt schneller». Die
+ersten drei Hallen haben abseits des Wegs nur Eis, ab der vierten gibt es
+Nischen neben den Gängen (`dichteBei`), ab der achten auch dünnes Eis
+mitten im Weg.
+
+**Weg zuerst.** Die Welt entsteht aus der Saat (`LernappZufall`), Zug um
+Zug: Zuerst wird der Weg gelegt (jeder Zug endet an einer Wand, einem
+Schneehaufen oder einer Platte, die dafür gesetzt wird), dann wird das,
+was er braucht, festgeschrieben, und erst dann kommt der Rest des Palasts
+darum – Seitengänge mit Kristall oder Zapfen am Ende, Fallen, Nischen.
+Jeder Halt kommt nur einmal vor, so kreist der Weg nie. Führt ein Zug in
+eine Sackgasse, wird er zurückgenommen (bis zu zwölf Züge, `STAPEL`); was
+tiefer als 14 Zeilen unter dem ältesten offenen Zug liegt, steht fest. So
+ist jede Welt lösbar, und dieselbe Saat gibt denselben Palast – im Turnier
+haben alle denselben.
+
+**Das Schmelzwasser.** Es beginnt 4 Zeilen unter dem Start (`W_START`) und
+steigt erst nach dem ersten Zug: 0,5 Zeilen je Sekunde (`W_V0`), je Zeile,
+die es schon steht, 0,0085 mehr (`W_A`), höchstens 3,2 (`W_MAX`). Wer mehr
+als 7 Zeilen voraus ist (`W_LUECKE`), den holt es mit 0,4 Zeilen je Sekunde
+je Zeile Vorsprung schneller ein (`W_NACH`) – das Wasser bleibt also nah.
+Es fängt, wenn es 0,45 Zeilen über dem Hermelin steht. Wer nach dem ersten
+Zug gar nichts mehr tut, ist nach gut 16 s nass. Steht es unter dem Bild,
+zeigt ein Pfeil unten, wie weit es noch ist.
+
+**Die Punkte.** Die Höhe in Metern (die höchste erreichte Zeile) und 5 je
+Kristall. Die Tafel zeigt «Deine Punkte», darunter die Rechnung (Meter,
+Kristalle × 5, zusammen) und Grund, Halle und Sekunden.
+
+**Die Kurve.** Ausgespielt am Kern (`spielen`) mit nachgebildeten Spielern,
+die nach jedem Zug nachdenken (gestreut) und manchmal falsch wischen (je 15
+bis 25 Welten, Mitte): 0,4 s und 2 % Fehler rund 190 Meter in 55 s
+(Halle 8), 0,6 s und 5 % rund 120 Meter in 48 s (Halle 5), 0,85 s und 10 %
+rund 85 Meter in 49 s (Halle 4), 1,2 s und 12 % rund 70 Meter in 60 s
+(Halle 3). Der Pilot (260 ms je Zug) kommt in einer Minute 250 bis 300
+Meter weit (Halle 11 bis 13). Die Simulationen sind eher zu optimistisch,
+darum ist der Anfang grosszügig: Erst ab der sechsten Halle zieht das
+Wasser an, und Fallen kommen erst dann.
+
+Gerechnet wird in festen Schritten von 33/8 ms. Die Aufzeichnung
+(`geist.js`, alle 33 ms, `a`/`b`/`c` in voller Rate) hält fest, wie viele
+Züge (`a`), in welchem Schritt der letzte (`b`, plus eins) und seine
+Richtung samt Ende (`c`: Richtung + 10 × 1 Wasser, 2 Zapfen, 3 Loch,
+4 eingebrochen); zwischen zwei Zügen liegen immer mehr als acht Schritte.
+Ein angeschauter Lauf baut mit seiner Saat denselben Palast und lässt das
+Hermelin Schritt für Schritt neu rutschen, jeder Zug fällt in genau
+denselben Schritt. Gegner laufen als blasses Hermelin in einem farbigen
+Ring mit Namen mit. Der
+eingebaute Pilot folgt dem Weg (und sucht, wer davon abkam, fünf Züge tief
+zurück) – für die Vorführung und die Prüfung.
+
+**Das Bild.** Die Eistextur (nahtlos, 11 × 8 Zellen), der Boden, die
+Laternen, Kristalle, Funkeln, dünnes Eis, Loch, Wasserglanz, Rand und
+Seitenwände sind vorgemalte Bilder; jede Zeile des Palasts wird einmal
+als Streifen gemalt (Boden mit Lichtschein und Schatten, Schnee, Pfeile,
+Zapfen, Wandkanten, Gravuren, Hallenschild) und aus einem Speicher (90
+Zeilen) aufgelegt – frisch gemalt werden nur das Hermelin (gestaucht beim
+Aufprall, gestreckt in der Fahrt, der Schwanz wedelt), knackendes Eis,
+Löcher, Kristalle, Glitzern, Teilchen, das Licht der Laternen und das
+Wasser mit Lichtnetz und Wellenkante. Elf Plätze in der Klangauswahl
+(`eispalast.*`): das Rutschen, der Aufprall, die Landung im Schnee, der
+Kristall, das Knacken, der Einbruch, die Pfeilplatte, die neue Halle, der
+Zapfen, das Platschen und das Eis als Kulisse (Schleife).
+
+Geprüft (`check-spiele.mjs`, 4g84): die Regel vor dem Start; in zwölf
+Welten zeigt jede Halle ihr Neues zuerst (Schnee 2, Zapfen 3, dünnes Eis
+4, Pfeile 5, Fallen 6, abwärts 7), kein Zapfen liegt vor dem Ende der
+zweiten Halle, in den ersten drei Hallen liegt abseits des Wegs nur Eis;
+wer den Weg abfährt, kommt in jeder Welt zehn Hallen weit; Schnee, Pfeil,
+dünnes Eis (Einbruch nach genau `knackBei` Sekunden, Loch beim
+Zurückrutschen), Zapfen und ein Wisch gegen die Wand wirken wie
+beschrieben, vor der dritten Halle führt kein Wisch in einen Zapfen; das
+Wasser wartet auf den ersten Zug, holt ein, wer stehen bleibt, und holt
+schneller ein, wer weit voraus ist; Tempo, Knacken und Nischen folgen der
+Kurve; der Pilot kommt in vier Welten eine Minute weit (bis Halle 9),
+dieselbe Welt gibt denselben Lauf; flinke Spieler kommen klar weiter als
+lahme, auch lahme schaffen drei Hallen, keine Runde dauert über 150 s;
+Finger (auch angehängte Wische während der Fahrt) und Tasten ziehen, eine
+gehaltene Taste nicht weiter; die Tafel zeigt Meter, Kristalle, Grund und
+Halle; ein eigener Lauf wird hinterlegt (Fassung e1) und läuft angeschaut
+– zweimal – genau gleich, mit denselben Zügen, ihrem Klang und dem Wasser
+vor der Tafel.
+
 ### Eisbohrer (Dezember 2026)
 
 **Eisbohrer** (`eisbohrer.js`, `iceDrill`, Fassung `e1`, Einheit «Punkte») –
@@ -7594,6 +7714,102 @@ Leertaste bohren und ziehen zurück; die Tafel zeigt Schichten, Kettenbonus
 und zusammen; ein eigener Lauf wird hinterlegt (Fassung e1) und läuft
 angeschaut genau gleich – zweimal –, mit denselben Schichten, Ketten und
 ihrem Klang.
+
+### Zündschnur (Dezember 2026)
+
+**Zündschnur** (`zuendschnur.js`, `fuseSpark`, Fassung `z1`, Einheit
+«Punkte») – ein alter Estrich in der Nacht vor dem 1. August, von oben
+(2D-Canvas): Dielen in Laufrichtung, links und rechts die Dachschräge mit
+Sparren und Spinnweben, dazwischen Kisten mit Schablonenschrift, Truhen mit
+Eisenbändern, Koffer mit Reiseaufklebern, Fässer, Jutesäcke, Bücherstapel,
+Kommoden und Ständer. Durch die Dachluken fällt Mondlicht, durchs undichte
+Dach tropft der Regen. Das einzige warme Licht ist der Funke: Er frisst sich
+sprühend und rauchend die Schnur entlang, flackert und wirft harte Schatten
+hinter jede Kiste; hinter ihm bleiben Asche und ein Brandfleck. Eine Regel:
+**Leg die Schnur, bevor der Funke dich einholt.**
+
+**Die Schnur** legt man selbst: Ihr Ende folgt dem Finger – nicht dorthin,
+wo er liegt, sondern so, wie er sich bewegt (wie bei der Kreidebahn; der
+Finger kann irgendwo liegen und verdeckt nichts). Das Ende wächst höchstens
+mit 1,5 m/s (`LEGEN`) und läuft dem Finger nie mehr als 10 cm nach (`NAH`).
+Sie liegt nur auf freiem Boden – nicht durch Kisten, Pfützen oder in die
+Schräge – und nie über ihr eigenes, noch heiles Stück; an Kanten gleitet sie
+entlang. Vor dem Funken liegen höchstens 78 cm heile Schnur (`L0`), je Meter
+Weite 1,2 cm weniger, nie unter 40 cm (`L_MIN`): Weiter geht das Ende nicht.
+Der Funke läuft mit 16 cm/s (`V0`), je Meter 1,4 cm/s schneller, höchstens
+70 cm/s (`V_MAX`). Holt er das Ende ein, ist es aus. Ein Ring um das Ende
+zeigt den Vorrat; wird es knapp (unter 0,9 s Vorsprung), pulsiert er rot.
+**Punkte:** je 10 cm Weite einer, dazu 10 je gezündetes Feuerwerk.
+
+**Tropfen.** Unter einer undichten Stelle tropft es im festen Takt; ein
+blauer Ring füllt sich bis zum nächsten Tropfen (auch im Dunkeln sichtbar),
+kurz davor hängt der Tropfen schon. Was beim Tropfen an heiler Schnur im
+Ring liegt, ist nass; der Funke erlischt, sobald er hinkommt. Durch geht es
+also nur nach einem Tropfen, und der Funke muss vor dem nächsten hinaus.
+Davor liegt immer ein freier Vorraum (30 × 30 cm): Wer zu früh dran ist,
+wartet dort oder legt eine Schlaufe – die Länge des Wegs ist das Timing.
+Links und rechts des Rings stehen Kisten. Der Takt ist Durchbrennen plus
+Luft: an der ersten Tropfstelle 3,6 s Luft (`LUFT_ERST`), danach 2,6 s,
+je Abschnitt 0,045 s weniger, nie unter 0,6 s; der Ring wird von 12 auf
+9 cm enger.
+
+**Feuerwerk.** Vulkan, Feuerrad und Rakete stehen am Weg, mit einem
+goldenen, gestrichelten Ring: Wer die Schnur hindurchlegt, zündet es, wenn
+der Funke vorbeikommt – 10 Punkte, ein Funkenregen und ein Schwall Licht
+(die Rakete steigt durch die Dachluke und zerplatzt).
+
+**Kerzen** (später). Ihre Flamme flackert im festen Takt auf (alle 2,8 s,
+mit der Weite bis 1,9 s): 0,8 s glimmt der helle Ring auf, dann brennt er
+0,45 s. Liegt dann heile Schnur im Ring, fängt sie dort Feuer, und der Funke
+springt vor – der Vorsprung ist weg; liegt das Ende selbst drin, ist es aus.
+
+**Der Estrich** entsteht Abschnitt um Abschnitt (1 m) aus der Saat
+(`LernappZufall`, im Turnier für alle derselbe) und ist immer zu schaffen:
+Zuerst entsteht ein Weg, der pendelnd hinaufführt – mit dem Vorraum vor
+jeder Tropfstelle und einem Abstecher durch jedes Feuerwerk –, dann kommt
+das Gerümpel darum herum, nie näher als die Gasse (14 cm, je Abschnitt
+0,3 cm enger, nie unter 6,5 cm). Der Weg läuft immer 40 cm voraus, damit
+ihm später nichts in die Quere kommt. Neues kommt zuerst an fester Stelle
+allein und mit einem Zettel daneben: Feuerwerk im dritten Abschnitt,
+Tropfen im fünften (wieder im neunten), Pfützen frühestens im
+achten, die Kerze im zwölften; danach würfelt der Zufall.
+
+Ausgespielt mit nachgebildeten Spielern (je 10 Estriche; sie folgen dem
+Piloten mit 170, 230 oder 300 ms Verzögerung, begrenztem Fingertempo,
+Absetzen und Zittern): in der Mitte 155 bis 190 Punkte in 65 bis 100 s, die
+schwächsten Läufe enden mit gut 50 Punkten an der ersten Tropfstelle; die
+meisten scheitern an einer Tropfstelle oder an der ersten Kerze, das Tempo
+unterscheidet die Profile kaum. Wer nichts tut, ist nach 1,5 s aus. Der Pilot selbst kommt unbegrenzt weit; simulierte Spieler
+reagieren sauberer als Menschen, darum ist der Anfang grosszügig.
+
+**Die Steuerung.** Finger irgendwo auf der Bühne ziehen; die Maus wird beim
+ersten Klick eingefangen (Pointer Lock), dann schiebt jede Bewegung. Am
+Rechner gehen auch die Pfeiltasten oder WASD. Die erste Berührung oder Taste
+startet die Runde.
+
+Gerechnet wird in festen Schritten von 11 ms; die Hand zählt alle drei
+Schritte (33 ms). Aufgezeichnet wird, wohin der Finger das Ende zieht
+(`a`, `b`, Millimeter, im vollen Takt: `eingabe: "ab"`) und wie es endete
+(`c`: 1 eingeholt, 2 nass): Gegner im selben Estrich ziehen als blasse
+Punkte mit Namen mit, und ein angeschauter Lauf legt mit seiner Saat und
+derselben Hand dieselbe Schnur Schritt für Schritt neu, mit demselben
+Feuerwerk und denselben Klängen; erst nach dem Erlöschen kommt die Tafel.
+Der eingebaute Pilot (`pilotZiel`) folgt dem Weg und probiert vor jeder
+Tropfstelle im Kopf, mit wie vielen Schlaufen er durchkommt – für die
+Vorführung und die Prüfung. Die Tafel zeigt «Deine Punkte», darunter die
+Rechnung (Weite, Feuerwerk, zusammen), den Grund («Der Funke hat das Ende
+eingeholt», «Der Funke ist im Nassen erloschen») und die Sekunden.
+
+**Das Bild.** Gemalt wird alles im Licht des Funkens; darüber liegt die
+Nacht, nur um den Funken offen. Was hinter einer Kiste liegt, deckt die
+Nacht wieder zu: harte Schatten, die mit dem Flackern zittern (je Kiste ein
+Vieleck von ihrer Rückseite weg, in einer Lichtkarte von 1,28 m, die je
+Bild 1:1 aufs Bild kommt – keine Vollbild-Ebene). Vorgemalt sind der Boden
+(ein Stück von 64 cm, das sich wiederholt), jedes Gerümpel, Feuerwerk,
+Kerze, Zettel und die Lichter. Tropfringe, goldene Ringe, Kerzenringe und
+Zettel liegen über der Nacht, damit man sie vorausplanen kann. Klänge
+(`zuendschnur.*`): Zischen der Lunte und Regen als Kulissen, Tropfen,
+Zünden, Knistern, Knall, Kerze, Verpuffen und das Nasswerden.
 
 ### Schattentheater (Dezember 2026)
 

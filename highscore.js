@@ -140,6 +140,8 @@
     { id: "safeCrack", titel: "Tresor", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.tresor", einheit: "Punkte" },
     { id: "airTraffic", titel: "Fluglotse", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.fluglotse", einheit: "Landungen" },
     { id: "iceDrill", titel: "Eisbohrer", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.eisbohrer", einheit: "Punkte" },
+    { id: "fuseSpark", titel: "Zündschnur", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.zuendschnur", einheit: "Punkte" },
+    { id: "icePalace", titel: "Eispalast", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.eispalast", einheit: "Punkte" },
     { id: "shadowPlay", titel: "Schattentheater", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.schattentheater", einheit: "Meter" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
