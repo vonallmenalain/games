@@ -149,6 +149,7 @@
     { id: "safeCrack", seite: "tresor", page: "tresor" },
     { id: "airTraffic", seite: "fluglotse", page: "fluglotse" },
     { id: "iceDrill", seite: "eisbohrer", page: "eisbohrer" },
+    { id: "fuseSpark", seite: "zuendschnur", page: "zuendschnur" },
     { id: "icePalace", seite: "eispalast", page: "eispalast" },
   ];
 
@@ -193,6 +194,7 @@
     safeCrack: "2026-12-16",
     airTraffic: "2026-12-16",
     iceDrill: "2026-12-16",
+    fuseSpark: "2026-12-17",
     icePalace: "2026-12-17",
   };
 
@@ -326,6 +328,8 @@
     airTraffic: 1,
     // Eisbohrer: Halten bohrt in die nächste Schicht, loslassen zieht zurück – steckt die Spitze drin, wenn ein Felsbrocken kommt, bricht der Bohrer; von oben friert das Loch nach.
     iceDrill: 1,
+    // Zündschnur: Die Schnur mit dem Finger durch den dunklen Estrich legen, der Funke frisst sich immer schneller hinterher – Tropfen, Feuerwerk und Kerzen unterwegs.
+    fuseSpark: 1,
     // Eispalast: Wischen, und das Hermelin rutscht bis zur Wand – Gang um Gang nach oben durch den Eispalast, bevor das Schmelzwasser es einholt.
     icePalace: 1,
   };
@@ -596,6 +600,10 @@
     // Gelesen wird alle drei Schritte; der Bohrer läuft beim Zuschauen aus der Saat und demselben
     // Halten Schritt für Schritt neu – eisbohrer.js, zuschauenTakt.
     iceDrill: { fassung: "e1" },
+    // Die Zündschnur: a, b, wohin der Finger das Ende zieht (mm), c das Ende (1 eingeholt, 2 nass).
+    // Gelesen wird alle drei Schritte; Schnur und Funke entstehen beim Zuschauen aus der Saat und
+    // derselben Hand Schritt für Schritt neu – zuendschnur.js, zuschauenTakt.
+    fuseSpark: { fassung: "z1", eingabe: "ab" },
     // Der Eispalast: a wie viele Züge, b in welchem Schritt der letzte (+1), c seine Richtung (1 auf, 2 rechts,
     // 3 ab, 4 links) + 10 × das Ende (1 Wasser, 2 Zapfen, 3 Loch, 4 eingebrochen). Gelesen wird jeden
     // Schritt; der Palast entsteht beim Zuschauen aus der Saat, das Hermelin rutscht Schritt für Schritt
