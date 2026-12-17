@@ -149,6 +149,7 @@
     { id: "safeCrack", seite: "tresor", page: "tresor" },
     { id: "airTraffic", seite: "fluglotse", page: "fluglotse" },
     { id: "iceDrill", seite: "eisbohrer", page: "eisbohrer" },
+    { id: "fuseSpark", seite: "zuendschnur", page: "zuendschnur" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -192,6 +193,7 @@
     safeCrack: "2026-12-16",
     airTraffic: "2026-12-16",
     iceDrill: "2026-12-16",
+    fuseSpark: "2026-12-17",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -324,6 +326,8 @@
     airTraffic: 1,
     // Eisbohrer: Halten bohrt in die nächste Schicht, loslassen zieht zurück – steckt die Spitze drin, wenn ein Felsbrocken kommt, bricht der Bohrer; von oben friert das Loch nach.
     iceDrill: 1,
+    // Zündschnur: Die Schnur mit dem Finger durch den dunklen Estrich legen, der Funke frisst sich immer schneller hinterher – Tropfen, Feuerwerk und Kerzen unterwegs.
+    fuseSpark: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -592,6 +596,10 @@
     // Gelesen wird alle drei Schritte; der Bohrer läuft beim Zuschauen aus der Saat und demselben
     // Halten Schritt für Schritt neu – eisbohrer.js, zuschauenTakt.
     iceDrill: { fassung: "e1" },
+    // Die Zündschnur: a, b, wohin der Finger das Ende zieht (mm), c das Ende (1 eingeholt, 2 nass).
+    // Gelesen wird alle drei Schritte; Schnur und Funke entstehen beim Zuschauen aus der Saat und
+    // derselben Hand Schritt für Schritt neu – zuendschnur.js, zuschauenTakt.
+    fuseSpark: { fassung: "z1", eingabe: "ab" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

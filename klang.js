@@ -690,6 +690,16 @@
     "eisbohrer.bruch": { s: "krach" },
     "eisbohrer.knister": { s: "knistern" },
     "eisbohrer.frost": { s: "eiswuerfel" },
+    "zuendschnur.zisch": { s: "a-zischen", schleife: true },
+    "zuendschnur.regen": { s: "a-regen", schleife: true },
+    "zuendschnur.los": { s: "zisch" },
+    "zuendschnur.tropfen": { s: "plitsch" },
+    "zuendschnur.nass": { s: "blubb" },
+    "zuendschnur.zuenden": { s: "abschuss" },
+    "zuendschnur.knistern": { s: "knistern" },
+    "zuendschnur.knall": { s: "knall" },
+    "zuendschnur.kerze": { s: "woosh-kurz" },
+    "zuendschnur.aus": { s: "verpuffen" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -729,6 +739,7 @@
     safeCrack: "tresor",
     airTraffic: "fluglotse",
     iceDrill: "eisbohrer",
+    fuseSpark: "zuendschnur",
   };
 
   // ---------------------------------------------------------------------------
