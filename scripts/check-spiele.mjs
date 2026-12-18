@@ -20119,6 +20119,130 @@ try {
     await kontext.close();
   }
 
+  // --- 4g66d. Replay gleich nach der Runde: der dritte Knopf auf der Tafel -----------
+  // Auf der Tafel am Schluss stehen drei Knöpfe: Noch einmal, der Pokal und
+  // Replay (game-shell.js, geist.js ebenAnsehen). Replay öffnet dieselbe
+  // Seite mit ?zuschauen=@eben und spielt den Lauf von eben ab – aus diesem
+  // Tab, auch ohne Namen und ohne Rekord. «Zurück zum Spiel» führt dorthin,
+  // woher man kam. Geprüft an einem Spiel mit Figur (Kreidebahn) und einem,
+  // das seine Züge nachbaut (Turmbau).
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/kreidebahn`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappKreidebahn?.view?.cssW > 0 && window.LernappKreidebahn.state.S, null, { timeout: 8000 });
+    const gespielt = await seite.evaluate(() => {
+      const H = window.LernappKreidebahn;
+      const st = H.state;
+      H.autopilot({ springen: true });
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        if (st.S.sx >= 120 && st.autopilot) H.autopilot(false);
+        H.takt(1 / 60);
+      }
+      return { punkte: st.punkte, endet: st.endet };
+    });
+    await seite.waitForSelector(".cm-actions", { timeout: 6000 }).catch(() => {});
+    const tafel = await seite.evaluate(() => ({
+      knoepfe: [...document.querySelectorAll(".cm-actions > .cm-icon")].map((k) => k.className.match(/cm-icon-(\w+)/)?.[1] || "?"),
+      pokal: document.querySelector(".cm-actions .cm-icon-cup")?.getAttribute("href"),
+      replay: document.querySelector(".cm-actions .cm-icon-replay")?.getAttribute("aria-label") || "",
+      gross: [...document.querySelectorAll(".cm-actions > .cm-icon")].every((k) => k.getBoundingClientRect().width >= 50),
+    }));
+    pruefe(gespielt.endet && JSON.stringify(tafel.knoepfe) === JSON.stringify(["again", "cup", "replay"]) && tafel.pokal === "/" && tafel.replay === "Replay ansehen" && tafel.gross,
+      `Auf der Tafel stehen nicht Noch einmal, Pokal und Replay (gross, in dieser Reihenfolge): ${JSON.stringify({ gespielt, tafel })}`);
+    await Promise.all([seite.waitForNavigation({ waitUntil: "load", timeout: 8000 }).catch(() => {}), seite.click(".cm-actions .cm-icon-replay").catch(() => {})]);
+    await seite.waitForFunction(() => window.LernappKreidebahn?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const anschauen = await seite.evaluate(() => ({
+      adresse: `${location.pathname}${location.search}`,
+      phase: window.LernappKreidebahn?.state?.phase,
+      titel: document.querySelector(".gz-titel")?.textContent || "",
+      max: Number(document.querySelector(".gz-balken")?.max || 0),
+    }));
+    pruefe(anschauen.adresse === "/kreidebahn?zuschauen=%40eben" && anschauen.phase === "zuschauen" && anschauen.titel === `Dein Lauf · ${gespielt.punkte} Punkte` && anschauen.max > 1000,
+      `Replay öffnet nicht den Lauf von eben: ${JSON.stringify({ gespielt, anschauen })}`);
+    // Doppelt bis zum Schluss: dieselbe Runde wie gespielt, dann die Tafel.
+    await seite.click('.gz-tempo[data-tempo="2"]').catch(() => {});
+    await seite.waitForFunction(() => {
+      const t = document.querySelector(".gz-tafel");
+      return t && !t.hidden && /dein Lauf/.test(t.textContent);
+    }, null, { timeout: 60000 }).catch(() => {});
+    const schluss = await seite.evaluate(() => ({
+      text: document.querySelector(".gz-tafel .gz-text")?.textContent || "",
+      knoepfe: [...document.querySelectorAll(".gz-tafel .gz-knopf")].map((k) => k.textContent),
+      punkte: window.LernappKreidebahn.state.punkte,
+    }));
+    pruefe(schluss.text === `Das war dein Lauf: ${gespielt.punkte} Punkte.` && JSON.stringify(schluss.knoepfe) === JSON.stringify(["Nochmal", "Zurück zum Spiel"]) && schluss.punkte === gespielt.punkte,
+      `Am Ende des Replays steht nicht die Tafel mit «Nochmal» und «Zurück zum Spiel», oder die Punkte stimmen nicht: ${JSON.stringify({ gespielt, schluss })}`);
+    await Promise.all([seite.waitForNavigation({ waitUntil: "load", timeout: 8000 }).catch(() => {}), seite.click(".gz-tafel .gz-zurueck").catch(() => {})]);
+    await seite.waitForFunction(() => window.LernappKreidebahn?.state?.S, null, { timeout: 8000 }).catch(() => {});
+    const zurueck = await seite.evaluate(() => ({
+      adresse: `${location.pathname}${location.search}`,
+      phase: window.LernappKreidebahn?.state?.phase,
+      leiste: Boolean(document.querySelector(".gz-leiste")),
+    }));
+    pruefe(zurueck.adresse === "/kreidebahn" && zurueck.phase !== "zuschauen" && !zurueck.leiste,
+      `«Zurück zum Spiel» führt nicht zurück ins Spiel: ${JSON.stringify(zurueck)}`);
+    // Ohne gemerkten Lauf, oder mit einem aus einer anderen Fassung: kein Knopf,
+    // und die Adresse allein zeigt keinen fremden Lauf.
+    const fremd = await seite.evaluate(() => {
+      const G = window.LernappGeist;
+      const e = JSON.parse(sessionStorage.getItem("mini.eben") || "null");
+      if (!e) return { keinLauf: true };
+      const fassung = window.LernappMini.ansehArt("chalkTrack").fassung;
+      const ohne = JSON.parse(e.bahn);
+      delete ohne.s;
+      return {
+        level: e.level === fassung,
+        richtig: G.ebenAnsehbar("chalkTrack", { level: fassung, bahn: e.bahn }),
+        alt: G.ebenAnsehbar("chalkTrack", { level: "alt", bahn: e.bahn }),
+        ohneSaat: G.ebenAnsehbar("chalkTrack", { level: fassung, bahn: JSON.stringify(ohne) }),
+        unbekannt: G.ebenAnsehbar("gibtsNicht", { level: fassung, bahn: e.bahn }),
+      };
+    });
+    pruefe(fremd.level && fremd.richtig === true && !fremd.alt && !fremd.ohneSaat && !fremd.unbekannt,
+      `Der Replay-Knopf entscheidet falsch, ob sich ein Lauf anschauen lässt: ${JSON.stringify(fremd)}`);
+    await seite.evaluate(() => sessionStorage.removeItem("mini.eben"));
+    await seite.goto(`${BASIS}/kreidebahn?zuschauen=%40eben`, { waitUntil: "load" });
+    await seite.waitForFunction(() => document.querySelector(".gz-tafel") && !document.querySelector(".gz-tafel").hidden, null, { timeout: 6000 }).catch(() => {});
+    const leer = await seite.evaluate(() => ({ titel: document.querySelector(".gz-titel")?.textContent || "", text: document.querySelector(".gz-tafel .gz-text")?.textContent || "" }));
+    pruefe(leer.titel === "Kein Lauf" && leer.text === "Der Lauf von eben ist nicht mehr da.",
+      `Ohne gemerkten Lauf sagt ?zuschauen=@eben nicht, dass er fehlt: ${JSON.stringify(leer)}`);
+    await kontext.close();
+  }
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/turmbau`, { waitUntil: "load" });
+    await seite.waitForSelector(".cm-bar", { timeout: 8000 });
+    const fertig = await spieleZuEnde(seite);
+    await seite.waitForSelector(".cm-actions", { timeout: 6000 }).catch(() => {});
+    // Die Tafel zählt die Zahl hoch: erst lesen, wenn sie steht.
+    let punkte = -1;
+    for (let n = 0; n < 40; n += 1) {
+      const jetzt = Number(await seite.locator(".cm-result-score").textContent().catch(() => "-1"));
+      if (jetzt === punkte && jetzt > 0) break;
+      punkte = jetzt;
+      await seite.waitForTimeout(250);
+    }
+    const knoepfe = await seite.evaluate(() => [...document.querySelectorAll(".cm-actions > .cm-icon")].map((k) => k.className.match(/cm-icon-(\w+)/)?.[1] || "?"));
+    pruefe(fertig && JSON.stringify(knoepfe) === JSON.stringify(["again", "cup", "replay"]),
+      `Turmbau: Auf der Tafel fehlt der Replay-Knopf: ${JSON.stringify({ fertig, knoepfe })}`);
+    await Promise.all([seite.waitForNavigation({ waitUntil: "load", timeout: 8000 }).catch(() => {}), seite.click(".cm-actions .cm-icon-replay").catch(() => {})]);
+    await seite.waitForFunction(() => /Dein Lauf/.test(document.querySelector(".gz-titel")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
+    await seite.click('.gz-tempo[data-tempo="2"]').catch(() => {});
+    await seite.waitForFunction(() => {
+      const t = document.querySelector(".gz-tafel");
+      return t && !t.hidden && /dein Lauf/.test(t.textContent);
+    }, null, { timeout: 60000 }).catch(() => {});
+    const turm = await seite.evaluate(() => ({
+      adresse: `${location.pathname}${location.search}`,
+      titel: document.querySelector(".gz-titel")?.textContent || "",
+      text: document.querySelector(".gz-tafel .gz-text")?.textContent || "",
+    }));
+    pruefe(turm.adresse === "/turmbau?zuschauen=%40eben" && turm.titel.startsWith(`Dein Lauf · ${punkte}`) && turm.text.startsWith(`Das war dein Lauf: ${punkte}`),
+      `Turmbau: Das Replay von eben läuft nicht bis zur Tafel: ${JSON.stringify({ punkte, turm })}`);
+    await kontext.close();
+  }
+
   // --- 4g67. Feuerwerker: jede Rakete im Takt in ihren Ring ------------------------
   // Der eingebaute Pilot schiesst in vier festen Shows anderthalb Minuten
   // lang jeden Ring mitten hinein, und dieselbe Saat gibt dieselbe Show. Wer
