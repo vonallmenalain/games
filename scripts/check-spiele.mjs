@@ -25441,6 +25441,15 @@ try {
     });
     await seite.goto(`${BASIS}/spiegelkabinett`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappSpiegelkabinett?.view?.cssW > 0 && window.LernappSpiegelkabinett.state.S, null, { timeout: 8000 });
+    // In einer festen Welt: Der Pilot ist gesät, also spielt er dort jedes Mal
+    // genau denselben Lauf (Welt 11: 11 Kristalle, 25 Klapps). Bis Dezember
+    // 2026 war die Welt zufällig, und in rund jeder achten blieb er unter
+    // zehn Kristallen oder zehn Klapps – die Prüfung wackelte.
+    await seite.evaluate(() => {
+      window.LernappSpiegelkabinett.halte(11);
+      document.querySelector(".cm-bar .cm-icon-again").click();
+    });
+    await seite.waitForFunction(() => window.LernappSpiegelkabinett.state.S && !window.LernappSpiegelkabinett.state.endet, null, { timeout: 4000 }).catch(() => {});
     // Der Pilot spielt bis zum zehnten Kristall, dann lässt er los. Die
     // Aufzeichnung läuft nach der Spielzeit – das geht auch im Zeitraffer.
     const spur = await seite.evaluate(() => {
