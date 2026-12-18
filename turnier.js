@@ -1106,8 +1106,13 @@
           const stand = await wolke.turnierVersuch(auftrag.turnier, {
             game: auftrag.game, spieler: auftrag.spieler, name: nameFuer(auftrag), grenze: auftrag.grenze, zeitMs: auftrag.beginnMs,
           });
-          eintragNachfuehren(auftrag, { versuche: stand.versuche, punkte: stand.punkte, offen: true, updatedAtMs: auftrag.beginnMs });
-          auftrag = postAendern(id, (a) => ({ ...a, angemeldet: true }));
+          const werte = { versuche: stand.versuche, punkte: stand.punkte, offen: true, updatedAtMs: auftrag.beginnMs };
+          eintragNachfuehren(auftrag, werte);
+          const angemeldet = postAendern(id, (a) => ({ ...a, angemeldet: true }));
+          // Erst jetzt in die Liste der Seite: Vorher zählte ihn der
+          // Postausgang noch selbst, und er stünde doppelt in hier.gespielt.
+          hierNachfuehren(auftrag, werte);
+          auftrag = angemeldet;
         } catch (fehler) {
           if (amNetz(fehler)) return;
           console.warn("Ein Versuch im Turnier wurde abgewiesen", fehler);
@@ -1140,13 +1145,16 @@
         const stand = await wolke.turnierErgebnis(auftrag.turnier, {
           game: auftrag.game, spieler: auftrag.spieler, name: nameFuer(auftrag), punkte: auftrag.punkte, zaehlt: auftrag.zaehlt, zeitMs: auftrag.endeMs,
         });
-        eintragNachfuehren(auftrag, { punkte: stand.punkte, versuche: stand.versuche, offen: false, updatedAtMs: auftrag.endeMs || Date.now() });
+        const werte = { punkte: stand.punkte, versuche: stand.versuche, offen: false, updatedAtMs: auftrag.endeMs || Date.now() };
+        eintragNachfuehren(auftrag, werte);
         // Der Lauf, für die, die gegen ihn spielen und ihn anschauen: in den
         // Postausgang der Läufe, bevor die Runde hier verschwindet – hinaus
         // geht er gleich danach (postSenden, laeufeHinaus).
         laufVormerken(auftrag);
         postAendern(id, () => null);
         postMelde(auftrag, { stand });
+        // Wer auf postMelde wartet (ergebnis), kommt erst danach dran.
+        hierNachfuehren(auftrag, werte);
       } catch (fehler) {
         if (amNetz(fehler)) return;
         // Steht dort schon genau diese Zahl, kam das Ergebnis an, nur die
@@ -3386,6 +3394,8 @@
     nochmal: null,        // der Knopf "Noch einmal" unter dem Ergebnis
     buehne: null,         // { host, los } von game-shell.js
     tor: null,            // die Tafel vor dem Spiel
+    gestellt: 0,          // die Runde, die zufall.js zuletzt bekam (stelleZufall)
+    gespieltBis: 0,       // die höchste davon, die hier schon begonnen hat
   };
 
   // Versuche, Punkte und ob dieses Gerät vorne liegt – aus der Liste des
@@ -3402,6 +3412,36 @@
     hier.vorne = Boolean(hier.t?.spitzeWartet) && alleinVorne(rangliste(alle, spiel));
     if (hier.nochmal?.isConnected) hier.nochmal.hidden = !spielbar();
     return alle;
+  }
+
+  /*
+   * Ein Versuch dieser Seite ist beim Server angemeldet, oder sein Ergebnis
+   * ist angekommen (postRunde): Von da an zählt ihn der Server – und der
+   * Postausgang nicht mehr (mitPost zählt nur, was noch nicht angemeldet
+   * ist). Die Liste dieser Seite muss ihn also selbst mitbekommen.
+   *
+   * Bis Dezember 2026 bekam sie ihn erst mit der frischen Liste nach dem
+   * Ergebnis. Wer mitten in der Runde neu anfing, fiel dazwischen: Die Liste
+   * vom Laden kannte den Versuch nicht, der Postausgang schon nicht mehr,
+   * und hier.gespielt blieb stehen. Damit blieb auch die Runde für
+   * zufall.js stehen, und ab dem zweiten Neustart kam immer wieder genau
+   * dasselbe Level – im Wochencup liess es sich so auswendig lernen.
+   */
+  function hierNachfuehren(auftrag, werte) {
+    if (!hier.id || auftrag.turnier !== hier.id || auftrag.game !== spielHier()) return;
+    const alt = hier.liste.find((e) => e.spieler === auftrag.spieler) || null;
+    const neu = {
+      erstesMs: auftrag.beginnMs,
+      spielMs: 0,
+      ...(alt || {}),
+      id: `${auftrag.game}_${auftrag.spieler}`,
+      game: auftrag.game,
+      spieler: auftrag.spieler,
+      name: nameFuer(auftrag),
+      ...werte,
+    };
+    hier.liste = [...hier.liste.filter((e) => e !== alt), neu];
+    rechne();
   }
 
   /*
@@ -3509,9 +3549,16 @@
   // dem Lauf geholt, den alle anderen spielen, auch im zehnten Versuch – und
   // wer ihn schlägt, ebenso. Die Aufzeichnung von Platz 1 (geist.js) läuft
   // so auf derselben Strecke mit.
+  //
+  // Sonst bekommt dieselbe Seite keine Runde zweimal: Was hier schon
+  // begonnen hat (hier.gespieltBis), kommt nicht wieder – auch dann nicht,
+  // wenn die Liste dahinter zurückliegt, etwa weil die Antwort vom Laden der
+  // Seite erst nach dem angemeldeten Versuch eintraf (frischLaden).
   function stelleZufall() {
     const aufgaben = hier.t?.aufgaben;
-    zufall()?.stelle?.({ runde: aufgaben === "wieErster" ? 1 : hier.gespielt + 1, frei: aufgaben === "zufall" });
+    const runde = aufgaben === "wieErster" ? 1 : Math.max(hier.gespielt + 1, hier.gespieltBis + 1);
+    hier.gestellt = runde;
+    zufall()?.stelle?.({ runde, frei: aufgaben === "zufall" });
   }
 
   function spielbar(jetzt = Date.now()) {
@@ -3695,6 +3742,7 @@
     if (!aufSpielseite() || !hier.freigegeben || hier.laeuft || !spielbar()) return;
     const t = hier.t;
     hier.laeuft = true;
+    hier.gespieltBis = Math.max(hier.gespieltBis, hier.gestellt);
     hier.vorlage = { turnier: hier.id, game: spielHier(), spieler: mini().kennung(), name: mini().name(), grenze: t.versuche, zaehlt: t.zaehlt, beginnMs: Date.now() };
     hier.auftrag = postBeginne(hier.vorlage).id;
     rechne();

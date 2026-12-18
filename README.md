@@ -218,7 +218,10 @@ zufällig wie vorher, aber aufschreibbar: Die Aufzeichnung eines Laufs trägt
 sie (`geist.js`), und wer ihn anschaut, baut mit `halte(saat)` dieselbe Welt
 wieder auf. Mit Turnier spielen alle denselben Lauf: den ersten Versuch alle
 gleich, den zweiten auch – aber einen anderen als den ersten. `npm run
-pruefen` besteht darauf.
+pruefen` besteht darauf. Auch wer mitten in der Runde neu anfängt, hat einen
+Versuch gebraucht und bekommt den nächsten Lauf: Dieselbe Seite gibt keine
+Runde zweimal aus (`turnier.js`, `stelleZufall`). Bis Dezember 2026 kam im
+Wochencup ab dem zweiten Neustart immer wieder dasselbe Level.
 
 Nur was die Aufgabe entscheidet, kommt aus dem Turnier-Zufall. Was davon
 abhängt, wie jemand spielt – Funken beim perfekten Treffer, der

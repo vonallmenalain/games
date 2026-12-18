@@ -4112,6 +4112,34 @@ try {
     pruefe(!stand.tor, "Nach dem Neustart mit einem übrigen Versuch steht die Tafel da.");
     await kontext.close();
   }
+  {
+    // Mehrmals hintereinander mitten in der Runde neu anfangen: Jeder
+    // Versuch würfelt als nächster. Bis Dezember 2026 blieb die Runde ab dem
+    // zweiten Neustart stehen – die Liste vom Laden kannte die angemeldeten
+    // Versuche nicht, der Postausgang nicht mehr –, und es kam immer wieder
+    // dasselbe Level (Blätter im Strom, Augenmass, Wo hält der Zug?, im
+    // Wochencup). So liess es sich auswendig lernen.
+    const FAMILIE = "familie-geheim2345";
+    const { kontext, seite } = await mitTurnieren(`/zahlengleis?turnier=${FAMILIE}`);
+    await turnierLos(seite, "Neustarterin");
+    const runden = [];
+    const zaehlt = [];
+    for (let k = 1; k <= 4; k += 1) {
+      await seite.waitForFunction(() => document.querySelector(".zg-stage")?.dataset.phase === "intro", null, { timeout: 4000 }).catch(() => {});
+      await seite.waitForTimeout(150);
+      runden.push(await seite.evaluate(() => window.LernappZufall?.turnier?.()?.runde));
+      await seite.keyboard.press("ArrowRight");
+      // Angemeldet: Ab jetzt zählt der Server den Versuch, der Postausgang
+      // nicht mehr – die Seite muss ihn trotzdem genau einmal zählen.
+      await seite.waitForFunction(({ id, k }) => window.__miniTurnierEintraege?.get(`${id}/numberLine_${localStorage.getItem("mini.id")}`)?.versuche === k
+        && JSON.parse(localStorage.getItem("mini.turnier.post") || "[]").every((a) => a.angemeldet), { id: FAMILIE, k }, { timeout: 4000 }).catch(() => {});
+      zaehlt.push(await seite.evaluate(() => window.LernappTurnier.stand().gespielt));
+      await seite.click(".cm-bar-left .cm-icon-again");
+    }
+    pruefe(runden.join() === "1,2,3,4", `Neu anfangen mitten in der Runde würfelt nicht Versuch für Versuch weiter (Runden ${runden.join(", ")}) – dasselbe Level liesse sich auswendig lernen.`);
+    pruefe(zaehlt.join() === "1,2,3,4", `Nach der Anmeldung zählt die Seite ihre Versuche nicht genau einmal: ${zaehlt.join(", ")} statt 1, 2, 3, 4.`);
+    await kontext.close();
+  }
 
   // --- 4f2. Gleich noch einmal, bei langsamer Verbindung ---------------------------
   // Das Ergebnis eines Versuchs muss draussen sein, bevor der nächste
@@ -25413,6 +25441,15 @@ try {
     });
     await seite.goto(`${BASIS}/spiegelkabinett`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappSpiegelkabinett?.view?.cssW > 0 && window.LernappSpiegelkabinett.state.S, null, { timeout: 8000 });
+    // In einer festen Welt: Der Pilot ist gesät, also spielt er dort jedes Mal
+    // genau denselben Lauf (Welt 11: 11 Kristalle, 25 Klapps). Bis Dezember
+    // 2026 war die Welt zufällig, und in rund jeder achten blieb er unter
+    // zehn Kristallen oder zehn Klapps – die Prüfung wackelte.
+    await seite.evaluate(() => {
+      window.LernappSpiegelkabinett.halte(11);
+      document.querySelector(".cm-bar .cm-icon-again").click();
+    });
+    await seite.waitForFunction(() => window.LernappSpiegelkabinett.state.S && !window.LernappSpiegelkabinett.state.endet, null, { timeout: 4000 }).catch(() => {});
     // Der Pilot spielt bis zum zehnten Kristall, dann lässt er los. Die
     // Aufzeichnung läuft nach der Spielzeit – das geht auch im Zeitraffer.
     const spur = await seite.evaluate(() => {
