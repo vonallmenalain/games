@@ -8559,6 +8559,24 @@ so schnell, angehalten, vor- und zurückgespult, im doppelten Tempo bis zum
 Schluss mit derselben Runde wie gespielt, von der Tafel aus zurück) und die
 Uhr oben im Hügelflieger.
 
+**Replay gleich nach der Runde (Dezember 2026).** Auf der Tafel am Schluss
+stehen drei grosse Knöpfe: Noch einmal, der Pokal und ganz rechts Replay (ein
+▶, `game-shell.js`, `showResult`). Replay merkt sich den Lauf der eben
+beendeten Runde in diesem Tab (`sessionStorage` `mini.eben`, `geist.js`,
+`ebenAnsehen`) und öffnet dieselbe Spielseite mit `?zuschauen=@eben`. Der
+`zuschauer` spielt ihn dort ab wie einen aus der Hall of Fame, mit derselben
+Welt aus der Saat und mit Spulen und Tempo, nur kommt der Lauf nicht aus der
+Datenbank (`ladeEben`). So geht es auch ohne Namen, ohne Rekord und ohne Netz.
+Oben steht «Dein Lauf · 293 Punkte», am Schluss «Das war dein Lauf: …» mit
+«Nochmal» und «Zurück zum Spiel». Zurück geht es auf die Seite, von der man
+kam, im Turnier also wieder ins Turnier. Den Knopf gibt es nur, wenn die
+Runde einen Lauf mitbringt, das Spiel in `ANSEHBAR` oder `ANSEHBAR_ZUEGE`
+steht und der Lauf dessen Fassung und eine Saat hat (`ebenAnsehbar`). Spiele
+ohne Aufzeichnung, Live-Runden und Runden zum Ausprobieren zeigen weiter zwei
+Knöpfe. Prüfung: Block 4g66d in `scripts/check-spiele.mjs` (Kreidebahn und
+Turmbau: drei Knöpfe, Replay bis zur Tafel, zurück ins Spiel, ohne gemerkten
+Lauf «Der Lauf von eben ist nicht mehr da»).
+
 Die zwölf Spiele ohne Figur im Bild (Turmbau, Brückenbauer, Drehscheibe,
 Fischteich, Kacheln-Knobeln, Wo hält der Zug?, Augenmass, Der Heizer,
 Blätter im Strom, Kranhafen, Jongleur, Holzfäller)

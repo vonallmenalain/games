@@ -206,6 +206,62 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Der Lauf von eben: gleich nach der Runde anschauen
+  // ---------------------------------------------------------------------------
+  /*
+   * Auf der Tafel am Schluss (game-shell.js, showResult) steht neben «Noch
+   * einmal» und dem Pokal ein dritter Knopf: Replay. Er merkt sich den Lauf
+   * der Runde, die eben zu Ende ging, in diesem Tab (sessionStorage) und
+   * öffnet dieselbe Spielseite mit ?zuschauen=@eben. Dort spielt ihn der
+   * zuschauer ab wie einen aus der Hall of Fame – derselbe Weg, dieselbe
+   * Welt aus der Saat –, nur kommt der Lauf nicht aus der Datenbank, sondern
+   * von hier: auch ohne Namen, ohne Rekord und ohne Netz. «Zurück» führt auf
+   * die Seite, von der man kam, im Turnier also ins Turnier.
+   *
+   * Den Knopf gibt es nur, wo sich der Lauf anschauen lässt: in einem Spiel
+   * aus ANSEHBAR oder ANSEHBAR_ZUEGE (mini-games.js), in dessen Fassung, mit
+   * Saat (ebenAnsehbar).
+   */
+  const EBEN = "@eben";
+  const EBEN_KEY = "mini.eben";
+
+  function ebenAnsehbar(spiel, geist) {
+    if (!spiel || typeof geist?.bahn !== "string" || !geist.bahn) return false;
+    const art = mini()?.ansehArt?.(spiel);
+    if (!art || String(geist.level || "") !== art.fassung) return false;
+    try { return ansehbar(geist.bahn, Boolean(art.fest), Boolean(art.zuege)); } catch { return false; }
+  }
+
+  // Wohin «Zurück» nach dem Anschauen führt: diese Seite, wie sie jetzt
+  // dasteht – ohne das, was ein Zuschauen ausmacht.
+  function ebenHerkunft() {
+    try {
+      const url = new URL(window.location.href);
+      ["zuschauen", "aus", "mitschauen", "wer"].forEach((k) => url.searchParams.delete(k));
+      return `${url.pathname}${url.search}`;
+    } catch { return window.location.pathname || "/"; }
+  }
+
+  function ebenAnsehen({ spiel, level, bahn, punkte }) {
+    const eintrag = { spiel, level: String(level || ""), bahn, punkte: Math.max(0, Math.round(Number(punkte) || 0)), zurueck: ebenHerkunft() };
+    try { sessionStorage.setItem(EBEN_KEY, JSON.stringify(eintrag)); } catch { return false; }
+    const adresse = `${window.location.pathname}?zuschauen=${encodeURIComponent(EBEN)}`;
+    if (window.LernappVollbild?.weiter) window.LernappVollbild.weiter(adresse);
+    else window.location.assign(adresse);
+    return true;
+  }
+
+  function ebenLesen() {
+    try {
+      const e = JSON.parse(sessionStorage.getItem(EBEN_KEY) || "null");
+      if (!e || typeof e.spiel !== "string" || typeof e.bahn !== "string" || !e.bahn) return null;
+      // Zurück nur auf eine Seite dieser Adresse.
+      const zurueck = typeof e.zurueck === "string" && e.zurueck.startsWith("/") && !e.zurueck.startsWith("//") ? e.zurueck : "";
+      return { spiel: e.spiel, level: String(e.level || ""), bahn: e.bahn, punkte: Math.max(0, Math.round(Number(e.punkte) || 0)), zurueck };
+    } catch { return null; }
+  }
+
+  // ---------------------------------------------------------------------------
   // Live mitschauen: senden
   // ---------------------------------------------------------------------------
   /*
@@ -1676,6 +1732,8 @@
       if (mit) return { spieler: mit, aus, live: true, wer: (p.get("wer") || "").trim().slice(0, 24) };
       const spieler = (p.get("zuschauen") || "").trim().slice(0, 64);
       if (!spieler) return null;
+      // Der Lauf von eben (ebenAnsehen): aus diesem Tab, nicht aus der Datenbank.
+      if (spieler === EBEN) return { spieler, aus: "", eben: true };
       return { spieler, aus };
     } catch { return null; }
   }
@@ -1692,7 +1750,8 @@
   // turnierLauf) – nie ein älterer neben einer neueren Zahl. Nur der
   // Adminbereich (streng: false) zeigt auch einen früheren; sein ▶ sagt es
   // dann (admin.js, ansehenKnopf).
-  async function ladeLauf(spiel, fassung, { spieler, aus }, fest, mitZuegen = false, { streng = true } = {}) {
+  async function ladeLauf(spiel, fassung, { spieler, aus, eben }, fest, mitZuegen = false, { streng = true } = {}) {
+    if (eben) return ladeEben(spiel, fassung, fest, mitZuegen);
     let geist = null;
     if (aus) {
       const t = await vielleicht(() => cloud()?.turnier?.(aus));
@@ -1712,6 +1771,16 @@
     const lauf = mitZuegen ? zugAbspieler(geist.bahn) : abspieler(geist.bahn, { winkel: cIstWinkel(spiel) });
     if (!lauf || (!mitZuegen && !lauf.mitOrt) || (!fest && lauf.saat === null)) return null;
     return { name: geist.name, punkte: geist.punkte, lauf };
+  }
+
+  // Der Lauf von eben (ebenAnsehen) – nur in diesem Spiel und in seiner
+  // Fassung; aus einer älteren Fassung liefe er in einer anderen Welt.
+  function ladeEben(spiel, fassung, fest, mitZuegen) {
+    const e = ebenLesen();
+    if (!e || e.spiel !== spiel || e.level !== fassung) return null;
+    const lauf = mitZuegen ? zugAbspieler(e.bahn) : abspieler(e.bahn, { winkel: cIstWinkel(spiel) });
+    if (!lauf || (!mitZuegen && !lauf.mitOrt) || (!fest && lauf.saat === null)) return null;
+    return { name: "Dein Lauf", punkte: e.punkte, lauf };
   }
 
   // Ob sich ein Lauf anschauen lässt – für den ▶ in der Liste.
@@ -1785,7 +1854,11 @@
     // Aus dem Adminbereich (?von=admin, admin.js ansehenKnopf) geht es dorthin
     // zurück – im Fenster über ihm, indem das Fenster zugeht.
     const ausAdmin = Boolean(mini()?.ausAdmin?.());
-    const ziel = ausAdmin ? "/admin" : wo.aus ? (window.LernappTurnier?.seitenLink?.(wo.aus) || "/") : "/";
+    // Der Lauf von eben (ebenAnsehen) führt zurück ins Spiel, von dem er kam.
+    const eben = wo.eben ? ebenLesen() : null;
+    const ziel = ausAdmin ? "/admin"
+      : wo.eben ? (eben?.zurueck || window.location.pathname || "/")
+        : wo.aus ? (window.LernappTurnier?.seitenLink?.(wo.aus) || "/") : "/";
     const zurueck = () => {
       if (ausAdmin && mini()?.schliesseAdminFenster?.()) return;
       if (window.LernappVollbild?.weiter) window.LernappVollbild.weiter(ziel);
@@ -1815,7 +1888,7 @@
         wieder.addEventListener("click", () => { tafel.hidden = true; nochmal(); });
         knoepfe.append(wieder);
       }
-      const weg = el("button", "gz-knopf gz-zurueck", "Zurück");
+      const weg = el("button", "gz-knopf gz-zurueck", wo.eben ? "Zurück zum Spiel" : "Zurück");
       weg.type = "button";
       weg.addEventListener("click", zurueck);
       knoepfe.append(weg);
@@ -1832,7 +1905,7 @@
       }
       if (!g) {
         titel.textContent = "Kein Lauf";
-        zeigeTafel("Von diesem Lauf gibt es keine Aufzeichnung. Sie entsteht beim nächsten Rekord.", false);
+        zeigeTafel(wo.eben ? "Der Lauf von eben ist nicht mehr da." : "Von diesem Lauf gibt es keine Aufzeichnung. Sie entsteht beim nächsten Rekord.", false);
         return false;
       }
       z.lauf = g.lauf;
@@ -1852,7 +1925,8 @@
     function tafelZeigen() {
       if (z.fertig) return;
       z.fertig = true;
-      zeigeTafel(`Das war der Lauf von ${z.name}: ${z.punkte}${einheit ? ` ${einheit}` : ""}.`, true);
+      const wieviel = `${z.punkte}${einheit ? ` ${einheit}` : ""}`;
+      zeigeTafel(wo.eben ? `Das war dein Lauf: ${wieviel}.` : `Das war der Lauf von ${z.name}: ${wieviel}.`, true);
     }
     // Für die Uhr oben (game-shell.js, laufUhr): Sie geht mit dem Lauf.
     laufUhrHier = () => (z.t0 ? zeit() : null);
@@ -2410,6 +2484,8 @@
     laufUhr: () => (laufUhrHier ? laufUhrHier() : null),
     fuer, wahl, setzeWahl, entpacke, abspieler, eigenerLauf, namen, orte, kurve,
     zuschauer, zuschauAdresse, ansehbar, zuege, entpackeZuege, zugAbspieler,
+    // Der Lauf von eben: der Knopf Replay auf der Tafel (game-shell.js).
+    ebenAnsehbar, ebenAnsehen,
     // Für die Prüfung im Browser: was die Spiele dieser Seite angemeldet haben.
     stand: () => angemeldet.map(({ spiel, art, steuerung, z }) => ({
       spiel, art, laeuft: z.laeuft, punkte: z.punkte, proben: z.auf.p.length,

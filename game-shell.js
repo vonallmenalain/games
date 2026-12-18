@@ -74,6 +74,10 @@
       art().el("path", { d: "M4 6.5v11l7.2-5.5zM11.2 6.5v11l7.2-5.5z", fill: "currentColor" }),
       art().el("path", { d: "M20.3 6.5v11", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round" }),
     ],
+    // Replay: ein Dreieck wie auf einem Abspielknopf (geist.js, ebenAnsehen).
+    replay: () => [
+      art().el("path", { d: "M8.5 5.2v13.6a.9.9 0 0 0 1.37.77l10.4-6.8a.9.9 0 0 0 0-1.54l-10.4-6.8A.9.9 0 0 0 8.5 5.2z", fill: "currentColor" }),
+    ],
     // Der Pokal: der Weg in die Hall of Fame.
     cup: () => [
       art().el("path", { d: "M7 4h10v4a5 5 0 0 1-10 0z", fill: "currentColor" }),
@@ -415,6 +419,16 @@
       // zurück zum Turnier.
       const wohin = mini()?.ziel?.() || { link: "/", wort: "Hall of Fame" };
       actions.append(iconLink("cup", wohin.wort, ICONS.cup(), wohin.link, "big"));
+      // Ganz rechts das Replay: den Lauf dieser Runde gleich anschauen, auf
+      // derselben Seite im Zuschau-Modus (geist.js, ebenAnsehen). Nur in
+      // Spielen, deren Lauf sich anschauen lässt, und nur, wenn die Runde
+      // einen mitbringt.
+      const spielId = document.body?.dataset?.spiel || "";
+      if (geist?.bahn && window.LernappGeist?.ebenAnsehbar?.(spielId, geist)) {
+        actions.append(iconButton("replay", "Replay ansehen", ICONS.replay(), () => {
+          window.LernappGeist.ebenAnsehen({ spiel: spielId, level: geist.level, bahn: geist.bahn, punkte: points });
+        }, "big"));
+      }
       parts.push(actions);
       panel(parts);
       // Im Turnier gibt es "Noch einmal" nur, wenn es noch einmal geht.
