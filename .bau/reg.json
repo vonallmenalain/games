@@ -1,0 +1,25 @@
+{
+  "seite": "musketier", "id": "musketeer", "titel": "Musketier", "praefix": "mus", "einheit": "Punkte", "block": "4g91", "global": "LernappMusketier",
+  "text": "Musketier: Allein gegen die ganze Garde – auf zwei geschwungenen Treppen kommen die Gegner von links und rechts, und jeder Treffer spritzt Farbe aufs Papier. Links tippen sticht links, rechts tippen sticht rechts, aber nur, wer in Reichweite steht. Wer ins Leere sticht, steht kurz ohne Deckung da. Hauptleute, Mantelträger, Messerwerfer, Schildträger und Läufer mischen sich unter die Garde, und nach jedem Blatt wartet ein Duell.",
+  "baut": "musketier.js",
+  "tierKommentar": "Fechten mit zwei Eingaben (links, rechts) auf einem Plakat aus Papier und Tusche; Reichweite und Takt lesen, je Blatt ein Ort und ein Duell.",
+  "ansehbar": "{ fassung: \"m1\", eingabe: \"abc\" }",
+  "ansehbarKommentar": "Musketier: a wie viele Tipps, b im wievielten Schritt der letzte (+1), c seine Seite (1 links, 2 rechts, +10 am Ende); aus Saat und Tipps entsteht der Lauf neu.",
+  "klangKommentar": "Musketier: Stahl mit einer Tonleiter in der Serie, Schwünge, Stolpern, Tinte.",
+  "klang": {
+    "musketier.wind": { "s": "a-wind", "schleife": true },
+    "musketier.stahl": { "s": "tresor-klick" },
+    "musketier.saite": { "s": "hackbrett" },
+    "musketier.hieb": { "s": "woosh-kurz" },
+    "musketier.fehl": { "s": "whomp-weich" },
+    "musketier.schild": { "s": "klack" },
+    "musketier.mantel": { "s": "flatter" },
+    "musketier.tinte": { "s": "plitsch" },
+    "musketier.duell": { "s": "trommelwirbel" },
+    "musketier.meister": { "s": "fanfare-klein" },
+    "musketier.getroffen": { "s": "krach" },
+    "musketier.degen": { "s": "stich" },
+    "musketier.messer": { "s": "woosh-kurz" },
+    "musketier.blatt": { "s": "boee" }
+  }
+}

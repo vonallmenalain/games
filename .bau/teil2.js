@@ -44,7 +44,7 @@
     blatt: 0,               // welcher Bogen gerade gemalt dasteht
     serie: 0,               // Treffer ohne Fehlstich – nur für die Tonleiter
     held: { x: 0, zu: 0, dir: 1, art: "garde", t0: -9, vor: 0, hocke: 0, dauer: 0 },
-    kam: 0, ruck: 0, ruckX: 0,
+    kam: 0, ruck: 0, ruckX: 0, schwenk: 0, stoss: 0,
     flieger: [], dinge: [], kleckse: [], striche: [], zahlen: [], wellen: [],
     negativ: 0,             // bis dann (Bildzeit) ist das Blatt umgekehrt
     banner: null,
@@ -93,12 +93,12 @@
   // Umhang des Musketiers; gold: die Spitze der Reichweite; nacht: Figuren
   // hell auf dunkel (die Kleckse sind dann tiefer).
   const BLAETTER = [
-    { name: "Der Schlosshof", papier: "#f3e3c3", rand: "#dfc393", scheibe: "#ffab25", raster: "#f2811d", fern: "#e2c08a", bau: "#bb8747", tief: "#6e4524", linie: "#f8e9c8", tusche: "#17110f", hell: "#fff4dc", rot: "#d81e36", rot2: "#8e0f24", gold: "#ffd84a", boden: "#a06f38", wasser: "#e9cf9c" },
-    { name: "Der Ballsaal", papier: "#1f8f8e", rand: "#12666c", scheibe: "#ffe6a3", raster: "#f6c35c", fern: "#197b7f", bau: "#115961", tief: "#0a343d", linie: "#7fd8c8", tusche: "#041014", hell: "#fff6de", rot: "#f0273f", rot2: "#9c0f28", gold: "#ffd84a", boden: "#0e4a53", wasser: "#17757a" },
-    { name: "Die Dächer", papier: "#15132b", rand: "#0a0918", scheibe: "#4a34e8", raster: "#6d5bff", fern: "#221f44", bau: "#322d63", tief: "#0d0b1e", linie: "#8f84ff", tusche: "#f6f1e4", hell: "#1a1636", rot: "#ff2f47", rot2: "#a30f2b", gold: "#ffe14d", boden: "#29254f", wasser: "#1b1838", nacht: true },
-    { name: "Der Wehrgang", papier: "#ffc51f", rand: "#f29a12", scheibe: "#fff3d2", raster: "#ffd97a", fern: "#f79a1b", bau: "#cf5a14", tief: "#7a2410", linie: "#ffe49a", tusche: "#1c0b08", hell: "#fff6de", rot: "#d3142f", rot2: "#850a20", gold: "#ffffff", boden: "#b04a10", wasser: "#f7a91c" },
-    { name: "Der Nebelsee", papier: "#dfe9e4", rand: "#b7cbc8", scheibe: "#ffffff", raster: "#cfdedb", fern: "#b4c9c7", bau: "#6f8f94", tief: "#2f4a52", linie: "#eef6f2", tusche: "#0f1a1e", hell: "#ffffff", rot: "#e3203a", rot2: "#960f26", gold: "#ffc92e", boden: "#5a7b82", wasser: "#c3d5d2" },
-    { name: "Das rote Blatt", papier: "#d4202c", rand: "#8f0d1c", scheibe: "#16080b", raster: "#3a0d14", fern: "#b5141f", bau: "#7d0b17", tief: "#2a060b", linie: "#ff7a5c", tusche: "#fff3dc", hell: "#2a060b", rot: "#ffc91f", rot2: "#c07c00", gold: "#ffe14d", boden: "#5e0812", wasser: "#a80f1b", nacht: true },
+    { name: "Der Schlosshof", papier: "#f3e3c3", rand: "#dfc393", scheibe: "#ffab25", raster: "#f2811d", fern: "#e2c08a", bau: "#bb8747", tief: "#6e4524", linie: "#f8e9c8", tusche: "#17110f", hell: "#fff4dc", rot: "#d81e36", rot2: "#8e0f24", gold: "#ffd84a", boden: "#a06f38", wasser: "#e9cf9c", leucht: "#ffe04a", ringe: "#17110f", schatten: "rgba(40,20,8,0.35)" },
+    { name: "Der Ballsaal", papier: "#1f8f8e", rand: "#12666c", scheibe: "#ffe6a3", raster: "#f6c35c", fern: "#197b7f", bau: "#115961", tief: "#0a343d", linie: "#7fd8c8", tusche: "#041014", hell: "#fff6de", rot: "#f0273f", rot2: "#9c0f28", gold: "#ffd84a", boden: "#0e4a53", wasser: "#17757a", leucht: "#ffe04a", ringe: "#041014", schatten: "rgba(0,12,16,0.45)" },
+    { name: "Die Dächer", papier: "#15132b", rand: "#0a0918", scheibe: "#4a34e8", raster: "#6d5bff", fern: "#221f44", bau: "#322d63", tief: "#0d0b1e", linie: "#8f84ff", tusche: "#f6f1e4", hell: "#1a1636", rot: "#ff2f47", rot2: "#a30f2b", gold: "#ffe14d", boden: "#29254f", wasser: "#1b1838", nacht: true, leucht: "#ffe14d", ringe: "#8f84ff", schatten: "rgba(0,0,0,0.45)" },
+    { name: "Der Wehrgang", papier: "#ffc51f", rand: "#f29a12", scheibe: "#fff3d2", raster: "#ffd97a", fern: "#f79a1b", bau: "#cf5a14", tief: "#7a2410", linie: "#ffe49a", tusche: "#1c0b08", hell: "#fff6de", rot: "#d3142f", rot2: "#850a20", gold: "#ffffff", boden: "#b04a10", wasser: "#f7a91c", leucht: "#ffffff", ringe: "#1c0b08", schatten: "rgba(60,14,4,0.4)" },
+    { name: "Der Nebelsee", papier: "#dfe9e4", rand: "#b7cbc8", scheibe: "#ffffff", raster: "#cfdedb", fern: "#b4c9c7", bau: "#6f8f94", tief: "#2f4a52", linie: "#eef6f2", tusche: "#0f1a1e", hell: "#ffffff", rot: "#e3203a", rot2: "#960f26", gold: "#ffc92e", boden: "#5a7b82", wasser: "#c3d5d2", leucht: "#ffc92e", ringe: "#0f1a1e", schatten: "rgba(10,30,36,0.35)" },
+    { name: "Das rote Blatt", papier: "#d4202c", rand: "#8f0d1c", scheibe: "#16080b", raster: "#3a0d14", fern: "#b5141f", bau: "#7d0b17", tief: "#2a060b", linie: "#ff7a5c", tusche: "#fff3dc", hell: "#2a060b", rot: "#ffc91f", rot2: "#c07c00", gold: "#ffe14d", boden: "#5e0812", wasser: "#a80f1b", nacht: true, leucht: "#ffe14d", ringe: "#2a060b", schatten: "rgba(20,0,4,0.45)" },
   ];
   const blattVon = (nr) => BLAETTER[nr % BLAETTER.length];
   // Die Farben der Gegner: auf hellen Blättern leuchtend, auf dunklen tiefer.

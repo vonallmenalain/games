@@ -17,7 +17,7 @@
     const pal = BLAETTER[k];
     const akz = art === "held" ? pal.rot : farbeVon(art, pal);
     je[s] = wie === "negativ"
-      ? { tusche: pal.nacht ? pal.papier : pal.hell, hell: pal.nacht ? pal.tusche : pal.tusche, akz: art === "held" ? pal.rot : pal.nacht ? pal.papier : pal.hell, akz2: pal.nacht ? pal.rand : pal.papier, stahl: pal.tusche }
+      ? { tusche: pal.nacht ? pal.papier : pal.hell, hell: pal.nacht ? pal.tusche : pal.tusche, akz: art === "held" ? pal.gold : pal.nacht ? pal.papier : pal.hell, akz2: pal.nacht ? pal.rand : pal.papier, stahl: pal.tusche }
       : { tusche: pal.tusche, hell: pal.hell, akz, akz2: art === "held" ? pal.rot2 : dunkler(akz, 0.62), stahl: pal.hell };
     return je[s];
   }
@@ -355,6 +355,7 @@
           kids()?.vibrate?.([20, 30, 40]);
         } else zahl("+1", x + e.seite * 0.42, BAHN_Y + 0.1, 0.3, pal.nacht ? pal.tusche : pal.hell);
       } else if (e.art === "bogen") {
+        ton("musketier.blatt", { laut: 0.6 }, 0);
         state.blatt = e.nr;
         state.kleckse.length = 0;
         state.flieger.length = 0;
@@ -409,6 +410,8 @@
   }
   function nachSchritt(S) {
     if (S.ereignis.length) ereignisse(S);
+    // Der Werfer lässt los: Das hört man.
+    for (const f of S.da) if (f.art === "w" && !f.flog && S.ms >= f.wurf * 1000) { f.flog = true; ton("musketier.messer", { laut: 0.5, hoehe: 1.5 }, 0); }
     if (S.punkte !== state.punkte) {
       state.punkte = S.punkte;
       shell.setCount(state.punkte);
@@ -514,7 +517,7 @@
 
   function takt(dt) {
     state.zeit += dt;
-    if (state.phase === "zuschauen") zuschauenTakt();
+    if (state.phase === "zuschauen") zuschauenTakt(dt);
     else if (state.phase === "spiel" && !state.endet) spielTakt(dt);
     // Nach dem Ende läuft die Uhr weiter, und die Aufzeichnung hält es fest:
     // So sieht man es beim Zuschauen so lange wie damals.

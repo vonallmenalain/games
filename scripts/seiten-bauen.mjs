@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-18-2";
+export const FASSUNG = "2026-12-22-1";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -604,6 +604,12 @@ export const SPIELE = [
     titel: "Laternenanzünder", buehne: { id: "lta-stage", klasse: "cm-stage lta-stage" },
     text: "Laternenanzünder: Der Finger hebt und senkt die Stange, die Flamme zündet jede Laterne – Heiligabend in der Altstadt, Schnee fällt, der Weihnachtsmarkt leuchtet. Das Velo fährt von selbst und immer schneller durch die Gassen: Jede Laterne, die du anzündest, erhellt den Weg vor dir, wer eine verpasst, fährt ins Dunkel. Wirtshausschilder, Balkone, Wäscheleinen und Torbögen – stösst die Spitze an, bricht die Stange.",
     baut: "die Altstadt am Heiligabend mit Giebelhäusern, Laternen, Weihnachtsmarkt und dem Laternenanzünder auf dem Velo",
+  },
+  {
+    seite: "musketier", spiel: "musketeer", page: "musketier", js: "musketier.js",
+    titel: "Musketier", buehne: { id: "mus-stage", klasse: "cm-stage mus-stage" },
+    text: "Musketier: Allein gegen die ganze Garde – auf zwei geschwungenen Treppen kommen die Gegner von links und rechts, und jeder Treffer spritzt Farbe aufs Papier. Links tippen sticht links, rechts tippen sticht rechts, aber nur, wer in Reichweite steht. Wer ins Leere sticht, steht kurz ohne Deckung da. Hauptleute, Mantelträger, Messerwerfer, Schildträger und Läufer mischen sich unter die Garde, und nach jedem Blatt wartet ein Duell.",
+    baut: "musketier.js",
   },
 ];
 

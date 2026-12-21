@@ -742,6 +742,22 @@
     "laternenanzuender.stern": { s: "glocke" },
     "laternenanzuender.boee": { s: "boee" },
     "laternenanzuender.bruch": { s: "krach" },
+    // Musketier: Stahl mit einer Tonleiter in der Serie, Schwünge, Stolpern,
+    // Tinte.
+    "musketier.wind": { s: "a-wind", schleife: true },
+    "musketier.stahl": { s: "tresor-klick" },
+    "musketier.saite": { s: "hackbrett" },
+    "musketier.hieb": { s: "woosh-kurz" },
+    "musketier.fehl": { s: "whomp-weich" },
+    "musketier.schild": { s: "klack" },
+    "musketier.mantel": { s: "flatter" },
+    "musketier.tinte": { s: "plitsch" },
+    "musketier.duell": { s: "trommelwirbel" },
+    "musketier.meister": { s: "fanfare-klein" },
+    "musketier.getroffen": { s: "krach" },
+    "musketier.degen": { s: "stich" },
+    "musketier.messer": { s: "woosh-kurz" },
+    "musketier.blatt": { s: "boee" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -785,6 +801,7 @@
     icePalace: "eispalast",
     shadowPlay: "schattentheater",
     lampLighter: "laternenanzuender",
+    musketeer: "musketier",
   };
 
   // ---------------------------------------------------------------------------

@@ -1,0 +1,15 @@
+/* === Musketier (musketier.js) – Anfang ============================================ */
+.mus-stage {
+  --cm-accent: #D81E36;
+  --cm-accent-dark: #8e0f24;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.mus-stage:not([data-phase="intro"]) .mus-prompt { opacity: 0; }
+.mus-prompt { transition: opacity 0.3s ease; }
+.mus-feld { width: 100%; background: #f3e3c3; }
+.mus-canvas { display: block; width: 100%; height: 100%; }
+/* === Musketier – Ende ============================================================= */

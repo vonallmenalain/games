@@ -196,7 +196,7 @@
 
     function neuerLauf(W) {
       weltBis(W, 1);
-      return {
+      const S = {
         W,
         tick: 0, ms: 0,
         da: [],              // die Gegner, die gerade auf dem Weg oder dran sind
@@ -213,6 +213,17 @@
         aus: false, grund: "", vonSeite: 0,
         ereignis: [],
       };
+      nachruecken(S, 0);
+      return S;
+    }
+
+    // Wer bis zur Zeit t in Sicht gekommen ist, rückt auf den Weg.
+    function nachruecken(S, t) {
+      const W = S.W;
+      while (S.naechster < W.liste.length && W.liste[S.naechster].T0 - 12 <= t) {
+        S.da.push({ ...W.liste[S.naechster], stufe: 0, weg: false, getroffen: 0, landet: 0, sBei: 0 });
+        S.naechster += 1;
+      }
     }
 
     // Wo ein Gegner zur Zeit t (s) ist (m vom Stand des Musketiers).
@@ -357,10 +368,7 @@
       const W = S.W;
       weltBis(W, t + 12);
       // Neue kommen in Sicht, Erledigte gehen.
-      while (S.naechster < W.liste.length && W.liste[S.naechster].T0 - 12 <= t) {
-        S.da.push({ ...W.liste[S.naechster], stufe: 0, weg: false, getroffen: 0, landet: 0, sBei: 0 });
-        S.naechster += 1;
-      }
+      nachruecken(S, t);
       for (let i = S.da.length - 1; i >= 0; i -= 1) if (S.da[i].weg && t - S.da[i].getroffen > 0.4) S.da.splice(i, 1);
       // Der Bogen und sein Duell.
       const B = W.bogen[S.bogen];
