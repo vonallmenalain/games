@@ -12,7 +12,7 @@
     const pilotNeu = (o = {}) => {
       const { saat = 1, ...rest } = o;
       return {
-        r: wuerfel(saat * 31 + 7), spur: [], naechste: 0, soll: [false, false], k: -1, fehl: 0, lesen: 0, kennt: new Set(), ziel: 0,
+        r: wuerfel(saat * 31 + 7), spur: [], naechste: 0, soll: [false, false], k: -1, fehl: 0, lesen: 0, kennt: new Set(), ziel: 0, plan: 0,
         // verzug: so spät sieht er (s); vor: wie gut er das ausgleicht (0 … 1);
         // takt: so oft entscheidet er; k1, k2: wie forsch; tot: so genau stellt
         // er die Neigung; streu…: wie ungenau er schätzt (Ort, Tempo, Dauer);
@@ -43,7 +43,7 @@
           if (g) c[j] += Math.min(1.2, 2.2 * Math.abs(ORT[j] - g.x));
           if (kost && !(g && Math.abs(ORT[j] - g.x) < 0.5)) {
             let b = 1e9;
-            for (let q = 0; q < N; q += 1) b = Math.min(b, kost[q] + (1.5 * (ORT[q] - ORT[j]) * (ORT[q] - ORT[j]) * vy) / K.H);
+            for (let q = 0; q < N; q += 1) b = Math.min(b, kost[q] + (4 * (ORT[q] - ORT[j]) * (ORT[q] - ORT[j]) * vy) / K.H);
             c[j] += b;
           }
         }
@@ -52,9 +52,11 @@
       const T0 = Math.max(0.35, (kern.boden(k) + K.SIMS - y) / vy);
       let best = x, bk = 1e9;
       for (let j = 0; j < N; j += 1) {
-        const c = kost[j] + ((ORT[j] - x) * (ORT[j] - x)) / T0;
+        // Beim gefassten Vorsatz bleibt er lieber.
+        const c = kost[j] + ((ORT[j] - x) * (ORT[j] - x)) / T0 + 0.5 * Math.min(1, Math.abs(ORT[j] - P.plan));
         if (c < bk) { bk = c; best = ORT[j]; }
       }
+      P.plan = best;
       return best;
     }
 
@@ -62,7 +64,7 @@
     function ziel(S, P) {
       const t = S.tick * DT;
       const n1 = kern.neigung(S);
-      if (S.liefert > 0) { P.spur.length = 0; P.soll = [false, false]; P.naechste = 0; return P.soll; }
+      if (S.liefert > 0) { P.spur.length = 0; P.plan = 0; P.soll = [false, false]; P.naechste = 0; return P.soll; }
       P.spur.push([S.x, S.v, n1, kern.hoeheBei(S, S.x)]);
       const nV = Math.round(P.verzug / DT);
       if (P.spur.length > nV + 2) P.spur.shift();
