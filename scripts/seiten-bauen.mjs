@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-18-2";
+export const FASSUNG = "2026-12-22-1";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -604,6 +604,12 @@ export const SPIELE = [
     titel: "Laternenanzünder", buehne: { id: "lta-stage", klasse: "cm-stage lta-stage" },
     text: "Laternenanzünder: Der Finger hebt und senkt die Stange, die Flamme zündet jede Laterne – Heiligabend in der Altstadt, Schnee fällt, der Weihnachtsmarkt leuchtet. Das Velo fährt von selbst und immer schneller durch die Gassen: Jede Laterne, die du anzündest, erhellt den Weg vor dir, wer eine verpasst, fährt ins Dunkel. Wirtshausschilder, Balkone, Wäscheleinen und Torbögen – stösst die Spitze an, bricht die Stange.",
     baut: "die Altstadt am Heiligabend mit Giebelhäusern, Laternen, Weihnachtsmarkt und dem Laternenanzünder auf dem Velo",
+  },
+  {
+    seite: "kaleidoskop", spiel: "kaleidoscope", page: "kaleidoskop", js: "kaleidoskop.js",
+    titel: "Kaleidoskop", buehne: { id: "kal-stage", klasse: "cm-stage kal-stage" },
+    text: "Kaleidoskop: Eine Perle führen, und alle ihre Spiegelbilder ziehen mit – der Blick durchs Messingrohr auf leuchtendes Glas, das sich dreht und bei jeder Stufe in ein neues Muster fällt. Jede Perle holt Edelsteine, keine darf eine Scherbe berühren: Splitter, Zeiger, Pendel und Wellen ziehen quer durchs ganze Rund, und mit jeder Stufe werden es mehr Spiegel, erst zwei Perlen, am Schluss acht.",
+    baut: "das Kaleidoskop aus Messing und Glas, die Perle mit ihren Spiegelbildern, die Edelsteine und die Scherben",
   },
 ];
 

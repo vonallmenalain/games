@@ -153,6 +153,7 @@
     { id: "icePalace", seite: "eispalast", page: "eispalast" },
     { id: "shadowPlay", seite: "schattentheater", page: "schattentheater" },
     { id: "lampLighter", seite: "laternenanzuender", page: "laternenanzuender" },
+    { id: "kaleidoscope", seite: "kaleidoskop", page: "kaleidoskop" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -200,6 +201,7 @@
     icePalace: "2026-12-17",
     shadowPlay: "2026-12-17",
     lampLighter: "2026-12-17",
+    kaleidoscope: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -341,6 +343,10 @@
     // Laternenanzünder: Der Finger hebt und senkt die Stange – jede Laterne, die die Flamme an der Spitze berührt,
     // brennt und erhellt die Gasse; wer an ein Schild, einen Balkon oder eine Leine stösst, bricht die Stange.
     lampLighter: 1,
+    // Kaleidoskop: Der Finger führt eine Glasperle, ihre Spiegelbilder ziehen genau gespiegelt mit – alle dürfen
+    // Edelsteine holen, keines darf eine Scherbe berühren; mit jeder Stufe fällt das Glas in ein neues Muster
+    // (kaleidoskop.js, Dezember 2026).
+    kaleidoscope: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -633,6 +639,10 @@
     // Gelesen wird alle drei Schritte; Velo und Stange laufen beim Zuschauen aus der Saat und demselben
     // Finger Schritt für Schritt neu – laternenanzuender.js, zuschauenTakt.
     lampLighter: { fassung: "a1", eingabe: "c" },
+    // Das Kaleidoskop: a, b, wo die Perle ist (300 Einheiten sind der Halbmesser), c geholte Steine mal 2,
+    // dazu 1 nach dem Ende. Gelesen wird jeden Schritt; Spiegelbilder, Steine und Scherben entstehen beim
+    // Zuschauen aus der Saat und derselben Hand Schritt für Schritt neu – kaleidoskop.js, zuschauenTakt.
+    kaleidoscope: { fassung: "k1", eingabe: "abc" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

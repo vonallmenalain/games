@@ -1,0 +1,20 @@
+/* === Kaleidoskop (kaleidoskop.js) – Anfang ====================================== */
+.kal-stage {
+  --cm-accent: #E9BD6C;
+  --cm-accent-dark: #8f5f1f;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.kal-stage:not([data-phase="intro"]) .kal-prompt { opacity: 0; }
+.kal-prompt { transition: opacity 0.4s ease; }
+.kal-feld { overflow: hidden; background: #07060f; }
+/* Drei Leinwände übereinander: das Glas (WebGL), der Messingring, davor Perlen und Scherben. */
+.kal-glas, .kal-rahmen, .kal-canvas { position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; }
+.kal-rahmen { pointer-events: none; }
+@media (hover: hover) {
+  .kal-stage[data-phase="play"] .kal-canvas { cursor: none; }
+}
+/* === Kaleidoskop – Ende ========================================================== */

@@ -742,6 +742,26 @@
     "laternenanzuender.stern": { s: "glocke" },
     "laternenanzuender.boee": { s: "boee" },
     "laternenanzuender.bruch": { s: "krach" },
+    // Kaleidoskop: ein weiter, stiller Raum, Steine wie angeschlagene Saiten
+    // (jede Stufe in ihrer Tonart), das Einrasten des Rohrs, das Muster als
+    // Harfe, eine Scherbe, die sich meldet, Zeiger, Welle, Kette, das Pendel,
+    // das knappe Licht und wie das Glas springt.
+    "kaleidoskop.raum": { s: "a-weltraum", schleife: true },
+    "kaleidoskop.los": { s: "perle" },
+    "kaleidoskop.stein": { s: "hackbrett" },
+    "kaleidoskop.klack": { s: "tresor-klick" },
+    "kaleidoskop.muster": { s: "harfe" },
+    "kaleidoskop.dreh": { s: "woosh-kurz" },
+    "kaleidoskop.scherbe": { s: "eiswuerfel" },
+    "kaleidoskop.zeiger": { s: "klack" },
+    "kaleidoskop.schwung": { s: "woosh-kurz" },
+    "kaleidoskop.welle": { s: "pauke" },
+    "kaleidoskop.kette": { s: "knistern" },
+    "kaleidoskop.knapp": { s: "pieps" },
+    "kaleidoskop.treffer": { s: "krach" },
+    "kaleidoskop.bruch": { s: "knistern" },
+    "kaleidoskop.schlag": { s: "whomp" },
+    "kaleidoskop.dunkel": { s: "fall" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -785,6 +805,7 @@
     icePalace: "eispalast",
     shadowPlay: "schattentheater",
     lampLighter: "laternenanzuender",
+    kaleidoscope: "kaleidoskop",
   };
 
   // ---------------------------------------------------------------------------
