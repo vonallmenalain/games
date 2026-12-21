@@ -1,0 +1,5 @@
+import { kernLaden, rng } from "./mensch.mjs";
+const kern = kernLaden()({}); const W = kern.neueWelt(rng(Number(process.argv[2] || 1))); const bis = Number(process.argv[3] || 100), von = Number(process.argv[4] || 0);
+kern.weltBis(W, bis); const S = kern.neuerLauf(W); let t0 = performance.now(); let n = 0; while (performance.now() - t0 < 1) n++;
+for (let r = bis; r >= von; r--) { const R = W.reihen.get(r); let s = ""; for (let c = 0; c < 7; c++) { const f = R.fig[c]; let z = R.feld[c] === 0 ? " " : R.feld[c] === 2 ? "#" : f ? (f.zieht ? f.art.toUpperCase() : f.art) : R.weg[c] ? "o" : kern.bedroher(S, c, r) ? "x" : "."; s += z + " "; } const A = W.ab[R.s]; console.log(String(r).padStart(4), s, r === A?.r0 ? `${A.i} ${A.art} g=${A.guete?.toFixed(1)}` : ""); }
+t0 = performance.now(); let max = 0; for (let k = 0; k < 20; k++) { const V = kern.neueWelt(rng(500 + k)); while (V.gebaut < 50) { const a = performance.now(); kern.weltBis(V, V.ab[V.gebaut - 1].r1); max = Math.max(max, performance.now() - a); } } console.log("je Abschnitt ms:", ((performance.now() - t0) / 1000).toFixed(2), "max", max.toFixed(1));
