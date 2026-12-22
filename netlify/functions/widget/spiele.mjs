@@ -113,4 +113,5 @@ export const SPIELE = {
   "primaDonna": ["Primadonna", "Punkte"],
   "whipCrack": ["Geisselchlöpfer", "Punkte"],
   "castleSiege": ["Burgbelagerung", "Punkte"],
+  "marbleMaze": ["Kugellabyrinth", "Punkte"],
 };

@@ -173,6 +173,7 @@
     { id: "primaDonna", seite: "primadonna", page: "primadonna" },
     { id: "whipCrack", seite: "geisselchloepfer", page: "geisselchloepfer" },
     { id: "castleSiege", seite: "burgbelagerung", page: "burgbelagerung" },
+    { id: "marbleMaze", seite: "kugellabyrinth", page: "kugellabyrinth" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -240,6 +241,7 @@
     primaDonna: "2026-12-22",
     whipCrack: "2026-12-22",
     castleSiege: "2026-12-22",
+    marbleMaze: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -435,6 +437,8 @@
     // Burgbelagerung: neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben. Ein Griff: drücken lässt den
     // Arm schwingen, loslassen wirft; wer die Mauer erreicht, bricht sie, danach entscheidet das Tor.
     castleSiege: 9,
+    // Kugellabyrinth: neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben und beurteilt es dort.
+    marbleMaze: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -800,6 +804,9 @@
     // Burgbelagerung: Aus der Saat entsteht dasselbe Heer; c hält für je drei Schritte, in welchem
     // gedrückt und losgelassen wurde, und das Ende.
     castleSiege: { fassung: "b1", eingabe: "c" },
+    // Kugellabyrinth: Aus der Saat entstehen dieselben Bretter, und c hält alle 33 ms die Neigung – die
+    // Kugel rollt daraus Schritt für Schritt neu.
+    marbleMaze: { fassung: "k1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
