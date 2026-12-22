@@ -20,18 +20,25 @@ export default {
   vorlauf: 300,
   dauer: 10000,
   bild: 900,
-  // Der Augenblick: Der Muni fliegt, zuoberst im Bogen. Bis dahin wird in
-  // kleinen Schritten gerechnet, dann steht das Bild still.
+  // Der Augenblick: Der Muni fliegt, zuoberst im Bogen, mitten im Ring. Der
+  // Lauf fängt dafür frisch an und wird ohne die Bilduhr gerechnet – so steht
+  // auf jeder Maschine dasselbe Bild.
   bildWenn: () => {
     const H = window.LernappHosenlupf;
     const st = H.state;
     if (window.__hosSteht) return true;
     window.requestAnimationFrame = () => 0;
-    for (let n = 0; n < 12000 && !st.endet; n += 1) {
+    H.halte(20261222);
+    document.querySelector(".cm-bar-left .cm-icon-again")?.click();
+    st.neuling = false;
+    document.querySelector(".hos-haende")?.remove();
+    H.autopilot(true);
+    H.losGehts();
+    for (let n = 0; n < 24000 && !st.endet; n += 1) {
       H.takt(1 / 120);
       if (n % 8 === 0) H.zeichnen();
-      const E = st.S.er;
-      if (st.S.gang >= 8 && E.art.art === "muni" && E.flug && E.hv <= 0 && E.hy > 1.9) break;
+      const E = st.S.er, I = st.S.ich;
+      if (st.S.gang >= 8 && E.art.art === "muni" && E.flug && E.hv <= 0 && E.hy > 1.9 && Math.abs(I.hx + E.hx) < 2) break;
     }
     // Das Rund ist schon auf den Beinen.
     for (let i = 0; i < 4; i += 1) { st.jubel = 1; H.takt(1 / 240); }

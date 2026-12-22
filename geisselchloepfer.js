@@ -706,6 +706,7 @@
     angesagt: new Set(),
     letzterKnall: 0,        // Bildzeit des letzten Knalls (für die Hinweise)
     zischt: 0,
+    leer: 0,                // Weg des Fingers (px) seit dem letzten Knall (für die Hinweise)
     neuling: true,
     beruehrung: false,
     autopilot: null,
@@ -1331,7 +1332,7 @@
     // Der Nebel: dichter am Boden und in der Ferne, vorne nur Schleier
     float fern = 1.0 - s.b, tief = mix(0.62, 1.0 - 0.74 * s.b * s.b, land);
     float dick = dicht * tief * mix(1.25, 0.42, hoehe) * (0.42 + 1.25 * smoothstep(0.24, 0.72, wolke));
-    float f = 1.0 - exp(-dick * 2.5);
+    float f = 1.0 - exp(-dick * 2.9);
     float bank = smoothstep(1.25, 2.3, dicht); f = mix(f, 0.96, bank);
     f *= 1.0 - 0.72 * scheibe * (1.0 - land) * min(1.0, uMond.w);
     vec3 nf = uN * (0.62 + 0.62 * wolke) * (0.8 + 0.2 * uAmb) + vec3(0.55, 0.66, 0.9) * hof * 0.5;
@@ -2026,7 +2027,7 @@
     for (const e of S.ereignis) {
       if (e.art === "knall") {
         const k = clamp((e.v - 60) / 70, 0, 1), zufallHoch = 0.94 + Math.random() * 0.12;
-        state.letzterKnall = state.zeit;
+        state.letzterKnall = state.zeit; state.leer = 0;
         ringAuf(e.x, e.y, e.r, e.doppel); nebelReissen(e.x, e.y, e.r * 1.25, e.doppel ? 1.6 : 1); zugMerken(e.doppel);
         Object.assign(state.blitz, { x: e.x, y: e.y, k: e.doppel ? 2.0 : 0.8 + 0.3 * k, w: e.doppel ? 0.10 : 0.42 });
         state.stoss = Math.max(state.stoss, e.doppel ? 1 : 0.35 + 0.25 * k);
@@ -2141,6 +2142,7 @@
   function fingerTakt(dt) {
     const S = state.S, P = state.P, x0 = P.hx, y0 = P.hy;
     let dx = finger.dx, dy = -finger.dy; finger.dx = 0; finger.dy = 0;
+    state.leer += Math.hypot(dx, dy);
     if (tasten.p?.zug) { const lx = tasten.wo.x, ly = tasten.wo.y; kern.pilotFinger(S, tasten.p, state.zeit, tasten.wo); dx += tasten.wo.x - lx; dy += tasten.wo.y - ly; }
     kern.handZieht(P, dx / G.EINH, dy / G.EINH, Math.max(dt, 0.001));
     state.restG += dt;
@@ -2176,6 +2178,8 @@
     if (S.aus) state.rest = 0;
     // Hinweise für Neue: Es hat noch nie geknallt.
     if (state.neuling && !state.autopilot && !S.knalle && !state.ansage && S.ms > 3200 && !state.angesagt.has("wie")) { state.angesagt.add("wie"); state.ansage = { text: "Kurz ausholen, dann schnell zum Geist hin schlagen", t0: state.zeit, dauer: 3 }; }
+    // … oder die Hand bewegt sich viel, aber zu gemächlich.
+    else if (state.neuling && !state.autopilot && S.knalle && !state.ansage && state.leer > 900 && !state.angesagt.has("rasch")) { state.angesagt.add("rasch"); state.leer = 0; state.ansage = { text: "Rascher zuschlagen: Erst der Knall vertreibt sie", t0: state.zeit, dauer: 2.6 }; }
   }
 
   // Vor dem Start führt sich das Spiel selbst vor: ein Pilot auf einer eigenen Welt.
@@ -2332,7 +2336,7 @@
     state.P = kern.geisselNeu();
     Object.assign(state, {
       phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, restG: 0, knallWartet: null, probe: 0, schauC: 0, ziel: null,
-      ort: { a: 0, b: 0, c: 0 }, licht: [1, 1, 1], amb: 1, dichte: 1, windBild: 0, stoss: 0, ansage: null, angesagt: new Set(), letzterKnall: 0, zischt: 0,
+      ort: { a: 0, b: 0, c: 0 }, licht: [1, 1, 1], amb: 1, dichte: 1, windBild: 0, stoss: 0, ansage: null, angesagt: new Set(), letzterKnall: 0, zischt: 0, leer: 0,
     });
     state.neuling = !((Number(store.read()?.runs) || 0) >= 3);
     if (state.autopilot) state.autopilot = kern.pilotNeu(state.autopilotArt || {});

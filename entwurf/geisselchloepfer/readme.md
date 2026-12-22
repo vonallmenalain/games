@@ -51,10 +51,10 @@ nach einer, 3,6 nach zwei und 4,7 Einheiten je Sekunde nach drei Minuten, der
 Abstand zwischen zweien fällt von 2,0 auf 0,84, 0,5 und 0,34 s.
 
 Simuliert mit je 30 Läufen und nachgebildeten Händen (Reaktion, Streuung,
-Verwechslungen; Mittelwert des Mittelfelds): beim allerersten Mal 20 s und 7
-Punkte, Neulinge 58 s / 38, Geübte 79 s / 75, Könner 107 s / 141; der Pilot
-kommt auf 127 s / 220. Nichts tun oder Rühren ist nach 9–12 s vorbei und gibt 0
-Punkte, blind reihum schlagen nach rund 41 s mit 19 Punkten. Echte Hände sind
+Verwechslungen; jeweils die Mitte): beim allerersten Mal 25 s und 10 Punkte,
+Neulinge 63 s / 47, Geübte 78 s / 80, Könner 108 s / 134; der Pilot kommt auf
+123 s / 214. Nichts tun oder Rühren ist nach 9–12 s vorbei und gibt 0 Punkte,
+blind reihum schlagen nach rund 41 s mit 19 Punkten. Echte Hände sind
 eher ungeschickter als die nachgebildeten.
 
 **Der versteckte Kniff** (steht nirgends im Spiel): der **Doppelchlapf**. Wer

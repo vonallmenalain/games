@@ -1,6 +1,6 @@
 // Burgbelagerung: Der eingebaute Pilot verteidigt die Burg. Das Bild zeigt die
-// Nachtseite: Der Belagerungsturm kippt auf die eigenen Leute, und die Hasen
-// fliegen in hohem Bogen über den Rand der Seite hinaus.
+// Nachtseite: Der Belagerungsturm kippt nach hinten auf die eigenen Leute, der
+// nächste Stein ist schon unterwegs.
 export default {
   bereit: () => Boolean(window.LernappBurgbelagerung?.state?.S && window.LernappBurgbelagerung.view.cssW > 0),
   spiele: () => {
@@ -23,14 +23,15 @@ export default {
   vorlauf: 300,
   dauer: 12000,
   bild: 200,
-  // Der Turm fällt, und ein paar sind schon in der Luft: Das Spiel läuft von
-  // Hand bis zu diesem Augenblick und bleibt stehen.
+  // Der Turm fällt: Das Spiel läuft von Hand bis zu diesem Augenblick und
+  // bleibt stehen.
   bildWenn: () => {
     const H = window.LernappBurgbelagerung, st = H.state;
     window.requestAnimationFrame = () => 0;
-    const gleich = () => st.S.k === 2 && st.S.feinde.some((f) => f.art === "turm" && f.kipp > 0.62 && f.kipp < 0.95) && !st.wende;
+    // Der zweite Turm der Nachtseite: Mit ihm kommen Schnecke, Hasen und Schildkröte.
+    const gleich = () => st.S.k === 2 && st.S.feinde.length >= 9 && st.S.feinde.some((f) => f.art === "turm" && f.kipp > 0.7 && f.kipp < 1.1);
     for (let n = 0; n < 20000 && !st.endet && !gleich(); n += 1) { H.takt(1 / 120); H.malTakt(); }
-    st.rubrik = null;
+    st.rubrik = null; st.wende = null;
     H.zeichnen();
     return true;
   },

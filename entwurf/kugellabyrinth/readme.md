@@ -67,8 +67,9 @@ gehalten zieht der Rand sie hinein.
 
 **Versteckter Kniff.** Mit vollem Schwung fliegt die Kugel über ein Loch: Ist sie
 schnell genug, trifft sie drüben oberhalb der Kante auf, springt an und rollt
-weiter. Schräg über den Rand genügt schon mittleres Tempo, mitten darüber braucht
-es fast volles. Im Spiel steht davon nichts.
+weiter. Mitten darüber braucht es 8 m/s bei den kleinen und 10 bei den grossen
+Löchern (mehr als 13 schafft sie nie), seitlich versetzt genügen 4 bis 8. Im Spiel
+steht davon nichts.
 
 **Das Bild.** WebGL 2 ohne Bibliothek. Die Kugel spiegelt wirklich: Ihr Shader
 (`FS_K`) verfolgt je Bildpunkt einen Strahl auf Brett, Löcher, Leisten und Kerzen.
