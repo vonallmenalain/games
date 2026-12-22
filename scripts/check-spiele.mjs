@@ -30216,7 +30216,7 @@ try {
       for (let i = 0; i < 5; i += 1) { document.dispatchEvent(new KeyboardEvent("keydown", { key: "a", repeat: true, bubbles: true })); H.takt(1 / 60); }
       return { alle, gehalten: st.S.tipps - vorher, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(600);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".mus-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".mus-prompt")).opacity);
     pruefe(Object.values(eingaben.alle).every((e) => e.vor === "bereit" && e.los.join() === "spiel,0,0" && e.aus.join() === "-1,1" && e.tipps === 2) && eingaben.gehalten === 0 && eingaben.rollt === 0 && weg === "0",
       `Musketier: Finger, Maus oder Tasten starten nicht oder stechen nicht auf ihre Seite: ${JSON.stringify([eingaben, weg])}`);
@@ -30921,7 +30921,7 @@ try {
       const m = st.S.bolzen[st.S.bolzen.length - 1];
       return { vor, los, kaum, gespannt, schuss, abgebrochen, maus: { n: st.S.abgeschossen, w: Math.round((m?.w || 0) * 180 / Math.PI), st: m?.st }, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(500);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".aps-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".aps-prompt")).opacity);
     await seite.evaluate(() => { const H = window.LernappApfelschuss; H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); document.activeElement?.blur?.(); });
     const weiter = (n) => seite.evaluate((n) => { const H = window.LernappApfelschuss; for (let i = 0; i < n; i += 1) H.takt(1 / 60); return { phase: H.state.phase, w: Math.round(H.kern.winkelAus(H.state.hand.q) * 180 / Math.PI), st: H.state.hand.st, n: H.state.S.abgeschossen }; }, n);
@@ -31284,7 +31284,7 @@ try {
     const tasteLos = await seite.evaluate(() => ({ phase: window.LernappJahreszeiten.state.phase, wechsel: window.LernappJahreszeiten.state.S.wechsel }));
     await seite.waitForTimeout(150);
     await seite.keyboard.press("Space");
-    await seite.waitForTimeout(500);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".jhz-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const taste = await seite.evaluate(() => ({ wechsel: window.LernappJahreszeiten.state.S.wechsel, rollt: window.scrollY, satz: getComputedStyle(document.querySelector(".jhz-prompt")).opacity }));
     pruefe(steuerung.vor.phase === "bereit" && steuerung.vor.demo > 10 && steuerung.los.phase === "spiel" && steuerung.los.jahr === 0 && steuerung.los.y === 0 && steuerung.los.wechsel === 0
       && steuerung.finger.jahr === 1 && steuerung.finger.wechsel === 1 && steuerung.finger.y > 0.8 && steuerung.rechts === 1 && steuerung.maus.jahr === 0 && steuerung.maus.wechsel === 2 && !steuerung.aus && steuerung.rollt === 0
