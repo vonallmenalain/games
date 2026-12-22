@@ -1,0 +1,16 @@
+/* === Boxbude (boxbude.js) – Anfang ================================================ */
+.box-stage {
+  --cm-accent: #D63D24;
+  --cm-accent-dark: #7c1f12;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.box-stage:not([data-phase="intro"]) .box-prompt { opacity: 0; }
+.box-prompt { transition: opacity 0.3s ease; }
+.box-feld { width: 100%; background: #e9c98d; }
+.box-canvas { display: block; width: 100%; height: 100%; }
+.box-hud { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* === Boxbude – Ende =============================================================== */

@@ -1,0 +1,14 @@
+{
+  "seite": "boxbude", "id": "boxingBooth", "titel": "Boxbude", "praefix": "box", "einheit": "Punkte", "block": "4g103", "global": "LernappBoxbude",
+  "text": "Boxbude: Jahrmarkt um 1900, sieben Gegner, zwei Fäuste – du stehst im Ring und schaust aus den eigenen Augen. Holt der Gegner aus, wische weg von der leuchtenden Faust (nach unten: ducken); geht sein Schlag ins Leere, steht er offen, und du tippst links und rechts zu. Der Bäckermeister, der Matrose, der Turnlehrer, der Kraftmensch, das Känguru, der Baron und der Box-Automat verraten sich alle anders. Wer drauflosschlägt, trifft nur die Deckung; nach drei Treffern gehst du k. o.",
+  "baut": "boxbude.js",
+  "tierKommentar": "Ausweichen und kontern aus den eigenen Augen, sieben Gegner mit eigener Schwäche, gemalt wie ein Plakat um 1900 (Wischen und Tippen, Pfeile und A/D).",
+  "ansehbar": "{ fassung: \"b1\", eingabe: \"c\" }",
+  "ansehbarKommentar": "Boxbude: c hält je Probe die Eingaben der drei Schritte (1, 2 Schlag, 3, 4 weichen, 5 ducken; je Schritt eine Stelle zur Basis 6, +216 am Ende); aus Saat und Eingaben entsteht der Kampf neu. a zählt nur mit, b ist der wievielte Gegner.",
+  "klangKommentar": "Boxbude: Drehorgel, Leder auf Backe, Bauch und Kinn, Luftzug, Gong, und jeder Gegner mit seinem Laut.",
+  "klang": {
+    "boxbude.orgel": { "s": "a-box-orgel", "schleife": true },
+    "boxbude.gong": { "s": "box-gong" }
+  },
+  "pegel": { "box-gong": 0 }, "pegelSchleife": { "a-box-orgel": 0 }
+}
