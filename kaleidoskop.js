@@ -858,7 +858,6 @@
     endet: 0,               // die Bildzeit, zu der die Runde endete
     zeit: 0,                // die Bildzeit – läuft immer
     rest: 0,                // was vom letzten Bild an Spielzeit übrig blieb (ms)
-    k: 1,                   // beim Zuschauen: wie weit zwischen zwei Schritten
     vor: { x: 0, y: 0, t: 0, n: 1 }, // der Schritt zuvor
     ox: 0, oy: 0,           // wo die Perle im Bild ist (Einheiten)
     ot: 0,                  // die Zeit der Stufe im Bild (ms)
@@ -1047,7 +1046,7 @@
     for (const G of S.st.G) {
       if (G.takt === undefined && t >= G.an && t < G.t1 && !gemeldet.has(G)) {
         gemeldet.add(G);
-        if (t - G.an < 0.3) {
+        if (t - G.an < 0.6) {
           if (G.art === "splitter") ton("kaleidoskop.scherbe", { laut: 0.32, hoehe: 0.9 + Math.random() * 0.3 }, 90);
           else if (G.art === "welle") ton("kaleidoskop.welle", { laut: 0.5 }, 0);
           else if (G.art === "kette") ton("kaleidoskop.kette", { laut: 0.32 }, 0);
