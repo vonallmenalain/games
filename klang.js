@@ -793,6 +793,22 @@
     "apfelschuss.fass": { s: "domino" },
     "apfelschuss.aus": { s: "ab-sanft" },
     "apfelschuss.meister": { s: "fanfare-klein" },
+    // Musketier: Stahl mit einer Tonleiter in der Serie, Schwünge, Stolpern,
+    // Tinte.
+    "musketier.wind": { s: "a-wind", schleife: true },
+    "musketier.stahl": { s: "tresor-klick" },
+    "musketier.saite": { s: "glocke" },
+    "musketier.hieb": { s: "woosh-kurz" },
+    "musketier.fehl": { s: "whomp-weich" },
+    "musketier.schild": { s: "klack" },
+    "musketier.mantel": { s: "flatter" },
+    "musketier.tinte": { s: "plitsch" },
+    "musketier.duell": { s: "trommelwirbel" },
+    "musketier.meister": { s: "fanfare-klein" },
+    "musketier.getroffen": { s: "krach" },
+    "musketier.schritt": { s: "holzblock" },
+    "musketier.messer": { s: "woosh-kurz" },
+    "musketier.blatt": { s: "boee" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -839,6 +855,7 @@
     pianoHoist: "klavierzuegler",
     bellRinger: "trychler",
     appleShot: "apfelschuss",
+    musketeer: "musketier",
   };
 
   // ---------------------------------------------------------------------------

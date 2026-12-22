@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-3";
+export const FASSUNG = "2026-12-22-4";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -622,6 +622,12 @@ export const SPIELE = [
     titel: "Apfelschuss", buehne: { id: "aps-stage", klasse: "cm-stage aps-stage" },
     text: "Zurückziehen, zielen, loslassen: Kein Apfel darf zu Boden fallen – ein Schweizer Reiseplakat wird lebendig, Tell kniet mit der Armbrust auf dem Marktplatz von Altdorf. Walter und Hedwig werfen die Äpfel, der Bolzen braucht einen Augenblick bis zum Ziel: vorhalten! Mehrere Äpfel auf einer Linie geben mit einem einzigen Bolzen viel mehr. Und immer wieder wird es still: Walter steht drüben mit dem Apfel auf dem Kopf, und du hast genau einen Schuss.",
     baut: "das lebende Reiseplakat von Altdorf mit Berg, Marktplatz, Volk, Tell mit der Armbrust und den fliegenden Äpfeln",
+  },
+  {
+    seite: "musketier", spiel: "musketeer", page: "musketier", js: "musketier.js",
+    titel: "Musketier", buehne: { id: "mus-stage", klasse: "cm-stage mus-stage" },
+    text: "Musketier: Allein gegen die ganze Garde – auf zwei geschwungenen Treppen kommen die Gegner von links und rechts, und jeder Treffer spritzt Farbe aufs Papier. Links tippen sticht links, rechts tippen sticht rechts, aber nur, wer in Reichweite steht. Wer ins Leere sticht, steht kurz ohne Deckung da. Hauptleute, Mantelträger, Messerwerfer, Schildträger und Läufer mischen sich unter die Garde, und nach jedem Blatt wartet ein Duell.",
+    baut: "musketier.js",
   },
 ];
 

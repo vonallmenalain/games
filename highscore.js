@@ -147,6 +147,7 @@
     { id: "pianoHoist", titel: "Klavierzügler", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.klavierzuegler", einheit: "Punkte" },
     { id: "bellRinger", titel: "Trychler", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.trychler", einheit: "Punkte" },
     { id: "appleShot", titel: "Apfelschuss", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.apfelschuss", einheit: "Punkte" },
+    { id: "musketeer", titel: "Musketier", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.musketier", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

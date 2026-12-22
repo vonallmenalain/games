@@ -96,4 +96,5 @@ export const SPIELE = {
   "pianoHoist": ["Klavierzügler", "Punkte"],
   "bellRinger": ["Trychler", "Punkte"],
   "appleShot": ["Apfelschuss", "Punkte"],
+  "musketeer": ["Musketier", "Punkte"],
 };

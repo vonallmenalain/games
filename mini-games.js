@@ -156,6 +156,7 @@
     { id: "pianoHoist", seite: "klavierzuegler", page: "klavierzuegler" },
     { id: "bellRinger", seite: "trychler", page: "trychler" },
     { id: "appleShot", seite: "apfelschuss", page: "apfelschuss" },
+    { id: "musketeer", seite: "musketier", page: "musketier" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -206,6 +207,7 @@
     pianoHoist: "2026-12-22",
     bellRinger: "2026-12-22",
     appleShot: "2026-12-22",
+    musketeer: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -354,6 +356,9 @@
     bellRinger: 1,
     // Apfelschuss: Neu (Dezember 2026), noch nicht eingestuft
     appleShot: 1,
+    // Musketier: Fechten mit zwei Eingaben (links, rechts) auf einem Plakat aus Papier und Tusche; Reichweite und
+    // Takt lesen, je Blatt ein Ort und ein Duell.
+    musketeer: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -656,6 +661,9 @@
     // Apfelschuss: a wohin die Armbrust zeigt (Grad), b wie weit gespannt (0 … 15), c der Schuss in diesen
     // 33 ms (Stärke, Richtung, Schritt), 4 am Ende
     appleShot: { fassung: "a1", eingabe: "c" },
+    // Musketier: a wie viele Tipps, b im wievielten Schritt der letzte (+1), c seine Seite (1 links, 2
+    // rechts, +10 am Ende); aus Saat und Tipps entsteht der Lauf neu.
+    musketeer: { fassung: "m1", eingabe: "abc" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
