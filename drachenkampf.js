@@ -1086,7 +1086,7 @@
     state.jubel = Math.min(1.5, state.jubel + 0.28 + 0.12 * k);
     if (k > 1) ruetteln(0.1 + 0.05 * k);
     if (!e.zweit) kids()?.vibrate?.(k > 1 ? 14 : 8);
-    hinweis("trudelt", "Fang ihn im Trudeln: +2!", 2.2);
+    if (!state.hinweis && S.ms > 5000) hinweis("trudelt", "Fang ihn im Trudeln: +2!", 2.2);
   }
 
   // Die Runde ist aus: Die Schnur ist ab, der Drachen am Dach – oder an einem Vogel.
@@ -1125,6 +1125,8 @@
   // Der Takt
   // ---------------------------------------------------------------------------
   function nachSchritt(S) {
+    // Wer am Anfang nur festhält, erfährt, wozu das Loslassen gut ist.
+    if (S.straff && S.zugT > 1.5 && S.ms < 9000) hinweis("lass", "Lass kurz los: Dann dreht er die Nase!", 2.6);
     ereignisse(S);
     if (S.punkte !== state.punkte) { state.punkte = S.punkte; shell.setCount(state.punkte); }
   }
@@ -1372,7 +1374,7 @@
     lampe: [896, 384, 96, 128], wolke0: [1000, 384, 340, 150], wolke1: [1348, 384, 280, 130], wolke2: [1636, 384, 240, 110],
     taube0: [896, 544, 128, 110], taube1: [1032, 544, 128, 110], taube2: [1168, 544, 128, 110], milan: [1304, 540, 300, 170], ziel: [1610, 520, 128, 128],
     m0: [0, 672, 110, 170], m1: [112, 672, 110, 170], m2: [224, 672, 110, 170], m3: [336, 672, 110, 170], m4: [448, 672, 110, 170], m5: [560, 672, 110, 170],
-    ich0: [680, 672, 210, 250], ich1: [896, 720, 210, 250], fern: [1120, 700, 96, 96], wedel: [1220, 720, 90, 200], tuch: [1320, 720, 200, 90], blume: [1530, 720, 96, 96],
+    ich0: [680, 672, 210, 250], ich1: [896, 720, 210, 250], tuch: [1320, 720, 200, 90], blume: [1530, 720, 96, 96],
   };
 
   // Der Leib eines Kampfdrachens: eine Raute mit geschwungenen Kanten, die
@@ -2211,7 +2213,7 @@
         const X = x + (Math.random() - 0.5) * zit, Y = y + (Math.random() - 0.5) * zit;
         const w = e.zust === "zielt" || e.zust === "stoss" ? Math.atan2(e.ey - e.sy, e.ex - e.sx) - Math.PI / 2 : clamp(-e.vx / 700, -0.8, 0.8);
         farben(ROT[0], ROT[0], ROT[0], 0.55 + 0.3 * k, 1); punkt(Q.halo, X, Y, 105 + 25 * Math.sin(state.zeit * 11));
-        if (e.zust === "stoss") { farben(ROT[0], GOLD, GOLD, 0.8, 0.4); stempel(Q.strahl, X - Math.cos(w + Math.PI / 2) * 92, Y - Math.sin(w + Math.PI / 2) * 92, 86, 170, w); }
+        if (e.zust === "stoss") { farben(ROT[0], GOLD, GOLD, 0.8, 0.4); stempel(Q.strahl, X - Math.cos(w + Math.PI / 2) * 92, Y - Math.sin(w + Math.PI / 2) * 92, 86, -170, w); }
         farben(ROT[0], ROT[1], ROT[2], 1, 0, zittert && k > 0.72 && Math.sin(state.zeit * 40) > 0 ? 0.55 : 0);
         const st = e.zust === "stoss" ? 1.14 : 1;
         stempel(Q.jaeger, X, Y, (126 / st) * view.gr, 126 * st * view.gr, w);
@@ -2317,7 +2319,7 @@
     }
     farben(CREME, CREME, CREME, 0.3 + 0.28 * nacht, 1); punkt(Q.halo, state.x, state.y, 128 + 26 * state.tempo);
     const w = state.h - Math.PI / 2, klapp = tot ? 0.35 + 0.65 * Math.abs(Math.cos(state.zeit * 6)) : S.straff && state.phase !== "bereit" ? 1 : 0.86 + 0.14 * Math.cos(state.flatter), st = state.streck;
-    if (!tot && S.straff && state.tempo > 0.4) { farben(CREME, CREME, CREME, 0.34 * Math.min(1, state.tempo), 0.7); stempel(Q.strahl, state.x - Math.cos(state.h) * 100, state.y - Math.sin(state.h) * 100, 92, 120 + 90 * state.tempo, w); }
+    if (!tot && S.straff && state.tempo > 0.4) { farben(CREME, CREME, CREME, 0.34 * Math.min(1, state.tempo), 0.7); stempel(Q.strahl, state.x - Math.cos(state.h) * 100, state.y - Math.sin(state.h) * 100, 92, -(120 + 90 * state.tempo), w); }
     farben(EIGEN[0], EIGEN[1], EIGEN[2], 1, 0, clamp(state.blitz, 0, 1));
     aufBogen(KONTUR, WEISS3);
     stempel(Q.eigen, state.x, state.y, 148 * view.gr * klapp * (1 - 0.11 * st), 148 * view.gr * (1 + 0.13 * st), w);

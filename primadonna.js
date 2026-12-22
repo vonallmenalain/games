@@ -1731,8 +1731,10 @@
       if (a !== 1 && a !== 3) { ende(); continue; }
       const x = (k + f) * kern.CD; if (x > K.WEITE + 0.4) break;
       const weit = 1 - clamp((x - K.REICH + 0.1) / 1.3, 0, 1); if (weit <= 0) { ende(); break; }
-      const c = stimmFarbe(S.ry[r]);
-      bandPunkt(xBild(x), yBild(S.ry[r] + state.vib[r]), i * kern.CD, weit * flackern, d0 * (0.5 + 0.5 * glattweg(x / 0.9)) * (0.45 + 0.55 * weit), c[0], c[1], c[2]);
+      // Ein Sprung wird im Bild zum Bogen: gemittelt über die Nachbarn, die klingen.
+      let y = S.ry[r] * 2, z = 2; for (const q of [(r + 1) % RINGN, (r + RINGN - 1) % RINGN]) if ((q !== (S.tick + 1) % RINGN || k) && (S.ra[q] === 1 || S.ra[q] === 3) && Math.abs(S.ry[q] - S.ry[r]) < 9) { y += S.ry[q]; z += 1; } y /= z;
+      const c = stimmFarbe(y);
+      bandPunkt(xBild(x), yBild(y + state.vib[r]), i * kern.CD, weit * flackern, d0 * (0.5 + 0.5 * glattweg(x / 0.9)) * (0.45 + 0.55 * weit), c[0], c[1], c[2]);
       offen = true;
     }
     ende();

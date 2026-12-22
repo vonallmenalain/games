@@ -2108,9 +2108,9 @@
     // Hochkant zählt die Breite: der Kran links, davor so viel Strasse, wie
     // die Kugel erreicht. Darunter, wo der Daumen liegt, der Untergrund.
     // Oben bleibt der Ausleger unter der Leiste mit den Knöpfen (frei).
-    view.s = Math.min(cssW / 21, (cssH - frei) / 24);
+    view.s = Math.min(cssW / 21, (cssH - frei) / 25.4);
     view.breit = cssW / view.s; view.hoch = cssH / view.s; view.quer = cssW > cssH;
-    view.boden = clamp(view.hoch - frei / view.s - 21, 2.8, view.hoch * 0.29);
+    view.boden = clamp(view.hoch - frei / view.s - 22.4, 2.8, view.hoch * 0.29);
     view.links = clamp(3.6 + (view.breit - 21) * 0.5, 3.6, 13.6);
     const w = Math.max(2, Math.round(cssW * dpr)), h = Math.max(2, Math.round(cssH * dpr));
     if (canvas.width !== w) canvas.width = w;
@@ -2162,7 +2162,10 @@
       if (n) { hinweisEl.textContent = HINWEIS[n]; hinweisEl.dataset.gold = n === "denkmal" || n === "raeumt" ? "1" : ""; state.hinweisBreit = hinweisEl.offsetWidth || 160; }
     }
     if (!w) return;
-    const b = state.hinweisBreit / 2 + 10, x = clamp((w[1] - cam.l) * cam.s, b, Math.max(b, view.cssW - b)), y = clamp(view.cssH - (w[2] - cam.u) * cam.s, 84, view.cssH - 40);
+    // Steht dort gerade ein «+6», rückt der Hinweis darüber.
+    const eng = state.schilder.some((Z) => Math.abs(Z.x - w[1]) < 7 && Math.abs(Z.y + 1.6 - w[2]) < 3);
+    state.hinweisHoch = misch(state.hinweisHoch || 0, eng ? 3.4 : 0, 0.16);
+    const b = state.hinweisBreit / 2 + 10, x = clamp((w[1] - cam.l) * cam.s, b, Math.max(b, view.cssW - b)), y = clamp(view.cssH - (w[2] + state.hinweisHoch - cam.u) * cam.s, 84, view.cssH - 40);
     hinweisEl.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
   }
 

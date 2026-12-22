@@ -1088,8 +1088,10 @@
       vec3 v = vOrt / d;
       vec2 p = vOrt.xz + uKamN.xz;
       float fl = vFarbe.g;
-      vec4 a = texture(uRausch, p * 0.013 + vec2(uMeer.w * 0.006, -uMeer.w * (0.01 + 0.12 * fl)));
-      vec4 b = texture(uRausch, p * 0.057 + vec2(-uMeer.w * 0.013, -uMeer.w * (0.008 + 0.3 * fl)));
+      vec4 a = texture(uRausch, p * 0.013 + vec2(uMeer.w * 0.006, -uMeer.w * 0.012));
+      // Still und strömend, je mit festem Tempo, gemischt: Liefe das Tempo selbst
+      // aus, verzöge sich das Muster mit der Zeit immer mehr.
+      vec4 b = mix(texture(uRausch, p * 0.057 + vec2(-uMeer.w * 0.013, -uMeer.w * 0.008)), texture(uRausch, p * 0.057 + vec2(-uMeer.w * 0.013, -uMeer.w * 0.1)), clamp(fl * 4.5, 0.0, 1.0));
       vec2 nn = ((a.gb - 0.5) * 0.5 + (b.gb - 0.5) * 0.42) * (1.0 / (1.0 + d * 0.006));
       vec3 n = normalize(vec3(nn.x, 1.0, nn.y));
       vec3 r = reflect(v, n);
@@ -1358,8 +1360,14 @@
         // Wasser, wo das Land unter dem Spiegel liegt.
         const ga = kern.grund(z0 + G.z[a]) - y0, gb = kern.grund(z0 + G.z[b]) - y0, gc = kern.grund(z0 + G.z[c]) - y0, gd = kern.grund(z0 + G.z[d]) - y0;
         if (G.h[a] < ga + 0.3 || G.h[b] < gb + 0.3 || G.h[c] < gc + 0.3 || G.h[d] < gd + 0.3) {
-          const steil = clamp((ga - gd) / 6, 0, 1), imSee = kern.seeBei(W, (G.u[a] + G.u[c]) / 2, z0 + (G.z[a] + G.z[c]) / 2) > 0.02, fl = k >= li && k <= li + 3 && !imSee ? 0.22 + steil : steil;
-          const w = (i, y) => { EF[0] = clamp((y - G.h[i]) / 5, 0, 1); EF[1] = fl; EF[2] = 0; EF[3] = 1; ecke(NASS, G.x[i], y, G.z[i], 0, 1, 0, 1); };
+          // Wie rasch es fliesst, steht an jeder Ecke: Vom Bach in den See
+          // läuft es aus, ohne Kante.
+          const bach = k >= li && k <= li + 3 ? 0.22 : 0;
+          const w = (i, y) => {
+            const z = z0 + G.z[i], steil = clamp((kern.grund(z - RW / 2) - kern.grund(z + RW / 2)) / 6, 0, 1);
+            EF[0] = clamp((y - G.h[i]) / 5, 0, 1); EF[1] = steil + (bach ? bach * (1 - Math.min(1, kern.seeBei(W, G.u[i], z) * 1.6)) : 0); EF[2] = 0; EF[3] = 1;
+            ecke(NASS, G.x[i], y, G.z[i], 0, 1, 0, 1);
+          };
           w(a, ga); w(b, gb); w(c, gc); w(a, ga); w(c, gc); w(d, gd);
         }
       }
@@ -2871,8 +2879,8 @@
   const lenke = (px) => { eingabe.uz += px * clamp(230 / Math.max(300, view.cssW), 0.2, 0.62); };
   function tastenTakt(dt) {
     const r = (druck.rechts ? 1 : 0) - (druck.links ? 1 : 0);
-    druck.tempo = r ? Math.min(1, (druck.tempo || 0) + dt * 5) : 0;
-    if (r) eingabe.uz = clamp(eingabe.uz, state.S.u - 26, state.S.u + 26) + r * dt * (26 + 62 * druck.tempo);
+    druck.tempo = r ? Math.min(1, (druck.tempo || 0.3) + dt * 6) : 0;
+    if (r) eingabe.uz = clamp(eingabe.uz, state.S.u - 26, state.S.u + 26) + r * dt * (34 + 66 * druck.tempo);
   }
 
   shell = shellApi.mount({
@@ -2935,9 +2943,7 @@
   // Das Tal als Text: was bis nach so vielen Metern kommt – für die Prüfung
   // «dasselbe Tal».
   function kursText(meter = 6000) {
-    const W = kern.neueWelt(state.S.W.saat);
-    W.saat = state.S.W.saat;
-    const S = state.S.W, z = (l, f) => l.map(f).join(" ");
+    const S = kern.neueWelt(state.S.W.saat), z = (l, f) => l.map(f).join(" ");
     kern.weltBis(S, meter);
     return [`Saat ${S.saat}`, z(S.beute, (b) => `${b.art}${Math.round(b.z0)}/${Math.round(b.u0)}`), z(S.bogen, (b) => `B${b.z}/${Math.round(b.u)}`), z(S.seile, (b) => `S${b.z}`), z(S.ballone, (b) => `L${b.z}/${Math.round(b.u0)}`), z(S.adler, (b) => `A${b.z}`), z(S.boeen, (b) => `W${b.z}`), z(S.rippen, (b) => `R${b.z}`), z(S.aufwind, (b) => `H${b.z}/${Math.round(b.u)}`)].join("\n");
   }

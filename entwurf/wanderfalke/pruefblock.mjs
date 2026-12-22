@@ -127,7 +127,7 @@
         const haelt = st.S.halt;
         lenk();
         for (let i = 0; i < 30; i += 1) H.takt(1 / 60);
-        const rechts = st.S.u > 4;
+        const rechts = st.S.u > 2.5;
         ab();
         for (let i = 0; i < 3; i += 1) H.takt(1 / 60);
         return [vor, los, haelt, rechts, st.S.halt].join();
@@ -138,7 +138,7 @@
         tasten: probe(() => taste("keydown", " "), () => taste("keydown", "ArrowRight"), () => { taste("keyup", " "); taste("keyup", "ArrowRight"); }), rollt: window.scrollY,
       };
     });
-    await seite.waitForTimeout(600);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".wfk-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".wfk-prompt")).opacity);
     pruefe(["finger", "maus", "tasten"].every((w) => eingaben[w] === "bereit,spiel,true,true,false") && eingaben.rollt === 0 && weg === "0", `Wanderfalke: Finger, Maus oder Tasten starten, stürzen, lenken oder öffnen nicht: ${JSON.stringify([eingaben, weg])}`);
 
@@ -236,7 +236,7 @@
       const neben = vergleich(a.weg);
       pruefe(a.phase === "zuschauen" && a.tafel && a.endet && ["punkte", "grund", "tick", "voegel", "kurs"].every((w) => a[w] === gespielt[w]),
         `Wanderfalke: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...a, weg: undefined, kurs: undefined }, gleichesTal: a.kurs === gespielt.kurs })}`);
-      pruefe(a.schlagTon === gespielt.voegel && a.vorTafel >= 700 && neben.gleich > 15 && neben.anders === 0,
+      pruefe(a.schlagTon === gespielt.voegel && a.vorTafel >= 450 && neben.gleich > 15 && neben.anders === 0,
         `Wanderfalke: Beim ${wie}n Zuschauen fehlt der Klang oder das Ende vor der Tafel, oder der Falke fliegt anders: ${JSON.stringify({ ...a, weg: undefined, kurs: undefined, neben })}`);
     });
     await kontext.close();

@@ -748,7 +748,7 @@
   };
   const lauf = () => (state.demo ? state.demo.S : state.S);
 
-  let shell = null, feld = null, canvas = null, frame = null, last = 0, stepTimer = null, gegner = null, zuschauer = null, erstesMal = true, finger = null, taste = false;
+  let shell = null, feld = null, canvas = null, frame = null, last = 0, stepTimer = null, gegner = null, zuschauer = null, erstesMal = true, schild = null, finger = null, taste = false;
   function clearStep() { if (stepTimer) { window.clearTimeout(stepTimer); stepTimer = null; } }
   function stopLoop() { if (frame) { window.cancelAnimationFrame(frame); frame = null; } }
 
@@ -1372,7 +1372,8 @@
     const nurOrt = () => { gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); };
     const G = {
       art: "gl", gl,
-      groesse(w, h) { pw = w; ph = h; for (const s of seiten.values()) gl.deleteTexture(s.t); seiten.clear(); },
+      // Ändert sich nur die Auflösung (behalten), bleiben die gemalten Seiten: Sie werden gestreckt.
+      groesse(w, h, behalten = false) { pw = w; ph = h; if (behalten) return; for (const s of seiten.values()) gl.deleteTexture(s.t); seiten.clear(); },
       bogen() { gl.bindTexture(gl.TEXTURE_2D, tA); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ATLAS.c); },
       // Eine gemalte Seite hinüberreichen, in Streifen: Auf einmal hielte es das Bild an.
       lade(c, alles = false) {
@@ -1438,7 +1439,7 @@
     const G = {
       art: "2d", g,
       groesse(w, h) { pw = w; ph = h; alt = null; }, bogen() {}, lade: () => true, vergiss() {}, beginn() {}, aus() {}, schluss() { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; },
-      seite(c) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(c, 0, 0); },
+      seite(c) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(c, 0, 0, pw, ph); },
       lege(b, a) { g.globalAlpha = a < 0 ? 0 : a > 1 ? 1 : a; g.setTransform(M[0], M[1], -M[2], -M[3], M[4], M[5]); g.drawImage(ATLAS.c, b.px, b.py, b.pw, b.ph, b.ex0, -b.ey1, b.ex1 - b.ex0, b.ey1 - b.ey0); },
       alt(malen) { malen(); alt ||= leinwand(pw, ph); G.schluss(); alt.getContext("2d").drawImage(canvas, 0, 0); },
       wende(f, r) {
@@ -2136,6 +2137,42 @@
       if (u >= 1) state.wende = null;
     }
     maler.schluss();
+    zeichneGeister();
+  }
+
+  // Die Gegner: Jeder steht mit seiner kleinen Schleuder auf einer Wolke oben
+  // im Bild und wirft, wie er damals geworfen hat – in seiner Farbe, mit
+  // Namen, auf einem eigenen Blatt über dem Bild (nur da, wenn es sie gibt).
+  const WOLKEN = [[5.6, 0], [10.6, 0.15], [8.1, -0.1], [12.6, -0.05], [4.5, 1.65], [9.4, 1.75], [6.9, 1.6], [11.8, 1.7]];
+  function zeichneGeister() {
+    const orte = gegner && state.phase === "spiel" && !state.endet ? window.LernappGeist?.orte?.(gegner) || [] : [];
+    if (!orte.length && !schild) return;
+    if (!schild) { schild = document.createElement("canvas"); schild.className = "bur-schild"; schild.setAttribute("aria-hidden", "true"); feld.append(schild); }
+    const d = Math.min(2, view.dpr), w = Math.round(view.cssW * d), h = Math.round(view.cssH * d), g = schild.getContext("2d");
+    if (schild.width !== w || schild.height !== h) { schild.width = w; schild.height = h; } else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); }
+    const zeigen = [], m = view.m, oben = view.rahmen.y1 - 1.75, k = view.hoch ? 0.62 : 0.56, da = state.rubrik ? 0.25 : 1;
+    g.lineJoin = g.lineCap = "round";
+    orte.forEach((o) => {
+      // Wem zugeschaut wird, der steht schon gross in der Burg.
+      if (o.ziel) return;
+      if (zeigen.length >= WOLKEN.length) return;
+      const [x, t] = WOLKEN[zeigen.length], y = oben - t + 0.05 * sin(state.zeit * 1.3 + x), a = o.a * Math.PI / 180 - 0.25, C = cos(a), N = sin(a);
+      g.setTransform(m * d * k, 0, 0, -m * d * k, (view.ox + x * m) * d, (view.oy - y * m) * d);
+      g.globalAlpha = 0.8 * da * o.blass;
+      g.strokeStyle = TINTE; g.lineWidth = 0.1; g.fillStyle = "#f8eed6";
+      g.beginPath(); g.moveTo(-1.2, -0.1); g.quadraticCurveTo(-1.5, -0.6, -0.8, -0.6); g.quadraticCurveTo(-0.3, -0.95, 0.2, -0.62); g.quadraticCurveTo(0.9, -0.9, 1.1, -0.5); g.quadraticCurveTo(1.6, -0.3, 1.2, -0.1); g.closePath(); g.fill(); g.stroke();
+      const zug = (dick, l) => { for (const [f, b] of [[TINTE, dick + 0.14], [o.farbe || "#d9c7ff", dick]]) { g.strokeStyle = f; g.lineWidth = b; g.beginPath(); for (let i = 0; i < l.length; i += 4) { g.moveTo(l[i], l[i + 1]); g.lineTo(l[i + 2], l[i + 3]); } g.stroke(); } };
+      zug(0.13, [-0.55, 0, 0, 0.95, 0.55, 0, 0, 0.95, -0.4, 0.22, 0.4, 0.22]);
+      zug(0.12, [-C * 0.5, 0.95 - N * 0.5, C * 1.15, 0.95 + N * 1.15]);
+      g.fillStyle = o.farbe || "#d9c7ff"; g.strokeStyle = TINTE; g.lineWidth = 0.08;
+      g.beginPath(); g.rect(-C * 0.5 - 0.2, 0.95 - N * 0.5 - 0.42, 0.4, 0.4); g.fill(); g.stroke();
+      g.beginPath(); g.arc(C * 1.3, 0.95 + N * 1.3, 0.17, 0, TAU); g.fill(); g.stroke();
+      zeigen.push({ ...o, blass: o.blass * da, weit: "", sx: view.ox + x * m, sy: view.oy - (y - 1.05 * k) * m + 13 });
+    });
+    g.globalAlpha = 1;
+    if (!zeigen.length) return;
+    g.setTransform(d, 0, 0, d, 0, 0);
+    window.LernappGeist.namen(g, zeigen, { breit: view.cssW, hoch: view.cssH });
   }
   // Die Seite wenden: Was jetzt zu sehen ist, wird Pergament und rollt sich nach links ab.
   function umblaettern(k, dauer = 0.95) {
@@ -2153,7 +2190,7 @@
   let titel = null;
   const titelLiegt = () => state.titel;
   function titelHolen() {
-    if (titel && titel.width === view.pw && titel.height === view.ph) return titel;
+    if (titel) return titel;
     titel = leinwand(view.pw, view.ph);
     const c = titel.getContext("2d", { alpha: false }), A = view, m = A.m * A.dpr, r = kern.wuerfel(77), B = A.R - A.L, H = A.O - A.U;
     c.setTransform(m, 0, 0, -m, A.ox * A.dpr, A.oy * A.dpr);
@@ -2174,13 +2211,19 @@
   // ---------------------------------------------------------------------------
   // Klang
   // ---------------------------------------------------------------------------
+  const TON = {
+    schwung: "burgbelagerung.schwung", schlinge: "burgbelagerung.schlinge", erde: "burgbelagerung.erde", holz: "burgbelagerung.holz",
+    panzer: "burgbelagerung.panzer", hase: "burgbelagerung.hase", mauer: "burgbelagerung.mauer", glocke: "burgbelagerung.glocke",
+    kuh: "burgbelagerung.kuh", blatt: "burgbelagerung.blatt", horn: "burgbelagerung.horn", gefahr: "burgbelagerung.gefahr",
+    feuer: "burgbelagerung.feuer",
+  };
   const zuletzt = new Map();
   function ton(name, o = {}, pause = 45) {
     if (state.demo) return;
     const ms = performance.now();
     if (ms - (zuletzt.get(name) ?? -1e9) < pause) return;
     zuletzt.set(name, ms);
-    klang()?.ton?.(`burgbelagerung.${name}`, o);
+    klang()?.ton?.(TON[name], o);
   }
   let leier = null;
   function kulisseAn() { kulisseAus(); leier = klang()?.kulisse?.("burgbelagerung.leier", { laut: 0.6 }) || null; }
@@ -2348,6 +2391,7 @@
   function buildPlatz() {
     const platz = shell.el("div", "bur-platz");
     feld = shell.el("div", "bur-feld");
+    schild = null;
     platz.append(feld);
     if (canvas && maler) feld.append(canvas); else leinwandNeu();
     return platz;
@@ -2370,9 +2414,12 @@
     dpr = Math.round(Math.max(1, Math.min(dpr, Math.sqrt(3.2e6 / (cssW * cssH)))) * 100) / 100;
     const frei = Math.min(cssH * 0.3, shell?.frei?.(canvas) || 0), sicher = Math.min(48, sicherUnten());
     if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr && frei === view.frei && sicher === view.sicher) return;
+    // Drosselt der Rahmen mitten im Spiel die Auflösung, wird nichts neu gemalt – das stockte erst recht.
+    const nurDpr = cssW === view.cssW && cssH === view.cssH && frei === view.frei && sicher === view.sicher && dpr < view.dpr && dpr > ATLAS.s / view.m * 0.5;
     Object.assign(view, { cssW, cssH, dpr, frei, sicher, pw: Math.round(cssW * dpr), ph: Math.round(cssH * dpr) });
-    rechnen();
     canvas.width = view.pw; canvas.height = view.ph;
+    if (nurDpr) { maler.groesse(view.pw, view.ph, true); return; }
+    rechnen();
     vorratLeeren();
     state.wende = null; titel = null;
     maler.groesse(view.pw, view.ph);
@@ -2654,7 +2701,7 @@
     host, spiel: "castleSiege", fassung: "b1", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "castleSiege", host, art: "tempo", fassung: "b1", zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "castleSiege", host, art: "tempo", fassung: "b1", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();

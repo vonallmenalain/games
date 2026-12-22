@@ -37,7 +37,7 @@
         const buch = { summe: 0, locker: 0, n: 0 };
         while (!S.aus && S.ms < bis) {
           kern.schritt(S, zieht(S));
-          for (const e of S.ereignis) if (e.art === "kapp") { buch.n += 1; buch.summe += e.wert; if (!S.straff || S.zugT < K.SCHARF - 1e-6) buch.locker += 1; }
+          for (const e of S.ereignis) if (e.art === "kapp") { buch.n += 1; buch.summe += e.wert; if ((!S.straff || S.zugT < K.SCHARF - 1e-6) && !S.ereignis.some((x) => x.art === "prall")) buch.locker += 1; }
         }
         return { ms: S.ms, punkte: S.punkte, grund: S.grund, fang: S.fang, meister: S.meister, buch };
       };

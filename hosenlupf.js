@@ -385,12 +385,12 @@
     const GEGNER = {
       lehrling: { block: 0.75, ruhe: 0.9, fest: 0.1, m: 0.8, gr: 0.96, kraft: 0.75, druck: 0.62, lupf: 0.82, halt: 0.86, breit: 0.85, schritt: 0.21, reakt: 0.3, gegen: 0.5, warte: 2.3, ansage: 1.15, konter: 0.62, lang: 0.5, plan: ["stoss", "zug"] },
       metzger: { block: 0.72, ruhe: 0.6, fest: 0.54, m: 1.5, gr: 0.95, kraft: 1.1, druck: 0.98, lupf: 0.9, halt: 1.04, breit: 1.2, schritt: 0.22, reakt: 0.46, gegen: 0.75, warte: 2, ansage: 1.3, konter: 0.7, lang: 0.56, plan: ["stoss"] },
-      senn: { block: 0.72, ruhe: 0.6, fest: 0.56, m: 1.15, gr: 1, kraft: 1, druck: 0.95, lupf: 0.95, halt: 0.98, breit: 1, schritt: 0.18, reakt: 0.36, gegen: 0.7, warte: 1.5, ansage: 1.15, konter: 0.54, lang: 0.52, plan: ["zug"] },
-      langer: { block: 0.7, ruhe: 0.6, fest: 0.58, m: 1.05, gr: 1.2, kraft: 0.85, druck: 0.9, lupf: 1.15, halt: 0.9, breit: 0.95, schritt: 0.22, reakt: 0.52, gegen: 0.7, warte: 1.35, ansage: 1.1, konter: 0.5, lang: 0.5, plan: ["hebel", "stoss", "hebel", "zug"] },
+      senn: { block: 0.72, ruhe: 0.6, fest: 0.56, m: 1.15, gr: 1, kraft: 1, druck: 0.95, lupf: 0.95, halt: 0.98, breit: 1, schritt: 0.18, reakt: 0.36, gegen: 0.7, warte: 1.5, ansage: 1.15, konter: 0.6, lang: 0.52, plan: ["zug"] },
+      langer: { block: 0.7, ruhe: 0.6, fest: 0.55, m: 1.05, gr: 1.2, kraft: 0.85, druck: 0.9, lupf: 1.15, halt: 0.9, breit: 0.95, schritt: 0.22, reakt: 0.52, gegen: 0.7, warte: 1.35, ansage: 1.1, konter: 0.56, lang: 0.5, plan: ["hebel", "stoss", "hebel", "zug"] },
       turner: { block: 0.68, ruhe: 0.6, fest: 0.58, m: 0.85, gr: 0.94, kraft: 1.05, druck: 1, lupf: 0.95, halt: 0.95, breit: 0.95, schritt: 0.13, reakt: 0.17, gegen: 0.8, warte: 1.15, ansage: 0.95, konter: 0.46, lang: 0.3, plan: ["sprung", "zug", "sprung", "stoss"] },
       zwilling: { block: 0.66, ruhe: 0.6, fest: 0.62, m: 0.95, gr: 0.98, kraft: 1, druck: 1, lupf: 0.95, halt: 0.96, breit: 1, schritt: 0.16, reakt: 0.26, gegen: 0.8, warte: 1.05, ansage: 0.9, konter: 0.42, lang: 0.4, plan: ["stoss", "zug"] },
-      boeser: { block: 0.6, ruhe: 0.2, fest: 0.76, m: 1.45, gr: 1.05, kraft: 1.2, druck: 1.1, lupf: 1.12, halt: 1.06, breit: 1.15, schritt: 0.15, reakt: 0.36, gegen: 0.95, warte: 1.05, ansage: 0.85, konter: 0.34, lang: 0.34, plan: ["finte", "stoss", "zug", "finte", "hebel"] },
-      muni: { block: 0.6, ruhe: 0.2, fest: 0.76, m: 2.1, gr: 1.02, kraft: 1.3, druck: 1.12, lupf: 1, halt: 1.08, breit: 1.25, schritt: 0.2, reakt: 0.55, gegen: 0.9, warte: 1.0, ansage: 0.95, konter: 0.46, lang: 0.42, plan: ["stoss", "stoss", "hebel"], leben: 2 },
+      boeser: { block: 0.6, ruhe: 0.2, fest: 0.72, m: 1.45, gr: 1.05, kraft: 1.2, druck: 1.1, lupf: 1.12, halt: 1.06, breit: 1.15, schritt: 0.15, reakt: 0.36, gegen: 0.95, warte: 1.15, ansage: 0.9, konter: 0.4, lang: 0.34, plan: ["finte", "stoss", "zug", "finte", "hebel"] },
+      muni: { block: 0.6, ruhe: 0.2, fest: 0.7, m: 2.1, gr: 1.02, kraft: 1.3, druck: 1.12, lupf: 1, halt: 1.08, breit: 1.25, schritt: 0.2, reakt: 0.55, gegen: 0.9, warte: 1.2, ansage: 1.05, konter: 0.52, lang: 0.42, plan: ["stoss", "stoss", "hebel"], leben: 2 },
     };
     for (const k in GEGNER) { const A = GEGNER[k]; A.art = k; A.lehne = A.lehne || 1; A.leben = A.leben || 1; }
     const ICH = { art: "ich", fest: 0, m: 1, gr: 1, kraft: 1.2, druck: 1, lupf: 1, halt: 1, lehne: 1, breit: 1, schritt: 0.15, leben: 1 };
@@ -449,7 +449,7 @@
     function neuerLauf(W) {
       const ich = figur(1, -0.42, ICH);
       const S = {
-        W, tick: 0, ms: 0, gang: 0, ph: "griff", pt: 0, griff: 0, mu: 1, wind: 0, boe: { t: -1.2, R: 0 }, lupe: 0, schutz: 0, will: 0, nochmal: 0, beideVorhin: false, nach: 0,
+        W, tick: 0, ms: 0, gang: 0, ph: "griff", pt: 0, griff: 0, sucht: 0, mu: 1, wind: 0, boe: { t: -1.2, R: 0 }, lupe: 0, schutz: 0, will: 0, nochmal: 0, beideVorhin: false, nach: 0,
         ich, er: null, beide: null, alt: null, altX: 0,
         punkte: 0, siege: 0, wuerfe: 0, best: 0,
         ki: { ph: "warten", t: 0, nr: 0, art: "", R: 0, konter: 0, w: 0, gegen: 0, seit: 0, vorDir: 0, vorT: 0, stolper: 0, halt: 0, haltR: 0 },
@@ -613,14 +613,17 @@
       // Nach einem Wurf ohne Ende: wieder zueinander, wieder greifen.
       if (S.ph === "griff" || (S.ph === "kampf" && (S.griff < 1 || I.liegt > 0.05 || E.liegt > 0.05))) {
         const frei = I.flug <= 0 && E.flug <= 0 && I.schlaff <= 0 && E.schlaff <= 0 && I.liegt <= 0 && E.liegt <= 0;
-        const ab = E.hx - I.hx, s = betrag(ab) < 0.3 ? I.d : ab < 0 ? -1 : 1;
+        const ab = E.hx - I.hx, s = betrag(ab) < 0.3 && S.sucht < 1 ? I.d : ab < 0 ? -1 : 1;
         if (frei) {
           I.d = s; E.d = -s;
-          if (ab * s > 0.95) { if (!I.dir) I.dir = s * 0.5; E.dir = -s * (S.ph === "griff" ? 1 : 0.8); }
+          if (ab * s > 0.95) { const eil = S.pt > 0.7 && ab * s > 1.5; if (!I.dir || eil) I.dir = s * (eil ? 0.9 : 0.5); E.dir = -s * (eil ? 1.35 : S.ph === "griff" ? 1 : 0.8); }
           // Zu nah, um zu greifen: einen halben Schritt auseinander.
           else if (ab * s < 0.55) { I.hu -= s * 0.09; I.su -= s * 0.09; E.hu += s * 0.09; E.su += s * 0.09; }
-          if (ab * s < 1.25 && ab * s > 0.3 && I.sy - I.hy > 0.45 && E.sy - E.hy > 0.45) S.griff = Math.min(1, S.griff + h * 4.2);
+          // Dauert es zu lange (gebückt am Rand), greifen sie eben so.
+          S.sucht += h;
+          if (ab * s < 1.25 && ab * s > 0.3 && ((I.sy - I.hy > 0.45 && E.sy - E.hy > 0.45) || S.sucht > 1.8)) S.griff = Math.min(1, S.griff + h * 4.2);
         } else if (I.liegt > 0.05 || E.liegt > 0.05) S.griff = Math.max(0, S.griff - h * 8);
+        if (S.griff >= 1) S.sucht = 0;
         if (S.ph === "griff" && S.griff >= 1) { S.ph = "kampf"; S.pt = 0; S.ereignis.push({ art: "gang", nr: S.gang }); }
       }
       // Wer unter dem Fallenden steht und genau dann noch einmal lupft, wenn er
@@ -652,7 +655,9 @@
       if (S.ph === "kampf") {
         // Wer den anderen in der Luft hat, darf dabei selbst umfallen.
         S.schutz = E.flug > 0 ? 0.3 : Math.max(0, S.schutz - h);
-        if (E.platt) gewonnen(S); else if (I.platt && S.schutz <= 0) { S.ph = "platt"; S.pt = 0; S.aus = true; S.grund = E.art.art; S.ereignis.push({ art: "verloren", x: I.hx }); }
+        // Wer gerade selbst durch die Luft fliegt, gewinnt nicht, weil der andere
+        // beim Wurf mit hinfällt – erst muss er wieder unten sein.
+        if (E.platt && I.flug <= 0) gewonnen(S); else if (I.platt && S.schutz <= 0) { S.ph = "platt"; S.pt = 0; S.aus = true; S.grund = E.art.art; S.ereignis.push({ art: "verloren", x: I.hx }); }
       } else if (S.ph === "platt") {
         if (!S.muniAuf) E.schlaff = 1;
         if (S.pt > (S.muniAuf ? 0.6 : K.PLATT_T)) {

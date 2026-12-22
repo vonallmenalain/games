@@ -1106,6 +1106,15 @@
       N.kasten(Math.min(s * x, s * (x - 0.6)), y + 0.32, -0.1, Math.max(s * x, s * (x - 0.6)), y + 0.42, 0.02);
     }
     N.stil(M.gold); for (const s of [-1, 1]) { N.kasten(s * b - 0.09, 0, -0.14, s * b + 0.09, 4.35, 0.04); N.kasten(s * (b + 0.35) - 0.04, 0, -0.06, s * (b + 0.35) + 0.04, 5.2, 0.02); N.kasten(s * (b + 0.6) - 0.025, 0, -0.06, s * (b + 0.6) + 0.025, 5.7, 0.02); }
+    // Daneben eine Stadt aus Smaragd und Gold, von der Tür weg immer niedriger.
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 6; i += 1) {
+        const x0 = b + 0.72 + i * 0.36, x1 = x0 + 0.3, y = 5.9 - i * 0.62, u = Math.min(s * x0, s * x1), o = Math.max(s * x0, s * x1);
+        N.stil(M.smaragd, "#ffffff", 0.05).vier([u, 1.12, -0.012], [o, 1.12, -0.012], [o, y, -0.012], [u, y, -0.012]);
+        N.stil(M.gold).kasten(u, y, -0.03, o, y + 0.05, 0.02); N.kasten((u + o) / 2 - 0.016, 1.12, -0.03, (u + o) / 2 + 0.016, y + 0.42, 0.02);
+      }
+      N.kasten(Math.min(s * (b + 0.62), s * W), 1.02, -0.07, Math.max(s * (b + 0.62), s * W), 1.12, 0.02); N.kasten(Math.min(s * (b + 0.62), s * W), 0, -0.05, Math.max(s * (b + 0.62), s * W), 0.16, 0.02);
+    }
     // Darüber die aufgehende Sonne.
     for (let i = 0; i <= 14; i += 1) { const w = Math.PI * (i / 14), l = i % 2 ? 1.5 : 2.0; N.stil(M.gold, "#ffffff", i % 2 ? 0.1 : 0.3).stab(Math.cos(w) * 0.55, 5.5 + Math.sin(w) * 0.55, -0.06, Math.cos(w) * l, 5.5 + Math.sin(w) * l, -0.06, 0.02, 0.07, 5); }
     N.stil(M.licht, "#ffe3a0", 0.9).kugel(0, 5.5, -0.04, 0.45, 0.45, 0.1, 8);
@@ -2026,13 +2035,13 @@
     const ms = performance.now();
     if (ms - (zuletzt.get(id) ?? -1e9) < pause) return;
     zuletzt.set(id, ms);
-    klang()?.ton?.(`champagner.${id}`, o);
+    klang()?.ton?.(id, o);
   }
   // Jedes Glas hat seinen Ton, alle zusammen einen Akkord (C6/9) – wie sie
   // auch aneinanderstossen, es klingt.
   const STIMMUNG = [84, 91, 88, 96, 93, 86, 100, 98, 103, 79, 105, 108];
   const noteVon = (G) => STIMMUNG[G.id % STIMMUNG.length] - (G.art === 1 ? 12 : 0);
-  function klingen(G, laut) { ton("glas", { laut: clamp(laut, 0.06, 1), note: noteVon(G) }, 24); }
+  function klingen(G, laut) { ton("champagner.glas", { laut: clamp(laut, 0.06, 1), note: noteVon(G) }, 24); }
   function kulisseAn() {
     kulisseAus();
     klBand = klang()?.kulisse?.("champagner.kapelle", { laut: 0.55 }) || null;
@@ -2068,7 +2077,7 @@
       }
       L.vy -= 3.3 * dt; L.x += L.vx * dt; L.y += L.vy * dt; L.z += L.vz * dt; L.kk += L.vk * dt; L.dreh += L.vd * dt;
       if (Math.random() < dt * 40) spritzer(L.x, L.y + 0.06, L.z, 1, 0.3);
-      if (L.y < L.tief) { scherben(L.x, L.y, L.z, 9); spritzer(L.x, L.y, L.z, 7); if (!L.still) ton("scherben", { laut: 0.75, hoehe: 0.92 + Math.random() * 0.2 }, 70); state.faellt.splice(i, 1); }
+      if (L.y < L.tief) { scherben(L.x, L.y, L.z, 9); spritzer(L.x, L.y, L.z, 7); if (!L.still) ton("champagner.scherben", { laut: 0.75, hoehe: 0.92 + Math.random() * 0.2 }, 70); state.faellt.splice(i, 1); }
     }
   }
   function stossen(G, nx, nz, v) { const V = schauVon(G), k = Math.min(9, 13 * v); V.ux += nx * k; V.uz += nz * k; V.wx += nx * k * 0.7; V.wz += nz * k * 0.7; V.blitz = Math.max(V.blitz, Math.min(1.2, v * 2.4)); }
@@ -2086,22 +2095,22 @@
       else if (e.art === "serviert") {
         const { D, plus, s } = e; gastBild(D).hat = true;
         hinaus(G, s * 0.75, 0.55, 0.05, 0, "serviert"); schild(plus, clamp(G.x + s * 0.05, -0.2, 0.2), 0.16, G.y, 0.034 + plus * 0.005, plus >= K.SERIE_BIS ? [1, 0.95, 0.65] : GOLD, 1);
-        funkeln(1, G.x, 0.1, G.y, 5 + plus, 0.35, GOLD); ton("serviert", { laut: 0.6 + plus * 0.06, note: 72 + [0, 4, 7, 9, 12][plus - 1] }, 40); kids()?.vibrate?.(8);
+        funkeln(1, G.x, 0.1, G.y, 5 + plus, 0.35, GOLD); ton("champagner.serviert", { laut: 0.6 + plus * 0.06, note: 72 + [0, 4, 7, 9, 12][plus - 1] }, 40); kids()?.vibrate?.(8);
         state.serieBild = 1;
       } else if (e.art === "vorbei") gastBild(e.D).weg = true;
       else if (e.art === "faellt") {
         const w = Math.hypot(G.nx, G.ny) || 1; hinaus(G, (G.nx / w) * 0.34 + G.vx * 0.4, 0.28, (G.ny / w) * 0.34 + G.vy * 0.4, 5.5);
         state.stoss = Math.max(state.stoss, 0.42); if (state.blitz < 0.2) { state.blitz = 0.24; state.blitzF = ROT; } klingen(G, 0.7); kids()?.vibrate?.(22);
       } else if (e.art === "drauf") { stossen(G, G.vx < 0 ? -1 : 1, 0, 0.2); klingen(G, 0.32); } else if (e.art === "bar") {
-        ton("nachschub", { laut: 0.8 }); state.blitz = Math.max(state.blitz, 0.16); state.blitzF = [0.5, 1, 0.75]; funkeln(1, e.D.s * 0.25, 0.1, 0, 10, 0.4, [0.8, 1, 0.9]);
+        ton("champagner.nachschub", { laut: 0.8 }); state.blitz = Math.max(state.blitz, 0.16); state.blitzF = [0.5, 1, 0.75]; funkeln(1, e.D.s * 0.25, 0.1, 0, 10, 0.4, [0.8, 1, 0.9]);
       } else if (e.art === "stufe") {
-        ton("stufe", { laut: 0.7 + e.k * 0.1, hoehe: 1 + e.k * 0.09 }, 0); state.hubV += 0.55; state.nickV -= 0.42; state.stoss = Math.max(state.stoss, 0.4); for (const q of S.G) { stossen(q, streu(1), streu(1), 0.3); if (Math.random() < 0.6) klingen(q, 0.35); } kids()?.vibrate?.(12);
+        ton("champagner.stufe", { laut: 0.7 + e.k * 0.1, hoehe: 1 + e.k * 0.09 }, 0); state.hubV += 0.55; state.nickV -= 0.42; state.stoss = Math.max(state.stoss, 0.4); for (const q of S.G) { stossen(q, streu(1), streu(1), 0.3); if (Math.random() < 0.6) klingen(q, 0.35); } kids()?.vibrate?.(12);
       } else if (e.art === "schlag") {
-        ton("schlag", { laut: e.n % 2 ? 0.75 : 0.55, hoehe: e.n % 2 ? 1.25 : 1 }, 0); state.beat = 1; state.hubV += 0.2; for (const q of S.G) stossen(q, streu(1), streu(1), 0.12);
+        ton("champagner.schlag", { laut: e.n % 2 ? 0.75 : 0.55, hoehe: e.n % 2 ? 1.25 : 1 }, 0); state.beat = 1; state.hubV += 0.2; for (const q of S.G) stossen(q, streu(1), streu(1), 0.12);
       } else if (e.art === "knall") {
-        const D = e.D, z = state.S.z; ton("knall", { laut: 0.95 }, 0); state.stoss = 0.85; state.blitz = 0.7; state.blitzF = [1, 0.85, 0.55]; konfetti(D.s * 1.6, 1.4, z + 0.9, 80, -D.s * 3.4, 1.3); for (const q of S.G) stossen(q, -D.s, 0, 0.5); kids()?.vibrate?.(35);
+        const D = e.D, z = state.S.z; ton("champagner.knall", { laut: 0.95 }, 0); state.stoss = 0.85; state.blitz = 0.7; state.blitzF = [1, 0.85, 0.55]; konfetti(D.s * 1.6, 1.4, z + 0.9, 80, -D.s * 3.4, 1.3); for (const q of S.G) stossen(q, -D.s, 0, 0.5); kids()?.vibrate?.(35);
       } else if (e.art === "prosit") {
-        state.prost = 1; state.blitz = 0.55; state.blitzF = [1, 0.88, 0.5]; ton("prosit", { laut: 0.95 }, 0); for (const q of S.G) { funkeln(1, q.x, 0.11, q.y, 4, 0.4, GOLD); schauVon(q).blitz = 1.4; } for (let i = 0; i < 5; i += 1) konfetti(streu(3), 3 + Math.random() * 2, S.z + 3 + i * 3, 12, 0, 1.4); kids()?.vibrate?.([12, 40, 12]);
+        state.prost = 1; state.blitz = 0.55; state.blitzF = [1, 0.88, 0.5]; ton("champagner.prosit", { laut: 0.95 }, 0); for (const q of S.G) { funkeln(1, q.x, 0.11, q.y, 4, 0.4, GOLD); schauVon(q).blitz = 1.4; } for (let i = 0; i < 5; i += 1) konfetti(streu(3), 3 + Math.random() * 2, S.z + 3 + i * 3, 12, 0, 1.4); kids()?.vibrate?.([12, 40, 12]);
       } else if (e.art === "schluss") rundeAus(e);
     }
   }
@@ -2112,13 +2121,13 @@
     const S = state.S; state.endet = state.zeit || 0.001; state.dauer = S.ms; state.grund = e.grund;
     if (e.grund !== "leer") {
       state.stoss = 1; state.blitz = 0.9; state.blitzF = [1, 0.9, 0.7]; state.losgelassen = true; state.hubV = 1.6; state.nickV = 1.1; state.sturz = 0.001;
-      ton("krach", { laut: 1 }, 0); ton("scherben", { laut: 0.9 }, 0);
+      ton("champagner.krach", { laut: 1 }, 0); ton("champagner.scherben", { laut: 0.9 }, 0);
       const zu = e.D ? clamp(kern.xVon(e.D, S.t) - S.x, -1, 1) : 0; state.sturzS = zu > 0 ? -1 : 1;
       S.G.forEach((G, i) => { hinaus(G, streu(0.55) - zu * 0.5, 1.0 + Math.random() * 0.7, 0.1 + Math.random() * 0.5, 4 + Math.random() * 7); const L = state.faellt[state.faellt.length - 1]; L.still = i % 3 > 0; L.tief = -0.3 - Math.random() * 0.3; });
       S.G.length = 0; spritzer(0, 0.1, 0, 34, 1.7); funkeln(1, 0, 0.1, 0, 14, 0.9);
       kids()?.vibrate?.([50, 40, 70]);
     } else { state.stoss = Math.max(state.stoss, 0.5); kids()?.vibrate?.([30, 50, 30]); }
-    window.setTimeout(() => { if (state.endet) ton("schluss", { laut: 0.7 }, 0); }, e.grund === "leer" ? 380 : 520);
+    window.setTimeout(() => { if (state.endet) ton("champagner.schluss", { laut: 0.7 }, 0); }, e.grund === "leer" ? 380 : 520);
     klBand?.laut?.(0);
     if (state.phase === "spiel") { clearStep(); stepTimer = window.setTimeout(finish, STURZ_MS); }
   }
@@ -2169,10 +2178,10 @@
       const D = W.dinge[k], u = D.T - t; if (u > 2.4) break;
       if (D.art === "charleston" && u < 0 && t < D.bis) state.charleston = true;
       if (D.gesagt) continue;
-      if (D.art === "dackel" && u < 1.3) { D.gesagt = true; ton("dackel", { laut: 0.8 }, 0); } else if (D.art === "kanone" && u < K.KA_AN) { D.gesagt = true; ton("trommel", { laut: 0.7 }, 0); } else if ((D.art === "charleston" || D.art === "buehne") && u < 1.1) { D.gesagt = true; ton("tusch", { laut: 0.7, hoehe: D.art === "buehne" ? 0.84 : 1 }, 0); } else if (u < 0 && D.art !== "charleston") D.gesagt = true;
+      if (D.art === "dackel" && u < 1.3) { D.gesagt = true; ton("champagner.dackel", { laut: 0.8 }, 0); } else if (D.art === "kanone" && u < K.KA_AN) { D.gesagt = true; ton("champagner.trommel", { laut: 0.7 }, 0); } else if ((D.art === "charleston" || D.art === "buehne") && u < 1.1) { D.gesagt = true; ton("champagner.tusch", { laut: 0.7, hoehe: D.art === "buehne" ? 0.84 : 1 }, 0); } else if (u < 0 && D.art !== "charleston") D.gesagt = true;
     }
     const s = kern.saalBei(t);
-    if (s !== state.saal) { if (s > state.saal) { ton(s === 3 ? "horn" : "tusch", { laut: 0.75, hoehe: 1.12 }, 0); state.blitz = Math.max(state.blitz, 0.4); state.blitzF = [1, 0.9, 0.62]; } state.saal = s; }
+    if (s !== state.saal) { if (s > state.saal) { ton(s === 3 ? "champagner.horn" : "champagner.tusch", { laut: 0.75, hoehe: 1.12 }, 0); state.blitz = Math.max(state.blitz, 0.4); state.blitzF = [1, 0.9, 0.62]; } state.saal = s; }
   }
 
   function nebenbei(dt) {
@@ -2241,7 +2250,7 @@
     orteSetzen();
     // Die anderen Läufe. Wem gerade zugeschaut wird, der ist kein Geist.
     state.geister.length = 0;
-    if (gegner && state.phase !== "bereit") (window.LernappGeist?.orte?.(gegner) || []).forEach((o) => { if (!o.ziel) state.geister.push(o); });
+    if (gegner && state.phase !== "bereit") (window.LernappGeist?.orte?.(gegner) || []).forEach((geist) => { if (geist.ziel) return; state.geister.push(geist); });
     if (bild.ok && gl && !gl.isContextLost()) maleWelt();
     if (!bild.ok) { blickSaal(VP, view.f, view.cssW, view.cssH, 0.5, view.hor, state.bx, AUGE, 0, false); maleFlach(); hudLeer = false; } else if (!hudLeer) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, hud.width, hud.height); hudLeer = true; }
     g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);

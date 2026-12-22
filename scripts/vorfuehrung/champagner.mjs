@@ -27,8 +27,8 @@ export default {
     if (st.phase !== "spiel" || st.endet) return false;
     window.__chaSeit = window.__chaSeit || performance.now();
     if ((performance.now() - window.__chaSeit) / 1000 > 16) return true;
-    if (S.t < 20 || S.G.length < 5) return false;
+    if (S.t < 22 || S.G.length < 5) return false;
     const nah = (a, von, bis) => S.W.dinge.some((D) => a.includes(D.art) && D.T - S.t > von && D.T - S.t < bis);
-    return nah(["paar", "walzer"], 0.3, 0.75) && nah(["gast"], 0.3, 1.5);
+    return nah(["paar", "walzer"], 0.75, 1.2) && nah(["gast"], 0.35, 1.7);
   },
 };

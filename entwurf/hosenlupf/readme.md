@@ -55,9 +55,9 @@ Sägemehl; der Schlussgang im Abendrot.
 sie mit jedem Gang schneller, stärker und standfester (`gegnerBauen`).
 Zwischen Ansage und Angriff bleiben immer mindestens 0,7 s. Nachgebildete
 Menschen (je 60 bis 80 Welten; unteres Zehntel /
-Mitte / oberes Zehntel): Neulinge 11 / 17 / 38 s, Geübte 12 / 37 / 62 s,
-Könner 19 / 57 / 106 s; Könner, die in jeden Angriff hineinlupfen, 21 / 84 /
-149 s. Nichts tun endet nach 7 s mit 0 Punkten, dauernd drücken nach
+Mitte / oberes Zehntel): Neulinge 11 / 18 / 31 s, Geübte 11 / 29 / 58 s,
+Könner 17 / 58 / 112 s; Könner, die in jeden Angriff hineinlupfen, 24 / 80 /
+135 s. Nichts tun endet nach 7 s mit 0 Punkten, dauernd drücken nach
 höchstens 14 s, Hämmern nach 7 s.
 
 **Der Kniff** (im Spiel steht er nirgends): der Nachlupf. Wer unter dem

@@ -2064,7 +2064,7 @@
       if (o.ziel) return;
       if (n >= RIVALEN) return;
       const c = rgbVon(o.farbe), aus = Boolean(Math.round(o.c) & AUS), a = 0.85 * clamp(o.blass ?? 1, 0, 1);
-      const x = view.quer ? 34 + n * 62 : 27, y = view.quer ? view.cssH - 20 : bild.fenster.u + 50 + n * 60, h = aus ? 11 : 9 + 11 * clamp(o.b / K.RASTER / 3, 0, 1), u = UV[aus ? B.bruch : B.krug];
+      const x = view.quer ? 36 + n * 66 : 32, y = view.quer ? view.cssH - 20 : bild.fenster.u + 50 + n * 60, h = aus ? 11 : 9 + 11 * clamp(o.b / K.RASTER / 3, 0, 1), u = UV[aus ? B.bruch : B.krug];
       if (!f) blatt(x, y - h, 11, h, 0, c[0], c[1], c[2], a, false, u[0], u[1], u[2], u[3]);
       else {
         // Ohne WebGL: dasselbe als einfache Form.
