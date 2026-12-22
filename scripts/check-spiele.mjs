@@ -33171,7 +33171,8 @@ try {
       };
       return { finger: zeig("touch", 1), links: zeig("touch", -1), maus: zeig("mouse", 1), pfeile: taste("ArrowUp", "ArrowRight"), wasd: taste("w", "d"), rollt: window.scrollY };
     });
-    await seite.waitForTimeout(600);
+    // Die Hilfe blendet aus; auf einem vollen Rechner dauert das länger.
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".toe-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".toe-prompt")).opacity);
     pruefe([["finger", 1], ["links", -1], ["maus", 1]].every(([w, s]) => { const e = eingaben[w]; return e.vor === "bereit" && e.phase === "spiel" && !e.ruht && e.hoch && e.weiter && e.haelt && e.seite === s && e.still; })
       && [eingaben.pfeile, eingaben.wasd].every((e) => e.phase === "spiel" && e.hoch && e.weiter && e.los) && eingaben.rollt === 0 && weg === "0",
