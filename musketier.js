@@ -1650,6 +1650,8 @@
   // Was die Arten unterscheidet. gross/breit: der Körper; hut, feder, klinge.
   const TYP = {
     held: { gross: 1.04, breit: 1, hut: "krempe", feder: "gross", klinge: 1.02, schaerpe: true, spitzbart: true },
+    // Der Gegner in der Bestenliste: derselbe Fechter in einer einzigen Farbe.
+    r: { gross: 1.04, breit: 1, hut: "krempe", feder: "gross", klinge: 1.02, umhang: 0.95 },
     g: { gross: 0.98, breit: 1, hut: "krempe", feder: "klein", klinge: 0.82, rock: true },
     h: { gross: 1.16, breit: 1.28, hut: "krempe", feder: "busch", klinge: 0.86, schaerpe: true, schultern: true, umhang: 0.62 },
     m: { gross: 1.05, breit: 1.05, hut: "schlapp", klinge: 0.8, mantel: true },
@@ -2806,6 +2808,42 @@
     }
   }
 
+  // Die Gegner mit derselben Garde (Turnier, Bestmarke): Ihr Kampf läuft
+  // nebenher neu, und vor der Bühne ficht jeder klein und in seiner Farbe mit
+  // – so sieht man, wohin er gerade sticht und wann er stolpert oder fällt.
+  let geisterLaeufe = new WeakMap();
+  const geisterFarben = new Map();
+  const still = (S) => { S.ereignis.length = 0; };
+  const GEIST_X = [-1.05, 1.05, 0, -1.95, 1.95];
+  const GP = new Float32Array(13);
+  function zeichneGeister() {
+    if (!gegner || state.phase === "bereit") return;
+    const orte = window.LernappGeist?.orte?.(gegner) || [];
+    if (!orte.length) return;
+    const ms = state.S.ms, zeigen = [];
+    orte.forEach((o) => {
+      if (o.ziel) return;
+      if (zeigen.length >= GEIST_X.length || !o.lauf?.ort || !Number.isInteger(o.lauf?.saat) || o.lauf.saat !== zufall.saat?.()) return;
+      let Sg = geisterLaeufe.get(o.lauf);
+      if (!Sg) { Sg = kern.neuerLauf(kern.neueWelt(state.S.W.saat)); geisterLaeufe.set(o.lauf, Sg); }
+      nachspielen(Sg, o.lauf, Math.min(ms, o.lauf.dauer || ms), still, 4000);
+      let F = geisterFarben.get(o.farbe);
+      if (!F) { F = { tusche: o.farbe, hell: "#ffffff", akz: o.farbe, akz2: o.farbe, stahl: "#ffffff" }; geisterFarben.set(o.farbe, F); }
+      const e = (Sg.ms - Sg.letzterTipp * K.TAKT_MS) / 1000;
+      const x = GEIST_X[zeigen.length], y = -(view.hoch ? 2.05 : Math.min(1.5, view.unten * 0.93)), c = view.hoch ? 0.56 : 0.46;
+      if (Sg.aus) mischen(GP, H.knie, H.knie, 0);
+      else if (Sg.ms < Sg.offen) mischen(GP, H.fehl, H.offen, 0.5);
+      else mischen(GP, H.ausfall, H.garde, Sg.tipps ? clamp((e - 0.09) / 0.14, 0, 1) : 1);
+      g.globalAlpha = 0.8 * o.blass;
+      figurAn(x, y, c, Sg.letzteSeite || 1, "r", GP, F);
+      g.globalAlpha = 1;
+      zeigen.push({ ...o, sx: (view.cx + state.schwenk + x * view.m) / view.dpr, sy: (view.boden - (y + 2.15 * c) * view.m) / view.dpr });
+    });
+    if (!zeigen.length) return;
+    g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    window.LernappGeist.namen(g, zeigen, { breit: view.cssW, hoch: view.cssH });
+  }
+
   // Was auf dem Blatt lebt, auch wenn niemand ficht.
   function zeichneLeben(pal) {
     const i = state.blatt % BLAETTER.length, z = state.zeit;
@@ -3089,6 +3127,7 @@
       g.drawImage(arbeit, Math.round(-view.rand + state.schwenk), Math.round(state.stoss));
       zeichneKleckse();
       zeichneReichweite(t, pal);
+      zeichneGeister();
     }
     zeichneGegner(t, pal, wie);
     zeichneMeister(t, pal, wie);
@@ -3133,7 +3172,7 @@
   // Einen aufgezeichneten Lauf bis zur Zeit bis (ms) nachspielen: Vor jedem
   // Schritt schaut er in die Probe, die den Schritt enthält – zählt sie einen
   // Stich mehr, und fiel der letzte in diesen Schritt, wird hier gestochen.
-  function nachspielen(S, lauf, bis, jeSchritt, max = 2000) {
+  function nachspielen(S, lauf, bis, jeSchritt, max = 2000, zeigen = false) {
     const probe = K.TAKT_MS * K.EIN;
     let n = 0;
     while (!S.aus && S.ms + K.TAKT_MS <= bis + 1e-6 && n < max) {
@@ -3148,7 +3187,7 @@
       if (o && Math.round(o.a) > S.tipps && Math.round(o.b) === S.tick + 2) {
         const d = Math.round(o.c) % 10 === 1 ? -1 : 1;
         kern.tippen(S, d);
-        druckZeigen(d);
+        if (zeigen) druckZeigen(d);
       }
       kern.schritt(S);
       jeSchritt(S);
@@ -3162,7 +3201,7 @@
     if (!lauf?.ort) { zuschauer?.weiter(); return; }
     const t = Math.min(zuschauer.zeit(), lauf.dauer);
     if (!state.endet) {
-      nachspielen(S, lauf, t, nachSchritt);
+      nachspielen(S, lauf, t, nachSchritt, 2000, true);
       state.rest = clamp(t - S.ms, 0, K.TAKT_MS);
     } else S.ms += dt * 1000;
     zuschauer.weiter();
@@ -3222,6 +3261,7 @@
     for (const p of teile) p.leben = 0;
     heldP.set(H.garde);
     um.da = false;
+    geisterLaeufe = new WeakMap();
     state.gezeigt = new Set();
     state.ruhig = ruhig();
     state.gesehen = gesehenLesen();

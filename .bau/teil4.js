@@ -49,6 +49,8 @@
   // Was die Arten unterscheidet. gross/breit: der Körper; hut, feder, klinge.
   const TYP = {
     held: { gross: 1.04, breit: 1, hut: "krempe", feder: "gross", klinge: 1.02, schaerpe: true, spitzbart: true },
+    // Der Gegner in der Bestenliste: derselbe Fechter in einer einzigen Farbe.
+    r: { gross: 1.04, breit: 1, hut: "krempe", feder: "gross", klinge: 1.02, umhang: 0.95 },
     g: { gross: 0.98, breit: 1, hut: "krempe", feder: "klein", klinge: 0.82, rock: true },
     h: { gross: 1.16, breit: 1.28, hut: "krempe", feder: "busch", klinge: 0.86, schaerpe: true, schultern: true, umhang: 0.62 },
     m: { gross: 1.05, breit: 1.05, hut: "schlapp", klinge: 0.8, mantel: true },

@@ -16,7 +16,7 @@
   // Einen aufgezeichneten Lauf bis zur Zeit bis (ms) nachspielen: Vor jedem
   // Schritt schaut er in die Probe, die den Schritt enthält – zählt sie einen
   // Stich mehr, und fiel der letzte in diesen Schritt, wird hier gestochen.
-  function nachspielen(S, lauf, bis, jeSchritt, max = 2000) {
+  function nachspielen(S, lauf, bis, jeSchritt, max = 2000, zeigen = false) {
     const probe = K.TAKT_MS * K.EIN;
     let n = 0;
     while (!S.aus && S.ms + K.TAKT_MS <= bis + 1e-6 && n < max) {
@@ -31,7 +31,7 @@
       if (o && Math.round(o.a) > S.tipps && Math.round(o.b) === S.tick + 2) {
         const d = Math.round(o.c) % 10 === 1 ? -1 : 1;
         kern.tippen(S, d);
-        druckZeigen(d);
+        if (zeigen) druckZeigen(d);
       }
       kern.schritt(S);
       jeSchritt(S);
@@ -45,7 +45,7 @@
     if (!lauf?.ort) { zuschauer?.weiter(); return; }
     const t = Math.min(zuschauer.zeit(), lauf.dauer);
     if (!state.endet) {
-      nachspielen(S, lauf, t, nachSchritt);
+      nachspielen(S, lauf, t, nachSchritt, 2000, true);
       state.rest = clamp(t - S.ms, 0, K.TAKT_MS);
     } else S.ms += dt * 1000;
     zuschauer.weiter();
@@ -105,6 +105,7 @@
     for (const p of teile) p.leben = 0;
     heldP.set(H.garde);
     um.da = false;
+    geisterLaeufe = new WeakMap();
     state.gezeigt = new Set();
     state.ruhig = ruhig();
     state.gesehen = gesehenLesen();

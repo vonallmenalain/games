@@ -8186,8 +8186,9 @@ Duell beendet, und beim Tod schlägt das Blatt für einen Augenblick um
 **Aufgezeichnet** werden nur die Tipps: `a` wie viele, `b` im wievielten
 Schritt der letzte zum Stich wurde (+1), `c` seine Seite (1 links, 2 rechts,
 dazu 10 am Ende). Beim Zuschauen entsteht der Kampf aus der Saat und
-denselben Tipps Schritt für Schritt (11 ms) neu. Gegner laufen als Punkte
-mit, eine zweite Figur steht nicht im Bild. Die Tafel zeigt «Deine Punkte»,
+denselben Tipps Schritt für Schritt (11 ms) neu. Gegner mit
+derselben Saat (Turnier) fechten klein und in ihrer Farbe vor der Bühne mit:
+Ihr Lauf entsteht nebenher auf dieselbe Art. Die Tafel zeigt «Deine Punkte»,
 darunter Stiche, Spitzen und Duelle × 5, wer ihn traf, auf welchem Blatt und
 nach wie vielen Sekunden.
 
