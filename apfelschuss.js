@@ -2322,7 +2322,7 @@
       g.beginPath(); g.arc(D - 0.15, sy, sr * (1.06 + 0.3 * h), Math.PI * 0.02, Math.PI * 0.98); g.stroke(); g.globalAlpha = 1;
     }
     fahnenmast(D * 0.5 - 1.5, A.hoch ? 6.0 : 5.2);
-    walter(B, ziel, t, X0);
+    walter(B, ziel, t, X0, ansichtVon(sz).R);
     tell(state.w, state.blick, state.sehne, state.bolzenDa, state.sehne > 0.985, state.rueck);
     for (const st of state.stecken) if (st.art === "stamm") { g.save(); g.translate(st.x, st.y); g.rotate(st.w + Math.sin((state.zeit - st.t0) * 60) * 0.06 * Math.exp(-(state.zeit - st.t0) * 7)); bolzenForm(0.24, 0, 0); g.restore(); }
     zeichneBolzen(S, t);
@@ -2333,11 +2333,11 @@
     zeichneZahlen();
   }
   function fahnenmast(x, h) { strich(g, "#0c1530", 0.09, [x, 0.7, x, h], "butt"); fahne(x, h, 1.3, 0.8, Math.abs(state.windBild) < 0.12 ? 0.16 : state.windBild / 5, 2); }
-  function walter(B, z, t, X0) {
+  function walter(B, z, t, X0, rechts) {
     const wippt = B.wipp > 0, boden = z.y - B.y - 0.01;
     const getroffen = !X0 || X0.phase === "jubel", schreck = state.schreck > 0 ? state.schreck : 0;
     // Kommt der Bolzen zu tief, springt Walter zur Seite, bevor er da ist.
-    const sk = state.sprung ? clamp((state.zeit - state.sprung) / 0.16, 0, 1) : 0, weg = 1.45 * sk * (2 - sk), hops = Math.sin(sk * Math.PI) * 0.4;
+    const sk = state.sprung ? clamp((state.zeit - state.sprung) / 0.16, 0, 1) : 0, weg = Math.min(1.45, rechts - B.x - 0.5) * sk * (2 - sk), hops = Math.sin(sk * Math.PI) * 0.4;
     g.globalAlpha = 0.35; rund(g, TINTE, B.x + (wippt ? 0 : weg), 0.02, 0.8, 0.1); g.globalAlpha = 1;
     if (wippt) { const w = Math.sin(t * 2.2) * 0.1; g.save(); g.translate(B.x, 0.02); g.rotate(w); fl(g, DK(HOLZ), [-0.42, 0, -0.52, 0.5, -0.42, 0.97 + boden - 0.95, 0.42, 0.97 + boden - 0.95, 0.52, 0.5, 0.42, 0]); fl(g, HL(HOLZ), [-0.42, 0, -0.52, 0.5, -0.42, 0.97 + boden - 0.95, 0.06, 0.97 + boden - 0.95, 0.08, 0.5, 0.06, 0]); strich(g, TINTE, 0.07, [-0.48, 0.25, 0.48, 0.25], "butt"); strich(g, TINTE, 0.07, [-0.48, 0.72, 0.48, 0.72], "butt"); g.restore(); }
     // Er reicht genau bis unter den Apfel.
@@ -2351,7 +2351,7 @@
     rund(g, HL(HAUT), 0, 1.76, 0.225, 0.25); fl(g, HL("#d99b3d"), [-0.25, 1.7, -0.27, 1.9, -0.13, 2.03, 0.14, 2.03, 0.27, 1.9, 0.25, 1.7, 0.18, 1.88, -0.16, 1.88]);
     // Die Augen sind verbunden.
     if (!auf) { fl(g, HL("#ffffff"), [-0.24, 1.74, -0.24, 1.84, 0.24, 1.84, 0.24, 1.74]); fl(g, HL("#ffffff"), [-0.22, 1.8, -0.42, 1.68, -0.36, 1.6, -0.2, 1.74]); } else { strich(g, TINTE, 0.035, [0.05, 1.76, 0.1, 1.8, 0.15, 1.76]); strich(g, TINTE, 0.035, [-0.15, 1.76, -0.1, 1.8, -0.05, 1.76]); }
-    g.fillStyle = TINTE; g.beginPath(); if (auf) { g.arc(0, 1.65, 0.08, Math.PI, TAU); g.fill(); } else strich(g, TINTE, 0.03, [-0.06, 1.62, 0.06, 1.62]);
+    g.fillStyle = TINTE; g.beginPath(); if (sk) { g.arc(0, 1.62, 0.06, 0, TAU); g.fill(); } else if (auf) { g.arc(0, 1.65, 0.08, Math.PI, TAU); g.fill(); } else strich(g, TINTE, 0.03, [-0.06, 1.62, 0.06, 1.62]);
     g.restore();
     if (!getroffen) { const f = state.apfelFall; lege(dingBild("apfel", B.r), z.x + (f ? f.x : 0), z.y + (f ? f.y : 0), f ? f.w : 0); welt(); }
   }
@@ -2456,12 +2456,12 @@
       if (state.sehne < 0.05) return;
       const l = state.sehne * ZUG_VOLL * d;
       const sch = state.szene.art === "schuss";
-      x0 = view.hoch || sch ? view.pw * 0.5 : view.pw * 0.8; y0 = sch && !view.hoch ? view.ph * 0.9 : view.hoch ? view.markt.oy * d + (view.cssH - view.markt.oy) * 0.26 * d : view.ph * 0.66;
+      x0 = view.hoch || sch ? view.pw * 0.5 : view.pw * 0.8; y0 = sch && !view.hoch ? view.ph * 0.9 : view.hoch ? view.markt.oy * d + (view.cssH - view.markt.oy) * 0.2 * d : view.ph * 0.66;
       x1 = x0 - Math.cos(state.w) * l; y1 = y0 + Math.sin(state.w) * l; voll = state.sehne > 0.97; a = 0.9;
     } else if (state.neuling && state.phase === "spiel" && !state.endet && !state.S.abgeschossen && state.S.dinge.length && state.S.ms > 350) {
       // Wer neu ist und noch nicht geschossen hat, sieht den Zug zum ersten Apfel vorgemacht.
       const w = pilot.winkelZu(state.S, state.S.dinge[0], 0.1) ?? Math.PI / 2, u = (state.zeit * 0.75) % 1, l = clamp(u / 0.55, 0, 1) * ZUG_VOLL * d;
-      x0 = view.hoch ? view.pw * 0.5 : view.pw * 0.8; y0 = view.hoch ? view.markt.oy * d + (view.cssH - view.markt.oy) * 0.26 * d : view.ph * 0.66;
+      x0 = view.hoch ? view.pw * 0.5 : view.pw * 0.8; y0 = view.hoch ? view.markt.oy * d + (view.cssH - view.markt.oy) * 0.2 * d : view.ph * 0.66;
       x1 = x0 - Math.cos(w) * l; y1 = y0 + Math.sin(w) * l; voll = u > 0.55; a = 0.8 * clamp((0.95 - u) / 0.12, 0, 1);
       if (a <= 0) return;
     } else return;
@@ -2557,7 +2557,7 @@
         wechsle(zu, e.x, e.y, 0.7, 0.4);
         state.wort = { text: farbenVon(zu).wort, t0: state.zeit + 0.75, dauer: 2.1 };
       } else if (e.art === "brett") {
-        state.stecken.push({ art: "stamm", x: e.x + 0.12, y: Math.max(0.15, e.y), w: Math.atan2(e.b.vy - e.b.g * 0.2, e.b.vx), t0: state.zeit });
+        state.stecken.push({ art: "stamm", x: Math.min(e.x + 0.12, S.schuss.B.x - 0.15), y: Math.max(0.15, e.y), w: Math.atan2(e.b.vy - e.b.g * 0.2, e.b.vx), t0: state.zeit });
         for (let i = 0; i < 7; i += 1) teil("splitter", e.x, e.y, -Math.random() * 6, (Math.random() - 0.3) * 6, 0.6, 0.1, "#7c8fae");
         ton("holz", { laut: 1 }, 0);
       } else if (e.art === "aus") schlussBild(S, e, state.phase === "zuschauen");
@@ -2628,6 +2628,8 @@
       return EIN;
     }
     EIN.q = state.hand.q; EIN.st = state.hand.st; EIN.los = false;
+    // Beim Schuss zählt nur ein richtiger Zug: Wer kaum gespannt loslässt, setzt ab.
+    if (state.los && S.schuss && state.los.st < 8) state.los = null;
     // Zwei Schüsse in denselben drei Schritten hätten in der Aufzeichnung nicht Platz.
     if (state.los && !state.probe) { EIN.q = state.los.q; EIN.st = state.los.st; EIN.los = true; state.los = null; }
     return EIN;
@@ -2888,7 +2890,7 @@
       : "Mit der Maus zurückziehen, zielen, loslassen (oder ← → und Leertaste). Kein Apfel darf zu Boden fallen!";
     if (promptEl.textContent !== text) promptEl.textContent = text;
     // Hochkant steht er unter dem Platz, quer am unteren Rand.
-    const oben = view.hoch ? `${Math.round(view.markt.oy + (view.cssH - view.markt.oy) * 0.56)}px` : "";
+    const oben = view.hoch ? `${Math.round(view.markt.oy + (view.cssH - view.markt.oy) * 0.58)}px` : "";
     if (promptEl.style.top !== oben) promptEl.style.top = oben;
     promptEl.classList.toggle("aps-unten", !view.hoch);
   }
@@ -2912,7 +2914,7 @@
   const GRUND_TEXT = {
     boden: "Ein Apfel ist gefallen",
     topf: "In den Pechtopf geschossen",
-    tief: "Zu tief geschossen – der Apfel blieb liegen",
+    tief: "Zu tief geschossen",
     daneben: "Am Apfel vorbei",
     zauder: "Zu lange gezögert",
     aus: "",

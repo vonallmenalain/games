@@ -83,7 +83,7 @@
         wechsle(zu, e.x, e.y, 0.7, 0.4);
         state.wort = { text: farbenVon(zu).wort, t0: state.zeit + 0.75, dauer: 2.1 };
       } else if (e.art === "brett") {
-        state.stecken.push({ art: "stamm", x: e.x + 0.12, y: Math.max(0.15, e.y), w: Math.atan2(e.b.vy - e.b.g * 0.2, e.b.vx), t0: state.zeit });
+        state.stecken.push({ art: "stamm", x: Math.min(e.x + 0.12, S.schuss.B.x - 0.15), y: Math.max(0.15, e.y), w: Math.atan2(e.b.vy - e.b.g * 0.2, e.b.vx), t0: state.zeit });
         for (let i = 0; i < 7; i += 1) teil("splitter", e.x, e.y, -Math.random() * 6, (Math.random() - 0.3) * 6, 0.6, 0.1, "#7c8fae");
         ton("holz", { laut: 1 }, 0);
       } else if (e.art === "aus") schlussBild(S, e, state.phase === "zuschauen");
@@ -154,6 +154,8 @@
       return EIN;
     }
     EIN.q = state.hand.q; EIN.st = state.hand.st; EIN.los = false;
+    // Beim Schuss zählt nur ein richtiger Zug: Wer kaum gespannt loslässt, setzt ab.
+    if (state.los && S.schuss && state.los.st < 8) state.los = null;
     // Zwei Schüsse in denselben drei Schritten hätten in der Aufzeichnung nicht Platz.
     if (state.los && !state.probe) { EIN.q = state.los.q; EIN.st = state.los.st; EIN.los = true; state.los = null; }
     return EIN;
@@ -414,7 +416,7 @@
       : "Mit der Maus zurückziehen, zielen, loslassen (oder ← → und Leertaste). Kein Apfel darf zu Boden fallen!";
     if (promptEl.textContent !== text) promptEl.textContent = text;
     // Hochkant steht er unter dem Platz, quer am unteren Rand.
-    const oben = view.hoch ? `${Math.round(view.markt.oy + (view.cssH - view.markt.oy) * 0.56)}px` : "";
+    const oben = view.hoch ? `${Math.round(view.markt.oy + (view.cssH - view.markt.oy) * 0.58)}px` : "";
     if (promptEl.style.top !== oben) promptEl.style.top = oben;
     promptEl.classList.toggle("aps-unten", !view.hoch);
   }
@@ -438,7 +440,7 @@
   const GRUND_TEXT = {
     boden: "Ein Apfel ist gefallen",
     topf: "In den Pechtopf geschossen",
-    tief: "Zu tief geschossen – der Apfel blieb liegen",
+    tief: "Zu tief geschossen",
     daneben: "Am Apfel vorbei",
     zauder: "Zu lange gezögert",
     aus: "",
