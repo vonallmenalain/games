@@ -278,6 +278,8 @@
   // Je Bild höchstens eine Sache auf Vorrat malen.
   function vorratTakt() {
     if (!view.pw || !state.S || state.phase === "ende") return;
+    // Solange die Welle läuft, hat das Bild genug zu tun.
+    if (state.welle && state.zeit - state.welle.t0 < WELLE) return;
     const S = state.S;
     kern.weltBis(S.W, S.x + 60);
     const i0 = Math.floor((S.x - view.links) / KACH), i1 = Math.floor((S.x + view.pw / view.m) / KACH) + 1;

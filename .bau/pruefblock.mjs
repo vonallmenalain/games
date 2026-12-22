@@ -254,14 +254,14 @@
     });
     await seite.goto(`${BASIS}/jahreszeiten`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappJahreszeiten?.view?.cssW > 0 && window.LernappJahreszeiten.state.S, null, { timeout: 8000 });
-    // Der Pilot rennt 55 m, danach tippt niemand mehr.
+    // Der Pilot rennt 90 m, danach tippt niemand mehr.
     const spur = await seite.evaluate(() => {
       const H = window.LernappJahreszeiten, st = H.state;
       const weg = [];
       H.autopilot(true);
       H.losGehts();
       for (let n = 0; n < 2e5 && !st.endet; n += 1) {
-        if (st.autopilot && st.S.x >= 55) H.autopilot(false);
+        if (st.autopilot && st.S.x >= 90) H.autopilot(false);
         H.takt(1 / 60);
         if (!st.endet) weg.push([st.S.tick, st.S.x, st.S.y, st.S.jahr]);
       }
@@ -284,7 +284,7 @@
       };
     });
     pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "j1" && gespielt.mitOrt && gespielt.aus === 2
-      && gespielt.wechsel >= 5 && gespielt.punkte >= 55 && gespielt.grund !== "" && gespielt.ton >= 1,
+      && gespielt.wechsel >= 5 && gespielt.punkte >= 90 && gespielt.grund !== "" && gespielt.ton >= 1,
       `Jahreszeiten: Der Lauf wird nicht mit Saat, Ort und Ende hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/jahreszeiten?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappJahreszeiten?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});

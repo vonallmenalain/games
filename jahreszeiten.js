@@ -2806,6 +2806,8 @@
   // Je Bild höchstens eine Sache auf Vorrat malen.
   function vorratTakt() {
     if (!view.pw || !state.S || state.phase === "ende") return;
+    // Solange die Welle läuft, hat das Bild genug zu tun.
+    if (state.welle && state.zeit - state.welle.t0 < WELLE) return;
     const S = state.S;
     kern.weltBis(S.W, S.x + 60);
     const i0 = Math.floor((S.x - view.links) / KACH), i1 = Math.floor((S.x + view.pw / view.m) / KACH) + 1;
@@ -3325,8 +3327,8 @@
     const orte = window.LernappGeist?.orte?.(gegner) || [];
     if (!orte.length) return;
     const S = state.S;
-    for (const o of orte) {
-      if (o.ziel) continue;
+    orte.forEach((o) => {
+      if (o.ziel) return;
       const x = o.a / 10, y = kern.boden(S.W, Math.min(x, S.W.px)) + o.b / 100;
       POSE_G.schritt = x * 0.42;
       const c = Math.round(o.c) || 0;
@@ -3337,7 +3339,7 @@
       nurFarbe = null;
       randFarbe = "#fff6e0";
       g.globalAlpha = 1;
-    }
+    });
     const dpr = view.dpr;
     g.save();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
