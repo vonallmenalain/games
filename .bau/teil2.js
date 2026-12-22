@@ -208,7 +208,7 @@
           ton("jahreszeiten.landung", { laut: clamp(e.v / 16, 0.12, 0.5), hoehe: S.jahr ? 0.9 : 1.15 }, 90);
         }
       } else if (e.art === "lohn") {
-        state.zahlen.push({ x: e.x, y: e.y + 0.5, t0: state.zeit, was: e.was });
+        state.zahlen.push({ x: e.x, y: e.y + (e.was ? 0.5 : 1.5), t0: state.zeit, was: e.was });
         if (state.zahlen.length > 6) state.zahlen.shift();
         ton(e.was ? "jahreszeiten.kristall" : "jahreszeiten.edelweiss", { laut: 0.6, hoehe: 1 + 0.06 * ((S.blumen + S.kristalle) % 6) }, 30);
         for (let i = 0; i < mengeVon(12); i += 1) {
@@ -225,7 +225,10 @@
   // Die Welle: Von der Hirtin aus wird die andere Jahreszeit.
   function welleAb(nach) {
     const S = state.S;
-    state.welle = { t0: state.zeit, von: 1 - nach, nach };
+    // Läuft die letzte Welle noch, laufen beide: Ringe aus Sommer und Winter.
+    const alt = state.welle && state.zeit - state.welle.t0 < WELLE ? state.welle : null;
+    if (alt) alt.alt = null;
+    state.welle = { t0: state.zeit, von: 1 - nach, nach, alt };
     state.bildJahr = nach;
     wellenWirbel(nach, S.x, S.y + 0.8);
     himmelTausch(nach);
@@ -252,6 +255,7 @@
       vy: nass ? -2.2 : loch ? -5 : 5.4,
       dw: nass ? -0.8 : loch ? -3.5 : 5.2,
       ruht: false,
+      bis: nass || loch ? (kern.dingBei(S.W, S.x)?.x1 ?? S.x + 1) - 0.55 : 0,
     };
     state.halt = ruhig() ? 0 : HALT_MS / 1000;
     state.stoss = nass || loch ? 0.35 : 0.9;
@@ -329,7 +333,7 @@
     state.stauch = clamp(state.stauch + state.stauchV * dt, -0.32, 0.3);
     if (laeuft) {
       if (!S.eis || !S.fest) state.schritt += dt * (1.15 + S.v * 0.105) * (S.fest ? 1 : 0.35);
-      state.lehne += ((S.fest ? 0.1 + S.v * 0.006 : clamp(-S.vy * 0.035, -0.25, 0.3)) - state.lehne) * Math.min(1, dt * 14);
+      state.lehne += ((S.fest ? (S.eis ? 0.05 : 0.2 + S.v * 0.012) : clamp(-S.vy * 0.035, -0.25, 0.3)) - state.lehne) * Math.min(1, dt * 14);
       if (S.fest && S.jahr && Math.random() < dt * 16) schneeStaub(S.x - 0.2, S.y, 1, 0.45, 0);
       hinweise(S);
     } else if (state.phase === "bereit") {
@@ -349,13 +353,15 @@
     const V = state.verlust;
     if (V && !V.ruht) {
       if (V.nass) {
-        V.vx *= 1 - dt * 3; V.vy += (-0.5 - V.vy) * dt * 4; V.w += V.dw * dt;
+        V.vx *= 1 - dt * 3; V.vy += (-1.5 - V.vy) * dt * 4; V.w += V.dw * dt;
         if (Math.random() < dt * 14) teil("blase", V.x + (Math.random() - 0.5) * 0.4, V.y + 0.7, 0, 1.2, 0.7, 0.05 + Math.random() * 0.05, "#e8fbff", -1, 1);
       } else {
         V.vy -= K.G * (V.loch ? 0.8 : 0.95) * dt;
         V.w += V.dw * dt;
       }
       V.x += V.vx * dt;
+      // In der Spalte bleibt sie zwischen den Wänden, im See im Becken.
+      if (V.bis && V.x > V.bis) { V.x = V.bis; V.vx *= -0.35; }
       V.y += V.vy * dt;
       if (!V.nass && !V.loch) {
         const unten = kern.boden(S.W, V.x) + (S.jahr ? K.SCHNEE : 0);

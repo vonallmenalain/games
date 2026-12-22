@@ -76,7 +76,7 @@
         skelett(c, x, s0 - 6.6 - r() * 0.8, P);
       } else if (was < 0.7 && view.tief > 5.5) {
         stollen(c, x, s0 - 5.4 - r() * 2.4, P);
-      } else if (frei && was < 0.73 && !jahr) {
+      } else if (frei && was > 0.9 && was < 0.95 && !jahr) {
         c.lineCap = "round";
         c.beginPath();
         c.moveTo(x - 0.25, s0 - 0.72);

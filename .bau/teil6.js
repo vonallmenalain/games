@@ -23,7 +23,7 @@
     for (let q = 0; q < n; q += 1) {
       let ax = 0, ay = 0;
       for (let i = 0; i < GLIED; i += 1) {
-        const fl = Math.sin(state.zeit * 21 - i * 1.5) * (4 + wind * 2.2);
+        const fl = Math.sin(state.zeit * 21 - i * 1.5) * (3 + wind * 1.1);
         haar.u[i] += (-wind * 9 - haar.u[i] * 7) * h;
         haar.v[i] += (-26 + fl * 3 - (lauft ? S.vy * 5 : 0) - haar.v[i] * 7) * h;
         let nx = haar.x[i] + haar.u[i] * h, ny = haar.y[i] + haar.v[i] * h;
@@ -242,8 +242,7 @@
   // Wie weit die Welle ist (m, von der Hirtin aus) – und wann sie einen Ort
   // erreicht: Dort wachsen die Dinge aus dem Boden.
   const weiteBis = () => Math.hypot(Math.max(view.links, view.pw / view.m - view.links), Math.max(view.boden, view.ph - view.boden) / view.m) + 1;
-  function wellenWeite() {
-    const W = state.welle;
+  function wellenWeite(W) {
     if (!W) return Infinity;
     const u = (state.zeit - W.t0) / WELLE;
     if (u >= 1) return Infinity;
@@ -370,6 +369,19 @@
       }
     }
     g.closePath();
+  }
+
+  function wellenRand(cx, cy, r, jahr, u) {
+    wellenForm(cx, cy, r, jahr);
+    g.globalAlpha = 0.95 - 0.5 * u;
+    g.lineJoin = "round";
+    g.lineWidth = (0.34 + 0.5 * u) * view.m;
+    g.strokeStyle = jahr ? "#a5ecff" : "#ffe27a";
+    g.stroke();
+    g.lineWidth = (0.13 + 0.15 * u) * view.m;
+    g.strokeStyle = "#ffffff";
+    g.stroke();
+    g.globalAlpha = 1;
   }
 
   // ---------------------------------------------------------------------------
@@ -516,26 +528,25 @@
     camPy = Math.round((state.camY + wackY) * view.m);
 
     const W = state.welle;
-    const R = wellenWeite();
+    const R = wellenWeite(W);
     if (W && R !== Infinity) {
-      zeichneWelt(W.von, false);
+      const alt = wellenWeite(W.alt);
+      if (alt !== Infinity) {
+        zeichneWelt(W.alt.von, false);
+        g.save();
+        wellenForm(X(x), Y(y + 0.8), alt * view.m, W.von);
+        g.clip();
+        zeichneWelt(W.von, false);
+        g.restore();
+        wellenRand(X(x), Y(y + 0.8), alt * view.m, W.von, 1);
+      } else zeichneWelt(W.von, false);
       const cx = X(x), cy = Y(y + 0.8), r = R * view.m;
       g.save();
       wellenForm(cx, cy, r, W.nach);
       g.clip();
       zeichneWelt(W.nach, true);
       g.restore();
-      const u = (state.zeit - W.t0) / WELLE;
-      wellenForm(cx, cy, r, W.nach);
-      g.globalAlpha = 0.95 - 0.5 * u;
-      g.lineJoin = "round";
-      g.lineWidth = (0.34 + 0.5 * u) * view.m;
-      g.strokeStyle = W.nach ? "#a5ecff" : "#ffe27a";
-      g.stroke();
-      g.lineWidth = (0.13 + 0.15 * u) * view.m;
-      g.strokeStyle = "#ffffff";
-      g.stroke();
-      g.globalAlpha = 1;
+      wellenRand(cx, cy, r, W.nach, (state.zeit - W.t0) / WELLE);
     } else {
       const wachsend = W && state.zeit - W.t0 < WELLE + 0.25;
       if (W && !wachsend) state.welle = null;

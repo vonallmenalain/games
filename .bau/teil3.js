@@ -40,7 +40,7 @@
     return sicherPx;
   }
 
-  const PIXEL_MAX = 3.3e6;        // mehr Bildpunkte malt sie nie
+  const PIXEL_MAX = 2.7e6;        // mehr Bildpunkte malt sie nie
   function messen() {
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth);
@@ -227,26 +227,42 @@
         }
       });
       // Das Nordlicht: gefaltete Vorhänge, unten hell, nach oben verblassend.
+      // Klein gerechnet und weich vergrössert.
       const stark = zwischen(NORDLICHT, n);
       if (stark > 0.04) {
-        [["#58ffb0", 0.44, 0.3, 1], ["#39d8e6", 0.33, 0.24, 2.1], ["#b070ff", 0.25, 0.26, 3.4]].forEach(([farbe, yy, hoch, f]) => S.push(() => {
+        const q = 5 * view.dpr, lw = Math.ceil(w / q), lh = Math.ceil(G * 0.75 / q);
+        const klein = leinwand(lw, lh);
+        const kx = klein.getContext("2d");
+        const bild = kx.createImageData(lw, lh);
+        const D = bild.data;
+        const LICHT = [["#58ffb0", 0.44, 0.34, 1], ["#39d8e6", 0.33, 0.27, 2.1], ["#b070ff", 0.25, 0.28, 3.4]];
+        for (const [farbe, yy, hoch, f] of LICHT) S.push(() => {
           const F = zahlVon(farbe);
-          const sch = Math.max(2, Math.round(w / 170));
-          x.globalCompositeOperation = "lighter";
-          for (let px = 0; px < w; px += sch) {
-            const q = px / w;
-            const y0 = G * (yy + 0.07 * Math.sin(q * 5.1 + f * 2) + 0.035 * Math.sin(q * 13 + f * 5));
-            const fa = 0.55 + 0.45 * Math.sin(q * 46 + 3 * Math.sin(q * 9 + f));
-            const hh = G * hoch * (0.65 + 0.35 * Math.sin(q * 17 + f));
-            const al = stark * 0.6 * fa * (0.45 + 0.55 * Math.sin(q * Math.PI));
-            // Drei Stufen statt eines Verlaufs je Streifen – billiger und schärfer im Stil.
-            for (let s = 0; s < 6; s += 1) {
-              x.fillStyle = rgba(s ? F : misch(F, [255, 255, 255], 0.35), (al * (1 - s / 6) * (1 - s / 9)).toFixed(3));
-              x.fillRect(px, y0 - hh * (s + 1) / 6, sch, hh / 6 + 1);
+          for (let px = 0; px < lw; px += 1) {
+            const u0 = px / lw;
+            const y0 = G / q * (yy + 0.07 * Math.sin(u0 * 5.1 + f * 2) + 0.035 * Math.sin(u0 * 13 + f * 5));
+            const fa = 0.55 + 0.45 * Math.sin(u0 * 46 + 3 * Math.sin(u0 * 9 + f));
+            const hh = G / q * hoch * (0.65 + 0.35 * Math.sin(u0 * 17 + f));
+            const al = stark * 0.72 * fa * (0.45 + 0.55 * Math.sin(u0 * Math.PI));
+            for (let py = Math.max(0, Math.floor(y0 - hh)); py < Math.min(lh, y0 + 4); py += 1) {
+              const k = (y0 - py) / hh;
+              const s1 = k < 0 ? Math.max(0, 1 + k * hh / 4) : (1 - k) * (1 - k);
+              const st = al * s1 * 255, i = (py * lw + px) * 4, weiss = Math.max(0, 0.5 - k * 3);
+              // Vormultipliziert gedacht: hellste Farbe gewinnt, Deckung summiert.
+              const alt = D[i + 3], neu = Math.min(235, alt + st), t = neu > 0 ? st / (alt + st || 1) : 0;
+              D[i] += (F[0] + (255 - F[0]) * weiss - D[i]) * t;
+              D[i + 1] += (F[1] + (255 - F[1]) * weiss - D[i + 1]) * t;
+              D[i + 2] += (F[2] + (255 - F[2]) * weiss - D[i + 2]) * t;
+              D[i + 3] = neu;
             }
           }
-          x.globalCompositeOperation = "source-over";
-        }));
+        });
+        S.push(() => {
+          kx.putImageData(bild, 0, 0);
+          x.imageSmoothingEnabled = true;
+          x.imageSmoothingQuality = "high";
+          x.drawImage(klein, 0, 0, lw, lh, 0, 0, lw * q, lh * q);
+        });
       }
       S.push(() => {
         for (const [k, al] of [[3.1, 0.05], [2.25, 0.08], [1.55, 0.13]]) kreis(x, sx, sy, sr * k, P.al("sonne", al));
