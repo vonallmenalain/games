@@ -680,7 +680,7 @@
     lampLighter: { fassung: "a1", eingabe: "c" },
     // Klavierzügler: Aus der Saat entsteht dasselbe Haus, und c hält für jeden Schritt, welche Seite
     // gezogen wurde – der Lauf entsteht daraus Schritt für Schritt neu.
-    pianoHoist: { fassung: "k1", eingabe: "c" },
+    pianoHoist: { fassung: "k2", eingabe: "c" },
     // Trychler: a, b ist je Schritt, wohin der Finger den Trychler führt (Viertel-Einheiten), c = 1 am
     // Schluss; die Geister kommen aus der Saat, der Kern rechnet denselben Lauf neu – trychler.js,
     // zuschauenTakt.

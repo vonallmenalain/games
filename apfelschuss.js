@@ -2500,7 +2500,7 @@
     for (const e of S.ereignis) {
       if (e.art === "schuss") {
         state.w = e.b.w; state.sehne = 0; state.rueck = 1;
-        ton("apfelschuss.sehne", { note: 45 + Math.round(e.st / 5), laut: 0.75 }, 0);
+        ton("apfelschuss.schuss", { hoehe: 0.85 + 0.3 * (e.st / K.STUFEN), laut: 0.55 + 0.3 * (e.st / K.STUFEN) }, 0);
         if (state.phase === "spiel") kids()?.vibrate?.(5);
         if (S.schuss) {
           // Wie hoch käme er bei Walter an?

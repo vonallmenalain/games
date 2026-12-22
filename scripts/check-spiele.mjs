@@ -28944,9 +28944,10 @@ try {
 
   // --- 4g88. Klavierzügler: Zwei Seile, ein Balken, ein Flügel auf Rollen ----
   // Der Balken steigt von selbst; links halten hebt das linke Ende, rechts
-  // halten das rechte, das Stück rollt mit Trägheit zur tiefen Seite. Über
+  // halten das rechte, der Flügel rollt mit Trägheit zur tiefen Seite. Über
   // das Ende hinaus oder in ein offenes Fenster: aus. Im goldenen Fenster
-  // wird geliefert. Geprüft am Kern (Haus, Kurve, Rollen, Ereignisse,
+  // wird geliefert, und es kommt immer wieder ein Flügel. Der Wind verlangt
+  // Gegensteuer. Geprüft am Kern (Haus, Kurve, Rollen, Ereignisse,
   // nachgebildete Spieler) und im Spiel (Steuerung, Tafel, Aufzeichnung).
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
@@ -28979,7 +28980,7 @@ try {
       // Das Haus über 12 Saaten: was in den ersten Stockwerken steht.
       const welten = Array.from({ length: 12 }, (_, i) => { const W = welt((i + 1) * 104729); kern.weltBis(W, 70); return W; });
       const arten = (W, k) => W.st[k].fenster.map((F) => F.art).filter((a) => a !== "zu").sort().join();
-      const fest = { offen2: 0, gold5: 0, laden8: 0, vorher: 0, terrassen: 0, taube11: 0, boee16: 0, ruck21: 0, frueh: 0, weg: 0 };
+      const fest = { offen2: 0, gold5: 0, laden8: 0, vorher: 0, terrassen: 0, boee11: 0, frei12: 0, ruck21: 0, frueh: 0, weg: 0, fremd: 0, still: 0 };
       const oft = { fruehOffen: 0, spaetOffen: 0 };
       for (const W of welten) {
         if (arten(W, 1) !== "") fest.vorher += 1;
@@ -28989,13 +28990,16 @@ try {
         for (let k = 1; k < 8; k += 1) if (/laden/.test(arten(W, k))) fest.frueh += 1;
         for (let k = 1; k < 11; k += 1) if (W.st[k].ereignis) fest.frueh += 1;
         for (const k of [11, 21, 31, 41, 51]) if (W.st[k].art !== "terrasse" || W.st[k].fenster.length) fest.terrassen += 1;
-        if (W.st[11].ereignis !== "taube") fest.taube11 += 1;
-        if (W.st[16].ereignis !== "boee") fest.boee16 += 1;
+        if (W.st[11].ereignis !== "boee") fest.boee11 += 1;
+        if (arten(W, 12) !== "") fest.frei12 += 1;
         if (W.st[21].ereignis !== "ruck") fest.ruck21 += 1;
+        for (const S of W.st) if (S.ereignis && !["boee", "ruck"].includes(S.ereignis)) fest.fremd += 1;
         for (let k = 2; k <= 70; k += 1) {
           const xs = W.st[k].fenster.filter((F) => F.art === "offen" || F.art === "laden").map((F) => F.x);
           // Immer gibt es eine Lücke, durch die ein Stück passt.
           if (!kern.luecken(xs).some(([a, b]) => b - a > 0.45)) fest.weg += 1;
+          // Der Wind kommt immer wieder, nicht nur einmal.
+          if (k > 12 && k % 20 === 0 && !W.st.slice(k - 20, k).some((S) => S.ereignis === "boee")) fest.still += 1;
           if (k <= 12) oft.fruehOffen += xs.length; else if (k > 50) oft.spaetOffen += xs.length;
         }
       }
@@ -29007,17 +29011,27 @@ try {
       const S1 = lauf(true, false, 150); const n1 = kern.neigung(S1); for (let i = 0; i < 20; i += 1) kern.schritt(S1, false, false);
       const v1 = S1.v; for (let i = 0; i < 20; i += 1) kern.schritt(S1, false, false);
       const seile = { ruheX: ruhe.x, ruheN: kern.neigung(ruhe), ruheY: rund(kern.mitte(ruhe)), beideY: rund(kern.mitte(beide)), linksN: rund(kern.neigung(links)), linksV: rund(links.v), rechtsN: rund(kern.neigung(rechts)), rechtsV: rund(rechts.v), bleibt: Math.abs(kern.neigung(S1) - n1) < 0.05 && Math.abs(kern.neigung(S1)) > 0.05, rolltWeiter: S1.v > v1 && v1 > 0 };
-      // Über das Ende, ins offene Fenster, ins goldene, die Uhr kippt.
+      // Über das Ende, ins offene Fenster, ins goldene.
       const rand = lauf(true, false, 5000);
       const W2 = welt(104729), F2 = W2.st[2].fenster.find((F) => F.art === "offen"), F5 = kern.weltBis(W2, 8) || W2.st[5].fenster.find((F) => F.art === "gold");
-      const vorFenster = (F, x, stueck = "fluegel") => { const S = kern.neuerLauf(welt(104729)); S.yl = F.y0 - 0.2; S.yr = F.y0 - 0.2; S.x = x; S.kE = F.k; S.stueck = stueck; const ev = []; for (let i = 0; i < 260 && !S.aus; i += 1) { kern.schritt(S, false, false); for (const e of S.ereignis) ev.push(e.art); } return { aus: S.aus, wie: S.verlust?.wie || "", lief: S.lieferungen, tg: S.trinkgeld, stueck: S.stueck, ev: ev.filter((e) => e !== "stock").join() }; };
+      const vorFenster = (F, x) => { const S = kern.neuerLauf(welt(104729)); S.yl = F.y0 - 0.2; S.yr = F.y0 - 0.2; S.x = x; S.kE = F.k; const ev = []; for (let i = 0; i < 260 && !S.aus; i += 1) { kern.schritt(S, false, false); for (const e of S.ereignis) ev.push(e.art); } return { aus: S.aus, wie: S.verlust?.wie || "", lief: S.lieferungen, tg: S.trinkgeld, ev: ev.filter((e) => e !== "stock").join() }; };
       const offen = vorFenster(F2, F2.x + 0.3), vorbei = vorFenster(F2, F2.x + K.FB + 0.1), gold = vorFenster(F5, F5.x + 0.5);
-      const uhr = kern.neuerLauf(welt(104729)); uhr.stueck = "uhr"; uhr.x = -2; for (let i = 0; i < 400 && !uhr.aus; i += 1) kern.schritt(uhr, true, false);
-      // Jedes Stück rollt auf seine Art: wie weit nach demselben kurzen Zug.
-      const rollt = {}; for (const s of kern.FOLGE) { const S = kern.neuerLauf(welt(104729)); S.stueck = s; for (let i = 0; i < 130; i += 1) kern.schritt(S, i < 14, i >= 50 && i < 64); rollt[s] = rund(S.x); }
-      // Was rüttelt: Tauben ziehen ihr Ende hinunter, die Böe schiebt, das Seil gibt nach.
-      const ereignis = (e, s, ms) => { const S = kern.neuerLauf(welt(104729)); S.yl = 60; S.yr = 60; S.kE = kern.stockBei(60); S[e] = { t: 0, s, da: false }; S.x = -s; const n = []; while (S.ms < ms && !S.aus) { kern.schritt(S, false, false); n.push(kern.neigung(S)); } return { an: rund(Math.max(...n.slice(0, 85).map(Math.abs))), n: rund(kern.neigung(S)), v: rund(S.v) }; };
-      const taube = ereignis("taube", 1, 2300), ruck = ereignis("ruck", -1, 1500), boee = (() => { const S = kern.neuerLauf(welt(104729)); S.yl = 5.2; S.yr = 5.2; S.kE = 9; S.boee = { t: 0, s: 1, da: false }; S.x = -2.9; let vor = 0; while (S.ms < 3000) { kern.schritt(S, false, false); if (S.ms < 1300) vor = Math.max(vor, Math.abs(S.v)); } return { vor, x: rund(S.x), ev: S.boee === null || S.boee.da }; })();
+      // Was rüttelt: Das Seil gibt nach, und der Wind schiebt – angesagt, und so
+      // stark, dass man gegensteuern muss. Ein kurzer Gegenzug hält den Flügel,
+      // und unten wie oben verfehlt ihn, wer nichts tut, deutlich.
+      const leer = () => { const S = kern.neuerLauf(welt(104729)); kern.weltBis(S.W, 8); for (const st of S.W.st) { st.fenster = []; st.ereignis = null; } S.yl = 5.2; S.yr = 5.2; S.kE = 1; return S; };
+      const ruck = (() => { const S = leer(); S.ruck = { t: 0, s: -1, da: false }; S.x = 1; while (S.ms < 1500) kern.schritt(S, false, false); return rund(kern.neigung(S)); })();
+      const boee = (kraft, s, zug) => {
+        const S = leer(), ev = []; S.boee = { t: 0, s, da: false, kraft }; let vor = 0, da = 0;
+        while (!S.aus && (S.boee || !da) && S.ms < 9000) {
+          const t = da ? (S.ms - da) / 1000 - 0.35 : -1, z = t > 0 && t < zug;
+          kern.schritt(S, z && s < 0, z && s > 0);
+          for (const e of S.ereignis) { ev.push(e.art); if (e.art === "boeeDa") da = S.ms; }
+          if (!da) vor = Math.max(vor, Math.abs(S.x));
+        }
+        return { vor, ms: da, x: rund(S.x * s), aus: S.aus, ev: ev.filter((e) => /boee/.test(e)).join() };
+      };
+      const wind = { unten: boee(K.BOEE, 1, 0), links: boee(K.BOEE, -1, 0), gehalten: boee(K.BOEE, 1, 0.22), oben: boee(K.BOEE_BIS, 1, 0), obenGehalten: boee(K.BOEE_BIS, 1, 0.33) };
 
       // Nachgebildete Spieler: Sie sehen spät, greifen daneben, schauen nicht weit.
       const spieler = (saat, art) => { const S = kern.neuerLauf(welt(saat)), P = pilot.pilotNeu({ saat, ...art }); while (!S.aus && S.ms < 400000) { const z = pilot.ziel(S, P); kern.schritt(S, z[0], z[1]); } return S; };
@@ -29038,32 +29052,32 @@ try {
         ecke: Math.max(...[-3, -2.4, -1.7, 1.2, 1.7, 2.4, 3].map((x) => dumm((S) => { S.x = x; S.v = 0; S.goldK = kern.stockBei(kern.mitte(S)); return [false, false]; }))),
       };
       H.halte(null);
-      return { genau, nochmal, fest, kurve, seile, rand: { wie: rand.verlust?.wie, ms: rand.ms }, offen, vorbei, gold, uhr: uhr.verlust?.wie, rollt, taube, ruck, boee, stufen, gegen, bild: H.bild.ok };
+      return { genau, nochmal, fest, kurve, seile, rand: { wie: rand.verlust?.wie, ms: rand.ms }, offen, vorbei, gold, ruck, wind, stufen, gegen, bild: H.bild.ok };
     });
-    pruefe(satz === "Halte ← oder → (oder die Maus): Dieses Ende steigt, das Stück rollt zum anderen. Offene Fenster meiden, im goldenen abliefern!",
+    pruefe(satz === "Halte ← oder → (oder die Maus): Dieses Ende steigt, der Flügel rollt zum anderen. Offene Fenster meiden, im goldenen abliefern!",
       `Klavierzügler: Vor dem Start steht die Regel nicht da: ${satz}`);
     pruefe(befund.genau.every((r) => r.k >= 12 && r.lief >= 1 && r.punkte >= 40 && r.grund !== "") && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]),
       `Klavierzügler: Der Pilot kommt nicht in jedem Haus ins 12. Stockwerk (mit einer Lieferung), oder dasselbe Haus gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
     pruefe(Object.values(befund.fest).every((n) => n === 0),
-      `Klavierzügler: Neues kommt nicht einzeln und an fester Stelle (offen im 2., gold im 5., Rollladen im 8., Tauben im 11., Böe im 16., Seil im 21. Stock, Terrassen), oder ein Stockwerk hat keinen Weg: ${JSON.stringify(befund.fest)}`);
+      `Klavierzügler: Neues kommt nicht einzeln und an fester Stelle (offen im 2., gold im 5., Rollladen im 8., Wind im 11., Seil im 21. Stock, Terrassen), es rüttelt anderes als Wind und Seil, der Wind bleibt weg, oder ein Stockwerk hat keinen Weg: ${JSON.stringify(befund.fest)}`);
     {
       const k = befund.kurve, steigt = (l) => l.every((v, i) => i === 0 || v > l[i - 1]);
       pruefe(steigt(k.tempo) && k.tempo[0] < 1.1 && k.tempo[5] > 3.5 && k.offen[1] > k.offen[0] * 1.3, `Klavierzügler: Es wird nicht schneller oder nicht dichter: ${JSON.stringify(k)}`);
     }
     {
-      const { seile: s, rand, offen, vorbei, gold, uhr, rollt, taube, ruck, boee } = befund;
+      const { seile: s, rand, offen, vorbei, gold, ruck, wind: w } = befund;
       pruefe(s.ruheX === 0 && s.ruheN === 0 && s.ruheY > 1.9 && s.beideY > s.ruheY + 1 && s.linksN < -0.08 && s.linksV > 0.05 && s.rechtsN > 0.08 && s.rechtsV < -0.05 && s.bleibt && s.rolltWeiter && rand.wie === "rechts" && rand.ms < 4000,
-        `Klavierzügler: Die Seile heben nicht ihr Ende, die Neigung bleibt nicht, oder das Stück rollt nicht zur tiefen Seite und hinunter: ${JSON.stringify({ s, rand })}`);
-      pruefe(offen.aus && offen.wie === "offen" && !vorbei.aus && gold.lief === 1 && gold.tg >= 10 && gold.stueck === "fass" && /lieferung.*aufgesetzt/.test(gold.ev) && !gold.aus && uhr === "uhr",
-        `Klavierzügler: Offenes Fenster, goldenes Fenster oder die kippende Standuhr wirken nicht wie beschrieben: ${JSON.stringify({ offen, vorbei, gold, uhr })}`);
-      pruefe(rollt.kaese > rollt.fluegel * 1.15 && new Set(Object.values(rollt)).size >= 4 && taube.an < 0.01 && taube.n < -0.05 && Math.abs(ruck.n) > 0.08 && boee.vor === 0 && boee.x > -2.7,
-        `Klavierzügler: Die Stücke rollen alle gleich, oder Tauben, Seil und Böe wirken nicht (oder ohne Ansage): ${JSON.stringify({ rollt, taube, ruck, boee })}`);
+        `Klavierzügler: Die Seile heben nicht ihr Ende, die Neigung bleibt nicht, oder der Flügel rollt nicht zur tiefen Seite und hinunter: ${JSON.stringify({ s, rand })}`);
+      pruefe(offen.aus && offen.wie === "offen" && !vorbei.aus && gold.lief === 1 && gold.tg >= 10 && /lieferung.*aufgesetzt/.test(gold.ev) && !gold.aus && Math.abs(ruck) > 0.08,
+        `Klavierzügler: Offenes Fenster, goldenes Fenster oder das Seil, das nachgibt, wirken nicht wie beschrieben: ${JSON.stringify({ offen, vorbei, gold, ruck })}`);
+      pruefe(w.unten.vor === 0 && w.unten.ms >= 1000 && w.unten.ev === "boeeDa,boeeWeg" && w.unten.x > 1.7 && !w.unten.aus && w.links.x === w.unten.x && Math.abs(w.gehalten.x) < 0.5 && w.oben.x > 3 && !w.obenGehalten.aus && Math.abs(w.obenGehalten.x) < 1,
+        `Klavierzügler: Der Wind ist nicht zu spüren (oder kommt ohne Ansage), oder ein kurzer Gegenzug hält den Flügel nicht: ${JSON.stringify(w)}`);
     }
     {
       const { neuling, geuebt, koenner, pilot } = befund.stufen, g = befund.gegen;
       pruefe(neuling.t >= 7 && neuling.t <= 26 && geuebt.t > neuling.t && geuebt.p > neuling.p * 1.3 && koenner.t >= geuebt.t * 1.6 && koenner.p > geuebt.p * 2.5 && koenner.tMax <= 260 && pilot.p > koenner.p && pilot.tMax < 400,
         `Klavierzügler: Die nachgebildeten Spieler trennen sich nicht (Neuling, geübt, Könner, Pilot) oder spielen zu kurz oder zu lang: ${JSON.stringify(befund.stufen)}`);
-      pruefe(g.nichts <= 15 && g.links <= 10 && g.beide <= 20 && g.wild <= 40 && g.ecke <= 110, `Klavierzügler: Wer nichts tut, wild drückt oder in der Ecke sitzt, kommt zu weit: ${JSON.stringify(g)}`);
+      pruefe(g.nichts <= 15 && g.links <= 10 && g.beide <= 20 && g.wild <= 40 && g.ecke <= 120, `Klavierzügler: Wer nichts tut, wild drückt oder in der Ecke sitzt, kommt zu weit: ${JSON.stringify(g)}`);
     }
 
     // Finger: links, rechts, beide zugleich; dann Tasten und Maus. Der erste
@@ -29113,7 +29127,7 @@ try {
     });
     const k = tafel.kasse;
     pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/.test(tafel.label) && tafel.lief === 1 && k.length === 6 && k[0] === `${tafel.punkte - tafel.tg} m hoch` && k[1] === String(tafel.punkte - tafel.tg)
-      && /^1 Lieferung/.test(k[2]) && k[3] === `+ ${tafel.tg}` && k[4] === "zusammen" && k[5] === String(tafel.punkte) && /^Das Weinfass .+ · \d+ Sekunden$/.test(tafel.text),
+      && /^1 Lieferung/.test(k[2]) && k[3] === `+ ${tafel.tg}` && k[4] === "zusammen" && k[5] === String(tafel.punkte) && /^Der Flügel .+ · \d+ Sekunden$/.test(tafel.text),
       `Klavierzügler: Nach dem Ende steht keine Tafel mit Punkten, Metern + Trinkgeld, Grund und Sekunden: ${JSON.stringify(tafel)}`);
     const ohneRegel = await klassenOhneRegel(seite);
     pruefe(ohneRegel.length === 0, `Klavierzügler: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
@@ -29164,7 +29178,7 @@ try {
       const lauf = window.LernappGeist.entpacke(geist?.bahn), toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] & 64 : -1, punkte: st.punkte, grund: st.grund, lief: st.S.lieferungen, liefTon: toene.filter((t) => t === "klavierzuegler.lieferung").length, krach: toene.filter((t) => t === "klavierzuegler.krach").length, kurs: window.LernappKlavierzuegler.kursText(30) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "k1" && gespielt.mitOrt && gespielt.aus === 64 && gespielt.lief === 1 && gespielt.grund !== "" && gespielt.liefTon === 1 && gespielt.krach === 1,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "k2" && gespielt.mitOrt && gespielt.aus === 64 && gespielt.lief === 1 && gespielt.grund !== "" && gespielt.liefTon === 1 && gespielt.krach === 1,
       `Klavierzügler: Der Lauf wird nicht mit Saat, Ort und Ende hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/klavierzuegler?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappKlavierzuegler?.state?.phase === "zuschauen", null, { timeout: 15000 }).catch(() => {});
@@ -29212,7 +29226,7 @@ try {
       pruefe(a.phase === "zuschauen" && a.tafel && a.endet && a.punkte === gespielt.punkte && a.grund === gespielt.grund && a.lief === 1 && nachher.phase === "zuschauen",
         `Klavierzügler: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...a, weg: undefined }, nachher })}`);
       pruefe(a.liefTon === 1 && a.krach === 1 && a.vorTafel >= 700 && neben.gleich > 60 && neben.max < 1e-9,
-        `Klavierzügler: Beim ${wie}n Zuschauen fehlt der Klang der Lieferung, der Absturz vor der Tafel, oder das Stück ist nicht dort, wo es war: ${JSON.stringify({ ...a, weg: undefined, neben })}`);
+        `Klavierzügler: Beim ${wie}n Zuschauen fehlt der Klang der Lieferung, der Absturz vor der Tafel, oder der Flügel ist nicht dort, wo er war: ${JSON.stringify({ ...a, weg: undefined, neben })}`);
     });
     await kontext.close();
   }
@@ -30879,12 +30893,12 @@ try {
       return {
         kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] & 4 : -1,
         punkte: st.punkte, grund: st.grund, bolzen: st.S.abgeschossen, aepfel: st.S.aepfel, ms: st.dauer,
-        sehne: toene.filter((t) => t === "apfelschuss.sehne").length, treffer: toene.filter((t) => t === "apfelschuss.treffer").length, boden: toene.filter((t) => t === "apfelschuss.boden").length,
+        schuss: toene.filter((t) => t === "apfelschuss.schuss").length, treffer: toene.filter((t) => t === "apfelschuss.treffer").length, boden: toene.filter((t) => t === "apfelschuss.boden").length,
         kurs: window.LernappApfelschuss.kursText(20),
       };
     });
     pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "a1" && gespielt.mitOrt && gespielt.aus === 4 && gespielt.bolzen >= 5 && gespielt.grund === "boden"
-      && gespielt.sehne === gespielt.bolzen && gespielt.treffer === gespielt.aepfel && gespielt.boden === 1,
+      && gespielt.schuss === gespielt.bolzen && gespielt.treffer === gespielt.aepfel && gespielt.boden === 1,
       `Apfelschuss: Der Lauf wird nicht mit Saat, Schüssen und Ende hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/apfelschuss?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappApfelschuss?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -30912,7 +30926,7 @@ try {
       const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
       return {
         phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, ms: st.dauer, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
-        bolzen: st.S.abgeschossen, aepfel: st.S.aepfel, sehne: toene.filter((t) => t === "apfelschuss.sehne").length, treffer: toene.filter((t) => t === "apfelschuss.treffer").length, boden: toene.filter((t) => t === "apfelschuss.boden").length,
+        bolzen: st.S.abgeschossen, aepfel: st.S.aepfel, schuss: toene.filter((t) => t === "apfelschuss.schuss").length, treffer: toene.filter((t) => t === "apfelschuss.treffer").length, boden: toene.filter((t) => t === "apfelschuss.boden").length,
         vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.aus), weg: window.__schau.weg,
       };
     });
@@ -30938,7 +30952,7 @@ try {
       const neben = vergleich(a.weg);
       pruefe(a.phase === "zuschauen" && a.tafel && a.endet && a.punkte === gespielt.punkte && a.grund === gespielt.grund && a.bolzen === gespielt.bolzen && a.aepfel === gespielt.aepfel && a.ms === gespielt.ms,
         `Apfelschuss: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...a, weg: undefined } })}`);
-      pruefe(a.sehne === gespielt.bolzen && a.treffer === gespielt.aepfel && a.boden === 1 && a.vorTafel >= 700 && neben.gleich > 150 && neben.anders === 0,
+      pruefe(a.schuss === gespielt.bolzen && a.treffer === gespielt.aepfel && a.boden === 1 && a.vorTafel >= 700 && neben.gleich > 150 && neben.anders === 0,
         `Apfelschuss: Beim ${wie}n Zuschauen fehlen Klänge oder das Ende vor der Tafel, oder Äpfel und Bolzen sind nicht dort, wo sie waren: ${JSON.stringify({ ...a, weg: undefined, neben })}`);
     });
     await kontext.close();
@@ -35512,7 +35526,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 793, `klang.js kennt nicht alle 793 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 791, `klang.js kennt nicht alle 791 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

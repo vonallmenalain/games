@@ -742,13 +742,11 @@
     "laternenanzuender.stern": { s: "glocke" },
     "laternenanzuender.boee": { s: "boee" },
     "laternenanzuender.bruch": { s: "krach" },
-    // Klavierzügler: Der Balken ist die Klaviatur – was darauf rollt, klimpert
+    // Klavierzügler: Der Balken ist die Klaviatur – der Flügel klimpert
     // links tief und rechts hoch.
     "klavierzuegler.klimpern": { s: "hackbrett" },
     "klavierzuegler.poltern": { s: "holzblock" },
-    "klavierzuegler.schwappen": { s: "plitsch" },
     "klavierzuegler.glocke": { s: "glocke" },
-    "klavierzuegler.tauben": { s: "flatter" },
     "klavierzuegler.boee": { s: "boee" },
     "klavierzuegler.knarren": { s: "knirschen" },
     "klavierzuegler.lieferung": { s: "fanfare-klein" },
@@ -775,13 +773,13 @@
     "trychler.ort": { s: "glocke" },
     "trychler.aus": { s: "whomp" },
     // Apfelschuss: das Volk auf dem Markt, der Wind und der Herzschlag vor dem
-    // Schuss als Kulisse; die Sehne, der Apfel, die Saite (steigt mit jedem
-    // weiteren Apfel desselben Bolzens), Gold, Stein, Holz, Pechtopf, der
-    // gefallene Apfel, Korb, Fass, Der Schuss.
+    // Schuss als Kulisse; der Schuss zischt davon, der Apfel, die Saite (steigt
+    // mit jedem weiteren Apfel desselben Bolzens), Gold, Stein, Holz, Pechtopf,
+    // der gefallene Apfel, Korb, Fass, Der Schuss.
     "apfelschuss.volk": { s: "a-publikum", schleife: true },
     "apfelschuss.wind": { s: "a-wind", schleife: true },
     "apfelschuss.herz": { s: "a-herz", schleife: true },
-    "apfelschuss.sehne": { s: "hackbrett" },
+    "apfelschuss.schuss": { s: "swisch" },
     "apfelschuss.treffer": { s: "knirsch" },
     "apfelschuss.saite": { s: "hackbrett" },
     "apfelschuss.gold": { s: "harfe" },
@@ -1077,6 +1075,9 @@
   }
 
   function huelle(g, t, a, h, r, spitze) {
+    // Schon vor dem Einsatz leise: Sonst rutscht der erste Abtastwert in voller
+    // Lautstärke durch – ein feines Knacken.
+    g.gain.value = 0.0001;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(spitze, t + a);
     if (h > 0) g.gain.setValueAtTime(spitze, t + a + h);
@@ -1202,6 +1203,14 @@
       for (let i = 0; i < 6; i += 1) rausch(t + 0.03 + Math.random() * 0.2, { dauer: 0.02, f: 2500 + Math.random() * 2000, q: 4, r: 0.015, laut: 0.12 });
     },
     zisch: (t) => rausch(t, { dauer: 0.7, typ: "highpass", f: 3200, a: 0.03, r: 0.5, laut: 0.18 }),
+    // Der Pfeil geht ab: Die Luft schwillt in 70 ms hell an und verklingt
+    // tiefer, wie er davonfliegt. o.hoehe: wie schnell er ist.
+    swisch: (t, o = {}) => {
+      const h = o.hoehe || 1;
+      rausch(t, { dauer: 0.12 / h, f: 1500 * h, f2: 5200 * h, q: 2.2, a: 0.07 / h, r: 0.05, laut: 0.34 });
+      rausch(t + 0.07 / h, { dauer: 0.32 / h, f: 5200 * h, f2: 1400 * h, q: 1.5, a: 0.025, r: 0.28 / h, laut: 0.3 });
+      rausch(t + 0.05 / h, { dauer: 0.2, typ: "highpass", f: 6500, a: 0.03, r: 0.15, laut: 0.05 });
+    },
     absprung: (t) => { SYNTH["woosh-kurz"](t); ton(300, t, { typ: "triangle", f2: 650, gleit: 0.15, r: 0.1, laut: 0.12 }); },
     "schnee-landung": (t) => { rausch(t, { dauer: 0.4, typ: "lowpass", f: 2600, f2: 600, r: 0.3, laut: 0.3 }); whompWeich(t); },
     trommelwirbel: (t) => {
@@ -1540,7 +1549,7 @@
     whomp: -3.9, tanken: 3.7, klack: 7.6, "schnee-sturz": 1.0, boee: 13.7, fall: 4.3, kick: -2.8, flatter: 20.8,
     marimba: 3.4, blubb: 5.9, kohle: 17.4, zisch: 2.1, absprung: 11.9, "schnee-landung": 0.2, trommelwirbel: 0.4,
     schirm: 2.3, sonar: 10.1, pling: 6.3, rip: -0.5, flosse: 4.0, perle: 5.0, atem: 9.0, stich: 8.0,
-    zwitschern: 9.3, roehre: 3.4, brecher: -2.6, plitsch: 2.9, krach: -3.0, stift: 12.0, pfiff: 8.0,
+    zwitschern: 9.3, roehre: 3.4, brecher: -2.6, plitsch: 2.9, krach: -3.0, swisch: 7.8, stift: 12.0, pfiff: 8.0,
     glocke: 1.5, wuff: -2.0, tschutschu: -3.0, domino: 7.2,
     pauke: -3.4, abschuss: -4.0, knall: -4.6, widerhall: 3.0, knistern: 13.9, verpuffen: 2.9,
     "blitz-fang": -1.0, einschlag: -4.8, donner: -1.2,

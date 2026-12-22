@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-13";
+export const FASSUNG = "2026-12-22-14";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -608,7 +608,7 @@ export const SPIELE = [
   {
     seite: "klavierzuegler", spiel: "pianoHoist", page: "klavierzuegler", js: "klavierzuegler.js",
     titel: "Klavierzügler", buehne: { id: "klz-stage", klasse: "cm-stage klz-stage" },
-    text: "Klavierzügler: Zwei Seile, ein Balken, ein Flügel auf Rollen – ein Puppenhaus in echtem 3D, hinter jedem Fenster wohnt jemand. Der Balken steigt von selbst und immer schneller: Links halten hebt das linke Ende, rechts halten das rechte, und das Stück rollt mit seiner ganzen Trägheit zur tiefen Seite. Offene Fenster sind Löcher in die falsche Wohnung, im goldenen winkt die Kundschaft und zahlt Trinkgeld. Danach kommen Weinfass, Badewanne, Standuhr und Käselaib – und Rollläden, Tauben, Böen und ein Seil, das nachgibt.",
+    text: "Klavierzügler: Zwei Seile, ein Balken, ein Flügel auf Rollen – ein Puppenhaus in echtem 3D, hinter jedem Fenster wohnt jemand. Der Balken steigt von selbst und immer schneller: Links halten hebt das linke Ende, rechts halten das rechte, und der Flügel rollt klimpernd mit seiner ganzen Trägheit zur tiefen Seite. Offene Fenster sind Löcher in die falsche Wohnung, im goldenen winkt die Kundschaft und zahlt Trinkgeld – und schon hängt der nächste Flügel am Haken. Weiter oben kommen Rollläden, ein Wind, gegen den man ansteuern muss, und ein Seil, das nachgibt.",
     baut: "ein Puppenhaus mit erleuchteten Zimmern und davor zwei Zügelmänner, die einen Flügel auf einem Balken hinaufziehen",
   },
   {
