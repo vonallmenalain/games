@@ -18,7 +18,7 @@
     for (const e of S.ereignis) {
       if (e.art === "schuss") {
         state.w = e.b.w; state.sehne = 0; state.rueck = 1;
-        ton("sehne", { note: 45 + Math.round(e.st / 5), laut: 0.75 }, 0);
+        ton("apfelschuss.sehne", { note: 45 + Math.round(e.st / 5), laut: 0.75 }, 0);
         if (state.phase === "spiel") kids()?.vibrate?.(5);
         if (S.schuss) {
           // Wie hoch käme er bei Walter an?
@@ -30,9 +30,9 @@
         platzen(e.x, e.y, e.d.r, e.b.vx, e.b.vy, gold, e.n > 1 ? 1.3 : 1);
         kranz(e.x, e.y, e.d.r * (2.1 + 0.55 * e.n), 0.28 + 0.05 * e.n, 0.95, 12 + 2 * Math.min(5, e.n), gold ? GOLD : CREME);
         zahl(`+${e.plus}`, e.x, e.y, 0.62 + 0.2 * Math.min(6, e.n) + (gold ? 0.35 : 0), gold || e.n > 1 ? GOLD : CREME, 0.8 + 0.08 * e.n);
-        ton("treffer", { hoehe: 0.8 + 0.1 * e.n, laut: 0.8 }, 0);
-        if (gold) ton("gold", { laut: 0.6 }, 0);
-        else if (e.n > 1) ton("saite", { note: STUFEN_TON[Math.min(6, e.n - 1)], laut: 0.55 + 0.08 * e.n }, 0);
+        ton("apfelschuss.treffer", { hoehe: 0.8 + 0.1 * e.n, laut: 0.8 }, 0);
+        if (gold) ton("apfelschuss.gold", { laut: 0.6 }, 0);
+        else if (e.n > 1) ton("apfelschuss.saite", { note: STUFEN_TON[Math.min(6, e.n - 1)], laut: 0.55 + 0.08 * e.n }, 0);
         state.jubel = Math.min(1, state.jubel + [0, 0.05, 0.32, 0.65, 1][Math.min(4, e.n)] + (gold ? 0.3 : 0));
         if (e.n >= 3) { state.lupe = 0.3; state.stoss = Math.max(state.stoss, 0.35 + 0.1 * e.n); }
         if (state.phase === "spiel") kids()?.vibrate?.(e.n > 1 ? 14 : 7);
@@ -40,13 +40,13 @@
         SPUREN.push({ b: e.b, t1: (S.tick - e.b.tick) * kern.DT, n: e.b.n, seit: state.zeit });
         for (let i = 0; i < 6; i += 1) teil("splitter", e.x, e.y, (Math.random() - 0.5) * 8, (Math.random() - 0.2) * 6, 0.5, 0.1, i % 2 ? "#c9d0d6" : GOLD);
         kranz(e.x, e.y, 0.7, 0.16, 0.9, 8);
-        ton("stein", { laut: 0.7 }, 0);
+        ton("apfelschuss.stein", { laut: 0.7 }, 0);
       } else if (e.art === "schild") {
         SPUREN.push({ b: e.b, t1: (S.tick - e.b.tick) * kern.DT, n: e.b.n, seit: state.zeit });
         state.stecken.push({ art: "schild", x: clamp(e.dx, -0.8, 0.8), y: clamp(e.dy, -0.5, 0.5), w: e.b.w, t0: state.zeit });
         if (state.stecken.length > 6) state.stecken.shift();
         for (let i = 0; i < 5; i += 1) teil("splitter", e.x, e.y, (Math.random() - 0.5) * 6, (Math.random() - 0.6) * 5, 0.5, 0.09, HOLZ);
-        ton("holz", { laut: 0.8 }, 0);
+        ton("apfelschuss.holz", { laut: 0.8 }, 0);
       } else if (e.art === "vorbei") {
         // Hinweise für Neue, je einmal: zu wenig gezogen, nicht vorgehalten.
         if (state.neuling && !state.demo && !state.autopilot && state.phase === "spiel" && !e.b.n && !state.ansage) {
@@ -55,12 +55,12 @@
         }
         SPUREN.push({ b: e.b, t1: (S.tick - e.b.tick) * kern.DT, n: e.b.n, seit: state.zeit });
       } else if (e.art === "boden") {
-        if (e.d.art === "stein") { ton("stein", { laut: 0.4 }, 0); state.stoss = Math.max(state.stoss, 0.3); for (let i = 0; i < 5; i += 1) teil("splitter", e.x, 0.1, (Math.random() - 0.5) * 5, 1 + Math.random() * 3, 0.5, 0.09, P.fuge); }
+        if (e.d.art === "stein") { ton("apfelschuss.stein", { laut: 0.4 }, 0); state.stoss = Math.max(state.stoss, 0.3); for (let i = 0; i < 5; i += 1) teil("splitter", e.x, 0.1, (Math.random() - 0.5) * 5, 1 + Math.random() * 3, 0.5, 0.09, P.fuge); }
         else if (e.d.art === "gold") platzen(e.x, 0.2, e.d.r * 0.8, 0, 6, true, 0.7);
-        else if (e.d.art === "topf") { ton("topf", { laut: 0.35 }, 0); for (let i = 0; i < 8; i += 1) teil("saft", e.x, 0.2, (Math.random() - 0.5) * 6, 1 + Math.random() * 4, 0.6, 0.1, i % 2 ? TINTE : "#ff9a2a"); }
+        else if (e.d.art === "topf") { ton("apfelschuss.topf", { laut: 0.35 }, 0); for (let i = 0; i < 8; i += 1) teil("saft", e.x, 0.2, (Math.random() - 0.5) * 6, 1 + Math.random() * 4, 0.6, 0.1, i % 2 ? TINTE : "#ff9a2a"); }
       } else if (e.art === "wurf") {
-        if (e.d.von === "korbL" || e.d.von === "korbR") ton("korb", { laut: 0.5 }, 200);
-        if (e.d.von === "fass") ton("fass", { laut: 0.35, hoehe: 0.6 }, 60);
+        if (e.d.von === "korbL" || e.d.von === "korbR") ton("apfelschuss.korb", { laut: 0.5 }, 200);
+        if (e.d.von === "fass") ton("apfelschuss.fass", { laut: 0.35, hoehe: 0.6 }, 60);
       } else if (e.art === "abschnitt") {
         const A = e.A;
         state.stecken.length = 0;
@@ -77,7 +77,7 @@
         kranz(e.x, e.y, 3.4, 0.55, 1, 20); kranz(e.x, e.y, 1.7, 0.35, 1, 12, ROT);
         zahl(`+${e.plus}`, e.x - 0.6, e.y + 0.5, 1.5, GOLD, 1.3);
         state.jubel = 1; state.stoss = 0.8;
-        ton("meister", { laut: 0.9 }, 0); ton("treffer", { hoehe: 0.7, laut: 1 }, 0);
+        ton("apfelschuss.meister", { laut: 0.9 }, 0); ton("apfelschuss.treffer", { hoehe: 0.7, laut: 1 }, 0);
         if (state.phase === "spiel") kids()?.vibrate?.([12, 40, 24]);
         const akt = S.A.akt + 1, zu = { art: "markt", akt };
         wechsle(zu, e.x, e.y, 0.7, 0.4);
@@ -85,7 +85,7 @@
       } else if (e.art === "brett") {
         state.stecken.push({ art: "stamm", x: Math.min(e.x + 0.12, S.schuss.B.x - 0.15), y: Math.max(0.15, e.y), w: Math.atan2(e.b.vy - e.b.g * 0.2, e.b.vx), t0: state.zeit });
         for (let i = 0; i < 7; i += 1) teil("splitter", e.x, e.y, -Math.random() * 6, (Math.random() - 0.3) * 6, 0.6, 0.1, "#7c8fae");
-        ton("holz", { laut: 1 }, 0);
+        ton("apfelschuss.holz", { laut: 1 }, 0);
       } else if (e.art === "aus") schlussBild(S, e, state.phase === "zuschauen");
     }
   }
@@ -108,19 +108,19 @@
       if (topf) {
         kranz(e.x, e.y, 4.2, 0.6, 1, 18, GOLD); kranz(e.x, e.y, 2.4, 0.5, 1, 12, "#ff9a2a");
         for (let i = 0; i < 26; i += 1) { const w = Math.random() * TAU, v = 2 + Math.random() * 8; teil("saft", e.x, e.y, Math.cos(w) * v, Math.sin(w) * v, 0.7 + Math.random() * 0.6, 0.08 + Math.random() * 0.16, i % 3 ? TINTE : "#ff9a2a"); }
-        ton("topf", { laut: 1 }, 0);
+        ton("apfelschuss.topf", { laut: 1 }, 0);
       } else {
         const p = []; for (let i = 0; i < 18; i += 1) { const w = i / 18 * TAU, r = i % 2 ? 0.62 + Math.random() * 0.12 : 0.9 + Math.random() * 0.35; p.push(Math.cos(w) * r, Math.sin(w) * r); }
         state.fleck = { x: e.x, r: 0.5, p, t0: state.zeit };
         platzen(e.x, 0.25, 0.5, 0, 14, false, 1.6);
-        ton("boden", { laut: 0.9 }, 0);
+        ton("apfelschuss.boden", { laut: 0.9 }, 0);
       }
       wechsle({ art: "markt", akt: -1 }, e.x, topf ? e.y : 0.1, 0.55, topf ? 0.22 : 0.12);
     } else {
       state.schreck = 1;
       state.apfelFall = { x: 0, y: 0, vx: 0.9, vy: e.grund === "zauder" ? 0.4 : 2.2, w: 0 };
     }
-    ton("aus", { laut: 0.6 }, 0);
+    ton("apfelschuss.aus", { laut: 0.6 }, 0);
     state.stoss = 1;
     if (nurBild) return;
     kids()?.vibrate?.([30, 40, 60]);
@@ -491,10 +491,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "appleShot", fassung: FASSUNG, zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "appleShot", fassung: "a1", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "appleShot", host, art: "tempo", fassung: FASSUNG, alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "appleShot", host, art: "tempo", fassung: "a1", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();

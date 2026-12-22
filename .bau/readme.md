@@ -44,14 +44,15 @@ verletzt wird niemand.
 **Die Kurve** (`schwere(k)`, 0 im zweiten Abschnitt, 1 im elften, höchstens 3):
 Fallen 4,3 → 7,6 → 13 m/s², Halbmesser der Äpfel 50 → 41 → 34 cm, Äpfel je
 Sekunde 0,5 → 1,2 → 2,1. Nachgebildete Spieler (sehen Neues 0,23–0,34 s
-später, zielen auf 1,9–5,5° genau, 40 Läufe je Stufe, Mittelwert der Reihe):
+später, zielen auf 1,9–5,5° genau, 60 Läufe je Stufe, in der
+Mitte der Reihe, in Klammern acht von zehn Läufen):
 
 | | Zeit | Punkte | Äpfel je Bolzen |
 | --- | --- | --- | --- |
-| Neuling | 19 s (13–29) | 15 | 0,9 |
-| Geübt | 61 s (34–91) | 115 | 1,3 |
-| Könner | 125 s (76–149) | 240 | 1,4 |
-| Pilot, der alles sieht | 190 s, nie über 320 | 493 | 1,6 |
+| Neuling | 19 s (13–24) | 15 | 0,9 |
+| Geübt | 60 s (34–91) | 107 | 1,3 |
+| Könner | 112 s (75–145) | 217 | 1,4 |
+| Pilot, der alles sieht | 192 s, nie über 320 | 507 | 1,6 |
 
 Nichts tun endet nach 4 s mit 0 Punkten, blind schiessen nach 7–10 s mit 1–4.
 

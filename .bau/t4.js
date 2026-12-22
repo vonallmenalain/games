@@ -84,8 +84,10 @@
     if (!orte.length) return;
     let i = 0;
     const namen = [];
-    for (const o of orte) {
-      if (o.ziel || i >= PLAETZE.length) continue;
+    orte.forEach((o) => {
+      // Wem zugeschaut wird, steht schon als Tell da.
+      if (o.ziel) return;
+      if (i >= PLAETZE.length) return;
       const x = PLAETZE[i], y = 0.42 - (i % 2) * 0.12, w = o.a * Math.PI / 180;
       i += 1;
       welt();
@@ -97,7 +99,7 @@
       strich(g, f, 0.09, [-0.2, 0, 0.62, 0], "butt"); g.lineWidth = 0.07; g.beginPath(); g.moveTo(0.36, 0.4); g.quadraticCurveTo(0.62, 0.2, 0.58, 0); g.quadraticCurveTo(0.62, -0.2, 0.36, -0.4); g.stroke();
       g.globalAlpha = 1;
       namen.push({ ...o, sx: X(x) / view.dpr, sy: Y(y + 1.5) / view.dpr, weit: "" });
-    }
+    });
     g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     g.save(); window.LernappGeist.namen(g, namen, { breit: view.cssW, hoch: view.cssH }); g.restore();
   }

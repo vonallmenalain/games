@@ -6,7 +6,6 @@
   const TAU = Math.PI * 2;
 
   const TOP_COUNT = 5;
-  const FASSUNG = "a1";
   const ENDE_MS = 1150;           // so lange sieht man den Schluss, bevor die Tafel kommt
   const TOT_PX = 9;               // so weit (CSS-Pixel) ziehen ist noch nichts: loslassen bricht ab
   const ZUG_VOLL = 66;            // hier ist die Armbrust ganz gespannt
@@ -108,7 +107,7 @@
     const ms = performance.now();
     if (ms - (zuletzt.get(id) ?? -1e9) < pause) return;
     zuletzt.set(id, ms);
-    klang()?.ton?.(`apfelschuss.${id}`, o);
+    klang()?.ton?.(id, o);
   }
   let klVolk = null, klWind = null, klHerz = null;
   function kulisseAn() {
