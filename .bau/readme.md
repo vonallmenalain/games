@@ -37,11 +37,11 @@ Rosa zielt, Türkis und Violett drehen sich. Nach jeder Stichflamme brennt das
 Feuer in einer anderen Farbe weiter (orange, magenta, grün, violett, Morgen)
 und taucht die ganze Alp in ihr Licht.
 
-Ausgespielt mit nachgebildeten Spielern (je 20 Nächte am Rechenkern; sie lesen
+Ausgespielt mit nachgebildeten Spielern (je 30 Nächte am Rechenkern; sie lesen
 Neues um `lese` ms verspätet, zittern um `streu` Einheiten, beachten nur die
 nächsten `sicht` Funken und planen `weit` Schritte voraus; Mitte, dahinter 10
-und 90 %): Neuling 14 s (12–24), 42 Punkte; nach etwas Übung 61 s (23–77),
-387 Punkte; gut 93 s (65–122), 653 Punkte; Könner 120 s (93–177), 878 Punkte,
+und 90 %): Neuling 14 s (12–24), 42 Punkte; nach etwas Übung 64 s (24–77),
+417 Punkte; gut 93 s (65–122), 656 Punkte; Könner 120 s (85–176), 880 Punkte,
 längster Lauf 182 s. Menschen werden darunter liegen. Der Pilot, der alles
 sofort sieht, kommt auch nicht über rund dreieinhalb Minuten hinaus. Gegenproben:
 Stillhalten höchstens 12 s und 36 Punkte, am Rand 6,5 s und 0 Punkte (die
