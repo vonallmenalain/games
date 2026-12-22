@@ -152,6 +152,7 @@ service cloud.firestore {
         "channelZap",
         "knightRun",
         "seasonRun",
+        "foxHunt",
       ];
     }
 
