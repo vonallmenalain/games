@@ -135,8 +135,8 @@
   // Das Licht: gemischt aus den beiden Häusern, zwischen denen man gerade ist
   // ---------------------------------------------------------------------------
   const quad = (h) => farbe(h).map((v) => v * v);
-  const KLICHT = KAP.map((P) => ({ h0: quad(P.h0), h1: quad(P.h1), h2: quad(P.h2), g: P.g, gF: quad(P.gF), was: P.was, sonne: P.sonne, sF: P.sF, oben: P.oben, unten: P.unten, lampe: P.lampe, dunst: quad(P.dunst) }));
-  const licht = { h0: [0, 0, 0], h1: [0, 0, 0], h2: [0, 0, 0], g: [0, 0, 0, 0], gF: [0, 0, 0], was: [0, 0, 0], sonne: [0, 0, 1], sF: [0, 0, 0], oben: [0, 0, 0], unten: [0, 0, 0], lampe: [0, 0, 0], dunst: [0, 0, 0] };
+  const KLICHT = KAP.map((P) => ({ h0: quad(P.h0), h1: quad(P.h1), h2: quad(P.h2), g: P.g, gF: quad(P.gF), was: P.was, sonne: P.sonne, sF: P.sF, oben: P.oben, unten: P.unten, lampe: P.lampe, glut: P.glut, dunst: quad(P.dunst) }));
+  const licht = { h0: [0, 0, 0], h1: [0, 0, 0], h2: [0, 0, 0], g: [0, 0, 0, 0], gF: [0, 0, 0], was: [0, 0, 0], sonne: [0, 0, 1], sF: [0, 0, 0], oben: [0, 0, 0], unten: [0, 0, 0], lampe: [0, 0, 0], glut: [0, 0, 0], dunst: [0, 0, 0] };
   const LICHT_NAMEN = Object.keys(licht);
   // Bei welchem Haus die Höhe y ist, als Kommazahl.
   function kapBei(y) {
@@ -153,7 +153,7 @@
   // ---------------------------------------------------------------------------
   // Zeichnen: ein Bild der Welt
   // ---------------------------------------------------------------------------
-  const AUGE_Z = 14;              // so weit steht das Auge vor dem Balken (m)
+  const AUGE_Z = 9.5;              // so weit steht das Auge vor dem Balken (m)
   const cam = { y: K.Y0, x: 0, unten: -1.2, hoch: 18, breit: 8.8, wx: 0, wy: 0 };
   const VP = new Float32Array(16), mod = new Float32Array(16), mod2 = new Float32Array(16), mod3 = new Float32Array(16), EINS = eins();
   let prog = null;
@@ -186,7 +186,7 @@
     gl.uniform3f(u.u_auge, cam.ex, cam.ey, cam.ez);
     gl.uniform3fv(u.u_sonne, licht.sonne); gl.uniform3fv(u.u_sonneF, licht.sF); gl.uniform3fv(u.u_oben, licht.oben); gl.uniform3fv(u.u_unten, licht.unten);
     gl.uniform3f(u.u_lampe, cam.x * 0.6, cam.y + 0.7, 2.7); gl.uniform3fv(u.u_lampeF, licht.lampe);
-    gl.uniform3fv(u.u_dunst, licht.dunst); gl.uniform1f(u.u_dunstK, 0.0078); gl.uniform1f(u.u_blitz, blitz);
+    gl.uniform3fv(u.u_dunst, licht.dunst); gl.uniform3fv(u.u_glut, licht.glut); gl.uniform1f(u.u_dunstK, 0.0078); gl.uniform1f(u.u_blitz, blitz);
     gl.uniform4f(u.u_ton, 0, 0, 0, 0); gl.uniform1i(u.u_bild, 0);
   }
   // Ein Netz zeichnen: was 0 = das Feste, 1 = das mit Löchern.
@@ -392,7 +392,7 @@
         if (F.art !== "gold" || S.goldK === k) continue;
         // Das goldene Fenster strahlt; darüber steht, was es gerade bringt.
         const y = F.y0 + 1.0, p = 0.85 + 0.15 * Math.sin(t * 3.4);
-        sprite(7, F.x, y, 0.1, 2.3, t * 0.25, 1, 0.8, 0.3, 0.34 * p, 1); sprite(7, F.x, y, 0.1, 1.9, -t * 0.18, 1, 0.9, 0.5, 0.26, 1); sprite(0, F.x, y, 0.12, 2.1, 0, 1, 0.72, 0.2, 0.5 * p, 1);
+        sprite(7, F.x, y, -0.3, 2.6, t * 0.25, 1, 0.7, 0.25, 0.3 * p, 1); sprite(7, F.x, y, 0.04, 2.2, -t * 0.18, 1, 0.75, 0.3, 0.15, 1); sprite(0, F.x, y, 0.03, 2.5, 0, 1, 0.6, 0.16, 0.34 * p, 1);
         if (!S.aus && !S.lieferung) { const tg = `+${kern.trinkgeld(S)}`, g2 = 0.27 * (1 + 0.05 * Math.sin(t * 6)); schrift(tg, F.x + 0.03, F.y0 + K.FH + 0.52, 0.3, g2, 0.25, 0.05, 0.02, 0.9); schrift(tg, F.x, F.y0 + K.FH + 0.56, 0.32, g2, 1, 0.9, 0.45, 1); }
       }
     }

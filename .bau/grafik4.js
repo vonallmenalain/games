@@ -29,7 +29,7 @@
     const auf = (p, d) => { const t = p[1] + 0.44; return [p[0], 0.8 + t * dy + d * dz, -0.44 + t * dz - d * dy]; };
     const d = um.filter((p) => p[0] >= -0.45 || p === um[0] || p === um[11]).map((p) => [Math.max(-0.52, p[0]), p[1]]);
     const fl = (h, c, gl, le, umk) => { N.stil(c, M.putz, le, gl); const n0 = umk ? [0, -dz, dy] : [0, dz, -dy]; const p0 = auf([0.05, -0.1], h); const k = N.ecke(p0[0], p0[1], p0[2], ...n0, 0, 0, 1.15); d.concat([d[0]]).forEach((q, i) => { const r = auf(q, h); N.ecke(r[0], r[1], r[2], ...n0, 0, 0, 0.72 + 0.42 * clamp(1 - (q[1] + 0.44), 0, 1)); if (i) N.drei(k, k + i, k + i + 1); }); };
-    fl(0, "#e9ab3c", 0.9, 0.42, true); fl(0.035, LACK, 1, e, false);
+    fl(0, "#dd8f2e", 0.9, 0.4, true); fl(0.035, LACK, 1, e, false);
     N.stil(LACK, M.putz, e, 0.8); d.forEach((q, i) => { const r = d[(i + 1) % d.length]; N.vier(auf(q, 0), auf(r, 0), auf(r, 0.035), auf(q, 0.035)); });
     N.stil("#d9a441", M.putz, 0.2, 0.6); N.vier([0.16, 0.8, 0.28], [0.185, 0.8, 0.28], [0.185, 1.38, -0.07], [0.16, 1.38, -0.07]);
     // Drei gedrechselte Beine auf Rollen und die Lyra mit den Pedalen.
@@ -113,7 +113,7 @@
   // der runde mit dem Schnauz, rechts der lange mit dem roten Schal. Das
   // Seil läuft bei x = 0, z = 0.2 vorbei; sie schauen zur Mitte.
   function mannBauen(N, wer) {
-    const l = wer > 0, haut = "#f0b98d", kleid = l ? "#3f7f5a" : "#2f63a8", hemd = l ? "#f2ead8" : "#e8553f", hose = l ? "#6b4a30" : "#2f63a8";
+    const l = wer > 0, haut = "#f0b98d", kleid = l ? "#3f7f5a" : "#355c9a", hemd = l ? "#f2ead8" : "#e8dcc0", hose = l ? "#6b4a30" : "#355c9a";
     const b = l ? 0.72 : 1.18, h = l ? 1.16 : 0.94;
     // Beine und Schuhe
     N.stil(hose, M.putz, 0.08); for (const x of [-0.11, 0.11]) N.dreh(x * b, 0.06, 0, [[0.085 * b, 0], [0.095 * b, 0.4 * h]], 9);
@@ -132,9 +132,10 @@
     if (!l) { N.stil("#5a3018", M.putz, 0.03); for (const s of [-1, 1]) N.dreh(s * 0.06, 0.06, 0.165, [[0.01, 0], [0.045, 0.03], [0.01, 0.06]], 7); N.kasten(-0.12, 0.075, 0.13, 0.12, 0.11, 0.185, "h"); }
     else { N.stil("#7a3f1e", M.putz); N.kasten(-0.035, 0.07, 0.15, 0.035, 0.08, 0.175, "h"); }
     // Mütze
-    N.stil(l ? "#8a5a34" : "#e8553f", l ? M.putz : M.streifen, 0.08, 0, 0.1); N.dreh(0, 0.26, -0.01, [[0.175, 0], [0.19, 0.05], [0.13, 0.13], [0.0, 0.16]].map(([a, c]) => [Math.max(1e-4, a), c]), 13); N.kasten(-0.12, 0.26, 0.1, 0.12, 0.285, 0.27, "");
+    // Die Melone – zwei wie im Stummfilm.
+    N.stil(l ? "#4a3226" : "#23202c", M.putz, 0.05, 0.35); N.dreh(0, 0.285, -0.01, [[0.16, 0], [0.25, 0.0], [0.27, 0.03], [0.17, 0.02], [0.175, 0.1], [0.13, 0.19], [0.0, 0.215]].map(([a, c]) => [Math.max(1e-4, a), c]), 14); N.stil(l ? "#d62839" : "#c9a03c", M.putz, 0.08); N.dreh(0, 0.305, -0.01, [[0.176, 0], [0.18, 0.045]], 14);
   }
-  function armBauen(N, wer) { const l = wer > 0; N.stil(l ? "#f2ead8" : "#e8553f", l ? M.putz : M.streifen, 0.08, 0, 0.12); N.dreh(0, 0, 0, [[0.055, -0.02], [0.05, 0.38]], 8); N.stil("#f3bd92", M.putz, 0.12); N.kugel(0, 0.42, 0, 0.062, 9); }
+  function armBauen(N, wer) { const l = wer > 0; N.stil(l ? "#f2ead8" : "#e8dcc0", l ? M.putz : M.streifen, 0.08, 0, 0.12); N.dreh(0, 0, 0, [[0.055, -0.02], [0.05, 0.38]], 8); N.stil("#f3bd92", M.putz, 0.12); N.kugel(0, 0.42, 0, 0.062, 9); }
   function seilBauen(N) {
     // Zehn Meter Seil, gedreht; steht still in der Welt, der Balken klettert.
     for (let i = 0; i < 40; i += 1) { N.stil(i % 2 ? "#e9cf9a" : "#c9a566", M.putz, 0.12); const y = i * 0.25; N.kasten(-0.025, y, -0.025, 0.025, y + 0.25, 0.025, "ou", 0.8, 1.05); }
@@ -160,15 +161,15 @@
       for (let y = 1.2; y < h - 2.2; y += 3.1) for (let i = 0; i < n; i += 1) {
         const fx = x + ((i + 0.5) * b) / n, an = r() < 0.68;
         N.stil("#fff0d2", M.putz, 0.05); N.kasten(fx - 0.58, y - 0.1, z, fx + 0.58, y + 1.85, z + 0.05, "h"); N.kasten(fx - 0.68, y - 0.2, z, fx + 0.68, y - 0.08, z + 0.2, "h");
-        N.stil(an ? ["#ffc65a", "#ffb347", "#ffd98a"][Math.floor(r() * 3)] : "#4a5a86", M.damast, an ? 0.8 : 0.1, an ? 0 : 0.8, 0.8); N.wand(fx - 0.47, y, fx + 0.47, y + 1.75, z + 0.06, an ? [0.8, 0.8, 1.05, 1.05] : null);
+        N.stil(an ? ["#f0a040", "#e58f38", "#f2b660"][Math.floor(r() * 3)] : "#4a5a86", M.damast, an ? 0.8 : 0.1, an ? 0 : 0.8, 0.8); N.wand(fx - 0.47, y, fx + 0.47, y + 1.75, z + 0.06, an ? [0.8, 0.8, 1.05, 1.05] : null);
         N.stil("#fff0d2", M.putz, 0.05); N.wand(fx - 0.03, y, fx + 0.03, y + 1.75, z + 0.07); N.wand(fx - 0.47, y + 1.1, fx + 0.47, y + 1.15, z + 0.07);
         if (an && r() < 0.4) { N.stil("#5a2c1c", M.putz, 0.1); N.kasten(fx - 0.6, y - 0.08, z, fx + 0.6, y + 0.16, z + 0.3, "h"); const [u0, v0, u1, v1] = feldUV(12, 4); N.stil(["#ff8fa3", "#ffd166", "#f28482"][Math.floor(r() * 3)], M.tiere, 0.12); N.durch = true; N.vier([fx - 0.6, y, z + 0.32], [fx + 0.6, y, z + 0.32], [fx + 0.6, y + 0.7, z + 0.32], [fx - 0.6, y + 0.7, z + 0.32], u0, v0, u1, v1); N.durch = false; }
       }
       N.stil("#8f4a34", M.ziegel, 0, 0, 1); N.kasten(x + b * 0.7, h + 0.6, z - 2.4, x + b * 0.7 + 0.8, h + b * 0.42 + 1.4, z - 1.6, "hu");
     };
-    haus(-10.6, 5.7, -1.6, 13.5, "#d98a6a", M.putz, "#8f3f34"); haus(5.0, 5.4, -1.8, 10.4, "#8fb0a0", M.putz, "#5a4a62");
-    haus(-17.6, 6.6, -2.6, 10.2, "#e6c27a", M.quader, "#8a4a3a"); haus(10.8, 6.4, -2.2, 15.8, "#d9a0a0", M.ziegel, "#5f4a6a");
-    haus(-26, 8, -4, 13, "#9aa6c8", M.putz, "#6a3a44"); haus(17.6, 8, -4, 11.5, "#e8b87a", M.putz, "#8f3f34");
+    haus(-10.6, 5.7, -1.6, 9.2, "#d98a6a", M.putz, "#8f3f34"); haus(5.0, 5.4, -1.8, 7.0, "#8fb0a0", M.putz, "#5a4a62");
+    haus(-17.6, 6.6, -2.6, 6.8, "#e6c27a", M.quader, "#8a4a3a"); haus(10.8, 6.4, -2.2, 10.2, "#d9a0a0", M.ziegel, "#5f4a6a");
+    haus(-26, 8, -4, 9.6, "#9aa6c8", M.putz, "#6a3a44"); haus(17.6, 8, -4, 7.4, "#e8b87a", M.putz, "#8f3f34");
     // Der Kirchturm.
     N.stil("#d9c2a0", M.quader, 0, 0, 1.8); N.kasten(-15.4, 0, -14, -11.4, 26, -10, "hu", 0.7, 1); N.stil("#3f8f80", M.schindel, 0.02, 0.3, 2); N.t = lage(eins(), -13.4, 26, -12, 0, 1, Math.PI / 4); N.dreh(0, 0, 0, [[3.2, 0], [2.2, 1.6], [1.2, 2.4], [0.9, 5], [0.05, 13]], 4); N.t = null; const [cu0, cv0, cu1, cv1] = feldUV(8, 4); N.stil("#fff3d0", M.dinge, 0.8); N.scheibe(-13.4, 22, -9.95, 1.5, 20, cu0, cv0, cu1, cv1);
     // Die Stadt in Schichten, dahinter Hügel und Berge.

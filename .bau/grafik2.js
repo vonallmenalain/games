@@ -24,9 +24,9 @@
       q.lineJoin = "round"; q.lineCap = "round";
       const P = "#fff6e2";
       const H = {
-        form(f, pfad) { q.beginPath(); pfad(q); q.closePath(); q.fillStyle = rand ? P : f; q.fill(); if (rand) { q.strokeStyle = P; q.lineWidth = 11; q.stroke(); } },
-        kreis(f, x, y, r, r2 = r) { q.beginPath(); q.ellipse(x, y, r, r2, 0, 0, TAU); q.fillStyle = rand ? P : f; q.fill(); if (rand) { q.strokeStyle = P; q.lineWidth = 11; q.stroke(); } },
-        zug(f, b, ...pt) { q.beginPath(); q.moveTo(pt[0], pt[1]); for (let i = 2; i < pt.length; i += 2) q.lineTo(pt[i], pt[i + 1]); q.strokeStyle = rand ? P : f; q.lineWidth = b + (rand ? 11 : 0); q.stroke(); },
+        form(f, pfad) { q.beginPath(); pfad(q); q.closePath(); q.fillStyle = rand ? P : f; q.fill(); if (rand) { q.strokeStyle = P; q.lineWidth = 7; q.stroke(); } },
+        kreis(f, x, y, r, r2 = r) { q.beginPath(); q.ellipse(x, y, r, r2, 0, 0, TAU); q.fillStyle = rand ? P : f; q.fill(); if (rand) { q.strokeStyle = P; q.lineWidth = 7; q.stroke(); } },
+        zug(f, b, ...pt) { q.beginPath(); q.moveTo(pt[0], pt[1]); for (let i = 2; i < pt.length; i += 2) q.lineTo(pt[i], pt[i + 1]); q.strokeStyle = rand ? P : f; q.lineWidth = b + (rand ? 7 : 0); q.stroke(); },
         fein(f, b, ...pt) { if (rand) return; q.beginPath(); q.moveTo(pt[0], pt[1]); for (let i = 2; i < pt.length; i += 2) q.lineTo(pt[i], pt[i + 1]); q.strokeStyle = f; q.lineWidth = b; q.stroke(); },
         punkt(f, x, y, r) { if (rand) return; q.beginPath(); q.arc(x, y, r, 0, TAU); q.fillStyle = f; q.fill(); },
       };

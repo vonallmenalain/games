@@ -362,8 +362,8 @@
   let promptEl = null;
   function promptSetzen() {
     if (!promptEl) return;
-    const wie = state.beruehrung ? "Halte links oder rechts" : "Halte ← oder → (Maus: linke oder rechte Bildhälfte)";
-    const text = `${wie}: Dieses Balkenende steigt, das Stück rollt zur anderen Seite. Weg von den dunklen, offenen Fenstern – das goldene ist die Lieferung!`;
+    const wie = state.beruehrung ? "Halte links oder rechts" : "Halte ← oder → (oder die Maus)";
+    const text = `${wie}: Dieses Ende steigt, das Stück rollt zum anderen. Offene Fenster meiden, im goldenen abliefern!`;
     if (promptEl.textContent !== text) promptEl.textContent = text;
   }
   // Für Neue: links und rechts ein Feld mit einem Pfeil, bis sie beide Seiten

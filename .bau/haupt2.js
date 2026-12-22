@@ -183,6 +183,7 @@
       if (e.art === "zieht") {
         // Jeder Zug gibt dem Balken einen Ruck, und das Stück klimpert.
         state.mann[e.s < 0 ? 0 : 1].hub = 1;
+        handTakt(e.s < 0 ? "links" : "rechts");
         klimpern(S, 0.34);
       } else if (e.art === "waagrecht") {
         ton("poltern", { laut: 0.22, hoehe: 1.5 }, 60);

@@ -845,6 +845,7 @@
       if (e.art === "zieht") {
         // Jeder Zug gibt dem Balken einen Ruck, und das Stück klimpert.
         state.mann[e.s < 0 ? 0 : 1].hub = 1;
+        handTakt(e.s < 0 ? "links" : "rechts");
         klimpern(S, 0.34);
       } else if (e.art === "waagrecht") {
         ton("poltern", { laut: 0.22, hoehe: 1.5 }, 60);
@@ -1128,7 +1129,7 @@
   const FS = `#version 300 es
   precision highp float; precision mediump sampler2DArray;
   in vec3 v_pos, v_nor; in vec4 v_col; in vec2 v_uv; in vec2 v_le; flat in float v_m;
-  uniform sampler2DArray u_bild; uniform vec3 u_auge, u_sonne, u_sonneF, u_oben, u_unten, u_lampe, u_lampeF, u_dunst; uniform float u_dunstK, u_blitz; uniform vec4 u_ton;
+  uniform sampler2DArray u_bild; uniform vec3 u_auge, u_sonne, u_sonneF, u_oben, u_unten, u_lampe, u_lampeF, u_dunst, u_glut; uniform float u_dunstK, u_blitz; uniform vec4 u_ton;
   out vec4 o;
   void main() {
     vec4 t = texture(u_bild, vec3(v_uv, v_m));
@@ -1138,7 +1139,7 @@
     vec3 l = u_lampe - v_pos; float d2 = dot(l, l);
     vec3 licht = mix(u_unten, u_oben, n.y * 0.5 + 0.5) + u_sonneF * max(dot(n, u_sonne), 0.0) + vec3(0.8, 0.9, 1.2) * u_blitz * (0.6 + 0.4 * n.z);
     licht += u_lampeF * (max(dot(n, l) * inversesqrt(d2) * 0.75 + 0.25, 0.0) / (1.0 + d2 * 0.2));
-    vec3 c = b * mix(licht, vec3(1.5), v_le.x);
+    vec3 c = b * mix(licht, u_glut, v_le.x);
     if (v_le.y > 0.0) {
       vec3 s = normalize(u_auge - v_pos), r = reflect(-s, n);
       float fr = 0.25 + 0.75 * pow(1.0 - max(dot(n, s), 0.0), 3.0);
@@ -1263,9 +1264,9 @@
       q.lineJoin = "round"; q.lineCap = "round";
       const P = "#fff6e2";
       const H = {
-        form(f, pfad) { q.beginPath(); pfad(q); q.closePath(); q.fillStyle = rand ? P : f; q.fill(); if (rand) { q.strokeStyle = P; q.lineWidth = 11; q.stroke(); } },
-        kreis(f, x, y, r, r2 = r) { q.beginPath(); q.ellipse(x, y, r, r2, 0, 0, TAU); q.fillStyle = rand ? P : f; q.fill(); if (rand) { q.strokeStyle = P; q.lineWidth = 11; q.stroke(); } },
-        zug(f, b, ...pt) { q.beginPath(); q.moveTo(pt[0], pt[1]); for (let i = 2; i < pt.length; i += 2) q.lineTo(pt[i], pt[i + 1]); q.strokeStyle = rand ? P : f; q.lineWidth = b + (rand ? 11 : 0); q.stroke(); },
+        form(f, pfad) { q.beginPath(); pfad(q); q.closePath(); q.fillStyle = rand ? P : f; q.fill(); if (rand) { q.strokeStyle = P; q.lineWidth = 7; q.stroke(); } },
+        kreis(f, x, y, r, r2 = r) { q.beginPath(); q.ellipse(x, y, r, r2, 0, 0, TAU); q.fillStyle = rand ? P : f; q.fill(); if (rand) { q.strokeStyle = P; q.lineWidth = 7; q.stroke(); } },
+        zug(f, b, ...pt) { q.beginPath(); q.moveTo(pt[0], pt[1]); for (let i = 2; i < pt.length; i += 2) q.lineTo(pt[i], pt[i + 1]); q.strokeStyle = rand ? P : f; q.lineWidth = b + (rand ? 7 : 0); q.stroke(); },
         fein(f, b, ...pt) { if (rand) return; q.beginPath(); q.moveTo(pt[0], pt[1]); for (let i = 2; i < pt.length; i += 2) q.lineTo(pt[i], pt[i + 1]); q.strokeStyle = f; q.lineWidth = b; q.stroke(); },
         punkt(f, x, y, r) { if (rand) return; q.beginPath(); q.arc(x, y, r, 0, TAU); q.fillStyle = f; q.fill(); },
       };
@@ -1533,12 +1534,12 @@
   const HB = 4.1;                 // halbe Breite des Hauses (m)
   const TIEF = -2.3;              // so tief sind die Zimmer
   const KAP = [
-    { name: "Sandstein", wand: ["#eebf86", M.quader, 1.8], zier: "#fff0d2", sims: "#f3cf9e", band: "#c4562f", holz: "#7a3b22", akzent: "#2f8f86", h0: "#2b2a63", h1: "#d8627a", h2: "#ffc47a", g: [0.55, -0.12, 0.2, 1.5], gF: "#ffd49a", was: [0.15, 0.55, 0], sonne: [0.62, 0.42, 0.66], sF: [1.05, 0.72, 0.42], oben: [0.42, 0.36, 0.5], unten: [0.42, 0.24, 0.2], lampe: [1.7, 1.0, 0.42], dunst: "#e98f7c" },
-    { name: "Backstein", wand: ["#b9492f", M.ziegel, 1.2], zier: "#f2e2c4", sims: "#e4cfa6", band: "#23475f", holz: "#5a2a1c", akzent: "#e0b04a", h0: "#0c1a4a", h1: "#4467b5", h2: "#f0a08a", g: [-0.6, -0.5, 0.0, 0], gF: "#ff9d7a", was: [0.6, 0.35, 0], sonne: [-0.5, 0.5, 0.7], sF: [0.42, 0.46, 0.72], oben: [0.3, 0.36, 0.62], unten: [0.36, 0.24, 0.26], lampe: [2.0, 1.2, 0.5], dunst: "#5f7ac0" },
-    { name: "Jugendstil", wand: ["#4f9d92", M.putz, 1.8], zier: "#f4e2b0", sims: "#e8c66e", band: "#7b2d5a", holz: "#e8c66e", akzent: "#d98cab", h0: "#050a26", h1: "#142463", h2: "#4a62b8", g: [0.5, 0.52, 0.17, 2.2], gF: "#e8edff", was: [1, 0.3, 0], sonne: [0.45, 0.6, 0.66], sF: [0.46, 0.56, 0.86], oben: [0.22, 0.28, 0.52], unten: [0.16, 0.16, 0.32], lampe: [2.3, 1.35, 0.55], dunst: "#2a3f8a" },
-    { name: "Fachwerk", wand: ["#efdcb4", M.putz, 1.8], zier: "#6b3a22", sims: "#4d2818", band: "#8f2f22", holz: "#3a1d12", akzent: "#c9a03c", h0: "#0d1220", h1: "#2c3850", h2: "#66718a", g: [0, 0.3, 0.0, 0], gF: "#5a6a8a", was: [0, 1, 0], sonne: [-0.3, 0.6, 0.74], sF: [0.3, 0.36, 0.5], oben: [0.24, 0.29, 0.42], unten: [0.17, 0.17, 0.24], lampe: [2.5, 1.5, 0.62], dunst: "#3e4a66" },
-    { name: "Schiefer", wand: ["#6f8fc0", M.schindel, 1.8], zier: "#fdfdff", sims: "#ffffff", band: "#c8415a", holz: "#7a4a34", akzent: "#c8415a", h0: "#2a5cb8", h1: "#8fc0f4", h2: "#ffe0d8", g: [-0.5, 0.1, 0.15, 1.6], gF: "#fff0cc", was: [0, 0.35, 0], sonne: [-0.55, 0.45, 0.7], sF: [0.95, 0.78, 0.62], oben: [0.52, 0.6, 0.82], unten: [0.5, 0.42, 0.5], lampe: [1.2, 0.8, 0.4], dunst: "#cfe0f8" },
-    { name: "Sternwarte", wand: ["#3a4796", M.sterne, 1.8], zier: "#f0c860", sims: "#f0c860", band: "#8f5bd0", holz: "#f0c860", akzent: "#4fd0b0", h0: "#02040f", h1: "#071233", h2: "#123a5a", g: [-0.55, 0.62, 0.07, 1.6], gF: "#cfe8ff", was: [1.3, 0, 1], sonne: [-0.4, 0.62, 0.67], sF: [0.3, 0.66, 0.62], oben: [0.2, 0.32, 0.5], unten: [0.16, 0.12, 0.34], lampe: [2.4, 1.5, 0.7], dunst: "#12305a" },
+    { name: "Sandstein", wand: ["#eebf86", M.quader, 1.8], zier: "#fff0d2", sims: "#f3cf9e", band: "#c4562f", holz: "#7a3b22", akzent: "#2f8f86", h0: "#2b2a63", h1: "#d8627a", h2: "#ffc47a", g: [0.55, -0.12, 0.2, 1.5], gF: "#ffd49a", was: [0.15, 0.55, 0], sonne: [0.62, 0.42, 0.66], sF: [0.72, 0.4, 0.22], oben: [0.24, 0.2, 0.36], unten: [0.24, 0.13, 0.14], lampe: [1.9, 1.0, 0.4], glut: [1.45, 1.05, 0.72], dunst: "#e98f7c" },
+    { name: "Backstein", wand: ["#b9492f", M.ziegel, 1.2], zier: "#f2e2c4", sims: "#e4cfa6", band: "#23475f", holz: "#5a2a1c", akzent: "#e0b04a", h0: "#0c1a4a", h1: "#4467b5", h2: "#f0a08a", g: [-0.6, -0.5, 0.0, 0], gF: "#ff9d7a", was: [0.6, 0.35, 0], sonne: [-0.5, 0.5, 0.7], sF: [0.22, 0.26, 0.46], oben: [0.15, 0.2, 0.42], unten: [0.18, 0.12, 0.16], lampe: [2.6, 1.4, 0.55], glut: [1.5, 1.05, 0.68], dunst: "#5f7ac0" },
+    { name: "Jugendstil", wand: ["#4f9d92", M.putz, 1.8], zier: "#f4e2b0", sims: "#e8c66e", band: "#7b2d5a", holz: "#e8c66e", akzent: "#d98cab", h0: "#050a26", h1: "#142463", h2: "#4a62b8", g: [0.5, 0.52, 0.17, 2.2], gF: "#e8edff", was: [1, 0.3, 0], sonne: [0.45, 0.6, 0.66], sF: [0.22, 0.3, 0.54], oben: [0.1, 0.14, 0.34], unten: [0.08, 0.08, 0.2], lampe: [2.8, 1.5, 0.6], glut: [1.5, 1.04, 0.66], dunst: "#2a3f8a" },
+    { name: "Fachwerk", wand: ["#efdcb4", M.putz, 1.8], zier: "#6b3a22", sims: "#4d2818", band: "#8f2f22", holz: "#3a1d12", akzent: "#c9a03c", h0: "#0d1220", h1: "#2c3850", h2: "#66718a", g: [0, 0.3, 0.0, 0], gF: "#5a6a8a", was: [0, 1, 0], sonne: [-0.3, 0.6, 0.74], sF: [0.14, 0.18, 0.27], oben: [0.12, 0.15, 0.25], unten: [0.08, 0.08, 0.13], lampe: [2.6, 1.4, 0.55], glut: [1.45, 1.0, 0.64], dunst: "#3e4a66" },
+    { name: "Schiefer", wand: ["#6f8fc0", M.schindel, 1.8], zier: "#fdfdff", sims: "#ffffff", band: "#c8415a", holz: "#7a4a34", akzent: "#c8415a", h0: "#2a5cb8", h1: "#8fc0f4", h2: "#ffe0d8", g: [-0.5, 0.1, 0.15, 1.6], gF: "#fff0cc", was: [0, 0.35, 0], sonne: [-0.55, 0.45, 0.7], sF: [0.72, 0.54, 0.42], oben: [0.34, 0.42, 0.66], unten: [0.3, 0.28, 0.42], lampe: [1.4, 0.85, 0.4], glut: [1.45, 1.1, 0.78], dunst: "#cfe0f8" },
+    { name: "Sternwarte", wand: ["#3a4796", M.sterne, 1.8], zier: "#f0c860", sims: "#f0c860", band: "#8f5bd0", holz: "#f0c860", akzent: "#4fd0b0", h0: "#02040f", h1: "#071233", h2: "#123a5a", g: [-0.55, 0.62, 0.07, 1.6], gF: "#cfe8ff", was: [1.3, 0, 1], sonne: [-0.4, 0.62, 0.67], sF: [0.12, 0.4, 0.38], oben: [0.1, 0.18, 0.34], unten: [0.09, 0.06, 0.24], lampe: [2.7, 1.5, 0.65], glut: [1.5, 1.06, 0.7], dunst: "#12305a" },
   ];
   const kapVon = (k) => Math.min(KAP.length - 1, Math.max(0, Math.floor((k - 1) / K.TERR)));
 
@@ -1597,7 +1598,7 @@
     const b = 0.95 - wenig, u = y0 - 0.02 + wenig, o = y0 + 2.36 - wenig, z0 = -0.24, z1 = TIEF + wenig;
     const e = hell === 0 ? 0.42 : hell === 2 ? 0.9 : 0.78;
     const dunkel = hell === 0;
-    const c = dunkel ? "#1a2550" : hell === 2 ? "#ffc13a" : wand[0];
+    const c = dunkel ? "#142460" : hell === 2 ? "#ffa62e" : wand[0];
     const m = wand[1];
     const s = 0.9;
     N.stil(c, m, e, 0, s);
@@ -1623,10 +1624,10 @@
     const p0 = N.n, sp = 4;
     for (let j = 0; j <= n; j += 1) {
       const t = j / n, y = oben - t * (weht ? 1.62 : 1.9);
-      const br = weht ? 0.34 + 0.2 * Math.sin(t * 2.6) : 0.4 * (1 - 0.55 * Math.sin(Math.min(1, t * 1.5) * Math.PI) * (t < 0.67 ? 1 : 0.3)) - 0.06;
+      const br = weht ? 0.27 + 0.16 * Math.sin(t * 2.6) : 0.4 * (1 - 0.55 * Math.sin(Math.min(1, t * 1.5) * Math.PI) * (t < 0.67 ? 1 : 0.3)) - 0.06;
       for (let i = 0; i <= sp; i += 1) {
         const u = i / sp;
-        N.ecke(x + s * (K.FB - 0.01 - br * u), y, weht ? -0.06 + 0.2 * t * (0.4 + u * 0.6) : -0.2 - 0.03 * (i % 2), 0.2 * (i % 2 ? 1 : -1), 0, 1, u * 1.6 + (s > 0 ? 0 : 0.5), t, (i % 2 ? 0.86 : 1.05) * (weht ? 1 : 1 - 0.25 * t), weht ? t * (0.3 + 0.7 * u) : 0);
+        N.ecke(x + s * (K.FB - 0.01 - br * u), y, weht ? -0.04 + 0.26 * t * (0.4 + u * 0.6) : -0.2 - 0.03 * (i % 2), 0.2 * (i % 2 ? 1 : -1), 0, 1, u * 1.6 + (s > 0 ? 0 : 0.5), t, (i % 2 ? 0.86 : 1.05) * (weht ? 1 : 1 - 0.25 * t), weht ? t * (0.3 + 0.7 * u) : 0);
       }
     }
     for (let j = 0; j < n; j += 1) for (let i = 0; i < sp; i += 1) { const a = p0 + j * (sp + 1) + i; N.drei(a, a + 1, a + sp + 2); N.drei(a, a + sp + 2, a + sp + 1); }
@@ -1673,7 +1674,7 @@
           N.stil(dunkler(P.zier, 0.62), M.putz, 0.12);
           const L = (t0, t1, q0, q1) => { const A = [ax + (bx - ax) * t0, y0 + q0, z0 + (z1 - z0) * t0], B = [ax + (bx - ax) * t1, y0 + q0, z0 + (z1 - z0) * t1]; const C = [B[0], y0 + q1, B[2]], D = [A[0], y0 + q1, A[2]]; if (s < 0) N.vier(A, B, C, D); else N.vier(B, A, D, C); };
           L(0, 1, 0, 0.09); L(0, 1, 1.87, 1.96); L(0, 0.12, 0.09, 1.87); L(0.88, 1, 0.09, 1.87); L(0.12, 0.88, 1.2, 1.26);
-          vorhang(N, x, y0, s, "#eef3ff", true);
+          vorhang(N, x, y0, s, "#c3d3ff", true);
         }
       } else {
         // Der Kasten für den Rollladen.
@@ -1683,7 +1684,7 @@
       return;
     }
     if (gold) {
-      raum(N, x, y0, 2, ["#ffc13a", M.damast], l);
+      raum(N, x, y0, 2, ["#ffa62e", M.damast], l);
       const w = 10 + ((k / K.GOLD_ALLE) % 3), w2 = 10 + ((k / K.GOLD_ALLE + 1) % 3);
       papier(N, w, x - 0.28, y0 + 0.05, -0.42, 1.5, 0.9, 0.95);
       papier(N, w2, x + 0.38, y0 + 0.05, -0.75, 1.45, 0.8, 0.9, true);
@@ -1867,7 +1868,7 @@
     const auf = (p, d) => { const t = p[1] + 0.44; return [p[0], 0.8 + t * dy + d * dz, -0.44 + t * dz - d * dy]; };
     const d = um.filter((p) => p[0] >= -0.45 || p === um[0] || p === um[11]).map((p) => [Math.max(-0.52, p[0]), p[1]]);
     const fl = (h, c, gl, le, umk) => { N.stil(c, M.putz, le, gl); const n0 = umk ? [0, -dz, dy] : [0, dz, -dy]; const p0 = auf([0.05, -0.1], h); const k = N.ecke(p0[0], p0[1], p0[2], ...n0, 0, 0, 1.15); d.concat([d[0]]).forEach((q, i) => { const r = auf(q, h); N.ecke(r[0], r[1], r[2], ...n0, 0, 0, 0.72 + 0.42 * clamp(1 - (q[1] + 0.44), 0, 1)); if (i) N.drei(k, k + i, k + i + 1); }); };
-    fl(0, "#e9ab3c", 0.9, 0.42, true); fl(0.035, LACK, 1, e, false);
+    fl(0, "#dd8f2e", 0.9, 0.4, true); fl(0.035, LACK, 1, e, false);
     N.stil(LACK, M.putz, e, 0.8); d.forEach((q, i) => { const r = d[(i + 1) % d.length]; N.vier(auf(q, 0), auf(r, 0), auf(r, 0.035), auf(q, 0.035)); });
     N.stil("#d9a441", M.putz, 0.2, 0.6); N.vier([0.16, 0.8, 0.28], [0.185, 0.8, 0.28], [0.185, 1.38, -0.07], [0.16, 1.38, -0.07]);
     // Drei gedrechselte Beine auf Rollen und die Lyra mit den Pedalen.
@@ -1951,7 +1952,7 @@
   // der runde mit dem Schnauz, rechts der lange mit dem roten Schal. Das
   // Seil läuft bei x = 0, z = 0.2 vorbei; sie schauen zur Mitte.
   function mannBauen(N, wer) {
-    const l = wer > 0, haut = "#f0b98d", kleid = l ? "#3f7f5a" : "#2f63a8", hemd = l ? "#f2ead8" : "#e8553f", hose = l ? "#6b4a30" : "#2f63a8";
+    const l = wer > 0, haut = "#f0b98d", kleid = l ? "#3f7f5a" : "#355c9a", hemd = l ? "#f2ead8" : "#e8dcc0", hose = l ? "#6b4a30" : "#355c9a";
     const b = l ? 0.72 : 1.18, h = l ? 1.16 : 0.94;
     // Beine und Schuhe
     N.stil(hose, M.putz, 0.08); for (const x of [-0.11, 0.11]) N.dreh(x * b, 0.06, 0, [[0.085 * b, 0], [0.095 * b, 0.4 * h]], 9);
@@ -1970,9 +1971,10 @@
     if (!l) { N.stil("#5a3018", M.putz, 0.03); for (const s of [-1, 1]) N.dreh(s * 0.06, 0.06, 0.165, [[0.01, 0], [0.045, 0.03], [0.01, 0.06]], 7); N.kasten(-0.12, 0.075, 0.13, 0.12, 0.11, 0.185, "h"); }
     else { N.stil("#7a3f1e", M.putz); N.kasten(-0.035, 0.07, 0.15, 0.035, 0.08, 0.175, "h"); }
     // Mütze
-    N.stil(l ? "#8a5a34" : "#e8553f", l ? M.putz : M.streifen, 0.08, 0, 0.1); N.dreh(0, 0.26, -0.01, [[0.175, 0], [0.19, 0.05], [0.13, 0.13], [0.0, 0.16]].map(([a, c]) => [Math.max(1e-4, a), c]), 13); N.kasten(-0.12, 0.26, 0.1, 0.12, 0.285, 0.27, "");
+    // Die Melone – zwei wie im Stummfilm.
+    N.stil(l ? "#4a3226" : "#23202c", M.putz, 0.05, 0.35); N.dreh(0, 0.285, -0.01, [[0.16, 0], [0.25, 0.0], [0.27, 0.03], [0.17, 0.02], [0.175, 0.1], [0.13, 0.19], [0.0, 0.215]].map(([a, c]) => [Math.max(1e-4, a), c]), 14); N.stil(l ? "#d62839" : "#c9a03c", M.putz, 0.08); N.dreh(0, 0.305, -0.01, [[0.176, 0], [0.18, 0.045]], 14);
   }
-  function armBauen(N, wer) { const l = wer > 0; N.stil(l ? "#f2ead8" : "#e8553f", l ? M.putz : M.streifen, 0.08, 0, 0.12); N.dreh(0, 0, 0, [[0.055, -0.02], [0.05, 0.38]], 8); N.stil("#f3bd92", M.putz, 0.12); N.kugel(0, 0.42, 0, 0.062, 9); }
+  function armBauen(N, wer) { const l = wer > 0; N.stil(l ? "#f2ead8" : "#e8dcc0", l ? M.putz : M.streifen, 0.08, 0, 0.12); N.dreh(0, 0, 0, [[0.055, -0.02], [0.05, 0.38]], 8); N.stil("#f3bd92", M.putz, 0.12); N.kugel(0, 0.42, 0, 0.062, 9); }
   function seilBauen(N) {
     // Zehn Meter Seil, gedreht; steht still in der Welt, der Balken klettert.
     for (let i = 0; i < 40; i += 1) { N.stil(i % 2 ? "#e9cf9a" : "#c9a566", M.putz, 0.12); const y = i * 0.25; N.kasten(-0.025, y, -0.025, 0.025, y + 0.25, 0.025, "ou", 0.8, 1.05); }
@@ -1998,15 +2000,15 @@
       for (let y = 1.2; y < h - 2.2; y += 3.1) for (let i = 0; i < n; i += 1) {
         const fx = x + ((i + 0.5) * b) / n, an = r() < 0.68;
         N.stil("#fff0d2", M.putz, 0.05); N.kasten(fx - 0.58, y - 0.1, z, fx + 0.58, y + 1.85, z + 0.05, "h"); N.kasten(fx - 0.68, y - 0.2, z, fx + 0.68, y - 0.08, z + 0.2, "h");
-        N.stil(an ? ["#ffc65a", "#ffb347", "#ffd98a"][Math.floor(r() * 3)] : "#4a5a86", M.damast, an ? 0.8 : 0.1, an ? 0 : 0.8, 0.8); N.wand(fx - 0.47, y, fx + 0.47, y + 1.75, z + 0.06, an ? [0.8, 0.8, 1.05, 1.05] : null);
+        N.stil(an ? ["#f0a040", "#e58f38", "#f2b660"][Math.floor(r() * 3)] : "#4a5a86", M.damast, an ? 0.8 : 0.1, an ? 0 : 0.8, 0.8); N.wand(fx - 0.47, y, fx + 0.47, y + 1.75, z + 0.06, an ? [0.8, 0.8, 1.05, 1.05] : null);
         N.stil("#fff0d2", M.putz, 0.05); N.wand(fx - 0.03, y, fx + 0.03, y + 1.75, z + 0.07); N.wand(fx - 0.47, y + 1.1, fx + 0.47, y + 1.15, z + 0.07);
         if (an && r() < 0.4) { N.stil("#5a2c1c", M.putz, 0.1); N.kasten(fx - 0.6, y - 0.08, z, fx + 0.6, y + 0.16, z + 0.3, "h"); const [u0, v0, u1, v1] = feldUV(12, 4); N.stil(["#ff8fa3", "#ffd166", "#f28482"][Math.floor(r() * 3)], M.tiere, 0.12); N.durch = true; N.vier([fx - 0.6, y, z + 0.32], [fx + 0.6, y, z + 0.32], [fx + 0.6, y + 0.7, z + 0.32], [fx - 0.6, y + 0.7, z + 0.32], u0, v0, u1, v1); N.durch = false; }
       }
       N.stil("#8f4a34", M.ziegel, 0, 0, 1); N.kasten(x + b * 0.7, h + 0.6, z - 2.4, x + b * 0.7 + 0.8, h + b * 0.42 + 1.4, z - 1.6, "hu");
     };
-    haus(-10.6, 5.7, -1.6, 13.5, "#d98a6a", M.putz, "#8f3f34"); haus(5.0, 5.4, -1.8, 10.4, "#8fb0a0", M.putz, "#5a4a62");
-    haus(-17.6, 6.6, -2.6, 10.2, "#e6c27a", M.quader, "#8a4a3a"); haus(10.8, 6.4, -2.2, 15.8, "#d9a0a0", M.ziegel, "#5f4a6a");
-    haus(-26, 8, -4, 13, "#9aa6c8", M.putz, "#6a3a44"); haus(17.6, 8, -4, 11.5, "#e8b87a", M.putz, "#8f3f34");
+    haus(-10.6, 5.7, -1.6, 9.2, "#d98a6a", M.putz, "#8f3f34"); haus(5.0, 5.4, -1.8, 7.0, "#8fb0a0", M.putz, "#5a4a62");
+    haus(-17.6, 6.6, -2.6, 6.8, "#e6c27a", M.quader, "#8a4a3a"); haus(10.8, 6.4, -2.2, 10.2, "#d9a0a0", M.ziegel, "#5f4a6a");
+    haus(-26, 8, -4, 9.6, "#9aa6c8", M.putz, "#6a3a44"); haus(17.6, 8, -4, 7.4, "#e8b87a", M.putz, "#8f3f34");
     // Der Kirchturm.
     N.stil("#d9c2a0", M.quader, 0, 0, 1.8); N.kasten(-15.4, 0, -14, -11.4, 26, -10, "hu", 0.7, 1); N.stil("#3f8f80", M.schindel, 0.02, 0.3, 2); N.t = lage(eins(), -13.4, 26, -12, 0, 1, Math.PI / 4); N.dreh(0, 0, 0, [[3.2, 0], [2.2, 1.6], [1.2, 2.4], [0.9, 5], [0.05, 13]], 4); N.t = null; const [cu0, cv0, cu1, cv1] = feldUV(8, 4); N.stil("#fff3d0", M.dinge, 0.8); N.scheibe(-13.4, 22, -9.95, 1.5, 20, cu0, cv0, cu1, cv1);
     // Die Stadt in Schichten, dahinter Hügel und Berge.
@@ -2168,8 +2170,8 @@
   // Das Licht: gemischt aus den beiden Häusern, zwischen denen man gerade ist
   // ---------------------------------------------------------------------------
   const quad = (h) => farbe(h).map((v) => v * v);
-  const KLICHT = KAP.map((P) => ({ h0: quad(P.h0), h1: quad(P.h1), h2: quad(P.h2), g: P.g, gF: quad(P.gF), was: P.was, sonne: P.sonne, sF: P.sF, oben: P.oben, unten: P.unten, lampe: P.lampe, dunst: quad(P.dunst) }));
-  const licht = { h0: [0, 0, 0], h1: [0, 0, 0], h2: [0, 0, 0], g: [0, 0, 0, 0], gF: [0, 0, 0], was: [0, 0, 0], sonne: [0, 0, 1], sF: [0, 0, 0], oben: [0, 0, 0], unten: [0, 0, 0], lampe: [0, 0, 0], dunst: [0, 0, 0] };
+  const KLICHT = KAP.map((P) => ({ h0: quad(P.h0), h1: quad(P.h1), h2: quad(P.h2), g: P.g, gF: quad(P.gF), was: P.was, sonne: P.sonne, sF: P.sF, oben: P.oben, unten: P.unten, lampe: P.lampe, glut: P.glut, dunst: quad(P.dunst) }));
+  const licht = { h0: [0, 0, 0], h1: [0, 0, 0], h2: [0, 0, 0], g: [0, 0, 0, 0], gF: [0, 0, 0], was: [0, 0, 0], sonne: [0, 0, 1], sF: [0, 0, 0], oben: [0, 0, 0], unten: [0, 0, 0], lampe: [0, 0, 0], glut: [0, 0, 0], dunst: [0, 0, 0] };
   const LICHT_NAMEN = Object.keys(licht);
   // Bei welchem Haus die Höhe y ist, als Kommazahl.
   function kapBei(y) {
@@ -2186,7 +2188,7 @@
   // ---------------------------------------------------------------------------
   // Zeichnen: ein Bild der Welt
   // ---------------------------------------------------------------------------
-  const AUGE_Z = 14;              // so weit steht das Auge vor dem Balken (m)
+  const AUGE_Z = 9.5;              // so weit steht das Auge vor dem Balken (m)
   const cam = { y: K.Y0, x: 0, unten: -1.2, hoch: 18, breit: 8.8, wx: 0, wy: 0 };
   const VP = new Float32Array(16), mod = new Float32Array(16), mod2 = new Float32Array(16), mod3 = new Float32Array(16), EINS = eins();
   let prog = null;
@@ -2219,7 +2221,7 @@
     gl.uniform3f(u.u_auge, cam.ex, cam.ey, cam.ez);
     gl.uniform3fv(u.u_sonne, licht.sonne); gl.uniform3fv(u.u_sonneF, licht.sF); gl.uniform3fv(u.u_oben, licht.oben); gl.uniform3fv(u.u_unten, licht.unten);
     gl.uniform3f(u.u_lampe, cam.x * 0.6, cam.y + 0.7, 2.7); gl.uniform3fv(u.u_lampeF, licht.lampe);
-    gl.uniform3fv(u.u_dunst, licht.dunst); gl.uniform1f(u.u_dunstK, 0.0078); gl.uniform1f(u.u_blitz, blitz);
+    gl.uniform3fv(u.u_dunst, licht.dunst); gl.uniform3fv(u.u_glut, licht.glut); gl.uniform1f(u.u_dunstK, 0.0078); gl.uniform1f(u.u_blitz, blitz);
     gl.uniform4f(u.u_ton, 0, 0, 0, 0); gl.uniform1i(u.u_bild, 0);
   }
   // Ein Netz zeichnen: was 0 = das Feste, 1 = das mit Löchern.
@@ -2425,7 +2427,7 @@
         if (F.art !== "gold" || S.goldK === k) continue;
         // Das goldene Fenster strahlt; darüber steht, was es gerade bringt.
         const y = F.y0 + 1.0, p = 0.85 + 0.15 * Math.sin(t * 3.4);
-        sprite(7, F.x, y, 0.1, 2.3, t * 0.25, 1, 0.8, 0.3, 0.34 * p, 1); sprite(7, F.x, y, 0.1, 1.9, -t * 0.18, 1, 0.9, 0.5, 0.26, 1); sprite(0, F.x, y, 0.12, 2.1, 0, 1, 0.72, 0.2, 0.5 * p, 1);
+        sprite(7, F.x, y, -0.3, 2.6, t * 0.25, 1, 0.7, 0.25, 0.3 * p, 1); sprite(7, F.x, y, 0.04, 2.2, -t * 0.18, 1, 0.75, 0.3, 0.15, 1); sprite(0, F.x, y, 0.03, 2.5, 0, 1, 0.6, 0.16, 0.34 * p, 1);
         if (!S.aus && !S.lieferung) { const tg = `+${kern.trinkgeld(S)}`, g2 = 0.27 * (1 + 0.05 * Math.sin(t * 6)); schrift(tg, F.x + 0.03, F.y0 + K.FH + 0.52, 0.3, g2, 0.25, 0.05, 0.02, 0.9); schrift(tg, F.x, F.y0 + K.FH + 0.56, 0.32, g2, 1, 0.9, 0.45, 1); }
       }
     }
@@ -2816,8 +2818,8 @@
   let promptEl = null;
   function promptSetzen() {
     if (!promptEl) return;
-    const wie = state.beruehrung ? "Halte links oder rechts" : "Halte ← oder → (Maus: linke oder rechte Bildhälfte)";
-    const text = `${wie}: Dieses Balkenende steigt, das Stück rollt zur anderen Seite. Weg von den dunklen, offenen Fenstern – das goldene ist die Lieferung!`;
+    const wie = state.beruehrung ? "Halte links oder rechts" : "Halte ← oder → (oder die Maus)";
+    const text = `${wie}: Dieses Ende steigt, das Stück rollt zum anderen. Offene Fenster meiden, im goldenen abliefern!`;
     if (promptEl.textContent !== text) promptEl.textContent = text;
   }
   // Für Neue: links und rechts ein Feld mit einem Pfeil, bis sie beide Seiten

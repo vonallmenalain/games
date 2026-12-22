@@ -182,7 +182,7 @@
   const FS = `#version 300 es
   precision highp float; precision mediump sampler2DArray;
   in vec3 v_pos, v_nor; in vec4 v_col; in vec2 v_uv; in vec2 v_le; flat in float v_m;
-  uniform sampler2DArray u_bild; uniform vec3 u_auge, u_sonne, u_sonneF, u_oben, u_unten, u_lampe, u_lampeF, u_dunst; uniform float u_dunstK, u_blitz; uniform vec4 u_ton;
+  uniform sampler2DArray u_bild; uniform vec3 u_auge, u_sonne, u_sonneF, u_oben, u_unten, u_lampe, u_lampeF, u_dunst, u_glut; uniform float u_dunstK, u_blitz; uniform vec4 u_ton;
   out vec4 o;
   void main() {
     vec4 t = texture(u_bild, vec3(v_uv, v_m));
@@ -192,7 +192,7 @@
     vec3 l = u_lampe - v_pos; float d2 = dot(l, l);
     vec3 licht = mix(u_unten, u_oben, n.y * 0.5 + 0.5) + u_sonneF * max(dot(n, u_sonne), 0.0) + vec3(0.8, 0.9, 1.2) * u_blitz * (0.6 + 0.4 * n.z);
     licht += u_lampeF * (max(dot(n, l) * inversesqrt(d2) * 0.75 + 0.25, 0.0) / (1.0 + d2 * 0.2));
-    vec3 c = b * mix(licht, vec3(1.5), v_le.x);
+    vec3 c = b * mix(licht, u_glut, v_le.x);
     if (v_le.y > 0.0) {
       vec3 s = normalize(u_auge - v_pos), r = reflect(-s, n);
       float fr = 0.25 + 0.75 * pow(1.0 - max(dot(n, s), 0.0), 3.0);

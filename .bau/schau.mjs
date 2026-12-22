@@ -4,10 +4,10 @@ import { oeffne, ende, fehler } from "/tmp/claude-0/s/355052759298/scratchpad/ba
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 const [aus, w, h, dpr, ...st] = process.argv.slice(2);
-const { seite } = await oeffne("klavierzuegler", { w: +w, h: +h, dpr: +dpr, handy: +w < 1000, port: 4320, suche: process.env.SUCHE || "" });
+const { seite } = await oeffne("klavierzuegler", { w: +w, h: +h, dpr: +dpr, handy: +w < 1000, port: 4320, suche: process.env.SUCHE || "", vorher: () => { const r = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => { if (window.__halt) { window.__spaeter = f; return 0; } return r(f); }; } });
 const l = [];
 let n = 0;
-const klick = async () => { const p = `${aus}.${n++}.png`; writeFileSync(p, await seite.screenshot()); l.push(p); };
+const klick = async () => { await seite.evaluate(() => { window.__halt = true; }); await seite.waitForTimeout(80); const p = `${aus}.${n++}.png`; writeFileSync(p, await seite.screenshot()); l.push(p); await seite.evaluate(() => { window.__halt = false; const f = window.__spaeter; window.__spaeter = null; if (f) window.requestAnimationFrame(f); }); };
 await seite.waitForTimeout(300);
 await seite.evaluate(() => { const H = window.LernappKlavierzuegler; H.halte(7); });
 for (const s of st) {

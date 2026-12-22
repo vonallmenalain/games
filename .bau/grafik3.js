@@ -6,12 +6,12 @@
   const HB = 4.1;                 // halbe Breite des Hauses (m)
   const TIEF = -2.3;              // so tief sind die Zimmer
   const KAP = [
-    { name: "Sandstein", wand: ["#eebf86", M.quader, 1.8], zier: "#fff0d2", sims: "#f3cf9e", band: "#c4562f", holz: "#7a3b22", akzent: "#2f8f86", h0: "#2b2a63", h1: "#d8627a", h2: "#ffc47a", g: [0.55, -0.12, 0.2, 1.5], gF: "#ffd49a", was: [0.15, 0.55, 0], sonne: [0.62, 0.42, 0.66], sF: [1.05, 0.72, 0.42], oben: [0.42, 0.36, 0.5], unten: [0.42, 0.24, 0.2], lampe: [1.7, 1.0, 0.42], dunst: "#e98f7c" },
-    { name: "Backstein", wand: ["#b9492f", M.ziegel, 1.2], zier: "#f2e2c4", sims: "#e4cfa6", band: "#23475f", holz: "#5a2a1c", akzent: "#e0b04a", h0: "#0c1a4a", h1: "#4467b5", h2: "#f0a08a", g: [-0.6, -0.5, 0.0, 0], gF: "#ff9d7a", was: [0.6, 0.35, 0], sonne: [-0.5, 0.5, 0.7], sF: [0.42, 0.46, 0.72], oben: [0.3, 0.36, 0.62], unten: [0.36, 0.24, 0.26], lampe: [2.0, 1.2, 0.5], dunst: "#5f7ac0" },
-    { name: "Jugendstil", wand: ["#4f9d92", M.putz, 1.8], zier: "#f4e2b0", sims: "#e8c66e", band: "#7b2d5a", holz: "#e8c66e", akzent: "#d98cab", h0: "#050a26", h1: "#142463", h2: "#4a62b8", g: [0.5, 0.52, 0.17, 2.2], gF: "#e8edff", was: [1, 0.3, 0], sonne: [0.45, 0.6, 0.66], sF: [0.46, 0.56, 0.86], oben: [0.22, 0.28, 0.52], unten: [0.16, 0.16, 0.32], lampe: [2.3, 1.35, 0.55], dunst: "#2a3f8a" },
-    { name: "Fachwerk", wand: ["#efdcb4", M.putz, 1.8], zier: "#6b3a22", sims: "#4d2818", band: "#8f2f22", holz: "#3a1d12", akzent: "#c9a03c", h0: "#0d1220", h1: "#2c3850", h2: "#66718a", g: [0, 0.3, 0.0, 0], gF: "#5a6a8a", was: [0, 1, 0], sonne: [-0.3, 0.6, 0.74], sF: [0.3, 0.36, 0.5], oben: [0.24, 0.29, 0.42], unten: [0.17, 0.17, 0.24], lampe: [2.5, 1.5, 0.62], dunst: "#3e4a66" },
-    { name: "Schiefer", wand: ["#6f8fc0", M.schindel, 1.8], zier: "#fdfdff", sims: "#ffffff", band: "#c8415a", holz: "#7a4a34", akzent: "#c8415a", h0: "#2a5cb8", h1: "#8fc0f4", h2: "#ffe0d8", g: [-0.5, 0.1, 0.15, 1.6], gF: "#fff0cc", was: [0, 0.35, 0], sonne: [-0.55, 0.45, 0.7], sF: [0.95, 0.78, 0.62], oben: [0.52, 0.6, 0.82], unten: [0.5, 0.42, 0.5], lampe: [1.2, 0.8, 0.4], dunst: "#cfe0f8" },
-    { name: "Sternwarte", wand: ["#3a4796", M.sterne, 1.8], zier: "#f0c860", sims: "#f0c860", band: "#8f5bd0", holz: "#f0c860", akzent: "#4fd0b0", h0: "#02040f", h1: "#071233", h2: "#123a5a", g: [-0.55, 0.62, 0.07, 1.6], gF: "#cfe8ff", was: [1.3, 0, 1], sonne: [-0.4, 0.62, 0.67], sF: [0.3, 0.66, 0.62], oben: [0.2, 0.32, 0.5], unten: [0.16, 0.12, 0.34], lampe: [2.4, 1.5, 0.7], dunst: "#12305a" },
+    { name: "Sandstein", wand: ["#eebf86", M.quader, 1.8], zier: "#fff0d2", sims: "#f3cf9e", band: "#c4562f", holz: "#7a3b22", akzent: "#2f8f86", h0: "#2b2a63", h1: "#d8627a", h2: "#ffc47a", g: [0.55, -0.12, 0.2, 1.5], gF: "#ffd49a", was: [0.15, 0.55, 0], sonne: [0.62, 0.42, 0.66], sF: [0.72, 0.4, 0.22], oben: [0.24, 0.2, 0.36], unten: [0.24, 0.13, 0.14], lampe: [1.9, 1.0, 0.4], glut: [1.45, 1.05, 0.72], dunst: "#e98f7c" },
+    { name: "Backstein", wand: ["#b9492f", M.ziegel, 1.2], zier: "#f2e2c4", sims: "#e4cfa6", band: "#23475f", holz: "#5a2a1c", akzent: "#e0b04a", h0: "#0c1a4a", h1: "#4467b5", h2: "#f0a08a", g: [-0.6, -0.5, 0.0, 0], gF: "#ff9d7a", was: [0.6, 0.35, 0], sonne: [-0.5, 0.5, 0.7], sF: [0.22, 0.26, 0.46], oben: [0.15, 0.2, 0.42], unten: [0.18, 0.12, 0.16], lampe: [2.6, 1.4, 0.55], glut: [1.5, 1.05, 0.68], dunst: "#5f7ac0" },
+    { name: "Jugendstil", wand: ["#4f9d92", M.putz, 1.8], zier: "#f4e2b0", sims: "#e8c66e", band: "#7b2d5a", holz: "#e8c66e", akzent: "#d98cab", h0: "#050a26", h1: "#142463", h2: "#4a62b8", g: [0.5, 0.52, 0.17, 2.2], gF: "#e8edff", was: [1, 0.3, 0], sonne: [0.45, 0.6, 0.66], sF: [0.22, 0.3, 0.54], oben: [0.1, 0.14, 0.34], unten: [0.08, 0.08, 0.2], lampe: [2.8, 1.5, 0.6], glut: [1.5, 1.04, 0.66], dunst: "#2a3f8a" },
+    { name: "Fachwerk", wand: ["#efdcb4", M.putz, 1.8], zier: "#6b3a22", sims: "#4d2818", band: "#8f2f22", holz: "#3a1d12", akzent: "#c9a03c", h0: "#0d1220", h1: "#2c3850", h2: "#66718a", g: [0, 0.3, 0.0, 0], gF: "#5a6a8a", was: [0, 1, 0], sonne: [-0.3, 0.6, 0.74], sF: [0.14, 0.18, 0.27], oben: [0.12, 0.15, 0.25], unten: [0.08, 0.08, 0.13], lampe: [2.6, 1.4, 0.55], glut: [1.45, 1.0, 0.64], dunst: "#3e4a66" },
+    { name: "Schiefer", wand: ["#6f8fc0", M.schindel, 1.8], zier: "#fdfdff", sims: "#ffffff", band: "#c8415a", holz: "#7a4a34", akzent: "#c8415a", h0: "#2a5cb8", h1: "#8fc0f4", h2: "#ffe0d8", g: [-0.5, 0.1, 0.15, 1.6], gF: "#fff0cc", was: [0, 0.35, 0], sonne: [-0.55, 0.45, 0.7], sF: [0.72, 0.54, 0.42], oben: [0.34, 0.42, 0.66], unten: [0.3, 0.28, 0.42], lampe: [1.4, 0.85, 0.4], glut: [1.45, 1.1, 0.78], dunst: "#cfe0f8" },
+    { name: "Sternwarte", wand: ["#3a4796", M.sterne, 1.8], zier: "#f0c860", sims: "#f0c860", band: "#8f5bd0", holz: "#f0c860", akzent: "#4fd0b0", h0: "#02040f", h1: "#071233", h2: "#123a5a", g: [-0.55, 0.62, 0.07, 1.6], gF: "#cfe8ff", was: [1.3, 0, 1], sonne: [-0.4, 0.62, 0.67], sF: [0.12, 0.4, 0.38], oben: [0.1, 0.18, 0.34], unten: [0.09, 0.06, 0.24], lampe: [2.7, 1.5, 0.65], glut: [1.5, 1.06, 0.7], dunst: "#12305a" },
   ];
   const kapVon = (k) => Math.min(KAP.length - 1, Math.max(0, Math.floor((k - 1) / K.TERR)));
 
@@ -70,7 +70,7 @@
     const b = 0.95 - wenig, u = y0 - 0.02 + wenig, o = y0 + 2.36 - wenig, z0 = -0.24, z1 = TIEF + wenig;
     const e = hell === 0 ? 0.42 : hell === 2 ? 0.9 : 0.78;
     const dunkel = hell === 0;
-    const c = dunkel ? "#1a2550" : hell === 2 ? "#ffc13a" : wand[0];
+    const c = dunkel ? "#142460" : hell === 2 ? "#ffa62e" : wand[0];
     const m = wand[1];
     const s = 0.9;
     N.stil(c, m, e, 0, s);
@@ -96,10 +96,10 @@
     const p0 = N.n, sp = 4;
     for (let j = 0; j <= n; j += 1) {
       const t = j / n, y = oben - t * (weht ? 1.62 : 1.9);
-      const br = weht ? 0.34 + 0.2 * Math.sin(t * 2.6) : 0.4 * (1 - 0.55 * Math.sin(Math.min(1, t * 1.5) * Math.PI) * (t < 0.67 ? 1 : 0.3)) - 0.06;
+      const br = weht ? 0.27 + 0.16 * Math.sin(t * 2.6) : 0.4 * (1 - 0.55 * Math.sin(Math.min(1, t * 1.5) * Math.PI) * (t < 0.67 ? 1 : 0.3)) - 0.06;
       for (let i = 0; i <= sp; i += 1) {
         const u = i / sp;
-        N.ecke(x + s * (K.FB - 0.01 - br * u), y, weht ? -0.06 + 0.2 * t * (0.4 + u * 0.6) : -0.2 - 0.03 * (i % 2), 0.2 * (i % 2 ? 1 : -1), 0, 1, u * 1.6 + (s > 0 ? 0 : 0.5), t, (i % 2 ? 0.86 : 1.05) * (weht ? 1 : 1 - 0.25 * t), weht ? t * (0.3 + 0.7 * u) : 0);
+        N.ecke(x + s * (K.FB - 0.01 - br * u), y, weht ? -0.04 + 0.26 * t * (0.4 + u * 0.6) : -0.2 - 0.03 * (i % 2), 0.2 * (i % 2 ? 1 : -1), 0, 1, u * 1.6 + (s > 0 ? 0 : 0.5), t, (i % 2 ? 0.86 : 1.05) * (weht ? 1 : 1 - 0.25 * t), weht ? t * (0.3 + 0.7 * u) : 0);
       }
     }
     for (let j = 0; j < n; j += 1) for (let i = 0; i < sp; i += 1) { const a = p0 + j * (sp + 1) + i; N.drei(a, a + 1, a + sp + 2); N.drei(a, a + sp + 2, a + sp + 1); }
@@ -146,7 +146,7 @@
           N.stil(dunkler(P.zier, 0.62), M.putz, 0.12);
           const L = (t0, t1, q0, q1) => { const A = [ax + (bx - ax) * t0, y0 + q0, z0 + (z1 - z0) * t0], B = [ax + (bx - ax) * t1, y0 + q0, z0 + (z1 - z0) * t1]; const C = [B[0], y0 + q1, B[2]], D = [A[0], y0 + q1, A[2]]; if (s < 0) N.vier(A, B, C, D); else N.vier(B, A, D, C); };
           L(0, 1, 0, 0.09); L(0, 1, 1.87, 1.96); L(0, 0.12, 0.09, 1.87); L(0.88, 1, 0.09, 1.87); L(0.12, 0.88, 1.2, 1.26);
-          vorhang(N, x, y0, s, "#eef3ff", true);
+          vorhang(N, x, y0, s, "#c3d3ff", true);
         }
       } else {
         // Der Kasten für den Rollladen.
@@ -156,7 +156,7 @@
       return;
     }
     if (gold) {
-      raum(N, x, y0, 2, ["#ffc13a", M.damast], l);
+      raum(N, x, y0, 2, ["#ffa62e", M.damast], l);
       const w = 10 + ((k / K.GOLD_ALLE) % 3), w2 = 10 + ((k / K.GOLD_ALLE + 1) % 3);
       papier(N, w, x - 0.28, y0 + 0.05, -0.42, 1.5, 0.9, 0.95);
       papier(N, w2, x + 0.38, y0 + 0.05, -0.75, 1.45, 0.8, 0.9, true);
