@@ -31636,7 +31636,7 @@ try {
         if (KANAL[kan[0].id].leicht !== 2) fehler.erster += 1;
       }
       // Ein Kanal für sich: So spielt ihn der Pilot, ein Mensch, niemand …
-      const TS = { 1: 1, 2: 1.31, 3: 1.62 };
+      const TS = { 1: 1, 2: 1.32, 3: 1.65 };
       const einzeln = (id, st, seed, wer) => {
         const Z = { id, st, film: null, t: 0, f: TS[st] ** KANAL[id].hoch10, dauer: 3, uhr: true, aus: 0, bonus: 0, grund: "", ev: "" };
         KANAL[id].neu(Z, st, kern.wuerfel(seed * 7919 + 13), 0);
@@ -31700,7 +31700,7 @@ try {
     {
       const { neu, gut, koenner, pilot, nichts, hammer, dauer } = befund;
       pruefe([neu, gut, koenner, pilot, nichts, hammer, dauer].every((g) => g.stimmt) && gut.p > neu.p * 1.15 && koenner.p > gut.p * 1.1 && pilot.p > koenner.p
-        && neu.t >= 25 && gut.t >= 50 && koenner.tMax <= 220 && pilot.tMax <= 270 && [nichts, hammer, dauer].every((g) => g.tMax <= 30 && g.p <= 15),
+        && neu.t >= 25 && neu.t <= 50 && gut.t >= 50 && gut.t <= 82 && koenner.tMax <= 220 && pilot.tMax <= 330 && [nichts, hammer, dauer].every((g) => g.tMax <= 30 && g.p <= 15),
         `Zapping: Genaue Spieler kommen nicht klar weiter, die Runden sind zu kurz oder zu lang, dumme Strategien lohnen sich, oder die Punkte gehen nicht auf: ${JSON.stringify({ neu, gut, koenner, pilot, nichts, hammer, dauer })}`);
     }
 

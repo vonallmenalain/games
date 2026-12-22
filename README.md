@@ -8703,11 +8703,12 @@ einmal, `mal` das Bewegte je Bild) – ein neuer Kanal braucht nur diese zwei.
 Kanal kommt wieder, bis alle einmal dran waren, der erste ist einer der
 leichtesten, in den ersten sechs kommt keiner der heiklen, und möglichst nie
 folgt zweimal dieselbe Geste. Alle sechs Kanäle (`BLOCK`) kommt die
-**Sendepause** mit Testbild: Danach läuft alles 0,38-mal schneller (`T_PLUS`,
-ab dem sechsten Block 0,52), die Musik auch, einen Halbton höher, und draussen
+**Sendepause** mit Testbild: Danach läuft alles 0,65-mal schneller (`T_PLUS`,
+ab dem vierten Block noch 0,23), die Musik auch, einen Halbton höher, und draussen
 wird es später – Abendgold, Abendrot, blaue Stunde, Mondnacht, Schnee,
-Nordlicht. Mit dem zweiten Block kommt die zweite Stufe, mit dem dritten die
-dritte (mehr Hürden, kleinere Ziele, Finten). Alle zwölf Kanäle (`FILM`)
+Nordlicht. Die ersten vier Kanäle sind freundlich, ab dem fünften gilt die
+zweite Stufe, ab dem neunten die dritte (`STUFE2`, `STUFE3`: mehr Hürden,
+kleinere Ziele, Finten). Alle zwölf Kanäle (`FILM`)
 kommt nach der Sendepause ein **Spielfilm**: «Der Kaminfeger» (sechs
 Sprünge), «Die Verfolgung» (fünf Dächer), «Die Lawine» (sieben Tore). Zwischen
 zwei Kanälen liegen gut eine Sekunde (erst 0,46 s, bis das Ergebnis gelesen
@@ -8716,14 +8717,17 @@ Zeichen der Geste stehen schon im Schnee. Beim ersten Kanal sind es 1,05 s.
 
 **Fairness.** Der Pilot schafft jeden Kanal auf jeder Stufe. Ein geübter
 nachgebildeter Mensch (250 ms Verzug, 45 ms Streuung) schafft 99 % auf der
-ersten, 97 % auf der zweiten, 88 % auf der dritten Stufe. Wer nichts tut,
+ersten, 97 % auf der zweiten, 88 % auf der dritten Stufe. Ein Wisch zählt bei
+jedem Tempo gleich, und die Fenster von Fallschirm und Rösti werden nie kürzer
+als 0,2 und 0,16 s. In den ersten drei Läufen steht zwölf Kanäle lang ein
+Hinweis im Bild. Wer nichts tut,
 schafft fast nur den roten Knopf; wer sechsmal in der Sekunde drückt, rät in der
 Quizshow richtig und verliert sonst. Wer beim Umschalten noch vom letzten
 Kanal her drückt, muss erst loslassen. Nach jedem Fehler steht im Bild, was
 es war («zu spät gezogen», «falsch gerechnet»).
 
 Ausgespielt mit nachgebildeten Spielern (je 300 Läufe, Mitte): neu
-60 s, 204 Punkte, 12 Kanäle; geübt 85 s, 343 Punkte, 22 Kanäle; Könner 105 s, 475 Punkte, 29 Kanäle (bester 144 s, 741); Pilot 155 s, 900 Punkte, 50 Kanäle. Nichts tun: 14 s und null Punkte,
+37 s, 103 Punkte, 8 Kanäle; geübt 68 s, 286 Punkte, 18 Kanäle; Könner 87 s, 395 Punkte, 24 Kanäle (bester 166 s, 827); Pilot 246 s, 1605 Punkte, 90 Kanäle. Nichts tun: 14 s und null Punkte,
 dauernd halten und hämmern gleich viel.
 
 **Die Steuerung.** Tippen, halten und ziehen geht überall auf dem Schirm,

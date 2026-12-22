@@ -42,9 +42,12 @@
       B: 100, H: 90,
       // Drei Sicherungen; nach BLOCK Kanälen die Sendepause, nach FILM ein Spielfilm.
       SICHER: 3, BLOCK: 6, FILM: 12,
-      // Das Tempo: im ersten Block 1, dann je Block T_PLUS schneller, ab dem
-      // T_KNICK. Block noch einmal T_MEHR je Block dazu.
-      T_PLUS: 0.38, T_KNICK: 4, T_MEHR: 0.14,
+      // Das Tempo: im ersten Block 1, dann je Block T_PLUS schneller; ab dem
+      // T_KNICK. Block kommt je Block um T_MEHR anders viel dazu: Es zieht
+      // rasch an und steigt danach flacher weiter.
+      T_PLUS: 0.65, T_KNICK: 2, T_MEHR: -0.42,
+      // Ab diesem Kanal (von 0 gezählt) gilt Stufe 2 und Stufe 3.
+      STUFE2: 4, STUFE3: 8,
       // Punkte: je Kanal PUNKTE, dazu 0 bis BONUS für Genauigkeit oder Mut; im
       // Film je Hürde FILM_STUECK und fürs Durchhalten FILM_GANZ.
       PUNKTE: 10, BONUS: 5, FILM_STUECK: 5, FILM_GANZ: 20,
@@ -79,8 +82,9 @@
     const wink = (a) => { let w = a % TAU; if (w > Math.PI) w -= TAU; if (w < -Math.PI) w += TAU; return w; };
 
     // Ein Wisch: Was der Finger zieht, sammelt sich und verebbt; über WISCH
-    // Einheiten in einer Richtung ist es ein Wisch. Danach zählt erst der
-    // nächste Ansatz: Finger weg oder kurz still.
+    // Einheiten in einer Richtung ist es ein Wisch. Er verebbt in echter Zeit:
+    // Die Hand wird nicht schneller, wenn das Programm schneller läuft. Danach
+    // zählt erst der nächste Ansatz: Finger weg oder kurz still.
     const WISCH = 9;
     function wischen(Z, dt, E) {
       const W = Z.wi || (Z.wi = { x: 0, y: 0, zu: false });
@@ -89,7 +93,7 @@
         if (E.neu || (E.probe && Math.abs(E.dx) + Math.abs(E.dy) < 0.3)) { W.zu = false; W.x = 0; W.y = 0; }
         else return "";
       }
-      const k = Math.exp(-dt / 0.16);
+      const k = Math.exp(-DT / 0.16);
       W.x = W.x * k + E.dx;
       W.y = W.y * k + E.dy;
       const ax = Math.abs(W.x), ay = Math.abs(W.y);
@@ -683,7 +687,7 @@
       hinweis: "Im grünen Bereich nach unten ziehen",
       neu(Z, st, r) {
         Z.t0 = [0, 1.55, 1.35, 1.2][st] + r() * 0.75;   // ab hier grün …
-        Z.fenster = [0, 0.62, 0.5, 0.41][st];        // … so lange
+        Z.fenster = Math.max([0, 0.62, 0.46, 0.33][st], 0.2 * Z.f);   // … so lange, nie unter 0,2 s
         Z.dauer = Z.t0 + Z.fenster + 0.01; Z.hoch = 4000 - Math.floor(r() * 5) * 200; Z.offen = false; Z.zeit = 0;
         Z.wolken = Array.from({ length: 5 }, () => [r() * 100, r(), 0.6 + r() * 0.8]);
       },
@@ -709,7 +713,7 @@
       neu(Z, st, r) {
         // Bräune: 0 roh, 1 goldbraun, ab 1 + tol verbrannt.
         Z.tempo = 1 / ([0, 2.05, 1.8, 1.6][st] + r() * 0.5);
-        Z.tol = [0, 0.17, 0.14, 0.12][st];
+        Z.tol = Math.max([0, 0.17, 0.13, 0.1][st], 0.08 * Z.f * Z.tempo);   // nie unter 0,08 s
         Z.braun = 0; Z.flamme = 1; Z.auf = st > 1 ? [0.5 + r() * 0.5, 1.7 + r() * 0.35] : null;
         Z.dauer = 9; Z.uhr = false; Z.flug = -1;
       },
@@ -835,7 +839,7 @@
       titel: "Blitzfänger", wort: "DRUNTER!", geste: "waag", hoch10: 0.7, weich: ["t", "x"], leicht: 1,
       hinweis: "Den Blitzableiter unter die Wolke ziehen",
       neu(Z, st, r) {
-        Z.tol = [0, 11, 9, 7.5][st];
+        Z.tol = [0, 11, 8.5, 6][st];
         const n = [0, 1, 2, 2][st];
         const vor = [0, 0.95, 0.78, 0.66][st];
         Z.weg = [{ t: 0, x: 50 + (r() < 0.5 ? -1 : 1) * (10 + r() * 12) }];
@@ -922,7 +926,7 @@
         // Halte: a von, b bis, Platz x, y. Dazwischen fliegt sie.
         Z.sitz = [];
         let t = [0, 1.1, 1.0, 0.9][st] + r() * 0.5;
-        const lang = [0, 0.92, 0.72, 0.6][st];
+        const lang = [0, 0.92, 0.7, 0.52][st];
         let letzt = -1;
         for (let i = 0; i < 2; i += 1) {
           let k = Math.floor(r() * PL.length);
@@ -1023,7 +1027,7 @@
       return L;
     }
     const tempoVon = (b) => 1 + K.T_PLUS * b + K.T_MEHR * Math.max(0, b - K.T_KNICK);
-    const stufeVon = (b) => (b < 1 ? 1 : b < 2 ? 2 : 3);
+    const stufeVon = (k) => (k < K.STUFE2 ? 1 : k < K.STUFE3 ? 2 : 3);
     // Der Punkt nr des Programms: Kanal, Sendepause oder Spielfilm.
     function punkt(P, nr) {
       const L = P.punkte;
@@ -1031,7 +1035,7 @@
         const v = L[L.length - 1];
         const k = v ? v.k + (v.art === "kanal" ? 1 : 0) : 0;   // so viele Kanäle liegen davor
         const block = Math.floor(k / K.BLOCK);
-        const T = tempoVon(block), stufe = stufeVon(block);
+        const T = tempoVon(block), stufe = stufeVon(k);
         const anfang = k > 0 && k % K.BLOCK === 0;
         if (anfang && v.art === "kanal") L.push({ art: "pause", k, block, T, stufe });
         else if (anfang && v.art === "pause" && k % K.FILM === 0) {
@@ -3222,7 +3226,7 @@
       const art = KANAL[Z.id].geste;
       if (art === "seiten") { const E = S.E; for (const s of [-1, 1]) { const an = s < 0 ? E.li : E.re; c.globalAlpha = an ? 1 : 0.55 * klemm(1.6 - S.pt * 0.6, 0.32, 1); pfeil2(c, 50 + s * 43.6, 80.6, s < 0 ? Math.PI : 0, an ? 1.15 : 0.95, an ? "#ffe14a" : "#fffef4"); c.globalAlpha = 1; } }
       if (Z.uhr && MIT_UHR.has(Z.id)) { const k = klemm(1 - Z.t / Z.dauer, 0, 1), n = Math.ceil(k * 16); for (let i = 0; i < 16; i += 1) re(c, 9.4 + i * 5.1, 85, 4.3, 2.4, i < n ? (n < 5 ? "#ff5a3a" : "#5dff7a") : "rgba(0,0,0,.4)"); }
-      if (state.neuling && Z.st === 1 && state.phase !== "bereit" && S.pt > 0.3) leg(c, klein(KANAL[Z.id].hinweis), 2, MIT_UHR.has(Z.id) ? 75.6 : 79);
+      if (state.neuling && S.pkt.k < K.FILM && state.phase !== "bereit" && S.pt > 0.3) leg(c, klein(KANAL[Z.id].hinweis), 2, MIT_UHR.has(Z.id) ? 75.6 : 79);
     }
     if (S.phase === "nach" && Z.aus < 0 && t > 0.08) leg(c, klein(Z.grund.toUpperCase(), "#ff8a7a"), 2, 77 + Math.max(0, 0.18 - t) * 50);
     const p = state.plus;
