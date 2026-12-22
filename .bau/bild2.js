@@ -42,7 +42,7 @@
     // Der Boden: Gras in Büscheln, zum Feuer hin gewölbt.
     float relief = clamp((fein.a - rueck) * 2.3, -0.6, 0.9);
     vec3 boden = mix(vec3(0.13, 0.21, 0.12), vec3(0.62, 0.66, 0.34), fein.a * 0.66 + gross.g * 0.46 - 0.16);
-    boden = mix(boden, vec3(0.42, 0.33, 0.24), smoothstep(0.66, 0.84, gross.r) * 0.6);
+    boden = mix(boden, vec3(0.44, 0.42, 0.25), smoothstep(0.62, 0.86, gross.r) * 0.45);
     vec4 ding = texture(uDinge, uv);
     vec3 albedo = boden * (1.0 - ding.a) + ding.rgb;
     float rel = 1.0 + relief * (1.0 - ding.a);

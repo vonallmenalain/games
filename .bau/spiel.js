@@ -41,6 +41,7 @@
     staub: 0,
     nah: 0,                 // wie nah am Feuer (0 … 1), geglättet – fürs Licht und den Klang
     ringLicht: [0, 0, 0, 0],// wie hell jeder Lichtkreis leuchtet
+    gold: 0,                // wie sehr die Goldglut gerade leuchtet (0 … 1)
     stufe: 0,               // welche Farbe das Feuer hat (Zahl der Goldgluten)
     farbK: 1,               // wie weit der Wechsel zur neuen Farbe ist
     flacker: 1, flackZiel: 1,
@@ -387,6 +388,7 @@
     // Zierfunken steigen aus dem Feuer.
     if (Math.random() < dt * (ruhig() ? 5 : 16)) { const w = Math.random() * TAU, q = 30 + Math.random() * 60; teil(0, Math.cos(w) * q, Math.sin(w) * q, Math.cos(w) * 70 + (Math.random() - 0.5) * 60, Math.sin(w) * 70 + (Math.random() - 0.5) * 60, 0.7 + Math.random() * 0.8, 3.2); }
     const gold = !tot && kern.goldBei(S.W, t);
+    state.gold += ((gold ? 1 : 0) - state.gold) * (1 - Math.exp(-dt * 8));
     if (gold && Math.random() < dt * 60) { const w = Math.random() * TAU, q = 50 + Math.random() * 330; teil(3, Math.cos(w) * q, Math.sin(w) * q, (Math.random() - 0.5) * 30, -30 - Math.random() * 40, 0.8 + Math.random() * 0.7, 4); }
     // Licht: das Feuer flackert, stösst auf, wenn es Funken wirft.
     if (Math.random() < dt * 14) state.flackZiel = 0.86 + Math.random() * 0.28;

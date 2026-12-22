@@ -71,14 +71,13 @@
       phase: "bereit", punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0,
       mx: 0, my: K.START_Y, zx: 0, zy: K.START_Y, vx: 0, vy: 0, blick: -Math.PI / 2, neig: 0, schlag: 0, staub: 0,
       vorX: 0, vorY: K.START_Y,
-      nah: 0.35, stufe: 0, farbK: 1, flacker: 1, ruck: 0, zoom: 0, puls: 0, hinweis: null, goldVon: 0,
+      nah: 0.35, stufe: 0, farbK: 1, flacker: 1, ruck: 0, zoom: 0, puls: 0, hinweis: null, goldVon: 0, gold: 0,
     });
     state.ringLicht.fill(0);
     state.wellen.length = 0;
     state.zettel.length = 0;
     state.teile.n = 0;
     state.gezeigt.clear();
-    gold = 0;
     mxVor = state.mx; myVor = state.my;
     state.neuling = !((Number(store.read()?.runs) || 0) >= 3) && !zuschauer;
     if (state.autopilot) state.autopilot = pilot.pilotNeu(state.autopilotArt || {});
@@ -93,8 +92,8 @@
     state.beruehrung = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
     promptEl = shell.el("p", "cm-prompt mot-prompt", "");
     promptEl.textContent = state.beruehrung
-      ? "Zieh irgendwo mit dem Finger: Die Motte fliegt mit. Je näher am Feuer, desto mehr Punkte – kein Funke darf ihren hellen Kern treffen."
-      : "Klick startet, die Motte folgt der Maus (oder Pfeiltasten). Je näher am Feuer, desto mehr Punkte – kein Funke darf ihren hellen Kern treffen.";
+      ? "Zieh irgendwo mit dem Finger: Die Motte fliegt mit. Je näher am Feuer, desto mehr Punkte – weich den Funken aus!"
+      : "Klick startet, die Motte folgt der Maus (oder Pfeiltasten). Je näher am Feuer, desto mehr Punkte – weich den Funken aus!";
     shell.play.append(promptEl, buildPlatz());
     view.cssW = 0;
     view.cssH = 0;

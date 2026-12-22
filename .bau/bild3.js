@@ -46,11 +46,11 @@
       if (TT < b.tS + 240) {
         const a = Math.min(1, da / 180) * clamp((b.tS + 240 - TT) / 240, 0, 1);
         const bl = 0.6 + 0.4 * Math.sin(da * 0.022);
-        farbe(0.03, 0.02, 0.09, 0.42 * a); band(R.voll, b.x0, b.y0, b.x0 + b.c * b.lang, b.y0 + b.s * b.lang, K.R_FLEDER * 2);
-        farbe(0.72, 0.84, 1, 0.55 * a * bl, 0.8);
-        for (const s of [-1, 1]) { const nx = -b.s * K.R_FLEDER * s, ny = b.c * K.R_FLEDER * s; band(R.voll, b.x0 + nx, b.y0 + ny, b.x0 + b.c * b.lang + nx, b.y0 + b.s * b.lang + ny, 3); }
+        farbe(0.03, 0.02, 0.12, 0.5 * a); band(R.voll, b.x0, b.y0, b.x0 + b.c * b.lang, b.y0 + b.s * b.lang, K.R_FLEDER * 2);
+        farbe(0.66, 0.82, 1, 0.9 * a * bl, 0.6);
+        for (const s of [-1, 1]) { const nx = -b.s * K.R_FLEDER * s, ny = b.c * K.R_FLEDER * s; band(R.voll, b.x0 + nx, b.y0 + ny, b.x0 + b.c * b.lang + nx, b.y0 + b.s * b.lang + ny, 4.5); }
         // Pfeile laufen in die Richtung, in die sie stösst.
-        for (let i = 0; i < 5; i += 1) { const k = ((i / 5) + da * 0.0009) % 1, q = k * b.lang; farbe(0.8, 0.9, 1, 0.8 * a * Math.sin(k * Math.PI), 0.7); for (const s of [-1, 1]) band(R.voll, b.x0 + b.c * (q - 22) - b.s * 20 * s, b.y0 + b.s * (q - 22) + b.c * 20 * s, b.x0 + b.c * q, b.y0 + b.s * q, 6); }
+        for (let i = 0; i < 5; i += 1) { const k = ((i / 5) + da * 0.0009) % 1, q = k * b.lang; farbe(0.85, 0.94, 1, a * Math.min(1, 2 * Math.sin(k * Math.PI)), 0.4); for (const s of [-1, 1]) band(R.voll, b.x0 + b.c * (q - 25) - b.s * 25 * s, b.y0 + b.s * (q - 25) + b.c * 25 * s, b.x0 + b.c * q, b.y0 + b.s * q, 9); }
       }
       if (TT > b.tS) { const w = kern.flederWeg(b, TT); farbe(0.02, 0.01, 0.06, 0.5); schattenVon(b.x0 + b.c * w, b.y0 + b.s * w, b.c, b.s, 210, 0.20); }
     }
@@ -119,7 +119,7 @@
   function motteMalen(x, y, w, schlag, neig, gr, r, gg, b, a = 1) {
     const c = Math.cos(w), s = Math.sin(w), rx = -s, ry = c;   // vorwärts, rechts
     const m = gr / 340;
-    const auf = Math.cos(schlag), vorn = 0.66 + 0.36 * auf, hint = 0.72 + 0.28 * Math.cos(schlag - 0.7);
+    const auf = Math.cos(schlag), vorn = 0.78 + 0.26 * auf, hint = 0.82 + 0.20 * Math.cos(schlag - 0.7);
     for (let lage = 0; lage < 2; lage += 1) for (let i = -1; i <= 1; i += 2) {
       const q = lage ? R.vorn : R.hinten;
       const k = (lage ? vorn : hint) * (1 + 0.28 * neig * i);
@@ -133,7 +133,7 @@
     }
     farbe(r, gg, b, a);
     // Leib und Fühler: das Bild steht aufrecht, der Kopf schaut nach vorn.
-    const lb = R.leib[2] * m, lh = R.leib[3] * m, dy = -112 * m;
+    const ml = m * 1.22, lb = R.leib[2] * ml, lh = R.leib[3] * ml, dy = -112 * ml;
     viereck(R.leib, x - rx * lb / 2 - c * dy, y - ry * lb / 2 - s * dy, rx * lb, ry * lb, -c * lh, -s * lh);
     const fb = 190 * m, fh = 95 * m, kopf = 74 * m;
     viereck(R.fuehler, x - rx * fb / 2 + c * (kopf + fh), y - ry * fb / 2 + s * (kopf + fh), rx * fb, ry * fb, -c * fh, -s * fh);
@@ -194,13 +194,14 @@
       if (TT < b.tS || TT > b.tE + 200) continue;
       const w = kern.flederWeg(b, state.endet && state.grund === "fledermaus" ? state.dauer + (state.zeit - state.endet) * 900 : TT);
       const x = b.x0 + b.c * w, y = b.y0 + b.s * w;
-      farbe(0.55, 0.6, 1, 0.20, 1); band(R.schweif, x - b.c * 320, y - b.s * 320, x, y, 120);
+      farbe(0.62, 0.70, 1, 0.42, 1); band(R.schweif, x - b.c * 420, y - b.s * 420, x, y, 120);
+      farbe(0.70, 0.78, 1, 0.55, 1); punkt(R.halo, x, y, 120);
       fledermausMalen(x, y, Math.atan2(b.s, b.c), state.zeit * 24, 210, 1, 1);
     }
   }
   function fledermausMalen(x, y, w, schlag, gr, hell, a) {
     const c = Math.cos(w), s = Math.sin(w), rx = -s, ry = c, m = gr / 800;
-    const r = Math.hypot(x, y), L = hell * (0.75 + 0.5 * clamp(1 - r / 620, 0, 1));
+    const r = Math.hypot(x, y), L = hell * (1.35 + 0.55 * clamp(1 - r / 620, 0, 1));
     const auf = Math.cos(schlag);
     for (let i = -1; i <= 1; i += 2) {
       const q = R.fledfluegel, b = q[2] * m * (0.72 + 0.30 * auf) * i, h = q[3] * m, sch = 0.16 * auf;
@@ -342,7 +343,6 @@
   // ---------------------------------------------------------------------------
   // Ein Bild
   // ---------------------------------------------------------------------------
-  let gold = 0;
   function zeichnen() {
     if (!state.S || !view.pw) return;
     TT = bildZeit();
@@ -353,8 +353,7 @@
     view.oy = -PARALLAXE * state.my + rk * Math.sin(state.zeit * 83 + 1);
     view.z = 1 + 0.035 * state.zoom;
     kameraStellen();
-    gold += ((!state.endet && kern.goldBei(W, TT) ? 1 : 0) - gold) * 0.12;
-    state.gold = gold;
+    const gold = state.gold;
     stimmungStellen(gold);
     const f = kern.flammeBei(W, TT);
     let R0 = kern.feuerRadius(W, TT), kraft = 1;
@@ -382,6 +381,7 @@
   }
 
   function zeichneGl(R0, kraft, hell, flamme) {
+    const gold = state.gold;
     const P = bild.prog;
     gl.viewport(0, 0, view.pw, view.ph);
     gl.disable(gl.BLEND);
@@ -427,15 +427,16 @@
     c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
     if (boden2d) c.drawImage(boden2d, (welt.x0 - KAM.x) * m, (welt.y0 - KAM.y) * m, welt.w * m, welt.h * m);
     farbeVon(JETZT.f1, clamp(0.30 * hell + 0.25 * flamme, 0, 0.8), 1); punkt(R.halo, 0, 0, 560);
-    for (let i = 0; i < 4; i += 1) if (state.ringLicht[i] > 0.02) { farbeVon(JETZT.f2, 0.5 * state.ringLicht[i], 1); punkt(R.ring, 0, 0, K.RINGE[i] * 1.12); }
+    for (let i = 0; i < 4; i += 1) if (state.ringLicht[i] > 0.02) { kreisLinie(K.RINGE[i], 5, JETZT.f2[0], JETZT.f2[1], JETZT.f2[2], 0.9 * state.ringLicht[i]); }
     zeichneBoden();
     if (!state.endet) { farbe(0.02, 0.01, 0.05, 0.55); schattenVon(state.mx, state.my, Math.cos(state.blick), Math.sin(state.blick), 150, 0.34); }
     // Das Feuer aus gemalten Zungen, die sich drehen und recken.
+    farbeVon(JETZT.k1, 0.85); punkt(R.scheibe, 0, 0, R0 * 0.98);
     for (let lage = 0; lage < 3; lage += 1) {
-      const F = [JETZT.k1, JETZT.k2, JETZT.k3][lage], n = 11 - lage * 2, q = R0 * [1.18, 0.86, 0.56][lage];
+      const F = [JETZT.k1, JETZT.k2, JETZT.k3][lage], n = 10 - lage * 2, q = R0 * [1.14, 0.88, 0.58][lage];
       for (let i = 0; i < n; i += 1) {
-        const w = (i / n) * TAU + 0.25 * Math.sin(state.zeit * 2.1 + i * 1.7 + lage), l = q * (0.86 + 0.2 * Math.sin(state.zeit * (8 + lage) + i * 2.4)), b = q * 0.85, co = Math.cos(w), si = Math.sin(w);
-        farbeVon(F, 0.8, 0); viereck(R.flamme, co * l + si * b / 2, si * l - co * b / 2, -si * b, co * b, -co * l * 1.15, -si * l * 1.15);
+        const w = (i / n) * TAU + lage * 0.4 + state.zeit * (lage % 2 ? -0.35 : 0.28) + 0.22 * Math.sin(state.zeit * 2.3 + i * 1.7), l = q * (0.84 + 0.2 * Math.sin(state.zeit * (8 + lage) + i * 2.4)), b = q * 1.5, co = Math.cos(w), si = Math.sin(w);
+        farbeVon(F, 0.92, 0); viereck(R.flamme, co * l + si * b / 2, si * l - co * b / 2, -si * b, co * b, -co * l * 1.3, -si * l * 1.3);
       }
     }
     farbeVon(JETZT.k3, 0.9, 1); punkt(R.halo, 0, 0, R0 * 0.8);

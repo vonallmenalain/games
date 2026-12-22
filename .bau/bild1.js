@@ -274,7 +274,7 @@
     };
     const [hx, hy] = view.hochkant ? [-268, -505] : [-600, -180];
     huette(hx, hy, view.hochkant ? 0.35 : 1.2, 56);
-    const [h2x, h2y] = view.hochkant ? [330, 560] : [640, 330];
+    const [h2x, h2y] = view.hochkant ? [330, 560] : [478, 322];
     huette(h2x, h2y, view.hochkant ? -0.5 : 0.7, 40);
 
     const tanne = (x, y, gr) => {

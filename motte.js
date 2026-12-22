@@ -276,7 +276,7 @@
       ["gegenlauf", 1.0, 300, { dauer: 4400 }],
       ["wind", 1.0, 200, { dauer: 4600 }, ["kranz", 1.3, { reihen: 4 }]],
       ["regen", 1.1, 200, { dauer: 4200 }, ["spirale", 1.0, { arme: 2, dauer: 4000 }]],
-      ["mauer", 1.05, 200, null, ["faecher", 1.0, { zahl: 3 }]],
+      ["mauer", 0.9, 200, null, ["faecher", 0.6, { zahl: 3 }]],
       ["stichflamme", 0.9, 0],
     ];
     // Danach reihum, immer zwei zugleich und jede Runde stärker.
@@ -840,6 +840,7 @@
     staub: 0,
     nah: 0,                 // wie nah am Feuer (0 … 1), geglättet – fürs Licht und den Klang
     ringLicht: [0, 0, 0, 0],// wie hell jeder Lichtkreis leuchtet
+    gold: 0,                // wie sehr die Goldglut gerade leuchtet (0 … 1)
     stufe: 0,               // welche Farbe das Feuer hat (Zahl der Goldgluten)
     farbK: 1,               // wie weit der Wechsel zur neuen Farbe ist
     flacker: 1, flackZiel: 1,
@@ -1186,6 +1187,7 @@
     // Zierfunken steigen aus dem Feuer.
     if (Math.random() < dt * (ruhig() ? 5 : 16)) { const w = Math.random() * TAU, q = 30 + Math.random() * 60; teil(0, Math.cos(w) * q, Math.sin(w) * q, Math.cos(w) * 70 + (Math.random() - 0.5) * 60, Math.sin(w) * 70 + (Math.random() - 0.5) * 60, 0.7 + Math.random() * 0.8, 3.2); }
     const gold = !tot && kern.goldBei(S.W, t);
+    state.gold += ((gold ? 1 : 0) - state.gold) * (1 - Math.exp(-dt * 8));
     if (gold && Math.random() < dt * 60) { const w = Math.random() * TAU, q = 50 + Math.random() * 330; teil(3, Math.cos(w) * q, Math.sin(w) * q, (Math.random() - 0.5) * 30, -30 - Math.random() * 40, 0.8 + Math.random() * 0.7, 4); }
     // Licht: das Feuer flackert, stösst auf, wenn es Funken wirft.
     if (Math.random() < dt * 14) state.flackZiel = 0.86 + Math.random() * 0.28;
@@ -1525,7 +1527,7 @@
     };
     const [hx, hy] = view.hochkant ? [-268, -505] : [-600, -180];
     huette(hx, hy, view.hochkant ? 0.35 : 1.2, 56);
-    const [h2x, h2y] = view.hochkant ? [330, 560] : [640, 330];
+    const [h2x, h2y] = view.hochkant ? [330, 560] : [478, 322];
     huette(h2x, h2y, view.hochkant ? -0.5 : 0.7, 40);
 
     const tanne = (x, y, gr) => {
@@ -1740,7 +1742,7 @@
     // Der Boden: Gras in Büscheln, zum Feuer hin gewölbt.
     float relief = clamp((fein.a - rueck) * 2.3, -0.6, 0.9);
     vec3 boden = mix(vec3(0.13, 0.21, 0.12), vec3(0.62, 0.66, 0.34), fein.a * 0.66 + gross.g * 0.46 - 0.16);
-    boden = mix(boden, vec3(0.42, 0.33, 0.24), smoothstep(0.66, 0.84, gross.r) * 0.6);
+    boden = mix(boden, vec3(0.44, 0.42, 0.25), smoothstep(0.62, 0.86, gross.r) * 0.45);
     vec4 ding = texture(uDinge, uv);
     vec3 albedo = boden * (1.0 - ding.a) + ding.rgb;
     float rel = 1.0 + relief * (1.0 - ding.a);
@@ -2158,11 +2160,11 @@
       if (TT < b.tS + 240) {
         const a = Math.min(1, da / 180) * clamp((b.tS + 240 - TT) / 240, 0, 1);
         const bl = 0.6 + 0.4 * Math.sin(da * 0.022);
-        farbe(0.03, 0.02, 0.09, 0.42 * a); band(R.voll, b.x0, b.y0, b.x0 + b.c * b.lang, b.y0 + b.s * b.lang, K.R_FLEDER * 2);
-        farbe(0.72, 0.84, 1, 0.55 * a * bl, 0.8);
-        for (const s of [-1, 1]) { const nx = -b.s * K.R_FLEDER * s, ny = b.c * K.R_FLEDER * s; band(R.voll, b.x0 + nx, b.y0 + ny, b.x0 + b.c * b.lang + nx, b.y0 + b.s * b.lang + ny, 3); }
+        farbe(0.03, 0.02, 0.12, 0.5 * a); band(R.voll, b.x0, b.y0, b.x0 + b.c * b.lang, b.y0 + b.s * b.lang, K.R_FLEDER * 2);
+        farbe(0.66, 0.82, 1, 0.9 * a * bl, 0.6);
+        for (const s of [-1, 1]) { const nx = -b.s * K.R_FLEDER * s, ny = b.c * K.R_FLEDER * s; band(R.voll, b.x0 + nx, b.y0 + ny, b.x0 + b.c * b.lang + nx, b.y0 + b.s * b.lang + ny, 4.5); }
         // Pfeile laufen in die Richtung, in die sie stösst.
-        for (let i = 0; i < 5; i += 1) { const k = ((i / 5) + da * 0.0009) % 1, q = k * b.lang; farbe(0.8, 0.9, 1, 0.8 * a * Math.sin(k * Math.PI), 0.7); for (const s of [-1, 1]) band(R.voll, b.x0 + b.c * (q - 22) - b.s * 20 * s, b.y0 + b.s * (q - 22) + b.c * 20 * s, b.x0 + b.c * q, b.y0 + b.s * q, 6); }
+        for (let i = 0; i < 5; i += 1) { const k = ((i / 5) + da * 0.0009) % 1, q = k * b.lang; farbe(0.85, 0.94, 1, a * Math.min(1, 2 * Math.sin(k * Math.PI)), 0.4); for (const s of [-1, 1]) band(R.voll, b.x0 + b.c * (q - 25) - b.s * 25 * s, b.y0 + b.s * (q - 25) + b.c * 25 * s, b.x0 + b.c * q, b.y0 + b.s * q, 9); }
       }
       if (TT > b.tS) { const w = kern.flederWeg(b, TT); farbe(0.02, 0.01, 0.06, 0.5); schattenVon(b.x0 + b.c * w, b.y0 + b.s * w, b.c, b.s, 210, 0.20); }
     }
@@ -2231,7 +2233,7 @@
   function motteMalen(x, y, w, schlag, neig, gr, r, gg, b, a = 1) {
     const c = Math.cos(w), s = Math.sin(w), rx = -s, ry = c;   // vorwärts, rechts
     const m = gr / 340;
-    const auf = Math.cos(schlag), vorn = 0.66 + 0.36 * auf, hint = 0.72 + 0.28 * Math.cos(schlag - 0.7);
+    const auf = Math.cos(schlag), vorn = 0.78 + 0.26 * auf, hint = 0.82 + 0.20 * Math.cos(schlag - 0.7);
     for (let lage = 0; lage < 2; lage += 1) for (let i = -1; i <= 1; i += 2) {
       const q = lage ? R.vorn : R.hinten;
       const k = (lage ? vorn : hint) * (1 + 0.28 * neig * i);
@@ -2245,7 +2247,7 @@
     }
     farbe(r, gg, b, a);
     // Leib und Fühler: das Bild steht aufrecht, der Kopf schaut nach vorn.
-    const lb = R.leib[2] * m, lh = R.leib[3] * m, dy = -112 * m;
+    const ml = m * 1.22, lb = R.leib[2] * ml, lh = R.leib[3] * ml, dy = -112 * ml;
     viereck(R.leib, x - rx * lb / 2 - c * dy, y - ry * lb / 2 - s * dy, rx * lb, ry * lb, -c * lh, -s * lh);
     const fb = 190 * m, fh = 95 * m, kopf = 74 * m;
     viereck(R.fuehler, x - rx * fb / 2 + c * (kopf + fh), y - ry * fb / 2 + s * (kopf + fh), rx * fb, ry * fb, -c * fh, -s * fh);
@@ -2306,13 +2308,14 @@
       if (TT < b.tS || TT > b.tE + 200) continue;
       const w = kern.flederWeg(b, state.endet && state.grund === "fledermaus" ? state.dauer + (state.zeit - state.endet) * 900 : TT);
       const x = b.x0 + b.c * w, y = b.y0 + b.s * w;
-      farbe(0.55, 0.6, 1, 0.20, 1); band(R.schweif, x - b.c * 320, y - b.s * 320, x, y, 120);
+      farbe(0.62, 0.70, 1, 0.42, 1); band(R.schweif, x - b.c * 420, y - b.s * 420, x, y, 120);
+      farbe(0.70, 0.78, 1, 0.55, 1); punkt(R.halo, x, y, 120);
       fledermausMalen(x, y, Math.atan2(b.s, b.c), state.zeit * 24, 210, 1, 1);
     }
   }
   function fledermausMalen(x, y, w, schlag, gr, hell, a) {
     const c = Math.cos(w), s = Math.sin(w), rx = -s, ry = c, m = gr / 800;
-    const r = Math.hypot(x, y), L = hell * (0.75 + 0.5 * clamp(1 - r / 620, 0, 1));
+    const r = Math.hypot(x, y), L = hell * (1.35 + 0.55 * clamp(1 - r / 620, 0, 1));
     const auf = Math.cos(schlag);
     for (let i = -1; i <= 1; i += 2) {
       const q = R.fledfluegel, b = q[2] * m * (0.72 + 0.30 * auf) * i, h = q[3] * m, sch = 0.16 * auf;
@@ -2454,7 +2457,6 @@
   // ---------------------------------------------------------------------------
   // Ein Bild
   // ---------------------------------------------------------------------------
-  let gold = 0;
   function zeichnen() {
     if (!state.S || !view.pw) return;
     TT = bildZeit();
@@ -2465,8 +2467,7 @@
     view.oy = -PARALLAXE * state.my + rk * Math.sin(state.zeit * 83 + 1);
     view.z = 1 + 0.035 * state.zoom;
     kameraStellen();
-    gold += ((!state.endet && kern.goldBei(W, TT) ? 1 : 0) - gold) * 0.12;
-    state.gold = gold;
+    const gold = state.gold;
     stimmungStellen(gold);
     const f = kern.flammeBei(W, TT);
     let R0 = kern.feuerRadius(W, TT), kraft = 1;
@@ -2494,6 +2495,7 @@
   }
 
   function zeichneGl(R0, kraft, hell, flamme) {
+    const gold = state.gold;
     const P = bild.prog;
     gl.viewport(0, 0, view.pw, view.ph);
     gl.disable(gl.BLEND);
@@ -2539,15 +2541,16 @@
     c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
     if (boden2d) c.drawImage(boden2d, (welt.x0 - KAM.x) * m, (welt.y0 - KAM.y) * m, welt.w * m, welt.h * m);
     farbeVon(JETZT.f1, clamp(0.30 * hell + 0.25 * flamme, 0, 0.8), 1); punkt(R.halo, 0, 0, 560);
-    for (let i = 0; i < 4; i += 1) if (state.ringLicht[i] > 0.02) { farbeVon(JETZT.f2, 0.5 * state.ringLicht[i], 1); punkt(R.ring, 0, 0, K.RINGE[i] * 1.12); }
+    for (let i = 0; i < 4; i += 1) if (state.ringLicht[i] > 0.02) { kreisLinie(K.RINGE[i], 5, JETZT.f2[0], JETZT.f2[1], JETZT.f2[2], 0.9 * state.ringLicht[i]); }
     zeichneBoden();
     if (!state.endet) { farbe(0.02, 0.01, 0.05, 0.55); schattenVon(state.mx, state.my, Math.cos(state.blick), Math.sin(state.blick), 150, 0.34); }
     // Das Feuer aus gemalten Zungen, die sich drehen und recken.
+    farbeVon(JETZT.k1, 0.85); punkt(R.scheibe, 0, 0, R0 * 0.98);
     for (let lage = 0; lage < 3; lage += 1) {
-      const F = [JETZT.k1, JETZT.k2, JETZT.k3][lage], n = 11 - lage * 2, q = R0 * [1.18, 0.86, 0.56][lage];
+      const F = [JETZT.k1, JETZT.k2, JETZT.k3][lage], n = 10 - lage * 2, q = R0 * [1.14, 0.88, 0.58][lage];
       for (let i = 0; i < n; i += 1) {
-        const w = (i / n) * TAU + 0.25 * Math.sin(state.zeit * 2.1 + i * 1.7 + lage), l = q * (0.86 + 0.2 * Math.sin(state.zeit * (8 + lage) + i * 2.4)), b = q * 0.85, co = Math.cos(w), si = Math.sin(w);
-        farbeVon(F, 0.8, 0); viereck(R.flamme, co * l + si * b / 2, si * l - co * b / 2, -si * b, co * b, -co * l * 1.15, -si * l * 1.15);
+        const w = (i / n) * TAU + lage * 0.4 + state.zeit * (lage % 2 ? -0.35 : 0.28) + 0.22 * Math.sin(state.zeit * 2.3 + i * 1.7), l = q * (0.84 + 0.2 * Math.sin(state.zeit * (8 + lage) + i * 2.4)), b = q * 1.5, co = Math.cos(w), si = Math.sin(w);
+        farbeVon(F, 0.92, 0); viereck(R.flamme, co * l + si * b / 2, si * l - co * b / 2, -si * b, co * b, -co * l * 1.3, -si * l * 1.3);
       }
     }
     farbeVon(JETZT.k3, 0.9, 1); punkt(R.halo, 0, 0, R0 * 0.8);
@@ -2670,14 +2673,13 @@
       phase: "bereit", punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0,
       mx: 0, my: K.START_Y, zx: 0, zy: K.START_Y, vx: 0, vy: 0, blick: -Math.PI / 2, neig: 0, schlag: 0, staub: 0,
       vorX: 0, vorY: K.START_Y,
-      nah: 0.35, stufe: 0, farbK: 1, flacker: 1, ruck: 0, zoom: 0, puls: 0, hinweis: null, goldVon: 0,
+      nah: 0.35, stufe: 0, farbK: 1, flacker: 1, ruck: 0, zoom: 0, puls: 0, hinweis: null, goldVon: 0, gold: 0,
     });
     state.ringLicht.fill(0);
     state.wellen.length = 0;
     state.zettel.length = 0;
     state.teile.n = 0;
     state.gezeigt.clear();
-    gold = 0;
     mxVor = state.mx; myVor = state.my;
     state.neuling = !((Number(store.read()?.runs) || 0) >= 3) && !zuschauer;
     if (state.autopilot) state.autopilot = pilot.pilotNeu(state.autopilotArt || {});
@@ -2692,8 +2694,8 @@
     state.beruehrung = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
     promptEl = shell.el("p", "cm-prompt mot-prompt", "");
     promptEl.textContent = state.beruehrung
-      ? "Zieh irgendwo mit dem Finger: Die Motte fliegt mit. Je näher am Feuer, desto mehr Punkte – kein Funke darf ihren hellen Kern treffen."
-      : "Klick startet, die Motte folgt der Maus (oder Pfeiltasten). Je näher am Feuer, desto mehr Punkte – kein Funke darf ihren hellen Kern treffen.";
+      ? "Zieh irgendwo mit dem Finger: Die Motte fliegt mit. Je näher am Feuer, desto mehr Punkte – weich den Funken aus!"
+      : "Klick startet, die Motte folgt der Maus (oder Pfeiltasten). Je näher am Feuer, desto mehr Punkte – weich den Funken aus!";
     shell.play.append(promptEl, buildPlatz());
     view.cssW = 0;
     view.cssH = 0;

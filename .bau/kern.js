@@ -217,7 +217,7 @@
       ["gegenlauf", 1.0, 300, { dauer: 4400 }],
       ["wind", 1.0, 200, { dauer: 4600 }, ["kranz", 1.3, { reihen: 4 }]],
       ["regen", 1.1, 200, { dauer: 4200 }, ["spirale", 1.0, { arme: 2, dauer: 4000 }]],
-      ["mauer", 1.05, 200, null, ["faecher", 1.0, { zahl: 3 }]],
+      ["mauer", 0.9, 200, null, ["faecher", 0.6, { zahl: 3 }]],
       ["stichflamme", 0.9, 0],
     ];
     // Danach reihum, immer zwei zugleich und jede Runde stärker.
