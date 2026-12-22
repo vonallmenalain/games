@@ -5,7 +5,6 @@
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const TAU = Math.PI * 2;
 
-  const FASSUNG = "k1";
   const TOP_COUNT = 5;
   const STURZ_MS = 1250;          // so lange sieht man den Sturz, bevor die Tafel kommt
   const AUS = 64;                 // in der Aufzeichnung: hier war Schluss
@@ -113,7 +112,7 @@
     const ms = performance.now();
     if (ms - (zuletzt.get(id) ?? -1e9) < pause) return;
     zuletzt.set(id, ms);
-    klang()?.ton?.(`klavierzuegler.${id}`, o);
+    klang()?.ton?.(id, o);
   }
   // Der Balken ist die Klaviatur: links tief, rechts hoch, fünf Töne je
   // Oktave – so klingt auch wildes Rollen wie ein Lauf.
@@ -125,18 +124,18 @@
   // Was ein Ruck aus dem Stück holt.
   function klimpern(S, laut) {
     const h = 1 + 0.35 * (S.x / K.LH);
-    if (S.stueck === "fluegel") ton("klimpern", { laut: laut * 1.2, note: noteBei(S.x) }, 55);
-    else if (S.stueck === "wanne") ton("schwappen", { laut: laut * 0.8, hoehe: 0.8 + 0.2 * h }, 120);
-    else if (S.stueck === "uhr") ton("glocke", { laut: laut * 0.7, hoehe: h }, 90);
-    else ton("poltern", { laut: laut * 0.9, hoehe: S.stueck === "fass" ? 0.6 * h : 1.1 * h }, 70);
+    if (S.stueck === "fluegel") ton("klavierzuegler.klimpern", { laut: laut * 1.2, note: noteBei(S.x) }, 55);
+    else if (S.stueck === "wanne") ton("klavierzuegler.schwappen", { laut: laut * 0.8, hoehe: 0.8 + 0.2 * h }, 120);
+    else if (S.stueck === "uhr") ton("klavierzuegler.glocke", { laut: laut * 0.7, hoehe: h }, 90);
+    else ton("klavierzuegler.poltern", { laut: laut * 0.9, hoehe: S.stueck === "fass" ? 0.6 * h : 1.1 * h }, 70);
   }
   // Der Absturz: Krach – und beim Flügel alle Saiten auf einmal, tief unten
   // zuerst, dann nachklingend nach oben.
   const AKKORD = [36, 43, 48, 55, 60, 63, 67, 74, 75, 86];
   function schlussakkord(art) {
     const K1 = klang();
-    ton("krach", { laut: 1 }, 0);
-    if (art === "wanne") ton("schwappen", { laut: 1, hoehe: 0.8 }, 0);
+    ton("klavierzuegler.krach", { laut: 1 }, 0);
+    if (art === "wanne") ton("klavierzuegler.schwappen", { laut: 1, hoehe: 0.8 }, 0);
     AKKORD.forEach((h, i) => { if (art === "fluegel" || i % 3 === 0) window.setTimeout(() => K1?.ton?.("klavierzuegler.klimpern", { laut: 1 - i * 0.05, note: h }), i * 24 + (i > 5 ? i * 22 : 0)); });
   }
   function kulisseAn() {
@@ -187,34 +186,34 @@
         handTakt(e.s < 0 ? "links" : "rechts");
         klimpern(S, 0.34);
       } else if (e.art === "waagrecht") {
-        ton("poltern", { laut: 0.22, hoehe: 1.5 }, 60);
+        ton("klavierzuegler.poltern", { laut: 0.22, hoehe: 1.5 }, 60);
       } else if (e.art === "stock") {
-        if (e.k > 1 && e.k % K.TERR === 1) { ton("glocke", { laut: 0.6 }, 0); funkeln(0, kern.mitte(S) + 2.5, 0.8, 10, "#ffe9b0", 3); }
-      } else if (e.art === "taubeAn") ton("tauben", { laut: 0.5 }, 0);
-      else if (e.art === "taubeDa") { ton("tauben", { laut: 0.35, hoehe: 0.8 }, 0); state.federV -= 0.6; state.feder += 0; }
+        if (e.k > 1 && e.k % K.TERR === 1) { ton("klavierzuegler.glocke", { laut: 0.6 }, 0); funkeln(0, kern.mitte(S) + 2.5, 0.8, 10, "#ffe9b0", 3); }
+      } else if (e.art === "taubeAn") ton("klavierzuegler.tauben", { laut: 0.5 }, 0);
+      else if (e.art === "taubeDa") { ton("klavierzuegler.tauben", { laut: 0.35, hoehe: 0.8 }, 0); state.federV -= 0.6; state.feder += 0; }
       else if (e.art === "taubeWeg") {
         state.taubeWeg = { s: e.s, weg: 0 };
-        ton("tauben", { laut: 0.6, hoehe: 1.15 }, 0);
+        ton("klavierzuegler.tauben", { laut: 0.6, hoehe: 1.15 }, 0);
         const x = e.s * 3, y = kern.hoeheBei(S, x);
         for (let n = 0; n < wenige(9); n += 1) teil(3, x + streu(0.4), y + 0.3, BZ + 0.4, streu(1.2), 0.8 + Math.random(), 0.3, 1 + Math.random() * 0.7, 0.09 + Math.random() * 0.05, "#e6ebf5", { fall: 1.4, luft: 1.6, dreh: streu(3) });
-      } else if (e.art === "boeeAn") ton("boee", { laut: 0.65 }, 0);
-      else if (e.art === "ruckAn") ton("knarren", { laut: 0.75 }, 0);
+      } else if (e.art === "boeeAn") ton("klavierzuegler.boee", { laut: 0.65 }, 0);
+      else if (e.art === "ruckAn") ton("klavierzuegler.knarren", { laut: 0.75 }, 0);
       else if (e.art === "ruckDa") {
-        ton("aufsetzen", { laut: 0.8, hoehe: 0.8 }, 0); klimpern(S, 0.7);
+        ton("klavierzuegler.aufsetzen", { laut: 0.8, hoehe: 0.8 }, 0); klimpern(S, 0.7);
         state.stoss = Math.max(state.stoss, 0.45); kids()?.vibrate?.(20);
         const x = e.s * 3.86, y = kern.hoeheBei(S, x) + 1.6;
         for (let n = 0; n < wenige(12); n += 1) teil(9, x, y + streu(0.5), BZ + 0.25, streu(1.8), streu(1.8), 0.4, 0.4 + Math.random() * 0.4, 0.12, "#e9cf9a", { luft: 2, dreh: streu(9) });
       } else if (e.art === "lieferung") {
         const L = S.lieferung;
         state.schilder.push({ text: `+${e.tg}`, x: e.F.x, y: e.F.y0 + 1.7, l: 1.5, max: 1.5 });
-        ton("lieferung", { laut: 0.85 }, 0);
+        ton("klavierzuegler.lieferung", { laut: 0.85 }, 0);
         konfetti(e.F.x, e.F.y0 + 1.1, 0.3, 34); funkeln(e.F.x, e.F.y0 + 1, 0.5, 14, "#ffe08a", 1.4); noten(L.x, L.y, 5);
         state.krach = ruhig() ? 0.15 : 0.4; state.krachX = e.F.x; state.krachY = e.F.y0 + 1;
         kids()?.vibrate?.([12, 30, 18]);
         state.roll = 0;
       } else if (e.art === "aufgesetzt") {
         state.hakenWeg = 0.7; state.federV = -1.5; state.roll = 0;
-        ton("aufsetzen", { laut: 0.7 }, 0); klimpern(S, 0.6);
+        ton("klavierzuegler.aufsetzen", { laut: 0.7 }, 0); klimpern(S, 0.6);
         staub(0, kern.mitte(S), BZ + 0.3, 8, 1.1);
         kids()?.vibrate?.(16);
       } else if (e.art === "sturz") sturz(e.wie, e.F);
@@ -248,7 +247,7 @@
     const o = S.verlust || { x: S.x, y: kern.hoeheBei(S, S.x), v: S.v, n: kern.neigung(S) };
     const fenster = wie === "offen" || wie === "laden";
     state.verlust = { wie: fenster ? "fenster" : wie === "uhr" ? "uhr" : "rand", F, t: 0, weg: fenster ? 0.42 : 9, x: o.x, y: o.y, z: BZ, vx: o.v, vy: fenster ? 0 : wie === "uhr" ? 1.2 : 0.4, vz: wie === "uhr" ? 1.4 : 0, rz: Math.atan(o.n) - S.kipp * 0.5, rx: 0, dz: 0, geknallt: false };
-    ton("fall", { laut: 0.7 }, 0); klimpern(S, 0.8);
+    ton("klavierzuegler.fall", { laut: 0.7 }, 0); klimpern(S, 0.8);
     kids()?.vibrate?.([20, 60, 90]);
     if (fenster && bild.ok) {
       // Das Licht geht an, und der Schläfer steht im Bett.

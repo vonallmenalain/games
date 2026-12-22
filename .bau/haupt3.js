@@ -85,7 +85,7 @@
     else if (kap === 3) {
       for (let i = 0; i < 3; i += 1) if (Math.random() < dt * 34 * mal2) teil(9, wo() * 1.2 + 1, cam.unten + cam.hoch * (0.55 + Math.random() * 0.5), 1 + Math.random() * 2, -3.2, -17, 0, 0.7, 0.28 + Math.random() * 0.2, "#bcd2ff", { a: 0.42, fest: -1.76 });
       state.blitzT -= dt;
-      if (state.blitzT < 0) { state.blitzT = 4.5 + Math.random() * 5; if (!ruhig()) state.blitz = 1; if (state.phase === "spiel" || state.phase === "zuschauen") ton("donner", { laut: 0.4 }, 0); }
+      if (state.blitzT < 0) { state.blitzT = 4.5 + Math.random() * 5; if (!ruhig()) state.blitz = 1; if (state.phase === "spiel" || state.phase === "zuschauen") ton("klavierzuegler.donner", { laut: 0.4 }, 0); }
     } else if (kap === 4) { for (let i = 0; i < 2; i += 1) if (Math.random() < dt * 16 * mal2) teil(Math.random() < 0.3 ? 6 : 0, wo() * 1.1, cam.unten + cam.hoch * (0.3 + Math.random() * 0.75), 0.7 + Math.random() * 2.6, streu(0.5), -1.1 - Math.random(), 0, 5, 0.05 + Math.random() * 0.06, "#ffffff", { dreh: streu(1), a: 0.95 }); }
     else if (Math.random() < dt * 7 * mal2) teil(1, wo(), cam.unten + Math.random() * cam.hoch, 0.4 + Math.random() * 2, 0, 0.15, 0, 1.2, 0.08 + Math.random() * 0.1, ["#8ff0d0", "#ffe9a0", "#c9a8ff"][Math.floor(Math.random() * 3)], { add: 1 });
     state.blitz = Math.max(0, state.blitz - dt * 2.8);
@@ -265,7 +265,9 @@
   function zeichnen() {
     if (!state.S || !view.pw) return;
     orteSetzen(bildDt);
-    state.geister = gegner && state.phase !== "bereit" ? (window.LernappGeist?.orte?.(gegner) || []).filter((o) => !o.ziel) : [];
+    // Die anderen Läufe. Wem gerade zugeschaut wird, der ist kein Geist.
+    state.geister.length = 0;
+    if (gegner && state.phase !== "bereit") (window.LernappGeist?.orte?.(gegner) || []).forEach((geist) => { if (geist.ziel) return; state.geister.push(geist); });
     if (bild.ok && gl && !gl.isContextLost()) maleWelt();
     const namen = state.geister.length > 0;
     if (!bild.ok) { maleFlach(); hudLeer = false; } else if (!hudLeer) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, hud.width, hud.height); hudLeer = true; }
@@ -465,10 +467,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "pianoHoist", fassung: FASSUNG, zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "pianoHoist", fassung: "k1", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "pianoHoist", host, art: "tempo", fassung: FASSUNG, alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "pianoHoist", host, art: "tempo", fassung: "k1", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();
