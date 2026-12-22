@@ -1,0 +1,11 @@
+import { kern, gruppe, STUFEN, pilot } from "./sim.mjs";
+const K = kern.K;
+gruppe("nichts", { ziel: () => null }, 40);
+gruppe("mitte", { ziel: () => ({ x: 0, y: 0 }) }, 40);
+gruppe("rand", { ziel: () => ({ x: 278, y: 0 }) }, 40);
+gruppe("wild", { ziel: (S, P) => ({ x: (P.z() * 2 - 1) * 278, y: (P.z() * 2 - 1) * 278 }) }, 40);
+gruppe("kreisen", { ziel: (S) => ({ x: 170 * Math.cos(S.ms / 300), y: 170 * Math.sin(S.ms / 300) }) }, 40);
+gruppe("kreis fl.", { ziel: (S) => ({ x: (80 + (S.ms % 4000) / 20) * Math.cos(S.ms / 150), y: (80 + (S.ms % 4000) / 20) * Math.sin(S.ms / 150) }) }, 40);
+gruppe("blind", { ziel: (S, P) => { const st = S.st, Q = st.steine[S.i]; return Q ? { x: S.x + Math.max(-22, Math.min(22, Q.x - S.x)), y: S.y + Math.max(-22, Math.min(22, Q.y - S.y)) } : null; } }, 40);
+const direkt = (denken, v) => ({ ziel: (S, P) => { const st = S.st, Q = st.steine[S.i]; const key = S.n * 100 + S.i; if (P.k !== key) { P.k = key; P.ab = S.ms + denken * (0.7 + 0.6 * P.z()); } if (!Q || S.ms < P.ab || S.lage !== "lauf") return null; return { x: S.x + Math.max(-v, Math.min(v, Q.x - S.x)), y: S.y + Math.max(-v, Math.min(v, Q.y - S.y)) }; } });
+for (const [d, v] of [[250, 20], [400, 16], [700, 14]]) gruppe(`stur ${d}`, direkt(d, v), 40);

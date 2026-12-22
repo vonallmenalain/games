@@ -66,28 +66,28 @@
     // -------------------------------------------------------------------------
     const STUFEN = [
       null,
-      { k: 1, steine: 3, neu: "zwei", quellen: [{ art: "splitter", ab: 2.0, takt: 2.5, v: 0.52 }] },
-      { k: 2, steine: 4, neu: "vier", quellen: [{ art: "splitter", ab: 1.8, takt: 2.1, v: 0.56 }] },
-      { k: 2, steine: 4, neu: "zeiger", quellen: [{ art: "zeiger", innen: true, w: 0.72 }] },
-      { k: 3, steine: 4, neu: "sechs", quellen: [{ art: "splitter", ab: 2.0, takt: 1.7, v: 0.6 }] },
+      { k: 1, steine: 3, neu: "", quellen: [{ art: "splitter", ab: 2.0, takt: 2.4, v: 0.52 }] },
+      { k: 2, steine: 4, neu: "vier", quellen: [{ art: "splitter", ab: 1.5, takt: 2.2, v: 0.55 }] },
+      { k: 2, steine: 4, neu: "zeiger", quellen: [{ art: "zeiger", innen: true, w: 0.7 }] },
+      { k: 3, steine: 5, neu: "sechs", quellen: [{ art: "splitter", ab: 1.5, takt: 3.2, v: 0.5 }] },
       { k: 2, steine: 5, neu: "pendel", quellen: [{ art: "pendel", zahl: 1, T: 3.4 }] },
-      { k: 3, steine: 5, neu: "welle", quellen: [{ art: "welle", ab: 2.0, takt: 3.0, v: 0.42, frei: 0.56, gleich: true }] },
-      { k: 2, steine: 5, neu: "dreh", dreh: 0.3, quellen: [{ art: "splitter", ab: 1.6, takt: 1.35, v: 0.66 }] },
-      { k: 4, steine: 5, neu: "acht", quellen: [{ art: "splitter", ab: 1.8, takt: 1.7, v: 0.6, spiegel: true }] },
-      { k: 3, steine: 5, neu: "kette", quellen: [{ art: "kette", ab: 1.6, takt: 2.6, v: 0.5 }] },
-      { k: 2, steine: 5, neu: "aussen", quellen: [{ art: "zeiger", innen: false, w: 0.7 }, { art: "splitter", ab: 2.4, takt: 1.9, v: 0.66 }] },
+      { k: 3, steine: 5, neu: "welle", quellen: [{ art: "welle", ab: 1.6, takt: 2.9, v: 0.42, frei: 0.56, gleich: true }] },
+      { k: 2, steine: 6, neu: "dreh", dreh: 0.3, quellen: [{ art: "splitter", ab: 1.2, takt: 1.3, v: 0.66 }] },
+      { k: 4, steine: 5, neu: "acht", quellen: [{ art: "splitter", ab: 1.4, takt: 2.7, v: 0.54, spiegel: true }] },
+      { k: 3, steine: 6, neu: "kette", quellen: [{ art: "kette", ab: 1.2, takt: 3.4, v: 0.46 }] },
+      { k: 2, steine: 6, neu: "aussen", quellen: [{ art: "zeiger", innen: false, w: 0.62 }, { art: "splitter", ab: 1.6, takt: 2.2, v: 0.62 }] },
     ];
     const FOLGE = [
-      { k: 3, steine: 5, neu: "schief", quellen: [{ art: "welle", ab: 1.8, takt: 2.8, v: 0.46, frei: 0.52 }, { art: "splitter", ab: 3.2, takt: 2.8, v: 0.7 }] },
-      { k: 4, steine: 5, quellen: [{ art: "zeiger", innen: true, w: 0.6 }, { art: "splitter", ab: 2.2, takt: 2.0, v: 0.62, spiegel: true }] },
-      { k: 2, steine: 6, dreh: -0.36, quellen: [{ art: "pendel", zahl: 1, T: 3.2 }, { art: "splitter", ab: 2.0, takt: 1.7, v: 0.72 }] },
-      { k: 3, steine: 6, quellen: [{ art: "kette", ab: 1.6, takt: 3.0, v: 0.55 }, { art: "splitter", ab: 2.6, takt: 2.2, v: 0.7 }] },
-      { k: 4, steine: 6, dreh: 0.24, quellen: [{ art: "splitter", ab: 1.8, takt: 1.45, v: 0.72 }] },
-      { k: 2, steine: 6, quellen: [{ art: "zeiger", innen: true, w: 0.8 }, { art: "zeiger", innen: false, w: -0.55 }, { art: "splitter", ab: 3, takt: 2.4, v: 0.7 }] },
+      { k: 3, steine: 6, neu: "schief", quellen: [{ art: "welle", ab: 1.4, takt: 2.8, v: 0.45, frei: 0.52 }, { art: "splitter", ab: 2.8, takt: 2.8, v: 0.68 }] },
+      { k: 4, steine: 5, quellen: [{ art: "zeiger", innen: true, w: 0.42 }, { art: "splitter", ab: 1.8, takt: 3.6, v: 0.56 }] },
+      { k: 2, steine: 6, dreh: -0.36, quellen: [{ art: "pendel", zahl: 1, T: 3.2 }, { art: "splitter", ab: 1.4, takt: 1.7, v: 0.7 }] },
+      { k: 3, steine: 6, quellen: [{ art: "kette", ab: 1.2, takt: 3.4, v: 0.52 }, { art: "splitter", ab: 2.4, takt: 2.6, v: 0.66 }] },
+      { k: 4, steine: 7, dreh: 0.24, quellen: [{ art: "splitter", ab: 1.2, takt: 2.0, v: 0.64 }] },
+      { k: 2, steine: 6, neu: "zwei", quellen: [{ art: "zeiger", innen: true, w: 0.56 }, { art: "zeiger", innen: false, w: 0.38 }] },
     ];
 
     // Wie viel schneller alles ist: ab der zehnten Stufe steiler.
-    const tempo = (n) => (n <= 10 ? 1 + 0.018 * (n - 1) : 1.162 + 0.05 * (n - 10));
+    const tempo = (n) => (n <= 10 ? 1 + 0.018 * (n - 1) : 1.162 + 0.008 * (n - 10) + 0.0018 * (n - 10) * (n - 10));
     const licht = (n) => Math.round(K.LICHT0 + (K.LICHT1 - K.LICHT0) * clamp((n - 1) / 11, 0, 1));
     const glanz = (n) => Math.round(K.GLANZ0 + (K.GLANZ1 - K.GLANZ0) * clamp((n - 1) / 11, 0, 1));
     const plan = (n) => STUFEN[n] || FOLGE[(n - STUFEN.length) % FOLGE.length];
@@ -131,7 +131,7 @@
     }
 
     function zeigerNeu(z, q, f) {
-      return { art: "zeiger", innen: q.innen, an: 0.05, t0: 1.35, t1: 1e9, phi: z() * TAU, w: q.w * f * (z() < 0.5 ? -1 : 1), r0: q.innen ? 0 : 0.5 * R, r1: q.innen ? 0.55 * R : 1.02 * R, r: 6 };
+      return { art: "zeiger", innen: q.innen, an: 0.05, t0: 1.35, t1: 1e9, phi: z() * TAU, w: q.w * f * (z() < 0.5 ? -1 : 1), r0: q.innen ? 0 : 0.6 * R, r1: q.innen ? 0.5 * R : 1.02 * R, r: 6 };
     }
 
     function pendelNeu(z, q, f, i) {

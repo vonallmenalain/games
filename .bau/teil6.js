@@ -111,8 +111,8 @@
   let promptEl = null;
   function promptSetzen() {
     if (!promptEl) return;
-    const wie = state.beruehrung ? "Zieh die goldene Perle mit dem Finger, irgendwo" : "Führ die goldene Perle mit der Maus oder den Pfeilen (Klick startet)";
-    const satz = `${wie} – ihre Spiegelbilder ziehen mit. Jede Perle holt Edelsteine, keine darf eine Scherbe berühren.`;
+    const wie = state.beruehrung ? "Zieh die goldene Perle mit dem Finger" : "Führ die goldene Perle mit Maus oder Pfeilen";
+    const satz = `${wie} – ihre Spiegelbilder ziehen mit. Holt Edelsteine, berührt keine Scherbe!`;
     if (promptEl.textContent !== satz) promptEl.textContent = satz;
   }
 

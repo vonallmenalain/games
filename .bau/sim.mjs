@@ -11,9 +11,9 @@ export const kern = kernBauen();
 export const pilot = pilotBauen(kern);
 export const STUFEN = {
   pilot: { v: 34, sicht: 26, takt: 2, luft: 12 },
-  koenner: { v: 27, sicht: 24, takt: 4, luft: 13, verzug: 220, lesen: 200, streu: 5, blick: 6, dreher: 0.05 },
-  geuebt: { v: 22, sicht: 20, takt: 5, luft: 12, verzug: 260, lesen: 450, streu: 8, blick: 4, dreher: 0.15 },
-  neuling: { v: 17, sicht: 15, takt: 6, luft: 10, verzug: 300, lesen: 900, streu: 11, blick: 2, dreher: 0.35 },
+  koenner: { v: 27, sicht: 30, takt: 3, luft: 13, verzug: 200, lesen: 280, denken: 170, streu: 4, blick: 7, dreher: 0.04 },
+  geuebt: { v: 22, sicht: 24, takt: 5, luft: 12, verzug: 260, lesen: 600, denken: 400, streu: 8, blick: 4, dreher: 0.15 },
+  neuling: { v: 17, sicht: 15, takt: 6, luft: 10, verzug: 300, lesen: 1100, denken: 800, streu: 11, blick: 2, dreher: 0.35 },
 };
 export function lauf(saat, art, bisMs = 400000) {
   const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat)));

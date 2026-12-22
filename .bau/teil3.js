@@ -22,17 +22,17 @@
   // die Scherben im Muster sind (gross), wie viel Zierat darüberliegt (zier)
   // und die Farbe der Spiegelbilder (bild).
   const GLAS = [
-    { name: "Kirchenfenster", f: ["#10248a", "#d0142c", "#ffb703", "#1f6bff", "#fff3cf"], gross: 0.62, zier: 0.75, bild: "#bcd6ff" },
-    { name: "Pfau", f: ["#03464a", "#0fb59a", "#1e74ff", "#f0be3c", "#d9fff2"], gross: 0.72, zier: 1, bild: "#b6fff0" },
-    { name: "Herbst", f: ["#5a1808", "#e2510f", "#ffae2e", "#93204a", "#ffe9b8"], gross: 0.56, zier: 0.6, bild: "#ffd9ae" },
-    { name: "Eis", f: ["#0d2f74", "#3fb0f0", "#b4e8ff", "#7a6cf0", "#ffffff"], gross: 0.8, zier: 0.35, bild: "#d8f1ff" },
-    { name: "Rosen", f: ["#5a0b46", "#ea2077", "#ff86b2", "#8f35e0", "#ffe6f2"], gross: 0.66, zier: 1, bild: "#ffd0e6" },
     { name: "Tiefsee", f: ["#032d55", "#0085ad", "#1fd6c2", "#3750dd", "#c6fff5"], gross: 0.6, zier: 0.9, bild: "#b8fff4" },
-    { name: "Glut", f: ["#4d0808", "#f03c0e", "#ff9a24", "#a51249", "#fff2bd"], gross: 0.7, zier: 0.55, bild: "#ffe0a8" },
-    { name: "Nordlicht", f: ["#0a2c50", "#15cf98", "#8df293", "#7d52ff", "#eafff6"], gross: 0.54, zier: 0.8, bild: "#c8ffdf" },
-    { name: "Abendrot", f: ["#241a68", "#7a4bf0", "#ff6d9e", "#ffb35a", "#fff5e2"], gross: 0.64, zier: 0.7, bild: "#e3d2ff" },
+    { name: "Kirchenfenster", f: ["#10248a", "#d0142c", "#ffb703", "#1f6bff", "#fff3cf"], gross: 0.62, zier: 0.75, bild: "#bcd6ff" },
+    { name: "Rosen", f: ["#5a0b46", "#ea2077", "#ff86b2", "#8f35e0", "#ffe6f2"], gross: 0.66, zier: 1, bild: "#ffd0e6" },
+    { name: "Eis", f: ["#0d2f74", "#3fb0f0", "#b4e8ff", "#7a6cf0", "#ffffff"], gross: 0.8, zier: 0.35, bild: "#d8f1ff" },
     { name: "Jade", f: ["#0b4030", "#1d9e64", "#b8e05a", "#0c7c93", "#fbffd8"], gross: 0.76, zier: 0.9, bild: "#dcffc4" },
+    { name: "Abendrot", f: ["#241a68", "#7a4bf0", "#ff6d9e", "#ffb35a", "#fff5e2"], gross: 0.64, zier: 0.7, bild: "#e3d2ff" },
+    { name: "Pfau", f: ["#03464a", "#0fb59a", "#1e74ff", "#f0be3c", "#d9fff2"], gross: 0.72, zier: 1, bild: "#b6fff0" },
+    { name: "Nordlicht", f: ["#0a2c50", "#15cf98", "#8df293", "#7d52ff", "#eafff6"], gross: 0.54, zier: 0.8, bild: "#c8ffdf" },
+    { name: "Glut", f: ["#4d0808", "#f03c0e", "#ff9a24", "#a51249", "#fff2bd"], gross: 0.7, zier: 0.55, bild: "#ffe0a8" },
     { name: "Gold", f: ["#191426", "#c8920e", "#56508e", "#ffd766", "#ffffff"], gross: 0.6, zier: 1, bild: "#fff0bd" },
+    { name: "Herbst", f: ["#5a1808", "#e2510f", "#ffae2e", "#93204a", "#ffe9b8"], gross: 0.56, zier: 0.6, bild: "#ffd9ae" },
     { name: "Regenbogen", f: ["#5b21d6", "#ff2d55", "#ffd60a", "#0fb8ff", "#eaffea"], gross: 0.58, zier: 0.85, bild: "#e6f0ff" },
   ];
   const glasVon = (n) => GLAS[(n - 1) % GLAS.length];
@@ -41,7 +41,7 @@
   const NEUES = {
     vier: "Vier Perlen", zeiger: "Der Zeiger dreht sich", sechs: "Sechs Perlen", pendel: "Das Pendel schwingt",
     welle: "Wellen – durch die Lücken", dreh: "Die Spiegel drehen sich", acht: "Acht Perlen, Spiegelscherben",
-    kette: "Scherbenketten", aussen: "Ein Zeiger vom Rand", schief: "Schiefe Wellen – eine Lücke passt allen",
+    kette: "Scherbenketten", aussen: "Ein Zeiger vom Rand", schief: "Schiefe Wellen – eine Lücke passt allen", zwei: "Zwei Zeiger",
   };
 
   // ---------------------------------------------------------------------------

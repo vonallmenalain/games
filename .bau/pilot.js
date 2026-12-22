@@ -20,8 +20,10 @@
         luft: o.luft ?? 16,       // so viel Abstand will er
         verzug: o.verzug ?? 0,    // so viele ms alt ist, was er von der Welt weiss
         lesen: o.lesen ?? 0,      // so lange braucht er am Anfang einer Stufe
+        denken: o.denken ?? 0,    // und bei jedem Stein, bis er weiss, welches Bild ihn holt
         streu: o.streu ?? 0,      // zittert (Einheiten)
         blick: o.blick ?? 8,      // so viele Bilder behält er zugleich im Auge
+        nah: o.nah ?? 70,         // so nah (Einheiten) übersieht er nichts mehr
         dreher: o.dreher ?? 0,    // so oft bewegt er sich zuerst verkehrt herum
         z, seit: 99, dx: 0, dy: 0, zx: 0, zy: 0, nx: 0, ny: 0, uebersehen: new Map(), falsch: 0, stein: -1, wahl: 0,
       };
@@ -29,13 +31,15 @@
 
     // Übersieht er diese Gefahr bei diesem Bild? Je mehr Bilder über das
     // hinaus, was er im Auge behält, desto eher; nach einer Weile schaut er
-    // wieder hin.
+    // wieder hin, und was ganz nah ist, sieht er immer.
     function sieht(P, S, G, j, nb) {
       if (nb <= P.blick) return true;
       const key = `${G.t0}|${G.art}|${j}`;
       let e = P.uebersehen.get(key);
       if (!e || S.ms > e.bis) {
-        e = { da: P.z() < P.blick / nb, bis: S.ms + 500 + P.z() * 500 };
+        const X = m[j * 4] * S.x + m[j * 4 + 1] * S.y, Y = m[j * 4 + 2] * S.x + m[j * 4 + 3] * S.y;
+        const nah = kern.abstand(G, (S.t - P.verzug) / 1000, X, Y) < P.nah;
+        e = { da: nah || P.z() < P.blick / nb, bis: S.ms + 250 + P.z() * 250 };
         P.uebersehen.set(key, e);
         if (P.uebersehen.size > 400) P.uebersehen.clear();
       }
@@ -69,7 +73,7 @@
       const key = S.n * 100 + S.i;
       if (P.stein !== key) {
         P.stein = key;
-        P.steinAb = S.ms + P.verzug + (S.i === 0 ? P.lesen : P.lesen * 0.3);
+        P.steinAb = S.ms + P.verzug + (S.i === 0 ? P.lesen : P.denken) * (0.7 + 0.6 * P.z());
         P.falsch = P.z() < P.dreher && nb > 1 ? S.ms + P.verzug + 260 : 0;
         P.wahl = P.blick >= nb ? nb : Math.max(1, P.blick);
       }

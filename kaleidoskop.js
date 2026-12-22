@@ -122,28 +122,28 @@
     // -------------------------------------------------------------------------
     const STUFEN = [
       null,
-      { k: 1, steine: 3, neu: "zwei", quellen: [{ art: "splitter", ab: 2.0, takt: 2.5, v: 0.52 }] },
-      { k: 2, steine: 4, neu: "vier", quellen: [{ art: "splitter", ab: 1.8, takt: 2.1, v: 0.56 }] },
-      { k: 2, steine: 4, neu: "zeiger", quellen: [{ art: "zeiger", innen: true, w: 0.72 }] },
-      { k: 3, steine: 4, neu: "sechs", quellen: [{ art: "splitter", ab: 2.0, takt: 1.7, v: 0.6 }] },
+      { k: 1, steine: 3, neu: "", quellen: [{ art: "splitter", ab: 2.0, takt: 2.4, v: 0.52 }] },
+      { k: 2, steine: 4, neu: "vier", quellen: [{ art: "splitter", ab: 1.5, takt: 2.2, v: 0.55 }] },
+      { k: 2, steine: 4, neu: "zeiger", quellen: [{ art: "zeiger", innen: true, w: 0.7 }] },
+      { k: 3, steine: 5, neu: "sechs", quellen: [{ art: "splitter", ab: 1.5, takt: 3.2, v: 0.5 }] },
       { k: 2, steine: 5, neu: "pendel", quellen: [{ art: "pendel", zahl: 1, T: 3.4 }] },
-      { k: 3, steine: 5, neu: "welle", quellen: [{ art: "welle", ab: 2.0, takt: 3.0, v: 0.42, frei: 0.56, gleich: true }] },
-      { k: 2, steine: 5, neu: "dreh", dreh: 0.3, quellen: [{ art: "splitter", ab: 1.6, takt: 1.35, v: 0.66 }] },
-      { k: 4, steine: 5, neu: "acht", quellen: [{ art: "splitter", ab: 1.8, takt: 1.7, v: 0.6, spiegel: true }] },
-      { k: 3, steine: 5, neu: "kette", quellen: [{ art: "kette", ab: 1.6, takt: 2.6, v: 0.5 }] },
-      { k: 2, steine: 5, neu: "aussen", quellen: [{ art: "zeiger", innen: false, w: 0.7 }, { art: "splitter", ab: 2.4, takt: 1.9, v: 0.66 }] },
+      { k: 3, steine: 5, neu: "welle", quellen: [{ art: "welle", ab: 1.6, takt: 2.9, v: 0.42, frei: 0.56, gleich: true }] },
+      { k: 2, steine: 6, neu: "dreh", dreh: 0.3, quellen: [{ art: "splitter", ab: 1.2, takt: 1.3, v: 0.66 }] },
+      { k: 4, steine: 5, neu: "acht", quellen: [{ art: "splitter", ab: 1.4, takt: 2.7, v: 0.54, spiegel: true }] },
+      { k: 3, steine: 6, neu: "kette", quellen: [{ art: "kette", ab: 1.2, takt: 3.4, v: 0.46 }] },
+      { k: 2, steine: 6, neu: "aussen", quellen: [{ art: "zeiger", innen: false, w: 0.62 }, { art: "splitter", ab: 1.6, takt: 2.2, v: 0.62 }] },
     ];
     const FOLGE = [
-      { k: 3, steine: 5, neu: "schief", quellen: [{ art: "welle", ab: 1.8, takt: 2.8, v: 0.46, frei: 0.52 }, { art: "splitter", ab: 3.2, takt: 2.8, v: 0.7 }] },
-      { k: 4, steine: 5, quellen: [{ art: "zeiger", innen: true, w: 0.6 }, { art: "splitter", ab: 2.2, takt: 2.0, v: 0.62, spiegel: true }] },
-      { k: 2, steine: 6, dreh: -0.36, quellen: [{ art: "pendel", zahl: 1, T: 3.2 }, { art: "splitter", ab: 2.0, takt: 1.7, v: 0.72 }] },
-      { k: 3, steine: 6, quellen: [{ art: "kette", ab: 1.6, takt: 3.0, v: 0.55 }, { art: "splitter", ab: 2.6, takt: 2.2, v: 0.7 }] },
-      { k: 4, steine: 6, dreh: 0.24, quellen: [{ art: "splitter", ab: 1.8, takt: 1.45, v: 0.72 }] },
-      { k: 2, steine: 6, quellen: [{ art: "zeiger", innen: true, w: 0.8 }, { art: "zeiger", innen: false, w: -0.55 }, { art: "splitter", ab: 3, takt: 2.4, v: 0.7 }] },
+      { k: 3, steine: 6, neu: "schief", quellen: [{ art: "welle", ab: 1.4, takt: 2.8, v: 0.45, frei: 0.52 }, { art: "splitter", ab: 2.8, takt: 2.8, v: 0.68 }] },
+      { k: 4, steine: 5, quellen: [{ art: "zeiger", innen: true, w: 0.42 }, { art: "splitter", ab: 1.8, takt: 3.6, v: 0.56 }] },
+      { k: 2, steine: 6, dreh: -0.36, quellen: [{ art: "pendel", zahl: 1, T: 3.2 }, { art: "splitter", ab: 1.4, takt: 1.7, v: 0.7 }] },
+      { k: 3, steine: 6, quellen: [{ art: "kette", ab: 1.2, takt: 3.4, v: 0.52 }, { art: "splitter", ab: 2.4, takt: 2.6, v: 0.66 }] },
+      { k: 4, steine: 7, dreh: 0.24, quellen: [{ art: "splitter", ab: 1.2, takt: 2.0, v: 0.64 }] },
+      { k: 2, steine: 6, neu: "zwei", quellen: [{ art: "zeiger", innen: true, w: 0.56 }, { art: "zeiger", innen: false, w: 0.38 }] },
     ];
 
     // Wie viel schneller alles ist: ab der zehnten Stufe steiler.
-    const tempo = (n) => (n <= 10 ? 1 + 0.018 * (n - 1) : 1.162 + 0.05 * (n - 10));
+    const tempo = (n) => (n <= 10 ? 1 + 0.018 * (n - 1) : 1.162 + 0.008 * (n - 10) + 0.0018 * (n - 10) * (n - 10));
     const licht = (n) => Math.round(K.LICHT0 + (K.LICHT1 - K.LICHT0) * clamp((n - 1) / 11, 0, 1));
     const glanz = (n) => Math.round(K.GLANZ0 + (K.GLANZ1 - K.GLANZ0) * clamp((n - 1) / 11, 0, 1));
     const plan = (n) => STUFEN[n] || FOLGE[(n - STUFEN.length) % FOLGE.length];
@@ -187,7 +187,7 @@
     }
 
     function zeigerNeu(z, q, f) {
-      return { art: "zeiger", innen: q.innen, an: 0.05, t0: 1.35, t1: 1e9, phi: z() * TAU, w: q.w * f * (z() < 0.5 ? -1 : 1), r0: q.innen ? 0 : 0.5 * R, r1: q.innen ? 0.55 * R : 1.02 * R, r: 6 };
+      return { art: "zeiger", innen: q.innen, an: 0.05, t0: 1.35, t1: 1e9, phi: z() * TAU, w: q.w * f * (z() < 0.5 ? -1 : 1), r0: q.innen ? 0 : 0.6 * R, r1: q.innen ? 0.5 * R : 1.02 * R, r: 6 };
     }
 
     function pendelNeu(z, q, f, i) {
@@ -689,8 +689,10 @@
         luft: o.luft ?? 16,       // so viel Abstand will er
         verzug: o.verzug ?? 0,    // so viele ms alt ist, was er von der Welt weiss
         lesen: o.lesen ?? 0,      // so lange braucht er am Anfang einer Stufe
+        denken: o.denken ?? 0,    // und bei jedem Stein, bis er weiss, welches Bild ihn holt
         streu: o.streu ?? 0,      // zittert (Einheiten)
         blick: o.blick ?? 8,      // so viele Bilder behält er zugleich im Auge
+        nah: o.nah ?? 70,         // so nah (Einheiten) übersieht er nichts mehr
         dreher: o.dreher ?? 0,    // so oft bewegt er sich zuerst verkehrt herum
         z, seit: 99, dx: 0, dy: 0, zx: 0, zy: 0, nx: 0, ny: 0, uebersehen: new Map(), falsch: 0, stein: -1, wahl: 0,
       };
@@ -698,13 +700,15 @@
 
     // Übersieht er diese Gefahr bei diesem Bild? Je mehr Bilder über das
     // hinaus, was er im Auge behält, desto eher; nach einer Weile schaut er
-    // wieder hin.
+    // wieder hin, und was ganz nah ist, sieht er immer.
     function sieht(P, S, G, j, nb) {
       if (nb <= P.blick) return true;
       const key = `${G.t0}|${G.art}|${j}`;
       let e = P.uebersehen.get(key);
       if (!e || S.ms > e.bis) {
-        e = { da: P.z() < P.blick / nb, bis: S.ms + 500 + P.z() * 500 };
+        const X = m[j * 4] * S.x + m[j * 4 + 1] * S.y, Y = m[j * 4 + 2] * S.x + m[j * 4 + 3] * S.y;
+        const nah = kern.abstand(G, (S.t - P.verzug) / 1000, X, Y) < P.nah;
+        e = { da: nah || P.z() < P.blick / nb, bis: S.ms + 250 + P.z() * 250 };
         P.uebersehen.set(key, e);
         if (P.uebersehen.size > 400) P.uebersehen.clear();
       }
@@ -738,7 +742,7 @@
       const key = S.n * 100 + S.i;
       if (P.stein !== key) {
         P.stein = key;
-        P.steinAb = S.ms + P.verzug + (S.i === 0 ? P.lesen : P.lesen * 0.3);
+        P.steinAb = S.ms + P.verzug + (S.i === 0 ? P.lesen : P.denken) * (0.7 + 0.6 * P.z());
         P.falsch = P.z() < P.dreher && nb > 1 ? S.ms + P.verzug + 260 : 0;
         P.wahl = P.blick >= nb ? nb : Math.max(1, P.blick);
       }
@@ -817,17 +821,17 @@
   // die Scherben im Muster sind (gross), wie viel Zierat darüberliegt (zier)
   // und die Farbe der Spiegelbilder (bild).
   const GLAS = [
-    { name: "Kirchenfenster", f: ["#10248a", "#d0142c", "#ffb703", "#1f6bff", "#fff3cf"], gross: 0.62, zier: 0.75, bild: "#bcd6ff" },
-    { name: "Pfau", f: ["#03464a", "#0fb59a", "#1e74ff", "#f0be3c", "#d9fff2"], gross: 0.72, zier: 1, bild: "#b6fff0" },
-    { name: "Herbst", f: ["#5a1808", "#e2510f", "#ffae2e", "#93204a", "#ffe9b8"], gross: 0.56, zier: 0.6, bild: "#ffd9ae" },
-    { name: "Eis", f: ["#0d2f74", "#3fb0f0", "#b4e8ff", "#7a6cf0", "#ffffff"], gross: 0.8, zier: 0.35, bild: "#d8f1ff" },
-    { name: "Rosen", f: ["#5a0b46", "#ea2077", "#ff86b2", "#8f35e0", "#ffe6f2"], gross: 0.66, zier: 1, bild: "#ffd0e6" },
     { name: "Tiefsee", f: ["#032d55", "#0085ad", "#1fd6c2", "#3750dd", "#c6fff5"], gross: 0.6, zier: 0.9, bild: "#b8fff4" },
-    { name: "Glut", f: ["#4d0808", "#f03c0e", "#ff9a24", "#a51249", "#fff2bd"], gross: 0.7, zier: 0.55, bild: "#ffe0a8" },
-    { name: "Nordlicht", f: ["#0a2c50", "#15cf98", "#8df293", "#7d52ff", "#eafff6"], gross: 0.54, zier: 0.8, bild: "#c8ffdf" },
-    { name: "Abendrot", f: ["#241a68", "#7a4bf0", "#ff6d9e", "#ffb35a", "#fff5e2"], gross: 0.64, zier: 0.7, bild: "#e3d2ff" },
+    { name: "Kirchenfenster", f: ["#10248a", "#d0142c", "#ffb703", "#1f6bff", "#fff3cf"], gross: 0.62, zier: 0.75, bild: "#bcd6ff" },
+    { name: "Rosen", f: ["#5a0b46", "#ea2077", "#ff86b2", "#8f35e0", "#ffe6f2"], gross: 0.66, zier: 1, bild: "#ffd0e6" },
+    { name: "Eis", f: ["#0d2f74", "#3fb0f0", "#b4e8ff", "#7a6cf0", "#ffffff"], gross: 0.8, zier: 0.35, bild: "#d8f1ff" },
     { name: "Jade", f: ["#0b4030", "#1d9e64", "#b8e05a", "#0c7c93", "#fbffd8"], gross: 0.76, zier: 0.9, bild: "#dcffc4" },
+    { name: "Abendrot", f: ["#241a68", "#7a4bf0", "#ff6d9e", "#ffb35a", "#fff5e2"], gross: 0.64, zier: 0.7, bild: "#e3d2ff" },
+    { name: "Pfau", f: ["#03464a", "#0fb59a", "#1e74ff", "#f0be3c", "#d9fff2"], gross: 0.72, zier: 1, bild: "#b6fff0" },
+    { name: "Nordlicht", f: ["#0a2c50", "#15cf98", "#8df293", "#7d52ff", "#eafff6"], gross: 0.54, zier: 0.8, bild: "#c8ffdf" },
+    { name: "Glut", f: ["#4d0808", "#f03c0e", "#ff9a24", "#a51249", "#fff2bd"], gross: 0.7, zier: 0.55, bild: "#ffe0a8" },
     { name: "Gold", f: ["#191426", "#c8920e", "#56508e", "#ffd766", "#ffffff"], gross: 0.6, zier: 1, bild: "#fff0bd" },
+    { name: "Herbst", f: ["#5a1808", "#e2510f", "#ffae2e", "#93204a", "#ffe9b8"], gross: 0.56, zier: 0.6, bild: "#ffd9ae" },
     { name: "Regenbogen", f: ["#5b21d6", "#ff2d55", "#ffd60a", "#0fb8ff", "#eaffea"], gross: 0.58, zier: 0.85, bild: "#e6f0ff" },
   ];
   const glasVon = (n) => GLAS[(n - 1) % GLAS.length];
@@ -836,7 +840,7 @@
   const NEUES = {
     vier: "Vier Perlen", zeiger: "Der Zeiger dreht sich", sechs: "Sechs Perlen", pendel: "Das Pendel schwingt",
     welle: "Wellen – durch die Lücken", dreh: "Die Spiegel drehen sich", acht: "Acht Perlen, Spiegelscherben",
-    kette: "Scherbenketten", aussen: "Ein Zeiger vom Rand", schief: "Schiefe Wellen – eine Lücke passt allen",
+    kette: "Scherbenketten", aussen: "Ein Zeiger vom Rand", schief: "Schiefe Wellen – eine Lücke passt allen", zwei: "Zwei Zeiger",
   };
 
   // ---------------------------------------------------------------------------
@@ -1229,25 +1233,39 @@
 
   // ---------------------------------------------------------------------------
   // Das Glas. Zwei Bilder werden einmal gemalt: Scherben (ein Mosaik aus
-  // geschliffenem Glas) und Zierat (Perlen, Ringe, Blätter, Sterne). Darin
-  // steht keine Farbe, sondern je Bildpunkt: rot, welche der fünf Farben der
-  // Stufe; grün, wie hell; blau bei den Scherben die Bleifuge, beim Zierat,
-  // ob dort etwas liegt. Beide sind nahtlos kachelbar.
+  // geschliffenem Glas) und Zierat (Glasperlen, Blätter, Drahtranken). Darin
+  // stehen keine Farben, sondern Anteile: rot, grün, blau heisst, wie viel
+  // von drei Farben der Stufe an dieser Stelle leuchtet. So trägt dasselbe
+  // Bild jede Palette und bleibt auch verkleinert und verwischt richtig. Der
+  // vierte Wert: bei den Scherben, welche es ist (für das Zerbrechen), beim
+  // Zierat, ob dort etwas liegt. Beide sind nahtlos kachelbar.
   // ---------------------------------------------------------------------------
   const KACHEL = 1024;
 
-  function wuerfelBild(saat) { return kern.wuerfel(saat); }
-
-  function scherbenMalen(gr = KACHEL) {
+  function malflaeche(gr) {
     const c = document.createElement("canvas");
     c.width = gr; c.height = gr;
-    const k = c.getContext("2d");
-    const z = wuerfelBild(20261222);
-    k.fillStyle = "rgb(20, 60, 0)";
+    return c.getContext("2d", { willReadFrequently: true });
+  }
+  const g8 = (v) => Math.max(0, Math.min(255, Math.round(v)));
+  // Ein Anteil-Tripel mal Helligkeit als Farbe.
+  const anteil = (w, h, a = 1) => `rgba(${g8(w[0] * h)}, ${g8(w[1] * h)}, ${g8(w[2] * h)}, ${a})`;
+  // Farbe und viertes Feld zusammen: Bildpunkte, wie WebGL sie will.
+  function vereint(k, k4, gr) {
+    const a = k.getImageData(0, 0, gr, gr), b = k4.getImageData(0, 0, gr, gr).data;
+    for (let i = 0; i < b.length; i += 4) a.data[i + 3] = b[i];
+    return a;
+  }
+
+  function scherbenMalen(gr = KACHEL) {
+    const k = malflaeche(gr), k4 = malflaeche(gr);
+    const z = kern.wuerfel(20261222);
+    k.fillStyle = "#000";
     k.fillRect(0, 0, gr, gr);
     const N = 7, z0 = gr / N;
     const P = [];
-    for (let j = 0; j < N; j += 1) for (let i = 0; i < N; i += 1) P.push({ x: (i + 0.12 + 0.76 * z()) * z0, y: (j + 0.12 + 0.76 * z()) * z0, i, j });
+    for (let j = 0; j < N; j += 1) for (let i = 0; i < N; i += 1) P.push({ x: (i + 0.1 + 0.8 * z()) * z0, y: (j + 0.1 + 0.8 * z()) * z0, i, j });
+    const FARBEN = [[1, 0, 0], [0.9, 0.1, 0], [1, 0, 0.12], [0, 1, 0], [0.12, 0.9, 0], [0, 1, 0.1], [0, 0, 1], [0.35, 0, 0.75], [0.55, 0.55, 0.1]];
     // Voronoi: jede Zelle durch Abschneiden an den Mittelsenkrechten ihrer Nachbarn.
     const zellen = [];
     for (const p of P) {
@@ -1268,137 +1286,193 @@
         poly = neu;
         if (!poly.length) break;
       }
-      zellen.push({ p, poly, farbe: Math.floor(z() * 256), hell: 90 + z() * 110, w: z() * TAU, schliff: z(), fx: 0.3 * (z() - 0.5) * z0, fy: 0.3 * (z() - 0.5) * z0 });
+      zellen.push({ p, poly, nr: 20 + Math.floor(z() * 230), farbe: FARBEN[Math.floor(z() * FARBEN.length)], hell: 80 + 130 * z(), w: z() * TAU, schliff: z(), fx: 0.36 * (z() - 0.5) * z0, fy: 0.36 * (z() - 0.5) * z0, saat: Math.floor(z() * 1e9) });
     }
-    const weg = (poly, ox, oy) => { k.beginPath(); poly.forEach(([x, y], i) => (i ? k.lineTo(x + ox, y + oy) : k.moveTo(x + ox, y + oy))); k.closePath(); };
+    const weg = (kk, poly, ox, oy) => { kk.beginPath(); poly.forEach(([x, y], i) => (i ? kk.lineTo(x + ox, y + oy) : kk.moveTo(x + ox, y + oy))); kk.closePath(); };
     const ueberall = (Z, tu) => {
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
       for (const [x, y] of Z.poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       for (const oy of [-gr, 0, gr]) for (const ox of [-gr, 0, gr]) if (x1 + ox > -12 && x0 + ox < gr + 12 && y1 + oy > -12 && y0 + oy < gr + 12) tu(ox, oy);
     };
-    const g8 = (v) => Math.max(0, Math.min(255, Math.round(v)));
     for (const Z of zellen) ueberall(Z, (ox, oy) => {
+      weg(k4, Z.poly, ox, oy);
+      k4.fillStyle = `rgb(${Z.nr}, ${Z.nr}, ${Z.nr})`;
+      k4.fill();
       const cx = Z.p.x + Z.fx + ox, cy = Z.p.y + Z.fy + oy;
-      const dx = Math.cos(Z.w) * z0 * 0.7, dy = Math.sin(Z.w) * z0 * 0.7;
+      const dx = Math.cos(Z.w) * z0 * 0.75, dy = Math.sin(Z.w) * z0 * 0.75;
       const lg = k.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
-      lg.addColorStop(0, `rgb(${Z.farbe}, ${g8(Z.hell * 1.25)}, 0)`);
-      lg.addColorStop(1, `rgb(${Z.farbe}, ${g8(Z.hell * 0.55)}, 0)`);
-      weg(Z.poly, ox, oy);
+      lg.addColorStop(0, anteil(Z.farbe, Z.hell * 1.5));
+      lg.addColorStop(1, anteil(Z.farbe, Z.hell * 0.3));
+      k.save();
+      weg(k, Z.poly, ox, oy);
       k.fillStyle = lg;
       k.fill();
-      if (Z.schliff > 0.45) {
+      k.clip();
+      const n = Z.poly.length;
+      if (Z.schliff > 0.4) {
         // Geschliffen: Facetten von der Mitte zu den Kanten, jede anders hell.
-        const n = Z.poly.length;
+        const t = Z.schliff > 0.72 ? 0 : 0.5;
         for (let a = 0; a < n; a += 1) {
           const A = Z.poly[a], B = Z.poly[(a + 1) % n];
           const w = Math.atan2((A[1] + B[1]) / 2 - Z.p.y, (A[0] + B[0]) / 2 - Z.p.x);
-          const h = g8(Z.hell * (0.95 + 0.6 * Math.cos(w - Z.w)));
-          const t = Z.schliff > 0.75 ? 0 : 0.42;
           k.beginPath();
           k.moveTo(A[0] + ox, A[1] + oy);
           k.lineTo(B[0] + ox, B[1] + oy);
           k.lineTo(cx + (B[0] + ox - cx) * t, cy + (B[1] + oy - cy) * t);
           k.lineTo(cx + (A[0] + ox - cx) * t, cy + (A[1] + oy - cy) * t);
           k.closePath();
-          k.fillStyle = `rgb(${Z.farbe}, ${h}, 0)`;
+          k.fillStyle = anteil(Z.farbe, Z.hell * (0.8 + 0.72 * Math.cos(w - Z.w)));
           k.fill();
         }
       } else {
         // Gegossen: Schlieren und ein paar Bläschen.
-        k.save();
-        weg(Z.poly, ox, oy);
-        k.clip();
-        const r = kern.wuerfel(Z.farbe * 77 + 5);
-        for (let a = 0; a < 5; a += 1) {
-          const x = Z.p.x + ox + (r() - 0.5) * z0, y = Z.p.y + oy + (r() - 0.5) * z0;
-          const rg = k.createRadialGradient(x, y, 0, x, y, z0 * (0.2 + 0.35 * r()));
-          const h = g8(Z.hell * (0.7 + 1.0 * r()));
-          rg.addColorStop(0, `rgba(${Z.farbe}, ${h}, 0, 0.7)`);
-          rg.addColorStop(1, `rgba(${Z.farbe}, ${h}, 0, 0)`);
+        const r = kern.wuerfel(Z.saat);
+        for (let a = 0; a < 7; a += 1) {
+          const x = Z.p.x + ox + (r() - 0.5) * z0 * 1.2, y = Z.p.y + oy + (r() - 0.5) * z0 * 1.2, rr = z0 * (0.14 + 0.4 * r());
+          const rg = k.createRadialGradient(x, y, 0, x, y, rr);
+          const h = Z.hell * (0.3 + 1.5 * r());
+          rg.addColorStop(0, anteil(Z.farbe, h, 0.8)); rg.addColorStop(0.8, anteil(Z.farbe, h, 0.3)); rg.addColorStop(1, anteil(Z.farbe, h, 0));
           k.fillStyle = rg;
-          k.fillRect(x - z0, y - z0, 2 * z0, 2 * z0);
+          k.fillRect(x - rr, y - rr, 2 * rr, 2 * rr);
         }
-        k.restore();
       }
+      // Die Kante: angeschliffen, auf der Lichtseite hell, gegenüber dunkel.
+      k.globalCompositeOperation = "lighter";
+      for (let a = 0; a < n; a += 1) {
+        const A = Z.poly[a], B = Z.poly[(a + 1) % n];
+        const nx = (A[1] + B[1]) / 2 - Z.p.y, mx = (A[0] + B[0]) / 2 - Z.p.x;
+        const l = Math.cos(Math.atan2(nx, mx) + 2.3);
+        if (l <= 0) continue;
+        k.beginPath(); k.moveTo(A[0] + ox, A[1] + oy); k.lineTo(B[0] + ox, B[1] + oy);
+        k.lineWidth = gr * 0.021; k.strokeStyle = anteil([Z.farbe[0] * 0.7 + 0.12, Z.farbe[1] * 0.7 + 0.12, Z.farbe[2] * 0.7 + 0.2], 190 * l); k.stroke();
+      }
+      k.restore();
     });
-    // Die Bleifugen, nur im Blau.
-    k.globalCompositeOperation = "lighter";
+    // Die Fugen.
     k.lineJoin = "round";
     for (const Z of zellen) ueberall(Z, (ox, oy) => {
-      weg(Z.poly, ox, oy);
-      k.strokeStyle = "rgb(0, 0, 70)"; k.lineWidth = gr * 0.011; k.stroke();
-      k.strokeStyle = "rgb(0, 0, 120)"; k.lineWidth = gr * 0.0055; k.stroke();
+      weg(k, Z.poly, ox, oy);
+      k.strokeStyle = "rgba(0, 0, 0, 0.55)"; k.lineWidth = gr * 0.0095; k.stroke();
+      k.strokeStyle = "#000"; k.lineWidth = gr * 0.0048; k.stroke();
     });
-    return c;
+    return vereint(k, k4, gr);
   }
 
   function zieratMalen(gr = KACHEL) {
-    const c = document.createElement("canvas");
-    c.width = gr; c.height = gr;
-    const k = c.getContext("2d");
-    const z = wuerfelBild(771);
-    k.fillStyle = "#000";
-    k.fillRect(0, 0, gr, gr);
+    const k = malflaeche(gr), k4 = malflaeche(gr);
+    const z = kern.wuerfel(7719);
+    for (const kk of [k, k4]) { kk.fillStyle = "#000"; kk.fillRect(0, 0, gr, gr); }
+    const FARBEN = [[1, 0, 0], [1, 0, 0], [0, 0, 1], [0, 0, 1], [0.1, 1, 0]];
     const orte = [];
-    for (let v = 0; v < 900 && orte.length < 46; v += 1) {
-      const r = gr * (0.022 + 0.05 * z() * z() + 0.012);
+    for (let v = 0; v < 1500 && orte.length < 40; v += 1) {
+      const r = gr * (orte.length < 9 ? 0.062 + 0.02 * z() : 0.012 + 0.032 * z());
       const x = z() * gr, y = z() * gr;
       let frei = true;
       for (const o of orte) {
         let dx = Math.abs(o.x - x), dy = Math.abs(o.y - y);
         dx = Math.min(dx, gr - dx); dy = Math.min(dy, gr - dy);
-        if (dx * dx + dy * dy < (o.r + r) * (o.r + r) * 1.05) { frei = false; break; }
+        if (dx * dx + dy * dy < (o.r + r) * (o.r + r) * 1.15) { frei = false; break; }
       }
-      if (frei) orte.push({ x, y, r, art: Math.floor(z() * 6), farbe: Math.floor(z() * 256), w: z() * TAU });
+      if (frei) orte.push({ x, y, r, art: orte.length < 9 ? orte.length % 3 : 3 + Math.floor(z() * 3), farbe: FARBEN[Math.floor(z() * FARBEN.length)], w: z() * TAU, n: 6 + Math.floor(z() * 5) });
     }
-    const F = (o, h) => `rgb(${o.farbe}, ${Math.max(0, Math.min(255, Math.round(h)))}, 255)`;
-    const male = (o) => {
-      const r = o.r;
-      k.rotate(o.w);
+    const voll = (o, tu) => {
+      for (const oy of [-gr, 0, gr]) for (const ox of [-gr, 0, gr]) {
+        const x = o.x + ox, y = o.y + oy, rr = o.r * 2.4;
+        if (x < -rr || x > gr + rr || y < -rr || y > gr + rr) continue;
+        for (const kk of [k, k4]) { kk.save(); kk.translate(x, y); kk.rotate(o.w); }
+        tu();
+        for (const kk of [k, k4]) kk.restore();
+      }
+    };
+    const decken = (weg, a = 1) => { k4.fillStyle = `rgba(255, 255, 255, ${a})`; weg(k4); k4.fill(); };
+    // Drahtranken: eine Schnecke mit Perlchen, blass und fein. Gespiegelt
+    // wird daraus Spitze.
+    for (let i = 0; i < 22; i += 1) {
+      const o = { x: z() * gr, y: z() * gr, r: gr * (0.05 + 0.055 * z()), w: z() * TAU };
+      const s = z() < 0.5 ? 1 : -1, blau = z() < 0.35;
+      voll(o, () => {
+        const weg = (kk) => {
+          kk.beginPath();
+          for (let t = 0; t <= 60; t += 1) { const u = t / 60, w = s * u * 9.5, r = o.r * (1.9 - 1.75 * Math.pow(u, 0.55)); kk.lineTo(Math.cos(w) * r, Math.sin(w) * r); }
+        };
+        k.lineCap = "round"; k4.lineCap = "round";
+        weg(k); k.lineWidth = gr * 0.0062; k.strokeStyle = blau ? "rgb(210, 0, 60)" : "rgb(20, 225, 40)"; k.stroke();
+        weg(k4); k4.lineWidth = gr * 0.0062; k4.strokeStyle = "#fff"; k4.stroke();
+        for (let t = 0; t < 5; t += 1) {
+          const u = 0.02 + t * 0.09, w = s * u * 9.5, r = o.r * (1.9 - 1.75 * Math.pow(u, 0.55)) + gr * 0.009, x = Math.cos(w) * r, y = Math.sin(w) * r, q = gr * (0.0085 - t * 0.0009);
+          for (const kk of [k, k4]) { kk.beginPath(); kk.arc(x, y, q, 0, TAU); }
+          k.fillStyle = "rgb(60, 255, 60)"; k.fill(); k4.fillStyle = "#fff"; k4.fill();
+        }
+      });
+    }
+    for (const o of orte) voll(o, () => {
+      const r = o.r, F = o.farbe;
       if (o.art === 0) {
-        // Eine Glasperle.
-        const rg = k.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.05, 0, 0, r);
-        rg.addColorStop(0, F(o, 255)); rg.addColorStop(0.35, F(o, 190)); rg.addColorStop(0.8, F(o, 95)); rg.addColorStop(1, F(o, 215));
+        // Eine Butzenscheibe: dickes Glas, in Ringen gegossen.
+        decken((kk) => { kk.beginPath(); kk.arc(0, 0, r, 0, TAU); });
+        const rg = k.createRadialGradient(-r * 0.12, -r * 0.1, 0, 0, 0, r);
+        for (const [t, h] of [[0, 250], [0.16, 120], [0.24, 190], [0.42, 70], [0.5, 150], [0.68, 55], [0.77, 135], [0.9, 60], [0.96, 235], [1, 60]]) rg.addColorStop(t, anteil(F, h));
         k.fillStyle = rg; k.beginPath(); k.arc(0, 0, r, 0, TAU); k.fill();
       } else if (o.art === 1) {
-        // Ein Ring mit Kern.
-        k.lineWidth = r * 0.34; k.strokeStyle = F(o, 200); k.beginPath(); k.arc(0, 0, r * 0.8, 0, TAU); k.stroke();
-        k.lineWidth = r * 0.1; k.strokeStyle = F(o, 255); k.beginPath(); k.arc(0, 0, r * 0.86, 0, TAU); k.stroke();
-        k.fillStyle = F(o, 235); k.beginPath(); k.arc(0, 0, r * 0.28, 0, TAU); k.fill();
-      } else if (o.art === 2 || o.art === 3) {
-        // Ein Blatt aus zwei Bögen, mit Rippe.
-        const l = r * 1.25, b = r * (o.art === 2 ? 0.55 : 0.38);
-        for (const s of [1, -1]) {
-          k.beginPath(); k.moveTo(-l, 0); k.quadraticCurveTo(0, s * b * 2, l, 0); k.closePath();
-          k.fillStyle = F(o, s > 0 ? 225 : 120); k.fill();
+        // Eine Blüte aus geschliffenen Blättern.
+        for (let i = 0; i < o.n; i += 1) {
+          for (const kk of [k, k4]) { kk.save(); kk.rotate((i / o.n) * TAU); }
+          const b = r * 1.9 / o.n;
+          for (const s of [1, -1]) {
+            const weg = (kk) => { kk.beginPath(); kk.moveTo(r * 0.14, 0); kk.quadraticCurveTo(r * 0.62, s * b * 1.5, r * 1.08, 0); kk.closePath(); };
+            const lg = k.createLinearGradient(r * 0.1, 0, r * 1.08, 0);
+            lg.addColorStop(0, anteil(F, s > 0 ? 60 : 30)); lg.addColorStop(1, anteil(F, s > 0 ? 255 : 130));
+            weg(k); k.fillStyle = lg; k.fill(); decken(weg);
+          }
+          for (const kk of [k, k4]) kk.restore();
         }
-        k.lineWidth = r * 0.07; k.strokeStyle = F(o, 255); k.beginPath(); k.moveTo(-l, 0); k.lineTo(l, 0); k.stroke();
+        for (const kk of [k, k4]) { kk.beginPath(); kk.arc(0, 0, r * 0.17, 0, TAU); }
+        k.fillStyle = "rgb(30, 255, 30)"; k.fill(); k4.fillStyle = "#fff"; k4.fill();
+      } else if (o.art === 2) {
+        // Ein Brillant.
+        const n = 8, E = (rr, i) => [Math.cos((i / n) * TAU) * rr, Math.sin((i / n) * TAU) * rr];
+        decken((kk) => { kk.beginPath(); for (let i = 0; i < n; i += 1) kk.lineTo(...E(r, i)); kk.closePath(); });
+        for (let i = 0; i < n; i += 1) {
+          const l = 0.5 + 0.5 * Math.cos((i / n) * TAU * 1 + 1);
+          for (const [A, B, C, h] of [[E(r, i), E(r, i + 1), E(r * 0.55, i + 0.5), 40 + 200 * l], [E(r, i), E(r * 0.55, i + 0.5), E(r * 0.55, i - 0.5), 60 + 190 * (1 - l)], [E(r * 0.55, i - 0.5), E(r * 0.55, i + 0.5), [0, 0], 110 + 120 * ((i % 2) + l) / 2]]) {
+            k.beginPath(); k.moveTo(...A); k.lineTo(...B); k.lineTo(...C); k.closePath(); k.fillStyle = anteil(F, h); k.fill(); k.strokeStyle = anteil(F, h); k.lineWidth = 0.7; k.stroke();
+          }
+        }
+        k.strokeStyle = "rgba(40, 200, 40, 0.8)"; k.lineWidth = gr * 0.0025; k.beginPath(); for (let i = 0; i < n; i += 1) k.lineTo(...E(r, i)); k.closePath(); k.stroke();
+      } else if (o.art === 3) {
+        // Eine Glasperle.
+        decken((kk) => { kk.beginPath(); kk.arc(0, 0, r, 0, TAU); });
+        const rg = k.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.05, 0, 0, r);
+        rg.addColorStop(0, "rgb(150, 255, 150)"); rg.addColorStop(0.2, anteil(F, 235)); rg.addColorStop(0.72, anteil(F, 70)); rg.addColorStop(0.93, anteil(F, 230)); rg.addColorStop(1, anteil(F, 90));
+        k.fillStyle = rg; k.beginPath(); k.arc(0, 0, r, 0, TAU); k.fill();
       } else if (o.art === 4) {
-        // Ein geschliffener Stern.
-        const n = 5 + (o.farbe % 4);
-        for (let i = 0; i < n * 2; i += 1) {
-          const a = (i * Math.PI) / n, b2 = ((i + 1) * Math.PI) / n;
-          const ra = i % 2 ? r * 0.45 : r * 1.12, rb = i % 2 ? r * 1.12 : r * 0.45;
-          k.beginPath(); k.moveTo(0, 0); k.lineTo(Math.cos(a) * ra, Math.sin(a) * ra); k.lineTo(Math.cos(b2) * rb, Math.sin(b2) * rb); k.closePath();
-          k.fillStyle = F(o, i % 2 ? 235 : 130); k.fill();
+        // Ein Blatt aus zwei Bögen.
+        for (const s of [1, -1]) {
+          const weg = (kk) => { kk.beginPath(); kk.moveTo(-r * 1.5, 0); kk.quadraticCurveTo(0, s * r * 1.05, r * 1.5, 0); kk.closePath(); };
+          const lg = k.createLinearGradient(-r * 1.5, 0, r * 1.5, 0);
+          lg.addColorStop(0, anteil(F, s > 0 ? 255 : 120)); lg.addColorStop(1, anteil(F, s > 0 ? 90 : 30));
+          weg(k); k.fillStyle = lg; k.fill(); decken(weg);
         }
       } else {
         // Ein gedrehter Glasstab.
-        const l = r * 1.3, b = r * 0.24;
-        for (let i = 0; i < 9; i += 1) {
-          k.beginPath(); k.moveTo(-l + (i * 2 * l) / 9, -b); k.lineTo(-l + ((i + 1) * 2 * l) / 9, -b); k.lineTo(-l + ((i + 0.4) * 2 * l) / 9, b); k.lineTo(-l + ((i - 0.6) * 2 * l) / 9, b); k.closePath();
-          k.fillStyle = F(o, i % 2 ? 235 : 135); k.fill();
+        const l = r * 1.7, b = r * 0.26;
+        decken((kk) => { kk.beginPath(); kk.rect(-l, -b, 2 * l, 2 * b); });
+        k.save(); k.beginPath(); k.rect(-l, -b, 2 * l, 2 * b); k.clip();
+        for (let i = -1; i < 13; i += 1) {
+          const x = -l + (i * 2 * l) / 12;
+          k.beginPath(); k.moveTo(x, -b); k.lineTo(x + l / 6, -b); k.lineTo(x + l / 6 - b, b); k.lineTo(x - b, b); k.closePath();
+          k.fillStyle = i % 2 ? anteil(F, 235) : "rgb(20, 150, 20)"; k.fill();
         }
+        const lg = k.createLinearGradient(0, -b, 0, b);
+        lg.addColorStop(0, "rgba(0, 0, 0, 0.6)"); lg.addColorStop(0.35, "rgba(0, 0, 0, 0)"); lg.addColorStop(1, "rgba(0, 0, 0, 0.75)");
+        k.fillStyle = lg; k.fillRect(-l, -b, 2 * l, 2 * b);
+        k.restore();
       }
-    };
-    for (const o of orte) for (const oy of [-gr, 0, gr]) for (const ox of [-gr, 0, gr]) {
-      const x = o.x + ox, y = o.y + oy, rr = o.r * 1.5;
-      if (x < -rr || x > gr + rr || y < -rr || y > gr + rr) continue;
-      k.save(); k.translate(x, y); male(o); k.restore();
-    }
-    return c;
+    });
+    return vereint(k, k4, gr);
   }
 
+  // Eine Farbe als drei Zahlen 0 … 1.
   const zahlen = (hex) => [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255];
 
   // Wie weit die Verwandlung ist (0 … 1; 1: vorbei). Hängt an der Zeit der
@@ -1418,61 +1492,91 @@ precision mediump float;
 uniform sampler2D uT1, uT2;
 uniform vec2 uMitte;
 uniform float uRad;
-uniform vec4 uAlt, uNeu;      // Zahl der Achsen, Winkel der ersten, Grösse der Scherben, Zierat
+uniform vec4 uAlt, uNeu;      // Sektor des Musters (Winkel), Winkel der ersten Achse, Grösse der Scherben, Zierat
 uniform vec3 uA[5];
 uniform vec3 uN[5];
 uniform vec4 uDreh;           // Winkel des Glases, des Zierats; ihr Versatz
-uniform vec4 uLicht;          // im Rund, aussen, Atem, Rot
-uniform vec4 uFront;          // wo die Verwandlung gerade ist, wie hell; Bruch: wie weit, von wo (Abstand)
-uniform vec3 uPerle;          // die Perle im Sektor, und wie stark sie leuchtet
+uniform vec4 uLicht;          // im Rund, aussen, Schärfe, Rot
+uniform vec4 uFront;          // wo die Verwandlung gerade ist, wie hell; Bruch: wie weit
+uniform vec4 uPerle;          // die Perle im Sektor der Spiegel, wie stark sie leuchtet, halber Winkel dieses Sektors
 uniform vec4 uPuls;           // ein Stein: Ort im Sektor, Halbmesser, Stärke
+const vec2 N30 = vec2(-0.5, 0.8660254);
+vec2 sechseck(vec2 q) { q = abs(q); q -= 2.0 * max(0.0, dot(q, N30)) * N30; q.y = abs(q.y); return q; }
+vec2 viereck(vec2 q) { q = abs(q); return q.y > q.x ? q.yx : q; }
 void main() {
   vec2 p = (gl_FragCoord.xy - uMitte) / uRad;
   float r = length(p);
   float alt = step(uFront.x, r);
   vec4 A = mix(uNeu, uAlt, alt);
-  float s = 3.14159265 / A.x;
-  float w = mod(atan(p.y, p.x) - A.y, 2.0 * s);
+  float wp = atan(p.y, p.x) - A.y;
+  float s = A.x;
+  float w = mod(wp, 2.0 * s);
   w = s - abs(w - s);
   vec2 q = r * vec2(cos(w), sin(w));
-  float rund = smoothstep(1.02, 0.97, r);
+  float rund = smoothstep(1.03, 1.0, r);
+  // Ausserhalb des Rings stehen Spiegel im Dreieck: Das Muster wiederholt
+  // sich in alle Richtungen, wie im Rohr eines echten Kaleidoskops.
+  if (r > 1.0) {
+    q = r * vec2(cos(wp), sin(wp));
+    if (s > 0.5 && s < 0.6) {
+      for (int i = 0; i < 4; i++) { q = sechseck(q); q.x = 0.66 - abs(q.x - 0.66); }
+      q = sechseck(q);
+    } else {
+      for (int i = 0; i < 4; i++) { q = viereck(q); q.x = 0.72 - abs(q.x - 0.72); }
+      q = viereck(q);
+    }
+    q *= 1.12;
+  }
   float c1 = cos(uDreh.x), s1 = sin(uDreh.x), c2 = cos(uDreh.y), s2 = sin(uDreh.y);
   vec2 u1 = vec2(c1 * q.x - s1 * q.y, s1 * q.x + c1 * q.y) * A.z + uDreh.z + alt * 0.37;
-  vec2 u2 = vec2(c2 * q.x - s2 * q.y, s2 * q.x + c2 * q.y) * A.z * 1.15 + uDreh.w - alt * 0.21;
-  float weich = rund * (1.0 - uFront.y) * 1.2;
+  vec2 u2 = vec2(c2 * q.x - s2 * q.y, s2 * q.x + c2 * q.y) * A.z + uDreh.w - alt * 0.21;
+  vec2 u3 = vec2(c2 * q.x + s2 * q.y, c2 * q.y - s2 * q.x) * A.z * 0.55 + uDreh.wz;
+  float weich = rund * uLicht.z;
   vec4 a = texture2D(uT1, u1, weich);
+  vec3 g = texture2D(uT1, u1, 5.0).rgb;
   vec4 b = texture2D(uT2, u2, weich);
-  float da = b.b * A.w;
-  float h = a.r;
+  vec3 l = texture2D(uT1, u3, 3.0).rgb;
   vec3 f0 = mix(uN[0], uA[0], alt), f1 = mix(uN[1], uA[1], alt), f2 = mix(uN[2], uA[2], alt), f3 = mix(uN[3], uA[3], alt), f4 = mix(uN[4], uA[4], alt);
-  vec3 c = mix(mix(mix(mix(f0, f1, step(0.26, h)), f3, step(0.5, h)), f2, step(0.76, h)), f4, step(0.95, h));
-  c *= 0.16 + 1.5 * a.g * a.g + 0.35 * a.g;
-  float hb = b.r;
-  vec3 d = mix(mix(mix(f2, f4, step(0.3, hb)), f1, step(0.55, hb)), f3, step(0.8, hb));
-  c = mix(c, d * (0.25 + 1.35 * b.g), da * 0.92);
-  c *= 1.0 - 0.86 * smoothstep(0.1, 0.62, a.b) * (1.0 - da * 0.9);
-  // Das Licht dahinter: im Rund gedämpft, zur Mitte dunkler; aussen voll.
-  float schein = 0.82 + 0.18 * sin(q.x * 5.0 + uLicht.z) * cos(q.y * 6.0 - uLicht.z * 0.7);
-  float innen = uLicht.x * (0.5 + 0.62 * r * r);
-  float aussen = uLicht.y * (1.25 - 0.42 * r) * smoothstep(2.9, 1.5, r);
-  float hell = mix(aussen, innen, rund) * schein;
-  // Die Perlen leuchten durchs Glas – im Sektor gerechnet, also alle zugleich.
+  // Das Licht dahinter wandert.
+  float schein = dot(l, vec3(1.35));
+  schein = 0.12 + 1.9 * schein * schein;
+  // Tief in den Farben, hell in den Kanten: Glas, durch das Licht fällt.
+  a.rgb *= 0.25 + 2.1 * a.rgb;
+  b.rgb *= 0.3 + 1.5 * b.rgb;
+  float glanz = max(a.r, max(a.g, a.b));
+  vec3 c = (a.r * f1 + a.g * f3 + a.b * f2) * 1.45 * schein + glanz * glanz * glanz * 0.05 * schein * f4;
+  vec3 d = (b.r * f2 + b.g * f4 + b.b * f1) * (0.35 + 0.95 * schein);
+  c = mix(c, d, b.a * A.w);
+  c += (g.r * f1 + g.g * f3 + g.b * f2) * 0.13 * schein + f0 * 0.018;
+  float innen = uLicht.x * (0.42 + 0.75 * r * r);
+  float aussen = uLicht.y * 1.9 * exp(-0.95 * (r - 0.8));
+  float hell = mix(aussen, innen, rund);
+  // Die Perlen leuchten durchs Glas – im Sektor der echten Spiegel gerechnet.
+  float t = uPerle.w;
+  w = mod(wp, 2.0 * t);
+  w = t - abs(w - t);
+  q = r * vec2(cos(w), sin(w));
   vec2 e = q - uPerle.xy;
-  hell += uPerle.z * exp(-dot(e, e) * 34.0) * rund;
+  float ee = dot(e, e);
+  hell += uPerle.z * exp(-ee * 42.0) * rund;
   float dd = length(q - uPuls.xy) - uPuls.z;
-  hell += uPuls.w * exp(-dd * dd * 190.0);
+  hell += uPuls.w * exp(-dd * dd * 170.0);
   // Bricht das Glas, fällt Scherbe um Scherbe heraus, von der Perle aus.
-  float los = fract(h * 61.7) * 0.55 + clamp(length(e) * 0.42, 0.0, 0.5);
-  float weg = smoothstep(los, los + 0.03, uFront.z);
-  hell += (1.0 - weg) * smoothstep(los - 0.12, los, uFront.z) * 1.6;
+  float los = a.a * 0.5 + clamp(sqrt(ee) * 0.45, 0.0, 0.5);
+  float weg = smoothstep(los, los + 0.03, uFront.z) * step(0.001, uFront.z);
+  hell += (1.0 - weg) * smoothstep(los - 0.1, los, uFront.z) * 1.2 * step(0.001, uFront.z);
   hell *= 1.0 - 0.97 * weg;
   c *= hell;
   // Die Front der Verwandlung: ein Reif aus Licht.
-  float fr = (r - uFront.x) * 8.0;
-  c += (0.35 * vec3(1.0, 0.93, 0.78) + c) * uFront.y * exp(-fr * fr);
-  c.r += uLicht.w * 0.35 * exp(-dot(e, e) * 9.0);
-  c = c / (0.82 + 0.3 * max(c.r, max(c.g, c.b)));
-  gl_FragColor = vec4(c, 1.0);
+  float fr = (r - uFront.x) * 7.0;
+  c += (0.3 * vec3(1.0, 0.86, 0.6) + 2.2 * c) * uFront.y * exp(-fr * fr);
+  c.r += uLicht.w * 0.2 * exp(-ee * 9.0);
+  // Licht rechnet geradeaus, das Auge nicht: Schultern, dann Wurzel.
+  // Schultern auf der hellsten Farbe: So bleibt tiefes Rot tiefes Rot.
+  float m = max(c.r, max(c.g, c.b)) + 0.0001;
+  c *= mix((1.0 - exp(-1.5 * m)) / m, 1.0 / (0.7 + 0.8 * m), 0.35);
+  c += 0.06 * max(0.0, m - 1.2);
+  gl_FragColor = vec4(sqrt(c), 1.0);
 }`;
 
   const wbild = { x: 0, y: 0 };
@@ -1522,6 +1626,7 @@ void main() {
         const t = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0 + i);
         gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bildchen);
         gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
@@ -1567,17 +1672,17 @@ void main() {
         gl.uniform1f(u.uRad, K.R * view.s * z);
         const gn = glasVon(st.n), ga = glasVon(al.n);
         const an = kern.achse(st, state.ot / 1000), aa = kern.achse(al, S.altT / 1000);
-        gl.uniform4f(u.uNeu, st.k, an, gn.gross, gn.zier);
-        gl.uniform4f(u.uAlt, al.k, aa, ga.gross, ga.zier);
-        gn.f.forEach((h, i) => farbN.set(zahlenVon(h), i * 3));
-        ga.f.forEach((h, i) => farbA.set(zahlenVon(h), i * 3));
+        gl.uniform4f(u.uNeu, musterSektor(st), an, gn.gross, gn.zier);
+        gl.uniform4f(u.uAlt, musterSektor(al), aa, ga.gross, ga.zier);
+        gn.f.forEach((h, i) => farbN.set(lichtVon(h), i * 3));
+        ga.f.forEach((h, i) => farbA.set(lichtVon(h), i * 3));
         gl.uniform3fv(u.uN, farbN);
         gl.uniform3fv(u.uA, farbA);
         gl.uniform4f(u.uDreh, G.w1, G.w2, G.o1, G.o2);
-        gl.uniform4f(u.uLicht, G.innen, G.aussen, state.zeit * 0.9, G.rot);
+        gl.uniform4f(u.uLicht, G.innen, G.aussen, G.weich, G.rot);
         gl.uniform4f(u.uFront, G.front, G.frontHell, G.bruchU, 0);
         const p = falte(state.ox, state.oy, st.k, an);
-        gl.uniform3f(u.uPerle, p.x, p.y, G.schein);
+        gl.uniform4f(u.uPerle, p.x, p.y, G.schein, Math.PI / st.k);
         const q = falte(G.px, G.py, st.k, an);
         gl.uniform4f(u.uPuls, q.x, q.y, G.pr, G.ps);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -1589,10 +1694,19 @@ void main() {
   const zahlenMerk = new Map();
   function zahlenVon(hex) { let z = zahlenMerk.get(hex); if (!z) { z = zahlen(hex); zahlenMerk.set(hex, z); } return z; }
 
+  // Dieselbe Farbe als Licht (für den Shader).
+  const lichtMerk = new Map();
+  function lichtVon(hex) { let z = lichtMerk.get(hex); if (!z) { z = zahlen(hex).map((v) => Math.pow(v, 2.1)); lichtMerk.set(hex, z); } return z; }
+
+  // Wie oft sich das Muster im Rund spiegelt: mindestens so oft wie die
+  // Perlen, und immer in denselben Achsen – bei einem oder zwei Spiegeln
+  // aber öfter, sonst wäre es kein Kaleidoskop.
+  const musterSektor = (st) => Math.PI / (st.k === 4 ? 8 : st.k === 3 ? 6 : st.n % 2 ? 6 : 8);
+
   // Was sich am Glas bewegt – für beide Arten gleich.
   function glasZustand() {
     const G = {
-      u: 1, w1: 1.1, w2: 0.4, o1: 0.31, o2: 0.62, innen: 0.9, aussen: 1, front: 99, frontHell: 0, rot: 0, schein: 0.5,
+      u: 1, w1: 1.1, w2: 0.4, o1: 0.31, o2: 0.62, innen: 0.9, aussen: 1, weich: 0, front: 99, frontHell: 0, rot: 0, schein: 0.5,
       px: 0, py: 0, pr: 0, ps: 0, bruchU: 0, rx: 0, ry: 0, basis: 0, dreh: 0,
       setze() { G.u = 1; G.front = 99; G.frontHell = 0; G.bruchU = 0; G.rot = 0; G.ps = 0; G.basis += G.dreh; G.dreh = 0; },
       puls(x, y) { G.px = x; G.py = y; G.pr = 0; G.ps = 1.5; },
@@ -1616,12 +1730,15 @@ void main() {
         // Wie hell das Glas im Rund ist: vor dem Start und bei der
         // Verwandlung voll, im Spiel gedämpft; geht das Licht aus, dunkler.
         const L = S ? clamp(S.licht / S.st.licht, 0, 1) : 1;
-        let ziel = 0.3 * (0.35 + 0.65 * sanft(L * 2.4));
+        let ziel = 0.21 * (0.3 + 0.7 * sanft(L * 2.4));
         if (state.phase === "bereit") ziel = 0.95;
-        if (u < 1) ziel = 0.3 + 0.75 * sanft(u * 9) * sanft((1 - u) * 3);
+        if (u < 1) ziel = 0.24 + 0.8 * sanft(u * 9) * sanft((1 - u) * 3);
         if (state.endet) ziel = state.grund === "dunkel" ? 0 : 0.42;
         G.innen += (ziel - G.innen) * Math.min(1, dt * (u < 1 ? 20 : 5));
-        const az = state.endet && state.grund === "dunkel" ? 0.05 : state.phase === "bereit" || u < 1 ? 1.05 : 0.62 * (0.4 + 0.6 * sanft(L * 2.4));
+        // Im Spiel steht das Glas im Rund leicht unscharf: Scharf ist nur, was zählt.
+        const wz = state.phase === "bereit" || u < 1 ? 0 : 2.5;
+        G.weich += (wz - G.weich) * Math.min(1, dt * 7);
+        const az = state.endet && state.grund === "dunkel" ? 0.05 : state.phase === "bereit" || u < 1 ? 1 : 0.28 * (0.3 + 0.7 * sanft(L * 2.4));
         G.aussen += (az - G.aussen) * Math.min(1, dt * 4);
         const sz = state.phase === "ende" || state.endet ? 0 : 0.42;
         G.schein += (sz - G.schein) * Math.min(1, dt * 6);
@@ -1648,22 +1765,22 @@ void main() {
     let kachel = null;
     function kachelMalen(farben) {
       const gr = 512;
-      const A = scherbenMalen(gr), B = zieratMalen(gr);
-      const da = A.getContext("2d").getImageData(0, 0, gr, gr), db = B.getContext("2d").getImageData(0, 0, gr, gr).data;
-      const F = farben.f.map((h) => zahlen(h)), d = da.data;
+      const A = scherbenMalen(gr), d = A.data, e = zieratMalen(gr).data;
+      const F = farben.f.map((h) => zahlen(h).map((v) => Math.pow(v, 2.1)));
       for (let i = 0; i < d.length; i += 4) {
-        const h = d[i] / 255, l = d[i + 1] / 255;
-        const c = h < 0.26 ? F[0] : h < 0.5 ? F[1] : h < 0.76 ? F[3] : h < 0.95 ? F[2] : F[4];
-        const hb = db[i] / 255, m = (db[i + 2] / 255) * farben.zier * 0.92;
-        const e = hb < 0.3 ? F[2] : hb < 0.55 ? F[4] : hb < 0.8 ? F[1] : F[3];
-        const fuge = 1 - 0.86 * clamp((d[i + 2] / 255 - 0.1) / 0.5, 0, 1) * (1 - m);
-        const v = (0.16 + 1.5 * l * l + 0.35 * l), w = 0.25 + 1.35 * (db[i + 1] / 255);
-        for (let j = 0; j < 3; j += 1) { const y = (c[j] * v * (1 - m) + e[j] * w * m) * fuge * 0.8; d[i + j] = Math.min(255, y * 255); }
+        const m = (e[i + 3] / 255) * farben.zier;
+        const q = (w, u, x) => { const y = w / 255; return y * (u + x * y); };
+        const a0 = q(d[i], 0.25, 2.1), a1 = q(d[i + 1], 0.25, 2.1), a2 = q(d[i + 2], 0.25, 2.1), b0 = q(e[i], 0.3, 1.5), b1 = q(e[i + 1], 0.3, 1.5), b2 = q(e[i + 2], 0.3, 1.5);
+        for (let j = 0; j < 3; j += 1) {
+          const c = (a0 * F[1][j] + a1 * F[3][j] + a2 * F[2][j]) * 1.7, z = b0 * F[2][j] + b1 * F[4][j] + b2 * F[1][j];
+          const v = c * (1 - m) + z * m + F[0][j] * 0.018;
+          d[i + j] = Math.min(255, Math.sqrt(1 - Math.exp(-1.5 * v)) * 255);
+        }
         d[i + 3] = 255;
       }
       const c2 = document.createElement("canvas");
       c2.width = gr; c2.height = gr;
-      c2.getContext("2d").putImageData(da, 0, 0);
+      c2.getContext("2d").putImageData(A, 0, 0);
       return c2;
     }
     function malen() {
@@ -1678,9 +1795,9 @@ void main() {
       cv.width = d; cv.height = d;
       cv.style.width = `${rad * 2}px`; cv.style.height = `${rad * 2}px`;
       cv.style.left = `${view.cx - rad}px`; cv.style.top = `${view.cy - rad}px`;
-      const s = Math.PI / st.k;
+      const s = musterSektor(st), kv = Math.round(Math.PI / s);
       const muster = k.createPattern(kachel, "repeat");
-      for (let i = 0; i < 2 * st.k; i += 1) {
+      for (let i = 0; i < 2 * kv; i += 1) {
         k.save();
         k.translate(d / 2, d / 2);
         k.rotate(-(i % 2 ? i + 1 : i) * s);
@@ -1867,7 +1984,7 @@ void main() {
   }
 
   function lanzeBild(innen) {
-    const m = view.m, l = (innen ? 0.55 : 0.52) * K.R * m, b = 9.5 * m, F = RUBIN, rand = 22 * m;
+    const m = view.m, l = (innen ? 0.5 : 0.42) * K.R * m, b = 9.5 * m, F = RUBIN, rand = 22 * m;
     return bild(`lanze:${innen}`, l + rand * 2, b * 2 + rand * 2, (k, W, H) => {
       k.translate(rand, H / 2);
       // Innen steckt sie in der Nabe und zeigt nach aussen; vom Rand her umgekehrt.
@@ -1886,7 +2003,7 @@ void main() {
 
   // Der Nachzug eines Zeigers: woher er kommt, also wohin er dreht.
   function faecherBild(innen) {
-    const m = view.m, r0 = (innen ? 0.04 : 0.5) * K.R * m, r1 = (innen ? 0.55 : 1) * K.R * m, w = 0.62;
+    const m = view.m, r0 = (innen ? 0.04 : 0.6) * K.R * m, r1 = (innen ? 0.5 : 1) * K.R * m, w = 0.62;
     return bild(`faecher:${innen}`, r1 + 4, r1 * Math.sin(w) + 4, (k, W, H) => {
       const n = 14;
       for (let i = 0; i < n; i += 1) {
@@ -2160,7 +2277,7 @@ void main() {
         g.setTransform(Math.cos(w), Math.sin(w), -Math.sin(w), Math.cos(w), cx + shX, cy + shY);
         g.globalAlpha = warn < 1 ? 0.25 + 0.4 * Math.abs(Math.sin(warn * 9)) : 1;
         const rand = 22 * m;
-        if (G.innen) { g.scale(0.3 + 0.7 * auf, 1); g.drawImage(b, -rand, -b.height / 2); } else { const L = 0.52 * K.R * m; g.translate((1 - auf) * L * 0.8, 0); g.drawImage(b, G.r0 * m - rand, -b.height / 2); }
+        if (G.innen) { g.scale(0.3 + 0.7 * auf, 1); g.drawImage(b, -rand, -b.height / 2); } else { const L = 0.42 * K.R * m; g.translate((1 - auf) * L * 0.8, 0); g.drawImage(b, G.r0 * m - rand, -b.height / 2); }
         if (G.innen) sprite(nabeBild(), cx, cy, w, 1);
       } else if (G.art === "pendel") {
         const w = G.phi + Math.PI + kern.pendelWinkel(G, t);
@@ -2611,8 +2728,8 @@ void main() {
   let promptEl = null;
   function promptSetzen() {
     if (!promptEl) return;
-    const wie = state.beruehrung ? "Zieh die goldene Perle mit dem Finger, irgendwo" : "Führ die goldene Perle mit der Maus oder den Pfeilen (Klick startet)";
-    const satz = `${wie} – ihre Spiegelbilder ziehen mit. Jede Perle holt Edelsteine, keine darf eine Scherbe berühren.`;
+    const wie = state.beruehrung ? "Zieh die goldene Perle mit dem Finger" : "Führ die goldene Perle mit Maus oder Pfeilen";
+    const satz = `${wie} – ihre Spiegelbilder ziehen mit. Holt Edelsteine, berührt keine Scherbe!`;
     if (promptEl.textContent !== satz) promptEl.textContent = satz;
   }
 

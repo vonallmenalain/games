@@ -149,7 +149,7 @@
   }
 
   function lanzeBild(innen) {
-    const m = view.m, l = (innen ? 0.55 : 0.52) * K.R * m, b = 9.5 * m, F = RUBIN, rand = 22 * m;
+    const m = view.m, l = (innen ? 0.5 : 0.42) * K.R * m, b = 9.5 * m, F = RUBIN, rand = 22 * m;
     return bild(`lanze:${innen}`, l + rand * 2, b * 2 + rand * 2, (k, W, H) => {
       k.translate(rand, H / 2);
       // Innen steckt sie in der Nabe und zeigt nach aussen; vom Rand her umgekehrt.
@@ -168,7 +168,7 @@
 
   // Der Nachzug eines Zeigers: woher er kommt, also wohin er dreht.
   function faecherBild(innen) {
-    const m = view.m, r0 = (innen ? 0.04 : 0.5) * K.R * m, r1 = (innen ? 0.55 : 1) * K.R * m, w = 0.62;
+    const m = view.m, r0 = (innen ? 0.04 : 0.6) * K.R * m, r1 = (innen ? 0.5 : 1) * K.R * m, w = 0.62;
     return bild(`faecher:${innen}`, r1 + 4, r1 * Math.sin(w) + 4, (k, W, H) => {
       const n = 14;
       for (let i = 0; i < n; i += 1) {
@@ -442,7 +442,7 @@
         g.setTransform(Math.cos(w), Math.sin(w), -Math.sin(w), Math.cos(w), cx + shX, cy + shY);
         g.globalAlpha = warn < 1 ? 0.25 + 0.4 * Math.abs(Math.sin(warn * 9)) : 1;
         const rand = 22 * m;
-        if (G.innen) { g.scale(0.3 + 0.7 * auf, 1); g.drawImage(b, -rand, -b.height / 2); } else { const L = 0.52 * K.R * m; g.translate((1 - auf) * L * 0.8, 0); g.drawImage(b, G.r0 * m - rand, -b.height / 2); }
+        if (G.innen) { g.scale(0.3 + 0.7 * auf, 1); g.drawImage(b, -rand, -b.height / 2); } else { const L = 0.42 * K.R * m; g.translate((1 - auf) * L * 0.8, 0); g.drawImage(b, G.r0 * m - rand, -b.height / 2); }
         if (G.innen) sprite(nabeBild(), cx, cy, w, 1);
       } else if (G.art === "pendel") {
         const w = G.phi + Math.PI + kern.pendelWinkel(G, t);
