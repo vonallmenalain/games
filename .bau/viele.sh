@@ -1,5 +1,3 @@
-cd /home/user/games-klavierzuegler
-node .bau/folge.mjs /tmp/claude-0/s/355052759298/scratchpad/klz/r.png 390 844 1 rand:3 6 150 offen 6 120
-node .bau/schau.mjs /tmp/claude-0/s/355052759298/scratchpad/klz/h.png 360 640 1 start k9 tod
-node .bau/schau.mjs /tmp/claude-0/s/355052759298/scratchpad/klz/i.png 820 1180 0.8 start k11 k23
-SUCHE='?ohnegl' node .bau/schau.mjs /tmp/claude-0/s/355052759298/scratchpad/klz/j.png 390 844 1 start k5 k13 k23 k33 k52
+cd /home/user/games-klavierzuegler; O=/tmp/claude-0/s/355052759298/scratchpad/klz
+node .bau/folge.mjs $O/r.png 390 844 1 rand:6 7 130 uhr:4 7 130 rand 7 130
+node .bau/folge.mjs $O/s.png 390 844 1 los:3 7 120 kaese:14 7 120

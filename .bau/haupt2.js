@@ -42,6 +42,7 @@
     taubeWeg: null,         // Tauben auf und davon
     hakenWeg: 0,
     krach: 0, krachX: 0, krachY: 0,
+    schwenkX: 0, schwenkY: 0,
     blitz: 0, blitzT: 4,
     windBild: 0,
     geister: [],
@@ -281,6 +282,6 @@
     V.vy -= 21 * dt; V.x += V.vx * dt; V.y += V.vy * dt; V.z += (0.8 + V.vz) * dt;
     V.rz -= Math.sign(V.vx || 1) * dt * 3.4; V.rx += dt * 1.6;
     // Unten – auf der Strasse oder unter dem Bildrand – kracht es.
-    const boden = Math.max(cam.unten - 0.7, 0);
-    if (!V.geknallt && V.y < boden) { V.geknallt = true; V.weg = 0; schlussakkord(S.stueck); zerschellen(S.stueck, clamp(V.x, -cam.breit / 2 + 0.6, cam.breit / 2 - 0.6), boden + 0.3, 1.4, false); kids()?.vibrate?.(80); }
+    const boden = Math.max(cam.unten + state.schwenkY - 0.3, 0);
+    if (!V.geknallt && V.y < boden) { V.geknallt = true; V.weg = 0; schlussakkord(S.stueck); zerschellen(S.stueck, clamp(V.x, cam.wx - cam.breit / 2 + 0.6, cam.wx + cam.breit / 2 - 0.6), boden + 0.3, 1.4, false); kids()?.vibrate?.(80); }
   }

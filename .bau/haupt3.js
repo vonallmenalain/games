@@ -125,7 +125,12 @@
     cam.x += (zx + (state.phase === "bereit" ? Math.sin(state.zeit * 0.55) * 0.9 : 0) - cam.x) * (dt === null ? 1 : 1 - Math.exp(-dt * 3.6));
     cam.unten = Math.max(-1.25, cam.y - view.anteil * (view.cssH / view.s));
     const st = ruhig() ? 0 : state.stoss * state.stoss * 0.16;
-    cam.wx = st * Math.sin(state.zeit * 71); cam.wy = st * Math.cos(state.zeit * 57);
+    // Fällt es über das Ende, schwenkt der Blick ihm nach – sonst fiele es auf
+    // schmalen Schirmen aus dem Bild.
+    const V = state.verlust, nach = V && !V.F ? 1 : 0, b = dt === null ? 1 : 1 - Math.exp(-dt * 7);
+    state.schwenkX += ((nach && cam.breit < 12 ? clamp(V.x * 0.5, -1.8, 1.8) : 0) - state.schwenkX) * b;
+    state.schwenkY += ((nach && cam.unten > 0 ? -1.3 : 0) - state.schwenkY) * b;
+    cam.wx = st * Math.sin(state.zeit * 71) + state.schwenkX; cam.wy = st * Math.cos(state.zeit * 57) + state.schwenkY;
   }
 
   function loop(now) {
@@ -195,7 +200,7 @@
   function maleFlach() {
     const S = state.S, o = state.orte, s = view.s, dpr = view.dpr, W = view.cssW, H = view.cssH;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const X = (x) => W / 2 + (x + cam.wx) * s, Y = (y) => H - (y - cam.unten + cam.wy) * s;
+    const X = (x) => W / 2 + (x - cam.wx) * s, Y = (y) => H - (y - cam.unten - cam.wy) * s;
     const kap = Math.round(kapBei(cam.y)), P = KAP[kap];
     const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, P.h0); v.addColorStop(0.55, P.h1); v.addColorStop(1, P.h2);
     g.fillStyle = v; g.fillRect(0, 0, W, H);
