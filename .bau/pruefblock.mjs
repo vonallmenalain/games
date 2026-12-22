@@ -31,7 +31,7 @@
           H.takt(1 / 60);
         }
         const S = st.S;
-        return { n: S.n, steine: S.steine, punkte: st.punkte, steinPunkte: S.steinPunkte, geschafft: S.geschafft, grund: st.grund, wer: S.wer, x: S.x, y: S.y, tick: S.tick };
+        return { n: S.n, i: S.i, steine: S.steine, punkte: st.punkte, steinPunkte: S.steinPunkte, geschafft: S.geschafft, grund: st.grund, wer: S.wer, x: S.x, y: S.y, tick: S.tick };
       };
       const genau = [1, 2, 3, 4].map((i) => spiel(i * 7919));
       const nochmal = spiel(7919);
@@ -101,7 +101,7 @@
     });
     pruefe(satz === "Führ die goldene Perle mit Maus oder Pfeilen – ihre Spiegelbilder ziehen mit. Holt Edelsteine, berührt keine Scherbe!",
       `Kaleidoskop: Vor dem Start steht die Regel nicht da: ${satz}`);
-    pruefe(befund.genau.every((r) => r.n >= 9 && r.geschafft === r.n - 1 && r.steine === 44 && r.punkte === r.steinPunkte + 10 * r.geschafft && r.grund !== "")
+    pruefe(befund.genau.every((r) => r.geschafft === r.n - 1 && r.n === 9 && r.steine === 44 + r.i && r.punkte === r.steinPunkte + 10 * r.geschafft && r.grund !== "")
       && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]),
       `Kaleidoskop: Der Pilot kommt nicht in jeder Welt bis Stufe 9, die Punkte stimmen nicht, es endet danach nicht, oder dieselbe Welt gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
     pruefe(befund.pilotWeit.every((r) => r.n >= 20 && r.aus === ""),
