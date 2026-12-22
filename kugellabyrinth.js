@@ -2346,6 +2346,9 @@
     state.phase = "ende";
     allesLos();
     const S = state.S, punkte = state.punkte, meter = Math.floor(S.weit);
+    // Die Aufzeichnung reicht bis zur Tafel, auch wenn das Gerät am Schluss
+    // stockte: Beim Zuschauen sieht man das Ende gleich lange.
+    if (state.endet) { S.ms = Math.max(S.ms, state.dauer + STURZ_MS); gegner?.takt(punkte, { ...ortVon(S), c: kern.packe(state.probe.x, state.probe.y, true) }); }
     const geist = gegner?.ende(punkte) || null;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
