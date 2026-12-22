@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-5";
+export const FASSUNG = "2026-12-22-6";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -634,6 +634,12 @@ export const SPIELE = [
     titel: "Motte", buehne: { id: "mot-stage", klasse: "cm-stage mot-stage" },
     text: "Motte: Je näher am Feuer, desto mehr Punkte – desto dichter die Funken. 1. August auf der Alp, von oben: Ein Höhenfeuer beleuchtet Leute, Kühe und Tannen, und eine Motte will zum Licht. Der Finger schiebt sie frei, irgendwo auf dem Bild (oder Maus, Pfeiltasten). Vier Lichtkreise geben 1, 3, 6 und 10 Punkte je Sekunde; Kränze, Spiralen, Fächer, Ringmauern, Rosetten und platzende Scheite kommen immer in derselben Folge und lassen sich üben. Vor der Stichflamme hinaus – und danach mitten hinein, dann zählt alles doppelt.",
     baut: "Höhenfeuer, Motte, Funkenmuster und Punkte",
+  },
+  {
+    seite: "kaleidoskop", spiel: "kaleidoscope", page: "kaleidoskop", js: "kaleidoskop.js",
+    titel: "Kaleidoskop", buehne: { id: "kal-stage", klasse: "cm-stage kal-stage" },
+    text: "Kaleidoskop: Eine Perle führen, und alle ihre Spiegelbilder ziehen mit – der Blick durchs Messingrohr auf leuchtendes Glas, das sich dreht und bei jeder Stufe in ein neues Muster fällt. Jede Perle holt Edelsteine, keine darf eine Scherbe berühren: Splitter, Zeiger, Pendel und Wellen ziehen quer durchs ganze Rund, und mit jeder Stufe werden es mehr Spiegel, erst zwei Perlen, am Schluss acht.",
+    baut: "das Kaleidoskop aus Messing und Glas, die Perle mit ihren Spiegelbildern, die Edelsteine und die Scherben",
   },
 ];
 

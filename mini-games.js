@@ -158,6 +158,7 @@
     { id: "appleShot", seite: "apfelschuss", page: "apfelschuss" },
     { id: "musketeer", seite: "musketier", page: "musketier" },
     { id: "mothFlame", seite: "motte", page: "motte" },
+    { id: "kaleidoscope", seite: "kaleidoskop", page: "kaleidoskop" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -210,6 +211,7 @@
     appleShot: "2026-12-22",
     musketeer: "2026-12-22",
     mothFlame: "2026-12-22",
+    kaleidoscope: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -363,6 +365,10 @@
     musketeer: 1,
     // Motte: freies Ausweichen vor Funkenmustern, nah am Feuer gibt es mehr – neu im Dezember 2026
     mothFlame: 1,
+    // Kaleidoskop: Der Finger führt eine Glasperle, ihre Spiegelbilder ziehen genau gespiegelt mit – alle dürfen
+    // Edelsteine holen, keines darf eine Scherbe berühren; mit jeder Stufe fällt das Glas in ein neues Muster
+    // (kaleidoskop.js, Dezember 2026).
+    kaleidoscope: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -671,6 +677,10 @@
     // Wo die Motte war (a, b in ganzen Einheiten) und am Ende woran es lag (c); beim Zuschauen entstehen
     // Feuer, Funken und Fledermaus aus der Saat Schritt für Schritt neu – motte.js, zuschauenTakt.
     mothFlame: { fassung: "m1", eingabe: "ab" },
+    // Das Kaleidoskop: a, b, wo die Perle ist (300 Einheiten sind der Halbmesser), c geholte Steine mal 2,
+    // dazu 1 nach dem Ende. Gelesen wird jeden Schritt; Spiegelbilder, Steine und Scherben entstehen beim
+    // Zuschauen aus der Saat und derselben Hand Schritt für Schritt neu – kaleidoskop.js, zuschauenTakt.
+    kaleidoscope: { fassung: "k1", eingabe: "abc" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

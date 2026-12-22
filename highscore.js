@@ -149,6 +149,7 @@
     { id: "appleShot", titel: "Apfelschuss", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.apfelschuss", einheit: "Punkte" },
     { id: "musketeer", titel: "Musketier", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.musketier", einheit: "Punkte" },
     { id: "mothFlame", titel: "Motte", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.motte", einheit: "Punkte" },
+    { id: "kaleidoscope", titel: "Kaleidoskop", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kaleidoskop", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

@@ -825,6 +825,24 @@
     "motte.ruf": { s: "sonar" },
     "motte.fledermaus": { s: "flatter" },
     "motte.tod": { s: "verpuffen" },
+    // Kaleidoskop: ein weiter, stiller Raum, Steine wie angeschlagene Saiten
+    // (jede Stufe in ihrer Tonart), das Einrasten des Rohrs, das Muster als
+    // Harfe, eine Scherbe, die sich meldet, Zeiger, Welle, Kette, das Pendel,
+    // das knappe Licht und wie das Glas springt.
+    "kaleidoskop.raum": { s: "a-weltraum", schleife: true },
+    "kaleidoskop.stein": { s: "hackbrett" },
+    "kaleidoskop.klack": { s: "tresor-klick" },
+    "kaleidoskop.muster": { s: "harfe" },
+    "kaleidoskop.dreh": { s: "woosh-kurz" },
+    "kaleidoskop.scherbe": { s: "eiswuerfel" },
+    "kaleidoskop.zeiger": { s: "klack" },
+    "kaleidoskop.schwung": { s: "woosh-kurz" },
+    "kaleidoskop.welle": { s: "pauke" },
+    "kaleidoskop.kette": { s: "knistern" },
+    "kaleidoskop.knapp": { s: "pieps" },
+    "kaleidoskop.treffer": { s: "krach" },
+    "kaleidoskop.schlag": { s: "whomp" },
+    "kaleidoskop.dunkel": { s: "fall" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -873,6 +891,7 @@
     appleShot: "apfelschuss",
     musketeer: "musketier",
     mothFlame: "motte",
+    kaleidoscope: "kaleidoskop",
   };
 
   // ---------------------------------------------------------------------------

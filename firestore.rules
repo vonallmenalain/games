@@ -148,6 +148,7 @@ service cloud.firestore {
         "appleShot",
         "musketeer",
         "mothFlame",
+        "kaleidoscope",
       ];
     }
 
