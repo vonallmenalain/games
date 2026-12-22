@@ -22,8 +22,10 @@ sanfte Hilfen machen sie verlässlich, ohne dass man sie sieht: Die Welle der
 Hand wird unterwegs verstärkt, die Schnur in die Richtung des Zugs geführt und
 zu scharfe Knicke geglättet. Von 48 geprüften Zügen (acht Richtungen, drei
 Längen, zwei Tempi) knallen mindestens 42, höchstens fünf liegen mehr als 13°
-daneben. Wer sofort wieder schlägt, knallt matter: Volle Wucht hat die Geissel
-nach 0,46 s.
+daneben. Auch ein Zug ohne Ausholen oder ohne Zurückziehen knallt, nur zu
+gemächlich (100 Pixel in mehr als einer Drittelsekunde) oder zu kurz darf er
+nicht sein. Wer sofort wieder schlägt, knallt matter: Volle Wucht hat die
+Geissel nach 0,46 s.
 
 **Punkte.** 1 je Geist; mehrere mit einem Knall geben 1 + 2 + 3 …, die Zahlen
 stehen am Ort. Warten, bis ein Rudel beisammen ist, lohnt sich also – und ist

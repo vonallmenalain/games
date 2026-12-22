@@ -156,6 +156,8 @@ service cloud.firestore {
         "kiteFight",
         "potteryWheel",
         "boxingBooth",
+        "champagneTray",
+        "wreckingBall",
       ];
     }
 

@@ -2602,8 +2602,9 @@
       flDinge(z, i > 40 ? 48 : i > 16 ? 24 : 12);
     }
     if (state.meerAn > 0.01 && meer.oben > -400) {
-      g.fillStyle = css(licht.wolke, 0.9 * state.meerAn);
-      if (meer.oben >= 0) g.fillRect(0, 0, w, h);
+      // Mitten darin sieht man noch durch, darunter ist es klar.
+      g.fillStyle = css(licht.wolke, (meer.oben >= 0 ? 0.45 : 0.9) * state.meerAn);
+      if (meer.oben >= 0) { if (meer.unten < 0) g.fillRect(0, 0, w, h); }
       else {
         // Erst dort, wo der Talboden unter den Nebel taucht.
         let ab = 12;

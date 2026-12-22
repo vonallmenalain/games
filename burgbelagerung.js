@@ -94,6 +94,11 @@
       TEMPO: 0.05, TEMPO1: 0.06, ENGER: 0.06,
       // Was ein Treffer den Stein kostet, wie weit der Aufschlag daneben noch trifft.
       BREMS: 0.8, BREMS0: 0.6, WUCHT: 3.4, STEIL: 1.15, NEBEN: 0.16,
+      // Zweimal gleich geworfen: Was höchstens GLEICH Schritte neben einem Wurf
+      // losgelassen wird, der vor weniger als MERKT Schritten einschlug, kennen
+      // die Hasen schon – sie hüpfen darüber hinweg. Auf der ersten Seite
+      // sind sie noch vergesslich: Da muss es fast haargenau derselbe sein.
+      GLEICH: 3, GLEICH0: 1, MERKT: 250, HOPP: 34,
       // Auf jeder wievielten Seite steht die Mauer wieder.
       MAUER_NEU: 1,
       ...Z,
@@ -156,7 +161,9 @@
           v = wurzel(K.G * dx * dx / (2 * c * c * (dx * s / c + y - K.R)));
           v1 = v;
         } else { const u = klemm((n - K.N1) / 14, 0, 1); v = v1 + (K.V2 - v1) * u * (2 - u); }
-        WURF.push({ n, w, be, x, y, vx: c * v, vy: s * v, v });
+        // So viele Schritte fliegt er, bis er aufschlägt.
+        const vx = c * v, vy = s * v, flug = Math.max(1, Math.round((vy + wurzel(Math.max(0, vy * vy + 2 * K.G * (y - K.R)))) / K.G / DT));
+        WURF.push({ n, w, be, x, y, vx, vy, v, flug });
       }
     })();
     // Der Arm nach dem Anschlag: Er schwingt zurück (und wirft dann verkehrt herum).
@@ -271,7 +278,7 @@
         k: 0, A: seite(W, 0), gruppe: 0, seit: 0,          // die Seite, die nächste Gruppe, Schritte seit der letzten
         haelt: false, arm: "bereit", n: 0,                  // bereit | schwung | rueck | laden – und seit wie vielen Schritten
         kugel: "stein", bisSonder: K.SONDER0, sonderNr: 0,  // was in der Schlinge liegt
-        feinde: [], steine: [], zonen: [], fremde: [], kette: [],
+        feinde: [], steine: [], zonen: [], fremde: [], weiten: [],
         nr: 0, wnr: 0, mauer: 1, mauerSeit: -999, verwirrt: 0, glockeSeite: -1,
         punkte: 0, treffer: 0, mehr: 0, tuerme: 0, drachen: 0, wuerfe: 0, grund: "",
         aus: false, ereignis: [],
@@ -283,7 +290,7 @@
       for (let i = 0; i < g.n; i += 1) {
         const f = {
           id: S.nr, art: g.art, x: K.START + g.x + i * g.ab, y: 0, b: A.b, h: A.h, hp: A.hp, n: A.n,
-          v: A.v * g.v * S.A.tempo, ph: S.nr * 1.7, steht: 0, kipp: 0, kv: 0, faellt: 0, alt: 0, fern: A.fern || 0, luft: 0, lade: 0, weg: false, wurf: null, tat: 0, stockt: 0,
+          v: A.v * g.v * S.A.tempo, ph: S.nr * 1.7, steht: 0, kipp: 0, kv: 0, faellt: 0, alt: 0, fern: A.fern || 0, luft: 0, lade: 0, weg: false, wurf: null, tat: 0, stockt: 0, hopp: -99, weich: 0,
         };
         if (A.luft) { f.luft = A.luft + g.hoch; f.y = f.luft; }
         S.nr += 1;
@@ -292,7 +299,7 @@
       }
       // Hinter dem Turm rücken Hasen nach – dorthin fällt er.
       if (g.mit) for (let i = 0; i < g.mit; i += 1) {
-        S.feinde.push({ id: S.nr, art: "hase", x: K.START + g.x + 1.7 + i * 0.95, y: 0, b: ART.hase.b, h: ART.hase.h, hp: 1, n: 1, v: A.v * g.v * S.A.tempo, ph: S.nr * 1.7, steht: 0, kipp: 0, kv: 0, faellt: 0, alt: 0, fern: 0, luft: 0, lade: 0, weg: false, wurf: null, tat: 0, stockt: 0 });
+        S.feinde.push({ id: S.nr, art: "hase", x: K.START + g.x + 1.7 + i * 0.95, y: 0, b: ART.hase.b, h: ART.hase.h, hp: 1, n: 1, v: A.v * g.v * S.A.tempo, ph: S.nr * 1.7, steht: 0, kipp: 0, kv: 0, faellt: 0, alt: 0, fern: 0, luft: 0, lade: 0, weg: false, wurf: null, tat: 0, stockt: 0, hopp: -99, weich: 0 });
         S.nr += 1;
       }
     }
@@ -338,9 +345,18 @@
     }
 
     // --- Der Arm -------------------------------------------------------------
+    // Kennen die Hasen diesen Wurf schon? Dann muss bei seiner Ankunft ein fast
+    // gleicher eben erst eingeschlagen haben.
+    function bekannt(S, n, los = S.tick) {
+      if (n < K.N0 || n > K.N3) return false;
+      const an = los + WURF[n].flug, nah = S.k ? K.GLEICH : K.GLEICH0;
+      for (const q of S.weiten) if (betrag(q.n - n) <= nah && q.ab < an && an < q.ab + K.MERKT) return true;
+      return false;
+    }
     function werfen(S, P, wie) {
       const art = S.kugel;
-      const st = { nr: S.wnr, art, x: P.x, y: P.y, vx: P.vx, vy: P.vy, r: art === "kuh" ? K.RK : K.R, w: { n: 0 }, wie, alt: 0, boden: 0, dreh: 0, tabu: -1, tabuBis: 0, n: P.n };
+      const st = { nr: S.wnr, art, x: P.x, y: P.y, vx: P.vx, vy: P.vy, r: art === "kuh" ? K.RK : K.R, w: { n: 0 }, wie, alt: 0, boden: 0, dreh: 0, tabu: -1, tabuBis: 0, n: P.n, bekannt: wie !== "verkehrt" && wie !== "matt" && art === "stein" && bekannt(S, P.n) };
+      if (wie === "hoch" || wie === "flach") { S.weiten.push({ n: P.n, ab: S.tick + P.flug }); if (S.weiten.length > 6) S.weiten.shift(); }
       S.wnr += 1; S.wuerfe += 1;
       S.steine.push(st);
       S.arm = "laden"; S.n = 0; S.armVon = P.be;
@@ -368,6 +384,12 @@
     function trifft(S, st, f) {
       if (f.faellt) return;
       const dx = st.x - f.x;
+      if (st.bekannt && (f.art === "hase" || f.art === "leiter")) {
+        // Den kennen sie: über den flachen hinweg, vor dem steilen zur Seite.
+        const flach = st.boden > 0 || -st.vy < betrag(st.vx);
+        if (S.tick - f.hopp > K.HOPP && st.y < (flach ? 1.9 : 3.6) && betrag(dx + st.vx * 0.1) < 1.3) { f.hopp = S.tick; f.weich = flach ? 0 : dx < 0 ? 1 : -1; S.ereignis.push({ art: "hopp", f }); }
+        return;
+      }
       if (dx > f.b + st.r * 0.8 || dx < -f.b - st.r * 0.8) return;
       if (f.luft) {
         const dy = st.y - f.y;
@@ -451,7 +473,7 @@
             S.ereignis.push({ art: "erde", st, x: st.x, wucht: wurzel(st.vx * st.vx + auf * auf), flach });
             // Der erste Aufschlag trifft auch, wer dicht daneben steht.
             for (const f of S.feinde) {
-              if (f.weg || f.luft || (f.art !== "hase" && f.art !== "leiter")) continue;
+              if (f.weg || f.luft || st.bekannt || (f.art !== "hase" && f.art !== "leiter")) continue;
               if (betrag(f.x - st.x) < f.b + st.r + K.NEBEN && st.tabu !== f.id) { st.tabu = f.id; st.tabuBis = S.tick + 40; erledigt(S, f, st.w, "schlag", st.vx, 6); }
             }
             st.vx *= abprall(st.vx, auf, st.art === "kuh");
@@ -609,7 +631,7 @@
       return WURF[0].be;
     }
 
-    return { K, DT, ART, NEU, WURF, zurueck, abprall, sinus, cosinus, klemm, lerp, wuerfel, neueWelt, seite, neuerLauf, schritt, armBei };
+    return { K, DT, ART, NEU, WURF, zurueck, abprall, sinus, cosinus, klemm, lerp, wuerfel, neueWelt, seite, neuerLauf, schritt, armBei, bekannt };
   }
 
   // ---------------------------------------------------------------------------
@@ -621,9 +643,10 @@
     // anfangs einschätzt (s, wird mit jedem Wurf kleiner, lernt); sicht: so
     // lange (s) braucht er, bis er Neues beachtet; pause: Bedenkzeit nach
     // jedem Wurf (s); neu: zusätzlich beim ersten Mal; flach: ob er den
-    // flachen Wurf schon kennt (0 … 1).
+    // flachen Wurf schon kennt (0 … 1); weiss: ob er weiss, dass sie über den
+    // gleichen Wurf hüpfen.
     function pilotNeu(art = {}) {
-      const p = { hand: 0, gefuehl: 0, lernt: 14, sicht: 0, pause: 0.05, neu: 0, flach: 1, klug: 1, saat: 1, ...art };
+      const p = { hand: 0, gefuehl: 0, lernt: 14, sicht: 0, pause: 0.05, neu: 0, flach: 1, klug: 1, weiss: 1, saat: 1, ...art };
       return { ...p, rnd: kern.wuerfel(Math.imul(p.saat, 2654435761) >>> 0), plan: null, bereit: 0, wuerfe: 0, kennt: new Set(), vergeben: new Map() };
     }
     const norm = (p) => { const u = Math.max(1e-9, p.rnd()), v = p.rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185 * v); };
@@ -631,7 +654,7 @@
     // Was bringt ein Wurf, der jetzt beginnt und nach n Schritten losgelassen
     // wird? Der Stein fliegt gegen Angreifer, die so weiterlaufen wie jetzt.
     function wert(S, n, da, p) {
-      const P = WURF[n];
+      const P = WURF[n], kennen = p.weiss && S.kugel === "stein" && kern.bekannt(S, n, S.tick + n);
       let x = P.x, y = P.y, vx = P.vx, vy = P.vy, boden = 0, anzahl = 0, gut = 0;
       const ids = []; let spaet = 0;
       const r = S.kugel === "kuh" ? K.RK : K.R, tot = new Set();
@@ -649,7 +672,7 @@
         if (boden && vx < 0.9 || x > 15.6) { if (!landet) break; }
         const wucht2 = vx * vx + vy * vy;
         for (const f of da) {
-          if (tot.has(f.id)) continue;
+          if (tot.has(f.id) || (kennen && (f.art === "hase" || f.art === "leiter"))) continue;
           const steht = Math.max(f.steht, S.verwirrt);
           const lauf = f.fern ? Math.max(f.fern, f.x - f.v * DT * t) : f.x - f.v * DT * Math.max(0, t - steht);
           const dx = x - lauf;
@@ -1211,6 +1234,7 @@
   const RUBRIK = {
     hase: ["Die Hasen", ""], schnecke: ["Die Schnecke", "Flach prallt ab: von oben!"], leiter: ["Die Leiter", "Sie rennen!"], turm: ["Der Turm", "Oben treffen, dann kippt er"],
     kroete: ["Die Schildkröte", "Flach unten durch!"], schleuder: ["Die Schleuder", "Sie schiesst zurück"], storch: ["Der Storch", "Er bringt eine Bombe"], ramme: ["Der Rammbock", "Mehrmals treffen!"], drache: ["Der Drache", "Vier Treffer: +10"],
+    hopp: ["Sie hüpfen!", "Zweimal gleich weit: Das kennen sie"],
   };
   for (const [k, [name, rat]] of Object.entries(RUBRIK)) bild(`rubrik-${k}`, -4.6, -1.2, 4.6, 1.75, (c) => {
     // Ein Schriftband aus Pergament, darauf die Rubrik.
@@ -1895,7 +1919,7 @@
     if (!f.luft) lege("schatten", x, 0, 0, f.b * 1.25, 1.1, a);
     switch (f.art) {
       case "hase":
-        if (freut) hase(x, 0, state.zeit * 9 + f.ph, farbeVon(f.id), "freut", f.id % 3 === 0, a);
+        if (S.tick - f.hopp < K.HOPP) { const h = sin((S.tick - f.hopp) / K.HOPP * Math.PI); hase(x + f.weich * 0.95 * h, (f.weich ? 0.75 : 1.35) * h, 0.9 + h * 0.5, farbeVon(f.id), "marsch", f.id % 3 === 0, a); } else if (freut) hase(x, 0, state.zeit * 9 + f.ph, farbeVon(f.id), "freut", f.id % 3 === 0, a);
         else hase(x, 0, ph, farbeVon(f.id), wirr ? "wirr" : "marsch", f.id % 3 === 0, a, wirr && sin(state.zeit * 3 + f.ph) > 0 ? -1 : 1);
         break;
       case "schnecke": {
@@ -1905,8 +1929,11 @@
         break;
       }
       case "leiter":
-        hase(x + 0.72, 0, ph * 0.8 + 1.5, farbeVon(f.id), "traegt", false, a); hase(x - 0.72, 0, ph * 0.8, farbeVon(f.id + 1), "traegt", true, a);
-        lege("leiter", x, 1.5 + 0.05 * sin(ph), 0.03 * sin(ph * 0.5), 1, 1, a);
+        {
+          const h = S.tick - f.hopp < K.HOPP ? sin((S.tick - f.hopp) / K.HOPP * Math.PI) : 0, X = x + f.weich * 0.95 * h, Y = (f.weich ? 0.75 : 1.35) * h;
+          hase(X + 0.72, Y, ph * 0.8 + 1.5, farbeVon(f.id), "traegt", false, a); hase(X - 0.72, Y, ph * 0.8, farbeVon(f.id + 1), "traegt", true, a);
+          lege("leiter", X, Y + 1.5 + 0.05 * sin(ph), 0.03 * sin(ph * 0.5), 1, 1, a);
+        }
         break;
       case "turm": {
         // Kippt um den hinteren Fuss.
@@ -2269,6 +2296,11 @@
           break;
         }
         case "liegt": if (e.x < view.R + 1) teil(e.st.art === "kuh" ? "kuh" : "stein", e.x, e.y, 0, 0, 1, 0.5); break;
+        case "hopp":
+          // Den Wurf kennen sie: ein Quieken, etwas Staub – und einmal je Runde steht da, warum.
+          ton("hase", { laut: 0.35, hoehe: 1.5 + zw(-0.08, 0.08) }, 70); staub(e.f.x, 0.05, 1, 0.8);
+          if (!state.demo && !state.rubrik && !state.gesehen.has("hopp")) { state.gesehen.add("hopp"); state.rubrik = { art: "hopp", t0: state.zeit + 0.1 }; }
+          break;
         case "plumps": staub(e.x, e.y, 3, 0.7); ton("erde", { laut: 0.5, hoehe: 1.3 }, 0); teil("stein", e.x, e.y, 0, 0, 1, 0.5); break;
         case "platzt":
           stoss(0.4); spritzer("splitter", e.x, e.y, 14, 9); ton("holz", { laut: 1 }, 0);

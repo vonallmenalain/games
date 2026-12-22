@@ -2,9 +2,10 @@
   // Eine Buchseite, die lebt: Hasen, Schnecken und Türme ziehen gegen die
   // Burg. Wer die Mauer erreicht, bricht sie; danach entscheidet das Tor. Der
   // Pilot kommt in festen Welten weit, dieselbe Saat gibt denselben Lauf –
-  // hoch wie quer; nichts tun, Dauerhalten und Hämmern scheitern früh und fast
-  // ohne Punkte. Jeder Angreifer kommt an fester Stelle dazu, und seine Regel
-  // gilt: Schnecke nur von oben, Schildkröte nur unten durch, der Turm kippt
+  // hoch wie quer; nichts tun, Dauerhalten, Hämmern und blindes Werfen im
+  // Gleichtakt scheitern früh und fast ohne Punkte (über den zweiten gleichen
+  // Wurf hüpfen die Hasen hinweg). Jeder Angreifer kommt an fester Stelle dazu,
+  // und seine Regel gilt: Schnecke nur von oben, Schildkröte nur unten durch, der Turm kippt
   // oben und begräbt, wer folgt. Ohne WebGL malt dasselbe Spiel in 2D weiter.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
@@ -42,10 +43,44 @@
       const mitte = (l) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)];
       const saaten = Array.from({ length: 12 }, (_, i) => 1000 + i * 7919);
       const mensch = (o) => { const l = saaten.map((s, i) => { const p = pilot.pilotNeu({ saat: i + 1, ...o }); return lauf(s, (S) => pilot.hand(S, p)); }); return { zeit: Math.round(mitte(l.map((x) => x.ms)) / 1000), punkte: mitte(l.map((x) => x.punkte)), laengste: Math.round(Math.max(...l.map((x) => x.ms)) / 1000) }; };
-      const stufen = { neuling: mensch({ hand: 0.075, gefuehl: 0.13, lernt: 16, sicht: 0.5, pause: 0.5, neu: 1.1, flach: 0.25 }), geuebt: mensch({ hand: 0.04, gefuehl: 0.03, lernt: 8, sicht: 0.35, pause: 0.2, neu: 0.25 }) };
+      const stufen = { neuling: mensch({ hand: 0.075, gefuehl: 0.13, lernt: 16, sicht: 0.5, pause: 0.5, neu: 1.1, flach: 0.25, weiss: 0 }), geuebt: mensch({ hand: 0.04, gefuehl: 0.03, lernt: 8, sicht: 0.35, pause: 0.2, neu: 0.25 }) };
       const alle = (spieler) => { const l = saaten.slice(0, 8).map((s) => lauf(s, spieler())); return { zeit: Math.round(Math.max(...l.map((x) => x.ms)) / 1000), punkte: Math.max(...l.map((x) => x.punkte)) }; };
       const takt = (n) => () => (S) => (S.haelt ? (S.arm === "schwung" && S.n + 1 >= n ? 2 : 0) : S.arm === "bereit" ? 1 : 0);
       const dumm = { nichts: alle(() => () => 0), halten: alle(() => (S) => (S.haelt ? 0 : 1)), tippen: alle(takt(8)) };
+
+      // Blind im Gleichtakt: immer dieselbe Haltezeit, 0,2 bis 1,3 s, so
+      // schnell es geht oder mit Pausen, je dreissig Welten – das Schlimmste zählt.
+      const welten = Array.from({ length: 30 }, (_, i) => 1000 + i * 7919);
+      const gleich = (halt, pause) => {
+        const n = Math.round(halt / kern.DT), warte = Math.round(pause / kern.DT);
+        const l = welten.map((s) => { let lag = 0, seit = 0; return lauf(s, (S) => {
+          if (S.haelt) { if (S.arm === "schwung" || S.arm === "rueck") lag += 1; if (lag < n) return 0; lag = seit = 0; return 2; }
+          seit += 1;
+          return seit > warte && (S.arm === "bereit" || (S.arm === "laden" && S.n >= K.LADEN - K.LADEN_F)) ? 1 : 0;
+        }); });
+        return { zeit: mitte(l.map((x) => x.ms)) / 1000, punkte: mitte(l.map((x) => x.punkte)), zeitMax: Math.max(...l.map((x) => x.ms)) / 1000, punkteMax: Math.max(...l.map((x) => x.punkte)) };
+      };
+      const blind = { zeit: 0, punkte: 0, zeitMax: 0, punkteMax: 0 };
+      for (let i = 4; i <= 26; i += 1) for (const pause of [0, 0.5, 1.2]) { const b = gleich(i * 0.05, pause); for (const w of Object.keys(blind)) blind[w] = Math.max(blind[w], Math.round(b[w])); }
+      // Warum: Den zweiten gleichen Wurf kennen die Hasen und hüpfen darüber
+      // hinweg; ein anderer trifft sie, und nach gut drei Sekunden auch der gleiche.
+      const zweiter = (n, spaeter) => {
+        const S = kern.neuerLauf(kern.neueWelt(1)); S.gruppe = 1e9; S.feinde.length = 0;
+        const hase = (id, x) => ({ id, art: "hase", x, y: 0, b: 0.36, h: 1.45, hp: 1, n: 1, v: 0, ph: 0, steht: 0, kipp: 0, kv: 0, faellt: 0, alt: 9, fern: 0, luft: 0, lade: 0, weg: false, wurf: null, tat: 0, stockt: 0, hopp: -99, weich: 0 });
+        // Einer steht weit draussen, damit die Seite nicht umblättert.
+        S.feinde.push(hase(899, 60));
+        let huepft = 0;
+        const wurf = (m) => { for (let i = 0; i < 400 && S.arm !== "bereit"; i += 1) kern.schritt(S, 0); kern.schritt(S, 1); while (S.arm !== "schwung" || S.n + 1 < m) kern.schritt(S, 0); kern.schritt(S, 2); return S.steine.at(-1); };
+        const a = wurf(40).bekannt; for (let i = 0; i < spaeter; i += 1) kern.schritt(S, 0);
+        const b = wurf(n), P = kern.WURF[n];
+        for (let i = 0; i < 260; i += 1) {
+          // Sobald der erste Stein liegt, steht einer genau da, wo der zweite einschlägt.
+          if (S.feinde.length < 2 && !huepft && !S.treffer && S.steine.every((t) => t === b)) S.feinde.push(hase(900, P.x + P.vx * P.flug * kern.DT));
+          kern.schritt(S, 0); huepft += S.ereignis.filter((e) => e.art === "hopp").length;
+        }
+        return [a, b.bekannt, S.treffer, huepft > 0].join();
+      };
+      const kennen = { gleich: zweiter(41, 0), anders: zweiter(46, 0), spaeter: zweiter(40, 330) };
 
       // Neues an fester Stelle: in jeder Welt auf derselben Seite, einzeln.
       const NEU = { hase: 0, schnecke: 1, leiter: 1, turm: 2, kroete: 2, schleuder: 3, storch: 3, ramme: 4, drache: 5 };
@@ -59,7 +94,7 @@
       // Eine leere Welt, ein Angreifer, ein Stein, von Hand gesetzt.
       const probe = (art, o, dazu = []) => {
         const S = kern.neuerLauf(kern.neueWelt(1)); S.gruppe = 1e9; S.feinde.length = 0;
-        const A = kern.ART[art], neu = (a, x, id) => ({ id, art: a, x, y: kern.ART[a].luft || 0, b: kern.ART[a].b, h: kern.ART[a].h, hp: kern.ART[a].hp, n: kern.ART[a].n, v: 0, ph: 0, steht: 0, kipp: 0, kv: 0, faellt: 0, alt: 9, fern: 0, luft: kern.ART[a].luft || 0, lade: 0, weg: false, wurf: null, tat: 0, stockt: 0 });
+        const A = kern.ART[art], neu = (a, x, id) => ({ id, art: a, x, y: kern.ART[a].luft || 0, b: kern.ART[a].b, h: kern.ART[a].h, hp: kern.ART[a].hp, n: kern.ART[a].n, v: 0, ph: 0, steht: 0, kipp: 0, kv: 0, faellt: 0, alt: 9, fern: 0, luft: kern.ART[a].luft || 0, lade: 0, weg: false, wurf: null, tat: 0, stockt: 0, hopp: -99, weich: 0 });
         S.feinde.push(neu(art, 9, 900)); dazu.forEach(([a, x], i) => S.feinde.push(neu(a, x, 901 + i)));
         S.steine.push({ nr: 0, art: "stein", r: K.R, w: { n: 0 }, wie: "flach", alt: 0, boden: 0, dreh: 0, tabu: -1, tabuBis: 0, n: 0, ...o });
         let prallt = 0;
@@ -71,7 +106,7 @@
         schneckeOben: probe("schnecke", oben), schneckeFlach: probe("schnecke", unten), kroeteOben: probe("kroete", oben), kroeteFlach: probe("kroete", unten),
         reihe: probe("hase", unten, [["hase", 10], ["hase", 11]]), turmOben: probe("turm", { x: 5.5, y: 5.2, vx: 17, vy: 1 }, [["hase", 11.4], ["hase", 12.6]]), turmUnten: probe("turm", unten, [["hase", 11.4]]),
       };
-      return { genau, nochmal, stufen, dumm, falsch, tempo, bahn, flach, regel, maler: H.maler() };
+      return { genau, nochmal, stufen, dumm, falsch, tempo, bahn, flach, regel, blind, kennen, maler: H.maler() };
     });
     pruefe(/[Gg]edrückt halten/.test(satz) && /Loslassen/.test(satz) && satz.length < 140, `Burgbelagerung: Der Satz vor dem Start erklärt nicht, wie man wirft: «${satz}»`);
     pruefe(befund.genau.every((r) => r.tick * 11 >= 60000 && r.seite >= 2 && r.tuerme >= 1 && r.punkte > r.treffer && r.treffer >= 50 && r.grund !== "")
@@ -82,6 +117,11 @@
     pruefe(neuling.zeit >= 9 && neuling.zeit <= 45 && geuebt.zeit >= 45 && geuebt.zeit <= 150 && geuebt.punkte > neuling.punkte * 3 && geuebt.laengste < 260,
       `Burgbelagerung: Die Kurve stimmt nicht mehr (nachgebildete Spieler, Sekunden und Punkte): ${JSON.stringify(befund.stufen)}`);
     pruefe(Object.values(befund.dumm).every((d) => d.zeit <= 18 && d.punkte <= 3), `Burgbelagerung: Nichts tun, Dauerhalten oder Tippen reicht zu weit: ${JSON.stringify(befund.dumm)}`);
+    const { blind } = befund;
+    pruefe(blind.zeit <= 22 && blind.punkte <= 30 && blind.zeitMax <= 30 && blind.punkteMax <= 60 && blind.zeitMax < geuebt.zeit * 0.6 && blind.punkteMax < geuebt.punkte * 0.3,
+      `Burgbelagerung: Blindes Werfen im Gleichtakt trägt zu weit (Median und bester Lauf über alle Haltezeiten): ${JSON.stringify([blind, geuebt])}`);
+    pruefe(befund.kennen.gleich === "false,true,0,true" && befund.kennen.anders === "false,false,1,false" && befund.kennen.spaeter === "false,false,1,false",
+      `Burgbelagerung: Über den zweiten gleichen Wurf hüpfen die Hasen nicht, oder auch über andere: ${JSON.stringify(befund.kennen)}`);
     pruefe(befund.falsch === 0 && befund.tempo.every((v, i, l) => !i || v > l[i - 1]), `Burgbelagerung: Neue Angreifer kommen nicht an fester Stelle, oder das Tempo steigt nicht: ${JSON.stringify([befund.falsch, befund.tempo])}`);
     pruefe(befund.bahn.every((b, i, l) => (!i || (b.x > l[i - 1].x + 1.5 && b.steil < l[i - 1].steil)) && b.steil > 1.15) && befund.flach.every((b) => b.steil < 1),
       `Burgbelagerung: Später loslassen wirft nicht weiter und flacher: ${JSON.stringify([befund.bahn, befund.flach])}`);

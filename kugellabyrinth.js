@@ -1168,6 +1168,7 @@
       const a = (i / speichen) * TAU, c = Math.cos(a), s = Math.sin(a), q = (l, b) => [c * l - s * b, s * l + c * b], b0 = r * 0.1, b1 = r * 0.055, A = q(r * 0.14, -b0), B2 = q(innen + 0.02, -b1), C = q(innen + 0.02, b1), D = q(r * 0.14, b0), e = (t) => N.e(t[0], t[1], -0.01, 0, 0, 1, t[0] * 0.3, t[1] * 0.3);
       N.vier(e(A), e(B2), e(C), e(D)); N.wand(A[0], A[1], B2[0], B2[1], -dick, -0.01, 0.3); N.wand(C[0], C[1], D[0], D[1], -dick, -0.01, 0.3);
     }
+    N.bisNabe = N.idx.length;       // bis hier ebenes Blech, danach die Nabe
     N.dreh(0, 0, 0, [[r * 0.2, -dick], [r * 0.2, 0.03], [r * 0.16, 0.09 * r], [r * 0.09, 0.1 * r]], 22);
     N.stoff(STOFF.glatt, 1, "#ff2038"); N.dreh(0, 0, 0, [[r * 0.09, 0.09 * r], [r * 0.075, 0.13 * r], [r * 0.03, 0.15 * r]], 14, true);
   }
@@ -1227,6 +1228,33 @@
     c += b * u_glut;
     c = mix(c, u_tief * (1.0 + 0.3 * n.z), clamp((-v_pos.z - u_dunst.x) * u_dunst.y, 0.0, 0.93));
     o = vec4(ton(c), a);
+  }`;
+  // Die Radscheiben tief unten: dieselbe Rechnung wie oben, nur Licht, Spiegelung und
+  // Dunst je Ecke statt je Bildpunkt – die Flächen sind eben und fern, man sieht es nicht.
+  const VS_R = `${KOPF}
+  layout(location=0) in vec3 a_pos; layout(location=1) in vec3 a_nor; layout(location=2) in vec2 a_uv; layout(location=3) in vec3 a_col; layout(location=4) in vec2 a_mat;
+  uniform mat4 u_vp, u_mod; uniform vec3 u_auge, u_licht, u_lichtF, u_oben, u_unten, u_kerze, u_tief, u_glut; uniform mat3 u_raum; uniform vec2 u_dunst; uniform vec4 u_schein;
+  ${RAUM}
+  out vec3 v_uv, v_mal, v_sonne, v_plus; out vec2 v_feld;
+  void main() {
+    vec4 q4 = u_mod * vec4(a_pos, 1.0); vec3 q = q4.xyz, n = normalize(mat3(u_mod) * a_nor), s = normalize(u_auge - q), l = u_kerze - q; float d2 = dot(l, l), bl = a_mat.y - 1.0;
+    vec2 w = q.xy - u_licht.xy / u_licht.z * (q.z - 4.0); v_feld = vec2(w.x * 0.94 - w.y * 0.34, w.y * 0.94 + w.x * 0.34 + 1.0);
+    float weit = (q.y - u_schein.y) * u_schein.w, seit = max(abs(q.x) - 3.2, 0.0) * 0.3; weit = 1.0 / (1.0 + weit * weit + seit * seit);
+    vec3 e = raum(u_raum * reflect(-s, n), mix(0.4, 0.05, bl)); float f = 1.0 - max(dot(n, s), 0.0); f = f * f * f;
+    float dunst = clamp((-q.z - u_dunst.x) * u_dunst.y, 0.0, 0.93), k = (0.35 + 0.65 * weit) * (1.0 - dunst);
+    v_mal = ((mix(u_unten, u_oben, n.z * 0.5 + 0.5) + u_kerzeF * (max(dot(n, l) * inversesqrt(d2), 0.0) * 1.5 / (1.0 + d2 * 0.16))) * 0.32 + e * mix(0.62, 1.0, bl)) * k + u_glut * (1.0 - dunst);
+    v_sonne = u_lichtF * (max(dot(n, u_licht), 0.0) * weit * 0.32 * k);
+    v_plus = e * (f * 0.2 * k) + u_tief * ((1.0 + 0.3 * n.z) * dunst);
+    v_uv = vec3(a_uv, a_mat.x); gl_Position = u_vp * q4;
+  }`;
+  const FS_R = `${KOPF}
+  in vec3 v_uv, v_mal, v_sonne, v_plus; in vec2 v_feld; uniform sampler2DArray u_stoff; uniform vec3 u_ton; out vec4 o;
+  float kasten(vec2 p, vec2 h, float w) { vec2 d = smoothstep(h + w, h - w, abs(p)); return d.x * d.y; }
+  vec3 ton(vec3 c) { c = c * (2.3 * c + 0.05) / (c * (2.2 * c + 0.62) + 0.16); return sqrt(max(c, 0.0)); }
+  void main() {
+    vec3 b = texture(u_stoff, v_uv).rgb * u_ton; b *= b; vec2 w = vec2(v_feld.x, mod(v_feld.y, 10.0) - 5.0);
+    float feld = kasten(w, vec2(2.3, 3.3), 0.22) * (1.0 - 0.8 * smoothstep(0.2, 0.09, min(abs(w.x), abs(abs(w.y) - 1.15))));
+    o = vec4(ton(b * (v_mal + v_sonne * (0.42 + 0.78 * feld)) + v_plus), 1.0);
   }`;
   // Schatten: dieselben Leisten, dem Licht nach flachgedrückt.
   const VS_S = `${KOPF}
@@ -1463,7 +1491,7 @@
   // ---------------------------------------------------------------------------
   // Die beweglichen Dinge
   // ---------------------------------------------------------------------------
-  function netzHoch(name, bauen, cap = 1500) { const N = netzNeu(cap); bauen(N); bild.netz[name] = hoch(N); }
+  function netzHoch(name, bauen, cap = 1500) { const N = netzNeu(cap); bauen(N); bild.netz[name] = hoch(N, N.bisNabe ? { scheibe: [0, N.bisNabe], nabe: [N.bisNabe, N.idx.length - N.bisNabe] } : null); }
   function kugelNetz(N, n = 30) { for (let i = 0; i <= n; i += 1) { const a = (i / n) * Math.PI, z = Math.cos(a), r = Math.sin(a); for (let j = 0; j <= n; j += 1) { const w = (j / n) * TAU, x = Math.cos(w) * r, y = Math.sin(w) * r; N.e(x, y, z, x, y, z, 0, 0); } } for (let i = 0; i < n; i += 1) for (let j = 0; j < n; j += 1) { const a = i * (n + 1) + j; N.vier(a, a + n + 1, a + n + 2, a + 1); } }
   function dingeBauen() {
     netzHoch("kugel", kugelNetz);
@@ -1548,7 +1576,7 @@
   // ---------------------------------------------------------------------------
   function grafikBauen() {
     bild.leer = gl.createVertexArray();
-    bild.prog.welt = programm(VS, FS); bild.prog.schatten = programm(VS_S, FS_S); bild.prog.kugel = programm(VS_K, FS_K); bild.prog.murmel = programm(VS_K, FS_M); bild.prog.funken = programm(VS_F, FS_F); bild.prog.grund = programm(VS_H, FS_H);
+    bild.prog.welt = programm(VS, FS); bild.prog.rad = programm(VS_R, FS_R); bild.prog.schatten = programm(VS_S, FS_S); bild.prog.kugel = programm(VS_K, FS_K); bild.prog.murmel = programm(VS_K, FS_M); bild.prog.funken = programm(VS_F, FS_F); bild.prog.grund = programm(VS_H, FS_H);
     stoffeMalen(); dingeBauen();
     stapel.vao = gl.createVertexArray(); stapel.vbo = gl.createBuffer();
     const ibo = gl.createBuffer(), l = new Uint16Array(STAPEL_N * 6);
@@ -1652,8 +1680,8 @@
   let prog = null;
   function nimm(p) { if (prog !== p) { gl.useProgram(p.p); prog = p; } return p.u; }
   const raumSetzen = (u) => { gl.uniform3fv(u.u_e0, licht.e0); gl.uniform3fv(u.u_e1, licht.e1); gl.uniform3fv(u.u_fenster, licht.fenster); gl.uniform3fv(u.u_kerzeF, licht.kerzeF); };
-  function weltSetzen() {
-    const u = nimm(bild.prog.welt);
+  function weltSetzen(p = bild.prog.welt) {
+    const u = nimm(p);
     gl.uniformMatrix4fv(u.u_vp, false, cam.vp); gl.uniform3fv(u.u_auge, cam.auge); gl.uniform3fv(u.u_licht, licht.L); gl.uniform3fv(u.u_lichtF, licht.licht); gl.uniform3fv(u.u_oben, licht.oben); gl.uniform3fv(u.u_unten, licht.unten);
     gl.uniform3fv(u.u_kerze, licht.kerze); gl.uniform3fv(u.u_tief, licht.tief); gl.uniformMatrix3fv(u.u_raum, false, cam.R); gl.uniform2f(u.u_dunst, 1.5 - cam.z, 0.085); gl.uniform1f(u.u_deck, 1); gl.uniform3f(u.u_glut, 0, 0, 0); gl.uniform3f(u.u_ton, 1, 1, 1); gl.uniform4f(u.u_schein, 0, state.kugel.y + 2.2 * (1 - cam.nah), 0, 0.085 + 0.24 * cam.nah); gl.uniform1i(u.u_stoff, 0); raumSetzen(u);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, bild.stoff);
@@ -1709,27 +1737,47 @@
   }
 
   const PLANET = [[1.5, 0.95, 0.75], [0.75, 0.95, 1.6], [1.5, 1.25, 0.8]];
+  // Die Räder dieses Bildes, von vorn nach hinten: So wird kein verdecktes schattiert.
+  const RAEDER = Array.from({ length: 80 }, () => ({ name: "", x: 0, y: 0, z: 0, r: 1, w: 0 }));
+  let radZahl = 0;
+  function radMerken(name, x, y, z, r, w) { if (radZahl >= RAEDER.length) return; const q = RAEDER[radZahl]; radZahl += 1; q.name = name; q.x = x; q.y = y; q.z = z; q.r = r; q.w = w; }
   function maleTiefe() {
     // Das Räderwerk tief unter den Brettern; an den Rändern steigt es herauf.
-    const y0 = cam.y - 9, S = state.S, A = kastenVon(brett(S.W, S.k)), breit = view.cssW > view.cssH, f = farbe(A.rad), u = prog.u;
-    gl.uniform3f(u.u_glut, 0.03, 0.018, 0.008);
+    const y0 = cam.y - 9, S = state.S, A = kastenVon(brett(S.W, S.k)), breit = view.cssW > view.cssH, f = farbe(A.rad), t = state.zeit;
+    for (const q of RAEDER) q.z = -99;
+    radZahl = 0;
     for (let j = Math.floor(y0 / 5.5); j <= Math.floor((cam.y + 22) / 5.5); j += 1) {
-      const h = (n) => { const q = Math.sin(j * 127.1 + n * 311.7) * 43758.5453; return q - Math.floor(q); }, dir = j % 2 ? 1 : -1, t = state.zeit;
-      const y = j * 5.5;
-      radMalen("rad1", (h(1) - 0.5) * 3.2, y + 1.5, -7.6 - h(2) * 1.2, 3.5 + h(3) * 1.1, dir * t * 0.16 + h(4), f, u);
-      radMalen("rad0", (h(5) > 0.5 ? 1 : -1) * (2.6 + h(6)), y - 1.2, -6.1 - h(7), 1.9 + h(8) * 0.5, -dir * t * 0.36 + h(9), f, u);
-      radMalen("rad2", (h(10) - 0.5) * 5, y + 3.4, -4.6, 0.9, dir * t * 0.8, f, u);
+      const h = (n) => { const q = Math.sin(j * 127.1 + n * 311.7) * 43758.5453; return q - Math.floor(q); }, dir = j % 2 ? 1 : -1, y = j * 5.5;
+      radMerken("rad1", (h(1) - 0.5) * 3.2, y + 1.5, -7.6 - h(2) * 1.2, 3.5 + h(3) * 1.1, dir * t * 0.16 + h(4));
+      radMerken("rad0", (h(5) > 0.5 ? 1 : -1) * (2.6 + h(6)), y - 1.2, -6.1 - h(7), 1.9 + h(8) * 0.5, -dir * t * 0.36 + h(9));
+      radMerken("rad2", (h(10) - 0.5) * 5, y + 3.4, -4.6, 0.9, dir * t * 0.8);
       if (breit) for (const s of [-1, 1]) {
-        radMalen("rad1", s * (7.1 + h(11 + s) * 0.8), y + 1.2 + s, -2.4 - h(13 + s) * 0.8, 3.1 + h(15 + s) * 0.5, s * dir * t * 0.2 + h(3), f, u);
-        radMalen("rad0", s * (5.1 + h(17 + s) * 0.4), y + 3.6, -1.5, 1.15 + h(19 + s) * 0.2, -s * dir * t * 0.55, f, u);
-        radMalen("rad0", s * (11 + h(21 + s)), y - 0.8, -3.2, 2.6, -s * dir * t * 0.26, f, u);
+        radMerken("rad1", s * (7.1 + h(11 + s) * 0.8), y + 1.2 + s, -2.4 - h(13 + s) * 0.8, 3.1 + h(15 + s) * 0.5, s * dir * t * 0.2 + h(3));
+        radMerken("rad0", s * (5.1 + h(17 + s) * 0.4), y + 3.6, -1.5, 1.15 + h(19 + s) * 0.2, -s * dir * t * 0.55);
+        radMerken("rad0", s * (11 + h(21 + s)), y - 0.8, -3.2, 2.6, -s * dir * t * 0.26);
       }
     }
-    gl.uniform3f(u.u_glut, 0, 0, 0); gl.uniform3f(u.u_ton, 1, 1, 1);
+    RAEDER.sort((a, b) => b.z - a.z);
+    // Erst die Naben (rund, mit Rubin: volle Rechnung), dann die Scheiben.
+    for (const teil2 of ["nabe", "scheibe"]) {
+      if (teil2 === "scheibe") weltSetzen(bild.prog.rad); else weltSetzen();
+      gl.uniform3f(prog.u.u_glut, 0.03, 0.018, 0.008); gl.uniform3f(prog.u.u_ton, f[0], f[1], f[2]);
+      for (let i = 0; i < radZahl; i += 1) { const q = RAEDER[i]; male(bild.netz[q.name], lage(mod2, q.x, q.y, q.z + cam.z * 0.4, q.w, 0, q.r), teil2); }
+    }
+    const u = nimm(bild.prog.welt);
+    gl.uniform3f(u.u_glut, 0, 0, 0);
     if (licht.sterne > 0.6) for (let j = Math.floor(y0 / 9); j <= Math.floor((cam.y + 20) / 9); j += 1) { const s = j % 2 ? 1 : -1, c = PLANET[((j % 3) + 3) % 3]; gl.uniform3f(u.u_ton, c[0], c[1], c[2]); maleDing("planet", s * (breit ? 6.6 : 3.3), j * 9, -5.4, state.zeit * 0.1, 0.5, 1 + (((j % 3) + 3) % 3) * 0.25); }
     gl.uniform3f(u.u_ton, 1, 1, 1);
   }
-  function radMalen(name, x, y, z, r, w, f, u) { gl.uniform3f(u.u_ton, f[0], f[1], f[2]); maleDing(name, x, y, z + cam.z * 0.4, w, 0, r); }
+  // Der Grund: nur noch, wo nichts davor steht.
+  function maleGrund() {
+    const u = nimm(bild.prog.grund);
+    gl.uniform3fv(u.u_tief, licht.tief); gl.uniform4f(u.u_ort, state.bildNeig.x * 0.5, state.bildNeig.y * 0.5, cam.y * 0.045, 0); gl.uniform1f(u.u_sterne, licht.sterne); gl.uniform1f(u.u_zeit, state.zeit % 600); gl.uniform1f(u.u_seite, view.cssW / view.cssH); raumSetzen(u);
+    gl.bindVertexArray(bild.leer); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
+    nimm(bild.prog.welt);
+  }
+  // Durch Glas und Eis sieht man hindurch: So viel vom Brett deckt.
+  const deckt = (B) => { const A = kastenVon(B); return B.glatt && A.boden !== STOFF.eis ? 0.42 : A.durch || 1; };
 
   function maleWelt() {
     const S = state.S, u0 = cam;
@@ -1738,24 +1786,25 @@
     gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.stencilMask(255); gl.clearStencil(0); gl.colorMask(true, true, true, true); gl.depthMask(true);
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.disable(gl.STENCIL_TEST);
     lichtMischen(state.kugel.y);
-    // Der Grund.
-    let u = nimm(bild.prog.grund);
-    gl.uniform3fv(u.u_tief, licht.tief); gl.uniform4f(u.u_ort, state.bildNeig.x * 0.5, state.bildNeig.y * 0.5, cam.y * 0.045, 0); gl.uniform1f(u.u_sterne, licht.sterne); gl.uniform1f(u.u_zeit, state.zeit % 600); gl.uniform1f(u.u_seite, view.cssW / view.cssH); raumSetzen(u);
-    gl.bindVertexArray(bild.leer); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
     weltSetzen();
-    maleTiefe();
     const kA = Math.max(-1, S.kNaechst - 3), kB = S.k + 4;
     bretterBauen(Math.max(kA, S.k - 3), Math.max(S.k + 1, Math.min(kB, S.k + 2)), false);
-    // Erst, was klappt oder stürzt, dann, was liegt.
-    for (const ruht of [false, true]) for (let k = kB; k >= kA; k -= 1) { const N = bild.br.get(k); if (N && ruht === (k >= S.kNaechst && (state.auf.get(k) ?? 0) >= 0.55)) maleBrett(brett(S.W, k), N); }
-    maleDinge();
+    // Was deckt, zuerst, dahinter Räder und Grund, zuletzt das Durchsichtige; je erst,
+    // was klappt oder stürzt, dann, was liegt.
+    let klar = false;
+    const bretter = (durch) => { for (const ruht of [false, true]) for (let k = kB; k >= kA; k -= 1) { const N = bild.br.get(k), B = N && brett(S.W, k); if (!N || ruht !== (k >= S.kNaechst && (state.auf.get(k) ?? 0) >= 0.55)) continue; if ((deckt(B) < 1) !== durch) { klar = true; continue; } maleBrett(B, N); } };
+    bretter(false);
+    const glas = klar;
+    if (!glas) maleDinge();
+    maleTiefe(); maleGrund();
+    if (glas) { bretter(true); maleDinge(); }
     maleKugel(u0);
     maleLichter();
   }
   const VOLL = [1, 1, 1];
   function maleBrett(B, N) {
     if (!brettLage(mod, B)) return;
-    const S = state.S, A = kastenVon(B), durch = B.glatt && A.boden !== STOFF.eis ? 0.42 : A.durch || 1, liegt = Math.abs(mod[6]) < 0.02 && B.k >= S.kNaechst;
+    const S = state.S, A = kastenVon(B), durch = deckt(B), liegt = Math.abs(mod[6]) < 0.02 && B.k >= S.kNaechst;
     // Glüht es? Kurz bevor es klappt, werden die Fugen rot.
     const zittert = S.warnte.has(B.k) && liegt ? 0.5 + 0.5 * Math.sin(state.zeit * 24) : 0;
     let u = prog.u;
@@ -1767,7 +1816,7 @@
     gl.stencilMask(0); male(N, mod, "einlage"); ohneStanze();
     male(N, mod, "rest"); if (zittert) gl.uniform3f(u.u_glut, 1.2 * zittert, 0.1 * zittert, 0.02); male(N, mod, "leisten"); if (zittert) gl.uniform3f(u.u_glut, 0, 0, 0); male(N, mod, "schrauben");
     // Was noch in Bewegung ist, darf kein anderes Brett durchlöchern.
-    if (mod[6]) { gl.stencilMask(255); gl.clear(gl.STENCIL_BUFFER_BIT); gl.stencilMask(0); }
+    if (mod[6]) { gl.stencilMask(durch < 1 ? 2 : 255); gl.clear(gl.STENCIL_BUFFER_BIT); gl.stencilMask(0); }
     // Die Schatten der Leisten, nur wo Boden ist, jeder Fleck höchstens einmal.
     if (!liegt) return;
     nimm(bild.prog.schatten); u = prog.u;

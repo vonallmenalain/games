@@ -706,6 +706,7 @@
     angesagt: new Set(),
     letzterKnall: 0,        // Bildzeit des letzten Knalls (für die Hinweise)
     zischt: 0,
+    halt: 0,                // so lange (s) steht der Platz nach einem wuchtigen Treffer still
     leer: 0,                // Weg des Fingers (px) seit dem letzten Knall (für die Hinweise)
     neuling: true,
     beruehrung: false,
@@ -1916,7 +1917,7 @@
       farbe(f[0], f[1], f[2], a, 0.15); mitte(R.koerper, X(x - 0.2 * k), Y(y + 2.067 * k), m * 2.8 * k, m * 4.267 * k);
       const hx = x + o.a / HAND_Q * k, hy = y + (2.6 + o.b / HAND_Q) * k; farbe(f[0], f[1], f[2], a, 0.4);
       const sx = X(x), sy = Y(y + 2.6 * k), ex = X(hx), ey = Y(hy), l = Math.hypot(ex - sx, ey - sy); gedreht(R.voll, (sx + ex) / 2, (sy + ey) / 2, l, m * 0.09, Math.atan2(ey - sy, ex - sx));
-      namen.push({ ...o, sx: X(x), sy: Y(y + 4.2 * k), weit: "" });
+      namen.push({ ...o, sx: X(x), sy: Y(y + 4.2 * k) - 15 * ((i - 1) >> 1), weit: "" });
     });
   }
 
@@ -2031,6 +2032,8 @@
         ringAuf(e.x, e.y, e.r, e.doppel); nebelReissen(e.x, e.y, e.r * 1.25, e.doppel ? 1.6 : 1); zugMerken(e.doppel);
         Object.assign(state.blitz, { x: e.x, y: e.y, k: e.doppel ? 2.0 : 0.8 + 0.3 * k, w: e.doppel ? 0.10 : 0.42 });
         state.stoss = Math.max(state.stoss, e.doppel ? 1 : 0.35 + 0.25 * k);
+        // Ein Treffer mit Wucht hält den Platz einen Augenblick an; die Schnur läuft weiter.
+        if (spiel && !ruhig()) state.halt = e.doppel ? 0.07 : e.n >= 2 ? 0.045 : 0;
         for (let i = 0, n = e.doppel ? 34 : 13; i < n; i += 1) { const w = Math.random() * TAU, v = (4 + Math.random() * 11) * (e.doppel ? 1.6 : 1); teil(FUNKE, e.x, e.y, Math.cos(w) * v + e.ux * 3, Math.sin(w) * v + e.uy * 3, 0.22 + Math.random() * 0.3, 0.07 + Math.random() * 0.05, 1, 0.8, 0.42); }
         for (let i = 0; i < 9; i += 1) { const w = Math.random() * TAU, v = 2 + Math.random() * 5; teil(STAUB, e.x + Math.cos(w) * 0.3, e.y + Math.sin(w) * 0.3, Math.cos(w) * v, Math.sin(w) * v, 0.5 + Math.random() * 0.5, 0.05 + Math.random() * 0.06, 0.95, 0.98, 1); }
         if (e.doppel) ton("geisselchloepfer.doppel", { laut: 1, hoehe: zufallHoch }, 0);
@@ -2162,8 +2165,9 @@
   }
   function spielTakt(dt) {
     const S = state.S;
-    state.rest = Math.min(state.rest + dt * 1000, 400);
     if (!state.autopilot) fingerTakt(dt);
+    if (state.halt > 0) { state.halt -= dt; return; }
+    state.rest = Math.min(state.rest + dt * 1000, 400);
     while (state.rest >= K.TAKT_MS && !S.aus) {
       state.rest -= K.TAKT_MS;
       if (state.autopilot) pilotSchritt(S, state.autopilot, state.P, true);
@@ -2336,7 +2340,7 @@
     state.P = kern.geisselNeu();
     Object.assign(state, {
       phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, restG: 0, knallWartet: null, probe: 0, schauC: 0, ziel: null,
-      ort: { a: 0, b: 0, c: 0 }, licht: [1, 1, 1], amb: 1, dichte: 1, windBild: 0, stoss: 0, ansage: null, angesagt: new Set(), letzterKnall: 0, zischt: 0, leer: 0,
+      ort: { a: 0, b: 0, c: 0 }, licht: [1, 1, 1], amb: 1, dichte: 1, windBild: 0, stoss: 0, ansage: null, angesagt: new Set(), letzterKnall: 0, zischt: 0, leer: 0, halt: 0,
     });
     state.neuling = !((Number(store.read()?.runs) || 0) >= 3);
     if (state.autopilot) state.autopilot = kern.pilotNeu(state.autopilotArt || {});
