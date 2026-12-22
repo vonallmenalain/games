@@ -36,11 +36,18 @@
     return platz;
   }
 
+  // So viele Bildpunkte je CSS-Pixel: höchstens 2, auf grossen Schirmen und
+  // ohne WebGL weniger – und noch etwas weniger, wenn es zäh wird (gueteTakt).
+  function feinheit(cssW, cssH, ohneGl = !licht.ok) {
+    const deckel = ohneGl ? 1.35e6 : state.beruehrung ? 2.4e6 : 5.2e6;
+    const d = Math.min(shellApi.geraetDpr?.() || window.devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(deckel / (cssW * cssH))));
+    return Math.round(Math.max(0.6, d * licht.fein) * 100) / 100;
+  }
   function messen() {
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth);
     const cssH = Math.max(80, feld.clientHeight);
-    const dpr = shellApi.bildpunkte(cssW, cssH, 2);
+    const dpr = feinheit(cssW, cssH);
     const frei = Math.min(cssH * 0.3, shell?.frei?.(canvas) || 0);
     if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr && frei === view.frei) { schnittMessen(); return; }
     const neu = cssW !== view.cssW || cssH !== view.cssH;
@@ -286,7 +293,7 @@
       gl_FragColor = vec4(c, 1.0);
     }`;
 
-  const licht = { gl: null, ok: false, prog: null, u: {}, tex: {}, guete: 1, traege: false, mittel: 16, zaeh: 0, letzt: 0, w: 0, h: 0 };
+  const licht = { gl: null, ok: false, geht: false, fein: 1, stufe: 0, anfang: 16, prog: null, u: {}, tex: {}, guete: 1, traege: false, mittel: 16, zaeh: 0, letzt: 0, w: 0, h: 0 };
   // Das weiche Rauschen, aus dem Linien, Schwaden und Holz entstehen (kachelt).
   let rauschPx = null;
   const RN = 128;
@@ -341,8 +348,9 @@
       licht.gl = schnitt.getContext("webgl2", wahl) || schnitt.getContext("webgl", wahl);
       if (licht.gl) glBauen();
     } catch (fehler) { console.warn(fehler); licht.ok = false; }
-    schnitt.addEventListener("webglcontextlost", (event) => { event.preventDefault(); licht.ok = false; });
+    schnitt.addEventListener("webglcontextlost", (event) => { event.preventDefault(); licht.ok = false; licht.geht = false; orte.ersatz = null; orte.arbeit = null; });
     schnitt.addEventListener("webglcontextrestored", () => {
+      if (licht.aus) return;
       try { glBauen(); orteVerwerfen(); } catch (fehler) { console.warn(fehler); }
     });
   }
@@ -403,21 +411,40 @@
     schnitt.width = w; schnitt.height = h;
   }
 
-  // Wird es zäh, malt der Holzschnitt gröber – und wo gar nichts hilft
-  // (kein Grafikchip), liegt das vorgemalte Bild darunter.
+  // Wird es zäh, malt der Holzschnitt gröber, dann auch die Figuren. Bringt das
+  // alles nichts (ein Handy im Stromsparmodus zeigt ohnehin nur 30 Bilder),
+  // wird wieder fein gemalt. Und wo gar nichts hilft (kein Grafikchip), kommt
+  // das gemalte Bild an seine Stelle – sobald es fertig ist (vorratTakt).
+  const STUFEN_GL = [[1, 1], [0.78, 1], [0.61, 1], [0.5, 0.85], [0.5, 0.7]];
   function gueteTakt(now) {
     const d = licht.letzt ? now - licht.letzt : 0;
     licht.letzt = now;
-    if (!licht.ok || !d || d > 200 || document.hidden || licht.fest || state.phase === "ende") return;
+    if (licht.geht || !d || d > 200 || document.hidden || licht.fest || state.phase === "ende") return;
     licht.mittel += (d - licht.mittel) * 0.07;
-    const grenze = licht.traege ? 27 : 21;
-    licht.zaeh = licht.mittel > grenze ? licht.zaeh + d : 0;
+    licht.zaeh = licht.mittel > (licht.traege || !licht.ok ? 27 : 21) ? licht.zaeh + d : 0;
     if (licht.zaeh < 700) return;
+    const mittel = licht.mittel;
     licht.zaeh = 0;
-    if (licht.guete > 0.52 && !licht.traege) licht.guete = Math.max(0.5, licht.guete * 0.78);
-    else if (licht.traege && licht.guete > 0.35) licht.guete = 0.35;
-    else if (licht.traege || licht.mittel > 48) { licht.ok = false; licht.aus = true; schnitt.width = 2; schnitt.height = 2; }
     licht.mittel = 16;
+    if (!licht.ok) {
+      if (licht.fein > 0.65) licht.fein *= 0.8;
+      return;
+    }
+    if (licht.traege) {
+      if (licht.guete > 0.35) licht.guete = 0.35; else licht.geht = true;
+      return;
+    }
+    if (!licht.stufe) licht.anfang = mittel;
+    if (licht.stufe < STUFEN_GL.length - 1) licht.stufe += 1;
+    else if (mittel > licht.anfang * 0.88) { licht.stufe = 0; licht.fest = true; }
+    else if (mittel > 48) { licht.fein = 1; licht.geht = true; return; }
+    [licht.guete, licht.fein] = STUFEN_GL[licht.stufe];
+  }
+  // Das gemalte Bild steht: Der Holzschnitt aus dem Grafikchip geht.
+  function lichtAus() {
+    licht.ok = false; licht.aus = true; licht.geht = false;
+    orte.arbeit = null; orte.ersatz = null;
+    if (schnitt) { schnitt.width = 2; schnitt.height = 2; }
   }
 
   const wellenPx = new Float32Array(WELLEN_MAX * 4);
@@ -474,9 +501,10 @@
   // ---------------------------------------------------------------------------
   // Die Orte: je ein Bild von allem, was um den Platz herum steht
   // ---------------------------------------------------------------------------
-  const orte = { masse: null, grund: [null, null, null, null], hell: [null, null, null, null], naechst: 0, arbeit: null, figur: 0 };
+  const orte = { masse: null, grund: [null, null, null, null], hell: [null, null, null, null], naechst: 0, arbeit: null, figur: 0, eilt: -1 };
   function orteVerwerfen() {
     orte.arbeit = null;
+    orte.ersatz = null;
     orte.grund = [null, null, null, null];
     orte.hell = [null, null, null, null];
     if (licht.gl && licht.tex.ort) licht.tex.ort.forEach((t, i) => { if (t) { licht.gl.deleteTexture(t); licht.tex.ort[i] = null; } });
@@ -509,16 +537,18 @@
   // Licht (hell). Daraus scheint er um den Trychler und in den Klangwellen durch.
   function* grundMalen(o) {
     const c = document.createElement("canvas");
-    c.width = view.pw; c.height = view.ph;
+    // So fein, wie die Leinwand ohne WebGL ist (view passt sich erst danach an).
+    const dpr = feinheit(view.cssW, view.cssH, true), je = dpr / view.dpr, teiler = 2;
+    c.width = Math.round(view.cssW * dpr); c.height = Math.round(view.cssH * dpr);
     const k = c.getContext("2d");
-    const teiler = view.pw * view.ph > 1.6e6 ? 3 : 2;
-    const w = Math.ceil(view.pw / teiler), h = Math.ceil(view.ph / teiler);
+    const w = Math.ceil(c.width / teiler), h = Math.ceil(c.height / teiler);
+    const ox = (view.ox * je) / teiler, oy = (view.oy * je) / teiler;
     const b = document.createElement("canvas");
     b.width = w; b.height = h;
     const kb = b.getContext("2d");
     const bild1 = kb.createImageData(w, h);
     const bild2 = kb.createImageData(w, h), px2 = bild2.data;
-    const px = bild1.data, R = rauschen(), f = FARBEN[o], M = view.m / teiler;
+    const px = bild1.data, R = rauschen(), f = FARBEN[o], M = (view.m * je) / teiler;
     const lies = (x, y, i) => R[((Math.floor(y * RN) & (RN - 1)) * RN + (Math.floor(x * RN) & (RN - 1))) * 4 + i] / 255;
     const weich = (x, y, i) => {
       const u = x * RN - 0.5, v = y * RN - 0.5, a = Math.floor(u), c0 = Math.floor(v), fx = u - a, fy = v - c0;
@@ -528,10 +558,10 @@
     const L = FACKELN[o].map((q) => [QX(q.x, q.y), QY(q.x, q.y)]);
     const kante = 0.9 / M;
     for (let y = 0; y < h; y += 1) {
-      const qy = (y - view.oy / teiler) / M;
-      if (y % 12 === 0) yield;
+      const qy = (y - oy) / M;
+      if (y % 6 === 0) yield;
       for (let x = 0; x < w; x += 1) {
-        const qx = (x - view.ox / teiler) / M;
+        const qx = (x - ox) / M;
         let warm = 0.03;
         for (const [lx, ly] of L) { const d = 1 - ((qx - lx) ** 2 + (qy - ly) ** 2) / 1100; if (d > 0) warm += d * d * 0.55; }
         const phi = qy * 0.36 + (weich(qx * 0.0105, qy * 0.0105, 0) - 0.5) * 7 + (weich(qx * 0.0105, qy * 0.0105, 1) - 0.5) * 1.5;
@@ -551,19 +581,19 @@
     kb.putImageData(bild1, 0, 0);
     k.imageSmoothingEnabled = true;
     k.drawImage(b, 0, 0, w * teiler, h * teiler);
-    k.scale(view.dpr, view.dpr);
+    k.scale(dpr, dpr);
     yield* ortMalen(k, o);
     yield;
     // Im hellen Bild steht nur der Schnee: Was rundherum steht, fällt heraus.
     const e = document.createElement("canvas");
     e.width = w; e.height = h;
     const ke = e.getContext("2d");
-    ke.scale(view.dpr / teiler, view.dpr / teiler);
+    ke.scale(dpr / teiler, dpr / teiler);
     yield* ortMalen(ke, o);
     kb.putImageData(bild2, 0, 0);
     kb.globalCompositeOperation = "destination-out";
     kb.drawImage(e, 0, 0);
-    orte.hell[o] = { c: b, teiler, muster: g.createPattern(b, "no-repeat") };
+    orte.hell[o] = { c: b, teiler: teiler / dpr, muster: g.createPattern(b, "no-repeat") };
     orte.grund[o] = c;
   }
   const ortDa = (o) => Boolean(licht.ok ? licht.tex.ort[o] : orte.grund[o]);
@@ -581,9 +611,16 @@
   function vorratTakt() {
     if (!view.pw || state.phase === "ende") return;
     if (orte.figur < FIGUREN.length) { geistBild(...FIGUREN[orte.figur]); orte.figur += 1; return; }
+    if (licht.geht) {
+      // Der Wechsel zum gemalten Bild: zuerst fertig malen, dann tauschen.
+      if (!orte.ersatz) orte.ersatz = { o: state.ort, lauf: grundMalen(state.ort) };
+      const bis = performance.now() + 5;
+      while (performance.now() < bis) if (orte.ersatz.lauf.next().done) { lichtAus(); break; }
+      return;
+    }
     if (state.zeit < orte.naechst) return;
     if (!orte.arbeit) {
-      const o = [0, 1, 2, 3].find((i) => !ortDa(i));
+      const o = [state.ort, orte.eilt, 0, 1, 2, 3].find((i) => i >= 0 && !ortDa(i));
       if (o === undefined) { orte.naechst = state.zeit + 3; return; }
       orte.arbeit = { o, lauf: licht.ok ? umgebungMalen(o) : grundMalen(o) };
     }

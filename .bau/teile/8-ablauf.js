@@ -154,7 +154,7 @@
     state.beruehrung = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
     promptEl = shell.el("p", "cm-prompt tyl-prompt", "");
     shell.play.append(promptEl, buildPlatz());
-    view.cssW = 0;
+    // Gleich gross wie vorher? Dann sind Orte und Figuren schon gemalt.
     messen();
     promptSetzen();
     nebenbei(0);
@@ -349,7 +349,7 @@
     // Standbilder und die Vorführung); oder ganz ohne WebGL (für die Prüfung).
     guete(g1) {
       licht.fest = true;
-      if (g1 > 0) { licht.guete = g1; licht.w = 0; schnittMessen(); } else { licht.ok = false; licht.aus = true; }
+      if (g1 > 0) { licht.guete = g1; licht.w = 0; schnittMessen(); } else lichtAus();
     },
     // Die nächste Runde in einer festen Nacht – und gleich dorthin.
     halte: (saat) => zufall.halte?.(saat),

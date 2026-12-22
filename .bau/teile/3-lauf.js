@@ -214,7 +214,6 @@
         state.kommen.set(e.id, state.zeit);
         if (e.neu) neueArt(e);
       } else if (e.art === "zuckt") ton("trychler.zuckt", { laut: 0.42 }, 90);
-      else if (e.art === "zielt") { for (let i = 0; i < 5; i += 1) klang()?.ton?.("trychler.schnabel", { laut: 0.2 + i * 0.04, hoehe: 0.8 + i * 0.06, verzoegerung: (e.ziel / 1000) * (0.1 + 0.17 * i) }); }
       else if (e.art === "stoss") ton("trychler.stoss", { laut: 0.4 }, 60);
       else if (e.art === "wirr") {
         ton("trychler.wirr", { laut: 0.5 }, 200);
@@ -279,6 +278,8 @@
   function ortTakt(S) {
     const soll = kern.ortBei(S.ms + 500);
     if (soll === state.ort || state.wechsel) return;
+    // Noch nicht fertig gemalt? Dann kommt er ein paar Bilder später.
+    if (!ortDa(soll) && S.ms < K.ORTE[soll] + 9000) { orte.eilt = soll; return; }
     ortWechseln(soll, S.x, S.y);
   }
   function ortWechseln(nach, x, y) {
@@ -336,6 +337,12 @@
       shell.setCount(state.punkte);
     }
     if (state.kommen.size > S.F.length + 30) state.kommen.clear();
+    // Der Schnabel klappert immer höher, solange die Geiss zielt.
+    for (const F of S.F) {
+      if (F.art !== "geiss" || F.z !== "zielt") continue;
+      const i = Math.floor((F.t - 120) / 190);
+      if (i >= 0 && i < 5 && (F.t - 120) - i * 190 < K.TAKT_MS) ton("trychler.schnabel", { laut: 0.2 + i * 0.04, hoehe: 0.8 + i * 0.06 }, 40);
+    }
   }
 
   function spielTakt(dt) {

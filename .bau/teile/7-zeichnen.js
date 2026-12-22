@@ -398,8 +398,8 @@
   let lichtBlatt = null;
   function lichtFleck(H, x, y, r, a) {
     if (a <= 0.02) return;
-    const n = Math.max(8, Math.round(r / H.teiler)), q = n * 2;
-    if (!lichtBlatt) { const c = document.createElement("canvas"); lichtBlatt = { c, k: c.getContext("2d"), n: 0, maske: new Map() }; }
+    const je = H.teiler * view.dpr, n = Math.max(8, Math.round(r / je)), q = n * 2;
+    if (!lichtBlatt) { const c = document.createElement("canvas"); c.width = 2; c.height = 2; lichtBlatt = { c, k: c.getContext("2d"), n: 0, maske: new Map() }; }
     if (lichtBlatt.c.width < q) { lichtBlatt.c.width = q; lichtBlatt.c.height = q; }
     if (!lichtBlatt.maske.has(n)) {
       if (lichtBlatt.maske.size > 6) lichtBlatt.maske.clear();
@@ -409,25 +409,55 @@
       k.fillStyle = lg; k.fillRect(0, 0, q, q);
       lichtBlatt.maske.set(n, c);
     }
-    const k = lichtBlatt.k, sx = Math.round((x - ruck.x) / H.teiler) - n, sy = Math.round((y - ruck.y) / H.teiler) - n;
+    const k = lichtBlatt.k, sx = Math.round((x - ruck.x) / je) - n, sy = Math.round((y - ruck.y) / je) - n;
     k.globalCompositeOperation = "source-over";
     k.clearRect(0, 0, q, q);
     k.drawImage(H.c, -sx, -sy);
     k.globalCompositeOperation = "destination-in";
     k.drawImage(lichtBlatt.maske.get(n), 0, 0);
     g.globalAlpha = Math.min(1, a);
-    g.drawImage(lichtBlatt.c, 0, 0, q, q, sx * H.teiler + ruck.x, sy * H.teiler + ruck.y, q * H.teiler, q * H.teiler);
+    g.drawImage(lichtBlatt.c, 0, 0, q, q, sx * je + ruck.x, sy * je + ruck.y, q * je, q * je);
     g.globalAlpha = 1;
+  }
+  function grundAuf(c) {
+    if (c.width === view.pw && c.height === view.ph) g.drawImage(c, ruck.x, ruck.y);
+    else g.drawImage(c, ruck.x, ruck.y, view.pw, view.ph);
+  }
+  // Der Nebel: das Gitter als kleines Bild, weich darübergezogen.
+  let schwaden = null;
+  function nebel2D() {
+    const w = gitter.w, h = gitter.h, m = view.m;
+    if (!schwaden || schwaden.c.width !== w || schwaden.c.height !== h) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const k = c.getContext("2d");
+      schwaden = { c, k, bild: k.createImageData(w, h) };
+    }
+    const px = schwaden.bild.data, f = FARBEN[state.ort].nebel, R = rauschen(), z = state.zeit;
+    for (let y = 0; y < h; y += 1) {
+      const ry = (Math.floor(y * 2.1 + z * 0.8) & (RN - 1)) * RN;
+      const rand = Math.min(1, y / 14, (h - 1 - y) / 6);      // oben und unten läuft er aus
+      for (let x = 0; x < w; x += 1) {
+        const n = gitter.nebel[y * w + x], i = (y * w + x) * 4;
+        if (n < 0.01) { px[i + 3] = 0; continue; }
+        const r = R[(ry + (Math.floor(x * 1.3 + z * 2.4) & (RN - 1))) * 4] / 255;
+        const l = 170 + r * 70;
+        px[i] = f[0] * l; px[i + 1] = f[1] * l; px[i + 2] = f[2] * l;
+        px[i + 3] = 255 * rand * Math.min(0.86, n * (0.55 + r * 0.6));
+      }
+    }
+    schwaden.k.putImageData(schwaden.bild, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(schwaden.c, view.ox + ruck.x - UEBER * m, view.oy + ruck.y - UEBER * m, w * ZELLE * m, h * ZELLE * m);
   }
   function grund2D() {
     const W = state.wechsel, a = ortGrund(state.ort);
     if (W) {
       const r = wechselRadius() * view.m;
-      g.drawImage(ortGrund(W.von), ruck.x, ruck.y);
+      grundAuf(ortGrund(W.von));
       g.save(); g.beginPath(); g.arc(SX(W.x, W.y), SY(W.x, W.y), Math.max(1, r), 0, TAU); g.clip();
-      g.drawImage(a, ruck.x, ruck.y); g.restore();
-    } else g.drawImage(a, ruck.x, ruck.y);
-    const b = jetzt, m = view.m, H = orte.hell[state.ort];
+      grundAuf(a); g.restore();
+    } else grundAuf(a);
+    const b = jetzt, m = view.m, H = orte.hell[state.ort], je = H.teiler * view.dpr;
     // Das Licht: Aus dem hellen Schnee ein weicher Fleck um Figur und Glocke …
     lichtFleck(H, SX(b.x, b.y), SY(b.x, b.y), 27 * m, state.endet ? 0.25 : 0.95);
     if (state.glut > 0.1) lichtFleck(H, SX(b.bx, b.by), SY(b.bx, b.by), 21 * m, state.glut);
@@ -435,29 +465,17 @@
     for (const w of state.wellen) {
       const k = 1 - w.t / (w.art === 1 ? 2.4 : 1.15);
       if (k <= 0.02) continue;
-      g.setTransform(H.teiler, 0, 0, H.teiler, ruck.x, ruck.y);
+      g.setTransform(je, 0, 0, je, ruck.x, ruck.y);
       g.strokeStyle = H.muster;
-      for (let i = 0; i < 2; i += 1) {
-        g.globalAlpha = clamp(k * (0.4 + 0.6 * k) * w.kraft * (i ? 0.7 : 0.45), 0, 1);
-        g.lineWidth = ((i ? 4.5 : 9) * m) / H.teiler;
-        g.beginPath(); g.arc((SX(w.x, w.y) - ruck.x) / H.teiler, (SY(w.x, w.y) - ruck.y) / H.teiler, Math.max(1, w.r * m) / H.teiler, 0, TAU); g.stroke();
+      for (let i = 0; i < 3; i += 1) {
+        g.globalAlpha = clamp(k * (0.4 + 0.6 * k) * w.kraft * (0.3 + i * 0.16), 0, 1);
+        g.lineWidth = ((11 - i * 3.4) * m) / je;
+        g.beginPath(); g.arc((SX(w.x, w.y) - ruck.x) / je, (SY(w.x, w.y) - ruck.y) / je, Math.max(1, w.r * m) / je, 0, TAU); g.stroke();
       }
       g.setTransform(1, 0, 0, 1, 0, 0);
     }
     g.globalAlpha = 1;
-    if (kern.nebel(state.S.ms) > 0.02 && state.phase !== "bereit") {
-      const f = FARBEN[state.ort].nebel.map((v) => Math.round(v * 200)).join(", ");
-      const bl = schein(f, 15);
-      for (let y = 6; y < view.qh + 8; y += 13) {
-        for (let x = 4; x < view.qw + 8; x += 13) {
-          const i = Math.round((x + UEBER) / ZELLE), j = Math.round((y + UEBER) / ZELLE), n = gitter.nebel[j * gitter.w + i];
-          if (n < 0.08) continue;
-          g.globalAlpha = Math.min(0.85, n * 0.95);
-          g.drawImage(bl, Math.round(view.ox + (x + Math.sin(state.zeit * 0.5 + y) * 3) * m - bl.width / 2), Math.round(view.oy + y * m - bl.height / 2));
-        }
-      }
-      g.globalAlpha = 1;
-    }
+    if (kern.nebel(state.S.ms) > 0.02 && state.phase !== "bereit") nebel2D();
     if (state.endet) { g.globalAlpha = todAnteil() * 0.55; g.fillStyle = "#0b0a26"; g.fillRect(0, 0, view.pw, view.ph); g.globalAlpha = 1; }
   }
 

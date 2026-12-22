@@ -1037,7 +1037,6 @@
         state.kommen.set(e.id, state.zeit);
         if (e.neu) neueArt(e);
       } else if (e.art === "zuckt") ton("trychler.zuckt", { laut: 0.42 }, 90);
-      else if (e.art === "zielt") { for (let i = 0; i < 5; i += 1) klang()?.ton?.("trychler.schnabel", { laut: 0.2 + i * 0.04, hoehe: 0.8 + i * 0.06, verzoegerung: (e.ziel / 1000) * (0.1 + 0.17 * i) }); }
       else if (e.art === "stoss") ton("trychler.stoss", { laut: 0.4 }, 60);
       else if (e.art === "wirr") {
         ton("trychler.wirr", { laut: 0.5 }, 200);
@@ -1102,6 +1101,8 @@
   function ortTakt(S) {
     const soll = kern.ortBei(S.ms + 500);
     if (soll === state.ort || state.wechsel) return;
+    // Noch nicht fertig gemalt? Dann kommt er ein paar Bilder später.
+    if (!ortDa(soll) && S.ms < K.ORTE[soll] + 9000) { orte.eilt = soll; return; }
     ortWechseln(soll, S.x, S.y);
   }
   function ortWechseln(nach, x, y) {
@@ -1159,6 +1160,12 @@
       shell.setCount(state.punkte);
     }
     if (state.kommen.size > S.F.length + 30) state.kommen.clear();
+    // Der Schnabel klappert immer höher, solange die Geiss zielt.
+    for (const F of S.F) {
+      if (F.art !== "geiss" || F.z !== "zielt") continue;
+      const i = Math.floor((F.t - 120) / 190);
+      if (i >= 0 && i < 5 && (F.t - 120) - i * 190 < K.TAKT_MS) ton("trychler.schnabel", { laut: 0.2 + i * 0.04, hoehe: 0.8 + i * 0.06 }, 40);
+    }
   }
 
   function spielTakt(dt) {
@@ -1314,11 +1321,18 @@
     return platz;
   }
 
+  // So viele Bildpunkte je CSS-Pixel: höchstens 2, auf grossen Schirmen und
+  // ohne WebGL weniger – und noch etwas weniger, wenn es zäh wird (gueteTakt).
+  function feinheit(cssW, cssH, ohneGl = !licht.ok) {
+    const deckel = ohneGl ? 1.35e6 : state.beruehrung ? 2.4e6 : 5.2e6;
+    const d = Math.min(shellApi.geraetDpr?.() || window.devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(deckel / (cssW * cssH))));
+    return Math.round(Math.max(0.6, d * licht.fein) * 100) / 100;
+  }
   function messen() {
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth);
     const cssH = Math.max(80, feld.clientHeight);
-    const dpr = shellApi.bildpunkte(cssW, cssH, 2);
+    const dpr = feinheit(cssW, cssH);
     const frei = Math.min(cssH * 0.3, shell?.frei?.(canvas) || 0);
     if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr && frei === view.frei) { schnittMessen(); return; }
     const neu = cssW !== view.cssW || cssH !== view.cssH;
@@ -1564,7 +1578,7 @@
       gl_FragColor = vec4(c, 1.0);
     }`;
 
-  const licht = { gl: null, ok: false, prog: null, u: {}, tex: {}, guete: 1, traege: false, mittel: 16, zaeh: 0, letzt: 0, w: 0, h: 0 };
+  const licht = { gl: null, ok: false, geht: false, fein: 1, stufe: 0, anfang: 16, prog: null, u: {}, tex: {}, guete: 1, traege: false, mittel: 16, zaeh: 0, letzt: 0, w: 0, h: 0 };
   // Das weiche Rauschen, aus dem Linien, Schwaden und Holz entstehen (kachelt).
   let rauschPx = null;
   const RN = 128;
@@ -1619,8 +1633,9 @@
       licht.gl = schnitt.getContext("webgl2", wahl) || schnitt.getContext("webgl", wahl);
       if (licht.gl) glBauen();
     } catch (fehler) { console.warn(fehler); licht.ok = false; }
-    schnitt.addEventListener("webglcontextlost", (event) => { event.preventDefault(); licht.ok = false; });
+    schnitt.addEventListener("webglcontextlost", (event) => { event.preventDefault(); licht.ok = false; licht.geht = false; orte.ersatz = null; orte.arbeit = null; });
     schnitt.addEventListener("webglcontextrestored", () => {
+      if (licht.aus) return;
       try { glBauen(); orteVerwerfen(); } catch (fehler) { console.warn(fehler); }
     });
   }
@@ -1681,21 +1696,40 @@
     schnitt.width = w; schnitt.height = h;
   }
 
-  // Wird es zäh, malt der Holzschnitt gröber – und wo gar nichts hilft
-  // (kein Grafikchip), liegt das vorgemalte Bild darunter.
+  // Wird es zäh, malt der Holzschnitt gröber, dann auch die Figuren. Bringt das
+  // alles nichts (ein Handy im Stromsparmodus zeigt ohnehin nur 30 Bilder),
+  // wird wieder fein gemalt. Und wo gar nichts hilft (kein Grafikchip), kommt
+  // das gemalte Bild an seine Stelle – sobald es fertig ist (vorratTakt).
+  const STUFEN_GL = [[1, 1], [0.78, 1], [0.61, 1], [0.5, 0.85], [0.5, 0.7]];
   function gueteTakt(now) {
     const d = licht.letzt ? now - licht.letzt : 0;
     licht.letzt = now;
-    if (!licht.ok || !d || d > 200 || document.hidden || licht.fest || state.phase === "ende") return;
+    if (licht.geht || !d || d > 200 || document.hidden || licht.fest || state.phase === "ende") return;
     licht.mittel += (d - licht.mittel) * 0.07;
-    const grenze = licht.traege ? 27 : 21;
-    licht.zaeh = licht.mittel > grenze ? licht.zaeh + d : 0;
+    licht.zaeh = licht.mittel > (licht.traege || !licht.ok ? 27 : 21) ? licht.zaeh + d : 0;
     if (licht.zaeh < 700) return;
+    const mittel = licht.mittel;
     licht.zaeh = 0;
-    if (licht.guete > 0.52 && !licht.traege) licht.guete = Math.max(0.5, licht.guete * 0.78);
-    else if (licht.traege && licht.guete > 0.35) licht.guete = 0.35;
-    else if (licht.traege || licht.mittel > 48) { licht.ok = false; licht.aus = true; schnitt.width = 2; schnitt.height = 2; }
     licht.mittel = 16;
+    if (!licht.ok) {
+      if (licht.fein > 0.65) licht.fein *= 0.8;
+      return;
+    }
+    if (licht.traege) {
+      if (licht.guete > 0.35) licht.guete = 0.35; else licht.geht = true;
+      return;
+    }
+    if (!licht.stufe) licht.anfang = mittel;
+    if (licht.stufe < STUFEN_GL.length - 1) licht.stufe += 1;
+    else if (mittel > licht.anfang * 0.88) { licht.stufe = 0; licht.fest = true; }
+    else if (mittel > 48) { licht.fein = 1; licht.geht = true; return; }
+    [licht.guete, licht.fein] = STUFEN_GL[licht.stufe];
+  }
+  // Das gemalte Bild steht: Der Holzschnitt aus dem Grafikchip geht.
+  function lichtAus() {
+    licht.ok = false; licht.aus = true; licht.geht = false;
+    orte.arbeit = null; orte.ersatz = null;
+    if (schnitt) { schnitt.width = 2; schnitt.height = 2; }
   }
 
   const wellenPx = new Float32Array(WELLEN_MAX * 4);
@@ -1752,9 +1786,10 @@
   // ---------------------------------------------------------------------------
   // Die Orte: je ein Bild von allem, was um den Platz herum steht
   // ---------------------------------------------------------------------------
-  const orte = { masse: null, grund: [null, null, null, null], hell: [null, null, null, null], naechst: 0, arbeit: null, figur: 0 };
+  const orte = { masse: null, grund: [null, null, null, null], hell: [null, null, null, null], naechst: 0, arbeit: null, figur: 0, eilt: -1 };
   function orteVerwerfen() {
     orte.arbeit = null;
+    orte.ersatz = null;
     orte.grund = [null, null, null, null];
     orte.hell = [null, null, null, null];
     if (licht.gl && licht.tex.ort) licht.tex.ort.forEach((t, i) => { if (t) { licht.gl.deleteTexture(t); licht.tex.ort[i] = null; } });
@@ -1787,16 +1822,18 @@
   // Licht (hell). Daraus scheint er um den Trychler und in den Klangwellen durch.
   function* grundMalen(o) {
     const c = document.createElement("canvas");
-    c.width = view.pw; c.height = view.ph;
+    // So fein, wie die Leinwand ohne WebGL ist (view passt sich erst danach an).
+    const dpr = feinheit(view.cssW, view.cssH, true), je = dpr / view.dpr, teiler = 2;
+    c.width = Math.round(view.cssW * dpr); c.height = Math.round(view.cssH * dpr);
     const k = c.getContext("2d");
-    const teiler = view.pw * view.ph > 1.6e6 ? 3 : 2;
-    const w = Math.ceil(view.pw / teiler), h = Math.ceil(view.ph / teiler);
+    const w = Math.ceil(c.width / teiler), h = Math.ceil(c.height / teiler);
+    const ox = (view.ox * je) / teiler, oy = (view.oy * je) / teiler;
     const b = document.createElement("canvas");
     b.width = w; b.height = h;
     const kb = b.getContext("2d");
     const bild1 = kb.createImageData(w, h);
     const bild2 = kb.createImageData(w, h), px2 = bild2.data;
-    const px = bild1.data, R = rauschen(), f = FARBEN[o], M = view.m / teiler;
+    const px = bild1.data, R = rauschen(), f = FARBEN[o], M = (view.m * je) / teiler;
     const lies = (x, y, i) => R[((Math.floor(y * RN) & (RN - 1)) * RN + (Math.floor(x * RN) & (RN - 1))) * 4 + i] / 255;
     const weich = (x, y, i) => {
       const u = x * RN - 0.5, v = y * RN - 0.5, a = Math.floor(u), c0 = Math.floor(v), fx = u - a, fy = v - c0;
@@ -1806,10 +1843,10 @@
     const L = FACKELN[o].map((q) => [QX(q.x, q.y), QY(q.x, q.y)]);
     const kante = 0.9 / M;
     for (let y = 0; y < h; y += 1) {
-      const qy = (y - view.oy / teiler) / M;
-      if (y % 12 === 0) yield;
+      const qy = (y - oy) / M;
+      if (y % 6 === 0) yield;
       for (let x = 0; x < w; x += 1) {
-        const qx = (x - view.ox / teiler) / M;
+        const qx = (x - ox) / M;
         let warm = 0.03;
         for (const [lx, ly] of L) { const d = 1 - ((qx - lx) ** 2 + (qy - ly) ** 2) / 1100; if (d > 0) warm += d * d * 0.55; }
         const phi = qy * 0.36 + (weich(qx * 0.0105, qy * 0.0105, 0) - 0.5) * 7 + (weich(qx * 0.0105, qy * 0.0105, 1) - 0.5) * 1.5;
@@ -1829,19 +1866,19 @@
     kb.putImageData(bild1, 0, 0);
     k.imageSmoothingEnabled = true;
     k.drawImage(b, 0, 0, w * teiler, h * teiler);
-    k.scale(view.dpr, view.dpr);
+    k.scale(dpr, dpr);
     yield* ortMalen(k, o);
     yield;
     // Im hellen Bild steht nur der Schnee: Was rundherum steht, fällt heraus.
     const e = document.createElement("canvas");
     e.width = w; e.height = h;
     const ke = e.getContext("2d");
-    ke.scale(view.dpr / teiler, view.dpr / teiler);
+    ke.scale(dpr / teiler, dpr / teiler);
     yield* ortMalen(ke, o);
     kb.putImageData(bild2, 0, 0);
     kb.globalCompositeOperation = "destination-out";
     kb.drawImage(e, 0, 0);
-    orte.hell[o] = { c: b, teiler, muster: g.createPattern(b, "no-repeat") };
+    orte.hell[o] = { c: b, teiler: teiler / dpr, muster: g.createPattern(b, "no-repeat") };
     orte.grund[o] = c;
   }
   const ortDa = (o) => Boolean(licht.ok ? licht.tex.ort[o] : orte.grund[o]);
@@ -1859,9 +1896,16 @@
   function vorratTakt() {
     if (!view.pw || state.phase === "ende") return;
     if (orte.figur < FIGUREN.length) { geistBild(...FIGUREN[orte.figur]); orte.figur += 1; return; }
+    if (licht.geht) {
+      // Der Wechsel zum gemalten Bild: zuerst fertig malen, dann tauschen.
+      if (!orte.ersatz) orte.ersatz = { o: state.ort, lauf: grundMalen(state.ort) };
+      const bis = performance.now() + 5;
+      while (performance.now() < bis) if (orte.ersatz.lauf.next().done) { lichtAus(); break; }
+      return;
+    }
     if (state.zeit < orte.naechst) return;
     if (!orte.arbeit) {
-      const o = [0, 1, 2, 3].find((i) => !ortDa(i));
+      const o = [state.ort, orte.eilt, 0, 1, 2, 3].find((i) => i >= 0 && !ortDa(i));
       if (o === undefined) { orte.naechst = state.zeit + 3; return; }
       orte.arbeit = { o, lauf: licht.ok ? umgebungMalen(o) : grundMalen(o) };
     }
@@ -3030,8 +3074,8 @@
   let lichtBlatt = null;
   function lichtFleck(H, x, y, r, a) {
     if (a <= 0.02) return;
-    const n = Math.max(8, Math.round(r / H.teiler)), q = n * 2;
-    if (!lichtBlatt) { const c = document.createElement("canvas"); lichtBlatt = { c, k: c.getContext("2d"), n: 0, maske: new Map() }; }
+    const je = H.teiler * view.dpr, n = Math.max(8, Math.round(r / je)), q = n * 2;
+    if (!lichtBlatt) { const c = document.createElement("canvas"); c.width = 2; c.height = 2; lichtBlatt = { c, k: c.getContext("2d"), n: 0, maske: new Map() }; }
     if (lichtBlatt.c.width < q) { lichtBlatt.c.width = q; lichtBlatt.c.height = q; }
     if (!lichtBlatt.maske.has(n)) {
       if (lichtBlatt.maske.size > 6) lichtBlatt.maske.clear();
@@ -3041,25 +3085,55 @@
       k.fillStyle = lg; k.fillRect(0, 0, q, q);
       lichtBlatt.maske.set(n, c);
     }
-    const k = lichtBlatt.k, sx = Math.round((x - ruck.x) / H.teiler) - n, sy = Math.round((y - ruck.y) / H.teiler) - n;
+    const k = lichtBlatt.k, sx = Math.round((x - ruck.x) / je) - n, sy = Math.round((y - ruck.y) / je) - n;
     k.globalCompositeOperation = "source-over";
     k.clearRect(0, 0, q, q);
     k.drawImage(H.c, -sx, -sy);
     k.globalCompositeOperation = "destination-in";
     k.drawImage(lichtBlatt.maske.get(n), 0, 0);
     g.globalAlpha = Math.min(1, a);
-    g.drawImage(lichtBlatt.c, 0, 0, q, q, sx * H.teiler + ruck.x, sy * H.teiler + ruck.y, q * H.teiler, q * H.teiler);
+    g.drawImage(lichtBlatt.c, 0, 0, q, q, sx * je + ruck.x, sy * je + ruck.y, q * je, q * je);
     g.globalAlpha = 1;
+  }
+  function grundAuf(c) {
+    if (c.width === view.pw && c.height === view.ph) g.drawImage(c, ruck.x, ruck.y);
+    else g.drawImage(c, ruck.x, ruck.y, view.pw, view.ph);
+  }
+  // Der Nebel: das Gitter als kleines Bild, weich darübergezogen.
+  let schwaden = null;
+  function nebel2D() {
+    const w = gitter.w, h = gitter.h, m = view.m;
+    if (!schwaden || schwaden.c.width !== w || schwaden.c.height !== h) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const k = c.getContext("2d");
+      schwaden = { c, k, bild: k.createImageData(w, h) };
+    }
+    const px = schwaden.bild.data, f = FARBEN[state.ort].nebel, R = rauschen(), z = state.zeit;
+    for (let y = 0; y < h; y += 1) {
+      const ry = (Math.floor(y * 2.1 + z * 0.8) & (RN - 1)) * RN;
+      const rand = Math.min(1, y / 14, (h - 1 - y) / 6);      // oben und unten läuft er aus
+      for (let x = 0; x < w; x += 1) {
+        const n = gitter.nebel[y * w + x], i = (y * w + x) * 4;
+        if (n < 0.01) { px[i + 3] = 0; continue; }
+        const r = R[(ry + (Math.floor(x * 1.3 + z * 2.4) & (RN - 1))) * 4] / 255;
+        const l = 170 + r * 70;
+        px[i] = f[0] * l; px[i + 1] = f[1] * l; px[i + 2] = f[2] * l;
+        px[i + 3] = 255 * rand * Math.min(0.86, n * (0.55 + r * 0.6));
+      }
+    }
+    schwaden.k.putImageData(schwaden.bild, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(schwaden.c, view.ox + ruck.x - UEBER * m, view.oy + ruck.y - UEBER * m, w * ZELLE * m, h * ZELLE * m);
   }
   function grund2D() {
     const W = state.wechsel, a = ortGrund(state.ort);
     if (W) {
       const r = wechselRadius() * view.m;
-      g.drawImage(ortGrund(W.von), ruck.x, ruck.y);
+      grundAuf(ortGrund(W.von));
       g.save(); g.beginPath(); g.arc(SX(W.x, W.y), SY(W.x, W.y), Math.max(1, r), 0, TAU); g.clip();
-      g.drawImage(a, ruck.x, ruck.y); g.restore();
-    } else g.drawImage(a, ruck.x, ruck.y);
-    const b = jetzt, m = view.m, H = orte.hell[state.ort];
+      grundAuf(a); g.restore();
+    } else grundAuf(a);
+    const b = jetzt, m = view.m, H = orte.hell[state.ort], je = H.teiler * view.dpr;
     // Das Licht: Aus dem hellen Schnee ein weicher Fleck um Figur und Glocke …
     lichtFleck(H, SX(b.x, b.y), SY(b.x, b.y), 27 * m, state.endet ? 0.25 : 0.95);
     if (state.glut > 0.1) lichtFleck(H, SX(b.bx, b.by), SY(b.bx, b.by), 21 * m, state.glut);
@@ -3067,29 +3141,17 @@
     for (const w of state.wellen) {
       const k = 1 - w.t / (w.art === 1 ? 2.4 : 1.15);
       if (k <= 0.02) continue;
-      g.setTransform(H.teiler, 0, 0, H.teiler, ruck.x, ruck.y);
+      g.setTransform(je, 0, 0, je, ruck.x, ruck.y);
       g.strokeStyle = H.muster;
-      for (let i = 0; i < 2; i += 1) {
-        g.globalAlpha = clamp(k * (0.4 + 0.6 * k) * w.kraft * (i ? 0.7 : 0.45), 0, 1);
-        g.lineWidth = ((i ? 4.5 : 9) * m) / H.teiler;
-        g.beginPath(); g.arc((SX(w.x, w.y) - ruck.x) / H.teiler, (SY(w.x, w.y) - ruck.y) / H.teiler, Math.max(1, w.r * m) / H.teiler, 0, TAU); g.stroke();
+      for (let i = 0; i < 3; i += 1) {
+        g.globalAlpha = clamp(k * (0.4 + 0.6 * k) * w.kraft * (0.3 + i * 0.16), 0, 1);
+        g.lineWidth = ((11 - i * 3.4) * m) / je;
+        g.beginPath(); g.arc((SX(w.x, w.y) - ruck.x) / je, (SY(w.x, w.y) - ruck.y) / je, Math.max(1, w.r * m) / je, 0, TAU); g.stroke();
       }
       g.setTransform(1, 0, 0, 1, 0, 0);
     }
     g.globalAlpha = 1;
-    if (kern.nebel(state.S.ms) > 0.02 && state.phase !== "bereit") {
-      const f = FARBEN[state.ort].nebel.map((v) => Math.round(v * 200)).join(", ");
-      const bl = schein(f, 15);
-      for (let y = 6; y < view.qh + 8; y += 13) {
-        for (let x = 4; x < view.qw + 8; x += 13) {
-          const i = Math.round((x + UEBER) / ZELLE), j = Math.round((y + UEBER) / ZELLE), n = gitter.nebel[j * gitter.w + i];
-          if (n < 0.08) continue;
-          g.globalAlpha = Math.min(0.85, n * 0.95);
-          g.drawImage(bl, Math.round(view.ox + (x + Math.sin(state.zeit * 0.5 + y) * 3) * m - bl.width / 2), Math.round(view.oy + y * m - bl.height / 2));
-        }
-      }
-      g.globalAlpha = 1;
-    }
+    if (kern.nebel(state.S.ms) > 0.02 && state.phase !== "bereit") nebel2D();
     if (state.endet) { g.globalAlpha = todAnteil() * 0.55; g.fillStyle = "#0b0a26"; g.fillRect(0, 0, view.pw, view.ph); g.globalAlpha = 1; }
   }
 
@@ -3288,7 +3350,7 @@
     state.beruehrung = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
     promptEl = shell.el("p", "cm-prompt tyl-prompt", "");
     shell.play.append(promptEl, buildPlatz());
-    view.cssW = 0;
+    // Gleich gross wie vorher? Dann sind Orte und Figuren schon gemalt.
     messen();
     promptSetzen();
     nebenbei(0);
@@ -3483,7 +3545,7 @@
     // Standbilder und die Vorführung); oder ganz ohne WebGL (für die Prüfung).
     guete(g1) {
       licht.fest = true;
-      if (g1 > 0) { licht.guete = g1; licht.w = 0; schnittMessen(); } else { licht.ok = false; licht.aus = true; }
+      if (g1 > 0) { licht.guete = g1; licht.w = 0; schnittMessen(); } else lichtAus();
     },
     // Die nächste Runde in einer festen Nacht – und gleich dorthin.
     halte: (saat) => zufall.halte?.(saat),
