@@ -9,35 +9,34 @@
  * Der Balken steigt von selbst (tempo(), je höher, desto schneller). Links
  * halten hebt das linke Ende, rechts halten das rechte (K.ZUG); beide Seiten
  * zusammen: Es geht schneller hinauf (K.BEIDE). Eine Neigung bleibt, bis man
- * gegenhält – und auf der Schräge rollt das Stück mit seiner ganzen Trägheit
+ * gegenhält – und auf der Schräge rollt der Flügel mit seiner ganzen Trägheit
  * zur tiefen Seite. Rollt es über das Ende hinaus (K.RAND), fällt es.
  *
- * Offene Fenster sind Löcher: Steht das Stück davor, fällt es in die falsche
+ * Offene Fenster sind Löcher: Steht der Flügel davor, fällt er in die falsche
  * Wohnung. In jedem fünften Stockwerk (K.GOLD_ALLE) winkt im goldenen Fenster
- * die Kundschaft: Wer das Stück davor bringt, liefert ab, bekommt ein
- * Trinkgeld – umso mehr, je rascher es ging – und das nächste Stück. Fass,
- * Badewanne, Standuhr und Käselaib rollen jedes auf seine Art (STUECKE).
+ * die Kundschaft: Wer ihn davor bringt, liefert ab, bekommt ein Trinkgeld –
+ * umso mehr, je rascher es ging –, und am Haken kommt der nächste Flügel.
  *
  * Punkte: jeder Meter einer, dazu die Trinkgelder.
  *
  * Alles kommt einzeln und an fester Stelle dazu (FEST, TERRASSE): offene
- * Fenster im 2. Stock, das goldene im 5., Rollläden im Takt im 8., die Tauben
- * im 11., die Böe im 16., das Seil, das nachgibt, im 21. Danach mischt die
- * Saat; stockBauen sucht dabei immer zuerst den Weg, den man rollen kann,
- * und stellt die offenen Fenster darum herum.
+ * Fenster im 2. Stock, das goldene im 5., Rollläden im Takt im 8., der Wind
+ * im 11., das Seil, das nachgibt, im 21. Danach mischt die Saat; stockBauen
+ * sucht dabei immer zuerst den Weg, den man rollen kann, und stellt die
+ * offenen Fenster darum herum.
  *
  * Gerechnet wird in festen Schritten (K.TAKT_MS), nur mit Grundrechenarten
  * und Wurzeln: Dieselbe Saat (zufall.js) und dieselben Züge geben auf jedem
  * Gerät denselben Lauf. Gezogen wird auf den Schritt genau; die Aufzeichnung
  * (geist.js) fasst je drei Schritte (33 ms) in eine Probe: c hält für jeden
  * davon links und rechts als Bits, dazu 64, wenn hier Schluss war. a und b
- * sagen, wo das Stück ist (in Zentimetern). Wer einen Lauf anschaut, sieht
+ * sagen, wo der Flügel ist (in Zentimetern). Wer einen Lauf anschaut, sieht
  * ihn daraus Schritt für Schritt neu entstehen.
  *
  * Das Bild (WebGL 2): Jedes Stockwerk ist ein einziges Netz, im Voraus
  * gebaut (stockSchritte, je Bild ein Fenster); die Muster und Papierfiguren
  * werden beim Laden einmal gemalt (musterMalen). Das Auge steht auf der Höhe
- * des Balkens: Dort decken sich Stück und Fenster genau, und in die Zimmer
+ * des Balkens: Dort decken sich Flügel und Fenster genau, und in die Zimmer
  * darüber schaut man von unten hinein. Ohne WebGL zeichnet maleFlach ein
  * einfacheres Bild derselben Welt.
  */
@@ -62,7 +61,7 @@
   };
 
   // --- Kern: Anfang ---
-  // Der Kern: das Haus, der Balken, das Stück darauf und was sonst noch
+  // Der Kern: das Haus, der Balken, der Flügel darauf und was sonst noch
   // daran rüttelt – ohne Bild und ohne Ton. Längen in Metern, Zeiten in
   // Sekunden; y wächst nach oben, x nach rechts, 0 ist die Mitte des Hauses.
   function kernBauen(Z = {}) {
@@ -71,7 +70,7 @@
       // in eine Probe – gezogen wird trotzdem auf den Schritt genau.
       TAKT_MS: 11, EIN: 3,
       // Der Balken: halb so lang ist er LH (Seil zu Seil 2 · LH). Rollt die
-      // Mitte des Stücks weiter als RAND, fällt es herunter.
+      // Mitte des Flügels weiter als RAND, fällt er herunter.
       LH: 3.6, RAND: 3.3, Y0: 1.35,
       // Die Seile: Von selbst steigt der Balken mit tempo(); das gezogene
       // Ende um ZUG schneller, das andere bleibt derweil zurück (RUHE mal
@@ -81,12 +80,13 @@
       // rastet er waagrecht kurz ein (RAST Sekunden) – sonst liesse er sich
       // kaum gerade stellen.
       NEIG: 0.4, RAST: 0.07,
-      // Wie stark die Neigung das Stück zieht.
-      G: 15.5,
+      // Wie stark die Neigung den Flügel zieht, wie rasch er ausrollt (BREMS,
+      // je Sekunde) und was es braucht, bis er überhaupt rollt (HAFT, m/s²).
+      G: 15.5, BREMS: 0.85, HAFT: 0.26,
       // Die Stockwerke: unten der Laden (EG hoch), dann jedes H hoch, das Sims
       // der Fenster SIMS über dem Boden, das Fenster FH hoch und 2 · FB breit.
       EG: 5.0, H: 3.6, SIMS: 0.85, FH: 2.0, FB: 0.76,
-      // Vor einem offenen Fenster fällt das Stück hinein, solange seine Räder
+      // Vor einem offenen Fenster fällt der Flügel hinein, solange seine Räder
       // zwischen Sims und BAND darüber sind und seine Mitte mindestens LUFT
       // innerhalb des Rahmens steht. Beim goldenen Fenster darf sie GOLD
       // ausserhalb sein.
@@ -94,23 +94,24 @@
       // Jedes GOLD_ALLE-te Stockwerk wartet die Kundschaft; jedes TERR-te
       // beginnt mit einer Terrasse ohne Fenster ein neues Haus.
       GOLD_ALLE: 5, TERR: 10,
-      // Die Lieferung: so lange (s) steht der Balken still, bis das nächste
-      // Stück darauf steht.
+      // Die Lieferung: so lange (s) steht der Balken still, bis der nächste
+      // Flügel darauf steht.
       LIEFER_T: 1.25,
       // Das Trinkgeld: TG_MIN, dazu TG_ZEIT, das mit jeder Sekunde TG_WEG
       // kleiner wird, und TG_PLUS je Lieferung davor (bis TG_BIS).
       TG_MIN: 10, TG_ZEIT: 20, TG_WEG: 1.25, TG_PLUS: 2, TG_BIS: 10,
-      // Die Tauben: AN Sekunden im Anflug, dann sitzen sie SITZ Sekunden und
-      // ziehen ihr Ende mit TAUBEN m/s hinunter. Rollt das Stück näher als
-      // SCHEU, fliegen sie auf.
-      T_AN: 1.5, T_SITZ: 2.6, TAUBEN: 1.0, SCHEU: 1.5,
-      // Die Böe: AN Sekunden Ansage, dann WEHT Sekunden mit BOEE m/s².
-      B_AN: 1.4, B_WEHT: 1.9, BOEE: 1.25,
+      // Der Wind: AN Sekunden Ansage, dann WEHT Sekunden lang eine Böe, die
+      // den Flügel mit BOEE m/s² schiebt – weiter oben bis BOEE_BIS. Sie
+      // schwillt an und ab (WOGE Sekunden je Welle, um WOGT weniger): Wer
+      // dagegenhält, muss immer wieder nachstellen.
+      B_AN: 1.3, B_WEHT: 3.0, BOEE: 1.6, BOEE_BIS: 2.3, WOGE: 1.3, WOGT: 0.35,
       // Das Seil: AN Sekunden knarrt es, dann gibt es um RUCK Meter nach.
       R_AN: 1.2, RUCK: 0.85, R_T: 0.14,
       // Die Fensterläden: eine Runde dauert LADEN0 … LADEN1 Sekunden, halb
       // offen, halb zu; so lange (s) klappern sie, bevor sie aufgehen.
       LADEN0: 3.4, LADEN1: 2.1, KLAPPERN: 0.55, SCHWING: 0.22,
+      // Wie oft in einem Stockwerk etwas rüttelt: unten OFT, oben OFT_BIS.
+      OFT: 0.3, OFT_BIS: 0.55,
       // Über D_BIS Stockwerke wird es schwerer.
       D_BIS: 46,
       ...Z,
@@ -118,25 +119,6 @@
     const DT = K.TAKT_MS / 1000;
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const lerp = (a, b, t) => a + (b - a) * t;
-
-    // Die Stücke. zug: wie leicht es ins Rollen kommt; brems: wie rasch es
-    // ausrollt (je Sekunde); haft: was es braucht, bis es überhaupt rollt
-    // (m/s²).
-    const STUECKE = {
-      fluegel: { zug: 1, brems: 0.85, haft: 0.26 },
-      fass: { zug: 1.12, brems: 0.6, haft: 0.16 },
-      wanne: { zug: 0.95, brems: 0.8, haft: 0.2, wasser: true },
-      uhr: { zug: 0.9, brems: 0.95, haft: 0.3, kippt: true },
-      kaese: { zug: 1.05, brems: 0.1, haft: 0.04 },
-      ...(Z.STUECKE || {}),
-    };
-    // In dieser Folge kommen sie zuerst; danach würfelt die Welt.
-    const FOLGE = ["fluegel", "fass", "wanne", "uhr", "kaese"];
-    // Das Wasser in der Wanne: ein Pendel, das gegen die Wanne schwappt.
-    const WASSER = { w2: 24, d: 1.1, k: 0.62 };
-    // Die Standuhr: Steht der Balken schräger als AB, neigt sie sich; zurück
-    // geht es von selbst. Bei 1 kippt sie um.
-    const UHR = { ab: 0.17, auf: 9, zu: 3 };
 
     // -------------------------------------------------------------------------
     // Schwierigkeit
@@ -178,19 +160,20 @@
       7: { achsen: "drei", offen: [1] },
       8: { achsen: "drei", offen: [], laden: [1] },
       9: { achsen: "vier", offen: [1, 2] },
-      12: { achsen: "vier", offen: [0, 3] },
-      16: { achsen: "vier", offen: [], ereignis: "boee" },
+      // Im 12. weht noch der erste Wind; im 13. muss man wieder in der Mitte sein.
+      12: { achsen: "vier", offen: [] },
+      13: { achsen: "vier", offen: [0, 3] },
     };
-    // Die Terrassen: 11 bringt die Tauben, 21 das Seil, das nachgibt.
-    const TERRASSE = { 11: "taube", 21: "ruck" };
+    // Die Terrassen: 11 bringt den Wind, 21 das Seil, das nachgibt.
+    const TERRASSE = { 11: "boee", 21: "ruck" };
 
     function neueWelt(rnd) {
-      const W = { rnd, st: [], p: 0, stuecke: [...FOLGE], ruhe: 0, lang: new Array(13).fill(0) };
+      const W = { rnd, st: [], p: 0, ruhe: 0, lang: new Array(13).fill(0) };
       weltBis(W, 12);
       return W;
     }
 
-    // Wo die Mitte eines Stücks im Stockwerk sicher ist: die Lücken zwischen
+    // Wo die Mitte des Flügels im Stockwerk sicher ist: die Lücken zwischen
     // den offenen Fenstern (und denen mit Läden).
     function luecken(xs) {
       const l = [...xs].sort((a, b) => a - b);
@@ -233,7 +216,7 @@
       let offen = [], laden = [], goldNr = -1;
       if (k === 0) { S.art = "eg"; S.achsen = "keine"; W.st.push(S); return S; }
 
-      // Wie weit das Stück bis zum nächsten Stockwerk rollen kann (m), und wie
+      // Wie weit der Flügel bis zum nächsten Stockwerk rollen kann (m), und wie
       // breit eine Lücke mindestens ist.
       const t = K.H / (tempo(y0) + 0.55);
       const reich = clamp(0.42 * t * t, 0.62, 2.6) * lerp(0.78, 1, d);
@@ -294,14 +277,10 @@
           if (k > 12) for (const i of [...offen]) if (z() < lerp(0.22, 0.4, d)) { laden.push(i); offen = offen.filter((j) => j !== i); S.art = "laeden"; }
         }
       }
-      // Was am Balken rüttelt: Tauben, Böen, ein Seil, das nachgibt.
-      if (f?.ereignis) S.ereignis = f.ereignis;
-      else if (TERRASSE[k]) S.ereignis = TERRASSE[k];
-      else if (k > 11 && !f && k % K.GOLD_ALLE !== 1) {
-        const l = ["taube"];
-        if (k > 16) l.push("boee");
-        if (k > 21) l.push("ruck");
-        if (z() < lerp(0.16, 0.5, d)) S.ereignis = l[Math.floor(z() * l.length)];
+      // Was am Balken rüttelt: der Wind, später auch ein Seil, das nachgibt.
+      if (TERRASSE[k]) S.ereignis = TERRASSE[k];
+      else if (k > 11 && !f && k % K.GOLD_ALLE !== 1 && z() < lerp(K.OFT, K.OFT_BIS, d)) {
+        S.ereignis = k > 21 && z() < 0.3 ? "ruck" : "boee";
       }
       if (S.ereignis) S.eSeite = z() < 0.5 ? -1 : 1;
 
@@ -321,25 +300,13 @@
         if (w) W.p = w[0];
       }
       S.p = W.p;
-      // Nach einer Lieferung steht das neue Stück in der Mitte: Das nächste
+      // Nach einer Lieferung steht der neue Flügel in der Mitte: Das nächste
       // Stockwerk ist ruhig.
       if (goldNr >= 0) { W.ruhe = 1; W.p = lerp(W.p, 0, 0.5); }
       W.st.push(S);
       return S;
     }
     function weltBis(W, k) { while (W.st.length <= k) stockBauen(W, W.st.length); }
-    // Welches Stück als n-tes auf den Balken kommt: aus einer eigenen, festen
-    // Folge – nicht aus dem Zufall der Stockwerke. Sonst sähe, wer öfter
-    // liefert, ein anderes Haus.
-    function stueckNr(W, n) {
-      while (W.stuecke.length <= n) {
-        const i = W.stuecke.length;
-        const l = FOLGE.filter((s) => s !== W.stuecke[i - 1]);
-        W.stuecke.push(l[(i * 7 + Math.floor(i / 3)) % l.length]);
-      }
-      return W.stuecke[n];
-    }
-
     // Wie weit ein Laden offen ist (0 zu, 1 offen) – und ob er gerade
     // klappert, weil er gleich aufgeht.
     function ladenOffen(F, ms) {
@@ -365,13 +332,12 @@
         W, tick: 0, ms: 0, aus: false, verlust: null, ereignis: [], kopie: false,
         // Der Balken: die beiden Enden und wie schnell sie steigen.
         yl: K.Y0, yr: K.Y0, vl: 0, vr: 0, rast: 0, l: false, r: false,
-        // Das Stück: wo seine Mitte steht (x), wie schnell es rollt; das Wasser
-        // in der Wanne (wq, wv); wie schräg die Standuhr steht (kipp).
-        stueck: "fluegel", nr: 0, x: 0, v: 0, wq: 0, wv: 0, kipp: 0,
+        // Der Flügel: wo seine Mitte steht (x), wie schnell er rollt.
+        x: 0, v: 0,
         // Unterwegs zur Kundschaft (Sekunden, die noch fehlen).
         liefert: 0, lieferung: null, goldK: -1,
         // Was am Balken rüttelt.
-        taube: null, boee: null, ruck: null, kE: 0, wind: 0,
+        boee: null, ruck: null, kE: 0, wind: 0,
         lieferungen: 0, trinkgeld: 0, seit: 0,
         hoch: K.Y0, punkte: 0,
       };
@@ -392,17 +358,14 @@
 
     function liefern(S, F) {
       const tg = trinkgeld(S);
-      const alt = S.stueck;
       S.goldK = F.k;
       S.lieferungen += 1;
       S.trinkgeld += tg;
       S.liefert = K.LIEFER_T;
-      S.nr += 1;
-      S.stueck = stueckNr(S.W, S.nr);
-      S.lieferung = { F, alt, x: S.x, y: hoeheBei(S, S.x), v: S.v, neu: S.stueck };
-      S.ereignis.push({ art: "lieferung", F, tg, alt, neu: S.stueck });
-      S.x = 0; S.v = 0; S.wq = 0; S.wv = 0; S.kipp = 0; S.seit = 0;
-      S.taube = null; S.boee = null; S.ruck = null; S.wind = 0;
+      S.lieferung = { F, x: S.x, y: hoeheBei(S, S.x), v: S.v };
+      S.ereignis.push({ art: "lieferung", F, tg });
+      S.x = 0; S.v = 0; S.seit = 0;
+      S.boee = null; S.ruck = null; S.wind = 0;
     }
 
     // Was mit dem Stockwerk kommt, in dem der Balken eben ankommt.
@@ -415,7 +378,7 @@
         S.ereignis.push({ art: "stock", k: S.kE });
         const e = st.ereignis;
         if (!e || S[e] || S.liefert > 0) continue;
-        S[e] = { t: 0, s: st.eSeite, da: false };
+        S[e] = { t: 0, s: st.eSeite, da: false, kraft: lerp(K.BOEE, K.BOEE_BIS, st.d) };
         S.ereignis.push({ art: `${e}An`, s: st.eSeite });
       }
     }
@@ -430,28 +393,19 @@
       if (r !== S.r) { S.r = r; S.ereignis.push({ art: r ? "zieht" : "laesst", s: 1 }); }
       const nVor = neigung(S);
       if (S.liefert > 0) {
-        // Der Balken steht, legt sich waagrecht, und das nächste Stück kommt
+        // Der Balken steht, legt sich waagrecht, und der nächste Flügel kommt
         // am Haken herunter.
         S.liefert -= DT;
         const m = mitte(S), n = nVor * (1 - Math.min(1, DT * 7));
         S.yl = m - n * K.LH; S.yr = m + n * K.LH;
         S.vl *= 0.8; S.vr *= 0.8;
-        if (S.liefert <= 0) { S.liefert = 0; S.yl = m; S.yr = m; S.lieferung = null; S.ereignis.push({ art: "aufgesetzt", stueck: S.stueck }); }
+        if (S.liefert <= 0) { S.liefert = 0; S.yl = m; S.yr = m; S.lieferung = null; S.ereignis.push({ art: "aufgesetzt" }); }
         return;
       }
       S.seit += DT;
 
       // --- Was am Balken rüttelt ---
       let zl = 0, zr = 0;
-      if (S.taube) {
-        const T = S.taube;
-        T.t += DT;
-        if (!T.da && T.t >= K.T_AN) { T.da = true; S.ereignis.push({ art: "taubeDa", s: T.s }); }
-        if (T.da) {
-          if (T.t >= K.T_AN + K.T_SITZ || S.x * T.s > K.LH - K.SCHEU) { S.ereignis.push({ art: "taubeWeg", s: T.s }); S.taube = null; }
-          else if (T.s < 0) zl -= K.TAUBEN; else zr -= K.TAUBEN;
-        }
-      }
       S.wind = 0;
       if (S.boee) {
         const B = S.boee;
@@ -459,8 +413,11 @@
         if (!B.da && B.t >= K.B_AN) { B.da = true; S.ereignis.push({ art: "boeeDa", s: B.s }); }
         if (B.da) {
           const u = B.t - K.B_AN;
-          if (u >= K.B_WEHT) S.boee = null;
-          else S.wind = B.s * K.BOEE * Math.min(1, u / 0.25, (K.B_WEHT - u) / 0.35);
+          if (u >= K.B_WEHT) { S.boee = null; S.ereignis.push({ art: "boeeWeg", s: B.s }); } else {
+            // Auf und ab: ein Zickzack, 1 oben, 0 unten.
+            let w = u / K.WOGE; w -= Math.floor(w);
+            S.wind = B.s * B.kraft * Math.min(1, u / 0.4, (K.B_WEHT - u) / 0.5) * (1 - K.WOGT * Math.abs(2 * w - 1));
+          }
         }
       }
       if (S.ruck) {
@@ -498,27 +455,14 @@
         S.yl = m - n * K.LH; S.yr = m + n * K.LH;
       }
 
-      // --- Das Stück rollt ---
-      const P = STUECKE[S.stueck];
-      let kraft = (-K.G * P.zug * n) / Math.sqrt(1 + n * n) + S.wind;
-      if (P.wasser) {
-        // Das Wasser schwappt gegen die Fahrt und schiebt die Wanne nach.
-        S.wv += (-WASSER.w2 * S.wq - WASSER.d * S.wv - kraft * 0.8) * DT;
-        S.wq += S.wv * DT;
-        kraft += WASSER.k * WASSER.w2 * S.wq;
-      }
-      if (P.kippt) {
-        const zu = Math.abs(n) - UHR.ab;
-        if (zu > 0) S.kipp += (n < 0 ? 1 : -1) * zu * UHR.auf * DT;
-        else S.kipp -= S.kipp * Math.min(1, UHR.zu * DT);
-        if (Math.abs(S.kipp) >= 1) { sturz(S, "uhr"); return; }
-      }
+      // --- Der Flügel rollt ---
+      const kraft = (-K.G * n) / Math.sqrt(1 + n * n) + S.wind;
       if (S.v === 0) {
-        if (Math.abs(kraft) > P.haft) S.v = (kraft - (kraft > 0 ? P.haft : -P.haft)) * DT;
+        if (Math.abs(kraft) > K.HAFT) S.v = (kraft - (kraft > 0 ? K.HAFT : -K.HAFT)) * DT;
       } else {
         const v0 = S.v;
-        S.v += (kraft - P.brems * S.v - (S.v > 0 ? P.haft : -P.haft)) * DT;
-        if (v0 * S.v < 0 && Math.abs(kraft) <= P.haft) S.v = 0;
+        S.v += (kraft - K.BREMS * S.v - (S.v > 0 ? K.HAFT : -K.HAFT)) * DT;
+        if (v0 * S.v < 0 && Math.abs(kraft) <= K.HAFT) S.v = 0;
       }
       S.x += S.v * DT;
       if (Math.abs(S.x) > K.RAND) { sturz(S, S.x < 0 ? "links" : "rechts"); return; }
@@ -547,11 +491,11 @@
 
     // Eine Kopie des Laufs, um vorauszurechnen. Das Haus teilen sich beide.
     function klon(S) {
-      return { ...S, ereignis: [], taube: S.taube ? { ...S.taube } : null, boee: S.boee ? { ...S.boee } : null, ruck: S.ruck ? { ...S.ruck } : null };
+      return { ...S, ereignis: [], boee: S.boee ? { ...S.boee } : null, ruck: S.ruck ? { ...S.ruck } : null };
     }
 
     return {
-      K, DT, STUECKE, FOLGE, ACHSEN, UHR, clamp, lerp, schwere, tempo, boden, stockBei, neueWelt, weltBis, stueckNr, luecken,
+      K, DT, ACHSEN, clamp, lerp, schwere, tempo, boden, stockBei, neueWelt, weltBis, luecken,
       ladenOffen, ladenKlappert, istLoch, neuerLauf, mitte, neigung, hoeheBei, trinkgeld, sturz, schritt, klon,
     };
   }
@@ -629,10 +573,9 @@
       if (P.spur.length > nV + 2) P.spur.shift();
       if (t < P.naechste) return P.soll;
       const [x0, v0, n0, y] = P.spur[Math.max(0, P.spur.length - 1 - nV)];
-      const st0 = kern.STUECKE[S.stueck];
-      const G = K.G * st0.zug;
+      const G = K.G;
       const nn = n0 + (n1 - n0) * P.vor;
-      let v = v0 + ((-G * (n0 + nn)) / 2 - v0 * st0.brems) * P.verzug * P.vor;
+      let v = v0 + ((-G * (n0 + nn)) / 2 - v0 * K.BREMS) * P.verzug * P.vor;
       v += gauss(P) * P.streuV * (0.3 + Math.abs(v));
       const x = x0 + ((v0 + v) / 2) * P.verzug * P.vor + gauss(P) * P.streuX * 0.5;
       let k = Math.max(1, kern.stockBei(y));
@@ -645,7 +588,7 @@
       }
       P.ziel = t < P.lesen ? x : wohin(S, P, k, x, y) + P.fehl * 0.5;
       const vd = kern.clamp(P.k1 * (P.ziel - x), -P.vMax, P.vMax);
-      const lim = st0.kippt ? Math.min(P.nMax, 0.165) : P.nMax;
+      const lim = P.nMax;
       const nd = kern.clamp(-P.k2 * (vd - v) + (S.wind / G) * (P.vor > 0.7 ? 1 : 0.6), -lim, lim);
       const f = nd - (nn + gauss(P) * P.streuN);
       let s = f > P.tot ? [false, true] : f < -P.tot ? [true, false] : [false, false];
@@ -692,20 +635,18 @@
     zeit: 0,                // die Bildzeit – läuft immer
     rest: 0,                // was vom letzten Bild an Spielzeit übrig blieb (ms)
     probe: 0,               // die Bits der laufenden Probe
-    vor: { yl: 0, yr: 0, x: 0, kipp: 0 },             // einen Schritt zuvor – fürs Bild dazwischen
-    orte: { y: K.Y0, n: 0, x: 0, kipp: 0 },           // was das Bild gerade zeigt
-    roll: 0,                // wie weit sich ein rundes Stück gedreht hat
+    vor: { yl: 0, yr: 0, x: 0 },                      // einen Schritt zuvor – fürs Bild dazwischen
+    orte: { y: K.Y0, n: 0, x: 0 },                    // was das Bild gerade zeigt
     mann: [{ zug: 0, angst: 0, hub: 0 }, { zug: 0, angst: 0, hub: 0 }],
     schilder: [],           // «+24», das aufsteigt
     stoss: 0,               // Rütteln
     feder: 0, federV: 0,    // der Balken federt nach (nur im Bild)
     verlust: null,          // wie es endete, fürs Bild
-    taubeWeg: null,         // Tauben auf und davon
     hakenWeg: 0,
     krach: 0, krachX: 0, krachY: 0,
     schwenkX: 0, schwenkY: 0,
     blitz: 0, blitzT: 4,
-    windBild: 0,
+    windBild: 0,            // der Wind im Bild: 1 ist eine kräftige Böe nach rechts
     geister: [],
     einflug: 0,             // beim ersten Laden: Das Bild gleitet am Haus herunter (s)
     neuling: true,
@@ -783,22 +724,15 @@
     const i = clamp(Math.round((x / K.LH) * 7) + 7, 0, 14);
     return 50 + LEITER[i % 5] + 12 * Math.floor(i / 5);
   }
-  // Was ein Ruck aus dem Stück holt.
-  function klimpern(S, laut) {
-    const h = 1 + 0.35 * (S.x / K.LH);
-    if (S.stueck === "fluegel") ton("klavierzuegler.klimpern", { laut: laut * 1.2, note: noteBei(S.x) }, 55);
-    else if (S.stueck === "wanne") ton("klavierzuegler.schwappen", { laut: laut * 0.8, hoehe: 0.8 + 0.2 * h }, 120);
-    else if (S.stueck === "uhr") ton("klavierzuegler.glocke", { laut: laut * 0.7, hoehe: h }, 90);
-    else ton("klavierzuegler.poltern", { laut: laut * 0.9, hoehe: S.stueck === "fass" ? 0.6 * h : 1.1 * h }, 70);
-  }
-  // Der Absturz: Krach – und beim Flügel alle Saiten auf einmal, tief unten
-  // zuerst, dann nachklingend nach oben.
+  // Was ein Ruck aus dem Flügel holt.
+  function klimpern(S, laut) { ton("klavierzuegler.klimpern", { laut: laut * 1.2, note: noteBei(S.x) }, 55); }
+  // Der Absturz: Krach – und alle Saiten auf einmal, tief unten zuerst, dann
+  // nachklingend nach oben.
   const AKKORD = [36, 43, 48, 55, 60, 63, 67, 74, 75, 86];
-  function schlussakkord(art) {
+  function schlussakkord() {
     const K1 = klang();
     ton("klavierzuegler.krach", { laut: 1 }, 0);
-    if (art === "wanne") ton("klavierzuegler.schwappen", { laut: 1, hoehe: 0.8 }, 0);
-    AKKORD.forEach((h, i) => { if (art === "fluegel" || i % 3 === 0) window.setTimeout(() => K1?.ton?.("klavierzuegler.klimpern", { laut: 1 - i * 0.05, note: h }), i * 24 + (i > 5 ? i * 22 : 0)); });
+    AKKORD.forEach((h, i) => { window.setTimeout(() => K1?.ton?.("klavierzuegler.klimpern", { laut: 1 - i * 0.05, note: h }), i * 24 + (i > 5 ? i * 22 : 0)); });
   }
   function kulisseAn() {
     kulisseAus();
@@ -812,8 +746,8 @@
   function klangTakt() {
     if (!klWind && !klRollen) return;
     const S = state.S, laeuft = (state.phase === "spiel" || state.phase === "zuschauen") && !state.endet;
-    const w = clamp(0.2 + S.hoch / 260 + Math.abs(state.windBild) * 0.7, 0, 1);
-    klWind?.setze?.(laeuft ? w : 0); klWind?.laut?.(laeuft ? 0.14 + 0.4 * w : 0);
+    const w = clamp(0.2 + S.hoch / 260 + Math.abs(state.windBild) * 0.8, 0, 1);
+    klWind?.setze?.(laeuft ? w : 0); klWind?.laut?.(laeuft ? 0.14 + 0.4 * w + 0.4 * Math.abs(state.windBild) : 0);
     const v = laeuft && !S.lieferung ? clamp(Math.abs(S.v) / 3, 0, 1) : 0;
     klRollen?.setze?.(v); klRollen?.laut?.(v < 0.04 ? 0 : 0.15 + 0.6 * v);
   }
@@ -827,13 +761,11 @@
   function noten(x, y, n, kraft = 1) { for (let i = 0; i < wenige(n); i += 1) teil(Math.random() < 0.6 ? 4 : 13, x + streu(0.5), y + 0.8 + Math.random() * 0.5, 1.2, streu(1.1 * kraft), 1.2 + Math.random() * 1.6 * kraft, 0.2, 0.7 + Math.random() * 0.5, 0.13 + Math.random() * 0.07, NOTE[Math.floor(Math.random() * 4)], { luft: 1, fest: streu(0.4), dreh: streu(1) }); }
   function konfetti(x, y, z, n) { for (let i = 0; i < wenige(n); i += 1) teil(10, x + streu(0.8), y + streu(0.6), z, streu(3.6), 2 + Math.random() * 4, 0.4 + Math.random() * 1.4, 1 + Math.random() * 0.8, 0.045 + Math.random() * 0.04, ["#e63946", "#ffd23f", "#2a9d8f", "#ff9ec4", "#6fb7ff"][i % 5], { fall: 6, luft: 1.6, dreh: streu(9) }); }
   function funkeln(x, y, z, n, c = "#ffe49a", kraft = 1) { for (let i = 0; i < wenige(n); i += 1) teil(1, x + streu(0.7 * kraft), y + streu(0.7 * kraft), z, streu(1.2 * kraft), streu(1.2 * kraft) + 0.4, 0.2, 0.3 + Math.random() * 0.6, 0.1 + Math.random() * 0.16, c, { luft: 1.4, add: 1, dreh: streu(3) }); }
-  const TRUEMMER = { fluegel: ["#fffdf4", "#15121c", "#e0a63a"], fass: ["#a8683a", "#7a4526", "#565262"], wanne: ["#fbfbff", "#cfe6f4", "#e2b04a"], uhr: ["#7a3f1e", "#5a2c14", "#e2b04a"], kaese: ["#ffd447", "#eab22c", "#ffe27a"] };
+  const TRUEMMER = ["#fffdf4", "#15121c", "#e0a63a"];
   // Der Krach: Trümmer, Tasten und Noten, Staub, ein Lichtblitz.
-  function zerschellen(art, x, y, z, vor) {
-    const c = TRUEMMER[art];
-    for (let i = 0; i < wenige(26); i += 1) teil(art === "fluegel" && i % 3 === 0 ? 11 : 12, x + streu(0.5), y + Math.random() * 0.4, z, streu(3.6) + (vor ? 0 : x > 0 ? -1.5 : 1.5), 4 + Math.random() * 7, vor ? 1.5 + Math.random() * 3 : 0.4 + Math.random(), 1.2 + Math.random() * 0.5, 0.1 + Math.random() * 0.15, c[i % 3], { fall: 12, dreh: streu(12) });
-    if (art === "wanne") for (let i = 0; i < wenige(18); i += 1) teil(14, x + streu(0.5), y, z, streu(4), 3 + Math.random() * 6, 1, 0.9 + Math.random() * 0.4, 0.09 + Math.random() * 0.08, "#8fe3ff", { fall: 12, fest: 0 });
-    noten(x, y, art === "fluegel" ? 14 : 4, 2.4);
+  function zerschellen(x, y, z, vor) {
+    for (let i = 0; i < wenige(26); i += 1) teil(i % 3 === 0 ? 11 : 12, x + streu(0.5), y + Math.random() * 0.4, z, streu(3.6) + (vor ? 0 : x > 0 ? -1.5 : 1.5), 4 + Math.random() * 7, vor ? 1.5 + Math.random() * 3 : 0.4 + Math.random(), 1.2 + Math.random() * 0.5, 0.1 + Math.random() * 0.15, TRUEMMER[i % 3], { fall: 12, dreh: streu(12) });
+    noten(x, y, 14, 2.4);
     staub(x, y, z, 14, 2.6);
     state.krach = ruhig() ? 0.3 : 0.72; state.krachX = x; state.krachY = y;
     state.stoss = 1;
@@ -843,7 +775,7 @@
     for (let i = 0; i < S.ereignis.length; i += 1) {
       const e = S.ereignis[i];
       if (e.art === "zieht") {
-        // Jeder Zug gibt dem Balken einen Ruck, und das Stück klimpert.
+        // Jeder Zug gibt dem Balken einen Ruck, und der Flügel klimpert.
         state.mann[e.s < 0 ? 0 : 1].hub = 1;
         handTakt(e.s < 0 ? "links" : "rechts");
         klimpern(S, 0.34);
@@ -851,14 +783,13 @@
         ton("klavierzuegler.poltern", { laut: 0.22, hoehe: 1.5 }, 60);
       } else if (e.art === "stock") {
         if (e.k > 1 && e.k % K.TERR === 1) { ton("klavierzuegler.glocke", { laut: 0.6 }, 0); funkeln(0, kern.mitte(S) + 2.5, 0.8, 10, "#ffe9b0", 3); }
-      } else if (e.art === "taubeAn") ton("klavierzuegler.tauben", { laut: 0.5 }, 0);
-      else if (e.art === "taubeDa") { ton("klavierzuegler.tauben", { laut: 0.35, hoehe: 0.8 }, 0); state.federV -= 0.6; state.feder += 0; }
-      else if (e.art === "taubeWeg") {
-        state.taubeWeg = { s: e.s, weg: 0 };
-        ton("klavierzuegler.tauben", { laut: 0.6, hoehe: 1.15 }, 0);
-        const x = e.s * 3, y = kern.hoeheBei(S, x);
-        for (let n = 0; n < wenige(9); n += 1) teil(3, x + streu(0.4), y + 0.3, BZ + 0.4, streu(1.2), 0.8 + Math.random(), 0.3, 1 + Math.random() * 0.7, 0.09 + Math.random() * 0.05, "#e6ebf5", { fall: 1.4, luft: 1.6, dreh: streu(3) });
-      } else if (e.art === "boeeAn") ton("klavierzuegler.boee", { laut: 0.65 }, 0);
+      } else if (e.art === "boeeAn") ton("klavierzuegler.boee", { laut: 0.8 }, 0);
+      else if (e.art === "boeeDa") {
+        // Die Böe ist da: Ein Notenblatt nach dem anderen fliegt davon.
+        ton("klavierzuegler.boee", { laut: 0.6, hoehe: 1.25 }, 0);
+        const y = kern.hoeheBei(S, S.x) + 0.95;
+        for (let n = 0; n < wenige(5); n += 1) teil(10, S.x + streu(0.3), y + streu(0.1), BZ + 0.2, e.s * (4.5 + Math.random() * 4), 1 + Math.random() * 2.2, 0.3 + streu(0.3), 1.5, 0.11 + Math.random() * 0.05, "#fffaf0", { dreh: e.s * (-3 - Math.random() * 4), luft: 0.3 });
+      }
       else if (e.art === "ruckAn") ton("klavierzuegler.knarren", { laut: 0.75 }, 0);
       else if (e.art === "ruckDa") {
         ton("klavierzuegler.aufsetzen", { laut: 0.8, hoehe: 0.8 }, 0); klimpern(S, 0.7);
@@ -872,9 +803,8 @@
         konfetti(e.F.x, e.F.y0 + 1.1, 0.3, 34); funkeln(e.F.x, e.F.y0 + 1, 0.5, 14, "#ffe08a", 1.4); noten(L.x, L.y, 5);
         state.krach = ruhig() ? 0.15 : 0.4; state.krachX = e.F.x; state.krachY = e.F.y0 + 1;
         kids()?.vibrate?.([12, 30, 18]);
-        state.roll = 0;
       } else if (e.art === "aufgesetzt") {
-        state.hakenWeg = 0.7; state.federV = -1.5; state.roll = 0;
+        state.hakenWeg = 0.7; state.federV = -1.5;
         ton("klavierzuegler.aufsetzen", { laut: 0.7 }, 0); klimpern(S, 0.6);
         staub(0, kern.mitte(S), BZ + 0.3, 8, 1.1);
         kids()?.vibrate?.(16);
@@ -889,15 +819,11 @@
     if (f !== state.fuge) { state.fuge = f; if (Math.abs(S.v) > 0.25) klimpern(S, clamp(0.1 + Math.abs(S.v) * 0.16, 0, 0.6)); }
     const d = S.v - vVor;
     if (vVor * S.v < 0 && Math.abs(d) > 0.02) state.fuge = f;
-    const R = S.stueck === "fass" ? FASS_R : KAESE_R;
-    state.roll += (S.v * kern.DT) / R;
     // Funken aus den Rollen, wenn es schnell geht.
     if (Math.abs(S.v) > 2.1 && !ruhig() && Math.random() < 0.3) teil(9, S.x - Math.sign(S.v) * 0.6, kern.hoeheBei(S, S.x) + 0.04, BZ + 0.38, -S.v * 0.5 + streu(0.5), 0.6 + Math.random(), 0.2, 0.2 + Math.random() * 0.2, 0.08, "#ffcf70", { add: 1, fall: 6, fest: 0 });
-    if (S.stueck === "wanne" && Math.abs(S.wq) > 0.075 && Math.random() < 0.25) teil(14, S.x + Math.sign(S.wq) * 0.7, kern.hoeheBei(S, S.x) + 0.85, BZ + streu(0.2), Math.sign(S.wq) * (0.6 + Math.random()), 1.4 + Math.random(), 0.2, 0.6, 0.05 + Math.random() * 0.04, "#a8ecff", { fall: 8, fest: 0 });
   }
 
-  // Es ist aus: über das Ende hinaus, in ein offenes Fenster – oder die
-  // Standuhr ist gekippt.
+  // Es ist aus: über das Ende hinaus oder in ein offenes Fenster.
   function sturz(wie, F) {
     if (state.endet) return;
     const S = state.S;
@@ -908,7 +834,7 @@
     state.grund = wie;
     const o = S.verlust || { x: S.x, y: kern.hoeheBei(S, S.x), v: S.v, n: kern.neigung(S) };
     const fenster = wie === "offen" || wie === "laden";
-    state.verlust = { wie: fenster ? "fenster" : wie === "uhr" ? "uhr" : "rand", F, t: 0, weg: fenster ? 0.42 : 9, x: o.x, y: o.y, z: BZ, vx: o.v, vy: fenster ? 0 : wie === "uhr" ? 1.2 : 0.4, vz: wie === "uhr" ? 1.4 : 0, rz: Math.atan(o.n) - S.kipp * 0.5, rx: 0, dz: 0, geknallt: false };
+    state.verlust = { wie: fenster ? "fenster" : "rand", F, t: 0, weg: fenster ? 0.42 : 9, x: o.x, y: o.y, z: BZ, vx: o.v, vy: fenster ? 0 : 0.4, rz: Math.atan(o.n), rx: 0, geknallt: false };
     ton("klavierzuegler.fall", { laut: 0.7 }, 0); klimpern(S, 0.8);
     kids()?.vibrate?.([20, 60, 90]);
     if (fenster && bild.ok) {
@@ -926,25 +852,23 @@
   }
 
   function verlustTakt(dt) {
-    const V = state.verlust, S = state.S;
+    const V = state.verlust;
     if (!V) return;
     V.t += dt;
     if (V.wie === "fenster") {
       // Es kippt über das Sims nach hinten hinein.
       const u = clamp(V.t / 0.4, 0, 1), w = u * u;
       V.x += (V.F.x - V.x) * Math.min(1, dt * 14); V.z = BZ - 1.75 * w; V.rx = -1.5 * w; V.rz *= 1 - Math.min(1, dt * 8); V.y += dt * (u < 0.35 ? 0.9 : -0.6);
-      if (!V.geknallt && V.t > 0.36) { V.geknallt = true; schlussakkord(S.stueck); zerschellen(S.stueck, V.F.x, V.F.y0 + 0.5, 0.25, true); kids()?.vibrate?.(60); }
+      if (!V.geknallt && V.t > 0.36) { V.geknallt = true; schlussakkord(); zerschellen(V.F.x, V.F.y0 + 0.5, 0.25, true); kids()?.vibrate?.(60); }
       return;
     }
-    const auf = V.wie === "uhr" && V.t < 0.3;
-    if (auf) { V.rz += (V.rz >= 0 ? 1 : -1) * dt * 4; V.x += V.vx * dt; return; }
     // Dicht am Ende hinunter, damit es im Bild bleibt.
-    V.vx *= Math.exp(-dt * 3.5); if (V.wie === "rand" && Math.abs(V.x) > 3.75) V.x += (Math.sign(V.x) * 3.75 - V.x) * Math.min(1, dt * 6);
-    V.vy -= 21 * dt; V.x += V.vx * dt; V.y += V.vy * dt; V.z += (0.8 + V.vz) * dt;
+    V.vx *= Math.exp(-dt * 3.5); if (Math.abs(V.x) > 3.75) V.x += (Math.sign(V.x) * 3.75 - V.x) * Math.min(1, dt * 6);
+    V.vy -= 21 * dt; V.x += V.vx * dt; V.y += V.vy * dt; V.z += 0.8 * dt;
     V.rz -= Math.sign(V.vx || 1) * dt * 3.4; V.rx += dt * 1.6;
     // Unten – auf der Strasse oder unter dem Bildrand – kracht es.
     const boden = Math.max(cam.unten + state.schwenkY - 0.3, 0);
-    if (!V.geknallt && V.y < boden) { V.geknallt = true; V.weg = 0; schlussakkord(S.stueck); zerschellen(S.stueck, clamp(V.x, cam.wx - cam.breit / 2 + 0.6, cam.wx + cam.breit / 2 - 0.6), boden + 0.3, 1.4, false); kids()?.vibrate?.(80); }
+    if (!V.geknallt && V.y < boden) { V.geknallt = true; V.weg = 0; schlussakkord(); zerschellen(clamp(V.x, cam.wx - cam.breit / 2 + 0.6, cam.wx + cam.breit / 2 - 0.6), boden + 0.3, 1.4, false); kids()?.vibrate?.(80); }
   }
 
   // ---------------------------------------------------------------------------
@@ -1428,24 +1352,9 @@
     }
   }
 
-  // Bilder, Zifferblatt, Bücher, Tasten, Fassboden und Käse.
+  // Bilder, Zifferblatt, Bücher, Tasten, Ornament – die obere Hälfte ist frei.
   function dingeMalen(q, r) {
     const z = (x, y, w, h, f) => { q.save(); q.beginPath(); q.rect(x, y, w, h); q.clip(); q.translate(x, y); f(); q.restore(); };
-    // Der Fassboden (0, 0, 256): Dauben, Eisenring, ein Zapfen, eine Traube.
-    z(0, 0, 256, 256, () => {
-      q.fillStyle = "#8a5228"; q.fillRect(0, 0, 256, 256);
-      for (let k = 0; k < 8; k += 1) { q.fillStyle = ["#a8683a", "#96592e", "#b0703f", "#9c5f33"][k % 4]; q.fillRect(k * 32, 0, 30, 256); }
-      q.strokeStyle = "#4a4650"; q.lineWidth = 20; q.beginPath(); q.arc(128, 128, 114, 0, TAU); q.stroke(); q.strokeStyle = "#8d8896"; q.lineWidth = 5; q.beginPath(); q.arc(128, 128, 119, 0, TAU); q.stroke();
-      q.fillStyle = "#6b2c5e"; for (const [a, b] of [[104, 84], [128, 80], [152, 84], [112, 106], [142, 106], [128, 126]]) { q.beginPath(); q.arc(a, b, 14, 0, TAU); q.fill(); } q.fillStyle = "#c98ab8"; for (const [a, b] of [[100, 80], [124, 76], [148, 80], [108, 102], [138, 102], [124, 122]]) { q.beginPath(); q.arc(a, b, 4, 0, TAU); q.fill(); }
-      q.strokeStyle = "#4f772d"; q.lineWidth = 6; q.beginPath(); q.moveTo(128, 72); q.quadraticCurveTo(126, 56, 140, 48); q.stroke();
-      q.fillStyle = "#3a2418"; q.beginPath(); q.arc(128, 190, 13, 0, TAU); q.fill(); q.fillStyle = "#d9b38c"; q.beginPath(); q.arc(128, 190, 8, 0, TAU); q.fill();
-    });
-    // Der Käse (256, 0, 256): gelb, Löcher, Rinde.
-    z(256, 0, 256, 256, () => {
-      q.fillStyle = "#ffd447"; q.fillRect(0, 0, 256, 256);
-      q.strokeStyle = "#e09f1f"; q.lineWidth = 16; q.beginPath(); q.arc(128, 128, 120, 0, TAU); q.stroke();
-      for (const [a, b, c] of [[80, 74, 24], [160, 60, 15], [186, 126, 27], [128, 146, 17], [70, 160, 19], [150, 200, 22], [104, 214, 10], [120, 98, 10], [48, 116, 9]]) { q.fillStyle = "#c98612"; q.beginPath(); q.arc(a, b, c, 0, TAU); q.fill(); q.fillStyle = "#eab22c"; q.beginPath(); q.arc(a + c * 0.18, b + c * 0.22, c * 0.78, 0, TAU); q.fill(); }
-    });
     // Acht kleine (128): Zifferblatt, Berge, Bildnis, Abstraktes, Bücher, Tasten, Ornament, Post.
     z(0, 256, 128, 128, () => { q.fillStyle = "#c99a3c"; q.beginPath(); q.arc(64, 64, 63, 0, TAU); q.fill(); q.fillStyle = "#fffaf0"; q.beginPath(); q.arc(64, 64, 53, 0, TAU); q.fill(); q.fillStyle = "#2a1a22"; for (let k = 0; k < 12; k += 1) { q.save(); q.translate(64, 64); q.rotate((k / 12) * TAU); q.fillRect(-2.5, -50, 5, k % 3 ? 8 : 14); q.restore(); } q.lineCap = "round"; q.strokeStyle = "#2a1a22"; q.lineWidth = 7; q.beginPath(); q.moveTo(64, 64); q.lineTo(44, 46); q.stroke(); q.lineWidth = 5; q.beginPath(); q.moveTo(64, 64); q.lineTo(88, 34); q.stroke(); });
     z(128, 256, 128, 128, () => { q.fillStyle = "#f7c59f"; q.fillRect(0, 0, 128, 128); q.fillStyle = "#fff3b0"; q.beginPath(); q.arc(92, 34, 14, 0, TAU); q.fill(); q.fillStyle = "#6d6875"; q.beginPath(); q.moveTo(0, 96); q.lineTo(40, 26); q.lineTo(74, 80); q.lineTo(96, 50); q.lineTo(128, 96); q.lineTo(128, 128); q.lineTo(0, 128); q.fill(); q.fillStyle = "#fff"; q.beginPath(); q.moveTo(28, 48); q.lineTo(40, 26); q.lineTo(52, 46); q.lineTo(40, 42); q.fill(); q.fillStyle = "#588157"; q.fillRect(0, 100, 128, 28); });
@@ -1456,15 +1365,14 @@
     z(256, 448, 256, 64, () => { q.fillStyle = "#e9c46a"; q.fillRect(0, 0, 256, 64); q.strokeStyle = "#8a5a1a"; q.lineWidth = 4; for (let k = 0; k < 8; k += 1) { q.beginPath(); q.arc(k * 32 + 16, 34, 13, 0, TAU); q.stroke(); q.beginPath(); q.moveTo(k * 32 + 16, 21); q.lineTo(k * 32 + 16, 5); q.stroke(); } });
   }
 
-  // 4 × 4 kleine Bilder zu 128: 0 Lichthof, 1 Funkeln, 2 Staub, 3 Feder, 4 Note, 5 Blatt, 6 Flocke,
-  // 7 Strahlen, 8 Ring, 9 Strich, 10 Papier, 11 Taste, 12 Splitter, 13 Doppelnote, 14 Tropfen, 15 Pfeil.
+  // 4 × 4 kleine Bilder zu 128: 0 Lichthof, 1 Funkeln, 2 Staub, 4 Note, 5 Blatt, 6 Flocke,
+  // 7 Strahlen, 8 Ring, 9 Strich, 10 Papier, 11 Taste, 12 Splitter, 13 Doppelnote.
   function funkenMalen(q) {
     const z = (n, f) => { q.save(); q.beginPath(); q.rect((n % 4) * 128, Math.floor(n / 4) * 128, 128, 128); q.clip(); q.translate((n % 4) * 128 + 64, Math.floor(n / 4) * 128 + 64); f(); q.restore(); };
     const hof = (r, st) => { const g2 = q.createRadialGradient(0, 0, 0, 0, 0, r); st.forEach(([p, a]) => g2.addColorStop(p, `rgba(255,255,255,${a})`)); q.fillStyle = g2; q.fillRect(-64, -64, 128, 128); };
     z(0, () => hof(63, [[0, 1], [0.12, 0.72], [0.35, 0.28], [0.65, 0.08], [1, 0]]));
     z(1, () => { hof(40, [[0, 0.9], [0.3, 0.25], [1, 0]]); stern(q, 0, 0, 60, "#fff", 4, 0.09); });
     z(2, () => { for (let k = 0; k < 9; k += 1) { const x = Math.cos(k * 2.4) * k * 3, y = Math.sin(k * 2.4) * k * 3; const g2 = q.createRadialGradient(x, y, 0, x, y, 34); g2.addColorStop(0, "rgba(255,255,255,0.5)"); g2.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = g2; q.fillRect(-64, -64, 128, 128); } });
-    z(3, () => { q.rotate(-0.7); q.fillStyle = "#fff"; q.beginPath(); q.moveTo(-54, 0); q.quadraticCurveTo(-10, -26, 50, -4); q.quadraticCurveTo(0, 24, -54, 0); q.fill(); q.strokeStyle = "#b9bccb"; q.lineWidth = 3; q.beginPath(); q.moveTo(-60, 2); q.lineTo(46, -2); q.stroke(); });
     const note = (x) => { q.beginPath(); q.ellipse(x, 34, 17, 13, -0.4, 0, TAU); q.fill(); q.fillRect(x + 10, -44, 7, 78); };
     z(4, () => { q.fillStyle = "#fff"; note(-8); q.beginPath(); q.moveTo(9, -44); q.quadraticCurveTo(40, -22, 26, 6); q.quadraticCurveTo(28, -14, 9, -20); q.fill(); });
     z(5, () => { q.rotate(0.6); q.fillStyle = "#fff"; q.beginPath(); q.moveTo(0, -52); q.quadraticCurveTo(38, -10, 0, 46); q.quadraticCurveTo(-38, -10, 0, -52); q.fill(); q.strokeStyle = "#999"; q.lineWidth = 4; q.beginPath(); q.moveTo(0, -40); q.lineTo(0, 58); q.stroke(); });
@@ -1476,21 +1384,13 @@
     z(11, () => { q.fillStyle = "#fffdf4"; q.fillRect(-13, -58, 26, 116); q.fillStyle = "#cfc6b4"; q.fillRect(-13, 48, 26, 10); });
     z(12, () => { q.fillStyle = "#fff"; q.beginPath(); q.moveTo(-50, -12); q.lineTo(40, -20); q.lineTo(54, 6); q.lineTo(-20, 22); q.fill(); });
     z(13, () => { q.fillStyle = "#fff"; note(-34); note(18); q.fillRect(-24, -44, 59, 16); });
-    z(14, () => { q.fillStyle = "#fff"; q.beginPath(); q.moveTo(0, -46); q.quadraticCurveTo(34, 8, 0, 34); q.quadraticCurveTo(-34, 8, 0, -46); q.fill(); });
-    z(15, () => { q.fillStyle = "#fff"; q.beginPath(); q.moveTo(0, -52); q.lineTo(46, 2); q.lineTo(18, 2); q.lineTo(18, 50); q.lineTo(-18, 50); q.lineTo(-18, 2); q.lineTo(-46, 2); q.fill(); });
   }
 
-  // Tiere und Luftfahrt, 4 × 4 zu 128: Taube 0 sitzt, 1 Flügel oben, 2 Flügel
-  // unten; 3 Ente; 4 Vogel oben, 5 Vogel unten; 6 und 10: Heissluftballon
+  // Luftfahrt und Blumen, 4 × 4 zu 128: 4 und 5 ferne Vögel; 6 und 10: Heissluftballon
   // (zwei Felder hoch); 7 Eule; 8 Schwinge; 9 Hut; 11 Schal; 12 Blumen; 13 Brot.
   function tiereMalen(q) {
     const z = (n, f, hoch2 = 1) => { q.save(); q.beginPath(); q.rect((n % 4) * 128, Math.floor(n / 4) * 128, 128, 128 * hoch2); q.clip(); q.translate((n % 4) * 128, Math.floor(n / 4) * 128); q.lineJoin = "round"; q.lineCap = "round"; f(); q.restore(); };
     const form = (f, pfad, rand = "#fff6e2") => { q.beginPath(); pfad(); q.closePath(); if (rand) { q.strokeStyle = rand; q.lineWidth = 7; q.stroke(); } q.fillStyle = f; q.fill(); };
-    const leib = () => { form("#8d99ae", () => { q.moveTo(18, 84); q.lineTo(4, 100); q.lineTo(34, 104); q.quadraticCurveTo(76, 116, 92, 78); q.quadraticCurveTo(94, 60, 104, 50); q.quadraticCurveTo(98, 28, 80, 36); q.quadraticCurveTo(70, 44, 68, 62); q.quadraticCurveTo(44, 64, 18, 84); }); q.fillStyle = "#5e8c7a"; q.beginPath(); q.ellipse(80, 60, 12, 8, -0.8, 0, TAU); q.fill(); q.fillStyle = "#f4a259"; q.beginPath(); q.moveTo(102, 42); q.lineTo(116, 50); q.lineTo(101, 52); q.fill(); q.fillStyle = "#fff"; q.beginPath(); q.arc(90, 43, 5, 0, TAU); q.fill(); q.fillStyle = "#c1121f"; q.beginPath(); q.arc(91, 43, 3, 0, TAU); q.fill(); };
-    z(0, () => { q.strokeStyle = "#e76f51"; q.lineWidth = 5; q.beginPath(); q.moveTo(56, 104); q.lineTo(56, 122); q.moveTo(70, 102); q.lineTo(70, 122); q.stroke(); leib(); form("#6b7690", () => { q.moveTo(24, 86); q.quadraticCurveTo(50, 64, 74, 72); q.quadraticCurveTo(66, 98, 24, 92); }, null); });
-    z(1, () => { leib(); form("#aab4c8", () => { q.moveTo(46, 74); q.quadraticCurveTo(14, 40, 22, 4); q.quadraticCurveTo(58, 20, 74, 70); }); });
-    z(2, () => { leib(); form("#6b7690", () => { q.moveTo(46, 74); q.quadraticCurveTo(28, 100, 40, 126); q.quadraticCurveTo(66, 112, 74, 72); }); });
-    z(3, () => { form("#ffd23f", () => { q.moveTo(14, 78); q.quadraticCurveTo(8, 60, 18, 56); q.quadraticCurveTo(36, 72, 56, 66); q.quadraticCurveTo(44, 28, 78, 24); q.quadraticCurveTo(108, 26, 100, 60); q.quadraticCurveTo(118, 82, 96, 104); q.lineTo(34, 104); q.quadraticCurveTo(16, 98, 14, 78); }, null); q.fillStyle = "#f77f00"; q.beginPath(); q.ellipse(108, 52, 15, 7, 0.1, 0, TAU); q.fill(); q.fillStyle = "#1a1a22"; q.beginPath(); q.arc(84, 42, 5, 0, TAU); q.fill(); q.fillStyle = "#e9b52c"; q.beginPath(); q.ellipse(54, 82, 22, 12, -0.2, 0, TAU); q.fill(); });
     z(4, () => { q.strokeStyle = "#fff"; q.lineWidth = 9; q.beginPath(); q.moveTo(8, 40); q.quadraticCurveTo(42, 34, 64, 72); q.quadraticCurveTo(86, 34, 120, 40); q.stroke(); });
     z(5, () => { q.strokeStyle = "#fff"; q.lineWidth = 9; q.beginPath(); q.moveTo(12, 86); q.quadraticCurveTo(40, 52, 64, 62); q.quadraticCurveTo(88, 52, 116, 86); q.stroke(); });
     z(6, () => {
@@ -1851,10 +1751,10 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Die Stücke (Ursprung: Mitte unten, wo sie aufstehen), der Balken, die Leute
+  // Der Flügel (Ursprung: Mitte unten, wo er aufsteht), der Balken, die Leute
   // ---------------------------------------------------------------------------
   const LACK = "#15121c";
-  // Räder unter einem Stück.
+  // Die Räder darunter.
   function rollen(N, xs, zs, r = 0.075) {
     for (const x of xs) for (const z of zs) {
       N.stil("#e2b04a", M.putz, 0.05, 0.8); N.kasten(x - 0.05, r, z - 0.05, x + 0.05, r * 2.1, z + 0.05, "u");
@@ -1890,58 +1790,6 @@
     N.stil("#d9a441", M.putz, 0.1, 0.8); N.kasten(-0.42, 0.16, -0.02, -0.38, 0.5, 0.02, ""); N.kasten(-0.3, 0.16, -0.02, -0.26, 0.5, 0.02, ""); N.kasten(-0.46, 0.13, -0.06, -0.22, 0.17, 0.06, "");
     N.t = T0;
   }
-  // Fass und Käse: runde Dinge, die wirklich rollen (Ursprung: ihre Achse).
-  const FASS_R = 0.62, KAESE_R = 0.6;
-  function fassBauen(N) {
-    N.t = lage(eins(), 0, 0, 0, 0, 1, 0, Math.PI / 2);
-    N.stil("#a8683a", M.holz, 0.03, 0.12, 1); N.dreh(0, -0.4, 0, [[0.52, 0, 0.75], [0.58, 0.16], [0.62, 0.4, 1.1], [0.58, 0.64], [0.52, 0.8, 0.85]], 22);
-    N.stil("#565262", M.putz, 0, 0.7); for (const [y, r] of [[0.02, 0.545], [0.16, 0.595], [0.6, 0.6], [0.74, 0.55]]) N.dreh(0, -0.4 + y, 0, [[r, 0], [r + 0.012, 0.035], [r, 0.07]], 22);
-    N.t = null;
-    N.stil("#ffffff", M.dinge, 0.06, 0.05); N.scheibe(0, 0, 0.37, 0.5, 22, 0.002, 0.502, 0.498, 0.998, 1.05, 0.85); N.stil("#8a5228", M.holz); N.t = lage(eins(), 0, 0, -0.37, 0, 1, Math.PI); N.scheibe(0, 0, 0, 0.5, 16); N.t = null;
-  }
-  function kaeseBauen(N) {
-    // Ein Achtel fehlt schon.
-    N.t = lage(eins(), 0, 0, 0, 0, 1, 0, Math.PI / 2);
-    N.stil("#e2a02a", M.putz, 0.05, 0.25); N.dreh(0, -0.26, 0, [[0.53, 0, 0.8], [0.6, 0.06], [0.6, 0.46], [0.53, 0.52, 1.1]], 24, 0.07, 0.93);
-    N.t = null;
-    N.stil("#ffffff", M.dinge, 0.14, 0.12);
-    const m = N.ecke(0, 0, 0.26, 0, 0, 1, 0.75, 0.75);
-    for (let i = 0; i <= 24; i += 1) { const w = -Math.PI / 2 + (0.07 + (0.86 * i) / 24) * TAU, c = Math.cos(w), s = Math.sin(w); N.ecke(c * 0.535, s * 0.535, 0.26, 0, 0, 1, 0.75 + c * 0.245, 0.75 + s * 0.245); if (i) N.drei(m, m + i, m + i + 1); }
-    N.stil("#ffe27a", M.punkte, 0.2, 0, 1.4); for (const [w, o] of [[-Math.PI / 2 + 0.07 * TAU, 1], [-Math.PI / 2 - 0.07 * TAU, -1]]) { const c = Math.cos(w) * 0.6, s = Math.sin(w) * 0.6; if (o > 0) N.vier([0, 0, 0.26], [0, 0, -0.26], [c, s, -0.26], [c, s, 0.26], 0, 0, 0.4, 0.5); else N.vier([0, 0, -0.26], [0, 0, 0.26], [c, s, 0.26], [c, s, -0.26], 0, 0, 0.4, 0.5); }
-  }
-  // Die Badewanne: Email, Löwenfüsse, ein Hahn; das Wasser ist ein eigenes Netz.
-  function wanneBauen(N) {
-    const n = 26, prof = [[0.52, 0.0, 0.7], [0.72, 0.1, 0.85], [0.84, 0.32], [0.86, 0.5], [0.92, 0.55, 1.1], [0.92, 0.6, 1.1], [0.84, 0.58, 1.05], [0.8, 0.45, 0.8], [0.7, 0.15, 0.6]];
-    N.stil("#fbfbff", M.putz, 0.08, 0.8);
-    const p0 = N.n, m = prof.length;
-    for (let i = 0; i <= n; i += 1) {
-      const w = (i / n) * TAU, s = Math.sin(w), c = Math.cos(w);
-      prof.forEach(([r, y, h = 1], j) => { const a = prof[Math.max(0, j - 1)], b = prof[Math.min(m - 1, j + 1)]; const dy = b[1] - a[1], dr = b[0] - a[0], l = Math.hypot(dy, dr) || 1; const sp = r - 0.92 + 0.42; N.ecke(s * r * 0.92, 0.2 + y + (y > 0.45 ? 0.07 * s * s * s * s * (s > 0 ? 1 : 0.2) : 0), c * sp, (s * dy) / l, -dr / l, (c * dy) / l, 0, 0, h); });
-    }
-    for (let i = 0; i < n; i += 1) for (let j = 0; j < m - 1; j += 1) { const a = p0 + i * m + j, b = a + m; N.drei(a, b, b + 1); N.drei(a, b + 1, a + 1); }
-    N.stil("#e2b04a", M.putz, 0.08, 0.9);
-    for (const x of [-0.46, 0.46]) for (const z of [-0.2, 0.2]) N.dreh(x, 0.08, z, [[0.05, 0], [0.09, 0.05], [0.05, 0.1], [0.1, 0.2]], 8);
-    rollen(N, [-0.46, 0.46], [-0.2, 0.2], 0.05);
-    N.kasten(-0.8, 0.78, -0.03, -0.76, 1.08, 0.03, ""); N.kasten(-0.8, 1.04, -0.03, -0.56, 1.09, 0.03, ""); N.kugel(-0.78, 1.13, 0, 0.05, 8);
-  }
-  function wasserBauen(N) {
-    N.stil("#4cc4e8", M.putz, 0.25, 1); const n = 24, m = N.ecke(0, 0, 0, 0, 1, 0, 0, 0, 1.1);
-    for (let i = 0; i <= n; i += 1) { const w = (i / n) * TAU; N.ecke(Math.cos(w) * 0.77, 0, -Math.sin(w) * 0.32, 0, 1, 0, 0, 0, 0.9); if (i) N.drei(m, m + i, m + i + 1); }
-    N.stil("#7fdcf5", M.putz, 0.3, 0.8); for (let i = 0; i < 12; i += 1) { const a = Math.PI + (i / 12) * Math.PI, b = Math.PI + ((i + 1) / 12) * Math.PI; const A = [Math.cos(a) * 0.77, -Math.sin(a) * 0.32], B = [Math.cos(b) * 0.77, -Math.sin(b) * 0.32]; N.vier([A[0], -0.1, A[1]], [B[0], -0.1, B[1]], [B[0], 0, B[1]], [A[0], 0, A[1]]); }
-    N.stil("#ffffff", M.putz, 0.4); for (const [x, z, r] of [[-0.45, 0.12, 0.1], [-0.33, 0.2, 0.08], [0.5, 0.05, 0.09], [0.38, 0.17, 0.11], [0.52, 0.18, 0.06], [-0.55, 0.02, 0.07]]) N.kugel(x, 0.02, z, r, 8);
-    const [u0, v0, u1, v1] = feldUV(3, 4); N.stil("#ffffff", M.tiere, 0.35); N.durch = true; N.vier([-0.16, -0.05, 0.06], [0.24, -0.05, 0.06], [0.24, 0.35, 0.06], [-0.16, 0.35, 0.06], u0, v0, u1, v1); N.durch = false;
-  }
-  // Die Standuhr auf ihrem Rollbrett; das Pendel ist ein eigenes Netz.
-  function uhrBauen(N) {
-    const h = "#7a3f1e";
-    N.stil("#8a6a48", M.holz, 0, 0.05, 1); N.kasten(-0.46, 0.13, -0.3, 0.46, 0.2, 0.3, ""); rollen(N, [-0.34, 0.34], [-0.2, 0.2], 0.06);
-    N.stil(h, M.holz, 0.04, 0.35, 1); N.kasten(-0.36, 0.2, -0.24, 0.36, 0.56, 0.24, "u"); N.kasten(-0.27, 0.56, -0.2, -0.2, 1.3, 0.18, "u"); N.kasten(0.2, 0.56, -0.2, 0.27, 1.3, 0.18, "u"); N.stil("#3a1c10", M.holz, 0.1, 0, 1); N.wand(-0.2, 0.56, 0.2, 1.3, -0.12, [0.7, 0.7, 1, 1]);
-    N.stil(h, M.holz, 0.04, 0.35, 1); N.kasten(-0.36, 1.3, -0.24, 0.36, 1.92, 0.24, "u"); N.stil("#5a2c14", M.holz, 0, 0.3, 1); N.kasten(-0.42, 1.9, -0.28, 0.42, 1.98, 0.28, ""); N.vier([-0.36, 1.98, 0.2], [0.36, 1.98, 0.2], [0.05, 2.18, 0.2], [-0.05, 2.18, 0.2]); N.stil("#e2b04a", M.putz, 0.1, 0.9); N.kugel(0, 2.22, 0.1, 0.07, 9); for (const x of [-0.36, 0.36]) N.kugel(x, 2.04, 0.18, 0.05, 8);
-    N.kasten(-0.3, 0.3, 0.24, 0.3, 0.33, 0.255, "h"); N.kasten(-0.3, 0.44, 0.24, 0.3, 0.47, 0.255, "h");
-    const [u0, v0, u1, v1] = feldUV(8, 4); N.stil("#ffffff", M.dinge, 0.4, 0.2); N.scheibe(0, 1.6, 0.25, 0.27, 22, u0, v0, u1, v1);
-  }
-  function pendelBauen(N) { N.stil("#e8b84a", M.putz, 0.25, 0.9); N.kasten(-0.012, -0.5, -0.01, 0.012, 0, 0.01, "h"); N.scheibe(0, -0.55, 0.02, 0.1, 14); }
-
   // Der Balken: ein Gerüstbrett mit Stahlrand, die Enden rot-weiss: Wer
   // darüber hinausrollt, fällt.
   const BZ = 0.66, BT = 0.42;     // wo der Balken vor der Wand hängt, halbe Tiefe
@@ -1952,10 +1800,18 @@
     for (let i = 0; i < 9; i += 1) { N.stil("#e2b04a", M.putz, 0.1, 0.9); N.kugel(-2.8 + i * 0.7, -0.05, BT + 0.005, 0.028, 6); }
     // In der Mitte eine Wasserwaage; ihre Blase malt stapelFuellen.
     N.stil("#e2b04a", M.putz, 0.1, 0.8); N.kasten(-0.36, -0.15, BT, 0.36, 0.0, BT + 0.03, "h"); N.stil("#9be05a", M.putz, 0.7, 0.6); N.wand(-0.3, -0.122, 0.3, -0.028, BT + 0.035); N.stil("#28401c", M.putz, 0.2); for (const x of [-0.09, 0.08]) N.wand(x, -0.122, x + 0.012, -0.028, BT + 0.037);
+    // Darunter Wimpel: Sie hängen still, und der Wind stellt sie auf (a_ext.y).
+    for (let i = 0; i < 6; i += 1) {
+      const x = (i < 3 ? -2.75 + i * 0.85 : 1.05 + (i - 3) * 0.85), z = BT - 0.02, b = 0.2, h = 0.5, reihen = 4;
+      N.stil(i % 2 ? "#fff3cf" : "#e0382c", M.putz, 0.3);
+      const p = N.n;
+      for (let j = 0; j <= reihen; j += 1) { const q = j / reihen, w = b * (1 - q * 0.86); for (const s of [-1, 1]) N.ecke(x + s * w, -0.2 - h * q, z, 0, 0, 1, 0, 0, 1 - 0.12 * q, q * q * 0.35 + q * 0.6); }
+      for (let j = 0; j < reihen; j += 1) { const a = p + j * 2; N.drei(a + 2, a + 3, a + 1); N.drei(a + 2, a + 1, a); }
+    }
     // Unter den Enden zwei Laternen.
     for (const s of [-1, 1]) { const x = s * 3.35; N.stil("#3a3644", M.putz, 0, 0.6); N.kasten(x - 0.012, -0.42, -0.01, x + 0.012, -0.2, 0.01, ""); N.dreh(x, -0.52, 0, [[0.14, 0], [0.02, 0.12]], 8); N.dreh(x, -0.86, 0, [[0.06, -0.03], [0.11, 0], [0.11, 0.03]], 8); N.stil("#ffd27a", M.putz, 1); N.dreh(x, -0.83, 0, [[0.09, 0, 1.2], [0.115, 0.16, 1.3], [0.1, 0.31, 1]], 8); }
   }
-  // Der goldene Haken mit dem Gurt, an dem das nächste Stück kommt.
+  // Der goldene Haken mit dem Gurt, an dem der nächste Flügel kommt.
   function hakenBauen(N) {
     N.stil("#e2b04a", M.putz, 0.1, 0.9); N.kasten(-0.13, 0, -0.08, 0.13, 0.3, 0.08, ""); N.kugel(0, -0.06, 0, 0.09, 8); N.stil("#4b4a58", M.putz, 0, 0.5); N.kasten(-0.02, 0.3, -0.02, 0.02, 26, 0.02, "");
     N.stil("#c1352e", M.putz, 0.12); for (const s of [-1, 1]) N.vier(s < 0 ? [-0.8, -0.95, 0.3] : [0.74, -0.95, 0.3], s < 0 ? [-0.74, -0.95, 0.3] : [0.8, -0.95, 0.3], [s * 0.02 + 0.03, -0.05, 0.04], [s * 0.02 - 0.03, -0.05, 0.04]);
@@ -2115,8 +1971,7 @@
     bild.prog.funken = programm(VS_F, FS_F);
     bild.prog.himmel = programm(VS_H, FS_H);
     musterHoch();
-    netzHoch("fluegel", fluegelBauen); netzHoch("fass", fassBauen); netzHoch("kaese", kaeseBauen); netzHoch("wanne", wanneBauen); netzHoch("wasser", wasserBauen);
-    netzHoch("uhr", uhrBauen); netzHoch("pendel", pendelBauen, 0, 200); netzHoch("balken", balkenBauen); netzHoch("haken", hakenBauen, 0, 600);
+    netzHoch("fluegel", fluegelBauen); netzHoch("balken", balkenBauen); netzHoch("haken", hakenBauen, 0, 600);
     for (const w of [-1, 1]) { netzHoch(`mann${w}`, mannBauen, w); netzHoch(`kopf${w}`, kopfBauen, w); netzHoch(`arm${w}`, armBauen, w, 400); }
     netzHoch("seil", seilBauen, 0, 1200); netzHoch("laden", ladenNetz, 0, 300);
     netzHoch("umgebung", umgebungBauen, 0, 9000); netzHoch("wolken", wolkenBauen, 0, 900);
@@ -2257,38 +2112,22 @@
     return o;
   }
 
-  // Ein Stück an seinem Platz (schatten: nur die Form).
-  function maleStueck(art, x, y, z, rz, rx, ry, s, S, schatten) {
-    if (art === "fass" || art === "kaese") {
-      const R = art === "fass" ? FASS_R : KAESE_R;
-      // Es liegt mit dem Rand auf und dreht sich beim Rollen.
-      lage(mod, x - Math.sin(rz) * R * s, y + Math.cos(rz) * R * s, z, rz - (S ? state.roll : 0), s, ry, rx);
-      male(bild.netz[art], mod);
-      return;
-    }
-    lage(mod, x, y, z, rz, s, ry, rx);
-    male(bild.netz[art], mod);
-    if (schatten) return;
-    if (art === "wanne") {
-      // Das Wasser stellt sich waagrecht und schwappt.
-      const q = S ? clamp(S.wq * 2.6, -0.32, 0.32) : 0;
-      lage(mod2, 0, 0.68, 0, -rz + q, 1); mal(mod3, mod, mod2); male(bild.netz.wasser, mod3);
-      nimm(bild.prog.loch); gl.enable(gl.BLEND); lage(mod2, clamp(-q * 1.2, -0.4, 0.4), 0.68 + 0.02 * Math.sin(state.zeit * 3), 0.02, -rz + q, 1); mal(mod3, mod, mod2); male(bild.netz.wasser, mod3, 1); gl.disable(gl.BLEND); nimm(bild.prog.welt);
-    } else if (art === "uhr") { lage(mod2, 0, 1.24, 0, Math.sin(state.zeit * 5) * 0.2 - (S ? S.v * 0.12 : 0), 1); mal(mod3, mod, mod2); male(bild.netz.pendel, mod3); }
-  }
+  // Ein Flügel an seinem Platz.
+  function maleFluegel(x, y, z, rz, rx, s) { lage(mod, x, y, z, rz, s, 0, rx); male(bild.netz.fluegel, mod); }
 
   // Die beiden Zügelmänner; wer: −1 links, 1 rechts.
   function maleMann(wer, ox, oy, n, schatten) {
     const S = state.S, B = state.mann[wer < 0 ? 0 : 1];
     const x = ox + wer * 3.66, y = oy + n * wer * 3.66;
-    // Kommt das Stück gefahren, biegt er sich hinaus; zieht er, geht er in die Knie.
-    const bieg = -wer * B.angst * 0.55 + -wer * B.zug * 0.12, hock = B.hub * 0.06;
+    // Kommt der Flügel gefahren, biegt er sich hinaus; zieht er, geht er in die
+    // Knie; gegen den Wind stemmt er sich.
+    const bieg = -wer * B.angst * 0.55 + -wer * B.zug * 0.12 + state.windBild * 0.16, hock = B.hub * 0.06;
     const ry = wer < 0 ? 0.75 : -0.75;
     lage(mod, x + wer * B.angst * 0.12, y - hock, BZ - 0.04, bieg + n * 0.6, 1, ry);
     male(bild.netz[wer < 0 ? "mann-1" : "mann1"], mod);
     const hoch2 = wer > 0 ? 1.0 : 0.84, sx = x + wer * B.angst * 0.12 - Math.sin(bieg) * hoch2, sy = y - hock + Math.cos(bieg) * hoch2;
     if (schatten) return;
-    // Der Kopf schaut zum Stück – oder nach oben, wenn das Seil knarrt.
+    // Der Kopf schaut zum Flügel – oder nach oben, wenn das Seil knarrt.
     const schau = clamp((S.x - x) * 0.3, -1, 1), auf = S.ruck && S.ruck.s === wer ? -0.6 : 0;
     lage(mod2, sx, sy + 0.02, BZ - 0.02, bieg * 0.6 + Math.sin(state.zeit * 9) * 0.05 * B.angst, 1, schau * 0.9, auf);
     male(bild.netz[wer < 0 ? "kopf-1" : "kopf1"], mod2);
@@ -2317,27 +2156,27 @@
     if (!schatten) for (const wer of [-1, 1]) {
       // Das Seil hängt still in der Welt; knarrt es, zittert es und wird rot.
       const r = S.ruck && S.ruck.s === wer && !S.ruck.da ? S.ruck.t : 0;
-      const w = r && !ruhig() ? Math.sin(state.zeit * 90) * 0.03 : 0, yE = wer < 0 ? S.yl : S.yr;
+      const w = ruhig() ? 0 : r ? Math.sin(state.zeit * 90) * 0.03 : Math.sin(state.zeit * 17 + wer) * 0.03 * state.windBild, yE = wer < 0 ? S.yl : S.yr;
       if (r) ton4(1, 0.1, 0.02, 0.35 + 0.35 * Math.sin(state.zeit * 24));
       const y0 = Math.floor((sichtUnten(BZ) - 1) / 0.5) * 0.5;
       for (let y = y0; y < sichtOben(BZ) + 1; y += 10) { lage(mod, wer * 3.86 + (y < yE - 9 ? 0 : w), y, BZ + 0.16); male(bild.netz.seil, mod); }
       if (r) ton4(0, 0, 0, 0);
     }
     const V = state.verlust;
-    if (V) { if (V.t < V.weg) maleStueck(S.stueck, V.x, V.y, V.z, V.rz, V.rx, 0, 1, S, schatten); return; }
+    if (V) { if (V.t < V.weg) maleFluegel(V.x, V.y, V.z, V.rz, V.rx, 1); return; }
     const L = S.lieferung;
     if (L) {
-      // Das alte Stück schwebt durchs goldene Fenster, das neue kommt am Haken.
+      // Der eine Flügel schwebt durchs goldene Fenster, der nächste kommt am Haken.
       const t = K.LIEFER_T - S.liefert, a = clamp(t / 0.5, 0, 1), w = a * a * (3 - 2 * a), F = L.F;
-      if (t < 0.62 && !(schatten && a > 0.3)) maleStueck(L.alt, L.x + (F.x - L.x) * w, L.y + (F.y0 + 0.05 - L.y) * w + 0.35 * Math.sin(Math.PI * a), BZ + (-1.15 - BZ) * w, o.n * (1 - w), 0, 0, 1 - 0.12 * w, null, schatten);
+      if (t < 0.62 && !(schatten && a > 0.3)) maleFluegel(L.x + (F.x - L.x) * w, L.y + (F.y0 + 0.05 - L.y) * w + 0.35 * Math.sin(Math.PI * a), BZ + (-1.15 - BZ) * w, o.n * (1 - w), 0, 1 - 0.12 * w);
       const b = clamp((t - 0.3) / (K.LIEFER_T - 0.3), 0, 1), h = 9.5 * (1 - b) * (1 - b) * (1 - b);
-      if (t > 0.3) { const pend = Math.sin(state.zeit * 6) * 0.07 * (1 - b), dx = Math.sin(pend) * 2; maleStueck(L.neu, dx, o.y + h, BZ, pend, 0, 0, 1, null, schatten); if (!schatten) { const hh = STUECK_H[L.neu]; lage(mod, dx, o.y + h + hh + 0.75, BZ, 0, 1); male(bild.netz.haken, mod); } }
+      if (t > 0.3) { const pend = Math.sin(state.zeit * 6) * 0.07 * (1 - b), dx = Math.sin(pend) * 2; maleFluegel(dx, o.y + h, BZ, pend, 0, 1); if (!schatten) { lage(mod, dx, o.y + h + FLUEGEL_H + 0.75, BZ, 0, 1); male(bild.netz.haken, mod); } }
       return;
     }
-    if (state.hakenWeg > 0 && !schatten) { lage(mod, 0, o.y + STUECK_H[S.stueck] + 0.75 + (0.7 - state.hakenWeg) * 14, BZ, 0, 1); male(bild.netz.haken, mod); }
-    maleStueck(S.stueck, o.x, kern.lerp(o.y, o.y, 0) + o.n * o.x, BZ, Math.atan(o.n) - o.kipp * 0.5, 0, 0, 1, S, schatten);
+    if (state.hakenWeg > 0 && !schatten) { lage(mod, 0, o.y + FLUEGEL_H + 0.75 + (0.7 - state.hakenWeg) * 14, BZ, 0, 1); male(bild.netz.haken, mod); }
+    maleFluegel(o.x, o.y + o.n * o.x, BZ, Math.atan(o.n), 0, 1);
   }
-  const STUECK_H = { fluegel: 0.95, fass: 1.24, wanne: 0.85, uhr: 2.1, kaese: 1.2 };
+  const FLUEGEL_H = 0.95;         // bis hierhin reicht der Gurt des Hakens
 
   function maleHimmel(blitz) {
     const u = nimm(bild.prog.himmel);
@@ -2408,7 +2247,7 @@
     gl.bindVertexArray(null);
   }
 
-  // Die anderen Läufe: ihr Stück als blasser Umriss.
+  // Die anderen Läufe: ihr Flügel als blasser Umriss.
   function maleGeister() {
     const l = state.geister;
     if (!l.length) return;
@@ -2448,17 +2287,6 @@
         if (!S.aus && !S.lieferung) { const tg = `+${kern.trinkgeld(S)}`, g2 = 0.27 * (1 + 0.05 * Math.sin(t * 6)); schrift(tg, F.x + 0.03, F.y0 + K.FH + 0.52, 0.3, g2, 0.25, 0.05, 0.02, 0.9); schrift(tg, F.x, F.y0 + K.FH + 0.56, 0.32, g2, 1, 0.9, 0.45, 1); }
       }
     }
-    // Tauben: im Anflug, dann auf dem Balkenende, dann auf und davon.
-    const T = S.taube || state.taubeWeg;
-    if (T) for (let i = 0; i < 3; i += 1) {
-      const s = T.s, sitzX = s * (2.75 + i * 0.24), sitzY = o.y + o.n * sitzX + 0.2;
-      let x, y, z = BZ + 0.3 - i * 0.18, nr = 0;
-      if (T.weg !== undefined) { const u = T.weg; x = sitzX + s * u * (2.2 + i); y = sitzY + u * (3.5 + i * 0.8); nr = Math.floor(t * 14 + i) % 2 ? 1 : 2; if (u > 1.4) continue; } else {
-        const u = clamp(T.t / K.T_AN + 0.02 * i, 0, 1), w = 1 - (1 - u) * (1 - u);
-        x = sitzX + s * 5 * (1 - w) + Math.sin(u * 7 + i) * 0.4 * (1 - u); y = sitzY + 4.4 * (1 - w) + Math.sin(u * 5 + i * 2) * 0.5 * (1 - u); z += 1.2 * (1 - u); nr = u < 0.97 ? (Math.floor(t * 13 + i) % 2 ? 1 : 2) : 0; if (nr === 0) y += 0.03 * Math.abs(Math.sin(t * 8 + i * 2));
-      }
-      sprite(nr, x, y, z, 0.27, 0, 1, 1, 1, 1, 0, M.tiere, -s);
-    }
     // Teilchen.
     for (let i = 0; i < TEILE_N; i += 1) {
       const p = teile[i];
@@ -2477,14 +2305,14 @@
   // ---------------------------------------------------------------------------
   const ziel = { a: 0, b: 0, c: 0 };
   function ortVon(S) { ziel.a = Math.round(S.x * 100); ziel.b = Math.round(kern.hoeheBei(S, S.x) * 100); return ziel; }
-  function merkeVor(S) { const v = state.vor; v.yl = S.yl; v.yr = S.yr; v.x = S.x; v.kipp = S.kipp; }
+  function merkeVor(S) { const v = state.vor; v.yl = S.yl; v.yr = S.yr; v.x = S.x; }
 
   // Ein Schritt des Kerns mit allem, was daran hängt.
   function schrittTun(S, l, r) {
     merkeVor(S);
-    const v0 = S.v, nr = S.nr;
+    const v0 = S.v, n = S.lieferungen;
     kern.schritt(S, l, r);
-    if (S.nr !== nr) { state.vor.x = 0; state.vor.kipp = 0; }
+    if (S.lieferungen !== n) state.vor.x = 0;
     if (!S.aus) rollenHoeren(S, v0);
     if (S.ereignis.length) ereignisse(S);
     if (S.punkte !== state.punkte) { state.punkte = S.punkte; shell.setCount(state.punkte); }
@@ -2519,21 +2347,20 @@
     // Der Balken federt.
     state.federV += (-state.feder * 240 - state.federV * 13) * dt; state.feder += state.federV * dt;
     for (let i = state.schilder.length - 1; i >= 0; i -= 1) { state.schilder[i].l -= dt; if (state.schilder[i].l <= 0) state.schilder.splice(i, 1); }
-    if (state.taubeWeg) { state.taubeWeg.weg += dt; if (state.taubeWeg.weg > 1.6) state.taubeWeg = null; }
     // Die Zügelmänner.
     const auto = state.autopilot && laeuft ? state.autopilot.soll : null;
     for (const wer of [-1, 1]) {
       const m = state.mann[wer < 0 ? 0 : 1], z = laeuft && (wer < 0 ? S.l : S.r) && (auto || true);
       m.zug += ((z ? 1 : 0) - m.zug) * Math.min(1, dt * 14);
       m.hub = Math.max(0, m.hub - dt * 6);
-      const nah = clamp((S.x * wer - 1.55) / 1.2, 0, 1) + (S.taube?.da && S.taube.s === wer ? 0.35 : 0);
+      const nah = clamp((S.x * wer - 1.55) / 1.2, 0, 1);
       m.angst += (Math.min(1, nah) - m.angst) * Math.min(1, dt * 9);
     }
     // Wind und Wetter.
-    const wind = S.boee ? (S.boee.da ? S.wind / K.BOEE : 0.25 * S.boee.s * clamp(S.boee.t / K.B_AN, 0, 1)) : 0;
-    state.windBild += (wind - state.windBild) * Math.min(1, dt * 6);
+    const wind = S.boee ? (S.boee.da ? (S.wind / K.BOEE) * 0.85 : 0.3 * S.boee.s * clamp(S.boee.t / K.B_AN, 0, 1)) : 0;
+    state.windBild += (wind - state.windBild) * Math.min(1, dt * 11);
     if (S.boee && laeuft) {
-      const st = S.boee.s, n = S.boee.da ? 2 : 1;
+      const st = S.boee.s, n = S.boee.da ? 3 : 1;
       for (let i = 0; i < n; i += 1) if (Math.random() < dt * (ruhig() ? 12 : 42)) {
         const y = cam.unten + Math.random() * cam.hoch, x = -st * (cam.breit / 2 + 0.5);
         if (Math.random() < 0.6) teil(9, x, y, 1.5, st * (11 + Math.random() * 6), streu(0.4), 0, 0.9, 0.5 + Math.random() * 0.5, "#ffffff", { a: 0.5, fest: st < 0 ? Math.PI : 0 });
@@ -2586,8 +2413,8 @@
     const S = state.S, o = state.orte, v = state.vor;
     const f = (state.phase === "spiel" || state.phase === "zuschauen") && !S.aus ? clamp(state.rest / K.TAKT_MS, 0, 1) : 1;
     const yl = v.yl + (S.yl - v.yl) * f, yr = v.yr + (S.yr - v.yr) * f;
-    o.y = (yl + yr) / 2 + state.feder; o.n = (yr - yl) / (2 * K.LH); o.x = v.x + (S.x - v.x) * f; o.kipp = v.kipp + (S.kipp - v.kipp) * f;
-    // Die Kamera: weich hinterher, das Auge halb dem Stück nach.
+    o.y = (yl + yr) / 2 + state.feder; o.n = (yr - yl) / (2 * K.LH); o.x = v.x + (S.x - v.x) * f;
+    // Die Kamera: weich hinterher, das Auge halb dem Flügel nach.
     const m = (yl + yr) / 2, a = dt === null ? 1 : 1 - Math.exp(-dt * 9);
     if (state.einflug > 0) {
       state.einflug = Math.max(0, state.einflug - (dt || 0) * (state.phase === "bereit" ? 1 : 4));
@@ -2713,23 +2540,19 @@
         if (F.art === "gold" && S.goldK !== k && !S.aus) { g.fillStyle = "#fff3b0"; g.font = `800 ${0.5 * s}px Georgia, serif`; g.textAlign = "center"; g.fillText(`+${kern.trinkgeld(S)}`, X(F.x), y - 0.25 * s); }
       }
     }
-    // Seile, Balken, Stück.
+    // Seile, Balken, Wimpel, Flügel.
     g.strokeStyle = "#c9a566"; g.lineWidth = 3; for (const q of [-1, 1]) { g.beginPath(); g.moveTo(X(q * 3.8), 0); g.lineTo(X(q * 3.8), H); g.stroke(); }
     g.save(); g.translate(X(0), Y(o.y)); g.rotate(-Math.atan(o.n)); g.fillStyle = "#c98d4e"; g.fillRect(-3.9 * s, 0, 7.8 * s, 0.18 * s); g.fillStyle = "#e0382c"; for (const q of [-3.9, 3.05]) g.fillRect(q * s, 0, 0.85 * s, 0.18 * s);
-    if (S.taube?.da) { g.fillStyle = "#8d99ae"; for (let i = 0; i < 3; i += 1) { g.beginPath(); g.arc(S.taube.s * (2.7 + i * 0.3) * s, -0.15 * s, 0.13 * s, 0, TAU); g.fill(); } }
+    for (let i = 0; i < 6; i += 1) { const x = (i < 3 ? -2.75 + i * 0.85 : 1.05 + (i - 3) * 0.85) * s; g.fillStyle = i % 2 ? "#fff3cf" : "#e0382c"; g.beginPath(); g.moveTo(x - 0.2 * s, 0.18 * s); g.lineTo(x + 0.2 * s, 0.18 * s); g.lineTo(x + state.windBild * 0.48 * s, (0.68 - 0.2 * Math.abs(state.windBild)) * s); g.fill(); }
     g.restore();
-    const V = state.verlust, stueck = (art, x, y, w) => { g.save(); g.translate(X(x), Y(y)); g.rotate(-w); flachStueck(art, s); g.restore(); };
+    const V = state.verlust, fluegel = (x, y, w) => { g.save(); g.translate(X(x), Y(y)); g.rotate(-w); flachFluegel(s); g.restore(); };
     const L = S.lieferung;
-    if (V) { if (V.t < V.weg) stueck(S.stueck, V.x, V.y, V.rz); } else if (L) { const t = K.LIEFER_T - S.liefert, a = clamp(t / 0.5, 0, 1), b = clamp((t - 0.3) / 0.95, 0, 1); if (a < 1) stueck(L.alt, L.x + (L.F.x - L.x) * a, L.y + (L.F.y0 - L.y) * a, 0); stueck(L.neu, 0, o.y + 9 * (1 - b) ** 3, 0); } else stueck(S.stueck, o.x, o.y + o.n * o.x, Math.atan(o.n) - o.kipp * 0.5);
-    for (const p of teile) { if (!p.da) continue; g.globalAlpha = clamp((p.l / p.max) * 2, 0, 1) * p.a; g.fillStyle = `rgb(${(p.r * 255) | 0},${(p.gr * 255) | 0},${(p.b * 255) | 0})`; g.save(); g.translate(X(p.x), Y(p.y)); g.rotate(-p.w); g.fillRect(-p.g * s * 0.5, -p.g * s * 0.35, p.g * s, p.g * s * 0.7); g.restore(); }
+    if (V) { if (V.t < V.weg) fluegel(V.x, V.y, V.rz); } else if (L) { const t = K.LIEFER_T - S.liefert, a = clamp(t / 0.5, 0, 1), b = clamp((t - 0.3) / 0.95, 0, 1); if (a < 1) fluegel(L.x + (L.F.x - L.x) * a, L.y + (L.F.y0 - L.y) * a, 0); fluegel(0, o.y + 9 * (1 - b) ** 3, 0); } else fluegel(o.x, o.y + o.n * o.x, Math.atan(o.n));
+    for (const p of teile) { if (!p.da) continue; g.globalAlpha = clamp((p.l / p.max) * 2, 0, 1) * p.a; g.fillStyle = `rgb(${(p.r * 255) | 0},${(p.gr * 255) | 0},${(p.b * 255) | 0})`; g.save(); g.translate(X(p.x), Y(p.y)); g.rotate(-p.w); const d = p.nr === 9 ? 0.05 : 0.7; g.fillRect(-p.g * s * 0.5, -p.g * s * d * 0.5, p.g * s, p.g * s * d); g.restore(); }
     g.globalAlpha = 1; g.font = `800 ${0.7 * s}px Georgia, serif`; g.textAlign = "center"; g.fillStyle = "#fff3b0"; for (const q of state.schilder) { g.globalAlpha = clamp((q.l / q.max) * 3, 0, 1); g.fillText(q.text, X(q.x), Y(q.y + (1 - q.l / q.max) * 1.6)); } g.globalAlpha = 1;
   }
-  function flachStueck(art, s) {
-    const c = TRUEMMER[art];
-    if (art === "fass" || art === "kaese") { const R = 0.6 * s; g.translate(0, -R); g.rotate(state.roll); const m = flachMuster(M.dinge); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip(); g.drawImage(m, art === "fass" ? 0 : 256, 0, 256, 256, -R, -R, 2 * R, 2 * R); return; }
-    if (art === "fluegel") { g.fillStyle = c[1]; g.beginPath(); g.moveTo(-0.8 * s, -0.5 * s); g.lineTo(-0.8 * s, -0.8 * s); g.lineTo(0.8 * s, -0.8 * s); g.quadraticCurveTo(0.8 * s, -0.5 * s, 0.4 * s, -0.5 * s); g.fill(); g.fillRect(-0.7 * s, -0.5 * s, 0.08 * s, 0.5 * s); g.fillRect(0.55 * s, -0.5 * s, 0.08 * s, 0.5 * s); g.fillStyle = c[2]; g.beginPath(); g.moveTo(-0.5 * s, -0.82 * s); g.lineTo(0.6 * s, -1.55 * s); g.lineTo(0.8 * s, -0.82 * s); g.fill(); g.fillStyle = "#fff"; g.fillRect(-0.95 * s, -0.68 * s, 0.2 * s, 0.08 * s); return; }
-    if (art === "wanne") { g.fillStyle = c[0]; g.beginPath(); g.moveTo(-0.85 * s, -0.8 * s); g.quadraticCurveTo(-0.7 * s, -0.1 * s, -0.4 * s, -0.12 * s); g.lineTo(0.4 * s, -0.12 * s); g.quadraticCurveTo(0.7 * s, -0.1 * s, 0.85 * s, -0.8 * s); g.fill(); g.fillStyle = "#4cc4e8"; g.fillRect(-0.75 * s, -0.84 * s, 1.5 * s, 0.1 * s); g.fillStyle = c[2]; g.fillRect(-0.5 * s, -0.14 * s, 0.1 * s, 0.14 * s); g.fillRect(0.4 * s, -0.14 * s, 0.1 * s, 0.14 * s); return; }
-    g.fillStyle = c[0]; g.fillRect(-0.36 * s, -2 * s, 0.72 * s, 2 * s); g.drawImage(flachMuster(M.dinge), 0, 256, 128, 128, -0.28 * s, -1.9 * s, 0.56 * s, 0.56 * s);
+  function flachFluegel(s) {
+    g.fillStyle = TRUEMMER[1]; g.beginPath(); g.moveTo(-0.8 * s, -0.5 * s); g.lineTo(-0.8 * s, -0.8 * s); g.lineTo(0.8 * s, -0.8 * s); g.quadraticCurveTo(0.8 * s, -0.5 * s, 0.4 * s, -0.5 * s); g.fill(); g.fillRect(-0.7 * s, -0.5 * s, 0.08 * s, 0.5 * s); g.fillRect(0.55 * s, -0.5 * s, 0.08 * s, 0.5 * s); g.fillStyle = TRUEMMER[2]; g.beginPath(); g.moveTo(-0.5 * s, -0.82 * s); g.lineTo(0.6 * s, -1.55 * s); g.lineTo(0.8 * s, -0.82 * s); g.fill(); g.fillStyle = "#fff"; g.fillRect(-0.95 * s, -0.68 * s, 0.2 * s, 0.08 * s);
   }
 
   // ---------------------------------------------------------------------------
@@ -2779,7 +2602,7 @@
       const c = state.probe >> (2 * i);
       schrittTun(S, Boolean(c & 1), Boolean(c & 2));
       n += 1;
-      // Damals war hier Schluss – auch wenn das Stück hier noch steht (eine
+      // Damals war hier Schluss – auch wenn der Flügel hier noch steht (eine
       // sehr lange Aufzeichnung ist dünner).
       if (!S.aus && i === K.EIN - 1 && state.probe & AUS) { kern.sturz(S, S.x < 0 ? "links" : "rechts"); ereignisse(S); }
     }
@@ -2820,10 +2643,10 @@
     state.rest = 0;
     state.probe = 0;
     merkeVor(state.S);
-    state.roll = 0; state.fuge = 0;
+    state.fuge = 0;
     state.schilder.length = 0;
     state.stoss = 0; state.feder = 0; state.federV = 0; state.krach = 0; state.blitz = 0;
-    state.verlust = null; state.taubeWeg = null; state.hakenWeg = 0; state.windBild = 0;
+    state.verlust = null; state.hakenWeg = 0; state.windBild = 0;
     state.geister = [];
     for (const m of state.mann) { m.zug = 0; m.angst = 0; m.hub = 0; }
     for (const t of teile) t.da = false;
@@ -2857,7 +2680,7 @@
   function promptSetzen() {
     if (!promptEl) return;
     const wie = state.beruehrung ? "Halte links oder rechts" : "Halte ← oder → (oder die Maus)";
-    const text = `${wie}: Dieses Ende steigt, das Stück rollt zum anderen. Offene Fenster meiden, im goldenen abliefern!`;
+    const text = `${wie}: Dieses Ende steigt, der Flügel rollt zum anderen. Offene Fenster meiden, im goldenen abliefern!`;
     if (promptEl.textContent !== text) promptEl.textContent = text;
   }
   // Für Neue: links und rechts ein Feld mit einem Pfeil, bis sie beide Seiten
@@ -2888,13 +2711,10 @@
     window.requestAnimationFrame(lauf);
   }
 
-  const NAME = { fluegel: "Der Flügel", fass: "Das Weinfass", wanne: "Die Badewanne", uhr: "Die Standuhr", kaese: "Der Käselaib" };
   function grundText() {
-    const n = NAME[state.S.stueck];
-    if (state.grund === "links" || state.grund === "rechts") return `${n} ist ${state.grund} hinuntergefallen`;
-    if (state.grund === "offen") return `${n} fiel in die falsche Wohnung`;
-    if (state.grund === "laden") return `${n} fiel hinein, als der Rollladen aufging`;
-    if (state.grund === "uhr") return "Die Standuhr ist umgekippt";
+    if (state.grund === "links" || state.grund === "rechts") return `Der Flügel ist ${state.grund} hinuntergefallen`;
+    if (state.grund === "offen") return "Der Flügel fiel in die falsche Wohnung";
+    if (state.grund === "laden") return "Der Flügel fiel hinein, als der Rollladen aufging";
     return "";
   }
   function finish() {
@@ -2940,10 +2760,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "pianoHoist", fassung: "k1", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "pianoHoist", fassung: "k2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "pianoHoist", host, art: "tempo", fassung: "k1", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "pianoHoist", host, art: "tempo", fassung: "k2", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();
