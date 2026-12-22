@@ -24039,6 +24039,10 @@ try {
     });
     pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "f1" && gespielt.mitOrt && gespielt.aus === 2 && gespielt.dt === 33 && gespielt.punkte >= 400 && /^(tief|boden|messer|kerze|fackel|keule|scheibe|reifen)$/.test(gespielt.grund) && gespielt.reifen >= 1,
       `Flohzirkus: Der Lauf wird nicht mit Saat, Strichen und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    const codes = await seite.evaluate((k) => {
+      const lauf = window.LernappGeist.entpacke(window.__miniGeister?.get(`fleaCircus_${k}`)?.bahn);
+      return [0, ...(lauf?.c || []).map((c) => Math.round(c))];
+    }, gespielt.kennung);
     await seite.goto(`${BASIS}/flohzirkus?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappFlohzirkus?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
     const kurs = await seite.evaluate(() => window.LernappFlohzirkus.kursText(12));
@@ -24054,11 +24058,22 @@ try {
       };
       requestAnimationFrame(f);
     });
-    // Beim Zuschauen spannt die Maus keinen Faden.
+    // Beim Zuschauen spannt die Maus keinen Faden: Jede Eingabe, die der Floh
+    // jetzt bekommt, steht in der Aufzeichnung.
     await seite.mouse.move(60, 300);
     await seite.mouse.down();
     await seite.mouse.move(300, 320);
-    const nachher = await seite.evaluate(() => ({ phase: window.LernappFlohzirkus.state.phase, zug: Boolean(window.LernappFlohzirkus.state.S.zug && !window.LernappFlohzirkus.state.S.zug.gespannt) }));
+    const nachher = await seite.evaluate(async (codes) => {
+      const H = window.LernappFlohzirkus, damals = new Set(codes);
+      let fremd = 0, bilder = 0;
+      for (let n = 0; n < 24; n += 1) {
+        await new Promise((ok) => requestAnimationFrame(ok));
+        if (!H.state.ziel) continue;
+        bilder += 1;
+        if (!damals.has(H.state.ziel.c)) fremd += 1;
+      }
+      return { phase: H.state.phase, bilder, fremd };
+    }, codes);
     await seite.mouse.up();
     await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
     const angeschaut = await seite.evaluate(() => {
@@ -24075,7 +24090,7 @@ try {
     const damals = new Map(spur.map((p) => [p[0], p]));
     const gleich = angeschaut.weg.filter((q) => damals.has(q[0])).map((q) => { const p = damals.get(q[0]); return Math.max(...[1, 2, 3].map((j) => Math.abs(q[j] - p[j]))); });
     const neben = { proben: angeschaut.weg.length, gleich: gleich.length, max: gleich.length ? Math.max(...gleich) : 99 };
-    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === gespielt.grund && nachher.phase === "zuschauen" && !nachher.zug,
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === gespielt.grund && nachher.phase === "zuschauen" && codes.length > 100 && nachher.bilder > 0 && nachher.fremd === 0,
       `Flohzirkus: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, nachher })}`);
     pruefe(angeschaut.reifen === gespielt.reifen && angeschaut.faeden === gespielt.faeden && angeschaut.reifenTon === gespielt.reifenTon && angeschaut.reifenTon === angeschaut.reifen
       && angeschaut.vorTafel >= 800 && neben.gleich > 200 && neben.max < 1e-6,
@@ -28789,6 +28804,9 @@ try {
     await seite.waitForTimeout(200);
     const links = await lage();
     await seite.keyboard.up("a");
+    // Von hier aus schiebt der Finger – bis zum Loslassen rückt die Kerze
+    // noch ein, zwei Bilder weiter.
+    const vorFinger = await lage();
     await seite.mouse.move(150, 520);
     await seite.mouse.down();
     await seite.mouse.move(210, 520, { steps: 4 });
@@ -28799,8 +28817,8 @@ try {
     const ruhig = { ...(await lage()), rollt: await seite.evaluate(() => window.scrollY) };
     pruefe(bereit.phase === "bereit" && bereit.L === 0.8 && rechts.phase === "spiel" && rechts.taste === 1 && rechts.L > bereit.L + 0.6
       && losgelassen.taste === 0 && Math.abs(steht.L - losgelassen.L) < 0.05 && links.taste === -1 && links.L < steht.L - 0.4
-      && Math.abs(finger.ziel - links.ziel - 60 / finger.proEinheit) < 0.05 && fingerWeg.ziel === finger.ziel && ruhig.taste === 0 && ruhig.rollt === 0,
-      `Schattentheater: Tasten oder Finger tun nicht, was sie sollen: ${JSON.stringify({ bereit, rechts, losgelassen, steht, links, finger, fingerWeg, ruhig })}`);
+      && vorFinger.taste === 0 && vorFinger.ziel <= links.ziel && Math.abs(finger.ziel - vorFinger.ziel - 60 / finger.proEinheit) < 0.05 && fingerWeg.ziel === finger.ziel && ruhig.taste === 0 && ruhig.rollt === 0,
+      `Schattentheater: Tasten oder Finger tun nicht, was sie sollen: ${JSON.stringify({ bereit, rechts, losgelassen, steht, links, vorFinger, finger, fingerWeg, ruhig })}`);
 
     // Nun tut er nichts mehr: Er fällt ins Licht oder stösst an, und kurz
     // darauf steht die Tafel da – mit Metern und dem Grund.
@@ -28832,8 +28850,9 @@ try {
     });
     await seite.goto(`${BASIS}/schattentheater`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappSchattentheater?.view?.cssW > 0 && window.LernappSchattentheater.state.S, null, { timeout: 8000 });
-    // Der Pilot geht 20 Sekunden, dann lässt er die Kerze stehen – bis der
-    // Mann verschwindet. Die Aufzeichnung läuft nach der Spielzeit; das geht
+    // Der Pilot geht 20 Sekunden und mindestens sechs Stücke weit (in gut
+    // jeder vierten Welt sind es nach 20 Sekunden erst fünf), dann lässt er
+    // die Kerze stehen – bis der Mann verschwindet. Die Aufzeichnung läuft nach der Spielzeit; das geht
     // auch im Zeitraffer.
     const spur = await seite.evaluate(() => {
       const H = window.LernappSchattentheater;
@@ -28842,7 +28861,7 @@ try {
       H.autopilot(true);
       H.losGehts();
       for (let n = 0; n < 1e5 && !st.endet; n += 1) {
-        if (st.autopilot && st.S.t >= 20) H.autopilot(false);
+        if (st.autopilot && st.S.t >= 20 && st.stueck >= 6) H.autopilot(false);
         H.takt(1 / 60);
         weg.push([Math.round(st.S.t * 1000), st.S.L, st.S.y]);
       }
