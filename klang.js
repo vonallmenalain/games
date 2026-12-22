@@ -909,6 +909,51 @@
     "fuchs.sprint": { s: "woosh-kurz" },
     "fuchs.gefangen": { s: "schnee-landung" },
     "fuchs.ende": { s: "ab-sanft" },
+    // Drachenkampf: Die straffe Schnur sirrt mit dem Tempo, locker knattert das
+    // Papier, die Roten klingeln.
+    "drachenkampf.fest": { s: "a-dra-fest", schleife: true },
+    "drachenkampf.sirren": { s: "a-dra-sirren", schleife: true },
+    "drachenkampf.flattern": { s: "a-dra-flattern", schleife: true },
+    "drachenkampf.gloeckchen": { s: "a-dra-gloeckchen", schleife: true },
+    "drachenkampf.wind": { s: "a-wind", schleife: true },
+    "drachenkampf.zug": { s: "dra-zug" },
+    "drachenkampf.schnitt": { s: "dra-schnitt" },
+    "drachenkampf.tabla": { s: "dra-tabla" },
+    "drachenkampf.jubel": { s: "dra-jubel" },
+    "drachenkampf.stoss": { s: "dra-stoss" },
+    "drachenkampf.zielt": { s: "dra-zielt" },
+    "drachenkampf.riss": { s: "dra-riss" },
+    "drachenkampf.tauben": { s: "dra-tauben" },
+    "drachenkampf.feuerwerk": { s: "dra-feuerwerk" },
+    // Töpferscheibe: die Scheibe surrt und stolpert, wenn der Ton eiert, die
+    // nasse Hand gleitet, der Ofen faucht, und jedes Gefäss klingt angeschlagen
+    // nach seiner Form.
+    "toepferscheibe.scheibe": { s: "a-toe-scheibe", schleife: true },
+    "toepferscheibe.gleiten": { s: "a-toe-gleiten", schleife: true },
+    "toepferscheibe.zikaden": { s: "a-toe-zikaden", schleife: true },
+    "toepferscheibe.fassen": { s: "toe-fassen" },
+    "toepferscheibe.klumpen": { s: "toe-klumpen" },
+    "toepferscheibe.ofen": { s: "toe-ofen" },
+    "toepferscheibe.klang": { s: "toe-klang" },
+    "toepferscheibe.singen": { s: "toe-singen" },
+    "toepferscheibe.scherben": { s: "toe-scherben" },
+    "toepferscheibe.knistern": { s: "toe-knistern" },
+    "toepferscheibe.aechzen": { s: "toe-aechzen" },
+    "toepferscheibe.katze": { s: "toe-katze" },
+    "toepferscheibe.klatsch": { s: "toe-klatsch" },
+    // Boxbude: Drehorgel, Leder auf Backe, Bauch und Kinn, Luftzug, Gong, und
+    // jeder Gegner mit seinem Laut.
+    "boxbude.orgel": { s: "a-box-orgel", schleife: true },
+    "boxbude.gong": { s: "box-gong" },
+    "boxbude.luft": { s: "swisch" },
+    "boxbude.hepp": { s: "box-hepp" },
+    "boxbude.eigen": { s: "box-eigen" },
+    "boxbude.backe": { s: "box-backe" },
+    "boxbude.bauch": { s: "box-bauch" },
+    "boxbude.deckung": { s: "box-deckung" },
+    "boxbude.wumms": { s: "box-wumms" },
+    "boxbude.jubel": { d: "turmspringen-publikum" },
+    "boxbude.plakat": { s: "flatter" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -962,6 +1007,9 @@
     knightRun: "roesselsprung",
     seasonRun: "jahreszeiten",
     foxHunt: "fuchs",
+    kiteFight: "drachenkampf",
+    potteryWheel: "toepferscheibe",
+    boxingBooth: "boxbude",
   };
 
   // ---------------------------------------------------------------------------
@@ -1516,6 +1564,227 @@
       ton(1900, t, { typ: "square", a: 0.002, h: 0.35, r: 0.05, laut: 0.025, vib: 28, tief: 4000 });
       rausch(t, { dauer: 0.08, typ: "lowpass", f: 600, r: 0.06, laut: 0.22 });
     },
+    // Drachenkampf: Die Schnur wird straff – ein heller Zupfer, der nach oben schnappt, und ein kurzer Luftzug.
+    "dra-zug": (t) => {
+      ton(410, t, { typ: "sawtooth", f2: 860, gleit: 0.07, a: 0.003, r: 0.13, laut: 0.16, tief: 3400 });
+      ton(1230, t, { typ: "triangle", f2: 1900, gleit: 0.06, r: 0.08, laut: 0.07 });
+      rausch(t, { dauer: 0.17, f: 1300, f2: 4200, q: 1.1, a: 0.03, r: 0.11, laut: 0.2 });
+    },
+    // Drachenkampf: Glasstaub auf der Schnur – «zapp»: ein scharfer Schnitt, die Schnur peitscht singend weg.
+    "dra-schnitt": (t) => {
+      rausch(t, { dauer: 0.035, typ: "highpass", f: 5200, a: 0.001, r: 0.03, laut: 0.55 });
+      ton(3300, t, { typ: "sawtooth", f2: 760, gleit: 0.11, a: 0.001, r: 0.12, laut: 0.17, tief: 6500 });
+      ton(2350, t + 0.012, { f2: 1250, gleit: 0.2, r: 0.24, laut: 0.11, vib: 38 });
+      rausch(t + 0.02, { dauer: 0.16, f: 5200, f2: 1700, q: 2.2, a: 0.004, r: 0.13, laut: 0.16 });
+    },
+    // Drachenkampf: ein Schlag auf die Tabla – das helle Fell klingt nach, das tiefe gleitet.
+    "dra-tabla": (t) => {
+      rausch(t, { dauer: 0.018, f: 2400, q: 1.2, a: 0.001, r: 0.015, laut: 0.3 });
+      ton(392, t, { f2: 384, gleit: 0.2, a: 0.001, r: 0.42, laut: 0.34 });
+      ton(784, t, { a: 0.001, r: 0.26, laut: 0.14 });
+      ton(1180, t, { a: 0.001, r: 0.14, laut: 0.07 });
+      ton(98, t, { f2: 142, gleit: 0.16, a: 0.002, r: 0.26, laut: 0.3 });
+    },
+    // Drachenkampf: Jubel von den Dächern – ein Dutzend Stimmen, die zusammen hochziehen.
+    "dra-jubel": (t) => {
+      const lp = filter("bandpass", 1050, 0.7), lp2 = filter("bandpass", 2300, 1.1), g2 = ctx.createGain();
+      g2.gain.value = 0.5; lp.connect(bus); lp2.connect(g2).connect(bus);
+      for (let i = 0; i < 12; i += 1) {
+        const f = 190 * Math.pow(2, (i % 6) / 5) * (0.95 + Math.random() * 0.1), s = Math.random() * 0.13;
+        for (const ziel of [lp, lp2]) ton(f, t + s, { typ: "sawtooth", f2: f * (1.35 + Math.random() * 0.2), gleit: 0.3, a: 0.09, h: 0.16 + Math.random() * 0.2, r: 0.38, laut: 0.075, vib: 5 + Math.random() * 3, ziel });
+      }
+      rausch(t, { dauer: 0.8, f: 1500, q: 0.7, a: 0.14, r: 0.5, laut: 0.1 });
+    },
+    // Drachenkampf: Der Jäger stösst zu – ein Sturzflug, der heranreisst, mit klirrenden Glöckchen.
+    "dra-stoss": (t) => {
+      rausch(t, { dauer: 0.6, f: 3600, f2: 520, q: 1.5, a: 0.05, r: 0.42, laut: 0.42 });
+      ton(980, t, { typ: "sawtooth", f2: 210, gleit: 0.5, a: 0.02, h: 0.12, r: 0.4, laut: 0.1, tief: 2600 });
+      for (let i = 0; i < 7; i += 1) ton(3100 + (i % 3) * 430, t + i * 0.055, { typ: "triangle", a: 0.001, r: 0.07, laut: 0.06 });
+    },
+    // Drachenkampf: Er zielt – die Fussglöckchen rasseln auf, darunter zwei Schläge der grossen Trommel.
+    "dra-zielt": (t) => {
+      for (let i = 0; i < 16; i += 1) { const f = 2600 + 700 * ((i * 5) % 4) + Math.random() * 90; ton(f, t + i * 0.042, { typ: "triangle", a: 0.001, r: 0.1, laut: 0.055 + 0.045 * (i / 16) }); ton(f * 1.51, t + i * 0.042, { a: 0.001, r: 0.05, laut: 0.03 }); }
+      for (const [s, l] of [[0, 0.42], [0.21, 0.34]]) { ton(150, t + s, { f2: 74, gleit: 0.12, a: 0.002, r: 0.24, laut: l }); rausch(t + s, { dauer: 0.03, f: 900, q: 1.2, a: 0.001, r: 0.025, laut: l * 0.4 }); }
+    },
+    // Drachenkampf: Papier zerreisst an der Dachkante – knatternde Fasern, dann der dumpfe Aufschlag des Stabs.
+    "dra-riss": (t) => {
+      for (let i = 0; i < 15; i += 1) rausch(t + i * 0.021 + Math.random() * 0.008, { dauer: 0.02, typ: "bandpass", f: 1500 + i * 230 + Math.random() * 900, q: 1.3, a: 0.001, r: 0.016, laut: 0.5 * (0.5 + 0.5 * Math.random()) });
+      rausch(t, { dauer: 0.36, f: 2200, f2: 5200, q: 0.8, a: 0.02, r: 0.12, laut: 0.16 });
+      ton(210, t + 0.02, { f2: 90, gleit: 0.1, a: 0.002, r: 0.16, laut: 0.3 });
+    },
+    // Drachenkampf: Tauben fliegen auf – klatschende Flügel, erst dicht, dann weiter weg, und ein Gurren.
+    "dra-tauben": (t) => {
+      for (let i = 0; i < 14; i += 1) { const l = 0.55 * (1 - i / 19) * (0.7 + 0.3 * Math.random()); rausch(t + i * 0.068 + Math.random() * 0.014, { dauer: 0.045, f: 1050 + Math.random() * 700, q: 0.9, a: 0.004, r: 0.034, laut: l }); }
+      ton(410, t + 0.1, { f2: 520, gleit: 0.16, a: 0.03, h: 0.08, r: 0.14, laut: 0.1, vib: 24 });
+      ton(470, t + 0.42, { f2: 380, gleit: 0.22, a: 0.03, h: 0.12, r: 0.18, laut: 0.09, vib: 24 });
+    },
+    // Drachenkampf: Feuerwerk über der Stadt – zwei dumpfe Schläge und das Prasseln danach.
+    "dra-feuerwerk": (t) => {
+      for (const [s, l] of [[0, 1], [0.24, 0.7]]) { ton(120, t + s, { f2: 42, gleit: 0.2, a: 0.002, r: 0.42, laut: 0.45 * l }); rausch(t + s, { dauer: 0.3, typ: "lowpass", f: 1500, f2: 300, a: 0.002, r: 0.26, laut: 0.35 * l }); }
+      for (let i = 0; i < 24; i += 1) rausch(t + 0.18 + Math.random() * 0.75, { dauer: 0.014, typ: "highpass", f: 3000 + Math.random() * 3500, a: 0.001, r: 0.011, laut: 0.22 * Math.random() });
+    },
+    // Töpferscheibe – die Hände fassen den nassen Klumpen: ein kurzer, satter
+    // Schmatz, unten weich, darüber zwei kleine Blasen im Schlicker.
+    "toe-fassen": (t, o = {}) => {
+      const h = o.hoehe || 1;
+      rausch(t, { dauer: 0.09, typ: "lowpass", f: 1500 * h, f2: 420 * h, q: 1.6, a: 0.012, r: 0.06, laut: 0.34 });
+      ton(330 * h, t + 0.012, { f2: 620 * h, gleit: 0.045, a: 0.006, r: 0.045, laut: 0.13 });
+      ton(250 * h, t + 0.06, { f2: 540 * h, gleit: 0.04, a: 0.005, r: 0.04, laut: 0.09 });
+    },
+    // Ein frischer Klumpen landet auf der Scheibe: dumpf und schwer, mit
+    // einem nassen Rand.
+    "toe-klumpen": (t, o = {}) => {
+      const h = o.hoehe || 1;
+      ton(128 * h, t, { f2: 58 * h, gleit: 0.09, a: 0.003, r: 0.16, laut: 0.55 });
+      rausch(t, { dauer: 0.07, typ: "lowpass", f: 1700, f2: 500, q: 1.1, a: 0.003, r: 0.06, laut: 0.4 });
+      rausch(t + 0.035, { dauer: 0.1, f: 950 * h, f2: 500, q: 2.2, a: 0.02, r: 0.07, laut: 0.16 });
+    },
+    // Alles sackt zusammen: ein breiter, nasser Klatsch, dann rutschen Fetzen
+    // nach und tropfen von der Scheibe.
+    "toe-klatsch": (t) => {
+      rausch(t, { dauer: 0.24, f: 340, f2: 760, q: 1.4, a: 0.16, r: 0.06, laut: 0.16 });
+      const n = t + 0.2;
+      ton(112, n, { f2: 40, gleit: 0.16, a: 0.003, r: 0.3, laut: 0.62 });
+      rausch(n, { dauer: 0.16, typ: "lowpass", f: 3200, f2: 380, q: 0.9, a: 0.002, r: 0.16, laut: 0.62 });
+      for (let i = 0; i < 9; i += 1) {
+        const s = n + 0.12 + i * 0.055 + Math.random() * 0.05;
+        rausch(s, { dauer: 0.045, typ: "lowpass", f: 1500 - i * 90, f2: 420, q: 2, a: 0.006, r: 0.04, laut: 0.26 * (1 - i / 11) });
+        if (i % 3 === 0) ton(300 + Math.random() * 160, s + 0.02, { f2: 620, gleit: 0.035, a: 0.004, r: 0.03, laut: 0.07 });
+      }
+    },
+    // Der Ofen: Die Flammen fauchen von unten herauf – ein Atemzug aus tiefem
+    // Rauschen, der hell wird, darin das Knistern.
+    "toe-ofen": (t, o = {}) => {
+      const h = o.hoehe || 1;
+      rausch(t, { dauer: 0.55, typ: "lowpass", f: 260 * h, f2: 1500 * h, q: 1.1, a: 0.12, r: 0.4, laut: 0.5 });
+      rausch(t + 0.05, { dauer: 0.4, f: 700 * h, f2: 2300 * h, q: 0.8, a: 0.16, r: 0.26, laut: 0.16 });
+      ton(62 * h, t, { f2: 96 * h, gleit: 0.3, a: 0.09, h: 0.1, r: 0.3, laut: 0.2 });
+      for (let i = 0; i < 6; i += 1) rausch(t + 0.1 + Math.random() * 0.45, { dauer: 0.01, f: 2400 + Math.random() * 2400, q: 3, a: 0.001, r: 0.012, laut: 0.12 });
+    },
+    // Mit dem Knöchel ans fertige Gefäss: gebrannter Ton klingt wie eine
+    // kleine, trockene Glocke – Hohlraum unten, zwei schiefe Obertöne, die
+    // rasch weg sind. o.note: nach seiner Form (toepferscheibe.js, noteVon).
+    "toe-klang": (t, o = {}) => {
+      const f = note(Number(o.note) || 74);
+      ton(f, t, { a: 0.002, r: 0.95, laut: 0.24 });
+      ton(f * 1.004, t, { a: 0.002, r: 0.7, laut: 0.1 });
+      ton(f * 2.42, t, { a: 0.001, r: 0.36, laut: 0.1 });
+      ton(f * 4.13, t, { a: 0.001, r: 0.14, laut: 0.06 });
+      ton(f * 0.5, t, { typ: "triangle", a: 0.003, r: 0.16, laut: 0.12 });
+      rausch(t, { dauer: 0.012, f: 2600, q: 1.6, a: 0.001, r: 0.012, laut: 0.22 });
+    },
+    // Der Ton singt: wie ein nasser Finger auf dem Glasrand – schwillt an,
+    // schwebt und bleibt lange stehen, darüber die Quinte und die Oktave.
+    "toe-singen": (t, o = {}) => {
+      const f = note((Number(o.note) || 74) + 12);
+      [[1, 0.2, 0], [1.0035, 0.14, 0.03], [1.5, 0.1, 0.16], [2, 0.09, 0.3], [3, 0.04, 0.42]].forEach(([k, l, s]) => ton(f * k, t + s, { a: 0.2, h: 0.35, r: 1.3, laut: l, vib: 5.2 }));
+      rausch(t, { dauer: 0.5, f: f * 2, q: 14, a: 0.18, r: 0.3, laut: 0.2 });
+    },
+    // Das Gefäss zerbricht im Hof: ein Schlag, dann springen die Scherben
+    // über die Fliesen, jede mit ihrem eigenen kurzen Klang.
+    "toe-scherben": (t) => {
+      rausch(t, { dauer: 0.05, typ: "highpass", f: 1500, a: 0.001, r: 0.07, laut: 0.5 });
+      ton(210, t, { f2: 120, gleit: 0.05, a: 0.002, r: 0.08, laut: 0.3 });
+      for (let i = 0; i < 15; i += 1) {
+        const s = t + 0.012 + Math.pow(Math.random(), 1.5) * 0.55, f = 1500 + Math.random() * 3300, l = 0.17 * (1 - (s - t) / 0.75);
+        ton(f, s, { a: 0.001, r: 0.05 + Math.random() * 0.07, laut: l });
+        ton(f * 1.62, s, { a: 0.001, r: 0.03, laut: l * 0.5 });
+        rausch(s, { dauer: 0.006, f: 4200, q: 1.4, a: 0.001, r: 0.012, laut: l });
+      }
+    },
+    // Der Ton trocknet: ein feines, sprödes Reissen – wenige kurze Körner,
+    // hell und ohne jeden Nachklang.
+    "toe-knistern": (t) => {
+      for (let i = 0; i < 5; i += 1) rausch(t + Math.random() * 0.17, { dauer: 0.006, f: 1700 + Math.random() * 2600, q: 3.5, a: 0.0008, r: 0.008 + Math.random() * 0.012, laut: 0.3 + Math.random() * 0.3 });
+    },
+    // Der Ton eiert: Die Achse ächzt bei jeder Umdrehung – ein tiefes,
+    // hölzernes Stöhnen, das sich hinauf- und wieder hinunterzieht.
+    "toe-aechzen": (t, o = {}) => {
+      const h = o.hoehe || 1;
+      ton(132 * h, t, { typ: "sawtooth", f2: 196 * h, gleit: 0.1, a: 0.03, h: 0.03, r: 0.12, laut: 0.2, tief: 900, vib: 31 });
+      rausch(t, { dauer: 0.15, f: 520 * h, f2: 880 * h, q: 6, a: 0.04, r: 0.08, laut: 0.3 });
+    },
+    // Die Katze: ein kurzes, fragendes Miauen im Sprung und die Pfoten auf dem
+    // Tisch.
+    "toe-katze": (t) => {
+      const c = ctx.createOscillator(), fl = filter("bandpass", 900, 3), g = ctx.createGain();
+      c.type = "sawtooth";
+      c.frequency.setValueAtTime(520, t); c.frequency.linearRampToValueAtTime(760, t + 0.1); c.frequency.linearRampToValueAtTime(600, t + 0.3);
+      fl.frequency.setValueAtTime(800, t); fl.frequency.linearRampToValueAtTime(1900, t + 0.13); fl.frequency.linearRampToValueAtTime(950, t + 0.3);
+      huelle(g, t, 0.045, 0.1, 0.17, 0.5);
+      c.connect(fl).connect(g).connect(bus);
+      c.start(t); c.stop(t + 0.4);
+      for (const s of [0.19, 0.235]) { ton(150, t + s, { f2: 80, gleit: 0.04, r: 0.06, laut: 0.4 }); rausch(t + s, { dauer: 0.03, typ: "lowpass", f: 700, r: 0.03, laut: 0.24 }); }
+    },
+    // Leder auf Backe: ein heller, kurzer Klatsch, darunter gibt die Backe
+    // nach. o.fest ist der Kinnhaken: tiefer im Körper, und die Sterne klingeln.
+    "box-backe": (t, o) => {
+      const h = Number(o?.hoehe) || 1, fest = Boolean(o?.fest);
+      rausch(t, { dauer: 0.05, f: 2900 * h, q: 0.8, a: 0.001, r: 0.045, laut: 0.4 });
+      rausch(t, { dauer: 0.13, f: 1250 * h, f2: 480 * h, q: 1.1, a: 0.001, r: 0.12, laut: 0.75 });
+      ton(330 * h, t, { f2: 150 * h, gleit: 0.07, r: 0.16, laut: 0.42 });
+      if (fest) { ton(150, t, { f2: 52, gleit: 0.16, r: 0.26, laut: 0.6 }); [1568, 2093, 2637].forEach((f, i) => ton(f, t + 0.07 + i * 0.05, { r: 0.32, laut: 0.055 })); }
+    },
+    // In den Bauch: dumpf, satt, und die Wampe schwingt einen Moment nach.
+    "box-bauch": (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      ton(165 * h, t, { f2: 62 * h, gleit: 0.1, r: 0.24, laut: 0.6 });
+      rausch(t, { dauer: 0.08, typ: "lowpass", f: 620 * h, a: 0.002, r: 0.07, laut: 0.45 });
+      ton(92 * h, t + 0.09, { f2: 70 * h, gleit: 0.12, r: 0.16, laut: 0.2, vib: 13 });
+    },
+    // Leder auf Leder: kurz, trocken, ohne Nachklang – hier ist zu.
+    "box-deckung": (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      rausch(t, { dauer: 0.045, f: 420 * h, q: 1.6, a: 0.001, r: 0.038, laut: 0.7 });
+      ton(240 * h, t, { typ: "triangle", f2: 170 * h, gleit: 0.03, r: 0.055, laut: 0.4 });
+    },
+    // Er trifft dich: ein tiefer Schlag im Schädel, die Zähne klappern, das
+    // Ohr pfeift.
+    "box-wumms": (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      ton(118 * h, t, { f2: 38 * h, gleit: 0.2, r: 0.4, laut: 0.75 });
+      rausch(t, { dauer: 0.12, typ: "lowpass", f: 1500, f2: 260, a: 0.001, r: 0.1, laut: 0.55 });
+      for (let i = 0; i < 9; i += 1) rausch(t + 0.17 + i * 0.043, { dauer: 0.014, f: 2500 + (i % 2) * 700, q: 5, a: 0.001, r: 0.012, laut: 0.34 - i * 0.026 });
+      ton(2960, t + 0.05, { a: 0.05, r: 0.75, laut: 0.03 });
+    },
+    // Der Ruf, bevor er schlägt: bei jedem eine andere Stimme (o.wer). hoehe
+    // sagt die Seite – tief von links, hell von rechts –, und beim Rundschlag
+    // (o.typ 0) sackt der Ton nach unten weg: runter mit dir.
+    "box-hepp": (t, o) => {
+      const h = Number(o?.hoehe) || 1, wer = o?.wer || "b", unten = o?.typ === 0;
+      const ruf = (f, a, b, lang, stark = 1, hin = 1.12) => {
+        for (const [x, l] of [[a, 1], [b, 0.55]]) {
+          const fl = filter("bandpass", x * (0.8 + 0.2 * h), 5), g = verst(l); fl.connect(g).connect(bus);
+          ton(f, t, { typ: "sawtooth", f2: f * (unten ? 0.5 : hin), gleit: lang, a: 0.012, h: lang * 0.45, r: lang * 0.55, laut: 0.8 * stark, ziel: fl });
+        }
+        rausch(t, { dauer: 0.05, f: b, q: 1, a: 0.004, r: 0.04, laut: 0.12 });
+      };
+      if (wer === "m") ruf(128 * h, 760, 1180, 0.24, 1, 1.3);
+      else if (wer === "k") ruf(84 * h, 420, 820, 0.32, 1.25, 0.86);
+      else if (wer === "f") ruf(205 * h, 520, 1900, 0.17, 1, 0.9);
+      else if (wer === "h") { ton(430 * h, t, { typ: "triangle", f2: 860 * h, gleit: 0.12, a: 0.006, r: 0.18, laut: 0.4, vib: 21 }); ton(860 * h, t, { f2: 1500 * h, gleit: 0.12, r: 0.12, laut: 0.12 }); }
+      else if (wer === "t") { for (let i = 0; i < 6; i += 1) ton((2050 + (i % 2) * 190) * (0.72 + 0.28 * h), t + i * 0.032, { a: 0.004, r: 0.036, laut: 0.24 }); rausch(t, { dauer: 0.2, f: 2300 * h, q: 6, r: 0.06, laut: 0.12 }); }
+      else if (wer === "a") { for (const v of [1, 1.26]) ton(520 * v * h, t, { typ: "square", f2: 520 * v * h * (unten ? 0.5 : 1.03), gleit: 0.16, a: 0.008, h: 0.07, r: 0.1, laut: 0.12, tief: 2400 }); rausch(t, { dauer: 0.16, typ: "highpass", f: 3000, r: 0.1, laut: 0.13 }); }
+      else ruf(152 * h, 480, 900, 0.22);
+    },
+    // Womit sich jeder verrät, lange bevor er schlägt: Hand an der Schürze,
+    // Windmühle, Räuspern des Turnlehrers, tiefes Luftholen, Hüpfer, das
+    // Monokel, das Zahnrad.
+    "box-eigen": (t, o) => {
+      const h = Number(o?.hoehe) || 1, wer = o?.wer || "b";
+      if (wer === "m") { for (const d of [0, 0.22]) rausch(t + d, { dauer: 0.2, f: 420 * h, f2: 1100 * h, q: 1.6, a: 0.09, r: 0.1, laut: 0.4 }); }
+      else if (wer === "t") { ton(300 * h, t, { typ: "triangle", f2: 420 * h, gleit: 0.05, r: 0.07, laut: 0.24 }); rausch(t, { dauer: 0.05, f: 900, q: 2, r: 0.04, laut: 0.16 }); }
+      else if (wer === "k") rausch(t, { dauer: 0.52, f: 380, f2: 1500, q: 1.4, a: 0.4, r: 0.08, laut: 0.55 });
+      else if (wer === "h") { ton(120 * h, t, { f2: 250 * h, gleit: 0.14, r: 0.18, laut: 0.42, vib: 26 }); rausch(t, { dauer: 0.05, typ: "lowpass", f: 380, r: 0.04, laut: 0.3 }); }
+      else if (wer === "f") { ton(1760 * h, t, { r: 0.3, laut: 0.16 }); ton(2793 * h, t, { r: 0.2, laut: 0.07 }); }
+      else if (wer === "a") { for (let i = 0; i < 2; i += 1) { rausch(t + i * 0.06, { dauer: 0.025, f: 1900 * h, q: 4, a: 0.001, r: 0.02, laut: 0.4 }); ton(640 * h * (1 + i * 0.12), t + i * 0.06, { typ: "square", r: 0.06, laut: 0.08, tief: 2600 }); } }
+      else for (let i = 0; i < 4; i += 1) rausch(t + i * 0.13, { dauer: 0.11, f: (i % 2 ? 1500 : 1100) * h, q: 1.1, a: 0.03, r: 0.06, laut: 0.3 });
+    },
+    // Der Gong am Ring: ein Schlag auf dickes Messing, der lange nachsummt.
+    "box-gong": (t) => {
+      rausch(t, { dauer: 0.03, f: 2400, q: 1, a: 0.001, r: 0.026, laut: 0.2 });
+      [[587, 0.3, 1.3], [883, 0.16, 0.9], [1409, 0.12, 0.7], [2210, 0.07, 0.4], [591, 0.18, 1.2]].forEach(([f, l, r]) => ton(f, t, { a: 0.002, r, laut: l }));
+    },
   };
 
   // Eine Hackbrett-Saite (Karplus-Strong): drei Saiten je Chor, ein wenig
@@ -1618,6 +1887,9 @@
     pieps: -1.5, knirschen: 7.0, sonde: 5.0, schaufel: 8.5, aufatmen: 1.5,
     knirsch: 12.6, eiswuerfel: 10.6,
     hackbrett: 3.4, "hackbrett-fehl": 1.0, klavier: -1.5, frucht: 0.8, klinge: 3.9, hui: -3.1,
+    "dra-zug": 8.1, "dra-schnitt": -0.9, "dra-tabla": -3, "dra-jubel": 3.8, "dra-stoss": 3.3, "dra-zielt": 1.3, "dra-riss": 3.5, "dra-tauben": 5.4, "dra-feuerwerk": -1.2,
+    "toe-fassen": 6.8, "toe-klumpen": -5, "toe-klatsch": -5.8, "toe-ofen": -0.9, "toe-klang": -1.7, "toe-singen": -2.5, "toe-scherben": 2.7, "toe-knistern": 12, "toe-aechzen": 3.2, "toe-katze": 0.6,
+    "box-backe": -4.1, "box-bauch": -4.3, "box-deckung": -1.4, "box-wumms": -7.5, "box-hepp": -0.6, "box-eigen": 9.5, "box-gong": -3.4,
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {
@@ -1627,6 +1899,9 @@
     "a-bremse": 4.0, "a-grollen": -2.0, "a-kreide": 5.2, "a-publikum": 17.0,
     "a-regen": 2.5, "a-knistern": 8.6,
     "a-zischen": 4.4, "a-brutzeln": 7.5, "a-badi": 14.6,
+    "a-dra-sirren": -5.8, "a-dra-flattern": 8.8, "a-dra-gloeckchen": 4.8, "a-dra-fest": 1.7,
+    "a-toe-scheibe": -6, "a-toe-gleiten": 3.5, "a-toe-zikaden": 5.2,
+    "a-box-orgel": -5.2,
   };
   const db = (x) => Math.pow(10, (x || 0) / 20);
 
@@ -1990,6 +2265,140 @@
           rausch(ctx.currentTime + 0.005 + Math.random() * 0.02, { dauer: 0.012 + Math.random() * 0.02, f: 1600 + Math.random() * 2400, q: 1.2, a: 0.001, r: 0.01, laut: 0.08 + 0.1 * Math.random(), ziel: aus });
         }
       }, 22);
+      return { setze: (w) => { k = w; } };
+    }),
+    // Drachenkampf: Die straffe Schnur singt im Wind; je schneller der Drachen, desto höher und schärfer.
+    "a-dra-sirren": () => schleifeBauen(({ aus, merke, takt }) => {
+      const a = merke(ctx.createOscillator()), b = merke(ctx.createOscillator()), n = merke(rauschQuelle());
+      a.type = "sawtooth"; b.type = "triangle";
+      const bp = filter("bandpass", 900, 3.2), nb = filter("bandpass", 1800, 5), g = verst(0.0001), ng = verst(0.05);
+      a.connect(bp); b.connect(bp); bp.connect(g).connect(aus); n.connect(nb).connect(ng).connect(aus);
+      a.start(); b.start();
+      let k = 0;
+      const stell = (z) => { const f = 250 + 760 * k; glatt(a.frequency, f * z, 0.03); glatt(b.frequency, f * 2.01 * z, 0.03); glatt(bp.frequency, f * 2.4, 0.04); glatt(nb.frequency, f * 4.2, 0.04); glatt(g.gain, 0.10 + 0.20 * k, 0.04); glatt(ng.gain, 0.10 + 0.34 * k, 0.04); };
+      stell(1);
+      takt(() => stell(0.985 + Math.random() * 0.03), 60);
+      return { setze: (w) => { k = w; stell(1); } };
+    }),
+    // Drachenkampf: An lockerer Schnur knattert das Papier.
+    "a-dra-flattern": () => schleifeBauen(({ aus, takt }) => {
+      let k = 0.5, warte = 0;
+      takt(() => {
+        warte -= 25;
+        if (warte > 0) return;
+        warte = (92 - 40 * k) * (0.75 + Math.random() * 0.5);
+        const l = 0.24 + 0.22 * k;
+        rausch(ctx.currentTime + 0.01, { dauer: 0.045, f: 780 + 900 * k + Math.random() * 500, q: 1.1, a: 0.003, r: 0.036, laut: l * (0.6 + 0.4 * Math.random()), ziel: aus });
+        if (Math.random() < 0.4) rausch(ctx.currentTime + 0.03, { dauer: 0.012, typ: "highpass", f: 3600, a: 0.001, r: 0.01, laut: l * 0.3, ziel: aus });
+      }, 25);
+      return { setze: (w) => { k = w; } };
+    }),
+    // Drachenkampf: die Glöckchen der Roten – je näher der Stoss, desto wilder.
+    "a-dra-gloeckchen": () => schleifeBauen(({ aus, takt }) => {
+      let k = 0, warte = 0, n = 0;
+      takt(() => {
+        warte -= 25;
+        if (warte > 0 || k <= 0.01) return;
+        warte = 150 - 100 * k; n += 1;
+        const f = [2790, 3520, 3130, 4190][n % 4] * (0.98 + Math.random() * 0.04), t = ctx.currentTime + 0.01;
+        ton(f, t, { typ: "triangle", a: 0.001, r: 0.13, laut: 0.10 + 0.08 * k, ziel: aus });
+        ton(f * 1.49, t, { a: 0.001, r: 0.06, laut: 0.05, ziel: aus });
+      }, 25);
+      return { setze: (w) => { k = w; } };
+    }),
+    // Drachenkampf: das Fest auf den Dächern – fernes Stimmengewirr und eine Tabla, die mitspielt, wenn es gut läuft.
+    "a-dra-fest": () => schleifeBauen(({ aus, merke, takt }) => {
+      const s = merke(rauschQuelle()), bp = filter("bandpass", 620, 0.8), g = verst(0.05);
+      s.connect(bp).connect(g).connect(aus);
+      let k = 0.3, n = 0, warte = 0;
+      const MUSTER = [3, 0, 1, 2, 1, 0, 3, 1, 3, 0, 1, 2, 0, 1, 1, 2];
+      takt(() => {
+        warte -= 25;
+        if (warte > 0) return;
+        warte += 150;
+        const was = MUSTER[n % 16], t = ctx.currentTime + 0.02, l = 0.10 + 0.24 * k; n += 1;
+        if (n % 5 === 0) { glatt(g.gain, (0.05 + 0.10 * k) * (0.7 + Math.random() * 0.6), 0.5); glatt(bp.frequency, 480 + Math.random() * 420, 0.6); }
+        if (was & 1) { ton(was === 3 ? 330 : 415, t, { a: 0.002, r: 0.22, laut: l * 0.55, ziel: aus }); rausch(t, { dauer: 0.012, f: 2100, q: 1.4, a: 0.001, r: 0.01, laut: l * 0.5, ziel: aus }); }
+        if (was & 2) ton(88, t, { f2: 118, gleit: 0.12, a: 0.003, r: 0.24, laut: l * 0.95, ziel: aus });
+      }, 25);
+      return { setze: (w) => { k = w; } };
+    }),
+    // Töpferscheibe – die Scheibe: ein tiefes, rundes Schnurren von Holz und
+    // Lager, das mit jeder Umdrehung leise wippt; schneller (k) = höher.
+    "a-toe-scheibe": () => schleifeBauen(({ aus, merke }) => {
+      const s = merke(rauschQuelle());
+      const bp = filter("bandpass", 170, 1.6);
+      const g = verst(0.3);
+      s.connect(bp).connect(g).connect(aus);
+      const o1 = merke(osz("triangle", 58)), o2 = merke(osz("triangle", 87.4));
+      const og = verst(0.1), lp = filter("lowpass", 320, 0.7);
+      o1.connect(lp); o2.connect(lp); lp.connect(og).connect(aus);
+      const lfo = merke(osz("sine", 1.6)), lg = verst(0.12), lg2 = verst(0.03);
+      lfo.connect(lg).connect(g.gain); lfo.connect(lg2).connect(og.gain);
+      return { setze: (k) => { glatt(o1.frequency, 48 + 46 * k, 0.12); glatt(o2.frequency, 72.4 + 69 * k, 0.12); glatt(bp.frequency, 140 + 210 * k, 0.12); glatt(lfo.frequency, 1.2 + 2.2 * k, 0.2); } };
+    }),
+    // Die Hand am nassen Ton: ein Gleiten aus Wasser und Schlicker – weich und
+    // breit, mit kleinen Blasen darin; je schneller es hinaufgeht (k), desto
+    // heller und voller.
+    "a-toe-gleiten": () => schleifeBauen(({ aus, merke, takt }) => {
+      const s = merke(rauschQuelle());
+      const bp = filter("bandpass", 620, 0.9), lp = filter("lowpass", 2400, 0.6);
+      const g = verst(0.12);
+      s.connect(bp).connect(lp).connect(g).connect(aus);
+      const nass = filter("bandpass", 1300, 7), ng = verst(0.1);
+      s.connect(nass).connect(ng).connect(aus);
+      let k = 0.5;
+      takt(() => {
+        glatt(g.gain, (0.05 + 0.3 * k) * (0.8 + Math.random() * 0.4), 0.04);
+        glatt(nass.frequency, 700 + 1500 * k + Math.random() * 700, 0.03);
+        glatt(ng.gain, (0.04 + 0.26 * k) * Math.random(), 0.02);
+        if (Math.random() < 0.05 + 0.2 * k) ton(260 + Math.random() * 300, ctx.currentTime + 0.01, { f2: 640 + Math.random() * 380, gleit: 0.03, a: 0.004, r: 0.028, laut: 0.05, ziel: aus });
+      }, 55);
+      return { setze: (w) => { k = w; glatt(bp.frequency, 430 + 900 * w, 0.05); } };
+    }),
+    // Draussen: am Tag die Zikaden – ein flirrendes, hohes Sägen, das an- und
+    // abschwillt; gegen Abend (k → 1) verstummen sie, eine Grille zirpt, und
+    // unten hört man das Meer.
+    "a-toe-zikaden": () => schleifeBauen(({ aus, merke, takt }) => {
+      const s = merke(rauschQuelle());
+      const z1 = filter("bandpass", 5200, 9), z2 = filter("bandpass", 6700, 12), zg = verst(0.06), am = verst(0.5);
+      s.connect(z1).connect(am); s.connect(z2).connect(am); am.connect(zg).connect(aus);
+      const sg = merke(osz("sawtooth", 38)), sgg = verst(0.5);
+      sg.connect(sgg).connect(am.gain);
+      const mf = filter("lowpass", 420, 0.6), mg = verst(0.05);
+      s.connect(mf).connect(mg).connect(aus);
+      let k = 0, welle = 0, n = 0;
+      takt(() => {
+        n += 1; welle += 0.06;
+        const tag = Math.max(0, 1 - k * 1.7);
+        glatt(zg.gain, 0.5 * tag * (0.35 + 0.65 * Math.max(0, Math.sin(welle * 0.8)) * (0.8 + Math.random() * 0.2)), 0.12);
+        glatt(mg.gain, 0.1 + 0.16 * Math.pow(0.5 + 0.5 * Math.sin(welle * 0.55), 2), 0.3);
+        if (k > 0.5 && n % 9 === 0) for (let i = 0; i < 3; i += 1) ton(4300, ctx.currentTime + 0.02 + i * 0.045, { a: 0.008, r: 0.022, laut: 0.07 * (k - 0.35), ziel: aus });
+      }, 110);
+      return { setze: (w) => { k = w; } };
+    }),
+    // Die Drehorgel vor der Bude: ein Walzer mit Hum-ta-ta, Pfeifen mit etwas
+    // Luft darin, die Kurbel eiert leicht. setze(k) dreht schneller.
+    "a-box-orgel": () => schleifeBauen(({ aus, takt }) => {
+      let k = 0, i = 0, wann = ctx.currentTime + 0.05;
+      const weich = filter("lowpass", 2600, 0.6); weich.connect(aus);
+      // Achtel je Takt (6), 0 = Pause. Bass und Akkord dazu.
+      const LIED = [76, 0, 79, 0, 84, 0, 83, 84, 83, 81, 79, 0, 77, 0, 81, 0, 86, 0, 84, 86, 84, 83, 81, 0, 79, 81, 79, 77, 76, 0, 74, 76, 77, 79, 81, 83, 84, 0, 79, 0, 76, 0, 74, 0, 72, 0, 0, 0,
+        76, 77, 76, 75, 76, 0, 79, 0, 72, 0, 76, 0, 74, 75, 74, 73, 74, 0, 77, 0, 71, 0, 74, 0, 72, 74, 76, 77, 79, 81, 83, 84, 86, 88, 86, 84, 83, 0, 81, 83, 79, 0, 84, 0, 84, 0, 0, 0];
+      const BASS = [48, 43, 53, 50, 43, 43, 48, 48, 48, 48, 43, 43, 48, 53, 43, 48];
+      const TERZ = [[64, 67], [65, 71], [69, 72], [65, 69], [65, 71], [65, 71], [64, 67], [64, 67], [64, 67], [64, 67], [65, 71], [65, 71], [64, 67], [69, 72], [65, 71], [64, 67]];
+      const pfeife = (n, t, lang, laut) => { const f = note(n) * (1 + 0.004 * Math.sin(t * 2.3)); ton(f, t, { typ: "square", a: 0.012, h: Math.max(0, lang - 0.05), r: 0.05, laut: laut * 0.5, ziel: weich }); ton(f * 2, t, { a: 0.012, h: Math.max(0, lang - 0.05), r: 0.05, laut: laut * 0.6, vib: 6, ziel: weich }); };
+      takt(() => {
+        const jetzt = ctx.currentTime;
+        if (wann < jetzt) wann = jetzt + 0.02;
+        while (wann < jetzt + 0.2) {
+          const achtel = 0.185 - 0.075 * k, s = i % LIED.length, m = Math.floor(s / 6) % 16, z = s % 6;
+          if (LIED[s]) pfeife(LIED[s], wann, achtel * (LIED[(s + 1) % LIED.length] ? 0.8 : 1.5), 0.13);
+          if (z === 0) ton(note(BASS[m]), wann, { typ: "triangle", a: 0.01, h: achtel * 0.8, r: 0.08, laut: 0.22, ziel: aus });
+          else if (z === 2 || z === 4) for (const n of TERZ[m]) pfeife(n, wann, achtel * 0.6, 0.045);
+          wann += achtel; i += 1;
+        }
+      }, 45);
       return { setze: (w) => { k = w; } };
     }),
   };

@@ -163,6 +163,9 @@
     { id: "knightRun", seite: "roesselsprung", page: "roesselsprung" },
     { id: "seasonRun", seite: "jahreszeiten", page: "jahreszeiten" },
     { id: "foxHunt", seite: "fuchs", page: "fuchs" },
+    { id: "kiteFight", seite: "drachenkampf", page: "drachenkampf" },
+    { id: "potteryWheel", seite: "toepferscheibe", page: "toepferscheibe" },
+    { id: "boxingBooth", seite: "boxbude", page: "boxbude" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -220,6 +223,9 @@
     knightRun: "2026-12-22",
     seasonRun: "2026-12-22",
     foxHunt: "2026-12-22",
+    kiteFight: "2026-12-22",
+    potteryWheel: "2026-12-22",
+    boxingBooth: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -387,6 +393,14 @@
     // Fuchs und Meute: Winternacht von oben – der Fuchs rennt immer, links und rechts drehen ihn, beide zusammen
     // schlagen einen Haken; die schnelleren Hunde krachen in Bäume, Zäune und ineinander
     foxHunt: 9,
+    // Drachenkampf: eine Taste, viel Können – zuerst im Test.
+    kiteFight: 9,
+    // Töpferscheibe: neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben. Ein Strich zieht die Wand
+    // hoch; wer den Umriss verfehlt, bringt den Ton ins Eiern.
+    potteryWheel: 9,
+    // Boxbude: Ausweichen und kontern aus den eigenen Augen, sieben Gegner mit eigener Schwäche, gemalt wie ein
+    // Plakat um 1900 (Wischen und Tippen, Pfeile und A/D).
+    boxingBooth: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -719,6 +733,17 @@
     // gedrückt war (0 bis 4 je Schritt, zur Basis 5), dazu 128, wenn hier Schluss war. Beim Zuschauen
     // rechnet das Spiel den Lauf aus Saat und Eingaben Schritt für Schritt neu.
     foxHunt: { fassung: "f1", eingabe: "c" },
+    // Drachenkampf: a, b, wo der Drachen ist; c, in welchen der drei Schritte vor der Probe die Schnur
+    // gezogen war (1, 2, 4), dazu 8, wenn hier Schluss war. Aus Saat und Zügen entsteht der Lauf beim
+    // Zuschauen neu.
+    kiteFight: { fassung: "d1", eingabe: "c" },
+    // Töpferscheibe: Aus der Saat entstehen dieselben Bestellungen; a und b halten für jede Probe, wohin
+    // die Hand den Rand zog, c, ob sie am Ton war und wie es endete.
+    potteryWheel: { fassung: "t1", eingabe: "abc" },
+    // Boxbude: c hält je Probe die Eingaben der drei Schritte (1, 2 Schlag, 3, 4 weichen, 5 ducken, 6 bis
+    // 8 dasselbe aus einem Tipp heraus; je Schritt eine Stelle zur Basis 9, +729 am Ende); aus Saat und
+    // Eingaben entsteht der Kampf neu. a zählt nur mit, b ist der wievielte Gegner.
+    boxingBooth: { fassung: "b1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
