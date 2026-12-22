@@ -155,6 +155,10 @@
     { id: "lampLighter", seite: "laternenanzuender", page: "laternenanzuender" },
     { id: "pianoHoist", seite: "klavierzuegler", page: "klavierzuegler" },
     { id: "bellRinger", seite: "trychler", page: "trychler" },
+    { id: "appleShot", seite: "apfelschuss", page: "apfelschuss" },
+    { id: "musketeer", seite: "musketier", page: "musketier" },
+    { id: "mothFlame", seite: "motte", page: "motte" },
+    { id: "kaleidoscope", seite: "kaleidoskop", page: "kaleidoskop" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -204,6 +208,10 @@
     lampLighter: "2026-12-17",
     pianoHoist: "2026-12-22",
     bellRinger: "2026-12-22",
+    appleShot: "2026-12-22",
+    musketeer: "2026-12-22",
+    mothFlame: "2026-12-22",
+    kaleidoscope: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -350,6 +358,17 @@
     pianoHoist: 1,
     // Trychler: neu im Dezember 2026, vorerst zuoberst zum Ausprobieren.
     bellRinger: 1,
+    // Apfelschuss: Neu (Dezember 2026), noch nicht eingestuft
+    appleShot: 1,
+    // Musketier: Fechten mit zwei Eingaben (links, rechts) auf einem Plakat aus Papier und Tusche; Reichweite und
+    // Takt lesen, je Blatt ein Ort und ein Duell.
+    musketeer: 1,
+    // Motte: freies Ausweichen vor Funkenmustern, nah am Feuer gibt es mehr – neu im Dezember 2026
+    mothFlame: 1,
+    // Kaleidoskop: Der Finger führt eine Glasperle, ihre Spiegelbilder ziehen genau gespiegelt mit – alle dürfen
+    // Edelsteine holen, keines darf eine Scherbe berühren; mit jeder Stufe fällt das Glas in ein neues Muster
+    // (kaleidoskop.js, Dezember 2026).
+    kaleidoscope: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -649,6 +668,19 @@
     // Schluss; die Geister kommen aus der Saat, der Kern rechnet denselben Lauf neu – trychler.js,
     // zuschauenTakt.
     bellRinger: { fassung: "t1", eingabe: "abc" },
+    // Apfelschuss: a wohin die Armbrust zeigt (Grad), b wie weit gespannt (0 … 15), c der Schuss in diesen
+    // 33 ms (Stärke, Richtung, Schritt), 4 am Ende
+    appleShot: { fassung: "a1", eingabe: "c" },
+    // Musketier: a wie viele Tipps, b im wievielten Schritt der letzte (+1), c seine Seite (1 links, 2
+    // rechts, +10 am Ende); aus Saat und Tipps entsteht der Lauf neu.
+    musketeer: { fassung: "m1", eingabe: "abc" },
+    // Wo die Motte war (a, b in ganzen Einheiten) und am Ende woran es lag (c); beim Zuschauen entstehen
+    // Feuer, Funken und Fledermaus aus der Saat Schritt für Schritt neu – motte.js, zuschauenTakt.
+    mothFlame: { fassung: "m1", eingabe: "ab" },
+    // Das Kaleidoskop: a, b, wo die Perle ist (300 Einheiten sind der Halbmesser), c geholte Steine mal 2,
+    // dazu 1 nach dem Ende. Gelesen wird jeden Schritt; Spiegelbilder, Steine und Scherben entstehen beim
+    // Zuschauen aus der Saat und derselben Hand Schritt für Schritt neu – kaleidoskop.js, zuschauenTakt.
+    kaleidoscope: { fassung: "k1", eingabe: "abc" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

@@ -774,6 +774,75 @@
     "trychler.schritt": { s: "knirschen" },
     "trychler.ort": { s: "glocke" },
     "trychler.aus": { s: "whomp" },
+    // Apfelschuss: das Volk auf dem Markt, der Wind und der Herzschlag vor dem
+    // Schuss als Kulisse; die Sehne, der Apfel, die Saite (steigt mit jedem
+    // weiteren Apfel desselben Bolzens), Gold, Stein, Holz, Pechtopf, der
+    // gefallene Apfel, Korb, Fass, Der Schuss.
+    "apfelschuss.volk": { s: "a-publikum", schleife: true },
+    "apfelschuss.wind": { s: "a-wind", schleife: true },
+    "apfelschuss.herz": { s: "a-herz", schleife: true },
+    "apfelschuss.sehne": { s: "hackbrett" },
+    "apfelschuss.treffer": { s: "knirsch" },
+    "apfelschuss.saite": { s: "hackbrett" },
+    "apfelschuss.gold": { s: "harfe" },
+    "apfelschuss.stein": { s: "klack" },
+    "apfelschuss.holz": { s: "holzblock" },
+    "apfelschuss.topf": { s: "verpuffen" },
+    "apfelschuss.boden": { s: "rip" },
+    "apfelschuss.korb": { s: "absprung" },
+    "apfelschuss.fass": { s: "domino" },
+    "apfelschuss.aus": { s: "ab-sanft" },
+    "apfelschuss.meister": { s: "fanfare-klein" },
+    // Musketier: Stahl mit einer Tonleiter in der Serie, Schwünge, Stolpern,
+    // Tinte.
+    "musketier.wind": { s: "a-wind", schleife: true },
+    "musketier.stahl": { s: "tresor-klick" },
+    "musketier.saite": { s: "glocke" },
+    "musketier.hieb": { s: "woosh-kurz" },
+    "musketier.fehl": { s: "whomp-weich" },
+    "musketier.schild": { s: "klack" },
+    "musketier.mantel": { s: "flatter" },
+    "musketier.tinte": { s: "plitsch" },
+    "musketier.duell": { s: "trommelwirbel" },
+    "musketier.meister": { s: "fanfare-klein" },
+    "musketier.getroffen": { s: "krach" },
+    "musketier.schritt": { s: "holzblock" },
+    "musketier.messer": { s: "woosh-kurz" },
+    "musketier.blatt": { s: "boee" },
+    // Motte: Das Feuer prasselt lauter und die Flügel summen höher, je näher sie
+    // ist; jeder Lichtkreis hinein klingt eine Stufe höher.
+    "motte.nacht": { s: "a-grillen", schleife: true },
+    "motte.feuer": { s: "a-knistern", schleife: true },
+    "motte.fluegel": { s: "a-summen", schleife: true },
+    "motte.wind": { s: "a-wind", schleife: true },
+    "motte.kreis": { s: "hackbrett" },
+    "motte.funken": { s: "woosh-kurz" },
+    "motte.zielt": { s: "pieps" },
+    "motte.warnung": { s: "zisch" },
+    "motte.stichflamme": { s: "brecher" },
+    "motte.glut": { s: "harfe" },
+    "motte.platzt": { s: "knall" },
+    "motte.ruf": { s: "sonar" },
+    "motte.fledermaus": { s: "flatter" },
+    "motte.tod": { s: "verpuffen" },
+    // Kaleidoskop: ein weiter, stiller Raum, Steine wie angeschlagene Saiten
+    // (jede Stufe in ihrer Tonart), das Einrasten des Rohrs, das Muster als
+    // Harfe, eine Scherbe, die sich meldet, Zeiger, Welle, Kette, das Pendel,
+    // das knappe Licht und wie das Glas springt.
+    "kaleidoskop.raum": { s: "a-weltraum", schleife: true },
+    "kaleidoskop.stein": { s: "hackbrett" },
+    "kaleidoskop.klack": { s: "tresor-klick" },
+    "kaleidoskop.muster": { s: "harfe" },
+    "kaleidoskop.dreh": { s: "woosh-kurz" },
+    "kaleidoskop.scherbe": { s: "eiswuerfel" },
+    "kaleidoskop.zeiger": { s: "klack" },
+    "kaleidoskop.schwung": { s: "woosh-kurz" },
+    "kaleidoskop.welle": { s: "pauke" },
+    "kaleidoskop.kette": { s: "knistern" },
+    "kaleidoskop.knapp": { s: "pieps" },
+    "kaleidoskop.treffer": { s: "krach" },
+    "kaleidoskop.schlag": { s: "whomp" },
+    "kaleidoskop.dunkel": { s: "fall" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -819,6 +888,10 @@
     lampLighter: "laternenanzuender",
     pianoHoist: "klavierzuegler",
     bellRinger: "trychler",
+    appleShot: "apfelschuss",
+    musketeer: "musketier",
+    mothFlame: "motte",
+    kaleidoscope: "kaleidoskop",
   };
 
   // ---------------------------------------------------------------------------

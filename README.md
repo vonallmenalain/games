@@ -8294,6 +8294,363 @@ als ungeübte; Finger, Pfeile und Maus führen den Trychler; die Tafel rechnet
 richtig; ohne WebGL läuft dieselbe Runde; ein eigener Lauf, zweimal
 angeschaut, ist auf die Stelle genau derselbe.
 
+### Apfelschuss (Dezember 2026)
+
+Ein altes Schweizer Reiseplakat, das lebt: Tell kniet mit der Armbrust auf dem
+Marktplatz von Altdorf, Walter und Hedwig werfen Äpfel hoch. Zurückziehen,
+zielen, loslassen – **fällt ein Apfel zu Boden, ist die Runde vorbei**
+(`apfelschuss.js`, Kennung `appleShot`, Einheit «Punkte»).
+
+**Steuerung.** Wie eine Schleuder, auf jedem Gerät gleich: irgendwo aufsetzen,
+zurückziehen, loslassen. Der Zug gibt Richtung und Kraft (nichts bis 9
+CSS-Pixel, voll nach 66; wer weiter zieht, zielt feiner). Tasten: ← → drehen
+(0,7 rad/s, gehalten nach 0,45 s 3,4), die Leertaste spannt in 0,26 s,
+loslassen schiesst. Der Bolzen fliegt sichtbar (27 m/s, halb gezogen
+langsamer) und fällt ein wenig: vorhalten. Nachladen 0,3 s; wer vorher
+loslässt, schiesst, sobald der Bolzen liegt. Eine gepunktete Linie zeigt den
+Anfang der Bahn – 6 m weit im ersten Abschnitt, später noch 2,6.
+
+**Punkte.** Der erste Apfel eines Bolzens zählt 1, der zweite 2, der dritte 3:
+Zwei auf einer Linie geben 3, drei 6, vier 10. Solche Linien sind kein
+Zufall: `linie()` legt zuerst den Schuss fest (wann, wohin) und dann die
+Würfe durch die Punkte, an denen der Bolzen vorbeikommt; `offen()` misst, wie
+lange sie steht (im Mittel anfangs 0,9 s, spät 0,5 s, nie unter 0,1 s). Der
+goldene Apfel gibt 5 dazu und darf fallen. Der Schuss gibt 10, 15, 20 …
+Unter der Zahl auf der Tafel steht die Rechnung.
+
+**Der Ablauf** ist fest (`PLAN`), gewürfelt ist, was darin fliegt; je Abschnitt
+6–8 s, alles Neue zuerst allein und mit einer kurzen Ansage:
+
+| Akt | Plakat | Abschnitte |
+| --- | --- | --- |
+| 1 | Altdorf, Gold | einzelne Äpfel, Paare, Hedwig wirft mit, ein ganzer Korb von der Wippe, **Der Schuss** |
+| 2 | Abend | der goldene Apfel, Steine (der Bolzen prallt ab), das rollende Fass, gemischt, **Der Schuss** |
+| 3 | Nacht | Wind, Pechtöpfe (nicht treffen!), das pendelnde Wirtshausschild, gemischt, **Der Schuss** |
+| 4 | Föhn | Würfe aus den Lauben, dreimal gemischt (immer mit Wind), **Der Schuss** |
+| 5 … | Schnee, Nordlicht, Morgen, dann von vorn ab Abend | viermal gemischt (drei, dann vier Dinge auf einmal), **Der Schuss** |
+
+**Der Schuss.** Es wird still, das Plakat hat nur noch zwei Farben, Walter
+steht mit dem Apfel auf dem Kopf vor der Linde. Ein Bolzen, neun Sekunden,
+und die Hand zittert (zwei Schwingungen, 1,9° beim ersten, höchstens 4,4°;
+nach 4,5 s mehr). Er steht jedes Mal weiter weg (6,5 bis 8,1 m), der Apfel wird
+kleiner, ab dem dritten wippt er auf einem Fass. Daneben beendet die Runde; kommt
+der Bolzen zu tief, springt Walter zur Seite, und er steckt im Stamm –
+verletzt wird niemand.
+
+**Die Kurve** (`schwere(k)`, 0 im zweiten Abschnitt, 1 im elften, höchstens 3):
+Fallen 4,3 → 7,6 → 13 m/s², Halbmesser der Äpfel 50 → 41 → 34 cm, Äpfel je
+Sekunde 0,5 → 1,2 → 2,1. Nachgebildete Spieler (sehen Neues 0,23–0,34 s
+später, zielen auf 1,9–5,5° genau, 60 Läufe je Stufe, in der
+Mitte der Reihe, in Klammern acht von zehn Läufen):
+
+| | Zeit | Punkte | Äpfel je Bolzen |
+| --- | --- | --- | --- |
+| Neuling | 19 s (13–24) | 15 | 0,9 |
+| Geübt | 60 s (34–91) | 107 | 1,3 |
+| Könner | 112 s (75–145) | 217 | 1,4 |
+| Pilot, der alles sieht | 192 s, nie über 320 | 507 | 1,6 |
+
+Nichts tun endet nach 4 s mit 0 Punkten, blind schiessen nach 7–10 s mit 1–4.
+
+**Fairness.** Ein Stein oder ein Pechtopf fliegt nie durch eine Linie, solange
+sie offen steht (`imWeg`). Jeder Wurf ist zu sehen, bevor er kommt: Die Hand
+holt 0,4 s aus, der Mehlsack fällt auf die Wippe, das Schild kommt in einer
+Sekunde herunter. Fällt ein Apfel tief, zieht sich sein Schatten zusammen,
+ein Ring blinkt am Boden, und das Volk raunt. Vor Dem Schuss wartet das Spiel,
+bis der Himmel leer ist.
+
+**Das Bild.** Flache Farben wie in einer Lithografie, sieben Plakate mit je
+eigener Palette (`PLAKATE`), Rot gehört den Äpfeln. Wechselt die Stimmung,
+läuft das neue Plakat als Kreis aus dem getroffenen Apfel; ist die Runde aus,
+verliert das Blatt seine Farben vom gefallenen Apfel aus. Ab drei Äpfeln mit
+einem Bolzen hält die Zeit kurz den Atem an (nur fürs Auge: Gerechnet wird in
+denselben Schritten). Vor dem Start führt sich das Spiel selbst vor.
+
+**Flüssig.** Jedes Plakat wird einmal gemalt, in rund 50 kleinen Stücken über
+viele Bilder verteilt (`malTakt`, höchstens 3 ms je Bild, und immer schon
+bevor es gebraucht wird), danach nur noch hingelegt. Äpfel, Steine und Töpfe
+sind fertige Bilder, Teilchen kommen aus einem festen Vorrat (120), im
+Kreiswechsel wird in Streifen kopiert statt maskiert. Die Auflösung regelt
+`bildpunkte` (höchstens 3,4 Millionen Bildpunkte).
+
+**Aufzeichnung.** Der Kern rechnet in Schritten von 11 ms, jede Bahn ist eine
+Formel in der Zeit seit dem Abwurf. Aufgezeichnet wird alle 33 ms: a, wohin
+die Armbrust zeigt (Grad), b, wie weit sie gespannt ist (0–15), c der Schuss
+in diesen drei Schritten (Stärke, Richtung auf 0,1°, Schritt 1–3), 4 nach dem
+Ende. Beim Zuschauen fällt jeder Schuss im selben Schritt wie damals. Die
+Gegner stehen als blasse kleine Schützen hinten auf dem Platz und zielen, wie
+sie gezielt haben.
+
+**Geprüft** (`scripts/check-spiele.mjs`, 4g93): Ablauf und Neues an fester
+Stelle in zwölf Welten, die Kurve, der Pilot, drei Stufen nachgebildeter
+Spieler, nichts tun und blind schiessen, jede Regel einzeln, Der Schuss
+(getroffen, zu tief, darüber, gezögert), hoch wie quer derselbe Lauf, Finger,
+Maus und Tasten, die Tafel mit Rechnung, die Aufzeichnung und zweimal
+Zuschauen. Abstimmen lässt sich der Kern allein: Er steht zwischen
+`// --- Kern: Anfang ---` und `// --- Kern: Ende ---` und braucht keinen Browser.
+
+### Musketier (Dezember 2026)
+
+**Musketier** (`musketier.js`, `musketeer`, Fassung `m1`, Einheit «Punkte»)
+– ein Fechter allein gegen die ganze Garde, gemalt wie ein Plakat
+(2D-Canvas): farbiges Papier, eine riesige Scheibe mit Rasterpunkten,
+schwarze Tusche, dazu je Gegnerart eine einzige Signalfarbe. Auf zwei
+geschwungenen Treppen kommen die Gegner von links und rechts herab, und
+jeder Treffer spritzt ihre Farbe aufs Blatt, wo sie bleibt: Der Kampf malt
+das Bild. Zwei Eingaben: **Links tippen (linke Bildhälfte, A, ←) sticht nach
+links, rechts tippen nach rechts – aber nur, wer in Reichweite steht.**
+
+**Der Stich.** Die Reichweite (`R` 2 m) ist auf den Boden gemalt, ihre
+Spitze (`TIP` 0,32 m) leuchtet; wer in Reichweite steht, ist hell umrandet,
+und der Streifen unter ihm leuchtet auf. Ein Stich trifft den vordersten auf
+dieser Seite und zählt einen Punkt, ganz an der Spitze zwei – wer schnell und
+genau sticht, holt fast das Doppelte. Er darf dem Gegner 80 ms vorauseilen
+(`PUFFER`), im Duell 150 ms. Wer ins Leere sticht, stolpert und steht offen:
+0,36 s, beim zweiten Mal innert 3,2 s schon 0,62, dann 0,95 und 1,3 s
+(`STOLPER`, `KETTE`) – Hämmern scheitert darum in den ersten Sekunden. Wer
+einen zu lange stehen lässt (`frist`: 1,3 s am Anfang, 0,55 s nach zwei
+Minuten), wird getroffen: Ende. Der Gegner holt sichtbar aus, und in der
+letzten Zeit blinkt sein Rand rot.
+
+**Die Gegner,** jeder an Silhouette und Farbe zu erkennen, jeder zuerst
+allein, langsamer und an fester Stelle (`NEU`):
+
+- **Gardist** (blau) – ein Stich.
+- **Hauptmann** (gold, gross, Federbusch; ab dem 7. Gegner, rund 9 s) – zwei
+  Stiche; nach dem ersten fliegt der Federbusch.
+- **Mantelträger** (violett; ab dem 15., rund 18 s) – springt nach dem ersten
+  Stich mit einem Überschlag auf die andere Seite.
+- **Messerwerfer** (grün; auf dem zweiten Blatt, rund 36 s) – bleibt auf der
+  Treppe stehen und wirft; das Messer im richtigen Augenblick
+  zurückschlagen, dann trifft es ihn selbst.
+- **Schildträger** (türkis; rund 45 s) – erst offen, wenn er ausholt; vorher
+  prallt der Stich ab und zählt als Fehlstich.
+- **Läufer** (pink; auf dem dritten Blatt, rund 63 s) – doppelt so schnell wie
+  die andern.
+
+Die ersten zwei Male stellt ein Pinselhieb am oberen Rand jede Art mit
+wenigen Worten vor (auf dem Gerät gemerkt).
+
+**Das Duell.** Nach 22 bis 30 Gegnern (`JE_BOGEN`) springt ein Meister vom
+Tor herab. In zwei Bahnen fallen Degen auf zwei Ringe; erreicht einer seinen
+Ring, wird auf dieser Seite pariert. 6, 8, 10 … 14 Streiche in steigendem
+Takt (`STREICHE`), jeder ein Punkt, der letzte Stich fünf dazu (`MEISTER`).
+Danach ein Atemzug und ein neues Blatt: Schlosshof, Ballsaal, Dächer im
+Gewitter, Wehrgang, Nebelsee, das rote Blatt – und wieder von vorn.
+
+**Die Kurve.** Zwischen zwei Gegnern liegen am Anfang 1,02 s, nach 30 s
+0,70, nach einer Minute 0,51, nach zwei 0,34, gegen 0,25 s hin (`B0`, `B1`,
+`B_TAU`); im selben Mass laufen sie schneller. Dazu kommen Zwillinge im
+halben Takt und mehr besondere Gegner (12 % auf dem ersten, 60 % ab dem
+sechsten Blatt). **Fair:** Alles hängt an Saat und Spielzeit
+(`LernappZufall`), nie an der Bildrate; nie werden zwei zugleich fällig,
+zwischen zweien liegen mindestens 0,16 s (`LUECKE`); man sieht die nächsten vier bis
+sechs Gegner auf beiden Treppen.
+
+Ausgespielt mit nachgebildeten Menschen (je 60 Läufe; sie sehen nur, was im
+Bild ist, reagieren verzögert, streuen und lesen Neues beim ersten Mal
+langsamer): Neulinge in der Mitte 14 s und 15 Punkte, nach zehn Runden 40 s
+und 59, geübt 69 s und 131, Könner 94 s und 216, die besten 147 s und 400
+(längster Lauf 242 s). Nichts tun endet nach 3,9 s mit null Punkten, Hämmern
+nach 4 bis 10 s mit höchstens neun.
+
+**Das Bild.** Jedes Blatt wird einmal gemalt (Papier, Scheibe, Bauten,
+Treppen, Bühne) und danach nur aufgelegt; das nächste entsteht nebenher in
+kleinen Schritten, und der Wechsel ist ein Pinselhieb über den ganzen
+Schirm. Kleckse trocknen nach 0,13 s in die Bühne ein. Der Nachklang
+der Klinge ist mit Absicht `glocke` und nicht `hackbrett`: Jene Saite wird für
+jede neue Tonhöhe erst beim Stich gerechnet und hielt das Bild an. Die Figuren sind
+Gerippe aus Winkeln (`figur`, `H`), ihre Haltungen werden gemischt; der
+Umhang ist eine Kette von neun Punkten, die nachschwingt. Beim Stich, der ein
+Duell beendet, und beim Tod schlägt das Blatt für einen Augenblick um
+(Tusche als Grund, eine Farbe) – nicht bei `prefers-reduced-motion`.
+
+**Aufgezeichnet** werden nur die Tipps: `a` wie viele, `b` im wievielten
+Schritt der letzte zum Stich wurde (+1), `c` seine Seite (1 links, 2 rechts,
+dazu 10 am Ende). Beim Zuschauen entsteht der Kampf aus der Saat und
+denselben Tipps Schritt für Schritt (11 ms) neu. Gegner mit
+derselben Saat (Turnier) fechten klein und in ihrer Farbe vor der Bühne mit:
+Ihr Lauf entsteht nebenher auf dieselbe Art. Die Tafel zeigt «Deine Punkte»,
+darunter Stiche, Spitzen und Duelle × 5, wer ihn traf, auf welchem Blatt und
+nach wie vielen Sekunden.
+
+Prüfblock `4g91`: Pilot in zwölf Welten zwei Minuten ohne Fehlstich, dieselbe
+Saat (hoch und quer) derselbe Lauf, dumme Strategien scheitern, jede Art an
+ihrer Stelle und nach ihrer Regel, die Kurve, Finger, Maus und Tasten, die
+Tafel, zweimal Zuschauen Schritt für Schritt gleich.
+
+### Motte (Dezember 2026)
+
+**Motte** (`motte.js`, `mothFlame`, Fassung `m1`, Einheit «Punkte») –
+1. August, Nacht, hoch oben auf der Alp, senkrecht von oben gesehen: Ein
+Höhenfeuer beleuchtet, was darum herum steht (Leute, Kühe, Zaun, Hütten,
+Tannen), die Schatten zittern sternförmig nach aussen, hinter der Kante liegt
+das Nebelmeer mit den Feuern der anderen Alpen. Darüber fliegt eine Motte.
+Eine Regel: **Je näher am Feuer, desto mehr Punkte je Sekunde – desto dichter
+die Funken. Kein Funke darf ihren hellen Kern treffen.**
+
+**Punkte.** Vier Lichtkreise um das Feuer (Radius 178, 278, 386 und 500
+Einheiten, `RINGE`) geben 10, 6, 3 und 1 Punkt je Sekunde (`SATZ`),
+fortlaufend gezählt; ausserhalb gibt es nichts. Der Kreis, in dem sie fliegt,
+leuchtet, die Zahl steht darin, und jeder Kreis weiter hinein klingt eine
+Stufe höher. In der **Goldglut** nach jeder Stichflamme zählt alles doppelt.
+
+**Was die Runde beendet.** Ein Funke (der Leib hat 9 Einheiten Radius, ein
+Funke auch – gemalt sind beide grösser, die Flügel zählen nicht), das Feuer
+selbst (84, in der Goldglut nur 44), die Stichflamme (286), ein Tropfen
+Glutregen (34) oder die **Fledermaus**: Sie jagt, wer länger als 3,6 s
+(später 2,2 s, `JAGD`, `JAGD_MIN`) im äussersten Kreis oder im Dunkeln
+bleibt, ruft 0,9 s vorher, und ihre Bahn liegt als dunkles Band am Boden.
+
+**Die Folge ist fest.** Jede Nacht kommen dieselben Muster zur selben Zeit;
+die Saat dreht und spiegelt sie nur. So lassen sie sich üben. Jedes Neue kommt
+zuerst allein: Kränze (0,9 s), Spirale (5 s), Fächer (10 s, rosa, gezielt –
+ein Strahl zeigt 0,6 s vorher, wohin), **Stichflamme** (14 s: 1,7 s Warnung,
+der rote Kreis; 1,15 s Flamme; 3,6 s Goldglut ohne neue Funken), Ringmauern
+mit zwei Lücken (20 s), Rosette aus gekrümmten Bahnen (26 s), platzende
+Scheite (31 s), Fledermaus quer durchs Licht mit Kränzen (37 s), Stichflamme
+(41 s), Gegenlauf zweier Spiralen (47 s), Wind, der alle Funken versetzt
+(52 s), Glutregen (57 s), Mauern mit Fächern (62 s), Stichflamme (68 s).
+Danach der Reigen (`REIGEN`): immer zwei Muster zugleich, die Stärke `q`
+steigt je Szene um 0,13, die Pausen schrumpfen und werden zu Überlappungen,
+ab der zweiten Runde wird zu allem noch gezielt. Farben: Gold fliegt gerade,
+Rosa zielt, Türkis und Violett drehen sich. Nach jeder Stichflamme brennt das
+Feuer in einer anderen Farbe weiter (orange, magenta, grün, violett, Morgen)
+und taucht die ganze Alp in ihr Licht.
+
+Ausgespielt mit nachgebildeten Spielern (je 30 Nächte am Rechenkern; sie lesen
+Neues um `lese` ms verspätet, zittern um `streu` Einheiten, beachten nur die
+nächsten `sicht` Funken und planen `weit` Schritte voraus; Mitte, dahinter 10
+und 90 %): Neuling 14 s (12–24), 42 Punkte; nach etwas Übung 64 s (24–77),
+417 Punkte; gut 93 s (65–122), 656 Punkte; Könner 120 s (85–176), 880 Punkte,
+längster Lauf 182 s. Menschen werden darunter liegen. Der Pilot, der alles
+sofort sieht, kommt auch nicht über rund dreieinhalb Minuten hinaus. Gegenproben:
+Stillhalten höchstens 12 s und 36 Punkte, am Rand 6,5 s und 0 Punkte (die
+Fledermaus), in der Ecke 6,5 s und 6 Punkte, stur im Kreis 3 bis 10 s.
+
+**Der Rechenkern.** Feste Schritte von 33 ms – genau eine Probe der
+Aufzeichnung –, die Motte steht auf ganzen Einheiten. Jeder Funke folgt einer
+geschlossenen Bahn aus Geburt und Zeit (`ort`: gerade oder mit Drehung, dazu
+der Versatz durch den Wind); das Bild zeichnet ihn zwischen zwei Schritten
+genau dort, wo er dann ist. Geprüft wird geschwenkt: der kürzeste Abstand auf
+dem Weg beider innerhalb des Schritts. Höchstens 420 Funken in typisierten
+Feldern (`MAX`), gespielt werden bis gut 200.
+
+**Die Steuerung.** Der Finger liegt irgendwo und schiebt die Motte (sie geht
+ein Fünftel weiter als er, `FINGER`); Absetzen und neu Ansetzen verschiebt
+nichts, die Hand verdeckt sie nie. Die Maus führt sie direkt: Beim Klick zum
+Start bleibt sie, wo sie ist, der Abstand zum Zeiger schmilzt mit der
+Bewegung. Pfeiltasten und WASD fliegen mit fester Geschwindigkeit. Im Bild
+steht sie immer sofort dort, wo die Hand sie hat; der Kern holt im nächsten
+Schritt nach.
+
+**Das Bild.** WebGL 2 ohne Bibliothek, drei kurze Programme: Die Alp
+(`WELT_FRAG`) wird beim Start und beim Drehen des Geräts einmal in zwei
+Texturen gemalt – Farbe und Schatten (`dingeMalen`) –, der Shader rechnet je
+Bild nur Feuerschein, Lichtwellen, wehendes Gras, Tau, zitternde Schatten,
+Kante und Nebel; das Feuer (`FEUER_FRAG`) sind zwei wandernde Rauschbilder;
+alles andere ist ein einziger Stapel Vierecke aus einem gemalten Bogen
+(`bogenMalen`: Motte, Fledermaus, Scheit, Lichter). Hinter jedem Funken liegt
+ein 0,9 s langes Band Licht: Zusammen zeichnen sie das Muster nach wie eine
+Langzeitbelichtung. Säume, Ringe und Kerne kommen in drei Lagen, damit jeder
+Funke lesbar bleibt. Höchstens 3,2 Millionen Bildpunkte; `gueteTakt` malt mit
+weniger, wenn es zäh wird; bleibt es das (WebGL ohne Grafikkarte), nimmt die
+nächste Runde die 2D-Leinwand (`auf2d`). Geht der WebGL-Kontext verloren, wird er neu
+aufgebaut. Ohne WebGL 2 zeichnet dieselbe Szene mit denselben Vierecken auf
+eine 2D-Leinwand (`viereck2d`, `boden2dMalen`; zum Anschauen
+`?ohne-webgl=1`). Bei `prefers-reduced-motion` rüttelt nichts.
+
+**Aufgezeichnet** wird, wo die Motte war (`a`, `b`), und am Ende 4 und der
+Grund mal 8 (`c`). Beim Zuschauen entstehen Muster, Wind, Fledermaus und
+Punkte aus der Saat Schritt für Schritt neu; gestorben wird genau dann, wenn
+die Aufzeichnung es sagt. Gegner fliegen als durchscheinende Motten mit. Die
+Tafel rechnet vor: Sekunden je Lichtkreis mal Satz und die Goldglut, zusammen
+genau die Punkte. Der eingebaute Pilot sucht auf einem Gitter um die Motte den
+kühlsten Weg durch die nächsten anderthalb Sekunden – für die Vorführung und
+die Prüfung (Block 4g90: Folge, Kurve, dumme Strategien, Steuerung, Tafel,
+2D-Bild, zweimal Zuschauen).
+
+### Kaleidoskop (Dezember 2026)
+
+**Kaleidoskop** (`kaleidoskop.js`, `kaleidoscope`, Fassung `k1`, Einheit
+«Punkte») – der Blick durch ein altes Messingrohr auf buntes, von hinten
+beleuchtetes Glas. Darin leuchtet eine goldene Perle, und mit ihr jedes
+ihrer Spiegelbilder. Eine Regel: **Man führt die Perle, die Spiegelbilder
+ziehen genau gespiegelt mit – jede Perle darf Edelsteine holen, keine darf
+eine Scherbe berühren.** Die Scherben kommen einzeln, quer durchs ganze
+Rund: Man hat alle Sektoren zugleich im Blick.
+
+**Die Spiegel.** Das Rund hat 300 Einheiten im Halbmesser (`R`). `k` Achsen
+geben `2k` Perlen (`abbildungen`: Drehungen und Spiegelungen als Matrizen):
+zuerst zwei, dann vier, sechs, acht; in einigen Stufen drehen sich die
+Achsen langsam. Eine Perle zählt mit 8 Einheiten Halbmesser, wenn etwas
+kommt (`TREFF`, gemalt sind 14), und mit 38, wenn sie einen Stein holt
+(`GRIFF`). **Steine:** Es leuchtet immer einer, der nächste glimmt schon
+schwach; er liegt meist so, dass ein anderes Bild näher dran ist als das,
+das den letzten geholt hat (`steineSetzen`). Ein Stein zählt 10 Punkte und
+fällt in 5,6 s (später 3 s) auf 2 – der Ring um ihn zeigt es –, jede
+geschaffte Stufe 10 dazu. Wer 13 s (ab Stufe 12: 8 s) keinen Stein holt, dem
+geht das Licht hinter dem Glas aus (Bogen innen am Ring).
+
+**Die Stufen.** Nach drei bis neun Steinen (die Fassungen oben im Ring)
+rastet das Rohr ein: gut eine Sekunde (`KLACK`), in der nichts trifft, das
+Glas dreht sich, und von der Mitte her läuft ein Reif aus Licht nach aussen,
+hinter dem das neue Muster steht. Die ersten zehn Stufen bringen je etwas
+Neues, zuerst allein (`STUFEN`): 1 zwei Perlen und Splitter, 2 vier Perlen,
+3 der Zeiger in der Mitte, 4 sechs Perlen, 5 das Pendel am Rand, 6 Wellen
+aus der Mitte mit Lücken, 7 drehende Spiegel, 8 acht Perlen und
+Spiegelscherben (magenta: Sie sind selbst gespiegelt, eine je Sektor),
+9 Scherbenketten in Schlangenlinie, 10 ein Zeiger vom Rand. Danach folgen
+sechs feste Paare reihum (`FOLGE`), bis Stufe 10 je Stufe 1,8 % schneller,
+danach immer steiler (`tempo`: Stufe 20 1,4-mal, Stufe 30 2-mal). Alles
+Rote ist gefährlich, meldet sich knapp eine Sekunde vorher am Rand (am
+Anfang einer Stufe schon, während das Glas sich beruhigt) und zeigt seine
+Bahn als feine Linie; Zeiger einer Stufe drehen in dieselbe Richtung. Auf einem Gitter im gefalteten Sektor wird
+geprüft, dass es immer einen Ort gibt, an dem alle Bilder sicher sind – sonst
+fällt die letzte Scherbe weg (`stueckBauen`).
+
+Ausgespielt mit nachgebildeten Händen (sie sehen 200 bis 300 ms verspätet,
+brauchen eine Weile, bis sie wissen, welches Bild den Stein holt, und haben
+nicht alle Bilder im Auge; Mitte und die mittleren acht Zehntel von 60 bis
+100 Welten): neu 15 s (9 bis 20), 77 Punkte, Stufe 3; geübt 37 s (19 bis
+57), 307 Punkte, Stufe 6; Könner 83 s (50 bis 121), 1017 Punkte, Stufe 16.
+Wer nichts tut, ist nach höchstens 13 s ohne Punkt dran, wildes Fuchteln
+endet nach 4 s, und wer ohne hinzuschauen von Stein zu Stein fährt, nach
+9 s. Auch der Pilot, der ohne Verzug sieht und lenkt, hält nur anderthalb
+bis zweieinhalb Minuten.
+
+**Die Steuerung.** Der Finger liegt irgendwo und zieht die Perle mit,
+1,2-mal so weit (`FINGER`) – im Bild steht sie immer schon dort, wo der
+Finger ist, der Kern liest sie alle 33 ms. Die Maus führt sie direkt (Klick
+startet), Pfeile und WASD gehen auch.
+
+**Das Bild** liegt in drei Leinwänden: hinten das Glas, darüber der
+Messingring (einmal gemalt), vorne Perlen, Steine, Scherben (2D, vorgemalte
+Bilder). Das Glas ist ein kleiner Shader (WebGL): Er faltet jeden Bildpunkt
+in den Sektor und liest dort zwei vorgemalte, kachelbare Bilder – ein Mosaik
+aus geschliffenen Scherben und Zierat (Perlen, Blüten, Butzenscheiben,
+Drahtranken). Darin stehen keine Farben, sondern Anteile an drei Farben der
+Stufe; so trägt dasselbe Glas zwölf Paletten (`GLAS`). Ausserhalb des Rings
+stehen die Spiegel im Sechseck oder im Quadrat: Dort wiederholt sich das
+Muster ins Weite. Im Spiel ist das Glas im Rund dunkel und leicht unscharf –
+scharf und hell ist nur, was zählt. Wird das Bild zäh, malt der Shader
+gröber (es fällt kaum auf), dann jedes zweite oder dritte Bild; reicht auch
+das nicht oder gibt es kein WebGL, steht dort gemaltes Glas (`glasGemalt`,
+vom Browser gedreht und überblendet). Ein verlorener WebGL-Kontext wird neu
+aufgebaut.
+
+**Das Ende.** Das Glas springt von der getroffenen Perle aus, in jedem
+Sektor gespiegelt; ein roter Reif steht um genau diese Perle, und was sie
+traf, bleibt stehen. Die Tafel sagt es auch («Der Zeiger traf eines deiner
+Spiegelbilder · Stufe 5 · 24 s»), mit der Rechnung Edelsteine + Stufen × 10.
+
+Gerechnet wird in Schritten von 33 ms, im Takt der Aufzeichnung: `a`, `b`,
+wo die Perle ist, `c` geholte Steine mal 2, dazu 1 am Ende. Stufen, Steine
+und Scherben kommen aus der Saat (`LernappZufall`), hoch wie quer gleich;
+beim Zuschauen rechnet der Kern denselben Lauf noch einmal. Gegner sind
+Lichter mit Namen aussen am Ring, in der Richtung, in der ihre Perle steht –
+im Rund selbst hielte man sie für ein Spiegelbild. Geprüft im Block 4g92.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026
