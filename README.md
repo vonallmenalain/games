@@ -7113,7 +7113,7 @@ genau gleich, mit denselben Kristallen und ihrem Klang.
 
 ### Pickel (Dezember 2026)
 
-**Pickel** (`pickel.js`, `iceAxe`, Fassung `p2`, Einheit «Meter») – eine
+**Pickel** (`pickel.js`, `iceAxe`, Fassung `p3`, Einheit «Meter») – eine
 vereiste Felswand im Mondlicht, von der Seite (2D-Canvas): unten das Tal mit
 dem Wald und den Lichtern eines Dorfs, darüber das Nebelmeer, zwei
 verschneite Bergketten, oben Sterne, Mond und ein Nordlicht; je höher, desto
@@ -7136,14 +7136,26 @@ ihn über sich stemmt, drückt sich hoch, nie weiter als eine Armlänge. Will
 der Finger den Pickel nach oben oder aus der Wand (um 0,22 m, `LOS`), löst
 er sich. **Schwung:** Wischt der Finger am eingehakten Pickel schneller als
 6 m/s (`SCHWUNG_AB`, voll ab 16 m/s, `SCHWUNG_VOLL`), bremst der Dämpfer
-kaum noch und der Arm zieht bis 20 m/s² kräftiger (`SCHWUNG_ZUG`); das
+kaum noch und der Arm zieht bis 34 m/s² kräftiger (`SCHWUNG_ZUG`); das
 klingt in rund einer Sekunde ab (`SCHWUNG_HALT`). Das Tier schiesst dann
-über sein Ziel hinaus (am Pickel höchstens 8 m/s, `VZUG`); kommt es mit
+über sein Ziel hinaus (am Pickel höchstens 9,8 m/s, `VZUG`); kommt es mit
 mehr als 4,5 m/s über die Armlänge (`REISS`), reisst der Pickel aus – Eis
 stiebt –, das Tier fliegt weiter, und eine Viertelsekunde fasst der Pickel
-nicht (`FREI`). Auf einem Absatz gestemmt, fliegt es so 3,8 m über den
-Haken statt 2 m; an einer Eiswand hängend, bis 3,6 m statt 1,5 m über den
-Haken. Wer ruhig zieht, bleibt am Pickel. **Das Tier** ist ein Kreis (0,3 m, `RB`) mit Schwerkraft (13 m/s²,
+nicht (`FREI`). Auf einem Absatz gestemmt, fliegt es so 5,2 m über den
+Haken statt 2 m (in Fassung p2: 3,8 m). Wer ruhig zieht, bleibt am Pickel. **Wucht:** Der Schwung bleibt eine Weile im Tier –
+gut eine Sekunde ganz (`WUCHT_HALT`), nach 2,3 s ist er weg (`WUCHT_BIS`),
+im Stehen schneller. Reisst der Pickel in dieser Zeit ein zweites Mal aus,
+wird das Tier hinaufgespickt: bis 16,5 m/s (`WUCHT_V`) statt rund 7,5, je
+besser der erste Schwung war, desto mehr. So fliegt es 7 bis 10 m hoch, über
+viele Stufen hinweg, und folgt dabei der Wand (`lenken`). Nach einem grossen
+Wurf ist die meiste Wucht verbraucht, nach einem Absturz ganz. Angezeigt
+wird das mit Absicht nirgends, weder im Startsatz noch im Bild: Man soll es
+selbst herausfinden. Zu sehen und zu hören ist nur die Wirkung – ein
+Schweif aus Schnee, der jauchzende Mund, ein «Hui», mehr Wind. **Klemmt die
+Spitze** hinter einer Kante (unter einem Dach etwa, das Tier ist schon
+darüber), rutscht sie heraus, sobald der Arm zu Ende ist (`ZERREN`) oder sie
+sich ein Drittel einer Sekunde nicht rührt (`KLEMM`); bis p2 sass das Tier
+dort für den Rest der Runde fest. **Das Tier** ist ein Kreis (0,3 m, `RB`) mit Schwerkraft (13 m/s²,
 `G`); an steilen Wänden gleitet es, auf Böden reibt es (Glatteis fast gar
 nicht), an einer Eiswand krallt es sich fest und rutscht höchstens 1,1 m/s
 (`KRALLE_V`). Schlägt es mit mehr als 5,5 m/s auf (`STURZ_V`), ist es ein
@@ -7165,12 +7177,12 @@ Wände: zwischen 10 und 30 m halten 90 % der Kanten, zwischen 60 und 90 m
 Eis, und eine Glatteisplatte bleibt so klein, dass der Pickel von ihrem Fuss
 über die Kante reicht – sonst gäbe es Stellen, über die kein Pickel reicht.
 Ausgespielt mit nachgebildeten Spielern, die wie der Pilot zielen, aber
-gestreut, später und mit langsamerem Finger, am Pickel ruhig (16 bzw. 8
-Wände, Mitte; in Klammern Fassung p1 mit 1,5 m Arm und ohne Schwung): ohne
-Fehler 93 m (89), 5 cm Streuung, 150 ms, 10 m/s: 70 m (59); 10 cm, 250 ms,
-7 m/s: 56 m (43); 25 cm, 500 ms, 4 m/s: 31 m (25); 35 cm, 700 ms, 3 m/s:
-24 m (15). Wer eingehakt schnell wischt und Schwung holt, kommt ohne Fehler
-auf 139 m, mit 5 cm Streuung auf 85 m. Simulationen waren bisher zu
+gestreut, später und mit langsamerem Finger, am Pickel ruhig (24 Wände,
+Mitte): ohne Fehler 93 m, 5 cm Streuung, 150 ms, 10 m/s: 73 m; 10 cm,
+250 ms, 7 m/s: 56 m; 25 cm, 500 ms, 4 m/s: 31 m; 35 cm, 700 ms, 3 m/s: 25 m –
+fast wie in Fassung p2. Wer eingehakt schnell wischt, kommt mit 5 cm Streuung
+auf 96 m, wer dabei Schwung auf Schwung holt, auf 220 m (10 cm, 200 ms:
+161 m), mit vier bis acht Flügen über 5 m in jeder Runde. Simulationen waren bisher zu
 optimistisch, darum ist der Einstieg so grosszügig.
 
 **Die Steuerung.** Finger oder Stift: Wischen verschiebt den Pickel um den
@@ -7197,14 +7209,18 @@ Hiebe, die Abstürze und die Rastbänder.
 Ebenen, die Wand vorgemalte Kacheln zu fünf Metern (Fels mit Schichten und
 Rissen, Eis, Glatteis mit Glanz, Schnee auf allem, was nach oben schaut,
 Mondlicht auf den Kanten, Eiszapfen unter Dächern); alles wird 1:1
-aufgelegt. Das Murmeltier ist in drei Mienen vorgemalt, Arm und Pickel
+aufgelegt. Was als Nächstes ins Bild kommt – zwei Kacheln der Wand und der
+nächste Himmel –, entsteht nebenher, je Bild ein Schritt (`malSchritt`):
+Hinaufgespickt fliegt das Tier in einer Drittelsekunde an einer Kachel
+vorbei. Das Murmeltier ist in vier Mienen vorgemalt, Arm und Pickel
 frisch; die Stirnlampe wirft einen vorgemalten Kegel. Beim Hieb splittert
 Eis, auf Fels sprühen Funken, beim Landen stäubt Schnee. Eine Linie zeigt,
 wie hoch es diese Runde schon war; die Uhr oben wird in den letzten zehn
-Sekunden rot. Zehn Klänge aus vorhandenen: der Hieb ins Eis, das Klacken
+Sekunden rot. Elf Klänge, zehn aus vorhandenen: der Hieb ins Eis, das Klacken
 auf Fels, das Rutschen, das Lösen, Landung und Sturz im Schnee, eine Harfe
 am Rastband, das Ticken der letzten fünf Sekunden, eine Glocke am Ende und
-der Nachtwind als Schleife (mit der Höhe lauter).
+der Nachtwind als Schleife (mit der Höhe lauter, im Flug noch mehr); neu ist
+`hui`, wenn es das Tier hinaufspickt.
 
 Prüfung 4g79: Vor dem Start steht die Regel in einem Satz; der Pilot kommt
 im Spiel in drei Wänden über 70 m, zweimal gleich, und die Runde dauert
@@ -7215,13 +7231,17 @@ Fels halten den Pickel, Felswand und Glatteis nicht; eingehakt zieht der
 Finger das Tier hinauf, nie weiter als eine Armlänge, nach oben löst er
 sich; der Pickel hakt aus 1,85 m in eine Eiswand; schnell gewischt, reisst
 er aus und das Tier fliegt mehr als 1,2 m über die Armlänge, ruhig gezogen,
-bleibt es am Pickel; die Krallen bremsen an Eis, nicht an Fels, ein tiefer Fall ist ein
+bleibt es am Pickel; gleich nochmals ausgerissen, fliegt es mindestens 5 m
+hoch und anderthalbmal so schnell wie beim ersten Mal, nach drei Sekunden
+nicht mehr; unter einem Dach eingeklemmt, kommt die Spitze von selbst
+heraus; die Krallen bremsen an Eis, nicht an Fels, ein tiefer Fall ist ein
 Absturz, ein kleiner nicht; der Pilot bleibt in 16 Wänden nirgends hängen,
 genaue Spieler kommen klar höher als ungenaue und auch die ungenauesten
-über 18 m, und wer Schwung holt, kommt klar höher als wer ruhig zieht; Finger und Maus führen den Pickel wie beschrieben, und
+über 18 m, wer Schwung holt, kommt klar höher als wer ruhig zieht, und wer
+Schwung auf Schwung holt, fast doppelt so hoch; Finger und Maus führen den Pickel wie beschrieben, und
 mit echten Maus- und Fingerbewegungen klettert das Tier in 20 s fast so
 hoch wie mit dem Pilot direkt; die Tafel zeigt Meter, Hiebe und
-Rastbänder; ein eigener Lauf wird hinterlegt (Fassung p2) und läuft
+Rastbänder; ein eigener Lauf wird hinterlegt (Fassung p3) und läuft
 angeschaut genau gleich, mit denselben Hieben und Rastbändern und ihrem
 Klang.
 
