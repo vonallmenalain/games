@@ -22,6 +22,7 @@
     };
     // Das Glas bleibt über alle Runden dieselbe Leinwand (ein WebGL-Kontext
     // je Seite, nicht einer je Runde).
+    if (glas?.zuLangsam) { glas.weg?.(); glas = glasGemalt(leinwand("kal-glas")); }
     if (!glas) glas = glasMitShader(leinwand("kal-glas")) || glasGemalt(leinwand("kal-glas"));
     rahmen = leinwand("kal-rahmen");
     canvas = leinwand("kal-canvas");
@@ -472,13 +473,16 @@ void main() {
     const G = glasZustand();
     const farbA = new Float32Array(15), farbN = new Float32Array(15);
     // Die Auflösung regelt sich selbst: Wird das Bild zäh, wird zuerst das
-    // Glas gröber (es ist ohnehin weich), dann malt es nur jedes zweite Bild.
+    // Glas gröber (es ist ohnehin weich), dann malt es nur jedes zweite oder
+    // dritte Bild; reicht auch das nicht (keine Grafikkarte), kommt mit der
+    // nächsten Runde das gemalte Glas (glasGemalt).
     const guete = { f: 1, mittel: 1 / 60, zaeh: 0, jedes: 1, n: 0, fest: 0 };
     let verloren = false;
     cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); verloren = true; });
-    cv.addEventListener("webglcontextrestored", () => { try { bauen(); verloren = false; api.messen(); } catch { /* bleibt dunkel */ } });
+    cv.addEventListener("webglcontextrestored", () => { if (api.zuLangsam) return; try { bauen(); verloren = false; api.messen(); } catch { /* bleibt dunkel */ } });
     const api = Object.assign(G, {
-      canvas: cv, art: "webgl", stufe: guete,
+      canvas: cv, art: "webgl", stufe: guete, zuLangsam: false,
+      weg() { verloren = true; gl.getExtension("WEBGL_lose_context")?.loseContext(); },
       messen() {
         const ziel = guete.fest || Math.max(0.5, Math.min(shellApi.geraetDpr?.() || 1, view.cssW * view.cssH > 700000 ? 1.15 : 1.6) * guete.f);
         const w = Math.max(2, Math.round(view.cssW * ziel)), h = Math.max(2, Math.round(view.cssH * ziel));
@@ -491,7 +495,7 @@ void main() {
         guete.zaeh = guete.mittel > 0.0215 ? guete.zaeh + sek : 0;
         if (guete.zaeh < 0.6) return;
         guete.zaeh = 0; guete.mittel = 1 / 60;
-        if (guete.f > 0.36) { guete.f *= 0.72; api.messen(); } else guete.jedes = 2;
+        if (guete.f > 0.36) { guete.f *= 0.72; api.messen(); } else if (guete.jedes < 3) guete.jedes += 1; else api.zuLangsam = true;
       },
       zeichnen() {
         if (verloren || !state.S) return;
@@ -563,17 +567,17 @@ void main() {
         // Wie hell das Glas im Rund ist: vor dem Start und bei der
         // Verwandlung voll, im Spiel gedämpft; geht das Licht aus, dunkler.
         const L = S ? clamp(S.licht / S.st.licht, 0, 1) : 1;
-        let ziel = 0.21 * (0.3 + 0.7 * sanft(L * 2.4));
+        let ziel = 0.18 * (glasVon(S?.st.n || 1).still || 1) * (0.3 + 0.7 * sanft(L * 2.4));
         if (state.phase === "bereit") ziel = 0.95;
         if (u < 1) ziel = 0.24 + 0.8 * sanft(u * 9) * sanft((1 - u) * 3);
         if (state.endet) ziel = state.grund === "dunkel" ? 0 : 0.42;
-        G.innen += (ziel - G.innen) * Math.min(1, dt * (u < 1 ? 20 : 5));
+        G.innen += (ziel - G.innen) * Math.min(1, dt * (u < 1 ? 20 : 9));
         // Im Spiel steht das Glas im Rund leicht unscharf: Scharf ist nur, was zählt.
         const wz = state.phase === "bereit" || u < 1 ? 0 : 2.5;
         G.weich += (wz - G.weich) * Math.min(1, dt * 7);
         const az = state.endet && state.grund === "dunkel" ? 0.05 : state.phase === "bereit" || u < 1 ? 1 : 0.28 * (0.3 + 0.7 * sanft(L * 2.4));
         G.aussen += (az - G.aussen) * Math.min(1, dt * 4);
-        const sz = state.phase === "ende" || state.endet ? 0 : 0.42;
+        const sz = state.phase === "ende" || state.endet ? 0 : 0.27;
         G.schein += (sz - G.schein) * Math.min(1, dt * 6);
         G.pr += dt * 1.5;
         G.ps = Math.max(0, G.ps - dt * 2.4);
@@ -596,34 +600,38 @@ void main() {
     const k = cv.getContext("2d");
     let gemalt = "";
     let kachel = null;
+    let anteile = null;
     function kachelMalen(farben) {
       const gr = 512;
-      const A = scherbenMalen(gr), d = A.data, e = zieratMalen(gr).data;
+      anteile ||= { a: scherbenMalen(gr), e: zieratMalen(gr).data };
+      const s0 = anteile.a.data, e = anteile.e, aus = k.createImageData(gr, gr), D = aus.data;
       const F = farben.f.map((h) => zahlen(h).map((v) => Math.pow(v, 2.1)));
-      for (let i = 0; i < d.length; i += 4) {
+      for (let i = 0; i < D.length; i += 4) {
         const m = (e[i + 3] / 255) * farben.zier;
         const q = (w, u, x) => { const y = w / 255; return y * (u + x * y); };
-        const a0 = q(d[i], 0.25, 2.1), a1 = q(d[i + 1], 0.25, 2.1), a2 = q(d[i + 2], 0.25, 2.1), b0 = q(e[i], 0.3, 1.5), b1 = q(e[i + 1], 0.3, 1.5), b2 = q(e[i + 2], 0.3, 1.5);
+        const a0 = q(s0[i], 0.25, 2.1), a1 = q(s0[i + 1], 0.25, 2.1), a2 = q(s0[i + 2], 0.25, 2.1), b0 = q(e[i], 0.3, 1.5), b1 = q(e[i + 1], 0.3, 1.5), b2 = q(e[i + 2], 0.3, 1.5);
         for (let j = 0; j < 3; j += 1) {
           const c = (a0 * F[1][j] + a1 * F[3][j] + a2 * F[2][j]) * 1.7, z = b0 * F[2][j] + b1 * F[4][j] + b2 * F[1][j];
           const v = c * (1 - m) + z * m + F[0][j] * 0.018;
-          d[i + j] = Math.min(255, Math.sqrt(1 - Math.exp(-1.5 * v)) * 255);
+          D[i + j] = Math.min(255, Math.sqrt(1 - Math.exp(-1.5 * v)) * 255);
         }
-        d[i + 3] = 255;
+        D[i + 3] = 255;
       }
       const c2 = document.createElement("canvas");
       c2.width = gr; c2.height = gr;
-      c2.getContext("2d").putImageData(A, 0, 0);
+      c2.getContext("2d").putImageData(aus, 0, 0);
       return c2;
     }
+    // Bei der Verwandlung steht zuerst noch das alte Muster, dann das neue.
+    const dran = () => (G.u < 0.3 && state.S.alt ? state.S.alt : state.S.st);
     function malen() {
-      const st = state.S.st;
+      const st = dran();
       const key = `${st.n}:${view.cssW}x${view.cssH}`;
       if (key === gemalt) return;
       gemalt = key;
       const farben = glasVon(st.n);
       kachel = kachelMalen(farben);
-      const rad = 2.3 * K.R * view.s;
+      const rad = 1.03 * Math.hypot(Math.max(view.cx, view.cssW - view.cx), Math.max(view.cy, view.cssH - view.cy));
       const d = Math.min(900, Math.round(rad * 2));
       cv.width = d; cv.height = d;
       cv.style.width = `${rad * 2}px`; cv.style.height = `${rad * 2}px`;
@@ -638,7 +646,8 @@ void main() {
         k.beginPath(); k.moveTo(0, 0); k.arc(0, 0, d, -s - 0.004, 0.004); k.closePath();
         k.clip();
         k.rotate(1.1);
-        k.scale((d / 512) * 0.34 / farben.gross, (d / 512) * 0.34 / farben.gross);
+        const m = (0.76 * K.R * view.s * (d / (2 * rad))) / (256 * farben.gross) * 0.5;
+        k.scale(m, m);
         k.translate(-160, -160);
         k.fillStyle = muster;
         k.fillRect(-2600, -2600, 5200, 5200);
@@ -646,7 +655,7 @@ void main() {
       }
       // Im Rund gedämpft.
       const rg = k.createRadialGradient(d / 2, d / 2, 0, d / 2, d / 2, d / 2);
-      const e = 1 / 2.3;
+      const e = (K.R * view.s) / rad;
       rg.addColorStop(0, "rgba(4, 4, 14, 0.82)"); rg.addColorStop(e * 0.8, "rgba(4, 4, 14, 0.66)"); rg.addColorStop(e, "rgba(4, 4, 14, 0.5)");
       rg.addColorStop(e * 1.02, "rgba(4, 4, 14, 0.05)"); rg.addColorStop(1, "rgba(4, 4, 14, 0.7)");
       k.fillStyle = rg;
@@ -659,10 +668,11 @@ void main() {
       zeichnen() {
         if (!state.S) return;
         malen();
-        const w = kern.achse(state.S.st, state.ot / 1000);
-        const u = G.u;
-        cv.style.transform = `rotate(${(-w - (1 - sanft(u)) * 1.2).toFixed(4)}rad) scale(${(1 + 0.25 * (1 - sanft(u))).toFixed(3)})`;
-        cv.style.opacity = (state.endet ? clamp(1 - G.bruchU, 0.04, 1) : clamp(0.45 + G.innen * 0.9, 0.2, 1) * sanft(u * 2)).toFixed(3);
+        const st = dran(), u = G.u;
+        const w = kern.achse(st, (st === state.S.st ? state.ot : state.S.altT) / 1000);
+        const da = u < 0.3 ? 1 - sanft(u / 0.3) : sanft((u - 0.3) / 0.4);
+        cv.style.transform = `rotate(${(-w - (u < 0.3 ? -1 : 1) * (1 - da) * 1.1).toFixed(4)}rad) scale(${(1 + 0.3 * (1 - da)).toFixed(3)})`;
+        cv.style.opacity = (state.endet ? clamp(1 - G.bruchU, 0.04, 1) : clamp(0.45 + G.innen * 0.9, 0.2, 1) * (0.12 + 0.88 * da)).toFixed(3);
       },
     });
   }

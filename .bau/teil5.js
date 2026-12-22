@@ -341,7 +341,7 @@
     }
     const f = u < 1 ? clamp((u - 0.4) * 2.5, 0, 1) : 1;
     g.lineWidth = Math.max(1, 3.2 * view.m); g.strokeStyle = `rgba(4, 4, 16, ${(0.4 * f).toFixed(3)})`; g.stroke();
-    g.lineWidth = Math.max(1, 1.1 * view.m); g.strokeStyle = `rgba(255, 246, 224, ${((st.dreh ? 0.6 : 0.36) * f).toFixed(3)})`; g.stroke();
+    g.lineWidth = Math.max(1, 1.1 * view.m); g.strokeStyle = `rgba(255, 246, 224, ${((st.dreh ? 0.62 : 0.46) * f).toFixed(3)})`; g.stroke();
   }
 
   // Das Band: ein feiner Faden von Perle zu Perle, reihum. So sieht man die
@@ -405,6 +405,8 @@
     const cx = view.cx * view.dpr, cy = view.cy * view.dpr;
     for (const G of st.G) {
       if (t < G.an || t > G.t1) continue;
+      // Nach dem Ende bleibt nur stehen, was getroffen hat.
+      if (state.endet && state.zeit - state.endet > 0.12 && G !== S.G) continue;
       const warn = t < G.t0 ? clamp((t - G.an) / (G.t0 - G.an), 0, 1) : 1;
       const spiegel = G.spiegel;
       const mal = spiegel ? nb : 1;
@@ -618,6 +620,18 @@
     g.globalAlpha = 1;
   }
 
+  // Wer getroffen wurde: ein roter Reif um genau diese Perle, bis zur Tafel.
+  function zeichneTreffer() {
+    if (!state.endet || !risse || state.grund === "dunkel") return;
+    const t = state.zeit - state.endet, m = view.m;
+    const x = X(state.S.wo.x), y = Y(state.S.wo.y);
+    const r = (34 + 60 * Math.pow(1 - clamp(t / 0.25, 0, 1), 2)) * m;
+    grund();
+    g.beginPath(); g.arc(x, y, r, 0, TAU);
+    g.lineWidth = 8 * m; g.strokeStyle = "rgba(20, 0, 8, 0.8)"; g.stroke();
+    g.lineWidth = 4.5 * m; g.strokeStyle = Math.sin(t * 22) > -0.3 ? "#ff3b55" : "#ffffff"; g.stroke();
+  }
+
   function zeichneTeile() {
     const m = view.m;
     grund();
@@ -770,9 +784,10 @@
     zeichneAchsen();
     zeichneBand();
     zeichneStein();
-    if (!state.endet || state.zeit - state.endet < 0.45) zeichneGefahren();
+    if (state.endet) zeichneRisse();
+    zeichneGefahren();
     zeichnePerlen();
-    zeichneRisse();
+    zeichneTreffer();
     zeichneTeile();
     zeichneRing();
     zeichneGeister();

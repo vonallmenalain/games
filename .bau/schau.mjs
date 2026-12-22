@@ -26,7 +26,7 @@ for (const x of was.split(",")) {
     H.takt(0.0001); H.zeichnen(); kern.K.TREFF = TR;
     return { t: S.t, n: S.n, lage: S.lage, G: S.st.G.filter((q) => S.t / 1000 > q.an && S.t / 1000 < q.t1).map((q) => q.art + (q.spiegel ? "*" : "")), i };
   }, [+n, +z, +px, +py, +saat, art || ""]);
-  if (art === "tod") for (const ms of [120, 350, 700]) { await seite.evaluate((ms) => { const H = window.LernappKaleidoskop, st = H.state; while (st.zeit - st.endet < ms / 1000 && st.phase !== "ende") H.takt(1 / 60); H.zeichnen(); }, ms); writeFileSync(`${O}/${name}-${n}-${ms}.png`, await seite.screenshot()); }
+  if (art === "tod") for (const ms of [60, 200, 420, 800]) { await seite.evaluate((ms) => { const H = window.LernappKaleidoskop, st = H.state; while (st.zeit - st.endet < ms / 1000 && st.phase !== "ende") H.takt(1 / 60); H.zeichnen(); }, ms); writeFileSync(`${O}/${name}-${n}-${ms}.png`, await seite.screenshot()); }
   else writeFileSync(`${O}/${name}-${n}.png`, await seite.screenshot());
   console.log(x, JSON.stringify(r));
 }

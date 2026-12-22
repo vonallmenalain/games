@@ -820,18 +820,21 @@
   // Die Gläser: je Stufe fünf Farben (dunkel, drei kräftige, hell), wie gross
   // die Scherben im Muster sind (gross), wie viel Zierat darüberliegt (zier)
   // und die Farbe der Spiegelbilder (bild).
+  // f: fünf Farben, von tief bis blass; gross: wie fein das Glas ist; zier:
+  // wie viel darin liegt; bild: die Farbe der Spiegelbilder; still: wie viel
+  // Licht im Spiel dahinter bleibt (warmes Glas weniger, die Scherben sind rot).
   const GLAS = [
     { name: "Tiefsee", f: ["#032d55", "#0085ad", "#1fd6c2", "#3750dd", "#c6fff5"], gross: 0.6, zier: 0.9, bild: "#b8fff4" },
-    { name: "Kirchenfenster", f: ["#10248a", "#d0142c", "#ffb703", "#1f6bff", "#fff3cf"], gross: 0.62, zier: 0.75, bild: "#bcd6ff" },
-    { name: "Rosen", f: ["#5a0b46", "#ea2077", "#ff86b2", "#8f35e0", "#ffe6f2"], gross: 0.66, zier: 1, bild: "#ffd0e6" },
+    { name: "Kirchenfenster", f: ["#10248a", "#d0142c", "#ffb703", "#1f6bff", "#fff3cf"], gross: 0.62, zier: 0.75, bild: "#bcd6ff", still: 0.85 },
+    { name: "Rosen", f: ["#5a0b46", "#ea2077", "#ff86b2", "#8f35e0", "#ffe6f2"], gross: 0.66, zier: 1, bild: "#ffd0e6", still: 0.75 },
     { name: "Eis", f: ["#0d2f74", "#3fb0f0", "#b4e8ff", "#7a6cf0", "#ffffff"], gross: 0.8, zier: 0.35, bild: "#d8f1ff" },
     { name: "Jade", f: ["#0b4030", "#1d9e64", "#b8e05a", "#0c7c93", "#fbffd8"], gross: 0.76, zier: 0.9, bild: "#dcffc4" },
     { name: "Abendrot", f: ["#241a68", "#7a4bf0", "#ff6d9e", "#ffb35a", "#fff5e2"], gross: 0.64, zier: 0.7, bild: "#e3d2ff" },
     { name: "Pfau", f: ["#03464a", "#0fb59a", "#1e74ff", "#f0be3c", "#d9fff2"], gross: 0.72, zier: 1, bild: "#b6fff0" },
     { name: "Nordlicht", f: ["#0a2c50", "#15cf98", "#8df293", "#7d52ff", "#eafff6"], gross: 0.54, zier: 0.8, bild: "#c8ffdf" },
-    { name: "Glut", f: ["#4d0808", "#f03c0e", "#ff9a24", "#a51249", "#fff2bd"], gross: 0.7, zier: 0.55, bild: "#ffe0a8" },
-    { name: "Gold", f: ["#191426", "#c8920e", "#56508e", "#ffd766", "#ffffff"], gross: 0.6, zier: 1, bild: "#fff0bd" },
-    { name: "Herbst", f: ["#5a1808", "#e2510f", "#ffae2e", "#93204a", "#ffe9b8"], gross: 0.56, zier: 0.6, bild: "#ffd9ae" },
+    { name: "Glut", f: ["#3d0a12", "#d8420a", "#ffa72e", "#7a1a5e", "#fff2bd"], gross: 0.7, zier: 0.55, bild: "#ffe0a8", still: 0.62 },
+    { name: "Gold", f: ["#191426", "#c8920e", "#56508e", "#ffd766", "#ffffff"], gross: 0.6, zier: 1, bild: "#fff0bd", still: 0.75 },
+    { name: "Herbst", f: ["#4a1c06", "#d9660c", "#ffc03a", "#6d2a4e", "#ffe9b8"], gross: 0.56, zier: 0.6, bild: "#ffd9ae", still: 0.7 },
     { name: "Regenbogen", f: ["#5b21d6", "#ff2d55", "#ffd60a", "#0fb8ff", "#eaffea"], gross: 0.58, zier: 0.85, bild: "#e6f0ff" },
   ];
   const glasVon = (n) => GLAS[(n - 1) % GLAS.length];
@@ -1147,7 +1150,10 @@
       S.ms += dt * 1000;
       gegner?.takt(state.punkte, { a: S.x, b: S.y, c: kern.lageC(S) });
     } else if (state.phase === "bereit") {
-      state.ox = state.S.x; state.oy = state.S.y;
+      // Vor dem Start wiegt sich die Perle ein wenig: Man sieht, dass das
+      // Spiegelbild gespiegelt mitgeht.
+      const w = ruhig() ? 0 : Math.min(1, state.zeit * 1.5) * 13;
+      state.ox = state.S.x + w * Math.sin(state.zeit * 2.1); state.oy = state.S.y + w * 0.7 * Math.sin(state.zeit * 3.3);
     }
     teileTakt(dt);
     spurTakt(dt);
@@ -1189,6 +1195,7 @@
     };
     // Das Glas bleibt über alle Runden dieselbe Leinwand (ein WebGL-Kontext
     // je Seite, nicht einer je Runde).
+    if (glas?.zuLangsam) { glas.weg?.(); glas = glasGemalt(leinwand("kal-glas")); }
     if (!glas) glas = glasMitShader(leinwand("kal-glas")) || glasGemalt(leinwand("kal-glas"));
     rahmen = leinwand("kal-rahmen");
     canvas = leinwand("kal-canvas");
@@ -1639,13 +1646,16 @@ void main() {
     const G = glasZustand();
     const farbA = new Float32Array(15), farbN = new Float32Array(15);
     // Die Auflösung regelt sich selbst: Wird das Bild zäh, wird zuerst das
-    // Glas gröber (es ist ohnehin weich), dann malt es nur jedes zweite Bild.
+    // Glas gröber (es ist ohnehin weich), dann malt es nur jedes zweite oder
+    // dritte Bild; reicht auch das nicht (keine Grafikkarte), kommt mit der
+    // nächsten Runde das gemalte Glas (glasGemalt).
     const guete = { f: 1, mittel: 1 / 60, zaeh: 0, jedes: 1, n: 0, fest: 0 };
     let verloren = false;
     cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); verloren = true; });
-    cv.addEventListener("webglcontextrestored", () => { try { bauen(); verloren = false; api.messen(); } catch { /* bleibt dunkel */ } });
+    cv.addEventListener("webglcontextrestored", () => { if (api.zuLangsam) return; try { bauen(); verloren = false; api.messen(); } catch { /* bleibt dunkel */ } });
     const api = Object.assign(G, {
-      canvas: cv, art: "webgl", stufe: guete,
+      canvas: cv, art: "webgl", stufe: guete, zuLangsam: false,
+      weg() { verloren = true; gl.getExtension("WEBGL_lose_context")?.loseContext(); },
       messen() {
         const ziel = guete.fest || Math.max(0.5, Math.min(shellApi.geraetDpr?.() || 1, view.cssW * view.cssH > 700000 ? 1.15 : 1.6) * guete.f);
         const w = Math.max(2, Math.round(view.cssW * ziel)), h = Math.max(2, Math.round(view.cssH * ziel));
@@ -1658,7 +1668,7 @@ void main() {
         guete.zaeh = guete.mittel > 0.0215 ? guete.zaeh + sek : 0;
         if (guete.zaeh < 0.6) return;
         guete.zaeh = 0; guete.mittel = 1 / 60;
-        if (guete.f > 0.36) { guete.f *= 0.72; api.messen(); } else guete.jedes = 2;
+        if (guete.f > 0.36) { guete.f *= 0.72; api.messen(); } else if (guete.jedes < 3) guete.jedes += 1; else api.zuLangsam = true;
       },
       zeichnen() {
         if (verloren || !state.S) return;
@@ -1730,17 +1740,17 @@ void main() {
         // Wie hell das Glas im Rund ist: vor dem Start und bei der
         // Verwandlung voll, im Spiel gedämpft; geht das Licht aus, dunkler.
         const L = S ? clamp(S.licht / S.st.licht, 0, 1) : 1;
-        let ziel = 0.21 * (0.3 + 0.7 * sanft(L * 2.4));
+        let ziel = 0.18 * (glasVon(S?.st.n || 1).still || 1) * (0.3 + 0.7 * sanft(L * 2.4));
         if (state.phase === "bereit") ziel = 0.95;
         if (u < 1) ziel = 0.24 + 0.8 * sanft(u * 9) * sanft((1 - u) * 3);
         if (state.endet) ziel = state.grund === "dunkel" ? 0 : 0.42;
-        G.innen += (ziel - G.innen) * Math.min(1, dt * (u < 1 ? 20 : 5));
+        G.innen += (ziel - G.innen) * Math.min(1, dt * (u < 1 ? 20 : 9));
         // Im Spiel steht das Glas im Rund leicht unscharf: Scharf ist nur, was zählt.
         const wz = state.phase === "bereit" || u < 1 ? 0 : 2.5;
         G.weich += (wz - G.weich) * Math.min(1, dt * 7);
         const az = state.endet && state.grund === "dunkel" ? 0.05 : state.phase === "bereit" || u < 1 ? 1 : 0.28 * (0.3 + 0.7 * sanft(L * 2.4));
         G.aussen += (az - G.aussen) * Math.min(1, dt * 4);
-        const sz = state.phase === "ende" || state.endet ? 0 : 0.42;
+        const sz = state.phase === "ende" || state.endet ? 0 : 0.27;
         G.schein += (sz - G.schein) * Math.min(1, dt * 6);
         G.pr += dt * 1.5;
         G.ps = Math.max(0, G.ps - dt * 2.4);
@@ -1763,34 +1773,38 @@ void main() {
     const k = cv.getContext("2d");
     let gemalt = "";
     let kachel = null;
+    let anteile = null;
     function kachelMalen(farben) {
       const gr = 512;
-      const A = scherbenMalen(gr), d = A.data, e = zieratMalen(gr).data;
+      anteile ||= { a: scherbenMalen(gr), e: zieratMalen(gr).data };
+      const s0 = anteile.a.data, e = anteile.e, aus = k.createImageData(gr, gr), D = aus.data;
       const F = farben.f.map((h) => zahlen(h).map((v) => Math.pow(v, 2.1)));
-      for (let i = 0; i < d.length; i += 4) {
+      for (let i = 0; i < D.length; i += 4) {
         const m = (e[i + 3] / 255) * farben.zier;
         const q = (w, u, x) => { const y = w / 255; return y * (u + x * y); };
-        const a0 = q(d[i], 0.25, 2.1), a1 = q(d[i + 1], 0.25, 2.1), a2 = q(d[i + 2], 0.25, 2.1), b0 = q(e[i], 0.3, 1.5), b1 = q(e[i + 1], 0.3, 1.5), b2 = q(e[i + 2], 0.3, 1.5);
+        const a0 = q(s0[i], 0.25, 2.1), a1 = q(s0[i + 1], 0.25, 2.1), a2 = q(s0[i + 2], 0.25, 2.1), b0 = q(e[i], 0.3, 1.5), b1 = q(e[i + 1], 0.3, 1.5), b2 = q(e[i + 2], 0.3, 1.5);
         for (let j = 0; j < 3; j += 1) {
           const c = (a0 * F[1][j] + a1 * F[3][j] + a2 * F[2][j]) * 1.7, z = b0 * F[2][j] + b1 * F[4][j] + b2 * F[1][j];
           const v = c * (1 - m) + z * m + F[0][j] * 0.018;
-          d[i + j] = Math.min(255, Math.sqrt(1 - Math.exp(-1.5 * v)) * 255);
+          D[i + j] = Math.min(255, Math.sqrt(1 - Math.exp(-1.5 * v)) * 255);
         }
-        d[i + 3] = 255;
+        D[i + 3] = 255;
       }
       const c2 = document.createElement("canvas");
       c2.width = gr; c2.height = gr;
-      c2.getContext("2d").putImageData(A, 0, 0);
+      c2.getContext("2d").putImageData(aus, 0, 0);
       return c2;
     }
+    // Bei der Verwandlung steht zuerst noch das alte Muster, dann das neue.
+    const dran = () => (G.u < 0.3 && state.S.alt ? state.S.alt : state.S.st);
     function malen() {
-      const st = state.S.st;
+      const st = dran();
       const key = `${st.n}:${view.cssW}x${view.cssH}`;
       if (key === gemalt) return;
       gemalt = key;
       const farben = glasVon(st.n);
       kachel = kachelMalen(farben);
-      const rad = 2.3 * K.R * view.s;
+      const rad = 1.03 * Math.hypot(Math.max(view.cx, view.cssW - view.cx), Math.max(view.cy, view.cssH - view.cy));
       const d = Math.min(900, Math.round(rad * 2));
       cv.width = d; cv.height = d;
       cv.style.width = `${rad * 2}px`; cv.style.height = `${rad * 2}px`;
@@ -1805,7 +1819,8 @@ void main() {
         k.beginPath(); k.moveTo(0, 0); k.arc(0, 0, d, -s - 0.004, 0.004); k.closePath();
         k.clip();
         k.rotate(1.1);
-        k.scale((d / 512) * 0.34 / farben.gross, (d / 512) * 0.34 / farben.gross);
+        const m = (0.76 * K.R * view.s * (d / (2 * rad))) / (256 * farben.gross) * 0.5;
+        k.scale(m, m);
         k.translate(-160, -160);
         k.fillStyle = muster;
         k.fillRect(-2600, -2600, 5200, 5200);
@@ -1813,7 +1828,7 @@ void main() {
       }
       // Im Rund gedämpft.
       const rg = k.createRadialGradient(d / 2, d / 2, 0, d / 2, d / 2, d / 2);
-      const e = 1 / 2.3;
+      const e = (K.R * view.s) / rad;
       rg.addColorStop(0, "rgba(4, 4, 14, 0.82)"); rg.addColorStop(e * 0.8, "rgba(4, 4, 14, 0.66)"); rg.addColorStop(e, "rgba(4, 4, 14, 0.5)");
       rg.addColorStop(e * 1.02, "rgba(4, 4, 14, 0.05)"); rg.addColorStop(1, "rgba(4, 4, 14, 0.7)");
       k.fillStyle = rg;
@@ -1826,10 +1841,11 @@ void main() {
       zeichnen() {
         if (!state.S) return;
         malen();
-        const w = kern.achse(state.S.st, state.ot / 1000);
-        const u = G.u;
-        cv.style.transform = `rotate(${(-w - (1 - sanft(u)) * 1.2).toFixed(4)}rad) scale(${(1 + 0.25 * (1 - sanft(u))).toFixed(3)})`;
-        cv.style.opacity = (state.endet ? clamp(1 - G.bruchU, 0.04, 1) : clamp(0.45 + G.innen * 0.9, 0.2, 1) * sanft(u * 2)).toFixed(3);
+        const st = dran(), u = G.u;
+        const w = kern.achse(st, (st === state.S.st ? state.ot : state.S.altT) / 1000);
+        const da = u < 0.3 ? 1 - sanft(u / 0.3) : sanft((u - 0.3) / 0.4);
+        cv.style.transform = `rotate(${(-w - (u < 0.3 ? -1 : 1) * (1 - da) * 1.1).toFixed(4)}rad) scale(${(1 + 0.3 * (1 - da)).toFixed(3)})`;
+        cv.style.opacity = (state.endet ? clamp(1 - G.bruchU, 0.04, 1) : clamp(0.45 + G.innen * 0.9, 0.2, 1) * (0.12 + 0.88 * da)).toFixed(3);
       },
     });
   }
@@ -2176,7 +2192,7 @@ void main() {
     }
     const f = u < 1 ? clamp((u - 0.4) * 2.5, 0, 1) : 1;
     g.lineWidth = Math.max(1, 3.2 * view.m); g.strokeStyle = `rgba(4, 4, 16, ${(0.4 * f).toFixed(3)})`; g.stroke();
-    g.lineWidth = Math.max(1, 1.1 * view.m); g.strokeStyle = `rgba(255, 246, 224, ${((st.dreh ? 0.6 : 0.36) * f).toFixed(3)})`; g.stroke();
+    g.lineWidth = Math.max(1, 1.1 * view.m); g.strokeStyle = `rgba(255, 246, 224, ${((st.dreh ? 0.62 : 0.46) * f).toFixed(3)})`; g.stroke();
   }
 
   // Das Band: ein feiner Faden von Perle zu Perle, reihum. So sieht man die
@@ -2240,6 +2256,8 @@ void main() {
     const cx = view.cx * view.dpr, cy = view.cy * view.dpr;
     for (const G of st.G) {
       if (t < G.an || t > G.t1) continue;
+      // Nach dem Ende bleibt nur stehen, was getroffen hat.
+      if (state.endet && state.zeit - state.endet > 0.12 && G !== S.G) continue;
       const warn = t < G.t0 ? clamp((t - G.an) / (G.t0 - G.an), 0, 1) : 1;
       const spiegel = G.spiegel;
       const mal = spiegel ? nb : 1;
@@ -2453,6 +2471,18 @@ void main() {
     g.globalAlpha = 1;
   }
 
+  // Wer getroffen wurde: ein roter Reif um genau diese Perle, bis zur Tafel.
+  function zeichneTreffer() {
+    if (!state.endet || !risse || state.grund === "dunkel") return;
+    const t = state.zeit - state.endet, m = view.m;
+    const x = X(state.S.wo.x), y = Y(state.S.wo.y);
+    const r = (34 + 60 * Math.pow(1 - clamp(t / 0.25, 0, 1), 2)) * m;
+    grund();
+    g.beginPath(); g.arc(x, y, r, 0, TAU);
+    g.lineWidth = 8 * m; g.strokeStyle = "rgba(20, 0, 8, 0.8)"; g.stroke();
+    g.lineWidth = 4.5 * m; g.strokeStyle = Math.sin(t * 22) > -0.3 ? "#ff3b55" : "#ffffff"; g.stroke();
+  }
+
   function zeichneTeile() {
     const m = view.m;
     grund();
@@ -2605,9 +2635,10 @@ void main() {
     zeichneAchsen();
     zeichneBand();
     zeichneStein();
-    if (!state.endet || state.zeit - state.endet < 0.45) zeichneGefahren();
+    if (state.endet) zeichneRisse();
+    zeichneGefahren();
     zeichnePerlen();
-    zeichneRisse();
+    zeichneTreffer();
     zeichneTeile();
     zeichneRing();
     zeichneGeister();
