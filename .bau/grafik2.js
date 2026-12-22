@@ -279,9 +279,16 @@
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
-    const af = gl.getExtension("EXT_texture_filter_anisotropic");
-    if (af) gl.texParameterf(gl.TEXTURE_2D_ARRAY, af.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, gl.getParameter(af.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
     bild.tex = t;
+    schraegScharf(true);
+  }
+  // Schräge Flächen (Böden, Seitenwände) schärfer abtasten – kostet, darum
+  // nur, solange die Bilder rasch genug kommen.
+  function schraegScharf(an) {
+    const af = gl?.getExtension("EXT_texture_filter_anisotropic");
+    if (!af || !bild.tex) return;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, bild.tex);
+    gl.texParameterf(gl.TEXTURE_2D_ARRAY, af.TEXTURE_MAX_ANISOTROPY_EXT, an ? Math.min(2, gl.getParameter(af.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1);
   }
   // Wo ein Feld einer Tafel liegt (n × n Felder, von oben links gezählt): u0, v0, u1, v1.
   const feldUV = (k, n) => { const w = 1 / n, x = k % n, y = Math.floor(k / n); return [x * w + 0.002, 1 - (y + 1) * w + 0.002, (x + 1) * w - 0.002, 1 - y * w - 0.002]; };

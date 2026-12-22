@@ -148,7 +148,7 @@
   // ---------------------------------------------------------------------------
   // Die Fläche
   // ---------------------------------------------------------------------------
-  const view = { dpr: 1, cssW: 0, cssH: 0, pw: 0, ph: 0, s: 44, anteil: 0.36, guete: 1, fest: false, langsam: 0, schnell: 0 };
+  const view = { dpr: 1, cssW: 0, cssH: 0, pw: 0, ph: 0, s: 44, anteil: 0.36, guete: 1, decke: 1, mittel: 0.016, vorher: null, fest: false, langsam: 0, schnell: 0 };
 
   function buildPlatz() {
     const platz = shell.el("div", "klz-platz");
@@ -181,13 +181,27 @@
   // weniger Bildpunkten gezeichnet – und wieder mit mehr, wenn lange Luft war.
   function gueteTakt(sekunden) {
     if (view.fest || !bild.ok) return;
+    if (sekunden < 0.2) view.mittel += (sekunden - view.mittel) * 0.08;
+    if (view.vorher && view.mittel < view.vorher.mittel * 0.85) view.vorher = null;
     if (sekunden > 0.027) view.langsam += Math.min(sekunden, 0.1); else view.langsam = Math.max(0, view.langsam - sekunden * 0.5);
     if (sekunden < 0.0185) view.schnell += sekunden; else view.schnell = 0;
     let neu = view.guete;
-    if (view.langsam > 1.2) neu = Math.max(0.5, view.guete - 0.15);
-    else if (view.schnell > 8) neu = Math.min(1, view.guete + 0.1);
-    if (neu === view.guete) return;
+    if (view.langsam > 1.2) {
+      if (view.vorher && view.mittel > view.vorher.mittel * 0.92) {
+        // Kleiner half nichts: Etwas anderes hält die Bilder auf (etwa der
+        // Stromsparmodus mit 30 Bildern je Sekunde). Dann lieber scharf.
+        neu = view.vorher.guete; view.fest = true;
+      } else {
+        view.vorher = { guete: view.guete, mittel: view.mittel };
+        neu = Math.max(0.42, view.guete - (view.mittel > 0.045 ? 0.25 : 0.15));
+        // Was sich eben als zu viel erwies, wird nicht noch einmal versucht.
+        view.decke = Math.min(view.decke, view.guete - 0.05);
+      }
+    } else if (view.schnell > 8) neu = Math.min(1, view.guete + 0.1);
+    if (neu > view.decke && !view.fest) neu = view.guete;
+    if (neu === view.guete) { if (view.langsam > 1.2) view.langsam = 0; return; }
     view.guete = neu; view.langsam = 0; view.schnell = 0; view.cssW = 0;
+    schraegScharf(neu > 0.9);
   }
   let hudLeer = false;
 
