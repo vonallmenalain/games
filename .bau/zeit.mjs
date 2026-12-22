@@ -1,7 +1,7 @@
 // Bildzeiten: node .bau/zeit.mjs <w> <h> <dpr> <guete> [seite]
 import { oeffne, ende, bildzeit } from "/tmp/claude-0/s/355052759298/scratchpad/bauplan/seite.mjs";
 const [w, h, dpr, guete = "auto", drossel = "1"] = process.argv.slice(2);
-const { seite } = await oeffne("trychler", { w: +w, h: +h, dpr: +dpr, handy: +w < 900, port: 4321 });
+const { seite } = await oeffne("trychler", { w: +w, h: +h, dpr: +dpr, handy: +w < 900, port: 4621 });
 await seite.waitForTimeout(2500);
 const r = await seite.evaluate(([g, saat]) => {
   const L = window.LernappTrychler; if (g !== "auto") L.guete(+g); L.halte(saat); L.neu();

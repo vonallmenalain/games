@@ -2,7 +2,7 @@
 import { oeffne, ende } from "/tmp/claude-0/s/355052759298/scratchpad/bauplan/seite.mjs";
 for (const z of process.argv.slice(2)) {
   const [w, h, dpr, guete] = z.split(",");
-  const { seite } = await oeffne("trychler", { w: +w, h: +h, dpr: +dpr, handy: +w < 900, port: 4321 });
+  const { seite } = await oeffne("trychler", { w: +w, h: +h, dpr: +dpr, handy: +w < 900, port: 4621 });
   await seite.waitForTimeout(1500);
   const r = await seite.evaluate(async (g) => {
     const L = window.LernappTrychler; if (g !== "auto") L.guete(+g);

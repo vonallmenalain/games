@@ -26,7 +26,7 @@
     return b;
   }
 
-  const TINTE = "#0b0a26", KALT = "#7dffe6", KALT2 = "#25b8a6", BEIN = "#f4dfae", ROT = "#e03524", GLUT = "#ffb52e";
+  const TINTE = "#0b0a26", KALT = "#7dffe6", BEIN = "#f4dfae", ROT = "#e03524", GLUT = "#ffb52e";
   // Umriss, Tinte, Fläche – so steht jede Figur klar vor dem Schnee.
   function druck(k, pfad, farbe, rand = KALT, dick = 1.15) {
     k.beginPath(); pfad();
@@ -255,7 +255,7 @@
   // hx, hy: wohin die Glocke zieht (Bild, −1 bis 1). Der Fuss bei (0, 0),
   // Einheiten; oben ist −y. tot: 0–1, wie weit er schon gestürzt ist.
   function trychlerMalen(k, hx, hy, o) {
-    const { gang, neig, neigY, blick, lauf, wickel, wirr, tot, vorn } = o;
+    const { gang, neig, neigY, blick, lauf, wickel, wirr, tot } = o;
     const s = Math.sin(gang), c = Math.cos(gang), wipp = -Math.abs(s) * 0.55 * lauf;
     k.save();
     k.lineJoin = "round"; k.lineCap = "round";
@@ -333,5 +333,4 @@
     }
     k.beginPath(); k.arc(ax, ay, 0.82, 0, TAU); k.fillStyle = "#f2b98a"; k.fill(); k.strokeStyle = TINTE; k.lineWidth = 0.4; k.stroke();
     k.restore();
-    void vorn;
   }

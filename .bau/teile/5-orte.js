@@ -282,19 +282,6 @@
     for (let x = x0; x < x1; x += 5 + z() * 7) kerbe(k, x, y - 4, x + (z() - 0.3) * 14, y + h * (0.4 + z() * 0.8), 2.2 + z() * 2.6);
     k.fill();
   }
-  function schneewehe(k, z, x0, x1, y, h, f) {
-    k.fillStyle = f.schnee;
-    k.beginPath();
-    k.moveTo(x0, y + h);
-    const n = Math.max(2, Math.round((x1 - x0) / 60));
-    for (let i = 0; i < n; i += 1) { const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n; k.quadraticCurveTo((a + b) / 2, y - h * (0.4 + z() * 0.9), b, y + h * (0.1 + z() * 0.3)); }
-    k.lineTo(x1, y + h * 1.4); k.lineTo(x0, y + h * 1.4);
-    k.closePath(); k.fill();
-    k.fillStyle = f.schneeSchatten;
-    k.beginPath();
-    for (let x = x0; x < x1; x += 9 + z() * 12) kerbe(k, x, y + h * (0.25 + z() * 0.5), x + 16 + z() * 22, y + h * (0.6 + z() * 0.7), 1 + z() * 1.7);
-    k.fill();
-  }
 
   const HOLZDORF = { holz: "#1c0f33", sockel: "#3b2a66", kerbe: "#4b2f63", laden: "#c2352f", fenster: "#ff8f1f", fensterHell: "#ffd257", dach: "#120a26", schnee: "#efeaff", schneeSchatten: "#8488dc" };
   const HOLZROT = { holz: "#16040f", sockel: "#451026", kerbe: "#5d1a33", laden: "#7c1626", fenster: "#ff9a24", fensterHell: "#ffdf6e", dach: "#0d0209", schnee: "#ffc7b4", schneeSchatten: "#c9476a", turm: "#1e0713" };

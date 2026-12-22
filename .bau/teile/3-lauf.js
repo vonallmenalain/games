@@ -168,7 +168,7 @@
     let qx = QX(e.x, e.y), qy = QY(e.x, e.y);
     const s = qx > view.qw * 0.5 ? -1 : 1;
     for (let i = 0; i < 8; i += 1) {
-      const v = Z.find((q) => q.t < 0.75 && Math.abs(q.qx - qx) < 10.5 && Math.abs(q.qy - q.t * 9 - qy) < 7);
+      const v = Z.find((q) => q.t < 0.75 && Math.abs(q.qx - qx) < 12 && Math.abs(q.qy - q.t * 9 - qy) < 8);
       if (!v) break;
       qx += 5.5 * s; qy -= 3.2;
     }
@@ -447,7 +447,6 @@
       q.x += q.vx * s; q.y += q.vy * s;
       px = q.x; py = q.y;
     }
-    void v;
   }
 
   function loop(now) {

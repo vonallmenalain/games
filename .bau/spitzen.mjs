@@ -3,7 +3,7 @@ import { oeffne, ende } from "/tmp/claude-0/s/355052759298/scratchpad/bauplan/se
 const seiteName = "trychler";
 for (const z of process.argv.slice(2)) {
   const [w, h, dpr, guete, von, dauer] = z.split(",");
-  const { seite } = await oeffne(seiteName, { w: +w, h: +h, dpr: +dpr, handy: +w < 900, port: 4321 });
+  const { seite } = await oeffne(seiteName, { w: +w, h: +h, dpr: +dpr, handy: +w < 900, port: 4621 });
   await seite.waitForTimeout(3000);
   const r = await seite.evaluate(async ([g, von, dauer]) => {
     const L = window.LernappTrychler; if (g !== "auto") L.guete(+g); L.halte(20); L.neu();

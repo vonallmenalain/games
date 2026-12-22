@@ -3,7 +3,7 @@ import { oeffne, ende, fehler } from "/tmp/claude-0/s/355052759298/scratchpad/ba
 import { writeFileSync, mkdirSync } from "node:fs";
 const [name, w, h, dpr, vor, n, schritt, je = "6", modus = "pilot"] = process.argv.slice(2);
 mkdirSync("/tmp/claude-0/s/355052759298/scratchpad/tyl", { recursive: true });
-const { seite } = await oeffne("trychler", { w: +w, h: +h, dpr: +dpr, handy: +w < 900, port: 4321 });
+const { seite } = await oeffne("trychler", { w: +w, h: +h, dpr: +dpr, handy: +w < 900, port: 4621 });
 await seite.waitForTimeout(500);
 const url = await seite.evaluate(async ([vor, n, schritt, je, modus, saat]) => {
   const L = window.LernappTrychler;

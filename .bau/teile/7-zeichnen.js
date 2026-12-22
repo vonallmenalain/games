@@ -210,7 +210,7 @@
     g.globalAlpha = 1;
   }
 
-  function zeichneRiemenUndGlocke(vorn) {
+  function zeichneRiemenUndGlocke() {
     const b = jetzt, m = view.m, S = state.S;
     const fx = SX(b.x, b.y), fy = SY(b.x, b.y), gx = SX(b.bx, b.by), gy0 = SY(b.bx, b.by);
     const dx = gx - fx, dy = gy0 - fy, d = Math.hypot(dx, dy) || 1;
@@ -246,7 +246,6 @@
     g.setTransform(Math.cos(w) * st, Math.sin(w) * st, -Math.sin(w) * st, Math.cos(w) * st, x2, y2);
     g.drawImage(t, -t.fx, -t.fy);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    void vorn;
   }
 
   function zeichneFigur() {
@@ -257,16 +256,16 @@
     const tot = state.endet ? clamp((state.zeit - state.endet) * 3.2, 0, 1) : 0;
     schatten(x, y, 4.2, 0.85);
     schatten(SX(b.bx, b.by), SY(b.bx, b.by), 3.2, state.endet ? 0 : 0.7);
-    if (!vorn) zeichneRiemenUndGlocke(false);
+    if (!vorn) zeichneRiemenUndGlocke();
     g.save();
     g.translate(x, y);
     g.scale(m, m);
     trychlerMalen(g, dx / d, dy / d, {
       gang: state.gang, neig: state.neig, neigY: state.neigY, blick: state.blick, lauf: clamp(Math.hypot(b.vx, b.vy) / 40, 0, 1),
-      wickel: b.wickel, wirr: state.S.wirr, tot, vorn,
+      wickel: b.wickel, wirr: state.S.wirr, tot,
     });
     g.restore();
-    if (vorn) zeichneRiemenUndGlocke(true);
+    if (vorn) zeichneRiemenUndGlocke();
     // Die Glocke liegt nach dem Sturz im Schnee.
     if (state.endet) {
       const u = state.zeit - state.endet, t = treichelBild(0), w = 1.35 + Math.sin(u * 18) * 0.3 * Math.max(0, 1 - u * 1.6);
@@ -381,12 +380,14 @@
     const orteG = window.LernappGeist?.orte?.(gegner) || [];
     if (!orteG.length) return;
     const m = view.m, sichtbar = orteG.filter((o) => !o.ziel);
-    for (const o of sichtbar) {
+    orteG.forEach((o) => {
+      // Der, dem zugeschaut wird, steht schon da.
+      if (o.ziel) return;
       const x = SX(o.a / K.QU, o.b / K.QU), y = SY(o.a / K.QU, o.b / K.QU);
       g.beginPath(); g.arc(x, y - 2 * m, Math.max(2, 1.5 * m), 0, TAU);
       g.fillStyle = "rgba(255, 255, 255, 0.35)"; g.fill();
       g.lineWidth = Math.max(1, 0.4 * m); g.strokeStyle = o.farbe || "rgba(255, 255, 255, 0.7)"; g.stroke();
-    }
+    });
     const dpr = view.dpr;
     g.save();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);

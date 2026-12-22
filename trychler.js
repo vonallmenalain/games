@@ -991,7 +991,7 @@
     let qx = QX(e.x, e.y), qy = QY(e.x, e.y);
     const s = qx > view.qw * 0.5 ? -1 : 1;
     for (let i = 0; i < 8; i += 1) {
-      const v = Z.find((q) => q.t < 0.75 && Math.abs(q.qx - qx) < 10.5 && Math.abs(q.qy - q.t * 9 - qy) < 7);
+      const v = Z.find((q) => q.t < 0.75 && Math.abs(q.qx - qx) < 12 && Math.abs(q.qy - q.t * 9 - qy) < 8);
       if (!v) break;
       qx += 5.5 * s; qy -= 3.2;
     }
@@ -1270,7 +1270,6 @@
       q.x += q.vx * s; q.y += q.vy * s;
       px = q.x; py = q.y;
     }
-    void v;
   }
 
   function loop(now) {
@@ -1589,10 +1588,8 @@
     const lagen = [[4, 1], [8, 0.5], [16, 0.25], [32, 0.12]];
     for (let k = 0; k < 4; k += 1) {
       const F = new Float32Array(RN * RN);
-      let summe = 0;
       for (const [z, a] of lagen) {
         const G = Float32Array.from({ length: z * z }, () => zahl());
-        summe += a;
         for (let y = 0; y < RN; y += 1) {
           const v = (y / RN) * z, j = Math.floor(v), fy = v - j, wy = fy * fy * (3 - 2 * fy);
           for (let x = 0; x < RN; x += 1) {
@@ -1604,7 +1601,6 @@
       }
       let lo = 1e9, hi = -1e9;
       for (const v of F) { if (v < lo) lo = v; if (v > hi) hi = v; }
-      void summe;
       for (let i = 0; i < F.length; i += 1) px[i * 4 + k] = Math.round(((F[i] - lo) / (hi - lo)) * 255);
     }
     rauschPx = px;
@@ -2196,19 +2192,6 @@
     for (let x = x0; x < x1; x += 5 + z() * 7) kerbe(k, x, y - 4, x + (z() - 0.3) * 14, y + h * (0.4 + z() * 0.8), 2.2 + z() * 2.6);
     k.fill();
   }
-  function schneewehe(k, z, x0, x1, y, h, f) {
-    k.fillStyle = f.schnee;
-    k.beginPath();
-    k.moveTo(x0, y + h);
-    const n = Math.max(2, Math.round((x1 - x0) / 60));
-    for (let i = 0; i < n; i += 1) { const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n; k.quadraticCurveTo((a + b) / 2, y - h * (0.4 + z() * 0.9), b, y + h * (0.1 + z() * 0.3)); }
-    k.lineTo(x1, y + h * 1.4); k.lineTo(x0, y + h * 1.4);
-    k.closePath(); k.fill();
-    k.fillStyle = f.schneeSchatten;
-    k.beginPath();
-    for (let x = x0; x < x1; x += 9 + z() * 12) kerbe(k, x, y + h * (0.25 + z() * 0.5), x + 16 + z() * 22, y + h * (0.6 + z() * 0.7), 1 + z() * 1.7);
-    k.fill();
-  }
 
   const HOLZDORF = { holz: "#1c0f33", sockel: "#3b2a66", kerbe: "#4b2f63", laden: "#c2352f", fenster: "#ff8f1f", fensterHell: "#ffd257", dach: "#120a26", schnee: "#efeaff", schneeSchatten: "#8488dc" };
   const HOLZROT = { holz: "#16040f", sockel: "#451026", kerbe: "#5d1a33", laden: "#7c1626", fenster: "#ff9a24", fensterHell: "#ffdf6e", dach: "#0d0209", schnee: "#ffc7b4", schneeSchatten: "#c9476a", turm: "#1e0713" };
@@ -2365,7 +2348,7 @@
     return b;
   }
 
-  const TINTE = "#0b0a26", KALT = "#7dffe6", KALT2 = "#25b8a6", BEIN = "#f4dfae", ROT = "#e03524", GLUT = "#ffb52e";
+  const TINTE = "#0b0a26", KALT = "#7dffe6", BEIN = "#f4dfae", ROT = "#e03524", GLUT = "#ffb52e";
   // Umriss, Tinte, Fläche – so steht jede Figur klar vor dem Schnee.
   function druck(k, pfad, farbe, rand = KALT, dick = 1.15) {
     k.beginPath(); pfad();
@@ -2594,7 +2577,7 @@
   // hx, hy: wohin die Glocke zieht (Bild, −1 bis 1). Der Fuss bei (0, 0),
   // Einheiten; oben ist −y. tot: 0–1, wie weit er schon gestürzt ist.
   function trychlerMalen(k, hx, hy, o) {
-    const { gang, neig, neigY, blick, lauf, wickel, wirr, tot, vorn } = o;
+    const { gang, neig, neigY, blick, lauf, wickel, wirr, tot } = o;
     const s = Math.sin(gang), c = Math.cos(gang), wipp = -Math.abs(s) * 0.55 * lauf;
     k.save();
     k.lineJoin = "round"; k.lineCap = "round";
@@ -2672,7 +2655,6 @@
     }
     k.beginPath(); k.arc(ax, ay, 0.82, 0, TAU); k.fillStyle = "#f2b98a"; k.fill(); k.strokeStyle = TINTE; k.lineWidth = 0.4; k.stroke();
     k.restore();
-    void vorn;
   }
 
   // ---------------------------------------------------------------------------
@@ -2886,7 +2868,7 @@
     g.globalAlpha = 1;
   }
 
-  function zeichneRiemenUndGlocke(vorn) {
+  function zeichneRiemenUndGlocke() {
     const b = jetzt, m = view.m, S = state.S;
     const fx = SX(b.x, b.y), fy = SY(b.x, b.y), gx = SX(b.bx, b.by), gy0 = SY(b.bx, b.by);
     const dx = gx - fx, dy = gy0 - fy, d = Math.hypot(dx, dy) || 1;
@@ -2922,7 +2904,6 @@
     g.setTransform(Math.cos(w) * st, Math.sin(w) * st, -Math.sin(w) * st, Math.cos(w) * st, x2, y2);
     g.drawImage(t, -t.fx, -t.fy);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    void vorn;
   }
 
   function zeichneFigur() {
@@ -2933,16 +2914,16 @@
     const tot = state.endet ? clamp((state.zeit - state.endet) * 3.2, 0, 1) : 0;
     schatten(x, y, 4.2, 0.85);
     schatten(SX(b.bx, b.by), SY(b.bx, b.by), 3.2, state.endet ? 0 : 0.7);
-    if (!vorn) zeichneRiemenUndGlocke(false);
+    if (!vorn) zeichneRiemenUndGlocke();
     g.save();
     g.translate(x, y);
     g.scale(m, m);
     trychlerMalen(g, dx / d, dy / d, {
       gang: state.gang, neig: state.neig, neigY: state.neigY, blick: state.blick, lauf: clamp(Math.hypot(b.vx, b.vy) / 40, 0, 1),
-      wickel: b.wickel, wirr: state.S.wirr, tot, vorn,
+      wickel: b.wickel, wirr: state.S.wirr, tot,
     });
     g.restore();
-    if (vorn) zeichneRiemenUndGlocke(true);
+    if (vorn) zeichneRiemenUndGlocke();
     // Die Glocke liegt nach dem Sturz im Schnee.
     if (state.endet) {
       const u = state.zeit - state.endet, t = treichelBild(0), w = 1.35 + Math.sin(u * 18) * 0.3 * Math.max(0, 1 - u * 1.6);
@@ -3057,12 +3038,14 @@
     const orteG = window.LernappGeist?.orte?.(gegner) || [];
     if (!orteG.length) return;
     const m = view.m, sichtbar = orteG.filter((o) => !o.ziel);
-    for (const o of sichtbar) {
+    orteG.forEach((o) => {
+      // Der, dem zugeschaut wird, steht schon da.
+      if (o.ziel) return;
       const x = SX(o.a / K.QU, o.b / K.QU), y = SY(o.a / K.QU, o.b / K.QU);
       g.beginPath(); g.arc(x, y - 2 * m, Math.max(2, 1.5 * m), 0, TAU);
       g.fillStyle = "rgba(255, 255, 255, 0.35)"; g.fill();
       g.lineWidth = Math.max(1, 0.4 * m); g.strokeStyle = o.farbe || "rgba(255, 255, 255, 0.7)"; g.stroke();
-    }
+    });
     const dpr = view.dpr;
     g.save();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);

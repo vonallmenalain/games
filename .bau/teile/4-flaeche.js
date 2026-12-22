@@ -304,10 +304,8 @@
     const lagen = [[4, 1], [8, 0.5], [16, 0.25], [32, 0.12]];
     for (let k = 0; k < 4; k += 1) {
       const F = new Float32Array(RN * RN);
-      let summe = 0;
       for (const [z, a] of lagen) {
         const G = Float32Array.from({ length: z * z }, () => zahl());
-        summe += a;
         for (let y = 0; y < RN; y += 1) {
           const v = (y / RN) * z, j = Math.floor(v), fy = v - j, wy = fy * fy * (3 - 2 * fy);
           for (let x = 0; x < RN; x += 1) {
@@ -319,7 +317,6 @@
       }
       let lo = 1e9, hi = -1e9;
       for (const v of F) { if (v < lo) lo = v; if (v > hi) hi = v; }
-      void summe;
       for (let i = 0; i < F.length; i += 1) px[i * 4 + k] = Math.round(((F[i] - lo) / (hi - lo)) * 255);
     }
     rauschPx = px;

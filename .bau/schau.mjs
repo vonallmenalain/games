@@ -4,7 +4,7 @@ import { writeFileSync, mkdirSync } from "node:fs";
 const [name, w, h, dpr, zeiten, guete = "1"] = process.argv.slice(2);
 mkdirSync("/tmp/claude-0/s/355052759298/scratchpad/tyl", { recursive: true });
 const d = `/tmp/claude-0/s/355052759298/scratchpad/tyl/${name}`;
-const { seite } = await oeffne("trychler", { w: +w, h: +h, dpr: +dpr, handy: +w < 900, port: 4321 });
+const { seite } = await oeffne("trychler", { w: +w, h: +h, dpr: +dpr, handy: +w < 900, port: 4621 });
 await seite.waitForTimeout(400);
 await seite.evaluate(([g, saat]) => { const L = window.LernappTrychler; L.guete(+g); L.halte(saat); L.neu(); }, [guete, Number(process.env.SAAT || 7)]);
 await seite.waitForTimeout(1500);
