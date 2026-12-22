@@ -1,0 +1,19 @@
+/* === Zapping (zapping.js) – Anfang =============================================== */
+.zap-stage {
+  --cm-accent: #FF9A3C;
+  --cm-accent-dark: #a34a12;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.zap-stage:not([data-phase="intro"]) .zap-prompt { opacity: 0; }
+.zap-prompt { transition: opacity 0.4s ease; }
+.zap-feld { position: relative; width: 100%; overflow: hidden; background: #2a120c; }
+/* Die Ebenen der Stube: jede eine eigene Leinwand, vom Spiel hingestellt. */
+.zap-ebene { position: absolute; display: block; pointer-events: none; }
+.zap-blende { opacity: 0; transition: opacity 1.4s ease; }
+.zap-nacht { position: absolute; inset: 0; background: #0a0a2c; opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
+.zap-canvas { background: #050409; }
+/* === Zapping – Ende ============================================================== */

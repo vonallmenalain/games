@@ -742,6 +742,22 @@
     "laternenanzuender.stern": { s: "glocke" },
     "laternenanzuender.boee": { s: "boee" },
     "laternenanzuender.bruch": { s: "krach" },
+    "zapping.klack": { s: "klack" },
+    "zapping.schnee": { s: "zisch" },
+    "zapping.gut": { s: "hackbrett" },
+    "zapping.sieg": { s: "fanfare" },
+    "zapping.weg": { s: "krach" },
+    "zapping.fauch": { s: "verpuffen" },
+    "zapping.tipp": { s: "domino" },
+    "zapping.klatsch": { s: "knall" },
+    "zapping.glocke": { s: "glocke" },
+    "zapping.bass": { s: "pauke" },
+    "zapping.takt": { s: "domino" },
+    "zapping.melodie": { s: "hackbrett" },
+    "zapping.film": { s: "trommelwirbel" },
+    "zapping.pause": { s: "harfe" },
+    "zapping.aus": { s: "ab" },
+    "zapping.summen": { s: "a-summen", schleife: true },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -785,6 +801,7 @@
     icePalace: "eispalast",
     shadowPlay: "schattentheater",
     lampLighter: "laternenanzuender",
+    channelZap: "zapping",
   };
 
   // ---------------------------------------------------------------------------

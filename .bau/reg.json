@@ -1,0 +1,11 @@
+{
+  "seite": "zapping", "id": "channelZap", "titel": "Zapping", "praefix": "zap", "einheit": "Punkte", "block": "4g97", "global": "LernappZapping",
+  "text": "Grosis alter Fernseher schaltet von selbst um – mach auf jedem Kanal, was das Wort verlangt. Kaminfeger, Quizshow, Western, Rösti: Alle paar Sekunden wartet eine andere Aufgabe. Jeder Fehler brennt eine von drei Sicherungen durch, und nach jeder Sendepause läuft alles schneller.",
+  "baut": "zapping.js – der Kern, 21 Kanäle, die Stube", "tierKommentar": "Neu im Dezember 2026, noch nicht bewertet",
+  "ansehbar": "{ fassung: \"z1\", eingabe: \"abc\" }", "ansehbarKommentar": "gezogen (a, b) und gedrückt (c), der Kern rechnet neu",
+  "klang": {
+    "zapping.klack": { "s": "klack" }, "zapping.schnee": { "s": "zisch" }, "zapping.gut": { "s": "hackbrett" }, "zapping.sieg": { "s": "fanfare" }, "zapping.weg": { "s": "krach" }, "zapping.fauch": { "s": "verpuffen" },
+    "zapping.tipp": { "s": "domino" }, "zapping.klatsch": { "s": "knall" }, "zapping.glocke": { "s": "glocke" }, "zapping.bass": { "s": "pauke" }, "zapping.takt": { "s": "domino" }, "zapping.melodie": { "s": "hackbrett" },
+    "zapping.film": { "s": "trommelwirbel" }, "zapping.pause": { "s": "harfe" }, "zapping.aus": { "s": "ab" }, "zapping.summen": { "s": "a-summen", "schleife": true }
+  }
+}
