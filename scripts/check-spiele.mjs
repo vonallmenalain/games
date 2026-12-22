@@ -11158,8 +11158,14 @@ try {
       const raus = {};
       // Die Güte nach dem Abstand vom Bolzen, in Halbmessern.
       raus.guete = [0.2, 0.6, 1.0, 1.8].map((f) => {
-        const { W, k } = frisch(0.3);
-        const g = naechster(W, k);
+        // Eine Wand, an der dem Tipp kein anderer Griff näher ist (in
+        // Halbmessern) – sonst zählte der Tipp für jenen.
+        let W, k, g;
+        for (let versuch = 0; versuch < 200; versuch += 1) {
+          ({ W, k } = frisch(0.3));
+          g = naechster(W, k);
+          if (W.griffe.every((h) => h === g || h.weg || Math.hypot(K.griffOrt(h, k.t).x - g.x, K.griffOrt(h, k.t).y - (g.y + g.r * f)) / h.r > f + 0.05)) break;
+        }
         const e = K.tippe(W, k, g.x, g.y + g.r * f);
         return { art: e.art, guete: e.guete ?? null, aus: k.aus, zuege: k.zuege, kraft: runden(k.kraft), schwung: runden(k.schwung), los: k.los };
       });
