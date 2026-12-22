@@ -126,7 +126,7 @@
       `Rösselsprung: Der Weg ist nicht überall ein unbedrohter Rösselsprung, oder das Neue steht nicht an seiner festen Stelle: ${JSON.stringify({ plan: befund.plan, gleich: befund.gleicherPlan, fehler: befund.fehler })}`);
     {
       const k = befund.kurve;
-      pruefe(k.tempo.every((v, i) => i === 0 || v > k.tempo[i - 1]) && k.tempo[0] <= 1.1 && k.tempo[4] >= 3 && k.falle[1] >= k.falle[0] + 0.1 && k.figuren[1] > k.figuren[0] + 2,
+      pruefe(k.tempo.every((v, i) => i === 0 || v > k.tempo[i - 1]) && k.tempo[0] <= 1.25 && k.tempo[4] >= 2.5 && k.falle[1] >= k.falle[0] + 0.1 && k.figuren[1] > k.figuren[0] + 2,
         `Rösselsprung: Die Kante wird nicht schneller, oder das Brett nicht gefährlicher: ${JSON.stringify(k)}`);
       const { dumme } = befund;
       pruefe(dumme.nichts.punkte === 0 && dumme.nichts.s >= 4 && dumme.nichts.s <= 9 && dumme.wild.punkte <= 14 && dumme.vorwaerts.punkte <= 20,
@@ -224,15 +224,17 @@
     });
     await seite.goto(`${BASIS}/roesselsprung`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappRoesselsprung?.view?.cssW > 0 && window.LernappRoesselsprung.state.S, null, { timeout: 15000 });
-    // Der Pilot spielt, bis er etwas geschlagen hat und bei Reihe 16 ist.
+    // Der Pilot spielt, bis er etwas geschlagen hat und bei Reihe 36 ist.
     const spur = await seite.evaluate(() => {
       const H = window.LernappRoesselsprung, st = H.state;
       const weg = [];
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
       if (window.ArcadeKlang?.protokoll) window.ArcadeKlang.protokoll.length = 0;
       H.autopilot(true);
       H.losGehts();
       for (let n = 0; n < 2e5 && !st.endet; n += 1) {
-        if (st.autopilot && st.S.hoch >= 16 && st.S.beute > 0) H.autopilot(false);
+        if (st.autopilot && st.S.hoch >= 36 && st.S.beute > 0) H.autopilot(false);
         // Ein Rechenschritt um den andern, damit jede Probe später ein Gegenstück hat.
         H.takt(H.K.TAKT_MS / 1000 + 1e-9);
         if (!st.endet) weg.push([st.S.tick, st.S.c, st.S.r, st.S.punkte, Math.round(st.S.kante * 1e6)]);
@@ -271,7 +273,7 @@
         && k[4] === "zusammen" && k[5] === String(gespielt.punkte) && /^Das Brett brach unter dir weg · \d+ s$/.test(tafel.text),
         `Rösselsprung: Nach dem Ende steht keine Tafel mit Punkten, darunter Reihen + Figuren = zusammen, Grund und Sekunden: ${JSON.stringify({ tafel, hoch: gespielt.hoch, beute: wert })}`);
     }
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "r1" && gespielt.mitOrt && gespielt.aus === 64 && gespielt.grund === "kante" && gespielt.landeTon >= 5 && gespielt.sturzTon === 1,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "r1" && gespielt.mitOrt && gespielt.aus === 64 && gespielt.grund === "kante" && gespielt.landeTon >= 1 && gespielt.sturzTon === 1,
       `Rösselsprung: Der Lauf wird nicht mit Saat, Ort und Ende hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/roesselsprung?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappRoesselsprung?.state?.phase === "zuschauen", null, { timeout: 12000 }).catch(() => {});

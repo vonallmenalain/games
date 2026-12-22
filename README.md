@@ -8151,12 +8151,14 @@ bleibt in seinem Abschnitt getönt, ziehende Figuren immer: Winkel am Boden
 füllen sich bis zum Zug, und in den letzten 0,7 s glüht auf, was sie dann
 bedrohen.
 
-**Die Kurve.** Die Kante läuft mit `kern.tempo`: 0,95 Reihen je Sekunde am
-Anfang, 1,5 bei Reihe 40, 2,5 bei 150, 3,3 bei 300, höchstens 6,5; weiter als
-fünf Reihen bleibt sie nie zurück. Nachgebildete Menschen (sehen, was getönt
-ist, übersehen sonst Linien, überlegen je Sprung 1,15 / 0,72 / 0,43 s) kommen
-im Mittel auf 39 / 42 / 50 s und 68 / 147 / 355 Punkte; die besten zehn
-Prozent auf 64 / 68 / 80 s. Nichts tun: null Punkte. Wild tippen: rund sieben.
+**Die Kurve.** Die Kante läuft mit `kern.tempo`: 1,15 Reihen je Sekunde am
+Anfang, 1,7 bei Reihe 40, 2,1 bei 86, 2,4 bei 150, 2,9 bei 300, höchstens 4;
+weiter als fünf Reihen bleibt sie nie zurück. Nachgebildete Menschen (sie
+sehen, was getönt ist, übersehen sonst Linien, überlegen je Sprung 1,15 / 0,72
+/ 0,43 s, die Geübten mit Luft länger) kommen im Mittel auf 31 / 50 / 53 s und
+52 / 151 / 293 Punkte, die besten zehn Prozent auf 56 / 71 / 89 s und 120 / 245
+/ 592, einer von hundert Könnern auf 114 s. Könner spielen also kaum länger als
+Geübte, aber doppelt so weit. Nichts tun: null Punkte. Wild tippen: rund sieben.
 
 **Das Bild** ist WebGL 2 ohne Bibliothek. Die Netze entstehen beim Laden:
 Figuren aus Drehkörpern (`drehkoerper`), das Pferd aus Schläuchen mit dreizehn
@@ -8169,8 +8171,9 @@ durchsichtig darüber, Schatten (jeder Bildpunkt einmal), Figuren, Himmel und
 Wolken, die Riesen im Nebel, Licht und Wetter. Weit vorne wölbt sich das Brett
 über einen Kamm (`view.q`), darum sieht man den Himmel, obwohl die Kamera steil
 hinabschaut. `P()` rechnet dieselbe Kamera in JavaScript, für Finger und Texte.
-Stockt das Bild, fällt zuerst die Spiegelung weg, dann senkt die Bühne die
-Auflösung. Ohne WebGL 2 (oder wenn die Grafikkarte nach einem Verlust nicht
+Mehr als 3,2 Millionen Bildpunkte malt es nie. Stockt das Bild, fällt zuerst
+die Spiegelung weg, dann senkt die Bühne die Auflösung, und ohne Grafikkarte
+das Spiel noch zweimal selbst (`gueteTakt`). Ohne WebGL 2 (oder wenn die Grafikkarte nach einem Verlust nicht
 wiederkommt) malt `bildZweid` dasselbe Brett in 2D; die Figuren rastert es
 einmal aus denselben Netzen.
 
