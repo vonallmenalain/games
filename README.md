@@ -10135,7 +10135,7 @@ Turniere») zeigen nie eine Woche: Sie hat ihren eigenen Platz.
   drei, legt der Adminbereich sie beim Öffnen an, mit einem Vorschlag
   (`wochenVorschlag`): keines der Spiele aus den vier Wochen davor und
   danach, ein neues Spiel (SEIT in mini-games.js, zwei Wochen), dann die
-  Favoriten aus TTop und Tier 1 – und jeder Bereich zuerst einmal. Spiele in Tier Neu,
+  Favoriten aus TTop, Tier Neu Fertig und Tier 1 – und jeder Bereich zuerst einmal. Spiele in Tier Neu,
   EDIT oder DEL kommen dabei nie vor, auch nicht als neues Spiel. So gibt es keine
   Woche ohne Wochencup, solange hier alle paar Wochen jemand vorbeischaut.
 - **Gesperrt ab der ersten Runde**: Hat jemand in einer Woche gespielt,
@@ -12108,20 +12108,22 @@ leert «Bestenliste leeren» im Fenster des Spiels die ganze Liste auf einmal.
 
 **Tiers.** Im Bereich «Spiele» stehen die Spiele in sieben
 Gruppen – zuoberst **TTop** («Tier Top», das höchste), dann **TNeu** («Tier
-Neu», neue Spiele im Test) und Tier 1 bis 5 – und dahinter in zwei Fächern:
+Neu», neue Spiele im Test), **TFertig** («Tier Neu Fertig», neue Spiele,
+die fertig getestet sind) und Tier 1 bis 5 – und dahinter in zwei Fächern:
 **EDIT** (noch nicht fertig, muss bearbeitet werden) und **DEL** (wird
-vielleicht gelöscht). Neben jedem Spiel steht eine Wahl TTop, TNeu, T1 bis T5,
+vielleicht gelöscht). Neben jedem Spiel steht eine Wahl TTop, TNeu, TFertig, T1 bis T5,
 EDIT, DEL zum Umteilen. Wer ein Spiel umteilt,
 speichert die Einteilung sofort (`config/miniGames`, Feld `tiers`,
-`cloud.js` `setzeTiers`; TTop als 8, TNeu als 9, EDIT als 6, DEL als 7 – die
-Regeln lassen 1 bis 9 zu). TTop ist 8 und nicht 0, weil eine 0 im Adminbereich
+`cloud.js` `setzeTiers`; TTop als 8, TNeu als 9, TFertig als 10, EDIT als 6,
+DEL als 7 – die Regeln lassen 1 bis 10 zu). TTop ist 8 und nicht 0, weil eine 0 im Adminbereich
 «kein Tier» oder «alle Tiers» heisst; geordnet wird darum nach der Liste
-`TIERS` in `mini-games.js` (`[8, 9, 1, 2, 3, 4, 5, 6, 7]`, `tierRang`), nie
-nach der Zahl. TTop, TNeu und Tier 1 sind die Favoriten: Auf der Startseite
-blättert die Uhr durch sie, und der Wochencup schlägt TTop und Tier 1 zuerst
-vor. **Tier Neu** (seit dem 22. Dezember 2026) ist der Ort, an dem der Admin
+`TIERS` in `mini-games.js` (`[8, 9, 10, 1, 2, 3, 4, 5, 6, 7]`, `tierRang`), nie
+nach der Zahl. TTop, TNeu, TFertig und Tier 1 sind die Favoriten: Auf der
+Startseite blättert die Uhr durch sie, und der Wochencup schlägt TTop,
+TFertig und Tier 1 zuerst vor. **Tier Neu** (seit dem 22. Dezember 2026) ist der Ort, an dem der Admin
 neue Spiele testet, bevor er sie einteilt: Jedes neue Spiel beginnt dort
-(`TIERS_VORGABE`: 9). EDIT und DEL sind gewöhnliche Gruppen: im Filter, im Turnierformular
+(`TIERS_VORGABE`: 9). Was er fertig getestet hat, kommt nach **Tier Neu
+Fertig**, gleich dahinter. EDIT und DEL sind gewöhnliche Gruppen: im Filter, im Turnierformular
 (mit Knopf), im Multiplayer und – wenn angehakt – auf der Startseite hinter
 Tier 5. Nur der Wochencup schlägt sie – wie Tier Neu – nie von selbst vor (`wochenVorschlag`,
 `TIERS_FERTIG`); von Hand lassen sie sich dort trotzdem wählen. Im Formular eines Turniers stehen die Spiele genauso

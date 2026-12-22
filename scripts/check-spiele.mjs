@@ -32868,15 +32868,15 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 10 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 10 Spiele", "Tier Neu Fertig 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
-      && await seite.locator(".adm-tiers .adm-tier-leer").count() === 5
-      && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "TNeu", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
+      && await seite.locator(".adm-tiers .adm-tier-leer").count() === 6
+      && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "TNeu", "TFertig", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
       `Die Spiele stehen nicht nach Tier eingeteilt: ${JSON.stringify(await tierZahlen())}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /84/.test(umgeteilt.titel[2] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /84/.test(umgeteilt.titel[3] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
     // TTop, das höchste Tier: gespeichert als 8, steht aber zuoberst – vor
     // Tier 1, im Bereich «Spiele», in der Wahl neben jedem Spiel und unter
@@ -32889,29 +32889,32 @@ try {
       const ersteGruppe = gitter?.querySelector(".adm-tier-titel")?.nextElementSibling;
       return {
         gespeichert: window.__miniTiers?.towerStack,
-        titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].slice(0, 3).map((t) => t.textContent.replace(/\s+/g, " ").trim()),
+        titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].slice(0, 4).map((t) => t.textContent.replace(/\s+/g, " ").trim()),
         drin: [...(ersteGruppe?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
         wert: document.querySelector('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]')?.value,
-        chips: [...document.querySelectorAll("#adm-spiele .adm-chip[data-tier]")].map((b) => b.textContent).slice(0, 4),
+        chips: [...document.querySelectorAll("#adm-spiele .adm-chip[data-tier]")].map((b) => b.textContent).slice(0, 5),
         namen: [M.tierName(8), M.tierKurz(8), M.tierRang(8), M.tierRang(1), M.tierRang(7), M.tierVon("towerStack", { towerStack: 8 })],
         neu: [M.tierName(9), M.tierKurz(9), M.tierRang(9), M.tierVon("towerStack", { towerStack: 9 }), M.tierVon("pianoHoist")],
+        neuFertig: [M.tierName(10), M.tierKurz(10), M.tierRang(10), M.tierVon("towerStack", { towerStack: 10 })],
         favoriten: M.TIERS_FAVORITEN,
         fertig: M.TIERS_FERTIG,
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*10 Spiele$/.test(imTop.titel[1]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[2])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*10 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[3])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
-      && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier Neu", "Tier 1"])
-      && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 2, 8, 8])
+      && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier Neu", "Tier Neu Fertig", "Tier 1"])
+      && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 3, 9, 8])
       && JSON.stringify(imTop.neu) === JSON.stringify(["Tier Neu", "TNeu", 1, 9, 9])
-      && JSON.stringify(imTop.favoriten) === JSON.stringify([8, 9, 1]) && JSON.stringify(imTop.fertig) === JSON.stringify([8, 1, 2, 3, 4, 5]),
+      && JSON.stringify(imTop.neuFertig) === JSON.stringify(["Tier Neu Fertig", "TFertig", 2, 10])
+      && JSON.stringify(imTop.favoriten) === JSON.stringify([8, 9, 10, 1]) && JSON.stringify(imTop.fertig) === JSON.stringify([8, 10, 1, 2, 3, 4, 5]),
       `TTop steht nicht als höchstes Tier zuoberst, oder wird nicht als 8 gespeichert: ${JSON.stringify(imTop)}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.towerStack === 1, null, { timeout: 4000 }).catch(() => {});
 
-    // Tier Neu, die neuen Spiele im Test: gespeichert als 9, gezeigt zwischen
-    // TTop und Tier 1 – hin und wieder zurück.
+    // Tier Neu, die neuen Spiele im Test: gespeichert als 9, gezeigt gleich
+    // nach TTop. Und Tier Neu Fertig, die fertig getesteten: gespeichert als
+    // 10, gezeigt zwischen Tier Neu und Tier 1 – hin und wieder zurück.
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("9");
     await seite.waitForFunction(() => window.__miniTiers?.towerStack === 9, null, { timeout: 4000 }).catch(() => {});
     const imNeu = await seite.evaluate(() => {
@@ -32924,6 +32927,19 @@ try {
     });
     pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*11 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 11 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
       `Tier Neu nimmt kein Spiel auf, oder steht nicht zwischen TTop und Tier 1: ${JSON.stringify(imNeu)}`);
+    await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("10");
+    await seite.waitForFunction(() => window.__miniTiers?.towerStack === 10, null, { timeout: 4000 }).catch(() => {});
+    const imFertig = await seite.evaluate(() => {
+      const koepfe = [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].slice(1, 4);
+      return {
+        gespeichert: window.__miniTiers?.towerStack,
+        titel: koepfe.map((k) => k.textContent.replace(/\s+/g, " ").trim()),
+        drin: [...(koepfe[1]?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
+      };
+    });
+    pruefe(imFertig.gespeichert === 10 && /^Tier Neu\s*10 Spiele$/.test(imFertig.titel[0]) && /^Tier Neu Fertig\s*1 Spiel$/.test(imFertig.titel[1]) && /^Tier 1\s*83 Spiele$/.test(imFertig.titel[2])
+      && JSON.stringify(imFertig.drin) === JSON.stringify(["Tier von Turmbau"]),
+      `Tier Neu Fertig nimmt kein Spiel auf, oder steht nicht zwischen Tier Neu und Tier 1: ${JSON.stringify(imFertig)}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.towerStack === 1, null, { timeout: 4000 }).catch(() => {});
 

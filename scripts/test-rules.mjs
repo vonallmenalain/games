@@ -227,7 +227,9 @@ await darf("Admin legt Spiele in EDIT und DEL (6 und 7)", () => admin().doc(LIST
 await darf("Admin legt Spiele in TTop (8)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 8, fishPond: 8, leafFlow: 1 } })));
 // Tier Neu, die neuen Spiele im Test zwischen TTop und Tier 1, ist 9.
 await darf("Admin legt Spiele in Tier Neu (9)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 9, fishPond: 8, leafFlow: 1 } })));
-await darfNicht("Admin setzt ein Tier 10", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 10 } })));
+// Tier Neu Fertig, die fertig getesteten zwischen Tier Neu und Tier 1, ist 10.
+await darf("Admin legt Spiele in Tier Neu Fertig (10)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 10, fishPond: 9, leafFlow: 1 } })));
+await darfNicht("Admin setzt ein Tier 11", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 11 } })));
 await darfNicht("Admin setzt ein Tier 0", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 0 } })));
 await darfNicht("Admin setzt ein Tier als Text", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: "1" } })));
 await darfNicht("Gast teilt die Spiele ein", () => gast().doc(LISTE).set(spieleListe({ tiers: { towerStack: 1 } })));
@@ -245,7 +247,7 @@ const ALLE_SPIELE = [...(rules.match(/function miniSpiele\(\) \{\s*return \[([\s
 if (ALLE_SPIELE.length <= 50) befunde.push(`Es gibt nur ${ALLE_SPIELE.length} Spiele – der Fall «mehr als 50» prüft so nichts.`);
 await darf(`Admin hakt alle ${ALLE_SPIELE.length} Spiele an und teilt jedes in ein Tier ein`, () => admin().doc(LISTE).set(spieleListe({
   spiele: ALLE_SPIELE,
-  tiers: Object.fromEntries(ALLE_SPIELE.map((id, i) => [id, (i % 9) + 1])),
+  tiers: Object.fromEntries(ALLE_SPIELE.map((id, i) => [id, (i % 10) + 1])),
 })));
 await darf(`Admin ändert danach ein Tier, mit allen ${ALLE_SPIELE.length} im selben Dokument`, () => admin().doc(LISTE).set({ tiers: { [ALLE_SPIELE[0]]: 2 }, updatedAtMs: 5 }, { merge: true }));
 // Die Spiele zu zweit auf der Startseite (zweiSpieler): nur solche, die es
