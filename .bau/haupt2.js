@@ -173,7 +173,7 @@
     if (art === "wanne") for (let i = 0; i < wenige(18); i += 1) teil(14, x + streu(0.5), y, z, streu(4), 3 + Math.random() * 6, 1, 0.9 + Math.random() * 0.4, 0.09 + Math.random() * 0.08, "#8fe3ff", { fall: 12, fest: 0 });
     noten(x, y, art === "fluegel" ? 14 : 4, 2.4);
     staub(x, y, z, 14, 2.6);
-    state.krach = ruhig() ? 0.4 : 1; state.krachX = x; state.krachY = y;
+    state.krach = ruhig() ? 0.3 : 0.72; state.krachX = x; state.krachY = y;
     state.stoss = 1;
   }
 
@@ -276,6 +276,8 @@
     }
     const auf = V.wie === "uhr" && V.t < 0.3;
     if (auf) { V.rz += (V.rz >= 0 ? 1 : -1) * dt * 4; V.x += V.vx * dt; return; }
+    // Dicht am Ende hinunter, damit es im Bild bleibt.
+    V.vx *= Math.exp(-dt * 3.5); if (V.wie === "rand" && Math.abs(V.x) > 3.75) V.x += (Math.sign(V.x) * 3.75 - V.x) * Math.min(1, dt * 6);
     V.vy -= 21 * dt; V.x += V.vx * dt; V.y += V.vy * dt; V.z += (0.8 + V.vz) * dt;
     V.rz -= Math.sign(V.vx || 1) * dt * 3.4; V.rx += dt * 1.6;
     // Unten – auf der Strasse oder unter dem Bildrand – kracht es.

@@ -246,8 +246,8 @@
     }
     if (u_was.z > 0.01) {
       float a = 0.0; float k = p.x * 1.6 + sin(p.x * 2.1 + u_zeit * 0.25) * 0.5;
-      float b = 0.35 + 0.22 * sin(k + u_zeit * 0.18); a += exp(-max(0.0, v_p.y - b) * 2.4) * smoothstep(b - 0.05, b + 0.03, v_p.y) * (0.55 + 0.45 * r(vec2(k * 9.0, u_zeit * 0.5)));
-      float e = -0.15 + 0.2 * sin(k * 0.8 + 2.0 - u_zeit * 0.14); a += 0.6 * exp(-max(0.0, v_p.y - e) * 3.0) * smoothstep(e - 0.05, e + 0.03, v_p.y) * (0.5 + 0.5 * r(vec2(k * 7.0 + 5.0, u_zeit * 0.4)));
+      float b = 0.35 + 0.22 * sin(k + u_zeit * 0.18); a += exp(-max(0.0, v_p.y - b) * 2.4) * smoothstep(b - 0.2, b + 0.07, v_p.y) * (0.4 + 0.6 * r(vec2(k * 9.0, u_zeit * 0.5)));
+      float e = -0.15 + 0.2 * sin(k * 0.8 + 2.0 - u_zeit * 0.14); a += 0.6 * exp(-max(0.0, v_p.y - e) * 3.0) * smoothstep(e - 0.22, e + 0.08, v_p.y) * (0.5 + 0.5 * r(vec2(k * 7.0 + 5.0, u_zeit * 0.4)));
       c += u_was.z * a * mix(vec3(0.05, 0.75, 0.45), vec3(0.45, 0.15, 0.75), clamp(v_p.y * 0.7 + 0.1, 0.0, 1.0));
     }
     c += vec3(0.35, 0.4, 0.55) * u_blitz * 0.5;

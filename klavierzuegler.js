@@ -835,7 +835,7 @@
     if (art === "wanne") for (let i = 0; i < wenige(18); i += 1) teil(14, x + streu(0.5), y, z, streu(4), 3 + Math.random() * 6, 1, 0.9 + Math.random() * 0.4, 0.09 + Math.random() * 0.08, "#8fe3ff", { fall: 12, fest: 0 });
     noten(x, y, art === "fluegel" ? 14 : 4, 2.4);
     staub(x, y, z, 14, 2.6);
-    state.krach = ruhig() ? 0.4 : 1; state.krachX = x; state.krachY = y;
+    state.krach = ruhig() ? 0.3 : 0.72; state.krachX = x; state.krachY = y;
     state.stoss = 1;
   }
 
@@ -938,6 +938,8 @@
     }
     const auf = V.wie === "uhr" && V.t < 0.3;
     if (auf) { V.rz += (V.rz >= 0 ? 1 : -1) * dt * 4; V.x += V.vx * dt; return; }
+    // Dicht am Ende hinunter, damit es im Bild bleibt.
+    V.vx *= Math.exp(-dt * 3.5); if (V.wie === "rand" && Math.abs(V.x) > 3.75) V.x += (Math.sign(V.x) * 3.75 - V.x) * Math.min(1, dt * 6);
     V.vy -= 21 * dt; V.x += V.vx * dt; V.y += V.vy * dt; V.z += (0.8 + V.vz) * dt;
     V.rz -= Math.sign(V.vx || 1) * dt * 3.4; V.rx += dt * 1.6;
     // Unten – auf der Strasse oder unter dem Bildrand – kracht es.
@@ -1193,8 +1195,8 @@
     }
     if (u_was.z > 0.01) {
       float a = 0.0; float k = p.x * 1.6 + sin(p.x * 2.1 + u_zeit * 0.25) * 0.5;
-      float b = 0.35 + 0.22 * sin(k + u_zeit * 0.18); a += exp(-max(0.0, v_p.y - b) * 2.4) * smoothstep(b - 0.05, b + 0.03, v_p.y) * (0.55 + 0.45 * r(vec2(k * 9.0, u_zeit * 0.5)));
-      float e = -0.15 + 0.2 * sin(k * 0.8 + 2.0 - u_zeit * 0.14); a += 0.6 * exp(-max(0.0, v_p.y - e) * 3.0) * smoothstep(e - 0.05, e + 0.03, v_p.y) * (0.5 + 0.5 * r(vec2(k * 7.0 + 5.0, u_zeit * 0.4)));
+      float b = 0.35 + 0.22 * sin(k + u_zeit * 0.18); a += exp(-max(0.0, v_p.y - b) * 2.4) * smoothstep(b - 0.2, b + 0.07, v_p.y) * (0.4 + 0.6 * r(vec2(k * 9.0, u_zeit * 0.5)));
+      float e = -0.15 + 0.2 * sin(k * 0.8 + 2.0 - u_zeit * 0.14); a += 0.6 * exp(-max(0.0, v_p.y - e) * 3.0) * smoothstep(e - 0.22, e + 0.08, v_p.y) * (0.5 + 0.5 * r(vec2(k * 7.0 + 5.0, u_zeit * 0.4)));
       c += u_was.z * a * mix(vec3(0.05, 0.75, 0.45), vec3(0.45, 0.15, 0.75), clamp(v_p.y * 0.7 + 0.1, 0.0, 1.0));
     }
     c += vec3(0.35, 0.4, 0.55) * u_blitz * 0.5;

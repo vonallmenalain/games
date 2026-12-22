@@ -70,7 +70,7 @@
       const offen = vorFenster(F2, F2.x + 0.3), vorbei = vorFenster(F2, F2.x + K.FB + 0.1), gold = vorFenster(F5, F5.x + 0.5);
       const uhr = kern.neuerLauf(welt(104729)); uhr.stueck = "uhr"; uhr.x = -2; for (let i = 0; i < 400 && !uhr.aus; i += 1) kern.schritt(uhr, true, false);
       // Jedes Stück rollt auf seine Art: wie weit nach demselben kurzen Zug.
-      const rollt = {}; for (const s of kern.FOLGE) { const S = kern.neuerLauf(welt(104729)); S.stueck = s; for (let i = 0; i < 130; i += 1) kern.schritt(S, i < 14, i >= 14 && i < 28); rollt[s] = rund(S.x); }
+      const rollt = {}; for (const s of kern.FOLGE) { const S = kern.neuerLauf(welt(104729)); S.stueck = s; for (let i = 0; i < 130; i += 1) kern.schritt(S, i < 14, i >= 50 && i < 64); rollt[s] = rund(S.x); }
       // Was rüttelt: Tauben ziehen ihr Ende hinunter, die Böe schiebt, das Seil gibt nach.
       const ereignis = (e, s, ms) => { const S = kern.neuerLauf(welt(104729)); S.yl = 60; S.yr = 60; S.kE = kern.stockBei(60); S[e] = { t: 0, s, da: false }; S.x = -s; const n = []; while (S.ms < ms && !S.aus) { kern.schritt(S, false, false); n.push(kern.neigung(S)); } return { an: rund(Math.max(...n.slice(0, 85).map(Math.abs))), n: rund(kern.neigung(S)), v: rund(S.v) }; };
       const taube = ereignis("taube", 1, 2300), ruck = ereignis("ruck", -1, 1500), boee = (() => { const S = kern.neuerLauf(welt(104729)); S.yl = 5.2; S.yr = 5.2; S.kE = 9; S.boee = { t: 0, s: 1, da: false }; S.x = -2.9; let vor = 0; while (S.ms < 3000) { kern.schritt(S, false, false); if (S.ms < 1300) vor = Math.max(vor, Math.abs(S.v)); } return { vor, x: rund(S.x), ev: S.boee === null || S.boee.da }; })();
