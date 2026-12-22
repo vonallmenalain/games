@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-21";
+export const FASSUNG = "2026-12-22-22";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -676,6 +676,12 @@ export const SPIELE = [
     titel: "Töpferscheibe", buehne: { id: "toe-stage", klasse: "cm-stage toe-stage" },
     text: "Töpferscheibe: Ein Strich nach oben, und aus dem Klumpen wächst eine Vase – eine Werkstatt über dem Mittelmeer, nasser Ton im warmen Streiflicht. Folge mit dem Rand dem leuchtenden Umriss: Wer daneben zieht, bringt die Scheibe ins Eiern, wer zögert, dem trocknet der Ton von unten weg. Jedes fertige Gefäss fährt durchs Feuer, bekommt seine Glasur und kommt ins Regal; je genauer, desto mehr Punkte. Weicher Ton, eine Katze auf dem Tisch, Zwillinge aus dem Gedächtnis und die Nacht machen es schwer.",
     baut: "die Werkstatt am Meer mit Bogenfenster und Regal, die Scheibe, den nassen Ton und die Glasuren",
+  },
+  {
+    seite: "boxbude", spiel: "boxingBooth", page: "boxbude", js: "boxbude.js",
+    titel: "Boxbude", buehne: { id: "box-stage", klasse: "cm-stage box-stage" },
+    text: "Boxbude: Jahrmarkt um 1900, sieben Gegner, zwei Fäuste – du stehst im Ring und schaust aus den eigenen Augen. Holt der Gegner aus, wische weg von der leuchtenden Faust (nach unten: ducken); geht sein Schlag ins Leere, steht er offen, und du tippst links und rechts zu. Der Bäckermeister, der Matrose, der Turnlehrer, der Kraftmensch, das Känguru, der Baron und der Box-Automat verraten sich alle anders. Wer drauflosschlägt, trifft nur die Deckung; nach drei Treffern gehst du k. o.",
+    baut: "boxbude.js",
   },
 ];
 

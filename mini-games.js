@@ -165,6 +165,7 @@
     { id: "foxHunt", seite: "fuchs", page: "fuchs" },
     { id: "kiteFight", seite: "drachenkampf", page: "drachenkampf" },
     { id: "potteryWheel", seite: "toepferscheibe", page: "toepferscheibe" },
+    { id: "boxingBooth", seite: "boxbude", page: "boxbude" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -224,6 +225,7 @@
     foxHunt: "2026-12-22",
     kiteFight: "2026-12-22",
     potteryWheel: "2026-12-22",
+    boxingBooth: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -396,6 +398,9 @@
     // Töpferscheibe: neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben. Ein Strich zieht die Wand
     // hoch; wer den Umriss verfehlt, bringt den Ton ins Eiern.
     potteryWheel: 9,
+    // Boxbude: Ausweichen und kontern aus den eigenen Augen, sieben Gegner mit eigener Schwäche, gemalt wie ein
+    // Plakat um 1900 (Wischen und Tippen, Pfeile und A/D).
+    boxingBooth: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -735,6 +740,10 @@
     // Töpferscheibe: Aus der Saat entstehen dieselben Bestellungen; a und b halten für jede Probe, wohin
     // die Hand den Rand zog, c, ob sie am Ton war und wie es endete.
     potteryWheel: { fassung: "t1", eingabe: "abc" },
+    // Boxbude: c hält je Probe die Eingaben der drei Schritte (1, 2 Schlag, 3, 4 weichen, 5 ducken, 6 bis
+    // 8 dasselbe aus einem Tipp heraus; je Schritt eine Stelle zur Basis 9, +729 am Ende); aus Saat und
+    // Eingaben entsteht der Kampf neu. a zählt nur mit, b ist der wievielte Gegner.
+    boxingBooth: { fassung: "b1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
