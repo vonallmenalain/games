@@ -1,0 +1,17 @@
+/* === Trychler (trychler.js) – Anfang =========================================== */
+.tyl-stage {
+  --cm-accent: #FFB02E;
+  --cm-accent-dark: #a8521a;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.tyl-stage:not([data-phase="intro"]) .tyl-prompt { opacity: 0; }
+.tyl-prompt { transition: opacity 0.4s ease; }
+.tyl-feld { width: 100%; background: #17103f; }
+/* Zwei Leinwände übereinander: der Holzschnitt (WebGL), darüber die Figuren. */
+.tyl-schnitt, .tyl-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.tyl-canvas { pointer-events: none; }
+/* === Trychler – Ende =========================================================== */

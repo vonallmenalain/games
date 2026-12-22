@@ -1,0 +1,31 @@
+{
+  "seite": "trychler",
+  "id": "bellRinger",
+  "titel": "Trychler",
+  "praefix": "tyl",
+  "einheit": "Punkte",
+  "block": "4g89",
+  "global": "LernappTrychler",
+  "text": "Trychler: Schwing die schwere Glocke und vertreib die Geister – Altjahrswoche im Haslital, ein lebender Holzschnitt aus Schnee, Fackeln und Nebel. Der Finger führt den Trychler, die Glocke schwingt am Lederriemen hinterher. Nur eine schnelle Glocke vertreibt; mehrere Geister im selben Schwung zählen +1, +2, +3. Berührt dich einer, ist die Runde vorbei. Wie lange hältst du bis Mitternacht durch?",
+  "baut": "den Dorfplatz im Haslital mit Holzhäusern, Fackeln, Geistern und dem Trychler mit seiner Glocke",
+  "tierKommentar": "neu im Dezember 2026, vorerst zuoberst zum Ausprobieren.",
+  "ansehbar": "{ fassung: \"t1\", eingabe: \"abc\" }",
+  "ansehbarKommentar": "Trychler: a, b ist je Schritt, wohin der Finger den Trychler führt (Viertel-Einheiten), c = 1 am Schluss; die Geister kommen aus der Saat, der Kern rechnet denselben Lauf neu – trychler.js, zuschauenTakt.",
+  "klangKommentar": "Trychler: die Treichel (tief, je Treffer im selben Schwung ein Ton höher auf dem Hackbrett), die Geister am Rand, der Schnabel der Geiss, der Wind.",
+  "klang": {
+    "trychler.wind": { "s": "a-wind", "schleife": true },
+    "trychler.schlag": { "s": "glocke" },
+    "trychler.treffer": { "s": "hackbrett" },
+    "trychler.weg": { "s": "verpuffen" },
+    "trychler.kommt": { "s": "atem" },
+    "trychler.zuckt": { "s": "klack" },
+    "trychler.schnabel": { "s": "holzblock" },
+    "trychler.stoss": { "s": "woosh-kurz" },
+    "trychler.prall": { "s": "einschlag" },
+    "trychler.bozen": { "s": "donner" },
+    "trychler.wirr": { "s": "rip" },
+    "trychler.schritt": { "s": "knirschen" },
+    "trychler.ort": { "s": "glocke" },
+    "trychler.aus": { "s": "whomp" }
+  }
+}

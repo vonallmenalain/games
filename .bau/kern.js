@@ -37,6 +37,7 @@
       WIRR_MS: 1100,        // so lange steckt man fest, wenn er ganz aufgewickelt ist
       WIRR_TEMPO: 0.4,
       // Die Geister
+      ANLAUF: 1.3, NAH: 34,  // weiter weg als NAH eilen sie herbei, bis zu so viel schneller
       KOMMT_MS: 900,        // so lange nimmt ein Geist am Rand Gestalt an
       ARTEN: {
         irr: { r: 2.9, v: 12.5, je: 0.155, zug: 2.6 },
@@ -133,7 +134,7 @@
       einzeln(28200, "geiss", 1);
       reihe(33200, "irr", 4, seite());
       einzeln(34000, "geiss");
-      reihe(38600, "hetz", 7, seite(), 8.5);
+      reihe(38600, "hetz", 5, seite(), 8.5);
       einzeln(43000, "maske");
       einzeln(43300, "maske");
       einzeln(47600, "bozen", 1);
@@ -399,16 +400,17 @@
       const dx = S.x - F.x, dy = S.y - F.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
       const ux = dx / d, uy = dy / d;
       let wx, wy, zug = A.zug;
+      const Vw = V * (1 + K.ANLAUF * clamp((d - K.NAH) / 30, 0, 1));
       if (F.art === "irr" || F.art === "hetz") {
         const q = welle(s * (F.art === "irr" ? 0.45 : 0.8) + F.w) * (F.art === "irr" ? 0.4 : 0.3);
-        wx = (ux - uy * q) * V; wy = (uy + ux * q) * V;
+        wx = (ux - uy * q) * Vw; wy = (uy + ux * q) * Vw;
       } else if (F.art === "bozen") {
         if (F.wankt > 0) {
           F.wankt -= K.TAKT_MS;
           F.vx *= 0.88; F.vy *= 0.88;
           return;
         }
-        wx = ux * V; wy = uy * V;
+        wx = ux * Vw; wy = uy * Vw;
       } else if (F.art === "maske") {
         if (F.z === "zuckt") {
           wx = -ux * 6; wy = -uy * 6; zug = 9;

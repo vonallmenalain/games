@@ -109,7 +109,6 @@
       const nimm = (G) => { const w = probe(S, sicht, G, P); if (w > bw) { bw = w; best = G; } };
       const z = P.zahl;
       nimm(neueGeste(ziel.x, ziel.y, [[1, 0, 0]], 0));
-      if (P.geste) { const R = { ...P.geste, x: P.geste.x, y: P.geste.y, teile: P.geste.teile, kosten: 0 }; void R; }
       // Auf die Nächsten gezielt und ringsum.
       const nah = sicht.slice().sort((a, b) => ((a.x - S.x) ** 2 + (a.y - S.y) ** 2) - ((b.x - S.x) ** 2 + (b.y - S.y) ** 2));
       for (let i = 0; i < P.einfaelle; i += 1) {
