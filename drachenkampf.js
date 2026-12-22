@@ -2596,6 +2596,9 @@
     finger.clear();
     const S = state.S, punkte = S.punkte;
     state.punkte = punkte;
+    // Die Aufzeichnung reicht bis zur Tafel, auch wenn das Gerät am Schluss
+    // stockte: Beim Zuschauen sieht man das Ende gleich lange.
+    if (state.endet) { S.ms = Math.max(S.ms, state.dauer + ENDE_MS); gegner?.takt(punkte, probeOrt(8)); }
     const geist = gegner?.ende(punkte) || null;
     store.update((old) => ({ runs: (Number(old.runs) || 0) + 1, scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT) }));
     const sek = (state.endet ? state.dauer : S.ms) / 1000;
