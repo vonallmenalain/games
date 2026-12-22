@@ -32626,7 +32626,7 @@ try {
     const nahe = (l, soll) => l.length === 1 && Math.abs(l[0] - soll) <= 14;
     pruefe(eingaben.finger.vor === "bereit" && eingaben.finger.los === "spiel" && nahe(eingaben.finger.l, 34) && nahe(eingaben.maus.l, 138) && eingaben.tasten.los === "spiel" && eingaben.tasten.l.length === 1 && eingaben.tasten.l[0] < 60 && eingaben.rollt === 0,
       `Geisselchlöpfer: Finger, Maus oder Tasten starten nicht, oder der Zug knallt nicht in seiner Richtung: ${JSON.stringify(eingaben)}`);
-    await seite.waitForTimeout(500);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".gei-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".gei-prompt")).opacity);
     pruefe(weg === "0", `Geisselchlöpfer: Der Satz vor dem Start bleibt stehen: ${weg}`);
 
