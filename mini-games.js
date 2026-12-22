@@ -169,6 +169,7 @@
     { id: "champagneTray", seite: "champagner", page: "champagner" },
     { id: "wreckingBall", seite: "abbruchbirne", page: "abbruchbirne" },
     { id: "flagThrow", seite: "fahnenschwinger", page: "fahnenschwinger" },
+    { id: "swissWrestling", seite: "hosenlupf", page: "hosenlupf" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -232,6 +233,7 @@
     champagneTray: "2026-12-22",
     wreckingBall: "2026-12-22",
     flagThrow: "2026-12-22",
+    swissWrestling: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -416,6 +418,9 @@
     // Fahnenschwinger: Eine Fahne schwingen, werfen und am Griff fangen; ein starrer Stock mit Trägheit und Drall,
     // die Seide als Gitter in WebGL, das Band steigt mit jedem Wurf.
     flagThrow: 9,
+    // Hosenlupf: zwei Körper mit echter Physik, am Gurt verhakt – links und rechts halten drückt, beides zugleich
+    // lupft; Punkte je Gang und Wurf (Hosenlupf)
+    swissWrestling: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -768,6 +773,9 @@
     // Fahnenschwinger: a und b, wo der Finger ist (cm), c, ob er in jedem der drei Schritte aufliegt (1,
     // 2, 4; 64 am Ende); aus Saat und Finger entsteht der Lauf neu.
     flagThrow: { fassung: "f1", eingabe: "abc" },
+    // Hosenlupf: Die Aufzeichnung hält je Schritt links und rechts, der Kern rechnet daraus denselben Lauf
+    // (hosenlupf.js, zuschauenTakt).
+    swissWrestling: { fassung: "h1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

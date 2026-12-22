@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-25";
+export const FASSUNG = "2026-12-22-26";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -700,6 +700,12 @@ export const SPIELE = [
     titel: "Fahnenschwinger", buehne: { id: "fah-stage", klasse: "cm-stage fah-stage" },
     text: "Fahnenschwinger: Die Fahne hinaufwerfen und am Griff wieder fangen – eine riesige Fahne aus Seide, durch die das Licht scheint, und ein Band quer über die Wiese. Halten und schwingen, im Schwung hinauf loslassen, und wenn sie herunterkommt, am freien Griff zupacken. Jeder Wurf muss über das Band, und das Band steigt. Der Alphornbläser hält seinen Ton nur kurz, dazu kommen Böen, ein zweites Band, eine schwere Fahne, Dohlen und der Zuwurf eines zweiten Schwingers. Jede halbe Drehung zählt.",
     baut: "fahnenschwinger.js",
+  },
+  {
+    seite: "hosenlupf", spiel: "swissWrestling", page: "hosenlupf", js: "hosenlupf.js",
+    titel: "Hosenlupf", buehne: { id: "hos-stage", klasse: "cm-stage hos-stage" },
+    text: "Hosenlupf: Zwei Schwinger, ein Griff, ein Wurf in den Abendhimmel – links halten drückt nach links, rechts halten nach rechts, beide zugleich lupfen. Gelupft wird, wenn der andere schlecht steht: Dann fliegt er in hohem Bogen auf den Rücken. Vom Lehrling über den Metzger und den Bösen mit dem Eichenkranz bis zum jungen Muni, der nicht umfallen will. Zehn Punkte je Gang, dazu bis zu zehn für den Wurf.",
+    baut: "hosenlupf.js baut die Bühne in #hos-stage auf. Reihenfolge wie bei klavierzuegler.html.",
   },
 ];
 
