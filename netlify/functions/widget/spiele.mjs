@@ -114,4 +114,5 @@ export const SPIELE = {
   "whipCrack": ["Geisselchlöpfer", "Punkte"],
   "castleSiege": ["Burgbelagerung", "Punkte"],
   "marbleMaze": ["Kugellabyrinth", "Punkte"],
+  "falconDive": ["Wanderfalke", "Punkte"],
 };

@@ -1093,6 +1093,27 @@
     "kugellabyrinth.krachen": { s: "kgl-krachen" },
     "kugellabyrinth.tick": { s: "klick" },
     "kugellabyrinth.plumps": { s: "kgl-plumps" },
+    // Wanderfalke: der Fahrtwind vom Hauch bis zum Brüllen und das Gewitter als
+    // Kulisse; Flügel anlegen und öffnen, der Schlag (steigt mit der Serie),
+    // sein Ruf, der Steinadler, Beute, die ausweicht, Gischt, Gras, das Seil,
+    // der Aufwind, die Böe, Kuhglocken von unten, Donner, Aufprall, Wasser.
+    "wanderfalke.wind": { s: "a-wfk-wind", schleife: true },
+    "wanderfalke.gewitter": { s: "a-regen", schleife: true },
+    "wanderfalke.anlegen": { s: "woosh-kurz" },
+    "wanderfalke.oeffnen": { s: "wfk-oeffnen" },
+    "wanderfalke.schlag": { s: "wfk-schlag" },
+    "wanderfalke.schrei": { s: "wfk-schrei" },
+    "wanderfalke.adler": { s: "wfk-adler" },
+    "wanderfalke.flattern": { s: "flatter" },
+    "wanderfalke.wasser": { s: "wfk-gischt" },
+    "wanderfalke.wiese": { s: "wfk-gras" },
+    "wanderfalke.seil": { s: "wfk-seil" },
+    "wanderfalke.auftrieb": { s: "wfk-auftrieb" },
+    "wanderfalke.boee": { s: "boee" },
+    "wanderfalke.glocken": { s: "wfk-glocken" },
+    "wanderfalke.donner": { s: "donner" },
+    "wanderfalke.aufprall": { s: "whomp" },
+    "wanderfalke.platsch": { d: "platsch" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -1157,6 +1178,7 @@
     whipCrack: "geisselchloepfer",
     castleSiege: "burgbelagerung",
     marbleMaze: "kugellabyrinth",
+    falconDive: "wanderfalke",
   };
 
   // ---------------------------------------------------------------------------
@@ -2520,6 +2542,75 @@
       [[1, 0.24, 0.9], [2.74, 0.12, 0.42], [5.18, 0.05, 0.2], [0.5, 0.05, 0.5]].forEach(([k, v, r]) => ton(f * k, t, { a: 0.001, r, laut: v, ziel: e }));
       ton(f * 1.004, t + 0.13, { a: 0.001, r: 0.6, laut: 0.09, ziel: e });
     },
+    // Wanderfalke: Er schlägt im Sturz – ein dumpfer Stoss mit der geballten
+    // Kralle, darüber ein kurzer Klatsch, dann stiebt die Federwolke.
+    // hoehe steigt mit der Serie.
+    "wfk-schlag": (t, o) => {
+      const h = Math.max(0.6, Math.min(1.6, Number(o?.hoehe) || 1));
+      ton(168 * h, t, { f2: 52 * h, gleit: 0.09, a: 0.002, r: 0.17, laut: 0.6 });
+      ton(330 * h, t, { typ: "triangle", f2: 150 * h, gleit: 0.05, a: 0.002, r: 0.06, laut: 0.2 });
+      rausch(t, { dauer: 0.05, f: 1500 * h, q: 0.9, a: 0.002, r: 0.045, laut: 0.42 });
+      rausch(t + 0.03, { dauer: 0.42, f: 3800, f2: 1500, q: 0.7, a: 0.02, r: 0.36, laut: 0.13 });
+      for (let i = 0; i < 4; i += 1) rausch(t + 0.09 + i * 0.055, { dauer: 0.04, f: 1900 - i * 190, q: 1.2, a: 0.008, r: 0.028, laut: 0.09 - i * 0.015 });
+    },
+    // Der Ruf des Wanderfalken: ein rauhes, schnelles «kek-kek-kek-kek».
+    "wfk-schrei": (t, o) => {
+      const h = Math.max(0.7, Math.min(1.5, Number(o?.hoehe) || 1));
+      for (let i = 0; i < 6; i += 1) {
+        const s = t + i * 0.112 + (i % 2) * 0.006, l = 0.16 * (i === 0 ? 0.6 : 1 - i * 0.09);
+        ton((1650 + 60 * i) * h, s, { typ: "sawtooth", f2: 1230 * h, gleit: 0.07, a: 0.007, h: 0.028, r: 0.035, laut: l, tief: 4300, vib: 60 });
+        rausch(s, { dauer: 0.065, f: 2700 * h, q: 2.4, a: 0.006, r: 0.04, laut: l * 0.7 });
+      }
+    },
+    // Er öffnet die Flügel: Der Wind fasst hinein, ein tiefes «Wupp», und die
+    // Schwingen flattern kurz. hoehe unter 1: schneller, schwerer.
+    "wfk-oeffnen": (t, o) => {
+      const h = Math.max(0.6, Math.min(1.4, Number(o?.hoehe) || 1));
+      ton(98 * h, t, { f2: 58 * h, gleit: 0.14, a: 0.012, r: 0.2, laut: 0.34 });
+      rausch(t, { dauer: 0.34, typ: "lowpass", f: 1500 * h, f2: 330 * h, a: 0.02, r: 0.28, laut: 0.4 });
+      for (let i = 0; i < 5; i += 1) rausch(t + 0.05 + i * 0.038, { dauer: 0.032, f: 900 * h + i * 70, q: 1.1, a: 0.006, r: 0.022, laut: 0.16 - i * 0.025 });
+    },
+    // Der Steinadler von oben: ein heller, gezogener Schrei, zweimal, der
+    // zweite tiefer – unverwechselbar anders als der Falke.
+    "wfk-adler": (t) => [[0, 2500, 0.42, 0.3], [0.5, 2250, 0.36, 0.24]].forEach(([d, f, l, v]) => {
+      ton(f * 0.8, t + d, { typ: "sawtooth", f2: f, gleit: 0.07, a: 0.02, h: 0.05, r: 0.06, laut: v * 0.5, tief: 5200 });
+      ton(f, t + d + 0.07, { typ: "sawtooth", f2: f * 0.62, gleit: l, a: 0.02, h: l * 0.45, r: l * 0.5, laut: v * 0.55, tief: 4600, vib: 17 });
+      rausch(t + d + 0.05, { dauer: l, f: f * 1.3, f2: f * 0.9, q: 3, a: 0.03, r: l * 0.5, laut: v * 0.45 });
+    }),
+    // Kuhglocken tief unten auf der Alp: zwei, drei Schläge, blechern und
+    // weit weg. hoehe: jede Kuh hat ihre Glocke.
+    "wfk-glocken": (t, o) => {
+      const h = Math.max(0.6, Math.min(1.6, Number(o?.hoehe) || 1)), n = 2 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < n; i += 1) {
+        const s = t + i * (0.24 + Math.random() * 0.13), f = 610 * h * (i % 2 ? 1 : 1.012), l = i ? 0.6 + Math.random() * 0.3 : 1;
+        [[1, 0.13, 0.5], [1.49, 0.1, 0.36], [2.13, 0.06, 0.24], [2.94, 0.045, 0.16], [4.2, 0.02, 0.08]].forEach(([k, a, r]) => ton(f * k, s, { a: 0.003, r, laut: a * l }));
+        rausch(s, { dauer: 0.022, f: 2600 * h, q: 2, a: 0.002, r: 0.018, laut: 0.08 * l });
+      }
+    },
+    // Knapp über dem See: Das Wasser reisst auf und sprüht.
+    "wfk-gischt": (t) => {
+      rausch(t, { dauer: 0.5, f: 2300, f2: 5200, q: 0.6, a: 0.03, r: 0.4, laut: 0.34 });
+      rausch(t, { dauer: 0.22, typ: "lowpass", f: 800, f2: 300, a: 0.01, r: 0.18, laut: 0.22 });
+      for (let i = 0; i < 7; i += 1) { const s = t + 0.1 + Math.random() * 0.42; ton(900 + Math.random() * 1500, s, { f2: 1900 + Math.random() * 1400, gleit: 0.03, a: 0.002, r: 0.035, laut: 0.05 }); }
+    },
+    // Knapp über der Wiese: Die Halme legen sich.
+    "wfk-gras": (t) => {
+      rausch(t, { dauer: 0.42, f: 3200, f2: 1900, q: 0.8, a: 0.05, r: 0.32, laut: 0.26 });
+      for (let i = 0; i < 8; i += 1) rausch(t + i * 0.036 + Math.random() * 0.012, { dauer: 0.022, f: 4200 + Math.random() * 2400, q: 1.6, a: 0.003, r: 0.016, laut: 0.14 });
+    },
+    // Dicht am Seil der Luftseilbahn vorbei: Es singt, tief und stählern.
+    "wfk-seil": (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      [[74, 0.2, 0.9], [148.7, 0.13, 0.7], [223.5, 0.07, 0.5], [371, 0.04, 0.35]].forEach(([f, l, r]) => ton(f * h, t, { typ: "sawtooth", a: 0.006, r, laut: l, tief: 900, vib: 7 }));
+      rausch(t, { dauer: 0.24, f: 2600 * h, f2: 900 * h, q: 1.6, a: 0.05, r: 0.17, laut: 0.2 });
+    },
+    // Der Aufwind greift unter die Flügel: warme Luft, die steigt.
+    "wfk-auftrieb": (t, o) => {
+      const h = Math.max(0.7, Math.min(1.5, Number(o?.hoehe) || 1));
+      rausch(t, { dauer: 1.1, f: 260 * h, f2: 1150 * h, q: 1.3, a: 0.3, r: 0.6, laut: 0.4 });
+      rausch(t + 0.1, { dauer: 1, f: 620 * h, f2: 2300 * h, q: 2.2, a: 0.35, r: 0.5, laut: 0.12 });
+      for (let i = 0; i < 6; i += 1) rausch(t + 0.15 + i * 0.12, { dauer: 0.03, f: 3400 + 260 * i, q: 1.5, a: 0.004, r: 0.02, laut: 0.045 });
+    },
   };
 
   // Eine Hackbrett-Saite (Karplus-Strong): drei Saiten je Chor, ein wenig
@@ -2633,6 +2724,7 @@
     "gei-knall": -4.5, "gei-doppel": -6.6, "gei-zisch": 2, "gei-geist": -0.3, "gei-maske": -0.1, "gei-pfiff": -1, "gei-blasen": 3.7, "gei-aus": -6.8, "gei-treichel": -4.4, "gei-stampf": -8.7, "gei-kinder": 1.5, "gei-schreck": 2.8, "gei-vertrieben": -2.1, "gei-ende": -8.5,
     "bur-schwung": 7.3, "bur-schlinge": 4.9, "bur-erde": -6.9, "bur-holz": -3.3, "bur-panzer": -1.6, "bur-hase": -1.8, "bur-mauer": -4.7, "bur-glocke": -5.6, "bur-kuh": -1.5, "bur-blatt": 6.1, "bur-horn": -2.7, "bur-gefahr": 5, "bur-feuer": -0.2,
     "kgl-klack": -4.8, "kgl-murmel": 1.1, "kgl-plumps": 0, "kgl-krachen": 0.4, "kgl-rand": 6.3, "kgl-rettung": -2.8, "kgl-feder": -3.4, "kgl-glocke": 0,
+    "wfk-schlag": -2.8, "wfk-schrei": 6.5, "wfk-oeffnen": -0.9, "wfk-adler": 3.7, "wfk-glocken": 6, "wfk-gischt": 4.6, "wfk-gras": 7.2, "wfk-seil": 5.7, "wfk-auftrieb": 11.4,
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {
@@ -2652,6 +2744,7 @@
     "a-gei-nacht": 0.9, "a-gei-mann": -1.5,
     "a-bur-leier": -5.9,
     "a-kgl-holz": -5.9, "a-kgl-glas": -6.2, "a-kgl-metall": -6.2, "a-kgl-uhrwerk": 2.4,
+    "a-wfk-wind": -3,
   };
   const db = (x) => Math.pow(10, (x || 0) / 20);
 
@@ -3415,6 +3508,18 @@
         ton(1310 * f, t, { a: 0.001, r: 0.04, laut: 0.11, ziel: aus }); ton(262 * f, t, { a: 0.002, r: 0.07, laut: 0.13, ziel: aus });
       }, 30);
       return { setze: (w) => { k = w; glatt(g2.gain, 0.07 + 0.12 * w, 0.4); glatt(bp.frequency, 220 + 160 * w, 0.4); } };
+    }),
+    // Der Fahrtwind des Falken, vom Hauch (k = 0) zum Brüllen (k = 1): unten
+    // ein breites Rauschen, das sich öffnet, darüber das Pfeifen an den
+    // Schwingen, das mit dem Tempo steigt, und ein Zittern, wenn es brüllt.
+    "a-wfk-wind": () => schleifeBauen(({ aus, merke, takt }) => {
+      const s = merke(rauschQuelle()), s2 = merke(rauschQuelle());
+      const lp = filter("lowpass", 500, 0.4), hp = filter("highpass", 60, 0.5), pf = filter("bandpass", 700, 5), g = verst(0.1), p = verst(0.02), z = verst(1);
+      s.connect(hp).connect(lp).connect(g).connect(z).connect(aus);
+      s2.connect(pf).connect(p).connect(z);
+      let k = 0.3;
+      takt(() => { glatt(z.gain, 1 + (Math.random() - 0.5) * (0.12 + 0.5 * k * k), 0.03); }, 55);
+      return { setze: (w) => { k = w; glatt(lp.frequency, 260 + 1300 * w + 4200 * w * w * w, 0.07); glatt(g.gain, 0.05 + 0.5 * w * w + 0.12 * w, 0.07); glatt(pf.frequency, 520 + 1900 * w, 0.07); glatt(p.gain, 0.015 + 0.22 * w * w, 0.07); } };
     }),
   };
 

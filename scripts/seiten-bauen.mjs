@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-30";
+export const FASSUNG = "2026-12-22-31";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -730,6 +730,12 @@ export const SPIELE = [
     titel: "Kugellabyrinth", buehne: { id: "kgl-stage", klasse: "cm-stage kgl-stage" },
     text: "Kugellabyrinth: Das Holzlabyrinth von früher, nur ohne Ende – eine schwere Stahlkugel, Nussbaum, Messing und tief darunter das Räderwerk einer riesigen Uhr. Der Finger kippt das Brett: Auflegen und ziehen, die Kugel rollt an und lässt sich nur mit Gegenneigen wieder fangen. Hinter ihr klappen die Bretter weg und stürzen in die Tiefe, vor ihr warten Löcher, Stege, Klapptüren, drehende Scheiben, Wippen, Magnete und Federbolzen. Jeder Meter zählt, Glöckchen und Sterne liegen dort, wo es heikel ist.",
     baut: "ein endloses Holzlabyrinth über einem Uhrwerk, darauf eine spiegelnde Stahlkugel zwischen Löchern und Leisten",
+  },
+  {
+    seite: "wanderfalke", spiel: "falconDive", page: "wanderfalke", js: "wanderfalke.js",
+    titel: "Wanderfalke", buehne: { id: "wfk-stage", klasse: "cm-stage wfk-stage" },
+    text: "Flügel anlegen und stürzen, im letzten Augenblick abfangen – ein Wanderfalke fliegt durch ein Alpental, der See glänzt, unter ihm ziehen die Tauben. Halten lässt ihn fallen, bis gegen 390 km/h, loslassen öffnet die Flügel, und der Schwung trägt ihn wieder hinauf. Nur im Sturz und schnell genug schlägt er seine Beute; sie gibt ihm Kraft, und je schneller, desto mehr Punkte. Dazwischen Felsbögen, Seilbahnen, ein Steinadler, Heissluftballone, ein Nebelmeer mit dem nächsten Tal darunter und ein Gewitter in der Nacht.",
+    baut: "das Alpental mit See, Dörfern und Bergen, den Wanderfalken Feder für Feder, die Vögel und was ihm im Weg steht",
   },
 ];
 
