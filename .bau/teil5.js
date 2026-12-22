@@ -756,16 +756,22 @@
     const da = window.LernappGeist?.orte?.(gegner) || [];
     if (!da.length) return;
     const m = view.m;
-    const sichtbar = da.filter((o) => !o.ziel);
+    const liste = [];
     grund();
-    const liste = sichtbar.map((o) => {
+    da.forEach((o) => {
+      // Wem zugeschaut wird, der steht schon da – als die Perle selbst; sein
+      // Name steht darüber.
+      if (o.ziel) liste.push({ ...o, sx: X(state.ox) / view.dpr, sy: Y(state.oy) / view.dpr - 20 * view.s });
+      if (o.ziel) return;
+      g.globalAlpha = clamp(o.blass ?? 1, 0, 1);
       const l = Math.hypot(o.a, o.b) || 1;
       const x = X((o.a / l) * K.R * 1.045), y = Y((o.b / l) * K.R * 1.045);
       g.beginPath(); g.arc(x, y, Math.max(3, 7 * m), 0, TAU);
       g.fillStyle = o.farbe || "#ffffff"; g.fill();
       g.lineWidth = Math.max(1, 2 * m); g.strokeStyle = "rgba(20, 8, 4, 0.8)"; g.stroke();
-      return { ...o, sx: x / view.dpr, sy: Y((o.b / l) * K.R * 1.0) / view.dpr };
+      liste.push({ ...o, sx: x / view.dpr, sy: Y((o.b / l) * K.R) / view.dpr });
     });
+    g.globalAlpha = 1;
     const dpr = view.dpr;
     g.save();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);

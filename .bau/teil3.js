@@ -112,7 +112,7 @@
     const ms = performance.now();
     if (ms - (zuletzt.get(id) ?? -1e9) < pause) return;
     zuletzt.set(id, ms);
-    klang()?.ton?.(`kaleidoskop.${id}`, o);
+    klang()?.ton?.(id, o);
   }
 
   function kulisseAn() {
@@ -183,7 +183,7 @@
   function ereignisse(S) {
     for (const e of S.ereignis) {
       if (e.art === "stein") {
-        ton("stein", { laut: 0.62, note: note(S.ereignis.length > 1 ? S.n - 1 : S.n, e.i - 1) }, 0);
+        ton("kaleidoskop.stein", { laut: 0.62, note: note(S.ereignis.length > 1 ? S.n - 1 : S.n, e.i - 1) }, 0);
         funken(e.x, e.y, 12, STEIN);
         ring(e.x, e.y, "120, 255, 214", 84, 0.45, 4);
         state.zettel.push({ x: e.x, y: e.y, t: 0, text: `+${e.punkte}` });
@@ -199,9 +199,9 @@
 
   // Die Verwandlung: Was da war, zerspringt zu Glitzer, das Rohr dreht sich.
   function klack(S) {
-    ton("klack", { laut: 0.75 }, 0);
-    ton("muster", { laut: 0.5, verzoegerung: 0.12 }, 0);
-    ton("dreh", { laut: 0.5 }, 0);
+    ton("kaleidoskop.klack", { laut: 0.75 }, 0);
+    ton("kaleidoskop.muster", { laut: 0.5, verzoegerung: 0.12 }, 0);
+    ton("kaleidoskop.dreh", { laut: 0.5 }, 0);
     kids()?.vibrate?.([12, 40, 18]);
     const alt = S.alt;
     const t = S.altT / 1000;
@@ -220,10 +220,10 @@
     state.endet = state.zeit || 1e-3;
     state.grund = e.grund;
     if (e.grund === "dunkel") {
-      ton("dunkel", { laut: 0.6 }, 0);
+      ton("kaleidoskop.dunkel", { laut: 0.6 }, 0);
     } else {
-      ton("treffer", { laut: 0.95 }, 0);
-      ton("schlag", { laut: 0.55 }, 0);
+      ton("kaleidoskop.treffer", { laut: 0.95 }, 0);
+      ton("kaleidoskop.schlag", { laut: 0.55 }, 0);
       risseBauen(e);
       if (!ruhig()) state.ruck = 1;
       state.halt = 0.07;
@@ -248,20 +248,20 @@
       if (G.takt === undefined && t >= G.an && t < G.t1 && !gemeldet.has(G)) {
         gemeldet.add(G);
         if (t - G.an < 0.3) {
-          if (G.art === "splitter") ton("scherbe", { laut: 0.32, hoehe: 0.9 + Math.random() * 0.3 }, 90);
-          else if (G.art === "welle") ton("welle", { laut: 0.5 }, 0);
-          else if (G.art === "kette") ton("kette", { laut: 0.32 }, 0);
-          else ton("zeiger", { laut: 0.4 }, 0);
+          if (G.art === "splitter") ton("kaleidoskop.scherbe", { laut: 0.32, hoehe: 0.9 + Math.random() * 0.3 }, 90);
+          else if (G.art === "welle") ton("kaleidoskop.welle", { laut: 0.5 }, 0);
+          else if (G.art === "kette") ton("kaleidoskop.kette", { laut: 0.32 }, 0);
+          else ton("kaleidoskop.zeiger", { laut: 0.4 }, 0);
         }
       }
       if (G.art === "pendel" && t > G.t0) {
         const h = Math.floor((2 * (t - G.t0)) / G.T + 0.5);
-        if (h !== state.schwung) { state.schwung = h; ton("schwung", { laut: 0.3 }, 200); }
+        if (h !== state.schwung) { state.schwung = h; ton("kaleidoskop.schwung", { laut: 0.3 }, 200); }
       }
     }
     if (S.licht < 3000) {
       const s = Math.ceil(S.licht / 750);
-      if (s !== state.knappTon) { state.knappTon = s; ton("knapp", { laut: 0.3, hoehe: 1.3 - s * 0.08 }, 0); }
+      if (s !== state.knappTon) { state.knappTon = s; ton("kaleidoskop.knapp", { laut: 0.3, hoehe: 1.3 - s * 0.08 }, 0); }
     } else state.knappTon = 0;
   }
 

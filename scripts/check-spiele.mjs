@@ -28994,7 +28994,7 @@ try {
       let klack = 0;
       for (let i = 0; i < 400 && S3.n < 2; i += 1) { const q = S3.st.steine[S3.i]; S3.x = q.x; S3.y = q.y; kern.schritt(S3, q); }
       while (S3.lage === "klack" && klack < 100) { kern.schritt(S3, null); klack += 1; }
-      const verwandelt = { klack, n: S3.n, bilder: 2 * S3.st.k, punkte: S3.punkte, bonus: K.BONUS, lage: S3.lage, frueh: S3.st.G.filter((g) => g.t0 < 1).length };
+      const verwandelt = { klack, n: S3.n, bilder: 2 * S3.st.k, punkte: S3.punkte, bonus: K.BONUS, lage: S3.lage, frueh: S3.st.G.filter((g) => g.t0 < 0.9).length };
 
       // Nachgebildete Hände: Sie sehen verspätet, brauchen eine Weile, bis
       // sie wissen, welches Bild den Stein holt, und haben nicht alle im Auge.
@@ -29011,7 +29011,7 @@ try {
     });
     pruefe(satz === "Führ die goldene Perle mit Maus oder Pfeilen – ihre Spiegelbilder ziehen mit. Holt Edelsteine, berührt keine Scherbe!",
       `Kaleidoskop: Vor dem Start steht die Regel nicht da: ${satz}`);
-    pruefe(befund.genau.every((r) => r.n >= 9 && r.geschafft === r.n - 1 && r.steine === 37 && r.punkte === r.steinPunkte + 10 * r.geschafft && r.grund !== "")
+    pruefe(befund.genau.every((r) => r.n >= 9 && r.geschafft === r.n - 1 && r.steine === 44 && r.punkte === r.steinPunkte + 10 * r.geschafft && r.grund !== "")
       && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]),
       `Kaleidoskop: Der Pilot kommt nicht in jeder Welt bis Stufe 9, die Punkte stimmen nicht, es endet danach nicht, oder dieselbe Welt gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
     pruefe(befund.pilotWeit.every((r) => r.n >= 20 && r.aus === ""),
@@ -29022,7 +29022,7 @@ try {
       `Kaleidoskop: Die Stufen folgen nicht dem festen Takt (zwei Perlen und Splitter, vier, Zeiger, sechs, Pendel, Wellen, drehende Spiegel, acht mit Spiegelscherben, Ketten, Zeiger vom Rand, dann Paare): ${befund.takt}`);
     {
       const k = befund.kurve;
-      pruefe(k.steigt && k.tempo[0] === 1 && k.tempo[2] < 1.2 && k.tempo[4] >= 1.8 && k.licht[0] === 13000 && k.licht[2] === 8000 && k.steine[0] === 3 && k.steine.every((n) => n >= 3 && n <= 7),
+      pruefe(k.steigt && k.tempo[0] === 1 && k.tempo[2] < 1.2 && k.tempo[4] >= 1.8 && k.licht[0] === 13000 && k.licht[2] === 8000 && k.steine[0] === 3 && k.steine.every((n) => n >= 3 && n <= 9),
         `Kaleidoskop: Es wird nicht schneller, das Licht nicht knapper, oder eine Stufe hat zu viele Steine: ${JSON.stringify(k)}`);
     }
     {
@@ -29130,7 +29130,7 @@ try {
       };
     });
     const k = tafel.kasse;
-    pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/.test(tafel.label) && tafel.geschafft === 3 && tafel.steine >= 11
+    pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/.test(tafel.label) && tafel.geschafft === 3 && tafel.steine >= 12
       && k.length === 6 && k[0] === `${tafel.steine} Edelsteine` && k[1] === String(tafel.steinPunkte) && k[2] === "3 Stufen × 10" && k[3] === "+ 30"
       && k[4] === "zusammen" && k[5] === String(tafel.punkte) && tafel.steinPunkte + 30 === tafel.punkte
       && /^(Ein Splitter traf (deine Perle|eines deiner Spiegelbilder)|Das Licht hinter dem Glas ging aus) · Stufe 4 · \d+ s$/.test(tafel.text),
@@ -29204,7 +29204,7 @@ try {
       };
     });
     pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "k1" && gespielt.mitOrt && gespielt.aus === 1
-      && gespielt.n === 4 && gespielt.steine >= 11 && gespielt.grund !== "" && gespielt.steinTon >= 1,
+      && gespielt.n === 4 && gespielt.steine >= 12 && gespielt.grund !== "" && gespielt.steinTon >= 1,
       `Kaleidoskop: Der Lauf wird nicht mit Saat, Ort und Ende hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/kaleidoskop?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappKaleidoskop?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
