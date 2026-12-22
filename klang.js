@@ -742,6 +742,22 @@
     "laternenanzuender.stern": { s: "glocke" },
     "laternenanzuender.boee": { s: "boee" },
     "laternenanzuender.bruch": { s: "krach" },
+    // Klavierzügler: Der Balken ist die Klaviatur – was darauf rollt, klimpert
+    // links tief und rechts hoch.
+    "klavierzuegler.klimpern": { s: "hackbrett" },
+    "klavierzuegler.poltern": { s: "holzblock" },
+    "klavierzuegler.schwappen": { s: "plitsch" },
+    "klavierzuegler.glocke": { s: "glocke" },
+    "klavierzuegler.tauben": { s: "flatter" },
+    "klavierzuegler.boee": { s: "boee" },
+    "klavierzuegler.knarren": { s: "knirschen" },
+    "klavierzuegler.lieferung": { s: "fanfare-klein" },
+    "klavierzuegler.aufsetzen": { s: "stift" },
+    "klavierzuegler.fall": { s: "fall" },
+    "klavierzuegler.krach": { s: "krach" },
+    "klavierzuegler.donner": { s: "donner" },
+    "klavierzuegler.wind": { s: "a-wind", schleife: true },
+    "klavierzuegler.rollen": { s: "a-kies", schleife: true },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -785,6 +801,7 @@
     icePalace: "eispalast",
     shadowPlay: "schattentheater",
     lampLighter: "laternenanzuender",
+    pianoHoist: "klavierzuegler",
   };
 
   // ---------------------------------------------------------------------------
