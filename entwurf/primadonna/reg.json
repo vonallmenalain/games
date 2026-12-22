@@ -1,0 +1,78 @@
+{
+  "seite": "primadonna",
+  "id": "primaDonna",
+  "titel": "Primadonna",
+  "praefix": "pri",
+  "einheit": "Punkte",
+  "block": "4g107",
+  "global": "LernappPrimadonna",
+  "text": "Dein Finger ist die Stimme: halten, singen, Gläser zersingen – ein barockes Papiertheater mit Wolken an Schnüren, Zahnrädern und einer Primadonna, deren Rock sich mit der Tonhöhe ausfährt. Kristallgläser kommen ihr entgegen, jedes auf seinem Ton, und zusammen ergeben sie berühmte Arien von der Ode an die Freude bis zur Königin der Nacht. Loslassen heisst Luft holen; Rotes darf die Stimme nie treffen. Jeder Fehler zerreisst eines der drei Seile, an denen der Kronleuchter hängt.",
+  "baut": "das barocke Papiertheater mit der Primadonna, ihrer Stimme als leuchtendem Band, den Kristallgläsern und dem Kronleuchter",
+  "tierKommentar": "Neu (Dezember 2026), noch nicht eingestuft",
+  "ansehbar": "{ fassung: \"p1\", eingabe: \"c\" }",
+  "ansehbarKommentar": "Primadonna: a die Tonhöhe ihrer Stimme (Zehntel-Halbtöne, 0: sie schweigt), b die Seile des Leuchters, c die Höhe des Fingers (Promille) mal 8, dazu 1, solange sie singt, und 4 am Ende",
+  "klangKommentar": "Primadonna: ihre Stimme und der Tenor in der Gondel als Kulissen (setze: Tonhöhe); das Glas zerspringt auf seinem Ton, das Orchester zupft den Akkord dazu, ein Seil des Leuchters reisst, der Leuchter fällt, Rotes kommt, Luft holen, der Kiekser, Applaus, Kohlkopf, das hohe C, ein Wurf aus dem Saal, ein Seil wird geknüpft.",
+  "klang": {
+    "primadonna.stimme": {
+      "s": "a-pri-stimme",
+      "schleife": true
+    },
+    "primadonna.tenor": {
+      "s": "a-pri-tenor",
+      "schleife": true
+    },
+    "primadonna.klirr": {
+      "s": "pri-klirr"
+    },
+    "primadonna.zupf": {
+      "s": "pri-zupf"
+    },
+    "primadonna.seil": {
+      "s": "pri-seil"
+    },
+    "primadonna.sturz": {
+      "s": "pri-sturz"
+    },
+    "primadonna.warnung": {
+      "s": "pri-warnung"
+    },
+    "primadonna.atem": {
+      "s": "pri-atem"
+    },
+    "primadonna.kiekser": {
+      "s": "pri-kiekser"
+    },
+    "primadonna.applaus": {
+      "s": "pri-applaus"
+    },
+    "primadonna.kohl": {
+      "s": "pri-kohl"
+    },
+    "primadonna.kaskade": {
+      "s": "pri-kaskade"
+    },
+    "primadonna.wurf": {
+      "s": "swisch"
+    },
+    "primadonna.knoten": {
+      "s": "klack"
+    }
+  },
+  "pegel": {
+    "pri-klirr": 1.4,
+    "pri-zupf": -0.7,
+    "pri-seil": 2.4,
+    "pri-sturz": -2.2,
+    "pri-warnung": 6.7,
+    "pri-atem": 10.6,
+    "pri-kiekser": 5.9,
+    "pri-applaus": 10.4,
+    "pri-kohl": -1.6,
+    "pri-kaskade": -4.6
+  },
+  "pegelSchleife": {
+    "a-pri-stimme": -5.4,
+    "a-pri-tenor": 1.6
+  },
+  "kursText": "() => window.LernappPrimadonna.kursText(4)"
+}

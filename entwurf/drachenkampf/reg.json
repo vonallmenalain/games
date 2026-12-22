@@ -1,0 +1,81 @@
+{
+ "seite": "drachenkampf",
+ "id": "kiteFight",
+ "titel": "Drachenkampf",
+ "praefix": "dra",
+ "einheit": "Punkte",
+ "block": "4g104",
+ "global": "LernappDrachenkampf",
+ "text": "Kapp die Schnüre der anderen und hüte deine eigene – Uttarayan, das Drachenfest über den Dächern: Halten zieht die Schnur straff, und dein Drachen schiesst der Nase nach; loslassen, und er dreht sich. Fliegt er durch eine fremde Schnur, ist sie gekappt. Rote Drachen zielen auf deine Schnur, dazu kommen Böen, Tauben, Laternenketten und der Meisterdrachen. Ist deine Schnur ab, ist die Runde aus.",
+ "baut": "Der Himmel über der Stadt entsteht in drachenkampf.js.",
+ "tierKommentar": "eine Taste, viel Können – zuerst im Test.",
+ "ansehbar": "{ fassung: \"d1\", eingabe: \"c\" }",
+ "ansehbarKommentar": "Drachenkampf: a, b, wo der Drachen ist; c, in welchen der drei Schritte vor der Probe die Schnur gezogen war (1, 2, 4), dazu 8, wenn hier Schluss war. Aus Saat und Zügen entsteht der Lauf beim Zuschauen neu.",
+ "klangKommentar": "Drachenkampf: Die straffe Schnur sirrt mit dem Tempo, locker knattert das Papier, die Roten klingeln.",
+ "klang": {
+  "drachenkampf.fest": {
+   "s": "a-dra-fest",
+   "schleife": true
+  },
+  "drachenkampf.sirren": {
+   "s": "a-dra-sirren",
+   "schleife": true
+  },
+  "drachenkampf.flattern": {
+   "s": "a-dra-flattern",
+   "schleife": true
+  },
+  "drachenkampf.gloeckchen": {
+   "s": "a-dra-gloeckchen",
+   "schleife": true
+  },
+  "drachenkampf.wind": {
+   "s": "a-wind",
+   "schleife": true
+  },
+  "drachenkampf.zug": {
+   "s": "dra-zug"
+  },
+  "drachenkampf.schnitt": {
+   "s": "dra-schnitt"
+  },
+  "drachenkampf.tabla": {
+   "s": "dra-tabla"
+  },
+  "drachenkampf.jubel": {
+   "s": "dra-jubel"
+  },
+  "drachenkampf.stoss": {
+   "s": "dra-stoss"
+  },
+  "drachenkampf.zielt": {
+   "s": "dra-zielt"
+  },
+  "drachenkampf.riss": {
+   "s": "dra-riss"
+  },
+  "drachenkampf.tauben": {
+   "s": "dra-tauben"
+  },
+  "drachenkampf.feuerwerk": {
+   "s": "dra-feuerwerk"
+  }
+ },
+ "pegel": {
+  "dra-zug": 8.1,
+  "dra-schnitt": -0.9,
+  "dra-tabla": -3.0,
+  "dra-jubel": 3.8,
+  "dra-stoss": 3.3,
+  "dra-zielt": 1.3,
+  "dra-riss": 3.5,
+  "dra-tauben": 5.4,
+  "dra-feuerwerk": -1.2
+ },
+ "pegelSchleife": {
+  "a-dra-sirren": -5.8,
+  "a-dra-flattern": 8.8,
+  "a-dra-gloeckchen": 4.8,
+  "a-dra-fest": 1.7
+ }
+}

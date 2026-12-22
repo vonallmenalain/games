@@ -1,14 +1,63 @@
 {
-  "seite": "boxbude", "id": "boxingBooth", "titel": "Boxbude", "praefix": "box", "einheit": "Punkte", "block": "4g103", "global": "LernappBoxbude",
+  "seite": "boxbude",
+  "id": "boxingBooth",
+  "titel": "Boxbude",
+  "praefix": "box",
+  "einheit": "Punkte",
+  "block": "4g103",
+  "global": "LernappBoxbude",
   "text": "Boxbude: Jahrmarkt um 1900, sieben Gegner, zwei Fäuste – du stehst im Ring und schaust aus den eigenen Augen. Holt der Gegner aus, wische weg von der leuchtenden Faust (nach unten: ducken); geht sein Schlag ins Leere, steht er offen, und du tippst links und rechts zu. Der Bäckermeister, der Matrose, der Turnlehrer, der Kraftmensch, das Känguru, der Baron und der Box-Automat verraten sich alle anders. Wer drauflosschlägt, trifft nur die Deckung; nach drei Treffern gehst du k. o.",
   "baut": "boxbude.js",
   "tierKommentar": "Ausweichen und kontern aus den eigenen Augen, sieben Gegner mit eigener Schwäche, gemalt wie ein Plakat um 1900 (Wischen und Tippen, Pfeile und A/D).",
   "ansehbar": "{ fassung: \"b1\", eingabe: \"c\" }",
-  "ansehbarKommentar": "Boxbude: c hält je Probe die Eingaben der drei Schritte (1, 2 Schlag, 3, 4 weichen, 5 ducken; je Schritt eine Stelle zur Basis 6, +216 am Ende); aus Saat und Eingaben entsteht der Kampf neu. a zählt nur mit, b ist der wievielte Gegner.",
+  "ansehbarKommentar": "Boxbude: c hält je Probe die Eingaben der drei Schritte (1, 2 Schlag, 3, 4 weichen, 5 ducken, 6 bis 8 dasselbe aus einem Tipp heraus; je Schritt eine Stelle zur Basis 9, +729 am Ende); aus Saat und Eingaben entsteht der Kampf neu. a zählt nur mit, b ist der wievielte Gegner.",
   "klangKommentar": "Boxbude: Drehorgel, Leder auf Backe, Bauch und Kinn, Luftzug, Gong, und jeder Gegner mit seinem Laut.",
   "klang": {
-    "boxbude.orgel": { "s": "a-box-orgel", "schleife": true },
-    "boxbude.gong": { "s": "box-gong" }
+    "boxbude.orgel": {
+      "s": "a-box-orgel",
+      "schleife": true
+    },
+    "boxbude.gong": {
+      "s": "box-gong"
+    },
+    "boxbude.luft": {
+      "s": "swisch"
+    },
+    "boxbude.hepp": {
+      "s": "box-hepp"
+    },
+    "boxbude.eigen": {
+      "s": "box-eigen"
+    },
+    "boxbude.backe": {
+      "s": "box-backe"
+    },
+    "boxbude.bauch": {
+      "s": "box-bauch"
+    },
+    "boxbude.deckung": {
+      "s": "box-deckung"
+    },
+    "boxbude.wumms": {
+      "s": "box-wumms"
+    },
+    "boxbude.jubel": {
+      "d": "turmspringen-publikum"
+    },
+    "boxbude.plakat": {
+      "s": "flatter"
+    }
   },
-  "pegel": { "box-gong": 0 }, "pegelSchleife": { "a-box-orgel": 0 }
+  "pegel": {
+    "box-backe": -4.1,
+    "box-bauch": -4.3,
+    "box-deckung": -1.4,
+    "box-wumms": -7.5,
+    "box-hepp": -0.6,
+    "box-eigen": 9.5,
+    "box-gong": -3.4
+  },
+  "pegelSchleife": {
+    "a-box-orgel": -5.2
+  }
 }

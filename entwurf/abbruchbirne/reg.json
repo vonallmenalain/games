@@ -1,0 +1,75 @@
+{
+  "seite": "abbruchbirne",
+  "id": "wreckingBall",
+  "titel": "Abbruchbirne",
+  "praefix": "abb",
+  "einheit": "Punkte",
+  "block": "4g102",
+  "global": "LernappAbbruchbirne",
+  "text": "Abbruchbirne: Hol Schwung und reiss ein, was dem Kran im Weg steht – ein riesiger Kran fährt von selbst die Strasse entlang, und an seinem Seil hängt eine tonnenschwere Kugel. Der Finger führt die Laufkatze hin und her und das Seil hinauf und hinunter, den Rest macht das Pendel. Häuser mit rotem Kreuz müssen weg, bevor der Kran da ist; golden gerahmte darf die Kugel nie berühren. Wer tief trifft, holt alles auf einmal herunter – samt Badewannen, Klavieren und Betten.",
+  "baut": "abbruchbirne.js",
+  "tierKommentar": "Eine Abbruchkugel am Kran: Schwung holen und Häuser einreissen; echtes Pendel, frei geführt, Plakatfarben der Sechziger, vom Sommertag bis in die Nacht.",
+  "ansehbar": "{ fassung: \"a1\", eingabe: \"ab\" }",
+  "ansehbarKommentar": "Abbruchbirne: a wohin die Hand die Laufkatze führt (je 6 cm), b das Seil (je 8 cm), c wie weit der Kran ist (Dezimeter); aus Saat und Hand entsteht der Lauf neu.",
+  "klangKommentar": "Abbruchbirne: Stein, Holz und Glas brechen verschieden, der Einsturz grollt, der Schutt prasselt, das Seil ächzt.",
+  "klang": {
+    "abbruchbirne.diesel": {
+      "s": "a-abb-diesel",
+      "schleife": true
+    },
+    "abbruchbirne.seil": {
+      "s": "a-abb-seil",
+      "schleife": true
+    },
+    "abbruchbirne.knarren": {
+      "s": "abb-knarren"
+    },
+    "abbruchbirne.stein": {
+      "s": "abb-stein"
+    },
+    "abbruchbirne.holz": {
+      "s": "abb-holz"
+    },
+    "abbruchbirne.glas": {
+      "s": "abb-glas"
+    },
+    "abbruchbirne.blech": {
+      "s": "abb-blech"
+    },
+    "abbruchbirne.einsturz": {
+      "s": "abb-einsturz"
+    },
+    "abbruchbirne.schutt": {
+      "s": "abb-schutt"
+    },
+    "abbruchbirne.klavier": {
+      "s": "abb-klavier"
+    },
+    "abbruchbirne.knall": {
+      "s": "donner"
+    },
+    "abbruchbirne.zischt": {
+      "s": "zisch"
+    },
+    "abbruchbirne.pfiff": {
+      "s": "pfiff"
+    },
+    "abbruchbirne.wind": {
+      "s": "boee"
+    }
+  },
+  "pegel": {
+    "abb-stein": -10.5,
+    "abb-holz": -5.0,
+    "abb-glas": -1.5,
+    "abb-einsturz": -12.0,
+    "abb-schutt": 9.0,
+    "abb-knarren": 4.0,
+    "abb-klavier": -3.8,
+    "abb-blech": -5.0
+  },
+  "pegelSchleife": {
+    "a-abb-diesel": -17.0,
+    "a-abb-seil": -3.5
+  }
+}

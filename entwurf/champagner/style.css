@@ -1,0 +1,17 @@
+/* === Champagner (champagner.js) – Anfang ======================================== */
+.cha-stage {
+  --cm-accent: #D9A441;
+  --cm-accent-dark: #6b4712;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.cha-stage:not([data-phase="intro"]) .cha-prompt { opacity: 0; }
+.cha-prompt { transition: opacity 0.4s ease; }
+.cha-feld { width: 100%; background: #2a170d; }
+.cha-canvas,
+.cha-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.cha-hud { pointer-events: none; }
+/* === Champagner – Ende ========================================================== */

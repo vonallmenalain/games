@@ -1,0 +1,37 @@
+/* === Abbruchbirne (abbruchbirne.js) – Anfang ========================================== */
+.abb-stage {
+  --cm-accent: #E5472F;
+  --cm-accent-dark: #8e2416;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.abb-stage:not([data-phase="intro"]) .abb-prompt { opacity: 0; }
+.abb-prompt { transition: opacity 0.3s ease; }
+.abb-feld { width: 100%; overflow: hidden; background: #7fcfc4; }
+.abb-canvas { display: block; width: 100%; height: 100%; }
+.abb-hud { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Der kurze Satz für Neue, wie ein aufgeklebter Zettel am Ort des Geschehens. */
+.abb-hinweis {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 5px 12px 6px;
+  border-radius: 4px;
+  background: #fff8e6;
+  color: #2b2233;
+  box-shadow: 0 3px 0 rgba(43, 34, 51, 0.28);
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  pointer-events: none;
+}
+.abb-hinweis-an { opacity: 1; }
+.abb-hinweis[data-gold="1"] { background: #ffc93c; }
+/* === Abbruchbirne – Ende ============================================================== */

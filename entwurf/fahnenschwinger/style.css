@@ -1,0 +1,16 @@
+/* === Fahnenschwinger (fahnenschwinger.js) – Anfang ================================ */
+.fah-stage {
+  --cm-accent: #E3001B;
+  --cm-accent-dark: #8f0a18;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.fah-stage:not([data-phase="intro"]) .fah-prompt { opacity: 0; }
+.fah-prompt { transition: opacity 0.3s ease; }
+.fah-feld { width: 100%; background: #f6efe3; }
+.fah-canvas { display: block; width: 100%; height: 100%; }
+.fah-canvas[hidden] { display: none; }
+/* === Fahnenschwinger – Ende ======================================================= */

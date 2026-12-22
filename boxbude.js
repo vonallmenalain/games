@@ -1196,7 +1196,10 @@
   KUNST.b = {
     pal: palette("b", "#f7e6bb", "#e2ab52", "#a4541f", "#3a1f1b", "#ffe9a0", { strahl: "#d9532f", blatt: "#f7e6bb" }),
     mass: { schulter: [0.98, 1.42], hals: 1.62, arm: [0.56, 0.42], hand: 1, auge: [0.25, 0.84, 0.88], braue: [0.27, 1.1], nase: [0, 0.68], mund: [0, 0.14, 0.86], schnauz: [0, 0.46], hut: [0, 1.32] },
-    name: ["Bäckermeister", "BÜRLI"], satz: "wischt sich erst die Hand ab", laut: 0.92,
+    name: ["Bäckermeister", "BÜRLI"], satz: "wischt sich erst die Hand ab", kulisse: (T, S) => wappenLegen(T, S),
+    // Seine Eigenheit: Die Hand, mit der er gleich schlägt, reibt über die Schürze.
+    eigen(m, k, B) { const sd = B.typ || 1, a = sd < 0 ? LX : RX, b = sd < 0 ? RX : LX, w = Math.sin(k * TAU * 2.5); Z[a] = sd * 0.42 + 0.26 * w; Z[a + 1] = HUEFTE + 0.5 + 0.06 * w; Z[a + 2] = 0.98; Z[a + 3] = sd * 2.2; Z[b] = -sd * 0.6; Z[LEHN] = -sd * 0.06; Z[KW] = sd * 0.14; Z[KY] = -0.06; Z[PUX] = sd * 0.8; Z[PUY] = -1; Z[BH] = 0.05; fig.mund = 0; },
+    eigenTon(S, B) { ton("eigen", { laut: 0.7, wer: "b", hoehe: seitenTon(B.typ) }, 0); },
     teile: () => {
       const rumpf = spiegel([[0, 1.86], [0.5, 1.82], [0.98, 1.6], [1.2, 1.2], [1.3, 0.7], [1.34, 0.2], [1.14, -0.24], [0.6, -0.42], [0, -0.46]]);
       const schuerze = spiegel([[0, 1.3], [0.5, 1.34, 1], [0.6, 0.86], [1.1, 0.42], [1.18, 0.1], [1.0, -0.3], [0.96, -1.0, 1], [0, -1.12]]);
@@ -1245,10 +1248,321 @@
           const R = pfad([[-0.56, 0.3, 1], [0, 0.23], [0.56, 0.3, 1], [0.55, -0.06, 1], [0, -0.13], [-0.55, -0.06, 1]]); form(q, R, F.weiss, 0.036); stein(q, "#c79a5b", (s) => { fleck(s, -0.5, 0.1, 0.2, 0.3, 0.9); fleck(s, 0.5, 0.1, 0.2, 0.3, 0.9); });
           strich(q, [[-0.54, 0.02], [0, -0.05], [0.54, 0.02]], 0.05, F.rot, 0.2);
         }, { nx: 6, ny: 6 }],
-        ...plakatTeile("Bäckermeister", "BÜRLI", "«Er wischt sich erst die Hand ab»", F.rot, F.gruen)];
+        wappen(F.rot, F.rotTief, (q) => { for (const [d, c] of [[0.2, F.tinte], [0.13, F.ocker]]) strich(q, [[0.3, -0.42], [-0.16, -0.06], [-0.44, 0.22], [-0.2, 0.44], [0, 0.16], [0.2, 0.44], [0.44, 0.22], [0.16, -0.06], [-0.3, -0.42]], d, c); }),
+        ...plakatTeile("Bäckermeister", "BÜRLI", "«Er wischt sich erst die Hand ab»", F.rot, "#f0b04a")];
     },
   };
-  for (const a of kern.ARTEN) KUNST[a] ||= KUNST.b;
+
+  // Eine Form mit Schatten am Rand und einem Licht: spart viele Zeilen.
+  function koerper(q, p, farbe, tief, o = {}) {
+    const P = p instanceof Path2D ? p : pfad(p);
+    form(q, P, farbe, o.dick ?? 0.038);
+    if (tief) stein(q, tief, (s) => { randSchatten(s, P, o.dx ?? 0.08, o.dy ?? -0.04, o.breit ?? 0.24, o.a ?? 0.85); o.dunkel?.(s); });
+    if (o.hell) stein(q, o.licht || "#fff1cf", o.hell);
+    return P;
+  }
+  const beide = (tun) => { tun(-1); tun(1); };
+  // Das Schild am Mast: ein Oval mit dem Zeichen des Gegners (nur, wo Platz ist).
+  const wappen = (farbe, tief, malen) => ["wappen", [-0.86, -1.1, 0.86, 1.3], (q) => {
+    strich(q, [[-0.3, 1.28], [-0.12, 1.0], [0, 0.9]], 0.05, F.tinte, 0.1); strich(q, [[0.3, 1.28], [0.12, 1.0], [0, 0.9]], 0.05, F.tinte, 0.1);
+    koerper(q, rund(0, 0, 0.76, 0.94), farbe, tief, { dick: 0.05, breit: 0.3 }); q.strokeStyle = F.weiss; q.lineWidth = 0.035; q.stroke(rund(0, 0, 0.65, 0.83)); malen(q);
+  }, { nx: 1, ny: 1, d: 0.7 }];
+  const wappenLegen = (T, S) => { if (view.hoch || view.halb < 3.1) return; const w = 0.03 * Math.sin(state.zeit * 1.3 + S.nr); beide((s) => bild(T.wappen, s * Math.min(2.9, view.halb - 1.0), 3.45, w * s, 1)); };
+
+  // ---- Der Matrose: schaukelt, dreht den Arm wie eine Windmühle, schlägt zweimal
+  KUNST.m = {
+    pal: palette("m", "#d7ead0", "#6bb3a0", "#1f6a66", "#0c2b31", "#fff3b8", { strahl: "#2f8f83", blatt: "#e6efd2", oben: [0.76, 0.84, 0.88], unten: [1.03, 1.05, 0.98] }),
+    mass: { schulter: [1.02, 1.46], hals: 1.6, arm: [0.52, 0.44], hand: 1, auge: [0.2, 0.92, 0.84], braue: [0.23, 1.16], nase: [0, 0.76], mund: [0, 0.4, 0.72], hut: [0, 1.36] },
+    kulisse: wappenLegen,
+    deckung(m) { const w = Math.sin(fig.takt * 2.1); Z[HX] = 0.24 * w; Z[LEHN] = -0.13 * w; Z[KW] = 0.12 * w; Z[LX] += 0.2 * w; Z[RX] += 0.2 * w; },
+    eigen(m, k, B) { const sd = B.typ || 1, a = sd < 0 ? LX : RX, w = k * TAU * 1.15 - 0.6; ausholen(m, sd, 0.35); Z[a] = sd * (1.02 + 0.2 * Math.sin(w)); Z[a + 1] = HUEFTE + 1.5 + 1.05 * Math.sin(w); Z[a + 2] = 1.1 + 0.15 * Math.cos(w); Z[a + 3] = -sd * w * 0.35; Z[HX] = sd * 0.14; fig.mund = 3; },
+    eigenTon(S, B) { ton("eigen", { laut: 0.7, wer: "m", hoehe: seitenTon(B.typ) }, 0); },
+    vorn(T) { bild(T.pfeife, 0.2, 0.36, -0.12 + 0.05 * Math.sin(fig.takt * 5) + V[KW] * 0.03, 1); },
+    teile: () => [...gesicht(), handschuh("#2d7a68", "#0f332d", "#a5dcc0"), ["arm", [-0.3, 0, 0.3, 1.5], (q) => { armMalen(q, 1.5, F.haut, F.weiss, 0.34, "#24506b", { tief: "#24506b" }); const T = "#1f6a66"; q.strokeStyle = T; q.lineWidth = 0.032; q.lineCap = "round"; q.beginPath(); q.moveTo(0, 0.78); q.lineTo(0, 0.5); q.moveTo(-0.07, 0.72); q.lineTo(0.07, 0.72); q.moveTo(-0.12, 0.6); q.quadraticCurveTo(-0.08, 0.49, 0, 0.49); q.quadraticCurveTo(0.08, 0.49, 0.12, 0.6); q.stroke(); q.beginPath(); q.arc(0, 0.81, 0.035, 0, TAU); q.stroke(); }, { nx: 2, ny: 8, farbe: F.haut }],
+      ["beine", [-1.35, -1.9, 1.35, 0.3], (q) => { beide((s) => koerper(q, [[s * 0.04, 0.2], [s * 0.9, 0.2], [s * 0.86, -0.8], [s * 1.16, -1.9, 1], [s * 0.16, -1.9, 1], [s * 0.1, -0.8]], F.weiss, "#24506b", { breit: 0.32 })); form(q, pfad([[-0.9, 0.24, 1], [0.9, 0.24, 1], [0.9, 0.04, 1], [-0.9, 0.04, 1]]), "#24506b", 0.03); for (const x of [-0.5, -0.2, 0.2, 0.5]) form(q, rund(x, -0.12, 0.05), F.ocker, 0.018); }, { nx: 2, ny: 3 }],
+      ["rumpf", [-1.48, -0.6, 1.48, 2.0], (q) => {
+        const p = pfad(spiegel([[0, 1.84], [0.5, 1.82], [1.1, 1.62], [1.3, 1.2], [1.06, 0.5], [0.88, -0.05], [0.88, -0.44], [0, -0.5]]));
+        form(q, p, F.weiss, 0.045); q.save(); q.clip(p); q.strokeStyle = "#24506b"; q.lineWidth = 0.115; for (let i = -3; i < 9; i += 1) { const y = i * 0.25 - 0.1; q.beginPath(); q.moveTo(-1.5, y + 0.12); q.quadraticCurveTo(-0.5, y - 0.1 + 0.05 * Math.sin(i), 0, y + 0.03); q.quadraticCurveTo(0.5, y - 0.1, 1.5, y + 0.12); q.stroke(); } q.restore();
+        stein(q, "#12303f", (s) => { randSchatten(s, p, 0.12, -0.04, 0.36, 0.95); fleck(s, 0, 0.98, 0.16, 0.5, 0.6); fleck(s, 0.5, 0.86, 0.5, 0.14, 0.55); fleck(s, -0.5, 0.86, 0.5, 0.14, 0.55); });
+        const K1 = pfad([[-0.62, 1.86], [-1.02, 1.66], [-0.6, 1.2], [0, 0.72, 1], [0.6, 1.2], [1.02, 1.66], [0.62, 1.86], [0.3, 1.5], [0, 1.18, 1], [-0.3, 1.5]]); koerper(q, K1, "#24506b", "#0c2b31", { breit: 0.14 });
+        for (const d of [0.09, 0.15]) strich(q, [[-0.98 + d, 1.62], [-0.58, 1.2 + d], [0, 0.72 + d * 1.3], [0.58, 1.2 + d], [0.98 - d, 1.62]], 0.028, F.weiss, 0.05);
+        koerper(q, [[-0.1, 0.84], [0.1, 0.84], [0.22, 0.3, 1], [0.02, 0.42], [-0.2, 0.26, 1]], F.rot, F.rotTief, { breit: 0.1, dick: 0.03 }); form(q, rund(0, 0.82, 0.12, 0.09), F.rot, 0.03);
+      }, { nx: 10, ny: 10 }],
+      ["kopf", [-0.95, -0.42, 0.95, 1.7], (q) => {
+        beide((s) => { koerper(q, rund(s * 0.68, 0.86, 0.13, 0.17), F.haut, F.hautTief, { breit: 0.1, dick: 0.034 }); }); form(q, rund(-0.76, 0.66, 0.06), null, 0.02); q.strokeStyle = F.ocker; q.lineWidth = 0.035; q.stroke(rund(-0.76, 0.66, 0.055));
+        const p = pfad(spiegel([[0, 1.6], [0.44, 1.56], [0.62, 1.24], [0.64, 0.8], [0.66, 0.4], [0.5, 0.05], [0, -0.05]]));
+        form(q, p, F.haut, 0.044); stein(q, F.hautTief, (s) => { randSchatten(s, p, 0.08, -0.05, 0.2, 0.9); fleck(s, 0, 1.34, 0.62, 0.22, 0.8); beide((t) => fleck(s, t * 0.22, 1.05, 0.2, 0.1, 0.5)); }); stein(q, F.rot, (s) => beide((t) => fleck(s, t * 0.44, 0.7, 0.2, 0.14, 0.9))); stein(q, "#fff1cf", (s) => beide((t) => fleck(s, t * 0.46, 0.8, 0.1, 0.05, 0.9)));
+        // Der Vollbart, in dem ein halbes Nest Platz hätte.
+        const B = pfad([[-0.7, 1.0, 1], [-0.62, 0.72], [-0.4, 0.62], [-0.18, 0.66], [0, 0.6], [0.18, 0.66], [0.4, 0.62], [0.62, 0.72], [0.7, 1.0, 1], [0.82, 0.5], [0.7, 0.06], [0.5, -0.2, 1], [0.38, -0.16], [0.24, -0.34, 1], [0.08, -0.22], [-0.08, -0.36, 1], [-0.24, -0.2], [-0.42, -0.28, 1], [-0.62, -0.02], [-0.82, 0.46]]);
+        koerper(q, B, "#c4552a", "#6b1f14", { breit: 0.24 });
+        for (let i = -6; i <= 6; i += 1) { const x = i * 0.11; strich(q, [[x * 0.8, 0.26], [x * 1.05, 0.02], [x * 1.02, -0.2]], 0.026, i % 2 ? "#6b1f14" : "#ef9455"); } beide((s) => { strich(q, [[s * 0.66, 0.7], [s * 0.7, 0.44], [s * 0.6, 0.16]], 0.03, "#6b1f14"); strich(q, [[s * 0.12, 0.6], [s * 0.34, 0.56], [s * 0.5, 0.42]], 0.05, "#ef9455"); });
+      }, { nx: 12, ny: 12, d: 1.1 }],
+      ["nase", [-0.26, -0.2, 0.26, 0.3], (q) => koerper(q, [[-0.06, 0.24], [0.08, 0.24], [0.12, 0.06], [0.2, -0.06], [0.1, -0.15], [-0.08, -0.15], [-0.18, -0.05], [-0.1, 0.08]], F.haut, F.rot, { dick: 0.03, breit: 0.12, hell: (s) => fleck(s, -0.02, 0.04, 0.07, 0.09, 1) }), { nx: 3, ny: 3, d: 1.1 }],
+      ["braue", [-0.24, -0.12, 0.24, 0.16], (q) => { strich(q, [[-0.19, -0.03], [-0.02, 0.06], [0.19, 0.03]], 0.15, F.tinte, 0.4); strich(q, [[-0.15, -0.02], [-0.01, 0.06], [0.15, 0.03]], 0.09, "#c4552a", 0.4); }, { nx: 1, ny: 1 }],
+      ["pfeife", [-0.08, -0.3, 0.62, 0.3], (q) => { strich(q, [[-0.02, 0.0], [0.18, -0.08], [0.36, -0.14]], 0.08, F.tinte, 0.1); koerper(q, [[0.3, -0.22], [0.5, -0.2], [0.54, 0.1, 1], [0.28, 0.1, 1]], F.braun, "#321610", { breit: 0.1, dick: 0.028 }); stein(q, "#ff7a2a", (s) => fleck(s, 0.41, 0.1, 0.14, 0.06, 1)); }, { nx: 1, ny: 1 }],
+      ["hut", [-0.95, -0.34, 1.05, 0.72], (q) => { strich(q, [[0.55, 0.02], [0.78, -0.1], [0.72, -0.3]], 0.1, F.tinte, 0.3); strich(q, [[0.55, 0.05], [0.9, 0.0], [0.96, -0.2]], 0.1, F.tinte, 0.3); const p = koerper(q, spiegel([[0, 0.5], [0.5, 0.5], [0.84, 0.36], [0.76, 0.14], [0.58, 0.06, 1], [0, 0.0]]), F.weiss, "#24506b", { breit: 0.2, dick: 0.042 }); void p; koerper(q, [[-0.6, 0.14, 1], [0, 0.06], [0.6, 0.14, 1], [0.6, -0.12, 1], [0, -0.2], [-0.6, -0.12, 1]], "#24506b", "#0c2b31", { breit: 0.1 }); schrift(q, "AHOI", 0, -0.13, 0.15, F.glut, { dick: 0.01 }); koerper(q, rund(0, 0.56, 0.12, 0.11), F.rot, F.rotTief, { breit: 0.1, dick: 0.03 }); }, { nx: 6, ny: 4 }],
+      wappen("#24506b", "#0c2b31", (q) => { q.strokeStyle = F.glut; q.lineWidth = 0.11; q.lineCap = "round"; q.beginPath(); q.moveTo(0, 0.36); q.lineTo(0, -0.5); q.moveTo(-0.22, 0.16); q.lineTo(0.22, 0.16); q.moveTo(-0.42, -0.16); q.quadraticCurveTo(-0.32, -0.52, 0, -0.52); q.quadraticCurveTo(0.32, -0.52, 0.42, -0.16); q.stroke(); q.beginPath(); q.arc(0, 0.48, 0.1, 0, TAU); q.stroke(); }),
+      ...plakatTeile("Matrose", "HEIN", "«Er schlägt immer zweimal»", "#ef6a3a", "#8fd0c0")],
+  };
+
+  // ---- Der Turnlehrer: täuscht an. Erst wenn der Schnauz zuckt, gilt es
+  KUNST.t = {
+    pal: palette("t", "#fbe3cd", "#ee9a78", "#b04a33", "#3a1418", "#fff0c0", { strahl: "#2f6f9a", blatt: "#fbe9cf", oben: [0.88, 0.8, 0.82] }),
+    mass: { schulter: [0.8, 1.66], hals: 1.86, arm: [0.36, 0.3], hand: 0.96, lang: 1.75, auge: [0.19, 0.98, 0.8], braue: [0.21, 1.22], nase: [0, 0.8], mund: [0, 0.24, 0.66], schnauz: [0, 0.48], hut: [0, 1.3] },
+    kulisse: wappenLegen,
+    deckung(m) { const w = fig.takt * 6.2; Z[LX] = -0.42 + 0.17 * Math.cos(w); Z[LY] = HUEFTE + m.hals - 0.1 + 0.17 * Math.sin(w); Z[RX] = 0.5 + 0.17 * Math.cos(w + Math.PI); Z[RY] = HUEFTE + m.hals - 0.3 + 0.17 * Math.sin(w + Math.PI); Z[LEHN] = 0.05; Z[BH] = 0.05; },
+    eigen(m, k, B) { ausholen(m, B.typ, 0.85 * sanft(k * 2)); fig.mund = 0; Z[BW] = 0.2; Z[BH] = 0.08; },
+    zeichen(m, k, B) { ausholen(m, B.typ, 1); Z[E1] = 1.3 * Math.sin(fig.takt * 44); fig.mund = 1; },
+    eigenTon() { ton("eigen", { laut: 0.6, wer: "t" }, 0); },
+    // Zuckt der Schnauz, blitzt er auch.
+    kopf(T, m) { const S = state.S; if (S.phase === "zeichen" && S.G.art === "t") { toenen(F.glut, 0.95); bild(gfx.gemein.teile.glanz, m.schnauz[0], m.schnauz[1] + 0.06, 0, 1.05, 0.5); decke(1); } },
+    teile: () => [...gesicht(), handschuh("#2f5f8a", "#122a44", "#a8cbe0"), ["arm", [-0.3, 0, 0.3, 1.7], (q) => armMalen(q, 1.7, F.haut, "", 0), { nx: 2, ny: 8, farbe: F.haut }],
+      ["beine", [-1.0, -1.9, 1.0, 0.3], (q) => { beide((s) => { const P0 = koerper(q, [[s * 0.03, 0.2], [s * 0.66, 0.2], [s * 0.6, -0.8], [s * 0.54, -1.9, 1], [s * 0.14, -1.9, 1], [s * 0.1, -0.8]], "#2f5f8a", "#122a44", { breit: 0.2 }); void P0; strich(q, [[s * 0.6, 0.1], [s * 0.54, -0.8], [s * 0.48, -1.88]], 0.06, F.weiss, 0.05); }); }, { nx: 2, ny: 3 }],
+      ["rumpf", [-1.0, -0.6, 1.0, 2.3], (q) => {
+        const p = koerper(q, spiegel([[0, 2.16], [0.24, 2.12], [0.4, 1.96], [0.78, 1.84], [0.92, 1.62], [0.78, 1.1], [0.64, 0.4], [0.68, -0.1], [0.66, -0.44], [0, -0.5]]), F.haut, F.hautTief, { dick: 0.045, dunkel: (s) => fleck(s, 0, 1.9, 0.3, 0.3, 0.8) });
+        void p; const W = koerper(q, [[-0.52, 1.9, 1], [-0.36, 1.94, 1], [-0.28, 1.46], [0, 1.3], [0.28, 1.46], [0.36, 1.94, 1], [0.52, 1.9, 1], [0.54, 1.5], [0.8, 1.14, 1], [0.64, 0.4], [0.68, -0.1], [0.66, -0.44, 1], [-0.66, -0.44, 1], [-0.68, -0.1], [-0.64, 0.4], [-0.8, 1.14, 1], [-0.54, 1.5]], F.weiss, "#c79a5b", { breit: 0.24, dick: 0.034 }); void W;
+        strich(q, [[-0.36, 1.92], [-0.28, 1.46], [0, 1.29], [0.28, 1.46], [0.36, 1.92]], 0.06, F.rot, 0.1); strich(q, [[-0.55, 1.5], [-0.62, 1.34], [-0.79, 1.14]], 0.05, F.rot, 0.1); strich(q, [[0.55, 1.5], [0.62, 1.34], [0.79, 1.14]], 0.05, F.rot, 0.1);
+        strich(q, [[-0.3, 1.1], [-0.36, 0.7], [-0.26, 0.3]], 0.028); strich(q, [[0.26, 1.0], [0.34, 0.66], [0.3, 0.3]], 0.028); form(q, pfad([[-0.7, -0.04, 1], [0.7, -0.04, 1], [0.7, -0.28, 1], [-0.7, -0.28, 1]]), F.rot, 0.03); form(q, pfad([[-0.13, 0, 1], [0.13, 0, 1], [0.13, -0.32, 1], [-0.13, -0.32, 1]]), F.ocker, 0.028);
+        strich(q, [[-0.24, 1.98], [-0.14, 1.4], [0.02, 1.0]], 0.024); strich(q, [[0.24, 1.98], [0.16, 1.4], [0.02, 1.0]], 0.024); koerper(q, [[-0.1, 0.98], [0.06, 1.0], [0.24, 0.98, 1], [0.24, 0.88, 1], [0.08, 0.86], [0.02, 0.76], [-0.1, 0.8]], F.ocker, F.ockerTief, { breit: 0.08, dick: 0.026 });
+        schrift(q, "TV", 0.0, 0.42, 0.22, F.rot, { dick: 0 });
+      }, { nx: 8, ny: 10 }],
+      ["kopf", [-0.78, -0.3, 0.78, 1.7], (q) => {
+        beide((s) => koerper(q, [[s * 0.44, 1.12], [s * 0.66, 1.2], [s * 0.72, 0.96], [s * 0.58, 0.74], [s * 0.44, 0.74]], F.haut, F.hautTief, { breit: 0.1, dick: 0.032 }));
+        const p = koerper(q, spiegel([[0, 1.6], [0.36, 1.52], [0.5, 1.2], [0.48, 0.8], [0.42, 0.36], [0.26, -0.06], [0.12, -0.16], [0, -0.17]]), F.haut, F.hautTief, { dick: 0.044, breit: 0.18, dunkel: (s) => { fleck(s, 0, 1.38, 0.5, 0.2, 0.6); beide((t) => { fleck(s, t * 0.2, 1.1, 0.18, 0.09, 0.55); fleck(s, t * 0.36, 0.56, 0.14, 0.3, 0.8); }); }, hell: (s) => { fleck(s, -0.14, 1.46, 0.16, 0.07, 1); fleck(s, 0, -0.04, 0.12, 0.06, 0.9); } }); void p;
+        strich(q, [[-0.06, -0.02], [0, -0.06], [0.06, -0.02]], 0.03); beide((s) => { strich(q, [[s * 0.4, 0.8], [s * 0.3, 0.62], [s * 0.34, 0.42]], 0.026); strich(q, [[s * 0.06, 1.3], [s * 0.18, 1.33], [s * 0.3, 1.3]], 0.02); form(q, pfad([[s * 0.46, 1.36], [s * 0.56, 1.2], [s * 0.53, 0.94, 1], [s * 0.44, 1.1]]), F.tinte, 0.01); });
+      }, { nx: 10, ny: 12, d: 1.1 }],
+      ["nase", [-0.24, -0.24, 0.24, 0.32], (q) => koerper(q, [[-0.05, 0.28], [0.07, 0.28], [0.1, 0.04], [0.19, -0.12], [0.06, -0.2], [-0.08, -0.17], [-0.12, -0.04]], F.haut, F.hautTief, { dick: 0.028, breit: 0.1, hell: (s) => fleck(s, 0.03, 0.02, 0.05, 0.16, 1) }), { nx: 3, ny: 3, d: 1.1 }],
+      ["schnauz", [-0.86, -0.3, 0.86, 0.5], (q) => { koerper(q, spiegel([[0, 0.07], [0.16, 0.12], [0.36, 0.03], [0.54, 0.02], [0.66, 0.16], [0.6, 0.3], [0.52, 0.26, 1], [0.6, 0.4], [0.76, 0.3], [0.76, 0.06], [0.58, -0.13], [0.34, -0.17], [0.14, -0.13], [0, -0.09]]), "#2a1a1c", "", { dick: 0.03 }); beide((s) => { strich(q, [[s * 0.08, 0.02], [s * 0.34, -0.06], [s * 0.6, -0.04]], 0.034, "#9a6a4a"); strich(q, [[s * 0.62, 0.34], [s * 0.72, 0.24], [s * 0.7, 0.08]], 0.026, "#9a6a4a"); }); }, { nx: 8, ny: 4, d: 1.1 }],
+      ["braue", [-0.24, -0.12, 0.24, 0.16], (q) => strich(q, [[-0.18, -0.04], [-0.02, 0.06], [0.19, 0.05]], 0.085, F.tinte, 0.5), { nx: 1, ny: 1 }],
+      // Die Haare sitzen lose: Nach ein paar Treffern weiss man, warum.
+      ["hut", [-0.62, -0.36, 0.7, 0.5], (q) => { koerper(q, [[-0.54, -0.22, 1], [-0.56, 0.06], [-0.32, 0.32], [0.08, 0.38], [0.44, 0.24], [0.56, -0.02], [0.52, -0.24, 1], [0.4, -0.02], [0.14, 0.05], [-0.14, 0.0, 1], [-0.34, 0.02], [-0.44, -0.1]], "#2a1a1c", "", { dick: 0.03 }); strich(q, [[-0.14, 0.03], [-0.1, 0.2], [0.02, 0.34]], 0.04, F.haut); for (const [a, b] of [[0.02, 0.2], [0.14, 0.34], [-0.26, -0.44]]) strich(q, [[a, 0.12], [(a + b) / 2, 0.24], [b, 0.14]], 0.034, "#9a6a4a"); strich(q, [[0.3, 0.3], [0.5, 0.42], [0.6, 0.3]], 0.06); }, { nx: 4, ny: 3 }],
+      wappen("#2f5f8a", "#122a44", (q) => { beide((s) => { q.save(); q.rotate(s * 0.6); koerper(q, [[-0.05, -0.5, 1], [0.05, -0.5, 1], [0.13, 0.24], [0.06, 0.5], [-0.06, 0.5], [-0.13, 0.24]], F.glut, F.ockerTief, { breit: 0.1, dick: 0.03 }); q.restore(); }); }),
+      ...plakatTeile("Turnlehrer", "ZACK", "«Erst wenn der Schnauz zuckt»", F.rot, "#8fc0e6")],
+  };
+
+  // ---- Der Kraftmensch: holt tief Luft, dann der Rundschlag
+  const leopard = (q, P0, n, r) => { q.save(); q.clip(P0); for (let i = 0; i < n; i += 1) { const x = (r() - 0.5) * 2.9, y = -0.6 + r() * 2.6, s = 0.05 + r() * 0.045; q.fillStyle = F.braun; q.fill(rund(x, y, s * 0.8, s * 0.6, r() * 3)); q.strokeStyle = F.tinte; q.lineWidth = 0.032; q.lineCap = "round"; const w = r() * 6; q.beginPath(); q.ellipse(x, y, s * 1.3, s * 1.1, 0, w, w + 2.2); q.stroke(); q.beginPath(); q.ellipse(x, y, s * 1.3, s * 1.1, 0, w + 3, w + 5); q.stroke(); } q.restore(); };
+  KUNST.k = {
+    pal: palette("k", "#f3cf7a", "#a8577a", "#4c2450", "#1d0f24", "#ffe9a0", { strahl: "#7b3a6a", blatt: "#f7dc96", oben: [0.78, 0.7, 0.84], unten: [1.1, 1.0, 0.9] }),
+    mass: { schulter: [1.26, 1.46], hals: 1.6, arm: [0.7, 0.52], hand: 1.1, lang: 1.6, auge: [0.18, 0.72, 0.72], braue: [0.19, 0.92], nase: [0, 0.56], mund: [0, 0.16, 0.7], schnauz: [0, 0.34], hut: [0, 1.0] },
+    kulisse: wappenLegen,
+    deckung() { const s = Math.sin(fig.takt * 2.2); Z[LX] = -0.86; Z[RX] = 0.9; Z[QU] = 0.025 * s; Z[HX] = 0.08 * Math.sin(fig.takt * 1.1); Z[LY] -= 0.1; Z[RY] -= 0.1; },
+    eigen(m, k, B) {
+      const a = sanft(k * 1.5);
+      if (B.typ === 0) { Z[QU] = -0.12 * a; Z[KY] = 0.14 * a; Z[KS] = 1 + 0.08 * a; Z[LX] = -lerp(0.8, 1.18, a); Z[RX] = -Z[LX]; Z[LY] = Z[RY] = HUEFTE + lerp(1.5, 1.0, a); Z[AUF] = 1.25; Z[BH] = 0.1 * a; fig.mund = 2; } else { ausholen(m, B.typ, 0.6 * a); fig.mund = 0; }
+    },
+    zeichen(m, k, B) { if (B.typ === 0) rundHolen(m, sanft(k * 2.4)); else { const a = B.typ < 0 ? LX : RX; ausholen(m, B.typ, 1); Z[a] = B.typ * 0.92; Z[a + 1] = HUEFTE + m.hals + 1.35; Z[a + 3] = -B.typ * 0.2; } },
+    eigenTon(S, B) { if (B.typ === 0) ton("eigen", { laut: 0.9, wer: "k" }, 0); },
+    offen() { Z[HY] = -0.22; Z[QU] = 0.07 + 0.03 * Math.sin(fig.takt * 14); fig.mund = 4; },
+    teile: () => {
+      const r = kern.wuerfel(23);
+      return [...gesicht(), handschuh("#7b2436", "#36101c", "#e08a7a"), ["arm", [-0.3, 0, 0.3, 1.5], (q) => { armMalen(q, 1.5, F.haut, "", 0); stein(q, F.hautTief, (s) => { fleck(s, 0.1, 0.9, 0.2, 0.3, 0.7); fleck(s, -0.05, 0.34, 0.3, 0.1, 0.6); }); q.fillStyle = F.rot; q.fill(pfad([[0, 0.92, 1], [0.12, 1.06], [0.06, 1.14], [0, 1.08, 1], [-0.06, 1.14], [-0.12, 1.06]])); q.save(); q.translate(0, 0.79); schrift(q, "MAMI", 0, 0, 0.085, F.gruenTief, { dick: 0 }); q.restore(); q.fillStyle = F.braun; q.fillRect(-0.3, 0.02, 0.6, 0.2); q.fillStyle = F.tinte; q.fillRect(-0.3, 0.21, 0.6, 0.03); for (const x of [-0.16, 0, 0.16]) { q.fillStyle = F.ocker; q.fill(rund(x, 0.12, 0.035)); } }, { nx: 2, ny: 8, farbe: F.haut }],
+        ["beine", [-1.35, -1.9, 1.35, 0.3], (q) => { beide((s) => { koerper(q, [[s * 0.06, 0], [s * 0.86, 0], [s * 0.84, -0.7], [s * 0.6, -1.2], [s * 0.72, -1.9, 1], [s * 0.2, -1.9, 1], [s * 0.18, -1.0]], F.haut, F.hautTief, { breit: 0.26, dunkel: (t) => fleck(t, s * 0.5, -1.1, 0.4, 0.16, 0.8) }); koerper(q, [[s * 0.14, -1.42, 1], [s * 0.72, -1.42, 1], [s * 0.76, -1.95, 1], [s * 0.16, -1.95, 1]], F.rot, F.rotTief, { breit: 0.1 }); }); const H = pfad([[-0.92, 0.28, 1], [0.92, 0.28, 1], [0.98, -0.44], [0.7, -0.62, 1], [0.4, -0.5], [0.1, -0.66, 1], [-0.2, -0.48], [-0.5, -0.64, 1], [-0.98, -0.42]]); koerper(q, H, F.ocker, F.ockerTief, { breit: 0.2 }); q.save(); q.translate(0, -0.6); leopard(q, (() => { const Q = new Path2D(); Q.addPath(H, new DOMMatrix([1, 0, 0, 1, 0, 0.6])); return Q; })(), 34, r); q.restore(); }, { nx: 2, ny: 3 }],
+        ["rumpf", [-1.62, -0.6, 1.62, 2.1], (q) => {
+          const p = koerper(q, spiegel([[0, 1.86], [0.5, 1.94], [1.16, 1.86], [1.48, 1.5], [1.4, 1.0], [1.08, 0.5], [0.86, 0], [0.88, -0.44], [0, -0.5]]), F.haut, F.hautTief, { dick: 0.048, breit: 0.3, dunkel: (s) => { fleck(s, 0, 1.76, 0.6, 0.2, 0.8); beide((t) => { fleck(s, t * 0.55, 0.82, 0.62, 0.16, 0.95, t * 0.1); fleck(s, t * 0.8, 0.4, 0.2, 0.5, 0.6); }); fleck(s, 0, 0.9, 0.1, 0.6, 0.7); fleck(s, 0, 0.42, 0.5, 0.06, 0.6); fleck(s, 0, 0.12, 0.5, 0.06, 0.6); }, hell: (s) => beide((t) => fleck(s, t * 0.6, 1.4, 0.3, 0.14, 0.9)) });
+          strich(q, [[-1.1, 0.98], [-0.6, 0.74], [-0.08, 0.9]], 0.05); strich(q, [[1.1, 0.98], [0.6, 0.74], [0.08, 0.9]], 0.05); strich(q, [[0, 1.5], [0.03, 0.8], [0, 0.1]], 0.035); for (const y of [0.46, 0.2]) beide((s) => strich(q, [[s * 0.06, y], [s * 0.26, y - 0.04], [s * 0.44, y + 0.03]], 0.032));
+          for (let i = 0; i < 16; i += 1) { const x = (r() - 0.5) * 0.6, y = 1.0 + r() * 0.44; strich(q, [[x, y], [x + 0.04, y - 0.05], [x + 0.01, y - 0.1]], 0.018); }
+          const L1 = pfad([[-1.28, 1.86], [-0.76, 1.98, 1], [-0.5, 1.5], [0.2, 0.86], [0.96, 0.36, 1], [0.9, -0.5, 1], [-0.9, -0.5, 1], [-0.9, 0.1], [-1.12, 0.62, 1], [-0.98, 1.2]]); q.save(); q.clip(p); koerper(q, L1, F.ocker, F.ockerTief, { breit: 0.24, dunkel: (s) => fleck(s, -0.2, 0.1, 0.8, 0.3, 0.4) }); leopard(q, L1, 60, r); q.restore();
+          strich(q, [[-0.76, 1.96], [-0.5, 1.5], [0.2, 0.86], [0.95, 0.36]], 0.06); form(q, pfad([[-0.92, -0.06, 1], [0.92, -0.06, 1], [0.92, -0.34, 1], [-0.92, -0.34, 1]]), F.braun, 0.034); koerper(q, rund(0, -0.2, 0.25, 0.21), F.glut, F.ockerTief, { breit: 0.14, dick: 0.036 }); schrift(q, "H", 0, -0.29, 0.2, F.tinte, { dick: 0 });
+        }, { nx: 12, ny: 10 }],
+        ["kopf", [-0.8, -0.34, 0.8, 1.36], (q) => {
+          beide((s) => koerper(q, rund(s * 0.5, 0.68, 0.12, 0.15), F.haut, F.hautTief, { breit: 0.1, dick: 0.032 }));
+          koerper(q, spiegel([[0, 1.24], [0.32, 1.18], [0.46, 0.9], [0.48, 0.56], [0.6, 0.24], [0.52, -0.1], [0.3, -0.22], [0, -0.22]]), F.haut, F.hautTief, { dick: 0.044, breit: 0.18, dunkel: (s) => { fleck(s, 0, 1.06, 0.44, 0.14, 0.5); fleck(s, 0, -0.18, 0.5, 0.12, 0.8); beide((t) => fleck(s, t * 0.19, 0.82, 0.17, 0.08, 0.6)); }, hell: (s) => { fleck(s, -0.14, 1.12, 0.17, 0.07, 1); beide((t) => fleck(s, t * 0.38, 0.42, 0.1, 0.06, 0.9)); } });
+          stein(q, F.rot, (s) => beide((t) => fleck(s, t * 0.4, 0.34, 0.2, 0.15, 0.8))); strich(q, [[-0.1, -0.12], [0, -0.04], [0.1, -0.12]], 0.035); beide((s) => strich(q, [[s * 0.46, 0.16], [s * 0.36, 0.06], [s * 0.3, 0.14]], 0.026)); strich(q, [[0.02, 1.2], [0.1, 1.34], [0.2, 1.26], [0.12, 1.2]], 0.045);
+        }, { nx: 10, ny: 10, d: 1.15 }],
+        ["nase", [-0.22, -0.18, 0.22, 0.24], (q) => koerper(q, [[-0.05, 0.18], [0.05, 0.18], [0.1, 0.02], [0.17, -0.06], [0.08, -0.13], [-0.08, -0.13], [-0.17, -0.06], [-0.1, 0.02]], F.haut, F.rot, { dick: 0.028, breit: 0.09, hell: (s) => fleck(s, 0, 0.0, 0.06, 0.07, 1) }), { nx: 3, ny: 3, d: 1.15 }],
+        ["schnauz", [-0.56, -0.22, 0.56, 0.24], (q) => { koerper(q, spiegel([[0, 0.05], [0.12, 0.07], [0.28, -0.02], [0.4, 0.02], [0.44, 0.14], [0.5, 0.06], [0.44, -0.08], [0.28, -0.12], [0.1, -0.08], [0, -0.03]]), F.tinte, "", { dick: 0.022 }); }, { nx: 6, ny: 2, d: 1.15 }],
+        ["braue", [-0.24, -0.12, 0.24, 0.16], (q) => strich(q, [[-0.18, 0.0], [0, 0.03], [0.17, -0.01]], 0.12, F.tinte, 0.35), { nx: 1, ny: 1 }],
+        ["hut", [-0.66, -0.3, 0.66, 0.34], (q) => beide((s) => { strich(q, [[s * 0.06, 0.06], [s * 0.4, 0.02], [s * 0.54, -0.2]], 0.05, F.gruenTief, 0.2); for (let i = 0; i < 6; i += 1) { const x = s * (0.08 + i * 0.09), y = 0.07 - i * i * 0.007; q.save(); q.translate(x, y); q.rotate(s * (-0.2 - i * 0.16)); koerper(q, [[0, 0], [0.06, 0.1], [0, 0.22, 1], [-0.06, 0.1]], "#5da26b", F.gruenTief, { breit: 0.05, dick: 0.02 }); q.restore(); } }), { nx: 3, ny: 2 }],
+        wappen("#7b3a6a", "#36101c", (q) => { q.strokeStyle = F.glut; q.lineWidth = 0.09; q.beginPath(); q.moveTo(-0.3, 0); q.lineTo(0.3, 0); q.stroke(); beide((s) => koerper(q, rund(s * 0.36, 0, 0.21), F.glut, F.ockerTief, { breit: 0.14, dick: 0.03 })); schrift(q, "200", 0, -0.55, 0.2, F.glut, { dick: 0 }); }),
+        ...plakatTeile("Kraftmensch", "HERKULES", "«Holt er tief Luft: ducken!»", F.rot, "#e8a8c8")];
+    },
+  };
+
+  // ---- Das Känguru: hüpft, hüpft – und beim dritten Mal kommt der Tritt
+  const HUPF = { an: 0 };
+  KUNST.h = {
+    pal: palette("h", "#ffe0a3", "#f39a45", "#b8412a", "#3a1218", "#fff3b8", { strahl: "#e2632c", blatt: "#ffe9b8", oben: [0.9, 0.8, 0.76], unten: [1.08, 1.02, 0.9] }),
+    mass: { schulter: [0.66, 1.5], hals: 1.72, arm: [0.4, 0.32], hand: 0.92, lang: 1.35, auge: [0.27, 0.92, 0.92], braue: [0.28, 1.17], nase: [0, 0.42], mund: [0, 0.1, 0.62], hut: [0, 1.28] },
+    kulisse: wappenLegen,
+    deckung(m) { const s = Math.abs(Math.sin(fig.takt * 5.6)); Z[HY] = 0.1 * s; Z[LX] = -0.5; Z[RX] = 0.54; Z[LY] = HUEFTE + m.hals - 0.12 + 0.1 * s; Z[RY] = HUEFTE + m.hals - 0.24 + 0.08 * s; Z[E2] = 0.1 * s; },
+    eigen(m, k) { const u = (k * 2) % 1; Z[HY] = 2.6 * u * (1 - u); Z[QU] = u < 0.18 || u > 0.86 ? 0.14 : -0.06; Z[LX] = -0.74; Z[RX] = 0.74; Z[LY] = Z[RY] = HUEFTE + 1.2 + Z[HY] * 0.7; Z[KY] = u < 0.2 ? -0.14 : 0.06; Z[AUF] = 1.15; Z[BH] = 0.06; fig.mund = 0; },
+    zeichen(m, k, B) {
+      if (B.typ !== 2) { ausholen(m, B.typ, sanft(k * 2.6)); return; }
+      Z[HY] = 1.0 * Math.sin(Math.PI * Math.min(0.62, k * 0.75)) + 0.1; Z[QU] = -0.05; Z[KY] = -0.05; Z[KS] = 0.96; Z[LX] = -1.0; Z[RX] = 1.0; Z[LY] = Z[RY] = HUEFTE + 1.75; Z[LS] = Z[RS] = 0.9; Z[LW] = 0.7; Z[RW] = -0.7; Z[BW] = 0.55; Z[BH] = -0.04; fig.mund = 1;
+    },
+    laeuft(S) { if (S.G.art !== "h") return; if (S.phase === "eigen" && (S.tick === S.seit + 1 || S.tick - S.seit === Math.round((S.bis - S.seit) / 2))) ton("eigen", { wer: "h", laut: 0.8, hoehe: S.tick === S.seit + 1 ? 0.9 : 1.05 }, 0); if (S.phase === "zeichen" && S.B.typ === 2 && S.tick === S.seit + 1) ton("eigen", { wer: "h", laut: 1, hoehe: 1.25 }, 0); },
+    hinten(T) { const w = Math.sin(fig.takt * 3.1) * 0.16 + V[HX] * 0.05; merk(); ruecken(P[HX] * 0.6 + 0.5, HUEFTE - 0.5 + P[HY], w); bild(T.schwanz); zurueck(); },
+    beineZiehen(T, m, S) {
+      const tritt = S.phase === "zeichen" && S.B.typ === 2 ? sanft((S.tick - S.seit) / (S.bis - S.seit) * 1.8) : fig.tritt ? 1 : 0;
+      HUPF.an = tritt;
+      merk(); ruecken(P[HX] * 0.6, HUEFTE + P[HY] * 0.94, P[LEHN] * 0.2, 1, 1 - P[QU] * 0.8); if (tritt < 0.05) bild(T.beine); zurueck();
+      return true;
+    },
+    rumpf(T) { bild(T.kleines, 0.02, -0.02 + 0.05 * Math.sin(fig.takt * 4.2) + clamp(-V[HY] * 0.03, -0.12, 0.12), 0.06 * Math.sin(fig.takt * 2.6)); bild(T.tasche); },
+    // Die Sohlen: erst klein und leuchtend, dann füllen sie das Bild.
+    davor(T, m, S) {
+      const a = HUPF.an; if (a < 0.05) return;
+      const q = fig.tritt ? fig.tritt - 1 : 0, y = HUEFTE + P[HY] * 0.6 + lerp(-0.5, -0.15, a) + Math.min(1, q) * 0.9, s = (lerp(0.55, 1, a) + 2.1 * Math.min(1, q)) + Math.max(0, q - 1) * 2.4, weg = Math.max(0, q - 1), al = 1 - weg * 0.9;
+      const zittern = S.phase === "zeichen" ? 0.03 * Math.sin(state.zeit * 60) * a : 0;
+      for (const sd of [-1, 1]) { const x = P[HX] + sd * lerp(0.5, 0.42, a) * s * (1 + weg) + zittern; if (q < 0.6) { decke(al); band(T.bein, P[HX] * 0.6 + sd * 0.55, HUEFTE + P[HY] * 0.94 - 0.1, P[HX] * 0.6 + sd * 1.0, HUEFTE + P[HY] * 0.94 - 0.5, x, y, 0.95, 0.5 * s, 8); } }
+      if (q < 0.5) { decke(1); bild(gfx.gemein.teile.schein, P[HX], y + 0.1, state.zeit * 2.4, 1.35 * s * a); }
+      for (const sd of [-1, 1]) { const x = P[HX] + sd * lerp(0.5, 0.42, a) * s * (1 + weg) + zittern; decke(al); blitzen("#ff5a1f", 0.42 + 0.18 * Math.sin(state.zeit * 26)); bild(T.sohle, x, y, -sd * 0.12, sd * s, s); }
+      blitzen("#000000", 0); decke(1);
+    },
+    teile: () => {
+      const FE = "#cf7f3e", FT = "#7d3a1c", FH = "#f6d9a4";
+      return [...gesicht({ lid: FT }), handschuh("#23705a", "#0f332d", "#a8e0b8"), ["arm", [-0.3, 0, 0.3, 1.3], (q) => armMalen(q, 1.3, FE, "", 0, "", { tief: FT }), { nx: 2, ny: 8, farbe: FE }],
+        ["bein", [-0.3, 0, 0.3, 1.3], (q) => armMalen(q, 1.3, FE, "", 0, "", { tief: FT }), { nx: 2, ny: 6, farbe: FE }],
+        ["schwanz", [-0.5, -1.4, 1.7, 0.6], (q) => { koerper(q, [[-0.3, 0.4], [0.3, 0.36], [0.62, -0.3], [1.0, -0.72], [1.5, -0.66], [1.6, -0.86], [1.1, -1.12], [0.5, -0.96], [-0.1, -0.4]], FE, FT, { breit: 0.24 }); }, { nx: 3, ny: 3 }],
+        ["beine", [-1.7, -1.95, 1.7, 0.5], (q) => beide((s) => {
+          koerper(q, [[s * 0.14, 0.2], [s * 0.8, 0.44], [s * 1.36, 0.0], [s * 1.42, -0.6], [s * 1.02, -1.0], [s * 0.6, -1.12], [s * 0.36, -0.7]], FE, FT, { breit: 0.34, dick: 0.042, hell: (t) => fleck(t, s * 0.86, 0.02, 0.24, 0.2, 0.7) });
+          koerper(q, [[s * 0.5, -0.98], [s * 0.98, -0.94], [s * 1.46, -1.4], [s * 1.6, -1.78], [s * 1.3, -1.92], [s * 0.7, -1.88], [s * 0.44, -1.6]], FE, FT, { breit: 0.22, dick: 0.042 });
+          for (const x of [1.08, 1.28, 1.46]) strich(q, [[s * x, -1.62], [s * (x + 0.05), -1.84]], 0.04);
+        }), { nx: 3, ny: 3 }],
+        ["sohle", [-0.56, -0.86, 0.56, 0.86], (q) => {
+          koerper(q, [[-0.3, -0.7], [0.28, -0.72], [0.42, -0.2], [0.46, 0.34], [0.34, 0.72], [0.14, 0.78], [0, 0.62, 1], [-0.12, 0.7], [-0.28, 0.62], [-0.36, 0.5, 1], [-0.44, 0.3], [-0.42, -0.2]], FE, FT, { breit: 0.24, dick: 0.05 });
+          for (const [x, y, a, b] of [[0, -0.42, 0.24, 0.2], [0.02, 0.1, 0.28, 0.2], [0.23, 0.54, 0.1, 0.14], [-0.08, 0.48, 0.08, 0.1], [-0.28, 0.4, 0.07, 0.09]]) koerper(q, rund(x, y, a, b), "#f0a58c", F.rotTief, { breit: 0.08, dick: 0.026 });
+        }, { nx: 3, ny: 4 }],
+        ["rumpf", [-1.4, -0.7, 1.4, 2.0], (q) => {
+          koerper(q, spiegel([[0, 1.92], [0.34, 1.86], [0.74, 1.64], [0.86, 1.2], [0.92, 0.7], [1.2, 0.16], [1.16, -0.32], [0.7, -0.6], [0, -0.64]]), FE, FT, { dick: 0.045, breit: 0.36 });
+          koerper(q, spiegel([[0, 1.7], [0.36, 1.56], [0.52, 1.1], [0.6, 0.6], [0.78, 0.1], [0.6, -0.4], [0, -0.52]]), FH, FE, { dick: 0.024, breit: 0.2 });
+          beide((s) => { for (let i = 0; i < 5; i += 1) strich(q, [[s * (0.72 + 0.03 * i), 1.3 - i * 0.22], [s * (0.8 + 0.04 * i), 1.22 - i * 0.22]], 0.026, FT); });
+          // Die Schärpe des Champions.
+          koerper(q, [[-0.74, 1.62, 1], [-0.5, 1.76, 1], [0.86, 0.62, 1], [0.88, 0.34, 1]], F.gruen, F.gruenTief, { dick: 0.032, breit: 0.1 }); koerper(q, rund(0.24, 1.0, 0.17), F.glut, F.ockerTief, { dick: 0.032, breit: 0.1 }); schrift(q, "1.", 0.24, 0.93, 0.17, F.tinte, { dick: 0 });
+        }, { nx: 10, ny: 10 }],
+        ["kleines", [-0.42, -0.3, 0.42, 0.86], (q) => { beide((s) => koerper(q, [[s * 0.1, 0.36], [s * 0.24, 0.8], [s * 0.32, 0.6], [s * 0.24, 0.3]], FE, FT, { breit: 0.08, dick: 0.026 })); koerper(q, spiegel([[0, 0.46], [0.22, 0.4], [0.28, 0.16], [0.18, -0.1], [0, -0.16]]), FE, FT, { breit: 0.12, dick: 0.03, hell: (s) => fleck(s, 0, 0.0, 0.14, 0.1, 1) }); beide((s) => { q.fillStyle = F.weiss; q.fill(rund(s * 0.1, 0.23, 0.062, 0.072)); q.fillStyle = F.tinte; q.fill(rund(s * 0.09, 0.22, 0.036, 0.046)); }); q.fillStyle = F.tinte; q.fill(rund(0, 0.06, 0.05, 0.036)); strich(q, [[-0.06, -0.03], [0, -0.06], [0.06, -0.03]], 0.02); }, { nx: 2, ny: 2 }],
+        ["tasche", [-0.66, -0.6, 0.66, 0.3], (q) => { koerper(q, [[-0.54, 0.16, 1], [-0.24, 0.04], [0, 0.02], [0.24, 0.04], [0.54, 0.16, 1], [0.5, -0.2], [0.3, -0.44], [0, -0.5], [-0.3, -0.44], [-0.5, -0.2]], FH, FE, { breit: 0.16, dick: 0.034 }); strich(q, [[-0.46, 0.06], [-0.2, -0.05], [0.2, -0.05], [0.46, 0.06]], 0.02); }, { nx: 4, ny: 3 }],
+        ["kopf", [-0.95, -0.34, 0.95, 2.36], (q) => {
+          beide((s) => { koerper(q, [[s * 0.2, 1.2], [s * 0.34, 1.86], [s * 0.6, 2.28], [s * 0.8, 1.94], [s * 0.72, 1.44], [s * 0.5, 1.08]], FE, FT, { breit: 0.16, dick: 0.042 }); koerper(q, [[s * 0.38, 1.36], [s * 0.46, 1.8], [s * 0.6, 2.08], [s * 0.68, 1.84], [s * 0.6, 1.44]], "#f0a58c", F.rotTief, { breit: 0.1, dick: 0.022 }); });
+          koerper(q, spiegel([[0, 1.46], [0.34, 1.4], [0.56, 1.12], [0.56, 0.78], [0.5, 0.5], [0.52, 0.2], [0.36, -0.12], [0, -0.22]]), FE, FT, { dick: 0.044, breit: 0.2, dunkel: (s) => fleck(s, 0, 1.24, 0.12, 0.3, 0.7) });
+          koerper(q, spiegel([[0, 0.66], [0.26, 0.62], [0.44, 0.34], [0.4, 0.06], [0.24, -0.14], [0, -0.18]]), FH, FE, { dick: 0.024, breit: 0.12 });
+          beide((s) => { for (const [x, y] of [[0.2, 0.26], [0.3, 0.2], [0.24, 0.12]]) { q.fillStyle = FT; q.fill(rund(s * x, y, 0.016)); } strich(q, [[s * 0.36, 0.24], [s * 0.6, 0.28], [s * 0.78, 0.24]], 0.014); strich(q, [[s * 0.36, 0.18], [s * 0.6, 0.16], [s * 0.76, 0.08]], 0.014); });
+        }, { nx: 10, ny: 14, d: 1.1 }],
+        ["nase", [-0.22, -0.16, 0.22, 0.18], (q) => { koerper(q, [[-0.16, 0.08], [0, 0.12], [0.16, 0.08], [0.1, -0.06], [0, -0.1], [-0.1, -0.06]], F.tinte, "", { dick: 0.02 }); stein(q, F.weiss, (s) => fleck(s, -0.05, 0.05, 0.06, 0.03, 1)); }, { nx: 2, ny: 2 }],
+        ["braue", [-0.24, -0.12, 0.24, 0.16], (q) => strich(q, [[-0.17, -0.03], [0, 0.04], [0.17, 0.02]], 0.1, FT, 0.4), { nx: 1, ny: 1 }],
+        ["hut", [-0.36, -0.2, 0.36, 0.8], (q) => { koerper(q, [[-0.26, 0, 1], [0.26, 0, 1], [0.03, 0.62], [-0.03, 0.62]], F.rot, F.rotTief, { breit: 0.12, dick: 0.034 }); for (const [y, b] of [[0.12, 0.2], [0.3, 0.13], [0.46, 0.07]]) strich(q, [[-b, y], [0, y - 0.04], [b, y]], 0.05, F.weiss, 0.05); koerper(q, rund(0, 0.64, 0.09), F.glut, F.ockerTief, { breit: 0.06, dick: 0.026 }); strich(q, [[-0.28, 0.0], [0, -0.06], [0.28, 0]], 0.07, F.weiss, 0.1); }, { nx: 2, ny: 3 }],
+        wappen(F.gruen, F.gruenTief, (q) => { koerper(q, [[-0.24, -0.42], [0.24, -0.44], [0.34, 0.1], [0.26, 0.46], [0.08, 0.38], [-0.1, 0.46], [-0.26, 0.32], [-0.34, 0]], F.glut, F.ockerTief, { breit: 0.12, dick: 0.03 }); }),
+        ...plakatTeile("Känguru", "HOPSA", "«Eins, zwei, drei – Tritt!»", F.rot, "#3fae84")];
+    },
+  };
+
+  // ---- Der feine Herr: zieht den Hut, und seine Augen verraten die Reihenfolge
+  KUNST.f = {
+    pal: palette("f", "#b9cfb6", "#3d8270", "#174238", "#071816", "#fff0b0", { strahl: "#2a6656", blatt: "#cfe0c4", oben: [0.72, 0.78, 0.8], unten: [1.04, 1.04, 0.92] }),
+    mass: { schulter: [0.84, 1.62], hals: 1.84, arm: [0.42, 0.34], hand: 0.92, lang: 1.7, auge: [0.21, 0.98, 1.0], braue: [0.22, 1.28], nase: [0, 0.76], mund: [0, 0.2, 0.62], schnauz: [0, 0.42], hut: [0, 1.34] },
+    kulisse: wappenLegen,
+    deckung(m) { const s = Math.sin(fig.takt * 2.2); Z[LEHN] = -0.04; Z[KW] = 0.05 + 0.03 * s; Z[LX] = -0.5; Z[RX] = 0.56; Z[LY] = HUEFTE + m.hals - 0.3 + 0.04 * s; Z[RY] = HUEFTE + m.hals - 0.1 - 0.04 * s; Z[AUF] = 0.72; Z[BH] = 0.05; },
+    pose(m) { const w = Math.sin(fig.takt * 1.9); Z[RX] = 1.12; Z[RY] = HUEFTE + m.hals + 1.05 + 0.05 * w; Z[RW] = -0.2; Z[LX] = -0.66; Z[LY] = HUEFTE + 0.72; Z[LW] = 1.4; Z[KW] = 0.08 + 0.02 * w; Z[LEHN] = -0.05; Z[AUF] = 0.8; Z[BH] = 0.06; fig.mund = 3; },
+    ansage(m, S, seit) {
+      const l = S.A.schlaege, n = Math.min(l.length - 1, Math.floor(seit / ((S.bis - S.seit) / l.length))), typ = l[n].typ;
+      Z[RX] = 1.18; Z[RY] = HUEFTE + m.hals + 1.2; Z[RW] = -0.3; Z[RS] = 1.02; Z[LX] = -0.5; Z[LY] = HUEFTE + 0.5; Z[LW] = 1.5;
+      Z[AUF] = 1.2; Z[BH] = 0.13; Z[PUX] = typ * 1.0; Z[PUY] = typ ? 0.05 : -1.0; Z[KX] = typ * 0.13; Z[KW] = -typ * 0.12; Z[KY] = typ ? 0.02 : -0.16; Z[KS] = 1.06; fig.mund = 0;
+    },
+    hutHand: (S) => S.phase === "ansage" || (bs.plakat > 0.5 && state.phase === "bereit") || S.phase === "auftritt",
+    auge(T, s, w) {
+      if (s < 0 || fig.auge) return false;
+      // Hinter dem Monokel ist alles doppelt so gross.
+      const g = w[2] * 1.42, off = clamp(P[AUF] * 1.1, 0.2, 1.25);
+      bild(T.auge, w[0], w[1], 0, g, g * Math.min(1, off)); bild(T.pupille, w[0] + clamp(P[PUX], -1, 1) * 0.078 * g, w[1] + clamp(P[PUY], -1, 1) * 0.08 * g, 0, g, g * Math.min(1, off));
+      return true;
+    },
+    vorn(T, m) { const w = m.auge, S = state.S; bild(T.monokel, w[0], w[1], 0.03 * Math.sin(fig.takt * 4) + P[E1] * 0.1, 1); if (S.phase === "ansage" && S.G.art === "f") { const n = S.A.schlaege.length, t = (S.tick - S.seit) % Math.max(1, (S.bis - S.seit) / n); toenen("#ffffff", Math.max(0, 1 - t / 9)); bild(gfx.gemein.teile.glanz, w[0], w[1], 0, 0.5); decke(1); } },
+    davor(T, m, S) { if (T.hut && !fig.hut && this.hutHand(S)) { merk(); ruecken(P[RX], P[RY], P[RW] - 0.24); bild(T.hut, -0.05, 0.4, 0, 0.96); zurueck(); } },
+    teile: () => {
+      const FR = "#2b2a3a", FRT = "#0e0c14";
+      return [...gesicht(), handschuh("#f0e6cf", "#9a8a6a", "#ffffff", FR), ["arm", [-0.3, 0, 0.3, 1.7], (q) => { armMalen(q, 1.7, FR, "", 0, "", { tief: FRT }); q.fillStyle = F.weiss; q.fillRect(-0.3, 0, 0.6, 0.16); q.fillStyle = F.tinte; q.fillRect(-0.3, 0.16, 0.6, 0.035); q.fillStyle = F.glut; q.fill(rund(0.08, 0.08, 0.04)); }, { nx: 2, ny: 8, farbe: FR }],
+        ["beine", [-1.1, -1.95, 1.1, 0.4], (q) => {
+          beide((s) => koerper(q, [[s * 0.4, 0.3, 1], [s * 0.86, 0.3, 1], [s * 0.96, -0.6], [s * 0.88, -1.5, 1], [s * 0.6, -1.2], [s * 0.44, -0.4]], FR, FRT, { breit: 0.2 }));
+          beide((s) => { const p = koerper(q, [[s * 0.03, 0.2], [s * 0.6, 0.2], [s * 0.54, -0.8], [s * 0.48, -1.95, 1], [s * 0.12, -1.95, 1], [s * 0.1, -0.8]], "#8d8f86", FRT, { breit: 0.2 }); q.save(); q.clip(p); for (let i = 0; i < 7; i += 1) strich(q, [[s * (0.06 + i * 0.08), 0.3], [s * (0.1 + i * 0.066), -2]], 0.022); q.restore(); });
+        }, { nx: 2, ny: 3 }],
+        ["rumpf", [-1.12, -0.7, 1.12, 2.24], (q) => {
+          koerper(q, spiegel([[0, 1.98], [0.3, 1.96], [0.86, 1.78], [1.0, 1.4], [0.84, 0.8], [0.66, 0.24], [0.76, -0.2], [0.86, -0.56, 1], [0, -0.6]]), FR, FRT, { dick: 0.045, breit: 0.3, hell: (s) => beide((t) => fleck(s, t * 0.82, 1.56, 0.1, 0.12, 0.6)) });
+          koerper(q, [[-0.42, 1.94, 1], [0.42, 1.94, 1], [0.34, 1.2], [0.0, 0.64, 1], [-0.34, 1.2]], F.weiss, "#b8a67a", { breit: 0.16, dick: 0.03 }); for (const y of [1.44, 1.18, 0.92]) { q.fillStyle = F.tinte; q.fill(rund(0, y, 0.032)); }
+          koerper(q, [[-0.32, 1.1, 1], [0, 0.6, 1], [0.32, 1.1, 1], [0.44, 0.5], [0.34, -0.08, 1], [0.14, -0.24, 1], [0, -0.06, 1], [-0.14, -0.24, 1], [-0.34, -0.08, 1], [-0.44, 0.5]], "#8a2f3a", "#3a0f1a", { breit: 0.18, dick: 0.032 }); for (const y of [0.42, 0.2, 0]) koerper(q, rund(0, y, 0.045), F.glut, "", { dick: 0.018 });
+          strich(q, [[0.08, 0.2], [0.24, 0.06], [0.42, 0.22]], 0.05); strich(q, [[0.08, 0.2], [0.24, 0.06], [0.42, 0.22]], 0.026, F.glut);
+          beide((s) => koerper(q, [[s * 0.34, 1.98, 1], [s * 0.56, 1.9, 1], [s * 0.7, 1.34, 1], [s * 0.54, 1.24, 1], [s * 0.6, 1.1, 1], [s * 0.38, 0.5, 1], [s * 0.3, 1.1]], "#3d3b50", FRT, { breit: 0.1, dick: 0.03 }));
+          beide((s) => koerper(q, [[0, 1.78, 1], [s * 0.3, 1.94], [s * 0.34, 1.76], [s * 0.28, 1.6]], F.weiss, "#b8a67a", { breit: 0.08, dick: 0.03 })); koerper(q, rund(0, 1.77, 0.07, 0.08), F.weiss, "", { dick: 0.028 });
+          koerper(q, rund(-0.6, 1.42, 0.12), F.rot, F.rotTief, { breit: 0.08, dick: 0.026 }); strich(q, [[-0.65, 1.44], [-0.58, 1.47], [-0.56, 1.4]], 0.018);
+        }, { nx: 8, ny: 10 }],
+        ["kopf", [-0.74, -0.34, 0.74, 1.7], (q) => {
+          beide((s) => koerper(q, [[s * 0.4, 1.1], [s * 0.6, 1.14], [s * 0.62, 0.86], [s * 0.42, 0.68]], F.haut, F.hautTief, { breit: 0.09, dick: 0.03 }));
+          koerper(q, spiegel([[0, 1.62], [0.34, 1.56], [0.48, 1.24], [0.46, 0.8], [0.44, 0.44], [0.3, 0.04], [0.14, -0.2], [0, -0.22]]), "#f6d9b8", "#a8604a", { dick: 0.044, breit: 0.18, dunkel: (s) => { fleck(s, 0, 1.42, 0.44, 0.16, 0.6); beide((t) => { fleck(s, t * 0.34, 0.5, 0.12, 0.26, 0.9); fleck(s, t * 0.21, 1.14, 0.18, 0.08, 0.6); }); }, hell: (s) => fleck(s, 0, -0.06, 0.1, 0.06, 1) });
+          beide((s) => { koerper(q, [[s * 0.1, 1.6], [s * 0.36, 1.58], [s * 0.54, 1.3], [s * 0.5, 0.92, 1], [s * 0.42, 1.2], [s * 0.24, 1.42]], "#d9dcd2", "#6a6f6a", { breit: 0.08, dick: 0.026 }); strich(q, [[s * 0.14, 0.6], [s * 0.26, 0.42], [s * 0.26, 0.24]], 0.024); });
+          koerper(q, [[-0.1, 0.02], [0.1, 0.02], [0.06, -0.22], [0, -0.3, 1], [-0.06, -0.22]], "#d9dcd2", "#6a6f6a", { breit: 0.06, dick: 0.024 });
+        }, { nx: 10, ny: 12, d: 1.15 }],
+        ["nase", [-0.2, -0.26, 0.24, 0.32], (q) => koerper(q, [[-0.04, 0.28], [0.06, 0.28], [0.14, 0.06], [0.16, -0.14], [0.04, -0.22], [-0.08, -0.16], [-0.08, 0.0]], "#f6d9b8", "#a8604a", { dick: 0.028, breit: 0.08, hell: (s) => fleck(s, 0.03, 0.04, 0.04, 0.14, 1) }), { nx: 3, ny: 3, d: 1.15 }],
+        ["schnauz", [-0.5, -0.1, 0.5, 0.26], (q) => { koerper(q, spiegel([[0, 0.05], [0.12, 0.05], [0.28, 0.02], [0.4, 0.1], [0.42, 0.2, 1], [0.34, -0.02], [0.14, -0.05], [0, -0.01]]), "#d9dcd2", "", { dick: 0.022 }); }, { nx: 6, ny: 2, d: 1.15 }],
+        ["braue", [-0.24, -0.12, 0.24, 0.16], (q) => { strich(q, [[-0.16, -0.05], [0.0, 0.06], [0.17, 0.03]], 0.09, F.tinte, 0.4); strich(q, [[-0.14, -0.04], [0.0, 0.055], [0.15, 0.03]], 0.045, "#d9dcd2", 0.4); }, { nx: 1, ny: 1 }],
+        ["monokel", [-0.3, -1.3, 0.5, 0.3], (q) => { q.fillStyle = "rgba(210,240,235,.18)"; q.fill(rund(0, 0, 0.235, 0.25)); q.strokeStyle = F.tinte; q.lineWidth = 0.065; q.stroke(rund(0, 0, 0.235, 0.25)); q.strokeStyle = F.glut; q.lineWidth = 0.032; q.stroke(rund(0, 0, 0.235, 0.25)); strich(q, [[-0.12, 0.12], [-0.04, 0.17], [0.03, 0.17]], 0.024, "#ffffff"); strich(q, [[0.24, -0.06], [0.36, -0.5], [0.3, -1.2]], 0.018); }, { nx: 1, ny: 2, d: 1.2 }],
+        ["hut", [-0.86, -0.24, 0.86, 1.34], (q) => { const p = pfad([[-0.5, 0.06, 1], [-0.52, 0.6], [-0.6, 1.2, 1], [0, 1.27], [0.6, 1.2, 1], [0.52, 0.6], [0.5, 0.06, 1]]); koerper(q, p, FR, FRT, { breit: 0.24, dick: 0.042, hell: (s) => fleck(s, -0.26, 0.74, 0.07, 0.44, 0.9) }); koerper(q, [[-0.5, 0.3, 1], [0, 0.23], [0.5, 0.3, 1], [0.5, 0.06, 1], [0, 0.0], [-0.5, 0.06, 1]], "#8a2f3a", "#3a0f1a", { breit: 0.08, dick: 0.026 }); koerper(q, spiegel([[0, 0.08], [0.48, 0.13], [0.8, 0.2], [0.76, 0.02], [0.42, -0.1], [0, -0.13]]), FR, FRT, { breit: 0.08, dick: 0.036 }); }, { nx: 5, ny: 5 }],
+        wappen("#174238", "#071816", (q) => { koerper(q, [[-0.4, 0.2, 1], [-0.22, 0.0], [0, 0.36, 1], [0.22, 0.0], [0.4, 0.2, 1], [0.32, -0.32, 1], [-0.32, -0.32, 1]], F.glut, F.ockerTief, { breit: 0.12, dick: 0.03 }); for (const x of [-0.4, 0, 0.4]) koerper(q, rund(x, x ? 0.24 : 0.4, 0.06), F.rot, "", { dick: 0.02 }); }),
+        ...plakatTeile("Baron", "VON FEIN", "«Achte auf seine Augen»", F.glut, "#b9e0c0")];
+    },
+  };
+
+  // ---- Der Box-Automat: ein Takt aus Zahnrädern, der immer schneller wird
+  KUNST.a = {
+    pal: palette("a", "#8ea0c8", "#3f4f8c", "#1c2450", "#080a1c", "#ffe08a", { strahl: "#c08a2c", blatt: "#2b3563", oben: [0.78, 0.78, 0.9], unten: [1.12, 1.0, 0.84] }),
+    mass: { schulter: [1.18, 1.5], hals: 1.86, arm: [0.42, 0.36], hand: 1.06, lang: 1.7, knick: [0.9, 0.5], auge: [0.27, 0.86, 1], braue: [0.27, 1.16], nase: [0, 0.6], mund: [0, 0.2, 0.86], hut: [0, 1.24] },
+    dampf: 0, dreh: 0, kulisse: wappenLegen,
+    deckung(m) { const t = fig.takt * 3.2, r = Math.floor(t) + sanft((t % 1) * 3.2), w = Math.cos(r * Math.PI); Z[LX] = -0.7 - 0.08 * w; Z[RX] = 0.7 - 0.08 * w; Z[LY] = HUEFTE + m.hals + 0.02 + 0.14 * w; Z[RY] = HUEFTE + m.hals + 0.02 - 0.14 * w; Z[KW] = 0.06 * w; Z[HX] = 0.05 * w; Z[LEHN] = 0; Z[QU] = 0; Z[HY] = 0.02 * Math.sin(fig.takt * 40) * 0.4; },
+    eigen(m, k, B) { ausholen(m, B.typ || 1, 0.3 * k); Z[HY] = 0.03 * Math.sin(fig.takt * 60); Z[KS] = 1 + 0.05 * k; fig.mund = 0; },
+    laeuft(S) { if (S.G.art === "a" && S.phase === "zeichen" && S.tick === S.seit + 1) { this.dampf = 1; ton("eigen", { wer: "a", laut: 0.7, hoehe: 0.9 + 0.05 * S.bi }, 0); } },
+    nebenbei(dt, S) {
+      const heiss = S.phase === "zeichen" || S.phase === "flug" ? 1 : S.phase === "offen" ? 0.5 : 0.3;
+      this.tempo = (this.tempo || 1) + ((S.phase === "offen" ? 9 : S.phase === "zeichen" || S.phase === "flug" ? 5 + S.bi * 0.7 : 1.4) - (this.tempo || 1)) * Math.min(1, dt * 6); this.dreh += dt * this.tempo;
+      this.dampf = Math.max(0, this.dampf - dt * 2);
+      if (state.phase !== "bereit" && S.phase !== "fall" && Math.random() < dt * (10 * heiss + 40 * this.dampf)) { const o = kopfOrt(this.mass), sd = Math.random() < 0.5 ? -1 : 1; if (bs.plakat < 0.3) werfen("staub", P[HX] + sd * 0.92, HUEFTE + 2.12, sd * 0.5 + (Math.random() - 0.5), 1.6 + Math.random(), 0.5, 0.7, 0, "#eef0ff"); void o; }
+    },
+    // Statt Augen zwei Druckmesser: Die Nadel zeigt dorthin, wo es herkommt.
+    auge(T, s, w) {
+      const S = state.S, B = S.G.art === "a" && (S.phase === "zeichen" || S.phase === "flug") ? S.B : null, an = B && (B.typ === 0 || B.typ === s);
+      if (an) blitzen("#ff5a1f", 0.45);
+      bild(T.uhr, s * w[0], w[1], 0, w[2]); blitzen("#000000", 0);
+      const zeigt = fig.auge ? fig.takt * 16 * s : B ? (B.typ === 0 ? Math.PI : -B.typ * 1.5) : 0.5 * Math.sin(fig.takt * 6.4 + s);
+      bild(T.nadel, s * w[0], w[1], zeigt, w[2]);
+      return true;
+    },
+    rumpf(T) { bild(T.rad, -0.2, 0.86, this.dreh, 1); bild(T.rad, 0.3, 0.52, -this.dreh * 1.6 + 0.3, 0.63); bild(T.glas, 0, 0.72); if (state.S.phase === "auftritt" && state.phase !== "bereit") { const S = state.S, e = (S.tick - S.seit) / (S.bis - S.seit); if (e > 0.5 && e < 0.8) { const u = (e - 0.5) / 0.3; bild(T.muenze, 0.76 + 0.7 * (1 - u), 0.1 + 0.9 * (1 - u) * (1 + 1.2 * u), u * 14, 1 - 0.4 * u); } if (e >= 0.8 && !this.klimper) { this.klimper = true; ton("eigen", { wer: "a", laut: 0.9, hoehe: 1.5 }, 0); } } else this.klimper = false; },
+    vorn(T) { const S = state.S, B = S.G.art === "a" && S.phase === "zeichen"; if (B && !fig.hut) { toenen("#ff5a1f", 0.7 + 0.3 * Math.sin(state.zeit * 30)); bild(gfx.gemein.teile.glanz, 0, 1.56, 0, 0.75); decke(1); } },
+    teile: () => {
+      const ME = "#e0a83c", MT = "#7a4414", EI = "#6f7d92", ET = "#2a3348", RO = "#a83a2a";
+      const niete = (q, x, y, r = 0.045) => { koerper(q, rund(x, y, r), ME, "", { dick: 0.02 }); q.fillStyle = "#fff1cf"; q.fill(rund(x - r * 0.3, y + r * 0.3, r * 0.3)); };
+      return [...gesicht(), handschuh("#b8472c", "#54180f", "#ffc18a", ME),
+        // Der Arm: Stahlrohr mit Gelenkringen.
+        ["arm", [-0.3, 0, 0.3, 1.7], (q) => { armMalen(q, 1.7, EI, "", 0, "", { tief: ET }); for (let i = 0; i < 9; i += 1) { q.fillStyle = F.tinte; q.fillRect(-0.3, i * 0.2 + 0.02, 0.6, 0.03); q.fillStyle = i % 2 ? ME : "#a9b6c6"; q.fillRect(-0.3, i * 0.2 + 0.05, 0.6, 0.05); } }, { nx: 2, ny: 8, farbe: EI }],
+        ["beine", [-1.4, -1.95, 1.4, 0.4], (q) => { koerper(q, [[-1.02, 0.3, 1], [1.02, 0.3, 1], [1.1, -0.5, 1], [-1.1, -0.5, 1]], RO, "#4a120c", { breit: 0.24 }); schrift(q, "10 RAPPEN", 0, -0.26, 0.26, F.glut, { dick: 0.03, breit: 1.8 }); koerper(q, [[-0.9, -0.5, 1], [0.9, -0.5, 1], [0.7, -1.3, 1], [-0.7, -1.3, 1]], EI, ET, { breit: 0.24 }); for (let i = -3; i <= 3; i += 1) strich(q, [[i * 0.22, -0.54], [i * 0.18, -1.28]], 0.026); koerper(q, [[-1.2, -1.3, 1], [1.2, -1.3, 1], [1.3, -1.98, 1], [-1.3, -1.98, 1]], RO, "#4a120c", { breit: 0.24 }); beide((s) => { niete(q, s * 0.94, 0.14); niete(q, s * 1.02, -1.46, 0.055); }); }, { nx: 2, ny: 3 }],
+        ["rumpf", [-1.5, -0.6, 1.5, 2.3], (q) => {
+          beide((s) => { koerper(q, [[s * 0.8, 1.7, 1], [s * 1.04, 1.7, 1], [s * 1.02, 2.12, 1], [s * 0.82, 2.12, 1]], EI, ET, { breit: 0.08 }); koerper(q, [[s * 0.76, 2.08, 1], [s * 1.08, 2.08, 1], [s * 1.08, 2.2, 1], [s * 0.76, 2.2, 1]], ME, MT, { breit: 0.06, dick: 0.032 }); });
+          koerper(q, spiegel([[0, 1.92, 1], [0.7, 1.88], [1.12, 1.7], [1.2, 1.3], [1.12, 0.4], [1.12, -0.5, 1], [0, -0.52, 1]]), ME, MT, { dick: 0.048, breit: 0.32, hell: (s) => { fleck(s, -0.8, 1.4, 0.1, 0.36, 1); fleck(s, 0, 1.74, 0.5, 0.06, 0.9); } });
+          beide((s) => { koerper(q, rund(s * 1.16, 1.48, 0.3), EI, ET, { breit: 0.16 }); koerper(q, rund(s * 1.16, 1.48, 0.12), ME, MT, { breit: 0.08, dick: 0.026 }); });
+          // Das Fenster, hinter dem die Räder laufen.
+          koerper(q, rund(0, 0.72, 0.72, 0.7), F.tinte, "", { dick: 0.09 }); q.fillStyle = "#241c3a"; q.fill(rund(0, 0.72, 0.68, 0.66));
+          for (let i = 0; i < 10; i += 1) { const w = (i / 10) * TAU; niete(q, Math.cos(w) * 0.8, 0.72 + Math.sin(w) * 0.78, 0.04); }
+          schrift(q, "BOX-AUTOMAT", 0, 1.6, 0.17, RO, { dick: 0.012, breit: 1.3 });
+          koerper(q, [[0.62, -0.02, 1], [0.94, -0.02, 1], [0.94, -0.4, 1], [0.62, -0.4, 1]], EI, ET, { breit: 0.08, dick: 0.03 }); q.fillStyle = F.tinte; q.fillRect(0.75, -0.33, 0.06, 0.24);
+          strich(q, [[-0.9, -0.12], [-0.6, -0.2], [-0.3, -0.12]], 0.03); koerper(q, [[-0.96, -0.2, 1], [-0.2, -0.2, 1], [-0.2, -0.42, 1], [-0.96, -0.42, 1]], RO, "#4a120c", { breit: 0.06, dick: 0.028 }); schrift(q, "1900", -0.58, -0.375, 0.14, F.glut, { dick: 0 });
+        }, { nx: 8, ny: 8 }],
+        ["rad", [-0.54, -0.54, 0.54, 0.54], (q) => { const p = []; for (let i = 0; i < 12; i += 1) { const w = (i / 12) * TAU, d = 0.09; for (const [a, r] of [[-d * 1.4, 0.36], [-d, 0.47], [d, 0.47], [d * 1.4, 0.36]]) p.push([Math.cos(w + a) * r, Math.sin(w + a) * r, 1]); } koerper(q, p, ME, MT, { breit: 0.14, dick: 0.034 }); for (let i = 0; i < 5; i += 1) { const w = (i / 5) * TAU; q.fillStyle = "#241c3a"; q.fill(rund(Math.cos(w) * 0.22, Math.sin(w) * 0.22, 0.075)); } koerper(q, rund(0, 0, 0.08), EI, "", { dick: 0.026 }); }, { nx: 1, ny: 1 }],
+        ["glas", [-0.72, -0.72, 0.72, 0.72], (q) => { strich(q, [[-0.52, 0.12], [-0.42, 0.36], [-0.2, 0.52]], 0.07, "rgba(255,255,255,.75)"); strich(q, [[0.5, -0.2], [0.4, -0.36], [0.26, -0.46]], 0.04, "rgba(255,255,255,.4)"); q.strokeStyle = F.tinte; q.lineWidth = 0.05; q.stroke(rund(0, 0, 0.68, 0.66)); }, { nx: 1, ny: 1 }],
+        ["muenze", [-0.24, -0.24, 0.24, 0.24], (q) => { koerper(q, rund(0, 0, 0.18), "#dfe4ea", ET, { breit: 0.08, dick: 0.03 }); schrift(q, "10", 0, -0.07, 0.18, F.tinte, { dick: 0 }); }, { nx: 1, ny: 1 }],
+        ["kopf", [-0.94, -0.36, 0.94, 1.5], (q) => {
+          beide((s) => { koerper(q, [[s * 0.6, 0.98, 1], [s * 0.84, 0.92, 1], [s * 0.84, 0.6, 1], [s * 0.6, 0.54, 1]], EI, ET, { breit: 0.1 }); });
+          koerper(q, spiegel([[0, 1.38], [0.38, 1.32], [0.62, 1.1], [0.66, 0.8, 1], [0.66, 0.32, 1], [0, 0.3, 1]]), ME, MT, { dick: 0.046, breit: 0.22, hell: (s) => fleck(s, -0.3, 1.24, 0.18, 0.05, 1, 0.4) });
+          // Der Kiefer wie bei einem Nussknacker.
+          koerper(q, spiegel([[0, 0.5, 1], [0.6, 0.5, 1], [0.6, 0.0], [0.46, -0.24, 1], [0, -0.26, 1]]), RO, "#4a120c", { dick: 0.042, breit: 0.18 }); koerper(q, rund(0, 0.18, 0.4, 0.22), F.haut, F.hautTief, { dick: 0.03, breit: 0.1 });
+          strich(q, [[-0.64, 1.02], [0, 1.08], [0.64, 1.02]], 0.03); beide((s) => { niete(q, s * 0.52, 0.42, 0.04); niete(q, s * 0.52, 1.14, 0.035); niete(q, s * 0.5, -0.1, 0.035); strich(q, [[s * 0.4, 0.48], [s * 0.42, 0.1], [s * 0.36, -0.22]], 0.026); });
+        }, { nx: 6, ny: 8, d: 1.1 }],
+        ["uhr", [-0.26, -0.26, 0.26, 0.26], (q) => { koerper(q, rund(0, 0, 0.215), EI, ET, { breit: 0.05, dick: 0.036 }); q.fillStyle = F.weiss; q.fill(rund(0, 0, 0.165)); q.strokeStyle = F.tinte; q.lineWidth = 0.02; q.stroke(rund(0, 0, 0.165)); for (let i = 0; i < 12; i += 1) { const w = (i / 12) * TAU; strich(q, [[Math.cos(w) * 0.12, Math.sin(w) * 0.12], [Math.cos(w) * 0.155, Math.sin(w) * 0.155]], 0.016); } }, { nx: 1, ny: 1, d: 1.2 }],
+        ["nadel", [-0.08, -0.08, 0.08, 0.18], (q) => { koerper(q, [[-0.035, -0.03, 1], [0.035, -0.03, 1], [0, 0.145, 1]], F.rot, "", { dick: 0.018 }); q.fillStyle = F.tinte; q.fill(rund(0, 0, 0.042)); }, { nx: 1, ny: 1, d: 1.2 }],
+        ["nase", [-0.16, -0.14, 0.16, 0.16], (q) => { koerper(q, rund(0, 0, 0.1), F.rot, F.rotTief, { breit: 0.06, dick: 0.03 }); q.fillStyle = "#ffd9c0"; q.fill(rund(-0.03, 0.035, 0.022)); }, { nx: 1, ny: 1 }],
+        ["braue", [-0.26, -0.1, 0.26, 0.12], (q) => koerper(q, [[-0.2, -0.05, 1], [0.2, -0.03, 1], [0.2, 0.05, 1], [-0.2, 0.03, 1]], EI, ET, { breit: 0.04, dick: 0.03 }), { nx: 1, ny: 1 }],
+        ["hut", [-0.44, -0.1, 0.44, 0.66], (q) => { koerper(q, [[-0.34, 0.0, 1], [0.34, 0.0, 1], [0.3, 0.16, 1], [-0.3, 0.16, 1]], ME, MT, { breit: 0.06, dick: 0.03 }); koerper(q, [[-0.22, 0.16, 1], [-0.24, 0.36], [0, 0.54], [0.24, 0.36], [0.22, 0.16, 1]], "#ff8a4a", F.rotTief, { breit: 0.12, dick: 0.034, hell: (s) => fleck(s, -0.08, 0.38, 0.05, 0.08, 1) }); }, { nx: 1, ny: 1 }],
+        wappen("#2b3563", "#080a1c", (q) => { const p = []; for (let i = 0; i < 9; i += 1) { const w = (i / 9) * TAU, d = 0.13; for (const [a, r] of [[-d * 1.4, 0.32], [-d, 0.46], [d, 0.46], [d * 1.4, 0.32]]) p.push([Math.cos(w + a) * r, Math.sin(w + a) * r, 1]); } koerper(q, p, F.glut, F.ockerTief, { breit: 0.14, dick: 0.03 }); q.fillStyle = "#2b3563"; q.fill(rund(0, 0, 0.13)); }),
+        ...plakatTeile("Der", "BOX-AUTOMAT", "«Er wird immer schneller»", F.glut, "#ff9a5a")];
+    },
+  };
 
   // ---------------------------------------------------------------------------
   // Die Figur des Gegners: ein Satz Zahlen, jede an einer Feder
@@ -1299,9 +1613,11 @@
     Z[AUF] = 0.4; Z[BH] = 0.08; Z[BW] = 0.2; fig.mund = 3;
   }
 
+  // Liegt man selbst, jubelt er – was auch immer er gerade tat.
+  const phase = (S) => (state.endet && S.grund !== "zeit" ? "hohn" : S.phase);
   const faden = (S) => (state.endet ? 0 : state.rest / K.TAKT_MS);
   function figurTakt(dt, S) {
-    const A = KUNST[S.G.art] || KUNST.b, m = A.mass, f = faden(S), ph = S.phase, seit = S.tick - S.seit + f, k = clamp(seit / (S.bis - S.seit), 0, 1), B = S.B;
+    const A = KUNST[S.G.art] || KUNST.b, m = A.mass, f = faden(S), ph = phase(S), seit = S.tick - S.seit + f, k = clamp(seit / (S.bis - S.seit), 0, 1), B = S.B;
     const d = dt * fig.langsam;
     fig.takt += d;
     let om = 11, ze = 0.72;
@@ -1323,7 +1639,7 @@
       Z[KS] = 1.16; Z[QU] = -0.04; if (B.typ) { Z[LEHN] = B.typ * 0.2; Z[HX] = -B.typ * 0.1; Z[KW] = -B.typ * 0.12; }
       om = 34;
     } else if (ph === "offen") { offenStehen(m, k, ((S.bis - S.tick) * K.TAKT_MS) / 1000); A.offen?.(m, k); om = 15; ze = 0.5; }
-    else if (ph === "hohn") { if (S.bis - S.seit > 40) { hoehnen(m); om = 14; } }
+    else if (ph === "hohn") { if (state.endet || S.bis - S.seit > 40) { hoehnen(m); om = 14; } }
     else if (ph === "fall") { offenStehen(m, 0, 9); Z[KS] = 1.05; fig.auge = "wirr"; om = 9; ze = 0.3; if (S.kreuz) { Z[LX] = -1.5; Z[RX] = 1.5; Z[LY] = HUEFTE + 2; Z[RY] = HUEFTE + 2.1; fig.mund = 1; } }
     if (state.zeit < fig.bis) { fig.mund = 2; }
     if (state.zeit < fig.augeBis) fig.auge = "zu";
@@ -1385,17 +1701,17 @@
     bild(T.kopf);
     A.kopf?.(T, m);
     gesichtLegen(T, A, m);
-    if (T.hut && !fig.hut) bild(T.hut, m.hut[0], m.hut[1] + P[E2] * 0.3 + Math.max(0, V[KY] * 0.02), P[E2] * 0.3);
+    if (T.hut && !fig.hut && !A.hutHand?.(state.S)) bild(T.hut, m.hut[0], m.hut[1] + P[E2] * 0.3 + Math.max(0, V[KY] * 0.02), P[E2] * 0.3);
     A.vorn?.(T, m);
     zurueck();
   }
   function figurLegen(B0, S) {
     blitzen("#000000", 0);
-    const A = KUNST[S.G.art] || KUNST.b, m = A.mass, T = B0.teile, ph = S.phase;
+    const A = KUNST[S.G.art] || KUNST.b, m = A.mass, T = B0.teile, ph = phase(S);
     const greift = (ph === "flug" || fig.durch) ? (ph === "flug" ? S.B : fig.durch.B) : null;
     const vorne = greift && greift.typ !== 2 ? (greift.typ || greift.seite || -1) : 0;
     A.hinten?.(T, m, S);
-    merk(); ruecken(P[HX] * 0.6, HUEFTE + Math.min(0.04, P[HY]) , P[LEHN] * 0.2, 1, 1 + P[HY] * 0.1); bild(T.beine); zurueck();
+    if (!A.beineZiehen?.(T, m, S)) { merk(); ruecken(P[HX] * 0.6, HUEFTE + Math.min(0.04, P[HY]) , P[LEHN] * 0.2, 1, 1 + P[HY] * 0.1); bild(T.beine); zurueck(); }
     merk(); ruecken(P[HX], HUEFTE + P[HY], P[LEHN], 1 + P[QU] * 0.4, 1 - P[QU]); bild(T.rumpf); A.rumpf?.(T, m, S); zurueck();
     for (const sd of [-1, 1]) if (sd !== vorne) armZiehen(T, m, sd);
     kopfLegen(T, A, m);
@@ -1405,10 +1721,10 @@
     A.davor?.(T, m, S);
   }
   // Die Faust, die gleich kommt, leuchtet auf: ein Strahlenkranz dahinter.
-  const holtAus = (S) => S.phase === "zeichen" && S.B;
+  const holtAus = (S) => phase(S) === "zeichen" && S.B;
   function signal(S, sd, m) {
     blitzen("#000000", 0);
-    const B = holtAus(S) || (S.phase === "flug" ? S.B : null);
+    const B = holtAus(S) || (phase(S) === "flug" ? S.B : null);
     if (!B || B.typ === 2 || (B.typ !== 0 && B.typ !== sd)) return;
     const a = sd < 0 ? LX : RX, k = S.phase === "flug" ? 1 : clamp((S.tick - S.seit + faden(S)) / 9, 0, 1), s = P[a + 2] * m.hand * (S.phase === "flug" ? 0.72 : 0.94 + 0.1 * Math.sin(state.zeit * 26)) * sanft(k);
     if (S.phase !== "flug" || P[a + 2] < 2.6) bild(gfx.gemein.teile.schein, P[a], P[a + 1], state.zeit * 2.4 * sd, s * 0.92);
@@ -1469,24 +1785,24 @@
         bs.hieb += 1;
         h.bauch = offen && bs.hieb % 3 === 0;
         h.zx = offen ? (h.bauch ? P[HX] + e.seite * 0.22 : o.x + e.seite * 0.4) : e.seite * 0.3; h.zy = offen ? (h.bauch ? HUEFTE + 0.55 : o.y + 0.42) : HUEFTE + m.hals + 0.2;
-        ton("luft", { laut: 0.32, hoehe: 1.35 }, 0);
+        ton("luft", { laut: 0.3, hoehe: 0.95 }, 0);
       } else if (e.art === "weichen") {
-        ton("luft", { laut: 0.6, hoehe: e.r ? 1 : 0.8 }, 0);
+        ton("luft", { laut: 0.6, hoehe: e.r ? 0.75 : 0.62 }, 0);
         if (e.r) { kam.vx += e.r * 9; kam.vw += -e.r * 0.8; } else kam.vy -= 9;
       } else if (e.art === "eigen") {
         fig.durch = null;
         A.eigenTon?.(S, e.B);
       } else if (e.art === "ansage") { bs.blick = -1; } else if (e.art === "zeichen") {
-        if (S.G.art === "t") { ton("pfiff", { laut: 0.7 }, 0); P[E1] = 1.6; }
-        ton("hepp", { laut: 0.85, hoehe: (A.laut || 1) * seitenTon(e.B.typ), wer: S.G.art, typ: e.B.typ }, 0);
+        if (S.G.art === "t") P[E1] = 1.6;
+        ton("hepp", { laut: 0.85, hoehe: seitenTon(e.B.typ), wer: S.G.art, typ: e.B.typ }, 0);
         const w = e.B.typ;
         hinweis(w === 0 ? "duck" : w === 2 ? "tritt" : "weg", w === 0 ? 2 : 3, () => sagen(w === 0 ? "wDuck" : "wWeg", 0.85, w === 0 ? 2 : w === 2 ? 1 : -w));
       } else if (e.art === "flug") {
         if (e.B.typ === 0) e.B.seite = S.bi % 2 ? 1 : -1;
-        ton("luft", { laut: 0.7, hoehe: 0.7 }, 0);
+        ton("luft", { laut: 0.7, hoehe: 0.56 }, 0);
       } else if (e.art === "vorbei") {
         fig.durch = { B: e.B, t0: state.zeit }; fig.dir = e.B.typ || 1;
-        ton("luft", { laut: 1, hoehe: 0.62 }, 0);
+        ton("luft", { laut: 1, hoehe: 0.5 }, 0);
         stossen(0, 0, e.B.typ * 0.5); bs.jubel = Math.max(bs.jubel, 0.5); bs.luftT = state.zeit; bs.luftTyp = e.B.typ;
       } else if (e.art === "offen") {
         V[KW] += fig.dir * 5; V[HX] -= fig.dir * 1.6; V[LEHN] -= fig.dir * 1.4;
@@ -1502,8 +1818,8 @@
       } else if (e.art === "luft") { eig[e.seite < 0 ? 0 : 1].t0 = state.zeit; } else if (e.art === "getroffen") getroffen(S, e);
       else if (e.art === "ko") {
         bs.fallT = state.zeit; bs.fallD = P[KX] >= 0 ? 1 : -1; fig.langsam = 0.25; bs.jubel = 1; bs.kreuz = e.kreuz; bs.aufschlag = false; bs.blitz = state.zeit;
-        ton("kinn", { laut: 1.1, hoehe: 0.86 }, 0); ton("jubel", { laut: 0.8, verzoegerung: 0.12 }, 0);
-        zahl("plus10", 0.62 * -bs.fallD, HUEFTE + 3.5, 1); zahl("wKo", 0, HUEFTE + 1.2, 1.05);
+        ton("backe", { laut: 1.1, hoehe: 0.8, fest: true }, 0); ton("jubel", { laut: 0.8, verzoegerung: 0.12 }, 0);
+        zahl("plus10", 0.5 * -bs.fallD, HUEFTE + 1.15, 1); zahl("wKo", 0, HUEFTE + 0.25, 1.05);
         verrutschen(0.16); stossen(0, 2.6, 0); kids()?.vibrate?.([20, 40, 60]);
       } else if (e.art === "auftritt") {
         bs.plakat = 0; bs.plakatT = state.zeit; bs.loch = null; fig.langsam = 1; fig.hut = 0; fig.durch = null; bs.fallT = -9; bs.gong = false;
@@ -1520,7 +1836,7 @@
     else { beule(x - s * 0.1, y - 0.05, -s * (fest ? 0.42 : 0.27), 0.05, 0.42, 5.2, 5); beule(-x * 0.6 + P[KX], y - 0.1, -s * 0.12, -0.02, 0.4, 5.2, 4.5); V[KW] += s * (fest ? 9 : 5.5); V[KX] -= s * (fest ? 6 : 3.6); V[KY] += 0.6; V[HX] -= s * 0.8; }
     V[E1] += s * 6; V[E2] += 9;
     fig.bis = state.zeit + (fest ? 0.42 : 0.2); fig.augeBis = state.zeit + (fest ? 0.36 : 0.16);
-    ton(fest ? "kinn" : h.bauch ? "bauch" : "backe", { laut: fest ? 1.05 : 0.9, hoehe: 0.94 + Math.random() * 0.14 }, 0);
+    if (!e.ko) ton(h.bauch ? "bauch" : "backe", { laut: fest ? 1.05 : 0.9, hoehe: 0.94 + Math.random() * 0.14, fest }, 0);
     streuen("stern", x, y, fest ? 9 : 4, fest ? 5.4 : 3.6, fest ? 0.95 : 0.62, 6); streuen("tropfen", x, y + 0.2, fest ? 7 : 3, 4.4, 0.8, 10);
     zahl(e.p === 2 ? "plus2" : "plus1", clamp(x + s * 0.5, -view.halb + 0.4, view.halb - 0.4), y + 0.55, e.p === 2 ? 1.15 : 0.9);
     stossen(-s * (fest ? 1.5 : 0.7), h.bauch ? 1 : 0.3, s * (fest ? 0.5 : 0.24)); verrutschen(fest ? 0.09 : 0.04);
@@ -1568,7 +1884,7 @@
   function nachSchritt(S) {
     if (S.ereignis.length) ereignisse(S);
     KUNST[S.G.art]?.laeuft?.(S);
-    if (S.phase === "ansage") { const n = Math.floor((S.tick - S.seit) / ((S.bis - S.seit) / S.A.schlaege.length)); if (n !== bs.blick && n < S.A.schlaege.length) { bs.blick = n; ton("blick", { laut: 0.7, hoehe: seitenTon(S.A.schlaege[n].typ) }, 0); } }
+    if (S.phase === "ansage") { const n = Math.floor((S.tick - S.seit) / ((S.bis - S.seit) / S.A.schlaege.length)); if (n !== bs.blick && n < S.A.schlaege.length) { bs.blick = n; ton("eigen", { laut: 0.7, wer: "f", hoehe: S.A.schlaege[n].typ ? seitenTon(S.A.schlaege[n].typ) : 0.6 }, 0); } }
     if (S.punkte !== state.punkte) { state.punkte = S.punkte; shell.setCount(state.punkte); }
   }
   function spielTakt(dt) {
@@ -1594,7 +1910,7 @@
     let zx = 0, zy = 0, zw = 0;
     if (S.aus && !state.endet) { const a = S.tick - S.aus.t0 + f; if (a < K.AUS_BIS - 4) { if (S.aus.r) { zx = S.aus.r * 0.98; zw = -S.aus.r * 0.085; } else zy = -1.25; } }
     if (S.schaden >= 2 && !state.endet && !state.ruhig) { zx += Math.sin(state.zeit * 1.9) * 0.1; zw += Math.sin(state.zeit * 1.35) * 0.04; }
-    if (state.endet && S.grund !== "zeit") { const e = state.zeit - state.endet; zy = -1.7 * sanft(e / 0.7); zw = 0.34 * sanft(e / 0.8); }
+    if (state.endet && S.grund !== "zeit") { const e = state.zeit - state.endet; zy = -0.85 * sanft(e / 0.7); zw = 0.26 * sanft(e / 0.8); }
     const n = Math.max(1, Math.ceil(dt / 0.006)), h = dt / n;
     for (let i = 0; i < n; i += 1) {
       const om = S.aus ? 30 : 19;
@@ -1604,7 +1920,7 @@
         let gx = sd * (view.hoch ? 0.92 : 1.12), gy = view.unten + 0.74 + 0.05 * Math.sin(w), gs = 1, gw = -sd * 0.12;
         if (!an2 || bs.plakat > 0.4 || state.endet) gy = view.unten - 1.2;
         else if (S.aus) { gx += -S.aus.r * 0.1; gy += S.aus.r ? 0.1 : 0.55; gw += S.aus.r * 0.12; gx *= S.aus.r ? 1 : 0.62; }
-        else if (S.phase === "offen") { gy += 0.12; gx *= 0.86; }
+        else if (S.phase === "offen") { gy += 0.12; gx *= 0.86; } else if (S.phase === "fall") gy -= 0.42;
         if (state.zeit < (e.vor || 0)) { gy -= 0.12; gs = 1.08; }
         if (state.zeit - bs.trafT < 0.4) { gx *= 1.35; gy -= 0.3; }
         feder(e, "x", "vx", gx, 21, 0.72, h); feder(e, "y", "vy", gy, 21, 0.72, h); feder(e, "s", "vs", gs, 24, 0.75, h); feder(e, "w", "vw", gw, 22, 0.7, h);
@@ -1619,10 +1935,10 @@
       } else if (state.zeit - e.t0 < 0.05) { e.vx = 0; e.vy = e.prall ? -4 : 0; }
     }
     // Das Auge.
-    const z1 = S.schaden >= 1 ? (S.schaden >= 3 ? 1.5 : 0.95) : 0, z2 = S.schaden >= 2 ? (S.schaden >= 3 ? 1.6 : 0.85) : 0, zu = 1 - Math.exp(-dt * 5);
+    const z1 = S.schaden >= 1 ? (S.schaden >= 3 ? 1.12 : 0.95) : 0, z2 = S.schaden >= 2 ? (S.schaden >= 3 ? 1.12 : 0.85) : 0, zu = 1 - Math.exp(-dt * 5);
     auge.l += (z1 - auge.l) * zu; auge.r += (z2 - auge.r) * zu; auge.puls *= Math.exp(-dt * 3.4);
     auge.blur = Math.min(1.4, S.schaden * 0.34 + auge.puls * 0.8); auge.dunkel = 0.24 + S.schaden * 0.16 + auge.puls * 0.5;
-    if (state.endet && S.grund !== "zeit") { const e = state.zeit - state.endet; auge.dunkel = 0.7 + e * 0.6; auge.blur = 0.8 + e; }
+    if (state.endet && S.grund !== "zeit") { const e = state.zeit - state.endet; auge.dunkel = 0.5 + 0.7 * sanft((e - 0.3) / 0.8); auge.blur = 0.5 + 0.9 * e; }
     bs.jubel += ((an2 ? 0.22 : 0.3) - bs.jubel) * (1 - Math.exp(-dt * 1.1)); bs.passer *= Math.exp(-dt * 7); bs.dreh += dt;
     kam.z += ((S.phase === "zeichen" || S.phase === "flug" ? 1.035 : S.phase === "offen" ? 1.02 : 1) - kam.z) * (1 - Math.exp(-dt * 8));
     // Das Plakat rollt sich ab und wieder auf.
@@ -1641,7 +1957,7 @@
   }
   function aufschlag() {
     if (bs.kreuz) { bs.loch = { x: bs.fallD * Math.min(0.95, view.halb * 0.56), y: 4.1, t0: state.zeit }; streuen("staub", bs.loch.x, bs.loch.y, 9, 2.6, 0.9, 0, "#fff3d6"); streuen("stern", bs.loch.x, bs.loch.y, 8, 4, 0.7, 5); ton("bauch", { laut: 0.9, hoehe: 1.3 }, 0); } else {
-      ton("bauch", { laut: 1.2, hoehe: 0.62 }, 0); for (let i = 0; i < 9; i += 1) werfen("staub", (Math.random() - 0.5) * 2.6, 0.1, (Math.random() - 0.5) * 4, 0.6 + Math.random() * 1.4, 1, 0.6, 0, "#fff3d6");
+      ton("bauch", { laut: 1.2, hoehe: 0.62 }, 0); for (let i = 0; i < 9; i += 1) werfen("staub", (Math.random() - 0.5) * 2.6, 0.85, (Math.random() - 0.5) * 4, 0.6 + Math.random() * 1.4, 1, 0.6, 0, "#fff3d6");
     }
     stossen(0, -3, 0.4); verrutschen(0.08);
   }
@@ -1707,6 +2023,7 @@
     const breit = Math.min(1, (view.halb - 0.12) / 1.62), y = view.unten + (view.hoch ? 0.98 : 0.84), hoch = (1 - k) * -2.4;
     bild(T.name, 0, y + hoch, 0, breit * (view.hoch ? 1 : 1.12)); bild(T.satz, 0, y - 0.42 + hoch * 1.2, 0, breit * (view.hoch ? 1 : 1.12));
   }
+  const liegt = () => Math.min(0.66, (view.halb * 2 - 0.1) / 5.4);
   function fallMatrix(S) {
     // Der Fall: kippt wie ein Baum – oder er fliegt durch die Zeltwand.
     const e = state.zeit - bs.fallT;
@@ -1716,8 +2033,9 @@
       if (u >= 1) return 0;
       ruecken(x, y, -bs.fallD * u * 9, s); ruecken(0, -2.9); return 1;
     }
-    const u = clamp((e - 0.36) / 0.66, 0, 1), q = u * u * u, nach = Math.max(0, e - 1.02), hopp = nach > 0 ? Math.abs(Math.sin(nach * 13)) * 0.22 * Math.exp(-nach * 7) : 0;
-    ruecken(bs.fallD * (0.5 + 0.3 * q), -0.7 - 0.35 * q + hopp, -bs.fallD * 1.52 * q, 1 - 0.2 * q); ruecken(-bs.fallD * 0.5, 0.7);
+    const u = clamp((e - 0.36) / 0.66, 0, 1), q = u * u * (0.4 + 0.6 * u), nach = Math.max(0, e - 1.02), hopp = nach > 0 ? Math.abs(Math.sin(nach * 13)) * 0.24 * Math.exp(-nach * 7) : 0, s = lerp(1, liegt(), q);
+    // Er kippt nach hinten in den Ring und liegt dann quer im Bild.
+    ruecken(lerp(0, bs.fallD * -1.75 * s, q), lerp(0, 1.12, q) + hopp, -bs.fallD * 1.5 * q, s);
     return 1;
   }
   function vogelKreis(x, y, r, n = 3) {
@@ -1780,7 +2098,7 @@
     zurueck(); dellenN = 0;
     if (bs.hutWeg && B.teile.hut) bild(B.teile.hut, bs.hutWeg.x, bs.hutWeg.y, bs.hutWeg.w);
     if (S.phase === "offen") { const o = kopfOrt(A.mass), rest = ((S.bis - S.tick) * K.TAKT_MS) / 1000; goldRing(S, o.x, o.y + (A.mass.hut && !fig.hut ? A.mass.hut[1] + 0.75 : 1.75), rest); }
-    if (S.phase === "fall" && !bs.kreuz && state.zeit - bs.fallT > 1.05) vogelKreis(bs.fallD * 1.15, 0.75, 0.62);
+    if (S.phase === "fall" && !bs.kreuz && state.zeit - bs.fallT > 1.05) vogelKreis(bs.fallD * 1.35 * liegt() / 0.62, 1.75, 0.5 + 0.2 * liegt());
     for (const t of teilchen) { if (t.l <= 0) continue; const a = Math.min(1, t.l * 5); if (t.farbe) toenen(t.farbe, a * 0.8); else decke(a); bild(G[t.T], t.x, t.y, t.T === "tropfen" ? Math.atan2(t.vy, t.vx) + Math.PI / 2 : t.w, t.s); }
     decke(1);
     for (const n of zahlen) { const e = state.zeit - n.t0; if (e > 0.75 || e < 0) continue; decke(Math.min(1, (0.75 - e) * 6)); const pop = e < 0.09 ? 0.6 + (e / 0.09) * 0.65 : 1 + 0.25 * Math.exp(-(e - 0.09) * 14); bild(G[n.T], n.x, n.y + e * 0.55, 0.04, n.s * pop); }
@@ -1910,7 +2228,7 @@
     shell.setCount(0);
     gegner?.runde();
     shell.clear();
-    const prompt = shell.el("p", "cm-prompt box-prompt", "Wische weg von der leuchtenden Faust, nach unten heisst ducken. Steht er offen, tippe links und rechts zum Zuschlagen.");
+    const prompt = shell.el("p", "cm-prompt box-prompt", "Leuchtet eine Faust, wische von ihr weg. Dann tippe links und rechts und schlag zu!");
     shell.play.append(prompt, buildPlatz());
     view.cssW = 0; view.cssH = 0;
     messen();
@@ -2041,6 +2359,7 @@
     halte: (saat) => zufall.halte?.(saat),
     // Einen bestimmten Gegner hinstellen (nur zum Ansehen): art, Phase, Anteil.
     zeige(nr) { const S = state.S; S.nr = nr - 1; S.phase = "fall"; S.bis = S.tick; kern.schritt(S); nachSchritt(S); },
+    voraus,
     fertig: (ms) => { if (gl) { const t = performance.now(); gl.finish(); return performance.now() - t; } flach.getImageData(0, 0, 1, 1); return ms; },
   };
 })();

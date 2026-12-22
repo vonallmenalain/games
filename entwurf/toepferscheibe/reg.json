@@ -1,0 +1,32 @@
+{
+  "seite": "toepferscheibe",
+  "id": "potteryWheel",
+  "titel": "Töpferscheibe",
+  "praefix": "toe",
+  "einheit": "Punkte",
+  "block": "4g111",
+  "global": "LernappToepferscheibe",
+  "text": "Töpferscheibe: Ein Strich nach oben, und aus dem Klumpen wächst eine Vase – eine Werkstatt über dem Mittelmeer, nasser Ton im warmen Streiflicht. Folge mit dem Rand dem leuchtenden Umriss: Wer daneben zieht, bringt die Scheibe ins Eiern, wer zögert, dem trocknet der Ton von unten weg. Jedes fertige Gefäss fährt durchs Feuer, bekommt seine Glasur und kommt ins Regal; je genauer, desto mehr Punkte. Weicher Ton, eine Katze auf dem Tisch, Zwillinge aus dem Gedächtnis und die Nacht machen es schwer.",
+  "baut": "die Werkstatt am Meer mit Bogenfenster und Regal, die Scheibe, den nassen Ton und die Glasuren",
+  "tierKommentar": "neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben. Ein Strich zieht die Wand hoch; wer den Umriss verfehlt, bringt den Ton ins Eiern.",
+  "ansehbar": "{ fassung: \"t1\", eingabe: \"abc\" }",
+  "ansehbarKommentar": "Töpferscheibe: Aus der Saat entstehen dieselben Bestellungen; a und b halten für jede Probe, wohin die Hand den Rand zog, c, ob sie am Ton war und wie es endete.",
+  "klangKommentar": "Töpferscheibe: die Scheibe surrt und stolpert, wenn der Ton eiert, die nasse Hand gleitet, der Ofen faucht, und jedes Gefäss klingt angeschlagen nach seiner Form.",
+  "klang": {
+    "toepferscheibe.scheibe": { "s": "a-toe-scheibe", "schleife": true },
+    "toepferscheibe.gleiten": { "s": "a-toe-gleiten", "schleife": true },
+    "toepferscheibe.zikaden": { "s": "a-toe-zikaden", "schleife": true },
+    "toepferscheibe.fassen": { "s": "toe-fassen" },
+    "toepferscheibe.klumpen": { "s": "toe-klumpen" },
+    "toepferscheibe.ofen": { "s": "toe-ofen" },
+    "toepferscheibe.klang": { "s": "toe-klang" },
+    "toepferscheibe.singen": { "s": "toe-singen" },
+    "toepferscheibe.scherben": { "s": "toe-scherben" },
+    "toepferscheibe.knistern": { "s": "toe-knistern" },
+    "toepferscheibe.aechzen": { "s": "toe-aechzen" },
+    "toepferscheibe.katze": { "s": "toe-katze" },
+    "toepferscheibe.klatsch": { "s": "toe-klatsch" }
+  },
+  "pegel": { "toe-fassen": 6.8, "toe-klumpen": -5.0, "toe-klatsch": -5.8, "toe-ofen": -0.9, "toe-klang": -1.7, "toe-singen": -2.5, "toe-scherben": 2.7, "toe-knistern": 12.0, "toe-aechzen": 3.2, "toe-katze": 0.6 },
+  "pegelSchleife": { "a-toe-scheibe": -6.0, "a-toe-gleiten": 3.5, "a-toe-zikaden": 5.2 }
+}

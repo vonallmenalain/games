@@ -1,0 +1,77 @@
+{
+  "seite": "fahnenschwinger",
+  "id": "flagThrow",
+  "titel": "Fahnenschwinger",
+  "praefix": "fah",
+  "einheit": "Punkte",
+  "block": "4g112",
+  "global": "LernappFahnenschwinger",
+  "text": "Fahnenschwinger: Eine riesige Fahne aus Seide, durch die das Licht scheint, und ein Band quer über die Wiese. Halten und schwingen, im Schwung hinauf loslassen, und wenn sie herunterkommt, am freien Griff wieder zupacken. Jeder Wurf muss über das Band, und das Band steigt. Der Alphornbläser hält seinen Ton nur kurz, dazu kommen Böen, ein zweites Band, eine schwere Fahne, Dohlen und der Zuwurf eines zweiten Schwingers. Jede halbe Drehung zählt.",
+  "baut": "fahnenschwinger.js",
+  "tierKommentar": "Eine Fahne schwingen, werfen und am Griff fangen; ein starrer Stock mit Trägheit und Drall, die Seide als Gitter in WebGL, das Band steigt mit jedem Wurf.",
+  "ansehbar": "{ fassung: \"f1\", eingabe: \"abc\" }",
+  "ansehbarKommentar": "Fahnenschwinger: a und b, wo der Finger ist (cm), c, ob er in jedem der drei Schritte aufliegt (1, 2, 4; 64 am Ende); aus Saat und Finger entsteht der Lauf neu.",
+  "klangKommentar": "Fahnenschwinger: die Seide knattert nach ihrem Tempo, das Alphorn hält den Ton, dazu Griff, Schnalzen, Treichel und das «Ahh» der Leute.",
+  "klang": {
+    "fahnenschwinger.seide": {
+      "s": "a-fah-seide",
+      "schleife": true
+    },
+    "fahnenschwinger.alphorn": {
+      "s": "a-fah-alphorn",
+      "schleife": true
+    },
+    "fahnenschwinger.wind": {
+      "s": "a-wind",
+      "schleife": true
+    },
+    "fahnenschwinger.schnalz": {
+      "s": "fah-schnalz"
+    },
+    "fahnenschwinger.griff": {
+      "s": "fah-griff"
+    },
+    "fahnenschwinger.dreh": {
+      "s": "woosh-kurz"
+    },
+    "fahnenschwinger.band": {
+      "s": "fah-treichel"
+    },
+    "fahnenschwinger.knauf": {
+      "s": "glocke"
+    },
+    "fahnenschwinger.ahh": {
+      "s": "fah-ahh"
+    },
+    "fahnenschwinger.riss": {
+      "s": "fah-riss"
+    },
+    "fahnenschwinger.dohle": {
+      "s": "fah-dohle"
+    },
+    "fahnenschwinger.ruf": {
+      "s": "fah-hopp"
+    },
+    "fahnenschwinger.akt": {
+      "s": "fah-ruf"
+    },
+    "fahnenschwinger.boden": {
+      "s": "fah-boden"
+    }
+  },
+  "pegel": {
+    "fah-schnalz": 0.6,
+    "fah-griff": -5.0,
+    "fah-ahh": 8.6,
+    "fah-riss": 1.5,
+    "fah-dohle": 8.1,
+    "fah-treichel": -0.3,
+    "fah-hopp": 0.6,
+    "fah-boden": -1.8,
+    "fah-ruf": -9.4
+  },
+  "pegelSchleife": {
+    "a-fah-seide": 3.4,
+    "a-fah-alphorn": -18.1
+  }
+}

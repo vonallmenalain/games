@@ -30,6 +30,8 @@
       nass.connect(d1); d1.connect(l1).connect(r1).connect(d2); d2.connect(l2).connect(r2).connect(d1);
       l1.connect(aus); l2.connect(aus);
       let an = false, vorher = 0;
+      // Hohe Töne tragen von selbst: nach oben hin nimmt sie sich zurück.
+      const pegel = (k) => 0.42 * (1 - 0.6 * Math.max(0, (k - 0.3) / 0.7));
       return { setze: (k) => {
         const t = ctx.currentTime;
         if (k < 0.02) { if (an) { an = false; stimme.gain.cancelScheduledValues(t); glatt(stimme.gain, 0, 0.03); glatt(zittern.gain, 0, 0.02); } return; }
@@ -37,11 +39,12 @@
         if (!an) {
           an = true;
           for (const o of [o1, o2]) { o.frequency.cancelScheduledValues(t); o.frequency.setValueAtTime(hz * 0.955, t); o.frequency.setTargetAtTime(hz, t, 0.025); }
-          stimme.gain.cancelScheduledValues(t); glatt(stimme.gain, 0.42, 0.016);
+          stimme.gain.cancelScheduledValues(t); glatt(stimme.gain, pegel(k), 0.016);
           vh.gain.cancelScheduledValues(t); vh.gain.setValueAtTime(4, t); vh.gain.setTargetAtTime(44, t + 0.22, 0.2);
           zittern.gain.cancelScheduledValues(t); zittern.gain.setValueAtTime(0, t); zittern.gain.setTargetAtTime(0.05, t + 0.22, 0.2);
         } else {
           for (const o of [o1, o2]) glatt(o.frequency, hz, 0.018);
+          glatt(stimme.gain, pegel(k), 0.03);
           // Beim Gleiten schweigt das Vibrato, danach blüht es wieder auf.
           if (Math.abs(k - vorher) > 0.03) { vh.gain.cancelScheduledValues(t); vh.gain.setTargetAtTime(8, t, 0.03); vh.gain.setTargetAtTime(44, t + 0.2, 0.2); }
         }

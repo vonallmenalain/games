@@ -1,0 +1,78 @@
+{
+  "seite": "champagner",
+  "id": "champagneTray",
+  "titel": "Champagner",
+  "praefix": "cha",
+  "einheit": "Punkte",
+  "block": "4g106",
+  "global": "LernappChampagner",
+  "text": "Champagner: Trag ein volles Silbertablett durch den Ballsaal – in den Zwanzigerjahren gleiten Tanzpaare in fliessenden Roben über spiegelndes Parkett, und auf dem Tablett rutschen, klirren und kippen die Schalen, wie es ihnen passt. Es geht von selbst vorwärts, immer schneller; der Finger führt nach links und rechts. Wer die Hand hebt, nimmt im Vorbeigehen ein Glas, und jedes Glas in Serie zählt mehr. Fällt eines herunter, beginnt die Serie von vorn – beim Zusammenstoss oder ohne ein einziges Glas ist Schluss.",
+  "baut": "champagner.js",
+  "tierKommentar": "Ein Silbertablett voller Champagnerschalen durch den Ballsaal der Zwanzigerjahre: ausweichen, servieren, nichts verschütten; echte Glasphysik, 3D in Art déco.",
+  "ansehbar": "{ fassung: \"c1\", eingabe: \"a\" }",
+  "ansehbarKommentar": "Champagner: a wohin die Hand will (mm), b wo der Kellner geht (cm), c 1 = hier war Schluss; aus Saat und Hand entsteht der Lauf neu.",
+  "klangKommentar": "Champagner: jede Schale mit ihrem eigenen Ton, der Korken an der Bar, die Kapelle, der Dackel, der Tusch und die gestopfte Posaune.",
+  "klang": {
+    "champagner.kapelle": {
+      "s": "a-cha-kapelle",
+      "schleife": true
+    },
+    "champagner.glas": {
+      "s": "cha-glas"
+    },
+    "champagner.scherben": {
+      "s": "cha-scherben"
+    },
+    "champagner.serviert": {
+      "s": "cha-serviert"
+    },
+    "champagner.nachschub": {
+      "s": "cha-nachschub"
+    },
+    "champagner.prosit": {
+      "s": "cha-prosit"
+    },
+    "champagner.krach": {
+      "s": "cha-krach"
+    },
+    "champagner.schluss": {
+      "s": "cha-schluss"
+    },
+    "champagner.tusch": {
+      "s": "cha-tusch"
+    },
+    "champagner.schlag": {
+      "s": "cha-stampf"
+    },
+    "champagner.horn": {
+      "s": "cha-horn"
+    },
+    "champagner.stufe": {
+      "s": "whomp"
+    },
+    "champagner.dackel": {
+      "s": "wuff"
+    },
+    "champagner.trommel": {
+      "s": "trommelwirbel"
+    },
+    "champagner.knall": {
+      "s": "knall"
+    }
+  },
+  "pegel": {
+    "cha-glas": 0.3,
+    "cha-scherben": 2.6,
+    "cha-serviert": 3.9,
+    "cha-nachschub": 4.2,
+    "cha-prosit": -0.3,
+    "cha-krach": 1.4,
+    "cha-schluss": -1.3,
+    "cha-tusch": 2.1,
+    "cha-stampf": -4.9,
+    "cha-horn": -1.5
+  },
+  "pegelSchleife": {
+    "a-cha-kapelle": -4.0
+  }
+}
