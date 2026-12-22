@@ -64,20 +64,39 @@
         return { p: S.punkte, schlag: arten.includes("schlag"), weg: arten.includes("ausgewichen"), v: S.v };
       };
       const schlag = { schnell: probe(80, true), langsam: probe(24, true), offen: probe(80, false) };
-      const stufen = [46, 60, 73, 86, 101, 112].map((v) => kern.punkteFuer(v));
+      const stufen = [46, 63, 80, 96, 113, 118].map((v) => kern.punkteFuer(v));
 
       // Vor dem Boden warnt der Schatten: vom ersten Gelb bis «zu spät» vergeht
-      // Zeit, und wer beim Rot öffnet, kommt noch hoch.
-      const warnung = [55, 75, 95].map((v) => {
-        const W = kern.neueWelt(5); for (const l of [W.beute, W.aufwind, W.bogen, W.seile, W.rippen]) l.length = 0;
-        const S = kern.neuerLauf(W); S.z = 150; S.y = 190; S.v = v; S.instinkt = false;
+      // Zeit, und wer kurz nach dem Rot öffnet, kommt noch hoch – auch weit
+      // hinten, wo alles schneller läuft.
+      const leer = (z, y, v) => {
+        const W = kern.neueWelt(5); kern.weltBis(W, z + 1700); for (const l of [W.beute, W.aufwind, W.bogen, W.seile, W.rippen, W.ballone, W.adler, W.boeen]) l.length = 0;
+        const S = kern.neuerLauf(W); S.z = z; S.y = kern.grund(z) + y; S.v = v; S.instinkt = false; S.gestuerzt = true; S.boden = kern.boden(W, 0, z);
+        return S;
+      };
+      const warnung = [[150, 75], [150, 110], [2600, 95], [7000, 110]].map(([z, v]) => {
+        const S = leer(z, 330, v);
         let gelb = 0, rot = 0;
         while (!S.aus && !rot) { kern.schritt(S, true, 0); const n = kern.not(S); if (!gelb && n > 0.1) gelb = S.ms; if (n >= 1) rot = S.ms; }
         for (let i = 0; i < 18; i += 1) kern.schritt(S, true, 0);
         for (let i = 0; i < 160 && !S.aus; i += 1) kern.schritt(S, false, 0);
         return { frist: rot - gelb, lebt: !S.aus };
       });
-      return { genau, nochmal, gegen, stellen, kurve, schlag, stufen, warnung, webgl: H.bild.ok };
+
+      // Tief abgefangen: mehr Glieder der Serie als ein Schlag, und solange sie
+      // hält, zählt der nächste Schlag doppelt.
+      const wagnis = (() => {
+        const S = leer(700, 60, 70); S.g = -0.6; S.f = 0; S.halt = true;
+        let n = 0;
+        while (!S.aus && kern.not(S) < 1.1 && n < 300) { kern.schritt(S, true, 0); n += 1; }
+        for (let i = 0; i < 120 && !S.aus && !S.doppelt; i += 1) kern.schritt(S, false, 0);
+        const serie = S.serie, vorher = S.punkte, doppelt = S.doppelt;
+        S.v = 80; S.g = -0.9; S.f = 0; S.halt = true; S.y += 90;
+        S.W.beute.push({ id: 1, art: "t", z0: S.z + 6, u0: S.u, y0: S.y - 7, t0: S.t, mit: false, weg: 0, wegT: 0, v: 13, weit: 0, takt: 1, ph: 0, z: S.z + 6, u: S.u, y: S.y - 7, vu: 0 }); S.bAb = 0;
+        for (let i = 0; i < 30 && S.punkte === vorher; i += 1) kern.schritt(S, true, S.u);
+        return { doppelt, serie, schlag: S.punkte - vorher, einfach: kern.punkteFuer(80) + serie };
+      })();
+      return { genau, nochmal, gegen, stellen, kurve, schlag, stufen, warnung, wagnis, webgl: H.bild.ok };
     });
     pruefe(/halten/i.test(satz) && /loslassen/i.test(satz) && satz.length < 140, `Wanderfalke: Der Satz vor dem Start erklärt nicht, wie man fliegt: «${satz}»`);
     pruefe(befund.genau.every((r) => r.lebt && r.punkte >= 8 && r.voegel >= 3 && r.grund) && new Set(befund.genau.map((r) => JSON.stringify(r))).size === 3,
@@ -90,7 +109,8 @@
     pruefe(steigt(befund.kurve.tempo) && steigt(befund.kurve.sinkt) && befund.kurve.breit.at(-1) < befund.kurve.breit[0] * 0.6, `Wanderfalke: Es wird mit der Strecke nicht schwerer: ${JSON.stringify(befund.kurve)}`);
     pruefe(befund.schlag.schnell.schlag && befund.schlag.schnell.p >= 3 && befund.schlag.langsam.weg && befund.schlag.langsam.p === 0 && befund.schlag.offen.weg && befund.schlag.offen.p === 0
       && befund.stufen.join() === "1,2,3,4,5,5", `Wanderfalke: Er schlägt nicht nur im Sturz und schnell genug, oder die Punkte stimmen nicht: ${JSON.stringify([befund.schlag, befund.stufen])}`);
-    pruefe(befund.warnung.every((w) => w.frist >= 500 && w.lebt), `Wanderfalke: Der Schatten warnt zu spät: ${JSON.stringify(befund.warnung)}`);
+    pruefe(befund.warnung.every((w) => w.frist >= 1000 && w.lebt), `Wanderfalke: Der Schatten warnt zu spät: ${JSON.stringify(befund.warnung)}`);
+    pruefe(befund.wagnis.doppelt && befund.wagnis.serie >= 2 && befund.wagnis.schlag === 2 * befund.wagnis.einfach, `Wanderfalke: Tief abfangen zählt nicht für die Serie, oder der Schlag danach nicht doppelt: ${JSON.stringify(befund.wagnis)}`);
 
     // Quer dasselbe Tal, derselbe Lauf.
     await seite.setViewportSize({ width: 1100, height: 660 });

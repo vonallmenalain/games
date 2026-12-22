@@ -82,6 +82,9 @@ Lauf klappen die Bretter eines nach dem andern aus der Tiefe herauf. Kommen die
 Bilder zu langsam, sinkt die Auflösung (`gueteTakt`); mit `prefers-reduced-motion`
 entfallen Kamerafahrten, Flackern und Erschütterung. Ohne WebGL 2 zeichnet `maleFlach` dieselben Bretter
 flach (`?ohnegl` zum Ausprobieren).
+Gezeichnet wird von vorn nach hinten: erst die deckenden Bretter, dann das Räderwerk
+(Licht je Ecke, `VS_R`), dann der Grund, zuletzt Glas und Eis – so wird kaum etwas
+zweimal schattiert.
 
 **Klang.** Vier Schleifen (Holz, Glas, Metall, Uhrwerk) folgen Tempo und
 Unterlage der Kugel; Leisten klacken nach Wucht, Glöckchen steigen eine Tonleiter

@@ -3,7 +3,7 @@
  * ---------------------------------------------------------------------------
  * Der schnellste Sturz der Welt: Ein Wanderfalke fliegt hoch durch ein
  * Alpental, man schaut ihm über den Rücken. Halten legt die Flügel an – er
- * stürzt, bis gegen 390 km/h –, loslassen öffnet sie: Er fängt sich ab und
+ * stürzt, bis gegen 395 km/h –, loslassen öffnet sie: Er fängt sich ab und
  * schiesst mit allem Schwung wieder hinauf. Der Finger lenkt dabei links und
  * rechts, relativ, egal wo er liegt.
  *
@@ -14,7 +14,9 @@
  * schlägt er sie; sonst weichen sie aus. Je schneller der Schlag, desto mehr
  * Punkte (+1 bis +5), und jeder weitere kurz danach zählt einen mehr
  * (K.SERIE). Tief über See oder Wiese abfangen: +1, ganz tief +3, und Schwung
- * dazu. Durch den Felsbogen: +3. Dem Adler entwischt: +2.
+ * dazu; das zählt als zwei bis vier Glieder der Serie, und solange sie hält,
+ * gibt jeder Schlag das Doppelte (S.doppelt). Jedes Glied gibt mehr Schwung
+ * und lässt ihn leichter gleiten (K.SCHWUNG, K.TRAEGT). Durch den Felsbogen: +3. Dem Adler entwischt: +2.
  *
  * Aus ist es am Boden, am Fels, am Baum, am Seil und an der Gondel. Der Adler
  * wirft ihn aus der Bahn, der Ballon federt.
@@ -70,15 +72,18 @@
       KIPP: 3.5, ZIEH: 2.75,
       // Der Widerstand: angelegt (WT · v²), offen (wc + WO · v²).
       WT: 0.0005, WO: 0.0006,
-      // Ab hier wird die Luft hart: Schneller als rund 390 km/h wird er kaum.
+      // Ab hier wird die Luft hart: Schneller als rund 395 km/h wird er kaum.
       V_SATT: 110,
       KMH: 3.35,
       // Der Schlag: so schnell muss er sein; je STUFE mehr Tempo ein Punkt mehr.
-      V_SCHLAG: 46, STUFE: 12.9, TRIFFT: 5.6,
-      SERIE: 6.5, SERIE_MAX: 12, SCHWUNG: 2.4,
+      V_SCHLAG: 46, STUFE: 16.5, TRIFFT: 5.6,
+      SERIE: 6.5, SERIE_MAX: 12,
+      // Was ein Schlag an Schwung gibt, und was jedes Glied der Serie dazulegt.
+      KRAFT: 7, SCHWUNG: 5,
       // In der Serie gleitet er leichter: je Glied so viel weniger Widerstand.
-      TRAEGT: 0.12,
-      // Tief abfangen: so nah am Boden gibt es einen Punkt, so nah drei.
+      TRAEGT: 0.14,
+      // Tief abfangen: so nah am Boden gibt es einen Punkt, so nah drei; dazu
+      // Schwung und so viele Glieder der Serie (ganz tief zwei mehr).
       TIEF1: 14, TIEF2: 7, V_TIEF: 52, TIEFSCHWUNG: 9, TIEFGLIED: 2,
       BOGEN: 3, ADLER: 2, ADLER_ZEIT: 1.55,
       LEIB: 0.6,
@@ -218,8 +223,7 @@
     // ---------------------------------------------- was im Tal geschieht
     // Wie es sich mit der Strecke zuspitzt.
     const tempo = (z) => 1.1 + 0.42 * weich(500, 5600, z) + (z > 5600 ? (z - 5600) / 20000 : 0);
-    const wc = (z) => 3.6 + 5 * weich(500, 3600, z) + (z > 7200 ? (z - 7200) / 520 : 0);
-    const kraft = (z) => 11 - 4 * weich(5200, 9500, z);
+    const wc = (z) => 3.6 + 6 * weich(500, 3600, z) + (z > 7200 ? (z - 7200) / 520 : 0);
 
     // Die Beute. Eine Taube fliegt geradeaus, eine Schnepfe schlägt Haken,
     // Enten ziehen tief über dem See.
@@ -349,7 +353,7 @@
     function neuerLauf(W) {
       const S = {
         W, tick: 0, ms: 0, t: 0, z: 0, y: K.START_Y, u: 0, vu: 0, v: K.V0, g: -0.12, w: 0, f: 1, halt: false, halteT: 0, uz: 0, drift: 0,
-        punkte: 0, pBeute: 0, pTief: 0, pBogen: 0, pAdler: 0, schlaege: 0, serie: 0, serieBest: 0, serieBis: -1, vMax: K.V0, sturzMax: 0, sturzAb: 0,
+        punkte: 0, pBeute: 0, pTief: 0, pBogen: 0, pAdler: 0, schlaege: 0, serie: 0, serieBest: 0, serieBis: -1, doppelt: false, vMax: K.V0, sturzMax: 0, sturzAb: 0,
         ziel: null, tief: false, tiefMin: 99, lupe: 0, taumel: 0, kniff: 0, los: -9, gestuerzt: false, losT: -9, satt: 0, leicht: 1, instinkt: true, hg: 0, hgT: -9,
         boden: 0, aus: false, grund: "", ereignis: [], bAb: 0,
       };
@@ -547,7 +551,8 @@
         const zeit = (luftVoraus(S.W, S) - braucht(S)) / (S.v * -sin(S.g) * f);
         return klemm((FRIST - 0.35 - zeit) / (FRIST - 0.6), 0, 1.3);
       }
-      if (S.y - S.boden > 150) return 0;
+      // So hoch, dass er auch mit vollem Tempo nicht in FRIST unten ist.
+      if (S.y - S.boden > 300) return 0;
       v0.leicht = S.leicht; v0.z = S.z; v0.y = S.y; v0.u = S.u; v0.vu = S.vu; v0.v = S.v; v0.g = S.g; v0.w = S.w; v0.f = S.f; v0.hg = S.hg; v0.hgT = S.hgT;
       const dt = FRIST_DT * f, b = S.ziel && !S.ziel.weg ? S.ziel : null, da = b ? S.t + (b.z - S.z) / S.v : 0;
       let zeit = 0, rest = 0;
@@ -641,13 +646,14 @@
         const r = K.TRIFFT * ART[p.art].trifft * (1 - 0.25 * weich(1500, 7000, S.z));
         if (halt && S.v >= K.V_SCHLAG && d < r) {
           p.weg = 2; p.wegT = t;
+          if (t >= S.serieBis) S.doppelt = false;
           S.serie = t < S.serieBis ? S.serie + 1 : 1;
           S.serieBis = t + K.SERIE; S.satt = t;
           if (S.serie > S.serieBest) S.serieBest = S.serie;
-          const n = punkteFuer(S.v) + Math.min(S.serie - 1, K.SERIE_MAX);
+          const n = (punkteFuer(S.v) + Math.min(S.serie - 1, K.SERIE_MAX)) * (S.doppelt ? 2 : 1);
           S.punkte += n; S.pBeute += n; S.schlaege += 1;
-          S.v = Math.min(118, S.v + kraft(S.z) + K.SCHWUNG * Math.min(S.serie - 1, 8)); S.lupe = 5;
-          meld(S, "schlag", { n, serie: S.serie, v: S.v, z: p.z, u: p.u, y: p.y, beute: p.art });
+          S.v = Math.min(118, S.v + K.KRAFT + K.SCHWUNG * Math.min(S.serie - 1, 8)); S.lupe = 5;
+          meld(S, "schlag", { n, serie: S.serie, doppelt: S.doppelt, v: S.v, z: p.z, u: p.u, y: p.y, beute: p.art });
         } else if (d < r + 3.5 && (!halt || S.v < K.V_SCHLAG)) {
           p.weg = 1; p.wegT = t; p.vz = p.v; p.s = du < 0 ? -1 : 1;
           meld(S, "ausgewichen", { z: p.z, u: p.u, y: p.y, langsam: halt });
@@ -662,9 +668,11 @@
         else if (S.g > 0.04) {
           S.tief = false;
           if (S.tiefMin < K.TIEF1) {
-            // Tief abgefangen zählt für die Serie mehr als ein Schlag: Wer es wagt, kommt schneller hinauf.
+            // Wer das wagt, steigt in der Serie schneller als mit einem Schlag –
+            // und solange sie hält, zählt jeder Schlag doppelt.
             const q = S.tiefMin < K.TIEF2 ? 3 : 1;
             S.serie = (t < S.serieBis ? S.serie : 0) + K.TIEFGLIED + q - 1; S.serieBis = t + K.SERIE;
+            S.doppelt = true;
             const n = q + Math.min(S.serie - 1, K.SERIE_MAX);
             S.punkte += n; S.pTief += n; S.v += K.TIEFSCHWUNG + 3 * q;
             if (S.serie > S.serieBest) S.serieBest = S.serie;
@@ -701,14 +709,14 @@
           if ((halt && S.f < 0.45) || du > 10 || du < -10) {
             S.punkte += K.ADLER; S.pAdler += K.ADLER; a.wie = 1; meld(S, "entwischt", { n: K.ADLER });
           } else {
-            a.wie = 2; S.v *= 0.52; S.g = Math.min(S.g, -0.25); S.w = 0; S.taumel = 0.55; S.serie = 0; S.serieBis = -1; S.kniff = 0; S.tief = false;
+            a.wie = 2; S.v *= 0.52; S.g = Math.min(S.g, -0.25); S.w = 0; S.taumel = 0.55; S.serie = 0; S.serieBis = -1; S.doppelt = false; S.kniff = 0; S.tief = false;
             meld(S, "gepackt", { s: a.s });
           }
         }
       }
       const pr = prallt(S, W, t);
       if (pr) { pr.stoss = t; S.boden = boden(W, S.u, S.z); meld(S, "ballon", { b: pr }); }
-      if (S.serie && t > S.serieBis) { S.serie = 0; meld(S, "serieAus"); }
+      if (S.serie && t > S.serieBis) { S.serie = 0; S.doppelt = false; meld(S, "serieAus"); }
       const wo = haengt(S, W, t, zVor);
       if (wo) sturz(S, wo);
       // Was hinter ihm liegt, wird vergessen.
@@ -722,7 +730,7 @@
     }
 
     const kern = {
-      K, ART, FEST, sin, cos, atan, streu, rau, weich, misch, klemm, grund, breite, bach, mitte, land, boden, seeBei, baumBei, BAUM, kante, talNr, tempo, wc, kraft,
+      K, ART, FEST, sin, cos, atan, streu, rau, weich, misch, klemm, grund, breite, bach, mitte, land, boden, seeBei, baumBei, BAUM, kante, talNr, tempo, wc,
       neueWelt, weltBis, neuerLauf, schritt, sturz, not, flug, peilen, peil, nase, aufwindBei, haengt, prallt, beuteOrt, ballonOrt, seilHoehe, gondelU, bogenFels, bogenOben, punkteFuer, luft,
     };
     kern.pilot = pilotBauen(kern);
@@ -790,7 +798,7 @@
           if (halt && s.v >= K.V_SCHLAG) {
             serie = T < serieBis ? serie + 1 : 1; serieBis = T + K.SERIE;
             wert += 13 + 3 * punkteFuer(s.v) + 2 * Math.min(serie, 5) - t * 2.5;
-            s.v += kern.kraft(s.z);
+            s.v += K.KRAFT + K.SCHWUNG * Math.min(serie - 1, 8);
           } else wert -= 4;
         }
         for (let i = 0; i < W.bogen.length; i += 1) { const q = W.bogen[i]; if (zVor < q.z + 5 && s.z >= q.z + 5 && s.y - grund(q.z) < q.h) wert += 9; }
@@ -2173,7 +2181,7 @@
   function spurZeichnen() {
     const S = state.S, serie = S.serie, k = Math.max(weich(56, 86, S.v) * 0.55, serie >= 2 ? 0.45 + 0.1 * Math.min(5, serie) : 0);
     if (k < 0.03 || state.phase === "bereit" || state.endet) return;
-    const C = serie >= 2 ? GOLD : WEISS, breit = 0.05 + (serie >= 2 ? 0.018 * Math.min(6, serie) : 0);
+    const C = serie >= 2 ? GOLD : WEISS, breit = (0.05 + (serie >= 2 ? 0.018 * Math.min(6, serie) : 0)) * (S.doppelt ? 1.7 : 1);
     for (let s = 0; s < 2; s += 1) for (let i = 0; i < spur.n - 1; i += 1) {
       const a = ((spur.i - i + SPUR) % SPUR) * 6 + s * 3, b = ((spur.i - i - 1 + SPUR * 2) % SPUR) * 6 + s * 3, q = 1 - i / SPUR;
       strich(F.glanz, spur.d[a] - kam.x, spur.d[a + 1] - kam.y, spur.d[a + 2] - kam.z, spur.d[b] - kam.x, spur.d[b + 1] - kam.y, spur.d[b + 2] - kam.z, breit * (0.6 + q) * 2.4, C[0], C[1], C[2], k * q, 0.6);
@@ -2262,7 +2270,7 @@
     lichtSetzen(u);
     for (let i = 0; i < 3; i += 1) GEFIEDER.rand[i] = L.glut[i] * (0.8 + 0.5 * L.nacht) + 0.25;
     gl.uniform3fv(u.uRand, GEFIEDER.rand);
-    gl.uniform4f(u.uGlanz, C[0], C[1], C[2], Math.min(1.2, state.S.serie * 0.22)); gl.uniform1f(u.uGeist, geist);
+    gl.uniform4f(u.uGlanz, C[0], C[1], C[2], Math.min(1.2, state.S.serie * 0.22) + (state.S.doppelt ? 0.5 : 0)); gl.uniform1f(u.uGeist, geist);
     if (!geist) { gl.bindVertexArray(fk.vao); gl.bindBuffer(gl.ARRAY_BUFFER, fk.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, fk.d, 0, fk.n * FE_ZAHL); }
     gl.bindVertexArray(fk.vao); gl.drawElements(gl.TRIANGLES, (fk.n / FE_ECKEN) * 36, gl.UNSIGNED_SHORT, 0);
     gl.bindVertexArray(fk.leib.vao); gl.drawElements(gl.TRIANGLES, fk.leib.n, gl.UNSIGNED_SHORT, 0);
@@ -2364,13 +2372,13 @@
         federwolke(x, y, z, e.v, e.beute);
         ton("wanderfalke.schlag", { laut: 0.7 + 0.3 * clamp((e.v - 46) / 50, 0, 1), hoehe: 1 + 0.05 * Math.min(8, e.serie - 1) }, 30);
         if (e.serie >= 3 && e.serie % 2) ton("wanderfalke.schrei", { laut: 0.42, hoehe: 1 + 0.02 * e.serie }, 900);
-        zahlAn(x, y + 2, z + e.v * 0.35, `+${e.n}`, 1.5 + 0.12 * e.n, e.serie > 1 ? GOLD : WEISS, 0.95);
+        zahlAn(x, y + 2, z + e.v * 0.35, `+${e.n}`, 1.5 + 0.12 * Math.min(12, e.n) + (e.doppelt ? 0.5 : 0), e.serie > 1 ? GOLD : WEISS, e.doppelt ? 1.15 : 0.95);
         state.stoss = Math.max(state.stoss, 0.5 + 0.05 * e.n); state.flatterAmp = Math.max(state.flatterAmp, 0.1);
-        kids()?.vibrate?.(18 + 4 * e.n);
+        kids()?.vibrate?.(18 + 4 * Math.min(10, e.n));
       } else if (e.art === "ausgewichen") { ton("wanderfalke.flattern", { laut: 0.5 }, 120); for (let i = 0; i < 4; i += 1) teil(F.feder, x, y, z, zuf(5), 2 + zuf(4), 10, 0.9, 0.4, WEISS, { luft: 1.6, fall: 4 }); }
       else if (e.art === "tief") {
         gischt(xBei(S.tiefU ?? e.u, S.tiefZ ?? z), kern.boden(S.W, S.tiefU ?? e.u, S.tiefZ ?? z), S.tiefZ ?? z, S.v, e.wasser ? 34 : 24, e.wasser);
-        ton(e.wasser ? "wanderfalke.wasser" : "wanderfalke.wiese", { laut: 0.6 + 0.2 * e.n }, 80);
+        ton(e.wasser ? "wanderfalke.wasser" : "wanderfalke.wiese", { laut: 0.6 + 0.2 * Math.min(3, e.n) }, 80);
         zahlAn(x, y + 2.5, z + S.v * 0.35, `+${e.n}`, 1.4, e.wasser ? EIS : [0.86, 1, 0.6], 0.9);
       } else if (e.art === "bogen") { ton("wanderfalke.bogen", { laut: 0.8 }, 200); zahlAn(x, y + 4, z + S.v * 0.5, `+${e.n}`, 2, GOLD, 1.1); state.stoss = Math.max(state.stoss, 0.35); }
       else if (e.art === "seil") { const k = weich(26, 4, Math.abs(e.d)); if (k > 0.03) ton("wanderfalke.seil", { laut: 0.25 + 0.7 * k }, 200); }
@@ -2856,6 +2864,7 @@
     else if (da(S.W.bogen, 240)) hinweis("Durch das Tor: +3");
     else if (S.z < 1300 && da(S.W.aufwind, 170)) hinweis("Goldene Luft trägt hinauf");
     else if (S.W.boeen.some((b) => b.t0 >= 0 && !b.aus)) hinweis("Böe: dagegenhalten", "not");
+    else if (S.doppelt && S.pTief < 25) hinweis("Tief abgefangen: Schläge zählen doppelt");
     else if (S.schlaege && S.z < 700 && S.y - S.boden < 34 && !S.halt) hinweis("Tief? Aufwind und Beute geben Kraft");
     else hinweis("");
   }
