@@ -75,9 +75,9 @@
       KMH: 3.9,
       // Der Schlag: so schnell muss er sein; je STUFE mehr Tempo ein Punkt mehr.
       V_SCHLAG: 46, STUFE: 12.9, TRIFFT: 5.6,
-      SERIE: 6.5, SERIE_MAX: 5,
+      SERIE: 6.5, SERIE_MAX: 8,
       // Tief abfangen: so nah am Boden gibt es einen Punkt, so nah drei.
-      TIEF1: 10, TIEF2: 5, V_TIEF: 52,
+      TIEF1: 14, TIEF2: 7, V_TIEF: 52,
       BOGEN: 3, ADLER: 2, ADLER_ZEIT: 1.55,
       LEIB: 0.6,
       // Das Tal: die Täler sind so lang, dazwischen geht es so tief hinunter.
@@ -410,9 +410,16 @@
       peil.b = null;
       let best = 9;
       const co = cos(s.g), si = sin(s.g);
+      // Durch ein Tor oder an einer Felsnase vorbei zieht es ihn nicht: Bis er
+      // dort durch ist, lenkt nur die Hand – sonst risse ihn die Taube dahinter
+      // in den Fels.
+      let riegel = 1e9;
+      for (let i = 0; i < W.bogen.length; i += 1) { const q = W.bogen[i].z + 6; if (q > s.z && q < riegel) riegel = q; }
+      for (let i = 0; i < W.rippen.length; i += 1) { const q = W.rippen[i].z + 12; if (q > s.z && q < riegel) riegel = q; }
       for (let i = ab; i < W.beute.length; i += 1) {
         const b = W.beute[i];
         if (b.z0 > s.z + 320) break;
+        if (b.z > riegel) continue;
         if (b.weg || (b.t0 < 0 && !b.mit)) continue;
         beuteOrt(b, t);
         const A = ART[b.art], dz0 = b.z - s.z, dy0 = b.y - s.y, d0 = Math.sqrt(dz0 * dz0 + dy0 * dy0);
@@ -433,7 +440,7 @@
     function nase(s, b, t) {
       if (b) { s.hg = peil.g; s.hgT = t; return peil.g; }
       const q = t - s.hgT;
-      return q < 1.1 ? misch(s.hg, K.STURZ, weich(0.35, 1.1, q)) : null;
+      return q < 1.9 ? misch(s.hg, K.STURZ, weich(0.5, 1.9, q)) : null;
     }
     // Steckt er in einem Aufwind (0 … 1)?
     function aufwindBei(W, u, y, z) {
@@ -517,13 +524,40 @@
     const punkteFuer = (v) => 1 + klemm(fl((v - K.V_SCHLAG) / K.STUFE), 0, 4);
 
     // Wie nah es am Boden zu spät ist: 0 weit weg, 1 jetzt öffnen (dann bleibt
-    // noch eine Viertelsekunde), darüber zu spät. Der Schatten zeigt es.
+    // noch eine Viertelsekunde), darüber zu spät. Der Schatten zeigt es. Hält
+    // er, rechnet er den Sturz voraus, auch wie die Nase kippt, wenn die Beute
+    // weg ist: So kommt das Gelb gut eine Sekunde vor dem Rot.
+    const v0 = { z: 0, y: 0, u: 0, vu: 0, v: 0, g: 0, w: 0, f: 0, kniff: 0, hilfe: 0, boden: 0, hg: 0, hgT: -9 };
+    const FRIST = 1.45, FRIST_DT = 0.055;
+    function braucht(s) {
+      // Dreht die Nase gerade abwärts, dreht sie noch etwas weiter.
+      const g = s.g + (s.w < 0 ? s.w * 0.1 : 0), si = -sin(g), w = klemm(0.75 + 0.032 * s.v, 0, K.ZIEH) * 0.92;
+      return si > 0 ? 0.7 * (s.v * si * 0.17 + (s.v / w) * (1 - cos(g)) + 1.5) : 0.8;
+    }
+    function luftVoraus(W, s) {
+      const a = boden(W, s.u, s.z), b = boden(W, s.u + s.vu * 0.3, s.z + s.v * 0.35), c = boden(W, s.u + s.vu * 0.4, s.z + s.v * 0.65);
+      return s.y - (a > b ? (a > c ? a : c) : b > c ? b : c);
+    }
     function not(S) {
-      if (S.g > -0.12) return 0;
-      const si = -sin(S.g), sinkt = S.v * si * tempo(S.z), w = klemm(0.75 + 0.032 * S.v, 0, K.ZIEH) * 0.92;
-      const fang = 0.7 * (S.v * si * 0.17 + (S.v / w) * (1 - cos(S.g)) + 1.5), v1 = boden(S.W, S.u, S.z + S.v * 0.35), v2 = boden(S.W, S.u, S.z + S.v * 0.65);
-      const zeit = (S.y - Math.max(S.boden, v1, v2) - fang) / sinkt;
-      return klemm((1.1 - zeit) / 0.85, 0, 1.3);
+      const f = tempo(S.z);
+      if (!S.halt) {
+        if (S.g > -0.12) return 0;
+        const zeit = (luftVoraus(S.W, S) - braucht(S)) / (S.v * -sin(S.g) * f);
+        return klemm((FRIST - 0.35 - zeit) / (FRIST - 0.6), 0, 1.3);
+      }
+      if (S.y - S.boden > 150) return 0;
+      v0.z = S.z; v0.y = S.y; v0.u = S.u; v0.vu = S.vu; v0.v = S.v; v0.g = S.g; v0.w = S.w; v0.f = S.f; v0.hg = S.hg; v0.hgT = S.hgT;
+      const dt = FRIST_DT * f, b = S.ziel && !S.ziel.weg ? S.ziel : null, da = b ? S.t + (b.z - S.z) / S.v : 0;
+      let zeit = 0, rest = 0;
+      for (; zeit < FRIST; zeit += FRIST_DT) {
+        const m = luftVoraus(S.W, v0) - braucht(v0);
+        if (m < 0) { zeit += rest > 0 ? (FRIST_DT * m) / (rest - m) : m / 60; break; }
+        rest = m;
+        const T = S.t + zeit * f;
+        if (b && T < da) v0.hgT = T;
+        flug(v0, true, S.uz, dt, nase(v0, null, T), b && T < da ? b.u : null, b && T < da ? ART[b.art].heim : 0, 0);
+      }
+      return klemm((FRIST - zeit) / (FRIST - 0.25), 0, 1.3);
     }
 
     // Ein Schritt. halt: hält jemand; uz: wohin er lenkt (u in Metern).
@@ -627,8 +661,10 @@
           if (S.tiefMin < K.TIEF1) {
             const n = S.tiefMin < K.TIEF2 ? 3 : 1;
             S.punkte += n; S.pTief += n; S.v += 4 + 2 * n;
-            if (S.serie && t < S.serieBis) S.serieBis = Math.max(S.serieBis, t + 4.5);
-            meld(S, "tief", { n, wasser: S.boden <= grund(S.z) + 0.01 });
+            // Tief abgefangen: ein Glied der Serie, wie ein Schlag.
+            S.serie = t < S.serieBis ? S.serie + 1 : 1; S.serieBis = t + K.SERIE;
+            if (S.serie > S.serieBest) S.serieBest = S.serie;
+            meld(S, "tief", { n, serie: S.serie, wasser: S.boden <= grund(S.z) + 0.01 });
           }
         }
       }

@@ -108,4 +108,7 @@ export const SPIELE = {
   "boxingBooth": ["Boxbude", "Punkte"],
   "champagneTray": ["Champagner", "Punkte"],
   "wreckingBall": ["Abbruchbirne", "Punkte"],
+  "flagThrow": ["Fahnenschwinger", "Punkte"],
+  "swissWrestling": ["Hosenlupf", "Punkte"],
+  "primaDonna": ["Primadonna", "Punkte"],
 };

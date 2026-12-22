@@ -42,21 +42,32 @@ dessen Arm schwingt zurück; lässt er dort los, fliegt der Stein verkehrt
 herum gegen die eigene Glocke. Der Schlag verwirrt das Heer zwei Sekunden lang –
 einmal je Seite. Im Spiel steht davon nichts.
 
-**Die Kurve.** Tempo +5 % je Seite, ab der siebten +6 %, dazu dichtere
+**Zweimal derselbe Wurf.** Wer zweimal fast im selben Augenblick loslässt (vier
+Schritte, 44 ms), dessen zweiten Wurf kennen die Hasen: Über den flachen
+hüpfen sie hinweg, vor dem steilen springen sie zur Seite. Nach 2,75 s
+(`MERKT`) haben sie ihn vergessen. Kuh, Bienen und Pech treffen immer,
+Schnecke, Turm und die anderen Grossen merken sich nichts. Beim ersten Mal je
+Runde steht im Bild, warum. Vorher legte ein fester Takt einen Riegel, durch
+den niemand kam (Loslassen nach 0,45 s: im besten Lauf 113 s und 658 Punkte);
+jetzt muss man hinschauen.
+
+**Die Kurve.** Tempo +5 % je Seite, ab der siebten +7 %, dazu dichtere
 Gruppen. Nachgebildete Spieler (sehen Neues 0,25–0,5 s später, lassen auf
-14–75 ms genau los, 30 Läufe je Stufe, in Klammern acht von zehn Läufen):
+14–75 ms genau los, 100 Läufe je Stufe, in Klammern acht von zehn Läufen):
 
 | | Zeit | Punkte |
 | --- | --- | --- |
-| Neuling | 17 s (12–54) | 12 |
-| Nach zehn Runden | 67 s (41–104) | 382 |
-| Geübt | 78 s (38–122) | 473 |
-| Könner | 104 s (64–178) | 831 |
-| Fast fehlerlos | 129 s (81–178), nie über 222 | 938 |
+| Neuling | 19 s (13–45) | 15 |
+| Nach zehn Runden | 61 s (28–89) | 358 |
+| Geübt | 79 s (48–128) | 455 |
+| Könner | 91 s (69–150) | 586 |
+| Fast fehlerlos | 114 s (70–158), nie über 214 | 842 |
 
-Nichts tun, Dauerhalten und schnelles Tippen enden nach 11–12 s mit 0 Punkten,
-wildes Drücken nach 26 s mit 47. Wer immer im selben Takt flach wirft, kommt
-bis auf die dritte Seite (34–51 s).
+Nichts tun, Dauerhalten und schnelles Tippen enden nach 12–13 s mit 0 Punkten,
+wildes Drücken nach 27 s mit 40. Blind im Gleichtakt, jede Haltezeit von 0,2
+bis 1,3 s in Schritten von 0,05 s, je 30 Welten: höchstens 16 s und 6 Punkte;
+mit zittriger Hand (30 ms) im schlimmsten Median 17 s und 12 Punkte, im besten
+einzelnen Lauf 31 s und 87.
 
 **Rechnen und Zuschauen.** Feste Schritte von 11 ms in Ellen, nur
 Grundrechenarten und Wurzeln; der Schwung ist eine Tabelle (`WURF`). Jede Seite
@@ -79,7 +90,8 @@ dann als Verlauf. Um den Rahmen wächst mit jedem Treffer eine Ranke. Die Gegner
 auf Wolken im Himmel und werfen, wie sie damals geworfen haben.
 
 **Prüfen.** `4g109` in `scripts/check-spiele.mjs`: der Pilot in festen Welten,
-dieselbe Saat gleich (auch quer), die nachgebildeten Spieler und Gegenproben,
+dieselbe Saat gleich (auch quer), die nachgebildeten Spieler und Gegenproben
+(auch blind im Gleichtakt über alle Haltezeiten),
 Neues an fester Stelle, die Regeln je Angreifer, Finger, Maus und Tasten, der
 Wechsel auf 2D mitten im Spiel, die Tafel mit Rechnung und ein Lauf, zweimal
 angeschaut.

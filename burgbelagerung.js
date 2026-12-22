@@ -18,7 +18,9 @@
  * ist die Runde vorbei. Auf jeder neuen Seite steht die Mauer wieder. Punkte:
  * Der erste Angreifer eines Steins zählt 1, der zweite 2, der dritte 3 …;
  * ein gekippter Turm gibt K.TURM dazu, und wen er begräbt, zählt mit; der
- * Drache gibt K.DRACHE dazu.
+ * Drache gibt K.DRACHE dazu. Zweimal fast gleich losgelassen (K.GLEICH), und
+ * die Hasen kennen den Wurf schon: Sie hüpfen davor weg, bis sie ihn
+ * vergessen haben (K.MERKT) – blind im Takt werfen bringt nichts.
  *
  * Was auf welcher Seite neu ist, steht fest (NEU): Hasen – Schnecke (nur von
  * oben: Flach prallt der Stein ab) und Leiter – Turm (oben treffen, dann
@@ -79,7 +81,7 @@
       // Nachladen (Schritte); wer in den letzten LADEN_F drückt, darf schon.
       LADEN: 46, LADEN_F: 10,
       // Der Stein: Fallen (Ellen/s²), Halbmesser, was beim Aufprall bleibt.
-      G: 14, R: 0.36, RK: 0.8, ROLL: 7, HOCH_AB: 0.36, TEMPO0: 1.45, DICHT: 0.56, SANFT: 0.62,
+      G: 14, R: 0.36, RK: 0.8, ROLL: 7, HOCH_AB: 0.36, TEMPO0: 1.45, DICHT: 0.6, SANFT: 0.56,
       // Die Burg: die Mauer davor, das Tor, die Glocke.
       MAUER: 4.05, TOR: 2.75, GX: -0.62, GY: 6.35, GR: 0.62,
       // Wo das Heer auftritt, wie weit das Feld reicht.
@@ -91,14 +93,13 @@
       // Verwirrt (Schritte), wenn die eigene Glocke schlägt.
       GLOCKE: 182,
       // Die Schwierigkeit: Tempo und Abstände je Seite.
-      TEMPO: 0.05, TEMPO1: 0.06, ENGER: 0.06,
+      TEMPO: 0.05, TEMPO1: 0.07, ENGER: 0.06,
       // Was ein Treffer den Stein kostet, wie weit der Aufschlag daneben noch trifft.
       BREMS: 0.8, BREMS0: 0.6, WUCHT: 3.4, STEIL: 1.15, NEBEN: 0.16,
       // Zweimal gleich geworfen: Was höchstens GLEICH Schritte neben einem Wurf
       // losgelassen wird, der vor weniger als MERKT Schritten einschlug, kennen
-      // die Hasen schon – sie hüpfen darüber hinweg. Auf der ersten Seite
-      // sind sie noch vergesslich: Da muss es fast haargenau derselbe sein.
-      GLEICH: 3, GLEICH0: 1, MERKT: 250, HOPP: 34,
+      // die Hasen schon – sie hüpfen darüber hinweg.
+      GLEICH: 4, MERKT: 250, HOPP: 34,
       // Auf jeder wievielten Seite steht die Mauer wieder.
       MAUER_NEU: 1,
       ...Z,
@@ -349,8 +350,8 @@
     // gleicher eben erst eingeschlagen haben.
     function bekannt(S, n, los = S.tick) {
       if (n < K.N0 || n > K.N3) return false;
-      const an = los + WURF[n].flug, nah = S.k ? K.GLEICH : K.GLEICH0;
-      for (const q of S.weiten) if (betrag(q.n - n) <= nah && q.ab < an && an < q.ab + K.MERKT) return true;
+      const an = los + WURF[n].flug;
+      for (const q of S.weiten) if (betrag(q.n - n) <= K.GLEICH && q.ab < an && an < q.ab + K.MERKT) return true;
       return false;
     }
     function werfen(S, P, wie) {
@@ -1234,7 +1235,7 @@
   const RUBRIK = {
     hase: ["Die Hasen", ""], schnecke: ["Die Schnecke", "Flach prallt ab: von oben!"], leiter: ["Die Leiter", "Sie rennen!"], turm: ["Der Turm", "Oben treffen, dann kippt er"],
     kroete: ["Die Schildkröte", "Flach unten durch!"], schleuder: ["Die Schleuder", "Sie schiesst zurück"], storch: ["Der Storch", "Er bringt eine Bombe"], ramme: ["Der Rammbock", "Mehrmals treffen!"], drache: ["Der Drache", "Vier Treffer: +10"],
-    hopp: ["Sie hüpfen!", "Zweimal gleich weit: Das kennen sie"],
+    hopp: ["Sie hüpfen!", "Zweimal derselbe Wurf!"],
   };
   for (const [k, [name, rat]] of Object.entries(RUBRIK)) bild(`rubrik-${k}`, -4.6, -1.2, 4.6, 1.75, (c) => {
     // Ein Schriftband aus Pergament, darauf die Rubrik.

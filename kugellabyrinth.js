@@ -1207,7 +1207,7 @@
   ${RAUM}
   out vec4 o;
   void main() {
-    vec4 t = texture(u_stoff, vec3(v_uv, v_mat.x));
+    vec4 t = texture(u_stoff, vec3(v_uv, v_mat.x), -0.3);
     vec3 b = v_col * t.rgb * u_ton; b *= b;
     vec3 n = normalize(v_nor), s = normalize(u_auge - v_pos), c; float gl = v_mat.y, a = u_deck;
     vec3 l = u_kerze - v_pos; float d2 = dot(l, l);
@@ -1339,7 +1339,9 @@
   const FS_H = `${KOPF}
   in vec2 v_p; uniform vec3 u_tief; uniform vec4 u_ort; uniform float u_sterne, u_zeit, u_seite; ${RAUM} out vec4 o;
   float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-  float r(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+  // Das Rauschen liegt fertig in einer Textur (rauschenMalen); weich dazwischen mischt die Grafikkarte.
+  uniform mediump sampler2D u_rausch;
+  float r(vec2 p) { vec2 i = floor(p), f = p - i; return texture(u_rausch, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 64.0).r; }
   void main() {
     vec2 p = vec2(v_p.x * u_seite, v_p.y) + u_ort.xy; float w = r(p * 1.6 + vec2(0.0, u_ort.z)) * 0.6 + r(p * 4.3 + vec2(3.0, u_ort.z * 2.0)) * 0.4;
     vec2 q = vec2(v_p.x * u_seite, v_p.y + 0.35); vec3 c = u_tief * (0.45 + 1.5 * w * w + 1.1 * exp(-dot(q, q) * 0.9));
@@ -1402,14 +1404,20 @@
     return { vao, vbo, ibo, n: N.idx.length, typ: gross ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, b: gross ? 4 : 2, teile };
   }
   function weg(B) { gl.deleteVertexArray(B.vao); gl.deleteBuffer(B.vbo); gl.deleteBuffer(B.ibo); }
+  function rauschenMalen() {
+    const n = 64, d = new Uint8Array(n * n), z = kern.wuerfel(4711), T = gl.createTexture();
+    for (let i = 0; i < d.length; i += 1) d[i] = Math.floor(z() * 256);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, n, n, 0, gl.RED, gl.UNSIGNED_BYTE, d);
+    for (const [was, wert] of [["MIN_FILTER", gl.LINEAR], ["MAG_FILTER", gl.LINEAR], ["WRAP_S", gl.REPEAT], ["WRAP_T", gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, gl[`TEXTURE_${was}`], wert);
+    gl.activeTexture(gl.TEXTURE0);
+  }
   function stoffeMalen() {
     const n = 512, stufen = 10, T = gl.createTexture(), P = programm(VS_H, FS_T), fb = gl.createFramebuffer();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, T);
     gl.texStorage3D(gl.TEXTURE_2D_ARRAY, stufen, gl.RGBA8, n, n, 10);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    const ext = gl.getExtension("EXT_texture_filter_anisotropic");
-    if (ext) gl.texParameterf(gl.TEXTURE_2D_ARRAY, ext.TEXTURE_MAX_ANISOTROPY_EXT, 4);
     gl.useProgram(P.p); gl.bindVertexArray(bild.leer); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, n, n); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     for (let i = 0; i < 10; i += 1) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, T, 0, i); gl.uniform1i(P.u.u_art, i); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb);
@@ -1577,7 +1585,7 @@
   function grafikBauen() {
     bild.leer = gl.createVertexArray();
     bild.prog.welt = programm(VS, FS); bild.prog.rad = programm(VS_R, FS_R); bild.prog.schatten = programm(VS_S, FS_S); bild.prog.kugel = programm(VS_K, FS_K); bild.prog.murmel = programm(VS_K, FS_M); bild.prog.funken = programm(VS_F, FS_F); bild.prog.grund = programm(VS_H, FS_H);
-    stoffeMalen(); dingeBauen();
+    stoffeMalen(); rauschenMalen(); dingeBauen();
     stapel.vao = gl.createVertexArray(); stapel.vbo = gl.createBuffer();
     const ibo = gl.createBuffer(), l = new Uint16Array(STAPEL_N * 6);
     for (let i = 0; i < STAPEL_N; i += 1) l.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
@@ -1772,7 +1780,7 @@
   // Der Grund: nur noch, wo nichts davor steht.
   function maleGrund() {
     const u = nimm(bild.prog.grund);
-    gl.uniform3fv(u.u_tief, licht.tief); gl.uniform4f(u.u_ort, state.bildNeig.x * 0.5, state.bildNeig.y * 0.5, cam.y * 0.045, 0); gl.uniform1f(u.u_sterne, licht.sterne); gl.uniform1f(u.u_zeit, state.zeit % 600); gl.uniform1f(u.u_seite, view.cssW / view.cssH); raumSetzen(u);
+    gl.uniform3fv(u.u_tief, licht.tief); gl.uniform4f(u.u_ort, state.bildNeig.x * 0.5, state.bildNeig.y * 0.5, cam.y * 0.045, 0); gl.uniform1f(u.u_sterne, licht.sterne); gl.uniform1f(u.u_zeit, state.zeit % 600); gl.uniform1f(u.u_seite, view.cssW / view.cssH); raumSetzen(u); gl.uniform1i(u.u_rausch, 1);
     gl.bindVertexArray(bild.leer); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
     nimm(bild.prog.welt);
   }

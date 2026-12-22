@@ -230,10 +230,12 @@ bessere Spieler mehr Zahlen, und ab seinem ersten Funken liefe sein Lauf
 anders als der aller anderen.
 
 **Wichtig:** Welche Spiele in die Bestenliste schreiben dürfen, steht auch in
-`firestore.rules` (Funktion `miniSpiele`) – ein neues Spiel braucht dort eine
-Zeile, sonst weist die Datenbank jeden Eintrag ab. `npm run pruefen` hält die
-beiden Listen zusammen, und der Merge nach `main` bringt die Regeln nach
-Firebase.
+`firestore.rules` (Funktion `miniSpiele`) – ein neues Spiel braucht dort
+seinen Namen, sonst weist die Datenbank jeden Eintrag ab. `npm run pruefen`
+hält die beiden Listen zusammen, und der Merge nach `main` bringt die Regeln
+nach Firebase. Die Namen stehen dort als Text mit Kommas, nicht als Liste:
+Firestore rechnet je Zugriff höchstens 1000 Ausdrücke, und in einer Liste zählt
+jeder Eintrag – mit 110 Spielen ging im Turnier kein neuer Name mehr.
 
 Geeignet ist ein Spiel, das genau eine Zahl liefert, bei der grösser besser
 ist. Spiele mit Sternen je Level taugen nicht: Am Ende hätten alle drei, und
@@ -9543,6 +9545,272 @@ Dezimetern, für die Geister.
 Punkte je Schlag, Denkmal und bewohntes Haus, der Schwung beim Einziehen, dumme
 Strategien, hoch wie quer derselbe Lauf, Finger, Maus und Tasten, Tafel, zweimal
 Zuschauen.
+
+### Fahnenschwinger (Dezember 2026)
+
+**Fahnenschwinger** (`fahnenschwinger.js`, `flagThrow`, Fassung `f1`,
+Einheit «Punkte») – ein Plakat der Schweizer Moderne, das lebt: wenige
+ruhige Flächen (Himmel, Alpenkamm, Wiese), davor eine riesige Fahne aus
+Seide, durch die das Licht scheint, und darunter klein der Schwinger in
+Tracht. **Finger unten: die Hand hält den Stock und folgt dem Finger.
+Loslassen im Schwung: die Fahne fliegt. Wieder aufsetzen: die Hand greift
+dort zu, wo der Finger ist – gefangen ist sie nur am freien Griff** (hell,
+rot geringelt, am Ende der Knauf aus Messing), nicht am Tuch. Mit der Maus
+ebenso; mit den Tasten bewegen die Pfeile (oder WASD) die Hand, die
+gehaltene Leertaste schwingt im Kreis, Loslassen wirft, Drücken greift zu.
+
+**Die Regel.** Quer über den Platz hängt ein Band. Jeder Wurf muss darüber,
+und mit jedem gelungenen steigt es (`hoehe(n)`: 3,95 m am Anfang, 6,3 m beim
+9. Wurf, 10,3 m beim 24.). Bleibt die Fahne darunter, reisst es: eine
+Verwarnung (die gelbe Karte oben rechts). Der Alphornbläser am Rand hält
+seinen Ton nur so lange, wie der Ring um die Hand reicht (`ton(n)`: 7,5 s,
+nach fünf Würfen 5,6, nach 15 noch 3,7, nach 50 noch 1,7) – wer bis dahin
+nicht wirft, bekommt ebenfalls eine. Die zweite im selben Akt beendet die
+Runde, ein neuer Akt löscht sie. Berührt die Fahne den Boden, ist sofort
+Schluss – nur beim allerersten Wurf hebt er sie mit einer Verwarnung auf. **Punkte**, gutgeschrieben erst beim Fangen: 1 für den Wurf, 1 für
+jede halbe Drehung in der Luft (die grosse Zahl am Himmel zählt mit), 2 für
+den Knauf, das äusserste Ende des Griffs, 5 für einen gefangenen Zuwurf.
+Hoch und mit viel Drall zu werfen bringt also ein Mehrfaches – und die
+Fahne ist oben länger dem Wind ausgesetzt.
+
+**Der Ablauf** ist fest (`PLAN`), gewürfelt sind nur Richtungen, Stärken und
+Orte. Jedes Neue kommt zuerst allein und wird oben kurz angesagt:
+
+- Würfe 1–3 ruhige Luft, **Wind** ab dem 4. (Rauch, Gras und Wimpel zeigen
+  ihn), **Böen** ab dem 6.: Bögen laufen 1,2 s vorher übers Bild, am Rand
+  blinken drei Winkel in ihre Richtung.
+- **Zwei Bänder** ab dem 9.: Der Scheitel muss dazwischen liegen.
+- **Die grosse Fahne** ab dem 11.: 1,22-mal so gross, träge.
+- **Dohlen** ab dem 13.: Sie sitzen auf dem Band und fliegen auf, sobald man
+  wirft; wen sie im Tuch treffen, dem geben sie einen Drall.
+- **Zuwurf** ab dem 16.: Ein zweiter Schwinger ruft und wirft seine Fahne,
+  während die eigene fliegt: fangen, zurückgeben, die eigene fangen.
+- Danach mischt die Saat (`SPAETER`).
+
+Alle fünf Würfe ein **neuer Akt**: Eine Farbwelle färbt die Fahne neu ein
+(Kreuz, Sonne, Steinbock, Edelweiss, Bär, Stern – eigene, geflammte
+Zeichen), und das Licht wechselt in anderthalb Sekunden: Morgen, Mittag,
+Föhn, Abendglühen mit der Sonne im Rücken des Tuchs, Fackelnacht mit
+Feuerwerk, Schnee.
+
+**Das Verborgene.** Wer die Fahne am Stück zweimal ganz im Kreis führt
+(`ROLL`), wickelt das Tuch um den Stock: Losgelassen fliegt sie wie ein
+Speer, rund doppelt so hoch, entfaltet sich im Scheitel mit einem Knall und
+wirbelt fast ungebremst herunter: mehr halbe Drehungen, aber viel schwerer zu
+fangen.
+Im Spiel steht davon nichts.
+
+**Milde.** Ohne Schwung nach oben (`WURF0`) lässt er sie nicht los: Wer nur
+antippt oder absetzt, verliert nichts. Die Hand zählt beim Wurf mit dem
+besten der letzten neun Schritte (0,1 s); ein kurzer Tipper greift 33 ms
+lang; die Hand bleibt nach dem Aufsetzen am Anfang 0,3 s offen, später 0,2 s
+(`OFFEN`), und der Griff fängt in 0,82 m Umkreis, nach 18 Würfen in 0,56 m
+(`R0`…`R2`) – je weiter der Blick zurückgeht, desto weiter greift sie.
+
+**Der Kern** (`kernBauen`, `pilotBauen`) rechnet in festen Schritten von
+11 ms nur mit Grundrechenarten und Wurzeln (eigener Sinus): Die Hand ist eine
+Feder zum Finger, der Stock ein träger Stab mit Schwerpunkt ausserhalb der
+Hand (`halten`), in der Luft ein freier Körper; das Tuch bremst, dreht und
+treibt ihn über eine feste Formel (`fliegen`). Beim Greifen geht der Schwung
+in die Drehung um die Hand über (`fangen`). Dieselbe Saat und derselbe Finger
+geben auf jedem Gerät denselben Lauf.
+
+**Aufgezeichnet** wird alle drei Schritte, wo der Finger ist (a, b in cm) und
+in welchen der drei er aufliegt (c: 1, 2, 4; 64 am Ende). Zuschauen spielt
+den Lauf daraus Schritt für Schritt nach; die Gegner stehen als blasse
+Schwinger auf der Wiese.
+
+**Die Seide** (`tuchTakt`) ist ein Gitter aus 15 × 19 Punkten in drei
+Dimensionen (Verlet, 120-mal in der Sekunde): Luft drückt quer aufs Tuch,
+Fäden halten die Abstände, kein Punkt kommt weiter vom Stock weg, als das Tuch
+lang ist. Fürs Bild wird es doppelt so fein gerechnet und von einem eigenen
+Programm beleuchtet: Licht von vorn, Licht durchs Gewebe (die Farbe wird
+satter), Schatten in den Falten, ein Glanz quer zum Faden, die Sonne als
+Scheibe dahinter, nachts die Fackeln von unten. Sie entscheidet nichts. Alles
+Übrige sind Dreiecke in einem einzigen Puffer. Ohne WebGL (`?ohnegl` zum
+Ansehen) malt dieselbe Welt in die 2D-Leinwand.
+
+**Klang:** Die Seide rauscht und knattert nach dem Tempo des Tuchs
+(`a-fah-seide`), das Alphorn hält einen Naturton, der mit dem Band steigt und
+gegen Ende zittert (`a-fah-alphorn`), dazu eigene Geräusche für Schnalzen,
+Griff, «Ahh», Treichel, Riss, Dohle, «Hopp!», Ruf und Boden.
+
+**Abgestimmt** mit einem Piloten, der verspätet sieht, streut und Neues erst
+liest (im Kern gerechnet, je 60 Läufe, mittlerer Lauf): erste Runde 20 s und
+7 Punkte, geübt 31 s und 42, Könner 67 s und 128, ohne Fehler 116 s und 246.
+Nichts tun, nur halten und hämmern enden nach 15 bis 19 s ohne Punkt.
+
+### Hosenlupf (Dezember 2026)
+
+**Hosenlupf** (`hosenlupf.js`, `swissWrestling`, Fassung `h1`, Einheit
+«Punkte») – Schwingen: zwei Männer in Zwilchhosen, am Gurt verhakt, in einem
+gewaltigen Rund voller Menschen (2D-Canvas). **Links halten drückt nach
+links, rechts halten nach rechts, beide zugleich lupfen** (oder ein Wisch
+nach oben; Tasten ← →, A D, ↑, W, Leertaste). Wer mit beiden Schultern im
+Sägemehl liegt, hat den Gang verloren. Der eigene ist das Ende; nach dem des
+andern kommt der Nächste, etwas schneller und fester. Keine Uhr: Wer nur
+wartet, wird geworfen.
+
+**Die Physik.** Jeder Schwinger ist Hüfte, Nacken und zwei Füsse
+(`figur`, `muskeln`, `unterschritt`): Beine als Federn, der Rumpf richtet
+sich auf, der Griff hält den Nacken des einen an der Hüfte des andern. Die
+Füsse setzen nach, sobald der Schwerpunkt über den Stand hinausläuft – wer
+gerade einen Fuss in der Luft hat, steht schlecht. Darauf kommt es an:
+
+- **Wiegen.** Drücken, warten, bis er sich dagegenstemmt, dann umkehren: Er
+  stolpert über den eigenen Gegendruck.
+- **Lupfen.** `lupfWert` misst, wie schlecht er steht und ob er schon in die
+  Richtung unterwegs ist. Unter `LUPF_MIN` geht der Lupf ins Leere, man
+  steht auf einem Bein und wird leicht umgeworfen. Vergebene Lupfe kosten
+  Atem (`atem`) – Hämmern scheitert darum am zweiten Gegner.
+- **Dagegenhalten.** Den Angriff kündigt jeder an: Er senkt die Hüfte,
+  schnaubt, scharrt mit dem Fuss, und Pfeile im Sägemehl zeigen wohin.
+  Dagegenhalten fängt ihn ab; wer in den Angriff hineinlupft, nimmt seinen
+  Schwung mit.
+
+**Punkte.** Je Gang 10, dazu 1 bis 10 für den Wurf: bis 6,5 für die
+Flughöhe, bis 4,4 für die Drehung (`gewonnen`). Beides steigt dort auf, wo
+er landet.
+
+**Die Gegner** kommen neun Gänge lang in fester Folge, danach mischt die Saat
+(`FOLGE`, `SPAETER`). Name und Eigenart stehen beim Antreten kurz am Himmel.
+
+- **Lehrling** – leicht und wacklig, wartet lange.
+- **Metzger** (um 5 s) – schwer, schiebt nur.
+- **Senn** (um 10 s) – zieht an sich.
+- **Der Lange** (um 16 s) – hebelt von oben, kippt selber leicht.
+- **Turner** (um 22 s) – kurze Schritte, springt einen an.
+- **Zwillinge** (um 28 s) – zwei nacheinander, ohne Pause dazwischen.
+- **Der Böse** (um 39 s) – mit Eichenkranz; täuscht an und greift dann von
+  der andern Seite an, kontert jeden zu frühen Lupf.
+- **Junger Muni** (um 46 s) – der Lebendpreis, doppelt so schwer; muss
+  zweimal aufs Kreuz.
+
+Die Zeiten gelten für den eingebauten Schwinger.
+
+**Das Wetter** zieht von links über den Platz und wechselt alle zwei Gänge
+(`wetterBei`): Morgen; Mittag; Föhn mit Böen, die beide schieben (die Fahnen
+zeigen sie 1,15 s vorher, `BOE_A`); Gewitter mit nassem, rutschigem
+Sägemehl; der Schlussgang im Abendrot.
+
+**Die Kurve.** Bis zum zehnten Gang warten alle immer kürzer, danach werden
+sie mit jedem Gang schneller, stärker und standfester (`gegnerBauen`).
+Zwischen Ansage und Angriff bleiben immer mindestens 0,7 s. Nachgebildete
+Menschen (je 60 bis 80 Welten; unteres Zehntel /
+Mitte / oberes Zehntel): Neulinge 11 / 18 / 31 s, Geübte 11 / 29 / 58 s,
+Könner 17 / 58 / 112 s; Könner, die in jeden Angriff hineinlupfen, 24 / 80 /
+135 s. Nichts tun endet nach 7 s mit 0 Punkten, dauernd drücken nach
+höchstens 14 s, Hämmern nach 7 s.
+
+**Der Kniff** (im Spiel steht er nirgends): der Nachlupf. Wer unter dem
+Fallenden stehen bleibt und nochmals lupft, wenn er auf Brusthöhe kommt,
+wirft ihn ein zweites Mal hoch – je 5 Punkte mehr, bis fünfmal (`NACH_MAX`,
+`NACH_P`).
+
+**Das Bild** – im Geist von Ferdinand Hodler: kräftige Konturen, klare
+Flächen, Bergketten in Bändern, Wolken als wiederholtes Ornament. Fünf
+Schichten je Wetter (Himmel, Volk, Jubel, Boden, erste Reihe) sind
+vorgemalt; das nächste Wetter malt `malTakt` in kleinen Stücken, während noch
+geschwungen wird. Das Publikum liegt in 14 Streifen – eine La Ola hebt sie
+nacheinander. Die Schwinger zeichnet jedes Bild neu: Edelweisshemd, Zwilch,
+Schnauz, Gesichter mit Mühe, Schreck, Wut und Freude; das Sägemehl haftet am
+Rücken, bis der Sieger es dem Verlierer abwischt. Neulinge (weniger als drei
+Runden) bekommen kurze Hinweise über den Köpfen. `prefers-reduced-motion`:
+kein Rütteln, kein Blitz, ein Drittel der Teilchen.
+
+**Der Klang.** 14 Plätze, fünf davon eigens gebaut: Zwilch, Aufprall,
+Schnauben, Keuchen, Jauchzer. Das Rund (`hosenlupf.publikum`) raunt, wenn
+einer wankt, und braust auf, wenn einer fliegt.
+
+**Aufzeichnung.** `a` und `b` sind die Hüften (cm, für die Geister), `c`
+hält je Probe (33 ms, drei Schritte zu 11 ms) links und rechts, 64 heisst
+Schluss. `zuschauenTakt` rechnet daraus denselben Lauf Schritt für Schritt
+neu. Die Saat gibt zwei getrennte Folgen (`folge`): eine für die Gegner, eine
+für den Kampf – ein Blick voraus (`kursText`) verschiebt darum nichts.
+
+**Prüfung** (Block 4g105): vier Gänge des eingebauten Schwingers im Spiel,
+hoch wie quer gleich; zwölf Welten am Kern; dumme Strategien scheitern früh;
+feste Folge und Wetter; Ansage mindestens 0,7 s; Finger, Maus, Tasten, Wisch;
+Tafel mit Rechnung; ein eigener Lauf, zweimal angeschaut.
+
+### Primadonna (Dezember 2026)
+
+**Primadonna** (`primadonna.js`, `primaDonna`, Fassung `p1`, Einheit «Punkte»)
+– ein barockes Papiertheater (WebGL 2): Links steht die Sängerin, gross wie
+die Bühne, und ihr Stufenrock fährt mit der Tonhöhe aus wie ein Fernrohr. Eine
+Eingabe: **Halten heisst singen, die Höhe des Fingers ist die Tonhöhe,
+loslassen heisst Luft holen.** Hochkant ist das Notenblatt im Orchestergraben
+die Daumenfläche (gestreckt), auf der Bühne gilt der Finger eins zu eins; Maus
+ebenso, Tasten ↑/↓ und Leertaste.
+
+**Die Stimme** läuft als Band mit 19 m/s (`C`) über die Bühne – was sie eben
+sang, ist weiter rechts noch unterwegs. Gläser kommen ihr auf ihrer Tonhöhe
+entgegen; trifft das Band eines lange genug (`need`: 0,14 s am Anfang, 0,085 s
+in der siebten Arie), zerspringt es. Der Atem reicht 3,1 s (`ATEM`) und ist
+nach 0,75 s wieder voll (`HOLT`); ist er leer, kippt die Stimme, bis man
+loslässt.
+
+**Drei Seile** halten den Leuchter über ihr. Jeder Fehler zerreisst eines –
+ein Glas kommt heil an, die Stimme trifft Rotes, ein Kohlkopf trifft sie. Eine
+Arie ohne Fehler knüpft eines wieder an. Reisst das dritte, sitzt ihr der
+Leuchter als Krone auf dem Kopf.
+
+**Punkte:** ein Glas 1, ein grosses 2, ein ganzer Lauf im Bogen 3 dazu, eine
+durchgelassene Rose 3, ein weggesungener Kohlkopf 1, eine Arie ohne Fehler 10.
+
+**Die sieben Arien** (alle gemeinfrei, `ARIEN`) – die Gläser sind die Noten,
+wer sie trifft, singt die Melodie. Jede hat ihr Bühnenbild, und jede bringt
+etwas Neues an fester Stelle:
+
+1. **Ode an die Freude** (3 bis 14 s) – Gläser, ein grosses zum Aushalten,
+   ein erster Lauf.
+2. **La donna è mobile** (ab 16 s) – Rotes: Brille, Monokel, Spiegel, Hund.
+   Die erste Brille hängt immer zwischen dem 3. und 4. Glas auf 71,5.
+3. **Habanera** (ab 30 s) – lange Läufe die Tonleiter hinunter.
+4. **Barcarole** (ab 46 s) – alles wiegt sich in den Wellen (`wiegt`).
+5. **O mio babbino caro** (ab 60 s) – Rosen, die man durchlässt.
+6. **Wilhelm Tell** (ab 77 s) – Kohlköpfe aus dem Publikum und Glöckchen, die
+   nur der Anfang eines neuen Tons sprengt (`SPITZE`): antippen.
+7. **Königin der Nacht** (ab 93 s) – alles zusammen, am schnellsten.
+
+Dann da capo: ein Drittel schneller (`DACAPO` 1,3), danach mit jedem Durchgang
+noch einmal, mit mehr Rotem, Rosen und Kohl in jeder Arie.
+
+**Die Kurve.** Die Gläser kommen mit 2,45 m/s in der ersten und 3,9 m/s in der
+siebten Arie; die Trefffläche schrumpft von 1,65 auf 1,1 Halbtöne (`TOL0`,
+`TOL1`). In der Simulation (80 Läufe je Stufe) kommt ein Neuling auf 21 bis
+36 s, wer geübt ist auf 37 bis 65 s, ein Könner auf 72 bis 108 s (höchstens
+135); der fehlerarme Pilot scheitert nach 140 bis 217 s. Schweigen, Halten,
+Wischen und Hämmern enden nach 7 bis 9 s.
+
+**Fair:** Alles hängt an Saat und Spielzeit (`LernappZufall`), nichts an der
+Bildrate. Rotes ist mindestens 1,1 s zu sehen und klebt nie an einem Glas
+(`geht`); das vorderste Ding schluckt die Stimme, dahinter ist man sicher.
+Nach einem Fehler ist 0,9 s Schonzeit, in der ersten Arie 1,5 s (`SCHON0`).
+
+**Das Bild.** Alles ist beim Laden gemaltes Papier in vier Atlanten, dazu
+sieben Bühnenbilder aus mehreren Reihen, die im Hintergrund in Häppchen
+entstehen (`malenTakt`). Das Glas bricht das Bühnenbild hinter sich
+(`GLAS_FS`), die Stimme ist ein eigenes Leuchtband (`BAND_FS`). Vor dem Start
+singt der Pilot stumm vor. Kommen die Bilder zu langsam, sinkt die Auflösung
+(`gueteTakt`) – immer **vor** dem Zeichnen, sonst blitzt ein leeres Bild auf.
+Ohne WebGL 2 malt dieselbe Funktion `blatt` auf eine 2D-Leinwand (`?ohnegl`).
+
+**Klang.** Die Stimme und das Orchester sind selbst gemacht (eigene
+Schleifen und Klänge, Vorsilbe `pri-`); jedes Glas klirrt auf seiner Tonhöhe.
+
+**Aufzeichnung.** Alle 33 ms: `c` die Höhe des Fingers in Promille × 8, dazu 1
+solange er singt und 4 am Ende; `a` die Tonhöhe der Stimme × 10 (0 = still);
+`b` die Seile. Zuschauen rechnet den Lauf daraus Schritt für Schritt neu.
+
+**Versteckt:** Wer den höchsten Ton 1,45 s lang hält (`HC_T`, einmal je Arie),
+sprengt alles, was gerade auf der Bühne ist – Gläser zählen, Rosen bleiben.
+Steht nirgends im Spiel.
+
+**Prüfung:** Block 4g107 in `scripts/check-spiele.mjs` – der Pilot in zwölf
+Welten, drei Bildraten, hoch und quer derselbe Lauf, die Gegenproben, Neues an
+seiner Stelle, Finger, Maus und Tasten, die Tafel, dann ein Lauf ohne WebGL,
+aufgezeichnet und zweimal angeschaut.
 
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 

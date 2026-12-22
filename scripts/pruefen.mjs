@@ -318,8 +318,16 @@ pruefe("Alles andere ist zu", /match \/\{document=\*\*\}[\s\S]*allow read, write
 // Die Liste der Spiele steht in den Regeln ein zweites Mal – sonst stünde in
 // game, was der Schreiber hineinschreibt. Hier laufen die beiden nicht
 // auseinander.
-const inRegeln = [...(regeln.match(/function miniSpiele\(\) \{\s*return \[([\s\S]*?)\];/)?.[1] || "")
-  .matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+//
+// Dort steht sie als Text (split), nicht als Liste: Firestore rechnet je
+// Zugriff höchstens 1000 Ausdrücke, und in einer Liste zählt jeder Eintrag.
+// Mit 110 Spielen ging im Turnier darum kein neuer Name mehr.
+const spieleText = regeln.match(/function miniSpiele\(\) \{\s*let namen = ([\s\S]*?);\s*return namen\.split\(","\);\s*\}/)?.[1] || "";
+const inRegeln = [...spieleText.matchAll(/"([^"]*)"/g)].map((m) => m[1]).join("").split(",");
+pruefe("firestore.rules: miniSpiele ist Text in höchstens 25 Zeilen, keine Liste (1000 Ausdrücke je Zugriff)",
+  spieleText.length > 0 && (spieleText.match(/"/g) || []).length <= 50);
+pruefe("firestore.rules: miniSpiele hat keine Lücken, Leerzeichen oder doppelten Namen",
+  inRegeln.every((id) => /^[A-Za-z]+$/.test(id)) && new Set(inRegeln).size === inRegeln.length);
 pruefe(`firestore.rules kennt ${SPIELE.length} Spiele (gefunden: ${inRegeln.length})`, inRegeln.length === SPIELE.length);
 for (const spiel of SPIELE) {
   pruefe(`firestore.rules lässt ${spiel.spiel} zu`, inRegeln.includes(spiel.spiel));
@@ -860,7 +868,7 @@ pruefe("live.js führt in der Turnier-App zum Turnier statt zur Startseite", /Le
 // seine Plätze und keinen der alten Kinder-App-Klänge mehr.
 const klangJs = lies("klang.js");
 const plaetze = [...klangJs.matchAll(/^    "?([a-z]+(?:\.[a-z]+)?)"?: \{ ([sd]): "([a-z0-9-]+)"/gm)].map((m) => ({ id: m[1], art: m[2], name: m[3] }));
-pruefe(`klang.js nennt 860 Plätze (gefunden: ${plaetze.length})`, plaetze.length === 860);
+pruefe(`klang.js nennt 902 Plätze (gefunden: ${plaetze.length})`, plaetze.length === 902);
 // Ein Platz mit erzeugtem Klang (s) nennt einen, den es gibt: einen
 // Einmal-Klang in SYNTH, eine Kulisse (schleife) in SCHLEIFE. Sonst bleibt er
 // still – und die Probe im Browser (check-spiele 4q) merkt das nur, solange
@@ -3559,7 +3567,7 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
 if (fehler.length) {
   console.error(`✗ ${fehler.length} von ${geprueft} Prüfungen fehlgeschlagen:\n`);
   for (const f of fehler) console.error(`   · ${f}`);
-  console.error("\nErinnerung: Ein neues Spiel braucht auch eine Zeile in firestore.rules (miniSpiele).");
+  console.error("\nErinnerung: Ein neues Spiel braucht auch seinen Namen in firestore.rules (miniSpiele).");
   process.exit(1);
 }
 console.log(`✓ ${geprueft} Prüfungen – ${SPIELE.length} Spiele, Fassung ${FASSUNG}.`);

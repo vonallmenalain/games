@@ -49,19 +49,27 @@
       const dumm = { nichts: alle(() => () => 0), halten: alle(() => (S) => (S.haelt ? 0 : 1)), tippen: alle(takt(8)) };
 
       // Blind im Gleichtakt: immer dieselbe Haltezeit, 0,2 bis 1,3 s, so
-      // schnell es geht oder mit Pausen, je dreissig Welten – das Schlimmste zählt.
+      // schnell es geht, mit Pausen oder mit zittriger Hand (30 ms), je dreissig
+      // Welten – das Schlimmste zählt.
       const welten = Array.from({ length: 30 }, (_, i) => 1000 + i * 7919);
-      const gleich = (halt, pause) => {
-        const n = Math.round(halt / kern.DT), warte = Math.round(pause / kern.DT);
-        const l = welten.map((s) => { let lag = 0, seit = 0; return lauf(s, (S) => {
-          if (S.haelt) { if (S.arm === "schwung" || S.arm === "rueck") lag += 1; if (lag < n) return 0; lag = seit = 0; return 2; }
+      const gleich = (halt, pause, zittern) => {
+        const warte = Math.round(pause / kern.DT);
+        const l = welten.map((s) => { const w = kern.wuerfel(s); let lag = 0, seit = 0, n = 0;
+          const neu = () => { n = Math.max(1, Math.round((halt + zittern * Math.sqrt(-2 * Math.log(Math.max(1e-9, w()))) * Math.cos(6.2832 * w())) / kern.DT)); };
+          neu();
+          return lauf(s, (S) => {
+          if (S.haelt) { if (S.arm === "schwung" || S.arm === "rueck") lag += 1; if (lag < n) return 0; lag = seit = 0; neu(); return 2; }
           seit += 1;
           return seit > warte && (S.arm === "bereit" || (S.arm === "laden" && S.n >= K.LADEN - K.LADEN_F)) ? 1 : 0;
         }); });
         return { zeit: mitte(l.map((x) => x.ms)) / 1000, punkte: mitte(l.map((x) => x.punkte)), zeitMax: Math.max(...l.map((x) => x.ms)) / 1000, punkteMax: Math.max(...l.map((x) => x.punkte)) };
       };
-      const blind = { zeit: 0, punkte: 0, zeitMax: 0, punkteMax: 0 };
-      for (let i = 4; i <= 26; i += 1) for (const pause of [0, 0.5, 1.2]) { const b = gleich(i * 0.05, pause); for (const w of Object.keys(blind)) blind[w] = Math.max(blind[w], Math.round(b[w])); }
+      const schlimmstes = (pausen, zittern) => {
+        const r = { zeit: 0, punkte: 0, zeitMax: 0, punkteMax: 0 };
+        for (let i = 4; i <= 26; i += 1) for (const pause of pausen) { const b = gleich(i * 0.05, pause, zittern); for (const w of Object.keys(r)) r[w] = Math.max(r[w], Math.round(b[w])); }
+        return r;
+      };
+      const blind = schlimmstes([0, 0.5, 1.2], 0), zittrig = schlimmstes([0, 0.5], 0.03);
       // Warum: Den zweiten gleichen Wurf kennen die Hasen und hüpfen darüber
       // hinweg; ein anderer trifft sie, und nach gut drei Sekunden auch der gleiche.
       const zweiter = (n, spaeter) => {
@@ -106,7 +114,7 @@
         schneckeOben: probe("schnecke", oben), schneckeFlach: probe("schnecke", unten), kroeteOben: probe("kroete", oben), kroeteFlach: probe("kroete", unten),
         reihe: probe("hase", unten, [["hase", 10], ["hase", 11]]), turmOben: probe("turm", { x: 5.5, y: 5.2, vx: 17, vy: 1 }, [["hase", 11.4], ["hase", 12.6]]), turmUnten: probe("turm", unten, [["hase", 11.4]]),
       };
-      return { genau, nochmal, stufen, dumm, falsch, tempo, bahn, flach, regel, blind, kennen, maler: H.maler() };
+      return { genau, nochmal, stufen, dumm, falsch, tempo, bahn, flach, regel, blind, zittrig, kennen, maler: H.maler() };
     });
     pruefe(/[Gg]edrückt halten/.test(satz) && /Loslassen/.test(satz) && satz.length < 140, `Burgbelagerung: Der Satz vor dem Start erklärt nicht, wie man wirft: «${satz}»`);
     pruefe(befund.genau.every((r) => r.tick * 11 >= 60000 && r.seite >= 2 && r.tuerme >= 1 && r.punkte > r.treffer && r.treffer >= 50 && r.grund !== "")
@@ -117,9 +125,9 @@
     pruefe(neuling.zeit >= 9 && neuling.zeit <= 45 && geuebt.zeit >= 45 && geuebt.zeit <= 150 && geuebt.punkte > neuling.punkte * 3 && geuebt.laengste < 260,
       `Burgbelagerung: Die Kurve stimmt nicht mehr (nachgebildete Spieler, Sekunden und Punkte): ${JSON.stringify(befund.stufen)}`);
     pruefe(Object.values(befund.dumm).every((d) => d.zeit <= 18 && d.punkte <= 3), `Burgbelagerung: Nichts tun, Dauerhalten oder Tippen reicht zu weit: ${JSON.stringify(befund.dumm)}`);
-    const { blind } = befund;
-    pruefe(blind.zeit <= 22 && blind.punkte <= 30 && blind.zeitMax <= 30 && blind.punkteMax <= 60 && blind.zeitMax < geuebt.zeit * 0.6 && blind.punkteMax < geuebt.punkte * 0.3,
-      `Burgbelagerung: Blindes Werfen im Gleichtakt trägt zu weit (Median und bester Lauf über alle Haltezeiten): ${JSON.stringify([blind, geuebt])}`);
+    const { blind, zittrig } = befund;
+    pruefe(blind.zeit <= 22 && blind.punkte <= 30 && blind.zeitMax <= 30 && blind.punkteMax <= 60 && zittrig.zeit <= 23 && zittrig.punkte <= 30 && zittrig.zeitMax < geuebt.zeit && zittrig.punkteMax < geuebt.punkte,
+      `Burgbelagerung: Blindes Werfen im Gleichtakt trägt zu weit (Median und bester Lauf über alle Haltezeiten): ${JSON.stringify({ blind, zittrig, geuebt })}`);
     pruefe(befund.kennen.gleich === "false,true,0,true" && befund.kennen.anders === "false,false,1,false" && befund.kennen.spaeter === "false,false,1,false",
       `Burgbelagerung: Über den zweiten gleichen Wurf hüpfen die Hasen nicht, oder auch über andere: ${JSON.stringify(befund.kennen)}`);
     pruefe(befund.falsch === 0 && befund.tempo.every((v, i, l) => !i || v > l[i - 1]), `Burgbelagerung: Neue Angreifer kommen nicht an fester Stelle, oder das Tempo steigt nicht: ${JSON.stringify([befund.falsch, befund.tempo])}`);
