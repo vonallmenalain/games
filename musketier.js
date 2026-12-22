@@ -579,7 +579,9 @@
   const leiter = (n) => LEITER[n < 10 ? n : 6 + ((n - 10) % 10)] ?? 74;
   function klinge(n, laut = 1) {
     ton("musketier.stahl", { laut: 0.85 * laut, hoehe: 1 + 0.045 * Math.min(12, n) }, 30);
-    ton("musketier.saite", { laut: 0.6 * laut, note: leiter(n) }, 30);
+    // Die Klinge singt nach. Bewusst nicht die gerechnete Saite («hackbrett»):
+    // Die rechnet jede neue Tonhöhe erst beim Stich und hielt das Bild an.
+    ton("musketier.saite", { laut: 0.38 * laut, note: leiter(n) + 12 }, 30);
   }
 
   // ---------------------------------------------------------------------------

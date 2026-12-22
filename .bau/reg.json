@@ -9,7 +9,7 @@
   "klang": {
     "musketier.wind": { "s": "a-wind", "schleife": true },
     "musketier.stahl": { "s": "tresor-klick" },
-    "musketier.saite": { "s": "hackbrett" },
+    "musketier.saite": { "s": "glocke" },
     "musketier.hieb": { "s": "woosh-kurz" },
     "musketier.fehl": { "s": "whomp-weich" },
     "musketier.schild": { "s": "klack" },
