@@ -240,13 +240,13 @@ try {
   pruefe(await bis(() => leitung.seite.locator(".lv-zeile").count().then((n) => n === 3)), "Die Spiele des Turniers stehen nicht im Programm");
   const programmSpiele = await leitung.seite.locator(".lv-spiel-wahl").evaluateAll((s) => s.map((x) => x.value));
   pruefe(JSON.stringify(programmSpiele) === JSON.stringify(["gravityRun", "vineSwing", "towerStack"]), `Das Programm ist nicht das des Turniers (${programmSpiele})`);
-  // Die Wahl der Spiele: in Gruppen nach Tier, Tier 1 zuoberst, und in jeder
+  // Die Wahl der Spiele: in Gruppen nach Tier, Neu und Tier 1 zuoberst, und in jeder
   // Gruppe nach dem Alphabet – nicht in der Reihenfolge, in der die Spiele
   // dazukamen.
   const wahlGruppen = await leitung.seite.locator(".lv-spiel-wahl").first().evaluate((s) => [...s.querySelectorAll("optgroup")].map((g) => ({
     tier: g.label, titel: [...g.querySelectorAll("option")].map((o) => o.textContent),
   })));
-  pruefe(wahlGruppen[0]?.tier === "Tier 1", `Die Wahl der Spiele beginnt nicht mit Tier 1 (${wahlGruppen.map((g) => g.tier).join(", ")})`);
+  pruefe(wahlGruppen[0]?.tier === "Tier Neu" && wahlGruppen[1]?.tier === "Tier 1", `Die Wahl der Spiele beginnt nicht mit Tier Neu und Tier 1 (${wahlGruppen.map((g) => g.tier).join(", ")})`);
   pruefe(wahlGruppen.length > 0 && wahlGruppen.every((g) => JSON.stringify(g.titel) === JSON.stringify([...g.titel].sort((a, b) => a.localeCompare(b, "de")))),
     "In der Wahl der Spiele stehen die Spiele eines Tiers nicht nach dem Alphabet");
   const wahlAnzahl = wahlGruppen.reduce((n, g) => n + g.titel.length, 0);

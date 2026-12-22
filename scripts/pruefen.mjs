@@ -661,29 +661,29 @@ pruefe("Turniere ohne Replays: Regel, Formular, Turnierseite und Spiel kennen oh
   && /ansehbar: !t\.ohneReplay/.test(lies("turnier.js")) && /if \(ansehbar && !ansehen\.has\(spiel\)\)/.test(miniJs)
   && /t\.ohneReplay \|\|/.test(lies("geist.js")));
 // Die Tiers: eine Vorgabe in mini-games.js, gespeichert in config/miniGames
-// (die Regeln lassen je Spiel 1 bis 5 zu, dazu 8 für TTop, 6 für EDIT und 7
-// für DEL), eingeteilt und gruppiert im Adminbereich. EDIT und DEL schlägt
-// der Wochencup nie von selbst vor.
+// (die Regeln lassen je Spiel 1 bis 5 zu, dazu 8 für TTop, 9 für Tier Neu, 6
+// für EDIT und 7 für DEL), eingeteilt und gruppiert im Adminbereich. Tier
+// Neu, EDIT und DEL schlägt der Wochencup nie von selbst vor.
 pruefe("Tiers: Vorgabe, Speicher, Regel und Adminbereich passen zusammen",
   /const TIERS_VORGABE = \{/.test(miniJs) && /async function setzeTiers\(/.test(lies("cloud.js"))
-  && /d\.tiers\.values\(\)\.hasOnly\(\[1, 2, 3, 4, 5, 6, 7, 8\]\)/.test(regeln)
-  && /const TIERS = \[8, 1, 2, 3, 4, 5, 6, 7\];/.test(miniJs) && /const TIER_ZAHLEN = \[1, 2, 3, 4, 5, 6, 7, 8\];/.test(lies("cloud.js"))
-  && /const TIER_NAMEN = \{ 8: "Tier Top", 6: "EDIT", 7: "DEL" \};/.test(miniJs) && /const TIER_KURZ = \{ 8: "TTop" \};/.test(miniJs)
+  && /d\.tiers\.values\(\)\.hasOnly\(\[1, 2, 3, 4, 5, 6, 7, 8, 9\]\)/.test(regeln)
+  && /const TIERS = \[8, 9, 1, 2, 3, 4, 5, 6, 7\];/.test(miniJs) && /const TIER_ZAHLEN = \[1, 2, 3, 4, 5, 6, 7, 8, 9\];/.test(lies("cloud.js"))
+  && /const TIER_NAMEN = \{ 8: "Tier Top", 9: "Tier Neu", 6: "EDIT", 7: "DEL" \};/.test(miniJs) && /const TIER_KURZ = \{ 8: "TTop", 9: "TNeu" \};/.test(miniJs)
   && /tierName, tierKurz, tierRang,/.test(miniJs)
   && /function nachTier\(/.test(lies("admin.js")) && /tierKnopf/.test(lies("admin.js"))
   && /for \(const tier of TIERS_FERTIG\(\)\)/.test(lies("admin.js")));
-// TTop (8) steht vor Tier 1, obwohl seine Zahl grösser ist: Alles, was Tiers
-// ordnet, nimmt die Reihenfolge der Liste (TIERS, tierRang) – keine Stelle
-// sortiert nach der Zahl. Die Ersatzlisten (falls mini-games.js fehlt)
-// stimmen mit der Liste überein.
+// TTop (8) und Tier Neu (9) stehen vor Tier 1, obwohl ihre Zahlen grösser
+// sind: Alles, was Tiers ordnet, nimmt die Reihenfolge der Liste (TIERS,
+// tierRang) – keine Stelle sortiert nach der Zahl. Die Ersatzlisten (falls
+// mini-games.js fehlt) stimmen mit der Liste überein.
 {
   const adminJs = lies("admin.js");
   const liveJs = lies("live.js");
-  pruefe("Tiers: TTop steht zuoberst, die Reihenfolge ist die der Liste, nicht der Zahl",
-    /const TIER_LISTE = \(\) => mini\(\)\?\.TIERS \|\| \[8, 1, 2, 3, 4, 5, 6, 7\];/.test(adminJs)
+  pruefe("Tiers: TTop steht zuoberst, dann Tier Neu, die Reihenfolge ist die der Liste, nicht der Zahl",
+    /const TIER_LISTE = \(\) => mini\(\)\?\.TIERS \|\| \[8, 9, 1, 2, 3, 4, 5, 6, 7\];/.test(adminJs)
     && /const TIERS_FERTIG = \(\) => mini\(\)\?\.TIERS_FERTIG \|\| \[8, 1, 2, 3, 4, 5\];/.test(adminJs)
-    && /mini\(\)\?\.TIERS \|\| \[8, 1, 2, 3, 4, 5, 6, 7\]/.test(liveJs)
-    && /const TIERS_FAVORITEN = \[8, 1\];/.test(miniJs)
+    && /mini\(\)\?\.TIERS \|\| \[8, 9, 1, 2, 3, 4, 5, 6, 7\]/.test(liveJs)
+    && /const TIERS_FAVORITEN = \[8, 9, 1\];/.test(miniJs) && /const NICHT_FERTIG = \[9, 6, 7\];/.test(miniJs)
     && /favoriten: reihenfolge\.filter\(\(s\) => TIERS_FAVORITEN\.includes\(tierVon\(s, einteilung\)\)\)/.test(miniJs)
     && /wert: \(z\) => \(z\.tier \? tierRang\(z\.tier\) : 99\)/.test(adminJs)
     && !/z\.tier \|\| 9\b/.test(adminJs));

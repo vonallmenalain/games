@@ -1392,14 +1392,14 @@
     const zeilen = el("div", "lv-zeilen");
 
     // Die Spiele zur Wahl: in Gruppen nach Tier, wie im Adminbereich – die
-    // Favoriten (TTop, Tier 1) oben –, und in jedem Tier nach dem Alphabet. In der
+    // Favoriten (TTop, Neu, Tier 1) oben –, und in jedem Tier nach dem Alphabet. In der
     // Reihenfolge der Liste (mini-games.js, SPIELE), in der die Spiele
     // dazugekommen sind, war unter fünfzig keines zu finden. Bis die
     // Einteilung des Admins da ist (cloud.js, tiers), gilt die Vorgabe.
     let einteilung = null;
     const spielOptionen = (wahl, wert) => {
       const tierVon = (id) => mini()?.tierVon?.(id, einteilung) ?? 3;
-      const gruppen = (mini()?.TIERS || [8, 1, 2, 3, 4, 5, 6, 7])
+      const gruppen = (mini()?.TIERS || [8, 9, 1, 2, 3, 4, 5, 6, 7])
         .map((n) => [n, alleSpiele().filter((id) => tierVon(id) === n).sort((a, b) => titel(a).localeCompare(titel(b), "de"))])
         .filter(([, ids]) => ids.length);
       wahl.replaceChildren(...gruppen.map(([n, ids]) => {
