@@ -29113,7 +29113,7 @@ try {
       });
     };
     const finger = await steuern(false);
-    await seite.waitForTimeout(700);
+    await seite.waitForFunction(() => Number(getComputedStyle(document.querySelector(".rsp-prompt")).opacity) < 0.05, null, { timeout: 6000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".rsp-prompt")).opacity);
     const zweid = await steuern(true);
     const gut = (f) => f.vor === "bereit" && f.los === "spiel" && f.fliegt && f.gemerkt === 1 && String(f.nachZwei) === "2,3" && String(f.daneben) === "2,3" && String(f.pfeile) === "3,5" && f.taste1 === 0 && String(f.maus) === "1,4" && f.rollt === 0 && !f.aus;
