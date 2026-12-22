@@ -1213,9 +1213,10 @@
     klangTakt();
   }
   // Vor dem Start dreht er sich gemächlich an der Schnur.
-  function bereitTakt(dt) {
+  function bereitTakt() {
     const S = state.S;
-    S.h = kern.dreh(S.h - K.DREH * 0.55 * dt);
+    // Die Nase zeigt nach oben und wiegt sich: Der erste Zug geht in den Himmel.
+    S.h = Math.PI / 2 + 0.16 * Math.sin(state.zeit * 1.7);
     for (const e of S.fremde) kern.beuteOrt(S.W, e.f, Math.sin(state.zeit * 0.5) * 0.5, e);
   }
 
@@ -1294,6 +1295,7 @@
     view.cx = cssW / 2;
     view.cy = cssH - Math.max(unten, uebrig * 0.68) + 40 * view.s;
     view.breitW = cssW / 2 / view.s;
+    view.gr = clamp(0.34 / view.s, 1, 1.4);           // und Drachen auf ganz kleinen etwas grösser
     view.fein = clamp(0.42 / view.s, 0.8, 1.35);      // Schnüre bleiben auf jedem Bildschirm etwa gleich fein
     view.unten = -(cssH - view.cy) / view.s; view.oben = view.cy / view.s;
     if (canvas.width !== view.pw) canvas.width = view.pw;
@@ -1966,7 +1968,7 @@
     }
     return c0;
   }
-  function zeichneGrund2d() {
+  function zeichneGrund2d(rest) {
     const c = zweiD, i = Math.min(ZEITEN.length - 2, Math.floor(state.stufe)), k = clamp(state.stufe - i, 0, 1), f = view.pw / view.cssW, s = view.s * f;
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-over";
     const eine = (n) => {
@@ -1982,6 +1984,8 @@
     const X = (x) => (view.cx + x * view.s) * f, Y = (y) => (view.cy - y * view.s) * f;
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-over";
     for (const [[, q], a] of beide) { c.globalAlpha = a; c.drawImage(q.fern, X(stadt.fx0), Y(stadt.fy1), stadt.fw * s, stadt.fh * s); }
+    schnurFuesse(rest);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-over";
     for (const [[, q], a] of beide) { c.globalAlpha = a; c.drawImage(q.nah, X(stadt.x0), Y(stadt.y1), stadt.w * s, stadt.h * s); }
   }
 
@@ -2073,7 +2077,14 @@
   function schnurFuesse(r) {
     aufBogen();
     for (const e of state.S.fremde) {
-      if (e.art === "meister") continue;
+      if (e.art === "meister") {
+        for (let i = 0; i < 3; i += 1) if (e.schnur[i]) {
+          const ax = kern.MEISTER_ANKER[i], fx = kern.meisterFuss(e, i) + e.vx * r, fy = e.y + e.vy * r - 60, k = 150 / Math.max(60, fy - 190);
+          farben(CREME, CREME, CREME, 0.95); band(Q.strich, ax - (fx - ax) * k, 40, ax, 190, 13 * view.fein);
+          farben(ROT_SCHNUR, ROT_SCHNUR, ROT_SCHNUR, 1); band(Q.strich, ax - (fx - ax) * k, 40, ax, 190, 7 * view.fein);
+        }
+        continue;
+      }
       const rot = e.art === "jaeger" || e.art === "saeger", x = e.x + e.vx * r, y = e.y + e.vy * r;
       kern.schnurOrt(e.f.ax, e.f.ay, x, y, kern.FREMD_DURCH, 0.1, P0);
       const dy = Math.max(20, P0.y - e.f.ay), k = Math.min(4, Math.max(0, e.f.ay - 40) / dy), ux = e.f.ax - (P0.x - e.f.ax) * k, uy = e.f.ay - (P0.y - e.f.ay) * k;
@@ -2127,7 +2138,7 @@
   function drachenZeigen(e, x, y, gr = 1, dreh0 = 0, a = 1) {
     const p = PAPIERE[e.f.farbe ?? 0], t = state.zeit + e.f.saat * 9;
     const w = dreh0 + Math.sin(t * 1.9) * 0.16 + clamp(-(e.vx || 0) / 900, -0.6, 0.6) + clamp(-(x - e.f.ax) / 2600, -0.25, 0.25);
-    const b = 112 * gr, gx = 1 - 0.09 * Math.abs(Math.sin(t * 3.3));
+    const b = 112 * gr * view.gr, gx = 1 - 0.09 * Math.abs(Math.sin(t * 3.3));
     farben(p[0], p[1], p[2], a);
     stempel(Q[`d${e.f.muster ?? 0}`], x, y, b * gx, b, w);
     // Ein kleiner Schweif aus Schleifen.
@@ -2173,8 +2184,8 @@
         // Der Kreis des roten Kreisers, erst blinkend, dann scharf.
         const f = e.f, an = weich((t - f.t0) / 0.9) * weich((f.t1 - t) / 0.7), puls = e.scharf ? 1 : 0.45 + 0.55 * Math.abs(Math.sin(state.zeit * 7)), n = 26;
         const mx = f.x + S.wind * 0.16, my = f.y;
-        farben(ROT[0], ROT[0], ROT[0], (e.scharf ? 0.2 : 0.09) * an); stempel(Q.punkt, mx, my, 2.15 * f.r, 1.75 * f.r, 0);
-        for (let i = 0; i < n; i += 1) { const w = (i / n) * TAU + state.zeit * f.w * 0.3, c = Math.cos(w), s = Math.sin(w), X = mx + c * f.r, Y = my + s * f.r * 0.8, l = 13, tx = -s * l, ty = c * l * 0.8; farben(CREME, CREME, CREME, 0.85 * an * puls); band(Q.strichhart, X - tx * 0.62, Y - ty * 0.62, X + tx * 0.62, Y + ty * 0.62, 12); farben(ROT[0], ROT[0], ROT[0], an * puls); band(Q.strichhart, X - tx * 0.5, Y - ty * 0.5, X + tx * 0.5, Y + ty * 0.5, 7.5); }
+        farben(ROT[0], ROT[0], ROT[0], (e.scharf ? 0.3 : 0.12) * an); stempel(Q.punkt, mx, my, 2.15 * f.r, 1.75 * f.r, 0);
+        for (let i = 0; i < n; i += 1) { const w = (i / n) * TAU + state.zeit * f.w * 0.3, c = Math.cos(w), s = Math.sin(w), X = mx + c * f.r, Y = my + s * f.r * 0.8, l = 15, tx = -s * l, ty = c * l * 0.8; farben(CREME, CREME, CREME, 0.95 * an * puls); band(Q.strichhart, X - tx * 0.62, Y - ty * 0.62, X + tx * 0.62, Y + ty * 0.62, 19); farben(ROT[0], ROT[0], ROT[0], an * puls); band(Q.strichhart, X - tx * 0.5, Y - ty * 0.5, X + tx * 0.5, Y + ty * 0.5, 11.5); }
       }
     }
   }
@@ -2191,12 +2202,12 @@
         if (e.zust === "stoss") { farben(ROT[0], GOLD, GOLD, 0.8, 0.4); stempel(Q.strahl, X - Math.cos(w + Math.PI / 2) * 92, Y - Math.sin(w + Math.PI / 2) * 92, 86, 170, w); }
         farben(ROT[0], ROT[1], ROT[2], 1, 0, zittert && k > 0.72 && Math.sin(state.zeit * 40) > 0 ? 0.55 : 0);
         const st = e.zust === "stoss" ? 1.14 : 1;
-        stempel(Q.jaeger, X, Y, 126 / st, 126 * st, w);
-        for (const s of [-1, 1]) { const c = Math.cos(w), sn = Math.sin(w), bx = X + c * s * 46 - sn * -8, by = Y + sn * s * 46 + c * -8; farben(GOLD, GOLD, GOLD, 1); punkt(Q.punkt, bx, by - 10 + Math.sin(state.zeit * 30 + s) * zit * 0.5, 7); }
+        stempel(Q.jaeger, X, Y, (126 / st) * view.gr, 126 * st * view.gr, w);
+        for (const s of [-1, 1]) { const c = Math.cos(w), sn = Math.sin(w), bx = X + (c * s * 46 + sn * 8) * view.gr, by = Y + (sn * s * 46 - c * 8) * view.gr; farben(GOLD, GOLD, GOLD, 1); punkt(Q.punkt, bx, by - 10 + Math.sin(state.zeit * 30 + s) * zit * 0.5, 7); }
       } else if (e.art === "saeger") {
         const an = weich((t - e.f.t0) / 0.6);
         farben(ROT[0], ROT[0], ROT[0], 0.55 * an, 1); punkt(Q.halo, x, y, 98);
-        farben(ROT[0], ROT[1], ROT[2], an); stempel(Q.saeger, x, y, 112, 112, state.zeit * (e.scharf ? 13 : 4) * Math.sign(e.f.w));
+        farben(ROT[0], ROT[1], ROT[2], an); stempel(Q.saeger, x, y, 128 * view.gr, 128 * view.gr, state.zeit * (e.scharf ? 13 : 4) * Math.sign(e.f.w));
       } else if (e.art === "meister") {
         const zit = e.zust === "zielt" ? 2 + 5 * clamp((t - e.seit) / e.dauer, 0, 1) : 0, ab = e.schnur.filter((q) => !q).length;
         const X = x + (Math.random() - 0.5) * zit, Y = y + (Math.random() - 0.5) * zit, w = (e.schnur[0] ? 0 : -0.16) + (e.schnur[2] ? 0 : 0.16) + Math.sin(state.zeit * (1.4 + ab * 1.5)) * (0.06 + 0.07 * ab) + clamp(-e.vx / 2600, -0.4, 0.4);
@@ -2220,7 +2231,7 @@
       if (e.art === "meister") { farben(ROT[0], ROT[1], ROT[2], 1); stempel(Q.meister, x, y, 340, 340 * Math.cos(e.h * 0.7), e.h * 0.8); continue; }
       const klapp = 0.35 + 0.65 * Math.abs(Math.cos((t - e.t0) * 5.2 + e.f.saat * 6));
       if (e.faengt) { farben(CREME, CREME, CREME, 0.42 + 0.2 * Math.sin(state.zeit * 9), 1); punkt(Q.halo, x, y, 78); farben(CREME, CREME, CREME, 0.8); punkt(Q.ring, x, y, 66 + 5 * Math.sin(state.zeit * 9)); }
-      if (e.art === "jaeger" || e.art === "saeger") { farben(ROT[0], ROT[1], ROT[2], 1); stempel(Q[e.art], x, y, 116 * klapp, 116, e.h); } else { const p = PAPIERE[e.f.farbe ?? 0]; farben(p[0], p[1], p[2], 1); stempel(Q[`d${e.f.muster ?? 0}`], x, y, 110 * klapp, 110, e.h); }
+      if (e.art === "jaeger" || e.art === "saeger") { farben(ROT[0], ROT[1], ROT[2], 1); stempel(Q[e.art], x, y, 116 * klapp * view.gr, 116 * view.gr, e.h); } else { const p = PAPIERE[e.f.farbe ?? 0]; farben(p[0], p[1], p[2], 1); stempel(Q[`d${e.f.muster ?? 0}`], x, y, 110 * klapp * view.gr, 110 * view.gr, e.h); }
     }
   }
   const F_LAMPE = F("#FF6A2B"), F_LAMPE2 = F("#FFB52E");
@@ -2238,8 +2249,8 @@
         if (Math.abs(P0.x) > view.breitW + 90) continue;
         kern.taubeOrt(v, i, t + 0.03, P1);
         const w = Math.atan2(P1.y - P0.y, Math.abs(P1.x - P0.x)), s = Math.sin(state.zeit * 17 + i * 1.7), q = Q[s > 0.35 ? "taube0" : s < -0.35 ? "taube2" : "taube1"];
-        farben(ROT[0], F("#5FA8A0"), F("#B9C4DA"), 1);
-        stempel(q, P0.x, P0.y, 78 * v.dir, 67, w * v.dir);
+        farben(ROT[0], F("#5FA8A0"), F("#DCE4F2"), 1);
+        stempel(q, P0.x, P0.y, 104 * v.dir * view.gr, 89 * view.gr, w * v.dir);
       }
     }
     for (const m of state.S.W.milane) {
@@ -2271,11 +2282,16 @@
     const S = state.S;
     if (state.endet || (S.straff && state.phase !== "bereit")) return;
     const c = Math.cos(state.h), s = Math.sin(state.h);
-    for (let i = 0; i < 7; i += 1) {
-      const l = 92 + i * 36 + (state.zeit * 60) % 36, a = 1 - i / 7.5;
-      farben(SCHWARZ, SCHWARZ, SCHWARZ, 0.6 * a); punkt(Q.punkt, state.x + c * l, state.y + s * l, 8.6 - i * 0.5);
-      farben(CREME, CREME, CREME, a); punkt(Q.punkt, state.x + c * l, state.y + s * l, 5.8 - i * 0.4);
+    // Punkte und ein Pfeil: Dorthin schiesst er, wenn man jetzt zieht.
+    const ab = 84 * view.gr, je = 34, n = 6, lauf = (state.zeit * 70) % je;
+    for (let i = 0; i < n; i += 1) {
+      const l = ab + i * je + lauf, a = Math.min(1, (n - i) / 3) * (i ? 1 : lauf / je);
+      farben(SCHWARZ, SCHWARZ, SCHWARZ, 0.7 * a); punkt(Q.punkt, state.x + c * l, state.y + s * l, 11.5);
+      farben(CREME, CREME, CREME, a); punkt(Q.punkt, state.x + c * l, state.y + s * l, 7.4);
     }
+    const l = ab + n * je + 26;
+    farben(SCHWARZ, SCHWARZ, SCHWARZ, 0.8); stempel(Q.pfeil, state.x + c * l, state.y + s * l, 66, 78, state.h);
+    farben(CREME, CREME, CREME, 1); stempel(Q.pfeil, state.x + c * l, state.y + s * l, 48, 58, state.h);
   }
   function zeichneEigen() {
     const S = state.S, Z = state.schwanz, tot = Boolean(state.endet), nacht = clamp(state.stufe / 4, 0, 1);
@@ -2292,7 +2308,7 @@
     if (!tot && S.straff && state.tempo > 0.4) { farben(CREME, CREME, CREME, 0.34 * Math.min(1, state.tempo), 0.7); stempel(Q.strahl, state.x - Math.cos(state.h) * 100, state.y - Math.sin(state.h) * 100, 92, 120 + 90 * state.tempo, w); }
     farben(EIGEN[0], EIGEN[1], EIGEN[2], 1, 0, clamp(state.blitz, 0, 1));
     aufBogen(KONTUR, WEISS3);
-    stempel(Q.eigen, state.x, state.y, 148 * klapp * (1 - 0.11 * st), 148 * (1 + 0.13 * st), w);
+    stempel(Q.eigen, state.x, state.y, 148 * view.gr * klapp * (1 - 0.11 * st), 148 * view.gr * (1 + 0.13 * st), w);
     aufBogen();
   }
   function zeichneEigeneSchnur() {
@@ -2366,7 +2382,7 @@
       zeichneSonne();
       zeichneFerne();
       zeichneStadt(r);
-    } else zeichneGrund2d();
+    } else zeichneGrund2d(r);
     aufBogen();
     zeichneDaecher(t);
     zeichneWind(t);
@@ -2413,9 +2429,10 @@
     if (h) {
       const a = Math.min(1, (state.zeit - h.von) * 6, (h.bis - state.zeit) * 4), gross = clamp(view.cssW * 0.042, 15, 21);
       g.font = `800 ${gross}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-      const zeilen = []; let zeile = "";
-      for (const wort of h.text.split(" ")) { const neu = zeile ? `${zeile} ${wort}` : wort; if (zeile && g.measureText(neu).width > Math.min(view.cssW - 36, 460)) { zeilen.push(zeile); zeile = wort; } else zeile = neu; }
-      zeilen.push(zeile);
+      const teilen = (breit) => { const l = []; let z = ""; for (const wort of h.text.split(" ")) { const neu = z ? `${z} ${wort}` : wort; if (z && g.measureText(neu).width > breit) { l.push(z); z = wort; } else z = neu; } l.push(z); return l; };
+      // So schmal, dass gerade keine Zeile dazukommt: Dann sind alle etwa gleich lang.
+      if (h.breit !== view.cssW) { h.breit = view.cssW; let b = Math.min(view.cssW - 36, 460); h.zeilen = teilen(b); while (b > 90) { b -= 12; const l = teilen(b); if (l.length > h.zeilen.length) break; h.zeilen = l; } }
+      const zeilen = h.zeilen;
       // Hinweise stehen unten vor der Stadt, wo kein Drachen fliegt.
       const y0 = Math.min(view.cssH - gross * (zeilen.length * 1.25 + 0.4), Math.max(bildY(-40), view.cssH * 0.5));
       zeilen.forEach((z, i) => schriftzug(z, view.cssW / 2, y0 + i * gross * 1.25, gross, "#FFF4DC", Math.max(0, a)));
@@ -2466,9 +2483,8 @@
   // Ablauf
   // ---------------------------------------------------------------------------
   // Der erste Druck startet und zieht gleich; im Live-Modus der gemeinsame
-  // Start (game-shell.js, live.los). Der Drachen schaut dann dorthin, wohin er
-  // vor dem Start gerade zeigte – in der Aufzeichnung zählt das als sein
-  // Anfang, darum beginnt jeder Lauf mit der Nase nach oben.
+  // Start (game-shell.js, live.los). Jeder Lauf beginnt genau mit der Nase
+  // nach oben – darum lässt er sich aus Saat und Zügen neu rechnen.
   function losGehts() {
     if (state.phase !== "bereit") return;
     const S = state.S;
@@ -2515,7 +2531,7 @@
     shell.clear();
     state.beruehrung = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
     promptEl = shell.el("p", "cm-prompt dra-prompt", "");
-    promptEl.textContent = `${state.beruehrung ? "Halten" : "Maus oder Leertaste halten"}: Dein Drachen schiesst der Nase nach und kappt fremde Schnüre. Loslassen: Er dreht. Rot darf deine Schnur nie berühren!`;
+    promptEl.textContent = `${state.beruehrung ? "Halten" : "Maus oder Leertaste halten"}: Der Drachen schiesst der Nase nach und kappt Schnüre. Loslassen: Er dreht. Rot darf deine Schnur nie berühren!`;
     shell.play.append(promptEl, buildPlatz());
     view.cssW = 0; view.cssH = 0;
     messen();
@@ -2540,8 +2556,8 @@
   }
 
   const GRUNDTEXT = {
-    dach: "Auf den Dächern zerrissen", jaeger: "Ein Jäger hat deine Schnur gekappt", saeger: "Der rote Kreiser hat deine Schnur zersägt",
-    meister: "Der Meisterdrachen hat deine Schnur gekappt", taube: "In die Tauben geflogen", milan: "Mit dem Milan zusammengestossen", aus: "",
+    dach: "Auf den Dächern zerrissen", jaeger: "Von einem Jäger gekappt", saeger: "Vom roten Kreiser zersägt",
+    meister: "Vom Meisterdrachen gekappt", taube: "In die Tauben geflogen", milan: "In den Milan geflogen", aus: "",
   };
   // Woraus die Punkte bestehen; die Zeilen ergeben zusammen genau die Zahl.
   function rechnungVon(S) {

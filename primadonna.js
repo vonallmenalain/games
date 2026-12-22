@@ -373,7 +373,6 @@
     }
     if (state.kracht && t >= 0.8) state.vorhangZiel = 1;
   }
-  }
 
   // --- Kern: Anfang ---
   // Der Kern: die Stimme, die Gläser und was sonst über die Bühne kommt –
@@ -1804,7 +1803,8 @@
     farbe(1); legen(kunst.graben, 0, view.grube, 1, 1, 0);
     for (let i = 0; i < view.muscheln; i += 1) { const x = ((i + 0.5) * W) / view.muscheln, f = 0.9 + 0.1 * Math.sin(t * 12 + i * 1.9); farbe(0.75 * f, 1, 1, 0.74, 0.36); legen(B.schein, x, view.grube + view.rampe * 0.1, (view.rampe * 1.7) / 64, (view.rampe * 1.15) / 64, 0); }
     const P = kunst.plakat;
-    if (P) { const alt = t - state.plakatT, dreht = alt < 0.5 ? Math.abs(Math.cos((alt / 0.5) * Math.PI)) : 1, br = view.hoch ? Math.min(W * 0.6, 300) : Math.min(W * 0.34, (view.cssH - view.grube - view.rampe) * 3.6, 430), y = view.hoch ? view.blatt + br * 0.085 + 6 : (view.grube + view.rampe + view.cssH) / 2, gr = br / 520 * (1 + 0.14 * Math.exp(-alt * 4)); farbe(state.phase === "bereit" && view.hoch ? 0 : 1); legen(P, W / 2, y, gr, gr * dreht, 0); }
+    if (P) { const alt = t - state.plakatT, dreht = alt < 0.5 ? Math.abs(Math.cos((alt / 0.5) * Math.PI)) : 1, br = view.hoch ? Math.min(W * 0.6, 300) : Math.min(W * 0.34, (view.cssH - view.grube - view.rampe) * 3.6, 430), y = view.hoch ? view.blatt + br * 0.085 + 6 : (view.grube + view.rampe + view.cssH) / 2, gr = br / 520 * (1 + 0.14 * Math.exp(-alt * 4)); // Auf dem Notenblatt tritt der Titel zurück, sobald die ersten Noten kommen.
+      farbe(!view.hoch ? 1 : state.phase === "bereit" ? 0 : clamp(1 - (alt - 2.6) * 1.2, 0.13, 1)); legen(P, W / 2, y, gr, gr * dreht, 0); }
     if (view.daumen && state.phase !== "bereit") {
       const D = view.daumen, s = (D.proST * 3) / 64;
       for (const o of S.da) {
@@ -2010,8 +2010,10 @@
     last = now;
     messen(); kunstNeu(false); malenTakt();
     takt(dt);
-    zeichnen();
+    // Zuerst die Güte: Eine neue Auflösung leert die Leinwand – danach muss
+    // im selben Bild noch gezeichnet werden, sonst blitzt es schwarz.
     if (state.phase === "spiel" || state.phase === "zuschauen") gueteTakt(echt);
+    zeichnen();
   }
 
   // ---------------------------------------------------------------------------

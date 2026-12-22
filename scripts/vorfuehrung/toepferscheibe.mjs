@@ -19,9 +19,9 @@ export default {
   vorlauf: 300,
   dauer: 10000,
   bild: 900,
-  // Der Augenblick: Gefäss 14 in der goldenen Stunde, der Ton zu
-  // zwei Dritteln oben. Bis dahin wird
-  // vorgespult, dann steht das Bild still, bis es aufgenommen ist.
+  // Der Augenblick: Gefäss 14 in der goldenen Stunde, der Ton zu zwei Dritteln
+  // oben. Bis dahin wird vorgespult, dann steht das Bild still, bis es
+  // aufgenommen ist.
   bildWenn: () => {
     const H = window.LernappToepferscheibe, st = H.state;
     if (window.__toeSteht) return true;

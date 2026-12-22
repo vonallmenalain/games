@@ -1085,15 +1085,15 @@
   const STOFF = { nuss: 0, ahorn: 1, eben: 2, perl: 3, messing: 4, samt: 5, glas: 6, eis: 7, sterne: 8, glatt: 9 };
   const KASTEN = [
     { name: "Nussbaum", boden: STOFF.nuss, bodenF: "#ffffff", leiste: STOFF.ahorn, leisteF: "#eedcc8", ring: "#ffc76a", einlage: STOFF.ahorn, einlageF: "#f6dcb8", kante: "#8a6248", span: [0.42, 0.24, 0.12], glanz: 0.75,
-      tief: [0.075, 0.012, 0.016], licht: [2.75, 2.0, 1.28], oben: [0.44, 0.38, 0.4], unten: [0.24, 0.11, 0.06], e0: [0.05, 0.022, 0.012], e1: [0.2, 0.1, 0.055], fenster: [7.5, 4.9, 2.4], kerze: [3.4, 1.7, 0.6], rad: "#a96c2c" },
+      tief: [0.075, 0.012, 0.016], licht: [2.75, 2.0, 1.28], oben: [0.44, 0.38, 0.4], unten: [0.24, 0.11, 0.06], e0: [0.05, 0.022, 0.012], e1: [0.2, 0.1, 0.055], fenster: [7.5, 4.9, 2.4], kerze: [3.4, 1.7, 0.6], rad: "#95602a" },
     { name: "Ebenholz und Perlmutt", boden: STOFF.eben, bodenF: "#ffffff", leiste: STOFF.nuss, leisteF: "#e08a6a", ring: "#e8eef8", einlage: STOFF.perl, einlageF: "#ffffff", kante: "#4a3a44", span: [0.1, 0.07, 0.08], glanz: 1,
-      tief: [0.008, 0.016, 0.075], licht: [1.9, 1.95, 2.35], oben: [0.36, 0.42, 0.62], unten: [0.1, 0.1, 0.24], e0: [0.012, 0.018, 0.05], e1: [0.06, 0.09, 0.22], fenster: [4.2, 5.6, 8.6], kerze: [3.2, 1.6, 0.7], rad: "#8d9cc8" },
+      tief: [0.008, 0.016, 0.075], licht: [1.9, 1.95, 2.35], oben: [0.36, 0.42, 0.62], unten: [0.1, 0.1, 0.24], e0: [0.012, 0.018, 0.05], e1: [0.06, 0.09, 0.22], fenster: [4.2, 5.6, 8.6], kerze: [3.2, 1.6, 0.7], rad: "#56648f" },
     { name: "Glas und Messing", boden: STOFF.glas, bodenF: "#9fdcc4", leiste: STOFF.messing, leisteF: "#ffd488", ring: "#ffd27a", einlage: STOFF.messing, einlageF: "#ffe2a4", kante: "#9fe0c4", span: [0.7, 1, 0.9], glanz: 1, durch: 0.34,
-      tief: [0.1, 0.05, 0.01], licht: [2.5, 2.1, 1.5], oben: [0.6, 0.56, 0.46], unten: [0.34, 0.24, 0.1], e0: [0.06, 0.035, 0.012], e1: [0.26, 0.19, 0.1], fenster: [8, 6.8, 4.6], kerze: [3.4, 2.0, 0.8], rad: "#d08a34" },
+      tief: [0.1, 0.05, 0.01], licht: [2.5, 2.1, 1.5], oben: [0.6, 0.56, 0.46], unten: [0.34, 0.24, 0.1], e0: [0.06, 0.035, 0.012], e1: [0.26, 0.19, 0.1], fenster: [8, 6.8, 4.6], kerze: [3.4, 2.0, 0.8], rad: "#a86c28" },
     { name: "Eis", boden: STOFF.eis, bodenF: "#ffffff", leiste: STOFF.perl, leisteF: "#ffffff", ring: "#f2feff", einlage: STOFF.perl, einlageF: "#d9fbff", kante: "#5fb4d0", span: [0.75, 0.95, 1], glanz: 1, durch: 0.8,
-      tief: [0.004, 0.085, 0.12], licht: [1.9, 2.4, 2.75], oben: [0.42, 0.62, 0.78], unten: [0.12, 0.34, 0.42], e0: [0.012, 0.06, 0.09], e1: [0.08, 0.26, 0.36], fenster: [4.6, 7.8, 8.6], kerze: [0.6, 2.4, 2.4], rad: "#7cc8de" },
+      tief: [0.004, 0.085, 0.12], licht: [1.9, 2.4, 2.75], oben: [0.42, 0.62, 0.78], unten: [0.12, 0.34, 0.42], e0: [0.012, 0.06, 0.09], e1: [0.08, 0.26, 0.36], fenster: [4.6, 7.8, 8.6], kerze: [0.6, 2.4, 2.4], rad: "#4b8ea4" },
     { name: "Sternwarte", boden: STOFF.sterne, bodenF: "#ffffff", leiste: STOFF.messing, leisteF: "#ffcf86", ring: "#ffdf9a", einlage: STOFF.messing, einlageF: "#ffd890", kante: "#33407e", span: [0.16, 0.2, 0.45], glanz: 1,
-      tief: [0.03, 0.008, 0.085], licht: [2.0, 1.75, 2.3], oben: [0.42, 0.36, 0.64], unten: [0.16, 0.07, 0.28], e0: [0.02, 0.01, 0.055], e1: [0.12, 0.07, 0.26], fenster: [6.4, 4.0, 8.2], kerze: [3.6, 2.2, 0.9], rad: "#c79ae0" },
+      tief: [0.03, 0.008, 0.085], licht: [2.0, 1.75, 2.3], oben: [0.42, 0.36, 0.64], unten: [0.16, 0.07, 0.28], e0: [0.02, 0.01, 0.055], e1: [0.12, 0.07, 0.26], fenster: [6.4, 4.0, 8.2], kerze: [3.6, 2.2, 0.9], rad: "#85609e" },
   ];
   const kastenVon = (B) => KASTEN[B.kasten % 5];
 
@@ -1637,6 +1637,8 @@
     const fl = ruhig() ? 1 : 0.9 + 0.07 * Math.sin(state.zeit * 11.3) + 0.05 * Math.sin(state.zeit * 17.9 + 1) + 0.04 * Math.sin(state.zeit * 5.1);
     for (let i = 0; i < 3; i += 1) licht.kerzeF[i] = lerp(a.kerze[i], b.kerze[i], f) * fl;
     licht.sterne = lerp(a === KASTEN[4] ? 1 : a === KASTEN[1] ? 0.35 : 0, b === KASTEN[4] ? 1 : b === KASTEN[1] ? 0.35 : 0, f);
+    // Am Rand wird es ringsum dunkel: Nur noch sie steht im Licht.
+    if (cam.nah > 0.01) { const d = 1 - 0.55 * cam.nah; for (let i = 0; i < 3; i += 1) { licht.oben[i] *= d; licht.unten[i] *= d; licht.kerzeF[i] *= d; } }
     licht.kerze[0] = -2.6; licht.kerze[1] = cam.y + 2.2; licht.kerze[2] = cam.z + 2.4;
   }
 
@@ -1649,7 +1651,7 @@
   function weltSetzen() {
     const u = nimm(bild.prog.welt);
     gl.uniformMatrix4fv(u.u_vp, false, cam.vp); gl.uniform3fv(u.u_auge, cam.auge); gl.uniform3fv(u.u_licht, licht.L); gl.uniform3fv(u.u_lichtF, licht.licht); gl.uniform3fv(u.u_oben, licht.oben); gl.uniform3fv(u.u_unten, licht.unten);
-    gl.uniform3fv(u.u_kerze, licht.kerze); gl.uniform3fv(u.u_tief, licht.tief); gl.uniformMatrix3fv(u.u_raum, false, cam.R); gl.uniform2f(u.u_dunst, 1.5 - cam.z, 0.085); gl.uniform1f(u.u_deck, 1); gl.uniform3f(u.u_glut, 0, 0, 0); gl.uniform3f(u.u_ton, 1, 1, 1); gl.uniform4f(u.u_schein, 0, state.kugel.y + 2.2, 0, 0.085); gl.uniform1i(u.u_stoff, 0); raumSetzen(u);
+    gl.uniform3fv(u.u_kerze, licht.kerze); gl.uniform3fv(u.u_tief, licht.tief); gl.uniformMatrix3fv(u.u_raum, false, cam.R); gl.uniform2f(u.u_dunst, 1.5 - cam.z, 0.085); gl.uniform1f(u.u_deck, 1); gl.uniform3f(u.u_glut, 0, 0, 0); gl.uniform3f(u.u_ton, 1, 1, 1); gl.uniform4f(u.u_schein, 0, state.kugel.y + 2.2 * (1 - cam.nah), 0, 0.085 + 0.24 * cam.nah); gl.uniform1i(u.u_stoff, 0); raumSetzen(u);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, bild.stoff);
   }
   function male(B, m, teil2 = null) {

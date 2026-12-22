@@ -83,7 +83,7 @@
       BRUST: 0.4, HUEFTE: 0.42,
       // Der Lupf: je schlechter der andere steht und je mehr er schon in die
       // Richtung des Wurfs unterwegs ist, desto mehr davon kommt an.
-      LUPF_T: 0.27, LUPF_A: 92, LUPF_HALT: 0.9, LUPF_PAUSE: 0.62, LUPF_MIN: 0.4, LUPF_V: 1.1, LUPF_W: 5.5,
+      LUPF_T: 0.27, LUPF_A: 92, LUPF_HALT: 0.9, LUPF_PAUSE: 0.62, LUPF_MIN: 0.4, LUPF_V: 1.2, LUPF_W: 5.6,
       DREH: 7.5, DREH_MAX: 9.5,
       // Der Gang
       GRIFF_T: 0.95, PLATT_T: 0.55, WECHSEL_T: 1.05, KOMMT: 2.3,
@@ -342,7 +342,7 @@
       const p = lupfWert(F, O, R);
       const gut = p > K.LUPF_MIN;
       F.lupf = K.LUPF_T; F.pause = K.LUPF_PAUSE + K.LUPF_T;
-      F.lupfG = gut; F.lupfR = R; F.lupfP = gut ? 0.6 + clamp(p - K.LUPF_MIN, 0, 0.7) * 0.85 : p * 0.22;
+      F.lupfG = gut; F.lupfR = R; F.lupfP = gut ? 0.55 + clamp(p - K.LUPF_MIN, 0, 0.6) * 1.35 : p * 0.22;
       if (!gut) { F.pause += 0.25; F.wackel = konter ? 0.3 : 0.75; F.atem = Math.min(3, F.atem + 1); }
       S.ereignis.push({ art: "lupf", d: F.d, p, gut });
       return gut;
@@ -400,22 +400,28 @@
     // Das Wetter zu den Gängen: Morgen, Mittag, Föhn, Gewitter, Abendrot.
     const wetterBei = (g) => (g < 2 ? "morgen" : g < 4 ? "mittag" : g < 6 ? "foehn" : g < 8 ? "gewitter" : g < 11 ? "abend" : ["foehn", "gewitter", "abend"][Math.floor((g - 11) / 2) % 3]);
 
-    function neueWelt(rnd) { return { rnd, gaenge: [], topf: [] }; }
+    // Zwei eigene Folgen aus der Saat: eine für die Gegner, eine für alles, was
+    // im Kampf gewürfelt wird. So verschiebt ein Blick voraus nichts.
+    function folge(rnd) {
+      let a = Math.floor(rnd() * 4294967296) | 0;
+      return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    }
+    function neueWelt(rnd) { const wer = folge(rnd), kampf = folge(rnd); return { wer, rnd: kampf, gaenge: [], topf: [] }; }
     function gangBei(W, i) {
       while (W.gaenge.length <= i) {
         const g = W.gaenge.length;
         let art = FOLGE[g];
         if (!art) {
           if (!W.topf.length) W.topf = SPAETER.slice();
-          art = W.topf.splice(Math.floor(W.rnd() * W.topf.length), 1)[0];
+          art = W.topf.splice(Math.floor(W.wer() * W.topf.length), 1)[0];
         }
         const doppel = art === "zwilling" && (g < FOLGE.length ? FOLGE[g - 1] === "zwilling" : W.gaenge[g - 1].art === "zwilling" && !W.gaenge[g - 1].doppel);
         // Nach einem Zwilling kommt immer der andere.
         if (art === "zwilling" && !doppel && g >= FOLGE.length) W.topf.push("zwilling*");
-        W.gaenge.push({ art, doppel, ab: Math.floor(W.rnd() * 4), boe: W.rnd() * 2 });
+        W.gaenge.push({ art, doppel, ab: Math.floor(W.wer() * 4), boe: W.wer() * 2 });
         if (W.topf.length && W.topf[W.topf.length - 1] === "zwilling*") {
           W.topf.pop();
-          W.gaenge.push({ art: "zwilling", doppel: true, ab: Math.floor(W.rnd() * 4), boe: W.rnd() * 2 });
+          W.gaenge.push({ art: "zwilling", doppel: true, ab: Math.floor(W.wer() * 4), boe: W.wer() * 2 });
         }
       }
       return W.gaenge[i];
@@ -444,7 +450,7 @@
       const ich = figur(1, -0.42, ICH);
       const S = {
         W, tick: 0, ms: 0, gang: 0, ph: "griff", pt: 0, griff: 0, mu: 1, wind: 0, boe: { t: -1.2, R: 0 }, lupe: 0, schutz: 0, will: 0, nochmal: 0, beideVorhin: false, nach: 0,
-        ich, er: null, beide: null, alt: null,
+        ich, er: null, beide: null, alt: null, altX: 0,
         punkte: 0, siege: 0, wuerfe: 0, best: 0,
         ki: { ph: "warten", t: 0, nr: 0, art: "", R: 0, konter: 0, w: 0, gegen: 0, seit: 0, vorDir: 0, vorT: 0, stolper: 0, halt: 0, haltR: 0 },
         letzte: 0, letzteT: 0, beideVor: false,
@@ -575,7 +581,7 @@
     function wurfPunkte(F) {
       // Flughöhe (ab der Schulterhöhe) und Drehung.
       const d = betrag(F.dreh) / 6.283;
-      return clamp(Math.round(clamp((F.hoch - 1.8) * 5.6, 0, 6) + clamp((d - 0.2) * 4.6, 0, 4.4)), 1, K.WURF_MAX);
+      return clamp(Math.round(clamp((F.hoch - 2.3) * 9, 0, 6.5) + clamp((d - 0.2) * 4.6, 0, 4.4)), 1, K.WURF_MAX);
     }
     function schritt(S, l, r) {
       if (S.aus) return;
@@ -597,6 +603,12 @@
       }
       S.beideVor = beide;
       boeen(S, h);
+      if (S.ph === "wechsel" && S.pt < 0.9) {
+        // Hin zum Verlierer, ihm das Sägemehl abwischen.
+        const zuIhm = S.altX - I.hx;
+        I.d = zuIhm < 0 ? -1 : 1;
+        if (betrag(zuIhm) > 0.72 && S.pt < 0.8) I.dir = I.d;
+      }
       if (S.ph === "kampf") ki(S, h); else { E.dir = 0; E.tief *= 0.9; E.scharrt = false; }
       // Nach einem Wurf ohne Ende: wieder zueinander, wieder greifen.
       if (S.ph === "griff" || (S.ph === "kampf" && (S.griff < 1 || I.liegt > 0.05 || E.liegt > 0.05))) {
@@ -645,15 +657,12 @@
         if (!S.muniAuf) E.schlaff = 1;
         if (S.pt > (S.muniAuf ? 0.6 : K.PLATT_T)) {
           if (S.muniAuf) { S.muniAuf = false; S.ph = "griff"; S.pt = 0; E.schlaff = 0; E.liegt = 0; } else {
-            S.gang += 1; S.alt = E; S.ph = "wechsel"; S.pt = 0; S.griff = 0;
+            S.gang += 1; S.alt = E; S.altX = E.hx; S.ph = "wechsel"; S.pt = 0; S.griff = 0;
             wetterSetzen(S);
             S.ereignis.push({ art: "wechsel", nr: S.gang });
           }
         }
       } else if (S.ph === "wechsel") {
-        // Zur Mitte zurück, dem Verlierer das Sägemehl abwischen.
-        I.d = 1;
-        if (I.hx > 0.3) I.dir = -0.35; else if (I.hx < -1.1) I.dir = 0.35;
         const doppel = gangBei(S.W, S.gang).doppel;
         if (S.pt > (doppel ? 0.1 : K.WECHSEL_T)) {
           S.er = gegnerBauen(S, S.gang); S.beide = [I, S.er]; S.ph = "griff"; S.pt = 0; S.ki.nr = 0;
@@ -895,8 +904,9 @@
   const verlauf = (liste, f, wackel) => { const n = liste.length - 1, i = Math.min(n - 1, Math.floor(clamp(f, 0, 0.9999) * n)); return farbeZw(liste[i], liste[i + 1], clamp(f, 0, 1) * n - i, wackel); };
 
   // Ein Satz Leinwände je Stimmung: a ist im Bild, b wird im Voraus gemalt.
-  const leinwand = () => { const c = document.createElement("canvas"); c.width = 2; c.height = 2; return c; };
-  const satz = () => ({ art: "", fertig: false, himmel: leinwand(), volk: leinwand(), jubel: leinwand(), boden: leinwand(), vorn: leinwand() });
+  // Undurchsichtige Schichten (Himmel, Boden) legt der Browser schneller hin.
+  const leinwand = (alpha = true) => { const c = document.createElement("canvas"); c.width = 2; c.height = 2; c.getContext("2d", { alpha }); return c; };
+  const satz = () => ({ art: "", fertig: false, himmel: leinwand(false), volk: leinwand(), jubel: leinwand(), boden: leinwand(false), vorn: leinwand() });
   let A = satz(), B = satz();
   let malplan = [];               // was noch zu malen ist, ein Stück je Bild
   let wechsel = 1;                // 0 → 1: Das neue Wetter zieht auf
@@ -907,8 +917,8 @@
   function schichten() {
     const p = view.px, W = view.pw, m = view.s * p;
     return {
-      himmelW: Math.ceil(W + 2 * RAND_X * 0.1 * m) + 2, himmelH: Math.ceil((view.rang0 - 4) * p),
-      volkW: Math.ceil(W + 2 * RAND_X * 0.3 * m) + 2, volkH: Math.ceil((view.rang0 - view.rang1) * p + 0.6 * m),
+      himmelW: Math.ceil(W + 2 * RAND_X * 0.1 * m) + 2, himmelH: Math.ceil((view.rang1 + 0.42 * view.s) * p),
+      volkW: Math.ceil(W + 2 * RAND_X * 0.3 * m) + 2, volkH: Math.ceil((view.rang0 - view.rang1) * p + 0.72 * m),
       bodenW: Math.ceil(W + 2 * RAND_X * m) + 2, bodenH: Math.ceil((view.cssH - view.rang0) * p) + 6,
       vornW: Math.ceil(W + 2 * RAND_X * 1.35 * m) + 2, vornH: Math.ceil(view.vorn * p + 0.14 * m),
     };
@@ -926,15 +936,20 @@
     for (const jubel of [false, true]) {
       const c = jubel ? Z.jubel : Z.volk;
       plan.push(() => stellen(c, M.volkW, M.volkH));
-      for (let r = 0; r < n; r += 1) plan.push(() => { malZ = 4001 + r * 131; reiheMalen(c.getContext("2d"), M.volkW, M.volkH, m, r, n, jubel, art); });
+      for (let r = 0; r < n; r += 1) plan.push(() => { malZ = 4001 + r * 131; reiheMalen(c.getContext("2d"), M.volkW, M.volkH - 0.12 * m, m, r, n, jubel, art); });
       plan.push(() => { if (w.volk) { const q = c.getContext("2d"); q.globalCompositeOperation = "source-atop"; q.fillStyle = w.volk; q.fillRect(0, 0, M.volkW, M.volkH); q.globalCompositeOperation = "source-over"; } });
     }
     plan.push(() => { malZ = 31; stellen(Z.boden, M.bodenW, M.bodenH); bodenMalen(Z.boden.getContext("2d"), M.bodenW, M.bodenH, m, w, art); });
     plan.push(() => { malZ = 63; saegemehlMalen(Z.boden.getContext("2d"), M.bodenW, M.bodenH, m, w, art); });
     plan.push(() => { malZ = 17; stellen(Z.vorn, M.vornW, M.vornH); vornMalen(Z.vorn.getContext("2d"), M.vornW, M.vornH, m, w); });
     plan.push(() => { Z.fertig = true; });
-    return plan;
+    // Nach jedem Stück gleich fertig malen lassen.
+    return plan.map((f) => () => { f(); for (const c of [Z.himmel, Z.volk, Z.jubel, Z.boden, Z.vorn]) if (c.width > 8) setzen(c); });
   }
+  // Der Browser malt gern erst, wenn er ein Bild braucht – dann alles auf
+  // einmal. Einmal auf ein Pünktchen abgezogen, ist die Schicht gleich fertig.
+  const punkt = leinwand();
+  const setzen = (c) => punkt.getContext("2d").drawImage(c, 0, 0, 8, 8, 0, 0, 1, 1);
   function malTakt(alles = false) {
     if (!malplan.length) return;
     if (alles) { while (malplan.length) malplan.shift()(); return; }
@@ -988,19 +1003,17 @@
   }
 
   // Eine Wolke als Ornament: flacher Bauch, runde Buckel, kräftige Kontur.
-  function wolke(q, x, y, b, h, w, buckel = 3) {
-    q.beginPath(); q.moveTo(x - b, y);
-    for (let i = 0; i < buckel; i += 1) {
-      const x0 = x - b + (2 * b * i) / buckel, x1 = x - b + (2 * b * (i + 1)) / buckel, hoch = h * (1 - Math.abs((i + 0.5) / buckel - 0.5) * 1.1);
-      q.bezierCurveTo(x0 - b * 0.03, y - hoch * 1.25, x1 + b * 0.03, y - hoch * 1.25, x1, y - (i === buckel - 1 ? 0 : hoch * 0.24));
-    }
-    q.bezierCurveTo(x + b * 0.6, y + h * 0.2, x - b * 0.6, y + h * 0.2, x - b, y); q.closePath();
-    q.fillStyle = w.wolke[0]; q.fill();
-    q.save(); q.clip();
-    q.strokeStyle = w.wolke[1]; q.lineWidth = h * 0.24; q.lineCap = "round";
-    for (let i = 0; i < 3; i += 1) { q.globalAlpha = 0.9 - i * 0.25; q.beginPath(); q.moveTo(x - b, y + h * (0.1 - i * 0.3)); q.quadraticCurveTo(x, y + h * (0.24 - i * 0.3), x + b, y + h * (0.1 - i * 0.3)); q.stroke(); }
-    q.restore(); q.globalAlpha = 1;
-    q.strokeStyle = w.wolke[2]; q.lineWidth = Math.max(1.3, h * 0.075); q.lineJoin = "round"; q.stroke();
+  const BUCKEL = [[-0.74, 0.42], [-0.4, 0.74], [0.02, 1], [0.44, 0.7], [0.76, 0.4]];
+  function wolke(q, x, y, b, h, w) {
+    const lw = Math.max(1.4, h * 0.085);
+    const form = (r, farbe) => {
+      q.fillStyle = farbe; q.beginPath();
+      for (const [f, g1] of BUCKEL) { const k = h * 0.62 * g1 + r; q.moveTo(x + f * b + k, y - h * 0.34 * g1); q.ellipse(x + f * b, y - h * 0.34 * g1, k * 1.25, k, 0, 0, TAU); }
+      q.moveTo(x + b + r, y); q.ellipse(x, y, b + r, h * 0.24 + r, 0, 0, TAU); q.fill();
+    };
+    form(lw, w.wolke[2]); form(0, w.wolke[0]);
+    q.lineCap = "round"; q.strokeStyle = w.wolke[1]; q.lineWidth = h * 0.13;
+    for (const [dy, l] of [[0.1, 0.72], [-0.12, 0.5], [-0.36, 0.26]]) { q.beginPath(); q.moveTo(x - b * l, y + h * dy); q.quadraticCurveTo(x, y + h * (dy + 0.1), x + b * l * 0.9, y + h * dy); q.stroke(); }
   }
   function wolkenMalen(q, W, H, w) {
     const e = Math.min(W, H * 1.15), mitte = W * 0.5;
@@ -1008,13 +1021,13 @@
       // Hodlers Parallelismus: Reihe um Reihe, zum Horizont hin kleiner.
       for (let r = 0; r < 5; r += 1) {
         const f = r / 4, y = H * (0.13 + 0.42 * Math.pow(f, 0.8)), b = e * (0.13 - 0.082 * f), h = b * 0.42, ab = b * 2.7, n = Math.ceil(W / ab / 2) + 1;
-        for (let i = -n; i <= n; i += 1) wolke(q, mitte + (i + (r % 2 ? 0.5 : 0)) * ab, y + Math.abs(i) * h * 0.18, b * (0.92 + 0.1 * Math.cos(i * 2)), h, w, 3 - (r > 2 ? 1 : 0));
+        for (let i = -n; i <= n; i += 1) wolke(q, mitte + (i + (r % 2 ? 0.5 : 0)) * ab, y + Math.abs(i) * h * 0.18, b * (0.92 + 0.1 * Math.cos(i * 2)), h, w);
       }
     } else if (w.wolken === "kranz") {
       // Ein Kranz aus Wolken um den Gipfel, wie um den Niesen.
       for (const [r, n, k] of [[0.62, 11, 0.078], [0.44, 9, 0.058]]) for (let i = 0; i < n; i += 1) {
-        const a = Math.PI * (0.08 + (0.84 * i) / (n - 1)), x = mitte + Math.cos(a) * e * r * 0.98, y = H * 0.66 - Math.sin(a) * e * r * 0.86;
-        wolke(q, x, y, e * k * (0.8 + 0.35 * Math.sin(a)), e * k * 0.46, w, 3);
+        const a = Math.PI * (0.08 + (0.84 * i) / (n - 1)), x = mitte + Math.cos(a) * e * r * 0.98, y = H * 0.72 - Math.sin(a) * Math.min(e * 0.95, H) * r;
+        wolke(q, x, y, e * k * (0.8 + 0.35 * Math.sin(a)), e * k * 0.5, w);
       }
     } else if (w.wolken === "linsen") {
       // Föhnfische: glatte Linsen, übereinandergeschichtet.
@@ -1028,7 +1041,7 @@
       for (let r = 0; r < 4; r += 1) {
         const y = H * (0.02 + r * 0.13), b = e * (0.27 - r * 0.035), n = Math.ceil(W / b / 1.5) + 1;
         const f = { wolke: [farbeZw(w.wolke[1], w.wolke[0], r / 3.4), farbeZw(w.wolke[2], w.wolke[1], r / 4), w.wolke[2]] };
-        for (let i = 0; i <= n; i += 1) wolke(q, (i - 0.5 + (r % 2) * 0.5) * b * 1.5, y + H * 0.1 + mzs(0.02) * H, b * (0.95 + mzs(0.12)), b * 0.62, f, 4);
+        for (let i = 0; i <= n; i += 1) wolke(q, (i - 0.5 + (r % 2) * 0.5) * b * 1.5, y + H * 0.1 + mzs(0.02) * H, b * (0.95 + mzs(0.12)), b * 0.62, f);
       }
       q.strokeStyle = "rgba(190, 210, 215, 0.2)"; q.lineWidth = 1.5;
       for (let i = 0; i < 90; i += 1) { const x = mz() * W, y = H * (0.42 + mz() * 0.3), l = H * 0.12; q.beginPath(); q.moveTo(x, y); q.lineTo(x - l * 0.22, y + l); q.stroke(); }
@@ -1038,7 +1051,7 @@
   // Die Berge in Bändern: Schattenseite, Lichtseite, Kontur, Striche am Hang.
   function bergeMalen(q, W, H, w, i) {
     const [dunkel, hell, kontur] = w.berge[i], e = Math.min(W, H * 1.15);
-    const fuss = H * [0.8, 0.92, 1.02][i], hoch = H * [0.36, 0.23, 0.15][i], mitte = W * 0.5;
+    const fuss = H * [0.88, 0.97, 1.05][i], hoch = Math.min(H * [0.56, 0.34, 0.2][i], e * [0.42, 0.26, 0.15][i]), mitte = W * 0.5;
     // Die Gipfel, spiegelbildlich um die Mitte gesetzt (und dann etwas verrückt).
     const G = [];
     if (i === 0) for (const [x, h, b] of [[-0.6, 0.62, 0.3], [0.66, 0.66, 0.3], [-0.98, 0.76, 0.36], [1.04, 0.7, 0.36], [-0.31, 0.82, 0.3], [0.33, 0.8, 0.28], [0, 1, 0.36]]) G.push([mitte + x * e, h, b * e]);
@@ -1095,7 +1108,7 @@
     // Die Stufe, auf der sie sitzen.
     q.fillStyle = r % 2 ? "#8a5c3c" : "#7a4e36";
     q.beginPath(); const bis = 24; for (let i = 0; i <= bis; i += 1) { const x = (W * i) / bis, y = y0 - k * (x - W / 2) * (x - W / 2) + gr * 0.9; if (i) q.lineTo(x, y); else q.moveTo(x, y); }
-    q.lineTo(W, H); q.lineTo(0, H); q.closePath(); q.fill();
+    q.lineTo(W, H + m); q.lineTo(0, H + m); q.closePath(); q.fill();
     const schirm = art === "gewitter";
     for (let x = -ab * mz(); x < W + ab; x += ab * (0.88 + 0.24 * mz())) {
       const da = mz(), hemd = HEMD[Math.floor(mz() * HEMD.length)], haut = HAUT[Math.floor(mz() * HAUT.length)], haar = HAAR[Math.floor(mz() * HAAR.length)], hut = mz(), neig = mzs(0.16), arm = mz(), hopp = mz();
@@ -1110,7 +1123,7 @@
         for (const s of [-1, 1]) { q.strokeStyle = "#2a2348"; q.lineWidth = w + gr * 0.2 * t; q.beginPath(); q.moveTo(x + s * gr * 0.6, y + gr * 1.1); q.lineTo(x + s * gr * (0.75 + 0.35 * a), y - gr * (0.75 + 0.5 * hopp)); q.stroke(); q.strokeStyle = arm < 0.4 ? haut : hemd; q.lineWidth = w; q.stroke(); }
         q.strokeStyle = "#2a2348"; q.lineWidth = Math.max(0.8, gr * 0.12 * t);
       }
-      q.beginPath(); q.moveTo(x - gr * 0.92, y + gr * 2.6); q.bezierCurveTo(x - gr * 0.98, y + gr * 0.9, x - gr * 0.55, y + gr * 0.72, x, y + gr * 0.7); q.bezierCurveTo(x + gr * 0.55, y + gr * 0.72, x + gr * 0.98, y + gr * 0.9, x + gr * 0.92, y + gr * 2.6); q.fill(); q.stroke();
+      q.beginPath(); const tief = f === 1 ? 4.2 : 2.6; q.moveTo(x - gr * 0.92, y + gr * tief); q.bezierCurveTo(x - gr * 0.98, y + gr * 0.9, x - gr * 0.55, y + gr * 0.72, x, y + gr * 0.7); q.bezierCurveTo(x + gr * 0.55, y + gr * 0.72, x + gr * 0.98, y + gr * 0.9, x + gr * 0.92, y + gr * tief); q.fill(); q.stroke();
       // Kopf
       const hx = x + neig * gr, hy = y;
       q.fillStyle = haut; q.beginPath(); q.ellipse(hx, hy, gr * 0.52, gr * 0.62, neig, 0, TAU); q.fill(); q.stroke();
@@ -1154,14 +1167,14 @@
     for (let i = 0; i < 60; i += 1) { const x = mz() * W, y = wand + m * (0.03 + 0.05 * mz()); q.fillStyle = ["#fff", "#f3c93a", "#d8443c", "#fff"][i % 4]; q.beginPath(); q.arc(x, y, m * 0.014, 0, TAU); q.fill(); }
     // Der Brunnen, an dem sie sich abkühlen (links), der Tisch der Kampfrichter (rechts)
     if (H > 0.8 * m) {
-      const bx = mitte - 2.95 * m, by = wand + 0.24 * m, L = Math.max(1.6, m * 0.02);
+      const bx = mitte - 2.95 * m, by = wand + 0.37 * m, L = Math.max(1.6, m * 0.02);
       q.strokeStyle = w.kontur; q.lineWidth = L; q.lineJoin = "round";
       q.fillStyle = "#8a5a36"; q.fillRect(bx - 0.05 * m, by - 0.52 * m, 0.1 * m, 0.4 * m); q.strokeRect(bx - 0.05 * m, by - 0.52 * m, 0.1 * m, 0.4 * m);
       q.fillStyle = "#9c6a40"; q.beginPath(); q.moveTo(bx - 0.4 * m, by - 0.18 * m); q.lineTo(bx + 0.4 * m, by - 0.18 * m); q.lineTo(bx + 0.34 * m, by + 0.06 * m); q.lineTo(bx - 0.34 * m, by + 0.06 * m); q.closePath(); q.fill(); q.stroke();
       q.fillStyle = "#8fd0e8"; q.beginPath(); q.ellipse(bx, by - 0.18 * m, 0.38 * m, 0.045 * m, 0, 0, TAU); q.fill(); q.stroke();
       q.strokeStyle = "#dff4ff"; q.lineWidth = L * 1.4; q.beginPath(); q.moveTo(bx + 0.05 * m, by - 0.44 * m); q.quadraticCurveTo(bx + 0.18 * m, by - 0.42 * m, bx + 0.19 * m, by - 0.2 * m); q.stroke();
       const tx = mitte + 2.85 * m;
-      for (const [dx, hemd] of [[-0.2, "#f7f2e4"], [0.2, "#a8cfe8"]]) { q.strokeStyle = w.kontur; q.lineWidth = L; q.fillStyle = hemd; q.beginPath(); q.ellipse(tx + dx * m, by - 0.24 * m, 0.13 * m, 0.17 * m, 0, 0, TAU); q.fill(); q.stroke(); q.fillStyle = "#e8ae84"; q.beginPath(); q.arc(tx + dx * m, by - 0.46 * m, 0.075 * m, 0, TAU); q.fill(); q.stroke(); q.fillStyle = "#3e4a5a"; q.beginPath(); q.ellipse(tx + dx * m, by - 0.5 * m, 0.13 * m, 0.028 * m, 0, 0, TAU); q.fill(); q.beginPath(); q.arc(tx + dx * m, by - 0.51 * m, 0.07 * m, Math.PI, TAU); q.fill(); }
+      for (const [dx, hemd] of [[-0.21, "#f7f2e4"], [0.21, "#a8cfe8"]]) { q.strokeStyle = w.kontur; q.lineWidth = L; q.fillStyle = hemd; q.beginPath(); q.ellipse(tx + dx * m, by - 0.24 * m, 0.13 * m, 0.17 * m, 0, 0, TAU); q.fill(); q.stroke(); q.fillStyle = "#e8ae84"; q.beginPath(); q.arc(tx + dx * m, by - 0.44 * m, 0.08 * m, 0, TAU); q.fill(); q.stroke(); q.fillStyle = "#2d2450"; for (const u of [-0.03, 0.02]) { q.beginPath(); q.arc(tx + (dx * 0.9 + u) * m, by - 0.44 * m, 0.011 * m, 0, TAU); q.fill(); } q.fillStyle = "#5a4030"; q.fillRect(tx + (dx * 0.9 - 0.04) * m, by - 0.415 * m, 0.075 * m, 0.022 * m); q.fillStyle = "#3e5a44"; q.beginPath(); q.ellipse(tx + dx * m, by - 0.5 * m, 0.13 * m, 0.028 * m, 0, 0, TAU); q.fill(); q.beginPath(); q.arc(tx + dx * m, by - 0.51 * m, 0.07 * m, Math.PI, TAU); q.fill(); }
       q.fillStyle = "#fbf6ea"; q.strokeStyle = w.kontur; q.fillRect(tx - 0.46 * m, by - 0.17 * m, 0.92 * m, 0.24 * m); q.strokeRect(tx - 0.46 * m, by - 0.17 * m, 0.92 * m, 0.24 * m); q.fillStyle = "#c8323a"; q.fillRect(tx - 0.46 * m, by - 0.06 * m, 0.92 * m, 0.05 * m);
       if (w.volk) { q.fillStyle = w.volk; q.fillRect(bx - 0.45 * m, by - 0.55 * m, 0.9 * m, 0.66 * m); q.fillRect(tx - 0.5 * m, by - 0.6 * m, 1 * m, 0.7 * m); }
     }
@@ -1220,7 +1233,7 @@
   let KONTUR = "#2d2450";
   const KL = 0.021;               // so breit (m) ist die Kontur
   const dunkler = new Map();
-  const dl = (hex) => { let c = dunkler.get(hex); if (!c) { const p = rgb(hex); c = `rgb(${(p[0] * 0.68 + 18) | 0},${(p[1] * 0.64 + 12) | 0},${(p[2] * 0.76 + 26) | 0})`; dunkler.set(hex, c); } return c; };
+  const dl = (hex) => { let c = dunkler.get(hex); if (!c) { const p = rgb(hex); c = `rgb(${(p[0] * 0.72 + 8) | 0},${(p[1] * 0.71 + 8) | 0},${(p[2] * 0.76 + 14) | 0})`; dunkler.set(hex, c); } return c; };
 
   // Eine Linie durch drei Punkte, erst die Kontur, dann die Farbe.
   function glied(c, x0, y0, x1, y1, x2, y2, w, farbe) {
@@ -1246,7 +1259,8 @@
     // Der Kopf hält sich aufrecht, solange er kann; im Flug hängt er am Rumpf.
     const auf = B.fliegt || B.liegt ? 0 : 0.6; let kx = G.rx * (1 - auf) + P.d * 0.03, ky = G.ry * (1 - auf) + auf; const kl = Math.hypot(kx, ky) || 1; kx /= kl; ky /= kl;
     G.kx = kx; G.ky = ky; G.kvx = P.d * ky; G.kvy = -P.d * kx;
-    G.kopfX = P.sx + G.rx * 0.07 + kx * 0.13 * look.kopf + G.kvx * 0.04; G.kopfY = P.sy + G.ry * 0.07 + ky * 0.13 * look.kopf + G.kvy * 0.04;
+    // Im Griff liegt der Kopf an der Schulter des anderen: einen Fingerbreit zurück.
+    const vor = B.imGriff ? -0.045 : 0.035; G.kopfX = P.sx + G.rx * 0.07 + kx * 0.13 * look.kopf + G.kvx * vor; G.kopfY = P.sy + G.ry * 0.07 + ky * 0.13 * look.kopf + G.kvy * vor;
     return G;
   }
   const ortX = (B, x, y) => B.da.hx + B.g.vx * x + B.g.rx * y;
@@ -1365,8 +1379,9 @@
     // Augen
     const auf = zu ? 0.08 : clamp(1 - mue * 0.48 + schr * 0.55 - fr * 0.3, 0.16, 1.6), ax = [0.022, 0.092 * schmal];
     if (zu || auf < 0.17) { c.lineWidth = lw * 0.9; c.beginPath(); for (const x of ax) { c.moveTo(x - 0.024, 0.022); c.quadraticCurveTo(x, zu ? 0.008 : 0.036, x + 0.022, 0.022); } c.stroke(); } else {
-      c.fillStyle = "#fffdf6"; c.lineWidth = lw * 0.62; c.beginPath(); for (const x of ax) { c.moveTo(x + 0.028, 0.022); c.ellipse(x, 0.022, 0.028, 0.03 * auf, 0, 0, TAU); } c.fill(); c.stroke();
-      c.fillStyle = "#241b3c"; c.beginPath(); for (const x of ax) { const r = 0.0135 - schr * 0.003; c.moveTo(x + 0.012 + r, 0.02); c.ellipse(x + 0.009 * (1 - schr), 0.02, r, Math.min(r, 0.03 * auf), 0, 0, TAU); } c.fill();
+      c.fillStyle = "#fffdf6"; c.beginPath(); for (const x of ax) { c.moveTo(x + 0.026, 0.022); c.ellipse(x, 0.022, 0.026, 0.028 * auf, 0, 0, TAU); } c.fill();
+      c.lineWidth = lw * 0.75; c.beginPath(); for (const x of ax) { c.moveTo(x - 0.027, 0.024); c.ellipse(x, 0.022, 0.027, 0.029 * auf, 0, Math.PI, 0, true); } c.stroke();
+      c.fillStyle = "#241b3c"; c.beginPath(); for (const x of ax) { const r = 0.0155 - schr * 0.004; c.moveTo(x + 0.012 + r, 0.02); c.ellipse(x + 0.009 * (1 - schr), 0.02, r, Math.min(r, 0.03 * auf), 0, 0, TAU); } c.fill();
     }
     // Brauen
     const br = 0.062 + schr * 0.032 - mue * 0.016, kipp = mue * 0.024 - schr * 0.02; c.lineWidth = (w === "kranz" || w === "glatze" ? 0.026 : 0.018); c.strokeStyle = w === "glatze" ? "#2c2024" : look.haar; c.beginPath(); c.moveTo(-0.012, br + kipp * 0.7); c.lineTo(0.044, br - kipp); c.moveTo(0.074 * schmal, br - kipp); c.lineTo(0.12 * schmal, br + kipp * 0.7); c.stroke();
@@ -1438,17 +1453,18 @@
   function messen() {
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth), cssH = Math.max(80, feld.clientHeight);
-    const px = Math.round(shellApi.bildpunkte(cssW, cssH, 2) * view.guete * 100) / 100;
+    // Auf grossen Bildschirmen genügen gut drei Millionen Bildpunkte.
+    const px = Math.round(Math.min(shellApi.bildpunkte(cssW, cssH, 2), Math.max(1, Math.sqrt(3.3e6 / (cssW * cssH)))) * view.guete * 100) / 100;
     if (cssW === view.cssW && cssH === view.cssH && px === view.px) return;
     view.cssW = cssW; view.cssH = cssH; view.px = px; view.hoch = cssH > cssW;
     view.pw = Math.max(2, Math.round(cssW * px)); view.ph = Math.max(2, Math.round(cssH * px));
     canvas.width = view.pw; canvas.height = view.ph;
     // Hochkant füllen die beiden die Breite; quer sieht man den ganzen Ring.
-    view.s = view.hoch ? Math.min(cssW / 3.0, cssH / 5.6) : Math.min(cssW / 5, cssH / 4.35);
-    view.boden = Math.round(cssH * (view.hoch ? 0.69 : 0.78));
+    view.s = view.hoch ? Math.min(cssW / 2.75, cssH / 5.4) : Math.min(cssW / 4.6, cssH / 4.1);
+    view.boden = Math.round(cssH * (view.hoch ? 0.7 : 0.785));
     view.rang0 = Math.round(view.boden - 1.02 * view.s);
-    view.rang1 = Math.round(Math.max(cssH * (view.hoch ? 0.3 : 0.27), view.rang0 - 1.75 * view.s));
-    view.vorn = Math.round(cssH * (view.hoch ? 0.12 : 0.115));
+    view.rang1 = Math.round(Math.max(cssH * (view.hoch ? 0.36 : 0.3), view.rang0 - 1.5 * view.s));
+    view.vorn = Math.round(cssH * (view.hoch ? 0.13 : 0.115));
     // Die Schichten passen nicht mehr: beide neu.
     const art = A.art || "morgen";
     A.art = ""; B.art = ""; A.fertig = false; B.fertig = false; malplan = []; wechsel = 1;
@@ -1507,7 +1523,7 @@
     for (let nr = 0; nr < 6; nr += 1) for (const t of teile) {
       if (!t.da || t.nr !== nr || t.vorn !== vorn) continue;
       const u = t.l / t.max;
-      if (nr === 0) { c.fillStyle = t.c; c.fillRect(t.x - t.g, t.y, t.g * 2, t.g); } else if (nr === 1 || nr === 2) { c.globalAlpha = (nr === 1 ? 0.6 : 0.8) * Math.min(1, u * 2); c.fillStyle = t.c; c.beginPath(); c.arc(t.x, t.y, t.g * (1.9 - u), 0, TAU); c.fill(); c.globalAlpha = 1; } else if (nr === 3) {
+      if (nr === 0) { c.fillStyle = t.c; c.fillRect(t.x - t.g, t.y, t.g * 2, t.g); } else if (nr === 1 || nr === 2) { c.globalAlpha = (nr === 1 ? 0.42 : 0.8) * Math.min(1, u * 2); c.fillStyle = t.c; c.beginPath(); c.arc(t.x, t.y, t.g * (1.9 - u), 0, TAU); c.fill(); c.globalAlpha = 1; } else if (nr === 3) {
         c.save(); c.translate(t.x, t.y); c.rotate(t.w * 0.3); c.globalAlpha = Math.min(1, u * 4); c.fillStyle = t.c; c.strokeStyle = KONTUR; c.lineWidth = 0.012; c.beginPath(); c.ellipse(0, 0, t.g, t.g * 0.26, 0, 0, TAU); c.fill(); c.stroke(); c.beginPath(); c.arc(0, 0.01, t.g * 0.52, 0, Math.PI); c.closePath(); c.fill(); c.stroke(); c.fillStyle = "#c8323a"; c.fillRect(-t.g * 0.5, 0.01, t.g, t.g * 0.16); c.restore(); c.globalAlpha = 1;
       } else if (nr === 4) { c.fillStyle = t.c; c.beginPath(); c.ellipse(t.x, t.y, t.g * 0.8, t.g * 1.5, 0, 0, TAU); c.fill(); } else { c.globalAlpha = Math.min(1, u * 3) * 0.9; c.strokeStyle = t.c; c.lineWidth = 0.014; c.beginPath(); c.moveTo(t.x, t.y); c.lineTo(t.x + Math.cos(t.w) * t.g, t.y + Math.sin(t.w) * t.g); c.stroke(); c.globalAlpha = 1; }
     }
@@ -1545,13 +1561,22 @@
     g.drawImage(Z.boden, sx2, 0, W, Z.boden.height, 0, y2, W, Z.boden.height);
   }
 
+  // Das neue Wetter zieht von links über den Platz: Nur am weichen Rand
+  // liegen beide Bilder übereinander.
+  function aufziehen(dy) {
+    const W = view.pw, rand = Math.round(W * 0.34), n = 7, f = Math.round(wechsel * (W + rand));
+    const teil1 = (Z, x0, x1, a) => { x0 = Math.max(0, x0); x1 = Math.min(W, x1); if (x1 <= x0) return; g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, view.ph); g.clip(); g.globalAlpha = a; maleSchichten(Z, dy); g.restore(); };
+    teil1(B, f - rand, W, 1); teil1(A, 0, f - rand, 1);
+    for (let i = 0; i < n; i += 1) teil1(A, f - rand + Math.round((rand * i) / n), f - rand + Math.round((rand * (i + 1)) / n), 1 - (i + 0.5) / n);
+  }
+
   // Fahnen am oberen Rand: Sie zeigen den Wind.
-  const FAHNEN = [[0.1, 0], [0.3, 1], [0.7, 2], [0.9, 0]];
+  const FAHNEN = [[0.07, 0], [0.27, 1], [0.8, 2]];
   function maleFahnen(dy) {
     const p = view.px, m = view.s * p, W = view.pw, wind = state.windBild, zug = clamp(0.35 + Math.abs(wind) * 0.8, 0, 1), s = wind < -0.05 ? -1 : 1, x0 = -(cam.x * 0.3) * m;
     g.lineJoin = "round";
     for (const [f, art] of FAHNEN) {
-      const rand = (f - 0.5) * (f - 0.5) * 4, x = W * f + x0, y = view.rang1 * p + dy - m * (0.62 + 0.2 * rand), b = 0.4 * m, h = 0.4 * m, t = state.zeit * (2.6 + 3.4 * Math.abs(wind)) + f * 9;
+      const rand = (f - 0.5) * (f - 0.5) * 4, x = W * f + x0, y = view.rang1 * p + dy - m * (0.34 + 0.2 * rand), b = 0.4 * m, h = 0.4 * m, t = state.zeit * (2.6 + 3.4 * Math.abs(wind)) + f * 9;
       g.lineWidth = Math.max(2, 0.03 * m); g.strokeStyle = KONTUR; g.beginPath(); g.moveTo(x, y - 0.04 * m); g.lineTo(x, y + 0.95 * m); g.stroke();
       const wy = (u) => Math.sin(t - u * 4.4) * 0.05 * m * u + (1 - zug) * u * u * 0.3 * m, wx = (u) => x + s * u * b * (0.72 + 0.28 * zug);
       const flaeche = (u0, u1, v0, v1) => { g.beginPath(); for (let i = 0; i <= 5; i += 1) { const u = u0 + ((u1 - u0) * i) / 5; if (i) g.lineTo(wx(u), y + wy(u) + v0 * h); else g.moveTo(wx(u), y + wy(u) + v0 * h); } for (let i = 5; i >= 0; i -= 1) { const u = u0 + ((u1 - u0) * i) / 5; g.lineTo(wx(u), y + wy(u) + v1 * h); } g.closePath(); };
@@ -1579,6 +1604,7 @@
   // Die beiden, ineinander verhakt: erst was hinten liegt, dann was vorn.
   function malePaar(dt) {
     const S = state.S, I = state.ich, E = state.er, LI = AUSSEHEN.ich, LE = AUSSEHEN[S.er.art.art], zeigeE = S.ph !== "wechsel";
+    const verhakt = zeigeE && S.griff > 0.45 && !I.fliegt && !E.fliegt && !I.liegt && !E.liegt; I.imGriff = verhakt; E.imGriff = verhakt;
     gestell(I, LI); if (zeigeE) gestell(E, LE);
     const griff = zeigeE && S.griff > 0.45, nah = Math.abs(I.da.hx - E.da.hx) < 1.1;
     const alt = state.alt;
@@ -1645,16 +1671,21 @@
 
   function maleTafeln() {
     const p = view.px, W = view.cssW, H = view.cssH, S = state.S, frei = shellApi.frei?.() || 0; g.setTransform(p, 0, 0, p, 0, 0);
-    for (const s of state.schilder) { const u = s.l / s.max, auf = 1 - u, x = clamp(bildX(s.x), 46, W - 46), y = Math.max(frei + 30, bildY(s.y) - (1 - (1 - auf) * (1 - auf)) * 46), gr = s.g * (1 + 0.45 * Math.max(0, u - 0.84) * 6); schrift(s.text, x, y, gr, s.c, Math.min(1, u * 3.2)); }
+    for (const s of state.schilder) { const u = s.l / s.max, auf = 1 - u, x = clamp(bildX(s.x), 46, W - 46), y = Math.max(frei + 30, bildY(s.y) - (1 - (1 - auf) * (1 - auf)) * 0.36 * view.s), gr = s.g * clamp(view.s / 128, 0.72, 1.7) * (1 + 0.45 * Math.max(0, u - 0.84) * 6); schrift(s.text, x, y, gr, s.c, Math.min(1, u * 3.2)); }
     // Wer da kommt
     const b = state.banner;
     if (b && b.t < b.max && state.phase !== "bereit") {
-      const a = Math.min(1, b.t * 5, (b.max - b.t) * 3), gr = clamp(W * 0.082, 21, H * 0.085), y = Math.max(frei + gr * 0.9, H * (view.hoch ? 0.135 : 0.12)) - (1 - Math.min(1, b.t * 5)) * 14;
-      schrift(b.gross, W / 2, y, gr, "#fff3cf", a); if (b.klein) schrift(b.klein, W / 2, y + gr * 0.92, clamp(gr * 0.5, 13, 21), "#ffe0a0", a, "700"); if (b.wetter) schrift(b.wetter, W / 2, y + gr * 1.6, clamp(gr * 0.46, 12, 19), "#d4ecff", a, "italic 700");
+      const a = Math.max(0, Math.min(1, b.t * 5, (b.max - b.t) * 3)), gr = clamp(W * 0.082, 21, Math.min(H * 0.085, 62)), y = Math.max(frei + gr * 0.9, H * (view.hoch ? 0.135 : 0.12)) - (1 - Math.min(1, b.t * 5)) * 14;
+      schrift(b.gross, W / 2, y, gr, "#fff3cf", a); if (b.klein) schrift(b.klein, W / 2, y + gr * 0.92, clamp(gr * 0.5, 14, 30), "#ffe0a0", a, "700"); if (b.wetter) schrift(b.wetter, W / 2, y + gr * 1.6, clamp(gr * 0.47, 13, 25), "#d4ecff", a, "italic 700");
     }
     // Für Neue: was jetzt hilft, gleich über den Köpfen
     const h = state.hinweis;
-    if (h && h.a > 0.02) schrift(h.text, W / 2, Math.max(frei + 90, bildY(2.15)), clamp(W * 0.052, 17, 26), h.c, h.a);
+    if (h && h.a > 0.02) {
+      // Quer am Handy ist über den Köpfen kein Platz: dann unter die Füsse.
+      const gr = clamp(Math.min(W, H) * 0.055, 18, 38), oben = Math.max(frei + 96, bildY(1.98)), y = oben + gr > bildY(1.72) ? bildY(-0.5) : oben; g.font = `800 ${Math.round(gr)}px ${SCHRIFT}`; const b1 = g.measureText(h.text).width + gr * 1.3;
+      g.globalAlpha = h.a * 0.86; g.fillStyle = KONTUR; g.beginPath(); if (g.roundRect) g.roundRect(W / 2 - b1 / 2, y - gr * 0.86, b1, gr * 1.72, gr * 0.5); else g.rect(W / 2 - b1 / 2, y - gr * 0.86, b1, gr * 1.72); g.fill(); g.globalAlpha = 1;
+      schrift(h.text, W / 2, y + 1, gr, h.c, h.a);
+    }
     return S;
   }
 
@@ -1676,7 +1707,7 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     const dy = Math.round((cam.y * view.s * 0.9 + cam.wy) * view.px);
     if (dy > 0) { g.fillStyle = WETTER[A.art].himmel[0]; g.fillRect(0, 0, view.pw, dy); }
-    if (wechsel < 1 && B.fertig) { maleSchichten(B, dy); g.globalAlpha = wechsel; maleSchichten(A, dy); g.globalAlpha = 1; } else maleSchichten(A, dy);
+    if (wechsel < 1 && B.fertig) aufziehen(dy); else maleSchichten(A, dy);
     maleGeister();
     weltAn();
     // Abdrücke im Sägemehl
@@ -1721,7 +1752,7 @@
         ton("hosenlupf.stoff", { laut: e.gut ? 0.95 : 0.6, hoehe: e.d > 0 ? 1 : 0.85 }, 90); ton("hosenlupf.keuchen", { laut: e.gut ? 0.8 : 0.55, hoehe: e.d > 0 ? 1.06 : 0.86 }, 120);
         B1.muehe = 1; spaene((state.ich.jetzt.hx + state.er.jetzt.hx) / 2, 0.02, e.gut ? 16 : 6, e.gut ? 1 : 0.6); state.raunen = Math.min(1, state.raunen + (e.gut ? 0.8 : 0.35));
         if (!e.gut) schweiss(B1, 5);
-      } else if (a === "flug") { state.raunen = 1; B1.schreck = 1; ton("hosenlupf.raunen", { laut: 0.8 }, 300); } else if (a === "nachlupf") { ton("hosenlupf.keuchen", { laut: 0.9, hoehe: 1.15 }, 60); ton("hosenlupf.stoff", { laut: 1 }, 60); schild(`+${K.NACH_P}`, e.x, e.y + 0.6, "#ffe07a", 27, 0.9); spaene(e.x, e.y, 14, 0.9); state.jubel = Math.max(state.jubel, 0.6); } else if (a === "aufprall") {
+      } else if (a === "flug") { state.raunen = 1; B1.schreck = 1; ton("hosenlupf.raunen", { laut: 0.8 }, 300); if (state.banner) state.banner.t = Math.max(state.banner.t, state.banner.max - 0.33); } else if (a === "nachlupf") { ton("hosenlupf.keuchen", { laut: 0.9, hoehe: 1.15 }, 60); ton("hosenlupf.stoff", { laut: 1 }, 60); schild(`+${K.NACH_P}`, e.x, e.y + 0.6, "#ffe07a", 27, 0.9); spaene(e.x, e.y, 14, 0.9); state.jubel = Math.max(state.jubel, 0.6); } else if (a === "aufprall") {
         const v = clamp(e.v / 7, 0.3, 1); ton("hosenlupf.aufprall", { laut: 0.55 + 0.45 * v }, 90); spaene(e.x, 0.04, 34 * v + 10, 0.7 + v * 0.75); staub(e.x, 0.04, 9 * v + 3, 0.7 + v * 0.6); spur(e.x, 0.42); state.stoss = Math.max(state.stoss, v); if (state.phase === "spiel") state.halt = 0.055 * v; B1.staub = Math.max(B1.staub, 0.7);
       } else if (a === "stolpern") { if (e.ganz) { state.er.schreck = 0.8; schweiss(state.er, 6); state.raunen = Math.min(1, state.raunen + 0.5); ton("hosenlupf.stolpern", { laut: 0.6 }, 100); } else ton("hosenlupf.stoff", { laut: 0.3, hoehe: 1.2 }, 160); spaene(e.x, 0.02, e.ganz ? 12 : 5, 0.7); } else if (a === "ansage") { state.ansageT = 0; ton("hosenlupf.schnauben", { laut: 0.85, hoehe: S.er.art.art === "muni" ? 0.62 : S.er.art.m > 1.3 ? 0.82 : 1 }, 200); } else if (a === "angriff") { ton("hosenlupf.keuchen", { laut: 0.75, hoehe: S.er.art.m > 1.3 ? 0.74 : 0.9 }, 120); spaene(state.er.jetzt.hx, 0.02, 9, 0.8, -e.R * 0.8); } else if (a === "sieg") siegFeiern(S, e); else if (a === "verloren") niederlage(S, e); else if (a === "wechsel") {
         const n = bildVonEinem(); for (const k of ["vor", "jetzt", "da"]) poseKopie(n[k], state.er[k]); n.staub = 1;
@@ -1825,7 +1856,7 @@
     a.B.gang += dt; a.B.schreck = 0; a.B.muehe = Math.max(0, 0.6 - t); a.B.freude = t > 0.9 ? 0.7 : 0; a.B.blinzeln = a.B.blinzeln <= 0 ? 2 : a.B.blinzeln - dt;
     // Aufstehen: von den Schultern über die Knie auf die Füsse.
     const u = clamp(t / 0.62, 0, 1), k = u * u * (3 - 2 * u), geht = Math.max(0, t - 1.05), ab = V.hx + (V.hx < state.ich.da.hx ? -1 : 1) * 0.0;
-    if (geht > 0 && !a.weg) a.weg = ab < S.ich.hx ? -1 : 1;
+    if (geht > 0 && !a.weg) a.weg = -1;                       // nach links hinaus: Von rechts kommt schon der Nächste
     const s = a.weg || 0, x = ab + s * (geht * 1.5 + Math.max(0, geht - 0.2) * 0.8), wipp = Math.abs(Math.sin(a.B.gang * 7)) * 0.03;
     P.d = s || (ab < state.ich.da.hx ? 1 : -1) * (t > 0.3 ? -1 : 1);
     if (t <= 0.3) P.d = V.d;
@@ -2150,7 +2181,7 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappHosenlupf = {
-    K, kern, state, view, cam, takt, zeichnen, losGehts, kursText, druecken, loslassen, allesLos, wetterZeigen, bildX, bildY,
+    K, kern, state, view, cam, takt, zeichnen, canvas: () => canvas, losGehts, kursText, druecken, loslassen, allesLos, wetterZeigen, bildX, bildY,
     // Der eingebaute Schwinger spielt (true) oder der Finger (false).
     autopilot(an) { state.autopilot = Boolean(an); },
     halte: (saat) => zufall.halte?.(saat),

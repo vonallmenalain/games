@@ -457,7 +457,8 @@
         S.nachT -= DT;
         if (S.nachT <= 0) { S.nachT = K.NACH_T; const n = S.nach.shift(); aufsTablett(S, n.art, n.s); }
       }
-      glaeser(S, -K.KOPPEL * S.a + zug, haft);
+      // Ganz am Anfang verzeiht das Tablett noch mehr.
+      glaeser(S, -K.KOPPEL * lerp(0.76, 1, clamp((t - 5) / 15, 0, 1)) * S.a + zug, haft);
       if (!S.aus && S.prosit > 0 && t - S.prositT > 9) S.prosit = 0;
     }
 
@@ -1504,7 +1505,7 @@
         vec3 s = texture(u_saal, q).rgb;
         s = mix(s, vec3(dot(s, vec3(0.34))) * vec3(1.02, 1.0, 0.96), 0.42);
         vec3 c = t * (0.36 + 0.34 * u_licht.rgb) + s * (0.5 + 0.7 * h);
-        c *= 1.0 - 0.28 * smoothstep(0.75, 1.0, r);
+        c *= 1.18 / (1.0 + 0.34 * dot(c, vec3(0.34))); c *= 1.0 - 0.28 * smoothstep(0.75, 1.0, r);
         o_farbe = vec4(c, 1.0);
       }`],
     // Alles Flache in einem Rutsch; Deckung 0 heisst: nur Licht dazu.
@@ -1660,7 +1661,7 @@
   function huelle(vp, teil) {
     const u = nimm("flaeche"), z0 = blick.z; gl.uniformMatrix4fv(u.u_vp, false, vp); gl.uniform1i(u.u_bild, 0); gl.bindVertexArray(bild.vier);
     const T = bild.tex, G = blick.grenzen, L = lichtJetzt[0];
-    if (G[3] < z0 + WEIT + 12) {
+    if (teil !== 1 && G[3] < z0 + WEIT + 12) {
       // Der Nachthimmel füllt alles; Tor und Wände stehen davor.
       gl.depthMask(false); const x = state.bx * 0.985, b = 68, h = 94;
       const ab = Math.max(0, 1 - Math.max(0, G[3] - z0 - 14) / 30);
@@ -1692,7 +1693,7 @@
   function koerperMalen(vp, teil) {
     const u = nimm("koerper"), z0 = blick.z, S = state.S, W = S.W, t = blick.t, L = lichtJetzt[0], Z = state.zeit;
     gl.uniformMatrix4fv(u.u_vp, false, vp); gl.uniform1i(u.u_bild, 0); gl.uniform1f(u.u_zeit, Z); tex(bild.tex.kugeln); koerper.saal = -1;
-    const weit = teil === 2 ? 26 : WEIT, dazu = state.prost * 0.35;
+    const weit = [WEIT, 32, 26][teil], dazu = state.prost * 0.35;
     for (let k = Math.floor(z0 / PFEILER_D); k * PFEILER_D < z0 + weit; k += 1) {
       const z = k * PFEILER_D + 3, r = z - z0, i = saalAn(z); if (r < -0.6) continue;
       if (Math.abs(z - blick.grenzen[i + 1]) < 1 || Math.abs(z - blick.grenzen[i]) < 1) continue;
@@ -1730,10 +1731,11 @@
   // Alles Flache: Funken, Schein, Schatten, Ziffern – in einem Rutsch
   // ---------------------------------------------------------------------------
   function fkEcke(o, x, y, z, u, v, r, gr, b, a) { const d = fk.d; d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = u; d[o + 4] = v; d[o + 5] = r; d[o + 6] = gr; d[o + 7] = b; d[o + 8] = a; }
-  // Ein Viereck um (x, y, z) mit den halben Kanten (ax…) und (bx…).
+  // Ein Viereck um (x, y, z) mit den halben Kanten (ax…) und (bx…); licht:
+  // 1 gibt nur Licht dazu, 0 deckt, dazwischen beides (hält auch auf hellem Boden).
   function fkVier(was, x, y, z, ax, ay, az, bx, by, bz, c, a, licht) {
     if (fk.n >= FUNKEN_MAX || a <= 0.004) return;
-    const [fx, fy, fb, fh] = F[was], u0 = (fx + 0.012) / 8, v0 = (fy + 0.012) / 8, u1 = (fx + fb - 0.012) / 8, v1 = (fy + fh - 0.012) / 8, o = fk.n * 36, r = c[0] * a, gr = c[1] * a, b = c[2] * a, A = licht ? 0 : a;
+    const [fx, fy, fb, fh] = F[was], u0 = (fx + 0.012) / 8, v0 = (fy + 0.012) / 8, u1 = (fx + fb - 0.012) / 8, v1 = (fy + fh - 0.012) / 8, o = fk.n * 36, r = c[0] * a, gr = c[1] * a, b = c[2] * a, A = a * (1 - licht);
     fkEcke(o, x - ax + bx, y - ay + by, z - az + bz, u0, v0, r, gr, b, A); fkEcke(o + 9, x + ax + bx, y + ay + by, z + az + bz, u1, v0, r, gr, b, A);
     fkEcke(o + 18, x + ax - bx, y + ay - by, z + az - bz, u1, v1, r, gr, b, A); fkEcke(o + 27, x - ax - bx, y - ay - by, z - az - bz, u0, v1, r, gr, b, A);
     fk.n += 1;
@@ -1836,9 +1838,12 @@
     const sx = clamp(V.sx + G.kx * Math.tan(Math.min(0.9, G.kk)) * 0.9, -0.85, 0.85), sz = clamp(V.sz + G.kz * Math.tan(Math.min(0.9, G.kk)) * 0.9, -0.85, 0.85), h = PEGEL - 0.006 * Math.min(1, Math.hypot(sx, sz));
     gl.uniform4f(u.u_pegel, sx * 0.32, sz * 0.32, h, 0); netzMalen("fuellung"); gl.uniform4f(u.u_pegel, sx * 0.32, sz * 0.32, h, 1); netzMalen("spiegel");
   }
-  function tablettBild(f) {
-    const S = state.S, T = bild.tex, Z = state.zeit;
-    tr.c = Math.cos(state.neig); tr.s = Math.sin(state.neig); tr.y = state.hub;
+  // Zuerst das Undurchsichtige – Silber, Rand, Hände: Was dahinter liegt, muss
+  // dann gar nicht erst gemalt werden.
+  function tablettFest(f) {
+    const S = state.S, T = bild.tex;
+    // Beim Zusammenstoss entgleitet es: Es kippt weg und fällt aus dem Bild.
+    const weg = state.sturz || 0, w = state.neig + state.sturzS * weg * 2.6; tr.c = Math.cos(w); tr.s = Math.sin(w); tr.y = state.hub - 2.1 * weg * weg;
     liste.length = 0; for (const G of S.G) { glasOrt(G, f); liste.push(G); }
     for (const L of state.faellt) if (L.tab) { L.bx = L.x; L.by = L.z; liste.push(L); }
     liste.sort((a, b) => (b.auf ? b.by - 0.09 : b.by) - (a.auf ? a.by - 0.09 : a.by));
@@ -1847,9 +1852,12 @@
     gl.uniform1i(u.u_bild, 0); gl.uniform1i(u.u_saal, 1); tex(bild.env.t, 1); tex(T.tablett, 0); const L = SAAL[blick.saal].licht, h = lichtJetzt[0] * unterLicht(blick.bz); gl.uniform4f(u.u_licht, L[0] * h, L[1] * h, L[2] * h, 1); gl.uniform4f(u.u_lage, state.neig * 0.5 - state.bx * 0.03, 0, 0, 0);
     gl.bindVertexArray(bild.vier); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     u = nimm("koerper"); gl.uniformMatrix4fv(u.u_vp, false, VPT); gl.uniform1i(u.u_bild, 0); gl.uniform1f(u.u_zeit, 0); tex(T.kugeln); koerper.saal = blick.saal; gl.uniform4f(u.u_nebel, 0, 0, 0, 0);
-    const im = (x = 0, y = 0, z = 0) => { lage(tr.c * x - tr.s * y, tr.s * x + tr.c * y + tr.y, z); mm[0] = tr.c; mm[1] = tr.s; mm[4] = -tr.s; mm[5] = tr.c; };
-    im(); koerper("tablett", blick.saal, 0.55 + 0.5 * h, 1);
-    if (!state.losgelassen) { koerper("handL", blick.saal, 0.95 * h, 1); im(); koerper("handR", blick.saal, 0.95 * h, 1); }
+    imTablett(); koerper("tablett", blick.saal, 0.55 + 0.5 * h, 1);
+    if (!state.losgelassen) { koerper("handL", blick.saal, 0.95 * h, 1); koerper("handR", blick.saal, 0.95 * h, 1); }
+  }
+  const imTablett = (x = 0, y = 0, z = 0) => { lage(tr.c * x - tr.s * y, tr.s * x + tr.c * y + tr.y, z); mm[0] = tr.c; mm[1] = tr.s; mm[4] = -tr.s; mm[5] = tr.c; };
+  function tablettGlas() {
+    const T = bild.tex, Z = state.zeit, L = SAAL[blick.saal].licht, h = lichtJetzt[0] * unterLicht(blick.bz); let u;
     // Schatten und Regenbogen auf dem Silber.
     const auf = (x, z) => [tr.c * x, tr.s * x + tr.y + 0.0015, z];
     const hell = Math.max(0.25, Math.cos(((blick.bz - LEUCHTER / 2) / LEUCHTER) * TAU)), wand = ((blick.bz / LEUCHTER) % 1) - 0.5;
@@ -1900,24 +1908,24 @@
         fkBoden("schatten", x, 0.02, r, D.r * 1.75, SCHWARZ, 0.8 * fern, false);
         // Rot heisst: nicht hier durch. Wer walzt, dem läuft sein Weg voraus.
         const puls = 0.55 + 0.45 * Math.sin(Z * 7 + D.saat), nah = clamp(1.4 - r / 20, 0, 1);
-        fkBoden("ring", x, 0.026, r, (D.r + 0.08) * 1.12, ROT, (0.35 + 0.4 * puls) * nah, true);
-        if (art === "walzer" || art === "dackel") for (let q = 1; q < 7; q += 1) { const u = t + q * 0.16, xx = kern.xVon(D, u); fkBoden("glut", xx, 0.022, r, 0.2 - q * 0.014, ROT, (0.62 - q * 0.08) * nah, true); }
-        if (art === "kellner") for (let q = 1; q < 4; q += 1) if (r - q * 0.7 > 0.4) fkBoden("pfeil", kern.xVon(D, t + q * 0.2), 0.03, r - 0.25 - q * 0.62, 0.24, ROT, (0.8 - q * 0.2) * (0.6 + 0.4 * Math.sin(Z * 12 - q)) * nah, true, Math.PI);
+        fkBoden("ring", x, 0.026, r, (D.r + 0.08) * 1.12, ROT, (0.6 + 0.4 * puls) * nah, 0.2);
+        if (art === "walzer" || art === "dackel") for (let q = 1; q < 7; q += 1) { const u = t + q * 0.16, xx = kern.xVon(D, u); fkBoden("glut", xx, 0.022, r, 0.24 - q * 0.014, ROT, (0.95 - q * 0.1) * nah, 0.3); }
+        if (art === "kellner") for (let q = 1; q < 4; q += 1) if (r - q * 0.7 > 0.4) fkBoden("pfeil", kern.xVon(D, t + q * 0.2), 0.03, r - 0.25 - q * 0.62, 0.26, ROT, (1 - q * 0.2) * (0.7 + 0.3 * Math.sin(Z * 12 - q)) * nah, 0.2, Math.PI);
       } else if (art === "gast") {
         const G = gastBild(D), nah = clamp(1.6 - r / 17, 0, 1), s = 1 + 0.06 * Math.sin(Z * 6 + D.saat);
         fkBoden("schatten", x, 0.02, r, 0.62, SCHWARZ, 0.7 * fern, false);
         if (!G.hat && !G.weg) {
           const da = S.prosit > 0 || Math.abs(state.bx - D.x) < K.REICH;
-          fkBoden("faecher", D.x, 0.03, r, K.REICH * 0.86 * s, da ? [0.75, 1, 0.6] : GOLD, (da ? 0.85 : 0.5) * nah, true, Z * 0.35, 0.9 * s);
+          fkBoden("faecher", D.x, 0.03, r, K.REICH * 0.86 * s, da ? [0.75, 1, 0.6] : GOLD, (da ? 1 : 0.8) * nah, 0.45, Z * 0.35, 0.9 * s);
           const plus = Math.min(S.serie + 1 + vor, K.SERIE_BIS), ax = gastX(D, x, r); if (r > 1.6) { fkBild("glut", ax, 2.42, r, 0.7, 0, GOLD, 0.34 * nah, true, 0); zahlBild(plus, ax, 2.42 + 0.05 * Math.sin(Z * 6 + D.saat), r, 0.15 + 0.012 * plus, plus >= 4 ? [1, 0.93, 0.6] : GOLD, nah, 0); vor += 1; }
         }
       } else if (art === "kanone") {
-        const u = D.T - t; if (u < K.KA_AN && u > 0) { const a = 1 - u / K.KA_AN; fkBild("glut", D.x - D.s * 0.95, 1.45, r - 0.1, 0.25 + 0.7 * a, 0, ROT, 0.5 + 0.5 * a, true, 0); for (let q = 0; q < 5; q += 1) fkBoden("pfeil", D.x - D.s * (0.9 + q * 0.62), 0.04, r, 0.3, ROT, (0.35 + 0.65 * a) * (0.5 + 0.5 * Math.sin(Z * 14 - q)), true, D.s * Math.PI / 2); }
+        const u = D.T - t; if (u < K.KA_AN && u > 0) { const a = 1 - u / K.KA_AN; fkBild("glut", D.x - D.s * 0.95, 1.45, r - 0.1, 0.25 + 0.7 * a, 0, ROT, 0.5 + 0.5 * a, true, 0); for (let q = 0; q < 5; q += 1) fkBoden("pfeil", D.x - D.s * (0.9 + q * 0.62), 0.04, r, 0.34, ROT, (0.45 + 0.55 * a) * (0.55 + 0.45 * Math.sin(Z * 14 - q)), 0.2, D.s * Math.PI / 2); }
       } else if (art === "stufen") {
-        for (let q = 0; q < 3; q += 1) { const zz = kern.zBei(W, D.T + q * K.STUFE_DT) - z0; if (zz > 0.4) fkBoden("strahl", 0, 0.09, zz - 0.2, 2.9, ROT, 0.0, true); } for (let q = 0; q < 3; q += 1) if (r - q * 0.8 > 0.5) for (const s of [-1.3, 0, 1.3]) fkBoden("pfeil", s, 0.03, r - 0.6 - q * 0.8, 0.32, GOLD, (0.9 - q * 0.25) * (0.55 + 0.45 * Math.sin(Z * 10 - q)) * clamp(1.5 - r / 18, 0, 1), true, 0);
+        for (let q = 0; q < 3; q += 1) if (r - q * 0.8 > 0.5) for (const s of [-1.3, 0, 1.3]) fkBoden("pfeil", s, 0.03, r - 0.6 - q * 0.8, 0.34, GOLD, (1 - q * 0.22) * (0.6 + 0.4 * Math.sin(Z * 10 - q)) * clamp(1.5 - r / 18, 0, 1), 0.4, 0);
       }
-      if (art === "bar") { const B = kern.zBei(W, D.bis) - z0; for (let q = 0; q < 8; q += 1) { const zz = r + ((B - r) * (q + 0.5)) / 8; if (zz < 0.5) continue; const da = S.x * D.s > K.BAR_X; fkBoden("pfeil", D.s * (K.BAR_X + 0.42), 0.03, zz, 0.42, [0.5, 1, 0.75], (0.35 + 0.5 * Math.max(0, Math.sin(Z * 9 - q * 0.9))) * (da ? 1.2 : 0.9), true, -D.s * Math.PI / 2); } fkBoden("glut", D.s * 1.7, 0.02, (Math.max(0.6, r) + B) / 2, 1.2, [0.3, 1, 0.65], 0.4, true, 0, Math.max(0.5, (B - r) / 2)); }
-      if (art === "buehne") { const B = kern.zBei(W, D.bis) - z0; for (let q = 0; q < 6; q += 1) { const w = q / 6 * TAU - Z * 0.55 * D.s; const zz = (r + B) / 2 + Math.sin(w) * (B - r) * 0.34; if (zz > 0.6) fkBoden("pfeil", Math.cos(w) * 1.9, 0.03, zz, 0.36, GOLD, 0.6, true, w + (D.s > 0 ? Math.PI : 0)); } }
+      if (art === "bar") { const B = kern.zBei(W, D.bis) - z0; for (let q = 0; q < 8; q += 1) { const zz = r + ((B - r) * (q + 0.5)) / 8; if (zz < 0.5) continue; const da = S.x * D.s > K.BAR_X; fkBoden("pfeil", D.s * (K.BAR_X + 0.42), 0.03, zz, 0.42, [0.5, 1, 0.75], (0.35 + 0.5 * Math.max(0, Math.sin(Z * 9 - q * 0.9))) * (da ? 1.2 : 1), 0.45, -D.s * Math.PI / 2); } fkBoden("glut", D.s * 1.7, 0.02, (Math.max(0.6, r) + B) / 2, 1.2, [0.3, 1, 0.65], 0.4, true, 0, Math.max(0.5, (B - r) / 2)); }
+      if (art === "buehne") { const B = kern.zBei(W, D.bis) - z0; for (let q = 0; q < 6; q += 1) { const w = q / 6 * TAU - Z * 0.55 * D.s; const zz = (r + B) / 2 + Math.sin(w) * (B - r) * 0.34; if (zz > 0.6) fkBoden("pfeil", Math.cos(w) * 1.9, 0.03, zz, 0.4, GOLD, 0.85, 0.4, w + (D.s > 0 ? Math.PI : 0)); } }
     }
     // Lichtkegel und Schein unter den Leuchtern.
     for (let k = Math.floor(z0 / LEUCHTER); k * LEUCHTER < z0 + WEIT; k += 1) {
@@ -1951,15 +1959,17 @@
       for (let k = Math.floor(blick.z / LEUCHTER); k * LEUCHTER < blick.z + 24; k += 1) { const r = (k + 0.5) * LEUCHTER - blick.z; if (r > 0.4) fkBild("glut", 0, 5.1, r, 2.6, 0, blick.saal === 1 ? [0.9, 1, 0.95] : [1, 0.86, 0.6], 1, true, 0); }
       gl.enable(gl.BLEND); gl.depthMask(false); fkSenden(VPE); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
-    // 2. Der Saal, zuerst kopfüber im Parkett.
+    // 2. Von vorn nach hinten: das Tablett (es liegt in der Tiefe ganz vorn),
+    //    der Saal, dann derselbe Saal kopfüber und das Parkett halb darüber.
     const N = SAAL[blick.saal].nebel; gl.viewport(0, 0, view.pw, view.ph); gl.clearColor(N[0], N[1], N[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     blickSaal(VP, view.f, W, H, 0.5, y0, camX, camY, roll, false); blickSaal(VPM, view.f, W, H, 0.5, y0, camX, camY, roll, true);
-    huelle(VPM, 1); koerperMalen(VPM, 1);
+    blickTablett(VPT, state.tabX, state.tabY); gl.depthRange(0, 0.05); tablettFest(f); gl.depthRange(0.05, 1);
+    koerperMalen(VP, 0); huelle(VP, 0);
+    koerperMalen(VPM, 1); huelle(VPM, 1);
     gl.enable(gl.BLEND); boden(VP, 0.9, 0.7); gl.disable(gl.BLEND);
-    huelle(VP, 0); koerperMalen(VP, 0);
     flachesImSaal(); gl.enable(gl.BLEND); gl.depthMask(false); fkSenden(VP); gl.depthMask(true); gl.disable(gl.BLEND);
-    // 3. Das Tablett davor.
-    gl.clear(gl.DEPTH_BUFFER_BIT); blickTablett(VPT, state.tabX, state.tabY); tablettBild(f);
+    // 3. Die Gläser.
+    gl.depthRange(0, 0.05); tablettGlas(); gl.depthRange(0, 1);
     // 4. Ein Lichtblitz über allem.
     if (state.blitz > 0.01) { VPS.fill(0); VPS[0] = VPS[5] = VPS[10] = VPS[15] = 1; gl.disable(gl.DEPTH_TEST); fkVier("rauch", 0, 0.1, 0, 3.2, 0, 0, 0, 3.2, 0, state.blitzF, state.blitz * (ruhig() ? 0.3 : 0.85), true); gl.enable(gl.BLEND); fkSenden(VPS); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); }
   }
@@ -2100,9 +2110,9 @@
     if (state.endet) return;
     const S = state.S; state.endet = state.zeit || 0.001; state.dauer = S.ms; state.grund = e.grund;
     if (e.grund !== "leer") {
-      state.stoss = 1; state.blitz = 0.9; state.blitzF = [1, 0.9, 0.7]; state.losgelassen = true; state.hubV = 0.9; state.sturz = 0.001;
+      state.stoss = 1; state.blitz = 0.9; state.blitzF = [1, 0.9, 0.7]; state.losgelassen = true; state.hubV = 1.6; state.nickV = 1.1; state.sturz = 0.001;
       ton("krach", { laut: 1 }, 0); ton("scherben", { laut: 0.9 }, 0);
-      const zu = e.D ? clamp(kern.xVon(e.D, S.t) - S.x, -1, 1) : 0;
+      const zu = e.D ? clamp(kern.xVon(e.D, S.t) - S.x, -1, 1) : 0; state.sturzS = zu > 0 ? -1 : 1;
       S.G.forEach((G, i) => { hinaus(G, streu(0.55) - zu * 0.5, 1.0 + Math.random() * 0.7, 0.1 + Math.random() * 0.5, 4 + Math.random() * 7); const L = state.faellt[state.faellt.length - 1]; L.still = i % 3 > 0; L.tief = -0.3 - Math.random() * 0.3; });
       S.G.length = 0; spritzer(0, 0.1, 0, 34, 1.7); funkeln(1, 0, 0.1, 0, 14, 0.9);
       kids()?.vibrate?.([50, 40, 70]);
@@ -2174,7 +2184,7 @@
     for (let i = 0; i < 3; i += 1) { const h = dt / 3; state.neigV += ((nz - state.neig) * 420 - state.neigV * 24) * h; state.neig += state.neigV * h; state.hubV += (-state.hub * 330 - state.hubV * 14) * h; state.hub += state.hubV * h; state.nickV += (-state.nick * 260 - state.nickV * 15) * h; state.nick += state.nickV * h; }
     const a = 1 - Math.exp(-dt * 7); state.wank += ((laeuft ? S.v * 0.013 : 0) - state.wank) * a; state.sway += ((ruhig() ? 0.4 : 1) * S.schwank * 0.45 - state.sway) * a;
     for (let i = state.schilder.length - 1; i >= 0; i -= 1) { state.schilder[i].l -= dt; if (state.schilder[i].l <= 0) state.schilder.splice(i, 1); }
-    if (state.sturz) { state.sturz += dt; state.hubV -= dt * 5; }
+    if (state.sturz) state.sturz += dt;
     if (laeuft) ansagen();
     // Goldstaub in der Luft, auf Deck Funken der Lichterketten.
     if (bild.ok && Math.random() < dt * (ruhig() ? 4 : 16)) teil(0, "glut", state.bx + streu(3.4), 0.4 + Math.random() * 3.6, S.z + 3 + Math.random() * 14, streu(0.15), 0.12 + Math.random() * 0.15, 0, 2.4, 0.03 + Math.random() * 0.04, kern.saalBei(S.t) === 1 ? [0.85, 1, 0.92] : GOLD, 0.8, true);
@@ -2314,7 +2324,7 @@
     Object.assign(state, {
       S, phase: "bereit", punkte: 0, grund: "", endet: 0, dauer: 0, rest: 0, hand: 0, ein: 0, vorX: 0, vorZ: 0, bx: 0, bz: 0,
       neig: 0, neigV: 0, wank: 0, stoss: 0, hub: 0, hubV: 0, nick: 0, nickV: 0, tabX: 0, tabY: 0, gang: 0, sway: 0, blitz: 0, prost: 0, beat: 0, serieBild: 0,
-      saal: 0, charleston: false, sturz: 0, losgelassen: false, gelesen: {}, geister: [],
+      saal: 0, charleston: false, sturz: 0, sturzS: 1, losgelassen: false, gelesen: {}, geister: [],
       aufbau: ersteRunde && !ruhig() && !zuschauer?.lauf ? 0 : 3,
       neuling: !((Number(store.read()?.runs) || 0) >= 3),
     });

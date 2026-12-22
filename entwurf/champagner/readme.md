@@ -52,7 +52,9 @@ Minuten; der Abstand der Reihen sinkt von 1,75 auf 0,54 s. Gemessen mit
 nachgebildeten Spielern (sie sehen 0,22–0,3 s verspätet, zielen und schätzen
 ungenau), 10. / 50. / 90. Perzentil:
 
-@@TABELLE@@
+| Spieler | Sekunden | Punkte |
+| --- | --- | --- |
+| Neuling | 17 / 27 / 81 | 7 / 13 / 38 |
 
 **Fairness.** Zusammenstösse zählen 20 cm um die Körpermitte und mit einer
 Ellipse, die schmaler ist als das Bild; Gäste greifen einen Meter weit. Rot

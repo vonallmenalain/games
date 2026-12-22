@@ -157,9 +157,10 @@
       const g0 = grund(z), B = breite(z), au = u < 0 ? -u : u, seite = u < 0 ? 11 : 23;
       const w = B + 16 * (rau(z / 58, seite, W.s1) - 0.5);
       const n = rau(u / 64 + 9, z / 80, W.s2), m = rau(u / 25, z / 29, W.s3);
-      let h = 1.6 + huegelHoch(z) * n * n * 1.75 + 2.4 * m;
+      const zb = u - bach(W, z);
+      let h = 1.6 + huegelHoch(z) * n * n * 1.75 * weich(4, 44, zb < 0 ? -zb : zb) + 2.4 * m;
       // Der Bach und die Seen graben sich ein.
-      const b = u - bach(W, z), ab = b < 0 ? -b : b;
+      const ab = zb < 0 ? -zb : zb;
       if (ab < 13) h = misch(-2.4, h, weich(4, 13, ab));
       const see = W.seen.length ? seeBei(W, u, z) : 0;
       if (see > 0) h = misch(h, -5, see);
@@ -214,7 +215,7 @@
     // Wie es sich mit der Strecke zuspitzt.
     const tempo = (z) => 1.1 + 0.42 * weich(500, 5600, z) + (z > 5600 ? (z - 5600) / 20000 : 0);
     const wc = (z) => 3.6 + 3.7 * weich(500, 5200, z) + (z > 5200 ? (z - 5200) / 900 : 0);
-    const kraft = (z) => 11 - 3.5 * weich(700, 6000, z);
+    const kraft = (z) => 11.5 - 3 * weich(700, 6000, z);
 
     // Die Beute. Eine Taube fliegt geradeaus, eine Schnepfe schlägt Haken,
     // Enten ziehen tief über dem See.
@@ -267,7 +268,7 @@
 
     // Setzt etwas an die Stelle z.
     const SETZE = {
-      taube(W, z, o) { beuteDazu(W, "t", z, platzU(W, z, 0.3 + 0.35 * weich(300, 1500, z)), grund(z) + (o.h || 34 + 28 * wuerfel(W))); },
+      taube(W, z, o) { beuteDazu(W, "t", z, platzU(W, z, 0.3 + 0.35 * weich(300, 1500, z)), grund(z) + (o.h || 26 + 34 * wuerfel(W))); },
       paar(W, z) {
         const u = platzU(W, z, 0.5), h = grund(z) + 62;
         beuteDazu(W, "t", z, u, h);
@@ -345,7 +346,7 @@
       const S = {
         W, tick: 0, ms: 0, t: 0, z: 0, y: K.START_Y, u: 0, vu: 0, v: K.V0, g: -0.12, w: 0, f: 1, halt: false, halteT: 0, uz: 0, drift: 0,
         punkte: 0, pBeute: 0, pTief: 0, pBogen: 0, pAdler: 0, schlaege: 0, serie: 0, serieBest: 0, serieBis: -1, vMax: K.V0, sturzMax: 0, sturzAb: 0,
-        ziel: null, tief: false, tiefMin: 99, lupe: 0, taumel: 0, kniff: 0, los: -9, gestuerzt: false, losT: -9, instinkt: true,
+        ziel: null, tief: false, tiefMin: 99, lupe: 0, taumel: 0, kniff: 0, los: -9, gestuerzt: false, losT: -9, instinkt: true, hg: 0, hgT: -9,
         boden: 0, aus: false, grund: "", ereignis: [], bAb: 0,
       };
       S.boden = boden(W, 0, 0);
@@ -423,6 +424,14 @@
         if (w < kegel && w < best && g < 0.05 && g > -1.3) { best = w; peil.b = b; peil.g = g; peil.u = b.u + b.vu * vor * 0.4; peil.heim = A.heim; peil.d = d0; }
       }
       return peil.b;
+    }
+    // Worauf er im Sturz die Nase richtet: auf die Beute – und ist sie weg,
+    // noch einen Augenblick dorthin. Sonst kippte er knapp über dem Boden ohne
+    // Vorwarnung in den steilen Sturz.
+    function nase(s, b, t) {
+      if (b) { s.hg = peil.g; s.hgT = t; return peil.g; }
+      const q = t - s.hgT;
+      return q < 1.1 ? misch(s.hg, K.STURZ, weich(0.35, 1.1, q)) : null;
     }
     // Steckt er in einem Aufwind (0 … 1)?
     function aufwindBei(W, u, y, z) {
@@ -575,7 +584,8 @@
       // Nah am Boden hilft ihm am Anfang der Aufwind unter den Flügeln.
       const zVor = S.z;
       S.hilfe = 0.55 * (1 - weich(500, 1500, S.z)) * weich(46, 14, luft(S)) + 0.12;
-      flug(S, halt, ziel, dt, b ? peil.g : null, b ? peil.u : null, b ? peil.heim : 0, auf);
+      if (!halt) S.hgT = -9;
+      flug(S, halt, ziel, dt, halt ? nase(S, b, t) : null, b ? peil.u : null, b ? peil.heim : 0, auf);
       S.boden = boden(W, S.u, S.z);
       if (S.v > S.vMax) S.vMax = S.v;
       if (halt && S.sturzAb - S.y > S.sturzMax) S.sturzMax = S.sturzAb - S.y;
@@ -669,7 +679,7 @@
 
     const kern = {
       K, ART, FEST, sin, cos, atan, streu, rau, weich, misch, klemm, grund, breite, bach, mitte, land, boden, seeBei, baumBei, BAUM, kante, talNr, tempo, wc, kraft,
-      neueWelt, weltBis, neuerLauf, schritt, sturz, not, flug, peilen, peil, aufwindBei, haengt, prallt, beuteOrt, ballonOrt, seilHoehe, gondelU, bogenFels, bogenOben, punkteFuer, luft,
+      neueWelt, weltBis, neuerLauf, schritt, sturz, not, flug, peilen, peil, nase, aufwindBei, haengt, prallt, beuteOrt, ballonOrt, seilHoehe, gondelU, bogenFels, bogenOben, punkteFuer, luft,
     };
     kern.pilot = pilotBauen(kern);
     return kern;
@@ -680,7 +690,7 @@
   // art = { spaet, blick, hand } wird er zum Menschen: Er reagiert später,
   // schätzt die Höhe falsch, zielt ungenau.
   function pilotBauen(kern) {
-    const { K, boden, grund, breite, flug, peilen, peil, aufwindBei, haengt, prallt, beuteOrt, tempo, punkteFuer, weich, klemm } = kern;
+    const { K, boden, grund, breite, flug, peilen, peil, nase, aufwindBei, haengt, prallt, beuteOrt, tempo, punkteFuer, weich, klemm } = kern;
     // Der Boden im Gedanken: ein Netz von 6 Metern, jede Ecke nur einmal gerechnet.
     const ZE = 6, SP = 36, ZL = 128, netz = { W: null, nr: new Int32Array(ZL).fill(-1e6), h: new Float32Array(ZL * SP) };
     function ecke(W, i, j) {
@@ -700,11 +710,11 @@
     const DAUER = [0, 0.3, 0.6, 0.95, 1.35, 1.8, 2.3, 2.9];
     const neu = (art = {}) => ({ art, naechst: 0, halt: false, uz: 0, bis: 0, plan: 0, planU: 0, fehlH: 0, fehlU: 0, plaene: [], zahl: art.zahl || Math.random });
     // Ein Plan: hal Sekunden halten (nach ab Sekunden), nach uz lenken.
-    const s = { z: 0, y: 0, u: 0, vu: 0, v: 0, g: 0, w: 0, f: 0, kniff: 0, hilfe: 0, boden: 0 };
+    const s = { z: 0, y: 0, u: 0, vu: 0, v: 0, g: 0, w: 0, f: 0, kniff: 0, hilfe: 0, boden: 0, hg: 0, hgT: -9 };
     const getroffen = [];
     function spiele(S, ab, hal, uz, weit, P) {
       const W = S.W;
-      s.z = S.z; s.y = S.y + P.fehlH; s.u = S.u; s.vu = S.vu; s.v = S.v; s.g = S.g; s.w = S.w; s.f = S.f; s.kniff = S.kniff; s.hilfe = 0.12; s.boden = S.boden;
+      s.z = S.z; s.y = S.y + P.fehlH; s.u = S.u; s.vu = S.vu; s.v = S.v; s.g = S.g; s.w = S.w; s.f = S.f; s.kniff = S.kniff; s.hg = S.hg; s.hgT = S.hgT; s.hilfe = 0.12; s.boden = S.boden;
       getroffen.length = 0;
       let wert = 0, serie = S.serie, serieBis = S.serieBis, tiefMin = 99, tief = S.tief, gehalten = S.halt;
       const f = tempo(S.z);
@@ -717,7 +727,9 @@
         const b = halt ? peilenOhne(W, T, S.bAb) : null;
         const auf = aufwindBei(W, s.u, s.y, s.z);
         s.hilfe = 0.55 * (1 - weich(500, 1500, s.z)) * weich(46, 14, s.y - s.boden) + 0.12;
-        for (let k = 0; k < 2; k += 1) flug(s, halt, uz, dt / 2, b ? peil.g : null, b ? peil.u : null, b ? peil.heim : 0, auf);
+        if (!halt) s.hgT = -9;
+        const hg = halt ? nase(s, b, T) : null;
+        for (let k = 0; k < 2; k += 1) flug(s, halt, uz, dt / 2, hg, b ? peil.u : null, b ? peil.heim : 0, auf);
         s.boden = grob(W, s.u, s.z);
         if (haengt(s, W, T, zVor) || (s.y - s.boden < 1.6 + (P.art.rand || 0.8))) return -1000 + t * 60 + wert;
         if (P.art.kennt !== false && prallt(s, W, T)) wert -= 4;
@@ -827,15 +839,15 @@
   const f3 = (hex) => { const n = parseInt(hex.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
   const mal = (hex, k) => f3(hex).map((v) => v * v * k);
   const LICHTER = [
-    { z: 0, hoehe: 17, seite: -38, l: mal("#ffd09a", 2.5), h: mal("#8fa8e8", 0.62), e: mal("#c99a86", 0.3), zen: f3("#4c86cf"), hor: f3("#ffd7b0"), glut: f3("#ffb27a"), neb: f3("#c9b6d2"), was: f3("#15586e"), hang: f3("#5f6b66"), dicht: 1 / 1250, tal: 0.0026, nacht: 0, mond: 0, wolke: f3("#fff0e2"), wolkeD: f3("#b79cc4") },
-    { z: 1150, hoehe: 47, seite: -52, l: mal("#fff1d6", 2.5), h: mal("#86b4f2", 0.72), e: mal("#a5b07a", 0.32), zen: f3("#1f6fd0"), hor: f3("#c4e6f7"), glut: f3("#f3f6ee"), neb: f3("#a9cbe6"), was: f3("#0c6f86"), hang: f3("#5c7a62"), dicht: 1 / 1500, tal: 0.0014, nacht: 0, mond: 0, wolke: f3("#ffffff"), wolkeD: f3("#a9bddb") },
-    { z: 1780, hoehe: 40, seite: -48, l: mal("#ffeecb", 2.5), h: mal("#86b0ee", 0.7), e: mal("#a5b07a", 0.32), zen: f3("#2a70cc"), hor: f3("#d5e6ee"), glut: f3("#ffeecd"), neb: f3("#b4cbe2"), was: f3("#0f6a80"), hang: f3("#5c7a62"), dicht: 1 / 1450, tal: 0.0015, nacht: 0, mond: 0, wolke: f3("#ffffff"), wolkeD: f3("#a9bddb") },
-    { z: 2080, hoehe: 15, seite: 24, l: mal("#ffb765", 3.1), h: mal("#8a86d8", 0.62), e: mal("#d08a55", 0.34), zen: f3("#3f63b8"), hor: f3("#ffc46e"), glut: f3("#ffa23f"), neb: f3("#e0a27c"), was: f3("#3a4a78"), hang: f3("#7a5648"), dicht: 1 / 1250, tal: 0.0022, nacht: 0, mond: 0, wolke: f3("#ffd9a0"), wolkeD: f3("#b0709a") },
-    { z: 3500, hoehe: 7, seite: 16, l: mal("#ff8a5a", 3.0), h: mal("#7e74cf", 0.66), e: mal("#c9657a", 0.34), zen: f3("#3b3f95"), hor: f3("#ff8f6a"), glut: f3("#ff6a4d"), neb: f3("#b9708f"), was: f3("#3b2f66"), hang: f3("#5b3c56"), dicht: 1 / 1150, tal: 0.0024, nacht: 0.12, mond: 0, wolke: f3("#ff9a86"), wolkeD: f3("#6d4a8f") },
-    { z: 4080, hoehe: 34, seite: -14, l: mal("#b9d0ff", 1.05), h: mal("#5a76c8", 0.52), e: mal("#30406a", 0.3), zen: f3("#0a1440"), hor: f3("#3a5a9c"), glut: f3("#7ea2e0"), neb: f3("#2c447e"), was: f3("#0b1c44"), hang: f3("#101c3c"), dicht: 1 / 1150, tal: 0.002, nacht: 1, mond: 1, wolke: f3("#7f9ad6"), wolkeD: f3("#1c2a5c") },
-    { z: 5750, hoehe: 30, seite: -10, l: mal("#b9d0ff", 0.95), h: mal("#5570c2", 0.5), e: mal("#30406a", 0.3), zen: f3("#0a1238"), hor: f3("#34508e"), glut: f3("#7898d6"), neb: f3("#263c72"), was: f3("#0a1a3e"), hang: f3("#101c3c"), dicht: 1 / 1050, tal: 0.0022, nacht: 1, mond: 1, wolke: f3("#7f9ad6"), wolkeD: f3("#1c2a5c") },
-    { z: 6080, hoehe: 12, seite: -26, l: mal("#ffbfa8", 2.5), h: mal("#93a2ea", 0.78), e: mal("#d3a6c0", 0.4), zen: f3("#5a7fd0"), hor: f3("#ffd0c4"), glut: f3("#ffa995"), neb: f3("#cdb9dc"), was: f3("#33608c"), hang: f3("#7d8098"), dicht: 1 / 1150, tal: 0.0022, nacht: 0, mond: 0, wolke: f3("#ffe4dc"), wolkeD: f3("#a99ad0") },
-    { z: 7850, hoehe: 24, seite: 34, l: mal("#dfe6f2", 1.9), h: mal("#8fa6d0", 0.8), e: mal("#a0a8c0", 0.4), zen: f3("#4a6a9c"), hor: f3("#c9d6e4"), glut: f3("#e6e2da"), neb: f3("#a5b4cc"), was: f3("#2c5370"), hang: f3("#5a6478"), dicht: 1 / 950, tal: 0.0026, nacht: 0, mond: 0, wolke: f3("#dfe6f0"), wolkeD: f3("#7486a6") },
+    { z: 0, hoehe: 17, seite: -38, l: mal("#ffd09a", 2.5), h: mal("#8fa8e8", 0.62), e: mal("#c99a86", 0.3), zen: f3("#4c86cf"), hor: f3("#ffd7b0"), glut: f3("#ffb27a"), neb: f3("#c9b6d2"), was: f3("#15586e"), hang: f3("#5f6b66"), dicht: 1 / 2100, tal: 0.0013, nacht: 0, mond: 0, wolke: f3("#fff0e2"), wolkeD: f3("#b79cc4") },
+    { z: 1150, hoehe: 47, seite: -52, l: mal("#fff1d6", 2.5), h: mal("#86b4f2", 0.72), e: mal("#a5b07a", 0.32), zen: f3("#1f6fd0"), hor: f3("#c4e6f7"), glut: f3("#f3f6ee"), neb: f3("#a9cbe6"), was: f3("#0c6f86"), hang: f3("#5c7a62"), dicht: 1 / 2550, tal: 0.0007, nacht: 0, mond: 0, wolke: f3("#ffffff"), wolkeD: f3("#a9bddb") },
+    { z: 1780, hoehe: 40, seite: -48, l: mal("#ffeecb", 2.5), h: mal("#86b0ee", 0.7), e: mal("#a5b07a", 0.32), zen: f3("#2a70cc"), hor: f3("#d5e6ee"), glut: f3("#ffeecd"), neb: f3("#b4cbe2"), was: f3("#0f6a80"), hang: f3("#5c7a62"), dicht: 1 / 2450, tal: 0.0008, nacht: 0, mond: 0, wolke: f3("#ffffff"), wolkeD: f3("#a9bddb") },
+    { z: 2080, hoehe: 15, seite: 24, l: mal("#ffb765", 3.1), h: mal("#8a86d8", 0.62), e: mal("#d08a55", 0.34), zen: f3("#3f63b8"), hor: f3("#ffc46e"), glut: f3("#ffa23f"), neb: f3("#e0a27c"), was: f3("#3a4a78"), hang: f3("#7a5648"), dicht: 1 / 2100, tal: 0.0011, nacht: 0, mond: 0, wolke: f3("#ffd9a0"), wolkeD: f3("#b0709a") },
+    { z: 3500, hoehe: 7, seite: 16, l: mal("#ff8a5a", 3.0), h: mal("#7e74cf", 0.66), e: mal("#c9657a", 0.34), zen: f3("#3b3f95"), hor: f3("#ff8f6a"), glut: f3("#ff6a4d"), neb: f3("#b9708f"), was: f3("#3b2f66"), hang: f3("#5b3c56"), dicht: 1 / 1950, tal: 0.0012, nacht: 0.12, mond: 0, wolke: f3("#ff9a86"), wolkeD: f3("#6d4a8f") },
+    { z: 4080, hoehe: 34, seite: -14, l: mal("#b9d0ff", 1.05), h: mal("#5a76c8", 0.52), e: mal("#30406a", 0.3), zen: f3("#0a1440"), hor: f3("#3a5a9c"), glut: f3("#7ea2e0"), neb: f3("#2c447e"), was: f3("#0b1c44"), hang: f3("#101c3c"), dicht: 1 / 1950, tal: 0.0010, nacht: 1, mond: 1, wolke: f3("#7f9ad6"), wolkeD: f3("#1c2a5c") },
+    { z: 5750, hoehe: 30, seite: -10, l: mal("#b9d0ff", 0.95), h: mal("#5570c2", 0.5), e: mal("#30406a", 0.3), zen: f3("#0a1238"), hor: f3("#34508e"), glut: f3("#7898d6"), neb: f3("#263c72"), was: f3("#0a1a3e"), hang: f3("#101c3c"), dicht: 1 / 1800, tal: 0.0011, nacht: 1, mond: 1, wolke: f3("#7f9ad6"), wolkeD: f3("#1c2a5c") },
+    { z: 6080, hoehe: 12, seite: -26, l: mal("#ffbfa8", 2.5), h: mal("#93a2ea", 0.78), e: mal("#d3a6c0", 0.4), zen: f3("#5a7fd0"), hor: f3("#ffd0c4"), glut: f3("#ffa995"), neb: f3("#cdb9dc"), was: f3("#33608c"), hang: f3("#7d8098"), dicht: 1 / 1950, tal: 0.0011, nacht: 0, mond: 0, wolke: f3("#ffe4dc"), wolkeD: f3("#a99ad0") },
+    { z: 7850, hoehe: 24, seite: 34, l: mal("#dfe6f2", 1.9), h: mal("#8fa6d0", 0.8), e: mal("#a0a8c0", 0.4), zen: f3("#4a6a9c"), hor: f3("#c9d6e4"), glut: f3("#e6e2da"), neb: f3("#a5b4cc"), was: f3("#2c5370"), hang: f3("#5a6478"), dicht: 1 / 1600, tal: 0.0013, nacht: 0, mond: 0, wolke: f3("#dfe6f0"), wolkeD: f3("#7486a6") },
   ];
   const L_LISTEN = ["l", "h", "e", "zen", "hor", "glut", "neb", "was", "hang", "wolke", "wolkeD"], L_ZAHLEN = ["hoehe", "seite", "dicht", "tal", "nacht", "mond"];
   const licht = { sonne: [0, 1, 0] };
@@ -868,7 +880,7 @@
       float d = length(o) + 0.001;
       vec3 r = o / d;
       float tief = exp(-max(o.y - uDunst.z, 0.0) / 55.0);
-      float k = 1.0 - exp(-d * uDunst.x - max(d - 90.0, 0.0) * uDunst.y * tief);
+      float k = max(1.0 - exp(-d * uDunst.x - max(d - 110.0, 0.0) * uDunst.y * tief), smoothstep(900.0, 1380.0, d));
       float s = max(dot(normalize(r.xz + vec2(1e-4)), normalize(uSonne.xz)), 0.0);
       return vec4(mix(uNebel, uGlut, s * s * s * 0.62), clamp(k, 0.0, 1.0));
     }
@@ -1015,8 +1027,8 @@
       float grat = fuss + hoch * (0.25 + 0.75 * a) * (0.72 + 0.5 * b), grat2 = fuss + hoch * (0.25 + 0.75 * a2) * (0.72 + 0.5 * b2);
       float t = (grat - e) / hoch;
       if (t < -0.02) return c;
-      float zack = texture(uRausch, vec2(az * f * 9.0, e * 3.0 + s)).r - 0.5;
-      float seite = clamp(0.5 + (grat2 - grat) * 34.0 * sign(uSonneF.x + 0.001) * -1.0 + zack * 1.5, 0.0, 1.0);
+      float zack = texture(uRausch, vec2(az * 2.6 + s, e * 2.3 + s)).r - 0.5;
+      float seite = clamp(0.5 + (grat2 - grat) * 34.0 * sign(uSonneF.x + 0.001) * -1.0 + zack * 2.2, 0.0, 1.0);
       float schnee = smoothstep(0.62, 0.42, t + zack * 0.55);
       vec3 fels = mix(uHangF * 0.72, uHangF * 1.05 + uLichtF * 0.04, seite);
       vec3 weiss = mix(mix(uZenit, uWolkeDunkel, 0.6), min(uWolkeHell * 1.04, vec3(1.0)), seite);
@@ -1054,7 +1066,7 @@
       c = kette(c, az, e, -0.02, 0.24, 0.34, 0.17, 0.62);
       c = kette(c, az, e, -0.05, 0.19, 0.55, 0.52, 0.42);
       c = kette(c, az, e, -0.09, 0.15, 0.8, 0.81, 0.24);
-      c = mix(c, mix(uNebelF, uGlutF, 0.3 * seite), smoothstep(0.0, -0.16, e));
+      c = mix(c, mix(uNebelF, uGlutF, seite * seite * seite * 0.62), smoothstep(0.03, -0.09, e));
       c = meer(c, d, 6000.0);
       c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 170.0;
       aus = vec4(c, 1.0);
@@ -1243,7 +1255,7 @@
     return B + AUSSEN[k - li - 6 - INNEN];
   }
   const JAHR = [
-    { wiese: ["#7fae48", "#a7c95a", "#93b84e"], wald: "#4d7c3f", fels: ["#8d8893", "#a89f9d", "#76727f"], schnee: "#ffffff", ufer: "#d8cda2", baum: ["#2d5a3b", "#6b9d50"], alt: "#b8cf62", grenze: 150 },
+    { wiese: ["#5b8f3e", "#8ab04b", "#6fa044"], wald: "#4d7c3f", fels: ["#8d8893", "#a89f9d", "#76727f"], schnee: "#ffffff", ufer: "#d8cda2", baum: ["#2d5a3b", "#6b9d50"], alt: "#b8cf62", grenze: 150 },
     { wiese: ["#c0a247", "#d6ba5e", "#a88f42"], wald: "#97743a", fels: ["#94807f", "#b09a90", "#7a6a70"], schnee: "#fff6ea", ufer: "#d9c49a", baum: ["#b8741f", "#f0b53a"], alt: "#d98a2c", grenze: 165 },
     { wiese: ["#6f9a5e", "#8fb573", "#7aa566"], wald: "#446f4a", fels: ["#868aa0", "#9da2b4", "#6d7188"], schnee: "#ffffff", ufer: "#c4c4b0", baum: ["#254d3c", "#5b8a5c"], alt: "#8fb573", grenze: 135 },
     { wiese: ["#eaf0fa", "#d5e0f0", "#f6f9ff"], wald: "#c3d0e2", fels: ["#7f8398", "#9a9eb2", "#6a6e84"], schnee: "#ffffff", ufer: "#c9d6e6", baum: ["#2f5550", "#e6eef8"], alt: "#ffffff", grenze: 60 },
@@ -1878,7 +1890,7 @@
     const F2 = { t: [WEISS, [0.82, 0.88, 1], [0.66, 0.74, 0.9]], s: [[1, 0.72, 0.45], [0.78, 0.42, 0.22], [1, 0.92, 0.78]], e: [[0.9, 0.82, 0.7], [0.4, 0.75, 0.55], WEISS] }[art] || [WEISS, WEISS, WEISS];
     for (let i = 0; i < 30; i += 1) teil(i % 4 ? F.feder : F.feder2, x + zuf(1), y + zuf(1), z + zuf(1), zuf(17), 4 + zuf(15), v * 0.42 + zuf(18), 1.1 + Math.random() * 1.1, 0.55 + Math.random() * 0.75, F2[i % 3], { luft: 2.4, fall: 5, dreh: zuf(9) });
     for (let i = 0; i < 6; i += 1) teil(F.wolke + (i % 2) * 2, x + zuf(1), y + zuf(1), z, zuf(8), 2 + zuf(7), v * 0.4 + zuf(8), 0.7, 2.2, F2[0], { a: 0.5, luft: 2, wachs: 7, dreh: zuf(1) });
-    teil(F.glanz, x, y, z, 0, 0, v * 0.5, 0.22, 9, [1, 0.95, 0.8], { add: 1, wachs: 26 });
+    teil(F.glanz, x, y, z, 0, 0, v * 0.9, 0.16, 5, [1, 0.92, 0.7], { add: 1, a: 0.7, wachs: 16 });
     teil(F.welle, x, y, z, 0, 0, v * 0.55, 0.38, 2.5, GOLD, { add: 0.7, wachs: 46, dreh: 0 });
   }
   function gischt(x, y, z, v, n, wasser) {
@@ -1895,12 +1907,12 @@
   // ---------------------------------------------------------------------------
   const view = { dpr: 1, cssW: 0, cssH: 0, pw: 0, ph: 0, guete: 1, decke: 1, mittel: 0.016, vorher: null, fest: false, langsam: 0, schnell: 0, frei: 0 };
   const kam = { x: 0, y: 0, z: 0, nick: -0.36, gier: 0, roll: 0, abst: 9, hoch2: 3, weit: 1, fov: 1.2, u: 0, seit: 0, rechts: [1, 0, 0], hoch: [0, 1, 0], vor: [0, 0, 1], tan: [1, 1], pv: new Float32Array(16) };
-  const GROSS = 0.8;              // so gross ist der Falke gezeichnet
+  const GROSS = 0.95;              // so gross ist der Falke gezeichnet
   function kameraTakt(dt, sofort = false) {
     const S = state.S, o = state.ort, W = S.W, w = (z) => (sofort ? 1 : 1 - Math.exp(-dt / z));
     const steht = state.phase === "bereit";
     const talab = (kern.mitte(W, o.z + 45) - kern.mitte(W, o.z - 5)) / 50;
-    const gz = steht ? -0.33 : state.endet ? -0.5 : -0.35 + (o.g < 0 ? 0.52 * o.g : 0.2 * o.g);
+    const gz = steht ? -0.2 : state.endet ? -0.5 : -0.35 + (o.g < 0 ? 0.52 * o.g : 0.2 * o.g);
     kam.nick += (gz - kam.nick) * w(S.halt ? 0.2 : 0.3);
     const gier = Math.atan(talab) + (steht ? 0.3 * Math.sin(state.zeit * 0.21) + 0.1 : clamp(S.vu / (S.v + 12), -0.6, 0.6) * 0.42);
     kam.gier += (gier - kam.gier) * w(steht ? 0.6 : 0.24);
@@ -2072,7 +2084,7 @@
     // Spuren an den Flügelspitzen: weiss vom Tempo, golden in der Serie.
     spurZeichnen();
     // Teilchen.
-    for (let i = 0; i < TEILE; i += 1) { const p = teile[i]; if (p.da) { const q = p.l / p.d; const w = p.nr === F.wolke || p.nr === F.wolke2 ? 2 : 1; blatt(p.nr, p.x - kam.x, p.y - kam.y, p.z - kam.z, p.g, p.g, p.w, p.r, p.gr, p.b, p.a * (q < 0.4 ? q / 0.4 : 1), p.add, w, w); } }
+    for (let i = 0; i < TEILE; i += 1) { const p = teile[i]; if (p.da) { const vorn = Math.hypot(p.x - kam.x, p.y - kam.y, p.z - kam.z), q = p.l / p.d; const w = p.nr === F.wolke || p.nr === F.wolke2 ? 2 : 1; blatt(p.nr, p.x - kam.x, p.y - kam.y, p.z - kam.z, p.g, p.g, p.w, p.r, p.gr, p.b, p.a * (q < 0.4 ? q / 0.4 : 1) * weich(2.5, 8, vorn - p.g * 0.5), p.add, w, w); } }
     windZeichnen(dt);
     stapel.tief = stapel.n;
     // Zahlen, über allem.

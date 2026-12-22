@@ -9,11 +9,11 @@
       ton(1700 * h, t, { typ: "triangle", f2: 260, gleit: 0.012, a: 0.0004, r: 0.02, laut: 0.7 });
       ton(190, t, { f2: 62, gleit: 0.05, a: 0.0006, r: 0.09, laut: 0.4 });
       const w = 0.075 + Math.random() * 0.035;
-      [[1, 0.34, 2300], [1.9 + Math.random() * 0.3, 0.2, 1700], [3.1 + Math.random() * 0.5, 0.13, 1200], [4.7 + Math.random() * 0.9, 0.075, 850]].forEach(([m, l, f], i) => {
+      [[1, 0.85, 2300], [1.9 + Math.random() * 0.3, 0.6, 1700], [3.1 + Math.random() * 0.5, 0.42, 1200], [4.7 + Math.random() * 0.9, 0.26, 850]].forEach(([m, l, f], i) => {
         rausch(t + w * m, { dauer: 0.03 + 0.03 * i, f: f * h, q: 0.8, a: 0.001 + 0.003 * i, r: 0.028 + 0.028 * i, laut: l });
         rausch(t + w * m + 0.013 + Math.random() * 0.01, { dauer: 0.03 + 0.03 * i, f: f * 0.8, q: 0.7, a: 0.002, r: 0.028 + 0.028 * i, laut: l * 0.5 });
       });
-      rausch(t + 0.03, { dauer: 0.8, typ: "lowpass", f: 1300, f2: 420, a: 0.02, r: 0.7, laut: 0.045 });
+      rausch(t + 0.03, { dauer: 0.8, typ: "lowpass", f: 1300, f2: 420, a: 0.02, r: 0.7, laut: 0.11 });
     },
     // Geisselchlöpfer: der grosse Knall danach – er rollt über das ganze Tal
     // und kommt von den Felsen zurück.

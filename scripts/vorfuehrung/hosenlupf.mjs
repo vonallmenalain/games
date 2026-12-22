@@ -1,0 +1,43 @@
+// Hosenlupf: Der eingebaute Schwinger steht im Schlussgang im Abendrot. Der
+// Film zeigt zwei, drei Gänge mit Griff, Wurf und Fall ins Sägemehl; das Bild
+// den jungen Muni kopfüber in der Luft, das ganze Rund auf den Beinen.
+export default {
+  bereit: () => Boolean(window.LernappHosenlupf?.state?.S && window.LernappHosenlupf.view.cssW > 0),
+  spiele: () => {
+    const H = window.LernappHosenlupf;
+    const st = H.state;
+    // Ein fester Fahrplan.
+    H.halte(20261222);
+    document.querySelector(".cm-bar-left .cm-icon-again")?.click();
+    // Ohne die Hinweise für Neue: Das Bild zeigt das Schwingen.
+    st.neuling = false;
+    document.querySelector(".hos-haende")?.remove();
+    H.autopilot(true);
+    H.losGehts();
+    // Vorgespult bis zum Bösen im Gewitter; danach schwingt er im Takt des Bildes.
+    for (let n = 0; n < 9000 && st.S.gang < 7 && !st.endet; n += 1) { H.takt(1 / 60); if (n % 6 === 0) H.zeichnen(); }
+  },
+  vorlauf: 300,
+  dauer: 10000,
+  bild: 900,
+  // Der Augenblick: Der Muni fliegt, zuoberst im Bogen. Bis dahin wird in
+  // kleinen Schritten gerechnet, dann steht das Bild still.
+  bildWenn: () => {
+    const H = window.LernappHosenlupf;
+    const st = H.state;
+    if (window.__hosSteht) return true;
+    window.requestAnimationFrame = () => 0;
+    for (let n = 0; n < 12000 && !st.endet; n += 1) {
+      H.takt(1 / 120);
+      if (n % 8 === 0) H.zeichnen();
+      const E = st.S.er;
+      if (st.S.gang >= 8 && E.art.art === "muni" && E.flug && E.hv <= 0 && E.hy > 1.9) break;
+    }
+    // Das Rund ist schon auf den Beinen.
+    for (let i = 0; i < 4; i += 1) { st.jubel = 1; H.takt(1 / 240); }
+    st.jubel = 1;
+    H.zeichnen();
+    window.__hosSteht = true;
+    return true;
+  },
+};

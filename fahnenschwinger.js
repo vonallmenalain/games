@@ -337,8 +337,8 @@
       F.vy += (-K.G - F.vy * u * d - F.vy * K.DL * rl) * DT;
       // Das Tuch zieht nach hinten – eingerollt fliegt sie wie ein Speer, die
       // Spitze voraus.
-      const f = K.WF * u * (F.roll > 0.5 ? -2.4 : 0.35 + sinkt);
-      F.om += (f * (c * -uy - si * -ux) - F.om * K.WD - F.om * wurzel(F.om * F.om) * K.WQ - (F.roll > 0.5 ? F.om * 5 : 0)) * DT;
+      const frei = F.auf ? 0.08 : 1, f = K.WF * u * (F.roll > 0.5 ? -2.4 : (0.35 + sinkt) * frei);   // eben entfaltet wirbelt sie fast ungebremst
+      F.om += (f * (c * -uy - si * -ux) - F.om * K.WD * frei - F.om * wurzel(F.om * F.om) * K.WQ * frei - (F.roll > 0.5 ? F.om * 5 : 0)) * DT;
       F.om = klemm(F.om, -K.WMAX, K.WMAX);
       F.w += F.om * DT;
       if (F.w > PI * 1.5) F.w -= 2 * PI; else if (F.w < -PI / 2) F.w += 2 * PI;
@@ -416,7 +416,7 @@
       const vor = { x: F.x, y: F.y };
       setzen(S, F);
       S.haelt = gast ? "gast" : "eigen";
-      S.offen = 0; S.kreis = 0; F.roll = 0; S.griffT = 0;
+      S.offen = 0; S.kreis = 0; F.roll = 0; F.auf = false; S.griffT = 0;
       melde(S, "fang", { x: S.hx, y: S.hy, dx: vor.x - F.x, dy: vor.y - F.y, knauf, gast });
       if (gast) {
         S.punkte += K.ZUWURF; S.gaeste += 1; F.gefangen = true;
@@ -510,7 +510,7 @@
           U.sinkt = true;
           melde(S, "scheitel", { y: F.y, x: F.x });
           if (!U.ueber) { U.gelb = true; verwarnen(S, "tief"); if (S.aus) return; }
-          if (F.roll > 0) { F.auf = true; F.om = F.dreh * 13; melde(S, "entfaltet", { x: F.x, y: F.y }); }
+          if (F.roll > 0) { F.auf = true; F.om = F.dreh * 20; melde(S, "entfaltet", { x: F.x, y: F.y }); }
         }
         if (F.roll > 0 && U.sinkt) F.roll = Math.max(0, F.roll - DT / 0.25);
         // Dohlen schiessen durchs Tuch.
@@ -1068,7 +1068,7 @@
 
   function grafikStarten() {
     canvas = document.createElement("canvas"); canvas.className = "fah-canvas"; canvas.setAttribute("aria-hidden", "true");
-    flach = document.createElement("canvas"); flach.className = "fah-canvas fah-flach"; flach.setAttribute("aria-hidden", "true");
+    flach = document.createElement("canvas"); flach.className = "fah-canvas"; flach.setAttribute("aria-hidden", "true");
     try {
       gl = /[?&]ohnegl\b/.test(window.location.search) ? null : canvas.getContext("webgl2", { antialias: true, alpha: false, depth: true, stencil: false, powerPreference: "high-performance" });
       if (gl) grafikBauen();
@@ -1998,7 +1998,7 @@
   let karteT = -9;
   function zeichneKarte(S) {
     if (!S.gelb || state.demo) return;
-    const k = clamp((state.zeit - karteT) / 0.55, 0, 1), e = 1 - (1 - k) * (1 - k) * (1 - k), zx = view.cssW - 30, zy = view.frei + (view.hoch ? 74 : 40), x = lerp(view.cssW / 2, zx, e), y = lerp(view.cssH * 0.4, zy, e), h = lerp(120, 32, e), b = h * 0.7, w = lerp(-0.4, 0.14, e), c = Math.cos(w), s = Math.sin(w), q = [];
+    const k = clamp((state.zeit - karteT) / 0.55, 0, 1), e = 1 - (1 - k) * (1 - k) * (1 - k), zx = view.cssW - 30, zy = view.frei + (view.hoch ? 74 : 40), x = lerp(view.cssW - 74, zx, e), y = lerp(zy + 40, zy, e), h = lerp(104, 32, e), b = h * 0.7, w = lerp(-0.4, 0.14, e), c = Math.cos(w), s = Math.sin(w), q = [];
     for (const m of [1.12, 1]) { q.length = 0; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const u = i * b / 2 * m, v = j * h / 2 * (m > 1 ? 1.09 : 1); q.push(x + u * c - v * s, y + u * s + v * c); } flaeche(q, fa(m > 1 ? P.ti : GOLD)); }
   }
   function zeichneTonRing(S) {
@@ -2177,7 +2177,7 @@
   // Schritte), Loslassen sofort; ein kurzer Tipper zählt eine Probe lang.
   function eingabe(S) {
     const E = state.ein;
-    if (state.autopilot) { const h = pilot.hand(S, state.autopilot); E.x = h.x; E.y = h.y; E.an = h.an; state.ziel.x = h.x / 100; state.ziel.y = h.y / 100; return E; }
+    if (state.autopilot) { const h = pilot.hand(S, state.autopilot); if (S.tick % K.EIN === 0) { E.x = h.x; E.y = h.y; } E.an = h.an; state.ziel.x = h.x / 100; state.ziel.y = h.y / 100; return E; }
     const anfang = S.tick % K.EIN === 0;
     if (anfang) { E.x = Math.round(clamp(state.ziel.x, -K.HX, K.HX) * 100); E.y = Math.round(clamp(state.ziel.y, K.HY0, K.HY1) * 100); }
     let an = finger.an;
@@ -2395,9 +2395,11 @@
     state.beruehrung = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
     promptEl = shell.el("p", "cm-prompt fah-prompt", "");
     if (!canvas) grafikStarten();
-    feld ||= shell.el("div", "cm-field fah-feld");
-    feld.replaceChildren(canvas, flach);
-    shell.play.append(promptEl, feld);
+    const platz = shell.el("div", "fah-platz");
+    feld = shell.el("div", "fah-feld");
+    feld.append(canvas, flach);
+    platz.append(feld);
+    shell.play.append(promptEl, platz);
     view.cssW = 0; view.cssH = 0; sicherPx = null;
     messen();
     promptSetzen();

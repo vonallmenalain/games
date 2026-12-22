@@ -68,23 +68,23 @@
     }
   },
   "pegel": {
-    "gei-knall": 0,
-    "gei-doppel": 0,
-    "gei-zisch": 0,
-    "gei-geist": 0,
-    "gei-maske": 0,
-    "gei-pfiff": 0,
-    "gei-blasen": 0,
-    "gei-aus": 0,
-    "gei-treichel": 0,
-    "gei-stampf": 0,
-    "gei-kinder": 0,
-    "gei-schreck": 0,
-    "gei-vertrieben": 0,
-    "gei-ende": 0
+    "gei-knall": -7.6,
+    "gei-doppel": -6.6,
+    "gei-zisch": 2.0,
+    "gei-geist": -0.3,
+    "gei-maske": -0.1,
+    "gei-pfiff": -1.0,
+    "gei-blasen": 3.7,
+    "gei-aus": -6.8,
+    "gei-treichel": -4.4,
+    "gei-stampf": -8.7,
+    "gei-kinder": 1.5,
+    "gei-schreck": 2.8,
+    "gei-vertrieben": -2.1,
+    "gei-ende": -8.5
   },
   "pegelSchleife": {
-    "a-gei-nacht": 0,
-    "a-gei-mann": 0
+    "a-gei-nacht": 0.9,
+    "a-gei-mann": -1.5
   }
 }

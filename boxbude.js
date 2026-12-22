@@ -915,9 +915,23 @@
   const rgb = (hex) => [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255];
   const farben = new Map();
   const rgbVon = (hex) => { let c = farben.get(hex); if (!c) { c = rgb(hex); farben.set(hex, c); } return c; };
-  function decke(a) { deck = a; farbWort = wort(1, 1, 1, a); }
-  function toenen(hex, a = 1) { const c = rgbVon(hex); deck = a; farbWort = wort(c[0], c[1], c[2], a); }
-  function blitzen(hex0, k0) { const hex = blitzFest || hex0, k = blitzFest ? 1 : k0; if (k <= 0.003) { blitzWort = 0; return; } const c = rgbVon(hex); blitzWort = wort(c[0], c[1], c[2], k); }
+  // tonHex, blitzHex, blitzK: dasselbe für den Prozessor (ohne WebGL).
+  let tonHex = "", blitzHex = "", blitzK = 0;
+  function decke(a) { deck = a; tonHex = ""; farbWort = wort(1, 1, 1, a); }
+  function toenen(hex, a = 1) { const c = rgbVon(hex); deck = a; tonHex = hex === "#ffffff" ? "" : hex; farbWort = wort(c[0], c[1], c[2], a); }
+  function blitzen(hex0, k0) { const hex = blitzFest || hex0, k = blitzFest ? 1 : k0; if (k <= 0.003) { blitzWort = 0; return; } const c = rgbVon(hex); blitzHex = hex; blitzK = k; blitzWort = wort(c[0], c[1], c[2], k); }
+  // Eine Farbkopie eines Teils, einmal gemacht und behalten.
+  function gefaerbt(T, hex, ganz) {
+    const n = hex + (ganz ? "!" : ""), m = (T.kopien ||= new Map());
+    let c = m.get(n);
+    if (!c) {
+      const l = leinwand(T.c.width, T.c.height);
+      l.q.drawImage(T.c, 0, 0);
+      if (!ganz) { l.q.globalCompositeOperation = "multiply"; l.q.fillStyle = hex; l.q.fillRect(0, 0, l.c.width, l.c.height); l.q.globalCompositeOperation = "destination-in"; l.q.drawImage(T.c, 0, 0); } else { l.q.globalCompositeOperation = "source-in"; l.q.fillStyle = hex; l.q.fillRect(0, 0, l.c.width, l.c.height); }
+      m.set(n, c = l.c);
+    }
+    return c;
+  }
   // Dellen: Ort, Radius, Stoss.
   const DELLEN = Array.from({ length: 5 }, () => ({ x: 0, y: 0, r: 1, dx: 0, dy: 0 })); let dellenN = 0;
 
@@ -963,7 +977,9 @@
       flachMatrix(x, y, w, sx, sy);
       flach.setTransform(PX[0], PX[1], PX[2], PX[3], PX[4], PX[5]); flach.globalAlpha = deck;
       const r = SAUM / T.dd;
-      flach.drawImage(T.c, T.box[0] - r, -T.box[3] - r, T.c.width / T.dd, T.c.height / T.dd);
+      const c = blitzWort && blitzK > 0.98 ? gefaerbt(T, blitzHex, true) : tonHex ? gefaerbt(T, tonHex, false) : T.c;
+      flach.drawImage(c, T.box[0] - r, -T.box[3] - r, c.width / T.dd, c.height / T.dd);
+      if (blitzWort && blitzK <= 0.98) { flach.globalAlpha = deck * blitzK; flach.drawImage(gefaerbt(T, blitzHex, true), T.box[0] - r, -T.box[3] - r, c.width / T.dd, c.height / T.dd); }
       return;
     }
     if (SCHREIB.n + (T.nx + 1) * (T.ny + 1) >= ECKEN) return;
@@ -986,7 +1002,7 @@
     if (flach) {
       flachMatrix(0, 0, 0, 1, 1);
       flach.setTransform(PX[0], PX[1], PX[2], PX[3], PX[4], PX[5]); flach.globalAlpha = deck; flach.lineCap = "round";
-      for (const [f, d] of [[F.tinte, 0.07], [T.farbe, 0]]) { flach.strokeStyle = f; for (let i = 0; i < 5; i += 1) { const t0 = i / 5, t1 = (i + 1) / 5, at = (t, a, k, c) => (1 - t) * (1 - t) * a + 2 * t * (1 - t) * k + t * t * c; flach.lineWidth = lerp(b0, b1, t0 + 0.1) * 0.9 + d; flach.beginPath(); flach.moveTo(at(t0, x0, kx, x2), -at(t0, y0, ky, y2)); flach.lineTo(at(t1, x0, kx, x2), -at(t1, y0, ky, y2)); flach.stroke(); } }
+      for (const [f, d] of (blitzWort && blitzK > 0.98 ? [[blitzHex, 0.07]] : [[F.tinte, 0.07], [T.farbe, 0]])) { flach.strokeStyle = f; for (let i = 0; i < 5; i += 1) { const t0 = i / 5, t1 = (i + 1) / 5, at = (t, a, k, c) => (1 - t) * (1 - t) * a + 2 * t * (1 - t) * k + t * t * c; flach.lineWidth = lerp(b0, b1, t0 + 0.1) * 0.9 + d; flach.beginPath(); flach.moveTo(at(t0, x0, kx, x2), -at(t0, y0, ky, y2)); flach.lineTo(at(t1, x0, kx, x2), -at(t1, y0, ky, y2)); flach.stroke(); } }
       return;
     }
     if (SCHREIB.n + (n + 1) * 3 >= ECKEN) return;
@@ -1049,6 +1065,13 @@
     const f = (2 * view.m * zoom) / view.W, h = (2 * view.m * zoom) / view.H, co = Math.cos(kw), si = Math.sin(kw), my = (view.y0 - view.H / 2) / view.m;
     KAM[0] = co * f; KAM[2] = si * f; KAM[4] = -(kx * co + (ky + my) * si) * f;
     KAM[1] = -si * h; KAM[3] = co * h; KAM[5] = (kx * si - (ky + my) * co) * h;
+  }
+  // Ohne WebGL: die Lider als zwei weiche dunkle Ellipsen über allem.
+  let lid = null;
+  function lidLegen(L) {
+    if (!lid) { lid = leinwand(128, 128); const v = lid.q.createRadialGradient(64, 64, 0, 64, 64, 64); v.addColorStop(0, "rgba(43,13,26,.95)"); v.addColorStop(0.74, "rgba(43,13,26,.95)"); v.addColorStop(1, "rgba(43,13,26,0)"); lid.q.fillStyle = v; lid.q.fillRect(0, 0, 128, 128); }
+    flach.setTransform(1, 0, 0, 1, 0, 0); flach.globalAlpha = 1;
+    for (const [z, x, y] of [[L.l, -0.3, 0.34], [L.r, 1.3, 0.38]]) { if (z < 0.01) continue; const rx = (0.26 + 0.29 * z) * 1.08 * view.W, ry = (0.5 + 0.34 * z) * 1.08 * view.H; flach.drawImage(lid.c, x * view.W - rx, y * view.H - ry, rx * 2, ry * 2); }
   }
   function drucken(L) {
     if (flach || !SCHREIB.ni) { abN = 0; return; }
@@ -1902,6 +1925,7 @@
   function trefferZeigen(S, e, m) {
     const h = eig[e.seite < 0 ? 0 : 1], s = e.seite, x = h.zx - s * 0.12, y = h.zy, fest = e.gold || e.ko;
     h.t0 = state.zeit; h.prall = false;
+    bs.knallX = x; bs.knallY = y; bs.knallT = state.zeit; bs.knallS = fest ? 1.25 : 0.85; bs.knallW = Math.random() * 6;
     // Die Beule: Die Faust drückt das Netz ein, dann schwabbelt es nach.
     if (h.bauch) { beule(x, y, -s * 0.05, 0.26 * (fest ? 1.4 : 1), 0.72, 4.4, 4.5); V[QU] += 1.6; V[LEHN] += s * 0.6; V[KY] += 1.4; V[KS] += 1.6; }
     else { beule(x - s * 0.1, y - 0.05, -s * (fest ? 0.42 : 0.27), 0.05, 0.42, 5.2, 5); beule(-x * 0.6 + P[KX], y - 0.1, -s * 0.12, -0.02, 0.4, 5.2, 4.5); V[KW] += s * (fest ? 9 : 5.5); V[KX] -= s * (fest ? 6 : 3.6); V[KY] += 0.6; V[HX] -= s * 0.8; }
@@ -2003,13 +2027,13 @@
         const u = clamp((S.tick - fa.t0 + f) / K.SCHLAG, 0, 1), q = u * u * (1.6 - 0.6 * u), zx2 = e.zx - kam.x * 0.8;
         e.x = lerp(e.hx, zx2, q) + sd * 0.28 * Math.sin(Math.PI * u); e.y = lerp(e.hy, e.zy - 0.1 - kam.y * 0.8, q); e.s = lerp(1.12, 0.8, q); e.w = -sd * (0.12 + 0.5 * q);
         e.vx = 0; e.vy = 0; e.vs = 0; e.vw = 0;
-      } else if (state.zeit - e.t0 < 0.05) { e.vx = 0; e.vy = e.prall ? -4 : 0; }
+      } else if (state.zeit - e.t0 < 0.075) { e.vx = 0; e.vy = e.prall ? -4 : 0; }
     }
     // Das Auge.
     const z1 = S.schaden >= 1 ? (S.schaden >= 3 ? 1.12 : 0.95) : 0, z2 = S.schaden >= 2 ? (S.schaden >= 3 ? 1.12 : 0.85) : 0, zu = 1 - Math.exp(-dt * 5);
     auge.l += (z1 - auge.l) * zu; auge.r += (z2 - auge.r) * zu; auge.puls *= Math.exp(-dt * 3.4);
     auge.blur = Math.min(1.4, S.schaden * 0.34 + auge.puls * 0.8); auge.dunkel = 0.24 + S.schaden * 0.16 + auge.puls * 0.5;
-    if (state.endet && S.grund !== "zeit") { const e = state.zeit - state.endet; auge.dunkel = 0.5 + 0.7 * sanft((e - 0.3) / 0.8); auge.blur = 0.5 + 0.9 * e; }
+    if (state.endet && S.grund !== "zeit") { const e = Math.min(1.3, state.zeit - state.endet); auge.dunkel = 0.5 + 0.7 * sanft((e - 0.3) / 0.8); auge.blur = 0.5 + 0.9 * e; }
     bs.jubel += ((an2 ? 0.22 : 0.3) - bs.jubel) * (1 - Math.exp(-dt * 1.1)); bs.passer *= Math.exp(-dt * 7); bs.dreh += dt;
     kam.z += ((S.phase === "zeichen" || S.phase === "flug" ? 1.035 : S.phase === "offen" ? 1.02 : 1) - kam.z) * (1 - Math.exp(-dt * 8));
     // Das Plakat rollt sich ab und wieder auf.
@@ -2062,8 +2086,8 @@
 
   function leuteLegen(pal) {
     const G = gfx.gemein.teile, j = bs.jubel, n = Math.ceil((view.halb + 1) / 3.5);
-    for (const [T, y, tempo, a, s, versatz] of [[G.leute2, 1.72, 5.4, 0.42, 1.12, 1.4], [G.leute1, 1.34, 6.6, 0.72, 1.2, 0]]) {
-      toenen(pal.leute, a);
+    for (const [T, y, tempo, a, s, versatz, hex] of [[G.leute2, 1.72, 5.4, 0.5, 1.12, 1.4, pal.leute], [G.leute1, 1.34, 6.6, 0.42, 1.2, 0, pal.tinteHex]]) {
+      toenen(hex, a);
       for (let i = -n; i <= n; i += 1) { const w = state.zeit * tempo + i * 2.1; bild(T, i * 3.62 * s * 0.98 + versatz, y + (0.02 + 0.13 * j) * Math.abs(Math.sin(w)), 0.012 * Math.sin(w * 0.5), i % 2 ? -s : s, s); }
     }
     decke(1);
@@ -2144,7 +2168,7 @@
     if (!plakatGanz) {
       grundLegen(pal, L, kam.x * 0.32, kam.y * 0.4, kam.w, z, VERS);
       kamera(kam.x * 0.32, kam.y * 0.4, kam.w, z);
-      for (const [x, y] of lampen) { toenen(pal.licht, 0.72 + 0.12 * Math.sin(state.zeit * 13 + x * 5)); bild(G.glanz, x, y, 0, 0.62); toenen("#fffbe6", 0.95); bild(G.glanz, x, y, 0, 0.24); }
+      for (const [x, y] of lampen) { const w = Math.sin(state.zeit * 13 + x * 5) * Math.sin(state.zeit * 7.3 + x); toenen("#ffc94a", 0.62 + 0.14 * w); bild(G.glanz, x, y, 0, 0.86 + 0.05 * w); toenen("#fff0a8", 1); bild(G.glanz, x, y, 0, 0.36 + 0.02 * w); toenen("#ffffff", 1); bild(G.glanz, x, y - 0.02, 0, 0.17); }
       decke(1);
       lochLegen(S, B);
       A.kulisse?.(B.teile, S, pal);
@@ -2176,6 +2200,8 @@
     decke(1);
     for (const n of zahlen) { const e = state.zeit - n.t0; if (e > 0.75 || e < 0) continue; decke(Math.min(1, (0.75 - e) * 6)); const pop = e < 0.09 ? 0.6 + (e / 0.09) * 0.65 : 1 + 0.25 * Math.exp(-(e - 0.09) * 14); bild(G[n.T], n.x, n.y + e * 0.55, 0.04, n.s * pop); }
     decke(1);
+    // Der Knall hinter der Faust, die eben getroffen hat.
+    { const e = state.zeit - bs.knallT; if (e >= 0 && e < 0.15) { decke(Math.min(1, (0.15 - e) * 16)); bild(G.schein, bs.knallX, bs.knallY, bs.knallW, bs.knallS * (0.62 + 0.5 * sanft(e / 0.07))); decke(1); } }
     // Die eigenen Fäuste, ganz vorn.
     kamera(kam.x * 0.14, kam.y * 0.2, kam.w * 0.5, 1);
     for (let k = 0; k < 2; k += 1) { const e = eig[k], sd = k ? 1 : -1, hx = e.x + Math.sin(-e.w) * -0.5 * e.s, hy = e.y - 0.5 * e.s; if (e.y < view.unten - 1.0) continue; const sx = sd * (view.hoch ? 1.35 : 1.7), sy = view.unten - 1.1; band(G.eigenarm, sx, sy, (sx + hx) / 2 + sd * 0.12, (sy + hy) / 2, hx, hy, 0.72, 0.46 * e.s, 6); bild(G.faust, e.x, e.y, e.w, -sd * e.s, e.s); }
@@ -2184,6 +2210,7 @@
     hinweisLegen();
     if (state.endet && S.grund !== "zeit") vogelKreis(0, view.hoch ? 3.1 : 2.9, Math.min(1.15, view.halb * 0.7), 4);
     drucken(L);
+    if (flach) lidLegen(L);
     namenLegen();
   }
   // Solange er offen steht, kreisen Sterne; in den letzten Schritten ziehen
@@ -2294,7 +2321,7 @@
     gezeigt.clear(); zeiger.clear(); geister = new WeakMap(); namen.length = 0;
     Object.assign(kam, { x: 0, y: 0, w: 0, vx: 0, vy: 0, vw: 0, z: 1 });
     Object.assign(auge, { l: 0, r: 0, blur: 0, dunkel: 0, puls: 0 });
-    Object.assign(bs, { jubel: 0.3, passer: 0, passerW: 0.6, blitz: -9, plakat: 1, wort: "", wortT: -9, pfeil: 0, fallT: -9, loch: null, hutWeg: null, trafT: -9, hieb: 0, kreuz: false, gong: false, blick: -1 });
+    Object.assign(bs, { jubel: 0.3, passer: 0, passerW: 0.6, blitz: -9, plakat: 1, wort: "", wortT: -9, pfeil: 0, fallT: -9, loch: null, hutWeg: null, trafT: -9, knallX: 0, knallT: -9, hieb: 0, kreuz: false, gong: false, blick: -1 });
     Object.assign(fig, { mund: 0, auge: "", bis: -9, augeBis: -9, takt: 0, dir: 1, durch: null, hut: 0, langsam: 1 });
     for (const t of teilchen) t.l = 0; for (const z of zahlen) z.t0 = -9; for (const b of beulen) b.t0 = -9;
     for (const [k, e] of eig.entries()) Object.assign(e, { x: k ? 1 : -1, y: -3, s: 1, w: 0, vx: 0, vy: 0, vs: 0, vw: 0, t0: -9, vor: 0 });
@@ -2432,7 +2459,7 @@
     halte: (saat) => zufall.halte?.(saat),
     // Einen bestimmten Gegner hinstellen (nur zum Ansehen): art, Phase, Anteil.
     zeige(nr) { const S = state.S; S.nr = nr - 1; S.phase = "fall"; S.bis = S.tick; kern.schritt(S); nachSchritt(S); },
-    voraus, flachWerden,
+    voraus, flachWerden, eig,
     // Wartet, bis wirklich alles auf dem Bild ist (zum Messen).
     fertig() { if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); else flach.getImageData(0, 0, 1, 1); },
   };

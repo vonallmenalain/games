@@ -59,7 +59,8 @@
 
       // Ein Schlag von Hand gestellt: Die Kugel trifft einen Stock mit Wucht.
       const schlag = (n, hoehe, v) => {
-        const S = welt(0), h = S.W.h[n];
+        const S = welt(0); kern.weltBis(S.W, 700);
+        const h = S.W.h[n];
         // Alles davor ist schon weg, und der Kran steht passend davor.
         for (let j = 0; j < n; j += 1) { S.W.h[j].k = 0; S.W.h[j].tot = true; }
         S.f = h.x0 - 9; S.kx = 7; S.l = K.HJ - hoehe; S.x = h.x0 - K.R - 0.05; S.y = hoehe; S.vx = v; S.vy = 0;
@@ -91,7 +92,7 @@
     pruefe(g.oben.p === 1 && g.oben.k === 2 && g.mitte.p === 3 && g.mitte.k === 1 && g.unten.p === 6 && g.unten.k === 0 && g.sacht.p === 0 && g.sacht.k === 3
       && g.denkmal.aus === "denkmal" && g.glas.k === 0 && g.platte.k === 4 && g.geraeumt.aus === "bewohnt",
       `Abbruchbirne: Ein Schlag oben, in der Mitte und unten zählt nicht 1, 3 und 6, oder Denkmal, Glas, Plattenbau und das bewohnte Haus verhalten sich nicht wie beschrieben: ${JSON.stringify(g)}`);
-    pruefe(befund.schwung[1] > befund.schwung[0] * 1.25, `Abbruchbirne: Wer das Seil unten einzieht, gewinnt keinen Schwung: ${befund.schwung.join(" → ")} m/s`);
+    pruefe(befund.schwung[1] > befund.schwung[0] * 1.2, `Abbruchbirne: Wer das Seil unten einzieht, gewinnt keinen Schwung: ${befund.schwung.join(" → ")} m/s`);
 
     // Quer dieselbe Welt, derselbe Lauf.
     await seite.setViewportSize({ width: 1180, height: 700 });

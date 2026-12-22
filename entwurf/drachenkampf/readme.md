@@ -38,12 +38,12 @@ länger als eine volle Drehung (1,46 s), damit man jede Richtung noch erwischt. 
 Stoss wird von 800 auf 1600 Einheiten je Sekunde schneller. Einen trudelnden Drachen
 kann man einfangen (2).
 
-**Die Kurve, gerechnet** (40 Welten je Stufe, `pilotBauen` mit der Streuung, Blindheit
-und Reaktionszeit einer Hand): Neuling 25 s und 26 Punkte, geübt 42 s und 74, sehr
-geübt 41 s im Mittel und 110 s im besten Zehntel, der Pilot ohne Zittern 67 s,
-längstens 225 s und 556 Punkte. Nichts tun endet nach etwa 11 s mit 0 Punkten, immer
-ziehen nach 2 bis 5 s, Hämmern gibt 0 Punkte, blinder Gleichtakt endet beim zweiten
-Jäger mit rund 20.
+**Die Kurve, gerechnet** (40 Welten je Stufe, `pilotBauen` mit Streuung, Blindheit und
+Reaktionszeit einer Hand; Mitte, in Klammern das beste Zehntel): Neuling 25 s (59) und
+26 Punkte, geübt 43 s (92) und 71, sehr geübt 54 s (111) und 95, der Pilot ohne Zittern
+92 s (160) und 261, längstens 225 s. Nichts tun endet nach etwa 11 s mit 0 Punkten,
+immer ziehen nach 2 bis 5 s, Hämmern (0,1 s) gibt 0 Punkte, blinder Gleichtakt endet
+meist am Jäger oder auf den Dächern, mit rund 20 Punkten.
 
 **Und noch etwas.** Aus einem steilen Sturzflug kurz locker lassen und gleich wieder
 ziehen: Die gespannte Schnur schleudert den Drachen mit fast doppeltem Tempo hinaus.

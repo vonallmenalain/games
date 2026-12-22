@@ -2091,13 +2091,15 @@
   function messen() {
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth), cssH = Math.max(80, feld.clientHeight), dpr = shellApi.bildpunkte(cssW, cssH, 2);
-    if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr) return;
-    view.cssW = cssW; view.cssH = cssH; view.dpr = dpr;
+    const frei = Math.min(shellApi.frei?.(feld) || 0, cssH * 0.25);
+    if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr && frei === view.frei) return;
+    view.cssW = cssW; view.cssH = cssH; view.dpr = dpr; view.frei = frei;
     // Hochkant zählt die Breite: der Kran links, davor so viel Strasse, wie
     // die Kugel erreicht. Darunter, wo der Daumen liegt, der Untergrund.
-    view.s = Math.min(cssW / 21, cssH / (cssH < 480 ? 24 : 27.5));
+    // Oben bleibt der Ausleger unter der Leiste mit den Knöpfen (frei).
+    view.s = Math.min(cssW / 21, (cssH - frei) / 24);
     view.breit = cssW / view.s; view.hoch = cssH / view.s; view.quer = cssW > cssH;
-    view.boden = clamp(view.hoch - 24.2, 2.6, view.hoch * 0.29);
+    view.boden = clamp(view.hoch - frei / view.s - 21, 2.8, view.hoch * 0.29);
     view.links = clamp(3.6 + (view.breit - 21) * 0.5, 3.6, 13.6);
     const w = Math.max(2, Math.round(cssW * dpr)), h = Math.max(2, Math.round(cssH * dpr));
     if (canvas.width !== w) canvas.width = w;

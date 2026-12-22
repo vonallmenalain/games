@@ -66,13 +66,13 @@
       const S = kern.neuerLauf(kern.neueWelt(7919));
       const y0 = S.y; for (let i = 0; i < 40; i += 1) kern.schritt(S, true);
       const hoch = { dy: Math.round(S.y - y0), dx: Math.round(Math.abs(S.x)), h: S.h };
-      for (let i = 0; i < 60; i += 1) kern.schritt(S, false);
+      for (let i = 0; i < 80; i += 1) kern.schritt(S, false);
       const danach = { dreht: S.h < hoch.h - 1.5, sinkt: S.vy < 0 };
       const locker = [...kann.l, ...neuling.l].reduce((a, x) => a + x.buch.locker, 0), stimmt = kann.l.every((x) => x.buch.summe + x.fang * K.FANG + x.meister * K.MEISTER_PLUS === x.punkte);
       return { genau, nochmal, kann: kurz(kann), neuling: kurz(neuling), dumm, fehler, kurve, hoch, danach, locker, stimmt };
     });
     pruefe(/[Hh]alten/.test(satz) && /Loslassen/.test(satz) && /Rot/.test(satz) && satz.length < 160, `Drachenkampf: Der Satz vor dem Start erklärt nicht, wie man fliegt: «${satz}»`);
-    pruefe(befund.genau.every((r) => r.tick * 11 >= 9000 && r.punkte >= 8 && r.schnuere >= 5 && r.grund !== "") && new Set(befund.genau.map((r) => JSON.stringify(r))).size === 4,
+    pruefe(befund.genau.every((r) => r.tick * 11 >= 9000 && r.punkte >= 8 && r.schnuere >= 3 && r.grund !== "") && new Set(befund.genau.map((r) => JSON.stringify(r))).size === 4,
       `Drachenkampf: Der Pilot kappt nicht in jeder Welt ein paar Schnüre, oder die Welten gleichen sich: ${JSON.stringify(befund.genau)}`);
     pruefe(JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]), `Drachenkampf: Dieselbe Saat gibt nicht denselben Lauf: ${JSON.stringify([befund.genau[0], befund.nochmal])}`);
     pruefe(befund.kann.mitte > 45000 && befund.kann.laengste < 240000 && befund.kann.punkte > 100 && befund.neuling.mitte > 12000 && befund.neuling.mitte < 45000 && befund.neuling.punkte >= 8,

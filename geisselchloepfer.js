@@ -87,9 +87,9 @@
       DOPPEL_AB: 150, DOPPEL_BIS: 470, DOPPEL_PAUSE: 2200,
       // Tempo der Geister (Einheiten/s), Abstand zweier Geister (s): am Anfang,
       // nach einer, zwei, drei Minuten.
-      V: [1.05, 2.1, 3.2, 4.2], D: [2.2, 0.95, 0.55, 0.35],
+      V: [1.1, 2.6, 3.6, 4.7], D: [2.0, 0.84, 0.5, 0.34],
       // So lange (Schritte) bläst ein Geist, bis das Licht aus ist.
-      BLASEN: 70,
+      BLASEN: 58,
       // Der Schnelle kündigt sich so viele Schritte vorher an.
       WARN: 118,
       // Der Wilde Mann: Punkte je Glocke, so lange hat man Zeit (s).
@@ -745,7 +745,7 @@
     const ms = performance.now();
     if (ms - (zuletzt.get(id) ?? -1e9) < pause) return;
     zuletzt.set(id, ms);
-    klang()?.ton?.(`geisselchloepfer.${id}`, o);
+    klang()?.ton?.(id, o);
   }
   let klNacht = null, klMann = null;
   function kulisseAn() {
@@ -919,7 +919,7 @@
       c.restore();
     };
     // Kleiner Mythen mit der Haggenspitze links, Grosser Mythen rechts davon.
-    const mx = view.hoch ? 0 : -0.6, my = view.hoch ? -0.9 : -1.1;
+    const mx = view.hoch ? 0 : -5.2, my = view.hoch ? -0.9 : -3.5;
     berg([-9.6 + mx, 6.8, -7.6 + mx, 8.6, -6.9 + mx, 9.7 + my, -6.3 + mx, 9.0 + my, -5.2 + mx, 10.6 + my, -4.55 + mx, 12.5 + my, -4.2 + mx, 11.9 + my, -3.8 + mx, 12.75 + my, -3.2 + mx, 11.2 + my, -2.2 + mx, 9.2, -0.6 + mx, 7.2, 0.4, 5.6], 4, 0.2, 0.85);
     berg([-3.2 + mx, 5.2, -1.6 + mx, 7.6, -0.5 + mx, 9.4 + my * 0.5, 0.35 + mx, 11.5 + my, 0.95 + mx, 13.4 + my, 1.3 + mx, 14.35 + my, 1.72 + mx, 13.9 + my, 2.3 + mx, 12.2 + my, 3.2 + mx, 10.5 + my, 4.3 + mx, 8.8, 6.4 + mx, 7.2, 9.5, 6.2, 13, 5.2], 4, 0.24, 1);
     // Der Wald am Hang
@@ -945,11 +945,13 @@
     const w = R - L;
     // Hintere Reihe, dann die Kirche, dann die Häuser am Platz
     for (let x = L - 0.6; x < R + 1; x += 1.5 + r() * 0.5) haus(x, 1.5, 1.25 + r() * 0.35, 1.5 + r() * 0.7, 0.8 + r() * 0.4, 0.5, { wand: 0.24 + r() * 0.1, licht: 0.35 });
-    kirche(c, r, view.hoch ? 2.35 : 3.1, 1.3, 0.56);
+    if (view.hoch) kirche(c, r, 2.35, 1.3, 0.56);
+    else { c.save(); c.translate(6.6, 1.3); c.scale(0.88, 0.88); kirche(c, r, 0, 0, 0.56); c.restore(); }
     const nahe = view.hoch
       ? [[-4.6, 2.0, 2.0, 1.25], [-2.55, 1.75, 1.55, 1.0], [4.75, 1.9, 2.1, 1.3]]
-      : [[-9.6, 2.3, 2.6, 1.5], [-7.0, 2.1, 2.0, 1.3], [-4.7, 1.95, 1.7, 1.15], [-2.7, 1.7, 1.5, 0.95], [5.6, 2.0, 2.0, 1.3], [7.9, 2.25, 2.3, 1.4], [10.3, 2.3, 2.5, 1.5]];
+      : [[-9.6, 2.3, 2.6, 1.5], [-7.0, 2.1, 2.0, 1.3], [-4.7, 1.95, 1.7, 1.15], [-2.7, 1.7, 1.5, 0.95], [2.75, 1.7, 1.45, 0.95], [4.9, 1.95, 1.7, 1.2], [8.6, 2.2, 1.7, 1.3], [11.0, 2.3, 2.5, 1.5]];
     for (const [x, b, h, d] of nahe) haus(x, 1.0, b, h, d, 0.66, { wand: 0.15, licht: 0.6, kamin: true });
+    if (!view.hoch) for (const s of [-1, 1]) for (let x = s < 0 ? 12.1 : 13.4; x < R + 1.5; x += 2.45) haus(s * x, 1.0, 2.1 + r() * 0.4, 1.9 + r() * 0.8, 1.2 + r() * 0.4, 0.66, { wand: 0.15, licht: 0.6, kamin: true });
     // Der Platz: Schnee, nach vorne heller, mit Spuren
     { const v = c.createLinearGradient(0, 1.35, 0, UNTEN); v.addColorStop(0, f3(0.55, 0, 0.66)); v.addColorStop(0.28, f3(0.72, 0, 0.84)); v.addColorStop(0.6, f3(0.62, 0, 0.96)); v.addColorStop(1, f3(0.4, 0, 1)); c.fillStyle = v; c.beginPath(); c.moveTo(L, UNTEN); c.lineTo(L, 1.05); for (let x = L; x <= R + 0.3; x += 0.6) c.lineTo(x, 1.08 + 0.07 * Math.sin(x * 1.7) + 0.04 * Math.sin(x * 4.1)); c.lineTo(R + 0.3, UNTEN); c.closePath(); c.fill(); }
     for (let i = 0; i < 70; i += 1) { const u = Math.pow(r(), 0.7), y = 0.9 - u * (0.9 - UNTEN), x = L + r() * w, s = 0.4 + u * 2; c.globalAlpha = 0.16 + 0.14 * r(); rund(c, f3(r() < 0.55 ? 0.95 : 0.34, 0, 0.8 + 0.2 * u), x, y, 0.5 * s * (0.5 + r()), 0.035 * s); }
@@ -1048,9 +1050,9 @@
     mal("laterne", 150, 220, laterneMalen);
     mal("halo", 256, 256, (x) => { x.fillStyle = kreisVerlauf(128, [[0, 1], [0.12, 0.72], [0.3, 0.32], [0.55, 0.1], [0.8, 0.02], [1, 0]]); x.fillRect(-128, -128, 256, 256); });
     // Nebelfetzen: weiche Ballen mit ausgefranstem Rand
-    for (let k = 0; k < 3; k += 1) mal(`fetzen${k}`, 220, 220, (x) => { for (let i = 0; i < 46; i += 1) { const w = r() * TAU, d = Math.sqrt(r()) * 58, s = 16 + r() * 32; const X = Math.cos(w) * d, Y = Math.sin(w) * d, v = x.createRadialGradient(X, Y, 0, X, Y, s); v.addColorStop(0, "rgba(255,255,255,0.13)"); v.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = v; x.fillRect(X - s, Y - s, 2 * s, 2 * s); } });
+    for (let k = 0; k < 3; k += 1) mal(`fetzen${k}`, 220, 220, (x) => { for (let i = 0; i < 46; i += 1) { const w = r() * TAU, d = Math.sqrt(r()) * 58, s = 16 + r() * 32; const X = Math.cos(w) * d, Y = Math.sin(w) * d, v = x.createRadialGradient(X, Y, 0, X, Y, s); v.addColorStop(0, "rgba(255,255,255,0.24)"); v.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = v; x.fillRect(X - s, Y - s, 2 * s, 2 * s); } });
     // Eine Strähne: lang, oben breit, unten ausgefranst
-    mal("straehne", 120, 260, (x) => { for (let i = 0; i < 26; i += 1) { const X = (r() - 0.5) * 64, l = 120 + r() * 125, b = 5 + r() * 12; const v = x.createLinearGradient(0, -128, 0, -128 + l); v.addColorStop(0, "rgba(255,255,255,0)"); v.addColorStop(0.15, "rgba(255,255,255,0.2)"); v.addColorStop(1, "rgba(255,255,255,0)"); x.strokeStyle = v; x.lineWidth = b; x.lineCap = "round"; x.beginPath(); x.moveTo(X * 0.7, -112); x.quadraticCurveTo(X + (r() - 0.5) * 30, -128 + l * 0.5, X * 1.25, -128 + l); x.stroke(); } });
+    mal("straehne", 120, 260, (x) => { for (let i = 0; i < 26; i += 1) { const X = (r() - 0.5) * 64, l = 120 + r() * 125, b = 5 + r() * 12; const v = x.createLinearGradient(0, -128, 0, -128 + l); v.addColorStop(0, "rgba(255,255,255,0)"); v.addColorStop(0.15, "rgba(255,255,255,0.32)"); v.addColorStop(1, "rgba(255,255,255,0)"); x.strokeStyle = v; x.lineWidth = b; x.lineCap = "round"; x.beginPath(); x.moveTo(X * 0.7, -112); x.quadraticCurveTo(X + (r() - 0.5) * 30, -128 + l * 0.5, X * 1.25, -128 + l); x.stroke(); } });
     mal("flamme", 64, 110, (x) => { const v = x.createRadialGradient(0, 22, 0, 0, 10, 50); v.addColorStop(0, "rgba(255,255,255,1)"); v.addColorStop(0.35, "rgba(255,226,140,1)"); v.addColorStop(0.75, "rgba(255,150,40,0.85)"); v.addColorStop(1, "rgba(255,90,10,0)"); weichForm(x, v, [0, -54, 13, -18, 22, 14, 14, 42, 0, 50, -14, 42, -22, 14, -13, -18]); });
     mal("kern", 64, 64, (x) => { x.fillStyle = kreisVerlauf(32, [[0, 1], [0.4, 0.95], [0.7, 0.35], [1, 0]]); x.fillRect(-32, -32, 64, 64); });
     mal("funke", 96, 20, (x) => { const v = x.createLinearGradient(-48, 0, 48, 0); v.addColorStop(0, "rgba(255,255,255,0)"); v.addColorStop(0.8, "rgba(255,255,255,1)"); v.addColorStop(1, "rgba(255,255,255,0.6)"); weichForm(x, v, [-48, 0, 20, -6, 46, -3, 46, 3, 20, 6]); });
@@ -1278,7 +1280,7 @@
     { s: 34, o: [0.008, 0.018, 0.085], u: [0.07, 0.13, 0.36], n: [0.125, 0.195, 0.455], d: [0.01, 0.02, 0.085], h: [0.42, 0.56, 0.92], m: 1, t: [0.90, 0.95, 1.05] },
     { s: 72, o: [0.008, 0.024, 0.07], u: [0.10, 0.19, 0.34], n: [0.19, 0.275, 0.445], d: [0.015, 0.03, 0.075], h: [0.62, 0.73, 0.96], m: 1.15, t: [0.94, 0.97, 1.03] },
     { s: 104, o: [0.05, 0.04, 0.18], u: [0.42, 0.26, 0.52], n: [0.335, 0.27, 0.53], d: [0.04, 0.03, 0.12], h: [0.72, 0.65, 0.95], m: 0.7, t: [0.98, 0.94, 1.02] },
-    { s: 140, o: [0.17, 0.20, 0.48], u: [1.0, 0.55, 0.36], n: [0.72, 0.46, 0.50], d: [0.11, 0.075, 0.18], h: [1.0, 0.80, 0.76], m: 0.25, t: [1.03, 0.96, 0.95] },
+    { s: 140, o: [0.15, 0.22, 0.58], u: [1.0, 0.55, 0.36], n: [0.80, 0.47, 0.47], d: [0.11, 0.075, 0.20], h: [1.0, 0.80, 0.76], m: 0.25, t: [1.03, 0.96, 0.95] },
     { s: 180, o: [0.30, 0.50, 0.86], u: [1.02, 0.82, 0.56], n: [0.90, 0.76, 0.66], d: [0.2, 0.17, 0.27], h: [1.05, 0.98, 0.92], m: 0.05, t: [1.06, 1.02, 0.96] },
   ];
   const JETZT = { o: [0, 0, 0], u: [0, 0, 0], n: [0, 0, 0], d: [0, 0, 0], h: [0, 0, 0], m: 1, t: [1, 1, 1] };
@@ -1309,7 +1311,7 @@
     vec2 p = vW * vec2(0.052, 0.078) - weg * vec2(0.10, -0.13);
     float a = texture(uRausch, p + uZug.xy).r, b = texture(uRausch, p * 2.35 + uZug.zw).g;
     float wolke = a * 0.62 + b * 0.38;
-    float hoehe = clamp(vW.y / 13.0, 0.0, 1.0);
+    float hoehe = clamp(vW.y / min(13.0, uKam.y * 0.96), 0.0, 1.0);
     // Himmel, Mond, Sterne
     vec3 himmel = mix(uU, uO, smoothstep(0.25, 1.1, vW.y / 15.0));
     vec2 zm = vW - uMond.xy; float dm = length(zm);
@@ -1318,7 +1320,7 @@
     himmel += vec3(0.75, 0.86, 1.0) * hof + s.r * vec3(0.7, 0.8, 1.0) * uMond.w * 0.8;
     himmel = mix(himmel, vec3(1.0, 0.99, 0.94) * (0.86 + 0.14 * texture(uRausch, zm * 0.21).g), scheibe * min(1.0, uMond.w * 1.3 + 0.15));
     float land = step(0.08, s.b);
-    vec3 boden = mix(uD, uH, s.r) * uAmb;
+    vec3 boden = mix(uD, uH, s.r) * uAmb * (1.0 + 0.55 * clamp(1.0 - dicht, 0.0, 1.0));
     // Licht der Laternen und des Knalls: auf Schnee und Wänden, und im Nebel
     float warm = 0.0, dunst = 0.0;
     for (int i = 0; i < 3; i++) { vec2 z = vW - uLat[i].xy; z.y *= 0.85; float q = dot(z, z); warm += uLat[i].z / (1.0 + q * 0.30) * smoothstep(60.0, 0.0, q); dunst += uLat[i].z / (1.0 + q * 0.85) * smoothstep(30.0, 0.0, q); }
@@ -1328,11 +1330,14 @@
     vec3 col = mix(himmel, boden, land);
     // Der Nebel: dichter am Boden und in der Ferne, vorne nur Schleier
     float fern = 1.0 - s.b, tief = mix(0.62, 1.0 - 0.74 * s.b * s.b, land);
-    float dick = dicht * tief * mix(1.15, 0.78, hoehe) * (0.42 + 1.25 * smoothstep(0.24, 0.72, wolke));
+    float dick = dicht * tief * mix(1.25, 0.42, hoehe) * (0.42 + 1.25 * smoothstep(0.24, 0.72, wolke));
     float f = 1.0 - exp(-dick * 2.5);
+    float bank = smoothstep(1.25, 2.3, dicht); f = mix(f, 0.96, bank);
+    f *= 1.0 - 0.72 * scheibe * (1.0 - land) * min(1.0, uMond.w);
     vec3 nf = uN * (0.62 + 0.62 * wolke) * (0.8 + 0.2 * uAmb) + vec3(0.55, 0.66, 0.9) * hof * 0.5;
+    nf = mix(nf, (uN * 0.7 + 0.3 * dot(uN, vec3(0.34))) * (1.2 + 0.75 * wolke) + 0.05, bank);
     nf = mix(nf, vec3(1.0, 0.62, 0.26) * (0.55 + 0.6 * wolke), 1.0 - exp(-dunst * 1.05));
-    nf += vec3(1.0, 0.76, 0.42) * blitz * (0.25 + 0.55 * wolke);
+    nf += vec3(1.0, 0.76, 0.42) * blitz * (0.15 + 0.4 * wolke);
     col = mix(col, nf, f);
     col += s.g * land * vec3(1.0, 0.68, 0.30) * (1.0 - 0.72 * f) * 0.95;
     // Rand etwas dunkler, feines Korn gegen Streifen
@@ -1445,7 +1450,7 @@
       gl = null; bild.ok = false;
       canvas = canvas.cloneNode(false);
     }
-    if (!gl) { zweiD = canvas.getContext("2d", { alpha: false }); return; }
+    if (!gl) { bogenMalen(); zweiD = canvas.getContext("2d", { alpha: false }); return; }
     canvas.addEventListener("webglcontextlost", (event) => { event.preventDefault(); bild.ok = false; bild.verloren = true; });
     canvas.addEventListener("webglcontextrestored", () => { try { grafikBauen(); bild.verloren = false; } catch (fehler) { console.warn(fehler); } });
   }
@@ -1600,7 +1605,7 @@
       if (p.art === FUNKE) { const v = Math.hypot(p.vx, p.vy); farbe(p.cr, p.cg, p.cb, Math.min(1, k * 1.6), 1); gedreht(R.funke, x, y, Math.max(5, m * (0.12 + v * 0.028)), Math.max(1.6, m * p.r * 0.7), Math.atan2(-p.vy, p.vx)); }
       else if (p.art === STAUB) { farbe(p.cr, p.cg, p.cb, k * 0.9, 0); punkt(R.flocke, x, y, m * p.r * (0.6 + 0.4 * k)); }
       else if (p.art === SPLITTER) { farbe(p.cr, p.cg, p.cb, Math.min(1, k * 3), 0); gedreht(R.voll, x, y, m * p.r * 1.7, m * p.r * 0.7, p.w); }
-      else { const a = p.art === RAUCH ? 0.5 * k : 0.85 * k * k; farbe(p.cr, p.cg, p.cb, a, p.art === RAUCH ? 0 : 0.35); const r = m * p.r * (1.7 - 0.7 * k); gedreht(R[FETZ[p.bild]], x, y, 2 * r, 2 * r, p.w); }
+      else { const a = p.art === RAUCH ? 0.42 * k : 0.5 * k * k; farbe(p.cr, p.cg, p.cb, a, p.art === RAUCH ? 0 : 0.12); const r = m * p.r * (1.7 - 0.7 * k); gedreht(R[FETZ[p.bild]], x, y, 2 * r, 2 * r, p.w); }
     }
   }
 
@@ -1761,7 +1766,7 @@
     schnur(0.080, 1, 0.74, 0.30, 1, 0.25, R.band);
     schnur(0.036, 1, 0.96, 0.76, 1, 0.7, R.band);
     // Der Zwick an der Spitze glüht mit dem Tempo.
-    const e = GN - 1; farbe(1, 0.9, 0.6, 0.5 + 0.5 * v, 1); punkt(R.halo, X(P.x[e]), Y(P.y[e]), view.m * (0.16 + 0.34 * v));
+    const e = GN - 1; if (v > 0.12) { farbe(1, 0.8, 0.45, v, 1); punkt(R.halo, X(P.x[e]), Y(P.y[e]), view.m * (0.1 + 0.4 * v)); }
   }
   // Ein Knochen: die Punkte (0, t0) und (0, t1) des Bilds kommen auf a und b.
   function knochen(q, t0, t1, ax, ay, bx, by, breit) {
@@ -1821,19 +1826,29 @@
     const rad = Math.atan2(sx * 0.9 + 0.0, -(sy * 0.9) + 0.45), lang = q.art === "schnell" ? 3.1 : 1.75;
     farbe(0.72, 0.83, 1, 0.8 * sicht, 0.12);
     for (let i = -1; i <= 1; i += 1) gedreht(R.straehne, x, y, m * 0.85 * gr, m * lang * gr, rad + i * 0.34 + 0.16 * Math.sin(t * 3.1 + i * 2 + q.b0), i * m * 0.12, m * lang * gr * 0.40);
-    farbe(0.86, 0.93, 1, 0.95 * sicht, 0.08); gedreht(R.fetzen0, x, y, m * 1.75 * gr, m * 1.75 * gr, t * 0.7 + q.b0);
+    farbe(0.86, 0.93, 1, 0.95 * sicht, 0.08); gedreht(R.fetzen0, x, y, m * 2.0 * gr, m * 2.0 * gr, t * 0.7 + q.b0);
     farbe(0.70, 0.82, 1, 0.7 * sicht, 0.08); gedreht(R.fetzen1, x - sx * m * 0.42 * gr, y - sy * m * 0.42 * gr, m * 1.4 * gr, m * 1.4 * gr, -t * 0.9);
     // Die Maske: das Einzige, was rot ist
     farbe(1, 0.10, 0.06, (0.34 + 0.4 * blas) * sicht, 0.9); punkt(R.halo, x, y, m * (1.15 * gr + 0.5 * blas));
     const neig = clamp(sx * 0.3, -0.3, 0.3) + 0.07 * atem;
     farbe(1, 1, 1, sicht, 0, 0);
-    if (q.art === "maske") gedreht(R.maske, x, y, m * 1.95, m * 1.95, neig * 0.6);
+    if (q.art === "maske") gedreht(R.maske, x, y, m * 2.1, m * 2.1, neig * 0.6);
     else if (q.art === "schnell") { const r = sx < 0 ? -1 : 1; gedrehtSp(R.schnell, x, y, m * 1.4, m * 1.03, r, Math.atan2(sy * r, Math.abs(sx)) * 0.7 * r); }
-    else gedreht(R.husch, x, y, m * (0.98 + 0.12 * blas), m * (1.07 + 0.12 * blas), neig);
+    else gedreht(R.husch, x, y, m * (1.08 + 0.12 * blas), m * (1.18 + 0.12 * blas), neig);
   }
   // Wie gedreht, aber gespiegelt, wenn r = −1.
   function gedrehtSp(q, x, y, w, h, r, rad = 0) { const c = Math.cos(rad), s = Math.sin(rad); viereck(q, x - (w / 2) * c * r + (h / 2) * s, y - (w / 2) * s * r - (h / 2) * c, w * c * r, w * s * r, -h * s, h * c); }
 
+  // Die Nebelbank liegt auch vor den Geistern – ausser dort, wo ein Knall sie aufriss.
+  function zeichneBank(S) {
+    const B = S.bank; if (!B || B.k <= 0.02) return;
+    const m = view.m, t = state.zeit, n = JETZT.n, grau = (n[0] + n[1] + n[2]) * 0.4;
+    for (let i = 0; i < 11; i += 1) {
+      const w = i * 2.4 + 0.12 * Math.sin(t * 0.7 + i), d = B.r * 0.62 * Math.sqrt(i / 11), x = B.x + Math.cos(w) * d * 1.15, y = B.y + Math.sin(w) * d * 0.8;
+      let a = 1; for (const l of B.loecher) a = Math.min(a, clamp((Math.hypot(l.x - x, l.y - y) - l.r * 0.7) / 0.9, 0, 1) + clamp((S.tick - l.t - 330) / 90, 0, 1));
+      const h = 1.5 + 0.25 * (i % 3); farbe(Math.min(1, lerp(n[0], grau, 0.45) * h + 0.07), Math.min(1, lerp(n[1], grau, 0.45) * h + 0.08), Math.min(1, lerp(n[2], grau, 0.45) * h + 0.09), 0.8 * a * B.k, 0); gedreht(R[FETZ[i % 3]], X(x), Y(y), m * 3.3, m * 2.9, t * 0.16 * (i % 2 ? 1 : -1) + i);
+    }
+  }
   function zeichneMann(S, al) {
     const M = S.mann; if (!M) return;
     const m = view.m, da = weich((S.tick - M.t0) / kern.UNTERWEGS), weg = M.weg ? clamp((S.tick - M.weg) / 120, 0, 1) : 0, a = da * (1 - weg), t = state.zeit;
@@ -1892,14 +1907,15 @@
     namen.length = 0;
     if (!gegner || state.phase === "bereit" || state.demo) return;
     const m = view.m; let i = 0;
-    for (const o of window.LernappGeist?.orte?.(gegner) || []) {
-      if (o.ziel || i >= PLAETZE.length) continue;
+    (window.LernappGeist?.orte?.(gegner) || []).forEach((o) => {
+      if (o.ziel) return;
+      if (i >= PLAETZE.length) return;
       const x = PLAETZE[i], y = 0.55 + (i % 2) * 0.1, f = hexRgb(o.farbe), a = 0.62 * (o.blass ?? 1), k = 0.4; i += 1;
       farbe(f[0], f[1], f[2], a, 0.15); mitte(R.koerper, X(x - 0.2 * k), Y(y + 2.067 * k), m * 2.8 * k, m * 4.267 * k);
       const hx = x + o.a / HAND_Q * k, hy = y + (2.6 + o.b / HAND_Q) * k; farbe(f[0], f[1], f[2], a, 0.4);
       const sx = X(x), sy = Y(y + 2.6 * k), ex = X(hx), ey = Y(hy), l = Math.hypot(ex - sx, ey - sy); gedreht(R.voll, (sx + ex) / 2, (sy + ey) / 2, l, m * 0.09, Math.atan2(ey - sy, ex - sx));
       namen.push({ ...o, sx: X(x), sy: Y(y + 4.2 * k), weit: "" });
-    }
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -1973,8 +1989,8 @@
     const ox = view.ox, oy = view.oy, st = ruhig() ? 0 : state.stoss * state.stoss * view.m * 0.16;
     if (st > 0.2) { view.ox += Math.sin(t * 91) * st; view.oy += Math.cos(t * 77) * st; }
     // Der Nebel zieht, mit dem Wind schneller; der Mond steigt und sinkt.
-    kam.mx = view.hoch ? -3.3 + 0.012 * sek : -7.4 + 0.02 * sek; kam.my = (view.oy - view.frei) / view.m - 1.25 - 0.004 * sek;
-    kam.licht = state.licht; kam.amb = state.amb; kam.bx = state.blitz.x; kam.by = state.blitz.y; kam.blitz = state.blitz.k; kam.bw = state.blitz.w;
+    kam.mx = view.hoch ? -3.3 + 0.012 * sek : 3.6 + 0.012 * sek; kam.my = (view.oy - view.frei) / view.m - 1.25 - 0.004 * sek;
+    kam.licht = state.licht; kam.amb = lerp(state.amb, 1, 0.65 * weich((sek - 90) / 60)); kam.bx = state.blitz.x; kam.by = state.blitz.y; kam.blitz = state.blitz.k; kam.bw = state.blitz.w;
     if (gl) platzZeigen(kam); else platz2dMalen(kam, sek);
     const al = clamp(state.demo ? state.demo.rest / K.TAKT_MS : state.rest / K.TAKT_MS, 0, 1);
     zeichneMann(S, al);
@@ -1984,6 +2000,7 @@
     zeichneZuege();
     zeichneChloepfer(P);
     for (const q of S.g) zeichneGeist(S, q, al);
+    zeichneBank(S);
     zeichneGeissel(P);
     zeichneTeile();
     zeichneKnalle();
@@ -2014,14 +2031,14 @@
         state.stoss = Math.max(state.stoss, e.doppel ? 1 : 0.35 + 0.25 * k);
         for (let i = 0, n = e.doppel ? 34 : 13; i < n; i += 1) { const w = Math.random() * TAU, v = (4 + Math.random() * 11) * (e.doppel ? 1.6 : 1); teil(FUNKE, e.x, e.y, Math.cos(w) * v + e.ux * 3, Math.sin(w) * v + e.uy * 3, 0.22 + Math.random() * 0.3, 0.07 + Math.random() * 0.05, 1, 0.8, 0.42); }
         for (let i = 0; i < 9; i += 1) { const w = Math.random() * TAU, v = 2 + Math.random() * 5; teil(STAUB, e.x + Math.cos(w) * 0.3, e.y + Math.sin(w) * 0.3, Math.cos(w) * v, Math.sin(w) * v, 0.5 + Math.random() * 0.5, 0.05 + Math.random() * 0.06, 0.95, 0.98, 1); }
-        if (e.doppel) ton("doppel", { laut: 1, hoehe: zufallHoch }, 0);
-        ton("knall", { laut: (0.5 + 0.35 * k) * (0.55 + 0.45 * e.erholt), hoehe: zufallHoch * (0.84 + 0.36 * k) }, 0);
+        if (e.doppel) ton("geisselchloepfer.doppel", { laut: 1, hoehe: zufallHoch }, 0);
+        ton("geisselchloepfer.knall", { laut: (0.5 + 0.35 * k) * (0.55 + 0.45 * e.erholt), hoehe: zufallHoch * (0.84 + 0.36 * k) }, 0);
         if (spiel) kids()?.vibrate?.(e.doppel ? [18, 30, 26] : 9);
       } else if (e.art === "treffer") {
         if (e.was === "glocke") {
           zahl(e.plus, e.x, e.y + 0.4, 1.35, true, 1.0); ringAuf(e.x, e.y, 1.7);
           for (let i = 0; i < 12; i += 1) { const w = Math.random() * TAU, v = 3 + Math.random() * 7; teil(FUNKE, e.x, e.y, Math.cos(w) * v, Math.sin(w) * v, 0.4 + Math.random() * 0.3, 0.1, 1, 0.75, 0.3); }
-          ton("glocke", { hoehe: [0.84, 1, 1.26][e.glocke] || 1, laut: 0.9 }, 0); state.stoss = Math.max(state.stoss, 0.6);
+          ton("geisselchloepfer.glocke", { hoehe: [0.84, 1, 1.26][e.glocke] || 1, laut: 0.9 }, 0); state.stoss = Math.max(state.stoss, 0.6);
           continue;
         }
         zahl(e.plus, e.x, e.y + 0.2, 0.86 + 0.17 * Math.min(6, e.n), e.n > 1, 0.75 + 0.08 * e.n);
@@ -2029,36 +2046,36 @@
         if (e.was === "maske") {
           // Das Holz birst
           for (let i = 0; i < 15; i += 1) { const w = Math.random() * TAU, v = 3 + Math.random() * 7, h = i % 4; teil(SPLITTER, e.x + Math.cos(w) * 0.4, e.y + Math.sin(w) * 0.4, Math.cos(w) * v, Math.sin(w) * v + 3, 0.7 + Math.random() * 0.5, 0.1 + Math.random() * 0.14, h === 3 ? 0.9 : 0.82, h === 3 ? 0.82 : 0.13, h === 3 ? 0.62 : 0.14); }
-          ton("maske", { laut: 0.85, hoehe: 0.95 + Math.random() * 0.12 }, 0);
+          ton("geisselchloepfer.maske", { laut: 0.85, hoehe: 0.95 + Math.random() * 0.12 }, 0);
         } else {
           for (let i = 0; i < 6; i += 1) { const w = Math.random() * TAU, v = 1.5 + Math.random() * 3.5; teil(FETZEN, e.x, e.y, Math.cos(w) * v, Math.sin(w) * v + 0.8, 0.55 + Math.random() * 0.4, 0.55 + Math.random() * 0.45, 0.80, 0.89, 1); }
           for (let i = 0; i < 6; i += 1) { const w = Math.random() * TAU, v = 2 + Math.random() * 6; teil(SPLITTER, e.x, e.y, Math.cos(w) * v + Math.sign(ax), Math.sin(w) * v + 2, 0.5 + Math.random() * 0.3, 0.06 + Math.random() * 0.08, 0.92, 0.17, 0.15); }
-          ton("geist", { laut: 0.5 + 0.06 * Math.min(5, e.n), hoehe: 0.86 + 0.13 * Math.min(6, e.n), verzoegerung: 0.05 + 0.05 * (e.n - 1) }, 0);
+          ton("geisselchloepfer.geist", { laut: 0.5 + 0.06 * Math.min(5, e.n), hoehe: 0.86 + 0.13 * Math.min(6, e.n), verzoegerung: 0.05 + 0.05 * (e.n - 1) }, 0);
         }
         if (e.n >= 3) state.stoss = Math.max(state.stoss, 0.6 + 0.08 * e.n);
       } else if (e.art === "kommt") {
-        if (e.g.art === "schnell") ton("schnell", { laut: 0.6, hoehe: 0.94 + Math.random() * 0.12 }, 0);
+        if (e.g.art === "schnell") ton("geisselchloepfer.schnell", { laut: 0.6, hoehe: 0.94 + Math.random() * 0.12 }, 0);
        
-      } else if (e.art === "blaest") { ton("blasen", { laut: 0.8 }, 0); }
+      } else if (e.art === "blaest") { ton("geisselchloepfer.blasen", { laut: 0.8 }, 0); }
       else if (e.art === "aus") {
         ringAuf(e.x, e.y, 2.1, false, true); nebelReissen(e.x, e.y, 0.8, 0.5);
         for (let i = 0; i < 9; i += 1) teil(RAUCH, e.x + (Math.random() - 0.5) * 0.3, e.y + 0.1, (Math.random() - 0.5) * 1.2, 0.8 + Math.random() * 1.6, 1.1 + Math.random() * 0.8, 0.35 + Math.random() * 0.4, 0.30, 0.34, 0.48);
         for (let i = 0; i < 10; i += 1) teil(FUNKE, e.x, e.y, (Math.random() - 0.5) * 7, Math.random() * 6, 0.5, 0.08, 1, 0.45, 0.12);
-        ton("aus", { laut: 0.95 }, 0); state.stoss = Math.max(state.stoss, 0.8);
+        ton("geisselchloepfer.aus", { laut: 0.95 }, 0); state.stoss = Math.max(state.stoss, 0.8);
         if (spiel) kids()?.vibrate?.([24, 30, 40]);
       } else if (e.art === "schreck") {
-        ringAuf(e.x, e.y, 1.7, false, true); ton(e.u.art === "hund" ? "hund" : "schreck", { laut: 0.9 }, 0);
+        ringAuf(e.x, e.y, 1.7, false, true); ton(e.u.art === "hund" ? "geisselchloepfer.hund" : "geisselchloepfer.schreck", { laut: 0.9 }, 0);
       } else if (e.art === "unschuld") {
-        ton(e.u.art === "hund" ? "hund" : "kinder", { laut: e.u.art === "hund" ? 0.5 : 0.6, hoehe: e.u.art === "stern" ? 0.8 : 1 }, 0);
+        ton(e.u.art === "hund" ? "geisselchloepfer.hund" : "geisselchloepfer.kinder", { laut: e.u.art === "hund" ? 0.5 : 0.6, hoehe: e.u.art === "stern" ? 0.8 : 1 }, 0);
         if (S.A.typ !== "misch") sagen(e.u.art);
       } else if (e.art === "vertrieben") {
         for (let i = 0; i < 26; i += 1) { const w = Math.random() * TAU, v = 2 + Math.random() * 8; teil(FETZEN, e.x + (Math.random() - 0.5) * 3, 5 + (Math.random() - 0.5) * 5, Math.cos(w) * v, Math.sin(w) * v, 0.8 + Math.random() * 0.7, 1.0 + Math.random() * 0.9, 0.7, 0.8, 1); }
         nebelReissen(0, 6, 4.2, 1.8); ringAuf(0, 6, 4.6); state.stoss = 1; Object.assign(state.blitz, { x: 0, y: 6, k: 1.8, w: 0.06 });
-        ton("vertrieben", { laut: 0.9 }, 0);
+        ton("geisselchloepfer.vertrieben", { laut: 0.9 }, 0);
         if (e.z >= 0) { const l = S.lat[e.z]; ringAuf(l.x, l.y, 1.8); for (let i = 0; i < 12; i += 1) teil(FUNKE, l.x, l.y, (Math.random() - 0.5) * 8, Math.random() * 8, 0.7, 0.1, 1, 0.8, 0.4); }
-      } else if (e.art === "stampft") { state.stoss = 1; ton("stampft", { laut: 1 }, 0); for (let i = 0; i < 20; i += 1) teil(STAUB, (Math.random() - 0.5) * 8, 0.3, (Math.random() - 0.5) * 6, 2 + Math.random() * 5, 0.9, 0.12, 0.95, 0.98, 1); }
+      } else if (e.art === "stampft") { state.stoss = 1; ton("geisselchloepfer.stampft", { laut: 1 }, 0); for (let i = 0; i < 20; i += 1) teil(STAUB, (Math.random() - 0.5) * 8, 0.3, (Math.random() - 0.5) * 6, 2 + Math.random() * 5, 0.9, 0.12, 0.95, 0.98, 1); }
       else if (e.art === "riss") nebelReissen(e.x, e.y, 2.0, 1.3);
-      else if (e.art === "mann") { sagen("mann", 0.6); ton("stampft", { laut: 0.7, hoehe: 1.1 }, 0); }
+      else if (e.art === "mann") { sagen("mann", 0.6); ton("geisselchloepfer.stampft", { laut: 0.7, hoehe: 1.1 }, 0); }
       else if (e.art === "welle") { if (e.typ !== "misch") { if (e.typ === "paar" ? state.neuling : e.typ !== "mann" && e.typ !== "kinder" && e.typ !== "stern" && e.typ !== "hund") sagen(e.typ); } }
       else if (e.art === "ende") schlussBild(S, e, state.phase === "zuschauen");
     }
@@ -2076,7 +2093,7 @@
     state.ansage = null;
     finger.id = null;
     state.stoss = 1;
-    ton("ende", { laut: 0.9, verzoegerung: 0.12 }, 0);
+    ton("geisselchloepfer.ende", { laut: 0.9, verzoegerung: 0.12 }, 0);
     if (nurBild) return;
     kids()?.vibrate?.([30, 40, 60]);
     clearStep();
@@ -2095,7 +2112,7 @@
       if (P.knall && zaehlt && !state.knallWartet) state.knallWartet = P.knall;
     }
     // Das Zischen: einmal je Schwung, sobald die Hand richtig zieht.
-    if (P.td === P.t || P.t - P.td < 0.012) { if (P.pv > 9 && state.zeit - state.zischt > 0.24) { state.zischt = state.zeit; ton("zisch", { laut: clamp(0.25 + P.pv * 0.022, 0, 0.85), hoehe: 0.85 + Math.min(0.5, P.pv * 0.018) }, 0); } }
+    if (P.td === P.t || P.t - P.td < 0.012) { if (P.pv > 9 && state.zeit - state.zischt > 0.24) { state.zischt = state.zeit; ton("geisselchloepfer.zisch", { laut: clamp(0.25 + P.pv * 0.022, 0, 0.85), hoehe: 0.85 + Math.min(0.5, P.pv * 0.018) }, 0); } }
   }
   // Beim Zuschauen: Die Spitze trifft dort ein, wo es damals knallte.
   function fuehren(P) {
