@@ -1,0 +1,15 @@
+/* === Jahreszeiten (jahreszeiten.js) – Anfang ===================================== */
+.jhz-stage {
+  --cm-accent: #FFC53A;
+  --cm-accent-dark: #C8322B;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.jhz-stage:not([data-phase="intro"]) .jhz-prompt { opacity: 0; }
+.jhz-prompt { transition: opacity 0.4s ease; }
+.jhz-feld { width: 100%; background: #14347f; }
+.jhz-canvas { display: block; width: 100%; height: 100%; }
+/* === Jahreszeiten – Ende ========================================================= */

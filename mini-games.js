@@ -153,6 +153,7 @@
     { id: "icePalace", seite: "eispalast", page: "eispalast" },
     { id: "shadowPlay", seite: "schattentheater", page: "schattentheater" },
     { id: "lampLighter", seite: "laternenanzuender", page: "laternenanzuender" },
+    { id: "seasonRun", seite: "jahreszeiten", page: "jahreszeiten" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -200,6 +201,7 @@
     icePalace: "2026-12-17",
     shadowPlay: "2026-12-17",
     lampLighter: "2026-12-17",
+    seasonRun: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -341,6 +343,8 @@
     // Laternenanzünder: Der Finger hebt und senkt die Stange – jede Laterne, die die Flamme an der Spitze berührt,
     // brennt und erhellt die Gasse; wer an ein Schild, einen Balkon oder eine Leine stösst, bricht die Stange.
     lampLighter: 1,
+    // Jahreszeiten: neu; ein Tipp wechselt Sommer und Winter, lesen und im richtigen Moment wechseln.
+    seasonRun: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -633,6 +637,9 @@
     // Gelesen wird alle drei Schritte; Velo und Stange laufen beim Zuschauen aus der Saat und demselben
     // Finger Schritt für Schritt neu – laternenanzuender.js, zuschauenTakt.
     lampLighter: { fassung: "a1", eingabe: "c" },
+    // Jahreszeiten: c trägt die Tipps (Bits 4, 8, 16) – daraus und aus der Saat läuft sie beim Zuschauen
+    // neu.
+    seasonRun: { fassung: "j1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

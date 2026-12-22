@@ -1,0 +1,32 @@
+{
+  "seite": "jahreszeiten",
+  "id": "seasonRun",
+  "titel": "Jahreszeiten",
+  "praefix": "jhz",
+  "einheit": "Punkte",
+  "block": "4g94",
+  "global": "LernappJahreszeiten",
+  "text": "Jahreszeiten: Ein Tipp macht aus dem Sommer den Winter – eine Hirtin rennt mit ihrem Gitzi durch die Alpen, immer schneller. Tippen wechselt Sommer und Winter: Im Winter trägt der See, die Kühe sind im Stall und der Bär schläft; im Sommer sind Wächten und Eisvorhänge weg. Der wachsende Schnee wirft sie auf Felsstufen hinauf. Edelweiss und Eiskristalle bringen Punkte dazu.",
+  "baut": "Den Weg, die beiden Welten und die Welle dazwischen baut jahreszeiten.js in #jhz-stage.",
+  "tierKommentar": "neu; ein Tipp wechselt Sommer und Winter, lesen und im richtigen Moment wechseln.",
+  "ansehbar": "{ fassung: \"j1\", eingabe: \"c\" }",
+  "ansehbarKommentar": "Jahreszeiten: c trägt die Tipps (Bits 4, 8, 16) – daraus und aus der Saat läuft sie beim Zuschauen neu.",
+  "klangKommentar": "Jahreszeiten: Grillen und Wind als Kulisse, die Wechsel als Marimba und Eis.",
+  "klang": {
+    "jahreszeiten.sommerluft": { "s": "a-grillen", "schleife": true },
+    "jahreszeiten.winterwind": { "s": "a-wind", "schleife": true },
+    "jahreszeiten.schritte": { "s": "a-schritte", "schleife": true },
+    "jahreszeiten.los": { "s": "harfe" },
+    "jahreszeiten.winter": { "s": "eiswuerfel" },
+    "jahreszeiten.sommer": { "s": "marimba" },
+    "jahreszeiten.wurf": { "s": "absprung" },
+    "jahreszeiten.landung": { "s": "schnee-landung" },
+    "jahreszeiten.kristall": { "s": "perle" },
+    "jahreszeiten.edelweiss": { "s": "pling" },
+    "jahreszeiten.front": { "s": "boee" },
+    "jahreszeiten.platsch": { "s": "plitsch" },
+    "jahreszeiten.absturz": { "s": "fall" },
+    "jahreszeiten.aufprall": { "s": "whomp" },
+    "jahreszeiten.glocke": { "s": "glocke" }
+  }
+}

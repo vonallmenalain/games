@@ -185,7 +185,7 @@
       if (z && z.art === "galerie" && y >= b + K.DECKE + 0.1) return b + K.DECKE + 0.45 + (jahr ? 0.3 * P : 0);
       const loch = z && (NASS[z.art] || z.art === "spalte") && x > z.x0 + 0.15 && x < z.x1 - 0.15;
       if (!jahr) return loch ? NICHTS : b;
-      const unten = loch ? b - (z.art === "spalte" ? K.TIEF_SPALTE + 0.2 : K.TIEF_SEE + 0.1) : b;
+      const unten = loch ? b - (z.art === "spalte" ? K.TIEF_SPALTE + 0.2 : 0.65) : b;
       return lerp(unten, b + schnee(W, x, z), P);
     }
 
@@ -196,8 +196,9 @@
         jahr: 0,         // 0 Sommer, 1 Winter
         P: 0,            // wie weit der Schnee liegt
         fest: true,      // auf dem Boden
-        hub: -1,         // von wo der Schnee sie gerade hebt (sonst -1e9)
+        hub: 0,          // von wo der Schnee sie gerade hebt
         hebt: false,
+        vb: 0,           // wie schnell der Boden unter ihr steigt (m/s)
         eis: false,
         ms: 0, tick: 0,
         seit: 99,        // s seit dem letzten Wechsel
@@ -234,7 +235,7 @@
       S.P = 0;
       S.hebt = false;
       if (!selbst) S.wechsel += 1;
-      if (S.jahr === 0) S.fest = false;
+      if (S.jahr === 0 && S.fest) { S.fest = false; S.vy = S.vb; }
       melde(S, { art: "wechsel", jahr: S.jahr, selbst });
     }
 
@@ -286,7 +287,7 @@
       const zm = dingBei(W, S.x, S.z0);
       const g = Math.max(grund(W, S.x, S.jahr, S.P, zm, S.y), gv);
       if (S.fest) {
-        if (g >= S.y - 0.14) { S.y = g; S.vy = 0; } else S.fest = false;
+        if (g >= S.y - 0.14) { S.vb = klemm((g - S.y) / DT, -1.2, 0); S.y = g; S.vy = 0; } else { S.fest = false; S.vy = S.vb; }
       }
       if (!S.fest) {
         S.y += S.vy * DT - 0.5 * K.G * DT * DT;
@@ -333,7 +334,7 @@
         const inn = S.x > z.x0 + 0.15 && S.x < z.x1 - 0.15;
         if (NASS[z.art]) {
           const bx = boden(W, S.x);
-          if (inn && S.jahr === 0 && S.y < bx - K.TIEF_SEE) { sturz(S, z.art, z); return; }
+          if (inn && S.jahr === 0 && S.y < bx - (z.art === "bach" ? 0.6 : K.TIEF_SEE)) { sturz(S, z.art, z); return; }
           if (S.jahr === 1 && z.buckel && !mild) {
             for (const h of z.buckel) {
               if (Math.abs(S.x - h) < 0.34 + K.HALB && S.y < boden(W, h) + K.EIS + K.BUCKEL - 0.14) { sturz(S, "buckel", z); return; }
@@ -407,7 +408,8 @@
           else X.push(t.x + (t.luft ?? luft) * 0.9 * v * ((s.t + i) % 2 ? b : a));
         }
         for (let i = 1; i < X.length; i += 1) if (X[i] < X[i - 1] + 0.5) X[i] = X[i - 1] + 0.5;
-        { const E = kopie(s.S); if (!lauf(E, X, bis) && E.x > W.px - 0.4) { if (W.grund) W.grund.push(`${a}/${b}:${E.verlust?.wie}@${(E.x - W.px).toFixed(1)}`); return false; } }
+        const E = kopie(s.S);
+        if (!lauf(E, X, bis) && E.x > W.px - 0.4) return false;
       }
       return true;
     }
@@ -449,7 +451,6 @@
     // Ein Ding hinsetzen. Der Entwurf (bau) legt Tipps und Dinge an; hält er
     // nicht, wird er mit etwas mehr Abstand (schub, s) noch einmal gelegt.
     function versuche(W, bau, luft) {
-      W.grund = globalThis.PRUEF ? [] : null;
       const nZ = W.z.length, nK = W.kn.length, nD = W.ding.length;
       const erste = { ...W.erste };
       for (let i = 0; i < 26; i += 1) {
@@ -539,7 +540,11 @@
         const braucht = b + hoch + 0.35 - K.TRITT * 0.6;
         while (n < 700 && T.x < tx + m.v * 0.9) {
           const tipp = i < X.length && T.x >= X[i];
-          if (tipp) i += 1;
+          if (tipp) {
+            i += 1;
+            // Sie soll schon unten sein, damit der Schnee sie ganz hebt.
+            if (i === X.length && T.y > b + 0.45) return null;
+          }
           schritt(T, tipp);
           if (T.aus) return null;
           if (i === X.length && T.y >= braucht) { if (!xa) xa = T.x; xb = T.x; }
@@ -593,9 +598,9 @@
       const neu = W.erste.bach === undefined;
       const m = masse(W, rnd, neu);
       const u1 = 0.35 + 0.3 * rnd();
-      const doppel = 0.2;
+      const doppel = 0.18;
       const abst = [];
-      for (let i = 0; i < n; i += 1) abst.push((i ? 0.92 : 0.3) + m.ruhe * (0.5 + 0.5 * rnd()) + m.luft);
+      for (let i = 0; i < n; i += 1) abst.push((i ? 0.92 : 0.6) + m.ruhe * (0.5 + 0.5 * rnd()) + m.luft);
       return versuche(W, (schub) => {
         const taps = [];
         const ende = W.px;
@@ -608,7 +613,7 @@
         const b = W.kn[W.kn.length - 1].y;
         const ve = m.v * K.EIS_SCHNELL;
         const lang = ve * (abst.reduce((a, c) => a + c, 0) + 0.95 + n * schub);
-        const ab = lang * 0.13;
+        const ab = lang * 0.11;
         knoten(W, vorn + 0.8, b); knoten(W, vorn + lang - 0.8, b - ab); knoten(W, vorn + lang, b - ab);
         const z = setze(W, { art: "bach", x0: vorn, x1: vorn + lang, b, bu: b - ab, j: 1, buckel: [], bild: Math.floor(rnd() * 1e6) });
         // Die Buckel: dort, wo der Hüpfer am höchsten ist.
@@ -624,7 +629,11 @@
           let xa = 0, xb = 0, c = 0;
           while (c < 900 && T.x < t2 + ve * 0.62) {
             const tipp = i < X.length && T.x >= X[i];
-            if (tipp) i += 1;
+            if (tipp) {
+              i += 1;
+              // Vor dem Doppeltipp gleitet sie auf dem Eis.
+              if (i === alt + 1 && !T.fest) return null;
+            }
             schritt(T, tipp);
             if (T.aus) return null;
             if (i === alt + 2 && T.y >= boden(W, T.x) + K.EIS + K.BUCKEL - 0.05) { if (!xa) xa = T.x; xb = T.x; }
@@ -743,7 +752,7 @@
         else ok = bauDing(W, a, rnd);
         if (!ok) {
           // Ging es gar nicht auf: ein ruhiges Stück, dann weiter.
-          W.aus = (W.aus || 0) + 1; (W.ausL ||= []).push(a + (W.grund ? '[' + W.grund.slice(-3).join(' ') + ']' : ''));
+          W.aus = (W.aus || 0) + 1; (W.ausL ||= []).push(a);
           knoten(W, W.px + tempo(W.px) * 0.6, W.kn[W.kn.length - 1].y);
           weiter(W, [], W.px + tempo(W.px) * 0.6);
         }
@@ -785,7 +794,7 @@
       return {
         streu: art.streu || 0, lesen: art.lesen || 0, sicht: art.sicht || 10.2, spaet: art.spaet || 0, patzer: art.patzer || 0,
         lohn: art.lohn !== false,
-        i: 0, soll: null, rnd: kern.wuerfel((art.saat || 12345) >>> 0), g: null, gesehen: new Map(), zuletzt: -9, kannte: art.kannte || new Set(),
+        i: 0, soll: null, ort: 0, rnd: kern.wuerfel((art.saat || 12345) >>> 0), g: null, gesehen: new Map(), zuletzt: -9, kannte: art.kannte || new Set(),
       };
     }
     function normal(p) {
@@ -810,7 +819,9 @@
         let x = t.x;
         const v = S.v;
         if (p.spaet && !t.doppel) x = t.x + (Math.max(t.x, t.hi - 0.2 * v) - t.x) * p.spaet;
-        if (p.streu) x += normal(p) * p.streu * v * (t.doppel || t.takt ? 0.75 : 1);
+        // Den Doppeltipp macht die Hand in einem Zug: Der zweite folgt dem ersten.
+        if (t.zweiter && p.i && p.streu) x = p.ort + (t.x - T[p.i - 1].x) + normal(p) * p.streu * 0.4 * v;
+        else if (p.streu) x += normal(p) * p.streu * v * (t.takt ? 0.75 : 1);
         if (p.patzer && p.rnd() < p.patzer) x = p.rnd() < 0.5 ? x - v * (0.25 + 0.5 * p.rnd()) : x + v * (0.2 + 0.4 * p.rnd());
         p.soll = x;
       }
@@ -823,6 +834,7 @@
       p.i += 1;
       p.soll = null;
       p.zuletzt = jetzt;
+      p.ort = S.x;
       return true;
     }
     return { pilotNeu, tippt };

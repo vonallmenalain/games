@@ -742,6 +742,23 @@
     "laternenanzuender.stern": { s: "glocke" },
     "laternenanzuender.boee": { s: "boee" },
     "laternenanzuender.bruch": { s: "krach" },
+    // Jahreszeiten: Grillen und Wind als Kulisse, die Wechsel als Marimba und
+    // Eis.
+    "jahreszeiten.sommerluft": { s: "a-grillen", schleife: true },
+    "jahreszeiten.winterwind": { s: "a-wind", schleife: true },
+    "jahreszeiten.schritte": { s: "a-schritte", schleife: true },
+    "jahreszeiten.los": { s: "harfe" },
+    "jahreszeiten.winter": { s: "eiswuerfel" },
+    "jahreszeiten.sommer": { s: "marimba" },
+    "jahreszeiten.wurf": { s: "absprung" },
+    "jahreszeiten.landung": { s: "schnee-landung" },
+    "jahreszeiten.kristall": { s: "perle" },
+    "jahreszeiten.edelweiss": { s: "pling" },
+    "jahreszeiten.front": { s: "boee" },
+    "jahreszeiten.platsch": { s: "plitsch" },
+    "jahreszeiten.absturz": { s: "fall" },
+    "jahreszeiten.aufprall": { s: "whomp" },
+    "jahreszeiten.glocke": { s: "glocke" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -785,6 +802,7 @@
     icePalace: "eispalast",
     shadowPlay: "schattentheater",
     lampLighter: "laternenanzuender",
+    seasonRun: "jahreszeiten",
   };
 
   // ---------------------------------------------------------------------------
