@@ -17,8 +17,8 @@
       FASS: 60,             // wie rasch er sein Tempo ändert (1/s)
       // Die Glocke am Riemen
       L0: 17,               // so lang ist der Riemen, wenn der Arm gestreckt ist
-      WURF: 0.4,              // so viel von jedem Ruck gibt der Arm der Glocke als Gegenschwung mit
-      LRUHE: 3,           // so nah am Leib ruht die Glocke; weiter draussen zieht der Arm
+      WURF: 0.4,            // so viel von jedem Ruck gibt der Arm der Glocke als Gegenschwung mit
+      LRUHE: 3,             // so nah am Leib ruht die Glocke; weiter draussen zieht der Arm
       ARM: 75,              // … mit so viel Kraft (1/s²)
       LMIN: 7,              // aufgewickelt noch so lang
       RB: 4.3,              // so weit um die Glocke trifft sie
@@ -40,18 +40,20 @@
       ANLAUF: 1.3, NAH: 34,  // weiter weg als NAH eilen sie herbei, bis zu so viel schneller
       KOMMT_MS: 900,        // so lange nimmt ein Geist am Rand Gestalt an
       ARTEN: {
-        irr: { r: 2.9, v: 12.5, je: 0.155, zug: 2.6 },
-        hetz: { r: 2.4, v: 24, je: 0.2, zug: 1.9 },
-        maske: { r: 3.2, v: 25, je: 0.14, zug: 4.5 },
+        irr: { r: 2.9, v: 12.5, je: 0.12, zug: 2.6 },
+        hetz: { r: 2.4, v: 21, je: 0.15, zug: 1.9 },
+        maske: { r: 3.2, v: 25, je: 0.12, zug: 4.5 },
         geiss: { r: 3.0, v: 22, je: 0.12, zug: 3.5 },
         bozen: { r: 6.2, v: 9, je: 0.07, zug: 1.6 },
       },
       TREFF: 0.78,          // so viel seines Halbmessers zählt beim Berühren
       GEISTER_MAX: 46,
+      // Die Wellen ab Sekunde 60: alle DICHT ms eine, je Sekunde DICHT_JE ms früher
+      DICHT: 5000, DICHT_JE: 27, DICHT_MIN: 1500,
       // Die Maske: lauert ausser Reichweite, weicht aus, stösst in die Lücke
-      M_WEIT: 28, M_FLUCHT: 58, M_WARTE: 1300, M_ZUCKT: 380, M_STOSS: 62, M_STOSS_MS: 720,
+      M_WEIT: 28, M_FLUCHT: 58, M_WARTE: 1500, M_ZUCKT: 380, M_STOSS: 62, M_STOSS_MS: 720,
       // Die Schnabelgeiss: zielt, schiesst vor, ist dann ausser Atem
-      G_WEIT: 38, G_ZIEL: 950, G_ZIEL0: 1450, G_FEST: 0.7, G_STOSS: 128, G_STOSS_MS: 560, G_MUEDE: 1250,
+      G_WEIT: 38, G_ZIEL: 1150, G_ZIEL0: 1450, G_FEST: 0.7, G_STOSS: 118, G_STOSS_MS: 560, G_MUEDE: 1250,
       // Der Bozen
       B_WANKT: 620, B_WURF: 10,
       // Die Nacht: wo der Zug wann ist (ms), und wann Nebel liegt
@@ -173,7 +175,7 @@
           einzeln(t + 500, spaet ? "geiss" : "maske");
           if (spaet) einzeln(t + 800, "maske");
         }
-        P.bis += Math.max(1700, 4300 - (s - 60) * 24);
+        P.bis += Math.max(K.DICHT_MIN, K.DICHT - (s - 60) * K.DICHT_JE);
       };
       // Der Plan reicht immer bis zur Zeit ms.
       P.reicheBis = (ms) => {

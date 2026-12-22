@@ -277,6 +277,7 @@
     zeiger.x = p.x; zeiger.y = p.y;
     zeiger.id = event.pointerId;
     tasten.clear();
+    if (state.tastenZog) { state.tastenZog = false; zielSetzen(state.S.x, state.S.y); }
     if (state.phase === "bereit") { if (!shell.live) losGehts(); } else if (zeiger.maus) mausFuehrt();
   });
   // Der Finger darf aus dem Bild gleiten: gelesen wird überall.
@@ -287,6 +288,7 @@
       zeiger.x = p.x; zeiger.y = p.y;
       zeiger.maus = true;
       tasten.clear();
+      state.tastenZog = false;
       if (!state.autopilot) mausFuehrt();
       return;
     }
@@ -335,6 +337,7 @@
   // Für die Prüfskripte und die Vorführung.
   window.LernappTrychler = {
     K, kern, state, view, pilot, licht, takt, zeichnen, losGehts, kursText,
+    get zuschauer() { return zuschauer; },
     // Wo ein Punkt der Welt gerade im Bild steht (CSS-Pixel der Leinwand).
     bildVon: (x, y) => ({ x: SX(x, y) / view.dpr, y: SY(x, y) / view.dpr }),
     // Der eingebaute Pilot spielt (true, oder eine Stufe wie pilot.STUFEN.geuebt).
