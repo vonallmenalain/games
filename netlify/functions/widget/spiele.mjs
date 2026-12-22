@@ -93,4 +93,6 @@ export const SPIELE = {
   "icePalace": ["Eispalast", "Punkte"],
   "shadowPlay": ["Schattentheater", "Meter"],
   "lampLighter": ["Laternenanzünder", "Punkte"],
+  "pianoHoist": ["Klavierzügler", "Punkte"],
+  "bellRinger": ["Trychler", "Punkte"],
 };

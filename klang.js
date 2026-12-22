@@ -742,6 +742,38 @@
     "laternenanzuender.stern": { s: "glocke" },
     "laternenanzuender.boee": { s: "boee" },
     "laternenanzuender.bruch": { s: "krach" },
+    // Klavierzügler: Der Balken ist die Klaviatur – was darauf rollt, klimpert
+    // links tief und rechts hoch.
+    "klavierzuegler.klimpern": { s: "hackbrett" },
+    "klavierzuegler.poltern": { s: "holzblock" },
+    "klavierzuegler.schwappen": { s: "plitsch" },
+    "klavierzuegler.glocke": { s: "glocke" },
+    "klavierzuegler.tauben": { s: "flatter" },
+    "klavierzuegler.boee": { s: "boee" },
+    "klavierzuegler.knarren": { s: "knirschen" },
+    "klavierzuegler.lieferung": { s: "fanfare-klein" },
+    "klavierzuegler.aufsetzen": { s: "stift" },
+    "klavierzuegler.fall": { s: "fall" },
+    "klavierzuegler.krach": { s: "krach" },
+    "klavierzuegler.donner": { s: "donner" },
+    "klavierzuegler.wind": { s: "a-wind", schleife: true },
+    "klavierzuegler.rollen": { s: "a-kies", schleife: true },
+    // Trychler: die Treichel (tief, je Treffer im selben Schwung ein Ton höher
+    // auf dem Hackbrett), die Geister am Rand, der Schnabel der Geiss, der Wind.
+    "trychler.wind": { s: "a-wind", schleife: true },
+    "trychler.schlag": { s: "glocke" },
+    "trychler.treffer": { s: "hackbrett" },
+    "trychler.weg": { s: "verpuffen" },
+    "trychler.kommt": { s: "atem" },
+    "trychler.zuckt": { s: "klack" },
+    "trychler.schnabel": { s: "holzblock" },
+    "trychler.stoss": { s: "woosh-kurz" },
+    "trychler.prall": { s: "einschlag" },
+    "trychler.bozen": { s: "donner" },
+    "trychler.wirr": { s: "rip" },
+    "trychler.schritt": { s: "knirschen" },
+    "trychler.ort": { s: "glocke" },
+    "trychler.aus": { s: "whomp" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -785,6 +817,8 @@
     icePalace: "eispalast",
     shadowPlay: "schattentheater",
     lampLighter: "laternenanzuender",
+    pianoHoist: "klavierzuegler",
+    bellRinger: "trychler",
   };
 
   // ---------------------------------------------------------------------------
