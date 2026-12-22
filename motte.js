@@ -79,7 +79,7 @@
       SATZ: [10, 6, 3, 1],        // Punkte je Sekunde darin
       R_MOTTE: 9,                 // der Leib der Motte – Flügel zählen nicht
       R_FUNKE: 9,                 // ein Funke (gemalt ist er grösser)
-      V_MAX: 96,                  // so weit kommt sie höchstens je Schritt
+      V_MAX: 150,                 // so weit kommt sie höchstens je Schritt
       START_Y: 330,               // hier beginnt sie: unter dem Feuer
       WEG: 640,                   // so weit draussen ist ein Funke verglüht
       MAX: 420,                   // Plätze für Funken
@@ -1229,11 +1229,23 @@
   // Wird es zäh, malt die Szene mit weniger Bildpunkten – flüssig geht vor.
   function gueteTakt(sekunden) {
     if (view.fest || state.phase === "bereit" || sekunden > 0.2 || document.hidden) { view.langsam = 0; return; }
+    view.schnitt += (sekunden - view.schnitt) * 0.06;
+    // Hat weniger Auflösung nichts gebracht und kommt genau jedes zweite Bild,
+    // spart das Gerät Strom (30 Bilder je Sekunde): zurück zur vollen Schärfe.
+    if (view.vorher) {
+      view.seit += sekunden;
+      if (view.seit > 1.3) {
+        if (view.schnitt > 0.0315 && view.schnitt < 0.0352 && view.schnitt > view.vorher * 0.93) { view.guete = 1; view.fest = true; view.cssW = 0; }
+        view.vorher = 0;
+      }
+      return;
+    }
     if (sekunden > 0.0215) view.langsam += sekunden;
     else view.langsam = Math.max(0, view.langsam - sekunden * 0.6);
     if (sekunden < 0.0185) view.schnell += sekunden; else view.schnell = 0;
     let neu = view.guete;
-    if (view.langsam > 0.9) neu = Math.max(0.45, view.guete * 0.82);
+    if (gl && view.guete < 0.5 && sekunden > 0.036) view.zaeh = (view.zaeh || 0) + sekunden;
+    if (view.langsam > 0.9) { neu = Math.max(0.45, view.guete * 0.82); if (neu < view.guete) { view.vorher = view.schnitt; view.seit = 0; } }
     else if (view.schnell > 12 && view.guete < 0.99 && view.hoch < 1) { neu = Math.min(1, view.guete / 0.82); view.hoch += 1; }
     if (neu === view.guete) return;
     view.guete = neu;
@@ -1261,7 +1273,7 @@
   // Nebelmeer. Hoch und quer zeigen dieselbe Welt.
   const view = {
     dpr: 1, cssW: 0, cssH: 0, frei: 0, pw: 0, ph: 0, s: 0.36, cx: 0, cy: 0, hochkant: true,
-    guete: 1, langsam: 0, schnell: 0, hoch: 0, fest: false,
+    guete: 1, langsam: 0, schnell: 0, hoch: 0, fest: false, schnitt: 0.016, vorher: 0, seit: 0,
     ox: 0, oy: 0, z: 1,      // was die Kamera gerade dazutut: Versatz (Einheiten), Zoom
   };
   const HALB = 541;                // so weit reicht das Bild auf der kurzen Seite
@@ -1288,7 +1300,10 @@
     // deutlich weniger (dann malt der Prozessor).
     const grenze = gl ? 3.2e6 : 1.4e6;
     const dpr = clamp(Math.min(shellApi.geraetDpr(), Math.sqrt(grenze / (cssW * cssH))), 0.7, 2);
-    const frei = Math.min(cssH * 0.3, shell?.frei?.(feld) || 0);
+    // Während der Runde bleibt das Feuer, wo es ist – auch wenn sich oben die
+    // Leiste ändert.
+    const laeuft = (state.phase === "spiel" || state.phase === "zuschauen") && cssW === view.mW && cssH === view.mH;
+    const frei = laeuft ? view.frei : Math.min(cssH * 0.3, shell?.frei?.(feld) || 0);
     if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr && frei === view.frei) return;
     const andere = cssW !== view.mW || cssH !== view.mH || frei !== view.frei;
     view.cssW = cssW; view.cssH = cssH; view.dpr = dpr; view.frei = frei;
@@ -1323,7 +1338,7 @@
     { amb: [0.20, 0.19, 0.40], n1: [0.62, 0.47, 0.70], n2: [0.17, 0.15, 0.36], f1: [1.0, 0.40, 0.10], f2: [1.0, 0.70, 0.34], k1: [0.95, 0.22, 0.04], k2: [1.0, 0.58, 0.12], k3: [1.0, 0.95, 0.72] },
     { amb: [0.12, 0.13, 0.32], n1: [0.36, 0.38, 0.68], n2: [0.09, 0.10, 0.27], f1: [1.0, 0.16, 0.34], f2: [1.0, 0.50, 0.56], k1: [0.80, 0.04, 0.24], k2: [1.0, 0.26, 0.40], k3: [1.0, 0.88, 0.86] },
     { amb: [0.07, 0.11, 0.23], n1: [0.22, 0.38, 0.52], n2: [0.05, 0.09, 0.20], f1: [0.08, 0.80, 0.52], f2: [0.50, 1.0, 0.74], k1: [0.0, 0.50, 0.36], k2: [0.18, 0.92, 0.58], k3: [0.86, 1.0, 0.90] },
-    { amb: [0.10, 0.11, 0.28], n1: [0.46, 0.50, 0.82], n2: [0.10, 0.11, 0.30], f1: [0.42, 0.34, 1.0], f2: [0.74, 0.72, 1.0], k1: [0.26, 0.16, 0.86], k2: [0.48, 0.50, 1.0], k3: [0.93, 0.95, 1.0] },
+    { amb: [0.10, 0.11, 0.28], n1: [0.46, 0.50, 0.82], n2: [0.10, 0.11, 0.30], f1: [0.40, 0.20, 1.0], f2: [0.72, 0.56, 1.0], k1: [0.26, 0.16, 0.86], k2: [0.48, 0.50, 1.0], k3: [0.93, 0.95, 1.0] },
     { amb: [0.34, 0.26, 0.38], n1: [1.0, 0.68, 0.58], n2: [0.44, 0.26, 0.44], f1: [1.0, 0.50, 0.14], f2: [1.0, 0.82, 0.48], k1: [1.0, 0.32, 0.05], k2: [1.0, 0.70, 0.18], k3: [1.0, 0.98, 0.84] },
   ];
   const stimmung = (n) => STIMMUNG[n < STIMMUNG.length ? n : 1 + ((n - 1) % (STIMMUNG.length - 1))];
@@ -1943,7 +1958,7 @@
   }
   function weltHochladen() {
     textur("dinge", () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, welt.dinge), gl.LINEAR, gl.CLAMP_TO_EDGE);
-    textur("schatten", () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, welt.schatten), gl.LINEAR, gl.CLAMP_TO_EDGE);
+    textur("schatten", () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, welt.schatten), gl.LINEAR, gl.CLAMP_TO_EDGE);
   }
   // Die Alp zur Grösse des Bildes – beim Start und wenn es sich dreht.
   function weltMalen() {
@@ -1978,6 +1993,18 @@
     canvas.addEventListener("webglcontextrestored", () => {
       try { grafikBauen(); bild.verloren = false; } catch (fehler) { console.warn(fehler); }
     });
+  }
+
+  // Malt ein Rechner WebGL ohne Grafikkarte (alles auf dem Prozessor), bleibt es
+  // auch mit wenig Bildpunkten zäh: Dann nimmt die nächste Runde die 2D-Leinwand.
+  function auf2d() {
+    const neu = canvas.cloneNode(false);
+    canvas.replaceWith(neu);
+    canvas = neu;
+    gl = null;
+    bild.ok = false;
+    zweiD = canvas.getContext("2d", { alpha: false });
+    Object.assign(view, { zaeh: 0, guete: 1, langsam: 0, schnell: 0, vorher: 0, cssW: 0, mW: 0, schnitt: 0.016 });
   }
 
   // ---------------------------------------------------------------------------
@@ -2166,7 +2193,7 @@
         // Pfeile laufen in die Richtung, in die sie stösst.
         for (let i = 0; i < 5; i += 1) { const k = ((i / 5) + da * 0.0009) % 1, q = k * b.lang; farbe(0.85, 0.94, 1, a * Math.min(1, 2 * Math.sin(k * Math.PI)), 0.4); for (const s of [-1, 1]) band(R.voll, b.x0 + b.c * (q - 25) - b.s * 25 * s, b.y0 + b.s * (q - 25) + b.c * 25 * s, b.x0 + b.c * q, b.y0 + b.s * q, 9); }
       }
-      if (TT > b.tS) { const w = kern.flederWeg(b, TT); farbe(0.02, 0.01, 0.06, 0.5); schattenVon(b.x0 + b.c * w, b.y0 + b.s * w, b.c, b.s, 210, 0.20); }
+      if (TT > b.tS) { const w = kern.flederWeg(b, TT); farbe(0.02, 0.01, 0.06, 0.5); schattenVon(b.x0 + b.c * w, b.y0 + b.s * w, b.c, b.s, 300, 0.20); }
     }
     // Glutregen: der Kreis am Boden, wo es einschlägt.
     for (let i = S.iR; i < W.regen.length; i += 1) {
@@ -2257,7 +2284,7 @@
     if (state.endet) { zeichneEnde(); return; }
     const x = state.mx, y = state.my;
     const nah = state.nah;
-    const L = 0.80 + 0.28 * nah * state.flacker;
+    const L = 0.95 + 0.18 * nah * state.flacker;
     const f = JETZT.f2;
     motteMalen(x, y, state.blick, state.schlag * 3.6, state.neig, 98,
       L * lerp(1, f[0], 0.35), L * lerp(1, f[1], 0.35), L * lerp(1, f[2], 0.35));
@@ -2309,8 +2336,8 @@
       const w = kern.flederWeg(b, state.endet && state.grund === "fledermaus" ? state.dauer + (state.zeit - state.endet) * 900 : TT);
       const x = b.x0 + b.c * w, y = b.y0 + b.s * w;
       farbe(0.62, 0.70, 1, 0.42, 1); band(R.schweif, x - b.c * 420, y - b.s * 420, x, y, 120);
-      farbe(0.70, 0.78, 1, 0.55, 1); punkt(R.halo, x, y, 120);
-      fledermausMalen(x, y, Math.atan2(b.s, b.c), state.zeit * 24, 210, 1, 1);
+      farbe(0.70, 0.78, 1, 0.6, 1); punkt(R.halo, x, y, 170);
+      fledermausMalen(x, y, Math.atan2(b.s, b.c), state.zeit * 24, 310, 1, 1);
     }
   }
   function fledermausMalen(x, y, w, schlag, gr, hell, a) {
@@ -2666,6 +2693,7 @@
     stopLoop();
     kulisseAus();
     shell.closeOverlay();
+    if (gl && view.zaeh > 3) auf2d();
     zufall.neu();
     shell.setPhase("intro");
     state.S = kern.neuerLauf(kern.neueWelt(() => zufall.zahl()));
@@ -2829,7 +2857,7 @@
       // Mit dem Weg der Hand schmilzt der Abstand.
       const l = Math.hypot(p.x - zeiger.x, p.y - zeiger.y) / view.s;
       const o = Math.hypot(zeiger.ox, zeiger.oy);
-      const k = o > 0 ? Math.max(0, 1 - (l * 0.6) / o) : 0;
+      const k = o > 0 ? Math.max(0, 1 - (l * 1.2) / o) : 0;
       zeiger.ox *= k; zeiger.oy *= k;
     }
     zeiger.x = p.x; zeiger.y = p.y;
@@ -2882,7 +2910,8 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappMotte = {
-    K, kern, state, view, takt, zeichnen, losGehts, kursText, pilot, bild, mitWebgl: Boolean(gl),
+    K, kern, state, view, takt, zeichnen, losGehts, kursText, pilot, bild, auf2d,
+    get mitWebgl() { return Boolean(gl); },
     // Wo ein Punkt der Welt gerade im Bild steht (CSS-Pixel der Leinwand).
     bildVon: (x, y) => ({ x: bildX(x), y: bildY(y) }),
     // Der eingebaute Pilot fliegt (true, oder { lese, streu, mut, … }) oder die Hand (false).

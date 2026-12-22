@@ -64,6 +64,7 @@
     stopLoop();
     kulisseAus();
     shell.closeOverlay();
+    if (gl && view.zaeh > 3) auf2d();
     zufall.neu();
     shell.setPhase("intro");
     state.S = kern.neuerLauf(kern.neueWelt(() => zufall.zahl()));
@@ -227,7 +228,7 @@
       // Mit dem Weg der Hand schmilzt der Abstand.
       const l = Math.hypot(p.x - zeiger.x, p.y - zeiger.y) / view.s;
       const o = Math.hypot(zeiger.ox, zeiger.oy);
-      const k = o > 0 ? Math.max(0, 1 - (l * 0.6) / o) : 0;
+      const k = o > 0 ? Math.max(0, 1 - (l * 1.2) / o) : 0;
       zeiger.ox *= k; zeiger.oy *= k;
     }
     zeiger.x = p.x; zeiger.y = p.y;
@@ -280,7 +281,8 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappMotte = {
-    K, kern, state, view, takt, zeichnen, losGehts, kursText, pilot, bild, mitWebgl: Boolean(gl),
+    K, kern, state, view, takt, zeichnen, losGehts, kursText, pilot, bild, auf2d,
+    get mitWebgl() { return Boolean(gl); },
     // Wo ein Punkt der Welt gerade im Bild steht (CSS-Pixel der Leinwand).
     bildVon: (x, y) => ({ x: bildX(x), y: bildY(y) }),
     // Der eingebaute Pilot fliegt (true, oder { lese, streu, mut, … }) oder die Hand (false).

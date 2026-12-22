@@ -73,7 +73,8 @@ alles andere ist ein einziger Stapel Vierecke aus einem gemalten Bogen
 ein 0,9 s langes Band Licht: Zusammen zeichnen sie das Muster nach wie eine
 Langzeitbelichtung. Säume, Ringe und Kerne kommen in drei Lagen, damit jeder
 Funke lesbar bleibt. Höchstens 3,2 Millionen Bildpunkte; `gueteTakt` malt mit
-weniger, wenn es zäh wird. Geht der WebGL-Kontext verloren, wird er neu
+weniger, wenn es zäh wird; bleibt es das (WebGL ohne Grafikkarte), nimmt die
+nächste Runde die 2D-Leinwand (`auf2d`). Geht der WebGL-Kontext verloren, wird er neu
 aufgebaut. Ohne WebGL 2 zeichnet dieselbe Szene mit denselben Vierecken auf
 eine 2D-Leinwand (`viereck2d`, `boden2dMalen`; zum Anschauen
 `?ohne-webgl=1`). Bei `prefers-reduced-motion` rüttelt nichts.

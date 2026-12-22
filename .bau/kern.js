@@ -20,7 +20,7 @@
       SATZ: [10, 6, 3, 1],        // Punkte je Sekunde darin
       R_MOTTE: 9,                 // der Leib der Motte – Flügel zählen nicht
       R_FUNKE: 9,                 // ein Funke (gemalt ist er grösser)
-      V_MAX: 96,                  // so weit kommt sie höchstens je Schritt
+      V_MAX: 150,                 // so weit kommt sie höchstens je Schritt
       START_Y: 330,               // hier beginnt sie: unter dem Feuer
       WEG: 640,                   // so weit draussen ist ein Funke verglüht
       MAX: 420,                   // Plätze für Funken

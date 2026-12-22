@@ -430,11 +430,23 @@
   // Wird es zäh, malt die Szene mit weniger Bildpunkten – flüssig geht vor.
   function gueteTakt(sekunden) {
     if (view.fest || state.phase === "bereit" || sekunden > 0.2 || document.hidden) { view.langsam = 0; return; }
+    view.schnitt += (sekunden - view.schnitt) * 0.06;
+    // Hat weniger Auflösung nichts gebracht und kommt genau jedes zweite Bild,
+    // spart das Gerät Strom (30 Bilder je Sekunde): zurück zur vollen Schärfe.
+    if (view.vorher) {
+      view.seit += sekunden;
+      if (view.seit > 1.3) {
+        if (view.schnitt > 0.0315 && view.schnitt < 0.0352 && view.schnitt > view.vorher * 0.93) { view.guete = 1; view.fest = true; view.cssW = 0; }
+        view.vorher = 0;
+      }
+      return;
+    }
     if (sekunden > 0.0215) view.langsam += sekunden;
     else view.langsam = Math.max(0, view.langsam - sekunden * 0.6);
     if (sekunden < 0.0185) view.schnell += sekunden; else view.schnell = 0;
     let neu = view.guete;
-    if (view.langsam > 0.9) neu = Math.max(0.45, view.guete * 0.82);
+    if (gl && view.guete < 0.5 && sekunden > 0.036) view.zaeh = (view.zaeh || 0) + sekunden;
+    if (view.langsam > 0.9) { neu = Math.max(0.45, view.guete * 0.82); if (neu < view.guete) { view.vorher = view.schnitt; view.seit = 0; } }
     else if (view.schnell > 12 && view.guete < 0.99 && view.hoch < 1) { neu = Math.min(1, view.guete / 0.82); view.hoch += 1; }
     if (neu === view.guete) return;
     view.guete = neu;

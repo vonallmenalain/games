@@ -142,10 +142,10 @@
       const vor = st.phase;
       zeig("pointerdown", 200, 650);
       const los = st.phase, y0 = st.my, x0 = st.mx;
-      zeig("pointermove", 230, 640);
+      zeig("pointermove", 212, 646);
       H.takt(1 / 60);
       const gleich = { x: st.mx - x0, y: st.my - y0, soll: 1.2 / H.view.s };
-      zeig("pointerup", 230, 640);
+      zeig("pointerup", 212, 646);
       zeig("pointerdown", 100, 700);
       const x1 = st.mx, y1 = st.my;
       for (let i = 0; i < 6; i += 1) H.takt(1 / 60);
@@ -176,7 +176,7 @@
       const b = H.bildVon(st.mx, st.my);
       return { phase: st.phase, sprung, neben: Math.hypot(b.x - 260, b.y - 560), rollt: window.scrollY };
     });
-    pruefe(finger.vor === "bereit" && finger.los === "spiel" && Math.abs(finger.gleich.x - 30 * finger.gleich.soll) < 1 && Math.abs(finger.gleich.y + 10 * finger.gleich.soll) < 1
+    pruefe(finger.vor === "bereit" && finger.los === "spiel" && Math.abs(finger.gleich.x - 12 * finger.gleich.soll) < 1 && Math.abs(finger.gleich.y + 4 * finger.gleich.soll) < 1
       && finger.neu < 1 && finger.links < -100 && finger.kern < 60 && !finger.aus && finger.rollt === 0 && weg === "0"
       && taste.phase === "spiel" && taste.weg < -120 && maus.phase === "spiel" && maus.sprung < 40 && maus.neben < 6 && maus.rollt === 0,
       `Motte: Finger, Maus oder Pfeiltasten führen die Motte nicht wie beschrieben (oder der Satz bleibt stehen): ${JSON.stringify({ finger, weg, taste, maus })}`);

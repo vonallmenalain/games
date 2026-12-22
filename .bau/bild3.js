@@ -52,7 +52,7 @@
         // Pfeile laufen in die Richtung, in die sie stösst.
         for (let i = 0; i < 5; i += 1) { const k = ((i / 5) + da * 0.0009) % 1, q = k * b.lang; farbe(0.85, 0.94, 1, a * Math.min(1, 2 * Math.sin(k * Math.PI)), 0.4); for (const s of [-1, 1]) band(R.voll, b.x0 + b.c * (q - 25) - b.s * 25 * s, b.y0 + b.s * (q - 25) + b.c * 25 * s, b.x0 + b.c * q, b.y0 + b.s * q, 9); }
       }
-      if (TT > b.tS) { const w = kern.flederWeg(b, TT); farbe(0.02, 0.01, 0.06, 0.5); schattenVon(b.x0 + b.c * w, b.y0 + b.s * w, b.c, b.s, 210, 0.20); }
+      if (TT > b.tS) { const w = kern.flederWeg(b, TT); farbe(0.02, 0.01, 0.06, 0.5); schattenVon(b.x0 + b.c * w, b.y0 + b.s * w, b.c, b.s, 300, 0.20); }
     }
     // Glutregen: der Kreis am Boden, wo es einschlägt.
     for (let i = S.iR; i < W.regen.length; i += 1) {
@@ -143,7 +143,7 @@
     if (state.endet) { zeichneEnde(); return; }
     const x = state.mx, y = state.my;
     const nah = state.nah;
-    const L = 0.80 + 0.28 * nah * state.flacker;
+    const L = 0.95 + 0.18 * nah * state.flacker;
     const f = JETZT.f2;
     motteMalen(x, y, state.blick, state.schlag * 3.6, state.neig, 98,
       L * lerp(1, f[0], 0.35), L * lerp(1, f[1], 0.35), L * lerp(1, f[2], 0.35));
@@ -195,8 +195,8 @@
       const w = kern.flederWeg(b, state.endet && state.grund === "fledermaus" ? state.dauer + (state.zeit - state.endet) * 900 : TT);
       const x = b.x0 + b.c * w, y = b.y0 + b.s * w;
       farbe(0.62, 0.70, 1, 0.42, 1); band(R.schweif, x - b.c * 420, y - b.s * 420, x, y, 120);
-      farbe(0.70, 0.78, 1, 0.55, 1); punkt(R.halo, x, y, 120);
-      fledermausMalen(x, y, Math.atan2(b.s, b.c), state.zeit * 24, 210, 1, 1);
+      farbe(0.70, 0.78, 1, 0.6, 1); punkt(R.halo, x, y, 170);
+      fledermausMalen(x, y, Math.atan2(b.s, b.c), state.zeit * 24, 310, 1, 1);
     }
   }
   function fledermausMalen(x, y, w, schlag, gr, hell, a) {

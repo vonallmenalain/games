@@ -8,7 +8,7 @@
   // Nebelmeer. Hoch und quer zeigen dieselbe Welt.
   const view = {
     dpr: 1, cssW: 0, cssH: 0, frei: 0, pw: 0, ph: 0, s: 0.36, cx: 0, cy: 0, hochkant: true,
-    guete: 1, langsam: 0, schnell: 0, hoch: 0, fest: false,
+    guete: 1, langsam: 0, schnell: 0, hoch: 0, fest: false, schnitt: 0.016, vorher: 0, seit: 0,
     ox: 0, oy: 0, z: 1,      // was die Kamera gerade dazutut: Versatz (Einheiten), Zoom
   };
   const HALB = 541;                // so weit reicht das Bild auf der kurzen Seite
@@ -35,7 +35,10 @@
     // deutlich weniger (dann malt der Prozessor).
     const grenze = gl ? 3.2e6 : 1.4e6;
     const dpr = clamp(Math.min(shellApi.geraetDpr(), Math.sqrt(grenze / (cssW * cssH))), 0.7, 2);
-    const frei = Math.min(cssH * 0.3, shell?.frei?.(feld) || 0);
+    // Während der Runde bleibt das Feuer, wo es ist – auch wenn sich oben die
+    // Leiste ändert.
+    const laeuft = (state.phase === "spiel" || state.phase === "zuschauen") && cssW === view.mW && cssH === view.mH;
+    const frei = laeuft ? view.frei : Math.min(cssH * 0.3, shell?.frei?.(feld) || 0);
     if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr && frei === view.frei) return;
     const andere = cssW !== view.mW || cssH !== view.mH || frei !== view.frei;
     view.cssW = cssW; view.cssH = cssH; view.dpr = dpr; view.frei = frei;
@@ -70,7 +73,7 @@
     { amb: [0.20, 0.19, 0.40], n1: [0.62, 0.47, 0.70], n2: [0.17, 0.15, 0.36], f1: [1.0, 0.40, 0.10], f2: [1.0, 0.70, 0.34], k1: [0.95, 0.22, 0.04], k2: [1.0, 0.58, 0.12], k3: [1.0, 0.95, 0.72] },
     { amb: [0.12, 0.13, 0.32], n1: [0.36, 0.38, 0.68], n2: [0.09, 0.10, 0.27], f1: [1.0, 0.16, 0.34], f2: [1.0, 0.50, 0.56], k1: [0.80, 0.04, 0.24], k2: [1.0, 0.26, 0.40], k3: [1.0, 0.88, 0.86] },
     { amb: [0.07, 0.11, 0.23], n1: [0.22, 0.38, 0.52], n2: [0.05, 0.09, 0.20], f1: [0.08, 0.80, 0.52], f2: [0.50, 1.0, 0.74], k1: [0.0, 0.50, 0.36], k2: [0.18, 0.92, 0.58], k3: [0.86, 1.0, 0.90] },
-    { amb: [0.10, 0.11, 0.28], n1: [0.46, 0.50, 0.82], n2: [0.10, 0.11, 0.30], f1: [0.42, 0.34, 1.0], f2: [0.74, 0.72, 1.0], k1: [0.26, 0.16, 0.86], k2: [0.48, 0.50, 1.0], k3: [0.93, 0.95, 1.0] },
+    { amb: [0.10, 0.11, 0.28], n1: [0.46, 0.50, 0.82], n2: [0.10, 0.11, 0.30], f1: [0.40, 0.20, 1.0], f2: [0.72, 0.56, 1.0], k1: [0.26, 0.16, 0.86], k2: [0.48, 0.50, 1.0], k3: [0.93, 0.95, 1.0] },
     { amb: [0.34, 0.26, 0.38], n1: [1.0, 0.68, 0.58], n2: [0.44, 0.26, 0.44], f1: [1.0, 0.50, 0.14], f2: [1.0, 0.82, 0.48], k1: [1.0, 0.32, 0.05], k2: [1.0, 0.70, 0.18], k3: [1.0, 0.98, 0.84] },
   ];
   const stimmung = (n) => STIMMUNG[n < STIMMUNG.length ? n : 1 + ((n - 1) % (STIMMUNG.length - 1))];

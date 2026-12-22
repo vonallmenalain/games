@@ -1,0 +1,4 @@
+17 Prüfungen im Browser.
+
+1 Befund:
+  - Motte: Finger, Maus oder Pfeiltasten führen die Motte nicht wie beschrieben (oder der Satz bleibt stehen): {"finger":{"vor":"bereit","los":"spiel","gleich":{"x":45.99676596608551,"y":-15.332255322028516,"soll":3.0914285714285716},"neu":49.2747066094997,"links":-138.73962310894265,"kern":0.2710523708715722,"aus":false,"rollt":0},"weg":"0","taste":{"phase":"spiel","weg":-228.1863068052794},"maus":{"phase":"spiel","sprung":0,"neben":24.900888330457175,"rollt":0}}

@@ -243,7 +243,7 @@
   }
   function weltHochladen() {
     textur("dinge", () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, welt.dinge), gl.LINEAR, gl.CLAMP_TO_EDGE);
-    textur("schatten", () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, welt.schatten), gl.LINEAR, gl.CLAMP_TO_EDGE);
+    textur("schatten", () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, welt.schatten), gl.LINEAR, gl.CLAMP_TO_EDGE);
   }
   // Die Alp zur Grösse des Bildes – beim Start und wenn es sich dreht.
   function weltMalen() {
@@ -278,6 +278,18 @@
     canvas.addEventListener("webglcontextrestored", () => {
       try { grafikBauen(); bild.verloren = false; } catch (fehler) { console.warn(fehler); }
     });
+  }
+
+  // Malt ein Rechner WebGL ohne Grafikkarte (alles auf dem Prozessor), bleibt es
+  // auch mit wenig Bildpunkten zäh: Dann nimmt die nächste Runde die 2D-Leinwand.
+  function auf2d() {
+    const neu = canvas.cloneNode(false);
+    canvas.replaceWith(neu);
+    canvas = neu;
+    gl = null;
+    bild.ok = false;
+    zweiD = canvas.getContext("2d", { alpha: false });
+    Object.assign(view, { zaeh: 0, guete: 1, langsam: 0, schnell: 0, vorher: 0, cssW: 0, mW: 0, schnitt: 0.016 });
   }
 
   // ---------------------------------------------------------------------------
