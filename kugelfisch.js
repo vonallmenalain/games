@@ -2407,9 +2407,14 @@
       // Räuber, an denen er schon vorbei ist: abgeschreckt.
       while (state.raeuberNr < plan.raeuber.length && plan.raeuber[state.raeuberNr].t <= state.uhr + 1e-3) {
         const r = plan.raeuber[state.raeuberNr];
+        const endet = art === r.art && Math.abs(r.t - state.uhr) < 0.25;
+        // Der Ort ist gerundet und kann dem Ende um ein Bild vorauseilen: Ist
+        // der Fisch hier schlank, schreckt er niemanden ab – kurz abwarten, ob
+        // der Lauf an diesem Räuber endet.
+        if (!endet && p < P_SCHRECK - 1 / 30 && state.uhr - r.t < 0.25) break;
         state.raeuberNr += 1;
         // Der Räuber, an dem der Lauf endet, beisst zu.
-        if (art === r.art && Math.abs(r.t - state.uhr) < 0.25) continue;
+        if (endet) continue;
         if (r.flucht === undefined) {
           r.flucht = r.t;
           r.weg = r.t;

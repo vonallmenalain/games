@@ -891,6 +891,22 @@
     "jahreszeiten.absturz": { s: "fall" },
     "jahreszeiten.aufprall": { s: "whomp" },
     "jahreszeiten.glocke": { s: "glocke" },
+    // Fuchs und Meute: der Lauf durch den Schnee und der Nachtwind als Kulissen,
+    // dazu Haken, Gebell, Baum, Zaun, Eis und Huhn.
+    "fuchs.lauf": { s: "a-schnee", schleife: true },
+    "fuchs.nacht": { s: "a-wind", schleife: true },
+    "fuchs.haken": { s: "schnee-sturz" },
+    "fuchs.bellen": { s: "wuff" },
+    "fuchs.baum": { s: "whomp-weich" },
+    "fuchs.zaun": { s: "krach" },
+    "fuchs.eis": { s: "knirsch" },
+    "fuchs.wasser": { d: "platsch" },
+    "fuchs.huhn": { s: "flatter" },
+    "fuchs.treffer": { s: "marimba" },
+    "fuchs.pfiff": { s: "pfiff" },
+    "fuchs.sprint": { s: "woosh-kurz" },
+    "fuchs.gefangen": { s: "schnee-landung" },
+    "fuchs.ende": { s: "ab-sanft" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -943,6 +959,7 @@
     channelZap: "zapping",
     knightRun: "roesselsprung",
     seasonRun: "jahreszeiten",
+    foxHunt: "fuchs",
   };
 
   // ---------------------------------------------------------------------------

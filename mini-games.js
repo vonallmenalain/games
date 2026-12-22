@@ -162,6 +162,7 @@
     { id: "channelZap", seite: "zapping", page: "zapping" },
     { id: "knightRun", seite: "roesselsprung", page: "roesselsprung" },
     { id: "seasonRun", seite: "jahreszeiten", page: "jahreszeiten" },
+    { id: "foxHunt", seite: "fuchs", page: "fuchs" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -218,6 +219,7 @@
     channelZap: "2026-12-22",
     knightRun: "2026-12-22",
     seasonRun: "2026-12-22",
+    foxHunt: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -381,6 +383,9 @@
     knightRun: 1,
     // Jahreszeiten: neu; ein Tipp wechselt Sommer und Winter, lesen und im richtigen Moment wechseln.
     seasonRun: 1,
+    // Fuchs und Meute: Winternacht von oben – der Fuchs rennt immer, links und rechts drehen ihn, beide zusammen
+    // schlagen einen Haken; die schnelleren Hunde krachen in Bäume, Zäune und ineinander
+    foxHunt: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -700,6 +705,10 @@
     // Jahreszeiten: c trägt die Tipps (Bits 4, 8, 16) – daraus und aus der Saat läuft sie beim Zuschauen
     // neu.
     seasonRun: { fassung: "j1", eingabe: "c" },
+    // Fuchs und Meute: a und b, wo der Fuchs ist (Dezimeter); c, was in den drei Schritten vor der Probe
+    // gedrückt war (0 bis 4 je Schritt, zur Basis 5), dazu 128, wenn hier Schluss war. Beim Zuschauen
+    // rechnet das Spiel den Lauf aus Saat und Eingaben Schritt für Schritt neu.
+    foxHunt: { fassung: "f1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
