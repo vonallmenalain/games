@@ -396,6 +396,7 @@
     // Hochkant steht er unter dem Platz, quer am unteren Rand.
     const oben = view.hoch ? `${Math.round(view.markt.oy + (view.cssH - view.markt.oy) * 0.56)}px` : "";
     if (promptEl.style.top !== oben) promptEl.style.top = oben;
+    promptEl.classList.toggle("aps-unten", !view.hoch);
   }
 
   function zaehleHoch(ziel) {

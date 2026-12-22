@@ -306,13 +306,13 @@
   // ---------------------------------------------------------------------------
   function volkMalen(F, A, jubelt, reihe) {
     const r = kern.wuerfel(88 + reihe * 7);
-    const s = (A.hoch ? 1.5 : 1.15) * (reihe ? 1 : 0.82), hoehe = 3.1 * s;
+    const s = (A.hoch ? 1.5 : 1.15) * (reihe ? 1 : 0.86), hoehe = 3.1 * s;
     const m = A.mc * view.dpr, c = leinwand(view.pw + 2 * m, hoehe * m), x = c.getContext("2d");
     x.setTransform(m, 0, 0, -m, m - A.L * m, hoehe * m);
     const farbe = reihe ? F.volk : F.mitteS, kante = reihe ? F.mitteS : F.mitteL;
     const luecke = A.hoch ? 0 : 5.4;
     for (let px = A.L - 0.6 + reihe * 0.4; px < A.R + 0.8; px += (0.86 + r() * 0.3) * s) {
-      const h = (1.18 + r() * 0.3) * s, art = Math.floor(r() * 5), arm = r();
+      const h = (1.18 + r() * 0.3 + (reihe ? 0 : 0.42)) * s, art = Math.floor(r() * 5), arm = r();
       if (Math.abs(px) < luecke) continue;
       fl(x, farbe, [px - 0.52 * s, -0.4, px - 0.5 * s, h - 0.5 * s, px - 0.3 * s, h - 0.26 * s, px + 0.3 * s, h - 0.26 * s, px + 0.5 * s, h - 0.5 * s, px + 0.52 * s, -0.4]);
       fl(x, kante, [px - 0.52 * s, -0.4, px - 0.5 * s, h - 0.5 * s, px - 0.3 * s, h - 0.26 * s, px - 0.18 * s, h - 0.26 * s, px - 0.38 * s, h - 0.54 * s, px - 0.42 * s, -0.4]);
@@ -338,7 +338,7 @@
       if (!v) continue;
       const hub = Math.abs(Math.sin(t * 8 + i * 1.7)) * 0.34 * j + Math.sin(t * 1.1 + i) * 0.03 + 0.12 * state.raunen;
       // Hochkant füllen sie den Fuss des Blatts, quer schauen sie an den Seiten herein.
-      const grund = V.hoch ? V.B - (i ? 0.55 : -0.35) + 0 : V.B - (i ? 0.75 : 0.1);
+      const grund = V.hoch ? V.B - (i ? 0.6 : 0.12) : V.B - (i ? 0.75 : 0.1);
       g.drawImage(v.c, Math.round(-v.m + Math.sin(t * 0.7 + i * 2) * M(0.06) * (0.4 + j)), Math.round(Y(grund + v.hoehe + hub)));
     }
   }

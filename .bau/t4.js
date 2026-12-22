@@ -102,11 +102,27 @@
     g.save(); window.LernappGeist.namen(g, namen, { breit: view.cssW, hoch: view.cssH }); g.restore();
   }
 
+  // Ein Plakat hinlegen – ganz, oder (im Wechsel) nur so weit der Kreis
+  // reicht: in schmalen Streifen kopiert statt mit einer weichen Maske, das
+  // ist viel billiger; die Treppen verdeckt der Ring.
+  let kreis = null;
+  function blattLegen(c) {
+    pixel();
+    if (!kreis) { g.drawImage(c, 0, 0); return; }
+    const { x, y, r } = kreis, h = 6;
+    for (let py = Math.max(0, Math.floor((y - r) / h) * h); py < Math.min(view.ph, y + r); py += h) {
+      const dy = Math.max(Math.abs(py - y), Math.abs(py + h - y)) - h * 0.5, l = r * r - dy * dy;
+      if (l <= 0) continue;
+      const b = Math.sqrt(l), x0 = Math.max(0, Math.round(x - b)), x1 = Math.min(view.pw, Math.round(x + b)), hh = Math.min(h, view.ph - py);
+      if (x1 > x0) g.drawImage(c, x0, py, x1 - x0, hh, x0, py, x1 - x0, hh);
+    }
+    g.save(); g.beginPath(); g.arc(x, y, r, 0, TAU); g.clip();
+  }
+
   // Der Markt mit allem, was darauf geschieht.
   function zeichneMarkt(sz, ruht) {
     const A = V, S = lauf(), t = tSek(), b = plakatHolen(sz, true);
-    pixel();
-    g.drawImage(b.c, 0, 0);
+    blattLegen(b.c);
     welt();
     zeichneWolken(A);
     const wind = ruht ? 0 : state.windBild;
@@ -285,8 +301,7 @@
   function zeichneSchuss(sz) {
     const S = lauf(), X0 = S.schuss, t = tSek(), b = plakatHolen(sz, true), A = V;
     const B = X0 ? X0.B : state.letzter;
-    pixel();
-    g.drawImage(b.c, 0, 0);
+    blattLegen(b.c);
     if (!B) return;
     welt();
     const ziel = X0 ? kern.zielOrt(S, tau) : { x: B.x, y: B.y };
@@ -356,11 +371,12 @@
       const k = clamp((state.zeit - w.t0) / w.dauer, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);
       // Der Mittelpunkt steht in der alten Ansicht.
       const cx = X(w.x), cy = Y(w.y), weit = Math.hypot(Math.max(cx, view.pw - cx), Math.max(cy, view.ph - cy)) + 40, r = weit * e;
-      pixel(); g.save(); g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.clip();
+      kreis = { x: cx, y: cy, r };
       szeneMalen(w.zu, schussLaeuft(w.zu));
-      pixel(); g.restore(); pixel();
+      kreis = null;
+      g.restore(); pixel();
       const d = view.dpr;
-      g.strokeStyle = CREME; g.lineWidth = 12 * d * (1 - 0.6 * k); g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke();
+      g.strokeStyle = CREME; g.lineWidth = 13 * d * (1 - 0.45 * k); g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke();
       g.strokeStyle = TINTE; g.lineWidth = 4 * d; g.beginPath(); g.arc(cx, cy, r + 11 * d, 0, TAU); g.stroke();
       if (k >= 1) { state.szene = w.zu; state.wechsel = null; }
     }
@@ -378,22 +394,21 @@
     if (t < 0) return;
     if (t > W.dauer) { state.wort = null; return; }
     const A = view.markt, d = view.dpr, bw = wortBreite(W.text);
-    const h = Math.min((view.hoch ? 0.8 : 0.42) * view.cssW / bw, (view.hoch ? 1.55 : 1.3) * A.mc) * d, y0 = (view.frei + 10) * d + h * 1.24;
-    let px = view.pw / 2 - bw * h / 2;
-    g.lineCap = "butt"; g.lineJoin = "miter"; g.miterLimit = 3;
-    let i = 0;
-    for (const z of W.text) {
-      const [b, ...zuege] = SCHRIFT[z];
-      // Buchstabe um Buchstabe fällt das Wort ins Bild.
-      const k = clamp((t - i * 0.045) / 0.22, 0, 1), aus = clamp((W.dauer - t - (W.text.length - i) * 0.02) / 0.25, 0, 1), dy = (1 - k) * (1 - k) * -h * 1.6;
-      g.globalAlpha = Math.min(k, aus);
-      g.setTransform(h, 0, 0, -h, px, y0 + dy);
-      for (const farbe of [TINTE, CREME]) {
-        g.strokeStyle = farbe; g.lineWidth = farbe === TINTE ? 0.33 : 0.2;
-        g.lineCap = farbe === TINTE ? "square" : "butt";
+    const h = Math.min((view.hoch ? 0.8 : 0.42) * view.cssW / bw, (view.hoch ? 1.55 : 1.3) * A.mc) * d, y0 = (view.frei + 8) * d + h * 1.2;
+    g.lineJoin = "miter"; g.miterLimit = 1.6;
+    // Zuerst alle dunklen Ränder, dann alle Buchstaben.
+    for (const farbe of [TINTE, CREME]) {
+      let px = view.pw / 2 - bw * h / 2, i = 0;
+      g.strokeStyle = farbe; g.lineWidth = farbe === TINTE ? 0.36 : 0.21; g.lineCap = farbe === TINTE ? "square" : "butt";
+      for (const z of W.text) {
+        const [, ...zuege] = SCHRIFT[z];
+        // Buchstabe um Buchstabe fällt das Wort ins Bild.
+        const k = clamp((t - i * 0.045) / 0.22, 0, 1), aus = clamp((W.dauer - t - (W.text.length - i) * 0.02) / 0.25, 0, 1), dy = (1 - k) * (1 - k) * -h * 1.6;
+        g.globalAlpha = Math.min(k, aus);
+        g.setTransform(h, 0, 0, -h, px, y0 + dy);
         for (const p of zuege) { g.beginPath(); g.moveTo(p[0], p[1]); for (let j = 2; j < p.length; j += 2) g.lineTo(p[j], p[j + 1]); g.stroke(); }
+        px += nach(W.text, i) * h; i += 1;
       }
-      px += (b + LUECKE) * h; i += 1;
     }
     g.globalAlpha = 1; pixel();
   }
@@ -429,7 +444,8 @@
     } else if (state.demo || (state.phase === "zuschauen" && !state.endet) || (state.autopilot && state.phase === "spiel" && !state.endet)) {
       if (state.sehne < 0.05) return;
       const l = state.sehne * ZUG_VOLL * d;
-      x0 = view.hoch ? view.pw * 0.5 : view.pw * 0.8; y0 = view.hoch ? view.markt.oy * d + (view.cssH - view.markt.oy) * 0.26 * d : view.ph * 0.66;
+      const sch = state.szene.art === "schuss";
+      x0 = view.hoch || sch ? view.pw * 0.5 : view.pw * 0.8; y0 = sch && !view.hoch ? view.ph * 0.9 : view.hoch ? view.markt.oy * d + (view.cssH - view.markt.oy) * 0.26 * d : view.ph * 0.66;
       x1 = x0 - Math.cos(state.w) * l; y1 = y0 + Math.sin(state.w) * l; voll = state.sehne > 0.97; a = 0.9;
     } else return;
     pixel(); g.globalAlpha = a; g.lineCap = "round";

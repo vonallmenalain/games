@@ -178,8 +178,8 @@
     const cssW = Math.max(80, feld.clientWidth);
     const cssH = Math.max(80, feld.clientHeight);
     let dpr = shellApi.bildpunkte(cssW, cssH, 2);
-    // Mehr als vier Millionen Bildpunkte bringt niemandem etwas.
-    dpr = Math.round(Math.max(1, Math.min(dpr, Math.sqrt(4e6 / (cssW * cssH)))) * 100) / 100;
+    // Mehr als gut drei Millionen Bildpunkte bringt niemandem etwas.
+    dpr = Math.round(Math.max(1, Math.min(dpr, Math.sqrt(3.4e6 / (cssW * cssH)))) * 100) / 100;
     const frei = Math.min(cssH * 0.3, shell?.frei?.(canvas) || 0);
     const sicher = Math.min(48, sicherUnten());
     if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr && frei === view.frei && sicher === view.sicher) return;
@@ -272,7 +272,7 @@
       fernL: "#9a8fb0", fernS: "#5d5488", bergL: "#e8d5c8", bergM: "#a487a6", bergS: "#54407c", bergD: "#36285a", schneeL: "#fdf4e2", schneeS: "#8d7db4",
       dunst: "#f0d68a", wald: "#33305e", wald2: "#25234a", stadtL: "#e9cf95", stadtS: "#6e5a80", dachL: "#574a80", dachS: "#372f5e", bauL: "#392f5c", bauS: "#221b40", holz: "#17122e",
       boden: "#b99a62", licht: "#ead08a", schatten: "#6f5a72", fuge: "#83695f", volk: "#1a1433", mitteL: "#6a547a", mitteS: "#35294f", fenster: "#ffe07a", fensterAus: "#2a2248",
-      fig: "#6a4f7c", figL: 0.12, figS: 0.35, wetter: "laub", wolken: ["#4a3a72", "#6d5a98", "#8f7db6"],
+      fig: "#6a4f7c", figL: 0.12, figS: 0.35, wetter: "laub", wolken: ["#a693c4", "#7d6aa8", "#584787", "#3f3168"],
     },
     { // Schnee.
       wort: "SCHNEE", himmel: "#a9c6d2", band: "#e2edee", strahl: null, sonne: null, sx: 0, sy: 9, sr: 0,
@@ -367,17 +367,19 @@
   // Ein Buchstabe als dicke Striche in einem Kasten der Höhe 1: grosse,
   // gerade Plakatschrift. Jede Form: [Breite, Züge …].
   const SCHRIFT = {
-    A: [0.78, [0, 0, 0.39, 1, 0.78, 0], [0.16, 0.32, 0.62, 0.32]], B: [0.6, [0, 0, 0, 1, 0.38, 1, 0.54, 0.86, 0.54, 0.68, 0.38, 0.54, 0, 0.54], [0.38, 0.54, 0.6, 0.38, 0.6, 0.16, 0.42, 0, 0, 0]],
-    C: [0.68, [0.68, 0.86, 0.5, 1, 0.2, 1, 0, 0.8, 0, 0.2, 0.2, 0, 0.5, 0, 0.68, 0.14]], D: [0.68, [0, 0, 0, 1, 0.4, 1, 0.68, 0.74, 0.68, 0.26, 0.4, 0, 0, 0]],
+    A: [0.8, [0, 0, 0.29, 1, 0.51, 1, 0.8, 0], [0.12, 0.32, 0.68, 0.32]], B: [0.6, [0, 0, 0, 1, 0.38, 1, 0.54, 0.86, 0.54, 0.68, 0.38, 0.54, 0, 0.54], [0.38, 0.54, 0.6, 0.38, 0.6, 0.16, 0.42, 0, 0, 0]],
+    C: [0.68, [0.68, 0.86, 0.5, 1, 0.2, 1, 0, 0.8, 0, 0.2, 0.2, 0, 0.5, 0, 0.68, 0.14]], D: [0.68, [0, 0.5, 0, 1, 0.42, 1, 0.68, 0.76, 0.68, 0.24, 0.42, 0, 0, 0, 0, 0.5]],
     E: [0.52, [0.52, 1, 0, 1, 0, 0, 0.52, 0], [0, 0.52, 0.42, 0.52]], F: [0.5, [0.5, 1, 0, 1, 0, 0], [0, 0.52, 0.42, 0.52]],
     G: [0.7, [0.68, 0.86, 0.5, 1, 0.2, 1, 0, 0.8, 0, 0.2, 0.2, 0, 0.5, 0, 0.7, 0.18, 0.7, 0.46, 0.4, 0.46]], H: [0.66, [0, 0, 0, 1], [0.66, 0, 0.66, 1], [0, 0.52, 0.66, 0.52]],
     I: [0.02, [0.01, 0, 0.01, 1]], L: [0.48, [0, 1, 0, 0, 0.48, 0]], M: [0.86, [0, 0, 0, 1, 0.43, 0.34, 0.86, 1, 0.86, 0]], N: [0.68, [0, 0, 0, 1, 0.68, 0, 0.68, 1]],
-    O: [0.76, [0.22, 0, 0, 0.22, 0, 0.78, 0.22, 1, 0.54, 1, 0.76, 0.78, 0.76, 0.22, 0.54, 0, 0.22, 0]], R: [0.62, [0, 0, 0, 1, 0.4, 1, 0.6, 0.84, 0.6, 0.62, 0.4, 0.46, 0, 0.46], [0.34, 0.46, 0.62, 0]],
+    O: [0.76, [0, 0.5, 0, 0.78, 0.22, 1, 0.54, 1, 0.76, 0.78, 0.76, 0.22, 0.54, 0, 0.22, 0, 0, 0.22, 0, 0.5]], R: [0.62, [0, 0, 0, 1, 0.4, 1, 0.6, 0.84, 0.6, 0.62, 0.4, 0.46, 0, 0.46], [0.34, 0.46, 0.62, 0]],
     S: [0.6, [0.58, 0.86, 0.42, 1, 0.16, 1, 0, 0.86, 0, 0.68, 0.14, 0.55, 0.46, 0.46, 0.6, 0.32, 0.6, 0.14, 0.44, 0, 0.16, 0, 0, 0.14]], T: [0.64, [0, 1, 0.64, 1], [0.32, 1, 0.32, 0]],
   };
   SCHRIFT["Ö"] = [...SCHRIFT.O, [0.24, 1.22, 0.25, 1.22], [0.51, 1.22, 0.52, 1.22]];
-  const LUECKE = 0.32;
-  const wortBreite = (t) => [...t].reduce((b, z) => b + SCHRIFT[z][0] + LUECKE, -LUECKE);
+  const LUECKE = 0.4;
+  // L und T rücken zusammen, sonst klafft dazwischen ein Loch.
+  const nach = (t, i) => SCHRIFT[t[i]][0] + LUECKE - (t[i] === "L" && t[i + 1] === "T" ? 0.2 : 0);
+  const wortBreite = (t) => [...t].reduce((b, _, i) => b + nach(t, i), -LUECKE);
 
   // ---------------------------------------------------------------------------
   // Das Plakat: der Markt
@@ -388,10 +390,12 @@
     const h = A.T + 1;
     x.fillStyle = P.himmel;
     x.fillRect(A.L - 1, A.B - 1, A.R - A.L + 2, A.T - A.B + 2);
+    yield;
     if (P.strahl) {
-      x.fillStyle = P.strahl;
       const n = 13;
       for (let i = 0; i < n; i += 1) {
+        if (i % 4 === 3) yield;
+        x.fillStyle = P.strahl;
         const w = 0.12 + (i / n) * TAU, b = TAU / n / 2;
         x.beginPath(); x.moveTo(P.sx, P.sy);
         x.lineTo(P.sx + Math.cos(w) * 34, P.sy + Math.sin(w) * 34); x.lineTo(P.sx + Math.cos(w + b) * 34, P.sy + Math.sin(w + b) * 34);
@@ -441,7 +445,7 @@
     if (P.wolken) {
       // Die Föhnmauer: eine Wand aus runden Wolken über den Gipfeln.
       P.wolken.forEach((c, i) => {
-        const y0 = 11.6 - i * 1.05;
+        const y0 = lerp(9.9, A.T - A.frei * 0.6, i / P.wolken.length);
         x.fillStyle = c;
         x.beginPath(); x.moveTo(A.L - 1, A.T + 2); x.lineTo(A.L - 1, y0);
         let px = A.L - 1;
@@ -460,7 +464,7 @@
     fl(x, o.L, [...zl, ...zg]);
     fl(x, o.S, [...zr, ...umgekehrt(zg)]);
     x.save();
-    weg(x, [...zl, ...umgekehrt(zr)]);
+    weg(x, [...zl, ...zr]);
     x.clip();
     yield;
     // Schnee: von oben bis zur Schneegrenze.
@@ -598,13 +602,16 @@
     }
   }
 
-  function* bodenMalen(x, A, r) {
+  function* bodenMalen(x, A) {
     fl(x, P.boden, [A.L - 1, 0.75, A.R + 1, 0.75, A.R + 1, A.B - 1, A.L - 1, A.B - 1]);
+    yield;
     // Ein Streifen Licht fällt quer über den Platz.
     fl(x, P.licht, [-3.4, 0.75, 0.6, 0.75, 6.2, A.B - 1, -4.4, A.B - 1]);
     fl(x, P.schatten, [A.L - 1, 0.75, -4.6, 0.75, -3.2, -0.6, -4.4, A.B - 1, A.L - 1, A.B - 1]);
     fl(x, P.schatten, [A.R + 1, 0.75, 4.3, 0.75, 5.2, -0.3, 8.2, A.B - 1, A.R + 1, A.B - 1]);
+    yield;
     // Das Pflaster: Bögen um die Mitte, wie auf alten Plätzen.
+    x.save(); x.beginPath(); x.rect(A.L - 1, A.B - 1, A.R - A.L + 2, 0.75 - A.B + 1); x.clip();
     x.strokeStyle = P.fuge; x.lineCap = "butt";
     for (let i = 0; i < 15; i += 1) {
       const R = 1.5 + i * (0.72 + i * 0.05);
@@ -612,14 +619,14 @@
       x.beginPath(); x.ellipse(0, -0.05, R, R * 0.3, 0, 0, TAU); x.stroke();
     }
     x.globalAlpha = 0.42;
-    for (let i = 0; i < 40; i += 1) { const w = (i / 40) * TAU; x.lineWidth = 0.03; x.beginPath(); x.moveTo(Math.cos(w) * 1.5, -0.05 + Math.sin(w) * 0.45); x.lineTo(Math.cos(w) * 16, -0.05 + Math.sin(w) * 4.8); x.stroke(); }
-    x.globalAlpha = 1;
+    for (let i = 0; i < 40; i += 1) { const w = (i / 40) * TAU; x.lineWidth = 0.03; x.beginPath(); x.moveTo(Math.cos(w) * 1.5, -0.05 + Math.sin(w) * 0.45); x.lineTo(Math.cos(w) * 30, -0.05 + Math.sin(w) * 9); x.stroke(); }
+    x.restore();
     yield;
   }
 
   // Körnung und Papier: feine helle und dunkle Tupfen wie bei einer Lithografie.
   let korn = null;
-  function koernen(x) {
+  function* koernen(x) {
     if (!korn) {
       korn = leinwand(220, 220);
       const k = korn.getContext("2d"), r = kern.wuerfel(4711);
@@ -628,9 +635,11 @@
         const s = r() < 0.85 ? 1 : 2; k.fillRect(r() * 220, r() * 220, s, s);
       }
     }
-    x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
-    x.fillStyle = x.createPattern(korn, "repeat"); x.fillRect(0, 0, view.pw, view.ph);
-    x.restore();
+    // In Streifen: ein ganzes Blatt auf einmal würde ein Bild lang stocken.
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.fillStyle = x.createPattern(korn, "repeat");
+    const h = Math.max(40, Math.round(300000 / view.pw));
+    for (let y = 0; y < view.ph; y += h) { x.fillRect(0, y, view.pw, h); yield; }
   }
 
   function* marktMalen(x, A) {
@@ -683,7 +692,7 @@
     tuermli(x, rs, 2.35, 0.86);
     if (!A.hoch || A.R > 6.5) { haus(x, rs, -8.6, 1.6, 3.2, 1.0, { riegel: true }); haus(x, rs, -11.3, 1.5, 2.8, 0.9, {}); haus(x, rs, 7.4, 1.6, 3.2, 1.0, { riegel: true }); haus(x, rs, 10.2, 1.6, 2.8, 1.0, {}); }
     yield;
-    yield* bodenMalen(x, A, r);
+    yield* bodenMalen(x, A);
     // Die Stange mit dem Hut des Vogts (der Hut selbst bewegt sich).
     strich(x, P.holz, 0.11, [1.72, 0.45, 1.72, 4.55], "butt"); fl(x, P.holz, [1.4, 0.35, 2.04, 0.35, 1.86, 0.62, 1.58, 0.62]);
     brunnen(x, -2.05);
@@ -691,7 +700,7 @@
     yield;
     randhaus(x, kern.wuerfel(62), 1, A);
     yield;
-    koernen(x);
+    yield* koernen(x);
   }
 
   // Der Brunnen mit seiner Säule.
@@ -711,9 +720,9 @@
     const D = Math.min(8.1, 6.5 + 0.45 * n), r = kern.wuerfel(300 + n);
     x.fillStyle = P.himmel; x.fillRect(A.L - 1, A.B - 1, A.R - A.L + 2, A.T - A.B + 2);
     const sx = D - 0.15, sy = A.hoch ? 5.0 : 4.3, sr = A.hoch ? 4.3 : 3.5;
+    yield;
     // Strahlen aus der Scheibe über den ganzen Himmel.
-    x.fillStyle = P.strahl;
-    for (let i = 0; i < 18; i += 1) { const w = (i / 18) * TAU + 0.08; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + Math.cos(w) * 40, sy + Math.sin(w) * 40); x.lineTo(sx + Math.cos(w + TAU / 36) * 40, sy + Math.sin(w + TAU / 36) * 40); x.closePath(); x.fill(); }
+    for (let i = 0; i < 18; i += 1) { if (i % 4 === 3) yield; x.fillStyle = P.strahl; const w = (i / 18) * TAU + 0.08; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + Math.cos(w) * 40, sy + Math.sin(w) * 40); x.lineTo(sx + Math.cos(w + TAU / 36) * 40, sy + Math.sin(w + TAU / 36) * 40); x.closePath(); x.fill(); }
     yield;
     // Ein Berg in Tinte.
     const f = { L: "#3f5785", M: "#2b426e", S: "#22365f", D: "#1a2c50", schneeL: "#7c8fae", schneeS: "#3a5280" };
@@ -723,10 +732,11 @@
     yield;
     // Die Linde, vor der Walter steht: Stamm und Krone.
     const ty = A.hoch ? 9.2 : 6.6;
-    fl(x, "#142242", [D + 0.42, 0.2, D + 0.5, 3.2, D + 0.36, ty, D + 2.4, ty, D + 1.75, 3.2, D + 2.1, 0.2]);
-    fl(x, "#22365f", [D + 0.42, 0.2, D + 0.5, 3.2, D + 0.36, ty, D + 0.62, ty, D + 0.72, 3.2, D + 0.66, 0.2]);
-    strich(x, "#142242", 0.3, [D + 0.7, ty * 0.72, D - 0.4, ty * 0.86, D - 1.3, ty + 0.5]); strich(x, "#142242", 0.2, [D + 0.9, ty * 0.8, D + 0.2, ty + 0.8]);
-    for (let i = 0; i < 46; i += 1) { const w = r() * TAU, e = Math.sqrt(r()); rund(x, i % 4 ? "#142242" : "#22365f", D + 0.9 + Math.cos(w) * e * 3.6, ty + 1.7 + Math.sin(w) * e * 1.7, 0.55 + r() * 0.75, 0.45 + r() * 0.5); }
+    fl(x, "#142242", [D - 1.35, 0.2, D - 0.86, 0.8, D - 0.74, 3.4, D - 0.95, ty, D + 1.5, ty, D + 1.0, 3.4, D + 1.1, 0.8, D + 1.7, 0.2]);
+    fl(x, "#22365f", [D - 1.35, 0.2, D - 0.86, 0.8, D - 0.74, 3.4, D - 0.95, ty, D - 0.62, ty, D - 0.5, 3.4, D - 0.58, 0.8, D - 0.8, 0.2]);
+    for (const [u, y0, y1] of [[0.1, 4.2, 5.6], [0.45, 1.2, 2.6], [-0.2, 5.2, 6.2], [0.7, 3.4, 4.9]]) strich(x, "#22365f", 0.06, [D + u, y0, D + u + 0.06, (y0 + y1) / 2, D + u - 0.03, y1]);
+    strich(x, "#142242", 0.34, [D - 0.5, ty * 0.76, D - 1.5, ty * 0.88, D - 2.3, ty + 0.5]); strich(x, "#142242", 0.26, [D + 0.9, ty * 0.78, D + 1.8, ty * 0.9, D + 2.4, ty + 0.4]);
+    for (let i = 0; i < 46; i += 1) { const w = r() * TAU, e = Math.sqrt(r()); rund(x, i % 4 ? "#142242" : "#22365f", D + 0.2 + Math.cos(w) * e * 3.6, ty + 1.7 + Math.sin(w) * e * 1.7, 0.55 + r() * 0.75, 0.45 + r() * 0.5); }
     yield;
     // Die Wachen: Hellebarden in Reih und Glied, davor das Volk – alles in Tinte.
     const reihe = (x0, x1, y, s, c, lanze) => {
@@ -751,14 +761,14 @@
     // Der Boden: Papier mit langen Schatten zu Tell hin.
     fl(x, P.boden, [A.L - 1, 0.85, A.R + 1, 0.85, A.R + 1, A.B - 1, A.L - 1, A.B - 1]);
     fl(x, P.licht, [sx - sr * 0.95, 0.85, sx + sr * 0.8, 0.85, sx + sr * 0.2, A.B - 1, sx - sr * 2.6, A.B - 1]);
-    fl(x, P.schatten, [D - 0.3, 0.12, D + 0.35, 0.12, D - 2.2, A.B - 1, D - 3.6, A.B - 1]);
-    fl(x, P.schatten, [D + 0.4, 0.2, D + 2.2, 0.2, D + 1.4, A.B - 1, D - 1.2, A.B - 1]);
+    fl(x, P.schatten, [D - 1.3, 0.2, D + 1.7, 0.2, D + 0.9, A.B - 1, D - 4.4, A.B - 1]);
     fl(x, P.schatten, [A.L - 1, 0.85, A.L + 1.6, 0.85, 0.2, -0.2, -0.9, -0.2, -2.4, A.B - 1, A.L - 1, A.B - 1]);
+    x.save(); x.beginPath(); x.rect(A.L - 1, A.B - 1, A.R - A.L + 2, 0.85 - A.B + 1); x.clip();
     x.strokeStyle = P.fuge; x.globalAlpha = 0.55;
     for (let i = 0; i < 12; i += 1) { const R = 1.7 + i * (0.8 + i * 0.06); x.lineWidth = 0.03 + i * 0.004; x.beginPath(); x.ellipse(D * 0.5, 0.1, R, R * 0.26, 0, 0, TAU); x.stroke(); }
-    x.globalAlpha = 1;
+    x.restore();
     yield;
-    koernen(x);
+    yield* koernen(x);
   }
 
   // ---------------------------------------------------------------------------
@@ -806,7 +816,7 @@
     for (const z of reihe) {
       const b = plakatHolen(z);
       if (b.fertig) continue;
-      do malStueck(b); while (!b.fertig && performance.now() - t0 < ms);
+      while (!b.fertig && performance.now() - t0 < ms) malStueck(b);
       return;
     }
     // Alles bereit: Was weder jetzt noch bald noch beim Neustart gebraucht wird, geht.
