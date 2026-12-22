@@ -2673,13 +2673,14 @@
     ortSetzen(bildDt);
     // Die anderen Läufe. Wem gerade zugeschaut wird, der ist kein Geist.
     state.geister.length = 0;
-    if (gegner && state.phase !== "bereit") for (const q of window.LernappGeist?.orte?.(gegner) || []) {
-      if (q.ziel || !(q.a > 0)) continue;
+    if (gegner && state.phase !== "bereit") (window.LernappGeist?.orte?.(gegner) || []).forEach((q) => {
+      if (q.ziel) return;
+      if (!(q.a > 0)) return;
       const u = clamp(Math.floor((Number(q.c) || 0) / 16) * K.FEIN, -90, 90), m = geistU.get(q.name + q.art) ?? u, n = m + (u - m) * Math.min(1, bildDt * 4);
       geistU.set(q.name + q.art, n);
       q.x = xBei(n, q.a); q.y = q.b; q.z = q.a;
       if (q.z > kam.z + 3 && q.z < kam.z + 900) state.geister.push(q);
-    }
+    });
     if (bild.ok && gl && !gl.isContextLost()) {
       talBauen(state.phase === "bereit" ? 5 : 1.6);
       maleWelt(bildDt);

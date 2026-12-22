@@ -6,7 +6,7 @@
   "einheit": "Punkte",
   "block": "4g112",
   "global": "LernappFahnenschwinger",
-  "text": "Fahnenschwinger: Eine riesige Fahne aus Seide, durch die das Licht scheint, und ein Band quer über die Wiese. Halten und schwingen, im Schwung hinauf loslassen, und wenn sie herunterkommt, am freien Griff wieder zupacken. Jeder Wurf muss über das Band, und das Band steigt. Der Alphornbläser hält seinen Ton nur kurz, dazu kommen Böen, ein zweites Band, eine schwere Fahne, Dohlen und der Zuwurf eines zweiten Schwingers. Jede halbe Drehung zählt.",
+  "text": "Fahnenschwinger: Die Fahne hinaufwerfen und am Griff wieder fangen – eine riesige Fahne aus Seide, durch die das Licht scheint, und ein Band quer über die Wiese. Halten und schwingen, im Schwung hinauf loslassen, und wenn sie herunterkommt, am freien Griff zupacken. Jeder Wurf muss über das Band, und das Band steigt. Der Alphornbläser hält seinen Ton nur kurz, dazu kommen Böen, ein zweites Band, eine schwere Fahne, Dohlen und der Zuwurf eines zweiten Schwingers. Jede halbe Drehung zählt.",
   "baut": "fahnenschwinger.js",
   "tierKommentar": "Eine Fahne schwingen, werfen und am Griff fangen; ein starrer Stock mit Trägheit und Drall, die Seide als Gitter in WebGL, das Band steigt mit jedem Wurf.",
   "ansehbar": "{ fassung: \"f1\", eingabe: \"abc\" }",

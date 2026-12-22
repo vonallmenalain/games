@@ -13,7 +13,7 @@
 .toe-feld { width: 100%; background: #2a2a2c; }
 .toe-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 /* Wer mitspielt: der Name unter seinem kleinen Krug. */
-.toe-name { position: absolute; left: 0; top: 0; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff1da; font-weight: 800; font-size: 10px; line-height: 1.3; text-shadow: 0 1px 2px rgba(20, 10, 6, 0.95); pointer-events: none; }
+.toe-name { position: absolute; left: 0; top: 0; max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff1da; font-weight: 800; font-size: 10px; line-height: 1.3; text-shadow: 0 1px 2px rgba(20, 10, 6, 0.95); pointer-events: none; }
 /* Ein Satz auf einem Schildchen unter der Scheibe – immer am selben Ort. */
 .toe-hinweis {
   position: absolute;

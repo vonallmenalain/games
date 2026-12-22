@@ -37,7 +37,7 @@ Stelle (`FEST`):
 | 33 | Pagen kommen entgegen |
 | 35,5 | Eisbecher: hoch, schwer, kippen früher |
 | 41 / 43 | Wintergarten; Charleston: schneller, der Boden stampft |
-| 54 | Drehbühne: Es zieht erst zur einen, dann zur anderen Seite |
+| 51,5 / 54 | eine Bar, dann die Drehbühne: Es zieht erst zur einen, dann zur anderen Seite |
 | 60,5 | Konfettikanone: 1,6 s Trommelwirbel, dann ein Stoss von der Seite |
 | 64 | das Schiff: Der ganze Saal schwankt, immer stärker |
 | 68,5 | die kleine Pyramide: drei Schalen, eine obenauf |
@@ -55,7 +55,14 @@ ungenau), 10. / 50. / 90. Perzentil:
 
 | Spieler | Sekunden | Punkte |
 | --- | --- | --- |
-| Neuling | 17 / 27 / 81 | 7 / 13 / 38 |
+| Neuling | 22 / 40 / 75 | 10 / 23 / 50 |
+| geübt | 25 / 76 / 110 | 18 / 60 / 99 |
+| Könner | 75 / 100 / 150 | 65 / 92 / 123 |
+
+Nachgebildete Spieler sind erfahrungsgemäss geschickter als echte; darum ist der
+Anfang so gelassen, wie er ist. Wer nichts tut, wild reisst, zittert oder pendelt,
+endet im Median nach 6 s mit höchstens 3 Punkten, wer am Rand steht, nach 17
+bis 22 s mit 3 bis 6.
 
 **Fairness.** Zusammenstösse zählen 20 cm um die Körpermitte und mit einer
 Ellipse, die schmaler ist als das Bild; Gäste greifen einen Meter weit. Rot

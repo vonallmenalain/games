@@ -66,7 +66,7 @@
         wuerfe: { min: Math.min(...alleWuerfe), max: Math.max(...alleWuerfe), verschieden: new Set(alleWuerfe).size },
         anfang: [...new Set(folge.map((f) => f.slice(0, 9).join(" ")))], danach: new Set(folge.map((f) => f.slice(9).join(" "))).size };
     });
-    pruefe(/links oder rechts|← oder →/.test(satz) && /lupf/.test(satz) && satz.length < 140, `Hosenlupf: Der Satz vor dem Start erklärt nicht, wie man drückt und lupft: «${satz}»`);
+    pruefe(/links oder rechts|← oder →/i.test(satz) && /lupf/i.test(satz) && satz.length < 140, `Hosenlupf: Der Satz vor dem Start erklärt nicht, wie man drückt und lupft: «${satz}»`);
     pruefe(befund.genau.every((r) => r.siege === 4 && r.gang === 4 && r.grund === "turner" && r.punkte === 40 + r.wuerfe) && new Set(befund.genau.map((r) => r.tick)).size === 3,
       `Hosenlupf: Der eingebaute Schwinger gewinnt nicht vier Gänge (je 10 und der Wurf), verliert danach nicht den fünften, oder die Welten gleichen sich: ${JSON.stringify(befund.genau)}`);
     pruefe(JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]), `Hosenlupf: Dieselbe Saat gibt nicht denselben Lauf: ${JSON.stringify([befund.genau[0], befund.nochmal])}`);

@@ -940,7 +940,7 @@
       plan.push(() => { if (w.volk) { const q = c.getContext("2d"); q.globalCompositeOperation = "source-atop"; q.fillStyle = w.volk; q.fillRect(0, 0, M.volkW, M.volkH); q.globalCompositeOperation = "source-over"; } });
     }
     plan.push(() => { malZ = 31; stellen(Z.boden, M.bodenW, M.bodenH); bodenMalen(Z.boden.getContext("2d"), M.bodenW, M.bodenH, m, w, art); });
-    plan.push(() => { malZ = 63; saegemehlMalen(Z.boden.getContext("2d"), M.bodenW, M.bodenH, m, w, art); });
+    for (const teil of [0, 1, 2]) plan.push(() => { malZ = 63 + teil; saegemehlMalen(Z.boden.getContext("2d"), M.bodenW, M.bodenH, m, w, art, teil); });
     plan.push(() => { malZ = 17; stellen(Z.vorn, M.vornW, M.vornH); vornMalen(Z.vorn.getContext("2d"), M.vornW, M.vornH, m, w); });
     plan.push(() => { Z.fertig = true; });
     // Nach jedem Stück gleich fertig malen lassen.
@@ -1180,19 +1180,19 @@
     }
   }
   // Der Ring aus Sägemehl: ein grosses, helles Rund mit Rand und Spuren.
-  function saegemehlMalen(q, W, H, m, w, art) {
+  function saegemehlMalen(q, W, H, m, w, art, teil) {
     const cx = W / 2, cy = (view.boden - view.rang0) * view.px, rx = 3.85 * m, hinten = 0.5 * m, vorn = Math.min(1.25 * m, H - cy - 0.1 * m);
     const rund = (dx, dy) => { q.beginPath(); q.ellipse(cx, cy, rx + dx, hinten + dy, 0, Math.PI, TAU); q.ellipse(cx, cy, rx + dx, vorn + dy, 0, 0, Math.PI); q.closePath(); };
-    rund(0.09 * m, 0.05 * m); q.fillStyle = farbeZw(w.saege[2], w.kontur, 0.35); q.fill();
-    rund(0, 0); const v = q.createLinearGradient(0, cy - hinten, 0, cy + vorn); v.addColorStop(0, farbeZw(w.saege[0], w.saege[2], 0.2)); v.addColorStop(0.35, w.saege[0]); v.addColorStop(1, farbeZw(w.saege[0], w.saege[1], 0.45)); q.fillStyle = v; q.fill();
-    q.save(); q.clip();
+    if (!teil) { rund(0.09 * m, 0.05 * m); q.fillStyle = farbeZw(w.saege[2], w.kontur, 0.35); q.fill();
+    rund(0, 0); const v = q.createLinearGradient(0, cy - hinten, 0, cy + vorn); v.addColorStop(0, farbeZw(w.saege[0], w.saege[2], 0.2)); v.addColorStop(0.35, w.saege[0]); v.addColorStop(1, farbeZw(w.saege[0], w.saege[1], 0.45)); q.fillStyle = v; q.fill(); }
+    rund(0, 0); q.save(); q.clip();
     // Gewischte Bögen im Sägemehl, dann Tausende Späne
     q.lineCap = "round";
-    for (let i = 0; i < 70; i += 1) { const f = mz(), y = cy - hinten + (hinten + vorn) * f, x = cx + mzs(rx), l = m * (0.2 + 0.7 * mz()); q.strokeStyle = farbeZw(w.saege[0], w.saege[mz() < 0.55 ? 1 : 2], 0.25 + mz() * 0.4); q.globalAlpha = 0.5; q.lineWidth = m * (0.012 + 0.045 * f * mz()); q.beginPath(); q.moveTo(x - l, y); q.quadraticCurveTo(x, y + mzs(0.09) * m, x + l, y + mzs(0.03) * m); q.stroke(); }
+    if (!teil) for (let i = 0; i < 70; i += 1) { const f = mz(), y = cy - hinten + (hinten + vorn) * f, x = cx + mzs(rx), l = m * (0.2 + 0.7 * mz()); q.strokeStyle = farbeZw(w.saege[0], w.saege[mz() < 0.55 ? 1 : 2], 0.25 + mz() * 0.4); q.globalAlpha = 0.5; q.lineWidth = m * (0.012 + 0.045 * f * mz()); q.beginPath(); q.moveTo(x - l, y); q.quadraticCurveTo(x, y + mzs(0.09) * m, x + l, y + mzs(0.03) * m); q.stroke(); }
     q.globalAlpha = 0.85;
-    for (let i = 0; i < 1500; i += 1) { const f = mz(), y = cy - hinten + (hinten + vorn) * f, x = cx + mzs(rx), b = m * (0.007 + 0.017 * f) * (0.6 + mz()); q.fillStyle = w.saege[mz() < 0.52 ? 1 : 2]; q.fillRect(x, y, b * (1 + mz()), b * 0.55); }
+    if (teil) for (let i = 0; i < 750; i += 1) { const f = mz(), y = cy - hinten + (hinten + vorn) * f, x = cx + mzs(rx), b = m * (0.007 + 0.017 * f) * (0.6 + mz()); q.fillStyle = w.saege[mz() < 0.52 ? 1 : 2]; q.fillRect(x, y, b * (1 + mz()), b * 0.55); }
     q.globalAlpha = 1;
-    if (art === "gewitter") for (let i = 0; i < 9; i += 1) { const x = cx + mzs(rx * 0.85), y = cy + vorn * (0.18 + 0.7 * mz()), b = m * (0.16 + 0.3 * mz()); q.fillStyle = "rgba(40, 52, 80, 0.55)"; q.beginPath(); q.ellipse(x, y, b, b * 0.17, 0, 0, TAU); q.fill(); q.strokeStyle = "rgba(190, 215, 225, 0.6)"; q.lineWidth = Math.max(1, m * 0.01); q.beginPath(); q.ellipse(x, y, b * 0.8, b * 0.12, 0, Math.PI * 1.1, Math.PI * 1.7); q.stroke(); }
+    if (teil === 2 && art === "gewitter") for (let i = 0; i < 9; i += 1) { const x = cx + mzs(rx * 0.85), y = cy + vorn * (0.18 + 0.7 * mz()), b = m * (0.16 + 0.3 * mz()); q.fillStyle = "rgba(40, 52, 80, 0.55)"; q.beginPath(); q.ellipse(x, y, b, b * 0.17, 0, 0, TAU); q.fill(); q.strokeStyle = "rgba(190, 215, 225, 0.6)"; q.lineWidth = Math.max(1, m * 0.01); q.beginPath(); q.ellipse(x, y, b * 0.8, b * 0.12, 0, Math.PI * 1.1, Math.PI * 1.7); q.stroke(); }
     q.restore();
     rund(0, 0); q.strokeStyle = w.kontur; q.lineWidth = Math.max(2, m * 0.022); q.stroke();
   }
@@ -1453,8 +1453,8 @@
   function messen() {
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth), cssH = Math.max(80, feld.clientHeight);
-    // Auf grossen Bildschirmen genügen gut drei Millionen Bildpunkte.
-    const px = Math.round(Math.min(shellApi.bildpunkte(cssW, cssH, 2), Math.max(1, Math.sqrt(3.3e6 / (cssW * cssH)))) * view.guete * 100) / 100;
+    // Auf grossen Bildschirmen genügen gut zwei Millionen Bildpunkte.
+    const px = Math.round(Math.min(shellApi.bildpunkte(cssW, cssH, 2), Math.max(1, Math.sqrt(2.4e6 / (cssW * cssH)))) * view.guete * 100) / 100;
     if (cssW === view.cssW && cssH === view.cssH && px === view.px) return;
     view.cssW = cssW; view.cssH = cssH; view.px = px; view.hoch = cssH > cssW;
     view.pw = Math.max(2, Math.round(cssW * px)); view.ph = Math.max(2, Math.round(cssH * px));
@@ -1543,31 +1543,43 @@
     return v;
   }
   const STREIFEN = 14;
-  function maleSchichten(Z, dy) {
-    const p = view.px, m = view.s * p, W = view.pw, cx = cam.x + RAND_X, wx = Math.round(cam.wx * p);
-    const sx0 = clamp(Math.round(cx * 0.1 * m), 0, Z.himmel.width - W);
-    g.drawImage(Z.himmel, sx0, 0, W, Z.himmel.height, 0, dy, W, Z.himmel.height);
-    maleFahnen(dy);
-    const y1 = Math.round(view.rang1 * p - 0.6 * m) + dy, vh = Z.volk.height, sx1 = clamp(Math.round(cx * 0.3 * m) + wx, 0, Z.volk.width - W);
-    if (state.jubel < 0.03 && state.welle < 0) g.drawImage(Z.volk, sx1, 0, W, vh, 0, y1, W, vh);
-    else {
-      const b = Math.ceil(W / STREIFEN);
-      for (let i = 0; i < STREIFEN; i += 1) {
-        const x = i * b, bb = Math.min(b, W - x), v = sprung((i + 0.5) / STREIFEN), auf = Math.round(v * 0.09 * m);
-        g.drawImage(v > 0.3 ? Z.jubel : Z.volk, sx1 + x, 0, bb, vh, x, y1 - auf, bb, vh);
-      }
-    }
-    const sx2 = clamp(Math.round(cx * m) - wx, 0, Z.boden.width - W), y2 = Math.round(view.rang0 * p) + dy;
-    g.drawImage(Z.boden, sx2, 0, W, Z.boden.height, 0, y2, W, Z.boden.height);
+  // Himmel, Volk und Boden eines Wetters, je von x0 bis x1 (Bildpunkte): so
+  // lassen sich beim Wechsel zwei Bilder nebeneinanderlegen, ohne etwas
+  // doppelt zu malen.
+  function legeHimmel(Z, dy, x0, x1) {
+    const sx = clamp(Math.round((cam.x + RAND_X) * 0.1 * view.s * view.px), 0, Z.himmel.width - view.pw), h = Z.himmel.height;
+    g.drawImage(Z.himmel, sx + x0, 0, x1 - x0, h, x0, dy, x1 - x0, h);
   }
-
-  // Das neue Wetter zieht von links über den Platz: Nur am weichen Rand
-  // liegen beide Bilder übereinander.
-  function aufziehen(dy) {
-    const W = view.pw, rand = Math.round(W * 0.34), n = 7, f = Math.round(wechsel * (W + rand));
-    const teil1 = (Z, x0, x1, a) => { x0 = Math.max(0, x0); x1 = Math.min(W, x1); if (x1 <= x0) return; g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, view.ph); g.clip(); g.globalAlpha = a; maleSchichten(Z, dy); g.restore(); };
-    teil1(B, f - rand, W, 1); teil1(A, 0, f - rand, 1);
-    for (let i = 0; i < n; i += 1) teil1(A, f - rand + Math.round((rand * i) / n), f - rand + Math.round((rand * (i + 1)) / n), 1 - (i + 0.5) / n);
+  function legeVolk(Z, dy, x0, x1) {
+    const p = view.px, m = view.s * p, W = view.pw, y1 = Math.round(view.rang1 * p - 0.6 * m) + dy, vh = Z.volk.height, sx = clamp(Math.round((cam.x + RAND_X) * 0.3 * m) + Math.round(cam.wx * p), 0, Z.volk.width - W);
+    if (state.jubel < 0.03 && state.welle < 0) { g.drawImage(Z.volk, sx + x0, 0, x1 - x0, vh, x0, y1, x1 - x0, vh); return; }
+    const b = Math.ceil(W / STREIFEN);
+    for (let i = 0; i < STREIFEN; i += 1) {
+      const a = Math.max(x0, i * b), e = Math.min(x1, i * b + b, W); if (e <= a) continue;
+      const v = sprung((i + 0.5) / STREIFEN), auf = Math.round(v * 0.09 * m);
+      g.drawImage(v > 0.3 ? Z.jubel : Z.volk, sx + a, 0, e - a, vh, a, y1 - auf, e - a, vh);
+    }
+  }
+  function legeBoden(Z, dy, x0, x1) {
+    const p = view.px, sx = clamp(Math.round((cam.x + RAND_X) * view.s * p) - Math.round(cam.wx * p), 0, Z.boden.width - view.pw), y2 = Math.round(view.rang0 * p) + dy, h = Z.boden.height;
+    g.drawImage(Z.boden, sx + x0, 0, x1 - x0, h, x0, y2, x1 - x0, h);
+  }
+  function maleSchichten(dy) {
+    const W = view.pw;
+    if (wechsel >= 1 || !B.fertig) { legeHimmel(A, dy, 0, W); maleFahnen(dy); legeVolk(A, dy, 0, W); legeBoden(A, dy, 0, W); return; }
+    // Das neue Wetter zieht von links über den Platz: Nur am weichen Rand
+    // liegen beide Bilder übereinander.
+    const rand = Math.round(W * 0.26), n = 6, f = Math.round(wechsel * (W + rand)), ab = clamp(f - rand, 0, W);
+    for (let k = 0; k < 3; k += 1) {
+      const lege = k === 0 ? legeHimmel : k === 1 ? legeVolk : legeBoden;
+      if (ab > 0) lege(A, dy, 0, ab);
+      if (ab < W) lege(B, dy, ab, W);
+      for (let i = 0; i < n; i += 1) {
+        const a = clamp(f - rand + Math.round((rand * i) / n), 0, W), e = clamp(f - rand + Math.round((rand * (i + 1)) / n), 0, W);
+        if (e > a) { g.globalAlpha = 1 - (i + 0.5) / n; lege(A, dy, a, e); g.globalAlpha = 1; }
+      }
+      if (k === 0) maleFahnen(dy);
+    }
   }
 
   // Fahnen am oberen Rand: Sie zeigen den Wind.
@@ -1708,7 +1720,7 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     const dy = Math.round((cam.y * view.s * 0.9 + cam.wy) * view.px);
     if (dy > 0) { g.fillStyle = WETTER[A.art].himmel[0]; g.fillRect(0, 0, view.pw, dy); }
-    if (wechsel < 1 && B.fertig) aufziehen(dy); else maleSchichten(A, dy);
+    maleSchichten(dy);
     maleGeister();
     weltAn();
     // Abdrücke im Sägemehl
@@ -2033,8 +2045,8 @@
   function promptSetzen() {
     if (!promptEl) return;
     const text = state.beruehrung
-      ? "Halte links oder rechts, um dorthin zu drücken – beide zugleich lupfen. Wirf ihn, wenn er schlecht steht!"
-      : "Halte ← oder →, um dorthin zu drücken – ↑ lupft. Wirf ihn, wenn er schlecht steht!";
+      ? "Links oder rechts halten drückt ihn dorthin, beide zugleich lupft. Wirf ihn, sobald er wankt!"
+      : "← oder → halten drückt ihn dorthin, ↑ lupft. Wirf ihn, sobald er wankt!";
     if (promptEl.textContent !== text) promptEl.textContent = text;
   }
   // Für Neue: links und rechts ein Feld, bis sie beide Seiten gehalten haben.

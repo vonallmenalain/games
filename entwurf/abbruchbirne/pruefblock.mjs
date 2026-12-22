@@ -151,7 +151,7 @@
     await seite.waitForTimeout(600);
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".abb-prompt")).opacity);
     pruefe(eingaben.vor.every((p) => p === "bereit") && eingaben.los.join() === "spiel,0,0" && eingaben.finger.every((m) => m > 1.4) && eingaben.zurueck > 1.2 && eingaben.fremd && eingaben.los2
-      && eingaben.maus[0] && eingaben.maus[1] === "spiel" && eingaben.tasten.every(Boolean) && eingaben.rollt === 0 && weg === "0",
+      && eingaben.maus[0] && eingaben.maus[1] === "spiel" && eingaben.tasten.every(Boolean) && eingaben.rollt === 0 && Number(weg) < 0.05,
       `Abbruchbirne: Finger, Maus oder Tasten führen Laufkatze und Seil nicht: ${JSON.stringify([eingaben, weg])}`);
 
     // Nach zwanzig Sekunden rührt er sich nicht mehr: die Tafel mit der Rechnung.

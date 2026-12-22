@@ -60,10 +60,10 @@ etwas zum ersten Mal kommt.
 
 **Wie weit man kommt** (`.bau/mensch.mjs`, je 100 Läufe nachgebildeter Hände
 mit Verzögerung, Schätzfehlern und Übersehenem; Mitte, in Klammern das zehnte
-und neunzigste Hundertstel): neu @N@,
-geübt @G@, gut
-@K@; der Pilot des
-Spiels, der 1,5 s vorausrechnet, @P@. Wer nichts
+und neunzigste Hundertstel): neu 23 s (17–47), 11 Punkte,
+geübt 54 s (20–88), 32 Punkte, gut
+57 s (31–95), 29 Punkte; der Pilot des
+Spiels, der 1,5 s vorausrechnet, 103 s (41–153), 206 Punkte. Wer nichts
 tut, sinkt nach rund 29 s auf den Boden (0 bis 3 Punkte), wer immer hält, liegt
 nach 6 s im See, Hämmern reicht 15 s weit. Wer lange nichts schlägt, wird müde:
 Der Aufwind trägt ihn nach 16 s immer weniger (`satt`).

@@ -96,5 +96,5 @@ selbst an der Scheibe und bekommt keinen Krug (`maleRivalen`).
 
 **Prüfung** (`check-spiele.mjs`, 4g111): Pilot in drei Welten im Spiel und in zwölf
 am Kern, dieselbe Saat hoch und quer, dumme Strategien, feste Stellen für Neues,
-Kurve, Güte, Finger, Maus und Tasten, Tafel, Klänge, das Spiel ohne WebGL, ein
+Kurve, Güte, Finger, Maus und Tasten, Tafel, Klänge, Mitspieler, ohne WebGL, ein
 Lauf von Hand aufgezeichnet und zweimal angesehen.

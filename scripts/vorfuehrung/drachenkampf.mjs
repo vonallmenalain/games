@@ -6,7 +6,7 @@ export default {
     const H = window.LernappDrachenkampf;
     const st = H.state;
     // Ein fester Himmel, ohne die Hinweise für Neue.
-    H.halte(32);
+    H.halte(2);
     document.querySelector(".cm-bar-left .cm-icon-again")?.click();
     H.autopilot(true);
     H.losGehts();

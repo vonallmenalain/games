@@ -14,7 +14,7 @@ export default {
     st.hinweiseAus = true;
     L.autopilot(true);
     L.losGehts();
-    for (let n = 0; n < 6000 && st.S.ms < 3000 && !st.endet; n += 1) { L.takt(1 / 60); if (n % 6 === 0) L.zeichnen(); }
+    for (let n = 0; n < 6000 && st.S.ms < 3000 && !st.endet; n += 1) { L.takt(1 / 60); }
   },
   vorlauf: 300,
   dauer: 10000,
@@ -29,10 +29,9 @@ export default {
     window.requestAnimationFrame = () => 0;
     for (let n = 0; n < 6000 && !st.endet; n += 1) {
       L.takt(1 / 120);
-      if (n % 4 === 0) L.zeichnen();
       const e = st.S.ereignis.find((x) => x.art === "bruch" && x.wie === "kugel" && x.m >= 3 && x.H.art === "backstein" && x.k <= 1);
       if (e && e.H.x1 < L.cam.l + L.view.breit + 0.5 && st.S.f > 40) {
-        for (let i = 0; i < 40; i += 1) { L.takt(1 / 120); if (i % 4 === 0) L.zeichnen(); }
+        for (let i = 0; i < 40; i += 1) L.takt(1 / 120);
         break;
       }
     }

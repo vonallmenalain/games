@@ -1723,7 +1723,7 @@
     const W = view.cssW, H = view.cssH, s = view.s, gy = view.boden * s, hh = H - gy, wx = cam.zx * s, wy = cam.zy * s;
     kamera(1, 0, 0); blatt(1);
     // Rückt der Blick heran, schaut unter der Ferne ein Streifen hervor.
-    pinsel(licht.dunst, 1, 1); kasten(0, gy - 5 * s, W, 5 * s);
+    if (Math.abs(cam.s - s) > 1e-3 || Math.abs(wy) > 0.5) { pinsel(licht.dunst, 1, 1); kasten(0, gy - 5 * s, W, 5 * s); }
     verlauf(0, gy - 4, W, hh * 0.46 + 4, licht.unten, 1, licht.mitte, 1); verlauf(0, gy + hh * 0.46, W, hh * 0.54 + 2, licht.mitte, 1, licht.oben, 1);
     if (licht.nacht > 0.35) for (const [x, y, g, p] of HIMMEL_STERNE) { pinsel("#f4f2ff", (licht.nacht - 0.35) * (0.7 + 0.3 * Math.sin(state.zeit * 2 + p)), 1); dreh(R.licht, x * W, gy + hh * (0.35 + 0.65 * y), g * 2.6, g * 2.6); }
     // Die Sonne und ihr Strahlenkranz, wie auf den alten Plakaten.
@@ -1762,7 +1762,7 @@
     pinsel(P.tinte, 0.2, 0);
     for (const H of h) { if (H.tot || !sichtbar(H, 6)) continue; flaeche(H.x0 + lang, -1.75, H.x1 + lang, -1.75, H.x1, -0.2, H.x0, -0.2); }
     pinsel(P.creme, 0.75, 0.2 * licht.nacht); for (let x = Math.floor(l / 3) * 3; x < l + b; x += 3) kasten(x, -1.06, 1.5, 0.12);
-    pinsel(P.tinte, 1, 0); kasten(l, -30, b, 28.4);
+    pinsel(P.tinte, 1, 0); kasten(l, -2.2, b, 0.6); kasten(l, -30, b, 17.35);
     for (let k = Math.floor((l - 1) / 20); k * 20 < l + b; k += 1) { const v = (((k * 7) % 4) + 4) % 4, r = R[`erde${v & 1}`], x = k * 20 - 0.03; pinsel(WEISS, 1, licht.nacht * 0.45); if (v & 2) eck(r, x + 20.06, -12.75, x, -12.75, x, -1.75, x + 20.06, -1.75); else steh(r, x, -12.75, 20.06, 11); }
     pinsel(P.tinte, 0.25, 0); kasten(l, -1.87, b, 0.14);
     if (licht.nacht > 0.3) { const o = state.o; pinsel("#ffe9b0", licht.nacht * 0.28, 1, 1); dreh(R.licht, o.f + 7, -0.8, 19, 3.4); }
@@ -1800,7 +1800,7 @@
     const mx = F - 3.35, YA = K.HJ + 0.3;
     for (let y = 2.6; y < YA - 0.1; y += 2) steh(R.mast, mx, y, 1.7, Math.min(2, YA + 0.6 - y));
     const spitze = K.HJ + 5.2;
-    pinsel(P.tinte, 1, L); for (const x of [-11.4, 5.5, 14]) strich(mx + 0.85, spitze, F + x, YA + 1.25 + (x > 0 ? sag(x) : 0), 0.09);
+    pinsel(mischF(P.tinte, "#8f9cc9", licht.nacht * 0.8), 1, licht.nacht); for (const x of [-11.4, 5.5, 14]) strich(mx + 0.85, spitze, F + x, YA + 1.25 + (x > 0 ? sag(x) : 0), 0.09);
     pinsel("#f2a81d", 1, L); strich(mx + 0.2, YA + 1, mx + 0.85, spitze, 0.24); strich(mx + 1.5, YA + 1, mx + 0.85, spitze, 0.24);
     pinsel(WEISS, 1, L);
     for (let i = -5; i < 9; i += 1) { const x = -3.4 + i * 2, a = x > 0 ? sag(x) : 0, b = x + 2 > 0 ? sag(x + 2) : 0; eck(R.arm, F + x, YA + a, F + x + 2, YA + b, F + x + 2, YA + 1.35 + b, F + x, YA + 1.35 + a); }
@@ -1829,7 +1829,8 @@
     }
     // Das Seil: straff zwei gerade Stränge, schlaff ein Bogen.
     const lose = clamp((state.o.l - r) * 0.55, 0, 2.2), n = lose > 0.06 ? 7 : 1, ox = p.x + dx * (1 - 1.55 / r), oy = p.y + dy * (1 - 1.55 / r);
-    pinsel(P.tinte, 1, L * 0.6);
+    // Nachts hell, sonst verschwindet es vor dem Himmel.
+    pinsel(mischF(P.tinte, "#d3dcfa", licht.nacht * 0.85), 1, licht.nacht);
     for (const q of [-1, 1]) { let ax = p.x + q * 0.24, ay = p.y - 0.1; for (let i = 1; i <= n; i += 1) { const u = i / n, b = Math.sin(u * Math.PI) * lose, X = misch(p.x + q * 0.24, ox + q * 0.09, u) + b * (0.6 + 0.4 * q), Y = misch(p.y - 0.1, oy, u) - b * 0.3; strich(ax, ay, X, Y, 0.11); ax = X; ay = Y; } }
     pinsel(WEISS, 1, L); dreh(R.oese, p.x + dx * (1 - 1.42 / r), p.y + dy * (1 - 1.42 / r), 0.85, 0.85, w);
     dreh(R.kugel, o.x, o.y, 2.6, 2.6, w * 0.85);

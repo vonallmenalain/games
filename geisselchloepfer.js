@@ -1940,7 +1940,7 @@
   const zeig = { x: 0, y: 0, a: 0, sx: new Float32Array(12), sy: new Float32Array(12) };
   function zeichneFinger() {
     if (zeig.a < 0.02) return;
-    const x = view.cssW / 2 + zeig.x, y = (view.hoch ? lerp(view.oy, view.cssH, 0.4) : Y(1.5)) - zeig.y, r = 21;
+    const x = view.cssW / 2 + zeig.x, y = (view.hoch ? Math.min(lerp(view.oy, view.cssH, 0.4), view.cssH - 122) : Y(1.5)) - zeig.y, r = 21;
     const X0 = view.hoch ? 0 : Math.min(view.cssW * 0.28, view.m * 6.4);
     for (let i = 11; i >= 0; i -= 1) { farbe(1, 0.86, 0.5, 0.16 * zeig.a * (1 - i / 12), 0.6); punkt(R.kern, x + X0 + (zeig.sx[i] - zeig.x), y - (zeig.sy[i] - zeig.y), r * (1 - i * 0.05)); }
     farbe(1, 1, 1, 0.3 * zeig.a, 0.2); punkt(R.kern, x + X0, y, r); farbe(1, 0.92, 0.7, 0.9 * zeig.a, 0.3); punkt(R.ring, x + X0, y, r / 0.8);

@@ -187,11 +187,16 @@
       const H = window.LernappToepferscheibe, st = H.state;
       H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.autopilot(true); H.losGehts();
       for (let n = 0; n < 60 * 12; n += 1) H.takt(1 / 60);
+      // Zwei Mitspieler am Rand; wem zugeschaut wird, der bekommt keinen Krug.
+      const mit = (name, c, mehr) => ({ art: "alle", name, farbe: "#f5b83d", a: 100, b: 300, c, da: 0, db: 0, blass: 1, ...mehr });
+      window.LernappGeist.orte = () => [mit("Mia", 1), mit("Urs", 64), mit("Ziel", 1, { ziel: true })];
       H.zeichnen();
+      const namen = [...document.querySelectorAll(".toe-name")].filter((e) => e.style.opacity !== "0").map((e) => e.textContent).join(" ");
       const c = document.querySelector(".toe-canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, farben = new Set();
       for (let i = 0; i < d.length; i += 4 * 97) farben.add(`${d[i] >> 4}/${d[i + 1] >> 4}/${d[i + 2] >> 4}`);
-      return { ok: H.bild.ok, farben: farben.size, k: st.S.k, punkte: st.punkte };
+      return { ok: H.bild.ok, farben: farben.size, k: st.S.k, punkte: st.punkte, namen };
     });
+    pruefe(flach.namen === "Mia Urs", `Töpferscheibe: Die Mitspieler stehen nicht (oder mit dem, dem zugeschaut wird) am Rand: ${JSON.stringify(flach.namen)}`);
     pruefe(!flach.ok && flach.farben > 60 && flach.k >= 4 && flach.punkte > 0, `Töpferscheibe: Ohne WebGL gibt es kein Bild oder kein Spiel: ${JSON.stringify(flach)}`);
     await kontext.close();
   }

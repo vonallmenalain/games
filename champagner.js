@@ -89,14 +89,14 @@
       REICH: 1.0, SERIE_BIS: 5,
       // Die Bar: ab hier (|x|) reicht der Barmann herüber; so viele Gläser
       // fasst das Tablett.
-      BAR_X: 1.0, BAR_T: 1.1, BAR_ALLE: [10.5, 8.5], VOLL: 14, NACH_T: 0.11, NACH_V: 0.7,
+      BAR_X: 1.0, BAR_T: 1.1, BAR_ALLE: [10, 8], VOLL: 14, NACH_T: 0.11, NACH_V: 0.7,
       // Radien der Hindernisse.
       RAD: { paar: 0.42, walzer: 0.44, saeule: 0.27, kellner: 0.3, dackel: 0.24 },
       // Stufen: so lange (s) schweben die Gläser; Charleston: Schlag, Dauer, Tempo.
       HUPF_T: 0.13, HUPF_V: 0.16, STUFE_DT: 0.3,
       CH_T: 6.6, CH_SCHLAG: 0.48, CH_TEMPO: 1.22, CH_HAFT: 0.45, CH_V: 0.09,
       // Drehbühne: zwei Wogen, erst zur Seite s, dann zurück.
-      DR_T: 3.6, DR_A: 2.8,
+      DR_T: 3.6, DR_A: 2.1,
       // Konfettikanone: Ansage, Stoss.
       KA_AN: 1.6, KA_V: 0.58,
       // Das Schiff: Schlag und Stärke des Schwankens.
@@ -150,7 +150,7 @@
       [2.5, "gast"], [4.4, "gast"], [6.3, "paar"], [7.6, "gast"], [9.2, "bar"], [11.2, "paar"], [12.4, "gast"],
       [14.0, "walzer"], [15.3, "gast"], [16.8, "walzer"],
       [21.6, "saeulen"], [25.5, "dackel"], [30.5, "stufen"], [35.5, "becher"], [43.0, "charleston"],
-      [54.0, "buehne"], [60.5, "kanone"], [68.5, "pyramide"],
+      [51.5, "bar"], [54.0, "buehne"], [60.5, "kanone"], [68.5, "pyramide"],
     ];
     // Ab wann das Hindernis in den gemischten Reihen steht, und wie gern.
     const AB = { paar: [0, 1], walzer: [16, 1.3], saeule: [21, 0.8], dackel: [27, 0.55], kellner: [33, 0.8] };
@@ -1438,6 +1438,7 @@
         float d = v_w * u_nebel.w; float f = 1.0 - exp(-d * d);
         float a = mix(u_deck.x, u_deck.y, clamp(v_w * 0.055, 0.0, 1.0)) * t.a;
         a = mix(a, max(a, 0.9), f * f);
+        if (u_teich.w > 0.0) a *= clamp((u_teich.w - abs(v_x)) * 16.0, 0.0, 1.0);
         o_farbe = vec4(mix(c, u_nebel.rgb, f) * a, a);
       }`],
     // Glas: bricht das kleine Bild des Saals, glänzt am Rand und unter den Leuchtern.
@@ -1644,10 +1645,10 @@
     gl.uniformMatrix4fv(u.u_m, false, mm); gl.uniform4f(u.u_licht, L.licht[0] * hell, L.licht[1] * hell, L.licht[2] * hell, glut); gl.uniform4f(u.u_weh, wx, wz, dreh, flare); gl.uniform3f(u.u_dazu, dazu, dazu * 0.75, dazu * 0.35);
     netzMalen(n);
   }
-  function flaeche(t, saal, ox, oy, oz, bx, by, bz, cx, cy, cz, u0, v0, us, vs, hell, a0 = 1, a1 = 1, teich = 0) {
+  function flaeche(t, saal, ox, oy, oz, bx, by, bz, cx, cy, cz, u0, v0, us, vs, hell, a0 = 1, a1 = 1, teich = 0, rand = 0) {
     const u = bild.prog.flaeche.u, L = SAAL[saal]; tex(t);
     gl.uniform3f(u.u_o, ox, oy, oz); gl.uniform3f(u.u_b, bx, by, bz); gl.uniform3f(u.u_c, cx, cy, cz); gl.uniform4f(u.u_uv, u0, v0, us, vs);
-    gl.uniform4f(u.u_nebel, L.nebel[0] * lichtJetzt[0], L.nebel[1] * lichtJetzt[0], L.nebel[2] * lichtJetzt[0], L.dicht); gl.uniform4f(u.u_licht, L.licht[0] * hell, L.licht[1] * hell, L.licht[2] * hell, 1); gl.uniform4f(u.u_teich, blick.leuchte, TAU / LEUCHTER, teich, 0); gl.uniform2f(u.u_deck, a0, a1);
+    gl.uniform4f(u.u_nebel, L.nebel[0] * lichtJetzt[0], L.nebel[1] * lichtJetzt[0], L.nebel[2] * lichtJetzt[0], L.dicht); gl.uniform4f(u.u_licht, L.licht[0] * hell, L.licht[1] * hell, L.licht[2] * hell, 1); gl.uniform4f(u.u_teich, blick.leuchte, TAU / LEUCHTER, teich, rand); gl.uniform2f(u.u_deck, a0, a1);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   const LEUCHTER = 9, PFEILER_D = 6, WEIT = 46, WAND = 5.2;
@@ -1686,7 +1687,7 @@
     }
     // Die Drehbühne liegt darauf und dreht sich.
     const S = state.S, W = S.W;
-    for (let k = S.vorn; k < W.dinge.length; k += 1) { const D = W.dinge[k]; if (D.art !== "buehne") continue; const A = kern.zBei(W, D.T) - z0, B = kern.zBei(W, D.bis) - z0; if (B < 0 || A > WEIT) continue; const r = (B - A) / 2, m = (A + B) / 2, w = -state.zeit * 0.55 * D.s, c = Math.cos(w) * r, s = Math.sin(w) * r; flaeche(bild.tex.buehne, saalAn(z0 + m), -c + s, 0.012, m - s - c, 2 * c, 0, 2 * s, -2 * s, 0, 2 * c, 0, 0, 1, 1, 0.85 * L, 0.92, 0.85, 0.5 * L); }
+    for (let k = S.vorn; k < W.dinge.length; k += 1) { const D = W.dinge[k]; if (D.art !== "buehne") continue; const A = kern.zBei(W, D.T) - z0, B = kern.zBei(W, D.bis) - z0; if (B < 0 || A > WEIT) continue; const r = (B - A) / 2, m = (A + B) / 2, w = -state.zeit * 0.55 * D.s, c = Math.cos(w) * r, s = Math.sin(w) * r; flaeche(bild.tex.buehne, saalAn(z0 + m), -c + s, 0.012, m - s - c, 2 * c, 0, 2 * s, -2 * s, 0, 2 * c, 0, 0, 1, 1, 0.85 * L, 0.92, 0.85, 0.5 * L, saalAn(z0 + m) === 3 ? 3.2 : 0); }
   }
 
   // Alle Körper im Saal: Pfeiler, Leuchter, Gäste, Hindernisse.

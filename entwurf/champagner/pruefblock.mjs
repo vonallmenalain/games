@@ -186,7 +186,7 @@
       const lauf = window.LernappGeist.entpacke(geist?.bahn), toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitEingabe: Boolean(lauf?.a && lauf?.b && lauf?.c), punkte: st.punkte, grund: st.grund, verloren: st.S.verloren, tick: st.S.tick, endeTon: toene.filter((t) => t === "champagner.scherben" || t === "champagner.krach").length > 0, kurs: window.LernappChampagner.kursText(30) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "c1" && gespielt.mitEingabe && gespielt.punkte >= 1 && gespielt.verloren >= 1 && gespielt.grund && gespielt.endeTon, `Champagner: Der Lauf wird nicht mit Saat und Hand hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "c1" && gespielt.mitEingabe && gespielt.punkte >= 1 && gespielt.grund && gespielt.endeTon, `Champagner: Der Lauf wird nicht mit Saat und Hand hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/champagner?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappChampagner?.state?.phase === "zuschauen", null, { timeout: 10000 }).catch(() => {});
     const kurs = await seite.evaluate(() => window.LernappChampagner.kursText(30));

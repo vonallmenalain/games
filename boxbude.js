@@ -1335,7 +1335,7 @@
     name: ["Bäckermeister", "BÜRLI"], satz: "wischt sich erst die Hand ab", kulisse: (T, S) => wappenLegen(T, S),
     // Seine Eigenheit: Die Hand, mit der er gleich schlägt, reibt über die Schürze.
     eigen(m, k, B) { const sd = B.typ || 1, a = sd < 0 ? LX : RX, b = sd < 0 ? RX : LX, w = Math.sin(k * TAU * 2.5); Z[a] = sd * 0.42 + 0.26 * w; Z[a + 1] = HUEFTE + 0.5 + 0.06 * w; Z[a + 2] = 0.98; Z[a + 3] = sd * 2.2; Z[b] = -sd * 0.6; Z[LEHN] = -sd * 0.06; Z[KW] = sd * 0.14; Z[KY] = -0.06; Z[PUX] = sd * 0.8; Z[PUY] = -1; Z[BH] = 0.05; fig.mund = 0; },
-    eigenTon(S, B) { ton("eigen", { laut: 0.7, wer: "b", hoehe: seitenTon(B.typ) }, 0); },
+    eigenTon(S, B) { ton("boxbude.eigen", { laut: 0.7, wer: "b", hoehe: seitenTon(B.typ) }, 0); },
     teile: () => {
       const rumpf = spiegel([[0, 1.86], [0.5, 1.82], [0.98, 1.6], [1.2, 1.2], [1.3, 0.7], [1.34, 0.2], [1.14, -0.24], [0.6, -0.42], [0, -0.46]]);
       const schuerze = spiegel([[0, 1.3], [0.5, 1.34, 1], [0.6, 0.86], [1.1, 0.42], [1.18, 0.1], [1.0, -0.3], [0.96, -1.0, 1], [0, -1.12]]);
@@ -1412,7 +1412,7 @@
     kulisse: wappenLegen,
     deckung(m) { const w = Math.sin(fig.takt * 2.1); Z[HX] = 0.24 * w; Z[LEHN] = -0.13 * w; Z[KW] = 0.12 * w; Z[LX] += 0.2 * w; Z[RX] += 0.2 * w; },
     eigen(m, k, B) { const sd = B.typ || 1, a = sd < 0 ? LX : RX, w = k * TAU * 1.15 - 0.6; ausholen(m, sd, 0.35); Z[a] = sd * (1.02 + 0.2 * Math.sin(w)); Z[a + 1] = HUEFTE + 1.5 + 1.05 * Math.sin(w); Z[a + 2] = 1.1 + 0.15 * Math.cos(w); Z[a + 3] = -sd * w * 0.35; Z[HX] = sd * 0.14; fig.mund = 3; },
-    eigenTon(S, B) { ton("eigen", { laut: 0.7, wer: "m", hoehe: seitenTon(B.typ) }, 0); },
+    eigenTon(S, B) { ton("boxbude.eigen", { laut: 0.7, wer: "m", hoehe: seitenTon(B.typ) }, 0); },
     vorn(T) { bild(T.pfeife, 0.2, 0.36, -0.12 + 0.05 * Math.sin(fig.takt * 5) + V[KW] * 0.03, 1); },
     teile: () => [...gesicht(), handschuh("#2d7a68", "#0f332d", "#a5dcc0"), ["arm", [-0.3, 0, 0.3, 1.5], (q) => { armMalen(q, 1.5, F.haut, F.weiss, 0.34, "#24506b", { tief: "#24506b" }); const T = "#1f6a66"; q.strokeStyle = T; q.lineWidth = 0.032; q.lineCap = "round"; q.beginPath(); q.moveTo(0, 0.78); q.lineTo(0, 0.5); q.moveTo(-0.07, 0.72); q.lineTo(0.07, 0.72); q.moveTo(-0.12, 0.6); q.quadraticCurveTo(-0.08, 0.49, 0, 0.49); q.quadraticCurveTo(0.08, 0.49, 0.12, 0.6); q.stroke(); q.beginPath(); q.arc(0, 0.81, 0.035, 0, TAU); q.stroke(); }, { nx: 2, ny: 8, farbe: F.haut }],
       ["beine", [-1.35, -1.9, 1.35, 0.3], (q) => { beide((s) => koerper(q, [[s * 0.04, 0.2], [s * 0.9, 0.2], [s * 0.86, -0.8], [s * 1.16, -1.9, 1], [s * 0.16, -1.9, 1], [s * 0.1, -0.8]], F.weiss, "#24506b", { breit: 0.32 })); form(q, pfad([[-0.9, 0.24, 1], [0.9, 0.24, 1], [0.9, 0.04, 1], [-0.9, 0.04, 1]]), "#24506b", 0.03); for (const x of [-0.5, -0.2, 0.2, 0.5]) form(q, rund(x, -0.12, 0.05), F.ocker, 0.018); }, { nx: 2, ny: 3 }],
@@ -1449,7 +1449,7 @@
     deckung(m) { const w = fig.takt * 6.2; Z[LX] = -0.42 + 0.17 * Math.cos(w); Z[LY] = HUEFTE + m.hals - 0.1 + 0.17 * Math.sin(w); Z[RX] = 0.5 + 0.17 * Math.cos(w + Math.PI); Z[RY] = HUEFTE + m.hals - 0.3 + 0.17 * Math.sin(w + Math.PI); Z[LEHN] = 0.05; Z[BH] = 0.05; },
     eigen(m, k, B) { ausholen(m, B.typ, 0.85 * sanft(k * 2)); fig.mund = 0; Z[BW] = 0.2; Z[BH] = 0.08; },
     zeichen(m, k, B) { ausholen(m, B.typ, 1); Z[E1] = 1.3 * Math.sin(fig.takt * 44); fig.mund = 1; },
-    eigenTon() { ton("eigen", { laut: 0.6, wer: "t" }, 0); },
+    eigenTon() { ton("boxbude.eigen", { laut: 0.6, wer: "t" }, 0); },
     // Zuckt der Schnauz, blitzt er auch.
     kopf(T, m) { const S = state.S; if (S.phase === "zeichen" && S.G.art === "t") { toenen(F.glut, 0.95); bild(gfx.gemein.teile.glanz, m.schnauz[0], m.schnauz[1] + 0.06, 0, 1.05, 0.5); decke(1); } },
     teile: () => [...gesicht(), handschuh("#2f5f8a", "#122a44", "#a8cbe0"), ["arm", [-0.3, 0, 0.3, 1.7], (q) => armMalen(q, 1.7, F.haut, "", 0), { nx: 2, ny: 8, farbe: F.haut }],
@@ -1488,7 +1488,7 @@
       if (B.typ === 0) { Z[QU] = -0.12 * a; Z[KY] = 0.14 * a; Z[KS] = 1 + 0.08 * a; Z[LX] = -lerp(0.8, 1.18, a); Z[RX] = -Z[LX]; Z[LY] = Z[RY] = HUEFTE + lerp(1.5, 1.0, a); Z[AUF] = 1.25; Z[BH] = 0.1 * a; fig.mund = 2; } else { ausholen(m, B.typ, 0.6 * a); fig.mund = 0; }
     },
     zeichen(m, k, B) { if (B.typ === 0) rundHolen(m, sanft(k * 2.4)); else { const a = B.typ < 0 ? LX : RX; ausholen(m, B.typ, 1); Z[a] = B.typ * 0.92; Z[a + 1] = HUEFTE + m.hals + 1.35; Z[a + 3] = -B.typ * 0.2; } },
-    eigenTon(S, B) { if (B.typ === 0) ton("eigen", { laut: 0.9, wer: "k" }, 0); },
+    eigenTon(S, B) { if (B.typ === 0) ton("boxbude.eigen", { laut: 0.9, wer: "k" }, 0); },
     offen() { Z[HY] = -0.22; Z[QU] = 0.07 + 0.03 * Math.sin(fig.takt * 14); fig.mund = 4; },
     teile: () => {
       const r = kern.wuerfel(23);
@@ -1527,7 +1527,7 @@
       if (B.typ !== 2) { ausholen(m, B.typ, sanft(k * 2.6)); return; }
       Z[HY] = 1.0 * Math.sin(Math.PI * Math.min(0.62, k * 0.75)) + 0.1; Z[QU] = -0.05; Z[KY] = -0.05; Z[KS] = 0.96; Z[LX] = -1.0; Z[RX] = 1.0; Z[LY] = Z[RY] = HUEFTE + 1.75; Z[LS] = Z[RS] = 0.9; Z[LW] = 0.7; Z[RW] = -0.7; Z[BW] = 0.55; Z[BH] = -0.04; fig.mund = 1;
     },
-    laeuft(S) { if (S.G.art !== "h") return; if (S.phase === "eigen" && (S.tick === S.seit + 1 || S.tick - S.seit === Math.round((S.bis - S.seit) / 2))) ton("eigen", { wer: "h", laut: 0.8, hoehe: S.tick === S.seit + 1 ? 0.9 : 1.05 }, 0); if (S.phase === "zeichen" && S.B.typ === 2 && S.tick === S.seit + 1) ton("eigen", { wer: "h", laut: 1, hoehe: 1.25 }, 0); },
+    laeuft(S) { if (S.G.art !== "h") return; if (S.phase === "eigen" && (S.tick === S.seit + 1 || S.tick - S.seit === Math.round((S.bis - S.seit) / 2))) ton("boxbude.eigen", { wer: "h", laut: 0.8, hoehe: S.tick === S.seit + 1 ? 0.9 : 1.05 }, 0); if (S.phase === "zeichen" && S.B.typ === 2 && S.tick === S.seit + 1) ton("boxbude.eigen", { wer: "h", laut: 1, hoehe: 1.25 }, 0); },
     hinten(T) { const w = Math.sin(fig.takt * 3.1) * 0.16 + V[HX] * 0.05; merk(); ruecken(P[HX] * 0.6 + 0.5, HUEFTE - 0.5 + P[HY], w); bild(T.schwanz); zurueck(); },
     beineZiehen(T, m, S) {
       const tritt = S.phase === "zeichen" && S.B.typ === 2 ? sanft((S.tick - S.seit) / (S.bis - S.seit) * 1.8) : fig.tritt ? 1 : 0;
@@ -1644,7 +1644,7 @@
     dampf: 0, dreh: 0, kulisse: wappenLegen,
     deckung(m) { const t = fig.takt * 3.2, r = Math.floor(t) + sanft((t % 1) * 3.2), w = Math.cos(r * Math.PI); Z[LX] = -0.7 - 0.08 * w; Z[RX] = 0.7 - 0.08 * w; Z[LY] = HUEFTE + m.hals + 0.02 + 0.14 * w; Z[RY] = HUEFTE + m.hals + 0.02 - 0.14 * w; Z[KW] = 0.06 * w; Z[HX] = 0.05 * w; Z[LEHN] = 0; Z[QU] = 0; Z[HY] = 0.02 * Math.sin(fig.takt * 40) * 0.4; },
     eigen(m, k, B) { ausholen(m, B.typ || 1, 0.3 * k); Z[HY] = 0.03 * Math.sin(fig.takt * 60); Z[KS] = 1 + 0.05 * k; fig.mund = 0; },
-    laeuft(S) { if (S.G.art === "a" && S.phase === "zeichen" && S.tick === S.seit + 1) { this.dampf = 1; ton("eigen", { wer: "a", laut: 0.7, hoehe: 0.9 + 0.05 * S.bi }, 0); } },
+    laeuft(S) { if (S.G.art === "a" && S.phase === "zeichen" && S.tick === S.seit + 1) { this.dampf = 1; ton("boxbude.eigen", { wer: "a", laut: 0.7, hoehe: 0.9 + 0.05 * S.bi }, 0); } },
     nebenbei(dt, S) {
       const heiss = S.phase === "zeichen" || S.phase === "flug" ? 1 : S.phase === "offen" ? 0.5 : 0.3;
       this.tempo = (this.tempo || 1) + ((S.phase === "offen" ? 9 : S.phase === "zeichen" || S.phase === "flug" ? 5 + S.bi * 0.7 : 1.4) - (this.tempo || 1)) * Math.min(1, dt * 6); this.dreh += dt * this.tempo;
@@ -1660,7 +1660,7 @@
       bild(T.nadel, s * w[0], w[1], zeigt, w[2]);
       return true;
     },
-    rumpf(T) { bild(T.rad, -0.2, 0.86, this.dreh, 1); bild(T.rad, 0.3, 0.52, -this.dreh * 1.6 + 0.3, 0.63); bild(T.glas, 0, 0.72); if (state.S.phase === "auftritt" && state.phase !== "bereit") { const S = state.S, e = (S.tick - S.seit) / (S.bis - S.seit); if (e > 0.5 && e < 0.8) { const u = (e - 0.5) / 0.3; bild(T.muenze, 0.76 + 0.7 * (1 - u), 0.1 + 0.9 * (1 - u) * (1 + 1.2 * u), u * 14, 1 - 0.4 * u); } if (e >= 0.8 && !this.klimper) { this.klimper = true; ton("eigen", { wer: "a", laut: 0.9, hoehe: 1.5 }, 0); } } else this.klimper = false; },
+    rumpf(T) { bild(T.rad, -0.2, 0.86, this.dreh, 1); bild(T.rad, 0.3, 0.52, -this.dreh * 1.6 + 0.3, 0.63); bild(T.glas, 0, 0.72); if (state.S.phase === "auftritt" && state.phase !== "bereit") { const S = state.S, e = (S.tick - S.seit) / (S.bis - S.seit); if (e > 0.5 && e < 0.8) { const u = (e - 0.5) / 0.3; bild(T.muenze, 0.76 + 0.7 * (1 - u), 0.1 + 0.9 * (1 - u) * (1 + 1.2 * u), u * 14, 1 - 0.4 * u); } if (e >= 0.8 && !this.klimper) { this.klimper = true; ton("boxbude.eigen", { wer: "a", laut: 0.9, hoehe: 1.5 }, 0); } } else this.klimper = false; },
     vorn(T) { const S = state.S, B = S.G.art === "a" && S.phase === "zeichen"; if (B && !fig.hut) { toenen("#ff5a1f", 0.7 + 0.3 * Math.sin(state.zeit * 30)); bild(gfx.gemein.teile.glanz, 0, 1.56, 0, 0.75); decke(1); } },
     teile: () => {
       const ME = "#e0a83c", MT = "#7a4414", EI = "#6f7d92", ET = "#2a3348", RO = "#a83a2a";
@@ -1879,7 +1879,7 @@
     const ms = performance.now();
     if (ms - (zuletzt.get(id) ?? -1e9) < pause) return;
     zuletzt.set(id, ms);
-    klang()?.ton?.(`boxbude.${id}`, o);
+    klang()?.ton?.(id, o);
   }
   let orgel = null;
   function kulisseAn() { if (!orgel) orgel = klang()?.kulisse?.("boxbude.orgel", { laut: 0.55 }) || null; orgelTempo(); }
@@ -1925,24 +1925,24 @@
         bs.hieb += 1;
         h.bauch = offen && bs.hieb % 3 === 0;
         h.zx = offen ? (h.bauch ? P[HX] + e.seite * 0.22 : o.x + e.seite * 0.4) : e.seite * 0.3; h.zy = offen ? (h.bauch ? HUEFTE + 0.55 : o.y + 0.42) : HUEFTE + m.hals + 0.2;
-        ton("luft", { laut: 0.3, hoehe: 0.95 }, 0);
+        ton("boxbude.luft", { laut: 0.3, hoehe: 0.95 }, 0);
       } else if (e.art === "weichen") {
-        ton("luft", { laut: 0.6, hoehe: e.r ? 0.75 : 0.62 }, 0);
+        ton("boxbude.luft", { laut: 0.6, hoehe: e.r ? 0.75 : 0.62 }, 0);
         if (e.r) { kam.vx += e.r * 9; kam.vw += -e.r * 0.8; } else kam.vy -= 9;
       } else if (e.art === "eigen") {
         fig.durch = null;
         A.eigenTon?.(S, e.B);
       } else if (e.art === "ansage") { bs.blick = -1; } else if (e.art === "zeichen") {
         if (S.G.art === "t") P[E1] = 1.6;
-        ton("hepp", { laut: 0.85, hoehe: seitenTon(e.B.typ), wer: S.G.art, typ: e.B.typ }, 0);
+        ton("boxbude.hepp", { laut: 0.85, hoehe: seitenTon(e.B.typ), wer: S.G.art, typ: e.B.typ }, 0);
         const w = e.B.typ;
         hinweis(w === 0 ? "duck" : w === 2 ? "tritt" : "weg", w === 0 ? 2 : 3, () => sagen(w === 0 ? "wDuck" : "wWeg", 0.85, w === 0 ? 2 : w === 2 ? 1 : -w));
       } else if (e.art === "flug") {
         if (e.B.typ === 0) e.B.seite = S.bi % 2 ? 1 : -1;
-        ton("luft", { laut: 0.7, hoehe: 0.56 }, 0);
+        ton("boxbude.luft", { laut: 0.7, hoehe: 0.56 }, 0);
       } else if (e.art === "vorbei") {
         fig.durch = { B: e.B, t0: state.zeit }; fig.dir = e.B.typ || 1;
-        ton("luft", { laut: 1, hoehe: 0.5 }, 0);
+        ton("boxbude.luft", { laut: 1, hoehe: 0.5 }, 0);
         stossen(0, 0, e.B.typ * 0.5); bs.jubel = Math.max(bs.jubel, 0.5); bs.luftT = state.zeit; bs.luftTyp = e.B.typ;
       } else if (e.art === "offen") {
         V[KW] += fig.dir * 5; V[HX] -= fig.dir * 1.6; V[LEHN] -= fig.dir * 1.4;
@@ -1950,7 +1950,7 @@
       } else if (e.art === "treffer") trefferZeigen(S, e, m);
       else if (e.art === "deckung") {
         const h = eig[e.seite < 0 ? 0 : 1]; h.t0 = state.zeit; h.prall = true;
-        ton("deckung", { laut: 0.8 }, 0); bs.deckT = state.zeit;
+        ton("boxbude.deckung", { laut: 0.8 }, 0); bs.deckT = state.zeit;
         for (const i of [LX, RX]) V[i] += e.seite * -2; V[KY] += 0.8; V[LS] -= 2; V[RS] -= 2;
         beule(e.seite * 0.4, HUEFTE + m.hals, -e.seite * 0.04, 0.03, 0.5); streuen("staub", e.seite * 0.35, HUEFTE + m.hals + 0.25, 4, 1.6, 0.5, 0, "#fff3d6");
         stossen(e.seite * 0.6, 0.6, 0); if (S.phase !== "zeichen") fig.mund = 3;
@@ -1958,13 +1958,13 @@
       } else if (e.art === "luft") { eig[e.seite < 0 ? 0 : 1].t0 = state.zeit; } else if (e.art === "getroffen") getroffen(S, e);
       else if (e.art === "ko") {
         bs.fallT = state.zeit; bs.fallD = P[KX] >= 0 ? 1 : -1; fig.langsam = 0.25; bs.jubel = 1; bs.kreuz = e.kreuz; bs.aufschlag = false; bs.blitz = state.zeit;
-        ton("backe", { laut: 1.1, hoehe: 0.8, fest: true }, 0); ton("jubel", { laut: 0.8, verzoegerung: 0.12 }, 0);
+        ton("boxbude.backe", { laut: 1.1, hoehe: 0.8, fest: true }, 0); ton("boxbude.jubel", { laut: 0.8, verzoegerung: 0.12 }, 0);
         zahl("plus10", 0.5 * -bs.fallD, HUEFTE + 1.15, 1); zahl("wKo", 0, HUEFTE + 0.25, 1.05);
         verrutschen(0.16); stossen(0, 2.6, 0); kids()?.vibrate?.([20, 40, 60]);
       } else if (e.art === "auftritt") {
         bs.plakat = 0; bs.plakatT = state.zeit; bs.loch = null; fig.langsam = 1; fig.hut = 0; fig.durch = null; bs.fallT = -9; bs.gong = false;
         P.fill(0); V.fill(0); P[KS] = 1; P[HY] = -5; P[LS] = P[RS] = 1; P[LY] = P[RY] = -4; P[AUF] = 1;
-        ton("plakat", { laut: 0.6 }, 0); orgelTempo();
+        ton("boxbude.plakat", { laut: 0.6 }, 0); orgelTempo();
       } else if (e.art === "aus") sturz();
     }
   }
@@ -1977,7 +1977,7 @@
     else { beule(x - s * 0.1, y - 0.05, -s * (fest ? 0.42 : 0.27), 0.05, 0.42, 5.2, 5); beule(-x * 0.6 + P[KX], y - 0.1, -s * 0.12, -0.02, 0.4, 5.2, 4.5); V[KW] += s * (fest ? 9 : 5.5); V[KX] -= s * (fest ? 6 : 3.6); V[KY] += 0.6; V[HX] -= s * 0.8; }
     V[E1] += s * 6; V[E2] += 9;
     fig.bis = state.zeit + (fest ? 0.42 : 0.2); fig.augeBis = state.zeit + (fest ? 0.36 : 0.16);
-    if (!e.ko) ton(h.bauch ? "bauch" : "backe", { laut: fest ? 1.05 : 0.9, hoehe: 0.94 + Math.random() * 0.14, fest }, 0);
+    if (!e.ko) ton(h.bauch ? "boxbude.bauch" : "boxbude.backe", { laut: fest ? 1.05 : 0.9, hoehe: 0.94 + Math.random() * 0.14, fest }, 0);
     streuen("stern", x, y, fest ? 9 : 4, fest ? 5.4 : 3.6, fest ? 0.95 : 0.62, 6); streuen("tropfen", x, y + 0.2, fest ? 7 : 3, 4.4, 0.8, 10);
     zahl(e.p === 2 ? "plus2" : "plus1", clamp(x + s * 0.5, -view.halb + 0.4, view.halb - 0.4), y + 0.55, e.p === 2 ? 1.15 : 0.9);
     stossen(-s * (fest ? 1.5 : 0.7), h.bauch ? 1 : 0.3, s * (fest ? 0.5 : 0.24)); verrutschen(fest ? 0.09 : 0.04);
@@ -1988,7 +1988,7 @@
     kids()?.vibrate?.(fest ? 18 : 9);
   }
   function getroffen(S, e) {
-    ton("wumms", { laut: 1.1, hoehe: e.schaden > 2 ? 0.8 : 1 }, 0);
+    ton("boxbude.wumms", { laut: 1.1, hoehe: e.schaden > 2 ? 0.8 : 1 }, 0);
     const s = e.B.typ === 2 ? 0 : e.B.typ || e.B.seite || 1;
     kam.vx += s * 5; kam.vy += e.B.typ === 2 ? 5 : 2; kam.vw += s * 3.4;
     auge.puls = 1; verrutschen(0.2); bs.jubel = 1; bs.trafT = state.zeit;
@@ -2003,7 +2003,7 @@
     const S = state.S;
     aufzeichnen();
     state.endet = state.zeit || 1e-3; state.dauer = S.ms / 1000; state.grund = S.grund;
-    if (S.grund !== "zeit") { ton("jubel", { laut: 0.5, hoehe: 0.7, verzoegerung: 0.2 }, 0); }
+    if (S.grund !== "zeit") { ton("boxbude.jubel", { laut: 0.5, hoehe: 0.7, verzoegerung: 0.2 }, 0); }
     orgel?.laut?.(0.12);
     if (nurBild || state.phase !== "spiel") return;
     clearStep();
@@ -2025,7 +2025,7 @@
   function nachSchritt(S) {
     if (S.ereignis.length) ereignisse(S);
     KUNST[S.G.art]?.laeuft?.(S);
-    if (S.phase === "ansage") { const n = Math.floor((S.tick - S.seit) / ((S.bis - S.seit) / S.A.schlaege.length)); if (n !== bs.blick && n < S.A.schlaege.length) { bs.blick = n; ton("eigen", { laut: 0.7, wer: "f", hoehe: S.A.schlaege[n].typ ? seitenTon(S.A.schlaege[n].typ) : 0.6 }, 0); } }
+    if (S.phase === "ansage") { const n = Math.floor((S.tick - S.seit) / ((S.bis - S.seit) / S.A.schlaege.length)); if (n !== bs.blick && n < S.A.schlaege.length) { bs.blick = n; ton("boxbude.eigen", { laut: 0.7, wer: "f", hoehe: S.A.schlaege[n].typ ? seitenTon(S.A.schlaege[n].typ) : 0.6 }, 0); } }
     if (S.punkte !== state.punkte) { state.punkte = S.punkte; shell.setCount(state.punkte); }
   }
   function spielTakt(dt) {
@@ -2087,7 +2087,7 @@
     else if (S.phase === "auftritt") {
       const e = (S.tick - S.seit + f) / (S.bis - S.seit), erst = S.nr === 0;
       bs.plakat = erst ? 1 - sanft((e - 0.12) / 0.5) : e < 0.24 ? sanft(e / 0.24) : 1 - sanft((e - 0.74) / 0.24);
-      if (!bs.gong && e > 0.8) { bs.gong = true; ton("gong", { laut: 0.8 }, 0); }
+      if (!bs.gong && e > 0.8) { bs.gong = true; ton("boxbude.gong", { laut: 0.8 }, 0); }
     } else bs.plakat = 0;
     // K. o.: erst Zeitlupe, dann der Fall.
     if (S.phase === "fall") { const e = state.zeit - bs.fallT; fig.langsam = e < 0.34 ? 0.25 : 1; if (!bs.aufschlag && e > (bs.kreuz ? 0.98 : 1.02)) { bs.aufschlag = true; aufschlag(); } }
@@ -2097,8 +2097,8 @@
     if (bs.hutWeg) { const b = bs.hutWeg; b.vy -= 9 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.w += b.dw * dt; if (b.y < -3) bs.hutWeg = null; }
   }
   function aufschlag() {
-    if (bs.kreuz) { bs.loch = { x: bs.fallD * Math.min(0.95, view.halb * 0.56), y: 4.1, t0: state.zeit }; streuen("staub", bs.loch.x, bs.loch.y, 9, 2.6, 0.9, 0, "#fff3d6"); streuen("stern", bs.loch.x, bs.loch.y, 8, 4, 0.7, 5); ton("bauch", { laut: 0.9, hoehe: 1.3 }, 0); } else {
-      ton("bauch", { laut: 1.2, hoehe: 0.62 }, 0); for (let i = 0; i < 9; i += 1) werfen("staub", (Math.random() - 0.5) * 2.6, 0.85, (Math.random() - 0.5) * 4, 0.6 + Math.random() * 1.4, 1, 0.6, 0, "#fff3d6");
+    if (bs.kreuz) { bs.loch = { x: bs.fallD * Math.min(0.95, view.halb * 0.56), y: 4.1, t0: state.zeit }; streuen("staub", bs.loch.x, bs.loch.y, 9, 2.6, 0.9, 0, "#fff3d6"); streuen("stern", bs.loch.x, bs.loch.y, 8, 4, 0.7, 5); ton("boxbude.bauch", { laut: 0.9, hoehe: 1.3 }, 0); } else {
+      ton("boxbude.bauch", { laut: 1.2, hoehe: 0.62 }, 0); for (let i = 0; i < 9; i += 1) werfen("staub", (Math.random() - 0.5) * 2.6, 0.85, (Math.random() - 0.5) * 4, 0.6 + Math.random() * 1.4, 1, 0.6, 0, "#fff3d6");
     }
     stossen(0, -3, 0.4); verrutschen(0.08);
   }
@@ -2281,18 +2281,20 @@
     namen.length = 0;
     const orte = window.LernappGeist?.orte?.(gegner) || [], G = gfx.gemein.teile;
     if (state.phase === "bereit") return;
-    for (const o of orte) {
-      if (o.ziel || namen.length >= 4 || !o.lauf?.ort || !Number.isInteger(o.lauf?.saat)) continue;
+    orte.forEach((o) => {
+      // Wem gerade zugeschaut wird, der steht nicht auch noch an der Wand.
+      if (o.ziel) return;
+      if (namen.length >= 4 || !o.lauf?.ort || !Number.isInteger(o.lauf?.saat)) return;
       let D = geister.get(o.lauf);
       if (!D) { D = kern.neuerLauf(o.lauf.saat); geister.set(o.lauf, D); }
       nachspielen(D, o.lauf, Math.min(state.S.ms, o.lauf.dauer || state.S.ms), still, 4000);
-      const i = namen.length, sd = i % 2 ? 1 : -1, x = sd * (view.hoch ? view.halb - 0.45 : 2.6) * (i > 1 ? 0.62 : 1), y = view.hoch ? 3.35 - (i > 1 ? 1.0 : 0) : 2.7;
+      const i = namen.length, sd = i % 2 ? 1 : -1, x = sd * (view.hoch ? view.halb - 0.45 : i > 1 ? 3.5 : 2.6), y = view.hoch ? 3.35 - (i > 1 ? 1.05 : 0) : 2.7;
       toenen(o.farbe, 0.85 * (o.blass ?? 1));
       const hau = D.tick - D.letzte.t0 < 14, r = D.aus && D.tick - D.aus.t0 < K.AUS_BIS ? D.aus : null;
       bild(D.over ? G.mitLiegt : hau ? G.mitHau : G.mitDeck, x + (r ? r.r * 0.16 : 0), y - (r && !r.r ? 0.16 : 0), r ? -r.r * 0.3 : 0, -sd * 0.62, 0.62);
       const X = KAM[0] * x + KAM[2] * (y + 0.86) + KAM[4], Y = KAM[1] * x + KAM[3] * (y + 0.86) + KAM[5];
       namen.push({ ...o, sx: ((X + 1) / 2) * view.cssW, sy: ((1 - Y) / 2) * view.cssH });
-    }
+    });
     decke(1);
   }
   function namenLegen() {
@@ -2352,7 +2354,7 @@
     aufzeichnen();
     gegner?.los();
     kulisseAn();
-    ton("plakat", { laut: 0.6 }, 0);
+    ton("boxbude.plakat", { laut: 0.6 }, 0);
     kids()?.vibrate?.(8);
   }
   function startRun() {
@@ -2408,6 +2410,9 @@
     state.phase = "ende";
     const punkte = S.punkte;
     state.punkte = punkte;
+    // Die Aufzeichnung reicht bis zur Tafel – auch wenn das Gerät am Schluss
+    // kaum Bilder malte: Beim Zuschauen sieht man ihn gleich lange fallen.
+    if (state.endet) { S.ms = Math.max(S.ms, state.dauer * 1000 + ENDE_MS); gegner?.takt(punkte, state.ziel); }
     const geist = gegner?.ende(punkte) || null;
     store.update((old) => ({ runs: (Number(old.runs) || 0) + 1, scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT) }));
     shell.showResult({

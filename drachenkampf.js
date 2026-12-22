@@ -71,6 +71,7 @@
       MITTE_Y: 690, HALB_X: 455, HALB_Y: 540, ECKE: 300,   // so weit reicht die Schnur
       DREH: 4.3,                  // so schnell dreht er sich an lockerer Schnur (Bogenmass je s)
       V0: 430, V_MAX: 1120, V_ZEIT: 0.5,   // straff: Tempo zu Beginn, höchstens, wie rasch
+      KETTE: 0.6,                 // so lange nach dem letzten Schnitt zählt der nächste noch dazu
       SCHARF: 0.12,               // so lange muss sie straff sein, bis sie schneidet
       POLSTER: 0.8,                // so viel davon bleibt nach dem Anfang
       BRISE: 50,
@@ -329,7 +330,7 @@
       const S = {
         W, tick: 0, ms: 0, punkte: 0, aus: false, grund: "",
         x: 0, y: K.START_Y, vx: 0, vy: 0, h: Math.PI / 2, w: K.DREH, x0: 0, y0: K.START_Y,
-        straff: false, zugT: 0, losT: 9, kette: 0, locker: 0.6, spann: 0, schub: 0, kniffe: 0,
+        straff: false, zugT: 0, losT: 9, kette: 0, kappT: -9, locker: 0.6, spann: 0, schub: 0, kniffe: 0,
         fremde: [], trudler: [], iB: 0, iJ: 0, iM: 0,
         schnuere: 0, jaeger: 0, laternen: 0, meister: 0, fang: 0, bonus: 0, zuege: 0, laengste: 0,
         gemeldet: 0, wind: 0, ereignis: [],
@@ -385,7 +386,9 @@
     // Eine fremde Schnur ist ab. s: wo auf der Schnur (0 Anker, 1 Drachen).
     function kappen(S, e, x, y, i = 0) {
       const t = S.ms / 1000;
-      S.kette += 1;
+      // Mehrere kurz hintereinander im selben Zug: jede zählt eine mehr.
+      if (t - S.kappT > K.KETTE) S.kette = 0;
+      S.kette += 1; S.kappT = t;
       S.laengste = Math.max(S.laengste, S.kette);
       const wert = K.WERT[e.art] + (S.kette - 1);
       S.punkte += wert;
@@ -573,6 +576,10 @@
       // Beginn kräftig, damit man die Schnur kennenlernen kann, später kaum noch.
       const spaet = weich((S.ms / 1000 - 8) / 6), polster = lerp(1, K.POLSTER * Math.exp(-Math.max(0, S.ms / 1000 - 14) / 70), spaet) * weich((330 - (S.y - boden(S.x))) / 200), grenze = lerp(-200, -330, spaet);
       if (polster > 0 && S.vy < grenze) S.vy = lerp(S.vy, grenze, Math.min(1, polster * DT * 26));
+      // Wer am Anfang einfach hält, stürzt nicht gleich ab: In den ersten
+      // Sekunden zieht die warme Luft auch die Nase wieder nach oben.
+      const hilfe = S.straff ? (1 - weich((S.ms / 1000 - 6) / 3)) * weich((400 - (S.y - boden(S.x))) / 220) : 0;
+      if (hilfe > 0 && Math.sin(S.h) < 0.25) S.h += (Math.cos(S.h) >= 0 ? 1 : -1) * 6.5 * hilfe * DT;
       S.x += (S.vx + S.wind * (S.straff ? 0.5 : 1)) * DT;
       S.y += S.vy * DT;
 
