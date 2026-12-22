@@ -448,7 +448,9 @@
     }
 
     // Der Schuss: Walter mit dem Apfel auf dem Kopf. Der erste ist nahe und
-    // fast ruhig; dann weiter weg, mit Wind, auf dem wippenden Fass.
+    // fast ruhig; dann weiter weg, kleiner, auf dem wippenden Fass. Wind weht
+    // hier keiner: Er wirkt nur quer, und quer fliegt hier nichts – man würde
+    // ihn sehen und vergebens ausgleichen.
     function schussBauen(A, rnd) {
       const n = A.akt;
       A.schuss = {
@@ -456,11 +458,9 @@
         x: Math.min(8.1, 6.5 + 0.45 * n), y: 3.1, r: Math.max(0.25, 0.36 - 0.03 * n),
         // Die Hand zittert: so weit (Grad), zwei Schwingungen (s) und ihre Lage.
         a: Math.min(4.4, 1.9 + 0.55 * n), p1: 3.1 - 0.12 * n + rnd() * 0.3, p2: 1.27 + rnd() * 0.2, ph1: rnd() * 6.28, ph2: rnd() * 6.28,
-        wind: n >= 1 ? (rnd() < 0.5 ? -1 : 1) * Math.min(7, 2.6 + 0.9 * n) : 0,
         // Ab dem dritten steht er auf einem Fass, das wippt.
         wipp: n >= 2 ? Math.min(0.55, 0.22 + 0.08 * (n - 2)) : 0, wp: 2.3 + rnd() * 0.5, wph: rnd() * 6.28,
       };
-      A.wind = A.schuss.wind;
     }
 
     function neueWelt(zahl) {

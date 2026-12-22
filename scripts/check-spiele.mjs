@@ -29000,7 +29000,8 @@ try {
       const probe = (dinge, o = {}) => {
         const S = kern.neuerLauf(welt(5));
         S.A = { ...S.A, wuerfe: [], dauer: 1e9, schild: o.schild || null };
-        dinge.forEach(([art, x, y], i) => S.dinge.push({ art, von: "links", x0: x, y0: y, vx: 0, vy: 0, ax: 0, g: 1e-9, r: 0.45, nr: i, tick: 0, rest: 5 }));
+        S.tick = 200;       // das Schild hängt nach gut einer Sekunde
+        dinge.forEach(([art, x, y], i) => S.dinge.push({ art, von: "links", x0: x, y0: y, vx: 0, vy: 0, ax: 0, g: 1e-9, r: 0.45, nr: i, tick: 200, rest: 5 }));
         const ev = [];
         for (let n = 0; n < 60 && !S.aus; n += 1) { kern.schritt(S, { q: kern.qAus(Math.PI / 2), st: 15, los: n === 0 || (o.doppelt && n === 5) }); S.ereignis.forEach((e) => ev.push(e.art)); }
         return { punkte: S.punkte, aepfel: S.aepfel, mehr: S.mehr, gold: S.gold, bolzen: S.abgeschossen, aus: S.aus, grund: S.grund, ev: ev.filter((e) => e !== "geladen").join(" ") };
