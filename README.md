@@ -8111,27 +8111,30 @@ gleich – zweimal –, mit denselben Laternen und ihrem Klang.
 
 ### Klavierzügler (Dezember 2026)
 
-`klavierzuegler.js`, Seite `/klavierzuegler`, Spiel `pianoHoist`, Einheit «Punkte», Fassung `k1`.
+`klavierzuegler.js`, Seite `/klavierzuegler`, Spiel `pianoHoist`, Einheit «Punkte», Fassung `k2`.
 
 **Regel.** Ein Balken hängt an zwei Seilen vor einem Haus, darauf steht ein
 Konzertflügel auf Rollen. Der Balken steigt von selbst, immer schneller. Links
 halten (linke Bildhälfte, ← oder A) hebt das linke Ende, rechts halten (→, L
 oder D) das rechte, beide zusammen: Es geht rascher hinauf. Eine Neigung
-bleibt, bis man gegenhält, und das Stück rollt mit seiner Trägheit zur tiefen
-Seite. Über das Ende hinaus fällt es; vor einem offenen (dunklen) Fenster fällt
-es hinein. Das Vorbild der Mechanik ist der Automat «Ice Cold Beer».
+bleibt, bis man gegenhält, und der Flügel rollt mit seiner Trägheit zur tiefen
+Seite. Über das Ende hinaus fällt er; vor einem offenen (dunklen) Fenster fällt
+er hinein. Das Vorbild der Mechanik ist der Automat «Ice Cold Beer».
 
 **Punkte.** Jeder Meter einer, dazu die Trinkgelder: In jedem fünften Stockwerk
 winkt im goldenen Fenster die Kundschaft. Eine Lieferung bringt 10 + bis zu 20
 für das Tempo (1,25 weniger je Sekunde seit der letzten) + 2 je Lieferung davor
 (höchstens 10 davon). Was es gerade gäbe, steht über dem Fenster. Dann steht
-der Balken 1,25 s still, und am Haken kommt das nächste Stück.
+der Balken 1,25 s still, und am Haken kommt der nächste
+Flügel – immer wieder ein Flügel, seit der Fassung `k2` nichts anderes mehr.
 
-**Die Stücke** (`STUECKE`) rollen verschieden: der Flügel gutmütig, das
-Weinfass williger, die Badewanne mit Wasser, das gegen die Fahrt schwappt und
-nachschiebt, die Standuhr, die über 17 % Neigung zu kippen beginnt, der
-Käselaib fast ohne Reibung. Die Folge ist fest, danach gemischt – sie hängt
-nur davon ab, wie oft geliefert wurde, nie von der Saat des Hauses.
+**Der Wind** (`B_AN`, `B_WEHT`, `BOEE`) will Gegensteuer. 1,3 s vorher rauscht
+es, Laub und Streifen ziehen von der Seite herein; dann weht er 3 s lang mit 1,6
+bis 2,3 m/s² (je höher, je stärker) und schwillt dabei an und ab. Wer nichts tut,
+rollt unten 2,2 m weit, oben vom Balken; rund ¼ s Gegenzug hält den Flügel, und
+danach will der Balken wieder gerade gestellt sein. Die Wimpel unter dem Balken
+zeigen Richtung und Stärke, Vorhänge und Seile wehen mit, die Zügelmänner stemmen
+sich dagegen, und dem Flügel fliegen die Notenblätter davon.
 
 **Die Welt** (`stockBauen`): Stockwerke zu 3,6 m mit zwei, drei oder vier
 Fenstern. Der Bau sucht zuerst den Weg: Aus allen Mustern offener Fenster
@@ -8145,31 +8148,31 @@ Alles Neue kommt allein und an fester Stelle:
 | 2 | ein offenes Fenster in der Mitte | 4 s |
 | 5 | das goldene Fenster | 12 s |
 | 8 | Rollläden, die im Takt auf- und zugehen (sie klappern vorher) | 19 s |
-| 11 | Terrasse, zweites Haus; drei Tauben setzen sich auf ein Ende | 28 s |
-| 16 | eine Böe schiebt das Stück (1,4 s vorher Laub und Wind) | 41 s |
+| 11 | Terrasse, zweites Haus; die erste Böe – im 12. steht darum nichts offen, im 13. beide Ecken | 28 s |
 | 21 | drittes Haus; ein Seil knarrt 1,2 s und gibt dann 85 cm nach | 53 s |
 | 31, 41, 51 | viertes bis sechstes Haus | 76, 95, 113 s |
 
 **Schwierigkeit.** Tempo 0,95 m/s unten, 1,45 bei 60 m, 2,8 bei 200 m, 4,8 bei
-300 m, danach weiter bis 14. Gemessen mit nachgebildeten Spielern (je 40 Läufe,
-sie sehen 0,22–0,3 s verspätet, schätzen daneben und schauen verschieden weit
+300 m, danach weiter bis 14. Gemessen mit nachgebildeten Spielern (je 200 bis
+400 Läufe, sie sehen 0,22–0,3 s verspätet, schätzen daneben und schauen verschieden weit
 voraus), 10. / 50. / 90. Perzentil:
 
 | Spieler | Sekunden | Punkte |
 | --- | --- | --- |
-| Neuling | 5 / 18 / 27 | 8 / 34 / 48 |
-| geübt | 16 / 44 / 106 | 41 / 79 / 397 |
-| Könner | 78 / 137 / 171 | 278 / 781 / 1413 |
-| Pilot (ohne Verzug) | 173 / 192 / 221 | 793 / 1180 / 1951 |
+| Neuling | 5 / 17 / 30 | 8 / 33 / 61 |
+| geübt | 16 / 38 / 103 | 41 / 81 / 384 |
+| Könner | 46 / 130 / 159 | 103 / 700 / 1173 |
+| Pilot (ohne Verzug) | 170 / 183 / 205 | 902 / 1088 / 1550 |
 
 Nichts tun endet nach 8 s im 2. Stock (8 Punkte), eine Seite halten nach 2 s,
-beide halten nach 3 s, wildes Drücken nach 4 s (höchstens 19 Punkte). Wer das
-Stück an irgendeiner Stelle festhalten könnte, käme auf höchstens 87.
+beide halten nach 3 s, wildes Drücken nach 4 s (höchstens 19 Punkte). Wer den
+Flügel an irgendeiner Stelle festhalten könnte, käme im besten Haus auf 116, im
+mittleren auf 51 – und müsste sich dafür gegen jede Böe stemmen.
 
-**Fairness.** Vor einem Fenster zählt die Mitte des Stücks; sie muss 10 cm
-innerhalb des Rahmens stehen, damit es fällt, beim goldenen darf sie 6 cm
+**Fairness.** Vor einem Fenster zählt die Mitte des Flügels; sie muss 10 cm
+innerhalb des Rahmens stehen, damit er fällt, beim goldenen darf sie 6 cm
 ausserhalb sein. Das Auge der Kamera steht immer auf der Höhe des Balkens und
-folgt dem Stück seitwärts: Dort liegen Stück und Fenster im Bild genau
+folgt dem Flügel seitwärts: Dort liegen Flügel und Fenster im Bild genau
 hintereinander, und verschieben kann sich nur, was weiter oben oder tiefer im
 Zimmer ist. Gegenhalten über die Waagrechte rastet 70 ms ein, und die
 Wasserwaage in der Mitte leuchtet. Ein Tipp, der zwischen zwei Schritten
@@ -8182,24 +8185,23 @@ wird mit zwei Aufrufen gezeichnet; gebaut wird es im Voraus, je Bild ein
 Fenster (`stockSchritte`), damit nichts ruckelt. 24 Muster zu 512 × 512 – Stein,
 Tapeten, 16 Papierleute, Schilder, Funken – malt `musterMalen` beim Laden auf
 eine 2D-Leinwand. Ein Licht wandert mit den Laternen am Balken durch die
-Zimmer, der Schatten von Balken und Stück fällt über die Fassade (flachgedrückt,
+Zimmer, der Schatten von Balken und Flügel fällt über die Fassade (flachgedrückt,
 mit Schablone). Sechs Häuser haben je eigene Wände, Himmel und Wetter; dazwischen
 wird über neun Meter gemischt. Kommen die Bilder zu langsam, sinkt die Auflösung
 (`gueteTakt`). Ohne WebGL 2 zeichnet `maleFlach` dieselbe Welt flach
 (`?ohnegl` zum Ausprobieren).
 
 **Klang.** Der Balken ist die Klaviatur: Beim Rollen klimpert der Flügel an
-jeder Fuge, links tief, rechts hoch (pentatonisch); das Fass poltert, die Wanne
-schwappt, die Uhr schlägt. Beim Absturz klingen alle Saiten auf einmal.
+jeder Fuge, links tief, rechts hoch (pentatonisch). Beim Absturz klingen alle Saiten auf einmal.
 
 **Aufzeichnung.** Gerechnet wird in Schritten von 11 ms, gezogen auf den Schritt
 genau. Eine Probe (33 ms) fasst drei Schritte: `c` hält für jeden links (1) und
 rechts (2) als Bits, dazu 64, wenn hier Schluss war; `a` und `b` sind der Ort des
-Stücks in Zentimetern. Beim Zuschauen entsteht der Lauf aus Saat und `c` neu.
+Flügels in Zentimetern. Beim Zuschauen entsteht der Lauf aus Saat und `c` neu.
 
 **Prüfung.** Block 4g88 in `scripts/check-spiele.mjs`: Pilot in festen Häusern,
 gleiche Saat = gleicher Lauf, Neues an fester Stelle, immer ein Weg, Kurve,
-Seile und Rollen, jedes Ereignis, vier Spielerstufen, Gegenproben, Finger,
+Seile und Rollen, Wind (angesagt, spürbar, zu halten) und Seilruck, vier Spielerstufen, Gegenproben, Finger,
 Tasten und Maus, Tafel, Bild ohne WebGL, Aufzeichnung und zweimal Zuschauen.
 
 ### Trychler (Dezember 2026)
