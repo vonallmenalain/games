@@ -8402,7 +8402,7 @@ Zuschauen. Abstimmen lässt sich der Kern allein: Er steht zwischen
 
 ### Musketier (Dezember 2026)
 
-**Musketier** (`musketier.js`, `musketeer`, Fassung `m1`, Einheit «Punkte»)
+**Musketier** (`musketier.js`, `musketeer`, Fassung `m2`, Einheit «Punkte»)
 – ein Fechter allein gegen die ganze Garde, gemalt wie ein Plakat
 (2D-Canvas): farbiges Papier, eine riesige Scheibe mit Rasterpunkten,
 schwarze Tusche, dazu je Gegnerart eine einzige Signalfarbe. Auf zwei
@@ -8433,7 +8433,12 @@ allein, langsamer und an fester Stelle (`NEU`):
   Stich mit einem Überschlag auf die andere Seite.
 - **Messerwerfer** (grün; auf dem zweiten Blatt, rund 36 s) – bleibt auf der
   Treppe stehen und wirft; das Messer im richtigen Augenblick
-  zurückschlagen, dann trifft es ihn selbst.
+  zurückschlagen, dann trifft es ihn selbst. Beim Ausholen leuchtet er grell
+  auf, die Klinge blitzt und klingt; im Flug wirbelt sie als grosse, grell
+  grüne Scheibe mit langer Spur, auf jedem Blatt gleich (`GRELL`,
+  `messerFlug`). In Reichweite blinkt sie. Vom Ausholen bis in Reichweite
+  vergehen immer mindestens 1,1 s, danach bleiben 0,35 s zum Zuschlagen
+  (Fassung `m2`; in `m1` waren es 0,8 und 0,28 s, und man sah es kaum).
 - **Schildträger** (türkis; rund 45 s) – erst offen, wenn er ausholt; vorher
   prallt der Stich ab und zählt als Fehlstich.
 - **Läufer** (pink; auf dem dritten Blatt, rund 63 s) – doppelt so schnell wie

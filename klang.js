@@ -793,7 +793,7 @@
     "apfelschuss.aus": { s: "ab-sanft" },
     "apfelschuss.meister": { s: "fanfare-klein" },
     // Musketier: Stahl mit einer Tonleiter in der Serie, Schwünge, Stolpern,
-    // Tinte.
+    // Tinte; das Messer, wie es gezogen wird und wie es fliegt.
     "musketier.wind": { s: "a-wind", schleife: true },
     "musketier.stahl": { s: "tresor-klick" },
     "musketier.saite": { s: "glocke" },
@@ -806,7 +806,8 @@
     "musketier.meister": { s: "fanfare-klein" },
     "musketier.getroffen": { s: "krach" },
     "musketier.schritt": { s: "holzblock" },
-    "musketier.messer": { s: "woosh-kurz" },
+    "musketier.zieht": { s: "klinge" },
+    "musketier.messer": { s: "swisch" },
     "musketier.blatt": { s: "boee" },
     // Motte: Das Feuer prasselt lauter und die Flügel summen höher, je näher sie
     // ist; jeder Lichtkreis hinein klingt eine Stufe höher.
@@ -1420,6 +1421,12 @@
       rausch(t, { dauer: 0.07, typ: "lowpass", f: 900 * h, f2: 400 * h, q: 0.8, a: 0.006, r: 0.05, laut: 0.3 });
       for (let i = 0; i < 3; i += 1) rausch(t + 0.008 + Math.random() * 0.04, { dauer: 0.015, f: 1800 * h + Math.random() * 900, q: 2.5, r: 0.012, laut: 0.07 });
     },
+    // Eine Klinge wird gezogen: Stahl schleift hell nach oben und singt nach.
+    klinge: (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      rausch(t, { dauer: 0.16, f: 2600 * h, f2: 7200 * h, q: 2.2, a: 0.02, r: 0.07, laut: 0.4 });
+      [[2350, 0.1], [3730, 0.08], [5480, 0.05]].forEach(([f, laut]) => ton(f * h, t + 0.06, { f2: f * 1.03 * h, gleit: 0.08, a: 0.03, r: 0.3, laut }));
+    },
     // Eine Frucht platzt, als wäre sie an die Wand geworfen: der dumpfe
     // Einschlag, die Schale kracht in fünf Knackern, das Fleisch klatscht nass
     // auseinander (ein Rauschen, das dunkler wird, und ein «Kwatsch» dahinter),
@@ -1599,7 +1606,7 @@
     "blitz-fang": -1.0, einschlag: -4.8, donner: -1.2,
     pieps: -1.5, knirschen: 7.0, sonde: 5.0, schaufel: 8.5, aufatmen: 1.5,
     knirsch: 12.6, eiswuerfel: 10.6,
-    hackbrett: 3.4, "hackbrett-fehl": 1.0, klavier: -1.5, frucht: 0.8,
+    hackbrett: 3.4, "hackbrett-fehl": 1.0, klavier: -1.5, frucht: 0.8, klinge: 3.9,
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {

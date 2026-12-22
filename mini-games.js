@@ -697,7 +697,7 @@
     appleShot: { fassung: "a1", eingabe: "c" },
     // Musketier: a wie viele Tipps, b im wievielten Schritt der letzte (+1), c seine Seite (1 links, 2
     // rechts, +10 am Ende); aus Saat und Tipps entsteht der Lauf neu.
-    musketeer: { fassung: "m1", eingabe: "abc" },
+    musketeer: { fassung: "m2", eingabe: "abc" },
     // Wo die Motte war (a, b in ganzen Einheiten) und am Ende woran es lag (c); beim Zuschauen entstehen
     // Feuer, Funken und Fledermaus aus der Saat Schritt für Schritt neu – motte.js, zuschauenTakt.
     mothFlame: { fassung: "m1", eingabe: "ab" },
