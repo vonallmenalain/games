@@ -742,6 +742,24 @@
     "laternenanzuender.stern": { s: "glocke" },
     "laternenanzuender.boee": { s: "boee" },
     "laternenanzuender.bruch": { s: "krach" },
+    // Rösselsprung: Hufe auf Marmor, Statuen zerspringen, die Kante grollt
+    "roesselsprung.los": { s: "harfe" },
+    "roesselsprung.sprung": { s: "woosh-kurz" },
+    "roesselsprung.landung": { s: "holzblock" },
+    "roesselsprung.schlag": { s: "einschlag" },
+    "roesselsprung.beute": { s: "perle" },
+    "roesselsprung.matt": { s: "fanfare" },
+    "roesselsprung.zug": { s: "whomp-weich" },
+    "roesselsprung.auftritt": { s: "pauke" },
+    "roesselsprung.bruch": { s: "verpuffen" },
+    "roesselsprung.tor": { s: "harfe-lang" },
+    "roesselsprung.donner": { s: "donner" },
+    "roesselsprung.gleiten": { s: "whomp" },
+    "roesselsprung.tod": { s: "krach" },
+    "roesselsprung.sturz": { s: "fall" },
+    "roesselsprung.wind": { s: "a-wind", schleife: true },
+    "roesselsprung.regen": { s: "a-regen", schleife: true },
+    "roesselsprung.grollen": { s: "a-grollen", schleife: true },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -785,6 +803,7 @@
     icePalace: "eispalast",
     shadowPlay: "schattentheater",
     lampLighter: "laternenanzuender",
+    knightRun: "roesselsprung",
   };
 
   // ---------------------------------------------------------------------------

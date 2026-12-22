@@ -1,0 +1,71 @@
+{
+  "seite": "roesselsprung",
+  "id": "knightRun",
+  "titel": "Rösselsprung",
+  "praefix": "rsp",
+  "einheit": "Punkte",
+  "block": "4g95",
+  "global": "LernappRoesselsprung",
+  "text": "Rösselsprung: Spring wie der Springer im Schach, das Brett stürzt ab – Ein Marmorpferd auf einem endlosen Schachbrett über den Wolken, vor dir Statuen aus Obsidian, hinter dir brechen die Platten weg. Tipp auf ein leuchtendes Feld, und du springst. Es gelten die Regeln des Schachs: Wer auf einem bedrohten Feld landet, wird geschlagen, wer auf einer ungedeckten Figur landet, schlägt sie. Jede Reihe zählt, jede Figur ihren Schachwert, der König zwanzig.",
+  "baut": "Endloses Schachbrett aus Marmor (Weg zuerst, dann Figuren), Bruchkante, Bild in WebGL 2",
+  "tierKommentar": "Rösselschritte auf brechendem Marmor (Dezember 2026)",
+  "ansehbar": "{ fassung: \"r1\", eingabe: \"c\" }",
+  "ansehbarKommentar": "die Tipps (c), daraus springt er Schritt für Schritt neu",
+  "klangKommentar": "Rösselsprung: Hufe auf Marmor, Statuen zerspringen, die Kante grollt",
+  "klang": {
+    "roesselsprung.los": {
+      "s": "harfe"
+    },
+    "roesselsprung.sprung": {
+      "s": "woosh-kurz"
+    },
+    "roesselsprung.landung": {
+      "s": "holzblock"
+    },
+    "roesselsprung.schlag": {
+      "s": "einschlag"
+    },
+    "roesselsprung.beute": {
+      "s": "perle"
+    },
+    "roesselsprung.matt": {
+      "s": "fanfare"
+    },
+    "roesselsprung.zug": {
+      "s": "whomp-weich"
+    },
+    "roesselsprung.auftritt": {
+      "s": "pauke"
+    },
+    "roesselsprung.bruch": {
+      "s": "verpuffen"
+    },
+    "roesselsprung.tor": {
+      "s": "harfe-lang"
+    },
+    "roesselsprung.donner": {
+      "s": "donner"
+    },
+    "roesselsprung.gleiten": {
+      "s": "whomp"
+    },
+    "roesselsprung.tod": {
+      "s": "krach"
+    },
+    "roesselsprung.sturz": {
+      "s": "fall"
+    },
+    "roesselsprung.wind": {
+      "s": "a-wind",
+      "schleife": true
+    },
+    "roesselsprung.regen": {
+      "s": "a-regen",
+      "schleife": true
+    },
+    "roesselsprung.grollen": {
+      "s": "a-grollen",
+      "schleife": true
+    }
+  }
+}

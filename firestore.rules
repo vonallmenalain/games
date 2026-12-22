@@ -143,6 +143,7 @@ service cloud.firestore {
         "icePalace",
         "shadowPlay",
         "lampLighter",
+        "knightRun",
       ];
     }
 
