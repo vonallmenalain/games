@@ -1,0 +1,87 @@
+/* === Fuchs und Meute (fuchs.js) – Anfang ========================================= */
+.fux-stage {
+  --cm-accent: #FF8A3D;
+  --cm-accent-dark: #a8481a;
+  --gz-unten: calc(clamp(56px, 15vmin, 84px) + 10px);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.fux-stage:not([data-phase="intro"]) .fux-prompt { opacity: 0; }
+.fux-prompt { transition: opacity 0.35s ease; }
+.fux-feld { width: 100%; background: #22388c; }
+.fux-canvas { display: block; width: 100%; height: 100%; }
+.fux-hud { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Die zwei Hälften: Gehalten wird irgendwo links oder rechts; die Knöpfe
+   zeigen nur, wo, und leuchten, solange die Seite gehalten ist. */
+.fux-tasten {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(14px + var(--safe-bottom, 0px));
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 clamp(12px, 4%, 30px);
+  pointer-events: none;
+}
+.fux-knopf {
+  display: grid;
+  place-items: center;
+  width: clamp(56px, 15vmin, 84px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(24, 34, 96, 0.34);
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  opacity: 0.4;
+  transition: opacity 0.12s ease, transform 0.08s ease, background 0.12s ease;
+}
+.fux-knopf svg { width: 58%; height: 58%; display: block; }
+.fux-knopf.ist-an {
+  opacity: 1;
+  transform: scale(0.9);
+  background: #ff7a2e;
+}
+.fux-stage[data-phase="intro"] .fux-knopf {
+  opacity: 1;
+  background: rgba(24, 34, 96, 0.6);
+  animation: fux-puls 1.4s ease-in-out infinite;
+}
+.fux-stage[data-phase="intro"] .fux-knopf-rechts { animation-delay: 0.7s; }
+.fux-stage[data-zuschauen] .fux-tasten,
+.fux-stage[data-live="zuschauen"] .fux-tasten { display: none; }
+@keyframes fux-puls {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.09); }
+}
+/* Wer neu dazukommt, und in den ersten Runden ein Satz zur rechten Zeit. */
+.fux-tipp {
+  position: absolute;
+  left: 50%;
+  bottom: calc(clamp(56px, 15vmin, 84px) + 34px + var(--safe-bottom, 0px));
+  z-index: 1;
+  width: max-content;
+  max-width: min(86%, 420px);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font: 700 clamp(13px, 3.6vmin, 17px)/1.25 inherit;
+  font-weight: 700;
+  font-size: clamp(13px, 3.6vmin, 17px);
+  line-height: 1.25;
+  text-align: center;
+  color: #fff;
+  background: rgba(20, 24, 74, 0.78);
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+.fux-tipp.ist-da { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) {
+  .fux-stage[data-phase="intro"] .fux-knopf { animation: none; }
+}
+/* === Fuchs und Meute – Ende ====================================================== */

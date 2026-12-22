@@ -153,6 +153,7 @@
     { id: "icePalace", seite: "eispalast", page: "eispalast" },
     { id: "shadowPlay", seite: "schattentheater", page: "schattentheater" },
     { id: "lampLighter", seite: "laternenanzuender", page: "laternenanzuender" },
+    { id: "foxHunt", seite: "fuchs", page: "fuchs" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -200,6 +201,7 @@
     icePalace: "2026-12-17",
     shadowPlay: "2026-12-17",
     lampLighter: "2026-12-17",
+    foxHunt: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -341,6 +343,9 @@
     // Laternenanzünder: Der Finger hebt und senkt die Stange – jede Laterne, die die Flamme an der Spitze berührt,
     // brennt und erhellt die Gasse; wer an ein Schild, einen Balkon oder eine Leine stösst, bricht die Stange.
     lampLighter: 1,
+    // Fuchs und Meute: Winternacht von oben – der Fuchs rennt immer, links und rechts drehen ihn, beide zusammen
+    // schlagen einen Haken; die schnelleren Hunde krachen in Bäume, Zäune und ineinander
+    foxHunt: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -633,6 +638,10 @@
     // Gelesen wird alle drei Schritte; Velo und Stange laufen beim Zuschauen aus der Saat und demselben
     // Finger Schritt für Schritt neu – laternenanzuender.js, zuschauenTakt.
     lampLighter: { fassung: "a1", eingabe: "c" },
+    // Fuchs und Meute: a und b, wo der Fuchs ist (Dezimeter); c, was in den drei Schritten vor der Probe
+    // gedrückt war (0 bis 4 je Schritt, zur Basis 5), dazu 128, wenn hier Schluss war. Beim Zuschauen
+    // rechnet das Spiel den Lauf aus Saat und Eingaben Schritt für Schritt neu.
+    foxHunt: { fassung: "f1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

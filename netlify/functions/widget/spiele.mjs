@@ -93,4 +93,5 @@ export const SPIELE = {
   "icePalace": ["Eispalast", "Punkte"],
   "shadowPlay": ["Schattentheater", "Meter"],
   "lampLighter": ["Laternenanzünder", "Punkte"],
+  "foxHunt": ["Fuchs und Meute", "Punkte"],
 };

@@ -1,0 +1,61 @@
+{
+  "seite": "fuchs",
+  "id": "foxHunt",
+  "titel": "Fuchs und Meute",
+  "praefix": "fux",
+  "einheit": "Punkte",
+  "block": "4g96",
+  "global": "LernappFuchs",
+  "text": "Fuchs und Meute: Lock die Hunde in Bäume, Zäune und ineinander – eine Winternacht von oben, blaues Mondlicht auf dem Schnee, lange Schatten, und jede Spur bleibt liegen. Der Fuchs rennt immer; halte links oder rechts, und er dreht, beide zusammen, und er schlägt einen Haken. Die Hunde sind schneller, drehen aber weiter: Wer in einen Baum kracht, sitzt benommen im Schnee. Bald kommen Windhund, Sennenhund und Dogge dazu, mit ihnen Schneefall, Nebel und das Morgenrot.",
+  "baut": "die verschneite Landschaft von oben mit Hof, Wald, Bach und See, den Fuchs, die Meute und ihre Spuren im Schnee",
+  "tierKommentar": "Winternacht von oben – der Fuchs rennt immer, links und rechts drehen ihn, beide zusammen schlagen einen Haken; die schnelleren Hunde krachen in Bäume, Zäune und ineinander",
+  "ansehbar": "{ fassung: \"f1\", eingabe: \"c\" }",
+  "ansehbarKommentar": "Fuchs und Meute: a und b, wo der Fuchs ist (Dezimeter); c, was in den drei Schritten vor der Probe gedrückt war (0 bis 4 je Schritt, zur Basis 5), dazu 128, wenn hier Schluss war. Beim Zuschauen rechnet das Spiel den Lauf aus Saat und Eingaben Schritt für Schritt neu.",
+  "klangKommentar": "Fuchs und Meute: der Lauf durch den Schnee und der Nachtwind als Kulissen, dazu Haken, Gebell, Baum, Zaun, Eis und Huhn.",
+  "klang": {
+    "fuchs.lauf": {
+      "s": "a-schnee",
+      "schleife": true
+    },
+    "fuchs.nacht": {
+      "s": "a-wind",
+      "schleife": true
+    },
+    "fuchs.haken": {
+      "s": "schnee-sturz"
+    },
+    "fuchs.bellen": {
+      "s": "wuff"
+    },
+    "fuchs.baum": {
+      "s": "whomp-weich"
+    },
+    "fuchs.zaun": {
+      "s": "krach"
+    },
+    "fuchs.eis": {
+      "s": "knirsch"
+    },
+    "fuchs.wasser": {
+      "d": "platsch"
+    },
+    "fuchs.huhn": {
+      "s": "flatter"
+    },
+    "fuchs.treffer": {
+      "s": "marimba"
+    },
+    "fuchs.pfiff": {
+      "s": "pfiff"
+    },
+    "fuchs.sprint": {
+      "s": "woosh-kurz"
+    },
+    "fuchs.gefangen": {
+      "s": "schnee-landung"
+    },
+    "fuchs.ende": {
+      "s": "ab-sanft"
+    }
+  }
+}
