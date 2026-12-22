@@ -9,7 +9,6 @@
 
   const TOP_COUNT = 5;
   const ENDE_MS = 1150;           // so lange sieht man das Ende, bevor die Tafel kommt
-  const FASSUNG = "m1";
   const store = cloudApi
     ? cloudApi.register({ key: "lernapp.motte", empty: { runs: 0, scores: [] }, merge: cloudApi.mergeScores(TOP_COUNT) })
     : {

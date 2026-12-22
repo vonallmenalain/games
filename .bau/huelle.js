@@ -188,10 +188,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "mothFlame", fassung: FASSUNG, zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "mothFlame", fassung: "m1", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "mothFlame", host, art: "tempo", fassung: FASSUNG, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "mothFlame", host, art: "tempo", fassung: "m1", zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();

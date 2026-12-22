@@ -334,8 +334,7 @@
     kameraSetzen(bild.prog.stapel);
     gl.bindVertexArray(bild.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, bild.puffer);
-    gl.bufferData(gl.ARRAY_BUFFER, roh.byteLength, gl.DYNAMIC_DRAW);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, U32, 0, ecken * 5);
+    gl.bufferData(gl.ARRAY_BUFFER, U32, gl.DYNAMIC_DRAW, 0, ecken * 5);
     gl.enable(gl.BLEND);
     gl.drawElements(gl.TRIANGLES, (ecken / 4) * 6, gl.UNSIGNED_SHORT, 0);
     ecken = 0;

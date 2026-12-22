@@ -808,7 +808,6 @@
 
   const TOP_COUNT = 5;
   const ENDE_MS = 1150;           // so lange sieht man das Ende, bevor die Tafel kommt
-  const FASSUNG = "m1";
   const store = cloudApi
     ? cloudApi.register({ key: "lernapp.motte", empty: { runs: 0, scores: [] }, merge: cloudApi.mergeScores(TOP_COUNT) })
     : {
@@ -2049,8 +2048,7 @@
     kameraSetzen(bild.prog.stapel);
     gl.bindVertexArray(bild.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, bild.puffer);
-    gl.bufferData(gl.ARRAY_BUFFER, roh.byteLength, gl.DYNAMIC_DRAW);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, U32, 0, ecken * 5);
+    gl.bufferData(gl.ARRAY_BUFFER, U32, gl.DYNAMIC_DRAW, 0, ecken * 5);
     gl.enable(gl.BLEND);
     gl.drawElements(gl.TRIANGLES, (ecken / 4) * 6, gl.UNSIGNED_SHORT, 0);
     ecken = 0;
@@ -2303,7 +2301,13 @@
     const t = state.zeit - state.endet;
     let x = state.mx, y = state.my;
     if (state.grund === "fledermaus") {
-      const b = state.S.fleder.find((q) => TT >= q.tS) || null;
+      // Von mehreren Fledermäusen trägt sie die davon, die sie erwischt hat.
+      let b = null, nah = Infinity;
+      for (const q of state.S.fleder) {
+        if (state.dauer < q.tS) continue;
+        const v = kern.flederWeg(q, state.dauer), e = Math.hypot(q.x0 + q.c * v - x, q.y0 + q.s * v - y);
+        if (e < nah) { nah = e; b = q; }
+      }
       if (b) { const w = kern.flederWeg(b, state.dauer + t * 900); x = b.x0 + b.c * w; y = b.y0 + b.s * w; }
       motteMalen(x, y, state.blick + t * 3, 1 + t * 20, 0.6, 70 * Math.max(0.5, 1 - t * 0.4), 0.7, 0.66, 0.8, 1 - clamp((t - 0.75) / 0.3, 0, 1));
       return;
@@ -2461,7 +2465,7 @@
   }
 
   // Die Gegner: durchscheinende Motten in ihrer Farbe, die Namen darüber.
-  let geisterOrte = [];
+  const geisterOrte = [];
   const farbTeile = new Map();
   function farbTeil(f) {
     let c = farbTeile.get(f);
@@ -2474,11 +2478,15 @@
     return c;
   }
   function zeichneGeister() {
-    geisterOrte = !gegner || state.phase === "bereit" ? [] : (window.LernappGeist?.orte?.(gegner) || []).filter((o) => !o.ziel);
-    for (const o of geisterOrte) {
+    geisterOrte.length = 0;
+    if (!gegner || state.phase === "bereit") return;
+    (window.LernappGeist?.orte?.(gegner) || []).forEach((o) => {
+      // Wem gerade zugeschaut wird, der ist die Motte selbst – kein Geist.
+      if (o.ziel) return;
+      geisterOrte.push(o);
       const c = farbTeil(o.farbe);
       motteMalen(o.a, o.b, Math.atan2(-o.b, -o.a), state.zeit * 26 + o.a, 0, 58, c[0], c[1], c[2], 0.34);
-    }
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -2817,10 +2825,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "mothFlame", fassung: FASSUNG, zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "mothFlame", fassung: "m1", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "mothFlame", host, art: "tempo", fassung: FASSUNG, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "mothFlame", host, art: "tempo", fassung: "m1", zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();
