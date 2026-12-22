@@ -67,9 +67,11 @@
     const j = state.bildJahr;
     const s0 = flockeBild(j, 0), s1 = flockeBild(j, 1), s2 = flockeBild(j, 2);
     const n = j ? wetter.length : 22;
+    // Nur über dem Weg: Im Boden schneit es nicht.
+    const tief = view.boden - (j ? 0.7 : 0.2) * view.m;
     for (let i = 0; i < n; i += 1) {
       const f = wetter[i], s = f.z < 0.35 ? s0 : f.z < 0.8 ? s1 : s2;
-      g.drawImage(s.c, Math.round(f.x * view.pw), Math.round(f.y * view.ph * (j ? 1 : 0.62)));
+      g.drawImage(s.c, Math.round(f.x * view.pw), Math.round(f.y * tief - 0.4 * view.m));
     }
   }
 
@@ -83,6 +85,7 @@
   let randFarbe = "#fff6e0";
   let nurFarbe = null;            // Geister: alles in einer Farbe
   const RAND_B = 0.1;
+  const GROSS = 1.12;             // im Bild etwas grösser, als sie rechnet
   function voll(farbe) {
     if (gang) { g.fillStyle = nurFarbe || farbe; g.fill(); } else { g.lineWidth = RAND_B; g.strokeStyle = randFarbe; g.stroke(); }
   }
@@ -121,7 +124,7 @@
     if (px < -2 * m || px > view.pw + 2 * m) return;
     g.save();
     g.translate(px, py);
-    g.scale(m, -m);
+    g.scale(m * GROSS, -m * GROSS);
     if (P.w) { g.translate(0, 0.7); g.rotate(P.w); g.translate(0, -0.7); }
     const st = P.stauch || 0;
     g.scale(1 - st * 0.7, 1 + st);
@@ -270,7 +273,7 @@
       const w = Math.round(F.b * F.u * m);
       const off = Math.round(state.camX * F.p * m);
       const i0 = Math.floor(off / w), i1 = Math.floor((off + view.pw) / w);
-      const y = view.boden + Math.round(vert * (e ? 0.3 : 0.12)) - Math.round((e ? F.hoch * F.u + 0.75 : F.hoch * F.u - 1.15) * m);
+      const y = view.boden + Math.round(vert * (e ? 0.3 : 0.12)) - Math.round((F.hoch * F.u + F.auf) * m);
       for (let i = i0; i <= i1; i += 1) g.drawImage(kachelHolen(art, i, jahr), i * w - off, y);
     }
     // Der Weg.

@@ -72,7 +72,7 @@
       // Probe in der Aufzeichnung. Ein Tipp gilt auf den Schritt genau.
       TAKT_MS: 11, EIN: 3,
       // Das Tempo (m/s) nach Metern: [ab, Tempo], dazwischen gleichmässig.
-      TEMPO: [[0, 6.3], [70, 7.4], [240, 9.2], [520, 11.2], [900, 13.2], [1500, 15.6], [2600, 19]],
+      TEMPO: [[0, 6.4], [55, 7.6], [190, 9.7], [420, 12], [760, 14], [1300, 16.2], [2300, 19.5]],
       EIS_SCHNELL: 1.18,     // auf dem Eis gleitet sie schneller
       // Fallen, Schnee und Wurf: Der Schnee liegt SCHNEE Meter hoch; wächst
       // er unter ihr, hebt er sie in HEB Sekunden und wirft sie mit WURF –
@@ -86,17 +86,17 @@
       GNADE: 0.066, GNADE_AB: 0.28,
       // Höhen (m): Eis, Wächte, Decke der Galerie, Vieh, Heufuder, Skischule,
       // Buckel auf dem Eis, Bär, Felsstufe mit Schneelift.
-      EIS: 0.9, WAECHTE: 3.1, DECKE: 2.3, KUH: 1.3, FUDER: 2.9, SKI: 1.0, BUCKEL: 0.5, BAER: 1.8, LIFT: 3,
+      EIS: 0.9, WAECHTE: 3.1, DECKE: 2.45, KUH: 1.3, FUDER: 2.9, SKI: 1.0, BUCKEL: 0.5, BAER: 1.8, LIFT: 3,
       // So tief (m) sinkt sie, bis der See, die Spalte sie hat.
       TIEF_SEE: 0.38, TIEF_SPALTE: 1.7,
       // Edelweiss und Kristall: so viele Punkte.
       LOHN: 10,
       // Die Enge nach der Spielzeit (s): Luft je Seite eines Tipps und was
       // zwischen zwei Dingen darüber hinaus frei ist (s).
-      LUFT: [[0, 0.34], [9, 0.25], [20, 0.17], [40, 0.118], [70, 0.084], [110, 0.06], [160, 0.043], [230, 0.028]],
-      RUHE: [[0, 0.95], [9, 0.58], [20, 0.34], [40, 0.21], [70, 0.14], [110, 0.075], [160, 0.03], [230, 0]],
+      LUFT: [[0, 0.34], [8, 0.235], [18, 0.145], [35, 0.1], [60, 0.076], [95, 0.056], [140, 0.041], [200, 0.028]],
+      RUHE: [[0, 0.9], [8, 0.5], [18, 0.27], [35, 0.16], [60, 0.1], [95, 0.055], [140, 0.02], [200, 0]],
       // Wie lang (s) man an einer Stelle bleibt – kürzeste und längste.
-      LANG: [[0, 0.62], [20, 0.42], [60, 0.3], [120, 0.22], [200, 0.16]],
+      LANG: [[0, 0.6], [18, 0.38], [50, 0.27], [100, 0.2], [180, 0.16]],
       LANG_P: [[0, 0.3], [40, 0.36], [120, 0.3], [200, 0.2]],
       ...Z,
     };
@@ -1331,8 +1331,8 @@
   const SICHT_H = 12.4;
   const SICHT_Q = 16;
   const KACH = 5;                 // so breit ist eine Kachel des Wegs (m)
-  const FERN = { p: 0.16, u: 0.46, b: 24, hoch: 15 };   // die Hügel: Parallaxe, Massstab, Breite (Einheiten)
-  const NAH = { p: 0.46, u: 0.8, b: 12, hoch: 5 };      // die Wiesen und Bäume davor
+  const FERN = { p: 0.16, u: 0.46, b: 24, hoch: 12, tief: 3, auf: 0.45 };   // die Hügel: Parallaxe, Massstab, Breite (Einheiten)
+  const NAH = { p: 0.46, u: 0.8, b: 12, hoch: 4.4, tief: 3.6, auf: 0.2 };      // die Wiesen und Bäume davor; auf: so hoch über dem Weg (m)
   const view = { dpr: 1, cssW: 0, cssH: 0, frei: 0, sicher: 0, mc: 30, m: 60, pw: 0, ph: 0, boden: 0, links: 2.5, hoch: false, tief: 9 };
   let camPx = 0, camPy = 0;
   const X = (x) => Math.round(x * view.m) - camPx;
@@ -1383,7 +1383,7 @@
     view.m = Math.round(mc * dpr * KACH) / KACH;
     view.mc = view.m / dpr;
     view.links = view.hoch ? 2.55 : Math.min(3.8, cssW / view.mc * 0.23);
-    view.boden = Math.round((view.hoch ? cssH * 0.605 : frei + (cssH - frei) * 0.665) * dpr);
+    view.boden = Math.round((view.hoch ? cssH * 0.635 : frei + (cssH - frei) * 0.665) * dpr);
     view.tief = (view.ph - view.boden) / view.m + 0.3;
     canvas.width = view.pw;
     canvas.height = view.ph;
@@ -1426,8 +1426,9 @@
   ]].map((zeit) => zeit.map((l) => l.map(zahlVon)));
   // Wie viele Sterne, wie viel Nordlicht, wie gross die Sonne über dem Horizont (0 … 1).
   const STERNE = [0.8, 1, 1, 0.75, 0.25];
-  const NORDLICHT = [0.35, 1, 0.55, 0.8, 0];
+  const NORDLICHT = [0.72, 1, 0.7, 0.9, 0.12];
   const SONNE_HOCH = [0.78, 0.6, 0.27, 0.42, 0.62];
+  const WOLKEN = [0.12, 0.42, 0.93, 0.3, 0.02, 0.54];
   const stimmungBei = (x) => kern.stufen([[0, 0], [130, 0.15], [330, 1], [620, 2], [960, 3], [1450, 4], [2100, 5], [3000, 6]], x);
   const zwischen = (l, n) => { const a = Math.floor(n) % 5, k = n - Math.floor(n); return lerp(l[a], l[(a + 1) % 5], k); };
   const farbCache = new Map();
@@ -1559,10 +1560,10 @@
             const y0 = G * (yy + 0.07 * Math.sin(q * 5.1 + f * 2) + 0.035 * Math.sin(q * 13 + f * 5));
             const fa = 0.55 + 0.45 * Math.sin(q * 46 + 3 * Math.sin(q * 9 + f));
             const hh = G * hoch * (0.65 + 0.35 * Math.sin(q * 17 + f));
-            const al = stark * 0.34 * fa * (0.35 + 0.65 * Math.sin(q * Math.PI));
+            const al = stark * 0.6 * fa * (0.45 + 0.55 * Math.sin(q * Math.PI));
             // Drei Stufen statt eines Verlaufs je Streifen – billiger und schärfer im Stil.
             for (let s = 0; s < 6; s += 1) {
-              x.fillStyle = rgba(F, (al * (1 - s / 6) * (1 - s / 9)).toFixed(3));
+              x.fillStyle = rgba(s ? F : misch(F, [255, 255, 255], 0.35), (al * (1 - s / 6) * (1 - s / 9)).toFixed(3));
               x.fillRect(px, y0 - hh * (s + 1) / 6, sch, hh / 6 + 1);
             }
           }
@@ -1579,7 +1580,7 @@
     S.push(() => {
       const w0 = kern.wuerfel(77);
       for (let i = 0; i < 6; i += 1) {
-        const cx = w * (0.02 + 0.98 * ((i * 0.37 + 0.1) % 1)), cy = G * (0.17 + 0.4 * w0()), s = u * (0.07 + 0.075 * w0());
+        const cx = w * (0.02 + 0.98 * WOLKEN[i]), cy = lerp(oben, G, 0.08 + 0.36 * w0()), s = u * (0.07 + 0.075 * w0());
         const b = s * (1.6 + w0());
         x.fillStyle = P.al("wolke", jahr ? 0.24 : 0.84);
         x.save();
@@ -1760,23 +1761,27 @@
 
   function fernKachel(i, jahr) {
     const e = FERN.u * view.m;
-    const w = Math.round(FERN.b * e), h = Math.round(FERN.hoch * e);
+    const w = Math.round(FERN.b * e), h = Math.round((FERN.hoch + FERN.tief) * e);
     const c = leinwand(w, h);
     const x = c.getContext("2d");
     const wx = (i + 0.5) * w / view.m / FERN.p;
     const P = farben(jahr, stimmungBei(wx));
     const ort = ortBei(wx);
     const u0 = i * FERN.b;
-    x.setTransform(w / FERN.b, 0, 0, -e, -u0 * w / FERN.b, h);
+    x.setTransform(w / FERN.b, 0, 0, -e, -u0 * w / FERN.b, FERN.hoch * e);
     const rnd = kern.wuerfel(9000 + i * 7);
     const D = 0.3;
     const f = (k, d = D) => P.zu(k, "h3", d);
+    // Von Rand zu Rand gemischt: So stossen die Kacheln ohne Kante aneinander.
+    const PL = farben(jahr, stimmungBei(i * w / view.m / FERN.p)), PR = farben(jahr, stimmungBei((i + 1) * w / view.m / FERN.p));
+    const quer = (k, d) => { const gr = x.createLinearGradient(u0, 0, u0 + FERN.b, 0); gr.addColorStop(0, PL.zu(k, "h3", d)); gr.addColorStop(1, PR.zu(k, "h3", d)); return gr; };
+    const viaD = (n) => n === "pass" || n === "gletscher";
     // Hinten: helle Matten mit Wald und Felsbändern.
-    huegelForm(x, u0 - 1, u0 + FERN.b + 1, hHinten, -1, f("f1", 0.38));
+    huegelForm(x, u0 - 1, u0 + FERN.b + 1, hHinten, -4, quer("f1", 0.38));
     const hell = P.jahr ? "alpS" : "n1";
     for (let k = -1; k < 4; k += 1) {
-      const u = u0 + k * 7 + 2.5;
-      poly(x, [u, hHinten(u) - 0.1, u + 4.5, hHinten(u + 4.5) - 0.1, u + 3, hHinten(u + 3) - 1.5, u + 1, hHinten(u + 1) - 0.9], f(hell, 0.42));
+      const u = u0 + k * 8 + 2.5;
+      poly(x, [u, hHinten(u) - 0.1, u + 4.5, hHinten(u + 4.5) - 0.1, u + 3, hHinten(u + 3) - 1.5, u + 1, hHinten(u + 1) - 0.9], quer(hell, 0.42));
     }
     for (let k = 0; k < 15; k += 1) {
       const u = Math.floor(rnd() * FERN.b * 2) / 2 + u0;
@@ -1784,15 +1789,26 @@
       const hh = 1.1 + rnd() * 0.7;
       tanne(x, u, hHinten(u) - 0.3 - rnd() * 1.1, hh, P, 0.42, rnd);
     }
-    if (ort === "pass" || ort === "gletscher") viadukt(x, u0, P, ort, rnd);
+    if (viaD(ort)) {
+      viadukt(x, u0, P, ort, rnd);
+      // Wo die Bahn anfängt oder aufhört, verschwindet sie im Tunnel.
+      const nb = (n) => ortBei((i + n + 0.5) * w / view.m / FERN.p);
+      for (const [n, q] of [[-1, 0], [1, FERN.b]]) {
+        if (viaD(nb(n))) continue;
+        const u = u0 + q, v = q ? -1 : 1;
+        x.beginPath(); x.moveTo(u - v * 2, -4); x.lineTo(u - v * 2, 7.6); x.quadraticCurveTo(u + v * 2.4, 7.7, u + v * 3.6, 5.6); x.quadraticCurveTo(u + v * 4.6, 3, u + v * 6.2, -4); x.closePath(); x.fillStyle = quer("f1", 0.3); x.fill();
+        x.beginPath(); x.ellipse(u + v * 3.35, 5.15, 0.75, 1.75, 0, 0, Math.PI); x.fillStyle = P.dunkel("e4", 0.3); x.fill();
+      }
+    }
     else if (ort === "see") {
       // Der See im Tal: Segel im Sommer, zugefroren im Winter.
       x.fillStyle = P.jahr ? f("alpS", 0.25) : "rgba(74,190,214,1)";
       x.beginPath();
-      x.rect(u0, 0, FERN.b, 3.5);
+      x.moveTo(u0 + 0.6, 1); x.quadraticCurveTo(u0 + 1.4, 3.5, u0 + 4.5, 3.5); x.lineTo(u0 + FERN.b - 4.5, 3.5); x.quadraticCurveTo(u0 + FERN.b - 1.4, 3.5, u0 + FERN.b - 0.6, 1);
+      x.closePath();
       x.fill();
       x.fillStyle = P.jahr ? P.al("h1", 0.25) : "rgba(255,255,255,0.4)";
-      for (let k = 0; k < 9; k += 1) x.fillRect(u0 + rnd() * (FERN.b - 3), 2.2 + rnd() * 1.2, 1 + rnd() * 2.4, 0.05);
+      for (let k = 0; k < 9; k += 1) x.fillRect(u0 + 3.5 + rnd() * (FERN.b - 9), 2.2 + rnd() * 1.2, 1 + rnd() * 2.4, 0.05);
       if (!P.jahr) for (const q of [5.5, 14.5]) {
         poly(x, [u0 + q - 0.55, 2.85, u0 + q + 0.55, 2.85, u0 + q + 0.38, 2.62, u0 + q - 0.38, 2.62], "#b2432f");
         poly(x, [u0 + q, 2.95, u0 + q, 4.5, u0 + q + 0.8, 3.0], "#ffffff");
@@ -1800,8 +1816,8 @@
       }
     }
     // Vorn: dunklere Hügel mit Häusern.
-    huegelForm(x, u0 - 1, u0 + FERN.b + 1, hVorn, -1, f("f2", 0.24));
-    if (P.jahr) huegelForm(x, u0 - 1, u0 + FERN.b + 1, (u) => hVorn(u) - 0.25 - 0.2 * Math.sin(u * 1.3), -1, f("f2", 0.12));
+    huegelForm(x, u0 - 1, u0 + FERN.b + 1, hVorn, -4, quer("f2", 0.24));
+    if (P.jahr) huegelForm(x, u0 - 1, u0 + FERN.b + 1, (u) => hVorn(u) - 0.25 - 0.2 * Math.sin(u * 1.3), -4, quer("f2", 0.12));
     const leute = ort === "dorf" ? 7 : ort === "gletscher" ? 0 : ort === "see" ? 3 : 2;
     if (ort === "dorf") kirche(x, u0 + 11.5, hVorn(u0 + 11.5) - 0.3, 4.3, P, 0.12);
     for (let k = 0; k < leute; k += 1) {
@@ -1858,7 +1874,7 @@
 
   function nahKachel(i, jahr) {
     const e = NAH.u * view.m;
-    const w = Math.round(NAH.b * e), tief = 3.6, h = Math.round((NAH.hoch + tief) * e);
+    const w = Math.round(NAH.b * e), tief = NAH.tief, h = Math.round((NAH.hoch + tief) * e);
     const c = leinwand(w, h);
     const x = c.getContext("2d");
     const wx = (i + 0.5) * w / view.m / NAH.p;
@@ -1868,18 +1884,22 @@
     x.setTransform(w / NAH.b, 0, 0, -e, -u0 * w / NAH.b, NAH.hoch * e);
     const rnd = kern.wuerfel(31000 + i * 13);
     const kahl = ort === "gletscher" || ort === "pass";
-    const zahl = kahl ? 2 : 4;
+    const zahl = kahl ? 2 : 3;
     for (let k = 0; k < zahl; k += 1) {
       const u = u0 + 1.6 + (k + rnd() * 0.7) * (NAH.b - 3.2) / zahl;
-      const hh = (kahl ? 1.5 : 2.1) + rnd() * (kahl ? 0.7 : 1.5);
+      const hh = (kahl ? 1.4 : 1.8) + rnd() * (kahl ? 0.7 : 1.2);
       if (rnd() < (kahl ? 0.9 : 0.6)) tanne(x, u, hNah(u) - 0.25, hh, P, 0.3, rnd);
       else laubbaum(x, u, hNah(u) - 0.2, hh * 0.85, P, 0.26);
     }
     // Die Matte: hell oben, nach unten satter.
-    const gr = x.createLinearGradient(0, 1.6, 0, -1.8);
-    gr.addColorStop(0, P.zu("n1", "h3", 0.16));
-    gr.addColorStop(1, P.n2);
-    huegelForm(x, u0 - 1, u0 + NAH.b + 1, hNah, -tief - 1, "#000");
+    const PL = farben(jahr, stimmungBei(i * w / view.m / NAH.p)), PR = farben(jahr, stimmungBei((i + 1) * w / view.m / NAH.p));
+    const quer = x.createLinearGradient(u0, 0, u0 + NAH.b, 0);
+    quer.addColorStop(0, PL.zu("n1", "h3", 0.16));
+    quer.addColorStop(1, PR.zu("n1", "h3", 0.16));
+    huegelForm(x, u0 - 1, u0 + NAH.b + 1, hNah, -tief - 1, quer);
+    const gr = x.createLinearGradient(0, 1.4, 0, -1.2);
+    gr.addColorStop(0, jahr ? "rgba(74,96,190,0)" : "rgba(38,110,30,0)");
+    gr.addColorStop(1, jahr ? "rgba(74,96,190,0.4)" : "rgba(38,110,30,0.5)");
     x.fillStyle = gr;
     x.fill();
     if (jahr) {
@@ -1970,7 +1990,7 @@
         // Wurzeln.
         c.lineCap = "round";
         for (const q of [-0.35, 0, 0.3]) { c.beginPath(); c.moveTo(x, s0 - 0.05); c.quadraticCurveTo(x + q * 0.5, s0 - 0.5, x + q * 1.8, s0 - 0.95 - r() * 0.5); c.lineWidth = 0.05; c.strokeStyle = P.zu("e1", "fels", 0.35); c.stroke(); }
-      } else if (frei && was < 0.33) {
+      } else if (frei && was < 0.28) {
         // Ein Murmeltierbau: im Sommer leer mit Heu, im Winter schlafen sie.
         const by = s0 - 1.25;
         c.lineCap = "round";
@@ -1987,12 +2007,12 @@
       } else if (was < 0.42 && view.tief > 2.4) {
         ammonit(c, x, s0 - 2.1 - r() * 1.2, 0.24 + r() * 0.12, P);
       } else if (was < 0.55 && view.tief > 4.5) {
-        kristalle(c, x, s0 - 4.4 - r() * 2.5, 0.55 + r() * 0.3, P, r);
+        kristalle(c, x, s0 - 4.3 - r() * 2.2, 0.7 + r() * 0.35, P, r);
       } else if (was < 0.63 && view.tief > 6) {
-        skelett(c, x, s0 - 6.8 - r() * 0.8, P);
+        skelett(c, x, s0 - 6.6 - r() * 0.8, P);
       } else if (was < 0.7 && view.tief > 5.5) {
         stollen(c, x, s0 - 5.4 - r() * 2.4, P);
-      } else if (frei && was < 0.77 && !jahr) {
+      } else if (frei && was < 0.73 && !jahr) {
         c.lineCap = "round";
         c.beginPath();
         c.moveTo(x - 0.25, s0 - 0.72);
@@ -2023,15 +2043,23 @@
     c.strokeStyle = P.e4;
     c.stroke();
   }
+  // Eine Druse: aussen Stein, innen dunkel, von oben und unten Kristalle.
   function kristalle(c, x, y, s, P, r) {
-    oval(c, x, y, s * 1.15, s * 0.8, 0, P.e5);
-    const F = P.jahr ? ["#7fe9ff", "#d4fbff", "#3fa9e0"] : ["#c98bff", "#ffd1ff", "#7d3fd0"];
-    for (let i = 0; i < 7; i += 1) {
-      const a = (i / 7) * TAU + 0.3, l = s * (0.45 + 0.3 * r()), b = s * 0.12;
-      const bx = x + Math.cos(a) * s * 1.02, by = y + Math.sin(a) * s * 0.7, ex = bx - Math.cos(a) * l, ey = by - Math.sin(a) * l, nx = -Math.sin(a) * b, ny = Math.cos(a) * b;
-      poly(c, [bx + nx, by + ny, ex + nx * 0.8, ey + ny * 0.8, ex - Math.cos(a) * b, ey - Math.sin(a) * b, ex - nx * 0.8, ey - ny * 0.8, bx - nx, by - ny], F[0]);
-      poly(c, [bx, by, ex, ey, ex - Math.cos(a) * b, ey - Math.sin(a) * b, ex - nx * 0.8, ey - ny * 0.8, bx - nx, by - ny], F[i % 2 ? 1 : 2]);
-    }
+    const F = P.jahr ? ["#7fe9ff", "#e2fdff", "#2f8fd8"] : ["#c98bff", "#ffdcff", "#7435c9"];
+    oval(c, x, y, s * 1.22, s * 0.86, 0, P.zu("e4", "fels", 0.42));
+    oval(c, x, y, s * 1.1, s * 0.74, 0, P.zu("e5", "e4", 0.1));
+    oval(c, x, y - s * 0.06, s * 0.95, s * 0.6, 0, rgba(misch(zahlVon(F[2]), [10, 6, 30], 0.72)));
+    c.save();
+    c.beginPath(); c.ellipse(x, y, s * 1.06, s * 0.71, 0, 0, TAU); c.clip();
+    const nadel = (bx, by, w, l, b) => {
+      const ca = Math.cos(w), sa = Math.sin(w), nx = -sa * b, ny = ca * b, ex = bx + ca * l, ey = by + sa * l;
+      poly(c, [bx + nx, by + ny, ex + nx, ey + ny, ex + ca * b * 1.3, ey + sa * b * 1.3, ex - nx, ey - ny, bx - nx, by - ny], F[0]);
+      poly(c, [bx, by, ex + nx * 0.1, ey + ny * 0.1, ex + ca * b * 1.3, ey + sa * b * 1.3, ex - nx, ey - ny, bx - nx, by - ny], F[2]);
+      poly(c, [bx + nx, by + ny, ex + nx, ey + ny, ex + nx * 0.55, ey + ny * 0.55, bx + nx * 0.55, by + ny * 0.55], F[1]);
+    };
+    for (let i = 0; i < 6; i += 1) { const q = (i - 2.5) / 2.5; nadel(x + q * s * 0.75, y - s * (0.74 - 0.26 * q * q), Math.PI / 2 - q * 0.75 + (r() - 0.5) * 0.3, s * (0.38 + 0.4 * r()), s * (0.07 + 0.03 * r())); }
+    for (let i = 0; i < 3; i += 1) { const q = (i - 1) / 1.4; nadel(x + q * s * 0.8, y + s * (0.74 - 0.25 * q * q), -Math.PI / 2 + q * 0.5, s * (0.16 + 0.2 * r()), s * 0.06); }
+    c.restore();
   }
   function skelett(c, x, y, P) {
     const f = P.zu("fels", "alpS", 0.45);
@@ -2177,12 +2205,20 @@
       // Die Felswand.
       const h = z.hoch, y0 = b - h;
       const r = kern.wuerfel(z.bild + 3);
-      const x = z.x0, t = 1.5 + h * 0.25;
-      const top = jahr ? 0.04 : -0.16;
-      poly(c, [x, y0 - 1.1, x - 0.02, y0 + h * 0.33, x + 0.03, y0 + h * 0.7, x, b + top, x + t * 0.8, b + top, x + t, y0 + h * 0.4, x + t * 0.75, y0 - 0.5], P.fels);
-      poly(c, [x + 0.4, y0 - 0.8, x + 0.55, y0 + h * 0.5, x + 0.42, b + top, x + t * 0.8, b + top, x + t, y0 + h * 0.4, x + t * 0.75, y0 - 0.5], P.felsD);
-      for (let i = 0; i < 3 + h; i += 1) { const y = y0 + h * (0.12 + 0.8 * r()); strich(c, [x + 0.03, y, x + 0.2 + r() * 0.3, y - 0.08], 0.05, P.zu("felsD", "e5", 0.35)); }
-      strich(c, [x, y0, x - 0.02, y0 + h * 0.33, x + 0.03, y0 + h * 0.7, x, b + top], 0.07, jahr ? "#d9f4ff" : P.hell("fels", 0.55));
+      const x = z.x0, top = jahr ? 0.04 : -0.16;
+      // Drei Bänke Fels, nach hinten in die Erde verzahnt: vorn hell, dann im Schatten.
+      const zack = (x1, f) => {
+        const p = [x, y0 - 0.9];
+        const nn = 5;
+        for (let i = 0; i <= nn; i += 1) p.push(x + 0.035 * ((i % 2) * 2 - 1), lerp(y0 - 0.7, b + top, i / nn));
+        for (let i = 7; i >= 0; i -= 1) p.push(x + x1 * (0.72 + 0.28 * ((i * 37) % 10) / 10) + (i % 2 ? 0.16 : -0.1), lerp(y0 - 0.9, b + top, Math.min(1, i / 7)));
+        poly(c, p, f);
+      };
+      zack(1.75, P.zu("felsD", "e3", 0.55));
+      zack(1.15, P.felsD);
+      zack(0.5, P.fels);
+      for (let i = 0; i < 2 + h * 1.5; i += 1) { const y = y0 + h * (0.06 + 0.84 * r()), l = 0.25 + r() * 0.6; strich(c, [x + 0.02, y, x + l * 0.5, y - 0.05, x + l, y + 0.03], 0.045, P.zu("felsD", "e5", 0.4)); }
+      strich(c, [x, y0 - 0.02, x - 0.02, y0 + h * 0.4, x + 0.02, b + top], 0.08, jahr ? "#d9f4ff" : P.hell("fels", 0.55));
       if (!z.amLift) {
         // Der gelbe Wegweiser davor: hinauf!
         tafel(c, x - 1.55, y0 + sch, 1.15, (q) => { gelb(q); poly(q, [-0.2, -0.16, -0.08, -0.16, 0.08, 0.0, 0.17, -0.08, 0.17, 0.15, -0.06, 0.15, 0.0, 0.07, -0.2, -0.13], "#2a1a20"); }, P);
@@ -2253,11 +2289,13 @@
     if (z.art === "galerie") {
       const xa = z.x0 - 0.12, xb = z.x1 + 0.12, d = b + K.DECKE;
       const stein = jahr ? "#8f97d0" : "#d6c0a2", dunkel = jahr ? "#4a4f94" : "#8a6a72", innen = jahr ? "#2c3170" : "#5a3f58";
-      // Innen, mit Bögen zum Tal.
+      // Die Rückwand, mit offenen Bögen zum Tal.
       c.fillStyle = innen;
-      c.fillRect(xa + 0.1, b, xb - xa - 0.2, K.DECKE);
       const n = Math.max(1, Math.round(L / 1.7));
-      for (let i = 0; i < n; i += 1) { const u = lerp(z.x0 + 0.25, z.x1 - 0.25, (i + 0.5) / n), w = (L - 0.5) / n * 0.34; c.beginPath(); c.moveTo(u - w, b + 0.75); c.lineTo(u - w, b + 1.5); c.arc(u, b + 1.5, w, Math.PI, 0, true); c.lineTo(u + w, b + 0.75); c.closePath(); c.fillStyle = jahr ? P.h1 : P.h1; c.fill(); }
+      c.beginPath();
+      c.rect(xa + 0.1, b, xb - xa - 0.2, K.DECKE);
+      for (let i = 0; i < n; i += 1) { const u = lerp(z.x0 + 0.25, z.x1 - 0.25, (i + 0.5) / n), w = (L - 0.5) / n * 0.36; c.moveTo(u - w, b + 0.72); c.lineTo(u - w, b + 1.45); c.arc(u, b + 1.45, w, Math.PI, 0, true); c.lineTo(u + w, b + 0.72); c.closePath(); }
+      c.fill("evenodd");
       if (jahr) {
         // Voller Schnee: Hier geht nichts.
         const u = [];
@@ -2306,7 +2344,9 @@
       const h = { waechte: 3.6, lift: 4, kuehe: 2.8, fuder: 3.8, baer: 2.6, ski: 3.5, vorhang: 6.9, galerie: 3.4, stufe: 1.7, see: 1.4, bach: 1.7, spalte: 1.4 }[z.art] || 1;
       ueber = Math.max(ueber, z.b + h - hoch);
     }
-    const oben = hoch + ueber, unten = tief - view.tief - 1.6;
+    // Bis hinunter an den Bildrand – auch wenn die Kamera noch tiefer steht.
+    for (let x = x0 - 13; x <= x1 + 13; x += 1) { const b = kern.boden(W, x); if (b < tief) tief = b; }
+    const oben = hoch + ueber, unten = tief - view.tief - 0.8;
     const c = leinwand(KACH * view.m, (oben - unten) * view.m);
     const m = view.m;
     const oy = Math.round(oben * m);
@@ -2624,8 +2664,9 @@
       for (let i = 2; i <= n; i += 1) { const u = i / n; x.lineTo(u * L, kern.waechteHoch(z, z.x0 + u * L) + 0.06); }
       if (lift) x.lineTo(L + 0.02, 3.2);
       else x.quadraticCurveTo(L + 0.2, 1.05, L + 0.4, 0.98);
-      x.lineTo(lift ? L + 0.02 : L + 0.4, 0);
-      x.lineTo(-0.55, 0);
+      x.lineTo(lift ? L + 0.02 : L + 0.4, lift ? 0 : 0.9);
+      if (lift) x.lineTo(0.4, 0);
+      x.lineTo(lift ? 0.4 : -0.55, 0.85);
       x.closePath();
     };
     form();
@@ -2843,9 +2884,11 @@
     const j = state.bildJahr;
     const s0 = flockeBild(j, 0), s1 = flockeBild(j, 1), s2 = flockeBild(j, 2);
     const n = j ? wetter.length : 22;
+    // Nur über dem Weg: Im Boden schneit es nicht.
+    const tief = view.boden - (j ? 0.7 : 0.2) * view.m;
     for (let i = 0; i < n; i += 1) {
       const f = wetter[i], s = f.z < 0.35 ? s0 : f.z < 0.8 ? s1 : s2;
-      g.drawImage(s.c, Math.round(f.x * view.pw), Math.round(f.y * view.ph * (j ? 1 : 0.62)));
+      g.drawImage(s.c, Math.round(f.x * view.pw), Math.round(f.y * tief - 0.4 * view.m));
     }
   }
 
@@ -2859,6 +2902,7 @@
   let randFarbe = "#fff6e0";
   let nurFarbe = null;            // Geister: alles in einer Farbe
   const RAND_B = 0.1;
+  const GROSS = 1.12;             // im Bild etwas grösser, als sie rechnet
   function voll(farbe) {
     if (gang) { g.fillStyle = nurFarbe || farbe; g.fill(); } else { g.lineWidth = RAND_B; g.strokeStyle = randFarbe; g.stroke(); }
   }
@@ -2897,7 +2941,7 @@
     if (px < -2 * m || px > view.pw + 2 * m) return;
     g.save();
     g.translate(px, py);
-    g.scale(m, -m);
+    g.scale(m * GROSS, -m * GROSS);
     if (P.w) { g.translate(0, 0.7); g.rotate(P.w); g.translate(0, -0.7); }
     const st = P.stauch || 0;
     g.scale(1 - st * 0.7, 1 + st);
@@ -3046,7 +3090,7 @@
       const w = Math.round(F.b * F.u * m);
       const off = Math.round(state.camX * F.p * m);
       const i0 = Math.floor(off / w), i1 = Math.floor((off + view.pw) / w);
-      const y = view.boden + Math.round(vert * (e ? 0.3 : 0.12)) - Math.round((e ? F.hoch * F.u + 0.75 : F.hoch * F.u - 1.15) * m);
+      const y = view.boden + Math.round(vert * (e ? 0.3 : 0.12)) - Math.round((F.hoch * F.u + F.auf) * m);
       for (let i = i0; i <= i1; i += 1) g.drawImage(kachelHolen(art, i, jahr), i * w - off, y);
     }
     // Der Weg.
@@ -3422,7 +3466,7 @@
     shell.closeOverlay();
     zufall.neu();
     shell.setPhase("intro");
-    state.S = kern.neuerLauf(kern.neueWelt(() => zufall.zahl()));
+    state.S = kern.neuerLauf(kern.neueWelt(Math.floor(zufall.zahl() * 4294967296)));
     kern.weltBis(state.S.W, 60);
     state.phase = "bereit";
     state.punkte = 0;

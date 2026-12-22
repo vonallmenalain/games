@@ -158,8 +158,9 @@
       for (let i = 2; i <= n; i += 1) { const u = i / n; x.lineTo(u * L, kern.waechteHoch(z, z.x0 + u * L) + 0.06); }
       if (lift) x.lineTo(L + 0.02, 3.2);
       else x.quadraticCurveTo(L + 0.2, 1.05, L + 0.4, 0.98);
-      x.lineTo(lift ? L + 0.02 : L + 0.4, 0);
-      x.lineTo(-0.55, 0);
+      x.lineTo(lift ? L + 0.02 : L + 0.4, lift ? 0 : 0.9);
+      if (lift) x.lineTo(0.4, 0);
+      x.lineTo(lift ? 0.4 : -0.55, 0.85);
       x.closePath();
     };
     form();

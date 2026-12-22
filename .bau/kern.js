@@ -6,7 +6,7 @@
       // Probe in der Aufzeichnung. Ein Tipp gilt auf den Schritt genau.
       TAKT_MS: 11, EIN: 3,
       // Das Tempo (m/s) nach Metern: [ab, Tempo], dazwischen gleichmässig.
-      TEMPO: [[0, 6.3], [70, 7.4], [240, 9.2], [520, 11.2], [900, 13.2], [1500, 15.6], [2600, 19]],
+      TEMPO: [[0, 6.4], [55, 7.6], [190, 9.7], [420, 12], [760, 14], [1300, 16.2], [2300, 19.5]],
       EIS_SCHNELL: 1.18,     // auf dem Eis gleitet sie schneller
       // Fallen, Schnee und Wurf: Der Schnee liegt SCHNEE Meter hoch; wächst
       // er unter ihr, hebt er sie in HEB Sekunden und wirft sie mit WURF –
@@ -20,17 +20,17 @@
       GNADE: 0.066, GNADE_AB: 0.28,
       // Höhen (m): Eis, Wächte, Decke der Galerie, Vieh, Heufuder, Skischule,
       // Buckel auf dem Eis, Bär, Felsstufe mit Schneelift.
-      EIS: 0.9, WAECHTE: 3.1, DECKE: 2.3, KUH: 1.3, FUDER: 2.9, SKI: 1.0, BUCKEL: 0.5, BAER: 1.8, LIFT: 3,
+      EIS: 0.9, WAECHTE: 3.1, DECKE: 2.45, KUH: 1.3, FUDER: 2.9, SKI: 1.0, BUCKEL: 0.5, BAER: 1.8, LIFT: 3,
       // So tief (m) sinkt sie, bis der See, die Spalte sie hat.
       TIEF_SEE: 0.38, TIEF_SPALTE: 1.7,
       // Edelweiss und Kristall: so viele Punkte.
       LOHN: 10,
       // Die Enge nach der Spielzeit (s): Luft je Seite eines Tipps und was
       // zwischen zwei Dingen darüber hinaus frei ist (s).
-      LUFT: [[0, 0.34], [9, 0.25], [20, 0.17], [40, 0.118], [70, 0.084], [110, 0.06], [160, 0.043], [230, 0.028]],
-      RUHE: [[0, 0.95], [9, 0.58], [20, 0.34], [40, 0.21], [70, 0.14], [110, 0.075], [160, 0.03], [230, 0]],
+      LUFT: [[0, 0.34], [8, 0.235], [18, 0.145], [35, 0.1], [60, 0.076], [95, 0.056], [140, 0.041], [200, 0.028]],
+      RUHE: [[0, 0.9], [8, 0.5], [18, 0.27], [35, 0.16], [60, 0.1], [95, 0.055], [140, 0.02], [200, 0]],
       // Wie lang (s) man an einer Stelle bleibt – kürzeste und längste.
-      LANG: [[0, 0.62], [20, 0.42], [60, 0.3], [120, 0.22], [200, 0.16]],
+      LANG: [[0, 0.6], [18, 0.38], [50, 0.27], [100, 0.2], [180, 0.16]],
       LANG_P: [[0, 0.3], [40, 0.36], [120, 0.3], [200, 0.2]],
       ...Z,
     };

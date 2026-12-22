@@ -54,7 +54,7 @@
         // Wurzeln.
         c.lineCap = "round";
         for (const q of [-0.35, 0, 0.3]) { c.beginPath(); c.moveTo(x, s0 - 0.05); c.quadraticCurveTo(x + q * 0.5, s0 - 0.5, x + q * 1.8, s0 - 0.95 - r() * 0.5); c.lineWidth = 0.05; c.strokeStyle = P.zu("e1", "fels", 0.35); c.stroke(); }
-      } else if (frei && was < 0.33) {
+      } else if (frei && was < 0.28) {
         // Ein Murmeltierbau: im Sommer leer mit Heu, im Winter schlafen sie.
         const by = s0 - 1.25;
         c.lineCap = "round";
@@ -71,12 +71,12 @@
       } else if (was < 0.42 && view.tief > 2.4) {
         ammonit(c, x, s0 - 2.1 - r() * 1.2, 0.24 + r() * 0.12, P);
       } else if (was < 0.55 && view.tief > 4.5) {
-        kristalle(c, x, s0 - 4.4 - r() * 2.5, 0.55 + r() * 0.3, P, r);
+        kristalle(c, x, s0 - 4.3 - r() * 2.2, 0.7 + r() * 0.35, P, r);
       } else if (was < 0.63 && view.tief > 6) {
-        skelett(c, x, s0 - 6.8 - r() * 0.8, P);
+        skelett(c, x, s0 - 6.6 - r() * 0.8, P);
       } else if (was < 0.7 && view.tief > 5.5) {
         stollen(c, x, s0 - 5.4 - r() * 2.4, P);
-      } else if (frei && was < 0.77 && !jahr) {
+      } else if (frei && was < 0.73 && !jahr) {
         c.lineCap = "round";
         c.beginPath();
         c.moveTo(x - 0.25, s0 - 0.72);
@@ -107,15 +107,23 @@
     c.strokeStyle = P.e4;
     c.stroke();
   }
+  // Eine Druse: aussen Stein, innen dunkel, von oben und unten Kristalle.
   function kristalle(c, x, y, s, P, r) {
-    oval(c, x, y, s * 1.15, s * 0.8, 0, P.e5);
-    const F = P.jahr ? ["#7fe9ff", "#d4fbff", "#3fa9e0"] : ["#c98bff", "#ffd1ff", "#7d3fd0"];
-    for (let i = 0; i < 7; i += 1) {
-      const a = (i / 7) * TAU + 0.3, l = s * (0.45 + 0.3 * r()), b = s * 0.12;
-      const bx = x + Math.cos(a) * s * 1.02, by = y + Math.sin(a) * s * 0.7, ex = bx - Math.cos(a) * l, ey = by - Math.sin(a) * l, nx = -Math.sin(a) * b, ny = Math.cos(a) * b;
-      poly(c, [bx + nx, by + ny, ex + nx * 0.8, ey + ny * 0.8, ex - Math.cos(a) * b, ey - Math.sin(a) * b, ex - nx * 0.8, ey - ny * 0.8, bx - nx, by - ny], F[0]);
-      poly(c, [bx, by, ex, ey, ex - Math.cos(a) * b, ey - Math.sin(a) * b, ex - nx * 0.8, ey - ny * 0.8, bx - nx, by - ny], F[i % 2 ? 1 : 2]);
-    }
+    const F = P.jahr ? ["#7fe9ff", "#e2fdff", "#2f8fd8"] : ["#c98bff", "#ffdcff", "#7435c9"];
+    oval(c, x, y, s * 1.22, s * 0.86, 0, P.zu("e4", "fels", 0.42));
+    oval(c, x, y, s * 1.1, s * 0.74, 0, P.zu("e5", "e4", 0.1));
+    oval(c, x, y - s * 0.06, s * 0.95, s * 0.6, 0, rgba(misch(zahlVon(F[2]), [10, 6, 30], 0.72)));
+    c.save();
+    c.beginPath(); c.ellipse(x, y, s * 1.06, s * 0.71, 0, 0, TAU); c.clip();
+    const nadel = (bx, by, w, l, b) => {
+      const ca = Math.cos(w), sa = Math.sin(w), nx = -sa * b, ny = ca * b, ex = bx + ca * l, ey = by + sa * l;
+      poly(c, [bx + nx, by + ny, ex + nx, ey + ny, ex + ca * b * 1.3, ey + sa * b * 1.3, ex - nx, ey - ny, bx - nx, by - ny], F[0]);
+      poly(c, [bx, by, ex + nx * 0.1, ey + ny * 0.1, ex + ca * b * 1.3, ey + sa * b * 1.3, ex - nx, ey - ny, bx - nx, by - ny], F[2]);
+      poly(c, [bx + nx, by + ny, ex + nx, ey + ny, ex + nx * 0.55, ey + ny * 0.55, bx + nx * 0.55, by + ny * 0.55], F[1]);
+    };
+    for (let i = 0; i < 6; i += 1) { const q = (i - 2.5) / 2.5; nadel(x + q * s * 0.75, y - s * (0.74 - 0.26 * q * q), Math.PI / 2 - q * 0.75 + (r() - 0.5) * 0.3, s * (0.38 + 0.4 * r()), s * (0.07 + 0.03 * r())); }
+    for (let i = 0; i < 3; i += 1) { const q = (i - 1) / 1.4; nadel(x + q * s * 0.8, y + s * (0.74 - 0.25 * q * q), -Math.PI / 2 + q * 0.5, s * (0.16 + 0.2 * r()), s * 0.06); }
+    c.restore();
   }
   function skelett(c, x, y, P) {
     const f = P.zu("fels", "alpS", 0.45);
@@ -261,12 +269,20 @@
       // Die Felswand.
       const h = z.hoch, y0 = b - h;
       const r = kern.wuerfel(z.bild + 3);
-      const x = z.x0, t = 1.5 + h * 0.25;
-      const top = jahr ? 0.04 : -0.16;
-      poly(c, [x, y0 - 1.1, x - 0.02, y0 + h * 0.33, x + 0.03, y0 + h * 0.7, x, b + top, x + t * 0.8, b + top, x + t, y0 + h * 0.4, x + t * 0.75, y0 - 0.5], P.fels);
-      poly(c, [x + 0.4, y0 - 0.8, x + 0.55, y0 + h * 0.5, x + 0.42, b + top, x + t * 0.8, b + top, x + t, y0 + h * 0.4, x + t * 0.75, y0 - 0.5], P.felsD);
-      for (let i = 0; i < 3 + h; i += 1) { const y = y0 + h * (0.12 + 0.8 * r()); strich(c, [x + 0.03, y, x + 0.2 + r() * 0.3, y - 0.08], 0.05, P.zu("felsD", "e5", 0.35)); }
-      strich(c, [x, y0, x - 0.02, y0 + h * 0.33, x + 0.03, y0 + h * 0.7, x, b + top], 0.07, jahr ? "#d9f4ff" : P.hell("fels", 0.55));
+      const x = z.x0, top = jahr ? 0.04 : -0.16;
+      // Drei Bänke Fels, nach hinten in die Erde verzahnt: vorn hell, dann im Schatten.
+      const zack = (x1, f) => {
+        const p = [x, y0 - 0.9];
+        const nn = 5;
+        for (let i = 0; i <= nn; i += 1) p.push(x + 0.035 * ((i % 2) * 2 - 1), lerp(y0 - 0.7, b + top, i / nn));
+        for (let i = 7; i >= 0; i -= 1) p.push(x + x1 * (0.72 + 0.28 * ((i * 37) % 10) / 10) + (i % 2 ? 0.16 : -0.1), lerp(y0 - 0.9, b + top, Math.min(1, i / 7)));
+        poly(c, p, f);
+      };
+      zack(1.75, P.zu("felsD", "e3", 0.55));
+      zack(1.15, P.felsD);
+      zack(0.5, P.fels);
+      for (let i = 0; i < 2 + h * 1.5; i += 1) { const y = y0 + h * (0.06 + 0.84 * r()), l = 0.25 + r() * 0.6; strich(c, [x + 0.02, y, x + l * 0.5, y - 0.05, x + l, y + 0.03], 0.045, P.zu("felsD", "e5", 0.4)); }
+      strich(c, [x, y0 - 0.02, x - 0.02, y0 + h * 0.4, x + 0.02, b + top], 0.08, jahr ? "#d9f4ff" : P.hell("fels", 0.55));
       if (!z.amLift) {
         // Der gelbe Wegweiser davor: hinauf!
         tafel(c, x - 1.55, y0 + sch, 1.15, (q) => { gelb(q); poly(q, [-0.2, -0.16, -0.08, -0.16, 0.08, 0.0, 0.17, -0.08, 0.17, 0.15, -0.06, 0.15, 0.0, 0.07, -0.2, -0.13], "#2a1a20"); }, P);
@@ -337,11 +353,13 @@
     if (z.art === "galerie") {
       const xa = z.x0 - 0.12, xb = z.x1 + 0.12, d = b + K.DECKE;
       const stein = jahr ? "#8f97d0" : "#d6c0a2", dunkel = jahr ? "#4a4f94" : "#8a6a72", innen = jahr ? "#2c3170" : "#5a3f58";
-      // Innen, mit Bögen zum Tal.
+      // Die Rückwand, mit offenen Bögen zum Tal.
       c.fillStyle = innen;
-      c.fillRect(xa + 0.1, b, xb - xa - 0.2, K.DECKE);
       const n = Math.max(1, Math.round(L / 1.7));
-      for (let i = 0; i < n; i += 1) { const u = lerp(z.x0 + 0.25, z.x1 - 0.25, (i + 0.5) / n), w = (L - 0.5) / n * 0.34; c.beginPath(); c.moveTo(u - w, b + 0.75); c.lineTo(u - w, b + 1.5); c.arc(u, b + 1.5, w, Math.PI, 0, true); c.lineTo(u + w, b + 0.75); c.closePath(); c.fillStyle = jahr ? P.h1 : P.h1; c.fill(); }
+      c.beginPath();
+      c.rect(xa + 0.1, b, xb - xa - 0.2, K.DECKE);
+      for (let i = 0; i < n; i += 1) { const u = lerp(z.x0 + 0.25, z.x1 - 0.25, (i + 0.5) / n), w = (L - 0.5) / n * 0.36; c.moveTo(u - w, b + 0.72); c.lineTo(u - w, b + 1.45); c.arc(u, b + 1.45, w, Math.PI, 0, true); c.lineTo(u + w, b + 0.72); c.closePath(); }
+      c.fill("evenodd");
       if (jahr) {
         // Voller Schnee: Hier geht nichts.
         const u = [];
@@ -390,7 +408,9 @@
       const h = { waechte: 3.6, lift: 4, kuehe: 2.8, fuder: 3.8, baer: 2.6, ski: 3.5, vorhang: 6.9, galerie: 3.4, stufe: 1.7, see: 1.4, bach: 1.7, spalte: 1.4 }[z.art] || 1;
       ueber = Math.max(ueber, z.b + h - hoch);
     }
-    const oben = hoch + ueber, unten = tief - view.tief - 1.6;
+    // Bis hinunter an den Bildrand – auch wenn die Kamera noch tiefer steht.
+    for (let x = x0 - 13; x <= x1 + 13; x += 1) { const b = kern.boden(W, x); if (b < tief) tief = b; }
+    const oben = hoch + ueber, unten = tief - view.tief - 0.8;
     const c = leinwand(KACH * view.m, (oben - unten) * view.m);
     const m = view.m;
     const oy = Math.round(oben * m);

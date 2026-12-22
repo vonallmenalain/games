@@ -78,7 +78,7 @@
     shell.closeOverlay();
     zufall.neu();
     shell.setPhase("intro");
-    state.S = kern.neuerLauf(kern.neueWelt(() => zufall.zahl()));
+    state.S = kern.neuerLauf(kern.neueWelt(Math.floor(zufall.zahl() * 4294967296)));
     kern.weltBis(state.S.W, 60);
     state.phase = "bereit";
     state.punkte = 0;
