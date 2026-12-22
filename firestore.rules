@@ -70,95 +70,27 @@ service cloud.firestore {
     // und in scripts/seiten-bauen.mjs; scripts/pruefen.mjs hält die drei
     // zusammen. Ohne sie stünde in game, was der Schreiber hineinschreibt –
     // und die Sammlung füllte sich mit Spielen, die es nicht gibt.
+    //
+    // Text statt einer Liste, mit Absicht: Firestore rechnet je Zugriff
+    // höchstens 1000 Ausdrücke, und in einer Liste zählt jeder Eintrag als
+    // einer. Mit 110 Spielen war das für einen Eintrag im Turnier zu viel
+    // (dort läuft diese Funktion bis zu dreimal), und umbenennen ging nicht
+    // mehr. Eine Zeile Text zählt nur einmal, egal wie viele Namen darin
+    // stehen. Ein neues Spiel kommt darum in die letzte Zeile, bis sie voll
+    // ist – mit einem Komma am Anfang jeder Zeile, ohne Leerzeichen.
     function miniSpiele() {
-      return [
-        "tileMemory",
-        "fishPond",
-        "leafFlow", "towerStack", "bridgeBuilder", "dartWheel", "vineSwing",
-        "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide",
-        "balloonRide", "skiSlalom", "frogHop", "craneHarbor", "ropeWalk",
-        "wireLoop", "twinLanes", "keepyUppy",
-        "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive",
-        "flockFlight",
-        "waveRide",
-        "stoneSkip",
-        "iceRun",
-        "cliffFlight",
-        "numberLine",
-        "boilerRoom",
-        "hammerThrow",
-        "duckCrossing",
-        "mineCart",
-        "twinRotor",
-        "eyeMeasure",
-        "fireRope",
-        "flagCommand",
-        "timeSense",
-        "speedClimb",
-        "freeHand",
-        "mindsEye",
-        "iceStock",
-        "ridgeRun",
-        "chimneySweep",
-        "roofRun",
-        "stampMill",
-        "beeFlight",
-        "marsRover",
-        "mirrorLake",
-        "soapBubble",
-        "pondSkater",
-        "poleSwitch",
-        "liftBoy",
-        "bellTower",
-        "pufferFish",
-        "snowBall",
-        "hedgeRun",
-        "flipperTower",
-        "signalBox",
-        "spinWorld",
-        "ropeBridge",
-        "clockRewind",
-        "thinIce",
-        "sheepDog",
-        "chalkTrack",
-        "fireworks",
-        "lightningRod",
-        "avalancheBeacon",
-        "dominoRun",
-        "summerSnowman",
-        "stormEye",
-        "dulcimer",
-        "ropeTeam",
-        "fleaCircus",
-        "mopedFlip",
-        "lighthouse",
-        "doppelganger",
-        "mirrorCabinet",
-        "iceAxe",
-        "glowWorm",
-        "safeCrack",
-        "airTraffic",
-        "iceDrill",
-        "fuseSpark",
-        "icePalace",
-        "shadowPlay",
-        "lampLighter",
-        "pianoHoist",
-        "bellRinger",
-        "appleShot",
-        "musketeer",
-        "mothFlame",
-        "kaleidoscope",
-        "channelZap",
-        "knightRun",
-        "seasonRun",
-        "foxHunt",
-        "kiteFight",
-        "potteryWheel",
-        "boxingBooth",
-        "champagneTray",
-        "wreckingBall",
-      ];
+      let namen = "tileMemory,fishPond,leafFlow,towerStack,bridgeBuilder,dartWheel,vineSwing,tunnelFlight,driftRace,planetHop"
+        + ",moonLander,gravityRun,hillGlide,balloonRide,skiSlalom,frogHop,craneHarbor,ropeWalk,wireLoop,twinLanes,keepyUppy"
+        + ",juggler,highDive,skyDive,lumberCut,batEcho,timeNinja,freeDive,flockFlight,waveRide,stoneSkip,iceRun,cliffFlight"
+        + ",numberLine,boilerRoom,hammerThrow,duckCrossing,mineCart,twinRotor,eyeMeasure,fireRope,flagCommand,timeSense"
+        + ",speedClimb,freeHand,mindsEye,iceStock,ridgeRun,chimneySweep,roofRun,stampMill,beeFlight,marsRover,mirrorLake"
+        + ",soapBubble,pondSkater,poleSwitch,liftBoy,bellTower,pufferFish,snowBall,hedgeRun,flipperTower,signalBox,spinWorld"
+        + ",ropeBridge,clockRewind,thinIce,sheepDog,chalkTrack,fireworks,lightningRod,avalancheBeacon,dominoRun,summerSnowman"
+        + ",stormEye,dulcimer,ropeTeam,fleaCircus,mopedFlip,lighthouse,doppelganger,mirrorCabinet,iceAxe,glowWorm,safeCrack"
+        + ",airTraffic,iceDrill,fuseSpark,icePalace,shadowPlay,lampLighter,pianoHoist,bellRinger,appleShot,musketeer,mothFlame"
+        + ",kaleidoscope,channelZap,knightRun,seasonRun,foxHunt,kiteFight,potteryWheel,boxingBooth,champagneTray,wreckingBall"
+        + ",flagThrow,swissWrestling,primaDonna";
+      return namen.split(",");
     }
 
     // --- Welche Spiele offen sind ---------------------------------------------

@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|eip|zds|sth|lta|scene|sound|confetti|klz|tyl|aps|mus|mot|kal|zap|rsp|jhz|fux|dra|toe|box|cha|abb)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|eip|zds|sth|lta|scene|sound|confetti|klz|tyl|aps|mus|mot|kal|zap|rsp|jhz|fux|dra|toe|box|cha|abb|fah|hos|pri)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -837,7 +837,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter", "pianoHoist", "bellRinger", "appleShot", "musketeer", "mothFlame", "kaleidoscope", "channelZap", "knightRun", "seasonRun", "foxHunt", "kiteFight", "potteryWheel", "boxingBooth", "champagneTray", "wreckingBall"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter", "pianoHoist", "bellRinger", "appleShot", "musketeer", "mothFlame", "kaleidoscope", "channelZap", "knightRun", "seasonRun", "foxHunt", "kiteFight", "potteryWheel", "boxingBooth", "champagneTray", "wreckingBall", "flagThrow", "swissWrestling", "primaDonna"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4413,6 +4413,9 @@ try {
     ["/boxbude", "Boxbude", () => window.LernappBoxbude.kursText(20)],
     ["/champagner", "Champagner", () => window.LernappChampagner.kursText(20)],
     ["/abbruchbirne", "Abbruchbirne", () => window.LernappAbbruchbirne.kursText(20)],
+    ["/fahnenschwinger", "Fahnenschwinger", () => window.LernappFahnenschwinger.kursText(20)],
+    ["/hosenlupf", "Hosenlupf", () => window.LernappHosenlupf.kursText(20)],
+    ["/primadonna", "Primadonna", () => window.LernappPrimadonna.kursText(4)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -28540,7 +28543,7 @@ try {
       weiter(20);
       return { vor, los, hoch, hochY, runter, runterY, danach: H.halteY(), aus: st.S.aus, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(700);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".lta-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".lta-prompt")).opacity);
     await seite.evaluate(() => { const H = window.LernappLaternenanzuender; H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); document.activeElement?.blur?.(); });
     await seite.keyboard.down("ArrowUp");
@@ -29503,7 +29506,7 @@ try {
       zeig("pointermove", 1700, 640);
       return { vor, los, rechts, hoch, rand, um, losgelassen: st.zx === steht, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(700);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".tyl-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".tyl-prompt")).opacity);
     await seite.evaluate(() => { const H = window.LernappTrychler; H.halte(20); document.querySelector(".cm-bar-left .cm-icon-again").click(); document.activeElement?.blur?.(); });
     await seite.keyboard.down("a");
@@ -29834,7 +29837,7 @@ try {
       zeig("pointerup", 40, 700);
       return { vor, los, gleich, neu, links, kern, aus: st.S.aus, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(700);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".mot-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".mot-prompt")).opacity);
     await frisch();
     await seite.keyboard.down("ArrowLeft");
@@ -30531,7 +30534,7 @@ try {
       for (let i = 0; i < 6; i += 1) H.takt(1 / 60);
       return { vor, los, nach, soll: { x: vor.x - (30 * 1.2) / H.view.s, y: vor.y + (40 * 1.2) / H.view.s }, danach: { x: st.S.x, y: st.S.y }, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(700);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".kal-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".kal-prompt")).opacity);
     const maus = await seite.evaluate(() => {
       const H = window.LernappKaleidoskop, st = H.state;
@@ -32337,7 +32340,7 @@ try {
       taste("keydown", "ArrowRight"); takt(1); const pfeil = { li: H.eingabe.li, re: H.eingabe.re }; taste("keyup", "ArrowRight"); takt(2);
       return { vor, los, links, haelt, los2, kurz, zug, leer, leerAus, pfeil, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(700);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".zap-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".zap-prompt")).opacity);
     pruefe(finger.vor === "bereit" && finger.los === "spiel" && finger.links.an && finger.links.li && !finger.links.re && finger.haelt && !finger.los2 && finger.kurz.an && finger.kurz.re && !finger.kurz.li
       && finger.zug.x > 15 && finger.zug.x < 40 && finger.zug.y < -7 && finger.zug.y > -20 && finger.leer && !finger.leerAus && finger.pfeil.re && !finger.pfeil.li && finger.rollt === 0 && weg === "0",
@@ -32631,7 +32634,7 @@ try {
       }
       return { vor, los, finger, zurueck, fremd, los2, maus, tasten, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(600);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".abb-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".abb-prompt")).opacity);
     pruefe(eingaben.vor.every((p) => p === "bereit") && eingaben.los.join() === "spiel,0,0" && eingaben.finger.every((m) => m > 1.4) && eingaben.zurueck > 1.2 && eingaben.fremd && eingaben.los2
       && eingaben.maus[0] && eingaben.maus[1] === "spiel" && eingaben.tasten.every(Boolean) && eingaben.rollt === 0 && Number(weg) < 0.05,
@@ -33185,7 +33188,7 @@ try {
       window.dispatchEvent(new Event("blur")); for (let i = 0; i < 4; i += 1) H.takt(1 / 60);
       return { alle, blur: st.S.straff, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(600);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".dra-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".dra-prompt")).opacity);
     pruefe(Object.values(eingaben.alle).every((e) => e === "bereit,true,false,true,false") && eingaben.blur === false && eingaben.rollt === 0 && weg === "0",
       `Drachenkampf: Finger, Maus oder Tasten starten nicht oder ziehen nicht, solange sie drücken: ${JSON.stringify([eingaben, weg])}`);
@@ -33299,6 +33302,282 @@ try {
     const zweites = await ansehen();
     [["erste", erstes], ["zweite", zweites]].forEach(([wie, a]) => pruefe(a.phase === "zuschauen" && a.tafel && a.endet && ["punkte", "grund", "zuege", "tick", "x", "y"].every((w) => a[w] === gespielt[w]) && a.vorTafel >= 700 && a.gleich > 30 && a.anders === 0,
       `Drachenkampf: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: a })}`));
+    await kontext.close();
+  }
+
+  // --- 4g105. Hosenlupf: Zwei Schwinger im Griff – drücken, wiegen, lupfen ----
+  // Zwei Körper mit echter Physik, am Gurt verhakt. Links halten drückt nach
+  // links, rechts nach rechts, beide zugleich lupfen. Wer mit dem Rücken ins
+  // Sägemehl fällt, hat den Gang verloren; je Gang zehn Punkte, dazu ein bis
+  // zehn für den Wurf. Die ersten neun Gegner kommen in fester Folge, jeder
+  // kündigt seinen Angriff an. Der eingebaute Schwinger kommt in zwölf Welten
+  // weit, dieselbe Saat gibt denselben Lauf – hoch wie quer; nichts tun,
+  // dauernd drücken und Hämmern scheitern früh.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/hosenlupf`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappHosenlupf?.view?.cssW > 0 && window.LernappHosenlupf.state.S, null, { timeout: 8000 });
+    const satz = await seite.evaluate(() => document.querySelector(".hos-prompt")?.textContent || "");
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappHosenlupf, { K, kern } = H, st = H.state;
+      // Der eingebaute Schwinger im Spiel selbst, Bild für Bild wie am Gerät,
+      // bis zum Gang bis; dann rührt sich niemand mehr.
+      const spiel = (saat, bis) => {
+        H.halte(saat);
+        document.querySelector(".cm-bar-left .cm-icon-again").click();
+        H.autopilot(true);
+        H.losGehts();
+        for (let n = 0; n < 1e5 && st.phase === "spiel" && !st.endet; n += 1) { if (st.autopilot && st.S.gang >= bis) H.autopilot(false); H.takt(1 / 60); }
+        H.autopilot(false);
+        const S = st.S;
+        return { punkte: st.punkte, siege: S.siege, wuerfe: S.wuerfe, gang: S.gang, grund: S.grund, tick: S.tick };
+      };
+      const genau = [1, 2, 3].map((i) => spiel(i * 7919, 4));
+      const nochmal = spiel(7919, 4);
+
+      // Am Kern: viele Welten, ohne Bild.
+      const wuerfel = (n) => { let a = n | 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+      const zeiten = {};             // wie lange vor dem Angriff er ihn ansagt
+      const lauf = (saat, wer, bis = 90000) => {
+        const S = kern.neuerLauf(kern.neueWelt(wuerfel(saat)));
+        let an = -1;
+        const wuerfe = [];
+        while (!S.aus && S.ms < bis) {
+          const [l, r] = wer(S);
+          S.ereignis.length = 0;
+          kern.schritt(S, l, r);
+          for (const e of S.ereignis) {
+            if (e.art === "ansage") an = S.ms;
+            if (e.art === "angriff" && an >= 0) { const a = S.er.art.art; zeiten[a] = Math.min(zeiten[a] ?? 1e9, S.ms - an); an = -1; }
+            if (e.art === "kommt" || e.art === "gang") an = -1;
+            if (e.art === "sieg") wuerfe.push(e.w);
+          }
+        }
+        return { ms: S.ms, punkte: S.punkte, siege: S.siege, summe: S.wuerfe, aus: S.aus, wuerfe };
+      };
+      const saaten = Array.from({ length: 12 }, (_, i) => (i + 1) * 104729);
+      const pilot = saaten.map((s) => lauf(s, (S) => kern.lotse(S)));
+      const DUMM = {
+        nichts: () => [false, false], links: () => [true, false], rechts: () => [false, true], beide: () => [true, true],
+        hammer: (S) => { const k = S.tick % 14 < 7; return [k, k]; }, wechsel: (S) => { const k = Math.floor(S.tick / 40) % 2 === 0; return [k, !k]; },
+      };
+      const dumm = {};
+      for (const [n, wer] of Object.entries(DUMM)) { const l = saaten.map((s) => lauf(s, wer)); dumm[n] = { zeit: Math.round(Math.max(...l.map((x) => x.ms))), punkte: Math.max(...l.map((x) => x.punkte)) }; }
+
+      // Die Gegner: neun in fester Folge, danach mischt die Saat; das Wetter dazu.
+      const folge = saaten.map((s) => { const W = kern.neueWelt(wuerfel(s)); return Array.from({ length: 30 }, (_, i) => kern.gangBei(W, i).art); });
+      const wetter = [0, 2, 4, 6, 8].map((i) => kern.wetterBei(i));
+      const alleWuerfe = pilot.flatMap((p) => p.wuerfe);
+      return { genau, nochmal, note: K.NOTE, dumm, zeiten, wetter,
+        pilot: { kuerzeste: Math.min(...pilot.map((p) => p.ms)), siege: pilot.map((p) => p.siege).sort((a, b) => a - b), rechnung: pilot.every((p) => p.punkte === p.siege * K.NOTE + p.summe) },
+        wuerfe: { min: Math.min(...alleWuerfe), max: Math.max(...alleWuerfe), verschieden: new Set(alleWuerfe).size },
+        anfang: [...new Set(folge.map((f) => f.slice(0, 9).join(" ")))], danach: new Set(folge.map((f) => f.slice(9).join(" "))).size };
+    });
+    pruefe(/links oder rechts|← oder →/i.test(satz) && /lupf/i.test(satz) && satz.length < 140, `Hosenlupf: Der Satz vor dem Start erklärt nicht, wie man drückt und lupft: «${satz}»`);
+    pruefe(befund.genau.every((r) => r.siege >= 4 && r.siege <= 5 && r.gang === r.siege && r.grund !== "" && r.punkte === r.siege * 10 + r.wuerfe) && new Set(befund.genau.map((r) => r.tick)).size === 3,
+      `Hosenlupf: Der eingebaute Schwinger gewinnt nicht vier Gänge (je 10 und der Wurf), verliert danach nicht, sobald er stillsteht, oder die Welten gleichen sich: ${JSON.stringify(befund.genau)}`);
+    pruefe(JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]), `Hosenlupf: Dieselbe Saat gibt nicht denselben Lauf: ${JSON.stringify([befund.genau[0], befund.nochmal])}`);
+    pruefe(befund.pilot.kuerzeste >= 15000 && befund.pilot.siege[6] >= 10 && befund.pilot.rechnung,
+      `Hosenlupf: Der eingebaute Schwinger kommt in zwölf Welten nicht weit, oder die Punkte sind nicht Gänge × 10 + Würfe: ${JSON.stringify(befund.pilot)}`);
+    pruefe(befund.wuerfe.min >= 1 && befund.wuerfe.max >= 7 && befund.wuerfe.verschieden >= 5, `Hosenlupf: Höhe und Drehung des Wurfs zählen kaum verschieden: ${JSON.stringify(befund.wuerfe)}`);
+    pruefe(["nichts", "beide"].every((n) => befund.dumm[n].zeit < 9000 && befund.dumm[n].punkte === 0) && Object.values(befund.dumm).every((d) => d.zeit < 25000 && d.punkte <= 45),
+      `Hosenlupf: Nichts tun, dauernd drücken, Hämmern oder Hin und Her reicht zu weit: ${JSON.stringify(befund.dumm)}`);
+    pruefe(befund.anfang.length === 1 && befund.anfang[0] === "lehrling metzger senn langer turner zwilling zwilling boeser muni" && befund.danach === 12 && befund.wetter.join(" ") === "morgen mittag foehn gewitter abend",
+      `Hosenlupf: Die ersten neun Gegner kommen nicht in fester Folge, danach mischt die Saat nicht, oder das Wetter wechselt nicht: ${JSON.stringify([befund.anfang, befund.danach, befund.wetter])}`);
+    pruefe(Object.keys(befund.zeiten).length >= 7 && Object.values(befund.zeiten).every((t) => t >= 690), `Hosenlupf: Ein Angriff kommt weniger als 0,7 s nach seiner Ansage: ${JSON.stringify(befund.zeiten)}`);
+
+    // Quer dieselbe Welt, derselbe Lauf.
+    await seite.setViewportSize({ width: 1180, height: 700 });
+    await seite.waitForTimeout(150);
+    const quer = await seite.evaluate(() => {
+      const H = window.LernappHosenlupf, st = H.state;
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 1e5 && st.phase === "spiel" && !st.endet; n += 1) { if (st.autopilot && st.S.gang >= 4) H.autopilot(false); H.takt(1 / 60); }
+      H.autopilot(false);
+      return { tick: st.S.tick, punkte: st.punkte, grund: st.S.grund, breit: H.view.cssW, hoch: H.view.hoch };
+    });
+    pruefe(quer.breit > 1000 && !quer.hoch && ["tick", "punkte", "grund"].every((w) => quer[w] === befund.genau[0][w]), `Hosenlupf: Quer entsteht ein anderer Lauf als hoch: ${JSON.stringify([quer, befund.genau[0]])}`);
+    await seite.setViewportSize({ width: 420, height: 760 });
+    await seite.waitForTimeout(150);
+
+    // Finger, Maus und Tasten: Der erste Druck startet und zählt schon. Jede
+    // Seite drückt zu sich, beide zugleich (oder ein Wisch hinauf) lupfen.
+    const eingaben = await seite.evaluate(() => {
+      const H = window.LernappHosenlupf, st = H.state, host = document.querySelector("#hos-stage");
+      const probe = (an, aus) => {
+        H.halte(7919);
+        document.querySelector(".cm-bar-left .cm-icon-again").click();
+        document.activeElement?.blur?.();
+        const vor = st.phase, l = [];
+        an("links");
+        const los = st.phase;
+        for (let i = 0; i < 90; i += 1) H.takt(1 / 60);
+        l.push(st.S.ich.dir);
+        aus("links"); an("rechts");
+        for (let i = 0; i < 6; i += 1) H.takt(1 / 60);
+        l.push(st.S.ich.dir);
+        aus("rechts");
+        for (let i = 0; i < 6; i += 1) H.takt(1 / 60);
+        l.push(st.S.ich.dir);
+        return { vor, los, l: l.map(Math.sign).join() };
+      };
+      const lupft = (tun) => {
+        H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); document.activeElement?.blur?.(); H.losGehts();
+        for (let i = 0; i < 80; i += 1) H.takt(1 / 60);
+        const vor = st.S.ich.lupf > 0 || st.S.ich.pause > 0;
+        tun();
+        for (let i = 0; i < 4; i += 1) H.takt(1 / 60);
+        const nach = st.S.ich.lupf > 0 || st.S.ich.pause > 0;
+        H.allesLos();
+        return !vor && nach;
+      };
+      const zeig = (name, art, id, x, y = 560) => host.dispatchEvent(new PointerEvent(name, { pointerId: id, pointerType: art, button: 0, clientX: x, clientY: y, bubbles: true }));
+      const ort = { links: 90, rechts: 330 };
+      const mit = (art) => probe((s) => zeig("pointerdown", art, s === "links" ? 5 : 6, ort[s]), (s) => zeig("pointerup", art, s === "links" ? 5 : 6, ort[s]));
+      const taste = (name, key) => document.dispatchEvent(new KeyboardEvent(name, { key, bubbles: true, cancelable: true }));
+      const tasten = (l, r) => probe((s) => taste("keydown", s === "links" ? l : r), (s) => taste("keyup", s === "links" ? l : r));
+      return {
+        alle: { finger: mit("touch"), maus: mit("mouse"), pfeile: tasten("ArrowLeft", "ArrowRight"), ad: tasten("a", "d") },
+        lupf: {
+          zweiFinger: lupft(() => { zeig("pointerdown", "touch", 5, 90); zeig("pointerdown", "touch", 6, 330); }),
+          wisch: lupft(() => { zeig("pointerdown", "touch", 7, 330, 600); for (const y of [585, 565, 540]) zeig("pointermove", "touch", 7, 330, y); }),
+          hinauf: lupft(() => taste("keydown", "ArrowUp")), leer: lupft(() => taste("keydown", " ")), beide: lupft(() => { taste("keydown", "ArrowLeft"); taste("keydown", "ArrowRight"); }), nichts: lupft(() => {}),
+        },
+        rollt: window.scrollY,
+      };
+    });
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".hos-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
+    const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".hos-prompt")).opacity);
+    pruefe(Object.values(eingaben.alle).every((e) => e.vor === "bereit" && e.los === "spiel" && e.l === "-1,1,0") && ["zweiFinger", "wisch", "hinauf", "leer", "beide"].every((w) => eingaben.lupf[w]) && !eingaben.lupf.nichts && eingaben.rollt === 0 && weg === "0",
+      `Hosenlupf: Finger, Maus oder Tasten starten, drücken oder lupfen nicht: ${JSON.stringify([eingaben, weg])}`);
+
+    // Nach zwei gewonnenen Gängen rührt er sich nicht mehr: die Tafel mit der Rechnung.
+    await seite.evaluate(() => {
+      const H = window.LernappHosenlupf, st = H.state;
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 1e5 && st.phase === "spiel" && !st.endet; n += 1) { if (st.autopilot && st.S.gang >= 2) H.autopilot(false); H.takt(1 / 60); }
+      H.autopilot(false);
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(1600);
+    const tafel = await seite.evaluate(() => {
+      const st = window.LernappHosenlupf.state;
+      return {
+        zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "",
+        text: document.querySelector(".cm-result-detail")?.textContent || "",
+        kasse: [...document.querySelectorAll(".cm-result-rechnung > span")].map((t) => t.textContent),
+        phase: st.phase, punkte: st.punkte, wuerfe: st.S.wuerfe,
+      };
+    });
+    const k = tafel.kasse;
+    pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/.test(tafel.label) && tafel.punkte === 20 + tafel.wuerfe && k.length === 6
+      && k[0] === "2 Gänge gewonnen" && k[1] === "20" && /^Würfe/.test(k[2]) && k[3] === `+ ${tafel.wuerfe}` && k[4] === "zusammen" && k[5] === String(tafel.punkte)
+      && /^Der Senn hat dich auf den Rücken gelegt · \d+ Sekunden$/.test(tafel.text),
+      `Hosenlupf: Nach dem Ende steht keine Tafel mit Gängen, Würfen, zusammen, Grund und Sekunden: ${JSON.stringify(tafel)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Hosenlupf: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut – zweimal: Aufgezeichnet sind die Saat und
+    // je Schritt, welche Seiten gehalten waren; daraus rechnet der Kern
+    // denselben Kampf neu, mit denselben Würfen, demselben Klang und Ende.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__hosenlupf")) return;
+      sessionStorage.setItem("__hosenlupf", "1");
+      localStorage.setItem("mini.name", "Schwingerkönigin");
+    });
+    await seite.goto(`${BASIS}/hosenlupf`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappHosenlupf?.view?.cssW > 0 && window.LernappHosenlupf.state.S, null, { timeout: 8000 });
+    // Mit den Knöpfen gespielt: zwei Gänge gut, danach nichts mehr.
+    const spur = await seite.evaluate(() => {
+      const H = window.LernappHosenlupf, st = H.state, l = [];
+      H.losGehts();
+      for (let n = 0; n < 1e5 && st.phase === "spiel" && !st.endet; n += 1) {
+        const S = st.S, [li, re] = S.gang < 2 ? H.kern.lotse(S) : [false, false];
+        for (const [s, an] of [["links", li], ["rechts", re]]) if (an) H.druecken(s); else H.loslassen(s);
+        H.takt(1 / 60);
+        if (!st.endet) l.push([S.tick, S.punkte, S.gang, Math.round(S.ich.hx * 1000), Math.round(S.er.hy * 1000)]);
+      }
+      return l;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("swissWrestling_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappHosenlupf.state;
+      const kennung = localStorage.getItem("mini.id");
+      const geist = window.__miniGeister?.get(`swissWrestling_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn);
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        kennung, saat: d?.s ?? null, level: geist?.level || "", mitEingabe: Boolean(lauf?.a && lauf?.b && lauf?.c), aus: lauf?.c ? Boolean(lauf.c[lauf.c.length - 1] & 64) : false,
+        punkte: st.punkte, grund: st.grund, siege: st.S.siege, tick: st.S.tick,
+        fallTon: toene.filter((t) => t === "hosenlupf.aufprall").length, jubelTon: toene.filter((t) => t === "hosenlupf.jubel").length, kurs: window.LernappHosenlupf.kursText(24),
+      };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "h1" && gespielt.mitEingabe && gespielt.aus
+      && gespielt.siege >= 1 && gespielt.punkte > 10 && gespielt.grund !== "" && gespielt.fallTon >= 2 && gespielt.jubelTon >= 1,
+      `Hosenlupf: Der Lauf wird nicht mit Saat, Zügen und Ende hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/hosenlupf?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappHosenlupf?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappHosenlupf.kursText(24));
+    pruefe(kurs === gespielt.kurs && kurs.split("\n").length === 24, `Hosenlupf: Beim Zuschauen kommen andere Gegner:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+    const beobachten = (leeren) => seite.evaluate((leeren) => {
+      window.__schau = { aus: 0, tafel: 0, weg: [], zu: false };
+      if (leeren && window.ArcadeKlang) window.ArcadeKlang.protokoll.length = 0;
+      const st = window.LernappHosenlupf.state;
+      const f = () => {
+        const S = st.S;
+        if (st.phase === "zuschauen" && !st.endet && S.tick > 9) window.__schau.weg.push([S.tick, S.punkte, S.gang, Math.round(S.ich.hx * 1000), Math.round(S.er.hy * 1000)]);
+        if (!window.__schau.aus && st.endet) window.__schau.aus = performance.now();
+        const offen = Boolean(document.querySelector(".gz-tafel:not([hidden])"));
+        if (!offen) window.__schau.zu = true;
+        if (!window.__schau.tafel && window.__schau.zu && offen) window.__schau.tafel = performance.now();
+        if (!window.__schau.tafel) requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }, leeren);
+    const ansehen = () => seite.evaluate(() => {
+      const st = window.LernappHosenlupf.state;
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")),
+        siege: st.S.siege, tick: st.S.tick, fallTon: toene.filter((t) => t === "hosenlupf.aufprall").length,
+        vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.aus), weg: window.__schau.weg,
+      };
+    });
+    const damals = new Map(spur.map((p) => [p[0], p]));
+    const vergleich = (l) => {
+      const beide = l.filter((q) => damals.has(q[0]));
+      return { proben: l.length, gleich: beide.length, anders: beide.filter((q) => q.some((v, i) => v !== damals.get(q[0])[i])).length };
+    };
+    await beobachten(false);
+    // Beim Zuschauen drückt der Finger nicht.
+    await seite.mouse.click(100, 500);
+    await seite.keyboard.press("ArrowRight");
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
+    const erstes = await ansehen();
+    await beobachten(true);
+    await seite.click(".gz-nochmal").catch(() => {});
+    await seite.waitForFunction(() => window.LernappHosenlupf.state.phase === "zuschauen" && !window.LernappHosenlupf.state.endet, null, { timeout: 4000 }).catch(() => {});
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
+    const zweites = await ansehen();
+    [["erste", erstes], ["zweite", zweites]].forEach(([wie, a]) => {
+      const neben = vergleich(a.weg);
+      pruefe(a.phase === "zuschauen" && a.tafel && a.endet && ["punkte", "grund", "siege", "tick"].every((w) => a[w] === gespielt[w]),
+        `Hosenlupf: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...a, weg: undefined } })}`);
+      pruefe(a.fallTon >= 1 && a.vorTafel >= 700 && neben.gleich > 60 && neben.anders === 0,
+        `Hosenlupf: Beim ${wie}n Zuschauen fehlt der Klang oder das Ende vor der Tafel, oder ein Schwinger steht anderswo: ${JSON.stringify({ ...a, weg: undefined, neben })}`);
+    });
     await kontext.close();
   }
 
@@ -33529,6 +33808,225 @@ try {
       const beide = a.weg.filter((q) => damals.has(q[0])), anders = beide.filter((q) => q.some((v, i) => v !== damals.get(q[0])[i])).length;
       pruefe(a.phase === "zuschauen" && a.tafel && a.endeTon && a.vorTafel >= 700 && ["punkte", "grund", "verloren", "tick"].every((w) => a[w] === gespielt[w]) && beide.length > 20 && anders === 0,
         `Champagner: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...a, weg: undefined }, proben: beide.length, anders })}`);
+    });
+    await kontext.close();
+  }
+
+  // --- 4g107. Primadonna: Der Finger ist die Stimme – jedes Glas auf seinem Ton, nie etwas Rotes ----
+  // Ein barockes Papiertheater: Halten heisst singen, die Höhe des Fingers ist
+  // die Tonhöhe, Loslassen heisst Luft holen. Kristallgläser kommen ihr auf
+  // den Tönen von sieben Arien entgegen; Rotes darf die Stimme nicht treffen,
+  // Rosen lässt man durch, Kohlköpfe singt man weg, Glöckchen tippt man an.
+  // Jeder Fehler zerreisst eines der drei Seile des Leuchters, eine Arie ohne
+  // Fehler knüpft eines an. Der Pilot singt in zwölf Welten die ersten Arien
+  // durch; dieselbe Saat gibt denselben Lauf, bei jeder Bildrate, hoch wie
+  // quer; schweigen, halten und wischen scheitern in den ersten Sekunden.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 800 });
+    await seite.goto(`${BASIS}/primadonna`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappPrimadonna?.view?.cssW > 0 && window.LernappPrimadonna.state.S, null, { timeout: 15000 });
+    const satz = await seite.evaluate(() => document.querySelector(".pri-prompt")?.textContent || "");
+    pruefe(/halte/i.test(satz) && /Luft holen/.test(satz) && /Rotes/.test(satz), `Primadonna: Der Satz vor dem Start erklärt Halten, Luftholen und Rotes nicht: «${satz}»`);
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappPrimadonna, { K, kern, pilot } = H, st = H.state;
+      const rndVon = (s) => { let a = s >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+      // Der Pilot im Spiel selbst – Bild für Bild – bis zur Spielzeit bis (s);
+      // dann schweigt sie.
+      const spiel = (saat, bis, dt) => {
+        H.halte(saat);
+        document.querySelector(".cm-bar-left .cm-icon-again").click();
+        H.autopilot(true); H.losGehts();
+        for (let n = 0; n < 1e5 && !st.endet; n += 1) { if (st.autopilot && st.S.t >= bis) H.autopilot(false); H.takt(dt); }
+        const S = st.S; return [S.tick, S.punkte, S.glaeser, S.laeufe, S.arien, S.seile, S.verlust?.wie].join();
+      };
+      const kurs = [1, 2].map((s) => { H.halte(s * 7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); return H.kursText(9); });
+      H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); const kurs2 = H.kursText(9);
+      const genau = [1 / 60, 1 / 120, 1 / 37].map((dt) => spiel(7919, 40, dt));
+      H.autopilot(false);
+
+      // Am Kern, ohne Bild: Was der Finger sagt, zählt alle drei Schritte.
+      const lauf = (saat, spieler, bis = 300) => {
+        const S = kern.neuerLauf(kern.neueWelt(rndVon(saat))); let z = null;
+        while (!S.aus && S.t < bis) { if (S.tick % K.EIN === 0) z = spieler(S); kern.schritt(S, z.y, z.d); }
+        return S;
+      };
+      const mitPilot = () => { const P = pilot.pilotNeu(); return (S) => pilot.ziel(S, P); };
+      const welten = Array.from({ length: 12 }, (_, i) => (i + 1) * 104729);
+      const weit = welten.map((s) => { const S = lauf(s, mitPilot(), 110); return { t: S.t, punkte: S.punkte, arie: S.arie, rosen: S.rosen, kohl: S.kohl }; });
+      const lang = welten.slice(0, 6).map((s) => lauf(s, mitPilot(), 480).t);
+      const dumm = {};
+      for (const [name, f] of Object.entries({
+        nichts: () => ({ y: 72, d: 0 }), halten: () => ({ y: 72, d: 1 }), oben: (S) => ({ y: 85, d: S.t % 2.9 < 2.1 ? 1 : 0 }),
+        wischen: (S) => ({ y: 72 + 12 * Math.sin(S.t * 5), d: S.t % 2.9 < 2.1 ? 1 : 0 }), schnell: (S) => ({ y: 72 + 8 * Math.sin(S.t * 12), d: S.t % 2.9 < 2.1 ? 1 : 0 }),
+        haemmern: (S) => ({ y: 71, d: Math.floor(S.t * 8) % 2 }),
+      })) { const l = welten.map((s) => lauf(s, f)); dumm[name] = [Math.max(...l.map((S) => Math.round(S.t))), Math.max(...l.map((S) => S.punkte))]; }
+
+      // Die Kurve und was wann dazukommt; Rotes ist immer zu umgehen und
+      // steht mindestens 1,1 s im Bild, bevor es bei ihr wäre.
+      const W = kern.neueWelt(rndVon(4711)); kern.weltBis(W, 15);
+      const erste = (f) => { for (const a of W.arien) if (a.dinge.some(f)) return a.n; return -1; };
+      const neu = { lang: erste((o) => o.lang), tabu: erste((o) => o.art === "tabu"), lauf: erste((o) => o.lauf), wiegt: W.arien.findIndex((a) => a.wiegt), rose: erste((o) => o.art === "rose"), punkt: erste((o) => o.punkt), kohl: erste((o) => o.art === "kohl") };
+      let eng = 0, spaet = 9, fest = 0;
+      for (const s of welten) {
+        const V = kern.neueWelt(rndVon(s)); kern.weltBis(V, 8);
+        const b = V.arien[1].dinge.filter((o) => o.art === "tabu").sort((p, q) => p.T - q.T)[0]; if (b.form === 0 && b.st === 71.5) fest += 1;
+        for (const a of V.arien) for (const o of a.dinge) { if (o.art === "tabu") { spaet = Math.min(spaet, K.WEITE / o.v); for (const g of a.dinge) if (g.art === "glas" && Math.abs(g.st - o.st) < g.tol * 0.4 + o.tol && Math.abs(g.T - o.T) * o.v < 0.6) eng += 1; } }
+      }
+      const kurve = W.arien.map((a) => a.v);
+      const tol = W.arien.map((a) => a.dinge.find((o) => o.art === "glas" && !o.lang).tol);
+
+      // Zwei Fehler, dann eine Arie ohne Fehler: Ein Seil ist wieder da. Und
+      // das gehaltene hohe C lässt alles zerspringen, was auf der Bühne ist.
+      const S1 = kern.neuerLauf(kern.neueWelt(rndVon(99))), P1 = pilot.pilotNeu(); let geknuepft = 0, vorher = 0;
+      while (!S1.aus && S1.t < 60) { const z = pilot.ziel(S1, P1), stumm = S1.arie === 0 && S1.t < 3.4; kern.schritt(S1, z.y, stumm ? 0 : z.d); if (S1.t < 5) vorher = S1.seile; for (const e of S1.ereignis) if (e.art === "geknuepft") geknuepft = S1.seile; }
+      const S2 = kern.neuerLauf(kern.neueWelt(rndVon(5))); let hoch = null;
+      while (!S2.aus && S2.t < 9 && !hoch) { const da = S2.da.filter((o) => o.art === "glas").length; kern.schritt(S2, 84, 1); if (S2.hohe) hoch = { vorher: da, nachher: S2.da.length, punkte: S2.punkte }; }
+      // Der Atem: Wer nie absetzt, kippt; Loslassen füllt ihn wieder.
+      const S3 = kern.neuerLauf(kern.neueWelt(rndVon(5))); let kippt = 0; while (S3.t < 4 && !kippt) { kern.schritt(S3, 60, 1); if (S3.heiser) kippt = S3.t; } for (let i = 0; i < 80; i += 1) kern.schritt(S3, 60, 0);
+      return { kurs, kurs2, genau, weit, lang, dumm, neu, eng, spaet, fest, kurve, tol, vorher, geknuepft, hoch, kippt, atem: S3.atem, bildlos: H.bildlos() };
+    });
+    pruefe(befund.kurs[0] === befund.kurs2 && befund.kurs[0] !== befund.kurs[1] && befund.kurs[0].split("\n").length === 9, "Primadonna: Dieselbe Saat gibt nicht dieselben Arien (oder verschiedene Saaten dieselben)");
+    pruefe(new Set(befund.genau).size === 1 && !befund.genau[0].startsWith("0,"), `Primadonna: Der Lauf hängt an der Bildrate (60, 120, 37 Bilder je Sekunde): ${JSON.stringify(befund.genau)}`);
+    pruefe(befund.weit.filter((w) => w.t >= 109).length >= 11 && befund.weit.every((w) => w.arie >= 4 && w.punkte > 150) && befund.weit.some((w) => w.rosen >= 2) && befund.weit.some((w) => w.kohl >= 3),
+      `Primadonna: Der Pilot singt die sieben Arien nicht durch: ${JSON.stringify(befund.weit)}`);
+    pruefe(befund.lang.every((t) => t < 420), `Primadonna: Selbst der Pilot kommt nie an ein Ende: ${JSON.stringify(befund.lang)}`);
+    pruefe(Object.values(befund.dumm).every(([t, p]) => t <= 16 && p <= 10), `Primadonna: Schweigen, Halten, Wischen oder Hämmern bringt zu viel (Sekunden, Punkte): ${JSON.stringify(befund.dumm)}`);
+    pruefe(JSON.stringify(befund.neu) === JSON.stringify({ lang: 0, tabu: 1, lauf: 0, wiegt: 3, rose: 4, punkt: 5, kohl: 5 }) && befund.fest === 12, `Primadonna: Neues kommt nicht an seiner Stelle: ${JSON.stringify([befund.neu, befund.fest])}`);
+    pruefe(befund.eng === 0 && befund.spaet >= 1.1, `Primadonna: Rotes klebt an einem Glas (${befund.eng}) oder kommt zu plötzlich (${befund.spaet} s)`);
+    pruefe(befund.kurve[1] > befund.kurve[0] && befund.kurve[6] > befund.kurve[0] * 1.5 && befund.kurve[7] > befund.kurve[0] * 1.2 && befund.kurve[14] > befund.kurve[7] && befund.tol[6] < befund.tol[0] * 0.8,
+      `Primadonna: Die Kurve steigt nicht: ${JSON.stringify([befund.kurve, befund.tol])}`);
+    pruefe(befund.vorher === 2 && befund.geknuepft === 3, `Primadonna: Ein Fehler zerreisst kein Seil, oder die Arie ohne Fehler knüpft keines an: ${JSON.stringify([befund.vorher, befund.geknuepft])}`);
+    pruefe(befund.hoch && befund.hoch.vorher >= 2 && befund.hoch.nachher === 0 && befund.hoch.punkte >= befund.hoch.vorher, `Primadonna: Das gehaltene hohe C räumt die Bühne nicht: ${JSON.stringify(befund.hoch)}`);
+    pruefe(befund.kippt > 2.5 && befund.kippt < 3.5 && befund.atem === 1, `Primadonna: Der Atem geht nicht aus oder kommt nicht wieder: ${JSON.stringify([befund.kippt, befund.atem])}`);
+
+    // Finger im Graben und auf der Bühne, Maus und Tasten: Die Stimme steht
+    // auf der Höhe, die er zeigt; Loslassen schweigt; ein ganz kurzer Tipp
+    // zwischen zwei Proben ist trotzdem ein Ton.
+    const eingaben = await seite.evaluate(() => {
+      const H = window.LernappPrimadonna, st = H.state, host = document.querySelector("#pri-stage");
+      const neu = () => { H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); document.activeElement?.blur?.(); };
+      const r = document.querySelector(".pri-canvas").getBoundingClientRect();
+      const zeig = (typ, art, y, wo = host) => wo.dispatchEvent(new PointerEvent(typ, { pointerId: 5, pointerType: art, button: 0, clientX: r.left + 200, clientY: r.top + y, bubbles: true }));
+      const lauf = (n) => { for (let i = 0; i < n; i += 1) H.takt(1 / 60); };
+      const probe = (art, y1, y2) => { neu(); const vor = st.phase; zeig("pointerdown", art, y1); lauf(24); const a = [st.phase, st.S.an, Math.round(st.S.y * 10) / 10]; zeig("pointermove", art, y2); lauf(24); const b = [st.S.an, Math.round(st.S.y * 10) / 10]; zeig("pointerup", art, y2, window); lauf(8); return { vor, a, b, still: st.S.an }; };
+      const aus = { graben: probe("touch", H.daumenVon(70), H.daumenVon(80)), buehne: probe("touch", H.yVon(70), H.yVon(80)), maus: probe("mouse", H.yVon(70), H.yVon(80)) };
+      neu(); const taste = (t, key) => document.dispatchEvent(new KeyboardEvent(t, { key, bubbles: true, cancelable: true }));
+      taste("keydown", " "); lauf(20); const y0 = st.S.y, an = st.S.an; taste("keydown", "ArrowUp"); lauf(20); taste("keyup", "ArrowUp"); const y1 = st.S.y; taste("keydown", "s"); lauf(30); taste("keyup", "s"); const y2 = st.S.y; taste("keyup", " "); lauf(6);
+      aus.tasten = { an, hoch: y1 - y0 > 3, runter: y1 - y2 > 3, still: st.S.an };
+      neu(); zeig("pointerdown", "touch", H.yVon(75)); zeig("pointerup", "touch", H.yVon(75), window); let kurz = 0; for (let i = 0; i < 12; i += 1) { H.takt(1 / 60); if (st.S.an) kurz += 1; }
+      zeig("pointerdown", "touch", H.yVon(78)); zeig("pointerup", "touch", H.yVon(78), window); let zwei = 0; for (let i = 0; i < 12; i += 1) { H.takt(1 / 60); if (st.S.an) zwei += 1; }
+      return { ...aus, kurz, zwei, rollt: window.scrollY };
+    });
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".pri-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
+    const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".pri-prompt")).opacity);
+    pruefe(["graben", "buehne", "maus"].every((w) => { const e = eingaben[w]; return e.vor === "bereit" && e.a[0] === "spiel" && e.a[1] && Math.abs(e.a[2] - 70) < 0.3 && e.b[0] && Math.abs(e.b[1] - 80) < 0.3 && !e.still; })
+      && eingaben.tasten.an && eingaben.tasten.hoch && eingaben.tasten.runter && !eingaben.tasten.still && eingaben.kurz >= 1 && eingaben.zwei >= 1 && eingaben.rollt === 0 && weg === "0",
+    `Primadonna: Finger, Maus oder Tasten führen die Stimme nicht: ${JSON.stringify([eingaben, weg])}`);
+
+    // Quer dieselbe Welt, derselbe Lauf.
+    await seite.setViewportSize({ width: 1180, height: 700 });
+    await seite.waitForTimeout(500);
+    const quer = await seite.evaluate(() => {
+      const H = window.LernappPrimadonna, st = H.state;
+      H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.autopilot(true); H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) { if (st.autopilot && st.S.t >= 40) H.autopilot(false); H.takt(1 / 60); }
+      H.autopilot(false); const S = st.S;
+      return { lauf: [S.tick, S.punkte, S.glaeser, S.laeufe, S.arien, S.seile, S.verlust?.wie].join(), hoch: H.view.hoch, breit: H.view.cssW };
+    });
+    pruefe(quer.breit > 1000 && !quer.hoch && quer.lauf === befund.genau[0], `Primadonna: Quer entsteht ein anderer Lauf als hoch: ${JSON.stringify([quer, befund.genau[0]])}`);
+
+    // Der Leuchter ist gefallen: die Tafel mit der Rechnung.
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(1500);
+    const tafel = await seite.evaluate(() => {
+      const st = window.LernappPrimadonna.state, S = st.S;
+      return { phase: st.phase, punkte: st.punkte, zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "", kasse: [...document.querySelectorAll(".cm-result-rechnung > span")].map((t) => t.textContent), kurz: S.glaeser - S.lange, lange: S.lange, laeufe: S.laeufe, arien: S.arien };
+    });
+    const teile = tafel.kasse.filter((_, i) => i % 2 === 1).slice(0, -1).map((t) => Number(t.replace(/\D/g, "")));
+    pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/.test(tafel.label) && tafel.kasse[0] === `${tafel.kurz} Gläser` && tafel.kasse[2] === `${tafel.lange} grosse Gläser × 2` && tafel.kasse.some((t) => /^\d+ Arien? ohne Fehler × 10$/.test(t))
+      && tafel.kasse.at(-1) === String(tafel.punkte) && teile.reduce((a, b) => a + b, 0) === tafel.punkte && /^Ein Glas kam heil bei ihr an · «[A-ZÄÖÜa-zè ]+» · \d+ Sekunden$/.test(tafel.text),
+    `Primadonna: Nach dem Ende steht keine Tafel mit Rechnung, Grund, Arie und Sekunden: ${JSON.stringify(tafel)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Primadonna: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut – zweimal: Aufgezeichnet sind die Saat und
+    // die Höhe des Fingers alle 33 ms; daraus entsteht dieselbe Arie Schritt
+    // für Schritt neu. Gespielt wird ohne WebGL – die einfache Fassung des
+    // Bildes muss genauso gehen.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__primadonna")) return;
+      sessionStorage.setItem("__primadonna", "1");
+      localStorage.setItem("mini.name", "Diva");
+    });
+    await seite.goto(`${BASIS}/primadonna?ohnegl`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappPrimadonna?.view?.cssW > 0 && window.LernappPrimadonna.state.S, null, { timeout: 15000 });
+    // Von Hand (mit dem Zeiger): sechzehn Sekunden, wie der Pilot zeigt, mit
+    // zittriger Hand – dann schweigt sie.
+    const spur = await seite.evaluate(() => {
+      const H = window.LernappPrimadonna, st = H.state, host = document.querySelector("#pri-stage"), l = [], P = H.pilot.pilotNeu();
+      const r = document.querySelector(".pri-canvas").getBoundingClientRect(); let unten = false;
+      const zeig = (typ, y, wo = host) => wo.dispatchEvent(new PointerEvent(typ, { pointerId: 7, pointerType: "touch", button: 0, clientX: r.left + 200, clientY: r.top + y, bubbles: true }));
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        const z = st.S.t < 16 ? H.pilot.ziel(st.S, P) : { y: 72, d: 0 }, y = H.yVon(z.y + 0.5 * Math.sin(n * 0.7));
+        if (z.d && !unten) { zeig("pointerdown", y); unten = true; } else if (!z.d && unten) { zeig("pointerup", y, window); unten = false; } else if (unten) zeig("pointermove", y);
+        H.takt(1 / 60);
+        if (!st.endet) l.push([st.S.tick, st.S.punkte, st.S.seile, Math.round(st.S.y * 1e6), st.S.an ? 1 : 0]);
+      }
+      return l;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("primaDonna_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappPrimadonna.state, kennung = localStorage.getItem("mini.id"), geist = window.__miniGeister?.get(`primaDonna_${kennung}`) || null;
+      let d = null; try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn), toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", aus: lauf?.c ? (lauf.c[lauf.c.length - 1] & 4) === 4 : false, bildlos: window.LernappPrimadonna.bildlos(), punkte: st.punkte, grund: st.grund, glaeser: st.S.glaeser, tick: st.S.tick, klirrt: toene.filter((t) => t === "primadonna.klirr").length, reisst: toene.filter((t) => t === "primadonna.seil").length, sturz: toene.filter((t) => t === "primadonna.sturz").length, kurs: window.LernappPrimadonna.kursText(3) };
+    });
+    pruefe(gespielt.bildlos && gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "p1" && gespielt.aus && gespielt.glaeser >= 12 && gespielt.grund === "vorbei" && gespielt.klirrt === gespielt.glaeser && gespielt.reisst === 3 && gespielt.sturz === 1,
+      `Primadonna: Der Lauf (ohne WebGL) wird nicht mit Saat, Stimme und Ende hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/primadonna?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappPrimadonna?.state?.phase === "zuschauen", null, { timeout: 15000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappPrimadonna.kursText(3));
+    pruefe(kurs === gespielt.kurs, "Primadonna: Beim Zuschauen kommen andere Arien");
+    const beobachten = (leeren) => seite.evaluate((leeren) => {
+      window.__schau = { aus: 0, tafel: 0, weg: [], zu: false };
+      if (leeren && window.ArcadeKlang) window.ArcadeKlang.protokoll.length = 0;
+      const st = window.LernappPrimadonna.state;
+      const f = () => {
+        if (st.phase === "zuschauen" && !st.endet && st.S.tick > 9) window.__schau.weg.push([st.S.tick, st.S.punkte, st.S.seile, Math.round(st.S.y * 1e6), st.S.an ? 1 : 0]);
+        if (!window.__schau.aus && st.endet) window.__schau.aus = performance.now();
+        const offen = Boolean(document.querySelector(".gz-tafel:not([hidden])"));
+        if (!offen) window.__schau.zu = true;
+        if (!window.__schau.tafel && window.__schau.zu && offen) window.__schau.tafel = performance.now();
+        if (!window.__schau.tafel) requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }, leeren);
+    const ansehen = () => seite.evaluate(() => {
+      const st = window.LernappPrimadonna.state, toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return { phase: st.phase, punkte: st.punkte, grund: st.grund, glaeser: st.S.glaeser, tick: st.S.tick, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")), sturz: toene.filter((t) => t === "primadonna.sturz").length, vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.aus), weg: window.__schau.weg };
+    });
+    const damals = new Map(spur.map((p) => [p[0], p]));
+    const vergleich = (l) => { const beide = l.filter((q) => damals.has(q[0])); return { proben: l.length, gleich: beide.length, anders: beide.filter((q) => q.some((v, i) => v !== damals.get(q[0])[i])).length }; };
+    await beobachten(false);
+    // Beim Zuschauen singt der Finger nicht mit.
+    await seite.mouse.click(100, 300);
+    await seite.keyboard.press("ArrowUp");
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
+    const erstes = await ansehen();
+    await beobachten(true);
+    await seite.click(".gz-nochmal").catch(() => {});
+    await seite.waitForFunction(() => window.LernappPrimadonna.state.phase === "zuschauen" && !window.LernappPrimadonna.state.endet, null, { timeout: 4000 }).catch(() => {});
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
+    const zweites = await ansehen();
+    [["erste", erstes], ["zweite", zweites]].forEach(([wie, a]) => {
+      const neben = vergleich(a.weg);
+      pruefe(a.phase === "zuschauen" && a.tafel && a.endet && ["punkte", "grund", "glaeser", "tick"].every((w) => a[w] === gespielt[w]) && a.sturz === 1 && a.vorTafel >= 800 && neben.gleich > 30 && neben.anders === 0,
+        `Primadonna: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...a, weg: undefined }, neben })}`);
     });
     await kontext.close();
   }
@@ -33824,6 +34322,270 @@ try {
       pruefe(a.klatsch === 1 && a.vorTafel >= 800 && neben.gleich > 25 && neben.anders === 0,
         `Töpferscheibe: Beim ${wie}n Zuschauen fehlt der Klang oder das Ende vor der Tafel, oder der Rand steht anderswo: ${JSON.stringify({ ...a, weg: undefined, neben })}`);
     });
+    await kontext.close();
+  }
+
+  // --- 4g112. Fahnenschwinger: Halten und schwingen, loslassen im Schwung, am Griff wieder fangen ----
+  // Eine Fahne aus Seide, ein Band quer über den Platz, das mit jedem Wurf
+  // steigt. Gefangen ist sie nur am freien Griff, nicht am Tuch; darunter
+  // bleiben oder länger schwingen, als der Alphornbläser den Ton hält, gibt
+  // eine Verwarnung, die zweite im selben Akt beendet die Runde, der Boden
+  // sofort. Punkte: 1 je Wurf, 1 je halbe Drehung, 2 für den Knauf, 5 für den
+  // Zuwurf. Der Pilot kommt in zwölf Welten weit; dieselbe Saat gibt denselben
+  // Lauf – hoch wie quer; nichts tun, halten und hämmern bringen keinen Punkt.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/fahnenschwinger`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappFahnenschwinger?.view?.cssW > 0 && window.LernappFahnenschwinger.state.S, null, { timeout: 8000 });
+    const satz = await seite.evaluate(() => document.querySelector(".fah-prompt")?.textContent || "");
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappFahnenschwinger, { K, kern, pilot } = H, st = H.state;
+      const rund = (v, n = 100) => Math.round(v * n) / n;
+      // Der Pilot im Spiel selbst, Bild für Bild, bis zur Spielzeit bis (ms).
+      const spiel = (saat, bis) => {
+        H.halte(saat);
+        document.querySelector(".cm-bar-left .cm-icon-again").click();
+        H.autopilot(true);
+        H.losGehts();
+        for (let n = 0; n < 1e5 && !st.endet && st.S.ms < bis; n += 1) H.takt(1 / 60);
+        const S = st.S;
+        return { punkte: st.punkte, n: S.n, drehungen: S.drehungen, gelb: S.gelb, wuerfe: S.wuerfe, hoch: rund(S.hoechste), tick: S.tick, x: rund(S.F.x, 1000), w: rund(S.F.w, 1000) };
+      };
+      const genau = [1, 2, 3].map((i) => spiel(i * 7919, 24000));
+      const nochmal = spiel(7919, 24000);
+      H.autopilot(false);
+
+      // Am Kern: zwölf Welten, ohne Bild.
+      const mitte = (l) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)];
+      const lauf = (saat, f, bis = 240000) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat * 104729))), E = { x: 0, y: 190, an: false }; while (!S.aus && S.ms < bis) kern.schritt(S, f(S, E) || E); return S; };
+      const laeufe = (f) => Array.from({ length: 12 }, (_, i) => { const S = lauf(i + 1, f(i)); return { ms: S.ms, punkte: S.punkte, n: S.n, grund: S.grund }; });
+      const mitPilot = (o) => laeufe((i) => { const P = pilot.pilotNeu({ ...o, saat: i + 1 }); return (S) => pilot.hand(S, P); });
+      const genauer = mitPilot({}), geuebt = mitPilot({ sicht: 0.25, zeit: 0.036, ort: 0.21, blick: 0.09, runden: 1, takt: 1.75, liest: 0.4, kraft: 0.07, gast: 0.6 }), neuling = mitPilot({ sicht: 0.32, zeit: 0.085, ort: 0.4, blick: 0.22, art: "ruck", mut: 2, pause: 0.9, liest: 0.9, kraft: 0.2, gast: 0.2 });
+      const kurz = (l) => ({ zeit: mitte(l.map((x) => x.ms)), punkte: mitte(l.map((x) => x.punkte)), n: mitte(l.map((x) => x.n)), min: Math.min(...l.map((x) => x.n)) });
+      const stur = [
+        ["nichts", () => {}], ["halten", (S, E) => { E.an = true; }], ["ecke", (S, E) => { E.an = true; E.x = -420; E.y = 70; }],
+        ...[66, 121, 198, 500].map((ms) => { const n = Math.round(ms / K.TAKT_MS); return [`haemmern${ms}`, (S, E) => { E.an = S.tick % n < n / 2; }]; }),
+      ].map(([wie, f]) => { const l = laeufe(() => f); return { wie, ms: Math.max(...l.map((x) => x.ms)), punkte: Math.max(...l.map((x) => x.punkte)) }; });
+
+      // Der Ablauf: Neues einzeln an fester Stelle, das Band steigt, der Ton
+      // wird kürzer, die erste Böe kommt so spät, dass man sie kommen sieht.
+      const NEU = { wind: 3, boee: 5, fenster: 8, gross: 10, dohlen: 12, zuwurf: 15 };
+      const f = { stelle: 0, band: 0, ton: 0, boee: 0, fenster: 0 };
+      for (let i = 1; i <= 12; i += 1) {
+        const welt = kern.neueWelt(kern.wuerfel(i * 104729)), W = Array.from({ length: 41 }, (_, n) => kern.wurf(welt, n));
+        for (const [a, n] of Object.entries(NEU)) if (W.findIndex((w) => w.art.split(" ").includes(a)) !== n) f.stelle += 1;
+        W.forEach((w, n) => {
+          if (n && w.h <= W[n - 1].h) f.band += 1;
+          if (n && w.ton > W[n - 1].ton) f.ton += 1;
+          if (w.boeen.length && w.boeen[0].t < 1.2) f.boee += 1;
+          if (w.oben && (w.oben - w.h < 1.2 || w.oben - w.h > 4)) f.fenster += 1;
+        });
+      }
+
+      // Einzelne Griffe: eine Fahne in der Luft, die Hand greift an einer Stelle.
+      const griff = (l, quer = 0, n = 0) => {
+        const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3))), E = { x: 0, y: 190, an: true };
+        for (let i = 0; i < 3; i += 1) kern.schritt(S, E);
+        S.haelt = ""; S.an = false; S.n = n; S.tonAn = false;
+        Object.assign(S.F, { x: 0, y: 3, vx: 0, vy: -1, w: 0, om: 0 });
+        S.flug = { t: 1, dreh: 9, halbe: 2, max: 6, ueber: true, zuHoch: false, tief: false, sinkt: true, H: 4, oben: 0, speer: false, v: 9, x0: 0 };
+        const x = (-K.S + l) * 100, y = 300 + quer * 100;
+        const raus = [];
+        for (let i = 0; i < 3; i += 1) { kern.schritt(S, { x: Math.round(x), y: Math.round(y), an: true }); raus.push(...S.ereignis.map((e) => e.art)); }
+        return { fang: raus.includes("fang"), tuch: raus.includes("tuch"), punkte: S.punkte, n: S.n };
+      };
+      const griffe = { griff: griff(0.6), knauf: griff(0.02), tuch: griff(2.0, -0.05), daneben: griff(0.5, -2) };
+      // Der allererste Wurf darf zu Boden fallen (eine Verwarnung), der zweite nicht.
+      const fall = (n) => {
+        const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3)));
+        for (let i = 0; i < 3; i += 1) kern.schritt(S, { x: 0, y: 190, an: true });
+        S.haelt = ""; S.an = false; S.tonAn = false; S.n = n; S.wuerfe = n + 1;
+        Object.assign(S.F, { x: 0, y: 1.6, vx: 0, vy: -3, w: 0, om: 0 });
+        S.flug = { t: 1, dreh: 0, halbe: 0, max: 6, ueber: true, zuHoch: false, tief: false, sinkt: true, H: 4, oben: 0, speer: false, v: 9, x0: 0 };
+        for (let i = 0; i < 90 && !S.aus && !S.haelt; i += 1) kern.schritt(S, { x: 0, y: 190, an: false });
+        return { aus: S.aus, haelt: S.haelt, gelb: S.gelb, grund: S.grund };
+      };
+      const boden = { erster: fall(0), zweiter: fall(1) };
+      // Ohne Schwung behält er sie; zu tief gibt erst eine Verwarnung, dann ist Schluss.
+      const S1 = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3)));
+      for (let i = 0; i < 60; i += 1) kern.schritt(S1, { x: 0, y: 190, an: i < 30 });
+      const S2 = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3)));
+      for (let i = 0; i < 1400 && !S2.gelb; i += 1) kern.schritt(S2, { x: 0, y: 190, an: true });
+      const eine = { gelb: S2.gelb, aus: S2.aus };
+      for (let i = 0; i < 1400 && !S2.aus; i += 1) kern.schritt(S2, { x: 0, y: 190, an: true });
+      return { boden, genau, nochmal, pilot: kurz(genauer), geuebt: kurz(geuebt), neuling: kurz(neuling), stur, f, griffe, weich: { haelt: S1.haelt, wuerfe: S1.wuerfe }, eine, zwei: { gelb: S2.gelb, grund: S2.grund } };
+    });
+    pruefe(/loslassen/.test(satz) && /Band/.test(satz) && /Griff/.test(satz) && satz.length < 140, `Fahnenschwinger: Der Satz vor dem Start erklärt nicht, wie man schwingt und fängt: «${satz}»`);
+    pruefe(befund.genau.every((r) => r.n >= 3 && r.punkte >= r.n + r.drehungen && r.hoch > 5) && new Set(befund.genau.map((r) => JSON.stringify(r))).size === 3,
+      `Fahnenschwinger: Der Pilot wirft in 24 s nicht dreimal über das Band, oder die Welten gleichen sich: ${JSON.stringify(befund.genau)}`);
+    pruefe(JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]), `Fahnenschwinger: Dieselbe Saat gibt nicht denselben Lauf: ${JSON.stringify([befund.genau[0], befund.nochmal])}`);
+    pruefe(befund.pilot.zeit > 70000 && befund.pilot.n >= 17 && befund.pilot.min >= 8 && befund.geuebt.zeit > 15000 && befund.geuebt.zeit < 90000 && befund.geuebt.punkte > befund.neuling.punkte && befund.pilot.punkte > befund.geuebt.punkte && befund.neuling.zeit < 45000,
+      `Fahnenschwinger: Der Pilot kommt nicht weit genug, oder Geübte und Neulinge liegen nicht dazwischen: ${JSON.stringify([befund.pilot, befund.geuebt, befund.neuling])}`);
+    pruefe(befund.stur.every((x) => x.ms < 20000 && x.punkte === 0), `Fahnenschwinger: Nichts tun, nur halten oder hämmern bringt Punkte oder dauert zu lange: ${JSON.stringify(befund.stur)}`);
+    pruefe(Object.values(befund.f).every((n) => n === 0), `Fahnenschwinger: Neues kommt nicht an fester Stelle, das Band steigt nicht, der Ton wird nicht kürzer, oder eine Böe kommt ohne Ansage: ${JSON.stringify(befund.f)}`);
+    pruefe(!befund.boden.erster.aus && befund.boden.erster.haelt === "eigen" && befund.boden.erster.gelb === 1 && befund.boden.zweiter.aus && befund.boden.zweiter.grund === "boden",
+      `Fahnenschwinger: Der erste Wurf am Boden beendet die Runde, oder der zweite nicht: ${JSON.stringify(befund.boden)}`);
+    const gr = befund.griffe;
+    pruefe(gr.griff.fang && gr.griff.punkte === 3 && gr.griff.n === 1 && gr.knauf.fang && gr.knauf.punkte === 5 && !gr.tuch.fang && gr.tuch.tuch && gr.tuch.punkte === 0 && !gr.daneben.fang && !gr.daneben.tuch,
+      `Fahnenschwinger: Am Griff gefangen zählt nicht 1 + halbe Drehungen, am Knauf nicht 2 mehr, oder das Tuch lässt sich fangen: ${JSON.stringify(gr)}`);
+    pruefe(befund.weich.haelt === "eigen" && befund.weich.wuerfe === 0 && befund.eine.gelb === 1 && !befund.eine.aus && befund.zwei.gelb === 2 && befund.zwei.grund === "ton",
+      `Fahnenschwinger: Ohne Schwung losgelassen fliegt sie trotzdem, oder die zweite Verwarnung beendet die Runde nicht: ${JSON.stringify([befund.weich, befund.eine, befund.zwei])}`);
+
+    // Quer dieselbe Welt, derselbe Lauf.
+    await seite.setViewportSize({ width: 1180, height: 700 });
+    await seite.waitForTimeout(150);
+    const quer = await seite.evaluate(() => {
+      const H = window.LernappFahnenschwinger, st = H.state;
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.autopilot(true);
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet && st.S.ms < 24000; n += 1) H.takt(1 / 60);
+      H.autopilot(false);
+      return { tick: st.S.tick, punkte: st.punkte, n: st.S.n, breit: H.view.cssW, hoch: H.view.hoch };
+    });
+    pruefe(quer.breit > 1000 && !quer.hoch && ["tick", "punkte", "n"].every((k) => quer[k] === befund.genau[0][k]), `Fahnenschwinger: Quer entsteht ein anderer Lauf als hoch: ${JSON.stringify([quer, befund.genau[0]])}`);
+    await seite.setViewportSize({ width: 420, height: 760 });
+    await seite.waitForTimeout(150);
+
+    // Finger, Maus und Tasten: Aufsetzen startet und hält, der Ruck hinauf mit
+    // Loslassen wirft; mit der Leertaste kreist er und wirft beim Loslassen.
+    const eingaben = await seite.evaluate(() => {
+      const H = window.LernappFahnenschwinger, st = H.state, host = document.querySelector("#fah-stage");
+      const neu = () => { H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); document.activeElement?.blur?.(); return st.phase; };
+      const bilder = (n) => { for (let i = 0; i < n; i += 1) H.takt(1 / 60); };
+      const zeig = (pointerType, pointerId) => {
+        const vor = neu(), ev = (art, x, y) => host.dispatchEvent(new PointerEvent(art, { pointerId, pointerType, button: 0, clientX: x, clientY: y, bubbles: true }));
+        ev("pointerdown", 210, 560); bilder(30);
+        const los = [st.phase, st.S.haelt, st.S.wuerfe];
+        const y0 = st.S.hy;
+        ev("pointermove", 210, 610); bilder(20);
+        const tiefer = st.S.hy < y0 - 0.2;
+        for (let i = 1; i <= 7; i += 1) { ev("pointermove", 210, 610 - i * 32); bilder(1); }
+        ev("pointerup", 210, 386); bilder(6);
+        return { vor, los, tiefer, wuerfe: st.S.wuerfe, haelt: st.S.haelt, steigt: st.S.F.vy > 3 };
+      };
+      const taste = (art, key) => document.dispatchEvent(new KeyboardEvent(art, { key, bubbles: true, cancelable: true }));
+      const mitTasten = () => {
+        const vor = neu();
+        taste("keydown", "ArrowRight"); bilder(24); taste("keyup", "ArrowRight");
+        const los = [st.phase, st.S.haelt, st.S.wuerfe], rechts = st.S.hx > 0.4;
+        taste("keydown", " "); bilder(70);
+        let geworfen = 0;
+        for (let k = 0; k < 14 && !geworfen; k += 1) { bilder(4); taste("keyup", " "); bilder(3); geworfen = st.S.wuerfe; if (!geworfen) { taste("keydown", " "); bilder(5); } }
+        return { vor, los, tiefer: rechts, wuerfe: geworfen, haelt: st.S.haelt, steigt: st.S.F.vy > 2 };
+      };
+      return { finger: zeig("touch", 5), maus: zeig("mouse", 1), tasten: mitTasten(), rollt: window.scrollY };
+    });
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".fah-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
+    const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".fah-prompt")).opacity);
+    pruefe([eingaben.finger, eingaben.maus, eingaben.tasten].every((e) => e.vor === "bereit" && e.los.join() === "spiel,eigen,0" && e.tiefer && e.wuerfe === 1 && e.haelt === "" && e.steigt) && eingaben.rollt === 0 && weg === "0",
+      `Fahnenschwinger: Finger, Maus oder Tasten starten nicht, bewegen die Hand nicht oder werfen nicht: ${JSON.stringify([eingaben, weg])}`);
+
+    // Nach einigen Würfen rührt er sich nicht mehr: Die Tafel mit der Rechnung.
+    await seite.evaluate(() => {
+      const H = window.LernappFahnenschwinger, st = H.state;
+      H.halte(7919);
+      document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.autopilot({ knauf: 1 });
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) { if (st.autopilot && st.S.n >= 4) H.autopilot(false); H.takt(1 / 60); }
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(1600);
+    const tafel = await seite.evaluate(() => {
+      const st = window.LernappFahnenschwinger.state, S = st.S;
+      return {
+        zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "",
+        kasse: [...document.querySelectorAll(".cm-result-rechnung > span")].map((t) => t.textContent), phase: st.phase, punkte: st.punkte, n: S.n, drehungen: S.drehungen, knauf: S.knauf,
+      };
+    });
+    const k = tafel.kasse;
+    pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/.test(tafel.label) && k[0] === `${tafel.n} Würfe` && k[1] === String(tafel.n) && /^\d+ halbe Drehung(en)?$/.test(k[2] || "") && k[3] === `+ ${tafel.drehungen}`
+      && k.at(-2) === "zusammen" && k.at(-1) === String(tafel.punkte) && tafel.n + tafel.drehungen + tafel.knauf * 2 === tafel.punkte && / · \d+,\d m hoch · \d+ s$/.test(tafel.text),
+      `Fahnenschwinger: Nach dem Ende steht keine Tafel mit Würfen, halben Drehungen, Knauf × 2 = zusammen, Grund, Höhe und Sekunden: ${JSON.stringify(tafel)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Fahnenschwinger: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+
+    // Ohne WebGL zeichnet dieselbe Welt in die einfache Leinwand.
+    await seite.goto(`${BASIS}/fahnenschwinger?ohnegl`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappFahnenschwinger?.view?.cssW > 0, null, { timeout: 8000 });
+    const flach = await seite.evaluate(() => {
+      const H = window.LernappFahnenschwinger;
+      H.halte(7919); H.autopilot(true); H.losGehts();
+      for (let i = 0; i < 300; i += 1) { H.takt(1 / 60); if (i % 60 === 0) H.zeichnen(); }
+      const c = document.querySelector(".fah-canvas:not([hidden])"), g = c.getContext("2d"), farben = new Set();
+      for (let i = 0; i < 400; i += 1) { const d = g.getImageData(Math.floor(((i * 37) % 97) / 97 * c.width), Math.floor(((i * 53) % 101) / 101 * c.height), 1, 1).data; farben.add(d.slice(0, 3).join()); }
+      return { ok: H.bild.ok, farben: farben.size, n: H.state.S.n };
+    });
+    pruefe(!flach.ok && flach.farben > 25, `Fahnenschwinger: Ohne WebGL erscheint kein Bild: ${JSON.stringify(flach)}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Aufgezeichnet sind nur die Saat und der
+    // Weg des Fingers; daraus entsteht derselbe Lauf Schritt für Schritt neu –
+    // mit denselben Würfen, demselben Klang und demselben Ende.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      if (sessionStorage.getItem("__fahnen")) return;
+      sessionStorage.setItem("__fahnen", "1");
+      localStorage.setItem("mini.name", "Fahnenmeisterin");
+    });
+    await seite.goto(`${BASIS}/fahnenschwinger`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappFahnenschwinger?.view?.cssW > 0 && window.LernappFahnenschwinger.state.S, null, { timeout: 8000 });
+    // Drei Würfe des Piloten, dann hält er sie nur noch, bis der Ton zweimal aus ist.
+    const spur = await seite.evaluate(() => {
+      const H = window.LernappFahnenschwinger, st = H.state, l = [];
+      H.autopilot({ saat: 5 });
+      H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) {
+        const S = st.S;
+        if (st.autopilot && S.n >= 3) H.autopilot(false);
+        H.takt(1 / 60);
+        if (!st.endet) l.push([S.tick, S.punkte, S.wuerfe, Math.round(S.F.x * 1e4), Math.round(S.F.y * 1e4)]);
+      }
+      return l;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((x) => x.startsWith("flagThrow_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const H = window.LernappFahnenschwinger, st = H.state, kennung = localStorage.getItem("mini.id"), geist = window.__miniGeister?.get(`flagThrow_${kennung}`) || null;
+      let d = null;
+      try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn), toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return {
+        kennung, saat: d?.s ?? null, level: geist?.level || "", mitEingabe: Boolean(lauf?.a && lauf?.b && lauf?.c), aus: lauf?.c ? Math.floor(lauf.c[lauf.c.length - 1] / H.K.ENDE) : -1,
+        punkte: st.punkte, grund: st.grund, wuerfe: st.S.wuerfe, tick: st.S.tick, griff: toene.filter((t) => t === "fahnenschwinger.griff").length, kurs: H.kursText(20),
+      };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "f1" && gespielt.mitEingabe && gespielt.aus === 1 && gespielt.wuerfe >= 3 && gespielt.punkte >= 6 && gespielt.grund !== "" && gespielt.griff >= 3,
+      `Fahnenschwinger: Der Lauf wird nicht mit Saat, Finger und Ende hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/fahnenschwinger?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappFahnenschwinger?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappFahnenschwinger.kursText(20));
+    pruefe(kurs === gespielt.kurs && kurs.split("\n").length === 21, `Fahnenschwinger: Beim Zuschauen kommt eine andere Welt:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+    await seite.evaluate(() => {
+      window.__schau = { aus: 0, tafel: 0, weg: [] };
+      const st = window.LernappFahnenschwinger.state;
+      const f = () => {
+        if (st.phase === "zuschauen" && !st.endet && st.S.tick > 9) window.__schau.weg.push([st.S.tick, st.S.punkte, st.S.wuerfe, Math.round(st.S.F.x * 1e4), Math.round(st.S.F.y * 1e4)]);
+        if (!window.__schau.aus && st.endet) window.__schau.aus = performance.now();
+        if (!window.__schau.tafel && document.querySelector(".gz-tafel:not([hidden])")) window.__schau.tafel = performance.now();
+        if (!window.__schau.tafel) requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    // Beim Zuschauen wirft der Finger nicht.
+    await seite.mouse.click(200, 560);
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
+    const angeschaut = await seite.evaluate(() => {
+      const st = window.LernappFahnenschwinger.state;
+      return { phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, wuerfe: st.S.wuerfe, tick: st.S.tick, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")), vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.aus), weg: window.__schau.weg };
+    });
+    const damals = new Map(spur.map((p) => [p[0], p]));
+    const beide = angeschaut.weg.filter((q) => damals.has(q[0])), anders = beide.filter((q) => q.some((v, i) => v !== damals.get(q[0])[i])).length;
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.endet && ["punkte", "grund", "wuerfe", "tick"].every((w) => angeschaut[w] === gespielt[w]) && beide.length > 60 && anders === 0 && angeschaut.vorTafel >= 700,
+      `Fahnenschwinger: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, beide: beide.length, anders })}`);
     await kontext.close();
   }
 
@@ -34219,7 +34981,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 15 Spiele", "Tier Neu Fertig 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 18 Spiele", "Tier Neu Fertig 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 6
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "TNeu", "TFertig", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -34252,7 +35014,7 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*15 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[3])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*18 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[3])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
       && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier Neu", "Tier Neu Fertig", "Tier 1"])
       && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 3, 9, 8])
@@ -34276,7 +35038,7 @@ try {
         drin: [...(kopf?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
       };
     });
-    pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*16 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 16 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
+    pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*19 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 19 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
       `Tier Neu nimmt kein Spiel auf, oder steht nicht zwischen TTop und Tier 1: ${JSON.stringify(imNeu)}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("10");
     await seite.waitForFunction(() => window.__miniTiers?.towerStack === 10, null, { timeout: 4000 }).catch(() => {});
@@ -34288,7 +35050,7 @@ try {
         drin: [...(koepfe[1]?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
       };
     });
-    pruefe(imFertig.gespeichert === 10 && /^Tier Neu\s*15 Spiele$/.test(imFertig.titel[0]) && /^Tier Neu Fertig\s*1 Spiel$/.test(imFertig.titel[1]) && /^Tier 1\s*83 Spiele$/.test(imFertig.titel[2])
+    pruefe(imFertig.gespeichert === 10 && /^Tier Neu\s*18 Spiele$/.test(imFertig.titel[0]) && /^Tier Neu Fertig\s*1 Spiel$/.test(imFertig.titel[1]) && /^Tier 1\s*83 Spiele$/.test(imFertig.titel[2])
       && JSON.stringify(imFertig.drin) === JSON.stringify(["Tier von Turmbau"]),
       `Tier Neu Fertig nimmt kein Spiel auf, oder steht nicht zwischen Tier Neu und Tier 1: ${JSON.stringify(imFertig)}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("1");
@@ -37019,7 +37781,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 860, `klang.js kennt nicht alle 860 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 902, `klang.js kennt nicht alle 902 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),
