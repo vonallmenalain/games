@@ -106,4 +106,6 @@ export const SPIELE = {
   "kiteFight": ["Drachenkampf", "Punkte"],
   "potteryWheel": ["Töpferscheibe", "Punkte"],
   "boxingBooth": ["Boxbude", "Punkte"],
+  "champagneTray": ["Champagner", "Punkte"],
+  "wreckingBall": ["Abbruchbirne", "Punkte"],
 };

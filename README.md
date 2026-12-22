@@ -9351,6 +9351,199 @@ geht (`a-box-orgel`); eigen sind auch Backe, Bauch, Deckung, der Schlag im
 eigenen Schädel mit klappernden Zähnen, die Rufe (`box-hepp`) und die
 Eigenheiten der sieben (`box-eigen`) sowie der Gong. Geprüft in Block 4g103.
 
+### Champagner (Dezember 2026)
+
+`champagner.js`, Seite `/champagner`, Spiel `champagneTray`, Einheit «Punkte», Fassung `c1`.
+
+**Regel.** Man trägt ein Silbertablett voller Champagnerschalen durch einen
+Ballsaal der Zwanzigerjahre. Vorwärts geht es von selbst, immer schneller; der
+Finger führt nach links und rechts (relativ, überall; die Maus führt dahin, wo
+sie ist, ← → oder A und D schieben). Wer die Hand hebt, nimmt im Vorbeigehen
+ein Glas. Schluss ist beim Zusammenstoss – oder wenn das letzte Glas gefallen ist.
+
+**Punkte.** Das erste Glas einer Serie einen, das zweite zwei, bis fünf
+(`SERIE_BIS`); über dem Gast steht, was er gibt. Fällt ein Glas herunter,
+beginnt die Serie von vorn. Die Tafel rechnet vor: Gläser + Serien.
+
+**Das Tablett** (`glaeser`): Jede Schale ist eine Scheibe mit Haftung,
+Gleitreibung und Stössen, jede ein wenig anders (`SORTE`). Sie spürt `KOPPEL` der
+seitlichen Beschleunigung. Ein Meter in 0,45 s kostet nichts, zwei Meter in
+0,3 s werfen zwei von fünf Gläsern hinaus (in den ersten Sekunden verzeiht das
+Tablett mehr). Am Rand kippt eine Schale über die Lippe
+(`KIPP`), wenn sie zu schnell ankommt oder zu lange hinausgedrückt wird; fährt
+man ihr nach, richtet sie sich wieder auf. Das Gewicht neigt das Tablett mit.
+
+**Der Saal** (`reihe`, `gast`, `bar`): Alles hat eine Ankunftszeit; weil das
+Tempo nur an der Zeit hängt, ist der Saal für alle derselbe. Jede Reihe sperrt,
+wo man gerade geht, und lässt eine Gasse, die man von der letzten aus erreicht
+(95 cm breit, später 42). An der Bar füllt sich das Tablett auf 6 bis 14 Gläser,
+wenn man in die grüne Spur geht (`BAR_X`). Neues kommt allein und an fester
+Stelle (`FEST`):
+
+| Sekunde | Neu |
+| --- | --- |
+| 2,5 / 6 / 9 | erster Gast, erstes Tanzpaar, erste Bar |
+| 14 | Walzerpaare, die quer tanzen (rote Punkte zeigen ihren Weg) |
+| 19 / 21,6 | Spiegelsaal; Säulen |
+| 25,5 | der Dackel rennt quer – er bellt vorher |
+| 30,5 | drei Stufen: Die Gläser hüpfen und haften 0,13 s lang nicht |
+| 33 | Pagen kommen entgegen |
+| 35,5 | Eisbecher: hoch, schwer, kippen früher |
+| 41 / 43 | Wintergarten; Charleston: schneller, der Boden stampft |
+| 51,5 / 54 | eine Bar, dann die Drehbühne: Es zieht erst zur einen, dann zur anderen Seite |
+| 60,5 | Konfettikanone: 1,6 s Trommelwirbel, dann ein Stoss von der Seite |
+| 64 | das Schiff: Der ganze Saal schwankt, immer stärker |
+| 68,5 | die kleine Pyramide: drei Schalen, eine obenauf |
+
+**Der versteckte Kniff** (im Spiel nirgends erklärt): Wiegt man das Tablett
+sanft im Takt (etwa 20 cm hin und her, anderthalbmal je Sekunde), stossen alle
+Gläser in einem Augenblick aneinander (`akkord`, ab fünf Gläsern). Es klingt ein
+reiner Akkord, der ganze Saal hebt das Glas, und die nächsten vier Gäste nehmen
+eines, egal wie weit weg man vorbeigeht. Alle 9 s einmal möglich.
+
+**Schwierigkeit.** Tempo 4,3 m/s, 6,8 nach 30 s, 11,8 nach 100 s, 23 nach vier
+Minuten; der Abstand der Reihen sinkt von 1,75 auf 0,54 s. Gemessen mit
+nachgebildeten Spielern (sie sehen 0,22–0,3 s verspätet, zielen und schätzen
+ungenau), 10. / 50. / 90. Perzentil:
+
+| Spieler | Sekunden | Punkte |
+| --- | --- | --- |
+| Neuling | 22 / 40 / 75 | 10 / 23 / 50 |
+| geübt | 25 / 76 / 110 | 18 / 60 / 99 |
+| Könner | 75 / 100 / 150 | 65 / 92 / 123 |
+
+Nachgebildete Spieler sind erfahrungsgemäss geschickter als echte; darum ist der
+Anfang so gelassen, wie er ist. Wer nichts tut, wild reisst, zittert oder pendelt,
+endet im Median nach 6 s mit höchstens 3 Punkten, wer am Rand steht, nach 17
+bis 22 s mit 3 bis 6.
+
+**Fairness.** Zusammenstösse zählen 20 cm um die Körpermitte und mit einer
+Ellipse, die schmaler ist als das Bild; Gäste greifen einen Meter weit. Rot
+heisst überall: nicht hier durch. Gold und Grün: hierher. Wer zum ersten
+bis dritten Mal spielt, bekommt beim ersten Tanzpaar, bei der ersten Bar und
+bei allem Neuen ein Wort an Ort und Stelle.
+
+**Das Bild.** WebGL 2 ohne Bibliothek. Alle Figuren sind gedrehte und gezogene
+Körper wie Statuetten (`netzNeu`, `paarBauen` …), beleuchtet aus sechzehn
+gemalten Kugeln (`KUGELN`: Gold, Silber, Lack, Seide …) – das kostet einen
+Griff in ein Bild je Punkt und keine Lichtrechnung. Der Boden spiegelt, weil der Saal darunter noch
+einmal auf dem Kopf steht. Für die Gläser wird der Saal jedes zweite Bild klein
+ein zweites Mal gemalt (160 × 160): Sie brechen ihn, das Tablett spiegelt die
+Leuchter. Der Champagner ist ein eigener Körper bis zum Pegel, der wie ein Pendel
+schwappt (`schauTakt`). Regenbogen, Schatten, Funken und Ziffern liegen in einem
+einzigen Rutsch (`fkSenden`). Kommen die Bilder zu langsam, sinkt die Auflösung
+(`gueteTakt`); ohne WebGL (`?ohnegl`) malt `maleFlach` denselben Saal flach.
+
+**Klang.** Jedes Glas hat seinen eigenen Ton aus einem C6/9-Akkord – wie sie auch
+aneinanderstossen, es passt zur Kapelle (`a-cha-kapelle`: Bass, Banjo, Besen,
+gestopfte Trompete), die mit dem Tempo anzieht.
+
+**Aufzeichnung.** `a` wohin die Hand will (mm, alle 33 ms), `b` wo der Kellner
+geht (cm), `c` 1 = hier war Schluss. Der Kern rechnet in festen Schritten von
+11 ms, nur mit Grundrechenarten und Wurzeln; beim Zuschauen entsteht der Lauf neu.
+
+**Prüfung.** Block `4g106`: Der Pilot trägt über eine Minute, dieselbe Saat gibt
+hoch wie quer denselben Lauf, Nichtstun, Randstehen und Reissen bleiben kurz,
+Neues steht an seiner Stelle und jede Reihe lässt eine Gasse, das Tablett hält
+sanfte Hände aus und scharfe nicht; dazu Serie, Bar, der versteckte Kniff,
+Finger, Maus und Tasten, die Tafel, `?ohnegl` und zweimal Zuschauen.
+
+### Abbruchbirne (Dezember 2026)
+
+**Die Idee.** Ein riesiger Kran fährt von selbst die Strasse entlang, an seiner
+Laufkatze hängt eine tonnenschwere Kugel. Häuser mit rotem Kreuz müssen weg,
+bevor der Kran sie erreicht: Fährt er in eine Mauer, ist Schluss. Golden
+gerahmte Häuser darf die Kugel nie berühren. Gezählt werden Stockwerke, und wer
+tief trifft, holt alles darüber auf einmal herunter.
+
+**Die Steuerung.** Der Finger führt die Laufkatze (links, rechts) und das Seil
+(hinauf, hinunter) – als Weg, wo immer er liegt; am Anschlag geht nichts
+verloren, niemand muss nachgreifen. Die Maus zeigt direkt dorthin, wo die Kugel
+hängen soll, die Tasten (Pfeile oder WASD) schieben. Den Schwung macht allein das
+Pendel: Die Kugel ist ein Punkt am Seil, das nur zieht; wird es schlaff, fliegt
+sie frei.
+
+**Der versteckte Kniff** (steht nirgends im Spiel): Wer das Seil einzieht, wenn
+die Kugel unten durchgeht, gewinnt Schwung – wie auf der Schaukel. Aus kleinen
+Schwüngen wird so in einem Zug ein Schlag, der auch Beton bricht. Der zweite:
+Der Kamin fällt in Schlagrichtung und nimmt das nächste Haus mit, der Gastank
+reisst links und rechts eines mit – auch das zählt.
+
+**Die Punkte.** Fallen m Stockwerke auf einmal, zählen sie 1 + 2 + … + m: +1,
++3, +6, +10, +15 am Ort. Ganz unten trifft man nur mit langem Seil, und dann ist
+wenig Platz zum Ausholen. Die Tafel zeigt die Stockwerke und die Zugabe, darunter
+woran es lag und wie lange es ging.
+
+**Was dazukommt**, jedes zuerst allein und an fester Stelle (`FEST` im Kern;
+die Sekunden gelten für einen geübten Lauf):
+
+| ab | was | was es verlangt |
+|---|---|---|
+| 0 s | Riegelhaus | weich, zum Lernen |
+| 6 s | Backsteinhaus | richtig ausholen |
+| 9 s | Denkmal | golden, Fahne, winkende Leute: nicht berühren |
+| 15 s | Glashaus | zerspringt ganz, gleich, wo man trifft |
+| 27 s | Kamin, dann die Fabrik | kippt eine Sekunde lang wie ein Baum |
+| 33 s | Gastank | zischt 0,85 s, dann knallt es |
+| 42 s | Plattenbau | nur mit viel Tempo |
+| 48 s | noch bewohnt | erst wenn der goldene Rahmen fällt (Pfiff) |
+| 58 s | Föhn (ab 300 m) | 1,5 s Streifen und Blätter, dann 3,6 s Wind |
+
+Was dazwischen steht, wechselt mit der Saat (Höhe, Breite, Abstand, Holz oder
+Backstein); danach mischt sie ganze Strophen daraus (`strophe`). Der Kran wird stetig
+schneller (`TEMPO`: 0,62 m/s am Anfang, 1,95 nach 230 m, 10 nach 900 m), und die
+Lücken werden enger. Ist die Strasse vor ihm frei, fährt er schneller auf –
+niemand wartet auf das nächste Haus, und wer gut ist, bekommt mehr zu tun.
+
+**Nachgerechnet** mit nachgebildeten Menschen (`.bau/stufen.mjs`, nur der Kern:
+sie sehen die Welt 220–300 ms zu spät, führen ungenau und denken verschieden
+weit voraus), je 40 Läufe, Median und in Klammern die mittleren 80 %:
+
+| | Sekunden | Punkte |
+|---|---|---|
+| Neuling | 39 (17–74) | 28 |
+| geübt | 81 (67–108) | 171 |
+| Könner | 91 (72–118) | 223 |
+
+Nichts tun endet nach rund 16 Sekunden mit 0 Punkten, Stillhalten ebenso, und
+stures Wippen kommt höchstens bis zum ersten Denkmal.
+
+**Fairness.** Alles Verbotene ist golden und nichts sonst: Rahmen mit
+wanderndem Glanz, dazu Fahne oder Tafel, und es winkt heftiger, je näher die
+Kugel ist. Streifen (unter 2,2 m/s) gilt nicht, und das Denkmal ist im Kern an
+jeder Seite 28 cm schmaler als im Bild. Hochkant blickt das Bild mit, wenn die
+Laufkatze nach rechts ausholt, und steht gleich neben dem Bild etwas Goldenes,
+glüht dort der Rand mit einer Fahne. Der Schatten der Kugel auf der Strasse
+zeigt, wo sie ist.
+
+**Das Bild.** Ein Plakat der Sechziger: Senf, Türkis, Lachs, Ziegel. Vier
+Quartiere, vier Tageszeiten – Altstadt am Mittag, Fabrik im Nachmittag (118 m),
+Hochhäuser im Abendrot (250 m), Nacht mit Scheinwerfern (400 m). Hochkant liegt
+unter der Strasse das Erdreich mit Saurier, Untergrundbahn und Schatztruhe: Dort
+ist Platz für den Daumen. Alles sind Rechtecke aus drei Blättern (2048 × 2048),
+die beim Laden einmal mit Canvas 2D gemalt werden; WebGL zeichnet sie in rund
+zehn Aufrufen je Bild. Hinter jedem Fassadenfeld liegt ein eingerichtetes Zimmer
+(Tapeten, Lampen, Badewannen, Klaviere). Wo die Kugel trifft, löst sich die
+Fassade in Scherben, sechzehn je Feld; bricht ein Stock, fallen die oberen einzeln
+nach. Die Tageszeit ist eine Multiplikation im Schattierer (`u_mal`, `u_dazu`).
+Ohne WebGL (`?ohnegl`) zeichnet derselbe Code mit Canvas 2D.
+
+**Der Klang.** Selbst gebaut: Stein, Holz, Glas und Blech brechen verschieden,
+der Einsturz grollt Stock für Stock tiefer, danach prasselt der Schutt, das Seil
+ächzt mit dem Zug, die Kugel rauscht mit dem Tempo, der Diesel läuft mit. Fällt
+ein Klavier, hört man es.
+
+**Aufzeichnung.** Gerechnet wird in Schritten von 11 ms, nur mit Grundrechenarten
+und Wurzeln. Alle 33 ms wird die Hand gelesen und gerundet (a: Laufkatze je 6 cm,
+b: Seil je 8 cm); der Kern rechnet nur mit diesen Zahlen, darum entsteht beim
+Zuschauen derselbe Lauf Schritt für Schritt neu. c ist der Weg des Krans in
+Dezimetern, für die Geister.
+
+**Geprüft** in `scripts/check-spiele.mjs`, Block 4g102: feste Stellen, Kurve,
+Punkte je Schlag, Denkmal und bewohntes Haus, der Schwung beim Einziehen, dumme
+Strategien, hoch wie quer derselbe Lauf, Finger, Maus und Tasten, Tafel, zweimal
+Zuschauen.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026

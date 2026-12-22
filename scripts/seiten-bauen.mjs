@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-22";
+export const FASSUNG = "2026-12-22-24";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -682,6 +682,18 @@ export const SPIELE = [
     titel: "Boxbude", buehne: { id: "box-stage", klasse: "cm-stage box-stage" },
     text: "Boxbude: Jahrmarkt um 1900, sieben Gegner, zwei Fäuste – du stehst im Ring und schaust aus den eigenen Augen. Holt der Gegner aus, wische weg von der leuchtenden Faust (nach unten: ducken); geht sein Schlag ins Leere, steht er offen, und du tippst links und rechts zu. Der Bäckermeister, der Matrose, der Turnlehrer, der Kraftmensch, das Känguru, der Baron und der Box-Automat verraten sich alle anders. Wer drauflosschlägt, trifft nur die Deckung; nach drei Treffern gehst du k. o.",
     baut: "boxbude.js",
+  },
+  {
+    seite: "champagner", spiel: "champagneTray", page: "champagner", js: "champagner.js",
+    titel: "Champagner", buehne: { id: "cha-stage", klasse: "cm-stage cha-stage" },
+    text: "Champagner: Trag ein volles Silbertablett durch den Ballsaal – in den Zwanzigerjahren gleiten Tanzpaare in fliessenden Roben über spiegelndes Parkett, und auf dem Tablett rutschen, klirren und kippen die Schalen, wie es ihnen passt. Es geht von selbst vorwärts, immer schneller; der Finger führt nach links und rechts. Wer die Hand hebt, nimmt im Vorbeigehen ein Glas, und jedes Glas in Serie zählt mehr. Fällt eines herunter, beginnt die Serie von vorn – beim Zusammenstoss oder ohne ein einziges Glas ist Schluss.",
+    baut: "champagner.js",
+  },
+  {
+    seite: "abbruchbirne", spiel: "wreckingBall", page: "abbruchbirne", js: "abbruchbirne.js",
+    titel: "Abbruchbirne", buehne: { id: "abb-stage", klasse: "cm-stage abb-stage" },
+    text: "Abbruchbirne: Hol Schwung und reiss ein, was dem Kran im Weg steht – ein riesiger Kran fährt von selbst die Strasse entlang, und an seinem Seil hängt eine tonnenschwere Kugel. Der Finger führt die Laufkatze hin und her und das Seil hinauf und hinunter, den Rest macht das Pendel. Häuser mit rotem Kreuz müssen weg, bevor der Kran da ist; golden gerahmte darf die Kugel nie berühren. Wer tief trifft, holt alles auf einmal herunter – samt Badewannen, Klavieren und Betten.",
+    baut: "abbruchbirne.js",
   },
 ];
 
