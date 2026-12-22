@@ -2898,7 +2898,11 @@
     if (state.phase === "ende") return;
     state.phase = "ende";
     loslassen();
-    const S = state.S, punkte = state.punkte, geist = gegner?.ende(punkte) || null;
+    const S = state.S, punkte = state.punkte;
+    // Die Aufzeichnung reicht bis zur Tafel, auch wenn das Gerät am Schluss
+    // stockte: Beim Zuschauen sieht man das Ende gleich lange.
+    if (state.endet) { S.ms = Math.max(S.ms, state.dauer + TOD_MS); const o = ortVon(S); o.c = probeZahl() + AUS; gegner?.takt(punkte, o); }
+    const geist = gegner?.ende(punkte) || null;
     store.update((old) => ({ runs: (Number(old.runs) || 0) + 1, scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT) }));
     shell.showResult({
       label: "Deine Punkte",
