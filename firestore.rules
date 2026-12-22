@@ -149,6 +149,8 @@ service cloud.firestore {
         "musketeer",
         "mothFlame",
         "kaleidoscope",
+        "channelZap",
+        "knightRun",
       ];
     }
 

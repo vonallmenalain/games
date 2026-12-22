@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-6";
+export const FASSUNG = "2026-12-22-7";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -640,6 +640,12 @@ export const SPIELE = [
     titel: "Kaleidoskop", buehne: { id: "kal-stage", klasse: "cm-stage kal-stage" },
     text: "Kaleidoskop: Eine Perle führen, und alle ihre Spiegelbilder ziehen mit – der Blick durchs Messingrohr auf leuchtendes Glas, das sich dreht und bei jeder Stufe in ein neues Muster fällt. Jede Perle holt Edelsteine, keine darf eine Scherbe berühren: Splitter, Zeiger, Pendel und Wellen ziehen quer durchs ganze Rund, und mit jeder Stufe werden es mehr Spiegel, erst zwei Perlen, am Schluss acht.",
     baut: "das Kaleidoskop aus Messing und Glas, die Perle mit ihren Spiegelbildern, die Edelsteine und die Scherben",
+  },
+  {
+    seite: "zapping", spiel: "channelZap", page: "zapping", js: "zapping.js",
+    titel: "Zapping", buehne: { id: "zap-stage", klasse: "cm-stage zap-stage" },
+    text: "Grosis alter Fernseher schaltet von selbst um – mach auf jedem Kanal, was das Wort verlangt. Kaminfeger, Quizshow, Western, Rösti: Alle paar Sekunden wartet eine andere Aufgabe. Jeder Fehler brennt eine von drei Sicherungen durch, und nach jeder Sendepause läuft alles schneller.",
+    baut: "zapping.js – der Kern, 21 Kanäle, die Stube",
   },
 ];
 

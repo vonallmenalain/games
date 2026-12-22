@@ -159,6 +159,7 @@
     { id: "musketeer", seite: "musketier", page: "musketier" },
     { id: "mothFlame", seite: "motte", page: "motte" },
     { id: "kaleidoscope", seite: "kaleidoskop", page: "kaleidoskop" },
+    { id: "channelZap", seite: "zapping", page: "zapping" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -212,6 +213,7 @@
     musketeer: "2026-12-22",
     mothFlame: "2026-12-22",
     kaleidoscope: "2026-12-22",
+    channelZap: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -369,6 +371,8 @@
     // Edelsteine holen, keines darf eine Scherbe berühren; mit jeder Stufe fällt das Glas in ein neues Muster
     // (kaleidoskop.js, Dezember 2026).
     kaleidoscope: 1,
+    // Zapping: Neu im Dezember 2026, noch nicht bewertet
+    channelZap: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -681,6 +685,8 @@
     // dazu 1 nach dem Ende. Gelesen wird jeden Schritt; Spiegelbilder, Steine und Scherben entstehen beim
     // Zuschauen aus der Saat und derselben Hand Schritt für Schritt neu – kaleidoskop.js, zuschauenTakt.
     kaleidoscope: { fassung: "k1", eingabe: "abc" },
+    // gezogen (a, b) und gedrückt (c), der Kern rechnet neu
+    channelZap: { fassung: "z1", eingabe: "abc" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
