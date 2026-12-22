@@ -2514,7 +2514,7 @@
         zahl(`+${e.plus}`, e.x, e.y, 0.62 + 0.2 * Math.min(6, e.n) + (gold ? 0.35 : 0), gold || e.n > 1 ? GOLD : CREME, 0.8 + 0.08 * e.n);
         ton("apfelschuss.treffer", { hoehe: 0.8 + 0.1 * e.n, laut: 0.8 }, 0);
         if (gold) ton("apfelschuss.gold", { laut: 0.6 }, 0);
-        else if (e.n > 1) ton("apfelschuss.saite", { note: STUFEN_TON[Math.min(6, e.n - 1)], laut: 0.55 + 0.08 * e.n }, 0);
+        else if (e.n > 1) ton("apfelschuss.saite", { note: STUFEN_TON[Math.min(6, e.n - 1)], laut: 0.5 + 0.08 * e.n, verzoegerung: 0.06 }, 0);
         state.jubel = Math.min(1, state.jubel + [0, 0.05, 0.32, 0.65, 1][Math.min(4, e.n)] + (gold ? 0.3 : 0));
         if (e.n >= 3) { state.lupe = 0.3; state.stoss = Math.max(state.stoss, 0.35 + 0.1 * e.n); }
         if (state.phase === "spiel") kids()?.vibrate?.(e.n > 1 ? 14 : 7);

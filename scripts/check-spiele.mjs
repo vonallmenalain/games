@@ -29187,6 +29187,16 @@ try {
       const lauf = window.LernappGeist.entpacke(geist?.bahn), toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] & 64 : -1, punkte: st.punkte, grund: st.grund, lief: st.S.lieferungen, liefTon: toene.filter((t) => t === "klavierzuegler.lieferung").length, krach: toene.filter((t) => t === "klavierzuegler.krach").length, kurs: window.LernappKlavierzuegler.kursText(30) };
     });
+    // Abgeliefert wird auf dem Klavier gespielt, nicht die Fanfare der
+    // Schlusstafel – und das Stück ist vorbei, bis der nächste Flügel kommt.
+    const stuecke = await seite.evaluate(() => {
+      const { K, STUECKE } = window.LernappKlavierzuegler, P = window.ArcadeKlang.PLAETZE;
+      return { klang: P["klavierzuegler.lieferung"].s, tafel: P.tafel.s, n: STUECKE.length, zeit: K.LIEFER_T,
+        letzter: Math.max(...STUECKE.map((s) => Math.max(...s.map(([wann]) => wann)))), beginn: STUECKE.every((s) => s.some(([wann]) => wann === 0)),
+        toene: STUECKE.every((s) => s.length >= 8 && s.every(([, liegt, laut, ...m]) => liegt > 0 && laut > 0 && laut <= 1 && m.length && m.every((x) => x >= 45 && x <= 86))) };
+    });
+    pruefe(stuecke.klang === "klavier" && stuecke.klang !== stuecke.tafel && stuecke.n >= 4 && stuecke.beginn && stuecke.toene && stuecke.letzter <= stuecke.zeit - 0.2,
+      `Klavierzügler: Beim Abliefern wird nicht auf dem Klavier gespielt, oder das Stück reicht in den nächsten Flügel: ${JSON.stringify(stuecke)}`);
     pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "k2" && gespielt.mitOrt && gespielt.aus === 64 && gespielt.lief === 1 && gespielt.grund !== "" && gespielt.liefTon === 1 && gespielt.krach === 1,
       `Klavierzügler: Der Lauf wird nicht mit Saat, Ort und Ende hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/klavierzuegler?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });

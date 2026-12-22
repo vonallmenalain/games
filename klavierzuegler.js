@@ -635,6 +635,7 @@
     zeit: 0,                // die Bildzeit – läuft immer
     rest: 0,                // was vom letzten Bild an Spielzeit übrig blieb (ms)
     probe: 0,               // die Bits der laufenden Probe
+    stueck: 0,              // was bei der nächsten Lieferung gespielt wird (STUECKE)
     vor: { yl: 0, yr: 0, x: 0 },                      // einen Schritt zuvor – fürs Bild dazwischen
     orte: { y: K.Y0, n: 0, x: 0 },                    // was das Bild gerade zeigt
     mann: [{ zug: 0, angst: 0, hub: 0 }, { zug: 0, angst: 0, hub: 0 }],
@@ -726,6 +727,38 @@
   }
   // Was ein Ruck aus dem Flügel holt.
   function klimpern(S, laut) { ton("klavierzuegler.klimpern", { laut: laut * 1.2, note: noteBei(S.x) }, 55); }
+  // Abgeliefert: Die Kundschaft setzt sich gleich hin und spielt ein paar
+  // Takte, bis der nächste Flügel aufsetzt (K.LIEFER_T) – sechs Stücke im
+  // Wechsel, alle in der Tonart des Klimperns (D-Dur und h-Moll). Je Anschlag
+  // [Beginn, wie lange die Taste liegt, laut, Töne …].
+  const laeufe = (ab, schritt, laut, ...toene) => toene.map((m, i) => [ab + i * schritt, schritt * 1.25, laut, m]);
+  const STUECKE = [
+    // «Für Elise»
+    [...laeufe(0, 0.1, 0.9, 78, 77, 78, 77, 78, 73, 76, 74), [0.8, 0.5, 0.95, 71], [0.8, 0.5, 0.5, 47], [0.9, 0.4, 0.45, 54], [1, 0.35, 0.45, 59]],
+    // Der Flohwalzer
+    [[0, 0.1, 0.8, 71], [0.1, 0.1, 0.8, 69], [0.2, 0.17, 0.8, 50], [0.4, 0.13, 0.75, 66, 74], [0.6, 0.13, 0.75, 66, 74], [0.8, 0.1, 0.8, 71], [0.9, 0.1, 0.8, 69], [1, 0.45, 0.75, 50, 66, 74]],
+    // Einmal über die Tasten hinunter, dann ein Akkord
+    [...laeufe(0, 0.048, 0.55, 83, 81, 78, 76, 74, 71, 69, 66, 64, 62), [0.54, 0.18, 0.52, 50, 57, 66], [0.76, 0.12, 0.52, 62, 69, 74], [0.92, 0.5, 0.55, 54, 62, 69, 78]],
+    // Türkischer Marsch
+    [...laeufe(0, 0.07, 0.75, 73, 71, 70, 71), [0.28, 0.16, 0.85, 74], [0.28, 0.1, 0.5, 47], [0.42, 0.1, 0.45, 54, 59], ...laeufe(0.56, 0.07, 0.75, 76, 74, 73, 74), [0.84, 0.45, 0.85, 78], [0.84, 0.45, 0.5, 47, 59]],
+    // Ein Triller, der hochläuft
+    [...laeufe(0, 0.055, 0.55, 69, 71, 69, 71, 69, 71, 74, 76, 78, 81), [0.58, 0.14, 0.52, 50, 62, 66], [0.74, 0.14, 0.52, 57, 64, 69], [0.92, 0.5, 0.52, 50, 66, 74, 81]],
+    // Mozarts «Sonata facile»
+    [[0, 0.3, 0.85, 74], [0.3, 0.16, 0.8, 78], [0.45, 0.16, 0.8, 81], [0.6, 0.24, 0.85, 73], [0.84, 0.05, 0.7, 74], [0.89, 0.05, 0.7, 76], [0.94, 0.45, 0.85, 74],
+      ...laeufe(0, 0.075, 0.42, 62, 69, 66, 69, 62, 69, 66, 69, 64, 69, 67, 69), [0.94, 0.45, 0.45, 62, 66]],
+  ];
+  function vorspielen() {
+    ton("klavierzuegler.lieferung", { laut: 1, noten: STUECKE[state.stueck % STUECKE.length] }, 0);
+    state.stueck += 1;
+  }
+  // Die Saiten im Voraus rechnen, eine nach der anderen: die 15 Töne des
+  // Balkens und das tiefe H der Stücke (was sonst vorkommt, liegt einen
+  // Halbton daneben). Sonst kostet jeder Ton beim ersten Mal ein, zwei Bilder.
+  function saitenStimmen(i = 0) {
+    if (i > 15) return;
+    klang()?.stimmen?.(i === 15 ? 47 : noteBei(((i - 7) / 7) * K.LH));
+    window.setTimeout(() => saitenStimmen(i + 1), 120);
+  }
   // Der Absturz: Krach – und alle Saiten auf einmal, tief unten zuerst, dann
   // nachklingend nach oben.
   const AKKORD = [36, 43, 48, 55, 60, 63, 67, 74, 75, 86];
@@ -799,7 +832,7 @@
       } else if (e.art === "lieferung") {
         const L = S.lieferung;
         state.schilder.push({ text: `+${e.tg}`, x: e.F.x, y: e.F.y0 + 1.7, l: 1.5, max: 1.5 });
-        ton("klavierzuegler.lieferung", { laut: 0.85 }, 0);
+        vorspielen();
         konfetti(e.F.x, e.F.y0 + 1.1, 0.3, 34); funkeln(e.F.x, e.F.y0 + 1, 0.5, 14, "#ffe08a", 1.4); noten(L.x, L.y, 5);
         state.krach = ruhig() ? 0.15 : 0.4; state.krachX = e.F.x; state.krachY = e.F.y0 + 1;
         kids()?.vibrate?.([12, 30, 18]);
@@ -2644,6 +2677,8 @@
     state.probe = 0;
     merkeVor(state.S);
     state.fuge = 0;
+    state.stueck = Math.floor(Math.random() * STUECKE.length);
+    saitenStimmen();
     state.schilder.length = 0;
     state.stoss = 0; state.feder = 0; state.federV = 0; state.krach = 0; state.blitz = 0;
     state.verlust = null; state.hakenWeg = 0; state.windBild = 0;
@@ -2817,7 +2852,7 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappKlavierzuegler = {
-    K, kern, state, view, bild, cam, takt, zeichnen, losGehts, kursText, pilot, druecken, loslassen, allesLos, bildVon,
+    K, STUECKE, kern, state, view, bild, cam, takt, zeichnen, losGehts, kursText, pilot, druecken, loslassen, allesLos, bildVon,
     // Der eingebaute Pilot spielt (true, oder seine Art) oder der Finger (false).
     autopilot(an) {
       state.autopilotArt = an && typeof an === "object" ? an : {};

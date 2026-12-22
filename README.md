@@ -8192,7 +8192,11 @@ wird über neun Meter gemischt. Kommen die Bilder zu langsam, sinkt die Auflösu
 (`?ohnegl` zum Ausprobieren).
 
 **Klang.** Der Balken ist die Klaviatur: Beim Rollen klimpert der Flügel an
-jeder Fuge, links tief, rechts hoch (pentatonisch). Beim Absturz klingen alle Saiten auf einmal.
+jeder Fuge, links tief, rechts hoch (pentatonisch). Abgeliefert setzt sich die
+Kundschaft gleich hin und spielt ein paar Takte, bis der nächste Flügel aufsetzt
+– sechs Stücke im Wechsel (`STUECKE`: «Für Elise», Flohwalzer, Türkischer
+Marsch, «Sonata facile», zwei Läufe), auf denselben Saiten. Beim Absturz
+klingen alle Saiten auf einmal.
 
 **Aufzeichnung.** Gerechnet wird in Schritten von 11 ms, gezogen auf den Schritt
 genau. Eine Probe (33 ms) fasst drei Schritte: `c` hält für jeden links (1) und
@@ -8382,6 +8386,11 @@ in diesen drei Schritten (Stärke, Richtung auf 0,1°, Schritt 1–3), 4 nach de
 Ende. Beim Zuschauen fällt jeder Schuss im selben Schritt wie damals. Die
 Gegner stehen als blasse kleine Schützen hinten auf dem Platz und zielen, wie
 sie gezielt haben.
+
+**Klang.** Der Bolzen zischt davon; der getroffene Apfel platzt, als wäre er an
+die Wand geworfen (`frucht` in `klang.js`): Einschlag, krachende Schale, nasses
+Fleisch, Spritzer – jedes Mal ein wenig anders. Trifft derselbe Bolzen weiter,
+steigt dahinter eine Saite von Apfel zu Apfel.
 
 **Geprüft** (`scripts/check-spiele.mjs`, 4g93): Ablauf und Neues an fester
 Stelle in zwölf Welten, die Kurve, der Pilot, drei Stufen nachgebildeter
