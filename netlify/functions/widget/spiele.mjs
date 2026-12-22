@@ -104,4 +104,5 @@ export const SPIELE = {
   "seasonRun": ["Jahreszeiten", "Punkte"],
   "foxHunt": ["Fuchs und Meute", "Punkte"],
   "kiteFight": ["Drachenkampf", "Punkte"],
+  "potteryWheel": ["Töpferscheibe", "Punkte"],
 };

@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-20";
+export const FASSUNG = "2026-12-22-21";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -670,6 +670,12 @@ export const SPIELE = [
     titel: "Drachenkampf", buehne: { id: "dra-stage", klasse: "cm-stage dra-stage" },
     text: "Kapp die Schnüre der anderen und hüte deine eigene – Uttarayan, das Drachenfest über den Dächern: Halten zieht die Schnur straff, und dein Drachen schiesst der Nase nach; loslassen, und er dreht sich. Fliegt er durch eine fremde Schnur, ist sie gekappt. Rote Drachen zielen auf deine Schnur, dazu kommen Böen, Tauben, Laternenketten und der Meisterdrachen. Ist deine Schnur ab, ist die Runde aus.",
     baut: "Der Himmel über der Stadt entsteht in drachenkampf.js.",
+  },
+  {
+    seite: "toepferscheibe", spiel: "potteryWheel", page: "toepferscheibe", js: "toepferscheibe.js",
+    titel: "Töpferscheibe", buehne: { id: "toe-stage", klasse: "cm-stage toe-stage" },
+    text: "Töpferscheibe: Ein Strich nach oben, und aus dem Klumpen wächst eine Vase – eine Werkstatt über dem Mittelmeer, nasser Ton im warmen Streiflicht. Folge mit dem Rand dem leuchtenden Umriss: Wer daneben zieht, bringt die Scheibe ins Eiern, wer zögert, dem trocknet der Ton von unten weg. Jedes fertige Gefäss fährt durchs Feuer, bekommt seine Glasur und kommt ins Regal; je genauer, desto mehr Punkte. Weicher Ton, eine Katze auf dem Tisch, Zwillinge aus dem Gedächtnis und die Nacht machen es schwer.",
+    baut: "die Werkstatt am Meer mit Bogenfenster und Regal, die Scheibe, den nassen Ton und die Glasuren",
   },
 ];
 

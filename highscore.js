@@ -155,6 +155,7 @@
     { id: "seasonRun", titel: "Jahreszeiten", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.jahreszeiten", einheit: "Punkte" },
     { id: "foxHunt", titel: "Fuchs und Meute", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.fuchs", einheit: "Punkte" },
     { id: "kiteFight", titel: "Drachenkampf", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.drachenkampf", einheit: "Punkte" },
+    { id: "potteryWheel", titel: "Töpferscheibe", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.toepferscheibe", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

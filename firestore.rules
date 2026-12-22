@@ -154,6 +154,7 @@ service cloud.firestore {
         "seasonRun",
         "foxHunt",
         "kiteFight",
+        "potteryWheel",
       ];
     }
 

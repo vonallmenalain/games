@@ -164,6 +164,7 @@
     { id: "seasonRun", seite: "jahreszeiten", page: "jahreszeiten" },
     { id: "foxHunt", seite: "fuchs", page: "fuchs" },
     { id: "kiteFight", seite: "drachenkampf", page: "drachenkampf" },
+    { id: "potteryWheel", seite: "toepferscheibe", page: "toepferscheibe" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -222,6 +223,7 @@
     seasonRun: "2026-12-22",
     foxHunt: "2026-12-22",
     kiteFight: "2026-12-22",
+    potteryWheel: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -391,6 +393,9 @@
     foxHunt: 9,
     // Drachenkampf: eine Taste, viel Können – zuerst im Test.
     kiteFight: 9,
+    // Töpferscheibe: neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben. Ein Strich zieht die Wand
+    // hoch; wer den Umriss verfehlt, bringt den Ton ins Eiern.
+    potteryWheel: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -727,6 +732,9 @@
     // gezogen war (1, 2, 4), dazu 8, wenn hier Schluss war. Aus Saat und Zügen entsteht der Lauf beim
     // Zuschauen neu.
     kiteFight: { fassung: "d1", eingabe: "c" },
+    // Töpferscheibe: Aus der Saat entstehen dieselben Bestellungen; a und b halten für jede Probe, wohin
+    // die Hand den Rand zog, c, ob sie am Ton war und wie es endete.
+    potteryWheel: { fassung: "t1", eingabe: "abc" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
