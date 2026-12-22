@@ -903,7 +903,7 @@
     stecken: [],            // Bolzen, die im Schild oder im Stamm stecken
     fleck: null,            // der Apfel, der gefallen ist
     letzter: null,          // der letzte Schuss (für das Bild, bis das neue Plakat liegt)
-    schreck: 0,
+    schreck: 0, sprung: 0,  // Walter erschrickt, Walter springt zur Seite (seit wann)
     apfelFall: null,        // Walters Apfel, wenn er herunterrollt
     stoss: 0,
     ansage: null,
@@ -2336,13 +2336,15 @@
   function walter(B, z, t, X0) {
     const wippt = B.wipp > 0, boden = z.y - B.y - 0.01;
     const getroffen = !X0 || X0.phase === "jubel", schreck = state.schreck > 0 ? state.schreck : 0;
-    g.globalAlpha = 0.35; rund(g, TINTE, B.x, 0.02, 0.8, 0.1); g.globalAlpha = 1;
+    // Kommt der Bolzen zu tief, springt Walter zur Seite, bevor er da ist.
+    const sk = state.sprung ? clamp((state.zeit - state.sprung) / 0.16, 0, 1) : 0, weg = 1.45 * sk * (2 - sk), hops = Math.sin(sk * Math.PI) * 0.4;
+    g.globalAlpha = 0.35; rund(g, TINTE, B.x + (wippt ? 0 : weg), 0.02, 0.8, 0.1); g.globalAlpha = 1;
     if (wippt) { const w = Math.sin(t * 2.2) * 0.1; g.save(); g.translate(B.x, 0.02); g.rotate(w); fl(g, DK(HOLZ), [-0.42, 0, -0.52, 0.5, -0.42, 0.97 + boden - 0.95, 0.42, 0.97 + boden - 0.95, 0.52, 0.5, 0.42, 0]); fl(g, HL(HOLZ), [-0.42, 0, -0.52, 0.5, -0.42, 0.97 + boden - 0.95, 0.06, 0.97 + boden - 0.95, 0.08, 0.5, 0.06, 0]); strich(g, TINTE, 0.07, [-0.48, 0.25, 0.48, 0.25], "butt"); strich(g, TINTE, 0.07, [-0.48, 0.72, 0.48, 0.72], "butt"); g.restore(); }
     // Er reicht genau bis unter den Apfel.
     const s = (B.y - B.r * 0.88) / 2.02;
-    g.save(); g.translate(B.x, Math.max(0, boden) + schreck * 0.12); g.scale(-s, s);
+    g.save(); g.translate(B.x + weg, Math.max(0, boden) * (1 - sk) + hops + (sk ? 0 : schreck * 0.12)); g.scale(-s, s);
     strich(g, DK(LEDER), 0.21, [-0.13, 0.8, -0.15, 0.1]); strich(g, HL(LEDER), 0.21, [0.13, 0.8, 0.15, 0.1]); strich(g, DK(HAAR), 0.16, [-0.2, 0.07, -0.08, 0.07]); strich(g, DK(HAAR), 0.16, [0.2, 0.07, 0.08, 0.07]);
-    const auf = getroffen && !state.endet;
+    const auf = (getroffen && !state.endet) || sk > 0;
     glied(DK(HEMD), 0.18, -0.26, 1.38, auf ? -0.62 : -0.36, auf ? 2.0 : 0.78, 0.36, auf ? 1 : -1); glied(HL(HEMD), 0.18, 0.26, 1.38, auf ? 0.62 : 0.36, auf ? 2.0 : 0.78, 0.36, auf ? -1 : 1);
     fl(g, HL(HEMD), [-0.32, 0.72, -0.29, 1.42, -0.14, 1.52, 0.14, 1.52, 0.29, 1.42, 0.32, 0.72]); fl(g, DK(HEMD), [-0.32, 0.72, -0.29, 1.42, -0.14, 1.52, -0.02, 1.52, -0.02, 0.72]);
     fl(g, HL("#4f8a5c"), [0.1, 0.9, 0.12, 1.5, 0.28, 1.42, 0.3, 0.9]); fl(g, DK("#4f8a5c"), [-0.3, 0.9, -0.28, 1.42, -0.12, 1.5, -0.1, 0.9]); fl(g, DK(LEDER), [-0.31, 0.83, -0.31, 0.95, 0.31, 0.95, 0.31, 0.83]);
@@ -2456,6 +2458,12 @@
       const sch = state.szene.art === "schuss";
       x0 = view.hoch || sch ? view.pw * 0.5 : view.pw * 0.8; y0 = sch && !view.hoch ? view.ph * 0.9 : view.hoch ? view.markt.oy * d + (view.cssH - view.markt.oy) * 0.26 * d : view.ph * 0.66;
       x1 = x0 - Math.cos(state.w) * l; y1 = y0 + Math.sin(state.w) * l; voll = state.sehne > 0.97; a = 0.9;
+    } else if (state.neuling && state.phase === "spiel" && !state.endet && !state.S.abgeschossen && state.S.dinge.length && state.S.ms > 350) {
+      // Wer neu ist und noch nicht geschossen hat, sieht den Zug zum ersten Apfel vorgemacht.
+      const w = pilot.winkelZu(state.S, state.S.dinge[0], 0.1) ?? Math.PI / 2, u = (state.zeit * 0.75) % 1, l = clamp(u / 0.55, 0, 1) * ZUG_VOLL * d;
+      x0 = view.hoch ? view.pw * 0.5 : view.pw * 0.8; y0 = view.hoch ? view.markt.oy * d + (view.cssH - view.markt.oy) * 0.26 * d : view.ph * 0.66;
+      x1 = x0 - Math.cos(w) * l; y1 = y0 + Math.sin(w) * l; voll = u > 0.55; a = 0.8 * clamp((0.95 - u) / 0.12, 0, 1);
+      if (a <= 0) return;
     } else return;
     pixel(); g.globalAlpha = a; g.lineCap = "round";
     g.strokeStyle = TINTE; g.lineWidth = 9 * d; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
@@ -2469,7 +2477,16 @@
   // Ereignisse des Kerns: Ton und Bild
   // ---------------------------------------------------------------------------
   const STUFEN_TON = [67, 72, 76, 79, 84, 88, 91];
-  function zahl(text, x, y, gross, farbe = CREME, dauer = 0.85) { ZAHLEN.push({ text, x, y, gross, farbe, dauer, t0: state.zeit }); if (ZAHLEN.length > 14) ZAHLEN.shift(); }
+  function zahl(text, x, y, gross, farbe = CREME, dauer = 0.85) {
+    // Treffen mehrere dicht beieinander ein, stapeln sich die Zahlen, statt sich zu verdecken.
+    for (let n = 0; n < 5; n += 1) {
+      const z = ZAHLEN.find((o) => state.zeit - o.t0 < 0.45 && Math.abs(o.x - x) < 0.9 * gross && Math.abs(o.y + (state.zeit - o.t0) * 0.9 - y) < 0.42 * (gross + o.gross));
+      if (!z) break;
+      y = z.y + (state.zeit - z.t0) * 0.9 + 0.44 * (gross + z.gross);
+    }
+    ZAHLEN.push({ text, x, y, gross, farbe, dauer, t0: state.zeit });
+    if (ZAHLEN.length > 14) ZAHLEN.shift();
+  }
 
   function ereignisse(S) {
     for (const e of S.ereignis) {
@@ -2477,6 +2494,11 @@
         state.w = e.b.w; state.sehne = 0; state.rueck = 1;
         ton("sehne", { note: 45 + Math.round(e.st / 5), laut: 0.75 }, 0);
         if (state.phase === "spiel") kids()?.vibrate?.(5);
+        if (S.schuss) {
+          // Wie hoch käme er bei Walter an?
+          const z = kern.zielOrt(S), tz = (z.x - e.b.x0) / Math.max(1, e.b.vx), y = kern.dingY(e.b, tz);
+          if (e.b.vx > 1 && y < z.y - S.schuss.B.r - K.RB && y > -0.4) state.sprung = state.zeit;
+        }
       } else if (e.art === "treffer") {
         const gold = e.d.art === "gold";
         platzen(e.x, e.y, e.d.r, e.b.vx, e.b.vy, gold, e.n > 1 ? 1.3 : 1);
@@ -2500,6 +2522,11 @@
         for (let i = 0; i < 5; i += 1) teil("splitter", e.x, e.y, (Math.random() - 0.5) * 6, (Math.random() - 0.6) * 5, 0.5, 0.09, HOLZ);
         ton("holz", { laut: 0.8 }, 0);
       } else if (e.art === "vorbei") {
+        // Hinweise für Neue, je einmal: zu wenig gezogen, nicht vorgehalten.
+        if (state.neuling && !state.demo && !state.autopilot && state.phase === "spiel" && !e.b.n && !state.ansage) {
+          const was = e.b.st < 9 ? "kraft" : "vorhalten";
+          if (!state.angesagt.has(was)) { state.angesagt.add(was); state.ansage = { text: was === "kraft" ? "Weiter ziehen: mehr Kraft" : "Vorhalten: Der Bolzen braucht einen Moment", t0: state.zeit, dauer: 2 }; }
+        }
         SPUREN.push({ b: e.b, t1: (S.tick - e.b.tick) * kern.DT, n: e.b.n, seit: state.zeit });
       } else if (e.art === "boden") {
         if (e.d.art === "stein") { ton("stein", { laut: 0.4 }, 0); state.stoss = Math.max(state.stoss, 0.3); for (let i = 0; i < 5; i += 1) teil("splitter", e.x, 0.1, (Math.random() - 0.5) * 5, 1 + Math.random() * 3, 0.5, 0.09, P.fuge); }
@@ -2515,10 +2542,11 @@
       } else if (e.art === "stille") {
         state.ansage = null;
         if (!state.angesagt.has("schuss")) { state.angesagt.add("schuss"); state.ansage = { text: "Der Schuss: ein Bolzen, ein Apfel", t0: state.zeit + 0.55, dauer: 2.6 }; }
-        state.letzter = S.schuss.B; state.stecken.length = 0; state.jubel = 0;
+        state.letzter = S.schuss.B; state.sprung = 0; state.stecken.length = 0; state.jubel = 0;
         wechsle({ art: "schuss", akt: S.A.akt, n: e.n }, kern.ORT.links.x - 0.3, 2.2, 0.75);
-        if (!state.autopilot && !zeiger) state.hand.q = kern.qAus(0.35);
+        if (!state.autopilot && !zeiger && state.phase === "spiel") { tasten.w = 0.35; state.hand.q = kern.qAus(0.35); }
       } else if (e.art === "meister") {
+        state.stecken.push({ art: "stamm", x: e.x + 0.5, y: e.y, w: Math.atan2(e.b.vy - e.b.g * 0.2, e.b.vx), t0: state.zeit });
         platzen(e.x, e.y, 0.5, e.b.vx, 3, false, 2.2); platzen(e.x, e.y, 0.45, e.b.vx * 0.3, 6, false, 1.4);
         kranz(e.x, e.y, 3.4, 0.55, 1, 20); kranz(e.x, e.y, 1.7, 0.35, 1, 12, ROT);
         zahl(`+${e.plus}`, e.x - 0.6, e.y + 0.5, 1.5, GOLD, 1.3);
@@ -2819,7 +2847,7 @@
     Object.assign(state, {
       phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, lupe: 0, los: null, schauC: 0, probe: 0,
       ort: { a: 90, b: 0, c: 0 }, w: Math.PI / 2, handW: null, sehne: 0, rueck: 0, bolzenDa: 1, laube: 0, knecht: 0, windBild: 0, windWeg: 0, wolkenWeg: 0,
-      stecken: [], fleck: null, letzter: null, schreck: 0, apfelFall: null, stoss: 0, ansage: null, angesagt: new Set(), jubel: 0, raunen: 0, wechsel: null,
+      stecken: [], fleck: null, letzter: null, schreck: 0, sprung: 0, apfelFall: null, stoss: 0, ansage: null, angesagt: new Set(), jubel: 0, raunen: 0, wechsel: null,
       szene: { art: "markt", akt: 0 }, wort: { text: "ALTDORF", t0: erstesMal ? 0.55 : -9, dauer: 1e9 },
     });
     state.hand.q = kern.qAus(Math.PI / 2); state.hand.st = 0; state.hand.zieht = false;

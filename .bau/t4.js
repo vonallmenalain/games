@@ -327,13 +327,15 @@
   function walter(B, z, t, X0) {
     const wippt = B.wipp > 0, boden = z.y - B.y - 0.01;
     const getroffen = !X0 || X0.phase === "jubel", schreck = state.schreck > 0 ? state.schreck : 0;
-    g.globalAlpha = 0.35; rund(g, TINTE, B.x, 0.02, 0.8, 0.1); g.globalAlpha = 1;
+    // Kommt der Bolzen zu tief, springt Walter zur Seite, bevor er da ist.
+    const sk = state.sprung ? clamp((state.zeit - state.sprung) / 0.16, 0, 1) : 0, weg = 1.45 * sk * (2 - sk), hops = Math.sin(sk * Math.PI) * 0.4;
+    g.globalAlpha = 0.35; rund(g, TINTE, B.x + (wippt ? 0 : weg), 0.02, 0.8, 0.1); g.globalAlpha = 1;
     if (wippt) { const w = Math.sin(t * 2.2) * 0.1; g.save(); g.translate(B.x, 0.02); g.rotate(w); fl(g, DK(HOLZ), [-0.42, 0, -0.52, 0.5, -0.42, 0.97 + boden - 0.95, 0.42, 0.97 + boden - 0.95, 0.52, 0.5, 0.42, 0]); fl(g, HL(HOLZ), [-0.42, 0, -0.52, 0.5, -0.42, 0.97 + boden - 0.95, 0.06, 0.97 + boden - 0.95, 0.08, 0.5, 0.06, 0]); strich(g, TINTE, 0.07, [-0.48, 0.25, 0.48, 0.25], "butt"); strich(g, TINTE, 0.07, [-0.48, 0.72, 0.48, 0.72], "butt"); g.restore(); }
     // Er reicht genau bis unter den Apfel.
     const s = (B.y - B.r * 0.88) / 2.02;
-    g.save(); g.translate(B.x, Math.max(0, boden) + schreck * 0.12); g.scale(-s, s);
+    g.save(); g.translate(B.x + weg, Math.max(0, boden) * (1 - sk) + hops + (sk ? 0 : schreck * 0.12)); g.scale(-s, s);
     strich(g, DK(LEDER), 0.21, [-0.13, 0.8, -0.15, 0.1]); strich(g, HL(LEDER), 0.21, [0.13, 0.8, 0.15, 0.1]); strich(g, DK(HAAR), 0.16, [-0.2, 0.07, -0.08, 0.07]); strich(g, DK(HAAR), 0.16, [0.2, 0.07, 0.08, 0.07]);
-    const auf = getroffen && !state.endet;
+    const auf = (getroffen && !state.endet) || sk > 0;
     glied(DK(HEMD), 0.18, -0.26, 1.38, auf ? -0.62 : -0.36, auf ? 2.0 : 0.78, 0.36, auf ? 1 : -1); glied(HL(HEMD), 0.18, 0.26, 1.38, auf ? 0.62 : 0.36, auf ? 2.0 : 0.78, 0.36, auf ? -1 : 1);
     fl(g, HL(HEMD), [-0.32, 0.72, -0.29, 1.42, -0.14, 1.52, 0.14, 1.52, 0.29, 1.42, 0.32, 0.72]); fl(g, DK(HEMD), [-0.32, 0.72, -0.29, 1.42, -0.14, 1.52, -0.02, 1.52, -0.02, 0.72]);
     fl(g, HL("#4f8a5c"), [0.1, 0.9, 0.12, 1.5, 0.28, 1.42, 0.3, 0.9]); fl(g, DK("#4f8a5c"), [-0.3, 0.9, -0.28, 1.42, -0.12, 1.5, -0.1, 0.9]); fl(g, DK(LEDER), [-0.31, 0.83, -0.31, 0.95, 0.31, 0.95, 0.31, 0.83]);
@@ -447,6 +449,12 @@
       const sch = state.szene.art === "schuss";
       x0 = view.hoch || sch ? view.pw * 0.5 : view.pw * 0.8; y0 = sch && !view.hoch ? view.ph * 0.9 : view.hoch ? view.markt.oy * d + (view.cssH - view.markt.oy) * 0.26 * d : view.ph * 0.66;
       x1 = x0 - Math.cos(state.w) * l; y1 = y0 + Math.sin(state.w) * l; voll = state.sehne > 0.97; a = 0.9;
+    } else if (state.neuling && state.phase === "spiel" && !state.endet && !state.S.abgeschossen && state.S.dinge.length && state.S.ms > 350) {
+      // Wer neu ist und noch nicht geschossen hat, sieht den Zug zum ersten Apfel vorgemacht.
+      const w = pilot.winkelZu(state.S, state.S.dinge[0], 0.1) ?? Math.PI / 2, u = (state.zeit * 0.75) % 1, l = clamp(u / 0.55, 0, 1) * ZUG_VOLL * d;
+      x0 = view.hoch ? view.pw * 0.5 : view.pw * 0.8; y0 = view.hoch ? view.markt.oy * d + (view.cssH - view.markt.oy) * 0.26 * d : view.ph * 0.66;
+      x1 = x0 - Math.cos(w) * l; y1 = y0 + Math.sin(w) * l; voll = u > 0.55; a = 0.8 * clamp((0.95 - u) / 0.12, 0, 1);
+      if (a <= 0) return;
     } else return;
     pixel(); g.globalAlpha = a; g.lineCap = "round";
     g.strokeStyle = TINTE; g.lineWidth = 9 * d; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();

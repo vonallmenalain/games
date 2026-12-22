@@ -65,7 +65,7 @@
     stecken: [],            // Bolzen, die im Schild oder im Stamm stecken
     fleck: null,            // der Apfel, der gefallen ist
     letzter: null,          // der letzte Schuss (für das Bild, bis das neue Plakat liegt)
-    schreck: 0,
+    schreck: 0, sprung: 0,  // Walter erschrickt, Walter springt zur Seite (seit wann)
     apfelFall: null,        // Walters Apfel, wenn er herunterrollt
     stoss: 0,
     ansage: null,
