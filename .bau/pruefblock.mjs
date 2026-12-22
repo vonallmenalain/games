@@ -139,7 +139,7 @@
       return { vor, los, links, beide, rechts, frei: [haelt(st.S)], tipp, rollt: window.scrollY };
       function haelt(S) { return S.r; }
     });
-    await seite.waitForTimeout(700);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".klz-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".klz-prompt")).opacity);
     const nachTaste = async (taste, n = 6) => { await seite.keyboard.down(taste); const s = await seite.evaluate((n) => { const H = window.LernappKlavierzuegler; for (let i = 0; i < n; i += 1) H.takt(1 / 60); return [H.state.phase, H.state.S.l, H.state.S.r]; }, n); await seite.keyboard.up(taste); return s.join(); };
     await seite.evaluate(() => { const H = window.LernappKlavierzuegler; H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); document.activeElement?.blur?.(); });
