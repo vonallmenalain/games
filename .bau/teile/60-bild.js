@@ -16,13 +16,15 @@
     { t: 160, hell: [1.0, 0.89, 0.76], dunkel: [0.45, 0.28, 0.60], eis: [0.36, 0.28, 0.46], glanz: [1.0, 0.93, 0.7], nebel: [1.0, 0.76, 0.58], dicht: 0.36, nah: 8, weit: 24, funkel: 1, flocken: 0.1, wind: 0.15, mond: -0.35, lang: 2.3, fig: [1.08, 0.96, 0.88], glut: 0.08, rand: 0.55 },
   ];
   const stimmung = { hell: [0, 0, 0], dunkel: [0, 0, 0], eis: [0, 0, 0], glanz: [0, 0, 0], nebel: [0, 0, 0], fig: [1, 1, 1], dicht: 0, nah: 9, weit: 24, funkel: 1, flocken: 0.1, wind: 0, mond: -2.4, lang: 2, glut: 0.1, rand: 0.7, mx: -0.7, my: -0.7 };
+  const FARBEN = ["hell", "dunkel", "eis", "glanz", "nebel", "fig"];
+  const WERTE = ["dicht", "nah", "weit", "funkel", "flocken", "wind", "mond", "lang", "glut", "rand"];
   function stimmungTakt() {
     const t = state.S ? (state.endet ? state.dauer : state.S.ms) / 1000 : 0;
     let i = 0;
     while (i < STUFEN.length - 2 && t >= STUFEN[i + 1].t) i += 1;
     const A = STUFEN[i], B = STUFEN[i + 1], k = glatt((t - A.t) / (B.t - A.t));
-    for (const f of ["hell", "dunkel", "eis", "glanz", "nebel", "fig"]) for (let c = 0; c < 3; c += 1) stimmung[f][c] = lerp(A[f][c], B[f][c], k);
-    for (const f of ["dicht", "nah", "weit", "funkel", "flocken", "wind", "mond", "lang", "glut", "rand"]) stimmung[f] = lerp(A[f], B[f], k);
+    for (const f of FARBEN) for (let c = 0; c < 3; c += 1) stimmung[f][c] = lerp(A[f][c], B[f][c], k);
+    for (const f of WERTE) stimmung[f] = lerp(A[f], B[f], k);
     stimmung.mx = Math.cos(stimmung.mond);
     stimmung.my = Math.sin(stimmung.mond);
   }

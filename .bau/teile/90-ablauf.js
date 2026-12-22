@@ -303,7 +303,6 @@
     lenke(e) { state.e = e; if (e && !shell.live) losGehts(); },
     // Wo ein Punkt des Landes gerade im Bild steht (CSS-Pixel der Leinwand).
     bildVon: (x, y) => ({ x: bx(x, 0) / view.dpr, y: by(y, 0) / view.dpr }),
-    dbg: () => ({ fb: gfx.spurFb, n: KART * SPUR_PX, buch: [...spurBuch.values()].reduce((a, b) => a + b.length / 7, 0), neu: karte.neu.length }),
     bild: () => ({ webgl: gfx.ok, einfach: state.einfach, figuren: figuren.n, schatten: schatten.n, gl }),
     autopilot(an) { state.autopilot = an || false; state.plan = null; if (!an) state.e = 0; },
     halte: (saat) => zufall.halte?.(saat),

@@ -106,7 +106,7 @@
       // Der warme Schimmer rund um den Fuchs.
       float w = length(vW - uGlut.xy);
       c += vec3(1.0, 0.45, 0.16) * uGlut.z * exp(-w * w * uGlut.w);
-      raus = vec4(stimmung(c, 1.0, vP, ra.a), 1.0);
+      raus = vec4(stimmung(c, 1.0, vP, mix(0.5, ra.r, 0.7) + (gl - 0.5) * 0.12), 1.0);
     }`;
 
   // Figuren: ein Rechteck (oder ein gebogener Streifen) aus dem Bogen. aEx.x:

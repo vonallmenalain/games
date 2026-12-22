@@ -26,7 +26,7 @@
       // Die Meute: um so viel schneller (samt HUND_PLUS über die Zeit), fern
       // vom Fuchs holt sie um FERN auf. Näher als BLIND0 sieht ein Hund nur
       // noch den Fuchs, ab BLIND1 sieht er alles.
-      HUND_PLUS: 0.1, FERN: 0.45, BLIND0: 5.2, BLIND0_ENDE: 3.4, BLIND1: 9,
+      HUND_PLUS: 0.1, SPAET: 0.003, FERN: 0.45, BLIND0: 5.2, BLIND0_ENDE: 3.4, BLIND1: 9,
       PRALL: 5,                // so schnell aufeinander, und beide purzeln
       // Punkte: je Sekunde einer, je Huhn, je Hund (rasch nacheinander mehr).
       HUHN: 3, KETTE: [5, 10, 20, 30], KETTE_MS: 3000,
@@ -322,23 +322,33 @@
     const kachelBei = (W, x, y) => kachel(W, Math.floor(x / K.KACHEL), Math.floor(y / K.KACHEL));
 
     // --- Der Lauf ---
-    // Wer wann dazukommt: jede Art zuerst allein, ab einer Minute aus der Saat,
-    // immer rascher.
+    // Wer wann dazukommt: jede Art zuerst allein, dann ein Paar; ab einer
+    // Minute kommen sie in Rudeln aus der Saat – erst zu zweit, dann zu dritt
+    // und zu viert, immer rascher, dazwischen ein Atemzug.
     const FOLGE = [
-      [9, BRACKE], [17, WIND], [25, SENN], [32, BRACKE], [38, DOGGE], [45, WIND], [49, BRACKE], [55, DACKEL],
+      [9, BRACKE, 0], [17, WIND, 1], [25, SENN, 2], [32, BRACKE, 3], [32.5, BRACKE, 3], [40, DOGGE, 4], [47, WIND, 5], [47.6, BRACKE, 5], [55, DACKEL, 6],
     ];
+    const RUDEL_AB = 62;
+    // t wann, art, rudel (alle eines Rudels kommen von derselben Seite), platz darin.
     function gastBei(W, n) {
-      if (n < FOLGE.length) return { t: FOLGE[n][0], art: FOLGE[n][1] };
-      // Danach: Abstände von 4,6 auf 1,8 Sekunden.
-      let t = 60;
-      const k = n - FOLGE.length;
-      // Summe der Abstände 1.8 + 2.8 · 12/(12 + i)
-      if (!W.gaeste) W.gaeste = [60];
-      for (let i = W.gaeste.length; i <= k; i += 1) W.gaeste.push(W.gaeste[i - 1] + 1.8 + 2.8 * (12 / (12 + i)));
-      t = W.gaeste[k];
-      const z = wurf(W.saat, k, 0, 50);
-      const art = z < 0.34 ? BRACKE : z < 0.52 ? WIND : z < 0.74 ? SENN : z < 0.88 ? DOGGE : DACKEL;
-      return { t, art };
+      if (!W.gaeste) {
+        W.gaeste = FOLGE.map((q, i) => ({ t: q[0], art: q[1], rudel: q[2], platz: i && FOLGE[i - 1][2] === q[2] ? 1 : 0, leit: i && FOLGE[i - 1][2] === q[2] ? FOLGE[i - 1][1] : q[1] }));
+        W.rudel = 0;
+        W.rudelT = RUDEL_AB;
+      }
+      while (W.gaeste.length <= n) {
+        const r = W.rudel, viele = r < 3 ? 2 : r < 8 ? 3 : r < 15 ? 4 : 5;
+        let leit = BRACKE;
+        for (let i = 0; i < viele; i += 1) {
+          const z = wurf(W.saat, r, i, 50);
+          const art = i === 0 ? (z < 0.24 ? BRACKE : z < 0.48 ? WIND : z < 0.74 ? SENN : z < 0.88 ? DOGGE : DACKEL) : z < 0.6 ? BRACKE : z < 0.78 ? SENN : z < 0.92 ? WIND : DACKEL;
+          if (i === 0) leit = art;
+          W.gaeste.push({ t: W.rudelT + i * 0.4, art, rudel: 100 + r, platz: i, leit });
+        }
+        W.rudel += 1;
+        W.rudelT += 5 + 4 * (8 / (8 + r));
+      }
+      return W.gaeste[n];
     }
     const SPUR_N = 128;
     function neuerHund(S, art, x, y, h) {
@@ -556,7 +566,8 @@
       }
       const f = reife(t);
       const vf = fuchsTempo(t);
-      let v = vf * A.v * (1 + K.HUND_PLUS * f) * (1 + K.FERN * klemm((dist - 7) / 7, 0, 1));
+      // Nach zweieinhalb Minuten werden sie immer schneller: Ewig geht es nicht.
+      let v = vf * A.v * (1 + K.HUND_PLUS * f + K.SPAET * Math.max(0, t - 150)) * (1 + K.FERN * klemm((dist - 7) / 7, 0, 1));
       // Der erste Hund muss erst aufwachen und kommt langsam in Fahrt.
       if (t < 9) v *= klemm((t - 1.1) / 0.8, 0, 1) * (0.8 + 0.2 * (t / 9));
       let w = A.w, griff = A.g;
@@ -782,14 +793,15 @@
 
     // Wo ein Neuer auftaucht: ausser Sicht, je nach Art hinten, seitlich oder
     // vorn, auf freiem Boden.
-    function gastOrt(S, art, n) {
+    function gastOrt(S, art, n, platz = 0) {
       const F = S.f, W = S.W;
       const lo = art === SENN ? 0.35 : art === WIND ? 0.9 : 1.9, hi = art === SENN ? 1.2 : art === WIND ? 1.9 : 3;
       const s = wurf(W.saat, n, 1, 51) < 0.5 ? -1 : 1;
       const a0 = F.h + s * misch(lo, hi, wurf(W.saat, n, 2, 51));
       for (let v = 0; v < 12; v += 1) {
         const a = a0 + s * v * 0.3;
-        const x = F.x + cs(a) * K.NEU_R, y = F.y + sn(a) * K.NEU_R;
+        const q = (platz % 2 ? 1 : -1) * Math.ceil(platz / 2) * 1.8;
+        const x = F.x + cs(a) * K.NEU_R - sn(a) * q, y = F.y + sn(a) * K.NEU_R + cs(a) * q;
         const T = kachelBei(W, x, y);
         if (T.eis && eis(W, x, y) > -0.5) continue;
         if (T.b.some((B) => lang(B.x - x, B.y - y) < B.r + 1.2) || T.q.length) continue;
@@ -803,7 +815,7 @@
       const G = gastBei(S.W, S.gast);
       if (S.ms >= G.t * 1000) {
         if (jagen < K.MAX) {
-          const p = gastOrt(S, G.art, S.gast);
+          const p = gastOrt(S, G.leit, G.rudel, G.platz);
           const D = neuerHund(S, G.art, p.x, p.y, at2(S.f.y - p.y, S.f.x - p.x));
           D.v = fuchsTempo(S.ms / 1000);
           D.vx = cs(D.h) * D.v; D.vy = sn(D.h) * D.v;
