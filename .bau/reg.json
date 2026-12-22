@@ -1,5 +1,11 @@
 {
-  "seite": "kaleidoskop", "id": "kaleidoscope", "titel": "Kaleidoskop", "praefix": "kal", "einheit": "Punkte", "block": "4g92", "global": "LernappKaleidoskop",
+  "seite": "kaleidoskop",
+  "id": "kaleidoscope",
+  "titel": "Kaleidoskop",
+  "praefix": "kal",
+  "einheit": "Punkte",
+  "block": "4g92",
+  "global": "LernappKaleidoskop",
   "text": "Kaleidoskop: Eine Perle führen, und alle ihre Spiegelbilder ziehen mit – der Blick durchs Messingrohr auf leuchtendes Glas, das sich dreht und bei jeder Stufe in ein neues Muster fällt. Jede Perle holt Edelsteine, keine darf eine Scherbe berühren: Splitter, Zeiger, Pendel und Wellen ziehen quer durchs ganze Rund, und mit jeder Stufe werden es mehr Spiegel, erst zwei Perlen, am Schluss acht.",
   "baut": "das Kaleidoskop aus Messing und Glas, die Perle mit ihren Spiegelbildern, die Edelsteine und die Scherben",
   "tierKommentar": "Der Finger führt eine Glasperle, ihre Spiegelbilder ziehen genau gespiegelt mit – alle dürfen Edelsteine holen, keines darf eine Scherbe berühren; mit jeder Stufe fällt das Glas in ein neues Muster (kaleidoskop.js, Dezember 2026).",
@@ -7,21 +13,48 @@
   "ansehbarKommentar": "Das Kaleidoskop: a, b, wo die Perle ist (300 Einheiten sind der Halbmesser), c geholte Steine mal 2, dazu 1 nach dem Ende. Gelesen wird jeden Schritt; Spiegelbilder, Steine und Scherben entstehen beim Zuschauen aus der Saat und derselben Hand Schritt für Schritt neu – kaleidoskop.js, zuschauenTakt.",
   "klangKommentar": "Kaleidoskop: ein weiter, stiller Raum, Steine wie angeschlagene Saiten (jede Stufe in ihrer Tonart), das Einrasten des Rohrs, das Muster als Harfe, eine Scherbe, die sich meldet, Zeiger, Welle, Kette, das Pendel, das knappe Licht und wie das Glas springt.",
   "klang": {
-    "kaleidoskop.raum": { "s": "a-weltraum", "schleife": true },
-    "kaleidoskop.los": { "s": "perle" },
-    "kaleidoskop.stein": { "s": "hackbrett" },
-    "kaleidoskop.klack": { "s": "tresor-klick" },
-    "kaleidoskop.muster": { "s": "harfe" },
-    "kaleidoskop.dreh": { "s": "woosh-kurz" },
-    "kaleidoskop.scherbe": { "s": "eiswuerfel" },
-    "kaleidoskop.zeiger": { "s": "klack" },
-    "kaleidoskop.schwung": { "s": "woosh-kurz" },
-    "kaleidoskop.welle": { "s": "pauke" },
-    "kaleidoskop.kette": { "s": "knistern" },
-    "kaleidoskop.knapp": { "s": "pieps" },
-    "kaleidoskop.treffer": { "s": "krach" },
-    "kaleidoskop.bruch": { "s": "knistern" },
-    "kaleidoskop.schlag": { "s": "whomp" },
-    "kaleidoskop.dunkel": { "s": "fall" }
+    "kaleidoskop.raum": {
+      "s": "a-weltraum",
+      "schleife": true
+    },
+    "kaleidoskop.stein": {
+      "s": "hackbrett"
+    },
+    "kaleidoskop.klack": {
+      "s": "tresor-klick"
+    },
+    "kaleidoskop.muster": {
+      "s": "harfe"
+    },
+    "kaleidoskop.dreh": {
+      "s": "woosh-kurz"
+    },
+    "kaleidoskop.scherbe": {
+      "s": "eiswuerfel"
+    },
+    "kaleidoskop.zeiger": {
+      "s": "klack"
+    },
+    "kaleidoskop.schwung": {
+      "s": "woosh-kurz"
+    },
+    "kaleidoskop.welle": {
+      "s": "pauke"
+    },
+    "kaleidoskop.kette": {
+      "s": "knistern"
+    },
+    "kaleidoskop.knapp": {
+      "s": "pieps"
+    },
+    "kaleidoskop.treffer": {
+      "s": "krach"
+    },
+    "kaleidoskop.schlag": {
+      "s": "whomp"
+    },
+    "kaleidoskop.dunkel": {
+      "s": "fall"
+    }
   }
 }

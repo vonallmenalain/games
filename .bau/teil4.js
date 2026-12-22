@@ -557,7 +557,7 @@ void main() {
         G.basis += dt * 0.045;
         // Das Rohr dreht sich mit Schwung und rastet ein (ein wenig zu weit
         // und zurück).
-        if (u < 1) { const v = clamp(u / 0.72, 0, 1), c1 = 1.5, h = v - 1; G.dreh = 2.3 * (1 + (c1 + 1) * h * h * h + c1 * h * h); }
+        if (u < 1) { const v = clamp(u / 0.72, 0, 1), c1 = 1.5, h = v - 1; G.dreh = (ruhig() ? 0.5 : 2.3) * (1 + (c1 + 1) * h * h * h + c1 * h * h); }
         G.w1 = G.basis + G.dreh;
         G.w2 = -G.basis * 0.7 - G.dreh * 0.8 + 0.4;
         G.o1 = 0.31 + 0.12 * Math.sin(state.zeit * 0.05 + G.basis * 0.3);

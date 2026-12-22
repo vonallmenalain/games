@@ -122,24 +122,24 @@
     // -------------------------------------------------------------------------
     const STUFEN = [
       null,
-      { k: 1, steine: 3, neu: "", quellen: [{ art: "splitter", ab: 2.0, takt: 2.4, v: 0.52 }] },
-      { k: 2, steine: 4, neu: "vier", quellen: [{ art: "splitter", ab: 1.5, takt: 2.2, v: 0.55 }] },
-      { k: 2, steine: 4, neu: "zeiger", quellen: [{ art: "zeiger", innen: true, w: 0.7 }] },
-      { k: 3, steine: 5, neu: "sechs", quellen: [{ art: "splitter", ab: 1.5, takt: 3.2, v: 0.5 }] },
-      { k: 2, steine: 5, neu: "pendel", quellen: [{ art: "pendel", zahl: 1, T: 3.4 }] },
-      { k: 3, steine: 5, neu: "welle", quellen: [{ art: "welle", ab: 1.6, takt: 2.9, v: 0.42, frei: 0.56, gleich: true }] },
-      { k: 2, steine: 6, neu: "dreh", dreh: 0.3, quellen: [{ art: "splitter", ab: 1.2, takt: 1.3, v: 0.66 }] },
-      { k: 4, steine: 5, neu: "acht", quellen: [{ art: "splitter", ab: 1.4, takt: 2.7, v: 0.54, spiegel: true }] },
-      { k: 3, steine: 6, neu: "kette", quellen: [{ art: "kette", ab: 1.2, takt: 3.4, v: 0.46 }] },
-      { k: 2, steine: 6, neu: "aussen", quellen: [{ art: "zeiger", innen: false, w: 0.62 }, { art: "splitter", ab: 1.6, takt: 2.2, v: 0.62 }] },
+      { k: 1, steine: 3, neu: "", quellen: [{ art: "splitter", ab: 1.8, takt: 2.4, v: 0.52 }] },
+      { k: 2, steine: 4, neu: "vier", quellen: [{ art: "splitter", ab: 1.0, takt: 2.4, v: 0.54 }] },
+      { k: 2, steine: 5, neu: "zeiger", quellen: [{ art: "zeiger", innen: true, w: 0.7 }] },
+      { k: 3, steine: 5, neu: "sechs", quellen: [{ art: "splitter", ab: 0.8, takt: 3.7, v: 0.47 }] },
+      { k: 2, steine: 6, neu: "pendel", quellen: [{ art: "pendel", zahl: 1, T: 3.4 }] },
+      { k: 3, steine: 7, neu: "welle", quellen: [{ art: "welle", ab: 0.9, takt: 2.9, v: 0.42, frei: 0.56, gleich: true }] },
+      { k: 2, steine: 7, neu: "dreh", dreh: 0.3, quellen: [{ art: "splitter", ab: 0.6, takt: 1.5, v: 0.62 }] },
+      { k: 4, steine: 7, neu: "acht", quellen: [{ art: "splitter", ab: 0.7, takt: 3.8, v: 0.48, spiegel: true }] },
+      { k: 3, steine: 7, neu: "kette", quellen: [{ art: "kette", ab: 0.7, takt: 3.4, v: 0.46 }] },
+      { k: 2, steine: 7, neu: "aussen", quellen: [{ art: "zeiger", innen: false, w: 0.6 }, { art: "splitter", ab: 0.8, takt: 2.4, v: 0.6 }] },
     ];
     const FOLGE = [
-      { k: 3, steine: 6, neu: "schief", quellen: [{ art: "welle", ab: 1.4, takt: 2.8, v: 0.45, frei: 0.52 }, { art: "splitter", ab: 2.8, takt: 2.8, v: 0.68 }] },
-      { k: 4, steine: 5, quellen: [{ art: "zeiger", innen: true, w: 0.42 }, { art: "splitter", ab: 1.8, takt: 3.6, v: 0.56 }] },
-      { k: 2, steine: 6, dreh: -0.36, quellen: [{ art: "pendel", zahl: 1, T: 3.2 }, { art: "splitter", ab: 1.4, takt: 1.7, v: 0.7 }] },
-      { k: 3, steine: 6, quellen: [{ art: "kette", ab: 1.2, takt: 3.4, v: 0.52 }, { art: "splitter", ab: 2.4, takt: 2.6, v: 0.66 }] },
-      { k: 4, steine: 7, dreh: 0.24, quellen: [{ art: "splitter", ab: 1.2, takt: 2.0, v: 0.64 }] },
-      { k: 2, steine: 6, neu: "zwei", quellen: [{ art: "zeiger", innen: true, w: 0.56 }, { art: "zeiger", innen: false, w: 0.38 }] },
+      { k: 3, steine: 8, neu: "schief", quellen: [{ art: "welle", ab: 0.8, takt: 2.9, v: 0.44, frei: 0.52 }, { art: "splitter", ab: 1.8, takt: 3.0, v: 0.64 }] },
+      { k: 4, steine: 8, quellen: [{ art: "zeiger", innen: true, w: 0.42 }, { art: "splitter", ab: 1.0, takt: 4.6, v: 0.52 }] },
+      { k: 2, steine: 7, dreh: -0.36, quellen: [{ art: "pendel", zahl: 1, T: 3.2 }, { art: "splitter", ab: 0.8, takt: 2.0, v: 0.66 }] },
+      { k: 3, steine: 8, quellen: [{ art: "kette", ab: 0.7, takt: 3.8, v: 0.5 }, { art: "splitter", ab: 1.4, takt: 2.8, v: 0.62 }] },
+      { k: 4, steine: 9, dreh: 0.24, quellen: [{ art: "splitter", ab: 0.6, takt: 2.5, v: 0.6 }] },
+      { k: 2, steine: 7, neu: "zwei", quellen: [{ art: "zeiger", innen: true, w: 0.54 }, { art: "zeiger", innen: false, w: 0.42 }] },
     ];
 
     // Wie viel schneller alles ist: ab der zehnten Stufe steiler.
@@ -186,13 +186,14 @@
       };
     }
 
-    function zeigerNeu(z, q, f) {
-      return { art: "zeiger", innen: q.innen, an: 0.05, t0: 1.35, t1: 1e9, phi: z() * TAU, w: q.w * f * (z() < 0.5 ? -1 : 1), r0: q.innen ? 0 : 0.6 * R, r1: q.innen ? 0.5 * R : 1.02 * R, r: 6 };
+    // Alle Zeiger einer Stufe drehen in dieselbe Richtung.
+    function zeigerNeu(z, q, f, sinn) {
+      return { art: "zeiger", innen: q.innen, an: -0.3, t0: 0.95, t1: 1e9, phi: z() * TAU, w: q.w * f * sinn, r0: q.innen ? 0 : 0.6 * R, r1: q.innen ? 0.5 * R : 1.02 * R, r: 6 };
     }
 
     function pendelNeu(z, q, f, i) {
       const phi = z() * TAU + i * 2.4;
-      return { art: "pendel", an: 0.05, t0: 1.35, t1: 1e9, phi, px: cosinus(phi) * R * 1.03, py: sinus(phi) * R * 1.03, L: R * (1.02 + z() * 0.3), A: 0.86, T: q.T / f, r: 25, vz: z() < 0.5 ? -1 : 1 };
+      return { art: "pendel", an: -0.3, t0: 0.95, t1: 1e9, phi, px: cosinus(phi) * R * 1.03, py: sinus(phi) * R * 1.03, L: R * (1.02 + z() * 0.3), A: 0.86, T: q.T / f, r: 25, vz: z() < 0.5 ? -1 : 1 };
     }
     const pendelWinkel = (G, t) => G.vz * G.A * cosinus((TAU * Math.max(0, t - G.t0)) / G.T);
 
@@ -342,7 +343,7 @@
       steineSetzen(W, st, P.steine, z);
       // Was die ganze Stufe bleibt: Zeiger und Pendel.
       st.quellen.forEach((q, i) => {
-        if (q.art === "zeiger") st.G.push(zeigerNeu(st.zg[i], q, f));
+        if (q.art === "zeiger") st.G.push(zeigerNeu(st.zg[i], q, f, (mische(W.saat, n, 5) & 1) ? 1 : -1));
         if (q.art === "pendel") for (let j = 0; j < q.zahl; j += 1) st.G.push(pendelNeu(st.zg[i], q, f, j));
       });
       return st;
@@ -1021,8 +1022,7 @@
     if (e.grund === "dunkel") {
       ton("dunkel", { laut: 0.6 }, 0);
     } else {
-      ton("treffer", { laut: 0.9 }, 0);
-      ton("bruch", { laut: 0.8, verzoegerung: 0.1 }, 0);
+      ton("treffer", { laut: 0.95 }, 0);
       ton("schlag", { laut: 0.55 }, 0);
       risseBauen(e);
       if (!ruhig()) state.ruck = 1;
@@ -1730,7 +1730,7 @@ void main() {
         G.basis += dt * 0.045;
         // Das Rohr dreht sich mit Schwung und rastet ein (ein wenig zu weit
         // und zurück).
-        if (u < 1) { const v = clamp(u / 0.72, 0, 1), c1 = 1.5, h = v - 1; G.dreh = 2.3 * (1 + (c1 + 1) * h * h * h + c1 * h * h); }
+        if (u < 1) { const v = clamp(u / 0.72, 0, 1), c1 = 1.5, h = v - 1; G.dreh = (ruhig() ? 0.5 : 2.3) * (1 + (c1 + 1) * h * h * h + c1 * h * h); }
         G.w1 = G.basis + G.dreh;
         G.w2 = -G.basis * 0.7 - G.dreh * 0.8 + 0.4;
         G.o1 = 0.31 + 0.12 * Math.sin(state.zeit * 0.05 + G.basis * 0.3);
@@ -2251,7 +2251,9 @@ void main() {
 
   function zeichneGefahren() {
     const S = state.S, st = S.st, m = view.m;
-    if (state.ot < 0) return;
+    // Was am Anfang einer Stufe kommt, meldet sich schon, während das Glas
+    // sich beruhigt.
+    if (state.ot < -500) return;
     const t = state.ot / 1000;
     const cx = view.cx * view.dpr, cy = view.cy * view.dpr;
     for (const G of st.G) {
@@ -2534,7 +2536,7 @@ void main() {
     const st = u < 0.3 ? S.alt : S.st;
     const voll = u < 0.3 ? st.steine.length : S.i;
     const n = st.steine.length;
-    const w0 = 0.105;
+    const w0 = 0.1;
     for (let i = 0; i < n; i += 1) {
       const w = Math.PI / 2 + ((n - 1) / 2 - i) * w0;
       const x = cx + Math.cos(w) * K.R * 1.045 * m, y = cy - Math.sin(w) * K.R * 1.045 * m;
@@ -2700,7 +2702,7 @@ void main() {
     gegner?.takt(0, { a: S.x, b: S.y, c: kern.lageC(S) });
     gegner?.los();
     kulisseAn();
-    ton("los", { laut: 0.5 }, 0);
+    ton("stein", { laut: 0.45, note: note(1, 0) - 12 }, 0);
     kids()?.vibrate?.(8);
   }
 

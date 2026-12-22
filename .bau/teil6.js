@@ -52,7 +52,7 @@
     gegner?.takt(0, { a: S.x, b: S.y, c: kern.lageC(S) });
     gegner?.los();
     kulisseAn();
-    ton("los", { laut: 0.5 }, 0);
+    ton("stein", { laut: 0.45, note: note(1, 0) - 12 }, 0);
     kids()?.vibrate?.(8);
   }
 

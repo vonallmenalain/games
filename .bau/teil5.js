@@ -400,7 +400,9 @@
 
   function zeichneGefahren() {
     const S = state.S, st = S.st, m = view.m;
-    if (state.ot < 0) return;
+    // Was am Anfang einer Stufe kommt, meldet sich schon, während das Glas
+    // sich beruhigt.
+    if (state.ot < -500) return;
     const t = state.ot / 1000;
     const cx = view.cx * view.dpr, cy = view.cy * view.dpr;
     for (const G of st.G) {
@@ -683,7 +685,7 @@
     const st = u < 0.3 ? S.alt : S.st;
     const voll = u < 0.3 ? st.steine.length : S.i;
     const n = st.steine.length;
-    const w0 = 0.105;
+    const w0 = 0.1;
     for (let i = 0; i < n; i += 1) {
       const w = Math.PI / 2 + ((n - 1) / 2 - i) * w0;
       const x = cx + Math.cos(w) * K.R * 1.045 * m, y = cy - Math.sin(w) * K.R * 1.045 * m;

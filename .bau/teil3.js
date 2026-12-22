@@ -222,8 +222,7 @@
     if (e.grund === "dunkel") {
       ton("dunkel", { laut: 0.6 }, 0);
     } else {
-      ton("treffer", { laut: 0.9 }, 0);
-      ton("bruch", { laut: 0.8, verzoegerung: 0.1 }, 0);
+      ton("treffer", { laut: 0.95 }, 0);
       ton("schlag", { laut: 0.55 }, 0);
       risseBauen(e);
       if (!ruhig()) state.ruck = 1;
