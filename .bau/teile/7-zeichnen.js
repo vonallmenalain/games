@@ -395,28 +395,54 @@
   }
 
   // Ohne WebGL: die Klangwellen als gestochene Ringe, der Nebel als Schwaden.
+  let lichtBlatt = null;
+  function lichtFleck(H, x, y, r, a) {
+    if (a <= 0.02) return;
+    const n = Math.max(8, Math.round(r / H.teiler)), q = n * 2;
+    if (!lichtBlatt) { const c = document.createElement("canvas"); lichtBlatt = { c, k: c.getContext("2d"), n: 0, maske: new Map() }; }
+    if (lichtBlatt.c.width < q) { lichtBlatt.c.width = q; lichtBlatt.c.height = q; }
+    if (!lichtBlatt.maske.has(n)) {
+      if (lichtBlatt.maske.size > 6) lichtBlatt.maske.clear();
+      const c = document.createElement("canvas"); c.width = q; c.height = q;
+      const k = c.getContext("2d"), lg = k.createRadialGradient(n, n, 0, n, n, n);
+      lg.addColorStop(0, "#000"); lg.addColorStop(0.5, "rgba(0, 0, 0, 0.85)"); lg.addColorStop(0.8, "rgba(0, 0, 0, 0.3)"); lg.addColorStop(1, "rgba(0, 0, 0, 0)");
+      k.fillStyle = lg; k.fillRect(0, 0, q, q);
+      lichtBlatt.maske.set(n, c);
+    }
+    const k = lichtBlatt.k, sx = Math.round((x - ruck.x) / H.teiler) - n, sy = Math.round((y - ruck.y) / H.teiler) - n;
+    k.globalCompositeOperation = "source-over";
+    k.clearRect(0, 0, q, q);
+    k.drawImage(H.c, -sx, -sy);
+    k.globalCompositeOperation = "destination-in";
+    k.drawImage(lichtBlatt.maske.get(n), 0, 0);
+    g.globalAlpha = Math.min(1, a);
+    g.drawImage(lichtBlatt.c, 0, 0, q, q, sx * H.teiler + ruck.x, sy * H.teiler + ruck.y, q * H.teiler, q * H.teiler);
+    g.globalAlpha = 1;
+  }
   function grund2D() {
-    const W = state.wechsel, a = ortGrund(state.ort), d = view.dpr;
+    const W = state.wechsel, a = ortGrund(state.ort);
     if (W) {
       const r = wechselRadius() * view.m;
       g.drawImage(ortGrund(W.von), ruck.x, ruck.y);
       g.save(); g.beginPath(); g.arc(SX(W.x, W.y), SY(W.x, W.y), Math.max(1, r), 0, TAU); g.clip();
       g.drawImage(a, ruck.x, ruck.y); g.restore();
     } else g.drawImage(a, ruck.x, ruck.y);
-    const b = jetzt, m = view.m;
-    scheinAuf("255, 205, 140", SX(b.x, b.y), SY(b.x, b.y), 24, state.endet ? 0.1 : 0.34);
-    if (state.glut > 0.1) scheinAuf("255, 176, 60", SX(b.bx, b.by), SY(b.bx, b.by), 20, state.glut * 0.4);
+    const b = jetzt, m = view.m, H = orte.hell[state.ort];
+    // Das Licht: Aus dem hellen Schnee ein weicher Fleck um Figur und Glocke …
+    lichtFleck(H, SX(b.x, b.y), SY(b.x, b.y), 27 * m, state.endet ? 0.25 : 0.95);
+    if (state.glut > 0.1) lichtFleck(H, SX(b.bx, b.by), SY(b.bx, b.by), 21 * m, state.glut);
+    // … und Ringe, wo die Klangwellen durchfahren.
     for (const w of state.wellen) {
       const k = 1 - w.t / (w.art === 1 ? 2.4 : 1.15);
-      if (k <= 0) continue;
-      g.strokeStyle = "#fff4d8";
-      for (let i = 0; i < 3; i += 1) {
-        const r = (w.r - i * 3.2) * m;
-        if (r <= 0) continue;
-        g.globalAlpha = clamp(k * k * w.kraft * (0.75 - i * 0.22), 0, 1);
-        g.lineWidth = Math.max(1, (1.1 - i * 0.3) * m);
-        g.beginPath(); g.arc(SX(w.x, w.y), SY(w.x, w.y), r, 0, TAU); g.stroke();
+      if (k <= 0.02) continue;
+      g.setTransform(H.teiler, 0, 0, H.teiler, ruck.x, ruck.y);
+      g.strokeStyle = H.muster;
+      for (let i = 0; i < 2; i += 1) {
+        g.globalAlpha = clamp(k * (0.4 + 0.6 * k) * w.kraft * (i ? 0.7 : 0.45), 0, 1);
+        g.lineWidth = ((i ? 4.5 : 9) * m) / H.teiler;
+        g.beginPath(); g.arc((SX(w.x, w.y) - ruck.x) / H.teiler, (SY(w.x, w.y) - ruck.y) / H.teiler, Math.max(1, w.r * m) / H.teiler, 0, TAU); g.stroke();
       }
+      g.setTransform(1, 0, 0, 1, 0, 0);
     }
     g.globalAlpha = 1;
     if (kern.nebel(state.S.ms) > 0.02 && state.phase !== "bereit") {
@@ -433,7 +459,6 @@
       g.globalAlpha = 1;
     }
     if (state.endet) { g.globalAlpha = todAnteil() * 0.55; g.fillStyle = "#0b0a26"; g.fillRect(0, 0, view.pw, view.ph); g.globalAlpha = 1; }
-    void d;
   }
 
   let bildZuletzt = 0;

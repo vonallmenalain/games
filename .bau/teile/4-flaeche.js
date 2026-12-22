@@ -474,10 +474,11 @@
   // ---------------------------------------------------------------------------
   // Die Orte: je ein Bild von allem, was um den Platz herum steht
   // ---------------------------------------------------------------------------
-  const orte = { masse: null, grund: [null, null, null, null], naechst: 0, arbeit: null, figur: 0 };
+  const orte = { masse: null, grund: [null, null, null, null], hell: [null, null, null, null], naechst: 0, arbeit: null, figur: 0 };
   function orteVerwerfen() {
     orte.arbeit = null;
     orte.grund = [null, null, null, null];
+    orte.hell = [null, null, null, null];
     if (licht.gl && licht.tex.ort) licht.tex.ort.forEach((t, i) => { if (t) { licht.gl.deleteTexture(t); licht.tex.ort[i] = null; } });
     orte.masse = view.cssW ? { w: view.cssW, h: view.cssH } : null;
     orte.naechst = state.zeit + 0.5;
@@ -504,7 +505,8 @@
     c.width = 1; c.height = 1;
   }
   // Ohne WebGL: derselbe Holzschnitt, einmal von Hand gerechnet, mit den
-  // Fackeln als festem Licht.
+  // Fackeln als festem Licht – und ein zweites Mal der Schnee allein im vollen
+  // Licht (hell). Daraus scheint er um den Trychler und in den Klangwellen durch.
   function* grundMalen(o) {
     const c = document.createElement("canvas");
     c.width = view.pw; c.height = view.ph;
@@ -515,6 +517,7 @@
     b.width = w; b.height = h;
     const kb = b.getContext("2d");
     const bild1 = kb.createImageData(w, h);
+    const bild2 = kb.createImageData(w, h), px2 = bild2.data;
     const px = bild1.data, R = rauschen(), f = FARBEN[o], M = view.m / teiler;
     const lies = (x, y, i) => R[((Math.floor(y * RN) & (RN - 1)) * RN + (Math.floor(x * RN) & (RN - 1))) * 4 + i] / 255;
     const weich = (x, y, i) => {
@@ -529,16 +532,20 @@
       if (y % 12 === 0) yield;
       for (let x = 0; x < w; x += 1) {
         const qx = (x - view.ox / teiler) / M;
-        let warm = 0.12;
+        let warm = 0.03;
         for (const [lx, ly] of L) { const d = 1 - ((qx - lx) ** 2 + (qy - ly) ** 2) / 1100; if (d > 0) warm += d * d * 0.55; }
         const phi = qy * 0.36 + (weich(qx * 0.0105, qy * 0.0105, 0) - 0.5) * 7 + (weich(qx * 0.0105, qy * 0.0105, 1) - 0.5) * 1.5;
         const tri = Math.abs(phi - Math.floor(phi) - 0.5) * 2 + (lies(qx * 0.055, qy * 0.12, 0) - 0.5) * 0.6;
-        const t = 0.1 + (weich(qx * 0.0105, qy * 0.0105, 2) - 0.5) * 0.5 + warm * 0.95;
-        const a = clamp((Math.min(t, 0.9) - tri + kante) / (2 * kante), 0, 1);
+        const t = 0.1 + (weich(qx * 0.0105, qy * 0.0105, 2) - 0.5) * 0.5;
+        const a = clamp((Math.min(t + warm * 0.95, 0.9) - tri + kante) / (2 * kante), 0, 1);
+        const a2 = clamp((Math.min(t + 0.85, 0.92) - tri + kante) / (2 * kante), 0, 1);
         const hk = clamp(warm * 1.25, 0, 1);
         const i = (y * w + x) * 4;
-        for (let j = 0; j < 3; j += 1) px[i + j] = 255 * (f.tinte[j] + (f.schnee[j] + (f.licht[j] - f.schnee[j]) * hk - f.tinte[j]) * a);
-        px[i + 3] = 255;
+        for (let j = 0; j < 3; j += 1) {
+          px[i + j] = 255 * (f.tinte[j] + (f.schnee[j] + (f.licht[j] - f.schnee[j]) * hk - f.tinte[j]) * a);
+          px2[i + j] = 255 * (f.tinte[j] + (f.licht[j] - f.tinte[j]) * a2);
+        }
+        px[i + 3] = 255; px2[i + 3] = 255;
       }
     }
     kb.putImageData(bild1, 0, 0);
@@ -546,6 +553,17 @@
     k.drawImage(b, 0, 0, w * teiler, h * teiler);
     k.scale(view.dpr, view.dpr);
     yield* ortMalen(k, o);
+    yield;
+    // Im hellen Bild steht nur der Schnee: Was rundherum steht, fällt heraus.
+    const e = document.createElement("canvas");
+    e.width = w; e.height = h;
+    const ke = e.getContext("2d");
+    ke.scale(view.dpr / teiler, view.dpr / teiler);
+    yield* ortMalen(ke, o);
+    kb.putImageData(bild2, 0, 0);
+    kb.globalCompositeOperation = "destination-out";
+    kb.drawImage(e, 0, 0);
+    orte.hell[o] = { c: b, teiler, muster: g.createPattern(b, "no-repeat") };
     orte.grund[o] = c;
   }
   const ortDa = (o) => Boolean(licht.ok ? licht.tex.ort[o] : orte.grund[o]);
