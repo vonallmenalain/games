@@ -2471,7 +2471,11 @@
     if (state.phase === "ende") return;
     state.phase = "ende";
     Object.assign(finger, { id: null, an: false, neu: false, rest: 0 });
-    const punkte = state.punkte, S = state.S, geist = gegner?.ende(punkte) || null;
+    const punkte = state.punkte, S = state.S;
+    // Die Aufzeichnung reicht bis zur Tafel, auch wenn das Gerät am Schluss
+    // stockte: Beim Zuschauen sieht man das Ende gleich lange.
+    if (state.endet) { S.ms = Math.max(S.ms, state.dauer + ENDE_MS); gegner?.takt(punkte, state.ort); }
+    const geist = gegner?.ende(punkte) || null;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
       scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT),

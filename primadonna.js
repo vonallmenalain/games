@@ -2172,7 +2172,11 @@
     state.phase = "ende";
     freigeben();
     zeiger.da = false; tasten.an = false;
-    const S = state.S, punkte = state.punkte, geist = gegner?.ende(punkte) || null;
+    const S = state.S, punkte = state.punkte;
+    // Die Aufzeichnung reicht bis zur Tafel, auch wenn das Gerät am Schluss
+    // stockte: Beim Zuschauen sieht man das Ende gleich lange.
+    if (state.endet) { S.ms = Math.max(S.ms, state.dauer + STURZ_MS); gegner?.takt(punkte, { ...state.ziel, c: state.ziel.c | 4 }); }
+    const geist = gegner?.ende(punkte) || null;
     store.update((old) => ({ runs: (Number(old.runs) || 0) + 1, scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT) }));
     const kurz = S.glaeser - S.lange, a = S.W.arien[S.arie] || S.W.arien[0], s = Math.round((state.dauer || S.ms) / 1000);
     const zeile = (n, eins, viele, mal, p) => (n ? [{ was: `${n} ${n === 1 ? eins : viele}`, ...(mal > 1 ? { mal: `× ${mal}` } : {}), punkte: p }] : []);
