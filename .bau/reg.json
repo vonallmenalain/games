@@ -1,0 +1,25 @@
+{
+  "seite": "motte", "id": "mothFlame", "titel": "Motte", "praefix": "mot", "einheit": "Punkte", "block": "4g90", "global": "LernappMotte",
+  "text": "Motte: Je näher am Feuer, desto mehr Punkte – desto dichter die Funken. 1. August auf der Alp, von oben: Ein Höhenfeuer beleuchtet Leute, Kühe und Tannen, und eine Motte will zum Licht. Der Finger schiebt sie frei, irgendwo auf dem Bild (oder Maus, Pfeiltasten). Vier Lichtkreise geben 1, 3, 6 und 10 Punkte je Sekunde; Kränze, Spiralen, Fächer, Ringmauern, Rosetten und platzende Scheite kommen immer in derselben Folge und lassen sich üben. Vor der Stichflamme hinaus – und danach mitten hinein, dann zählt alles doppelt.",
+  "baut": "Höhenfeuer, Motte, Funkenmuster und Punkte",
+  "tierKommentar": "freies Ausweichen vor Funkenmustern, nah am Feuer gibt es mehr – neu im Dezember 2026",
+  "ansehbar": "{ fassung: \"m1\", eingabe: \"ab\" }",
+  "ansehbarKommentar": "Wo die Motte war (a, b in ganzen Einheiten) und am Ende woran es lag (c); beim Zuschauen entstehen Feuer, Funken und Fledermaus aus der Saat Schritt für Schritt neu – motte.js, zuschauenTakt.",
+  "klangKommentar": "Motte: Das Feuer prasselt lauter und die Flügel summen höher, je näher sie ist; jeder Lichtkreis hinein klingt eine Stufe höher.",
+  "klang": {
+    "motte.nacht": { "s": "a-grillen", "schleife": true },
+    "motte.feuer": { "s": "a-knistern", "schleife": true },
+    "motte.fluegel": { "s": "a-summen", "schleife": true },
+    "motte.wind": { "s": "a-wind", "schleife": true },
+    "motte.kreis": { "s": "hackbrett" },
+    "motte.funken": { "s": "woosh-kurz" },
+    "motte.zielt": { "s": "pieps" },
+    "motte.warnung": { "s": "zisch" },
+    "motte.stichflamme": { "s": "brecher" },
+    "motte.glut": { "s": "harfe" },
+    "motte.platzt": { "s": "knall" },
+    "motte.ruf": { "s": "sonar" },
+    "motte.fledermaus": { "s": "flatter" },
+    "motte.tod": { "s": "verpuffen" }
+  }
+}

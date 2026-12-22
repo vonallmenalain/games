@@ -1,0 +1,19 @@
+/* === Motte (motte.js) – Anfang =================================================== */
+.mot-stage {
+  --cm-accent: #FFB84A;
+  --cm-accent-dark: #a8501c;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.mot-stage:not([data-phase="intro"]) .mot-prompt { opacity: 0; }
+.mot-prompt { transition: opacity 0.4s ease; }
+.mot-feld { width: 100%; background: #1b1730; }
+.mot-canvas, .mot-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.mot-hud { pointer-events: none; }
+@media (hover: hover) and (pointer: fine) {
+  .mot-stage[data-phase="play"] .mot-feld { cursor: none; }
+}
+/* === Motte – Ende ================================================================ */

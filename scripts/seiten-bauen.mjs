@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-18-2";
+export const FASSUNG = "2026-12-22-1";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -604,6 +604,12 @@ export const SPIELE = [
     titel: "Laternenanzünder", buehne: { id: "lta-stage", klasse: "cm-stage lta-stage" },
     text: "Laternenanzünder: Der Finger hebt und senkt die Stange, die Flamme zündet jede Laterne – Heiligabend in der Altstadt, Schnee fällt, der Weihnachtsmarkt leuchtet. Das Velo fährt von selbst und immer schneller durch die Gassen: Jede Laterne, die du anzündest, erhellt den Weg vor dir, wer eine verpasst, fährt ins Dunkel. Wirtshausschilder, Balkone, Wäscheleinen und Torbögen – stösst die Spitze an, bricht die Stange.",
     baut: "die Altstadt am Heiligabend mit Giebelhäusern, Laternen, Weihnachtsmarkt und dem Laternenanzünder auf dem Velo",
+  },
+  {
+    seite: "motte", spiel: "mothFlame", page: "motte", js: "motte.js",
+    titel: "Motte", buehne: { id: "mot-stage", klasse: "cm-stage mot-stage" },
+    text: "Motte: Je näher am Feuer, desto mehr Punkte – desto dichter die Funken. 1. August auf der Alp, von oben: Ein Höhenfeuer beleuchtet Leute, Kühe und Tannen, und eine Motte will zum Licht. Der Finger schiebt sie frei, irgendwo auf dem Bild (oder Maus, Pfeiltasten). Vier Lichtkreise geben 1, 3, 6 und 10 Punkte je Sekunde; Kränze, Spiralen, Fächer, Ringmauern, Rosetten und platzende Scheite kommen immer in derselben Folge und lassen sich üben. Vor der Stichflamme hinaus – und danach mitten hinein, dann zählt alles doppelt.",
+    baut: "Höhenfeuer, Motte, Funkenmuster und Punkte",
   },
 ];
 

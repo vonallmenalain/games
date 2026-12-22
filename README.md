@@ -8109,6 +8109,10 @@ zeigt Laternen, Sterne × 5 und zusammen, Grund, Meter und dunkle Laternen;
 ein eigener Lauf wird hinterlegt (Fassung a1) und läuft angeschaut genau
 gleich – zweimal –, mit denselben Laternen und ihrem Klang.
 
+### Motte (Dezember 2026)
+
+Wird noch geschrieben.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026
