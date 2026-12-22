@@ -124,7 +124,7 @@
     // (m/s²).
     const STUECKE = {
       fluegel: { zug: 1, brems: 0.85, haft: 0.26 },
-      fass: { zug: 1.15, brems: 0.5, haft: 0.14 },
+      fass: { zug: 1.12, brems: 0.6, haft: 0.16 },
       wanne: { zug: 0.95, brems: 0.8, haft: 0.2, wasser: true },
       uhr: { zug: 0.9, brems: 0.95, haft: 0.3, kippt: true },
       kaese: { zug: 1.05, brems: 0.1, haft: 0.04 },
@@ -144,7 +144,7 @@
     // Wie schwer ein Stockwerk ist: 0 unten, 1 nach D_BIS.
     const schwere = (k) => clamp((k - 2) / (K.D_BIS - 2), 0, 1);
     // Wie schnell der Balken von selbst steigt (m/s), in der Höhe y.
-    const TEMPO = Z.TEMPO || [[0, 0.95], [20, 1.12], [60, 1.45], [130, 2.0], [200, 2.75], [300, 4.3], [420, 7]];
+    const TEMPO = Z.TEMPO || [[0, 0.95], [20, 1.12], [60, 1.45], [130, 2.0], [200, 2.8], [300, 4.8], [400, 8], [520, 14]];
     function tempo(y) {
       const h = Math.max(0, y - K.Y0);
       for (let i = 1; i < TEMPO.length; i += 1) {
@@ -914,7 +914,7 @@
     if (fenster && bild.ok) {
       // Das Licht geht an, und der Schläfer steht im Bett.
       if (bild.zimmer) weg(bild.zimmer.B);
-      const N = netzNeu(700), Z = ZIMMER[F.leben % ZIMMER.length];
+      const N = netzNeu(700), Z = ZIMMER[F.wer ?? 0];
       raum(N, F.x, K.SIMS, 1, Z.wand, F.leben >> 4, 0.015); MOEBEL.lampe(N, F.x + 0.3, K.SIMS, Z);
       papier(N, 9, F.x > 0 ? F.x - 0.28 : F.x + 0.28, K.SIMS + 0.12, -1.35, 1.5, 1, 0.9);
       bild.zimmer = { k: F.k, B: hoch(N) };
@@ -1153,6 +1153,8 @@
   }`;
   // Dasselbe mit Löchern (Papierfiguren, Vorhänge, Laub) und durchsichtig.
   const FS_D = FS.replace("//AUS", "if (t.a < 0.4) discard;");
+  // Und mit weichen Rändern (Wolken).
+  const FS_W = FS.replace("//AUS", "if (t.a < 0.02) discard;").replace("* v_col.a, v_col.a);", "* v_col.a * t.a, v_col.a * t.a);");
   // Der Schatten auf der Fassade: dieselben Netze, flachgedrückt.
   const VS_S = `#version 300 es
   precision highp float; layout(location=0) in vec3 a_pos; uniform mat4 u_vp, u_mod; uniform vec3 u_l;
@@ -1608,8 +1610,8 @@
     N.vier([x + b, u, z1], [x + b, u, z0], [x + b, o, z0], [x + b, o, z1], 0, 0, 2 / s, (o - u) / s, dunkel ? [0.65, 0.3, 0.2, 0.4] : [0.75, 0.5, 0.62, 1]);
     N.stil(dunkel ? "#151c3a" : "#b9773e", M.parkett, e, 0, 1.2);
     N.vier([x - b, u, z0], [x + b, u, z0], [x + b, u, z1], [x - b, u, z1], 0, 0, 1.6, 1.7, dunkel ? [0.5, 0.5, 0.8, 0.8] : [0.8, 0.8, 1, 1]);
-    N.stil(dunkel ? "#0c1230" : hell === 2 ? "#ffe39a" : "#fff0d4", M.putz, e);
-    N.vier([x - b, o, z1], [x + b, o, z1], [x + b, o, z0], [x - b, o, z0], 0, 0, 1, 1, dunkel ? [0.8, 0.8, 0.5, 0.5] : [0.95, 0.95, 0.62, 0.62]);
+    N.stil(dunkel ? "#0c1230" : hell === 2 ? "#ffe39a" : "#e8c79a", M.putz, e * 0.85);
+    N.vier([x - b, o, z1], [x + b, o, z1], [x + b, o, z0], [x - b, o, z0], 0, 0, 1, 1, dunkel ? [0.8, 0.8, 0.5, 0.5] : [0.9, 0.9, 0.5, 0.5]);
     if (dunkel) return;
     // Teppich
     N.stil(["#c1443c", "#2a6f77", "#7a3b7a", "#d99a2b"][zahl % 4], M.damast, e * 0.9, 0, 0.7);
@@ -1696,7 +1698,7 @@
       return;
     }
     // Bewohnt und zu: warmes Licht, jemand lebt darin.
-    const Z = ZIMMER[l % ZIMMER.length];
+    const Z = ZIMMER[F.wer];
     raum(N, x, y0, 1, Z.wand, l >> 4);
     for (const m of Z.moebel) MOEBEL[m](N, x, y0, Z, l >> 5);
     if (Z.wer === 14) papier(N, 14, x + ((l >> 6) % 2 ? 0.2 : -0.2), y0 - 0.02, -0.34, 1.2, 0, 0.62, Boolean((l >> 7) % 2));
@@ -1704,7 +1706,7 @@
     const vf = ["#c8455a", "#2f7f8f", "#e0a63a", "#7a5aa0", "#fff2d8"][(l >> 8) % 5];
     vorhang(N, x, y0, -1, vf, false); vorhang(N, x, y0, 1, vf, false);
     // Glas und Kreuz.
-    N.stil("#bfe0ff", M.putz, 0, 1); N.a = 0.13; N.durch = true; N.wand(x - b, y0, x + b, y1, -0.13); N.a = 0.1; N.stil("#ffffff", M.putz, 0.9); N.a = 0.1; N.durch = true;
+    N.stil("#bfe0ff", M.putz, 0, 0.7); N.a = 0.07; N.durch = true; N.wand(x - b, y0, x + b, y1, -0.13); N.stil("#ffffff", M.putz, 0.9); N.a = 0.07; N.durch = true;
     N.vier([x - b + 0.1, y0 + 0.5, -0.12], [x - b + 0.42, y0 + 0.5, -0.12], [x + 0.1, y1 - 0.1, -0.12], [x - 0.22, y1 - 0.1, -0.12]); N.durch = false; N.a = 1;
     N.stil(P.zier, M.putz, 0.12);
     N.kasten(x - 0.03, y0, -0.16, x + 0.03, y1, -0.09, "hou"); N.kasten(x - b, y0 + 1.36, -0.16, x + b, y0 + 1.41, -0.09, "hlr");
@@ -1776,9 +1778,9 @@
     N.stil(P.zier, M.putz, 0, 0.05); N.kasten(-HB - 0.05, H - 0.48, -3, HB + 0.05, H, 0.04, "h", 0.86, 0.95);
     N.stil(dunkler(P.zier, 0.7), M.holz, 0.08, 0, 1); N.vier([-HB, H - 0.48, -3], [HB, H - 0.48, -3], [HB, H - 0.48, 0], [-HB, H - 0.48, 0], 0, 0, 4, 1.4);
     // Tischchen, Bäumchen, jemand liest.
-    const w = S.saat % 11;
+    const w = S.saat % 11, w2 = [0, 15, 7, 2, 5][kap % 5];
     N.stil(P.band, M.putz, 0, 0.3); N.dreh(0, 0.04, -1.7, [[0.26, 0], [0.04, 0.06], [0.04, 0.72], [0.48, 0.74], [0.48, 0.78], [0.0, 0.79]], 14);
-    papier(N, ZIMMER[w].wer, -0.72, 0.05, -1.9, 1.55, ZIMMER[w].wiegt || 0, 0.45); papier(N, [0, 15, 7, 2, 5][kap % 5], 0.8, 0.05, -1.8, 1.5, 0.3, 0.45, true);
+    papier(N, ZIMMER[w].wer, -0.72, 0.05, -1.9, 1.55, ZIMMER[w].wiegt || 0, 0.45); papier(N, w2 === ZIMMER[w].wer ? 3 : w2, 0.8, 0.05, -1.8, 1.5, 0.3, 0.45, true);
     for (const x of [-2.7, 2.7]) { N.stil("#b5532f", M.putz, 0, 0.1); N.dreh(x, 0.04, -1.2, [[0.22, 0], [0.32, 0.45], [0.35, 0.5], [0.0, 0.48]], 12); N.stil("#5b3a22", M.putz); N.kasten(x - 0.03, 0.5, -1.23, x + 0.03, 1.2, -1.17, "h"); N.stil(kap >= 4 ? "#e8f3ff" : "#4f9450", M.laub, 0.06); N.durch = true; N.uv = 0.8; N.kugel(x, 1.62, -1.2, 0.52, 12); N.durch = false; }
     // Lichterkette und Wirtshausschild.
     for (let j = 0; j < 3; j += 1) for (let i = 1; i < 10; i += 1) { const t = i / 10, a = [-HB + 0.28, -1.35, 1.35][j], e = [-1.35, 1.35, HB - 0.28][j]; N.stil(["#ffe08a", "#ff9e7a", "#a8e6ff"][i % 3], M.putz, 1); N.kugel(a + (e - a) * t, H - 0.66 - 1.4 * t * (1 - t), 0.02, 0.05, 6); }
@@ -1832,6 +1834,8 @@
     else if (S.art === "terrasse") l.push(() => terrasseBauen(N, S, kap));
     else {
       l.push(() => wandBauen(N, S, kap));
+      // Nebeneinander wohnt nie zweimal derselbe.
+      S.fenster.forEach((F) => { F.wer = (S.saat + F.nr * 4 + (F.leben % 3)) % ZIMMER.length; });
       for (const F of S.fenster) l.push(() => fensterBauen(N, F, kap, S.k));
     }
     return { N, l, k: S.k };
@@ -1937,8 +1941,8 @@
     for (const s of [-1, 1]) for (let i = 0; i < 4; i += 1) { const a = 3.02 + i * 0.215, b = a + 0.215; N.stil(i % 2 ? "#fff6e6" : "#e0382c", M.putz, 0.16, 0.1); N.kasten(s < 0 ? -b : a, -0.13, -BT, s < 0 ? -a : b, 0, BT, i === 3 ? (s < 0 ? "r" : "l") : "lr", 0.85, 1.08); }
     N.stil("#4b4a58", M.putz, 0, 0.6); N.kasten(-3.9, -0.21, -BT + 0.06, 3.9, -0.13, BT - 0.06, "o", 0.7, 0.9); N.kasten(-3.02, -0.13, BT, 3.02, -0.085, BT + 0.015, "h");
     for (let i = 0; i < 9; i += 1) { N.stil("#e2b04a", M.putz, 0.1, 0.9); N.kugel(-2.8 + i * 0.7, -0.05, BT + 0.005, 0.028, 6); }
-    // Die Mitte.
-    N.stil("#ffe08a", M.putz, 0.5, 0.4); N.kasten(-0.03, -0.13, BT, 0.03, 0, BT + 0.02, "h");
+    // In der Mitte eine Wasserwaage; ihre Blase malt stapelFuellen.
+    N.stil("#e2b04a", M.putz, 0.1, 0.8); N.kasten(-0.36, -0.15, BT, 0.36, 0.0, BT + 0.03, "h"); N.stil("#9be05a", M.putz, 0.7, 0.6); N.wand(-0.3, -0.122, 0.3, -0.028, BT + 0.035); N.stil("#28401c", M.putz, 0.2); for (const x of [-0.09, 0.08]) N.wand(x, -0.122, x + 0.012, -0.028, BT + 0.037);
     // Unter den Enden zwei Laternen.
     for (const s of [-1, 1]) { const x = s * 3.35; N.stil("#3a3644", M.putz, 0, 0.6); N.kasten(x - 0.012, -0.42, -0.01, x + 0.012, -0.2, 0.01, ""); N.dreh(x, -0.52, 0, [[0.14, 0], [0.02, 0.12]], 8); N.dreh(x, -0.86, 0, [[0.06, -0.03], [0.11, 0], [0.11, 0.03]], 8); N.stil("#ffd27a", M.putz, 1); N.dreh(x, -0.83, 0, [[0.09, 0, 1.2], [0.115, 0.16, 1.3], [0.1, 0.31, 1]], 8); }
   }
@@ -2097,6 +2101,7 @@
   function grafikBauen() {
     bild.prog.welt = programm(VS, FS);
     bild.prog.loch = programm(VS, FS_D);
+    bild.prog.wolke = programm(VS, FS_W);
     bild.prog.schatten = programm(VS_S, FS_S);
     bild.prog.funken = programm(VS_F, FS_F);
     bild.prog.himmel = programm(VS_H, FS_H);
@@ -2370,8 +2375,8 @@
     if (!state.verlust || state.verlust.wie !== "fenster") maleGeraet(true);
     gl.disable(gl.STENCIL_TEST);
     // Was Löcher hat oder durchscheint: hinten zuerst.
+    if (cam.y > 8 || view.cssW > view.cssH) { weltUniforms(bild.prog.wolke, blitz); gl.uniform1f(prog.u.u_dunstK, 0.006); male(bild.netz.wolken, EINS, 1); }
     nimm(bild.prog.loch);
-    if (cam.y > 8 || view.cssW > view.cssH) { gl.uniform1f(prog.u.u_dunstK, 0.006); male(bild.netz.wolken, EINS, 1); }
     gl.depthMask(true);
     if (cam.y < 160) { gl.uniform1f(prog.u.u_dunstK, 0.0095); male(bild.netz.umgebung, EINS, 1); gl.uniform1f(prog.u.u_dunstK, 0.0078); }
     for (let k = kA; k <= kB; k += 1) {
@@ -2419,6 +2424,9 @@
     // Lichthöfe der Laternen, je dunkler, desto grösser.
     const nacht = q > 3.4 && q < 4.6 ? 0.35 : 0.75;
     for (const s of [-1, 1]) sprite(0, s * 3.35 * 1, o.y + o.n * s * 3.35 - 0.68, BZ + 0.14, 1.25 + 0.05 * Math.sin(t * 7 + s), 0, 1, 0.72, 0.34, nacht, 1);
+    // Die Blase der Wasserwaage wandert zum höheren Ende.
+    const eben = Math.abs(o.n) < 0.006, bx = clamp(o.n * 1.3, -0.22, 0.22);
+    sprite(0, bx, o.y + o.n * bx - 0.075, BZ + BT + 0.05, eben ? 0.13 : 0.085, 0, 1, 1, 0.85, 1, 0); if (eben) sprite(0, 0, o.y - 0.075, BZ + BT + 0.05, 0.42, 0, 0.6, 1, 0.3, 0.7, 1);
     if (cam.y < 30) for (const x of [-8.2, -4.9, 4.9, 8.2]) sprite(0, x, 3.42, 2.45, 1.7, 0, 1, 0.75, 0.4, 0.7, 1);
     for (let k = kA; k <= kB; k += 1) {
       const st = W.st[k];

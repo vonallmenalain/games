@@ -61,7 +61,7 @@
     // (m/s²).
     const STUECKE = {
       fluegel: { zug: 1, brems: 0.85, haft: 0.26 },
-      fass: { zug: 1.15, brems: 0.5, haft: 0.14 },
+      fass: { zug: 1.12, brems: 0.6, haft: 0.16 },
       wanne: { zug: 0.95, brems: 0.8, haft: 0.2, wasser: true },
       uhr: { zug: 0.9, brems: 0.95, haft: 0.3, kippt: true },
       kaese: { zug: 1.05, brems: 0.1, haft: 0.04 },
@@ -81,7 +81,7 @@
     // Wie schwer ein Stockwerk ist: 0 unten, 1 nach D_BIS.
     const schwere = (k) => clamp((k - 2) / (K.D_BIS - 2), 0, 1);
     // Wie schnell der Balken von selbst steigt (m/s), in der Höhe y.
-    const TEMPO = Z.TEMPO || [[0, 0.95], [20, 1.12], [60, 1.45], [130, 2.0], [200, 2.75], [300, 4.3], [420, 7]];
+    const TEMPO = Z.TEMPO || [[0, 0.95], [20, 1.12], [60, 1.45], [130, 2.0], [200, 2.8], [300, 4.8], [400, 8], [520, 14]];
     function tempo(y) {
       const h = Math.max(0, y - K.Y0);
       for (let i = 1; i < TEMPO.length; i += 1) {

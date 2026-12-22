@@ -80,8 +80,8 @@
     N.vier([x + b, u, z1], [x + b, u, z0], [x + b, o, z0], [x + b, o, z1], 0, 0, 2 / s, (o - u) / s, dunkel ? [0.65, 0.3, 0.2, 0.4] : [0.75, 0.5, 0.62, 1]);
     N.stil(dunkel ? "#151c3a" : "#b9773e", M.parkett, e, 0, 1.2);
     N.vier([x - b, u, z0], [x + b, u, z0], [x + b, u, z1], [x - b, u, z1], 0, 0, 1.6, 1.7, dunkel ? [0.5, 0.5, 0.8, 0.8] : [0.8, 0.8, 1, 1]);
-    N.stil(dunkel ? "#0c1230" : hell === 2 ? "#ffe39a" : "#fff0d4", M.putz, e);
-    N.vier([x - b, o, z1], [x + b, o, z1], [x + b, o, z0], [x - b, o, z0], 0, 0, 1, 1, dunkel ? [0.8, 0.8, 0.5, 0.5] : [0.95, 0.95, 0.62, 0.62]);
+    N.stil(dunkel ? "#0c1230" : hell === 2 ? "#ffe39a" : "#e8c79a", M.putz, e * 0.85);
+    N.vier([x - b, o, z1], [x + b, o, z1], [x + b, o, z0], [x - b, o, z0], 0, 0, 1, 1, dunkel ? [0.8, 0.8, 0.5, 0.5] : [0.9, 0.9, 0.5, 0.5]);
     if (dunkel) return;
     // Teppich
     N.stil(["#c1443c", "#2a6f77", "#7a3b7a", "#d99a2b"][zahl % 4], M.damast, e * 0.9, 0, 0.7);
@@ -168,7 +168,7 @@
       return;
     }
     // Bewohnt und zu: warmes Licht, jemand lebt darin.
-    const Z = ZIMMER[l % ZIMMER.length];
+    const Z = ZIMMER[F.wer];
     raum(N, x, y0, 1, Z.wand, l >> 4);
     for (const m of Z.moebel) MOEBEL[m](N, x, y0, Z, l >> 5);
     if (Z.wer === 14) papier(N, 14, x + ((l >> 6) % 2 ? 0.2 : -0.2), y0 - 0.02, -0.34, 1.2, 0, 0.62, Boolean((l >> 7) % 2));
@@ -176,7 +176,7 @@
     const vf = ["#c8455a", "#2f7f8f", "#e0a63a", "#7a5aa0", "#fff2d8"][(l >> 8) % 5];
     vorhang(N, x, y0, -1, vf, false); vorhang(N, x, y0, 1, vf, false);
     // Glas und Kreuz.
-    N.stil("#bfe0ff", M.putz, 0, 1); N.a = 0.13; N.durch = true; N.wand(x - b, y0, x + b, y1, -0.13); N.a = 0.1; N.stil("#ffffff", M.putz, 0.9); N.a = 0.1; N.durch = true;
+    N.stil("#bfe0ff", M.putz, 0, 0.7); N.a = 0.07; N.durch = true; N.wand(x - b, y0, x + b, y1, -0.13); N.stil("#ffffff", M.putz, 0.9); N.a = 0.07; N.durch = true;
     N.vier([x - b + 0.1, y0 + 0.5, -0.12], [x - b + 0.42, y0 + 0.5, -0.12], [x + 0.1, y1 - 0.1, -0.12], [x - 0.22, y1 - 0.1, -0.12]); N.durch = false; N.a = 1;
     N.stil(P.zier, M.putz, 0.12);
     N.kasten(x - 0.03, y0, -0.16, x + 0.03, y1, -0.09, "hou"); N.kasten(x - b, y0 + 1.36, -0.16, x + b, y0 + 1.41, -0.09, "hlr");
@@ -248,9 +248,9 @@
     N.stil(P.zier, M.putz, 0, 0.05); N.kasten(-HB - 0.05, H - 0.48, -3, HB + 0.05, H, 0.04, "h", 0.86, 0.95);
     N.stil(dunkler(P.zier, 0.7), M.holz, 0.08, 0, 1); N.vier([-HB, H - 0.48, -3], [HB, H - 0.48, -3], [HB, H - 0.48, 0], [-HB, H - 0.48, 0], 0, 0, 4, 1.4);
     // Tischchen, Bäumchen, jemand liest.
-    const w = S.saat % 11;
+    const w = S.saat % 11, w2 = [0, 15, 7, 2, 5][kap % 5];
     N.stil(P.band, M.putz, 0, 0.3); N.dreh(0, 0.04, -1.7, [[0.26, 0], [0.04, 0.06], [0.04, 0.72], [0.48, 0.74], [0.48, 0.78], [0.0, 0.79]], 14);
-    papier(N, ZIMMER[w].wer, -0.72, 0.05, -1.9, 1.55, ZIMMER[w].wiegt || 0, 0.45); papier(N, [0, 15, 7, 2, 5][kap % 5], 0.8, 0.05, -1.8, 1.5, 0.3, 0.45, true);
+    papier(N, ZIMMER[w].wer, -0.72, 0.05, -1.9, 1.55, ZIMMER[w].wiegt || 0, 0.45); papier(N, w2 === ZIMMER[w].wer ? 3 : w2, 0.8, 0.05, -1.8, 1.5, 0.3, 0.45, true);
     for (const x of [-2.7, 2.7]) { N.stil("#b5532f", M.putz, 0, 0.1); N.dreh(x, 0.04, -1.2, [[0.22, 0], [0.32, 0.45], [0.35, 0.5], [0.0, 0.48]], 12); N.stil("#5b3a22", M.putz); N.kasten(x - 0.03, 0.5, -1.23, x + 0.03, 1.2, -1.17, "h"); N.stil(kap >= 4 ? "#e8f3ff" : "#4f9450", M.laub, 0.06); N.durch = true; N.uv = 0.8; N.kugel(x, 1.62, -1.2, 0.52, 12); N.durch = false; }
     // Lichterkette und Wirtshausschild.
     for (let j = 0; j < 3; j += 1) for (let i = 1; i < 10; i += 1) { const t = i / 10, a = [-HB + 0.28, -1.35, 1.35][j], e = [-1.35, 1.35, HB - 0.28][j]; N.stil(["#ffe08a", "#ff9e7a", "#a8e6ff"][i % 3], M.putz, 1); N.kugel(a + (e - a) * t, H - 0.66 - 1.4 * t * (1 - t), 0.02, 0.05, 6); }
@@ -304,6 +304,8 @@
     else if (S.art === "terrasse") l.push(() => terrasseBauen(N, S, kap));
     else {
       l.push(() => wandBauen(N, S, kap));
+      // Nebeneinander wohnt nie zweimal derselbe.
+      S.fenster.forEach((F) => { F.wer = (S.saat + F.nr * 4 + (F.leben % 3)) % ZIMMER.length; });
       for (const F of S.fenster) l.push(() => fensterBauen(N, F, kap, S.k));
     }
     return { N, l, k: S.k };

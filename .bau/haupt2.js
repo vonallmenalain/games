@@ -252,7 +252,7 @@
     if (fenster && bild.ok) {
       // Das Licht geht an, und der Schläfer steht im Bett.
       if (bild.zimmer) weg(bild.zimmer.B);
-      const N = netzNeu(700), Z = ZIMMER[F.leben % ZIMMER.length];
+      const N = netzNeu(700), Z = ZIMMER[F.wer ?? 0];
       raum(N, F.x, K.SIMS, 1, Z.wand, F.leben >> 4, 0.015); MOEBEL.lampe(N, F.x + 0.3, K.SIMS, Z);
       papier(N, 9, F.x > 0 ? F.x - 0.28 : F.x + 0.28, K.SIMS + 0.12, -1.35, 1.5, 1, 0.9);
       bild.zimmer = { k: F.k, B: hoch(N) };

@@ -206,6 +206,8 @@
   }`;
   // Dasselbe mit Löchern (Papierfiguren, Vorhänge, Laub) und durchsichtig.
   const FS_D = FS.replace("//AUS", "if (t.a < 0.4) discard;");
+  // Und mit weichen Rändern (Wolken).
+  const FS_W = FS.replace("//AUS", "if (t.a < 0.02) discard;").replace("* v_col.a, v_col.a);", "* v_col.a * t.a, v_col.a * t.a);");
   // Der Schatten auf der Fassade: dieselben Netze, flachgedrückt.
   const VS_S = `#version 300 es
   precision highp float; layout(location=0) in vec3 a_pos; uniform mat4 u_vp, u_mod; uniform vec3 u_l;

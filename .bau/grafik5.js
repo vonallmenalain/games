@@ -62,6 +62,7 @@
   function grafikBauen() {
     bild.prog.welt = programm(VS, FS);
     bild.prog.loch = programm(VS, FS_D);
+    bild.prog.wolke = programm(VS, FS_W);
     bild.prog.schatten = programm(VS_S, FS_S);
     bild.prog.funken = programm(VS_F, FS_F);
     bild.prog.himmel = programm(VS_H, FS_H);
@@ -335,8 +336,8 @@
     if (!state.verlust || state.verlust.wie !== "fenster") maleGeraet(true);
     gl.disable(gl.STENCIL_TEST);
     // Was Löcher hat oder durchscheint: hinten zuerst.
+    if (cam.y > 8 || view.cssW > view.cssH) { weltUniforms(bild.prog.wolke, blitz); gl.uniform1f(prog.u.u_dunstK, 0.006); male(bild.netz.wolken, EINS, 1); }
     nimm(bild.prog.loch);
-    if (cam.y > 8 || view.cssW > view.cssH) { gl.uniform1f(prog.u.u_dunstK, 0.006); male(bild.netz.wolken, EINS, 1); }
     gl.depthMask(true);
     if (cam.y < 160) { gl.uniform1f(prog.u.u_dunstK, 0.0095); male(bild.netz.umgebung, EINS, 1); gl.uniform1f(prog.u.u_dunstK, 0.0078); }
     for (let k = kA; k <= kB; k += 1) {
@@ -384,6 +385,9 @@
     // Lichthöfe der Laternen, je dunkler, desto grösser.
     const nacht = q > 3.4 && q < 4.6 ? 0.35 : 0.75;
     for (const s of [-1, 1]) sprite(0, s * 3.35 * 1, o.y + o.n * s * 3.35 - 0.68, BZ + 0.14, 1.25 + 0.05 * Math.sin(t * 7 + s), 0, 1, 0.72, 0.34, nacht, 1);
+    // Die Blase der Wasserwaage wandert zum höheren Ende.
+    const eben = Math.abs(o.n) < 0.006, bx = clamp(o.n * 1.3, -0.22, 0.22);
+    sprite(0, bx, o.y + o.n * bx - 0.075, BZ + BT + 0.05, eben ? 0.13 : 0.085, 0, 1, 1, 0.85, 1, 0); if (eben) sprite(0, 0, o.y - 0.075, BZ + BT + 0.05, 0.42, 0, 0.6, 1, 0.3, 0.7, 1);
     if (cam.y < 30) for (const x of [-8.2, -4.9, 4.9, 8.2]) sprite(0, x, 3.42, 2.45, 1.7, 0, 1, 0.75, 0.4, 0.7, 1);
     for (let k = kA; k <= kB; k += 1) {
       const st = W.st[k];

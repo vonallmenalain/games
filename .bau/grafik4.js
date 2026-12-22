@@ -98,8 +98,8 @@
     for (const s of [-1, 1]) for (let i = 0; i < 4; i += 1) { const a = 3.02 + i * 0.215, b = a + 0.215; N.stil(i % 2 ? "#fff6e6" : "#e0382c", M.putz, 0.16, 0.1); N.kasten(s < 0 ? -b : a, -0.13, -BT, s < 0 ? -a : b, 0, BT, i === 3 ? (s < 0 ? "r" : "l") : "lr", 0.85, 1.08); }
     N.stil("#4b4a58", M.putz, 0, 0.6); N.kasten(-3.9, -0.21, -BT + 0.06, 3.9, -0.13, BT - 0.06, "o", 0.7, 0.9); N.kasten(-3.02, -0.13, BT, 3.02, -0.085, BT + 0.015, "h");
     for (let i = 0; i < 9; i += 1) { N.stil("#e2b04a", M.putz, 0.1, 0.9); N.kugel(-2.8 + i * 0.7, -0.05, BT + 0.005, 0.028, 6); }
-    // Die Mitte.
-    N.stil("#ffe08a", M.putz, 0.5, 0.4); N.kasten(-0.03, -0.13, BT, 0.03, 0, BT + 0.02, "h");
+    // In der Mitte eine Wasserwaage; ihre Blase malt stapelFuellen.
+    N.stil("#e2b04a", M.putz, 0.1, 0.8); N.kasten(-0.36, -0.15, BT, 0.36, 0.0, BT + 0.03, "h"); N.stil("#9be05a", M.putz, 0.7, 0.6); N.wand(-0.3, -0.122, 0.3, -0.028, BT + 0.035); N.stil("#28401c", M.putz, 0.2); for (const x of [-0.09, 0.08]) N.wand(x, -0.122, x + 0.012, -0.028, BT + 0.037);
     // Unter den Enden zwei Laternen.
     for (const s of [-1, 1]) { const x = s * 3.35; N.stil("#3a3644", M.putz, 0, 0.6); N.kasten(x - 0.012, -0.42, -0.01, x + 0.012, -0.2, 0.01, ""); N.dreh(x, -0.52, 0, [[0.14, 0], [0.02, 0.12]], 8); N.dreh(x, -0.86, 0, [[0.06, -0.03], [0.11, 0], [0.11, 0.03]], 8); N.stil("#ffd27a", M.putz, 1); N.dreh(x, -0.83, 0, [[0.09, 0, 1.2], [0.115, 0.16, 1.3], [0.1, 0.31, 1]], 8); }
   }
