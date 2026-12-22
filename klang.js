@@ -809,6 +809,22 @@
     "musketier.schritt": { s: "holzblock" },
     "musketier.messer": { s: "woosh-kurz" },
     "musketier.blatt": { s: "boee" },
+    // Motte: Das Feuer prasselt lauter und die Flügel summen höher, je näher sie
+    // ist; jeder Lichtkreis hinein klingt eine Stufe höher.
+    "motte.nacht": { s: "a-grillen", schleife: true },
+    "motte.feuer": { s: "a-knistern", schleife: true },
+    "motte.fluegel": { s: "a-summen", schleife: true },
+    "motte.wind": { s: "a-wind", schleife: true },
+    "motte.kreis": { s: "hackbrett" },
+    "motte.funken": { s: "woosh-kurz" },
+    "motte.zielt": { s: "pieps" },
+    "motte.warnung": { s: "zisch" },
+    "motte.stichflamme": { s: "brecher" },
+    "motte.glut": { s: "harfe" },
+    "motte.platzt": { s: "knall" },
+    "motte.ruf": { s: "sonar" },
+    "motte.fledermaus": { s: "flatter" },
+    "motte.tod": { s: "verpuffen" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -856,6 +872,7 @@
     bellRinger: "trychler",
     appleShot: "apfelschuss",
     musketeer: "musketier",
+    mothFlame: "motte",
   };
 
   // ---------------------------------------------------------------------------

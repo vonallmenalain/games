@@ -157,6 +157,7 @@
     { id: "bellRinger", seite: "trychler", page: "trychler" },
     { id: "appleShot", seite: "apfelschuss", page: "apfelschuss" },
     { id: "musketeer", seite: "musketier", page: "musketier" },
+    { id: "mothFlame", seite: "motte", page: "motte" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -208,6 +209,7 @@
     bellRinger: "2026-12-22",
     appleShot: "2026-12-22",
     musketeer: "2026-12-22",
+    mothFlame: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -359,6 +361,8 @@
     // Musketier: Fechten mit zwei Eingaben (links, rechts) auf einem Plakat aus Papier und Tusche; Reichweite und
     // Takt lesen, je Blatt ein Ort und ein Duell.
     musketeer: 1,
+    // Motte: freies Ausweichen vor Funkenmustern, nah am Feuer gibt es mehr – neu im Dezember 2026
+    mothFlame: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -664,6 +668,9 @@
     // Musketier: a wie viele Tipps, b im wievielten Schritt der letzte (+1), c seine Seite (1 links, 2
     // rechts, +10 am Ende); aus Saat und Tipps entsteht der Lauf neu.
     musketeer: { fassung: "m1", eingabe: "abc" },
+    // Wo die Motte war (a, b in ganzen Einheiten) und am Ende woran es lag (c); beim Zuschauen entstehen
+    // Feuer, Funken und Fledermaus aus der Saat Schritt für Schritt neu – motte.js, zuschauenTakt.
+    mothFlame: { fassung: "m1", eingabe: "ab" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

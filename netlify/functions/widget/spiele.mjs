@@ -97,4 +97,5 @@ export const SPIELE = {
   "bellRinger": ["Trychler", "Punkte"],
   "appleShot": ["Apfelschuss", "Punkte"],
   "musketeer": ["Musketier", "Punkte"],
+  "mothFlame": ["Motte", "Punkte"],
 };

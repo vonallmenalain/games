@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-4";
+export const FASSUNG = "2026-12-22-5";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -628,6 +628,12 @@ export const SPIELE = [
     titel: "Musketier", buehne: { id: "mus-stage", klasse: "cm-stage mus-stage" },
     text: "Musketier: Allein gegen die ganze Garde – auf zwei geschwungenen Treppen kommen die Gegner von links und rechts, und jeder Treffer spritzt Farbe aufs Papier. Links tippen sticht links, rechts tippen sticht rechts, aber nur, wer in Reichweite steht. Wer ins Leere sticht, steht kurz ohne Deckung da. Hauptleute, Mantelträger, Messerwerfer, Schildträger und Läufer mischen sich unter die Garde, und nach jedem Blatt wartet ein Duell.",
     baut: "musketier.js",
+  },
+  {
+    seite: "motte", spiel: "mothFlame", page: "motte", js: "motte.js",
+    titel: "Motte", buehne: { id: "mot-stage", klasse: "cm-stage mot-stage" },
+    text: "Motte: Je näher am Feuer, desto mehr Punkte – desto dichter die Funken. 1. August auf der Alp, von oben: Ein Höhenfeuer beleuchtet Leute, Kühe und Tannen, und eine Motte will zum Licht. Der Finger schiebt sie frei, irgendwo auf dem Bild (oder Maus, Pfeiltasten). Vier Lichtkreise geben 1, 3, 6 und 10 Punkte je Sekunde; Kränze, Spiralen, Fächer, Ringmauern, Rosetten und platzende Scheite kommen immer in derselben Folge und lassen sich üben. Vor der Stichflamme hinaus – und danach mitten hinein, dann zählt alles doppelt.",
+    baut: "Höhenfeuer, Motte, Funkenmuster und Punkte",
   },
 ];
 
