@@ -112,4 +112,5 @@ export const SPIELE = {
   "swissWrestling": ["Hosenlupf", "Punkte"],
   "primaDonna": ["Primadonna", "Punkte"],
   "whipCrack": ["Geisselchlöpfer", "Punkte"],
+  "castleSiege": ["Burgbelagerung", "Punkte"],
 };

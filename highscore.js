@@ -163,6 +163,7 @@
     { id: "swissWrestling", titel: "Hosenlupf", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.hosenlupf", einheit: "Punkte" },
     { id: "primaDonna", titel: "Primadonna", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.primadonna", einheit: "Punkte" },
     { id: "whipCrack", titel: "Geisselchlöpfer", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.geisselchloepfer", einheit: "Punkte" },
+    { id: "castleSiege", titel: "Burgbelagerung", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.burgbelagerung", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

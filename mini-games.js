@@ -172,6 +172,7 @@
     { id: "swissWrestling", seite: "hosenlupf", page: "hosenlupf" },
     { id: "primaDonna", seite: "primadonna", page: "primadonna" },
     { id: "whipCrack", seite: "geisselchloepfer", page: "geisselchloepfer" },
+    { id: "castleSiege", seite: "burgbelagerung", page: "burgbelagerung" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -238,6 +239,7 @@
     swissWrestling: "2026-12-22",
     primaDonna: "2026-12-22",
     whipCrack: "2026-12-22",
+    castleSiege: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -430,6 +432,9 @@
     // Geisselchlöpfer: Mit dem Finger eine gerechnete Peitsche schwingen; nur wo die Spitze umschlägt, knallt es und
     // lösen sich Geister auf. Drei Laternen hüten, Nebel in WebGL.
     whipCrack: 9,
+    // Burgbelagerung: neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben. Ein Griff: drücken lässt den
+    // Arm schwingen, loslassen wirft; wer die Mauer erreicht, bricht sie, danach entscheidet das Tor.
+    castleSiege: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -792,6 +797,9 @@
     // Tempo, Schritt; + 4 am Ende); aus Saat und Knallen entsteht der Lauf neu, die Schnur wird aus der
     // Hand nachgezeichnet.
     whipCrack: { fassung: "g1", eingabe: "c" },
+    // Burgbelagerung: Aus der Saat entsteht dasselbe Heer; c hält für je drei Schritte, in welchem
+    // gedrückt und losgelassen wurde, und das Ende.
+    castleSiege: { fassung: "b1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
