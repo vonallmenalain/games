@@ -30078,6 +30078,32 @@ try {
       && a.laeufer.schneller >= 1.6 && [a.hauptmann, a.mantel, a.messer, a.schildAuf].every((x) => x.fehl === 0),
       `Musketier: Hauptmann (zwei Stiche), Mantelträger (andere Seite), Messer, Schild oder Läufer verhalten sich nicht wie beschrieben: ${JSON.stringify(a)}`);
 
+    // Das Messer sieht und hört man kommen: vom Ausholen bis in Reichweite
+    // immer mindestens eine Sekunde, danach ein Drittel zum Zuschlagen, und im
+    // Flug ist es auf jedem Blatt grell und gross.
+    const messer = await seite.evaluate(() => {
+      const H = window.LernappMusketier, { kern, state: st } = H, W = kern.neueWelt(7919);
+      kern.weltBis(W, 240);
+      const l = W.liste.filter((f) => f.art === "w"), grell = {};
+      H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.autopilot(true); H.losGehts();
+      if (window.ArcadeKlang) window.ArcadeKlang.protokoll.length = 0;
+      for (let i = 0; i < 60 * 150 && !st.endet && Object.keys(grell).length < 5; i += 1) {
+        H.takt(1 / 60);
+        const t = st.S.ms / 1000, f = st.S.da.find((x) => x.art === "w" && !x.weg && t > x.wurf + (x.T - x.wurf) * 0.6 && t < x.T);
+        if (!f || grell[st.blatt] || st.negativ > st.zeit) continue;
+        H.zeichnen();
+        const c = document.querySelector(".mus-canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+        let n = 0;
+        for (let k = 0; k < d.length; k += 4) if (d[k] < 110 && d[k + 1] > 225 && d[k + 2] > 110 && d[k + 2] < 190) n += 1;
+        grell[st.blatt] = Math.round(n / (H.view.m * H.view.m) * 100) / 100;
+      }
+      H.autopilot(false);
+      const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
+      return { n: l.length, vorwarnung: Math.min(...l.map((f) => f.T - f.wurf + f.holt)), frist: Math.min(...l.map((f) => f.w)), grell, zieht: toene.includes("musketier.zieht"), fliegt: toene.includes("musketier.messer") };
+    });
+    pruefe(messer.n >= 10 && messer.vorwarnung >= 1 && messer.frist >= 0.33 && Object.keys(messer.grell).length >= 4 && Object.values(messer.grell).every((q) => q >= 0.25) && messer.zieht && messer.fliegt,
+      `Musketier: Das Messer kommt ohne Vorwarnung (unter 1 s), oder man sieht (Fläche in m²) oder hört es nicht: ${JSON.stringify(messer)}`);
+
     // Quer dieselbe Welt, derselbe Lauf.
     await seite.setViewportSize({ width: 1180, height: 700 });
     await seite.waitForTimeout(150);
@@ -30210,7 +30236,7 @@ try {
         fehlTon: toene.filter((t) => t === "musketier.fehl").length, todTon: toene.filter((t) => t === "musketier.getroffen").length, kurs: window.LernappMusketier.kursText(30),
       };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "m1" && gespielt.mitEingabe && gespielt.aus === 1
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "m2" && gespielt.mitEingabe && gespielt.aus === 1
       && gespielt.tipps >= 8 && gespielt.fehl >= 1 && gespielt.punkte >= 6 && gespielt.grund !== "" && gespielt.fehlTon === gespielt.fehl && gespielt.todTon === 1,
       `Musketier: Der Lauf wird nicht mit Saat, Tipps und Ende hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/musketier?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
@@ -35565,7 +35591,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 791, `klang.js kennt nicht alle 791 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 792, `klang.js kennt nicht alle 792 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

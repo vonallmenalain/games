@@ -215,10 +215,11 @@
           if (nr < 2) t = f.T; else t = Math.max(t, f.T - 0.6 * b);
         } else if (art === "w") {
           // Das Messer: Der Werfer bleibt bei STAND stehen, holt aus, wirft.
-          f.vk = Math.min(erstesMal ? 3.4 : 2.35 * v, 5.9);
+          // Er holt so lange aus und wirft so langsam, dass man es kommen sieht.
+          f.vk = erstesMal ? 3.2 : Math.min(2.1 * v, 4.7);
           f.stand = 5.1;
           f.wurf = f.T - (f.stand - K.R) / f.vk;
-          f.holt = erstesMal ? 0.75 : klemm(0.62 * b, 0.26, 0.5);
+          f.holt = erstesMal ? 0.85 : klemm(0.8 * b, 0.45, 0.65);
           f.ab = f.wurf - f.holt - 0.15 - (K.SICHT - f.stand) / v;
           f.w = (K.R - 0.35) / f.vk;
         } else if (art === "l") {
@@ -605,6 +606,9 @@
   // Die Farben der Gegner: auf hellen Blättern leuchtend, auf dunklen tiefer.
   const FARBE = { g: "#2f6bff", h: "#ffb400", m: "#8a35f5", w: "#0fae62", s: "#13b9d9", l: "#ff2f92", d: "#ff6a1a" };
   const FARBE_TIEF = { g: "#2347dd", h: "#c07a00", m: "#7424d8", w: "#0b8049", s: "#0c86a3", l: "#c81a6e", d: "#d24c0a" };
+  // Das Messer hat auf jedem Blatt dasselbe grelle Grün mit dunklem Rand:
+  // So sieht man es auf Papier wie auf Nacht.
+  const GRELL = "#3dff94", GRELL_RAND = "#07140d";
   const farbeVon = (art, pal) => (pal.nacht ? FARBE_TIEF : FARBE)[art] || FARBE.g;
 
   // ---------------------------------------------------------------------------
@@ -1703,7 +1707,7 @@
   }
 
   // Wo die Schulter und die Klingenspitze der zuletzt gemalten Figur sind.
-  const gelenk = { sx: 0, sy: 0, hx: 0, hy: 0, kx: 0, ky: 0 };
+  const gelenk = { sx: 0, sy: 0, hx: 0, hy: 0, kx: 0, ky: 0, mx: 0, my: 0 };
 
   // Eine Figur, nach +x gewandt, der Boden bei y = 0. F: tusche, hell, akz
   // (ihre Farbe), akz2 (dunkler). o: wehen (0…1, wie schnell sie ist), ohneHut,
@@ -1849,7 +1853,11 @@
         q.beginPath(); q.ellipse(hx1 + ck * 0.055, hy1 + sk * 0.055, 0.032, 0.088, kl, 0, TAU); q.fill();
       }
     }
-    if (o.messer) messerMalen(q, hx1, hy1, 1.9, F);
+    gelenk.mx = hx1; gelenk.my = hy1;
+    if (o.messer) {
+      if (umriss) messerMalen(q, hx1, hy1, 1.9, F);
+      else messerGrell(q, hx1, hy1, 1.9, 1.35);
+    }
     q.beginPath();
     glied(q, sx, sy, 0.076 * b, ex, ey, 0.056);
     glied(q, ex, ey, 0.056, hx1, hy1, 0.038);
@@ -1943,6 +1951,17 @@
     fuell(q, F.tusche);
     if (!umriss) { q.beginPath(); q.moveTo(0.02, 0.012); q.lineTo(0.31, 0.004); q.lineTo(0.02, -0.018); q.closePath(); fuell(q, F.hell); }
     q.beginPath(); q.rect(-0.03, -0.07, 0.035, 0.14); q.rect(-0.17, -0.03, 0.15, 0.06); fuell(q, F.akz);
+    q.restore();
+  }
+
+  // Das Messer, das man sehen muss (in der erhobenen Hand und im Flug):
+  // weisse Klinge, greller Griff, dunkler Rand – auf jedem Blatt gleich.
+  const F_GRELL = { tusche: "#ffffff", hell: "#dfffee", akz: GRELL };
+  function messerGrell(q, x, y, w, gr, da = null) {
+    q.save(); q.translate(x, y); q.rotate(w); q.scale(gr, gr);
+    if (da) { umriss = da; umrissDick = 0.22; messerMalen(q, -0.1, 0, 0, F_GRELL); }
+    umriss = GRELL_RAND; umrissDick = 0.1; messerMalen(q, -0.1, 0, 0, F_GRELL);
+    umriss = null; messerMalen(q, -0.1, 0, 0, F_GRELL);
     q.restore();
   }
 
@@ -2372,11 +2391,15 @@
   }
   function nachSchritt(S) {
     if (S.ereignis.length) ereignisse(S);
-    // Der Werfer lässt los: Das hört man.
+    // Der Werfer zieht das Messer und lässt es los: Beides hört man.
     // Und die Stiefel, wenn einer die letzten Stufen nimmt.
     const t = S.ms / 1000;
     for (const f of S.da) {
-      if (f.art === "w") { if (!f.flog && t >= f.wurf) { f.flog = true; ton("musketier.messer", { laut: 0.5, hoehe: 1.5 }, 0); } continue; }
+      if (f.art === "w") {
+        if (!f.zieht && !f.weg && t >= f.wurf - f.holt) { f.zieht = true; ton("musketier.zieht", { laut: 0.6, hoehe: f.seite < 0 ? 0.94 : 1.06 }, 0); }
+        if (!f.flog && t >= f.wurf) { f.flog = true; ton("musketier.messer", { laut: 0.95, hoehe: 1.1 }, 0); }
+        continue;
+      }
       if (f.weg || (f.tritt || 0) > 1 || t < f.T0 - (f.tritt ? 0.42 : 1.2) / f.v) continue;
       f.tritt = (f.tritt || 0) + 1;
       ton("musketier.schritt", { laut: f.art === "h" ? 0.3 : 0.18, hoehe: (f.seite < 0 ? 0.92 : 1.08) * (f.art === "h" ? 0.75 : 1) }, 45);
@@ -2610,8 +2633,9 @@
       if (f.weg || t < f.ab || f.nr > S.bogen) continue;
       sichtbar.push(f);
     }
-    // Hinten zuerst.
-    sichtbar.sort((a, b) => kern.ort(b, t) - kern.ort(a, t));
+    // Hinten zuerst – wer zum Wurf ausholt, steht vor allen.
+    const tief = (f) => kern.ort(f, t) - (f.art === "w" && t < f.wurf + 0.15 && t > f.wurf - f.holt ? 20 : 0);
+    sichtbar.sort((a, b) => tief(b) - tief(a));
     for (const f of sichtbar) {
       lageVon(f, t);
       const { x, y, c, dir, s, w } = G1;
@@ -2639,7 +2663,18 @@
         figurAn(x, y, c, dir, f.art, P, F, dreh);
         umriss = null;
       }
+      const holt = f.art === "w" && !wie && !state.endet && OPT.messer ? clamp((t - f.wurf + f.holt) / f.holt, 0, 1) : 0;
+      if (holt > 0) {
+        // Er holt aus: grell umrandet, und die Klinge blitzt in der Hand.
+        umriss = GRELL_RAND; umrissDick = 0.24; figurAn(x, y, c, dir, f.art, P, F, dreh);
+        umriss = GRELL; umrissDick = 0.13; figurAn(x, y, c, dir, f.art, P, F, dreh);
+        umriss = null;
+      }
       figurAn(x, y, c, dir, f.art, P, F, dreh);
+      if (holt > 0) {
+        const gr = c * TYP.w.gross;
+        blitz(x + dir * gelenk.mx * gr, y + (gelenk.my + 0.3) * gr, (0.3 + 0.5 * Math.sin(Math.PI * clamp(holt * 1.25, 0, 1))) * c, state.zeit * 2.2);
+      }
       if (da < 1) g.globalAlpha = 1;
     }
     OPT.wehen = 0; OPT.ohneHut = false; OPT.auf = 0; OPT.messer = false;
@@ -2647,23 +2682,46 @@
     for (const f of sichtbar) {
       if (f.art !== "w" || t < f.wurf) continue;
       const m = messerLage(f, t);
-      const F = farben(state.blatt, "w", wie);
       const gr = view.m * m.c * 1.45;
       const w = t * 26 * -f.seite;
-      const co = Math.cos(w), si = Math.sin(w);
       const X = view.cx + state.schwenk + m.x * view.m, Y = view.boden + state.stoss - m.y * view.m;
+      if (wie) {
+        const co = Math.cos(w), si = Math.sin(w);
+        g.setTransform(gr * co, -gr * si, -gr * si, -gr * co, X, Y);
+        messerMalen(g, -0.1, 0, 0, farben(state.blatt, "w", wie));
+        continue;
+      }
       const da = f === state.taeter || (!state.endet && kern.inReichweite(f, t));
-      // Eine Spur hinter ihm: So sieht man es kommen.
-      const len = clamp(f.vk * 0.09, 0.2, 0.6) * view.m;
       const p = platz(f.stand);
-      const dx = f.seite * p.x - m.x, dy = p.y + 1.25 * p.c - m.y, l = Math.hypot(dx, dy) || 1;
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.strokeStyle = da ? pal.leucht : F.akz; g.lineCap = "round"; g.lineWidth = 0.1 * view.m * m.c; g.globalAlpha = 0.6;
-      g.beginPath(); g.moveTo(X, Y); g.lineTo(X + (dx / l) * len, Y - (dy / l) * len); g.stroke();
-      g.globalAlpha = 1;
-      g.setTransform(gr * co, -gr * si, -gr * si, -gr * co, X, Y);
-      if (da) { umriss = pal.leucht; umrissDick = 0.12; messerMalen(g, -0.1, 0, 0, F); umriss = null; }
-      messerMalen(g, -0.1, 0, 0, F);
+      messerFlug(X, Y, view.cx + state.schwenk + f.seite * p.x * view.m, view.boden + state.stoss - (p.y + 1.25 * p.c) * view.m, view.m * m.c, w, !da ? null : Math.floor(state.zeit * 18) % 2 ? "#ffffff" : pal.leucht);
+    }
+  }
+
+  // Ein Messer im Flug: hinter ihm die Bahn bis zum Werfer, um es herum die
+  // wirbelnde Scheibe, darin die Klinge. da: Jetzt trifft ein Stich.
+  function messerFlug(X, Y, X0, Y0, m, w, da) {
+    const dx = X0 - X, dy = Y0 - Y, l = Math.hypot(dx, dy) || 1, ex = dx / l, ey = dy / l;
+    const r = 0.44 * m;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    const keil = (breit, lang) => { g.beginPath(); g.moveTo(X - ey * breit, Y + ex * breit); g.lineTo(X + ex * lang, Y + ey * lang); g.lineTo(X + ey * breit, Y - ex * breit); g.closePath(); g.fill(); };
+    const lang = Math.min(l, 2.6 * m);
+    g.fillStyle = GRELL_RAND; keil(r * 0.72, lang);
+    g.fillStyle = da || GRELL; keil(r * 0.5, lang * 0.93);
+    g.beginPath(); g.arc(X, Y, r, 0, TAU);
+    g.fillStyle = GRELL_RAND; g.fill();
+    g.lineWidth = 0.09 * m; g.strokeStyle = da || GRELL; g.stroke();
+    g.strokeStyle = da || GRELL; g.lineWidth = 0.05 * m; g.lineCap = "round";
+    for (const v of [0, Math.PI]) { g.beginPath(); g.arc(X, Y, r * 0.66, -w + v + 0.5, -w + v + 1.7); g.stroke(); }
+    g.setTransform(m, 0, 0, -m, X, Y);
+    messerGrell(g, 0, 0, w, 1.75, da);
+  }
+  // Ein Lichtblitz auf der Klinge: ein Stern mit vier Zacken.
+  function blitz(x, y, r, w) {
+    g.setTransform(view.m, 0, 0, -view.m, view.cx + state.schwenk + x * view.m, view.boden + state.stoss - y * view.m);
+    for (const [k, farbe] of [[1.3, GRELL_RAND], [1, "#ffffff"]]) {
+      g.beginPath();
+      for (let i = 0; i < 8; i += 1) { const a = w + i * Math.PI / 4, q = r * k * (i % 2 ? 0.2 : 1); g.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
+      g.closePath(); g.fillStyle = farbe; g.fill();
     }
   }
 
@@ -3358,10 +3416,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "musketeer", fassung: "m1", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "musketeer", fassung: "m2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "musketeer", host, art: "tempo", fassung: "m1", zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "musketeer", host, art: "tempo", fassung: "m2", zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();
