@@ -9074,6 +9074,283 @@ Eis, Zusammenstoss, Huhn; Könner gegen Neulinge; Tasten, zwei Finger, Maus;
 Tafel mit Rechnung und Grund; das Bild ohne WebGL; ein Lauf, aufgezeichnet und
 zweimal angeschaut, auf den Schritt genau gleich.
 
+### Drachenkampf (Dezember 2026)
+
+Uttarayan, das Drachenfest über den Dächern (`drachenkampf.js`, Seite
+`/drachenkampf`, id `kiteFight`, Bereich Geschwindigkeit). Eine Taste: **Halten**
+zieht die Schnur straff, und der eigene Drachen schiesst der Nase nach, immer
+schneller; **loslassen**, und er dreht sich an lockerer Schnur im Kreis und sinkt.
+So steuert man echte Kampfdrachen. Fliegt der Drachen straff durch eine fremde
+Schnur, ist sie gekappt: ein Punkt, jede weitere kurz danach im selben Zug einen mehr
+(höchstens 0,6 s dazwischen, `KETTE`). Kommt ein Roter durch die eigene
+Schnur, ist die Runde aus – ebenso auf den Dächern, in den Tauben und am Milan.
+
+**Der Kern.** Zwischen den Marken `Kern: Anfang` und `Kern: Ende` steht die ganze
+Regel ohne Bild und Klang: Schritte von 11 ms, Orte auf feste Bruchteile gerundet,
+damit jedes Gerät dasselbe rechnet. Was kommt, folgt allein aus Saat und Spielzeit
+(`neueWelt`, `weltBis`). Eine Schnur schneidet erst, wenn sie 0,12 s straff ist
+(`SCHARF`): Hämmern bringt keinen einzigen Punkt. Das Ende der Schnur ist weich – der
+Drachen wird herumgezogen. Über den Dächern bremst warme Luft einen Sturzflug, in den
+ersten Sekunden kräftig – sie hebt dann sogar die Nase wieder an, denn Neulinge halten
+zuerst einfach fest –, danach immer weniger; eine leichte Brise, die man an den
+Fähnchen sieht, verschiebt jeden Takt, den jemand blind durchziehen will.
+
+**Was wann kommt.** Ruhig stehende Drachen von Anfang an, bald auch kreisende (1),
+ab 28 s Zwillinge an einer Schnur, ab 44 s Laternenketten (5; dort, wo eine Lampe
+hängt, prallt man ab). Gefährliches kommt nach festem Programm, jedes Neue allein:
+
+| Zeit | Neu |
+| --- | --- |
+| 13,5 s | der Jäger: zielt mit roter Bahn quer über den Himmel, stösst dann zu (3) |
+| 28,5 s | die Böe: Fähnchen und Staub zeigen sie 1,9 s vorher an |
+| 34 s | die Tauben: Pfeile am Rand, 2,1 s Warnung |
+| 40,5 s | der rote Kreiser: Sein Kreis sägt, sobald er nicht mehr blinkt (3) |
+| 62 s | der Meisterdrachen: drei Schnüre, jede einzeln zu kappen (1 je Schnur, 10 dazu) |
+| 83 s | der Milan kreist vor der Sonne |
+| 99,5 s | zwei Jäger zugleich |
+
+Danach mischt sich alles; die Pausen schrumpfen von 5 auf 1,7 s, alle fünfzig
+Sekunden kommt ein Meister. Jäger zielen zuerst 2,6 s, am Schluss 1,5 s – immer etwas
+länger als eine volle Drehung (1,46 s), damit man jede Richtung noch erwischt. Ihr
+Stoss wird von 800 auf 1600 Einheiten je Sekunde schneller. Einen trudelnden Drachen
+kann man einfangen (2).
+
+**Die Kurve, gerechnet** (40 Welten je Stufe, `pilotBauen` mit Streuung, Blindheit und
+Reaktionszeit einer Hand; Mitte, in Klammern das beste Zehntel): Neuling 25 s (57) und
+22 Punkte, geübt 31 s (65) und 42, sehr geübt 54 s (108) und 122, der Pilot ohne
+Zittern 95 s (161) und rund 250, längstens 225 s. Nichts tun endet nach 9 s mit
+0 Punkten, immer ziehen nach 8 s mit etwa 9, Hämmern (0,1 s) gibt 0 Punkte, blinder
+Gleichtakt endet nach rund 25 s am Jäger oder auf den Dächern, mit etwa 20 Punkten.
+
+**Und noch etwas.** Aus einem steilen Sturzflug kurz locker lassen und gleich wieder
+ziehen: Die gespannte Schnur schleudert den Drachen mit fast doppeltem Tempo hinaus.
+Im Spiel steht davon nichts; wer es findet, merkt es am Knall und am weissen Schweif.
+
+**Das Bild** ist ein Stoffdruck aus Holzmodeln: Alle Formen werden einmal in reinem
+Rot, Grün, Blau, Weiss und Schwarz gemalt (die «Druckformen»), erst die Grafikkarte
+setzt die Druckfarben ein. So wandert der ganze Himmel samt Stadt von Safran über
+Magenta in die Nacht, ohne dass etwas neu gemalt wird. Der Himmel ist ein kurzer
+Shader (gebogte Stoffbahnen, Strahlen, Muster, Gewebe), alles andere sind Vierecke aus
+einem Bogen in wenigen Aufrufen. Die Dächer im Bild sind genau die Dächer des Kerns.
+Fremde Schnüre sind creme, die eigene ist dick und blau gesäumt, rote haben einen
+hellen Saum. Gekappte Schnüre fallen als kleine Ketten. Ohne WebGL
+(`?ohne-webgl=1` zeigt es) malen dieselben Vierecke auf eine gewöhnliche Leinwand;
+fällt die Grafikkarte aus, baut sich das Bild danach neu auf.
+
+**Der Klang.** Die straffe Schnur sirrt höher, je schneller der Drachen ist; locker
+knattert das Papier. Jeder Schnitt zischt und gibt einen Tabla-Schlag, in der Kette
+immer höher, dazu jubeln die Dächer. Die Roten klingeln mit Glöckchen, bevor sie
+stossen.
+
+**Aufzeichnung.** `a`, `b`: Ort des Drachens (für die Geister), `c`: in welchen der
+drei Schritte vor der Probe gezogen war (1, 2, 4), dazu 8 am Schluss. Beim Zuschauen
+rechnet der Kern den Lauf aus Saat und Zügen Schritt für Schritt neu; er endet dort,
+wo er damals endete. Fassung `d1`; wer die Regel ändert, zählt sie hoch.
+
+**Prüfung** (Block 4g104): Pilot in vier Welten im Spiel und in acht am Kern, dieselbe
+Saat gibt denselben Lauf (hoch wie quer), Nichtstun, Dauerziehen, Hämmern und
+Gleichtakt scheitern, Neues an fester Stelle, Finger, Maus und Tasten, die Tafel mit
+ihrer Rechnung, das Bild ohne WebGL, ein eigener Lauf zweimal angeschaut.
+
+### Töpferscheibe (Dezember 2026)
+
+`toepferscheibe.js`, Seite `/toepferscheibe`, Spiel `potteryWheel`, Einheit
+«Punkte», Fassung `t1`.
+
+**Regel.** Auf der Scheibe liegt ein nasser Klumpen, dahinter leuchtet der
+Umriss der Bestellung. Man zieht den Rand mit dem Finger hinauf und folgt dem
+Umriss: nach aussen wird das Gefäss weiter, nach innen enger, der ganze Ton
+wächst als Drehkörper mit. Wer daneben liegt, bringt ihn ins Eiern; eiert er zu
+stark, klatscht alles zusammen. Wer zögert, dem trocknet er von unten her weg
+(hell und matt): Holt die trockene Stelle den Rand ein, bricht er. Wer reisst
+statt zieht, dem reisst die Wand. Ist die bestellte Höhe erreicht, fährt das
+Gefäss durch die Flammen, bekommt seine Glasur und fliegt ins Regal.
+
+**Steuerung.** Der Finger (oder die Maus) nimmt den Rand von dort aus mit, wo er
+aufsetzt – irgendwo im Bild, links oder rechts der Achse, gespiegelt. So
+verdeckt er weder Rand noch Umriss. Zwischen zwei Gefässen muss man nicht
+abheben: Der Ansatz wandert mit nach unten. Tasten: ↑ oder W zieht, ← → oder A D
+machen enger und weiter. Der Rand folgt wie an einer straffen Feder (`OM` 24/s),
+bei weichem Ton träge (`OM_W` 7,4/s).
+
+**Punkte.** Gefäss k ist 9 + k wert, mal die Güte: im Mittel bis 0,03 Einheiten
+neben dem Umriss alles, ab 0,21 nichts (die Scheibe misst 1,6 im Radius). Unter
+35 % Güte kommt es zurück und zerbricht; beim zweiten Mal ist Schluss. **Der
+Kniff**, den das Spiel nicht verrät: Wer ein Gefäss in einem einzigen raschen und
+gleichmässigen Zug hochbringt (ein Ansatz, Güte mindestens 72 %, im Mittel 1,3-mal
+so schnell, wie der Ton trocknet, Streuung unter einem Drittel), dem singt der
+Ton, die Glasur bekommt Gold, und es gibt die Hälfte dazu. Auf der Tafel steht
+nur, wie oft es Gold gab.
+
+**Die Bestellungen** (`FEST`, `topfBauen`): Die Formen der ersten sechzehn sind
+fest, ihre Masse aus der Saat. Neues kommt einzeln, beim ersten Mal mit einem
+Satz und länger nassem Ton:
+
+| Gefäss | was dazukommt |
+| --- | --- |
+| 1–4 | Schale, Becher, Vase, Flasche |
+| 5 | der Ton sitzt nicht mittig, der Umriss pendelt – mitgehen |
+| 7 | die Katze: Sie lauert vorn am Tisch und springt, wenn der Rand die Pfote erreicht; der Stoss schwingt aus |
+| 8 | weicher Ton: träge, früher lenken |
+| 10 | der Umriss erlischt nach 1,9 s (später 1,15 s) |
+| 12, 13 | Zwillinge: dieselbe Form noch einmal, ohne Umriss |
+| 16 | die Lampe: Man sieht den Umriss nur bis knapp über den Rand |
+
+Ab 17 mischt die Saat vierzehn Formen mit keiner bis zwei Tücken; der erloschene
+Umriss und die Lampe kommen nie zusammen.
+
+**Die Kurve** (`TROCKNET`, `NASS`, `FREI`, `STRENG`, `HOECHST`, `RUHE`): Der Ton
+trocknet mit 0,36 Einheiten je Sekunde beim ersten, 1,02 beim zehnten, 1,5 beim
+zwanzigsten und 3,9 beim fünfzigsten Gefäss; schneller als 3,6 lässt er sich nicht
+ziehen. Zugleich schrumpft, was als «auf der Linie» gilt, von 0,18 auf 0,05.
+Nachgebildete Menschen (sie zittern, reagieren 220–300 ms verzögert, schneiden
+Kurven, lesen Neues erst) kommen in je 100 Welten so weit (10 / 50 / 90 %):
+
+| | Sekunden | Punkte (Mitte) | Gefässe |
+| --- | --- | --- | --- |
+| erstes Mal | 22 / 31 / 40 | 37 | 6 |
+| Neuling | 37 / 46 / 61 | 85 | 10 |
+| geübt | 48 / 69 / 90 | 293 | 20 |
+| Könner | 75 / 93 / 127 | 863 | 33 |
+| Pilot | 85 / 131 / 161 | 2015 | 53 |
+
+Nichts tun oder nur halten: 4,1 s, 0 Punkte. Gerade hinauf, hochreissen, hämmern:
+unter 9 s, höchstens 21 Punkte.
+
+**Das Bild** (WebGL 2): Der Ton ist ein echter Drehkörper – ein Netz, dessen
+Weiten als Tafel in die Grafikkarte gehen –, mit Fingerrillen, die sich mitdrehen,
+nassem Glanz vom Fenster und einer Trockenfront. Die Werkstatt ist einmal gemalt
+(Farbe der Dinge) und wird mit einer kleinen Lichtkarte beleuchtet: rot die Sonne,
+grün die Strahlen im Dunst, blau die Lampe. So wandert die Tageszeit mit jedem
+Gefäss vom Morgen über die goldene Stunde in die Nacht, ohne dass etwas neu gemalt
+wird. Neun Glasuren – attisch, Kobalt, Iznik, Raku mit Goldrissen, Bauhaus,
+Majolika, minoisch, Kristall, Indigo – entstehen aus der Saat, ein Schritt je Bild
+(`glasurSchritt`), während man zieht. Fertige Gefässe werden einmal in einen
+Bildbogen gebrannt und stehen als Bildchen im Regal. Reicht es nicht für flüssige
+Bilder, sinkt die Auflösung (`gueteTakt`); ohne WebGL (`?ohnegl`) malt eine
+einfachere Fassung dasselbe Spiel mit Canvas 2D. Mit `prefers-reduced-motion`
+rüttelt nichts.
+
+**Klang.** Zehn eigene Klänge und drei Kulissen (`toe-…`, `a-toe-…` in `klang.js`):
+Die Scheibe surrt höher, je schneller sie dreht, und stolpert, wenn der Ton eiert;
+die Hand gleitet nass; der Ofen faucht; jedes fertige Gefäss klingt angeschlagen
+nach seinem Rauminhalt, bauchig tief, schlank hell, auf einer Fünftonleiter. Tags
+sägen draussen die Zikaden, nachts zirpt eine Grille.
+
+**Aufzeichnung.** Der Kern rechnet in Schritten von 11 ms und liest die Hand alle
+drei Schritte, auf 1/200 Einheit gerundet. Genau diese Zahlen kommen als `a`
+(Weite), `b` (Höhe) und `c` (am Ton, Seite, Ende) in die Aufzeichnung; beim
+Zuschauen entsteht der Lauf daraus Schritt für Schritt neu. Rund 38 Zeichen je
+Sekunde, das reicht für fünf Minuten.
+
+**Die anderen** (Platz 1, Bestmarke, im Live-Modus alle, höchstens vier) stehen
+links am Rand als kleine Krüge in ihrer Farbe: so hoch, wie ihre Hand gerade
+zieht, und in Scherben, wenn ihr Lauf zu Ende ist. Wem zugeschaut wird, der steht
+selbst an der Scheibe und bekommt keinen Krug (`maleRivalen`).
+
+**Prüfung** (`check-spiele.mjs`, 4g111): Pilot in drei Welten im Spiel und in zwölf
+am Kern, dieselbe Saat hoch und quer, dumme Strategien, feste Stellen für Neues,
+Kurve, Güte, Finger, Maus und Tasten, Tafel, Klänge, Mitspieler, ohne WebGL, ein
+Lauf von Hand aufgezeichnet und zweimal angesehen.
+
+### Boxbude (Dezember 2026)
+
+**Boxbude** (`boxbude.js`, `boxingBooth`, Fassung `b1`, Einheit «Punkte») –
+Jahrmarkt um 1900, sieben Gegner, zwei Fäuste. Man steht selbst im Ring und
+schaut aus den eigenen Augen: unten die eigenen roten Handschuhe, vor sich ein
+Koloss, gemalt wie ein Plakat vom Lithografen (dicke Tuschränder, wenige
+Farben, Schatten aus Kreidekorn, Gaslicht von unten). **Wischen weicht aus
+(links, rechts, nach unten duckt), Tippen links oder rechts schlägt mit dieser
+Faust;** Pfeile und A/D (auch F/J) ebenso, die Maus wie der Finger.
+
+**Der Tipp, der ein Wischen wird.** Beim Aufsetzen weiss noch niemand, was es
+gibt. Die Faust hebt sich darum im selben Bild; nach 45 ms Ruhe (`RUHIG`) oder
+beim Loslassen schlägt sie zu, ab 11 Punkten Weg (`WISCH`) ist es ein Wischen.
+Kommt es erst danach, bricht der Kern die Faust ab, die noch unterwegs ist, und
+sie klebt auch nicht in der Deckung fest (Eingaben 6 bis 8). Vom Losschlagen
+bis zum Einschlag sind es 88 ms (`SCHLAG`).
+
+**Der Kampf.** Jeder Schlag hat drei Teile: die Eigenheit des Gegners, das
+Zeichen und den Flug der Faust. Im Zeichen leuchtet genau die Faust auf, die
+kommt: Farbe, Strahlenkranz, hochgezogene Schulter, wütende Brauen und ein Ruf,
+der tief klingt, wenn sie von links kommt, hell von rechts und nach unten
+wegsackt, wenn man ducken muss. Wer wegwischt, lässt ihn ins Leere laufen:
+Er steht offen, Sterne kreisen, und jeder Schlag trifft. Eine Bewegung schützt
+von 44 bis 517 ms nach der Eingabe (`AUS_AB`, `AUS_BIS`). Wer in die Deckung
+schlägt, prallt ab, steht einen Moment still und macht ihn hastig (`HASTIG`):
+Hämmern ist nach sieben Sekunden vorbei.
+
+**Die Gegner,** jeder mit eigenem Zelt, eigener Stimme und eigener Schwäche,
+die auch auf seinem Plakat steht:
+
+- **Bäckermeister Bürli** – wischt sich vor jedem Schwinger die Hand an der
+  Schürze ab, und zwar die, die kommt.
+- **Matrose Hein** (rund 9 s) – schaukelt, lässt den Arm kreisen und schlägt
+  immer zweimal, erst die eine, dann die andere Seite; später dreimal.
+- **Turnlehrer Zack** (rund 19 s) – täuscht an. Erst wenn der Schnauz zuckt, gilt es.
+- **Kraftmensch Herkules** (rund 29 s) – holt tief Luft, dann der Rundschlag: ducken.
+  Ab dem dritten Angriff mischt er den Hammer von oben darunter. Lange offen.
+- **Känguru Hopsa** (rund 38 s) – hüpft, hüpft, und beim dritten Mal kommen die Füsse:
+  zur Seite, egal welche. Der Takt ist jedes Mal ein anderer.
+- **Baron von Fein** (rund 50 s) – zieht den Hut, und seine Augen (das rechte hinter
+  einem Monokel) gehen die drei blitzschnellen Schläge der Reihe nach durch.
+- **Der Box-Automat** (rund 65 s) – Zahnräder, Dampf, zwei Druckmesser als Augen, deren
+  Nadeln auf die Seite zeigen; vier, dann bis zu neun Schläge, jeder schneller
+  als der vorige.
+
+Die Zeiten gelten für jemanden, der jeden sauber schlägt. Danach kommen alle
+sieben gemischt aus der Saat, nie zweimal derselbe, mit mehr Ausdauer und
+schneller (`eile`).
+
+**Kein Lebensbalken.** Beim ersten Treffer schwillt ein Auge zu (der Rand wird
+dunkel und unscharf), beim zweiten das andere, und das Bild schwankt; der
+dritte ist der K. o. Wer einen Gegner umhaut, sieht wieder eine Stufe klarer.
+Dem Gegner sieht man es ebenso an: Hut oder Perücke fliegen, wenn er ein
+gutes Drittel eingesteckt hat.
+
+**Punkte.** Jeder Treffer einer; in den letzten 0,22 s des Fensters (`GOLD`, die
+Sterne ziehen sich golden zusammen) zwei, dafür schliesst es sich. Jeder K. o.
+zehn. Und einer, von dem im Spiel nichts steht: der **Kreuzkonter**. Wer mit
+einem einzigen, sauberen Schlag genau dann trifft, wenn der andere losschlägt
+(±55 ms, `KREUZ`; davor mindestens 1,6 s keinen Schlag, `SAUBER`), schickt ihn
+durch die Zeltwand, und im Loch bleibt sein Umriss vor dem Nachthimmel.
+
+**Die Kurve.** Vom ersten Zucken bis zum Einschlag vergehen beim Bäcker 1,7 s;
+Zeichen und Flug zusammen dauern bei ihm mindestens 0,71 s, beim Baron
+0,44 s, in der dritten Runde noch 0,23 s. Wer trödelt, bekommt es mit einem
+Ungeduldigen zu tun: Jeder weitere Angriff desselben Gegners ist 3 % schneller.
+Ausgespielt mit nachgebildeten Menschen (je 200 Kämpfe; sie sehen nur das Zeichen,
+reagieren verzögert, streuen, verwechseln und lesen Neues langsamer), 10/50/90 %:
+Neulinge 12/21/25 s und 4/20/21 Punkte, Geübte 53/75/85 s und 81/117/128,
+Könner 77/116/143 s und 127/201/255 (längster Kampf 163 s). Der eingebaute
+Pilot, der jeden Schlag auf 165 ms genau sieht, geht in der Mitte nach vier
+Minuten k. o. Nichts tun endet nach 9 s mit null Punkten, Hämmern in jedem Takt
+nach 7 s mit null, blindes Ausweichen spätestens nach 40 s mit null.
+
+**Das Bild.** Jede Figur ist in Teile zerlegt (Rumpf, Kopf, Nase, Schnauz,
+Brauen, Hut, Arme, Hände, fünf Münder), die beim Erscheinen aus Kurven gemalt
+und mit einem Kreidekorn schattiert werden (`stein`); sie liegen auf einem
+Bogen von 2048 Punkten. Der Bogen des nächsten Gegners entsteht nebenher in
+Scheiben von rund drei Millisekunden (`schreiber`, `abspielen`, `voraus`).
+Danach rechnet der Prozessor je Bild nur Ecken: 23 Federn stellen die Haltung
+(`figurTakt`), jede Faust drückt eine Beule ins Netz, die nachschwabbelt
+(`DELLEN`), dann die Kamera, die mit dem Kopf ausweicht. Der Hintergrund sind
+drei «Steine» (Streifen, Schatten, Tusche), die erst im Shader mit den Farben
+des Gegners gedruckt werden; bei jedem Treffer verrutscht der Passer. Ohne
+WebGL 2 malt dieselbe Zeichnung in 2D (`?ohnegl` zum Ansehen), und geht der
+Grafikkontext verloren, wechselt das Spiel nach 0,8 s dorthin. Bei
+`prefers-reduced-motion` stossen Kamera und Passer nicht.
+
+**Aufzeichnung.** Nur die Eingaben: `c` hält je Probe (33 ms) die drei Schritte
+zur Basis 9, dazu 729 am Ende; beim Zuschauen entsteht der Kampf aus Saat und
+Eingaben neu. Mitspieler sind als Schattenboxer an der Zeltwand zu sehen, jeder
+boxt dort seinen eigenen Kampf.
+
+**Klang.** Drehorgel mit eigenem Walzer, deren Kurbel mit jedem Gegner schneller
+geht (`a-box-orgel`); eigen sind auch Backe, Bauch, Deckung, der Schlag im
+eigenen Schädel mit klappernden Zähnen, die Rufe (`box-hepp`) und die
+Eigenheiten der sieben (`box-eigen`) sowie der Gong. Geprüft in Block 4g103.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026

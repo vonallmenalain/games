@@ -140,7 +140,7 @@
     // -------------------------------------------------------------------------
     const G = {
       N: 26, L: 3.2, G: 11.5, H: 0.0011, IT: 3, TAPER: 2.85, SEG: 0.5,
-      LUFT: 2.85, BIEG: 0.115, C: 31.4, GA: 2.54, KA: 136, VR: 5.4, V_AUF: 64, FALL: 0.564, WEIT: 1.8, ENDE: 0.73,
+      LUFT: 2.85, BIEG: 0.115, C: 31.4, GA: 2.54, KA: 136, VR: 5.4, V_AUF: 54, FALL: 0.564, WEIT: 1.8, ENDE: 0.73,
       STOCK: 1.0, ST_F: 33.7, ST_D: 0.686, ST_V: 17.3, KNICK: 0.925, KW: 0.424, LEIT: 17.4, LK: 40, LT: 0.157, WIND: 1.15,
       // Die Hand: Kreis um die Schulter, Ruheplatz, wie rasch sie dorthin
       // zurücksinkt, wie viel weiter als der Finger sie geht (39 Bildpunkte

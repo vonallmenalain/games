@@ -1902,8 +1902,8 @@
     const F2 = { t: [WEISS, [0.82, 0.88, 1], [0.66, 0.74, 0.9]], s: [[1, 0.72, 0.45], [0.78, 0.42, 0.22], [1, 0.92, 0.78]], e: [[0.9, 0.82, 0.7], [0.4, 0.75, 0.55], WEISS] }[art] || [WEISS, WEISS, WEISS];
     for (let i = 0; i < 30; i += 1) teil(i % 4 ? F.feder : F.feder2, x + zuf(1), y + zuf(1), z + zuf(1), zuf(17), 4 + zuf(15), v * 0.42 + zuf(18), 1.1 + Math.random() * 1.1, 0.55 + Math.random() * 0.75, F2[i % 3], { luft: 2.4, fall: 5, dreh: zuf(9) });
     for (let i = 0; i < 6; i += 1) teil(F.wolke + (i % 2) * 2, x + zuf(1), y + zuf(1), z, zuf(8), 2 + zuf(7), v * 0.4 + zuf(8), 0.7, 2.2, F2[0], { a: 0.5, luft: 2, wachs: 7, dreh: zuf(1) });
-    teil(F.glanz, x, y, z, 0, 0, v * 0.9, 0.16, 5, [1, 0.92, 0.7], { add: 1, a: 0.7, wachs: 16 });
-    teil(F.welle, x, y, z, 0, 0, v * 0.55, 0.38, 2.5, GOLD, { add: 0.7, wachs: 46, dreh: 0 });
+    teil(F.glanz, x, y, z, 0, 0, v * 0.95, 0.15, 3.6, [1, 0.92, 0.7], { add: 1, a: 0.5, wachs: 10 });
+    teil(F.welle, x, y, z, 0, 0, v * 0.92, 0.34, 2, GOLD, { add: 0.7, a: 0.7, wachs: 26, dreh: 0 });
   }
   function gischt(x, y, z, v, n, wasser) {
     for (let i = 0; i < n; i += 1) {
@@ -2601,7 +2601,16 @@
       for (const b of W.bogen) if (Math.abs(b.z - z) < 6) flBogen(b, F2(J.fels[1]));
       flDinge(z, i > 40 ? 48 : i > 16 ? 24 : 12);
     }
-    if (state.meerAn > 0.01 && meer.oben > -400) { const p = imBild(0, Math.min(-6, meer.oben), 700); g.fillStyle = css(licht.wolke, 0.9 * state.meerAn); if (meer.oben < 0) g.fillRect(0, p.y, w, h); else g.fillRect(0, 0, w, h); }
+    if (state.meerAn > 0.01 && meer.oben > -400) {
+      g.fillStyle = css(licht.wolke, 0.9 * state.meerAn);
+      if (meer.oben >= 0) g.fillRect(0, 0, w, h);
+      else {
+        // Erst dort, wo der Talboden unter den Nebel taucht.
+        let ab = 12;
+        while (ab < 700 && kern.grund(kam.z + ab) - kam.y > meer.oben) ab += 12;
+        if (ab < 700) { const y0 = imBild(0, Math.min(-6, meer.oben), 1400).y, y1 = ab > 12 ? imBild(0, meer.oben, ab).y : h; if (y1 > y0) g.fillRect(0, y0, w, y1 - y0); }
+      }
+    }
     // Der Schatten und die Marken.
     if (!state.endet) {
       let q = o.y - S.boden, z = o.z;

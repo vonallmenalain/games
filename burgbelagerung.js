@@ -1383,7 +1383,7 @@
         gl.bindTexture(gl.TEXTURE_2D, s.t);
         if (alles) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c); s.z = c.height; return true; }
         const h = Math.min(160, c.height - s.z);
-        if (!G.stueck || G.stueck.width !== c.width) G.stueck = leinwand(c.width, 160);
+        if (!G.stueck || G.stueck.width !== c.width) { G.stueck = leinwand(c.width, 160); G.stueck.getContext("2d", { alpha: false, willReadFrequently: true }); }
         G.stueck.getContext("2d").drawImage(c, 0, -s.z);
         // Der letzte Streifen reicht über den Rand hinaus: von unten her anlegen.
         const oben = Math.max(0, Math.min(s.z, c.height - 160));
@@ -1519,6 +1519,7 @@
     for (let i = 0; i < 26; i += 1) {
       const x = A.L + r() * B, y = A.U + r() * HH, w = 1 + r() * 4, g = c.createRadialGradient(x, y, 0, x, y, w), h = r() < 0.5;
       g.addColorStop(0, h ? "rgba(255,248,226,.5)" : "rgba(186,146,88,.2)"); g.addColorStop(1, "rgba(220,190,140,0)"); c.fillStyle = g; c.fillRect(x - w, y - w, w * 2, w * 2);
+      if (i % 4 === 0) yield;
     }
     yield;
     for (let i = 0; i < 420; i += 1) { c.fillStyle = r() < 0.6 ? "rgba(120,84,44,.13)" : "rgba(255,250,232,.4)"; c.fillRect(A.L + r() * B, A.U + r() * HH, 0.02 + r() * 0.12, 0.015 + r() * 0.03); }
@@ -1788,17 +1789,20 @@
   const vorrat = new Map();     // Seite → { c, gang, fertig, oben }
   function seiteHolen(k, sofort = false) {
     let b = vorrat.get(k);
-    if (!b) { const c = leinwand(view.pw, view.ph); b = { c, gang: seiteMalen(c.getContext("2d", { alpha: false }), k), fertig: false, oben: false }; vorrat.set(k, b); }
+    if (!b) { const c = leinwand(view.pw, view.ph), g = c.getContext("2d", { alpha: false, willReadFrequently: maler.art === "gl" }); b = { c, g, gang: seiteMalen(g, k), fertig: false, oben: false }; vorrat.set(k, b); }
     if (sofort) { while (!b.fertig) if (b.gang.next().done) { b.fertig = true; b.gang = null; } if (!b.oben) { maler.lade(b.c, true); b.oben = true; } }
     return b;
   }
   function vorratLeeren() { for (const b of vorrat.values()) maler?.vergiss(b.c); vorrat.clear(); }
+  // Der Browser merkt sich Striche nur und zöge sie alle erst beim ersten
+  // Hinsehen – ein Ruck. Ein abgelesener Bildpunkt lässt ihn sofort malen.
+  function trocknen(b) { if (maler.art === "gl") b.g.getImageData(0, 0, 1, 1); }
   function malTakt(ms = 3) {
     if (!view.rahmen || !maler) return;
     const k = state.seite, t0 = performance.now();
     for (const q of [k, k + 1]) {
       const b = seiteHolen(q);
-      if (!b.fertig) { do { if (b.gang.next().done) { b.fertig = true; b.gang = null; break; } } while (performance.now() - t0 < ms); return; }
+      if (!b.fertig) { do { const zu = b.gang.next().done; trocknen(b); if (zu) { b.fertig = true; b.gang = null; break; } } while (performance.now() - t0 < ms); return; }
       if (!b.oben) { b.oben = maler.lade(b.c); return; }
     }
     for (const q of vorrat.keys()) if (q !== k && q !== k + 1 && q !== 0) { maler.vergiss(vorrat.get(q).c); vorrat.delete(q); }

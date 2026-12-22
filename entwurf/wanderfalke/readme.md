@@ -10,7 +10,7 @@ stürzt, ← → oder A und D lenken.
 
 **Höhe wird zu Tempo, Tempo zu Höhe** (`flug`). Angelegt bremst ihn fast
 nichts (`WT`), offen kostet jede Sekunde (`wc`, mit der Strecke mehr): Wer nur
-gleitet, sinkt bis auf den Boden. Kraft gibt die Beute – je Schlag 11 m/s
+gleitet, sinkt bis auf den Boden. Kraft gibt die Beute – je Schlag 12 m/s
 (`kraft`, später weniger). Er schlägt nur im Sturz und ab 180 km/h
 (`V_SCHLAG`); dann wird der Ring um den Vogel golden. Sonst weicht der Vogel
 aus. Wer ungefähr hinter und über ihm stürzt, trifft: Der Falke hält selbst

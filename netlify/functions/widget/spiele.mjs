@@ -103,4 +103,7 @@ export const SPIELE = {
   "knightRun": ["Rösselsprung", "Punkte"],
   "seasonRun": ["Jahreszeiten", "Punkte"],
   "foxHunt": ["Fuchs und Meute", "Punkte"],
+  "kiteFight": ["Drachenkampf", "Punkte"],
+  "potteryWheel": ["Töpferscheibe", "Punkte"],
+  "boxingBooth": ["Boxbude", "Punkte"],
 };

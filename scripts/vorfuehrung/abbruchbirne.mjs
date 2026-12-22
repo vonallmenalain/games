@@ -21,28 +21,30 @@ export default {
   bild: 900,
   // Der Augenblick: Ein vierstöckiges Backsteinhaus ist unten getroffen, und
   // alles kommt auf einmal herunter – eine Viertelsekunde nach dem Schlag. Die
-  // erste Welt hat ihn nach elf Sekunden; die anderen sind zur Sicherheit da.
+  // erste Welt hat ihn nach elf Sekunden; die andere ist zur Sicherheit da.
   // Dann steht das Bild still, bis es aufgenommen ist.
   bildWenn: () => {
     const L = window.LernappAbbruchbirne;
     const st = L.state;
     if (window.__abbSteht) return true;
     window.requestAnimationFrame = () => 0;
-    const passt = (e) => e.art === "bruch" && e.wie === "kugel" && e.m >= 3 && e.H.art === "backstein" && e.H.x1 < L.cam.l + L.view.breit + 0.5;
-    for (const saat of [71271, 23757, 31676, 7919]) {
+    const passt = (e) => e.art === "bruch" && e.wie === "kugel" && e.m >= 3 && e.H.art === "backstein" && st.S.ms > 9000;
+    for (const saat of [71271, 23757]) {
       L.halte(saat);
       document.querySelector(".cm-bar-left .cm-icon-again")?.click();
       st.hinweiseAus = true;
       L.autopilot(true);
       L.losGehts();
       // Je Aufruf höchstens ein Schritt des Kerns, sonst entginge das Ereignis.
-      for (let n = 0; n < 4000 && !st.endet && !window.__abbSteht; n += 1) {
+      for (let n = 0; n < 1400 && !st.endet && !window.__abbSteht; n += 1) {
         L.takt(0.01);
+        // Der Blick wandert nur beim Zeichnen mit.
+        if (st.S.ms > 9500 && n % 10 === 0) L.zeichnen();
         if (st.S.ereignis.some(passt)) window.__abbSteht = true;
       }
       if (window.__abbSteht) break;
     }
-    for (let i = 0; i < 30; i += 1) L.takt(1 / 120);
+    for (let i = 0; i < 30; i += 1) { L.takt(1 / 120); if (i % 6 === 0) L.zeichnen(); }
     L.zeichnen();
     window.__abbSteht = true;
     return true;

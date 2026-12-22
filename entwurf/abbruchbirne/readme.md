@@ -62,8 +62,9 @@ stures Wippen kommt höchstens bis zum ersten Denkmal.
 wanderndem Glanz, dazu Fahne oder Tafel, und es winkt heftiger, je näher die
 Kugel ist. Streifen (unter 2,2 m/s) gilt nicht, und das Denkmal ist im Kern an
 jeder Seite 28 cm schmaler als im Bild. Hochkant blickt das Bild mit, wenn die
-Laufkatze nach rechts ausholt; der Schatten der Kugel auf der Strasse zeigt, wo
-sie ist.
+Laufkatze nach rechts ausholt, und steht gleich neben dem Bild etwas Goldenes,
+glüht dort der Rand mit einer Fahne. Der Schatten der Kugel auf der Strasse
+zeigt, wo sie ist.
 
 **Das Bild.** Ein Plakat der Sechziger: Senf, Türkis, Lachs, Ziegel. Vier
 Quartiere, vier Tageszeiten – Altstadt am Mittag, Fabrik im Nachmittag (118 m),

@@ -1215,7 +1215,14 @@
         q.bezierCurveTo(x + b * 0.7, y + b * 0.85, x + b * 1.65, y + b * 0.95, x + b * 1.7, H + 6);
       };
       kopf(); q.fillStyle = farbeZw(dunkel, w.kontur, mz() * 0.5); q.fill(); q.strokeStyle = saum; q.lineWidth = Math.max(1.6, b * 0.07); q.globalAlpha = 0.85; q.stroke(); q.globalAlpha = 1;
-      if (t < 0.42) { q.fillStyle = farbeZw(dunkel, "#e8c878", 0.42); q.strokeStyle = saum; q.beginPath(); q.ellipse(x, y - b * 0.42, b * 1.35, b * 0.3, mzs(0.08), 0, TAU); q.fill(); q.stroke(); q.beginPath(); q.moveTo(x - b * 0.72, y - b * 0.5); q.bezierCurveTo(x - b * 0.72, y - b * 1.32, x + b * 0.72, y - b * 1.32, x + b * 0.72, y - b * 0.5); q.fill(); q.stroke(); q.fillStyle = farbeZw(dunkel, "#c8323a", 0.55); q.fillRect(x - b * 0.72, y - b * 0.72, b * 1.44, b * 0.2); } else if (t < 0.6) { q.fillStyle = farbeZw(dunkel, "#3f6a4a", 0.3); q.beginPath(); q.ellipse(x, y - b * 0.4, b * 1.16, b * 0.22, 0, 0, TAU); q.fill(); q.stroke(); q.beginPath(); q.moveTo(x - b * 0.66, y - b * 0.46); q.quadraticCurveTo(x - b * 0.4, y - b * 1.5, x, y - b * 1.2); q.quadraticCurveTo(x + b * 0.4, y - b * 1.5, x + b * 0.66, y - b * 0.46); q.fill(); q.stroke(); q.strokeStyle = "#f3efe2"; q.lineWidth = b * 0.1; q.beginPath(); q.moveTo(x + b * 0.5, y - b * 0.6); q.quadraticCurveTo(x + b * 0.9, y - b * 1.3, x + b * 0.75, y - b * 1.75); q.stroke(); } else if (t < 0.8) { q.fillStyle = farbeZw(dunkel, "#c98a4a", 0.4); q.beginPath(); q.ellipse(x, y + b * 0.02, b * 0.2, b * 0.55, 0, 0, TAU); q.fill(); q.beginPath(); q.arc(x - b * 0.62, y + b * 0.4, b * 0.2, 0, TAU); q.arc(x + b * 0.62, y + b * 0.4, b * 0.2, 0, TAU); q.fill(); }
+      if (t < 0.42) { q.fillStyle = farbeZw(dunkel, "#e8c878", 0.42); q.strokeStyle = saum; q.beginPath(); q.ellipse(x, y - b * 0.42, b * 1.35, b * 0.3, mzs(0.08), 0, TAU); q.fill(); q.stroke(); q.beginPath(); q.moveTo(x - b * 0.72, y - b * 0.5); q.bezierCurveTo(x - b * 0.72, y - b * 1.32, x + b * 0.72, y - b * 1.32, x + b * 0.72, y - b * 0.5); q.fill(); q.stroke(); q.fillStyle = farbeZw(dunkel, "#c8323a", 0.55); q.fillRect(x - b * 0.72, y - b * 0.72, b * 1.44, b * 0.2); } else if (t < 0.6) { q.fillStyle = farbeZw(dunkel, "#3f6a4a", 0.3); q.beginPath(); q.ellipse(x, y - b * 0.4, b * 1.16, b * 0.22, 0, 0, TAU); q.fill(); q.stroke(); q.beginPath(); q.moveTo(x - b * 0.66, y - b * 0.46); q.quadraticCurveTo(x - b * 0.4, y - b * 1.5, x, y - b * 1.2); q.quadraticCurveTo(x + b * 0.4, y - b * 1.5, x + b * 0.66, y - b * 0.46); q.fill(); q.stroke(); q.strokeStyle = "#f3efe2"; q.lineWidth = b * 0.1; q.beginPath(); q.moveTo(x + b * 0.5, y - b * 0.6); q.quadraticCurveTo(x + b * 0.9, y - b * 1.3, x + b * 0.75, y - b * 1.75); q.stroke(); } else {
+        // Barhäuptig: Haarknoten mit Band oder kurzes Haar und Ohren.
+        q.fillStyle = farbeZw(dunkel, "#a8693a", 0.3); q.strokeStyle = saum; q.lineWidth = Math.max(1.6, b * 0.07);
+        if (t < 0.8) { q.beginPath(); q.arc(x, y - b * 0.98, b * 0.36, 0, TAU); q.fill(); q.stroke(); q.strokeStyle = farbeZw(dunkel, "#c8323a", 0.6); q.lineWidth = b * 0.13; q.beginPath(); q.moveTo(x - b * 0.3, y - b * 0.66); q.quadraticCurveTo(x, y - b * 0.54, x + b * 0.3, y - b * 0.66); q.stroke(); } else {
+          for (const s of [-1, 1]) { q.beginPath(); q.ellipse(x + s * b * 0.63, y - b * 0.12, b * 0.13, b * 0.2, s * 0.15, 0, TAU); q.fill(); q.stroke(); }
+          q.beginPath(); q.moveTo(x - b * 0.52, y - b * 0.02); q.bezierCurveTo(x - b * 0.6, y - b * 0.98, x + b * 0.6, y - b * 0.98, x + b * 0.52, y - b * 0.02); q.quadraticCurveTo(x, y + b * 0.26, x - b * 0.52, y - b * 0.02); q.fill();
+        }
+      }
       x += b * (2.5 + 0.7 * mz());
     }
   }
@@ -1563,7 +1570,7 @@
     for (let i = 0; i < STREIFEN; i += 1) {
       const a = Math.max(x0, i * b), e = Math.min(x1, i * b + b, W); if (e <= a) continue;
       const v = sprung((i + 0.5) / STREIFEN), auf = Math.round(v * 0.09 * m);
-      g.drawImage(v > 0.3 ? Z.jubel : Z.volk, sx + a, 0, e - a, vh, a, y1 - auf, e - a, vh);
+      g.drawImage(v > 0.3 || state.jubel > 0.45 ? Z.jubel : Z.volk, sx + a, 0, e - a, vh, a, y1 - auf, e - a, vh);
     }
   }
   function legeBoden(Z, dy, x0, x1) {
@@ -2059,7 +2066,7 @@
   let handEl = null;
   function handZeigen() {
     handEl = shell.el("div", "hos-haende");
-    for (const s of ["links", "rechts"]) handEl.append(shell.el("span", `hos-hand hos-hand-${s}`, state.beruehrung ? "halten" : s === "links" ? "←" : "→"));
+    for (const s of ["links", "rechts"]) handEl.append(shell.el("span", `hos-hand hos-hand-${s}${state.beruehrung ? "" : " hos-hand-taste"}`, state.beruehrung ? "halten" : s === "links" ? "←" : "→"));
     feld.append(handEl);
   }
   function handTakt(seite) {

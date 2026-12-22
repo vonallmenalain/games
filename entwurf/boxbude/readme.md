@@ -76,7 +76,7 @@ nach 7 s mit null, blindes Ausweichen spätestens nach 40 s mit null.
 Brauen, Hut, Arme, Hände, fünf Münder), die beim Erscheinen aus Kurven gemalt
 und mit einem Kreidekorn schattiert werden (`stein`); sie liegen auf einem
 Bogen von 2048 Punkten. Der Bogen des nächsten Gegners entsteht nebenher in
-Scheiben von höchstens drei Millisekunden (`schreiber`, `abspielen`, `voraus`).
+Scheiben von rund drei Millisekunden (`schreiber`, `abspielen`, `voraus`).
 Danach rechnet der Prozessor je Bild nur Ecken: 23 Federn stellen die Haltung
 (`figurTakt`), jede Faust drückt eine Beule ins Netz, die nachschwabbelt
 (`DELLEN`), dann die Kamera, die mit dem Kopf ausweicht. Der Hintergrund sind
