@@ -758,6 +758,22 @@
     "klavierzuegler.donner": { s: "donner" },
     "klavierzuegler.wind": { s: "a-wind", schleife: true },
     "klavierzuegler.rollen": { s: "a-kies", schleife: true },
+    // Trychler: die Treichel (tief, je Treffer im selben Schwung ein Ton höher
+    // auf dem Hackbrett), die Geister am Rand, der Schnabel der Geiss, der Wind.
+    "trychler.wind": { s: "a-wind", schleife: true },
+    "trychler.schlag": { s: "glocke" },
+    "trychler.treffer": { s: "hackbrett" },
+    "trychler.weg": { s: "verpuffen" },
+    "trychler.kommt": { s: "atem" },
+    "trychler.zuckt": { s: "klack" },
+    "trychler.schnabel": { s: "holzblock" },
+    "trychler.stoss": { s: "woosh-kurz" },
+    "trychler.prall": { s: "einschlag" },
+    "trychler.bozen": { s: "donner" },
+    "trychler.wirr": { s: "rip" },
+    "trychler.schritt": { s: "knirschen" },
+    "trychler.ort": { s: "glocke" },
+    "trychler.aus": { s: "whomp" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -802,6 +818,7 @@
     shadowPlay: "schattentheater",
     lampLighter: "laternenanzuender",
     pianoHoist: "klavierzuegler",
+    bellRinger: "trychler",
   };
 
   // ---------------------------------------------------------------------------

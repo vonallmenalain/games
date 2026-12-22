@@ -154,6 +154,7 @@
     { id: "shadowPlay", seite: "schattentheater", page: "schattentheater" },
     { id: "lampLighter", seite: "laternenanzuender", page: "laternenanzuender" },
     { id: "pianoHoist", seite: "klavierzuegler", page: "klavierzuegler" },
+    { id: "bellRinger", seite: "trychler", page: "trychler" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -202,6 +203,7 @@
     shadowPlay: "2026-12-17",
     lampLighter: "2026-12-17",
     pianoHoist: "2026-12-22",
+    bellRinger: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -346,6 +348,8 @@
     // Klavierzügler: neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben, es kommt zu seinen Lieblingen
     // und wird dort beurteilt.
     pianoHoist: 1,
+    // Trychler: neu im Dezember 2026, vorerst zuoberst zum Ausprobieren.
+    bellRinger: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -641,6 +645,10 @@
     // Klavierzügler: Aus der Saat entsteht dasselbe Haus, und c hält für jeden Schritt, welche Seite
     // gezogen wurde – der Lauf entsteht daraus Schritt für Schritt neu.
     pianoHoist: { fassung: "k1", eingabe: "c" },
+    // Trychler: a, b ist je Schritt, wohin der Finger den Trychler führt (Viertel-Einheiten), c = 1 am
+    // Schluss; die Geister kommen aus der Saat, der Kern rechnet denselben Lauf neu – trychler.js,
+    // zuschauenTakt.
+    bellRinger: { fassung: "t1", eingabe: "abc" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
