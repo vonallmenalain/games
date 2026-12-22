@@ -34,9 +34,9 @@
  * Schritt neu entstehen.
  *
  * Das Bild (WebGL 2): Alle Figuren sind gedrehte und gezogene Körper wie
- * Statuetten, beleuchtet aus gemalten Kugeln (MATCAPS); der Boden spiegelt,
+ * Statuetten, beleuchtet aus gemalten Kugeln (KUGELN); der Boden spiegelt,
  * weil der Saal darunter noch einmal auf dem Kopf steht. Für die Gläser wird
- * der Saal klein ein zweites Mal gemalt (umgebung): Sie brechen ihn, und das
+ * der Saal klein ein zweites Mal gemalt (maleWelt): Sie brechen ihn, und das
  * Tablett spiegelt die Leuchter. Ohne WebGL zeichnet maleFlach ein
  * einfacheres Bild derselben Welt.
  */
@@ -83,24 +83,24 @@
       NEIG: 1.5, NEIG_BIS: 1.5,
       // Kippen an der Lippe, je Art [Rückstellung, Hebel, Winkel]: 0 Schale,
       // 1 Eisbecher (hoch, schmaler Fuss).
-      KIPP: [[27, 5.6, 0.36], [15, 4.8, 0.26]],
+      KIPP: [[32, 5.2, 0.4], [18, 4.8, 0.3]],
       LIPPE: 0.25, SCHWER: [1, 1.7],
       // Die Gäste: So nah genügt; die Serie zählt bis SERIE_BIS.
       REICH: 1.0, SERIE_BIS: 5,
       // Die Bar: ab hier (|x|) reicht der Barmann herüber; so viele Gläser
       // fasst das Tablett.
-      BAR_X: 1.0, BAR_T: 1.1, VOLL: 14, NACH_T: 0.11, NACH_V: 0.7,
+      BAR_X: 1.0, BAR_T: 1.1, BAR_ALLE: [10.5, 8.5], VOLL: 14, NACH_T: 0.11, NACH_V: 0.7,
       // Radien der Hindernisse.
       RAD: { paar: 0.42, walzer: 0.44, saeule: 0.27, kellner: 0.3, dackel: 0.24 },
       // Stufen: so lange (s) schweben die Gläser; Charleston: Schlag, Dauer, Tempo.
       HUPF_T: 0.13, HUPF_V: 0.16, STUFE_DT: 0.3,
       CH_T: 6.6, CH_SCHLAG: 0.48, CH_TEMPO: 1.22, CH_HAFT: 0.45, CH_V: 0.09,
       // Drehbühne: zwei Wogen, erst zur Seite s, dann zurück.
-      DR_T: 3.6, DR_A: 3.3,
+      DR_T: 3.6, DR_A: 2.8,
       // Konfettikanone: Ansage, Stoss.
-      KA_AN: 1.6, KA_V: 0.72,
+      KA_AN: 1.6, KA_V: 0.58,
       // Das Schiff: Schlag und Stärke des Schwankens.
-      SCHIFF_AB: 64, SCH_T: 6.2, SCH_A0: 0.9, SCH_A1: 2.7,
+      SCHIFF_AB: 64, SCH_T: 6.2, SCH_A0: 0.6, SCH_A1: 1.9,
       // Der Akkord: Stossen alle Gläser in dieser Zeit aneinander, stösst der
       // Saal mit an – so viele Gäste nehmen dann von überall ein Glas.
       AKK_T: 0.14, AKK_N: 5, AKK_V: 0.18, AKK_GAESTE: 4, AKK_RUHE: 9,
@@ -139,7 +139,7 @@
     const ABSTAND = Z.ABSTAND || [[0, 1.75], [20, 1.5], [45, 1.22], [75, 1.0], [110, 0.82], [150, 0.68], [220, 0.54]];
     const abstand = (t) => ausTafel(ABSTAND, t);
     // Wie voll die Bar das Tablett macht.
-    const FUELL = Z.FUELL || [[0, 6], [10, 7], [30, 9], [60, 11], [100, 13], [200, 14]];
+    const FUELL = Z.FUELL || [[0, 6], [10, 8], [30, 10], [60, 12], [100, 13], [200, 14]];
 
     // Die Säle: ab wann, welcher.
     const SAELE = [[0, "foyer"], [19, "spiegel"], [41, "winter"], [K.SCHIFF_AB, "schiff"]];
@@ -304,7 +304,7 @@
         W.sonder = W.t + lerp(9, 5, d) * (0.8 + 0.5 * z());
         return;
       }
-      if (T - W.bar > lerp(10.5, 8.5, d) && !(W.i < FEST.length && /becher|pyramide/.test(FEST[W.i][1]) && FEST[W.i][0] - T < 6)) {
+      if (T - W.bar > lerp(K.BAR_ALLE[0], K.BAR_ALLE[1], d) && !(W.i < FEST.length && /becher|pyramide/.test(FEST[W.i][1]) && FEST[W.i][0] - T < 6)) {
         W.t = T;
         W.t += bar(W, T, T > 70 && z() < 0.35 ? "pyramide" : T > 37 && z() < 0.6 ? "becher" : "schalen");
         return;
@@ -458,7 +458,7 @@
         if (S.nachT <= 0) { S.nachT = K.NACH_T; const n = S.nach.shift(); aufsTablett(S, n.art, n.s); }
       }
       // Ganz am Anfang verzeiht das Tablett noch mehr.
-      glaeser(S, -K.KOPPEL * lerp(0.76, 1, clamp((t - 5) / 15, 0, 1)) * S.a + zug, haft);
+      glaeser(S, -K.KOPPEL * lerp(0.86, 1, clamp((t - 5) / 12, 0, 1)) * S.a + zug, haft);
       if (!S.aus && S.prosit > 0 && t - S.prositT > 9) S.prosit = 0;
     }
 
@@ -2223,12 +2223,13 @@
   // Für Neue: ein Wort an Ort und Stelle, beim ersten Mal.
   const WORT = { gast: "Nah vorbei!", paar: "Ausweichen!", bar: "Neue Gläser", dackel: "Dackel!", saeule: "Ausweichen!", walzer: "Sie tanzen quer!", stufen: "Stufen: ruhig halten", becher: "Eisbecher kippt leicht", charleston: "Charleston: ruhig halten", buehne: "Drehbühne: gegenlenken", kanone: "Konfettikanone!" };
   function worteMalen() {
-    const S = state.S, W = S.W, da = new Set(); let gemalt = false;
+    const S = state.S, W = S.W, da = new Set(); let gemalt = false, vorX = -999, vorY = 0;
     for (let k = S.vorn; k < W.dinge.length; k += 1) {
       const D = W.dinge[k], u = D.T - S.t; if (u > 2.6) break; const was = D.wie === "becher" ? "becher" : D.art;
       if (u < 0.12 || da.has(was) || !WORT[was] || (state.gelesen[was] ?? D.nr) !== D.nr) continue; da.add(was); state.gelesen[was] = D.nr;
       const r = kern.zVon(W, D, S.t, state.bz) + ZURUECK, p = saalPunkt(D.art === "bar" ? D.s * 1.7 : kern.xVon(D, S.t), was === "gast" ? 2.95 : D.art === "dackel" ? 1.0 : D.r ? 2.1 : 1.2, Math.max(1.6, r)), a = clamp((2.6 - u) * 4, 0, 1) * clamp((u - 0.12) * 6, 0, 1);
-      g.globalAlpha = a; const px = Math.round(clamp(view.cssW * 0.042, 15, 21)); g.font = `800 ${px}px 'Avenir Next', 'Futura', system-ui, sans-serif`; const b = g.measureText(WORT[was]).width + px * 1.3, x = clamp(p.x, b / 2 + 8, view.cssW - b / 2 - 8), y = clamp(p.y, 70, view.cssH * 0.5);
+      g.globalAlpha = a; const px = Math.round(clamp(view.cssW * 0.042, 15, 21)); g.font = `800 ${px}px 'Avenir Next', 'Futura', system-ui, sans-serif`; const b = g.measureText(WORT[was]).width + px * 1.3, x = clamp(p.x, b / 2 + 8, view.cssW - b / 2 - 8); let y = clamp(p.y, 70, view.cssH * 0.5);
+      if (Math.abs(x - vorX) < view.cssW * 0.5 && Math.abs(y - vorY) < px * 2.2) y = vorY + (y > vorY && vorY + px * 2.3 < view.cssH * 0.5 ? 2.2 : -2.2) * px; vorX = x; vorY = y;
       g.fillStyle = D.r || D.art === "kanone" ? "rgba(150,12,26,0.94)" : "rgba(14,52,40,0.94)"; g.strokeStyle = "#f3cf78"; g.lineWidth = 2; g.beginPath(); g.rect(x - b / 2, y - px * 0.95, b, px * 1.9); g.fill(); g.stroke(); g.fillStyle = "#fff6dc"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(WORT[was], x, y + 1); g.globalAlpha = 1; gemalt = true;
     }
     return gemalt;
@@ -2338,7 +2339,7 @@
 
     shell.clear();
     state.beruehrung = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
-    promptEl = shell.el("p", "cm-prompt cha-prompt", `${state.beruehrung ? "Wisch" : "Lenk mit Maus oder ← →"} nach links und rechts: Wer die Hand hebt, nimmt im Vorbeigehen ein Glas. Lass keins fallen und remple niemanden an!`);
+    promptEl = shell.el("p", "cm-prompt cha-prompt", `${state.beruehrung ? "Wisch" : "Lenk mit Maus oder ← →"} nach links und rechts: Wer die Hand hebt, nimmt sich ein Glas. Lass keins fallen und remple niemanden an!`);
     shell.play.append(promptEl, buildPlatz());
     view.cssW = 0;
     messen();

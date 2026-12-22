@@ -3,7 +3,7 @@
  * ---------------------------------------------------------------------------
  * Der schnellste Sturz der Welt: Ein Wanderfalke fliegt hoch durch ein
  * Alpental, man schaut ihm über den Rücken. Halten legt die Flügel an – er
- * stürzt, bis gegen 380 km/h –, loslassen öffnet sie: Er fängt sich ab und
+ * stürzt, bis gegen 390 km/h –, loslassen öffnet sie: Er fängt sich ab und
  * schiesst mit allem Schwung wieder hinauf. Der Finger lenkt dabei links und
  * rechts, relativ, egal wo er liegt.
  *
@@ -34,8 +34,8 @@
  * Das Bild (WebGL 2): Das Tal entsteht in Stücken von K.STUECK Metern aus
  * demselben Höhenfeld, mit dem der Kern rechnet, jedes ein einziges Netz aus
  * Flächen mit eingebackenem Licht, voraus gebaut und über mehrere Bilder
- * verteilt (stueckTakt). Dazu Himmel, Wasser, der Falke (Feder für Feder,
- * falkeBauen), Dinge und Lichter. Ohne WebGL zeichnet maleFlach dasselbe Tal
+ * verteilt (talBauen). Dazu Himmel, Wasser, der Falke (Feder für Feder,
+ * falkeStellen), Dinge und Lichter. Ohne WebGL zeichnet maleFlach dasselbe Tal
  * als gestaffelte Silhouetten.
  */
 (() => {
@@ -70,11 +70,13 @@
       KIPP: 3.5, ZIEH: 2.75,
       // Der Widerstand: angelegt (WT · v²), offen (wc + WO · v²).
       WT: 0.0009, WO: 0.00085,
+      // Ab hier wird die Luft hart: Schneller als rund 390 km/h wird er kaum.
+      V_SATT: 92,
       KMH: 3.9,
       // Der Schlag: so schnell muss er sein; je STUFE mehr Tempo ein Punkt mehr.
       V_SCHLAG: 46, STUFE: 12.9, TRIFFT: 5.6,
       SERIE: 6.5, SERIE_MAX: 5,
-      // Tief abfangen: so nah am Boden gibt es einen, so nah zwei Punkte.
+      // Tief abfangen: so nah am Boden gibt es einen Punkt, so nah drei.
       TIEF1: 10, TIEF2: 5, V_TIEF: 52,
       BOGEN: 3, ADLER: 2, ADLER_ZEIT: 1.55,
       LEIB: 0.6,
@@ -214,8 +216,8 @@
     // ---------------------------------------------- was im Tal geschieht
     // Wie es sich mit der Strecke zuspitzt.
     const tempo = (z) => 1.1 + 0.42 * weich(500, 5600, z) + (z > 5600 ? (z - 5600) / 20000 : 0);
-    const wc = (z) => 3.6 + 3.7 * weich(500, 5200, z) + (z > 5200 ? (z - 5200) / 900 : 0);
-    const kraft = (z) => 11.5 - 3 * weich(700, 6000, z);
+    const wc = (z) => 3.6 + 2.9 * weich(500, 5000, z) + (z > 5000 ? (z - 5000) / 620 : 0);
+    const kraft = (z) => 12.4 - 4 * weich(2500, 8000, z);
 
     // Die Beute. Eine Taube fliegt geradeaus, eine Schnepfe schlägt Haken,
     // Enten ziehen tief über dem See.
@@ -285,7 +287,7 @@
         for (let i = 0; i < 3; i += 1) beuteDazu(W, "e", z - 20 + i * 20, u + (i - 1) * 9, grund(z) + 15 + i * 1.5);
       },
       see(W, z) { W.seen.push({ z0: z - 120, z1: z + 120, u: 0, w: breite(z) * 0.55 }); },
-      aufwind(W, z, o) { W.aufwind.push({ z, u: platzU(W, z, 0.38), ru: 14, rz: 36, neu: Boolean(o.neu), ein: 0 }); },
+      aufwind(W, z, o) { W.aufwind.push({ z, u: platzU(W, z, 0.38), ru: 18, rz: 40, neu: Boolean(o.neu), ein: 0 }); },
       bogen(W, z, o) {
         const s = weich(1100, 5200, z);
         W.bogen.push({ z, u: platzU(W, z, 0.22), w: 35 - 13 * s, h: 55 - 16 * s, oben: 70 - 17 * s + 4 * wuerfel(W), durch: 0, neu: Boolean(o.neu) });
@@ -346,7 +348,7 @@
       const S = {
         W, tick: 0, ms: 0, t: 0, z: 0, y: K.START_Y, u: 0, vu: 0, v: K.V0, g: -0.12, w: 0, f: 1, halt: false, halteT: 0, uz: 0, drift: 0,
         punkte: 0, pBeute: 0, pTief: 0, pBogen: 0, pAdler: 0, schlaege: 0, serie: 0, serieBest: 0, serieBis: -1, vMax: K.V0, sturzMax: 0, sturzAb: 0,
-        ziel: null, tief: false, tiefMin: 99, lupe: 0, taumel: 0, kniff: 0, los: -9, gestuerzt: false, losT: -9, instinkt: true, hg: 0, hgT: -9,
+        ziel: null, tief: false, tiefMin: 99, lupe: 0, taumel: 0, kniff: 0, los: -9, gestuerzt: false, losT: -9, satt: 0, instinkt: true, hg: 0, hgT: -9,
         boden: 0, aus: false, grund: "", ereignis: [], bAb: 0,
       };
       S.boden = boden(W, 0, 0);
@@ -388,7 +390,7 @@
       s.w += (wz - s.w) * Math.min(1, dt * 17);
       s.g += s.w * dt;
       const wo = s.kniff > 0 ? 0 : wc(s.z) + (s.y - grund(s.z) > 165 ? 0.05 * (s.y - grund(s.z) - 165) : 0);
-      const brems = s.f * (wo + K.WO * s.v * s.v) + (1 - s.f) * K.WT * s.v * s.v;
+      const brems = s.f * (wo + K.WO * s.v * s.v) + (1 - s.f) * K.WT * s.v * s.v + (s.v > K.V_SATT ? 0.3 * (s.v - K.V_SATT) * (s.v - K.V_SATT) : 0);
       const si = sin(s.g), co = cos(s.g);
       s.v += (-K.G * si * (s.kniff > 0 ? 0.62 : 1) - brems) * dt;
       if (auf > 0 && !halt && s.v < 34) s.v += 30 * auf * dt;
@@ -399,7 +401,7 @@
       s.vu += (wunsch - s.vu) * Math.min(1, dt * 7.5);
       s.u += s.vu * dt;
       s.z += s.v * co * dt;
-      s.y += (s.v * si + 34 * auf * s.f) * dt;
+      s.y += (s.v * si + 40 * auf * s.f) * dt;
     }
     // Welcher Vogel im Sturz vor ihm liegt: der mit dem kleinsten Winkel zur
     // Flugrichtung. Setzt peil.
@@ -512,7 +514,7 @@
     }
 
     const meld = (S, art, o) => { const e = o || {}; e.art = art; e.z ??= S.z; e.u ??= S.u; e.y ??= S.y; S.ereignis.push(e); return e; };
-    const punkteFuer = (v) => 1 + klemm(fl((v - K.V_SCHLAG) / K.STUFE), 0, v >= 101 ? 5 : 4);
+    const punkteFuer = (v) => 1 + klemm(fl((v - K.V_SCHLAG) / K.STUFE), 0, 4);
 
     // Wie nah es am Boden zu spät ist: 0 weit weg, 1 jetzt öffnen (dann bleibt
     // noch eine Viertelsekunde), darüber zu spät. Der Schatten zeigt es.
@@ -574,7 +576,8 @@
       }
       const b = halt ? peilen(S, W, t, S.bAb) : null;
       S.ziel = b;
-      const auf = aufwindBei(W, S.u, S.y, S.z);
+      // Wer lange nichts schlägt, wird müde: Der Aufwind trägt ihn immer weniger.
+      const auf = aufwindBei(W, S.u, S.y, S.z) * (1 - weich(16, 32, t - S.satt));
       // Der Kniff: im Sturz geöffnet, genau im Aufwind.
       if (auf > 0.05 && S.kniff <= 0 && !halt && t - S.losT < 0.3 && S.tief && S.v >= 66) {
         S.kniff = 1.5; S.v += 20; S.tief = false; S.serieBis = Math.max(S.serieBis, t) + 5; meld(S, "kniff");
@@ -586,6 +589,7 @@
       S.hilfe = 0.55 * (1 - weich(500, 1500, S.z)) * weich(46, 14, luft(S)) + 0.12;
       if (!halt) S.hgT = -9;
       flug(S, halt, ziel, dt, halt ? nase(S, b, t) : null, b ? peil.u : null, b ? peil.heim : 0, auf);
+      if (S.v > 102 && S.kniff <= 0) S.v = 102;
       S.boden = boden(W, S.u, S.z);
       if (S.v > S.vMax) S.vMax = S.v;
       if (halt && S.sturzAb - S.y > S.sturzMax) S.sturzMax = S.sturzAb - S.y;
@@ -601,7 +605,7 @@
         if (halt && S.v >= K.V_SCHLAG && d < r) {
           p.weg = 2; p.wegT = t;
           S.serie = t < S.serieBis ? S.serie + 1 : 1;
-          S.serieBis = t + K.SERIE;
+          S.serieBis = t + K.SERIE; S.satt = t;
           if (S.serie > S.serieBest) S.serieBest = S.serie;
           const n = punkteFuer(S.v) + Math.min(S.serie - 1, K.SERIE_MAX);
           S.punkte += n; S.pBeute += n; S.schlaege += 1;

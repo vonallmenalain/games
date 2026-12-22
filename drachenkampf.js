@@ -886,7 +886,8 @@
     }
     klGlocke?.setze?.(zittert);
     klGlocke?.laut(tot ? 0 : zittert * 0.75);
-    let wind = clamp(Math.abs(S.wind) / 330, 0, 1);
+    // Die leichte Brise ist stumm; hören soll man die Böe, auch schon, wenn sie erst kommt.
+    let wind = clamp((Math.abs(S.wind) - K.BRISE) / 260, 0, 1);
     for (const b of S.W.boeen) if (t >= b.t0 && t < b.tA) wind = Math.max(wind, 0.4 * clamp((t - b.t0) * 2, 0, 1));
     if (wind > 0.02 && !klWind) klWind = klang()?.kulisse?.("drachenkampf.wind", { laut: 0 }) || null;
     klWind?.setze?.(0.35 + 0.6 * wind);
@@ -2073,7 +2074,9 @@
   }
 
   // Fremde Schnüre kommen von irgendwo hinter den Häusern: Das Stück unter dem
-  // Anker wird vor der nahen Stadt gemalt und verschwindet hinter ihr.
+  // Anker wird vor der nahen Stadt gemalt und verschwindet hinter ihr – und wer
+  // aussen steht, wo die Häuser höher sind, dessen ganze Schnur.
+  const aussen = (e) => Math.abs(e.f.ax) > 500;
   function schnurFuesse(r) {
     aufBogen();
     for (const e of state.S.fremde) {
@@ -2090,6 +2093,7 @@
       const dy = Math.max(20, P0.y - e.f.ay), k = Math.min(4, Math.max(0, e.f.ay - 40) / dy), ux = e.f.ax - (P0.x - e.f.ax) * k, uy = e.f.ay - (P0.y - e.f.ay) * k;
       farben(rot ? CREME : SCHWARZ, CREME, CREME, rot ? 0.95 : 0.72); band(Q.strich, ux, uy, e.f.ax, e.f.ay, (rot ? 11.1 : 10.7) * view.fein);
       const f = rot ? ROT_SCHNUR : SCHNUR; farben(f, f, f, 1); band(Q.strich, ux, uy, e.f.ax, e.f.ay, (rot ? 5.6 : 5.2) * view.fein);
+      if (aussen(e)) schnurMalen(e.f.ax, e.f.ay, x, y, kern.FREMD_DURCH, f, rot ? 5.6 : 5.2, 1, 0, 10, rot ? CREME : SCHWARZ);
     }
   }
   function zeichneStadt(r) {
@@ -2153,6 +2157,7 @@
         for (let i = 0; i < 3; i += 1) if (e.schnur[i]) schnurMalen(kern.MEISTER_ANKER[i], 190, kern.meisterFuss(e, i) + e.vx * r, y - 60, 0.03, ROT_SCHNUR, 7, 1, 0, 12, CREME, 6);
         continue;
       }
+      if (aussen(e)) continue;
       const rot = e.art === "jaeger" || e.art === "saeger";
       schnurMalen(e.f.ax, e.f.ay, x, y, kern.FREMD_DURCH, rot ? ROT_SCHNUR : SCHNUR, rot ? 5.6 : 5.2, 1, 0, 10, rot ? CREME : SCHWARZ);
     }

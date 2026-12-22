@@ -1296,13 +1296,13 @@
   // von Vierecken aus dem Bogen
   // ---------------------------------------------------------------------------
   const VS_PLATZ = `#version 300 es
-  in vec2 aOrt; out vec2 vUv; out vec2 vW; uniform vec4 uKam;
-  void main() { vUv = aOrt; vW = vec2(uKam.x + aOrt.x * uKam.z, uKam.y - aOrt.y * uKam.w); gl_Position = vec4(aOrt.x * 2.0 - 1.0, 1.0 - aOrt.y * 2.0, 0.0, 1.0); }`;
+  in vec2 aOrt; out vec2 vUv; out vec2 vW; out float vOben; uniform vec4 uKam;
+  void main() { vUv = aOrt; vOben = uKam.y; vW = vec2(uKam.x + aOrt.x * uKam.z, uKam.y - aOrt.y * uKam.w); gl_Position = vec4(aOrt.x * 2.0 - 1.0, 1.0 - aOrt.y * 2.0, 0.0, 1.0); }`;
   const FS_PLATZ = `#version 300 es
   precision highp float;
   uniform sampler2D uSzene, uNebel, uRausch;
   uniform vec3 uO, uU, uN, uD, uH; uniform vec4 uZug; uniform vec4 uMond; uniform vec3 uLat[3]; uniform vec4 uBlitz; uniform float uAmb;
-  in vec2 vUv; in vec2 vW; out vec4 farbe;
+  in vec2 vUv; in vec2 vW; in float vOben; out vec4 farbe;
   void main() {
     vec3 s = texture(uSzene, vUv).rgb;
     vec3 n = texture(uNebel, vUv).rgb;
@@ -1311,7 +1311,7 @@
     vec2 p = vW * vec2(0.052, 0.078) - weg * vec2(0.10, -0.13);
     float a = texture(uRausch, p + uZug.xy).r, b = texture(uRausch, p * 2.35 + uZug.zw).g;
     float wolke = a * 0.62 + b * 0.38;
-    float hoehe = clamp(vW.y / min(13.0, uKam.y * 0.96), 0.0, 1.0);
+    float hoehe = clamp(vW.y / min(13.0, vOben * 0.96), 0.0, 1.0);
     // Himmel, Mond, Sterne
     vec3 himmel = mix(uU, uO, smoothstep(0.25, 1.1, vW.y / 15.0));
     vec2 zm = vW - uMond.xy; float dm = length(zm);
@@ -1446,7 +1446,7 @@
       gl = ohne ? null : canvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" });
       if (gl) grafikBauen();
     } catch (fehler) {
-      console.warn(fehler);
+      console.error(fehler);
       gl = null; bild.ok = false;
       canvas = canvas.cloneNode(false);
     }
@@ -1545,7 +1545,8 @@
       const q = (((wy * 18 + kam.zy * 256 + 5120 - N.v[o] * 20) & 255) * 256 + ((wx * 12 + kam.zx * 256 + 5120 - N.u[o] * 20) & 255)) * 4, w = r.d[q] / 255;
       let g = 0; for (let k = 0; k < 3; k += 1) { const zx = wx - K.LAT[k].x, zy = wy - K.LAT[k].y; g += warm[k] / (1 + (zx * zx + zy * zy) * 0.5); }
       const zx = wx - kam.bx, zy = wy - kam.by; const bl = kam.blitz / (1 + (zx * zx + zy * zy) * kam.bw);
-      p[o * 4] = (JETZT.n[0] * (0.7 + 0.5 * w) + g * 0.8 + bl) * 255; p[o * 4 + 1] = (JETZT.n[1] * (0.7 + 0.5 * w) + g * 0.5 + bl * 0.9) * 255; p[o * 4 + 2] = (JETZT.n[2] * (0.7 + 0.5 * w) + g * 0.2 + bl * 0.7) * 255;
+      const mw = 1 - Math.exp(-g * 1.5), ew = 0.6 + 0.55 * w;
+      p[o * 4] = (lerp(JETZT.n[0] * (0.7 + 0.5 * w), ew, mw) + bl) * 255; p[o * 4 + 1] = (lerp(JETZT.n[1] * (0.7 + 0.5 * w), 0.6 * ew, mw) + bl * 0.86) * 255; p[o * 4 + 2] = (lerp(JETZT.n[2] * (0.7 + 0.5 * w), 0.26 * ew, mw) + bl * 0.6) * 255;
       p[o * 4 + 3] = clamp(N.d[o] * (0.12 + 0.6 * w) * (wy < 0 ? 0.55 : 1) + g * 0.25 + bl * 0.3, 0, 0.94) * 255;
     }
     N.klein.getContext("2d").putImageData(N.daten, 0, 0);
@@ -1554,14 +1555,14 @@
   // Weisse Lichter werden je Farbe einmal getönt und aufgehoben.
   const getoent = new Map();
   function getoentes(q) {
-    const r = Math.min(7, Math.round(TON.r * 7)), gg = Math.min(7, Math.round(TON.g * 7)), b = Math.min(7, Math.round(TON.b * 7));
-    if (r === 7 && gg === 7 && b === 7) return null;
-    const key = (q[0] * 2048 + q[1]) * 512 + (r << 6 | gg << 3 | b);
+    const r = Math.min(15, Math.round(TON.r * 15)), gg = Math.min(15, Math.round(TON.g * 15)), b = Math.min(15, Math.round(TON.b * 15));
+    if (r === 15 && gg === 15 && b === 15) return null;
+    const key = (q[0] * 2048 + q[1]) * 4096 + (r << 8 | gg << 4 | b);
     let c = getoent.get(key); if (c) return c;
     if (getoent.size > 240) getoent.clear();
     const f = Math.min(1, 160 / Math.max(q[2], q[3])); c = leinwand(q[2] * f, q[3] * f);
     const x = c.getContext("2d"); x.drawImage(bogenMalen(), q[0], q[1], q[2], q[3], 0, 0, c.width, c.height);
-    x.globalCompositeOperation = "multiply"; x.fillStyle = `rgb(${r * 36}, ${gg * 36}, ${b * 36})`; x.fillRect(0, 0, c.width, c.height);
+    x.globalCompositeOperation = "multiply"; x.fillStyle = `rgb(${r * 17}, ${gg * 17}, ${b * 17})`; x.fillRect(0, 0, c.width, c.height);
     x.globalCompositeOperation = "destination-in"; x.drawImage(bogenMalen(), q[0], q[1], q[2], q[3], 0, 0, c.width, c.height);
     getoent.set(key, c); return c;
   }

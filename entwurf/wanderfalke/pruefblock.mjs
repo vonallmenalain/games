@@ -89,7 +89,7 @@
     const steigt = (l) => l.every((v, i) => i === 0 || v >= l[i - 1]) && l.at(-1) > l[0];
     pruefe(steigt(befund.kurve.tempo) && steigt(befund.kurve.sinkt) && befund.kurve.breit.at(-1) < befund.kurve.breit[0] * 0.6, `Wanderfalke: Es wird mit der Strecke nicht schwerer: ${JSON.stringify(befund.kurve)}`);
     pruefe(befund.schlag.schnell.schlag && befund.schlag.schnell.p >= 3 && befund.schlag.langsam.weg && befund.schlag.langsam.p === 0 && befund.schlag.offen.weg && befund.schlag.offen.p === 0
-      && befund.stufen.join() === "1,2,3,4,6,6", `Wanderfalke: Er schlägt nicht nur im Sturz und schnell genug, oder die Punkte stimmen nicht: ${JSON.stringify([befund.schlag, befund.stufen])}`);
+      && befund.stufen.join() === "1,2,3,4,5,5", `Wanderfalke: Er schlägt nicht nur im Sturz und schnell genug, oder die Punkte stimmen nicht: ${JSON.stringify([befund.schlag, befund.stufen])}`);
     pruefe(befund.warnung.every((w) => w.frist >= 500 && w.lebt), `Wanderfalke: Der Schatten warnt zu spät: ${JSON.stringify(befund.warnung)}`);
 
     // Quer dasselbe Tal, derselbe Lauf.

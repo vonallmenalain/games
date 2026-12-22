@@ -1,5 +1,51 @@
 /*
  * boxbude.js – Boxbude.
+ * ---------------------------------------------------------------------------
+ * Jahrmarkt um 1900: Man steht selbst im Ring, schaut aus den eigenen Augen,
+ * unten im Bild die eigenen roten Fäuste, vor sich ein Koloss von Gegner –
+ * gemalt wie ein Plakat vom Lithografen: dicke Tuschränder, wenige Farben,
+ * Schatten aus Kreidekorn, Gaslicht von unten.
+ *
+ * Zwei Gesten: Wischen weicht aus (links, rechts; nach unten duckt), Tippen
+ * links oder rechts schlägt mit dieser Faust. Pfeile und A/D ebenso. Aus dem
+ * Aufsetzen allein weiss man noch nicht, was es wird: Die Faust hebt sich
+ * sofort, nach RUHIG schlägt sie los, und wird aus dem Tipp doch noch ein
+ * Wischen, kommt sie nicht an (Eingaben 6 bis 8).
+ *
+ * Jeder Schlag ist angekündigt: erst die Eigenheit des Gegners, dann das
+ * Zeichen – die Faust, die gleich kommt, leuchtet auf (Farbe, Strahlenkranz,
+ * Schulter, Gesicht, Ruf) –, dann der Flug. Weg von der Faust, und sein Schwung
+ * geht ins Leere: Er steht offen (Sterne kreisen), und jeder Schlag zählt.
+ * Wer schlägt, solange er in Deckung ist, prallt ab und macht ihn hastig.
+ *
+ *   b Bäckermeister  wischt sich erst die Hand an der Schürze ab
+ *   m Matrose        lässt den Arm kreisen, schlägt links und rechts
+ *   t Turnlehrer     täuscht an; erst wenn der Schnauz zuckt, gilt es
+ *   k Kraftmensch    holt tief Luft, dann der Rundschlag: ducken
+ *   h Känguru        hüpft, hüpft – und tritt beim dritten Mal: zur Seite
+ *   f feiner Herr    zieht den Hut; die Augen verraten die Reihenfolge
+ *   a Box-Automat    ein Takt aus Schlägen, der immer schneller wird
+ *
+ * Erst alle sieben in dieser Reihe, danach aus der Saat gemischt und mit
+ * jedem schneller (eile). Kein Lebensbalken: Beim ersten Treffer schwillt ein
+ * Auge zu, beim zweiten das andere und das Bild schwankt, der dritte ist
+ * der K. o.; wer einen Gegner umhaut, sieht wieder eine Stufe klarer.
+ *
+ * Punkte: ein Treffer 1, im letzten Moment des Fensters (K.GOLD, die Sterne
+ * werden golden) 2, ein K. o. K.KO. Und wer genau dann schlägt, wenn der
+ * andere losschlägt – ein einziger, sauberer Schlag –, trifft ihn im Schwung:
+ * Kreuzkonter, er fliegt durch die Zeltwand (landen, K.KREUZ). Das Spiel sagt
+ * es nirgends.
+ *
+ * Gerechnet wird in festen Schritten (K.TAKT_MS), alles Entscheidende hängt
+ * an Saat und Schritt. Aufgezeichnet werden nur die Eingaben (geist.js: a
+ * zählt die Proben, b der wievielte Gegner, c die Eingaben dreier Schritte
+ * zur Basis 9, dazu 729 am Ende); beim Zuschauen entsteht der Kampf aus Saat
+ * und Eingaben Schritt für Schritt neu.
+ *
+ * Aufbau: der Kern (ohne Bild), Handwerkszeug und Lithografie, die
+ * Druckerpresse (WebGL 2, sonst dasselbe in 2D), Zelt und Teile der sieben
+ * Figuren, ihre Haltungen, dann Klang, Ablauf, Zuschauen, Eingabe.
  */
 (() => {
   "use strict";

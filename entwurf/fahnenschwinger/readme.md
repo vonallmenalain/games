@@ -13,13 +13,13 @@ gehaltene Leertaste schwingt im Kreis, Loslassen wirft, Drücken greift zu.
 
 **Die Regel.** Quer über den Platz hängt ein Band. Jeder Wurf muss darüber,
 und mit jedem gelungenen steigt es (`hoehe(n)`: 3,95 m am Anfang, 6,3 m beim
-9. Wurf, 10 m beim 24.). Bleibt die Fahne darunter, reisst es: eine
+9. Wurf, 10,3 m beim 24.). Bleibt die Fahne darunter, reisst es: eine
 Verwarnung (die gelbe Karte oben rechts). Der Alphornbläser am Rand hält
 seinen Ton nur so lange, wie der Ring um die Hand reicht (`ton(n)`: 7,5 s,
 nach fünf Würfen 5,6, nach 15 noch 3,7, nach 50 noch 1,7) – wer bis dahin
 nicht wirft, bekommt ebenfalls eine. Die zweite im selben Akt beendet die
 Runde, ein neuer Akt löscht sie. Berührt die Fahne den Boden, ist sofort
-Schluss. **Punkte**, gutgeschrieben erst beim Fangen: 1 für den Wurf, 1 für
+Schluss – nur beim allerersten Wurf hebt er sie mit einer Verwarnung auf. **Punkte**, gutgeschrieben erst beim Fangen: 1 für den Wurf, 1 für
 jede halbe Drehung in der Luft (die grosse Zahl am Himmel zählt mit), 2 für
 den Knauf, das äusserste Ende des Griffs, 5 für einen gefangenen Zuwurf.
 Hoch und mit viel Drall zu werfen bringt also ein Mehrfaches – und die
@@ -47,7 +47,9 @@ Feuerwerk, Schnee.
 
 **Das Verborgene.** Wer die Fahne am Stück zweimal ganz im Kreis führt
 (`ROLL`), wickelt das Tuch um den Stock: Losgelassen fliegt sie wie ein
-Speer, rund doppelt so hoch, und entfaltet sich im Scheitel mit einem Knall.
+Speer, rund doppelt so hoch, entfaltet sich im Scheitel mit einem Knall und
+wirbelt fast ungebremst herunter: mehr halbe Drehungen, aber viel schwerer zu
+fangen.
 Im Spiel steht davon nichts.
 
 **Milde.** Ohne Schwung nach oben (`WURF0`) lässt er sie nicht los: Wer nur
@@ -86,6 +88,6 @@ gegen Ende zittert (`a-fah-alphorn`), dazu eigene Geräusche für Schnalzen,
 Griff, «Ahh», Treichel, Riss, Dohle, «Hopp!», Ruf und Boden.
 
 **Abgestimmt** mit einem Piloten, der verspätet sieht, streut und Neues erst
-liest (im Kern gerechnet, je 60 Läufe, mittlerer Lauf): erste Runde 19 s und
-6 Punkte, geübt 31 s und 42, Könner 60 s und 109, ohne Fehler 125 s und 225.
+liest (im Kern gerechnet, je 60 Läufe, mittlerer Lauf): erste Runde 20 s und
+7 Punkte, geübt 31 s und 42, Könner 67 s und 128, ohne Fehler 116 s und 246.
 Nichts tun, nur halten und hämmern enden nach 15 bis 19 s ohne Punkt.

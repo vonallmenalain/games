@@ -33,7 +33,7 @@
  * wird beim Laden einmal gemalt (stoffeMalen). In der Kugel spiegelt sich, was
  * wirklich um sie herum liegt: Ihr Schattierer verfolgt je Bildpunkt einen
  * Strahl zum Brett, zu den nächsten Löchern und Leisten und zu den Fenstern
- * der Werkstatt (KUGEL_FS). Ohne WebGL zeichnet maleFlach ein einfacheres Bild
+ * der Werkstatt (FS_K). Ohne WebGL zeichnet maleFlach ein einfacheres Bild
  * derselben Bretter.
  */
 (() => {
@@ -130,11 +130,11 @@
     // Saat aus TOPF, nie zweimal dasselbe hintereinander.
     const FEST = [
       ["start", 0], ["loecher", 0], ["zickzack", 0], ["steg", 0], ["loecher", 0.28], ["klappen", 0], ["feder", 0], ["scheibe", 0],
-      ["wippe", 0], ["loecher", 0.55], ["magnet", 0], ["zickzack", 0.55], ["murmeln", 0], ["steg", 0.55], ["treppe", 0], ["wege", 0.1],
-      ["glas", 0.1], ["klappen", 0.62], ["zeiger", 0.1], ["feder", 0.62], ["glas", 0.55], ["scheibe", 0.66], ["magnet", 0.66], ["murmeln", 0.62],
+      ["wippe", 0], ["loecher", 0.6], ["magnet", 0], ["zickzack", 0.66], ["murmeln", 0], ["steg", 0.68], ["treppe", 0.2], ["wege", 0.3],
+      ["glas", 0.2], ["klappen", 0.72], ["zeiger", 0.2], ["feder", 0.75], ["glas", 0.75], ["scheibe", 0.85], ["magnet", 0.85], ["murmeln", 0.7],
     ];
     const TOPF = ["loecher", "zickzack", "steg", "klappen", "feder", "scheibe", "wippe", "magnet", "murmeln", "treppe", "wege", "glas", "zeiger"];
-    const schwere = (k) => clamp(0.68 + (k - 24) / 40, 0.6, 1.3);
+    const schwere = (k) => clamp(0.82 + (k - 24) / 45, 0.6, 1.3);
 
     // Abstand eines Punkts vom Weg des Bretts.
     function wegAbstand(weg, x, y) {
@@ -239,7 +239,7 @@
       klappen(B, z, d) {
         const n = d < 0.7 ? 2 : 3, tief = lerp(1.0, 1.25, d), ab = lerp(2.65, 2.4, d);
         voll(B, 1.5 + n * ab + 0.4);
-        const P = lerp(4.4, 2.4, Math.min(1.1, d)), ph = z() * P;
+        const P = lerp(4.6, 2.9, Math.min(1.1, d)), ph = z() * P;
         punkt(B, 0, 0);
         for (let i = 0; i < n; i += 1) {
           const y = 1.75 + i * ab, p2 = ph + (i % 2 ? P * lerp(0.5, 0.3, d) : 0);
@@ -270,7 +270,7 @@
         B.feder.push({ x, y: yp, b, t: 0.34, vz, vy: (yb + 0.85 - yp) / T });
         // Ein Trichter führt hin, solange es neu ist.
         if (d < 0.75) { leiste(B, -2.8, 0.75, x - b - 0.2, 1.55, "quer"); leiste(B, 2.8, 0.75, x + b + 0.2, 1.55, "quer"); }
-        punkt(B, 0, 0); punkt(B, x, 1.2, 3); punkt(B, x, yp, 5); punkt(B, x, yb + 0.7, 5); punkt(B, x * 0.4, B.L);
+        punkt(B, 0, 0); punkt(B, x, 1.2, 3); punkt(B, x, yp, 5); punkt(B, x, yb + 0.7, 5); punkt(B, x * 0.9, yb + 1.6, 5); punkt(B, x * 0.55, B.L);
         glocke(B, x, (yp + yb + 0.85) / 2, 1.05);
         if (d > 0.3) for (const s of [-1, 1]) { const lx = clamp(x + s * lerp(1.7, 1.15, d), -2.3, 2.3); if (Math.abs(lx - x) > 0.98) B.loch.push({ x: lx, y: yb + 1.15, r: 0.44 }); }
       },
@@ -410,7 +410,7 @@
     // Was sich von selbst bewegt, nach t Sekunden
     // -------------------------------------------------------------------------
     // Wie weit eine Klapptür offen steht (0 zu, 1 auf). Bis WARNT Sekunden vorher glüht sie.
-    const WARNT = 0.95, SCHWENK = 0.16;
+    const WARNT = 1.15, SCHWENK = 0.16;
     function klappeOffen(q, t) {
       const u = bruch((t + q.ph) / q.P) * q.P, h = q.P / 2;
       if (u < SCHWENK) return 1 - u / SCHWENK;
@@ -960,6 +960,8 @@
   function staub(x, y, z, n, kraft = 1, c = [0.75, 0.6, 0.48]) { for (let i = 0; i < wenige(n); i += 1) teil(0, x + streu(1.4 * kraft), y + streu(0.3), z, streu(0.8 * kraft), streu(0.6 * kraft), 0.2 + Math.random() * 0.7, 0.6 + Math.random() * 0.7, 0.35 + Math.random() * 0.5 * kraft, c, { luft: 1.6, a: 0.28 }); }
   function schild(text, x, y, z, gold = true) { state.schilder.push({ text, x, y, z, l: 1.15, max: 1.15, gold }); }
 
+  // Die Zahl steht neben der Kugel, nicht auf ihr.
+  const neben = (x) => x + (x > 0.9 ? -0.95 : 0.95);
   function ereignisse(S) {
     for (let i = 0; i < S.ereignis.length; i += 1) {
       const e = S.ereignis[i], k = brett(S.W, S.k);
@@ -974,10 +976,10 @@
       } else if (e.art === "zeiger") { ton("kugellabyrinth.klack", { laut: 0.6, hoehe: 0.72 }, 160); state.stoss = Math.max(state.stoss, 0.15); }
       else if (e.art === "glocke") {
         ton("kugellabyrinth.glocke", { laut: 0.95, note: glockenTon() }, 0);
-        glanz(e.x, e.y, e.h + 0.35, 9); schild(`+${e.n}`, e.x, e.y, e.h + 1.1); kids()?.vibrate?.(8);
+        glanz(e.x, e.y, e.h + 0.35, 9); schild(`+${e.n}`, neben(e.x), e.y, e.h + 1.1); kids()?.vibrate?.(8);
       } else if (e.art === "stern") {
         ton("kugellabyrinth.stern", { laut: 1 }, 0);
-        glanz(e.x, e.y, e.h + 0.4, 22, [1, 0.9, 0.55], 1.6); schild(`+${e.n}`, e.x, e.y, e.h + 1.2); kids()?.vibrate?.([10, 30, 14]);
+        glanz(e.x, e.y, e.h + 0.4, 22, [1, 0.9, 0.55], 1.6); schild(`+${e.n}`, neben(e.x), e.y, e.h + 1.2); kids()?.vibrate?.([10, 30, 14]);
       } else if (e.art === "fuge") {
         ton("kugellabyrinth.fuge", { laut: 0.25 + clamp((e.v || 0) / 9, 0, 0.6) }, 80);
         const kasten = Math.floor(e.k / K.KASTEN);
@@ -986,7 +988,7 @@
       else if (e.art === "gerettet") {
         ton("kugellabyrinth.rettung", { laut: e.n ? 0.9 : 0.4 }, 120); kids()?.vibrate?.([12, 20, 12]);
         glanz(e.x, e.y, S.z + 0.3, 16, [1, 0.7, 0.3], 1.3);
-        if (e.n) schild(`+${e.n}`, e.x, e.y, S.z + 1.1);
+        if (e.n) schild(`+${e.n}`, neben(e.x), e.y, S.z + 1.1);
       } else if (e.art === "sprung") { ton("kugellabyrinth.klack", { laut: 0.8, hoehe: 1.3 }, 40); funken(S.x, S.y, S.z + 0.05, 8, 0.8); }
       else if (e.art === "landet") {
         const l = clamp(e.v / 8, 0.1, 1);
@@ -1264,6 +1266,8 @@
     } else c = raum(u_raum * r, 0.015);
     float f = 1.0 - max(dot(n, s), 0.0); f = f * f * f * f;
     c = c * mix(vec3(1.3, 1.36, 1.45), vec3(1.6), f) + (u_e1 + u_fenster * 0.045) * (0.25 + f * 1.6);
+    // Zum Umriss hin dunkler: So hebt sie sich auch von hellem Holz ab.
+    c *= mix(0.42, 1.0, smoothstep(0.08, 0.46, dot(n, s)));
     // Eine feine Gravur rollt mit – sonst sähe man einem Spiegel das Rollen nicht an.
     vec3 m = u_roll * n; float g = abs(m.z), z1 = smoothstep(0.035, 0.012, abs(g - 0.42)) + smoothstep(0.02, 0.006, abs(g - 0.54)) * 0.7;
     float p = smoothstep(0.965, 0.975, g) * smoothstep(0.998, 0.99, g);
@@ -2112,7 +2116,11 @@
     for (let k = S.k; k <= S.k + 1; k += 1) {
       const B = brett(S.W, k), text = B.neu ? HINWEIS[B.art] : "";
       if (!text || S.y > B.y0 + 1.6 || S.y < B.y0 - 7 || (state.auf.get(k) ?? 0) < 0.6) continue;
-      const p = schirmVon(0, B.y0 + 0.55, B.z0 + 0.1), a = clamp((B.y0 + 1.6 - S.y) / 0.8, 0, 1), gr = clamp(view.cssW * 0.042, 13, 21);
+      const kug = schirmVon(state.kugel.x, state.kugel.y, state.kugel.z + K.R).y, p = schirmVon(0, B.y0 + 0.55, B.z0 + 0.1);
+      // Der Kugel macht das Wort Platz.
+      const a = clamp((B.y0 + 1.6 - S.y) / 0.8, 0, 1) * clamp((Math.abs(p.y - kug) - 30) / 26, 0, 1);
+      if (a <= 0) continue;
+      const gr = clamp(view.cssW * 0.042, 13, 21);
       g.globalAlpha = a; g.font = `700 ${gr}px Georgia, "Times New Roman", serif`; g.textAlign = "center"; g.textBaseline = "middle";
       const w = Math.min(view.cssW - 16, g.measureText(text).width + gr * 1.6), h = gr * 1.9;
       g.fillStyle = "rgba(30,14,8,.82)"; g.beginPath(); if (g.roundRect) g.roundRect(p.x - w / 2, p.y - h / 2, w, h, h / 2); else g.rect(p.x - w / 2, p.y - h / 2, w, h); g.fill();
@@ -2294,7 +2302,7 @@
       points: punkte,
       rechnung: [
         { was: `${meter} m weit`, punkte: meter },
-        { was: `${S.glocken} ${S.glocken === 1 ? "Glöckchen" : "Glöckchen"}`, mal: `× ${K.GLOCKE}`, punkte: S.glocken * K.GLOCKE },
+        { was: `${S.glocken} Glöckchen`, mal: `× ${K.GLOCKE}`, punkte: S.glocken * K.GLOCKE },
         { was: `${S.sterne} ${S.sterne === 1 ? "Stern" : "Sterne"}`, mal: `× ${K.STERN}`, punkte: S.sterne * K.STERN },
         { was: `${rettung / K.RETTUNG} Mal am Rand gerettet`, mal: `× ${K.RETTUNG}`, punkte: rettung },
       ].filter((z, i) => !i || z.punkte > 0),

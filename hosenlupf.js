@@ -1634,14 +1634,15 @@
 
   // Die Ansage: Er scharrt, und im Sägemehl wächst die Richtung, in die er gleich will.
   function maleAnsage() {
-    const S = state.S, I = S.ki; if (S.ph !== "kampf" || (I.ph !== "ansage" && I.ph !== "angriff")) return;
-    const u = I.ph === "angriff" ? 1 : clamp(I.t / S.er.art.ansage, 0, 1), mx = (state.ich.da.hx + state.er.da.hx) / 2, weg = I.ph === "angriff" ? clamp(1 - I.t * 2.2, 0, 1) : 1, s = I.R;
+    // Auch die Antwort auf einen Lupf ins Leere sieht man kommen – nur kürzer.
+    const S = state.S, I = S.ki, k = I.konter > 0; if (S.ph !== "kampf" || (!k && I.ph !== "ansage" && I.ph !== "angriff")) return;
+    const u = k ? clamp(1.25 - I.konter / S.er.art.konter, 0, 1) : I.ph === "angriff" ? 1 : clamp(I.t / S.er.art.ansage, 0, 1), mx = (state.ich.da.hx + state.er.da.hx) / 2, weg = !k && I.ph === "angriff" ? clamp(1 - I.t * 2.2, 0, 1) : 1, s = I.R;
     g.lineCap = "round"; g.lineJoin = "round";
     for (let i = 0; i < 3; i += 1) {
       const da = clamp(u * 3.4 - i, 0, 1); if (da <= 0 || weg <= 0) continue;
-      const x = mx + s * (-0.42 + i * 0.4 + (I.ph === "angriff" ? I.t * 1.3 : 0)), y = -0.42, gr = 0.12 + 0.03 * i;
+      const x = mx + s * (-0.42 + i * 0.4 + (!k && I.ph === "angriff" ? I.t * 1.3 : 0)), y = -0.42, gr = 0.12 + 0.03 * i;
       g.globalAlpha = da * weg; g.beginPath(); g.moveTo(x - s * gr, y + gr * 0.75); g.lineTo(x + s * gr * 0.7, y); g.lineTo(x - s * gr, y - gr * 0.75);
-      g.lineWidth = 0.125; g.strokeStyle = KONTUR; g.stroke(); g.lineWidth = 0.082; g.strokeStyle = I.ph === "angriff" ? "#ffe07a" : "#e8402e"; g.stroke();
+      g.lineWidth = 0.125; g.strokeStyle = KONTUR; g.stroke(); g.lineWidth = 0.082; g.strokeStyle = !k && I.ph === "angriff" ? "#ffe07a" : "#e8402e"; g.stroke();
     }
     g.globalAlpha = 1;
   }
@@ -1694,7 +1695,7 @@
   function maleGeister() {
     geister.length = 0;
     if (!gegner || state.phase === "bereit") return;
-    (window.LernappGeist?.orte?.(gegner) || []).forEach((o, i) => { if (!o.ziel && i < 5) geister.push({ ...o, sx: view.cssW * [0.2, 0.8, 0.5, 0.35, 0.65][i], sy: view.rang0 + 0.2 * view.s + (i > 1 ? -18 : 0), weit: "" }); });
+    (window.LernappGeist?.orte?.(gegner) || []).forEach((o, i) => { if (i > 4 || o.ziel) return; geister.push({ ...o, sx: view.cssW * [0.2, 0.8, 0.5, 0.35, 0.65][i], sy: view.rang0 + 0.2 * view.s + (i > 1 ? -18 : 0), weit: "" }); });
     if (geister.length) window.LernappGeist.namen(g, geister, { breit: view.cssW, hoch: view.cssH });
   }
 
@@ -1748,7 +1749,7 @@
   function ereignisse(S) {
     for (const e of S.ereignis) {
       const a = e.art, B1 = e.d > 0 ? state.ich : state.er;
-      if (a === "tritt") { spaene(e.x, 0.02, 2, 0.45); ton("hosenlupf.tritt", { laut: 0.16 + 0.1 * Math.random(), hoehe: 0.9 + 0.2 * Math.random() }, 120); } else if (a === "gang") { ton("hosenlupf.griff", { laut: 0.75 }, 200); schweiss(state.er, 2); } else if (a === "lupf") {
+      if (a === "tritt") { spaene(e.x, 0.02, 2, 0.45); ton("hosenlupf.scharren", { laut: 0.16 + 0.1 * Math.random(), hoehe: 0.9 + 0.2 * Math.random() }, 120); } else if (a === "gang") { ton("hosenlupf.stoff", { laut: 0.75 }, 200); schweiss(state.er, 2); } else if (a === "lupf") {
         ton("hosenlupf.stoff", { laut: e.gut ? 0.95 : 0.6, hoehe: e.d > 0 ? 1 : 0.85 }, 90); ton("hosenlupf.keuchen", { laut: e.gut ? 0.8 : 0.55, hoehe: e.d > 0 ? 1.06 : 0.86 }, 120);
         B1.muehe = 1; spaene((state.ich.jetzt.hx + state.er.jetzt.hx) / 2, 0.02, e.gut ? 16 : 6, e.gut ? 1 : 0.6); state.raunen = Math.min(1, state.raunen + (e.gut ? 0.8 : 0.35));
         if (!e.gut) schweiss(B1, 5);
@@ -1845,7 +1846,7 @@
   function hinweise(S, reif, dt) {
     const h = state.hinweis, I = S.ki; let text = "", c = "#fff3cf";
     if (state.neuling && state.lernt < 3 && S.ph === "kampf" && !S.aus && S.er.flug <= 0 && S.ich.flug <= 0) {
-      if (reif && I.ph !== "ansage") { text = state.beruehrung ? "Jetzt beide: Lupf!" : "Jetzt ↑: Lupf!"; c = "#ffe07a"; } else if (I.ph === "ansage" || (I.ph === "angriff" && I.t < 0.2)) { text = I.R < 0 ? "Halte rechts dagegen!" : "Halte links dagegen!"; c = "#ffb08a"; } else if (S.ich.wackel > 0) text = "Zu früh – er stand noch fest";
+      if (reif && I.ph !== "ansage") { text = state.beruehrung ? "Jetzt beide: Lupf!" : "Jetzt ↑: Lupf!"; c = "#ffe07a"; } else if (I.ph === "ansage" || (I.ph === "angriff" && I.t < 0.2)) { text = I.R < 0 ? "Halte rechts dagegen!" : "Halte links dagegen!"; c = "#ffb08a"; } else if (S.ich.wackel > 0) text = S.ich.hx < S.er.hx ? "Zu früh! Halte rechts dagegen!" : "Zu früh! Halte links dagegen!";
     }
     if (text) { h.text = text; h.c = c; h.a = Math.min(1, h.a + dt * 9); } else h.a = Math.max(0, h.a - dt * 5);
   }

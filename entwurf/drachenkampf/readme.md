@@ -5,9 +5,9 @@ Uttarayan, das Drachenfest über den Dächern (`drachenkampf.js`, Seite
 zieht die Schnur straff, und der eigene Drachen schiesst der Nase nach, immer
 schneller; **loslassen**, und er dreht sich an lockerer Schnur im Kreis und sinkt.
 So steuert man echte Kampfdrachen. Fliegt der Drachen straff durch eine fremde
-Schnur, ist sie gekappt: ein Punkt, jede weitere im selben Zug einen mehr. Kommt ein
-Roter durch die eigene Schnur, ist die Runde aus – ebenso auf den Dächern, in den
-Tauben und am Milan.
+Schnur, ist sie gekappt: ein Punkt, jede weitere kurz danach im selben Zug einen mehr
+(höchstens 0,6 s dazwischen, `KETTE`). Kommt ein Roter durch die eigene
+Schnur, ist die Runde aus – ebenso auf den Dächern, in den Tauben und am Milan.
 
 **Der Kern.** Zwischen den Marken `Kern: Anfang` und `Kern: Ende` steht die ganze
 Regel ohne Bild und Klang: Schritte von 11 ms, Orte auf feste Bruchteile gerundet,
@@ -15,7 +15,8 @@ damit jedes Gerät dasselbe rechnet. Was kommt, folgt allein aus Saat und Spielz
 (`neueWelt`, `weltBis`). Eine Schnur schneidet erst, wenn sie 0,12 s straff ist
 (`SCHARF`): Hämmern bringt keinen einzigen Punkt. Das Ende der Schnur ist weich – der
 Drachen wird herumgezogen. Über den Dächern bremst warme Luft einen Sturzflug, in den
-ersten Sekunden kräftig, danach immer weniger; eine leichte Brise, die man an den
+ersten Sekunden kräftig – sie hebt dann sogar die Nase wieder an, denn Neulinge halten
+zuerst einfach fest –, danach immer weniger; eine leichte Brise, die man an den
 Fähnchen sieht, verschiebt jeden Takt, den jemand blind durchziehen will.
 
 **Was wann kommt.** Ruhig stehende Drachen von Anfang an, bald auch kreisende (1),
@@ -39,11 +40,11 @@ Stoss wird von 800 auf 1600 Einheiten je Sekunde schneller. Einen trudelnden Dra
 kann man einfangen (2).
 
 **Die Kurve, gerechnet** (40 Welten je Stufe, `pilotBauen` mit Streuung, Blindheit und
-Reaktionszeit einer Hand; Mitte, in Klammern das beste Zehntel): Neuling 25 s (59) und
-26 Punkte, geübt 43 s (92) und 71, sehr geübt 54 s (111) und 95, der Pilot ohne Zittern
-92 s (160) und 261, längstens 225 s. Nichts tun endet nach etwa 11 s mit 0 Punkten,
-immer ziehen nach 2 bis 5 s, Hämmern (0,1 s) gibt 0 Punkte, blinder Gleichtakt endet
-meist am Jäger oder auf den Dächern, mit rund 20 Punkten.
+Reaktionszeit einer Hand; Mitte, in Klammern das beste Zehntel): Neuling 25 s (57) und
+22 Punkte, geübt 31 s (65) und 42, sehr geübt 54 s (108) und 122, der Pilot ohne
+Zittern 95 s (161) und rund 250, längstens 225 s. Nichts tun endet nach 9 s mit
+0 Punkten, immer ziehen nach 8 s mit etwa 9, Hämmern (0,1 s) gibt 0 Punkte, blinder
+Gleichtakt endet nach rund 25 s am Jäger oder auf den Dächern, mit etwa 20 Punkten.
 
 **Und noch etwas.** Aus einem steilen Sturzflug kurz locker lassen und gleich wieder
 ziehen: Die gespannte Schnur schleudert den Drachen mit fast doppeltem Tempo hinaus.

@@ -11,17 +11,17 @@
     "hos-aufprall": (t) => {
       ton(104, t, { f2: 40, gleit: 0.13, r: 0.3, laut: 0.62 });
       ton(61, t + 0.012, { f2: 34, gleit: 0.2, r: 0.26, laut: 0.34 });
-      rausch(t, { dauer: 0.2, typ: "lowpass", f: 560, f2: 130, q: 0.6, a: 0.003, r: 0.16, laut: 0.62 });
-      rausch(t + 0.045, { dauer: 0.5, f: 2300, f2: 1100, q: 0.5, a: 0.03, r: 0.42, laut: 0.075 });
-      for (let i = 0; i < 9; i += 1) rausch(t + 0.12 + Math.random() * 0.42, { dauer: 0.018, f: 1500 + Math.random() * 1500, q: 1.4, a: 0.001, r: 0.015, laut: 0.03 });
+      rausch(t, { dauer: 0.24, typ: "lowpass", f: 900, f2: 150, q: 0.6, a: 0.003, r: 0.19, laut: 0.62 });
+      rausch(t + 0.045, { dauer: 0.5, f: 2300, f2: 1100, q: 0.5, a: 0.03, r: 0.42, laut: 0.17 });
+      for (let i = 0; i < 9; i += 1) rausch(t + 0.12 + Math.random() * 0.42, { dauer: 0.018, f: 1500 + Math.random() * 1500, q: 1.4, a: 0.001, r: 0.015, laut: 0.08 });
     },
     // Hosenlupf: Er schnaubt durch die Nase, zweimal, bevor er angreift.
     // o.hoehe: tief beim Muni, höher beim Lehrling.
     "hos-schnauben": (t, o) => {
       const h = o.hoehe || 1;
       for (const [d, l, k] of [[0, 0.17, 0.8], [0.25, 0.27, 1]]) {
-        rausch(t + d, { dauer: l, f: 620 * h, f2: 330 * h, q: 1.3, a: 0.02, r: l * 0.6, laut: 0.5 * k });
-        rausch(t + d, { dauer: l * 0.8, f: 1900 * h, f2: 1200 * h, q: 0.8, a: 0.015, r: l * 0.5, laut: 0.13 * k });
+        rausch(t + d, { dauer: l, f: 620 * h, f2: 330 * h, q: 1.3, a: 0.02, r: l * 0.6, laut: 0.8 * k });
+        rausch(t + d, { dauer: l * 0.8, f: 1900 * h, f2: 1200 * h, q: 0.8, a: 0.015, r: l * 0.5, laut: 0.07 * k });
         for (let i = 0; i < 5; i += 1) rausch(t + d + 0.02 + i * l * 0.16, { dauer: 0.022, typ: "lowpass", f: 260 * h, a: 0.003, r: 0.016, laut: 0.3 * k });
       }
     },

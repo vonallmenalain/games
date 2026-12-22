@@ -102,7 +102,7 @@
     // der Leuchter, das Rütteln.
     mund: 72, mundV: 0, kiefer: 0, haar: 0, haarV: 0, schiff: 0, schiffV: 0, blick: 0, schreck: 0, stolz: 0, arm: 0,
     leuchter: { y: 0, v: 0, w: 0, wv: 0, weg: 0 },
-    stoss: 0, blitz: 0, licht: 1,
+    stoss: 0, blitz: 0, rot: 0, kreuzBei: null, licht: 1,
     vib: new Float32Array(64), haltSeit: 0,
     buehne: 0, umbau: null, plakat: null, vorhang: 1, vorhangZiel: 0,
     hinweise: [], gesehen: {},
@@ -306,7 +306,7 @@
         state.schreck = Math.max(state.schreck, 0.6);
         hinweis("atem", { x: 0.5, y: S.y, fest: true });
       } else if (e.art === "seil") {
-        state.seilRiss = state.zeit; state.stoss = Math.max(state.stoss, 0.75); state.schreck = 1; state.blitz = 0.5;
+        state.seilRiss = state.zeit; state.stoss = Math.max(state.stoss, 0.75); state.schreck = 1; state.rot = 1; state.kreuzBei = { x: o ? Math.max(view.mx, x) : view.mx, y: o ? y : yBild(S.y) };
         if (o) state.flug = { x: Math.max(view.mx, x), y, t: 0 };
         state.leuchter.v += 7; state.leuchter.wv += (e.seile === 2 ? 2.6 : -4);
         ton("primadonna.seil", { laut: 1 }, 0);
@@ -407,7 +407,7 @@
       TABU: 1.05, STREIF: 0.05,
       // Nach einem Schreck ist kurz Schonzeit – in der ersten Arie länger:
       // Wer die Stimme erst sucht, verliert nicht gleich alle drei Seile.
-      SCHON: 0.9, SCHON0: 2, SEILE: 3,
+      SCHON: 0.9, SCHON0: 1.5, SEILE: 3,
       // Das hohe C.
       HC_T: 1.45, HC_ST: 83.2,
       // Punkte.
@@ -435,9 +435,9 @@
     // ( … ) für einen Lauf in einem Bogen, ' für ein Glöckchen (antippen). beat: Sekunden je Schlag; v: wie
     // schnell die Gläser kommen; roh: wie viel Verbotenes dazwischen hängt.
     const ARIEN = [
-      { name: "Ode an die Freude", von: "Beethoven", v: 2.25, beat: 0.6, roh: 0, noten:
+      { name: "Ode an die Freude", von: "Beethoven", v: 2.45, beat: 0.46, roh: 0, noten:
         "71:1 71:1 72:1 74:1 74:1 72:1 71:1 69:1 67:1 67:1 69:1 71:1 71:1.5 69:2.5L 69:1 71:1 67:1 69:1 (72:.5 71:.5 67:1) 69:1 71:1 62:2L" },
-      { name: "La donna è mobile", von: "Verdi", v: 2.5, beat: 0.5, roh: 3, noten:
+      { name: "La donna è mobile", von: "Verdi", v: 2.8, beat: 0.42, roh: 3, noten:
         "77:1 77:1 77:1 80:1.5 78:.5 75:2L 75:1 75:1 75:1 78:1.5 77:.5 73:2L 77:1 75:1 73:1 75:.75 73:.75 72:1.5 75:1 73:1 70:1 72:.75 70:.75 68:2L 80:1 82:1 80:4L" },
       { name: "Habanera", von: "Bizet", v: 2.75, beat: 0.62, roh: 4, noten:
         "(84:.5 83:.5 82:.5 81:.5 80:.5 79:1) 79:.5 78:.5 77:1 (75:.5 77:.5 75:.5 74:1) 84:.5 (83:.5 82:.5 81:.5 80:.5 79:1) 77:.5 75:.5 74:.75 (75:.5 74:.5 72:1.5) 69:1 72:1.5L 77:1 74:1.5L 67:1 79:2.5L" },
@@ -1867,6 +1867,12 @@
     maleGeister(); maleDinge(); maleBand(); maleTeile();
     if (state.vorhang > 0.002) { const b = view.cssW * 0.54, z = (1 - state.vorhang) * b * 1.02, V = kunst.vorhang, wel = 1 + 0.012 * Math.sin(state.zeit * 3); farbe(1); anfang(); schieb(-z, view.frei); mass(wel, 1); blatt(V); anfang(); schieb(view.cssW + z, view.frei); mass(-wel, 1); blatt(V); const s = kunst.stuecke[0]; legen(s, s.ox, s.oy, 1, 1, 0); }
     maleGraben(); maleSchilder();
+    // Ein Fehler ist rot: die ganze Bühne für einen Augenblick, und ein Kreuz
+    // dort, wo es geschah.
+    if (state.rot > 0.01) {
+      const r = state.rot, X = state.kreuzBei; farbe(r * r * 0.5 * (ruhig() ? 0.5 : 1), 0, 0.86, 0.02, 0.12); legen(B.strich, view.cssW / 2, (view.frei + view.grube) / 2, view.cssW / 16, (view.grube - view.frei) / 16, 0);
+      if (X) { const an = clamp((1 - r) * 9, 0, 1), g = (view.sp * 3.6 * (1.7 - 0.7 * an * (2 - an))) / 32; farbe(Math.min(1, r * 2.4)); legen(B.kreuz, X.x, X.y, g, g, 0); farbe(Math.min(1, r * 1.6), 1, 1, 0.2, 0.2); legen(B.ring, X.x, X.y, 0.5 + (1 - r) * 1.6, 0.5 + (1 - r) * 1.6, 0); }
+    }
     if (state.blitz > 0.01) { farbe(state.blitz * 0.42 * (ruhig() ? 0.3 : 1), 1, 1, 0.93, 0.8); legen(B.strich, view.cssW / 2, view.cssH / 2, view.cssW / 16, view.cssH / 16, 0); }
     if (bild.ok && gl && !gl.isContextLost()) stapelMalen(); else { g2.globalAlpha = 1; g2.globalCompositeOperation = "source-over"; }
     maleNamen();
@@ -1947,7 +1953,7 @@
 
   function nebenbei(dt) {
     const S = szene(), t = state.zeit, L = state.leuchter, laeuft = !state.endet;
-    state.stoss = Math.max(0, state.stoss - dt * 2.6); state.blitz = Math.max(0, state.blitz - dt * 3.2);
+    state.stoss = Math.max(0, state.stoss - dt * 2.6); state.blitz = Math.max(0, state.blitz - dt * 3.2); state.rot = Math.max(0, state.rot - dt * (state.endet ? 4 : 1.7));
     state.schreck = Math.max(0, state.schreck - dt * 1.5); state.stolz = Math.max(0, state.stolz - dt * 0.7);
     teileTakt(dt);
     if (tasten.hoch || tasten.runter) tasten.st = clamp(tasten.st + (tasten.hoch ? 1 : -1) * TASTE_TEMPO * dt, K.LO, K.HI);
@@ -2083,7 +2089,7 @@
     Object.assign(state, {
       phase: "bereit", punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, zielT: promille(72), drueck: 0, ziel: { a: 0, b: 3, c: promille(72) * 8 },
       mund: 72, mundV: 0, kiefer: 0, haar: 0, haarV: 0, schiff: 0, schiffV: 0, schreck: 0, stolz: 0, arm: 0, platt: 0, rockV: 0, rockVV: 0, kracht: false, vorY: 72,
-      stoss: 0, blitz: 0, licht: 1, haltSeit: 0, umbau: null, wetter: 0, flug: null, sang: false, seilRiss: -9, knoten: -9, letztT: -9, letztes: null, letzteNote: 0, akkord: -1, zupfT: -9, zupf: 0,
+      stoss: 0, blitz: 0, rot: 0, kreuzBei: null, licht: 1, haltSeit: 0, umbau: null, wetter: 0, flug: null, sang: false, seilRiss: -9, knoten: -9, letztT: -9, letztes: null, letzteNote: 0, akkord: -1, zupfT: -9, zupf: 0,
       vorhangZiel: 0, vorhangT: erste ? 1.5 : 0.7, geister: [], hinweise: [], plus: [], hudLeer: false, gesehen: gesehenLesen(),
       neuling: !((Number(store.read()?.runs) || 0) >= 3),
     });

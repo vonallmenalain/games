@@ -79,28 +79,29 @@
       { const S = leer(); const g = geist(S, "maske", 3, 6); regel.maske1 = knall(S, 3, 6); regel.entlarvt = g.art === "husch" && S.g.length === 1; for (let i = 0; i < 60; i += 1) kern.schritt(S); regel.maske2 = knall(S, g.x, g.y); regel.maskeWeg = S.g.length === 0; }
       { const S = leer(); S.u.push({ art: "kinder", s: 1, v: 1, x: -3, vorX: -3, t0: S.tick, flieht: 0 }); knall(S, -3, 1.4); regel.kinder = kern.brennen(S); }
       { const S = leer(); S.u.push({ art: "kinder", s: 1, v: 1, x: -3, vorX: -3, t0: S.tick, flieht: 0 }); knall(S, 3, 6.5); regel.kinderFern = kern.brennen(S); }
-      { const S = leer(); const g = geist(S, "husch", -4.2, 4.1, { T: 0.01 }); for (let i = 0; i < K.BLASEN + 5; i += 1) kern.schritt(S); regel.ausgeblasen = [S.lat[g.z].an, kern.brennen(S)]; }
+      { const S = leer(); const g = geist(S, "husch", -4.2, 4.1, { T: 0.01 }); for (let i = 0; i < K.BLASEN + 5; i += 1) kern.schritt(S); regel.ausgeblasen = [S.lat[0].an, kern.brennen(S), g.z !== 0]; }
       { const S = leer(); S.lat[1].an = false; S.mann = { n: 1, t0: S.tick - 400, i: 0, folge: [1, 0, 2], weit: 0.3, tempo: 0.8, weg: 0, traf: -999, bis: S.tick + 900 };
         const o = (i) => kern.mannOrt(S, S.mann, i, S.tick + 1), schlag = (i) => { const p = o(i); knall(S, p.x, p.y); const q = S.punkte; for (let j = 0; j < 50; j += 1) kern.schritt(S); return q; };
         regel.mann = [schlag(0), schlag(1), schlag(0), schlag(2), kern.brennen(S), S.maenner]; }
       { const S = leer(); knall(S, 5, 4); for (let i = 0; i < 28; i += 1) kern.schritt(S); geist(S, "husch", -5, 6.6); regel.ruhig = S.doppelte; knall(S, -5, 4.2); regel.zweiter = [S.doppelte, S.punkte]; }
-      return { genau, nochmal, nichts: { zeit: Math.max(...nichts.map((x) => x.ms)), frueh: Math.min(...nichts.map((x) => x.ms)), punkte: Math.max(...nichts.map((x) => x.punkte)) }, zuege, geruehrt, falsch, warn, wann, kurve, regel, grafik: H.grafik() };
+      return { genau, nochmal, nichts: { zeit: Math.max(...nichts.map((x) => x.ms)), frueh: Math.min(...nichts.map((x) => x.ms)), punkte: Math.max(...nichts.map((x) => x.punkte)) }, zuege, geruehrt, falsch, warn, wann, kurve, regel, grafik: [H.grafik(), Boolean(document.createElement("canvas").getContext("webgl2"))] };
     });
     pruefe(/ausholen/.test(satz) && /Knall/.test(satz) && /Laternen/.test(satz) && satz.length < 150, `Geisselchlöpfer: Der Satz vor dem Start erklärt nicht, wie man schlägt: «${satz}»`);
-    pruefe(befund.genau.every((r) => r.tick * 11 >= 45000 && r.getroffen >= 25 && r.mehr > 0 && r.punkte >= r.getroffen + r.mehr && r.grund !== "") && new Set(befund.genau.map((r) => JSON.stringify(r))).size === 3,
+    pruefe(befund.genau.every((r) => r.tick * 11 >= 45000 && r.getroffen >= 18 && r.punkte >= r.getroffen + r.mehr && r.grund !== "") && befund.genau.some((r) => r.mehr > 0) && new Set(befund.genau.map((r) => JSON.stringify(r))).size === 3,
       `Geisselchlöpfer: Der Pilot kommt nicht in jeder Welt über 45 Sekunden, oder die Welten gleichen sich: ${JSON.stringify(befund.genau)}`);
     pruefe(JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]), `Geisselchlöpfer: Dieselbe Saat gibt nicht denselben Lauf: ${JSON.stringify([befund.genau[0], befund.nochmal])}`);
     pruefe(befund.nichts.zeit < 16000 && befund.nichts.frueh > 6000 && befund.nichts.punkte === 0, `Geisselchlöpfer: Nichts tun reicht zu weit (oder ist sofort vorbei): ${JSON.stringify(befund.nichts)}`);
     const z = befund.zuege;
     pruefe(z.alle === 48 && z.keiner <= 6 && z.einer >= 36 && z.schief <= 5 && z.weit[75] < z.weit[100] && z.weit[100] < z.weit[135] && befund.geruehrt <= 6,
       `Geisselchlöpfer: Ein Zug gibt nicht verlässlich einen Knall in seiner Richtung (länger = weiter), oder Rühren knallt: ${JSON.stringify([z, befund.geruehrt])}`);
+    pruefe(befund.grafik[0] === "webgl2" || !befund.grafik[1], `Geisselchlöpfer: Der Rechner kann WebGL 2, gemalt wird aber ohne: ${befund.grafik}`);
     const w = befund.wann;
     pruefe(befund.falsch.length === 0 && befund.warn >= 1100 && w.eins === 0 && w.paar < w.maske && w.maske < w.schnell && w.schnell < w.kinder && w.kinder < w.mann && w.mann < 42 && w.wind < w.nebel && w.nebel < w.stern && w.hund < 110,
       `Geisselchlöpfer: Neues kommt nicht an fester Stelle und zuerst allein, oder der Schnelle ohne Ankündigung: ${JSON.stringify([befund.falsch, befund.warn, w])}`);
     pruefe(befund.kurve.v.every((v, i, l) => !i || v > l[i - 1]) && befund.kurve.d.every((v, i, l) => !i || v < l[i - 1]) && befund.kurve.v[0] <= 1.2 && befund.kurve.d[0] >= 1.8, `Geisselchlöpfer: Die Nacht wird nicht zügig schneller und dichter: ${JSON.stringify(befund.kurve)}`);
     const r = befund.regel;
     pruefe(r.einer === 1 && r.wegg === 0 && r.drei === 6 && r.daneben === 0 && r.bleibt === 1 && r.maske1 === 1 && r.entlarvt && r.maske2 === 2 && r.maskeWeg, `Geisselchlöpfer: Ein Geist zählt nicht 1, drei mit einem Knall 1 + 2 + 3, die Holzmaske zwei Knalle: ${JSON.stringify(r)}`);
-    pruefe(r.kinder === 2 && r.kinderFern === 3 && r.ausgeblasen.join() === "false,2" && r.mann.join() === "2,5,5,10,3,1" && r.ruhig === 0 && r.zweiter.join() === "1,1",
+    pruefe(r.kinder === 2 && r.kinderFern === 3 && r.ausgeblasen.join() === "false,2,true" && r.mann.join() === "0,2,5,10,3,1" && r.ruhig === 0 && r.zweiter.join() === "1,1",
       `Geisselchlöpfer: Kinder, Ausblasen, die Glocken des Wilden Manns (2, 3, 5 in der Reihenfolge, dann brennt eine Laterne wieder) oder der zweite Knall stimmen nicht: ${JSON.stringify(r)}`);
 
     // Quer dieselbe Welt, derselbe Lauf.

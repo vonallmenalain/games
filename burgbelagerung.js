@@ -79,7 +79,7 @@
       // Nachladen (Schritte); wer in den letzten LADEN_F drückt, darf schon.
       LADEN: 46, LADEN_F: 10,
       // Der Stein: Fallen (Ellen/s²), Halbmesser, was beim Aufprall bleibt.
-      G: 14, R: 0.36, RK: 0.8, ROLL: 7, HOCH_AB: 0.36, TEMPO0: 1.45, DICHT: 0.58, SANFT: 0.62,
+      G: 14, R: 0.36, RK: 0.8, ROLL: 7, HOCH_AB: 0.36, TEMPO0: 1.45, DICHT: 0.56, SANFT: 0.62,
       // Die Burg: die Mauer davor, das Tor, die Glocke.
       MAUER: 4.05, TOR: 2.75, GX: -0.62, GY: 6.35, GR: 0.62,
       // Wo das Heer auftritt, wie weit das Feld reicht.
@@ -2035,7 +2035,7 @@
     const n = Math.round(S.n);
     if (n < K.N0 - 4) return;
     const P = kern.WURF[klemm(n, K.N0, K.N3)];
-    for (let i = 1; i <= 11; i += 1) { const t = i * 0.075, x = P.x + P.vx * t, y = P.y + P.vy * t - K.G * 0.5 * t * t; if (y < 0.1) break; lege("punkt", x, y, 0, 1.5 - i * 0.07, 1.5 - i * 0.07, 0.95 - i * 0.075); }
+    for (let i = 1; i <= 11; i += 1) { const t = i * 0.075, x = P.x + P.vx * t, y = P.y + P.vy * t - K.G * 0.5 * t * t; if (y < 0.1) break; lege("punkt", x, y, 0, 2.1 - i * 0.09, 2.1 - i * 0.09, 1 - i * 0.06); }
   }
 
   // ---------------------------------------------------------------------------

@@ -71,7 +71,7 @@
     "pri-kaskade": -4.6
   },
   "pegelSchleife": {
-    "a-pri-stimme": -5.4,
+    "a-pri-stimme": -3.5,
     "a-pri-tenor": 1.6
   },
   "kursText": "() => window.LernappPrimadonna.kursText(4)"

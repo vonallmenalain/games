@@ -27,31 +27,31 @@ durchgelassene Rose 3, ein weggesungener Kohlkopf 1, eine Arie ohne Fehler 10.
 wer sie trifft, singt die Melodie. Jede hat ihr Bühnenbild, und jede bringt
 etwas Neues an fester Stelle:
 
-1. **Ode an die Freude** (3 bis 17 s) – Gläser, ein grosses zum Aushalten,
+1. **Ode an die Freude** (3 bis 14 s) – Gläser, ein grosses zum Aushalten,
    ein erster Lauf.
-2. **La donna è mobile** (ab 20 s) – Rotes: Brille, Monokel, Spiegel, Hund.
+2. **La donna è mobile** (ab 16 s) – Rotes: Brille, Monokel, Spiegel, Hund.
    Die erste Brille hängt immer zwischen dem 3. und 4. Glas auf 71,5.
-3. **Habanera** (ab 36 s) – lange Läufe die Tonleiter hinunter.
-4. **Barcarole** (ab 51 s) – alles wiegt sich in den Wellen (`wiegt`).
-5. **O mio babbino caro** (ab 65 s) – Rosen, die man durchlässt.
-6. **Wilhelm Tell** (ab 83 s) – Kohlköpfe aus dem Publikum und Glöckchen, die
+3. **Habanera** (ab 30 s) – lange Läufe die Tonleiter hinunter.
+4. **Barcarole** (ab 46 s) – alles wiegt sich in den Wellen (`wiegt`).
+5. **O mio babbino caro** (ab 60 s) – Rosen, die man durchlässt.
+6. **Wilhelm Tell** (ab 77 s) – Kohlköpfe aus dem Publikum und Glöckchen, die
    nur der Anfang eines neuen Tons sprengt (`SPITZE`): antippen.
-7. **Königin der Nacht** (ab 98 s) – alles zusammen, am schnellsten.
+7. **Königin der Nacht** (ab 93 s) – alles zusammen, am schnellsten.
 
 Dann da capo: ein Drittel schneller (`DACAPO` 1,3), danach mit jedem Durchgang
 noch einmal, mit mehr Rotem, Rosen und Kohl in jeder Arie.
 
-**Die Kurve.** Die Gläser kommen mit 2,25 m/s in der ersten und 3,9 m/s in der
+**Die Kurve.** Die Gläser kommen mit 2,45 m/s in der ersten und 3,9 m/s in der
 siebten Arie; die Trefffläche schrumpft von 1,65 auf 1,1 Halbtöne (`TOL0`,
-`TOL1`). In der Simulation (80 Läufe je Stufe) kommt ein Neuling auf 30 bis
-43 s, wer geübt ist auf 46 bis 70 s, ein Könner auf 68 bis 112 s (höchstens
-144); der fehlerarme Pilot scheitert nach 172 bis 232 s. Schweigen, Halten,
-Wischen und Hämmern enden nach 8 bis 13 s.
+`TOL1`). In der Simulation (80 Läufe je Stufe) kommt ein Neuling auf 21 bis
+36 s, wer geübt ist auf 37 bis 65 s, ein Könner auf 72 bis 108 s (höchstens
+135); der fehlerarme Pilot scheitert nach 140 bis 217 s. Schweigen, Halten,
+Wischen und Hämmern enden nach 7 bis 9 s.
 
 **Fair:** Alles hängt an Saat und Spielzeit (`LernappZufall`), nichts an der
 Bildrate. Rotes ist mindestens 1,1 s zu sehen und klebt nie an einem Glas
 (`geht`); das vorderste Ding schluckt die Stimme, dahinter ist man sicher.
-Nach einem Fehler ist 0,9 s Schonzeit, in der ersten Arie 2 s (`SCHON0`).
+Nach einem Fehler ist 0,9 s Schonzeit, in der ersten Arie 1,5 s (`SCHON0`).
 
 **Das Bild.** Alles ist beim Laden gemaltes Papier in vier Atlanten, dazu
 sieben Bühnenbilder aus mehreren Reihen, die im Hintergrund in Häppchen

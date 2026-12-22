@@ -68,6 +68,17 @@
         return { fang: raus.includes("fang"), tuch: raus.includes("tuch"), punkte: S.punkte, n: S.n };
       };
       const griffe = { griff: griff(0.6), knauf: griff(0.02), tuch: griff(2.0, -0.05), daneben: griff(0.5, -2) };
+      // Der allererste Wurf darf zu Boden fallen (eine Verwarnung), der zweite nicht.
+      const fall = (n) => {
+        const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3)));
+        for (let i = 0; i < 3; i += 1) kern.schritt(S, { x: 0, y: 190, an: true });
+        S.haelt = ""; S.an = false; S.tonAn = false; S.n = n; S.wuerfe = n + 1;
+        Object.assign(S.F, { x: 0, y: 1.6, vx: 0, vy: -3, w: 0, om: 0 });
+        S.flug = { t: 1, dreh: 0, halbe: 0, max: 6, ueber: true, zuHoch: false, tief: false, sinkt: true, H: 4, oben: 0, speer: false, v: 9, x0: 0 };
+        for (let i = 0; i < 90 && !S.aus && !S.haelt; i += 1) kern.schritt(S, { x: 0, y: 190, an: false });
+        return { aus: S.aus, haelt: S.haelt, gelb: S.gelb, grund: S.grund };
+      };
+      const boden = { erster: fall(0), zweiter: fall(1) };
       // Ohne Schwung behält er sie; zu tief gibt erst eine Verwarnung, dann ist Schluss.
       const S1 = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3)));
       for (let i = 0; i < 60; i += 1) kern.schritt(S1, { x: 0, y: 190, an: i < 30 });
@@ -75,7 +86,7 @@
       for (let i = 0; i < 1400 && !S2.gelb; i += 1) kern.schritt(S2, { x: 0, y: 190, an: true });
       const eine = { gelb: S2.gelb, aus: S2.aus };
       for (let i = 0; i < 1400 && !S2.aus; i += 1) kern.schritt(S2, { x: 0, y: 190, an: true });
-      return { genau, nochmal, pilot: kurz(genauer), geuebt: kurz(geuebt), neuling: kurz(neuling), stur, f, griffe, weich: { haelt: S1.haelt, wuerfe: S1.wuerfe }, eine, zwei: { gelb: S2.gelb, grund: S2.grund } };
+      return { boden, genau, nochmal, pilot: kurz(genauer), geuebt: kurz(geuebt), neuling: kurz(neuling), stur, f, griffe, weich: { haelt: S1.haelt, wuerfe: S1.wuerfe }, eine, zwei: { gelb: S2.gelb, grund: S2.grund } };
     });
     pruefe(/loslassen/.test(satz) && /Band/.test(satz) && /Griff/.test(satz) && satz.length < 140, `Fahnenschwinger: Der Satz vor dem Start erklärt nicht, wie man schwingt und fängt: «${satz}»`);
     pruefe(befund.genau.every((r) => r.n >= 3 && r.punkte >= r.n + r.drehungen && r.hoch > 5) && new Set(befund.genau.map((r) => JSON.stringify(r))).size === 3,
@@ -85,6 +96,8 @@
       `Fahnenschwinger: Der Pilot kommt nicht weit genug, oder Geübte und Neulinge liegen nicht dazwischen: ${JSON.stringify([befund.pilot, befund.geuebt, befund.neuling])}`);
     pruefe(befund.stur.every((x) => x.ms < 20000 && x.punkte === 0), `Fahnenschwinger: Nichts tun, nur halten oder hämmern bringt Punkte oder dauert zu lange: ${JSON.stringify(befund.stur)}`);
     pruefe(Object.values(befund.f).every((n) => n === 0), `Fahnenschwinger: Neues kommt nicht an fester Stelle, das Band steigt nicht, der Ton wird nicht kürzer, oder eine Böe kommt ohne Ansage: ${JSON.stringify(befund.f)}`);
+    pruefe(!befund.boden.erster.aus && befund.boden.erster.haelt === "eigen" && befund.boden.erster.gelb === 1 && befund.boden.zweiter.aus && befund.boden.zweiter.grund === "boden",
+      `Fahnenschwinger: Der erste Wurf am Boden beendet die Runde, oder der zweite nicht: ${JSON.stringify(befund.boden)}`);
     const gr = befund.griffe;
     pruefe(gr.griff.fang && gr.griff.punkte === 3 && gr.griff.n === 1 && gr.knauf.fang && gr.knauf.punkte === 5 && !gr.tuch.fang && gr.tuch.tuch && gr.tuch.punkte === 0 && !gr.daneben.fang && !gr.daneben.tuch,
       `Fahnenschwinger: Am Griff gefangen zählt nicht 1 + halbe Drehungen, am Knauf nicht 2 mehr, oder das Tuch lässt sich fangen: ${JSON.stringify(gr)}`);

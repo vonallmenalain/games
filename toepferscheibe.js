@@ -1047,6 +1047,7 @@
 
   function grafikBauen() {
     bild.ok = false;
+    bild.tex = {};
     bild.prog = { topf: programm(VS_TOPF, FS_TOPF), raum: programm(VS_VOLL, FS_RAUM), scheibe: programm(VS_SCHEIBE, FS_SCHEIBE), linie: programm(VS_LINIE, FS_LINIE), bild: programm(VS_BILD, FS_BILD) };
     // Das Netz der Gefässe.
     const e = [], idx = [], LIPPE = 6, INNEN = 18, zeilen = SAEULE + LIPPE + INNEN;
@@ -2045,6 +2046,43 @@
     blatt(x, y - g * 0.87, g, g, w, a[0], a[0], a[0] * 1.02, 1, false, sp ? u[0] : u[2], u[1], sp ? u[2] : u[0], u[3]);
   }
 
+  // --- Die anderen ---
+  // Wer mitspielt (Platz 1, Bestmarke, im Live-Modus alle): links am Rand je
+  // ein kleiner Krug in seiner Farbe, der so hoch ist, wie die Hand gerade
+  // zieht – und in Scherben liegt, wenn es aus ist. Darunter der Name.
+  const RIVALEN = 4, namen = [], farbRgb = new Map();
+  function rgbVon(f) {
+    let c = farbRgb.get(f);
+    if (!c) { const m = /^#([0-9a-f]{6})$/i.exec(f || ""), n = m ? parseInt(m[1], 16) : 0xffe2b0; c = [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; farbRgb.set(f, c); }
+    return c;
+  }
+  function maleRivalen(f) {
+    const da = gegner && state.phase !== "bereit" ? window.LernappGeist?.orte?.(gegner) || [] : [];
+    let n = 0;
+    da.forEach((o) => {
+      // Wem gerade zugeschaut wird, der steht selbst an der Scheibe.
+      if (o.ziel) return;
+      if (n >= RIVALEN) return;
+      const c = rgbVon(o.farbe), aus = Boolean(Math.round(o.c) & AUS), a = 0.85 * clamp(o.blass ?? 1, 0, 1);
+      const x = view.quer ? 34 + n * 62 : 27, y = view.quer ? view.cssH - 20 : bild.fenster.u + 50 + n * 60, h = aus ? 11 : 9 + 11 * clamp(o.b / K.RASTER / 3, 0, 1), u = UV[aus ? B.bruch : B.krug];
+      if (!f) blatt(x, y - h, 11, h, 0, c[0], c[1], c[2], a, false, u[0], u[1], u[2], u[3]);
+      else {
+        // Ohne WebGL: dasselbe als einfache Form.
+        f.globalAlpha = a; f.fillStyle = o.farbe || "#ffe2b0"; f.beginPath();
+        if (aus) { f.moveTo(x - 9, y); f.lineTo(x - 5, y - 7); f.lineTo(x - 1, y - 2); f.lineTo(x + 4, y - 8); f.lineTo(x + 9, y); } else f.ellipse(x, y - h, 7, h, 0, 0, TAU);
+        f.fill(); f.globalAlpha = 1;
+      }
+      const e = namen[n] || (namen[n] = shell.el("span", "toe-name", "")), text = o.art === "eigen" ? "Bestmarke" : String(o.name || "");
+      if (!e.isConnected) feld.append(e);
+      if (e.textContent !== text) e.textContent = text;
+      const wo = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, 0)`;
+      if (e.style.transform !== wo) e.style.transform = wo;
+      e.style.opacity = a.toFixed(2);
+      n += 1;
+    });
+    for (let i = n; i < namen.length; i += 1) if (namen[i].style.opacity !== "0") namen[i].style.opacity = "0";
+  }
+
   // ---------------------------------------------------------------------------
   // Das ganze Bild
   // ---------------------------------------------------------------------------
@@ -2123,6 +2161,7 @@
     for (const F of state.flug) maleFlug(F);
     if (state.streifen && state.flug.length) { const X = state.streifen, a = weich(0, 0.05, X.t) * (1 - weich(0.45, 0.75, X.t)); maleLinie("streif", bx, by - 0.02 * s, s, [1.25, 0.42, 0.2], a * 0.95, 1, 0, 99, 99); }
     maleKatze();
+    maleRivalen();
     for (const Z of state.zahlen) maleZahl(Z, bx, by, s);
     if (S.zurueck > 0 && state.phase !== "ende") { const x = view.quer ? view.mx + 1.5 * s : W - 30, y = view.gy + 0.72 * s; blatt(x, Math.min(view.cssH - 22, y), 17, 17, 0, 0.94, 0.5, 0.34, 0.9, false, ...UV[B.bruch]); }
     for (const l of state.linse) if (l.t > 0) { const g = l.g * Math.min(1, l.t / 0.06) * (view.quer ? 1.5 : 1), c = tonLicht(T, 0.8), u = UV[l.nr]; blatt(l.x * W, l.y * view.cssH, g, g * (1 + l.t * 0.25), l.w * 0.2, c[0], c[1], c[2], 0.96, false, u[0], u[1], u[2], u[3]); }
@@ -2190,6 +2229,7 @@
     if (state.katze.da) { q.fillStyle = "#17131c"; const x = bx + katzeOrt(state.katze.s) * s, y = by + 0.6 * s; q.beginPath(); q.ellipse(x, y - 0.25 * s, 0.24 * s, 0.32 * s, 0, 0, TAU); q.arc(x, y - 0.66 * s, 0.17 * s, 0, TAU); q.fill(); q.fillStyle = "#d8e84a"; for (const m of [-1, 1]) { q.beginPath(); q.arc(x + m * 0.07 * s, y - 0.68 * s, 0.03 * s, 0, TAU); q.fill(); } }
     for (const t of teile) { if (!t.da || t.add) continue; q.fillStyle = `rgba(${Math.round(t.r * 255)},${Math.round(t.gr * 255)},${Math.round(t.b * 255)},${Math.min(1, t.l / t.l0 * 2)})`; q.beginPath(); q.arc(bx + t.x * s, by - t.y * COS * s, Math.max(1, t.g * s * 0.6), 0, TAU); q.fill(); }
     q.textAlign = "center"; q.font = `800 ${Math.round(0.32 * s)}px Georgia, serif`;
+    maleRivalen(q);
     for (const Z of state.zahlen) { q.fillStyle = `rgba(255,240,200,${1 - weich(0.75, 1.15, Z.t)})`; q.fillText(Z.text, bx + Z.x * s, by - (Z.y + Z.t * 0.4) * s); }
   }
   // Ein Bild der Fläche als Datenadresse (Prüfskripte).

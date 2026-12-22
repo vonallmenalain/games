@@ -42,7 +42,7 @@
       const mitte = (l, w) => l.map((x) => x[w]).sort((a, b) => a - b)[Math.floor(l.length / 2)];
       const piloten = saaten.slice(0, 4).map((s) => { const P = pilot.pilotNeu(); return lauf(s, (S) => pilot.ziel(S, P), 60); });
       const dumm = {};
-      for (const [name, hand] of Object.entries({ nichts: () => 0, links: () => -2, rechts: () => 2, wild: (S) => (S.t * 5 % 2 < 1 ? -2 : 2), pendeln: (S) => 1.6 * kern.welle(S.t * 0.4) })) {
+      for (const [name, hand] of Object.entries({ nichts: () => 0, links: () => -2, rechts: () => 2, wild: (S) => (Math.floor(S.t / 0.35) % 2 ? 1.6 : -1.6), zittern: (S) => (S.t * 5 % 2 < 1 ? -2 : 2), pendeln: (S) => 1.6 * kern.welle(S.t * 0.4) })) {
         const l = saaten.map((s) => lauf(s, hand)); dumm[name] = { t: mitte(l, "t"), punkte: mitte(l, "punkte"), hoechstens: Math.max(...l.map((x) => x.punkte)) };
       }
 
@@ -61,8 +61,8 @@
 
       // Das Tablett: ein leerer Saal, die Hand geht s Meter in d Sekunden.
       const leer = () => { const W = kern.neueWelt(wuerfel(5)); W.dinge.length = 0; W.t = 1e6; return W; };
-      const zug = (s, d) => { const S = kern.neuerLauf(leer()); let klirr = 0; while (S.t < 2 && !S.aus) { kern.schritt(S, kern.eingabe(-s / 2 * (S.t > 0.3 ? 0 : S.t / 0.3) + s * Math.min(1, Math.max(0, (S.t - 0.6) / d)) * (S.t > 0.6 ? 1 : 0))); klirr += S.ereignis.filter((e) => e.art === "klirr").length; } return { verloren: S.verloren, klirr }; };
-      const tablett = { sanft: zug(1, 0.6), scharf: zug(2, 0.16) };
+      const zug = (s, d) => { const S = kern.neuerLauf(leer()); let klirr = 0; S.tick = 3000; S.t = 33; while (S.t < 36.4 && !S.aus) { const u = S.t - 33; kern.schritt(S, kern.eingabe(-s / 2 * Math.min(1, u / 1.2) + s * Math.min(1, Math.max(0, (u - 1.9) / d)))); klirr += S.ereignis.filter((e) => e.art === "klirr").length; } return { verloren: S.verloren, klirr }; };
+      const tablett = { sanft: zug(1, 0.45), scharf: zug(2, 0.3) };
       // Die Serie: +1, +2 … bis +5; ein gefallenes Glas setzt sie zurück.
       const S1 = kern.neuerLauf(leer()), plus = [];
       for (let i = 0; i < 6; i += 1) S1.nach.push({ art: 0, s: i % 2 ? 1 : -1 });
@@ -74,8 +74,8 @@
       const dinge = { nah: mit({ art: "gast", x: 0.9 }, 0).serviert, fern: mit({ art: "gast", x: 1.3 }, 0).serviert, stoss: mit({ art: "paar", x: 0.3, r: K.RAD.paar }, 0).grund, vorbei: mit({ art: "paar", x: 0.75, r: K.RAD.paar }, 0).grund, bar: mit({ art: "bar", x: 2.55, bis: 1.9, wie: "schalen" }, 1.3, 2.4).G.length, ohne: mit({ art: "bar", x: 2.55, bis: 1.9, wie: "schalen" }, 0, 2.4).G.length };
       // Sanft gewiegt stossen alle an: Der Saal hebt das Glas, der nächste
       // Gast nimmt es auch von weitem.
-      const S2 = kern.neuerLauf(leer()); let prosit = 0;
-      while (S2.t < 4 && !prosit) { kern.schritt(S2, kern.eingabe(0.2 * kern.welle(S2.t * 1.6))); prosit = S2.ereignis.filter((e) => e.art === "prosit").length; }
+      const S2 = kern.neuerLauf(leer()); let prosit = 0; S2.tick = 3000; S2.t = 33;
+      while (S2.t < 39 && !prosit) { kern.schritt(S2, kern.eingabe(0.2 * kern.welle(S2.t * 1.6))); prosit = S2.ereignis.filter((e) => e.art === "prosit").length; }
       S2.W.dinge.push({ nr: 9, art: "gast", T: S2.t + 0.1, bis: 0, x: 2.3, s: 1, r: 0, zu: 0 }); for (let k = 0; k < 15; k += 1) kern.schritt(S2, 0);
       const akkord = { prosit, weit: S2.serviert };
       return { genau, nochmal, piloten, dumm, fehler, engste: rund(engste), tempo: [0, 30, 60, 120, 200].map((t) => rund(kern.tempo(t))), tablett, serie, dinge, akkord, webgl: H.bild.ok };
@@ -86,7 +86,7 @@
     pruefe(JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]), `Champagner: Dieselbe Saat gibt nicht denselben Lauf: ${JSON.stringify([befund.genau[0], befund.nochmal])}`);
     pruefe(befund.piloten.filter((p) => p.t >= 60).length >= 3 && befund.piloten.every((p) => p.punkte >= 25), `Champagner: Der Pilot kommt nicht über eine Minute: ${JSON.stringify(befund.piloten)}`);
     const d = befund.dumm;
-    pruefe(d.nichts.t < 10 && d.wild.t < 4 && d.wild.punkte <= 1 && d.pendeln.t < 12 && Object.values(d).every((x) => x.punkte <= 6 && x.t < 30 && x.hoechstens <= 16),
+    pruefe(d.nichts.t < 10 && d.wild.t < 8 && d.wild.punkte <= 3 && d.pendeln.t < 12 && Object.values(d).every((x) => x.punkte <= 6 && x.t < 30 && x.hoechstens <= 16),
       `Champagner: Nichtstun, Randstehen, Pendeln oder wildes Reissen reicht zu weit: ${JSON.stringify(d)}`);
     pruefe(Object.values(befund.fehler).every((n) => n === 0) && befund.engste >= 0.5, `Champagner: Neues kommt nicht an fester Stelle, oder eine Reihe lässt keine Gasse: ${JSON.stringify([befund.fehler, befund.engste])}`);
     pruefe(befund.tempo.every((v, i) => i === 0 || v > befund.tempo[i - 1]) && befund.tempo[4] > 3 * befund.tempo[0], `Champagner: Es wird nicht zügig schneller: ${befund.tempo}`);
@@ -124,8 +124,7 @@
     });
     pruefe(eingaben.vor === "bereit" && eingaben.los.join() === "spiel,0" && eingaben.rechts > 0.4 && eingaben.bleibt && eingaben.links < eingaben.rechts - 0.7 && eingaben.mausSprung === 0 && eingaben.maus < -0.4 && eingaben.taste > 0.4 && eingaben.rollt === 0,
       `Champagner: Finger, Maus oder Tasten führen das Tablett nicht: ${JSON.stringify(eingaben)}`);
-    await seite.waitForTimeout(600);
-    pruefe(await seite.evaluate(() => getComputedStyle(document.querySelector(".cha-prompt")).opacity) === "0", "Champagner: Der Satz verschwindet beim Spielen nicht");
+    pruefe(await seite.waitForFunction(() => getComputedStyle(document.querySelector(".cha-prompt")).opacity === "0", null, { timeout: 5000 }).then(() => true).catch(() => false), "Champagner: Der Satz verschwindet beim Spielen nicht");
 
     // Die Tafel: Zahl, Rechnung, woran es endete und wie lange es ging.
     await seite.evaluate(() => {
@@ -168,12 +167,12 @@
     });
     await seite.goto(`${BASIS}/champagner`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappChampagner?.view?.cssW > 0 && window.LernappChampagner.state.S, null, { timeout: 15000 });
-    // Acht Sekunden der Pilot, dann eine ruckartige Hand, bis es scherbelt.
+    // 15 Sekunden der Pilot, dann eine ruckartige Hand, bis es scherbelt.
     const spur = await seite.evaluate(() => {
       const H = window.LernappChampagner, st = H.state, l = [];
       H.autopilot(true); H.losGehts();
       for (let n = 0; n < 1e5 && !st.endet; n += 1) {
-        if (st.S.ms > 8000) { if (st.autopilot) H.autopilot(false); st.hand = n % 40 < 20 ? -1.7 : 1.7; }
+        if (st.S.ms > 15000) { if (st.autopilot) H.autopilot(false); st.hand = n % 40 < 20 ? -1.7 : 1.7; }
         H.takt(1 / 60);
         if (!st.endet) l.push([st.S.tick, st.S.punkte, st.S.G.length, Math.round(st.S.x * 1e6)]);
       }

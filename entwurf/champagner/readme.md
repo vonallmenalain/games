@@ -15,7 +15,8 @@ beginnt die Serie von vorn. Die Tafel rechnet vor: Gläser + Serien.
 **Das Tablett** (`glaeser`): Jede Schale ist eine Scheibe mit Haftung,
 Gleitreibung und Stössen, jede ein wenig anders (`SORTE`). Sie spürt `KOPPEL` der
 seitlichen Beschleunigung. Ein Meter in 0,45 s kostet nichts, zwei Meter in
-0,4 s werfen zwei von fünf Gläsern hinaus. Am Rand kippt eine Schale über die Lippe
+0,3 s werfen zwei von fünf Gläsern hinaus (in den ersten Sekunden verzeiht das
+Tablett mehr). Am Rand kippt eine Schale über die Lippe
 (`KIPP`), wenn sie zu schnell ankommt oder zu lange hinausgedrückt wird; fährt
 man ihr nach, richtet sie sich wieder auf. Das Gewicht neigt das Tablett mit.
 

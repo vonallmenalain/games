@@ -39,20 +39,21 @@ die Sekunden gelten für einen geübten Lauf):
 | 48 s | noch bewohnt | erst wenn der goldene Rahmen fällt (Pfiff) |
 | 58 s | Föhn (ab 300 m) | 1,5 s Streifen und Blätter, dann 3,6 s Wind |
 
-Danach mischt die Saat Strophen daraus (`strophe`). Der Kran wird stetig
+Was dazwischen steht, wechselt mit der Saat (Höhe, Breite, Abstand, Holz oder
+Backstein); danach mischt sie ganze Strophen daraus (`strophe`). Der Kran wird stetig
 schneller (`TEMPO`: 0,62 m/s am Anfang, 1,95 nach 230 m, 10 nach 900 m), und die
 Lücken werden enger. Ist die Strasse vor ihm frei, fährt er schneller auf –
 niemand wartet auf das nächste Haus, und wer gut ist, bekommt mehr zu tun.
 
 **Nachgerechnet** mit nachgebildeten Menschen (`.bau/stufen.mjs`, nur der Kern:
 sie sehen die Welt 220–300 ms zu spät, führen ungenau und denken verschieden
-weit voraus), je 30 Läufe, Median und in Klammern die mittleren 80 %:
+weit voraus), je 40 Läufe, Median und in Klammern die mittleren 80 %:
 
 | | Sekunden | Punkte |
 |---|---|---|
-| Neuling | 38 (17–72) | 26 |
-| geübt | 87 (61–108) | 185 |
-| Könner | 85 (55–109) | 195 |
+| Neuling | 39 (17–74) | 28 |
+| geübt | 81 (67–108) | 171 |
+| Könner | 91 (72–118) | 223 |
 
 Nichts tun endet nach rund 16 Sekunden mit 0 Punkten, Stillhalten ebenso, und
 stures Wippen kommt höchstens bis zum ersten Denkmal.

@@ -167,6 +167,16 @@
       W.h.push(H);
       return H;
     }
+    // Das Neue steht immer gleich da; was dazwischen kommt, wechselt mit der
+    // Saat: Höhe, Breite, Abstand, in der Altstadt auch Holz oder Backstein.
+    const HOECHST = { riegel: 3, backstein: 4, fabrik: 3, glas: 4, platte: 5, denkmal: 2 };
+    function fest(W, f, nr) {
+      const z = W.rnd, o = f[4];
+      if (o?.neu || nr < 3) { haus(W, f[0], f[1], f[2], f[3], o); return; }
+      const a = z(), b = z(), c = z(), d = z();
+      const art = nr < 10 && (f[1] === "riegel" || f[1] === "backstein") ? (a < 0.5 ? "riegel" : "backstein") : f[1];
+      haus(W, f[0] * (0.95 + 0.16 * b), art, clamp(f[2] + (c < 0.3 ? -1 : c > 0.65 ? 1 : 0), 2, HOECHST[art]), d < 0.5 ? 2 : 3, o);
+    }
     // Danach mischt die Saat: Muster aus ein bis drei Bauten.
     const wahl = (z, l) => {
       let s = 0;
@@ -215,7 +225,7 @@
     const K_WIND = Z.K_WIND || 300;
     function weltBis(W, x) {
       while (W.x < x + 40) {
-        if (W.nr < FEST.length) { const f = FEST[W.nr]; W.nr += 1; haus(W, f[0], f[1], f[2], f[3], f[4]); } else { W.nr += 1; strophe(W); }
+        if (W.nr < FEST.length) { fest(W, FEST[W.nr], W.nr); W.nr += 1; } else { W.nr += 1; strophe(W); }
       }
     }
 

@@ -36,7 +36,7 @@ export default {
       if (st.S.G.art !== "m") continue;
       if (n0 < 0) n0 = vor;
       if (st.S.treffer > vor && st.S.treffer - n0 >= 2 && !H.eig.some((h) => h.bauch && st.zeit - h.t0 < 0.05)) {
-        for (let i = 0; i < 9; i += 1) H.takt(1 / 120);
+        for (let i = 0; i < 4; i += 1) H.takt(1 / 120);
         break;
       }
     }

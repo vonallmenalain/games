@@ -3,7 +3,7 @@
 **Wanderfalke** (`wanderfalke.js`, `falconDive`, Fassung `w1`, Einheit
 «Punkte») – der schnellste Sturz der Welt. Man schaut einem Wanderfalken über
 den Rücken, unter ihm liegt ein Alpental. **Halten legt die Flügel an: Er
-stürzt, bis gegen 400 km/h. Loslassen öffnet sie: Er fängt sich ab und
+stürzt, bis gegen 390 km/h. Loslassen öffnet sie: Er fängt sich ab und
 schiesst mit dem Schwung wieder hinauf.** Der Finger lenkt mit dem Weg, den er
 macht, egal, wo er liegt; ebenso die Maus. Tasten: Leertaste, ↓ oder S
 stürzt, ← → oder A und D lenken.
@@ -17,7 +17,7 @@ aus. Wer ungefähr hinter und über ihm stürzt, trifft: Der Falke hält selbst
 darauf zu (`peilen`). Gleich nach dem Schlag steht die Zeit fünf Schritte lang
 fast still.
 
-**Punkte.** Ein Schlag zählt nach Tempo 1 bis 5 (`STUFE`, ab 394 km/h 6),
+**Punkte.** Ein Schlag zählt nach Tempo 1 bis 5 (`STUFE`, fünf ab 380 km/h),
 jeder weitere innert 6,5 s einen mehr (`SERIE`, höchstens fünf dazu). Aus dem
 Sturz knapp über See oder Wiese abfangen: +1 unter zehn Metern, +3 unter
 fünf, dazu Schwung. Durch den Felsbogen +3, dem Adler entwischt +2.
@@ -58,7 +58,15 @@ grösser als der Vogel. Alles hängt an Saat und Spielzeit (`LernappZufall`),
 nie an der Bildrate. Neue (unter drei Runden) lesen ein paar Worte, wenn
 etwas zum ersten Mal kommt.
 
-@@KURVE@@
+**Wie weit man kommt** (`.bau/mensch.mjs`, je 100 Läufe nachgebildeter Hände
+mit Verzögerung, Schätzfehlern und Übersehenem; Mitte, in Klammern das zehnte
+und neunzigste Hundertstel): neu @N@,
+geübt @G@, gut
+@K@; der Pilot des
+Spiels, der 1,5 s vorausrechnet, @P@. Wer nichts
+tut, sinkt nach rund 29 s auf den Boden (0 bis 3 Punkte), wer immer hält, liegt
+nach 6 s im See, Hämmern reicht 15 s weit. Wer lange nichts schlägt, wird müde:
+Der Aufwind trägt ihn nach 16 s immer weniger (`satt`).
 
 **Das Bild** (WebGL 2, ohne Bibliothek). Das Tal ist ein Höhenfeld (`land`),
 mit dem auch der Kern rechnet; daraus entstehen Stücke von 120 m

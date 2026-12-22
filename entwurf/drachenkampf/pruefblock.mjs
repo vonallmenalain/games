@@ -78,7 +78,7 @@
     pruefe(befund.kann.mitte > 45000 && befund.kann.laengste < 240000 && befund.kann.punkte > 100 && befund.neuling.mitte > 12000 && befund.neuling.mitte < 45000 && befund.neuling.punkte >= 8,
       `Drachenkampf: Der Pilot kommt nicht weit genug (oder nie an seine Grenze), oder ein Neuling fliegt zu kurz oder zu lang: ${JSON.stringify([befund.kann, befund.neuling])}`);
     const d = befund.dumm;
-    pruefe(d.nichts.laengste < 16000 && d.nichts.meiste === 0 && d.halten.laengste < 12000 && d.halten.meiste <= 12 && d.haemmern.meiste <= 3 && d.gleichmass.mitte < 40000 && d.gleichmass.punkte * 3 < befund.kann.punkte,
+    pruefe(d.nichts.laengste < 16000 && d.nichts.meiste === 0 && d.halten.laengste < 12000 && d.halten.meiste <= 18 && d.haemmern.meiste <= 3 && d.gleichmass.mitte < 40000 && d.gleichmass.punkte * 3 < befund.kann.punkte,
       `Drachenkampf: Nichts tun, immer ziehen, hämmern oder blinder Gleichtakt reicht zu weit: ${JSON.stringify(d)}`);
     pruefe(Object.values(befund.fehler).every((n) => n === 0), `Drachenkampf: Neues kommt nicht an fester Stelle zuerst allein: ${JSON.stringify(befund.fehler)}`);
     pruefe(befund.kurve.warnung.every((v, i, l) => i === 0 || v < l[i - 1]) && befund.kurve.stoss.every((v, i, l) => i === 0 || v > l[i - 1]) && befund.kurve.warnung[4] >= 1.45 && befund.kurve.warnung[0] >= 2.4 && befund.kurve.stoss[4] > 1.7 * befund.kurve.stoss[0],

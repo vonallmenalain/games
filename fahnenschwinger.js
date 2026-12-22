@@ -522,7 +522,18 @@
             melde(S, "dohle", { x: d.x, y: d.y, dir: d.dir });
           }
         }
-        if (U.t > 0.2 && F.vy < 0 && (endeY(F) <= 0.03 || spitzeY(F) <= 0.03)) { melde(S, "boden", { x: F.x, y: 0 }); ende(S, U.gelb && !U.ueber ? "tief-boden" : "boden"); return; }
+        if (U.t > 0.2 && F.vy < 0 && (endeY(F) <= 0.03 || spitzeY(F) <= 0.03)) {
+          melde(S, "boden", { x: F.x, y: 0 });
+          if (S.wuerfe > 1 || S.n) { ende(S, U.gelb && !U.ueber ? "tief-boden" : "boden"); return; }
+          // Der allererste Wurf darf danebengehen: Er hebt sie auf – mit einer
+          // Verwarnung, wenn er nicht schon eine hat.
+          const x = F.x, y = F.y;
+          S.flug = null; S.haelt = "eigen"; S.ton = 0; S.tonAn = true; S.offen = 0; S.kreis = 0; S.griffT = 0;
+          Object.assign(F, { s: K.HALT, roll: 0, auf: false, om: 0, w: PI / 2 + K.LEHN });
+          setzen(S, F);
+          melde(S, "aufgehoben", { dx: x - F.x, dy: y - F.y });
+          if (!U.gelb) verwarnen(S, "boden");
+        }
       }
       for (const d of S.dohlen) {
         if (d.t < 0) continue;
@@ -1319,13 +1330,21 @@
         let vx = (X0 - q[k]) / hv - bx, vy = (Y0 - q[k + 1]) / hv - by, vz = (Z0 - q[k + 2]) / hv - bz;
         const nx = n[k], ny = n[k + 1], nz = n[k + 2], vn = vx * nx + vy * ny + vz * nz;
         vx = (vx - vn * nx) * kt + vn * ka * nx + bx; vy = (vy - vn * ny) * kt + vn * ka * ny + by; vz = (vz - vn * nz) * kt + vn * ka * nz + bz;
-        vy -= 3.4 * h; vz -= Z0 * 5 * h;
+        vy -= 2.2 * h; vz -= Z0 * 5 * h;
         q[k] = X0; q[k + 1] = Y0; q[k + 2] = Z0;
         p[k] = X0 + vx * h; p[k + 1] = Y0 + vy * h; p[k + 2] = Z0 + vz * h;
       }
       for (let r = 0; r < 4; r += 1) {
         for (let j = 1; j < NW; j += 1) for (let i = 0; i < NU; i += 1) { const a = j * NU + i; faden(p, a - NU, a, hw, j === 1 ? 0 : 0.5, 1); if (i) faden(p, a - 1, a, hu, 0.5, 0.9); }
         if (r === 1) for (let j = 1; j < NW; j += 1) for (let i = 1; i < NU; i += 1) { const a = j * NU + i; faden(p, a - NU - 1, a, Math.hypot(hw, hu), j === 1 ? 0 : 0.5, 0.25); if (j > 1) knick(p, a - 2 * NU, a, hw * 1.35, j === 2 ? 0 : 0.5); if (i > 1) knick(p, a - 2, a, hu * 1.35, 0.5); }
+      }
+      // Seide steht in der Luft: Sie fällt nie ganz zusammen, sondern bleibt auf
+      // ihrer Seite des Stocks ein Stück weit offen.
+      let mitte = 0; for (let i = 0; i < NU; i += 1) { const k = (NP - NU + i) * 3, b = i * 3; mitte += (p[k] - p[b]) * si - (p[k + 1] - p[b + 1]) * c; }
+      mitte /= NU; if (mitte * T.seite < -0.25) T.seite = -T.seite;
+      if (roll < 0.5) for (let j = 1; j < NW; j += 1) for (let i = 0; i < NU; i += 1) {
+        const k = (j * NU + i) * 3, b = i * 3, m = hw * j * (0.8 - 0.12 * j / NW), a = ((p[k] - p[b]) * si - (p[k + 1] - p[b + 1]) * c) * T.seite;
+        if (a < m) { const z = (m - a) * 0.09 * T.seite, u = ((p[k] - p[b]) * c + (p[k + 1] - p[b + 1]) * si) * 0.05; p[k] += si * z - c * u; q[k] += si * z - c * u; p[k + 1] -= c * z + si * u; q[k + 1] -= c * z + si * u; }
       }
       // Nie weiter vom Stock, als das Tuch lang ist.
       for (let j = 1; j < NW; j += 1) for (let i = 0; i < NU; i += 1) {
@@ -1805,7 +1824,7 @@
   // ---------------------------------------------------------------------------
   const tuchE = tuchNeu(), tuchG = tuchNeu();
   const POSE = { x: 0, y: 0, w: 0, g: 1, hx: 0, hy: 0, qx: 0, qy: 0, qw: 0, q: false };
-  const versatz = { x: 0, y: 0, fx: 0, fy: 0, frei: 0, gx: 0 };       // Hand zum Finger, Fahne nach dem Fang: Das Bild holt weich auf
+  const versatz = { x: 0, y: 0, fx: 0, fy: 0, k: 22, frei: 0, gx: 0 };       // Hand zum Finger, Fahne nach dem Fang: Das Bild holt weich auf
   const schweif = { x: new Float32Array(22), y: new Float32Array(22), n: 0, t: 0 };
   const figur = figurNeu(0), partner = figurNeu(6);
   const naeher = (v, ziel, k) => v + (ziel - v) * Math.min(1, k);
@@ -1821,7 +1840,7 @@
     if (selbst && (S.haelt || !state.beruehrung)) { zx = clamp(state.ziel.x, -K.HX, K.HX) - hx; zy = clamp(state.ziel.y, K.HY0, K.HY1) - hy; }
     const rasch = selbst && S.haelt ? 40 : 16;
     versatz.x = naeher(versatz.x, zx, dt * rasch); versatz.y = naeher(versatz.y, zy, dt * rasch);
-    versatz.fx = naeher(versatz.fx, 0, dt * 22); versatz.fy = naeher(versatz.fy, 0, dt * 22);
+    versatz.k = naeher(versatz.k, 22, dt * 3); versatz.fx = naeher(versatz.fx, 0, dt * versatz.k); versatz.fy = naeher(versatz.fy, 0, dt * versatz.k);
     if (Math.abs(S.hx - v.hx) > 0.7 || Math.abs(S.hy - v.hy) > 0.7) { POSE.hx = S.hx; POSE.hy = S.hy; } else { POSE.hx = hx + versatz.x; POSE.hy = hy + versatz.y; }
     // Die leere Hand: Solange kein Finger aufliegt, läuft er unter der Fahne
     // mit und streckt den Arm. (Greifen tut nur der Finger.)
@@ -2040,7 +2059,9 @@
     const orte = window.LernappGeist?.orte?.(gegner) || []; if (!orte.length) return;
     let i = 0;
     orte.forEach((o) => {
-      if (o.ziel || i >= 6) return; i += 1;
+      if (o.ziel) return;
+      if (i >= 6) return;
+      i += 1;
       const c = (GEISTF[o.farbe || "#d9c7ff"] ||= rgb(o.farbe || "#d9c7ff")), a = 0.6 * (o.blass ?? 1), s = V.s * 0.66, h = V.oy - (V.oy - horizont()) * (i % 2 ? 0.45 : 0.75);
       // Jeder hat seinen Platz hinten auf der Wiese; die Hand zeigt, was sein Finger tat.
       const px = X((i % 2 ? 1 : -1) * (view.hoch ? 0.75 + i * 0.22 : 1 + i * 0.75)), hx = px + clamp(o.a / 100, -1.6, 1.6) * s * 0.4, hy = h - clamp(o.b / 100, 0.7, 3.4) * s * 0.72;
@@ -2109,7 +2130,7 @@
       } else if (e.art === "entfaltet") {
         ton("fahnenschwinger.schnalz", { hoehe: 0.62, laut: 1 }, 0); state.stoss = Math.max(state.stoss, 0.35); teil("ring", e.x, e.y, 0, 0, 0.5, 0.6, P.he);
       } else if (e.art === "fang") {
-        versatz.fx = e.dx; versatz.fy = e.dy;
+        versatz.fx = e.dx; versatz.fy = e.dy; versatz.k = 22;
         ton("fahnenschwinger.griff", { hoehe: 0.92 + Math.random() * 0.16, laut: 0.9 }, 0);
         if (state.phase === "spiel") kids()?.vibrate?.(e.knauf ? 18 : 10);
         state.halt = e.knauf && !ruhig() ? 0.05 : 0;
@@ -2117,7 +2138,7 @@
         for (let i = 0; i < (e.knauf ? 14 : 6); i += 1) { const w = Math.random() * TAU, v = 2 + Math.random() * 3; teil(e.knauf ? "funke" : "blatt", e.x, e.y, Math.cos(w) * v, Math.sin(w) * v, 0.45, e.knauf ? 0.035 : 0.05, e.knauf ? GOLD : WEISS); }
         if (e.knauf && !e.gast) ton("fahnenschwinger.knauf", { laut: 0.7 }, 0);
       } else if (e.art === "punkte") {
-        if (e.was === "drehung") { pop(`+${e.wert}`, e.x, e.y + 0.9, 30 + Math.min(16, e.wert * 1.4), WEISS); if (state.drehZahl.n && !state.drehZahl.fertig) state.drehZahl.fertig = state.zeit; }
+        if (e.was === "drehung") { pop(`+${e.wert}`, e.x + (e.x > 0 ? -0.95 : 0.95), e.y + 0.5, 30 + Math.min(16, e.wert * 1.4), WEISS); if (state.drehZahl.n && !state.drehZahl.fertig) state.drehZahl.fertig = state.zeit; }
         else pop(`+${e.wert}`, e.x + (e.was === "knauf" ? 0.75 : 0), e.y + 0.5, 28, GOLD);
       } else if (e.art === "weiter") {
         if (e.akt) { ton("fahnenschwinger.akt", { laut: 0.8 }, 0); state.jubel = 1; if (!still) for (let i = 0; i < 26; i += 1) teil("blatt", S.hx + (Math.random() - 0.5) * 5, S.hy + 2 + Math.random() * 3, (Math.random() - 0.5) * 5, 2 + Math.random() * 4, 1.5, 0.1, i % 3 ? WEISS : GOLD); }
@@ -2125,8 +2146,8 @@
       } else if (e.art === "gelb") {
         karteT = state.zeit; state.stoss = Math.max(state.stoss, 0.55);
         const B = e.warum === "hoch" ? BAND.oben : BAND.unten;
-        if (e.warum !== "ton") { B.riss = 0.001; B.rx = S.F.x; ton("fahnenschwinger.riss", { laut: 0.9 }, 0); } else ton("fahnenschwinger.riss", { laut: 0.6, hoehe: 0.6 }, 0);
-        if (e.viele < 2) ansagen({ tief: "Verwarnung: unter dem Band", hoch: "Verwarnung: zu hoch", ton: "Verwarnung: Der Ton ist aus" }[e.warum], 2, GOLD);
+        if (e.warum === "tief" || e.warum === "hoch") { B.riss = 0.001; B.rx = S.F.x; ton("fahnenschwinger.riss", { laut: 0.9 }, 0); } else if (e.warum === "ton") ton("fahnenschwinger.riss", { laut: 0.6, hoehe: 0.6 }, 0);
+        if (e.viele < 2) ansagen({ tief: "Verwarnung: unter dem Band", hoch: "Verwarnung: zu hoch", ton: "Verwarnung: Der Ton ist aus", boden: "Verwarnung: am Boden" }[e.warum], 2, GOLD);
       } else if (e.art === "dohle") {
         ton("fahnenschwinger.dohle", { hoehe: 1.25, laut: 1 }, 0); state.stoss = Math.max(state.stoss, 0.3);
         for (let i = 0; i < 9; i += 1) teil("blatt", e.x, e.y, (Math.random() - 0.5) * 4 + e.dir * 2, Math.random() * 3, 1, 0.07, SCHWARZ);
@@ -2139,6 +2160,9 @@
         ton("fahnenschwinger.boden", { laut: 1 }, 0); state.stoss = 1;
         for (let i = 0; i < 26; i += 1) teil("blatt", e.x + (Math.random() - 0.5) * 2, 0.05, (Math.random() - 0.5) * 7, 2 + Math.random() * 5, 0.8, 0.09, i % 2 ? P.v : P.mL);
         teil("ring", e.x, 0.1, 0, 0, 0.5, 0.5, P.he);
+      } else if (e.art === "aufgehoben") {
+        // Er hebt sie auf: Das Bild holt sie weich in die Hand.
+        versatz.fx = e.dx; versatz.fy = e.dy; versatz.k = 6; state.drehZahl.n = 0;
       } else if (e.art === "aus") schlussBild(S, e.grund);
     }
   }

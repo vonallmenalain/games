@@ -89,6 +89,11 @@ drei Schritte, auf 1/200 Einheit gerundet. Genau diese Zahlen kommen als `a`
 Zuschauen entsteht der Lauf daraus Schritt für Schritt neu. Rund 38 Zeichen je
 Sekunde, das reicht für fünf Minuten.
 
+**Die anderen** (Platz 1, Bestmarke, im Live-Modus alle, höchstens vier) stehen
+links am Rand als kleine Krüge in ihrer Farbe: so hoch, wie ihre Hand gerade
+zieht, und in Scherben, wenn ihr Lauf zu Ende ist. Wem zugeschaut wird, der steht
+selbst an der Scheibe und bekommt keinen Krug (`maleRivalen`).
+
 **Prüfung** (`check-spiele.mjs`, 4g111): Pilot in drei Welten im Spiel und in zwölf
 am Kern, dieselbe Saat hoch und quer, dumme Strategien, feste Stellen für Neues,
 Kurve, Güte, Finger, Maus und Tasten, Tafel, Klänge, das Spiel ohne WebGL, ein
