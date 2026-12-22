@@ -2,7 +2,7 @@
   // ---------------------------------------------------------------------------
   // Die Figuren: ein Gerippe aus Winkeln, darüber Tusche
   // ---------------------------------------------------------------------------
-  // Eine Haltung: 0 Hüfte vor (m), 1 Hüfthöhe (0: die Füsse stehen am Boden),
+  // Eine Haltung: 0 Hüfte vor (m), 1 wie hoch er springt (0: die Füsse stehen am Boden),
   // dann Winkel: 2 Rumpf nach vorn, 3 Kopf, 4 Arm vorn (0 hängt, 90 zeigt nach
   // vorn), 5 Ellbogen, 6 Arm hinten, 7 Ellbogen, 8 Bein vorn, 9 Knie (beugt
   // nach hinten), 10 Bein hinten, 11 Knie, 12 Klinge (0 waagrecht vor).
@@ -14,7 +14,7 @@
     hoch: haltung(0.05, 0, 12, -4, 116, -4, -70, -40, 62, 58, -44, 6, 12),
     hieb: haltung(0.08, 0, 32, -14, 72, 6, -120, -30, 70, 68, -52, 4, -22),
     tief: haltung(0.05, 0, 42, -30, 92, 2, -112, 6, 98, 104, -28, 84, 5),
-    sprung: haltung(0.1, 0.98, 20, -12, 94, 0, -100, -30, 96, 60, -62, 40, 0),
+    sprung: haltung(0.1, 0.2, 20, -12, 94, 0, -100, -30, 96, 60, -62, 40, 0),
     parade: haltung(0, 0, -10, 14, 132, 26, -96, -50, 46, 50, -36, 20, 112),
     parade2: haltung(0, 0, 8, -2, 118, 34, -120, -40, 50, 56, -40, 18, 74),
     fehl: haltung(0.12, 0, 60, -30, 58, -18, -150, 24, 72, 40, -56, 26, -46),
@@ -26,8 +26,8 @@
     wurf: haltung(-0.04, 0, -18, 12, 148, 60, 52, 10, 40, 26, -34, 12, 0),
     geworfen: haltung(0.05, 0, 26, -10, 84, -8, -60, -20, 60, 54, -44, 6, 0),
     schild: haltung(0, 0, 8, -2, 62, 40, -30, 60, 36, 40, -30, 18, 30),
-    flug: haltung(0, 0.7, -30, -30, 140, 24, -150, -40, 74, 60, 26, 70, 60),
-    kauern: haltung(0, 0.62, 46, 24, 60, 70, -20, 70, 112, 118, 96, 122, 30),
+    flug: haltung(0, 0, -30, -30, 140, 24, -150, -40, 74, 60, 26, 70, 60),
+    kauern: haltung(0, 0, 46, 24, 60, 70, -20, 70, 112, 118, 96, 122, 30),
   };
   const mischen = (aus, a, b, k) => { for (let i = 0; i < 13; i += 1) aus[i] = a[i] + (b[i] - a[i]) * k; return aus; };
   const nach = (aus, ziel, k) => { for (let i = 0; i < 13; i += 1) aus[i] += (ziel[i] - aus[i]) * k; return aus; };
@@ -111,7 +111,7 @@
     const khx = L1 * Math.sin(P[10]), khy = -L1 * Math.cos(P[10]), wh = P[10] - P[11];
     const fvx = kvx + L2 * Math.sin(wv), fvy = kvy - L2 * Math.cos(wv);
     const fhx = khx + L2 * Math.sin(wh), fhy = khy - L2 * Math.cos(wh);
-    const hx = P[0], hy = P[1] > 0 ? P[1] : 0.055 - Math.min(fvy, fhy);
+    const hx = P[0], hy = 0.055 - Math.min(fvy, fhy) + P[1];
     const sr = Math.sin(P[2]), cr = Math.cos(P[2]);
     const nx = hx + 0.56 * sr, ny = hy + 0.56 * cr;          // Hals
     const sx = hx + 0.47 * sr, sy = hy + 0.47 * cr;          // Schultern

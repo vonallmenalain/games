@@ -174,7 +174,6 @@
       const vorher = state.zeit < f.t0;
       // Zuerst steckt die Klinge in ihm: ein Augenblick Stillstand.
       mischen(FLIEG, H.getroffen, H.flug, vorher ? 0 : clamp((state.zeit - f.t0) / 0.16, 0, 1));
-      FLIEG[1] = vorher ? 0 : FLIEG[1];
       OPT.wehen = vorher ? 0 : 1;
       OPT.ohneHut = !vorher && f.art !== "h" && f.art !== "w";
       OPT.ohneKlinge = !vorher;
@@ -225,7 +224,6 @@
         x = lerp(m.vor * 1.78, m.seite * 1.78, m.k); y = 4 * 2.3 * m.k * (1 - m.k); dreh = -m.seite * m.k * TAU; OPT.wehen = 1; nach(MP, H.flug, 0.6);
       } else nach(MP, k > -0.16 ? H.ausfall : H.holen, k > -0.16 ? 0.55 : 0.35);
     }
-    MP[1] = dreh ? MP[1] : 0;
     if (y < 0.05 && !wie) schatten(x, 0, 1.3, pal);
     figurAn(x, y, c, -seite, "d", MP, F, dreh);
     OPT.wehen = 0;
@@ -258,23 +256,26 @@
       g.save();
       g.globalAlpha = clamp((oben + 0.6 - Y) / 0.7, 0, 1);
       g.translate(st.seite * BAHN_X + zittern, Y);
-      g.rotate(st.seite * 0.5);
-      g.scale(gr, gr);
+      g.scale(gr * st.seite, gr);
       klingeMalen(g, letzter ? pal.leucht : F.akz, dt < 0 ? pal.rot : pal.nacht ? pal.hell : pal.tusche, pal.nacht ? pal.tusche : pal.hell);
       g.restore();
     }
     g.globalAlpha = 1;
   }
-  // Eine fallende Klinge, die Spitze nach unten.
+  // Ein fallender Degen, die Spitze nach unten.
   function klingeMalen(q, farbe, dunkel, hell) {
-    const pfad = (k) => {
+    q.lineJoin = "round";
+    const pfad = () => {
       q.beginPath();
-      q.moveTo(0, -0.36 - k); q.lineTo(0.075 + k, -0.2); q.lineTo(0.06 + k, 0.24 - k); q.lineTo(0.2 + k, 0.24 - k); q.lineTo(0.2 + k, 0.33 + k); q.lineTo(0.05 + k, 0.33 + k); q.lineTo(0.05 + k, 0.55 + k);
-      q.lineTo(-0.05 - k, 0.55 + k); q.lineTo(-0.05 - k, 0.33 + k); q.lineTo(-0.2 - k, 0.33 + k); q.lineTo(-0.2 - k, 0.24 - k); q.lineTo(-0.06 - k, 0.24 - k); q.lineTo(-0.075 - k, -0.2); q.closePath();
+      q.moveTo(0.07, 0.24); q.lineTo(0, -0.7); q.lineTo(-0.07, 0.24); q.closePath();
+      q.moveTo(0.045, 0.3); q.lineTo(0.045, 0.58); q.lineTo(-0.045, 0.58); q.lineTo(-0.045, 0.3); q.closePath();
+      q.moveTo(0.075, 0.62); q.arc(0, 0.62, 0.075, 0, TAU);
+      q.moveTo(-0.26, 0.27); q.quadraticCurveTo(-0.2, 0.36, -0.1, 0.36); q.lineTo(0.1, 0.36); q.quadraticCurveTo(0.2, 0.36, 0.26, 0.27); q.quadraticCurveTo(0.12, 0.1, 0, 0.1); q.quadraticCurveTo(-0.12, 0.1, -0.26, 0.27);
     };
-    pfad(0.05); q.fillStyle = dunkel; q.fill();
-    pfad(0); q.fillStyle = farbe; q.fill();
-    q.fillStyle = hell; q.beginPath(); q.moveTo(0, -0.33); q.lineTo(0.045, -0.18); q.lineTo(0.035, 0.22); q.lineTo(0, 0.22); q.closePath(); q.fill();
+    pfad(); q.strokeStyle = dunkel; q.lineWidth = 0.13; q.stroke();
+    q.fillStyle = farbe; q.fill();
+    q.fillStyle = hell;
+    q.beginPath(); q.moveTo(0.045, 0.08); q.lineTo(0, -0.62); q.lineTo(-0.005, 0.08); q.closePath(); q.fill();
   }
 
   // Die Reichweite lebt: Die Spitze wird hell, bevor einer sie erreicht.
@@ -507,38 +508,43 @@
         const ein = clamp(k * 9, 0, 1), aus = clamp((k - 0.9) / 0.1, 0, 1), e = 1 - (1 - ein) ** 3;
         const L = px * 11.5;
         hieb(g, view.cx - L / 2 + L * aus, view.cx - L / 2 + L * e, y, px * 2.5, farbeVon(h.art, BLAETTER[0]), 8);
-        if (ein >= 1 && aus <= 0) {
+        if (ein > 0.5 && aus <= 0) {
+          g.globalAlpha = ein * 2 - 1;
           schrift(g, a, view.cx, y - px * 0.12, px, h.art === "h" || h.art === "d" ? "#17110f" : "#ffffff");
           schrift(g, c, view.cx, y + px * 0.78, px * 0.74, h.art === "h" || h.art === "d" ? "#17110f" : "#ffffff");
+          g.globalAlpha = 1;
         }
       }
     }
   }
 
-  // Der Blattwechsel: ein Pinselhieb über den ganzen Schirm. k von −1 (es
-  // beginnt) über 0 (alles bedeckt) bis 1 (fort).
-  function zeichneWechsel(k, pal, farbe) {
+  // Der Blattwechsel: ein Pinselhieb über den ganzen Schirm. e: wie weit er
+  // ist (0…1); zu: er deckt zu, sonst gibt er das neue Blatt frei.
+  function zeichneWechsel(e, zu, farbe) {
     g.setTransform(1, 0, 0, 1, 0, 0);
-    const W = view.W, H0 = view.H, n = 9, sch = H0 * 0.16;
+    const W = view.W, H0 = view.H, n = 9, sch = Math.min(H0, W) * 0.3;
     for (let lage = 0; lage < 2; lage += 1) {
-      const e = k < 0 ? 1 - (-k) ** 2 : k * k;
-      const vor = lage ? 0 : W * 0.13;
+      const vor = lage ? 0 : W * 0.15 * (1 - Math.abs(2 * e - 1) * 0.5);
       g.fillStyle = lage ? "#140c0d" : farbe;
       g.beginPath();
-      const kante = (i, saat) => e * (W * 1.35 + sch) - W * 0.12 - (i / (2 * n)) * sch + W * 0.13 * (i % 2 ? 0.1 : hash01(i * 1.7 + saat));
-      if (k < 0) {
-        g.moveTo(-9, 0);
-        for (let i = 0; i <= 2 * n; i += 1) g.lineTo(kante(i, 2) - W * 0.05 + vor, (i / (2 * n)) * H0);
-        g.lineTo(-9, H0);
-      } else {
-        g.moveTo(W + 9, 0);
-        for (let i = 0; i <= 2 * n; i += 1) g.lineTo(kante(i, 7) - W * 0.05 - vor, (i / (2 * n)) * H0);
-        g.lineTo(W + 9, H0);
-      }
+      const kante = (i, saat) => -0.2 * W + e * (W * 1.4 + sch) - (i / (2 * n)) * sch + W * 0.16 * (i % 2 ? 0.08 : hash01(i * 1.7 + saat));
+      const aussen = zu ? -9 : W + 9;
+      g.moveTo(aussen, 0);
+      for (let i = 0; i <= 2 * n; i += 1) g.lineTo(kante(i, zu ? 2 : 7) + (zu ? vor : -vor), (i / (2 * n)) * H0);
+      g.lineTo(aussen, H0);
       g.closePath();
       g.fill();
     }
-    void pal;
+  }
+  // Auf der schwarzen Tusche dazwischen steht, was kommt.
+  function zeichneTitel(nr, k) {
+    const pal = blattVon(nr), px = Math.min(view.W * 0.3, view.H * 0.3), y = view.H * 0.47;
+    const gr = 1 + 0.06 * k;
+    g.fillStyle = pal.nacht ? pal.scheibe : pal.rot;
+    if (nr % BLAETTER.length === 5) g.fillStyle = pal.papier;
+    g.beginPath(); g.arc(view.cx, y - px * 0.3, px * 0.95 * gr, 0, TAU); g.fill();
+    schrift(g, roemisch(nr + 1), view.cx, y, px * 0.86 * gr, "#fff4dc");
+    schrift(g, blattVon(nr).name, view.cx, y + px * 1.08, px * 0.3, "#fff4dc");
   }
 
   function zeichnen() {
@@ -582,12 +588,17 @@
     if (!neg) zeichneWirkung(pal);
     zeichneKnoepfe(t, pal);
     zeichneTafeln(pal);
-    // Der Wechsel zum nächsten Blatt, zur Spielzeit.
-    const B = S.W.bogen[S.bogen];
-    const bis = B ? B.t1 - t : 9;
+    // Der Wechsel zum nächsten Blatt, zur Spielzeit: zu, der Titel, auf.
     if (!state.endet) {
-      if (bis < 0.42 && bis > 0) zeichneWechsel(-bis / 0.42, pal, blattVon(S.bogen + 1).rot);
-      else if (S.bogen > 0 && t - B.t0 < 0.55) zeichneWechsel((t - B.t0) / 0.55, pal, pal.rot);
-      else if (state.phase !== "zuschauen" && state.zeit < 0.6 && S.ms === 0) zeichneWechsel(0.12 + (state.zeit / 0.6) * 0.88, pal, pal.rot);
+      const B = S.W.bogen[S.bogen];
+      const bis = B ? B.t1 - t : 9, seit = B && S.bogen ? t - B.t0 : 9;
+      if (bis < 0.62 && bis > 0) {
+        zeichneWechsel(clamp((0.62 - bis) / 0.34, 0, 1), true, blattVon(S.bogen + 1).rot);
+        if (bis < 0.3) zeichneTitel(S.bogen + 1, 0.3 - bis);
+      } else if (seit < 0.3) {
+        zeichneWechsel(0, false, pal.rot);
+        zeichneTitel(S.bogen, 0.3 + seit);
+      } else if (seit < 0.72) zeichneWechsel((seit - 0.3) / 0.42, false, pal.rot);
+      else if (state.phase !== "zuschauen" && state.zeit < 0.55 && S.ms === 0) zeichneWechsel(0.1 + (state.zeit / 0.55) * 0.9, false, pal.rot);
     }
   }

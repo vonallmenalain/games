@@ -32,6 +32,20 @@
     q.fill();
   }
 
+  // Wie hoch die Treppe oben bei x verläuft: Darauf (dahinter) stehen die
+  // Bauten, ihr Fuss bleibt verdeckt.
+  function stufeBei(x) {
+    const a = Math.abs(x);
+    if (a <= weg.x[WEG_N]) return view.hT;
+    let i = WEG_N;
+    while (i > 1 && weg.x[i] < a && weg.x[i - 1] >= weg.x[i]) i -= 1;
+    return weg.x[i] >= a ? weg.y[i] : view.hT * 0.4;
+  }
+  const bau = (q, x, b, oben, art, wand, dach, licht, r, e) => {
+    const y0 = Math.min(stufeBei(x - b / 2), stufeBei(x + b / 2)) - 0.2;
+    turm(q, x, y0, b, Math.max(0.1, oben - y0), art, wand, dach, licht, r, e);
+  };
+
   function zypresse(q, x, y, h, farbe, r) {
     q.fillStyle = farbe;
     q.beginPath();
@@ -145,7 +159,6 @@
         const c = cc[i], b = (art === "steg" ? 0.055 : 0.15) * c;
         q.fillStyle = pal.tief;
         q.fillRect((ax[i] + ix[i]) / 2 - b, -0.5, b * 2, iy[i] + 0.4);
-        if (art !== "steg") { q.fillRect(ix[i] - b * 1.4, ay[i] - 0.5 * c, b * 2.8, 0.1 * c); }
       }
     }
     // Die Wand unter der Kante.
@@ -277,6 +290,19 @@
     q.fillStyle = pal.linie; q.fill();
     bogen(0);
     q.fillStyle = art === "zug" ? pal.scheibe : pal.nacht ? pal.gold : pal.hell; q.fill();
+    if (art === "zug") return;
+    // Das Licht dahinter in Punkten, oben das Fallgitter.
+    q.save();
+    q.clip();
+    raster(q, -w, y, w, y + h + w, 0.075, pal.nacht ? pal.rot : pal.scheibe, (x, yy) => clamp(1 - (yy - y) / (h + w * 0.7), 0, 1) * 0.95);
+    q.strokeStyle = pal.tief; q.lineWidth = 0.045;
+    q.beginPath();
+    for (let x = -0.36; x < 0.4; x += 0.18) { q.moveTo(x, y + h + w); q.lineTo(x, y + h + 0.06); }
+    q.moveTo(-w, y + h + 0.2); q.lineTo(w, y + h + 0.2);
+    q.stroke();
+    q.fillStyle = pal.tief;
+    for (let x = -0.36; x < 0.4; x += 0.18) { q.beginPath(); q.moveTo(x - 0.045, y + h + 0.08); q.lineTo(x + 0.045, y + h + 0.08); q.lineTo(x, y + h - 0.05); q.fill(); }
+    q.restore();
   }
 
   // Der Boden unter dem Musketier und seine Reichweite.
@@ -315,7 +341,7 @@
     // Spitze golden.
     for (const d of [-1, 1]) {
       streifen(q, d, 0.55, K.R - K.TIP, pal.nacht ? pal.tusche : pal.hell, pal.nacht ? 0.2 : 0.4);
-      streifen(q, d, K.R - K.TIP, K.R, pal.gold, 1);
+      streifen(q, d, K.R - K.TIP, K.R, pal.leucht, 1);
       q.strokeStyle = pal.nacht ? "#120a10" : pal.tusche; q.lineWidth = 0.03;
       q.beginPath();
       for (let i = 0; i <= 8; i += 1) { const y = -0.15 + 0.3 * (i / 8), x = d * (K.R + 0.04 * Math.sin((i / 8) * Math.PI)); if (i) q.lineTo(x, y); else q.moveTo(x, y); }
@@ -339,11 +365,22 @@
     const L = view.halb + 0.5, u = view.unten + 0.2;
     q.fillStyle = pal.wasser;
     q.fillRect(-L, -u, 2 * L, u - 0.18);
-    q.globalAlpha = 0.85;
-    for (let y = -0.55; y > -u; y -= 0.17) {
-      const k = clamp(-y / u, 0, 1), b = view.sr * (0.95 - 0.35 * k) * (0.75 + r() * 0.4), x = (r() - 0.5) * 0.4;
-      pinsel(q, [x - b, y, x, y + 0.02, x + b, y - 0.01], 0.05 + k * 0.06, spiegel, r, 5, 0.6);
+    // Der Widerschein: kurze, spitze Flecken, zur Mitte hin dichter.
+    q.fillStyle = spiegel;
+    q.globalAlpha = 0.9;
+    q.beginPath();
+    for (let z = 0, y = -0.52; y > -u; z += 1) {
+      const k = clamp(-y / u, 0, 1), B0 = view.sr * (0.98 - 0.3 * k), d = 0.09 + 0.1 * k;
+      for (let x = -B0 - r() * 0.5; x < B0;) {
+        const l = (0.25 + r() * 0.95) * (1 - 0.55 * Math.abs(x) / B0), dick = d * (0.22 + 0.3 * r());
+        if (r() > 0.2 + 0.45 * (Math.abs(x) / B0) ** 2) {
+          q.moveTo(x, y); q.quadraticCurveTo(x + l * 0.5, y + dick, x + l, y + 0.01); q.quadraticCurveTo(x + l * 0.5, y - dick, x, y);
+        }
+        x += l + 0.05 + r() * 0.22;
+      }
+      y -= d * 1.15;
     }
+    q.fill();
     q.globalAlpha = 0.5;
     q.strokeStyle = pal.linie;
     q.lineCap = "round";
@@ -365,17 +402,42 @@
       if (r() < 0.45) { q.save(); q.translate(x0 + b, y + hh); q.rotate(-b * 0.7); q.beginPath(); q.ellipse(0, -0.02, 0.035, 0.15, 0, 0, TAU); q.fill(); q.restore(); }
     }
   }
+  // Ein Rosenstrauch: Zweige, spitze Blätter, ein paar Blüten.
   function busch(q, x, y, b, farbe, bluete, r) {
-    q.fillStyle = farbe;
-    q.beginPath();
-    for (let i = 0; i < 26; i += 1) {
-      const a = r() * Math.PI, d = Math.sqrt(r()) * b, X = x + Math.cos(a) * d * 1.25, Y = y + Math.sin(a) * d * 0.9, w = 0.1 + r() * 0.13;
-      q.moveTo(X + w, Y); q.arc(X, Y, w, 0, TAU);
+    q.fillStyle = farbe; q.strokeStyle = farbe; q.lineCap = "round";
+    const blatt = (X, Y, w, l) => {
+      const c = Math.cos(w), s = Math.sin(w), px = -s * l * 0.3, py = c * l * 0.3;
+      q.moveTo(X, Y);
+      q.quadraticCurveTo(X + c * l * 0.45 + px, Y + s * l * 0.45 + py, X + c * l, Y + s * l);
+      q.quadraticCurveTo(X + c * l * 0.45 - px, Y + s * l * 0.45 - py, X, Y);
+    };
+    const enden = [];
+    for (let i = 0; i < 11; i += 1) {
+      const a0 = 0.12 + (i / 10) * (Math.PI - 0.24) + (r() - 0.5) * 0.2, L = b * (0.85 + r() * 0.55), bieg = (r() - 0.5) * 0.9;
+      let X = x + (r() - 0.5) * b * 0.5, Y = y, w = a0;
+      q.lineWidth = 0.028;
+      q.beginPath(); q.moveTo(X, Y);
+      const st = [];
+      for (let k = 0; k < 7; k += 1) { w += bieg / 7; X += Math.cos(w) * L / 7 * 1.15; Y += Math.sin(w) * L / 7; q.lineTo(X, Y); st.push([X, Y, w]); }
+      q.stroke();
+      q.beginPath();
+      for (const [k, [bx, by, bw]] of st.entries()) { const l = (0.2 + r() * 0.13) * (1 - k * 0.05); blatt(bx, by, bw + 0.75 + r() * 0.3, l); blatt(bx, by, bw - 0.75 - r() * 0.3, l); }
+      blatt(X, Y, w, 0.26);
+      q.fill();
+      if (i % 2 === 0) enden.push([X, Y]);
     }
-    q.fill();
     if (!bluete) return;
-    q.fillStyle = bluete;
-    for (let i = 0; i < 9; i += 1) { const a = r() * Math.PI, d = Math.sqrt(r()) * b; q.beginPath(); q.arc(x + Math.cos(a) * d * 1.2, y + Math.sin(a) * d * 0.9, 0.05 + r() * 0.035, 0, TAU); q.fill(); }
+    for (const [X, Y] of enden) {
+      const R = 0.11 + r() * 0.05;
+      q.fillStyle = bluete;
+      q.beginPath();
+      for (let k = 0; k <= 10; k += 1) { const a = (k / 10) * TAU, d = R * (k % 2 ? 1.08 : 0.9); q.lineTo(X + Math.cos(a) * d, Y + Math.sin(a) * d); }
+      q.fill();
+      q.strokeStyle = farbe; q.lineWidth = 0.018;
+      q.beginPath();
+      for (let k = 0; k <= 18; k += 1) { const a = k * 0.62, d = R * 0.8 * (1 - k / 19); q.lineTo(X + Math.cos(a) * d, Y + Math.sin(a) * d); }
+      q.stroke();
+    }
   }
   // Ein Blitz: gezackt, unten verästelt.
   function blitzPfad(q, x, y, x1, y1, r, b) {
@@ -410,11 +472,11 @@
             malT(q);
             const y = hT - 0.35;
             for (const d of [-1, 1]) {
-              turm(q, d * 2.75 * e, y - 1.4, 0.5 * e, 1.4 + 0.8 * e, "spitz", pal.fern, pal.bau, pal.hell, r, e);
-              turm(q, d * 1.95 * e, y - 1, 0.75 * e, 1 + 0.55 * e, "mansarde", pal.fern, pal.bau, pal.hell, r, e);
-              turm(q, d * 1.28 * e, y - 0.4, 0.56 * e, 0.4 + 1.55 * e, "spitz", pal.bau, pal.tief, pal.scheibe, r, e);
+              bau(q, d * 2.75 * e, 0.5 * e, y + 0.8 * e, "spitz", pal.fern, pal.bau, pal.hell, r, e);
+              bau(q, d * 1.95 * e, 0.75 * e, y + 0.55 * e, "mansarde", pal.fern, pal.bau, pal.hell, r, e);
+              bau(q, d * 1.28 * e, 0.56 * e, y + 1.55 * e, "spitz", pal.bau, pal.tief, pal.scheibe, r, e);
             }
-            turm(q, 0, y, 2.1 * e, 1.75 * e, "mansarde", pal.bau, pal.tief, pal.scheibe, r, e);
+            bau(q, 0, 2.1 * e, y + 1.75 * e, "mansarde", pal.bau, pal.tief, pal.scheibe, r, e);
             turm(q, 0, y + 1.75 * e, 0.5 * e, 0.55 * e, "spitz", pal.bau, pal.tief, pal.scheibe, r, e);
           },
           () => {
@@ -460,7 +522,7 @@
             const y = hT - 0.1;
             eck(q, [-1.9 * e, y + 1.55 * e, 1.9 * e, y + 1.55 * e, 0, y + 2.25 * e], pal.bau);
             q.fillStyle = pal.tief; q.fillRect(-2 * e, y + 1.42 * e, 4 * e, 0.16 * e);
-            for (const x of [-1.7, -1.05, 1.05, 1.7]) { q.fillStyle = pal.bau; q.fillRect((x - 0.11) * e, y - 0.6, 0.22 * e, 0.6 + 1.45 * e); q.fillStyle = pal.linie; q.globalAlpha = 0.5; q.fillRect((x - 0.09) * e, y - 0.6, 0.04 * e, 0.6 + 1.45 * e); q.globalAlpha = 1; }
+            for (const x of [-1.7, -1.05, 1.05, 1.7]) { const y0 = stufeBei((Math.abs(x) + 0.11) * e) - 0.2, h = y + 1.45 * e - y0; q.fillStyle = pal.bau; q.fillRect((x - 0.11) * e, y0, 0.22 * e, h); q.fillStyle = pal.linie; q.globalAlpha = 0.5; q.fillRect((x - 0.09) * e, y0, 0.04 * e, h); q.globalAlpha = 1; }
             // Die Vorhänge an den Rändern.
             for (const d of [-1, 1]) {
               q.save(); q.scale(d, 1);
@@ -490,9 +552,8 @@
               const b0 = 0.55 * (1 + z * 0.3), b1 = 0.55 * (1 + (z + 1) * 0.3);
               for (let k = -14; k < 14; k += 1) if ((k + z) % 2 === 0) eck(q, [k * b0, y0, (k + 1) * b0, y0, (k + 1) * b1, y1, k * b1, y1], pal.tief);
             }
-            q.globalAlpha = 0.3;
-            for (let y = -0.6; y > -u; y -= 0.2) pinsel(q, [-sr * 0.7, y, 0, y + 0.02, sr * 0.7, y], 0.07, pal.scheibe, r, 5, 0.7);
-            q.globalAlpha = 1;
+            // Das Parkett glänzt: der Widerschein der Scheibe in Punkten.
+            raster(q, -sr, -u, sr, -0.5, 0.15, pal.scheibe, (x, y) => clamp(1.05 - Math.hypot(x / (sr * 0.95), (y + 0.4) / (u * 1.05)), 0, 1) * 0.62);
           },
           ...beide(q, "teppich"), ...vorn(q, "teppich"),
           () => koernen(q),
@@ -529,9 +590,16 @@
             }
             // Der Uhrturm hinter dem Tor.
             const y = hT - 0.3;
-            turm(q, 0, y - 0.8, 1.9 * e, 0.8 + 1.75 * e, "", pal.bau, pal.tief, "", r, e);
-            eck(q, [-1.15 * e, y + 1.7 * e, 1.15 * e, y + 1.7 * e, 0.1, y + 3.1 * e, -0.1, y + 3.1 * e], pal.tief);
-            q.fillStyle = "#ffe14d"; q.beginPath(); q.arc(0, y + 1.92 * e + 0.02, 0.0, 0, TAU); q.fill();
+            for (const d of [-1, 1]) {
+              bau(q, d * 1.75 * e, 0.8 * e, y + 0.75 * e, "", pal.fern, pal.tief, "#ffe14d", r, e);
+              eck(q, [(d * 1.75 - 0.52) * e, y + 0.72 * e, (d * 1.75 + 0.52) * e, y + 0.72 * e, d * 1.75 * e, y + 1.5 * e], pal.tief);
+            }
+            bau(q, 0, 1.75 * e, y + 1.95 * e, "", pal.bau, pal.tief, "", r, e);
+            eck(q, [-1.05 * e, y + 1.9 * e, 1.05 * e, y + 1.9 * e, 0.55 * e, y + 2.75 * e, 0.06, y + 3.5 * e, -0.06, y + 3.5 * e, -0.55 * e, y + 2.75 * e], pal.tief);
+            // Die Uhr zeigt kurz vor Mitternacht.
+            q.fillStyle = "#ffe14d"; q.beginPath(); q.arc(0, y + 2.28 * e, 0.27 * e, 0, TAU); q.fill();
+            q.strokeStyle = pal.tief; q.lineWidth = 0.05 * e; q.lineCap = "round";
+            q.beginPath(); q.moveTo(0, y + 2.28 * e); q.lineTo(-0.03 * e, y + 2.48 * e); q.moveTo(0, y + 2.28 * e); q.lineTo(-0.1 * e, y + 2.4 * e); q.stroke();
           },
           () => koernen(q),
         ],
@@ -577,8 +645,8 @@
             berge(q, hT * 0.27, 0.42, "#e4731a", 4.1, -1, 34);
             berge(q, hT * 0.13, 0.3, pal.bau, 7.7, -1, 38);
             const y = hT - 0.3;
-            turm(q, 0, y - 0.6, 1.9 * e, 0.6 + 1.7 * e, "zinne", pal.bau, pal.tief, "", r, e);
-            for (const d of [-1, 1]) { turm(q, d * 1.2 * e, y - 1, 0.72 * e, 1 + 2.3 * e, "zinne", pal.tief, pal.tief, pal.scheibe, r, e); }
+            bau(q, 0, 1.9 * e, y + 1.7 * e, "zinne", pal.bau, pal.tief, "", r, e);
+            for (const d of [-1, 1]) bau(q, d * 1.2 * e, 0.72 * e, y + 2.3 * e, "zinne", pal.tief, pal.tief, pal.scheibe, r, e);
           },
           () => koernen(q),
         ],

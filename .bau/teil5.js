@@ -17,7 +17,7 @@
     const pal = BLAETTER[k];
     const akz = art === "held" ? pal.rot : farbeVon(art, pal);
     je[s] = wie === "negativ"
-      ? { tusche: pal.nacht ? pal.papier : pal.hell, hell: pal.nacht ? pal.tusche : pal.tusche, akz: art === "held" ? pal.gold : pal.nacht ? pal.papier : pal.hell, akz2: pal.nacht ? pal.rand : pal.papier, stahl: pal.tusche }
+      ? { tusche: pal.nacht ? pal.papier : pal.hell, hell: pal.nacht ? pal.tusche : pal.tusche, akz: art === "held" ? (k === 5 ? pal.hell : pal.leucht) : pal.nacht ? pal.papier : pal.hell, akz2: pal.nacht ? pal.rand : pal.papier, stahl: pal.tusche }
       : { tusche: pal.tusche, hell: pal.hell, akz, akz2: art === "held" ? pal.rot2 : dunkler(akz, 0.62), stahl: pal.hell };
     return je[s];
   }
@@ -112,7 +112,9 @@
       return G1;
     }
     const p = platz(f.art === "w" ? Math.max(f.stand, s) : Math.abs(s));
-    G1.x = f.seite * p.x; G1.y = p.y; G1.c = p.c; G1.dir = -f.seite; G1.s = Math.abs(s);
+    G1.x = f.seite * p.x; G1.y = p.y; G1.c = p.c; G1.s = Math.abs(s);
+    // Oben, wo die Treppe nach aussen schwingt, schaut er auch dorthin.
+    G1.dir = f.art !== "w" && Math.abs(s) > weg.kehre ? f.seite : -f.seite;
     return G1;
   }
   // Das Messer im Flug: geradeaus vom Werfer auf seine Brust.
@@ -140,7 +142,7 @@
     const F = farbeVon(f.art, blattVon(state.blatt));
     const cy = f.y + 1.05 * f.c;
     spritzen(f.x, cy, f.seite, f.art === "d" ? 34 : 15, F, 0.9 + 0.4 * f.kraft);
-    klecks(f.x + f.seite * (0.35 + Math.random() * 0.45), cy + 0.35 + Math.random() * 0.75, (f.art === "h" ? 0.52 : f.art === "d" ? 1.05 : 0.36) * (0.85 + Math.random() * 0.4) * lerp(0.75, 1, f.c), f.seite, 0.55 + Math.random() * 0.4, F);
+    klecks(clamp(f.x + f.seite * (0.2 + Math.random() * 1.7), -view.halb + 0.3, view.halb - 0.3), cy + 0.1 + Math.random() * 1.9, (f.art === "h" ? 0.52 : f.art === "d" ? 1.05 : 0.36) * (0.85 + Math.random() * 0.4) * lerp(0.75, 1, f.c), f.seite, 0.55 + Math.random() * 0.4, F);
     if (f.art !== "h" && f.art !== "w") ding("hut", f.x, f.y + 1.75 * f.c, f.seite * (0.8 + Math.random() * 2), 4 + Math.random() * 2.5, f.art);
     if (f.art === "s") ding("schild", f.x - f.seite * 0.3, f.y + 1, f.seite * 3, 4.5, f.art);
     if (f.art !== "w") ding("degen", f.x - f.seite * 0.4, f.y + 1.2, f.seite * (1 + Math.random() * 3), 4 + Math.random() * 3, f.art);
@@ -171,7 +173,7 @@
   function schulter(aus) {
     const P = heldP;
     const fv = -0.46 * Math.cos(P[8]) - 0.45 * Math.cos(P[8] - P[9]), fh = -0.46 * Math.cos(P[10]) - 0.45 * Math.cos(P[10] - P[11]);
-    const hy = P[1] > 0 ? P[1] : 0.055 - Math.min(fv, fh);
+    const hy = 0.055 - Math.min(fv, fh) + P[1];
     const gr = TYP.held.gross;
     aus.x = state.held.x + state.held.dir * (P[0] + 0.45 * Math.sin(P[2]) - 0.05) * gr;
     aus.y = (hy + 0.53 * Math.cos(P[2])) * gr;
@@ -203,6 +205,19 @@
           const f = (d - UM_L) / d;
           if (i === 1) { um.x[i] -= dx * f; um.y[i] -= dy * f; } else { um.x[i] -= dx * f * 0.5; um.y[i] -= dy * f * 0.5; um.x[i - 1] += dx * f * 0.5; um.y[i - 1] += dy * f * 0.5; }
           if (um.y[i] < 0.05) um.y[i] = 0.05;
+        }
+        // Er will hinter ihm herabhängen und bleibt nie vor dem Körper.
+        for (let i = 1; i < UM_N; i += 1) {
+          const w = 0.5 + 0.16 * Math.sin(t * 2.3 + i * 0.5);
+          um.x[i] += (SCH.x - state.held.dir * i * UM_L * Math.sin(w) - um.x[i]) * 0.014;
+          um.y[i] += (SCH.y - i * UM_L * Math.cos(w) - um.y[i]) * 0.014;
+          const vor = (um.x[i] - SCH.x) * state.held.dir + 0.03 * i;
+          if (vor > 0) um.x[i] -= state.held.dir * vor * 0.16;
+        }
+        // Stoff knickt nicht: Der übernächste Punkt bleibt auf Abstand.
+        for (let i = 2; i < UM_N; i += 1) {
+          const dx = um.x[i] - um.x[i - 2], dy = um.y[i] - um.y[i - 2], d = Math.hypot(dx, dy) || 1e-4;
+          if (d < UM_L * 1.94) { const f = ((UM_L * 1.94 - d) / d) * 0.6; um.x[i] += dx * f; um.y[i] += dy * f; }
         }
         um.x[0] = SCH.x; um.y[0] = SCH.y;
       }
@@ -360,7 +375,6 @@
         state.kleckse.length = 0;
         state.flieger.length = 0;
         state.dinge.length = 0;
-        state.banner = { gross: roemisch(e.nr + 1), klein: blattVon(e.nr).name, t0: state.zeit + 0.25, dauer: 1.5 };
       } else if (e.art === "sturz") sturz();
     }
   }

@@ -590,7 +590,7 @@
     { name: "Der Schlosshof", papier: "#f3e3c3", rand: "#dfc393", scheibe: "#ffab25", raster: "#f2811d", fern: "#e2c08a", bau: "#bb8747", tief: "#6e4524", linie: "#f8e9c8", tusche: "#17110f", hell: "#fff4dc", rot: "#d81e36", rot2: "#8e0f24", gold: "#ffd84a", boden: "#a06f38", wasser: "#e9cf9c", leucht: "#ffe04a", ringe: "#17110f", schatten: "rgba(40,20,8,0.35)" },
     { name: "Der Ballsaal", papier: "#1f8f8e", rand: "#12666c", scheibe: "#ffe6a3", raster: "#f6c35c", fern: "#197b7f", bau: "#115961", tief: "#0a343d", linie: "#7fd8c8", tusche: "#041014", hell: "#fff6de", rot: "#f0273f", rot2: "#9c0f28", gold: "#ffd84a", boden: "#0e4a53", wasser: "#17757a", leucht: "#ffe04a", ringe: "#041014", schatten: "rgba(0,12,16,0.45)" },
     { name: "Die Dächer", papier: "#15132b", rand: "#0a0918", scheibe: "#4a34e8", raster: "#6d5bff", fern: "#221f44", bau: "#322d63", tief: "#0d0b1e", linie: "#8f84ff", tusche: "#f6f1e4", hell: "#1a1636", rot: "#ff2f47", rot2: "#a30f2b", gold: "#ffe14d", boden: "#29254f", wasser: "#1b1838", nacht: true, leucht: "#ffe14d", ringe: "#8f84ff", schatten: "rgba(0,0,0,0.45)" },
-    { name: "Der Wehrgang", papier: "#ffc51f", rand: "#f29a12", scheibe: "#fff3d2", raster: "#ffd97a", fern: "#f79a1b", bau: "#cf5a14", tief: "#7a2410", linie: "#ffe49a", tusche: "#1c0b08", hell: "#fff6de", rot: "#d3142f", rot2: "#850a20", gold: "#ffffff", boden: "#b04a10", wasser: "#f7a91c", leucht: "#ffffff", ringe: "#1c0b08", schatten: "rgba(60,14,4,0.4)" },
+    { name: "Der Wehrgang", papier: "#ffc51f", rand: "#f29a12", scheibe: "#fff3d2", raster: "#ffd97a", fern: "#f79a1b", bau: "#cf5a14", tief: "#7a2410", linie: "#ffe49a", tusche: "#1c0b08", hell: "#fff6de", rot: "#d3142f", rot2: "#850a20", gold: "#ffffff", boden: "#b04a10", wasser: "#f7a91c", leucht: "#35f0dc", ringe: "#1c0b08", schatten: "rgba(60,14,4,0.4)" },
     { name: "Der Nebelsee", papier: "#dfe9e4", rand: "#b7cbc8", scheibe: "#ffffff", raster: "#cfdedb", fern: "#b4c9c7", bau: "#6f8f94", tief: "#2f4a52", linie: "#eef6f2", tusche: "#0f1a1e", hell: "#ffffff", rot: "#e3203a", rot2: "#960f26", gold: "#ffc92e", boden: "#5a7b82", wasser: "#c3d5d2", leucht: "#ffc92e", ringe: "#0f1a1e", schatten: "rgba(10,30,36,0.35)" },
     { name: "Das rote Blatt", papier: "#d4202c", rand: "#8f0d1c", scheibe: "#16080b", raster: "#3a0d14", fern: "#b5141f", bau: "#7d0b17", tief: "#2a060b", linie: "#ff7a5c", tusche: "#fff3dc", hell: "#2a060b", rot: "#ffc91f", rot2: "#c07c00", gold: "#ffe14d", boden: "#5e0812", wasser: "#a80f1b", nacht: true, leucht: "#ffe14d", ringe: "#2a060b", schatten: "rgba(20,0,4,0.45)" },
   ];
@@ -697,6 +697,10 @@
       weg.y[i] = lerp(py[j], py[j + 1], k);
       weg.c[i] = lerp(pc[j], pc[j + 1], k);
     }
+    // Wo die Treppe am weitesten aussen ist (m entlang des Wegs).
+    let aussen = 0;
+    for (let i = 1; i <= WEG_N; i += 1) if (weg.x[i] > weg.x[aussen]) aussen = i;
+    weg.kehre = XF + (aussen / WEG_N) * (WEG_BIS - XF);
   }
   // Wo einer steht, der s Meter weit weg ist (Betrag): x, y in Metern, c wie
   // gross.
@@ -837,6 +841,20 @@
     q.fill();
   }
 
+  // Wie hoch die Treppe oben bei x verläuft: Darauf (dahinter) stehen die
+  // Bauten, ihr Fuss bleibt verdeckt.
+  function stufeBei(x) {
+    const a = Math.abs(x);
+    if (a <= weg.x[WEG_N]) return view.hT;
+    let i = WEG_N;
+    while (i > 1 && weg.x[i] < a && weg.x[i - 1] >= weg.x[i]) i -= 1;
+    return weg.x[i] >= a ? weg.y[i] : view.hT * 0.4;
+  }
+  const bau = (q, x, b, oben, art, wand, dach, licht, r, e) => {
+    const y0 = Math.min(stufeBei(x - b / 2), stufeBei(x + b / 2)) - 0.2;
+    turm(q, x, y0, b, Math.max(0.1, oben - y0), art, wand, dach, licht, r, e);
+  };
+
   function zypresse(q, x, y, h, farbe, r) {
     q.fillStyle = farbe;
     q.beginPath();
@@ -950,7 +968,6 @@
         const c = cc[i], b = (art === "steg" ? 0.055 : 0.15) * c;
         q.fillStyle = pal.tief;
         q.fillRect((ax[i] + ix[i]) / 2 - b, -0.5, b * 2, iy[i] + 0.4);
-        if (art !== "steg") { q.fillRect(ix[i] - b * 1.4, ay[i] - 0.5 * c, b * 2.8, 0.1 * c); }
       }
     }
     // Die Wand unter der Kante.
@@ -1082,6 +1099,19 @@
     q.fillStyle = pal.linie; q.fill();
     bogen(0);
     q.fillStyle = art === "zug" ? pal.scheibe : pal.nacht ? pal.gold : pal.hell; q.fill();
+    if (art === "zug") return;
+    // Das Licht dahinter in Punkten, oben das Fallgitter.
+    q.save();
+    q.clip();
+    raster(q, -w, y, w, y + h + w, 0.075, pal.nacht ? pal.rot : pal.scheibe, (x, yy) => clamp(1 - (yy - y) / (h + w * 0.7), 0, 1) * 0.95);
+    q.strokeStyle = pal.tief; q.lineWidth = 0.045;
+    q.beginPath();
+    for (let x = -0.36; x < 0.4; x += 0.18) { q.moveTo(x, y + h + w); q.lineTo(x, y + h + 0.06); }
+    q.moveTo(-w, y + h + 0.2); q.lineTo(w, y + h + 0.2);
+    q.stroke();
+    q.fillStyle = pal.tief;
+    for (let x = -0.36; x < 0.4; x += 0.18) { q.beginPath(); q.moveTo(x - 0.045, y + h + 0.08); q.lineTo(x + 0.045, y + h + 0.08); q.lineTo(x, y + h - 0.05); q.fill(); }
+    q.restore();
   }
 
   // Der Boden unter dem Musketier und seine Reichweite.
@@ -1120,7 +1150,7 @@
     // Spitze golden.
     for (const d of [-1, 1]) {
       streifen(q, d, 0.55, K.R - K.TIP, pal.nacht ? pal.tusche : pal.hell, pal.nacht ? 0.2 : 0.4);
-      streifen(q, d, K.R - K.TIP, K.R, pal.gold, 1);
+      streifen(q, d, K.R - K.TIP, K.R, pal.leucht, 1);
       q.strokeStyle = pal.nacht ? "#120a10" : pal.tusche; q.lineWidth = 0.03;
       q.beginPath();
       for (let i = 0; i <= 8; i += 1) { const y = -0.15 + 0.3 * (i / 8), x = d * (K.R + 0.04 * Math.sin((i / 8) * Math.PI)); if (i) q.lineTo(x, y); else q.moveTo(x, y); }
@@ -1144,11 +1174,22 @@
     const L = view.halb + 0.5, u = view.unten + 0.2;
     q.fillStyle = pal.wasser;
     q.fillRect(-L, -u, 2 * L, u - 0.18);
-    q.globalAlpha = 0.85;
-    for (let y = -0.55; y > -u; y -= 0.17) {
-      const k = clamp(-y / u, 0, 1), b = view.sr * (0.95 - 0.35 * k) * (0.75 + r() * 0.4), x = (r() - 0.5) * 0.4;
-      pinsel(q, [x - b, y, x, y + 0.02, x + b, y - 0.01], 0.05 + k * 0.06, spiegel, r, 5, 0.6);
+    // Der Widerschein: kurze, spitze Flecken, zur Mitte hin dichter.
+    q.fillStyle = spiegel;
+    q.globalAlpha = 0.9;
+    q.beginPath();
+    for (let z = 0, y = -0.52; y > -u; z += 1) {
+      const k = clamp(-y / u, 0, 1), B0 = view.sr * (0.98 - 0.3 * k), d = 0.09 + 0.1 * k;
+      for (let x = -B0 - r() * 0.5; x < B0;) {
+        const l = (0.25 + r() * 0.95) * (1 - 0.55 * Math.abs(x) / B0), dick = d * (0.22 + 0.3 * r());
+        if (r() > 0.2 + 0.45 * (Math.abs(x) / B0) ** 2) {
+          q.moveTo(x, y); q.quadraticCurveTo(x + l * 0.5, y + dick, x + l, y + 0.01); q.quadraticCurveTo(x + l * 0.5, y - dick, x, y);
+        }
+        x += l + 0.05 + r() * 0.22;
+      }
+      y -= d * 1.15;
     }
+    q.fill();
     q.globalAlpha = 0.5;
     q.strokeStyle = pal.linie;
     q.lineCap = "round";
@@ -1170,17 +1211,42 @@
       if (r() < 0.45) { q.save(); q.translate(x0 + b, y + hh); q.rotate(-b * 0.7); q.beginPath(); q.ellipse(0, -0.02, 0.035, 0.15, 0, 0, TAU); q.fill(); q.restore(); }
     }
   }
+  // Ein Rosenstrauch: Zweige, spitze Blätter, ein paar Blüten.
   function busch(q, x, y, b, farbe, bluete, r) {
-    q.fillStyle = farbe;
-    q.beginPath();
-    for (let i = 0; i < 26; i += 1) {
-      const a = r() * Math.PI, d = Math.sqrt(r()) * b, X = x + Math.cos(a) * d * 1.25, Y = y + Math.sin(a) * d * 0.9, w = 0.1 + r() * 0.13;
-      q.moveTo(X + w, Y); q.arc(X, Y, w, 0, TAU);
+    q.fillStyle = farbe; q.strokeStyle = farbe; q.lineCap = "round";
+    const blatt = (X, Y, w, l) => {
+      const c = Math.cos(w), s = Math.sin(w), px = -s * l * 0.3, py = c * l * 0.3;
+      q.moveTo(X, Y);
+      q.quadraticCurveTo(X + c * l * 0.45 + px, Y + s * l * 0.45 + py, X + c * l, Y + s * l);
+      q.quadraticCurveTo(X + c * l * 0.45 - px, Y + s * l * 0.45 - py, X, Y);
+    };
+    const enden = [];
+    for (let i = 0; i < 11; i += 1) {
+      const a0 = 0.12 + (i / 10) * (Math.PI - 0.24) + (r() - 0.5) * 0.2, L = b * (0.85 + r() * 0.55), bieg = (r() - 0.5) * 0.9;
+      let X = x + (r() - 0.5) * b * 0.5, Y = y, w = a0;
+      q.lineWidth = 0.028;
+      q.beginPath(); q.moveTo(X, Y);
+      const st = [];
+      for (let k = 0; k < 7; k += 1) { w += bieg / 7; X += Math.cos(w) * L / 7 * 1.15; Y += Math.sin(w) * L / 7; q.lineTo(X, Y); st.push([X, Y, w]); }
+      q.stroke();
+      q.beginPath();
+      for (const [k, [bx, by, bw]] of st.entries()) { const l = (0.2 + r() * 0.13) * (1 - k * 0.05); blatt(bx, by, bw + 0.75 + r() * 0.3, l); blatt(bx, by, bw - 0.75 - r() * 0.3, l); }
+      blatt(X, Y, w, 0.26);
+      q.fill();
+      if (i % 2 === 0) enden.push([X, Y]);
     }
-    q.fill();
     if (!bluete) return;
-    q.fillStyle = bluete;
-    for (let i = 0; i < 9; i += 1) { const a = r() * Math.PI, d = Math.sqrt(r()) * b; q.beginPath(); q.arc(x + Math.cos(a) * d * 1.2, y + Math.sin(a) * d * 0.9, 0.05 + r() * 0.035, 0, TAU); q.fill(); }
+    for (const [X, Y] of enden) {
+      const R = 0.11 + r() * 0.05;
+      q.fillStyle = bluete;
+      q.beginPath();
+      for (let k = 0; k <= 10; k += 1) { const a = (k / 10) * TAU, d = R * (k % 2 ? 1.08 : 0.9); q.lineTo(X + Math.cos(a) * d, Y + Math.sin(a) * d); }
+      q.fill();
+      q.strokeStyle = farbe; q.lineWidth = 0.018;
+      q.beginPath();
+      for (let k = 0; k <= 18; k += 1) { const a = k * 0.62, d = R * 0.8 * (1 - k / 19); q.lineTo(X + Math.cos(a) * d, Y + Math.sin(a) * d); }
+      q.stroke();
+    }
   }
   // Ein Blitz: gezackt, unten verästelt.
   function blitzPfad(q, x, y, x1, y1, r, b) {
@@ -1215,11 +1281,11 @@
             malT(q);
             const y = hT - 0.35;
             for (const d of [-1, 1]) {
-              turm(q, d * 2.75 * e, y - 1.4, 0.5 * e, 1.4 + 0.8 * e, "spitz", pal.fern, pal.bau, pal.hell, r, e);
-              turm(q, d * 1.95 * e, y - 1, 0.75 * e, 1 + 0.55 * e, "mansarde", pal.fern, pal.bau, pal.hell, r, e);
-              turm(q, d * 1.28 * e, y - 0.4, 0.56 * e, 0.4 + 1.55 * e, "spitz", pal.bau, pal.tief, pal.scheibe, r, e);
+              bau(q, d * 2.75 * e, 0.5 * e, y + 0.8 * e, "spitz", pal.fern, pal.bau, pal.hell, r, e);
+              bau(q, d * 1.95 * e, 0.75 * e, y + 0.55 * e, "mansarde", pal.fern, pal.bau, pal.hell, r, e);
+              bau(q, d * 1.28 * e, 0.56 * e, y + 1.55 * e, "spitz", pal.bau, pal.tief, pal.scheibe, r, e);
             }
-            turm(q, 0, y, 2.1 * e, 1.75 * e, "mansarde", pal.bau, pal.tief, pal.scheibe, r, e);
+            bau(q, 0, 2.1 * e, y + 1.75 * e, "mansarde", pal.bau, pal.tief, pal.scheibe, r, e);
             turm(q, 0, y + 1.75 * e, 0.5 * e, 0.55 * e, "spitz", pal.bau, pal.tief, pal.scheibe, r, e);
           },
           () => {
@@ -1265,7 +1331,7 @@
             const y = hT - 0.1;
             eck(q, [-1.9 * e, y + 1.55 * e, 1.9 * e, y + 1.55 * e, 0, y + 2.25 * e], pal.bau);
             q.fillStyle = pal.tief; q.fillRect(-2 * e, y + 1.42 * e, 4 * e, 0.16 * e);
-            for (const x of [-1.7, -1.05, 1.05, 1.7]) { q.fillStyle = pal.bau; q.fillRect((x - 0.11) * e, y - 0.6, 0.22 * e, 0.6 + 1.45 * e); q.fillStyle = pal.linie; q.globalAlpha = 0.5; q.fillRect((x - 0.09) * e, y - 0.6, 0.04 * e, 0.6 + 1.45 * e); q.globalAlpha = 1; }
+            for (const x of [-1.7, -1.05, 1.05, 1.7]) { const y0 = stufeBei((Math.abs(x) + 0.11) * e) - 0.2, h = y + 1.45 * e - y0; q.fillStyle = pal.bau; q.fillRect((x - 0.11) * e, y0, 0.22 * e, h); q.fillStyle = pal.linie; q.globalAlpha = 0.5; q.fillRect((x - 0.09) * e, y0, 0.04 * e, h); q.globalAlpha = 1; }
             // Die Vorhänge an den Rändern.
             for (const d of [-1, 1]) {
               q.save(); q.scale(d, 1);
@@ -1295,9 +1361,8 @@
               const b0 = 0.55 * (1 + z * 0.3), b1 = 0.55 * (1 + (z + 1) * 0.3);
               for (let k = -14; k < 14; k += 1) if ((k + z) % 2 === 0) eck(q, [k * b0, y0, (k + 1) * b0, y0, (k + 1) * b1, y1, k * b1, y1], pal.tief);
             }
-            q.globalAlpha = 0.3;
-            for (let y = -0.6; y > -u; y -= 0.2) pinsel(q, [-sr * 0.7, y, 0, y + 0.02, sr * 0.7, y], 0.07, pal.scheibe, r, 5, 0.7);
-            q.globalAlpha = 1;
+            // Das Parkett glänzt: der Widerschein der Scheibe in Punkten.
+            raster(q, -sr, -u, sr, -0.5, 0.15, pal.scheibe, (x, y) => clamp(1.05 - Math.hypot(x / (sr * 0.95), (y + 0.4) / (u * 1.05)), 0, 1) * 0.62);
           },
           ...beide(q, "teppich"), ...vorn(q, "teppich"),
           () => koernen(q),
@@ -1334,9 +1399,16 @@
             }
             // Der Uhrturm hinter dem Tor.
             const y = hT - 0.3;
-            turm(q, 0, y - 0.8, 1.9 * e, 0.8 + 1.75 * e, "", pal.bau, pal.tief, "", r, e);
-            eck(q, [-1.15 * e, y + 1.7 * e, 1.15 * e, y + 1.7 * e, 0.1, y + 3.1 * e, -0.1, y + 3.1 * e], pal.tief);
-            q.fillStyle = "#ffe14d"; q.beginPath(); q.arc(0, y + 1.92 * e + 0.02, 0.0, 0, TAU); q.fill();
+            for (const d of [-1, 1]) {
+              bau(q, d * 1.75 * e, 0.8 * e, y + 0.75 * e, "", pal.fern, pal.tief, "#ffe14d", r, e);
+              eck(q, [(d * 1.75 - 0.52) * e, y + 0.72 * e, (d * 1.75 + 0.52) * e, y + 0.72 * e, d * 1.75 * e, y + 1.5 * e], pal.tief);
+            }
+            bau(q, 0, 1.75 * e, y + 1.95 * e, "", pal.bau, pal.tief, "", r, e);
+            eck(q, [-1.05 * e, y + 1.9 * e, 1.05 * e, y + 1.9 * e, 0.55 * e, y + 2.75 * e, 0.06, y + 3.5 * e, -0.06, y + 3.5 * e, -0.55 * e, y + 2.75 * e], pal.tief);
+            // Die Uhr zeigt kurz vor Mitternacht.
+            q.fillStyle = "#ffe14d"; q.beginPath(); q.arc(0, y + 2.28 * e, 0.27 * e, 0, TAU); q.fill();
+            q.strokeStyle = pal.tief; q.lineWidth = 0.05 * e; q.lineCap = "round";
+            q.beginPath(); q.moveTo(0, y + 2.28 * e); q.lineTo(-0.03 * e, y + 2.48 * e); q.moveTo(0, y + 2.28 * e); q.lineTo(-0.1 * e, y + 2.4 * e); q.stroke();
           },
           () => koernen(q),
         ],
@@ -1382,8 +1454,8 @@
             berge(q, hT * 0.27, 0.42, "#e4731a", 4.1, -1, 34);
             berge(q, hT * 0.13, 0.3, pal.bau, 7.7, -1, 38);
             const y = hT - 0.3;
-            turm(q, 0, y - 0.6, 1.9 * e, 0.6 + 1.7 * e, "zinne", pal.bau, pal.tief, "", r, e);
-            for (const d of [-1, 1]) { turm(q, d * 1.2 * e, y - 1, 0.72 * e, 1 + 2.3 * e, "zinne", pal.tief, pal.tief, pal.scheibe, r, e); }
+            bau(q, 0, 1.9 * e, y + 1.7 * e, "zinne", pal.bau, pal.tief, "", r, e);
+            for (const d of [-1, 1]) bau(q, d * 1.2 * e, 0.72 * e, y + 2.3 * e, "zinne", pal.tief, pal.tief, pal.scheibe, r, e);
           },
           () => koernen(q),
         ],
@@ -1504,7 +1576,7 @@
   // ---------------------------------------------------------------------------
   // Die Figuren: ein Gerippe aus Winkeln, darüber Tusche
   // ---------------------------------------------------------------------------
-  // Eine Haltung: 0 Hüfte vor (m), 1 Hüfthöhe (0: die Füsse stehen am Boden),
+  // Eine Haltung: 0 Hüfte vor (m), 1 wie hoch er springt (0: die Füsse stehen am Boden),
   // dann Winkel: 2 Rumpf nach vorn, 3 Kopf, 4 Arm vorn (0 hängt, 90 zeigt nach
   // vorn), 5 Ellbogen, 6 Arm hinten, 7 Ellbogen, 8 Bein vorn, 9 Knie (beugt
   // nach hinten), 10 Bein hinten, 11 Knie, 12 Klinge (0 waagrecht vor).
@@ -1516,7 +1588,7 @@
     hoch: haltung(0.05, 0, 12, -4, 116, -4, -70, -40, 62, 58, -44, 6, 12),
     hieb: haltung(0.08, 0, 32, -14, 72, 6, -120, -30, 70, 68, -52, 4, -22),
     tief: haltung(0.05, 0, 42, -30, 92, 2, -112, 6, 98, 104, -28, 84, 5),
-    sprung: haltung(0.1, 0.98, 20, -12, 94, 0, -100, -30, 96, 60, -62, 40, 0),
+    sprung: haltung(0.1, 0.2, 20, -12, 94, 0, -100, -30, 96, 60, -62, 40, 0),
     parade: haltung(0, 0, -10, 14, 132, 26, -96, -50, 46, 50, -36, 20, 112),
     parade2: haltung(0, 0, 8, -2, 118, 34, -120, -40, 50, 56, -40, 18, 74),
     fehl: haltung(0.12, 0, 60, -30, 58, -18, -150, 24, 72, 40, -56, 26, -46),
@@ -1528,8 +1600,8 @@
     wurf: haltung(-0.04, 0, -18, 12, 148, 60, 52, 10, 40, 26, -34, 12, 0),
     geworfen: haltung(0.05, 0, 26, -10, 84, -8, -60, -20, 60, 54, -44, 6, 0),
     schild: haltung(0, 0, 8, -2, 62, 40, -30, 60, 36, 40, -30, 18, 30),
-    flug: haltung(0, 0.7, -30, -30, 140, 24, -150, -40, 74, 60, 26, 70, 60),
-    kauern: haltung(0, 0.62, 46, 24, 60, 70, -20, 70, 112, 118, 96, 122, 30),
+    flug: haltung(0, 0, -30, -30, 140, 24, -150, -40, 74, 60, 26, 70, 60),
+    kauern: haltung(0, 0, 46, 24, 60, 70, -20, 70, 112, 118, 96, 122, 30),
   };
   const mischen = (aus, a, b, k) => { for (let i = 0; i < 13; i += 1) aus[i] = a[i] + (b[i] - a[i]) * k; return aus; };
   const nach = (aus, ziel, k) => { for (let i = 0; i < 13; i += 1) aus[i] += (ziel[i] - aus[i]) * k; return aus; };
@@ -1613,7 +1685,7 @@
     const khx = L1 * Math.sin(P[10]), khy = -L1 * Math.cos(P[10]), wh = P[10] - P[11];
     const fvx = kvx + L2 * Math.sin(wv), fvy = kvy - L2 * Math.cos(wv);
     const fhx = khx + L2 * Math.sin(wh), fhy = khy - L2 * Math.cos(wh);
-    const hx = P[0], hy = P[1] > 0 ? P[1] : 0.055 - Math.min(fvy, fhy);
+    const hx = P[0], hy = 0.055 - Math.min(fvy, fhy) + P[1];
     const sr = Math.sin(P[2]), cr = Math.cos(P[2]);
     const nx = hx + 0.56 * sr, ny = hy + 0.56 * cr;          // Hals
     const sx = hx + 0.47 * sr, sy = hy + 0.47 * cr;          // Schultern
@@ -1861,7 +1933,7 @@
     const pal = BLAETTER[k];
     const akz = art === "held" ? pal.rot : farbeVon(art, pal);
     je[s] = wie === "negativ"
-      ? { tusche: pal.nacht ? pal.papier : pal.hell, hell: pal.nacht ? pal.tusche : pal.tusche, akz: art === "held" ? pal.gold : pal.nacht ? pal.papier : pal.hell, akz2: pal.nacht ? pal.rand : pal.papier, stahl: pal.tusche }
+      ? { tusche: pal.nacht ? pal.papier : pal.hell, hell: pal.nacht ? pal.tusche : pal.tusche, akz: art === "held" ? (k === 5 ? pal.hell : pal.leucht) : pal.nacht ? pal.papier : pal.hell, akz2: pal.nacht ? pal.rand : pal.papier, stahl: pal.tusche }
       : { tusche: pal.tusche, hell: pal.hell, akz, akz2: art === "held" ? pal.rot2 : dunkler(akz, 0.62), stahl: pal.hell };
     return je[s];
   }
@@ -1956,7 +2028,9 @@
       return G1;
     }
     const p = platz(f.art === "w" ? Math.max(f.stand, s) : Math.abs(s));
-    G1.x = f.seite * p.x; G1.y = p.y; G1.c = p.c; G1.dir = -f.seite; G1.s = Math.abs(s);
+    G1.x = f.seite * p.x; G1.y = p.y; G1.c = p.c; G1.s = Math.abs(s);
+    // Oben, wo die Treppe nach aussen schwingt, schaut er auch dorthin.
+    G1.dir = f.art !== "w" && Math.abs(s) > weg.kehre ? f.seite : -f.seite;
     return G1;
   }
   // Das Messer im Flug: geradeaus vom Werfer auf seine Brust.
@@ -1984,7 +2058,7 @@
     const F = farbeVon(f.art, blattVon(state.blatt));
     const cy = f.y + 1.05 * f.c;
     spritzen(f.x, cy, f.seite, f.art === "d" ? 34 : 15, F, 0.9 + 0.4 * f.kraft);
-    klecks(f.x + f.seite * (0.35 + Math.random() * 0.45), cy + 0.35 + Math.random() * 0.75, (f.art === "h" ? 0.52 : f.art === "d" ? 1.05 : 0.36) * (0.85 + Math.random() * 0.4) * lerp(0.75, 1, f.c), f.seite, 0.55 + Math.random() * 0.4, F);
+    klecks(clamp(f.x + f.seite * (0.2 + Math.random() * 1.7), -view.halb + 0.3, view.halb - 0.3), cy + 0.1 + Math.random() * 1.9, (f.art === "h" ? 0.52 : f.art === "d" ? 1.05 : 0.36) * (0.85 + Math.random() * 0.4) * lerp(0.75, 1, f.c), f.seite, 0.55 + Math.random() * 0.4, F);
     if (f.art !== "h" && f.art !== "w") ding("hut", f.x, f.y + 1.75 * f.c, f.seite * (0.8 + Math.random() * 2), 4 + Math.random() * 2.5, f.art);
     if (f.art === "s") ding("schild", f.x - f.seite * 0.3, f.y + 1, f.seite * 3, 4.5, f.art);
     if (f.art !== "w") ding("degen", f.x - f.seite * 0.4, f.y + 1.2, f.seite * (1 + Math.random() * 3), 4 + Math.random() * 3, f.art);
@@ -2015,7 +2089,7 @@
   function schulter(aus) {
     const P = heldP;
     const fv = -0.46 * Math.cos(P[8]) - 0.45 * Math.cos(P[8] - P[9]), fh = -0.46 * Math.cos(P[10]) - 0.45 * Math.cos(P[10] - P[11]);
-    const hy = P[1] > 0 ? P[1] : 0.055 - Math.min(fv, fh);
+    const hy = 0.055 - Math.min(fv, fh) + P[1];
     const gr = TYP.held.gross;
     aus.x = state.held.x + state.held.dir * (P[0] + 0.45 * Math.sin(P[2]) - 0.05) * gr;
     aus.y = (hy + 0.53 * Math.cos(P[2])) * gr;
@@ -2047,6 +2121,19 @@
           const f = (d - UM_L) / d;
           if (i === 1) { um.x[i] -= dx * f; um.y[i] -= dy * f; } else { um.x[i] -= dx * f * 0.5; um.y[i] -= dy * f * 0.5; um.x[i - 1] += dx * f * 0.5; um.y[i - 1] += dy * f * 0.5; }
           if (um.y[i] < 0.05) um.y[i] = 0.05;
+        }
+        // Er will hinter ihm herabhängen und bleibt nie vor dem Körper.
+        for (let i = 1; i < UM_N; i += 1) {
+          const w = 0.5 + 0.16 * Math.sin(t * 2.3 + i * 0.5);
+          um.x[i] += (SCH.x - state.held.dir * i * UM_L * Math.sin(w) - um.x[i]) * 0.014;
+          um.y[i] += (SCH.y - i * UM_L * Math.cos(w) - um.y[i]) * 0.014;
+          const vor = (um.x[i] - SCH.x) * state.held.dir + 0.03 * i;
+          if (vor > 0) um.x[i] -= state.held.dir * vor * 0.16;
+        }
+        // Stoff knickt nicht: Der übernächste Punkt bleibt auf Abstand.
+        for (let i = 2; i < UM_N; i += 1) {
+          const dx = um.x[i] - um.x[i - 2], dy = um.y[i] - um.y[i - 2], d = Math.hypot(dx, dy) || 1e-4;
+          if (d < UM_L * 1.94) { const f = ((UM_L * 1.94 - d) / d) * 0.6; um.x[i] += dx * f; um.y[i] += dy * f; }
         }
         um.x[0] = SCH.x; um.y[0] = SCH.y;
       }
@@ -2204,7 +2291,6 @@
         state.kleckse.length = 0;
         state.flieger.length = 0;
         state.dinge.length = 0;
-        state.banner = { gross: roemisch(e.nr + 1), klein: blattVon(e.nr).name, t0: state.zeit + 0.25, dauer: 1.5 };
       } else if (e.art === "sturz") sturz();
     }
   }
@@ -2557,7 +2643,6 @@
       const vorher = state.zeit < f.t0;
       // Zuerst steckt die Klinge in ihm: ein Augenblick Stillstand.
       mischen(FLIEG, H.getroffen, H.flug, vorher ? 0 : clamp((state.zeit - f.t0) / 0.16, 0, 1));
-      FLIEG[1] = vorher ? 0 : FLIEG[1];
       OPT.wehen = vorher ? 0 : 1;
       OPT.ohneHut = !vorher && f.art !== "h" && f.art !== "w";
       OPT.ohneKlinge = !vorher;
@@ -2608,7 +2693,6 @@
         x = lerp(m.vor * 1.78, m.seite * 1.78, m.k); y = 4 * 2.3 * m.k * (1 - m.k); dreh = -m.seite * m.k * TAU; OPT.wehen = 1; nach(MP, H.flug, 0.6);
       } else nach(MP, k > -0.16 ? H.ausfall : H.holen, k > -0.16 ? 0.55 : 0.35);
     }
-    MP[1] = dreh ? MP[1] : 0;
     if (y < 0.05 && !wie) schatten(x, 0, 1.3, pal);
     figurAn(x, y, c, -seite, "d", MP, F, dreh);
     OPT.wehen = 0;
@@ -2641,23 +2725,26 @@
       g.save();
       g.globalAlpha = clamp((oben + 0.6 - Y) / 0.7, 0, 1);
       g.translate(st.seite * BAHN_X + zittern, Y);
-      g.rotate(st.seite * 0.5);
-      g.scale(gr, gr);
+      g.scale(gr * st.seite, gr);
       klingeMalen(g, letzter ? pal.leucht : F.akz, dt < 0 ? pal.rot : pal.nacht ? pal.hell : pal.tusche, pal.nacht ? pal.tusche : pal.hell);
       g.restore();
     }
     g.globalAlpha = 1;
   }
-  // Eine fallende Klinge, die Spitze nach unten.
+  // Ein fallender Degen, die Spitze nach unten.
   function klingeMalen(q, farbe, dunkel, hell) {
-    const pfad = (k) => {
+    q.lineJoin = "round";
+    const pfad = () => {
       q.beginPath();
-      q.moveTo(0, -0.36 - k); q.lineTo(0.075 + k, -0.2); q.lineTo(0.06 + k, 0.24 - k); q.lineTo(0.2 + k, 0.24 - k); q.lineTo(0.2 + k, 0.33 + k); q.lineTo(0.05 + k, 0.33 + k); q.lineTo(0.05 + k, 0.55 + k);
-      q.lineTo(-0.05 - k, 0.55 + k); q.lineTo(-0.05 - k, 0.33 + k); q.lineTo(-0.2 - k, 0.33 + k); q.lineTo(-0.2 - k, 0.24 - k); q.lineTo(-0.06 - k, 0.24 - k); q.lineTo(-0.075 - k, -0.2); q.closePath();
+      q.moveTo(0.07, 0.24); q.lineTo(0, -0.7); q.lineTo(-0.07, 0.24); q.closePath();
+      q.moveTo(0.045, 0.3); q.lineTo(0.045, 0.58); q.lineTo(-0.045, 0.58); q.lineTo(-0.045, 0.3); q.closePath();
+      q.moveTo(0.075, 0.62); q.arc(0, 0.62, 0.075, 0, TAU);
+      q.moveTo(-0.26, 0.27); q.quadraticCurveTo(-0.2, 0.36, -0.1, 0.36); q.lineTo(0.1, 0.36); q.quadraticCurveTo(0.2, 0.36, 0.26, 0.27); q.quadraticCurveTo(0.12, 0.1, 0, 0.1); q.quadraticCurveTo(-0.12, 0.1, -0.26, 0.27);
     };
-    pfad(0.05); q.fillStyle = dunkel; q.fill();
-    pfad(0); q.fillStyle = farbe; q.fill();
-    q.fillStyle = hell; q.beginPath(); q.moveTo(0, -0.33); q.lineTo(0.045, -0.18); q.lineTo(0.035, 0.22); q.lineTo(0, 0.22); q.closePath(); q.fill();
+    pfad(); q.strokeStyle = dunkel; q.lineWidth = 0.13; q.stroke();
+    q.fillStyle = farbe; q.fill();
+    q.fillStyle = hell;
+    q.beginPath(); q.moveTo(0.045, 0.08); q.lineTo(0, -0.62); q.lineTo(-0.005, 0.08); q.closePath(); q.fill();
   }
 
   // Die Reichweite lebt: Die Spitze wird hell, bevor einer sie erreicht.
@@ -2890,38 +2977,43 @@
         const ein = clamp(k * 9, 0, 1), aus = clamp((k - 0.9) / 0.1, 0, 1), e = 1 - (1 - ein) ** 3;
         const L = px * 11.5;
         hieb(g, view.cx - L / 2 + L * aus, view.cx - L / 2 + L * e, y, px * 2.5, farbeVon(h.art, BLAETTER[0]), 8);
-        if (ein >= 1 && aus <= 0) {
+        if (ein > 0.5 && aus <= 0) {
+          g.globalAlpha = ein * 2 - 1;
           schrift(g, a, view.cx, y - px * 0.12, px, h.art === "h" || h.art === "d" ? "#17110f" : "#ffffff");
           schrift(g, c, view.cx, y + px * 0.78, px * 0.74, h.art === "h" || h.art === "d" ? "#17110f" : "#ffffff");
+          g.globalAlpha = 1;
         }
       }
     }
   }
 
-  // Der Blattwechsel: ein Pinselhieb über den ganzen Schirm. k von −1 (es
-  // beginnt) über 0 (alles bedeckt) bis 1 (fort).
-  function zeichneWechsel(k, pal, farbe) {
+  // Der Blattwechsel: ein Pinselhieb über den ganzen Schirm. e: wie weit er
+  // ist (0…1); zu: er deckt zu, sonst gibt er das neue Blatt frei.
+  function zeichneWechsel(e, zu, farbe) {
     g.setTransform(1, 0, 0, 1, 0, 0);
-    const W = view.W, H0 = view.H, n = 9, sch = H0 * 0.16;
+    const W = view.W, H0 = view.H, n = 9, sch = Math.min(H0, W) * 0.3;
     for (let lage = 0; lage < 2; lage += 1) {
-      const e = k < 0 ? 1 - (-k) ** 2 : k * k;
-      const vor = lage ? 0 : W * 0.13;
+      const vor = lage ? 0 : W * 0.15 * (1 - Math.abs(2 * e - 1) * 0.5);
       g.fillStyle = lage ? "#140c0d" : farbe;
       g.beginPath();
-      const kante = (i, saat) => e * (W * 1.35 + sch) - W * 0.12 - (i / (2 * n)) * sch + W * 0.13 * (i % 2 ? 0.1 : hash01(i * 1.7 + saat));
-      if (k < 0) {
-        g.moveTo(-9, 0);
-        for (let i = 0; i <= 2 * n; i += 1) g.lineTo(kante(i, 2) - W * 0.05 + vor, (i / (2 * n)) * H0);
-        g.lineTo(-9, H0);
-      } else {
-        g.moveTo(W + 9, 0);
-        for (let i = 0; i <= 2 * n; i += 1) g.lineTo(kante(i, 7) - W * 0.05 - vor, (i / (2 * n)) * H0);
-        g.lineTo(W + 9, H0);
-      }
+      const kante = (i, saat) => -0.2 * W + e * (W * 1.4 + sch) - (i / (2 * n)) * sch + W * 0.16 * (i % 2 ? 0.08 : hash01(i * 1.7 + saat));
+      const aussen = zu ? -9 : W + 9;
+      g.moveTo(aussen, 0);
+      for (let i = 0; i <= 2 * n; i += 1) g.lineTo(kante(i, zu ? 2 : 7) + (zu ? vor : -vor), (i / (2 * n)) * H0);
+      g.lineTo(aussen, H0);
       g.closePath();
       g.fill();
     }
-    void pal;
+  }
+  // Auf der schwarzen Tusche dazwischen steht, was kommt.
+  function zeichneTitel(nr, k) {
+    const pal = blattVon(nr), px = Math.min(view.W * 0.3, view.H * 0.3), y = view.H * 0.47;
+    const gr = 1 + 0.06 * k;
+    g.fillStyle = pal.nacht ? pal.scheibe : pal.rot;
+    if (nr % BLAETTER.length === 5) g.fillStyle = pal.papier;
+    g.beginPath(); g.arc(view.cx, y - px * 0.3, px * 0.95 * gr, 0, TAU); g.fill();
+    schrift(g, roemisch(nr + 1), view.cx, y, px * 0.86 * gr, "#fff4dc");
+    schrift(g, blattVon(nr).name, view.cx, y + px * 1.08, px * 0.3, "#fff4dc");
   }
 
   function zeichnen() {
@@ -2965,13 +3057,18 @@
     if (!neg) zeichneWirkung(pal);
     zeichneKnoepfe(t, pal);
     zeichneTafeln(pal);
-    // Der Wechsel zum nächsten Blatt, zur Spielzeit.
-    const B = S.W.bogen[S.bogen];
-    const bis = B ? B.t1 - t : 9;
+    // Der Wechsel zum nächsten Blatt, zur Spielzeit: zu, der Titel, auf.
     if (!state.endet) {
-      if (bis < 0.42 && bis > 0) zeichneWechsel(-bis / 0.42, pal, blattVon(S.bogen + 1).rot);
-      else if (S.bogen > 0 && t - B.t0 < 0.55) zeichneWechsel((t - B.t0) / 0.55, pal, pal.rot);
-      else if (state.phase !== "zuschauen" && state.zeit < 0.6 && S.ms === 0) zeichneWechsel(0.12 + (state.zeit / 0.6) * 0.88, pal, pal.rot);
+      const B = S.W.bogen[S.bogen];
+      const bis = B ? B.t1 - t : 9, seit = B && S.bogen ? t - B.t0 : 9;
+      if (bis < 0.62 && bis > 0) {
+        zeichneWechsel(clamp((0.62 - bis) / 0.34, 0, 1), true, blattVon(S.bogen + 1).rot);
+        if (bis < 0.3) zeichneTitel(S.bogen + 1, 0.3 - bis);
+      } else if (seit < 0.3) {
+        zeichneWechsel(0, false, pal.rot);
+        zeichneTitel(S.bogen, 0.3 + seit);
+      } else if (seit < 0.72) zeichneWechsel((seit - 0.3) / 0.42, false, pal.rot);
+      else if (state.phase !== "zuschauen" && state.zeit < 0.55 && S.ms === 0) zeichneWechsel(0.1 + (state.zeit / 0.55) * 0.9, false, pal.rot);
     }
   }
 
