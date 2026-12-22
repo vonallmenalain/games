@@ -298,7 +298,7 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappFuchs = {
-    K, kern, state, view, cam, takt, zeichnen, losGehts, kursText, messen,
+    K, kern, state, view, cam, takt, zeichnen, losGehts, kursText, messen, neu: startRun,
     // Lenken wie mit den Fingern: 0 geradeaus, 1 links, 2 rechts, 3 und 4 Haken.
     lenke(e) { state.e = e; if (e && !shell.live) losGehts(); },
     // Wo ein Punkt des Landes gerade im Bild steht (CSS-Pixel der Leinwand).

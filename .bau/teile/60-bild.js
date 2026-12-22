@@ -59,7 +59,7 @@
   // sie ausgreifen (m); pf: die Pfote (m).
   const FIG = [
     { bild: "hund0", mp: 0.0075, dick: 1.2, anker: 190, wurzel: 74, vorn: 192, hinten: 92, seit: 0.21, griff: 0.42, pf: 0.1, bein: [0.97, 0.94, 0.88], hoch: 0.62 },
-    { bild: "hund1", mp: 0.0080, dick: 1.2, anker: 211, wurzel: 96, vorn: 208, hinten: 112, seit: 0.17, griff: 0.58, pf: 0.09, bein: [0.72, 0.75, 0.84], hoch: 0.72 },
+    { bild: "hund1", mp: 0.0080, dick: 1.2, anker: 211, wurzel: 96, vorn: 208, hinten: 112, seit: 0.17, griff: 0.58, pf: 0.09, bein: [0.36, 0.33, 0.48], hoch: 0.72 },
     { bild: "hund2", mp: 0.0077, dick: 1.12, anker: 189, wurzel: 0, vorn: 188, hinten: 80, seit: 0.24, griff: 0.4, pf: 0.12, bein: [0.78, 0.45, 0.22], hoch: 0.66 },
     { bild: "hund3", mp: 0.0082, dick: 1.12, anker: 262, wurzel: 110, vorn: 256, hinten: 132, seit: 0.29, griff: 0.52, pf: 0.15, bein: [0.36, 0.39, 0.55], hoch: 0.9 },
     { bild: "hund4", mp: 0.0074, dick: 1.2, anker: 156, wurzel: 48, vorn: 158, hinten: 60, seit: 0.14, griff: 0.2, pf: 0.075, bein: [0.5, 0.32, 0.22], hoch: 0.34 },
@@ -297,7 +297,7 @@
     if (d > 1.4) { state.wackel.delete(id); return 0; }
     return Math.sin(d * 26) * Math.exp(-d * 4) * 0.22;
   }
-  const KRANZ = [["kranz1", 1.5, 0.07, 0.72], ["kranz0", 1.24, 0.26, 0.82], ["kranz1", 0.96, 0.47, 0.92], ["kranz0", 0.68, 0.67, 1.02], ["wipfel", 0.38, 0.84, 1.12]];
+  const KRANZ = [["kranz1", 1.55, 0.07, 0.8], ["kranz0", 1.26, 0.26, 0.88], ["kranz1", 0.97, 0.47, 0.95], ["kranz0", 0.68, 0.67, 1.02], ["wipfel", 0.36, 0.84, 1.08]];
   function baumZeichnen(B) {
     const wk = wackelBei(B.id), wx = wk * Math.cos(B.dreh), wy = wk * Math.sin(B.dreh);
     const wind = Math.sin(state.zeit * 1.3 + B.dreh * 3) * 0.02 * (0.5 + 2 * stimmung.wind);
@@ -430,7 +430,7 @@
   function huhnZeichnen(h) {
     const id = h.id % 97, nah = Math.hypot(h.x - state.fuchs.x, h.y - state.fuchs.y), angst = clamp(1 - (nah - 1.5) / 4, 0, 1);
     const w = id * 0.7 + Math.sin(state.zeit * 0.8 + id) * 0.6 + angst * Math.sin(state.zeit * 22 + id) * 0.35;
-    const pick = Math.max(0, Math.sin(state.zeit * 3 + id)) * 0.06, gr = 0.98 * (1 + 0.1 * angst * Math.abs(Math.sin(state.zeit * 18)));
+    const pick = Math.max(0, Math.sin(state.zeit * 3 + id)) * 0.06, gr = 1.2 * (1 + 0.1 * angst * Math.abs(Math.sin(state.zeit * 18)));
     const x = h.x + Math.cos(w) * pick, y = h.y + Math.sin(w) * pick;
     for (let i = 0; i < 3; i += 1) fig(schatten, "scheibe", bx(x, 0) - stimmung.mx * stimmung.lang * 0.18 * i * M, by(y, 0) - stimmung.my * stimmung.lang * 0.18 * i * M, 0.62 * M, 0.5 * M, w, 1, 1, 1, 0.9, 0, 0);
     fig(figuren, "schein", bx(x, 0), by(y, 0), 2.6 * M, 2.6 * M, 0, 1, 0.7, 0.25, 0.3 + 0.08 * Math.sin(state.zeit * 4 + id), 1, 0);

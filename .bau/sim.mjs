@@ -9,9 +9,9 @@ export const wuerfel = (s) => { let a = s >>> 0; return () => { a = (a + 0x6d2b7
 const normal = (z) => Math.sqrt(-2 * Math.log(Math.max(1e-9, z()))) * Math.cos(2 * Math.PI * z());
 export const STUFEN = {
   neuling: { lag: 0.30, iv: 0.26, streu: 0.07, weit: 0.6, tiefe: 0.3, gier: 0.1, blick: 0.9, dreh: 0.25, patzer: 0.08, haken: 0.25, luft: 0.25 },
-  geuebt: { lag: 0.25, iv: 0.19, streu: 0.045, weit: 0.65, tiefe: 0.6, gier: 0.7, blick: 0.5, dreh: 0.14, patzer: 0.03, haken: 0.8, luft: 0.2 },
-  koenner: { lag: 0.21, iv: 0.14, streu: 0.03, weit: 0.7, tiefe: 0.8, gier: 1.2, blick: 0.25, dreh: 0.07, patzer: 0.01, haken: 1, luft: 0.15 },
-  pilot: { lag: 0, iv: 0.1, streu: 0, weit: 0.75, tiefe: 0.9, gier: 1.2, blick: 0, dreh: 0, patzer: 0, haken: 1, luft: 0.12 },
+  geuebt: { lag: 0.25, iv: 0.19, streu: 0.045, weit: 0.65, tiefe: 0.6, gier: 0.4, blick: 0.5, dreh: 0.14, patzer: 0.03, haken: 0.8, luft: 0.35 },
+  koenner: { lag: 0.21, iv: 0.14, streu: 0.03, weit: 0.7, tiefe: 0.8, gier: 0.5, blick: 0.25, dreh: 0.07, patzer: 0.01, haken: 1, luft: 0.4 },
+  pilot: { lag: 0, iv: 0.1, streu: 0, weit: 0.75, tiefe: 0.9, gier: 0.8, blick: 0, dreh: 0, patzer: 0, haken: 1, luft: 0.35 },
 };
 // Der Mensch: Er sieht die Lage von vor `lag` Sekunden (Hunde etwas daneben), denkt sie weiter
 // und entscheidet alle `iv` Sekunden; der Druck kommt mit Streuung.

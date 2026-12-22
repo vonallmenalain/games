@@ -2,7 +2,7 @@ import { oeffne, ende } from "/tmp/claude-0/s/355052759298/scratchpad/bauplan/se
 import { writeFileSync } from "node:fs";
 const { seite } = await oeffne("fuchs", { w: 390, h: 844, dpr: 1, port: 4328 });
 const r = await seite.evaluate(() => {
-  const L = window.LernappFuchs; L.halte(5); L.autopilot({ weit: 0.75, tiefe: 0.9 }); L.losGehts();
+  const L = window.LernappFuchs; L.halte(5); L.autopilot(true); L.losGehts();
   for (let i = 0; i < 200; i += 1) { L.takt(0.0165); L.zeichnen(); }
   const { gl } = L.bild(); const d = L.dbg();
   gl.bindFramebuffer(gl.FRAMEBUFFER, d.fb); const N = d.n, px = new Uint8Array(N * N * 4); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null);

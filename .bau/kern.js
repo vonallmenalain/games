@@ -19,8 +19,10 @@
       // des Tempos gebremst; danach zieht er in ERHOL Sekunden wieder an und
       // kann nach HAK_PAUSE den nächsten schlagen.
       HAK_S: 0.27, HAK_MIN: 0.09, HAK_W: 11, HAK_V: 0.12, GRIFF_HAK: 0.095, HAK_PAUSE: 0.85, ERHOL: 0.42, NACH: 0.35,
-      // Trefferflächen: der Fuchs an Bäumen, die Schnauze am Fuchs.
-      FR: 0.2, FANG: 0.5, STEIL: 0.5, LANGSAM: 3,
+      // Trefferflächen: der Fuchs an Bäumen, die Schnauze am Fuchs. STOSS: so
+      // schnell (m/s, senkrecht) in einen Baum, und es ist aus – sanfter
+      // schrammt er nur vorbei.
+      FR: 0.18, FANG: 0.5, STOSS: 4.6,
       // Die Meute: um so viel schneller (samt HUND_PLUS über die Zeit), fern
       // vom Fuchs holt sie um FERN auf. Näher als BLIND0 sieht ein Hund nur
       // noch den Fuchs, ab BLIND1 sieht er alles.
@@ -33,7 +35,7 @@
       NEU_R: 22, WEIT: 33, MAX: 10,
       // Das Land: Kachel, Baumraster, Ringe um den Hof.
       KACHEL: 8, RASTER: 4.6, STREU: 0.62,
-      ZAUN_R: 42, ZAUN_N: 58, BACH_R: 88, BACH_B: 3.3, SEE_R: 176,
+      ZAUN_R: 26, ZAUN_N: 37, BACH_R: 60, BACH_B: 3.1, SEE_R: 133,
       ...Z,
     };
     const DT = K.TAKT_MS / 1000;
@@ -111,16 +113,16 @@
       { x: 5.6, y: 6.2, w: 1.3, h: 1.4, art: "huette", hoch: 1.2 },
     ];
     const neueWelt = (saat) => ({ saat: saat >>> 0, kacheln: new Map() });
-    const ZYKLUS = 156;
+    const ZYKLUS = 122;
     function ring(W, x, y) {
       const r = lang(x, y) + 9 * (rauschen(W.saat, x / 24, y / 24, 1) - 0.5);
-      const runde = r < 206 ? 0 : 1 + Math.floor((r - 206) / ZYKLUS);
+      const runde = r < 156 ? 0 : 1 + Math.floor((r - 156) / ZYKLUS);
       return { r: r - runde * ZYKLUS, runde };
     }
     // Wie tief im Eis (m, unter 0 daneben): der Bach und der See.
     function eis(W, x, y) {
       const { r } = ring(W, x, y);
-      if (r < 76 || (r > 100 && r < 150)) return -9;
+      if (r < 48 || (r > 72 && r < 107)) return -9;
       const mb = 12 * (rauschen(W.saat, x / 17, y / 17, 2) - 0.5);
       const bach = K.BACH_B - Math.abs(r + mb - K.BACH_R);
       const see = 13 - Math.abs(r - K.SEE_R) + 26 * (rauschen(W.saat, x / 26, y / 26, 3) - 0.52);
@@ -131,15 +133,15 @@
       const { r, runde } = ring(W, x, y);
       const licht = rauschen(W.saat, x / 15, y / 15, 4);
       const mehr = 0.06 * Math.min(3, runde);
-      if (r < 15) return 0;
-      if (r < 38) return 0.15 + mehr;
-      if (r < 47) return 0.07;
-      if (r < 80) return (licht < 0.34 ? 0.1 : misch(0.36, 0.56, weich((r - 47) / 25))) + mehr;
-      if (r < 97) return 0.16;
-      if (r < 128) return 0.17 + mehr;
-      if (r < 158) return (licht < 0.3 ? 0.14 : 0.64) + mehr;
-      if (r < 196) return 0.12;
-      return 0.3 + mehr;
+      if (r < 9) return 0;
+      if (r < 23) return 0.25;
+      if (r < 29) return 0.12;
+      if (r < 53) return (licht < 0.34 ? 0.14 : misch(0.34, 0.54, weich((r - 29) / 20))) + mehr;
+      if (r < 70) return 0.2;
+      if (r < 94) return 0.2 + mehr;
+      if (r < 116) return (licht < 0.3 ? 0.16 : 0.62) + mehr;
+      if (r < 150) return 0.14;
+      return 0.32 + mehr;
     }
     const nr = (t, i, j) => (t * 8192 + (i + 4096)) * 8192 + (j + 4096);
 
@@ -166,8 +168,7 @@
       if (wurf(W.saat, i, j, 7) > 0.62) return null;
       const x = (i + 0.2 + 0.6 * wurf(W.saat, i, j, 8)) * 22, y = (j + 0.2 + 0.6 * wurf(W.saat, i, j, 9)) * 22;
       const { r } = ring(W, x, y);
-      const ok = (r > 20 && r < 34) || (r > 102 && r < 126);
-      if (!ok || (x > -7 && x < 7 && y < 2 && y > -30)) return null;
+      if (r < 73 || r > 92) return null;
       return { id: nr(2, i, j), x, y, w: 3.6, h: 2.8, art: "stadel", hoch: 2.9 };
     }
     // Hecken und kurze Zäune in den Feldern.
@@ -176,7 +177,7 @@
       if (z > 0.62) return null;
       const x = (i + 0.3 + 0.4 * wurf(W.saat, i, j, 11)) * 10.5, y = (j + 0.3 + 0.4 * wurf(W.saat, i, j, 12)) * 10.5;
       const { r } = ring(W, x, y);
-      if (r < 101 || r > 129 || eis(W, x, y) > -5) return null;
+      if (r < 71 || r > 95 || eis(W, x, y) > -5) return null;
       const si = Math.floor(x / 22), sj = Math.floor(y / 22);
       for (let a = si - 1; a <= si + 1; a += 1) for (let b = sj - 1; b <= sj + 1; b += 1) {
         const s = stadelBei(W, a, b);
@@ -199,21 +200,21 @@
       const y = (j + 0.5 + (wurf(W.saat, i, j, 21) - 0.5) * 2 * 0.15) * K.RASTER;
       if (wurf(W.saat, i, j, 22) >= dichte(W, x, y)) return null;
       // Der Start ist frei: ein breiter Weg hinauf.
-      if (x > -3 && x < 3 && y < 2 && y > -20) return null;
+      if (x > -2.6 && x < 2.6 && y < 2 && y > -15) return null;
       for (const h of HOF) if (x > h.x - h.w / 2 - 2 && x < h.x + h.w / 2 + 2 && y > h.y - h.h / 2 - 2 && y < h.y + h.h / 2 + 2) return null;
       if (eis(W, x, y) > -1.6) return null;
       const zr = [];
       zaunRing(W, x, y, 2, zr);
       for (const s of zr) if (streckeWeit(s, x, y) < 1.9) return null;
       const { r: rr } = ring(W, x, y);
-      if (rr > 96 && rr < 134) {
+      if (rr > 66 && rr < 100) {
         const hi = Math.floor(x / 10.5), hj = Math.floor(y / 10.5);
         for (let a = hi - 1; a <= hi + 1; a += 1) for (let b = hj - 1; b <= hj + 1; b += 1) {
           const s = heckeBei(W, a, b);
           if (s && streckeWeit(s, x, y) < 2.3) return null;
         }
       }
-      if (rr < 40 || rr > 98) {
+      if (rr > 66 && rr < 100) {
         const si = Math.floor(x / 22), sj = Math.floor(y / 22);
         for (let a = si - 1; a <= si + 1; a += 1) for (let b = sj - 1; b <= sj + 1; b += 1) {
           const s = stadelBei(W, a, b);
@@ -222,7 +223,7 @@
       }
       const g = wurf(W.saat, i, j, 23);
       // Auf der Matte Obstbäume (kahl, dünner Stamm), im Dickicht auch Felsen.
-      const art = rr < 38 && wurf(W.saat, i, j, 24) < 0.55 ? "obst" : rr > 128 && wurf(W.saat, i, j, 24) < 0.16 ? "fels" : "tanne";
+      const art = rr < 27 && wurf(W.saat, i, j, 24) < 0.55 ? "obst" : rr > 96 && wurf(W.saat, i, j, 24) < 0.16 ? "fels" : "tanne";
       const v = Math.floor(g * 4);
       return { id: nr(4, i, j), x, y, r: art === "obst" ? 0.4 : GROESSE[v], v, art, dreh: wurf(W.saat, i, j, 25) * TAU };
     }
@@ -240,7 +241,7 @@
       if (i === 0 && j === -2) return { id: nr(6, i, j), x: 1.6 * (wurf(W.saat, 0, 0, 40) < 0.5 ? -1 : 1), y: -12.5 };
       if (wurf(W.saat, i, j, 41) > 0.7) return null;
       const x = (i + wurf(W.saat, i, j, 42)) * 12, y = (j + wurf(W.saat, i, j, 43)) * 12;
-      if (lang(x, y) < 19) return null;
+      if (lang(x, y) < 11) return null;
       if (eis(W, x, y) > 1) {
         const a = Math.floor(x / 6.2), b = Math.floor(y / 6.2);
         const d = duennBei(W, a, b);
@@ -288,7 +289,7 @@
       zaunRing(W, x0 + C / 2, y0 + C / 2, C, zr);
       zr.forEach(strecke);
       const mitte = ring(W, x0 + C / 2, y0 + C / 2).r;
-      if (mitte > 85 && mitte < 145) {
+      if (mitte > 58 && mitte < 108) {
         for (let i = Math.floor((x0 - 6) / 10.5); i <= Math.floor((x1 + 6) / 10.5); i += 1) for (let j = Math.floor((y0 - 6) / 10.5); j <= Math.floor((y1 + 6) / 10.5); j += 1) strecke(heckeBei(W, i, j));
       }
       const haus = (q) => {
@@ -297,8 +298,8 @@
         if (q.x - q.w / 2 - m < x1 && q.x + q.w / 2 + m > x0 && q.y - q.h / 2 - m < y1 && q.y + q.h / 2 + m > y0) T.q.push(q);
         if (drin(q.x, q.y)) T.eigen.q.push(q);
       };
-      if (mitte < 32) HOF.forEach(haus);
-      if (mitte < 48 || (mitte > 88 && mitte < 140)) {
+      if (mitte < 34) HOF.forEach(haus);
+      if (mitte > 58 && mitte < 108) {
         for (let i = Math.floor((x0 - 4) / 22); i <= Math.floor((x1 + 4) / 22); i += 1) for (let j = Math.floor((y0 - 4) / 22); j <= Math.floor((y1 + 4) / 22); j += 1) haus(stadelBei(W, i, j));
       }
       if (eis(W, x0 + C / 2, y0 + C / 2) > -9) {
@@ -468,9 +469,9 @@
     function stossFuchs(S, dx, dy, d, rr, was, ding) {
       const F = S.f;
       const nx = d > 1e-6 ? dx / d : 0, ny = d > 1e-6 ? dy / d : -1;
-      const v = lang(F.vx, F.vy);
       const vn = -(F.vx * nx + F.vy * ny);
-      if (v > K.LANGSAM && vn > v * K.STEIL) { sterben(S, was, -1); return; }
+      // Nur ein harter Stoss wirft ihn um.
+      if (vn > K.STOSS) { sterben(S, was, -1); return; }
       // Nur gestreift: Er schrammt vorbei und verliert Tempo.
       F.x += nx * (rr - d);
       F.y += ny * (rr - d);
@@ -891,7 +892,7 @@
       return zug[0] >= 3 ? p - 1.5 : p;
     }
     function pilot(S, o = {}) {
-      const art = { dt: 0.033, weit: 0.75, tiefe: 0.9, gier: 1.2, luft: 0.12, ...o };
+      const art = { dt: 0.033, weit: 0.75, tiefe: 0.9, gier: 0.8, luft: 0.35, ...o };
       let best = -1e9, wahl = ZUEGE[0];
       for (const z of ZUEGE) {
         if (z[0] >= 3 && S.f.pause > 0.05) continue;

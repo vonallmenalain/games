@@ -67,14 +67,14 @@
       float aufEis = smoothstep(-0.05, 0.05, eis);
       // Das Gefälle: Wehen, feine Windrillen, Spuren.
       float rille = sin(dot(vW, vec2(2.1, 5.3)) + (ra.r + ra.b) * 16.0) * smoothstep(0.42, 0.7, ra.g);
-      vec2 n = (f.gb - 0.5) * 0.85 + (rb.gb - 0.5) * 0.1 + vec2(0.04, 0.09) * rille;
+      vec2 n = (f.gb - 0.5) * 0.7 + (rb.gb - 0.5) * 0.09 + vec2(0.03, 0.075) * rille;
       vec2 sp = vec2(hx, hy) * 3.4;
       n += sp * (1.0 - 0.75 * aufEis);
       float wall = smoothstep(-0.75, -0.08, eis) * (1.0 - aufEis);
       float licht = 0.9 + dot(n, uMond) + wall * 0.12;
       float hell = clamp(licht, 0.0, 1.0) * (1.0 - 0.8 * sch);
       vec3 c = mix(uDunkel, uHell, hell);
-      c = mix(c, uDunkel * 1.15, 0.62 * clamp((0.47 - s.r) * 3.0, 0.0, 1.0));
+      c = mix(c, uDunkel * 1.2 + 0.03, 0.72 * clamp((0.47 - s.r) * 3.4, 0.0, 1.0));
       c += uGlanz * (smoothstep(1.02, 1.5, licht) * 0.3) * (1.0 - sch);
       // Funkeln: einzelne Kristalle, die mit dem Blick wandern.
       float gl = texture(uRausch, vW * 0.83).a;
@@ -159,7 +159,7 @@
       if (vA.x < 0.5) {
         // Eine Pfote: Mulde mit Wulst.
         float d = length(vU);
-        h = 0.5 - 0.42 * vA.y * ab(0.3, 0.62, d) + 0.24 * vA.y * smoothstep(0.42, 0.66, d);
+        h = 0.5 - 0.4 * vA.y * ab(0.42, 0.68, d) + 0.1 * vA.y * smoothstep(0.6, 0.78, d);
         a = ab(0.7, 1.0, d);
       } else if (vA.x < 1.5) {
         // Eine Schleifspur: Rinne, links und rechts aufgeworfener Schnee.

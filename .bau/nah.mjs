@@ -3,13 +3,13 @@ import { oeffne, ende } from "/tmp/claude-0/s/355052759298/scratchpad/bauplan/se
 import { execFileSync } from "node:child_process";
 const [ziel, saat, zeiten, halb = "150"] = process.argv.slice(2);
 const { seite } = await oeffne("fuchs", { w: 390, h: 844, dpr: 3, port: 4328 });
-await seite.evaluate((s) => { const L = window.LernappFuchs; L.halte(s); }, Number(saat));
+await seite.evaluate((s) => { const L = window.LernappFuchs; L.halte(s); L.neu(); }, Number(saat));
 await seite.waitForTimeout(400);
 const l = []; let i = 0; const H = Number(halb);
 for (const t of zeiten.split(",")) {
   const p0 = await seite.evaluate((ziel) => {
     const L = window.LernappFuchs, S = () => L.state.S;
-    if (ziel !== "start") { const an = ziel.endsWith("h"); L.autopilot({ weit: 0.75, tiefe: 0.9 }); L.losGehts(); let n = 0; while (S().ms < parseFloat(ziel) * 1000 && !S().aus && n < 9000) { L.takt(0.0165); n += 1; if (n % 40 === 0) L.zeichnen(); } if (an) { let k = 0; while (S().f.hak <= 0.1 && !S().aus && k < 900) { L.takt(0.0165); k += 1; } } } else for (let k = 0; k < 40; k += 1) L.takt(0.033);
+    if (ziel !== "start") { const an = ziel.endsWith("h"); L.autopilot(true); L.losGehts(); let n = 0; while (S().ms < parseFloat(ziel) * 1000 && !S().aus && n < 9000) { L.takt(0.0165); n += 1; if (n % 40 === 0) L.zeichnen(); } if (an) { let k = 0; while (S().f.hak <= 0.1 && !S().aus && k < 900) { L.takt(0.0165); k += 1; } } } else for (let k = 0; k < 40; k += 1) L.takt(0.033);
     L.zeichnen(); const b = L.bildVon(L.state.fuchs.x, L.state.fuchs.y); return b;
   }, t);
   const c = (v, a, b) => Math.max(a, Math.min(b, v));

@@ -173,14 +173,17 @@
       const kopf = [[236, 8], [250, 13], [264, 12.5], [280, 8], [298, 5.4], [312, 3.8]];
       c.lineWidth = 4; c.strokeStyle = RAND;
       [rute, leib, kopf].forEach((p) => { umriss(p, cy); c.stroke(); });
-      const gg = c.createLinearGradient(0, cy - 18, 0, cy + 18); gg.addColorStop(0, "#8d95aa"); gg.addColorStop(0.35, "#c6ccda"); gg.addColorStop(0.5, "#aab1c4"); gg.addColorStop(0.65, "#c6ccda"); gg.addColorStop(1, "#8d95aa");
+      const gg = c.createLinearGradient(0, cy - 18, 0, cy + 18); gg.addColorStop(0, "#3a3550"); gg.addColorStop(0.35, "#655f80"); gg.addColorStop(0.5, "#4d4768"); gg.addColorStop(0.65, "#655f80"); gg.addColorStop(1, "#3a3550");
       c.fillStyle = gg;
       [rute, leib, kopf].forEach((p) => { umriss(p, cy); c.fill(); });
-      c.strokeStyle = "rgba(70,74,100,0.5)"; c.lineWidth = 2;
-      for (let i = 0; i < 7; i += 1) { const x = 178 + i * 7; c.beginPath(); c.moveTo(x, cy - 14); c.quadraticCurveTo(x - 6, cy, x, cy + 14); c.stroke(); }
-      c.strokeStyle = "rgba(60,62,90,0.55)"; c.lineWidth = 3.4; c.beginPath(); c.moveTo(98, cy); c.lineTo(236, cy); c.stroke();
-      [-1, 1].forEach((s) => { c.beginPath(); c.moveTo(262, cy + s * 9); c.quadraticCurveTo(254, cy + s * 19, 238, cy + s * 17); c.quadraticCurveTo(242, cy + s * 9, 252, cy + s * 6); c.closePath(); c.fillStyle = "#6d7489"; c.fill(); c.lineWidth = 2; c.strokeStyle = RAND; c.stroke(); });
-      c.strokeStyle = "#e8b53a"; c.lineWidth = 8; c.beginPath(); c.moveTo(236, cy - 10); c.quadraticCurveTo(240, cy, 236, cy + 10); c.stroke();
+      // Die Renndecke: gelb mit schwarzem Rand, darauf ein Stern.
+      c.save(); umriss(leib, cy); c.clip();
+      c.fillStyle = "#1c1730"; c.fillRect(112, 0, 106, h); c.fillStyle = "#ffcf2e"; c.fillRect(117, 0, 96, h);
+      c.fillStyle = "rgba(255,255,255,0.35)"; c.fillRect(117, cy - 5, 96, 10); c.fillStyle = "rgba(150,80,0,0.25)"; c.fillRect(117, cy - 20, 96, 7); c.fillRect(117, cy + 13, 96, 7);
+      c.restore();
+      c.fillStyle = "#1c1730"; c.beginPath(); for (let i = 0; i < 10; i += 1) { const a = (i / 10) * TAU, q = i % 2 ? 4 : 9; c.lineTo(178 + Math.cos(a) * q, cy + Math.sin(a) * q); } c.fill();
+      [-1, 1].forEach((s) => { c.beginPath(); c.moveTo(262, cy + s * 9); c.quadraticCurveTo(254, cy + s * 19, 238, cy + s * 17); c.quadraticCurveTo(242, cy + s * 9, 252, cy + s * 6); c.closePath(); c.fillStyle = "#2c2742"; c.fill(); c.lineWidth = 2; c.strokeStyle = RAND; c.stroke(); });
+      c.strokeStyle = "#ffcf2e"; c.lineWidth = 7; c.beginPath(); c.moveTo(236, cy - 10); c.quadraticCurveTo(240, cy, 236, cy + 10); c.stroke();
       gesicht(276, cy, 6.6, 312, "#ffe9a0", 0.9);
     });
     // Sennenhund: schwarz, weisser Kragen und Blesse, braune Backen, Ringelrute.
@@ -261,47 +264,38 @@
     });
 
     // --- Tannen: Astkränze, die übereinander stehen -----------------------------
-    const kranz = (name, zweige, saat, schnee) => feld1(name, 256, 256, (w) => {
-      const z = bildWuerfel(saat), m = w / 2;
+    // Jeder Ast: dunkles Nadelgrün, darauf dicke Kissen aus Schnee.
+    const kranz = (name, zweige, saat) => feld1(name, 256, 256, (w) => {
+      const z = bildWuerfel(saat), m = w / 2, wd = [];
       c.translate(m, m);
-      const wd = [];
-      for (let i = 0; i < zweige; i += 1) wd.push({ a: (i / zweige) * TAU + (z() - 0.5) * 0.22, l: m * (0.84 + z() * 0.14), b: m * (0.2 + z() * 0.05) });
-      const ast = (d, k, f) => {
-        c.save(); c.rotate(d.a); c.beginPath(); c.moveTo(0, -d.b * 0.6 * k);
-        c.quadraticCurveTo(d.l * 0.55, -d.b * k, d.l * k, 0); c.quadraticCurveTo(d.l * 0.55, d.b * k, 0, d.b * 0.6 * k); c.closePath(); c.fillStyle = f; c.fill(); c.restore();
+      for (let i = 0; i < zweige; i += 1) wd.push({ a: (i / zweige) * TAU + (z() - 0.5) * 0.16, l: m * (0.8 + z() * 0.17), s: z() });
+      // Nadeln: jeder Ast ein gezackter Wedel.
+      const wedel = (d, k, f) => {
+        c.save(); c.rotate(d.a); c.fillStyle = f; c.beginPath(); c.moveTo(0, -9);
+        const n = 6;
+        for (let i = 1; i <= n; i += 1) { const x = (d.l * k * i) / n, b = (1 - (i - 0.6) / n) * m * 0.3 * k + 4; c.lineTo(x - 4, -b); c.lineTo(x + 3, -b * 0.42); }
+        c.lineTo(d.l * k + 5, 0);
+        for (let i = n; i >= 1; i -= 1) { const x = (d.l * k * i) / n, b = (1 - (i - 0.6) / n) * m * 0.3 * k + 4; c.lineTo(x + 3, b * 0.42); c.lineTo(x - 4, b); }
+        c.lineTo(0, 9); c.closePath(); c.fill(); c.restore();
       };
-      wd.forEach((d) => ast(d, 1.02, "#0d2430"));
-      wd.forEach((d) => ast(d, 0.95, "#1c4a48"));
-      // Nadeln.
-      wd.forEach((d) => {
+      wd.forEach((d) => wedel(d, 1, "#0a2236"));
+      wd.forEach((d) => wedel(d, 0.92, "#15504c"));
+      wd.forEach((d) => wedel(d, 0.72, "#1f6a5b"));
+      // Schnee: runde Kissen, nach aussen kleiner, unten blau, oben weiss.
+      const kissen = (dy, f, k) => wd.forEach((d) => {
         c.save(); c.rotate(d.a);
-        for (let i = 0; i < 24; i += 1) {
-          const x = d.l * (0.24 + 0.72 * z()), s = z() < 0.5 ? -1 : 1, b = d.b * (1 - x / d.l) * 1.05 + 3;
-          c.strokeStyle = z() < 0.5 ? "#2f6f62" : "#12363a"; c.lineWidth = 2.1;
-          c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 7, s * b); c.stroke();
-        }
+        for (let i = 0; i < 6; i += 1) { const t = 0.2 + i * 0.135, r = m * (0.128 - i * 0.012) * k; c.fillStyle = f; oval(d.l * t, Math.sin(d.s * 40 + i * 2) * 3 + dy, r * 1.25, r); c.fill(); }
         c.restore();
       });
-      // Schnee auf den Ästen: dicke Kissen, aussen mehr.
-      wd.forEach((d) => {
-        c.save(); c.rotate(d.a);
-        const f = c.createLinearGradient(d.l * 0.15, 0, d.l, 0);
-        f.addColorStop(0, "rgba(196,214,246,0)"); f.addColorStop(0.3, "rgba(214,228,252,0.9)"); f.addColorStop(1, "#ffffff");
-        c.fillStyle = f; c.beginPath();
-        const b = d.b * schnee;
-        c.moveTo(d.l * 0.2, 0);
-        c.bezierCurveTo(d.l * 0.35, -b * 1.1, d.l * 0.6, -b * 0.95, d.l * 0.76, -b * 0.5);
-        c.quadraticCurveTo(d.l * 0.93, -b * 0.35, d.l * 0.93, 0);
-        c.quadraticCurveTo(d.l * 0.92, b * 0.35, d.l * 0.76, b * 0.45);
-        c.bezierCurveTo(d.l * 0.6, b * 0.9, d.l * 0.35, b * 0.85, d.l * 0.2, 0);
-        c.fill(); c.restore();
-      });
-      const r = c.createRadialGradient(0, 0, 0, 0, 0, m * 0.62);
-      r.addColorStop(0, "rgba(6,16,32,0.85)"); r.addColorStop(0.5, "rgba(6,16,32,0.42)"); r.addColorStop(1, "rgba(6,16,32,0)");
+      kissen(0, "#8fb0e8", 1.08);
+      kissen(0, "#d7e5ff", 0.92);
+      kissen(0, "#ffffff", 0.66);
+      const r = c.createRadialGradient(0, 0, 0, 0, 0, m * 0.55);
+      r.addColorStop(0, "rgba(10,28,60,0.75)"); r.addColorStop(0.6, "rgba(10,28,60,0.28)"); r.addColorStop(1, "rgba(10,28,60,0)");
       c.globalCompositeOperation = "source-atop"; c.fillStyle = r; c.fillRect(-m, -m, w, w);
     });
-    kranz("kranz0", 11, 101, 0.8);
-    kranz("kranz1", 9, 202, 0.92);
+    kranz("kranz0", 12, 101);
+    kranz("kranz1", 10, 202);
     feld1("wipfel", 128, 128, (w) => {
       const m = w / 2, z = bildWuerfel(77);
       c.translate(m, m);
@@ -356,13 +350,14 @@
       const z = bildWuerfel(63);
       c.fillStyle = "#33253a"; c.fillRect(0, 0, w, h);
       for (let y = 0; y < h; y += 11) for (let x = (y / 11) % 2 ? -10 : 0; x < w; x += 20) { c.fillStyle = z() < 0.5 ? "#452f42" : "#3b2a3e"; c.fillRect(x + 1, y + 1, 18, 9.4); }
-      const g1 = c.createLinearGradient(0, 0, 0, h); g1.addColorStop(0, "#ffffff"); g1.addColorStop(0.7, "#e3ecff"); g1.addColorStop(1, "#c4d3f5");
+      const g1 = c.createLinearGradient(0, 0, 0, h); g1.addColorStop(0, "#f2f7ff"); g1.addColorStop(0.55, "#dbe7ff"); g1.addColorStop(1, "#b3c6f2");
       c.fillStyle = g1; c.beginPath(); c.moveTo(-4, -4); c.lineTo(w + 4, -4); c.lineTo(w + 4, h - 26);
       for (let x = w; x >= 0; x -= 32) c.quadraticCurveTo(x - 10 + z() * 8, h - 6 - z() * 12, x - 32, h - 26 - z() * 16);
       c.closePath(); c.fill();
       c.strokeStyle = "rgba(120,142,200,0.35)"; c.lineWidth = 3;
       for (let i = 0; i < 9; i += 1) { const x = z() * w, y = 30 + z() * (h - 90); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 40, y + 7, x + 70 + z() * 40, y + z() * 6); c.stroke(); }
-      c.fillStyle = "#33253a"; oval(w * 0.72, h * 0.32, 26, 18); c.fill();
+      // Eine Schneewehe quer über das Dach, die ein Stück schon gerutscht ist.
+      c.fillStyle = "rgba(176,196,240,0.55)"; c.beginPath(); c.moveTo(w * 0.12, h * 0.4); c.bezierCurveTo(w * 0.3, h * 0.28, w * 0.5, h * 0.52, w * 0.78, h * 0.36); c.bezierCurveTo(w * 0.6, h * 0.56, w * 0.3, h * 0.5, w * 0.12, h * 0.4); c.fill();
       c.fillStyle = "rgba(160,180,228,0.6)"; c.fillRect(0, 0, w, 7);
     });
     feld1("wand", 256, 96, (w, h) => {
@@ -394,9 +389,9 @@
       const cy = h / 2;
       c.fillStyle = RAND; oval(56, cy, 40, 30); c.fill();
       c.fillStyle = "#5a2a18"; [-14, -5, 5, 14].forEach((y, i) => { c.beginPath(); c.moveTo(34, cy + y * 0.4); c.quadraticCurveTo(12, cy + y * 1.4, 3, cy + y * 1.2); c.quadraticCurveTo(10, cy + y * 0.6, 36, cy + y * 0.2 + (i - 1.5)); c.fill(); });
-      const g1 = c.createRadialGradient(60, cy, 4, 56, cy, 38); g1.addColorStop(0, "#ffcf74"); g1.addColorStop(0.6, "#ea9436"); g1.addColorStop(1, "#b85a1e"); c.fillStyle = g1; oval(56, cy, 36, 26); c.fill();
-      [-1, 1].forEach((s) => { c.fillStyle = "#c9681f"; oval(50, cy + s * 16, 24, 10, s * 0.12); c.fill(); c.strokeStyle = "rgba(90,36,14,0.7)"; c.lineWidth = 2; for (let i = 0; i < 4; i += 1) { c.beginPath(); c.arc(40 + i * 8, cy + s * 16, 7, 1.9, 4.4); c.stroke(); } });
-      c.fillStyle = RAND; oval(92, cy, 16, 14); c.fill(); c.fillStyle = "#ffd98c"; oval(91, cy, 13, 11.5); c.fill();
+      const g1 = c.createRadialGradient(60, cy, 4, 56, cy, 38); g1.addColorStop(0, "#fff6dc"); g1.addColorStop(0.6, "#ffd58a"); g1.addColorStop(1, "#e08a35"); c.fillStyle = g1; oval(56, cy, 36, 26); c.fill();
+      [-1, 1].forEach((s) => { c.fillStyle = "#f0a549"; oval(50, cy + s * 16, 24, 10, s * 0.12); c.fill(); c.strokeStyle = "rgba(90,36,14,0.7)"; c.lineWidth = 2; for (let i = 0; i < 4; i += 1) { c.beginPath(); c.arc(40 + i * 8, cy + s * 16, 7, 1.9, 4.4); c.stroke(); } });
+      c.fillStyle = RAND; oval(92, cy, 16, 14); c.fill(); c.fillStyle = "#fff0c9"; oval(91, cy, 13, 11.5); c.fill();
       c.fillStyle = "#ffb21c"; c.beginPath(); c.moveTo(102, cy - 5); c.lineTo(117, cy); c.lineTo(102, cy + 5); c.fill();
       c.fillStyle = "#e5262e"; [[80, 0], [87, -1], [94, 0]].forEach(([x, y]) => { oval(x, cy + y, 6, 4.6); c.fill(); });
       c.fillStyle = "#160d12"; [-1, 1].forEach((s) => { oval(97, cy + s * 7, 2.4, 2.4); c.fill(); });
