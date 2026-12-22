@@ -28543,7 +28543,7 @@ try {
       weiter(20);
       return { vor, los, hoch, hochY, runter, runterY, danach: H.halteY(), aus: st.S.aus, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(700);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".lta-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".lta-prompt")).opacity);
     await seite.evaluate(() => { const H = window.LernappLaternenanzuender; H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); document.activeElement?.blur?.(); });
     await seite.keyboard.down("ArrowUp");
@@ -29506,7 +29506,7 @@ try {
       zeig("pointermove", 1700, 640);
       return { vor, los, rechts, hoch, rand, um, losgelassen: st.zx === steht, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(700);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".tyl-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".tyl-prompt")).opacity);
     await seite.evaluate(() => { const H = window.LernappTrychler; H.halte(20); document.querySelector(".cm-bar-left .cm-icon-again").click(); document.activeElement?.blur?.(); });
     await seite.keyboard.down("a");
@@ -29837,7 +29837,7 @@ try {
       zeig("pointerup", 40, 700);
       return { vor, los, gleich, neu, links, kern, aus: st.S.aus, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(700);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".mot-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".mot-prompt")).opacity);
     await frisch();
     await seite.keyboard.down("ArrowLeft");
@@ -30534,7 +30534,7 @@ try {
       for (let i = 0; i < 6; i += 1) H.takt(1 / 60);
       return { vor, los, nach, soll: { x: vor.x - (30 * 1.2) / H.view.s, y: vor.y + (40 * 1.2) / H.view.s }, danach: { x: st.S.x, y: st.S.y }, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(700);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".kal-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".kal-prompt")).opacity);
     const maus = await seite.evaluate(() => {
       const H = window.LernappKaleidoskop, st = H.state;
@@ -32340,7 +32340,7 @@ try {
       taste("keydown", "ArrowRight"); takt(1); const pfeil = { li: H.eingabe.li, re: H.eingabe.re }; taste("keyup", "ArrowRight"); takt(2);
       return { vor, los, links, haelt, los2, kurz, zug, leer, leerAus, pfeil, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(700);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".zap-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".zap-prompt")).opacity);
     pruefe(finger.vor === "bereit" && finger.los === "spiel" && finger.links.an && finger.links.li && !finger.links.re && finger.haelt && !finger.los2 && finger.kurz.an && finger.kurz.re && !finger.kurz.li
       && finger.zug.x > 15 && finger.zug.x < 40 && finger.zug.y < -7 && finger.zug.y > -20 && finger.leer && !finger.leerAus && finger.pfeil.re && !finger.pfeil.li && finger.rollt === 0 && weg === "0",
@@ -32634,7 +32634,7 @@ try {
       }
       return { vor, los, finger, zurueck, fremd, los2, maus, tasten, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(600);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".abb-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".abb-prompt")).opacity);
     pruefe(eingaben.vor.every((p) => p === "bereit") && eingaben.los.join() === "spiel,0,0" && eingaben.finger.every((m) => m > 1.4) && eingaben.zurueck > 1.2 && eingaben.fremd && eingaben.los2
       && eingaben.maus[0] && eingaben.maus[1] === "spiel" && eingaben.tasten.every(Boolean) && eingaben.rollt === 0 && Number(weg) < 0.05,
@@ -33188,7 +33188,7 @@ try {
       window.dispatchEvent(new Event("blur")); for (let i = 0; i < 4; i += 1) H.takt(1 / 60);
       return { alle, blur: st.S.straff, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(600);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".dra-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".dra-prompt")).opacity);
     pruefe(Object.values(eingaben.alle).every((e) => e === "bereit,true,false,true,false") && eingaben.blur === false && eingaben.rollt === 0 && weg === "0",
       `Drachenkampf: Finger, Maus oder Tasten starten nicht oder ziehen nicht, solange sie drücken: ${JSON.stringify([eingaben, weg])}`);
@@ -33449,7 +33449,7 @@ try {
         rollt: window.scrollY,
       };
     });
-    await seite.waitForTimeout(600);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".hos-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".hos-prompt")).opacity);
     pruefe(Object.values(eingaben.alle).every((e) => e.vor === "bereit" && e.los === "spiel" && e.l === "-1,1,0") && ["zweiFinger", "wisch", "hinauf", "leer", "beide"].every((w) => eingaben.lupf[w]) && !eingaben.lupf.nichts && eingaben.rollt === 0 && weg === "0",
       `Hosenlupf: Finger, Maus oder Tasten starten, drücken oder lupfen nicht: ${JSON.stringify([eingaben, weg])}`);
@@ -33917,7 +33917,7 @@ try {
       zeig("pointerdown", "touch", H.yVon(78)); zeig("pointerup", "touch", H.yVon(78), window); let zwei = 0; for (let i = 0; i < 12; i += 1) { H.takt(1 / 60); if (st.S.an) zwei += 1; }
       return { ...aus, kurz, zwei, rollt: window.scrollY };
     });
-    await seite.waitForTimeout(600);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".pri-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".pri-prompt")).opacity);
     pruefe(["graben", "buehne", "maus"].every((w) => { const e = eingaben[w]; return e.vor === "bereit" && e.a[0] === "spiel" && e.a[1] && Math.abs(e.a[2] - 70) < 0.3 && e.b[0] && Math.abs(e.b[1] - 80) < 0.3 && !e.still; })
       && eingaben.tasten.an && eingaben.tasten.hoch && eingaben.tasten.runter && !eingaben.tasten.still && eingaben.kurz >= 1 && eingaben.zwei >= 1 && eingaben.rollt === 0 && weg === "0",
@@ -34477,7 +34477,7 @@ try {
       };
       return { finger: zeig("touch", 5), maus: zeig("mouse", 1), tasten: mitTasten(), rollt: window.scrollY };
     });
-    await seite.waitForTimeout(500);
+    await seite.waitForFunction(() => getComputedStyle(document.querySelector(".fah-prompt")).opacity === "0", null, { timeout: 5000 }).catch(() => {});
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".fah-prompt")).opacity);
     pruefe([eingaben.finger, eingaben.maus, eingaben.tasten].every((e) => e.vor === "bereit" && e.los.join() === "spiel,eigen,0" && e.tiefer && e.wuerfe === 1 && e.haelt === "" && e.steigt) && eingaben.rollt === 0 && weg === "0",
       `Fahnenschwinger: Finger, Maus oder Tasten starten nicht, bewegen die Hand nicht oder werfen nicht: ${JSON.stringify([eingaben, weg])}`);
