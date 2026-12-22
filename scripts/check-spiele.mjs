@@ -24039,6 +24039,10 @@ try {
     });
     pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "f1" && gespielt.mitOrt && gespielt.aus === 2 && gespielt.dt === 33 && gespielt.punkte >= 400 && /^(tief|boden|messer|kerze|fackel|keule|scheibe|reifen)$/.test(gespielt.grund) && gespielt.reifen >= 1,
       `Flohzirkus: Der Lauf wird nicht mit Saat, Strichen und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    const codes = await seite.evaluate((k) => {
+      const lauf = window.LernappGeist.entpacke(window.__miniGeister?.get(`fleaCircus_${k}`)?.bahn);
+      return [0, ...(lauf?.c || []).map((c) => Math.round(c))];
+    }, gespielt.kennung);
     await seite.goto(`${BASIS}/flohzirkus?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappFlohzirkus?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
     const kurs = await seite.evaluate(() => window.LernappFlohzirkus.kursText(12));
@@ -24054,11 +24058,22 @@ try {
       };
       requestAnimationFrame(f);
     });
-    // Beim Zuschauen spannt die Maus keinen Faden.
+    // Beim Zuschauen spannt die Maus keinen Faden: Jede Eingabe, die der Floh
+    // jetzt bekommt, steht in der Aufzeichnung.
     await seite.mouse.move(60, 300);
     await seite.mouse.down();
     await seite.mouse.move(300, 320);
-    const nachher = await seite.evaluate(() => ({ phase: window.LernappFlohzirkus.state.phase, zug: Boolean(window.LernappFlohzirkus.state.S.zug && !window.LernappFlohzirkus.state.S.zug.gespannt) }));
+    const nachher = await seite.evaluate(async (codes) => {
+      const H = window.LernappFlohzirkus, damals = new Set(codes);
+      let fremd = 0, bilder = 0;
+      for (let n = 0; n < 24; n += 1) {
+        await new Promise((ok) => requestAnimationFrame(ok));
+        if (!H.state.ziel) continue;
+        bilder += 1;
+        if (!damals.has(H.state.ziel.c)) fremd += 1;
+      }
+      return { phase: H.state.phase, bilder, fremd };
+    }, codes);
     await seite.mouse.up();
     await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
     const angeschaut = await seite.evaluate(() => {
@@ -24075,7 +24090,7 @@ try {
     const damals = new Map(spur.map((p) => [p[0], p]));
     const gleich = angeschaut.weg.filter((q) => damals.has(q[0])).map((q) => { const p = damals.get(q[0]); return Math.max(...[1, 2, 3].map((j) => Math.abs(q[j] - p[j]))); });
     const neben = { proben: angeschaut.weg.length, gleich: gleich.length, max: gleich.length ? Math.max(...gleich) : 99 };
-    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === gespielt.grund && nachher.phase === "zuschauen" && !nachher.zug,
+    pruefe(angeschaut.phase === "zuschauen" && angeschaut.tafel && angeschaut.punkte === gespielt.punkte && angeschaut.endet && angeschaut.grund === gespielt.grund && nachher.phase === "zuschauen" && codes.length > 100 && nachher.bilder > 0 && nachher.fremd === 0,
       `Flohzirkus: Beim Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...angeschaut, weg: undefined }, nachher })}`);
     pruefe(angeschaut.reifen === gespielt.reifen && angeschaut.faeden === gespielt.faeden && angeschaut.reifenTon === gespielt.reifenTon && angeschaut.reifenTon === angeschaut.reifen
       && angeschaut.vorTafel >= 800 && neben.gleich > 200 && neben.max < 1e-6,
