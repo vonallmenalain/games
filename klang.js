@@ -874,6 +874,23 @@
     "roesselsprung.sturz": { s: "fall" },
     "roesselsprung.wind": { s: "a-wind", schleife: true },
     "roesselsprung.grollen": { s: "a-grollen", schleife: true },
+    // Jahreszeiten: Grillen und Wind als Kulisse, die Wechsel als Marimba und
+    // Eis.
+    "jahreszeiten.sommerluft": { s: "a-grillen", schleife: true },
+    "jahreszeiten.winterwind": { s: "a-wind", schleife: true },
+    "jahreszeiten.schritte": { s: "a-schritte", schleife: true },
+    "jahreszeiten.los": { s: "harfe" },
+    "jahreszeiten.winter": { s: "eiswuerfel" },
+    "jahreszeiten.sommer": { s: "marimba" },
+    "jahreszeiten.wurf": { s: "absprung" },
+    "jahreszeiten.landung": { s: "schnee-landung" },
+    "jahreszeiten.kristall": { s: "perle" },
+    "jahreszeiten.edelweiss": { s: "pling" },
+    "jahreszeiten.front": { s: "boee" },
+    "jahreszeiten.platsch": { s: "plitsch" },
+    "jahreszeiten.absturz": { s: "fall" },
+    "jahreszeiten.aufprall": { s: "whomp" },
+    "jahreszeiten.glocke": { s: "glocke" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -925,6 +942,7 @@
     kaleidoscope: "kaleidoskop",
     channelZap: "zapping",
     knightRun: "roesselsprung",
+    seasonRun: "jahreszeiten",
   };
 
   // ---------------------------------------------------------------------------

@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-8";
+export const FASSUNG = "2026-12-22-9";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -652,6 +652,12 @@ export const SPIELE = [
     titel: "Rösselsprung", buehne: { id: "rsp-stage", klasse: "cm-stage rsp-stage" },
     text: "Rösselsprung: Spring wie der Springer im Schach, das Brett stürzt ab – Ein Marmorpferd auf einem endlosen Schachbrett über den Wolken, vor dir Statuen aus Obsidian, hinter dir brechen die Platten weg. Tipp auf ein leuchtendes Feld, und du springst. Es gelten die Regeln des Schachs: Wer auf einem bedrohten Feld landet, wird geschlagen, wer auf einer ungedeckten Figur landet, schlägt sie. Jede Reihe zählt, jede Figur ihren Schachwert, der König zwanzig.",
     baut: "Endloses Schachbrett aus Marmor (Weg zuerst, dann Figuren), Bruchkante, Bild in WebGL 2",
+  },
+  {
+    seite: "jahreszeiten", spiel: "seasonRun", page: "jahreszeiten", js: "jahreszeiten.js",
+    titel: "Jahreszeiten", buehne: { id: "jhz-stage", klasse: "cm-stage jhz-stage" },
+    text: "Jahreszeiten: Ein Tipp macht aus dem Sommer den Winter – eine Hirtin rennt mit ihrem Gitzi durch die Alpen, immer schneller. Tippen wechselt Sommer und Winter: Im Winter trägt der See, die Kühe sind im Stall und der Bär schläft; im Sommer sind Wächten und Eisvorhänge weg. Der wachsende Schnee wirft sie auf Felsstufen hinauf. Edelweiss und Eiskristalle bringen Punkte dazu.",
+    baut: "Den Weg, die beiden Welten und die Welle dazwischen baut jahreszeiten.js in #jhz-stage.",
   },
 ];
 

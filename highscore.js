@@ -152,6 +152,7 @@
     { id: "kaleidoscope", titel: "Kaleidoskop", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kaleidoskop", einheit: "Punkte" },
     { id: "channelZap", titel: "Zapping", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.zapping", einheit: "Punkte" },
     { id: "knightRun", titel: "Rösselsprung", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.roesselsprung", einheit: "Punkte" },
+    { id: "seasonRun", titel: "Jahreszeiten", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.jahreszeiten", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen
