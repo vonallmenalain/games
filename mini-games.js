@@ -167,6 +167,7 @@
     { id: "potteryWheel", seite: "toepferscheibe", page: "toepferscheibe" },
     { id: "boxingBooth", seite: "boxbude", page: "boxbude" },
     { id: "champagneTray", seite: "champagner", page: "champagner" },
+    { id: "wreckingBall", seite: "abbruchbirne", page: "abbruchbirne" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -228,6 +229,7 @@
     potteryWheel: "2026-12-22",
     boxingBooth: "2026-12-22",
     champagneTray: "2026-12-22",
+    wreckingBall: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -406,6 +408,9 @@
     // Champagner: Ein Silbertablett voller Champagnerschalen durch den Ballsaal der Zwanzigerjahre: ausweichen,
     // servieren, nichts verschütten; echte Glasphysik, 3D in Art déco.
     champagneTray: 9,
+    // Abbruchbirne: Eine Abbruchkugel am Kran: Schwung holen und Häuser einreissen; echtes Pendel, frei geführt,
+    // Plakatfarben der Sechziger, vom Sommertag bis in die Nacht.
+    wreckingBall: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -752,6 +757,9 @@
     // Champagner: a wohin die Hand will (mm), b wo der Kellner geht (cm), c 1 = hier war Schluss; aus Saat
     // und Hand entsteht der Lauf neu.
     champagneTray: { fassung: "c1", eingabe: "a" },
+    // Abbruchbirne: a wohin die Hand die Laufkatze führt (je 6 cm), b das Seil (je 8 cm), c wie weit der
+    // Kran ist (Dezimeter); aus Saat und Hand entsteht der Lauf neu.
+    wreckingBall: { fassung: "a1", eingabe: "ab" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

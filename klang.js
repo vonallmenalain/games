@@ -971,6 +971,22 @@
     "champagner.dackel": { s: "wuff" },
     "champagner.trommel": { s: "trommelwirbel" },
     "champagner.knall": { s: "knall" },
+    // Abbruchbirne: Stein, Holz und Glas brechen verschieden, der Einsturz
+    // grollt, der Schutt prasselt, das Seil ächzt.
+    "abbruchbirne.diesel": { s: "a-abb-diesel", schleife: true },
+    "abbruchbirne.seil": { s: "a-abb-seil", schleife: true },
+    "abbruchbirne.knarren": { s: "abb-knarren" },
+    "abbruchbirne.stein": { s: "abb-stein" },
+    "abbruchbirne.holz": { s: "abb-holz" },
+    "abbruchbirne.glas": { s: "abb-glas" },
+    "abbruchbirne.blech": { s: "abb-blech" },
+    "abbruchbirne.einsturz": { s: "abb-einsturz" },
+    "abbruchbirne.schutt": { s: "abb-schutt" },
+    "abbruchbirne.klavier": { s: "abb-klavier" },
+    "abbruchbirne.knall": { s: "donner" },
+    "abbruchbirne.zischt": { s: "zisch" },
+    "abbruchbirne.pfiff": { s: "pfiff" },
+    "abbruchbirne.wind": { s: "boee" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -1028,6 +1044,7 @@
     potteryWheel: "toepferscheibe",
     boxingBooth: "boxbude",
     champagneTray: "champagner",
+    wreckingBall: "abbruchbirne",
   };
 
   // ---------------------------------------------------------------------------
@@ -1859,6 +1876,73 @@
       [[87, 0.2], [130.8, 0.15], [174.6, 0.07]].forEach(([f, l]) => { ton(f, t, { typ: "sawtooth", a: 0.09, h: 0.75, r: 0.55, laut: l, tief: 520 }); ton(f * 1.006, t + 0.02, { typ: "sawtooth", a: 0.12, h: 0.7, r: 0.5, laut: l * 0.7, tief: 380 }); });
       rausch(t, { dauer: 1.2, typ: "lowpass", f: 420, a: 0.1, r: 0.5, laut: 0.1 });
     },
+    // Die Abbruchkugel in Mauerwerk: ein kurzer, harter Schlag, darunter ein
+    // tiefer Stoss, den man im Bauch spürt, und gleich danach brechen Ziegel.
+    // hoehe: tief ist Beton, hoch eine dünne Mauer.
+    "abb-stein": (t, o) => {
+      const h = Math.max(0.45, Math.min(1.8, Number(o?.hoehe) || 1));
+      rausch(t, { dauer: 0.05, typ: "highpass", f: 1800 * h, a: 0.001, r: 0.04, laut: 0.5 });
+      ton(118 * h, t, { f2: 34 * h, gleit: 0.16, a: 0.002, h: 0.03, r: 0.34, laut: 0.85 });
+      rausch(t, { dauer: 0.34, typ: "lowpass", f: 1500 * h, f2: 240 * h, a: 0.002, r: 0.28, laut: 0.75 });
+      for (let i = 0; i < 6; i += 1) { const u = t + 0.045 + i * 0.04 + Math.random() * 0.03; rausch(u, { dauer: 0.05, f: (500 + Math.random() * 1100) * h, q: 3.5, a: 0.001, r: 0.045, laut: 0.42 * (1 - i * 0.12) }); }
+    },
+    // Die Kugel in ein Riegelhaus: Balken knacken und splittern, hohl und trocken.
+    "abb-holz": (t, o) => {
+      const h = Math.max(0.5, Math.min(1.9, Number(o?.hoehe) || 1));
+      ton(150 * h, t, { f2: 62 * h, gleit: 0.1, a: 0.002, h: 0.01, r: 0.2, laut: 0.6 });
+      [310, 470, 730].forEach((f, n) => ton(f * h, t + n * 0.007, { typ: "triangle", f2: f * h * 0.82, gleit: 0.08, a: 0.001, r: 0.09, laut: 0.24 }));
+      rausch(t, { dauer: 0.14, f: 900 * h, q: 1.2, a: 0.001, r: 0.12, laut: 0.5 });
+      for (let i = 0; i < 7; i += 1) { const u = t + 0.03 + Math.random() * 0.24; rausch(u, { dauer: 0.028, f: (1300 + Math.random() * 1900) * h, q: 5, a: 0.001, r: 0.024, laut: 0.55 }); ton((380 + Math.random() * 420) * h, u, { typ: "triangle", a: 0.001, r: 0.035, laut: 0.16 }); }
+    },
+    // Eine ganze Glasfront springt: der helle Knall, dann ein Schauer von
+    // Scherben, der auf die Strasse prasselt und ausklingelt.
+    "abb-glas": (t, o) => {
+      const h = Math.max(0.6, Math.min(1.5, Number(o?.hoehe) || 1));
+      rausch(t, { dauer: 0.22, typ: "highpass", f: 3000 * h, a: 0.001, r: 0.2, laut: 0.55 });
+      ton(170, t, { f2: 60, gleit: 0.1, r: 0.16, laut: 0.3 });
+      for (let i = 0; i < 26; i += 1) {
+        const k = i / 26, u = t + 0.02 + k * k * 1.05 + Math.random() * 0.05, f = (2100 + Math.random() * 4200) * h;
+        ton(f, u, { a: 0.001, r: 0.05 + Math.random() * 0.14, laut: 0.17 * (1 - 0.7 * k) });
+        if (i % 3 === 0) rausch(u, { dauer: 0.03, typ: "highpass", f: 4200, a: 0.001, r: 0.028, laut: 0.26 * (1 - 0.7 * k) });
+      }
+    },
+    // Ein Stockwerk schlägt auf dem andern auf: ein tiefes, breites Grollen mit
+    // zwei Stössen, das langsam wegrollt.
+    "abb-einsturz": (t, o) => {
+      const h = Math.max(0.5, Math.min(1.7, Number(o?.hoehe) || 1));
+      ton(74 * h, t, { f2: 27 * h, gleit: 0.4, a: 0.004, h: 0.16, r: 1.1, laut: 0.9 });
+      ton(58 * h, t + 0.14, { f2: 26 * h, gleit: 0.4, a: 0.006, h: 0.14, r: 1.0, laut: 0.6 });
+      rausch(t, { dauer: 1.7, typ: "lowpass", f: 900 * h, f2: 120 * h, a: 0.006, r: 1.25, laut: 0.8 });
+      rausch(t + 0.05, { dauer: 1.1, f: 460 * h, f2: 200 * h, q: 0.8, a: 0.03, r: 0.8, laut: 0.45 });
+    },
+    // Danach prasselt der Schutt: viele Brocken, erst dicht, dann immer
+    // spärlicher, kleine hell, grosse dumpf.
+    "abb-schutt": (t, o) => {
+      const h = Math.max(0.6, Math.min(1.6, Number(o?.hoehe) || 1));
+      rausch(t, { dauer: 1.1, f: 1500 * h, f2: 600 * h, q: 0.6, a: 0.05, r: 0.95, laut: 0.14 });
+      for (let i = 0; i < 30; i += 1) { const k = i / 30, gross = Math.random() < 0.3; rausch(t + k ** 1.7 * 1.35 + Math.random() * 0.05, { dauer: 0.05, f: (gross ? 340 + Math.random() * 260 : 1100 + Math.random() * 2300) * h, q: gross ? 2.4 : 4, a: 0.001, r: gross ? 0.05 : 0.026, laut: (gross ? 0.6 : 0.42) * (1 - 0.65 * k) }); }
+    },
+    // Stahlseil unter Zug: Es ächzt in kleinen Rucken, die rasch
+    // aufeinanderfolgen. hoehe: kurzes Seil ächzt höher.
+    "abb-knarren": (t, o) => {
+      const h = Math.max(0.4, Math.min(1.8, Number(o?.hoehe) || 1));
+      for (let i = 0; i < 9; i += 1) { const u = t + i * 0.034 + Math.random() * 0.012, f = (240 + 26 * i + Math.random() * 40) * h; ton(f, u, { typ: "sawtooth", f2: f * 1.12, gleit: 0.03, a: 0.003, r: 0.032, laut: 0.2, tief: 1500 * h }); ton(f * 2.42, u, { typ: "triangle", a: 0.002, r: 0.03, laut: 0.1 }); }
+    },
+    // Ein Klavier fällt vier Stockwerke tief: Der Kasten kracht, und alle
+    // Saiten klingen auf einmal, verstimmt, lange nach.
+    "abb-klavier": (t) => {
+      rausch(t, { dauer: 0.16, typ: "lowpass", f: 1400, f2: 300, a: 0.001, r: 0.14, laut: 0.7 });
+      ton(96, t, { f2: 46, gleit: 0.12, r: 0.2, laut: 0.6 });
+      [82, 117, 156, 208, 262, 331, 415, 494, 622, 784, 932, 1175].forEach((f, n) => { const g = f * (0.985 + Math.random() * 0.03); ton(g, t + 0.008 * n * Math.random(), { typ: "triangle", a: 0.002, h: 0.12, r: 2.3 - n * 0.09, laut: 0.1 }); ton(g * 2.01, t, { a: 0.001, r: 0.4, laut: 0.035 }); });
+    },
+    // Stahl auf Stahl: die Kugel am Kran, der Kran an der Mauer. Schief
+    // gestimmte Obertöne, die durcheinander ausklingen.
+    "abb-blech": (t, o) => {
+      const h = Math.max(0.4, Math.min(1.8, Number(o?.hoehe) || 1));
+      rausch(t, { dauer: 0.06, typ: "highpass", f: 2000, a: 0.001, r: 0.05, laut: 0.4 });
+      [196, 311, 463, 689, 1021, 1487].forEach((f, n) => ton(f * h, t, { typ: n < 2 ? "triangle" : "sine", a: 0.001, h: 0.02, r: 0.95 - n * 0.12, laut: 0.24 - n * 0.03 }));
+      ton(90 * h, t, { f2: 40 * h, gleit: 0.1, r: 0.16, laut: 0.5 });
+    },
   };
 
   // Eine Hackbrett-Saite (Karplus-Strong): drei Saiten je Chor, ein wenig
@@ -1965,6 +2049,7 @@
     "toe-fassen": 6.8, "toe-klumpen": -5, "toe-klatsch": -5.8, "toe-ofen": -0.9, "toe-klang": -1.7, "toe-singen": -2.5, "toe-scherben": 2.7, "toe-knistern": 12, "toe-aechzen": 3.2, "toe-katze": 0.6,
     "box-backe": -4.1, "box-bauch": -4.3, "box-deckung": -1.4, "box-wumms": -7.5, "box-hepp": -0.6, "box-eigen": 9.5, "box-gong": -3.4,
     "cha-glas": 0.3, "cha-scherben": 2.6, "cha-serviert": 3.9, "cha-nachschub": 4.2, "cha-prosit": -0.3, "cha-krach": 1.4, "cha-schluss": -1.3, "cha-tusch": 2.1, "cha-stampf": -4.9, "cha-horn": -1.5,
+    "abb-stein": -10.5, "abb-holz": -5, "abb-glas": -1.5, "abb-einsturz": -12, "abb-schutt": 9, "abb-knarren": 4, "abb-klavier": -3.8, "abb-blech": -5,
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {
@@ -1978,6 +2063,7 @@
     "a-toe-scheibe": -6, "a-toe-gleiten": 3.5, "a-toe-zikaden": 5.2,
     "a-box-orgel": -5.2,
     "a-cha-kapelle": -4,
+    "a-abb-diesel": -17, "a-abb-seil": -3.5,
   };
   const db = (x) => Math.pow(10, (x || 0) / 20);
 
@@ -2506,6 +2592,23 @@
         }
       }, 45);
       return { setze: (w) => { k = Math.max(0, Math.min(1, w)); glatt(pg.gain, 0.01 + 0.012 * k); } };
+    }),
+    // Der Diesel eines Raupenkrans: tiefe Zündungen, dicht an dicht, darüber
+    // das Rasseln der Ketten. setze(0 … 1): wie schnell er fährt.
+    "a-abb-diesel": () => schleifeBauen(({ aus, merke }) => {
+      const o = merke(osz("sawtooth", 38)), p = merke(osz("square", 19)), tief = merke(filter("lowpass", 210, 1.4)), g = merke(verst(0.5)), g2 = merke(verst(0.22));
+      o.connect(g).connect(tief); p.connect(g2).connect(tief); tief.connect(aus);
+      const l = merke(osz("square", 9.5)), lg = merke(verst(0.12)); l.connect(lg).connect(g.gain);
+      const r = merke(rauschQuelle()), f = merke(filter("bandpass", 1300, 1.6)), rg = merke(verst(0.02)), kette = merke(osz("square", 11)), kg = merke(verst(0.018));
+      r.connect(f).connect(rg).connect(aus); kette.connect(kg).connect(rg.gain);
+      return { setze(k) { glatt(o.frequency, 36 + 30 * k); glatt(p.frequency, 18 + 15 * k); glatt(l.frequency, 9 + 7.5 * k); glatt(tief.frequency, 190 + 260 * k); glatt(kette.frequency, 6 + 14 * k); glatt(rg.gain, 0.01 + 0.05 * k); glatt(kg.gain, 0.008 + 0.045 * k); } };
+    }),
+    // Zehn Tonnen Stahl gehen durch die Luft: ein tiefes Rauschen, das mit dem
+    // Tempo steigt. setze(0 … 1): wie schnell die Kugel ist.
+    "a-abb-seil": () => schleifeBauen(({ aus, merke }) => {
+      const r = merke(rauschQuelle()), f = merke(filter("bandpass", 170, 1.5)), g = merke(verst(0)), t = merke(filter("lowpass", 900, 0.7));
+      r.connect(f).connect(t).connect(g).connect(aus);
+      return { setze(k) { glatt(f.frequency, 120 + 620 * k * k, 0.05); glatt(g.gain, k < 0.02 ? 0 : 0.25 + 1.5 * k, 0.05); } };
     }),
   };
 

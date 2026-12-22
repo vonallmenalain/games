@@ -158,6 +158,7 @@
     { id: "potteryWheel", titel: "Töpferscheibe", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.toepferscheibe", einheit: "Punkte" },
     { id: "boxingBooth", titel: "Boxbude", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.boxbude", einheit: "Punkte" },
     { id: "champagneTray", titel: "Champagner", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.champagner", einheit: "Punkte" },
+    { id: "wreckingBall", titel: "Abbruchbirne", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.abbruchbirne", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

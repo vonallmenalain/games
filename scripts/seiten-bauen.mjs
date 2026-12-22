@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-23";
+export const FASSUNG = "2026-12-22-24";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -688,6 +688,12 @@ export const SPIELE = [
     titel: "Champagner", buehne: { id: "cha-stage", klasse: "cm-stage cha-stage" },
     text: "Champagner: Trag ein volles Silbertablett durch den Ballsaal – in den Zwanzigerjahren gleiten Tanzpaare in fliessenden Roben über spiegelndes Parkett, und auf dem Tablett rutschen, klirren und kippen die Schalen, wie es ihnen passt. Es geht von selbst vorwärts, immer schneller; der Finger führt nach links und rechts. Wer die Hand hebt, nimmt im Vorbeigehen ein Glas, und jedes Glas in Serie zählt mehr. Fällt eines herunter, beginnt die Serie von vorn – beim Zusammenstoss oder ohne ein einziges Glas ist Schluss.",
     baut: "champagner.js",
+  },
+  {
+    seite: "abbruchbirne", spiel: "wreckingBall", page: "abbruchbirne", js: "abbruchbirne.js",
+    titel: "Abbruchbirne", buehne: { id: "abb-stage", klasse: "cm-stage abb-stage" },
+    text: "Abbruchbirne: Hol Schwung und reiss ein, was dem Kran im Weg steht – ein riesiger Kran fährt von selbst die Strasse entlang, und an seinem Seil hängt eine tonnenschwere Kugel. Der Finger führt die Laufkatze hin und her und das Seil hinauf und hinunter, den Rest macht das Pendel. Häuser mit rotem Kreuz müssen weg, bevor der Kran da ist; golden gerahmte darf die Kugel nie berühren. Wer tief trifft, holt alles auf einmal herunter – samt Badewannen, Klavieren und Betten.",
+    baut: "abbruchbirne.js",
   },
 ];
 

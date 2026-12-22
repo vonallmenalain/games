@@ -2381,6 +2381,9 @@
     if (state.phase === "ende") return;
     state.phase = "ende";
     const S = state.S, punkte = state.punkte;
+    // Die Aufzeichnung reicht bis zur Tafel – auch wenn das Gerät am Schluss
+    // kaum Bilder malte: Beim Zuschauen sieht man das Tablett gleich lange fallen.
+    if (state.endet) { S.ms = Math.max(S.ms, state.dauer + STURZ_MS); probe.c = ENDE; gegner?.takt(punkte, probe); }
     const geist = gegner?.ende(punkte) || null;
     store.update((old) => ({
       runs: (Number(old.runs) || 0) + 1,
