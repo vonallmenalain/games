@@ -14,9 +14,11 @@
       // Die Bruchkante: Reihen je Sekunde am Anfang und zuletzt; auf halbem
       // Weg dorthin ist sie bei Reihe V_H. Weiter als FERN Reihen bleibt sie
       // nie zurück.
-      V0: 0.75, V1: 6, V_H: 190, KANTE0: -5, FERN: 5,
+      V0: 0.95, V1: 6.5, V_H: 400, KANTE0: -5, FERN: 5,
       // Eine ziehende Figur gleitet so lange (ms) – dabei bedroht sie nichts.
       GLEIT: 187,
+      // So lange vorher (ms) glühen die Felder auf, die sie dann bedroht.
+      ANKUENDIGEN: 700,
       // Ein König zählt so viel, und mit ihm fallen alle Figuren bis so viele
       // Reihen vor ihm.
       KOENIG: 20, MATT_WEIT: 14,
@@ -322,7 +324,7 @@
           weg: false, seit: -1e9, auf: -1,
         };
         if (f.zieht) {
-          f.T = Math.round((A.neu === "zug" ? 2500 : 2200 - 1000 * rampe(A.r0, 90, 340)) / 33) * 33;
+          f.T = Math.round((A.neu === "zug" ? 2700 : 2400 - 1000 * rampe(A.r0, 90, 400)) / 33) * 33;
           f.off = Math.floor(zahl() * f.T);
           zuege -= 1;
         }
@@ -455,7 +457,7 @@
       const soll = 0.3 + 0.38 * q;
       const ist = alle ? bedroht / alle : 0;
       g -= Math.abs(ist - soll) * 9;
-      g -= sack * (q < 0.25 ? 6 : 2.5);
+      g -= sack * (q < 0.25 ? 6 : 3.5);
       g += Math.min(beute, 3) * 1.1;
       g += satz.length * 0.4;
       if (A.f.includes("k")) g += koenigNah > 0 ? 6 : -8;
@@ -530,6 +532,28 @@
           if (da(S, x, y) !== FELD) break;
           cb(x, y, i);
           if (figurBei(S, x, y)) break;
+        }
+      }
+    }
+
+    // Eine ziehende Figur kurz vor dem Zug (die letzten ANKUENDIGEN ms): wie
+    // weit sie ist (0…1), und was sie von dort aus bedrohen wird.
+    function gleichZieht(S, f) {
+      if (!f.zieht || f.weg) return 0;
+      const rest = f.T - ((S.ms + f.off) % f.T);
+      return klemm(1 - rest / K.ANKUENDIGEN, 0, 1);
+    }
+    function bedrohtGleich(S, f, cb) {
+      const heim = f.c === f.c0 && f.r === f.r0;
+      const c0 = heim ? f.c1 : f.c0, r0 = heim ? f.r1 : f.r0;
+      const von = f.art === "l" ? 4 : 0, bis = f.art === "t" ? 4 : 8;
+      for (let k = von; k < bis; k += 1) {
+        for (let i = 1; i <= K.REICH; i += 1) {
+          const x = c0 + STRAHL[k][0] * i, y = r0 + STRAHL[k][1] * i;
+          if (da(S, x, y) !== FELD) break;
+          cb(x, y, i);
+          const g = figurBei(S, x, y);
+          if (g && g !== f) break;
         }
       }
     }
@@ -670,12 +694,12 @@
      * Wie stark die Felder einer Figur getönt sind (0…1), wenn der Springer
      * bei Reihe S.hoch ist: am Anfang immer, nach dem ersten Tor schwach und
      * beim Auftritt kurz stark, nach dem zweiten nur noch beim Auftritt – und
-     * der wird kürzer. Was neu ist, bleibt in seinem Abschnitt getönt. Im
-     * Sturm zeigen die Blitze alles (blitz).
+     * der wird kürzer. Was neu ist, bleibt in seinem Abschnitt getönt, und wer
+     * zieht, immer. Im Sturm zeigen die Blitze alles (blitz).
      */
     const SICHT = 8;
     function hilfe(S, f) {
-      if (f.neu || f.r0 < K.SCHWACH_AB) return 1;
+      if (f.neu || f.zieht || f.r0 < K.SCHWACH_AB) return 1;
       if (f.auf < 0) return 0;
       const lang = 1500 - 900 * rampe(f.r0, K.OHNE_AB, 260);
       const seit = S.ms - f.auf;
@@ -708,7 +732,7 @@
 
     return {
       K, N, LOCH, FELD, SAEULE, SPRUENGE, STRAHL, WERT, PLAN, SICHT, neueWelt, weltBis, neuerLauf, schritt, eingabe, absprung,
-      sprungziele, bedroher, bedrohteFelder, figurBei, feldAt, da, sicher, tempo, flug, hilfe, blitz, imSturm, auftritte, wach, wuerfel, rampe,
+      sprungziele, bedroher, bedrohteFelder, gleichZieht, bedrohtGleich, figurBei, feldAt, da, sicher, tempo, flug, hilfe, blitz, imSturm, auftritte, wach, wuerfel, rampe,
     };
   }
   // --- Kern: Ende ---

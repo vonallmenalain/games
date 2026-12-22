@@ -57,7 +57,7 @@ export function spiele(kern, saat, M, wuerfelSaat, { bis = 300, protokoll = null
       let frei = true;
       for (let j = 1; j < m && frei; j += 1) { const u = x + Math.sign(dc) * j, v = y + Math.sign(dr) * j; const g = kern.figurBei(S, u, v); if (kern.da(S, u, v) !== kern.FELD || (g && g !== f)) frei = false; }
       const key = `z${c},${r},${f.id}`;
-      if (frei) { if (!urteil.has(key)) urteil.set(key, z() < 0.12 * M.fehl ? 0 : 1); if (urteil.get(key)) return true; }
+      if (frei) { if (!urteil.has(key)) urteil.set(key, z() < 0.07 * M.fehl ? 0 : 1); if (urteil.get(key)) return true; }
     }
     return false;
   };

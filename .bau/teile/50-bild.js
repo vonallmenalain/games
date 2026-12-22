@@ -99,6 +99,8 @@
         haltung[1] += a * 0.035; haltung[2] += Math.sin(t * 1.7 + 1) * 0.05 - scharr * 0.15;
         haltung[11] += Math.sin(t * 2.6) * 0.1; haltung[12] += Math.sin(t * 2.6 - 0.8) * 0.16;
         haltung[13] += a * 0.006;
+        const auf2 = t - state.steigt;
+        if (state.phase === "bereit" && auf2 > 0 && auf2 < 1.1) haltungDazu("steigen", Math.sin(Math.min(1, auf2 / 1.1) * Math.PI) ** 0.7);
         // Bebt der Boden, scheut er.
         const angst = clamp(1 - (S.r - S.kante) / 1.5, 0, 1);
         if (state.phase !== "bereit" && !state.endet && angst > 0) haltungDazu("steigen", angst * (0.75 + 0.25 * Math.sin(t * 9)));
@@ -182,6 +184,9 @@
         const seit = f.auf >= 0 ? S.ms - f.auf : 0;
         // Vom Fuss der Figur aus breitet es sich über das Brett.
         kern.bedrohteFelder(S, f, (c, r, weit) => rot(c, r, h * clamp((seit - weit * 42) / 160, 0, 1)));
+        // Gleich zieht sie: Was sie dann bedroht, glüht schon auf.
+        const g = kern.gleichZieht(S, f);
+        if (g > 0) kern.bedrohtGleich(S, f, (c, r) => rot(c, r, g * (0.45 + 0.25 * Math.sin(t * 24))));
       }
     }
     const zeigeZiele = !state.endet && state.phase !== "ende" && (state.phase !== "zuschauen");
@@ -212,7 +217,7 @@
         if (kern.da(S, c, r) !== kern.FELD) continue;
         const i = (r - r0) * N + c;
         // Wo die Tönung warnt, tritt der Ring zurück.
-        let w = (voll ? 0.35 : k < 4 ? 1 : 0.62) * (1 - 0.6 * (glut[i] || 0)) * an;
+        let w = (voll ? 0.4 : k < 4 ? 1 : 0.72) * (1 - 0.6 * (glut[i] || 0)) * an;
         if (state.taste && !passtTaste(k)) w *= 0.25;
         setze(c, r, Math.round(127 * w));
       }

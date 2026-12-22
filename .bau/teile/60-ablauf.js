@@ -307,9 +307,19 @@
     klangTakt();
   }
 
+  // Stockt das Bild während der Runde, fällt zuerst die Spiegelung weg – die
+  // Auflösung senkt danach die Bühne (game-shell.js, bildpunkte).
+  let zaeh = 0;
+  function gueteTakt(sekunden) {
+    if (!bild?.spiegel || view.fest || state.phase !== "spiel" || sekunden > 0.2) return;
+    zaeh = Math.max(0, zaeh + (sekunden > 0.0215 ? sekunden : -sekunden * 0.7));
+    if (zaeh > 0.7) bild.spiegel = false;
+  }
+
   function loop(now) {
     frame = window.requestAnimationFrame(loop);
     const dt = clamp((now - last) / 1000, 0, 0.05);
+    gueteTakt((now - last) / 1000);
     last = now;
     messen();
     takt(dt);
@@ -555,11 +565,13 @@
     geistDreh.clear();
     // Das Brett baut sich auf: beim ersten Mal mit Musse, dann im Nu.
     const erst = state.ersterLauf && !ruhig();
-    state.aufDauer = erst ? 1.1 : 0.5;
+    state.aufDauer = erst ? 1.25 : 0.5;
     bruchZeit.fill(-99);
-    for (let r = -6; r <= 15; r += 1) aufZeit[r & 63] = ruhig() ? -9 : Math.max(0, Math.abs(r - 1) - 1) * (erst ? 0.075 : 0.022);
+    for (let r = -6; r <= 15; r += 1) aufZeit[r & 63] = ruhig() ? -9 : Math.max(0, Math.abs(r - 1) - 1) * (erst ? 0.1 : 0.022);
     state.aufBis = 15;
-    state.bereitAb = ruhig() ? -9 : erst ? 0.75 : 0.25;
+    state.bereitAb = ruhig() ? -9 : erst ? 0.9 : 0.25;
+    // Steht das Brett, steigt er einmal auf die Hinterbeine.
+    state.steigt = ruhig() ? -9 : erst ? 1.7 : 0.55;
     state.ersterLauf = false;
     ross.dreh = ross.ziel = 0.62;
     kam.z = 0;

@@ -85,9 +85,11 @@
       // Die Bruchkante: Reihen je Sekunde am Anfang und zuletzt; auf halbem
       // Weg dorthin ist sie bei Reihe V_H. Weiter als FERN Reihen bleibt sie
       // nie zurück.
-      V0: 0.75, V1: 6, V_H: 190, KANTE0: -5, FERN: 5,
+      V0: 0.95, V1: 6.5, V_H: 400, KANTE0: -5, FERN: 5,
       // Eine ziehende Figur gleitet so lange (ms) – dabei bedroht sie nichts.
       GLEIT: 187,
+      // So lange vorher (ms) glühen die Felder auf, die sie dann bedroht.
+      ANKUENDIGEN: 700,
       // Ein König zählt so viel, und mit ihm fallen alle Figuren bis so viele
       // Reihen vor ihm.
       KOENIG: 20, MATT_WEIT: 14,
@@ -393,7 +395,7 @@
           weg: false, seit: -1e9, auf: -1,
         };
         if (f.zieht) {
-          f.T = Math.round((A.neu === "zug" ? 2500 : 2200 - 1000 * rampe(A.r0, 90, 340)) / 33) * 33;
+          f.T = Math.round((A.neu === "zug" ? 2700 : 2400 - 1000 * rampe(A.r0, 90, 400)) / 33) * 33;
           f.off = Math.floor(zahl() * f.T);
           zuege -= 1;
         }
@@ -526,7 +528,7 @@
       const soll = 0.3 + 0.38 * q;
       const ist = alle ? bedroht / alle : 0;
       g -= Math.abs(ist - soll) * 9;
-      g -= sack * (q < 0.25 ? 6 : 2.5);
+      g -= sack * (q < 0.25 ? 6 : 3.5);
       g += Math.min(beute, 3) * 1.1;
       g += satz.length * 0.4;
       if (A.f.includes("k")) g += koenigNah > 0 ? 6 : -8;
@@ -601,6 +603,28 @@
           if (da(S, x, y) !== FELD) break;
           cb(x, y, i);
           if (figurBei(S, x, y)) break;
+        }
+      }
+    }
+
+    // Eine ziehende Figur kurz vor dem Zug (die letzten ANKUENDIGEN ms): wie
+    // weit sie ist (0…1), und was sie von dort aus bedrohen wird.
+    function gleichZieht(S, f) {
+      if (!f.zieht || f.weg) return 0;
+      const rest = f.T - ((S.ms + f.off) % f.T);
+      return klemm(1 - rest / K.ANKUENDIGEN, 0, 1);
+    }
+    function bedrohtGleich(S, f, cb) {
+      const heim = f.c === f.c0 && f.r === f.r0;
+      const c0 = heim ? f.c1 : f.c0, r0 = heim ? f.r1 : f.r0;
+      const von = f.art === "l" ? 4 : 0, bis = f.art === "t" ? 4 : 8;
+      for (let k = von; k < bis; k += 1) {
+        for (let i = 1; i <= K.REICH; i += 1) {
+          const x = c0 + STRAHL[k][0] * i, y = r0 + STRAHL[k][1] * i;
+          if (da(S, x, y) !== FELD) break;
+          cb(x, y, i);
+          const g = figurBei(S, x, y);
+          if (g && g !== f) break;
         }
       }
     }
@@ -741,12 +765,12 @@
      * Wie stark die Felder einer Figur getönt sind (0…1), wenn der Springer
      * bei Reihe S.hoch ist: am Anfang immer, nach dem ersten Tor schwach und
      * beim Auftritt kurz stark, nach dem zweiten nur noch beim Auftritt – und
-     * der wird kürzer. Was neu ist, bleibt in seinem Abschnitt getönt. Im
-     * Sturm zeigen die Blitze alles (blitz).
+     * der wird kürzer. Was neu ist, bleibt in seinem Abschnitt getönt, und wer
+     * zieht, immer. Im Sturm zeigen die Blitze alles (blitz).
      */
     const SICHT = 8;
     function hilfe(S, f) {
-      if (f.neu || f.r0 < K.SCHWACH_AB) return 1;
+      if (f.neu || f.zieht || f.r0 < K.SCHWACH_AB) return 1;
       if (f.auf < 0) return 0;
       const lang = 1500 - 900 * rampe(f.r0, K.OHNE_AB, 260);
       const seit = S.ms - f.auf;
@@ -779,7 +803,7 @@
 
     return {
       K, N, LOCH, FELD, SAEULE, SPRUENGE, STRAHL, WERT, PLAN, SICHT, neueWelt, weltBis, neuerLauf, schritt, eingabe, absprung,
-      sprungziele, bedroher, bedrohteFelder, figurBei, feldAt, da, sicher, tempo, flug, hilfe, blitz, imSturm, auftritte, wach, wuerfel, rampe,
+      sprungziele, bedroher, bedrohteFelder, gleichZieht, bedrohtGleich, figurBei, feldAt, da, sicher, tempo, flug, hilfe, blitz, imSturm, auftritte, wach, wuerfel, rampe,
     };
   }
   // --- Kern: Ende ---
@@ -790,7 +814,8 @@
   /*
    * Der eingebaute Pilot (Vorführung, Prüfskripte): Er schaut fünf Sprünge
    * voraus über Felder, die niemand bedroht – ziehende Figuren an beiden Enden
-   * ihrer Bahn –, und nimmt mit, was am Weg steht.
+   * ihrer Bahn –, bleibt gern nah am gebauten Weg und nimmt mit, was
+   * daneben steht.
    */
   function pilotBauen(kern) {
     const { SPRUENGE, WERT } = kern;
@@ -807,24 +832,42 @@
         const dc = c - x, dr = r - y, m = Math.max(Math.abs(dc), Math.abs(dr));
         if (!m || m > K.REICH) return false;
         const gerade = dc === 0 || dr === 0, schraeg = Math.abs(dc) === Math.abs(dr);
-        return (gerade && f.art !== "l") || (schraeg && f.art !== "t");
+        if (!((gerade && f.art !== "l") || (schraeg && f.art !== "t"))) return false;
+        // Löcher und Säulen verstellen die Linie immer.
+        for (let i = 1; i < m; i += 1) if (kern.da(S, x + Math.sign(dc) * i, y + Math.sign(dr) * i) !== kern.FELD) return false;
+        return true;
       };
       const taugt = (c, r) => {
         const id = r * 8 + c;
         if (!gut.has(id)) {
           let w = kern.sicher(S, c, r) ? 1 : 0;
-          if (w) for (const f of zieher) if (f !== kern.figurBei(S, c, r) && (trifft(f, f.c0, f.r0, c, r) || trifft(f, f.c1, f.r1, c, r))) { w = 0; break; }
+          if (w && !S.W.reihen.get(r).weg[c]) for (const f of zieher) if (f !== kern.figurBei(S, c, r) && (trifft(f, f.c0, f.r0, c, r) || trifft(f, f.c1, f.r1, c, r))) { w = 0; break; }
           gut.set(id, w);
         }
         return gut.get(id);
       };
+      // Von welchen Feldern es zurück auf den Weg geht, und in wie vielen
+      // Sprüngen – von den Feldern des Wegs her gerechnet.
+      const heim = new Map();
+      const offen = [];
+      for (let r = Math.ceil(S.kante) + 1; r < p.r + 16; r += 1) for (let c = 0; c < kern.N; c += 1) if (S.W.reihen.get(r)?.weg[c]) { heim.set(r * 8 + c, 0); offen.push(c, r); }
+      for (let i = 0; i < offen.length; i += 2) {
+        const d = heim.get(offen[i + 1] * 8 + offen[i]);
+        for (const [dc, dr] of SPRUENGE) {
+          const c = offen[i] - dc, r = offen[i + 1] - dr;
+          if (r < S.kante + 1 || r > p.r + 16 || heim.has(r * 8 + c) || !taugt(c, r)) continue;
+          heim.set(r * 8 + c, d + 1);
+          offen.push(c, r);
+        }
+      }
+      const amWeg = (c, r) => { const d = heim.get(r * 8 + c); return d === undefined ? -5 : 0.9 - 0.5 * d; };
       const wert = (c, r, t) => {
         let best = -4;
         for (let k = 0; k < 6; k += 1) {
           const x = c + SPRUENGE[k][0], y = r + SPRUENGE[k][1];
           if (y < S.kante + 2 || !taugt(x, y)) continue;
           const f = kern.figurBei(S, x, y);
-          let w = SPRUENGE[k][1] + (f ? WERT[f.art] * 0.5 : 0);
+          let w = SPRUENGE[k][1] + (f ? WERT[f.art] * 0.5 : 0) + amWeg(x, y);
           if (t > 1) w += 0.9 * wert(x, y, t - 1);
           if (w > best) best = w;
         }
@@ -835,7 +878,7 @@
         const x = p.c + SPRUENGE[k][0], y = p.r + SPRUENGE[k][1];
         if (kern.da(S, x, y) !== kern.FELD || !taugt(x, y)) continue;
         const f = kern.figurBei(S, x, y);
-        const w = SPRUENGE[k][1] + (f ? WERT[f.art] * 0.5 : 0) + 0.9 * wert(x, y, tiefe - 1) - (y < S.kante + 1.5 ? 6 : 0);
+        const w = SPRUENGE[k][1] + (f ? WERT[f.art] * 0.5 : 0) + 0.9 * wert(x, y, tiefe - 1) + amWeg(x, y) - (y < S.kante + 1.5 ? 6 : 0);
         if (w > bw) { bw = w; bk = k; }
       }
       return bk;
@@ -909,7 +952,7 @@
     linie: null, truemmer: [], tore: [], torBis: -1, blitz: 0, blitzNr: -1, stoss: 0, dt: 0.016,
     wellen: [], welle: new Float32Array(12), wellenfarbe: new Float32Array(9), tritt: new Float32Array(8),
     tritte: [{ x: 0, z: 0, t0: -9, m: 0 }, { x: 0, z: 0, t0: -9, m: 0 }],
-    schubX: 0, schubZ: 0,
+    schubX: 0, schubZ: 0, steigt: -9,
     angesagt: new Set(),
     neuling: true,
     beruehrung: false,      // Finger (true) oder Maus – für den Satz vor dem Start
@@ -1129,7 +1172,7 @@
     d() {
       const N = netzNeu();
       drehkoerper(N, [...FUSS, [0.185, 0.38], [0.125, 0.62], [0.105, 0.88], [0.12, 1.02], [0.205, 1.05, GOLD], [0.21, 1.08, GOLD], [0.12, 1.11], [0.125, 1.17], [0.16, 1.3], [0.21, 1.42], [0.215, 1.44, GOLD], [0.2, 1.455, GOLD], [0.14, 1.44], [0.1, 1.5], [0.045, 1.545], [0, 1.55]], 20);
-      for (let i = 0; i < 8; i += 1) { const w = (i + 0.5) / 8 * Math.PI * 2; kugel(N, [Math.sin(w) * 0.198, 1.485, Math.cos(w) * 0.198], [0.036, 0.055, 0.036], { mat: GOLD, seg: 6, ringe: 5 }); }
+      for (let i = 0; i < 8; i += 1) { const w = (i + 0.5) / 8 * Math.PI * 2; const q = [Math.sin(w), Math.cos(w)]; schlauch(N, [[q[0] * 0.185, 1.42, q[1] * 0.185, 0.05, 0.05], [q[0] * 0.205, 1.5, q[1] * 0.205, 0.034, 0.034], [q[0] * 0.225, 1.575, q[1] * 0.225, 0.008, 0.008]], { mat: GOLD, seg: 6, fein: 1 }); kugel(N, [q[0] * 0.228, 1.585, q[1] * 0.228], [0.022, 0.022, 0.022], { mat: GOLD, seg: 6, ringe: 4 }); }
       kugel(N, [0, 1.585, 0], [0.05, 0.05, 0.05], { mat: GOLD, seg: 8, ringe: 6 });
       augen(N, 1.29, -0.145, 0.062, 0.042);
       return N;
@@ -1271,8 +1314,8 @@
     { name: "Gewitter", oben: "#0b111b", mitte: "#212e40", horizont: "#5c7288", sonne: [0.35, 0.86, 0.38], sonnenfarbe: "#9fc0e6", kraft: 1.0, himmelslicht: "#6f8cab", licht: 0.6, wolke: "#74879c", tief: "#141c29", dunst: "#3d4f63", bild: [0.4, 0.3], scheibe: 0, sterne: 0, aurora: 0, regen: 1, strahlen: 0 },
     { name: "Nordlicht", oben: "#040718", mitte: "#0c2147", horizont: "#1c6a72", sonne: [0.44, 0.7, 0.56], sonnenfarbe: "#a9ecff", kraft: 1.15, himmelslicht: "#3f78a4", licht: 0.6, wolke: "#4c93a5", tief: "#0d1a3a", dunst: "#1b4c62", bild: [0.36, 0.34], scheibe: 0.055, sterne: 1, aurora: 1, regen: 0, strahlen: 0 },
     { name: "Feuermorgen", oben: "#1f1550", mitte: "#a02a66", horizont: "#ff7a3c", sonne: [0.3, 0.46, 0.84], sonnenfarbe: "#ff8a4e", kraft: 2.2, himmelslicht: "#8a5fae", licht: 0.6, wolke: "#ff9d74", tief: "#4a2358", dunst: "#c65a5c", bild: [0.18, 0.07], scheibe: 0.12, sterne: 0.25, aurora: 0, regen: 0, strahlen: 1 },
-    { name: "Olymp", oben: "#1560cf", mitte: "#6bb6f0", horizont: "#f4f6ea", sonne: [-0.36, 0.85, 0.3], sonnenfarbe: "#fff0cf", kraft: 2.3, himmelslicht: "#a8c8f4", licht: 0.8, wolke: "#ffffff", tief: "#8fb2e0", dunst: "#d8e8f6", bild: [-0.3, 0.42], scheibe: 0.06, sterne: 0, aurora: 0, regen: 0, strahlen: 0.5 },
-    { name: "Finsternis", oben: "#050308", mitte: "#2a0a1c", horizont: "#8e2130", sonne: [0.1, 0.72, 0.68], sonnenfarbe: "#ffb0a0", kraft: 1.1, himmelslicht: "#7a4a6a", licht: 0.55, wolke: "#8a3a48", tief: "#16060f", dunst: "#4e1a2a", bild: [0.0, 0.26], scheibe: -0.1, sterne: 1, aurora: 0, regen: 0, strahlen: 0.6 },
+    { name: "Olymp", oben: "#0b46b4", mitte: "#3f93e2", horizont: "#bfe0ee", sonne: [-0.4, 0.74, 0.5], sonnenfarbe: "#ffe6b4", kraft: 1.75, himmelslicht: "#8db4ee", licht: 0.6, wolke: "#f4f8ff", tief: "#4f82c8", dunst: "#a9cdea", bild: [-0.3, 0.42], scheibe: 0.06, sterne: 0, aurora: 0, regen: 0, strahlen: 0.5 },
+    { name: "Finsternis", oben: "#050308", mitte: "#2b0a1e", horizont: "#7c1a2a", sonne: [0.1, 0.72, 0.68], sonnenfarbe: "#ffa48e", kraft: 1.15, himmelslicht: "#6f5a90", licht: 0.6, wolke: "#8a3a48", tief: "#16060f", dunst: "#43172a", bild: [0.0, 0.26], scheibe: -0.1, sterne: 1, aurora: 0, regen: 0, strahlen: 0.6 },
   ];
   const lin = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2);
   const FARBEN = ["oben", "mitte", "horizont", "sonnenfarbe", "himmelslicht", "wolke", "tief", "dunst"];
@@ -1419,8 +1462,8 @@
         float um = 0.3 + pz * 0.018;
         float ring = smoothstep(0.075, 0.035, abs(mitte - um));
         float hof = smoothstep(0.47, 0.3, mitte);
-        c = mix(c, c * vec3(0.22, 0.5, 0.5) + vec3(0.0, 0.10, 0.095), z * hof * (1.0 - 0.35 * b));
-        c = mix(c, vec3(0.05, 1.5, 1.25), z * ring);
+        c = mix(c, min(c, vec3(0.5)) * vec3(0.12, 0.38, 0.4) + vec3(0.0, 0.05, 0.055), z * hof * (1.0 - 0.35 * b));
+        c = mix(c, vec3(0.0, 1.15, 0.95), min(1.0, z * 1.15) * ring);
         c += vec3(0.02, 0.5, 0.42) * z * (0.35 * smoothstep(0.24, 0.0, abs(mitte - um)) + 0.25 * smoothstep(0.12, 0.0, mitte));
         c = mix(c, vec3(0.08, 1.35, 1.15), gew * smoothstep(0.31, 0.27, mitte) * 0.92);
         for (int j = 0; j < 3; j += 1) if (uWelle[j].w > 0.0) { float e = abs(length(vW.xz - uWelle[j].xy) - uWelle[j].z); c += uWellenfarbe[j] * uWelle[j].w * (smoothstep(0.42, 0.0, e) + 0.25 * smoothstep(1.4, 0.0, e)); }
@@ -1503,7 +1546,9 @@
         c = mix(vec3(0.35, 0.03, 0.01), vec3(3.2, 0.75, 0.12), uGlut) * (0.8 + 0.5 * max(dot(N, V), 0.0));
       } else if (st > 0.5 && st < 1.5) {
         vec3 au = vec3(0.92, 0.55, 0.17);
-        c = au * (himmel * 0.45 + uSonnenfarbe * max(d, 0.0) * 0.55) * ao + au * E * (0.55 + 0.6 * rand) * (0.5 + 0.5 * ao);
+        float gE = dot(E, vec3(0.3, 0.5, 0.2));
+        E = mix(E, vec3(gE), 0.65);
+        c = au * (himmel * 0.35 + dot(himmel, vec3(0.1)) + uSonnenfarbe * max(d, 0.0) * 0.55) * ao + au * E * (0.55 + 0.6 * rand) * (0.5 + 0.5 * ao);
       } else if (st > 2.5) {
         vec3 a = mix(vec3(0.90, 0.88, 0.86), vec3(0.60, 0.60, 0.66), M.r * 0.55);
         a = mix(a, vec3(0.86, 0.55, 0.2), smoothstep(0.68, 0.82, M.b) * 0.7);
@@ -1569,10 +1614,11 @@
             c += uNacht.y * band * mix(vec3(0.05, 0.95, 0.55), vec3(0.55, 0.18, 0.95), smoothstep(0.05, 0.55, v)) * 0.85;
           }
         }
-        c += schein;
+        c += schein * (uGestirn.z < 0.0 ? 0.45 : 1.0);
+        float kor = 1.0;
         if (uGestirn.z > 0.0) c += uSonnenfarbe * smoothstep(uGestirn.z, uGestirn.z * 0.92, gd) * 1.5;
-        else if (uGestirn.z < 0.0) { float r = -uGestirn.z; float kor = smoothstep(r * 0.97, r * 1.02, gd); c = mix(vec3(0.004, 0.002, 0.006), c, kor); c += kor * uSonnenfarbe * exp(-(gd - r) * 13.0) * (1.6 + 0.5 * texture(uWolken, vec2(atan(g.x, g.y) * 0.32, gd * 0.4 - t * 0.02)).g); }
-        if (uGestirn.w > 0.0) { float a = atan(g.x, g.y) * 0.4774648; float s1 = texture(uWolken, vec2(a, t * 0.004)).g * texture(uWolken, vec2(a * 2.0 + 0.3, 0.7 - t * 0.006)).r; c += uSonnenfarbe * uGestirn.w * s1 * exp(-gd * 1.7) * 0.55; }
+        else if (uGestirn.z < 0.0) { float r = -uGestirn.z; kor = smoothstep(r * 0.97, r * 1.02, gd); c = mix(vec3(0.004, 0.002, 0.006), c, kor); c += kor * uSonnenfarbe * exp(-(gd - r) * 15.0) * (1.1 + 0.5 * texture(uWolken, vec2(atan(g.x, g.y) * 0.32, gd * 0.4 - t * 0.02)).g); }
+        if (uGestirn.w > 0.0) { float a = atan(g.x, g.y) * 0.4774648; float s1 = texture(uWolken, vec2(a, t * 0.004)).g * texture(uWolken, vec2(a * 2.0 + 0.3, 0.7 - t * 0.006)).r; c += uSonnenfarbe * uGestirn.w * s1 * exp(-gd * 1.7) * 0.55 * kor; }
         for (int i = 0; i < 3; i += 1) {
           float f = float(i);
           float sk = 0.62 - f * 0.17;
@@ -1981,6 +2027,8 @@
         haltung[1] += a * 0.035; haltung[2] += Math.sin(t * 1.7 + 1) * 0.05 - scharr * 0.15;
         haltung[11] += Math.sin(t * 2.6) * 0.1; haltung[12] += Math.sin(t * 2.6 - 0.8) * 0.16;
         haltung[13] += a * 0.006;
+        const auf2 = t - state.steigt;
+        if (state.phase === "bereit" && auf2 > 0 && auf2 < 1.1) haltungDazu("steigen", Math.sin(Math.min(1, auf2 / 1.1) * Math.PI) ** 0.7);
         // Bebt der Boden, scheut er.
         const angst = clamp(1 - (S.r - S.kante) / 1.5, 0, 1);
         if (state.phase !== "bereit" && !state.endet && angst > 0) haltungDazu("steigen", angst * (0.75 + 0.25 * Math.sin(t * 9)));
@@ -2064,6 +2112,9 @@
         const seit = f.auf >= 0 ? S.ms - f.auf : 0;
         // Vom Fuss der Figur aus breitet es sich über das Brett.
         kern.bedrohteFelder(S, f, (c, r, weit) => rot(c, r, h * clamp((seit - weit * 42) / 160, 0, 1)));
+        // Gleich zieht sie: Was sie dann bedroht, glüht schon auf.
+        const g = kern.gleichZieht(S, f);
+        if (g > 0) kern.bedrohtGleich(S, f, (c, r) => rot(c, r, g * (0.45 + 0.25 * Math.sin(t * 24))));
       }
     }
     const zeigeZiele = !state.endet && state.phase !== "ende" && (state.phase !== "zuschauen");
@@ -2094,7 +2145,7 @@
         if (kern.da(S, c, r) !== kern.FELD) continue;
         const i = (r - r0) * N + c;
         // Wo die Tönung warnt, tritt der Ring zurück.
-        let w = (voll ? 0.35 : k < 4 ? 1 : 0.62) * (1 - 0.6 * (glut[i] || 0)) * an;
+        let w = (voll ? 0.4 : k < 4 ? 1 : 0.72) * (1 - 0.6 * (glut[i] || 0)) * an;
         if (state.taste && !passtTaste(k)) w *= 0.25;
         setze(c, r, Math.round(127 * w));
       }
@@ -2902,9 +2953,19 @@
     klangTakt();
   }
 
+  // Stockt das Bild während der Runde, fällt zuerst die Spiegelung weg – die
+  // Auflösung senkt danach die Bühne (game-shell.js, bildpunkte).
+  let zaeh = 0;
+  function gueteTakt(sekunden) {
+    if (!bild?.spiegel || view.fest || state.phase !== "spiel" || sekunden > 0.2) return;
+    zaeh = Math.max(0, zaeh + (sekunden > 0.0215 ? sekunden : -sekunden * 0.7));
+    if (zaeh > 0.7) bild.spiegel = false;
+  }
+
   function loop(now) {
     frame = window.requestAnimationFrame(loop);
     const dt = clamp((now - last) / 1000, 0, 0.05);
+    gueteTakt((now - last) / 1000);
     last = now;
     messen();
     takt(dt);
@@ -3150,11 +3211,13 @@
     geistDreh.clear();
     // Das Brett baut sich auf: beim ersten Mal mit Musse, dann im Nu.
     const erst = state.ersterLauf && !ruhig();
-    state.aufDauer = erst ? 1.1 : 0.5;
+    state.aufDauer = erst ? 1.25 : 0.5;
     bruchZeit.fill(-99);
-    for (let r = -6; r <= 15; r += 1) aufZeit[r & 63] = ruhig() ? -9 : Math.max(0, Math.abs(r - 1) - 1) * (erst ? 0.075 : 0.022);
+    for (let r = -6; r <= 15; r += 1) aufZeit[r & 63] = ruhig() ? -9 : Math.max(0, Math.abs(r - 1) - 1) * (erst ? 0.1 : 0.022);
     state.aufBis = 15;
-    state.bereitAb = ruhig() ? -9 : erst ? 0.75 : 0.25;
+    state.bereitAb = ruhig() ? -9 : erst ? 0.9 : 0.25;
+    // Steht das Brett, steigt er einmal auf die Hinterbeine.
+    state.steigt = ruhig() ? -9 : erst ? 1.7 : 0.55;
     state.ersterLauf = false;
     ross.dreh = ross.ziel = 0.62;
     kam.z = 0;

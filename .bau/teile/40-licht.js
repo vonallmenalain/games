@@ -8,8 +8,8 @@
     { name: "Gewitter", oben: "#0b111b", mitte: "#212e40", horizont: "#5c7288", sonne: [0.35, 0.86, 0.38], sonnenfarbe: "#9fc0e6", kraft: 1.0, himmelslicht: "#6f8cab", licht: 0.6, wolke: "#74879c", tief: "#141c29", dunst: "#3d4f63", bild: [0.4, 0.3], scheibe: 0, sterne: 0, aurora: 0, regen: 1, strahlen: 0 },
     { name: "Nordlicht", oben: "#040718", mitte: "#0c2147", horizont: "#1c6a72", sonne: [0.44, 0.7, 0.56], sonnenfarbe: "#a9ecff", kraft: 1.15, himmelslicht: "#3f78a4", licht: 0.6, wolke: "#4c93a5", tief: "#0d1a3a", dunst: "#1b4c62", bild: [0.36, 0.34], scheibe: 0.055, sterne: 1, aurora: 1, regen: 0, strahlen: 0 },
     { name: "Feuermorgen", oben: "#1f1550", mitte: "#a02a66", horizont: "#ff7a3c", sonne: [0.3, 0.46, 0.84], sonnenfarbe: "#ff8a4e", kraft: 2.2, himmelslicht: "#8a5fae", licht: 0.6, wolke: "#ff9d74", tief: "#4a2358", dunst: "#c65a5c", bild: [0.18, 0.07], scheibe: 0.12, sterne: 0.25, aurora: 0, regen: 0, strahlen: 1 },
-    { name: "Olymp", oben: "#1560cf", mitte: "#6bb6f0", horizont: "#f4f6ea", sonne: [-0.36, 0.85, 0.3], sonnenfarbe: "#fff0cf", kraft: 2.3, himmelslicht: "#a8c8f4", licht: 0.8, wolke: "#ffffff", tief: "#8fb2e0", dunst: "#d8e8f6", bild: [-0.3, 0.42], scheibe: 0.06, sterne: 0, aurora: 0, regen: 0, strahlen: 0.5 },
-    { name: "Finsternis", oben: "#050308", mitte: "#2a0a1c", horizont: "#8e2130", sonne: [0.1, 0.72, 0.68], sonnenfarbe: "#ffb0a0", kraft: 1.1, himmelslicht: "#7a4a6a", licht: 0.55, wolke: "#8a3a48", tief: "#16060f", dunst: "#4e1a2a", bild: [0.0, 0.26], scheibe: -0.1, sterne: 1, aurora: 0, regen: 0, strahlen: 0.6 },
+    { name: "Olymp", oben: "#0b46b4", mitte: "#3f93e2", horizont: "#bfe0ee", sonne: [-0.4, 0.74, 0.5], sonnenfarbe: "#ffe6b4", kraft: 1.75, himmelslicht: "#8db4ee", licht: 0.6, wolke: "#f4f8ff", tief: "#4f82c8", dunst: "#a9cdea", bild: [-0.3, 0.42], scheibe: 0.06, sterne: 0, aurora: 0, regen: 0, strahlen: 0.5 },
+    { name: "Finsternis", oben: "#050308", mitte: "#2b0a1e", horizont: "#7c1a2a", sonne: [0.1, 0.72, 0.68], sonnenfarbe: "#ffa48e", kraft: 1.15, himmelslicht: "#6f5a90", licht: 0.6, wolke: "#8a3a48", tief: "#16060f", dunst: "#43172a", bild: [0.0, 0.26], scheibe: -0.1, sterne: 1, aurora: 0, regen: 0, strahlen: 0.6 },
   ];
   const lin = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2);
   const FARBEN = ["oben", "mitte", "horizont", "sonnenfarbe", "himmelslicht", "wolke", "tief", "dunst"];
@@ -156,8 +156,8 @@
         float um = 0.3 + pz * 0.018;
         float ring = smoothstep(0.075, 0.035, abs(mitte - um));
         float hof = smoothstep(0.47, 0.3, mitte);
-        c = mix(c, c * vec3(0.22, 0.5, 0.5) + vec3(0.0, 0.10, 0.095), z * hof * (1.0 - 0.35 * b));
-        c = mix(c, vec3(0.05, 1.5, 1.25), z * ring);
+        c = mix(c, min(c, vec3(0.5)) * vec3(0.12, 0.38, 0.4) + vec3(0.0, 0.05, 0.055), z * hof * (1.0 - 0.35 * b));
+        c = mix(c, vec3(0.0, 1.15, 0.95), min(1.0, z * 1.15) * ring);
         c += vec3(0.02, 0.5, 0.42) * z * (0.35 * smoothstep(0.24, 0.0, abs(mitte - um)) + 0.25 * smoothstep(0.12, 0.0, mitte));
         c = mix(c, vec3(0.08, 1.35, 1.15), gew * smoothstep(0.31, 0.27, mitte) * 0.92);
         for (int j = 0; j < 3; j += 1) if (uWelle[j].w > 0.0) { float e = abs(length(vW.xz - uWelle[j].xy) - uWelle[j].z); c += uWellenfarbe[j] * uWelle[j].w * (smoothstep(0.42, 0.0, e) + 0.25 * smoothstep(1.4, 0.0, e)); }
@@ -240,7 +240,9 @@
         c = mix(vec3(0.35, 0.03, 0.01), vec3(3.2, 0.75, 0.12), uGlut) * (0.8 + 0.5 * max(dot(N, V), 0.0));
       } else if (st > 0.5 && st < 1.5) {
         vec3 au = vec3(0.92, 0.55, 0.17);
-        c = au * (himmel * 0.45 + uSonnenfarbe * max(d, 0.0) * 0.55) * ao + au * E * (0.55 + 0.6 * rand) * (0.5 + 0.5 * ao);
+        float gE = dot(E, vec3(0.3, 0.5, 0.2));
+        E = mix(E, vec3(gE), 0.65);
+        c = au * (himmel * 0.35 + dot(himmel, vec3(0.1)) + uSonnenfarbe * max(d, 0.0) * 0.55) * ao + au * E * (0.55 + 0.6 * rand) * (0.5 + 0.5 * ao);
       } else if (st > 2.5) {
         vec3 a = mix(vec3(0.90, 0.88, 0.86), vec3(0.60, 0.60, 0.66), M.r * 0.55);
         a = mix(a, vec3(0.86, 0.55, 0.2), smoothstep(0.68, 0.82, M.b) * 0.7);
@@ -306,10 +308,11 @@
             c += uNacht.y * band * mix(vec3(0.05, 0.95, 0.55), vec3(0.55, 0.18, 0.95), smoothstep(0.05, 0.55, v)) * 0.85;
           }
         }
-        c += schein;
+        c += schein * (uGestirn.z < 0.0 ? 0.45 : 1.0);
+        float kor = 1.0;
         if (uGestirn.z > 0.0) c += uSonnenfarbe * smoothstep(uGestirn.z, uGestirn.z * 0.92, gd) * 1.5;
-        else if (uGestirn.z < 0.0) { float r = -uGestirn.z; float kor = smoothstep(r * 0.97, r * 1.02, gd); c = mix(vec3(0.004, 0.002, 0.006), c, kor); c += kor * uSonnenfarbe * exp(-(gd - r) * 13.0) * (1.6 + 0.5 * texture(uWolken, vec2(atan(g.x, g.y) * 0.32, gd * 0.4 - t * 0.02)).g); }
-        if (uGestirn.w > 0.0) { float a = atan(g.x, g.y) * 0.4774648; float s1 = texture(uWolken, vec2(a, t * 0.004)).g * texture(uWolken, vec2(a * 2.0 + 0.3, 0.7 - t * 0.006)).r; c += uSonnenfarbe * uGestirn.w * s1 * exp(-gd * 1.7) * 0.55; }
+        else if (uGestirn.z < 0.0) { float r = -uGestirn.z; kor = smoothstep(r * 0.97, r * 1.02, gd); c = mix(vec3(0.004, 0.002, 0.006), c, kor); c += kor * uSonnenfarbe * exp(-(gd - r) * 15.0) * (1.1 + 0.5 * texture(uWolken, vec2(atan(g.x, g.y) * 0.32, gd * 0.4 - t * 0.02)).g); }
+        if (uGestirn.w > 0.0) { float a = atan(g.x, g.y) * 0.4774648; float s1 = texture(uWolken, vec2(a, t * 0.004)).g * texture(uWolken, vec2(a * 2.0 + 0.3, 0.7 - t * 0.006)).r; c += uSonnenfarbe * uGestirn.w * s1 * exp(-gd * 1.7) * 0.55 * kor; }
         for (int i = 0; i < 3; i += 1) {
           float f = float(i);
           float sk = 0.62 - f * 0.17;

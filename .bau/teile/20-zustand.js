@@ -4,7 +4,8 @@
   /*
    * Der eingebaute Pilot (Vorführung, Prüfskripte): Er schaut fünf Sprünge
    * voraus über Felder, die niemand bedroht – ziehende Figuren an beiden Enden
-   * ihrer Bahn –, und nimmt mit, was am Weg steht.
+   * ihrer Bahn –, bleibt gern nah am gebauten Weg und nimmt mit, was
+   * daneben steht.
    */
   function pilotBauen(kern) {
     const { SPRUENGE, WERT } = kern;
@@ -21,24 +22,42 @@
         const dc = c - x, dr = r - y, m = Math.max(Math.abs(dc), Math.abs(dr));
         if (!m || m > K.REICH) return false;
         const gerade = dc === 0 || dr === 0, schraeg = Math.abs(dc) === Math.abs(dr);
-        return (gerade && f.art !== "l") || (schraeg && f.art !== "t");
+        if (!((gerade && f.art !== "l") || (schraeg && f.art !== "t"))) return false;
+        // Löcher und Säulen verstellen die Linie immer.
+        for (let i = 1; i < m; i += 1) if (kern.da(S, x + Math.sign(dc) * i, y + Math.sign(dr) * i) !== kern.FELD) return false;
+        return true;
       };
       const taugt = (c, r) => {
         const id = r * 8 + c;
         if (!gut.has(id)) {
           let w = kern.sicher(S, c, r) ? 1 : 0;
-          if (w) for (const f of zieher) if (f !== kern.figurBei(S, c, r) && (trifft(f, f.c0, f.r0, c, r) || trifft(f, f.c1, f.r1, c, r))) { w = 0; break; }
+          if (w && !S.W.reihen.get(r).weg[c]) for (const f of zieher) if (f !== kern.figurBei(S, c, r) && (trifft(f, f.c0, f.r0, c, r) || trifft(f, f.c1, f.r1, c, r))) { w = 0; break; }
           gut.set(id, w);
         }
         return gut.get(id);
       };
+      // Von welchen Feldern es zurück auf den Weg geht, und in wie vielen
+      // Sprüngen – von den Feldern des Wegs her gerechnet.
+      const heim = new Map();
+      const offen = [];
+      for (let r = Math.ceil(S.kante) + 1; r < p.r + 16; r += 1) for (let c = 0; c < kern.N; c += 1) if (S.W.reihen.get(r)?.weg[c]) { heim.set(r * 8 + c, 0); offen.push(c, r); }
+      for (let i = 0; i < offen.length; i += 2) {
+        const d = heim.get(offen[i + 1] * 8 + offen[i]);
+        for (const [dc, dr] of SPRUENGE) {
+          const c = offen[i] - dc, r = offen[i + 1] - dr;
+          if (r < S.kante + 1 || r > p.r + 16 || heim.has(r * 8 + c) || !taugt(c, r)) continue;
+          heim.set(r * 8 + c, d + 1);
+          offen.push(c, r);
+        }
+      }
+      const amWeg = (c, r) => { const d = heim.get(r * 8 + c); return d === undefined ? -5 : 0.9 - 0.5 * d; };
       const wert = (c, r, t) => {
         let best = -4;
         for (let k = 0; k < 6; k += 1) {
           const x = c + SPRUENGE[k][0], y = r + SPRUENGE[k][1];
           if (y < S.kante + 2 || !taugt(x, y)) continue;
           const f = kern.figurBei(S, x, y);
-          let w = SPRUENGE[k][1] + (f ? WERT[f.art] * 0.5 : 0);
+          let w = SPRUENGE[k][1] + (f ? WERT[f.art] * 0.5 : 0) + amWeg(x, y);
           if (t > 1) w += 0.9 * wert(x, y, t - 1);
           if (w > best) best = w;
         }
@@ -49,7 +68,7 @@
         const x = p.c + SPRUENGE[k][0], y = p.r + SPRUENGE[k][1];
         if (kern.da(S, x, y) !== kern.FELD || !taugt(x, y)) continue;
         const f = kern.figurBei(S, x, y);
-        const w = SPRUENGE[k][1] + (f ? WERT[f.art] * 0.5 : 0) + 0.9 * wert(x, y, tiefe - 1) - (y < S.kante + 1.5 ? 6 : 0);
+        const w = SPRUENGE[k][1] + (f ? WERT[f.art] * 0.5 : 0) + 0.9 * wert(x, y, tiefe - 1) + amWeg(x, y) - (y < S.kante + 1.5 ? 6 : 0);
         if (w > bw) { bw = w; bk = k; }
       }
       return bk;
@@ -123,7 +142,7 @@
     linie: null, truemmer: [], tore: [], torBis: -1, blitz: 0, blitzNr: -1, stoss: 0, dt: 0.016,
     wellen: [], welle: new Float32Array(12), wellenfarbe: new Float32Array(9), tritt: new Float32Array(8),
     tritte: [{ x: 0, z: 0, t0: -9, m: 0 }, { x: 0, z: 0, t0: -9, m: 0 }],
-    schubX: 0, schubZ: 0,
+    schubX: 0, schubZ: 0, steigt: -9,
     angesagt: new Set(),
     neuling: true,
     beruehrung: false,      // Finger (true) oder Maus – für den Satz vor dem Start
