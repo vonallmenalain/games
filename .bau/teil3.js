@@ -98,31 +98,48 @@
     q.globalAlpha = 1;
   }
 
-  // Das Papier: Grund, dunkler Rand, ein paar breite, blasse Züge, Korn.
+  // Das Papier: Grund mit dunklem Rand, ein paar breite, blasse Züge – als
+  // Liste kleiner Schritte, damit das nächste Blatt nebenher entstehen kann.
+  const STREIFEN = 5;
   function papier(q, pal, r) {
-    const W = q.canvas.width, H = q.canvas.height;
-    q.setTransform(1, 0, 0, 1, 0, 0);
-    const gr = q.createRadialGradient(W / 2, H * 0.42, Math.min(W, H) * 0.2, W / 2, H * 0.46, Math.hypot(W, H) * 0.56);
-    gr.addColorStop(0, pal.papier);
-    gr.addColorStop(0.55, pal.papier);
-    gr.addColorStop(1, pal.rand);
-    q.fillStyle = gr;
-    q.fillRect(0, 0, W, H);
-    malT(q);
-    const L = view.halb;
-    q.globalAlpha = 0.16;
-    for (let i = 0; i < 5; i += 1) {
-      const y = lerp(0.4, view.boden / view.m, r()), x = (r() - 0.5) * L;
-      pinsel(q, [x - L * 0.9, y - 0.3, x - L * 0.3, y + r() * 0.5, x + L * 0.4, y - r() * 0.4, x + L, y + 0.3], 0.5 + r() * 0.7, pal.rand, r, 18, 0.7);
+    const W = q.canvas.width, H = q.canvas.height, l = [];
+    for (let i = 0; i < STREIFEN; i += 1) {
+      l.push(() => {
+        q.setTransform(1, 0, 0, 1, 0, 0);
+        const gr = q.createRadialGradient(W / 2, H * 0.42, Math.min(W, H) * 0.2, W / 2, H * 0.46, Math.hypot(W, H) * 0.56);
+        gr.addColorStop(0, pal.papier);
+        gr.addColorStop(0.55, pal.papier);
+        gr.addColorStop(1, pal.rand);
+        q.fillStyle = gr;
+        const y0 = Math.floor((H * i) / STREIFEN);
+        q.fillRect(0, y0, W, Math.floor((H * (i + 1)) / STREIFEN) - y0);
+      });
     }
-    q.globalAlpha = 1;
+    const L = view.halb;
+    for (let i = 0; i < 5; i += 1) {
+      const y = lerp(0.4, view.boden / view.m, r()), x = (r() - 0.5) * L, br = 0.5 + r() * 0.7, d = r() * 0.5, e = r() * 0.4;
+      l.push(() => {
+        malT(q);
+        q.globalAlpha = 0.16;
+        pinsel(q, [x - L * 0.9, y - 0.3, x - L * 0.3, y + d, x + L * 0.4, y - e, x + L, y + 0.3], br, pal.rand, r, 18, 0.7);
+        q.globalAlpha = 1;
+      });
+    }
+    return l;
   }
   function koernen(q) {
-    q.setTransform(1, 0, 0, 1, 0, 0);
-    q.globalCompositeOperation = "source-atop";
-    q.fillStyle = q.createPattern(korn(), "repeat");
-    q.fillRect(0, 0, q.canvas.width, q.canvas.height);
-    q.globalCompositeOperation = "source-over";
+    const H = q.canvas.height, l = [];
+    for (let i = 0; i < STREIFEN; i += 1) {
+      l.push(() => {
+        q.setTransform(1, 0, 0, 1, 0, 0);
+        q.globalCompositeOperation = "source-atop";
+        q.fillStyle = q.createPattern(korn(), "repeat");
+        const y0 = Math.floor((H * i) / STREIFEN);
+        q.fillRect(0, y0, q.canvas.width, Math.floor((H * (i + 1)) / STREIFEN) - y0);
+        q.globalCompositeOperation = "source-over";
+      });
+    }
+    return l;
   }
   const malT = (q) => q.setTransform(view.m, 0, 0, -view.m, view.cx + view.rand, view.boden);
 
@@ -312,7 +329,7 @@
     if (art === "zug") {
       pinsel(q, [-b - 0.4, -0.08, -b * 0.4, -0.16, b * 0.4, -0.13, b + 0.4, -0.04], 0.6, pal.tief, r, 30, 0.12);
     } else {
-      const t = art === "steg" ? 0.16 : 0.42;
+      const t = art === "steg" ? 0.16 : art === "mauer" ? 0.62 : 0.42;
       q.fillStyle = pal.tief;
       q.beginPath();
       q.ellipse(0, -t, b, 0.27, 0, Math.PI, TAU);
@@ -465,7 +482,7 @@
     if (i === 0) {
       return {
         A: (q) => [
-          () => papier(q, pal, r),
+          ...papier(q, pal, r),
           () => { malT(q); scheibe(q, pal, r); },
           () => {
             // Das Schloss hinter dem Tor.
@@ -483,20 +500,20 @@
             malT(q);
             for (const d of [-1, 1]) for (let k = 0; k < 4; k += 1) { const x = view.xE + 0.1 + k * 0.75; if (x < L + 0.4) zypresse(q, d * (x + r() * 0.15), hT * 0.1, hT * (0.62 + r() * 0.2) * (k % 2 ? 0.8 : 1), k % 2 ? pal.bau : pal.fern, r); }
           },
-          () => koernen(q),
+          ...koernen(q),
         ],
         B: (q) => [
           () => { malT(q); wasser(q, pal, r); },
           ...beide(q, "treppe"), ...vorn(q, "treppe"),
           () => { malT(q); for (const d of [-1, 1]) { busch(q, d * (halb - 0.1), -view.unten + 0.05, 0.85, pal.tusche, pal.rot, r); if (!view.hoch) busch(q, d * (halb - 1.3), -view.unten - 0.2, 0.7, pal.tief, pal.rot, r); } },
-          () => koernen(q),
+          ...koernen(q),
         ],
       };
     }
     if (i === 1) {
       return {
         A: (q) => [
-          () => papier(q, pal, r),
+          ...papier(q, pal, r),
           () => {
             // Hohe Bogenfenster, Vorhänge.
             malT(q);
@@ -538,7 +555,7 @@
             }
             q.globalAlpha = 1;
           },
-          () => koernen(q),
+          ...koernen(q),
         ],
         B: (q) => [
           () => {
@@ -556,14 +573,14 @@
             raster(q, -sr, -u, sr, -0.5, 0.15, pal.scheibe, (x, y) => clamp(1.05 - Math.hypot(x / (sr * 0.95), (y + 0.4) / (u * 1.05)), 0, 1) * 0.62);
           },
           ...beide(q, "teppich"), ...vorn(q, "teppich"),
-          () => koernen(q),
+          ...koernen(q),
         ],
       };
     }
     if (i === 2) {
       return {
         A: (q) => [
-          () => papier(q, pal, r),
+          ...papier(q, pal, r),
           () => { malT(q); scheibe(q, pal, r, { ring: pal.linie, ringA: 1, unten: false }); },
           () => {
             // Wolken als breite Züge, ein Blitz.
@@ -594,14 +611,15 @@
               bau(q, d * 1.75 * e, 0.8 * e, y + 0.75 * e, "", pal.fern, pal.tief, "#ffe14d", r, e);
               eck(q, [(d * 1.75 - 0.52) * e, y + 0.72 * e, (d * 1.75 + 0.52) * e, y + 0.72 * e, d * 1.75 * e, y + 1.5 * e], pal.tief);
             }
-            bau(q, 0, 1.75 * e, y + 1.95 * e, "", pal.bau, pal.tief, "", r, e);
-            eck(q, [-1.05 * e, y + 1.9 * e, 1.05 * e, y + 1.9 * e, 0.55 * e, y + 2.75 * e, 0.06, y + 3.5 * e, -0.06, y + 3.5 * e, -0.55 * e, y + 2.75 * e], pal.tief);
+            const o = Math.max(y + 1.95 * e, hT + 1.22), u = o + 0.33 * e;
+            bau(q, 0, 1.75 * e, o, "", pal.bau, pal.tief, "", r, e);
+            eck(q, [-1.05 * e, o - 0.05 * e, 1.05 * e, o - 0.05 * e, 0.55 * e, o + 0.8 * e, 0.06, o + 1.55 * e, -0.06, o + 1.55 * e, -0.55 * e, o + 0.8 * e], pal.tief);
             // Die Uhr zeigt kurz vor Mitternacht.
-            q.fillStyle = "#ffe14d"; q.beginPath(); q.arc(0, y + 2.28 * e, 0.27 * e, 0, TAU); q.fill();
+            q.fillStyle = "#ffe14d"; q.beginPath(); q.arc(0, u, 0.27 * e, 0, TAU); q.fill();
             q.strokeStyle = pal.tief; q.lineWidth = 0.05 * e; q.lineCap = "round";
-            q.beginPath(); q.moveTo(0, y + 2.28 * e); q.lineTo(-0.03 * e, y + 2.48 * e); q.moveTo(0, y + 2.28 * e); q.lineTo(-0.1 * e, y + 2.4 * e); q.stroke();
+            q.beginPath(); q.moveTo(0, u); q.lineTo(-0.03 * e, u + 0.2 * e); q.moveTo(0, u); q.lineTo(-0.1 * e, u + 0.12 * e); q.stroke();
           },
-          () => koernen(q),
+          ...koernen(q),
         ],
         B: (q) => [
           () => {
@@ -622,14 +640,14 @@
             q.globalAlpha = 1;
           },
           ...beide(q, "dach"), ...vorn(q, "dach"),
-          () => koernen(q),
+          ...koernen(q),
         ],
       };
     }
     if (i === 3) {
       return {
         A: (q) => [
-          () => papier(q, pal, r),
+          ...papier(q, pal, r),
           () => {
             // Sonnenstrahlen über das ganze Blatt.
             malT(q);
@@ -648,7 +666,7 @@
             bau(q, 0, 1.9 * e, y + 1.7 * e, "zinne", pal.bau, pal.tief, "", r, e);
             for (const d of [-1, 1]) bau(q, d * 1.2 * e, 0.72 * e, y + 2.3 * e, "zinne", pal.tief, pal.tief, pal.scheibe, r, e);
           },
-          () => koernen(q),
+          ...koernen(q),
         ],
         B: (q) => [
           () => {
@@ -666,14 +684,14 @@
             for (let k = 0; k < 3; k += 1) pinsel(q, [-L, -u + 0.15 + k * 0.3, -L * 0.3, -u + 0.35 + k * 0.28, L * 0.3, -u + 0.12 + k * 0.3, L, -u + 0.3 + k * 0.3], 0.5 - k * 0.13, k % 2 ? pal.papier : pal.scheibe, r, 20, 0.5);
           },
           ...beide(q, "mauer"), ...vorn(q, "mauer"),
-          () => koernen(q),
+          ...koernen(q),
         ],
       };
     }
     if (i === 4) {
       return {
         A: (q) => [
-          () => papier(q, pal, r),
+          ...papier(q, pal, r),
           () => { malT(q); scheibe(q, pal, r, { ring: pal.bau, ringA: 0.9 }); },
           () => {
             // Berge wie mit nassem Pinsel: oben dunkel, unten im Nebel.
@@ -685,25 +703,25 @@
             }
             for (const d of [-1, 1]) for (let k = 0; k < 7; k += 1) { const x = d * (view.xE * 0.9 + r() * (L - view.xE * 0.7)); zypresse(q, x, hT * 0.16 + r() * 0.2, 0.7 + r() * 0.9, k % 2 ? "#7d9da1" : "#5f8288", r); }
           },
-          () => koernen(q),
+          ...koernen(q),
         ],
         B: (q) => [
           () => { malT(q); wasser(q, pal, r, "#ffffff"); },
           ...beide(q, "steg"), ...vorn(q, "steg", "haus"),
           () => { malT(q); for (const d of [-1, 1]) { schilf(q, d * (halb - 0.25), -view.unten - 0.1, 13, view.unten * 0.95 + 0.4, pal.tusche, r); if (!view.hoch) schilf(q, d * (halb - 1.2), -view.unten - 0.1, 9, view.unten * 0.7, pal.tief, r); } },
-          () => koernen(q),
+          ...koernen(q),
         ],
       };
     }
     return {
       A: (q) => [
-        () => papier(q, pal, r),
+        ...papier(q, pal, r),
         () => {
           malT(q);
           for (let k = 0; k < 4; k += 1) { const y = lerp(0, oben, (k + r()) / 4); pinsel(q, [-L, y, -L * 0.3, y + 0.4, L * 0.4, y - 0.3, L, y + 0.2], 0.9, pal.fern, r, 26, 0.6); }
           scheibe(q, pal, r, { ring: pal.tusche, unten: true });
         },
-        () => koernen(q),
+        ...koernen(q),
       ],
       B: (q) => [
         () => {
@@ -712,7 +730,7 @@
           for (let k = 0; k < 4; k += 1) pinsel(q, [-L, -0.6 - k * u * 0.24, 0, -0.75 - k * u * 0.24, L, -0.55 - k * u * 0.24], u * 0.3, k % 2 ? pal.bau : pal.tief, r, 24, 0.4);
         },
         ...beide(q, "zug"), ...vorn(q, "zug"),
-        () => koernen(q),
+        ...koernen(q),
       ],
     };
   }
@@ -757,9 +775,13 @@
     // zählt mit).
     for (const j of [...blaetter.keys()]) if (j !== k && j !== (k + 1) % BLAETTER.length && j !== 0) blaetter.delete(j);
   }
-  // In ruhigen Bildern das nächste Blatt weitermalen: ein Schritt je Bild.
+  // Nebenher das nächste Blatt weitermalen: in jedem dritten Bild ein
+  // kleiner Schritt, nie während eines Wechsels.
+  let vorausBild = 0;
   function voraus() {
-    if (state.phase === "bereit" && state.zeit < 0.4) return;
+    vorausBild += 1;
+    if (vorausBild % 3 || state.endet || state.phase === "ende") return;
+    if (state.zeit < 1.2 || (state.S.bogen && state.S.ms / 1000 - state.S.W.bogen[state.S.bogen].t0 < 1)) return;
     const bl = blattAnlegen(state.blatt + 1);
     if (!bl.fertig) blattWeiter(bl, 0);
   }

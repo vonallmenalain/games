@@ -755,7 +755,7 @@
     "musketier.duell": { s: "trommelwirbel" },
     "musketier.meister": { s: "fanfare-klein" },
     "musketier.getroffen": { s: "krach" },
-    "musketier.degen": { s: "stich" },
+    "musketier.schritt": { s: "holzblock" },
     "musketier.messer": { s: "woosh-kurz" },
     "musketier.blatt": { s: "boee" },
   };

@@ -142,7 +142,7 @@
     const F = farbeVon(f.art, blattVon(state.blatt));
     const cy = f.y + 1.05 * f.c;
     spritzen(f.x, cy, f.seite, f.art === "d" ? 34 : 15, F, 0.9 + 0.4 * f.kraft);
-    klecks(clamp(f.x + f.seite * (0.2 + Math.random() * 1.7), -view.halb + 0.3, view.halb - 0.3), cy + 0.1 + Math.random() * 1.9, (f.art === "h" ? 0.52 : f.art === "d" ? 1.05 : 0.36) * (0.85 + Math.random() * 0.4) * lerp(0.75, 1, f.c), f.seite, 0.55 + Math.random() * 0.4, F);
+    klecks(clamp(f.x + f.seite * (0.2 + Math.random() * 1.7), -view.halb + 0.3, view.halb - 0.3), cy + 0.1 + Math.random() * 1.9, (f.art === "h" ? 0.52 : f.art === "d" ? 1.05 : 0.36) * (0.85 + Math.random() * 0.4) * lerp(0.75, 1, f.c), f.seite, 0.55 + Math.random() * 0.4, dunkler(F, f.art === "g" ? 0.74 + Math.random() * 0.26 : 0.94 + Math.random() * 0.06));
     if (f.art !== "h" && f.art !== "w") ding("hut", f.x, f.y + 1.75 * f.c, f.seite * (0.8 + Math.random() * 2), 4 + Math.random() * 2.5, f.art);
     if (f.art === "s") ding("schild", f.x - f.seite * 0.3, f.y + 1, f.seite * 3, 4.5, f.art);
     if (f.art !== "w") ding("degen", f.x - f.seite * 0.4, f.y + 1.2, f.seite * (1 + Math.random() * 3), 4 + Math.random() * 3, f.art);
@@ -394,6 +394,7 @@
     state.dauer = S.ms / 1000;
     state.grund = S.grund;
     const h = state.held, seite = S.vonSeite || 1;
+    for (const f of S.da) if (!f.weg && f.art === S.grund && f.seite === seite && (!state.taeter || f.D < state.taeter.D)) state.taeter = f;
     h.dir = seite; h.art = "tot"; h.t0 = state.zeit; h.ziel = -seite * 0.42; h.dauer = 9;
     state.negativ = ruhig() ? 0 : state.zeit + 0.13;
     const pal = blattVon(state.blatt);
@@ -425,7 +426,14 @@
   function nachSchritt(S) {
     if (S.ereignis.length) ereignisse(S);
     // Der Werfer lässt los: Das hört man.
-    for (const f of S.da) if (f.art === "w" && !f.flog && S.ms >= f.wurf * 1000) { f.flog = true; ton("musketier.messer", { laut: 0.5, hoehe: 1.5 }, 0); }
+    // Und die Stiefel, wenn einer die letzten Stufen nimmt.
+    const t = S.ms / 1000;
+    for (const f of S.da) {
+      if (f.art === "w") { if (!f.flog && t >= f.wurf) { f.flog = true; ton("musketier.messer", { laut: 0.5, hoehe: 1.5 }, 0); } continue; }
+      if (f.weg || (f.tritt || 0) > 1 || t < f.T0 - (f.tritt ? 0.42 : 1.2) / f.v) continue;
+      f.tritt = (f.tritt || 0) + 1;
+      ton("musketier.schritt", { laut: f.art === "h" ? 0.3 : 0.18, hoehe: (f.seite < 0 ? 0.92 : 1.08) * (f.art === "h" ? 0.75 : 1) }, 45);
+    }
     if (S.punkte !== state.punkte) {
       state.punkte = S.punkte;
       shell.setCount(state.punkte);

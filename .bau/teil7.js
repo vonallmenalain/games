@@ -67,7 +67,8 @@
     aufzeichnen();
     gegner?.los();
     kulisseAn();
-    ton("musketier.degen", { laut: 0.8 }, 0);
+    ton("musketier.stahl", { laut: 0.7, hoehe: 1.4 }, 0);
+    ton("musketier.hieb", { laut: 0.5 }, 0);
     kids()?.vibrate?.(8);
   }
   function druckZeigen(d) { if (d < 0) state.druck.l = state.zeit; else state.druck.r = state.zeit; }
@@ -95,7 +96,7 @@
     state.S = kern.neuerLauf(kern.neueWelt(Math.floor(zufall.zahl() * 4294967296)));
     Object.assign(state, {
       phase: "bereit", punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, blatt: 0, serie: 0,
-      kam: 0, ruck: 0, ruckX: 0, schwenk: 0, stoss: 0, negativ: 0, banner: null, hinweis: null, meister: null,
+      kam: 0, ruck: 0, ruckX: 0, schwenk: 0, stoss: 0, negativ: 0, banner: null, hinweis: null, meister: null, taeter: null,
     });
     state.ziel = { a: 0, b: 0, c: 0 };
     state.held = { x: 0, dir: 1, art: "garde", t0: -9, ziel: 0, dauer: 0 };
@@ -244,5 +245,13 @@
     // Der eingebaute Pilot spielt (true, oder { spaet } ms) oder die Hand.
     autopilot(an) { state.autopilot = an ? (typeof an === "object" ? an : {}) : null; },
     halte: (saat) => zufall.halte?.(saat),
+    // Wie lange jeder Malschritt der sechs Blätter braucht (ms).
+    malzeit() {
+      return BLAETTER.map((_, nr) => {
+        const bl = { a: leinwand(view.W + 2 * view.rand, view.H), b: leinwand(view.W + 2 * view.rand, view.H) };
+        const qa = bl.a.getContext("2d", { alpha: false }), qb = bl.b.getContext("2d"), plan = blattPlan(nr);
+        return [...plan.A(qa).map((f) => [f, qa]), ...plan.B(qb).map((f) => [f, qb])].map(([f, q]) => { const t0 = performance.now(); f(); q.getImageData(0, 0, 1, 1); return Math.round(performance.now() - t0); });
+      });
+    },
   };
 })();

@@ -51,7 +51,7 @@
     hinweis: null,
     gesehen: {}, gezeigt: new Set(),
     druck: { l: -9, r: -9 },
-    meister: null,
+    meister: null, taeter: null,
   };
 
   let shell = null, feld = null, canvas = null, g = null;

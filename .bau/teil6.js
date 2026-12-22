@@ -119,7 +119,12 @@
       // Am Tor taucht er aus dem Licht auf.
       const da = f.art === "w" || state.phase === "bereit" ? 1 : clamp((K.SICHT - s) / 0.7, 0, 1);
       if (da < 1) g.globalAlpha = da;
-      if (!wie && trifftJetzt(f, t)) {
+      if (f === state.taeter && !wie) {
+        // Wer ihn erwischt hat, bleibt rot umrandet.
+        umriss = pal.rot; umrissDick = 0.12;
+        figurAn(x, y, c, dir, f.art, P, F, dreh);
+        umriss = null;
+      } else if (!wie && !state.endet && trifftJetzt(f, t)) {
         const k = clamp((t - (f.stufe ? f.landet || f.getroffen : f.T)) / Math.max(0.1, f.D - (f.stufe ? f.landet || f.getroffen : f.T)), 0, 1);
         umriss = k > 0.62 && Math.floor(state.zeit * 14) % 2 ? pal.rot : pal.leucht;
         umrissDick = 0.13 / Math.max(0.6, c);
@@ -139,7 +144,7 @@
       const w = t * 26 * -f.seite;
       const co = Math.cos(w), si = Math.sin(w);
       const X = view.cx + state.schwenk + m.x * view.m, Y = view.boden + state.stoss - m.y * view.m;
-      const da = kern.inReichweite(f, t);
+      const da = f === state.taeter || (!state.endet && kern.inReichweite(f, t));
       // Eine Spur hinter ihm: So sieht man es kommen.
       const len = clamp(f.vk * 0.09, 0.2, 0.6) * view.m;
       const p = platz(f.stand);
@@ -225,6 +230,7 @@
       } else nach(MP, k > -0.16 ? H.ausfall : H.holen, k > -0.16 ? 0.55 : 0.35);
     }
     if (y < 0.05 && !wie) schatten(x, 0, 1.3, pal);
+    if (state.endet && !wie) { umriss = pal.rot; umrissDick = 0.11; figurAn(x, y, c, -seite, "d", MP, F, dreh); umriss = null; }
     figurAn(x, y, c, -seite, "d", MP, F, dreh);
     OPT.wehen = 0;
     if (e < 0.55 || wie) return;
@@ -255,7 +261,7 @@
       const zittern = dt < 0 ? Math.sin(state.zeit * 90) * 0.03 : 0;
       g.save();
       g.globalAlpha = clamp((oben + 0.6 - Y) / 0.7, 0, 1);
-      g.translate(st.seite * BAHN_X + zittern, Y);
+      g.translate(st.seite * BAHN_X + zittern, Y + 0.42 * gr);
       g.scale(gr * st.seite, gr);
       klingeMalen(g, letzter ? pal.leucht : F.akz, dt < 0 ? pal.rot : pal.nacht ? pal.hell : pal.tusche, pal.nacht ? pal.tusche : pal.hell);
       g.restore();

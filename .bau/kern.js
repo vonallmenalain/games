@@ -22,6 +22,8 @@
       B0: 1.02, B1: 0.25, B_TAU: 56,
       // So viele Meter liegen zwischen zwei Gegnern im Takt.
       ABSTAND: 1.28,
+      // So viele Sekunden liegen mindestens zwischen zwei Fälligkeiten.
+      LUECKE: 0.165,
       // Der erste Gegner ist nach ERSTER Sekunden in Reichweite.
       ERSTER: 2.7,
       // Gegner je Bogen, und wie viele Streiche die Duelle haben.
@@ -126,6 +128,9 @@
           if (vorige.neu) d = Math.max(d, 1.35);
           t = Math.max(t + Math.max(d * b, vorige.seite === seite ? 0.17 : 0.2), frei[seite]);
         }
+        // Nie wird einer fällig, während ein anderer es eben wurde.
+        const luecke = (z) => { for (let k = Math.max(B.ab, W.liste.length - 3); k < W.liste.length; k += 1) { const T = W.liste[k].T; if (Math.abs(z - T) < K.LUECKE) return luecke(T + K.LUECKE + 1e-6); } return z; };
+        if (art !== "s") t = luecke(t);
         const v = tempo(b);
         const f = {
           id: W.liste.length, nr, i, art, seite, T: t, v, b, w: frist(b), neu: erstesMal,
@@ -134,7 +139,7 @@
         if (art === "s") {
           // Der Schild: er steht schon HALT Sekunden da, bevor er ausholt.
           f.halt = erstesMal ? 0.95 : klemm(1.05 * b, 0.42, 0.8);
-          f.T = Math.max(t + (nr < 2 ? f.halt : f.halt * 0.6), frei[seite] + f.halt);
+          f.T = luecke(Math.max(t + (nr < 2 ? f.halt : f.halt * 0.6), frei[seite] + f.halt));
           f.T0 = f.T - f.halt;
           f.ab = f.T0 - (K.SICHT - K.R) / v;
           f.w = 0.2 + 0.52 * b;
