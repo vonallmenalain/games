@@ -20,6 +20,8 @@
 
   // Ein Wort im Bild, wie vom Schriftgenerator: weiss, dunkler Rand, ein
   // Farbsaum wie bei einer alten Röhre. Einmal gemalt, dann nur gelegt.
+  const wortBreite = (t) => { const c = messBild; c.font = `900 17px ${FETT}`; return Math.min(84, c.measureText(t).width); };
+  const messBild = flaeche(2, 2).getContext("2d");
   const wortBild = (t) => vorrat(`alle:wort${t}`, 92, 22, (c) => {
     let gr = 17;
     c.font = `900 ${gr}px ${FETT}`;
@@ -87,10 +89,10 @@
       L.kh = m.kh;
     } else {
       const unten = Math.max(20, h * 0.15);
-      let sh = (h - frei - unten) / 1.27;
+      let sh = (h - frei - unten) / 1.3;
       sh = Math.min(sh, (w * 0.86) / 1.44);
       const sw = sh / 0.9, bz = sh * 0.046, pw = sw * 0.2;
-      L.gw = bz * 3 + sw + pw; L.gh = sh + bz * 2; L.kh = sh * 0.215; L.bz = bz;
+      L.gw = bz * 3 + sw + pw; L.gh = sh + bz * 2; L.kh = sh * 0.25; L.bz = bz;
       L.gx = (w - L.gw) / 2; L.gy = h - unten - L.gh - sh * 0.02;
       L.sx = L.gx + bz; L.sy = L.gy + bz; L.sw = sw; L.sh = sh;
       L.px = L.sx + sw + bz; L.py = L.sy; L.pw = pw; L.ph = sh;
@@ -177,7 +179,7 @@
     vorhang(F[0] - fr * 3.2, F[2] * 0.2, 0); vorhang(F[0] + F[2] * 0.86, F[2] * 0.2, 1); if (!hoch) { re(c, F[0] - fr * 4.4, F[1] - fr * 4, F[2] + fr * 8.8, fr * 1.2, "#3a1c0a"); kr(c, F[0] - fr * 4.6, F[1] - fr * 3.4, fr * 1.1, "#c98a3a"); kr(c, F[0] + F[2] + fr * 4.6, F[1] - fr * 3.4, fr * 1.1, "#c98a3a"); }
     // --- Bilder und die Kuckucksuhr ---------------------------------------------------
     const rahmen = (x, y, b, hh, n) => { re(c, x + 3, y + 4, b, hh, "rgba(0,0,0,.45)"); holz(c, x, y, b, hh, 330 + n, NUSS); re(c, x + b * 0.09, y + b * 0.09, b * 0.82, hh - b * 0.18, "#f0e6cf"); c.save(); c.beginPath(); c.rect(x + b * 0.16, y + b * 0.16, b * 0.68, hh - b * 0.32); c.clip(); const ix = x + b * 0.16, iy = y + b * 0.16, iw = b * 0.68, ih = hh - b * 0.32;
-      if (n === 0) { c.fillStyle = grad(c, 0, iy, 0, iy + ih, 0, "#9ec9e2", 1, "#e9f1ea"); c.fillRect(ix, iy, iw, ih); vl(c, [ix, iy + ih * 0.8, ix + iw * 0.3, iy + ih * 0.42, ix + iw * 0.44, iy + ih * 0.56, ix + iw * 0.62, iy + ih * 0.16, ix + iw * 0.76, iy + ih * 0.42, ix + iw, iy + ih * 0.62, ix + iw, iy + ih, ix, iy + ih], "#6f8296"); vl(c, [ix + iw * 0.62, iy + ih * 0.16, ix + iw * 0.7, iy + ih * 0.31, ix + iw * 0.62, iy + ih * 0.36, ix + iw * 0.54, iy + ih * 0.32], "#fff"); re(c, ix, iy + ih * 0.78, iw, ih * 0.3, "#5b8a4a"); } else { re(c, ix, iy, iw, ih, "#b9a27e"); kr(c, ix + iw / 2, iy + ih * 0.42, iw * 0.2, "#e6cba4"); c.beginPath(); c.arc(ix + iw / 2, iy + ih * 0.36, iw * 0.24, Math.PI, TAU); c.fillStyle = "#efe9df"; c.fill(); vl(c, [ix + iw * 0.12, iy + ih, ix + iw * 0.3, iy + ih * 0.7, ix + iw * 0.7, iy + ih * 0.7, ix + iw * 0.88, iy + ih], "#5a3f52"); }
+      if (n === 0) { c.fillStyle = grad(c, 0, iy, 0, iy + ih, 0, "#9ec9e2", 1, "#e9f1ea"); c.fillRect(ix, iy, iw, ih); vl(c, [ix, iy + ih * 0.8, ix + iw * 0.3, iy + ih * 0.42, ix + iw * 0.44, iy + ih * 0.56, ix + iw * 0.62, iy + ih * 0.16, ix + iw * 0.76, iy + ih * 0.42, ix + iw, iy + ih * 0.62, ix + iw, iy + ih, ix, iy + ih], "#6f8296"); vl(c, [ix + iw * 0.62, iy + ih * 0.16, ix + iw * 0.7, iy + ih * 0.31, ix + iw * 0.62, iy + ih * 0.36, ix + iw * 0.54, iy + ih * 0.32], "#fff"); re(c, ix, iy + ih * 0.78, iw, ih * 0.3, "#5b8a4a"); } else { re(c, ix, iy, iw, ih, "#b9a27e"); const gx = ix + iw / 2, gy = iy + ih * 0.42, g = iw * 0.21; c.fillStyle = rgrad(c, gx, gy, g * 0.4, iw * 0.7, 0, "#d9c39c", 1, "#94805c"); c.fillRect(ix, iy, iw, ih); c.beginPath(); c.moveTo(ix + iw * 0.06, iy + ih); c.quadraticCurveTo(ix + iw * 0.14, iy + ih * 0.7, gx, iy + ih * 0.66); c.quadraticCurveTo(ix + iw * 0.86, iy + ih * 0.7, ix + iw * 0.94, iy + ih); c.closePath(); c.fillStyle = "#5a3f52"; c.fill(); for (let i = 0; i < 5; i += 1) kr(c, gx - g * 0.7 + i * g * 0.35, iy + ih * 0.7 + Math.abs(i - 2) * -g * 0.08 + g * 0.16, g * 0.13, "#fdf6e4"); kr(c, gx, gy - g * 1.18, g * 0.52, "#e9e4da"); kr(c, gx, gy - g * 0.2, g * 1.22, "#f1ede4"); ell(c, gx, gy + g * 0.12, g * 0.92, g * 1.06, "#ecc9a2"); c.beginPath(); c.moveTo(gx - g * 0.96, gy); c.quadraticCurveTo(gx - g * 0.6, gy - g * 0.75, gx, gy - g * 0.62); c.quadraticCurveTo(gx + g * 0.6, gy - g * 0.75, gx + g * 0.96, gy); c.quadraticCurveTo(gx + g * 0.9, gy - g * 1.25, gx, gy - g * 1.3); c.quadraticCurveTo(gx - g * 0.9, gy - g * 1.25, gx - g * 0.96, gy); c.fillStyle = "#f7f3ea"; c.fill(); for (const q of [-1, 1]) { kr(c, gx + q * g * 0.37, gy + g * 0.02, g * 0.29, "rgba(255,255,255,.5)"); kr(c, gx + q * g * 0.37, gy + g * 0.02, g * 0.29); st(c, "#4a3222", Math.max(0.7, g * 0.08)); kr(c, gx + q * g * 0.37, gy + g * 0.04, g * 0.08, "#2a1a10"); ell(c, gx + q * g * 0.52, gy + g * 0.46, g * 0.2, g * 0.13, "rgba(226,120,100,.5)"); } str(c, gx - g * 0.09, gy, gx + g * 0.09, gy, "#4a3222", Math.max(0.6, g * 0.07)); c.beginPath(); c.arc(gx, gy + g * 0.42, g * 0.34, 0.25, Math.PI - 0.25); st(c, "#a4483c", Math.max(0.8, g * 0.1)); }
       c.restore(); };
     const uhr = (x, y, g) => { c.save(); c.translate(x, y); c.scale(g, g); re(c, -0.42, 0.7, 0.03, 1.1, "#c9a14a"); re(c, 0.36, 0.7, 0.03, 0.8, "#c9a14a"); ell(c, -0.4, 1.9, 0.08, 0.17, "#7a4a1e"); ell(c, 0.38, 1.6, 0.08, 0.17, "#7a4a1e"); re(c, -0.02, 0.7, 0.04, 0.5, "#c9a14a"); kr(c, 0, 1.25, 0.11, "#d9b04a"); vl(c, [-0.62, 0.78, -0.62, -0.1, 0.62, -0.1, 0.62, 0.78], "#6b3a18"); vl(c, [-0.86, 0.02, 0, -0.8, 0.86, 0.02, 0.72, 0.14, 0, -0.56, -0.72, 0.14], "#3f200c"); for (const s of [-1, 1]) for (let i = 0; i < 4; i += 1) ell(c, s * (0.25 + i * 0.18), -0.6 + i * 0.18, 0.13, 0.07, "#2f6b3a", s * 0.8); kr(c, 0, 0.36, 0.33, "#f4e8cc"); kr(c, 0, 0.36, 0.33); st(c, "#3f200c", 0.05); for (let i = 0; i < 12; i += 1) { const w = i * TAU / 12; kr(c, Math.cos(w) * 0.26, 0.36 + Math.sin(w) * 0.26, 0.022, "#3f200c"); } str(c, 0, 0.36, 0.05, 0.14, "#1a0d05", 0.035); str(c, 0, 0.36, 0.17, 0.42, "#1a0d05", 0.045); rd(c, -0.14, -0.32, 0.28, 0.3, 0.12, "#1a0d05"); c.restore(); };
     if (hoch) { const x = w * 0.72, y = Math.max(L.frei - 6, 40), b = w * 0.2; rahmen(x, y + 4, b, b * 1.12, 1); } else {
@@ -271,7 +273,7 @@
     const k = ebene.glas, d = view.dpr, w = L.sw, h = L.sh; k.width = Math.round(w * d); k.height = Math.round(h * d);
     const c = k.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0);
     // Zeilen: jede zweite etwas dunkler, in ganzen Bildpunkten
-    const z = Math.max(2, Math.round(h * d / 150)); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "rgba(4,2,16,.13)"; for (let y = 0; y < k.height; y += z * 2) c.fillRect(0, y, k.width, z); c.setTransform(d, 0, 0, d, 0, 0);
+    const z = Math.max(2, Math.round(h * d / 150)); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "rgba(4,2,16,.11)"; for (let y = 0; y < k.height; y += z * 2) c.fillRect(0, y, k.width, z); c.setTransform(d, 0, 0, d, 0, 0);
     c.save(); c.scale(1, h / w); c.fillStyle = rgrad(c, w / 2, w / 2, w * 0.36, w * 0.74, 0, "rgba(0,0,0,0)", 0.6, "rgba(4,0,12,.22)", 1, "rgba(2,0,8,.78)"); c.fillRect(0, 0, w, w); c.restore();
     // Spiegelung
     c.save(); c.globalAlpha = 0.11; c.fillStyle = "#fff"; vl(c, [w * 0.07, h * 0.1, w * 0.25, h * 0.055, w * 0.24, h * 0.3, w * 0.075, h * 0.33]); c.fill(); c.restore();

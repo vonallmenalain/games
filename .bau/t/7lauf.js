@@ -283,6 +283,7 @@
       setzen(ebene.grund, 0, 0, w, h); setzen(ebene.licht, 0, 0, w, h); setzen(canvas, T.sx, T.sy, T.sw, T.sh); setzen(ebene.glas, T.sx, T.sy, T.sw, T.sh); setzen(ebene.pult, T.px, T.py, T.pw, T.ph); setzen(ebene.kater, T.kx, T.ky, T.kw, T.kh);
       for (const n of ["himmelA", "himmelB"]) { setzen(ebene[n], T.fx, T.fy, T.fw, T.fh); ebene[n].width = Math.round(T.fw * view.dpr); ebene[n].height = Math.round(T.fh * view.dpr); }
       ebene.pult.width = Math.round(T.pw * view.dpr); ebene.pult.height = Math.round(T.ph * view.dpr); ebene.kater.width = Math.round(T.kw * view.dpr); ebene.kater.height = Math.round(T.kh * view.dpr);
+      { const r = `${T.sw * 0.075}px`; canvas.style.borderRadius = r; ebene.glas.style.borderRadius = r; }
       stubeMalen(T); glasMalen(T); himmelMalen(ebene.himmelA, state.tag); himmelMalen(ebene.himmelB, state.tag); pult.neu = true; lichtJetzt = "";
       promptSetzen();
     }
@@ -425,10 +426,10 @@
     const weg = laeuft ? weich((t - bleibt) / 0.24) : 0, auf = laeuft ? 1 : federn(t / 0.16);
     if (auf <= 0.02) return;
     const neu = eigen && laeuft ? 1 + 0.5 * klemm(1 - (Z.t - (Z.ts || 0)) / 0.2, 0, 1) : 1;
-    const g0 = lerp(1, 0.42, weg) * auf, x = lerp(50, 25.5, weg), y = lerp(37, 8.4, weg);
+    const wb = wortBreite(w) * 0.42, g0 = lerp(1, 0.42, weg) * auf, x = lerp(50, 9 + wb / 2, weg), y = lerp(37, 9.4, weg);
     c.save(); c.translate(x, y); c.scale(g0 * neu, g0 * neu * (S.phase === "vor" && t < 0.12 ? 1.25 : 1)); c.drawImage(k, -46, -11, 92, 22); c.restore();
     // Das Zeichen
-    const zx = lerp(50, 50.4, weg), zy = lerp(59, 8.6, weg), zg = lerp(1.35, 0.5, weg) * auf;
+    const zx = lerp(50, 19 + wb, weg), zy = lerp(59, 9.6, weg), zg = lerp(1.35, 0.5, weg) * auf;
     c.save(); c.translate(zx, zy); c.scale(zg, zg); ZEICHEN[art](c, (state.bildZeit * 1.25) % 1); c.restore();
   }
 
