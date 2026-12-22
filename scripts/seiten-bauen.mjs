@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-7";
+export const FASSUNG = "2026-12-22-8";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -646,6 +646,12 @@ export const SPIELE = [
     titel: "Zapping", buehne: { id: "zap-stage", klasse: "cm-stage zap-stage" },
     text: "Grosis alter Fernseher schaltet von selbst um – mach auf jedem Kanal, was das Wort verlangt. Kaminfeger, Quizshow, Western, Rösti: Alle paar Sekunden wartet eine andere Aufgabe. Jeder Fehler brennt eine von drei Sicherungen durch, und nach jeder Sendepause läuft alles schneller.",
     baut: "zapping.js – der Kern, 21 Kanäle, die Stube",
+  },
+  {
+    seite: "roesselsprung", spiel: "knightRun", page: "roesselsprung", js: "roesselsprung.js",
+    titel: "Rösselsprung", buehne: { id: "rsp-stage", klasse: "cm-stage rsp-stage" },
+    text: "Rösselsprung: Spring wie der Springer im Schach, das Brett stürzt ab – Ein Marmorpferd auf einem endlosen Schachbrett über den Wolken, vor dir Statuen aus Obsidian, hinter dir brechen die Platten weg. Tipp auf ein leuchtendes Feld, und du springst. Es gelten die Regeln des Schachs: Wer auf einem bedrohten Feld landet, wird geschlagen, wer auf einer ungedeckten Figur landet, schlägt sie. Jede Reihe zählt, jede Figur ihren Schachwert, der König zwanzig.",
+    baut: "Endloses Schachbrett aus Marmor (Weg zuerst, dann Figuren), Bruchkante, Bild in WebGL 2",
   },
 ];
 

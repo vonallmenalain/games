@@ -100,4 +100,5 @@ export const SPIELE = {
   "mothFlame": ["Motte", "Punkte"],
   "kaleidoscope": ["Kaleidoskop", "Punkte"],
   "channelZap": ["Zapping", "Punkte"],
+  "knightRun": ["Rösselsprung", "Punkte"],
 };

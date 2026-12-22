@@ -859,6 +859,21 @@
     "zapping.pause": { s: "harfe" },
     "zapping.aus": { s: "ab" },
     "zapping.summen": { s: "a-summen", schleife: true },
+    // Rösselsprung: Hufe auf Marmor, Statuen zerspringen, die Kante grollt
+    "roesselsprung.los": { s: "harfe" },
+    "roesselsprung.sprung": { s: "woosh-kurz" },
+    "roesselsprung.landung": { s: "holzblock" },
+    "roesselsprung.schlag": { s: "einschlag" },
+    "roesselsprung.beute": { s: "perle" },
+    "roesselsprung.matt": { s: "fanfare" },
+    "roesselsprung.zug": { s: "whomp-weich" },
+    "roesselsprung.auftritt": { s: "pauke" },
+    "roesselsprung.bruch": { s: "verpuffen" },
+    "roesselsprung.donner": { s: "donner" },
+    "roesselsprung.tod": { s: "krach" },
+    "roesselsprung.sturz": { s: "fall" },
+    "roesselsprung.wind": { s: "a-wind", schleife: true },
+    "roesselsprung.grollen": { s: "a-grollen", schleife: true },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -909,6 +924,7 @@
     mothFlame: "motte",
     kaleidoscope: "kaleidoskop",
     channelZap: "zapping",
+    knightRun: "roesselsprung",
   };
 
   // ---------------------------------------------------------------------------

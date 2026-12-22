@@ -160,6 +160,7 @@
     { id: "mothFlame", seite: "motte", page: "motte" },
     { id: "kaleidoscope", seite: "kaleidoskop", page: "kaleidoskop" },
     { id: "channelZap", seite: "zapping", page: "zapping" },
+    { id: "knightRun", seite: "roesselsprung", page: "roesselsprung" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -214,6 +215,7 @@
     mothFlame: "2026-12-22",
     kaleidoscope: "2026-12-22",
     channelZap: "2026-12-22",
+    knightRun: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -373,6 +375,8 @@
     kaleidoscope: 1,
     // Zapping: Neu im Dezember 2026, noch nicht bewertet
     channelZap: 1,
+    // Rösselsprung: Rösselschritte auf brechendem Marmor (Dezember 2026)
+    knightRun: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -687,6 +691,8 @@
     kaleidoscope: { fassung: "k1", eingabe: "abc" },
     // gezogen (a, b) und gedrückt (c), der Kern rechnet neu
     channelZap: { fassung: "z1", eingabe: "abc" },
+    // die Tipps (c), daraus springt er Schritt für Schritt neu
+    knightRun: { fassung: "r1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
