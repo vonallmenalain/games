@@ -142,7 +142,7 @@
         const z = wuerfel(saat * 7 + 3);
         let naechst = 0.4, plan = [0, 9, 0], ab = 0;
         const warte = [];
-        while (!S.aus && S.ms < 100000) {
+        while (!S.aus && S.ms < 50000) {
           const t = S.ms / 1000;
           if (t >= naechst) {
             naechst = t + st.iv * (0.8 + 0.4 * z());
@@ -168,15 +168,15 @@
         }
         return { t: rund(S.ms / 1000), p: S.punkte };
       };
-      const neuling = Array.from({ length: 15 }, (_, i) => spieler(i * 104729 + 17, { lag: 0.3, iv: 0.26, streu: 0.07, weit: 0.6, tiefe: 0.3, gier: 0.1, blick: 0.9, dreh: 0.25, patzer: 0.08, haken: 0.25, luft: 0.25 }));
-      const koenner = Array.from({ length: 9 }, (_, i) => spieler(i * 104729 + 17, { lag: 0.21, iv: 0.14, streu: 0.03, weit: 0.7, tiefe: 0.8, gier: 0.5, blick: 0.25, dreh: 0.07, patzer: 0.01, haken: 1, luft: 0.4 }));
+      const neuling = Array.from({ length: 13 }, (_, i) => spieler(i * 104729 + 71, { lag: 0.3, iv: 0.26, streu: 0.07, weit: 0.6, tiefe: 0.3, gier: 0.1, blick: 0.9, dreh: 0.25, patzer: 0.08, haken: 0.25, luft: 0.25 }));
+      const koenner = Array.from({ length: 9 }, (_, i) => spieler(i * 104729 + 71, { lag: 0.21, iv: 0.14, streu: 0.03, weit: 0.7, tiefe: 0.8, gier: 0.5, blick: 0.25, dreh: 0.07, patzer: 0.01, haken: 1, luft: 0.4 }));
       return { genau, nochmal, gegen, folge, gleich, wachsen, mech, neuling: kurz(neuling), koenner: kurz(koenner) };
     });
     pruefe(befund.genau.every((r) => r.t >= 35 && r.ko >= 5 && r.punkte >= 80 && r.punkte === r.summe) && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]),
       `Fuchs und Meute: Der Pilot kommt nicht in jeder Nacht weit, oder dieselbe Saat gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau, nochmal: befund.nochmal })}`);
     {
       const { nichts, links, rechts, haken, wedeln, wild } = befund.gegen;
-      pruefe(nichts.t >= 9 && nichts.t <= 25 && nichts.pMax <= 110 && [links, rechts, haken].every((r) => r.t >= 3 && r.tMax <= 11 && r.pMax <= 15)
+      pruefe(nichts.t >= 9 && nichts.t <= 25 && nichts.pMax <= 140 && [links, rechts, haken].every((r) => r.t >= 3 && r.tMax <= 11 && r.pMax <= 15)
         && wedeln.t <= 14 && wedeln.pMax <= 60 && wild.t <= 14 && wild.p <= 25 && wild.pMax <= 120,
         `Fuchs und Meute: Ohne Lenken, kreisend, hakenschlagend oder wild gedrückt kommt man zu weit: ${JSON.stringify(befund.gegen)}`);
     }

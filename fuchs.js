@@ -2554,23 +2554,23 @@
     }
     const B = o.B || figuren, d = B.d, W = BOGEN;
     const r = (f ? f[0] : lerp(1, fr, T.art === FUCHS ? 0.25 : 0.8)) * hell, g1 = (f ? f[1] : lerp(1, fg, T.art === FUCHS ? 0.25 : 0.8)) * hell, b = (f ? f[2] : lerp(1, fb, T.art === FUCHS ? 0.25 : 0.8)) * hell;
-    const qx = o.vx || 0, qy = o.vy || 0;
+    const qx = o.vx || 0, qy = o.vy || 0, nebel = o.nebel ?? 1;
     for (let i = 0; i < n - 1; i += 1) {
       if (B.n >= B.max) return n;
       const j = i + 1, z = B.n * 4 * ECK;
       B.n += 1;
-      const eck = (e, k, s, v) => {
-        const p = z + e * ECK;
+      for (let e = 0; e < 4; e += 1) {
+        const p = z + e * ECK, k = e === 1 || e === 2 ? j : i, s = e < 2 ? -1 : 1;
         // Die Seite zum Mond ist heller.
         const li = 1 + 0.16 * (SNX[k] * s * stimmung.mx + SNY[k] * s * stimmung.my);
         d[p] = SPX[k] + SNX[k] * hh * s + qx; d[p + 1] = SPY[k] + SNY[k] * hh * s + qy;
-        d[p + 2] = (B0.x + SU[k]) / W; d[p + 3] = v;
-        d[p + 4] = r * li; d[p + 5] = g1 * li; d[p + 6] = b * li; d[p + 7] = a; d[p + 8] = ex; d[p + 9] = o.nebel ?? 1;
-      };
-      eck(0, i, -1, B0.v0); eck(1, j, -1, B0.v0); eck(2, j, 1, B0.v1); eck(3, i, 1, B0.v1);
+        d[p + 2] = (B0.x + SU[k]) / W; d[p + 3] = e < 2 ? B0.v0 : B0.v1;
+        d[p + 4] = r * li; d[p + 5] = g1 * li; d[p + 6] = b * li; d[p + 7] = a; d[p + 8] = ex; d[p + 9] = nebel;
+      }
     }
     return n;
   }
+  const WEISS = [1, 1, 1];
   // Der Schatten eines Tieres: der Streifen am Boden und einmal am Ende des
   // Schattens, dazwischen die Fläche, die sein Rücken überstreicht.
   function tierSchatten(T, o = {}) {
@@ -2582,12 +2582,12 @@
     p.vx = vx; p.vy = vy;
     tierZeichnen(T, p);
   }
-  const WEISS = [1, 1, 1];
 
   // ---------------------------------------------------------------------------
   // Was steht: Bäume, Zäune, Hecken, Häuser, Hühner
   // ---------------------------------------------------------------------------
-  const HAUFEN = [];
+  const HAUFEN = [], haeuser = [], hecken = [];
+  const nachFerne = (a, b) => b.fern - a.fern;
   function schattenBand(name, x, y, laenge, breite, a = 1) {
     const sx = -stimmung.mx * laenge * M, sy = -stimmung.my * laenge * M, px = bx(x, 0), py = by(y, 0);
     band(schatten, name, px, py, px + sx, py + sy, breite * M, 1, 1, 1, a, 0, 0);
@@ -2635,6 +2635,7 @@
     if (B.art === "obst") { schattenBand("schObst", B.x, B.y, 3.4 * L * 0.8, 2.8); return; }
     schattenBand("schTanne", B.x - stimmung.mx * -0.2, B.y - stimmung.my * -0.2, 4.7 * B.r * L * 0.8, B.r * 2.9);
   }
+  const LATTEN = [0.4, 0.85];
   function zaunZeichnen(s) {
     const br = S0().kaputt.has(s.id) ? state.brueche.get(s.id) || { x: (s.ax + s.bx) / 2, y: (s.ay + s.by) / 2, h: 0 } : null;
     const dx = s.bx - s.ax, dy = s.by - s.ay, l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, w = Math.atan2(dy, dx);
@@ -2645,11 +2646,11 @@
     if (br) {
       const k = clamp((br.x - s.ax) * ux + (br.y - s.ay) * uy, 0.7, l - 0.7), t = glatt((state.zeit - (br.t ?? -9)) / 0.18);
       const c = Math.cos(br.h) * t, q = Math.sin(br.h) * t;
-      for (const h of [0.4, 0.85]) {
+      for (const h of LATTEN) {
         latte(s.ax, s.ay, s.ax + ux * (k - 0.75) + c * 0.45, s.ay + uy * (k - 0.75) + q * 0.45, h * (1 - 0.55 * t));
         latte(s.ax + ux * (k + 0.75) + c * 0.45, s.ay + uy * (k + 0.75) + q * 0.45, s.bx, s.by, h * (1 - 0.55 * t));
       }
-    } else for (const h of [0.4, 0.85]) latte(s.ax, s.ay, s.bx, s.by, h);
+    } else for (const h of LATTEN) latte(s.ax, s.ay, s.bx, s.by, h);
     for (let i = 0; i <= 2; i += 1) {
       if (br && i === 1) continue;
       const x = s.ax + (dx * i) / 2, y = s.ay + (dy * i) / 2;
@@ -2792,7 +2793,7 @@
     const x0 = Math.floor((OX - hw - r + Math.min(0, s.mx * sl)) / C), x1 = Math.floor((OX + hw + r + Math.max(0, s.mx * sl)) / C);
     const y0 = Math.floor((OY - hh - r + Math.min(0, s.my * sl)) / C), y1 = Math.floor((OY + hh + r + Math.max(0, s.my * sl)) / C);
     HAUFEN.length = 0;
-    const haeuser = [], hecken = [];
+    haeuser.length = 0; hecken.length = 0;
     for (let cx = x0; cx <= x1; cx += 1) for (let cy = y0; cy <= y1; cy += 1) {
       const T = kern.kachel(S.W, cx, cy).eigen;
       for (const B of T.b) { baumSchatten(B); if (Math.abs(B.x - OX) < hw + 2.4 && Math.abs(B.y - OY) < hh + 2.4) HAUFEN.push(B); }
@@ -2818,7 +2819,7 @@
     for (const e of hecken) if (e.art === "hecke") heckeZeichnen(e);
     // Von aussen nach innen: Was näher an der Mitte steht, liegt darüber.
     for (const B of HAUFEN) B.fern = (B.x - OX) * (B.x - OX) + (B.y - OY) * (B.y - OY);
-    HAUFEN.sort((a, b) => b.fern - a.fern);
+    HAUFEN.sort(nachFerne);
     for (const q of haeuser) hausZeichnen(q);
     for (const B of HAUFEN) baumZeichnen(B);
     for (const T of teile) if (T.art === "rauch") teilZeichnen(T);
