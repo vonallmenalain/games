@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-6";
+export const FASSUNG = "2026-12-22-10";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -640,6 +640,24 @@ export const SPIELE = [
     titel: "Kaleidoskop", buehne: { id: "kal-stage", klasse: "cm-stage kal-stage" },
     text: "Kaleidoskop: Eine Perle führen, und alle ihre Spiegelbilder ziehen mit – der Blick durchs Messingrohr auf leuchtendes Glas, das sich dreht und bei jeder Stufe in ein neues Muster fällt. Jede Perle holt Edelsteine, keine darf eine Scherbe berühren: Splitter, Zeiger, Pendel und Wellen ziehen quer durchs ganze Rund, und mit jeder Stufe werden es mehr Spiegel, erst zwei Perlen, am Schluss acht.",
     baut: "das Kaleidoskop aus Messing und Glas, die Perle mit ihren Spiegelbildern, die Edelsteine und die Scherben",
+  },
+  {
+    seite: "zapping", spiel: "channelZap", page: "zapping", js: "zapping.js",
+    titel: "Zapping", buehne: { id: "zap-stage", klasse: "cm-stage zap-stage" },
+    text: "Grosis alter Fernseher schaltet von selbst um – mach auf jedem Kanal, was das Wort verlangt. Kaminfeger, Quizshow, Western, Rösti: Alle paar Sekunden wartet eine andere Aufgabe. Jeder Fehler brennt eine von drei Sicherungen durch, und nach jeder Sendepause läuft alles schneller.",
+    baut: "zapping.js – der Kern, 21 Kanäle, die Stube",
+  },
+  {
+    seite: "roesselsprung", spiel: "knightRun", page: "roesselsprung", js: "roesselsprung.js",
+    titel: "Rösselsprung", buehne: { id: "rsp-stage", klasse: "cm-stage rsp-stage" },
+    text: "Rösselsprung: Spring wie der Springer im Schach, das Brett stürzt ab – Ein Marmorpferd auf einem endlosen Schachbrett über den Wolken, vor dir Statuen aus Obsidian, hinter dir brechen die Platten weg. Tipp auf ein leuchtendes Feld, und du springst. Es gelten die Regeln des Schachs: Wer auf einem bedrohten Feld landet, wird geschlagen, wer auf einer ungedeckten Figur landet, schlägt sie. Jede Reihe zählt, jede Figur ihren Schachwert, der König zwanzig.",
+    baut: "Endloses Schachbrett aus Marmor (Weg zuerst, dann Figuren), Bruchkante, Bild in WebGL 2",
+  },
+  {
+    seite: "jahreszeiten", spiel: "seasonRun", page: "jahreszeiten", js: "jahreszeiten.js",
+    titel: "Jahreszeiten", buehne: { id: "jhz-stage", klasse: "cm-stage jhz-stage" },
+    text: "Jahreszeiten: Ein Tipp macht aus dem Sommer den Winter – eine Hirtin rennt mit ihrem Gitzi durch die Alpen, immer schneller. Tippen wechselt Sommer und Winter: Im Winter trägt der See, die Kühe sind im Stall und der Bär schläft; im Sommer sind Wächten und Eisvorhänge weg. Der wachsende Schnee wirft sie auf Felsstufen hinauf. Edelweiss und Eiskristalle bringen Punkte dazu.",
+    baut: "Den Weg, die beiden Welten und die Welle dazwischen baut jahreszeiten.js in #jhz-stage.",
   },
 ];
 

@@ -99,4 +99,7 @@ export const SPIELE = {
   "musketeer": ["Musketier", "Punkte"],
   "mothFlame": ["Motte", "Punkte"],
   "kaleidoscope": ["Kaleidoskop", "Punkte"],
+  "channelZap": ["Zapping", "Punkte"],
+  "knightRun": ["Rösselsprung", "Punkte"],
+  "seasonRun": ["Jahreszeiten", "Punkte"],
 };

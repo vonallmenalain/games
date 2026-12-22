@@ -8651,6 +8651,286 @@ beim Zuschauen rechnet der Kern denselben Lauf noch einmal. Gegner sind
 Lichter mit Namen aussen am Ring, in der Richtung, in der ihre Perle steht –
 im Rund selbst hielte man sie für ein Spiegelbild. Geprüft im Block 4g92.
 
+### Zapping (Dezember 2026)
+
+**Zapping** (`zapping.js`, `channelZap`, Fassung `z1`, Einheit «Punkte») –
+Grosis alter Röhrenfernseher schaltet von selbst um (2D-Canvas in
+Schichten). Er steht in einer Stube aus den Siebzigern: Ogee-Tapete, Teak,
+Häkeldeckli, Gummibaum, hinter dem Vorhang wird es Nacht; auf dem Gerät
+sitzt der Kater und schaut mit. Alle paar Sekunden kommt ein anderer Kanal
+mit einem eigenen Bild und einer Aufgabe in einem Wort. Eine Regel: **Mach,
+was das Wort verlangt. Geht es daneben, brennt eine von drei Sicherungen
+durch.** Sind alle drei durch, fällt das Bild zu einem Punkt zusammen, und
+die Runde ist fertig.
+
+**Die Punkte.** Ein geschaffter Kanal gibt zehn Punkte (`PUNKTE`) und bis zu
+fünf dazu (`BONUS`) – je nach Kanal für Genauigkeit, Tempo oder Mut; im Bild
+steht «+13», darunter «10 + 3 GENAU». Im Spielfilm zählt jeder Sprung und
+jedes Tor fünf (`FILM_STUECK`), der ganze Film zwanzig (`FILM_GANZ`) und
+eine neue Sicherung. Die Tafel rechnet vor: Kanäle × 10, Bonus, Spielfilme.
+
+**Die Kanäle.** Einundzwanzig, je 2 bis 4 Sekunden, jeder in drei Stufen:
+
+| Kanal | Wort | Geste | Bild |
+| --- | --- | --- | --- |
+| Kaminfeger | SPRING! | tippen | Bilderbuch bei Nacht |
+| Turmbau | ABSETZEN! | tippen | Pixelgrafik |
+| Tresor | KNACK IHN! | tippen | Film noir |
+| Drehscheibe | WIRF! | tippen | Fernsehshow der Siebziger |
+| Tagesschau | KLATSCH! | tippen, wenn die Fliege sitzt | Nachrichtenstudio |
+| Western | WARTE … | tippen, wenn die Glocke schlägt | Stummfilm in Sepia |
+| Dachläufer | DRÜBER! | halten | Neonstadt |
+| Brückenbauer | BAU! | halten | Papierbastelei |
+| Liftboy | BÜNDIG! | halten | Hotel im Querschnitt |
+| Skispringen | ABSPRUNG! | halten, loslassen | Steindruckplakat |
+| Slalom | SLALOM! | links, rechts | Direktübertragung |
+| Penalty | HECHTE! | links, rechts | Flutlicht |
+| Quizshow | RECHNE! | links, rechts | Studio der Achtziger |
+| Seiltänzer | BALANCE! | links, rechts | Zirkusplakat |
+| Holzfäller | SÄGEN! | hin und her ziehen | Holzschnitt |
+| Fallschirm | ZIEH! | nach unten ziehen | Luftbild |
+| Kochsendung | WENDEN! | nach oben wischen | Rösti in der Pfanne |
+| Wetterbericht | WISCH! | in eine Richtung wischen | Wetterkarte der Schweiz |
+| Heisser Draht | FOLGE! | auf und ab führen | Oszilloskop |
+| Blitzfänger | DRUNTER! | hin und her führen | Tuschezeichnung |
+| Roter Knopf | FINGER WEG! | nichts tun | Hochglanz-Werbespot |
+
+Jeder Kanal ist ein Eintrag in `KANAL` (Titel, Wort, Geste, `neu`,
+`schritt`, `ende`, `pilot`) und ein Eintrag in `BILD` (`hg` malt den Grund
+einmal, `mal` das Bewegte je Bild) – ein neuer Kanal braucht nur diese zwei.
+
+**Das Programm.** `LernappZufall` würfelt aus der Saat die Reihenfolge: Kein
+Kanal kommt wieder, bis alle einmal dran waren, der erste ist einer der
+leichtesten, in den ersten sechs kommt keiner der heiklen, und möglichst nie
+folgt zweimal dieselbe Geste. Alle sechs Kanäle (`BLOCK`) kommt die
+**Sendepause** mit Testbild: Danach läuft alles 0,65-mal schneller (`T_PLUS`,
+ab dem vierten Block noch 0,23), die Musik auch, einen Halbton höher, und draussen
+wird es später – Abendgold, Abendrot, blaue Stunde, Mondnacht, Schnee,
+Nordlicht. Die ersten vier Kanäle sind freundlich, ab dem fünften gilt die
+zweite Stufe, ab dem neunten die dritte (`STUFE2`, `STUFE3`: mehr Hürden,
+kleinere Ziele, Finten). Alle zwölf Kanäle (`FILM`)
+kommt nach der Sendepause ein **Spielfilm**: «Der Kaminfeger» (sechs
+Sprünge), «Die Verfolgung» (fünf Dächer), «Die Lawine» (sieben Tore). Zwischen
+zwei Kanälen liegen gut eine Sekunde (erst 0,46 s, bis das Ergebnis gelesen
+ist, dann 0,72 s, `NACH`, `VOR`, später kürzer); das nächste Wort und das
+Zeichen der Geste stehen schon im Schnee. Beim ersten Kanal sind es 1,05 s.
+
+**Fairness.** Der Pilot schafft jeden Kanal auf jeder Stufe. Ein geübter
+nachgebildeter Mensch (250 ms Verzug, 45 ms Streuung) schafft 99 % auf der
+ersten, 97 % auf der zweiten, 88 % auf der dritten Stufe. Ein Wisch zählt bei
+jedem Tempo gleich, und die Fenster von Fallschirm und Rösti werden nie kürzer
+als 0,2 und 0,16 s. In den ersten drei Läufen steht zwölf Kanäle lang ein
+Hinweis im Bild. Wer nichts tut,
+schafft fast nur den roten Knopf; wer sechsmal in der Sekunde drückt, rät in der
+Quizshow richtig und verliert sonst. Wer beim Umschalten noch vom letzten
+Kanal her drückt, muss erst loslassen. Nach jedem Fehler steht im Bild, was
+es war («zu spät gezogen», «falsch gerechnet»).
+
+Ausgespielt mit nachgebildeten Spielern (je 300 Läufe, Mitte): neu
+37 s, 103 Punkte, 8 Kanäle; geübt 68 s, 286 Punkte, 18 Kanäle; Könner 87 s, 395 Punkte, 24 Kanäle (bester 166 s, 827); Pilot 246 s, 1605 Punkte, 90 Kanäle. Nichts tun: 14 s und null Punkte,
+dauernd halten und hämmern gleich viel.
+
+**Die Steuerung.** Tippen, halten und ziehen geht überall auf dem Schirm,
+gezogen wird immer relativ; links und rechts ist die Hälfte, auf der man
+drückt. Ein Tipp, der kürzer ist als ein Rechenschritt, zählt trotzdem; ein
+zweiter Finger gilt als neuer Druck. Mit der Maus gleich (ziehen auch ohne
+Taste). Mit den Tasten: Leertaste tippt und hält, die Pfeile sind links,
+rechts, wischen und führen – jeder Kanal geht damit.
+
+**Das Bild.** Die Stube (`stubeMalen`), das Glas mit Wölbung, Zeilen und
+Spiegelung (`glasMalen`), der Himmel im Fenster und der Lichtschein des
+Fernsehers an der Wand sind eigene Leinwände, einmal gemalt; je Bild wird
+nur die Röhre neu gemalt (höchstens 960 × 864 Bildpunkte), der Kater jedes
+zweite Bild, das Bedienfeld nur bei einer Änderung. Den Grund des nächsten
+Kanals malt `grundHolen` im Schneegestöber, seine Figuren liegen als Bilder
+im `lager`, das der übernächste Kanal wieder räumt. Der Kater döst, spitzt beim
+Umschalten die Ohren, freut sich und macht bei jeder Sicherung einen Buckel.
+Vor dem Start zappt das Gerät für sich durch die Kanäle. Wer reduzierte
+Bewegung wünscht, sieht kein Wackeln und kein Reissen. In der Live-Runde
+leuchtet am unteren Bildrand je Person ein Lämpchen, solange ihr Gerät läuft.
+
+Gerechnet wird in festen Schritten von 11 ms (`kern`, ohne DOM); gezogen
+wird alle drei Schritte abgetastet (`EIN`). Aufgezeichnet wird, wie weit
+gezogen war (`a`, `b`, Achtel einer Einheit), und je Schritt gedrückt, links,
+rechts (`c`, Bit 512: Gerät aus). Beim **Zuschauen** rechnet derselbe Kern
+aus Saat und Eingabe den Lauf neu, mit allen Klängen. Block 4g97 prüft das
+Programm, jeden Kanal (Pilot, Mensch, nichts, hämmern, nur Tasten), ganze
+Läufe, hoch gleich quer, Finger und Tasten, die Tafel und zweimal zuschauen.
+
+### Rösselsprung (Dezember 2026)
+
+`roesselsprung.js`, Seite `/roesselsprung`, Kennung `knightRun`, Fassung `r1`.
+Ein endloses Schachbrett aus Marmor über einem Wolkenmeer, darauf ein weisses
+Marmorpferd mit goldener Mähne. Vor ihm stehen Statuen aus Obsidian mit
+glühenden Augen, hinter ihm brechen die Platten Reihe um Reihe weg.
+
+**Die Regel.** Ein Tipp auf ein leuchtendes Feld, und es springt wie der
+Springer im Schach (`K.SPRUNG` Schritte, 165 ms); zwei weitere Tipps merkt es
+sich. Das nächste erreichbare Feld beim Finger gilt, bis 1,6 Felder daneben.
+Tasten: zwei Pfeile, erst die Richtung mit den zwei Feldern, dann die Seite.
+Wer auf einem Feld landet oder steht, das eine Figur bedroht, wird geschlagen.
+Figuren, Säulen und Löcher verstellen die Linien. Wer auf einer ungedeckten
+Figur landet, schlägt sie. Den König darf man immer schlagen, auch gedeckt; mit
+ihm zerfallen alle Figuren bis `K.MATT_WEIT` Reihen vor ihm.
+
+**Die Punkte.** Jede neue Reihe einer, dazu der Schachwert jeder geschlagenen
+Figur (Bauer 1, Springer und Läufer 3, Turm 5, Dame 9), der König `K.KOENIG`.
+
+**Die Welt.** Das Brett kommt in Abschnitten, die ersten vierzehn an fester
+Stelle (`kern.PLAN`): frei, Bauern (ab Reihe 6), Läufer (14), Turm (22), alles
+zusammen (30), das erste Tor (38, eine Engstelle von drei Spalten), feindliche
+Springer (44), fehlende Felder (52), Dame (60), König (68), Säulen (78), das
+zweite Tor (86), eine ziehende Figur (92). Danach würfelt der Zufall aus
+sieben Arten, mit einem Tor in jedem sechsten Abschnitt und einem König drei
+danach. Mit jedem Tor wechselt die Stimmung: goldene Stunde, Gewitter,
+Nordlicht, Feuermorgen, heller Tag, Finsternis.
+
+**Immer schaffbar.** Zuerst entsteht der Weg, Rösselsprung um Rösselsprung
+(`wegBauen`), dann die Figuren: Keine bedroht je ein Feld des Wegs, auch nicht
+durch andere Figuren hindurch, ziehende an beiden Enden ihrer Bahn nicht. So
+bleibt er frei, wen man auch schlägt. Von neun Aufstellungen gilt die beste
+(`bewerten`): genug bedrohte Abkürzungen, etwas zu schlagen, keine Sackgassen.
+
+**Die Hilfe** (`kern.hilfe`). Bis zum ersten Tor glühen alle bedrohten Felder
+rot. Danach nur noch schwach, stark beim Auftritt einer Figur und wenn es
+blitzt (alle 4,2 s); ab dem zweiten Tor nur noch beim Auftritt, 1,5 bis 0,6 s
+lang. Angesagt wird es («Ab hier ohne Hilfe»). Was zum ersten Mal vorkommt,
+bleibt in seinem Abschnitt getönt, ziehende Figuren immer: Winkel am Boden
+füllen sich bis zum Zug, und in den letzten 0,7 s glüht auf, was sie dann
+bedrohen.
+
+**Die Kurve.** Die Kante läuft mit `kern.tempo`: 1,15 Reihen je Sekunde am
+Anfang, 1,7 bei Reihe 40, 2,1 bei 86, 2,4 bei 150, 2,9 bei 300, höchstens 4;
+weiter als fünf Reihen bleibt sie nie zurück. Nachgebildete Menschen (sie
+sehen, was getönt ist, übersehen sonst Linien, überlegen je Sprung 1,15 / 0,72
+/ 0,43 s, die Geübten mit Luft länger) kommen im Mittel auf 31 / 50 / 53 s und
+52 / 151 / 293 Punkte, die besten zehn Prozent auf 56 / 71 / 89 s und 120 / 245
+/ 592, einer von hundert Könnern auf 114 s. Könner spielen also kaum länger als
+Geübte, aber doppelt so weit. Nichts tun: null Punkte. Wild tippen: rund sieben.
+
+**Das Bild** ist WebGL 2 ohne Bibliothek. Die Netze entstehen beim Laden:
+Figuren aus Drehkörpern (`drehkoerper`), das Pferd aus Schläuchen mit dreizehn
+Knochen (`pferdNetz`, `HALTUNG`). Marmor und Wolken sind zwei Texturen, einmal
+aus Rauschen gebacken. Das Brett ist ein Aufruf mit 238 Platten; Kippen,
+Fallen, Aufsteigen und Beben rechnet die Grafikkarte aus einer Zeile je Reihe.
+Was je Feld gilt (bedroht, Ziel, Figur, da), steht in einer kleinen Textur.
+Reihenfolge: Oberseiten in die Schablone, gespiegelte Figuren, das Brett halb
+durchsichtig darüber, Schatten (jeder Bildpunkt einmal), Figuren, Himmel und
+Wolken, die Riesen im Nebel, Licht und Wetter. Weit vorne wölbt sich das Brett
+über einen Kamm (`view.q`), darum sieht man den Himmel, obwohl die Kamera steil
+hinabschaut. `P()` rechnet dieselbe Kamera in JavaScript, für Finger und Texte.
+Mehr als 3,2 Millionen Bildpunkte malt es nie. Stockt das Bild, fällt zuerst
+die Spiegelung weg, dann senkt die Bühne die Auflösung, und ohne Grafikkarte
+das Spiel noch zweimal selbst (`gueteTakt`). Ohne WebGL 2 (oder wenn die Grafikkarte nach einem Verlust nicht
+wiederkommt) malt `bildZweid` dasselbe Brett in 2D; die Figuren rastert es
+einmal aus denselben Netzen.
+
+**Die Aufzeichnung.** Alle 33 ms eine Probe: a und b, wo er ist, c der Tipp der
+drei Schritte davor (`1 + Sprung × 3 + Schritt`), dazu 64 nach dem Ende.
+Höchstens ein Tipp je Probe; weitere warten einen Schritt. Beim Zuschauen
+springt er mit denselben Tipps Schritt für Schritt neu.
+
+**Geprüft** wird in Block 4g95: der Pilot über Reihe 150 in vier Welten,
+dieselbe Saat derselbe Lauf, hoch wie quer, der Weg in zehn Welten, alle
+Schachregeln am leeren Brett, Finger, Maus und Pfeile (auch ohne WebGL), die
+Tafel mit Rechnung, zweimal Zuschauen.
+
+### Jahreszeiten (Dezember 2026)
+
+**Jahreszeiten** (`jahreszeiten.js`, `seasonRun`, Fassung `j1`, Einheit
+«Punkte») – die Alpen, zweimal: ein Sommertag wie auf einem alten Reiseplakat
+und dieselbe Gegend in einer Winternacht mit Mond und Nordlicht
+(2D-Canvas), darunter ein Schnitt durch den Boden mit Murmeltierbauten,
+Ammoniten, Stollen und Drusen. Eine Hirtin mit ihrem Gitzi im Räf rennt von
+selbst nach rechts, immer schneller. Eine Eingabe: **Ein Tipp wechselt
+Sommer und Winter.** Fürs Spiel gilt er sofort; im Bild läuft die neue
+Jahreszeit in 0,3 s als Welle von der Hirtin aus über die Welt (`WELLE`), im
+Winter mit kantigem, im Sommer mit rundem Rand. Vor dem ersten Tipp
+verwandelt sich die Welt schon von selbst; der erste Tipp startet und
+wechselt noch nichts.
+
+**Zwei Gesichter.** Im Winter tragen See und Bach (Eis), über der Spalte
+liegt eine Schneebrücke, die Kühe sind im Stall, die Heutriste ist
+verfüttert, der Bär schläft. Im Sommer sind Wächten und Eisvorhänge weg, die
+Galerie ist nicht voller Schnee, die Skischule ist zu Hause. Was in der
+anderen Jahreszeit dort steht, zeigt immer etwas Festes: Schneestangen,
+Weidezaun, gelbe Tafeln, das Tor der Skischule, die Stange der Triste.
+**Der Schnee trägt:** Im Winter liegt der Boden einen Meter höher
+(`SCHNEE`). Wächst er unter ihr, hebt er sie in 75 ms (`HEB`) und wirft sie
+ein Stück (`WURF` 7,9 m/s) – so kommt sie auf Felsstufen. Zwischen den
+Stangen vor einer Felswand hebt sie die ganze Wächte drei Meter hoch (der
+Lift). Ein Doppeltipp auf dem Eis hüpft über einen Buckel. Wer auf Sommer
+wechselt, fällt – unter das Dach der Galerie muss man rechtzeitig wechseln.
+Die Wetterfront (Föhn oder Bise) wechselt von selbst: Danach stimmt der
+gewohnte Rhythmus nicht mehr.
+
+**Punkte:** die Meter, dazu 10 (`LOHN`) je Edelweiss (nur im Sommer, am
+Boden) und je Eiskristall (nur im Winter, im Hüpfer); in der anderen
+Jahreszeit sieht man sie als blassen Umriss.
+
+**Der Weg** entsteht aus der Saat (`LernappZufall`), hochkant und quer
+derselbe, und ist immer schaffbar: Zuerst steht, wann man tippt, dann kommen
+die Dinge darum herum. Jedes neue Ding läuft der Kern selbst nach, auch mit
+allen Tipps früher und später (`haelt`) – so viel Luft hat jeder Tipp
+mindestens (`LUFT`: am Anfang 0,34 s, nach 18 s 0,13, nach einer Minute
+0,07, nach 200 s 0,03). Ihr Tempo steigt mit dem Weg von 6,4 m/s auf 10 bei
+190 m, 14 bei 760 m und 19,5 bei 2300 m (`TEMPO`). Zwischen zwei Tipps liegen
+im Mittel zuerst 1,8 s, um 400 m 0,8 s, nach einem Kilometer unter 0,7 s.
+Neues kommt überall in derselben Reihenfolge und einzeln (`FOLGE`): See
+(3 s), Wächte (6), Kühe (8), Felsstufe (11), Galerie (17), Spalte (20),
+Skischule (23), Heutriste (26), Bär (33), Bach mit Buckeln (35), Eisvorhang
+(40), Lift (42), Wetterfront (46); dazwischen Rhythmusstrecken, wo die Tipps
+im Takt liegen. Dann mischt der Zufall alles. In den ersten Runden steht
+kurz oben, was neu ist («Winter: Das Eis trägt»), und über den ersten fünf
+Tipps hängt ein Zeichen mit der nächsten Jahreszeit.
+
+Ausgespielt mit nachgebildeten Spielern (je 60 Wege; sie erkennen ein Ding
+verspätet, tippen ungenau und verwechseln manchmal etwas): Neulinge Mitte
+23 s (11 bis 28), rund 350 Punkte; geübte 64 s (27 bis 105), 1290 Punkte;
+Könner 121 s (56 bis 155), 2840 Punkte. Wer nichts tut, fällt nach 3,5 s in
+den See; wer im Takt hämmert, kommt höchstens 17 s weit. Der Pilot kommt auf
+zwölf Wegen 200 s weit.
+
+**Die Steuerung.** Finger irgendwo, linke Maustaste, Leertaste, Enter oder
+Pfeile. Ein Tipp gilt in dem Rechenschritt, in dem er geschah, nicht erst im
+nächsten Bild. Bewusst etwas nachsichtig: Dinge, die beim Wechseln gerade in
+ihr entstehen, zählen erst nach 66 ms (`GNADE`), eine Kante bis 0,45 m nimmt
+sie als Tritt, und der See trägt noch, solange die Füsse höchstens 0,38 m
+eingetaucht sind.
+
+Gerechnet wird in festen Schritten von 11 ms. Aufgezeichnet wird alle drei
+Schritte (33 ms), wo sie ist (`a`, Dezimeter), wie hoch über dem Boden (`b`,
+Zentimeter) und in `c` 1 im Winter, 2 nach dem Ende, 4, 8 und 16 für die
+Schritte, in denen getippt wurde: Gegner rennen als blasse Hirtinnen mit
+Namen mit, und ein angeschauter Lauf baut mit seiner Saat denselben Weg und
+rennt ihn aus denselben Tipps Schritt für Schritt neu, mit denselben
+Klängen; nach dem Sturz sieht man eine Sekunde lang das Ende, dann kommt die
+Tafel. Sie zeigt «Deine Punkte», darunter die Rechnung (Meter, Edelweiss
+× 10, Eiskristalle × 10, zusammen), woran es endete («In die Kühe gelaufen»,
+«Im Sommer in den See gefallen», …), die Sekunden und die Wechsel.
+
+**Das Bild** ist je Jahreszeit vorgemalt und wird Punkt auf Punkt aufgelegt:
+Himmel mit Alpen, ferne Hügel mit Dorf, See oder Viadukt samt roter Bahn,
+nahe Wiesen (beide mit Parallaxe), der Weg in Kacheln zu 5 m, und Kühe, Bär,
+Kinder, Wächten einzeln. Je Bild wird höchstens eine Kachel auf Vorrat
+gemalt (`vorratTakt`) und gleich gerastert, damit ein Wechsel nie etwas malen
+muss; solange eine Welle läuft, ruht der Vorrat. Nur in der Welle liegen beide
+Welten übereinander, die neue im Kreis (bei einem schnellen Doppeltipp laufen
+zwei Wellen ineinander); was dort steht, wächst aus dem Boden, sobald die
+Welle es erreicht. Fünf
+Stimmungen je Jahreszeit wandern mit dem Weg (Mittag, goldener Nachmittag,
+Abendrot, Sommernacht, Morgen – Mondnacht, Nordlicht, violette Nacht,
+Eisnacht, Wintermorgen); der Himmel wechselt die Stufe nur unter einer
+Welle. Frisch gezeichnet werden die Hirtin (Knie, Arme, Zopf oder Schal als
+kleine Kette), der Wasserfall, Funken und Flocken. Mit «weniger Bewegung»
+rüttelt nichts, und es fliegt nur ein Drittel der Teilchen.
+
+**Klang:** fünfzehn Plätze (`jahreszeiten.*`) – im Sommer Grillen, im Winter
+Wind, darunter ihre Schritte; jeder Wechsel ist ein Ton einer kleinen
+Melodie, im Winter Eis, im Sommer Marimba. **Prüfung:** Block 4g94 in
+`check-spiele.mjs` (Pilot, Reihenfolge, Kurve, Schnee, See, Lohn, Hämmern,
+Spielstufen, Steuerung, Tafel, zweimal Zuschauen).
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026
