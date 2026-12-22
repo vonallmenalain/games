@@ -230,10 +230,12 @@ bessere Spieler mehr Zahlen, und ab seinem ersten Funken liefe sein Lauf
 anders als der aller anderen.
 
 **Wichtig:** Welche Spiele in die Bestenliste schreiben dürfen, steht auch in
-`firestore.rules` (Funktion `miniSpiele`) – ein neues Spiel braucht dort eine
-Zeile, sonst weist die Datenbank jeden Eintrag ab. `npm run pruefen` hält die
-beiden Listen zusammen, und der Merge nach `main` bringt die Regeln nach
-Firebase.
+`firestore.rules` (Funktion `miniSpiele`) – ein neues Spiel braucht dort
+seinen Namen, sonst weist die Datenbank jeden Eintrag ab. `npm run pruefen`
+hält die beiden Listen zusammen, und der Merge nach `main` bringt die Regeln
+nach Firebase. Die Namen stehen dort als Text mit Kommas, nicht als Liste:
+Firestore rechnet je Zugriff höchstens 1000 Ausdrücke, und in einer Liste zählt
+jeder Eintrag – mit 110 Spielen ging im Turnier kein neuer Name mehr.
 
 Geeignet ist ein Spiel, das genau eine Zahl liefert, bei der grösser besser
 ist. Spiele mit Sternen je Level taugen nicht: Am Ende hätten alle drei, und

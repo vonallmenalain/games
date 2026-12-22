@@ -243,7 +243,7 @@ await darfNicht("Gast setzt den Stempel für die Listen", () => gast().doc(LISTE
 // Alle Spiele auf einmal – so schreibt sie der Adminbereich (admin.js,
 // vollstaendig). Bis November 2026 liessen die Regeln nur 50 zu, und mit dem
 // 51. Spiel scheiterte dort jedes Speichern, auch nur ein Haken.
-const ALLE_SPIELE = [...(rules.match(/function miniSpiele\(\) \{\s*return \[([\s\S]*?)\];/)?.[1] || "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+const ALLE_SPIELE = [...(rules.match(/function miniSpiele\(\) \{\s*let namen = ([\s\S]*?);/)?.[1] || "").matchAll(/"([^"]*)"/g)].map((m) => m[1]).join("").split(",").filter(Boolean);
 if (ALLE_SPIELE.length <= 50) befunde.push(`Es gibt nur ${ALLE_SPIELE.length} Spiele – der Fall «mehr als 50» prüft so nichts.`);
 await darf(`Admin hakt alle ${ALLE_SPIELE.length} Spiele an und teilt jedes in ein Tier ein`, () => admin().doc(LISTE).set(spieleListe({
   spiele: ALLE_SPIELE,
