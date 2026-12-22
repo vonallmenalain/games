@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-19";
+export const FASSUNG = "2026-12-22-20";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -664,6 +664,12 @@ export const SPIELE = [
     titel: "Fuchs und Meute", buehne: { id: "fux-stage", klasse: "cm-stage fux-stage" },
     text: "Fuchs und Meute: Lock die Hunde in Bäume, Zäune und ineinander – eine Winternacht von oben, blaues Mondlicht auf dem Schnee, lange Schatten, und jede Spur bleibt liegen. Der Fuchs rennt immer; halte links oder rechts, und er dreht, beide zusammen, und er schlägt einen Haken. Die Hunde sind schneller, drehen aber weiter: Wer in einen Baum kracht, sitzt benommen im Schnee. Bald kommen Windhund, Sennenhund und Dogge dazu, mit ihnen Schneefall, Nebel und das Morgenrot.",
     baut: "die verschneite Landschaft von oben mit Hof, Wald, Bach und See, den Fuchs, die Meute und ihre Spuren im Schnee",
+  },
+  {
+    seite: "drachenkampf", spiel: "kiteFight", page: "drachenkampf", js: "drachenkampf.js",
+    titel: "Drachenkampf", buehne: { id: "dra-stage", klasse: "cm-stage dra-stage" },
+    text: "Kapp die Schnüre der anderen und hüte deine eigene – Uttarayan, das Drachenfest über den Dächern: Halten zieht die Schnur straff, und dein Drachen schiesst der Nase nach; loslassen, und er dreht sich. Fliegt er durch eine fremde Schnur, ist sie gekappt. Rote Drachen zielen auf deine Schnur, dazu kommen Böen, Tauben, Laternenketten und der Meisterdrachen. Ist deine Schnur ab, ist die Runde aus.",
+    baut: "Der Himmel über der Stadt entsteht in drachenkampf.js.",
   },
 ];
 

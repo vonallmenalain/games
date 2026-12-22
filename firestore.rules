@@ -153,6 +153,7 @@ service cloud.firestore {
         "knightRun",
         "seasonRun",
         "foxHunt",
+        "kiteFight",
       ];
     }
 

@@ -163,6 +163,7 @@
     { id: "knightRun", seite: "roesselsprung", page: "roesselsprung" },
     { id: "seasonRun", seite: "jahreszeiten", page: "jahreszeiten" },
     { id: "foxHunt", seite: "fuchs", page: "fuchs" },
+    { id: "kiteFight", seite: "drachenkampf", page: "drachenkampf" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -220,6 +221,7 @@
     knightRun: "2026-12-22",
     seasonRun: "2026-12-22",
     foxHunt: "2026-12-22",
+    kiteFight: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -387,6 +389,8 @@
     // Fuchs und Meute: Winternacht von oben – der Fuchs rennt immer, links und rechts drehen ihn, beide zusammen
     // schlagen einen Haken; die schnelleren Hunde krachen in Bäume, Zäune und ineinander
     foxHunt: 9,
+    // Drachenkampf: eine Taste, viel Können – zuerst im Test.
+    kiteFight: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -719,6 +723,10 @@
     // gedrückt war (0 bis 4 je Schritt, zur Basis 5), dazu 128, wenn hier Schluss war. Beim Zuschauen
     // rechnet das Spiel den Lauf aus Saat und Eingaben Schritt für Schritt neu.
     foxHunt: { fassung: "f1", eingabe: "c" },
+    // Drachenkampf: a, b, wo der Drachen ist; c, in welchen der drei Schritte vor der Probe die Schnur
+    // gezogen war (1, 2, 4), dazu 8, wenn hier Schluss war. Aus Saat und Zügen entsteht der Lauf beim
+    // Zuschauen neu.
+    kiteFight: { fassung: "d1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
