@@ -23,8 +23,8 @@
     // Hochkant füllt das Brett die Breite – aber unter ihm müssen noch gut
     // fünf Reihen Platz haben. Quer zählt nur die Höhe.
     const hoehe = cssH - frei * 0.5;
-    view.s0 = h ? Math.min(cssW * 0.875 / 7, hoehe * 0.066) : Math.min(hoehe * 0.083, cssW / 9);
-    view.py = cssH - view.s0 * view.sin * (h ? 5.15 : 3.5);
+    view.s0 = h ? Math.min(cssW * 0.875 / 7, hoehe * 0.066) : Math.min(hoehe * 0.09, cssW / 9);
+    view.py = cssH - view.s0 * view.sin * (h ? 5.15 : 3.2);
     view.b0 = h ? 7 : 5.5;
     view.q = h ? 0.034 : 0.036;
     view.F = view.s0 * view.d0;
@@ -306,7 +306,7 @@
       q.m = 0.85 + 0.35 * an;
     }
   }
-  const sturzHoehe = (a) => { const f = 1 - clamp(a / 0.35, 0, 1); return f * f * 5 + (a > 0.35 && a < 0.6 ? Math.sin((a - 0.35) / 0.25 * Math.PI) * 0.03 : 0); };
+  const sturzHoehe = (a) => { const f = 1 - clamp(a / 0.35, 0, 1); return f * f * 3.4 + (a > 0.35 && a < 0.6 ? Math.sin((a - 0.35) / 0.25 * Math.PI) * 0.03 : 0); };
   // Wer ihn schlug, kommt auf sein Feld: Er gleitet (der Springer springt).
   function taeterStellen(f) {
     const s = state.zeit - state.endet;

@@ -195,7 +195,7 @@
       if (ton) gl.uniform4f(u.uTon, ton[0], ton[1], ton[2], ton[3]); else gl.uniform4f(u.uTon, 0, 0, 0, 0);
       gl.uniform2f(u.uBoden, 99, 99);
       gl.uniform4fv(u.uKnochen, knochenRoh);
-      gl.uniform4f(u.uOrt, o.x, o.y, o.z - kam.z0, 1.02);
+      gl.uniform4f(u.uOrt, o.x, o.y, o.z - kam.z0, 1.14);
       gl.uniform4f(u.uStand, Math.sin(o.dreh), Math.cos(o.dreh), o.kipp || 0, o.roll || 0);
       gl.uniform4f(u.uArt, art === -1 ? -1 : 1, art === 2 ? 1 : 0, ton ? 0 : o.bruch, haltung[13]);
       gl.uniform3f(u.uSchub, state.schubX, 0, state.schubZ);
@@ -347,6 +347,10 @@
           gl.uniform4f(u.uArt, 1, 0, 0, 1); gl.uniform3f(u.uSchub, 0, 0, 0);
           gl.uniform1f(u.uGlut, 0.9);
           gl.bindVertexArray(netze[q.art].vao);
+          // Zuerst nur die Tiefe: So scheint nichts durch ihn hindurch.
+          gl.colorMask(false, false, false, false);
+          gl.drawArrays(gl.TRIANGLES, 0, netze[q.art].n);
+          gl.colorMask(true, true, true, true);
           gl.drawArrays(gl.TRIANGLES, 0, netze[q.art].n);
         }
       }

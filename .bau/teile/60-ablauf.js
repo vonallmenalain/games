@@ -262,9 +262,9 @@
     kam.ry = streu(9) * s;
     // Neue Reihen steigen aus den Wolken, kurz bevor sie über den Kamm kommen.
     while (state.aufBis < kam.z + 15.5) { state.aufBis += 1; aufZeit[state.aufBis & 63] = t; }
-    while (state.tore.length < S.W.ab.length) {
-      const A = S.W.ab[state.torBis = (state.torBis ?? -1) + 1];
-      if (!A) break;
+    while (S.W.ab[state.torBis + 1]) {
+      state.torBis += 1;
+      const A = S.W.ab[state.torBis];
       if (A.art === "tor") state.tore.push({ r: A.r0 + 2.5, s: A.i });
     }
     stimmungStellen();

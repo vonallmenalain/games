@@ -906,7 +906,7 @@
     taste: 0,               // der erste Pfeil: 1 hoch, 2 rechts, 3 runter, 4 links
     // Fürs Bild:
     landung: -9, aufDauer: 1, aufBis: 0, bereitAb: 0, treffer: TREFFER,
-    linie: null, truemmer: [], tore: [], blitz: 0, blitzNr: -1, stoss: 0, dt: 0.016,
+    linie: null, truemmer: [], tore: [], torBis: -1, blitz: 0, blitzNr: -1, stoss: 0, dt: 0.016,
     wellen: [], welle: new Float32Array(12), wellenfarbe: new Float32Array(9), tritt: new Float32Array(8),
     tritte: [{ x: 0, z: 0, t0: -9, m: 0 }, { x: 0, z: 0, t0: -9, m: 0 }],
     schubX: 0, schubZ: 0,
@@ -1267,7 +1267,7 @@
   // Farben als sRGB-Zahlen; sonne: wo sie steht (die Schatten fallen von ihr
   // weg), bild: wo ihre Scheibe über dem Kamm steht (Anteile des Himmels).
   const STIMMUNG = [
-    { name: "Goldene Stunde", oben: "#2c4696", mitte: "#b07fc0", horizont: "#ffd49a", sonne: [-0.42, 0.62, 0.66], sonnenfarbe: "#ffc27c", kraft: 2.1, himmelslicht: "#8a95d8", licht: 0.62, wolke: "#ffe2c8", tief: "#7a6fb4", dunst: "#eab6b4", bild: [-0.34, 0.2], scheibe: 0.075, sterne: 0, aurora: 0, regen: 0, strahlen: 0.8 },
+    { name: "Goldene Stunde", oben: "#22378c", mitte: "#a566b4", horizont: "#ffae6e", sonne: [-0.42, 0.62, 0.66], sonnenfarbe: "#ffc27c", kraft: 2.1, himmelslicht: "#8a95d8", licht: 0.62, wolke: "#ffd3ae", tief: "#6a5cb0", dunst: "#e39a94", bild: [-0.34, 0.17], scheibe: 0.075, sterne: 0, aurora: 0, regen: 0, strahlen: 0.8 },
     { name: "Gewitter", oben: "#0b111b", mitte: "#212e40", horizont: "#5c7288", sonne: [0.35, 0.86, 0.38], sonnenfarbe: "#9fc0e6", kraft: 1.0, himmelslicht: "#6f8cab", licht: 0.6, wolke: "#74879c", tief: "#141c29", dunst: "#3d4f63", bild: [0.4, 0.3], scheibe: 0, sterne: 0, aurora: 0, regen: 1, strahlen: 0 },
     { name: "Nordlicht", oben: "#040718", mitte: "#0c2147", horizont: "#1c6a72", sonne: [0.44, 0.7, 0.56], sonnenfarbe: "#a9ecff", kraft: 1.15, himmelslicht: "#3f78a4", licht: 0.6, wolke: "#4c93a5", tief: "#0d1a3a", dunst: "#1b4c62", bild: [0.36, 0.34], scheibe: 0.055, sterne: 1, aurora: 1, regen: 0, strahlen: 0 },
     { name: "Feuermorgen", oben: "#1f1550", mitte: "#a02a66", horizont: "#ff7a3c", sonne: [0.3, 0.46, 0.84], sonnenfarbe: "#ff8a4e", kraft: 2.2, himmelslicht: "#8a5fae", licht: 0.6, wolke: "#ff9d74", tief: "#4a2358", dunst: "#c65a5c", bild: [0.18, 0.07], scheibe: 0.12, sterne: 0.25, aurora: 0, regen: 0, strahlen: 1 },
@@ -1325,11 +1325,11 @@
       c = mix(c, uOben, smoothstep(0.35, 1.0, r.y));
       c = mix(c, uWolke * 0.55 + uTief * 0.2, smoothstep(0.05, -0.35, r.y));
       float s = max(dot(r, uSonne), 0.0);
-      return c + uSonnenfarbe * (pow(s, 18.0) * 0.35 + pow(s, 160.0) * 2.2);
+      return c + uSonnenfarbe * (pow(s, 24.0) * 0.2 + pow(s, 160.0) * 2.0);
     }
     vec3 dunst(vec3 c, float weit, float y) {
-      float f = 1.0 - exp(-max(0.0, weit - 19.0) * 0.045);
-      c = mix(c, uDunst, clamp(f, 0.0, 0.82));
+      float f = 1.0 - exp(-max(0.0, weit - 24.0) * 0.05);
+      c = mix(c, uDunst, clamp(f, 0.0, 0.7));
       return mix(c, mix(uTief, uWolke, 0.6), smoothstep(-2.2, -8.5, y));
     }
   `;
@@ -1388,8 +1388,8 @@
       float w = floor(vI.z * 4.0) * 1.5708; vec2 q = vTop > 0.5 ? vL : vec2(vL.x + vL.y, vW.y);
       vec2 uv = mat2(cos(w), sin(w), -sin(w), cos(w)) * q * 0.3 + vec2(vI.z, vI.w) * 7.0;
       vec4 M = texture(uMarmor, uv);
-      vec3 hell = mix(vec3(0.80, 0.775, 0.73), vec3(0.42, 0.42, 0.46), M.r * 0.75);
-      vec3 tief = mix(vec3(0.030, 0.105, 0.125), vec3(0.22, 0.42, 0.42), M.g * 0.8);
+      vec3 hell = mix(vec3(0.62, 0.595, 0.555), vec3(0.27, 0.27, 0.32), M.r * 0.85);
+      vec3 tief = mix(vec3(0.014, 0.070, 0.092), vec3(0.16, 0.36, 0.36), M.g * 0.7);
       vec3 c = mix(hell, tief, dunkel) * (0.9 + 0.2 * vI.w);
       float gold = smoothstep(0.62, 0.8, M.b);
       c = mix(c, vec3(0.86, 0.52, 0.16), gold * 0.75);
@@ -1410,15 +1410,19 @@
         // Bedroht: Glut unter dem Marmor.
         float b = vF.r;
         float puls = 0.9 + 0.1 * sin(uLage.w * 4.0 + vI.y * 0.7);
-        c = mix(c, c * vec3(0.62, 0.16, 0.14) + vec3(0.20, 0.004, 0.008), b * 0.86);
-        c += b * vec3(1.6, 0.07, 0.03) * (smoothstep(0.3, 0.47, rand) * 0.75 + 0.16 + 0.22 * M.r) * puls;
-        // Ein Sprungziel: Licht im Stein, ein Ring.
+        c = mix(c, c * vec3(0.52, 0.055, 0.07) + mix(vec3(0.30, 0.012, 0.022), vec3(0.13, 0.004, 0.012), dunkel), b * 0.92);
+        c += b * vec3(1.35, 0.05, 0.035) * (smoothstep(0.33, 0.47, rand) * 0.7 + 0.05 + 0.25 * M.r) * puls;
+        // Ein Sprungziel: ein Ring aus Licht, das Feld darum gedämpft, damit
+        // er auch auf weissem Marmor steht.
         float z = min(vF.g * 2.0, 1.0), gew = max(vF.g * 2.0 - 1.0, 0.0);
         float pz = 0.5 + 0.5 * sin(uLage.w * 5.0);
-        float ring = smoothstep(0.055, 0.0, abs(mitte - 0.31 - pz * 0.02)) + 0.35 * smoothstep(0.16, 0.0, abs(mitte - 0.31));
-        vec3 zf = vec3(0.06, 1.25, 1.05);
-        c = mix(c, c * 0.55, z * 0.35 * smoothstep(0.44, 0.3, mitte));
-        c += zf * z * (ring * 0.95 + 0.26 * smoothstep(0.36, 0.0, mitte)) + zf * gew * smoothstep(0.34, 0.27, mitte) * 0.9;
+        float um = 0.3 + pz * 0.018;
+        float ring = smoothstep(0.075, 0.035, abs(mitte - um));
+        float hof = smoothstep(0.47, 0.3, mitte);
+        c = mix(c, c * vec3(0.22, 0.5, 0.5) + vec3(0.0, 0.10, 0.095), z * hof * (1.0 - 0.35 * b));
+        c = mix(c, vec3(0.05, 1.5, 1.25), z * ring);
+        c += vec3(0.02, 0.5, 0.42) * z * (0.35 * smoothstep(0.24, 0.0, abs(mitte - um)) + 0.25 * smoothstep(0.12, 0.0, mitte));
+        c = mix(c, vec3(0.08, 1.35, 1.15), gew * smoothstep(0.31, 0.27, mitte) * 0.92);
         for (int j = 0; j < 3; j += 1) if (uWelle[j].w > 0.0) { float e = abs(length(vW.xz - uWelle[j].xy) - uWelle[j].z); c += uWellenfarbe[j] * uWelle[j].w * (smoothstep(0.42, 0.0, e) + 0.25 * smoothstep(1.4, 0.0, e)); }
       } else {
         c *= 0.55 + 0.45 * smoothstep(-0.4, 0.02, vW.y);
@@ -1515,7 +1519,12 @@
       float s = pow(max(dot(N, normalize(L + V)), 0.0), 70.0);
       c += uSonnenfarbe * s * (st > 1.5 && st < 2.5 ? 0.0 : 0.6);
       float al = 1.0;
-      if (uBoden.x < 90.0) { al = smoothstep(uBoden.y, uBoden.x, vW.y); c = mix(c, uDunst, 0.5); }
+      if (uBoden.x < 90.0) {
+        // Ein Riese im Nebel: fast nur Umriss, von der Sonne gestreift.
+        al = smoothstep(uBoden.y, uBoden.x, vW.y);
+        vec3 fern = uTief * 0.42 + uDunst * 0.16 + uMitte * 0.1 + uSonnenfarbe * (pow(max(d, 0.0), 1.5) * 0.16 + rand * 0.12) * ao;
+        c = st > 1.5 && st < 2.5 ? c : mix(c * 0.8, fern, 0.72);
+      }
       else c = dunst(c, vWeit, vW.y);
       if (uTon.a > 0.0) { c = uTon.rgb * (0.45 + 0.55 * max(dot(N, V), 0.0)) + rand * 0.5; al = uTon.a; }
       raus = vec4(ton(c), al);
@@ -1561,7 +1570,7 @@
           }
         }
         c += schein;
-        if (uGestirn.z > 0.0) c += uSonnenfarbe * smoothstep(uGestirn.z, uGestirn.z * 0.9, gd) * 2.2;
+        if (uGestirn.z > 0.0) c += uSonnenfarbe * smoothstep(uGestirn.z, uGestirn.z * 0.92, gd) * 1.5;
         else if (uGestirn.z < 0.0) { float r = -uGestirn.z; float kor = smoothstep(r * 0.97, r * 1.02, gd); c = mix(vec3(0.004, 0.002, 0.006), c, kor); c += kor * uSonnenfarbe * exp(-(gd - r) * 13.0) * (1.6 + 0.5 * texture(uWolken, vec2(atan(g.x, g.y) * 0.32, gd * 0.4 - t * 0.02)).g); }
         if (uGestirn.w > 0.0) { float a = atan(g.x, g.y) * 0.4774648; float s1 = texture(uWolken, vec2(a, t * 0.004)).g * texture(uWolken, vec2(a * 2.0 + 0.3, 0.7 - t * 0.006)).r; c += uSonnenfarbe * uGestirn.w * s1 * exp(-gd * 1.7) * 0.55; }
         for (int i = 0; i < 3; i += 1) {
@@ -1640,12 +1649,12 @@
       float tief = 0.35 + aZ.z * 0.95;
       vec2 v = mix(vec2(0.02 * (aZ.w - 0.5), -0.035 - 0.03 * aZ.w), vec2(-0.34, -2.9), regen) * (1.4 - 0.5 * aZ.z);
       vec2 p = fract(aZ.xy + v * t + vec2(sin(t * (0.4 + aZ.w) + aZ.x * 30.0) * 0.02 * (1.0 - regen), -uGross.y * 0.022 * (1.2 - aZ.z))) * 2.3 - 1.15;
-      float gr = mix(0.0042 + 0.0065 * aZ.w, 0.0021, regen) / tief;
+      float gr = mix(0.0022 + 0.0034 * aZ.w * aZ.w, 0.0021, regen) / tief;
       vec2 e = aE * gr;
       if (regen > 0.5) { e.y *= 30.0; e.x += e.y * 0.117; }
       e.x /= uGross.x;
       vL = aE; vR = regen;
-      vA = (regen > 0.5 ? 0.28 * regen : uW.z * 0.8 + uW.w * (0.45 + 0.55 * sin(t * (1.0 + 2.0 * aZ.w) + aZ.y * 40.0))) * smoothstep(1.15, 0.9, abs(p.y));
+      vA = (regen > 0.5 ? 0.28 * regen : uW.z * 0.8 + uW.w * 0.8 * (0.45 + 0.55 * sin(t * (1.0 + 2.0 * aZ.w) + aZ.y * 40.0))) * smoothstep(1.15, 0.9, abs(p.y));
       gl_Position = vec4(p + e, -0.9, 1.0);
     }
   `;
@@ -1896,8 +1905,8 @@
     // Hochkant füllt das Brett die Breite – aber unter ihm müssen noch gut
     // fünf Reihen Platz haben. Quer zählt nur die Höhe.
     const hoehe = cssH - frei * 0.5;
-    view.s0 = h ? Math.min(cssW * 0.875 / 7, hoehe * 0.066) : Math.min(hoehe * 0.083, cssW / 9);
-    view.py = cssH - view.s0 * view.sin * (h ? 5.15 : 3.5);
+    view.s0 = h ? Math.min(cssW * 0.875 / 7, hoehe * 0.066) : Math.min(hoehe * 0.09, cssW / 9);
+    view.py = cssH - view.s0 * view.sin * (h ? 5.15 : 3.2);
     view.b0 = h ? 7 : 5.5;
     view.q = h ? 0.034 : 0.036;
     view.F = view.s0 * view.d0;
@@ -2179,7 +2188,7 @@
       q.m = 0.85 + 0.35 * an;
     }
   }
-  const sturzHoehe = (a) => { const f = 1 - clamp(a / 0.35, 0, 1); return f * f * 5 + (a > 0.35 && a < 0.6 ? Math.sin((a - 0.35) / 0.25 * Math.PI) * 0.03 : 0); };
+  const sturzHoehe = (a) => { const f = 1 - clamp(a / 0.35, 0, 1); return f * f * 3.4 + (a > 0.35 && a < 0.6 ? Math.sin((a - 0.35) / 0.25 * Math.PI) * 0.03 : 0); };
   // Wer ihn schlug, kommt auf sein Feld: Er gleitet (der Springer springt).
   function taeterStellen(f) {
     const s = state.zeit - state.endet;
@@ -2402,7 +2411,7 @@
       if (ton) gl.uniform4f(u.uTon, ton[0], ton[1], ton[2], ton[3]); else gl.uniform4f(u.uTon, 0, 0, 0, 0);
       gl.uniform2f(u.uBoden, 99, 99);
       gl.uniform4fv(u.uKnochen, knochenRoh);
-      gl.uniform4f(u.uOrt, o.x, o.y, o.z - kam.z0, 1.02);
+      gl.uniform4f(u.uOrt, o.x, o.y, o.z - kam.z0, 1.14);
       gl.uniform4f(u.uStand, Math.sin(o.dreh), Math.cos(o.dreh), o.kipp || 0, o.roll || 0);
       gl.uniform4f(u.uArt, art === -1 ? -1 : 1, art === 2 ? 1 : 0, ton ? 0 : o.bruch, haltung[13]);
       gl.uniform3f(u.uSchub, state.schubX, 0, state.schubZ);
@@ -2554,6 +2563,10 @@
           gl.uniform4f(u.uArt, 1, 0, 0, 1); gl.uniform3f(u.uSchub, 0, 0, 0);
           gl.uniform1f(u.uGlut, 0.9);
           gl.bindVertexArray(netze[q.art].vao);
+          // Zuerst nur die Tiefe: So scheint nichts durch ihn hindurch.
+          gl.colorMask(false, false, false, false);
+          gl.drawArrays(gl.TRIANGLES, 0, netze[q.art].n);
+          gl.colorMask(true, true, true, true);
           gl.drawArrays(gl.TRIANGLES, 0, netze[q.art].n);
         }
       }
@@ -2844,9 +2857,9 @@
     kam.ry = streu(9) * s;
     // Neue Reihen steigen aus den Wolken, kurz bevor sie über den Kamm kommen.
     while (state.aufBis < kam.z + 15.5) { state.aufBis += 1; aufZeit[state.aufBis & 63] = t; }
-    while (state.tore.length < S.W.ab.length) {
-      const A = S.W.ab[state.torBis = (state.torBis ?? -1) + 1];
-      if (!A) break;
+    while (S.W.ab[state.torBis + 1]) {
+      state.torBis += 1;
+      const A = S.W.ab[state.torBis];
       if (A.art === "tor") state.tore.push({ r: A.r0 + 2.5, s: A.i });
     }
     stimmungStellen();

@@ -120,7 +120,7 @@
     taste: 0,               // der erste Pfeil: 1 hoch, 2 rechts, 3 runter, 4 links
     // Fürs Bild:
     landung: -9, aufDauer: 1, aufBis: 0, bereitAb: 0, treffer: TREFFER,
-    linie: null, truemmer: [], tore: [], blitz: 0, blitzNr: -1, stoss: 0, dt: 0.016,
+    linie: null, truemmer: [], tore: [], torBis: -1, blitz: 0, blitzNr: -1, stoss: 0, dt: 0.016,
     wellen: [], welle: new Float32Array(12), wellenfarbe: new Float32Array(9), tritt: new Float32Array(8),
     tritte: [{ x: 0, z: 0, t0: -9, m: 0 }, { x: 0, z: 0, t0: -9, m: 0 }],
     schubX: 0, schubZ: 0,
