@@ -237,7 +237,9 @@
   function hinweisSetzen(name, sek) {
     if (!state.neuling || state.gelernt[name] || state.phase !== "spiel") return;
     state.gelernt[name] = true;
-    state.hinweis = { zeilen: HINWEISE[name], t: 0, sek };
+    // Unten im Bild – ausser die Geister kommen gerade von dort.
+    const oben = state.S.F.some((F) => QY(F.x, F.y) > view.qh * 0.66);
+    state.hinweis = { zeilen: HINWEISE[name], t: 0, sek, oben };
   }
   function neueArt(e) {
     if (HINWEISE[e.typ]) hinweisSetzen(e.typ, 3.4);

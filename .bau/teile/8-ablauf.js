@@ -226,7 +226,7 @@
       rechnung,
       detail: [
         GRUND[state.grund] || "",
-        `${Math.round((S.tick * K.TAKT_MS) / 1000)} s`,
+        `${Math.round((S.tick * K.TAKT_MS) / 1000)}\u00a0s`,
         S.best > 1 ? `bester Schwung ${S.best} Geister` : "",
       ].filter(Boolean).join("\u00a0· "),
       geist,

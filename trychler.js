@@ -1060,7 +1060,9 @@
   function hinweisSetzen(name, sek) {
     if (!state.neuling || state.gelernt[name] || state.phase !== "spiel") return;
     state.gelernt[name] = true;
-    state.hinweis = { zeilen: HINWEISE[name], t: 0, sek };
+    // Unten im Bild – ausser die Geister kommen gerade von dort.
+    const oben = state.S.F.some((F) => QY(F.x, F.y) > view.qh * 0.66);
+    state.hinweis = { zeilen: HINWEISE[name], t: 0, sek, oben };
   }
   function neueArt(e) {
     if (HINWEISE[e.typ]) hinweisSetzen(e.typ, 3.4);
@@ -3019,7 +3021,7 @@
     if (!H || state.endet) return;
     const d = view.dpr, u = H.t, a = clamp(Math.min(u * 5, (H.sek - u) * 3), 0, 1);
     const px = Math.round(15 * d * clamp(view.s / 4.4, 1, 1.35));
-    const y0 = view.oy + view.qh * view.m * 0.86;
+    const y0 = view.oy + view.qh * view.m * (H.oben ? 0.09 : 0.86);
     g.globalAlpha = a;
     g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
     g.font = `800 ${px}px system-ui, -apple-system, "Segoe UI", sans-serif`;
@@ -3405,7 +3407,7 @@
       rechnung,
       detail: [
         GRUND[state.grund] || "",
-        `${Math.round((S.tick * K.TAKT_MS) / 1000)} s`,
+        `${Math.round((S.tick * K.TAKT_MS) / 1000)}\u00a0s`,
         S.best > 1 ? `bester Schwung ${S.best} Geister` : "",
       ].filter(Boolean).join("\u00a0· "),
       geist,

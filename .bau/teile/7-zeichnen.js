@@ -361,7 +361,7 @@
     if (!H || state.endet) return;
     const d = view.dpr, u = H.t, a = clamp(Math.min(u * 5, (H.sek - u) * 3), 0, 1);
     const px = Math.round(15 * d * clamp(view.s / 4.4, 1, 1.35));
-    const y0 = view.oy + view.qh * view.m * 0.86;
+    const y0 = view.oy + view.qh * view.m * (H.oben ? 0.09 : 0.86);
     g.globalAlpha = a;
     g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
     g.font = `800 ${px}px system-ui, -apple-system, "Segoe UI", sans-serif`;
