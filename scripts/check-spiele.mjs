@@ -25591,7 +25591,9 @@ try {
   // klettert das Tier wie mit dem Pilot direkt. Der Pickel reicht zwei Meter
   // weit, und wer eingehakt schnell wischt, holt Schwung: Der Pickel reisst
   // aus, das Tier fliegt weit über die Armlänge hinaus – wer ruhig zieht,
-  // bleibt am Pickel. Spieler, die so Schwung holen, kommen klar höher.
+  // bleibt am Pickel. Spieler, die so Schwung holen, kommen klar höher. Und
+  // wer gleich nochmals ausreisst, solange der Schwung noch im Tier steckt,
+  // wird hinaufgespickt: rund doppelt so schnell, über viele Stufen hinweg.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.goto(`${BASIS}/pickel`, { waitUntil: "load" });
@@ -25699,6 +25701,52 @@ try {
         return { start: rund(start), hoch: rund(hoch - H0.y), amPickel: rund(amPickel - H0.y), schwung: rund(schwung) };
       };
       const schnell = wurf(1), ruhig = wurf(15);
+      // Wucht: zweimal hintereinander ausgerissen, am selben Absatz. Ist der
+      // erste Schwung beim zweiten Mal erst `alter` Sekunden her, fliegt es
+      // weit – ist er lange her, wie beim ersten Mal.
+      const kombo = (alter) => {
+        const { S } = probe(kante((E) => E.m === "eis" && E.ny > 0.9));
+        const an = { x: S.x, y: S.y, ox: S.ox, oy: S.oy }, H0 = S.haken;
+        if (!H0) return null;
+        const l = [];
+        for (let mal = 0; mal < 2; mal += 1) {
+          if (mal) Object.assign(S, an, { vx: 0, vy: 0, wurf: 0, frei: 0, haken: { ...H0 }, tx: H0.x, ty: H0.y, steht: false });
+          for (let i = 0; i < 30; i += 1) kern.schritt(S, kern.eingabe({ x: 0, y: -0.7 }));
+          if (mal) S.wuchtT = alter;
+          let f = null;
+          for (let i = 0; i < 400; i += 1) {
+            kern.schritt(S, kern.eingabe(f ? { x: -0.5, y: 0.8 } : { x: 0, y: -K.L }));
+            const e = S.ereignis.find((x) => x.art === "los");
+            if (e && !f) f = { v: Math.hypot(S.vx, S.vy), y0: S.y, hoch: S.y };
+            if (f) f.hoch = Math.max(f.hoch, S.y);
+            if (f && S.vy <= 0) break;
+          }
+          l.push(f ? { v: rund(f.v), hoch: rund(f.hoch - f.y0) } : null);
+        }
+        return l;
+      };
+      const wucht = { gleich: kombo(0.6), spaeter: kombo(1.7), lange: kombo(3) };
+      // Die Spitze in der Nische unter dem Dach bei 20 m, das Tier auf dem
+      // Absatz darüber: Ohne Halt käme es nie mehr zu ihr zurück. Sie rutscht
+      // darum von selbst heraus, ob der Arm zu Ende ist oder sie nur klemmt.
+      const nische = (weg) => {
+        const S = kern.neuerLauf(kern.neueWelt(wuerfel(7919)));
+        kern.weltBis(S.W, 30);
+        const dach = kern.kanten(S.W, 19, 24).filter((E) => E.ny < -0.9 && E.y0 > 19.5).sort((a, b) => a.y0 - b.y0)[0];
+        if (!dach) return null;
+        const innen = Math.max(dach.x0, dach.x1), platz = kern.kanten(S.W, dach.y0, dach.y0 + 1.6).filter((E) => E.ny > 0.9 && E.y0 > dach.y0 + 0.1).sort((a, b) => a.y0 - b.y0)[0];
+        S.x = innen + weg; S.y = platz.y0 + K.RB; S.vx = 0; S.vy = 0; S.haken = null;
+        S.tx = innen - 0.03; S.ty = dach.y0 - 0.02; S.ox = S.tx - S.x; S.oy = S.ty - S.y;
+        const arm = Math.hypot(S.ox, S.oy);
+        let frei = 0, laengster = 0;
+        for (let i = 1; i <= 120 && !frei; i += 1) {
+          kern.schritt(S, kern.eingabe({ x: -0.4, y: 1.4 }));
+          laengster = Math.max(laengster, Math.hypot(S.ox, S.oy));
+          if (S.y + S.oy > platz.y0 + 0.3) frei = i;
+        }
+        return { arm: rund(arm), frei, laengster: rund(laengster) };
+      };
+      const klemmt = { nah: nische(0.4), weit: nische(1.0) };
       // Hakt er auf einem Absatz, zieht der Finger unter dem Tier es hinauf –
       // nie weiter als eine Armlänge; nach oben gerissen löst er sich.
       const zug = (() => {
@@ -25753,19 +25801,22 @@ try {
       const genau = gruppe({}, 16);
       const fein = gruppe({ streu: 0.05, reakt: 150, tempo: 10 });
       const mittelS = gruppe({ streu: 0.1, reakt: 250, tempo: 7 });
-      const grob = gruppe({ streu: 0.25, reakt: 500, tempo: 4 });
-      const neuling = gruppe({ streu: 0.35, reakt: 700, tempo: 3 });
+      // Bei den Ungenauen streut die Mitte: Erst über 24 Wände steht sie fest.
+      const grob = gruppe({ streu: 0.25, reakt: 500, tempo: 4 }, 24);
+      const neuling = gruppe({ streu: 0.35, reakt: 700, tempo: 3 }, 24);
       // Dieselben, aber eingehakt wischen sie schnell und holen Schwung.
       const genauS = gruppe({ schwung: true }, 16);
       const feinS = gruppe({ streu: 0.05, reakt: 150, tempo: 10, schwung: true });
+      // Und wer Schwung auf Schwung holt.
+      const feinW = gruppe({ streu: 0.05, reakt: 150, tempo: 12, wurf: true });
       return {
         genauImSpiel, nochmal, nichts,
         anfaenge: anfaenge.size, rast: [...new Set(rast)], glattUnten, dachBei: [...new Set(dachBei)], frueh, spaet,
         eisWand: eisWand.haken + "|" + eisWand.ev, eisBoden: eisBoden.haken + "|" + eisBoden.ev, felsWand: felsWand.haken + "|" + felsWand.ev,
         felsBoden: felsBoden.haken + "|" + felsBoden.ev, glatt: glattE.haken + "|" + glattE.ev,
         zug, eisRutsch: rutsch("eis"), felsRutsch: rutsch("fels"), tief: fall(3), klein: fall(0.6),
-        weitHaken, schnell, ruhig,
-        genau, fein, mittel: mittelS, grob, neuling, genauS, feinS,
+        weitHaken, schnell, ruhig, wucht, klemmt,
+        genau, fein, mittel: mittelS, grob, neuling, genauS, feinS, feinW,
         K: { L: K.L, KRALLE_V: K.KRALLE_V, RUNDE_MS: K.RUNDE_MS, REISS: K.REISS },
       };
     });
@@ -25795,7 +25846,17 @@ try {
         `Pickel: Schnell gewischt, holt das Tier keinen Schwung (der Pickel reisst nicht aus, es fliegt nicht weit über die Armlänge), oder ruhig gezogen, reisst er doch aus: ${JSON.stringify({ L: bK.L, REISS: bK.REISS, schnell, ruhig })}`);
     }
     {
-      const { genau, fein, mittel, grob, neuling, genauS, feinS } = befund;
+      const [[ersterG, zweiterG], [ersterS, zweiterS], [ersterL, zweiterL]] = [befund.wucht.gleich, befund.wucht.spaeter, befund.wucht.lange];
+      pruefe([ersterG, zweiterG, ersterS, zweiterS, ersterL, zweiterL].every(Boolean) && zweiterG.v >= ersterG.v * 1.55 && zweiterG.v <= ersterG.v * 2.2 && zweiterG.hoch >= 5 && zweiterG.hoch >= ersterG.hoch * 2
+        && zweiterS.v > ersterS.v * 1.05 && zweiterS.v < zweiterG.v * 0.9 && Math.abs(zweiterL.v - ersterL.v) < ersterL.v * 0.1,
+        `Pickel: Zweimal hintereinander Schwung geholt, wird das Tier nicht weit hinaufgespickt – oder auch dann, wenn der erste Schwung lange her ist: ${JSON.stringify(befund.wucht)}`);
+    }
+    pruefe([befund.klemmt.nah, befund.klemmt.weit].every((n) => n && n.frei > 0 && n.frei <= 90),
+      `Pickel: Klemmt die Spitze unter einem Dach, kommt sie nicht mehr heraus: ${JSON.stringify(befund.klemmt)}`);
+    {
+      const { genau, fein, mittel, grob, neuling, genauS, feinS, feinW } = befund;
+      pruefe(feinW.mitte >= fein.mitte * 1.8 && feinW.haengt === 0 && feinW.max <= 400,
+        `Pickel: Wer Schwung auf Schwung holt, kommt nicht viel höher als wer ruhig klettert: ${JSON.stringify({ fein, feinW })}`);
       pruefe(genau.min >= 75 && genau.haengt === 0 && [genau, fein, mittel, grob, neuling, genauS, feinS].every((g) => g.t === 60)
         && fein.mitte <= genau.mitte - 15 && fein.mitte >= mittel.mitte * 1.2 && mittel.mitte >= grob.mitte * 1.4 && grob.mitte >= neuling.mitte * 1.2
         && neuling.min >= 18,
@@ -25955,7 +26016,7 @@ try {
         punkte: st.punkte, hiebe: st.S.hiebe, stuerze: st.S.stuerze, rast: st.S.rast, kurs: window.LernappPickel.kursText(30),
       };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "p2" && gespielt.mitOrt && (gespielt.aus & 16384) === 16384 && gespielt.punkte >= 25 && gespielt.hiebe >= 20,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "p3" && gespielt.mitOrt && (gespielt.aus & 16384) === 16384 && gespielt.punkte >= 25 && gespielt.hiebe >= 20,
       `Pickel: Der Lauf wird nicht mit Saat, Weg und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/pickel?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappPickel?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -35591,7 +35652,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 792, `klang.js kennt nicht alle 792 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 793, `klang.js kennt nicht alle 793 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

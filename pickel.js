@@ -20,6 +20,13 @@
  * die Armlänge, reisst der Pickel aus und es fliegt weiter (eine Weile
  * fasst er dann nicht, K.FREI). Wer ruhig zieht, bleibt am Pickel.
  *
+ * Wucht: Der Schwung bleibt eine Weile im Tier (K.WUCHT_HALT, WUCHT_BIS).
+ * Reisst der Pickel in dieser Zeit ein zweites Mal mit Schwung aus, wird es
+ * hinaufgespickt – doppelt so schnell, über sechs, acht, zehn Stufen hinweg,
+ * der Wand entlang (lenken). Je besser der erste und je rascher der zweite,
+ * desto höher. Angezeigt wird das mit Absicht nirgends: Man soll es selbst
+ * herausfinden.
+ *
  * Eine Runde dauert 60 Sekunden; es zählt der höchste Punkt (in Metern).
  * Abrutschen kostet nur Zeit. Die Wand wird mit der Höhe schwerer (K.EINSTIEG,
  * K.RAMPE): höhere Stufen, schmalere Absätze, mehr Fels und Glatteis, höhere
@@ -36,8 +43,8 @@
  *
  * Die Gegner (geist.js) klettern als blasse Murmeltiere mit (a, b: wo das
  * Tier war, in Dezimetern; c: das Ziel des Pickels, (x + 64) + 128 (y + 64)
- * in Dreissigstelmetern, und 16384 nach dem Ende). Fassung p2 (bis Dezember
- * 2026 p1: 1,5 m Arm, Vierzigstelmeter, ohne Schwung).
+ * in Dreissigstelmetern, und 16384 nach dem Ende). Fassung p3 (p2:
+ * ohne Wucht, schwächerer Schwung; p1: 1,5 m Arm, Vierzigstelmeter).
  */
 (() => {
   "use strict";
@@ -76,11 +83,21 @@
       AMAX: 36,             // mehr Zug hat er nicht (m/s², mit dem eigenen Gewicht)
       SCHWUNG_AB: 6,        // Schwung: Wischt der Finger am Pickel schneller als das (m/s) …
       SCHWUNG_VOLL: 16,     // … bis zu so schnell, bremst der Dämpfer immer weniger,
-      SCHWUNG_ZUG: 20,      // und der Arm zieht um so viel kräftiger (m/s²);
+      SCHWUNG_ZUG: 34,      // und der Arm zieht um so viel kräftiger (m/s²);
       SCHWUNG_HALT: 0.988,  // so viel davon bleibt je Schritt
-      VZUG: 8,              // schneller zieht der Arm das Tier nicht
+      VZUG: 9.8,            // schneller zieht der Arm das Tier nicht
       FREI: 25,             // so viele Schritte fasst der ausgerissene Pickel nicht
       REISS: 4.5,           // so schnell (m/s) über die Armlänge hinaus: der Pickel reisst aus
+      WUCHT_V: 16.5,        // Wucht: Reisst er nochmals aus, solange der Schwung vom letzten Mal da ist, fliegt es bis zu so schnell (m/s);
+      WUCHT_HALT: 1.1,      // so lange (s) bleibt der Schwung ganz im Tier …
+      WUCHT_BIS: 2.3,       // … und ist nach so langer Zeit weg,
+      WUCHT_STEHT: 1.6,     // im Stehen so viel schneller;
+      WUCHT_AB: 0.15,       // weniger als das zählt nicht,
+      WUCHT_REST: 0.2,      // und ein grosser Wurf lässt nur so viel davon übrig
+      WURF_VMAX: 18,        // schneller fliegt es nie
+      LENK: 45,             // im Wurf hält es sich an die Wand: so stark lenkt es (m/s²)
+      ZERREN: 0.2,          // hängt die Spitze hinter einer Kante, gibt der Arm so viel nach, dann rutscht sie heraus …
+      KLEMM: 30,            // … und spätestens nach so vielen Schritten, in denen sie sich nicht rührt
       LOS: 0.22,            // so weit muss der Pickel hinaus wollen, bis er sich löst
       VMAX: 13,
       MU: { eis: 0.9, fels: 0.95, glatt: 0.04 },
@@ -302,6 +319,9 @@
         ux: 0.5, uy: 0.45,          // wo der Finger sie will
         schwung: 0,                 // 0 … 1: wie schnell der Finger zuletzt gewischt hat
         frei: 0,                    // so lange fasst der Pickel nach dem Ausreissen nicht
+        wucht: 0, wuchtT: 0,        // der Schwung vom letzten Ausreissen (0 … 1) und wie alt er ist (s)
+        klemm: 0,                   // so viele Schritte steht die freie Spitze schon still
+        wurf: 0,                    // > 0: Es wird gerade hinaufgespickt, mit so viel Wucht
         haken: null,
         hoch: 0, punkte: 0, rast: 0,
         hiebe: 0, stuerze: 0, steht: true, wandKontakt: false,
@@ -361,6 +381,7 @@
           S.vy += (neu - vt) * ty;
           if (-vn > K.STURZ_V && ny > 0.3) {
             S.stuerze += 1;
+            S.wucht = 0;
             ereignis(S, { art: "sturz", x: S.x, y: S.y - K.RB, v: -vn });
           } else if (-vn > 2.2) ereignis(S, { art: "landung", x: S.x - nx * K.RB, y: S.y - ny * K.RB, v: -vn, m: best.m });
         }
@@ -423,10 +444,30 @@
         ty = py + E.ty * tl;
         if (S.tick - (S.kratzT ?? -99) > 12) { S.kratzT = S.tick; ereignis(S, { art: "kratz", m: E.m, x: h.x, y: h.y }); }
       }
+      S.klemm = (tx - ax0) * (tx - ax0) + (ty - ay0) * (ty - ay0) < 1e-6 ? S.klemm + 1 : 0;
       S.tx = tx;
       S.ty = ty;
       S.ox = tx - S.x;
       S.oy = ty - S.y;
+      freiziehen(S);
+    }
+
+    // Hängt die Spitze hinter einer Kante fest – unter einem Dach etwa, und
+    // das Tier ist längst darüber –, reicht der Arm nicht mehr um sie herum,
+    // und ohne Halt kommt das Tier nicht zurück. Ist der Arm zu Ende
+    // (K.L + K.ZERREN) oder klemmt sie eine Weile (K.KLEMM), rutscht sie
+    // darum über die Kante auf die Seite des Tiers.
+    function freiziehen(S) {
+      const l = wurzel(S.ox * S.ox + S.oy * S.oy), weit = l > K.L + K.ZERREN;
+      if (!weit && S.klemm < K.KLEMM) return;
+      const h = schnitt(S.W, S.x, S.y, S.tx, S.ty);
+      if (!h && !weit) return;
+      const k = K.L / Math.max(l, K.L);
+      S.tx = h && h.t < k ? h.x + h.e.nx * 1e-3 : S.x + S.ox * k;
+      S.ty = h && h.t < k ? h.y + h.e.ny * 1e-3 : S.y + S.oy * k;
+      S.ox = S.tx - S.x;
+      S.oy = S.ty - S.y;
+      S.klemm = 0;
     }
 
     function loesen(S, schwung = 0) {
@@ -437,6 +478,43 @@
       S.ox = S.tx - S.x;
       S.oy = S.ty - S.y;
       ereignis(S, { art: "los", x: H.x, y: H.y, m: H.m, schwung });
+    }
+
+    // Wie viel vom Schwung des letzten Ausreissens noch da ist (0 … 1).
+    const wuchtVon = (S) => S.wucht * clamp((K.WUCHT_BIS - S.wuchtT) / (K.WUCHT_BIS - K.WUCHT_HALT), 0, 1);
+
+    // Der Pickel reisst aus. Steckt vom letzten Mal noch Wucht im Tier, wird es
+    // hinaufgespickt – schneller und steiler, als der Arm es gezogen hat.
+    function ausreissen(S, vr) {
+      const w = wuchtVon(S);
+      loesen(S, vr);
+      S.frei = K.FREI;
+      let rest = 1;
+      if (w > K.WUCHT_AB && S.vy > 0) {
+        const v = wurzel(S.vx * S.vx + S.vy * S.vy);
+        const dx = S.vx / v + 0.25 * w, dy = S.vy / v + 1.2 * w, d = wurzel(dx * dx + dy * dy);
+        const neu = v + Math.max(0, K.WUCHT_V - v) * w * w * (3 - 2 * w);
+        S.vx = (neu * dx) / d;
+        S.vy = (neu * dy) / d;
+        S.wurf = w;
+        rest = 1 - (1 - K.WUCHT_REST) * w;
+        S.ereignis[S.ereignis.length - 1].wucht = w;
+      }
+      S.wucht = clamp((vr - K.REISS) / (K.VZUG - K.REISS) + 0.3, 0, 1) * rest;
+      S.wuchtT = 0;
+    }
+
+    // Im Wurf folgt das Tier der Wand: Ist rechts Platz, zieht es hinein, über
+    // die Stufen weg; kommt oben ein Dach oder ein Überhang, weicht es aus.
+    function lenken(S) {
+      const W = S.W;
+      const oben = schnitt(W, S.x + 0.1, S.y, S.x + 0.1 + S.vx * 0.12, S.y + 1 + S.vy * 0.14);
+      const rechts = schnitt(W, S.x, S.y, S.x + 6, S.y);
+      const luft = (rechts ? rechts.x - S.x : 6) - K.RB;
+      let will = clamp(luft * 3, 0, 0.8 * S.vy);
+      if (oben && oben.e.ny < -0.1) will = -5;
+      const m = K.LENK * DT;
+      S.vx += clamp(will - S.vx, -m, m);
     }
 
     // Ein Schritt. ein: das Ziel des Pickels in Dreissigstelmetern (eingabe).
@@ -477,7 +555,8 @@
       }
       S.vx += ax * DT;
       S.vy += ay * DT;
-      const v = wurzel(S.vx * S.vx + S.vy * S.vy), vmax = H ? K.VZUG : K.VMAX;
+      if (S.wurf > 0) { if (H || S.steht || S.vy <= 0) S.wurf = 0; else lenken(S); }
+      const v = wurzel(S.vx * S.vx + S.vy * S.vy), vmax = H ? K.VZUG : S.wurf > 0 ? K.WURF_VMAX : K.VMAX;
       if (v > vmax) { S.vx *= vmax / v; S.vy *= vmax / v; }
       S.x += S.vx * DT;
       S.y += S.vy * DT;
@@ -496,11 +575,12 @@
         }
         // Will der Pickel nach oben oder aus der Wand, löst er sich.
         const ex = S.x + ux - H.x, ey = S.y + uy - H.y;
-        if (reiss) { loesen(S, reiss); S.frei = K.FREI; }
+        if (reiss) ausreissen(S, reiss);
         else if (ex * H.rx + ey * H.ry > K.LOS) loesen(S, wurzel(S.vx * S.vx + S.vy * S.vy));
         else { S.ox = H.x - S.x; S.oy = H.y - S.y; S.tx = H.x; S.ty = H.y; }
       }
       if (!S.haken) { spitze(S); if (S.frei > 0) S.frei -= 1; }
+      S.wuchtT += S.steht ? DT * K.WUCHT_STEHT : DT;
       const h = S.y - K.RB;
       if (h > S.hoch) {
         S.hoch = h;
@@ -538,9 +618,11 @@
       let a = (saat >>> 0) || 1;
       return () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; };
     }
+    // wurf: Er reisst den Pickel nach jedem Hieb ganz unter sich durch und holt
+    // so Schwung auf Schwung.
     function pilotNeu(art = {}) {
-      const A = { streu: 0, reakt: 0, tempo: 0, zoegern: 0, schwung: false, saat: 1, ...art };
-      return { art: A, rnd: wuerfel(A.saat), phase: "zielen", plan: null, planMs: -1e9, pi: 0, wege: null, wi: 0, warte: 0, ux: 0.5, uy: 0.45, nx: 0, ny: 0, rx: 0, ry: 0, seit: 0, besteD: 9, ms: 0, meide: [], want: null };
+      const A = { streu: 0, reakt: 0, tempo: 0, zoegern: 0, schwung: false, wurf: false, saat: 1, ...art };
+      return { art: A, rnd: wuerfel(A.saat), phase: "zielen", plan: null, planMs: -1e9, pi: 0, wege: null, wi: 0, warte: 0, ux: 0.5, uy: 0.45, nx: 0, ny: 0, rx: 0, ry: 0, seit: 0, besteD: 9, ms: 0, meide: [], want: null, hoch: 0, hochMs: 0, steckt: false, zug: null, wurfW: null };
     }
 
     const konvex = (a, b) => a.tx * b.ty - a.ty * b.tx < -1e-6;
@@ -681,6 +763,22 @@
       }
       if (P.phase === "ziehen") {
         if (!H) { P.phase = "zielen"; P.plan = null; return { x: S.ox, y: S.oy }; }
+        if (P.art.wurf && !P.wege && P.zug !== H && !P.steckt) {
+          // Holt Schwung: den Pickel ganz unter sich durchreissen, wo Platz ist.
+          P.zug = H;
+          P.wurfW = null;
+          P.seit = P.ms;
+          for (const [wx, wy] of [[0.25, 0.97], [0, 1], [-0.3, 0.95], [-0.55, 0.83], [0.5, 0.87]]) {
+            const x0 = H.x + H.nx * (RB + 0.1), y0 = H.y + H.ny * (RB + 0.1);
+            if (kern.schnitt(S.W, x0, y0, H.x + wx * 2.6, H.y + wy * 2.6, false) || kern.schnitt(S.W, S.x, S.y, x0, y0, false)) continue;
+            P.wurfW = { x: -wx * L, y: -wy * L };
+            break;
+          }
+        }
+        if (P.art.wurf && P.wurfW && P.zug === H) {
+          if (P.ms - P.seit < 600) return P.wurfW;
+          P.wurfW = null;
+        }
         if (!P.wege) { P.wege = zugWeg(S, H); P.wi = 0; P.besteD = 9; P.seit = P.ms; }
         let w = P.wege[P.wi];
         let d = abst(S.x, S.y, w.x, w.y);
@@ -720,11 +818,16 @@
       P.ms += K.TAKT_MS * K.EIN;
       P.meide = P.meide.filter((mm) => mm.bis > P.ms);
       let want = P.want || { x: S.ux, y: S.uy };
-      if (P.warte > 0) P.warte -= K.TAKT_MS * K.EIN;
+      if (P.warte > 0 && !(S.wurf > 0)) P.warte -= K.TAKT_MS * K.EIN;
       else want = planen(S, P);
       P.want = want;
-      // Am Pickel zieht er ruhig – ausser er will Schwung holen.
-      const tempo = S.haken && !P.art.schwung ? Math.min(P.art.tempo || 1e9, K.SCHWUNG_AB * 0.9) : P.art.tempo;
+      // Am Pickel zieht er ruhig – ausser er will Schwung holen. Kommt er so
+      // vier Sekunden lang nicht höher, zieht auch er wieder ruhig.
+      if (S.hoch > P.hoch + 0.3) { P.hoch = S.hoch; P.hochMs = P.ms; }
+      P.steckt = P.ms - P.hochMs > 4000;
+      // Fliegt er mit Wucht hinauf, lässt er sich tragen.
+      if (S.wurf > 0 && S.vy > 3) want = { x: -0.45, y: 0.8 };
+      const tempo = S.haken && ((!P.art.schwung && !P.art.wurf) || P.steckt) ? Math.min(P.art.tempo || 1e9, K.SCHWUNG_AB * 0.9) : P.art.tempo;
       if (tempo > 0) {
         const dx = want.x - P.ux, dy = want.y - P.uy, d = wurzel(dx * dx + dy * dy), m = tempo * K.TAKT_MS * K.EIN / 1000;
         if (d > m) { P.ux += (dx * m) / d; P.uy += (dy * m) / d; } else { P.ux = want.x; P.uy = want.y; }
@@ -779,6 +882,7 @@
     vor: null,              // das Tier einen Schritt zuvor – fürs Bild dazwischen
     teile: [],
     stoss: 0,
+    schweif: 0,
     blinzeln: 2,
     neig: 0,
     rastBlitz: { n: 0, t: -9 },
@@ -834,7 +938,8 @@
     if (!klWind) return;
     const laeuft = (state.phase === "spiel" || state.phase === "zuschauen") && !state.endet;
     const h = state.S ? state.S.y : 0;
-    klWind.laut?.(laeuft ? 0.14 + clamp(h / 80, 0, 1) * 0.22 : 0.05);
+    const flug = state.S?.wurf > 0 ? clamp(state.S.vy / K.WURF_VMAX, 0, 1) : 0;
+    klWind.laut?.(laeuft ? 0.14 + clamp(h / 80, 0, 1) * 0.22 + flug * 0.4 : 0.05);
     klWind.setze?.(clamp(h / 80, 0, 1));
   }
 
@@ -872,6 +977,17 @@
     }
   }
 
+  // Wer hinaufgespickt wird, zieht einen Schweif aus Schnee hinter sich her.
+  function schweif(dt) {
+    const S = state.S;
+    if (!S || !(S.wurf > 0.3) || S.vy < 3 || state.endet) { state.schweif = 0; return; }
+    state.schweif += dt * 70;
+    for (; state.schweif >= 1; state.schweif -= 1) {
+      const k = Math.random() * dt;
+      teil("staub", S.x - S.vx * k + (Math.random() - 0.5) * 0.34, S.y - S.vy * k - 0.2, S.vx * 0.12 + (Math.random() - 0.5) * 0.9, S.vy * 0.12, 0.45 + Math.random() * 0.45, 0.05 + Math.random() * 0.06, "rgba(226, 240, 255, 0.7)");
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Was der Kern meldet
   // ---------------------------------------------------------------------------
@@ -893,7 +1009,15 @@
         if (e.m === "glatt") splitter(e.x, e.y, 0, 1, 2, "#bff3f5");
         else funken(e.x, e.y, 0, 1, 2);
       } else if (e.art === "los") {
-        if (e.schwung >= K.REISS) {
+        if (e.wucht > 0.3) {
+          // Mit der Wucht vom letzten Mal: Es wird hinaufgespickt.
+          ton("pickel.wurf", { laut: 0.35 + 0.5 * e.wucht, hoehe: 0.8 + 0.4 * e.wucht }, 0);
+          ton("pickel.los", { laut: 0.6, hoehe: 1.25 }, 0);
+          splitter(e.x, e.y, 0, 1, 10 + Math.round(12 * e.wucht));
+          staub(S.x, S.y - K.RB, 8 + Math.round(12 * e.wucht), 1.5);
+          state.stoss = Math.max(state.stoss, 0.55 * e.wucht);
+          kids()?.vibrate?.([10, 20, 30]);
+        } else if (e.schwung >= K.REISS) {
           // Mit Schwung ausgerissen: Eis stiebt, und das Tier fliegt.
           ton("pickel.los", { laut: 0.55, hoehe: 1.25 }, 80);
           splitter(e.x, e.y, 0, 1, 6);
@@ -995,6 +1119,7 @@
   function nebenbei(dt) {
     state.stoss = Math.max(0, state.stoss - dt * 2.6);
     teileTakt(dt);
+    schweif(dt);
     state.blinzeln -= dt;
     if (state.blinzeln < -0.12) state.blinzeln = 2 + Math.random() * 3;
     const S = state.S;
@@ -1076,6 +1201,7 @@
     if (canvas.width !== view.pw) canvas.width = view.pw;
     if (canvas.height !== view.ph) canvas.height = view.ph;
     kacheln.clear();
+    bau = null;
     himmel.bild = null;
     ferne.bild = null;
     figuren.clear();
@@ -1139,70 +1265,104 @@
     };
   }
 
-  const himmel = { bild: null, stufe: -1 };
+  // Der Himmel wechselt auf den ersten 45 Metern zwölfmal die Stimmung. Der
+  // nächste entsteht Schritt für Schritt auf einem zweiten Bild (himmelMalen,
+  // yield), derweil steht noch der alte da – sonst hinge das Spiel jedes Mal
+  // kurz. Die Schritte wechseln sich mit denen der Wand ab (kachelVorrat),
+  // und nach jedem Himmel ist ein paar Bilder Pause.
+  const himmel = { bild: null, stufe: -1, neben: null, bau: null, pause: 0 };
+  let bildNr = 0;
   function zeichneHimmel(h) {
     const stufe = Math.round(clamp(h / 45, 0, 1) * 12);
-    if (!himmel.bild || himmel.stufe !== stufe) {
+    if (!himmel.bild) {
+      himmel.bild = leinwand(view.pw, view.ph);
+      himmel.neben = leinwand(view.pw, view.ph);
+      himmel.bau = null;
       himmel.stufe = stufe;
-      const F = stimmung((stufe / 12) * 45);
-      const w = view.pw, hh = view.ph;
-      const c = himmel.bild || leinwand(w, hh);
-      const k = c.getContext("2d");
-      const lg = k.createLinearGradient(0, 0, 0, hh);
-      lg.addColorStop(0, rgb(F.oben));
-      lg.addColorStop(0.55, rgb(F.mitte));
-      lg.addColorStop(1, rgb(F.unten));
-      k.fillStyle = lg;
-      k.fillRect(0, 0, w, hh);
-      // Sterne
-      const r = zufallVon(77);
-      const n = Math.round((w * hh) / 5200);
-      for (let i = 0; i < n; i += 1) {
-        const x = r() * w, y = r() * hh * 0.75, s = (0.5 + r() * 1.3) * view.dpr * 0.6;
-        k.globalAlpha = (0.25 + r() * 0.75) * (0.3 + F.k * 0.7) * (1 - y / (hh * 0.85));
-        k.fillStyle = r() < 0.15 ? "#ffe9c8" : "#eef4ff";
-        k.fillRect(x, y, s, s);
+      for (const schritt of himmelMalen(himmel.bild, stufe)) void schritt;
+    } else if (himmel.pause > 0) himmel.pause -= 1;
+    else if (bildNr % 2 === 0 && (himmel.bau || himmel.stufe !== stufe)) {
+      himmel.bau ||= { stufe, schritte: himmelMalen(himmel.neben, stufe) };
+      if (malSchritt(himmel.bau.schritte)) {
+        [himmel.bild, himmel.neben] = [himmel.neben, himmel.bild];
+        himmel.stufe = himmel.bau.stufe;
+        himmel.bau = null;
+        himmel.pause = 40;
       }
-      k.globalAlpha = 1;
-      // Nordlicht: grüne Vorhänge
-      const nr = zufallVon(19);
-      k.globalCompositeOperation = "lighter";
-      for (let v = 0; v < 3; v += 1) {
-        const y0 = hh * (0.12 + v * 0.07), amp = hh * 0.05, breit = hh * (0.18 + nr() * 0.08);
-        const ph = nr() * 6;
-        for (let x = -20; x < w + 20; x += Math.max(2, Math.round(3 * view.dpr))) {
-          const y = y0 + Math.sin(x / (w * 0.22) + ph) * amp + Math.sin(x / (w * 0.07) + ph * 2) * amp * 0.25;
-          const gr = k.createLinearGradient(0, y, 0, y + breit);
-          const a = F.nord * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(x / (w * 0.05) + v))) * 0.5;
-          gr.addColorStop(0, "rgba(80, 255, 170, 0)");
-          gr.addColorStop(0.25, `rgba(80, 255, 170, ${a})`);
-          gr.addColorStop(1, "rgba(60, 120, 255, 0)");
-          k.fillStyle = gr;
-          k.fillRect(x, y, Math.max(2, Math.round(3 * view.dpr)), breit);
-        }
-      }
-      k.globalCompositeOperation = "source-over";
-      // Der Mond
-      const mx = w * 0.8, my = hh * 0.17, mr = Math.min(w, hh) * 0.045;
-      const halo = k.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 6);
-      halo.addColorStop(0, "rgba(255, 250, 230, 0.35)");
-      halo.addColorStop(1, "rgba(255, 250, 230, 0)");
-      k.fillStyle = halo;
-      k.fillRect(mx - mr * 6, my - mr * 6, mr * 12, mr * 12);
-      k.fillStyle = "#fbf6e4";
-      k.beginPath();
-      k.arc(mx, my, mr, 0, TAU);
-      k.fill();
-      k.fillStyle = "rgba(200, 190, 160, 0.35)";
-      [[-0.3, -0.2, 0.25], [0.25, 0.1, 0.18], [-0.05, 0.35, 0.14]].forEach(([dx, dy, rr]) => {
-        k.beginPath();
-        k.arc(mx + dx * mr, my + dy * mr, rr * mr, 0, TAU);
-        k.fill();
-      });
-      himmel.bild = c;
-      himmel.F = F;
     }
     g.drawImage(himmel.bild, 0, 0);
+  }
+
+  // Ein Schritt eines Bildes, das nebenher entsteht; true, wenn es fertig ist.
+  // Der Browser malt sonst erst, wenn das Bild gebraucht wird – alles auf
+  // einmal. Ein Punkt daraus, irgendwohin gelegt, und er malt jetzt.
+  const tupfer = leinwand(1, 1).getContext("2d");
+  function malSchritt(schritte) {
+    const { value, done } = schritte.next();
+    if (value) tupfer.drawImage(value, 0, 0, 1, 1, 0, 0, 1, 1);
+    return done;
+  }
+
+  function* himmelMalen(c, stufe) {
+    const F = stimmung((stufe / 12) * 45);
+    const w = view.pw, hh = view.ph;
+    const k = c.getContext("2d");
+    const lg = k.createLinearGradient(0, 0, 0, hh);
+    lg.addColorStop(0, rgb(F.oben));
+    lg.addColorStop(0.55, rgb(F.mitte));
+    lg.addColorStop(1, rgb(F.unten));
+    k.fillStyle = lg;
+    k.fillRect(0, 0, w, hh);
+    yield c;
+    // Sterne
+    const r = zufallVon(77);
+    const n = Math.round((w * hh) / 5200);
+    for (let i = 0; i < n; i += 1) {
+      const x = r() * w, y = r() * hh * 0.75, s = (0.5 + r() * 1.3) * view.dpr * 0.6;
+      k.globalAlpha = (0.25 + r() * 0.75) * (0.3 + F.k * 0.7) * (1 - y / (hh * 0.85));
+      k.fillStyle = r() < 0.15 ? "#ffe9c8" : "#eef4ff";
+      k.fillRect(x, y, s, s);
+    }
+    k.globalAlpha = 1;
+    yield c;
+    // Nordlicht: grüne Vorhänge
+    const nr = zufallVon(19);
+    k.globalCompositeOperation = "lighter";
+    for (let v = 0; v < 3; v += 1) {
+      const y0 = hh * (0.12 + v * 0.07), amp = hh * 0.05, breit = hh * (0.18 + nr() * 0.08);
+      const ph = nr() * 6;
+      let n = 0;
+      for (let x = -20; x < w + 20; x += Math.max(2, Math.round(3 * view.dpr))) {
+        if ((n += 1) % 48 === 0) yield c;
+        const y = y0 + Math.sin(x / (w * 0.22) + ph) * amp + Math.sin(x / (w * 0.07) + ph * 2) * amp * 0.25;
+        const gr = k.createLinearGradient(0, y, 0, y + breit);
+        const a = F.nord * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(x / (w * 0.05) + v))) * 0.5;
+        gr.addColorStop(0, "rgba(80, 255, 170, 0)");
+        gr.addColorStop(0.25, `rgba(80, 255, 170, ${a})`);
+        gr.addColorStop(1, "rgba(60, 120, 255, 0)");
+        k.fillStyle = gr;
+        k.fillRect(x, y, Math.max(2, Math.round(3 * view.dpr)), breit);
+      }
+    }
+    k.globalCompositeOperation = "source-over";
+    // Der Mond
+    const mx = w * 0.8, my = hh * 0.17, mr = Math.min(w, hh) * 0.045;
+    const halo = k.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 6);
+    halo.addColorStop(0, "rgba(255, 250, 230, 0.35)");
+    halo.addColorStop(1, "rgba(255, 250, 230, 0)");
+    k.fillStyle = halo;
+    k.fillRect(mx - mr * 6, my - mr * 6, mr * 12, mr * 12);
+    k.fillStyle = "#fbf6e4";
+    k.beginPath();
+    k.arc(mx, my, mr, 0, TAU);
+    k.fill();
+    k.fillStyle = "rgba(200, 190, 160, 0.35)";
+    [[-0.3, -0.2, 0.25], [0.25, 0.1, 0.18], [-0.05, 0.35, 0.14]].forEach(([dx, dy, rr]) => {
+      k.beginPath();
+      k.arc(mx + dx * mr, my + dy * mr, rr * mr, 0, TAU);
+      k.fill();
+    });
+    return c;
   }
 
   // Zwei Bergketten und das Nebelmeer, je eine Kachel, die waagrecht wiederholt wird.
@@ -1336,11 +1496,31 @@
 
   // Die Wand: Kacheln zu fünf Metern Höhe, einmal gemalt.
   const KACHEL_H = 5;
+  // Eine Kachel zu malen dauert länger als ein Bild. Darum entstehen die
+  // nächsten zwei über dem Bild auf Vorrat, je Bild ein Schritt (kachelMalen,
+  // yield) – wer hinaufgespickt wird, fliegt in einer Drittelsekunde an einer
+  // vorbei. Fehlt trotzdem eine, die schon zu sehen ist, wird sie sofort
+  // fertig gemalt.
   const kacheln = new Map();
+  let bau = null;         // die Kachel, die gerade entsteht: { k, schritte }
   const FELS = ["#46506e", "#333b58", "#252b44"];
   function kachelHolen(k) {
-    const alt = kacheln.get(k);
-    if (alt) return alt;
+    if (!kacheln.has(k)) {
+      const schritte = bau?.k === k ? bau.schritte : kachelMalen(k);
+      while (!schritte.next().done);
+      if (bau?.k === k) bau = null;
+    }
+    return kacheln.get(k);
+  }
+  function kachelVorrat(k1) {
+    if (!bau) {
+      const k = kacheln.has(k1 + 1) ? k1 + 2 : k1 + 1;
+      if (kacheln.has(k)) return;
+      bau = { k, schritte: kachelMalen(k) };
+    }
+    if (malSchritt(bau.schritte)) bau = null;
+  }
+  function* kachelMalen(k) {
     const S = state.S, W = S.W, m = view.m;
     kern.weltBis(W, (k + 2) * KACHEL_H);
     const y0 = k * KACHEL_H, y1 = y0 + KACHEL_H;
@@ -1375,13 +1555,14 @@
     pfad();
     z.fillStyle = FELS[2];
     z.fill();
+    yield c;
     z.save();
     z.clip();
     // Zur Oberfläche hin heller: breite Striche längs der Kante (über die
     // Kachelgrenze hinweg gleich, darum ohne Nähte).
     z.lineJoin = "round";
     z.lineCap = "round";
-    [[3.2, FELS[1], 0.55], [1.7, FELS[1], 0.7], [0.8, FELS[0], 0.6]].forEach(([b, f, a]) => {
+    for (const [b, f, a] of [[3.2, FELS[1], 0.55], [1.7, FELS[1], 0.7], [0.8, FELS[0], 0.6]]) {
       z.globalAlpha = a;
       z.strokeStyle = f;
       z.lineWidth = b;
@@ -1389,7 +1570,8 @@
       z.moveTo(kette[0].x0, kette[0].y0);
       kette.forEach((E) => z.lineTo(E.x1, E.y1));
       z.stroke();
-    });
+      yield c;
+    }
     z.globalAlpha = 1;
     const r = zufallVon(k * 977 + 13);
     // Schichten und Risse
@@ -1410,6 +1592,7 @@
       const s = 0.02 + r() * 0.05;
       z.fillRect(x, y, s, s);
     }
+    yield c;
     // Die Haut der Wand: Eis, Glatteis, Fels – nach innen.
     z.lineCap = "butt";
     kette.forEach((E) => {
@@ -1446,6 +1629,7 @@
         z.stroke();
       }
     });
+    yield c;
     // Glanz auf dem Glatteis, Kratzer im Eis.
     kette.forEach((E) => {
       const n = Math.floor(E.len / 0.22);
@@ -1470,6 +1654,7 @@
       }
     });
     z.restore();
+    yield c;
     z.lineCap = "round";
     // Schnee auf allem, was nach oben schaut; Mondlicht auf den Kanten.
     kette.forEach((E) => {
@@ -1528,13 +1713,15 @@
       z.closePath();
       z.fill();
     });
-    const t = { c, xa, xb, y0, y1 };
-    kacheln.set(k, t);
-    if (kacheln.size > 6) {
-      const aelteste = kacheln.keys().next().value;
-      kacheln.delete(aelteste);
+    kacheln.set(k, { c, xa, xb, y0, y1 });
+    if (kacheln.size > 7) {
+      // Weg kommt, was am weitesten vom Bild liegt.
+      const mitte = kam.y / KACHEL_H - 0.5;
+      let fern = k, d = -1;
+      for (const n of kacheln.keys()) if (n !== k && Math.abs(n - mitte) > d) { d = Math.abs(n - mitte); fern = n; }
+      kacheln.delete(fern);
     }
-    return t;
+    return c;
   }
 
   function zeichneWand() {
@@ -1561,6 +1748,7 @@
         g.fillRect(rx, y, view.pw - rx, Math.round(KACHEL_H * m) + 1);
       }
     }
+    if (bildNr % 2) kachelVorrat(k1);
   }
 
   // Das Glühen am Rastband: ein weicher, warmer Fleck, einmal gemalt.
@@ -1669,9 +1857,9 @@
       k.fillStyle = "#fffaf0";
       k.fillRect(0.205, 0.17, 0.022, 0.04);
       k.fillRect(0.229, 0.17, 0.022, 0.04);
-      if (miene === "angst") {
+      if (miene === "angst" || miene === "jubel") {
         k.fillStyle = "#3a1d14";
-        ellipse(k, 0.215, 0.205, 0.03, 0.025);
+        if (miene === "jubel") ellipse(k, 0.205, 0.185, 0.055, 0.05); else ellipse(k, 0.215, 0.205, 0.03, 0.025);
         k.fill();
       }
     }
@@ -1695,7 +1883,7 @@
           k.stroke();
           return;
         }
-        const r = miene === "angst" ? 0.05 : 0.042;
+        const r = miene === "angst" || miene === "jubel" ? 0.05 : 0.042;
         k.fillStyle = "#ffffff";
         k.beginPath();
         k.arc(x, y, r, 0, TAU);
@@ -1828,7 +2016,7 @@
 
   function zeichneTier(o, S) {
     const m = view.m;
-    const miene = state.endet ? "zu" : (!S.haken && S.vy < -4) ? "angst" : (S.haken && (S.uy < -0.6)) ? "zieh" : state.blinzeln < 0 ? "zu" : "offen";
+    const miene = state.endet ? "zu" : S.wurf > 0.3 && S.vy > 2 ? "jubel" : (!S.haken && S.vy < -4) ? "angst" : (S.haken && (S.uy < -0.6)) ? "zieh" : state.blinzeln < 0 ? "zu" : "offen";
     const w = state.neig;
     const c = Math.cos(w), s = Math.sin(w);
     const px = X(o.x), py = Y(o.y);
@@ -1986,6 +2174,7 @@
     g.globalCompositeOperation = "source-over";
     X = (x) => view.bx + (x - kam.x) * m + dx;
     Y = (y) => view.by - (y - kam.y) * m + dy;
+    bildNr += 1;
     zeichneHimmel(kam.y);
     zeichneFerne();
     zeichneWand();
@@ -2085,6 +2274,7 @@
     shell.setCount(0);
     gegner?.runde();
     kacheln.clear();
+    bau = null;
 
     shell.clear();
     state.beruehrung = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
@@ -2170,10 +2360,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "iceAxe", fassung: "p2", zufall, einheit: "Meter", nochmal: zuschauenStarten,
+    host, spiel: "iceAxe", fassung: "p3", zufall, einheit: "Meter", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "iceAxe", host, art: "tempo", fassung: "p2", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "iceAxe", host, art: "tempo", fassung: "p3", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();

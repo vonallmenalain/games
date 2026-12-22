@@ -637,11 +637,13 @@
     "spiegelkabinett.aus": { s: "ab-sanft" },
     // Pickel: der Hieb ins Eis, das Abgleiten am Fels, das Rutschen auf
     // Glatteis, das Lösen, Landung und Sturz, das Rastband, die letzten
-    // Sekunden, das Ende und der Nachtwind an der Wand.
+    // Sekunden, das Ende und der Nachtwind an der Wand; «hui», wenn es das Tier
+    // hinaufspickt.
     "pickel.eis": { s: "stich" },
     "pickel.fels": { s: "klack" },
     "pickel.rutsch": { s: "rip" },
     "pickel.los": { s: "knirsch" },
+    "pickel.wurf": { s: "hui" },
     "pickel.landung": { s: "schnee-landung" },
     "pickel.sturz": { s: "schnee-sturz" },
     "pickel.rast": { s: "harfe" },
@@ -1421,6 +1423,15 @@
       rausch(t, { dauer: 0.07, typ: "lowpass", f: 900 * h, f2: 400 * h, q: 0.8, a: 0.006, r: 0.05, laut: 0.3 });
       for (let i = 0; i < 3; i += 1) rausch(t + 0.008 + Math.random() * 0.04, { dauer: 0.015, f: 1800 * h + Math.random() * 900, q: 2.5, r: 0.012, laut: 0.07 });
     },
+    // Hui! Einer wird hinaufgespickt: die Luft zischt, und er jauchzt, bis er
+    // oben ist. hoehe (0,8 … 1,2): je mehr Wucht, desto höher und länger.
+    hui: (t, o) => {
+      const h = Math.max(0.6, Math.min(1.4, Number(o?.hoehe) || 1)), lang = 0.55 * h * h;
+      ton(110, t, { f2: 55, gleit: 0.12, a: 0.002, r: 0.16, laut: 0.4 });
+      rausch(t, { dauer: 0.25 + lang, f: 700, f2: 3400 * h, q: 0.9, a: 0.05, r: 0.15 + lang * 0.7, laut: 0.4 });
+      ton(430, t + 0.04, { f2: 1350 * h, gleit: lang, a: 0.03, h: lang * 0.75, r: 0.22, laut: 0.2, vib: 13 });
+      ton(860, t + 0.04, { f2: 2700 * h, gleit: lang, a: 0.03, h: lang * 0.7, r: 0.16, laut: 0.045, vib: 13 });
+    },
     // Eine Klinge wird gezogen: Stahl schleift hell nach oben und singt nach.
     klinge: (t, o) => {
       const h = Number(o?.hoehe) || 1;
@@ -1606,7 +1617,7 @@
     "blitz-fang": -1.0, einschlag: -4.8, donner: -1.2,
     pieps: -1.5, knirschen: 7.0, sonde: 5.0, schaufel: 8.5, aufatmen: 1.5,
     knirsch: 12.6, eiswuerfel: 10.6,
-    hackbrett: 3.4, "hackbrett-fehl": 1.0, klavier: -1.5, frucht: 0.8, klinge: 3.9,
+    hackbrett: 3.4, "hackbrett-fehl": 1.0, klavier: -1.5, frucht: 0.8, klinge: 3.9, hui: -3.1,
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {

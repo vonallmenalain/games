@@ -648,7 +648,7 @@
     // Das Murmeltier: a, b, wo es ist (Dezimeter), c der Finger als Zahl ((x + 64) + 128 · (y + 64), x, y in
     // Vierzigstelmetern vom Tier aus), nach dem Ende mit 16384. Gelesen wird alle drei Schritte; der Aufstieg
     // entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – pickel.js, zuschauenTakt.
-    iceAxe: { fassung: "p2" },
+    iceAxe: { fassung: "p3" },
     // Der Glühwurm: a, b, wo er ist (Zweitausendstel des Weiher-Radius), c 1 links, 2 rechts, 4 erloschen,
     // dazu 8 je geholtes Licht. Die Lichter kommen beim Zuschauen aus der Saat, die Spur entsteht aus den
     // Orten neu – gluehwurm.js, zuschauenTakt.
