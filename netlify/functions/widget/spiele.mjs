@@ -111,4 +111,5 @@ export const SPIELE = {
   "flagThrow": ["Fahnenschwinger", "Punkte"],
   "swissWrestling": ["Hosenlupf", "Punkte"],
   "primaDonna": ["Primadonna", "Punkte"],
+  "whipCrack": ["Geisselchlöpfer", "Punkte"],
 };

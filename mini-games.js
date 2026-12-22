@@ -171,6 +171,7 @@
     { id: "flagThrow", seite: "fahnenschwinger", page: "fahnenschwinger" },
     { id: "swissWrestling", seite: "hosenlupf", page: "hosenlupf" },
     { id: "primaDonna", seite: "primadonna", page: "primadonna" },
+    { id: "whipCrack", seite: "geisselchloepfer", page: "geisselchloepfer" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -236,6 +237,7 @@
     flagThrow: "2026-12-22",
     swissWrestling: "2026-12-22",
     primaDonna: "2026-12-22",
+    whipCrack: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -425,6 +427,9 @@
     swissWrestling: 9,
     // Primadonna: Neu (Dezember 2026), noch nicht eingestuft
     primaDonna: 9,
+    // Geisselchlöpfer: Mit dem Finger eine gerechnete Peitsche schwingen; nur wo die Spitze umschlägt, knallt es und
+    // lösen sich Geister auf. Drei Laternen hüten, Nebel in WebGL.
+    whipCrack: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -783,6 +788,10 @@
     // Primadonna: a die Tonhöhe ihrer Stimme (Zehntel-Halbtöne, 0: sie schweigt), b die Seile des
     // Leuchters, c die Höhe des Fingers (Promille) mal 8, dazu 1, solange sie singt, und 4 am Ende
     primaDonna: { fassung: "p1", eingabe: "c" },
+    // Geisselchlöpfer: a und b, wo die Hand ist (1/60 Einheit), c der Knall in diesen drei Schritten (Ort,
+    // Tempo, Schritt; + 4 am Ende); aus Saat und Knallen entsteht der Lauf neu, die Schnur wird aus der
+    // Hand nachgezeichnet.
+    whipCrack: { fassung: "g1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

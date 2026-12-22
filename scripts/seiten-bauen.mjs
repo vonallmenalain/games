@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-27";
+export const FASSUNG = "2026-12-22-28";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -712,6 +712,12 @@ export const SPIELE = [
     titel: "Primadonna", buehne: { id: "pri-stage", klasse: "cm-stage pri-stage" },
     text: "Dein Finger ist die Stimme: halten, singen, Gläser zersingen – ein barockes Papiertheater mit Wolken an Schnüren, Zahnrädern und einer Primadonna, deren Rock sich mit der Tonhöhe ausfährt. Kristallgläser kommen ihr entgegen, jedes auf seinem Ton, und zusammen ergeben sie berühmte Arien von der Ode an die Freude bis zur Königin der Nacht. Loslassen heisst Luft holen; Rotes darf die Stimme nie treffen. Jeder Fehler zerreisst eines der drei Seile, an denen der Kronleuchter hängt.",
     baut: "das barocke Papiertheater mit der Primadonna, ihrer Stimme als leuchtendem Band, den Kristallgläsern und dem Kronleuchter",
+  },
+  {
+    seite: "geisselchloepfer", spiel: "whipCrack", page: "geisselchloepfer", js: "geisselchloepfer.js",
+    titel: "Geisselchlöpfer", buehne: { id: "gei-stage", klasse: "cm-stage gei-stage" },
+    text: "Geisselchlöpfer: Nur der Knall vertreibt die Wintergeister – Ein verschneiter Dorfplatz in der blauen Stunde, dichter Nebel, drei Laternen und eine Geissel aus Licht. Ausholen, zuschlagen, zurückziehen: Wo die Spitze umschlägt, knallt es, der Nebel reisst auf und die Geister lösen sich. Mehrere mit einem Knall geben mehr Punkte. Holzmasken brauchen zwei Knalle, Kinder mit Räbeliechtli darf keiner treffen, der Westwind drückt die Schnur ab, und der Wilde Mann trägt drei Glocken. Geht die letzte Laterne aus, ist die Nacht verloren.",
+    baut: "geisselchloepfer.js",
   },
 ];
 
