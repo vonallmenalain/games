@@ -1129,7 +1129,7 @@ h2 {
    rechnete der Browser über das Seitenverhältnis sonst auch die Höhe
    kleiner, und unter der Welt bliebe ein Streifen frei. */
 .tb-platz, .br-platz, .dr-platz, .li-platz, .tf-platz, .dt-platz, .ph-platz, .ml-platz, .sl-platz, .hf-platz,
-.bl-platz, .sk-platz, .fr-platz, .kh-platz, .st-platz, .hw-platz, .ef-platz, .gl-platz, .zr-platz, .am-platz, .fe-platz, .fk-platz, .zf-platz, .fh-platz, .kn-platz, .es-platz, .gw-platz, .kf-platz, .dl-platz, .sm-platz, .bf-platz, .mr-platz, .sg-platz, .sb-platz, .wa-platz, .pw-platz, .lb-platz, .gt-platz, .kg-platz, .sn-platz, .fu-platz, .wk-platz, .dw-platz, .hb-platz, .zd-platz, .hh-platz, .kb-platz, .fw-platz, .bz-platz, .lp-platz, .db-platz, .smr-platz, .stm-platz, .hbr-platz, .ssf-platz, .flz-platz, .tfl-platz, .lht-platz, .dpg-platz, .spk-platz, .pkl-platz, .glw-platz, .trs-platz, .flg-platz, .ebo-platz, .eip-platz, .zds-platz, .sth-platz, .lta-platz, .klz-platz, .tyl-platz, .aps-platz, .mus-platz, .mot-platz, .kal-platz, .zap-platz, .rsp-platz, .jhz-platz, .fux-platz, .dra-platz, .toe-platz, .box-platz, .cha-platz, .abb-platz, .fah-platz, .hos-platz, .pri-platz {
+.bl-platz, .sk-platz, .fr-platz, .kh-platz, .st-platz, .hw-platz, .ef-platz, .gl-platz, .zr-platz, .am-platz, .fe-platz, .fk-platz, .zf-platz, .fh-platz, .kn-platz, .es-platz, .gw-platz, .kf-platz, .dl-platz, .sm-platz, .bf-platz, .mr-platz, .sg-platz, .sb-platz, .wa-platz, .pw-platz, .lb-platz, .gt-platz, .kg-platz, .sn-platz, .fu-platz, .wk-platz, .dw-platz, .hb-platz, .zd-platz, .hh-platz, .kb-platz, .fw-platz, .bz-platz, .lp-platz, .db-platz, .smr-platz, .stm-platz, .hbr-platz, .ssf-platz, .flz-platz, .tfl-platz, .lht-platz, .dpg-platz, .spk-platz, .pkl-platz, .glw-platz, .trs-platz, .flg-platz, .ebo-platz, .eip-platz, .zds-platz, .sth-platz, .lta-platz, .klz-platz, .tyl-platz, .aps-platz, .mus-platz, .mot-platz, .kal-platz, .zap-platz, .rsp-platz, .jhz-platz, .fux-platz, .dra-platz, .toe-platz, .box-platz, .cha-platz, .abb-platz, .fah-platz, .hos-platz, .pri-platz, .gei-platz, .bur-platz, .kgl-platz, .wfk-platz {
   position: absolute;
   inset: 0;
 }
@@ -1149,7 +1149,7 @@ h2 {
    Form: Ihre Fläche ist die ganze Spielfläche, ohne Seitenverhältnis. */
 .hd-feld, .zs-feld, .bh-feld,
 .jg-feld, .ts-feld, .fs-feld, .hl-feld, .fm-feld, .nj-feld, .fd-feld, .sw-feld, .wl-feld, .kw-feld, .sh-feld, .ek-feld, .ff-feld,
-.gl-feld, .zr-feld, .am-feld, .fe-feld, .fk-feld, .zf-feld, .fh-feld, .kn-feld, .es-feld, .gw-feld, .kf-feld, .dl-feld, .sm-feld, .bf-feld, .mr-feld, .sg-feld, .sb-feld, .wa-feld, .pw-feld, .lb-feld, .gt-feld, .kg-feld, .sn-feld, .hk-feld, .fu-feld, .wk-feld, .dw-feld, .hb-feld, .zd-feld, .di-feld, .hh-feld, .kb-feld, .fw-feld, .bz-feld, .lp-feld, .db-feld, .smr-feld, .stm-feld, .hbr-feld, .ssf-feld, .flz-feld, .tfl-feld, .lht-feld, .dpg-feld, .spk-feld, .pkl-feld, .glw-feld, .trs-feld, .flg-feld, .ebo-feld, .eip-feld, .zds-feld, .sth-feld, .lta-feld, .klz-feld, .tyl-feld, .aps-feld, .mus-feld, .mot-feld, .kal-feld, .zap-feld, .rsp-feld, .jhz-feld, .fux-feld, .dra-feld, .toe-feld, .box-feld, .cha-feld, .abb-feld, .fah-feld, .hos-feld, .pri-feld {
+.gl-feld, .zr-feld, .am-feld, .fe-feld, .fk-feld, .zf-feld, .fh-feld, .kn-feld, .es-feld, .gw-feld, .kf-feld, .dl-feld, .sm-feld, .bf-feld, .mr-feld, .sg-feld, .sb-feld, .wa-feld, .pw-feld, .lb-feld, .gt-feld, .kg-feld, .sn-feld, .hk-feld, .fu-feld, .wk-feld, .dw-feld, .hb-feld, .zd-feld, .di-feld, .hh-feld, .kb-feld, .fw-feld, .bz-feld, .lp-feld, .db-feld, .smr-feld, .stm-feld, .hbr-feld, .ssf-feld, .flz-feld, .tfl-feld, .lht-feld, .dpg-feld, .spk-feld, .pkl-feld, .glw-feld, .trs-feld, .flg-feld, .ebo-feld, .eip-feld, .zds-feld, .sth-feld, .lta-feld, .klz-feld, .tyl-feld, .aps-feld, .mus-feld, .mot-feld, .kal-feld, .zap-feld, .rsp-feld, .jhz-feld, .fux-feld, .dra-feld, .toe-feld, .box-feld, .cha-feld, .abb-feld, .fah-feld, .hos-feld, .pri-feld, .gei-feld, .bur-feld, .kgl-feld, .wfk-feld {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -1164,7 +1164,7 @@ h2 {
 .bl-prompt, .sk-prompt, .fr-prompt, .kh-prompt, .st-prompt,
 .hd-prompt, .zs-prompt, .bh-prompt,
 .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
-.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .sn-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt, .flz-prompt, .tfl-prompt, .lht-prompt, .dpg-prompt, .spk-prompt, .pkl-prompt, .glw-prompt, .trs-prompt, .flg-prompt, .ebo-prompt, .eip-prompt, .zds-prompt, .sth-prompt, .lta-prompt, .klz-prompt, .tyl-prompt, .aps-prompt, .mus-prompt, .mot-prompt, .kal-prompt, .zap-prompt, .rsp-prompt, .jhz-prompt, .fux-prompt, .dra-prompt, .toe-prompt, .box-prompt, .cha-prompt, .abb-prompt, .fah-prompt, .hos-prompt, .pri-prompt {
+.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .sn-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt, .flz-prompt, .tfl-prompt, .lht-prompt, .dpg-prompt, .spk-prompt, .pkl-prompt, .glw-prompt, .trs-prompt, .flg-prompt, .ebo-prompt, .eip-prompt, .zds-prompt, .sth-prompt, .lta-prompt, .klz-prompt, .tyl-prompt, .aps-prompt, .mus-prompt, .mot-prompt, .kal-prompt, .zap-prompt, .rsp-prompt, .jhz-prompt, .fux-prompt, .dra-prompt, .toe-prompt, .box-prompt, .cha-prompt, .abb-prompt, .fah-prompt, .hos-prompt, .pri-prompt, .gei-prompt, .bur-prompt, .kgl-prompt, .wfk-prompt {
   position: absolute;
   top: 12px;
   left: 50%;
@@ -4159,6 +4159,113 @@ h2 {
 
 
 
+/* === Geisselchlöpfer (geisselchloepfer.js) – Anfang ============================== */
+.gei-stage {
+  --cm-accent: #E9A53A;
+  --cm-accent-dark: #1d2c62;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.gei-stage:not([data-phase="intro"]) .gei-prompt { opacity: 0; }
+.gei-prompt { transition: opacity 0.3s ease; }
+.gei-prompt.gei-unten { top: auto; bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
+.gei-feld { width: 100%; background: #16204a; }
+.gei-canvas, .gei-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.gei-hud { pointer-events: none; }
+@media (hover: hover) and (pointer: fine) {
+  .gei-stage[data-phase="play"] .gei-feld { cursor: none; }
+}
+/* === Geisselchlöpfer – Ende ======================================================= */
+
+
+
+.bur-stage {
+  --cm-accent: #C9351F;
+  --cm-accent-dark: #22449a;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.bur-feld { width: 100%; overflow: hidden; background: #e6d6b2; }
+.bur-canvas { display: block; width: 100%; height: 100%; }
+/* Die Gegner auf ihren Wolken. */
+.bur-schild { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Der Satz vor dem Start: ein Pergamentstreifen, mit Tinte umfahren. */
+.bur-stage .bur-prompt {
+  max-width: min(92%, 44rem);
+  padding: 0.55em 0.95em;
+  background: #f8eed6;
+  color: #2b1a10;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  text-shadow: none;
+  border: 0;
+  border-radius: 3px;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 0 0 2px #2b1a10, 0 0 0 5px #c9351f, 0 6px 18px rgba(30, 14, 6, 0.4);
+  transition: opacity 0.2s ease;
+}
+.bur-stage .bur-prompt.bur-unten { top: auto; bottom: calc(14px + var(--safe-bottom, 0px)); }
+.bur-stage:not([data-phase="intro"]) .bur-prompt { opacity: 0; }
+
+
+
+/* === Kugellabyrinth (kugellabyrinth.js) – Anfang ================================ */
+.kgl-stage {
+  --cm-accent: #C98A3A;
+  --cm-accent-dark: #7a4a18;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.kgl-stage:not([data-phase="intro"]) .kgl-prompt { opacity: 0; }
+.kgl-prompt { transition: opacity 0.4s ease; }
+.kgl-feld { width: 100%; background: #1c0608; }
+.kgl-canvas,
+.kgl-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.kgl-hud { pointer-events: none; }
+/* Unter dem Finger: ein Messingring, wo er aufliegt, und wie weit er gerade zieht. */
+.kgl-waage { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; pointer-events: none; transition: opacity 0.16s ease; }
+.kgl-waage-an { opacity: 1; }
+.kgl-waage::before { content: ""; position: absolute; left: calc(-1 * var(--weite, 70px)); top: calc(-1 * var(--weite, 70px)); width: calc(2 * var(--weite, 70px)); height: calc(2 * var(--weite, 70px)); box-sizing: border-box; border: 2px solid rgba(255, 214, 140, 0.34); border-radius: 50%; }
+.kgl-punkt { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; box-sizing: border-box; border: 2px solid rgba(255, 232, 186, 0.75); background: rgba(255, 206, 120, 0.2); }
+/* === Kugellabyrinth – Ende ====================================================== */
+
+
+
+/* === Wanderfalke (wanderfalke.js) – Anfang ====================================== */
+.wfk-stage {
+  --cm-accent: #3E74C9;
+  --cm-accent-dark: #1d3b78;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.wfk-stage:not([data-phase="intro"]) .wfk-prompt { opacity: 0; }
+.wfk-prompt { transition: opacity 0.4s ease; text-wrap: balance; }
+.wfk-feld { width: 100%; background: #8fb4dc; }
+.wfk-canvas,
+.wfk-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.wfk-hud { pointer-events: none; }
+/* Für Neue: ein Wort am Ort, wenn etwas zum ersten Mal kommt. */
+.wfk-hinweis { position: absolute; left: 50%; top: 24%; max-width: calc(100% - 32px); padding: 9px 18px; border-radius: 999px; background: rgba(22, 40, 84, 0.72); color: #ffffff; font-weight: 800; font-size: clamp(16px, 4.6vw, 21px); line-height: 1.2; text-align: center; text-wrap: balance; pointer-events: none; opacity: 0; transform: translate(-50%, 6px); transition: opacity 0.16s ease, transform 0.16s ease; }
+.wfk-hinweis-an { opacity: 1; transform: translate(-50%, 0); }
+.wfk-hinweis-not { background: rgba(196, 24, 44, 0.9); }
+@media (max-height: 480px) { .wfk-hinweis { top: 18%; font-size: 16px; } }
+/* === Wanderfalke – Ende ========================================================= */
+
+
+
 /* === Fallschirm (fallschirm.js) – Anfang ======================================== */
 .fs-stage {
   --cm-accent: #F5A623;
@@ -6887,7 +6994,7 @@ h2 {
   .bl-prompt, .sk-prompt, .fr-prompt, .kh-prompt, .st-prompt,
   .hd-prompt, .zs-prompt, .bh-prompt,
   .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
-.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt, .flz-prompt, .tfl-prompt, .lht-prompt, .dpg-prompt, .spk-prompt, .pkl-prompt, .glw-prompt, .trs-prompt, .flg-prompt, .ebo-prompt, .eip-prompt, .zds-prompt, .sth-prompt, .lta-prompt, .klz-prompt, .tyl-prompt, .aps-prompt, .mus-prompt, .mot-prompt, .kal-prompt, .zap-prompt, .rsp-prompt, .jhz-prompt, .fux-prompt, .dra-prompt, .toe-prompt, .box-prompt, .cha-prompt, .abb-prompt, .fah-prompt, .hos-prompt, .pri-prompt {
+.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt, .flz-prompt, .tfl-prompt, .lht-prompt, .dpg-prompt, .spk-prompt, .pkl-prompt, .glw-prompt, .trs-prompt, .flg-prompt, .ebo-prompt, .eip-prompt, .zds-prompt, .sth-prompt, .lta-prompt, .klz-prompt, .tyl-prompt, .aps-prompt, .mus-prompt, .mot-prompt, .kal-prompt, .zap-prompt, .rsp-prompt, .jhz-prompt, .fux-prompt, .dra-prompt, .toe-prompt, .box-prompt, .cha-prompt, .abb-prompt, .fah-prompt, .hos-prompt, .pri-prompt, .gei-prompt, .bur-prompt, .kgl-prompt, .wfk-prompt {
     top: calc(var(--cm-oben) + 8px);
   }
   .tb-combo, .br-combo { top: calc(var(--cm-oben) + 10px); }

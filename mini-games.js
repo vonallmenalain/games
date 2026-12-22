@@ -171,6 +171,10 @@
     { id: "flagThrow", seite: "fahnenschwinger", page: "fahnenschwinger" },
     { id: "swissWrestling", seite: "hosenlupf", page: "hosenlupf" },
     { id: "primaDonna", seite: "primadonna", page: "primadonna" },
+    { id: "whipCrack", seite: "geisselchloepfer", page: "geisselchloepfer" },
+    { id: "castleSiege", seite: "burgbelagerung", page: "burgbelagerung" },
+    { id: "marbleMaze", seite: "kugellabyrinth", page: "kugellabyrinth" },
+    { id: "falconDive", seite: "wanderfalke", page: "wanderfalke" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -236,6 +240,10 @@
     flagThrow: "2026-12-22",
     swissWrestling: "2026-12-22",
     primaDonna: "2026-12-22",
+    whipCrack: "2026-12-22",
+    castleSiege: "2026-12-22",
+    marbleMaze: "2026-12-22",
+    falconDive: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -425,6 +433,16 @@
     swissWrestling: 9,
     // Primadonna: Neu (Dezember 2026), noch nicht eingestuft
     primaDonna: 9,
+    // Geisselchlöpfer: Mit dem Finger eine gerechnete Peitsche schwingen; nur wo die Spitze umschlägt, knallt es und
+    // lösen sich Geister auf. Drei Laternen hüten, Nebel in WebGL.
+    whipCrack: 9,
+    // Burgbelagerung: neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben. Ein Griff: drücken lässt den
+    // Arm schwingen, loslassen wirft; wer die Mauer erreicht, bricht sie, danach entscheidet das Tor.
+    castleSiege: 9,
+    // Kugellabyrinth: neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben und beurteilt es dort.
+    marbleMaze: 9,
+    // Wanderfalke: Neu (Dezember 2026), noch nicht eingestuft
+    falconDive: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -783,6 +801,19 @@
     // Primadonna: a die Tonhöhe ihrer Stimme (Zehntel-Halbtöne, 0: sie schweigt), b die Seile des
     // Leuchters, c die Höhe des Fingers (Promille) mal 8, dazu 1, solange sie singt, und 4 am Ende
     primaDonna: { fassung: "p1", eingabe: "c" },
+    // Geisselchlöpfer: a und b, wo die Hand ist (1/60 Einheit), c der Knall in diesen drei Schritten (Ort,
+    // Tempo, Schritt; + 4 am Ende); aus Saat und Knallen entsteht der Lauf neu, die Schnur wird aus der
+    // Hand nachgezeichnet.
+    whipCrack: { fassung: "g1", eingabe: "c" },
+    // Burgbelagerung: Aus der Saat entsteht dasselbe Heer; c hält für je drei Schritte, in welchem
+    // gedrückt und losgelassen wurde, und das Ende.
+    castleSiege: { fassung: "b1", eingabe: "c" },
+    // Kugellabyrinth: Aus der Saat entstehen dieselben Bretter, und c hält alle 33 ms die Neigung – die
+    // Kugel rollt daraus Schritt für Schritt neu.
+    marbleMaze: { fassung: "k1", eingabe: "c" },
+    // Wanderfalke: a wie weit im Tal, b wie hoch, c wohin er lenkt (Viertelmeter mal 16), 1/2/4 je Schritt
+    // gehalten, 8 am Ende
+    falconDive: { fassung: "w1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

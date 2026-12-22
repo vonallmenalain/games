@@ -1,0 +1,58 @@
+<!doctype html>
+<!--
+  Erzeugt von scripts/seiten-bauen.mjs – nicht von Hand ändern.
+  Geändert wird die Tabelle dort, dann "npm run bauen".
+-->
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="application-name" content="arcade" />
+    <meta name="description" content="Burgbelagerung: Eine mittelalterliche Buchseite wird lebendig – Hasen mit Spiessen, Ritter auf Schnecken und ein Drache aus der Initiale ziehen gegen deine Burg. Halte gedrückt, und der Arm der grossen Schleuder schwingt; lass los, und die Schlinge geht auf: früh steil und nah, spät flach und weit. Trifft ein Stein mehrere, zählt jeder mehr als der vorige. Türme kippst du auf das eigene Heer, Schnecken triffst du nur von oben, Schildkröten nur unten durch. Nach jeder Welle blättert die Seite um." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="arcade" />
+    <meta name="theme-color" content="#0d0c11" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="arcade" />
+    <meta property="og:title" content="Burgbelagerung · arcade" />
+    <meta property="og:description" content="Eine mittelalterliche Buchseite wird lebendig." />
+    <meta property="og:image" content="https://games.alae.app/icons/vorschau.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="arcade" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Burgbelagerung · arcade</title>
+    <link rel="stylesheet" href="styles.css?v=2026-12-22-31" />
+    <link rel="manifest" href="app.webmanifest?v=2026-12-22-31" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
+  </head>
+  <body data-page="burgbelagerung" data-spiel="castleSiege">
+    <!-- Die Bühne baut burgbelagerung.js: die Landschaft, darauf die gemalten Buchseiten mit Rautenhimmel, Ranken und Initialen, die Burg mit der grossen Schleuder und das Heer aus Hasen, Schnecken und Türmen.
+         Bewusst leer im HTML – hier steht kein Wort ausser dem Namen des
+         Spiels, und den setzt die Bühne. -->
+    <div id="bur-stage" class="cm-stage bur-stage" aria-label="Burgbelagerung"></div>
+
+    <script defer src="https://www.gstatic.com/firebasejs/12.7.0/firebase-app-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore-compat.js"></script>
+    <script defer src="vollbild.js?v=2026-12-22-31"></script>
+    <script defer src="highscore.js?v=2026-12-22-31"></script>
+    <script defer src="cloud.js?v=2026-12-22-31"></script>
+    <script defer src="klang.js?v=2026-12-22-31"></script>
+    <script defer src="mini-games.js?v=2026-12-22-31"></script>
+    <script defer src="turnier.js?v=2026-12-22-31"></script>
+    <script defer src="zufall.js?v=2026-12-22-31"></script>
+    <script defer src="kids.js?v=2026-12-22-31"></script>
+    <script defer src="train-art.js?v=2026-12-22-31"></script>
+    <script defer src="train-scenes.js?v=2026-12-22-31"></script>
+    <script defer src="game-cloud.js?v=2026-12-22-31"></script>
+    <script defer src="live-spiel.js?v=2026-12-22-31"></script>
+    <script defer src="game-shell.js?v=2026-12-22-31"></script>
+    <script defer src="geist.js?v=2026-12-22-31"></script>
+    <script defer src="burgbelagerung.js?v=2026-12-22-31"></script>
+    <script defer src="pwa.js?v=2026-12-22-31"></script>
+  </body>
+</html>

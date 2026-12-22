@@ -9812,6 +9812,402 @@ Welten, drei Bildraten, hoch und quer derselbe Lauf, die Gegenproben, Neues an
 seiner Stelle, Finger, Maus und Tasten, die Tafel, dann ein Lauf ohne WebGL,
 aufgezeichnet und zweimal angeschaut.
 
+### Geisselchlöpfer (Dezember 2026)
+
+Ein verschneiter Schwyzer Dorfplatz in der blauen Stunde vor dem
+Dreikönigstag, Nebel so dicht, dass man die Häuser nur ahnt. Aus dem Nebel
+kommen Wintergeister mit roten Holzmasken auf drei Laternen zu; in der Mitte
+steht der Chlöpfer im weissen Hirthemd mit der Geissel. **Nur der Knall löst
+Geister auf** – die Schnur allein tut ihnen nichts –, und jeder Knall reisst
+den Nebel ringförmig auf, bis man dahinter Dorf, Kirchturm und die beiden
+Mythen im Mondlicht sieht. Geht die letzte Laterne aus, ist die Nacht verloren.
+
+**Steuerung.** Der Finger führt die Hand, nicht die Schnur: Er liegt irgendwo,
+und die Hand folgt seiner Bewegung im Kreis um die Schulter (39 CSS-Pixel sind
+eine Einheit, auf jedem Gerät gleich). Mit der Maus genügt Bewegen ohne
+Drücken; mit Tasten drehen ← →, ↑ ↓ stellen die Weite, die Leertaste schlägt.
+Ausholen, zuschlagen, zurückziehen: Die Bewegung läuft als Welle durch die
+Geissel, und wo die Spitze umschlägt, knallt es. Länger gezogen knallt weiter
+draussen; blosses Rühren gibt kaum je einen Knall.
+
+**Die Geissel** ist gerechnet: ein Stecken und eine Kette aus 25 Gliedern, zur
+Spitze immer leichter (Verlet, Teilschritte von 1,1 ms, `geisselTeil`). Drei
+sanfte Hilfen machen sie verlässlich, ohne dass man sie sieht: Die Welle der
+Hand wird unterwegs verstärkt, die Schnur in die Richtung des Zugs geführt und
+zu scharfe Knicke geglättet. Von 48 geprüften Zügen (acht Richtungen, drei
+Längen, zwei Tempi) knallen mindestens 42, höchstens fünf liegen mehr als 13°
+daneben. Auch ein Zug ohne Ausholen oder ohne Zurückziehen knallt, nur zu
+gemächlich (100 Pixel in mehr als einer Drittelsekunde) oder zu kurz darf er
+nicht sein. Wer sofort wieder schlägt, knallt matter: Volle Wucht hat die
+Geissel nach 0,46 s.
+
+**Punkte.** 1 je Geist; mehrere mit einem Knall geben 1 + 2 + 3 …, die Zahlen
+stehen am Ort. Warten, bis ein Rudel beisammen ist, lohnt sich also – und ist
+gefährlich, denn ein Geist an der Laterne bläst sie in 0,64 s aus. Der Wilde
+Mann gibt 2 + 3 + 5.
+
+**Die Nacht** (`PLAN`) hat eine feste Reihenfolge, gewürfelt ist nur, woher was
+kommt; Neues kommt einzeln und mit einer Zeile angesagt:
+
+| ab | Neues | Was es verlangt |
+| --- | --- | --- |
+| 0 s | Nebelhuschen, ab 8 s zu zweit | ein Knall |
+| 15 s | Holzmaske mit Hörnern | zwei Knalle: der erste zerbricht die Maske |
+| 22 s | der Schnelle | kommt im Bogen; Pfiff und Licht am Rand 1,3 s vorher |
+| 29 s | Kinder mit Räbeliechtli | kein Knall darf sie treffen, sonst geht vor Schreck eine Laterne aus |
+| 37 s | der Wilde Mann | drei Glocken in der leuchtenden Reihenfolge, 15 s Zeit; dafür brennt eine Laterne wieder, sonst stampft er eine aus |
+| 50 s | Westwind | drückt die Geissel ab: gegenhalten |
+| 64 s | Nebelbank | verbirgt, was darin ist; nur ein Knall reisst sie auf |
+| 72 s | Sternsinger | wie die Kinder, breiter |
+| 99 s | der Hund | wie die Kinder, viel schneller |
+
+Danach mischt sich alles, zwei und drei Störungen zugleich, und jeder sechste
+Abschnitt bringt den Wilden Mann. Das Tempo der Geister steigt von 1,1 auf 2,6
+nach einer, 3,6 nach zwei und 4,7 Einheiten je Sekunde nach drei Minuten, der
+Abstand zwischen zweien fällt von 2,0 auf 0,84, 0,5 und 0,34 s.
+
+Simuliert mit je 30 Läufen und nachgebildeten Händen (Reaktion, Streuung,
+Verwechslungen; jeweils die Mitte): beim allerersten Mal 25 s und 10 Punkte,
+Neulinge 63 s / 47, Geübte 78 s / 80, Könner 108 s / 134; der Pilot kommt auf
+123 s / 214. Nichts tun oder Rühren ist nach 9–12 s vorbei und gibt 0 Punkte,
+blind reihum schlagen nach rund 41 s mit 19 Punkten. Echte Hände sind
+eher ungeschickter als die nachgebildeten.
+
+**Der versteckte Kniff** (steht nirgends im Spiel): der **Doppelchlapf**. Wer
+0,15 bis 0,47 s nach einem vollen Knall im Gegenschwung – also in die
+Gegenrichtung – noch einmal knallt, dessen zweiter Knall ist riesig (Halbmesser
+2,7 statt 1,2 Einheiten), zerbricht Masken auf einmal und räumt eine Nebelbank
+weg. Danach braucht er 2,2 s, bis er wieder gelingt.
+
+**Das Bild.** WebGL 2: Der Platz wird je Bildgrösse einmal gemalt, aber nicht
+in Farben, sondern als Helligkeit, eigenes Licht und Nähe; der Shader färbt ihn
+nach der Stunde ein (Blau, Nacht, Violett, Morgenrot) und lässt die Laternen
+darauf leuchten. Darüber liegt der Nebel: Die Dichte rechnet ein grobes Gitter,
+in das jeder Knall ein Loch mit Wulst reisst, das sich langsam schliesst; die
+Struktur kommt aus einer Rauschtextur, die der Knall mitverzerrt. Mit jeder
+ausgeblasenen Laterne wird er dichter und dunkler. Figuren, Funken und die
+Geissel als goldener Pinselzug sind Vierecke aus einem Bogen. Fast alles ist
+silberblau – nur Gold und das Rot der Masken nicht. Ohne WebGL
+(`?ohne-webgl=1`) malt eine 2D-Leinwand dasselbe einfacher, bei Kontextverlust
+wird neu aufgebaut, ein Regler senkt bei zähen Geräten die Bildpunkte. Der
+Knall klingt je nach Tempo der Spitze anders, mit dem Echo von vier Hauswänden;
+davor zischt die Schnur.
+
+**Aufzeichnung** (Fassung `g1`): Die Geissel hängt am Finger und rechnet mit
+ihm, der Platz rechnet in festen Schritten von 11 ms und erfährt von ihr nur
+den Knall – gerundet auf genau die Zahl, die auch gespeichert wird (Ort auf
+1/32 Einheit, Tempo in 16 Stufen, Schritt). Alle 33 ms stehen in a und b die
+Hand, in c der Knall. Beim Zuschauen entsteht aus Saat und Knallen derselbe
+Lauf Schritt für Schritt; die Schnur zeichnet die Hand nach, und ihre Spitze
+wird dorthin geführt, wo es damals knallte.
+
+**Prüfung** (Block 4g101): der Pilot in festen Welten, dieselbe Saat = derselbe
+Lauf hoch, quer und ohne WebGL, die 48 Züge, jede Regel einzeln, Neues an
+fester Stelle, Finger, Maus und Tasten, die Tafel mit der Rechnung und zweimal
+Zuschauen.
+
+### Burgbelagerung (Dezember 2026)
+
+Eine Buchseite, die lebt: Hasen mit Spiessen, Ritter auf Schnecken und ein
+Drache aus der Initiale ziehen gegen die eigene Burg. Drücken, schwingen,
+loslassen – **wer die Mauer erreicht, bricht sie; danach entscheidet das Tor**
+(`burgbelagerung.js`, Kennung `castleSiege`, Einheit «Punkte»).
+
+**Steuerung.** Ein Finger irgendwo, die Maus oder eine Taste (Leertaste,
+Enter, ↑, →). Drücken lässt das Gegengewicht fallen, der Arm schwingt;
+Loslassen öffnet die Schlinge. Nach 0,22 s (`N0`) fliegt der Stein steil und
+nah (4,9 Ellen), nach 0,57 s (`N1`) am weitesten (14,4), danach bis 0,9 s
+(`N2`) immer flacher und härter: Er rollt und mäht. Vor 0,22 s plumpst er
+herunter. Nachladen 0,5 s; wer schon drückt, schwingt, sobald der Stein
+liegt. In den ersten drei Runden zeigen Punkte den Anfang der Bahn. Alle
+laufen weiter, während der Stein fliegt (1,6–1,9 s): vorhalten.
+
+**Punkte.** Der erste Angreifer eines Steins zählt 1, der zweite 2, der
+dritte 3 … Ein gekippter Turm gibt 5 dazu, und wen er begräbt, zählt in
+derselben Reihe weiter. Der Drache gibt 10 dazu, ein abgeschossener fremder
+Stein zählt wie ein Angreifer. Unter der Zahl auf der Tafel steht die Rechnung.
+
+**Die Seiten** (`NEU`, `seiteBauen`): Nach jeder Welle blättert das Pergament
+um (0,95 s; der Arm schwingt weiter, der Stein fliegt weiter), und die Mauer
+steht wieder. Was neu ist, steht fest, kommt zuerst allein und langsam und
+wird einmal je Runde als Rubrik angekündigt:
+
+| Seite | ab etwa | Neu | Regel |
+| --- | --- | --- | --- |
+| 1 Gold | 0 s | Hasen | einer, zwei, drei, vier |
+| 2 Zinnober | 10 s | Schnecke, Leiter | nur von oben (flach prallt ab); rennt |
+| 3 Nacht | 25 s | Turm, Schildkröte | oben treffen, er kippt nach hinten; nur flach unten durch |
+| 4 Winter | 40 s | Schleuder, Storch | schiesst zurück, ihr Stein ist abfangbar; bringt eine Bombe – getroffen lässt er sie auf die Seinen fallen |
+| 5 Lapis | 60 s | Rammbock | drei Treffer |
+| 6 Hölle | 75 s | Drache | vier Treffer; er kriecht aus der Initiale |
+| 7 … | | alles gemischt | der Drache auf jeder vierten Seite wieder |
+
+Nach 14 und dann je 22 Treffern liegt etwas Besonderes in der Schlinge: eine
+Kuh (walzt alles nieder), ein Fass Bienen, brennendes Pech.
+
+**Der versteckte Kniff.** Wer über den Anschlag hinaus hält (über 1,0 s),
+dessen Arm schwingt zurück; lässt er dort los, fliegt der Stein verkehrt
+herum gegen die eigene Glocke. Der Schlag verwirrt das Heer zwei Sekunden lang –
+einmal je Seite. Im Spiel steht davon nichts.
+
+**Zweimal derselbe Wurf.** Wer zweimal fast im selben Augenblick loslässt (vier
+Schritte, 44 ms), dessen zweiten Wurf kennen die Hasen: Über den flachen
+hüpfen sie hinweg, vor dem steilen springen sie zur Seite. Nach 2,75 s
+(`MERKT`) haben sie ihn vergessen. Kuh, Bienen und Pech treffen immer,
+Schnecke, Turm und die anderen Grossen merken sich nichts. Beim ersten Mal je
+Runde steht im Bild, warum. Vorher legte ein fester Takt einen Riegel, durch
+den niemand kam (Loslassen nach 0,45 s: im besten Lauf 113 s und 658 Punkte);
+jetzt muss man hinschauen.
+
+**Die Kurve.** Tempo +5 % je Seite, ab der siebten +7 %, dazu dichtere
+Gruppen. Nachgebildete Spieler (sehen Neues 0,25–0,5 s später, lassen auf
+14–75 ms genau los, 100 Läufe je Stufe, in Klammern acht von zehn Läufen):
+
+| | Zeit | Punkte |
+| --- | --- | --- |
+| Neuling | 19 s (13–45) | 15 |
+| Nach zehn Runden | 61 s (28–89) | 358 |
+| Geübt | 79 s (48–128) | 455 |
+| Könner | 91 s (69–150) | 586 |
+| Fast fehlerlos | 114 s (70–158), nie über 214 | 842 |
+
+Nichts tun, Dauerhalten und schnelles Tippen enden nach 12–13 s mit 0 Punkten,
+wildes Drücken nach 27 s mit 40. Blind im Gleichtakt, jede Haltezeit von 0,2
+bis 1,3 s in Schritten von 0,05 s, je 30 Welten: höchstens 16 s und 6 Punkte;
+mit zittriger Hand (30 ms) im schlimmsten Median 17 s und 12 Punkte, im besten
+einzelnen Lauf 31 s und 87.
+
+**Rechnen und Zuschauen.** Feste Schritte von 11 ms in Ellen, nur
+Grundrechenarten und Wurzeln; der Schwung ist eine Tabelle (`WURF`). Jede Seite
+hat ihren eigenen Würfel aus der Saat. Aufgezeichnet wird, in welchem Schritt
+gedrückt und losgelassen wurde (`c`); daraus entsteht beim Zuschauen derselbe
+Lauf neu.
+
+**Das Bild.** Jede Seite wird einmal gemalt – Himmel aus Rauten, Schach oder
+Damast, Hügel, Burg, Rahmen, Vers mit Initiale, Ranken, Randwesen –, in
+kleinen Stücken, während die vorige noch gespielt wird (`seiteMalen`,
+`malTakt`). Die Schrift ist eine eigene Textura aus Federzügen (`BUCH`,
+`schreibe`). Die Figuren sind Gelenkpuppen aus gemalten Teilen (`BILD`), alle
+auf einem Bogen von 2048 × 2048. Zusammengefügt wird mit WebGL (`malerGL`):
+Blattgold ist eine einzige Farbe (`GOLD`), die sonst nirgends vorkommt; der
+Shader erkennt sie und lässt sie im Kerzenlicht schimmern. Die Seitenwende ist ein
+Netz, das sich um eine Walze rollt. Ohne WebGL – oder wenn es mitten im Spiel
+verloren geht – malt `maler2D` mit denselben Aufrufen dasselbe Bild, das Gold
+dann als Verlauf. Um den Rahmen wächst mit jedem Treffer eine Ranke. Die Gegner
+(Platz 1, Bestmarke, Alle) stehen mit einer kleinen Schleuder in ihrer Farbe
+auf Wolken im Himmel und werfen, wie sie damals geworfen haben.
+
+**Prüfen.** `4g109` in `scripts/check-spiele.mjs`: der Pilot in festen Welten,
+dieselbe Saat gleich (auch quer), die nachgebildeten Spieler und Gegenproben
+(auch blind im Gleichtakt über alle Haltezeiten),
+Neues an fester Stelle, die Regeln je Angreifer, Finger, Maus und Tasten, der
+Wechsel auf 2D mitten im Spiel, die Tafel mit Rechnung und ein Lauf, zweimal
+angeschaut.
+
+### Kugellabyrinth (Dezember 2026)
+
+`kugellabyrinth.js`, Seite `/kugellabyrinth`, Spiel `marbleMaze`, Einheit «Punkte», Fassung `k1`.
+
+**Regel.** Finger irgendwo auflegen und ziehen: Das Brett kippt dorthin, die
+schwere Stahlkugel rollt. Loslassen stellt es in die Waage. Mit der Maus geht es
+gleich, mit Pfeiltasten oder WASD neigt sich das Brett weich. Hinter der Kugel
+klappen die Bretter weg; ein Loch, ein Rand ohne Leiste oder ein klappendes Brett
+beendet den Lauf. Einen Bewegungssensor braucht das Spiel nicht.
+
+**Punkte.** Jeder Meter einer, ein Glöckchen 3, ein Stern 5 (er steht immer
+neben einer Gefahr), jede Rettung vom Rand 2. Was es gab, steht am Ort; die Tafel
+rechnet es vor und nennt Grund, Kasten und Sekunden.
+
+**Der Finger.** Der Auflagepunkt ist die Waage; nach einem Fünftel der kleineren
+Bildseite (58 bis 96 Punkte) ist das Brett ganz gekippt. Wer weiter zieht, nimmt
+den Auflagepunkt mit: So wirkt eine Umkehr sofort, und man muss nie nachgreifen.
+Voll gekippt beschleunigt die Kugel mit 9,2 m/s², Rollen bremst sie kaum (auf
+Glas und Eis fast gar nicht). Zum Bremsen kippt man zurück – oder nimmt eine Leiste.
+
+**Die Bretter** (`FEST`, `TOPF`): sechs Meter breit, fünf bis neun lang, endlos.
+Alles Neue kommt an fester Stelle, zuerst leicht und ohne anderes daneben; nach
+Brett 23 mischt die Saat, nie zweimal dasselbe hintereinander.
+
+| Brett | Neu | beim Piloten nach |
+| --- | --- | --- |
+| 1 | Löcher | 2 s |
+| 2 | Leisten im Zickzack, Löcher in den Ecken | 5 s |
+| 3 | schmaler Steg ohne Leiste | 8 s |
+| 5 | Klapptüren im Takt: glühen 1,15 s rot und ticken, dann gehen sie auf | 12 s |
+| 6 | Federbolzen, der die Kugel über eine Lücke schnellt | 16 s |
+| 7 | Drehscheibe, die sie mitnimmt | 18 s |
+| 8 | Wippe: mit Schwung hinauf, über der Mitte kippt sie | 19 s |
+| 10 | Magnet unter einem Loch | 24 s |
+| 12 | Glasmurmeln als Gegenverkehr | 31 s |
+| 14 | Treppe, Stufe um Stufe hinunter | 36 s |
+| 15 | zwei Wege: kurz und heikel oder lang und sicher | 38 s |
+| 16 | Glas, auf dem sie kaum bremst | 41 s |
+| 18 | der Uhrzeiger, der über das Brett fegt | 48 s |
+
+Je acht Bretter liegen in einem anderen Kasten: Nussbaum, Ebenholz mit
+Perlmutt, Glas und Messing, Eis, Sternwarte – mit eigenem Licht und Rollklang.
+
+**Schwierigkeit.** Die Kante, an der die Bretter klappen, läuft anfangs mit
+1 m/s, 1,8 nach 22 s, 2,6 nach 65 s, 3,9 nach 130 s und 7,5 nach 210 s; weiter als
+10 bis 17 m bleibt sie nie zurück. Dazu werden die Löcher mehr (3 bis 11 je
+Brett), die Lücken enger (2,3 auf 1,2 m), die Stege schmaler, die Türen
+schneller. Gemessen mit nachgebildeten Menschen (60 bis 100 Läufe; sie sehen 0,24
+bis 0,3 s verspätet, schätzen Ort und Tempo daneben und zittern), 10. / 50. / 90. Perzentil:
+
+| Spieler | Sekunden | Punkte |
+| --- | --- | --- |
+| Neuling | 12 / 20 / 44 | 25 / 43 / 99 |
+| geübt | 31 / 71 / 88 | 105 / 237 / 297 |
+| Könner | 89 / 99 / 113 | 359 / 404 / 473 |
+| Pilot (ohne Verzug) | 69 / 85 / 98 | 267 / 341 / 418 |
+
+Nichts tun endet nach 10 s mit 0 Punkten, nur vorwärts kippen nach 19 s mit
+höchstens 16, wildes Rühren mit höchstens 32.
+
+**Fairness.** Ein Brett zittert und knarrt 1,7 s, bevor es klappt, und trägt noch
+0,4 s, wenn es schon kippt. Kein Loch reicht in den Weg, den die Messinglinie
+zeigt, und jedes Brett ist befahrbar: 1200 Bretter aus 20 Saaten, einzeln geprüft. Am Rand eines Lochs fällt die
+Kugel nicht gleich: Sie taumelt, die Zeit läuft auf 0,36, das Licht zieht sich auf
+sie zusammen, und wer jetzt dagegenneigt, dem hilft der Ring (`HILFE`). Gerade
+gehalten zieht der Rand sie hinein.
+
+**Versteckter Kniff.** Mit vollem Schwung fliegt die Kugel über ein Loch: Ist sie
+schnell genug, trifft sie drüben oberhalb der Kante auf, springt an und rollt
+weiter. Mitten darüber braucht es 8 m/s bei den kleinen und 10 bei den grossen
+Löchern (mehr als 13 schafft sie nie), seitlich versetzt genügen 4 bis 8. Im Spiel
+steht davon nichts.
+
+**Das Bild.** WebGL 2 ohne Bibliothek. Die Kugel spiegelt wirklich: Ihr Shader
+(`FS_K`) verfolgt je Bildpunkt einen Strahl auf Brett, Löcher, Leisten und Kerzen.
+Zehn Stoffe zu 512 × 512 (Maserung, Perlmutt, Messing, Eis …) malt die
+Grafikkarte beim Laden selbst (`stoffeMalen`). Löcher sind echte Schächte, per
+Schablone aus dem Brett gestanzt; darunter dreht das Uhrwerk. Jedes Brett ist ein
+Netz, gebaut im Voraus. Die ganze Szene kippt mit der Hand mit, die Kamera steht
+nah wie bei einer Makroaufnahme und zeigt anderthalb Bretter voraus. Beim ersten
+Lauf klappen die Bretter eines nach dem andern aus der Tiefe herauf. Kommen die
+Bilder zu langsam, sinkt die Auflösung (`gueteTakt`); mit `prefers-reduced-motion`
+entfallen Kamerafahrten, Flackern und Erschütterung. Ohne WebGL 2 zeichnet `maleFlach` dieselben Bretter
+flach (`?ohnegl` zum Ausprobieren).
+Gezeichnet wird von vorn nach hinten: erst die deckenden Bretter, dann das Räderwerk
+(Licht je Ecke, `VS_R`), dann der Grund, zuletzt Glas und Eis – so wird kaum etwas
+zweimal schattiert.
+
+**Klang.** Vier Schleifen (Holz, Glas, Metall, Uhrwerk) folgen Tempo und
+Unterlage der Kugel; Leisten klacken nach Wucht, Glöckchen steigen eine Tonleiter
+hinauf, Türen ticken dreimal, ein klappendes Brett kracht umso lauter, je näher
+es ist, und nach dem Loch kommt der lange Fall.
+
+**Aufzeichnung.** Gerechnet wird in Schritten von 11 ms, drei teilen sich eine
+Neigung in 31 Stufen je Richtung – auch beim Spielen. `c` hält je Probe (33 ms)
+beide Neigungen und ob hier Schluss war (`packe`), `a` und `b` den Ort in
+Zentimetern. Der Sinus im Kern besteht aus Grundrechenarten; so entsteht der Lauf
+beim Zuschauen aus Saat und `c` auf jedem Gerät bis aufs letzte Bit gleich.
+
+**Prüfung.** Block 4g110 in `scripts/check-spiele.mjs`: Pilot auf festen Brettern,
+gleiche Saat = gleicher Lauf, Neues an fester Stelle, kein Loch auf dem Weg, Kurve,
+Rand (fallen, retten), Ansage von Türen und Brettern, vier Spielerstufen,
+Gegenproben, Finger, Tasten und Maus, Tafel, Bild ohne WebGL, Aufzeichnung und
+zweimal Zuschauen.
+
+### Wanderfalke (Dezember 2026)
+
+**Wanderfalke** (`wanderfalke.js`, `falconDive`, Fassung `w1`, Einheit
+«Punkte») – der schnellste Sturz der Welt. Man schaut einem Wanderfalken über
+den Rücken, unter ihm liegt ein Alpental. **Halten legt die Flügel an: Er
+stürzt, bis gegen 395 km/h. Loslassen öffnet sie: Er fängt sich ab und
+schiesst mit dem Schwung wieder hinauf.** Der Finger lenkt mit dem Weg, den er
+macht, egal, wo er liegt; ebenso die Maus. Tasten: Leertaste, ↓ oder S
+stürzt, ← → oder A und D lenken.
+
+**Höhe wird zu Tempo, Tempo zu Höhe** (`flug`). Angelegt bremst ihn fast
+nichts (`WT`), offen kostet jede Sekunde (`wc`, mit der Strecke mehr): Wer nur
+gleitet, sinkt bis auf den Boden. Kraft gibt die Beute – je Schlag 7 m/s
+(`KRAFT`), mit jedem Glied der Serie 5 mehr (`SCHWUNG`, bis neun Glieder); dazu
+gleitet er in der Serie leichter (`TRAEGT`). Er schlägt nur im Sturz und ab 155 km/h
+(`V_SCHLAG`); dann wird der Ring um den Vogel golden. Sonst weicht der Vogel
+aus. Wer ungefähr hinter und über ihm stürzt, trifft: Der Falke hält selbst
+darauf zu (`peilen`) – ausser ein Tor oder eine Felsnase liegt dazwischen. Gleich nach dem Schlag steht die Zeit fünf Schritte lang
+fast still.
+
+**Punkte.** Ein Schlag zählt nach Tempo 1 bis 5 (`STUFE`, fünf ab 375 km/h),
+jeder weitere innert 6,5 s einen mehr (`SERIE`, höchstens zwölf dazu). Aus dem
+Sturz knapp über See oder Wiese abfangen: +1 unter 14 Metern, +3 unter
+sieben, dazu Schwung. Das zählt als zwei bis vier Glieder der Serie, und
+**solange sie hält, gibt jeder Schlag das Doppelte** (`doppelt`; die Spuren der
+Flügel werden breiter). Durch den Felsbogen +3, dem Adler entwischt +2.
+
+**Was dazukommt,** jedes zuerst allein und an fester Stelle (`FEST`; die
+Zeiten eines Laufs ohne Umwege):
+
+- **Tauben,** geradeaus (von Anfang an).
+- **Aufwind** (500 m, rund 9 s) – eine goldene Säule mit kreisenden Blättern,
+  sie trägt hinauf.
+- **Schnepfen** (770 m, 14 s) – sie schlagen Haken.
+- **Felsbogen** (1090 m, 20 s) – hindurch oder darüber.
+- **Seilbahn** (1390 m, 25 s) – Seile mit roten Kugeln, eine Gondel.
+- **Enten** (1620 m, 29 s) – zu dritt tief über dem See.
+- **Nebelmeer** (1900 m, 34 s) – das Tal bricht ab, vier Tauben führen hinab,
+  darunter liegt das nächste.
+- **Steinadler** (2200 m, 40 s) – er schreit, rot umrandet, und stösst 1,55 s
+  später zu; wer stürzt oder ausweicht, entwischt. Sonst wirft er ihn aus der
+  Bahn.
+- **Heissluftballone** (2570 m, 47 s) – daran federt er ab.
+- **Felsnase** (2790 m, 50 s), das zweite **Nebelmeer** (3900 m, 70 s).
+- **Böe** (4200 m, 75 s, im Gewitter) – 1,35 s vorher sieht und hört man sie.
+
+Danach mischt die Saat; Beute gibt es alle rund 110 m, dazwischen etwas aus
+einem Sack mit elf Losen. Die Zeit läuft mit der Strecke schneller (`tempo`,
+1,1 bis 1,5), das Tal wird schmal (`breite`, halb 94 bis 48 m) und hügelig.
+
+**Der versteckte Kniff** (`kniff`; das Spiel sagt nichts davon): Wer einen
+schnellen Sturz genau in einem Aufwind abfängt, schiesst über die Gipfel
+hinaus und ist einen Augenblick schwerelos.
+
+**Fair.** Ein Schatten in Falkenform läuft auf dem Boden dorthin voraus, wo
+der Sturz ihn hinträgt. Um ihn wächst ein Ring, gelb, dann rot (`not` rechnet
+den Sturz voraus): Vom ersten Gelb bis zu spät vergehen überall mindestens
+1,3 s, Rot heisst, dass noch eine Viertelsekunde bleibt; der Wind steigt dazu im
+Ton. Ganz
+am Anfang (bis 330 m) fängt er sich einmal selbst ab. Das Tor ist etwas weiter
+und der Fels etwas niedriger, als sie aussehen, die Trefferfläche der Beute
+grösser als der Vogel. Alles hängt an Saat und Spielzeit (`LernappZufall`),
+nie an der Bildrate. Neue (unter drei Runden) lesen ein paar Worte, wenn
+etwas zum ersten Mal kommt.
+
+**Wie weit man kommt** (`.bau/mensch.mjs`, je 200 Läufe nachgebildeter Hände
+mit Verzögerung, Schätzfehlern und Übersehenem; Mitte, in Klammern das zehnte
+und neunzigste Hundertstel): neu 27 s (16–49), 30 Punkte (7–136),
+geübt 61 s (41–90), 66 Punkte (30–144), gut
+63 s (40–96), 139 Punkte (67–266); der Pilot des
+Spiels, der gut vier Sekunden vorausrechnet, 104 s (67–119), 547 Punkte. Wer
+nichts tut, sinkt nach rund 28 s auf den Boden (0 bis 3 Punkte), wer immer hält,
+liegt nach 7 s im See, Hämmern reicht 19 s weit. Wer lange nichts schlägt, wird müde:
+Der Aufwind trägt ihn nach 16 s immer weniger (`satt`).
+
+**Das Bild** (WebGL 2, ohne Bibliothek). Das Tal ist ein Höhenfeld (`land`),
+mit dem auch der Kern rechnet; daraus entstehen Stücke von 120 m
+(`stueckNeu`), jedes ein Netz aus grossen Flächen mit eingebackenem Schatten,
+Bäumen, Dörfern, Kühen und Felsbögen – ein Zeichenaufruf je Stück, in kleinen
+Schritten über viele Bilder gebaut (`talBauen`, 1,6 ms je Bild). Licht und
+Dunst rechnet der Eckenshader, je Bildpunkt bleibt ein Rauschbild. Tag und
+Jahr wandern mit (`LICHTER`, `JAHR`): Morgen und Mittag im Sommer, Herbst im
+Abendlicht, Mondnacht mit Gewitter, Winter im Morgenrot. Das Nebelmeer ist
+eine Schicht im Shader (`NEBEL_GL`), kein Bild. Der Falke besteht aus 108
+Federn (`falkeStellen`): Schulter, Ellbogen und Handgelenk klappen ein, die
+Schwingen schieben sich übereinander, der Stoss steuert, bei Tempo zittert er.
+Er wird zuerst gezeichnet, was er verdeckt, malt niemand. Wird es zäh, sinkt
+die Auflösung (`gueteTakt`). Fehlt WebGL (`?ohnegl` zum Probieren), malt
+`maleFlach` dasselbe Tal als gestaffelte Silhouetten.
+
+**Der Klang.** Der Wind (`a-wfk-wind`) geht vom Hauch bis zum Brüllen, eigene
+Klänge haben Schlag, Ruf, Flügel, Adler, Kuhglocken, Gischt, Gras, Seil und
+Aufwind (`wfk-…`).
+
+**Aufgezeichnet** (`geist.js`) sind a, wie weit er ist, b, wie hoch, und c,
+wohin die Hand lenkt (Viertelmeter mal 16), ob sie in jedem der drei Schritte
+hielt (1, 2, 4) und 8 am Ende. Der Kern rechnet nur mit diesen Werten; beim
+Zuschauen fliegt der Falke Schritt für Schritt neu. Prüfblock 4g108.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026
