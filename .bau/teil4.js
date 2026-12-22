@@ -54,7 +54,7 @@
         // Wurzeln.
         c.lineCap = "round";
         for (const q of [-0.35, 0, 0.3]) { c.beginPath(); c.moveTo(x, s0 - 0.05); c.quadraticCurveTo(x + q * 0.5, s0 - 0.5, x + q * 1.8, s0 - 0.95 - r() * 0.5); c.lineWidth = 0.05; c.strokeStyle = P.zu("e1", "fels", 0.35); c.stroke(); }
-      } else if (frei && was < 0.28) {
+      } else if (frei && was < 0.5 && (k & 3) === 0) {
         // Ein Murmeltierbau: im Sommer leer mit Heu, im Winter schlafen sie.
         const by = s0 - 1.25;
         c.lineCap = "round";

@@ -1368,7 +1368,7 @@
     return sicherPx;
   }
 
-  const PIXEL_MAX = 2.5e6;        // mehr Bildpunkte malt sie nie
+  const PIXEL_MAX = 2.2e6;        // mehr Bildpunkte malt sie nie
   function messen() {
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth);
@@ -2012,7 +2012,7 @@
         // Wurzeln.
         c.lineCap = "round";
         for (const q of [-0.35, 0, 0.3]) { c.beginPath(); c.moveTo(x, s0 - 0.05); c.quadraticCurveTo(x + q * 0.5, s0 - 0.5, x + q * 1.8, s0 - 0.95 - r() * 0.5); c.lineWidth = 0.05; c.strokeStyle = P.zu("e1", "fels", 0.35); c.stroke(); }
-      } else if (frei && was < 0.28) {
+      } else if (frei && was < 0.5 && (k & 3) === 0) {
         // Ein Murmeltierbau: im Sommer leer mit Heu, im Winter schlafen sie.
         const by = s0 - 1.25;
         c.lineCap = "round";
@@ -2587,14 +2587,14 @@
         flae("#fbf0d6", () => { c.moveTo(0.04, 0.22); c.quadraticCurveTo(0.18, 0.36, 0.13, 0.46); c.quadraticCurveTo(0.24, 0.34, 0.13, 0.18); });
         if (!umr) { kreis(c, -0.12, 0.08, 0.038, "#1d0f18"); kreis(c, -0.36, -0.1, 0.022, "#5a2f2a"); kreis(c, -0.135, 0.095, 0.013, "#ffffff"); }
         c.restore();
-        // Glocke
-        flae("#d8342c", () => c.rect(-0.62, 0.72, 0.09, 0.42));
-        flae("#ffc63a", () => { c.moveTo(-0.66, 0.74); c.lineTo(-0.5, 0.74); c.lineTo(-0.44, 0.52); c.lineTo(-0.72, 0.52); c.closePath(); });
         if (!umr) {
           c.fillStyle = F.s;
           if (art) { oval(c, -0.12, 1.02, 0.24, 0.15, 0.3); c.fill(); oval(c, 0.5, 0.9, 0.2, 0.2, 0); c.fill(); oval(c, 0.12, 0.66, 0.13, 0.08, 0); c.fill(); } else { c.beginPath(); c.moveTo(-0.6, 0.62); c.quadraticCurveTo(0.1, 0.5, 0.76, 0.72); c.quadraticCurveTo(0.7, 0.56, 0.45, 0.555); c.quadraticCurveTo(-0.1, 0.445, -0.5, 0.52); c.fill(); }
           c.fillStyle = "#2a1626"; for (const bx of [-0.42, 0.62, -0.62, 0.42]) c.fillRect(bx - 0.075, 0, 0.15, 0.07);
         }
+        // Glocke
+        flae("#d8342c", () => c.rect(-0.62, 0.72, 0.09, 0.42));
+        flae("#ffc63a", () => { c.moveTo(-0.66, 0.74); c.lineTo(-0.5, 0.74); c.lineTo(-0.44, 0.52); c.lineTo(-0.72, 0.52); c.closePath(); });
       }
     });
   }

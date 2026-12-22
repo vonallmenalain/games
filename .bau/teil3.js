@@ -40,7 +40,7 @@
     return sicherPx;
   }
 
-  const PIXEL_MAX = 2.5e6;        // mehr Bildpunkte malt sie nie
+  const PIXEL_MAX = 2.2e6;        // mehr Bildpunkte malt sie nie
   function messen() {
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth);
