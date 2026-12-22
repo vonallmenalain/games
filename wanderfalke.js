@@ -69,15 +69,17 @@
       G: 34, STURZ: -0.96, V0: 31, V_MIN: 19,
       KIPP: 3.5, ZIEH: 2.75,
       // Der Widerstand: angelegt (WT · v²), offen (wc + WO · v²).
-      WT: 0.0009, WO: 0.00085,
+      WT: 0.0005, WO: 0.0006,
       // Ab hier wird die Luft hart: Schneller als rund 390 km/h wird er kaum.
-      V_SATT: 92,
-      KMH: 3.9,
+      V_SATT: 110,
+      KMH: 3.35,
       // Der Schlag: so schnell muss er sein; je STUFE mehr Tempo ein Punkt mehr.
       V_SCHLAG: 46, STUFE: 12.9, TRIFFT: 5.6,
-      SERIE: 6.5, SERIE_MAX: 8,
+      SERIE: 6.5, SERIE_MAX: 12, SCHWUNG: 2.4,
+      // In der Serie gleitet er leichter: je Glied so viel weniger Widerstand.
+      TRAEGT: 0.12,
       // Tief abfangen: so nah am Boden gibt es einen Punkt, so nah drei.
-      TIEF1: 14, TIEF2: 7, V_TIEF: 52,
+      TIEF1: 14, TIEF2: 7, V_TIEF: 52, TIEFSCHWUNG: 9, TIEFGLIED: 2,
       BOGEN: 3, ADLER: 2, ADLER_ZEIT: 1.55,
       LEIB: 0.6,
       // Das Tal: die Täler sind so lang, dazwischen geht es so tief hinunter.
@@ -216,8 +218,8 @@
     // ---------------------------------------------- was im Tal geschieht
     // Wie es sich mit der Strecke zuspitzt.
     const tempo = (z) => 1.1 + 0.42 * weich(500, 5600, z) + (z > 5600 ? (z - 5600) / 20000 : 0);
-    const wc = (z) => 3.6 + 2.9 * weich(500, 5000, z) + (z > 5000 ? (z - 5000) / 620 : 0);
-    const kraft = (z) => 12.4 - 4 * weich(2500, 8000, z);
+    const wc = (z) => 3.6 + 5 * weich(500, 3600, z) + (z > 7200 ? (z - 7200) / 520 : 0);
+    const kraft = (z) => 11 - 4 * weich(5200, 9500, z);
 
     // Die Beute. Eine Taube fliegt geradeaus, eine Schnepfe schlägt Haken,
     // Enten ziehen tief über dem See.
@@ -233,7 +235,7 @@
       { z: 1390, was: "seil", neu: 1 }, { z: 1420, was: "taube", h: 38 }, { z: 1520, was: "schnepfe" }, { z: 1620, was: "enten" }, { z: 1700, was: "aufwind" }, { z: 1770, was: "taube", h: 46 },
       { z: 1900, was: "nebel" },
       { z: 2090, was: "paar" }, { z: 2200, was: "adler", neu: 1 }, { z: 2230, was: "taube", h: 40 }, { z: 2330, was: "schnepfe" }, { z: 2420, was: "aufwind" }, { z: 2480, was: "taube", h: 38 }, { z: 2570, was: "ballone", neu: 1 }, { z: 2660, was: "taube", h: 32 },
-      { z: 2790, was: "rippe", neu: 1 }, { z: 2870, was: "schnepfe" }, { z: 2955, was: "paar" }, { z: 3040, was: "bogen" }, { z: 3080, was: "taube", h: 44 }, { z: 3170, was: "aufwind" }, { z: 3230, was: "schnepfe" }, { z: 3330, was: "seil" }, { z: 3370, was: "taube", h: 40 }, { z: 3470, was: "adler" }, { z: 3490, was: "schnepfe" }, { z: 3610, was: "enten" }, { z: 3690, was: "aufwind" }, { z: 3780, was: "taube", h: 48 },
+      { z: 2790, was: "rippe", neu: 1 }, { z: 2870, was: "schnepfe" }, { z: 2955, was: "taube", h: 32 }, { z: 3040, was: "bogen" }, { z: 3080, was: "taube", h: 44 }, { z: 3170, was: "aufwind" }, { z: 3230, was: "schnepfe" }, { z: 3330, was: "seil" }, { z: 3370, was: "taube", h: 40 }, { z: 3470, was: "adler" }, { z: 3490, was: "schnepfe" }, { z: 3610, was: "enten" }, { z: 3690, was: "aufwind" }, { z: 3780, was: "taube", h: 48 },
       { z: 3900, was: "nebel" },
       { z: 4090, was: "taube", h: 40 }, { z: 4200, was: "boee", neu: 1 }, { z: 4220, was: "schnepfe" }, { z: 4320, was: "aufwind" },
     ];
@@ -348,7 +350,7 @@
       const S = {
         W, tick: 0, ms: 0, t: 0, z: 0, y: K.START_Y, u: 0, vu: 0, v: K.V0, g: -0.12, w: 0, f: 1, halt: false, halteT: 0, uz: 0, drift: 0,
         punkte: 0, pBeute: 0, pTief: 0, pBogen: 0, pAdler: 0, schlaege: 0, serie: 0, serieBest: 0, serieBis: -1, vMax: K.V0, sturzMax: 0, sturzAb: 0,
-        ziel: null, tief: false, tiefMin: 99, lupe: 0, taumel: 0, kniff: 0, los: -9, gestuerzt: false, losT: -9, satt: 0, instinkt: true, hg: 0, hgT: -9,
+        ziel: null, tief: false, tiefMin: 99, lupe: 0, taumel: 0, kniff: 0, los: -9, gestuerzt: false, losT: -9, satt: 0, leicht: 1, instinkt: true, hg: 0, hgT: -9,
         boden: 0, aus: false, grund: "", ereignis: [], bAb: 0,
       };
       S.boden = boden(W, 0, 0);
@@ -390,7 +392,7 @@
       s.w += (wz - s.w) * Math.min(1, dt * 17);
       s.g += s.w * dt;
       const wo = s.kniff > 0 ? 0 : wc(s.z) + (s.y - grund(s.z) > 165 ? 0.05 * (s.y - grund(s.z) - 165) : 0);
-      const brems = s.f * (wo + K.WO * s.v * s.v) + (1 - s.f) * K.WT * s.v * s.v + (s.v > K.V_SATT ? 0.3 * (s.v - K.V_SATT) * (s.v - K.V_SATT) : 0);
+      const brems = (s.f * (wo + K.WO * s.v * s.v) + (1 - s.f) * K.WT * s.v * s.v) * s.leicht + (s.v > K.V_SATT ? 0.12 * (s.v - K.V_SATT) * (s.v - K.V_SATT) : 0);
       const si = sin(s.g), co = cos(s.g);
       s.v += (-K.G * si * (s.kniff > 0 ? 0.62 : 1) - brems) * dt;
       if (auf > 0 && !halt && s.v < 34) s.v += 30 * auf * dt;
@@ -527,7 +529,7 @@
     // noch eine Viertelsekunde), darüber zu spät. Der Schatten zeigt es. Hält
     // er, rechnet er den Sturz voraus, auch wie die Nase kippt, wenn die Beute
     // weg ist: So kommt das Gelb gut eine Sekunde vor dem Rot.
-    const v0 = { z: 0, y: 0, u: 0, vu: 0, v: 0, g: 0, w: 0, f: 0, kniff: 0, hilfe: 0, boden: 0, hg: 0, hgT: -9 };
+    const v0 = { leicht: 1, z: 0, y: 0, u: 0, vu: 0, v: 0, g: 0, w: 0, f: 0, kniff: 0, hilfe: 0, boden: 0, hg: 0, hgT: -9 };
     const FRIST = 1.45, FRIST_DT = 0.055;
     function braucht(s) {
       // Dreht die Nase gerade abwärts, dreht sie noch etwas weiter.
@@ -546,7 +548,7 @@
         return klemm((FRIST - 0.35 - zeit) / (FRIST - 0.6), 0, 1.3);
       }
       if (S.y - S.boden > 150) return 0;
-      v0.z = S.z; v0.y = S.y; v0.u = S.u; v0.vu = S.vu; v0.v = S.v; v0.g = S.g; v0.w = S.w; v0.f = S.f; v0.hg = S.hg; v0.hgT = S.hgT;
+      v0.leicht = S.leicht; v0.z = S.z; v0.y = S.y; v0.u = S.u; v0.vu = S.vu; v0.v = S.v; v0.g = S.g; v0.w = S.w; v0.f = S.f; v0.hg = S.hg; v0.hgT = S.hgT;
       const dt = FRIST_DT * f, b = S.ziel && !S.ziel.weg ? S.ziel : null, da = b ? S.t + (b.z - S.z) / S.v : 0;
       let zeit = 0, rest = 0;
       for (; zeit < FRIST; zeit += FRIST_DT) {
@@ -622,8 +624,9 @@
       const zVor = S.z;
       S.hilfe = 0.55 * (1 - weich(500, 1500, S.z)) * weich(46, 14, luft(S)) + 0.12;
       if (!halt) S.hgT = -9;
+      S.leicht = 1 - K.TRAEGT * klemm(S.serie - 1, 0, 7);
       flug(S, halt, ziel, dt, halt ? nase(S, b, t) : null, b ? peil.u : null, b ? peil.heim : 0, auf);
-      if (S.v > 102 && S.kniff <= 0) S.v = 102;
+      if (S.v > 118 && S.kniff <= 0) S.v = 118;
       S.boden = boden(W, S.u, S.z);
       if (S.v > S.vMax) S.vMax = S.v;
       if (halt && S.sturzAb - S.y > S.sturzMax) S.sturzMax = S.sturzAb - S.y;
@@ -643,7 +646,7 @@
           if (S.serie > S.serieBest) S.serieBest = S.serie;
           const n = punkteFuer(S.v) + Math.min(S.serie - 1, K.SERIE_MAX);
           S.punkte += n; S.pBeute += n; S.schlaege += 1;
-          S.v = Math.min(112, S.v + kraft(S.z)); S.lupe = 5;
+          S.v = Math.min(118, S.v + kraft(S.z) + K.SCHWUNG * Math.min(S.serie - 1, 8)); S.lupe = 5;
           meld(S, "schlag", { n, serie: S.serie, v: S.v, z: p.z, u: p.u, y: p.y, beute: p.art });
         } else if (d < r + 3.5 && (!halt || S.v < K.V_SCHLAG)) {
           p.weg = 1; p.wegT = t; p.vz = p.v; p.s = du < 0 ? -1 : 1;
@@ -659,10 +662,11 @@
         else if (S.g > 0.04) {
           S.tief = false;
           if (S.tiefMin < K.TIEF1) {
-            const n = S.tiefMin < K.TIEF2 ? 3 : 1;
-            S.punkte += n; S.pTief += n; S.v += 4 + 2 * n;
-            // Tief abgefangen: ein Glied der Serie, wie ein Schlag.
-            S.serie = t < S.serieBis ? S.serie + 1 : 1; S.serieBis = t + K.SERIE;
+            // Tief abgefangen zählt für die Serie mehr als ein Schlag: Wer es wagt, kommt schneller hinauf.
+            const q = S.tiefMin < K.TIEF2 ? 3 : 1;
+            S.serie = (t < S.serieBis ? S.serie : 0) + K.TIEFGLIED + q - 1; S.serieBis = t + K.SERIE;
+            const n = q + Math.min(S.serie - 1, K.SERIE_MAX);
+            S.punkte += n; S.pTief += n; S.v += K.TIEFSCHWUNG + 3 * q;
             if (S.serie > S.serieBest) S.serieBest = S.serie;
             meld(S, "tief", { n, serie: S.serie, wasser: S.boden <= grund(S.z) + 0.01 });
           }
@@ -694,7 +698,7 @@
         if (q >= K.ADLER_ZEIT) {
           a.aus = 1; a.tAus = t;
           const du = S.u - a.uAb;
-          if ((halt && S.f < 0.45 && S.g < -0.35) || du > 10 || du < -10) {
+          if ((halt && S.f < 0.45) || du > 10 || du < -10) {
             S.punkte += K.ADLER; S.pAdler += K.ADLER; a.wie = 1; meld(S, "entwischt", { n: K.ADLER });
           } else {
             a.wie = 2; S.v *= 0.52; S.g = Math.min(S.g, -0.25); S.w = 0; S.taumel = 0.55; S.serie = 0; S.serieBis = -1; S.kniff = 0; S.tief = false;
@@ -750,11 +754,11 @@
     const DAUER = [0, 0.3, 0.6, 0.95, 1.35, 1.8, 2.3, 2.9];
     const neu = (art = {}) => ({ art, naechst: 0, halt: false, uz: 0, bis: 0, plan: 0, planU: 0, fehlH: 0, fehlU: 0, plaene: [], zahl: art.zahl || Math.random });
     // Ein Plan: hal Sekunden halten (nach ab Sekunden), nach uz lenken.
-    const s = { z: 0, y: 0, u: 0, vu: 0, v: 0, g: 0, w: 0, f: 0, kniff: 0, hilfe: 0, boden: 0, hg: 0, hgT: -9 };
+    const s = { leicht: 1, z: 0, y: 0, u: 0, vu: 0, v: 0, g: 0, w: 0, f: 0, kniff: 0, hilfe: 0, boden: 0, hg: 0, hgT: -9 };
     const getroffen = [];
     function spiele(S, ab, hal, uz, weit, P) {
       const W = S.W;
-      s.z = S.z; s.y = S.y + P.fehlH; s.u = S.u; s.vu = S.vu; s.v = S.v; s.g = S.g; s.w = S.w; s.f = S.f; s.kniff = S.kniff; s.hg = S.hg; s.hgT = S.hgT; s.hilfe = 0.12; s.boden = S.boden;
+      s.leicht = S.leicht; s.z = S.z; s.y = S.y + P.fehlH; s.u = S.u; s.vu = S.vu; s.v = S.v; s.g = S.g; s.w = S.w; s.f = S.f; s.kniff = S.kniff; s.hg = S.hg; s.hgT = S.hgT; s.hilfe = 0.12; s.boden = S.boden;
       getroffen.length = 0;
       let wert = 0, serie = S.serie, serieBis = S.serieBis, tiefMin = 99, tief = S.tief, gehalten = S.halt;
       const f = tempo(S.z);
@@ -790,8 +794,8 @@
           } else wert -= 4;
         }
         for (let i = 0; i < W.bogen.length; i += 1) { const q = W.bogen[i]; if (zVor < q.z + 5 && s.z >= q.z + 5 && s.y - grund(q.z) < q.h) wert += 9; }
-        for (let i = 0; i < W.adler.length; i += 1) { const a = W.adler[i]; if (a.t0 >= 0 && !a.aus && P.art.adler !== false) { const q = T - a.t0; if (q >= K.ADLER_ZEIT && q < K.ADLER_ZEIT + D * f * 1.01) { if (halt && s.g < -0.4) wert += 8; else wert -= 40; } } }
-        if (tief) { tiefMin = Math.min(tiefMin, s.y - s.boden); if (s.g > 0.04) { tief = false; if (tiefMin < K.TIEF1) { wert += tiefMin < K.TIEF2 ? 11 : 6; s.v += tiefMin < K.TIEF2 ? 10 : 6; } } }
+        for (let i = 0; i < W.adler.length; i += 1) { const a = W.adler[i]; if (a.t0 >= 0 && !a.aus && P.art.adler !== false) { const q = T - a.t0; if (q >= K.ADLER_ZEIT && q < K.ADLER_ZEIT + D * f * 1.01) { if (halt) wert += 8; else wert -= 40; } } }
+        if (tief) { tiefMin = Math.min(tiefMin, s.y - s.boden); if (s.g > 0.04) { tief = false; if (tiefMin < K.TIEF1) { wert += tiefMin < K.TIEF2 ? 11 : 6; s.v += tiefMin < K.TIEF2 ? K.TIEFSCHWUNG + 9 : K.TIEFSCHWUNG + 3; } } }
         wert += auf * 0.55;
       }
       // Am Schluss zählt, was er noch hat: Höhe und Schwung.
