@@ -343,9 +343,9 @@
         stoss(e.seite, 1.7);
       } else if (e.art === "duell") {
         state.meister = { nr: e.nr, t0: state.zeit, x: 0, dir: 1 };
-        state.banner = { gross: "Duell", klein: MEISTER[e.nr % MEISTER.length], t0: state.zeit, dauer: 1.75 };
+        const neu = hinweis("d");
+        state.banner = { gross: "Duell", klein: neu ? "Tippen, wenn die Klinge im Ring ist" : MEISTER[e.nr % MEISTER.length], t0: state.zeit, dauer: neu ? 2.3 : 1.75 };
         ton("musketier.duell", { laut: 0.9 }, 0);
-        hinweis("d");
       } else if (e.art === "parade") {
         const h = state.held;
         state.serie += 1;
@@ -361,7 +361,7 @@
           const mx = e.seite * 1.75;
           strich(e.seite * 0.3, 1.15, mx + e.seite * 2.2, 1.2, 0.42, pal.gold, 0.34);
           fliegen("d", mx, 0, 1, -e.seite, e.seite, 0.1, true, 1.35);
-          state.negativ = ruhig() ? 0 : state.zeit + 0.1;
+          state.negativ = ruhig() ? 0 : state.zeit + 0.14;
           welle(mx, 1.2, 0.3, 3.4, 0.2, pal.gold, 0.55);
           zahl(`+${e.p}`, mx - e.seite * 0.2, 2.3, 0.95, pal.gold);
           state.meister = null;
@@ -396,7 +396,7 @@
     const h = state.held, seite = S.vonSeite || 1;
     for (const f of S.da) if (!f.weg && f.art === S.grund && f.seite === seite && (!state.taeter || f.D < state.taeter.D)) state.taeter = f;
     h.dir = seite; h.art = "tot"; h.t0 = state.zeit; h.ziel = -seite * 0.42; h.dauer = 9;
-    state.negativ = ruhig() ? 0 : state.zeit + 0.13;
+    state.negativ = ruhig() ? 0 : state.zeit + 0.24;
     const pal = blattVon(state.blatt);
     strich(seite * 1.5, S.grund === "duell" ? 2.2 : 1.35, -seite * 1.4, 1.05, 0.34, pal.nacht ? pal.tusche : pal.hell, 0.3);
     welle(0, 1.2, 0.2, 2.6, 0.16, pal.rot, 0.5);

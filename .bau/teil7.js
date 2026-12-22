@@ -106,6 +106,7 @@
     heldP.set(H.garde);
     um.da = false;
     state.gezeigt = new Set();
+    state.ruhig = ruhig();
     state.gesehen = gesehenLesen();
     state.neuling = !(Number(store.read()?.runs) >= 3);
     if (arbeitNr >= 0) arbeitNr = -1;       // ein frisches Blatt, ohne Kleckse

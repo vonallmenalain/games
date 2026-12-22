@@ -468,7 +468,6 @@
     w: ["Messerwerfer", "Messer zurückschlagen"],
     s: ["Schildträger", "warten, bis er ausholt"],
     l: ["Läufer", "doppelt so schnell"],
-    d: ["Duell", "Klinge im Ring: diese Seite"],
   };
   function hinweise(t) {
     const S = state.S;
@@ -493,13 +492,13 @@
       else if (k > 0) {
         const ein = clamp(k * 6, 0, 1), aus = clamp((k - 0.82) / 0.18, 0, 1);
         const px = breit * 0.15, y = oben + px * 1.35;
-        const L = breit * 0.72, e = 1 - (1 - ein) ** 3;
+        const L = breit * (b.klein.length > 24 ? 0.86 : 0.72), e = 1 - (1 - ein) ** 3;
         const x0 = view.cx - L / 2 + L * aus * aus, x1 = view.cx - L / 2 + L * e;
         hieb(g, x0, x1, y, px * 1.5, pal.nacht ? pal.rot : pal.tusche, 3);
         if (ein >= 1 && aus < 0.5) {
           g.globalAlpha = 1 - aus * 2;
           schrift(g, b.gross, view.cx, y + px * 0.12, px * 0.92, pal.nacht ? pal.hell : pal.leucht);
-          schrift(g, b.klein, view.cx, y + px * 0.56, px * 0.36, pal.nacht ? pal.hell : "#fff4dc");
+          schrift(g, b.klein, view.cx, y + px * 0.56, px * (b.klein.length > 24 ? 0.29 : 0.36), pal.nacht ? pal.hell : "#fff4dc");
           g.globalAlpha = 1;
         }
       }
@@ -512,7 +511,7 @@
         const [a, c] = HINWEIS[h.art];
         const px = Math.min(27 * d, breit * 0.062), y = oben + px * (view.hoch ? 1.7 : 1.5);
         const ein = clamp(k * 9, 0, 1), aus = clamp((k - 0.9) / 0.1, 0, 1), e = 1 - (1 - ein) ** 3;
-        const L = px * 11.5;
+        const L = px * Math.max(9, 2.2 + 0.42 * c.length);
         hieb(g, view.cx - L / 2 + L * aus, view.cx - L / 2 + L * e, y, px * 2.5, farbeVon(h.art, BLAETTER[0]), 8);
         if (ein > 0.5 && aus <= 0) {
           g.globalAlpha = ein * 2 - 1;
@@ -598,7 +597,11 @@
     if (!state.endet) {
       const B = S.W.bogen[S.bogen];
       const bis = B ? B.t1 - t : 9, seit = B && S.bogen ? t - B.t0 : 9;
-      if (bis < 0.62 && bis > 0) {
+      if (state.ruhig) {
+        // Ohne Bewegung: nur die schwarze Karte mit dem Titel.
+        if (bis < 0.3 && bis > 0) { zeichneWechsel(1, true, pal.rot); zeichneTitel(S.bogen + 1, 0.3); }
+        else if (seit < 0.3) { zeichneWechsel(0, false, pal.rot); zeichneTitel(S.bogen, 0.3); }
+      } else if (bis < 0.62 && bis > 0) {
         zeichneWechsel(clamp((0.62 - bis) / 0.34, 0, 1), true, blattVon(S.bogen + 1).rot);
         if (bis < 0.3) zeichneTitel(S.bogen + 1, 0.3 - bis);
       } else if (seit < 0.3) {

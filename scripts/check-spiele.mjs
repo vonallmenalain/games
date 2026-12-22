@@ -29029,7 +29029,7 @@ try {
       `Musketier: Der Pilot schafft nicht in zwölf Welten zwei Minuten ohne Fehlstich, oder ein langsamer (230 ms) kommt nie an seine Grenze: ${JSON.stringify([befund.pilot, befund.langsam])}`);
     pruefe(befund.nichts.zeit < 5500 && befund.nichts.punkte === 0 && befund.einseitig < 12000 && befund.haemmer.every((h) => h.zeit < 16000 && h.punkte <= 12),
       `Musketier: Nichts tun, nur eine Seite oder Hämmern reicht zu weit: ${JSON.stringify({ nichts: befund.nichts, einseitig: befund.einseitig, haemmer: befund.haemmer })}`);
-    pruefe(Object.values(befund.fehler).every((n) => n === 0) && befund.engste >= 0.12,
+    pruefe(Object.values(befund.fehler).every((n) => n === 0) && befund.engste >= 0.16,
       `Musketier: Neue Gegner kommen nicht an fester Stelle zuerst allein, zwei sind zugleich fällig, oder die Duelle stimmen nicht: ${JSON.stringify([befund.fehler, befund.engste])}`);
     const fallend = (l) => l.every((v, i) => i === 0 || v < l[i - 1]);
     pruefe(fallend(befund.kurve.takt) && fallend(befund.kurve.frist) && befund.kurve.takt[0] >= 0.95 && befund.kurve.takt[2] <= 0.55 && befund.kurve.takt[4] <= 0.3 && befund.kurve.frist[0] >= 1.1 && befund.kurve.frist[3] <= 0.6,

@@ -796,7 +796,7 @@
       const v = r();
       const hell = v > 0.5;
       bild.data[i * 4] = bild.data[i * 4 + 1] = bild.data[i * 4 + 2] = hell ? 255 : 0;
-      bild.data[i * 4 + 3] = Math.pow(Math.abs(v - 0.5) * 2, 4) * 26;
+      bild.data[i * 4 + 3] = Math.pow(Math.abs(v - 0.5) * 2, 4) * 15;
     }
     q.putImageData(bild, 0, 0);
     q.globalAlpha = 0.06;
@@ -2286,9 +2286,9 @@
         stoss(e.seite, 1.7);
       } else if (e.art === "duell") {
         state.meister = { nr: e.nr, t0: state.zeit, x: 0, dir: 1 };
-        state.banner = { gross: "Duell", klein: MEISTER[e.nr % MEISTER.length], t0: state.zeit, dauer: 1.75 };
+        const neu = hinweis("d");
+        state.banner = { gross: "Duell", klein: neu ? "Tippen, wenn die Klinge im Ring ist" : MEISTER[e.nr % MEISTER.length], t0: state.zeit, dauer: neu ? 2.3 : 1.75 };
         ton("musketier.duell", { laut: 0.9 }, 0);
-        hinweis("d");
       } else if (e.art === "parade") {
         const h = state.held;
         state.serie += 1;
@@ -2304,7 +2304,7 @@
           const mx = e.seite * 1.75;
           strich(e.seite * 0.3, 1.15, mx + e.seite * 2.2, 1.2, 0.42, pal.gold, 0.34);
           fliegen("d", mx, 0, 1, -e.seite, e.seite, 0.1, true, 1.35);
-          state.negativ = ruhig() ? 0 : state.zeit + 0.1;
+          state.negativ = ruhig() ? 0 : state.zeit + 0.14;
           welle(mx, 1.2, 0.3, 3.4, 0.2, pal.gold, 0.55);
           zahl(`+${e.p}`, mx - e.seite * 0.2, 2.3, 0.95, pal.gold);
           state.meister = null;
@@ -2339,7 +2339,7 @@
     const h = state.held, seite = S.vonSeite || 1;
     for (const f of S.da) if (!f.weg && f.art === S.grund && f.seite === seite && (!state.taeter || f.D < state.taeter.D)) state.taeter = f;
     h.dir = seite; h.art = "tot"; h.t0 = state.zeit; h.ziel = -seite * 0.42; h.dauer = 9;
-    state.negativ = ruhig() ? 0 : state.zeit + 0.13;
+    state.negativ = ruhig() ? 0 : state.zeit + 0.24;
     const pal = blattVon(state.blatt);
     strich(seite * 1.5, S.grund === "duell" ? 2.2 : 1.35, -seite * 1.4, 1.05, 0.34, pal.nacht ? pal.tusche : pal.hell, 0.3);
     welle(0, 1.2, 0.2, 2.6, 0.16, pal.rot, 0.5);
@@ -2972,7 +2972,6 @@
     w: ["Messerwerfer", "Messer zurückschlagen"],
     s: ["Schildträger", "warten, bis er ausholt"],
     l: ["Läufer", "doppelt so schnell"],
-    d: ["Duell", "Klinge im Ring: diese Seite"],
   };
   function hinweise(t) {
     const S = state.S;
@@ -2997,13 +2996,13 @@
       else if (k > 0) {
         const ein = clamp(k * 6, 0, 1), aus = clamp((k - 0.82) / 0.18, 0, 1);
         const px = breit * 0.15, y = oben + px * 1.35;
-        const L = breit * 0.72, e = 1 - (1 - ein) ** 3;
+        const L = breit * (b.klein.length > 24 ? 0.86 : 0.72), e = 1 - (1 - ein) ** 3;
         const x0 = view.cx - L / 2 + L * aus * aus, x1 = view.cx - L / 2 + L * e;
         hieb(g, x0, x1, y, px * 1.5, pal.nacht ? pal.rot : pal.tusche, 3);
         if (ein >= 1 && aus < 0.5) {
           g.globalAlpha = 1 - aus * 2;
           schrift(g, b.gross, view.cx, y + px * 0.12, px * 0.92, pal.nacht ? pal.hell : pal.leucht);
-          schrift(g, b.klein, view.cx, y + px * 0.56, px * 0.36, pal.nacht ? pal.hell : "#fff4dc");
+          schrift(g, b.klein, view.cx, y + px * 0.56, px * (b.klein.length > 24 ? 0.29 : 0.36), pal.nacht ? pal.hell : "#fff4dc");
           g.globalAlpha = 1;
         }
       }
@@ -3016,7 +3015,7 @@
         const [a, c] = HINWEIS[h.art];
         const px = Math.min(27 * d, breit * 0.062), y = oben + px * (view.hoch ? 1.7 : 1.5);
         const ein = clamp(k * 9, 0, 1), aus = clamp((k - 0.9) / 0.1, 0, 1), e = 1 - (1 - ein) ** 3;
-        const L = px * 11.5;
+        const L = px * Math.max(9, 2.2 + 0.42 * c.length);
         hieb(g, view.cx - L / 2 + L * aus, view.cx - L / 2 + L * e, y, px * 2.5, farbeVon(h.art, BLAETTER[0]), 8);
         if (ein > 0.5 && aus <= 0) {
           g.globalAlpha = ein * 2 - 1;
@@ -3102,7 +3101,11 @@
     if (!state.endet) {
       const B = S.W.bogen[S.bogen];
       const bis = B ? B.t1 - t : 9, seit = B && S.bogen ? t - B.t0 : 9;
-      if (bis < 0.62 && bis > 0) {
+      if (state.ruhig) {
+        // Ohne Bewegung: nur die schwarze Karte mit dem Titel.
+        if (bis < 0.3 && bis > 0) { zeichneWechsel(1, true, pal.rot); zeichneTitel(S.bogen + 1, 0.3); }
+        else if (seit < 0.3) { zeichneWechsel(0, false, pal.rot); zeichneTitel(S.bogen, 0.3); }
+      } else if (bis < 0.62 && bis > 0) {
         zeichneWechsel(clamp((0.62 - bis) / 0.34, 0, 1), true, blattVon(S.bogen + 1).rot);
         if (bis < 0.3) zeichneTitel(S.bogen + 1, 0.3 - bis);
       } else if (seit < 0.3) {
@@ -3220,6 +3223,7 @@
     heldP.set(H.garde);
     um.da = false;
     state.gezeigt = new Set();
+    state.ruhig = ruhig();
     state.gesehen = gesehenLesen();
     state.neuling = !(Number(store.read()?.runs) >= 3);
     if (arbeitNr >= 0) arbeitNr = -1;       // ein frisches Blatt, ohne Kleckse

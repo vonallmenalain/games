@@ -36,8 +36,9 @@ export default {
       if (n % 8 === 0) H.zeichnen();
       const t = st.S.ms / 1000;
       const da = st.S.da.filter((f) => !f.weg && t > f.ab + 0.4 && f.nr === st.S.bogen);
-      if (st.S.spitzen > vor && st.S.gegner >= 14 && da.length >= 4 && new Set(da.map((f) => f.seite)).size === 2) {
-        for (let i = 0; i < 9; i += 1) H.takt(1 / 120);
+      const f = st.flieger[st.flieger.length - 1];
+      if (st.S.spitzen > vor && st.S.gegner >= 17 && f && (f.art === "g" || f.art === "h") && !f.los && da.length >= 4 && new Set(da.map((x) => x.seite)).size === 2) {
+        for (let i = 0; i < 17; i += 1) H.takt(1 / 120);
         break;
       }
     }

@@ -297,7 +297,7 @@
       const v = r();
       const hell = v > 0.5;
       bild.data[i * 4] = bild.data[i * 4 + 1] = bild.data[i * 4 + 2] = hell ? 255 : 0;
-      bild.data[i * 4 + 3] = Math.pow(Math.abs(v - 0.5) * 2, 4) * 26;
+      bild.data[i * 4 + 3] = Math.pow(Math.abs(v - 0.5) * 2, 4) * 15;
     }
     q.putImageData(bild, 0, 0);
     q.globalAlpha = 0.06;
