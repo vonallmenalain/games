@@ -155,6 +155,7 @@
     { id: "lampLighter", seite: "laternenanzuender", page: "laternenanzuender" },
     { id: "pianoHoist", seite: "klavierzuegler", page: "klavierzuegler" },
     { id: "bellRinger", seite: "trychler", page: "trychler" },
+    { id: "appleShot", seite: "apfelschuss", page: "apfelschuss" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -204,6 +205,7 @@
     lampLighter: "2026-12-17",
     pianoHoist: "2026-12-22",
     bellRinger: "2026-12-22",
+    appleShot: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -350,6 +352,8 @@
     pianoHoist: 1,
     // Trychler: neu im Dezember 2026, vorerst zuoberst zum Ausprobieren.
     bellRinger: 1,
+    // Apfelschuss: Neu (Dezember 2026), noch nicht eingestuft
+    appleShot: 1,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -649,6 +653,9 @@
     // Schluss; die Geister kommen aus der Saat, der Kern rechnet denselben Lauf neu – trychler.js,
     // zuschauenTakt.
     bellRinger: { fassung: "t1", eingabe: "abc" },
+    // Apfelschuss: a wohin die Armbrust zeigt (Grad), b wie weit gespannt (0 … 15), c der Schuss in diesen
+    // 33 ms (Stärke, Richtung, Schritt), 4 am Ende
+    appleShot: { fassung: "a1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

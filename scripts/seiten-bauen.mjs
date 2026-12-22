@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-2";
+export const FASSUNG = "2026-12-22-3";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -616,6 +616,12 @@ export const SPIELE = [
     titel: "Trychler", buehne: { id: "tyl-stage", klasse: "cm-stage tyl-stage" },
     text: "Trychler: Schwing die schwere Glocke und vertreib die Geister – Altjahrswoche im Haslital, ein lebender Holzschnitt aus Schnee, Fackeln und Nebel. Der Finger führt den Trychler, die Glocke schwingt am Lederriemen hinterher. Nur eine schnelle Glocke vertreibt; mehrere Geister im selben Schwung zählen +1, +2, +3. Berührt dich einer, ist die Runde vorbei. Wie lange hältst du bis Mitternacht durch?",
     baut: "den Dorfplatz im Haslital mit Holzhäusern, Fackeln, Geistern und dem Trychler mit seiner Glocke",
+  },
+  {
+    seite: "apfelschuss", spiel: "appleShot", page: "apfelschuss", js: "apfelschuss.js",
+    titel: "Apfelschuss", buehne: { id: "aps-stage", klasse: "cm-stage aps-stage" },
+    text: "Zurückziehen, zielen, loslassen: Kein Apfel darf zu Boden fallen – ein Schweizer Reiseplakat wird lebendig, Tell kniet mit der Armbrust auf dem Marktplatz von Altdorf. Walter und Hedwig werfen die Äpfel, der Bolzen braucht einen Augenblick bis zum Ziel: vorhalten! Mehrere Äpfel auf einer Linie geben mit einem einzigen Bolzen viel mehr. Und immer wieder wird es still: Walter steht drüben mit dem Apfel auf dem Kopf, und du hast genau einen Schuss.",
+    baut: "das lebende Reiseplakat von Altdorf mit Berg, Marktplatz, Volk, Tell mit der Armbrust und den fliegenden Äpfeln",
   },
 ];
 

@@ -145,6 +145,9 @@ service cloud.firestore {
         "lampLighter",
         "pianoHoist",
         "bellRinger",
+        "appleShot",
+        "musketeer",
+        "mothFlame",
       ];
     }
 

@@ -774,6 +774,25 @@
     "trychler.schritt": { s: "knirschen" },
     "trychler.ort": { s: "glocke" },
     "trychler.aus": { s: "whomp" },
+    // Apfelschuss: das Volk auf dem Markt, der Wind und der Herzschlag vor dem
+    // Schuss als Kulisse; die Sehne, der Apfel, die Saite (steigt mit jedem
+    // weiteren Apfel desselben Bolzens), Gold, Stein, Holz, Pechtopf, der
+    // gefallene Apfel, Korb, Fass, Der Schuss.
+    "apfelschuss.volk": { s: "a-publikum", schleife: true },
+    "apfelschuss.wind": { s: "a-wind", schleife: true },
+    "apfelschuss.herz": { s: "a-herz", schleife: true },
+    "apfelschuss.sehne": { s: "hackbrett" },
+    "apfelschuss.treffer": { s: "knirsch" },
+    "apfelschuss.saite": { s: "hackbrett" },
+    "apfelschuss.gold": { s: "harfe" },
+    "apfelschuss.stein": { s: "klack" },
+    "apfelschuss.holz": { s: "holzblock" },
+    "apfelschuss.topf": { s: "verpuffen" },
+    "apfelschuss.boden": { s: "rip" },
+    "apfelschuss.korb": { s: "absprung" },
+    "apfelschuss.fass": { s: "domino" },
+    "apfelschuss.aus": { s: "ab-sanft" },
+    "apfelschuss.meister": { s: "fanfare-klein" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -819,6 +838,7 @@
     lampLighter: "laternenanzuender",
     pianoHoist: "klavierzuegler",
     bellRinger: "trychler",
+    appleShot: "apfelschuss",
   };
 
   // ---------------------------------------------------------------------------

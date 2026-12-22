@@ -95,4 +95,5 @@ export const SPIELE = {
   "lampLighter": ["Laternenanzünder", "Punkte"],
   "pianoHoist": ["Klavierzügler", "Punkte"],
   "bellRinger": ["Trychler", "Punkte"],
+  "appleShot": ["Apfelschuss", "Punkte"],
 };
