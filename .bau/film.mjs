@@ -5,9 +5,9 @@ const [name, w, h, dpr, vor, n, schritt, je = "6", modus = "pilot"] = process.ar
 mkdirSync("/tmp/claude-0/s/355052759298/scratchpad/tyl", { recursive: true });
 const { seite } = await oeffne("trychler", { w: +w, h: +h, dpr: +dpr, handy: +w < 900, port: 4321 });
 await seite.waitForTimeout(500);
-const url = await seite.evaluate(async ([vor, n, schritt, je, modus]) => {
+const url = await seite.evaluate(async ([vor, n, schritt, je, modus, saat]) => {
   const L = window.LernappTrychler;
-  L.guete(modus.includes("ohne") ? 0 : 1); L.halte(12345);
+  L.guete(modus.includes("ohne") ? 0 : 1); L.halte(saat); L.neu();
   document.querySelectorAll(".cm-restart, .cm-neu").forEach(() => {});
   await new Promise((r) => setTimeout(r, 900));
   L.autopilot({});
@@ -31,7 +31,7 @@ const url = await seite.evaluate(async ([vor, n, schritt, je, modus]) => {
     for (const a of cs) k.drawImage(a, a.width * AX, a.height * AY, a.width * AW, a.height * AW, (q % je) * W, Math.floor(q / je) * H, W, H);
   }
   return c.toDataURL("image/png");
-}, [+vor, +n, +schritt, +je, modus]);
+}, [+vor, +n, +schritt, +je, modus, Number(process.env.SAAT || 7)]);
 writeFileSync(`/tmp/claude-0/s/355052759298/scratchpad/tyl/${name}.png`, Buffer.from(url.split(",")[1], "base64"));
 console.log("Fehler:", fehler.length);
 await ende();

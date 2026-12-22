@@ -51,7 +51,7 @@
     view.qw = view.quer ? K.H : K.W;
     view.qh = view.quer ? K.W : K.H;
     // Oben bleibt ein Band für den Ort: Berge, Häuser, Tannen, Kirche.
-    const oben = frei + (view.quer ? clamp(cssH * 0.14, 30, 120) : clamp(cssH * 0.075, 34, 72));
+    const oben = frei + (view.quer ? clamp(cssH * 0.14, 30, 120) : clamp(cssH * (cssW > 560 ? 0.11 : 0.08), 34, 130));
     const unten = view.quer ? 10 : 8;
     view.s = Math.min((cssW - (view.quer ? 24 : 0)) / view.qw, (cssH - oben - unten) / view.qh);
     const rest = cssH - view.qh * view.s;

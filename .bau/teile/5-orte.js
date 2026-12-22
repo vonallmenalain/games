@@ -309,7 +309,7 @@
     const W = view.cssW, H = view.cssH, s = view.s;
     const fx = view.ox / view.dpr, fy = view.oy / view.dpr, fw = view.qw * s, fh = view.qh * s;
     const hy = fy + s * 1.2;                       // hier beginnt der Schnee
-    const gr = Math.max(hy, view.quer ? 165 : 120);                  // Massstab der Kulisse
+    const gr = Math.max(hy, W > 560 ? 165 : 120);                  // Massstab der Kulisse
     const seite = Math.max(0, fx);                 // so breit ist der Rand links und rechts
     const einheit = clamp(gr / 170, 0.62, 1.15);
     if (o === 0) {
@@ -334,16 +334,17 @@
       schattenKante(k, z, 0, W, hy + 5, 20, "rgba(2, 18, 22, 0.85)"); yield;
       yield* seiten(k, z, seite, hy, H, (x, y, b) => tanne(k, z, x, y, b * (1.05 + z() * 0.75), TANNEWALD), "rgba(2, 18, 22, 0.7)", 0.42);
     } else if (o === 2) {
-      himmel(k, z, W, hy, ["#3a1163", "#8a1f7a", "#e0467f", "#ff9b7a"], { x: W * 0.52, y: hy * 0.4, r: gr * 0.12, farbe: "#fff1d0", schatten: "#ffb58a", strahl: "#ff8f8a" }); yield;
+      himmel(k, z, W, hy, ["#3a1163", "#8a1f7a", "#e0467f", "#ff9b7a"], { x: W * 0.565, y: hy * 0.36, r: gr * 0.13, farbe: "#fff1d0", schatten: "#ffb58a", strahl: "#ff8f8a" }); yield;
       const F = { dunkel: "#0b1140", mittel: "#2f49ab", hell: "#8db6f2" }, G = { dunkel: "#141c5e", mittel: "#3c57bd", hell: "#6f95e0" };
       fels(k, z, [[-5, -5], [W * 0.38, -5], [W * 0.43, hy * 0.35], [W * 0.4, hy * 0.6], [W * 0.46, hy + 4], [-5, hy + 4]], G, 1); yield;
       fels(k, z, [[W + 5, -5], [W * 0.68, -5], [W * 0.61, hy * 0.3], [W * 0.64, hy * 0.62], [W * 0.57, hy + 4], [W + 5, hy + 4]], G, -1); yield;
-      // Der gefrorene Wasserfall
+      // Der gefrorene Wasserfall stürzt aus der linken Wand
+      const wx = W * 0.455, wb = Math.min(W * 0.06, 40), wo = hy * 0.56;
       k.fillStyle = "#d8efff";
-      vieleck(k, [[W * 0.47, hy * 0.52], [W * 0.55, hy * 0.52], [W * 0.585, hy + 6], [W * 0.44, hy + 6]]); k.fill();
+      vieleck(k, [[wx - wb * 0.5, wo], [wx + wb * 0.35, wo + 3], [wx + wb * 0.6, wo + (hy - wo) * 0.55], [wx + wb * 1.25, hy + 6], [wx - wb * 0.9, hy + 6]]); k.fill();
       k.fillStyle = "#5f8fdc";
       k.beginPath();
-      for (let i = 0; i < 17; i += 1) { const q = z(), xx = W * (0.47 + 0.08 * q); kerbe(k, xx, hy * (0.53 + z() * 0.15), W * (0.445 + 0.135 * q), hy + 4, 1 + z() * 2); }
+      for (let i = 0; i < 17; i += 1) { const q = z(); kerbe(k, wx + wb * (q * 0.8 - 0.45), wo + 4 + z() * (hy - wo) * 0.3, wx + wb * (q * 2 - 0.85), hy + 4, 0.8 + z() * 1.6); }
       k.fill();
       fels(k, z, [[-5, -5], [W * 0.2, -5], [W * 0.27, hy * 0.4], [W * 0.23, hy * 0.7], [W * 0.33, hy + 6], [-5, hy + 6]], F, 1); yield;
       fels(k, z, [[W + 5, -5], [W * 0.84, -5], [W * 0.75, hy * 0.36], [W * 0.79, hy * 0.7], [W * 0.68, hy + 6], [W + 5, hy + 6]], F, -1); yield;
@@ -367,8 +368,8 @@
       berge(k, z, W, hy, gr * 0.36, gr * 0.75, { dunkel: "#380a2a", mittel: "#6d1740", hell: "#a82b50" }); yield;
       const kx = W * (view.quer ? 0.6 : 0.63);
       const n = Math.max(3, Math.round(W / (112 * einheit)));
-      for (let i = 0; i < n; i += 1) { const x = (W * (i + 0.5)) / n; if (Math.abs(x - kx - gr * 0.12) > gr * 0.42) haus(k, z, x, hy + 3, (W / n) * 0.74, gr * (0.36 + z() * 0.1), HOLZROT, { spalten: 2 }); yield; }
       for (let i = 0; i < n * 2; i += 1) { const x = z() * W; if (Math.abs(x - kx) > gr * 0.35) tanne(k, z, x, hy + 2, gr * (0.24 + z() * 0.2), TANNEROT); yield; }
+      for (let i = 0; i < n; i += 1) { const x = (W * (i + 0.5)) / n; if (Math.abs(x - kx - gr * 0.12) > gr * 0.42) haus(k, z, x, hy + 3, (W / n) * 0.74, gr * (0.36 + z() * 0.1), HOLZROT, { spalten: 2 }); yield; }
       kirche(k, z, kx, hy + 3, Math.min(gr * 0.96, (hy - view.frei * 0.5) * 0.93), HOLZROT); yield;
       schattenKante(k, z, 0, W, hy + 5, 15, "rgba(24, 4, 20, 0.85)"); yield;
       // Grabkreuze und Mauern am Rand

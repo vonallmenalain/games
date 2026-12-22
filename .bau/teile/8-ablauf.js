@@ -228,7 +228,7 @@
         GRUND[state.grund] || "",
         `${Math.round((S.tick * K.TAKT_MS) / 1000)} s`,
         S.best > 1 ? `bester Schwung ${S.best} Geister` : "",
-      ].filter(Boolean).join(" · "),
+      ].filter(Boolean).join("\u00a0· "),
       geist,
     });
     zaehleHoch(punkte);
@@ -348,6 +348,8 @@
       licht.fest = true;
       if (g1 > 0) { licht.guete = g1; licht.w = 0; schnittMessen(); } else { licht.ok = false; licht.aus = true; }
     },
+    // Die nächste Runde in einer festen Nacht – und gleich dorthin.
     halte: (saat) => zufall.halte?.(saat),
+    neu: startRun,
   };
 })();

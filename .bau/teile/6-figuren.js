@@ -129,7 +129,7 @@
       });
     }
     if (art === "geiss") {
-      return einheitBild(`geiss${i}`, 24, 21, 1.8, (k) => {
+      return einheitBild(`geiss${i}`, 34, 24, 2.4, (k) => {
         const stoss = i === 2, zielt = i === 1, muede = i === 3;
         if (stoss) k.transform(1, 0, -0.42, 1, 0, 0);
         // Das Tuch

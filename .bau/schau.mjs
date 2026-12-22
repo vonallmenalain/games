@@ -6,7 +6,7 @@ mkdirSync("/tmp/claude-0/s/355052759298/scratchpad/tyl", { recursive: true });
 const d = `/tmp/claude-0/s/355052759298/scratchpad/tyl/${name}`;
 const { seite } = await oeffne("trychler", { w: +w, h: +h, dpr: +dpr, handy: +w < 900, port: 4321 });
 await seite.waitForTimeout(400);
-await seite.evaluate((g) => { const L = window.LernappTrychler; L.guete(+g); L.halte(12345); }, guete);
+await seite.evaluate(([g, saat]) => { const L = window.LernappTrychler; L.guete(+g); L.halte(saat); L.neu(); }, [guete, Number(process.env.SAAT || 7)]);
 await seite.waitForTimeout(1500);
 for (const z of zeiten.split(",")) {
   if (z === "intro") { await seite.waitForTimeout(1200); writeFileSync(`${d}-intro.png`, await seite.screenshot()); continue; }

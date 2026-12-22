@@ -73,7 +73,7 @@
     // Am Schluss sieht man, wer es war: Er wächst über ihn, die anderen verblassen.
     if (state.endet) {
       const u = clamp((z - state.endet) * 3, 0, 1);
-      if (F === state.S.wer) { sw *= 1 + 0.35 * u; sh *= 1 + 0.35 * u; dreh += Math.sin(z * 26) * 0.07 * u; } else a *= 1 - 0.75 * u;
+      if (F === state.S.wer) { sw *= 1 + 0.35 * u; sh *= 1 + 0.35 * u; hoch += 5 * u; dreh += Math.sin(z * 26) * 0.07 * u; } else a *= 1 - 0.75 * u;
     }
     const s0 = state.endet && F === state.S.wer ? 1 : sicht(F);
     schatten(sx, sy, F.r * 1.25, 0.8 * a * s0);
@@ -291,8 +291,9 @@
         const vx = view.quer ? p.vy : p.vx, vy = (view.quer ? -p.vx : p.vy) - p.vz * 0.7, l = Math.hypot(vx, vy) || 1, q = r * (1.4 + l * 0.05);
         g.beginPath(); g.moveTo(x + (vx / l) * q, y + (vy / l) * q); g.lineTo(x - (vy / l) * r * 0.42, y + (vx / l) * r * 0.42); g.lineTo(x - (vx / l) * q, y - (vy / l) * q); g.lineTo(x + (vy / l) * r * 0.42, y - (vx / l) * r * 0.42); g.fill();
       } else if (p.art === 3) {
-        g.globalAlpha = a * 0.5;
-        g.beginPath(); g.arc(x, y, r * (1 + k * 1.4), 0, TAU); g.fill();
+        // Ein Fetzen Geisterlicht: ein Häkchen, das sich dreht.
+        const w = p.w * 0.6, q = r * (1.1 + k * 0.9), c = Math.cos(w) * q, s = Math.sin(w) * q;
+        g.beginPath(); g.moveTo(x - c * 1.5, y - s * 1.5); g.quadraticCurveTo(x - s * 1.7, y + c * 1.7, x + c * 1.5, y + s * 1.5); g.quadraticCurveTo(x - s * 0.7, y + c * 0.7, x - c * 1.5, y - s * 1.5); g.fill();
       } else {
         const c = Math.cos(p.w) * r, s = Math.sin(p.w) * r, h = p.art === 2 ? 0.4 : 0.8;
         g.beginPath(); g.moveTo(x + c, y + s); g.lineTo(x - s * h, y + c * h); g.lineTo(x - c, y - s); g.lineTo(x + s * h, y - c * h); g.fill();
@@ -453,7 +454,8 @@
     // Der Tiefe nach: Fackeln, Geister, der Trychler
     reiheN = 0;
     for (const f of fackeln()) einreihen(SY(f.x, f.y), 0, f);
-    for (const q of S.F) einreihen(SY(q.x, q.y), 1, q);
+    // Am Schluss steht hinter ihm, wer ihn erwischt hat.
+    for (const q of S.F) einreihen(state.endet && q === S.wer ? SY(jetzt.x, jetzt.y) - 0.5 : SY(q.x, q.y), 1, q);
     einreihen(SY(jetzt.x, jetzt.y), 2, null);
     zeichneSpur();
     for (let i = 0; i < reiheN; i += 1) {

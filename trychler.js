@@ -985,14 +985,15 @@
   const HOLZ = ["#e9d3a0", "#b5763b", "#ff6a2a"];
   // «+3» am Ort – neben den «+2» desselben Schwungs, nie darüber.
   function zettel(e) {
-    const Z = state.zettel, v = Z[Z.length - 1];
+    const Z = state.zettel;
     let qx = QX(e.x, e.y), qy = QY(e.x, e.y);
-    if (v && v.t < 0.7 && Math.abs(v.qx - qx) < 13 && Math.abs(v.qy - qy) < 9) {
-      const s = v.s || (qx < v.qx ? -1 : 1);
-      qx = v.qx + 11 * s; qy = v.qy - 3.5;
-      if (qx < 8 || qx > view.qw - 8) { qx = clamp(qx, 8, view.qw - 8); qy -= 6; }
-      Z.push({ qx, qy, s, t: 0, text: `+${e.p}`, n: e.n });
-    } else Z.push({ qx, qy, s: 0, t: 0, text: `+${e.p}`, n: e.n });
+    const s = qx > view.qw * 0.5 ? -1 : 1;
+    for (let i = 0; i < 8; i += 1) {
+      const v = Z.find((q) => q.t < 0.75 && Math.abs(q.qx - qx) < 10.5 && Math.abs(q.qy - q.t * 9 - qy) < 7);
+      if (!v) break;
+      qx += 5.5 * s; qy -= 3.2;
+    }
+    Z.push({ qx, qy, t: 0, text: `+${e.p}`, n: e.n });
   }
   // Ein Geist reisst auf.
   function wegBild(e) {
@@ -1326,7 +1327,7 @@
     view.qw = view.quer ? K.H : K.W;
     view.qh = view.quer ? K.W : K.H;
     // Oben bleibt ein Band für den Ort: Berge, Häuser, Tannen, Kirche.
-    const oben = frei + (view.quer ? clamp(cssH * 0.14, 30, 120) : clamp(cssH * 0.075, 34, 72));
+    const oben = frei + (view.quer ? clamp(cssH * 0.14, 30, 120) : clamp(cssH * (cssW > 560 ? 0.11 : 0.08), 34, 130));
     const unten = view.quer ? 10 : 8;
     view.s = Math.min((cssW - (view.quer ? 24 : 0)) / view.qw, (cssH - oben - unten) / view.qh);
     const rest = cssH - view.qh * view.s;
@@ -2158,7 +2159,7 @@
     const W = view.cssW, H = view.cssH, s = view.s;
     const fx = view.ox / view.dpr, fy = view.oy / view.dpr, fw = view.qw * s, fh = view.qh * s;
     const hy = fy + s * 1.2;                       // hier beginnt der Schnee
-    const gr = Math.max(hy, view.quer ? 165 : 120);                  // Massstab der Kulisse
+    const gr = Math.max(hy, W > 560 ? 165 : 120);                  // Massstab der Kulisse
     const seite = Math.max(0, fx);                 // so breit ist der Rand links und rechts
     const einheit = clamp(gr / 170, 0.62, 1.15);
     if (o === 0) {
@@ -2183,16 +2184,17 @@
       schattenKante(k, z, 0, W, hy + 5, 20, "rgba(2, 18, 22, 0.85)"); yield;
       yield* seiten(k, z, seite, hy, H, (x, y, b) => tanne(k, z, x, y, b * (1.05 + z() * 0.75), TANNEWALD), "rgba(2, 18, 22, 0.7)", 0.42);
     } else if (o === 2) {
-      himmel(k, z, W, hy, ["#3a1163", "#8a1f7a", "#e0467f", "#ff9b7a"], { x: W * 0.52, y: hy * 0.4, r: gr * 0.12, farbe: "#fff1d0", schatten: "#ffb58a", strahl: "#ff8f8a" }); yield;
+      himmel(k, z, W, hy, ["#3a1163", "#8a1f7a", "#e0467f", "#ff9b7a"], { x: W * 0.565, y: hy * 0.36, r: gr * 0.13, farbe: "#fff1d0", schatten: "#ffb58a", strahl: "#ff8f8a" }); yield;
       const F = { dunkel: "#0b1140", mittel: "#2f49ab", hell: "#8db6f2" }, G = { dunkel: "#141c5e", mittel: "#3c57bd", hell: "#6f95e0" };
       fels(k, z, [[-5, -5], [W * 0.38, -5], [W * 0.43, hy * 0.35], [W * 0.4, hy * 0.6], [W * 0.46, hy + 4], [-5, hy + 4]], G, 1); yield;
       fels(k, z, [[W + 5, -5], [W * 0.68, -5], [W * 0.61, hy * 0.3], [W * 0.64, hy * 0.62], [W * 0.57, hy + 4], [W + 5, hy + 4]], G, -1); yield;
-      // Der gefrorene Wasserfall
+      // Der gefrorene Wasserfall stürzt aus der linken Wand
+      const wx = W * 0.455, wb = Math.min(W * 0.06, 40), wo = hy * 0.56;
       k.fillStyle = "#d8efff";
-      vieleck(k, [[W * 0.47, hy * 0.52], [W * 0.55, hy * 0.52], [W * 0.585, hy + 6], [W * 0.44, hy + 6]]); k.fill();
+      vieleck(k, [[wx - wb * 0.5, wo], [wx + wb * 0.35, wo + 3], [wx + wb * 0.6, wo + (hy - wo) * 0.55], [wx + wb * 1.25, hy + 6], [wx - wb * 0.9, hy + 6]]); k.fill();
       k.fillStyle = "#5f8fdc";
       k.beginPath();
-      for (let i = 0; i < 17; i += 1) { const q = z(), xx = W * (0.47 + 0.08 * q); kerbe(k, xx, hy * (0.53 + z() * 0.15), W * (0.445 + 0.135 * q), hy + 4, 1 + z() * 2); }
+      for (let i = 0; i < 17; i += 1) { const q = z(); kerbe(k, wx + wb * (q * 0.8 - 0.45), wo + 4 + z() * (hy - wo) * 0.3, wx + wb * (q * 2 - 0.85), hy + 4, 0.8 + z() * 1.6); }
       k.fill();
       fels(k, z, [[-5, -5], [W * 0.2, -5], [W * 0.27, hy * 0.4], [W * 0.23, hy * 0.7], [W * 0.33, hy + 6], [-5, hy + 6]], F, 1); yield;
       fels(k, z, [[W + 5, -5], [W * 0.84, -5], [W * 0.75, hy * 0.36], [W * 0.79, hy * 0.7], [W * 0.68, hy + 6], [W + 5, hy + 6]], F, -1); yield;
@@ -2216,8 +2218,8 @@
       berge(k, z, W, hy, gr * 0.36, gr * 0.75, { dunkel: "#380a2a", mittel: "#6d1740", hell: "#a82b50" }); yield;
       const kx = W * (view.quer ? 0.6 : 0.63);
       const n = Math.max(3, Math.round(W / (112 * einheit)));
-      for (let i = 0; i < n; i += 1) { const x = (W * (i + 0.5)) / n; if (Math.abs(x - kx - gr * 0.12) > gr * 0.42) haus(k, z, x, hy + 3, (W / n) * 0.74, gr * (0.36 + z() * 0.1), HOLZROT, { spalten: 2 }); yield; }
       for (let i = 0; i < n * 2; i += 1) { const x = z() * W; if (Math.abs(x - kx) > gr * 0.35) tanne(k, z, x, hy + 2, gr * (0.24 + z() * 0.2), TANNEROT); yield; }
+      for (let i = 0; i < n; i += 1) { const x = (W * (i + 0.5)) / n; if (Math.abs(x - kx - gr * 0.12) > gr * 0.42) haus(k, z, x, hy + 3, (W / n) * 0.74, gr * (0.36 + z() * 0.1), HOLZROT, { spalten: 2 }); yield; }
       kirche(k, z, kx, hy + 3, Math.min(gr * 0.96, (hy - view.frei * 0.5) * 0.93), HOLZROT); yield;
       schattenKante(k, z, 0, W, hy + 5, 15, "rgba(24, 4, 20, 0.85)"); yield;
       // Grabkreuze und Mauern am Rand
@@ -2402,7 +2404,7 @@
       });
     }
     if (art === "geiss") {
-      return einheitBild(`geiss${i}`, 24, 21, 1.8, (k) => {
+      return einheitBild(`geiss${i}`, 34, 24, 2.4, (k) => {
         const stoss = i === 2, zielt = i === 1, muede = i === 3;
         if (stoss) k.transform(1, 0, -0.42, 1, 0, 0);
         // Das Tuch
@@ -2683,7 +2685,7 @@
     // Am Schluss sieht man, wer es war: Er wächst über ihn, die anderen verblassen.
     if (state.endet) {
       const u = clamp((z - state.endet) * 3, 0, 1);
-      if (F === state.S.wer) { sw *= 1 + 0.35 * u; sh *= 1 + 0.35 * u; dreh += Math.sin(z * 26) * 0.07 * u; } else a *= 1 - 0.75 * u;
+      if (F === state.S.wer) { sw *= 1 + 0.35 * u; sh *= 1 + 0.35 * u; hoch += 5 * u; dreh += Math.sin(z * 26) * 0.07 * u; } else a *= 1 - 0.75 * u;
     }
     const s0 = state.endet && F === state.S.wer ? 1 : sicht(F);
     schatten(sx, sy, F.r * 1.25, 0.8 * a * s0);
@@ -2901,8 +2903,9 @@
         const vx = view.quer ? p.vy : p.vx, vy = (view.quer ? -p.vx : p.vy) - p.vz * 0.7, l = Math.hypot(vx, vy) || 1, q = r * (1.4 + l * 0.05);
         g.beginPath(); g.moveTo(x + (vx / l) * q, y + (vy / l) * q); g.lineTo(x - (vy / l) * r * 0.42, y + (vx / l) * r * 0.42); g.lineTo(x - (vx / l) * q, y - (vy / l) * q); g.lineTo(x + (vy / l) * r * 0.42, y - (vx / l) * r * 0.42); g.fill();
       } else if (p.art === 3) {
-        g.globalAlpha = a * 0.5;
-        g.beginPath(); g.arc(x, y, r * (1 + k * 1.4), 0, TAU); g.fill();
+        // Ein Fetzen Geisterlicht: ein Häkchen, das sich dreht.
+        const w = p.w * 0.6, q = r * (1.1 + k * 0.9), c = Math.cos(w) * q, s = Math.sin(w) * q;
+        g.beginPath(); g.moveTo(x - c * 1.5, y - s * 1.5); g.quadraticCurveTo(x - s * 1.7, y + c * 1.7, x + c * 1.5, y + s * 1.5); g.quadraticCurveTo(x - s * 0.7, y + c * 0.7, x - c * 1.5, y - s * 1.5); g.fill();
       } else {
         const c = Math.cos(p.w) * r, s = Math.sin(p.w) * r, h = p.art === 2 ? 0.4 : 0.8;
         g.beginPath(); g.moveTo(x + c, y + s); g.lineTo(x - s * h, y + c * h); g.lineTo(x - c, y - s); g.lineTo(x + s * h, y - c * h); g.fill();
@@ -3063,7 +3066,8 @@
     // Der Tiefe nach: Fackeln, Geister, der Trychler
     reiheN = 0;
     for (const f of fackeln()) einreihen(SY(f.x, f.y), 0, f);
-    for (const q of S.F) einreihen(SY(q.x, q.y), 1, q);
+    // Am Schluss steht hinter ihm, wer ihn erwischt hat.
+    for (const q of S.F) einreihen(state.endet && q === S.wer ? SY(jetzt.x, jetzt.y) - 0.5 : SY(q.x, q.y), 1, q);
     einreihen(SY(jetzt.x, jetzt.y), 2, null);
     zeichneSpur();
     for (let i = 0; i < reiheN; i += 1) {
@@ -3313,7 +3317,7 @@
         GRUND[state.grund] || "",
         `${Math.round((S.tick * K.TAKT_MS) / 1000)} s`,
         S.best > 1 ? `bester Schwung ${S.best} Geister` : "",
-      ].filter(Boolean).join(" · "),
+      ].filter(Boolean).join("\u00a0· "),
       geist,
     });
     zaehleHoch(punkte);
@@ -3433,6 +3437,8 @@
       licht.fest = true;
       if (g1 > 0) { licht.guete = g1; licht.w = 0; schnittMessen(); } else { licht.ok = false; licht.aus = true; }
     },
+    // Die nächste Runde in einer festen Nacht – und gleich dorthin.
     halte: (saat) => zufall.halte?.(saat),
+    neu: startRun,
   };
 })();

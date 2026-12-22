@@ -164,14 +164,15 @@
   const HOLZ = ["#e9d3a0", "#b5763b", "#ff6a2a"];
   // «+3» am Ort – neben den «+2» desselben Schwungs, nie darüber.
   function zettel(e) {
-    const Z = state.zettel, v = Z[Z.length - 1];
+    const Z = state.zettel;
     let qx = QX(e.x, e.y), qy = QY(e.x, e.y);
-    if (v && v.t < 0.7 && Math.abs(v.qx - qx) < 13 && Math.abs(v.qy - qy) < 9) {
-      const s = v.s || (qx < v.qx ? -1 : 1);
-      qx = v.qx + 11 * s; qy = v.qy - 3.5;
-      if (qx < 8 || qx > view.qw - 8) { qx = clamp(qx, 8, view.qw - 8); qy -= 6; }
-      Z.push({ qx, qy, s, t: 0, text: `+${e.p}`, n: e.n });
-    } else Z.push({ qx, qy, s: 0, t: 0, text: `+${e.p}`, n: e.n });
+    const s = qx > view.qw * 0.5 ? -1 : 1;
+    for (let i = 0; i < 8; i += 1) {
+      const v = Z.find((q) => q.t < 0.75 && Math.abs(q.qx - qx) < 10.5 && Math.abs(q.qy - q.t * 9 - qy) < 7);
+      if (!v) break;
+      qx += 5.5 * s; qy -= 3.2;
+    }
+    Z.push({ qx, qy, t: 0, text: `+${e.p}`, n: e.n });
   }
   // Ein Geist reisst auf.
   function wegBild(e) {
