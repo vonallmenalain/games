@@ -7113,7 +7113,7 @@ genau gleich, mit denselben Kristallen und ihrem Klang.
 
 ### Pickel (Dezember 2026)
 
-**Pickel** (`pickel.js`, `iceAxe`, Fassung `p2`, Einheit «Meter») – eine
+**Pickel** (`pickel.js`, `iceAxe`, Fassung `p3`, Einheit «Meter») – eine
 vereiste Felswand im Mondlicht, von der Seite (2D-Canvas): unten das Tal mit
 dem Wald und den Lichtern eines Dorfs, darüber das Nebelmeer, zwei
 verschneite Bergketten, oben Sterne, Mond und ein Nordlicht; je höher, desto
@@ -7136,14 +7136,26 @@ ihn über sich stemmt, drückt sich hoch, nie weiter als eine Armlänge. Will
 der Finger den Pickel nach oben oder aus der Wand (um 0,22 m, `LOS`), löst
 er sich. **Schwung:** Wischt der Finger am eingehakten Pickel schneller als
 6 m/s (`SCHWUNG_AB`, voll ab 16 m/s, `SCHWUNG_VOLL`), bremst der Dämpfer
-kaum noch und der Arm zieht bis 20 m/s² kräftiger (`SCHWUNG_ZUG`); das
+kaum noch und der Arm zieht bis 34 m/s² kräftiger (`SCHWUNG_ZUG`); das
 klingt in rund einer Sekunde ab (`SCHWUNG_HALT`). Das Tier schiesst dann
-über sein Ziel hinaus (am Pickel höchstens 8 m/s, `VZUG`); kommt es mit
+über sein Ziel hinaus (am Pickel höchstens 9,8 m/s, `VZUG`); kommt es mit
 mehr als 4,5 m/s über die Armlänge (`REISS`), reisst der Pickel aus – Eis
 stiebt –, das Tier fliegt weiter, und eine Viertelsekunde fasst der Pickel
-nicht (`FREI`). Auf einem Absatz gestemmt, fliegt es so 3,8 m über den
-Haken statt 2 m; an einer Eiswand hängend, bis 3,6 m statt 1,5 m über den
-Haken. Wer ruhig zieht, bleibt am Pickel. **Das Tier** ist ein Kreis (0,3 m, `RB`) mit Schwerkraft (13 m/s²,
+nicht (`FREI`). Auf einem Absatz gestemmt, fliegt es so 5,2 m über den
+Haken statt 2 m (in Fassung p2: 3,8 m). Wer ruhig zieht, bleibt am Pickel. **Wucht:** Der Schwung bleibt eine Weile im Tier –
+gut eine Sekunde ganz (`WUCHT_HALT`), nach 2,3 s ist er weg (`WUCHT_BIS`),
+im Stehen schneller. Reisst der Pickel in dieser Zeit ein zweites Mal aus,
+wird das Tier hinaufgespickt: bis 16,5 m/s (`WUCHT_V`) statt rund 7,5, je
+besser der erste Schwung war, desto mehr. So fliegt es 7 bis 10 m hoch, über
+viele Stufen hinweg, und folgt dabei der Wand (`lenken`). Nach einem grossen
+Wurf ist die meiste Wucht verbraucht, nach einem Absturz ganz. Angezeigt
+wird das mit Absicht nirgends, weder im Startsatz noch im Bild: Man soll es
+selbst herausfinden. Zu sehen und zu hören ist nur die Wirkung – ein
+Schweif aus Schnee, der jauchzende Mund, ein «Hui», mehr Wind. **Klemmt die
+Spitze** hinter einer Kante (unter einem Dach etwa, das Tier ist schon
+darüber), rutscht sie heraus, sobald der Arm zu Ende ist (`ZERREN`) oder sie
+sich ein Drittel einer Sekunde nicht rührt (`KLEMM`); bis p2 sass das Tier
+dort für den Rest der Runde fest. **Das Tier** ist ein Kreis (0,3 m, `RB`) mit Schwerkraft (13 m/s²,
 `G`); an steilen Wänden gleitet es, auf Böden reibt es (Glatteis fast gar
 nicht), an einer Eiswand krallt es sich fest und rutscht höchstens 1,1 m/s
 (`KRALLE_V`). Schlägt es mit mehr als 5,5 m/s auf (`STURZ_V`), ist es ein
@@ -7165,12 +7177,12 @@ Wände: zwischen 10 und 30 m halten 90 % der Kanten, zwischen 60 und 90 m
 Eis, und eine Glatteisplatte bleibt so klein, dass der Pickel von ihrem Fuss
 über die Kante reicht – sonst gäbe es Stellen, über die kein Pickel reicht.
 Ausgespielt mit nachgebildeten Spielern, die wie der Pilot zielen, aber
-gestreut, später und mit langsamerem Finger, am Pickel ruhig (16 bzw. 8
-Wände, Mitte; in Klammern Fassung p1 mit 1,5 m Arm und ohne Schwung): ohne
-Fehler 93 m (89), 5 cm Streuung, 150 ms, 10 m/s: 70 m (59); 10 cm, 250 ms,
-7 m/s: 56 m (43); 25 cm, 500 ms, 4 m/s: 31 m (25); 35 cm, 700 ms, 3 m/s:
-24 m (15). Wer eingehakt schnell wischt und Schwung holt, kommt ohne Fehler
-auf 139 m, mit 5 cm Streuung auf 85 m. Simulationen waren bisher zu
+gestreut, später und mit langsamerem Finger, am Pickel ruhig (24 Wände,
+Mitte): ohne Fehler 93 m, 5 cm Streuung, 150 ms, 10 m/s: 73 m; 10 cm,
+250 ms, 7 m/s: 56 m; 25 cm, 500 ms, 4 m/s: 31 m; 35 cm, 700 ms, 3 m/s: 25 m –
+fast wie in Fassung p2. Wer eingehakt schnell wischt, kommt mit 5 cm Streuung
+auf 96 m, wer dabei Schwung auf Schwung holt, auf 220 m (10 cm, 200 ms:
+161 m), mit vier bis acht Flügen über 5 m in jeder Runde. Simulationen waren bisher zu
 optimistisch, darum ist der Einstieg so grosszügig.
 
 **Die Steuerung.** Finger oder Stift: Wischen verschiebt den Pickel um den
@@ -7197,14 +7209,18 @@ Hiebe, die Abstürze und die Rastbänder.
 Ebenen, die Wand vorgemalte Kacheln zu fünf Metern (Fels mit Schichten und
 Rissen, Eis, Glatteis mit Glanz, Schnee auf allem, was nach oben schaut,
 Mondlicht auf den Kanten, Eiszapfen unter Dächern); alles wird 1:1
-aufgelegt. Das Murmeltier ist in drei Mienen vorgemalt, Arm und Pickel
+aufgelegt. Was als Nächstes ins Bild kommt – zwei Kacheln der Wand und der
+nächste Himmel –, entsteht nebenher, je Bild ein Schritt (`malSchritt`):
+Hinaufgespickt fliegt das Tier in einer Drittelsekunde an einer Kachel
+vorbei. Das Murmeltier ist in vier Mienen vorgemalt, Arm und Pickel
 frisch; die Stirnlampe wirft einen vorgemalten Kegel. Beim Hieb splittert
 Eis, auf Fels sprühen Funken, beim Landen stäubt Schnee. Eine Linie zeigt,
 wie hoch es diese Runde schon war; die Uhr oben wird in den letzten zehn
-Sekunden rot. Zehn Klänge aus vorhandenen: der Hieb ins Eis, das Klacken
+Sekunden rot. Elf Klänge, zehn aus vorhandenen: der Hieb ins Eis, das Klacken
 auf Fels, das Rutschen, das Lösen, Landung und Sturz im Schnee, eine Harfe
 am Rastband, das Ticken der letzten fünf Sekunden, eine Glocke am Ende und
-der Nachtwind als Schleife (mit der Höhe lauter).
+der Nachtwind als Schleife (mit der Höhe lauter, im Flug noch mehr); neu ist
+`hui`, wenn es das Tier hinaufspickt.
 
 Prüfung 4g79: Vor dem Start steht die Regel in einem Satz; der Pilot kommt
 im Spiel in drei Wänden über 70 m, zweimal gleich, und die Runde dauert
@@ -7215,13 +7231,17 @@ Fels halten den Pickel, Felswand und Glatteis nicht; eingehakt zieht der
 Finger das Tier hinauf, nie weiter als eine Armlänge, nach oben löst er
 sich; der Pickel hakt aus 1,85 m in eine Eiswand; schnell gewischt, reisst
 er aus und das Tier fliegt mehr als 1,2 m über die Armlänge, ruhig gezogen,
-bleibt es am Pickel; die Krallen bremsen an Eis, nicht an Fels, ein tiefer Fall ist ein
+bleibt es am Pickel; gleich nochmals ausgerissen, fliegt es mindestens 5 m
+hoch und anderthalbmal so schnell wie beim ersten Mal, nach drei Sekunden
+nicht mehr; unter einem Dach eingeklemmt, kommt die Spitze von selbst
+heraus; die Krallen bremsen an Eis, nicht an Fels, ein tiefer Fall ist ein
 Absturz, ein kleiner nicht; der Pilot bleibt in 16 Wänden nirgends hängen,
 genaue Spieler kommen klar höher als ungenaue und auch die ungenauesten
-über 18 m, und wer Schwung holt, kommt klar höher als wer ruhig zieht; Finger und Maus führen den Pickel wie beschrieben, und
+über 18 m, wer Schwung holt, kommt klar höher als wer ruhig zieht, und wer
+Schwung auf Schwung holt, fast doppelt so hoch; Finger und Maus führen den Pickel wie beschrieben, und
 mit echten Maus- und Fingerbewegungen klettert das Tier in 20 s fast so
 hoch wie mit dem Pilot direkt; die Tafel zeigt Meter, Hiebe und
-Rastbänder; ein eigener Lauf wird hinterlegt (Fassung p2) und läuft
+Rastbänder; ein eigener Lauf wird hinterlegt (Fassung p3) und läuft
 angeschaut genau gleich, mit denselben Hieben und Rastbändern und ihrem
 Klang.
 
@@ -8111,27 +8131,30 @@ gleich – zweimal –, mit denselben Laternen und ihrem Klang.
 
 ### Klavierzügler (Dezember 2026)
 
-`klavierzuegler.js`, Seite `/klavierzuegler`, Spiel `pianoHoist`, Einheit «Punkte», Fassung `k1`.
+`klavierzuegler.js`, Seite `/klavierzuegler`, Spiel `pianoHoist`, Einheit «Punkte», Fassung `k2`.
 
 **Regel.** Ein Balken hängt an zwei Seilen vor einem Haus, darauf steht ein
 Konzertflügel auf Rollen. Der Balken steigt von selbst, immer schneller. Links
 halten (linke Bildhälfte, ← oder A) hebt das linke Ende, rechts halten (→, L
 oder D) das rechte, beide zusammen: Es geht rascher hinauf. Eine Neigung
-bleibt, bis man gegenhält, und das Stück rollt mit seiner Trägheit zur tiefen
-Seite. Über das Ende hinaus fällt es; vor einem offenen (dunklen) Fenster fällt
-es hinein. Das Vorbild der Mechanik ist der Automat «Ice Cold Beer».
+bleibt, bis man gegenhält, und der Flügel rollt mit seiner Trägheit zur tiefen
+Seite. Über das Ende hinaus fällt er; vor einem offenen (dunklen) Fenster fällt
+er hinein. Das Vorbild der Mechanik ist der Automat «Ice Cold Beer».
 
 **Punkte.** Jeder Meter einer, dazu die Trinkgelder: In jedem fünften Stockwerk
 winkt im goldenen Fenster die Kundschaft. Eine Lieferung bringt 10 + bis zu 20
 für das Tempo (1,25 weniger je Sekunde seit der letzten) + 2 je Lieferung davor
 (höchstens 10 davon). Was es gerade gäbe, steht über dem Fenster. Dann steht
-der Balken 1,25 s still, und am Haken kommt das nächste Stück.
+der Balken 1,25 s still, und am Haken kommt der nächste
+Flügel – immer wieder ein Flügel, seit der Fassung `k2` nichts anderes mehr.
 
-**Die Stücke** (`STUECKE`) rollen verschieden: der Flügel gutmütig, das
-Weinfass williger, die Badewanne mit Wasser, das gegen die Fahrt schwappt und
-nachschiebt, die Standuhr, die über 17 % Neigung zu kippen beginnt, der
-Käselaib fast ohne Reibung. Die Folge ist fest, danach gemischt – sie hängt
-nur davon ab, wie oft geliefert wurde, nie von der Saat des Hauses.
+**Der Wind** (`B_AN`, `B_WEHT`, `BOEE`) will Gegensteuer. 1,3 s vorher rauscht
+es, Laub und Streifen ziehen von der Seite herein; dann weht er 3 s lang mit 1,6
+bis 2,3 m/s² (je höher, je stärker) und schwillt dabei an und ab. Wer nichts tut,
+rollt unten 2,2 m weit, oben vom Balken; rund ¼ s Gegenzug hält den Flügel, und
+danach will der Balken wieder gerade gestellt sein. Die Wimpel unter dem Balken
+zeigen Richtung und Stärke, Vorhänge und Seile wehen mit, die Zügelmänner stemmen
+sich dagegen, und dem Flügel fliegen die Notenblätter davon.
 
 **Die Welt** (`stockBauen`): Stockwerke zu 3,6 m mit zwei, drei oder vier
 Fenstern. Der Bau sucht zuerst den Weg: Aus allen Mustern offener Fenster
@@ -8145,31 +8168,31 @@ Alles Neue kommt allein und an fester Stelle:
 | 2 | ein offenes Fenster in der Mitte | 4 s |
 | 5 | das goldene Fenster | 12 s |
 | 8 | Rollläden, die im Takt auf- und zugehen (sie klappern vorher) | 19 s |
-| 11 | Terrasse, zweites Haus; drei Tauben setzen sich auf ein Ende | 28 s |
-| 16 | eine Böe schiebt das Stück (1,4 s vorher Laub und Wind) | 41 s |
+| 11 | Terrasse, zweites Haus; die erste Böe – im 12. steht darum nichts offen, im 13. beide Ecken | 28 s |
 | 21 | drittes Haus; ein Seil knarrt 1,2 s und gibt dann 85 cm nach | 53 s |
 | 31, 41, 51 | viertes bis sechstes Haus | 76, 95, 113 s |
 
 **Schwierigkeit.** Tempo 0,95 m/s unten, 1,45 bei 60 m, 2,8 bei 200 m, 4,8 bei
-300 m, danach weiter bis 14. Gemessen mit nachgebildeten Spielern (je 40 Läufe,
-sie sehen 0,22–0,3 s verspätet, schätzen daneben und schauen verschieden weit
+300 m, danach weiter bis 14. Gemessen mit nachgebildeten Spielern (je 200 bis
+400 Läufe, sie sehen 0,22–0,3 s verspätet, schätzen daneben und schauen verschieden weit
 voraus), 10. / 50. / 90. Perzentil:
 
 | Spieler | Sekunden | Punkte |
 | --- | --- | --- |
-| Neuling | 5 / 18 / 27 | 8 / 34 / 48 |
-| geübt | 16 / 44 / 106 | 41 / 79 / 397 |
-| Könner | 78 / 137 / 171 | 278 / 781 / 1413 |
-| Pilot (ohne Verzug) | 173 / 192 / 221 | 793 / 1180 / 1951 |
+| Neuling | 5 / 17 / 30 | 8 / 33 / 61 |
+| geübt | 16 / 38 / 103 | 41 / 81 / 384 |
+| Könner | 46 / 130 / 159 | 103 / 700 / 1173 |
+| Pilot (ohne Verzug) | 170 / 183 / 205 | 902 / 1088 / 1550 |
 
 Nichts tun endet nach 8 s im 2. Stock (8 Punkte), eine Seite halten nach 2 s,
-beide halten nach 3 s, wildes Drücken nach 4 s (höchstens 19 Punkte). Wer das
-Stück an irgendeiner Stelle festhalten könnte, käme auf höchstens 87.
+beide halten nach 3 s, wildes Drücken nach 4 s (höchstens 19 Punkte). Wer den
+Flügel an irgendeiner Stelle festhalten könnte, käme im besten Haus auf 116, im
+mittleren auf 51 – und müsste sich dafür gegen jede Böe stemmen.
 
-**Fairness.** Vor einem Fenster zählt die Mitte des Stücks; sie muss 10 cm
-innerhalb des Rahmens stehen, damit es fällt, beim goldenen darf sie 6 cm
+**Fairness.** Vor einem Fenster zählt die Mitte des Flügels; sie muss 10 cm
+innerhalb des Rahmens stehen, damit er fällt, beim goldenen darf sie 6 cm
 ausserhalb sein. Das Auge der Kamera steht immer auf der Höhe des Balkens und
-folgt dem Stück seitwärts: Dort liegen Stück und Fenster im Bild genau
+folgt dem Flügel seitwärts: Dort liegen Flügel und Fenster im Bild genau
 hintereinander, und verschieben kann sich nur, was weiter oben oder tiefer im
 Zimmer ist. Gegenhalten über die Waagrechte rastet 70 ms ein, und die
 Wasserwaage in der Mitte leuchtet. Ein Tipp, der zwischen zwei Schritten
@@ -8182,24 +8205,27 @@ wird mit zwei Aufrufen gezeichnet; gebaut wird es im Voraus, je Bild ein
 Fenster (`stockSchritte`), damit nichts ruckelt. 24 Muster zu 512 × 512 – Stein,
 Tapeten, 16 Papierleute, Schilder, Funken – malt `musterMalen` beim Laden auf
 eine 2D-Leinwand. Ein Licht wandert mit den Laternen am Balken durch die
-Zimmer, der Schatten von Balken und Stück fällt über die Fassade (flachgedrückt,
+Zimmer, der Schatten von Balken und Flügel fällt über die Fassade (flachgedrückt,
 mit Schablone). Sechs Häuser haben je eigene Wände, Himmel und Wetter; dazwischen
 wird über neun Meter gemischt. Kommen die Bilder zu langsam, sinkt die Auflösung
 (`gueteTakt`). Ohne WebGL 2 zeichnet `maleFlach` dieselbe Welt flach
 (`?ohnegl` zum Ausprobieren).
 
 **Klang.** Der Balken ist die Klaviatur: Beim Rollen klimpert der Flügel an
-jeder Fuge, links tief, rechts hoch (pentatonisch); das Fass poltert, die Wanne
-schwappt, die Uhr schlägt. Beim Absturz klingen alle Saiten auf einmal.
+jeder Fuge, links tief, rechts hoch (pentatonisch). Abgeliefert setzt sich die
+Kundschaft gleich hin und spielt ein paar Takte, bis der nächste Flügel aufsetzt
+– sechs Stücke im Wechsel (`STUECKE`: «Für Elise», Flohwalzer, Türkischer
+Marsch, «Sonata facile», zwei Läufe), auf denselben Saiten. Beim Absturz
+klingen alle Saiten auf einmal.
 
 **Aufzeichnung.** Gerechnet wird in Schritten von 11 ms, gezogen auf den Schritt
 genau. Eine Probe (33 ms) fasst drei Schritte: `c` hält für jeden links (1) und
 rechts (2) als Bits, dazu 64, wenn hier Schluss war; `a` und `b` sind der Ort des
-Stücks in Zentimetern. Beim Zuschauen entsteht der Lauf aus Saat und `c` neu.
+Flügels in Zentimetern. Beim Zuschauen entsteht der Lauf aus Saat und `c` neu.
 
 **Prüfung.** Block 4g88 in `scripts/check-spiele.mjs`: Pilot in festen Häusern,
 gleiche Saat = gleicher Lauf, Neues an fester Stelle, immer ein Weg, Kurve,
-Seile und Rollen, jedes Ereignis, vier Spielerstufen, Gegenproben, Finger,
+Seile und Rollen, Wind (angesagt, spürbar, zu halten) und Seilruck, vier Spielerstufen, Gegenproben, Finger,
 Tasten und Maus, Tafel, Bild ohne WebGL, Aufzeichnung und zweimal Zuschauen.
 
 ### Trychler (Dezember 2026)
@@ -8381,6 +8407,11 @@ Ende. Beim Zuschauen fällt jeder Schuss im selben Schritt wie damals. Die
 Gegner stehen als blasse kleine Schützen hinten auf dem Platz und zielen, wie
 sie gezielt haben.
 
+**Klang.** Der Bolzen zischt davon; der getroffene Apfel platzt, als wäre er an
+die Wand geworfen (`frucht` in `klang.js`): Einschlag, krachende Schale, nasses
+Fleisch, Spritzer – jedes Mal ein wenig anders. Trifft derselbe Bolzen weiter,
+steigt dahinter eine Saite von Apfel zu Apfel.
+
 **Geprüft** (`scripts/check-spiele.mjs`, 4g93): Ablauf und Neues an fester
 Stelle in zwölf Welten, die Kurve, der Pilot, drei Stufen nachgebildeter
 Spieler, nichts tun und blind schiessen, jede Regel einzeln, Der Schuss
@@ -8391,7 +8422,7 @@ Zuschauen. Abstimmen lässt sich der Kern allein: Er steht zwischen
 
 ### Musketier (Dezember 2026)
 
-**Musketier** (`musketier.js`, `musketeer`, Fassung `m1`, Einheit «Punkte»)
+**Musketier** (`musketier.js`, `musketeer`, Fassung `m2`, Einheit «Punkte»)
 – ein Fechter allein gegen die ganze Garde, gemalt wie ein Plakat
 (2D-Canvas): farbiges Papier, eine riesige Scheibe mit Rasterpunkten,
 schwarze Tusche, dazu je Gegnerart eine einzige Signalfarbe. Auf zwei
@@ -8422,7 +8453,12 @@ allein, langsamer und an fester Stelle (`NEU`):
   Stich mit einem Überschlag auf die andere Seite.
 - **Messerwerfer** (grün; auf dem zweiten Blatt, rund 36 s) – bleibt auf der
   Treppe stehen und wirft; das Messer im richtigen Augenblick
-  zurückschlagen, dann trifft es ihn selbst.
+  zurückschlagen, dann trifft es ihn selbst. Beim Ausholen leuchtet er grell
+  auf, die Klinge blitzt und klingt; im Flug wirbelt sie als grosse, grell
+  grüne Scheibe mit langer Spur, auf jedem Blatt gleich (`GRELL`,
+  `messerFlug`). In Reichweite blinkt sie. Vom Ausholen bis in Reichweite
+  vergehen immer mindestens 1,1 s, danach bleiben 0,35 s zum Zuschlagen
+  (Fassung `m2`; in `m1` waren es 0,8 und 0,28 s, und man sah es kaum).
 - **Schildträger** (türkis; rund 45 s) – erst offen, wenn er ausholt; vorher
   prallt der Stich ab und zählt als Fehlstich.
 - **Läufer** (pink; auf dem dritten Blatt, rund 63 s) – doppelt so schnell wie
@@ -8930,6 +8966,113 @@ Wind, darunter ihre Schritte; jeder Wechsel ist ein Ton einer kleinen
 Melodie, im Winter Eis, im Sommer Marimba. **Prüfung:** Block 4g94 in
 `check-spiele.mjs` (Pilot, Reihenfolge, Kurve, Schnee, See, Lohn, Hämmern,
 Spielstufen, Steuerung, Tafel, zweimal Zuschauen).
+
+### Fuchs und Meute (Dezember 2026)
+
+**Fuchs und Meute** (`fuchs.js`, `foxHunt`, Fassung `f1`, Einheit «Punkte») –
+eine Winternacht von oben: blaues Mondlicht auf dem Schnee, lange Schatten,
+ein Hof mit warmen Fenstern, und jede Spur bleibt liegen. Eine Regel: **Halte
+links oder rechts, und der Fuchs dreht; beide zusammen schlagen einen Haken.
+Lock die Hunde in Bäume, Zäune und ineinander.** Der Fuchs rennt immer. Die
+Hunde sind schneller, drehen aber weiter. Erwischt ihn einer, rennt er hart in
+einen Baum, Felsen oder eine Wand oder fällt er in ein offenes Loch im Eis,
+ist die Runde vorbei.
+
+**Die Punkte.** Einer je Sekunde, drei je Huhn (sie sitzen, wo es eng ist:
+zwischen zwei Bäumen, auf dünnem Eis), und für jeden Hund, der im Schnee
+landet, fünf – innert drei Sekunden der nächste zehn, dann zwanzig, dann je
+dreissig (`KETTE`, `KETTE_MS`). Davonlaufen lohnt sich also kaum, Austricksen
+sehr. Verletzt wird niemand: Wer purzelt, sitzt benommen da, Sterne um den
+Kopf, und trottet nach fünf Sekunden heim.
+
+**Die Kurve in den Zahlen.** Der Fuchs rennt 7,2 m/s, mit der Zeit bis gut
+10 (`V0`, `V_PLUS`, `HALB`), und dreht 3,75 rad/s (`W`): eine Vierteldrehung
+in 0,46 s, ein Bogen von zwei Metern Radius. Die Lenkung greift nach 45 ms
+(`TAU_W`), der Weg folgt der Nase nach 75 ms (`GRIFF`), auf dem Eis erst nach
+400. Eine Bracke ist zehn Prozent schneller, braucht aber 3,7 m, die Dogge
+5,4 m. Der **Haken** (`HAK_*`) bremst auf ein Achtel des Tempos und reisst in
+höchstens 0,27 s um rund 170 Grad herum; wer früher loslässt, dreht weniger.
+Danach zieht der Fuchs 0,42 s lang erst wieder an, und den nächsten Haken gibt
+es nach 0,85 s – wer nur Haken schlägt, wird gefangen.
+
+**Warum die Hunde krachen.** Jeder Hund hat eine Sichtweite. Mit Abstand
+(`BLIND1`, 9 m) sieht er Bäume, Häuser, Hecken und dünnes Eis, weicht aus und
+springt über den Zaun. Je näher er dem Fuchs kommt, desto weniger sieht er
+sonst; unter 5,2 m (`BLIND0`, später 3,4) nur noch den Fuchs. Also muss man
+ihn herankommen lassen. Zwei, die quer oder frontal zusammenstossen
+(`PRALL`), purzeln beide.
+
+**Die Meute.** Jede Art kommt zuerst allein, mit einem Satz dazu, zu fester
+Zeit (`FOLGE`): am Anfang und nach 9 s die *Bracke*, die der Spur folgt; nach
+17 s der *Windhund*, der sich duckt (0,42 s) und dann mit doppeltem Tempo
+geradeaus schiesst; nach 25 s der *Sennenhund*, der den Weg abschneidet; nach
+32 s zwei Bracken zusammen; nach 40 s die *Dogge*, die Zäune, Hecken und
+andere Hunde niederwalzt und nur an Baum, Wand und Eis scheitert; nach 55 s
+der *Dackel*, langsamer, aber so wendig wie der Fuchs und zu klein für jeden
+Zaun. Ab 62 s kommen Rudel aus der Saat, alle von derselben Seite: erst zwei,
+dann drei, vier, fünf Hunde, der Abstand sinkt von neun auf gut sechs
+Sekunden, dazwischen bleibt ein Atemzug. Nach zweieinhalb Minuten werden sie
+immer schneller (`SPAET`). Wer kreist, dem laufen sie quer durch den Kreis
+entgegen (`imKreis`).
+
+**Das Land** wächst ohne Ende aus der Saat, in Ringen um den Hof (`dichte`,
+`ring`): Hofmatte mit Obstbäumen, Weidezaun (26 m), Wald mit Lichtungen, der
+gefrorene Bach (60 m), Hecken, Zäune und Heustadel, Tannendickicht mit
+Felsen, der See (133 m) – danach von vorn und dichter. Der Fuchs schlüpft
+durch Zäune und (gebremst) durch Hecken, Hunde nicht. **Dünnes Eis**
+(türkis, voller Sprünge) trägt nur ihn: Der Hund bricht ein, und das Loch
+bleibt – dann auch für den Fuchs.
+
+**Fairness.** Bäume stossen erst an 86 % ihres Stamms (`BAUM`), und nur ein
+harter Stoss wirft den Fuchs um: Wer mit weniger als 5 m/s senkrecht zum Stamm
+ankommt (`STOSS`), schrammt vorbei und verliert Tempo. Hühner holt man schon
+im Vorbeirennen (`FANG_HUHN`). Der erste Hund muss erst aufwachen und ist neun
+Sekunden lang langsamer. Wer ausser Sicht jagt, zeigt sich am Rand als
+Augenpaar, je näher, desto grösser. Ein Haken, der ein Zehntel zu früh
+gedrückt wird, zählt noch.
+
+**Die Kurve der Schwierigkeit.** Ausgespielt mit nachgebildeten Spielern, die
+die Lage von vor 0,30 / 0,25 / 0,21 s sehen, die Hunde etwas daneben, alle
+0,26 / 0,19 / 0,14 s entscheiden und mit Streuung drücken (je 150 Läufe;
+Mitte, in Klammern das mittlere halbe Feld): Neulinge 29 s (14–45) und 51
+Punkte, Geübte 35 s (19–51) und 75, Könner 57 s (31–92, der beste 211) und
+157. Die Streuung ist gross: Mit nur 30 Läufen springt die Mitte der Könner
+zwischen 49 und 69 s. Wer nichts tut, kommt in der Mitte 15 Sekunden weit;
+dauernd halten endet nach sechs bis sieben, wildes Drücken nach sechs. Der
+eingebaute Pilot, der ohne Bedenkzeit plant, schafft über 40 Nächte in der
+Mitte zwei Minuten (68–185 s), der beste Lauf 311 s.
+
+**Die Steuerung.** Linke und rechte Bildhälfte, jeder Finger für sich; A und D
+oder die Pfeile; Leertaste (auch Pfeil hinauf oder hinunter) schlägt den Haken
+zur gehaltenen oder zuletzt gelenkten Seite, ebenso die rechte Maustaste. Der
+erste Druck startet und lenkt schon. In den ersten drei Runden steht dreimal
+ein kurzer Satz da, wenn er gerade hilft.
+
+**Das Bild** malt WebGL 2 in drei Zügen: die Schatten aller Bäume, Zäune,
+Häuser und Tiere als eigene Karte in halber Auflösung; der Schnee als eine
+Fläche, deren Gefälle das Mondlicht fängt; alle Figuren als ein Stoss
+Rechtecke aus einem Bilderbogen, den das Spiel beim Start selbst malt. Die
+Spuren sind eine Höhenkarte (6 × 6 Kacheln, 48 m, im Ring), in die jede Pfote,
+jedes Rutschen und jeder Sturz gestempelt wird. Fuchs und Hunde sind gebogene
+Streifen mit vier Beinen und schwingendem Schwanz. Die Stimmung wandert
+(`STUFEN`): Mondnacht, ab 26 s Schneefall, ab 62 s türkiser Nebel, ab 98 s das
+Morgenrot; der Mond zieht dabei weiter, und mit ihm drehen die Schatten.
+Fehlt WebGL 2 oder geht es verloren, malt eine gewöhnliche Leinwand dieselben
+Figuren auf einfacheren Schnee (`?ohnegl` erzwingt das).
+
+**Die Aufzeichnung.** Der Kern rechnet in Schritten von 11 ms, nur mit
++ − × ÷ und Wurzel (`sn`, `cs`, `at2` statt `Math.sin`). Alle drei Schritte
+schreibt er eine Probe: a, b der Ort des Fuchses in Dezimetern, c die drei
+Eingaben (0 bis 4, zur Basis 5) und 128 beim Ende. Beim Zuschauen rechnet das
+Spiel den Lauf aus Saat und Eingaben neu; Meute, Spuren und Brüche sind genau
+die von damals. Gegner laufen als blasse Füchse mit.
+
+**Prüfung** (`4g96`): der Pilot in vier festen Nächten; dieselbe Saat, derselbe
+Lauf; die Gegenproben (nichts tun, kreisen, Haken halten, wedeln, wild); die
+festen Zeiten der Gäste; am leeren Feld Lenken, Haken, Baum, Streifen, Zaun,
+Eis, Zusammenstoss, Huhn; Könner gegen Neulinge; Tasten, zwei Finger, Maus;
+Tafel mit Rechnung und Grund; das Bild ohne WebGL; ein Lauf, aufgezeichnet und
+zweimal angeschaut, auf den Schritt genau gleich.
 
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
@@ -9992,8 +10135,8 @@ Turniere») zeigen nie eine Woche: Sie hat ihren eigenen Platz.
   drei, legt der Adminbereich sie beim Öffnen an, mit einem Vorschlag
   (`wochenVorschlag`): keines der Spiele aus den vier Wochen davor und
   danach, ein neues Spiel (SEIT in mini-games.js, zwei Wochen), dann die
-  Favoriten aus TTop und Tier 1 – und jeder Bereich zuerst einmal. Spiele in EDIT
-  oder DEL kommen dabei nie vor, auch nicht als neues Spiel. So gibt es keine
+  Favoriten aus TTop, Tier Neu Fertig und Tier 1 – und jeder Bereich zuerst einmal. Spiele in Tier Neu,
+  EDIT oder DEL kommen dabei nie vor, auch nicht als neues Spiel. So gibt es keine
   Woche ohne Wochencup, solange hier alle paar Wochen jemand vorbeischaut.
 - **Gesperrt ab der ersten Runde**: Hat jemand in einer Woche gespielt,
   bleiben ihre Spiele, wie sie sind – sonst hingen Einträge an Spielen, die
@@ -10032,7 +10175,7 @@ es sie gibt. Einer nur mit Link ginge sonst mit dem Tab verloren.
 
 **Anlegen.** Ein Name, das Programm (Spiele in ihrer Reihenfolge, je 1–5
 Runden und 0–2 Übungsrunden) und die Einstellungen. In der Wahl der Spiele
-stehen sie in Gruppen nach Tier (TTop zuoberst, dann Tier 1, die Einteilung aus dem
+stehen sie in Gruppen nach Tier (TTop zuoberst, dann Neu und Tier 1, die Einteilung aus dem
 Adminbereich) und in jeder Gruppe nach dem Alphabet:
 
 | Einstellung | Auswahl |
@@ -11963,20 +12106,26 @@ Fenster sagt es, und «Zusammenführen» holt es später nach.
 Und wurde ein Spiel so umgebaut, dass die alten Zahlen nichts mehr bedeuten,
 leert «Bestenliste leeren» im Fenster des Spiels die ganze Liste auf einmal.
 
-**Tiers.** Im Bereich «Spiele» stehen die Spiele in sechs
-Gruppen – zuoberst **TTop** («Tier Top», das höchste), dann Tier 1 bis 5 –
-und dahinter in zwei Fächern: **EDIT** (noch nicht fertig, muss bearbeitet
-werden) und **DEL** (wird vielleicht gelöscht). Neben jedem Spiel steht eine
-Wahl TTop, T1 bis T5, EDIT, DEL zum Umteilen. Wer ein Spiel umteilt,
+**Tiers.** Im Bereich «Spiele» stehen die Spiele in sieben
+Gruppen – zuoberst **TTop** («Tier Top», das höchste), dann **TNeu** («Tier
+Neu», neue Spiele im Test), **TFertig** («Tier Neu Fertig», neue Spiele,
+die fertig getestet sind) und Tier 1 bis 5 – und dahinter in zwei Fächern:
+**EDIT** (noch nicht fertig, muss bearbeitet werden) und **DEL** (wird
+vielleicht gelöscht). Neben jedem Spiel steht eine Wahl TTop, TNeu, TFertig, T1 bis T5,
+EDIT, DEL zum Umteilen. Wer ein Spiel umteilt,
 speichert die Einteilung sofort (`config/miniGames`, Feld `tiers`,
-`cloud.js` `setzeTiers`; TTop als 8, EDIT als 6, DEL als 7 – die Regeln
-lassen 1 bis 8 zu). TTop ist 8 und nicht 0, weil eine 0 im Adminbereich
+`cloud.js` `setzeTiers`; TTop als 8, TNeu als 9, TFertig als 10, EDIT als 6,
+DEL als 7 – die Regeln lassen 1 bis 10 zu). TTop ist 8 und nicht 0, weil eine 0 im Adminbereich
 «kein Tier» oder «alle Tiers» heisst; geordnet wird darum nach der Liste
-`TIERS` in `mini-games.js` (`[8, 1, 2, 3, 4, 5, 6, 7]`, `tierRang`), nie
-nach der Zahl. TTop und Tier 1 sind die Favoriten: Auf der Startseite
-blättert die Uhr durch sie, und der Wochencup schlägt sie zuerst vor. EDIT und DEL sind gewöhnliche Gruppen: im Filter, im Turnierformular
+`TIERS` in `mini-games.js` (`[8, 9, 10, 1, 2, 3, 4, 5, 6, 7]`, `tierRang`), nie
+nach der Zahl. TTop, TNeu, TFertig und Tier 1 sind die Favoriten: Auf der
+Startseite blättert die Uhr durch sie, und der Wochencup schlägt TTop,
+TFertig und Tier 1 zuerst vor. **Tier Neu** (seit dem 22. Dezember 2026) ist der Ort, an dem der Admin
+neue Spiele testet, bevor er sie einteilt: Jedes neue Spiel beginnt dort
+(`TIERS_VORGABE`: 9). Was er fertig getestet hat, kommt nach **Tier Neu
+Fertig**, gleich dahinter. EDIT und DEL sind gewöhnliche Gruppen: im Filter, im Turnierformular
 (mit Knopf), im Multiplayer und – wenn angehakt – auf der Startseite hinter
-Tier 5. Nur der Wochencup schlägt sie nie von selbst vor (`wochenVorschlag`,
+Tier 5. Nur der Wochencup schlägt sie – wie Tier Neu – nie von selbst vor (`wochenVorschlag`,
 `TIERS_FERTIG`); von Hand lassen sie sich dort trotzdem wählen. Im Formular eines Turniers stehen die Spiele genauso
 gruppiert, mit einem Knopf je Tier: Er nimmt das ganze Tier dazu – oder, wenn
 es schon ganz gewählt ist, wieder weg. Solange nie eingeteilt wurde, gilt die

@@ -1,6 +1,6 @@
 // Klavierzügler: Der eingebaute Pilot zieht den Flügel hinauf – links, rechts,
 // an den offenen Fenstern vorbei. Im goldenen Fenster winkt die Kundschaft:
-// Er rollt davor, das Stück schwebt hinein, Konfetti, das nächste kommt am
+// Er rollt davor, der Flügel schwebt hinein, Konfetti, der nächste kommt am
 // Haken herunter.
 export default {
   bereit: () => Boolean(window.LernappKlavierzuegler?.state?.S && window.LernappKlavierzuegler.view.cssW > 0),
@@ -20,8 +20,8 @@ export default {
   vorlauf: 300,
   dauer: 10000,
   bild: 300,
-  // Die Lieferung: Das eine Stück ist eben durchs goldene Fenster, das nächste
-  // hängt am Haken. Findet sich das nicht bald, genügt irgendein Moment.
+  // Die Lieferung: Der eine Flügel ist eben durchs goldene Fenster, der
+  // nächste hängt am Haken. Findet sich das nicht bald, genügt irgendein Moment.
   bildWenn: () => {
     const H = window.LernappKlavierzuegler;
     const st = H.state;

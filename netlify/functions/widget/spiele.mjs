@@ -102,4 +102,5 @@ export const SPIELE = {
   "channelZap": ["Zapping", "Punkte"],
   "knightRun": ["Rösselsprung", "Punkte"],
   "seasonRun": ["Jahreszeiten", "Punkte"],
+  "foxHunt": ["Fuchs und Meute", "Punkte"],
 };

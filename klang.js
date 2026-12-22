@@ -637,11 +637,13 @@
     "spiegelkabinett.aus": { s: "ab-sanft" },
     // Pickel: der Hieb ins Eis, das Abgleiten am Fels, das Rutschen auf
     // Glatteis, das Lösen, Landung und Sturz, das Rastband, die letzten
-    // Sekunden, das Ende und der Nachtwind an der Wand.
+    // Sekunden, das Ende und der Nachtwind an der Wand; «hui», wenn es das Tier
+    // hinaufspickt.
     "pickel.eis": { s: "stich" },
     "pickel.fels": { s: "klack" },
     "pickel.rutsch": { s: "rip" },
     "pickel.los": { s: "knirsch" },
+    "pickel.wurf": { s: "hui" },
     "pickel.landung": { s: "schnee-landung" },
     "pickel.sturz": { s: "schnee-sturz" },
     "pickel.rast": { s: "harfe" },
@@ -742,16 +744,14 @@
     "laternenanzuender.stern": { s: "glocke" },
     "laternenanzuender.boee": { s: "boee" },
     "laternenanzuender.bruch": { s: "krach" },
-    // Klavierzügler: Der Balken ist die Klaviatur – was darauf rollt, klimpert
-    // links tief und rechts hoch.
+    // Klavierzügler: Der Balken ist die Klaviatur – der Flügel klimpert
+    // links tief und rechts hoch. Ist er abgeliefert, wird darauf gespielt.
     "klavierzuegler.klimpern": { s: "hackbrett" },
     "klavierzuegler.poltern": { s: "holzblock" },
-    "klavierzuegler.schwappen": { s: "plitsch" },
     "klavierzuegler.glocke": { s: "glocke" },
-    "klavierzuegler.tauben": { s: "flatter" },
     "klavierzuegler.boee": { s: "boee" },
     "klavierzuegler.knarren": { s: "knirschen" },
-    "klavierzuegler.lieferung": { s: "fanfare-klein" },
+    "klavierzuegler.lieferung": { s: "klavier" },
     "klavierzuegler.aufsetzen": { s: "stift" },
     "klavierzuegler.fall": { s: "fall" },
     "klavierzuegler.krach": { s: "krach" },
@@ -775,14 +775,15 @@
     "trychler.ort": { s: "glocke" },
     "trychler.aus": { s: "whomp" },
     // Apfelschuss: das Volk auf dem Markt, der Wind und der Herzschlag vor dem
-    // Schuss als Kulisse; die Sehne, der Apfel, die Saite (steigt mit jedem
-    // weiteren Apfel desselben Bolzens), Gold, Stein, Holz, Pechtopf, der
-    // gefallene Apfel, Korb, Fass, Der Schuss.
+    // Schuss als Kulisse; der Schuss zischt davon, der Apfel platzt wie an die
+    // Wand geworfen, die Saite (steigt mit jedem weiteren Apfel desselben
+    // Bolzens), Gold, Stein, Holz, Pechtopf, der gefallene Apfel, Korb, Fass,
+    // Der Schuss.
     "apfelschuss.volk": { s: "a-publikum", schleife: true },
     "apfelschuss.wind": { s: "a-wind", schleife: true },
     "apfelschuss.herz": { s: "a-herz", schleife: true },
-    "apfelschuss.sehne": { s: "hackbrett" },
-    "apfelschuss.treffer": { s: "knirsch" },
+    "apfelschuss.schuss": { s: "swisch" },
+    "apfelschuss.treffer": { s: "frucht" },
     "apfelschuss.saite": { s: "hackbrett" },
     "apfelschuss.gold": { s: "harfe" },
     "apfelschuss.stein": { s: "klack" },
@@ -794,7 +795,7 @@
     "apfelschuss.aus": { s: "ab-sanft" },
     "apfelschuss.meister": { s: "fanfare-klein" },
     // Musketier: Stahl mit einer Tonleiter in der Serie, Schwünge, Stolpern,
-    // Tinte.
+    // Tinte; das Messer, wie es gezogen wird und wie es fliegt.
     "musketier.wind": { s: "a-wind", schleife: true },
     "musketier.stahl": { s: "tresor-klick" },
     "musketier.saite": { s: "glocke" },
@@ -807,7 +808,8 @@
     "musketier.meister": { s: "fanfare-klein" },
     "musketier.getroffen": { s: "krach" },
     "musketier.schritt": { s: "holzblock" },
-    "musketier.messer": { s: "woosh-kurz" },
+    "musketier.zieht": { s: "klinge" },
+    "musketier.messer": { s: "swisch" },
     "musketier.blatt": { s: "boee" },
     // Motte: Das Feuer prasselt lauter und die Flügel summen höher, je näher sie
     // ist; jeder Lichtkreis hinein klingt eine Stufe höher.
@@ -891,6 +893,22 @@
     "jahreszeiten.absturz": { s: "fall" },
     "jahreszeiten.aufprall": { s: "whomp" },
     "jahreszeiten.glocke": { s: "glocke" },
+    // Fuchs und Meute: der Lauf durch den Schnee und der Nachtwind als Kulissen,
+    // dazu Haken, Gebell, Baum, Zaun, Eis und Huhn.
+    "fuchs.lauf": { s: "a-schnee", schleife: true },
+    "fuchs.nacht": { s: "a-wind", schleife: true },
+    "fuchs.haken": { s: "schnee-sturz" },
+    "fuchs.bellen": { s: "wuff" },
+    "fuchs.baum": { s: "whomp-weich" },
+    "fuchs.zaun": { s: "krach" },
+    "fuchs.eis": { s: "knirsch" },
+    "fuchs.wasser": { d: "platsch" },
+    "fuchs.huhn": { s: "flatter" },
+    "fuchs.treffer": { s: "marimba" },
+    "fuchs.pfiff": { s: "pfiff" },
+    "fuchs.sprint": { s: "woosh-kurz" },
+    "fuchs.gefangen": { s: "schnee-landung" },
+    "fuchs.ende": { s: "ab-sanft" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -943,6 +961,7 @@
     channelZap: "zapping",
     knightRun: "roesselsprung",
     seasonRun: "jahreszeiten",
+    foxHunt: "fuchs",
   };
 
   // ---------------------------------------------------------------------------
@@ -1060,6 +1079,9 @@
   }
 
   function huelle(g, t, a, h, r, spitze) {
+    // Schon vor dem Einsatz leise: Sonst rutscht der erste Abtastwert in voller
+    // Lautstärke durch – ein feines Knacken.
+    g.gain.value = 0.0001;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(spitze, t + a);
     if (h > 0) g.gain.setValueAtTime(spitze, t + a + h);
@@ -1185,6 +1207,14 @@
       for (let i = 0; i < 6; i += 1) rausch(t + 0.03 + Math.random() * 0.2, { dauer: 0.02, f: 2500 + Math.random() * 2000, q: 4, r: 0.015, laut: 0.12 });
     },
     zisch: (t) => rausch(t, { dauer: 0.7, typ: "highpass", f: 3200, a: 0.03, r: 0.5, laut: 0.18 }),
+    // Der Pfeil geht ab: Die Luft schwillt in 70 ms hell an und verklingt
+    // tiefer, wie er davonfliegt. o.hoehe: wie schnell er ist.
+    swisch: (t, o = {}) => {
+      const h = o.hoehe || 1;
+      rausch(t, { dauer: 0.12 / h, f: 1500 * h, f2: 5200 * h, q: 2.2, a: 0.07 / h, r: 0.05, laut: 0.34 });
+      rausch(t + 0.07 / h, { dauer: 0.32 / h, f: 5200 * h, f2: 1400 * h, q: 1.5, a: 0.025, r: 0.28 / h, laut: 0.3 });
+      rausch(t + 0.05 / h, { dauer: 0.2, typ: "highpass", f: 6500, a: 0.03, r: 0.15, laut: 0.05 });
+    },
     absprung: (t) => { SYNTH["woosh-kurz"](t); ton(300, t, { typ: "triangle", f2: 650, gleit: 0.15, r: 0.1, laut: 0.12 }); },
     "schnee-landung": (t) => { rausch(t, { dauer: 0.4, typ: "lowpass", f: 2600, f2: 600, r: 0.3, laut: 0.3 }); whompWeich(t); },
     trommelwirbel: (t) => {
@@ -1393,6 +1423,38 @@
       rausch(t, { dauer: 0.07, typ: "lowpass", f: 900 * h, f2: 400 * h, q: 0.8, a: 0.006, r: 0.05, laut: 0.3 });
       for (let i = 0; i < 3; i += 1) rausch(t + 0.008 + Math.random() * 0.04, { dauer: 0.015, f: 1800 * h + Math.random() * 900, q: 2.5, r: 0.012, laut: 0.07 });
     },
+    // Hui! Einer wird hinaufgespickt: die Luft zischt, und er jauchzt, bis er
+    // oben ist. hoehe (0,8 … 1,2): je mehr Wucht, desto höher und länger.
+    hui: (t, o) => {
+      const h = Math.max(0.6, Math.min(1.4, Number(o?.hoehe) || 1)), lang = 0.55 * h * h;
+      ton(110, t, { f2: 55, gleit: 0.12, a: 0.002, r: 0.16, laut: 0.4 });
+      rausch(t, { dauer: 0.25 + lang, f: 700, f2: 3400 * h, q: 0.9, a: 0.05, r: 0.15 + lang * 0.7, laut: 0.4 });
+      ton(430, t + 0.04, { f2: 1350 * h, gleit: lang, a: 0.03, h: lang * 0.75, r: 0.22, laut: 0.2, vib: 13 });
+      ton(860, t + 0.04, { f2: 2700 * h, gleit: lang, a: 0.03, h: lang * 0.7, r: 0.16, laut: 0.045, vib: 13 });
+    },
+    // Eine Klinge wird gezogen: Stahl schleift hell nach oben und singt nach.
+    klinge: (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      rausch(t, { dauer: 0.16, f: 2600 * h, f2: 7200 * h, q: 2.2, a: 0.02, r: 0.07, laut: 0.4 });
+      [[2350, 0.1], [3730, 0.08], [5480, 0.05]].forEach(([f, laut]) => ton(f * h, t + 0.06, { f2: f * 1.03 * h, gleit: 0.08, a: 0.03, r: 0.3, laut }));
+    },
+    // Eine Frucht platzt, als wäre sie an die Wand geworfen: der dumpfe
+    // Einschlag, die Schale kracht in fünf Knackern, das Fleisch klatscht nass
+    // auseinander (ein Rauschen, das dunkler wird, und ein «Kwatsch» dahinter),
+    // dann tropfen die Spritzer. Jedes Mal ein wenig anders.
+    frucht: (t, o) => {
+      const h = Math.max(0.5, Math.min(1.8, Number(o?.hoehe) || 1)) * (0.93 + Math.random() * 0.14);
+      ton(210 * h, t, { f2: 75 * h, gleit: 0.05, a: 0.001, r: 0.08, laut: 0.36 });
+      rausch(t, { dauer: 0.035, typ: "lowpass", f: 1400 * h, a: 0.0008, r: 0.03, laut: 0.26 });
+      [0, 0.009, 0.017, 0.028, 0.041].forEach((s, i) => rausch(t + s + Math.random() * 0.004, { dauer: 0.012, f: (2200 + Math.random() * 2600) * h, q: 1.6, a: 0.0006, r: 0.01, laut: 0.5 - i * 0.06 }));
+      rausch(t + 0.012, { dauer: 0.24, f: 2100 * h, f2: 560 * h, q: 1, a: 0.008, r: 0.17, laut: 0.55 });
+      rausch(t + 0.04, { dauer: 0.15, f: 480 * h, f2: 1300 * h, q: 4, a: 0.025, r: 0.08, laut: 0.75 });
+      for (let i = 0; i < 7; i += 1) {
+        const s = t + 0.075 + i * 0.036 + Math.random() * 0.03;
+        rausch(s, { dauer: 0.02, f: (1700 + Math.random() * 2600) * h, q: 3, a: 0.001, r: 0.016, laut: 0.42 * (1 - i / 9) });
+        if (i % 2) ton((650 + Math.random() * 800) * h, s, { f2: (1200 + Math.random() * 900) * h, gleit: 0.025, a: 0.002, r: 0.03, laut: 0.08 });
+      }
+    },
     // Ein Eiswürfel: ein kurzes, kühles Knacken und ein Hauch Frische –
     // kein Klirren.
     eiswuerfel: (t) => {
@@ -1407,6 +1469,21 @@
       const m = Math.round(Number(o?.note)) || 69;
       saiteSpielen(m, t, 1, 1);
       rausch(t, { dauer: 0.012, f: 2600 + (m - 60) * 40, q: 0.8, a: 0.0006, r: 0.01, laut: 0.06 });
+    },
+    // Ein paar Takte auf dem Klavier (Klavierzügler, abgeliefert): o.noten
+    // nennt je Anschlag [Beginn in s, wie lange die Taste liegt, laut, Töne …].
+    // Lässt man die Taste los, dämpft der Filz die Saite – so bleibt auch ein
+    // schneller Lauf klar. Auf den Saiten des Hackbretts, wie das Klimpern
+    // beim Rollen.
+    klavier: (t, o) => {
+      const noten = o?.noten || [[0, 0.1, 0.8, 62], [0.1, 0.1, 0.8, 66], [0.2, 0.1, 0.8, 69], [0.3, 0.5, 0.9, 50, 66, 74]];
+      noten.forEach(([wann, liegt, laut, ...toene]) => toene.forEach((m, i) => {
+        // Ein Akkord ist nie ganz gleichzeitig: 7 ms von Finger zu Finger.
+        const s = t + wann + i * 0.007;
+        const von = saiteNahe(m);
+        saiteSpielen(von, s, laut, Math.pow(2, (m - von) / 12), s + liegt);
+        rausch(s, { dauer: 0.012, f: 1500 + (m - 60) * 30, q: 0.8, a: 0.0006, r: 0.012, laut: 0.05 * laut });
+      }));
     },
     // Die falsche Saite: zwei Töne einen Halbton auseinander, hart
     // angeschlagen, darunter ein schnarrender Bass und das Holz.
@@ -1505,7 +1582,14 @@
     saitenKlang.set(key, b);
     return b;
   }
-  function saiteSpielen(midi, t, laut, rate) {
+  // Die Saite für einen Ton: die eigene, oder eine schon gerechnete einen
+  // Halbton daneben (dann etwas schneller oder langsamer abgespielt) – eine
+  // neue zu rechnen dauert auf einem langsamen Handy ein bis zwei Bilder.
+  function saiteNahe(midi) {
+    return [midi, midi + 1, midi - 1].find((m) => saitenKlang.has(`${m}:${ctx.sampleRate}`)) ?? midi;
+  }
+  // bis: wann der Dämpfer fällt; ohne klingt die Saite aus.
+  function saiteSpielen(midi, t, laut, rate, bis = 0) {
     const s = ctx.createBufferSource();
     s.buffer = saiteRechnen(midi);
     s.playbackRate.value = rate;
@@ -1513,6 +1597,10 @@
     g.gain.value = laut;
     s.connect(g).connect(bus);
     s.start(t);
+    if (!bis) return;
+    g.gain.setValueAtTime(laut, bis);
+    g.gain.setTargetAtTime(0.0001, bis, 0.05);
+    s.stop(bis + 0.5);
   }
 
   // Korrektur in dB je Klang, gemessen: Einmal-Klänge auf -20 dB aktives RMS,
@@ -1523,13 +1611,13 @@
     whomp: -3.9, tanken: 3.7, klack: 7.6, "schnee-sturz": 1.0, boee: 13.7, fall: 4.3, kick: -2.8, flatter: 20.8,
     marimba: 3.4, blubb: 5.9, kohle: 17.4, zisch: 2.1, absprung: 11.9, "schnee-landung": 0.2, trommelwirbel: 0.4,
     schirm: 2.3, sonar: 10.1, pling: 6.3, rip: -0.5, flosse: 4.0, perle: 5.0, atem: 9.0, stich: 8.0,
-    zwitschern: 9.3, roehre: 3.4, brecher: -2.6, plitsch: 2.9, krach: -3.0, stift: 12.0, pfiff: 8.0,
+    zwitschern: 9.3, roehre: 3.4, brecher: -2.6, plitsch: 2.9, krach: -3.0, swisch: 7.8, stift: 12.0, pfiff: 8.0,
     glocke: 1.5, wuff: -2.0, tschutschu: -3.0, domino: 7.2,
     pauke: -3.4, abschuss: -4.0, knall: -4.6, widerhall: 3.0, knistern: 13.9, verpuffen: 2.9,
     "blitz-fang": -1.0, einschlag: -4.8, donner: -1.2,
     pieps: -1.5, knirschen: 7.0, sonde: 5.0, schaufel: 8.5, aufatmen: 1.5,
     knirsch: 12.6, eiswuerfel: 10.6,
-    hackbrett: 3.4, "hackbrett-fehl": 1.0,
+    hackbrett: 3.4, "hackbrett-fehl": 1.0, klavier: -1.5, frucht: 0.8, klinge: 3.9, hui: -3.1,
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {

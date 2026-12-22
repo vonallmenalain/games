@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-10";
+export const FASSUNG = "2026-12-22-19";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -608,7 +608,7 @@ export const SPIELE = [
   {
     seite: "klavierzuegler", spiel: "pianoHoist", page: "klavierzuegler", js: "klavierzuegler.js",
     titel: "Klavierzügler", buehne: { id: "klz-stage", klasse: "cm-stage klz-stage" },
-    text: "Klavierzügler: Zwei Seile, ein Balken, ein Flügel auf Rollen – ein Puppenhaus in echtem 3D, hinter jedem Fenster wohnt jemand. Der Balken steigt von selbst und immer schneller: Links halten hebt das linke Ende, rechts halten das rechte, und das Stück rollt mit seiner ganzen Trägheit zur tiefen Seite. Offene Fenster sind Löcher in die falsche Wohnung, im goldenen winkt die Kundschaft und zahlt Trinkgeld. Danach kommen Weinfass, Badewanne, Standuhr und Käselaib – und Rollläden, Tauben, Böen und ein Seil, das nachgibt.",
+    text: "Klavierzügler: Zwei Seile, ein Balken, ein Flügel auf Rollen – ein Puppenhaus in echtem 3D, hinter jedem Fenster wohnt jemand. Der Balken steigt von selbst und immer schneller: Links halten hebt das linke Ende, rechts halten das rechte, und der Flügel rollt klimpernd mit seiner ganzen Trägheit zur tiefen Seite. Offene Fenster sind Löcher in die falsche Wohnung, im goldenen winkt die Kundschaft und zahlt Trinkgeld – und schon hängt der nächste Flügel am Haken. Weiter oben kommen Rollläden, ein Wind, gegen den man ansteuern muss, und ein Seil, das nachgibt.",
     baut: "ein Puppenhaus mit erleuchteten Zimmern und davor zwei Zügelmänner, die einen Flügel auf einem Balken hinaufziehen",
   },
   {
@@ -658,6 +658,12 @@ export const SPIELE = [
     titel: "Jahreszeiten", buehne: { id: "jhz-stage", klasse: "cm-stage jhz-stage" },
     text: "Jahreszeiten: Ein Tipp macht aus dem Sommer den Winter – eine Hirtin rennt mit ihrem Gitzi durch die Alpen, immer schneller. Tippen wechselt Sommer und Winter: Im Winter trägt der See, die Kühe sind im Stall und der Bär schläft; im Sommer sind Wächten und Eisvorhänge weg. Der wachsende Schnee wirft sie auf Felsstufen hinauf. Edelweiss und Eiskristalle bringen Punkte dazu.",
     baut: "Den Weg, die beiden Welten und die Welle dazwischen baut jahreszeiten.js in #jhz-stage.",
+  },
+  {
+    seite: "fuchs", spiel: "foxHunt", page: "fuchs", js: "fuchs.js",
+    titel: "Fuchs und Meute", buehne: { id: "fux-stage", klasse: "cm-stage fux-stage" },
+    text: "Fuchs und Meute: Lock die Hunde in Bäume, Zäune und ineinander – eine Winternacht von oben, blaues Mondlicht auf dem Schnee, lange Schatten, und jede Spur bleibt liegen. Der Fuchs rennt immer; halte links oder rechts, und er dreht, beide zusammen, und er schlägt einen Haken. Die Hunde sind schneller, drehen aber weiter: Wer in einen Baum kracht, sitzt benommen im Schnee. Bald kommen Windhund, Sennenhund und Dogge dazu, mit ihnen Schneefall, Nebel und das Morgenrot.",
+    baut: "die verschneite Landschaft von oben mit Hof, Wald, Bach und See, den Fuchs, die Meute und ihre Spuren im Schnee",
   },
 ];
 

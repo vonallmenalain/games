@@ -240,13 +240,13 @@ try {
   pruefe(await bis(() => leitung.seite.locator(".lv-zeile").count().then((n) => n === 3)), "Die Spiele des Turniers stehen nicht im Programm");
   const programmSpiele = await leitung.seite.locator(".lv-spiel-wahl").evaluateAll((s) => s.map((x) => x.value));
   pruefe(JSON.stringify(programmSpiele) === JSON.stringify(["gravityRun", "vineSwing", "towerStack"]), `Das Programm ist nicht das des Turniers (${programmSpiele})`);
-  // Die Wahl der Spiele: in Gruppen nach Tier, Tier 1 zuoberst, und in jeder
+  // Die Wahl der Spiele: in Gruppen nach Tier, Neu und Tier 1 zuoberst, und in jeder
   // Gruppe nach dem Alphabet – nicht in der Reihenfolge, in der die Spiele
   // dazukamen.
   const wahlGruppen = await leitung.seite.locator(".lv-spiel-wahl").first().evaluate((s) => [...s.querySelectorAll("optgroup")].map((g) => ({
     tier: g.label, titel: [...g.querySelectorAll("option")].map((o) => o.textContent),
   })));
-  pruefe(wahlGruppen[0]?.tier === "Tier 1", `Die Wahl der Spiele beginnt nicht mit Tier 1 (${wahlGruppen.map((g) => g.tier).join(", ")})`);
+  pruefe(wahlGruppen[0]?.tier === "Tier Neu" && wahlGruppen[1]?.tier === "Tier 1", `Die Wahl der Spiele beginnt nicht mit Tier Neu und Tier 1 (${wahlGruppen.map((g) => g.tier).join(", ")})`);
   pruefe(wahlGruppen.length > 0 && wahlGruppen.every((g) => JSON.stringify(g.titel) === JSON.stringify([...g.titel].sort((a, b) => a.localeCompare(b, "de")))),
     "In der Wahl der Spiele stehen die Spiele eines Tiers nicht nach dem Alphabet");
   const wahlAnzahl = wahlGruppen.reduce((n, g) => n + g.titel.length, 0);
@@ -472,6 +472,17 @@ try {
     erwarteSpiel: "liane",
     alle: [leitung, mia, jonas, lea],
     eingreifen: async (frames) => {
+      // Wie lange zwischen Mias Ende und dem Zuschauen vergeht, misst ihre
+      // Seite selbst, und zwar von Anfang an: Bis die Prüfung weiter unten
+      // danach fragt, ist sie oft schon gefallen.
+      await frames[1].evaluate(() => {
+        const L = window.LernappLiveSpiel;
+        window.__pause = { ende: 0, zu: 0 };
+        const uhr = window.setInterval(() => {
+          if (!window.__pause.ende && L.istFertig()) window.__pause.ende = performance.now();
+          if (window.__pause.ende && L.zuschauen()) { window.__pause.zu = performance.now(); window.clearInterval(uhr); }
+        }, 10);
+      });
       await Promise.all(frames.slice(0, 2).map((f) => f.evaluate(() => new Promise((fertig) => {
         const L = window.LernappLiane;
         const t = setInterval(() => {
@@ -525,10 +536,10 @@ try {
   // Mia fällt und schaut dann Jonas zu – vorne, bei gleich vielen Metern
   // nach dem Namen.
   pruefe(await bis(() => lianen[1].evaluate(() => window.LernappLiveSpiel.istFertig()), { ms: 15000 }), "Mia fällt nicht ins Wasser");
-  const wartenAb = Date.now();
   pruefe(await bis(() => lianen[1].evaluate(() => Boolean(window.LernappLiveSpiel.zuschauen())), { ms: 8000 }), "Wer ausgeschieden ist, schaut niemandem zu");
   const { ziel, staende } = await lianen[1].evaluate(() => ({ ziel: window.LernappLiveSpiel.zuschauen(), staende: window.LernappLiveSpiel.stand() }));
-  pruefe(Date.now() - wartenAb > 300, "Das Zuschauen beginnt ohne Pause nach dem Ausscheiden");
+  const pause = await lianen[1].evaluate(() => window.__pause.zu - window.__pause.ende);
+  pruefe(pause > 700, `Das Zuschauen beginnt ohne Pause nach dem Ausscheiden (${Math.round(pause)} ms)`);
   // Vorne liegt, wer von den beiden, die noch schwingen, mehr Meter hat.
   const noch = staende.filter((x) => !x.fertig);
   const zielStand = staende.find((x) => x.kennung === ziel);
@@ -648,8 +659,11 @@ try {
     // Die Gesamtwertung steht im Fenster hinter dem Knopf oben.
     await blick.seite.waitForSelector(".tn-wertung", { timeout: 8000 }).catch(() => {});
     await blick.seite.click(".tn-wertung").catch(() => {});
+    // Der Multiplayer steht im Fenster unter «Spiele», beim zweiten Reiter.
+    await blick.seite.click('.ar-fenster .tn-reiter-knopf[data-reiter="spiele"]').catch(() => {});
     pruefe(await bis(() => blick.seite.locator(".tn-live-karte").count().then((n) => n === 1)), "Die Turnierseite zeigt den Multiplayer nicht");
-    pruefe(await blick.seite.locator(".tn-live-karte .mini-karte-zahl").textContent() === "zählt ×2", "Die Turnierseite sagt nicht, wie der Abend zählt");
+    pruefe(await blick.seite.locator(".tn-live-karte .mini-karte-zahl").textContent({ timeout: 4000 }).catch(() => "") === "zählt ×2", "Die Turnierseite sagt nicht, wie der Abend zählt");
+    await blick.seite.click('.ar-fenster .tn-reiter-knopf[data-reiter="gesamt"]').catch(() => {});
     pruefe(await bis(() => blick.seite.locator("dialog.ist-gesamt .tn-person").count().then((n) => n === 5)), "In der Gesamtwertung fehlen die Spieler des Abends");
     // Ein Tipp auf den Ersten: Woraus sich sein Schnitt zusammensetzt, mit
     // dem Abend und seinem Gewicht.
