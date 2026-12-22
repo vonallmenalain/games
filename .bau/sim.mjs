@@ -33,7 +33,8 @@ export function lauf(saat, st, bis = 300) {
         schritt3(G, tt - a0 < pl[1] ? pl[0] : pl[2]);
       }
       let wahl;
-      if (z() < st.patzer) wahl = kern.ZUEGE[Math.floor(z() * 9)];
+      const nah = S.hunde.some((D) => D.z < 10 && D.dist < 6);
+      if (z() < st.patzer * (nah ? 1.3 : 0.15)) wahl = kern.ZUEGE[Math.floor(z() * 9)];
       else {
         let best = -1e9;
         for (const zug of kern.ZUEGE) {

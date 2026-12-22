@@ -36,7 +36,7 @@
       // Der Fuchs: Tempo V0, mit der Zeit bis V_PLUS mehr (die Hälfte davon
       // nach HALB Sekunden). W: so schnell dreht er (rad/s), TAU_W: so schnell
       // greift die Lenkung, GRIFF: so rasch folgt der Weg der Nase.
-      V0: 7.2, V_PLUS: 3.0, HALB: 60,
+      V0: 7.2, V_PLUS: 3.0, HALB: 72,
       W: 3.75, TAU_W: 0.045, GRIFF: 0.075, GRIFF_EIS: 0.4,
       // Der Haken: höchstens HAK_S lang, HAK_W schnell gedreht, bis auf HAK_V
       // des Tempos gebremst; danach zieht er in ERHOL Sekunden wieder an und
@@ -45,11 +45,11 @@
       // Trefferflächen: der Fuchs an Bäumen, die Schnauze am Fuchs. STOSS: so
       // schnell (m/s, senkrecht) in einen Baum, und es ist aus – sanfter
       // schrammt er nur vorbei.
-      FR: 0.18, FANG: 0.5, STOSS: 4.6,
+      FR: 0.18, BAUM: 0.86, FANG: 0.5, STOSS: 5,
       // Die Meute: um so viel schneller (samt HUND_PLUS über die Zeit), fern
       // vom Fuchs holt sie um FERN auf. Näher als BLIND0 sieht ein Hund nur
       // noch den Fuchs, ab BLIND1 sieht er alles.
-      HUND_PLUS: 0.1, FERN: 0.45, BLIND0: 4.8, BLIND0_ENDE: 3.4, BLIND1: 9,
+      HUND_PLUS: 0.1, FERN: 0.45, BLIND0: 5.2, BLIND0_ENDE: 3.4, BLIND1: 9,
       PRALL: 5,                // so schnell aufeinander, und beide purzeln
       // Punkte: je Sekunde einer, je Huhn, je Hund (rasch nacheinander mehr).
       HUHN: 3, KETTE: [5, 10, 20, 30], KETTE_MS: 3000,
@@ -462,7 +462,7 @@
       // Bäume, Häuser, Wasser, Hecken, Hühner.
       const T = kachelBei(S.W, F.x, F.y);
       for (const B of T.b) {
-        const dx = F.x - B.x, dy = F.y - B.y, rr = B.r * 0.92 + S.fr;
+        const dx = F.x - B.x, dy = F.y - B.y, rr = B.r * K.BAUM + S.fr;
         const d2 = dx * dx + dy * dy;
         if (d2 < rr * rr) { stossFuchs(S, dx, dy, Math.sqrt(d2), rr, B.art === "fels" ? "fels" : "baum", B); if (S.aus) return; }
       }
@@ -580,15 +580,15 @@
       const f = reife(t);
       const vf = fuchsTempo(t);
       let v = vf * A.v * (1 + K.HUND_PLUS * f) * (1 + K.FERN * klemm((dist - 7) / 7, 0, 1));
-      // Der erste Hund kommt erst in Fahrt.
-      if (t < 7) v *= 0.86 + 0.14 * (t / 7);
+      // Der erste Hund muss erst aufwachen und kommt langsam in Fahrt.
+      if (t < 9) v *= klemm((t - 1.1) / 0.8, 0, 1) * (0.8 + 0.2 * (t / 9));
       let w = A.w, griff = A.g;
       const blind0 = misch(K.BLIND0, K.BLIND0_ENDE, f);
       const tk = klemm((dist - blind0) / (K.BLIND1 - blind0), 0, 1);
       let sicht = A.sicht * (0.35 + 5.4 * tk);
       if (D.pause > 0) D.pause -= dt;
       ziel.x = F.x; ziel.y = F.y;
-      const kreist = Math.abs(F.dreh) > 6.5 && F.hak <= 0;
+      const kreist = Math.abs(F.dreh) > 6.5 && F.hak <= 0 && t > 7;
       if (D.z === DUCKEN) {
         vorhalt(S, klemm(dist / (vf * 2), 0, 0.7));
         v = vf * 0.12; w = 4.5;
