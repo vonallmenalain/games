@@ -1,0 +1,22 @@
+/* === Wanderfalke (wanderfalke.js) – Anfang ====================================== */
+.wfk-stage {
+  --cm-accent: #3E74C9;
+  --cm-accent-dark: #1d3b78;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.wfk-stage:not([data-phase="intro"]) .wfk-prompt { opacity: 0; }
+.wfk-prompt { transition: opacity 0.4s ease; text-wrap: balance; }
+.wfk-feld { width: 100%; background: #8fb4dc; }
+.wfk-canvas,
+.wfk-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.wfk-hud { pointer-events: none; }
+/* Für Neue: ein Wort am Ort, wenn etwas zum ersten Mal kommt. */
+.wfk-hinweis { position: absolute; left: 50%; top: 24%; max-width: calc(100% - 32px); padding: 9px 18px; border-radius: 999px; background: rgba(22, 40, 84, 0.72); color: #ffffff; font-weight: 800; font-size: clamp(16px, 4.6vw, 21px); line-height: 1.2; text-align: center; text-wrap: balance; pointer-events: none; opacity: 0; transform: translate(-50%, 6px); transition: opacity 0.16s ease, transform 0.16s ease; }
+.wfk-hinweis-an { opacity: 1; transform: translate(-50%, 0); }
+.wfk-hinweis-not { background: rgba(196, 24, 44, 0.9); }
+@media (max-height: 480px) { .wfk-hinweis { top: 18%; font-size: 16px; } }
+/* === Wanderfalke – Ende ========================================================= */

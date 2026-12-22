@@ -359,15 +359,20 @@
     const t = state.zeit - state.endet;
     if (!state.kracht && t >= FALL_T) {
       state.kracht = true;
-      state.stoss = 1.3; state.blitz = 0.8;
+      state.stoss = 1.15; state.blitz = 0.4;
       ton("primadonna.sturz", { laut: 1.1 }, 0);
       kids()?.vibrate?.([60, 40, 90]);
-      const y = yBild(state.mund) - view.u * 0.2;
-      for (let i = 0; i < 3; i += 1) scherben(view.mx - view.u * 0.3 + streu(view.u * 0.6), y + streu(view.u * 0.4), 15, 1.7, 1.4);
-      for (let i = 0; i < wenige(16); i += 1) teil(B.staub, view.mx - view.u * 0.3 + streu(view.u), y + view.u * 0.5, streu(14), -2 - Math.random() * 8, 0.9, 5 + Math.random() * 6, { zieh: 2 });
-      for (let i = 0; i < wenige(10); i += 1) teil(B.locke, view.mx - view.u * 0.4, y - view.u * 0.4, streu(18), -12 - Math.random() * 14, 1.2, 2 + Math.random() * 1.5, { g: 50, dw: 9 });
-      state.vorhangZiel = 1;
+      const x = view.mx - view.u * 0.34, y = yBild(state.mund) - view.u * 0.7;
+      for (let i = 0; i < wenige(46); i += 1) teil(B.scherbe[i % B.scherbe.length], x + streu(view.u * 0.7), y + streu(view.u * 0.3), streu(26), -10 - Math.random() * 22, 1 + Math.random() * 0.6, 0.7 + Math.random() * 1.2, { g: 62, dw: 16, boden: true });
+      for (let i = 0; i < wenige(22); i += 1) teil(B.funke, x + streu(view.u * 0.5), y, streu(30), streu(26), 0.3 + Math.random() * 0.4, 1.2 + Math.random() * 1.4, { add: 1, zieh: 3, farbe: i % 2 ? GOLDEN : EIS });
+      teil(B.ring, x, y, 0, 0, 0.4, 16, { add: 1, farbe: GOLDEN });
+      for (let i = 0; i < wenige(9); i += 1) teil(B.staub, x + streu(view.u), view.boden - view.u * 0.2, streu(16), -1 - Math.random() * 4, 0.9, 5 + Math.random() * 5, { zieh: 2 });
+      for (let i = 0; i < wenige(9); i += 1) teil(B.locke, x + streu(view.u * 0.4), y - view.u * 0.5, streu(20), -14 - Math.random() * 16, 1.3, 1.6 + Math.random() * 1.6, { g: 52, dw: 9 });
+      // Das Schiff geht von Bord.
+      teil(B.schiff, x, y - view.u * 1.3, 9, -26, 1.4, 340 * 0.6 * (view.u / U) / view.sp, { g: 58, dw: 7 });
     }
+    if (state.kracht && t >= 0.8) state.vorhangZiel = 1;
+  }
   }
 
   // --- Kern: Anfang ---
@@ -401,8 +406,9 @@
       // Das Verbotene: halbe Höhe (Halbtöne), und wie lange (s) man es
       // streifen darf, bevor es bricht.
       TABU: 1.05, STREIF: 0.05,
-      // Nach einem Schreck ist kurz Schonzeit.
-      SCHON: 0.9, SEILE: 3,
+      // Nach einem Schreck ist kurz Schonzeit – in der ersten Arie länger:
+      // Wer die Stimme erst sucht, verliert nicht gleich alle drei Seile.
+      SCHON: 0.9, SCHON0: 2, SEILE: 3,
       // Das hohe C.
       HC_T: 1.45, HC_ST: 83.2,
       // Punkte.
@@ -472,7 +478,7 @@
     // T ist die Zeit, zu der etwas bei ihrem Mund ankommt.
     function arieBauen(W, n) {
       const z = W.rnd, A = ARIEN[n % ARIEN.length], runde = Math.floor(n / ARIEN.length);
-      const tempo = runde === 0 ? 1 : K.DACAPO * (1 + 0.22 * (runde - 1));
+      const tempo = runde === 0 ? 1 : K.DACAPO * (1 + 0.3 * (runde - 1));
       const v = A.v * (1 + (tempo - 1) * 0.85), beat = A.beat / tempo, d = Math.min(1.6, schwere(n));
       const tol = lerp(K.TOL0, K.TOL1, Math.min(1.15, d));
       const kurz = lerp(0.14, 0.085, Math.min(1, d));
@@ -505,7 +511,7 @@
         for (const o of tabu) if (Math.abs(o.T - t) < 1.0) return false;
         return true;
       };
-      const soll = Math.round(A.roh * (1 + 0.35 * runde)), luft = lerp(1.0, 0.62, Math.min(1, d));
+      const soll = Math.round(A.roh * (1 + 0.35 * runde)) + (runde ? 2 : 0), luft = lerp(1.0, 0.62, Math.min(1, d));
       const tabuDazu = (st, t, f) => { tabu.push({ art: "tabu", nr: W.nr, n, form: f, st, y: st, T: t, v, x: 99, tol: K.TABU, e: 0, weg: 0, i: -1, k: 0, kt: 9 }); W.nr += 1; };
       if (n === 1) tabuDazu(71.5, (gl[2].T + gl[3].T) / 2 - 0.1, 0);
       for (let v2 = 0; v2 < 160 && tabu.length < soll; v2 += 1) {
@@ -574,7 +580,7 @@
       const a = S.W.arien[o ? o.n : S.arie];
       if (a) a.fehler += 1;
       if (S.t < S.schon) { S.ereignis.push({ art: "geschont", wie, o }); return; }
-      S.schon = S.t + K.SCHON;
+      S.schon = S.t + (a && a.n === 0 ? K.SCHON0 : K.SCHON);
       S.seile -= 1;
       S.fehler.push(wie);
       S.ereignis.push({ art: "seil", wie, o, seile: S.seile });
@@ -1035,9 +1041,9 @@
     B.rose = sprite(G, 150, 170, (q) => { q.lineCap = "round"; q.strokeStyle = "#2f7a48"; q.lineWidth = 9; q.beginPath(); q.moveTo(75, 80); q.quadraticCurveTo(84, 130, 60, 164); q.stroke(); q.beginPath(); q.ellipse(98, 124, 22, 10, -0.6, 0, TAU); q.fillStyle = "#56b070"; q.fill(); rosette(q, 75, 62, 58, "#ff6f98"); rosette(q, 75, 60, 32, "#ffa9c1"); q.beginPath(); kreis(q, 75, 60, 60); q.lineWidth = 3; q.strokeStyle = "rgba(255,240,240,.9)"; q.stroke(); }, 75, 66);
     // Eine Wolke an Schnüren, und was in der Partitur im Graben steht.
     B.wolke = sprite(G, 260, 150, (q) => { wolkeP(q, 130, 118, 74, verlauf(q, 0, 20, 0, 120, ["#ffffff", "#e9dcea"]), { kb: 3, sb: 8 }); q.strokeStyle = "rgba(150,120,170,.55)"; q.lineWidth = 3.5; schnecke(q, 96, 92, 22, -0.2); schnecke(q, 160, 88, 24, Math.PI + 0.3, -1); }, 130, 80);
-    const kopfNote = (q, voll) => { q.save(); q.translate(30, 32); q.rotate(-0.42); q.beginPath(); q.ellipse(0, 0, 21, 15, 0, 0, TAU); q.lineWidth = 6; q.strokeStyle = "rgba(30,6,40,.85)"; q.stroke(); if (voll) { q.fillStyle = "#fff"; q.fill(); } else { q.lineWidth = 7; q.strokeStyle = "#fff"; q.beginPath(); q.ellipse(0, 0, 17, 11, 0, 0, TAU); q.stroke(); } q.restore(); };
+    const kopfNote = (q, voll) => { q.save(); q.translate(30, 32); q.rotate(-0.42); q.beginPath(); q.ellipse(0, 0, 22, 16, 0, 0, TAU); if (voll) { q.fillStyle = "#fff"; q.fill(); } else { q.lineWidth = 9; q.strokeStyle = "#fff"; q.beginPath(); q.ellipse(0, 0, 18, 12, 0, 0, TAU); q.stroke(); } q.restore(); };
     B.note = sprite(G, 64, 64, (q) => kopfNote(q, true), 30, 32); B.halbe = sprite(G, 64, 64, (q) => { q.scale(1.05, 1.05); kopfNote(q, false); }, 31, 33);
-    B.punkt = sprite(G, 40, 40, (q) => { q.beginPath(); kreis(q, 20, 20, 12); q.lineWidth = 4; q.strokeStyle = "rgba(30,6,40,.7)"; q.stroke(); q.fillStyle = "#fff"; q.fill(); });
+    B.punkt = sprite(G, 40, 40, (q) => { q.beginPath(); kreis(q, 20, 20, 14); q.fillStyle = "#fff"; q.fill(); });
     B.kreuz = sprite(G, 64, 64, (q) => { q.beginPath(); kreis(q, 32, 32, 25); q.fillStyle = "#e0142c"; q.fill(); q.lineWidth = 4; q.strokeStyle = "#ffe2d2"; q.stroke(); q.lineCap = "round"; q.lineWidth = 7; q.beginPath(); q.moveTo(22, 22); q.lineTo(42, 42); q.moveTo(42, 22); q.lineTo(22, 42); q.stroke(); });
     B.rad = sprite(G, 200, 200, (q) => { q.translate(100, 100); q.beginPath(); for (let i = 0; i < 48; i += 1) { const w = (i / 48) * TAU, r = i % 4 < 2 ? 96 : 80; q.lineTo(Math.cos(w) * r, Math.sin(w) * r); } q.closePath(); kreis(q, 0, 0, 58); q.fillStyle = verlauf(q, -90, -90, 90, 90, ["#f3d08a", "#b8803c", "#6b4220"]); q.fill("evenodd"); q.lineWidth = 3; q.strokeStyle = "#4a2a18"; q.stroke(); q.lineWidth = 13; q.strokeStyle = "#a06a30"; for (let i = 0; i < 6; i += 1) { q.beginPath(); q.moveTo(0, 0); q.lineTo(Math.cos((i / 6) * TAU) * 62, Math.sin((i / 6) * TAU) * 62); q.stroke(); } q.beginPath(); kreis(q, 0, 0, 18); q.fillStyle = "#e9c078"; q.fill(); });
     B.gondel = sprite(G, 460, 240, (q) => { // Der Tenor in der Gondel
@@ -1182,12 +1188,18 @@
     const kopf = (x, y, r, f, art) => { q.fillStyle = f; q.beginPath(); q.ellipse(x, y, r * 0.8, r, 0, 0, TAU); q.fill(); q.beginPath(); for (const s of [-1, 1]) { kreis(q, x + s * r * 0.8, y + r * 0.3, r * 0.36); kreis(q, x + s * r * 0.82, y - r * 0.24, r * 0.34); } kreis(q, x, y - r * 0.55, r * 0.75); q.fill(); q.beginPath(); q.moveTo(x - r * 2, y + r * 3.4); q.bezierCurveTo(x - r * 1.9, y + r * 1.2, x - r * 0.5, y + r * 1.3, x, y + r * 1.1); q.bezierCurveTo(x + r * 0.5, y + r * 1.3, x + r * 1.9, y + r * 1.2, x + r * 2, y + r * 3.4); q.fill(); if (art === 1) { q.beginPath(); q.ellipse(x, y - r * 1.8, r * 0.7, r * 1.3, 0, 0, TAU); q.fill(); } };
     const licht = (x, y, r) => { q.fillStyle = rund(q, x, y, 0, r, ["rgba(255,214,140,.75)", "rgba(255,170,90,.22)", "rgba(255,160,80,0)"]); q.fillRect(x - r, y - r, r * 2, r * 2); };
     // Die Musiker: Pulte mit Lämpchen, Perücken, Geigenbögen, Bassschnecken.
-    const r = hoch ? Math.min(W * 0.028, H * 0.06) : Math.min(H * 0.17, W * 0.014), n = Math.round(W / (r * 5.4)); const y1 = lip + r * 2.4;
+    const r = hoch ? Math.min(W * 0.026, H * 0.05) : Math.min(H * 0.17, W * 0.014), n = Math.round(W / (r * 5.4)); const y1 = lip + r * (hoch ? 2.1 : 2.4);
     for (let i = 0; i < n; i += 1) { const x = ((i + 0.5) * W) / n; licht(x + r * 1.4, y1 + r * 0.6, r * 4); }
     for (let i = 0; i < n; i += 1) { const x = ((i + 0.5) * W) / n, f = ["#3d1544", "#47194c", "#371040"][i % 3]; if (i % 4 === 1) { q.strokeStyle = "#7a4a3c"; q.lineWidth = r * 0.36; q.beginPath(); q.moveTo(x + r * 1.7, y1 + r * 3); q.lineTo(x + r * 1.5, y1 - r * 1.7); q.stroke(); q.lineWidth = r * 0.2; schnecke(q, x + r * 1.5, y1 - r * 1.9, r * 0.45, 0.4); } kopf(x, y1 + (i % 2) * r * 0.5, r, f, 0); if (i % 4 !== 1) { q.strokeStyle = "#c08a55"; q.lineWidth = Math.max(1, r * 0.14); q.beginPath(); q.moveTo(x + r * 0.6, y1 + r * 2); q.lineTo(x + r * 2.7, y1 - r * 1.1); q.stroke(); } q.fillStyle = "#f4e3bf"; q.beginPath(); q.moveTo(x + r * 1.6, y1 + r * 1.7); q.lineTo(x + r * 3.2, y1 + r * 1.5); q.lineTo(x + r * 3.1, y1 + r * 2.7); q.lineTo(x + r * 1.7, y1 + r * 2.9); q.fill(); }
-    if (hoch) { // Hochkant ist der Graben auch die Daumenfläche: Notenlinien, und unten das Publikum.
-      const D = view.daumen, x0 = W * 0.06, x1 = W * 0.94; for (let i = 0; i < 5; i += 1) { const y = D.a - view.grube + ((D.b - D.a) * (i + 0.5)) / 5; q.strokeStyle = "rgba(255,216,150,.26)"; q.lineWidth = 1.4; q.beginPath(); q.moveTo(x0, y); q.quadraticCurveTo(W / 2, y + 5, x1, y); q.stroke(); }
-      const ya = H - Math.min(46, H * 0.2), m = 8; for (let i = 0; i < m; i += 1) kopf(((i + 0.5) * W) / m + (rnd() - 0.5) * 12, ya + (i % 2) * 7, W * 0.034, "#14051d", i % 3 === 0 ? 1 : 0);
+    if (hoch) { // Hochkant liegt im Graben die Partitur, aufgeschlagen für den Daumen.
+      const D = view.daumen, o = view.blatt - view.grube, x0 = W * 0.025, x1 = W * 0.975, rand = 13;
+      q.save(); q.beginPath(); q.moveTo(x0 + rand, o); q.quadraticCurveTo(W * 0.25, o - 5, W * 0.5, o + 5); q.quadraticCurveTo(W * 0.75, o - 5, x1 - rand, o); q.quadraticCurveTo(x1, o, x1, o + rand); q.lineTo(x1 + 3, H + 20); q.lineTo(x0 - 3, H + 20); q.lineTo(x0, o + rand); q.quadraticCurveTo(x0, o, x0 + rand, o); q.closePath(); q.shadowColor = "rgba(10,0,20,.8)"; q.shadowBlur = 16; q.shadowOffsetY = -2; q.fillStyle = verlauf(q, 0, o, 0, H, ["#fbe7c4", "#f0d0a4", "#d9a988", "#9c6573"]); q.fill(); q.shadowColor = "transparent"; q.clip();
+      q.fillStyle = verlauf(q, 0, 0, W, 0, [[0, "rgba(90,30,60,.42)"], [0.12, "rgba(90,30,60,0)"], [0.47, "rgba(90,30,60,0)"], [0.5, "rgba(90,30,60,.17)"], [0.53, "rgba(90,30,60,0)"], [0.88, "rgba(90,30,60,0)"], [1, "rgba(90,30,60,.42)"]]); q.fillRect(0, o - 10, W, H); korn(q, W, H, 900, rnd);
+      // Fünf Linien über den ganzen Umfang, ein Violinschlüssel, Taktstriche.
+      const l0 = Math.max(o + W * 0.13, D.a - view.grube + 14), l1 = D.b - view.grube - 8, dl = (l1 - l0) / 4; q.strokeStyle = "rgba(74,28,50,.5)"; q.lineWidth = 1.3; for (let i = 0; i < 5; i += 1) { q.beginPath(); q.moveTo(x0 + 12, l0 + i * dl); q.lineTo(x1 - 12, l0 + i * dl); q.stroke(); }
+      q.lineWidth = 1.6; for (const x of [x0 + 12, x1 - 12, x1 - 18]) { q.beginPath(); q.moveTo(x, l0); q.lineTo(x, l1); q.stroke(); }
+      q.save(); q.translate(x0 + W * 0.09, l0 + dl * 3); const s = dl / 31; q.scale(s, s); q.strokeStyle = "rgba(74,28,50,.42)"; q.lineWidth = 5.4; q.lineCap = "round"; q.beginPath(); q.moveTo(2, 8); q.bezierCurveTo(-13, 6, -11, -13, 4, -13); q.bezierCurveTo(24, -12, 24, 22, 0, 23); q.bezierCurveTo(-32, 22, -32, -14, -8, -36); q.bezierCurveTo(10, -52, 18, -66, 13, -86); q.bezierCurveTo(6, -104, -8, -84, -5, -62); q.lineTo(9, 42); q.bezierCurveTo(10, 58, -12, 60, -12, 46); q.stroke(); q.beginPath(); kreis(q, -8, 46, 5); q.fillStyle = "rgba(74,28,50,.42)"; q.fill(); q.restore();
+      q.restore();
     }
     // Die Rampe: Goldleiste, davor die Muscheln mit den Lichtern.
     q.fillStyle = verlauf(q, 0, 0, 0, lip, ["#fff0c0", "#e2ad52", "#8a5520", "#4a2410"]); q.fillRect(0, 0, W, lip); q.fillStyle = "rgba(255,255,255,.5)"; q.fillRect(0, 0, W, 1.4); q.fillStyle = verlauf(q, 0, lip, 0, lip + r * 1.6, ["rgba(10,0,20,.75)", "rgba(10,0,20,0)"]); q.fillRect(0, lip, W, r * 1.6);
@@ -1219,16 +1231,15 @@
     in vec2 v_uv; in vec4 v_f; in vec4 v_x; out vec4 o;
     void main() {
       float v = v_uv.y, r = abs(v), s = v_uv.x;
-      float dreh = 0.13 * sin(s * 1.5) + 0.06 * sin(s * 3.7);
-      float faden = 0.5 + 0.5 * sin((v + dreh) * 27.0 + s * 0.9);
-      float zwei = 0.5 + 0.5 * sin((v - dreh * 1.6) * 15.0 - s * 1.7);
-      float koerper = 1.0 - smoothstep(0.36, 0.42, r), saum = (1.0 - smoothstep(0.44, 0.54, r)) * (1.0 - koerper);
-      float mitte = 1.0 - smoothstep(0.0, 0.26, abs(v + dreh * 0.8));
-      vec3 c = v_f.rgb * (0.66 + 0.3 * faden + 0.24 * zwei - 0.5 * r);
-      c = mix(c, vec3(1.0, 0.99, 0.93), clamp(mitte * (0.7 + 0.3 * faden), 0.0, 1.0));
-      float schein = pow(max(0.0, 1.0 - r), 2.4) * 0.55;
-      vec3 aus = c * koerper + vec3(0.16, 0.05, 0.2) * saum * 0.7 + v_f.rgb * schein * (1.0 - koerper);
-      o = vec4(aus, koerper + saum * 0.7) * v_f.a;
+      float dreh = 0.05 * sin(s * 1.5) + 0.03 * sin(s * 3.7);
+      float faden = 0.5 + 0.5 * sin((v + dreh) * 46.0 + s * 0.7);
+      float koerper = 1.0 - smoothstep(0.25, 0.29, r), saum = (1.0 - smoothstep(0.3, 0.38, r)) * (1.0 - koerper);
+      float mitte = exp(-pow((v + dreh * 0.7) * 8.0, 2.0)), welle = 0.5 + 0.5 * sin(s * 2.6 - v * 6.0);
+      vec3 c = v_f.rgb * (1.02 - 1.3 * r + 0.12 * faden + 0.12 * welle);
+      c = mix(c, vec3(1.0, 0.99, 0.94), clamp(mitte * (0.86 + 0.14 * welle), 0.0, 1.0));
+      float schein = pow(max(0.0, 1.0 - r), 2.6) * 0.62;
+      vec3 aus = c * koerper + vec3(0.2, 0.04, 0.16) * saum * 0.5 + v_f.rgb * schein * (1.0 - koerper);
+      o = vec4(aus, koerper + saum * 0.5) * v_f.a;
     }`;
   // Das Glas: u_tex sagt, wie die Wand geneigt ist (r, g) und wo sie glänzt
   // (b); u_grund ist der Prospekt, den es bricht – jede Farbe ein wenig anders.
@@ -1243,7 +1254,8 @@
       vec2 q = clamp(v_o - d, 0.01, 0.99);
       vec3 c = vec3(texture(u_grund, clamp(q - d * 0.16, 0.01, 0.99)).r, texture(u_grund, q).g, texture(u_grund, clamp(q + d * 0.2, 0.01, 0.99)).b);
       float rand = abs(n.x); rand *= rand;
-      c = c * vec3(0.92, 1.02, 1.12) * (1.1 - 0.5 * rand) + vec3(0.13, 0.16, 0.2) * (1.0 - rand);
+      c = c * vec3(0.92, 1.02, 1.1) * (1.0 - 0.45 * rand) + vec3(0.27, 0.33, 0.4) * (1.0 - 0.7 * rand);
+      c += vec3(0.62, 0.7, 0.85) * (1.0 - 0.6 * rand) * max(0.0, 0.72 - dot(c, vec3(0.33)));
       float hoehe = 1.06 - 1.12 * e + 0.018 * sin(u * 9.0 + u_zeit * 23.0);
       float voll = smoothstep(hoehe - 0.03, hoehe + 0.03, v) * step(0.004, e);
       vec3 gold = vec3(1.0, 0.76, 0.28) * (0.72 + 0.5 * (1.0 - rand)) + vec3(0.3, 0.22, 0.1) * smoothstep(0.05, 0.0, abs(v - hoehe - 0.03));
@@ -1323,11 +1335,23 @@
   const BP_N = 170, BP = new Float32Array(BP_N * 8);
   let bpN = 0;
   function bandPunkt(x, y, s, a, d, r, g, b) { if (bpN >= BP_N) return; BP.set([x, y, s, a, d, r, g, b], bpN * 8); bpN += 1; }
-  function bandLegen() {
-    const n = bpN; bpN = 0; if (n < 2) return;
+  // Vorn und hinten bekommt es eine runde Kappe (offen: am Mund keine).
+  const BK = new Float32Array(BP_N * 8 + 80);
+  function kappe(n, von, zu) { // schreibt vier Punkte über das Ende hinaus
+    const p = von * 8, q = zu * 8, dx = BP[p] - BP[q], dy = BP[p + 1] - BP[q + 1], l = Math.hypot(dx, dy) || 1, d = BP[p + 4];
+    for (let k = 1; k <= 4; k += 1) { const w = (k / 4.2) * (Math.PI / 2), j = (n + k - 1) * 8; for (let i = 0; i < 8; i += 1) BK[j + i] = BP[p + i]; BK[j] += (dx / l) * d * 0.62 * Math.sin(w); BK[j + 1] += (dy / l) * d * 0.62 * Math.sin(w); BK[j + 4] = d * Math.cos(w); }
+    return n + 4;
+  }
+  function bandLegen(offen) {
+    let n = bpN; bpN = 0; if (n < 1) return;
+    if (n === 1) { BP.copyWithin(8, 0, 8); BP[8] += 1; n = 2; }
+    if (n > BP_N - 9) n = BP_N - 9;
+    let m = 0; if (!offen) { m = kappe(0, 0, 1); for (let k = 0; k < 2; k += 1) for (let i = 0; i < 8; i += 1) { const a = k * 8 + i, b = (3 - k) * 8 + i, v = BK[a]; BK[a] = BK[b]; BK[b] = v; } }
+    BK.set(BP.subarray(0, n * 8), m * 8); m += n; m = kappe(m, n - 1, n - 2);
+    BP.set(BK.subarray(0, m * 8)); n = m;
     if (!bild.ok) {
       g2.setTransform(view.sk, 0, 0, view.sk, 0, 0); g2.lineCap = "round"; g2.lineJoin = "round";
-      for (const [d, art] of [[1.06, 0], [0.8, 1], [0.3, 2]]) { g2.beginPath(); for (let i = 0; i < n; i += 1) g2.lineTo(BP[i * 8] + state.wackelX, BP[i * 8 + 1] + state.wackelY); g2.globalCompositeOperation = "source-over"; g2.globalAlpha = art ? 0.95 : 0.6; g2.lineWidth = BP[4] * d; g2.strokeStyle = art === 0 ? "#2a0d33" : art === 1 ? `rgb(${BP[5] * 255},${BP[6] * 255},${BP[7] * 255})` : "#fffdf0"; g2.stroke(); }
+      for (const [d, art] of [[0.72, 0], [0.54, 1], [0.2, 2]]) { g2.beginPath(); for (let i = 0; i < n; i += 1) g2.lineTo(BP[i * 8] + state.wackelX, BP[i * 8 + 1] + state.wackelY); g2.globalCompositeOperation = "source-over"; g2.globalAlpha = art ? 0.95 : 0.6; g2.lineWidth = BP[4] * d; g2.strokeStyle = art === 0 ? "#2a0d33" : art === 1 ? `rgb(${BP[5] * 255},${BP[6] * 255},${BP[7] * 255})` : "#fffdf0"; g2.stroke(); }
       return;
     }
     const z = zug("band", null); if (!z) return;
@@ -1429,7 +1453,7 @@
   // liegt; sp je Halbton; u, wie lang ihr Kopf ist; boden, wo sie steht;
   // grube, wo der Graben beginnt; daumen (hochkant): wo der Daumen für die
   // höchste (a) und die tiefste Note (b) liegt.
-  const view = { dpr: 1, cssW: 0, cssH: 0, pw: 0, ph: 0, sk: 1, frei: 0, sicher: 0, hoch: false, mx: 100, m: 36, y0: 180, sp: 14, u: 84, boden: 560, grube: 566, tiefe: 30, rampe: 18, behang: 50, seite: 40, muscheln: 7, daumen: null, guete: 1, decke: 1, mittel: 0.016, vorher: null, fest: false, langsam: 0, schnell: 0 };
+  const view = { dpr: 1, cssW: 0, cssH: 0, pw: 0, ph: 0, sk: 1, frei: 0, sicher: 0, hoch: false, mx: 100, m: 36, y0: 180, sp: 14, u: 84, boden: 560, grube: 566, tiefe: 30, rampe: 18, blatt: 600, behang: 50, seite: 40, muscheln: 7, daumen: null, guete: 1, decke: 1, mittel: 0.016, vorher: null, fest: false, langsam: 0, schnell: 0 };
 
   function buildPlatz() {
     const platz = shell.el("div", "pri-platz");
@@ -1462,9 +1486,9 @@
       view.tiefe = Math.round(clamp(H * 0.05, 18, 52)); view.boden = view.grube - Math.round(view.tiefe * 0.3);
       const decke = clamp(H * 0.155, 66, 150);
       view.y0 = Math.round(frei + decke); view.sp = (view.boden - 4 - view.y0) / (K.HOCH - K.LO);
-      view.mx = Math.round(cssW * 0.262); view.behang = Math.round(clamp(H * 0.075, 34, 84)); view.seite = Math.round(cssW * 0.1); view.muscheln = 7;
+      view.mx = Math.round(cssW * 0.262); view.behang = Math.round(clamp(H * 0.075, 34, 84)); view.seite = Math.round(cssW * 0.1); view.muscheln = 7; view.blatt = view.grube + view.rampe + Math.round(cssW * 0.062);
       view.u = Math.min(view.mx * 0.9, view.sp * 6.6);
-      const a = view.grube + 6, b = cssH - sicher - 14; view.daumen = { y0: view.grube - 4, a, b, proST: (b - a) / spanne };
+      const a = view.grube + 8, b = cssH - sicher - 16; view.daumen = { y0: view.grube - 4, a, b, proST: (b - a) / spanne };
     } else {
       view.daumen = null;
       const graben = clamp(cssH * 0.135, 40, 150);
@@ -1560,11 +1584,12 @@
   // Das Programmschild am Graben: die wievielte Arie, wie sie heisst, von wem.
   const ROEMISCH = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI"];
   function plakatZeigen(n) {
-    if (kunst.plakatNr === n && kunst.plakat) return;
+    if (kunst.plakatNr === n && kunst.plakat && kunst.plakatHoch === view.hoch) return;
+    kunst.plakatHoch = view.hoch;
     const a = kern.ARIEN[n % 7], w = 520, h = 104;
     if (!kunst.plakat) { const c = leinwand(w, h); kunst.plakat = ganz(c); kunst.plakat.A.mip = true; kunst.plakat.ax = w / 2; kunst.plakat.ay = h / 2; }
     const c = kunst.plakat.A.c, q = c.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, w, h);
-    papier(q, (p) => { p.moveTo(34, 8); p.lineTo(w - 34, 8); p.quadraticCurveTo(w - 30, 26, w - 10, h / 2); p.quadraticCurveTo(w - 30, h - 26, w - 34, h - 12); p.lineTo(34, h - 12); p.quadraticCurveTo(30, h - 26, 10, h / 2); p.quadraticCurveTo(30, 26, 34, 8); p.closePath(); }, verlauf(q, 0, 0, 0, h, ["#fffaf0", "#f7e3c4"]), { kb: 4, kante: GOLD, sb: 6, sy: 3 });
+    if (!view.hoch) papier(q, (p) => { p.moveTo(34, 8); p.lineTo(w - 34, 8); p.quadraticCurveTo(w - 30, 26, w - 10, h / 2); p.quadraticCurveTo(w - 30, h - 26, w - 34, h - 12); p.lineTo(34, h - 12); p.quadraticCurveTo(30, h - 26, 10, h / 2); p.quadraticCurveTo(30, 26, 34, 8); p.closePath(); }, verlauf(q, 0, 0, 0, h, ["#fffaf0", "#f7e3c4"]), { kb: 4, kante: GOLD, sb: 6, sy: 3 });
     q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = TINTE;
     const s = 'Georgia, "Palatino Linotype", "Times New Roman", serif'; q.font = `italic 700 38px ${s}`; q.fillText(a.name, w / 2, 40, w - 96);
     q.font = `600 21px ${s}`; q.fillStyle = "#9b5a2a"; q.fillText(`${ROEMISCH[n] || n + 1}  ·  ${a.von}${n >= 7 ? "  ·  da capo" : ""}`, w / 2, 74, w - 96);
@@ -1624,7 +1649,7 @@
   // Der Leuchter: wo sein Ring hängt, wie gross er ist, wie schief.
   const LO_ = { x: 0, y: 0, s: 1, w: 0 };
   function leuchterOrt() {
-    const W = view.cssW, L = state.leuchter; LO_.s = view.hoch ? Math.min(0.24, (view.y0 - view.frei) / 430) * (W / 390) ** 0.6 : Math.min((W * 0.17) / 620, (view.y0 - view.frei) / 300);
+    const W = view.cssW, L = state.leuchter; LO_.s = view.hoch ? Math.min(0.24, (view.y0 - view.frei) / 430) * (W / 390) ** 0.6 : Math.min((W * 0.2) / 620, (view.y0 - view.frei) / 260);
     LO_.x = W * (view.hoch ? 0.62 : 0.55); LO_.y = view.frei + view.behang * 0.42 + L.y * view.sp; LO_.w = L.w;
     return LO_;
   }
@@ -1698,10 +1723,9 @@
   // Wie weit die Stimme zwischen zwei Schritten schon weiter ist.
   const zwischenzeit = () => (state.phase === "zuschauen" || state.endet ? 0 : clamp((state.phase === "bereit" ? state.demoRest : state.rest) / K.TAKT_MS, 0, 1));
   function maleBand() {
-    const S = szene(), f = zwischenzeit(), RINGN = kern.RING, d0 = view.sp * 1.55 * (0.62 + 0.38 * Math.min(1, S.atem * 2.2)), flackern = S.atem < 0.24 && S.an ? 0.72 + 0.28 * Math.sin(state.zeit * 47) : 1;
+    const S = szene(), f = zwischenzeit(), RINGN = kern.RING, d0 = view.sp * 2.35 * (0.62 + 0.38 * Math.min(1, S.atem * 2.2)), flackern = S.atem < 0.24 && S.an ? 0.72 + 0.28 * Math.sin(state.zeit * 47) : 1;
     let offen = false, amMund = S.an && !state.endet;
-    const ende = () => { if (offen) { // Vorn und hinten läuft es rund aus.
-      const n = bpN, z = Math.min(5, n >> 1); for (let k = 0; k < z; k += 1) { const u = (k + 0.5) / z, r = Math.sqrt(1 - (1 - u) * (1 - u)), q = (n - 1 - k) * 8, w = k * 8; BP[q + 4] *= 0.18 + 0.82 * r; if (!amMund) BP[w + 4] *= 0.18 + 0.82 * r; } bandLegen(); } offen = false; amMund = false; };
+    const ende = () => { if (offen) bandLegen(amMund); offen = false; amMund = false; };
     if (S.an && !state.endet) { const c = stimmFarbe(S.y); bandPunkt(view.mx - view.u * 0.04, yBild(state.mund), S.tick * kern.CD, 0.95 * flackern, d0 * 0.42, c[0], c[1], c[2]); offen = true; }
     for (let k = 0; k < RINGN - 2 && k < S.tick; k += 1) {
       const i = S.tick - k, r = i % RINGN, a = S.ra[r];
@@ -1717,14 +1741,16 @@
     if (!S.an && !state.endet && state.phase !== "bereit") for (let i = 0; i < 7; i += 1) { const u = (i + ((state.zeit * 1.6) % 1)) / 7; farbe(0.5 * (1 - u), 0, 1, 0.95, 0.8); legen(B.punkt, view.mx + view.u * 0.12 + u * 2.6 * view.m, yBild(state.mund), view.sp / 90, view.sp / 90, 0); }
   }
 
-  const glasHoehe = (o) => o.tol * view.sp * (o.lang ? 2.75 : o.punkt ? 2.2 : 2.35);
+  const glasHoehe = (o) => (1.15 + o.tol * 1.75) * view.sp * (o.lang ? 1.2 : o.punkt ? 0.92 : 1);
+  const DUNKEL = [0, 0, 0, 1, 1, 0, 1];
+  const REGENBOGEN = [[1, 0.25, 0.3], [1, 0.62, 0.2], [1, 0.95, 0.3], [0.3, 1, 0.5], [0.3, 0.7, 1], [0.7, 0.4, 1]];
   function maleDinge() {
     const S = szene(), t = state.zeit, f = zwischenzeit() * kern.DT;
     const xV = (o) => xBild(o.x - o.v * f);
     // Rote Bänder und Medaillons.
     for (const o of S.da) {
       if (o.weg || o.art !== "tabu") continue;
-      const x = xV(o), y = yBild(o.y), r = o.tol * view.sp * 1.12, puls = 0.5 + 0.5 * Math.sin(t * 8), wk = 0.09 * Math.sin(t * 2.6 + o.nr);
+      const x = xV(o), y = yBild(o.y), r = o.tol * view.sp * 1.3, puls = 0.5 + 0.5 * Math.sin(t * 8), wk = 0.09 * Math.sin(t * 2.6 + o.nr);
       farbe(1, 0, 0.32, 0, 0.06); linie(x - 9 * wk, view.frei, x, y - r, 5.4); farbe(1, 0, 1, 0.12, 0.2); linie(x - 9 * wk, view.frei, x, y - r, 3.2);
       farbe(0.5 + 0.3 * puls, 1, 1, 0.12, 0.12); legen(B.schein, x, y, (r * (2.1 + 0.3 * puls)) / 64, (r * (2.1 + 0.3 * puls)) / 64, 0);
       const z = o.k ? 0.12 * Math.sin(t * 90) : 0; farbe(1); legen(B.tabu[o.form], x, y, r / 84, r / 84, wk + z);
@@ -1734,13 +1760,15 @@
     for (const o of S.da) {
       if (o.weg || o.art !== "glas") continue;
       const x = xV(o), y = yBild(o.y), h = glasHoehe(o), nah = clamp((K.REICH + 0.6 - o.x) / 0.8, 0, 1);
-      farbe(0.2 + 0.2 * nah, 0, 0.1, 0.04, 0.24); legen(B.schein, x + 2, y + 4, h / 84, h / 74, 0);
+      if (DUNKEL[state.buehne]) { farbe(0.3 + 0.2 * nah, 1, 0.62, 0.82, 1); legen(B.schein, x, y, h / 66, h / 58, 0); } else { farbe(0.2 + 0.2 * nah, 0, 0.1, 0.04, 0.24); legen(B.schein, x + 2, y + 4, h / 84, h / 74, 0); }
       if (o.e > 0) { farbe(0.35 + 0.65 * Math.min(1, o.e), 1, 1, 0.78, 0.36); legen(B.schein, x, y, (h * (0.9 + 0.8 * o.e)) / 64, (h * (0.9 + 0.8 * o.e)) / 64, 0); }
       if (o.lauf) { let q = null; for (const v of S.da) if (v !== o && !v.weg && v.n === o.n && v.lauf === o.lauf && v.T > o.T && (!q || v.T < q.T)) q = v; if (q) { farbe(0.9, 0, 0.3, 0.14, 0.05); const x1 = xV(q), y1 = yBild(q.y); linie(x, y, x1, y1, 4); farbe(1, 0, 1, 0.8, 0.36); linie(x, y, x1, y1, 2); } }
     }
     for (const o of S.da) {
       if (o.weg || o.art !== "glas") continue;
       const h = glasHoehe(o), wackel = o.e > 0.02 ? Math.min(1, o.e + 0.2) : 0, y = yBild(o.y) + wackel * Math.cos(t * 83 + o.nr) * h * 0.02, x = xV(o) + wackel * Math.sin(t * 97 + o.nr) * h * 0.05;
+      // Das Glas zerlegt ihre Stimme in alle Farben.
+      if (o.k) for (let i = 0; i < 6; i += 1) { const c = REGENBOGEN[i]; farbe(0.3 + 0.4 * Math.min(1, o.e) + 0.12 * Math.sin(t * 31 + i * 2), 1, c[0], c[1], c[2]); legen(B.kegel, x, y, (h * 0.55) / 252, (h * (1.9 + 0.7 * o.e)) / 256, -Math.PI / 2 + (i - 2.5) * 0.17 + 0.03 * Math.sin(t * 17)); }
       const w = 0.06 * Math.sin(t * 1.9 + o.nr * 1.3) + wackel * 0.09 * Math.sin(t * 71), k = o.form, e = clamp(o.e, 0, 1), riss = clamp((o.e - 0.42) * 1.7, 0, 1), sb = 1 + 0.06 * wackel;
       glasLegen(k, x, y, h * sb, w, e, riss, 1);
       if (bild.ok) { farbe(1); anfang(); mat[4] += x; mat[5] += y; dreh(w); mass((h * sb) / GLASH); blatt(B.glas[k].zier); }
@@ -1776,18 +1804,23 @@
     farbe(1); legen(kunst.graben, 0, view.grube, 1, 1, 0);
     for (let i = 0; i < view.muscheln; i += 1) { const x = ((i + 0.5) * W) / view.muscheln, f = 0.9 + 0.1 * Math.sin(t * 12 + i * 1.9); farbe(0.75 * f, 1, 1, 0.74, 0.36); legen(B.schein, x, view.grube + view.rampe * 0.1, (view.rampe * 1.7) / 64, (view.rampe * 1.15) / 64, 0); }
     const P = kunst.plakat;
-    if (P) { const alt = t - state.plakatT, dreht = alt < 0.5 ? Math.abs(Math.cos((alt / 0.5) * Math.PI)) : 1, br = view.hoch ? Math.min(W * 0.56, 250) : Math.min(W * 0.34, (view.cssH - view.grube - view.rampe) * 3.6, 430), y = view.hoch ? view.grube + view.rampe + br * 0.1 + 2 : (view.grube + view.rampe + view.cssH) / 2, gr = br / 520 * (1 + 0.14 * Math.exp(-alt * 4)); farbe(state.phase === "bereit" && view.hoch ? 0 : 1); legen(P, W / 2, y, gr, gr * dreht, 0); }
+    if (P) { const alt = t - state.plakatT, dreht = alt < 0.5 ? Math.abs(Math.cos((alt / 0.5) * Math.PI)) : 1, br = view.hoch ? Math.min(W * 0.6, 300) : Math.min(W * 0.34, (view.cssH - view.grube - view.rampe) * 3.6, 430), y = view.hoch ? view.blatt + br * 0.085 + 6 : (view.grube + view.rampe + view.cssH) / 2, gr = br / 520 * (1 + 0.14 * Math.exp(-alt * 4)); farbe(state.phase === "bereit" && view.hoch ? 0 : 1); legen(P, W / 2, y, gr, gr * dreht, 0); }
     if (view.daumen && state.phase !== "bereit") {
       const D = view.daumen, s = (D.proST * 3) / 64;
       for (const o of S.da) {
         if (o.weg) continue; const u = clamp(1.7 - o.x / K.WEITE, 0.5, 1), x = xBild(o.x), y = daumenY(o.y);
-        if (o.art === "tabu") { farbe(u, 0); legen(B.kreuz, x, y, s * 0.9, s * 0.9, 0); } else { farbe(u, 0, ...(o.art === "kohl" ? [0.6, 1, 0.45] : o.art === "rose" ? [1, 0.55, 0.72] : o.e > 0 ? [1, 0.95, 0.7] : [1, 0.84, 0.5])); legen(o.punkt ? B.punkt : o.lang ? B.halbe : B.note, x, y, s, s, 0); }
+        if (o.art === "tabu") { farbe(u, 0); legen(B.kreuz, x, y, s * 0.95, s * 0.95, 0); continue; }
+        if (o.e > 0) { farbe(u, 1, 1, 0.75, 0.3); legen(B.schein, x, y, s, s, 0); }
+        // Die Note in Tinte, mit Hals; Glöckchen haben einen Punkt darüber.
+        const st = o.art === "kohl" ? [0.12, 0.42, 0.12] : o.art === "rose" ? [0.86, 0.2, 0.42] : [0.24, 0.08, 0.26]; farbe(u, 0, st[0], st[1], st[2]);
+        const auf = o.y < 72 ? -1 : 1; linie(x - auf * s * 17, y, x - auf * s * 17, y + auf * s * 70, Math.max(1.2, s * 5));
+        legen(o.lang ? B.halbe : B.note, x, y, s, s, 0); if (o.punkt) legen(B.punkt, x, y - auf * s * 38, s * 0.42, s * 0.42, 0);
       }
       // Wo der Daumen steht.
       const st = zeiger.da && zeiger.griff === "daumen" ? stVonFinger() : S.y, y = daumenY(st), an = S.an, x = zeiger.da ? clamp(zeiger.x, 24, W - 24) : view.mx, c = stimmFarbe(st);
-      farbe(an ? 0.85 : 0.4, 0, c[0], c[1], c[2]); linie(W * 0.05, y, W * 0.95, y, an ? 2.6 : 1.4);
-      farbe(an ? 0.9 : 0.45, 1, c[0], c[1], c[2]); legen(B.schein, x, y, an ? 0.8 : 0.5, an ? 0.8 : 0.5, 0); farbe(an ? 1 : 0.7); legen(B.ring, x, y, 0.42, 0.42, 0);
-      if (state.neuling && state.S.glaeser < 5 && !state.endet) { let g = null; for (const o of S.da) if (!o.weg && o.art === "glas" && (!g || o.x < g.x)) g = o; if (g) { const pu = (t * 1.5) % 1, zy = daumenY(g.y); farbe(1 - pu, 1, 1, 0.9, 0.55); legen(B.ring, x, zy, 0.35 + 0.4 * pu, 0.35 + 0.4 * pu, 0); farbe(0.95, 1, 1, 0.9, 0.55); legen(B.ring, x, zy, 0.36, 0.36, 0); } }
+      farbe(an ? 0.9 : 0.5, 0, 0.78, 0.12, 0.34); linie(W * 0.05, y, W * 0.95, y, an ? 2.8 : 1.6);
+      farbe(an ? 0.95 : 0.4, 0, c[0], c[1], c[2]); legen(B.schein, x, y, an ? 0.9 : 0.5, an ? 0.9 : 0.5, 0); farbe(an ? 1 : 0.7, 0, 0.62, 0.08, 0.3); legen(B.ring, x, y, 0.42, 0.42, 0);
+      if (state.neuling && state.S.glaeser < 5 && !state.endet) { let g = null; for (const o of S.da) if (!o.weg && o.art === "glas" && (!g || o.x < g.x)) g = o; if (g) { const pu = (t * 1.5) % 1, zy = daumenY(g.y); farbe(1 - pu, 0, 0.1, 0.5, 0.42); legen(B.ring, x, zy, 0.35 + 0.4 * pu, 0.35 + 0.4 * pu, 0); farbe(0.95, 0, 0.1, 0.5, 0.42); legen(B.ring, x, zy, 0.36, 0.36, 0); } }
     }
   }
 
@@ -1822,7 +1855,7 @@
   function zeichnen() {
     if (!state.S || !view.cssW || !kunst.schluessel) return;
     stapel.n = 0; stapel.z = 0; matI = 0;
-    const st = ruhig() ? 0 : state.stoss * state.stoss * Math.min(9, view.sp * 0.5); state.wackelX = st * Math.sin(state.zeit * 71); state.wackelY = st * Math.cos(state.zeit * 57);
+    const st = ruhig() ? 0 : Math.min(1, state.stoss * state.stoss) * Math.min(8, view.sp * 0.45); state.wackelX = st * Math.sin(state.zeit * 71); state.wackelY = st * Math.cos(state.zeit * 57);
     if (!bild.ok) { g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalAlpha = 1; g2.globalCompositeOperation = "source-over"; g2.fillStyle = "#1c0826"; g2.fillRect(0, 0, hud.width, hud.height); }
     state.geister.length = 0;
     if (gegner && state.phase !== "bereit") for (const o of window.LernappGeist?.orte?.(gegner) || []) if (!o.ziel) state.geister.push(o);

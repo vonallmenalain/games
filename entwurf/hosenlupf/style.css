@@ -1,0 +1,24 @@
+/* === Hosenlupf (hosenlupf.js) – Anfang ============================================= */
+.hos-stage {
+  --cm-accent: #D8483A;
+  --cm-accent-dark: #7c2418;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.hos-stage:not([data-phase="intro"]) .hos-prompt { opacity: 0; }
+.hos-prompt { transition: opacity 0.35s ease; }
+.hos-feld { width: 100%; background: #e8bd6c; }
+.hos-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* Für Neue: Hier hält man. Verschwindet, sobald eine Seite einmal gehalten war. */
+.hos-haende { position: absolute; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: space-around; pointer-events: none; }
+.hos-hand { min-width: 84px; padding: 10px 14px; border-radius: 16px; border: 2px solid rgba(255, 243, 207, 0.85); background: rgba(45, 36, 80, 0.62); color: #fff3cf; font-weight: 800; font-size: 17px; text-align: center; animation: hosHand 1.5s ease-in-out infinite; transition: opacity 0.45s ease; }
+.hos-hand-rechts { animation-delay: 0.75s; }
+.hos-hand-links::before { content: "◀ "; }
+.hos-hand-rechts::after { content: " ▶"; }
+.hos-hand-fertig { opacity: 0; }
+@keyframes hosHand { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@media (prefers-reduced-motion: reduce) { .hos-hand { animation: none; } }
+/* === Hosenlupf – Ende ============================================================== */

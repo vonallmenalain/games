@@ -123,14 +123,14 @@
     const schwere = (k) => clamp((k - 3) / (K.D_BIS - 3), 0, 1);
     // Wie schnell der Ton von unten her trocknet (Einheiten je Sekunde) und
     // wie lange er vorher nass bleibt.
-    const TROCKNET = Z.TROCKNET || [[1, 0.36], [3, 0.56], [6, 0.8], [10, 1.02], [15, 1.26], [20, 1.5], [26, 1.85], [32, 2.3], [40, 3.1], [50, 4.6]];
+    const TROCKNET = Z.TROCKNET || [[1, 0.36], [3, 0.56], [6, 0.8], [10, 1.02], [15, 1.26], [20, 1.5], [26, 1.75], [32, 2.02], [40, 2.6], [50, 3.9], [64, 6]];
     const NASS = Z.NASS || [[1, 2.4], [3, 1.6], [6, 1.25], [12, 1.0], [20, 0.82], [30, 0.6], [42, 0.4]];
     // Wie weit man neben dem Umriss liegen darf, ohne dass es eiert, und wie
     // streng es ist, wenn man weiter daneben liegt.
-    const FREI = Z.FREI || [[1, 0.18], [2, 0.14], [4, 0.082], [8, 0.062], [14, 0.054], [22, 0.047], [32, 0.04], [45, 0.03]];
-    const STRENG = Z.STRENG || [[1, 2.5], [2, 5], [4, 12], [8, 15], [20, 17], [32, 24]];
+    const FREI = Z.FREI || [[1, 0.18], [2, 0.14], [4, 0.082], [8, 0.062], [14, 0.055], [22, 0.05], [32, 0.045], [45, 0.036]];
+    const STRENG = Z.STRENG || [[1, 2.5], [2, 5], [4, 12], [8, 15], [20, 15.5], [32, 19]];
     // Mehr als so viel je Sekunde bringt es nie ins Eiern.
-    const HOECHST = Z.HOECHST || [[1, 0.6], [4, 0.95], [12, 1.4], [30, 2.2]];
+    const HOECHST = Z.HOECHST || [[1, 0.6], [4, 0.95], [12, 1.35], [30, 1.8]];
     const RUHE = Z.RUHE || [[1, 0.5], [4, 0.28], [10, 0.2], [30, 0.14]];
     const trocknet = (k) => stufe(TROCKNET, k);
     const nass = (k) => stufe(NASS, k);
@@ -935,11 +935,11 @@
         if (p.y > 0.0) {
           float t = p.y;
           float tief = log(0.05 + t);
-          float w1 = texture(uRausch, vec2(p.x * 0.34 / (0.2 + t) + uZeit * 0.004, tief * 1.7 + uZeit * 0.021)).g;
-          float w2 = texture(uRausch, vec2(p.x * 0.52 / (0.2 + t) - uZeit * 0.006, tief * 2.6 + uZeit * 0.034)).g;
+          float w1 = texture(uRausch, vec2(p.x * 0.17 / (0.2 + t) + uZeit * 0.004, tief * 1.7 + uZeit * 0.021)).g;
+          float w2 = texture(uRausch, vec2(p.x * 0.26 / (0.2 + t) - uZeit * 0.006, tief * 2.6 + uZeit * 0.034)).g;
           float wl = w1 + w2 - 1.0;
           float gz = smoothstep(0.1, 0.42, wl) * exp(-abs(p.x - so.x) * (7.0 - 4.0 * min(1.0, t)));
-          h = mix(uHimU * 0.42 + uMeer * 0.7, uMeer, smoothstep(0.0, 0.5, t)) * (1.0 + 0.34 * wl) + uGlanz * gz * 1.7;
+          h = mix(uHimU * 0.42 + uMeer * 0.7, uMeer, smoothstep(0.0, 0.5, t)) * (1.0 + 0.22 * wl) + uGlanz * gz * 1.7;
         }
         c = mix(h, c, w.a);
       }
@@ -1486,7 +1486,7 @@
       const kopf = view.kopf || 8, platz = Math.max(64, oben - kopf - 14), fh = Math.min(platz + Math.min(34, s * 0.3), W * 0.62), b = Math.min(W * 0.37, Math.max(fh * 0.72, 74)), n = Math.round(clamp(platz / 72, 1, 3));
       bild.fenster = { x: 16 + b / 2, l: 16, r: 16 + b, o: kopf, u: kopf + fh, tuer: false, horizont: kopf + fh * 0.6, gross: b * 1.05 };
       const dh = Math.min(84, platz / n);
-      bild.regal = { l: 16 + b + 24, r: W - 14, y: Array.from({ length: n }, (_, i) => kopf - 4 + (platz - dh * n) * 0.5 + dh * (i + 0.94)), h: dh, je: Math.max(4, Math.round((W - b - 52) / 44)) };
+      bild.regal = { l: 16 + b + 24, r: W - 14, y: Array.from({ length: n }, (_, i) => kopf - 4 + (platz - dh * n) * 0.5 + dh * (i + 0.94)), h: dh, je: Math.round(clamp((W - b - 52) / 46, 4, 6)) };
       bild.lampe = { x: W - 34, y: oben + s * 0.75 };
     }
   }
@@ -1980,7 +1980,7 @@
   // alle zusammen.
   function fachOrt(i, n) {
     const R = bild.regal, z = R.y.length, je = Math.max(R.je, Math.ceil(n / z)), j = Math.floor(i / je), b = (R.r - R.l) / je;
-    fach.x = R.l + b * ((i % je) + 0.5); fach.y = R.y[Math.min(z - 1, j)] + 1; fach.s = Math.min((R.h * 0.8) / 3.4, (Math.max(b, (R.r - R.l) / R.je) * 1.16) / 2.3);
+    fach.x = R.l + b * ((i % je) + 0.5); fach.y = R.y[Math.min(z - 1, j)] + 1; fach.s = Math.min((R.h * 0.92) / 3.3, (Math.max(b, (R.r - R.l) / R.je) * 1.2) / 2.3);
     return fach;
   }
   function regalLeeren() { state.regal.length = 0; state.linse.length = 0; }

@@ -1,0 +1,78 @@
+{
+  "seite": "burgbelagerung",
+  "id": "castleSiege",
+  "titel": "Burgbelagerung",
+  "praefix": "bur",
+  "einheit": "Punkte",
+  "block": "4g109",
+  "global": "LernappBurgbelagerung",
+  "text": "Burgbelagerung: Eine mittelalterliche Buchseite wird lebendig – Hasen mit Spiessen, Ritter auf Schnecken und ein Drache aus der Initiale ziehen gegen deine Burg. Halte gedrückt, und der Arm der grossen Schleuder schwingt; lass los, und die Schlinge geht auf: früh steil und nah, spät flach und weit. Trifft ein Stein mehrere, zählt jeder mehr als der vorige. Türme kippst du auf das eigene Heer, Schnecken triffst du nur von oben, Schildkröten nur unten durch. Nach jeder Welle blättert die Seite um.",
+  "baut": "die gemalten Buchseiten mit Rautenhimmel, Ranken und Initialen, die Burg mit der grossen Schleuder und das Heer aus Hasen, Schnecken und Türmen",
+  "tierKommentar": "neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben. Ein Griff: drücken lässt den Arm schwingen, loslassen wirft; wer die Mauer erreicht, bricht sie, danach entscheidet das Tor.",
+  "ansehbar": "{ fassung: \"b1\", eingabe: \"c\" }",
+  "ansehbarKommentar": "Burgbelagerung: Aus der Saat entsteht dasselbe Heer; c hält für je drei Schritte, in welchem gedrückt und losgelassen wurde, und das Ende.",
+  "klangKommentar": "Burgbelagerung: Das Holz ächzt, das Gegengewicht rumpelt, die Schlinge pfeift; Stein klingt auf Erde, Holz und Schale verschieden, Hasen quieken, und die Drehleier dreht eiliger, je näher das Heer kommt.",
+  "klang": {
+    "burgbelagerung.leier": {
+      "s": "a-bur-leier",
+      "schleife": true
+    },
+    "burgbelagerung.schwung": {
+      "s": "bur-schwung"
+    },
+    "burgbelagerung.schlinge": {
+      "s": "bur-schlinge"
+    },
+    "burgbelagerung.erde": {
+      "s": "bur-erde"
+    },
+    "burgbelagerung.holz": {
+      "s": "bur-holz"
+    },
+    "burgbelagerung.panzer": {
+      "s": "bur-panzer"
+    },
+    "burgbelagerung.hase": {
+      "s": "bur-hase"
+    },
+    "burgbelagerung.mauer": {
+      "s": "bur-mauer"
+    },
+    "burgbelagerung.glocke": {
+      "s": "bur-glocke"
+    },
+    "burgbelagerung.kuh": {
+      "s": "bur-kuh"
+    },
+    "burgbelagerung.blatt": {
+      "s": "bur-blatt"
+    },
+    "burgbelagerung.horn": {
+      "s": "bur-horn"
+    },
+    "burgbelagerung.gefahr": {
+      "s": "bur-gefahr"
+    },
+    "burgbelagerung.feuer": {
+      "s": "bur-feuer"
+    }
+  },
+  "pegel": {
+    "bur-schwung": 3,
+    "bur-schlinge": 4.9,
+    "bur-erde": -6.9,
+    "bur-holz": -3.3,
+    "bur-panzer": -1.6,
+    "bur-hase": -1.8,
+    "bur-mauer": -4.7,
+    "bur-glocke": -5.6,
+    "bur-kuh": -1.5,
+    "bur-blatt": 6.1,
+    "bur-horn": -2.7,
+    "bur-gefahr": 2,
+    "bur-feuer": -0.2
+  },
+  "pegelSchleife": {
+    "a-bur-leier": -5.9
+  }
+}

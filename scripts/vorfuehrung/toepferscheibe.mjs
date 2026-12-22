@@ -19,13 +19,14 @@ export default {
   vorlauf: 300,
   dauer: 10000,
   bild: 900,
-  // Der Augenblick: Gefäss 11, der Ton zu zwei Dritteln oben. Bis dahin wird
+  // Der Augenblick: Gefäss 14 in der goldenen Stunde, der Ton zu
+  // zwei Dritteln oben. Bis dahin wird
   // vorgespult, dann steht das Bild still, bis es aufgenommen ist.
   bildWenn: () => {
     const H = window.LernappToepferscheibe, st = H.state;
     if (window.__toeSteht) return true;
     window.requestAnimationFrame = () => 0;
-    for (let n = 0; n < 20000 && !st.endet && !(st.S.k === 11 && st.S.wechsel <= 0 && st.S.h > st.S.T.H * 0.64); n += 1) H.takt(1 / 120);
+    for (let n = 0; n < 20000 && !st.endet && !(st.S.k === 14 && st.S.wechsel <= 0 && st.S.h > st.S.T.H * 0.68); n += 1) H.takt(1 / 120);
     // Das Regal rückt sich in jedem Bild zurecht.
     for (let i = 0; i < 24; i += 1) H.zeichnen();
     document.querySelector(".toe-hinweis")?.classList.remove("toe-da");

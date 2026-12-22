@@ -1,0 +1,90 @@
+{
+  "seite": "geisselchloepfer",
+  "id": "whipCrack",
+  "titel": "Geisselchlöpfer",
+  "praefix": "gei",
+  "einheit": "Punkte",
+  "block": "4g101",
+  "global": "LernappGeisselchloepfer",
+  "text": "Geisselchlöpfer: Nur der Knall vertreibt die Wintergeister – Ein verschneiter Dorfplatz in der blauen Stunde, dichter Nebel, drei Laternen und eine Geissel aus Licht. Ausholen, zuschlagen, zurückziehen: Wo die Spitze umschlägt, knallt es, der Nebel reisst auf und die Geister lösen sich. Mehrere mit einem Knall geben mehr Punkte. Holzmasken brauchen zwei Knalle, Kinder mit Räbeliechtli darf keiner treffen, der Westwind drückt die Schnur ab, und der Wilde Mann trägt drei Glocken. Geht die letzte Laterne aus, ist die Nacht verloren.",
+  "baut": "geisselchloepfer.js",
+  "tierKommentar": "Mit dem Finger eine gerechnete Peitsche schwingen; nur wo die Spitze umschlägt, knallt es und lösen sich Geister auf. Drei Laternen hüten, Nebel in WebGL.",
+  "ansehbar": "{ fassung: \"g1\", eingabe: \"c\" }",
+  "ansehbarKommentar": "Geisselchlöpfer: a und b, wo die Hand ist (1/60 Einheit), c der Knall in diesen drei Schritten (Ort, Tempo, Schritt; + 4 am Ende); aus Saat und Knallen entsteht der Lauf neu, die Schnur wird aus der Hand nachgezeichnet.",
+  "klangKommentar": "Geisselchlöpfer: der Knall mit dem Echo der Hauswände, das Zischen der Schnur davor, Geister, die verwehen, die Treicheln des Wilden Manns – alles selbst gebaut.",
+  "klang": {
+    "geisselchloepfer.nacht": {
+      "s": "a-gei-nacht",
+      "schleife": true
+    },
+    "geisselchloepfer.mann": {
+      "s": "a-gei-mann",
+      "schleife": true
+    },
+    "geisselchloepfer.knall": {
+      "s": "gei-knall"
+    },
+    "geisselchloepfer.doppel": {
+      "s": "gei-doppel"
+    },
+    "geisselchloepfer.zisch": {
+      "s": "gei-zisch"
+    },
+    "geisselchloepfer.geist": {
+      "s": "gei-geist"
+    },
+    "geisselchloepfer.maske": {
+      "s": "gei-maske"
+    },
+    "geisselchloepfer.schnell": {
+      "s": "gei-pfiff"
+    },
+    "geisselchloepfer.blasen": {
+      "s": "gei-blasen"
+    },
+    "geisselchloepfer.aus": {
+      "s": "gei-aus"
+    },
+    "geisselchloepfer.glocke": {
+      "s": "gei-treichel"
+    },
+    "geisselchloepfer.stampft": {
+      "s": "gei-stampf"
+    },
+    "geisselchloepfer.kinder": {
+      "s": "gei-kinder"
+    },
+    "geisselchloepfer.schreck": {
+      "s": "gei-schreck"
+    },
+    "geisselchloepfer.hund": {
+      "s": "wuff"
+    },
+    "geisselchloepfer.vertrieben": {
+      "s": "gei-vertrieben"
+    },
+    "geisselchloepfer.ende": {
+      "s": "gei-ende"
+    }
+  },
+  "pegel": {
+    "gei-knall": 0,
+    "gei-doppel": 0,
+    "gei-zisch": 0,
+    "gei-geist": 0,
+    "gei-maske": 0,
+    "gei-pfiff": 0,
+    "gei-blasen": 0,
+    "gei-aus": 0,
+    "gei-treichel": 0,
+    "gei-stampf": 0,
+    "gei-kinder": 0,
+    "gei-schreck": 0,
+    "gei-vertrieben": 0,
+    "gei-ende": 0
+  },
+  "pegelSchleife": {
+    "a-gei-nacht": 0,
+    "a-gei-mann": 0
+  }
+}

@@ -13,7 +13,7 @@
  * Licht. Nur im Sturz und schnell genug (K.V_SCHLAG, der Ring wird golden)
  * schlägt er sie; sonst weichen sie aus. Je schneller der Schlag, desto mehr
  * Punkte (+1 bis +5), und jeder weitere kurz danach zählt einen mehr
- * (K.SERIE). Tief über See oder Wiese abfangen: +1, ganz tief +2, und Schwung
+ * (K.SERIE). Tief über See oder Wiese abfangen: +1, ganz tief +3, und Schwung
  * dazu. Durch den Felsbogen: +3. Dem Adler entwischt: +2.
  *
  * Aus ist es am Boden, am Fels, am Baum, am Seil und an der Gondel. Der Adler
@@ -75,7 +75,7 @@
       V_SCHLAG: 46, STUFE: 12.9, TRIFFT: 5.6,
       SERIE: 6.5, SERIE_MAX: 5,
       // Tief abfangen: so nah am Boden gibt es einen, so nah zwei Punkte.
-      TIEF1: 9, TIEF2: 4.5, V_TIEF: 52,
+      TIEF1: 10, TIEF2: 5, V_TIEF: 52,
       BOGEN: 3, ADLER: 2, ADLER_ZEIT: 1.55,
       LEIB: 0.6,
       // Das Tal: die Täler sind so lang, dazwischen geht es so tief hinunter.
@@ -213,7 +213,7 @@
     // ---------------------------------------------- was im Tal geschieht
     // Wie es sich mit der Strecke zuspitzt.
     const tempo = (z) => 1.1 + 0.42 * weich(500, 5600, z) + (z > 5600 ? (z - 5600) / 20000 : 0);
-    const wc = (z) => 3.6 + 4.2 * weich(500, 5000, z) + (z > 5000 ? (z - 5000) / 900 : 0);
+    const wc = (z) => 3.6 + 3.7 * weich(500, 5200, z) + (z > 5200 ? (z - 5200) / 900 : 0);
     const kraft = (z) => 11 - 3.5 * weich(700, 6000, z);
 
     // Die Beute. Eine Taube fliegt geradeaus, eine Schnepfe schlägt Haken,
@@ -230,7 +230,7 @@
       { z: 1390, was: "seil", neu: 1 }, { z: 1420, was: "taube", h: 38 }, { z: 1520, was: "schnepfe" }, { z: 1620, was: "enten" }, { z: 1700, was: "aufwind" }, { z: 1770, was: "taube", h: 46 },
       { z: 1900, was: "nebel" },
       { z: 2090, was: "paar" }, { z: 2200, was: "adler", neu: 1 }, { z: 2230, was: "taube", h: 40 }, { z: 2330, was: "schnepfe" }, { z: 2420, was: "aufwind" }, { z: 2480, was: "taube", h: 38 }, { z: 2570, was: "ballone", neu: 1 }, { z: 2660, was: "taube", h: 32 },
-      { z: 2790, was: "rippe", neu: 1 }, { z: 2820, was: "schnepfe" }, { z: 2930, was: "paar" }, { z: 3040, was: "bogen" }, { z: 3080, was: "taube", h: 44 }, { z: 3170, was: "aufwind" }, { z: 3230, was: "schnepfe" }, { z: 3330, was: "seil" }, { z: 3370, was: "taube", h: 40 }, { z: 3470, was: "adler" }, { z: 3490, was: "schnepfe" }, { z: 3610, was: "enten" }, { z: 3690, was: "aufwind" }, { z: 3780, was: "taube", h: 48 },
+      { z: 2790, was: "rippe", neu: 1 }, { z: 2870, was: "schnepfe" }, { z: 2955, was: "paar" }, { z: 3040, was: "bogen" }, { z: 3080, was: "taube", h: 44 }, { z: 3170, was: "aufwind" }, { z: 3230, was: "schnepfe" }, { z: 3330, was: "seil" }, { z: 3370, was: "taube", h: 40 }, { z: 3470, was: "adler" }, { z: 3490, was: "schnepfe" }, { z: 3610, was: "enten" }, { z: 3690, was: "aufwind" }, { z: 3780, was: "taube", h: 48 },
       { z: 3900, was: "nebel" },
       { z: 4090, was: "taube", h: 40 }, { z: 4200, was: "boee", neu: 1 }, { z: 4220, was: "schnepfe" }, { z: 4320, was: "aufwind" },
     ];
@@ -287,7 +287,7 @@
       aufwind(W, z, o) { W.aufwind.push({ z, u: platzU(W, z, 0.38), ru: 14, rz: 36, neu: Boolean(o.neu), ein: 0 }); },
       bogen(W, z, o) {
         const s = weich(1100, 5200, z);
-        W.bogen.push({ z, u: platzU(W, z, 0.22), w: 31 - 13 * s, h: 58 - 20 * s, oben: 84 + 8 * wuerfel(W) - 6 * s, durch: 0, neu: Boolean(o.neu) });
+        W.bogen.push({ z, u: platzU(W, z, 0.22), w: 35 - 13 * s, h: 55 - 16 * s, oben: 70 - 17 * s + 4 * wuerfel(W), durch: 0, neu: Boolean(o.neu) });
         W.seen.push({ z0: z - 90, z1: z + 95, u: 0, w: 44 });
       },
       seil(W, z, o) {
@@ -303,7 +303,7 @@
       },
       adler(W, z, o) { W.adler.push({ z, t0: -1, u: 0, y: 0, aus: 0, s: wuerfel(W) < 0.5 ? -1 : 1, neu: Boolean(o.neu) }); },
       boee(W, z, o) { W.boeen.push({ z, t0: -1, s: wuerfel(W) < 0.5 ? -1 : 1, aus: 0, neu: Boolean(o.neu) }); },
-      rippe(W, z) { const s = wuerfel(W) < 0.5 ? -1 : 1; W.rippen.push({ z, s, u: 2 + 12 * wuerfel(W), h: 46 + 20 * wuerfel(W) }); },
+      rippe(W, z) { const s = wuerfel(W) < 0.5 ? -1 : 1; W.rippen.push({ z, s, u: 2 + 12 * wuerfel(W), h: 32 + 14 * weich(2700, 5200, z) + 18 * wuerfel(W) }); },
       // Das Ende eines Tals: eine Kette von Tauben, die in den Nebel hinabführt.
       nebel(W, z) {
         const y = grund(z - 40) + 44, u = platzU(W, z, 0.2);
@@ -345,7 +345,7 @@
       const S = {
         W, tick: 0, ms: 0, t: 0, z: 0, y: K.START_Y, u: 0, vu: 0, v: K.V0, g: -0.12, w: 0, f: 1, halt: false, halteT: 0, uz: 0, drift: 0,
         punkte: 0, pBeute: 0, pTief: 0, pBogen: 0, pAdler: 0, schlaege: 0, serie: 0, serieBest: 0, serieBis: -1, vMax: K.V0, sturzMax: 0, sturzAb: 0,
-        ziel: null, tief: false, tiefMin: 99, lupe: 0, taumel: 0, kniff: 0, los: -9, gestuerzt: false, losT: -9,
+        ziel: null, tief: false, tiefMin: 99, lupe: 0, taumel: 0, kniff: 0, los: -9, gestuerzt: false, losT: -9, instinkt: true,
         boden: 0, aus: false, grund: "", ereignis: [], bAb: 0,
       };
       S.boden = boden(W, 0, 0);
@@ -438,10 +438,11 @@
     const gondelU = (c, t) => c.u0 + c.v * (c.t0 < 0 ? 0 : t - c.t0);
     function ballonOrt(b, t) { b.u = b.u0 + 7 * sin(t * 0.5 + b.ph * 6); b.y = b.y0 + 4 * sin(t * 0.7 + b.ph * 9); }
     // Der Fels des Bogens an der Stelle (u, y über dem Grund): 1 = Fels.
-    const bogenOben = (b, u) => b.oben - 0.0021 * (u - b.u) * (u - b.u) + 7 * sin(u * 0.11 + b.z);
+    const bogenOben = (b, u) => b.oben - 0.0021 * (u - b.u) * (u - b.u) + 3 * sin(u * 0.11 + b.z);
+    // (Das Tor ist etwas weiter, als es aussieht, der Fels etwas niedriger.)
     function bogenFels(b, u, h) {
-      if (h > bogenOben(b, u)) return false;
-      const p = (u - b.u) / b.w, q = h / b.h, ap = p < 0 ? -p : p;
+      if (h > bogenOben(b, u) - 2) return false;
+      const p = (u - b.u) / (b.w + 2), q = h / (b.h + 4), ap = p < 0 ? -p : p;
       return ap * ap * Math.sqrt(ap) + q * q * Math.sqrt(q < 0 ? 0 : q) > 1;
     }
     // Woran er hängen bleibt – oder "".
@@ -504,6 +505,16 @@
     const meld = (S, art, o) => { const e = o || {}; e.art = art; e.z ??= S.z; e.u ??= S.u; e.y ??= S.y; S.ereignis.push(e); return e; };
     const punkteFuer = (v) => 1 + klemm(fl((v - K.V_SCHLAG) / K.STUFE), 0, v >= 101 ? 5 : 4);
 
+    // Wie nah es am Boden zu spät ist: 0 weit weg, 1 jetzt öffnen (dann bleibt
+    // noch eine Viertelsekunde), darüber zu spät. Der Schatten zeigt es.
+    function not(S) {
+      if (S.g > -0.12) return 0;
+      const si = -sin(S.g), sinkt = S.v * si * tempo(S.z), w = klemm(0.75 + 0.032 * S.v, 0, K.ZIEH) * 0.92;
+      const fang = 0.7 * (S.v * si * 0.17 + (S.v / w) * (1 - cos(S.g)) + 1.5), v1 = boden(S.W, S.u, S.z + S.v * 0.35), v2 = boden(S.W, S.u, S.z + S.v * 0.65);
+      const zeit = (S.y - Math.max(S.boden, v1, v2) - fang) / sinkt;
+      return klemm((1.1 - zeit) / 0.85, 0, 1.3);
+    }
+
     // Ein Schritt. halt: hält jemand; uz: wohin er lenkt (u in Metern).
     function schritt(S, halt, uz) {
       const W = S.W;
@@ -516,6 +527,9 @@
       S.t += dt;
       const t = S.t;
       weltBis(W, S.z + K.WEIT);
+      // Ganz am Anfang fängt er sich einmal im letzten Augenblick selbst ab.
+      if (S.z > 330) S.instinkt = false;
+      if (halt && S.instinkt && S.taumel <= 0 && not(S) > 1.1) { S.taumel = 0.75; S.instinkt = false; meld(S, "instinkt"); }
       if (S.taumel > 0) { S.taumel -= dt; halt = false; }
       if (halt && !S.halt) { S.sturzAb = S.y; S.gestuerzt = true; S.halteT = t; meld(S, "sturz"); }
       const eben = !halt && S.halt;
@@ -597,8 +611,8 @@
         else if (S.g > 0.04) {
           S.tief = false;
           if (S.tiefMin < K.TIEF1) {
-            const n = S.tiefMin < K.TIEF2 ? 2 : 1;
-            S.punkte += n; S.pTief += n; S.v += 3 + 2.5 * n;
+            const n = S.tiefMin < K.TIEF2 ? 3 : 1;
+            S.punkte += n; S.pTief += n; S.v += 4 + 2 * n;
             if (S.serie && t < S.serieBis) S.serieBis = Math.max(S.serieBis, t + 4.5);
             meld(S, "tief", { n, wasser: S.boden <= grund(S.z) + 0.01 });
           }
@@ -609,7 +623,7 @@
         const q = W.bogen[i];
         if (q.durch || S.z < q.z + 5) continue;
         q.durch = 1;
-        if (S.y - grund(q.z) < q.h) { q.durch = 2; S.punkte += K.BOGEN; S.pBogen += K.BOGEN; S.v += 4; meld(S, "bogen", { n: K.BOGEN }); }
+        if (S.y - grund(q.z) < q.h + 4) { q.durch = 2; S.punkte += K.BOGEN; S.pBogen += K.BOGEN; S.v += 4; meld(S, "bogen", { n: K.BOGEN }); }
       }
       for (let i = 0; i < W.seile.length; i += 1) {
         const c = W.seile[i];
@@ -655,7 +669,7 @@
 
     const kern = {
       K, ART, FEST, sin, cos, atan, streu, rau, weich, misch, klemm, grund, breite, bach, mitte, land, boden, seeBei, baumBei, BAUM, kante, talNr, tempo, wc, kraft,
-      neueWelt, weltBis, neuerLauf, schritt, sturz, flug, peilen, peil, aufwindBei, haengt, prallt, beuteOrt, ballonOrt, seilHoehe, gondelU, bogenFels, bogenOben, punkteFuer, luft,
+      neueWelt, weltBis, neuerLauf, schritt, sturz, not, flug, peilen, peil, aufwindBei, haengt, prallt, beuteOrt, ballonOrt, seilHoehe, gondelU, bogenFels, bogenOben, punkteFuer, luft,
     };
     kern.pilot = pilotBauen(kern);
     return kern;
@@ -725,7 +739,7 @@
         }
         for (let i = 0; i < W.bogen.length; i += 1) { const q = W.bogen[i]; if (zVor < q.z + 5 && s.z >= q.z + 5 && s.y - grund(q.z) < q.h) wert += 9; }
         for (let i = 0; i < W.adler.length; i += 1) { const a = W.adler[i]; if (a.t0 >= 0 && !a.aus && P.art.adler !== false) { const q = T - a.t0; if (q >= K.ADLER_ZEIT && q < K.ADLER_ZEIT + D * f * 1.01) { if (halt && s.g < -0.4) wert += 8; else wert -= 40; } } }
-        if (tief) { tiefMin = Math.min(tiefMin, s.y - s.boden); if (s.g > 0.04) { tief = false; if (tiefMin < K.TIEF1) { wert += tiefMin < K.TIEF2 ? 7 : 5; s.v += 5; } } }
+        if (tief) { tiefMin = Math.min(tiefMin, s.y - s.boden); if (s.g > 0.04) { tief = false; if (tiefMin < K.TIEF1) { wert += tiefMin < K.TIEF2 ? 11 : 6; s.v += tiefMin < K.TIEF2 ? 10 : 6; } } }
         wert += auf * 0.55;
       }
       // Am Schluss zählt, was er noch hat: Höhe und Schwung.
@@ -1106,7 +1120,8 @@
       vec3 v = normalize(vOrt);
       vec3 n = normalize(vN);
       float unten = 0.0;
-      if (!gl_FrontFacing) { n = -n; unten = 1.0; }
+      float zu = dot(n, v);
+      if (zu > 0.0) { n = -n; unten = smoothstep(0.0, 0.25, zu); }
       vec3 f = texture(uFeder, vBild.xy).rgb;
       f = mix(f, mix(f, vec3(0.93, 0.86, 0.74), 0.55), unten) * vBild.z;
       vec3 c = hell(f, n, 1.0) * 1.12;
@@ -1244,7 +1259,6 @@
     if (m > 0.55) zuF(J.wiese[2], (m - 0.55) * 1.8);
     const au = Math.abs(u), B = kern.breite(z), wald = weich(0.36, 0.56, kern.rau(u / 48 + 3, z / 60, W.s4 + 9)) * weich(0.6, 1.15, au / B);
     zuF(J.wald, wald * 0.8);
-    if (h < 1.2) zuF(J.ufer, 0.85 * weich(1.3, 0.2, h));
     const steil = weich(0.86, 0.62, ny), hoch = weich(66, 120, h + 26 * (m - 0.5));
     const fels = clamp(Math.max(steil * weich(6, 40, h), hoch), 0, 1);
     if (fels > 0) {
@@ -1309,7 +1323,11 @@
       nx /= n; ny /= n; nz /= n;
       if (strasse) { mischF(J.ufer, J.fels[1], 0.3); EF[3] = 1; }
       else bodenFarbe(W, J, (G.u[a] + G.u[b] + G.u[c]) / 3, z0 + (G.z[a] + G.z[b] + G.z[c]) / 3, (G.h[a] + G.h[b] + G.h[c]) / 3 - g, ny, r);
+      const f0 = EF[0], f1 = EF[1], f2 = EF[2];
       for (const i of [a, b, c]) {
+        // Das Ufer läuft je Ecke aus, nicht je Fläche: keine Sägezähne.
+        const nah = strasse ? 0 : 0.9 * weich(1.7, 0.3, G.h[i] - g);
+        EF[0] = lerp(f0, J.ufer[0], nah); EF[1] = lerp(f1, J.ufer[1], nah); EF[2] = lerp(f2, J.ufer[2], nah);
         let x = nx * 0.62 + G.nx[i] * 0.38, y = ny * 0.62 + G.ny[i] * 0.38, z = nz * 0.62 + G.nz[i] * 0.38;
         const q = Math.hypot(x, y, z) || 1;
         x /= q; y /= q; z /= q;
@@ -1324,7 +1342,7 @@
         // Wasser, wo das Land unter dem Spiegel liegt.
         const ga = kern.grund(z0 + G.z[a]) - y0, gb = kern.grund(z0 + G.z[b]) - y0, gc = kern.grund(z0 + G.z[c]) - y0, gd = kern.grund(z0 + G.z[d]) - y0;
         if (G.h[a] < ga + 0.3 || G.h[b] < gb + 0.3 || G.h[c] < gc + 0.3 || G.h[d] < gd + 0.3) {
-          const steil = clamp((ga - gd) / 6, 0, 1), fl = k >= li && k <= li + 3 ? 0.25 + steil : steil;
+          const steil = clamp((ga - gd) / 6, 0, 1), imSee = kern.seeBei(W, (G.u[a] + G.u[c]) / 2, z0 + (G.z[a] + G.z[c]) / 2) > 0.02, fl = k >= li && k <= li + 3 && !imSee ? 0.22 + steil : steil;
           const w = (i, y) => { EF[0] = clamp((y - G.h[i]) / 5, 0, 1); EF[1] = fl; EF[2] = 0; EF[3] = 1; ecke(NASS, G.x[i], y, G.z[i], 0, 1, 0, 1); };
           w(a, ga); w(b, gb); w(c, gc); w(a, ga); w(c, gc); w(d, gd);
         }
@@ -1617,7 +1635,7 @@
 
   // ------------------------------------------------ das Bilderbuch der Lichter
   // 8 × 8 Felder; jedes mit 128 Punkten.
-  const F = { glanz: 0, marke: 1, welle: 2, feder: 3, feder2: 4, blatt: 5, strich: 6, tropfen: 7, wolke: 8, wolke2: 10, schatten: 12, warnung: 13, kugel: 14, saeule: 15, ziel: 28, halm: 29 };
+  const F = { glanz: 0, marke: 1, welle: 2, feder: 3, feder2: 4, blatt: 5, strich: 6, tropfen: 7, wolke: 8, wolke2: 10, schatten: 12, warnung: 13, kugel: 14, saeule: 15, ziel: 28, halm: 29, regen: 20, quer: 21 };
   const ZEICHEN = "0123456789+km/h", Z_AB = 32, zBreit = {};
   function atlasBild() {
     const c = document.createElement("canvas");
@@ -1633,6 +1651,9 @@
     feld2(F.feder, () => federn(true)); feld2(F.feder2, () => federn(false));
     feld2(F.blatt, () => { x.translate(64, 64); x.rotate(0.5); x.fillStyle = "#fff"; x.beginPath(); x.moveTo(0, 52); x.bezierCurveTo(-40, 16, -30, -26, 0, -54); x.bezierCurveTo(30, -26, 40, 16, 0, 52); x.fill(); x.strokeStyle = "rgba(120,70,0,.5)"; x.lineWidth = 3; x.beginPath(); x.moveTo(0, 60); x.lineTo(0, -44); x.stroke(); });
     feld2(F.strich, () => { const q = x.createLinearGradient(0, 0, 0, 128); q.addColorStop(0, "rgba(255,255,255,0)"); q.addColorStop(0.5, "#fff"); q.addColorStop(1, "rgba(255,255,255,0)"); for (let i = 0; i < 9; i += 1) { x.globalAlpha = 0.22; x.fillStyle = q; x.fillRect(64 - 5 * (9 - i), 0, 10 * (9 - i), 128); } });
+    feld2(F.halm, () => { x.fillStyle = "#fff"; x.beginPath(); x.moveTo(54, 122); x.quadraticCurveTo(52, 50, 84, 8); x.quadraticCurveTo(70, 60, 72, 122); x.fill(); });
+    const faden = (lang) => { const q = x.createLinearGradient(0, 0, lang ? 0 : 128, lang ? 128 : 0); q.addColorStop(0, "rgba(255,255,255,0)"); q.addColorStop(0.6, "#fff"); q.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = q; if (lang) x.fillRect(61, 4, 6, 120); else x.fillRect(4, 60, 120, 8); };
+    feld2(F.regen, () => faden(true)); feld2(F.quer, () => faden(false));
     feld2(F.tropfen, () => { schein(64, 64, 58, [[0, 1], [0.4, 0.9], [0.75, 0.4], [1, 0]]); });
     const wolke = (saat) => { let z = saat; const w = () => { z = (z * 16807) % 2147483647; return z / 2147483647; }; for (let i = 0; i < 46; i += 1) { const a = w() * 2 * PI, r = Math.sqrt(w()) * 78, px = 128 + Math.cos(a) * r * 1.05, py = 140 + Math.sin(a) * r * 0.62, g3 = 26 + w() * 34 * (1 - r / 110), h = clamp(1.15 - (py - 80) / 130 + w() * 0.15, 0.55, 1); const q = x.createRadialGradient(px - g3 * 0.2, py - g3 * 0.3, 0, px, py, g3); const v = Math.round(255 * h); q.addColorStop(0, `rgba(${v},${v},${v},.55)`); q.addColorStop(0.55, `rgba(${v},${v},${v},.3)`); q.addColorStop(1, `rgba(${v},${v},${v},0)`); x.fillStyle = q; x.beginPath(); x.arc(px, py, g3, 0, 7); x.fill(); } };
     feld2(F.wolke, () => wolke(4711), 2, 2); feld2(F.wolke2, () => wolke(90210), 2, 2);
@@ -1640,7 +1661,7 @@
     feld2(F.schatten, () => { x.translate(64, 64); x.fillStyle = "#000"; x.beginPath(); x.moveTo(0, -40); x.bezierCurveTo(9, -34, 10, -20, 13, -16); x.bezierCurveTo(28, -24, 40, -22, 60, 4); x.bezierCurveTo(42, -6, 26, 2, 12, 10); x.lineTo(7, 24); x.lineTo(11, 46); x.lineTo(-11, 46); x.lineTo(-7, 24); x.lineTo(-12, 10); x.bezierCurveTo(-26, 2, -42, -6, -60, 4); x.bezierCurveTo(-40, -22, -28, -24, -13, -16); x.bezierCurveTo(-10, -20, -9, -34, 0, -40); x.fill(); });
     feld2(F.warnung, () => schein(64, 64, 63, [[0, 0.15], [0.5, 0.18], [0.78, 0.95], [0.86, 0.95], [1, 0]]));
     feld2(F.kugel, () => { const q = x.createRadialGradient(48, 42, 4, 64, 64, 56); q.addColorStop(0, "#ffb3a0"); q.addColorStop(0.35, "#ff3b2e"); q.addColorStop(1, "#8d0f16"); x.fillStyle = q; x.beginPath(); x.arc(64, 64, 56, 0, 7); x.fill(); });
-    feld2(F.saeule, () => { for (let i = 0; i < 128; i += 1) { const a = Math.pow(Math.sin((i / 127) * PI), 1.6); const q = x.createLinearGradient(0, 0, 0, 256); q.addColorStop(0, "rgba(255,255,255,0)"); q.addColorStop(0.35, `rgba(255,255,255,${a * 0.6})`); q.addColorStop(0.9, `rgba(255,255,255,${a})`); q.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = q; x.fillRect(i, 0, 1, 256); } }, 1, 2);
+    feld2(F.saeule, () => { for (let i = 0; i < 128; i += 1) { const a = Math.pow(Math.sin((i / 127) * PI), 1.6); const q = x.createLinearGradient(0, 0, 0, 256); q.addColorStop(0, "rgba(255,255,255,0)"); q.addColorStop(0.3, `rgba(255,255,255,${a * 0.55})`); q.addColorStop(0.72, `rgba(255,255,255,${a})`); q.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = q; x.fillRect(i, 0, 1, 256); } }, 1, 2);
     x.textAlign = "center"; x.textBaseline = "alphabetic"; x.lineJoin = "round";
     [...ZEICHEN].forEach((z, i) => feld2(Z_AB + i, () => {
       x.font = "italic 900 104px Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif";
@@ -1837,7 +1858,7 @@
   function teil(nr, x, y, z, vx, vy, vz, dauer, gross, farbe, o = null) {
     const t = teile[teilNr];
     teilNr = (teilNr + 1) % TEILE;
-    t.da = true; t.nr = nr; t.x = x; t.y = y; t.z = z; t.vx = vx; t.vy = vy; t.vz = vz; t.l = dauer; t.d = dauer; t.g = gross; t.w = Math.random() * 6.3; t.vw = o?.dreh ?? zuf(5);
+    t.da = true; t.nr = nr; t.x = x; t.y = y; t.z = z; t.vx = vx; t.vy = vy; t.vz = vz; t.l = dauer; t.d = dauer; t.g = gross; t.w = o?.gerade ? 0 : Math.random() * 6.3; t.vw = o?.gerade ? 0 : o?.dreh ?? zuf(5);
     t.r = farbe[0]; t.gr = farbe[1]; t.b = farbe[2]; t.a = o?.a ?? 1; t.add = o?.add || 0; t.fall = o?.fall || 0; t.luft = o?.luft || 0; t.wachs = o?.wachs || 0;
   }
   function teileTakt(dt) {
@@ -1864,7 +1885,7 @@
     for (let i = 0; i < n; i += 1) {
       const s = i % 2 ? 1 : -1;
       if (wasser) teil(F.tropfen, x + s * (0.4 + Math.random()), y + 0.2, z + zuf(3), s * (3 + Math.random() * 9), 5 + Math.random() * 11, v * 0.35 + zuf(6), 0.5 + Math.random() * 0.5, 0.16 + Math.random() * 0.34, [0.92, 0.98, 1], { fall: 26, a: 0.95 });
-      else teil(i % 3 ? F.halm2 : F.blatt, x + s * (0.4 + Math.random() * 1.6), y + 0.3, z + zuf(3), s * (2 + Math.random() * 5), 3 + Math.random() * 7, v * 0.3 + zuf(6), 0.6 + Math.random() * 0.5, 0.2 + Math.random() * 0.25, jahrBei(z).wiese[i % 3], { fall: 12, luft: 1 });
+      else teil(i % 3 ? F.halm : F.blatt, x + s * (0.4 + Math.random() * 1.6), y + 0.3, z + zuf(3), s * (2 + Math.random() * 5), 3 + Math.random() * 7, v * 0.3 + zuf(6), 0.6 + Math.random() * 0.5, 0.2 + Math.random() * 0.25, jahrBei(z).wiese[i % 3], { fall: 12, luft: 1 });
     }
     teil(F.wolke, x, y + 0.8, z, 0, 2.5, v * 0.3, 0.7, 1.8, wasser ? [0.95, 0.99, 1] : jahrBei(z).ufer, { a: wasser ? 0.5 : 0.22, wachs: 7, luft: 1.4, dreh: zuf(1) });
   }
@@ -1874,7 +1895,7 @@
   // ---------------------------------------------------------------------------
   const view = { dpr: 1, cssW: 0, cssH: 0, pw: 0, ph: 0, guete: 1, decke: 1, mittel: 0.016, vorher: null, fest: false, langsam: 0, schnell: 0, frei: 0 };
   const kam = { x: 0, y: 0, z: 0, nick: -0.36, gier: 0, roll: 0, abst: 9, hoch2: 3, weit: 1, fov: 1.2, u: 0, seit: 0, rechts: [1, 0, 0], hoch: [0, 1, 0], vor: [0, 0, 1], tan: [1, 1], pv: new Float32Array(16) };
-  const GROSS = 0.62;              // so gross ist der Falke gezeichnet
+  const GROSS = 0.8;              // so gross ist der Falke gezeichnet
   function kameraTakt(dt, sofort = false) {
     const S = state.S, o = state.ort, W = S.W, w = (z) => (sofort ? 1 : 1 - Math.exp(-dt / z));
     const steht = state.phase === "bereit";
@@ -1885,7 +1906,7 @@
     kam.gier += (gier - kam.gier) * w(steht ? 0.6 : 0.24);
     const schnell = ruhig() ? 0 : weich(44, 104, S.v) * (steht || state.endet ? 0 : 1);
     kam.weit += (1 + 0.24 * schnell - kam.weit) * w(0.25);
-    kam.abst += ((steht ? 7.6 : 9.4 - 1.9 * schnell + (state.endet ? 4 : 0)) - kam.abst) * w(0.3);
+    kam.abst += ((steht ? 8.2 : 9.2 - 2.4 * schnell + (state.endet ? 4 : 0)) - kam.abst) * w(0.3);
     kam.hoch2 += ((steht ? 1.7 : 2.55 - 0.35 * schnell) - kam.hoch2) * w(0.3);
     kam.roll += ((ruhig() ? 0 : -state.roll * 0.2) - kam.roll) * w(0.2);
     kameraStellen(o);
@@ -1976,20 +1997,13 @@
     if (drunter && meer.unten > 0) { meer.unten = -0.01; }
   }
 
-  // Wie nah es am Boden zu spät ist: 0 weit weg, 1 jetzt öffnen.
-  function notBei(S) {
-    if (S.g > -0.12) return 0;
-    const si = -kern.sin(S.g), w = Math.min(K.ZIEH, 0.75 + 0.032 * S.v) * 0.92, braucht = S.v * si * 0.17 + (S.v / w) * (1 - kern.cos(S.g)) + 1.5;
-    const vorn = kern.boden(S.W, S.u, S.z + S.v * 0.35);
-    return clamp((braucht * 1.9 - (S.y - Math.max(S.boden, vorn))) / (braucht * 0.9), 0, 1.4);
-  }
   function schattenLegen() {
     const S = state.S, o = state.ort, W = S.W;
     // Der Schatten fällt schräg voraus, dorthin, wo ein Sturz ihn trüge.
     let h = o.y - S.boden, z = o.z;
     for (let i = 0; i < 4; i += 1) { z = o.z + clamp(h, 0, 260) * 0.72; h = h * 0.4 + (o.y - kern.boden(W, o.u, z)) * 0.6; }
     h = Math.max(0, h);
-    state.not += ((state.phase === "bereit" || state.endet ? 0 : notBei(S)) - state.not) * 0.4;
+    state.not += ((state.phase === "bereit" || state.endet ? 0 : kern.not(S)) - state.not) * 0.4;
     const gross = 2.1 + h * 0.062, D = schatten.d, c = Math.cos(state.gier), s = Math.sin(state.gier);
     schatten.z = z; schatten.h = h; schatten.u = o.u;
     let k = 0;
@@ -2001,7 +2015,6 @@
     }
   }
 
-  const NORD = { a: 0 };
   function weltSammeln(dt) {
     const S = state.S, W = S.W, o = state.ort, t = S.t;
     stapel.n = 0;
@@ -2188,9 +2201,7 @@
     gl.uniform4f(u.uGlanz, C[0], C[1], C[2], Math.min(1.2, state.S.serie * 0.22)); gl.uniform1f(u.uGeist, geist);
     if (!geist) { gl.bindVertexArray(fk.vao); gl.bindBuffer(gl.ARRAY_BUFFER, fk.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, fk.d, 0, fk.n * FE_ZAHL); }
     gl.bindVertexArray(fk.vao); gl.drawElements(gl.TRIANGLES, (fk.n / FE_ECKEN) * 36, gl.UNSIGNED_SHORT, 0);
-    gl.uniform1f(u.uLeib, 1);
     gl.bindVertexArray(fk.leib.vao); gl.drawElements(gl.TRIANGLES, fk.leib.n, gl.UNSIGNED_SHORT, 0);
-    gl.uniform1f(u.uLeib, 0);
     gl.bindTexture(gl.TEXTURE_2D, bild.rausch);
   }
   function maleGeister(P) {
@@ -2302,6 +2313,7 @@
       else if (e.art === "aufwind") { ton("wanderfalke.auftrieb", { laut: 0.55 }, 400); }
       else if (e.art === "boee") { ton("wanderfalke.boee", { laut: 0.9 }, 400); state.boeeS = e.s; }
       else if (e.art === "kniff") { ton("wanderfalke.auftrieb", { laut: 1, hoehe: 1.3 }, 100); ton("wanderfalke.schrei", { laut: 0.8, hoehe: 1.1 }, 200); for (let i = 0; i < 40; i += 1) { const w = i * 0.7; teil(F.blatt, x + Math.cos(w) * 5, y - 6 + i * 0.5, z + Math.sin(w) * 5, Math.cos(w + 1.6) * 16, 26 + zuf(9), S.v * 0.6, 1.7, 0.7, JAHR[1].baum[i % 2], { luft: 0.8, fall: 6 }); } teil(F.welle, x, y, z, 0, 14, S.v * 0.4, 0.7, 4, GOLD, { add: 0.8, wachs: 70, dreh: 0 }); state.stoss = Math.max(state.stoss, 0.6); }
+      else if (e.art === "instinkt") { ton("wanderfalke.schrei", { laut: 0.6, hoehe: 1.15 }, 300); ton("wanderfalke.oeffnen", { laut: 1, hoehe: 0.8 }, 0); state.stoss = Math.max(state.stoss, 0.5); }
       else if (e.art === "adler") { ton("wanderfalke.adler", { laut: 0.95 }, 300); }
       else if (e.art === "entwischt") { ton("wanderfalke.anlegen", { laut: 0.9, hoehe: 0.7 }, 40); zahlAn(x, y + 3, z + S.v * 0.45, `+${e.n}`, 1.8, GOLD, 1); state.stoss = Math.max(state.stoss, 0.4); }
       else if (e.art === "gepackt") { ton("wanderfalke.schlag", { laut: 1, hoehe: 0.65 }, 30); federwolke(x, y, z, S.v, "t"); state.stoss = 1; state.rollStoss = e.s * 5; kids()?.vibrate?.([30, 40, 60]); }
@@ -2418,7 +2430,7 @@
     if (T === 1 && Math.random() < dt * 14 * k) { const p = wo(); teil(F.blatt, p[0], p[1] + 5, p[2], zuf(5), -3 + zuf(2), zuf(3), 2.2, 0.35, JAHR[1].baum[Math.random() < 0.5 ? 0 : 1], { dreh: zuf(5) }); }
     if (T === 2) {
       const nass = weich(4180, 4320, o.z);
-      for (let i = 0; i < 3; i += 1) if (Math.random() < dt * 60 * k * nass) { const p = wo(); teil(F.regen, p[0], p[1] + 9, p[2], (state.boeeS || 0) * 6, -52, 4, 0.5, 0.9, [0.7, 0.82, 1], { a: 0.45, dreh: 0, regen: 1 }); }
+      for (let i = 0; i < 3; i += 1) if (Math.random() < dt * 60 * k * nass) { const p = wo(); teil(F.regen, p[0], p[1] + 9, p[2], (state.boeeS || 0) * 6, -52, 4, 0.5, 0.9, [0.7, 0.82, 1], { a: 0.45, gerade: true }); }
       state.blitzT = (state.blitzT ?? 4) - dt;
       if (state.blitzT < 0 && nass > 0.4) { state.blitzT = 3.5 + Math.random() * 5; if (!ruhig()) state.blitz = 1; if (laeuft) ton("wanderfalke.donner", { laut: 0.5 }, 0); }
     }
@@ -2427,7 +2439,7 @@
     // Eine Böe: Man sieht, woher sie kommt, bevor sie schiebt.
     for (const b of S.W.boeen) if (b.t0 >= 0 && !b.aus && laeuft) {
       const q = S.t - b.t0, st = q > 1.35 ? 1 : 0.4 + 0.3 * q;
-      for (let i = 0; i < 4; i += 1) if (Math.random() < dt * 46 * st * k) teil(i % 2 ? F.blatt : F.quer, o.x - b.s * (18 + Math.random() * 8), o.y + zuf(9) + 1, o.z + S.v * 0.45 + zuf(12), b.s * (30 + 26 * st), zuf(3), S.v * 0.75, 0.75, i % 2 ? 0.42 : 2.6, i % 2 ? [0.75, 0.9, 0.6] : [0.8, 0.9, 1], { a: i % 2 ? 1 : 0.6, dreh: i % 2 ? zuf(9) : 0, quer: 1 });
+      for (let i = 0; i < 4; i += 1) if (Math.random() < dt * 46 * st * k) teil(i % 2 ? F.blatt : F.quer, o.x - b.s * (18 + Math.random() * 8), o.y + zuf(9) + 1, o.z + S.v * 0.45 + zuf(12), b.s * (30 + 26 * st), zuf(3), S.v * 0.75, 0.75, i % 2 ? 0.42 : 2.6, i % 2 ? [0.75, 0.9, 0.6] : [0.8, 0.9, 1], { a: i % 2 ? 1 : 0.6, dreh: zuf(9), gerade: !(i % 2) });
     }
     // Gischt und Gras hinter ihm, wenn er knapp darüber hinwegschiesst.
     const h = S.y - S.boden;
@@ -2437,7 +2449,7 @@
   function takt(dt) {
     state.zeit += dt;
     if (state.phase === "zuschauen") zuschauenTakt();
-    else if (state.phase === "spiel" && !state.endet) spielTakt(dt);
+    else if (state.phase === "spiel" && !state.endet) { tastenTakt(dt); spielTakt(dt); }
     // Ist es aus, läuft die Uhr weiter, und die Aufzeichnung hält den letzten
     // Ort fest: So sieht man das Ende beim Zuschauen so lange wie damals.
     else if (state.phase === "spiel") {
@@ -2570,7 +2582,7 @@
     if (!state.endet) {
       let q = o.y - S.boden, z = o.z;
       for (let i = 0; i < 4; i += 1) { z = o.z + clamp(q, 0, 260) * 0.72; q = q * 0.4 + (o.y - kern.boden(W, o.u, z)) * 0.6; }
-      state.not += ((state.phase === "bereit" ? 0 : notBei(S)) - state.not) * 0.4;
+      state.not += ((state.phase === "bereit" ? 0 : kern.not(S)) - state.not) * 0.4;
       const p = imBild(o.x - kam.x, kern.boden(W, o.u, z) - kam.y, z - kam.z), r = (h / p.w) * 0.5 / kam.tan[1] * (2 + q * 0.05), n = clamp(state.not, 0, 1);
       if (p.w > 1) { g.fillStyle = `rgba(${Math.round(150 * n)},0,${Math.round(30 * n)},.45)`; g.beginPath(); g.ellipse(p.x, p.y, r, r * 0.45, 0, 0, 7); g.fill(); if (n > 0.1) { g.strokeStyle = `rgba(255,${Math.round(190 - 150 * n)},40,${n})`; g.lineWidth = 4; g.beginPath(); g.ellipse(p.x, p.y, r * 1.6, r * 0.75, 0, 0, 7); g.stroke(); } }
     }
@@ -2732,7 +2744,7 @@
     state.stoss = 0; state.nick = 0; state.roll = 0; state.rollStoss = 0; state.last = 0; state.blitz = 0; state.danach = null; state.not = 0; state.meerAn = 0; state.drin = 0; state.boeeS = 0; state.kuh = 2;
     state.schriften.length = 0; state.geister = []; geistU.clear(); spur.n = 0;
     for (const t of teile) t.da = false;
-    state.neuling = !((Number(store.read()?.runs) || 0) >= 3); state.gezeigt = new Set();
+    state.neuling = !((Number(store.read()?.runs) || 0) >= 3);
     if (state.autopilot) state.autopilot = pilot.neu(state.autopilotArt || {});
     eingabe.uz = 0; eingabe.tipp = false; loslassen();
     shell.setCount(0);

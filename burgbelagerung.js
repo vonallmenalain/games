@@ -178,7 +178,7 @@
       leiter: { b: 1.05, h: 1.6, v: 2.35, n: 2, hp: 1 },
       turm: { b: 1.0, h: 5.3, v: 0.72, n: 1, hp: 1 },
       kroete: { b: 1.45, h: 1.6, v: 0.9, n: 4, hp: 1 },
-      schleuder: { b: 1.0, h: 2.2, v: 1.5, n: 1, hp: 1, fern: 13.2 },
+      schleuder: { b: 1.0, h: 2.2, v: 1.5, n: 1, hp: 1, fern: 12.7 },
       storch: { b: 0.95, h: 1.7, v: 1.35, n: 1, hp: 1, luft: 5.6 },
       ramme: { b: 1.75, h: 2.3, v: 0.92, n: 1, hp: 3 },
       drache: { b: 2.0, h: 2.6, v: 0.95, n: 1, hp: 4, luft: 3.4 },
@@ -824,7 +824,7 @@
     B: [1.0, [0.24, 1.42, 0.24, 0.06], [0.08, 1.36, 0.6, 1.44, 0.82, 1.14, 0.56, 0.8, 0.26, 0.78], [0.56, 0.8, 0.88, 0.48, 0.66, 0.08, 0.08, 0.1]],
     D: [1.08, [0.3, 1.38, 0.3, 0.1], [0.06, 1.3, 0.62, 1.46, 0.94, 1.08, 0.94, 0.42, 0.62, 0.02, 0.06, 0.12]],
     E: [0.95, [0.8, 1.28, 0.54, 1.44, 0.2, 1.06, 0.2, 0.42, 0.5, 0.02, 0.84, 0.2], [0.2, 0.76, 0.68, 0.8]],
-    H: [1.06, [0.26, 1.46, 0.26, 0.06], [0.08, 1.4, 0.4, 1.46], [0.26, 0.78, 0.6, 0.96, 0.84, 0.74, 0.84, 0.24, 0.64, -0.12]],
+    H: [1.14, [0.1, 1.38, 0.28, 1.46, 0.28, 0.16, 0.14, 0.04], [0.7, 1.4, 0.9, 1.48, 0.86, 1.3, 0.86, 0.18, 1.02, 0.06], [0.28, 0.76, 0.58, 0.88, 0.86, 0.76]],
     K: [1.0, [0.26, 1.46, 0.26, 0.06], [0.08, 1.4, 0.4, 1.46], [0.26, 0.7, 0.72, 1.42], [0.4, 0.86, 0.9, 0.06]],
     L: [0.92, [0.26, 1.46, 0.26, 0.16, 0.5, 0.06, 0.84, 0.22], [0.08, 1.4, 0.4, 1.46]],
     R: [1.0, [0.26, 1.42, 0.26, 0.06], [0.08, 1.34, 0.6, 1.46, 0.84, 1.14, 0.6, 0.76, 0.28, 0.74], [0.5, 0.74, 0.92, 0.06]],
@@ -839,7 +839,7 @@
     V: [1.02, [0.1, 1.44, 0.26, 1.28, 0.26, 0.36, 0.54, 0.02, 0.84, 0.36, 0.84, 1.2, 0.66, 1.44]],
     W: [1.4, [0.1, 1.44, 0.24, 1.28, 0.24, 0.3, 0.46, 0.03, 0.7, 0.28], [0.58, 1.42, 0.7, 1.28, 0.7, 0.28, 0.94, 0.02, 1.2, 0.34, 1.2, 1.2, 1.02, 1.44]],
     Z: [0.92, [0.12, 1.34, 0.8, 1.34, 0.14, 0.12, 0.84, 0.14], [0.26, 0.72, 0.7, 0.72]],
-    " ": [0.42], ".": [0.34, [0.14, 0.1, 0.2, 0.16]], ",": [0.34, [0.2, 0.14, 0.12, -0.12]], "–": [0.7, [0.1, 0.5, 0.56, 0.5]], "!": [0.4, [0.22, 1.46, 0.2, 0.4], [0.17, 0.08, 0.23, 0.14]],
+    " ": [0.42], ".": [0.34, [0.14, 0.1, 0.2, 0.16]], ",": [0.34, [0.2, 0.14, 0.12, -0.12]], "–": [0.7, [0.1, 0.5, 0.56, 0.5]], "-": [0.6, [0.12, 0.5, 0.46, 0.56]], "!": [0.4, [0.22, 1.46, 0.2, 0.4], [0.17, 0.08, 0.23, 0.14]],
   };
   const UML = { ä: "a", ö: "o", ü: "u" };
   const schriftBreite = (t) => { let b = 0; for (const z of t) b += (BUCH[UML[z] || z] || BUCH[" "])[0]; return b; };
@@ -1181,7 +1181,7 @@
   bild("stern", -0.62, -0.62, 0.62, 0.62, (c) => { c.beginPath(); for (let i = 0; i < 24; i += 1) { const w = i / 24 * TAU, r = i % 2 ? 0.26 : i % 4 ? 0.44 : 0.58; c.lineTo(Math.cos(w) * r, Math.sin(w) * r); } c.closePath(); c.fillStyle = F.weiss; c.fill(); rand(c, 0.045, F.zinnober); });
   bild("schweif", 0, -0.32, 3.2, 0.32, (c) => { const v = c.createLinearGradient(0, 0, 3.2, 0); v.addColorStop(0, "rgba(43,26,16,.55)"); v.addColorStop(1, "rgba(43,26,16,0)"); c.strokeStyle = v; c.lineCap = "round"; for (const [y, b, l] of [[0, 0.1, 3.1], [0.17, 0.05, 2.2], [-0.17, 0.05, 2.5]]) { c.lineWidth = b; c.beginPath(); c.moveTo(0.1, y); c.lineTo(l, y); c.stroke(); } });
   bild("feuerschweif", 0, -0.32, 2.6, 0.32, (c) => { const v = c.createLinearGradient(0, 0, 2.6, 0); v.addColorStop(0, "rgba(214,60,24,.95)"); v.addColorStop(0.5, "rgba(238,122,44,.6)"); v.addColorStop(1, "rgba(238,122,44,0)"); c.fillStyle = v; c.beginPath(); c.moveTo(0, 0.28); c.lineTo(2.6, 0); c.lineTo(0, -0.28); c.closePath(); c.fill(); });
-  bild("punkt", -0.1, -0.1, 0.1, 0.1, (c) => { c.fillStyle = F.zinnober; c.beginPath(); c.arc(0, 0, 0.075, 0, TAU); c.fill(); rand(c, 0.02, F.weiss); });
+  bild("punkt", -0.12, -0.12, 0.12, 0.12, (c) => { c.fillStyle = F.weiss; c.beginPath(); c.arc(0, 0, 0.08, 0, TAU); c.fill(); rand(c, 0.03); });
   bild("tinte", 0, -0.5, 1, 0.5, (c) => { c.fillStyle = TINTE; c.fillRect(-0.2, -0.7, 1.4, 1.4); }, 0.12);
   bild("seil", 0, -0.5, 1, 0.5, (c) => { c.fillStyle = "#5a3a22"; c.fillRect(-0.2, -0.7, 1.4, 1.4); }, 0.12);
   bild("schatten", -1, -0.16, 1, 0.16, (c) => { c.save(); c.scale(1, 0.15); const v = c.createRadialGradient(0, 0, 0.1, 0, 0, 1); v.addColorStop(0, "rgba(30,16,10,.42)"); v.addColorStop(1, "rgba(30,16,10,0)"); c.fillStyle = v; c.fillRect(-1, -1, 2, 2); c.restore(); });
@@ -1283,12 +1283,12 @@
       float hell = uH.x - uH.y * dot(d, d);
       float m = 1. / (c.r + .004), b = c.b * m, g = c.g * m;
       float go = smoothstep(.3, .2, b) * smoothstep(.62, .69, g) * smoothstep(.82, .76, g) * smoothstep(.5, .7, c.r);
-      vec2 e = d * vec2(1.7, 1.25) + (n.xy - .5) * 1.15;
+      vec2 e = d * vec2(1.7, 1.25) + (n.xy - .5) * .72;
       float gl = max(0., 1. - dot(e, e) * 1.15); gl *= gl;
-      vec2 e2 = d * vec2(1.7, 1.25) + vec2(.95, -.7) + (n.yx - .5) * 1.5;
+      vec2 e2 = d * vec2(1.7, 1.25) + vec2(.95, -.7) + (n.yx - .5) * .9;
       float g2 = max(0., 1. - dot(e2, e2) * 2.4);
-      vec3 gold = vec3(.63, .39, .085) + vec3(.2, .15, .06) * n.z + gl * vec3(.42, .42, .3) + g2 * vec3(.2, .16, .08);
-      gold += pow(gl, 6.) * vec3(.3, .32, .4) * uL.w;
+      vec3 gold = vec3(.72, .465, .11) + vec3(.12, .09, .035) * n.z + gl * vec3(.34, .36, .27) + g2 * vec3(.12, .1, .05);
+      gold += pow(gl, 5.) * vec3(.26, .3, .4) * uL.w;
       return mix(c * hell * (.94 + .1 * n.z), gold * min(1.08, hell + .12), go);
     }`;
   function malerGL(canvas) {
@@ -1345,10 +1345,10 @@
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     // Knitter und Korn: rg die Neigung des Blattgolds, b die Helligkeit.
     const N = 256, korn = new Uint8Array(N * N * 4), feld = (n, saat) => { const r = kern.wuerfel(saat), l = new Float32Array(n * n); for (let i = 0; i < l.length; i += 1) l[i] = r(); return (x, y) => { const fx = x * n / N, fy = y * n / N, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, g = (a, b) => l[((b % n) * n) + (a % n)], su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v); return (g(i, j) * (1 - su) + g(i + 1, j) * su) * (1 - sv) + (g(i, j + 1) * (1 - su) + g(i + 1, j + 1) * su) * sv; }; };
-    const f1 = feld(9, 3), f2 = feld(9, 5), f3 = feld(37, 7), f4 = feld(37, 9), f5 = feld(96, 11), f6 = feld(18, 13);
+    const f1 = feld(9, 3), f2 = feld(9, 5), f3 = feld(37, 7), f4 = feld(37, 9), f5 = feld(96, 11), f6 = feld(18, 13), f7 = feld(96, 17);
     for (let y = 0; y < N; y += 1) for (let x = 0; x < N; x += 1) {
       const i = (y * N + x) * 4, fein = f5(x, y);
-      korn[i] = 255 * (f1(x, y) * 0.5 + f3(x, y) * 0.36 + fein * 0.14); korn[i + 1] = 255 * (f2(x, y) * 0.5 + f4(x, y) * 0.36 + (1 - fein) * 0.14);
+      korn[i] = 255 * (f1(x, y) * 0.34 + f3(x, y) * 0.3 + fein * 0.36); korn[i + 1] = 255 * (f2(x, y) * 0.34 + f4(x, y) * 0.3 + f7(x, y) * 0.36);
       korn[i + 2] = 255 * (fein * 0.45 + f6(x, y) * 0.55); korn[i + 3] = 255;
     }
     const tN = textur(gl.REPEAT, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, korn);
@@ -1467,13 +1467,16 @@
   // Gerechnet wird überall in Ellen; das Feld reicht von FELD_L bis FELD_R.
   // m: CSS-Bildpunkte je Elle, ox, oy: wo (0, 0) liegt; L, R, O, U: was zu
   // sehen ist (Ellen); R1 … der Rahmen der Miniatur; text: wo geschrieben wird.
-  const FELD_L = -1.48, FELD_R = 14.5, HOCH = 10.4;
+  const FELD_L = -1.48, HOCH = 10.4;
+  let FELD_R = 14.5;
   const view = { dpr: 1, cssW: 0, cssH: 0, frei: 0, sicher: 0, pw: 0, ph: 0, hoch: false, m: 1, ox: 0, oy: 0, L: 0, R: 0, O: 0, U: 0, rahmen: null };
 
   function rechnen() {
     const { cssW, cssH, frei, sicher } = view;
     view.hoch = cssH - frei > cssW * 1.05;
     let m, oy;
+    // Hochkant ist jede Elle Breite kostbar: Rechts genügt es, wo das Heer eben erst auftritt.
+    FELD_R = view.hoch ? 13.7 : 14.5;
     if (view.hoch) {
       // Hochkant trägt die Breite das Feld; darunter steht die Schrift, dort liegt der Finger.
       m = Math.min(cssW / (FELD_R - FELD_L), (cssH - frei - sicher) / (HOCH + 5.6));
@@ -1540,10 +1543,10 @@
       c.fillStyle = stil(GOLD); c.fillRect(R.x0, y0, w, y1);
       // Gepunzt: ein Rautennetz, in jeder Raute eine kleine Blüte.
       const sonneX = 9.6, sonneY = Math.min(y1 - 1.9, 7.6);
-      c.strokeStyle = "rgba(96,52,8,.5)"; c.lineWidth = 0.028; c.beginPath();
+      c.strokeStyle = "rgba(96,48,4,.62)"; c.lineWidth = 0.034; c.beginPath();
       for (let x = R.x0 - y1; x < R.x1; x += 0.92) { c.moveTo(x, y0); c.lineTo(x + y1 * 0.7, y1); c.moveTo(x + y1 * 0.7, y0); c.lineTo(x, y1); }
       c.stroke(); yield;
-      c.fillStyle = "rgba(96,52,8,.55)"; c.beginPath();
+      c.fillStyle = "rgba(96,48,4,.66)"; c.beginPath();
       const dx = 0.92, dy = dx / 0.7;
       for (let j = 0; j < y1 / dy * 2 + 2; j += 1) for (let i = -2; i < w / dx + 2; i += 1) {
         const x = R.x0 - y1 + Math.ceil(y1 / dx) * dx + i * dx + (j % 2 ? dx / 2 : 0), y = j * dy / 2;
@@ -1728,7 +1731,7 @@
       const x0 = R.x0 + 0.1, x1 = R.x1 - 0.1, oben = R.y0 - 1.35, platz = oben - (A.U + A.sicher / A.m) - 0.5;
       if (platz < 1.6) return;
       const zeilen = Math.min(vers.length, Math.max(2, Math.floor((platz - 0.2) / 1.0))), E = Math.min(2.7, platz * 0.8), breit = Math.max(...vers.map(schriftBreite));
-      const h = Math.min(0.5, (x1 - x0 - E - 0.55) / breit), ab = Math.min(1.08, h * 2.15);
+      const h = Math.min(0.5, (x1 - x0 - E - 0.75) / breit), ab = Math.min(1.08, h * 2.15);
       initiale(c, vers[0][0], x0, oben - E, E, k, r); yield;
       for (let i = 0; i < zeilen; i += 1) {
         const y = oben - 0.62 * ab - i * ab - h * 0.6, x = x0 + E + 0.35;
@@ -1738,10 +1741,11 @@
       const unten = oben - Math.max(E, zeilen * ab) - 0.35, rest = unten - (A.U + A.sicher / A.m);
       if (rest > 2.4) {
         // Randgeschehen: Was die Mönche malten, wenn der Abt nicht hinsah.
-        const y = Math.max(A.U + A.sicher / A.m + 0.75, unten - 2.6), mitte = (x0 + x1) / 2;
+        // Was übrig ist, füllt das Szenchen: so gross, wie es passt.
+        const g = Math.min(1.75, Math.max(1, (rest - 0.9) / 2.7)), y = A.U + A.sicher / A.m + Math.max(0.75, (rest - 2.7 * g) * 0.62), mitte = (x0 + x1) / 2;
         yield* ranke(c, x0 + 0.2, y - 0.1, x1 - 0.2, y - 0.1, 0.72, r, k);
-        szenchen(c, mitte, y + 0.12, k); yield;
-        if (rest > 5.2) { yield* ranke(c, x0 + 0.3, y + 2.5, x0 + 4.4, unten - 0.1, 0.8, r, k + 1); yield* ranke(c, x1 - 0.3, y + 2.5, x1 - 4.4, unten - 0.1, 0.8, r, k + 2); }
+        c.save(); c.translate(mitte, y + 0.12); c.scale(g, g); szenchen(c, 0, 0, k); c.restore(); yield;
+        if (rest > 7.4) { yield* ranke(c, x0 + 0.3, y + 2.5, x0 + 4.4, unten - 0.75, 0.8, r, k + 1); yield* ranke(c, x1 - 0.3, y + 2.5, x1 - 4.4, unten - 0.75, 0.8, r, k + 2); }
       }
       return;
     }
@@ -1825,7 +1829,11 @@
     p.bild = bild; p.farbe = farbe; p.x = x; p.y = y; p.y0 = y; p.vx = vx; p.vy = vy; p.w = 0; p.vw = zw(5, 12) * (wuerfele() < 0.5 ? -1 : 1); p.s = 1; p.vs = vs;
     return p;
   }
-  function zahl(plus, x, y) { const z = naechstes(ZAHLEN); z.text = `+${plus}`; z.x = klemm(x, view.L + 0.9, view.R - 0.9); z.y = klemm(y, 1.6, view.O - 1.4); z.s = 0.78 + Math.min(1.1, plus * 0.075); }
+  function zahl(plus, x, y) {
+    // Was dicht nebeneinander steht, rückt auseinander.
+    for (const o of ZAHLEN.l) if (o.an && o.alt < 0.35 && Math.abs(o.x - x) < 1.3 && Math.abs(o.y - y) < 1) y = o.y + 0.95;
+    const z = naechstes(ZAHLEN); z.text = `+${plus}`; z.x = klemm(x, view.L + 0.9, view.R - 0.9); z.y = klemm(y, 1.6, view.O - 1.4); z.s = 0.78 + Math.min(1.1, plus * 0.075);
+  }
   function wirkungTakt(dt) {
     for (const t of TEILE.l) {
       if (!t.an) continue;
@@ -1965,7 +1973,7 @@
   // Der getroffene Angreifer: seine Teile fliegen in hohem Bogen von der Seite.
   function zerlegen(f, e) {
     const v = klemm(Math.hypot(e.vx || 0, e.vy || 0) / 15, 0.35, 1.1), r = (e.vx || 0) >= 0 ? 1 : -1;
-    const wurf = (bild, x, y, k = 1, farbe = "rot") => flieger(bild, x, y, r * zw(1.2, 5.4) * v + zw(-0.8, 0.8), zw(8.5, 14) * (0.62 + 0.38 * v) * k, wuerfele() < 0.32 ? zw(0.7, 1.6) : zw(-0.05, 0.2), farbe);
+    const wurf = (bild, x, y, k = 1, farbe = "rot") => flieger(bild, x, y, r * zw(1.2, 5.4) * v + zw(-0.8, 0.8), zw(8.5, 14) * (0.62 + 0.38 * v) * k, wuerfele() < 0.32 ? (bild === "hase" || bild === "ritter" ? zw(0.7, 1.5) : zw(0.1, 0.4)) : zw(-0.05, 0.2), farbe);
     const y = f.y;
     switch (f.art) {
       case "hase": wurf("hase", f.x, 0.8, 1, farbeVon(f.id)); if (wuerfele() < 0.6) wurf("speer", f.x, 1, 0.8); break;
@@ -2116,7 +2124,7 @@
     const seite = titelLiegt() ? titelHolen() : seiteHolen(state.seite, true).c;
     // Der Schein: eine Kerze links oben, die flackert und dem Stein nachschaut.
     const fl = 0.012 * sin(state.zeit * 9.1) + 0.008 * sin(state.zeit * 14.7), kx = 0.5 + 0.34 * sin(state.zeit * 0.55) + state.schein * 0.2, ky = 0.36 + 0.1 * sin(state.zeit * 0.83);
-    maler.beginn(kx, ky, 1 + state.blitz, 1.07 + fl + 0.12 * state.blitz, 0.24);
+    maler.beginn(kx, ky, 1 + state.blitz, 1.06 + fl + 0.12 * state.blitz, view.hoch ? 0.22 : 0.17);
     maler.seite(seite);
     grund(m, 0, 0, -m, view.ox * view.dpr, view.oy * view.dpr);
     if (!titelLiegt()) szene(S, state.rest / K.TAKT_MS);
@@ -2152,13 +2160,13 @@
     // Der Einband: rotes Leder, goldene Beschläge.
     c.fillStyle = "#6e1a18"; c.fillRect(A.L, A.U, B, H);
     for (let i = 0; i < 700; i += 1) { c.fillStyle = r() < 0.5 ? "rgba(30,4,4,.16)" : "rgba(210,90,70,.10)"; c.beginPath(); c.ellipse(A.L + r() * B, A.U + r() * H, 0.06 + r() * 0.2, 0.04 + r() * 0.1, r() * 3, 0, TAU); c.fill(); }
-    const oben = A.O - A.frei / A.m, mx = (A.L + A.R) / 2, my = (oben + A.U) / 2, w = Math.min(B, 24) / 2 - 0.6, h = (oben - A.U) / 2 - 0.6;
+    const oben = A.O - A.frei / A.m, mx = (A.L + A.R) / 2, my = (oben + A.U) / 2, tm = my + (oben - A.U) * (A.hoch ? 0.13 : 0.04), w = Math.min(B, 24) / 2 - 0.6, h = (oben - A.U) / 2 - 0.6;
     for (const [q, b] of [[0, 0.16], [0.42, 0.05]]) { c.strokeStyle = TINTE; c.lineWidth = b + 0.09; c.strokeRect(mx - w + q, my - h + q, 2 * (w - q), 2 * (h - q)); c.strokeStyle = stil(GOLD); c.lineWidth = b; c.strokeRect(mx - w + q, my - h + q, 2 * (w - q), 2 * (h - q)); }
     for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { c.save(); c.translate(mx + a * w, my + b * h); c.scale(-a, -b); form(c, GOLD, [-0.3, -0.3, 2.2, -0.24, 1.7, 0.5, 1.0, 0.6, 1.3, 1.3, 0.6, 1.0, 0.5, 1.7, -0.24, 2.2], 0.09); kreis(c, F.lapis, 0.52, 0.52, 0.3, 0.3, 0.07); c.restore(); }
     const g = [...ranke(c, mx - w + 1, my - h * 0.62, mx + w - 1, my - h * 0.62, 1.5, r, 0), ...ranke(c, mx - w + 1, my + h * 0.62, mx + w - 1, my + h * 0.62, 1.5, r, 1)]; void g;
-    const br = schriftBreite("Burg"), hh = Math.min(1.9, (w * 2 - 2.4) / schriftBreite("belagerung"));
-    schreibe(c, "Burg", mx - br * hh * 0.7, my + hh * 0.5, hh * 1.4, TINTE, 0.3); schreibe(c, "Burg", mx - br * hh * 0.7, my + hh * 0.5, hh * 1.4, GOLD, 0.24);
-    const b2 = schriftBreite("belagerung"); schreibe(c, "belagerung", mx - b2 * hh * 0.5, my - hh * 1.5, hh, TINTE, 0.32); schreibe(c, "belagerung", mx - b2 * hh * 0.5, my - hh * 1.5, hh, GOLD, 0.24);
+    const br = schriftBreite("Burg-"), hh = Math.min(1.9, (w * 2 - 2.4) / schriftBreite("belagerung"));
+    schreibe(c, "Burg-", mx - br * hh * 0.7, tm + hh * 0.5, hh * 1.4, TINTE, 0.3); schreibe(c, "Burg-", mx - br * hh * 0.7, tm + hh * 0.5, hh * 1.4, GOLD, 0.24);
+    const b2 = schriftBreite("belagerung"); schreibe(c, "belagerung", mx - b2 * hh * 0.5, tm - hh * 1.5, hh, TINTE, 0.32); schreibe(c, "belagerung", mx - b2 * hh * 0.5, tm - hh * 1.5, hh, GOLD, 0.24);
     maler.vergiss(titel);
     return titel;
   }

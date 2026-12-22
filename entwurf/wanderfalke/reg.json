@@ -1,0 +1,84 @@
+{
+  "seite": "wanderfalke",
+  "id": "falconDive",
+  "titel": "Wanderfalke",
+  "praefix": "wfk",
+  "einheit": "Punkte",
+  "block": "4g108",
+  "global": "LernappWanderfalke",
+  "text": "Flügel anlegen und stürzen, im letzten Augenblick abfangen – ein Wanderfalke fliegt durch ein Alpental, der See glänzt, unter ihm ziehen die Tauben. Halten lässt ihn fallen, bis gegen 400 km/h, loslassen öffnet die Flügel, und der Schwung trägt ihn wieder hinauf. Nur im Sturz und schnell genug schlägt er seine Beute; sie gibt ihm Kraft, und je schneller, desto mehr Punkte. Dazwischen Felsbögen, Seilbahnen, ein Steinadler, Heissluftballone, ein Nebelmeer mit dem nächsten Tal darunter und ein Gewitter in der Nacht.",
+  "baut": "das Alpental mit See, Dörfern und Bergen, den Wanderfalken Feder für Feder, die Vögel und was ihm im Weg steht",
+  "tierKommentar": "Neu (Dezember 2026), noch nicht eingestuft",
+  "ansehbar": "{ fassung: \"w1\", eingabe: \"c\" }",
+  "ansehbarKommentar": "Wanderfalke: a wie weit im Tal, b wie hoch, c wohin er lenkt (Viertelmeter mal 16), 1/2/4 je Schritt gehalten, 8 am Ende",
+  "klangKommentar": "Wanderfalke: der Fahrtwind vom Hauch bis zum Brüllen und das Gewitter als Kulisse; Flügel anlegen und öffnen, der Schlag (steigt mit der Serie), sein Ruf, der Steinadler, Beute, die ausweicht, Gischt, Gras, das Seil, der Aufwind, die Böe, Kuhglocken von unten, Donner, Aufprall, Wasser.",
+  "klang": {
+    "wanderfalke.wind": {
+      "s": "a-wfk-wind",
+      "schleife": true
+    },
+    "wanderfalke.gewitter": {
+      "s": "a-regen",
+      "schleife": true
+    },
+    "wanderfalke.anlegen": {
+      "s": "woosh-kurz"
+    },
+    "wanderfalke.oeffnen": {
+      "s": "wfk-oeffnen"
+    },
+    "wanderfalke.schlag": {
+      "s": "wfk-schlag"
+    },
+    "wanderfalke.schrei": {
+      "s": "wfk-schrei"
+    },
+    "wanderfalke.adler": {
+      "s": "wfk-adler"
+    },
+    "wanderfalke.flattern": {
+      "s": "flatter"
+    },
+    "wanderfalke.wasser": {
+      "s": "wfk-gischt"
+    },
+    "wanderfalke.wiese": {
+      "s": "wfk-gras"
+    },
+    "wanderfalke.seil": {
+      "s": "wfk-seil"
+    },
+    "wanderfalke.auftrieb": {
+      "s": "wfk-auftrieb"
+    },
+    "wanderfalke.boee": {
+      "s": "boee"
+    },
+    "wanderfalke.glocken": {
+      "s": "wfk-glocken"
+    },
+    "wanderfalke.donner": {
+      "s": "donner"
+    },
+    "wanderfalke.aufprall": {
+      "s": "whomp"
+    },
+    "wanderfalke.platsch": {
+      "d": "platsch"
+    }
+  },
+  "pegel": {
+    "wfk-schlag": -2.8,
+    "wfk-schrei": 6.5,
+    "wfk-oeffnen": -0.9,
+    "wfk-adler": 3.7,
+    "wfk-glocken": 6.0,
+    "wfk-gischt": 4.6,
+    "wfk-gras": 7.2,
+    "wfk-seil": 5.7,
+    "wfk-auftrieb": 11.4
+  },
+  "pegelSchleife": {
+    "a-wfk-wind": -3.0
+  }
+}

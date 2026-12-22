@@ -103,7 +103,7 @@
       SCHIFF_AB: 64, SCH_T: 6.2, SCH_A0: 0.9, SCH_A1: 2.7,
       // Der Akkord: Stossen alle Gläser in dieser Zeit aneinander, stösst der
       // Saal mit an – so viele Gäste nehmen dann von überall ein Glas.
-      AKK_T: 0.2, AKK_N: 5, AKK_V: 0.16, AKK_GAESTE: 4, AKK_RUHE: 9,
+      AKK_T: 0.14, AKK_N: 5, AKK_V: 0.18, AKK_GAESTE: 4, AKK_RUHE: 9,
       ...Z,
     };
     const DT = K.TAKT_MS / 1000;
@@ -358,7 +358,7 @@
         G: [], gid: 0, neig: 0, luft: 0, weich: 0, zug: 0, schwank: 0, schlag: 0, buehne: 0,
         nach: [], nachT: 0, vorn: 0, stufe: 0,
         punkte: 0, serie: 0, serviert: 0, verloren: 0, bonus: 0,
-        paare: [], knapp: 9, prosit: 0, prositT: -99, akkorde: 0,
+        paare: [], knapp: 9, bar: -1, prosit: 0, prositT: -99, akkorde: 0,
       };
       const q = 0.125;
       glasNeu(S, 0, 0, 0.01); glasNeu(S, 0, -q, q * 0.62); glasNeu(S, 0, q, q * 0.62); glasNeu(S, 0, -q * 0.72, -q); glasNeu(S, 0, q * 0.72, -q);
@@ -1184,11 +1184,11 @@
     N.stil(M.creme, "#ffffff", 0.22).stab(s * 0.35, -0.163, -0.408, s * 0.33, -0.128, -0.374, 0.06, 0.056, 16);
     N.stil(M.gold, "#ffffff", 0.2).kugel(s * 0.3, -0.105, -0.41, 0.012, 0.012, 0.012, 6);
     // Der Handrücken: vom Gelenk breiter werdend unter den Rand.
-    N.stil(M.creme, "#ffffff", 0.2).stab(s * 0.335, -0.135, -0.38, s * 0.292, -0.066, -0.298, 0.034, 0.043, 14).kugel(s * 0.285, -0.057, -0.285, 0.046, 0.04, 0.046, 9).kugel(s * 0.262, -0.047, -0.25, 0.045, 0.032, 0.05, 9);
+    N.stil(M.creme, "#f6f1e6", 0.1).stab(s * 0.335, -0.135, -0.38, s * 0.292, -0.066, -0.298, 0.034, 0.043, 14).kugel(s * 0.285, -0.057, -0.285, 0.046, 0.04, 0.046, 9).kugel(s * 0.262, -0.047, -0.25, 0.045, 0.032, 0.05, 9);
     // Die drei Nähte auf dem Handschuh.
     N.stil(M.matt, "#b9ab94"); for (const q of [-0.016, 0, 0.016]) N.stab(s * (0.318 + q * 0.7), -0.066 + Math.abs(q) * -0.2, -0.352 + q * 0.5, s * (0.284 + q * 0.8), -0.018 - Math.abs(q) * 0.25, -0.293 + q * 0.6, 0.0026, 0.0026, 5);
     // Der Daumen, zwei Glieder, liegt auf dem Rand; vier Finger greifen darunter.
-    N.stil(M.creme, "#ffffff", 0.24).stab(x + s * 0.034, -0.04, z - 0.062, x + s * 0.014, 0.012, z - 0.024, 0.023, 0.0175, 10).kugel(x + s * 0.014, 0.012, z - 0.024, 0.0178, 0.0178, 0.0178, 7).stab(x + s * 0.014, 0.012, z - 0.024, x - s * 0.02, 0.022, z + 0.016, 0.0172, 0.0142, 10).kugel(x - s * 0.02, 0.022, z + 0.016, 0.0145, 0.0132, 0.0145, 7);
+    N.stil(M.creme, "#f6f1e6", 0.12).stab(x + s * 0.034, -0.04, z - 0.062, x + s * 0.014, 0.012, z - 0.024, 0.023, 0.0175, 10).kugel(x + s * 0.014, 0.012, z - 0.024, 0.0178, 0.0178, 0.0178, 7).stab(x + s * 0.014, 0.012, z - 0.024, x - s * 0.02, 0.022, z + 0.016, 0.0172, 0.0142, 10).kugel(x - s * 0.02, 0.022, z + 0.016, 0.0145, 0.0132, 0.0145, 7);
     for (let i = 0; i < 4; i += 1) N.stab(x + s * (0.05 + i * 0.006), -0.045, z - 0.03 + i * 0.024, x + s * (0.03 + i * 0.014), -0.022, z + 0.03 + i * 0.026, 0.0155, 0.0135, 8).kugel(x + s * (0.03 + i * 0.014), -0.022, z + 0.03 + i * 0.026, 0.0138, 0.0138, 0.0138, 5);
   }
 
@@ -1328,12 +1328,12 @@
   }
   // Der Himmel über dem Deck: Sterne, Mond, das Meer mit seiner Glitzerstrasse.
   function himmelMalen() {
-    const q = blattNeu(1024, 512), S = 1024; let v = q.createLinearGradient(0, 0, 0, 330); v.addColorStop(0, "#050a26"); v.addColorStop(0.55, "#12245c"); v.addColorStop(0.86, "#3a4a8c"); v.addColorStop(1, "#b08aa0"); q.fillStyle = v; q.fillRect(0, 0, S, 331);
-    for (let n = 0; n < 520; n += 1) { const y = Math.random() ** 1.3 * 310, s = Math.random() < 0.06 ? 3 : 0.8 + Math.random() * 1.4; q.fillStyle = `rgba(255,${240 + Math.random() * 15 | 0},${215 + Math.random() * 40 | 0},${(0.35 + Math.random() * 0.65) * (1 - y / 380)})`; q.beginPath(); q.arc(Math.random() * S, y, s * 0.7, 0, TAU); q.fill(); }
+    const q = blattNeu(2048, 1024), S = 1024; q.scale(2, 2); let v = q.createLinearGradient(0, 0, 0, 330); v.addColorStop(0, "#050a26"); v.addColorStop(0.55, "#12245c"); v.addColorStop(0.86, "#3a4a8c"); v.addColorStop(1, "#b08aa0"); q.fillStyle = v; q.fillRect(0, 0, S, 331);
+    for (let n = 0; n < 900; n += 1) { const y = Math.random() ** 1.1 * 312, s = Math.random() < 0.06 ? 1.9 : 0.6 + Math.random() * 0.9; q.fillStyle = `rgba(255,${240 + Math.random() * 15 | 0},${215 + Math.random() * 40 | 0},${(0.35 + Math.random() * 0.65) * (1 - y / 380)})`; q.beginPath(); q.arc(Math.random() * S, y, s * 0.7, 0, TAU); q.fill(); }
     q.save(); q.translate(300, 120); q.rotate(-0.5); for (let n = 0; n < 26; n += 1) leuchten(q, streu(420), streu(34), 40 + Math.random() * 60, "#5a6ab8", 0.16); q.restore();
-    leuchten(q, 640, 150, 190, "#ffe9b8", 0.6); q.fillStyle = "#fff6da"; q.beginPath(); q.arc(640, 150, 46, 0, TAU); q.fill(); q.fillStyle = "rgba(214,190,140,0.5)"; for (const [x, y, r] of [[625, 140, 10], [655, 165, 7], [648, 132, 5]]) { q.beginPath(); q.arc(x, y, r, 0, TAU); q.fill(); }
+    leuchten(q, 610, 222, 120, "#ffe9b8", 0.6); q.fillStyle = "#fff6da"; q.beginPath(); q.arc(610, 222, 24, 0, TAU); q.fill(); q.fillStyle = "rgba(214,190,140,0.5)"; for (const [x, y, r] of [[602, 217, 5], [617, 230, 4], [614, 212, 3]]) { q.beginPath(); q.arc(x, y, r, 0, TAU); q.fill(); }
     v = q.createLinearGradient(0, 330, 0, 512); v.addColorStop(0, "#5a5a88"); v.addColorStop(0.12, "#1c2c5e"); v.addColorStop(1, "#060c24"); q.fillStyle = v; q.fillRect(0, 330, S, 182);
-    for (let n = 0; n < 420; n += 1) { const u = Math.random() ** 1.6, y = 332 + u * 178, b = 14 + u * 90; q.fillStyle = `rgba(255,232,180,${0.75 * (1 - u) + 0.12})`; q.fillRect(640 + streu(b) - 8, y, 6 + u * 26, 1 + u * 2.2); }
+    for (let n = 0; n < 420; n += 1) { const u = Math.random() ** 1.6, y = 332 + u * 178, b = 14 + u * 90; q.fillStyle = `rgba(255,232,180,${0.75 * (1 - u) + 0.12})`; q.fillRect(610 + streu(b * 0.6) - 5, y, 4 + u * 16, 0.7 + u * 1.5); }
     for (let n = 0; n < 260; n += 1) { const u = Math.random(), y = 334 + u * 176; q.fillStyle = "rgba(130,160,230,0.22)"; q.fillRect(Math.random() * S, y, 10 + u * 50, 1 + u * 1.6); }
     return q.canvas;
   }
@@ -1344,7 +1344,7 @@
   }
   function buehneMalen() {
     const S = 1024, q = blattNeu(S), m = 512; q.beginPath(); q.arc(m, m, 510, 0, TAU); q.clip(); q.fillStyle = "#20100c"; q.fillRect(0, 0, S, S);
-    q.fillStyle = "#e8c98a"; strahlen(q, m, m, 50, 560, 48, 0, TAU, 0.42); q.fillStyle = "#8c1220"; strahlen(q, m, m, 50, 300, 24, 0.06, TAU + 0.06, 0.42);
+    q.fillStyle = "#e8c98a"; strahlen(q, m, m, 50, 560, 48, 0, TAU, 0.42); q.fillStyle = "#0d6a4e"; strahlen(q, m, m, 50, 300, 24, 0.06, TAU + 0.06, 0.42);
     for (const [r, l] of [[506, 14], [420, 8], [300, 10], [180, 8], [60, 12]]) { q.strokeStyle = GOLDV(q, 0, 0, S, S); q.lineWidth = l; q.beginPath(); q.arc(m, m, r, 0, TAU); q.stroke(); } for (let j = 0; j < 60; j += 1) { const w = (j / 60) * TAU; leuchten(q, m + Math.cos(w) * 484, m + Math.sin(w) * 484, 24, "#fff0b0", 1); q.fillStyle = "#fffbe6"; q.beginPath(); q.arc(m + Math.cos(w) * 484, m + Math.sin(w) * 484, 6, 0, TAU); q.fill(); } return q.canvas;
   }
   function tablettMalen() {
@@ -1502,7 +1502,8 @@
         vec3 t = texture(u_bild, vec2(v_e.x, -v_e.y) * 0.5 + 0.5).rgb; float h = dot(t, vec3(0.33));
         vec2 q = vec2(0.5 + v_e.x * 0.36 + u_lage.x + (h - 0.6) * 0.07, 0.8 - v_e.y * 0.24 + (h - 0.6) * 0.06);
         vec3 s = texture(u_saal, q).rgb;
-        vec3 c = t * (0.26 + 0.30 * u_licht.rgb) + s * (0.55 + 0.75 * h);
+        s = mix(s, vec3(dot(s, vec3(0.34))) * vec3(1.02, 1.0, 0.96), 0.42);
+        vec3 c = t * (0.36 + 0.34 * u_licht.rgb) + s * (0.5 + 0.7 * h);
         c *= 1.0 - 0.28 * smoothstep(0.75, 1.0, r);
         o_farbe = vec4(c, 1.0);
       }`],
@@ -1661,9 +1662,9 @@
     const T = bild.tex, G = blick.grenzen, L = lichtJetzt[0];
     if (G[3] < z0 + WEIT + 12) {
       // Der Nachthimmel füllt alles; Tor und Wände stehen davor.
-      gl.depthMask(false); const x = state.bx * 0.985, b = 68, h = 34;
+      gl.depthMask(false); const x = state.bx * 0.985, b = 68, h = 94;
       const ab = Math.max(0, 1 - Math.max(0, G[3] - z0 - 14) / 30);
-      if (ab > 0.02) { const n = SAAL[3].dicht; SAAL[3].dicht = 0; flaeche(T.himmel, 3, x - b, AUGE + 22 - (teil === 1 ? 0 : 0), 58, 2 * b, 0, 0, 0, -h, 0, 0.14, 0, 0.72, 1, 1.1 * L, ab, ab); SAAL[3].dicht = n; }
+      if (ab > 0.02) { const n = SAAL[3].dicht; SAAL[3].dicht = 0; flaeche(T.himmel, 3, x - b, AUGE + h * 0.646, 58, 2 * b, 0, 0, 0, -h, 0, 0.14, 0, 0.72, 1, 1.1 * L, ab, ab); if (teil === 0) flaeche(T.himmel, 3, x - b, AUGE - h * 0.354, 58, 2 * b, 0, 0, 0, -120, 0, 0.14, 0.985, 0.72, 0.01, 1.1 * L, ab, ab); SAAL[3].dicht = n; }
       gl.depthMask(true);
     }
     for (let i = 0; i < 3; i += 1) {
@@ -1709,13 +1710,13 @@
     for (let k = S.vorn; k < W.dinge.length; k += 1) {
       const D = W.dinge[k], art = D.art; let r = kern.zVon(W, D, t, blick.bz) + ZURUECK;
       if (art === "bar") { const B = kern.zBei(W, D.bis) - z0; if (B < -0.5 || r > weit) continue; const i = saalAn(z0 + r), h = L * unterLicht(z0 + r); lage(D.x, 0, (r + B) / 2, D.s > 0 ? 0 : Math.PI, 1, 1, B - r); koerper("bar", i, h, 1, 0, 0, 0, 0, 0.02); lage(D.x, 0, (r + B) / 2, D.s > 0 ? 0 : Math.PI); koerper("barDing", i, h * 1.1, 1); continue; }
-      if (r < -0.4 || r > weit) { if (r > weit + 30) break; continue; }
+      if (r < (D.art === "gast" ? 1.05 : 0.35) || r > weit) { if (r > weit + 30) break; continue; }
       const i = saalAn(z0 + r), h = L * unterLicht(z0 + r);
       let x = kern.xVon(D, t);
       if (art === "paar") { lage(x, 0, r, 0.5 + 0.35 * Math.sin(Z * 1.3 + D.saat) + (D.saat % 7), 1.04); koerper(`paar${D.saat % 3}`, i, h * 1.05, 1, 0.03 * Math.sin(Z * 1.3 + D.saat + 1), 0, 0, 0, dazu); } else if (art === "walzer") {
         const dr = D.saat & 1 ? 1 : -1, w = Z * 2.7 * dr + D.saat; lage(x, 0.025 * Math.abs(Math.sin(Z * 2.7 * 1.5)), r, w, 1.04); koerper(`paar${D.saat % 3}`, i, h * 1.05, 1, 0, 0, -0.42 * dr, 0.24, dazu);
       } else if (art === "gast") {
-        const G = gastBild(D); const nahe = clamp((9 - r) / 6, 0, 1); let px = x; const dx = x - state.bx; if (Math.abs(dx) < 0.78) px = state.bx + (dx < 0 || (dx === 0 && D.s < 0) ? -0.78 : 0.78); x += (px - x) * nahe;
+        const G = gastBild(D); x = gastX(D, x, r);
         lage(x, 0.05 * Math.abs(Math.sin(Z * 4 + D.saat)) * (G.hat ? 0 : 1), r, x > state.bx ? 0.35 : -0.35, 1.03); koerper(`gast${D.wer}`, i, h * 1.12, 1.15, 0, 0, 0, 0, 0.05 + dazu);
       } else if (art === "saeule") { lage(x, 0, r); koerper("saeule", i, h, 1); } else if (art === "kellner") { const g1 = Math.sin(Z * 9); lage(x, 0.03 * Math.abs(g1), r, 0.07 * g1, 1.03); koerper("kellner", i, h * 1.05, 1); } else if (art === "dackel") {
         const rennt = x * D.s > -2.58, g1 = rennt ? Z * 26 : 0, ry = D.s > 0 ? 0 : Math.PI, hz = rennt ? 0.05 * Math.abs(Math.sin(g1 * 0.5)) : 0; lage(x, hz, r, ry, 1.45); koerper("hund", i, h * 1.15, 1.2);
@@ -1932,7 +1933,7 @@
     for (const s of state.schilder) if (!s.tab) { const u = 1 - s.l / s.l0; zahlBild(s.zahl, s.x, s.y + 0.5 * u, Math.max(1.2, s.z - z0), s.s, s.c, u > 0.6 ? (1 - u) / 0.4 : 1, 0); }
   }
   // Die Gäste stehen im Bild etwas neben dem Weg, damit niemand durch sie hindurchgeht.
-  function gastX(D, x, r) { const nahe = clamp((9 - r) / 6, 0, 1), dx = x - state.bx; return Math.abs(dx) < 0.78 ? x + (state.bx + (dx < 0 || (dx === 0 && D.s < 0) ? -0.78 : 0.78) - x) * nahe : x; }
+  function gastX(D, x, r) { const nahe = clamp((9 - r) / 6, 0, 1), dx = x - state.bx; const weg = 0.78 + 0.5 * clamp((2.9 - r) / 1.3, 0, 1); return Math.abs(dx) < weg ? x + (state.bx + (dx < 0 || (dx === 0 && D.s < 0) ? -weg : weg) - x) * nahe : x; }
 
   function maleWelt() {
     const S = state.S, W = view.cssW, H = view.cssH, st = ruhig() ? 0 : state.stoss * state.stoss;

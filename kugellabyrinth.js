@@ -74,7 +74,9 @@
       PRALL: 0.44, STOSS: 0.75,
       // Fallen (m/s²), wie stark der Rand eines Lochs zieht, und wie tief (in
       // Kugelradien) sie sein darf, wenn sie drüben ankommt.
-      GZ: 22, RAND: 20, DRUEBEN: 0.62,
+      GZ: 22, RAND: 14, RANDB: 0.56, DRUEBEN: 0.36,
+      // Wer dort dagegenneigt, dem hilft der Ring: So viel kräftiger wirkt es.
+      HILFE: 0.7,
       // In der Luft hört sie nur noch wenig auf die Neigung.
       LUFT: 0.28,
       // Am Rand wird die Zeit zäh: so viel langsamer, höchstens so lange (s).
@@ -115,7 +117,7 @@
     }
 
     // Wie schnell die Kante läuft (m/s), nach t Sekunden.
-    const KANTE = Z.KANTE || [[0, 1.0], [10, 1.3], [22, 1.7], [40, 2.15], [65, 2.6], [95, 3.2], [130, 4.3], [180, 7]];
+    const KANTE = Z.KANTE || [[0, 1.0], [10, 1.35], [22, 1.8], [40, 2.2], [65, 2.6], [95, 3.05], [130, 3.9], [170, 5.4], [210, 7.5]];
     function kantenTempo(t) {
       for (let i = 1; i < KANTE.length; i += 1) if (t < KANTE[i][0]) return lerp(KANTE[i - 1][1], KANTE[i][1], (t - KANTE[i - 1][0]) / (KANTE[i][0] - KANTE[i - 1][0]));
       return KANTE[KANTE.length - 1][1];
@@ -127,12 +129,12 @@
     // Was an fester Stelle kommt: [Art, wie schwer (0 … 1)]. Danach mischt die
     // Saat aus TOPF, nie zweimal dasselbe hintereinander.
     const FEST = [
-      ["start", 0], ["loecher", 0], ["zickzack", 0], ["steg", 0], ["loecher", 0.22], ["klappen", 0], ["feder", 0], ["scheibe", 0],
-      ["wippe", 0], ["loecher", 0.42], ["magnet", 0], ["zickzack", 0.45], ["murmeln", 0], ["steg", 0.45], ["treppe", 0], ["wege", 0.1],
-      ["glas", 0], ["klappen", 0.5], ["zeiger", 0], ["feder", 0.5], ["glas", 0.35], ["scheibe", 0.5], ["magnet", 0.5], ["murmeln", 0.45],
+      ["start", 0], ["loecher", 0], ["zickzack", 0], ["steg", 0], ["loecher", 0.28], ["klappen", 0], ["feder", 0], ["scheibe", 0],
+      ["wippe", 0], ["loecher", 0.55], ["magnet", 0], ["zickzack", 0.55], ["murmeln", 0], ["steg", 0.55], ["treppe", 0], ["wege", 0.1],
+      ["glas", 0.1], ["klappen", 0.62], ["zeiger", 0.1], ["feder", 0.62], ["glas", 0.55], ["scheibe", 0.66], ["magnet", 0.66], ["murmeln", 0.62],
     ];
     const TOPF = ["loecher", "zickzack", "steg", "klappen", "feder", "scheibe", "wippe", "magnet", "murmeln", "treppe", "wege", "glas", "zeiger"];
-    const schwere = (k) => clamp(0.5 + (k - 20) / 44, 0.45, 1.15);
+    const schwere = (k) => clamp(0.68 + (k - 24) / 40, 0.6, 1.3);
 
     // Abstand eines Punkts vom Weg des Bretts.
     function wegAbstand(weg, x, y) {
@@ -184,13 +186,13 @@
         voll(B, 7);
         const w = lerp(0.9, 1.9, Math.min(1, d + 0.2)), s = z() < 0.5 ? -1 : 1;
         punkt(B, 0, 0); punkt(B, s * w * lerp(0.5, 1, z()), 1.7); punkt(B, -s * w * lerp(0.5, 1, z()), 3.7); punkt(B, s * w * lerp(0.2, 1, z()), 5.7); punkt(B, 0, 7);
-        streuen(B, z, Math.round(lerp(3, 8, d)), lerp(0.95, 0.5, d), 0.9, 6.4, lerp(0.46, 0.52, d));
+        streuen(B, z, Math.round(lerp(3, 11, d)), lerp(0.9, 0.36, d), 0.9, 6.4, lerp(0.46, 0.54, d));
         const p = B.weg[2]; glocke(B, p.x, p.y);
         if (d > 0.1) sternAmLoch(B, z);
       },
       // Querleisten von links und rechts; wer zu schnell ist, landet im Loch in der Ecke.
       zickzack(B, z, d) {
-        const n = d < 0.3 ? 2 : 3, ab = lerp(2.35, 1.95, d), g = lerp(2.3, 1.35, d);
+        const n = d < 0.3 ? 2 : 3, ab = lerp(2.35, 1.95, d), g = lerp(2.3, 1.18, d);
         voll(B, 1.6 + n * ab + 0.6);
         let s = z() < 0.5 ? -1 : 1;
         punkt(B, 0, 0);
@@ -211,7 +213,7 @@
       },
       // Schmale Stege ohne Leiste: gerade, versetzt oder als Treppe.
       steg(B, z, d) {
-        const w = lerp(2.0, 1.02, Math.min(1, d)) / 2, s = z() < 0.5 ? -1 : 1, n = d < 0.2 ? 1 : d < 0.7 ? 2 : 3;
+        const w = lerp(2.1, 0.86, Math.min(1.15, d)) / 2, s = z() < 0.5 ? -1 : 1, n = d < 0.2 ? 1 : d < 0.7 ? 2 : 3;
         B.L = n === 1 ? 6.4 : 1.7 + n * 2.0;
         const L = B.L, xs = [];
         platte(B, -K.B, 0, K.B, 1); platte(B, -K.B, L - 0.95, K.B, L);
@@ -237,7 +239,7 @@
       klappen(B, z, d) {
         const n = d < 0.7 ? 2 : 3, tief = lerp(1.0, 1.25, d), ab = lerp(2.65, 2.4, d);
         voll(B, 1.5 + n * ab + 0.4);
-        const P = lerp(4.4, 2.5, Math.min(1, d)), ph = z() * P;
+        const P = lerp(4.4, 2.4, Math.min(1.1, d)), ph = z() * P;
         punkt(B, 0, 0);
         for (let i = 0; i < n; i += 1) {
           const y = 1.75 + i * ab, p2 = ph + (i % 2 ? P * lerp(0.5, 0.3, d) : 0);
@@ -287,7 +289,7 @@
       magnet(B, z, d) {
         const zwei = d > 0.35, s = z() < 0.5 ? -1 : 1;
         voll(B, zwei ? 8 : 7);
-        const r = lerp(2.2, 2.45, d), a = lerp(5.6, 7.6, d);
+        const r = lerp(2.2, 2.45, d), a = lerp(5.6, 8, Math.min(1.1, d));
         B.magnet.push({ x: s * lerp(0.9, 0.55, d), y: 3, r, a, weit: 0, w: 0 }); B.loch.push({ x: B.magnet[0].x, y: 3, r: 0.44, magnet: true });
         punkt(B, 0, 0); punkt(B, -s * 1.75, 2.1, 5); punkt(B, -s * 1.95, 3.4, 5);
         if (zwei) {
@@ -300,10 +302,10 @@
       // Glasmurmeln kommen entgegen, in Rinnen; dazwischen Löcher.
       murmeln(B, z, d) {
         voll(B, 8);
-        const bahnen = [-1.85, 0, 1.85], v = lerp(1.9, 3.4, d), T = lerp(5.6, 3.7, d), ph = z() * T, s = z() < 0.5 ? -1 : 1;
+        const bahnen = [-1.85, 0, 1.85], v = lerp(1.9, 3.4, d), T = lerp(6, 4.6, d), ph = z() * T, s = z() < 0.5 ? -1 : 1;
         bahnen.forEach((x, i) => { if (d < 0.2 && i === 1) return; B.murmel.push({ x, r: 0.4, v, T, ph: ph + (d < 0.2 ? (i ? T / 2 : 0) : (s > 0 ? i : 2 - i) * T / 3), y0: 0.35, y1: 7.7, f: Math.floor(z() * 5) }); });
         punkt(B, 0, 0); punkt(B, 0, 1.2, 5, { murmeln: true }); punkt(B, 0, 6.9, 5, { murmeln: true }); punkt(B, 0, 8);
-        for (const y of d < 0.2 ? [] : d < 0.6 ? [4] : [2.7, 5.3]) for (const t of [-1, 1]) B.loch.push({ x: t * 0.93, y, r: 0.36 });
+        for (const y of d < 0.2 ? [] : d < 0.85 ? [4] : [2.4, 5.7]) for (const t of [-1, 1]) B.loch.push({ x: t * 0.93, y, r: 0.36 });
         glocke(B, 0, d < 0.2 ? 4 : 1.6); glocke(B, d < 0.2 ? 0 : s * 1.85, 6.2);
       },
       // Drei Stufen hinab, die Kugel hüpft; am Fuss Löcher neben der Bahn.
@@ -322,7 +324,7 @@
       },
       // Zwei Wege: der eine lang und sicher, der andere kurz, schmal und mit Stern.
       wege(B, z, d) {
-        B.L = 8.4; const s = z() < 0.5 ? -1 : 1, L = B.L, w = lerp(0.62, 0.5, d), xk = s * 1.55;
+        B.L = 8.4; const s = z() < 0.5 ? -1 : 1, L = B.L, w = lerp(0.62, 0.44, d), xk = s * 1.55;
         platte(B, -K.B, 0, K.B, 1.3); platte(B, -K.B, L - 1.2, K.B, L);
         platte(B, s > 0 ? -K.B : -0.12, 1.25, s > 0 ? 0.12 : K.B, L - 1.15);
         platte(B, xk - w, 1.25, xk + w, L - 1.15);
@@ -371,7 +373,7 @@
           // Nicht zweimal dasselbe, und die letzten drei nicht noch einmal.
           const zuletzt = [0, 1, 2].map((i) => W.br[k - i]?.art);
           do B.art = TOPF[Math.floor(z() * TOPF.length)]; while (zuletzt.includes(B.art));
-          B.d = clamp(schwere(k) + (z() - 0.5) * 0.12, 0, 1.15);
+          B.d = clamp(schwere(k) + (z() - 0.5) * 0.12, 0, 1.3);
         }
         BRETTER[B.art](B, z, B.d);
         B.neu = !W.br.some((q) => q.k >= 0 && q.art === B.art);
@@ -536,7 +538,7 @@
         const seit = klapptSeit(S, B.k);
         if (seit >= 0) ay -= 15 * Math.min(1, seit / K.HAELT);
         // Am Rand: Je weiter über der Kante, desto stärker zieht es hinein.
-        if (H.s > 0 && H.s < R * 0.94) { const p = K.RAND * H.s / Math.sqrt(R * R - H.s * H.s); ax += H.nx * p; ay += H.ny * p; }
+        if (H.s > 0 && H.s < R * K.RANDB) { const p = K.RAND * H.s / Math.sqrt(R * R - H.s * H.s); ax += H.nx * p; ay += H.ny * p; const g = (S.kx * H.nx + S.ky * H.ny) * K.G * K.HILFE; if (g < 0) { ax += H.nx * g; ay += H.ny * g; } }
       } else { ax *= K.LUFT; ay *= K.LUFT; }
       // Die Wippe neigt sich dorthin, wo die Kugel liegt – leer ruht sie auf der nahen Seite.
       for (let k = S.k - 1; k <= S.k + 1; k += 1) {
@@ -585,14 +587,14 @@
       // Hoch und tief.
       halt(S, S.x, S.y);
       if (H.s === 0 && H.h > S.z + 0.12 && !S.tief) { S.y = yVor; S.vy = Math.abs(S.vy) * 0.35; halt(S, S.x, S.y); }
-      const naheRand = H.s > 0 && H.s < R * 0.94;
+      const naheRand = H.s > 0 && H.s < R * K.RANDB;
       const boden = H.s === 0 ? H.h : naheRand ? H.h - (R - Math.sqrt(R * R - H.s * H.s)) : -1e9;
       S.vz -= K.GZ * h; S.z += S.vz * h;
       if (S.z <= boden) {
-        if (S.tief && boden - S.z > 0.045) {
+        if (S.tief && (boden - S.z > 0.01 || H.h - S.z > K.DRUEBEN * R)) {
           // Drüben angekommen: hoch genug, und sie springt heraus – sonst prallt sie zurück ins Loch.
           if (H.h - S.z < K.DRUEBEN * R) { S.z = boden; v = Math.sqrt(S.vx * S.vx + S.vy * S.vy); S.vx *= 0.84; S.vy *= 0.84; S.vz = Math.min(2.6, 0.3 * v); S.tief = false; S.frei = S.vz > 0.6; melde(S, "sprung", { v }); } else {
-            const g = R * 0.95 - H.s; S.x += H.nx * g; S.y += H.ny * g;
+            const g = R * K.RANDB * 1.02 - H.s; S.x += H.nx * g; S.y += H.ny * g;
             const vn = S.vx * H.nx + S.vy * H.ny; if (vn < 0) { S.vx -= 1.4 * vn * H.nx; S.vy -= 1.4 * vn * H.ny; melde(S, "klack", { v: -vn, x: S.x, y: S.y, nx: H.nx, ny: H.ny }); }
           }
         } else {
@@ -613,7 +615,7 @@
       }
       S.amRand = naheRand && !S.frei ? H.s : S.tief ? R : 0;
       if (S.randAn && H.s === 0 && !S.frei && !S.tief) {
-        if (S.randMax > 0.075) {
+        if (S.randMax > 0.1) {
           const neu = !S.gerettet.has(S.randAn.was);
           if (neu) { S.gerettet.add(S.randAn.was); S.rettungen += 1; S.bonus += K.RETTUNG; }
           melde(S, "gerettet", { x: S.x, y: S.y, n: neu ? K.RETTUNG : 0 });
@@ -765,8 +767,8 @@
             if (w > bw) { bw = w; bx = bahn; }
           }
           zx = bx; const quer = Math.abs(bx - x);
-          const q2 = C.loch.filter((l) => Math.abs(l.y - y) < 0.95);
-          if (q2.length && quer > 0.5 && !(Math.abs(x) > 1.7 && Math.abs(bx) > 1.7 && x * bx > 0)) { zx = x; zy = y + 1; zv = Math.min(P.tempo, 4); } else { zy = y + (quer > 0.6 ? 0.35 : 1.2); zv = quer > 0.6 ? 3.2 : Math.min(P.tempo, 4.2); }
+          const q2 = C.loch.filter((l) => l.y > y - 0.7 && l.y < y + 1.05), rinne = Math.abs(x) < 0.93 ? 0 : x > 0 ? 1.85 : -1.85;
+          if (q2.length && quer > 0.5 && !(Math.abs(x) > 1.7 && Math.abs(bx) > 1.7 && x * bx > 0)) { zx = rinne; zy = y + (Math.abs(rinne - x) > 0.35 ? 0.4 : 1); zv = Math.min(P.tempo, Math.abs(rinne - x) > 0.35 ? 2.4 : 4); } else { zy = y + (quer > 0.6 ? 0.35 : 1.2); zv = quer > 0.6 ? 3.2 : Math.min(P.tempo, 4.2); }
         }
         // Wippe: Schwung holen, dann bremsen.
         if (C.wippe && y > C.y0 - 0.4 && y < (C.wippe.y0 + C.wippe.y1) / 2 + 0.25) zv = Math.max(zv, 4.4);
@@ -1086,7 +1088,7 @@
       tief: [0.075, 0.012, 0.016], licht: [2.75, 2.0, 1.28], oben: [0.44, 0.38, 0.4], unten: [0.24, 0.11, 0.06], e0: [0.05, 0.022, 0.012], e1: [0.2, 0.1, 0.055], fenster: [7.5, 4.9, 2.4], kerze: [3.4, 1.7, 0.6], rad: "#a96c2c" },
     { name: "Ebenholz und Perlmutt", boden: STOFF.eben, bodenF: "#ffffff", leiste: STOFF.nuss, leisteF: "#e08a6a", ring: "#e8eef8", einlage: STOFF.perl, einlageF: "#ffffff", kante: "#4a3a44", span: [0.1, 0.07, 0.08], glanz: 1,
       tief: [0.008, 0.016, 0.075], licht: [1.9, 1.95, 2.35], oben: [0.36, 0.42, 0.62], unten: [0.1, 0.1, 0.24], e0: [0.012, 0.018, 0.05], e1: [0.06, 0.09, 0.22], fenster: [4.2, 5.6, 8.6], kerze: [3.2, 1.6, 0.7], rad: "#8d9cc8" },
-    { name: "Glas und Messing", boden: STOFF.glas, bodenF: "#8fc9b4", leiste: STOFF.messing, leisteF: "#ffd488", ring: "#ffd27a", einlage: STOFF.messing, einlageF: "#ffe2a4", kante: "#9fe0c4", span: [0.7, 1, 0.9], glanz: 1, durch: 0.42,
+    { name: "Glas und Messing", boden: STOFF.glas, bodenF: "#9fdcc4", leiste: STOFF.messing, leisteF: "#ffd488", ring: "#ffd27a", einlage: STOFF.messing, einlageF: "#ffe2a4", kante: "#9fe0c4", span: [0.7, 1, 0.9], glanz: 1, durch: 0.34,
       tief: [0.1, 0.05, 0.01], licht: [2.5, 2.1, 1.5], oben: [0.6, 0.56, 0.46], unten: [0.34, 0.24, 0.1], e0: [0.06, 0.035, 0.012], e1: [0.26, 0.19, 0.1], fenster: [8, 6.8, 4.6], kerze: [3.4, 2.0, 0.8], rad: "#d08a34" },
     { name: "Eis", boden: STOFF.eis, bodenF: "#ffffff", leiste: STOFF.perl, leisteF: "#ffffff", ring: "#f2feff", einlage: STOFF.perl, einlageF: "#d9fbff", kante: "#5fb4d0", span: [0.75, 0.95, 1], glanz: 1, durch: 0.8,
       tief: [0.004, 0.085, 0.12], licht: [1.9, 2.4, 2.75], oben: [0.42, 0.62, 0.78], unten: [0.12, 0.34, 0.42], e0: [0.012, 0.06, 0.09], e1: [0.08, 0.26, 0.36], fenster: [4.6, 7.8, 8.6], kerze: [0.6, 2.4, 2.4], rad: "#7cc8de" },
@@ -1465,7 +1467,7 @@
     netzHoch("rad1", (N) => rad(N, 1, 44, 0.1, "#ffffff", 6), 4000);
     netzHoch("rad2", (N) => rad(N, 1, 14, 0.22, "#ffffff", 4), 2000);
     // Das Glöckchen: goldene Schale, die Öffnung unten, oben eine Öse.
-    netzHoch("glocke", (N) => { N.stoff(STOFF.messing, 1.95, "#ffd062"); N.dreh(0, 0, 0, [[0.25, 0], [0.255, 0.02], [0.2, 0.07], [0.165, 0.16], [0.15, 0.27], [0.1, 0.35], [0.03, 0.375]], 24, true); N.dreh(0, 0, 0.36, [[0.045, 0], [0.05, 0.03], [0.03, 0.08]], 10, true); N.stoff(STOFF.glatt, 0.2, "#5a3208"); N.dreh(0, 0, 0.03, [[0.17, 0], [0.155, 0.1]], 20); N.stoff(STOFF.messing, 1.8, "#c98a2a"); N.dreh(0, 0, 0, [[0.03, -0.05], [0.055, -0.01], [0.03, 0.04]], 10, true); });
+    netzHoch("glocke", (N) => { N.stoff(STOFF.messing, 1.95, "#ffc050"); N.dreh(0, 0, 0, [[0.25, 0], [0.255, 0.02], [0.2, 0.07], [0.165, 0.16], [0.15, 0.27], [0.1, 0.35], [0.03, 0.375]], 24, true); N.dreh(0, 0, 0.36, [[0.045, 0], [0.05, 0.03], [0.03, 0.08]], 10, true); N.stoff(STOFF.glatt, 0.2, "#5a3208"); N.dreh(0, 0, 0.03, [[0.17, 0], [0.155, 0.1]], 20); N.stoff(STOFF.messing, 1.8, "#c98a2a"); N.dreh(0, 0, 0, [[0.03, -0.05], [0.055, -0.01], [0.03, 0.04]], 10, true); });
     netzHoch("stern", (N) => {
       N.stoff(STOFF.messing, 2, "#ffe07a");
       for (const s of [1, -1]) for (let i = 0; i < 10; i += 1) {
@@ -1501,7 +1503,7 @@
       N.stoff(STOFF.messing, 1.8, "#ffd27a"); N.dreh(0, 0, 0, [[0.11, 0], [0.11, 0.12], [0.07, 0.16], [0.02, 0.17]], 24, true);
     });
     netzHoch("kerze", (N) => { N.stoff(STOFF.messing, 1.7, "#ffc060"); N.dreh(0, 0, 0, [[0.5, -0.05], [0.52, 0], [0.3, 0.05], [0.12, 0.1], [0.12, 0.3], [0.2, 0.36], [0.24, 0.44]], 22, true); N.dreh(0, 0, -7, [[0.2, 0], [0.13, 0.5], [0.13, 6.6], [0.3, 6.96]], 14); N.stoff(STOFF.glatt, 0.5, "#fff0cc"); N.dreh(0, 0, 0.42, [[0.17, 0], [0.165, 0.95], [0.14, 1.0], [0.1, 0.96]], 18, true); }, 900);
-    netzHoch("planet", (N) => { N.stoff(STOFF.glatt, 0.8, "#ffffff"); kugelNetz(N, 22); });
+    netzHoch("planet", (N) => { N.stoff(STOFF.nuss, 0.5, "#ffffff"); const q = N.e; N.e = (x, y, z, a, b, c) => q(x, y, z, a, b, c, z * 0.9 + 0.1 * Math.sin(x * 3), 0.06 * Math.atan2(y, x)); kugelNetz(N, 26); N.e = q; N.stoff(STOFF.messing, 1.6, "#ffd27a"); const p = []; for (let i = 0; i <= 48; i += 1) p.push([Math.cos((i / 48) * TAU) * 1.5, Math.sin((i / 48) * TAU) * 1.5]); N.band(p, 0.05, 0); });
   }
 
   // ---------------------------------------------------------------------------
@@ -1582,11 +1584,12 @@
   // sich die ganze Welt um die Kugel (NEIGE, im Bogenmass bei voller Neigung):
   // Seitenflächen kommen hervor, die Tiefe wandert, das Licht gleitet mit.
   const NEIGE = 0.2;
-  const cam = { x: 0, y: 0, z: 0, vp: eins(), ez: 0, auge: [0, 0, 20], R: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), rechts: [1, 0, 0], hochV: [0, 1, 0], nah: 0, vorn: 4.2, zoom: 1, steil: 1.06, d: 21, tauch: 0 };
+  const cam = { x: 0, y: 0, z: 0, vp: eins(), ez: 0, auge: [0, 0, 20], R: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), rechts: [1, 0, 0], hochV: [0, 1, 0], nah: 0, vorn: 4.2, zoom: 1, steil: 1.06, d: 21, tauch: 0, tauchT: 0 };
   const P4 = new Float32Array(16), V4 = new Float32Array(16), T4 = new Float32Array(16), U4 = new Float32Array(16);
   function kameraStellen(dt) {
     const o = state.kugel, S = state.S, F = state.fall, a = (t) => (dt === null ? 1 : 1 - Math.exp(-dt * t));
     const bereit = state.phase === "bereit";
+    if (Math.abs(cam.y - o.y) > 6) cam.y = o.y;
     cam.x += (clamp(o.x * 0.34, -0.9, 0.9) - cam.x) * a(5);
     cam.y += (o.y + clamp((S.vy || 0) * 0.12, -0.5, 0.9) - cam.y) * a(7.5);
     cam.z += ((F ? Math.max(-3.6, F.z * 0.62) + 0 * o.z : (brett(S.W, S.k).z0 + Math.min(0, o.z - brett(S.W, S.k).z0) * 0.8)) - cam.z) * a(F ? 7 : 5);
@@ -1597,10 +1600,10 @@
     cam.zoom += (zoom - cam.zoom) * a(9);
     const st = ruhig() ? 0 : state.stoss * state.stoss * 0.22, rx = st * Math.sin(state.zeit * 71), ry = st * Math.cos(state.zeit * 57);
     // Projektion: Der Blickpunkt liegt vor der Kugel (view.vorn), im Bild in der Mitte.
-    const D = cam.d, f = (2 * D) / (view.hoehe * cam.zoom), seite = view.cssW / view.cssH, nahE = 3, fern = 60;
+    const tu = clamp(cam.tauchT / 1.5, 0, 1), D = cam.d, f = (2 * D) / (view.hoehe * cam.zoom * (1 - 0.66 * tu * tu * (3 - 2 * tu))), seite = view.cssW / view.cssH, nahE = 3, fern = 60;
     P4.fill(0); P4[0] = f / seite; P4[5] = f; P4[10] = -(fern + nahE) / (fern - nahE); P4[11] = -1; P4[14] = (-2 * fern * nahE) / (fern - nahE);
-    const einflug = cam.tauch, st2 = cam.steil - einflug * 0.5, c = Math.cos(st2), s = Math.sin(st2), vorn = view.vorn * (1 - 0.42 * cam.nah);
-    const zx = cam.x + rx, zy = cam.y + vorn + ry - einflug * 3, zz = cam.z;
+    if (cam.tauchT > 0) cam.tauchT = Math.max(0, cam.tauchT - (dt || 0) * (bereit ? 1 : 4)); const eu = clamp(cam.tauchT / 1.5, 0, 1), einflug = cam.tauch = eu * eu * (3 - 2 * eu), st2 = cam.steil - einflug * 0.62, c = Math.cos(st2), s = Math.sin(st2), vorn = view.vorn * (1 - 0.42 * cam.nah) * (1 - 0.6 * einflug);
+    const zx = cam.x + rx, zy = cam.y + vorn + ry, zz = cam.z;
     // Auge: hinter und über dem Blickpunkt. Rechts (1,0,0), hoch (0,s,c), zurück (0,-c,s).
     const ex = zx, ey = zy - c * D, ez = zz + s * D;
     V4[0] = 1; V4[1] = 0; V4[2] = 0; V4[3] = 0; V4[4] = 0; V4[5] = s; V4[6] = -c; V4[7] = 0; V4[8] = 0; V4[9] = c; V4[10] = s; V4[11] = 0;
@@ -1678,7 +1681,7 @@
       // Um die Kante y1 gedreht: Der Ursprung (y0) liegt L davor.
       o[12] = 0; o[13] = B.y1 - L * c + frei * 0.6; o[14] = -L * s + z + B.z0 * (1 - c) * 0; return true;
     }
-    if (auf === undefined) return false;
+    if (auf === undefined || auf < 0) return false;
     const u = clamp(auf / 0.55, 0, 1), w = -1.9 * (1 - klappKurve(u));
     let z = 0, x = 0;
     // Vor dem Klappen zittert es.
@@ -1694,11 +1697,12 @@
       kern.weltBis(S.W, k + 1);
       const B = brett(S.W, k), t = state.auf.get(k);
       if (t !== undefined) { if (t < 9) { if (dt && t < 0.42 && t + dt >= 0.42 && B.y0 < S.y + 14 && k > 0) ton("kugellabyrinth.fuge", { laut: 0.3, hoehe: 0.7 + (k % 4) * 0.05 }, 90); state.auf.set(k, t + dt); } continue; }
-      if (sofort || B.y0 < S.y + weit) { state.auf.set(k, sofort ? 9 : 0); if (!sofort) break; } else break;
+      if (sofort || (B.y0 < S.y + weit && (k < 1 || state.auf.get(k - 1) > 0.26))) { state.auf.set(k, sofort ? 9 : state.auftritt > 0 && k === 1 ? -state.auftritt : 0); if (!sofort) break; } else break;
     }
     for (const k of state.auf.keys()) if (k < S.kNaechst - 4) state.auf.delete(k);
   }
 
+  const PLANET = [[1.5, 0.95, 0.75], [0.75, 0.95, 1.6], [1.5, 1.25, 0.8]];
   function maleTiefe() {
     // Das Räderwerk tief unter den Brettern; an den Rändern steigt es herauf.
     const y0 = cam.y - 9, S = state.S, A = kastenVon(brett(S.W, S.k)), breit = view.cssW > view.cssH, f = farbe(A.rad), u = prog.u;
@@ -1716,7 +1720,8 @@
       }
     }
     gl.uniform3f(u.u_glut, 0, 0, 0); gl.uniform3f(u.u_ton, 1, 1, 1);
-    if (licht.sterne > 0.6) for (let j = Math.floor(y0 / 9); j <= Math.floor((cam.y + 20) / 9); j += 1) { const s = j % 2 ? 1 : -1; maleDing("planet", s * (breit ? 6.4 : 3.1), j * 9, -4.2, 0, 0, 0.9 + (j % 3) * 0.25); }
+    if (licht.sterne > 0.6) for (let j = Math.floor(y0 / 9); j <= Math.floor((cam.y + 20) / 9); j += 1) { const s = j % 2 ? 1 : -1, c = PLANET[((j % 3) + 3) % 3]; gl.uniform3f(u.u_ton, c[0], c[1], c[2]); maleDing("planet", s * (breit ? 6.6 : 3.3), j * 9, -5.4, state.zeit * 0.1, 0.5, 1 + (((j % 3) + 3) % 3) * 0.25); }
+    gl.uniform3f(u.u_ton, 1, 1, 1);
   }
   function radMalen(name, x, y, z, r, w, f, u) { gl.uniform3f(u.u_ton, f[0], f[1], f[2]); maleDing(name, x, y, z + cam.z * 0.4, w, 0, r); }
 
@@ -1735,7 +1740,8 @@
     maleTiefe();
     const kA = Math.max(-1, S.kNaechst - 3), kB = S.k + 4;
     bretterBauen(Math.max(kA, S.k - 3), Math.max(S.k + 1, Math.min(kB, S.k + 2)), false);
-    for (let k = kB; k >= kA; k -= 1) { const N = bild.br.get(k); if (N) maleBrett(brett(S.W, k), N); }
+    // Erst, was klappt oder stürzt, dann, was liegt.
+    for (const ruht of [false, true]) for (let k = kB; k >= kA; k -= 1) { const N = bild.br.get(k); if (N && ruht === (k >= S.kNaechst && (state.auf.get(k) ?? 0) >= 0.55)) maleBrett(brett(S.W, k), N); }
     maleDinge();
     maleKugel(u0);
     maleLichter();
@@ -1754,6 +1760,8 @@
     if (durch < 1) { gl.disable(gl.BLEND); gl.uniform1f(u.u_deck, 1); }
     gl.stencilMask(0); male(N, mod, "einlage"); ohneStanze();
     male(N, mod, "rest"); if (zittert) gl.uniform3f(u.u_glut, 1.2 * zittert, 0.1 * zittert, 0.02); male(N, mod, "leisten"); if (zittert) gl.uniform3f(u.u_glut, 0, 0, 0); male(N, mod, "schrauben");
+    // Was noch in Bewegung ist, darf kein anderes Brett durchlöchern.
+    if (mod[6]) { gl.stencilMask(255); gl.clear(gl.STENCIL_BUFFER_BIT); gl.stencilMask(0); }
     // Die Schatten der Leisten, nur wo Boden ist, jeder Fleck höchstens einmal.
     if (!liegt) return;
     nimm(bild.prog.schatten); u = prog.u;
@@ -1778,10 +1786,10 @@
       for (const q of B.klappe) {
         // Die Tür: um ihre hintere Kante, nach unten.
         const o = kern.klappeOffen(q, t), w = kern.klappeWarnt(q, t), gl2 = w > 0 ? w * (0.5 + 0.5 * Math.sin(w * w * 34)) : 0;
-        gl.uniform3f(u.u_glut, 5 * gl2, 0.7 * gl2, 0.1 * gl2);
+        gl.uniform3f(u.u_glut, 3 * gl2, 0.25 * gl2, 0.05 * gl2); gl.uniform3f(u.u_ton, 1, 1 - 0.72 * gl2, 1 - 0.85 * gl2);
         enableBoden(); lage(mod2, q.x0, q.y1, B.z0 + 0.012 + hebt, 0, 1.45 * o * o * (3 - 2 * o), 1); strecke(mod2, q.x1 - q.x0, q.y1 - q.y0, 1); male(bild.netz.tuer, mod2); ohneStanze();
       }
-      gl.uniform3f(u.u_glut, 0, 0, 0);
+      gl.uniform3f(u.u_glut, 0, 0, 0); gl.uniform3f(u.u_ton, 1, 1, 1);
       if (B.scheibe) {
         const s = B.scheibe, a = s.ph + s.w * t;
         stanzen(); for (const l of s.loch) { kern.scheibenLoch(s, l, t, ortL); maleDing("mund", ortL.x, ortL.y, B.z0 + hebt, 0, 0, l.r); }
@@ -1802,7 +1810,7 @@
       for (const q of B.ding) {
         if (S.genommen.has(q)) continue;
         const w = q.art === "stern" ? state.zeit * 2.2 : Math.sin(state.zeit * 3 + q.y) * 0.16, z = q.h + hebt + (q.art === "stern" ? 0.5 + 0.07 * Math.sin(state.zeit * 2.6 + q.y) : 0.1 + 0.04 * Math.sin(state.zeit * 2 + q.x));
-        if (q.art === "stern") maleDing("stern", q.x, q.y, z, w, 0.35, 1); else maleDing("glocke", q.x, q.y, z, 0, w, 1.12);
+        gl.uniform3f(u.u_glut, 0.32, 0.17, 0.04); if (q.art === "stern") maleDing("stern", q.x, q.y, z, w, 0.35, 1.05); else maleDing("glocke", q.x, q.y, z, 0, w, 1.12); gl.uniform3f(u.u_glut, 0, 0, 0);
       }
       if (B.murmel.length) murmeln = true;
     }
@@ -2111,9 +2119,9 @@
     }
     return da;
   }
-  function zeichnen() {
+  function zeichnen(dt = bildDt) {
     if (!state.S || !view.pw) return;
-    orteSetzen(bildDt);
+    orteSetzen(dt);
     waageStellen();
     // Die anderen Läufe. Wem gerade zugeschaut wird, der ist kein Geist.
     state.geister.length = 0;
@@ -2228,6 +2236,7 @@
     // Beim ersten Mal klappen die Bretter eines nach dem andern aus der Tiefe herauf.
     const auftritt = ersteRunde && !ruhig() && !shell.live && !zuschauer?.lauf;
     ersteRunde = false;
+    state.auftritt = auftritt ? 1.15 : 0; cam.tauchT = auftritt ? 2.1 : 0;
     if (auftritt) { state.auf.set(-1, 9); state.auf.set(0, 9); } else aufklappen(0, true);
     letzter.x = state.S.x; letzter.y = state.S.y;
     cam.x = 0; cam.y = state.S.y; cam.z = 0; cam.nah = 0; cam.zoom = 1;

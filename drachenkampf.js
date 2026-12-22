@@ -72,12 +72,14 @@
       DREH: 4.3,                  // so schnell dreht er sich an lockerer Schnur (Bogenmass je s)
       V0: 430, V_MAX: 1120, V_ZEIT: 0.5,   // straff: Tempo zu Beginn, höchstens, wie rasch
       SCHARF: 0.12,               // so lange muss sie straff sein, bis sie schneidet
-      SINK: 58,                   // an lockerer Schnur sinkt er so schnell
+      POLSTER: 0.8,                // so viel davon bleibt nach dem Anfang
+      BRISE: 50,
+      SINK: 66,                   // an lockerer Schnur sinkt er so schnell
       R_KAPP: 22,                 // so nah an der fremden Schnur ist gekappt
       R_RAMM: 46,                 // … und so nah am fremden Drachen auch
       R_FANG: 74,                 // so nah an einem trudelnden: eingefangen
       R_LEIB: 24,                 // der eigene Drachen, für Dächer und Vögel
-      R_JAEGER: 30, R_MEISTER: 74, R_TAUBE: 16, R_MILAN: 30, R_LAMPE: 21,
+      R_JAEGER: 30, R_MEISTER: 74, R_TAUBE: 12, R_MILAN: 30, R_LAMPE: 21,
       WERT: { steh: 1, kreis: 1, zwilling: 1, tukkal: 5, jaeger: 3, saeger: 3, meister: 1 },
       MEISTER_PLUS: 10, FANG: 2,
       VORSPRUNG: 6,               // so viele Sekunden steht die Welt voraus
@@ -115,8 +117,8 @@
     // jemand spielt. Neues kommt zuerst allein, an fester Stelle.
     // -----------------------------------------------------------------------
     const schwere = (t) => 1 - Math.exp(-t / 48);
-    const warnung = (t) => 1.12 + 1.15 * Math.exp(-Math.max(0, t - 13) / 26);   // so lange zielt ein Jäger
-    const stossTempo = (t) => lerp(820, 1650, 1 - Math.exp(-Math.max(0, t - 13) / 55));
+    const warnung = (t) => 1.5 + 1.1 * Math.exp(-Math.max(0, t - 13) / 40);   // so lange zielt ein Jäger
+    const stossTempo = (t) => lerp(800, 1600, 1 - Math.exp(-Math.max(0, t - 13) / 70));
 
     function neueWelt(saat) {
       const s = saat >>> 0;
@@ -186,16 +188,16 @@
     // Was gefährlich ist, kommt der Reihe nach: zuerst dieses Programm – jedes
     // Neue allein, das erste Mal langsam –, danach gemischt und immer dichter.
     const PROGRAMM = [
-      [13.5, "jaeger"], [21.5, "jaeger"], [28, "boee"], [33.5, "tauben"], [40, "jaeger"], [46, "saeger"], [53, "boee"], [54.5, "jaeger"],
-      [62, "meister"], [83, "milan"], [86, "jaeger"], [91.5, "tauben"], [95, "paar"],
+      [13.5, "jaeger"], [20.5, "jaeger"], [28.5, "boee"], [34, "tauben"], [40.5, "saeger"], [50.5, "jaeger"], [56, "boee"],
+      [62, "meister"], [83, "milan"], [89, "jaeger"], [95, "tauben"], [99.5, "paar"],
     ];
-    const pauseBei = (t) => lerp(4.6, 1.7, 1 - Math.exp(-Math.max(0, t - 95) / 45));
+    const pauseBei = (t) => lerp(5, 1.7, 1 - Math.exp(-Math.max(0, t - 100) / 45));
     function gefahrNeu(W, t, was) {
       const r = W.rG, k = schwere(t), erste = !W.war[was];
       W.war[was] = (W.war[was] || 0) + 1;
       const seite = r() < 0.5 ? -1 : 1;
       const jaeger = (s, spaeter, stoesse) => W.jaeger.push({ id: (W.nr += 1), art: "jaeger", t0: t + spaeter, x: s * lerp(340, 425, r()), y: lerp(800, 1070, r()), ax: s * lerp(600, 800, r()), ay: 200, stoesse, ziel: [r(), r(), r(), r()], saat: r(), extra: erste ? 0.45 : 0 });
-      if (was === "jaeger") jaeger(erste ? W.spiegel : seite, 0, t < 50 ? 2 : 3);
+      if (was === "jaeger") jaeger(erste ? W.spiegel : seite, 0, erste ? 1 : t < 110 ? 2 : 3);
       else if (was === "paar") { jaeger(seite, 0, 2); jaeger(-seite, 0.7, 2); }
       else if (was === "saeger") {
         // Der rote Kreiser: Er zieht seinen Kreis, und der Kreis schneidet.
@@ -204,7 +206,7 @@
         const warn = erste ? 1.9 : 1.35;
         W.boeen.push({ t0: t, tA: t + warn, tE: t + warn + lerp(2.4, 3.6, r()), dir: seite, kraft: lerp(230, 430, k) });
       } else if (was === "tauben") {
-        W.tauben.push({ id: (W.nr += 1), t0: t, tA: t + (erste ? 1.8 : 1.35), dir: seite, y: lerp(520, 900, r()), hub: lerp(30, 85, r()), v: lerp(330, 520, k), n: 4 + Math.floor(r() * 2) + (t > 90 ? 2 : 0), saat: r() * TAU });
+        W.tauben.push({ id: (W.nr += 1), t0: t, tA: t + (erste ? 2.1 : 1.4), dir: seite, y: lerp(520, 900, r()), hub: (erste ? 0.4 : 1) * lerp(30, 85, r()), v: erste ? 290 : lerp(330, 510, k), n: (erste ? 3 : 4) + Math.floor(r() * 2) + (t > 90 ? 2 : 0), saat: r() * TAU });
       } else if (was === "milan") {
         W.milane.push({ id: (W.nr += 1), t0: t, t1: t + 12, x: seite * lerp(40, 190, r()), y: lerp(720, 930, r()), a: lerp(150, 220, r()), b: lerp(70, 120, r()), w: seite * lerp(0.75, 1.15, k), saat: r() * TAU });
       } else if (was === "meister") {
@@ -243,8 +245,9 @@
     }
 
     // Der Wind zur Zeit t (Einheiten je Sekunde, quer) und wie stark (0 … 1).
+    // Eine leichte Brise weht immer, mal so, mal so – die Fähnchen zeigen sie.
     function windBei(W, t) {
-      let v = 0;
+      let v = K.BRISE * weich((t - 5) / 6) * Math.sin(t * 0.52 + (W.saat % 628) / 100) * (0.75 + 0.25 * Math.sin(t * 0.31 + W.saat % 7));
       for (const b of W.boeen) if (t > b.tA && t < b.tE) v += b.dir * b.kraft * weich((t - b.tA) / 0.35) * weich((b.tE - t) / 0.5);
       return v;
     }
@@ -365,9 +368,9 @@
       schnurOrt(0, K.HAND_Y, S.x, S.y, eigenDurch(S), 0.5 + 0.3 * z, PA);
       let dx = PA.x - e.x, dy = Math.min(-20, PA.y - e.y);
       if (Math.abs(dx) < 90) dx = e.x > 0 ? -90 : 90;
-      const l = Math.hypot(dx, dy); dx /= l; dy /= l;
+      const l = Math.hypot(dx, dy), nach = lerp(130, 420, schwere(S.ms / 1000)); dx /= l; dy /= l;
       const quer = ((dx > 0 ? 430 : -430) - e.x) / dx, tief = (330 - e.y) / dy;
-      const weit = Math.max(260, Math.min(quer, tief));
+      const weit = Math.max(260, Math.min(quer, tief, l + nach));   // so weit stösst er: durch die Schnur und etwas darüber hinaus
       e.sx = e.x; e.sy = e.y; e.ex = e.x + dx * weit; e.ey = e.y + dy * weit; e.weit = weit;
       e.zust = "zielt"; e.seit = S.ms / 1000; e.dauer = dauer; e.v = stossTempo(S.ms / 1000);
       S.ereignis.push({ art: "zielt", id: e.id, x: e.x, y: e.y, gross: e.art === "meister" });
@@ -566,10 +569,10 @@
         S.vy = -K.SINK + (S.vy + K.SINK) * b;
       }
       S.locker += ((S.straff ? 0 : 1) - S.locker) * (1 - Math.exp(-DT / (S.straff ? 0.05 : 0.22)));
-      // Zu Beginn trägt die warme Luft über den Dächern: Ein Sturzflug wird
-      // unten noch abgebremst, damit man die Schnur kennenlernen kann.
-      const polster = (1 - weich((S.ms / 1000 - 8) / 6)) * weich((330 - (S.y - boden(S.x))) / 200);
-      if (polster > 0 && S.vy < -200) S.vy = lerp(S.vy, -200, Math.min(1, polster * DT * 26));
+      // Über den Dächern steigt warme Luft auf: Sie bremst einen Sturzflug, zu
+      // Beginn kräftig, damit man die Schnur kennenlernen kann, später kaum noch.
+      const spaet = weich((S.ms / 1000 - 8) / 6), polster = lerp(1, K.POLSTER * Math.exp(-Math.max(0, S.ms / 1000 - 14) / 70), spaet) * weich((330 - (S.y - boden(S.x))) / 200), grenze = lerp(-200, -330, spaet);
+      if (polster > 0 && S.vy < grenze) S.vy = lerp(S.vy, grenze, Math.min(1, polster * DT * 26));
       S.x += (S.vx + S.wind * (S.straff ? 0.5 : 1)) * DT;
       S.y += S.vy * DT;
 
@@ -1670,7 +1673,7 @@
     stadt.tuecher.push([274, 172], [-52, 118]);
 
     // Die ferne Stadt.
-    const fu = Math.max(view.unten, 0) - 20, fm = Math.min(m, 1.4), fc = neueLeinwand(w * fm, (FERN_OBEN - fu) * fm), f = fc.getContext("2d");
+    const fu = 30, fm = Math.min(m, 1.4), fc = neueLeinwand(w * fm, (FERN_OBEN - fu) * fm), f = fc.getContext("2d");
     Object.assign(stadt, { fx0: -B, fy1: FERN_OBEN, fw: w, fh: FERN_OBEN - fu });
     f.setTransform(fm, 0, 0, fm, B * fm, FERN_OBEN * fm);
     const reihe = (grund, streu, farbe, licht, schritt) => {
@@ -1736,9 +1739,8 @@
     float saum2 = 1.0 - smoothstep(0.006, 0.020, abs(f - rand + 0.085));
     c = mix(c, uMu, 0.62 * saum + 0.34 * saum2);
     // Nachts funkeln Sterne, bei Tag ist es Goldstaub.
-    vec4 s = texture2D(uMuster, p / 640.0 + 0.31);
-    float funkel = 0.55 + 0.45 * sin(uKam.w * 2.0 + s.a * 9.0 + p.x * 0.05);
-    c += s.g * mix(vec3(0.16, 0.13, 0.05), vec3(0.85, 0.80, 0.62), uSonne.w) * funkel * smoothstep(300.0, 800.0, p.y);
+    float funkel = 0.55 + 0.45 * sin(uKam.w * 2.0 + t.a * 9.0 + p.x * 0.05);
+    c += t.g * mix(vec3(0.16, 0.13, 0.05), vec3(0.85, 0.80, 0.62), uSonne.w) * funkel * smoothstep(300.0, 800.0, p.y);
     // Das Gewebe.
     c *= 0.955 + 0.09 * texture2D(uMuster, gl_FragCoord.xy / 512.0).b;
     gl_FragColor = vec4(c, 1.0);
@@ -2030,7 +2032,7 @@
     if (!gl) { farben(JETZT.s1, JETZT.s2, JETZT.s3, 0.9); punkt(Q.punkt, h.x, h.y, gr * 0.42); }
     farben(JETZT.s1, JETZT.s2, JETZT.s3, 0.97);
     stempel(Q.rosette, h.x, h.y, gr * 0.6, gr * 0.6, -t * 0.09);
-    farben(JETZT.s3, JETZT.s3, JETZT.s3, 0.35, 1); punkt(Q.halo, h.x, h.y, gr * 1.05);
+    farben(JETZT.s3, JETZT.s3, JETZT.s3, 0.35, 1); punkt(Q.halo, h.x, h.y, gr * 0.78);
   }
   const SONNE = { x: 0, y: 0 };
   function sonneOrt() {
@@ -2356,7 +2358,11 @@
       gl.bindBuffer(gl.ARRAY_BUFFER, bild.voll);
       for (let i = 1; i < 5; i += 1) gl.disableVertexAttribArray(i);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      // Unter y = 130 steht überall die Stadt davor: Dort braucht es keinen Himmel.
+      const ab = clamp(Math.floor((130 - KAM.y) / KAM.m), 0, view.ph);
+      gl.enable(gl.SCISSOR_TEST); gl.scissor(0, ab, view.pw, view.ph - ab);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.disable(gl.SCISSOR_TEST);
       zeichneSonne();
       zeichneFerne();
       zeichneStadt(r);

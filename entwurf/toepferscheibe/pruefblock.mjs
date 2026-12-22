@@ -65,7 +65,7 @@
         for (let k = 2; k <= 60; k += 1) {
           const T = W.t[k];
           if (T.zwilling === 2 && (T.R !== W.t[k - 1].R || T.kurz)) fehler.zwilling += 1;
-          if (Math.min(...T.R) < 0.12 || Math.max(...T.R) > 1.5 || T.H < 0.9 || T.H > 3.3) fehler.schmal += 1;
+          if (Math.min(...T.R) < 0.12 || Math.max(...T.R) > 1.5 || T.H < 0.9 || T.H > 3.65) fehler.schmal += 1;
         }
       }
       const an = [1, 4, 10, 20, 32];

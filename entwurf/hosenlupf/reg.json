@@ -1,0 +1,73 @@
+{
+  "seite": "hosenlupf",
+  "id": "swissWrestling",
+  "titel": "Hosenlupf",
+  "praefix": "hos",
+  "einheit": "Punkte",
+  "block": "4g105",
+  "global": "LernappHosenlupf",
+  "text": "Hosenlupf: Zwei Schwinger, ein Griff, ein Wurf in den Abendhimmel – links halten drückt nach links, rechts halten nach rechts, beide zugleich lupfen. Gelupft wird, wenn der andere schlecht steht: Dann fliegt er in hohem Bogen auf den Rücken. Vom Lehrling über den Metzger und den Bösen mit dem Eichenkranz bis zum jungen Muni, der nicht umfallen will. Zehn Punkte je Gang, dazu bis zu zehn für den Wurf.",
+  "baut": "hosenlupf.js baut die Bühne in #hos-stage auf. Reihenfolge wie bei klavierzuegler.html.",
+  "tierKommentar": "zwei Körper mit echter Physik, am Gurt verhakt – links und rechts halten drückt, beides zugleich lupft; Punkte je Gang und Wurf (Hosenlupf)",
+  "ansehbar": "\"eingabe\"",
+  "ansehbarKommentar": "Hosenlupf: Die Aufzeichnung hält je Schritt links und rechts, der Kern rechnet daraus denselben Lauf (hosenlupf.js, zuschauenTakt).",
+  "klangKommentar": "Hosenlupf (hosenlupf.js): Zwilch und Keuchen im Griff, Schnauben als Ansage, der dumpfe Fall ins Sägemehl, und das Rund, das raunt und jubelt.",
+  "klang": {
+    "hosenlupf.publikum": {
+      "d": "publikum",
+      "schleife": true
+    },
+    "hosenlupf.jubel": {
+      "d": "turmspringen-publikum"
+    },
+    "hosenlupf.raunen": {
+      "s": "atem"
+    },
+    "hosenlupf.griff": {
+      "s": "whomp-weich"
+    },
+    "hosenlupf.stoff": {
+      "s": "hos-stoff"
+    },
+    "hosenlupf.keuchen": {
+      "s": "hos-keuchen"
+    },
+    "hosenlupf.schnauben": {
+      "s": "hos-schnauben"
+    },
+    "hosenlupf.scharren": {
+      "s": "knirschen"
+    },
+    "hosenlupf.tritt": {
+      "s": "knirschen"
+    },
+    "hosenlupf.stolpern": {
+      "s": "woosh-kurz"
+    },
+    "hosenlupf.aufprall": {
+      "s": "hos-aufprall"
+    },
+    "hosenlupf.wischen": {
+      "d": "blaetter-wisch"
+    },
+    "hosenlupf.treicheln": {
+      "s": "glocke"
+    },
+    "hosenlupf.jauchzer": {
+      "s": "hos-jauchzer"
+    },
+    "hosenlupf.boe": {
+      "s": "boee"
+    },
+    "hosenlupf.donner": {
+      "s": "donner"
+    }
+  },
+  "pegel": {
+    "hos-stoff": 0,
+    "hos-aufprall": 0,
+    "hos-schnauben": 0,
+    "hos-keuchen": 0,
+    "hos-jauchzer": 0
+  }
+}

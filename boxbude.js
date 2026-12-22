@@ -94,7 +94,7 @@
     }
     // Wie schnell er ist: im ersten Durchgang wie beschrieben, danach mit
     // jedem Gegner schneller.
-    const eile = (nr) => (nr < 7 ? 1 : Math.max(0.42, 0.86 * 0.945 ** (nr - 7)));
+    const eile = (nr) => (nr < 7 ? 1 - 0.035 * Math.max(0, nr - 1) : Math.max(0.4, 0.8 * 0.94 ** (nr - 7)));
 
     function gegnerBauen(saat, nr) {
       const runde = Math.floor(nr / 7);
@@ -465,7 +465,8 @@
   function messen() {
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth), cssH = Math.max(80, feld.clientHeight);
-    const dpr = shellApi.bildpunkte(cssW, cssH, 2);
+    // Ohne WebGL rechnet der Prozessor: dann gröber.
+    const dpr = shellApi.bildpunkte(cssW, cssH, flach ? 1 : 2);
     const frei = Math.min(cssH * 0.3, shell?.frei?.(canvas) || 0);
     if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr && frei === view.frei) return;
     const gleich = cssW === view.cssW && cssH === view.cssH && frei === view.frei;
@@ -568,28 +569,79 @@
   }
   // Ein Abzug vom Stein: malen() legt weiche Schatten als Deckkraft an, das
   // Korn macht harte Kreidepunkte daraus. q steht in Einheiten.
-  let steinTmp = null;
-  function stein(q, farbe, malen, wie = "source-atop", hart = 4) {
-    const c = q.canvas, w = c.width, h = c.height;
-    if (!steinTmp || steinTmp.c.width < w || steinTmp.c.height < h) steinTmp = leinwand(Math.max(w, steinTmp?.c.width || 0), Math.max(h, steinTmp?.c.height || 0), true);
-    const s = steinTmp.q;
+  // In Scheiben zu 96 Zeilen, damit das Malen eines Bogens nie ein Bild lang
+  // aufhält: steinStueck() macht eine und sagt, ob noch etwas fehlt.
+  const SCHEIBE = 96;
+  let steinTmp = null, steinNeben = null;
+  function steinAnfang(q, farbe, malen, wie, hart, neben) {
+    const w = q.canvas.width, h = q.canvas.height;
+    let T = neben ? steinNeben : steinTmp;
+    if (!T || T.c.width < w || T.c.height < h) { T = leinwand(Math.max(w, T?.c.width || 0), Math.max(h, T?.c.height || 0), true); if (neben) steinNeben = T; else steinTmp = T; }
+    const s = T.q;
     s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, w, h);
     s.setTransform(q.getTransform()); s.fillStyle = "#000"; s.globalAlpha = 1;
     malen(s);
-    const D = s.getImageData(0, 0, w, h), d = D.data, n = korn();
-    const r = parseInt(farbe.slice(1, 3), 16), gr = parseInt(farbe.slice(3, 5), 16), b = parseInt(farbe.slice(5, 7), 16);
-    for (let y = 0, i = 3; y < h; y += 1) {
-      const zeile = (y & 255) << 8;
-      for (let x = 0; x < w; x += 1, i += 4) {
-        const a = d[i];
-        if (!a) continue;
-        const v = (a * 1.28 - n[zeile | (x & 255)]) * hart;
-        d[i] = v < 0 ? 0 : v > 255 ? 255 : v; d[i - 3] = r; d[i - 2] = gr; d[i - 1] = b;
+    s.setTransform(1, 0, 0, 1, 0, 0);
+    return { q, T, w, h, y: 0, wie, hart, r: parseInt(farbe.slice(1, 3), 16), g: parseInt(farbe.slice(3, 5), 16), b: parseInt(farbe.slice(5, 7), 16) };
+  }
+  function steinStueck(A) {
+    const { q, T, w, h, hart, r, g: gr, b } = A, s = T.q, n = korn();
+    if (A.y < h) {
+      const hs = Math.min(SCHEIBE, h - A.y), D = s.getImageData(0, A.y, w, hs), d = D.data;
+      let etwas = false;
+      for (let y = 0, i = 3; y < hs; y += 1) {
+        const zeile = ((y + A.y) & 255) << 8;
+        for (let x = 0; x < w; x += 1, i += 4) {
+          const a = d[i];
+          if (!a) continue;
+          etwas = true;
+          const v = (a * 1.28 - n[zeile | (x & 255)]) * hart;
+          d[i] = v < 0 ? 0 : v > 255 ? 255 : v; d[i - 3] = r; d[i - 2] = gr; d[i - 1] = b;
+        }
       }
+      if (etwas) s.putImageData(D, 0, A.y);
+      A.y += hs;
+      return true;
     }
-    s.setTransform(1, 0, 0, 1, 0, 0); s.putImageData(D, 0, 0);
-    q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = wie;
-    q.drawImage(steinTmp.c, 0, 0, w, h, 0, 0, w, h); q.restore();
+    q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = A.wie;
+    q.drawImage(T.c, 0, 0, w, h, 0, 0, w, h); q.restore();
+    return false;
+  }
+  function stein(q, farbe, malen, wie = "source-atop", hart = 4) {
+    if (q.liste) { q.liste.push([null, farbe, malen, wie, hart]); return; }
+    const A = steinAnfang(q, farbe, malen, wie, hart, false);
+    while (steinStueck(A));
+  }
+  // Ein Schreiber sieht für die Malfunktionen aus wie eine Leinwand, merkt
+  // sich aber nur, was zu tun ist. abspielen() arbeitet es später ab, jedes
+  // Mal nur bis zur Frist.
+  const BEFEHLE = ["arc", "beginPath", "clip", "closePath", "drawImage", "ellipse", "fill", "fillRect", "fillText", "lineTo", "moveTo", "quadraticCurveTo", "restore", "rotate", "save", "scale", "setTransform", "stroke", "strokeRect", "strokeText", "transform", "translate", "rect", "bezierCurveTo"];
+  const WERTE = ["fillStyle", "strokeStyle", "lineWidth", "lineCap", "lineJoin", "globalAlpha", "globalCompositeOperation", "font", "textAlign", "textBaseline"];
+  const messQ = leinwand(4, 4).q;
+  function schreiber() {
+    const l = [], R = { liste: l };
+    for (const n of BEFEHLE) R[n] = (...a) => { l.push([n, a]); };
+    for (const n of ["measureText", "createLinearGradient", "createRadialGradient"]) R[n] = (...a) => messQ[n](...a);
+    for (const n of WERTE) Object.defineProperty(R, n, { set(v) { l.push([n, v]); if (n === "font") messQ.font = v; } });
+    return R;
+  }
+  const IST_WERT = new Set(WERTE);
+  // stand: { q, liste, i, A }; gibt true, solange noch etwas fehlt.
+  function abspielen(st, frist) {
+    const { q, liste } = st;
+    let n = 0;
+    while (st.i < liste.length) {
+      const b = liste[st.i];
+      if (b[0] === null) {
+        st.A ||= steinAnfang(q, b[1], b[2], b[3], b[4], true);
+        if (steinStueck(st.A)) { if (performance.now() >= frist) return true; continue; }
+        st.A = null;
+        n = 15;
+      } else if (IST_WERT.has(b[0])) q[b[0]] = b[1]; else q[b[0]](...b[1]);
+      st.i += 1; n += 1;
+      if ((n & 15) === 0 && performance.now() >= frist) return st.i < liste.length;
+    }
+    return false;
   }
   // Ein weicher Fleck Schatten (oder Licht) für den Stein.
   function fleck(s, x, y, rx, ry = rx, a = 1, w = 0, kern0 = 0) {
@@ -752,21 +804,30 @@
     const B = { d, teile: {}, tex: null, offen: [], fertig: false, slot };
     B.offen.push(() => {
       if (!gl) return;
-      B.tex = slot >= 0 && gfx.boegen[slot]?.tex || gl.createTexture();
+      const alt = slot >= 0 && B.tex;
+      B.tex = alt || gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, B.tex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, BOGEN, BOGEN, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      if (!alt) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, BOGEN, BOGEN, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 5);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     });
     for (const t of lage) {
-      B.offen.push(() => {
+      let st = null;
+      // Ein Schritt gibt true zurück, solange er nicht fertig ist.
+      B.offen.push((frist) => {
         const [name, box, malen, o = {}] = liste[t.i], dd = d * (o.d || 1);
-        const { c, q } = leinwand(t.w, t.h);
-        q.setTransform(dd, 0, 0, -dd, SAUM - box[0] * dd, SAUM + box[3] * dd);
-        malen(q);
-        const T = { name, box, nx: o.nx || 3, ny: o.ny || 3, B, u0: (t.x + SAUM) / BOGEN, u1: (t.x + SAUM + (box[2] - box[0]) * dd) / BOGEN, v1: (t.y + SAUM) / BOGEN, v0: (t.y + SAUM + (box[3] - box[1]) * dd) / BOGEN, farbe: o.farbe || F.haut, c: null, dd };
+        if (!st) {
+          const { c, q } = leinwand(t.w, t.h, Boolean(gl)), R = schreiber();
+          q.setTransform(dd, 0, 0, -dd, SAUM - box[0] * dd, SAUM + box[3] * dd);
+          malen(R);
+          st = { c, q, liste: R.liste, i: 0, A: null };
+        }
+        if (abspielen(st, frist)) return true;
+        const c = st.c, T = { name, box, nx: o.nx || 3, ny: o.ny || 3, B, u0: (t.x + SAUM) / BOGEN, u1: (t.x + SAUM + (box[2] - box[0]) * dd) / BOGEN, v1: (t.y + SAUM) / BOGEN, v0: (t.y + SAUM + (box[3] - box[1]) * dd) / BOGEN, farbe: o.farbe || F.haut, c: null, dd };
         if (gl) { gl.bindTexture(gl.TEXTURE_2D, B.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, t.x, t.y, gl.RGBA, gl.UNSIGNED_BYTE, c); } else T.c = c;
         B.teile[name] = T;
+        st = null;
+        return false;
       });
     }
     B.offen.push(() => {
@@ -775,7 +836,7 @@
     });
     return B;
   }
-  const bogenGanz = (B) => { while (B.offen.length) B.offen.shift()(); return B; };
+  const bogenGanz = (B) => { while (B.offen.length) if (!B.offen[0](Infinity)) B.offen.shift(); return B; };
   // Der Bogen des Gegners art: im einen Fach liegt der jetzige, im andern
   // entsteht in den ruhigen Bildern schon der nächste.
   function bogenVon(art) {
@@ -788,6 +849,7 @@
     const alt = gfx.boegen[slot], B = bogenPlanen(KUNST[art].teile(), slot);
     B.art = art;
     gfx.boegen[slot] = Object.assign(B, { tex: alt?.tex || null });
+    if (flach) B.offen.push(() => { flachGrund(KUNST[art].pal, slot); });
     return B;
   }
   function voraus(budget) {
@@ -798,7 +860,7 @@
     let B = gfx.boegen[slot];
     if (B?.art !== art) { if (S.phase === "auftritt" && S.nr) return; B = bogenAnlegen(art, slot); }
     const t0 = performance.now();
-    while (B.offen.length && performance.now() - t0 < budget) B.offen.shift()();
+    while (B.offen.length && performance.now() - t0 < budget) if (!B.offen[0](t0 + budget)) B.offen.shift();
   }
 
   // Die Fläche hat ein neues Mass (gleich: nur gröber gemalt – dann bleiben die Bogen).
@@ -832,7 +894,7 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gfx.steinMass.lagen = null;
-    } else { gfx.steine = {}; gfx.flachBild = null; }
+    } else { gfx.steine = {}; gfx.flachBild = []; }
   }
 
   // ---- Auflegen
@@ -944,19 +1006,24 @@
     gl.uniform3f(o.uOben, L.oben[0], L.oben[1], L.oben[2]); gl.uniform3f(o.uUnten, L.unten[0], L.unten[1], L.unten[2]);
   }
   // Der Hintergrund, so verschoben, wie die Kamera steht.
+  // Ohne WebGL: das Zelt fertig eingefärbt, je Fach eines.
+  function flachGrund(pal, slot) {
+    const s = gfx.steinMass, alt = gfx.flachBild[slot];
+    if (alt?.pal === pal.name) return alt.c;
+    const b = alt || leinwand(s.w, s.h);
+    b.q.globalCompositeOperation = "source-over"; b.q.fillStyle = pal.papierHex; b.q.fillRect(0, 0, s.w, s.h);
+    s.lagen.forEach((l, i) => { l.q.setTransform(1, 0, 0, 1, 0, 0); l.q.globalCompositeOperation = "source-in"; l.q.fillStyle = [pal.streifHex, pal.schattHex, pal.tinteHex][i]; l.q.fillRect(0, 0, s.w, s.h); b.q.globalAlpha = i === 1 ? 0.8 : 1; b.q.drawImage(l.c, 0, 0); b.q.globalAlpha = 1; });
+    b.pal = pal.name; gfx.flachBild[slot] = b;
+    return b.c;
+  }
   function grundLegen(pal, L, kx, ky, kw, zoom, versatz) {
     const s = gfx.steinMass;
     if (flach) {
-      if (!gfx.flachBild || gfx.flachBild.pal !== pal.name) {
-        const b = gfx.flachBild?.c ? gfx.flachBild : { ...leinwand(s.w, s.h) };
-        b.q.globalCompositeOperation = "source-over"; b.q.fillStyle = pal.papierHex; b.q.fillRect(0, 0, s.w, s.h);
-        s.lagen.forEach((l, i) => { l.q.setTransform(1, 0, 0, 1, 0, 0); l.q.globalCompositeOperation = "source-in"; l.q.fillStyle = [pal.streifHex, pal.schattHex, pal.tinteHex][i]; l.q.fillRect(0, 0, s.w, s.h); b.q.globalAlpha = i === 1 ? 0.8 : 1; b.q.drawImage(l.c, 0, 0); b.q.globalAlpha = 1; });
-        gfx.flachBild = Object.assign(b, { pal: pal.name });
-      }
+      const bild0 = flachGrund(pal, state.S.nr % 2);
       flach.setTransform(1, 0, 0, 1, 0, 0); flach.globalAlpha = 1;
       const f = (view.m / s.d) * zoom;
       flach.translate(view.cx, view.H / 2); flach.rotate(kw);
-      flach.drawImage(gfx.flachBild.c, (s.x0 - kx) * view.m * zoom, -(s.y1 - ky - (view.y0 - view.H / 2) / view.m) * view.m * zoom, s.w * f, s.h * f);
+      flach.drawImage(bild0, (s.x0 - kx) * view.m * zoom, -(s.y1 - ky - (view.y0 - view.H / 2) / view.m) * view.m * zoom, s.w * f, s.h * f);
       return;
     }
     const p = gfx.grund; gl.useProgram(p.p);
@@ -1650,7 +1717,11 @@
     fig.tritt = 0;
     if (ph === "flug") faustFlug(B, k, 0); else if (fig.durch) {
       const e = (state.zeit - fig.durch.t0) / 0.13;
-      if (e < 1) faustFlug(fig.durch.B, 1, e); else { fig.durch = null; for (const i of [LS, RS]) if (P[i] > 2) V[i] = 0; }
+      if (e < 1) faustFlug(fig.durch.B, 1, e); else {
+        // Draussen: Sie taucht am Körper wieder auf, vom Schwung herumgerissen.
+        const t = fig.durch.B.typ, a = (t || fig.durch.B.seite || -1) < 0 ? LX : RX; fig.durch = null;
+        if (t !== 2) { P[a] = (a === LX ? -1 : 1) * 1.7; P[a + 1] = HUEFTE + 0.7; P[a + 2] = 1.5; V[a] = V[a + 1] = V[a + 2] = 0; }
+      }
     }
     if (ph === "zeichen" && B.typ !== 2) { const z = 0.03 * k; const i = B.typ > 0 ? RX : LX; P[i] += (Math.random() - 0.5) * z; P[i + 1] += (Math.random() - 0.5) * z; }
   }
@@ -1660,11 +1731,11 @@
     if (B.typ === 2) { fig.tritt = 1 + q + e; return; }
     if (B.typ === 0) {
       const sd = B.seite || (B.seite = -1), a = sd < 0 ? LX : RX;
-      P[a] = sd * lerp(1.7, 0.1, q) - sd * e * 2.4; P[a + 1] = lerp(HUEFTE + 1.8, 3.0, q); P[a + 2] = lerp(1.3, 3.5, q) + e * 0.6; P[a + 3] = sd * lerp(0.8, 1.5, q);
+      P[a] = sd * lerp(1.7, 0.1, q) - sd * e * 4.6; P[a + 1] = lerp(HUEFTE + 1.8, 3.0, q) + e * 0.8; P[a + 2] = lerp(1.3, 3.5, q) + e * 0.6; P[a + 3] = sd * lerp(0.8, 1.5, q);
       return;
     }
     const sd = B.typ, a = sd < 0 ? LX : RX;
-    P[a] = sd * lerp(1.13, 0.05, q) - sd * e * 1.5; P[a + 1] = lerp(3.7, 2.3, q) - e * 1.6; P[a + 2] = lerp(1.42, 3.7, q) + e * 1.2; P[a + 3] = -sd * lerp(0.5, 0.1, q);
+    P[a] = sd * lerp(1.13, 0.05, q) + sd * e * (1.5 + 2.4 * e); P[a + 1] = lerp(3.7, 2.3, q) - e * 1.4; P[a + 2] = lerp(1.42, 3.7, q) + e * 0.9; P[a + 3] = -sd * lerp(0.5, 0.1, q);
     V[a] = V[a + 1] = V[a + 2] = 0;
   }
 
@@ -1973,6 +2044,8 @@
     frame = window.requestAnimationFrame(loop);
     const dt = clamp((now - last) / 1000, 0, 0.05);
     last = now;
+    // Die Karte kommt nicht zurück? Dann malt der Prozessor weiter.
+    if (!gfx.ok && !flach && (gfx.weg = (gfx.weg || 0) + dt) > 0.8) flachWerden(); else if (gfx.ok) gfx.weg = 0;
     messen();
     takt(dt);
     zeichnen();
@@ -2059,7 +2132,7 @@
   function zeichnen() {
     if (!state.S || (!gfx.ok && !flach)) return;
     const S = state.S, B = bogenVon(S.G.art), A = KUNST[S.G.art] || KUNST.b, G = gfx.gemein.teile;
-    const koBlitz = state.zeit - bs.blitz < 0.09 && !state.ruhig, pal = koBlitz ? KO_PAL : A.pal;
+    const koBlitz = gl && state.zeit - bs.blitz < 0.09 && !state.ruhig, pal = koBlitz ? KO_PAL : A.pal;
     L.l = auge.l; L.r = auge.r; L.blur = auge.blur; L.dunkel = auge.dunkel;
     const fl = 1 + 0.025 * Math.sin(state.zeit * 11) + 0.02 * Math.sin(state.zeit * 17.3);
     for (let i = 0; i < 3; i += 1) { L.oben[i] = pal.oben[i]; L.unten[i] = pal.unten[i] * fl; }
@@ -2359,7 +2432,8 @@
     halte: (saat) => zufall.halte?.(saat),
     // Einen bestimmten Gegner hinstellen (nur zum Ansehen): art, Phase, Anteil.
     zeige(nr) { const S = state.S; S.nr = nr - 1; S.phase = "fall"; S.bis = S.tick; kern.schritt(S); nachSchritt(S); },
-    voraus,
-    fertig: (ms) => { if (gl) { const t = performance.now(); gl.finish(); return performance.now() - t; } flach.getImageData(0, 0, 1, 1); return ms; },
+    voraus, flachWerden,
+    // Wartet, bis wirklich alles auf dem Bild ist (zum Messen).
+    fertig() { if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); else flach.getImageData(0, 0, 1, 1); },
   };
 })();

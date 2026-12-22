@@ -988,14 +988,18 @@
   const FS_TUCH = `#version 300 es
     precision highp float;
     in vec3 vN; in vec3 vT; in vec2 vU; in float vK; in vec2 vP;
-    uniform sampler2D uA; uniform sampler2D uN; uniform vec3 uL; uniform vec3 uLa; uniform vec3 uDu; uniform vec3 uUm; uniform vec3 uSo; uniform vec4 uGl; uniform float uWe; uniform float uFa; uniform float uBlass;
+    uniform sampler2D uA; uniform sampler2D uN; uniform vec3 uL; uniform vec3 uLa; uniform vec3 uDu; uniform vec3 uUm; uniform vec3 uSo; uniform vec4 uGl; uniform float uWe; uniform float uFa; uniform float uBlass; uniform vec2 uT;
     out vec4 aus;
     void main() {
       float welle = vU.y + 0.05 * sin(vU.x * 14.0);
       float neu = smoothstep(uWe, uWe - 0.03, welle);
       vec3 f = mix(texture(uA, vec2(vU.y, 1.0 - vU.x)).rgb, texture(uN, vec2(vU.y, 1.0 - vU.x)).rgb, neu);
       f *= f;
-      vec3 n = normalize(vN);
+      // Feine Wellen laufen vom Stock zum Saum, rascher und flacher, je
+      // schneller das Tuch fährt (uT: Zeit, Tempo).
+      vec3 t = normalize(vT);
+      float ph = vU.y * 17.0 + 2.2 * sin(vU.x * 4.2 + uT.x * 1.3) + 1.2 * sin(vU.x * 9.0 - vU.y * 5.0) - uT.x * 6.0;
+      vec3 n = normalize(normalize(vN) + t * (0.46 - 0.2 * uT.y) * smoothstep(0.0, 0.5, vU.y) * (cos(ph) + 0.4 * cos(ph * 2.3 + vU.x * 7.0)));
       float d = dot(n, uL), vorn = max(d, 0.0), hinten = max(-d, 0.0);
       if (n.z < 0.0) { vorn = max(-d, 0.0); hinten = max(d, 0.0); }
       float gegen = 1.0 - abs(n.z);
@@ -1005,7 +1009,7 @@
       c *= mix(1.0, 0.52, clamp(vK, 0.0, 1.0)) * (1.0 - 0.34 * gegen * gegen);
       // Glanz quer zum Faden.
       vec3 h = normalize(uL + vec3(0.0, 0.0, 1.0));
-      float q = dot(normalize(vT), h), s = sqrt(max(0.0, 1.0 - q * q));
+      float q = dot(normalize(t - n * dot(t, n)), h), s = sqrt(max(0.0, 1.0 - q * q));
       c += (uLa * 0.5 + 0.2) * (0.3 * pow(s, 42.0) * vorn + (f * 0.3 + 0.012) * pow(s, 9.0) * vorn);
       // Die Sonne hinter der Seide.
       float r = length(vP - uSo.xy) / uSo.z;
@@ -1402,7 +1406,7 @@
     gl.uniform3f(u.uLa, P.la[0] * hell, P.la[1] * hell, P.la[2] * hell); gl.uniform3f(u.uDu, P.du[0] * hell, P.du[1] * hell, P.du[2] * hell);
     gl.uniform3f(u.uUm, 0.2 + P.hU[0] * 0.2 * hell, 0.2 + P.hU[1] * 0.2 * hell, 0.2 + P.hU[2] * 0.2 * hell);
     gl.uniform3f(u.uSo, so.x, so.y, so.r); gl.uniform4f(u.uGl, P.so[0], P.so[1], P.so[2], P.gl);
-    gl.uniform1f(u.uWe, T.welle); gl.uniform1f(u.uFa, nacht * (0.62 + 0.14 * Math.sin(state.zeit * 9) + 0.08 * Math.sin(state.zeit * 23)) * clamp(1.25 - T.pose.y / 11, 0.25, 1)); gl.uniform1f(u.uBlass, blass);
+    gl.uniform1f(u.uWe, T.welle); gl.uniform2f(u.uT, state.zeit % 600, clamp((T.tempo || 0) / 14, 0, 1)); gl.uniform1f(u.uFa, nacht * (0.62 + 0.14 * Math.sin(state.zeit * 9) + 0.08 * Math.sin(state.zeit * 23)) * clamp(1.25 - T.pose.y / 11, 0.25, 1)); gl.uniform1f(u.uBlass, blass);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, motivTex(T.neu)); gl.uniform1i(u.uN, 1);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, motivTex(T.motiv)); gl.uniform1i(u.uA, 0);
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -1446,7 +1450,7 @@
     const kreis = (f, a, b, r, r2 = r) => { x.fillStyle = f; x.beginPath(); x.ellipse(a, b, r, r2, 0, 0, TAU); x.fill(); };
     const viel = (f, p) => { x.fillStyle = f; x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.closePath(); x.fill(); };
     if (nr === 0) {
-      flammen(["#E8001C", "#CF0019"], 32, 0.8);
+      flammen(["#F2001E", "#BE0018"], 32);
       x.fillStyle = "#FFFFFF"; const a = 52, b = 172; x.fillRect(M - a, M - b, a * 2, b * 2); x.fillRect(M - b, M - a, b * 2, a * 2);
     } else if (nr === 1) {
       flammen(["#FFC400", "#FF8A00"], 32);
@@ -1541,15 +1545,15 @@
     const so = sonneOrt();
     glut(so.x, so.y, so.r * (3.1 + P.gl), P.so, 0.34 + 0.3 * P.gl);
     rund(so.x, so.y, so.r, so.r, fa(P.so));
-    if (P.st > 0.02) rund(so.x + so.r * 0.38, so.y - so.r * 0.2, so.r * 0.86, so.r * 0.86, fa(mix(P.hO, P.hU, 0.2), P.st));
+    if (P.st > 0.02) rund(so.x + so.r * 0.38, so.y - so.r * 0.2, so.r * 0.86, so.r * 0.86, fa(mix(P.hO, P.so, 0.1), P.st));
     zeichneZahl(S);
     const wo = clamp(1 - P.st, 0, 1) * 0.92;
     if (wo > 0.02) {
       const e = Math.min(W, view.cssH) * 0.13;
       for (const [x, y, k] of WOLKEN) {
-        const b = W + e * 5, px = (((x * W + wolkenWeg * k * 14) % b) + b) % b - e * 2.5, py = h - (h - view.frei) * y * 0.86, u = fa(mix(P.hU, WEISS, 0.72), wo), q = e * k;
+        const b = W + e * 5, px = (((x * W + wolkenWeg * k * 14) % b) + b) % b - e * 2.5, py = h - (h - view.frei) * y * 0.86, u = fa(mix(P.hU, WEISS, 0.7), wo > 0.8 ? 1 : wo), q = e * k;
         rund(px - q * 0.95, py, q * 0.42, q * 0.21, u); rund(px, py - q * 0.12, q * 0.6, q * 0.34, u); rund(px + q * 0.85, py - q * 0.01, q * 0.5, q * 0.22, u);
-        flaeche([px - q * 1.2, py + q * 0.05, px + q * 1.2, py + q * 0.05, px + q * 1.05, py + q * 0.21, px - q * 1.0, py + q * 0.21], u);
+        flaeche([px - q * 1.15, py - q * 0.04, px + q * 1.15, py - q * 0.04, px + q * 1.05, py + q * 0.21, px - q * 1.0, py + q * 0.21], u);
       }
     }
   }
@@ -1677,7 +1681,7 @@
     // Wie hoch das Band steht, klein daran.
     const f = P.ti, y = BAND.unten.riss ? -99 : Y(BAND.unten.h - 0.16 * (1 - 0.7 * 0.7));
     const hell = hellAuf(mix(P.hO, P.hU, 0.5)) > 0.5;
-    wort(`${S.W.h.toFixed(1).replace(".", ",")} m`, X(V.cx - b) + br + 7, y - Math.max(5, 0.115 * s) - 9, 14, hell ? f : P.he, 0.92, 0);
+    wort(`${S.W.h.toFixed(1).replace(".", ",")} m`, X(V.cx - b) + br + 7, y + Math.max(5, 0.115 * s) + 8, 14, hell ? f : P.he, 0.92, 0);
   }
 
   // ---------------------------------------------------------------------------
@@ -2037,8 +2041,10 @@
     let i = 0;
     orte.forEach((o) => {
       if (o.ziel || i >= 6) return; i += 1;
-      const c = (GEISTF[o.farbe || "#d9c7ff"] ||= rgb(o.farbe || "#d9c7ff")), a = 0.6 * (o.blass ?? 1), x = clamp(o.a / 100, -K.HX, K.HX), y = clamp(o.b / 100, 0.7, 3.4), s = V.s * 0.72, px = X(x), h = V.oy - 4;
-      strich(px, h, px, h - 0.95 * s, 0.34 * s, 0.4 * s, fa(c, a)); rund(px, h - 1.36 * s, 0.14 * s, 0.15 * s, fa(c, a)); strich(px + 0.1 * s, h - 1.05 * s, X(x), Y(y), 0.12 * s, 0.08 * s, fa(c, a)); ring(X(x), Y(y), 9, 3, fa(c, a));
+      const c = (GEISTF[o.farbe || "#d9c7ff"] ||= rgb(o.farbe || "#d9c7ff")), a = 0.6 * (o.blass ?? 1), s = V.s * 0.66, h = V.oy - (V.oy - horizont()) * (i % 2 ? 0.45 : 0.75);
+      // Jeder hat seinen Platz hinten auf der Wiese; die Hand zeigt, was sein Finger tat.
+      const px = X((i % 2 ? 1 : -1) * (view.hoch ? 0.75 + i * 0.22 : 1 + i * 0.75)), hx = px + clamp(o.a / 100, -1.6, 1.6) * s * 0.4, hy = h - clamp(o.b / 100, 0.7, 3.4) * s * 0.72;
+      strich(px, h, px, h - 0.95 * s, 0.34 * s, 0.4 * s, fa(c, a)); rund(px, h - 1.36 * s, 0.14 * s, 0.15 * s, fa(c, a)); strich(px + 0.1 * s, h - 1.05 * s, hx, hy, 0.12 * s, 0.08 * s, fa(c, a)); rund(hx, hy, 0.09 * s, 0.09 * s, fa(c, a)); strich(hx, hy, hx + 0.5 * s, hy - 1.1 * s, 2, 2, fa(c, a * 0.8)); flaeche([hx + 0.25 * s, hy - 0.55 * s, hx + 0.5 * s, hy - 1.1 * s, hx + 1.05 * s, hy - 0.95 * s, hx + 0.8 * s, hy - 0.4 * s], fa(c, a * 0.8));
       if (o.name) wort(String(o.name), px, h + 12, 12, c, a + 0.2);
     });
   }
@@ -2213,7 +2219,7 @@
   function demoNeu() {
     demoSaat += 1;
     const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(demoSaat * 7919)));
-    state.demo = { S, p: pilot.pilotNeu({ zeit: 0, pause: 0.25, runden: 1.4, takt: 2.0, mut: 1.4, saat: demoSaat }), rest: 0 };
+    state.demo = { S, p: pilot.pilotNeu({ zeit: 0, pause: 0.25, runden: 1, takt: 2.2, mut: 1.4, saat: demoSaat }), rest: 0 };
     vorMerken(S); BAND.unten.riss = 0; BAND.oben.riss = 0; tuchE.da = false; schweif.n = 0;
   }
   function demoTakt(dt) {
@@ -2223,6 +2229,7 @@
     while (D.rest >= K.TAKT_MS) {
       D.rest -= K.TAKT_MS;
       const h = pilot.hand(D.S, D.p);
+      D.S.kreis = clamp(D.S.kreis, -7, 7);   // gezeigt wird nur, was der Satz erklärt
       vorMerken(D.S);
       kern.schritt(D.S, h);
       ereignisse(D.S);

@@ -552,7 +552,6 @@
 
   const TOP_COUNT = 5;
   const ENDE_MS = 1150;           // so lange sieht man das Ende, bevor die Tafel kommt
-  const FASSUNG = "a1";
   const HINWEIS_KEY = "lernapp.abbruchbirne.hinweise";
   const store = cloudApi
     ? cloudApi.register({ key: "lernapp.abbruchbirne", empty: { runs: 0, scores: [] }, merge: cloudApi.mergeScores(TOP_COUNT) })
@@ -673,10 +672,11 @@
     const ms = performance.now();
     if (ms - (zuletzt.get(id) ?? -1e9) < pause) return;
     zuletzt.set(id, ms);
-    klang()?.ton?.(`abbruchbirne.${id}`, o);
+    klang()?.ton?.(id, o);
   }
   // Woraus ein Haus ist, hört man.
-  const MATERIAL = { riegel: "holz", backstein: "stein", fabrik: "stein", kamin: "stein", glas: "glas", platte: "stein", tank: "blech", denkmal: "stein" };
+  const HOLZ = "abbruchbirne.holz", STEIN = "abbruchbirne.stein", GLAS = "abbruchbirne.glas", BLECH = "abbruchbirne.blech";
+  const MATERIAL = { riegel: HOLZ, backstein: STEIN, fabrik: STEIN, kamin: STEIN, glas: GLAS, platte: STEIN, tank: BLECH, denkmal: STEIN };
   const TIEFE = { riegel: 1, backstein: 1.08, fabrik: 0.95, kamin: 1.15, glas: 1, platte: 0.68, tank: 1, denkmal: 1.25 };
   function kulisseAn() {
     kulisseAus();
@@ -695,7 +695,7 @@
     // Das Seil: Es rauscht mit dem Tempo der Kugel und ächzt mit dem Zug.
     const t = Math.sqrt(S.vx * S.vx + S.vy * S.vy), k = laeuft ? clamp((t - 4) / 32, 0, 1) : 0;
     klSeil?.setze?.(k); klSeil?.laut?.(k < 0.02 ? 0 : 0.12 + 0.88 * k);
-    if (laeuft && S.straff && S.zug > 260 && Math.random() < 0.25) ton("knarren", { laut: clamp(S.zug / 900, 0.15, 0.7), hoehe: 0.8 + 0.5 * clamp(1 - S.l / 17, 0, 1) }, 420);
+    if (laeuft && S.straff && S.zug > 260 && Math.random() < 0.25) ton("abbruchbirne.knarren", { laut: clamp(S.zug / 900, 0.15, 0.7), hoehe: 0.8 + 0.5 * clamp(1 - S.l / 17, 0, 1) }, 420);
   }
 
   // ---------------------------------------------------------------------------
@@ -1358,8 +1358,8 @@
     const holz = ["#a4623a", "#e2a56b", "#f7ead0"];
     for (let i = 0; i < 5; i += 1) { blatt(1); teil(R.weiss1, T.x + streu(0.5), 0.1, streu(6), 4 + Math.random() * 7, 0.34, 0.8 + Math.random() * 0.4, { f: holz[i % 3], bx: 1 + Math.random(), by: 0.4, vw: streu(14), prallt: 0.3 }); }
     puff(T.x, 0.2, streu(2), 1.5, 0.7, 0.6, "#f6e3c4", true);
-    if (T.r === R.klavier) ton("klavier", { laut: 0.9 }, 300);
-    else if (Math.random() < 0.5) ton("holz", { laut: 0.3, hoehe: 1.5 + Math.random() * 0.4 }, 120);
+    if (T.r === R.klavier) ton("abbruchbirne.klavier", { laut: 0.9 }, 300);
+    else if (Math.random() < 0.5) ton("abbruchbirne.holz", { laut: 0.3, hoehe: 1.5 + Math.random() * 0.4 }, 120);
   }
   // Scherben eines Feldes lösen: Aus der Fassade wird Flug.
   function loesen(B, T, i, j, bits, X, Y, w, vx, vy, wild, teilweise = 1) {
@@ -1431,6 +1431,8 @@
     if (H.art === "kamin" && (wie === "kugel")) { B.kipp = { k, m: oben - k, s, t: 0 }; wolke(mitteVon(H), k * B.h + 0.4, 2.4, 6, STAUB.kamin, 0.8); return; }
     for (let j = k; j < oben; j += 1) {
       if (j === k) { for (let i = 0; i < H.nf; i += 1) { const T = B.feld[j][i], x0 = H.x0 + i * B.fb; moebelLos(T, x0, j * B.h, vx * 0.5 + s * 5, 3); loesen(B, T, i, j, VOLL, x0, j * B.h, 0, vx * 0.6 + s * 6, 3, 6); T.da = false; } wolke(mitteVon(H), k * B.h + 0.5, H.w, 10, STAUB[H.art], 1.1); if (j === oben - 1 && B.dach) { dachLos(B, H.x0, (j + 1) * B.h, 0, s); B.dach = false; } continue; }
+      // Die Fassade reisst auf: Man sieht in die Zimmer, während sie fallen.
+      for (let i = 0; i < H.nf; i += 1) { const T = B.feld[j][i]; let bits = 0; for (let b = 0; b < 16; b += 1) if (Math.random() < (j === k + 1 ? 0.75 : 0.5)) bits |= 1 << b; loesen(B, T, i, j, bits, H.x0 + i * B.fb, j * B.h, 0, s * 3, 1, 2.6, 0.35); T.vp += streu(6); }
       B.fall.push({ j, x: H.x0, y: j * B.h, vx: s * 0.5, vy: 0, w: 0, vw: -s * (0.02 + 0.07 * Math.random() + 0.02 * (j - k)), warte: 0.1 + 0.014 * (j - k), dach: B.dach && j === oben - 1, s });
     }
     if (oben === H.n) B.dach = false;
@@ -1440,7 +1442,7 @@
       const H = B.H;
       B.wk = Math.max(0, B.wk - dt * 0.35);
       B.schrei = Math.max(0, B.schrei - dt);
-      if (B.kreuz > 0 && B.kreuz < 1) { B.kreuz = Math.min(1, B.kreuz + dt * 5); if (B.kreuz === 1) { B.wk = 0.08; ton("holz", { laut: 0.6, hoehe: 0.7 }, 0); wolke(mitteVon(H), 0.4, H.w, 5, STAUB[H.art], 0.6); } }
+      if (B.kreuz > 0 && B.kreuz < 1) { B.kreuz = Math.min(1, B.kreuz + dt * 5); if (B.kreuz === 1) { B.wk = 0.08; ton("abbruchbirne.holz", { laut: 0.6, hoehe: 0.7 }, 0); wolke(mitteVon(H), 0.4, H.w, 5, STAUB[H.art], 0.6); } }
       for (let i = B.fall.length - 1; i >= 0; i -= 1) {
         const F = B.fall[i];
         if (F.warte > 0) { F.warte -= dt; continue; }
@@ -1454,8 +1456,8 @@
         aufschlag(B, F.j, F.x, ziel, F.w * 0.5, F.s, 1);
         if (F.dach) dachLos(B, F.x, ziel + B.h, F.w, F.s);
         state.stoss = Math.min(1, state.stoss + 0.24); hopsen(mitteVon(H), 1.2);
-        ton("einsturz", { laut: 0.4 + 0.08 * F.j, hoehe: 1.3 - 0.08 * F.j }, 40);
-        if (!B.fall.length) ton("schutt", { laut: 0.5 + 0.08 * B.auf }, 200);
+        ton("abbruchbirne.einsturz", { laut: 0.4 + 0.08 * F.j, hoehe: 1.3 - 0.08 * F.j }, 40);
+        if (!B.fall.length) ton("abbruchbirne.schutt", { laut: 0.5 + 0.08 * B.auf }, 200);
       }
       if (B.k < H.n && !B.kipp) B.haufen = Math.min(1, B.haufen + dt * (B.fall.length ? 0.9 : 2.4));
       if (B.kipp) B.kipp.t += dt;
@@ -1475,7 +1477,7 @@
     const H = e.H, B = bauVon(H), v = e.v, wucht = clamp(v / 24, 0.15, 1.3), m = MATERIAL[H.art];
     // Die Kugel kommt aus dieser Richtung (ins Haus hinein).
     const ix = -e.nx * v, iy = -e.ny * v;
-    if (!e.zaehlt) { ton(m === "glas" ? "stein" : m, { laut: 0.25 + 0.3 * wucht, hoehe: 1.3 * TIEFE[H.art] }, 90); if (H.art === "platte") { for (let i = 0; i < 4; i += 1) teil(R.licht, e.x, e.y, e.nx * 8 + streu(6), streu(8), 0.3, 0.3, { f: "#fff0b0", hell: 1, dazu: 1 }); puff(e.x, e.y, e.nx * 3, 0, 0.6, 0.4, STAUB.platte); } return; }
+    if (!e.zaehlt) { ton(m === GLAS ? STEIN : m, { laut: 0.25 + 0.3 * wucht, hoehe: 1.3 * TIEFE[H.art] }, 90); if (H.art === "platte") { for (let i = 0; i < 4; i += 1) teil(R.licht, e.x, e.y, e.nx * 8 + streu(6), streu(8), 0.3, 0.3, { f: "#fff0b0", hell: 1, dazu: 1 }); puff(e.x, e.y, e.nx * 3, 0, 0.6, 0.4, STAUB.platte); } return; }
     ton(m, { laut: 0.55 + 0.45 * wucht, hoehe: (1.12 - 0.22 * wucht) * TIEFE[H.art] }, 40);
     state.ruckV -= 5 * wucht; B.wk = Math.max(B.wk, 0.06 + 0.1 * wucht);
     state.stoss = Math.max(state.stoss, 0.2 + 0.34 * wucht);
@@ -1493,20 +1495,20 @@
       else if (e.art === "bruch") {
         const B = bauVon(e.H);
         einsturz(B, e.k, e.s, e.wie, e.wie === "kugel" ? S.vx : 0);
-        schild(e.p, mitteVon(e.H), Math.min(e.k * e.H.h + 2.2 + e.m * 0.5, K.HJ - 4), e.m);
+        schild(e.p, mitteVon(e.H), Math.min(e.oben * e.H.h + 1.2 + e.m * 0.35, K.HJ - 3), e.m);
         const w = clamp(e.m / 5, 0.2, 1);
-        if (e.m > 1) ton("einsturz", { laut: 0.5 + 0.5 * w, hoehe: 1.2 - 0.35 * w }, 60);
-        if (e.H.art === "kamin" && e.wie === "kugel") ton("knarren", { laut: 1, hoehe: 0.55 }, 0);
-        if (e.H.art === "glas") ton("glas", { laut: 1, hoehe: 0.9 }, 0);
+        if (e.m > 1) ton("abbruchbirne.einsturz", { laut: 0.5 + 0.5 * w, hoehe: 1.2 - 0.35 * w }, 60);
+        if (e.H.art === "kamin" && e.wie === "kugel") ton("abbruchbirne.knarren", { laut: 1, hoehe: 0.55 }, 0);
+        if (e.H.art === "glas") ton("abbruchbirne.glas", { laut: 1, hoehe: 0.9 }, 0);
         // Ein kurzes Innehalten bei einem grossen Schlag.
         if (e.m >= 2 && state.phase === "spiel" && !ruhig()) state.halt = Math.max(state.halt, 0.022 + 0.011 * e.m);
         state.zoom = Math.max(state.zoom, 0.2 + 0.14 * e.m);
         kids()?.vibrate?.(e.m > 2 ? [30, 40, 60] : 30);
-      } else if (e.art === "zischt") ton("zischt", { laut: 0.8 }, 0);
+      } else if (e.art === "zischt") ton("abbruchbirne.zischt", { laut: 0.8 }, 0);
       else if (e.art === "knall") {
         const x = mitteVon(e.H);
-        ton("knall", { laut: 1 }, 0);
-        state.blitz = ruhig() ? 0.3 : 0.85; state.stoss = 1; state.zoom = 1; hopsen(x, 2.4);
+        ton("abbruchbirne.knall", { laut: 1 }, 0);
+        state.blitz = ruhig() ? 0.3 : 0.6; state.stoss = 1; state.zoom = 1; hopsen(x, 2.4);
         for (const [f, g, l, w] of [["#ff7a2a", 9, 0.42, 16], ["#ffc93c", 6.5, 0.32, 14], ["#ffffff", 4, 0.22, 12]]) teil(R.stern, x, 2.6, 0, 0, g, l, { f, fall: 0, hell: 1, wuchs: w, w: Math.random() * 6 });
         teil(R.ring, x, 2.4, 0, 0, 3, 0.5, { f: "#fff6d8", fall: 0, hell: 1, wuchs: 46, a: 0.8, dazu: 0.6 });
         for (let i = 0; i < wenige(26); i += 1) { const a = Math.random() * Math.PI, v = 6 + Math.random() * 14; puff(x, 2, Math.cos(a) * v, Math.sin(a) * v * 0.9, 1 + Math.random() * 1.4, 0.7 + Math.random() * 0.8, ["#ff8a3a", "#ffc04a", "#6a4a5c", "#8a6070", "#ff5a2a"][i % 5], i % 6 === 0, 2); }
@@ -1519,14 +1521,14 @@
           for (let i = 0; i < B.kipp.m; i += 1) { const T = B.feld[B.kipp.k + i][0], d = (i + 0.5) * B.h, X = x0 + F.s * d * Math.sin(w), Y = B.kipp.k * B.h + d * Math.cos(w); loesen(B, T, 0, 0, VOLL, X - 1, Math.max(0.2, Y - 1), -F.s * w, F.s * 5, 5, 6, 0.8); T.da = false; wolke(X, Math.max(0.3, Y - 1), 3, 5, STAUB.kamin, 1.1); }
           B.kipp = null;
         }
-        ton("einsturz", { laut: 1, hoehe: 0.8 }, 0); ton("schutt", { laut: 0.8 }, 0);
+        ton("abbruchbirne.einsturz", { laut: 1, hoehe: 0.8 }, 0); ton("abbruchbirne.schutt", { laut: 0.8 }, 0);
         state.stoss = 1; hopsen(x0 + F.s * 5, 2);
       } else if (e.art === "frei") {
         const B = bauVon(e.H);
-        B.rahmen = 0; B.kreuz = 0.01; ton("pfiff", { laut: 0.8 }, 0);
+        B.rahmen = 0; B.kreuz = 0.01; ton("abbruchbirne.pfiff", { laut: 0.8 }, 0);
         for (let i = 0; i < 14; i += 1) { const a = i / 14; teil(R.weiss1, e.H.x0 + e.H.w * a, e.H.k * 3 + 0.2, streu(3), 3 + Math.random() * 4, 0.5, 1.1, { f: P.gold, bx: 1.6, by: 0.5, vw: streu(8), prallt: 0.3, hell: 0.6 }); }
-      } else if (e.art === "windAn") { ton("wind", { laut: 0.7 }, 0); } else if (e.art === "windDa") ton("wind", { laut: 1, hoehe: 1.2 }, 0);
-      else if (e.art === "boden") { ton("stein", { laut: clamp(e.v / 30, 0.15, 0.8), hoehe: 0.55 }, 120); wolke(e.x, -0.2, 1.6, Math.round(3 + e.v / 5), "#ecd9c0", clamp(e.v / 20, 0.4, 1)); state.stoss = Math.max(state.stoss, clamp(e.v / 60, 0, 0.4)); hopsen(e.x, clamp(e.v / 20, 0, 1)); } else if (e.art === "kran") { ton("blech", { laut: clamp(e.v / 24, 0.2, 0.8), hoehe: 0.8 }, 120); for (let i = 0; i < 6; i += 1) teil(R.licht, S.f + 0.6, e.y, 4 + Math.random() * 8, streu(8), 0.3, 0.3, { f: "#ffe08a", hell: 1, dazu: 1 }); } else if (e.art === "aus") ende(e);
+      } else if (e.art === "windAn") { ton("abbruchbirne.wind", { laut: 0.7 }, 0); } else if (e.art === "windDa") ton("abbruchbirne.wind", { laut: 1, hoehe: 1.2 }, 0);
+      else if (e.art === "boden") { ton("abbruchbirne.stein", { laut: clamp(e.v / 30, 0.15, 0.8), hoehe: 0.55 }, 120); wolke(e.x, -0.2, 1.6, Math.round(3 + e.v / 5), "#ecd9c0", clamp(e.v / 20, 0.4, 1)); state.stoss = Math.max(state.stoss, clamp(e.v / 60, 0, 0.4)); hopsen(e.x, clamp(e.v / 20, 0, 1)); } else if (e.art === "kran") { ton("abbruchbirne.blech", { laut: clamp(e.v / 24, 0.2, 0.8), hoehe: 0.8 }, 120); for (let i = 0; i < 6; i += 1) teil(R.licht, S.f + 0.6, e.y, 4 + Math.random() * 8, streu(8), 0.3, 0.3, { f: "#ffe08a", hell: 1, dazu: 1 }); } else if (e.art === "aus") ende(e);
     }
   }
 
@@ -1543,8 +1545,8 @@
     state.nachlauf = { x: S.x, y: S.y, vx: S.vx, vy: S.vy };
     state.blitz = ruhig() ? 0.2 : 0.6; state.stoss = 1;
     kids()?.vibrate?.([40, 60, 120]);
-    if (e.grund === "mauer") { ton("blech", { laut: 1, hoehe: 0.6 }, 0); ton("einsturz", { laut: 0.9 }, 0); aufbrechen(bauVon(H), H.x0, 1.6, 2.4, 6, 4); } else {
-      ton("stein", { laut: 1, hoehe: 0.9 }, 0); ton("glas", { laut: 0.8, hoehe: 1.2 }, 0); ton("pfiff", { laut: 0.9, hoehe: 0.7 }, 0);
+    if (e.grund === "mauer") { ton("abbruchbirne.blech", { laut: 1, hoehe: 0.6 }, 0); ton("abbruchbirne.einsturz", { laut: 0.9 }, 0); aufbrechen(bauVon(H), H.x0, 1.6, 2.4, 6, 4); } else {
+      ton("abbruchbirne.stein", { laut: 1, hoehe: 0.9 }, 0); ton("abbruchbirne.glas", { laut: 0.8, hoehe: 1.2 }, 0); ton("abbruchbirne.pfiff", { laut: 0.9, hoehe: 0.7 }, 0);
       const B = bauVon(H); B.schrei = 2;
       if (e.grund === "denkmal" || e.grund === "bewohnt") aufbrechen(B, S.x, S.y, 2.6, S.vx * 0.4, 4);
     }
@@ -1559,7 +1561,7 @@
     D.t += dt;
     if (!D.los && D.t > 0.16) {
       D.los = true;
-      if (D.wie !== "mauer") { const B = bauVon(D.H); B.rahmen = 0; for (let i = 0; i < 18; i += 1) teil(R.weiss1, D.H.x0 + Math.random() * D.H.w, Math.random() * D.H.k * 3, streu(8), 4 + Math.random() * 9, 0.5, 1.3, { f: P.gold, bx: 1.8, by: 0.45, vw: streu(10), prallt: 0.3, hell: 0.7 }); einsturz(B, 0, S.vx >= 0 ? 1 : -1, "ende", 0); ton("einsturz", { laut: 0.9 }, 0); }
+      if (D.wie !== "mauer") { const B = bauVon(D.H); B.rahmen = 0; for (let i = 0; i < 18; i += 1) teil(R.weiss1, D.H.x0 + Math.random() * D.H.w, Math.random() * D.H.k * 3, streu(8), 4 + Math.random() * 9, 0.5, 1.3, { f: P.gold, bx: 1.8, by: 0.45, vw: streu(10), prallt: 0.3, hell: 0.7 }); einsturz(B, 0, S.vx >= 0 ? 1 : -1, "ende", 0); ton("abbruchbirne.einsturz", { laut: 0.9 }, 0); }
     }
     // Die Kugel schwingt aus – am schrägen Ausleger, wenn der Kran kippt.
     N.vy -= K.G * dt; N.x += N.vx * dt; N.y += N.vy * dt;
@@ -1710,6 +1712,8 @@
   function maleFerne() {
     const W = view.cssW, H = view.cssH, s = view.s, gy = view.boden * s, hh = H - gy, wx = cam.zx * s, wy = cam.zy * s;
     kamera(1, 0, 0); blatt(1);
+    // Rückt der Blick heran, schaut unter der Ferne ein Streifen hervor.
+    pinsel(licht.dunst, 1, 1); kasten(0, gy - 5 * s, W, 5 * s);
     verlauf(0, gy - 4, W, hh * 0.46 + 4, licht.unten, 1, licht.mitte, 1); verlauf(0, gy + hh * 0.46, W, hh * 0.54 + 2, licht.mitte, 1, licht.oben, 1);
     if (licht.nacht > 0.35) for (const [x, y, g, p] of HIMMEL_STERNE) { pinsel("#f4f2ff", (licht.nacht - 0.35) * (0.7 + 0.3 * Math.sin(state.zeit * 2 + p)), 1); dreh(R.licht, x * W, gy + hh * (0.35 + 0.65 * y), g * 2.6, g * 2.6); }
     // Die Sonne und ihr Strahlenkranz, wie auf den alten Plakaten.
@@ -1844,11 +1848,24 @@
       } else { pinsel(T.f, a, Math.max(T.hell, schein(T.x) * 0.7), T.dazu); dreh(T.r, T.x, T.y, T.bx, T.by, T.w); }
     }
   }
+  // Steht gleich rechts vom Bild etwas Goldenes, glüht dort der Rand, und eine
+  // Fahne zeigt sich: Niemand schwingt blind ins Denkmal.
+  function maleVoraus() {
+    const S = state.S, r = cam.l + view.breit / (cam.s / view.s);
+    for (let i = S.i0; i < S.h.length; i += 1) {
+      const H = S.h[i]; if (H.x0 > r + 8) break;
+      if (H.x0 < r - 0.6 || (H.art !== "denkmal" && H.frei)) continue;
+      const a = clamp((r + 8 - H.x0) / 2.5, 0, 1) * (0.75 + 0.25 * Math.sin(state.zeit * 7));
+      blatt(1); pinsel(P.gold, a, 1); kasten(r - 0.34, 0, 0.4, 7); pinsel(P.gold, a * 0.55, 1, 0.7); dreh(R.licht, r, 3.5, 5, 11);
+      pinsel(P.tinte, a, 1); kasten(r - 2.5, 7.4, 0.12, 2.5); pinsel(WEISS, a, 1); steh(R.fahne, r - 2.4, 8.7);
+      return;
+    }
+  }
   function maleSchilder() {
     blatt(1);
     for (const Z of state.schilder) {
       const u = 1 - Z.l / Z.max, g = (1.25 + 0.34 * Math.min(6, Z.m)) * (u < 0.12 ? 0.4 + 5.6 * u : u < 0.2 ? 1.07 - (u - 0.12) * 0.9 : 1), t = `+${Z.p}`, b = 0.68 * g, a = u > 0.75 ? (1 - u) * 4 : 1;
-      const x0 = clamp(Z.x, cam.l + (t.length * b) / 2 + 0.3, cam.l + view.breit - (t.length * b) / 2 - 0.3), y = Z.y + 3.4 * (1 - (1 - u) * (1 - u));
+      const x0 = clamp(Z.x, cam.l + (t.length * b) / 2 + 0.3, cam.l + view.breit - (t.length * b) / 2 - 0.3), y = Z.y + 2.2 * (1 - (1 - u) * (1 - u));
       if (Z.m > 1) { pinsel("#e3241b", a * 0.96, 1); dreh(R.stern, x0, y, g * (1.7 + t.length * 0.42), g * 1.9, 0.2 * Math.sin(Z.x)); }
       pinsel(Z.m > 1 ? "#ffe45c" : "#ffffff", a, 1);
       for (let i = 0; i < t.length; i += 1) dreh(R[`z${t[i]}`], x0 + (i - (t.length - 1) / 2) * b, y, 0.74 * g, g);
@@ -1872,7 +1889,11 @@
     if (bild.ok) { if (gl.isContextLost()) return; gl.viewport(0, 0, canvas.width, canvas.height); } else { fg ||= canvas.getContext("2d"); if (!fg) return; fg.setTransform(1, 0, 0, 1, 0, 0); }
     toenen(licht.mal, licht.dazu);
     state.geister.length = 0;
-    if (gegner && state.phase !== "bereit") (window.LernappGeist?.orte?.(gegner) || []).forEach((G) => { if (!G.ziel) state.geister.push(G); });
+    if (gegner && state.phase !== "bereit") (window.LernappGeist?.orte?.(gegner) || []).forEach((geist) => {
+      // Wem zugeschaut wird, der ist schon der Kran selbst.
+      if (geist.ziel) return;
+      state.geister.push(geist);
+    });
     maleFerne();
     kamera(cam.s, cam.l, cam.u);
     maleStrasse();
@@ -1891,6 +1912,7 @@
     maleKran();
     malePuffs(true);
     maleKugel();
+    if (state.phase !== "ende") maleVoraus();
     maleSchilder();
     if (state.blitz > 0.02) { pinsel("#fffdf0", state.blitz * state.blitz, 1); kasten(cam.l - 2, cam.u - 2, view.breit + 4, view.hoch + 6); }
     ausgeben();
@@ -1909,7 +1931,7 @@
   // ---------------------------------------------------------------------------
   // Alle drei Schritte (33 ms) zählt die Hand: Dort wird sie gelesen,
   // gerundet und aufgezeichnet – der Kern rechnet nur mit diesen Zahlen.
-  const EIN = 3;
+  const EIN = K.EIN;
   let bildDt = 0;
   const ortVon = (S) => ({ a: state.zx, b: state.zl, c: Math.round(S.f * 10) });
   function handLesen(S) {
@@ -2009,7 +2031,7 @@
     // Hochkant ist wenig Platz: Holt die Laufkatze nach rechts aus, blickt das
     // Bild mit – aber nie so weit, dass man die nächste Mauer aus den Augen verliert.
     const weit = clamp((Math.max(o.kx, o.x - o.f) - 7) * 0.8, 0, misch(2.6, 7, clamp((S.nah - 5) / 6, 0, 1))) * clamp((30 - view.breit) / 6, 0, 1);
-    state.schwenk += ((state.phase === "bereit" ? 0 : weit) - state.schwenk) * Math.min(1, dt * 3.6);
+    state.schwenk += ((state.phase === "bereit" ? 0 : weit) - state.schwenk) * Math.min(1, dt * 5);
     // Der Blick fährt mit dem Kran. Bei einem grossen Schlag rückt er heran,
     // am Ende geht er zu dem, woran es lag.
     const D = state.tod, u = D ? clamp(D.t / 0.8, 0, 1) : 0, z = ruhig() ? 0 : 0.035 * state.zoom * state.zoom + 0.16 * u * u * (3 - 2 * u), s1 = view.s * (1 + z);
@@ -2036,7 +2058,7 @@
     V.H.k = 1; V.rest = 0.55;
     teil(R.stern, x, y, 0, 0, 3.6, 0.11, { f: "#fffbe0", fall: 0, hell: 1, wuchs: 9 });
     state.stoss = 0.7; state.zoom = 0.7; state.ruckV -= 5; hopsen(x, 1);
-    ton("stein", { laut: 0.8 }, 0); ton("einsturz", { laut: 0.8 }, 0);
+    ton("abbruchbirne.stein", { laut: 0.8 }, 0); ton("abbruchbirne.einsturz", { laut: 0.8 }, 0);
   }
   function vorspannTakt(dt) {
     const V = state.vorspann;
@@ -2109,17 +2131,17 @@
       if (H.x0 > cam.l + view.breit - 3 || H.x0 > S.f + 19) break;
       if (H.x1 < S.f + 1) continue;
       const n = H.art === "denkmal" ? "denkmal" : H.raeumt && !H.frei ? "raeumt" : !H.tot && H.neu && HINWEIS[H.art] ? H.art : null;
-      if (n && H.neu && da(n)) return [n, x, H.k * H.h + (n === "denkmal" ? 6.2 : 1.8)];
+      if (n && H.neu && da(n) && (n !== "kamin" || H.k === H.n)) return [n, x, Math.max(12.4, H.k * H.h + 1.8)];
       if (H.tot) continue;
       if (S.haeuser === 0 && state.neuling) return ["schwung", S.f + 6.5, 15.2];
-      if (S.haeuser < 3 && S.meist < 2 && state.neuling) return ["seil", x, H.k * H.h + 4.2];
+      if (S.haeuser < 3 && S.meist < 2 && state.neuling) return ["seil", x, 12.4];
       break;
     }
     return null;
   }
   function hinweisTakt() {
     if (!hinweisEl) return;
-    const w = state.phase === "spiel" && !state.endet ? hinweisWaehlen() : null, n = w ? w[0] : "";
+    const w = state.phase === "spiel" && !state.endet && !state.hinweiseAus ? hinweisWaehlen() : null, n = w ? w[0] : "";
     if (n !== state.hinweis) {
       if (state.hinweis && !gesehen[state.hinweis]) { gesehen[state.hinweis] = 1; try { window.localStorage.setItem(HINWEIS_KEY, JSON.stringify(gesehen)); } catch { /* ohne Speicher */ } }
       state.hinweis = n;
@@ -2282,10 +2304,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "wreckingBall", fassung: FASSUNG, zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "wreckingBall", fassung: "a1", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "wreckingBall", host, art: "tempo", fassung: FASSUNG, alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "wreckingBall", host, art: "tempo", fassung: "a1", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();
