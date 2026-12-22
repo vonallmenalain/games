@@ -12,7 +12,7 @@
       SICHER: 3, BLOCK: 6, FILM: 12,
       // Das Tempo: im ersten Block 1, dann je Block T_PLUS schneller, ab dem
       // T_KNICK. Block noch einmal T_MEHR je Block dazu.
-      T_PLUS: 0.31, T_KNICK: 4, T_MEHR: 0.14,
+      T_PLUS: 0.38, T_KNICK: 4, T_MEHR: 0.14,
       // Punkte: je Kanal PUNKTE, dazu 0 bis BONUS für Genauigkeit oder Mut; im
       // Film je Hürde FILM_STUECK und fürs Durchhalten FILM_GANZ.
       PUNKTE: 10, BONUS: 5, FILM_STUECK: 5, FILM_GANZ: 20,
@@ -53,7 +53,8 @@
     function wischen(Z, dt, E) {
       const W = Z.wi || (Z.wi = { x: 0, y: 0, zu: false });
       if (W.zu) {
-        if (!E.an || (Math.abs(E.dx) + Math.abs(E.dy) < 0.3 && E.probe)) { W.zu = false; W.x = 0; W.y = 0; }
+        // Erst wenn die Hand ruht oder neu ansetzt, zählt der nächste Wischer.
+        if (E.neu || (E.probe && Math.abs(E.dx) + Math.abs(E.dy) < 0.3)) { W.zu = false; W.x = 0; W.y = 0; }
         else return "";
       }
       const k = Math.exp(-dt / 0.16);
@@ -730,7 +731,7 @@
         if (w !== o.ri) { weg(Z, "in die falsche Richtung gewischt"); return; }
         Z.gehoben = !E.an;
         o.weg = 0; Z.i += 1; Z.seit = Z.t; Z.ev = "wisch";
-        if (Z.i >= Z.wolken.length) gut(Z, 8.2 * (1 - Z.t / Z.dauer) + 0.2);
+        if (Z.i >= Z.wolken.length) gut(Z, 7 * (1 - 1.6 * Z.t / Z.dauer));
       },
       ende: (Z) => weg(Z, "die Stadt liegt noch im Regen"),
       pilot(Z, p, A) {

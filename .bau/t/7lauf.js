@@ -78,7 +78,7 @@
       if (e.art === "schalten" || e.art === "vorspann" || e.art === "pause") umgeschaltet(S, e.art);
       if (still) continue;
       if (e.art === "schalten") { ton("klack", { laut: 0.6 }); ton("schnee", { laut: 0.24 }); laune("wach"); } else if (e.art === "vorspann") { ton("klack", { laut: 0.6 }); ton("film", { laut: 0.5 }); laune("wach"); } else if (e.art === "pause") { ton("klack", { laut: 0.5 }); ton("pause", { laut: 0.5 }); laune("ruhig"); tagWechsel(S.pkt.block); } else if (e.art === "ev") {
-        if (e.was === "glocke") ton("glocke", { laut: 0.75, note: 76 }); else if (e.was === "blitz") ton("weg", { laut: 0.45 }); else if (e.was === "klatsch") ton("klatsch", { laut: 0.7, hoehe: 0.8 }); else if (e.was === "stoer" || e.was === "boe") ton("schnee", { laut: 0.35 }); else if (PUNKT_TON[e.was]) ton("tipp", { laut: 0.5, hoehe: PUNKT_TON[e.was] });
+        if (e.was === "glocke") ton("glocke", { laut: 0.75, note: 76 }); else if (e.was === "blitz") ton("klatsch", { laut: 0.7, hoehe: 0.5 }); else if (e.was === "klatsch") ton("klatsch", { laut: 0.7, hoehe: 0.8 }); else if (e.was === "stoer" || e.was === "boe") ton("schnee", { laut: 0.35 }); else if (PUNKT_TON[e.was]) ton("tipp", { laut: 0.5, hoehe: PUNKT_TON[e.was] });
       } else if (e.art === "stueck") { ton("tipp", { laut: 0.7, hoehe: 1.5 }); plusZeigen(`+${e.plus}`, "", 0.5); } else if (e.art === "gut") {
         ton("gut", { laut: 0.5, note: 79 + (e.bonus || 0) }); if (e.film) ton("sieg", { laut: 0.6 });
         const z = FUER[e.id];
@@ -99,10 +99,10 @@
   // überall. Links und rechts ist die Seite, auf der zuletzt gedrückt wurde.
   // Alles wird in Achteln einer Einheit gerechnet: So steht es auch in der
   // Aufzeichnung (a, b), und der Lauf lässt sich genau nachrechnen.
-  const hand = { finger: new Map(), oben: null, x: 0, y: 0, mx: null, tipp: false, tippLi: false, tippRe: false, puls: false, taste: { an: false, li: false, re: false, ho: false, ru: false }, schub: { x: 0, y: 0 } };
+  const hand = { finger: new Map(), oben: null, x: 0, y: 0, mx: null, tipp: false, tippLi: false, tippRe: false, puls: false, lauf: 0, taste: { an: false, li: false, re: false, ho: false, ru: false }, schub: { x: 0, y: 0 } };
   const ein = { an: false, li: false, re: false, zx: 0, zy: 0, probe: false };
   function handLeer() {
-    hand.finger.clear(); hand.oben = null; hand.tipp = false; hand.tippLi = false; hand.tippRe = false; hand.puls = false; hand.x = 0; hand.y = 0; hand.schub.x = 0; hand.schub.y = 0;
+    hand.finger.clear(); hand.oben = null; hand.tipp = false; hand.tippLi = false; hand.tippRe = false; hand.puls = false; hand.lauf = 0; hand.x = 0; hand.y = 0; hand.schub.x = 0; hand.schub.y = 0;
     for (const k of Object.keys(hand.taste)) hand.taste[k] = false;
     ein.an = false; ein.li = false; ein.re = false; ein.zx = 0; ein.zy = 0; ein.probe = false;
   }
@@ -115,8 +115,12 @@
     const T = hand.taste, art = geste();
     if (probe) {
       const s = (K.EIN * K.TAKT_MS) / 1000;
-      if (T.li !== T.re) { const r = T.re ? 1 : -1; if (art === "waag") hand.x += r * 128 * s; }
-      if (T.ho !== T.ru) { const r = T.ru ? 1 : -1; if (art === "senk") hand.y += r * 62 * s; }
+      // Führen mit den Pfeilen: erst sachte, gehalten schneller.
+      const fuehrt = (art === "waag" && T.li !== T.re) || (art === "senk" && T.ho !== T.ru);
+      hand.lauf = fuehrt ? hand.lauf + s : 0;
+      const q = Math.min(1, hand.lauf / 0.2);
+      if (fuehrt && art === "waag") hand.x += (T.re ? 1 : -1) * lerp(90, 170, q) * s;
+      if (fuehrt && art === "senk") hand.y += (T.ru ? 1 : -1) * lerp(52, 140, q) * s;
       // Ein Tastendruck ist ein ganzer Wisch oder ein Zug der Säge.
       const sx = klemm(hand.schub.x, -11, 11), sy = klemm(hand.schub.y, -11, 11);
       hand.x += sx; hand.y += sy; hand.schub.x -= sx; hand.schub.y -= sy;
@@ -313,22 +317,35 @@
   // ---------------------------------------------------------------------------
   // buehne: der gemalte Grund des laufenden Kanals und das letzte Bild des
   // vorigen (es fällt beim Umschalten zu einem Strich zusammen).
-  const buehne = { grund: [flaeche(4, 4)], letztes: flaeche(4, 4), fuer: null, titel: null };
+  const buehne = { grund: [flaeche(4, 4)], letztes: flaeche(4, 4), fuer: null, nr: -1, stand: 0 };
   function umgeschaltet(S, art) {
     state.bildZeit = 0; buehne.fuer = null; buehne.art = art;
     const c = buehne.letztes.getContext("2d"); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(canvas, 0, 0);
   }
+  // Der nächste Kanal entsteht, solange das alte Bild zusammenfällt und das
+  // Schneegestöber läuft: in jedem Bild ein Häppchen – erst der Grund, dann
+  // die Figuren, dann einmal alles antippen, damit der Browser es wirklich
+  // rastert. So ruckt nichts, wenn das neue Bild erscheint.
+  function vorarbeiten(S) {
+    if (buehne.fuer !== S || buehne.nr !== S.nr) { buehne.fuer = S; buehne.nr = S.nr; buehne.stand = 0; }
+    const k = buehne.grund[0], p = S.pkt, n = buehne.stand;
+    if (n < 0) return;
+    buehne.stand += 1;
+    if (n === 0) {
+      const c = k.getContext("2d");
+      c.setTransform(bau.u, 0, 0, bau.u, 0, 0); c.globalAlpha = 1;
+      if (p.art === "pause") { testbildMalen(c, p.block, "SENDEPAUSE"); return; }
+      aufraeumen(S.Z.id, "");
+      BILD[S.Z.id].hg(c, S.Z, malWuerfel(1));
+    } else if (n === 1) { g.drawImage(k, 0, 0, 1, 1, 0, 0, 1, 1); if (p.art !== "pause") wortBild(KANAL[S.Z.id].wort); } else if (n === 2) { if (p.art !== "pause") BILD[S.Z.id].vorher?.(S.Z); } else {
+      const L = [...lager.values()], von = (n - 3) * 3;
+      if (von >= L.length) { buehne.stand = -1; return; }
+      for (const q of L.slice(von, von + 3)) g.drawImage(q, 0, 0, 1, 1, 0, 0, 1, 1);
+    }
+  }
   function grundHolen(S) {
-    if (buehne.fuer === S && buehne.nr === S.nr) return;
-    buehne.fuer = S; buehne.nr = S.nr;
-    const k = buehne.grund[0], c = k.getContext("2d");
-    c.setTransform(bau.u, 0, 0, bau.u, 0, 0); c.globalAlpha = 1;
-    const p = S.pkt;
-    if (p.art === "pause") { testbildMalen(c, p.block, "SENDEPAUSE"); return; }
-    aufraeumen(S.Z.id, "");
-    BILD[S.Z.id].hg(c, S.Z, malWuerfel(1));
-    BILD[S.Z.id].vorher?.(S.Z);
-    wortBild(KANAL[S.Z.id].wort);
+    if (buehne.fuer !== S || buehne.nr !== S.nr) { buehne.fuer = S; buehne.nr = S.nr; buehne.stand = 0; }
+    while (buehne.stand >= 0 && buehne.stand < 3) vorarbeiten(S);
   }
 
   const einheiten = (c) => c.setTransform(bau.u, 0, 0, bau.u, 0, 0);
@@ -363,10 +380,11 @@
     const vor = S.phase === "vor" || S.phase === "vorspann" || S.phase === "pause", t = S.pt + rest / 1000;
     const strich = 0.085, schnee = strich + Math.min(0.17, S.pd * 0.3);
     if (vor && t < schnee) {
+      vorarbeiten(S);
       if (t < strich) {
         const k = 1 - t / strich; c.fillStyle = "#050409"; c.fillRect(0, 0, bau.b, bau.h);
         const hh = Math.max(bau.u * 0.8, bau.h * k * k); c.drawImage(buehne.letztes, 0, (bau.h - hh) / 2, bau.b, hh); c.globalAlpha = 0.25 + 0.75 * (1 - k); c.fillStyle = "#eef6ff"; c.fillRect(0, (bau.h - hh) / 2, bau.b, hh); c.globalAlpha = 1;
-      } else { rauschen(c, bau.b, bau.h); grundHolen(S); }
+      } else rauschen(c, bau.b, bau.h);
       einheiten(c); schaltAnzeige(c, S, t); return;
     }
     grundHolen(S);
@@ -409,7 +427,7 @@
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(buehne.grund[0], 0, 0); einheiten(c);
     const k = klemm((t - 0.3) / Math.max(0.1, S.pd - 0.45), 0, 1);
     for (let i = 0; i < 12; i += 1) re(c, 24 + i * 4.4, 55.6, 3.6, 3.6, i < k * 12.4 ? "#ffe14a" : "rgba(255,255,255,.2)");
-    if (Math.floor(t * 7) % 2) { for (let i = 0; i < 3; i += 1) vl(c, [74 + i * 3.4, 47, 77.4 + i * 3.4, 50.4, 74 + i * 3.4, 53.8], "#ffe14a"); }
+    if (Math.floor(t * 7) % 2) { for (let i = 0; i < 3; i += 1) vl(c, [70 + i * 4, 46.6, 73.8 + i * 4, 50.4, 70 + i * 4, 54.2], "#ffe14a"); }
   }
 
   // Kanalnummer im Schnee, dazu schon das nächste Wort.
@@ -422,8 +440,9 @@
   function wortMalen(c, S, t, laeuft) {
     const Z = S.Z; if (!Z) return;
     const eigen = BILD[Z.id].wort?.(Z), w = eigen && laeuft ? eigen : KANAL[Z.id].wort, k = wortBild(w), art = KANAL[Z.id].geste;
-    const bleibt = Z.st === 1 && !Z.film ? 0.42 : 0.16;
-    const weg = laeuft ? weich((t - bleibt) / 0.24) : 0, auf = laeuft ? 1 : federn(t / 0.16);
+    // Kurz vor dem Beginn fliegt es weg: Dann ist das Bild frei.
+    const bis = laeuft ? t : S.phase === "vor" ? S.pt - S.pd : -9;
+    const weg = weich((bis + (Z.st === 1 ? 0.08 : 0.15)) / 0.22), auf = laeuft ? 1 : federn(t / 0.16);
     if (auf <= 0.02) return;
     const neu = eigen && laeuft ? 1 + 0.5 * klemm(1 - (Z.t - (Z.ts || 0)) / 0.2, 0, 1) : 1;
     const wb = wortBreite(w) * 0.42, g0 = lerp(1, 0.42, weg) * auf, x = lerp(50, 9 + wb / 2, weg), y = lerp(37, 9.4, weg);

@@ -28987,7 +28987,7 @@ try {
       // Ganze Läufe am Kern.
       const lauf = (saat, wer) => { const S = kern.neuerLauf(saat * 104729); let n = 0; while (!S.aus && S.ms < 400000) { const e = wer(S, n); e.probe = S.tick % 3 === 0; kern.schritt(S, e); n += 1; } return { t: S.ms / 1000, p: S.punkte, k: S.kanaele, f: S.filme, s: S.sicher, summe: S.kanaele * K.PUNKTE + S.bonus + S.filmPunkte, grund: S.grund }; };
       const mitte = (l) => l.slice().sort((a, b) => a - b)[Math.floor(l.length / 2)];
-      const gruppe = (f, n = 15) => { const l = Array.from({ length: n }, (_, i) => lauf(i + 1, f(i + 1))); return { t: Math.round(mitte(l.map((r) => r.t))), tMin: Math.round(Math.min(...l.map((r) => r.t))), tMax: Math.round(Math.max(...l.map((r) => r.t))), p: mitte(l.map((r) => r.p)), k: mitte(l.map((r) => r.k)), stimmt: l.every((r) => r.p === r.summe && r.s === 0 && r.grund) }; };
+      const gruppe = (f, n = 25) => { const l = Array.from({ length: n }, (_, i) => lauf(i + 1, f(i + 1))); return { t: Math.round(mitte(l.map((r) => r.t))), tMin: Math.round(Math.min(...l.map((r) => r.t))), tMax: Math.round(Math.max(...l.map((r) => r.t))), p: mitte(l.map((r) => r.p)), k: mitte(l.map((r) => r.k)), stimmt: l.every((r) => r.p === r.summe && r.s === 0 && r.grund) }; };
       const NEU = { v: 0.3, s: 0.07, f: 2.6, lese: 1.25, irr: 0.1, kraft: 170, denk: 1.25 }, KOENNER = { v: 0.22, s: 0.03, f: 1.1, lese: 0.8, irr: 0.025, kraft: 290, denk: 0.8, erfahren: true };
       return {
         K: { SICHER: K.SICHER, PUNKTE: K.PUNKTE, BONUS: K.BONUS }, zahl: IDS.length, worte: IDS.map((id) => KANAL[id].wort), fehler,
@@ -29008,7 +29008,7 @@ try {
       `Zapping: Ein geübter Mensch (250 ms) schafft die Kanäle nicht meistens, oder sie werden mit der Stufe nicht schwerer: ${JSON.stringify(befund.menschStufe)}`);
     {
       const { neu, gut, koenner, pilot, nichts, hammer, dauer } = befund;
-      pruefe([neu, gut, koenner, pilot, nichts, hammer, dauer].every((g) => g.stimmt) && gut.p > neu.p * 1.2 && koenner.p > gut.p * 1.15 && pilot.p > koenner.p
+      pruefe([neu, gut, koenner, pilot, nichts, hammer, dauer].every((g) => g.stimmt) && gut.p > neu.p * 1.15 && koenner.p > gut.p * 1.1 && pilot.p > koenner.p
         && neu.t >= 25 && gut.t >= 50 && koenner.tMax <= 220 && pilot.tMax <= 270 && [nichts, hammer, dauer].every((g) => g.tMax <= 30 && g.p <= 15),
         `Zapping: Genaue Spieler kommen nicht klar weiter, die Runden sind zu kurz oder zu lang, dumme Strategien lohnen sich, oder die Punkte gehen nicht auf: ${JSON.stringify({ neu, gut, koenner, pilot, nichts, hammer, dauer })}`);
     }

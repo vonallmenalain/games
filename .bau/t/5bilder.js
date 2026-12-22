@@ -174,7 +174,9 @@
         const o = Z.schlag[Z.aus < 0 ? Z.i : Z.i - 1] || s, fehl = Z.aus < 0;
         const bx = o.x, zx = fehl ? o.x : Z.x, zy = fehl ? 80 : 44;
         if (t < 0.06) { c.globalAlpha = 0.75; re(c, 0, 0, B, H, "#fffdf4"); c.globalAlpha = 1; }
-        c.globalAlpha = 1 - t / 0.42; let px = bx, py = 25; c.beginPath(); c.moveTo(px, py); for (let i = 1; i <= 6; i += 1) { px = lerp(bx, zx, i / 6) + (i < 6 ? Math.sin(i * 12.9 + bx) * 4.4 : 0); py = lerp(25, zy, i / 6); c.lineTo(px, py); } st(c, "#15171d", 3.4); st(c, "#c8281e", 1.5);
+        c.globalAlpha = 1 - t / 0.42; const L = [bx, 25], n = fehl ? 9 : 6; for (let i = 1; i <= n; i += 1) { const k = i / n, q = i < n ? (i % 2 ? 1 : -1) * (2.6 + Math.sin(i * 12.9 + bx) * 1.5) : 0; L.push(lerp(bx, zx, k) + q, lerp(25, zy, k) - (i % 2 && i < n ? 2.2 : 0)); }
+        c.lineJoin = "miter"; const zug = (P, w, f) => { c.beginPath(); c.moveTo(P[0], P[1]); for (let i = 2; i < P.length; i += 2) c.lineTo(P[i], P[i + 1]); c.strokeStyle = f; c.lineWidth = w; c.lineCap = "round"; c.stroke(); };
+        const ast = (i, s) => [L[i], L[i + 1], L[i] + s * 5, L[i + 1] + 4, L[i] + s * 4, L[i + 1] + 7, L[i] + s * 10, L[i + 1] + 13]; for (const [w, f] of [[3.2, "#15171d"], [1.5, "#c8281e"], [0.5, "#fff6e0"]]) { zug(L, w, f); if (w > 1) { zug(ast(4, 1), w * 0.5, f); zug(ast(6, -1), w * 0.45, f); } } c.lineJoin = "round";
         if (!fehl) for (let i = 0; i < 9; i += 1) { const w = i * 0.7; str(c, zx + Math.cos(w) * (3 + t * 14), zy + Math.sin(w) * (3 + t * 14), zx + Math.cos(w) * (6 + t * 30), zy + Math.sin(w) * (6 + t * 30), "#c8281e", 0.8); } else for (let i = 0; i < 10; i += 1) { const q = (i - 4.5) * 2; kr(c, bx + q * (1 + t * 5), 79 - t * (60 - Math.abs(q) * 4) + t * t * 160, 1.5, "#1a1c23"); }
         c.globalAlpha = 1;
       }

@@ -319,7 +319,7 @@
       // Der Bauernhof und das Zielkreuz
       for (const [x, y, w, h, f] of [[72, 40, 8, 5, "#b4412c"], [82, 44, 5, 8, "#8f3323"], [73, 48, 5, 4, "#c9583c"]]) { re(c, x + 0.6, y + 0.8, w, h, "rgba(20,40,10,.5)"); re(c, x, y, w, h / 2, f); re(c, x, y + h / 2, w, h / 2, "#7a2a1c"); }
       kr(c, 62, 54, 5.4, "#f7f3e2"); kr(c, 62, 54, 3.8, "#e4382c"); kr(c, 62, 54, 2, "#f7f3e2");
-    }),
+    }, 0.8),
     wolke: () => vorrat("schirm:wolke", 40, 26, (c) => { const r = malWuerfel(127); for (let i = 0; i < 24; i += 1) { const x = 9 + r() * 22, y = 8 + r() * 10, q = 4 + r() * 5; c.fillStyle = rgrad(c, x, y, 0, q, 0, "rgba(255,255,255,.62)", 0.6, "rgba(255,255,255,.34)", 1, "rgba(255,255,255,0)"); c.fillRect(x - q, y - q, 2 * q, 2 * q); } }, 0.6),
     springer: () => vorrat("schirm:s", 34, 34, (c) => {
       const O = "#ff6a1f", D = "#b83c08";
