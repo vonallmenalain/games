@@ -159,6 +159,7 @@
     { id: "boxingBooth", titel: "Boxbude", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.boxbude", einheit: "Punkte" },
     { id: "champagneTray", titel: "Champagner", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.champagner", einheit: "Punkte" },
     { id: "wreckingBall", titel: "Abbruchbirne", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.abbruchbirne", einheit: "Punkte" },
+    { id: "flagThrow", titel: "Fahnenschwinger", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.fahnenschwinger", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

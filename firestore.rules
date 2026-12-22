@@ -158,6 +158,9 @@ service cloud.firestore {
         "boxingBooth",
         "champagneTray",
         "wreckingBall",
+        "flagThrow",
+        "swissWrestling",
+        "primaDonna",
       ];
     }
 
