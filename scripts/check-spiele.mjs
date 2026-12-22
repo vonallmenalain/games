@@ -30924,6 +30924,19 @@ try {
     });
     await kontext.close();
   }
+  {
+    // Auf kurzen Schirmen – ein kleines Handy, ein iPhone mit eingeblendeter
+    // Browserleiste – steht der Satz vor dem Start ganz im Bild.
+    for (const [width, height] of [[320, 568], [375, 553], [844, 390]]) {
+      const { kontext, seite } = await neueSeite({ width, height }, { handy: true });
+      await seite.goto(`${BASIS}/apfelschuss`, { waitUntil: "load" });
+      await seite.waitForFunction(() => window.LernappApfelschuss?.view?.cssW > 0 && document.querySelector(".aps-prompt")?.textContent, null, { timeout: 8000 });
+      await seite.waitForTimeout(300);
+      const satz = await seite.evaluate(() => { const r = document.querySelector(".aps-prompt").getBoundingClientRect(); return { oben: Math.round(r.top), unten: Math.round(r.bottom), hoehe: window.innerHeight }; });
+      pruefe(satz.oben > 0 && satz.unten <= satz.hoehe && satz.unten > satz.oben + 10, `Apfelschuss: Auf ${width}×${height} steht der Satz vor dem Start nicht ganz im Bild: ${JSON.stringify(satz)}`);
+      await kontext.close();
+    }
+  }
 
   // --- 4g94. Jahreszeiten: Ein Tipp macht aus dem Sommer den Winter ----
   // Eine Hirtin rennt von selbst durch die Alpen, immer schneller; jeder Tipp
