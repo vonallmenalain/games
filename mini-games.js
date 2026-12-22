@@ -226,8 +226,9 @@
   // Anlegen eines Turniers stehen sie danach gruppiert (admin.js). Was hier
   // steht, ist die Vorgabe; der Admin teilt im Adminbereich selbst ein, und
   // das steht dann in config/miniGames (cloud.js, tiers). Ein Spiel, das in
-  // keiner der beiden Listen steht, ist Tier 3. TTop, Tier 4 und 5 sind in
-  // der Vorgabe leer – dorthin teilt nur der Admin ein.
+  // keiner der beiden Listen steht, ist Tier 3. Neue Spiele
+  // beginnen in Tier Neu (9). TTop, Tier 4 und 5 sind in der Vorgabe leer –
+  // dorthin teilt nur der Admin ein.
   const TIERS_VORGABE = {
     towerStack: 1, bridgeBuilder: 1, vineSwing: 1, tunnelFlight: 1, driftRace: 1, hillGlide: 1,
     leafFlow: 2, dartWheel: 2, planetHop: 2, boilerRoom: 2,
@@ -361,31 +362,31 @@
     // Laternenanzünder: Der Finger hebt und senkt die Stange – jede Laterne, die die Flamme an der Spitze berührt,
     // brennt und erhellt die Gasse; wer an ein Schild, einen Balkon oder eine Leine stösst, bricht die Stange.
     lampLighter: 1,
-    // Klavierzügler: neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben, es kommt zu seinen Lieblingen
-    // und wird dort beurteilt.
-    pianoHoist: 1,
-    // Trychler: neu im Dezember 2026, vorerst zuoberst zum Ausprobieren.
-    bellRinger: 1,
-    // Apfelschuss: Neu (Dezember 2026), noch nicht eingestuft
-    appleShot: 1,
+    // Ab hier Tier Neu (9): Dort testet der Admin neue Spiele, bevor er sie einteilt. Ein neues Spiel beginnt hier.
+    // Klavierzügler: neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben.
+    pianoHoist: 9,
+    // Trychler: neu im Dezember 2026.
+    bellRinger: 9,
+    // Apfelschuss: neu im Dezember 2026.
+    appleShot: 9,
     // Musketier: Fechten mit zwei Eingaben (links, rechts) auf einem Plakat aus Papier und Tusche; Reichweite und
     // Takt lesen, je Blatt ein Ort und ein Duell.
-    musketeer: 1,
+    musketeer: 9,
     // Motte: freies Ausweichen vor Funkenmustern, nah am Feuer gibt es mehr – neu im Dezember 2026
-    mothFlame: 1,
+    mothFlame: 9,
     // Kaleidoskop: Der Finger führt eine Glasperle, ihre Spiegelbilder ziehen genau gespiegelt mit – alle dürfen
     // Edelsteine holen, keines darf eine Scherbe berühren; mit jeder Stufe fällt das Glas in ein neues Muster
     // (kaleidoskop.js, Dezember 2026).
-    kaleidoscope: 1,
-    // Zapping: Neu im Dezember 2026, noch nicht bewertet
-    channelZap: 1,
+    kaleidoscope: 9,
+    // Zapping: neu im Dezember 2026.
+    channelZap: 9,
     // Rösselsprung: Rösselschritte auf brechendem Marmor (Dezember 2026)
-    knightRun: 1,
+    knightRun: 9,
     // Jahreszeiten: neu; ein Tipp wechselt Sommer und Winter, lesen und im richtigen Moment wechseln.
-    seasonRun: 1,
+    seasonRun: 9,
     // Fuchs und Meute: Winternacht von oben – der Fuchs rennt immer, links und rechts drehen ihn, beide zusammen
     // schlagen einen Haken; die schnelleren Hunde krachen in Bäume, Zäune und ineinander
-    foxHunt: 1,
+    foxHunt: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -397,19 +398,25 @@
   // nicht als 0, denn «kein Tier» und «alle Tiers» heissen im Adminbereich 0,
   // und vieles liest eine 0 als «nicht eingeteilt». Die Reihenfolge ist darum
   // die dieser Liste, nicht die der Zahlen (tierRang).
-  const TIERS = [8, 1, 2, 3, 4, 5, 6, 7];
-  const TIER_NAMEN = { 8: "Tier Top", 6: "EDIT", 7: "DEL" };
-  const TIER_KURZ = { 8: "TTop" };
-  // Die Tiers ohne die beiden Fächer – die fertigen Spiele.
-  const FAECHER = [6, 7];
-  const TIERS_FERTIG = TIERS.filter((tier) => !FAECHER.includes(tier));
-  // Die Favoriten: was der Admin zuoberst einteilt – TTop und Tier 1.
-  const TIERS_FAVORITEN = [8, 1];
-  // Wie ein Tier heisst: lang («Tier 3», «Tier Top», «EDIT») und kurz («T3»,
-  // «TTop», «EDIT»).
+  //
+  // Dazwischen Tier Neu (gespeichert als 9): neue Spiele, die der Admin gerade
+  // testet, bevor er sie einteilt. Sie stehen auf der Startseite (angehakt)
+  // vor Tier 1 und zählen zu den Favoriten; der Wochencup schlägt sie nicht
+  // von selbst vor.
+  const TIERS = [8, 9, 1, 2, 3, 4, 5, 6, 7];
+  const TIER_NAMEN = { 8: "Tier Top", 9: "Tier Neu", 6: "EDIT", 7: "DEL" };
+  const TIER_KURZ = { 8: "TTop", 9: "TNeu" };
+  // Die Tiers, aus denen der Wochencup vorschlägt: ohne die beiden Fächer und
+  // ohne das, was noch im Test ist.
+  const NICHT_FERTIG = [9, 6, 7];
+  const TIERS_FERTIG = TIERS.filter((tier) => !NICHT_FERTIG.includes(tier));
+  // Die Favoriten: was der Admin zuoberst einteilt – TTop, Neu und Tier 1.
+  const TIERS_FAVORITEN = [8, 9, 1];
+  // Wie ein Tier heisst: lang («Tier 3», «Tier Top», «Tier Neu», «EDIT») und
+  // kurz («T3», «TTop», «TNeu», «EDIT»).
   const tierName = (tier) => TIER_NAMEN[tier] || `Tier ${tier}`;
   const tierKurz = (tier) => TIER_KURZ[tier] || TIER_NAMEN[tier] || `T${tier}`;
-  // Wo ein Tier in der Reihenfolge steht: TTop 0, Tier 1 eins, … – zum
+  // Wo ein Tier in der Reihenfolge steht: TTop 0, TNeu 1, Tier 1 zwei, … – zum
   // Sortieren. Was es nicht gibt, kommt ans Ende.
   const tierRang = (tier) => (TIERS.includes(Number(tier)) ? TIERS.indexOf(Number(tier)) : TIERS.length);
   // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
@@ -5190,7 +5197,7 @@
   }
 
   // Die Spiele in der Reihenfolge der Startseite: nach Tier, wie der Admin
-  // sie eingeteilt hat – Favoriten (TTop, dann Tier 1) zuerst.
+  // sie eingeteilt hat – Favoriten (TTop, Neu, dann Tier 1) zuerst.
   async function spieleReihe(offen) {
     let einteilung = null;
     try { einteilung = await cloud()?.tiers?.(); } catch { einteilung = null; }

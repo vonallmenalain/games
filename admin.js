@@ -1175,18 +1175,20 @@
   // ---------------------------------------------------------------------------
   // Die Tiers
   // ---------------------------------------------------------------------------
-  // Sechs Gruppen, in die der Admin die Spiele einteilt – zuoberst TTop,
-  // dann Tier 1 bis 5 –, und dahinter zwei Fächer: EDIT (noch nicht fertig)
-  // und DEL (wird vielleicht gelöscht) – im Bereich «Spiele» mit TTop, T1 bis
-  // T5, EDIT und DEL neben jedem Spiel. Gespeichert in config/miniGames
-  // (cloud.js, setzeTiers; TTop als 8, EDIT als 6, DEL als 7); beim Anlegen
-  // eines Turniers stehen die Spiele danach gruppiert, mit einem Knopf je
-  // Tier. Nie eingeteilt: die Vorgabe (mini-games.js, TIERS_VORGABE).
-  const TIER_LISTE = () => mini()?.TIERS || [8, 1, 2, 3, 4, 5, 6, 7];
-  // Was sich der Wochencup selbst vorschlagen darf: alles ausser EDIT und DEL.
+  // Sieben Gruppen, in die der Admin die Spiele einteilt – zuoberst TTop,
+  // dann TNeu (neue Spiele, die er gerade testet) und Tier 1 bis 5 –, und
+  // dahinter zwei Fächer: EDIT (noch nicht fertig) und DEL (wird vielleicht
+  // gelöscht) – im Bereich «Spiele» mit TTop, TNeu, T1 bis T5, EDIT und DEL
+  // neben jedem Spiel. Gespeichert in config/miniGames (cloud.js, setzeTiers;
+  // TTop als 8, TNeu als 9, EDIT als 6, DEL als 7); beim Anlegen eines
+  // Turniers stehen die Spiele danach gruppiert, mit einem Knopf je Tier. Nie
+  // eingeteilt: die Vorgabe (mini-games.js, TIERS_VORGABE).
+  const TIER_LISTE = () => mini()?.TIERS || [8, 9, 1, 2, 3, 4, 5, 6, 7];
+  // Was sich der Wochencup selbst vorschlagen darf: alles ausser TNeu, EDIT
+  // und DEL.
   const TIERS_FERTIG = () => mini()?.TIERS_FERTIG || [8, 1, 2, 3, 4, 5];
-  // Wie ein Tier heisst: «Tier 3» und «T3», «Tier Top» und «TTop», aber
-  // «EDIT» und «DEL».
+  // Wie ein Tier heisst: «Tier 3» und «T3», «Tier Top» und «TTop», «Tier Neu»
+  // und «TNeu», aber «EDIT» und «DEL».
   const tierName = (n) => mini()?.tierName?.(n) || `Tier ${n}`;
   const tierKurz = (n) => mini()?.tierKurz?.(n) || `T${n}`;
   // Wo ein Tier in der Reihenfolge steht (TTop zuoberst) – nicht seine Zahl.
@@ -3167,8 +3169,9 @@
    * mini-games.js), dann zuerst die Favoriten (TTop, dann Tier 1) – und jeder Bereich
    * (Geschwindigkeit, Konzentration, …) zuerst einmal, bevor einer doppelt
    * kommt. Innerhalb davon der Zufall: «Neu würfeln» gibt einen anderen.
-   * Was in EDIT oder DEL steht, schlägt er nie vor – auch nicht als neues
-   * Spiel; von Hand («Spiele ändern») lässt es sich trotzdem wählen.
+   * Was in Tier Neu (noch im Test), EDIT oder DEL steht, schlägt er nie vor –
+   * auch nicht als neues Spiel; von Hand («Spiele ändern») lässt es sich
+   * trotzdem wählen.
    */
   function wochenVorschlag(anzahl, { offen, einteilung, gesperrt = new Set() }) {
     const seit = mini()?.SEIT || {};

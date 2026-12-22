@@ -1561,11 +1561,17 @@ try {
   // Ein Bildschirm, ohne Scrollen: oben der Film, die Leiste mit Name,
   // Rangliste und Play, unten alle Spiele. Die Ranglisten stehen nicht da –
   // ein Tipp auf den Knopf öffnet sie, den Pokal oben die Gesamtwertung.
+  // Turmbau steht in TTop: So beginnt die Startseite mit ihm, danach kommen
+  // die Spiele in Tier Neu, dann Tier 1.
   for (const [breit, hoch] of [[420, 820], [1280, 720]]) {
     const wo = `${breit} × ${hoch}`;
     const { kontext, seite } = await neueSeite({ width: breit, height: hoch });
+    await seite.addInitScript(() => { window.__miniTiers = { towerStack: 8 }; });
     await seite.goto(`${BASIS}/`, { waitUntil: "load" });
     await seite.waitForSelector(".ar-kachel", { timeout: 8000 });
+    const tierReihe = await seite.evaluate(() => [...document.querySelectorAll(".ar-kachel")].map((k) => window.LernappMini.tierVon(k.dataset.spiel, window.__miniTiers)));
+    pruefe(tierReihe[0] === 8 && tierReihe[1] === 9 && tierReihe.lastIndexOf(9) < tierReihe.indexOf(1) && tierReihe.lastIndexOf(1) < tierReihe.indexOf(2),
+      `${wo}: Die Spiele stehen nicht nach Tier (Top, Neu, 1, 2 …): ${tierReihe.join(" ")}`);
     await seite.waitForFunction(() => /Grosi/.test(document.querySelector(".ar-rang")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
     const text = await seite.locator(".mini-seite").innerText();
     pruefe(/\barcade\b/i.test(text) && !/alae/i.test(text), `${wo}: Auf der Startseite steht nicht, wo man ist.`);
@@ -1674,13 +1680,14 @@ try {
   }
 
   // --- 3b. Die Bühne: das Bild, der Wechsel, das Wischen ------------------------
-  // Oben steht zuerst der erste Favorit (Turmbau), als Bild aus bilder/ – auf
+  // Oben steht zuerst der erste Favorit (Turmbau, hier in TTop), als Bild aus bilder/ – auf
   // dem Handy hochkant aufgenommen, quer daneben die Leiste. Ein Tipp auf
   // eine Kachel holt ein anderes Spiel nach oben, ein Wisch über das Bild das
   // nächste oder das vorige – ohne das Spiel zu starten; ein Tipp aufs Bild
   // startet es. Mit weniger Bewegung gleitet nichts, sonst ist alles gleich.
   for (const bewegung of ["no-preference", "reduce"]) {
     const { kontext, seite } = await neueSeite({ width: 420, height: 820 }, { bewegung });
+    await seite.addInitScript(() => { window.__miniTiers = { towerStack: 8 }; });
     await seite.goto(`${BASIS}/`, { waitUntil: "load" });
     await seite.waitForSelector(".ar-kachel", { timeout: 8000 });
     await seite.waitForFunction(() => /Grosi/.test(document.querySelector(".ar-rang")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
@@ -2546,6 +2553,7 @@ try {
   // Zeile darunter – alles auf einem Bildschirm.
   {
     const { kontext, seite } = await neueSeite({ width: 844, height: 390 }, { handy: true });
+    await seite.addInitScript(() => { window.__miniTiers = { towerStack: 8 }; });
     await seite.goto(`${BASIS}/`, { waitUntil: "load" });
     await seite.waitForSelector(".ar-kachel", { timeout: 8000 });
     await seite.waitForTimeout(600);
@@ -2621,6 +2629,7 @@ try {
       await seite.click(".ar-kopf .mini-vollbild");
       await seite.waitForFunction(() => Boolean(document.fullscreenElement), null, { timeout: 3000 }).catch(() => {});
       const spiel = SPIELE.find((s) => s.seite === "turmbau");
+      await seite.locator('.ar-kachel[data-spiel="towerStack"]').click();
       await seite.click(`.ar-play[href="/${spiel.seite}"]`);
       await seite.waitForFunction(() => window.LernappVollbild?.rahmen?.()?.contentDocument?.querySelector(".cm-bar"), null, { timeout: 8000 }).catch(() => {});
       let jetzt = await lage();
@@ -32754,23 +32763,23 @@ try {
       };
     });
 
-    // Die Tiers: Vorgabe 28 / 4 / 5, TTop, Tier 4 und 5 noch leer, neben
-    // jedem Spiel TTop und T1 bis T5. Wer eines umteilt, speichert es – und
+    // Die Tiers: in der Vorgabe die neuesten in Tier Neu, TTop, Tier 4 und 5
+    // noch leer, neben jedem Spiel TTop, TNeu und T1 bis T5. Wer eines umteilt, speichert es – und
     // das nächste Turnier sieht es so.
     await bereichAuf(seite, "spiele");
     const auswahlText = await seite.locator("#adm-spiele").innerText();
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier 1 93 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 10 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 5
-      && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
+      && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "TNeu", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
       `Die Spiele stehen nicht nach Tier eingeteilt: ${JSON.stringify(await tierZahlen())}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /94/.test(umgeteilt.titel[1] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /84/.test(umgeteilt.titel[2] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
     // TTop, das höchste Tier: gespeichert als 8, steht aber zuoberst – vor
     // Tier 1, im Bereich «Spiele», in der Wahl neben jedem Spiel und unter
@@ -32783,22 +32792,41 @@ try {
       const ersteGruppe = gitter?.querySelector(".adm-tier-titel")?.nextElementSibling;
       return {
         gespeichert: window.__miniTiers?.towerStack,
-        titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].slice(0, 2).map((t) => t.textContent.replace(/\s+/g, " ").trim()),
+        titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].slice(0, 3).map((t) => t.textContent.replace(/\s+/g, " ").trim()),
         drin: [...(ersteGruppe?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
         wert: document.querySelector('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]')?.value,
-        chips: [...document.querySelectorAll("#adm-spiele .adm-chip[data-tier]")].map((b) => b.textContent).slice(0, 3),
+        chips: [...document.querySelectorAll("#adm-spiele .adm-chip[data-tier]")].map((b) => b.textContent).slice(0, 4),
         namen: [M.tierName(8), M.tierKurz(8), M.tierRang(8), M.tierRang(1), M.tierRang(7), M.tierVon("towerStack", { towerStack: 8 })],
+        neu: [M.tierName(9), M.tierKurz(9), M.tierRang(9), M.tierVon("towerStack", { towerStack: 9 }), M.tierVon("pianoHoist")],
         favoriten: M.TIERS_FAVORITEN,
         fertig: M.TIERS_FERTIG,
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier 1\s*93 Spiele$/.test(imTop.titel[1])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*10 Spiele$/.test(imTop.titel[1]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[2])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
-      && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier 1"])
-      && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 1, 7, 8])
-      && JSON.stringify(imTop.favoriten) === JSON.stringify([8, 1]) && JSON.stringify(imTop.fertig) === JSON.stringify([8, 1, 2, 3, 4, 5]),
+      && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier Neu", "Tier 1"])
+      && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 2, 8, 8])
+      && JSON.stringify(imTop.neu) === JSON.stringify(["Tier Neu", "TNeu", 1, 9, 9])
+      && JSON.stringify(imTop.favoriten) === JSON.stringify([8, 9, 1]) && JSON.stringify(imTop.fertig) === JSON.stringify([8, 1, 2, 3, 4, 5]),
       `TTop steht nicht als höchstes Tier zuoberst, oder wird nicht als 8 gespeichert: ${JSON.stringify(imTop)}`);
+    await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("1");
+    await seite.waitForFunction(() => window.__miniTiers?.towerStack === 1, null, { timeout: 4000 }).catch(() => {});
+
+    // Tier Neu, die neuen Spiele im Test: gespeichert als 9, gezeigt zwischen
+    // TTop und Tier 1 – hin und wieder zurück.
+    await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("9");
+    await seite.waitForFunction(() => window.__miniTiers?.towerStack === 9, null, { timeout: 4000 }).catch(() => {});
+    const imNeu = await seite.evaluate(() => {
+      const kopf = [...document.querySelectorAll(".adm-tiers .adm-tier-titel")][1];
+      return {
+        gespeichert: window.__miniTiers?.towerStack, neueste: window.__miniTiers?.pianoHoist,
+        titel: kopf?.textContent.replace(/\s+/g, " ").trim(),
+        drin: [...(kopf?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
+      };
+    });
+    pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*11 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 11 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
+      `Tier Neu nimmt kein Spiel auf, oder steht nicht zwischen TTop und Tier 1: ${JSON.stringify(imNeu)}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.towerStack === 1, null, { timeout: 4000 }).catch(() => {});
 
@@ -32852,8 +32880,8 @@ try {
     pruefe(!(await form.locator("details.adm-reihe-teil").evaluate((d) => d.open)),
       "Bei allen Spielen von Tier 1 ist die Reihenfolge im Turnierformular offen (und länger als das Formular).");
     const tierEins = await form.locator(".adm-wahl input:checked").evaluateAll((liste) => liste.map((b) => b.value).sort());
-    pruefe(JSON.stringify(tierEins) === JSON.stringify(["airTraffic", "appleShot", "avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellRinger", "bellTower", "bridgeBuilder", "chalkTrack", "channelZap", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "doppelganger", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "foxHunt", "freeDive", "freeHand", "frogHop", "fuseSpark", "glowWorm", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceAxe", "iceDrill", "icePalace", "iceRun", "iceStock", "juggler", "kaleidoscope", "keepyUppy", "knightRun", "lampLighter", "liftBoy", "lighthouse", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorCabinet", "mirrorLake", "mopedFlip", "mothFlame", "musketeer", "pianoHoist", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "safeCrack", "seasonRun", "shadowPlay", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
-      && await form.locator(".adm-tier-titel").count() === 3,
+    pruefe(JSON.stringify(tierEins) === JSON.stringify(["airTraffic", "avalancheBeacon", "balloonRide", "batEcho", "beeFlight", "bellTower", "bridgeBuilder", "chalkTrack", "chimneySweep", "cliffFlight", "clockRewind", "craneHarbor", "dominoRun", "doppelganger", "driftRace", "duckCrossing", "dulcimer", "eyeMeasure", "fireRope", "fireworks", "fishPond", "flagCommand", "fleaCircus", "flipperTower", "flockFlight", "freeDive", "freeHand", "frogHop", "fuseSpark", "glowWorm", "hammerThrow", "hedgeRun", "highDive", "hillGlide", "iceAxe", "iceDrill", "icePalace", "iceRun", "iceStock", "juggler", "keepyUppy", "lampLighter", "liftBoy", "lighthouse", "lightningRod", "lumberCut", "marsRover", "mindsEye", "mineCart", "mirrorCabinet", "mirrorLake", "mopedFlip", "poleSwitch", "pondSkater", "pufferFish", "ridgeRun", "roofRun", "ropeBridge", "ropeTeam", "ropeWalk", "safeCrack", "shadowPlay", "sheepDog", "signalBox", "skiSlalom", "skyDive", "snowBall", "soapBubble", "speedClimb", "spinWorld", "stampMill", "stoneSkip", "stormEye", "summerSnowman", "thinIce", "timeNinja", "timeSense", "towerStack", "tunnelFlight", "twinLanes", "twinRotor", "vineSwing", "waveRide", "wireLoop"])
+      && await form.locator(".adm-tier-titel").count() === 4,
       `«Tier 1» im Turnierformular wählt nicht die Spiele von Tier 1 (mit dem eben umgeteilten Fischteich): ${tierEins.join(", ")}`);
     await form.locator("button", { hasText: /^Tier 2$/ }).click();
     await form.locator("button", { hasText: /^Tier 1$/ }).click();
@@ -35135,8 +35163,9 @@ try {
 
     await seite.goto(`${BASIS}/`, { waitUntil: "load" });
     await seite.waitForSelector(".ar-kachel", { timeout: 8000 });
-    // Oben steht der Turmbau (der erste Favorit). Seine Rangliste im Fenster:
+    // Den Turmbau nach oben holen. Seine Rangliste im Fenster:
     // der ▶ bei Ida auf Platz 4 und beim eigenen Lauf auf Platz 5.
+    await seite.locator('.ar-kachel[data-spiel="towerStack"]').click();
     await seite.waitForFunction(() => !/…/.test(document.querySelector(".ar-rang")?.textContent || "…"), null, { timeout: 6000 }).catch(() => {});
     await seite.click(".ar-rang");
     const tafel = seite.locator(".ar-fenster");
