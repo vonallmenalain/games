@@ -14,7 +14,7 @@
       // Die Bruchkante: Reihen je Sekunde am Anfang und zuletzt; auf halbem
       // Weg dorthin ist sie bei Reihe V_H. Weiter als FERN Reihen bleibt sie
       // nie zurück.
-      V0: 0.95, V1: 6.5, V_H: 400, KANTE0: -5, FERN: 5,
+      V0: 1, V1: 5, V_H: 150, KANTE0: -5, FERN: 5,
       // Eine ziehende Figur gleitet so lange (ms) – dabei bedroht sie nichts.
       GLEIT: 187,
       // So lange vorher (ms) glühen die Felder auf, die sie dann bedroht.

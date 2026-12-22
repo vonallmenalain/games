@@ -163,7 +163,6 @@
   let gegner = null;
   let zuschauer = null;
   let klWind = null;
-  let klRegen = null;
   let klGrollen = null;
 
   function clearStep() {
@@ -184,28 +183,24 @@
     zuletzt.set(id, ms);
     klang()?.ton?.(`roesselsprung.${id}`, o);
   }
-  // Der Wind über den Wolken, der Regen im Gewitter, das Grollen der Kante.
+  // Der Wind über den Wolken (stärker im Gewitter), das Grollen der Kante.
   function kulisseAn() {
     kulisseAus();
     klWind = klang()?.kulisse?.("roesselsprung.wind", { laut: 0 }) || null;
-    klRegen = klang()?.kulisse?.("roesselsprung.regen", { laut: 0 }) || null;
     klGrollen = klang()?.kulisse?.("roesselsprung.grollen", { laut: 0 }) || null;
   }
   function kulisseAus() {
     klWind?.stop();
-    klRegen?.stop();
     klGrollen?.stop();
     klWind = null;
-    klRegen = null;
     klGrollen = null;
   }
   function klangTakt() {
-    if (!klWind && !klRegen && !klGrollen) return;
+    if (!klWind && !klGrollen) return;
     const S = state.S;
     const laeuft = (state.phase === "spiel" || state.phase === "zuschauen") && !state.endet;
     klWind?.setze?.(clamp(0.25 + kern.tempo(S.hoch) / 8, 0, 1));
-    klWind?.laut?.(laeuft ? 0.3 : 0.12);
-    klRegen?.laut?.(laeuft ? jetzt.regen * 0.4 : 0);
+    klWind?.laut?.(laeuft ? 0.3 + 0.15 * jetzt.regen : 0.12);
     // Je näher die Kante, desto lauter grollt es.
     const nah = laeuft ? clamp(1 - (S.r - S.kante) / 3.2, 0, 1) : 0;
     klGrollen?.setze?.(nah);

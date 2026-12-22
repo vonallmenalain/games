@@ -83,7 +83,7 @@
 
   // Ein Schlauch in der Ebene des Pferdes: Punkte [x, y, z, rx, ry], glatt
   // verbunden. knochen(t) sagt, an welchen zwei Knochen er wo hängt.
-  function schlauch(N, P, { seg = 12, fein = 4, mat = WEISS, knochen = null, ao = null, zu = true } = {}) {
+  function schlauch(N, P, { seg = 12, fein = 3, mat = WEISS, knochen = null, ao = null, zu = true } = {}) {
     const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
     const Q = [];
     for (let i = 0; i < P.length - 1; i += 1) {
@@ -223,7 +223,7 @@
     const zwischen = (i, j, a, b) => (f) => [i, j, 1 - weich(a, b, f)];
     const unten = (f, c) => 0.78 + 0.22 * clamp(0.5 + c, 0, 1);
     // Rumpf, Hals, Kopf
-    schlauch(N, [[0, 0.66, -0.4, 0.1, 0.11], [0, 0.665, -0.33, 0.158, 0.165], [0, 0.645, -0.2, 0.168, 0.175], [0, 0.61, -0.05, 0.152, 0.16], [0, 0.615, 0.1, 0.16, 0.178], [0, 0.645, 0.21, 0.145, 0.175], [0, 0.66, 0.28, 0.09, 0.11]], { seg: 16, knochen: () => [0, 0, 1], ao: unten });
+    schlauch(N, [[0, 0.66, -0.4, 0.1, 0.11], [0, 0.665, -0.33, 0.158, 0.165], [0, 0.645, -0.2, 0.168, 0.175], [0, 0.61, -0.05, 0.152, 0.16], [0, 0.615, 0.1, 0.16, 0.178], [0, 0.645, 0.21, 0.145, 0.175], [0, 0.66, 0.28, 0.09, 0.11]], { seg: 14, knochen: () => [0, 0, 1], ao: unten });
     schlauch(N, [[0, 0.62, 0.17, 0.125, 0.165], [0, 0.78, 0.24, 0.105, 0.15], [0, 0.95, 0.31, 0.082, 0.12], [0, 1.09, 0.36, 0.068, 0.096], [0, 1.17, 0.4, 0.06, 0.075]], { seg: 14, knochen: (f) => (f < 0.7 ? [1, 0, weich(0.05, 0.42, f)] : [1, 2, 1 - weich(0.8, 1, f)]) });
     schlauch(N, [[0, 1.17, 0.36, 0.064, 0.076], [0, 1.155, 0.44, 0.072, 0.088], [0, 1.09, 0.53, 0.058, 0.07], [0, 1.01, 0.61, 0.044, 0.05], [0, 0.955, 0.66, 0.046, 0.046]], { seg: 12, knochen: () => [2, 2, 1] });
     for (const s of [-1, 1]) {

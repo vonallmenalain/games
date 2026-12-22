@@ -122,7 +122,7 @@
       const d = Math.hypot(S.c - T.c, S.r - T.r) || 1;
       state.schubX = ((S.c - T.c) / d) * 3.4;
       state.schubZ = ((S.r - T.r) / d) * 3.4;
-      ton("gleiten", { laut: 0.6, hoehe: TONHOEHE[T.art] }, 0);
+      ton("zug", { laut: 0.7, hoehe: TONHOEHE[T.art] * 0.85 }, 0);
       if (S.amBoden) { truemmer({ art: S.amBoden.art, x: S.c - 3, z: S.r, dreh: S.amBoden.blick || 0 }); glutStoss(S.c - 3, 0.5, S.r, 10); }
       kids()?.vibrate?.(20);
     } else {
@@ -286,7 +286,7 @@
       if (A && ANSAGEN[A.i] && !state.angesagt.has(A.i) && !state.endet) {
         state.angesagt.add(A.i);
         ansagen(ANSAGEN[A.i][state.neuling ? 1 : 0], state.neuling ? 3.6 : 2.4);
-        if (A.art === "tor") ton("tor", { laut: 0.45 }, 0);
+        if (A.art === "tor") ton("los", { laut: 0.5, hoehe: 0.75 }, 0);
       }
     }
     if (ansageBis && (t > ansageBis || state.endet)) { ansageBis = 0; ansageEl?.classList.remove("is-an"); }
@@ -307,15 +307,22 @@
     klangTakt();
   }
 
-  // Stockt das Bild während der Runde, fällt zuerst die Spiegelung weg – die
-  // Auflösung senkt danach die Bühne (game-shell.js, bildpunkte).
+  // Stockt das Bild während der Runde, fällt zuerst die Spiegelung weg, und
+  // die Bühne senkt die Auflösung (game-shell.js, bildpunkte: bis auf einen
+  // Bildpunkt je CSS-Pixel). Reicht auch das nicht – ein Rechner ohne
+  // Grafikkarte –, malt das Spiel in zwei Schritten noch gröber.
   let zaeh = 0;
   function gueteTakt(sekunden) {
-    if (!bild?.spiegel || view.fest || state.phase !== "spiel" || sekunden > 0.2) return;
-    zaeh = Math.max(0, zaeh + (sekunden > 0.0215 ? sekunden : -sekunden * 0.7));
-    if (zaeh > 0.7) bild.spiegel = false;
+    if (!bild || bild.zweid || view.fest || (state.phase !== "spiel" && state.phase !== "zuschauen") || sekunden > 0.7) return;
+    const s = Math.min(sekunden, 0.15);
+    if (bild.spiegel) {
+      zaeh = Math.max(0, zaeh + (s > 0.0215 ? s : -s * 0.7));
+      if (zaeh > 0.7) { bild.spiegel = false; zaeh = 0; }
+    } else if (view.grob > 0.5 && view.dpr <= 1.01) {
+      zaeh = Math.max(0, zaeh + (s > 0.034 ? s : -s * 0.7));
+      if (zaeh > 1.2) { view.grob *= 0.7; zaeh = 0; }
+    }
   }
-
   function loop(now) {
     frame = window.requestAnimationFrame(loop);
     const dt = clamp((now - last) / 1000, 0, 0.05);
@@ -459,11 +466,13 @@
     return platz;
   }
 
+  // Mehr Bildpunkte malt es nie: Auf einem grossen Bildschirm genügt das.
+  const PIXEL_MAX = 3.2e6;
   function messen() {
     if (!canvas || !feld || !bild) return;
     const cssW = Math.max(80, feld.clientWidth);
     const cssH = Math.max(80, feld.clientHeight);
-    const dpr = view.fest || shellApi.bildpunkte(cssW, cssH, 2);
+    const dpr = view.fest || Math.min(shellApi.bildpunkte(cssW, cssH, 2), Math.sqrt(PIXEL_MAX / (cssW * cssH))) * view.grob;
     const frei = Math.min(cssH * 0.3, shell?.frei?.(canvas) || 0);
     if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr && frei === view.frei) return;
     view.cssW = cssW;
@@ -585,7 +594,7 @@
     state.beruehrung = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
     promptEl = shell.el("p", "cm-prompt rsp-prompt", state.beruehrung
       ? "Tipp auf ein leuchtendes Feld: Du springst wie der Springer im Schach. Lande nie auf Rot – und schlag, was du kannst."
-      : "Klick auf ein leuchtendes Feld (oder zwei Pfeile: ↑ ↑ weit, dann ← →): Du springst wie der Springer im Schach. Lande nie auf Rot – und schlag, was du kannst.");
+      : "Klick auf ein leuchtendes Feld (oder zwei Pfeile, zuerst die lange Richtung): Du springst wie der Springer im Schach. Lande nie auf Rot – und schlag, was du kannst.");
     shell.play.append(promptEl, buildPlatz());
     view.cssW = 0;
     messen();

@@ -85,7 +85,7 @@
       // Die Bruchkante: Reihen je Sekunde am Anfang und zuletzt; auf halbem
       // Weg dorthin ist sie bei Reihe V_H. Weiter als FERN Reihen bleibt sie
       // nie zurück.
-      V0: 0.95, V1: 6.5, V_H: 400, KANTE0: -5, FERN: 5,
+      V0: 1, V1: 5, V_H: 150, KANTE0: -5, FERN: 5,
       // Eine ziehende Figur gleitet so lange (ms) – dabei bedroht sie nichts.
       GLEIT: 187,
       // So lange vorher (ms) glühen die Felder auf, die sie dann bedroht.
@@ -973,7 +973,6 @@
   let gegner = null;
   let zuschauer = null;
   let klWind = null;
-  let klRegen = null;
   let klGrollen = null;
 
   function clearStep() {
@@ -994,28 +993,24 @@
     zuletzt.set(id, ms);
     klang()?.ton?.(`roesselsprung.${id}`, o);
   }
-  // Der Wind über den Wolken, der Regen im Gewitter, das Grollen der Kante.
+  // Der Wind über den Wolken (stärker im Gewitter), das Grollen der Kante.
   function kulisseAn() {
     kulisseAus();
     klWind = klang()?.kulisse?.("roesselsprung.wind", { laut: 0 }) || null;
-    klRegen = klang()?.kulisse?.("roesselsprung.regen", { laut: 0 }) || null;
     klGrollen = klang()?.kulisse?.("roesselsprung.grollen", { laut: 0 }) || null;
   }
   function kulisseAus() {
     klWind?.stop();
-    klRegen?.stop();
     klGrollen?.stop();
     klWind = null;
-    klRegen = null;
     klGrollen = null;
   }
   function klangTakt() {
-    if (!klWind && !klRegen && !klGrollen) return;
+    if (!klWind && !klGrollen) return;
     const S = state.S;
     const laeuft = (state.phase === "spiel" || state.phase === "zuschauen") && !state.endet;
     klWind?.setze?.(clamp(0.25 + kern.tempo(S.hoch) / 8, 0, 1));
-    klWind?.laut?.(laeuft ? 0.3 : 0.12);
-    klRegen?.laut?.(laeuft ? jetzt.regen * 0.4 : 0);
+    klWind?.laut?.(laeuft ? 0.3 + 0.15 * jetzt.regen : 0.12);
     // Je näher die Kante, desto lauter grollt es.
     const nah = laeuft ? clamp(1 - (S.r - S.kante) / 3.2, 0, 1) : 0;
     klGrollen?.setze?.(nah);
@@ -1107,7 +1102,7 @@
 
   // Ein Schlauch in der Ebene des Pferdes: Punkte [x, y, z, rx, ry], glatt
   // verbunden. knochen(t) sagt, an welchen zwei Knochen er wo hängt.
-  function schlauch(N, P, { seg = 12, fein = 4, mat = WEISS, knochen = null, ao = null, zu = true } = {}) {
+  function schlauch(N, P, { seg = 12, fein = 3, mat = WEISS, knochen = null, ao = null, zu = true } = {}) {
     const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
     const Q = [];
     for (let i = 0; i < P.length - 1; i += 1) {
@@ -1247,7 +1242,7 @@
     const zwischen = (i, j, a, b) => (f) => [i, j, 1 - weich(a, b, f)];
     const unten = (f, c) => 0.78 + 0.22 * clamp(0.5 + c, 0, 1);
     // Rumpf, Hals, Kopf
-    schlauch(N, [[0, 0.66, -0.4, 0.1, 0.11], [0, 0.665, -0.33, 0.158, 0.165], [0, 0.645, -0.2, 0.168, 0.175], [0, 0.61, -0.05, 0.152, 0.16], [0, 0.615, 0.1, 0.16, 0.178], [0, 0.645, 0.21, 0.145, 0.175], [0, 0.66, 0.28, 0.09, 0.11]], { seg: 16, knochen: () => [0, 0, 1], ao: unten });
+    schlauch(N, [[0, 0.66, -0.4, 0.1, 0.11], [0, 0.665, -0.33, 0.158, 0.165], [0, 0.645, -0.2, 0.168, 0.175], [0, 0.61, -0.05, 0.152, 0.16], [0, 0.615, 0.1, 0.16, 0.178], [0, 0.645, 0.21, 0.145, 0.175], [0, 0.66, 0.28, 0.09, 0.11]], { seg: 14, knochen: () => [0, 0, 1], ao: unten });
     schlauch(N, [[0, 0.62, 0.17, 0.125, 0.165], [0, 0.78, 0.24, 0.105, 0.15], [0, 0.95, 0.31, 0.082, 0.12], [0, 1.09, 0.36, 0.068, 0.096], [0, 1.17, 0.4, 0.06, 0.075]], { seg: 14, knochen: (f) => (f < 0.7 ? [1, 0, weich(0.05, 0.42, f)] : [1, 2, 1 - weich(0.8, 1, f)]) });
     schlauch(N, [[0, 1.17, 0.36, 0.064, 0.076], [0, 1.155, 0.44, 0.072, 0.088], [0, 1.09, 0.53, 0.058, 0.07], [0, 1.01, 0.61, 0.044, 0.05], [0, 0.955, 0.66, 0.046, 0.046]], { seg: 12, knochen: () => [2, 2, 1] });
     for (const s of [-1, 1]) {
@@ -1934,7 +1929,7 @@
   // einen Kamm hinab; darüber steht der Himmel. Hochkant trägt die Breite des
   // Bilds das Brett, quer die Höhe.
   const view = {
-    dpr: 1, cssW: 0, cssH: 0, frei: 0, pw: 0, ph: 0, guete: 1, langsam: 0, schnell: 0, fest: false,
+    dpr: 1, cssW: 0, cssH: 0, frei: 0, pw: 0, ph: 0, grob: 1, fest: 0,
     hoch: true, sin: 0.77, cos: 0.64, d0: 20, s0: 50, py: 600, b0: 7, q: 0.03, F: 1000, horizont: 0.3,
   };
   const kam = { z: 0, z0: 0, y: 0, sx: 0, rx: 0, ry: 0 };
@@ -2446,7 +2441,8 @@
       let netz = "";
       for (let i = 0; i < Math.min(teileN, teile.length); i += 1) {
         const q = teile[i];
-        if (art !== 1 && (q.y < -0.3 || q.y > 3 || q.art === "pfeil")) continue;
+        // Spiegelbild und Schatten nur dort, wo man sie noch sieht.
+        if (art !== 1 && (q.y < -0.3 || q.y > 3 || q.art === "pfeil" || q.z - kam.z > (art === 2 ? 14 : 10))) continue;
         if (q.art !== netz) { netz = q.art; gl.bindVertexArray(netze[netz].vao); }
         gl.uniform4f(u.uOrt, q.x, q.y, q.z - kam.z0, q.m);
         gl.uniform4f(u.uStand, Math.sin(q.dreh), Math.cos(q.dreh), q.kx, q.kz);
@@ -2768,7 +2764,7 @@
       const d = Math.hypot(S.c - T.c, S.r - T.r) || 1;
       state.schubX = ((S.c - T.c) / d) * 3.4;
       state.schubZ = ((S.r - T.r) / d) * 3.4;
-      ton("gleiten", { laut: 0.6, hoehe: TONHOEHE[T.art] }, 0);
+      ton("zug", { laut: 0.7, hoehe: TONHOEHE[T.art] * 0.85 }, 0);
       if (S.amBoden) { truemmer({ art: S.amBoden.art, x: S.c - 3, z: S.r, dreh: S.amBoden.blick || 0 }); glutStoss(S.c - 3, 0.5, S.r, 10); }
       kids()?.vibrate?.(20);
     } else {
@@ -2932,7 +2928,7 @@
       if (A && ANSAGEN[A.i] && !state.angesagt.has(A.i) && !state.endet) {
         state.angesagt.add(A.i);
         ansagen(ANSAGEN[A.i][state.neuling ? 1 : 0], state.neuling ? 3.6 : 2.4);
-        if (A.art === "tor") ton("tor", { laut: 0.45 }, 0);
+        if (A.art === "tor") ton("los", { laut: 0.5, hoehe: 0.75 }, 0);
       }
     }
     if (ansageBis && (t > ansageBis || state.endet)) { ansageBis = 0; ansageEl?.classList.remove("is-an"); }
@@ -2953,15 +2949,22 @@
     klangTakt();
   }
 
-  // Stockt das Bild während der Runde, fällt zuerst die Spiegelung weg – die
-  // Auflösung senkt danach die Bühne (game-shell.js, bildpunkte).
+  // Stockt das Bild während der Runde, fällt zuerst die Spiegelung weg, und
+  // die Bühne senkt die Auflösung (game-shell.js, bildpunkte: bis auf einen
+  // Bildpunkt je CSS-Pixel). Reicht auch das nicht – ein Rechner ohne
+  // Grafikkarte –, malt das Spiel in zwei Schritten noch gröber.
   let zaeh = 0;
   function gueteTakt(sekunden) {
-    if (!bild?.spiegel || view.fest || state.phase !== "spiel" || sekunden > 0.2) return;
-    zaeh = Math.max(0, zaeh + (sekunden > 0.0215 ? sekunden : -sekunden * 0.7));
-    if (zaeh > 0.7) bild.spiegel = false;
+    if (!bild || bild.zweid || view.fest || (state.phase !== "spiel" && state.phase !== "zuschauen") || sekunden > 0.7) return;
+    const s = Math.min(sekunden, 0.15);
+    if (bild.spiegel) {
+      zaeh = Math.max(0, zaeh + (s > 0.0215 ? s : -s * 0.7));
+      if (zaeh > 0.7) { bild.spiegel = false; zaeh = 0; }
+    } else if (view.grob > 0.5 && view.dpr <= 1.01) {
+      zaeh = Math.max(0, zaeh + (s > 0.034 ? s : -s * 0.7));
+      if (zaeh > 1.2) { view.grob *= 0.7; zaeh = 0; }
+    }
   }
-
   function loop(now) {
     frame = window.requestAnimationFrame(loop);
     const dt = clamp((now - last) / 1000, 0, 0.05);
@@ -3105,11 +3108,13 @@
     return platz;
   }
 
+  // Mehr Bildpunkte malt es nie: Auf einem grossen Bildschirm genügt das.
+  const PIXEL_MAX = 3.2e6;
   function messen() {
     if (!canvas || !feld || !bild) return;
     const cssW = Math.max(80, feld.clientWidth);
     const cssH = Math.max(80, feld.clientHeight);
-    const dpr = view.fest || shellApi.bildpunkte(cssW, cssH, 2);
+    const dpr = view.fest || Math.min(shellApi.bildpunkte(cssW, cssH, 2), Math.sqrt(PIXEL_MAX / (cssW * cssH))) * view.grob;
     const frei = Math.min(cssH * 0.3, shell?.frei?.(canvas) || 0);
     if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr && frei === view.frei) return;
     view.cssW = cssW;
@@ -3231,7 +3236,7 @@
     state.beruehrung = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
     promptEl = shell.el("p", "cm-prompt rsp-prompt", state.beruehrung
       ? "Tipp auf ein leuchtendes Feld: Du springst wie der Springer im Schach. Lande nie auf Rot – und schlag, was du kannst."
-      : "Klick auf ein leuchtendes Feld (oder zwei Pfeile: ↑ ↑ weit, dann ← →): Du springst wie der Springer im Schach. Lande nie auf Rot – und schlag, was du kannst.");
+      : "Klick auf ein leuchtendes Feld (oder zwei Pfeile, zuerst die lange Richtung): Du springst wie der Springer im Schach. Lande nie auf Rot – und schlag, was du kannst.");
     shell.play.append(promptEl, buildPlatz());
     view.cssW = 0;
     messen();

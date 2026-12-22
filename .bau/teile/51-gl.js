@@ -179,7 +179,8 @@
       let netz = "";
       for (let i = 0; i < Math.min(teileN, teile.length); i += 1) {
         const q = teile[i];
-        if (art !== 1 && (q.y < -0.3 || q.y > 3 || q.art === "pfeil")) continue;
+        // Spiegelbild und Schatten nur dort, wo man sie noch sieht.
+        if (art !== 1 && (q.y < -0.3 || q.y > 3 || q.art === "pfeil" || q.z - kam.z > (art === 2 ? 14 : 10))) continue;
         if (q.art !== netz) { netz = q.art; gl.bindVertexArray(netze[netz].vao); }
         gl.uniform4f(u.uOrt, q.x, q.y, q.z - kam.z0, q.m);
         gl.uniform4f(u.uStand, Math.sin(q.dreh), Math.cos(q.dreh), q.kx, q.kz);

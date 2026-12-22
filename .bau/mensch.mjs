@@ -36,7 +36,7 @@ export function spiele(kern, saat, M, wuerfelSaat, { bis = 300, protokoll = null
     const key = `${c},${r},${t.id},${h > 0.25 ? 1 : 0}`;
     if (!urteil.has(key)) {
       const weit = Math.max(Math.abs(t.c - c), Math.abs(t.r - r));
-      const p = h > 0.25 ? 0.006 * M.fehl : Math.min(0.5, (SCHWER[t.art] + 0.012 * weit) * M.fehl * (gesehen.has(t.art) ? 1 : 1.6));
+      const p = h > 0.25 ? 0.006 * M.fehl : Math.min(0.5, (SCHWER[t.art] + 0.012 * weit) * M.fehl * (gesehen.has(t.art) ? 1 : 1.6) / sorgfalt);
       urteil.set(key, z() < p ? 0 : 1);
     }
     return urteil.get(key);
@@ -57,7 +57,7 @@ export function spiele(kern, saat, M, wuerfelSaat, { bis = 300, protokoll = null
       let frei = true;
       for (let j = 1; j < m && frei; j += 1) { const u = x + Math.sign(dc) * j, v = y + Math.sign(dr) * j; const g = kern.figurBei(S, u, v); if (kern.da(S, u, v) !== kern.FELD || (g && g !== f)) frei = false; }
       const key = `z${c},${r},${f.id}`;
-      if (frei) { if (!urteil.has(key)) urteil.set(key, z() < 0.07 * M.fehl ? 0 : 1); if (urteil.get(key)) return true; }
+      if (frei) { if (!urteil.has(key)) urteil.set(key, z() < 0.07 * M.fehl / sorgfalt ? 0 : 1); if (urteil.get(key)) return true; }
     }
     return false;
   };
@@ -74,7 +74,7 @@ export function spiele(kern, saat, M, wuerfelSaat, { bis = 300, protokoll = null
     }
     return best;
   };
-  let naechst = 0, wahl = -1;
+  let naechst = 0, wahl = -1, sorgfalt = 1;
   let ticks = 0;
   const denkzeit = (c, r, plus = 0) => {
     // Neues auf dem Bild kostet einmal Zeit.
@@ -82,7 +82,8 @@ export function spiele(kern, saat, M, wuerfelSaat, { bis = 300, protokoll = null
     for (const f of S.W.figuren) if (!f.weg && f.r0 <= S.hoch + 7 && f.r0 >= S.hoch - 1 && !gesehen.has(f.art + (f.zieht ? "z" : ""))) { gesehen.add(f.art + (f.zieht ? "z" : "")); extra += M.neu; }
     // Unter Druck etwas schneller, aber nie unter drei Vierteln; im leeren Feld auch.
     const luft = (r - S.kante) / kern.tempo(S.hoch) * 1000;
-    const eile = Math.max(0.74, Math.min(1, luft / 2600)) * (S.hoch < 5 ? 0.85 : 1);
+    const eile = Math.max(0.74, Math.min(M.tiefe ? 1.45 : 1.05, luft / 2000)) * (S.hoch < 5 ? 0.85 : 1);
+    sorgfalt = Math.pow(eile, 1.6);
     return Math.max(M.denk * 0.55, (M.denk + gauss() * M.streu * 0.6) * eile) + extra + plus;
   };
   naechst = denkzeit(3, 0);

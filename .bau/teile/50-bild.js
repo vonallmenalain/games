@@ -6,7 +6,7 @@
   // einen Kamm hinab; darüber steht der Himmel. Hochkant trägt die Breite des
   // Bilds das Brett, quer die Höhe.
   const view = {
-    dpr: 1, cssW: 0, cssH: 0, frei: 0, pw: 0, ph: 0, guete: 1, langsam: 0, schnell: 0, fest: false,
+    dpr: 1, cssW: 0, cssH: 0, frei: 0, pw: 0, ph: 0, grob: 1, fest: 0,
     hoch: true, sin: 0.77, cos: 0.64, d0: 20, s0: 50, py: 600, b0: 7, q: 0.03, F: 1000, horizont: 0.3,
   };
   const kam = { z: 0, z0: 0, y: 0, sx: 0, rx: 0, ry: 0 };

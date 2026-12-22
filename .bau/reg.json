@@ -40,14 +40,8 @@
     "roesselsprung.bruch": {
       "s": "verpuffen"
     },
-    "roesselsprung.tor": {
-      "s": "harfe-lang"
-    },
     "roesselsprung.donner": {
       "s": "donner"
-    },
-    "roesselsprung.gleiten": {
-      "s": "whomp"
     },
     "roesselsprung.tod": {
       "s": "krach"
@@ -57,10 +51,6 @@
     },
     "roesselsprung.wind": {
       "s": "a-wind",
-      "schleife": true
-    },
-    "roesselsprung.regen": {
-      "s": "a-regen",
       "schleife": true
     },
     "roesselsprung.grollen": {
