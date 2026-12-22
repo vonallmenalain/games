@@ -110,4 +110,5 @@ export const SPIELE = {
   "wreckingBall": ["Abbruchbirne", "Punkte"],
   "flagThrow": ["Fahnenschwinger", "Punkte"],
   "swissWrestling": ["Hosenlupf", "Punkte"],
+  "primaDonna": ["Primadonna", "Punkte"],
 };

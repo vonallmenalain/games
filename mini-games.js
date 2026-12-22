@@ -170,6 +170,7 @@
     { id: "wreckingBall", seite: "abbruchbirne", page: "abbruchbirne" },
     { id: "flagThrow", seite: "fahnenschwinger", page: "fahnenschwinger" },
     { id: "swissWrestling", seite: "hosenlupf", page: "hosenlupf" },
+    { id: "primaDonna", seite: "primadonna", page: "primadonna" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -234,6 +235,7 @@
     wreckingBall: "2026-12-22",
     flagThrow: "2026-12-22",
     swissWrestling: "2026-12-22",
+    primaDonna: "2026-12-22",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -421,6 +423,8 @@
     // Hosenlupf: zwei Körper mit echter Physik, am Gurt verhakt – links und rechts halten drückt, beides zugleich
     // lupft; Punkte je Gang und Wurf (Hosenlupf)
     swissWrestling: 9,
+    // Primadonna: Neu (Dezember 2026), noch nicht eingestuft
+    primaDonna: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -776,6 +780,9 @@
     // Hosenlupf: Die Aufzeichnung hält je Schritt links und rechts, der Kern rechnet daraus denselben Lauf
     // (hosenlupf.js, zuschauenTakt).
     swissWrestling: { fassung: "h1", eingabe: "c" },
+    // Primadonna: a die Tonhöhe ihrer Stimme (Zehntel-Halbtöne, 0: sie schweigt), b die Seile des
+    // Leuchters, c die Höhe des Fingers (Promille) mal 8, dazu 1, solange sie singt, und 4 am Ende
+    primaDonna: { fassung: "p1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

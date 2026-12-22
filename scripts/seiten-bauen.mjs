@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-26";
+export const FASSUNG = "2026-12-22-27";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -706,6 +706,12 @@ export const SPIELE = [
     titel: "Hosenlupf", buehne: { id: "hos-stage", klasse: "cm-stage hos-stage" },
     text: "Hosenlupf: Zwei Schwinger, ein Griff, ein Wurf in den Abendhimmel – links halten drückt nach links, rechts halten nach rechts, beide zugleich lupfen. Gelupft wird, wenn der andere schlecht steht: Dann fliegt er in hohem Bogen auf den Rücken. Vom Lehrling über den Metzger und den Bösen mit dem Eichenkranz bis zum jungen Muni, der nicht umfallen will. Zehn Punkte je Gang, dazu bis zu zehn für den Wurf.",
     baut: "hosenlupf.js baut die Bühne in #hos-stage auf. Reihenfolge wie bei klavierzuegler.html.",
+  },
+  {
+    seite: "primadonna", spiel: "primaDonna", page: "primadonna", js: "primadonna.js",
+    titel: "Primadonna", buehne: { id: "pri-stage", klasse: "cm-stage pri-stage" },
+    text: "Dein Finger ist die Stimme: halten, singen, Gläser zersingen – ein barockes Papiertheater mit Wolken an Schnüren, Zahnrädern und einer Primadonna, deren Rock sich mit der Tonhöhe ausfährt. Kristallgläser kommen ihr entgegen, jedes auf seinem Ton, und zusammen ergeben sie berühmte Arien von der Ode an die Freude bis zur Königin der Nacht. Loslassen heisst Luft holen; Rotes darf die Stimme nie treffen. Jeder Fehler zerreisst eines der drei Seile, an denen der Kronleuchter hängt.",
+    baut: "das barocke Papiertheater mit der Primadonna, ihrer Stimme als leuchtendem Band, den Kristallgläsern und dem Kronleuchter",
   },
 ];
 
