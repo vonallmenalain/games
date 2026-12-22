@@ -6,8 +6,8 @@
   // Muster, wie sehr es flattert (Vorhänge), wie sehr es wiegt (Leute), wie
   // sehr es glänzt. Jedes Stockwerk ist ein einziges Netz, das einmal gebaut
   // und dann nur noch gezeichnet wird – ein Aufruf je Stockwerk.
-  const M = { putz: 0, ziegel: 1, holz: 2, schindel: 3, streifen: 4, damast: 5, punkte: 6, fliesen: 7, parkett: 8, quader: 9, leute: 10, dinge: 14, zeichen: 15, funken: 16, laub: 17, stadt: 18, wolke: 19, pflaster: 20, schild: 21, sterne: 22 };
-  const MUSTER_N = 23, MUSTER_PX = 512;
+  const M = { putz: 0, ziegel: 1, holz: 2, schindel: 3, streifen: 4, damast: 5, punkte: 6, fliesen: 7, parkett: 8, quader: 9, leute: 10, dinge: 14, zeichen: 15, funken: 16, laub: 17, stadt: 18, wolke: 19, pflaster: 20, schild: 21, sterne: 22, tiere: 23 };
+  const MUSTER_N = 24, MUSTER_PX = 512;
 
   // --- Rechnen mit 4×4-Tafeln (spaltenweise, wie WebGL sie will) ---
   const eins = () => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
@@ -186,7 +186,7 @@
   out vec4 o;
   void main() {
     vec4 t = texture(u_bild, vec3(v_uv, v_m));
-    if (t.a < 0.4) discard;
+    //AUS
     vec3 b = v_col.rgb * t.rgb; b *= b;
     vec3 n = normalize(v_nor);
     vec3 l = u_lampe - v_pos; float d2 = dot(l, l);
@@ -204,6 +204,8 @@
     c = c * (2.3 * c + 0.05) / (c * (2.2 * c + 0.62) + 0.16);
     o = vec4(sqrt(max(c, 0.0)) * v_col.a, v_col.a);
   }`;
+  // Dasselbe mit Löchern (Papierfiguren, Vorhänge, Laub) und durchsichtig.
+  const FS_D = FS.replace("//AUS", "if (t.a < 0.4) discard;");
   // Der Schatten auf der Fassade: dieselben Netze, flachgedrückt.
   const VS_S = `#version 300 es
   precision highp float; layout(location=0) in vec3 a_pos; uniform mat4 u_vp, u_mod; uniform vec3 u_l;

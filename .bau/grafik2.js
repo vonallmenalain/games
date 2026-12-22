@@ -126,6 +126,7 @@
       z(0, "MUSIKHAUS", "#3a1520", "#f3d38a"); z(1, "KLAVIERZÜGLER", "#234a5a", "#fbe7b8", "700 50px Georgia, serif", "3px"); z(2, "HIER!", "#fff3cf", "#b3201e", "900 66px Georgia, serif", "10px"); z(3, "BÄCKEREI", "#5a2f1c", "#ffe2ab"); z(4, "DACHCAFÉ", "#1f4a44", "#ffe9b8"); z(5, "STERNWARTE", "#141a44", "#f3d38a");
       if ("letterSpacing" in q) q.letterSpacing = "0px";
     }
+    if (i === M.tiere) tiereMalen(q);
     if (i === M.sterne) { fuell(205); for (let k = 0; k < 26; k += 1) { stern(q, r() * S, r() * S, 6 + r() * 14, grau(255)); } for (let k = 0; k < 60; k += 1) { q.fillStyle = grau(255); q.fillRect(r() * S, r() * S, 3, 3); } }
   }
   function stern(q, x, y, r, f, n = 5, innen = 0.42) {
@@ -233,6 +234,29 @@
     z(13, () => { q.fillStyle = "#fff"; note(-34); note(18); q.fillRect(-24, -44, 59, 16); });
     z(14, () => { q.fillStyle = "#fff"; q.beginPath(); q.moveTo(0, -46); q.quadraticCurveTo(34, 8, 0, 34); q.quadraticCurveTo(-34, 8, 0, -46); q.fill(); });
     z(15, () => { q.fillStyle = "#fff"; q.beginPath(); q.moveTo(0, -52); q.lineTo(46, 2); q.lineTo(18, 2); q.lineTo(18, 50); q.lineTo(-18, 50); q.lineTo(-18, 2); q.lineTo(-46, 2); q.fill(); });
+  }
+
+  // Tiere und Luftfahrt, 4 × 4 zu 128: Taube 0 sitzt, 1 Flügel oben, 2 Flügel
+  // unten; 3 Ente; 4 Vogel oben, 5 Vogel unten; 6 und 10: Heissluftballon
+  // (zwei Felder hoch); 7 Eule; 8 Schwinge; 9 Hut; 11 Schal; 12 Blumen; 13 Brot.
+  function tiereMalen(q) {
+    const z = (n, f, hoch2 = 1) => { q.save(); q.beginPath(); q.rect((n % 4) * 128, Math.floor(n / 4) * 128, 128, 128 * hoch2); q.clip(); q.translate((n % 4) * 128, Math.floor(n / 4) * 128); q.lineJoin = "round"; q.lineCap = "round"; f(); q.restore(); };
+    const form = (f, pfad, rand = "#fff6e2") => { q.beginPath(); pfad(); q.closePath(); if (rand) { q.strokeStyle = rand; q.lineWidth = 7; q.stroke(); } q.fillStyle = f; q.fill(); };
+    const leib = () => { form("#8d99ae", () => { q.moveTo(18, 84); q.lineTo(4, 100); q.lineTo(34, 104); q.quadraticCurveTo(76, 116, 92, 78); q.quadraticCurveTo(94, 60, 104, 50); q.quadraticCurveTo(98, 28, 80, 36); q.quadraticCurveTo(70, 44, 68, 62); q.quadraticCurveTo(44, 64, 18, 84); }); q.fillStyle = "#5e8c7a"; q.beginPath(); q.ellipse(80, 60, 12, 8, -0.8, 0, TAU); q.fill(); q.fillStyle = "#f4a259"; q.beginPath(); q.moveTo(102, 42); q.lineTo(116, 50); q.lineTo(101, 52); q.fill(); q.fillStyle = "#fff"; q.beginPath(); q.arc(90, 43, 5, 0, TAU); q.fill(); q.fillStyle = "#c1121f"; q.beginPath(); q.arc(91, 43, 3, 0, TAU); q.fill(); };
+    z(0, () => { q.strokeStyle = "#e76f51"; q.lineWidth = 5; q.beginPath(); q.moveTo(56, 104); q.lineTo(56, 122); q.moveTo(70, 102); q.lineTo(70, 122); q.stroke(); leib(); form("#6b7690", () => { q.moveTo(24, 86); q.quadraticCurveTo(50, 64, 74, 72); q.quadraticCurveTo(66, 98, 24, 92); }, null); });
+    z(1, () => { leib(); form("#aab4c8", () => { q.moveTo(46, 74); q.quadraticCurveTo(14, 40, 22, 4); q.quadraticCurveTo(58, 20, 74, 70); }); });
+    z(2, () => { leib(); form("#6b7690", () => { q.moveTo(46, 74); q.quadraticCurveTo(28, 100, 40, 126); q.quadraticCurveTo(66, 112, 74, 72); }); });
+    z(3, () => { form("#ffd23f", () => { q.moveTo(14, 78); q.quadraticCurveTo(8, 60, 18, 56); q.quadraticCurveTo(36, 72, 56, 66); q.quadraticCurveTo(44, 28, 78, 24); q.quadraticCurveTo(108, 26, 100, 60); q.quadraticCurveTo(118, 82, 96, 104); q.lineTo(34, 104); q.quadraticCurveTo(16, 98, 14, 78); }, null); q.fillStyle = "#f77f00"; q.beginPath(); q.ellipse(108, 52, 15, 7, 0.1, 0, TAU); q.fill(); q.fillStyle = "#1a1a22"; q.beginPath(); q.arc(84, 42, 5, 0, TAU); q.fill(); q.fillStyle = "#e9b52c"; q.beginPath(); q.ellipse(54, 82, 22, 12, -0.2, 0, TAU); q.fill(); });
+    z(4, () => { q.strokeStyle = "#fff"; q.lineWidth = 9; q.beginPath(); q.moveTo(8, 40); q.quadraticCurveTo(42, 34, 64, 72); q.quadraticCurveTo(86, 34, 120, 40); q.stroke(); });
+    z(5, () => { q.strokeStyle = "#fff"; q.lineWidth = 9; q.beginPath(); q.moveTo(12, 86); q.quadraticCurveTo(40, 52, 64, 62); q.quadraticCurveTo(88, 52, 116, 86); q.stroke(); });
+    z(6, () => {
+      const f = ["#e63946", "#fff3cf", "#e63946", "#fff3cf", "#e63946"];
+      for (let k = 0; k < 5; k += 1) { const a = -1 + (k * 2) / 5, b = -1 + ((k + 1) * 2) / 5; q.fillStyle = f[k]; q.beginPath(); q.moveTo(64 + a * 12, 176); q.bezierCurveTo(64 + a * 40, 140, 64 + a * 62, 110, 64 + a * 56, 66); q.bezierCurveTo(64 + a * 50, 24, 64 + a * 20, 8, 64, 8); q.bezierCurveTo(64 + b * 20, 8, 64 + b * 50, 24, 64 + b * 56, 66); q.bezierCurveTo(64 + b * 62, 110, 64 + b * 40, 140, 64 + b * 12, 176); q.fill(); }
+      q.fillStyle = "rgba(80,10,30,0.18)"; q.beginPath(); q.ellipse(84, 90, 34, 70, 0, 0, TAU); q.fill();
+      q.strokeStyle = "#6b4226"; q.lineWidth = 3; q.beginPath(); q.moveTo(53, 176); q.lineTo(52, 208); q.moveTo(75, 176); q.lineTo(76, 208); q.stroke(); q.fillStyle = "#8a5228"; q.fillRect(48, 206, 32, 26); q.fillStyle = "#c98a4b"; q.fillRect(48, 206, 32, 6);
+    }, 2);
+    z(12, () => { for (let k = 0; k < 16; k += 1) { const x = 10 + ((k * 37) % 108), y = 34 + ((k * 53) % 62); q.fillStyle = k % 3 ? "#4f8a4a" : "#6aa84f"; q.beginPath(); q.ellipse(x, y + 16, 13, 17, k, 0, TAU); q.fill(); } for (let k = 0; k < 13; k += 1) { const x = 12 + ((k * 29) % 104), y = 26 + ((k * 47) % 58); q.fillStyle = "#fff"; for (let b = 0; b < 5; b += 1) { const w = (b / 5) * TAU; q.beginPath(); q.arc(x + Math.cos(w) * 7, y + Math.sin(w) * 7, 6.5, 0, TAU); q.fill(); } q.fillStyle = "#ffcf40"; q.beginPath(); q.arc(x, y, 4.5, 0, TAU); q.fill(); } });
+    z(13, () => { form("#c98a4b", () => { q.ellipse(64, 74, 48, 26, 0, 0, TAU); }, null); q.strokeStyle = "#f4d3a0"; q.lineWidth = 6; for (const x of [40, 64, 88]) { q.beginPath(); q.moveTo(x - 8, 62); q.lineTo(x + 6, 86); q.stroke(); } });
   }
 
   function musterHoch() {

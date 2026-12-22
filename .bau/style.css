@@ -1,0 +1,26 @@
+/* === Klavierzügler (klavierzuegler.js) – Anfang ================================= */
+.klz-stage {
+  --cm-accent: #E0873A;
+  --cm-accent-dark: #8f4a14;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.klz-stage:not([data-phase="intro"]) .klz-prompt { opacity: 0; }
+.klz-prompt { transition: opacity 0.4s ease; }
+.klz-feld { width: 100%; background: #2b2a63; }
+.klz-canvas,
+.klz-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.klz-hud { pointer-events: none; }
+/* Für Neue: unten links und rechts, wo man hält – bis jede Seite einmal dran war. */
+.klz-haende { position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: space-around; pointer-events: none; }
+.klz-hand { min-width: 84px; padding: 10px 14px; border-radius: 16px; border: 2px solid rgba(255, 240, 210, 0.75); background: rgba(40, 20, 30, 0.45); color: #fff3d8; font-weight: 800; font-size: 17px; text-align: center; animation: klzHand 1.5s ease-in-out infinite; transition: opacity 0.5s ease; }
+.klz-hand-rechts { animation-delay: 0.75s; }
+.klz-hand-links::before { content: "◀ "; }
+.klz-hand-rechts::after { content: " ▶"; }
+.klz-hand-fertig { opacity: 0; }
+@keyframes klzHand { 50% { transform: translateY(-5px) scale(1.05); background: rgba(224, 135, 58, 0.75); } }
+@media (prefers-reduced-motion: reduce) { .klz-hand { animation: none; } }
+/* === Klavierzügler – Ende ======================================================= */

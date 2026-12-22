@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-18-2";
+export const FASSUNG = "2026-12-22-1";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -604,6 +604,12 @@ export const SPIELE = [
     titel: "Laternenanzünder", buehne: { id: "lta-stage", klasse: "cm-stage lta-stage" },
     text: "Laternenanzünder: Der Finger hebt und senkt die Stange, die Flamme zündet jede Laterne – Heiligabend in der Altstadt, Schnee fällt, der Weihnachtsmarkt leuchtet. Das Velo fährt von selbst und immer schneller durch die Gassen: Jede Laterne, die du anzündest, erhellt den Weg vor dir, wer eine verpasst, fährt ins Dunkel. Wirtshausschilder, Balkone, Wäscheleinen und Torbögen – stösst die Spitze an, bricht die Stange.",
     baut: "die Altstadt am Heiligabend mit Giebelhäusern, Laternen, Weihnachtsmarkt und dem Laternenanzünder auf dem Velo",
+  },
+  {
+    seite: "klavierzuegler", spiel: "pianoHoist", page: "klavierzuegler", js: "klavierzuegler.js",
+    titel: "Klavierzügler", buehne: { id: "klz-stage", klasse: "cm-stage klz-stage" },
+    text: "Klavierzügler: Zwei Seile, ein Balken, ein Flügel auf Rollen – ein Puppenhaus in echtem 3D, hinter jedem Fenster wohnt jemand. Der Balken steigt von selbst und immer schneller: Links halten hebt das linke Ende, rechts halten das rechte, und das Stück rollt mit seiner ganzen Trägheit zur tiefen Seite. Offene Fenster sind Löcher in die falsche Wohnung, im goldenen winkt die Kundschaft und zahlt Trinkgeld. Danach kommen Weinfass, Badewanne, Standuhr und Käselaib – und Rollläden, Tauben, Böen und ein Seil, das nachgibt.",
+    baut: "ein Puppenhaus mit erleuchteten Zimmern und davor zwei Zügelmänner, die einen Flügel auf einem Balken hinaufziehen",
   },
 ];
 

@@ -1,0 +1,61 @@
+{
+ "seite": "klavierzuegler",
+ "id": "pianoHoist",
+ "titel": "Klavierzügler",
+ "praefix": "klz",
+ "einheit": "Punkte",
+ "block": "4g88",
+ "global": "LernappKlavierzuegler",
+ "text": "Klavierzügler: Zwei Seile, ein Balken, ein Flügel auf Rollen – ein Puppenhaus in echtem 3D, hinter jedem Fenster wohnt jemand. Der Balken steigt von selbst und immer schneller: Links halten hebt das linke Ende, rechts halten das rechte, und das Stück rollt mit seiner ganzen Trägheit zur tiefen Seite. Offene Fenster sind Löcher in die falsche Wohnung, im goldenen winkt die Kundschaft und zahlt Trinkgeld. Danach kommen Weinfass, Badewanne, Standuhr und Käselaib – und Rollläden, Tauben, Böen und ein Seil, das nachgibt.",
+ "baut": "ein Puppenhaus mit erleuchteten Zimmern und davor zwei Zügelmänner, die einen Flügel auf einem Balken hinaufziehen",
+ "tierKommentar": "neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben, es kommt zu seinen Lieblingen und wird dort beurteilt.",
+ "ansehbar": "{ fassung: \"k1\", eingabe: \"c\" }",
+ "ansehbarKommentar": "Klavierzügler: Aus der Saat entsteht dasselbe Haus, und c hält für jeden Schritt, welche Seite gezogen wurde – der Lauf entsteht daraus Schritt für Schritt neu.",
+ "klangKommentar": "Klavierzügler: Der Balken ist die Klaviatur – was darauf rollt, klimpert links tief und rechts hoch.",
+ "klang": {
+  "klavierzuegler.klimpern": {
+   "s": "hackbrett"
+  },
+  "klavierzuegler.poltern": {
+   "s": "holzblock"
+  },
+  "klavierzuegler.schwappen": {
+   "s": "plitsch"
+  },
+  "klavierzuegler.glocke": {
+   "s": "glocke"
+  },
+  "klavierzuegler.tauben": {
+   "s": "flatter"
+  },
+  "klavierzuegler.boee": {
+   "s": "boee"
+  },
+  "klavierzuegler.knarren": {
+   "s": "knirschen"
+  },
+  "klavierzuegler.lieferung": {
+   "s": "fanfare-klein"
+  },
+  "klavierzuegler.aufsetzen": {
+   "s": "stift"
+  },
+  "klavierzuegler.fall": {
+   "s": "fall"
+  },
+  "klavierzuegler.krach": {
+   "s": "krach"
+  },
+  "klavierzuegler.donner": {
+   "s": "donner"
+  },
+  "klavierzuegler.wind": {
+   "s": "a-wind",
+   "schleife": true
+  },
+  "klavierzuegler.rollen": {
+   "s": "a-kies",
+   "schleife": true
+  }
+ }
+}
