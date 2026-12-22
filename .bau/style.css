@@ -1,0 +1,24 @@
+/* === Apfelschuss (apfelschuss.js) – Anfang ====================================== */
+.aps-stage {
+  --cm-accent: #E2261C;
+  --cm-accent-dark: #8f1118;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.aps-feld { width: 100%; background: #14203a; }
+.aps-canvas { display: block; width: 100%; height: 100%; }
+/* Der Satz vor dem Start: ein Papierstreifen wie auf dem Plakat. */
+.aps-stage .aps-prompt {
+  max-width: min(92%, 46rem);
+  padding: 0.5em 0.9em;
+  background: #fdf0d0;
+  color: #14203a;
+  text-shadow: none;
+  box-shadow: 0 0 0 3px #14203a;
+  transition: opacity 0.2s ease;
+}
+.aps-stage:not([data-phase="intro"]) .aps-prompt { opacity: 0; }
+/* === Apfelschuss – Ende ========================================================= */

@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-18-2";
+export const FASSUNG = "2026-12-22-1";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -604,6 +604,12 @@ export const SPIELE = [
     titel: "Laternenanzünder", buehne: { id: "lta-stage", klasse: "cm-stage lta-stage" },
     text: "Laternenanzünder: Der Finger hebt und senkt die Stange, die Flamme zündet jede Laterne – Heiligabend in der Altstadt, Schnee fällt, der Weihnachtsmarkt leuchtet. Das Velo fährt von selbst und immer schneller durch die Gassen: Jede Laterne, die du anzündest, erhellt den Weg vor dir, wer eine verpasst, fährt ins Dunkel. Wirtshausschilder, Balkone, Wäscheleinen und Torbögen – stösst die Spitze an, bricht die Stange.",
     baut: "die Altstadt am Heiligabend mit Giebelhäusern, Laternen, Weihnachtsmarkt und dem Laternenanzünder auf dem Velo",
+  },
+  {
+    seite: "apfelschuss", spiel: "appleShot", page: "apfelschuss", js: "apfelschuss.js",
+    titel: "Apfelschuss", buehne: { id: "aps-stage", klasse: "cm-stage aps-stage" },
+    text: "Zurückziehen, zielen, loslassen: Kein Apfel darf zu Boden fallen – ein Schweizer Reiseplakat wird lebendig, Tell kniet mit der Armbrust auf dem Marktplatz von Altdorf. Walter und Hedwig werfen die Äpfel, der Bolzen braucht einen Augenblick bis zum Ziel: vorhalten! Mehrere Äpfel auf einer Linie geben mit einem einzigen Bolzen viel mehr. Und immer wieder wird es still: Walter steht drüben mit dem Apfel auf dem Kopf, und du hast genau einen Schuss.",
+    baut: "das lebende Reiseplakat von Altdorf mit Berg, Marktplatz, Volk, Tell mit der Armbrust und den fliegenden Äpfeln",
   },
 ];
 

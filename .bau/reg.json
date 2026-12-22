@@ -1,0 +1,32 @@
+{
+  "seite": "apfelschuss",
+  "id": "appleShot",
+  "titel": "Apfelschuss",
+  "praefix": "aps",
+  "einheit": "Punkte",
+  "block": "4g93",
+  "global": "LernappApfelschuss",
+  "text": "Zurückziehen, zielen, loslassen: Kein Apfel darf zu Boden fallen – ein Schweizer Reiseplakat wird lebendig, Tell kniet mit der Armbrust auf dem Marktplatz von Altdorf. Walter und Hedwig werfen die Äpfel, der Bolzen braucht einen Augenblick bis zum Ziel: vorhalten! Mehrere Äpfel auf einer Linie geben mit einem einzigen Bolzen viel mehr. Und immer wieder wird es still: Walter steht drüben mit dem Apfel auf dem Kopf, und du hast genau einen Schuss.",
+  "baut": "das lebende Reiseplakat von Altdorf mit Berg, Marktplatz, Volk, Tell mit der Armbrust und den fliegenden Äpfeln",
+  "tierKommentar": "Neu (Dezember 2026), noch nicht eingestuft",
+  "ansehbar": "{ fassung: \"a1\", eingabe: \"c\" }",
+  "ansehbarKommentar": "Apfelschuss: a wohin die Armbrust zeigt (Grad), b wie weit gespannt (0 … 15), c der Schuss in diesen 33 ms (Stärke, Richtung, Schritt), 4 am Ende",
+  "klangKommentar": "Apfelschuss: das Volk auf dem Markt, der Wind und der Herzschlag vor dem Schuss als Kulisse; die Sehne, der Apfel, die Saite (steigt mit jedem weiteren Apfel desselben Bolzens), Gold, Stein, Holz, Pechtopf, der gefallene Apfel, Korb, Fass, Der Schuss.",
+  "klang": {
+    "apfelschuss.volk": { "s": "a-publikum", "schleife": true },
+    "apfelschuss.wind": { "s": "a-wind", "schleife": true },
+    "apfelschuss.herz": { "s": "a-herz", "schleife": true },
+    "apfelschuss.sehne": { "s": "hackbrett" },
+    "apfelschuss.treffer": { "s": "knirsch" },
+    "apfelschuss.saite": { "s": "hackbrett" },
+    "apfelschuss.gold": { "s": "harfe" },
+    "apfelschuss.stein": { "s": "klack" },
+    "apfelschuss.holz": { "s": "holzblock" },
+    "apfelschuss.topf": { "s": "verpuffen" },
+    "apfelschuss.boden": { "s": "rip" },
+    "apfelschuss.korb": { "s": "absprung" },
+    "apfelschuss.fass": { "s": "domino" },
+    "apfelschuss.aus": { "s": "ab-sanft" },
+    "apfelschuss.meister": { "s": "fanfare-klein" }
+  }
+}
