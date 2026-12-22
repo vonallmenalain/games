@@ -140,7 +140,7 @@
   }
 
   function zeichneMotte() {
-    if (state.endet) { zeichneEnde(); return; }
+    if (state.endet) { if (state.grund !== "fledermaus") zeichneEnde(); return; }
     const x = state.mx, y = state.my;
     const nah = state.nah;
     const L = 0.95 + 0.18 * nah * state.flacker;
@@ -207,7 +207,7 @@
   }
   function fledermausMalen(x, y, w, schlag, gr, hell, a) {
     const c = Math.cos(w), s = Math.sin(w), rx = -s, ry = c, m = gr / 800;
-    const r = Math.hypot(x, y), L = hell * (1.35 + 0.55 * clamp(1 - r / 620, 0, 1));
+    const r = Math.hypot(x, y), L = hell * (1.75 + 0.55 * clamp(1 - r / 620, 0, 1));
     const auf = Math.cos(schlag);
     for (let i = -1; i <= 1; i += 2) {
       const q = R.fledfluegel, b = q[2] * m * (0.72 + 0.30 * auf) * i, h = q[3] * m, sch = 0.16 * auf;
@@ -386,6 +386,8 @@
     zeichneMotte();
     zeichneWind();
     zeichneFledermaeuse();
+    // Die geraubte Motte hängt sichtbar in den Fängen, also über der Fledermaus.
+    if (state.endet && state.grund === "fledermaus") zeichneEnde();
     zeichneFunken();
     zeichneRegen();
   }

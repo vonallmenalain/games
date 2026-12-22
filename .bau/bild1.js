@@ -33,7 +33,7 @@
     const cssH = Math.max(80, feld.clientHeight);
     // Auf der Grafikkarte höchstens gut drei Millionen Bildpunkte, ohne sie
     // deutlich weniger (dann malt der Prozessor).
-    const grenze = gl ? 3.2e6 : 1.4e6;
+    const grenze = gl ? 3.2e6 : 0.75e6;
     const dpr = clamp(Math.min(shellApi.geraetDpr(), Math.sqrt(grenze / (cssW * cssH))), 0.7, 2);
     // Während der Runde bleibt das Feuer, wo es ist – auch wenn sich oben die
     // Leiste ändert.
