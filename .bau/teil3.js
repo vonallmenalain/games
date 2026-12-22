@@ -40,7 +40,7 @@
     return sicherPx;
   }
 
-  const PIXEL_MAX = 2.7e6;        // mehr Bildpunkte malt sie nie
+  const PIXEL_MAX = 2.5e6;        // mehr Bildpunkte malt sie nie
   function messen() {
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth);
@@ -243,7 +243,7 @@
             const y0 = G / q * (yy + 0.07 * Math.sin(u0 * 5.1 + f * 2) + 0.035 * Math.sin(u0 * 13 + f * 5));
             const fa = 0.55 + 0.45 * Math.sin(u0 * 46 + 3 * Math.sin(u0 * 9 + f));
             const hh = G / q * hoch * (0.65 + 0.35 * Math.sin(u0 * 17 + f));
-            const al = stark * 0.72 * fa * (0.45 + 0.55 * Math.sin(u0 * Math.PI));
+            const al = stark * 0.95 * fa * (0.45 + 0.55 * Math.sin(u0 * Math.PI));
             for (let py = Math.max(0, Math.floor(y0 - hh)); py < Math.min(lh, y0 + 4); py += 1) {
               const k = (y0 - py) / hh;
               const s1 = k < 0 ? Math.max(0, 1 + k * hh / 4) : (1 - k) * (1 - k);

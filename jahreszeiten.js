@@ -1368,7 +1368,7 @@
     return sicherPx;
   }
 
-  const PIXEL_MAX = 2.7e6;        // mehr Bildpunkte malt sie nie
+  const PIXEL_MAX = 2.5e6;        // mehr Bildpunkte malt sie nie
   function messen() {
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth);
@@ -1571,7 +1571,7 @@
             const y0 = G / q * (yy + 0.07 * Math.sin(u0 * 5.1 + f * 2) + 0.035 * Math.sin(u0 * 13 + f * 5));
             const fa = 0.55 + 0.45 * Math.sin(u0 * 46 + 3 * Math.sin(u0 * 9 + f));
             const hh = G / q * hoch * (0.65 + 0.35 * Math.sin(u0 * 17 + f));
-            const al = stark * 0.72 * fa * (0.45 + 0.55 * Math.sin(u0 * Math.PI));
+            const al = stark * 0.95 * fa * (0.45 + 0.55 * Math.sin(u0 * Math.PI));
             for (let py = Math.max(0, Math.floor(y0 - hh)); py < Math.min(lh, y0 + 4); py += 1) {
               const k = (y0 - py) / hh;
               const s1 = k < 0 ? Math.max(0, 1 + k * hh / 4) : (1 - k) * (1 - k);
@@ -2208,7 +2208,15 @@
       strich(c, re, 0.12, jahr ? "#8accf0" : P.fels);
       if (!jahr) {
         // Tief unten rauscht ein Wildbach.
-        for (let i = 0; i < 3; i += 1) strich(c, [z.x0 + L * 0.3, b - 6.6 - i * 0.22, z.x1 - L * 0.3, b - 6.7 - i * 0.22], 0.09, ["#7fe3ee", "#3fb6d8", "#ffffff"][i]);
+        c.save();
+        poly(c, [...li, ...rueck]);
+        c.clip();
+        const w = [z.x0 - 0.5, b - 14, z.x0 - 0.5, b - 6.6];
+        for (let x = z.x0; x <= z.x1 + 0.2; x += 0.1) w.push(x, b - 6.6 + 0.09 * Math.sin(x * 6.3));
+        poly(c, [...w, z.x1 + 0.5, b - 14], "#2584b4");
+        strich(c, w.slice(4), 0.1, "#d8fbff");
+        for (let i = 0; i < 5; i += 1) { const x = z.x0 + L * (0.22 + 0.13 * i), y = b - 7 - r() * 1.2; strich(c, [x, y, x + 0.35, y], 0.05, "rgba(180,240,250,0.7)"); }
+        c.restore();
       } else {
         // Die Schneebrücke mit Eiszapfen darunter.
         const o = [];
@@ -3380,7 +3388,14 @@
         zeichneWelt(W.von, false);
         g.restore();
         wellenRand(X(x), Y(y + 0.8), alt * view.m, W.von, 1);
-      } else zeichneWelt(W.von, false);
+      } else {
+        // Die alte Welt nur noch dort, wo die Welle nicht schon war: Reicht
+        // sie links über die ganze Höhe, bleibt rechts ein Streifen.
+        const ri = R * view.m * 0.9, dy = Math.max(Y(y + 0.8), view.ph - Y(y + 0.8));
+        const ab = ri > dy ? Math.floor(X(x) + Math.sqrt(ri * ri - dy * dy)) - 4 : 0;
+        const li = ab > 0 && X(x) - Math.sqrt(ri * ri - dy * dy) < 0;
+        if (li && ab < view.pw) { g.save(); g.beginPath(); g.rect(ab, 0, view.pw - ab, view.ph); g.clip(); zeichneWelt(W.von, false); g.restore(); } else if (!li) zeichneWelt(W.von, false);
+      }
       const cx = X(x), cy = Y(y + 0.8), r = R * view.m;
       g.save();
       wellenForm(cx, cy, r, W.nach);

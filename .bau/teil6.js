@@ -539,7 +539,14 @@
         zeichneWelt(W.von, false);
         g.restore();
         wellenRand(X(x), Y(y + 0.8), alt * view.m, W.von, 1);
-      } else zeichneWelt(W.von, false);
+      } else {
+        // Die alte Welt nur noch dort, wo die Welle nicht schon war: Reicht
+        // sie links über die ganze Höhe, bleibt rechts ein Streifen.
+        const ri = R * view.m * 0.9, dy = Math.max(Y(y + 0.8), view.ph - Y(y + 0.8));
+        const ab = ri > dy ? Math.floor(X(x) + Math.sqrt(ri * ri - dy * dy)) - 4 : 0;
+        const li = ab > 0 && X(x) - Math.sqrt(ri * ri - dy * dy) < 0;
+        if (li && ab < view.pw) { g.save(); g.beginPath(); g.rect(ab, 0, view.pw - ab, view.ph); g.clip(); zeichneWelt(W.von, false); g.restore(); } else if (!li) zeichneWelt(W.von, false);
+      }
       const cx = X(x), cy = Y(y + 0.8), r = R * view.m;
       g.save();
       wellenForm(cx, cy, r, W.nach);

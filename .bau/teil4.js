@@ -250,7 +250,15 @@
       strich(c, re, 0.12, jahr ? "#8accf0" : P.fels);
       if (!jahr) {
         // Tief unten rauscht ein Wildbach.
-        for (let i = 0; i < 3; i += 1) strich(c, [z.x0 + L * 0.3, b - 6.6 - i * 0.22, z.x1 - L * 0.3, b - 6.7 - i * 0.22], 0.09, ["#7fe3ee", "#3fb6d8", "#ffffff"][i]);
+        c.save();
+        poly(c, [...li, ...rueck]);
+        c.clip();
+        const w = [z.x0 - 0.5, b - 14, z.x0 - 0.5, b - 6.6];
+        for (let x = z.x0; x <= z.x1 + 0.2; x += 0.1) w.push(x, b - 6.6 + 0.09 * Math.sin(x * 6.3));
+        poly(c, [...w, z.x1 + 0.5, b - 14], "#2584b4");
+        strich(c, w.slice(4), 0.1, "#d8fbff");
+        for (let i = 0; i < 5; i += 1) { const x = z.x0 + L * (0.22 + 0.13 * i), y = b - 7 - r() * 1.2; strich(c, [x, y, x + 0.35, y], 0.05, "rgba(180,240,250,0.7)"); }
+        c.restore();
       } else {
         // Die Schneebrücke mit Eiszapfen darunter.
         const o = [];
