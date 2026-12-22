@@ -2140,8 +2140,8 @@
   }
   function seileLegen() {
     const G = gfx.gemein.teile, x = view.hoch ? view.halb + 0.1 : Math.min(3.5, view.halb - 0.7), wippe = 0.02 * Math.sin(state.zeit * 9) * bs.jubel;
-    for (const y of [1.3, 1.9, 2.5]) for (let i = -1; i <= 1; i += 1) if (Math.abs(i) * 3.9 - 2 < x) bild(G.seil, i * 3.96, y + wippe, 0);
-    if (!view.hoch) for (const s of [-1, 1]) { flaecheLegen(s * x, 1.22, s * (view.halb + 2), 2.58, "#000000", 0); bild(G.pfosten, s * x, 0.88, 0, s, 1); }
+    for (const y of [1.3, 1.9, 2.5]) for (let i = -3; i <= 3; i += 1) if (Math.abs(i) * 3.96 - 2.3 < view.halb) bild(G.seil, i * 3.96, y + wippe, 0);
+    if (!view.hoch) for (const s of [-1, 1]) bild(G.pfosten, s * x, 0.88, 0, s, 1);
   }
   function plakatLegen(S, pal, k) {
     // Von oben her abgerollt bis yu; darunter schaut noch das Zelt hervor.

@@ -1113,7 +1113,10 @@
     canvas.addEventListener("webglcontextrestored", () => {
       try {
         grafikBauen(); view.cssW = 0; messen();
-        if (state.S) { formNeu(state.S.T); glasurAuftrag = null; glasurVoraus(); }
+        glasurAuftrag = null;
+        for (const V of state.flug) { glasurBeginnen(V.F.T); glasurAlles(); }
+        if (state.S) { formNeu(state.S.T); glasurVoraus(); }
+        // Das Regal brennt nach, ein Gefäss je Bild (nachBrennen).
         for (const R of state.regal) R.da = false;
       } catch (fehler) { console.warn(fehler); }
     });
@@ -2003,9 +2006,24 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, view.pw, view.ph);
     R.da = true;
   }
+  // Nach einem verlorenen Grafikkontext ist der Bildbogen leer: ein Gefäss je
+  // Bild noch einmal glasieren, in dem Fach, das gerade keiner braucht.
+  function nachBrennen() {
+    if (glasurAuftrag || !state.S) return;
+    const l = state.regal, ab = Math.max(0, l.length - FAECHER_X * FAECHER_Y);
+    let i = l.length - 1;
+    while (i >= ab && l[i].da) i -= 1;
+    if (i < ab) return;
+    const R = l[i];
+    glasurBeginnen(R.F.T);
+    R.slot = glasurAuftrag.slot = (state.S.k + 1) % GLASUREN;
+    glasurAlles();
+    brennen(R);
+  }
   function maleRegal() {
     const n = state.regal.length;
     if (!n) return;
+    if (!state.regal[n - 1].da || !state.regal[0].da) nachBrennen();
     const L = licht, f = [0, 0, 0];
     for (let i = 0; i < 3; i += 1) f[i] = Math.min(1, Math.sqrt((L.umg[i] * 1.25 + L.sonne[i] * 0.42 + L.lampe[i] * 0.55) / (NEUTRAL[1][i] * 0.9 + 0.62)));
     for (let i = Math.max(0, n - FAECHER_X * FAECHER_Y); i < n; i += 1) {

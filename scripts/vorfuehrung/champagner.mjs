@@ -19,16 +19,21 @@ export default {
   vorlauf: 300,
   dauer: 10000,
   bild: 300,
-  // Das Standbild: im Spiegelsaal, das Tablett voll, ein Paar und ein Gast
-  // nah im Bild. Findet sich das nicht bald, genügt irgendein Moment.
+  // Das Standbild: im Spiegelsaal, das Tablett voll, ein Paar und ein Gast nah
+  // im Bild. Der Saal steht fest, also wird bis dorthin vorgespult.
   bildWenn: () => {
     const H = window.LernappChampagner;
-    const st = H.state, S = st.S;
-    if (st.phase !== "spiel" || st.endet) return false;
-    window.__chaSeit = window.__chaSeit || performance.now();
-    if ((performance.now() - window.__chaSeit) / 1000 > 16) return true;
-    if (S.t < 22 || S.G.length < 5) return false;
-    const nah = (a, von, bis) => S.W.dinge.some((D) => a.includes(D.art) && D.T - S.t > von && D.T - S.t < bis);
-    return nah(["paar", "walzer"], 0.75, 1.2) && nah(["gast"], 0.35, 1.7);
+    const st = H.state;
+    const passt = () => {
+      const S = st.S;
+      if (S.t < 22 || S.G.length < 6) return false;
+      const nah = (arten, von, bis) => S.W.dinge.some((D) => arten.includes(D.art) && D.T - S.t > von && D.T - S.t < bis && Math.abs(H.kern.xVon(D, S.t) - S.x) < 1.6);
+      return nah(["paar", "walzer"], 0.55, 1.0) && nah(["gast"], 0.4, 1.7);
+    };
+    for (let n = 0; n < 1500 && !st.endet && !passt(); n += 1) H.takt(1 / 60);
+    H.zeichnen();
+    // Und dort bleibt er stehen, bis das Bild gemacht ist.
+    window.requestAnimationFrame = () => 0;
+    return true;
   },
 };

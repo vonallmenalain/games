@@ -58,7 +58,7 @@
     }
   },
   "pegel": {
-    "bur-schwung": 3,
+    "bur-schwung": 7.3,
     "bur-schlinge": 4.9,
     "bur-erde": -6.9,
     "bur-holz": -3.3,
@@ -69,7 +69,7 @@
     "bur-kuh": -1.5,
     "bur-blatt": 6.1,
     "bur-horn": -2.7,
-    "bur-gefahr": 2,
+    "bur-gefahr": 5,
     "bur-feuer": -0.2
   },
   "pegelSchleife": {

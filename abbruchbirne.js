@@ -2240,7 +2240,7 @@
 
     shell.clear();
     state.beruehrung = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
-    const satz0 = `${state.beruehrung ? "Zieh" : "Zieh mit Maus oder Pfeiltasten"} hin und her, auf und ab: Die Kugel muss jedes Haus mit rotem Kreuz einreissen, bevor der Kran da ist. Golden Gerahmtes nie berühren!`;
+    const satz0 = `${state.beruehrung ? "Zieh hin und her, auf und ab" : "Zieh mit Maus oder Pfeiltasten"}: Die Kugel muss jedes Haus mit rotem Kreuz einreissen, bevor der Kran da ist. Golden Gerahmtes nie berühren!`;
     shell.play.append(shell.el("p", "cm-prompt abb-prompt", satz0), buildPlatz());
     view.cssW = 0;
     messen();

@@ -26,11 +26,16 @@ export default {
   bildWenn: () => {
     const H = window.LernappGeisselchloepfer, st = H.state;
     if (window.__geiSteht) return true;
+    // Auch das schon bestellte nächste Bild soll nicht mehr weiterrechnen.
+    const id = window.requestAnimationFrame(() => {});
+    for (let i = id - 6; i <= id; i += 1) window.cancelAnimationFrame(i);
     window.requestAnimationFrame = () => 0;
     for (let n = 0; n < 6000 && !st.endet; n += 1) {
       const vor = st.S.mannPunkte;
       H.takt(1 / 120);
-      if (st.S.mannPunkte > vor && st.S.mann?.i >= 1) { for (let i = 0; i < 5; i += 1) H.takt(1 / 120); break; }
+      // … und zwar eine der beiden seitlichen, dann steht die Geissel schräg im Bild.
+      const M = st.S.mann;
+      if (st.S.mannPunkte > vor && M?.i >= 1 && M.folge[M.i - 1] !== 2) { for (let i = 0; i < 5; i += 1) H.takt(1 / 120); break; }
     }
     H.zeichnen();
     window.__geiSteht = true;

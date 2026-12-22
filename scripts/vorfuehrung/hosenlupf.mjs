@@ -35,8 +35,8 @@ export default {
     }
     // Das Rund ist schon auf den Beinen.
     for (let i = 0; i < 4; i += 1) { st.jubel = 1; H.takt(1 / 240); }
-    st.jubel = 1;
-    H.zeichnen();
+    // Ein paar Bilder mehr: Bis der Blick ganz oben bei ihm ist.
+    for (let i = 0; i < 60; i += 1) { st.jubel = 1; st.ich.blinzeln = 2; st.er.blinzeln = 2; H.zeichnen(); }
     window.__hosSteht = true;
     return true;
   },

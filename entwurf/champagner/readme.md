@@ -88,3 +88,9 @@ gestopfte Trompete), die mit dem Tempo anzieht.
 **Aufzeichnung.** `a` wohin die Hand will (mm, alle 33 ms), `b` wo der Kellner
 geht (cm), `c` 1 = hier war Schluss. Der Kern rechnet in festen Schritten von
 11 ms, nur mit Grundrechenarten und Wurzeln; beim Zuschauen entsteht der Lauf neu.
+
+**Prüfung.** Block `4g106`: Der Pilot trägt über eine Minute, dieselbe Saat gibt
+hoch wie quer denselben Lauf, Nichtstun, Randstehen und Reissen bleiben kurz,
+Neues steht an seiner Stelle und jede Reihe lässt eine Gasse, das Tablett hält
+sanfte Hände aus und scharfe nicht; dazu Serie, Bar, der versteckte Kniff,
+Finger, Maus und Tasten, die Tafel, `?ohnegl` und zweimal Zuschauen.

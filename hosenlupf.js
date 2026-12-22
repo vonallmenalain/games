@@ -1172,16 +1172,17 @@
     for (let i = 0; i < 60; i += 1) { const x = mz() * W, y = wand + m * (0.03 + 0.05 * mz()); q.fillStyle = ["#fff", "#f3c93a", "#d8443c", "#fff"][i % 4]; q.beginPath(); q.arc(x, y, m * 0.014, 0, TAU); q.fill(); }
     // Der Brunnen, an dem sie sich abkühlen (links), der Tisch der Kampfrichter (rechts)
     if (H > 0.8 * m) {
+      // Im selben Licht wie das Volk.
+      const v = w.volk ? w.volk.match(/[\d.]+/g).map(Number) : null, im = (f) => (v ? farbeZw(f, "#" + v.slice(0, 3).map((n) => n.toString(16).padStart(2, "0")).join(""), v[3]) : f);
       const bx = mitte - 2.95 * m, by = wand + 0.37 * m, L = Math.max(1.6, m * 0.02);
       q.strokeStyle = w.kontur; q.lineWidth = L; q.lineJoin = "round";
-      q.fillStyle = "#8a5a36"; q.fillRect(bx - 0.05 * m, by - 0.52 * m, 0.1 * m, 0.4 * m); q.strokeRect(bx - 0.05 * m, by - 0.52 * m, 0.1 * m, 0.4 * m);
-      q.fillStyle = "#9c6a40"; q.beginPath(); q.moveTo(bx - 0.4 * m, by - 0.18 * m); q.lineTo(bx + 0.4 * m, by - 0.18 * m); q.lineTo(bx + 0.34 * m, by + 0.06 * m); q.lineTo(bx - 0.34 * m, by + 0.06 * m); q.closePath(); q.fill(); q.stroke();
-      q.fillStyle = "#8fd0e8"; q.beginPath(); q.ellipse(bx, by - 0.18 * m, 0.38 * m, 0.045 * m, 0, 0, TAU); q.fill(); q.stroke();
-      q.strokeStyle = "#dff4ff"; q.lineWidth = L * 1.4; q.beginPath(); q.moveTo(bx + 0.05 * m, by - 0.44 * m); q.quadraticCurveTo(bx + 0.18 * m, by - 0.42 * m, bx + 0.19 * m, by - 0.2 * m); q.stroke();
+      q.fillStyle = im("#8a5a36"); q.fillRect(bx - 0.05 * m, by - 0.52 * m, 0.1 * m, 0.4 * m); q.strokeRect(bx - 0.05 * m, by - 0.52 * m, 0.1 * m, 0.4 * m);
+      q.fillStyle = im("#9c6a40"); q.beginPath(); q.moveTo(bx - 0.4 * m, by - 0.18 * m); q.lineTo(bx + 0.4 * m, by - 0.18 * m); q.lineTo(bx + 0.34 * m, by + 0.06 * m); q.lineTo(bx - 0.34 * m, by + 0.06 * m); q.closePath(); q.fill(); q.stroke();
+      q.fillStyle = im("#8fd0e8"); q.beginPath(); q.ellipse(bx, by - 0.18 * m, 0.38 * m, 0.045 * m, 0, 0, TAU); q.fill(); q.stroke();
+      q.strokeStyle = im("#dff4ff"); q.lineWidth = L * 1.4; q.beginPath(); q.moveTo(bx + 0.05 * m, by - 0.44 * m); q.quadraticCurveTo(bx + 0.18 * m, by - 0.42 * m, bx + 0.19 * m, by - 0.2 * m); q.stroke();
       const tx = mitte + 2.85 * m;
-      for (const [dx, hemd] of [[-0.21, "#f7f2e4"], [0.21, "#a8cfe8"]]) { q.strokeStyle = w.kontur; q.lineWidth = L; q.fillStyle = hemd; q.beginPath(); q.ellipse(tx + dx * m, by - 0.24 * m, 0.13 * m, 0.17 * m, 0, 0, TAU); q.fill(); q.stroke(); q.fillStyle = "#e8ae84"; q.beginPath(); q.arc(tx + dx * m, by - 0.44 * m, 0.08 * m, 0, TAU); q.fill(); q.stroke(); q.fillStyle = "#2d2450"; for (const u of [-0.03, 0.02]) { q.beginPath(); q.arc(tx + (dx * 0.9 + u) * m, by - 0.44 * m, 0.011 * m, 0, TAU); q.fill(); } q.fillStyle = "#5a4030"; q.fillRect(tx + (dx * 0.9 - 0.04) * m, by - 0.415 * m, 0.075 * m, 0.022 * m); q.fillStyle = "#3e5a44"; q.beginPath(); q.ellipse(tx + dx * m, by - 0.5 * m, 0.13 * m, 0.028 * m, 0, 0, TAU); q.fill(); q.beginPath(); q.arc(tx + dx * m, by - 0.51 * m, 0.07 * m, Math.PI, TAU); q.fill(); }
-      q.fillStyle = "#fbf6ea"; q.strokeStyle = w.kontur; q.fillRect(tx - 0.46 * m, by - 0.17 * m, 0.92 * m, 0.24 * m); q.strokeRect(tx - 0.46 * m, by - 0.17 * m, 0.92 * m, 0.24 * m); q.fillStyle = "#c8323a"; q.fillRect(tx - 0.46 * m, by - 0.06 * m, 0.92 * m, 0.05 * m);
-      if (w.volk) { q.fillStyle = w.volk; q.fillRect(bx - 0.45 * m, by - 0.55 * m, 0.9 * m, 0.66 * m); q.fillRect(tx - 0.5 * m, by - 0.6 * m, 1 * m, 0.7 * m); }
+      for (const [dx, hemd] of [[-0.21, "#f7f2e4"], [0.21, "#a8cfe8"]]) { q.strokeStyle = w.kontur; q.lineWidth = L; q.fillStyle = im(hemd); q.beginPath(); q.ellipse(tx + dx * m, by - 0.24 * m, 0.13 * m, 0.17 * m, 0, 0, TAU); q.fill(); q.stroke(); q.fillStyle = im("#e8ae84"); q.beginPath(); q.arc(tx + dx * m, by - 0.44 * m, 0.08 * m, 0, TAU); q.fill(); q.stroke(); q.fillStyle = im("#2d2450"); for (const u of [-0.03, 0.02]) { q.beginPath(); q.arc(tx + (dx * 0.9 + u) * m, by - 0.44 * m, 0.011 * m, 0, TAU); q.fill(); } q.fillStyle = im("#5a4030"); q.fillRect(tx + (dx * 0.9 - 0.04) * m, by - 0.415 * m, 0.075 * m, 0.022 * m); q.fillStyle = im("#3e5a44"); q.beginPath(); q.ellipse(tx + dx * m, by - 0.5 * m, 0.13 * m, 0.028 * m, 0, 0, TAU); q.fill(); q.beginPath(); q.arc(tx + dx * m, by - 0.51 * m, 0.07 * m, Math.PI, TAU); q.fill(); }
+      q.fillStyle = im("#fbf6ea"); q.strokeStyle = w.kontur; q.fillRect(tx - 0.46 * m, by - 0.17 * m, 0.92 * m, 0.24 * m); q.strokeRect(tx - 0.46 * m, by - 0.17 * m, 0.92 * m, 0.24 * m); q.fillStyle = im("#c8323a"); q.fillRect(tx - 0.46 * m, by - 0.06 * m, 0.92 * m, 0.05 * m);
     }
   }
   // Der Ring aus Sägemehl: ein grosses, helles Rund mit Rand und Spuren.

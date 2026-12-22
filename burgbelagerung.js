@@ -2150,7 +2150,7 @@
     if (!schild) { schild = document.createElement("canvas"); schild.className = "bur-schild"; schild.setAttribute("aria-hidden", "true"); feld.append(schild); }
     const d = Math.min(2, view.dpr), w = Math.round(view.cssW * d), h = Math.round(view.cssH * d), g = schild.getContext("2d");
     if (schild.width !== w || schild.height !== h) { schild.width = w; schild.height = h; } else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); }
-    const zeigen = [], m = view.m, oben = view.rahmen.y1 - 1.75, k = view.hoch ? 0.62 : 0.56, da = state.rubrik ? 0.25 : 1;
+    const zeigen = [], m = view.m, oben = view.rahmen.y1 - 1.75, k = view.hoch ? 0.62 : 0.56, da = state.rubrik ? 0 : 1;
     g.lineJoin = g.lineCap = "round";
     orte.forEach((o) => {
       // Wem zugeschaut wird, der steht schon gross in der Burg.

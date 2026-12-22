@@ -1267,7 +1267,7 @@
     float f = 1.0 - max(dot(n, s), 0.0); f = f * f * f * f;
     c = c * mix(vec3(1.3, 1.36, 1.45), vec3(1.6), f) + (u_e1 + u_fenster * 0.045) * (0.25 + f * 1.6);
     // Zum Umriss hin dunkler: So hebt sie sich auch von hellem Holz ab.
-    c *= mix(0.42, 1.0, smoothstep(0.08, 0.46, dot(n, s)));
+    c *= mix(0.26, 1.0, smoothstep(0.06, 0.56, dot(n, s)));
     // Eine feine Gravur rollt mit – sonst sähe man einem Spiegel das Rollen nicht an.
     vec3 m = u_roll * n; float g = abs(m.z), z1 = smoothstep(0.035, 0.012, abs(g - 0.42)) + smoothstep(0.02, 0.006, abs(g - 0.54)) * 0.7;
     float p = smoothstep(0.965, 0.975, g) * smoothstep(0.998, 0.99, g);

@@ -19,27 +19,28 @@ export default {
   vorlauf: 300,
   dauer: 10000,
   bild: 900,
-  // Der Augenblick: Ein Backsteinhaus, ganz im Bild, unten getroffen, und
-  // mindestens drei Stockwerke kommen auf einmal – ein Viertel Sekunde nach dem
-  // Schlag. Gesucht wird der Reihe nach in ein paar festen Welten; dann steht
-  // das Bild still, bis es aufgenommen ist.
+  // Der Augenblick: Ein vierstöckiges Backsteinhaus ist unten getroffen, und
+  // alles kommt auf einmal herunter – eine Viertelsekunde nach dem Schlag. Die
+  // erste Welt hat ihn nach elf Sekunden; die anderen sind zur Sicherheit da.
+  // Dann steht das Bild still, bis es aufgenommen ist.
   bildWenn: () => {
     const L = window.LernappAbbruchbirne;
     const st = L.state;
     if (window.__abbSteht) return true;
     window.requestAnimationFrame = () => 0;
-    const passt = (e) => e.art === "bruch" && e.wie === "kugel" && e.m >= 3 && e.k <= 1 && e.H.art === "backstein"
-      && e.H.x0 > L.cam.l + 3 && e.H.x1 < L.cam.l + L.view.breit - 0.4;
-    for (let saat = 1; saat <= 14 && !window.__abbSteht; saat += 1) {
-      L.halte(saat * 7919);
+    const passt = (e) => e.art === "bruch" && e.wie === "kugel" && e.m >= 3 && e.H.art === "backstein" && e.H.x1 < L.cam.l + L.view.breit + 0.5;
+    for (const saat of [71271, 23757, 31676, 7919]) {
+      L.halte(saat);
       document.querySelector(".cm-bar-left .cm-icon-again")?.click();
       st.hinweiseAus = true;
       L.autopilot(true);
       L.losGehts();
-      for (let n = 0; n < 2400 && !st.endet && !window.__abbSteht; n += 1) {
-        L.takt(1 / 60);
-        if (st.S.f > 12 && st.S.ereignis.some(passt)) window.__abbSteht = true;
+      // Je Aufruf höchstens ein Schritt des Kerns, sonst entginge das Ereignis.
+      for (let n = 0; n < 4000 && !st.endet && !window.__abbSteht; n += 1) {
+        L.takt(0.01);
+        if (st.S.ereignis.some(passt)) window.__abbSteht = true;
       }
+      if (window.__abbSteht) break;
     }
     for (let i = 0; i < 30; i += 1) L.takt(1 / 120);
     L.zeichnen();

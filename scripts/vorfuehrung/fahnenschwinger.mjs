@@ -33,23 +33,25 @@ export default {
     if (window.__fahSteht) return true;
     window.requestAnimationFrame = () => 0;
     const passt = () => {
-      const S = st.S, T = H.tuch.p, i = (T.length / 3 - 8) * 3;
-      if (S.n < 1 || S.haelt || !S.flug?.ueber || S.F.roll > 0 || S.F.y < S.W.h || Math.abs(S.F.x) > 1 || S.flug.halbe < 1) return false;
+      const S = st.S, T = H.tuch.p;
+      if (S.n < 1 || S.haelt || S.gelb || !S.flug?.ueber || S.flug.max > 7.2 || S.F.roll > 0 || S.F.y < S.W.h + 0.3 || S.F.vy > 4 || Math.abs(S.F.x) > 1.3 || S.flug.halbe < 1 || Math.sin(S.F.w) < 0.1) return false;
       let oben = 1e9;
       for (let k = 0; k < T.length; k += 3) oben = Math.min(oben, H.bildVon(T[k], T[k + 1]).y);
-      if (oben < H.view.cssH * 0.04 || H.blick.s < H.blick.s0 * 0.8) return false;
-      // Wie breit das Tuch gegen den Betrachter liegt: Saum quer zum Stock.
-      const quer = Math.abs((T[i] - S.F.x) * -Math.sin(S.F.w) + (T[i + 1] - S.F.y) * Math.cos(S.F.w));
-      return quer > 1.8 && Math.abs(Math.sin(S.F.w)) > 0.3 && Math.abs(T[i + 2]) < 0.8;
+      if (oben < H.view.cssH * 0.02) return false;
+      // Wie gross das Tuch zum Betrachter hin liegt: die Fläche seiner vier Ecken (m²).
+      const E = [0, 14, 284, 270].map((i) => [T[i * 3], T[i * 3 + 1]]);
+      let A = 0;
+      E.forEach((e, i) => { const n = E[(i + 1) % 4]; A += e[0] * n[1] - n[0] * e[1]; });
+      return Math.abs(A) / 2 > 3.7;
     };
-    for (let s = 1; s < 30; s += 1) {
+    for (let s = 1; s < 90; s += 1) {
       H.halte(s);
       document.querySelector(".cm-bar-left .cm-icon-again")?.click();
       st.neuling = false;
-      H.autopilot({ art: "ruck", mut: 1.1, saat: s });
+      H.autopilot({ runden: 1, takt: 2.2, saat: s });
       H.losGehts();
       let da = false;
-      for (let n = 0; n < 3000 && !st.endet && st.S.n < 5 && !da; n += 1) { H.takt(1 / 120); da = passt(); }
+      for (let n = 0; n < 1500 && !st.endet && st.S.n < 5 && !st.S.gelb && !da; n += 1) { H.takt(1 / 60); da = passt(); }
       if (da) break;
     }
     H.zeichnen();

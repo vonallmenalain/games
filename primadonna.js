@@ -69,7 +69,6 @@
   const feder = (u) => { const x = clamp(u, 0, 1) - 1; return 1 + 2.4 * x * x * x + 1.4 * x * x; };
 
   const TOP_COUNT = 5;
-  const FASSUNG = "p1";
   const STURZ_MS = 1250;          // so lange sieht man den Leuchter fallen, bevor die Tafel kommt
   const FALL_T = 0.36;            // so lange fällt er (s)
   const UMBAU_T = 1.5;            // so lange dauert der Umbau zwischen zwei Arien (s)
@@ -1295,12 +1294,28 @@
     B8[c] = r; B8[c + 1] = g; B8[c + 2] = b; B8[c + 3] = a; B8[c + 4] = x0; B8[c + 5] = x1; B8[c + 6] = x2; B8[c + 7] = 0;
   }
   // Ein Blatt an die Stelle der Rechenlade: Sein Anker (ax, ay) liegt auf ihr.
+  // Ohne WebGL gibt es kein Einfärben beim Zeichnen: Kleine Blätter bekommen
+  // je Farbton (sechs Stufen je Kanal) einmal eine gefärbte Abschrift.
+  function gefaerbt(b) {
+    const s = (v) => Math.round(Math.min(1, v) * 5), r = s(F.r), g = s(F.g), bl = s(F.b), key = r * 36 + g * 6 + bl;
+    if (key === 215 || b.w * b.h > 70000) return null;
+    const liste = b.farben || (b.farben = new Map());
+    let c = liste.get(key);
+    if (!c) {
+      c = document.createElement("canvas"); c.width = b.w; c.height = b.h; const q = c.getContext("2d");
+      q.drawImage(b.A.c, b.x, b.y, b.w, b.h, 0, 0, b.w, b.h); q.globalCompositeOperation = "multiply"; q.fillStyle = `rgb(${r * 51},${g * 51},${bl * 51})`; q.fillRect(0, 0, b.w, b.h);
+      q.globalCompositeOperation = "destination-in"; q.drawImage(b.A.c, b.x, b.y, b.w, b.h, 0, 0, b.w, b.h);
+      liste.set(key, c);
+    }
+    return c;
+  }
   function blatt(b) {
     if (!b || F.a <= 0.003) return;
     if (!bild.ok) {
       g2.setTransform(mat[0] * view.sk, mat[1] * view.sk, mat[2] * view.sk, mat[3] * view.sk, mat[4] * view.sk, mat[5] * view.sk);
       g2.globalAlpha = Math.min(1, F.a); g2.globalCompositeOperation = F.add > 0.5 ? "lighter" : "source-over";
-      g2.drawImage(b.A.c, b.x, b.y, b.w, b.h, -b.ax, -b.ay, b.w * (b.k || 1), b.h * (b.k || 1));
+      const f = gefaerbt(b), k = b.k || 1;
+      if (f) g2.drawImage(f, -b.ax, -b.ay, b.w * k, b.h * k); else g2.drawImage(b.A.c, b.x, b.y, b.w, b.h, -b.ax, -b.ay, b.w * k, b.h * k);
       return;
     }
     const z = zug("blatt", b.A); if (!z) return;
@@ -1349,8 +1364,8 @@
     BK.set(BP.subarray(0, n * 8), m * 8); m += n; m = kappe(m, n - 1, n - 2);
     BP.set(BK.subarray(0, m * 8)); n = m;
     if (!bild.ok) {
-      g2.setTransform(view.sk, 0, 0, view.sk, 0, 0); g2.lineCap = "round"; g2.lineJoin = "round";
-      for (const [d, art] of [[0.72, 0], [0.54, 1], [0.2, 2]]) { g2.beginPath(); for (let i = 0; i < n; i += 1) g2.lineTo(BP[i * 8] + state.wackelX, BP[i * 8 + 1] + state.wackelY); g2.globalCompositeOperation = "source-over"; g2.globalAlpha = art ? 0.95 : 0.6; g2.lineWidth = BP[4] * d; g2.strokeStyle = art === 0 ? "#2a0d33" : art === 1 ? `rgb(${BP[5] * 255},${BP[6] * 255},${BP[7] * 255})` : "#fffdf0"; g2.stroke(); }
+      g2.setTransform(view.sk, 0, 0, view.sk, 0, 0); g2.lineCap = "round"; g2.lineJoin = "round"; let dick = 0; for (let i = 0; i < n; i += 1) dick = Math.max(dick, BP[i * 8 + 4]);
+      for (const [d, art] of [[0.72, 0], [0.54, 1], [0.2, 2]]) { g2.beginPath(); for (let i = 0; i < n; i += 1) g2.lineTo(BP[i * 8] + state.wackelX, BP[i * 8 + 1] + state.wackelY); g2.globalCompositeOperation = "source-over"; g2.globalAlpha = art ? 0.95 : 0.6; g2.lineWidth = dick * d; g2.strokeStyle = art === 0 ? "#2a0d33" : art === 1 ? `rgb(${BP[5] * 255},${BP[6] * 255},${BP[7] * 255})` : "#fffdf0"; g2.stroke(); }
       return;
     }
     const z = zug("band", null); if (!z) return;
@@ -1860,7 +1875,7 @@
     const st = ruhig() ? 0 : Math.min(1, state.stoss * state.stoss) * Math.min(8, view.sp * 0.45); state.wackelX = st * Math.sin(state.zeit * 71); state.wackelY = st * Math.cos(state.zeit * 57);
     if (!bild.ok) { g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalAlpha = 1; g2.globalCompositeOperation = "source-over"; g2.fillStyle = "#1c0826"; g2.fillRect(0, 0, hud.width, hud.height); }
     state.geister.length = 0;
-    if (gegner && state.phase !== "bereit") for (const o of window.LernappGeist?.orte?.(gegner) || []) if (!o.ziel) state.geister.push(o);
+    if (gegner && state.phase !== "bereit") (window.LernappGeist?.orte?.(gegner) || []).forEach((geist) => { if (geist.ziel) return; state.geister.push(geist); });
     maleBuehne();
     if (!state.endet) maleLeuchter();
     if (state.endet && !state.kracht) { const o = state.S.verlust?.o; if (o) { const u = ((state.zeit - state.endet) * 5) % 1; farbe(1, 1, 1, 0.2, 0.15); legen(B.ring, xBild(Math.max(0.2, o.x)), yBild(o.y), 0.6 + u, 0.6 + u, 0); } }
@@ -2185,8 +2200,8 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "primaDonna", fassung: FASSUNG, zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "primaDonna", host, art: "tempo", fassung: FASSUNG, alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "primaDonna", fassung: "p1", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "primaDonna", host, art: "tempo", fassung: "p1", alle: true, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
 
   startRun();
   zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
