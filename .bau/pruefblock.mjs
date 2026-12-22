@@ -86,7 +86,7 @@
         nichts: gruppe(nichts), hammer: gruppe(hammer), dauer: gruppe(() => () => ({ an: true, li: false, re: true, zx: 0, zy: 0 })),
       };
     });
-    pruefe(/^Klick oder Leertaste: .+ was das Wort verlangt/.test(satz) && satz.length <= 150 && vorher.phase === "bereit" && vorher.schau && vorher.ms === 0 && vorher.punkte === 0,
+    pruefe(/^Klick oder Leertaste startet\. .+ was das Wort verlangt/.test(satz) && satz.length <= 150 && vorher.phase === "bereit" && vorher.schau && vorher.ms === 0 && vorher.punkte === 0,
       `Zapping: Vor dem Start steht die Regel nicht in einem Satz, oder das Gerät zappt nicht für sich: ${JSON.stringify({ satz, vorher })}`);
     pruefe(befund.zahl >= 20 && befund.worte.every((w) => w.length <= 12 && w === w.toUpperCase()) && Object.values(befund.fehler).every((n) => n === 0),
       `Zapping: Weniger als 20 Kanäle, Wörter zu lang, oder das Programm stimmt nicht (kein Kanal doppelt, bis alle dran waren, Sendepause alle 6, Film alle 12 Kanäle, jede Pause schneller, der erste leicht): ${JSON.stringify({ zahl: befund.zahl, worte: befund.worte, fehler: befund.fehler })}`);
@@ -196,9 +196,11 @@
       const taste = (art, key) => document.dispatchEvent(new KeyboardEvent(art, { key, bubbles: true }));
       const offen = new Set(kern.IDS), geschafft = new Set();
       document.activeElement?.blur?.();
-      for (let saat = 1; saat <= 14 && offen.size; saat += 1) {
+      for (let saat = 1; saat <= 80 && offen.size; saat += 1) {
         H.halte(saat * 7919);
         document.querySelector(".cm-bar-left .cm-icon-again").click();
+        // Nur Programme, in denen bald ein Kanal kommt, der noch fehlt.
+        if (!Array.from({ length: 9 }, (_, i) => kern.punkt(st.S.P, i)).some((p) => p.art === "kanal" && offen.has(p.id))) continue;
         document.activeElement?.blur?.();
         H.losGehts();
         const P = H.pilot.pilotNeu({}), unten = new Set();

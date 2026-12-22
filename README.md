@@ -8161,8 +8161,8 @@ einmal, `mal` das Bewegte je Bild) – ein neuer Kanal braucht nur diese zwei.
 Kanal kommt wieder, bis alle einmal dran waren, der erste ist einer der
 leichtesten, in den ersten sechs kommt keiner der heiklen, und möglichst nie
 folgt zweimal dieselbe Geste. Alle sechs Kanäle (`BLOCK`) kommt die
-**Sendepause** mit Testbild: Danach läuft alles 0,31-mal schneller (`T_PLUS`,
-ab dem fünften Block 0,45), die Musik auch, einen Halbton höher, und draussen
+**Sendepause** mit Testbild: Danach läuft alles 0,38-mal schneller (`T_PLUS`,
+ab dem sechsten Block 0,52), die Musik auch, einen Halbton höher, und draussen
 wird es später – Abendgold, Abendrot, blaue Stunde, Mondnacht, Schnee,
 Nordlicht. Mit dem zweiten Block kommt die zweite Stufe, mit dem dritten die
 dritte (mehr Hürden, kleinere Ziele, Finten). Alle zwölf Kanäle (`FILM`)
@@ -8173,15 +8173,15 @@ ist, dann 0,72 s, `NACH`, `VOR`, später kürzer); das nächste Wort und das
 Zeichen der Geste stehen schon im Schnee. Beim ersten Kanal sind es 1,05 s.
 
 **Fairness.** Der Pilot schafft jeden Kanal auf jeder Stufe. Ein geübter
-nachgebildeter Mensch (250 ms Verzug, 45 ms Streuung) schafft @S1@ % auf der
-ersten, @S2@ % auf der zweiten, @S3@ % auf der dritten Stufe. Wer nichts tut,
+nachgebildeter Mensch (250 ms Verzug, 45 ms Streuung) schafft 99 % auf der
+ersten, 97 % auf der zweiten, 88 % auf der dritten Stufe. Wer nichts tut,
 schafft nur den roten Knopf; wer sechsmal in der Sekunde drückt, rät in der
 Quizshow richtig und verliert sonst. Wer beim Umschalten noch vom letzten
 Kanal her drückt, muss erst loslassen. Nach jedem Fehler steht im Bild, was
 es war («zu spät gezogen», «falsch gerechnet»).
 
-Ausgespielt mit nachgebildeten Spielern (je @N@ Läufe, Mitte): neu
-@NEU@; geübt @GUT@; Könner @KOENNER@; Pilot @PILOT@. Nichts tun: @NICHTS@,
+Ausgespielt mit nachgebildeten Spielern (je 300 Läufe, Mitte): neu
+60 s, 204 Punkte, 12 Kanäle; geübt 85 s, 343 Punkte, 22 Kanäle; Könner 105 s, 475 Punkte, 29 Kanäle (bester 144 s, 741); Pilot 155 s, 900 Punkte, 50 Kanäle. Nichts tun: 14 s und null Punkte,
 dauernd halten und hämmern gleich viel.
 
 **Die Steuerung.** Tippen, halten und ziehen geht überall auf dem Schirm,

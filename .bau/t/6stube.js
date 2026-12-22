@@ -62,7 +62,7 @@
     c.save(); kr(c, 50, 45, 40); c.clip();
     re(c, 0, 0, B, H, "#111"); re(c, 0, 5, B, 9, "#f4f4f4"); ["#d8d23a", "#38cfd0", "#3bc24a", "#cf3fc6", "#d3382f", "#2f45c9"].forEach((f, i) => re(c, 10 + i * 13.4, 14, 13.5, 17, f)); for (let i = 0; i < 8; i += 1) { const v = Math.round((i / 7) * 255); re(c, 10 + i * 10, 62, 10.1, 9, `rgb(${v},${v},${v})`); } for (let i = 0; i < 40; i += 1) re(c, 12 + i * 1.95, 71, 0.95, 6, i % 2 ? "#fff" : "#111"); re(c, 0, 77, B, 14, "#d8d23a"); re(c, 42, 77, 16, 14, "#d3382f");
     c.restore(); kr(c, 50, 45, 40); st(c, "#fff", 0.9);
-    text(c, "GROSI-TV", 50, 9.6, 5.6, "#111"); text(c, titel, 50, 39.4, 9.4, "#fff"); text(c, `TEMPO ${n + 1}`, 45, 50.4, 11.6, "#ffe14a");
+    text(c, "GROSI-TV", 50, 9.6, 5.6, "#111"); text(c, titel, 50, 39.4, 9.4, "#fff"); text(c, `TEMPO ${n + 1}`, 43, 50.4, 10.8, "#ffe14a");
   }
 
   // ---------------------------------------------------------------------------
@@ -88,8 +88,9 @@
       L.px = L.sx; L.py = L.sy + m.sh + m.bz * 0.7; L.pw = m.sw; L.ph = m.ph;
       L.kh = m.kh;
     } else {
-      const unten = Math.max(20, h * 0.15);
-      let sh = (h - frei - unten) / 1.3;
+      // Ganz flach (Telefon quer): Der Kater darf neben die Schildchen oben.
+      const flach = h < 480, unten = Math.max(20, h * (flach ? 0.09 : 0.15));
+      let sh = (h - frei * (flach ? 0.5 : 1) - unten) / 1.3;
       sh = Math.min(sh, (w * 0.86) / 1.44);
       const sw = sh / 0.9, bz = sh * 0.046, pw = sw * 0.2;
       L.gw = bz * 3 + sw + pw; L.gh = sh + bz * 2; L.kh = sh * 0.25; L.bz = bz;
@@ -97,7 +98,7 @@
       L.sx = L.gx + bz; L.sy = L.gy + bz; L.sw = sw; L.sh = sh;
       L.px = L.sx + sw + bz; L.py = L.sy; L.pw = pw; L.ph = sh;
     }
-    L.kw = L.kh * 1.75; L.kx = L.gx + L.gw * (hoch ? 0.5 : 0.52) - L.kw * 0.5; L.ky = L.gy - L.kh * 0.86;
+    L.kw = L.kh * 1.75; L.kx = L.gx + L.gw * (hoch ? 0.5 : h < 480 ? 0.84 : 0.52) - L.kw * 0.5; L.ky = L.gy - L.kh * 0.86;
     L.boden = L.gy + L.gh + L.gw * 0.018;            // Oberkante des Möbels
     // Das Fenster: hochkant hinter dem Kater, quer links an der Wand.
     if (hoch) { const fw = Math.min(w * 0.5, 330); L.fx = w * 0.07; L.fw = fw; L.fy = -20; L.fh = L.gy - 6 - L.fy - L.kh * 0.1; } else { L.fw = Math.max(40, Math.min(L.gx - w * 0.045, h * 0.36)); L.fx = (L.gx - L.fw) / 2 - w * 0.006; L.fy = Math.max(h * 0.1, 40); L.fh = h * 0.46; }

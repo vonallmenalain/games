@@ -2476,7 +2476,7 @@
     c.save(); kr(c, 50, 45, 40); c.clip();
     re(c, 0, 0, B, H, "#111"); re(c, 0, 5, B, 9, "#f4f4f4"); ["#d8d23a", "#38cfd0", "#3bc24a", "#cf3fc6", "#d3382f", "#2f45c9"].forEach((f, i) => re(c, 10 + i * 13.4, 14, 13.5, 17, f)); for (let i = 0; i < 8; i += 1) { const v = Math.round((i / 7) * 255); re(c, 10 + i * 10, 62, 10.1, 9, `rgb(${v},${v},${v})`); } for (let i = 0; i < 40; i += 1) re(c, 12 + i * 1.95, 71, 0.95, 6, i % 2 ? "#fff" : "#111"); re(c, 0, 77, B, 14, "#d8d23a"); re(c, 42, 77, 16, 14, "#d3382f");
     c.restore(); kr(c, 50, 45, 40); st(c, "#fff", 0.9);
-    text(c, "GROSI-TV", 50, 9.6, 5.6, "#111"); text(c, titel, 50, 39.4, 9.4, "#fff"); text(c, `TEMPO ${n + 1}`, 45, 50.4, 11.6, "#ffe14a");
+    text(c, "GROSI-TV", 50, 9.6, 5.6, "#111"); text(c, titel, 50, 39.4, 9.4, "#fff"); text(c, `TEMPO ${n + 1}`, 43, 50.4, 10.8, "#ffe14a");
   }
 
   // ---------------------------------------------------------------------------
@@ -2502,8 +2502,9 @@
       L.px = L.sx; L.py = L.sy + m.sh + m.bz * 0.7; L.pw = m.sw; L.ph = m.ph;
       L.kh = m.kh;
     } else {
-      const unten = Math.max(20, h * 0.15);
-      let sh = (h - frei - unten) / 1.3;
+      // Ganz flach (Telefon quer): Der Kater darf neben die Schildchen oben.
+      const flach = h < 480, unten = Math.max(20, h * (flach ? 0.09 : 0.15));
+      let sh = (h - frei * (flach ? 0.5 : 1) - unten) / 1.3;
       sh = Math.min(sh, (w * 0.86) / 1.44);
       const sw = sh / 0.9, bz = sh * 0.046, pw = sw * 0.2;
       L.gw = bz * 3 + sw + pw; L.gh = sh + bz * 2; L.kh = sh * 0.25; L.bz = bz;
@@ -2511,7 +2512,7 @@
       L.sx = L.gx + bz; L.sy = L.gy + bz; L.sw = sw; L.sh = sh;
       L.px = L.sx + sw + bz; L.py = L.sy; L.pw = pw; L.ph = sh;
     }
-    L.kw = L.kh * 1.75; L.kx = L.gx + L.gw * (hoch ? 0.5 : 0.52) - L.kw * 0.5; L.ky = L.gy - L.kh * 0.86;
+    L.kw = L.kh * 1.75; L.kx = L.gx + L.gw * (hoch ? 0.5 : h < 480 ? 0.84 : 0.52) - L.kw * 0.5; L.ky = L.gy - L.kh * 0.86;
     L.boden = L.gy + L.gh + L.gw * 0.018;            // Oberkante des Möbels
     // Das Fenster: hochkant hinter dem Kater, quer links an der Wand.
     if (hoch) { const fw = Math.min(w * 0.5, 330); L.fx = w * 0.07; L.fw = fw; L.fy = -20; L.fh = L.gy - 6 - L.fy - L.kh * 0.1; } else { L.fw = Math.max(40, Math.min(L.gx - w * 0.045, h * 0.36)); L.fx = (L.gx - L.fw) / 2 - w * 0.006; L.fy = Math.max(h * 0.1, 40); L.fh = h * 0.46; }
@@ -2779,7 +2780,7 @@
     const ms = performance.now();
     if (ms - (zuletzt.get(id) ?? -1e9) < pause) return;
     zuletzt.set(id, ms);
-    klang()?.ton?.(`zapping.${id}`, o);
+    klang()?.ton?.(id, o);
   }
   function kulisseAn() { kulisseAus(); summen = klang()?.kulisse?.("zapping.summen", { laut: 0.16 }) || null; musik.an = true; musik.i = 0; musik.bis = 0; }
   function kulisseAus() { summen?.stop(); summen = null; musik.an = false; }
@@ -2820,16 +2821,16 @@
     for (const e of S.ereignis) {
       if (e.art === "schalten" || e.art === "vorspann" || e.art === "pause") umgeschaltet(S, e.art);
       if (still) continue;
-      if (e.art === "schalten") { ton("klack", { laut: 0.6 }); ton("schnee", { laut: 0.24 }); laune("wach"); } else if (e.art === "vorspann") { ton("klack", { laut: 0.6 }); ton("film", { laut: 0.5 }); laune("wach"); } else if (e.art === "pause") { ton("klack", { laut: 0.5 }); ton("pause", { laut: 0.5 }); laune("ruhig"); tagWechsel(S.pkt.block); } else if (e.art === "ev") {
-        if (e.was === "glocke") ton("glocke", { laut: 0.75, note: 76 }); else if (e.was === "blitz") ton("klatsch", { laut: 0.7, hoehe: 0.5 }); else if (e.was === "klatsch") ton("klatsch", { laut: 0.7, hoehe: 0.8 }); else if (e.was === "stoer" || e.was === "boe") ton("schnee", { laut: 0.35 }); else if (PUNKT_TON[e.was]) ton("tipp", { laut: 0.5, hoehe: PUNKT_TON[e.was] });
-      } else if (e.art === "stueck") { ton("tipp", { laut: 0.7, hoehe: 1.5 }); plusZeigen(`+${e.plus}`, "", 0.5); } else if (e.art === "gut") {
-        ton("gut", { laut: 0.5, note: 79 + (e.bonus || 0) }); if (e.film) ton("sieg", { laut: 0.6 });
+      if (e.art === "schalten") { ton("zapping.klack", { laut: 0.6 }); ton("zapping.schnee", { laut: 0.24 }); laune("wach"); } else if (e.art === "vorspann") { ton("zapping.klack", { laut: 0.6 }); ton("zapping.film", { laut: 0.5 }); laune("wach"); } else if (e.art === "pause") { ton("zapping.klack", { laut: 0.5 }); ton("zapping.pause", { laut: 0.5 }); laune("ruhig"); tagWechsel(S.pkt.block); } else if (e.art === "ev") {
+        if (e.was === "glocke") ton("zapping.glocke", { laut: 0.75, note: 76 }); else if (e.was === "blitz") ton("zapping.klatsch", { laut: 0.7, hoehe: 0.5 }); else if (e.was === "klatsch") ton("zapping.klatsch", { laut: 0.7, hoehe: 0.8 }); else if (e.was === "stoer" || e.was === "boe") ton("zapping.schnee", { laut: 0.35 }); else if (PUNKT_TON[e.was]) ton("zapping.tipp", { laut: 0.5, hoehe: PUNKT_TON[e.was] });
+      } else if (e.art === "stueck") { ton("zapping.tipp", { laut: 0.7, hoehe: 1.5 }); plusZeigen(`+${e.plus}`, "", 0.5); } else if (e.art === "gut") {
+        ton("zapping.gut", { laut: 0.5, note: 79 + (e.bonus || 0) }); if (e.film) ton("zapping.sieg", { laut: 0.6 });
         const z = FUER[e.id];
         plusZeigen(`+${e.plus}`, e.film ? (e.sicherung ? "FILM GANZ + SICHERUNG" : "FILM GANZ") : e.bonus ? `10 + ${e.bonus} ${z}` : "", e.film ? 1.1 : 0.62);
         laune("froh"); kids()?.vibrate?.(8);
       } else if (e.art === "weg") {
-        ton("weg", { laut: 0.75 }, 0); ton("fauch", { laut: 0.35 }); laune("schreck"); state.blitz = 1; if (!ruhig()) state.stoss = 1; kids()?.vibrate?.(e.sicher ? 40 : [60, 40, 90]);
-      } else if (e.art === "aus") { ton("aus", { laut: 0.7 }, 0); }
+        ton("zapping.weg", { laut: 0.75 }, 0); ton("zapping.fauch", { laut: 0.35 }); laune("schreck"); state.blitz = 1; if (!ruhig()) state.stoss = 1; kids()?.vibrate?.(e.sicher ? 40 : [60, 40, 90]);
+      } else if (e.art === "aus") { ton("zapping.aus", { laut: 0.7 }, 0); }
     }
   }
   const laune = (l) => { state.laune = l; state.launeSeit = 0; };
@@ -3138,7 +3139,7 @@
     // Das Bild fängt sich: noch etwas Schnee und ein Ruck
     if (vor && t < schnee + 0.16) { const k = 1 - (t - schnee) / 0.16; c.setTransform(1, 0, 0, 1, 0, 0); rauschen(c, bau.b, bau.h, k * 0.75); if (!ruhig() && k > 0.4) { const v = Math.round(bau.h * 0.22 * (k - 0.4)); c.drawImage(canvas, 0, v, bau.b, bau.h - v, 0, 0, bau.b, bau.h - v); } }
     if (S.phase === "nach" && S.Z.aus < 0) stoerung(c, S, t);
-    einheiten(c); anzeige(c, S, t);
+    einheiten(c); anzeige(c, S, t); zeichneGeister(c);
   }
 
   // Eine Sicherung ist durch: Das Bild reisst in Streifen und flackert.
@@ -3170,12 +3171,26 @@
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(buehne.grund[0], 0, 0); einheiten(c);
     const k = klemm((t - 0.3) / Math.max(0.1, S.pd - 0.45), 0, 1);
     for (let i = 0; i < 12; i += 1) re(c, 24 + i * 4.4, 55.6, 3.6, 3.6, i < k * 12.4 ? "#ffe14a" : "rgba(255,255,255,.2)");
-    if (Math.floor(t * 7) % 2) { for (let i = 0; i < 3; i += 1) vl(c, [70 + i * 4, 46.6, 73.8 + i * 4, 50.4, 70 + i * 4, 54.2], "#ffe14a"); }
+    if (Math.floor(t * 7) % 2) { for (let i = 0; i < 3; i += 1) vl(c, [71.4 + i * 3.7, 46.8, 74.9 + i * 3.7, 50.3, 71.4 + i * 3.7, 53.8], "#ffe14a"); }
   }
 
   // Kanalnummer im Schnee, dazu schon das nächste Wort.
   function schaltAnzeige(c, S, t) {
     if (S.pkt.art === "kanal") { c.globalAlpha = 0.92; rd(c, 77, 8, 17, 12, 2, "rgba(4,10,6,.75)"); text(c, String(S.pkt.k + 1).padStart(2, "0"), 85.5, 14.4, 9.6, "#5dff7a", TIPP, "center", 700); c.globalAlpha = 1; wortMalen(c, S, t - 0.05, false); }
+  }
+
+  // Wer mitspielt (Live-Runde, Geister): je Person ein Lämpchen am unteren
+  // Bildrand – es leuchtet auf, wenn sie drückt, und erlischt mit ihrem Gerät.
+  function zeichneGeister(c) {
+    if (!gegner || state.phase !== "spiel") return;
+    const orte = window.LernappGeist?.orte?.(gegner) || [];
+    let n = 0;
+    orte.forEach((o) => {
+      if (o.ziel) return;
+      const q = Math.round(o.c) || 0, aus = Boolean(q & 512), x = 11 + n * 4.2; n += 1;
+      if (n > 18) return;
+      kr(c, x, 82, 1.7, "rgba(8,6,20,.7)"); c.globalAlpha = aus ? 0.35 : (o.blass ?? 1); kr(c, x, 82, q & 73 ? 1.6 : 1.1, aus ? "#8a8a92" : o.farbe || "#d9c7ff"); c.globalAlpha = 1;
+    });
   }
 
   // Das Wort: erst gross in der Mitte mit dem Zeichen der Geste, dann klein
@@ -3255,7 +3270,7 @@
     shell.setPhase("play");
     gegner?.los();
     kulisseAn(); laune("wach");
-    ton("klack", { laut: 0.7 }, 0); ton("schnee", { laut: 0.3 }, 0);
+    ton("zapping.klack", { laut: 0.7 }, 0); ton("zapping.schnee", { laut: 0.3 }, 0);
     kids()?.vibrate?.(8);
   }
 
@@ -3286,7 +3301,7 @@
   let promptEl = null;
   function promptSetzen() {
     if (!promptEl || !view.T) return;
-    const t = state.beruehrung ? "Tippe irgendwohin: Das Gerät schaltet um. Mach auf jedem Kanal, was das Wort verlangt – du hast drei Sicherungen." : "Klick oder Leertaste: Das Gerät schaltet um. Mach auf jedem Kanal, was das Wort verlangt (Maus oder Leertaste und Pfeile).";
+    const t = state.beruehrung ? "Tippen startet. Mach auf jedem Kanal, was das Wort verlangt – drei Fehler, und das Gerät ist aus." : "Klick oder Leertaste startet. Mach auf jedem Kanal, was das Wort verlangt (Maus oder Leertaste und Pfeile).";
     if (promptEl.textContent !== t) promptEl.textContent = t;
     const T = view.T, frei = T.h - T.boden, hh = promptEl.offsetHeight || 60, y = Math.round(Math.min(T.h - hh - 10, T.boden + Math.max(8, (frei - hh) * 0.55)));
     promptEl.style.top = `${y}px`;
