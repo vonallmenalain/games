@@ -2897,8 +2897,10 @@
       ? "Irgendwo zurückziehen, zielen, loslassen. Kein Apfel darf zu Boden fallen!"
       : "Mit der Maus zurückziehen, zielen, loslassen (oder ← → und Leertaste). Kein Apfel darf zu Boden fallen!";
     if (promptEl.textContent !== text) promptEl.textContent = text;
-    // Hochkant steht er unter dem Platz, quer am unteren Rand.
-    const oben = view.hoch ? `${Math.round(view.markt.oy + (view.cssH - view.markt.oy) * 0.58)}px` : "";
+    // Hochkant steht er unter dem Platz – auf einem kurzen Bild so weit oben,
+    // dass er ganz hineinpasst –, quer am unteren Rand.
+    const platz = view.markt.oy + (view.cssH - view.markt.oy) * 0.58;
+    const oben = view.hoch ? `${Math.round(Math.min(platz, view.cssH - promptEl.offsetHeight - 14))}px` : "";
     if (promptEl.style.top !== oben) promptEl.style.top = oben;
     promptEl.classList.toggle("aps-unten", !view.hoch);
   }
