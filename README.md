@@ -13630,19 +13630,39 @@ von selbst. Die Seite ist nirgends verlinkt (`noindex`), steht nicht in der
 Liste der Spiele und lädt `cloud.js` nicht – keine Bestenliste, kein Turnier.
 Die Bestmarke liegt nur im Browser (`ohneBremsen.best`).
 
-* **Vier Welten, eine Runde von rund zwei Minuten.** Der Tunnel zerspringt
+* **Fünf Welten, eine Runde von gut zwei Minuten.** Der Tunnel zerspringt
   (`TUNNEL.bruch`), dahinter liegt die Vulkanstadt; mitten im Sprung über die
-  Lava (`SPRUNG.wechsel`) kommt die Polarnacht; der Sprung in den Vollmond
-  (`MOND.wechsel`) führt auf den Käsemond, der Sturz zurück zur Erde (`HEIM`)
-  ohne Halt in die nächste, schnellere und gespiegelte Runde.
+  Lava (`SPRUNG.wechsel`) kommt die Polarnacht; der Sprung zum Vollmond
+  (`MOND.wechsel`) führt auf den Käsemond, der Sprung ins All (`ALL`) auf die
+  Milchstrasse, der Sturz durch die Lufthülle (`HEIM`) ohne Halt in die
+  nächste, schnellere und gespiegelte Runde.
+* **Übergang zum Mond.** Während der Laster fliegt, verdecken Wolken den
+  Wechsel (`wolkenBand`), danach biegt der Shader das Gelände zur Kugel
+  (`mondBogen`, `biege`): aus dem kleinen Mond wird beim Näherkommen Boden. Die
+  Ladung fliegt mit dem Laster und ist von der Biegung ausgenommen.
 * **Die grossen Szenen** stehen als Zahlen am Anfang: `LAWINE` (stürzt quer über
   die Strasse, man fährt hindurch), `SPRUENGE` (jeder Sprung mit Rampe, Lücke,
   Zeitlupe und Landepunkt; `abheben` rechnet die Schwerkraft so, dass der Laster
-  genau dort aufsetzt), `HELI`, `STADEL`. Was dabei geschieht, steht in
-  `ereignisse`.
+  genau dort aufsetzt), `HELI`, `STADEL`, `LOECHER` (die Strasse bricht halb
+  weg), `STATION` (die Raumstation zerbricht, man fliegt hindurch). Was dabei
+  geschieht, steht in `ereignisse`.
 * **Regeln.** Holz und Schnee zerspringen ohne Schaden, ein Fels kostet zwei
   Käse, ein Fahrzeug vier (`ARTEN`). Käse lässt sich wieder einsammeln. Punkte
   laufen klein nebenher; ein Wort dazu gibt es nur bei den grossen Szenen.
+* **Kanten.** `kante` sagt je Welt, Ort und Seite, was neben der Strasse ist:
+  «fest» (prallt ab, kostet einen Käse), «mauer» (hält kurz, bricht dann) oder
+  «frei». Wer darüber hinausfährt, stürzt ab, und die Fahrt ist vorbei. In
+  Kurven zieht es den Laster nach aussen (`kurvenzug`), ohne Lenken endet die
+  Fahrt deshalb nach rund 300 Metern.
+* **Ende der Fahrt.** `ende` kippt den Laster oder lässt ihn stürzen, `platzt`
+  sprengt ihn, `wrack` bringt ihn zum Stehen. Die Welt steht dann still; nur
+  was schon in der Luft war, fällt noch herunter (`NACH`).
+* **Schwierigkeit.** Die zweite Runde soll selten sein. Eingestellt ist sie mit
+  nachgebauten Fahrern: `spiel.fahrer` legt sich über den Selbstfahrer und gibt
+  ihm Reaktionszeit und Fehler. Ohne Fehler kommt er verlustfrei durch, es gibt
+  also immer einen Weg. Mit 0,13 s Reaktionszeit schafft er die Runde in etwa
+  jeder dritten Fahrt, mit 0,2 s praktisch nie. Nach jeder Änderung an `PLAN`
+  beides neu messen.
 * **Alles hängt am Weg, nicht an der Uhr.** Gegenverkehr, Felsen und Meteore
   rechnen ihren Ort aus dem Abstand zum Laster (`wo`). Eine Stelle, die einmal
   fair ist, ist es bei jedem Tempo. `PLAN` lässt immer eine Spur frei.
@@ -13657,7 +13677,7 @@ Die Bestmarke liegt nur im Browser (`ohneBremsen.best`).
   den Tiefbass senkt; `bass` und die grossen Explosionen haben einen
   Mindestabstand. So bleibt der Bass den Einschlägen.
 * **Grafiken, Modelle, Effektfilme, Geräusche und Musik** sind mit Higgsfield
-  erzeugt und hier klein gerechnet (gut 13 MB, dazu 6 MB nur für grosse
+  erzeugt und hier klein gerechnet (rund 23 MB, davon 8 MB nur für grosse
   Bildschirme). Wird eine Datei unter gleichem Namen ersetzt, die Nummer in
   `STAND` erhöhen, sonst liefert der Browser die alte.
 * **Zum Prüfen:** `?auto` fährt selbst, `?q=0.6` legt die Auflösung fest,
