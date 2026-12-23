@@ -13630,20 +13630,39 @@ von selbst. Die Seite ist nirgends verlinkt (`noindex`), steht nicht in der
 Liste der Spiele und lädt `cloud.js` nicht – keine Bestenliste, kein Turnier.
 Die Bestmarke liegt nur im Browser (`ohneBremsen.best`).
 
-* **Drei Welten, zwei harte Wechsel.** Nach knapp 30 Sekunden zerspringt der
-  Tunnel (`TUNNEL.bruch`), dahinter liegt die Vulkanstadt; mitten im Sprung
-  über die Lava (`SPRUNG.wechsel`) kommt die Polarnacht. Danach von vorn,
-  schneller und gespiegelt.
+* **Vier Welten, eine Runde von rund zwei Minuten.** Der Tunnel zerspringt
+  (`TUNNEL.bruch`), dahinter liegt die Vulkanstadt; mitten im Sprung über die
+  Lava (`SPRUNG.wechsel`) kommt die Polarnacht; der Sprung in den Vollmond
+  (`MOND.wechsel`) führt auf den Käsemond, der Sturz zurück zur Erde (`HEIM`)
+  ohne Halt in die nächste, schnellere und gespiegelte Runde.
+* **Die grossen Szenen** stehen als Zahlen am Anfang: `LAWINE` (stürzt quer über
+  die Strasse, man fährt hindurch), `SPRUENGE` (jeder Sprung mit Rampe, Lücke,
+  Zeitlupe und Landepunkt; `abheben` rechnet die Schwerkraft so, dass der Laster
+  genau dort aufsetzt), `HELI`, `STADEL`. Was dabei geschieht, steht in
+  `ereignisse`.
+* **Regeln.** Holz und Schnee zerspringen ohne Schaden, ein Fels kostet zwei
+  Käse, ein Fahrzeug vier (`ARTEN`). Käse lässt sich wieder einsammeln. Punkte
+  laufen klein nebenher; ein Wort dazu gibt es nur bei den grossen Szenen.
 * **Alles hängt am Weg, nicht an der Uhr.** Gegenverkehr, Felsen und Meteore
   rechnen ihren Ort aus dem Abstand zum Laster (`wo`). Eine Stelle, die einmal
   fair ist, ist es bei jedem Tempo. `PLAN` lässt immer eine Spur frei.
-* **Was bersten soll, besteht aus Scherben.** Tunnel, Häuser und Kirchturm
-  sind Netze aus einzelnen Platten; das Auseinanderfliegen rechnet die
-  Grafikkarte (`SCHERBE`).
+* **Was bersten soll, besteht aus Scherben.** Tunnel, Häuser, Kirchturm, Brücke
+  und Stadel sind Netze aus einzelnen Platten; das Auseinanderfliegen rechnet
+  die Grafikkarte (`SCHERBE`).
+* **Schärfe.** Am Handy höchstens 1,15 Millionen gerechnete Bildpunkte, am
+  Rechner bis 6,6 Millionen: `gueteMessen` misst, wie lange die Grafikkarte
+  braucht, und sucht auf dem Startbild das grösste flüssige Mass. Auf grossen
+  Bildschirmen (`bild.gross`) laden zudem die feinen Fassungen (`…-g.webp`).
+* **Tiefbass sparsam.** Musik, Motor und Grollen laufen durch ein Filter, das
+  den Tiefbass senkt; `bass` und die grossen Explosionen haben einen
+  Mindestabstand. So bleibt der Bass den Einschlägen.
 * **Grafiken, Modelle, Effektfilme, Geräusche und Musik** sind mit Higgsfield
-  erzeugt und hier klein gerechnet (zusammen gut 9 MB).
+  erzeugt und hier klein gerechnet (gut 13 MB, dazu 6 MB nur für grosse
+  Bildschirme). Wird eine Datei unter gleichem Namen ersetzt, die Nummer in
+  `STAND` erhöhen, sonst liefert der Browser die alte.
 * **Zum Prüfen:** `?auto` fährt selbst, `?q=0.6` legt die Auflösung fest,
-  `?pruefen` legt `window.OhneBremsen` offen.
+  `?gross` lädt die feinen Fassungen, `?pruefen` legt `window.OhneBremsen`
+  offen.
 
 ## Prüfen
 
