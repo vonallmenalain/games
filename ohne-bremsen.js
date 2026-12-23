@@ -6,6 +6,7 @@
  * Kurven, Schanzen, eine Lawine, Explosionen – und die Welt wechselt während
  * der Fahrt: Bergpass → Vulkanstadt → Bergdorf in der Polarnacht → Käsemond →
  * auf der Milchstrasse durchs All → zurück auf den Pass, nur schneller.
+ * Die Hindernisse zwischen den grossen Szenen wechseln von Fahrt zu Fahrt.
  * Wer über eine Kante gerät, stürzt ab, und die Runde ist vorbei.
  *
  * Die Testfahrt steht für sich: keine Bestenliste, kein Turnier, nicht auf
@@ -1016,34 +1017,116 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     schranke: { hw: 5.4, hl: 0.2, h: 1.6, punkte: 50 }, zaun: { hw: 1.7, hl: 0.2, h: 1.3, punkte: 25 }, kisten: { hw: 1.2, hl: 0.8, h: 1.8, punkte: 30 }, stand: { hw: 1.7, hl: 1.5, h: 3, punkte: 60 }, schneemann: { hw: 0.8, hl: 0.7, h: 2.2, punkte: 40 },
     kaese: { hw: 1.0, hl: 0.9, h: 1.6 }, rampe: { hw: 1.75, hl: 0, h: 0 },
   };
-  const quer3 = (s, typ) => [[s, -SP, typ], [s, 0, typ], [s, SP, typ]];
-  // [Meter, Quer, Was, Quer vorher] – mit viertem Wert wechselt der Wagen früh die Spur
-  const PLAN = [
+  // Die Strecke als Text. Jede Reihe: Meter, dann links, Mitte, rechts (Punkt = frei).
+  // Hinter einem Wagen steht, aus welcher Spur er kommt: < links, | Mitte, > rechts.
+  // Ein Abschnitt hat eine oder mehrere Fassungen; für jede Fahrt und jede Runde wird
+  // neu gewählt (streckeWaehlen). Kurven, Sprünge und grosse Szenen bleiben, wo sie sind.
+  const ZEICHEN = { s: "stein", r: "roll", m: "meteor", z: "zaun", k: "kisten", n: "schneemann", g: "stand", q: "schranke", a: "auto", d: "dreirad", t: "traktor", o: "rover", l: "satellit", b: "bus", h: "heli", f: "faehre", c: "kaese", u: "rampe" };
+  const SPUREN = [-SP, 0, SP], VERSETZT = { stand: [-4, 0, 4], bus: [-0.6, 0, 0.7], heli: [-2.8, 0, 2.8], faehre: [-2.9, 0, 2.9] };
+  const STRECKE = [
     // Pass – sanft anfangen, dann kommt der Berg herunter
-    [96, 0, "schranke"], [140, SP, "kisten"], [140, -SP, "zaun"], [172, 0, "stein"], [204, SP, "rampe"], [204, -SP, "stein"], [232, 0, "kaese"], [232, SP, "stein"], [258, -SP, "stein"], [284, SP, "stein"], [284, 0, "zaun"], [312, -SP, "auto", 0], [312, 0, "stein"], [340, 0, "roll"], [340, SP, "kisten"], [366, -SP, "roll"], [366, 0, "stein"], [394, SP, "roll"], [394, 0, "zaun"], [420, SP, "roll"], [420, 0, "stein"],
+    ["96.q. 140z.k 172.s. 204s.u"],
+    [
+      "232.cs 258s.. 284.zs 312as.| 340.rk 366rs. 394.zr 420.sr",
+      "232r.. 256sks 283szr 314ssk 338zr. 368k.r 395zac> 420s.z",
+      "233..s 259k.a| 283ss. 313zkr 338z.s 367r.z 395ssz 421scs",
+      "232s.z 257ss. 283as.> 311.zs 342r.z 368csz 396ss. 419kzs",
+    ],
     // mitten in der Lawine: nur Holz, man sieht kaum etwas
-    [478, 0, "zaun"], [502, SP, "kisten"], [526, -SP, "zaun"], [526, 0, "zaun"],
-    [588, SP, "stein"], [588, 0, "stein"], [622, -0.6, "bus", SP], [644, SP, "zaun"], [644, -SP, "zaun"],
-    [764, -SP, "auto", SP], [764, 0, "stein"], [790, -SP, "roll"], [790, SP, "zaun"], [816, SP, "roll"], [816, -SP, "stein"], [842, 0, "stein"], [842, SP, "stein"], [868, SP, "auto", 0], [868, 0, "zaun"], [892, -SP, "stein"], [892, SP, "kisten"], ...quer3(914, "zaun"),
-    [958, 0, "schranke"],
+    ["478.z. 502..k 526zz."],
+    ["588.ss 622b..>"],
+    ["644z.z"],
+    [
+      "764as.> 790r.z 816s.r 842.ss 868.za| 892s.k",
+      "765s.z 785ssu 820s.. 845z.s 867.ak< 891s.s",
+      "763ks. 788.sz 817.ar 843s.s 868ks. 892zrr",
+      "763.zs 788ak.> 815.ss 840.zt| 868rr. 892zr.",
+    ],
+    ["914zzz 958.q."],
     // Lavafeld
-    [1064, -SP, "meteor"], [1064, 0, "stein"], [1090, SP, "meteor"], [1090, 0, "zaun"], [1116, 0, "meteor"], [1116, -SP, "stein"], [1142, -SP, "dreirad", SP], [1142, 0, "stein"], [1168, 0, "stein"], [1168, SP, "zaun"], [1190, -SP, "stein"], [1190, 0, "rampe"],
+    [
+      "1064ms. 1090.zm 1116sm. 1142ds.> 1168.sz 1190su.",
+      "1064.mm 1092kmm 1118.sk 1142m.k 1166a.s 1190.su",
+      "1064m.k 1092dk.| 1117.sm 1141m.m 1170m.k 1189mmu",
+      "1063k.m 1089dz.> 1114.sz 1142.ss 1166zkm 1191mum",
+    ],
     // Stadt am Vulkan
-    [1218, -4, "stand"], [1218, 4, "stand"], [1240, -SP, "stein"], [1240, SP, "stein"], [1266, SP, "dreirad", 0], [1266, -SP, "stein"], [1292, SP, "meteor"], [1292, 0, "stein"], [1318, 0, "kisten"], [1318, -SP, "stein"], [1346, SP, "rampe"], [1346, 0, "kisten"], [1346, -SP, "stein"], [1382, -SP, "auto", 0], [1382, 0, "zaun"], [1404, SP, "meteor"], [1404, 0, "zaun"], [1430, -SP, "meteor"], [1430, 0, "zaun"], [1456, 0, "stand"], [1456, SP, "stein"], [1482, -SP, "dreirad", SP], [1482, 0, "stein"], [1508, SP, "stein"], [1508, 0, "kisten"], [1534, -SP, "stein"], [1534, 0, "stein"], [1562, 0, "kisten"], [1562, SP, "stein"], [1590, 0, "stein"], [1590, SP, "stein"], [1612, -4, "stand"], [1612, 4, "stand"],
+    ["1218g.g"],
+    [
+      "1240s.z 1266s.d| 1292.sm 1318sk. 1346sku 1382az.| 1404.zm 1430mz.",
+      "1240s.z 1265s.s 1291a.s> 1315.mk 1340.ss 1378mkk 1399ugm 1429m.s",
+      "1241ksg 1267gzs 1290m.k 1317.md 1341sg. 1376d.m| 1400.us 1430m.s",
+      "1240s.z 1265ss. 1293s.k 1318d.m> 1346.uz 1383sm. 1406s.k 1430m.m",
+    ],
+    [
+      "1456.gs 1482ds.> 1508.ks 1534ss. 1562.ks 1590.ss",
+      "1455rgm 1484k.r 1507m.s 1535ds.| 1563.ks 1591ssz",
+      "1457sd. 1478u.g 1513s.m 1534.kr 1562zs. 1590s.s",
+      "1456mm. 1484r.k 1506d.s| 1536.rz 1563rk. 1591rgk",
+    ],
+    ["1612g.g"],
     // Heli, Lavaspalte, dann bricht die Strasse weg
-    [1636, 0, "roll"], [1636, SP, "stein"], [1666, -SP, "stein"], [1666, 0, "zaun"], [1704, -2.8, "heli"], [1738, SP, "meteor"], [1738, 0, "kisten"], [1764, 0, "stein"], [1764, -SP, "stein"],
-    [1862, -SP, "stein"],
+    ["1636.rs 1666sz. 1704h.. 1738.km 1764ss."],
+    ["1862s.."],
     // Bergdorf
-    [2222, 0, "schneemann"], [2222, SP, "stein"], [2250, -SP, "traktor"], [2250, 0, "stein"], [2278, SP, "stein"], [2278, 0, "schneemann"], [2304, -SP, "schneemann"], [2304, SP, "auto", 0], [2330, SP, "rampe"], [2330, 0, "stein"], [2330, -SP, "stein"], [2366, 0, "auto", SP], [2366, -SP, "kaese"], [2392, -SP, "stein"], [2392, 0, "zaun"], [2418, SP, "stein"], [2418, 0, "stein"], [2442, 4, "stand"], [2442, -4, "stand"], [2442, 0, "schneemann"], [2468, SP, "auto", -SP], [2468, 0, "stein"], [2494, -SP, "stein"], [2494, 0, "kisten"], [2524, 0.7, "bus", -SP], [2552, SP, "stein"], [2552, 0, "zaun"], [2578, -SP, "traktor"], [2578, SP, "zaun"], [2604, SP, "stein"], [2604, 0, "schneemann"], [2630, SP, "auto", 0], [2630, 0, "stein"], [2656, 0, "zaun"], [2656, -SP, "stein"], [2680, 0, "schranke"],
+    [
+      "2222.ns 2250ts. 2278.ns 2304n.a| 2330ssu 2366ca.> 2392sz. 2418.ss",
+      "2222a.s 2246cns 2276za. 2299rus 2334.rs 2371ns. 2395s.z 2418.nr",
+      "2222.ks 2251ss. 2273ssc 2300n.a| 2326ss. 2360sku 2395.rz 2418r.s",
+      "2223s.z 2248ruz 2283z.s 2307car< 2331r.n 2366.ar< 2394s.n 2419.sr",
+    ],
+    ["2442gng"],
+    [
+      "2468.sa< 2494sk. 2524..b< 2552.zs 2578t.z 2604.ns 2630.sa| 2656sz.",
+      "2468sns 2492.na| 2524sr. 2550ss. 2577ssn 2602.ks 2628sa. 2655r.s",
+      "2467k.s 2495a.g| 2522.sk 2551..b< 2578r.r 2606.st< 2632sg. 2656s.s",
+      "2469sg. 2492s.a< 2523ss. 2552g.s 2579ssn 2604b..> 2630s.s 2656sz.",
+    ],
+    ["2680.q."],
     // Waldkurven am Hang, dann der Sprung zum Mond
-    [2868, 0, "roll"], [2868, SP, "zaun"], [2894, -SP, "roll"], [2894, SP, "zaun"], [2920, SP, "roll"], [2920, 0, "kisten"], [2946, -SP, "auto", SP], [2946, SP, "stein"], [2972, SP, "stein"], [2972, 0, "zaun"], [2998, -SP, "stein"], [2998, 0, "zaun"], [3024, 0, "zaun"], [3024, SP, "roll"], [3050, -SP, "roll"], [3050, 0, "stein"], [3076, SP, "stein"], [3076, 0, "schneemann"], ...quer3(3104, "zaun"),
+    [
+      "2868r.z 2896r.z 2919s.n 2944r.s 2974zs. 3000s.s 3022ra.> 3051k.s 3077.ns",
+      "2868a.z| 2895.sn 2918z.r 2943r.. 2967rus 3002.rz 3027ss. 3053krk 3076rr.",
+      "2868.zr 2896s.z 2922r.t< 2944ns. 2971.zr 2998r.r 3025.sr 3048zrn 3077zs.",
+      "2868s.n 2892.ar 2922r.r 2948s.r 2974.sr 2999..r 3025rrn 3050sz. 3077zrz",
+    ],
+    ["3104zzz"],
     // Käsemond
-    [3440, 0, "kisten"], [3440, SP, "stein"], [3466, -SP, "rover", SP], [3466, 0, "stein"], [3492, SP, "meteor"], [3492, 0, "zaun"], [3518, -SP, "meteor"], [3518, 0, "kisten"], [3544, 0, "kisten"], [3544, SP, "stein"], [3570, -SP, "roll"], [3570, 0, "stein"], [3590, SP, "zaun"],
-    [3722, SP, "rover", -SP], [3722, 0, "stein"], [3748, -SP, "stein"], [3748, 0, "kisten"], [3782, 2.9, "faehre"], [3812, -SP, "meteor"], [3812, 0, "zaun"], [3838, SP, "stein"], [3838, 0, "zaun"], [3864, -SP, "stein"], [3864, 0, "rover", -SP], [3890, SP, "meteor"], [3890, 0, "kisten"], [3912, -SP, "zaun"], [3912, 0, "zaun"],
+    [
+      "3440.ks 3465s.z 3491rks 3519.om> 3542s.m 3571kr. 3590z.r",
+      "3439sks 3464mk. 3494.sm 3516.os> 3542s.m 3570mkm 3590ksk",
+      "3440r.r 3468.rr 3491.kr 3517.os> 3542m.k 3570m.k 3589s.m",
+      "3441k.m 3464s.s 3494mk. 3516.mo 3542mk. 3571mm. 3590mz.",
+    ],
+    [
+      "3722.so< 3748sk. 3782..f 3812mz. 3838.zs 3864so.< 3890.mk",
+      "3722mzs 3748k.s 3782f.. 3812.om< 3838k.m 3864os. 3890.ks",
+      "3722zs. 3748m.o 3782f.. 3812mks 3838.ms 3864.mo| 3890zm.",
+      "3722.km 3748.mo< 3782..f 3812o.m| 3838.sm 3864ks. 3890m.k",
+    ],
+    ["3912zz."],
     // Milchstrasse
-    [4088, 0, "kisten"], [4088, SP, "stein"], [4116, -SP, "roll"], [4116, 0, "stein"], [4144, SP, "satellit", -SP], [4172, -SP, "meteor"], [4172, 0, "kisten"], [4200, SP, "stein"], [4200, 0, "kisten"], [4228, -SP, "satellit", 0], [4228, 0, "stein"], [4256, SP, "roll"], [4256, 0, "zaun"], [4280, 0, "stand"],
-    [4452, 0, "stein"], [4452, -SP, "stein"], [4480, SP, "meteor"], [4480, 0, "zaun"], [4510, -SP, "satellit", 0], [4510, 0, "stein"], [4540, SP, "roll"], [4540, 0, "kisten"], [4564, -SP, "roll"], [4564, 0, "meteor"], [4592, SP, "satellit", -SP], [4592, 0, "zaun"], [4618, -SP, "stein"], [4618, 0, "kisten"],
+    [
+      "4087k.s 4114krs 4144.ls< 4173s.m 4200s.k 4230l.m> 4255.mk",
+      "4088z.m 4116.ks 4144lm.| 4172.km 4200m.s 4229.sz 4255m.l",
+      "4087mk. 4116.lk< 4144s.m 4173rm. 4201zks 4228.sl< 4255ks.",
+      "4088m.s 4115zr. 4145.lk 4172s.r 4198lz. 4229.km 4257rm.",
+    ],
+    ["4280.g."],
+    [
+      "4452mk. 4481l.m| 4509.rk 4541kmk 4562l.m> 4592.ss 4617.mr",
+      "4453m.s 4480zmk 4512.lr 4541r.s 4564zr. 4590ls.| 4618.rk",
+      "4451k.m 4483.ls> 4511s.k 4542.rs 4564kzs 4593r.l< 4616zs.",
+      "4451.s. 4480.lz> 4510r.m 4543.ks 4561kl.< 4594r.r 4617.ss",
+    ],
   ];
+  let wahlWurf = Math.random; const wahl = []; // welche Fassung je Abschnitt gerade steht
+  function streckeWaehlen() {
+    const plan = []; STRECKE.forEach((fassungen, i) => {
+      const n = fassungen.length, neu = n > 1 && wahl[i] !== undefined; let k = Math.floor(wahlWurf() * (neu ? n - 1 : n)); if (neu && k >= wahl[i]) k++; wahl[i] = k; // nie zweimal hintereinander dieselbe
+      for (const reihe of fassungen[k].split(" ")) { const [, m, spuren, her] = /^(\d+)(...)([<|>]?)$/.exec(reihe), s = +m; for (let x = 0; x < 3; x++) { const typ = ZEICHEN[spuren[x]]; if (typ) plan.push([s, (VERSETZT[typ] || SPUREN)[x], typ, her && ARTEN[typ].v ? SPUREN["<|>".indexOf(her)] : undefined]); } }
+    }); return plan;
+  }
   // Häuser, die in die Luft gehen, wenn der Laster noch ein Stück davor ist
   const KNALL = [[1256, -1], [1302, 1], [1354, -1], [1406, 1], [1454, -1], [1496, 1], [1534, -1], [2340, 1], [2396, -1], [2434, 1], [2490, -1], [2546, 1], [2602, -1], [2636, 1], [2668, -1]];
   // Lavafontänen neben der Strasse und in den Spalten
@@ -1057,9 +1140,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
 
   function rundeStellen() {
     spiel.muh = spiel.glutTon = spiel.wolkenTon = false; for (const l of DECKEL) l.platsch = false;
-    HI = PLAN.map(([s, x, typ, vorher]) => {
-      const a = ARTEN[typ], um = spiel.runde % 2 === 1 && !a.v; // jede zweite Runde gespiegelt
-      return { s, x: um ? -x : x, x0: vorher === undefined ? undefined : um ? -vorher : vorher, typ, a, weg: false, hupf: -1, vorbei: false, nah: 9, saat: streu(s, x * 10 + 7), dreh: streu(s, 3) * 6, laut: false };
+    HI = streckeWaehlen().map(([s, x, typ, x0]) => {
+      return { s, x, x0, typ, a: ARTEN[typ], weg: false, hupf: -1, vorbei: false, nah: 9, saat: streu(s, x * 10 + 7), dreh: streu(s, 3) * 6, laut: false };
     });
     knalle = KNALL.map(([s, seite]) => { let b = null, d = 99; for (const h of HAEUSER) { if (h.w !== weltBei(s) || h.stadel || Math.sign(h.x) !== seite || Math.abs(h.x) > 26) continue; const e = Math.abs(h.s - s); if (e < d) { d = e; b = h; } } return { s: b.s, x: b.x, haus: b, weg: false, meteor: false }; });
     for (const h of HAEUSER) h.zeit = -1;
@@ -1855,6 +1937,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   function titel() { spiel.zustand = "titel"; spiel.runde = 0; spiel.welt = 0; document.body.dataset.welt = "0"; auf0(30); spiel.auto = true; lawine.an = 1; }
   function losOderNochmal() { if (spiel.zustand === "titel" || (spiel.zustand === "fertig" && spiel.echt - spiel.echtAus > 0.6)) los(); else if (spiel.zustand === "pause") weiter(); }
   function los() {
+    if (frage.has("saat")) { wahlWurf = wuerfel(+frage.get("saat") || 0); wahl.length = 0; } // ?saat=7: jede Fahrt mit denselben Hindernissen
     ton.start(); const erst = spiel.zustand === "titel"; Object.assign(spiel, { zustand: "faehrt", welt: 0, runde: 0, start: erst ? 0 : 1.2, punkte: 0, mal: 1, kette: 0, kaputt: 0, meter: 0, tempo: 1, lupe: 0, blitz: erst ? 0.4 : 1, blitzF: [1, 1, 1], beben: 0.5, innen: 0, rot: 0, auto: frage.has("auto"), spannung: false }); document.body.dataset.welt = "0"; document.body.className = "faehrt"; auf0(4); kam.phi = 2.7; lawine.an = 1; hPunkte = -1; hud(); finger.clear(); ton.musik(0); ton.dumpf(false);
     ton.spiel("k-horn", 0.6, 1); setTimeout(() => { if (spiel.zustand === "faehrt") ansage("Bremse kaputt!"); }, erst ? 1500 : 500);
   }
@@ -1896,5 +1979,5 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   })().catch((e) => { console.error(e); $("laden").textContent = "Das Laden hat nicht geklappt – bitte die Seite neu öffnen."; });
 
   // Griff für die Prüfung (scripts): nur, wenn die Adresse ihn verlangt
-  if (frage.has("pruefen")) window.OhneBremsen = { T, spiel, kam, bild, guete, HI: () => HI, schrittWelt, zeichnen, rundeStellen, groesse, gueteMessen, SPRUENGE, STIMMUNG, BAHN, setzen(s, w) { T.s = s; if (w !== undefined) { spiel.welt = w; document.body.dataset.welt = String(w); } }, halt() { spiel.zustand = "pause"; }, weiter, los, ton, TR, FI, DINGE, LOECHER, kante, ende, selbst, zug: kurvenzug, mondBogen };
+  if (frage.has("pruefen")) window.OhneBremsen = { T, spiel, kam, bild, guete, HI: () => HI, schrittWelt, zeichnen, rundeStellen, groesse, gueteMessen, SPRUENGE, STIMMUNG, BAHN, setzen(s, w) { T.s = s; if (w !== undefined) { spiel.welt = w; document.body.dataset.welt = String(w); } }, halt() { spiel.zustand = "pause"; }, weiter, los, ton, TR, FI, DINGE, LOECHER, kante, ende, selbst, zug: kurvenzug, STRECKE, wahl, streckeWaehlen, mondBogen };
 })();

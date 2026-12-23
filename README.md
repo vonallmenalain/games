@@ -13635,7 +13635,7 @@ Die Bestmarke liegt nur im Browser (`ohneBremsen.best`).
   Lava (`SPRUNG.wechsel`) kommt die Polarnacht; der Sprung zum Vollmond
   (`MOND.wechsel`) führt auf den Käsemond, der Sprung ins All (`ALL`) auf die
   Milchstrasse, der Sturz durch die Lufthülle (`HEIM`) ohne Halt in die
-  nächste, schnellere und gespiegelte Runde.
+  nächste, schnellere Runde.
 * **Übergang zum Mond.** Während der Laster fliegt, verdecken Wolken den
   Wechsel (`wolkenBand`), danach biegt der Shader das Gelände zur Kugel
   (`mondBogen`, `biege`): aus dem kleinen Mond wird beim Näherkommen Boden. Die
@@ -13660,12 +13660,24 @@ Die Bestmarke liegt nur im Browser (`ohneBremsen.best`).
 * **Schwierigkeit.** Die zweite Runde soll selten sein. Eingestellt ist sie mit
   nachgebauten Fahrern: `spiel.fahrer` legt sich über den Selbstfahrer und gibt
   ihm Reaktionszeit und Fehler. Ohne Fehler kommt er verlustfrei durch, es gibt
-  also immer einen Weg. Mit 0,13 s Reaktionszeit schafft er die Runde in etwa
-  jeder dritten Fahrt, mit 0,2 s praktisch nie. Nach jeder Änderung an `PLAN`
-  beides neu messen.
+  also immer einen Weg. Mit 0,13 s Reaktionszeit schafft er die Runde in rund
+  40 von 100 Fahrten, mit 0,2 s praktisch nie. Nach jeder Änderung an
+  `STRECKE` beides neu messen.
+* **Wechselnde Hindernisse.** Welten, Kurven, grosse Szenen und die ersten 230
+  Meter sind immer gleich. Dazwischen liegen zwölf Abschnitte, für die in
+  `STRECKE` je vier Fassungen stehen. `streckeWaehlen` nimmt für jede Fahrt und
+  jede Runde neu eine davon, nie zweimal hintereinander dieselbe. Eine Reihe
+  liest sich so: `312as.|` heisst bei Meter 312 links ein Auto, das aus der
+  Mitte kommt, in der Mitte ein Stein, rechts frei. Eine neue Fassung gehört
+  einzeln geprüft: Der fehlerfreie Selbstfahrer verliert auf ihr und auf den
+  Übergängen zu den Nachbarn nichts, auch nicht im Tempo der zweiten Runde, und
+  sie kostet einen guten Fahrer etwa gleich viel wie die anderen (rund ein Käse
+  je Abschnitt). Der Wechsel über zwei Spuren braucht rund 50 Meter, nach einer
+  kleinen Rampe folgt 35 Meter nichts, und kurz vor einer grossen Schanze fährt
+  kein Gegenverkehr.
 * **Alles hängt am Weg, nicht an der Uhr.** Gegenverkehr, Felsen und Meteore
   rechnen ihren Ort aus dem Abstand zum Laster (`wo`). Eine Stelle, die einmal
-  fair ist, ist es bei jedem Tempo. `PLAN` lässt immer eine Spur frei.
+  fair ist, ist es bei jedem Tempo. `STRECKE` lässt immer eine Spur frei.
 * **Was bersten soll, besteht aus Scherben.** Tunnel, Häuser, Kirchturm, Brücke
   und Stadel sind Netze aus einzelnen Platten; das Auseinanderfliegen rechnet
   die Grafikkarte (`SCHERBE`).
@@ -13681,8 +13693,8 @@ Die Bestmarke liegt nur im Browser (`ohneBremsen.best`).
   Bildschirme). Wird eine Datei unter gleichem Namen ersetzt, die Nummer in
   `STAND` erhöhen, sonst liefert der Browser die alte.
 * **Zum Prüfen:** `?auto` fährt selbst, `?q=0.6` legt die Auflösung fest,
-  `?gross` lädt die feinen Fassungen, `?pruefen` legt `window.OhneBremsen`
-  offen.
+  `?gross` lädt die feinen Fassungen, `?saat=7` bringt bei jeder Fahrt dieselben
+  Hindernisse, `?pruefen` legt `window.OhneBremsen` offen.
 
 ## Prüfen
 
