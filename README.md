@@ -13660,11 +13660,11 @@ Die Bestmarke liegt nur im Browser (`ohneBremsen.best`).
 * **Gefahren früh zeigen, Action daneben.** Nur ausweichen kann, wer die Gefahr
   sieht. Jeder Fels und jeder Wagen steht `WEITE` Meter vor dem Laster in seiner
   Spur, das sind 2,2 bis 3,2 Sekunden; Meteoriten schlagen rund 1,4 Sekunden
-  vorher ein. Der Schein am Boden (`warnListe`) liegt noch früher in der
-  richtigen Spur und wird erst nach Feuer und Rauch gezeichnet, ebenso die
-  Gefahr selbst (Dinge mit `!` im Namen). Seine Farbe steht je Welt in
-  `WARNFARBE`: rot, wo es kalt ist, eisblau in der Vulkanstadt und auf dem Mond,
-  wo Rot untergeht. Trümmer fliegen nach oben und zur Seite, vor dem Laster
+  vorher ein, ihr Ring liegt schon früher am Boden. Alles, was Käse kostet
+  (Dinge mit `!` im Namen), wird nach Feuer und Rauch noch einmal gezeichnet und
+  hat ein feines Randlicht (`WARNFARBE`). Einen leuchtenden Streifen auf der
+  Fahrbahn vor jeder Gefahr gab es einen Tag lang: Er half, machte aber das Bild
+  kaputt und bleibt weg. Trümmer fliegen nach oben und zur Seite, vor dem Laster
   bleibt die Fahrbahn frei (`truemmer`, `bewegen`). Neue Effekte also neben oder
   über die Strasse setzen, nicht zwischen Laster und Hindernis.
 * **Schwierigkeit.** Die erste Welt soll man nach ein, zwei Versuchen schaffen,

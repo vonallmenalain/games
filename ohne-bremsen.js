@@ -352,17 +352,6 @@ void main(){ vec2 e=vec2(gl_VertexID&1,(gl_VertexID>>1)&1)*2.-1.; vU=e; vF=aF; v
 void main(){ float r=dot(vU,vU); if(r>1.) discard; if(vA>.5){ float a=(1.-r)*(1.-r)*vF.a; aus=vec4(vF.rgb*a*1.6,a*.6); }
   else { float a=1.-r; a*=a; float w=.75+.25*sin(vU.x*5.+vN*20.)*sin(vU.y*6.+vN*31.); a*=vF.a*w; aus=vec4(vF.rgb*uTon*a,a); } }`;
 
-  // Warnschein auf der Fahrbahn: läuft vor jeder Gefahr auf den Laster zu
-  const VS_WARN = `layout(location=0) in vec4 aO; layout(location=1) in vec4 aF; layout(location=2) in vec4 aX; /* Ort, halbe Breite · Farbe, Deckung · Fahrtrichtung x, z, halbe Länge, Gefälle */
-uniform mat4 uVP; out vec2 vU; flat out vec4 vF; flat out float vL;
-void main(){ vec2 e=vec2(gl_VertexID&1,(gl_VertexID>>1)&1)*2.-1.; vU=e; vF=aF; vL=aX.z; vec3 p=aO.xyz+vec3(aX.x,aX.w,aX.y)*e.y*aX.z+vec3(aX.y,0.,-aX.x)*e.x*aO.w; gl_Position=uVP*vec4(p,1); }`;
-  const FS_WARN = `in vec2 vU; flat in vec4 vF; flat in float vL; uniform float uZeit; out vec4 aus;
-void main(){ float x=abs(vU.x),y=vU.y,m=(1.-y)*vL; /* m: Meter vor der Gefahr */
-  float seite=smoothstep(1.,.72,x),lang=smoothstep(-1.,.1,y)*smoothstep(1.,.86,y);
-  float w=fract((m-x*1.5)/3.4+uZeit*-2.2),pfeil=smoothstep(.0,.10,w)*smoothstep(.52,.42,w);
-  float a=seite*lang*(.42+.5*pfeil)+smoothstep(.10,.0,abs(x-.86))*lang*.35; a=clamp(a,0.,1.)*vF.a;
-  vec3 c=mix(vF.rgb,vec3(1.,.93,.86),pfeil*seite*.28); aus=vec4(c*a,a); }`;
-
   // Effektfilme: 0 Feuerball, 1 Schneestoss, 2 Lavafontäne, 3 Lawine, 4 Feuerpilz,
   // 5 Funkenstern, 6 Rauchsäule (läuft im Kreis), 7 Druckwelle (flach am Boden), 8 Lichtblitz
   const VS_FILM = `layout(location=0) in vec4 aO; layout(location=1) in vec4 aB; layout(location=2) in vec4 aF; /* Ort Grösse · Bild, Drehung, Art, Deckung · Farbe */
@@ -409,7 +398,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   const PROG = {
     fest: programm(VS_WELT, FS_WELT), inst: programm(VS_WELT, FS_WELT, "INST"), loch: programm(VS_WELT, FS_WELT, "INST LOCH"), scherbe: programm(VS_WELT, FS_WELT, "SCHERBE"), held: programm(VS_WELT, FS_WELT, "HELD"),
     sInst: programm(VS_WELT, FS_SCHATTEN, "INST"), sLoch: programm(VS_WELT, FS_SCHATTEN, "INST LOCH"), sHeld: programm(VS_WELT, FS_SCHATTEN, "HELD"),
-    himmel: programm(VS_VOLL, FS_HIMMEL), teil: programm(VS_TEIL, FS_TEIL), film: programm(VS_FILM, FS_FILM), warn: programm(VS_WARN, FS_WARN),
+    himmel: programm(VS_VOLL, FS_HIMMEL), teil: programm(VS_TEIL, FS_TEIL), film: programm(VS_FILM, FS_FILM),
     helles: programm(VS_VOLL, FS_HELLES), weich: programm(VS_VOLL, FS_WEICH), ende: programm(VS_VOLL, FS_ENDE),
   };
 
@@ -1026,8 +1015,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   //   hart: kostet Käse (Fahrzeug 4, Fels 2) · weich, aus Holz oder Schnee: zerspringt
   const SP = 3.4;
   // So viele Meter vor dem Laster steht jede Gefahr erkennbar in ihrer Spur: je Welt
-  // rund zweieinhalb Sekunden Fahrt. Meteoriten schlagen später ein, dort warnt so
-  // lange der Schein am Boden.
+  // rund zweieinhalb Sekunden Fahrt. Meteoriten schlagen später ein, dort warnt
+  // vorher der Ring am Boden.
   const WEITE = [88, 100, 106, 106, 104], EINSCHLAG = 62, AUFSETZEN = 66;
   const ARTEN = {
     stein: { hart: 2, hw: 0.95, hl: 0.9, h: 1.7 }, roll: { hart: 2, hw: 1.1, hl: 1.0, h: 2.1 }, meteor: { hart: 2, hw: 1.1, hl: 1.1, h: 1.7 },
@@ -1843,17 +1832,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     return n;
   }
   function teilListe(art) { let n = 0; for (let i = 0; i < PN; i++) { const o = i * PB, l = PA[o + 7]; if (l <= 0 || (PA[o + 14] > 0.5) !== (art === 1)) continue; const t = PA[o + 6] / l, q = n++ * 12, st = 0.035; PD[q] = PA[o]; PD[q + 1] = PA[o + 1]; PD[q + 2] = PA[o + 2]; PD[q + 3] = mi(PA[o + 8], PA[o + 9], art ? t : Math.sqrt(t)); PD[q + 4] = PA[o + 10]; PD[q + 5] = PA[o + 11]; PD[q + 6] = PA[o + 12]; PD[q + 7] = PA[o + 13] * (art ? 1 - t * t : Math.min(1, t * 9) * (1 - t)); PD[q + 8] = PA[o + 3] * st; PD[q + 9] = PA[o + 4] * st; PD[q + 10] = PA[o + 5] * st; PD[q + 11] = art; } return n; }
-  // Der Schein liegt schon in der richtigen Spur, bevor der Stein dort liegt oder der
-  // Wagen einschert: Was leuchtet, ist gesperrt.
+  // Randlicht um alles, was Käse kostet, je Welt
   const WARNFARBE = [[1, 0.1, 0.05], [0.2, 0.92, 1], [1, 0.1, 0.05], [0.16, 0.86, 1], [1, 0.02, 0.1]]; // im Feuerlicht und auf der orangen Mondstrasse kalt, sonst rot
-  function warnListe() {
-    let n = 0; if (T.tot || mondBogen.k > 0.0007) return 0;
-    for (const o of HI) {
-      if (!o.a.hart || o.weg || o.frei || n >= 40 || weltBei(o.s) !== spiel.welt) continue; const u = wo(o), da = o.F + 34; if (u > da || u < -1) continue;
-      const s = Math.min(o.os, o.s + (o.a.v ? 1e9 : 0)), len = mi(5, 9, sm(20, 100, u)), m = s - o.a.hl * 0.4 - len + 1.4; if (inLuecke(spiel.welt, m)) continue; const r = rahmen(m, _r2), p = ort(m, o.x, spiel.welt === 4 ? 0.16 : 0.07), q = n++ * 12, f = WARNFARBE[spiel.welt];
-      PD.set([p[0], p[1], p[2], Math.max(1.45, o.a.hw * 1.15), f[0], f[1], f[2], sm(da, da - 26, u) * sm(-1, 6, u) * 0.9, r.fx, r.fz, len, r.g], q);
-    } return n;
-  }
   function glanz(p, w, f, a) { if (glanz.n >= 60) return; const q = glanz.n++ * 12; glanz.d.set([p[0], p[1], p[2], w, f[0], f[1], f[2], a, 0, 0, 0, 1], q); }
   glanz.d = new Float32Array(60 * 12); glanz.n = 0;
 
@@ -1917,8 +1897,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     if (M.nacht) imUmkreis(spiel.welt, kam.s + 2, kam.s + 170, (e) => { if (e.typ === "licht") glanz([e.d[0], e.d[1], e.d[2]], spiel.welt === 3 ? 0.7 : 1.5, e.f, spiel.welt === 3 ? 0.3 : 0.4); });
     PD.set(glanz.d.subarray(0, Math.min(glanz.n, PN - n) * 12), n * 12); n += Math.min(glanz.n, PN - n);
     if (n) { gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ONE, gl.ONE); gl.bufferSubData(gl.ARRAY_BUFFER, 0, PD, 0, n * 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
-    // Zuletzt, also über Feuer und Rauch: der Warnschein am Boden und die Gefahren selbst
-    n = warnListe(); if (n) { P = fertig(PROG.warn); gl.useProgram(P.p); U(P, "uVP", "Matrix4fv", false, mVP); U(P, "uZeit", "1f", spiel.zeit); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.CONSTANT_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.blendColor(0, 0, 0, 0.5); gl.bufferSubData(gl.ARRAY_BUFFER, 0, PD, 0, n * 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); bild.ruf++; }
+    // Zuletzt, also über Feuer und Rauch: die Gefahren selbst noch einmal
     P = fertig(PROG.inst); gl.useProgram(P.p); lichtSetzen(P, M, spiel.innen); U(P, "uWarn", "4f", ...wf2, puls); gl.blendFuncSeparate(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA, gl.ZERO, gl.ONE); gl.blendColor(0, 0, 0, 0.74); dingeZeichnen(false, false, true); U(P, "uWarn", "4f", 0, 0, 0, 0);
     gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.DEPTH_TEST);
     // Glätten, Leuchten, Endbild
