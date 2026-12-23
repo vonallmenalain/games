@@ -1114,6 +1114,25 @@
     "wanderfalke.donner": { s: "donner" },
     "wanderfalke.aufprall": { s: "whomp" },
     "wanderfalke.platsch": { d: "platsch" },
+    // Wunderkerzen: Jede Kerze prasselt so kräftig, wie ihre Flamme brennt; gut
+    // getroffene Perlen läuten «Nehmt Abschied, Brüder» (18. Jahrhundert),
+    // Raketen, Turmuhr, Geläut und Jubel um Mitternacht – alles selbst gebaut.
+    "wunderkerzen.see": { s: "a-wun-see", schleife: true },
+    "wunderkerzen.flamme": { s: "a-wun-kerze", schleife: true },
+    "wunderkerzen.kerze": { s: "a-wun-kerze", schleife: true },
+    "wunderkerzen.ton": { s: "wun-ton" },
+    "wunderkerzen.daneben": { s: "wun-daneben" },
+    "wunderkerzen.ansage": { s: "wun-ansage" },
+    "wunderkerzen.tick": { s: "wun-tick" },
+    "wunderkerzen.wechsel": { s: "wun-wechsel" },
+    "wunderkerzen.rakete": { s: "wun-rakete" },
+    "wunderkerzen.knall": { s: "wun-knall" },
+    "wunderkerzen.fern": { s: "wun-fern" },
+    "wunderkerzen.schwach": { s: "wun-schwach" },
+    "wunderkerzen.anzuenden": { s: "wun-anzuenden" },
+    "wunderkerzen.glocken": { s: "wun-glocken" },
+    "wunderkerzen.jubel": { s: "wun-jubel" },
+    "wunderkerzen.ende": { s: "wun-ende" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -1179,6 +1198,7 @@
     castleSiege: "burgbelagerung",
     marbleMaze: "kugellabyrinth",
     falconDive: "wanderfalke",
+    sparklers: "wunderkerzen",
   };
 
   // ---------------------------------------------------------------------------
@@ -2611,6 +2631,80 @@
       rausch(t + 0.1, { dauer: 1, f: 620 * h, f2: 2300 * h, q: 2.2, a: 0.35, r: 0.5, laut: 0.12 });
       for (let i = 0; i < 6; i += 1) rausch(t + 0.15 + i * 0.12, { dauer: 0.03, f: 3400 + 260 * i, q: 1.5, a: 0.004, r: 0.02, laut: 0.045 });
     },
+    // Wunderkerzen: Eine Perle auf der Linie klingt – ein gläsernes Glöckchen
+    // in der Tonhöhe o.note (MIDI). o.hell 1 bis 3: je genauer man fuhr, desto
+    // mehr Obertöne schwingen mit und desto länger klingt es nach.
+    "wun-ton": (t, o) => {
+      const f = note(Number(o?.note) || 72), n = Math.max(1, Math.min(3, Number(o?.hell) || 2));
+      ton(f, t, { a: 0.003, r: 0.34 + 0.16 * n, laut: 0.24 });
+      ton(f * 2, t, { a: 0.002, r: 0.22 + 0.1 * n, laut: 0.05 * n });
+      if (n > 1) { ton(f * 3.01, t, { a: 0.0015, r: 0.16 + 0.05 * n, laut: 0.045 }); ton(f * 4.16, t, { a: 0.001, r: 0.1, laut: 0.03 }); }
+      if (n > 2) { ton(f * 5.43, t, { a: 0.001, r: 0.12, laut: 0.024 }); ton(f * 1.003, t, { a: 0.02, r: 0.7, laut: 0.07 }); }
+      rausch(t, { dauer: 0.012, typ: "highpass", f: 5000, a: 0.0006, r: 0.01, laut: 0.03 * n });
+    },
+    // Wunderkerzen: daneben – die Flamme stottert und spuckt.
+    "wun-daneben": (t) => { for (let i = 0; i < 4; i += 1) rausch(t + i * 0.035 + Math.random() * 0.02, { dauer: 0.03, f: 900 + Math.random() * 900, q: 1.1, a: 0.001, r: 0.026, laut: 0.3 - 0.05 * i }); ton(150, t, { f2: 90, gleit: 0.08, r: 0.09, laut: 0.16 }); },
+    // Wunderkerzen: Gleich wechselt eine Figur – zweimal ein Glas, aufsteigend.
+    "wun-ansage": (t, o) => { const h = Number(o?.hoehe) || 1; [[784, 0], [1175, 0.13]].forEach(([f, s]) => { ton(f * h, t + s, { a: 0.003, r: 0.42, laut: 0.2 }); ton(f * h * 2.76, t + s, { a: 0.001, r: 0.14, laut: 0.05 }); }); },
+    // Wunderkerzen: 3, 2, 1 – das Uhrwerk der Turmuhr: Zahn, Anker, Holz.
+    "wun-tick": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.012, f: 3400 * h, q: 2.5, a: 0.0006, r: 0.01, laut: 0.4 }); ton(1180 * h, t, { typ: "triangle", a: 0.0008, r: 0.055, laut: 0.22 }); ton(420 * h, t, { a: 0.001, r: 0.08, laut: 0.26 }); },
+    // Wunderkerzen: Die Figur verwandelt sich – ein Hauch zieht hinauf, Glut rieselt.
+    "wun-wechsel": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.34, f: 700 * h, f2: 4200 * h, q: 1.1, a: 0.1, r: 0.16, laut: 0.3 }); for (let i = 0; i < 9; i += 1) ton((1800 + Math.random() * 2600) * h, t + 0.12 + Math.random() * 0.26, { a: 0.001, r: 0.06 + Math.random() * 0.06, laut: 0.035 }); },
+    // Wunderkerzen: Eine Rakete steigt – der Zündstoss, dann pfeift sie hinauf.
+    "wun-rakete": (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      rausch(t, { dauer: 0.12, f: 1500, f2: 3800, q: 0.7, a: 0.004, r: 0.1, laut: 0.34 });
+      ton(760 * h, t + 0.03, { f2: 2300 * h, gleit: 0.44, a: 0.03, h: 0.26, r: 0.16, laut: 0.13, vib: 21 });
+      ton(1530 * h, t + 0.03, { f2: 4550 * h, gleit: 0.44, a: 0.03, h: 0.2, r: 0.16, laut: 0.03 });
+      rausch(t + 0.05, { dauer: 0.42, typ: "highpass", f: 3600, a: 0.05, r: 0.2, laut: 0.08 });
+    },
+    // Wunderkerzen: Sie zerplatzt – der dumpfe Schlag in der Brust, das Echo
+    // vom Berg, dann knistert der Goldregen herunter (o.gold: lange und dicht).
+    "wun-knall": (t, o) => {
+      const h = Number(o?.hoehe) || 1, gold = Boolean(o?.gold);
+      ton(128 * h, t, { f2: 38, gleit: 0.2, a: 0.001, r: 0.4, laut: 0.62 });
+      rausch(t, { dauer: 0.2, typ: "lowpass", f: 1500 * h, f2: 260, a: 0.001, r: 0.18, laut: 0.55 });
+      rausch(t, { dauer: 0.03, f: 2600, q: 0.6, a: 0.0006, r: 0.026, laut: 0.3 });
+      rausch(t + 0.3, { dauer: 0.5, typ: "lowpass", f: 380, a: 0.05, r: 0.42, laut: 0.14 });
+      const n = gold ? 34 : 15, lang = gold ? 1.25 : 0.62;
+      for (let i = 0; i < n; i += 1) { const s = t + 0.12 + lang * Math.random() ** 1.2; rausch(s, { dauer: 0.014, typ: "bandpass", f: 3200 + Math.random() * 4200, q: 1.3, a: 0.0006, r: 0.012, laut: 0.2 * (1 - (s - t) / (lang + 0.6)) }); }
+      if (gold) [1047, 1319, 1568, 2093].forEach((f, i) => ton(f, t + 0.06 + i * 0.05, { a: 0.003, r: 0.6, laut: 0.045 }));
+    },
+    // Wunderkerzen: Feuerwerk über dem Dorf drüben – nur der Bauch des Schlags kommt an.
+    "wun-fern": (t, o) => { const h = Number(o?.hoehe) || 1; ton(82 * h, t, { f2: 36, gleit: 0.22, a: 0.006, r: 0.34, laut: 0.4 }); rausch(t, { dauer: 0.4, typ: "lowpass", f: 420 * h, f2: 160, a: 0.01, r: 0.34, laut: 0.34 }); for (let i = 0; i < 5; i += 1) rausch(t + 0.18 + Math.random() * 0.4, { dauer: 0.016, f: 1500 + Math.random() * 900, q: 1, a: 0.001, r: 0.013, laut: 0.06 }); },
+    // Wunderkerzen: Die Flamme fällt zusammen – ein absinkendes Zischen, sie spuckt.
+    "wun-schwach": (t) => { rausch(t, { dauer: 0.5, f: 5200, f2: 900, q: 0.8, a: 0.01, r: 0.36, laut: 0.4 }); for (let i = 0; i < 5; i += 1) rausch(t + 0.1 + i * 0.075, { dauer: 0.02, f: 1700, q: 1.4, a: 0.001, r: 0.017, laut: 0.26 }); ton(330, t, { typ: "triangle", f2: 208, gleit: 0.4, a: 0.01, r: 0.42, laut: 0.1 }); },
+    // Wunderkerzen: Sie fängt Feuer – das Zündholz reisst an, dann sprüht es los.
+    "wun-anzuenden": (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      rausch(t, { dauer: 0.1, f: 2300 * h, q: 0.7, a: 0.004, r: 0.08, laut: 0.4 });
+      rausch(t + 0.05, { dauer: 0.75, typ: "highpass", f: 3000 * h, f2: 6200 * h, a: 0.09, r: 0.5, laut: 0.24 });
+      for (let i = 0; i < 20; i += 1) rausch(t + 0.08 + Math.random() * 0.6, { dauer: 0.01, f: 4200 + Math.random() * 4200, q: 1.6, a: 0.0006, r: 0.009, laut: 0.2 });
+    },
+    // Wunderkerzen: Mitternacht. Das ganze Geläut der Dorfkirche, drei Glocken
+    // durcheinander, jede mit den Teiltönen einer Bronzeglocke.
+    "wun-glocken": (t) => {
+      [[262, 0, 1.02], [330, 0.34, 0.81], [392, 0.62, 0.68]].forEach(([f, ab, alle], g) => {
+        for (let i = 0; i < 7 - g * 0; i += 1) {
+          const s = t + ab + i * alle, l = (i ? 0.85 : 1) * (1 - i * 0.07);
+          [[0.5, 0.09, 1.5], [1, 0.13, 1.3], [1.19, 0.08, 1.0], [1.5, 0.05, 0.8], [2, 0.09, 0.9], [2.51, 0.035, 0.5], [3.01, 0.03, 0.36], [4.1, 0.018, 0.2]].forEach(([k, a, r]) => ton(f * k, s, { a: 0.004, r, laut: a * l }));
+          rausch(s, { dauer: 0.02, f: 2100, q: 1.4, a: 0.001, r: 0.016, laut: 0.06 * l });
+        }
+      });
+    },
+    // Wunderkerzen: Der Jubel vom Ufer – viele Stimmen, die zugleich hochgehen.
+    "wun-jubel": (t) => {
+      rausch(t, { dauer: 1.9, f: 720, f2: 980, q: 1.1, a: 0.35, r: 1.1, laut: 0.24 });
+      rausch(t, { dauer: 1.7, f: 1500, f2: 1900, q: 1.6, a: 0.3, r: 1.0, laut: 0.12 });
+      for (let i = 0; i < 13; i += 1) { const f = 190 + Math.random() * 270, s = t + Math.random() * 0.4; ton(f, s, { typ: "sawtooth", f2: f * (1.25 + Math.random() * 0.4), gleit: 0.35, a: 0.08, h: 0.3 + Math.random() * 0.4, r: 0.5, laut: 0.03, tief: 1100 + Math.random() * 700, vib: 5 + Math.random() * 3 }); }
+    },
+    // Wunderkerzen: Eine Kerze ist erloschen – sie zischt aus, der Draht knackt
+    // beim Abkühlen, und zwei tiefe Töne sinken.
+    "wun-ende": (t) => {
+      rausch(t, { dauer: 0.95, f: 6200, f2: 700, q: 0.7, a: 0.006, r: 0.75, laut: 0.4 });
+      for (let i = 0; i < 6; i += 1) rausch(t + 0.25 + Math.random() * 0.7, { dauer: 0.008, f: 2700 + Math.random() * 1500, q: 3, a: 0.0006, r: 0.007, laut: 0.24 });
+      ton(note(57), t + 0.05, { typ: "triangle", a: 0.02, h: 0.12, r: 0.4, laut: 0.16 }); ton(note(50), t + 0.34, { typ: "triangle", a: 0.02, h: 0.2, r: 0.7, laut: 0.2 }); ton(note(38), t + 0.34, { a: 0.02, h: 0.2, r: 0.7, laut: 0.16 });
+    },
   };
 
   // Eine Hackbrett-Saite (Karplus-Strong): drei Saiten je Chor, ein wenig
@@ -2725,6 +2819,7 @@
     "bur-schwung": 7.3, "bur-schlinge": 4.9, "bur-erde": -6.9, "bur-holz": -3.3, "bur-panzer": -1.6, "bur-hase": -1.8, "bur-mauer": -4.7, "bur-glocke": -5.6, "bur-kuh": -1.5, "bur-blatt": 6.1, "bur-horn": -2.7, "bur-gefahr": 5, "bur-feuer": -0.2,
     "kgl-klack": -4.8, "kgl-murmel": 1.1, "kgl-plumps": 0, "kgl-krachen": 0.4, "kgl-rand": 6.3, "kgl-rettung": -2.8, "kgl-feder": -3.4, "kgl-glocke": 0,
     "wfk-schlag": -2.8, "wfk-schrei": 6.5, "wfk-oeffnen": -0.9, "wfk-adler": 3.7, "wfk-glocken": 6, "wfk-gischt": 4.6, "wfk-gras": 7.2, "wfk-seil": 5.7, "wfk-auftrieb": 11.4,
+    "wun-ton": 1.5, "wun-daneben": 8.3, "wun-ansage": 3.6, "wun-tick": 0.9, "wun-wechsel": 9.9, "wun-rakete": 0.8, "wun-knall": -6.3, "wun-fern": -2.4, "wun-schwach": 0.9, "wun-anzuenden": 0.3, "wun-glocken": 2.4, "wun-jubel": 6.5, "wun-ende": -1.8,
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {
@@ -2745,6 +2840,7 @@
     "a-bur-leier": -5.9,
     "a-kgl-holz": -5.9, "a-kgl-glas": -6.2, "a-kgl-metall": -6.2, "a-kgl-uhrwerk": 2.4,
     "a-wfk-wind": -3,
+    "a-wun-see": 2.3, "a-wun-kerze": -1.7,
   };
   const db = (x) => Math.pow(10, (x || 0) / 20);
 
@@ -3520,6 +3616,34 @@
       let k = 0.3;
       takt(() => { glatt(z.gain, 1 + (Math.random() - 0.5) * (0.12 + 0.5 * k * k), 0.03); }, 55);
       return { setze: (w) => { k = w; glatt(lp.frequency, 260 + 1300 * w + 4200 * w * w * w, 0.07); glatt(g.gain, 0.05 + 0.5 * w * w + 0.12 * w, 0.07); glatt(pf.frequency, 520 + 1900 * w, 0.07); glatt(p.gain, 0.015 + 0.22 * w * w, 0.07); } };
+    }),
+    // Wunderkerzen: Silvesternacht am See – der Wind über dem Wasser, vom Ufer
+    // her das Gemurmel der Leute; k: wie viele es sind und wie laut.
+    "a-wun-see": () => schleifeBauen(({ aus, merke, takt }) => {
+      const s = merke(rauschQuelle()), lp = filter("lowpass", 380, 0.5), g = verst(0.2), b1 = filter("bandpass", 430, 1.3), b2 = filter("bandpass", 980, 1.8), m1 = verst(0.05), m2 = verst(0.03);
+      s.connect(lp).connect(g).connect(aus); s.connect(b1).connect(m1).connect(aus); s.connect(b2).connect(m2).connect(aus);
+      let k = 0.3, warte = 900;
+      takt(() => {
+        // Stimmen: zwei Formanten, die unruhig auf und ab gehen
+        glatt(g.gain, 0.16 + 0.08 * Math.random(), 0.6);
+        glatt(m1.gain, (0.05 + 0.5 * k) * (0.45 + 0.9 * Math.random()), 0.07); glatt(b1.frequency, 360 + 210 * Math.random(), 0.09);
+        glatt(m2.gain, (0.02 + 0.3 * k) * (0.3 + 1.1 * Math.random()), 0.06); glatt(b2.frequency, 820 + 620 * Math.random(), 0.08);
+        warte -= 130;
+        if (warte <= 0) { warte = 1100 + Math.random() * 1900; rausch(ctx.currentTime + 0.02, { dauer: 0.7, typ: "lowpass", f: 620, f2: 260, a: 0.2, r: 0.4, laut: 0.16, ziel: aus }); }
+      }, 130);
+      return { setze: (w) => { k = Math.max(0, Math.min(1, w)); } };
+    }),
+    // Wunderkerzen: Eine Kerze sprüht – helles Zischen und dichtes, feines
+    // Prasseln; k: wie kräftig die Flamme ist. Klein spuckt sie nur noch, tiefer.
+    "a-wun-kerze": () => schleifeBauen(({ aus, merke, takt }) => {
+      const s = merke(rauschQuelle()), hp = filter("highpass", 4200, 0.6), g = verst(0.05); s.connect(hp).connect(g).connect(aus);
+      let k = 0.6;
+      takt(() => {
+        const jetzt = ctx.currentTime, n = Math.random() < 0.25 + 0.75 * k ? 1 + Math.floor(Math.random() * (0.6 + 2.6 * k)) : 0;
+        glatt(g.gain, (0.015 + 0.15 * k) * (0.7 + 0.6 * Math.random()), 0.03);
+        for (let i = 0; i < n; i += 1) rausch(jetzt + 0.004 + Math.random() * 0.04, { dauer: 0.008 + Math.random() * 0.012, f: (1500 + 4600 * k) * (0.7 + 0.8 * Math.random()), q: 1.5, a: 0.0006, r: 0.008, laut: (0.12 + 0.16 * Math.random()) * (0.6 + 0.4 * k), ziel: aus });
+      }, 45);
+      return { setze: (w) => { k = Math.max(0, Math.min(1, w)); glatt(hp.frequency, 2600 + 2400 * k, 0.1); } };
     }),
   };
 

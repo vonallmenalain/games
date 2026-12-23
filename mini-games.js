@@ -175,6 +175,7 @@
     { id: "castleSiege", seite: "burgbelagerung", page: "burgbelagerung" },
     { id: "marbleMaze", seite: "kugellabyrinth", page: "kugellabyrinth" },
     { id: "falconDive", seite: "wanderfalke", page: "wanderfalke" },
+    { id: "sparklers", seite: "wunderkerzen", page: "wunderkerzen" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -244,6 +245,7 @@
     castleSiege: "2026-12-22",
     marbleMaze: "2026-12-22",
     falconDive: "2026-12-22",
+    sparklers: "2026-12-23",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -443,6 +445,10 @@
     marbleMaze: 9,
     // Wanderfalke: Neu (Dezember 2026), noch nicht eingestuft
     falconDive: 9,
+    // Wunderkerzen: Zwei Finger fahren zugleich zwei verschiedene Figuren nach (wie Kopf tätscheln und Bauch
+    // kreisen); Genauigkeit gibt Punkte und hält die Flammen am Leben, die gezeichneten Figuren zerplatzen als
+    // Feuerwerk über dem See (WebGL).
+    sparklers: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -814,6 +820,9 @@
     // Wanderfalke: a wie weit im Tal, b wie hoch, c wohin er lenkt (Viertelmeter mal 16), 1/2/4 je Schritt
     // gehalten, 8 am Ende
     falconDive: { fassung: "w1", eingabe: "c" },
+    // Wunderkerzen: a und b, wie weit die Kerze vom Licht weg ist (1/32 Einheit), abwechselnd rechts und
+    // links; c = 1, wo Schluss war. Aus Saat und Abweichung entsteht der Lauf neu.
+    sparklers: { fassung: "w1", eingabe: "ab" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

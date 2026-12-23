@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|eip|zds|sth|lta|scene|sound|confetti|klz|tyl|aps|mus|mot|kal|zap|rsp|jhz|fux|dra|toe|box|cha|abb|fah|hos|pri|gei|bur|kgl|wfk)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|eip|zds|sth|lta|scene|sound|confetti|klz|tyl|aps|mus|mot|kal|zap|rsp|jhz|fux|dra|toe|box|cha|abb|fah|hos|pri|gei|bur|kgl|wfk|wun)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -837,7 +837,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter", "pianoHoist", "bellRinger", "appleShot", "musketeer", "mothFlame", "kaleidoscope", "channelZap", "knightRun", "seasonRun", "foxHunt", "kiteFight", "potteryWheel", "boxingBooth", "champagneTray", "wreckingBall", "flagThrow", "swissWrestling", "primaDonna", "whipCrack", "castleSiege", "marbleMaze", "falconDive"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter", "pianoHoist", "bellRinger", "appleShot", "musketeer", "mothFlame", "kaleidoscope", "channelZap", "knightRun", "seasonRun", "foxHunt", "kiteFight", "potteryWheel", "boxingBooth", "champagneTray", "wreckingBall", "flagThrow", "swissWrestling", "primaDonna", "whipCrack", "castleSiege", "marbleMaze", "falconDive", "sparklers"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4420,6 +4420,7 @@ try {
     ["/burgbelagerung", "Burgbelagerung", () => window.LernappBurgbelagerung.kursText(20)],
     ["/kugellabyrinth", "Kugellabyrinth", () => window.LernappKugellabyrinth.kursText(20)],
     ["/wanderfalke", "Wanderfalke", () => window.LernappWanderfalke.kursText(20)],
+    ["/wunderkerzen", "Wunderkerzen", () => window.LernappWunderkerzen.kursText(20)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -35692,6 +35693,223 @@ try {
     await kontext.close();
   }
 
+  // --- 4g113. Wunderkerzen: Zwei Hände, zwei Figuren, beide zugleich ----
+  // Silvester am See. Links und rechts läuft je ein Ring auf einer Figur, und
+  // beide Kerzen müssen ihm folgen: Genauigkeit gibt Punkte und hält die
+  // Flamme am Leben. Die Figuren wechseln abwechselnd links und rechts, jede
+  // ist vorher gestrichelt zu sehen; die ersten zehn stehen fest. Dieselbe Saat
+  // gibt denselben Lauf – hoch wie quer, mit WebGL wie ohne; nichts tun oder
+  // nur eine Hand bewegen ist nach wenigen Sekunden vorbei.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/wunderkerzen`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappWunderkerzen?.view?.cssW > 0 && window.LernappWunderkerzen.state.S, null, { timeout: 8000 });
+    const satz = await seite.evaluate(() => document.querySelector(".wun-prompt")?.textContent || "");
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappWunderkerzen, { K, kern } = H, st = H.state;
+      const rund = (v, n = 100) => Math.round(v * n) / n;
+      // Der Pilot im Spiel selbst bis zur Spielzeit bis (ms); dann ruhen die Hände.
+      const spiel = (saat, bis) => {
+        H.halte(saat);
+        document.querySelector(".cm-bar-left .cm-icon-again").click();
+        H.autopilot({ saat, bis: bis / 1000 });
+        H.losGehts();
+        for (let n = 0; n < 1e5 && !st.endet; n += 1) H.takt(1 / 60);
+        const S = st.S;
+        return { punkte: st.punkte, perlen: S.perlen, ganze: S.ganze, figuren: S.figuren, grund: S.grund, tick: S.tick };
+      };
+      const genau = [1, 2, 3].map((i) => spiel(i * 7919, 40000)), nochmal = spiel(7919, 40000);
+      H.autopilot(false);
+
+      // Am Kern, ohne Bild: wo(S, h, t) sagt, wo die Kerze h gerade ist.
+      const welt = (i) => kern.neueWelt(kern.wuerfel(i * 104729)), z = { x: 0, y: 0, a: 0, b: 0, h: 0 }, o = { x: 0, y: 0 };
+      const lauf = (W, wo, bis = 60, jeder = null) => {
+        const S = kern.neuerLauf(W);
+        while (!S.aus && S.ms < bis * 1000) { const n = S.tick + 1, h = n & 1, t = n * kern.DT; kern.ort(W, h, t, o); const p = wo(h, t, o); kern.alsZahl(S, p.x, p.y, z); kern.schritt(S, z.a, z.b); jeder?.(S); S.ereignis.length = 0; }
+        return S;
+      };
+      const steht = (h) => ({ x: (h ? 1 : -1) * K.MITTE, y: 1 }), zwoelf = Array.from({ length: 12 }, (_, i) => i + 1), nimm = (S) => ({ s: rund(S.ms / 1000, 10), punkte: S.punkte, grund: S.grund });
+      const nichts = zwoelf.map((i) => nimm(lauf(welt(i), (h) => steht(h))));
+      const eine = zwoelf.map((i) => nimm(lauf(welt(i), (h, t, p) => (h === i % 2 ? steht(h) : p))));
+
+      // Punkte: genau gefahren gibt jede Perle 3 und jede Figur das Ganze;
+      // daneben weniger, weit daneben nichts, und die Flamme geht aus.
+      const neben = (d) => lauf(welt(4), (h, t, p) => ({ x: p.x + (h ? d : -d) * 0.7071, y: p.y + d * 0.7071 }), 10);
+      const g = neben(0), halb = neben(0.3), weit = neben(0.8);
+      const regel = { ganz: [g.perlPunkte === 3 * g.perlen, g.ganze === g.figuren, g.punkte === g.perlPunkte + g.ganzPunkte, g.hand.map((q) => q.flamme)], halb: [halb.punkte > 0, halb.punkte < g.punkte * 0.8, halb.ganze], weit: [weit.punkte, weit.aus] };
+      let neu = 0; { const S = lauf(welt(4), (h, t, p) => p, 62, (Q) => { for (const e of Q.ereignis) if (e.art === "neujahr") neu += 1; }); regel.mitternacht = [neu, S.neuPunkte, S.punkte === S.perlPunkte + S.ganzPunkte + S.neuPunkte]; }
+
+      // Wechsel: abwechselnd links und rechts, die ersten zehn in fester Folge,
+      // jede Zutat einzeln; jede neue Figur ist lange genug vorher zu sehen.
+      const folge = new Set(), falsch = []; let vorher = 9, weg = 0, eng = 9;
+      for (const i of zwoelf) {
+        const W = welt(i), l = [];
+        for (let k = 1; k <= 24; k += 1) { const w = kern.wechsel(W, k); if (k > 1 && w.h === kern.wechsel(W, k - 1).h) falsch.push(`${i}: zweimal dieselbe Seite bei ${k}`); if (k <= 8) l.push(`${w.h ? "R" : "L"}${w.id}${w.art ? `+${w.art}` : ""}`); }
+        folge.add(l.join(" "));
+        const wechsel = [[], []];
+        for (const h of [0, 1]) for (let t = 0; t < 90;) { const R = kern.runde(W, h, t); if (R.letzte) { wechsel[h].push(R.gilt); const erst = kern.runde(W, h, Math.max(0, R.warn + 1e-4)); const da = R.gilt - Math.max(R.warn, erst.t0); vorher = Math.min(vorher, da / kern.kurve(K.WARN, t / 60)); } t = R.t0 + R.d + 1e-6; }
+        for (const a of wechsel[0]) for (const b of wechsel[1]) eng = Math.min(eng, Math.abs(a - b));
+        // Das Licht springt nie.
+        for (const h of [0, 1]) { let lx = null, ly = 0; for (let t = 0; t < 90; t += 0.01) { kern.ort(W, h, t, o); if (lx !== null) weg = Math.max(weg, Math.hypot(o.x - lx, o.y - ly)); lx = o.x; ly = o.y; } }
+      }
+      const kurve = Object.fromEntries(["V", "E0", "E1", "BRENN", "ALLE", "WARN"].map((n) => [n, [0, 0.5, 1, 2, 3].map((q) => rund(kern.kurve(K[n], q)))]));
+      return { genau, nochmal, nichts, eine, regel, folge: [...folge], falsch, vorher: rund(vorher), eng: rund(eng), weg: rund(weg, 1000), kurve, grafik: [H.grafik(), Boolean(document.createElement("canvas").getContext("webgl2"))] };
+    });
+    pruefe(/Ring/.test(satz) && /zugleich/.test(satz) && /aus\.$/.test(satz) && satz.length < 150, `Wunderkerzen: Der Satz vor dem Start erklärt nicht, was zu tun ist: «${satz}»`);
+    pruefe(befund.genau.every((r) => r.tick * 33 >= 40000 && r.tick * 33 < 52000 && r.punkte >= 150 && r.ganze >= 5 && r.grund !== "") && new Set(befund.genau.map((r) => JSON.stringify(r))).size === 3,
+      `Wunderkerzen: Der Pilot kommt nicht in jeder Welt über 40 Sekunden, oder die Welten gleichen sich: ${JSON.stringify(befund.genau)}`);
+    pruefe(JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]), `Wunderkerzen: Dieselbe Saat gibt nicht denselben Lauf: ${JSON.stringify([befund.genau[0], befund.nochmal])}`);
+    pruefe([...befund.nichts, ...befund.eine].every((r) => r.s > 2.5 && r.s < 12 && r.punkte < 45 && r.grund), `Wunderkerzen: Nichts tun oder nur eine Hand bewegen reicht zu weit (oder ist sofort vorbei): ${JSON.stringify([befund.nichts, befund.eine])}`);
+    const r = befund.regel;
+    pruefe(r.ganz.join() === "true,true,true,1,1" && r.halb.slice(0, 2).join() === "true,true" && r.halb[2] === 0 && r.weit.join() === "0,true" && r.mitternacht.join() === "1,20,true",
+      `Wunderkerzen: Genauigkeit zählt nicht wie gedacht (genau: jede Perle 3 und jede Figur ganz, daneben weniger, weit daneben nichts und aus; Mitternacht einmal 20): ${JSON.stringify(r)}`);
+    pruefe(befund.folge.length === 1 && befund.folge[0] === "Lviereck Rdreieck Lacht Rlinie+takt Lstern Rherz Lviereck+schaukel Rkreis+dunkel" && befund.falsch.length === 0,
+      `Wunderkerzen: Die ersten Wechsel stehen nicht fest oder wechseln die Seite nicht ab: ${JSON.stringify([befund.folge, befund.falsch])}`);
+    pruefe(befund.vorher >= 0.85 && befund.eng >= 0.6 && befund.weg < 0.2, `Wunderkerzen: Eine neue Figur kündigt sich zu kurz an, beide Seiten wechseln zugleich, oder das Licht springt: ${JSON.stringify([befund.vorher, befund.eng, befund.weg])}`);
+    const steigt = (l) => l.every((v, i) => !i || v > l[i - 1]), faellt = (l) => l.every((v, i) => !i || v < l[i - 1]), c = befund.kurve;
+    pruefe(steigt(c.V) && steigt(c.BRENN) && faellt(c.E0) && faellt(c.E1) && faellt(c.ALLE) && faellt(c.WARN) && c.V[0] <= 1.7 && c.V[2] >= 2.5, `Wunderkerzen: Es wird nicht zügig schneller und strenger: ${JSON.stringify(c)}`);
+    pruefe(befund.grafik[0] === "webgl2" || !befund.grafik[1], `Wunderkerzen: Der Rechner kann WebGL 2, gemalt wird aber ohne: ${befund.grafik}`);
+
+    // Quer dieselbe Welt, derselbe Lauf.
+    const wieder = () => seite.evaluate(() => {
+      const H = window.LernappWunderkerzen, st = H.state;
+      H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.autopilot({ saat: 7919, bis: 40 }); H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) { H.takt(1 / 60); if (n % 500 === 0) H.zeichnen(); }
+      H.autopilot(false); H.zeichnen();
+      const c2 = document.querySelector(".wun-canvas"), x = H.grafik() === "2d" ? c2.getContext("2d") : null, f = new Set();
+      if (x) { const d = x.getImageData(0, 0, c2.width, c2.height).data; for (let i = 0; i < d.length; i += 4004) f.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4)); }
+      return { tick: st.S.tick, punkte: st.punkte, breit: H.view.cssW, hoch: H.view.hoch, grafik: H.grafik(), farben: f.size };
+    });
+    await seite.setViewportSize({ width: 1180, height: 700 });
+    await seite.waitForTimeout(150);
+    const quer = await wieder();
+    pruefe(quer.breit > 1000 && !quer.hoch && quer.tick === befund.genau[0].tick && quer.punkte === befund.genau[0].punkte, `Wunderkerzen: Quer entsteht ein anderer Lauf als hoch: ${JSON.stringify([quer, befund.genau[0]])}`);
+    await seite.setViewportSize({ width: 420, height: 760 });
+    await seite.waitForTimeout(150);
+
+    // Zwei Finger, Maus mit Tasten, nur Tasten: Alle drei halten beide Kerzen
+    // zehn Sekunden lang auf ihren Ringen.
+    const eingaben = await seite.evaluate(() => {
+      const H = window.LernappWunderkerzen, st = H.state, host = document.querySelector("#wun-stage"), feld = document.querySelector(".wun-feld");
+      const ecke = () => feld.getBoundingClientRect(), neu = () => { H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); document.activeElement?.blur?.(); H.takt(1 / 60); };
+      const zeige = (art, id, typ, x, y) => (typ === "pointerdown" ? host : window).dispatchEvent(new PointerEvent(typ, { pointerId: id, pointerType: art, button: 0, clientX: x, clientY: y, bubbles: true }));
+      const taste = (code, typ) => document.dispatchEvent(new KeyboardEvent(typ, { code, key: code, bubbles: true, cancelable: true }));
+      const satz2 = () => document.querySelector(".wun-prompt").textContent, wo = (h, t) => { const e = ecke(), p = H.licht(h, t), b = H.bildVon(p.x, p.y); return { x: b.x + e.left, y: b.y + e.top }; };
+      const SATZ = [["KeyA", "KeyD", "KeyW", "KeyS"], ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]], an = new Set();
+      const druck = (code, soll) => { if (soll !== an.has(code)) { taste(code, soll ? "keydown" : "keyup"); if (soll) an.add(code); else an.delete(code); } };
+      const jetzt = () => (st.S.ms + st.rest) / 1000;
+      const tasten = (h) => { const a = H.licht(h, jetzt() + 0.05), b = H.licht(h, jetzt() + 0.09), n = Math.hypot(b.x - a.x, b.y - a.y); if (n < 0.004) return; const x = (b.x - a.x) / n, y = (b.y - a.y) / n; [x < -0.38, x > 0.38, y > 0.38, y < -0.38].forEach((soll, i) => druck(SATZ[h][i], soll)); };
+      const zehn = (f) => { for (let n = 0; n < 600 && !st.endet; n += 1) { f(jetzt() + 1 / 60); H.takt(1 / 60); } for (const q of [...an]) druck(q, false); const S = st.S; return { punkte: S.punkte, gen: Math.round(100 * S.pSumme / S.pZahl), aus: S.aus, wer: H.hand.map((q) => q.wer).join() }; };
+      const aus = {};
+      // Finger: Der erste liegt, der Satz fragt nach dem zweiten; dann geht es los.
+      neu(); const vor = st.phase; zeige("touch", 11, "pointerdown", 90, 640); H.takt(1 / 60); const eins = [st.phase, satz2()]; zeige("touch", 12, "pointerdown", 330, 640); const zwei = st.phase;
+      const v0 = [wo(0, 0), wo(1, 0)];
+      aus.finger = { vor, eins, zwei, ...zehn((t) => [0, 1].forEach((h) => { const q = wo(h, t); zeige("touch", 11 + h, "pointermove", (h ? 330 : 90) + q.x - v0[h].x, 640 + q.y - v0[h].y); })) };
+      zeige("touch", 11, "pointerup", 90, 640); zeige("touch", 12, "pointerup", 330, 640);
+      // Beide Finger auf derselben Seite: Der zweite nimmt die andere Kerze.
+      neu(); zeige("touch", 21, "pointerdown", 60, 600); zeige("touch", 22, "pointerdown", 150, 640); aus.eng = [st.phase, H.hand.map((q) => q.id).join()]; zeige("touch", 21, "pointerup", 60, 600); zeige("touch", 22, "pointerup", 150, 640);
+      neu(); { const q = wo(1, 0); zeige("mouse", 1, "pointerdown", q.x, q.y); zeige("mouse", 1, "pointerup", q.x, q.y); }
+      aus.maus = { los: st.phase, ...zehn((t) => { const q = wo(1, t); zeige("mouse", 1, "pointermove", q.x, q.y); tasten(0); }) };
+      neu(); taste("KeyS", "keydown"); an.add("KeyS"); aus.tasten = { los: st.phase, ...zehn(() => { tasten(0); tasten(1); }) };
+      return { ...aus, rollt: window.scrollY };
+    });
+    const e = eingaben, gut = (x, wer) => !x.aus && x.gen >= 75 && x.punkte >= 35 && x.wer === wer;
+    pruefe(e.finger.vor === "bereit" && e.finger.eins[0] === "bereit" && /rechts/.test(e.finger.eins[1]) && e.finger.zwei === "spiel" && gut(e.finger, "finger,finger") && e.eng.join("|") === "spiel|21,22", `Wunderkerzen: Zwei Finger starten nicht oder führen die Kerzen nicht: ${JSON.stringify([e.finger, e.eng])}`);
+    pruefe(e.maus.los === "spiel" && gut(e.maus, "tasten,maus") && e.tasten.los === "spiel" && gut(e.tasten, "tasten,tasten") && e.rollt === 0, `Wunderkerzen: Maus mit Tasten oder nur Tasten führen die Kerzen nicht: ${JSON.stringify([e.maus, e.tasten, e.rollt])}`);
+    const weg = await seite.waitForFunction(() => getComputedStyle(document.querySelector(".wun-prompt")).opacity === "0", null, { timeout: 5000 }).then(() => true, () => false);
+    pruefe(weg, "Wunderkerzen: Der Satz vor dem Start bleibt stehen");
+
+    // Nach Mitternacht ruhen die Hände: die Tafel mit der Rechnung.
+    await seite.evaluate(() => {
+      const H = window.LernappWunderkerzen, st = H.state;
+      H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.autopilot({ saat: 7919, bis: 61 }); H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) H.takt(1 / 60);
+      H.autopilot(false);
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => document.querySelector(".cm-result-score")?.textContent === String(window.LernappWunderkerzen.state.punkte), null, { timeout: 5000 }).catch(() => {});
+    const tafel = await seite.evaluate(() => {
+      const st = window.LernappWunderkerzen.state, S = st.S;
+      return { zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "",
+        kasse: [...document.querySelectorAll(".cm-result-rechnung > span")].map((t) => t.textContent), phase: st.phase, punkte: st.punkte, perlen: S.perlen, pp: S.perlPunkte, ganze: S.ganze, gp: S.ganzPunkte };
+    });
+    const k = tafel.kasse;
+    pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/.test(tafel.label) && k.length === 8 && k[0] === `${tafel.perlen} Perlen` && k[1] === String(tafel.pp) && k[2] === `${tafel.ganze} Figuren ganz in Gold` && k[3] === `+ ${tafel.gp}`
+      && k[4] === "Mitternacht erlebt" && k[5] === "+ 20" && k[7] === String(tafel.punkte) && tafel.pp + tafel.gp + 20 === tafel.punkte && /^(Links|Rechts) erloschen · \d+ % genau · \d+ s$/.test(tafel.text),
+      `Wunderkerzen: Nach dem Ende steht keine Tafel mit Perlen, ganzen Figuren, Mitternacht = zusammen, Grund, Genauigkeit und Sekunden: ${JSON.stringify(tafel)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Wunderkerzen: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+
+    // Ohne WebGL malt die 2D-Leinwand dieselbe Nacht, und es spielt sich gleich.
+    await seite.goto(`${BASIS}/wunderkerzen?ohne-webgl=1`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappWunderkerzen?.view?.cssW > 0 && window.LernappWunderkerzen.state.S, null, { timeout: 8000 });
+    const flach = await wieder();
+    pruefe(flach.grafik === "2d" && flach.tick === befund.genau[0].tick && flach.punkte === befund.genau[0].punkte && flach.farben > 20, `Wunderkerzen: Ohne WebGL fehlt das Bild, oder es entsteht ein anderer Lauf: ${JSON.stringify([flach, befund.genau[0]])}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut – zweimal: Aufgezeichnet sind die Saat und
+    // wie weit jede Kerze neben ihrem Licht war; daraus entsteht dieselbe Runde
+    // Schritt für Schritt neu, mit denselben Punkten und demselben Ende.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => { if (sessionStorage.getItem("__wunder")) return; sessionStorage.setItem("__wunder", "1"); localStorage.setItem("mini.name", "Funkenkind"); });
+    await seite.goto(`${BASIS}/wunderkerzen`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappWunderkerzen?.view?.cssW > 0 && window.LernappWunderkerzen.state.S, null, { timeout: 8000 });
+    const spur = await seite.evaluate(() => {
+      const H = window.LernappWunderkerzen, st = H.state, l = [];
+      H.autopilot({ saat: 3, fehler: 0.16, bis: 14 }); H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) { H.takt(1 / 60); if (!st.endet) l.push([st.S.tick, st.S.punkte, st.S.perlen, st.S.figuren]); }
+      H.autopilot(false);
+      return l;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((x) => x.startsWith("sparklers_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappWunderkerzen.state, kennung = localStorage.getItem("mini.id"), geist = window.__miniGeister?.get(`sparklers_${kennung}`) || null;
+      let d = null; try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
+      const lauf = window.LernappGeist.entpacke(geist?.bahn);
+      return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitEingabe: Boolean(lauf?.a && lauf?.b && lauf?.c), punkte: st.punkte, grund: st.S.grund, perlen: st.S.perlen, tick: st.S.tick, kurs: window.LernappWunderkerzen.kursText(20) };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "w1" && gespielt.mitEingabe && gespielt.punkte >= 25 && gespielt.grund !== "",
+      `Wunderkerzen: Der Lauf wird nicht mit Saat und beiden Händen hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/wunderkerzen?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappWunderkerzen?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappWunderkerzen.kursText(20));
+    pruefe(kurs === gespielt.kurs, `Wunderkerzen: Beim Zuschauen kommen andere Figuren:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+    const beobachten = () => seite.evaluate(() => {
+      window.__schau = { aus: 0, tafel: 0, weg: [], zu: false };
+      const st = window.LernappWunderkerzen.state;
+      const f = () => {
+        if (st.phase === "zuschauen" && !st.endet && st.S.tick > 9) window.__schau.weg.push([st.S.tick, st.S.punkte, st.S.perlen, st.S.figuren]);
+        if (!window.__schau.aus && st.endet) window.__schau.aus = performance.now();
+        const offen = Boolean(document.querySelector(".gz-tafel:not([hidden])"));
+        if (!offen) window.__schau.zu = true;
+        if (!window.__schau.tafel && window.__schau.zu && offen) window.__schau.tafel = performance.now();
+        if (!window.__schau.tafel) requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    const ansehen = () => seite.evaluate(() => { const st = window.LernappWunderkerzen.state; return { phase: st.phase, punkte: st.punkte, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")), perlen: st.S.perlen, tick: st.S.tick, vorTafel: Math.round((window.__schau.tafel || performance.now()) - window.__schau.aus), weg: window.__schau.weg }; });
+    const damals = new Map(spur.map((p) => [p[0], p]));
+    const vergleich = (l) => { const beide = l.filter((q) => damals.has(q[0])); return { proben: l.length, gleich: beide.length, anders: beide.filter((q) => q.some((v, i) => v !== damals.get(q[0])[i])).length }; };
+    await beobachten();
+    // Beim Zuschauen führen weder Finger noch Tasten.
+    await seite.mouse.move(100, 500); await seite.mouse.down(); await seite.mouse.move(300, 300); await seite.mouse.up(); await seite.keyboard.press("ArrowUp");
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
+    const erstes = await ansehen();
+    await beobachten();
+    await seite.click(".gz-nochmal").catch(() => {});
+    await seite.waitForFunction(() => window.LernappWunderkerzen.state.phase === "zuschauen" && !window.LernappWunderkerzen.state.endet, null, { timeout: 4000 }).catch(() => {});
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
+    const zweites = await ansehen();
+    [["erste", erstes], ["zweite", zweites]].forEach(([wie, a]) => {
+      const neben = vergleich(a.weg);
+      pruefe(a.phase === "zuschauen" && a.tafel && a.endet && ["punkte", "perlen", "tick"].every((x) => a[x] === gespielt[x]), `Wunderkerzen: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...a, weg: undefined } })}`);
+      pruefe(a.vorTafel >= 700 && neben.gleich > 40 && neben.anders === 0, `Wunderkerzen: Beim ${wie}n Zuschauen fehlt das Ende vor der Tafel, oder eine Perle fällt in einen anderen Schritt: ${JSON.stringify({ ...a, weg: undefined, neben })}`);
+    });
+    await kontext.close();
+  }
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.
@@ -36084,7 +36302,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 22 Spiele", "Tier Neu Fertig 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 23 Spiele", "Tier Neu Fertig 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 6
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "TNeu", "TFertig", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -36117,7 +36335,7 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*22 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[3])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*23 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[3])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
       && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier Neu", "Tier Neu Fertig", "Tier 1"])
       && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 3, 9, 8])
@@ -36141,7 +36359,7 @@ try {
         drin: [...(kopf?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
       };
     });
-    pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*23 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 23 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
+    pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*24 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 24 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
       `Tier Neu nimmt kein Spiel auf, oder steht nicht zwischen TTop und Tier 1: ${JSON.stringify(imNeu)}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("10");
     await seite.waitForFunction(() => window.__miniTiers?.towerStack === 10, null, { timeout: 4000 }).catch(() => {});
@@ -36153,7 +36371,7 @@ try {
         drin: [...(koepfe[1]?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
       };
     });
-    pruefe(imFertig.gespeichert === 10 && /^Tier Neu\s*22 Spiele$/.test(imFertig.titel[0]) && /^Tier Neu Fertig\s*1 Spiel$/.test(imFertig.titel[1]) && /^Tier 1\s*83 Spiele$/.test(imFertig.titel[2])
+    pruefe(imFertig.gespeichert === 10 && /^Tier Neu\s*23 Spiele$/.test(imFertig.titel[0]) && /^Tier Neu Fertig\s*1 Spiel$/.test(imFertig.titel[1]) && /^Tier 1\s*83 Spiele$/.test(imFertig.titel[2])
       && JSON.stringify(imFertig.drin) === JSON.stringify(["Tier von Turmbau"]),
       `Tier Neu Fertig nimmt kein Spiel auf, oder steht nicht zwischen Tier Neu und Tier 1: ${JSON.stringify(imFertig)}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("1");
@@ -38884,7 +39102,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 966, `klang.js kennt nicht alle 966 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 982, `klang.js kennt nicht alle 982 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),
