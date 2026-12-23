@@ -249,7 +249,7 @@ void main(){
 
   const FS_WELT = LICHT_GLSL + HIMMEL_GLSL + `
 in vec3 vW,vN,vS; in vec2 vU; flat in vec3 vL; in float vMix; in vec4 vT; in float vGlut;
-uniform sampler2DArray uT; uniform float uRelief,uFein; uniform float uSchneeD;
+uniform sampler2DArray uT; uniform float uRelief,uFein; uniform float uSchneeD; uniform vec4 uWarn; /* Randlicht der Gefahren: Farbe, Stärke */
 #ifdef HELD
 uniform sampler2D uHeld; uniform float uRuss;
 #endif
@@ -326,6 +326,7 @@ void main(){
   // Nebel in der Farbe des Himmels hinter dem Gelände
   float d=max(dist-4.,0.); float f=1.-exp(-pow(d*uNebel.x,1.35)); vec3 nd=normalize(vec3(-V.x,max(-V.y,.015)*.35+.02,-V.z)); vec3 nf=himmel(nd,5.)*uNebelT; nf+=vec3(1.,.72,.4)*uNebel.y*pow(max(dot(-V,uSonne),0.),6.); nf=mix(nf,uDicht.rgb,uDicht.a);
   f=clamp(f,0.,1.)*(1.-uInnen*.97); aus3=mix(aus3,nf,f);
+  if(uWarn.a>0.){ float r=pow(1.-max(dot(normalize(vN),V),0.),2.2); aus3=mix(aus3,uWarn.rgb,clamp(r*mix(.5,.95,smoothstep(12.,45.,dist))+smoothstep(30.,120.,dist)*.38,0.,.92)*uWarn.a); }
   float bl=clamp(dot(leucht,vec3(.35))+vGlut*.5,0.,1.)*(1.-f*.6); aus=vec4(aus3,bl*.9+.04);
 }`;
 
@@ -350,6 +351,17 @@ void main(){ vec2 e=vec2(gl_VertexID&1,(gl_VertexID>>1)&1)*2.-1.; vU=e; vF=aF; v
   const FS_TEIL = `in vec2 vU; in vec4 vF; flat in float vA; in float vN; out vec4 aus; uniform vec3 uTon;
 void main(){ float r=dot(vU,vU); if(r>1.) discard; if(vA>.5){ float a=(1.-r)*(1.-r)*vF.a; aus=vec4(vF.rgb*a*1.6,a*.6); }
   else { float a=1.-r; a*=a; float w=.75+.25*sin(vU.x*5.+vN*20.)*sin(vU.y*6.+vN*31.); a*=vF.a*w; aus=vec4(vF.rgb*uTon*a,a); } }`;
+
+  // Warnschein auf der Fahrbahn: läuft vor jeder Gefahr auf den Laster zu
+  const VS_WARN = `layout(location=0) in vec4 aO; layout(location=1) in vec4 aF; layout(location=2) in vec4 aX; /* Ort, halbe Breite · Farbe, Deckung · Fahrtrichtung x, z, halbe Länge, Gefälle */
+uniform mat4 uVP; out vec2 vU; flat out vec4 vF; flat out float vL;
+void main(){ vec2 e=vec2(gl_VertexID&1,(gl_VertexID>>1)&1)*2.-1.; vU=e; vF=aF; vL=aX.z; vec3 p=aO.xyz+vec3(aX.x,aX.w,aX.y)*e.y*aX.z+vec3(aX.y,0.,-aX.x)*e.x*aO.w; gl_Position=uVP*vec4(p,1); }`;
+  const FS_WARN = `in vec2 vU; flat in vec4 vF; flat in float vL; uniform float uZeit; out vec4 aus;
+void main(){ float x=abs(vU.x),y=vU.y,m=(1.-y)*vL; /* m: Meter vor der Gefahr */
+  float seite=smoothstep(1.,.72,x),lang=smoothstep(-1.,.1,y)*smoothstep(1.,.86,y);
+  float w=fract((m-x*1.5)/3.4+uZeit*-2.2),pfeil=smoothstep(.0,.10,w)*smoothstep(.52,.42,w);
+  float a=seite*lang*(.42+.5*pfeil)+smoothstep(.10,.0,abs(x-.86))*lang*.35; a=clamp(a,0.,1.)*vF.a;
+  vec3 c=mix(vF.rgb,vec3(1.,.93,.86),pfeil*seite*.28); aus=vec4(c*a,a); }`;
 
   // Effektfilme: 0 Feuerball, 1 Schneestoss, 2 Lavafontäne, 3 Lawine, 4 Feuerpilz,
   // 5 Funkenstern, 6 Rauchsäule (läuft im Kreis), 7 Druckwelle (flach am Boden), 8 Lichtblitz
@@ -397,7 +409,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   const PROG = {
     fest: programm(VS_WELT, FS_WELT), inst: programm(VS_WELT, FS_WELT, "INST"), loch: programm(VS_WELT, FS_WELT, "INST LOCH"), scherbe: programm(VS_WELT, FS_WELT, "SCHERBE"), held: programm(VS_WELT, FS_WELT, "HELD"),
     sInst: programm(VS_WELT, FS_SCHATTEN, "INST"), sLoch: programm(VS_WELT, FS_SCHATTEN, "INST LOCH"), sHeld: programm(VS_WELT, FS_SCHATTEN, "HELD"),
-    himmel: programm(VS_VOLL, FS_HIMMEL), teil: programm(VS_TEIL, FS_TEIL), film: programm(VS_FILM, FS_FILM),
+    himmel: programm(VS_VOLL, FS_HIMMEL), teil: programm(VS_TEIL, FS_TEIL), film: programm(VS_FILM, FS_FILM), warn: programm(VS_WARN, FS_WARN),
     helles: programm(VS_VOLL, FS_HELLES), weich: programm(VS_VOLL, FS_WEICH), ende: programm(VS_VOLL, FS_ENDE),
   };
 
@@ -430,6 +442,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   // Je Ding 16 Zahlen: Ort + Grösse, Drehung, Streckung + Schicht, Farbe + Glut
   const DINGE = {}; const instPuffer = gl.createBuffer(); let instGross = 0, instDaten = new Float32Array(0);
   function ding(name, netz, { loch = false, schatten = true, max = 256 } = {}) { DINGE[name] = { ...netz, loch, schatten, max, n: 0, d: new Float32Array(max * 16), ab: 0 }; }
+  // Dieselbe Form noch einmal für das, was Käse kostet: bekommt Randlicht und scheint durch Feuer und Rauch
+  const gefahrDing = (name) => { DINGE[name + "!"] = { ...DINGE[name], gefahr: true, max: 24, n: 0, d: new Float32Array(24 * 16) }; };
   function stell(name, x, y, z, w, q, sx, sy, sz, lag, r, g, b, a) {
     const t = DINGE[name]; if (t.n >= t.max) return; const d = t.d, o = t.n++ * 16;
     d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = w; d[o + 4] = q[0]; d[o + 5] = q[1]; d[o + 6] = q[2]; d[o + 7] = q[3]; d[o + 8] = sx; d[o + 9] = sy; d[o + 10] = sz; d[o + 11] = lag; d[o + 12] = r; d[o + 13] = g; d[o + 14] = b; d[o + 15] = a;
@@ -440,9 +454,9 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     let o = 0; for (const k in DINGE) { const t = DINGE[k]; t.ab = o * 4; instDaten.set(t.d.subarray(0, t.n * 16), o); o += t.n * 16; }
     gl.bindBuffer(gl.ARRAY_BUFFER, instPuffer); if (instGross < instDaten.byteLength) { instGross = instDaten.byteLength; } gl.bufferData(gl.ARRAY_BUFFER, instGross, gl.DYNAMIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, instDaten, 0, o);
   }
-  function dingeZeichnen(nurSchatten, loch) {
+  function dingeZeichnen(nurSchatten, loch, gefahr = false) {
     for (const k in DINGE) {
-      const t = DINGE[k]; if (!t.n || t.loch !== loch || (nurSchatten && !t.schatten)) continue;
+      const t = DINGE[k]; if (!t.n || t.loch !== loch || (nurSchatten ? !t.schatten : !!t.gefahr !== gefahr)) continue;
       gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ARRAY_BUFFER, instPuffer);
       for (let a = 0; a < 4; a++) { gl.enableVertexAttribArray(7 + a); gl.vertexAttribPointer(7 + a, 4, gl.FLOAT, false, 64, t.ab + a * 16); gl.vertexAttribDivisor(7 + a, 1); }
       gl.drawElementsInstanced(gl.TRIANGLES, t.zahl, gl.UNSIGNED_INT, 0, t.n); bild.ruf++; bild.dreiecke += (t.zahl / 3) * t.n;
@@ -720,6 +734,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     N = new Netz(); kasten(N, -0.5, 0.5, -0.5, 0.5, -0.5, 0.5, L.schnee, ART.LEUCHTE, [1, 1, 1], 0.5); ding("licht", N.fertig(), { max: 120, schatten: false });
     for (const n of ["bus", "dreirad", "auto", "stand", "traktor", "heli", "rover", "faehre", "satellit", "station"]) ding(n, MODELLE[n], { max: n === "stand" ? 30 : 12 });
     for (const n of ["brocken", "glutstein", "asteroid"]) ding(n, MODELLE[n], { max: 150 });
+    for (const n of ["bus", "dreirad", "auto", "traktor", "heli", "rover", "faehre", "satellit", "brocken", "glutstein", "asteroid"]) gefahrDing(n);
     // Kern des kleinen Monds, solange die Landschaft noch zur Kugel gebogen ist
     N = drehkoerper(Array.from({ length: 25 }, (_, i) => [Math.max(0.0005, Math.sin((i / 24) * Math.PI)), Math.cos((i / 24) * Math.PI)]), 48, (a, j) => [a * 28, j * 14], L.mond, ART.KUGEL); ding("mondkern", N.fertig(), { max: 1, schatten: false });
     // Die Kuh im Weltall: ein Bild mit ausgeschnittenem Rand
@@ -1010,6 +1025,10 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   // So bleibt jede Stelle fair, und es gibt immer eine freie Spur.
   //   hart: kostet Käse (Fahrzeug 4, Fels 2) · weich, aus Holz oder Schnee: zerspringt
   const SP = 3.4;
+  // So viele Meter vor dem Laster steht jede Gefahr erkennbar in ihrer Spur: je Welt
+  // rund zweieinhalb Sekunden Fahrt. Meteoriten schlagen später ein, dort warnt so
+  // lange der Schein am Boden.
+  const WEITE = [88, 100, 106, 106, 104], EINSCHLAG = 62, AUFSETZEN = 66;
   const ARTEN = {
     stein: { hart: 2, hw: 0.95, hl: 0.9, h: 1.7 }, roll: { hart: 2, hw: 1.1, hl: 1.0, h: 2.1 }, meteor: { hart: 2, hw: 1.1, hl: 1.1, h: 1.7 },
     bus: { hart: 4, hw: 1.35, hl: 3.7, h: 3, v: 0.5, punkte: 200 }, auto: { hart: 4, hw: 1.0, hl: 1.8, h: 1.7, v: 0.62, punkte: 120 }, dreirad: { hart: 4, hw: 0.9, hl: 1.7, h: 1.9, v: 0.42, punkte: 120 }, traktor: { hart: 4, hw: 1.2, hl: 2.7, h: 3, v: 0.25, punkte: 150 }, rover: { hart: 4, hw: 1.3, hl: 1.8, h: 1.9, v: 0.45, punkte: 150 }, satellit: { hart: 4, hw: 1.35, hl: 1.5, h: 3.2, v: 0.3, punkte: 150 },
@@ -1021,75 +1040,141 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   // Hinter einem Wagen steht, aus welcher Spur er kommt: < links, | Mitte, > rechts.
   // Ein Abschnitt hat eine oder mehrere Fassungen; für jede Fahrt und jede Runde wird
   // neu gewählt (streckeWaehlen). Kurven, Sprünge und grosse Szenen bleiben, wo sie sind.
+  // In der ersten Runde sind die ersten drei Welten luftiger (runde1); wer es ins zweite
+  // Mal schafft, bekommt die engen Fassungen (danach).
   const ZEICHEN = { s: "stein", r: "roll", m: "meteor", z: "zaun", k: "kisten", n: "schneemann", g: "stand", q: "schranke", a: "auto", d: "dreirad", t: "traktor", o: "rover", l: "satellit", b: "bus", h: "heli", f: "faehre", c: "kaese", u: "rampe" };
   const SPUREN = [-SP, 0, SP], VERSETZT = { stand: [-4, 0, 4], bus: [-0.6, 0, 0.7], heli: [-2.8, 0, 2.8], faehre: [-2.9, 0, 2.9] };
   const STRECKE = [
     // Pass – sanft anfangen, dann kommt der Berg herunter
     ["96.q. 140z.k 172.s. 204s.u"],
-    [
-      "232.cs 258s.. 284.zs 312as.| 340.rk 366rs. 394.zr 420.sr",
-      "232r.. 256sks 283szr 314ssk 338zr. 368k.r 395zac> 420s.z",
-      "233..s 259k.a| 283ss. 313zkr 338z.s 367r.z 395ssz 421scs",
-      "232s.z 257ss. 283as.> 311.zs 342r.z 368csz 396ss. 419kzs",
-    ],
+    {
+      runde1: [
+        "236.cs 272s.z 308..s 344as.| 382.zk 418s.s",
+        "234s.. 270.zs 306ss. 342..a| 380s.. 416zs.",
+        "236..r 272s.k 310zs. 346s.a| 386ks. 420s.z",
+        "235s.. 272z.s 308a.c| 346.sk 384r.s 420ks.",
+      ],
+      danach: [
+        "232.cs 258s.. 284.zs 312as.| 340.rk 366rs. 394.zr 420.sr",
+        "232r.. 256sks 283szr 314ssk 338zr. 368k.r 395zac> 420s.z",
+        "233..s 259k.a| 283ss. 313zkr 338z.s 367r.z 395ssz 421scs",
+        "232s.z 257ss. 283as.> 311.zs 342r.z 368csz 396ss. 419kzs",
+      ],
+    },
     // mitten in der Lawine: nur Holz, man sieht kaum etwas
     ["478.z. 502..k 526zz."],
-    ["588.ss 622b..>"],
+    { runde1: ["588.s. 622b..>"], danach: ["588.ss 622b..>"] },
     ["644z.z"],
-    [
-      "764as.> 790r.z 816s.r 842.ss 868.za| 892s.k",
-      "765s.z 785ssu 820s.. 845z.s 867.ak< 891s.s",
-      "763ks. 788.sz 817.ar 843s.s 868ks. 892zrr",
-      "763.zs 788ak.> 815.ss 840.zt| 868rr. 892zr.",
-    ],
+    {
+      runde1: [
+        "766s.z 806.ks 846sa.< 890s..",
+        "768.sk 808ak.> 848.ss 890r.z",
+        "766..s 806ss. 848k.r 888.za|",
+        "767zr. 806s.. 846.ss 888s.k",
+      ],
+      danach: [
+        "764as.> 790r.z 816s.r 842.ss 868.za| 892s.k",
+        "765s.z 785ssu 820s.. 845z.s 867.ak< 891s.s",
+        "763ks. 788.sz 817.ar 843s.s 868ks. 892zrr",
+        "763.zs 788ak.> 815.ss 840.zt| 868rr. 892zr.",
+      ],
+    },
     ["914zzz 958.q."],
     // Lavafeld
-    [
-      "1064ms. 1090.zm 1116sm. 1142ds.> 1168.sz 1190su.",
-      "1064.mm 1092kmm 1118.sk 1142m.k 1166a.s 1190.su",
-      "1064m.k 1092dk.| 1117.sm 1141m.m 1170m.k 1189mmu",
-      "1063k.m 1089dz.> 1114.sz 1142.ss 1166zkm 1191mum",
-    ],
+    {
+      runde1: [
+        "1066m.. 1102.zs 1140d..> 1190.u.",
+        "1065.m. 1102k.s 1140..a< 1190su.",
+        "1065m.k 1102.s. 1140a..| 1190.zu",
+        "1066k.m 1102d..| 1140.zs 1190.mu",
+      ],
+      danach: [
+        "1064ms. 1090.zm 1116sm. 1142ds.> 1168.sz 1190su.",
+        "1064.mm 1092kmm 1118.sk 1142m.k 1166a.s 1190.su",
+        "1064m.k 1092dk.| 1117.sm 1141m.m 1170m.k 1189mmu",
+        "1063k.m 1089dz.> 1114.sz 1142.ss 1166zkm 1191mum",
+      ],
+    },
     // Stadt am Vulkan
     ["1218g.g"],
-    [
-      "1240s.z 1266s.d| 1292.sm 1318sk. 1346sku 1382az.| 1404.zm 1430mz.",
-      "1240s.z 1265s.s 1291a.s> 1315.mk 1340.ss 1378mkk 1399ugm 1429m.s",
-      "1241ksg 1267gzs 1290m.k 1317.md 1341sg. 1376d.m| 1400.us 1430m.s",
-      "1240s.z 1265ss. 1293s.k 1318d.m> 1346.uz 1383sm. 1406s.k 1430m.m",
-    ],
-    [
-      "1456.gs 1482ds.> 1508.ks 1534ss. 1562.ks 1590.ss",
-      "1455rgm 1484k.r 1507m.s 1535ds.| 1563.ks 1591ssz",
-      "1457sd. 1478u.g 1513s.m 1534.kr 1562zs. 1590s.s",
-      "1456mm. 1484r.k 1506d.s| 1536.rz 1563rk. 1591rgk",
-    ],
+    {
+      runde1: [
+        "1240s.z 1278..d| 1316sk. 1354.m. 1394..u 1434m.z",
+        "1240s.z 1278.ks 1316a..> 1354.m. 1394.zs 1432m.k",
+        "1241k.g 1278.s. 1316m.k 1354s.d| 1394ug. 1434m.s",
+        "1240s.z 1278.s. 1316k.s 1354.d.> 1394s.u 1434m.z",
+      ],
+      danach: [
+        "1240s.z 1266s.d| 1292.sm 1318sk. 1346sku 1382az.| 1404.zm 1430mz.",
+        "1240s.z 1265s.s 1291a.s> 1315.mk 1340.ss 1378mkk 1399ugm 1429m.s",
+        "1241ksg 1267gzs 1290m.k 1317.md 1341sg. 1376d.m| 1400.us 1430m.s",
+        "1240s.z 1265ss. 1293s.k 1318d.m> 1346.uz 1383sm. 1406s.k 1430m.m",
+      ],
+    },
+    {
+      runde1: [
+        "1460.gs 1496d..> 1534.ks 1580s.k",
+        "1460rg. 1496k.r 1534z.a< 1580s..",
+        "1460sd. 1498u.g 1540.k. 1582zs.",
+        "1460.m. 1496r.k 1534d..| 1580.z.",
+      ],
+      danach: [
+        "1456.gs 1482ds.> 1508.ks 1534ss. 1562.ks 1590.ss",
+        "1455rgm 1484k.r 1507m.s 1535ds.| 1563.ks 1591ssz",
+        "1457sd. 1478u.g 1513s.m 1534.kr 1562zs. 1590s.s",
+        "1456mm. 1484r.k 1506d.s| 1536.rz 1563rk. 1591rgk",
+      ],
+    },
     ["1612g.g"],
     // Heli, Lavaspalte, dann bricht die Strasse weg
-    ["1636.rs 1666sz. 1704h.. 1738.km 1764ss."],
+    { runde1: ["1636.rk 1668s.. 1704h.. 1738..m 1766s.k"], danach: ["1636.rs 1666sz. 1704h.. 1738.km 1764ss."] },
     ["1862s.."],
     // Bergdorf
-    [
-      "2222.ns 2250ts. 2278.ns 2304n.a| 2330ssu 2366ca.> 2392sz. 2418.ss",
-      "2222a.s 2246cns 2276za. 2299rus 2334.rs 2371ns. 2395s.z 2418.nr",
-      "2222.ks 2251ss. 2273ssc 2300n.a| 2326ss. 2360sku 2395.rz 2418r.s",
-      "2223s.z 2248ruz 2283z.s 2307car< 2331r.n 2366.ar< 2394s.n 2419.sr",
-    ],
+    {
+      runde1: [
+        "2222.ns 2254ts. 2286..s 2318n.a| 2352ss. 2386.cs 2418s.k",
+        "2222a.s 2256cns 2288s.k 2320.us 2356s.s 2388ns. 2418..r",
+        "2222.ks 2254ss. 2286..c 2318n.a| 2350sk. 2384s.z 2416r.s",
+        "2223s.z 2255ruz 2290..s 2322car< 2356..n 2388.sk 2418s.r",
+      ],
+      danach: [
+        "2222.ns 2250ts. 2278.ns 2304n.a| 2330ssu 2366ca.> 2392sz. 2418.ss",
+        "2222a.s 2246cns 2276za. 2299rus 2334.rs 2371ns. 2395s.z 2418.nr",
+        "2222.ks 2251ss. 2273ssc 2300n.a| 2326ss. 2360sku 2395.rz 2418r.s",
+        "2223s.z 2248ruz 2283z.s 2307car< 2331r.n 2366.ar< 2394s.n 2419.sr",
+      ],
+    },
     ["2442gng"],
-    [
-      "2468.sa< 2494sk. 2524..b< 2552.zs 2578t.z 2604.ns 2630.sa| 2656sz.",
-      "2468sns 2492.na| 2524sr. 2550ss. 2577ssn 2602.ks 2628sa. 2655r.s",
-      "2467k.s 2495a.g| 2522.sk 2551..b< 2578r.r 2606.st< 2632sg. 2656s.s",
-      "2469sg. 2492s.a< 2523ss. 2552g.s 2579ssn 2604b..> 2630s.s 2656sz.",
-    ],
+    {
+      runde1: [
+        "2468.sa< 2500sk. 2532..b< 2564.z. 2596s.z 2626.na| 2656ss.",
+        "2468s.s 2500.na| 2532sr. 2564.n. 2596.ss 2628sk. 2656..s",
+        "2467k.s 2500a.g| 2532.s. 2564..b< 2598r.. 2630.sk 2656s.s",
+        "2469s.. 2500s.a< 2532.sn 2564g.s 2596b..> 2630.ks 2656sz.",
+      ],
+      danach: [
+        "2468.sa< 2494sk. 2524..b< 2552.zs 2578t.z 2604.ns 2630.sa| 2656sz.",
+        "2468sns 2492.na| 2524sr. 2550ss. 2577ssn 2602.ks 2628sa. 2655r.s",
+        "2467k.s 2495a.g| 2522.sk 2551..b< 2578r.r 2606.st< 2632sg. 2656s.s",
+        "2469sg. 2492s.a< 2523ss. 2552g.s 2579ssn 2604b..> 2630s.s 2656sz.",
+      ],
+    },
     ["2680.q."],
     // Waldkurven am Hang, dann der Sprung zum Mond
-    [
-      "2868r.z 2896r.z 2919s.n 2944r.s 2974zs. 3000s.s 3022ra.> 3051k.s 3077.ns",
-      "2868a.z| 2895.sn 2918z.r 2943r.. 2967rus 3002.rz 3027ss. 3053krk 3076rr.",
-      "2868.zr 2896s.z 2922r.t< 2944ns. 2971.zr 2998r.r 3025.sr 3048zrn 3077zs.",
-      "2868s.n 2892.ar 2922r.r 2948s.r 2974.sr 2999..r 3025rrn 3050sz. 3077zrz",
-    ],
+    {
+      runde1: [
+        "2868r.z 2902z.r 2936s.. 2970.zs 3004s.. 3038ra.> 3074k.s",
+        "2868a.z| 2903.s. 2936z.r 2970rk. 3004..s 3038.ss 3076s.k",
+        "2868.zr 2902s.. 2936r.t< 2970ns. 3004..s 3040s.r 3077zs.",
+        "2868s.n 2902.ar 2938..r 2970s.z 3004.sr 3042r.k 3077.sz",
+      ],
+      danach: [
+        "2868r.z 2896r.z 2919s.n 2944r.s 2974zs. 3000s.s 3022ra.> 3051k.s 3077.ns",
+        "2868a.z| 2895.sn 2918z.r 2943r.. 2967rus 3002.rz 3027ss. 3053krk 3076rr.",
+        "2868.zr 2896s.z 2922r.t< 2944ns. 2971.zr 2998r.r 3025.sr 3048zrn 3077zs.",
+        "2868s.n 2892.ar 2922r.r 2948s.r 2974.sr 2999..r 3025rrn 3050sz. 3077zrz",
+      ],
+    },
     ["3104zzz"],
     // Käsemond
     [
@@ -1114,16 +1199,16 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     ],
     ["4280.g."],
     [
-      "4452mk. 4481l.m| 4509.rk 4541kmk 4562l.m> 4592.ss 4617.mr",
-      "4453m.s 4480zmk 4512.lr 4541r.s 4564zr. 4590ls.| 4618.rk",
-      "4451k.m 4483.ls> 4511s.k 4542.rs 4564kzs 4593r.l< 4616zs.",
-      "4451.s. 4480.lz> 4510r.m 4543.ks 4561kl.< 4594r.r 4617.ss",
+      "4452mk. 4481l.m| 4509.rk 4541kmk 4560l.m> 4594.ss 4618.mr",
+      "4453m.s 4480zmk 4512.lr 4538r.s 4566sr. 4593ls.| 4618.rk",
+      "4451k.m 4483.ls> 4511s.k 4542.rs 4564kzs 4591r.l< 4618z.s",
+      "4451.s. 4480.lz> 4510r.m 4540.ks 4563kl.< 4590r.r 4618.ss",
     ],
   ];
   let wahlWurf = Math.random; const wahl = []; // welche Fassung je Abschnitt gerade steht
   function streckeWaehlen() {
-    const plan = []; STRECKE.forEach((fassungen, i) => {
-      const n = fassungen.length, neu = n > 1 && wahl[i] !== undefined; let k = Math.floor(wahlWurf() * (neu ? n - 1 : n)); if (neu && k >= wahl[i]) k++; wahl[i] = k; // nie zweimal hintereinander dieselbe
+    const plan = []; STRECKE.forEach((abschnitt, i) => {
+      const fassungen = Array.isArray(abschnitt) ? abschnitt : spiel.runde ? abschnitt.danach : abschnitt.runde1, n = fassungen.length, neu = n > 1 && wahl[i] !== undefined; let k = Math.floor(wahlWurf() * (neu ? n - 1 : n)); if (neu && k >= wahl[i]) k++; wahl[i] = k; // nie zweimal hintereinander dieselbe
       for (const reihe of fassungen[k].split(" ")) { const [, m, spuren, her] = /^(\d+)(...)([<|>]?)$/.exec(reihe), s = +m; for (let x = 0; x < 3; x++) { const typ = ZEICHEN[spuren[x]]; if (typ) plan.push([s, (VERSETZT[typ] || SPUREN)[x], typ, her && ARTEN[typ].v ? SPUREN["<|>".indexOf(her)] : undefined]); } }
     }); return plan;
   }
@@ -1141,8 +1226,10 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   function rundeStellen() {
     spiel.muh = spiel.glutTon = spiel.wolkenTon = false; for (const l of DECKEL) l.platsch = false;
     HI = streckeWaehlen().map(([s, x, typ, x0]) => {
-      return { s, x, x0, typ, a: ARTEN[typ], weg: false, hupf: -1, vorbei: false, nah: 9, saat: streu(s, x * 10 + 7), dreh: streu(s, 3) * 6, laut: false };
+      return { s, x, x0, typ, a: ARTEN[typ], weg: false, F: WEITE[weltBei(s)], hupf: -1, vorbei: false, nah: 9, saat: streu(s, x * 10 + 7), dreh: streu(s, 3) * 6, laut: false };
     });
+    // Ein Wagen schert erst ein, wenn er am nächsten Hindernis seiner neuen Spur vorbei ist
+    for (const o of HI) if (o.a.v && o.x0 !== undefined) { let d = 1e9; for (const p of HI) if (p.a.hart && !p.a.v && p.s > o.s + 1 && Math.abs(p.x - o.x) < p.a.hw + o.a.hw) d = Math.min(d, p.s - o.s - 5); o.quer = kl(d / o.a.v, 62, o.F - 4); }
     knalle = KNALL.map(([s, seite]) => { let b = null, d = 99; for (const h of HAEUSER) { if (h.w !== weltBei(s) || h.stadel || Math.sign(h.x) !== seite || Math.abs(h.x) > 26) continue; const e = Math.abs(h.s - s); if (e < d) { d = e; b = h; } } return { s: b.s, x: b.x, haus: b, weg: false, meteor: false }; });
     for (const h of HAEUSER) h.zeit = -1;
     for (const w of SACHEN) for (const f of w.values()) for (const e of f) e.weg = false;
@@ -1157,6 +1244,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   const TR = []; const TRMAX = () => (bild.klein ? 150 : 260);
   function truemmer(s, x, h, vs, vx, vh, typ, o = {}) {
     if (TR.length > TRMAX()) TR.shift();
+    // Was herumfliegt, soll keine Gefahr verdecken: zur Seite und nach hinten weg
+    if (spiel.zustand === "faehrt" && !o.kaese && Math.abs(x) < 7 && s > T.s - 3) { const sg = Math.abs(x) > 1.4 ? Math.sign(x) : Math.sign(vx) || 1; vx = sg * Math.max(Math.abs(vx), zu(6.5, 12)); vs = Math.min(vs, T.v * zu(0.35, 0.8)); if (vh > 2) vh *= 1.15; }
     const w = [zu(-1, 1), zu(-1, 1), zu(-1, 1)], l = Math.hypot(...w) || 1;
     TR.push({ s, x, h, vs, vx, vh, typ, w: o.w ?? 1, m: o.m || [1, 1, 1], lag: o.lag ?? -1, f: o.f || [1, 1, 1], glut: o.glut || 0, q: o.q || qLage(zu(6), zu(6)), a: w.map((v) => v / l), dw: o.dw ?? zu(4, 14), alter: 0, leben: o.leben || zu(2.2, 3.6), r: o.r ?? 0.3, sprung: o.sprung ?? 0.42, kaese: o.kaese || false, rauch: o.rauch || 0, roll: o.roll || false });
     return TR[TR.length - 1];
@@ -1208,7 +1297,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     if (h.zeit >= 0) return; h.zeit = 0; h.kraft = kraft; const r = h.mass.t / 2; const vorn = h.x - Math.sign(h.x) * r;
     knall(h.s, vorn, 1.2, 6.8, { stoff: "holz" }); const p = ort(h.s, h.x, h.mass.h * 0.8); film(p, 8, 0, { warte: 0.16, fps: 17, wachs: 0.3 }); film([p[0], p[1] + 3, p[2]], 6, 5, { warte: 0.3, fps: 26 });
     saeule(h.s, vorn + Math.sign(h.x) * 3, 0, 8.5, 0.7);
-    for (let i = 0; i < 12; i++) truemmer(h.s + zu(-4, 4), vorn, zu(1, h.mass.h), zu(-9, 5), -Math.sign(h.x) * zu(4, 13), zu(2, 10), "quader", { m: Math.random() < 0.5 ? [zu(0.15, 0.3), zu(0.12, 0.2), zu(1.4, 3.4)] : [zu(0.4, 1.1), zu(0.12, 0.3), zu(0.5, 1.2)], lag: Math.random() < 0.6 ? L.holz : L.mauer, f: [0.55, 0.45, 0.4], glut: Math.random() < 0.4 ? 0.8 : 0, rauch: Math.random() < 0.3 ? 1 : 0, leben: 3.6 });
+    for (let i = 0; i < 12; i++) truemmer(h.s + zu(-4, 4), vorn, zu(1, h.mass.h), zu(-9, 5), -Math.sign(h.x) * zu(1, 8), zu(5, 14), "quader", { m: Math.random() < 0.5 ? [zu(0.15, 0.3), zu(0.12, 0.2), zu(1.4, 3.4)] : [zu(0.4, 1.1), zu(0.12, 0.3), zu(0.5, 1.2)], lag: Math.random() < 0.6 ? L.holz : L.mauer, f: [0.55, 0.45, 0.4], glut: Math.random() < 0.4 ? 0.8 : 0, rauch: Math.random() < 0.3 ? 1 : 0, leben: 3.6 });
     imUmkreis(spiel.welt, h.s - 7, h.s + 7, (e) => { if (Math.sign(e.x) === Math.sign(h.x) && Math.abs(e.x) < 9) wegsprengen(e, zu(-4, 6), -Math.sign(h.x) * zu(3, 8), zu(4, 9)); });
     ton.spiel("k-stein", 0.7, 0.9, h.x); ton.spiel("k-holz", 0.7, 0.85, h.x);
   }
@@ -1256,7 +1345,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   // --- Ende der Fahrt --------------------------------------------------------
   // "kipp": kein Käse mehr – der Laster überschlägt sich, kracht aufs Dach, explodiert
   // und bleibt liegen. "sturz": über die Kante. "loch": durch die Strasse in die Lava.
-  const NACH = { meteor: 20, faehre: 20, stein: 20, heli: 40, roll: 3 }, BEWEGT = { meteor: 130, faehre: 150, stein: 140, heli: 220, roll: 120 };
+  const NACH = { meteor: 20, faehre: 20, stein: 20, heli: 40, roll: 3 }, BEWEGT = { meteor: 160, faehre: 170, stein: 185, heli: 230, roll: 170 };
   function ende(art = "kipp", sg = Math.sign(T.x) || 1) {
     if (spiel.zustand !== "faehrt") return; const w = spiel.welt, v = T.v;
     spiel.zustand = "aus"; T.tot = 0.001; T.ruht = 0; T.sturz = art; T.schlag = 0; T.sg = sg; T.boden0 = null; T.luft = true; T.kipp = T.kopf = 0; T.sprung = null; Object.assign(spiel, { nach: 0, ausUhr: 0, ruhUhr: 0, kette: 0, mal: 1 }); kam.tot = null; ton.aus(); ton.dumpf(false);
@@ -1303,18 +1392,18 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   function wo(o) { // Ort relativ zum Laster-Abstand u
     let u = o.s - T.s; o.os = o.s; o.ox = o.x; o.oh = 0; if (spiel.nach && !o.halt) { const n = NACH[o.typ]; u = Math.max(Math.min(u, n), u - spiel.nach); } // nach dem Ende kommt noch herunter, was in der Luft ist
     if (o.typ === "stein") { steinLage(o, u); return u; }
-    if (o.a.v && o.x0 !== undefined) o.ox = mi(o.x, o.x0, sm(72, 132, u));
+    if (o.a.v && o.x0 !== undefined) o.ox = mi(o.x, o.x0, sm(o.quer, o.quer + 56, u));
     if (o.typ === "satellit") o.oh = 0.35 + Math.sin(spiel.zeit * 1.3 + o.saat * 9) * 0.25;
     if (o.a.v) o.os = o.s + Math.max(0, Math.min(u, 260)) * o.a.v + Math.min(0, u) * o.a.v;
-    else if (o.typ === "roll" && spiel.welt === 4) { const seite = o.saat < 0.5 ? 1 : -1; o.ox = o.x + seite * (Math.max(0, u - 46) * 0.42 - Math.min(0, u + 5) * 0.3); o.oh = 0.25 + Math.sin(u * 0.07 + o.saat * 6) * 0.25 + sm(46, 130, u) * 9 * (o.saat - 0.35); if (u > 0) o.os = o.s - Math.min(u, 90) * 0.1; }
-    else if (o.typ === "roll") { const seite = o.saat < 0.5 && spiel.welt !== 0 ? 1 : -1; const e = Math.max(0, u - 44) * 0.5 + Math.min(0, u + 5) * 0.3; o.ox = o.x + seite * e; if (u > 0) o.os = o.s - Math.min(u, 90) * 0.22; // kommt früh in seine Spur und rollt dem Laster dann voraus
-      if (u > 0) { const ax = Math.abs(o.ox); const b = ax > 7 ? Math.max(0, boden(spiel.welt, kl(o.s, 0, LANG - 3), quer(rahmen(o.s, _r2), o.ox))) : 0; o.oh = b + Math.abs(Math.sin(u * 0.16)) * 1.6 * kl(u / 30); } else o.oh = Math.abs(Math.sin(u * 0.16)) * 0.5; }
+    else if (o.typ === "roll" && spiel.welt === 4) { const seite = o.saat < 0.5 ? 1 : -1; o.ox = o.x + seite * (Math.max(0, u - o.F) * 0.5 - Math.min(0, u + 5) * 0.3); o.oh = 0.25 + Math.sin(u * 0.07 + o.saat * 6) * 0.25 + sm(o.F, o.F + 80, u) * 9 * (o.saat - 0.35); if (u > 0) o.os = o.s - Math.min(u, 90) * 0.1; }
+    else if (o.typ === "roll") { const seite = o.saat < 0.5 && spiel.welt !== 0 ? 1 : -1; const e = Math.max(0, u - o.F) * 0.55 + Math.min(0, u + 5) * 0.3; o.ox = o.x + seite * e; if (u > 0) o.os = o.s - Math.min(u, 90) * 0.22; // kommt früh in seine Spur und rollt dem Laster dann voraus
+      if (u > 0) { const ax = Math.abs(o.ox); const b = ax > 7 ? Math.max(0, boden(spiel.welt, kl(o.s, 0, LANG - 3), quer(rahmen(o.s, _r2), o.ox))) : 0; o.oh = b + Math.abs(Math.sin(u * 0.16)) * (0.4 + 1.6 * sm(o.F - 12, o.F + 30, u)) * kl(u / 30); } else o.oh = Math.abs(Math.sin(u * 0.16)) * 0.5; }
     else if (o.typ === "heli") { // fliegt von hinten über den Laster, wird bei HELI.treffer erwischt und stürzt bis HELI.ende ab
       const sg = Math.sign(o.x) || 1; if (u > HELI.treffer) { const k = sm(246, 176, u), r = sm(HELI.treffer, HELI.treffer + 25, u); o.os = T.s + mi(-26, HELI.vor, k); o.ox = sg * mi(-7, 2.4, k) + Math.sin(u * 0.05) * 2.4 * r; o.oh = mi(14, 6.6, k) + Math.sin(u * 0.09) * r; o.um = 0; }
       else { const k = kl((HELI.treffer - u) / (HELI.treffer - HELI.ende)); o.um = k; o.os = mi(o.s - HELI.treffer + HELI.vor, o.s, k); o.ox = mi(sg * 2.4, o.x, sm(0, 1, k)); o.oh = 6.6 * (1 - Math.pow(k, 2.3)) + Math.sin(k * Math.PI) * 3; }
     }
-    else if (o.typ === "faehre") o.oh = u > 46 ? Math.pow((u - 46) / 90, 1.3) * 42 : 0;
-    else if (o.typ === "meteor") { const d = u - 34; o.oh = d > 0 ? d * 1.15 : 0; o.os = o.s + Math.max(0, d) * 0.8; o.ox = o.x + Math.max(0, d) * (o.x > 0 ? 0.5 : -0.5); }
+    else if (o.typ === "faehre") o.oh = u > AUFSETZEN ? Math.pow((u - AUFSETZEN) / 90, 1.3) * 42 : 0;
+    else if (o.typ === "meteor") { const d = u - EINSCHLAG; o.oh = d > 0 ? d * 1.15 : 0; o.os = o.s + Math.max(0, d) * 0.8; o.ox = o.x + Math.max(0, d) * (o.x > 0 ? 0.5 : -0.5); }
     return u;
   }
   const _r2 = {};
@@ -1322,18 +1411,18 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   // (in Stadt und Dorf vom Dach), kommt früh in seiner Spur an und wippt aus.
   const SPRUNGZEIT = [0, 0.36, 0.6, 0.78, 0.91, 1];
   function steinLage(o, u) {
-    const w = spiel.welt, dorf2 = (w === 1 && stadt(o.s) > 0.3) || (w === 2 && dorf(o.s) > 0.3), hs = w === 0 ? -1 : w === 2 && !dorf2 ? -1 : o.saat < 0.5 ? -1 : 1, u0 = 150 + o.saat * 30, p = kl((u0 - u) / (u0 - 62)); o.p = p;
+    const w = spiel.welt, dorf2 = (w === 1 && stadt(o.s) > 0.3) || (w === 2 && dorf(o.s) > 0.3), hs = w === 0 ? -1 : w === 2 && !dorf2 ? -1 : o.saat < 0.5 ? -1 : 1, u0 = o.F + 64 + o.saat * 24, p = kl((u0 - u) / (u0 - o.F)); o.p = p;
     if (w === 4) { o.ox = o.x + hs * (1 - p) * (1 - p) * 34; o.oh = 0.5 + Math.sin(spiel.zeit * 1.1 + o.saat * 20) * 0.3 + (1 - p) * (o.saat - 0.4) * 46; o.wurf = 0; return; }
     let k = 0; while (k < 4 && p >= SPRUNGZEIT[k + 1]) k++; const q = kl((p - SPRUNGZEIT[k]) / (SPRUNGZEIT[k + 1] - SPRUNGZEIT[k])), weit = dorf2 ? 4.6 : w === 3 ? 26 : 30, x = o.x + hs * weit * Math.pow(1 - p, 1.3);
     const hoch = (dorf2 ? [0, 3.4, 1.7, 0.8, 0.3] : w === 1 ? [17, 6, 3, 1.2, 0.4] : w === 3 ? [12, 7.5, 4, 1.8, 0.6] : [6.5, 4.2, 2.3, 1.1, 0.35])[k], ax = Math.abs(x), grund = dorf2 || ax < 5.6 ? 0 : Math.max(0, boden(w, kl(o.s, 0, LANG - 3), quer(rahmen(o.s, _r2), x)));
     o.ox = x; o.oh = p >= 1 ? 0 : grund * sm(5.6, 9, ax) + hoch * 4 * q * (1 - q) + (dorf2 && k === 0 ? 13 * (1 - q * q) : 0);
-    const nach = Math.max(0, 62 - u); o.wurf = hs * (Math.pow(1 - p, 1.05) * (dorf2 ? 5 : 15) + (p >= 1 ? 0.2 * Math.exp(-nach * 0.11) * Math.sin(nach * 0.5) : 0)); o.k = p <= 0 ? -1 : p >= 1 ? 5 : k;
+    const nach = Math.max(0, o.F - u); o.wurf = hs * (Math.pow(1 - p, 1.05) * (dorf2 ? 5 : 15) + (p >= 1 ? 0.2 * Math.exp(-nach * 0.11) * Math.sin(nach * 0.5) : 0)); o.k = p <= 0 ? -1 : p >= 1 ? 5 : k;
   }
   // Aufschläge des Steins: Staub, Splitter, dumpfer Schlag
   function steinSprung(o, u) {
-    if (o.k === undefined || o.k <= o.hupf) return; const erst = o.hupf < 0; o.hupf = o.k; if (erst && u > 100) { ton.spiel("k-steinfall", 0.6, zu(0.9, 1.1), o.ox); } if (o.k < 1 || o.p <= 0) return;
+    if (o.k === undefined || o.k <= o.hupf) return; const erst = o.hupf < 0; o.hupf = o.k; if (erst && u > o.F + 38) { ton.spiel("k-steinfall", 0.6, zu(0.9, 1.1), o.ox); } if (o.k < 1 || o.p <= 0) return;
     const w = spiel.welt, st = 1.2 - o.k * 0.16, p = ort(o.os, o.ox, o.oh + 0.2); wolke(p, 3, 5 * st, 1.7 * st, STAUB[w], 0.5, 1.3); if (w !== 1) film([p[0], p[1] + 0.3, p[2]], 2.6 * st, 1, { fps: 24, f: STAUB[w], deck: 0.8 }); else funken(p, 8, 7);
-    for (let i = 0; i < (bild.klein ? 2 : 4); i++) truemmer(o.os, o.ox + zu(-0.7, 0.7), o.oh + 0.4, zu(-6, 6), zu(-6, 6), zu(2, 7), STEINART[w], { w: zu(0.08, 0.2), f: STEINFARBE[w], leben: 2 }); ton.spiel("k-stein", kl(0.5 * st * (1.3 - u / 150), 0.05, 0.6), zu(0.75, 0.95), o.ox, 0, true); if (u < 90) spiel.beben = Math.max(spiel.beben, 0.22 * st);
+    for (let i = 0; i < (bild.klein ? 2 : 4); i++) truemmer(o.os, o.ox + zu(-0.7, 0.7), o.oh + 0.4, zu(-6, 6), zu(-6, 6), zu(2, 7), STEINART[w], { w: zu(0.08, 0.2), f: STEINFARBE[w], leben: 2 }); ton.spiel("k-stein", kl(0.5 * st * (1.55 - u / 150), 0.05, 0.6), zu(0.75, 0.95), o.ox, 0, true); if (u < 90) spiel.beben = Math.max(spiel.beben, 0.22 * st);
   }
 
   function rampenHoehe(s, x) {
@@ -1396,15 +1485,15 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   function hindernisse(dt, tot) {
     const w = spiel.welt; for (const o of HI) {
       if (o.weg || o.typ === "rampe") continue; const u = wo(o); if (u > 190 || u < -14) continue; if (o.typ === "stein") steinSprung(o, u);
-      if (o.a.v && !o.laut && u < 74) { o.laut = true; ton.spiel("k-horn", o.typ === "bus" ? 0.8 : 0.5, o.typ === "bus" ? 1 : o.typ === "dreirad" ? 1.45 : 1.2, o.x); }
+      if (o.a.v && !o.laut && u < o.F + 6) { o.laut = true; ton.spiel("k-horn", o.typ === "bus" ? 0.8 : 0.5, o.typ === "bus" ? 1 : o.typ === "dreirad" ? 1.45 : 1.2, o.x); }
       if (o.typ === "meteor") {
-        if (!o.pfeif && u < 92) { o.pfeif = true; ton.spiel("k-meteor", 0.65, zu(0.95, 1.1), o.x); }
-        if (u > 34) { const p = ort(o.os, o.ox, o.oh); if (u < 130 && Math.random() < 0.9) { teil(p, zu(-1, 1), zu(0, 2), zu(-1, 1), 1.1, 3.4, 1.0, 0.25, 0.2, 0.2, 0.5, 0, -0.5, 1); teil(p, zu(-2, 2), zu(0, 3), zu(-2, 2), 1.4, 0.3, 0.35, 1, 0.5, 0.12, 0.9, 1, 0, 1); } }
+        if (!o.pfeif && u < 122) { o.pfeif = true; ton.spiel("k-meteor", 0.65, zu(0.95, 1.1), o.x); }
+        if (u > EINSCHLAG) { const p = ort(o.os, o.ox, o.oh); if (u < 160 && Math.random() < 0.9) { teil(p, zu(-1, 1), zu(0, 2), zu(-1, 1), 1.1, 3.4, 1.0, 0.25, 0.2, 0.2, 0.5, 0, -0.5, 1); teil(p, zu(-2, 2), zu(0, 3), zu(-2, 2), 1.4, 0.3, 0.35, 1, 0.5, 0.12, 0.9, 1, 0, 1); } }
         else if (!o.da) { o.da = true; knall(o.s, o.x, 0.3, 4.2, { stoff: "stein" }); }
-        if (u > 34) continue;
+        if (u > EINSCHLAG) continue;
       }
       if (o.typ === "heli") { heliZug(o, u, dt); if (u > HELI.ende) continue; }
-      if (o.typ === "faehre" && u > 40 && u < 150) { const p = ort(o.os, o.ox, o.oh + 0.3); if (Math.random() < dt * 60) { teil(p, zu(-2, 2), -zu(9, 16), zu(-2, 2), 0.7, 0.2, 0.4, 0.6, 0.75, 1, 1, 1, 0, 0.5); teil(p, zu(-2, 2), -zu(6, 12), zu(-2, 2), 1, 0.3, 0.3, 1, 0.6, 0.25, 1, 1, 0, 0.5); } if (o.oh < 16 && Math.random() < dt * 26) { const a = zu(TAU), g = ort(o.s, o.x, 0.3); teil(g, Math.cos(a) * 11, 1, Math.sin(a) * 11, 0.8, 3, 1, ...STAUB[w], 0.5, 0, 0, 2); } if (!o.laut) { o.laut = true; ton.spiel("k-rakete", 0.7, 0.9, o.x); } if (o.oh <= 0 && !o.da) { o.da = true; stoss(0.4); ton.spiel("k-landung", 0.5, 0.8, o.x); } }
+      if (o.typ === "faehre" && u > AUFSETZEN - 6 && u < 170) { const p = ort(o.os, o.ox, o.oh + 0.3); if (Math.random() < dt * 60) { teil(p, zu(-2, 2), -zu(9, 16), zu(-2, 2), 0.7, 0.2, 0.4, 0.6, 0.75, 1, 1, 1, 0, 0.5); teil(p, zu(-2, 2), -zu(6, 12), zu(-2, 2), 1, 0.3, 0.3, 1, 0.6, 0.25, 1, 1, 0, 0.5); } if (o.oh < 16 && Math.random() < dt * 26) { const a = zu(TAU), g = ort(o.s, o.x, 0.3); teil(g, Math.cos(a) * 11, 1, Math.sin(a) * 11, 0.8, 3, 1, ...STAUB[w], 0.5, 0, 0, 2); } if (!o.laut) { o.laut = true; ton.spiel("k-rakete", 0.7, 0.9, o.x); } if (o.oh <= 0 && !o.da) { o.da = true; stoss(0.4); ton.spiel("k-landung", 0.5, 0.8, o.x); } }
       if (o.typ === "roll" && w < 4 && u > 0 && u < 90 && o.oh < 1.2 && Math.random() < 0.35) { if (Math.random() < 0.3) truemmer(o.os, o.ox + zu(-0.8, 0.8), 0.4, zu(-4, 4), zu(-5, 5), zu(2, 5), STEINART[w], { w: zu(0.07, 0.16), f: STEINFARBE[w], leben: 1.6 }); wolke(ort(o.os, o.ox, o.oh), 1, 2, 1.4, STAUB[w], 0.4, 1.1); }
       const ds = Math.abs(o.os - T.s), dx = Math.abs(o.ox - T.x);
       if (ds < o.a.hl + 2.5 && dx < o.a.hw + 0.9 && T.h < o.a.h + o.oh && T.h + 2 > o.oh && !o.frei) { if (tot) { if (!T.ruht) zerlegen(o); } else { treffer(o); if (T.tot) return; } }
@@ -1462,7 +1551,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   // Der Wechsel geschieht mitten in den Wolken, man sieht nur den glühenden Laster
   function neueRunde() { spiel.runde++; T.s -= RUNDE; if (T.sprung === HEIM) kam.h = T.h; rundeStellen(); weltSetzen(0); stoss(0.8); ton.dumpf(false); ton.spiel("k-lawine", 0.7, 1.2, 0, 2.5); punkte(500, "Runde geschafft"); }
 
-  const HELI = { treffer: 112, ende: 52, vor: 25 };
+  const HELI = { treffer: 134, ende: 72, vor: 25 };
   // --- Heli: Lavabombe, Trudeln, Aufschlag -----------------------------------
   function heliZug(o, u, dt) {
     if (u < 250 && !o.laut) { o.laut = true; ton.spiel("k-heli", 0.9, 1, 2); }
@@ -1520,8 +1609,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     // Häuser
     for (const k of knalle) { if (k.weg || weltBei(k.s) !== w) continue; const u = k.s - s; if (u < 105 && !k.pfeif && w === 1) { k.pfeif = true; ton.spiel("k-meteor", 0.4, zu(0.9, 1.1), k.x); } if (w === 1 && u < 118 && u > 60) { const p = ort(k.s + (u - 60) * 0.5, k.x * 0.85 + (u - 60) * 0.35 * Math.sign(k.x), k.haus.mass.h * 0.7 + (u - 60) * 1.0); k.p = p; teil(p, zu(-1, 1), zu(0, 2), zu(-1, 1), 1.3, 4.5, 1.2, 0.22, 0.18, 0.18, 0.5, 0, -0.5, 1); teil(p, zu(-2, 2), zu(0, 3), zu(-2, 2), 1.7, 0.3, 0.35, 1, 0.5, 0.12, 0.9, 1, 0, 1); } else k.p = null; if (u < 60) { k.weg = true; hausKnall(k.haus, w === 1 ? 11 : 12); } }
     // Kirchturm: kippt über die Strasse und zerschellt vor dem Laster
-    if (w === 1 && turm.zeit < 0 && turm.s - s < 128) { turm.zeit = 0; const p = ort(turm.s, turm.x - 3, 3); film(p, 7, 0, { fps: 20 }); knall(turm.s, turm.x - 3.4, 1.5, 5); ton.spiel("k-turm", 0.9, 0.9, 5); }
-    if (turm.zeit >= 0 && turm.kaputt < 0) { const u = turm.s - s; turm.um = Math.pow(kl((128 - u) / 84), 2.3) * 1.5; turm.zeit += dt; if (Math.random() < dt * 20) wolke(ort(turm.s + zu(-3, 3), turm.x + zu(-4, 1), zu(0, 3)), 1, 3, 2.4, STAUB[1], 0.5, 1.6); if (u < 44) turmBruch(); }
+    if (w === 1 && turm.zeit < 0 && turm.s - s < 150) { turm.zeit = 0; const p = ort(turm.s, turm.x - 3, 3); film(p, 7, 0, { fps: 20 }); knall(turm.s, turm.x - 3.4, 1.5, 5); ton.spiel("k-turm", 0.9, 0.9, 5); }
+    if (turm.zeit >= 0 && turm.kaputt < 0) { const u = turm.s - s; turm.um = Math.pow(kl((150 - u) / 84), 2.3) * 1.5; turm.zeit += dt; if (Math.random() < dt * 20) wolke(ort(turm.s + zu(-3, 3), turm.x + zu(-4, 1), zu(0, 3)), 1, 3, 2.4, STAUB[1], 0.5, 1.6); if (u < 66) turmBruch(); }
     if (turm.kaputt >= 0) turm.kaputt += dt;
     // Lavafontänen
     if (w === 1) for (const f of FONTAENEN) { const u = f[0] - s; if (u > 6 && u < 170 && Math.random() < dt * (u < 90 ? 0.95 : 0.6)) { const b = inLuecke(1, f[0]) ? -7 : Math.abs(f[1]) < 13 ? -3.2 : -4, g = zu(7, 12); const p = ort(f[0], f[1], b + g * 0.92); film(p, g, 2, { fps: 13, d: 0 }); licht(ort(f[0], f[1], 3), 34, [4.5, 1.5, 0.3], 1); if (u < 80) ton.spiel("k-meteor", 0.25, 0.6, f[1]); } }
@@ -1575,6 +1664,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     for (let i = TR.length - 1; i >= 0; i--) {
       const t = TR[i]; t.alter += dt; if (t.alter > t.leben || t.s < T.s - 24) { TR.splice(i, 1); continue; }
       t.s += t.vs * dt; t.x += t.vx * dt; t.vh -= (spiel.welt >= 3 && !t.kaese ? (spiel.welt === 4 ? 1.2 : 5.5) : 17) * dt; t.h += t.vh * dt; const b = Math.abs(t.x) < 5.8 ? (inLuecke(spiel.welt, t.s) ? -30 : spiel.welt === 1 && lochBei(t.s, t.x) ? -9 : 0) : boden(spiel.welt, kl(t.s, 1, LANG - 4), t.x), u = b + t.r;
+      if (!t.kaese && t.s > T.s + 4 && Math.abs(t.x) < 5.8 && spiel.zustand === "faehrt" && spiel.quer <= 0) { const sg = Math.abs(t.x) > 1.4 ? Math.sign(t.x) : Math.sign(t.vx) || 1; if (t.vx * sg < 8) t.vx += sg * 42 * dt; } // räumt die Fahrbahn
       if (t.h < u && t.vh < 0) { t.h = u; t.vh = Math.abs(t.vh) * t.sprung; const rb = t.roll ? 0.97 : 0.62; t.vs *= rb; t.vx *= rb; t.dw *= t.roll ? 0.9 : 0.55; if (t.roll) { t.vs = Math.max(t.vs, T.v * 0.86); t.dw = 0; t.liegt = true; } if (t.vh < 1.2) t.vh = 0; else if (t.w * Math.max(...t.m) > 0.8 && Math.random() < 0.5) wolke(ort(t.s, t.x, b + 0.2), 1, 2, 0.9, STAUB[spiel.welt], 0.35, 0.8); }
       if (t.liegt) { t.rw = (t.rw || 0) + (t.vs * dt) / 0.45; t.q = qMul(qLage(rahmen(kl(t.s, 0, LANG - 3), _r2).h + kl(-t.vx * 0.05, -0.5, 0.5)), qMul(qAchse(1, 0, 0, t.rw), qAchse(0, 0, 1, Math.PI / 2))); t.x = kl(t.x, -5, 5); t.vx *= Math.exp(-dt); }
       else if (t.dw) t.q = qMul(qAchse(t.a[0], t.a[1], t.a[2], t.dw * dt), t.q);
@@ -1641,8 +1731,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     kam.x += (xx - kam.x) * (1 - Math.exp(-dt * 9)); kam.h += (T.h - kam.h) * (1 - Math.exp(-dt * (T.luft ? (T.sprung && T.sprung.blick ? 9 : 5) : 11)));
     { const j = T.sprung, auf = T.luft && j && j.blick && spiel.zustand === "faehrt" ? kl(T.vh / T.v, -0.35, 0.6) * 17 * j.blick : 0; kam.auf += (auf - kam.auf) * (1 - Math.exp(-dt * 5)); }
     let cx = kam.x + Math.sin(phi) * R * 0.92; const eng = spiel.welt === 0 && T.s > TUNNEL.von - 14 ? 5.3 : 40; cx = kl(cx, -eng, eng);
-    const ch = mi(hoch ? 2.0 : 1.5, hoch ? 3.55 : 3.05, b) + kam.h - Math.min(kam.h * 0.18, 1.5) + kam.zug * 0.28; const e = ort(cs, cx, ch), bo = Math.abs(cx) > 6 ? boden(spiel.welt, kl(cs, 0, LANG - 4), cx) + 0.8 : 0; if (ch < bo) e[1] += bo - ch;
-    const zv = ort(T.s + (hoch ? 13 : 10), T.x * 0.62 + kam.x * 0.25, (hoch ? 0.6 : 1.15) + kam.h - Math.min(kam.h * 0.28, 2.4) + kam.auf), zl = ort(T.s + (titel ? 0.4 : 0), T.x, 1.25 + T.h); const zi = [mi(zl[0], zv[0], sm(0.4, 1, b)), mi(zl[1], zv[1], sm(0.4, 1, b)), mi(zl[2], zv[2], sm(0.4, 1, b))];
+    const ch = mi(hoch ? 2.0 : 1.5, hoch ? 4.9 : 4.3, b) + kam.h - Math.min(kam.h * 0.18, 1.5) + kam.zug * 0.28; const e = ort(cs, cx, ch), bo = Math.abs(cx) > 6 ? boden(spiel.welt, kl(cs, 0, LANG - 4), cx) + 0.8 : 0; if (ch < bo) e[1] += bo - ch;
+    const zv = ort(T.s + (hoch ? 13 : 10), T.x * 0.62 + kam.x * 0.25, (hoch ? 0.9 : 1.5) + kam.h - Math.min(kam.h * 0.28, 2.4) + kam.auf), zl = ort(T.s + (titel ? 0.4 : 0), T.x, 1.25 + T.h); const zi = [mi(zl[0], zv[0], sm(0.4, 1, b)), mi(zl[1], zv[1], sm(0.4, 1, b)), mi(zl[2], zv[2], sm(0.4, 1, b))];
     if (b > 0.99 && T.luft) { const wl = ort(T.s, T.x, T.h + 1.5), d = Math.hypot(zi[0] - e[0], zi[2] - e[2]), grenze = Math.atan2(wl[1] - e[1], Math.hypot(wl[0] - e[0], wl[2] - e[2])) - kam.fov * 0.2; if (Math.atan2(zi[1] - e[1], d) < grenze) zi[1] = e[1] + Math.tan(grenze) * d; }
     const bb = spiel.beben * spiel.beben, t = spiel.echt * 34; const w = (k) => rausch(t * 0.9, k * 7.7);
     e[0] += w(1) * bb * 0.34; e[1] += w(2) * bb * 0.3; e[2] += w(3) * bb * 0.34;
@@ -1672,7 +1762,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
 
   // Fels um seine Mitte gedreht; p ist der Punkt am Boden
   const MITTE = { brocken: 0.8, glutstein: 0.86, asteroid: 0.79 };
-  function brocken(n, p, g, q, f, glut) { const c = MITTE[n] * g, d = qDreh(q, [0, -c, 0]); stell(n, p[0] + d[0], p[1] + c * 0.96 + d[1], p[2] + d[2], g, q, 1, 1, 1, -1, f[0], f[1], f[2], glut); }
+  function brocken(n, p, g, q, f, glut, gefahr = false) { const c = MITTE[n] * g, d = qDreh(q, [0, -c, 0]); stell(gefahr ? n + "!" : n, p[0] + d[0], p[1] + c * 0.96 + d[1], p[2] + d[2], g, q, 1, 1, 1, -1, f[0], f[1], f[2], glut); }
   // Beim Sprung ins All sieht man die nächste Welt schon, bevor man dort ist
   const nachbarn = () => (spiel.welt === 3 && T.s > KRATER.ende ? [3, 4] : spiel.welt === 4 && T.s < ALL.ende + 90 ? [4, 3] : [spiel.welt]);
   const HELI_VORN = 0, KUH = { s: 3678, x: 13, h: 12 };
@@ -1681,26 +1771,26 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     // Herumstehendes: fertige 16 Zahlen je Ding
     for (const w2 of nachbarn()) for (let k = Math.floor((s0 - ruck) / FACH); k <= Math.floor(s1 / FACH); k++) { const f = SACHEN[w2].get(k); if (!f) continue; for (const e of f) { if (e.weg) continue; const t = DINGE[e.typ]; if (t.n < t.max) t.d.set(e.d, t.n++ * 16); } }
     for (const o of HI) {
-      if (o.weg || weltBei(o.s) !== w && !(w === 0 && o.s < TUNNEL.bruch) && !(w === 3 && o.s > ALL.wechsel)) continue; const u = wo(o); if (u > (o.typ === "heli" ? 262 : 215) || u < -26) continue; const r = rahmen(o.os, _r2), h = r.h, st = Math.atan(-r.g), p = ort(o.os, o.ox, o.oh), t = o.typ;
+      if (o.weg || weltBei(o.s) !== w && !(w === 0 && o.s < TUNNEL.bruch) && !(w === 3 && o.s > ALL.wechsel)) continue; const u = wo(o); if (u > (o.typ === "heli" ? 262 : 215) || u < -26) continue; const r = rahmen(o.os, _r2), h = r.h, st = Math.atan(-r.g), p = ort(o.os, o.ox, o.oh), t = o.typ, gw = 1 + 0.3 * sm(40, 115, u); // von weitem etwas grösser, damit man es sieht
       const F = (n, x, y, z, m, lag, f = [1, 1, 1], gl2 = 0, q2) => { const q = qLage(h, st), d = qDreh(q, [-x, y, z]); stell(n, p[0] + d[0], p[1] + d[1], p[2] + d[2], 1, q2 ? qMul(q, q2) : q, m[0], m[1], m[2], lag, f[0], f[1], f[2], gl2); };
-      if (o.a.v) stell(t, p[0], p[1], p[2], 1, qLage(h + (t === "traktor" ? 0 : Math.PI), t === "traktor" ? st : -st, Math.sin(spiel.zeit * 9 + o.saat * 9) * 0.02), 1, 1, 1, -1, 1, 1, 1, 0);
+      if (o.a.v && t !== "satellit") stell(t + "!", p[0], p[1], p[2], gw, qLage(h + (t === "traktor" ? 0 : Math.PI), t === "traktor" ? st : -st, Math.sin(spiel.zeit * 9 + o.saat * 9) * 0.02), 1, 1, 1, -1, 1, 1, 1, 0);
       else if (t === "stand") stell(t, p[0], p[1], p[2], 1, qLage(h + (o.x > 0 ? 1 : o.x < 0 ? -1 : 0) * Math.PI / 2 + Math.PI * (o.x === 0 ? 1 : 0), 0), 1, 1, 1, -1, 1, 1, 1, 0);
       else if (t === "stein" || t === "roll") {
         const w3 = w === 3 && o.s > ALL.wechsel ? 4 : w, n = STEINART[w3], f2 = STEINFARBE[w3], achse = [r.fx, 0, r.fz]; let q = qLage(o.dreh), g = t === "roll" ? 1.12 : 0.94 + o.saat * 0.16;
-        if (w3 === 4) q = qMul(qAchse(0.36, 0.8, 0.48, spiel.zeit * (t === "roll" ? 1.7 : 0.5) + o.saat * 9), q); else if (t === "roll") q = qMul(qAchse(...achse, Math.max(0, u - 44) * 0.46 * (o.ox < o.x ? -1 : 1)), qMul(qLage(h), qMul(qAchse(1, 0, 0, -Math.min(u, 90) * 0.26), qLage(o.dreh)))); else if (o.wurf) q = qMul(qAchse(...achse, o.wurf), q);
-        if (t === "stein" && u > 165 && o.p <= 0 && w3 !== 4) continue; brocken(n, p, g, q, f2, 0);
+        if (w3 === 4) q = qMul(qAchse(0.36, 0.8, 0.48, spiel.zeit * (t === "roll" ? 1.7 : 0.5) + o.saat * 9), q); else if (t === "roll") q = qMul(qAchse(...achse, Math.max(0, u - o.F) * 0.5 * (o.ox < o.x ? -1 : 1)), qMul(qLage(h), qMul(qAchse(1, 0, 0, -Math.min(u, 90) * 0.26), qLage(o.dreh)))); else if (o.wurf) q = qMul(qAchse(...achse, o.wurf), q);
+        if (t === "stein" && u > 165 && o.p <= 0 && w3 !== 4) continue; brocken(n, p, g * gw, q, f2, 0, true);
         if (t === "stein" && o.p > 0.35 && w3 !== 4) for (let i = 0; i < 3; i++) { const a = o.dreh + i * 2.3, k = sm(0.35 + i * 0.15, 0.95, o.p), e = 1.25 + streu(o.s, i) * 0.55, q2 = ort(o.os, o.ox + Math.cos(a) * e * mi(2.4, 1, k), 0), v2 = Math.sin(a) * e * 0.8; brocken(n, [q2[0] + r.fx * v2, q2[1] + (1 - k) * k * 3, q2[2] + r.fz * v2], 0.16 + streu(o.s, i + 5) * 0.2, qLage(a + (1 - k) * 9, (1 - k) * 11), f2, 0); }
       }
-      else if (t === "satellit") stell("satellit", p[0], p[1] + 0.2, p[2], 0.86, qLage(h + 0.35 * Math.sin(spiel.zeit * 0.7 + o.saat * 9) + (o.x > 0 ? 0.4 : -0.4), st, Math.sin(spiel.zeit * 0.9 + o.saat * 5) * 0.22), 1, 1, 1, -1, 1, 1, 1, 0);
-      else if (t === "meteor") { const n = w === 3 || w === 4 ? "asteroid" : "glutstein", f2 = n === "asteroid" ? [0.9, 0.75, 0.65] : [1, 1, 1]; if (u > 34) { const q = ort(o.s, o.x, 0.09), g = 1.5 + Math.sin(spiel.zeit * 9) * 0.12 + sm(120, 34, u) * -0.1; if (u < 175) stell("ring", q[0], q[1], q[2], g, qLage(rahmen(o.s, _r2).h, st), 1, 1, 1, -1, 1, 1, 1, 0); if (u < 125) brocken(n, p, 0.95, qLage(u * 0.2, u * 0.13), f2, 1.3); } else brocken(n, [p[0], p[1] - 0.12, p[2]], 1, qLage(o.dreh, 0.3), f2, 0.55 + Math.sin(spiel.zeit * 7) * 0.12); }
+      else if (t === "satellit") stell("satellit!", p[0], p[1] + 0.2, p[2], 0.86 * gw, qLage(h + 0.35 * Math.sin(spiel.zeit * 0.7 + o.saat * 9) + (o.x > 0 ? 0.4 : -0.4), st, Math.sin(spiel.zeit * 0.9 + o.saat * 5) * 0.22), 1, 1, 1, -1, 1, 1, 1, 0);
+      else if (t === "meteor") { const n = w === 3 || w === 4 ? "asteroid" : "glutstein", f2 = n === "asteroid" ? [0.9, 0.75, 0.65] : [1, 1, 1]; if (u > EINSCHLAG) { const q = ort(o.s, o.x, 0.09), g = 1.5 + Math.sin(spiel.zeit * 9) * 0.12; if (u < 175) stell("ring", q[0], q[1], q[2], g, qLage(rahmen(o.s, _r2).h, st), 1, 1, 1, -1, 1, 1, 1, 0); if (u < 160) brocken(n, p, 0.95 * gw, qLage(u * 0.2, u * 0.13), f2, 1.3, true); } else brocken(n, [p[0], p[1] - 0.12, p[2]], gw, qLage(o.dreh, 0.3), f2, 0.55 + Math.sin(spiel.zeit * 7) * 0.12, true); }
       else if (t === "heli") { // Anflug, Trudeln, am Schluss liegt er auf der Seite
         const k = o.um || 0, q = qLage(h + HELI_VORN + (k < 1 ? k * k * 15 + Math.sin(u * 0.045) * 0.75 * (1 - k) : 0.9), k < 1 ? -0.16 * (1 - k) + Math.sin(k * 21) * 0.4 * k : 0.12, k < 1 ? Math.sin(k * 17) * 0.5 * k + Math.sin(spiel.zeit * 3) * 0.05 : 0.34), r2 = qMul(q, qAchse(0, 1, 0, spiel.zeit * 34)), kopf = qDreh(q, [0, 4.15, 1.1]);
-        stell("heli", p[0], p[1] + (k < 1 ? 0 : -0.35), p[2], 1.12, q, 1, 1, 1, -1, ...(k > 0.02 ? [0.6, 0.55, 0.52] : [1.5, 1.5, 1.6]), k > 0.02 ? 0.12 : 0.1); if (k < 1) for (const w2 of [0, Math.PI / 2]) stell("quader", p[0] + kopf[0], p[1] + kopf[1], p[2] + kopf[2], 1, qMul(r2, qAchse(0, 1, 0, w2)), 9.6, 0.04, 0.26, L.basalt, 0.3, 0.3, 0.32, 0);
+        stell("heli!", p[0], p[1] + (k < 1 ? 0 : -0.35), p[2], 1.12, q, 1, 1, 1, -1, ...(k > 0.02 ? [0.6, 0.55, 0.52] : [1.5, 1.5, 1.6]), k > 0.02 ? 0.12 : 0.1); if (k < 1) for (const w2 of [0, Math.PI / 2]) stell("quader", p[0] + kopf[0], p[1] + kopf[1], p[2] + kopf[2], 1, qMul(r2, qAchse(0, 1, 0, w2)), 9.6, 0.04, 0.26, L.basalt, 0.3, 0.3, 0.32, 0);
         if (o.bombe) brocken("glutstein", o.bombe, 1.1, qLage(u * 0.2, u * 0.13), [1, 1, 1], 1.5);
       }
-      else if (t === "faehre") { if (u > 46 && u < 190) { const q = ort(o.s, o.x, 0.09); stell("ring", q[0], q[1], q[2], 2.7 + Math.sin(spiel.zeit * 9) * 0.15, qLage(rahmen(o.s, _r2).h, st), 1, 1, 1, -1, 1, 1, 1, 0); } stell("faehre", p[0], p[1], p[2], 1, qLage(h + 0.4, st, Math.sin(spiel.zeit * 2.3) * 0.05 * Math.min(1, o.oh)), 1, 1, 1, -1, 1, 1, 1, 0); }
-      else if (t === "kisten") { for (const [x, y, z, g, d] of [[-0.62, 0.5, 0, 1, 0.1], [0.55, 0.5, 0.1, 1, -0.2], [-0.05, 1.45, 0, 0.9, 0.35], [0.05, 0.45, -0.95, 0.85, 0.5]]) F("quader", x, y, z, [g, g, g], L.holz, [1, 0.92, 0.8], 0, qAchse(0, 1, 0, d)); }
-      else if (t === "zaun" || t === "schranke") { const b = o.a.hw, n = t === "zaun" ? 3 : 7; for (let i = 0; i < n; i++) F("quader", mi(-b, b, i / (n - 1)), 0.65, 0, [0.15, 1.35, 0.15], L.holz, [0.9, 0.8, 0.7]); if (t === "zaun") for (const y of [0.45, 0.85, 1.2]) F("quader", 0, y, -0.1, [b * 2.1, 0.17, 0.06], L.holz, [1, 0.92, 0.82], 0, qAchse(0, 0, 1, (y - 0.8) * 0.06)); else for (let i = 0; i < 12; i++) { const x = mi(-b, b, (i + 0.5) / 12); for (const y of [0.75, 1.25]) F("quader", x, y, -0.1, [(b * 2) / 12, 0.26, 0.07], L.schnee, i % 2 ? [0.85, 0.06, 0.03] : [0.95, 0.95, 0.95]); } }
+      else if (t === "faehre") { if (u > AUFSETZEN && u < 200) { const q = ort(o.s, o.x, 0.09); stell("ring", q[0], q[1], q[2], 2.7 + Math.sin(spiel.zeit * 9) * 0.15, qLage(rahmen(o.s, _r2).h, st), 1, 1, 1, -1, 1, 1, 1, 0); } stell("faehre!", p[0], p[1], p[2], 1, qLage(h + 0.4, st, Math.sin(spiel.zeit * 2.3) * 0.05 * Math.min(1, o.oh)), 1, 1, 1, -1, 1, 1, 1, 0); }
+      else if (t === "kisten") { for (const [x, y, z, g, d] of [[-0.62, 0.5, 0, 1, 0.1], [0.55, 0.5, 0.1, 1, -0.2], [-0.05, 1.45, 0, 0.9, 0.35], [0.05, 0.45, -0.95, 0.85, 0.5]]) F("quader", x, y, z, [g, g, g], L.holz, [1.7, 1.45, 1.1], 0, qAchse(0, 1, 0, d)); }
+      else if (t === "zaun" || t === "schranke") { const b = o.a.hw, n = t === "zaun" ? 3 : 7; for (let i = 0; i < n; i++) F("quader", mi(-b, b, i / (n - 1)), 0.65, 0, [0.15, 1.35, 0.15], L.holz, [1.5, 1.3, 1]); if (t === "zaun") for (const y of [0.45, 0.85, 1.2]) F("quader", 0, y, -0.1, [b * 2.1, 0.17, 0.06], L.holz, [1.7, 1.45, 1.1], 0, qAchse(0, 0, 1, (y - 0.8) * 0.06)); else for (let i = 0; i < 12; i++) { const x = mi(-b, b, (i + 0.5) / 12); for (const y of [0.75, 1.25]) F("quader", x, y, -0.1, [(b * 2) / 12, 0.26, 0.07], L.schnee, i % 2 ? [0.85, 0.06, 0.03] : [0.95, 0.95, 0.95]); } }
       else if (t === "schneemann") { F("stein", 0, 0.5, 0, [1.35, 1.2, 1.35], L.schnee); F("stein", 0, 1.25, 0, [0.95, 0.9, 0.95], L.schnee); F("stein", 0, 1.82, 0, [0.62, 0.62, 0.62], L.schnee); F("pfahl", 0, 2.02, 0, [0.44, 0.42, 0.44], L.basalt, [0.25, 0.25, 0.3]); F("pfahl", 0, 2.02, 0, [0.72, 0.05, 0.72], L.basalt, [0.25, 0.25, 0.3]); F("quader", 0, 1.82, -0.42, [0.07, 0.07, 0.4], L.schnee, [1, 0.3, 0.02]); F("quader", 0, 1.53, 0, [0.72, 0.13, 0.72], L.schnee, [0.8, 0.04, 0.03]); }
       else if (t === "kaese") { const q = qMul(qLage(h + spiel.zeit * 2.4), qAchse(1, 0, 0, Math.PI / 2)); stell("kaese", p[0], p[1] + 1.05 + Math.sin(spiel.zeit * 4) * 0.12, p[2], 1.25, q, 1, 0.34, 1, -1, 1, 1, 1, 0.22); }
       else if (t === "rampe") stell("rampe", p[0], p[1], p[2], 1, qLage(h, st), 1, 1, 1, -1, 1, 1, 1, 0);
@@ -1753,6 +1843,17 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     return n;
   }
   function teilListe(art) { let n = 0; for (let i = 0; i < PN; i++) { const o = i * PB, l = PA[o + 7]; if (l <= 0 || (PA[o + 14] > 0.5) !== (art === 1)) continue; const t = PA[o + 6] / l, q = n++ * 12, st = 0.035; PD[q] = PA[o]; PD[q + 1] = PA[o + 1]; PD[q + 2] = PA[o + 2]; PD[q + 3] = mi(PA[o + 8], PA[o + 9], art ? t : Math.sqrt(t)); PD[q + 4] = PA[o + 10]; PD[q + 5] = PA[o + 11]; PD[q + 6] = PA[o + 12]; PD[q + 7] = PA[o + 13] * (art ? 1 - t * t : Math.min(1, t * 9) * (1 - t)); PD[q + 8] = PA[o + 3] * st; PD[q + 9] = PA[o + 4] * st; PD[q + 10] = PA[o + 5] * st; PD[q + 11] = art; } return n; }
+  // Der Schein liegt schon in der richtigen Spur, bevor der Stein dort liegt oder der
+  // Wagen einschert: Was leuchtet, ist gesperrt.
+  const WARNFARBE = [[1, 0.1, 0.05], [0.2, 0.92, 1], [1, 0.1, 0.05], [0.16, 0.86, 1], [1, 0.02, 0.1]]; // im Feuerlicht und auf der orangen Mondstrasse kalt, sonst rot
+  function warnListe() {
+    let n = 0; if (T.tot || mondBogen.k > 0.0007) return 0;
+    for (const o of HI) {
+      if (!o.a.hart || o.weg || o.frei || n >= 40 || weltBei(o.s) !== spiel.welt) continue; const u = wo(o), da = o.F + 34; if (u > da || u < -1) continue;
+      const s = Math.min(o.os, o.s + (o.a.v ? 1e9 : 0)), len = mi(5, 9, sm(20, 100, u)), m = s - o.a.hl * 0.4 - len + 1.4; if (inLuecke(spiel.welt, m)) continue; const r = rahmen(m, _r2), p = ort(m, o.x, spiel.welt === 4 ? 0.16 : 0.07), q = n++ * 12, f = WARNFARBE[spiel.welt];
+      PD.set([p[0], p[1], p[2], Math.max(1.45, o.a.hw * 1.15), f[0], f[1], f[2], sm(da, da - 26, u) * sm(-1, 6, u) * 0.9, r.fx, r.fz, len, r.g], q);
+    } return n;
+  }
   function glanz(p, w, f, a) { if (glanz.n >= 60) return; const q = glanz.n++ * 12; glanz.d.set([p[0], p[1], p[2], w, f[0], f[1], f[2], a, 0, 0, 0, 1], q); }
   glanz.d = new Float32Array(60 * 12); glanz.n = 0;
 
@@ -1792,7 +1893,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     gl.bindFramebuffer(gl.FRAMEBUFFER, ziel.szene.f); gl.viewport(0, 0, bild.b, bild.h); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, schattenT); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, TEX[M.himmel]); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, TEX.laster);
     let P = fertig(PROG.held); gl.useProgram(P.p); lichtSetzen(P, M, spiel.innen); U(P, "uM", "Matrix4fv", false, heldM); U(P, "uRad", "1f", T.rad); U(P, "uLenk", "1f", T.lenk); if (spiel.dunst > 0) U(P, "uNebel", "4f", 0.004, 0, 0, 0); gl.bindVertexArray(MODELLE.laster.vao); gl.drawElements(gl.TRIANGLES, MODELLE.laster.zahl, gl.UNSIGNED_INT, 0); bild.ruf++;
-    P = fertig(PROG.inst); gl.useProgram(P.p); lichtSetzen(P, M, spiel.innen); dingeZeichnen(false, false);
+    P = fertig(PROG.inst); gl.useProgram(P.p); lichtSetzen(P, M, spiel.innen); dingeZeichnen(false, false); const wf2 = WARNFARBE[spiel.welt], puls = 0.8 + 0.2 * Math.sin(spiel.zeit * 11); U(P, "uWarn", "4f", ...wf2, puls); dingeZeichnen(false, false, true); U(P, "uWarn", "4f", 0, 0, 0, 0);
     // Häuser, Turm, Tunnel
     P = fertig(PROG.scherbe); gl.useProgram(P.p); lichtSetzen(P, M, 0);
     for (const h of HAEUSER) { if (h.w !== spiel.welt || !sichtbarS(h.s - 8, h.s + 8, a, b) || h.zeit > 4.5) continue; U(P, "uM", "Matrix4fv", false, h.M); if (h.zeit >= 0) { const q = h.bruch || ort(h.s, h.x - Math.sign(h.x) * 1.5, 1.5); U(P, "uBruch", "4f", q[0], q[1], q[2], h.kraft); U(P, "uFront", "4f", 0, h.stadel ? 0.16 : 1, h.zeit, 2); } else U(P, "uFront", "4f", 0, 1, 0, 0); gl.bindVertexArray(h.netz.vao); gl.drawElements(gl.TRIANGLES, h.netz.zahl, gl.UNSIGNED_INT, 0); bild.ruf++; }
@@ -1812,10 +1913,13 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     P = fertig(PROG.teil); gl.useProgram(P.p); U(P, "uVP", "Matrix4fv", false, mVP); U(P, "uRe", "3fv", kam.r); U(P, "uOb", "3fv", kam.u); U(P, "uAuge", "3fv", kam.p); U(P, "uTon", "3fv", M.rauch.map((v) => v * (1 - spiel.innen * 0.7))); gl.bindVertexArray(teilV); gl.bindBuffer(gl.ARRAY_BUFFER, teilP);
     let n = teilListe(0); if (n) { gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.bufferSubData(gl.ARRAY_BUFFER, 0, PD, 0, n * 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
     n = teilListe(1); glanz.n = 0; if (!T.tot) { const stark = M.nacht || spiel.innen; for (const x of [-0.83, 0.83]) glanz(amHeld(x, 0.8, -2.86), stark ? 0.2 : 0.13, [1, 0.08, 0.03], stark ? 0.9 : 0.5); if (stark || kam.phi > 1) for (const x of [-0.72, 0.72]) { const p = amHeld(x, 1.05, 2.55), d = (kam.p[0] - p[0]) * qDreh(T.q, [0, 0, 1])[0] + (kam.p[2] - p[2]) * qDreh(T.q, [0, 0, 1])[2]; if (d > 0) glanz(p, 0.42, [1, 0.85, 0.55], stark ? 0.7 : 0.4); } }
-    for (const o of HI) if (o.a.v && !o.weg && weltBei(o.s) === spiel.welt && o.typ !== "traktor") { const u = o.os - T.s; if (u > 0 && u < 210) for (const x of [-1, 1]) glanz(ort(o.os - o.a.hl + 0.1, o.ox + x * o.a.hw * 0.62, 0.95), M.nacht ? 0.8 : 0.42, [1, 0.88, 0.62], 0.85); }
+    for (const o of HI) if (o.a.v && !o.weg && weltBei(o.s) === spiel.welt && o.typ !== "traktor") { const u = o.os - T.s; if (u > 0 && u < 210) for (const x of [-1, 1]) { const auf = u < o.F + 34 && Math.sin(spiel.zeit * 17) > 0 ? 1.9 : 1; glanz(ort(o.os - o.a.hl + 0.1, o.ox + x * o.a.hw * 0.62, 0.95), (M.nacht ? 0.8 : 0.5) * auf * (1 + sm(40, 130, u) * 0.8), [1, 0.88, 0.62], 0.85); } }
     if (M.nacht) imUmkreis(spiel.welt, kam.s + 2, kam.s + 170, (e) => { if (e.typ === "licht") glanz([e.d[0], e.d[1], e.d[2]], spiel.welt === 3 ? 0.7 : 1.5, e.f, spiel.welt === 3 ? 0.3 : 0.4); });
     PD.set(glanz.d.subarray(0, Math.min(glanz.n, PN - n) * 12), n * 12); n += Math.min(glanz.n, PN - n);
     if (n) { gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ONE, gl.ONE); gl.bufferSubData(gl.ARRAY_BUFFER, 0, PD, 0, n * 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
+    // Zuletzt, also über Feuer und Rauch: der Warnschein am Boden und die Gefahren selbst
+    n = warnListe(); if (n) { P = fertig(PROG.warn); gl.useProgram(P.p); U(P, "uVP", "Matrix4fv", false, mVP); U(P, "uZeit", "1f", spiel.zeit); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.CONSTANT_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.blendColor(0, 0, 0, 0.5); gl.bufferSubData(gl.ARRAY_BUFFER, 0, PD, 0, n * 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); bild.ruf++; }
+    P = fertig(PROG.inst); gl.useProgram(P.p); lichtSetzen(P, M, spiel.innen); U(P, "uWarn", "4f", ...wf2, puls); gl.blendFuncSeparate(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA, gl.ZERO, gl.ONE); gl.blendColor(0, 0, 0, 0.74); dingeZeichnen(false, false, true); U(P, "uWarn", "4f", 0, 0, 0, 0);
     gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.DEPTH_TEST);
     // Glätten, Leuchten, Endbild
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, ziel.szene.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, ziel.flach.f); gl.blitFramebuffer(0, 0, bild.b, bild.h, 0, 0, bild.b, bild.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
@@ -1860,13 +1964,13 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   // ---------------------------------------------------------------------------
   const ton = (() => {
     const DATEI = ["k-explosion", "k-explosion2", "k-holz", "k-lawine", "k-motor", "k-bruch", "k-blech", "k-stein", "k-schnee", "k-landung", "k-horn", "k-turm", "k-vulkan", "k-vorbei", "k-reifen", "k-donner", "k-kaese", "k-spannung", "k-meteor", "k-durch", "k-heli", "k-absturz", "k-stadel", "k-bruecke", "k-kuh", "k-glut", "k-rakete", "k-steinfall", "k-strasse", "k-klippe", "k-station", "k-wolken", "k-milch", "musik1", "musik2", "musik3", "musik4"];
-    const puffer = {}; let ac = null, aus = null, bMusik, fMusik, bFx, hFx, bRoll, bMotor, motor, motorG, lawG, windG, windF, verz, laeuft = null, stumm = false; const letzte = {}; let fertigLaden = null;
+    const puffer = {}; let ac = null, aus = null, bMusik, fMusik, bFx, hFx, bRoll, bMotor, motor, motorG, lawG, windG, windF, verz, laeuft = null, laut = 1; const letzte = {}; let fertigLaden = null;
     const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     function laden() { return (fertigLaden = fertigLaden || Promise.all(DATEI.map(async (n) => { try { const r = await fetch(ORT + n + ".mp3" + STAND); const a = await r.arrayBuffer(); const o = new Off(1, 1, 44100); puffer[n] = await new Promise((ja, nein) => { const p = o.decodeAudioData(a, ja, nein); if (p && p.catch) p.catch(nein); }); } catch (e) { console.warn("Klang fehlt:", n, e); } }))); }
     const G = (v, nach) => { const g = ac.createGain(); g.gain.value = v; if (nach) g.connect(nach); return g; };
     function start() {
       if (ac) { ac.resume?.().catch(() => {}); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = new AC({ latencyHint: "interactive" }); ac.resume?.().catch(() => {});
-      const ko = ac.createDynamicsCompressor(); ko.threshold.value = -15; ko.knee.value = 14; ko.ratio.value = 7; ko.attack.value = 0.004; ko.release.value = 0.17; aus = G(0.95, ac.destination); ko.connect(aus);
+      const ko = ac.createDynamicsCompressor(); ko.threshold.value = -15; ko.knee.value = 14; ko.ratio.value = 7; ko.attack.value = 0.004; ko.release.value = 0.17; aus = G(0.95 * laut * laut, ac.destination); ko.connect(aus);
       fMusik = ac.createBiquadFilter(); fMusik.type = "lowpass"; fMusik.frequency.value = 20000; bMusik = G(0.62, ko); bFx = G(0.95, ko);
       // Was dauernd läuft (Musik, Motor, Grollen der Lawine), bekommt weniger Tiefbass.
       // So hört man die Einschläge wieder als Einschläge.
@@ -1901,8 +2005,9 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
       explosion(g, fern, x, feuer) { const l = kl(1.15 - fern / 130, 0.15, 1), t = ac ? ac.currentTime : 0, tief = g >= 5.5 && (!letzte.tief || t - letzte.tief > 3.2); if (tief) letzte.tief = t; spiel_(Math.random() < 0.5 ? "k-explosion" : "k-explosion2", (feuer ? 0.7 + g * 0.05 : 0.4) * l, zu(0.85, 1.15) * (g < 4 ? 1.15 : 0.95), x, 0, !tief); if (tief) bass(kl(0.2 + g * 0.09, 0, 0.9) * l); },
       dumpf(an) { if (!ac) return; fMusik.frequency.cancelScheduledValues(ac.currentTime); fMusik.frequency.setTargetAtTime(an ? 420 : 20000, ac.currentTime, an ? 0.4 : 0.03); },
       aus() { if (!ac) return; if (laeuft) { laeuft.s.playbackRate.setTargetAtTime(0.35, ac.currentTime, 0.7); laeuft.g.gain.setTargetAtTime(0.25, ac.currentTime, 0.9); } },
-      stumm(an) { stumm = an; if (aus) aus.gain.setTargetAtTime(an ? 0 : 0.95, ac.currentTime, 0.02); }, get istStumm() { return stumm; }, get knoten() { return { ac, aus }; },
-      takt() { if (!ac || !motor) return; const t = ac.currentTime, an = spiel.zustand === "faehrt" ? 1 : 0; motor.playbackRate.setTargetAtTime((0.62 + T.v / 46 + (T.luft ? 0.35 : 0) + T.schub * 0.2) * mi(0.6, 1, spiel.tempo), t, 0.06); motorG.gain.setTargetAtTime(an * (0.34 + T.schub * 0.15), t, 0.1); lawG.gain.setTargetAtTime(spiel.zustand === "faehrt" || spiel.zustand === "titel" ? Math.max(lawine.an * (T.s < 200 ? 0.75 : 0.9), spiel.weiss) : 0, t, 0.2); windG.gain.setTargetAtTime(an * sm(15, 50, T.v) * (T.luft ? 0.5 : 0.22), t, 0.08); windF.frequency.setTargetAtTime(350 + T.v * 16, t, 0.1); if (laeuft && spiel.zustand === "faehrt") laeuft.s.playbackRate.setTargetAtTime(laeuft.rate * mi(0.72, 1, sm(0.3, 0.9, spiel.tempo)), t, 0.05); },
+      pegel(l) { laut = l; if (aus) aus.gain.setTargetAtTime(0.95 * l * l, ac.currentTime, 0.02); }, // im Quadrat: so klingt der halbe Regler auch halb so laut
+      get knoten() { return { ac, aus }; },
+      takt() { if (!ac || !motor) return; const t = ac.currentTime, an = spiel.zustand === "faehrt" ? 1 : 0; motor.playbackRate.setTargetAtTime((0.62 + T.v / 46 + (T.luft ? 0.35 : 0) + T.schub * 0.2) * mi(0.6, 1, spiel.tempo), t, 0.06); motorG.gain.setTargetAtTime(an * (0.34 + T.schub * 0.15), t, 0.1); lawG.gain.setTargetAtTime(spiel.zustand === "faehrt" ? Math.max(lawine.an * (T.s < 200 ? 0.75 : 0.9), spiel.weiss) : 0, t, 0.2); windG.gain.setTargetAtTime(an * sm(15, 50, T.v) * (T.luft ? 0.5 : 0.22), t, 0.08); windF.frequency.setTargetAtTime(350 + T.v * 16, t, 0.1); if (laeuft && spiel.zustand === "faehrt") laeuft.s.playbackRate.setTargetAtTime(laeuft.rate * mi(0.72, 1, sm(0.3, 0.9, spiel.tempo)), t, 0.05); },
     };
   })();
 
@@ -1911,18 +2016,40 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   // ---------------------------------------------------------------------------
   const taste = { l: false, r: false }, finger = new Map(); let gedrueckt = false;
   const lenkung = () => { let l = taste.l, r = taste.r; let zuletzt = 0; for (const v of finger.values()) zuletzt = v; if (zuletzt < 0) { l = true; r = false; } else if (zuletzt > 0) { r = true; l = false; } return (r ? 1 : 0) - (l ? 1 : 0); };
-  addEventListener("keydown", (e) => { if (["ArrowLeft", "a", "A"].includes(e.key)) taste.l = true; else if (["ArrowRight", "d", "D"].includes(e.key)) taste.r = true; else if ([" ", "Enter"].includes(e.key)) { if (!e.repeat) losOderNochmal(); } else if (e.key === "m" || e.key === "M") tonKnopf(); else return; e.preventDefault(); });
+  const bedienfeld = (e) => e.target.closest?.("button, a, #klang");
+  addEventListener("keydown", (e) => {
+    if (spiel.zustand !== "faehrt" && e.target.closest?.("#klang") && ["ArrowLeft", "ArrowRight", " ", "Enter"].includes(e.key)) return; // mit der Tastatur auf dem Regler oder Knopf
+    if (["ArrowLeft", "a", "A"].includes(e.key)) taste.l = true; else if (["ArrowRight", "d", "D"].includes(e.key)) taste.r = true; else if ([" ", "Enter"].includes(e.key)) { if (!e.repeat) losOderNochmal(); } else if (e.key === "ArrowUp") lauter(0.1); else if (e.key === "ArrowDown") lauter(-0.1); else if (e.key === "m" || e.key === "M") { if (!e.repeat) tonKnopf(); } else return; e.preventDefault();
+  });
   addEventListener("keyup", (e) => { if (["ArrowLeft", "a", "A"].includes(e.key)) taste.l = false; if (["ArrowRight", "d", "D"].includes(e.key)) taste.r = false; });
-  addEventListener("pointerdown", (e) => { if (e.target.closest?.("button, a")) return; e.preventDefault(); if (spiel.zustand !== "faehrt") { gedrueckt = true; return; } finger.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1); }, { passive: false });
+  addEventListener("pointerdown", (e) => { if (bedienfeld(e)) return; e.preventDefault(); if (spiel.zustand !== "faehrt") { gedrueckt = true; return; } finger.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1); }, { passive: false });
   addEventListener("pointermove", (e) => { if (finger.has(e.pointerId)) finger.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1); });
   // Losfahren erst beim Loslassen: Nur das gilt auf iPhone und iPad als Berührung,
   // die Ton erlaubt.
   addEventListener("pointerup", (e) => { finger.delete(e.pointerId); if (gedrueckt && spiel.zustand !== "faehrt") losOderNochmal(); gedrueckt = false; if (ton.da && spiel.zustand === "faehrt") ton.weiter(); });
   addEventListener("pointercancel", (e) => { finger.delete(e.pointerId); gedrueckt = false; });
-  for (const t of ["touchstart", "touchmove", "gesturestart", "dblclick", "contextmenu"]) document.addEventListener(t, (e) => { if (!e.target.closest?.("button, a")) e.preventDefault(); }, { passive: false });
+  for (const t of ["touchstart", "touchmove", "gesturestart", "dblclick", "contextmenu"]) document.addEventListener(t, (e) => { if (!bedienfeld(e)) e.preventDefault(); }, { passive: false });
   addEventListener("blur", () => { taste.l = taste.r = false; finger.clear(); });
-  const tonKnopf = () => { ton.stumm(!ton.istStumm); $("ton").classList.toggle("aus", ton.istStumm); $("ton").setAttribute("aria-pressed", String(ton.istStumm)); };
-  $("ton").addEventListener("click", tonKnopf);
+
+  // Ton: Der Knopf schaltet stumm, daneben steht am Computer ein Regler (auch mit
+  // Pfeil auf und ab). Die Einstellung bleibt gespeichert.
+  const klang = { laut: 1, stumm: false }; let klangUhr = 0;
+  try { const k = JSON.parse(localStorage.getItem("ohneBremsen.ton")); if (k) { klang.laut = kl(+k.laut || 1, 0.05, 1); klang.stumm = !!k.stumm; } } catch { /* egal */ }
+  function klangStellen(merken) {
+    const l = klang.stumm ? 0 : klang.laut, p = Math.round(l * 100), r = $("laut"); ton.pegel(l); r.value = p; r.style.setProperty("--l", p + "%"); r.setAttribute("aria-valuetext", p + " %");
+    $("ton").className = klang.stumm ? "aus" : l < 0.5 ? "leise" : ""; $("ton").setAttribute("aria-pressed", String(klang.stumm)); if (merken) try { localStorage.setItem("ohneBremsen.ton", JSON.stringify(klang)); } catch { /* egal */ }
+  }
+  function lautstaerke(l) { l = kl(Math.round(l * 20) / 20); klang.stumm = l <= 0; if (l > 0) klang.laut = l; klangStellen(true); }
+  function lauter(d) { lautstaerke((klang.stumm ? 0 : klang.laut) + d); $("klang").classList.add("zeigt"); clearTimeout(klangUhr); klangUhr = setTimeout(() => $("klang").classList.remove("zeigt"), 1400); }
+  function tonKnopf() { klang.stumm = !klang.stumm; if (!klang.stumm && klang.laut < 0.15) klang.laut = 0.5; klangStellen(true); }
+  // Hörprobe, solange nicht gefahren wird
+  function hoerprobe() { if (spiel.zustand === "faehrt" || spiel.zustand === "pause" || klang.stumm) return; ton.start(); ton.laden().then(() => { if (spiel.zustand !== "faehrt") ton.spiel("k-horn", 0.6, 1, T.x); }); }
+  $("ton").addEventListener("click", (e) => { tonKnopf(); if (e.detail) $("ton").blur(); }); // sonst schaltet die Leertaste danach den Ton statt loszufahren
+  $("laut").addEventListener("input", (e) => lautstaerke(e.target.value / 100));
+  $("laut").addEventListener("change", hoerprobe);
+  $("laut").addEventListener("pointerup", () => $("laut").blur());
+  $("klang").addEventListener("wheel", (e) => { e.preventDefault(); if (e.deltaY) lauter(e.deltaY < 0 ? 0.05 : -0.05); }, { passive: false });
+  klangStellen(false);
 
   // Anzeigen
   let hPunkte = -1, hTempo = -1; const kaeseE = $("kaese"); for (let i = 0; i < 12; i++) kaeseE.appendChild(document.createElement("i"));
@@ -1979,5 +2106,5 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   })().catch((e) => { console.error(e); $("laden").textContent = "Das Laden hat nicht geklappt – bitte die Seite neu öffnen."; });
 
   // Griff für die Prüfung (scripts): nur, wenn die Adresse ihn verlangt
-  if (frage.has("pruefen")) window.OhneBremsen = { T, spiel, kam, bild, guete, HI: () => HI, schrittWelt, zeichnen, rundeStellen, groesse, gueteMessen, SPRUENGE, STIMMUNG, BAHN, setzen(s, w) { T.s = s; if (w !== undefined) { spiel.welt = w; document.body.dataset.welt = String(w); } }, halt() { spiel.zustand = "pause"; }, weiter, los, ton, TR, FI, DINGE, LOECHER, kante, ende, selbst, zug: kurvenzug, STRECKE, wahl, streckeWaehlen, mondBogen };
+  if (frage.has("pruefen")) window.OhneBremsen = { T, spiel, kam, bild, guete, HI: () => HI, schrittWelt, zeichnen, rundeStellen, groesse, gueteMessen, SPRUENGE, STIMMUNG, BAHN, setzen(s, w) { T.s = s; if (w !== undefined) { spiel.welt = w; document.body.dataset.welt = String(w); } }, halt() { spiel.zustand = "pause"; }, weiter, los, ton, TR, FI, DINGE, LOECHER, kante, ende, selbst, zug: kurvenzug, STRECKE, wahl, streckeWaehlen, mondBogen, WARNFARBE };
 })();
