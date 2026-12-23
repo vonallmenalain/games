@@ -33,7 +33,8 @@ for (const [name, inhalt] of alleDateien()) {
 const ENDUNGEN = new Set([".html", ".js", ".css", ".webmanifest"]);
 // filme/: die Filme der Startseite (scripts/filme-aufnehmen.mjs).
 // downloads/: die App mit dem Widget des Admins (android/README.md).
-const ORDNER = ["icons", "filme", "bilder", "klang", "downloads"];
+// ohne-bremsen/: Grafiken, Modelle und Klänge der Testfahrt (ohne-bremsen.js).
+const ORDNER = ["icons", "filme", "bilder", "klang", "downloads", "ohne-bremsen"];
 // Was nie mit soll, auch wenn es die Endung hätte. firestore.rules und die
 // Firebase-Konfiguration gehören ins Repository und nach Firebase – nicht auf
 // die Site, wo sie jeder herunterladen könnte.
