@@ -19,6 +19,7 @@
       body[data-welt="1"] { --farbe: #ff5a1f; --farbe2: #ffe0c4; }
       body[data-welt="2"] { --farbe: #4fe0c8; --farbe2: #defcff; }
       body[data-welt="3"] { --farbe: #ffd447; --farbe2: #fff4c9; }
+      body[data-welt="4"] { --farbe: #7fc4ff; --farbe2: #e6f4ff; }
       * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
       html, body { height: 100%; overflow: hidden; background: #0b0a10; color: #fff; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; font-family: "Avenir Next Condensed", "Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif; }
       #bild { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
@@ -45,7 +46,7 @@
       #fahrt { text-align: right; font-style: italic; line-height: 0.85; }
       #tempo { font-size: clamp(40px, 10vmin, 78px); font-weight: 800; font-variant-numeric: tabular-nums; }
       #fahrt span { display: block; font-size: clamp(12px, 2.4vmin, 17px); font-weight: 600; color: var(--farbe2); margin-top: 5px; }
-      #ansage { position: fixed; left: 50%; top: 27%; width: 94vw; text-align: center; pointer-events: none; font-size: min(13.5vw, 118px); line-height: 0.92; font-weight: 900; font-style: italic; letter-spacing: -0.02em; transform: translate(-50%, -50%); opacity: 0; color: #fff; text-shadow: 0 0 34px var(--farbe), 0 5px 0 rgba(0, 0, 0, 0.35), 0 10px 40px rgba(0, 0, 0, 0.6); }
+      #ansage { position: fixed; left: 50%; top: 18%; width: 94vw; text-align: center; pointer-events: none; font-size: min(13.5vw, 118px); line-height: 0.92; font-weight: 900; font-style: italic; letter-spacing: -0.02em; transform: translate(-50%, -50%); opacity: 0; color: #fff; text-shadow: 0 0 34px var(--farbe), 0 5px 0 rgba(0, 0, 0, 0.35), 0 10px 40px rgba(0, 0, 0, 0.6); }
       #ansage.an { animation: wucht 1.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
       @keyframes wucht { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); } 9% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 78% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.14); } }
       #start { inset: 0; display: flex; flex-direction: column; justify-content: flex-end; background: linear-gradient(to top, rgba(8, 7, 14, 0.82), rgba(8, 7, 14, 0) 58%); transition: opacity 0.2s; }
@@ -71,7 +72,7 @@
       #ton svg { width: 25px; height: 25px; } #ton .x { display: none; } #ton.aus .w { display: none; } #ton.aus .x { display: inline; }
       #pause { inset: 0; display: none; place-items: center; background: rgba(8, 7, 14, 0.62); font-size: min(12vw, 74px); font-weight: 900; font-style: italic; text-align: center; }
       body.pause #pause { display: grid; }
-      @media (orientation: portrait) { #ansage { top: 24%; } }
+      @media (orientation: portrait) { #ansage { top: 20%; } }
       @media (max-height: 420px) { #start p { margin-top: 8px; } #ende dl { margin: 8px 0 12px; } #schweben { margin-top: 4px; } }
       @media (prefers-reduced-motion: reduce) { #verlust.an { animation-duration: 0.9s; } }
     </style>
@@ -89,7 +90,7 @@
       <p class="nurLaden" id="laden">Käse aufladen …</p>
       <div class="nurLaden" id="lade"><div id="balken"></div></div>
       <p class="nurTitel">Links oder rechts halten zum Lenken. Tippen, um loszufahren.</p>
-      <p class="nurTitel weg">Was aus Holz ist, darfst du rammen. Ein Auto kostet dich 4 Käse, ein Fels 2. Am besten mit Ton. <span id="best"></span></p>
+      <p class="nurTitel weg">Was aus Holz ist, darfst du rammen. Ein Auto kostet dich 4 Käse, ein Fels 2. Und fall nicht über die Kante. <span id="best"></span></p>
     </div>
     <div id="ende" class="lage">
       <div id="ergRekord"></div>
@@ -101,6 +102,6 @@
     <button id="ton" type="button" aria-label="Ton" aria-pressed="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500z" fill="currentColor" /><path class="w" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" /><path class="x" d="M16 9.500l5 5M21 9.500l-5 5" /></svg>
     </button>
-    <script defer src="ohne-bremsen.js?v=2"></script>
+    <script defer src="ohne-bremsen.js?v=3"></script>
   </body>
 </html>
