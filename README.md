@@ -13621,6 +13621,30 @@ Umzüge, aber nie im Kreis. Nicht mitten in einem Turnier, einem Multiplayer
 oder beim Zuschauen: Dort hängen Versuche und Plätze an der Kennung, mit der
 die Seite begann. Schreiben darf die Zettel nur der Admin (`firestore.rules`).
 
+## Ohne Bremsen: eine Testfahrt (Dezember 2026)
+
+`/ohne-bremsen` (`ohne-bremsen.html`, `ohne-bremsen.js`, Ordner
+`ohne-bremsen/`) ist kein Spiel der Sammlung, sondern ein Versuch: ein
+Käselaster ohne Bremsen, gelenkt mit links und rechts, alles andere passiert
+von selbst. Die Seite ist nirgends verlinkt (`noindex`), steht nicht in der
+Liste der Spiele und lädt `cloud.js` nicht – keine Bestenliste, kein Turnier.
+Die Bestmarke liegt nur im Browser (`ohneBremsen.best`).
+
+* **Drei Welten, zwei harte Wechsel.** Nach knapp 30 Sekunden zerspringt der
+  Tunnel (`TUNNEL.bruch`), dahinter liegt die Vulkanstadt; mitten im Sprung
+  über die Lava (`SPRUNG.wechsel`) kommt die Polarnacht. Danach von vorn,
+  schneller und gespiegelt.
+* **Alles hängt am Weg, nicht an der Uhr.** Gegenverkehr, Felsen und Meteore
+  rechnen ihren Ort aus dem Abstand zum Laster (`wo`). Eine Stelle, die einmal
+  fair ist, ist es bei jedem Tempo. `PLAN` lässt immer eine Spur frei.
+* **Was bersten soll, besteht aus Scherben.** Tunnel, Häuser und Kirchturm
+  sind Netze aus einzelnen Platten; das Auseinanderfliegen rechnet die
+  Grafikkarte (`SCHERBE`).
+* **Grafiken, Modelle, Effektfilme, Geräusche und Musik** sind mit Higgsfield
+  erzeugt und hier klein gerechnet (zusammen gut 9 MB).
+* **Zum Prüfen:** `?auto` fährt selbst, `?q=0.6` legt die Auflösung fest,
+  `?pruefen` legt `window.OhneBremsen` offen.
+
 ## Prüfen
 
     npm run pruefen           die Dateien: Tabelle, Seiten, Service Worker,
