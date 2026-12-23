@@ -115,4 +115,5 @@ export const SPIELE = {
   "castleSiege": ["Burgbelagerung", "Punkte"],
   "marbleMaze": ["Kugellabyrinth", "Punkte"],
   "falconDive": ["Wanderfalke", "Punkte"],
+  "sparklers": ["Wunderkerzen", "Punkte"],
 };

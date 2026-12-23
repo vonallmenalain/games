@@ -10208,6 +10208,105 @@ wohin die Hand lenkt (Viertelmeter mal 16), ob sie in jedem der drei Schritte
 hielt (1, 2, 4) und 8 am Ende. Der Kern rechnet nur mit diesen Werten; beim
 Zuschauen fliegt der Falke Schritt für Schritt neu. Prüfblock 4g108.
 
+### Wunderkerzen (Dezember 2026)
+
+Mit der einen Hand den Kopf tätscheln, mit der anderen den Bauch kreisen: Das
+ist die Idee. Silvesternacht am See, die Turmuhr steht auf eine Minute vor
+zwölf, in jeder Hand eine Wunderkerze. Links läuft ein Ring auf einem Kreis,
+rechts einer auf einer Linie rauf und runter, und **beide Flammen müssen ihrem
+Ring zugleich folgen**. Jede fertig gefahrene Figur steigt als Rakete auf und
+zerplatzt am Himmel genau so, wie man sie gezeichnet hat – schief, wenn man
+schief war. Eine ungenaue Flamme schrumpft; erlischt eine der beiden, ist die
+Runde aus.
+
+**Steuerung.** Je ein Finger führt die Kerze seiner Seite, relativ und eins zu
+eins: Er liegt irgendwo, nichts wird verdeckt. Die Runde beginnt, sobald beide
+liegen. Am Computer nimmt die Maus die Kerze, auf deren Seite man klickt, die
+andere geht mit W A S D oder den Pfeilen; ohne Maus führen W A S D links und
+die Pfeile rechts. Mit Tasten fährt die Kerze dem Licht nach, solange die
+gedrückte Richtung ungefähr stimmt (bis 70° daneben), und findet sanft auf die
+Linie zurück; jede andere Richtung führt davon weg.
+
+**Genauigkeit.** Gemessen wird alle 66 ms je Hand der Abstand der Flamme zum
+hell leuchtenden Stück der Linie um den Ring (`daneben`): 0,24 s hinter dem
+Licht bis 0,17 s davor. Ein Finger, der etwas nachhinkt, aber auf der Linie
+bleibt, verliert also nichts – das gleicht auch träge Bildschirme aus. Bis
+0,13 Einheiten daneben ist es ganz genau, ab 0,54 zählt es nicht mehr (ein
+Kreis hat den Halbmesser 1); nach einer Minute sind es 0,08 und 0,30.
+
+**Punkte.** Auf jeder Figur liegen Perlen: Kupfer 1, Silber 2, Gold 3, je
+nachdem, wie genau der Weg dorthin war. Sind alle golden, gibt es für die Figur
+5 dazu (für die Linie 2). Wer Mitternacht erlebt, bekommt 20. Gut getroffene
+Perlen läuten der Reihe nach die Melodie von «Nehmt Abschied, Brüder».
+
+**Die Figuren wechseln** immer nur auf einer Seite, abwechselnd links und
+rechts. Die nächste steht vorher gestrichelt da, mit Namen und 3, 2, 1 – am
+Anfang 3 s, nach einer Minute 1,9 s lang –, und gewechselt wird erst, wenn die
+laufende Runde fertig ist, also nie mitten im Strich. Die ersten zehn Wechsel
+stehen fest (`PLAN`), danach wird gewürfelt:
+
+| ungefähr ab | links | rechts |
+| --- | --- | --- |
+| 0 s | Kreis | Linie |
+| 12 s | Viereck | |
+| 15 s | | Dreieck |
+| 23 s | Acht | |
+| 29 s | | Linie im Takt: Das Licht springt von Perle zu Perle |
+| 34 s | Stern | |
+| 38 s | | Herz |
+| 46 s | Viereck, das schaukelt | |
+| 48 s | | Kreis im Dunkeln: Die Linie verlischt, nur der Ring bleibt |
+| 55 s | Kreuz oder Tanne | |
+| 58 s | | Acht, die wandert |
+
+Später kommen Sanduhr, Zopf, Schnecke und «atmende» Figuren dazu. Das Licht
+läuft mit 1,55 Einheiten je Sekunde los, nach einer, zwei und drei Minuten sind
+es 2,85, 3,75 und 4,5.
+
+Simuliert mit je 40 Läufen und nachgebildeten Händen (sie schauen hin und her,
+zittern dort mehr, wo sie nicht hinschauen, ziehen einander mit; jeweils die
+Mitte): Neulinge 30 s / 128 Punkte, Geübte 57 s / 360, Könner 107 s / 932. Mit
+Tasten, die zu früh, zu spät oder falsch gedrückt werden: 23, 69 und 98 s.
+Nichts tun oder nur eine Hand bewegen ist nach 3 bis 12 s vorbei. Echte Hände
+sind eher ungeschickter als die nachgebildeten.
+
+**Der versteckte Kniff** (steht nirgends im Spiel): **Kerze an Kerze**. Bringt
+man beide Flammen in der Mitte zusammen (näher als 0,36 Einheiten), zünden sie
+einander an: Beide brennen danach so stark wie ihr Mittel plus 42 %. Der Umweg
+kostet Genauigkeit, rettet aber eine Kerze, die am Ausgehen ist. Danach wirkt
+er 9 s lang nicht.
+
+**Das Bild.** WebGL 2: Berge, Dorf und Kirche werden je Bildgrösse einmal
+gemalt und nach der Stunde eingefärbt – tiefe Nacht, Purpur um Mitternacht,
+Türkis im Pulverdampf, nach zweieinhalb Minuten das erste Morgenrot. Das
+Feuerwerk wird zuerst klein in ein eigenes Bild gemalt; darin spiegelt sich der
+See mit Wellen aus zwei Rauschlagen, und die Kerzen glitzern darauf. Himmel und
+See sind zwei Übersetzungen desselben Shaders, damit jeder Bildpunkt nur
+rechnet, was er braucht. Die Funken der Kerzen sind in jedem Bild neu gewürfelt
+wie bei einer echten Wunderkerze, der glühende Draht zeigt, wie viel Flamme
+noch da ist, und die Lichtspur verrät die Genauigkeit: in der Farbe der Seite,
+wenn es stimmt, rot, wenn nicht. Ohne WebGL (`?ohne-webgl=1`) malt eine
+2D-Leinwand dieselbe Nacht mit einer glatten Spiegelung; bei Kontextverlust
+wird neu aufgebaut, ein Regler senkt bei zähen Geräten die Bildpunkte. Mit
+`prefers-reduced-motion` ruht das Wackeln, und Blitze bleiben schwach.
+
+**Die Gegner** (Platz 1, Bestmarke, im Turnier alle) stehen klein drüben am Ufer
+und malen mit zwei winzigen Kerzen, was ihre Hände damals zur selben Zeit taten;
+ist ihre Runde aus, erlöschen sie. In den Figuren selbst stört so niemand.
+
+**Aufzeichnung** (Fassung `w1`): Der Kern rechnet in festen Schritten von
+33 ms, abwechselnd eine Hand, mit eigenem Sinus aus Grundrechenarten, damit
+jedes Gerät dieselben Zahlen erhält. Gespeichert wird nur, wie weit die Kerze
+vom Licht weg ist (a und b, in 1/32 Einheit), und in c, wo Schluss war. Mit
+genau diesen Zahlen rechnet auch das Spiel; beim Zuschauen entsteht daraus
+derselbe Lauf Schritt für Schritt.
+
+**Prüfung** (Block 4g113): der Pilot in festen Welten, dieselbe Saat = derselbe
+Lauf hoch, quer und ohne WebGL, nichts tun und nur eine Hand, die Punkte je
+Genauigkeit, die feste Folge der Wechsel, dass sich jede Figur lange genug
+ankündigt und das Licht nie springt, zwei Finger, Maus mit Tasten, nur Tasten,
+die Tafel mit der Rechnung und zweimal Zuschauen.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026

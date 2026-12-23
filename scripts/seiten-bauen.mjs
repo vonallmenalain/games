@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-22-31";
+export const FASSUNG = "2026-12-23-1";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -736,6 +736,12 @@ export const SPIELE = [
     titel: "Wanderfalke", buehne: { id: "wfk-stage", klasse: "cm-stage wfk-stage" },
     text: "Flügel anlegen und stürzen, im letzten Augenblick abfangen – ein Wanderfalke fliegt durch ein Alpental, der See glänzt, unter ihm ziehen die Tauben. Halten lässt ihn fallen, bis gegen 390 km/h, loslassen öffnet die Flügel, und der Schwung trägt ihn wieder hinauf. Nur im Sturz und schnell genug schlägt er seine Beute; sie gibt ihm Kraft, und je schneller, desto mehr Punkte. Dazwischen Felsbögen, Seilbahnen, ein Steinadler, Heissluftballone, ein Nebelmeer mit dem nächsten Tal darunter und ein Gewitter in der Nacht.",
     baut: "das Alpental mit See, Dörfern und Bergen, den Wanderfalken Feder für Feder, die Vögel und was ihm im Weg steht",
+  },
+  {
+    seite: "wunderkerzen", spiel: "sparklers", page: "wunderkerzen", js: "wunderkerzen.js",
+    titel: "Wunderkerzen", buehne: { id: "wun-stage", klasse: "cm-stage wun-stage" },
+    text: "Wunderkerzen: Zwei Hände, zwei Figuren, beide zugleich – Silvester am See, eine Minute vor Mitternacht, in jeder Hand eine Wunderkerze. Links ein Kreis, rechts eine Linie rauf und runter: Beide Flammen müssen ihrem Ring folgen, so genau wie möglich. Jede fertige Figur steigt als Rakete auf und zerplatzt am Himmel genau so, wie du sie gezeichnet hast. Neue Figuren kündigen sich an, dann schaukeln, wandern und verlöschen sie. Erlischt eine Kerze, ist die Runde aus.",
+    baut: "wunderkerzen.js",
   },
 ];
 
