@@ -13657,16 +13657,33 @@ Die Bestmarke liegt nur im Browser (`ohneBremsen.best`).
 * **Ende der Fahrt.** `ende` kippt den Laster oder lässt ihn stürzen, `platzt`
   sprengt ihn, `wrack` bringt ihn zum Stehen. Die Welt steht dann still; nur
   was schon in der Luft war, fällt noch herunter (`NACH`).
-* **Schwierigkeit.** Die zweite Runde soll selten sein. Eingestellt ist sie mit
-  nachgebauten Fahrern: `spiel.fahrer` legt sich über den Selbstfahrer und gibt
-  ihm Reaktionszeit und Fehler. Ohne Fehler kommt er verlustfrei durch, es gibt
-  also immer einen Weg. Mit 0,13 s Reaktionszeit schafft er die Runde in rund
-  40 von 100 Fahrten, mit 0,2 s praktisch nie. Nach jeder Änderung an
-  `STRECKE` beides neu messen.
+* **Gefahren früh zeigen, Action daneben.** Nur ausweichen kann, wer die Gefahr
+  sieht. Jeder Fels und jeder Wagen steht `WEITE` Meter vor dem Laster in seiner
+  Spur, das sind 2,2 bis 3,2 Sekunden; Meteoriten schlagen rund 1,4 Sekunden
+  vorher ein. Der Schein am Boden (`warnListe`) liegt noch früher in der
+  richtigen Spur und wird erst nach Feuer und Rauch gezeichnet, ebenso die
+  Gefahr selbst (Dinge mit `!` im Namen). Seine Farbe steht je Welt in
+  `WARNFARBE`: rot, wo es kalt ist, eisblau in der Vulkanstadt und auf dem Mond,
+  wo Rot untergeht. Trümmer fliegen nach oben und zur Seite, vor dem Laster
+  bleibt die Fahrbahn frei (`truemmer`, `bewegen`). Neue Effekte also neben oder
+  über die Strasse setzen, nicht zwischen Laster und Hindernis.
+* **Schwierigkeit.** Die erste Welt soll man nach ein, zwei Versuchen schaffen,
+  danach wird es enger, die zweite Runde soll selten sein. In `STRECKE` haben
+  die ersten drei Welten deshalb zwei Sätze: `runde1` ist luftiger, `danach` ist
+  eng und gilt ab der zweiten Runde. Eingestellt ist das mit nachgebauten
+  Fahrern: `spiel.fahrer` legt sich über den Selbstfahrer. Ohne Fehler kommt er
+  verlustfrei durch, es gibt also immer einen Weg. Ein Fahrer mit
+  Reaktionszeit genügt als Mass aber nicht, weil er alle Hindernisse schon
+  kennt: Er darf eines erst beachten, wenn es in seiner Spur steht und er es
+  0,3 bis 1,2 Sekunden lang gesehen hat (Rauch und Trümmer davor verlängern
+  das). So gemessen schafft ein ungeübter Fahrer die erste Welt fast immer, die
+  zweite in rund 65 von 100 Fahrten, die dritte in rund 35 und die ganze Runde
+  nie; ein mittlerer kommt in etwa 15 von 100 Fahrten in die zweite Runde. Nach
+  jeder Änderung an `STRECKE` neu messen.
 * **Wechselnde Hindernisse.** Welten, Kurven, grosse Szenen und die ersten 230
   Meter sind immer gleich. Dazwischen liegen zwölf Abschnitte, für die in
-  `STRECKE` je vier Fassungen stehen. `streckeWaehlen` nimmt für jede Fahrt und
-  jede Runde neu eine davon, nie zweimal hintereinander dieselbe. Eine Reihe
+  `STRECKE` je vier Fassungen stehen (je Satz). `streckeWaehlen` nimmt für
+  jede Fahrt und jede Runde neu eine davon, nie zweimal hintereinander dieselbe. Eine Reihe
   liest sich so: `312as.|` heisst bei Meter 312 links ein Auto, das aus der
   Mitte kommt, in der Mitte ein Stein, rechts frei. Eine neue Fassung gehört
   einzeln geprüft: Der fehlerfreie Selbstfahrer verliert auf ihr und auf den
@@ -13688,6 +13705,11 @@ Die Bestmarke liegt nur im Browser (`ohneBremsen.best`).
 * **Tiefbass sparsam.** Musik, Motor und Grollen laufen durch ein Filter, das
   den Tiefbass senkt; `bass` und die grossen Explosionen haben einen
   Mindestabstand. So bleibt der Bass den Einschlägen.
+* **Lautstärke.** Neben dem Ton-Knopf steht am Computer ein Regler (nur mit Maus:
+  `hover: hover` und `pointer: fine`), beim Fahren klappt er unter der Maus auf.
+  Auch Pfeil auf und ab, das Mausrad auf dem Regler und M gehen. Am Handy bleibt
+  es beim Knopf. Gespeichert wird in `ohneBremsen.ton`; ganz aufgedreht ist so
+  laut wie vorher.
 * **Grafiken, Modelle, Effektfilme, Geräusche und Musik** sind mit Higgsfield
   erzeugt und hier klein gerechnet (rund 23 MB, davon 8 MB nur für grosse
   Bildschirme). Wird eine Datei unter gleichem Namen ersetzt, die Nummer in
