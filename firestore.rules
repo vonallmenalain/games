@@ -89,7 +89,7 @@ service cloud.firestore {
         + ",stormEye,dulcimer,ropeTeam,fleaCircus,mopedFlip,lighthouse,doppelganger,mirrorCabinet,iceAxe,glowWorm,safeCrack"
         + ",airTraffic,iceDrill,fuseSpark,icePalace,shadowPlay,lampLighter,pianoHoist,bellRinger,appleShot,musketeer,mothFlame"
         + ",kaleidoscope,channelZap,knightRun,seasonRun,foxHunt,kiteFight,potteryWheel,boxingBooth,champagneTray,wreckingBall"
-        + ",flagThrow,swissWrestling,primaDonna,whipCrack,castleSiege,marbleMaze,falconDive,sparklers";
+        + ",flagThrow,swissWrestling,primaDonna,whipCrack,castleSiege,marbleMaze,falconDive,sparklers,noBrakes";
       return namen.split(",");
     }
 

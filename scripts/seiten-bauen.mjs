@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-23-1";
+export const FASSUNG = "2026-12-24-1";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -742,6 +742,12 @@ export const SPIELE = [
     titel: "Wunderkerzen", buehne: { id: "wun-stage", klasse: "cm-stage wun-stage" },
     text: "Wunderkerzen: Zwei Hände, zwei Figuren, beide zugleich – Silvester am See, eine Minute vor Mitternacht, in jeder Hand eine Wunderkerze. Links ein Kreis, rechts eine Linie rauf und runter: Beide Flammen müssen ihrem Ring folgen, so genau wie möglich. Jede fertige Figur steigt als Rakete auf und zerplatzt am Himmel genau so, wie du sie gezeichnet hast. Neue Figuren kündigen sich an, dann schaukeln, wandern und verlöschen sie. Erlischt eine Kerze, ist die Runde aus.",
     baut: "wunderkerzen.js",
+  },
+  {
+    seite: "ohne-bremsen", spiel: "noBrakes", page: "ohne-bremsen", js: "ohne-bremsen.js",
+    titel: "Ohne Bremsen", buehne: { id: "ohb-stage", klasse: "cm-stage ohb-stage" },
+    text: "Ein alter Käselaster, zwölf Laibe und keine Bremsen: Es geht nur noch bergab – links halten, rechts halten, alles andere passiert von selbst. Mitten durch eine Lawine, über weggebrochene Brücken und durch eine Stadt, in der gerade der Vulkan ausbricht, dann hinauf in die Polarnacht, auf den Käsemond und über die Milchstrasse. Was aus Holz ist, zersplittert; Autos und Felsen kosten Käse, und wer über die Kante gerät, stürzt ab. Wie weit kommst du, bevor der letzte Laib davonrollt?",
+    baut: "die Strecke Meter für Meter, fünf Welten, den Laster und alles, was unterwegs in die Luft geht; Bilder, Modelle und Klänge liegen in ohne-bremsen/",
   },
 ];
 
