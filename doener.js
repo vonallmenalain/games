@@ -1021,3 +1021,274 @@
   let hund = null;
   function zeichneHund() { if (!hund) return; const t = state.zeit - hund, b = L.leuteH * 0.5; if (t > 2.4) { hund = null; return; } const k = raus(t / 0.3) * (1 - weich((t - 1.9) / 0.45)), y = L.sims + b * 0.95 * (1 - k) + 3; teil("hundekopf", hundX(), y - (t > 0.55 && t < 0.75 ? b * 0.06 : 0), b, { ton: state.licht, von: b }); }
   const hundX = () => (L.hoch ? L.W * 0.93 - L.leuteH * 0.1 : L.platz[3] + L.platzB * 0.3);
+
+  // ---------------------------------------------------------------------------
+  // Der Spiess
+  // ---------------------------------------------------------------------------
+  /*
+   * fleisch-braun und fleisch-roh sind der abgewickelte Mantel der Rolle. Er
+   * wird in schmalen Streifen um den Zylinder gelegt – roh scheint durch, wo
+   * geschnitten wurde, und bräunt nach –, dann Zeile für Zeile auf die Form
+   * verjüngt, mit dem Licht verrechnet (spiess-licht, zugleich der Umriss)
+   * und oben mit der Kappe geschlossen. Das kostet; darum geschieht es auf
+   * einer eigenen kleinen Fläche und nur in jedem zweiten Bild.
+   */
+  const STREIFEN = 36, BAENDER = 44, TIEF = 0.88;
+  const FORM = [[0, 200], [0.066, 399], [0.167, 457], [0.333, 423], [0.5, 368], [0.667, 323], [0.833, 268], [0.978, 167], [1, 150]];   // Breite je Höhe (von 465 × 900)
+  const formBreite = (v) => { let i = 1; while (i < FORM.length - 1 && FORM[i][0] < v) i += 1; const [a, x] = FORM[i - 1], [b, y] = FORM[i]; return x + (y - x) * (v - a) / (b - a); };
+  let spiessBild = null;
+  function spiessBauen() {
+    const d = Math.min(view.dpr, 2), w = Math.round(L.rolle.w * d), h = Math.round(L.rolle.h * d), auf = (name, bw, bh) => { const c = leinwand(bw, bh), b = quelle.get(name), q = c.getContext("2d"); q.imageSmoothingQuality = "high"; if (b) q.drawImage(b, 0, 0, bw, bh); return c; };
+    const mw = Math.round(w * Math.PI);
+    return { w, h, mw, braun: auf("fleisch-braun", mw, h), roh: auf("fleisch-roh", mw, h), licht: auf("spiess-licht", w, h), kappe: auf("spiess-kappe", w, h * 210 / 900), glatt: leinwand(w, h), fertig: leinwand(w, h), tick: -99, lauf: null };
+  }
+  // Wie braun es an einer Stelle des Mantels ist (in Zwölfteln, weich).
+  function braunBei(S, c) { const u = c - 0.5, i = Math.floor(u), k = weich(u - i); return lerp(kern.braun(S, i), kern.braun(S, i + 1), k); }
+  const juengster = (S, c) => { const i = Math.floor(c); return S.tick - S.schnitt[((i % K.SEKTOREN) + K.SEKTOREN) % K.SEKTOREN]; };
+  function spiessDrehen(S) {
+    if (!spiessBild) spiessBild = spiessBauen();
+    const B = spiessBild; if (B.lauf === S && S.tick - B.tick < 2 && S.tick >= B.tick) return B; B.tick = S.tick; B.lauf = S;
+    const { w, h, mw } = B, q = B.glatt.getContext("2d"), f = B.fertig.getContext("2d"), vorn = S.tick / K.DREHUNG;
+    const mal = (bild, sx, sw, X, Y, hoch) => { const w1 = Math.min(sw, mw - sx); q.drawImage(bild, sx, 0, w1, h * hoch, X, 0, Y * w1 / sw, h * hoch); if (w1 < sw - 0.01) q.drawImage(bild, 0, 0, sw - w1, h * hoch, X + Y * w1 / sw, 0, Y * (1 - w1 / sw), h * hoch); };
+    for (let i = 0; i < STREIFEN; i += 1) {
+      const a0 = Math.asin(-1 + 2 * i / STREIFEN), a1 = Math.asin(-1 + 2 * (i + 1) / STREIFEN), u0 = a0 / TAU + vorn, d = (a1 - a0) / TAU, u = u0 - Math.floor(u0), X = Math.floor(i * w / STREIFEN), Y = Math.ceil(w / STREIFEN) + 1, c = (u + d / 2) * K.SEKTOREN;
+      mal(B.braun, u * mw, d * mw, X, Y, 1); const b = braunBei(S, c);
+      // Frisch geschnitten: Das Rohe erscheint von oben nach unten, dem Messer nach.
+      if (b < 0.985) { q.globalAlpha = 1 - b * b * (1.6 - 0.6 * b); mal(B.roh, u * mw, d * mw, X, Y, TIEF * clamp(juengster(S, c) / 9, 0.12, 1)); q.globalAlpha = 1; }
+    }
+    f.globalCompositeOperation = "source-over"; f.clearRect(0, 0, w, h); const zh = Math.ceil(h / BAENDER);
+    for (let j = 0; j < BAENDER; j += 1) { const y = Math.floor(j * h / BAENDER), b = formBreite((j + 0.5) / BAENDER) / 465 * w * 1.1, m = (0.497 + 0.02 * j / BAENDER) * w; f.drawImage(B.glatt, 0, y, w, zh, m - b / 2, y, b, zh + 1); }
+    f.globalCompositeOperation = "multiply"; f.drawImage(B.licht, 0, 0); f.globalCompositeOperation = "destination-in"; f.drawImage(B.licht, 0, 0); f.globalCompositeOperation = "source-over"; f.drawImage(B.kappe, 0, 0);
+    return B;
+  }
+  let schnittSpur = null;     // der laufende Strich des Messers: { x, y0, y1, los }
+  function zeichneSpiess(S) {
+    const Q = L.rolle, flacker = ruhig() ? 0.5 : 0.5 + 0.28 * Math.sin(state.zeit * 7.3) * Math.sin(state.zeit * 3.1) + 0.12 * Math.sin(state.zeit * 23), an = state.endet ? 1 - state.dunkel : 1, nacht = [0, 0.1, 0.24, 0.2][state.licht];
+    // Die Glut leuchtet auf Grill, Rolle und Blech
+    const glut = (x, y, r, a) => { g.globalAlpha = clamp(a * an, 0, 1); g.drawImage(bGlut(), x - r, y - r * 1.25, r * 2, r * 2.5); };
+    g.globalCompositeOperation = "lighter"; glut(Q.x - Q.w * 0.02, Q.my + Q.h * 0.05, Q.w * 0.95, 0.1 + 0.16 * flacker + nacht); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+    g.drawImage(spiessDrehen(S).fertig, Q.x, Q.y, Q.w, Q.h);
+    g.globalCompositeOperation = "lighter"; glut(Q.x + Q.w * 0.1, Q.my, Q.w * 0.42, 0.10 + 0.14 * flacker + nacht * 0.5); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+    // Der Strich, den das Messer gerade zieht
+    const M1 = schnittSpur; if (M1) { const a = M1.los ? 1 - (state.zeit - M1.los) / 0.2 : 1; if (a <= 0) schnittSpur = null; else { const y0 = clamp(M1.y0, Q.y, Q.u), y1 = clamp(M1.y1, Q.y, Q.u), x = clamp(M1.x, Q.mx - Q.w * 0.2, Q.mx + Q.w * 0.2); if (y1 - y0 > 3) { g.lineCap = "round"; g.globalAlpha = 0.5 * a; g.strokeStyle = "#5a1f10"; g.lineWidth = Q.w * 0.055; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke(); g.globalAlpha = 0.8 * a; g.strokeStyle = "#f0a58c"; g.lineWidth = Q.w * 0.03; g.beginPath(); g.moveTo(x + 1, y0); g.lineTo(x + 1, y1); g.stroke(); g.globalAlpha = 1; } } }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Brett, Rohware, Behälter
+  // ---------------------------------------------------------------------------
+  let nachbild = null;        // das fertige Stück liegt noch einen Augenblick da
+  let brettStoss = 0;
+  const dreh = { wert: 0 };
+  // Die Breite, in der ein Stück auf dem Brett liegt (die Bilder sind
+  // verschieden breit, das Gemüse soll gleich gross bleiben).
+  const BRETTBREITE = { salat0: 0.92, salat1: 1.12, salat2: 1.2, salat3: 1.2, tomate0: 0.78, tomate1: 1.02, tomate2: 1.12, tomate3: 1.14, "tomate-matsch": 1.05, zwiebel0: 0.8, zwiebel1: 0.8, zwiebel2: 0.8, zwiebel3: 1.05, zwiebel4: 1.1, dose0: 0.66, dose1: 0.66 };
+  function brettName(B) {
+    if (B.art === kern.SALAT) return `salat${Math.min(3, B.n)}`;
+    if (B.art === kern.TOMATE) return B.matsch ? "tomate-matsch" : `tomate${Math.min(3, B.n)}`;
+    if (B.art === kern.ZWIEBEL) return B.da !== 3 ? (B.da ? "zwiebel1" : "zwiebel0") : B.n >= 4 ? "zwiebel4" : B.n >= 1 ? "zwiebel3" : "zwiebel2";
+    return B.offen ? "dose1" : "dose0";
+  }
+  const kurzHoch = () => Math.min(L.stueck, L.brett.h * 0.84);
+  function zeichneBrettstueck(B, x, y, b0, a = 1) {
+    const n = brettName(B), b = b0 * (BRETTBREITE[n] || 1), A = ANKER[n], h = b * hoeheVon(n), yy = A ? y + h / 2 : y;
+    if (a >= 1) schatten(x, y + h * 0.42, b * 0.9, 0.42); teil(n, x, yy, b, a < 1 ? { a } : null);
+    if (B.art === kern.SALAT && B.n < 3) {
+      // Wo schon geschnitten ist
+      g.lineCap = "round"; for (let i = 0; i < 10; i += 1) if (B.da & (1 << i)) { const v = ((i % 5) + 0.5) / 5 - 0.5, l = 0.42 * Math.sqrt(Math.max(0.1, 1 - (v * 1.7) ** 2)) * b0; for (const [f, w, d] of [["rgba(28,52,10,0.6)", 0.03, 0], ["rgba(240,255,200,0.75)", 0.012, 0.018]]) { g.strokeStyle = f; g.lineWidth = b0 * w; g.beginPath(); const p = (v * 0.86 + d) * b0; if (i < 5) { g.moveTo(x + p, y - l); g.lineTo(x + p, y + l); } else { g.moveTo(x - l, y + p); g.lineTo(x + l, y + p); } g.stroke(); } }
+    }
+    if (B.art === kern.MAIS && !B.offen) {
+      // So weit ist der Deckel schon auf
+      const k = clamp((B.n + dreh.wert) / K.VIERTEL, 0, 1), cy = y - h / 2 + b * 0.235, rx = b * 0.4, ry = b * 0.17; if (k > 0) { g.lineCap = "round"; g.strokeStyle = "rgba(20,14,4,0.8)"; g.lineWidth = b * 0.06; g.beginPath(); g.ellipse(x, cy, rx, ry, 0, -Math.PI / 2, -Math.PI / 2 + TAU * k); g.stroke(); g.strokeStyle = "#ffcf2e"; g.lineWidth = b * 0.026; g.stroke(); }
+    }
+  }
+  function zeichneBrett(S) {
+    const { x, y } = L.brettMitte, b = kurzHoch(), B = S.brett; brettStoss *= 0.78;
+    if (nachbild) { const k = (state.zeit - nachbild.t0) / 0.26; if (k >= 1) nachbild = null; else zeichneBrettstueck(nachbild.B, x, y, b, 1 - k ** 3); }
+    if (B && !fliegtAufs) zeichneBrettstueck(B, x + wackelt("brett"), y + brettStoss, b);
+  }
+  let fliegtAufs = false;
+  function zeichneRoh(S) {
+    for (let i = 1; i < 5; i += 1) {
+      const Q = L.roh[i]; if (!(S.offen & (1 << i)) || !da(ROH[i])) continue;
+      const hv = hoeheVon(ROH[i]), b = Math.min(Q.w * 0.8, L.rohH / Math.max(1, hv)) * (i === 4 ? 0.92 : 1), voll = S.vorrat[i] >= K.VOLL, neu = raus((state.zeit - (neuSeit.get(i) ?? -9)) / 0.5), x = Q.mx + wackelt(`roh${i}`), y = Q.u - Q.h * 0.05 - (1 - neu) * 70;
+      schatten(x, Q.u - Q.h * 0.05, b, 0.45); teil(ROH[i], x, y, b, { ton: state.licht, a: voll ? 0.45 : 1 });
+    }
+  }
+  // Die Haufen im Behälter: wo die n-te Portion liegt
+  const HAUFEN = [[-0.19, 0.16], [0.19, 0.13], [0, 0.24], [-0.17, -0.04], [0.18, -0.06], [0, 0.03]];
+  const unterwegs = [0, 0, 0, 0, 0];
+  const beMitte = (i) => { const V = L.behaelter[i]; return { x: V.mx, y: V.y + L.beB * 0.415 }; };
+  // Ein Haufen in fester Reihenfolge: hinten zuerst, dann vorn darüber.
+  function haufen(i, n, trocken) {
+    const b = L.beB, w = Math.max(2, Math.round(b * view.dpr)), key = `haufen|${i}|${n}|${trocken}|${w}|${state.licht}`; const alt = geholt(key); if (alt) return alt;
+    const c = leinwand(w, w), q = c.getContext("2d"), pb = w * 0.55; q.imageSmoothingQuality = "high";
+    const l = Array.from({ length: n }, (_, k) => k).sort((a, z) => HAUFEN[a][1] - HAUFEN[z][1]);
+    for (const k of l) { const name = i === 0 && k < Math.ceil(trocken / 3) ? "p-fleisch-trocken" : `p-${PORTION[i]}${1 + (k % 2)}`, B = quelle.get(name) || quelle.get(`p-${PORTION[i]}1`); if (!B) continue; const ph = pb * B.naturalHeight / B.naturalWidth; q.drawImage(B, w * (0.5 + HAUFEN[k][0] * 0.86) - pb / 2, w * (0.5 + HAUFEN[k][1] * 0.86) - ph * 0.56, pb, ph); }
+    toenen(q, w, w, state.licht); return merken(key, c);
+  }
+  function zeichneBehaelter(S) {
+    for (let i = 0; i < 5; i += 1) {
+      const V = L.behaelter[i], M1 = beMitte(i), zu = !(S.offen & (1 << i)), auf = zu ? 0 : raus((state.zeit - (neuSeit.get(i) ?? -9)) / 0.6), wk = wackelt(`b${i}`), b = L.beB;
+      if (!zu) {
+        const n = clamp(kern.bestand(S, i) - unterwegs[i], 0, 6); let tr = 0; if (!i) for (const t of S.fleisch) if (t - S.tick < HZ * 8) tr += 3;
+        if (n) g.drawImage(haufen(i, n, tr), M1.x - b / 2 + wk, M1.y - b / 2, b, b);
+        else if (wk) { g.globalAlpha = 0.6; oval(g, M1.x + wk, M1.y, b * 0.24, b * 0.17); g.strokeStyle = "#ffffff"; g.lineWidth = 2.5; g.stroke(); g.globalAlpha = 1; }
+      }
+      // Der Deckel, bis es die Zutat gibt; dann hebt er sich weg.
+      if (zu || auf < 1) teil("deckel", V.mx, V.y + b * 0.463 - auf * V.h * 0.8, b, { a: 1 - auf, von: b, dreh: -auf * 0.5 || 0.0001, ton: state.licht });
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Brotgrill, Packplatz, Saucen, Çay
+  // ---------------------------------------------------------------------------
+  function zeichneGrill(S) {
+    for (let i = 0; i < 2; i += 1) {
+      const s = S.grill[i]; if (s < 0) continue;
+      const O = L.laibOrt[i], t = S.tick - s, auf = raus(t / HZ / 0.16), b = L.laib, x = O.x + wackelt(`grill${i}`), y = O.y - (1 - auf) * 22, gold = weich((t - K.GOLD * 0.35) / (K.GOLD * 0.65)), sch = weich((t - K.RAUCH) / (K.SCHWARZ - K.RAUCH));
+      // Fertig: Das Brot bläht sich und hebt sich ein wenig.
+      const p = t >= K.GOLD && t < K.RAUCH && !ruhig() ? 1.5 + (Math.sin((t - K.GOLD) / HZ * 5) * 0.5 + 0.5) * 2.6 : 0;
+      schatten(x, O.y + 1, b * 0.96, 0.5); if (gold < 1) teil("brot-hell", x, y, b); if (gold > 0 && sch < 1) teil("brot-gold", x, y - p, b * (p ? 1.03 : 1), { a: gold, von: b }); if (sch > 0) teil("brot-schwarz", x, y, b, { a: sch });
+    }
+  }
+  // Wo was in der Tasche liegt (Anteile der Taschenbreite und -höhe)
+  const FUELL = [[1, 0, -0.23, 0.10], [4, 0, 0.27, 0.08], [0, 0, -0.06, 0.04], [2, 0, 0.13, 0.14], [3, 0, -0.2, 0.2], [0, 1, 0.05, 0.2]];
+  const TV = 459 / 700;
+  const packBild = { key: "", c: null };
+  const strangPunkt = (i, k, b) => { const u = k * 5 + i * 0.7, v = Math.abs((u % 2) - 1) * 2 - 1; return [(-0.33 + 0.66 * k) * b, (-0.02 + 0.03 * i + 0.055 * v) * b]; };
+  // Die Tasche mit allem darin, in eine eigene Fläche gemalt und nur bei
+  // Änderung neu. (0, 0) ist Mitte unten.
+  function tasche(D, b) {
+    const sicht = (i, k) => !(D.kommt && (D.kommt[i * 2 + k] || 0) > state.zeit), F = FUELL.map(([i, k]) => (i ? D.g & (1 << (i - 1)) : D.f > k) && sicht(i, k) ? 1 : 0), key = `${Math.round(b * 4)}|${F.join("")}|${D.s.join(",")}|${view.dpr}`;
+    if (packBild.key === key) return packBild.c; packBild.key = key;
+    const d = view.dpr, w = Math.ceil(b * 1.06 * d), h = Math.ceil(b * 0.92 * d); let c = packBild.c; if (!c || c.width !== w || c.height !== h) c = packBild.c = leinwand(w, h);
+    const q = c.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, w, h); q.setTransform(d, 0, 0, d, w / 2, h - 1); q.imageSmoothingQuality = "high"; const th = b * TV, top = -th;
+    const bild = (name, x, y, bw) => { const s = stueck(name, bw); if (s) q.drawImage(s, x, y, bw, bw * s.height / s.width); };
+    bild("tasche-hinten", -b / 2, top, b);
+    FUELL.forEach(([i, k, dx, dy], j) => { if (!F[j]) return; const bw = b * 0.36, n = `p-${PORTION[i]}${1 + (j % 2)}`; bild(n, dx * b - bw / 2, top + dy * th - bw * 0.35, bw); });
+    q.lineCap = q.lineJoin = "round";
+    for (let i = 0; i < 3; i += 1) if (D.s[i] > 0) { const S1 = SAUCE[i], bis = Math.min(1, D.s[i] / K.SAUCE_VOLL), n = Math.max(2, Math.ceil(40 * bis)); for (const [f, lw, dy] of [["rgba(60,16,6,0.35)", 0.052, 0.016], [S1.tief, 0.046, 0.007], [S1.farbe, 0.039, 0], [S1.hell, 0.011, -0.009]]) { q.strokeStyle = f; q.lineWidth = b * lw; q.beginPath(); for (let j = 0; j <= n; j += 1) { const [x, y] = strangPunkt(i, bis * j / n, b); q.lineTo(x, top + th * 0.1 + y + dy * b); } q.stroke(); } }
+    bild("tasche-vorne", -b / 2, top, b); return c;
+  }
+  function zeichneDoener(D, x, y, b, hebt = 0) { const c = tasche(D, b), w = c.width / view.dpr, h = c.height / view.dpr; if (hebt) schatten(x, y + b * 0.06, b * 0.9, 0.35); g.drawImage(c, x - w / 2, y - h + 1, w, h); }
+  let packSeit = -9;
+  const packOrt = () => { const z = zieht && zieht.was === "doener" ? zieht : null; return { x: L.packX + (z ? z.dx : 0) + wackelt("pack"), y: L.packU + (z ? z.dy : 0), hebt: z ? 1 : 0 }; };
+  function zeichnePack(S) {
+    const D = S.brot; if (!D || state.zeit < packSeit || (zieht && zieht.was === "doener")) return; const o = packOrt(); zeichneDoener(D, o.x, o.y, L.doener);
+    // Der Abwurf lädt ein, wenn der Döner darüber ist (zeichneZug).
+  }
+  function zeichneZug(S) {
+    if (!zieht) return;
+    if (zieht.was === "doener" && S.brot) {
+      if (zieht.weg) { g.strokeStyle = "#ffffff"; g.lineWidth = 3; oval(g, L.muell.mx, L.muell.my, L.muell.w * 0.6, L.muell.w * 0.48); g.stroke(); }
+      const o = packOrt(); zeichneDoener(S.brot, o.x, o.y, L.doener, 1);
+    } else if (zieht.was === "tee" && S.tee) teil("tee", zieht.x, zieht.y + 14, teeB());
+  }
+  const flB = (i) => L.flascheH / hoeheVon(`flasche-${SAUCE[i].id}`);
+  function zeichneSaucen(S) {
+    if (!(S.offen & 32)) return; const neu = raus((state.zeit - (neuSeit.get(5) ?? -9)) / 0.6);
+    for (let i = 0; i < 3; i += 1) {
+      const n = `flasche-${SAUCE[i].id}`, Q = L.saucen[i], b = flB(i); if (!da(n)) continue;
+      if (S.sauce[i] && S.brot) {
+        // Die Flasche steht kopfüber über dem Brot und legt ihren Strang.
+        const [dx, dy] = strangPunkt(i, Math.min(1, S.brot.s[i] / K.SAUCE_VOLL), L.doener), x = L.packX + dx, y = L.packU - L.doener * TV * 0.9 + dy, h = L.flascheH * 0.8, f = L.doener * 0.13;
+        g.strokeStyle = SAUCE[i].tief; g.lineWidth = L.doener * 0.042; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y - f); g.lineTo(x, y); g.stroke(); g.strokeStyle = SAUCE[i].farbe; g.lineWidth = L.doener * 0.032; g.stroke();
+        const w = Math.PI + 0.34, pump = 1 + 0.025 * Math.sin(state.zeit * 44); teil(n, x - Math.sin(w) * h, y - f + Math.cos(w) * -h * -1, b * 0.8, { dreh: w, von: b, sx: pump }); continue;
+      }
+      schatten(Q.mx, L.flascheU, b * 1.05, 0.45 * neu); teil(n, Q.mx + wackelt(`s${i}`), L.flascheU - (1 - neu) * 130, b, { ton: state.licht });
+    }
+  }
+  const teeB = () => Math.min(L.tee.w * 0.72, L.tee.h * 0.84 / hoeheVon("tee"), L.B * 0.13);
+  const teeOrt = (k, n) => { const Q = L.tee, b = teeB(); return L.hoch ? { x: Q.mx + (k - (n - 1) / 2) * b * 1.05, y: Q.u - 3 } : { x: Q.mx, y: Q.u - 2 - (Q.h > b * hoeheVon("tee") * 2 ? k * Q.h * 0.48 : 0) }; };
+  function zeichneTee(S) {
+    if (!da("tee")) return; const b = teeB(), n = S.tee - (zieht?.was === "tee" ? 1 : 0);
+    for (let k = 0; k < n; k += 1) { const o = teeOrt(k, n), auf = k === n - 1 ? raus((state.zeit - (neuSeit.get(6) ?? -9)) / 0.4) : 1; schatten(o.x, o.y, b, 0.45); teil("tee", o.x + wackelt("tee"), o.y - (1 - auf) * 46, b, { ton: state.licht }); }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Messer und zeigende Hand
+  // ---------------------------------------------------------------------------
+  const klinge = { x: 0, y: 0, dreh: 0, an: 0, seit: -9 }, saebel = { x: 0, y: 0, dreh: 0, an: 0, seit: -9 };
+  function zeichneMesser(S, dt, welches) {
+    // Das lange lehnt am Tropfblech, das Kochmesser liegt auf dem Brett – bis
+    // eine Hand es nimmt. Beim Schneiden folgt es dem Finger.
+    const lang = welches === "lang", M1 = lang ? saebel : klinge, SP = L.spiess, b = lang ? L.rolle.w * 1.12 : L.brettB * 0.42;
+    const r = lang ? { x: L.rolle.mx + L.rolle.w * 0.2, y: L.rolle.u + (SP.u - L.rolle.u) * 0.72, dreh: 0.1 } : { x: L.brett.mx + L.brettB * 0.26, y: L.brettU - L.brettB * 0.06, dreh: -0.5 };
+    const los = !M1.an && state.zeit - M1.seit > 0.4, z = los ? r : M1, k = M1.sx === undefined ? 1 : 1 - Math.exp(-dt / (los ? 0.08 : 0.02));
+    M1.sx = naeher(M1.sx ?? r.x, z.x, k); M1.sy = naeher(M1.sy ?? r.y, z.y, k); M1.sd = naeher(M1.sd ?? r.dreh, z.dreh, los ? k : 1 - Math.exp(-dt / 0.04)); if (dt <= 0 && M1.sx === undefined) M1.sx = r.x;
+    if (!lang && S.brett && S.brett.art === kern.MAIS && los) return;
+    teil(lang ? "messer-lang" : "messer-koch", M1.sx, M1.sy, b, { dreh: M1.sd || 0.001, von: b });
+  }
+  let hinweis = null;
+  function hinweisTakt(S, dt) {
+    if (state.phase !== "spiel" || state.endet || !S) { hinweis = null; return; }
+    const r = kern.rat(S), name = !r ? "" : r.was === "brett" ? `brett${r.i}` : r.was, ort = r ? `${name}|${r.was === "geben" ? 0 : r.i}` : "";
+    if (ort !== state.ratWas) { state.ratWas = ort; state.ratSeit = state.zeit; }
+    // In den ersten Runden sofort, später nur, wenn jemand ratlos dasteht.
+    const kann = state.gekonnt.has(name), nach = state.neuling ? (kann ? 8 : 0.7) : (kann ? 1e9 : 7), zeigen = r && !griffe.size && state.zeit - Math.max(state.ratSeit, state.tatSeit) > nach;
+    if (zeigen) { if (!hinweis || hinweis.ort !== ort) hinweis = { ort, r, t0: state.zeit, a: hinweis?.a || 0 }; hinweis.a = Math.min(1, hinweis.a + dt * 4); } else if (hinweis) { hinweis.a -= dt * 7; if (hinweis.a <= 0) hinweis = null; }
+  }
+  function zeichneHinweis(S) {
+    if (!hinweis) return; const { r, t0, a } = hinweis, t = state.zeit - t0, gr = clamp(L.B * 0.15, 50, 96), al = 0.92 * a; let x = 0, y = 0, d = 0, b = al;
+    const ring = (rx, ry, rr, ra) => { g.globalAlpha = ra; g.strokeStyle = "#ffffff"; g.lineWidth = 3; oval(g, rx, ry, rr, rr); g.stroke(); g.globalAlpha = 1; };
+    const spur = (m, ra) => { g.globalAlpha = ra; g.lineCap = "round"; for (const [f, w] of [["rgba(20,8,4,0.35)", 9], ["#ffffff", 5]]) { g.strokeStyle = f; g.lineWidth = w; g.beginPath(); m(); g.stroke(); } g.globalAlpha = 1; };
+    const tippen = (mx, my) => { const k = (t * 0.95) % 1; d = k > 0.35 && k < 0.65 ? 1 : 0; x = mx; y = my + (d ? 0 : 10 * Math.abs(k - 0.5) * 2); if (d) ring(mx, my, gr * 0.36 * ((k - 0.35) / 0.3 + 0.4), al * 0.8); };
+    const strich = (x0, y0, x1, y1, dauer = 0.95, anteil = 0.62) => { const k = (t / dauer) % 1, u = weich(k / anteil); x = lerp(x0, x1, u); y = lerp(y0, y1, u); d = 1; b = al * (k < 0.1 ? k * 10 : k > 0.82 ? (1 - k) / 0.18 : 1); spur(() => { g.moveTo(x0, y0); g.lineTo(x, y); }, b * 0.75); };
+    if (r.was === "fleisch") strich(L.rolle.mx, L.rolle.y + L.rolle.h * 0.1, L.rolle.mx + L.rolle.w * 0.04, L.rolle.y + L.rolle.h * 0.9, 1.25);
+    else if (r.was === "brotauf" || r.was === "brotab" || r.was === "brotweg") tippen(L.laibOrt[r.i].x, L.laibOrt[r.i].y - L.laib * 0.4);
+    else if (r.was === "roh") tippen(L.roh[r.i].mx, L.roh[r.i].my);
+    else if (r.was === "zutat") tippen(beMitte(r.i).x, beMitte(r.i).y);
+    else if (r.was === "weg") tippen(L.muell.mx, L.muell.my);
+    else if (r.was === "geben") strich(L.packX, L.packU - L.doener * 0.4, lerp(L.packX, L.platz[r.i], 0.95), L.sims - L.leuteH * 0.2, 1.15);
+    else if (r.was === "sauce") { const Q = L.saucen[r.i], k = (t % 1.7) / 1.7; d = k > 0.22 && k < 0.8 ? 1 : 0; x = Q.mx; y = L.flascheU - L.flascheH * 0.45 + (d ? 0 : 9); if (d) spur(() => { g.arc(x, y, gr * 0.4, -1.57, -1.57 + TAU * (k - 0.22) / 0.58); }, al); }
+    else if (r.was === "brett") {
+      const { x: bx, y: by } = L.brettMitte, q0 = kurzHoch(), B = S.brett;
+      if (r.i === kern.SALAT) { let c = 0; while (c < 4 && B && B.da & (1 << c)) c += 1; const q = bx + ((c + 0.5) / 5 - 0.5) * q0 * 0.86; strich(q, by - q0 * 0.5, q, by + q0 * 0.48, 0.85); }
+      else if (r.i === kern.TOMATE) { const q = bx + ((B?.n || 0) - 1) * q0 * 0.17; strich(q, by - q0 * 0.5, q, by + q0 * 0.48, 0.62, 0.34); }
+      else if (r.i === kern.ZWIEBEL) { if (B && B.da !== 3) { const s1 = B.da & 1 ? 1 : -1; strich(bx, by, bx + s1 * q0 * 0.7, by, 0.9); } else { const k = (t * 3.4) % 1; d = k > 0.5 ? 1 : 0; x = bx; y = by + (d ? 0 : -14); } }
+      else { const w = t * 3.4, rx = q0 * 0.42, ry = q0 * 0.3; x = bx + Math.cos(w) * rx; y = by + Math.sin(w) * ry; d = 1; spur(() => { g.ellipse(bx, by, rx, ry, 0, w - 2.4, w); }, al * 0.7); }
+    }
+    teil("hand", x, y, gr, { a: b, von: gr, sx: 1 - 0.07 * d, sy: 1 - 0.07 * d });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Die Ansagen
+  // ---------------------------------------------------------------------------
+  const ANSAGEN = {
+    tomate: "Neu: Tomaten. Schnell schneiden!", zwiebel: "Neu: Zwiebeln. Schälen, dann hacken.", mais: "Neu: Mais. Die Dose rundherum öffnen.", sauce: "Neu: Saucen. Drücken und halten.",
+    ohne: "Durchgestrichen heisst: ohne!", car: "Ein Reisecar! Alle wollen dasselbe.", kuh: "Die Kuh isst kein Fleisch.", doppelt: "Neu: doppelt Fleisch.", wieimmer: "Stammgäste nehmen immer dasselbe.", match: "Das Match ist aus!", kurier: "Der Kurier holt zwei Döner.", zwei: "Neu: zwei Saucen in einem Döner.",
+  };
+  const ANSAGEBILD = { tomate: "tomate0", zwiebel: "zwiebel0", mais: "dose0", sauce: "flasche-kraeuter", doppelt: "p-fleisch1" };
+  function sagen(was, dauer = 4.4) { if (state.demo || state.stumm || !ANSAGEN[was]) return; state.ansage = { was, text: ANSAGEN[was], t0: state.zeit, dauer }; }
+  function zeichneAnsage() {
+    const A = state.ansage; if (!A || state.endet) return; const t = state.zeit - A.t0; if (t > A.dauer) { state.ansage = null; return; }
+    const auf = raus(t / 0.25), zu = weich((t - A.dauer + 0.3) / 0.3); let gr = clamp(L.B * 0.039, 14, 24); g.font = `800 ${gr}px ${SATZ}`; const bild = ANSAGEBILD[A.was] && da(ANSAGEBILD[A.was]) ? ANSAGEBILD[A.was] : "", max = L.W - 20; let w = g.measureText(A.text).width + gr * (bild ? 3.3 : 1.8); if (w > max) { gr *= max / w; w = max; g.font = `800 ${gr}px ${SATZ}`; }
+    // Auf dem Sims, zwischen den Leuten und dem Brett: Dort verdeckt es weder Bon noch Station.
+    const h = gr * 2, x = L.hoch ? L.W / 2 : L.platz[1] + L.platzB / 2, y = L.sims + h * 0.55 + (1 - auf) * 12; g.globalAlpha = auf * (1 - zu); g.fillStyle = "rgba(20,8,4,0.3)"; rund(g, x - w / 2 + 2, y - h / 2 + 3, w, h, h * 0.3); g.fill(); g.fillStyle = "#fffaf0"; rund(g, x - w / 2, y - h / 2, w, h, h * 0.3); g.fill(); g.fillStyle = "#2a160c"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(A.text, x + (bild ? gr * 0.85 : 0), y + gr * 0.05); g.globalAlpha = 1;
+    if (bild) { const v = hoeheVon(bild), bw = Math.min(gr * 1.7, gr * 1.7 / v); teil(bild, x - w / 2 + gr * 1.25, y + (ANKER[bild] ? bw * v / 2 : 0), bw, { a: auf * (1 - zu) }); }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Ein Bild
+  // ---------------------------------------------------------------------------
+  let bildDt = 0.016;
+  function zeichnen() {
+    if (!L || !bereit) return; const S = lauf(); if (!S) return; const dt = bildDt, F = L.fenster;
+    g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+    const u = (state.zeit - state.lichtSeit) / 3, z1 = zeitDa(state.licht), z0 = zeitDa(state.lichtAlt), blend = u < 1 && z0 !== z1;
+    const ganz = (c, y) => g.drawImage(c, 0, Math.round(y * view.dpr) / view.dpr, c.width / view.dpr, c.height / view.dpr);
+    ganz(ebStrasse(blend ? z0 : z1), F.y); if (blend) { g.globalAlpha = weich(u); ganz(ebStrasse(z1), F.y); g.globalAlpha = 1; } else if (ebenen.size > 4) for (const k of [...ebenen.keys()]) if (/^(strasse|buehne)\d/.test(k) && !k.endsWith(z1)) ebenen.delete(k);
+    zeichneSchau(); if (state.licht === 3) zeichneSchnee(blend ? weich(u) : 1);
+    zeichneLeute(S); zeichneHund();
+    const zu = state.endet ? weich((state.zeit - state.endet - 1.55) / 0.75) : 0; if (zu > 0) { const c = ebLaden(); g.drawImage(c, 0, F.y - (1 - zu) * (F.h + 8), c.width / view.dpr, c.height / view.dpr); }
+    ganz(ebBuehne(blend ? z0 : z1), 0); if (blend) { g.globalAlpha = weich(u); ganz(ebBuehne(z1), 0); g.globalAlpha = 1; }
+    if (schau && !schau.d.v) { const b = L.fenster.h * 0.15; teil(schau.d.n, schau.x, L.sims + L.s * 40 - Math.abs(Math.sin(state.zeit * 11)) * b * 0.04, b, { ton: state.licht }); }
+    if (!state.endet || zu < 1) zeichneBons(S);
+    zeichneSpiess(S); zeichneMesser(S, dt, "lang");
+    zeichneBrett(S); zeichneMesser(S, dt, "koch"); zeichneBehaelter(S); zeichneRoh(S); zeichneGrill(S); zeichneTee(S); zeichnePack(S);
+    zeichneTeile(false); zeichneSaucen(S); zeichneFlug(); zeichneTeile(true); zeichneZug(S);
+    if (!state.endet) { zeichneBlasen(); zeichneAnsage(); zeichneHinweis(S); }
+    zeichneZahlen();
+    // Feierabend: Das Licht geht aus, nur die Glut glimmt noch nach.
+    if (state.dunkel > 0.01) { g.fillStyle = `rgba(8,6,16,${0.6 * state.dunkel})`; g.fillRect(0, 0, L.W, L.H); }
+  }
