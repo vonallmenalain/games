@@ -69,8 +69,8 @@
       // Wann was neu ist (Nummer des Kunden)
       NEU: { 4: "tomate", 6: "zwiebel", 8: "mais", 10: "sauce", 12: "ohne", 15: "car", 21: "doppelt", 24: "wieimmer", 25: "match", 29: "kurier", 31: "zwei" },
       // Abstand zum nächsten Kunden und Geduld (Sekunden), Stützpunkte nach Nummer
-      ABSTAND: [[4, 8.8], [9, 7.8], [18, 6.9], [28, 5.6], [40, 3.75], [55, 2.55], [75, 1.7]],
-      GEDULD: [[1, 48], [3, 36], [4, 31], [9, 25.5], [18, 22], [28, 18], [40, 12.6], [55, 8.8], [75, 5.5]],
+      ABSTAND: [[4, 8.8], [9, 7.8], [18, 6.9], [28, 5.6], [40, 3.75], [55, 2.55], [66, 1.8], [76, 1.2]],
+      GEDULD: [[1, 48], [3, 36], [4, 31], [9, 25.5], [18, 22], [28, 18], [40, 12.6], [55, 8.8], [66, 6.2], [76, 4]],
     };
     const linie = (P, n) => {
       if (n <= P[0][0]) return P[0][1];
@@ -1075,13 +1075,13 @@
   let flug = [];
   function fliegt(name, x0, y0, x1, y1, b0, b1, dauer, o = {}) { if (state.stumm) { o.nach?.(); return; } flug.push({ name, x0, y0, x1, y1, b0, b1, dauer, t0: state.zeit + (o.spaet || 0), hoch: o.hoch ?? 40, dreh: o.dreh || 0, dreh0: o.dreh0 || 0, nach: o.nach || null, blass: o.blass || 0 }); }
   function zeichneFlug() {
-    if (!flug.length) return; const bleibt = [];
-    for (const f of flug) {
+    if (!flug.length) return; const alt = flug, bleibt = []; flug = [];
+    for (const f of alt) {
       const k = (state.zeit - f.t0) / f.dauer; if (k < 0) { bleibt.push(f); continue; } if (k >= 1) { f.nach?.(); continue; }
       const e = f.hoch > 0 ? k : k * k, x = lerp(f.x0, f.x1, e), y = lerp(f.y0, f.y1, e) - Math.sin(k * Math.PI) * f.hoch, b = lerp(f.b0, f.b1, k);
       teil(f.name, x, y, b, { von: Math.max(f.b0, f.b1), dreh: f.dreh0 + f.dreh * k, sx: 1, a: f.blass ? 1 - f.blass * k : 1 }); bleibt.push(f);
     }
-    flug = bleibt.concat(flug.filter((f) => f.neu));
+    flug = bleibt.concat(flug);
   }
   let zahlen = [];
   function zahl(text, x, y, gr, farbe, dauer = 1.1, spaet = 0) { if (!state.stumm) zahlen.push({ text, x, y, gr, farbe, dauer, t0: state.zeit + spaet }); }
@@ -1099,3 +1099,108 @@
   const wackel = new Map();
   const ruettle = (was) => { if (!state.stumm) wackel.set(was, state.zeit); };
   const wackelt = (was) => { const t = state.zeit - (wackel.get(was) ?? -9); return t > 0.34 ? 0 : Math.sin(t * 46) * 4.5 * (1 - t / 0.34); };
+
+
+  // ---------------------------------------------------------------------------
+  // Die Bons
+  // ---------------------------------------------------------------------------
+  // Die fünf Zutaten als Zeichen, unterscheidbar an der Form.
+  function warenZeichen(q, i, x, y, r) {
+    q.save(); q.translate(x, y); q.lineCap = q.lineJoin = "round";
+    if (i === 0) { for (let k = -1; k <= 1; k += 1) { q.save(); q.translate(0, k * r * 0.62); q.rotate(-0.12); rund(q, -r * 0.92, -r * 0.27, r * 1.84, r * 0.54, r * 0.2); q.fillStyle = k ? "#8f4a1e" : "#b5672c"; q.fill(); q.fillStyle = "rgba(255,214,150,0.65)"; q.fillRect(-r * 0.66, -r * 0.15, r * 0.9, r * 0.11); q.restore(); } }
+    else if (i === 1) { q.beginPath(); for (let k = 0; k <= 26; k += 1) { const a = k / 26 * TAU, w = r * (0.86 + 0.14 * Math.sin(a * 7)); q.lineTo(Math.cos(a) * w, Math.sin(a) * w); } q.closePath(); q.fillStyle = "#6db02a"; q.fill(); q.strokeStyle = "#3f7a14"; q.lineWidth = r * 0.1; q.stroke(); q.strokeStyle = "#dcf2a0"; q.lineWidth = r * 0.15; q.beginPath(); q.moveTo(0, r * 0.7); q.lineTo(0, -r * 0.55); q.moveTo(0, r * 0.2); q.lineTo(r * 0.48, -r * 0.24); q.moveTo(0, r * 0.2); q.lineTo(-r * 0.48, -r * 0.24); q.stroke(); }
+    else if (i === 2) { oval(q, 0, 0, r * 0.94, r * 0.94); q.fillStyle = "#dc3021"; q.fill(); oval(q, 0, 0, r * 0.74, r * 0.74); q.fillStyle = "#f4694c"; q.fill(); q.strokeStyle = "#dc3021"; q.lineWidth = r * 0.17; for (let k = 0; k < 3; k += 1) { const a = k / 3 * Math.PI + 0.3; q.beginPath(); q.moveTo(Math.cos(a) * r * 0.74, Math.sin(a) * r * 0.74); q.lineTo(-Math.cos(a) * r * 0.74, -Math.sin(a) * r * 0.74); q.stroke(); } }
+    else if (i === 3) { for (const [w, f, d] of [[0.88, "#8f3f86", 0.2], [0.55, "#b065a8", 0.17], [0.24, "#8f3f86", 0.15]]) { oval(q, 0, 0, r * w, r * w); if (w > 0.8) { q.fillStyle = "#fbeefa"; q.fill(); } q.strokeStyle = f; q.lineWidth = r * d; q.stroke(); } }
+    else { q.save(); q.rotate(0.5); q.fillStyle = "#e39a08"; oval(q, 0, 0, r * 0.62, r * 1.0); q.fill(); q.fillStyle = "#ffd84a"; for (let a = -1; a <= 1; a += 1) for (let b = -2; b <= 2; b += 1) { if (Math.abs(a) + Math.abs(b) > 2) continue; oval(q, a * r * 0.36, b * r * 0.36, r * 0.16, r * 0.17); q.fill(); } q.restore(); q.strokeStyle = "#5f9a24"; q.lineWidth = r * 0.24; q.beginPath(); q.moveTo(-r * 0.78, r * 0.62); q.quadraticCurveTo(-r * 0.4, r * 1.0, r * 0.2, r * 0.9); q.stroke(); }
+    q.restore();
+  }
+  // Eine Bestellung: die fünf Plätze in der Reihenfolge der Behälter. Was
+  // nicht hineinsoll, ist durchgestrichen; was es noch gar nicht gibt, fehlt.
+  function bonZeile(q, b, offen, x, y, w, h, eng) {
+    const tw = w / 5, hz = eng ? h * 0.6 : h * 0.6, r = Math.min(tw * 0.43, hz * 0.43);
+    for (let i = 0; i < 5; i += 1) {
+      const cx = x + tw * (i + 0.5), cy = y + hz * 0.5, will = i ? b.g & (1 << (i - 1)) : 1;
+      if (!(offen & (1 << i))) { oval(q, cx, cy, 1.3, 1.3); q.fillStyle = "rgba(90,70,50,0.35)"; q.fill(); continue; }
+      if (will) {
+        if (i === 0 && b.f > 1) { rund(q, cx - tw * 0.5, cy - hz * 0.5, tw, hz, 3); q.fillStyle = "#2a1a10"; q.fill(); warenZeichen(q, 0, cx, cy - r * 0.42, r * 0.66); q.font = `900 ${r * 0.98}px ${SATZ}`; q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = "#ffd23a"; q.fillText("2×", cx, cy + r * 0.72); }
+        else warenZeichen(q, i, cx, cy, r);
+      } else { q.globalAlpha = 0.2; warenZeichen(q, i, cx, cy, r * 0.86); q.globalAlpha = 1; q.strokeStyle = "#1d1410"; q.lineWidth = Math.max(2, r * 0.3); q.lineCap = "round"; q.beginPath(); q.moveTo(cx - r * 0.85, cy + r * 0.95); q.lineTo(cx + r * 0.85, cy - r * 0.95); q.stroke(); }
+    }
+    if (offen & 32) for (let i = 0; i < 3; i += 1) {
+      const cx = x + w * (0.5 + (i - 1) * 0.27), cy = y + h * 0.82, sr = Math.min(h * 0.15, w * 0.085), will = b.s & (1 << i);
+      if (will) { oval(q, cx, cy, sr * 1.36, sr * 1.36); q.fillStyle = i === 1 ? "#dfeccb" : i ? "#ffd0c4" : "#ffe1cf"; q.fill(); zeichen(q, i, cx, cy, sr * 0.92); } else { oval(q, cx, cy, sr * 0.24, sr * 0.24); q.fillStyle = "rgba(90,70,50,0.4)"; q.fill(); }
+    }
+  }
+  const bonBild = new Map();
+  function bonMalen(q0, zeigt, offen) {
+    const zwei = q0.kunde.bon.length > 1, w = L.bonB, h = L.bonH, key = `${q0.nr}|${zeigt}|${q0.offen.length}|${offen}`; let c = bonBild.get(key); if (c) return c;
+    if (bonBild.size > 24) bonBild.clear();
+    c = leinwand(w * view.dpr, h * view.dpr); const q = c.getContext("2d"); q.scale(view.dpr, view.dpr);
+    q.beginPath(); q.moveTo(1, 0); q.lineTo(w - 1, 0); q.lineTo(w - 1, h - 4); const n = Math.round(w / 6); for (let i = n; i >= 0; i -= 1) q.lineTo(1 + (w - 2) * i / n, h - (i % 2 ? 1 : 4)); q.closePath(); q.fillStyle = verlauf(q, 0, 0, 0, h, "#efe7d6", "#fffdf6", "#fbf6ea"); q.fill();
+    const y0 = h * 0.17, hh = h * 0.8, rand = w * 0.045;
+    if (!zeigt) { q.font = `900 ${hh * 0.62}px ${SATZ}`; q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = "rgba(80,50,30,0.35)"; q.fillText("?", w / 2, y0 + hh * 0.5); }
+    else if (zwei) {
+      // Der Kurier: zwei Döner untereinander, der erledigte ist abgehakt.
+      q0.kunde.bon.forEach((b, i) => { const y = y0 + hh * 0.5 * i, da = q0.offen.includes(b); q.globalAlpha = da ? 1 : 0.22; kurierZeile(q, b, rand, y, w - 2 * rand, hh * 0.47); q.globalAlpha = 1; if (i) { q.fillStyle = "rgba(90,70,50,0.35)"; q.fillRect(rand, y - 1, w - 2 * rand, 1); } });
+    } else bonZeile(q, q0.offen[0], offen, rand, y0, w - 2 * rand, hh, false);
+    if (q0.kunde.art === "stamm") { q.fillStyle = "#d8283a"; const x = w - 9, y = h * 0.86, r = 5; q.beginPath(); q.moveTo(x, y + r); q.bezierCurveTo(x - r * 2, y - r * 0.4, x - r, y - r * 1.6, x, y - r * 0.5); q.bezierCurveTo(x + r, y - r * 1.6, x + r * 2, y - r * 0.4, x, y + r); q.fill(); }
+    bonBild.set(key, c); return c;
+  }
+  // Beim Kurier stehen die Saucen in derselben Zeile, rechts neben dem Mais.
+  function kurierZeile(q, b, x, y, w, h) {
+    const sw = w * 0.26; q.save(); bonZeile(q, b, 31, x, y + h * 0.04, w - sw, h / 0.6 * 0.96, true); q.restore();
+    const l = [0, 1, 2].filter((i) => b.s & (1 << i)), r = Math.min(sw * 0.24, h * 0.36); l.forEach((i, k) => zeichen(q, i, x + w - sw * 0.5 + (k - (l.length - 1) / 2) * r * 2.1, y + h * 0.5, l.length > 1 ? r * 0.9 : r * 1.1));
+  }
+  const FARBEN_GEDULD = (k) => (k > 0.55 ? "#4aa83a" : k > 0.3 ? "#f0a21c" : "#dc2f22");
+  function zeichneBons(S) {
+    const y0 = L.bons.y;
+    // Die Schiene, an der sie hängen
+    g.fillStyle = "#7f8a92"; g.fillRect(0, y0 - 3, L.W, 6); g.fillStyle = "rgba(255,255,255,0.6)"; g.fillRect(0, y0 - 2, L.W, 1.5);
+    for (let p = 0; p < K.PLAETZE; p += 1) {
+      const q = S.platz[p]; if (!q) continue;
+      const k = clamp(q.rest / q.max, 0, 1), zeigt = S.tick >= q.zeigt, da = raus((S.tick - q.da) / HZ / 0.3), x = L.platz[p] - L.bonB / 2 + wackelt(`bon${p}`), y = y0 + 1 - (1 - da) * L.bonH, w = L.bonB;
+      const eng = k < 0.2 && !state.endet ? Math.sin(state.zeit * 30) * 0.018 : 0;
+      g.save(); g.beginPath(); g.rect(0, y0 - 2, L.W, L.bons.h + 8); g.clip(); g.translate(x + w / 2, y); g.rotate(eng); g.fillStyle = "rgba(10,6,2,0.3)"; g.fillRect(-w / 2 + 3, 3, w - 2, L.bonH); g.drawImage(bonMalen(q, zeigt, S.offen), -w / 2, 0, w, L.bonH);
+      const bh = Math.max(4, L.bonH * 0.075), bw = w - 8; g.fillStyle = "rgba(60,40,24,0.22)"; g.fillRect(-w / 2 + 4, L.bonH * 0.055, bw, bh); g.fillStyle = FARBEN_GEDULD(k); g.fillRect(-w / 2 + 4, L.bonH * 0.055, bw * k, bh);
+      g.restore();
+      // Wohin der Döner gerade zielt
+      if (zielt === p) { g.strokeStyle = "#ffd23a"; g.lineWidth = 3; rund(g, x - 2, y0 + 1, w + 4, L.bonH + 2, 6); g.stroke(); }
+    }
+  }
+  let zielt = -1;
+
+  // ---------------------------------------------------------------------------
+  // Die Leute
+  // ---------------------------------------------------------------------------
+  // Wer im Bild steht – auch wer schon geht: { q, platz, x, seit, geht, wie }.
+  let gaeste = [];
+  function blase(text, x, y, rot = false, gr = 14) {
+    g.font = `800 ${gr}px ${SATZ}`; const w = g.measureText(text).width + gr * 1.1, h = gr * 1.75, px = clamp(x, w / 2 + 4, L.W - w / 2 - 4);
+    g.fillStyle = rot ? "#dc2f22" : "#fffdf6"; rund(g, px - w / 2, y - h / 2, w, h, h * 0.42); g.fill(); g.beginPath(); g.moveTo(x - gr * 0.35, y + h / 2 - 1); g.lineTo(x + gr * 0.35, y + h / 2 - 1); g.lineTo(x, y + h / 2 + gr * 0.45); g.fill(); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = rot ? "#ffffff" : "#2a1a10"; g.fillText(text, px, y + gr * 0.04);
+  }
+  function zeichneLeute(S) {
+    const w0 = L.leute, y0 = L.kante, blasen = [], ton1 = state.licht;
+    gaeste = gaeste.filter((G) => !G.geht || state.zeit - G.geht < G.dauer);
+    for (const G of gaeste) {
+      const q = S.platz[G.platz], da = q && q.nr === G.nr ? q : null, k = da ? da.rest / da.max : 1, name = figurVon(G.kunde), rein = raus((state.zeit - G.seit) / 0.55);
+      let x = L.platz[G.platz] + (1 - rein) * w0 * 0.6 * G.seite, y = y0 + Math.abs(Math.sin((1 - rein) * 9)) * 4, m = k > 0.62 ? 1 : k > 0.36 ? 2 : 3, a = Math.min(1, rein * 1.6), dreh = 0;
+      const atem = ruhig() ? 0 : Math.sin(state.zeit * 2 + G.nr) * 0.006;
+      if (G.geht) {
+        const t = (state.zeit - G.geht) / G.dauer; m = G.wie === "froh" ? 1 : 4; x += G.seite * w0 * (G.wie === "froh" ? 1.1 : 1.5) * weich(t); y += Math.abs(Math.sin(t * 14)) * -5; a = 1 - weich((t - 0.45) / 0.55);
+        if (G.wie === "froh") teil("doener-fertig", x - w0 * 0.2 * G.seite, y - w0 * 0.3, w0 * 0.24, { a });
+      } else if (state.endet && state.grund === "weg") { m = da && k > 0.36 ? 2 : m; dreh = 0; }
+      if (G.stimmung !== m) { G.vorher = G.stimmung; G.stimmung = m; G.wechsel = state.zeit; }
+      const eng = da && k < 0.2 && !state.endet; if (eng) x += Math.sin(state.zeit * 24) * 1.6;
+      const o = { ton: ton1, von: w0, sy: 1 + atem, sx: 1 - atem * 0.4, a, dreh }, u = (state.zeit - G.wechsel) / 0.22;
+      if (G.vorher && u < 1) { teil(`${name}-${G.vorher}`, x, y, w0, { ...o, a: a * (1 - u * u) }); teil(`${name}-${m}`, x, y, w0, { ...o, a: a * Math.min(1, u * 1.8) }); } else teil(`${name}-${m}`, x, y, w0, o);
+      const kopf = y0 - w0 / 0.75 * 0.96;
+      if (da && !state.endet) {
+        if (da.tee > 0 && S.tick - da.tee < HZ * 7) teil("tee", x + w0 * 0.3, y0 - 1, w0 * 0.17);
+        if (S.tick < da.zeigt) blasen.push(["Wie immer!", x, kopf, false]);
+        else if (da.kunde.neuGast && S.tick - da.da < HZ * 3.4) blasen.push(["Merk dir das!", x, kopf, false]);
+        else if (G.sagt && state.zeit - G.sagt.t0 < 1.7) blasen.push([G.sagt.text, x, kopf, G.sagt.rot]);
+        else if (eng) { if ((state.zeit * 0.55 + G.nr * 0.3) % 1 < 0.62) blasen.push(["Hallo?!", x, kopf, true]); }
+      }
+    }
+    const gr = clamp(L.platzB * 0.13, 11.5, 19); for (const [t, x, y, rot] of blasen) blase(t, x, Math.max(L.oben * (L.hoch ? 0.95 : 0.55) + gr * 1.6, y), rot, gr);
+  }
