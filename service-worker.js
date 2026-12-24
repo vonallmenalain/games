@@ -806,6 +806,134 @@ const SPIEL_DATEIEN = {
   ]
 };
 
+// Je Spielseite die grossen Dateien daneben: Bilder, Modelle und Klänge von
+// «Ohne Bremsen», gut 16 MB. Sie liegen in einem eigenen Zwischenspeicher, den
+// eine neue Fassung der App nicht wegwirft – neu geholt werden sie erst, wenn
+// ihre eigene Nummer (stand) steigt. In die Installation kommen sie nicht:
+// Geholt werden sie beim Spielen, oder wenn ein Turnier das Spiel enthält.
+const GROSSE_DATEIEN = {
+  "ohne-bremsen": {
+    "stand": "?v=4",
+    "dateien": [
+      "./ohne-bremsen/fx-ausbruch.webp",
+      "./ohne-bremsen/fx-feuer.webp",
+      "./ohne-bremsen/fx-feuerwerk.webp",
+      "./ohne-bremsen/fx-lawine.webp",
+      "./ohne-bremsen/fx-planet.webp",
+      "./ohne-bremsen/fx-rauch.webp",
+      "./ohne-bremsen/fx-rest.webp",
+      "./ohne-bremsen/fx-stern.webp",
+      "./ohne-bremsen/fx-turm.webp",
+      "./ohne-bremsen/himmel1.webp",
+      "./ohne-bremsen/himmel2.webp",
+      "./ohne-bremsen/himmel2r.webp",
+      "./ohne-bremsen/himmel3.webp",
+      "./ohne-bremsen/himmel4.webp",
+      "./ohne-bremsen/himmel5.webp",
+      "./ohne-bremsen/k-absturz.mp3",
+      "./ohne-bremsen/k-ausbruch.mp3",
+      "./ohne-bremsen/k-ball.mp3",
+      "./ohne-bremsen/k-ballon.mp3",
+      "./ohne-bremsen/k-blech.mp3",
+      "./ohne-bremsen/k-bruch.mp3",
+      "./ohne-bremsen/k-bruecke.mp3",
+      "./ohne-bremsen/k-donner.mp3",
+      "./ohne-bremsen/k-drache.mp3",
+      "./ohne-bremsen/k-durch.mp3",
+      "./ohne-bremsen/k-explosion.mp3",
+      "./ohne-bremsen/k-explosion2.mp3",
+      "./ohne-bremsen/k-feuerwerk.mp3",
+      "./ohne-bremsen/k-glut.mp3",
+      "./ohne-bremsen/k-heli.mp3",
+      "./ohne-bremsen/k-holz.mp3",
+      "./ohne-bremsen/k-horn.mp3",
+      "./ohne-bremsen/k-jets.mp3",
+      "./ohne-bremsen/k-kaese.mp3",
+      "./ohne-bremsen/k-klippe.mp3",
+      "./ohne-bremsen/k-kuh.mp3",
+      "./ohne-bremsen/k-landung.mp3",
+      "./ohne-bremsen/k-lawine.mp3",
+      "./ohne-bremsen/k-maus.mp3",
+      "./ohne-bremsen/k-meteor.mp3",
+      "./ohne-bremsen/k-milch.mp3",
+      "./ohne-bremsen/k-motor.mp3",
+      "./ohne-bremsen/k-muh.mp3",
+      "./ohne-bremsen/k-planet.mp3",
+      "./ohne-bremsen/k-rakete.mp3",
+      "./ohne-bremsen/k-reifen.mp3",
+      "./ohne-bremsen/k-riesenmuh.mp3",
+      "./ohne-bremsen/k-schlitten.mp3",
+      "./ohne-bremsen/k-schnee.mp3",
+      "./ohne-bremsen/k-spannung.mp3",
+      "./ohne-bremsen/k-stadel.mp3",
+      "./ohne-bremsen/k-start.mp3",
+      "./ohne-bremsen/k-station.mp3",
+      "./ohne-bremsen/k-stein.mp3",
+      "./ohne-bremsen/k-steinfall.mp3",
+      "./ohne-bremsen/k-strasse.mp3",
+      "./ohne-bremsen/k-turm.mp3",
+      "./ohne-bremsen/k-ufo.mp3",
+      "./ohne-bremsen/k-vorbei.mp3",
+      "./ohne-bremsen/k-vulkan.mp3",
+      "./ohne-bremsen/k-wal.mp3",
+      "./ohne-bremsen/k-wolken.mp3",
+      "./ohne-bremsen/laster.webp",
+      "./ohne-bremsen/modelle.bin",
+      "./ohne-bremsen/musik1.mp3",
+      "./ohne-bremsen/musik2.mp3",
+      "./ohne-bremsen/musik3.mp3",
+      "./ohne-bremsen/musik4.mp3",
+      "./ohne-bremsen/t-asphalt.webp",
+      "./ohne-bremsen/t-asteroid.webp",
+      "./ohne-bremsen/t-auto.webp",
+      "./ohne-bremsen/t-basalt.webp",
+      "./ohne-bremsen/t-brocken.webp",
+      "./ohne-bremsen/t-bus.webp",
+      "./ohne-bremsen/t-dreirad.webp",
+      "./ohne-bremsen/t-emmentaler.webp",
+      "./ohne-bremsen/t-erde.webp",
+      "./ohne-bremsen/t-faehre.webp",
+      "./ohne-bremsen/t-fels.webp",
+      "./ohne-bremsen/t-glutstein.webp",
+      "./ohne-bremsen/t-haus1.webp",
+      "./ohne-bremsen/t-haus2.webp",
+      "./ohne-bremsen/t-haus3.webp",
+      "./ohne-bremsen/t-haus4.webp",
+      "./ohne-bremsen/t-heli.webp",
+      "./ohne-bremsen/t-holz.webp",
+      "./ohne-bremsen/t-kaese.webp",
+      "./ohne-bremsen/t-kuh.webp",
+      "./ohne-bremsen/t-lava.webp",
+      "./ohne-bremsen/t-mauer.webp",
+      "./ohne-bremsen/t-maus.webp",
+      "./ohne-bremsen/t-milch.webp",
+      "./ohne-bremsen/t-mond.webp",
+      "./ohne-bremsen/t-pflaster.webp",
+      "./ohne-bremsen/t-rinde.webp",
+      "./ohne-bremsen/t-rover.webp",
+      "./ohne-bremsen/t-satellit.webp",
+      "./ohne-bremsen/t-schau1.webp",
+      "./ohne-bremsen/t-schau2.webp",
+      "./ohne-bremsen/t-schlange.webp",
+      "./ohne-bremsen/t-schnee.webp",
+      "./ohne-bremsen/t-stadel.webp",
+      "./ohne-bremsen/t-stand.webp",
+      "./ohne-bremsen/t-station.webp",
+      "./ohne-bremsen/t-tanne.webp",
+      "./ohne-bremsen/t-traktor.webp",
+      "./ohne-bremsen/t-trinkkuh.webp",
+      "./ohne-bremsen/t-tunnel.webp",
+      "./ohne-bremsen/t-turm.webp",
+      "./ohne-bremsen/t-vollmond.webp",
+      "./ohne-bremsen/t-wal.webp",
+      "./ohne-bremsen/t-ziegel.webp",
+      "./ohne-bremsen/t-zug.webp"
+    ]
+  }
+};
+const GROSS_NAME = "grosse-dateien";
+let grossVoll = false; // kein Platz mehr auf dem Gerät: nicht immer wieder holen
+
 // So viele Dateien auf einmal. Bis Oktober 2026 holte der Service Worker
 // alle gleichzeitig – gut hundert Anfragen, rund 5 MB. Kamen sechs Geräte
 // zugleich in ein schwaches WLAN, stand dort alles andere still.
@@ -830,6 +958,8 @@ function reihenfolge(zuerst = []) {
   ];
 }
 
+const grosse = (seiten) => (grossVoll ? [] : seiten.flatMap((seite) => (GROSSE_DATEIEN[seite] ? GROSSE_DATEIEN[seite].dateien.map((datei) => datei + GROSSE_DATEIEN[seite].stand) : [])));
+
 // Was eine Seite braucht, um ohne Netz zu laufen: der Rahmen und die
 // genannten Spiele.
 function noetig(seiten) {
@@ -853,7 +983,9 @@ async function fuelle(cache, liste) {
         if (await cache.match(datei)) continue;
         if (FIREBASE_SDK.includes(datei)) await addOpaque(cache, datei);
         else await cache.add(datei);
-      } catch { /* später noch einmal */ }
+      } catch (fehler) { // später noch einmal
+        if (fehler?.name === "QuotaExceededError") { grossVoll = true; return; }
+      }
     }
   });
   await Promise.all(arbeiter);
@@ -870,7 +1002,12 @@ async function stand(seiten) {
   const liste = noetig(seiten);
   let da = 0;
   for (const datei of liste) if (await cache.match(datei)) da += 1;
-  return { da, gesamt: liste.length };
+  const viele = grosse(seiten);
+  if (viele.length) {
+    const daneben = await caches.open(GROSS_NAME);
+    for (const datei of viele) if (await daneben.match(datei)) da += 1;
+  }
+  return { da, gesamt: liste.length + viele.length };
 }
 
 // Die Turnierseite fragt (turnier.js, offlineBereit): «Ist alles da, was es
@@ -878,7 +1015,7 @@ async function stand(seiten) {
 let fuellt = null;
 async function vorbereiten(seiten) {
   const cache = await caches.open(CACHE_NAME);
-  if (!fuellt) fuellt = fuelle(cache, reihenfolge(seiten)).finally(() => { fuellt = null; });
+  if (!fuellt) fuellt = fuelle(cache, reihenfolge(seiten)).then(async () => { const viele = grosse(seiten); if (viele.length) await fuelle(await caches.open(GROSS_NAME), viele); }).finally(() => { fuellt = null; });
   await fuellt;
   return stand(seiten);
 }
@@ -893,9 +1030,32 @@ self.addEventListener("activate", (event) => {
       .then((keys) => Promise.all(keys
         .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
         .map((key) => caches.delete(key))))
+      .then(grosseAufraeumen)
       .then(() => self.clients.claim()),
   );
 });
+
+// Von den grossen Dateien bleibt nur, was noch gilt.
+async function grosseAufraeumen() {
+  if (!(await caches.has(GROSS_NAME))) return;
+  const cache = await caches.open(GROSS_NAME);
+  for (const request of await cache.keys()) {
+    const wo = new URL(request.url);
+    if (GROSSE_DATEIEN[wo.pathname.split("/")[1]]?.stand !== wo.search) await cache.delete(request);
+  }
+}
+
+// Eine grosse Datei: aus dem Speicher, sonst vom Server – ohne die Uhr der
+// übrigen Dateien (NETWORK_TIMEOUT_MS), denn ein Himmel darf im Mobilnetz auch
+// zehn Sekunden brauchen.
+async function grosseDatei(event) {
+  const cache = await caches.open(GROSS_NAME);
+  const cached = await cache.match(event.request);
+  if (cached) return cached;
+  const response = await fetch(event.request);
+  if (response.status === 200) event.waitUntil(cache.put(event.request, response.clone()).catch(() => {}));
+  return response;
+}
 
 function fetchWithTimeout(request) {
   return new Promise((resolve, reject) => {
@@ -999,6 +1159,11 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (nurVomServer(requestUrl)) return;
+
+  if (GROSSE_DATEIEN[requestUrl.pathname.split("/")[1]] && requestUrl.searchParams.has("v")) {
+    event.respondWith(grosseDatei(event));
+    return;
+  }
 
   if (event.request.mode === "navigate" || event.request.destination === "document") {
     event.respondWith(documentFirstFromCache(event));

@@ -550,7 +550,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     const an = gl.getExtension("EXT_texture_filter_anisotropic"); if (an) gl.texParameterf(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(bild.klein ? 4 : 16, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   }
   async function ladeTextur(schluessel, name, { stufen = true, spiegel = false, um = false, klein = 1, fein = false } = {}) {
-    let b = await holeBild(fein && bild.gross ? name + "-g" : name); let q = b; const f = bild.klein ? klein : 1; const lw = Math.round(b.width * f), lh = Math.round(b.height * f);
+    let b = fein && bild.gross ? await holeBild(name + "-g").catch(() => holeBild(name)) : await holeBild(name); let q = b; const f = bild.klein ? klein : 1; const lw = Math.round(b.width * f), lh = Math.round(b.height * f);
     if (f !== 1 || um) { const c = document.createElement("canvas"); c.width = lw; c.height = lh; const x = c.getContext("2d"); if (um) { x.translate(0, lh); x.scale(1, -1); } x.drawImage(b, 0, 0, lw, lh); q = c; }
     const t = (TEX[schluessel] = gl.createTexture()); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, q); if (stufen) gl.generateMipmap(gl.TEXTURE_2D);
@@ -2362,7 +2362,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   // nur an der Saat; Funken, Trümmer und Wolken würfeln für sich.
   let ersteFahrt = true;
   function losfahren() {
-    wahlWurf = wuerfel(saat); kaeseWurf = wuerfel(saat ^ 0x5bd1e995); wahl.length = 0; rest = 0; takte = 0; ms0 = 0; damals.c = 4; damals.aus = 0; damals.fehlt = damals.weg = 0; damals.holt = false;
+    wahlWurf = wuerfel(saat); kaeseWurf = wuerfel(saat ^ 0x5bd1e995); wahl.length = 0; rest = 0; takte = 0; ms0 = 0; damals.c = 4; damals.aus = 0; damals.fehlt = damals.weg = damals.geholt = 0; damals.holt = false;
     const erst = ersteFahrt; ersteFahrt = false; ton.start(); Object.assign(spiel, { zustand: "faehrt", welt: 0, runde: 0, zeit: 0, start: erst ? 0 : 1.2, ruf: erst ? 1.5 : 1.7, punkte: 0, mal: 1, kette: 0, ketteZeit: 0, kaputt: 0, meter: 0, tempo: 1, lupe: 0, blitz: erst ? 0.4 : 1, blitzF: [1, 1, 1], beben: 0.5, innen: 0, rot: 0, spannung: false }); buehne.dataset.welt = "0"; zeigen("faehrt"); auf0(4); kam.phi = 2.7; lawine.an = 1; anzeigeLeeren(); ton.leise(false); ton.musik(0); ton.dumpf(false); ton.spiel("k-horn", 0.6, 1);
   }
   function ergebnis() { if (spiel.zustand !== "aus") return; spiel.zustand = "fertig"; zeigen("fertig"); }
@@ -2430,7 +2430,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
 
   // --- Zuschauen -------------------------------------------------------------
   // damals: was die Aufzeichnung für die zwei Takte sagt, die gerade laufen
-  const damals = { c: 4, aus: 0, kaese: 12, fehlt: 0, weg: 0, holt: false }; let gesehen = 0, warteAuf = "";
+  const damals = { c: 4, aus: 0, kaese: 12, fehlt: 0, weg: 0, holt: false, geholt: 0 }; let gesehen = 0, warteAuf = "";
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return; if (!bereit) { warteAuf = "zuschauen"; return; }
     startRun(); losfahren(); phase = "zuschauen"; gesehen = 0; shell.setPhase("play"); zuschauer.los();
@@ -2458,7 +2458,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     if (!o || T.tot || spiel.zustand !== "faehrt") return; const ds = o.a / 10 - (spiel.runde * RUNDE + T.s), dx = o.b / 100 - T.x, live = Boolean(zuschauer.live);
     // In der Datenbank stehen a und b oft nur alle halbe Sekunde, dazwischen liegt eine Gerade: Daneben heisst dort, länger daneben.
     const weit = Math.abs(ds) > (live ? 0.4 : 3) || Math.abs(dx) > (live ? 0.12 : 0.8); damals.weg = weit ? damals.weg + PROBE / 1000 : 0;
-    if (weit && (live || damals.weg > 0.7)) damals.holt = true; else if (Math.abs(ds) < 0.2 && Math.abs(dx) < 0.08) damals.holt = false;
+    if (weit && (live || damals.weg > 0.7)) { damals.holt = true; damals.geholt++; } else if (Math.abs(ds) < 0.2 && Math.abs(dx) < 0.08) damals.holt = false;
     if (damals.holt && Math.abs(ds) < 400) { T.s = Math.max(0, T.s + (Math.abs(ds) > 25 ? ds : ds * 0.14)); T.x += dx * 0.22; }
     // Die Laibe: Bleibt die Zahl länger daneben, gilt die von damals
     if (damals.kaese > 12 || damals.kaese === spiel.kaese) { damals.fehlt = 0; return; } damals.fehlt += PROBE / 1000; if (damals.fehlt < 0.6) return; damals.fehlt = 0;
@@ -2543,7 +2543,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   }
   // Für die Prüfskripte und die Vorführung
   window.LernappOhneBremsen = {
-    T, spiel, kam, bild, guete, losGehts, kursText, pause, weiter, ton,
+    T, spiel, kam, bild, guete, damals, losGehts, kursText, pause, weiter, ton,
     get phase() { return phase; }, get bereit() { return bereit; }, get punkte() { return Math.round(spiel.punkte); }, get ms() { return ms(); }, get saat() { return saat; }, get laeuft() { return Boolean(frame); },
     halte: (s) => zufall.halte?.(s), autopilot(an = true, fahrer = null) { spiel.auto = Boolean(an); spiel.fahrer = fahrer; },
     // Die Fahrt vorspulen, ohne zu zeichnen: so viele Sekunden, höchstens bis zum Ende

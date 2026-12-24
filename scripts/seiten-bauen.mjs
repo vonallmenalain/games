@@ -22,7 +22,7 @@
  *   node scripts/seiten-bauen.mjs            schreibt die Dateien
  *   node scripts/seiten-bauen.mjs --pruefen  sagt nur, ob sie stimmen
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -50,6 +50,9 @@ const ADRESSE = "https://games.alae.app";
  *   page     was am body steht; daran erkennt das Skript seine Seite
  *   js       das Skript des Spiels
  *   kunst    zusätzliche Zeichnungen, die es braucht
+ *   gross    true: Neben dem Skript liegt ein Ordner mit dem Namen der Seite und
+ *            grossen Dateien (Bilder, Modelle, Klänge), für die der Service
+ *            Worker einen eigenen Speicher führt (GROSSE_DATEIEN)
  *   buehne   id und Klassen des einen Elements, in das alles hineingebaut wird
  */
 export const SPIELE = [
@@ -745,7 +748,7 @@ export const SPIELE = [
   },
   {
     seite: "ohne-bremsen", spiel: "noBrakes", page: "ohne-bremsen", js: "ohne-bremsen.js",
-    titel: "Ohne Bremsen", buehne: { id: "ohb-stage", klasse: "cm-stage ohb-stage" },
+    titel: "Ohne Bremsen", buehne: { id: "ohb-stage", klasse: "cm-stage ohb-stage" }, gross: true,
     text: "Ein alter Käselaster, zwölf Laibe und keine Bremsen: Es geht nur noch bergab – links halten, rechts halten, alles andere passiert von selbst. Mitten durch eine Lawine, über weggebrochene Brücken und durch eine Stadt, in der gerade der Vulkan ausbricht, dann hinauf in die Polarnacht, auf den Käsemond und über die Milchstrasse. Was aus Holz ist, zersplittert; Autos und Felsen kosten Käse, und wer über die Kante gerät, stürzt ab. Wie weit kommst du, bevor der letzte Laib davonrollt?",
     baut: "die Strecke Meter für Meter, fünf Welten, den Laster und alles, was unterwegs in die Luft geht; Bilder, Modelle und Klänge liegen in ohne-bremsen/",
   },
@@ -1326,13 +1329,29 @@ export function spielDateien() {
   return raus;
 }
 
+// Die Ordner mit grossen Dateien (gross in der Tabelle): was das Spiel
+// lädt, mit der Nummer aus seinem Skript (STAND). Die Bilder für grosse
+// Bildschirme (-g) fehlen in der Liste – ohne Netz nimmt das Spiel die
+// kleineren.
+export function grosseDateien() {
+  const raus = {};
+  for (const { seite, js } of SPIELE.filter((s) => s.gross)) {
+    const stand = /STAND = "(\?v=\d+)"/.exec(readFileSync(path.join(WURZEL, js), "utf8"))?.[1];
+    if (!stand) throw new Error(`${js}: STAND = "?v=…" fehlt`);
+    const dateien = readdirSync(path.join(WURZEL, seite)).filter((d) => /\.(webp|mp3|bin)$/.test(d) && !/-g\.webp$/.test(d)).sort();
+    raus[seite] = { stand, dateien: dateien.map((d) => `./${seite}/${d}`) };
+  }
+  return raus;
+}
+
 export function serviceWorker() {
   const vorlage = readFileSync(path.join(WURZEL, "scripts", "service-worker-vorlage.js"), "utf8");
   return vorlage
     .replace("__FASSUNG__", FASSUNG)
     .replace("__SDK__", JSON.stringify(SDK, null, 2))
     .replace("__DATEIEN__", JSON.stringify(dateien(), null, 2))
-    .replace("__SPIELE__", JSON.stringify(spielDateien(), null, 2));
+    .replace("__SPIELE__", JSON.stringify(spielDateien(), null, 2))
+    .replace("__GROSSE__", JSON.stringify(grosseDateien(), null, 2));
 }
 
 // ---------------------------------------------------------------------------
