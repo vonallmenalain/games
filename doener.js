@@ -516,14 +516,14 @@
   // KERN-ENDE
 
   const host = document.getElementById("dnr-stage");
-  if (document.body?.dataset?.page !== "doener" || !host) return;
+  if (document.body.dataset.page !== "doener" || !host) return;
 
   const shellApi = window.LernappGameShell;
   const { K, TU, HZ } = kern;
   const kids = () => window.LernappKids || null;
   const klang = () => window.ArcadeKlang || null;
-  const zufall = window.LernappZufall.fuer("kebabStand");
-  const TAU = Math.PI * 2, FASSUNG = "z1";
+  const zufall = window.LernappZufall?.fuer?.("kebabStand");
+  const TAU = Math.PI * 2;
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
   const lerp = (a, b, t) => a + (b - a) * t;
   const weich = (t) => { const u = clamp(t, 0, 1); return u * u * (3 - 2 * u); };
@@ -684,12 +684,12 @@
   function ton(id, o = {}, pause = 40) {
     if (state.stumm || state.demo) return;
     const ms = performance.now(); if (ms - (zuletzt.get(id) ?? -1e9) < pause) return;
-    zuletzt.set(id, ms); klang()?.ton?.(`doener.${id}`, o);
+    zuletzt.set(id, ms); klang()?.ton?.(id, o);
   }
   // Die Stimmen der Leute: ungeduldig, verärgert, beim Weggehen, zufrieden.
   // Sie sind zugleich die Warnung, dass jemand bald geht – darum höchstens
   // eine aufs Mal, jede je Gast nur einmal, und die dringenden zuerst.
-  const MANN = ["ahem", "knurr", "hallo", "mmh1"], FRAU = ["seufz", "empoert", "empoert", "mmh2"], KUH = ["kuh", "kuh", "kuh", "kuh"];
+  const MANN = ["doener.ahem", "doener.knurr", "doener.hallo", "doener.mmh"], FRAU = ["doener.seufz", "doener.empoert", "doener.empoert", "doener.mmhfrau"], KUH = ["doener.kuh", "doener.kuh", "doener.kuh", "doener.kuh"];
   const STIMME = { beret: MANN, bau: MANN, punk: MANN, anzug: MANN, samichlaus: MANN, nacht: MANN, tourist: MANN, tourist2: MANN, fan: MANN, dirigent: MANN, taucher: MANN, kurier: MANN, jeans: FRAU, oma: FRAU, pflege: FRAU, ski: FRAU, touristin: FRAU, fan2: FRAU, bergsteiger: FRAU, lockenwickler: FRAU, kuh: KUH };
   const RANG = [1, 2, 3, 0], PAUSE = [2.6, 1.2, 0.2, 3.5];      // Vorrang und Abstand je Stufe
   let redet = -9, wartet = null;
@@ -802,8 +802,12 @@
     if (sicher === null) sicher = parseFloat(getComputedStyle(host).getPropertyValue("--safe-bottom")) || 0;
     Object.assign(view, { cssW, cssH, dpr, frei }); const pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr);
     if (canvas.width !== pw) canvas.width = pw; if (canvas.height !== ph) canvas.height = ph;
+    griffe.clear(); zieht = null;
+    // Eine neue Runde auf demselben Bildschirm behält, was schon gemalt ist –
+    // sonst ruckelte das Zurückspulen beim Zuschauen.
+    const mass = [cssW, cssH, dpr, frei, sicher].join(); if (mass === view.mass) return; view.mass = mass;
     L = planen(cssW, cssH, frei, Math.max(4, sicher * 0.6));
-    vorrat.clear(); vorratPunkte = 0; ebenen.clear(); spiessBild = null; packBild.key = ""; griffe.clear(); zieht = null;
+    vorrat.clear(); vorratPunkte = 0; ebenen.clear(); spiessBild = null; packBild.key = "";
     for (const M1 of [saebel, klinge]) M1.sx = undefined;
     for (const p of TEILE) p.leben = 0; flug = [];
   }
@@ -906,14 +910,14 @@
   // b Breite und v Höhe der Räder im Strassenbild, t Bildbreiten je Sekunde,
   // z in welchen Tageszeiten, w wie stark es beim Gehen wippt.
   const SCHAU = [
-    { n: "tram", b: 0.95, v: 0.545, t: 0.24, z: [0, 1, 2, 3], w: 0, klang: "tram" }, { n: "rasantin", b: 0.27, v: 0.68, t: 0.34, z: [0, 1], w: 0.004, klang: "" }, { n: "hutjagd", b: 0.34, v: 0.66, t: 0.3, z: [0, 1], w: 0.03, klang: "" },
-    { n: "taube", b: 0.075, v: 0, t: 0.05, z: [0, 1], w: 0.05, klang: "" }, { n: "kuh-weide", b: 0.4, v: 0.68, t: 0.1, z: [1], w: 0.02, klang: "" }, { n: "hund", b: 0.22, v: 0.72, t: 0.46, z: [0, 1, 2], w: 0.05, klang: "hund" },
-    { n: "putzwagen", b: 0.4, v: 0.68, t: 0.11, z: [2], w: 0.004, klang: "" }, { n: "samichlaus-toeffli", b: 0.34, v: 0.7, t: 0.26, z: [3], w: 0.006, klang: "toeffli" }, { n: "trychler", b: 0.62, v: 0.68, t: 0.07, z: [3], w: 0.022, klang: "trychler" },
+    { n: "tram", b: 0.95, v: 0.545, t: 0.24, z: [0, 1, 2, 3], w: 0, klang: "doener.tram" }, { n: "rasantin", b: 0.27, v: 0.68, t: 0.34, z: [0, 1], w: 0.004, klang: "" }, { n: "hutjagd", b: 0.34, v: 0.66, t: 0.3, z: [0, 1], w: 0.03, klang: "" },
+    { n: "taube", b: 0.075, v: 0, t: 0.05, z: [0, 1], w: 0.05, klang: "" }, { n: "kuh-weide", b: 0.4, v: 0.68, t: 0.1, z: [1], w: 0.02, klang: "" }, { n: "hund", b: 0.22, v: 0.72, t: 0.46, z: [0, 1, 2], w: 0.05, klang: "doener.hund" },
+    { n: "putzwagen", b: 0.4, v: 0.68, t: 0.11, z: [2], w: 0.004, klang: "" }, { n: "samichlaus-toeffli", b: 0.34, v: 0.7, t: 0.26, z: [3], w: 0.006, klang: "doener.toeffli" }, { n: "trychler", b: 0.62, v: 0.68, t: 0.07, z: [3], w: 0.022, klang: "doener.trychler" },
   ];
   let schau = null, schauNaechste = 4, schauLetzte = "", schauZahl = 0, car = null;
   function schauTakt(dt, S) {
     if (state.endet) { return; }
-    if (car) { const alt = car.t; car.t += dt; if (alt < 2.7 && car.t >= 2.7) ton("cartuer", { laut: 0.6 }, 0); }
+    if (car) { const alt = car.t; car.t += dt; if (alt < 2.7 && car.t >= 2.7) ton("doener.cartuer", { laut: 0.6 }, 0); }
     if (schau) { schau.x -= schau.d.t * dt * schau.h; if (schau.x < -schau.d.b * schau.h) schau = null; }
     else if (!car || car.t > 9) {
       schauNaechste -= dt; if (schauNaechste > 0) return;
@@ -1332,7 +1336,7 @@
   function spritz(x, y, n, farbe, v, r) { for (let i = 0; i < n; i += 1) { const w = -Math.PI / 2 + (Math.random() - 0.5) * 2.6; staub(SAFT, x, y, Math.cos(w) * v * Math.random(), Math.sin(w) * v * (0.3 + 0.7 * Math.random()), 0.45, r * (0.5 + Math.random()), { farbe }); } }
   // Portionen fliegen in ihren Behälter; gezählt wird im Bild erst bei der Landung.
   function inBehaelter(i, n, x, y, spaet) {
-    const M1 = beMitte(i); unterwegs[i] += n; for (let k = 0; k < n; k += 1) fliegt(`p-${PORTION[i]}${1 + (k % 2)}`, x + (k - (n - 1) / 2) * L.beB * 0.12, y, M1.x, M1.y, L.beB * 0.34, L.beB * 0.5, 0.24, { spaet: spaet + k * 0.05, nach: () => { unterwegs[i] = Math.max(0, unterwegs[i] - 1); if (!k && i !== kern.MAIS) ton("fuellen", { laut: 0.35, hoehe: 0.8 + 0.08 * Math.random() }, 30); } });
+    const M1 = beMitte(i); unterwegs[i] += n; for (let k = 0; k < n; k += 1) fliegt(`p-${PORTION[i]}${1 + (k % 2)}`, x + (k - (n - 1) / 2) * L.beB * 0.12, y, M1.x, M1.y, L.beB * 0.34, L.beB * 0.5, 0.24, { spaet: spaet + k * 0.05, nach: () => { unterwegs[i] = Math.max(0, unterwegs[i] - 1); if (!k && i !== kern.MAIS) ton("doener.fuellen", { laut: 0.35, hoehe: 0.8 + 0.08 * Math.random() }, 30); } });
   }
   let salatTon = 0;
   function ereignisse(S) {
@@ -1340,64 +1344,64 @@
     if (state.stumm) { for (const e of l) if (e.art === "ende") schluss(S, e, true); return; }
     const selbst = griffe.size > 0, B0 = L.brettMitte, q0 = kurzHoch(), spiel = state.phase === "spiel";
     for (const e of l) {
-      if (e.art === "brotauf") { const O = L.laibOrt[e.i]; ton("brot", { laut: 0.6 }, 0); for (let k = 0; k < 4; k += 1) staub(DAMPF, O.x + (Math.random() - 0.5) * L.laib * 0.7, O.y - L.laib * 0.3, 0, -L.B * 0.06, 0.8, L.laib * 0.16); state.gekonnt.add("brotauf"); }
-      else if (e.art === "brotab") { const O = L.laibOrt[e.i]; fliegt("brot-gold", O.x, O.y, L.packX, L.packU - L.doener * 0.15, L.laib, L.doener * 0.6, 0.2, {}); packSeit = state.zeit + 0.17; ton("fuellen", { laut: 0.5, hoehe: 0.72 }, 0); state.gekonnt.add("brotab"); }
-      else if (e.art === "brotweg") { const O = L.laibOrt[e.i]; fliegt("brot-schwarz", O.x, O.y, L.muell.mx, L.muell.my + 8, L.laib, L.muell.w * 0.7, 0.34, { hoch: L.B * 0.16, dreh: 3, nach: () => ton("muell", { laut: 0.6 }, 0) }); state.gekonnt.add("brotweg"); }
+      if (e.art === "brotauf") { const O = L.laibOrt[e.i]; ton("doener.brot", { laut: 0.6 }, 0); for (let k = 0; k < 4; k += 1) staub(DAMPF, O.x + (Math.random() - 0.5) * L.laib * 0.7, O.y - L.laib * 0.3, 0, -L.B * 0.06, 0.8, L.laib * 0.16); state.gekonnt.add("brotauf"); }
+      else if (e.art === "brotab") { const O = L.laibOrt[e.i]; fliegt("brot-gold", O.x, O.y, L.packX, L.packU - L.doener * 0.15, L.laib, L.doener * 0.6, 0.2, {}); packSeit = state.zeit + 0.17; ton("doener.fuellen", { laut: 0.5, hoehe: 0.72 }, 0); state.gekonnt.add("brotab"); }
+      else if (e.art === "brotweg") { const O = L.laibOrt[e.i]; fliegt("brot-schwarz", O.x, O.y, L.muell.mx, L.muell.my + 8, L.laib, L.muell.w * 0.7, 0.34, { hoch: L.B * 0.16, dreh: 3, nach: () => ton("doener.muell", { laut: 0.6 }, 0) }); state.gekonnt.add("brotweg"); }
       else if (e.art === "gold") { const O = L.laibOrt[e.i]; for (let k = 0; k < 5; k += 1) staub(DAMPF, O.x + (Math.random() - 0.5) * L.laib * 0.6, O.y - L.laib * 0.4, 0, -L.B * 0.08, 1, L.laib * 0.2); }
       else if (e.art === "schwarz") { const O = L.laibOrt[e.i]; for (let k = 0; k < 9; k += 1) staub(RAUCH, O.x + (Math.random() - 0.5) * L.laib * 0.7, O.y - L.laib * 0.4, (Math.random() - 0.5) * 12, -L.B * (0.08 + 0.1 * Math.random()), 1.5, L.laib * 0.26); }
       else if (e.art === "fleisch") {
-        const Q = L.rolle, M1 = beMitte(0), x = schnittSpur && !schnittSpur.los ? schnittSpur.x : Q.mx; ton("saebel", { laut: 0.8, hoehe: 0.96 + 0.08 * Math.random() }, 0);
+        const Q = L.rolle, M1 = beMitte(0), x = schnittSpur && !schnittSpur.los ? schnittSpur.x : Q.mx; ton("doener.saebel", { laut: 0.8, hoehe: 0.96 + 0.08 * Math.random() }, 0);
         if (!selbst) { Object.assign(saebel, { x: Q.mx, y: Q.y + Q.h * 0.85, dreh: -0.5, seit: state.zeit }); schnittSpur = { x: Q.mx, y0: Q.y + Q.h * 0.08, y1: Q.y + Q.h * 0.86, los: state.zeit }; }
         for (let k = 0; k < 6; k += 1) { const y = Q.y + Q.h * (0.25 + 0.11 * k); fliegt(`s-fleisch${1 + (k % 5)}`, x + (Math.random() - 0.5) * Q.w * 0.3, y, M1.x + (Math.random() - 0.5) * L.beB * 0.5, M1.y, L.beB * 0.26, L.beB * 0.24, 0.26 + 0.03 * k, { hoch: -L.B * 0.01, dreh: 3 - 6 * Math.random() }); }
         if (e.drin) inBehaelter(0, e.drin, Q.mx, Q.u - Q.h * 0.12, 0.1);
         for (let k = 0; k < 6; k += 1) staub(DAMPF, x + (Math.random() - 0.5) * Q.w * 0.3, Q.y + Q.h * (0.2 + 0.6 * Math.random()), 8, -L.B * 0.05, 1, Q.w * 0.13); if (spiel) kids()?.vibrate?.(10); state.gekonnt.add("fleisch");
       }
-      else if (e.art === "schnittleer") { ton("saebel", { laut: 0.35, hoehe: 1.3 }, 0); if (!selbst) Object.assign(saebel, { x: L.rolle.mx, y: L.rolle.y + L.rolle.h * 0.8, dreh: -0.5, seit: state.zeit }); stuecke("s-fleisch3", L.rolle.mx, L.rolle.y + L.rolle.h * 0.6, 1, 40, L.beB * 0.06, L.boden); }
+      else if (e.art === "schnittleer") { ton("doener.saebel", { laut: 0.35, hoehe: 1.3 }, 0); if (!selbst) Object.assign(saebel, { x: L.rolle.mx, y: L.rolle.y + L.rolle.h * 0.8, dreh: -0.5, seit: state.zeit }); stuecke("s-fleisch3", L.rolle.mx, L.rolle.y + L.rolle.h * 0.6, 1, 40, L.beB * 0.06, L.boden); }
       else if (e.art === "aufsbrett") {
         const Q = L.roh[e.i]; brettBild = { art: e.i, n: 0, gut: 0, da: 0 }; dreh.wert = 0; const n = ROH[e.i], h = q0 * BRETTBREITE[n] * hoeheVon(n) / 2; fliegtAufs = true;
-        fliegt(n, Q.mx, Q.u, B0.x, B0.y + h, Q.w * 0.6, q0 * BRETTBREITE[n], 0.16, { hoch: L.B * 0.05, nach: () => { fliegtAufs = false; brettStoss = 4; ton("aufsbrett", { laut: 0.6, hoehe: [1, 1, 1.15, 1.05, 0.8][e.i] }, 0); } }); state.gekonnt.add("roh");
+        fliegt(n, Q.mx, Q.u, B0.x, B0.y + h, Q.w * 0.6, q0 * BRETTBREITE[n], 0.16, { hoch: L.B * 0.05, nach: () => { fliegtAufs = false; brettStoss = 4; ton("doener.aufsbrett", { laut: 0.6, hoehe: [1, 1, 1.15, 1.05, 0.8][e.i] }, 0); } }); state.gekonnt.add("roh");
       }
       else if (e.art === "schnitt") {
         brettBild.n += e.gut || e.i === kern.TOMATE ? 1 : 0; if (e.i === kern.SALAT && e.gut) brettBild.da |= 1 << e.p; if (e.i === kern.TOMATE && e.gut) brettBild.gut += 1; brettStoss = 3;
         const senk = e.i === kern.TOMATE || e.p < 5, v = e.i === kern.TOMATE ? (brettBild.n - 2) * 0.2 : ((e.p % 5) + 0.5) / 5 - 0.5, x = B0.x + (senk ? v * q0 * 0.86 : 0), y = B0.y + (senk ? 0 : v * q0 * 0.86);
         if (!selbst) Object.assign(klinge, { x: x + 2, y: y + q0 * 0.1, dreh: senk ? 1.3 : 0.08, seit: state.zeit });
-        if (e.i === kern.SALAT) { salatTon = 1 - salatTon; ton(salatTon ? "salat1" : "salat2", { laut: 0.7, hoehe: 0.94 + 0.12 * Math.random() }, 0); if (e.gut) stuecke("s-salat", x, y, 3, L.B * 0.34, L.beB * 0.1, L.brettU); }
-        else if (e.gut) { ton("tomate", { laut: 0.7, hoehe: 0.95 + 0.1 * Math.random() }, 0); spritz(x, y, 6, "#e8402a", L.B * 0.4, L.B * 0.005); stuecke("s-tomate", x, y, 1, L.B * 0.2, L.beB * 0.11, L.brettU); }
-        else { ton("matsch", { laut: 0.8 }, 0); spritz(x, y, 16, "#d1301c", L.B * 0.55, L.B * 0.008); }
+        if (e.i === kern.SALAT) { salatTon = 1 - salatTon; ton(salatTon ? "doener.salat" : "doener.salatzwei", { laut: 0.7, hoehe: 0.94 + 0.12 * Math.random() }, 0); if (e.gut) stuecke("s-salat", x, y, 3, L.B * 0.34, L.beB * 0.1, L.brettU); }
+        else if (e.gut) { ton("doener.tomate", { laut: 0.7, hoehe: 0.95 + 0.1 * Math.random() }, 0); spritz(x, y, 6, "#e8402a", L.B * 0.4, L.B * 0.005); stuecke("s-tomate", x, y, 1, L.B * 0.2, L.beB * 0.11, L.brettU); }
+        else { ton("doener.matsch", { laut: 0.8 }, 0); spritz(x, y, 16, "#d1301c", L.B * 0.55, L.B * 0.008); }
         if (spiel) kids()?.vibrate?.(6);
       }
-      else if (e.art === "schale") { brettBild.da |= 1 << e.p; ton("schaelen", { laut: 0.7, hoehe: e.p ? 1.08 : 1 }, 0); fliegt("s-schale", B0.x + (e.p ? 1 : -1) * q0 * 0.2, B0.y, B0.x + (e.p ? 1 : -1) * L.brettB * 0.5, L.brettU + L.beB * 0.3, L.beB * 0.4, L.beB * 0.3, 0.42, { hoch: L.B * 0.1, dreh: e.p ? 4 : -4 }); }
-      else if (e.art === "hacken") { brettBild.n = e.n; brettStoss = 3; ton("zwiebel", { laut: 0.7, hoehe: 0.94 + 0.03 * e.n }, 0); stuecke("s-zwiebel", B0.x, B0.y, 1, L.B * 0.26, L.beB * 0.08, L.brettU); if (!selbst) Object.assign(klinge, { x: B0.x + (e.n - 3) * q0 * 0.12, y: B0.y + (e.n % 2 ? 0 : -12), dreh: 1.2, seit: state.zeit }); if (spiel) kids()?.vibrate?.(5); }
-      else if (e.art === "dose") { brettBild.n = e.n; if (e.n < 4) ton(`dose${e.n}`, { laut: 0.6 }, 0); }
+      else if (e.art === "schale") { brettBild.da |= 1 << e.p; ton("doener.schaelen", { laut: 0.7, hoehe: e.p ? 1.08 : 1 }, 0); fliegt("s-schale", B0.x + (e.p ? 1 : -1) * q0 * 0.2, B0.y, B0.x + (e.p ? 1 : -1) * L.brettB * 0.5, L.brettU + L.beB * 0.3, L.beB * 0.4, L.beB * 0.3, 0.42, { hoch: L.B * 0.1, dreh: e.p ? 4 : -4 }); }
+      else if (e.art === "hacken") { brettBild.n = e.n; brettStoss = 3; ton("doener.zwiebel", { laut: 0.7, hoehe: 0.94 + 0.03 * e.n }, 0); stuecke("s-zwiebel", B0.x, B0.y, 1, L.B * 0.26, L.beB * 0.08, L.brettU); if (!selbst) Object.assign(klinge, { x: B0.x + (e.n - 3) * q0 * 0.12, y: B0.y + (e.n % 2 ? 0 : -12), dreh: 1.2, seit: state.zeit }); if (spiel) kids()?.vibrate?.(5); }
+      else if (e.art === "dose") { brettBild.n = e.n; if (e.n < 4) ton(["doener.dose", "doener.dosezwei", "doener.dosedrei"][e.n - 1], { laut: 0.6 }, 0); }
       else if (e.art === "fertig") {
         const B = { ...brettBild, offen: true, matsch: e.i === kern.TOMATE && brettBild.gut < 2 }; if (e.i === kern.SALAT || e.i === kern.TOMATE) B.n = 3; if (e.i === kern.ZWIEBEL) B.n = 5; nachbild = { B, t0: state.zeit };
-        inBehaelter(e.i, e.drin, B0.x, B0.y, 0.12); if (e.i === kern.MAIS) { ton("dosendeckel", { laut: 0.7 }, 0); ton("mais", { laut: 0.6, verzoegerung: 0.18 }, 0); stuecke("s-mais", B0.x, B0.y - q0 * 0.2, 5, L.B * 0.4, L.beB * 0.05, L.brettU + 20); } dreh.wert = 0; state.gekonnt.add(`brett${e.i}`);
+        inBehaelter(e.i, e.drin, B0.x, B0.y, 0.12); if (e.i === kern.MAIS) { ton("doener.dosendeckel", { laut: 0.7 }, 0); ton("doener.mais", { laut: 0.6, verzoegerung: 0.18 }, 0); stuecke("s-mais", B0.x, B0.y - q0 * 0.2, 5, L.B * 0.4, L.beB * 0.05, L.brettU + 20); } dreh.wert = 0; state.gekonnt.add(`brett${e.i}`);
       }
       else if (e.art === "zutat") {
         const M1 = beMitte(e.i), D = S.brot, k = e.i === 0 ? D.f - 1 : 0, F = FUELL.find((f) => f[0] === e.i && f[1] === k); (D.kommt ||= {})[e.i * 2 + k] = state.zeit + 0.15;
-        fliegt(`p-${PORTION[e.i]}1`, M1.x, M1.y, L.packX + F[2] * L.doener, L.packU - L.doener * TV * 0.9, L.beB * 0.5, L.doener * 0.36, 0.17, { hoch: L.B * 0.03 }); ton("fuellen", { laut: 0.65, hoehe: 0.94 + 0.04 * e.i + 0.04 * Math.random() }, 0); state.gekonnt.add("zutat");
+        fliegt(`p-${PORTION[e.i]}1`, M1.x, M1.y, L.packX + F[2] * L.doener, L.packU - L.doener * TV * 0.9, L.beB * 0.5, L.doener * 0.36, 0.17, { hoch: L.B * 0.03 }); ton("doener.fuellen", { laut: 0.65, hoehe: 0.94 + 0.04 * e.i + 0.04 * Math.random() }, 0); state.gekonnt.add("zutat");
       }
       else if (e.art === "sauceaus") { if (S.brot && S.brot.s[e.i] >= K.SAUCE_GENUG) state.gekonnt.add("sauce"); if (e.voll && spiel) kids()?.vibrate?.(8); }
       else if (e.art === "bedient") {
-        const G = gast(e.platz, e.nr), o = packOrt(), x = L.platz[e.platz], y = L.sims - L.leuteH * 0.32, gr = clamp(L.platzB * 0.26, 17, 38); ton("papier", { laut: 0.6 }, 0); ton("kasse", { laut: 0.45, hoehe: 1 + 0.02 * e.tip, verzoegerung: 0.22 }, 0);
+        const G = gast(e.platz, e.nr), o = packOrt(), x = L.platz[e.platz], y = L.sims - L.leuteH * 0.32, gr = clamp(L.platzB * 0.26, 17, 38); ton("doener.papier", { laut: 0.6 }, 0); ton("doener.kasse", { laut: 0.45, hoehe: 1 + 0.02 * e.tip, verzoegerung: 0.22 }, 0);
         fliegt("doener-fertig", o.x, o.y - L.doener * 0.3, x, y, L.doener * 0.62, L.leuteH * 0.3, 0.2, { hoch: L.B * 0.03, dreh: 0.12, nach: () => { if (G && e.fertig) { G.geht = state.zeit; G.wie = "froh"; stimme(G, 3); } } }); if (zieht?.was === "doener") zieht = null;
         const zx = L.bonX[e.platz], zy = L.bonY + L.bonH * 0.42; zahl(`+${e.geld}`, zx, zy, gr, "#fff3d6", 1.25, 0.12); if (e.tip) zahl(`+${e.tip} Trinkgeld`, zx, zy + gr * 1.02, gr * 0.66, "#ffd04a", 1.45, 0.3); state.gekonnt.add("geben"); if (spiel) kids()?.vibrate?.(14);
       }
       else if (e.art === "zurueck") {
         const G = gast(e.platz); let text = ""; for (let i = 0; i < 5 && !text; i += 1) if (e.zuviel & (1 << i)) text = OHNE[i]; for (let i = 0; i < 3 && !text; i += 1) if (e.zuviel & (32 << i)) text = SAUCE[i].ohne; for (let i = 0; i < 5 && !text; i += 1) if (e.fehlt & (1 << i)) text = FEHLT[i]; for (let i = 0; i < 3 && !text; i += 1) if (e.fehlt & (32 << i)) text = SAUCE[i].fehlt;
-        if (G) { G.sagt = { text, t0: state.zeit }; G.laute?.delete(0); stimme(G, 0); } ruettle("pack"); ruettle(`bon${e.platz}`); ton("nein", { laut: 0.6 }, 0); if (spiel) kids()?.vibrate?.([12, 40, 12]);
+        if (G) { G.sagt = { text, t0: state.zeit }; G.laute?.delete(0); stimme(G, 0); } ruettle("pack"); ruettle(`bon${e.platz}`); ton("doener.nein", { laut: 0.6 }, 0); if (spiel) kids()?.vibrate?.([12, 40, 12]);
       }
-      else if (e.art === "teeda") { neuSeit.set(6, state.zeit); ton("tee", { laut: 0.6 }, 0); }
-      else if (e.art === "tee") { const G = gast(e.platz); if (G) { G.sagt = { text: "Danke!", t0: state.zeit }; stimme(G, 3); G.laute?.delete(0); G.laute?.delete(1); } ton("tee", { laut: 0.6, hoehe: 1.1 }, 0); }
-      else if (e.art === "weg") { const o = packOrt(); fliegt("doener-fertig", o.x, o.y - L.doener * 0.3, L.muell.mx, L.muell.my + 6, L.doener * 0.6, L.muell.w * 0.5, 0.26, { hoch: L.B * 0.06, dreh: 2, nach: () => ton("muell", { laut: 0.7 }, 0) }); if (zieht?.was === "doener") zieht = null; }
-      else if (e.art === "neu") { const i = { tomate: 2, zwiebel: 3, mais: 4, sauce: 5 }[e.was]; if (i) { neuSeit.set(i, state.zeit); ton(i < 5 ? "deckel" : "aufsbrett", { laut: 0.6 }, 0); } sagen(e.was); }
-      else if (e.art === "gruppe") { if (e.was === "car") { car = { t: 0 }; if (schau && schau.d.b > 0.3) schau = null; } else ton("fans", { laut: 0.6 }, 0); if (!state.angesagt.has(e.was)) { state.angesagt.add(e.was); sagen(e.was); } }
+      else if (e.art === "teeda") { neuSeit.set(6, state.zeit); ton("doener.tee", { laut: 0.6 }, 0); }
+      else if (e.art === "tee") { const G = gast(e.platz); if (G) { G.sagt = { text: "Danke!", t0: state.zeit }; stimme(G, 3); G.laute?.delete(0); G.laute?.delete(1); } ton("doener.tee", { laut: 0.6, hoehe: 1.1 }, 0); }
+      else if (e.art === "weg") { const o = packOrt(); fliegt("doener-fertig", o.x, o.y - L.doener * 0.3, L.muell.mx, L.muell.my + 6, L.doener * 0.6, L.muell.w * 0.5, 0.26, { hoch: L.B * 0.06, dreh: 2, nach: () => ton("doener.muell", { laut: 0.7 }, 0) }); if (zieht?.was === "doener") zieht = null; }
+      else if (e.art === "neu") { const i = { tomate: 2, zwiebel: 3, mais: 4, sauce: 5 }[e.was]; if (i) { neuSeit.set(i, state.zeit); ton(i < 5 ? "doener.deckel" : "doener.aufsbrett", { laut: 0.6 }, 0); } sagen(e.was); }
+      else if (e.art === "gruppe") { if (e.was === "car") { car = { t: 0 }; if (schau && schau.d.b > 0.3) schau = null; } else ton("doener.fans", { laut: 0.6 }, 0); if (!state.angesagt.has(e.was)) { state.angesagt.add(e.was); sagen(e.was); } }
       else if (e.art === "kunde") { gastNeu(S, e.platz); const z = S.platz[e.platz].kunde.zeit; if (z > state.licht) { state.lichtAlt = state.licht; state.licht = z; state.lichtSeit = state.zeit; } }
-      else if (e.art === "trocken") { const M1 = beMitte(0); hund = state.zeit; fliegt("p-fleisch-trocken", M1.x, M1.y, hundX(), L.sims - L.leuteH * 0.2, L.beB * 0.4, L.beB * 0.22, 0.5, { spaet: 0.2, hoch: L.B * 0.2, dreh: 5, nach: () => ton("hund", { laut: 0.5 }, 0) }); }
+      else if (e.art === "trocken") { const M1 = beMitte(0); hund = state.zeit; fliegt("p-fleisch-trocken", M1.x, M1.y, hundX(), L.sims - L.leuteH * 0.2, L.beB * 0.4, L.beB * 0.22, 0.5, { spaet: 0.2, hoch: L.B * 0.2, dreh: 5, nach: () => ton("doener.hund", { laut: 0.5 }, 0) }); }
       else if (e.art === "nein") {
         if (e.wo === "grill") ruettle(`grill${e.i}`); else if (e.wo === "voll" || e.wo === "schondrin") ruettle("pack"); else if (e.wo === "brett") ruettle("brett"); else if (e.wo === "behaelter") { ruettle(`b${e.i}`); ruettle(`roh${e.i}`); }
         else if (e.wo === "keinbrot") { ruettle(e.i < 5 ? `b${e.i}` : `s${e.i - 5}`); ruettle("grill0"); ruettle("grill1"); } else if (e.wo === "leer") { ruettle(`b${e.i}`); ruettle(`roh${e.i}`); }
-        ton("nein", { laut: 0.4 }, 90);
+        ton("doener.nein", { laut: 0.4 }, 90);
       }
       else if (e.art === "ende") schluss(S, e, false);
     }
@@ -1624,7 +1628,7 @@
   function nebenbei(dt) {
     const S = lauf(); if (!S || !bereit) return; const Q = L.rolle;
     state.dunkel = state.endet ? weich((state.zeit - state.endet - LADEN_AB - 1.35) / 0.7) : 0;
-    if (state.endet && !state.laden && state.zeit - state.endet > LADEN_AB) { state.laden = true; ton("rollladen", { laut: 0.85 }, 0); }
+    if (state.endet && !state.laden && state.zeit - state.endet > LADEN_AB) { state.laden = true; ton("doener.rollladen", { laut: 0.85 }, 0); }
     if (!state.endet || state.dunkel < 0.5) {
       // Funken aus dem Grill, Dampf von Rolle, Fleisch und Broten
       glutRest += dt * (ruhig() ? 1.5 : 5 + 3 * (state.licht > 1)); while (glutRest >= 1) { glutRest -= 1; staub(FUNKE, Q.x - Q.w * (0.05 + 0.2 * Math.random()), Q.y + Q.h * (0.2 + 0.8 * Math.random()), 10 + 26 * Math.random(), -L.B * (0.04 + 0.1 * Math.random()), 0.5 + 0.6 * Math.random(), Math.max(0.7, L.B * 0.0022)); }
@@ -1663,12 +1667,15 @@
     if (spaet) { zugListe.sort((x, y) => x.nr - y.nr); neuAufbauen(); }
     while (zugAnker + 1 < zugListe.length && zugListe[zugAnker + 1].t <= jetztMs) zugAnker += 1;
     const anker = zugListe[zugAnker], verzug = zuschauer.live ? 30 : 2, ziel = Math.floor(anker ? anker.a + (jetztMs - anker.t) * (HZ / 1000) : jetztMs * (HZ / 1000)) - verzug;
-    for (let n = 0; n < 2400 && state.S.tick < ziel && !state.S.aus; n += 1) zuschauSchritt();
+    // Vorgespult: Bis kurz davor wird ohne Bild und Ton gerechnet.
+    if (ziel - state.S.tick > 200) { state.stumm = true; for (let n = 0; n < 9000 && state.S.tick < ziel - 60 && !state.S.aus; n += 1) zuschauSchritt(); state.stumm = false; abgleichen(state.S); state.punkte = state.S.kasse; shell.setCount(state.punkte); }
+    for (let n = 0; n < 200 && state.S.tick < ziel && !state.S.aus; n += 1) zuschauSchritt();
     if (!state.S.aus) zuegeAnwenden();
     if (zuschauer.weiter?.() === false && state.S.aus) kulissenAus();
   }
   function zuschauenStarten() {
     if (!zuschauer?.lauf || !zuschauer.seit) return;
+    if (!bereit) { ersteBilder?.then(zuschauenStarten); return; }
     startRun(); state.demo = null; state.phase = "zuschauen"; state.neuling = false; abgleichen(state.S); shell.setPhase("play");
     gesehenBis = -Infinity; zugListe = []; zugNaechster = 0; zugAnker = -1; zugErwartet = 0; zuschauer.los?.(); kulissenAn(); zuschauenTakt();
   }
@@ -1679,7 +1686,7 @@
   function losGehts() {
     if (state.phase !== "bereit") return;
     state.phase = "spiel"; state.demo = null; state.rest = 0; state.ansage = null; for (const p of TEILE) p.leben = 0; abgleichen(state.S); state.tatSeit = state.zeit; schauNaechste = 6; schauZahl = 0; schauLetzte = "";
-    shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START, 0); kulissenAn(); kids()?.vibrate?.(8); ton("deckel", { laut: 0.6 }, 0);
+    shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START, 0); kulissenAn(); kids()?.vibrate?.(8); ton("doener.deckel", { laut: 0.6 }, 0);
   }
   function startRun() {
     clearStep(); stopLoop(); kulissenAus(); shell.closeOverlay(); zufall.neu(); shell.setPhase("intro");
@@ -1694,7 +1701,7 @@
     messen(); if (bereit) demoNeu();
     last = performance.now(); frame = window.requestAnimationFrame(loop);
   }
-  let ladeAnteil = 0, alles = false;
+  let ladeAnteil = 0, alles = false, ersteBilder = null;
   function ladeStand(k) { ladeAnteil = k; const b = ladeEl?.firstChild; if (b) b.style.setProperty("--k", String(k)); }
   function geladen() {
     bereit = true; ladeEl?.remove(); ladeEl = null; if (promptEl) promptEl.hidden = false; ebenen.clear(); vorrat.clear(); vorratPunkte = 0; spiessBild = null;
@@ -1721,7 +1728,8 @@
     shell.showResult({
       label: "Umsatz in Franken", points: punkte,
       rechnung: S.doener ? [{ was: `${S.doener} Döner`, punkte: S.preise }, S.trinkgeld ? { was: "Trinkgeld", punkte: S.trinkgeld } : null].filter(Boolean) : null,
-      detail: [grundText(), `${Math.round(state.dauer || S.tick / HZ)} s`].filter(Boolean).join(" · "), geist,
+      detail: [grundText(), `${Math.round(state.dauer || S.tick / HZ)} s`].filter(Boolean).join(" · "),
+      geist,
     });
     zaehleHoch(punkte);
   }
@@ -1732,13 +1740,13 @@
   shell = shellApi.mount({
     host, title: "Döner", area: "geschwindigkeit", accent: "#E8622A", accentDark: "#7a2c10", clock: false,
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
-    live: { los: losGehts, stopp: () => finish(), zuschauen: (von) => { zuschauer = von; zuschauenStarten(); }, halten: true },
+    live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "kebabStand", fassung: FASSUNG, zufall, zuege: true, einheit: "Franken", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "kebabStand", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: FASSUNG, zufall }) || null; }
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "kebabStand", fassung: "z1", zufall, zuege: true, einheit: "Franken", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "kebabStand", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z1", zufall }) || null; }
   startRun();
-  const ersteBilder = ladeListe(ERST, 6, ladeStand).then(geladen);
-  zuschauer?.laden.then((ja) => { if (ja) ersteBilder.then(zuschauenStarten); });
+  ersteBilder = ladeListe(ERST, 6, ladeStand).then(geladen);
+  zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
 
   window.addEventListener("resize", () => { sicher = null; messen(); });
   window.addEventListener("orientationchange", () => { sicher = null; messen(); });
