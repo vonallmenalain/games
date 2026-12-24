@@ -601,8 +601,8 @@
       return new Promise((ja) => {
         const b = new Image(); let mal = 0; b.decoding = "async";
         b.onload = () => { quelle.set(name, b); ja(); };
-        // Ein zweiter Versuch, dann geht es ohne.
-        b.onerror = () => { mal += 1; if (mal < 2) window.setTimeout(() => { b.src = `${ORT}${name}.webp${STAND}`; }, 600); else ja(); };
+        // Bei schlechtem Netz noch dreimal, mit längeren Pausen; dann geht es ohne.
+        b.onerror = () => { mal += 1; if (mal < 4) window.setTimeout(() => { b.src = `${ORT}${name}.webp${STAND}`; }, 500 * mal * mal); else ja(); };
         b.src = `${ORT}${name}.webp${STAND}`;
       }).then(() => { fertig += 1; melde?.(fertig / liste.length); return einer(); });
     };
@@ -1031,14 +1031,18 @@
       const kopf = L.uebereinander ? L.bonY + L.bonH + 4 : y0 - L.leuteH * 0.96;
       if (da1 && !state.endet) {
         if (S.tick - da1.tee < HZ * 7) teil("tee", x + L.leuteH * 0.24, L.sims + L.leuteH * 0.04, L.leuteH * 0.2);
-        if (S.tick < da1.zeigt) blasen.push(["Wie immer!", x, kopf]);
+        if (S.tick < da1.zeigt) blasen.push(["Wie immer!", x, kopf, true]);
         else if (G.sagt && state.zeit - G.sagt.t0 < 2) blasen.push([G.sagt.text, x, kopf]);
         else if (da1.kunde.neuGast && S.tick - da1.da < HZ * 3.4) blasen.push(["Merk dir das!", x, kopf]);
         else if (eng && (state.zeit * 0.55 + G.nr * 0.3) % 1 < 0.62) blasen.push([G.name === "kuh" ? "Muh?!" : "Hallo?!", x, kopf]);
       }
     }
   }
-  function zeichneBlasen() { const gr = clamp(L.platzB * 0.16, 12, 21); for (const [t, x, y] of blasen) { const Y = y + (L.uebereinander ? gr * 0.7 : 0), eng = Y - gr < (L.uebereinander ? L.bonY + L.bonH : L.yF); blase(t, x, eng ? L.sims - L.leuteH * 0.3 : Y, gr, eng); } }
+  function zeichneBlasen() { const gr = clamp(L.platzB * 0.16, 12, 21); for (const [t, x, y, amBon] of blasen) {
+      // Das Gesicht bleibt frei: hoch steht die Blase vor der Brust (oder, solange der Bon noch ein Fragezeichen ist, an seinem Rand), quer über dem Kopf, wenn dort Platz ist.
+      const Y = y + (L.uebereinander ? (amBon ? -gr * 1.1 : gr * 0.7) : 0), unten = L.uebereinander ? !amBon && !state.ansage : Y - gr < L.yF; blase(t, x, unten ? L.sims - L.leuteH * 0.3 : Y, gr, unten);
+    }
+  }
   // Der Hund wartet hinter der Theke auf trockenes Fleisch.
   let hund = null;
   function zeichneHund() { if (!hund) return; const t = state.zeit - hund, b = L.leuteH * 0.5; if (t > 2.4) { hund = null; return; } const k = raus(t / 0.3) * (1 - weich((t - 1.9) / 0.45)), y = L.sims + b * 0.95 * (1 - k) + 3; teil("hundekopf", hundX(), y - (t > 0.55 && t < 0.75 ? b * 0.06 : 0), b, { ton: state.licht, von: b }); }
@@ -1286,8 +1290,8 @@
   function zeichneAnsage() {
     const A = state.ansage; if (!A || state.endet) return; const t = state.zeit - A.t0; if (t > A.dauer) { state.ansage = null; return; }
     const auf = raus(t / 0.25), zu = weich((t - A.dauer + 0.3) / 0.3); let gr = clamp(L.B * 0.039, 14, 24); g.font = `800 ${gr}px ${SATZ}`; const bild = ANSAGEBILD[A.was] && da(ANSAGEBILD[A.was]) ? ANSAGEBILD[A.was] : "", max = L.W - 20; let w = g.measureText(A.text).width + gr * (bild ? 3.3 : 1.8); if (w > max) { gr *= max / w; w = max; g.font = `800 ${gr}px ${SATZ}`; }
-    // Unten im Fenster, vor den Bäuchen der Leute: Dort verdeckt es weder Bon noch Gesicht noch Brett.
-    const h = gr * 2, x = L.hoch ? L.W / 2 : L.platz[1] + L.platzB / 2, y = L.sims - h * 0.42 + (1 - auf) * 12; g.globalAlpha = auf * (1 - zu); g.fillStyle = "rgba(20,8,4,0.3)"; rund(g, x - w / 2 + 2, y - h / 2 + 3, w, h, h * 0.3); g.fill(); g.fillStyle = "#fffaf0"; rund(g, x - w / 2, y - h / 2, w, h, h * 0.3); g.fill(); g.fillStyle = "#2a160c"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(A.text, x + (bild ? gr * 0.85 : 0), y + gr * 0.05); g.globalAlpha = 1;
+    // Vor den Bäuchen der Leute, quer auf dem Sims: Dort verdeckt es weder Bon noch Gesicht noch Brett.
+    const h = gr * 2, x = L.hoch ? L.W / 2 : L.platz[1] + L.platzB / 2, y = (L.hoch ? L.sims - h * 0.42 : L.sims + h * 0.62) + (1 - auf) * 12; g.globalAlpha = auf * (1 - zu); g.fillStyle = "rgba(20,8,4,0.3)"; rund(g, x - w / 2 + 2, y - h / 2 + 3, w, h, h * 0.3); g.fill(); g.fillStyle = "#fffaf0"; rund(g, x - w / 2, y - h / 2, w, h, h * 0.3); g.fill(); g.fillStyle = "#2a160c"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(A.text, x + (bild ? gr * 0.85 : 0), y + gr * 0.05); g.globalAlpha = 1;
     if (bild) { const v = hoeheVon(bild), bw = Math.min(gr * 1.7, gr * 1.7 / v); teil(bild, x - w / 2 + gr * 1.25, y + (ANKER[bild] ? bw * v / 2 : 0), bw, { a: auf * (1 - zu) }); }
   }
 
