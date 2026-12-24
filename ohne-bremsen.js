@@ -249,7 +249,7 @@ void main(){
 
   const FS_WELT = LICHT_GLSL + HIMMEL_GLSL + `
 in vec3 vW,vN,vS; in vec2 vU; flat in vec3 vL; in float vMix; in vec4 vT; in float vGlut;
-uniform sampler2DArray uT; uniform float uRelief,uFein; uniform float uSchneeD; uniform vec4 uWarn; /* Randlicht der Gefahren: Farbe, Stärke */
+uniform sampler2DArray uT; uniform float uRelief,uFein; uniform float uSchneeD;
 #ifdef HELD
 uniform sampler2D uHeld; uniform float uRuss;
 #endif
@@ -326,7 +326,6 @@ void main(){
   // Nebel in der Farbe des Himmels hinter dem Gelände
   float d=max(dist-4.,0.); float f=1.-exp(-pow(d*uNebel.x,1.35)); vec3 nd=normalize(vec3(-V.x,max(-V.y,.015)*.35+.02,-V.z)); vec3 nf=himmel(nd,5.)*uNebelT; nf+=vec3(1.,.72,.4)*uNebel.y*pow(max(dot(-V,uSonne),0.),6.); nf=mix(nf,uDicht.rgb,uDicht.a);
   f=clamp(f,0.,1.)*(1.-uInnen*.97); aus3=mix(aus3,nf,f);
-  if(uWarn.a>0.){ float r=pow(1.-max(dot(normalize(vN),V),0.),2.2); aus3=mix(aus3,uWarn.rgb,clamp(r*mix(.5,.95,smoothstep(12.,45.,dist))+smoothstep(30.,120.,dist)*.38,0.,.92)*uWarn.a); }
   float bl=clamp(dot(leucht,vec3(.35))+vGlut*.5,0.,1.)*(1.-f*.6); aus=vec4(aus3,bl*.9+.04);
 }`;
 
@@ -366,7 +365,10 @@ void main(){ float b=floor(vB.x),f=vB.x-b; vec4 c;
   if(vB.z<.5){ vec3 a=zwei(uA,b,f); float m=max(a.r,max(a.g,a.b)); float d=smoothstep(.03,.24,m); c=vec4(feuer(a,1.1+m*.35),d)*rand2(); }
   else if(vB.z<2.5){ vec2 o=vec2(vB.z<1.5?0.:.5,0.); vec3 a=mix(texture(uB,zelle(min(b,15.),4.)*vec2(.5,1)+o).rgb,texture(uB,zelle(min(b+1.,15.),4.)*vec2(.5,1)+o).rgb,f); float m=max(a.r,max(a.g,a.b)); if(vB.z<1.5) c=vec4(vec3(1.)*smoothstep(0.,.7,m),smoothstep(0.,.62,m)); else { float r=smoothstep(0.,.13,vU.y); c=vec4(feuer(a,1.25+m*.3),smoothstep(.05,.5,m)*.75)*r; } }
   else if(vB.z<3.5){ float g=mod(vB.x,26.); g=g<13.?g:26.-g; b=floor(g); vec4 a=mix(texture(uC,zelle(b,4.)),texture(uC,zelle(min(b+1.,13.),4.)),g-b); a.rgb=mix(vec3(dot(a.rgb,vec3(.33))),a.rgb,.42); a.rgb=mix(a.rgb,vec3(1.),.2); a.a*=smoothstep(0.,.1,vU.x)*smoothstep(1.,.9,vU.x)*smoothstep(1.,.9,vU.y); c=vec4(a.rgb*a.a,a.a); }
-  else if(vB.z<4.5){ vec3 a=zwei(uD,b,f); float m=max(a.r,max(a.g,a.b)); float d=smoothstep(.05,.34,m); float o=smoothstep(0.,.1,vU.x)*smoothstep(1.,.9,vU.x)*smoothstep(1.,.84,vU.y); c=vec4(feuer(a,1.1+m*.35),d*.96)*o; }
+  else if(vB.z<4.5){ vec3 a=zwei(uD,b,f); float m=max(a.r,max(a.g,a.b)); float d=smoothstep(.05,.34,m); float o=smoothstep(0.,.1,vU.x)*smoothstep(1.,.9,vU.x)*smoothstep(1.,.84,vU.y);
+    /* im hinteren Teil wächst der Pilz oben aus dem Filmbild: dort rund auslaufen und in Fetzen zergehen lassen */
+    float s=smoothstep(9.,14.,vB.x),t=smoothstep(14.,24.,vB.x),k=smoothstep(.6,1.,length(vec2((vU.x*2.-1.)*.85,max(0.,vU.y-.35)/.62)));
+    c=vec4(feuer(a,1.1+m*.35),d*.96)*o*mix(1.,smoothstep(t*.22+k*.45,.25+t*.35+k*.6,m)*(1.-k*k),s); }
   else if(vB.z<5.5){ vec3 a=zwei(uE,b,f); float m=max(a.r,max(a.g,a.b)); c=vec4(feuer(a,1.4+m*.5),smoothstep(.12,.7,m)*.7); }
   else if(vB.z<6.5){ float g=mod(vB.x,16.); b=floor(g); vec3 a=mix(texture(uF,zelle(b,4.)).rgb,texture(uF,zelle(mod(b+1.,16.),4.)).rgb,g-b); float m=max(a.r,max(a.g,a.b)); float w=smoothstep(.02,.4,a.r-a.b); c=vec4(a*mix(.85,2.4,w),smoothstep(.04,.26,m)*.9); }
   else { vec2 q=vU*2.-1.; float r=length(q); if(vB.z<7.5){ float a=smoothstep(.70,.93,r)*smoothstep(1.,.955,r); float i=smoothstep(.2,.9,r)*smoothstep(1.,.9,r)*.22; c=vec4(vec3(a+i),(a*.35+i*.5)); } else { float a=max(0.,1.-r); a=a*a*a; float st=max(0.,1.-abs(q.y)*14.)*max(0.,1.-abs(q.x)); c=vec4(vec3(a*2.2+st*st*1.1),a*.5); } }
@@ -432,7 +434,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   const DINGE = {}; const instPuffer = gl.createBuffer(); let instGross = 0, instDaten = new Float32Array(0);
   function ding(name, netz, { loch = false, schatten = true, max = 256 } = {}) { DINGE[name] = { ...netz, loch, schatten, max, n: 0, d: new Float32Array(max * 16), ab: 0 }; }
   // Dieselbe Form noch einmal für das, was Käse kostet: bekommt Randlicht und scheint durch Feuer und Rauch
-  const gefahrDing = (name) => { DINGE[name + "!"] = { ...DINGE[name], gefahr: true, max: 24, n: 0, d: new Float32Array(24 * 16) }; };
+  const gefahrDing = (name, wagen) => { DINGE[name + "!"] = { ...DINGE[name], gefahr: true, wagen, max: 24, n: 0, d: new Float32Array(24 * 16) }; };
   function stell(name, x, y, z, w, q, sx, sy, sz, lag, r, g, b, a) {
     const t = DINGE[name]; if (t.n >= t.max) return; const d = t.d, o = t.n++ * 16;
     d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = w; d[o + 4] = q[0]; d[o + 5] = q[1]; d[o + 6] = q[2]; d[o + 7] = q[3]; d[o + 8] = sx; d[o + 9] = sy; d[o + 10] = sz; d[o + 11] = lag; d[o + 12] = r; d[o + 13] = g; d[o + 14] = b; d[o + 15] = a;
@@ -443,9 +445,9 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     let o = 0; for (const k in DINGE) { const t = DINGE[k]; t.ab = o * 4; instDaten.set(t.d.subarray(0, t.n * 16), o); o += t.n * 16; }
     gl.bindBuffer(gl.ARRAY_BUFFER, instPuffer); if (instGross < instDaten.byteLength) { instGross = instDaten.byteLength; } gl.bufferData(gl.ARRAY_BUFFER, instGross, gl.DYNAMIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, instDaten, 0, o);
   }
-  function dingeZeichnen(nurSchatten, loch, gefahr = false) {
+  function dingeZeichnen(nurSchatten, loch, gefahr = false, nurFels = false) {
     for (const k in DINGE) {
-      const t = DINGE[k]; if (!t.n || t.loch !== loch || (nurSchatten ? !t.schatten : !!t.gefahr !== gefahr)) continue;
+      const t = DINGE[k]; if (!t.n || t.loch !== loch || (nurSchatten ? !t.schatten : !!t.gefahr !== gefahr) || (nurFels && t.wagen)) continue;
       gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ARRAY_BUFFER, instPuffer);
       for (let a = 0; a < 4; a++) { gl.enableVertexAttribArray(7 + a); gl.vertexAttribPointer(7 + a, 4, gl.FLOAT, false, 64, t.ab + a * 16); gl.vertexAttribDivisor(7 + a, 1); }
       gl.drawElementsInstanced(gl.TRIANGLES, t.zahl, gl.UNSIGNED_INT, 0, t.n); bild.ruf++; bild.dreiecke += (t.zahl / 3) * t.n;
@@ -723,7 +725,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     N = new Netz(); kasten(N, -0.5, 0.5, -0.5, 0.5, -0.5, 0.5, L.schnee, ART.LEUCHTE, [1, 1, 1], 0.5); ding("licht", N.fertig(), { max: 120, schatten: false });
     for (const n of ["bus", "dreirad", "auto", "stand", "traktor", "heli", "rover", "faehre", "satellit", "station"]) ding(n, MODELLE[n], { max: n === "stand" ? 30 : 12 });
     for (const n of ["brocken", "glutstein", "asteroid"]) ding(n, MODELLE[n], { max: 150 });
-    for (const n of ["bus", "dreirad", "auto", "traktor", "heli", "rover", "faehre", "satellit", "brocken", "glutstein", "asteroid"]) gefahrDing(n);
+    for (const n of ["bus", "dreirad", "auto", "traktor", "heli", "rover", "faehre", "satellit"]) gefahrDing(n, true); for (const n of ["brocken", "glutstein", "asteroid"]) gefahrDing(n, false);
     // Kern des kleinen Monds, solange die Landschaft noch zur Kugel gebogen ist
     N = drehkoerper(Array.from({ length: 25 }, (_, i) => [Math.max(0.0005, Math.sin((i / 24) * Math.PI)), Math.cos((i / 24) * Math.PI)]), 48, (a, j) => [a * 28, j * 14], L.mond, ART.KUGEL); ding("mondkern", N.fertig(), { max: 1, schatten: false });
     // Die Kuh im Weltall: ein Bild mit ausgeschnittenem Rand
@@ -1762,7 +1764,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     for (const o of HI) {
       if (o.weg || weltBei(o.s) !== w && !(w === 0 && o.s < TUNNEL.bruch) && !(w === 3 && o.s > ALL.wechsel)) continue; const u = wo(o); if (u > (o.typ === "heli" ? 262 : 215) || u < -26) continue; const r = rahmen(o.os, _r2), h = r.h, st = Math.atan(-r.g), p = ort(o.os, o.ox, o.oh), t = o.typ, gw = 1 + 0.3 * sm(40, 115, u); // von weitem etwas grösser, damit man es sieht
       const F = (n, x, y, z, m, lag, f = [1, 1, 1], gl2 = 0, q2) => { const q = qLage(h, st), d = qDreh(q, [-x, y, z]); stell(n, p[0] + d[0], p[1] + d[1], p[2] + d[2], 1, q2 ? qMul(q, q2) : q, m[0], m[1], m[2], lag, f[0], f[1], f[2], gl2); };
-      if (o.a.v && t !== "satellit") stell(t + "!", p[0], p[1], p[2], gw, qLage(h + (t === "traktor" ? 0 : Math.PI), t === "traktor" ? st : -st, Math.sin(spiel.zeit * 9 + o.saat * 9) * 0.02), 1, 1, 1, -1, 1, 1, 1, 0);
+      if (o.a.v && t !== "satellit") stell(t + "!", p[0], p[1], p[2], gw, qLage(h + Math.PI, -st, Math.sin(spiel.zeit * 9 + o.saat * 9) * 0.02), 1, 1, 1, -1, 1, 1, 1, 0);
       else if (t === "stand") stell(t, p[0], p[1], p[2], 1, qLage(h + (o.x > 0 ? 1 : o.x < 0 ? -1 : 0) * Math.PI / 2 + Math.PI * (o.x === 0 ? 1 : 0), 0), 1, 1, 1, -1, 1, 1, 1, 0);
       else if (t === "stein" || t === "roll") {
         const w3 = w === 3 && o.s > ALL.wechsel ? 4 : w, n = STEINART[w3], f2 = STEINFARBE[w3], achse = [r.fx, 0, r.fz]; let q = qLage(o.dreh), g = t === "roll" ? 1.12 : 0.94 + o.saat * 0.16;
@@ -1771,7 +1773,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
         if (t === "stein" && o.p > 0.35 && w3 !== 4) for (let i = 0; i < 3; i++) { const a = o.dreh + i * 2.3, k = sm(0.35 + i * 0.15, 0.95, o.p), e = 1.25 + streu(o.s, i) * 0.55, q2 = ort(o.os, o.ox + Math.cos(a) * e * mi(2.4, 1, k), 0), v2 = Math.sin(a) * e * 0.8; brocken(n, [q2[0] + r.fx * v2, q2[1] + (1 - k) * k * 3, q2[2] + r.fz * v2], 0.16 + streu(o.s, i + 5) * 0.2, qLage(a + (1 - k) * 9, (1 - k) * 11), f2, 0); }
       }
       else if (t === "satellit") stell("satellit!", p[0], p[1] + 0.2, p[2], 0.86 * gw, qLage(h + 0.35 * Math.sin(spiel.zeit * 0.7 + o.saat * 9) + (o.x > 0 ? 0.4 : -0.4), st, Math.sin(spiel.zeit * 0.9 + o.saat * 5) * 0.22), 1, 1, 1, -1, 1, 1, 1, 0);
-      else if (t === "meteor") { const n = w === 3 || w === 4 ? "asteroid" : "glutstein", f2 = n === "asteroid" ? [0.9, 0.75, 0.65] : [1, 1, 1]; if (u > EINSCHLAG) { const q = ort(o.s, o.x, 0.09), g = 1.5 + Math.sin(spiel.zeit * 9) * 0.12; if (u < 175) stell("ring", q[0], q[1], q[2], g, qLage(rahmen(o.s, _r2).h, st), 1, 1, 1, -1, 1, 1, 1, 0); if (u < 160) brocken(n, p, 0.95 * gw, qLage(u * 0.2, u * 0.13), f2, 1.3, true); } else brocken(n, [p[0], p[1] - 0.12, p[2]], gw, qLage(o.dreh, 0.3), f2, 0.55 + Math.sin(spiel.zeit * 7) * 0.12, true); }
+      else if (t === "meteor") { const n = w === 3 || w === 4 ? "asteroid" : "glutstein", f2 = n === "asteroid" ? [0.9, 0.75, 0.65] : [1, 1, 1]; if (u > EINSCHLAG) { const q = ort(o.s, o.x, 0.09), g = 1.5 + Math.sin(spiel.zeit * 9) * 0.12; if (u < 175) stell("ring", q[0], q[1], q[2], g, qLage(rahmen(o.s, _r2).h, st), 1, 1, 1, -1, 1, 1, 1, 0); if (u < 160) brocken(n, p, 0.95 * gw, qLage(u * 0.2, u * 0.13), f2, 1.3, true); } else brocken(n, [p[0], p[1] - 0.12, p[2]], gw, qLage(o.dreh, 0.3), f2, 0.9 * Math.exp((u - EINSCHLAG) * 0.16), true); }
       else if (t === "heli") { // Anflug, Trudeln, am Schluss liegt er auf der Seite
         const k = o.um || 0, q = qLage(h + HELI_VORN + (k < 1 ? k * k * 15 + Math.sin(u * 0.045) * 0.75 * (1 - k) : 0.9), k < 1 ? -0.16 * (1 - k) + Math.sin(k * 21) * 0.4 * k : 0.12, k < 1 ? Math.sin(k * 17) * 0.5 * k + Math.sin(spiel.zeit * 3) * 0.05 : 0.34), r2 = qMul(q, qAchse(0, 1, 0, spiel.zeit * 34)), kopf = qDreh(q, [0, 4.15, 1.1]);
         stell("heli!", p[0], p[1] + (k < 1 ? 0 : -0.35), p[2], 1.12, q, 1, 1, 1, -1, ...(k > 0.02 ? [0.6, 0.55, 0.52] : [1.5, 1.5, 1.6]), k > 0.02 ? 0.12 : 0.1); if (k < 1) for (const w2 of [0, Math.PI / 2]) stell("quader", p[0] + kopf[0], p[1] + kopf[1], p[2] + kopf[2], 1, qMul(r2, qAchse(0, 1, 0, w2)), 9.6, 0.04, 0.26, L.basalt, 0.3, 0.3, 0.32, 0);
@@ -1832,8 +1834,18 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     return n;
   }
   function teilListe(art) { let n = 0; for (let i = 0; i < PN; i++) { const o = i * PB, l = PA[o + 7]; if (l <= 0 || (PA[o + 14] > 0.5) !== (art === 1)) continue; const t = PA[o + 6] / l, q = n++ * 12, st = 0.035; PD[q] = PA[o]; PD[q + 1] = PA[o + 1]; PD[q + 2] = PA[o + 2]; PD[q + 3] = mi(PA[o + 8], PA[o + 9], art ? t : Math.sqrt(t)); PD[q + 4] = PA[o + 10]; PD[q + 5] = PA[o + 11]; PD[q + 6] = PA[o + 12]; PD[q + 7] = PA[o + 13] * (art ? 1 - t * t : Math.min(1, t * 9) * (1 - t)); PD[q + 8] = PA[o + 3] * st; PD[q + 9] = PA[o + 4] * st; PD[q + 10] = PA[o + 5] * st; PD[q + 11] = art; } return n; }
-  // Randlicht um alles, was Käse kostet, je Welt
-  const WARNFARBE = [[1, 0.1, 0.05], [0.2, 0.92, 1], [1, 0.1, 0.05], [0.16, 0.86, 1], [1, 0.02, 0.1]]; // im Feuerlicht und auf der orangen Mondstrasse kalt, sonst rot
+  // Scheinwerfer der Wagen, genau an den Lampen der Modelle (quer, hoch, nach vorn). Sie
+  // liegen über Feuer und Rauch und sind von weitem etwas grösser: So erkennt man
+  // einen Wagen an seinen Lichtern.
+  const LAMPEN = { auto: [[-0.66, 0.78, 1.95], [0.66, 0.78, 1.95]], bus: [[-0.88, 1.24, 3.8], [0.88, 1.24, 3.8]], dreirad: [[0, 0.85, 1.65]], traktor: [[-0.46, 1.4, 2.75], [0.46, 1.4, 2.75]], rover: [[-0.36, 1.02, 1.75], [0.36, 1.02, 1.75]] };
+  function scheinwerfer(o) {
+    const u = o.s - T.s, l = o.os - T.s; if (!LAMPEN[o.typ] || l < 0 || l > 230) return; const r = rahmen(o.os, _r2), q = qLage(r.h + Math.PI, Math.atan(r.g)), p = ort(o.os, o.ox, o.oh), gw = 1 + 0.3 * sm(40, 115, u);
+    const hupe = l < o.F + 24 && l > o.F - 22 && Math.sin((o.F + 24 - l) * 0.42) > 0.1 ? 1.5 : 1, g = (o.typ === "rover" ? 0.72 : 1) * hupe, fern = sm(25, 130, l); // blendet zweimal auf, sobald er in der Spur ist
+    for (const lampe of LAMPEN[o.typ]) {
+      const d = qDreh(q, lampe), e = [p[0] + d[0] * gw, p[1] + d[1] * gw, p[2] + d[2] * gw], a = [kam.p[0] - e[0], kam.p[1] - e[1], kam.p[2] - e[2]], n = 0.45 / Math.hypot(...a); for (let i = 0; i < 3; i++) e[i] += a[i] * n; // ein Stück vor das Blech
+      glanz(e, g * (0.5 + fern * 0.45), [1, 0.86, 0.6], 0.4); glanz(e, g * (0.2 + fern * 0.34), [1, 0.97, 0.9], 1); // Hof und Lampe
+    }
+  }
   function glanz(p, w, f, a) { if (glanz.n >= 60) return; const q = glanz.n++ * 12; glanz.d.set([p[0], p[1], p[2], w, f[0], f[1], f[2], a, 0, 0, 0, 1], q); }
   glanz.d = new Float32Array(60 * 12); glanz.n = 0;
 
@@ -1873,7 +1885,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     gl.bindFramebuffer(gl.FRAMEBUFFER, ziel.szene.f); gl.viewport(0, 0, bild.b, bild.h); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, schattenT); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, TEX[M.himmel]); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, TEX.laster);
     let P = fertig(PROG.held); gl.useProgram(P.p); lichtSetzen(P, M, spiel.innen); U(P, "uM", "Matrix4fv", false, heldM); U(P, "uRad", "1f", T.rad); U(P, "uLenk", "1f", T.lenk); if (spiel.dunst > 0) U(P, "uNebel", "4f", 0.004, 0, 0, 0); gl.bindVertexArray(MODELLE.laster.vao); gl.drawElements(gl.TRIANGLES, MODELLE.laster.zahl, gl.UNSIGNED_INT, 0); bild.ruf++;
-    P = fertig(PROG.inst); gl.useProgram(P.p); lichtSetzen(P, M, spiel.innen); dingeZeichnen(false, false); const wf2 = WARNFARBE[spiel.welt], puls = 0.8 + 0.2 * Math.sin(spiel.zeit * 11); U(P, "uWarn", "4f", ...wf2, puls); dingeZeichnen(false, false, true); U(P, "uWarn", "4f", 0, 0, 0, 0);
+    P = fertig(PROG.inst); gl.useProgram(P.p); lichtSetzen(P, M, spiel.innen); dingeZeichnen(false, false); dingeZeichnen(false, false, true);
     // Häuser, Turm, Tunnel
     P = fertig(PROG.scherbe); gl.useProgram(P.p); lichtSetzen(P, M, 0);
     for (const h of HAEUSER) { if (h.w !== spiel.welt || !sichtbarS(h.s - 8, h.s + 8, a, b) || h.zeit > 4.5) continue; U(P, "uM", "Matrix4fv", false, h.M); if (h.zeit >= 0) { const q = h.bruch || ort(h.s, h.x - Math.sign(h.x) * 1.5, 1.5); U(P, "uBruch", "4f", q[0], q[1], q[2], h.kraft); U(P, "uFront", "4f", 0, h.stadel ? 0.16 : 1, h.zeit, 2); } else U(P, "uFront", "4f", 0, 1, 0, 0); gl.bindVertexArray(h.netz.vao); gl.drawElements(gl.TRIANGLES, h.netz.zahl, gl.UNSIGNED_INT, 0); bild.ruf++; }
@@ -1893,12 +1905,12 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     P = fertig(PROG.teil); gl.useProgram(P.p); U(P, "uVP", "Matrix4fv", false, mVP); U(P, "uRe", "3fv", kam.r); U(P, "uOb", "3fv", kam.u); U(P, "uAuge", "3fv", kam.p); U(P, "uTon", "3fv", M.rauch.map((v) => v * (1 - spiel.innen * 0.7))); gl.bindVertexArray(teilV); gl.bindBuffer(gl.ARRAY_BUFFER, teilP);
     let n = teilListe(0); if (n) { gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.bufferSubData(gl.ARRAY_BUFFER, 0, PD, 0, n * 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
     n = teilListe(1); glanz.n = 0; if (!T.tot) { const stark = M.nacht || spiel.innen; for (const x of [-0.83, 0.83]) glanz(amHeld(x, 0.8, -2.86), stark ? 0.2 : 0.13, [1, 0.08, 0.03], stark ? 0.9 : 0.5); if (stark || kam.phi > 1) for (const x of [-0.72, 0.72]) { const p = amHeld(x, 1.05, 2.55), d = (kam.p[0] - p[0]) * qDreh(T.q, [0, 0, 1])[0] + (kam.p[2] - p[2]) * qDreh(T.q, [0, 0, 1])[2]; if (d > 0) glanz(p, 0.42, [1, 0.85, 0.55], stark ? 0.7 : 0.4); } }
-    for (const o of HI) if (o.a.v && !o.weg && weltBei(o.s) === spiel.welt && o.typ !== "traktor") { const u = o.os - T.s; if (u > 0 && u < 210) for (const x of [-1, 1]) { const auf = u < o.F + 34 && Math.sin(spiel.zeit * 17) > 0 ? 1.9 : 1; glanz(ort(o.os - o.a.hl + 0.1, o.ox + x * o.a.hw * 0.62, 0.95), (M.nacht ? 0.8 : 0.5) * auf * (1 + sm(40, 130, u) * 0.8), [1, 0.88, 0.62], 0.85); } }
+    for (const o of HI) if (o.a.v && !o.weg && weltBei(o.s) === spiel.welt) scheinwerfer(o);
     if (M.nacht) imUmkreis(spiel.welt, kam.s + 2, kam.s + 170, (e) => { if (e.typ === "licht") glanz([e.d[0], e.d[1], e.d[2]], spiel.welt === 3 ? 0.7 : 1.5, e.f, spiel.welt === 3 ? 0.3 : 0.4); });
     PD.set(glanz.d.subarray(0, Math.min(glanz.n, PN - n) * 12), n * 12); n += Math.min(glanz.n, PN - n);
     if (n) { gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ONE, gl.ONE); gl.bufferSubData(gl.ARRAY_BUFFER, 0, PD, 0, n * 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
-    // Zuletzt, also über Feuer und Rauch: die Gefahren selbst noch einmal
-    P = fertig(PROG.inst); gl.useProgram(P.p); lichtSetzen(P, M, spiel.innen); U(P, "uWarn", "4f", ...wf2, puls); gl.blendFuncSeparate(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA, gl.ZERO, gl.ONE); gl.blendColor(0, 0, 0, 0.74); dingeZeichnen(false, false, true); U(P, "uWarn", "4f", 0, 0, 0, 0);
+    // Felsen schimmern in ihrer eigenen Farbe ganz leicht durch Feuer und Rauch
+    P = fertig(PROG.inst); gl.useProgram(P.p); lichtSetzen(P, M, spiel.innen); gl.blendFuncSeparate(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA, gl.ZERO, gl.ONE); gl.blendColor(0, 0, 0, 0.3); dingeZeichnen(false, false, true, true);
     gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.DEPTH_TEST);
     // Glätten, Leuchten, Endbild
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, ziel.szene.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, ziel.flach.f); gl.blitFramebuffer(0, 0, bild.b, bild.h, 0, 0, bild.b, bild.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
@@ -2085,5 +2097,5 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   })().catch((e) => { console.error(e); $("laden").textContent = "Das Laden hat nicht geklappt – bitte die Seite neu öffnen."; });
 
   // Griff für die Prüfung (scripts): nur, wenn die Adresse ihn verlangt
-  if (frage.has("pruefen")) window.OhneBremsen = { T, spiel, kam, bild, guete, HI: () => HI, schrittWelt, zeichnen, rundeStellen, groesse, gueteMessen, SPRUENGE, STIMMUNG, BAHN, setzen(s, w) { T.s = s; if (w !== undefined) { spiel.welt = w; document.body.dataset.welt = String(w); } }, halt() { spiel.zustand = "pause"; }, weiter, los, ton, TR, FI, DINGE, LOECHER, kante, ende, selbst, zug: kurvenzug, STRECKE, wahl, streckeWaehlen, mondBogen, WARNFARBE };
+  if (frage.has("pruefen")) window.OhneBremsen = { T, spiel, kam, bild, guete, HI: () => HI, schrittWelt, zeichnen, rundeStellen, groesse, gueteMessen, SPRUENGE, STIMMUNG, BAHN, setzen(s, w) { T.s = s; if (w !== undefined) { spiel.welt = w; document.body.dataset.welt = String(w); } }, halt() { spiel.zustand = "pause"; }, weiter, los, ton, TR, FI, DINGE, LOECHER, kante, ende, selbst, zug: kurvenzug, STRECKE, wahl, streckeWaehlen, mondBogen };
 })();

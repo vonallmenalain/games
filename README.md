@@ -13660,13 +13660,17 @@ Die Bestmarke liegt nur im Browser (`ohneBremsen.best`).
 * **Gefahren früh zeigen, Action daneben.** Nur ausweichen kann, wer die Gefahr
   sieht. Jeder Fels und jeder Wagen steht `WEITE` Meter vor dem Laster in seiner
   Spur, das sind 2,2 bis 3,2 Sekunden; Meteoriten schlagen rund 1,4 Sekunden
-  vorher ein, ihr Ring liegt schon früher am Boden. Alles, was Käse kostet
-  (Dinge mit `!` im Namen), wird nach Feuer und Rauch noch einmal gezeichnet und
-  hat ein feines Randlicht (`WARNFARBE`). Einen leuchtenden Streifen auf der
-  Fahrbahn vor jeder Gefahr gab es einen Tag lang: Er half, machte aber das Bild
-  kaputt und bleibt weg. Trümmer fliegen nach oben und zur Seite, vor dem Laster
-  bleibt die Fahrbahn frei (`truemmer`, `bewegen`). Neue Effekte also neben oder
-  über die Strasse setzen, nicht zwischen Laster und Hindernis.
+  vorher ein, ihr Ring liegt schon früher am Boden. Trümmer fliegen nach oben und
+  zur Seite, vor dem Laster bleibt die Fahrbahn frei (`truemmer`, `bewegen`).
+  Neue Effekte also neben oder über die Strasse setzen, nicht zwischen Laster
+  und Hindernis.
+* **Schönes Bild vor besserer Erkennung.** Gefahren werden nicht eingefärbt:
+  Steine sehen aus wie Steine und schimmern nur ganz leicht in ihrer eigenen
+  Farbe durch Feuer und Rauch (Dinge mit `!` im Namen, ohne `wagen`). Meteoriten
+  glühen im Flug und kühlen am Boden zu Gestein ab. Wagen schimmern gar nicht,
+  man erkennt sie an ihren Scheinwerfern (`LAMPEN`, `scheinwerfer`), die auch
+  vor einer Explosion zu sehen sind. Leuchtstreifen auf der Fahrbahn und farbige
+  Ränder um die Gefahren gab es je einen Tag lang; beides bleibt weg.
 * **Schwierigkeit.** Die erste Welt soll man nach ein, zwei Versuchen schaffen,
   danach wird es enger, die zweite Runde soll selten sein. In `STRECKE` haben
   die ersten drei Welten deshalb zwei Sätze: `runde1` ist luftiger, `danach` ist
