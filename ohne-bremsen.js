@@ -2410,8 +2410,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     const kmh = Math.round(T.v * 4.05); if (kmh !== hTempo) { hTempo = kmh; $("tempo").textContent = kmh; }
     if (spiel.ruf && spiel.zustand === "faehrt" && spiel.start >= spiel.ruf) { spiel.ruf = 0; ansage("Bremse kaputt!"); }
   }
-  // Beim Zuschauen im Multiplayer steht da, was der andere hat – nicht, was der Nachbau zählt
-  const punkteJetzt = () => (phase === "zuschauen" && zuschauer?.live ? zuschauer.lauf.wert(zuschauer.zeit()) : Math.round(spiel.punkte));
+  // Beim Zuschauen steht da, was der andere hatte – nicht, was der Nachbau zählt
+  const punkteJetzt = () => (phase === "zuschauen" && zuschauer?.lauf ? Math.round(zuschauer.lauf.wert(Math.min(zuschauer.zeit(), zuschauer.lauf.dauer))) : Math.round(spiel.punkte));
   function malen(dt) { voraus(rest); kamera(dt); uhrAn(); zeichnen(); uhrAus(); zurueck(); ton.takt(); anzeige(); }
 
   // --- Aufzeichnung ----------------------------------------------------------
