@@ -2546,6 +2546,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     T, spiel, kam, bild, guete, damals, losGehts, kursText, pause, weiter, ton,
     get phase() { return phase; }, get bereit() { return bereit; }, get punkte() { return Math.round(spiel.punkte); }, get ms() { return ms(); }, get saat() { return saat; }, get laeuft() { return Boolean(frame); },
     halte: (s) => zufall.halte?.(s), autopilot(an = true, fahrer = null) { spiel.auto = Boolean(an); spiel.fahrer = fahrer; },
+    // Scharf bleiben, auch wenn der Rechner langsam zeichnet (Bilder für die Startseite)
+    scharf(stufe = 1.8) { guete.fest = true; guete.stufe = stufe; groesse(true); },
     // Die Fahrt vorspulen, ohne zu zeichnen: so viele Sekunden, höchstens bis zum Ende
     vor(sekunden) { eilig = true; for (let i = 0; i < sekunden / DT && phase === "spiel" && spiel.zustand !== "pause"; i++) { eigenerTakt(); if (i % 2) nebenher(2 * DT * spielTempo()); } eilig = false; anzeige(); },
   };

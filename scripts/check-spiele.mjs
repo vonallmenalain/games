@@ -837,7 +837,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter", "pianoHoist", "bellRinger", "appleShot", "musketeer", "mothFlame", "kaleidoscope", "channelZap", "knightRun", "seasonRun", "foxHunt", "kiteFight", "potteryWheel", "boxingBooth", "champagneTray", "wreckingBall", "flagThrow", "swissWrestling", "primaDonna", "whipCrack", "castleSiege", "marbleMaze", "falconDive", "sparklers"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter", "pianoHoist", "bellRinger", "appleShot", "musketeer", "mothFlame", "kaleidoscope", "channelZap", "knightRun", "seasonRun", "foxHunt", "kiteFight", "potteryWheel", "boxingBooth", "champagneTray", "wreckingBall", "flagThrow", "swissWrestling", "primaDonna", "whipCrack", "castleSiege", "marbleMaze", "falconDive", "sparklers", "noBrakes"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4421,6 +4421,7 @@ try {
     ["/kugellabyrinth", "Kugellabyrinth", () => window.LernappKugellabyrinth.kursText(20)],
     ["/wanderfalke", "Wanderfalke", () => window.LernappWanderfalke.kursText(20)],
     ["/wunderkerzen", "Wunderkerzen", () => window.LernappWunderkerzen.kursText(20)],
+    ["/ohne-bremsen", "Ohne Bremsen", () => window.LernappOhneBremsen.kursText()],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -35910,6 +35911,139 @@ try {
     await kontext.close();
   }
 
+  // --- 4g114. Ohne Bremsen: ein Käselaster, nur links und rechts ----
+  // Fünf Welten auf einer Strecke, die immer weiter bergab geht. Gerechnet wird
+  // in festen Schritten: Dieselbe Saat mit derselben Hand gibt dieselbe Fahrt,
+  // hoch wie quer, und beim Zuschauen dieselbe noch einmal. Der eingebaute
+  // Pilot kommt immer durch, wer nicht lenkt, liegt nach wenigen Sekunden neben
+  // der Strasse. Am Ende muss der Laster in die Luft fliegen: Zwischen zwei
+  // Fassungen blieb das einmal aus, weil zwei Funktionen gleich hiessen.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 }, { handy: true });
+    await seite.goto(`${BASIS}/ohne-bremsen`, { waitUntil: "load" });
+    const bereit = () => seite.waitForFunction(() => window.LernappOhneBremsen?.bereit, null, { timeout: 60000 });
+    await bereit();
+    const start = await seite.evaluate(() => {
+      const f = document.querySelector(".ohb-feld").getBoundingClientRect(), p = document.querySelector(".ohb-prompt"), e = p.getBoundingClientRect(), L = window.LernappOhneBremsen;
+      return { phase: L.phase, feld: [Math.round(f.top), Math.round(f.width), Math.round(f.height)], satz: p.textContent, sichtbar: e.height > 10 && e.bottom <= innerHeight && getComputedStyle(p).display !== "none", regel: document.querySelector(".ohb-regel").textContent };
+    });
+    pruefe(start.phase === "bereit" && start.feld.join() === "0,420,760" && start.sichtbar && /Links oder rechts halten/.test(start.satz) && /4 Käse, ein Fels 2/.test(start.regel), `Ohne Bremsen: Das Startbild füllt den Bildschirm nicht oder sagt nicht, wie man lenkt: ${JSON.stringify(start)}`);
+    // Spielen ohne Bild: fahrt(Saat, Hand, Sekunden). hand: null der Pilot, 0 niemand, sonst eine Funktion.
+    await seite.evaluate(() => {
+      const L = window.LernappOhneBremsen;
+      window.__fahrt = (saat, hand, sekunden, kurz = false) => {
+        L.halte(saat); document.querySelector(".cm-bar-left .cm-icon-again").click(); L.autopilot(hand !== 0, hand || null); L.losGehts(); L.vor(sekunden); L.autopilot(false);
+        const { T, spiel } = L; return { phase: L.phase, punkte: spiel.punkte, meter: spiel.meter, runde: spiel.runde, welt: spiel.welt, kaputt: spiel.kaputt, kaese: spiel.kaese, sturz: T.sturz || "", russ: T.russ, ms: Math.round(L.ms), ...(kurz ? {} : { kurs: L.kursText() }) };
+      };
+      // Eine Hand, die sich manchmal irrt – aus einer eigenen Folge, damit sie wiederholbar ist
+      window.__hand = (n) => { let a = n, uhr = 0, irr = 0; const w = () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; return (ziel) => { uhr -= 1; if (uhr <= 0) { uhr = 40; irr = (w() - 0.5) * 2.6; } return ziel + irr; }; };
+    });
+    const befund = await seite.evaluate(() => {
+      const f = window.__fahrt, h = window.__hand;
+      const pilot = [101, 202, 303].map((s) => f(s, null, 135, true)), hand = [1, 2, 3].map((s) => f(s * 7919, h(s * 31), 200)), nochmal = f(7919, h(31), 200), steht = [1, 2, 3, 4, 5, 6].map((s) => f(s * 104729, 0, 60, true));
+      const kurse = [1, 2, 3, 4, 5, 6, 7, 8].map((s) => { window.LernappOhneBremsen.halte(s * 611); document.querySelector(".cm-bar-left .cm-icon-again").click(); return window.LernappOhneBremsen.kursText(); });
+      return { pilot, hand, nochmal, steht, kurse: new Set(kurse).size };
+    });
+    pruefe(befund.pilot.every((q) => q.runde >= 1 && q.kaese >= 8 && !q.sturz), `Ohne Bremsen: Der eingebaute Pilot kommt nicht durch die erste Runde: ${JSON.stringify(befund.pilot)}`);
+    pruefe(befund.hand.every((q) => q.phase === "ende" && q.sturz && q.russ > 0 && q.meter > 200), `Ohne Bremsen: Eine Fahrt endet nicht, oder der Laster explodiert am Ende nicht: ${JSON.stringify(befund.hand.map((q) => ({ ...q, kurs: "" })))}`);
+    pruefe(JSON.stringify(befund.nochmal) === JSON.stringify(befund.hand[0]), `Ohne Bremsen: Dieselbe Saat mit derselben Hand gibt eine andere Fahrt: ${JSON.stringify([befund.nochmal, befund.hand[0]].map((q) => ({ ...q, kurs: "" })))}`);
+    pruefe(befund.steht.every((q) => q.phase === "ende" && q.meter < 450 && q.russ > 0), `Ohne Bremsen: Wer nicht lenkt, fährt zu weit: ${JSON.stringify(befund.steht)}`);
+    pruefe(befund.kurse === 8, `Ohne Bremsen: Acht Saaten geben nur ${befund.kurse} verschiedene Strecken`);
+
+    // Quer dieselbe Fahrt.
+    await seite.setViewportSize({ width: 844, height: 390 });
+    await seite.waitForTimeout(150);
+    const quer = await seite.evaluate(() => window.__fahrt(7919, window.__hand(31), 200));
+    pruefe(JSON.stringify(quer) === JSON.stringify(befund.hand[0]), `Ohne Bremsen: Quer entsteht eine andere Fahrt als hoch: ${JSON.stringify([quer, befund.hand[0]].map((q) => ({ ...q, kurs: "" })))}`);
+    await seite.setViewportSize({ width: 420, height: 760 });
+
+    // Finger, Maus und Tasten lenken; Losfahren beim Loslassen; Pause, wenn die Seite verdeckt ist.
+    const eingaben = await seite.evaluate(() => {
+      const L = window.LernappOhneBremsen, { T, spiel } = L, feld = document.querySelector(".ohb-feld"), aus = {};
+      const zeige = (art, typ, x) => (typ === "pointerdown" ? feld : window).dispatchEvent(new PointerEvent(typ, { pointerId: 5, pointerType: art, button: 0, clientX: x, clientY: 500, bubbles: true }));
+      const taste = (key, typ) => document.dispatchEvent(new KeyboardEvent(typ, { key, bubbles: true, cancelable: true }));
+      const neu = () => { L.halte(77); document.querySelector(".cm-bar-left .cm-icon-again").click(); document.activeElement?.blur?.(); };
+      for (const art of ["touch", "mouse"]) {
+        neu(); zeige(art, "pointerdown", 210); const liegt = L.phase; zeige(art, "pointerup", 210); L.vor(1); const x0 = T.x; zeige(art, "pointerdown", 340); L.vor(0.7); const x1 = T.x; zeige(art, "pointermove", 60); L.vor(1.2); const x2 = T.x; zeige(art, "pointerup", 60);
+        aus[art] = [liegt, L.phase, x1 > x0 + 0.4, x2 < x1 - 0.4];
+      }
+      neu(); taste(" ", "keydown"); taste(" ", "keyup"); L.vor(1); const x0 = T.x; taste("ArrowRight", "keydown"); L.vor(0.7); const x1 = T.x; taste("ArrowRight", "keyup"); taste("a", "keydown"); L.vor(1.2); aus.tasten = [L.phase, x1 > x0 + 0.4, T.x < x1 - 0.4]; taste("a", "keyup");
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); const s0 = T.s; L.vor(1); aus.pause = [spiel.zustand, T.s === s0, getComputedStyle(document.querySelector(".ohb-pause")).display];
+      delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); zeige("touch", "pointerdown", 200); zeige("touch", "pointerup", 200); aus.weiter = spiel.zustand;
+      return aus;
+    });
+    pruefe(["touch", "mouse"].every((a) => JSON.stringify(eingaben[a]) === '["bereit","spiel",true,true]') && JSON.stringify(eingaben.tasten) === '["spiel",true,true]', `Ohne Bremsen: Finger, Maus oder Tasten lenken nicht: ${JSON.stringify(eingaben)}`);
+    pruefe(eingaben.pause[0] === "pause" && eingaben.pause[1] && eingaben.pause[2] === "grid" && eingaben.weiter === "faehrt", `Ohne Bremsen: Verdeckt hält die Fahrt nicht an, oder ein Tipp fährt nicht weiter: ${JSON.stringify(eingaben)}`);
+
+    // Die Tafel: Punkte gross, darunter warum, wie weit und wie viel kaputtging.
+    const letzte = await seite.evaluate(() => window.__fahrt(7919, window.__hand(31), 200, true));
+    await seite.waitForFunction((n) => document.querySelector(".cm-result-score")?.textContent === String(n), Math.round(letzte.punkte), { timeout: 8000 }).catch(() => {});
+    const tafel = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "" }));
+    pruefe(tafel.zahl === String(Math.round(letzte.punkte)) && /Punkte/.test(tafel.label) && /^(Kein Käse mehr auf der Ladefläche|Über die Kante gestürzt|In die Lava gefallen) · [\d’]+ m gefahren · \d+ kaputt gemacht$/.test(tafel.text), `Ohne Bremsen: Die Tafel zeigt nicht Punkte, Grund, Meter und Trümmer: ${JSON.stringify([tafel, letzte])}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Ohne Bremsen: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Eine eigene Fahrt, angeschaut: Aus Saat und Lenkung entsteht sie Schritt für
+    // Schritt neu – auch gespult –, ohne dass etwas zurechtgerückt werden muss.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => { if (sessionStorage.getItem("__ohb")) return; sessionStorage.setItem("__ohb", "1"); localStorage.setItem("mini.name", "Senn"); });
+    await seite.goto(`${BASIS}/ohne-bremsen`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappOhneBremsen?.bereit, null, { timeout: 60000 });
+    const gespielt = await seite.evaluate(async () => {
+      const L = window.LernappOhneBremsen; let a = 4711, uhr = 0, irr = 0; const w = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
+      L.autopilot(true, (ziel) => { uhr -= 1; if (uhr <= 0) { uhr = 40; irr = (w() - 0.5) * 2.8; } return ziel + irr; }); L.losGehts(); L.vor(300); L.autopilot(false);
+      const kennung = localStorage.getItem("mini.id"); for (let i = 0; i < 40 && !window.__miniGeister?.get(`noBrakes_${kennung}`); i += 1) await new Promise((r) => setTimeout(r, 100));
+      const geist = window.__miniGeister?.get(`noBrakes_${kennung}`) || null, lauf = window.LernappGeist.entpacke(geist?.bahn);
+      return { kennung, level: geist?.level || "", lang: geist?.bahn?.length || 0, mitEingabe: Boolean(lauf?.a && lauf?.b && lauf?.c), saat: lauf?.s ?? null, punkte: L.punkte, meter: L.spiel.meter, kaputt: L.spiel.kaputt, sturz: L.T.sturz, ms: L.ms };
+    });
+    pruefe(gespielt.kennung && gespielt.level === "o1" && gespielt.mitEingabe && Number.isInteger(gespielt.saat) && gespielt.lang <= 12000 && gespielt.punkte > 100, `Ohne Bremsen: Die Fahrt wird nicht mit Saat und Lenkung hinterlegt: ${JSON.stringify(gespielt)}`);
+    await seite.goto(`${BASIS}/ohne-bremsen?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappOhneBremsen?.phase === "zuschauen", null, { timeout: 60000 }).catch(() => {});
+    // Bis kurz vor Schluss spulen, dann im eigenen Tempo bis zur Tafel – und noch einmal von vorn.
+    const ansehen = async () => {
+      await seite.evaluate((ms) => { const e = document.querySelector(".gz-balken"); e.value = String(ms); e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); }, Math.max(0, gespielt.ms - 6000));
+      await seite.waitForFunction((ms) => window.LernappOhneBremsen.ms > ms, gespielt.ms - 5500, { timeout: 60000 }).catch(() => {});
+      await seite.waitForFunction(() => window.LernappOhneBremsen.T.tot && document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal"), null, { timeout: 60000 }).catch(() => {});
+      return seite.evaluate(() => { const L = window.LernappOhneBremsen; return { phase: L.phase, punkte: L.punkte, meter: L.spiel.meter, kaputt: L.spiel.kaputt, sturz: L.T.sturz, zeigt: document.querySelector(".cm-count")?.textContent.replace(/\D/g, "") || "", geholt: L.damals.geholt, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")) }; });
+    };
+    const erstes = await ansehen();
+    await seite.click(".gz-nochmal").catch(() => {});
+    await seite.waitForFunction(() => window.LernappOhneBremsen.ms < 5000 && !window.LernappOhneBremsen.T.tot, null, { timeout: 8000 }).catch(() => {});
+    const zweites = await ansehen();
+    [["ersten", erstes], ["zweiten", zweites]].forEach(([wie, a]) => pruefe(a.phase === "zuschauen" && a.tafel && a.geholt === 0 && a.zeigt === String(gespielt.punkte) && ["punkte", "meter", "kaputt", "sturz"].every((x) => a[x] === gespielt[x]), `Ohne Bremsen: Beim ${wie} Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify([gespielt, a])}`));
+    await kontext.close();
+  }
+  {
+    // Im Turnier: Zwei Spieler fahren je zwei Versuche. Versuch für Versuch ist es
+    // dieselbe Strecke, von Versuch zu Versuch eine andere, und jeder zählt.
+    const cup = [];
+    for (const [name, saatHand] of [["Anna", 5], ["Ben", 9]]) {
+      const { kontext, seite } = await mitTurnieren(`/ohne-bremsen?turnier=${GESCHICK}`);
+      await turnierLos(seite, name);
+      await seite.waitForFunction(() => window.LernappOhneBremsen?.bereit, null, { timeout: 60000 });
+      const runden = [];
+      for (let versuch = 1; versuch <= 2; versuch += 1) {
+        await seite.waitForFunction(() => window.LernappOhneBremsen.phase === "bereit", null, { timeout: 20000 }).catch(() => {});
+        const r = await seite.evaluate(([n]) => {
+          const L = window.LernappOhneBremsen; let x = n, uhr = 0, irr = 0; const w = () => { x = (x * 16807) % 2147483647; return x / 2147483647; };
+          const kurs = L.kursText(); L.autopilot(true, (ziel) => { uhr -= 1; if (uhr <= 0) { uhr = 40; irr = (w() - 0.5) * 2.8; } return ziel + irr; }); L.losGehts(); L.vor(300); L.autopilot(false);
+          return { kurs, phase: L.phase, punkte: L.punkte };
+        }, [saatHand * 1000 + versuch]);
+        // Der Eintrag im Turnier ist da, sobald Beginn und Ergebnis dieses Versuchs verbucht sind.
+        const eintrag = await seite.waitForFunction(([id, v, soll]) => [...window.__miniTurnierEintraege].filter(([k, e]) => k.startsWith(`${id}/noBrakes_`) && e.versuche === v && e.punkte >= soll).map(([, e]) => ({ versuche: e.versuche, punkte: e.punkte }))[0] || null, [GESCHICK, versuch, Math.max(r.punkte, runden[0]?.punkte || 0)], { timeout: 12000 }).then((h) => h.jsonValue()).catch(() => null);
+        runden.push({ ...r, eintrag });
+        if (versuch === 1) { await seite.waitForSelector(".cm-overlay .cm-icon-again", { timeout: 20000 }).catch(() => {}); await seite.evaluate(() => document.querySelector(".cm-overlay .cm-icon-again")?.click()); }
+      }
+      cup.push(runden);
+      await kontext.close();
+    }
+    const [anna, ben] = cup;
+    pruefe(cup.flat().every((r) => r.phase === "ende" && r.punkte > 0) && cup.every(([r1, r2]) => r1.eintrag?.punkte === r1.punkte && r2.eintrag?.punkte === Math.max(r1.punkte, r2.punkte)), `Ohne Bremsen: Im Turnier zählt nicht jeder Versuch mit seinen Punkten: ${JSON.stringify(cup.map((x) => x.map((r) => ({ ...r, kurs: "" }))))}`);
+    pruefe([0, 1].every((v) => anna[v].kurs === ben[v].kurs) && anna[0].kurs !== anna[1].kurs, "Ohne Bremsen: Im Turnier fahren zwei Spieler im selben Versuch verschiedene Strecken, oder zwei Versuche sind gleich.");
+  }
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.
@@ -36302,7 +36436,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 23 Spiele", "Tier Neu Fertig 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 24 Spiele", "Tier Neu Fertig 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 6
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "TNeu", "TFertig", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -36335,7 +36469,7 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*23 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[3])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*24 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[3])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
       && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier Neu", "Tier Neu Fertig", "Tier 1"])
       && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 3, 9, 8])
@@ -36359,7 +36493,7 @@ try {
         drin: [...(kopf?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
       };
     });
-    pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*24 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 24 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
+    pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*25 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 25 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
       `Tier Neu nimmt kein Spiel auf, oder steht nicht zwischen TTop und Tier 1: ${JSON.stringify(imNeu)}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("10");
     await seite.waitForFunction(() => window.__miniTiers?.towerStack === 10, null, { timeout: 4000 }).catch(() => {});
@@ -36371,7 +36505,7 @@ try {
         drin: [...(koepfe[1]?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
       };
     });
-    pruefe(imFertig.gespeichert === 10 && /^Tier Neu\s*23 Spiele$/.test(imFertig.titel[0]) && /^Tier Neu Fertig\s*1 Spiel$/.test(imFertig.titel[1]) && /^Tier 1\s*83 Spiele$/.test(imFertig.titel[2])
+    pruefe(imFertig.gespeichert === 10 && /^Tier Neu\s*24 Spiele$/.test(imFertig.titel[0]) && /^Tier Neu Fertig\s*1 Spiel$/.test(imFertig.titel[1]) && /^Tier 1\s*83 Spiele$/.test(imFertig.titel[2])
       && JSON.stringify(imFertig.drin) === JSON.stringify(["Tier von Turmbau"]),
       `Tier Neu Fertig nimmt kein Spiel auf, oder steht nicht zwischen Tier Neu und Tier 1: ${JSON.stringify(imFertig)}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("1");

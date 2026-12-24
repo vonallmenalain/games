@@ -159,7 +159,7 @@ async function standbild(browser, spiel, vorfuehrung, formatName) {
   if (fehler.length) throw new Error(`${spiel.seite}: Fehler in der Seite – ${fehler.join(" | ")}`);
   mkdirSync(ZIEL_BILDER, { recursive: true });
   const bild = path.join(ZIEL_BILDER, `${spiel.seite}-${formatName}.webp`);
-  ffmpeg(["-i", roh, "-c:v", "libwebp", "-quality", "88", bild]);
+  ffmpeg(["-i", roh, "-c:v", "libwebp", "-quality", String(vorfuehrung.guete ?? 88), bild]);
   const raus = { kb: Math.round(statSync(bild).size / 1024) };
   if (formatName === "quer") {
     const klein = path.join(ZIEL_BILDER, `${spiel.seite}-klein.webp`);

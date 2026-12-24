@@ -10307,6 +10307,135 @@ Genauigkeit, die feste Folge der Wechsel, dass sich jede Figur lange genug
 ankündigt und das Licht nie springt, zwei Finger, Maus mit Tasten, nur Tasten,
 die Tafel mit der Rechnung und zweimal Zuschauen.
 
+### Ohne Bremsen (Dezember 2026)
+
+Ein Käselaster rast den Berg hinunter, und die Bremsen sind weg. `/ohne-bremsen`,
+id `noBrakes`, Bereich Geschwindigkeit, gezählt werden Punkte. Gelenkt wird nur
+nach links und rechts: auf der einen oder anderen Hälfte des Bildes halten, am
+Computer mit Maus oder Pfeiltasten. Alles andere geschieht von selbst, und rund
+um die Strasse geht dabei fast alles kaputt. Zwölf Laibe liegen auf der Brücke;
+sind sie weg, kippt der Laster. Das Spiel zeichnet mit WebGL 2 (ohne: ein Satz
+statt der Fahrt).
+
+* **Fünf Welten, eine Runde von gut zwei Minuten.** Der Tunnel zerspringt
+  (`TUNNEL.bruch`), dahinter liegt die Vulkanstadt; mitten im Sprung über die
+  Lava (`SPRUNG.wechsel`) kommt die Polarnacht; der Sprung zum Vollmond
+  (`MOND.wechsel`) führt auf den Käsemond, der Sprung ins All (`ALL`) auf die
+  Milchstrasse, der Sturz durch die Lufthülle (`HEIM`) ohne Halt in die
+  nächste, schnellere Runde.
+* **Übergang zum Mond.** Während der Laster fliegt, verdecken Wolken den
+  Wechsel (`wolkenBand`), danach biegt der Shader das Gelände zur Kugel
+  (`mondBogen`, `biege`): aus dem kleinen Mond wird beim Näherkommen Boden. Die
+  Ladung fliegt mit dem Laster und ist von der Biegung ausgenommen.
+* **Die grossen Szenen** stehen als Zahlen am Anfang: `LAWINE` (stürzt quer über
+  die Strasse, man fährt hindurch), `SPRUENGE` (jeder Sprung mit Rampe, Lücke,
+  Zeitlupe und Landepunkt; `abheben` rechnet die Schwerkraft so, dass der Laster
+  genau dort aufsetzt), `HELI`, `STADEL`, `LOECHER` (die Strasse bricht halb
+  weg), `STATION` (die Raumstation zerbricht, man fliegt hindurch). Was dabei
+  geschieht, steht in `ereignisse`.
+* **Regeln.** Holz und Schnee zerspringen ohne Schaden, ein Fels kostet zwei
+  Käse, ein Fahrzeug vier (`ARTEN`). Käse lässt sich wieder einsammeln. Punkte
+  laufen klein nebenher; ein Wort dazu gibt es nur bei den grossen Szenen.
+* **Kanten.** `kante` sagt je Welt, Ort und Seite, was neben der Strasse ist:
+  «fest» (prallt ab, kostet einen Käse), «mauer» (hält kurz, bricht dann) oder
+  «frei». Wer darüber hinausfährt, stürzt ab, und die Fahrt ist vorbei. In
+  Kurven zieht es den Laster nach aussen (`kurvenzug`), ohne Lenken endet die
+  Fahrt deshalb nach rund 300 Metern.
+* **Ende der Fahrt.** `ende` kippt den Laster oder lässt ihn stürzen, `platzt`
+  sprengt ihn, `wrack` bringt ihn zum Stehen. Die Welt steht dann still; nur
+  was schon in der Luft war, fällt noch herunter (`NACH`), und das Wrack brennt.
+  Eine Weile fehlte die Explosion, weil auch die Raketen eine Funktion `platzt`
+  hatten und die zweite die erste ersetzte (jetzt `raketePlatzt`).
+* **Gefahren früh zeigen, Action daneben.** Nur ausweichen kann, wer die Gefahr
+  sieht. Jeder Fels und jeder Wagen steht `WEITE` Meter vor dem Laster in seiner
+  Spur, das sind 2,2 bis 3,2 Sekunden; Meteoriten schlagen rund 1,4 Sekunden
+  vorher ein, ihr Ring liegt schon früher am Boden. Trümmer fliegen nach oben und
+  zur Seite, vor dem Laster bleibt die Fahrbahn frei (`truemmer`, `bewegen`).
+  Neue Effekte also neben oder über die Strasse setzen, nicht zwischen Laster
+  und Hindernis.
+* **Schaustücke ohne Einfluss aufs Fahren.** In jeder Welt geschehen neben und
+  über der Strasse drei Dinge, die nur zum Staunen da sind: eine Fliegerstaffel,
+  ein haushoher Schneeball, unter dem man durchfährt, und eine Kuh auf Ski; der
+  Ausbruch des Vulkans, ein Fesselballon und eine Lavaschlange; Feuerwerk, ein
+  Christbaum, der als Rakete abhebt, und ein Kuhschlitten vor dem Mond; eine
+  Riesenmaus, eine startende Mondfähre und ein Ufo, das eine Kuh holt; eine
+  Riesenkuh, die aus der Milchstrasse trinkt, zwei Planeten, die
+  zusammenstossen, und ein Wal. Ihre Orte stehen als Meterzahlen im Abschnitt
+  «6b Schaustücke», ihr Zustand in `SX`. Sie rechnen ihre Lage aus dem Abstand
+  zum Laster, berühren ihn nie und stehen nie zwischen ihm und einem Hindernis.
+* **Schönes Bild vor besserer Erkennung.** Gefahren werden nicht eingefärbt:
+  Steine sehen aus wie Steine und schimmern nur ganz leicht in ihrer eigenen
+  Farbe durch Feuer und Rauch (Dinge mit `!` im Namen, ohne `wagen`). Meteoriten
+  glühen im Flug und kühlen am Boden zu Gestein ab. Wagen schimmern gar nicht,
+  man erkennt sie an ihren Scheinwerfern (`LAMPEN`, `scheinwerfer`), die auch
+  vor einer Explosion zu sehen sind. Leuchtstreifen auf der Fahrbahn und farbige
+  Ränder um die Gefahren gab es je einen Tag lang; beides bleibt weg.
+* **Schwierigkeit.** Die erste Welt soll man nach ein, zwei Versuchen schaffen,
+  danach wird es enger, die zweite Runde soll selten sein. In `STRECKE` haben
+  die ersten drei Welten deshalb zwei Sätze: `runde1` ist luftiger, `danach` ist
+  eng und gilt ab der zweiten Runde. Eingestellt ist das mit nachgebauten
+  Fahrern: `spiel.fahrer` legt sich über den Selbstfahrer. Ohne Fehler kommt er
+  verlustfrei durch, es gibt also immer einen Weg. Ein Fahrer mit
+  Reaktionszeit genügt als Mass aber nicht, weil er alle Hindernisse schon
+  kennt: Er darf eines erst beachten, wenn es in seiner Spur steht und er es
+  0,3 bis 1,2 Sekunden lang gesehen hat (Rauch und Trümmer davor verlängern
+  das). So gemessen schafft ein ungeübter Fahrer die erste Welt fast immer, die
+  zweite in rund 65 von 100 Fahrten, die dritte in rund 35 und die ganze Runde
+  nie; ein mittlerer kommt in etwa 15 von 100 Fahrten in die zweite Runde. Nach
+  jeder Änderung an `STRECKE` neu messen.
+* **Wechselnde Hindernisse.** Welten, Kurven, grosse Szenen und die ersten 230
+  Meter sind immer gleich. Dazwischen liegen zwölf Abschnitte, für die in
+  `STRECKE` je vier Fassungen stehen (je Satz). `streckeWaehlen` wählt sie aus
+  der Saat der Fahrt, in der zweiten Runde nie dieselbe wie in der ersten. Eine
+  Reihe liest sich so: `312as.|` heisst bei Meter 312 links ein Auto, das aus der
+  Mitte kommt, in der Mitte ein Stein, rechts frei. Eine neue Fassung gehört
+  einzeln geprüft: Der fehlerfreie Selbstfahrer verliert auf ihr und auf den
+  Übergängen zu den Nachbarn nichts, auch nicht im Tempo der zweiten Runde, und
+  sie kostet einen guten Fahrer etwa gleich viel wie die anderen (rund ein Käse
+  je Abschnitt). Der Wechsel über zwei Spuren braucht rund 50 Meter, nach einer
+  kleinen Rampe folgt 35 Meter nichts, und kurz vor einer grossen Schanze fährt
+  kein Gegenverkehr.
+* **Alles hängt am Weg, nicht an der Uhr.** Gegenverkehr, Felsen und Meteore
+  rechnen ihren Ort aus dem Abstand zum Laster (`wo`). Eine Stelle, die einmal
+  fair ist, ist es bei jedem Tempo. `STRECKE` lässt immer eine Spur frei.
+* **Was bersten soll, besteht aus Scherben.** Tunnel, Häuser, Kirchturm, Brücke
+  und Stadel sind Netze aus einzelnen Platten; das Auseinanderfliegen rechnet
+  die Grafikkarte (`SCHERBE`).
+* **Schärfe.** Am Handy höchstens 1,15 Millionen gerechnete Bildpunkte, am
+  Rechner bis 6,6 Millionen: `gueteMessen` misst, wie lange die Grafikkarte
+  braucht, und sucht auf dem Startbild das grösste flüssige Mass. Auf grossen
+  Bildschirmen (`bild.gross`) laden zudem die feinen Fassungen (`…-g.webp`).
+* **Tiefbass sparsam.** Musik, Motor und Grollen laufen durch ein Filter, das
+  den Tiefbass senkt; `bass` und die grossen Explosionen haben einen
+  Mindestabstand. So bleibt der Bass den Einschlägen.
+* **Fester Takt, eine Saat.** Gerechnet wird in Schritten von 16,5 Millisekunden
+  (`eigenerTakt`), gezeichnet, so oft der Bildschirm mag, dazwischen geschätzt.
+  Was die Fahrt entscheidet (Hindernisse, eingesammelte Käse, Stösse), kommt aus
+  der Saat; was nur schmückt (Funken, Schnee, Trümmer), darf würfeln. Gleiche
+  Saat und gleiche Lenkung geben dieselbe Fahrt, hoch wie quer und auf jedem
+  Gerät. Im Turnier fährt darum jeder im selben Versuch dieselbe Strecke, im
+  Multiplayer alle zugleich.
+* **Aufzeichnung.** Hinterlegt werden Ort und Geschwindigkeit quer zur Strasse
+  und in `c` die Lenkung zweier Schritte, der Ausgang der Fahrt und die Laibe auf
+  der Brücke. Beim Zuschauen rechnet das Spiel die Fahrt daraus nach. Weicht sie
+  einmal ab, holt `richten` den Laster zurück; die Punkte oben stammen immer aus
+  der Aufzeichnung. Geister der anderen gibt es im Bild nicht: Der Laster füllt
+  die Strasse, und jeder zweite davor verdeckt das nächste Hindernis.
+* **Ton** kommt über die Bühne wie bei allen Spielen (`audio-core.js`), samt
+  Regler neben dem Ton-Knopf am Computer.
+* **Die grossen Dateien liegen für sich.** Die gut hundert Bilder, Modelle und
+  Klänge in `ohne-bremsen/` lädt nur, wer das Spiel öffnet oder ein Turnier
+  damit vorbereitet, und sie überstehen jede neue Fassung (siehe
+  [Ohne Netz](#ohne-netz), `gross: true` in `scripts/seiten-bauen.mjs`).
+* **Grafiken, Modelle, Effektfilme, Geräusche und Musik** sind mit Higgsfield
+  erzeugt und hier klein gerechnet (rund 28 MB, davon 9 MB nur für grosse
+  Bildschirme). Wird eine Datei unter gleichem Namen ersetzt, die Nummer in
+  `STAND` erhöhen, sonst liefert der Browser die alte.
+* **Zum Prüfen:** `LernappOhneBremsen` hat `halte(saat)`, `autopilot(an, hand)`
+  und `vor(sekunden)` wie die anderen Spiele. Mit `?pruefen` liegt dazu
+  `window.OhneBremsen` offen, und nur dann gelten `?auto` (fährt selbst),
+  `?q=0.6` (feste Auflösung), `?gross` (feine Fassungen) und `?saat=7`.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026
@@ -12739,6 +12868,11 @@ WLAN konnte so kaum jemand spielen. Jetzt:
   Worker holt dabei höchstens vier Dateien zugleich, zuerst den Rahmen, dann
   die Spiele des Turniers (`GLEICHZEITIG`, `SPIEL_DATEIEN`) – bis Oktober 2026
   holte er alle gut hundert auf einmal.
+- **Grosse Dateien für sich** (`grosse-dateien`): Ein Spiel mit `gross: true`
+  in `scripts/seiten-bauen.mjs` (bisher Ohne Bremsen, 28 MB) lädt seine Bilder
+  und Klänge erst, wenn es gebraucht wird. Sie liegen in einem eigenen Speicher,
+  der eine neue Fassung überlebt; ihre Adressen tragen eine Nummer (`?v=4`), und
+  was unter keiner gültigen Adresse mehr steht, räumt der Service Worker weg.
 
 Ein Multiplayer braucht das Netz: Er ist ein gemeinsamer Moment.
 
@@ -13620,117 +13754,6 @@ danach unter der neuen Kennung und dem Namen dort weiter, auch über mehrere
 Umzüge, aber nie im Kreis. Nicht mitten in einem Turnier, einem Multiplayer
 oder beim Zuschauen: Dort hängen Versuche und Plätze an der Kennung, mit der
 die Seite begann. Schreiben darf die Zettel nur der Admin (`firestore.rules`).
-
-## Ohne Bremsen: eine Testfahrt (Dezember 2026)
-
-`/ohne-bremsen` (`ohne-bremsen.html`, `ohne-bremsen.js`, Ordner
-`ohne-bremsen/`) ist kein Spiel der Sammlung, sondern ein Versuch: ein
-Käselaster ohne Bremsen, gelenkt mit links und rechts, alles andere passiert
-von selbst. Die Seite ist nirgends verlinkt (`noindex`), steht nicht in der
-Liste der Spiele und lädt `cloud.js` nicht – keine Bestenliste, kein Turnier.
-Die Bestmarke liegt nur im Browser (`ohneBremsen.best`).
-
-* **Fünf Welten, eine Runde von gut zwei Minuten.** Der Tunnel zerspringt
-  (`TUNNEL.bruch`), dahinter liegt die Vulkanstadt; mitten im Sprung über die
-  Lava (`SPRUNG.wechsel`) kommt die Polarnacht; der Sprung zum Vollmond
-  (`MOND.wechsel`) führt auf den Käsemond, der Sprung ins All (`ALL`) auf die
-  Milchstrasse, der Sturz durch die Lufthülle (`HEIM`) ohne Halt in die
-  nächste, schnellere Runde.
-* **Übergang zum Mond.** Während der Laster fliegt, verdecken Wolken den
-  Wechsel (`wolkenBand`), danach biegt der Shader das Gelände zur Kugel
-  (`mondBogen`, `biege`): aus dem kleinen Mond wird beim Näherkommen Boden. Die
-  Ladung fliegt mit dem Laster und ist von der Biegung ausgenommen.
-* **Die grossen Szenen** stehen als Zahlen am Anfang: `LAWINE` (stürzt quer über
-  die Strasse, man fährt hindurch), `SPRUENGE` (jeder Sprung mit Rampe, Lücke,
-  Zeitlupe und Landepunkt; `abheben` rechnet die Schwerkraft so, dass der Laster
-  genau dort aufsetzt), `HELI`, `STADEL`, `LOECHER` (die Strasse bricht halb
-  weg), `STATION` (die Raumstation zerbricht, man fliegt hindurch). Was dabei
-  geschieht, steht in `ereignisse`.
-* **Regeln.** Holz und Schnee zerspringen ohne Schaden, ein Fels kostet zwei
-  Käse, ein Fahrzeug vier (`ARTEN`). Käse lässt sich wieder einsammeln. Punkte
-  laufen klein nebenher; ein Wort dazu gibt es nur bei den grossen Szenen.
-* **Kanten.** `kante` sagt je Welt, Ort und Seite, was neben der Strasse ist:
-  «fest» (prallt ab, kostet einen Käse), «mauer» (hält kurz, bricht dann) oder
-  «frei». Wer darüber hinausfährt, stürzt ab, und die Fahrt ist vorbei. In
-  Kurven zieht es den Laster nach aussen (`kurvenzug`), ohne Lenken endet die
-  Fahrt deshalb nach rund 300 Metern.
-* **Ende der Fahrt.** `ende` kippt den Laster oder lässt ihn stürzen, `platzt`
-  sprengt ihn, `wrack` bringt ihn zum Stehen. Die Welt steht dann still; nur
-  was schon in der Luft war, fällt noch herunter (`NACH`).
-* **Gefahren früh zeigen, Action daneben.** Nur ausweichen kann, wer die Gefahr
-  sieht. Jeder Fels und jeder Wagen steht `WEITE` Meter vor dem Laster in seiner
-  Spur, das sind 2,2 bis 3,2 Sekunden; Meteoriten schlagen rund 1,4 Sekunden
-  vorher ein, ihr Ring liegt schon früher am Boden. Trümmer fliegen nach oben und
-  zur Seite, vor dem Laster bleibt die Fahrbahn frei (`truemmer`, `bewegen`).
-  Neue Effekte also neben oder über die Strasse setzen, nicht zwischen Laster
-  und Hindernis.
-* **Schaustücke ohne Einfluss aufs Fahren.** In jeder Welt geschehen neben und
-  über der Strasse drei Dinge, die nur zum Staunen da sind: eine Fliegerstaffel,
-  ein haushoher Schneeball, unter dem man durchfährt, und eine Kuh auf Ski; der
-  Ausbruch des Vulkans, ein Fesselballon und eine Lavaschlange; Feuerwerk, ein
-  Christbaum, der als Rakete abhebt, und ein Kuhschlitten vor dem Mond; eine
-  Riesenmaus, eine startende Mondfähre und ein Ufo, das eine Kuh holt; eine
-  Riesenkuh, die aus der Milchstrasse trinkt, zwei Planeten, die
-  zusammenstossen, und ein Wal. Ihre Orte stehen als Meterzahlen im Abschnitt
-  «6b Schaustücke», ihr Zustand in `SX`. Sie rechnen ihre Lage aus dem Abstand
-  zum Laster, berühren ihn nie und stehen nie zwischen ihm und einem Hindernis.
-* **Schönes Bild vor besserer Erkennung.** Gefahren werden nicht eingefärbt:
-  Steine sehen aus wie Steine und schimmern nur ganz leicht in ihrer eigenen
-  Farbe durch Feuer und Rauch (Dinge mit `!` im Namen, ohne `wagen`). Meteoriten
-  glühen im Flug und kühlen am Boden zu Gestein ab. Wagen schimmern gar nicht,
-  man erkennt sie an ihren Scheinwerfern (`LAMPEN`, `scheinwerfer`), die auch
-  vor einer Explosion zu sehen sind. Leuchtstreifen auf der Fahrbahn und farbige
-  Ränder um die Gefahren gab es je einen Tag lang; beides bleibt weg.
-* **Schwierigkeit.** Die erste Welt soll man nach ein, zwei Versuchen schaffen,
-  danach wird es enger, die zweite Runde soll selten sein. In `STRECKE` haben
-  die ersten drei Welten deshalb zwei Sätze: `runde1` ist luftiger, `danach` ist
-  eng und gilt ab der zweiten Runde. Eingestellt ist das mit nachgebauten
-  Fahrern: `spiel.fahrer` legt sich über den Selbstfahrer. Ohne Fehler kommt er
-  verlustfrei durch, es gibt also immer einen Weg. Ein Fahrer mit
-  Reaktionszeit genügt als Mass aber nicht, weil er alle Hindernisse schon
-  kennt: Er darf eines erst beachten, wenn es in seiner Spur steht und er es
-  0,3 bis 1,2 Sekunden lang gesehen hat (Rauch und Trümmer davor verlängern
-  das). So gemessen schafft ein ungeübter Fahrer die erste Welt fast immer, die
-  zweite in rund 65 von 100 Fahrten, die dritte in rund 35 und die ganze Runde
-  nie; ein mittlerer kommt in etwa 15 von 100 Fahrten in die zweite Runde. Nach
-  jeder Änderung an `STRECKE` neu messen.
-* **Wechselnde Hindernisse.** Welten, Kurven, grosse Szenen und die ersten 230
-  Meter sind immer gleich. Dazwischen liegen zwölf Abschnitte, für die in
-  `STRECKE` je vier Fassungen stehen (je Satz). `streckeWaehlen` nimmt für
-  jede Fahrt und jede Runde neu eine davon, nie zweimal hintereinander dieselbe. Eine Reihe
-  liest sich so: `312as.|` heisst bei Meter 312 links ein Auto, das aus der
-  Mitte kommt, in der Mitte ein Stein, rechts frei. Eine neue Fassung gehört
-  einzeln geprüft: Der fehlerfreie Selbstfahrer verliert auf ihr und auf den
-  Übergängen zu den Nachbarn nichts, auch nicht im Tempo der zweiten Runde, und
-  sie kostet einen guten Fahrer etwa gleich viel wie die anderen (rund ein Käse
-  je Abschnitt). Der Wechsel über zwei Spuren braucht rund 50 Meter, nach einer
-  kleinen Rampe folgt 35 Meter nichts, und kurz vor einer grossen Schanze fährt
-  kein Gegenverkehr.
-* **Alles hängt am Weg, nicht an der Uhr.** Gegenverkehr, Felsen und Meteore
-  rechnen ihren Ort aus dem Abstand zum Laster (`wo`). Eine Stelle, die einmal
-  fair ist, ist es bei jedem Tempo. `STRECKE` lässt immer eine Spur frei.
-* **Was bersten soll, besteht aus Scherben.** Tunnel, Häuser, Kirchturm, Brücke
-  und Stadel sind Netze aus einzelnen Platten; das Auseinanderfliegen rechnet
-  die Grafikkarte (`SCHERBE`).
-* **Schärfe.** Am Handy höchstens 1,15 Millionen gerechnete Bildpunkte, am
-  Rechner bis 6,6 Millionen: `gueteMessen` misst, wie lange die Grafikkarte
-  braucht, und sucht auf dem Startbild das grösste flüssige Mass. Auf grossen
-  Bildschirmen (`bild.gross`) laden zudem die feinen Fassungen (`…-g.webp`).
-* **Tiefbass sparsam.** Musik, Motor und Grollen laufen durch ein Filter, das
-  den Tiefbass senkt; `bass` und die grossen Explosionen haben einen
-  Mindestabstand. So bleibt der Bass den Einschlägen.
-* **Lautstärke.** Neben dem Ton-Knopf steht am Computer ein Regler (nur mit Maus:
-  `hover: hover` und `pointer: fine`), beim Fahren klappt er unter der Maus auf.
-  Auch Pfeil auf und ab, das Mausrad auf dem Regler und M gehen. Am Handy bleibt
-  es beim Knopf. Gespeichert wird in `ohneBremsen.ton`; ganz aufgedreht ist so
-  laut wie vorher.
-* **Grafiken, Modelle, Effektfilme, Geräusche und Musik** sind mit Higgsfield
-  erzeugt und hier klein gerechnet (rund 28 MB, davon 9 MB nur für grosse
-  Bildschirme). Wird eine Datei unter gleichem Namen ersetzt, die Nummer in
-  `STAND` erhöhen, sonst liefert der Browser die alte.
-* **Zum Prüfen:** `?auto` fährt selbst, `?q=0.6` legt die Auflösung fest,
-  `?gross` lädt die feinen Fassungen, `?saat=7` bringt bei jeder Fahrt dieselben
-  Hindernisse, `?pruefen` legt `window.OhneBremsen` offen.
 
 ## Prüfen
 
