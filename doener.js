@@ -573,7 +573,7 @@
    * 0 freundlich, 1 schaut auf die Uhr, 2 verschränkt die Arme, 3 dreht sich
    * um und geht, 4 überglücklich mit Döner.
    */
-  const ORT = "doener/", STAND = "?v=1";
+  const ORT = "bilder/doener/", STAND = "?v=1";
   const U = [0.5, 1];
   const ANKER = {
     brett: U, brotgrill: U, "brot-hell": U, "brot-gold": U, "brot-schwarz": U, tee: U, "tasche-hinten": U, "tasche-vorne": U,
@@ -784,7 +784,7 @@
     const G = o.grill, lb = G.w * 0.394; o.laib = lb; o.laibOrt = [0, 1].map((i) => ({ x: G.x + (i ? 1 : -1) * G.w * 0.197, y: G.u - G.w * 0.215 }));
     o.platzM = [0, 1, 2, 3].map((i) => (o.uebereinander ? o.platz[i] : (o.platz[i] + o.bonX[i]) / 2));
     o.brettMitte = { x: o.brett.mx - o.brettB * 0.06, y: o.brettU - o.brettB * 0.27 }; o.stueck = o.brettB * 0.42;
-    o.kopfY = o.sims - o.leuteH * 0.92;
+    o.kopfY = o.sims - o.leuteH * 0.92; o.strasseY = hoch ? o.yF : Math.max(0, o.o);
     return o;
   }
 
@@ -819,8 +819,8 @@
   const ZEITEN = ["mittag", "abend", "nacht", "schnee"];
   const zeitDa = (z) => { for (let i = z; i >= 0; i -= 1) if (da(`strasse-${ZEITEN[i]}`)) return i; return 0; };
   // Wie das Strassenbild im Fenster liegt: x, y, Breite und Höhe.
-  function strassenOrt() { const F = L.fenster, v = 1900 / 806; let h = F.h * (L.hoch ? 1.2 : 1.12), w = h * v; const min = L.W * (L.hoch ? 0.82 : 0.9); if (w < min) { w = min; h = w / v; } return { x: L.hoch ? L.W * 0.55 - w * 0.55 : (L.W - w) * 0.55, y: L.sims - h * (L.hoch ? 0.93 : 0.9), w, h }; }
-  const ebStrasse = (z) => ebene(`strasse${z}`, L.W, L.fenster.h, (q, w, h) => { const O = strassenOrt(), b = quelle.get(`strasse-${ZEITEN[z]}`); q.fillStyle = "#1a1512"; q.fillRect(0, 0, w, h); if (b) q.drawImage(b, O.x, O.y - L.fenster.y, O.w, O.h); });
+  function strassenOrt() { const F = L.fenster, v = 1900 / 806; let h = L.hoch ? F.h * 1.2 : F.u * 1.12, w = h * v; const min = L.W * (L.hoch ? 0.82 : 0.9); if (w < min) { w = min; h = w / v; } const y = L.hoch ? L.sims - h * 0.93 : clamp(L.kopfY + L.leuteH * 0.12 - h * 0.46, F.u - h, Math.min(0, L.o)); return { x: L.hoch ? L.W * 0.55 - w * 0.55 : (L.W - w) * 0.55, y, w, h }; }
+  const ebStrasse = (z) => ebene(`strasse${z}`, L.W, L.fenster.u - L.strasseY, (q, w, h) => { const O = strassenOrt(), b = quelle.get(`strasse-${ZEITEN[z]}`); q.fillStyle = "#1a1512"; q.fillRect(0, 0, w, h); if (b) q.drawImage(b, O.x, O.y - L.strasseY, O.w, O.h); });
   const KUEHL = ["", "rgba(255,120,50,0.07)", "rgba(16,20,80,0.24)", "rgba(24,44,110,0.2)"];
   // Die Bühne mit allem, was fest darauf steht. Das Fenster bleibt frei.
   const ebBuehne = (z) => ebene(`buehne${z}`, L.W, L.H, (q, w, h) => {
@@ -866,7 +866,7 @@
     for (const p of TEILE) {
       if (p.leben <= 0) continue; const k = p.leben / p.max, wolke = p.art === DAMPF || p.art === RAUCH; if (wolke === vorne) continue;
       if (wolke) { const r = p.r * (1.9 - 0.9 * k), a = Math.min(1, (1 - k) * 5) * k; g.globalAlpha = a * (p.art === DAMPF ? 0.55 : 0.8); g.drawImage(p.art === DAMPF ? bDampf() : bRauch(), p.x - r, p.y - r, r * 2, r * 2); }
-      else if (p.art === FUNKE) { g.globalAlpha = Math.min(1, k * 2); g.fillStyle = k > 0.5 ? "#ffe3a0" : "#ff9a3c"; g.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); }
+      else if (p.art === FUNKE) { g.globalAlpha = Math.min(1, k * 2); g.fillStyle = k > 0.5 ? "#ffe3a0" : "#ff9a3c"; g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill(); }
       else if (p.art === STUECK) teil(p.name, p.x, p.y, p.r * 2, { dreh: p.dreh, a: Math.min(1, k * 4) });
       else { g.globalAlpha = Math.min(1, k * 3); g.fillStyle = p.farbe; g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill(); }
     }
@@ -929,7 +929,7 @@
   }
   // Schnee fällt vor dem Fenster.
   const FLOCKEN = Array.from({ length: 46 }, (_, i) => { const z = kern.wuerfel((i * 7919 + 3) >>> 0); z(); return { x: z(), y: z(), v: 0.10 + 0.14 * z(), r: 0.7 + 1.5 * z(), p: z() * 7 }; });
-  function zeichneSchnee(a) { const F = L.fenster; g.fillStyle = "#ffffff"; g.globalAlpha = 0.85 * a; for (const f of FLOCKEN) { const y = (f.y + state.zeit * f.v) % 1, x = (f.x + Math.sin(state.zeit * 0.7 + f.p) * 0.02 + 1) % 1; const r = f.r * (0.8 + L.B / 1600); g.fillRect(x * F.w, F.y + y * F.h, r, r); } g.globalAlpha = 1; }
+  function zeichneSchnee(a) { const F = L.fenster; g.fillStyle = "#ffffff"; g.globalAlpha = 0.85 * a; g.beginPath(); for (const f of FLOCKEN) { const y = (f.y + state.zeit * f.v) % 1, x = (f.x + Math.sin(state.zeit * 0.7 + f.p) * 0.02 + 1) % 1; const r = f.r * (0.62 + L.B / 2200), X = x * F.w, Y = F.y + y * F.h; g.moveTo(X + r, Y); g.arc(X, Y, r, 0, TAU); } g.fill(); g.globalAlpha = 1; }
 
   // ---------------------------------------------------------------------------
   // Die Bons
@@ -1006,9 +1006,9 @@
     const q = kern.kunde(S.W, S.kommt.nr); liste.push([figurVon(q), 0]); for (const G of gaeste) if (!G.geht) { const k = S.platz[G.platz]; liste.push([G.name, 1], [G.name, 4]); if (k && k.rest / k.max < 0.7) liste.push([G.name, 2]); }
     for (const [n0, f] of liste) { const n = `k-${n0}`; if (!da(n)) continue; const b = leuteB(n), w = Math.max(2, Math.round(b * view.dpr)); if (!vorrat.has(`${n}|${w}|${state.licht}|${f}`)) { stueck(n, b, state.licht, f); return; } }
   }
-  function blase(text, x, y, rot, gr) {
+  function blase(text, x, y, gr, unten) {
     g.font = `800 ${gr}px ${SATZ}`; const w = g.measureText(text).width + gr * 1.1, h = gr * 1.75, px = clamp(x, w / 2 + 4, L.W - w / 2 - 4);
-    g.fillStyle = rot ? "#c41f16" : "#fffdf6"; rund(g, px - w / 2, y - h / 2, w, h, h * 0.42); g.fill(); g.beginPath(); g.moveTo(x - gr * 0.35, y + h / 2 - 1); g.lineTo(x + gr * 0.35, y + h / 2 - 1); g.lineTo(x, y + h / 2 + gr * 0.45); g.fill(); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = rot ? "#ffffff" : "#2a1a10"; g.fillText(text, px, y + gr * 0.04);
+    g.fillStyle = "#fffdf6"; rund(g, px - w / 2, y - h / 2, w, h, h * 0.42); g.fill(); const v = unten ? -1 : 1; g.beginPath(); g.moveTo(x - gr * 0.35, y + v * (h / 2 - 1)); g.lineTo(x + gr * 0.35, y + v * (h / 2 - 1)); g.lineTo(x, y + v * (h / 2 + gr * 0.45)); g.fill(); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#2a1a10"; g.fillText(text, px, y + gr * 0.04);
   }
   function zeichneLeute(S) {
     blasen = []; const y0 = L.sims + 3; gaeste = gaeste.filter((G) => !G.geht || state.zeit - G.geht < G.dauer);
@@ -1027,14 +1027,14 @@
       const kopf = L.uebereinander ? L.bonY + L.bonH + 4 : y0 - L.leuteH * 0.96;
       if (da1 && !state.endet) {
         if (S.tick - da1.tee < HZ * 7) teil("tee", x + L.leuteH * 0.24, L.sims + L.leuteH * 0.04, L.leuteH * 0.2);
-        if (S.tick < da1.zeigt) blasen.push(["Wie immer!", x, kopf, false]);
-        else if (G.sagt && state.zeit - G.sagt.t0 < 2) blasen.push([G.sagt.text, x, kopf, G.sagt.rot]);
-        else if (da1.kunde.neuGast && S.tick - da1.da < HZ * 3.4) blasen.push(["Merk dir das!", x, kopf, false]);
-        else if (eng && (state.zeit * 0.55 + G.nr * 0.3) % 1 < 0.62) blasen.push([G.name === "kuh" ? "Muh?!" : "Hallo?!", x, kopf, true]);
+        if (S.tick < da1.zeigt) blasen.push(["Wie immer!", x, kopf]);
+        else if (G.sagt && state.zeit - G.sagt.t0 < 2) blasen.push([G.sagt.text, x, kopf]);
+        else if (da1.kunde.neuGast && S.tick - da1.da < HZ * 3.4) blasen.push(["Merk dir das!", x, kopf]);
+        else if (eng && (state.zeit * 0.55 + G.nr * 0.3) % 1 < 0.62) blasen.push([G.name === "kuh" ? "Muh?!" : "Hallo?!", x, kopf]);
       }
     }
   }
-  function zeichneBlasen() { const gr = clamp(L.platzB * 0.16, 12, 21); for (const [t, x, y, rot] of blasen) blase(t, x, L.uebereinander ? y + gr * 0.7 : Math.max(L.yF + gr * 1.1, y), rot, gr); }
+  function zeichneBlasen() { const gr = clamp(L.platzB * 0.16, 12, 21); for (const [t, x, y] of blasen) { const Y = y + (L.uebereinander ? gr * 0.7 : 0), eng = Y - gr < (L.uebereinander ? L.bonY + L.bonH : L.yF); blase(t, x, eng ? L.sims - L.leuteH * 0.3 : Y, gr, eng); } }
   // Der Hund wartet hinter der Theke auf trockenes Fleisch.
   let hund = null;
   function zeichneHund() { if (!hund) return; const t = state.zeit - hund, b = L.leuteH * 0.5; if (t > 2.4) { hund = null; return; } const k = raus(t / 0.3) * (1 - weich((t - 1.9) / 0.45)), y = L.sims + b * 0.95 * (1 - k) + 3; teil("hundekopf", hundX(), y - (t > 0.55 && t < 0.75 ? b * 0.06 : 0), b, { ton: state.licht, von: b }); }
@@ -1052,13 +1052,14 @@
    * einer eigenen kleinen Fläche und nur in jedem zweiten Bild.
    */
   const STREIFEN = 36, BAENDER = 44, TIEF = 0.88;
-  const FORM = [[0, 200], [0.066, 399], [0.167, 457], [0.333, 423], [0.5, 368], [0.667, 323], [0.833, 268], [0.978, 167], [1, 150]];   // Breite je Höhe (von 465 × 900)
-  const formBreite = (v) => { let i = 1; while (i < FORM.length - 1 && FORM[i][0] < v) i += 1; const [a, x] = FORM[i - 1], [b, y] = FORM[i]; return x + (y - x) * (v - a) / (b - a); };
   let spiessBild = null;
   function spiessBauen() {
     const d = Math.min(view.dpr, 2), w = Math.round(L.rolle.w * d), h = Math.round(L.rolle.h * d), auf = (name, bw, bh) => { const c = leinwand(bw, bh), b = quelle.get(name), q = c.getContext("2d"); q.imageSmoothingQuality = "high"; if (b) q.drawImage(b, 0, 0, bw, bh); return c; };
     const mw = Math.round(w * Math.PI);
-    return { w, h, mw, braun: auf("fleisch-braun", mw, h), roh: auf("fleisch-roh", mw, h), licht: auf("spiess-licht", w, h), kappe: auf("spiess-kappe", w, h * 210 / 900), glatt: leinwand(w, h), fertig: leinwand(w, h), tick: -99, lauf: null };
+    // Der Umriss, Band für Band: So breit muss das Fleisch dort sein.
+    const licht = auf("spiess-licht", w, h), bild = licht.getContext("2d").getImageData(0, 0, w, h).data, band = [];
+    for (let j = 0; j < BAENDER; j += 1) { let a = w, b = 0; for (let y = Math.floor(j * h / BAENDER); y < Math.min(h, Math.ceil((j + 1) * h / BAENDER)); y += 1) for (let x = 0; x < w; x += 1) if (bild[(y * w + x) * 4 + 3] > 12) { if (x < a) a = x; if (x > b) b = x; } band.push(b > a ? [a - 3, b - a + 7] : null); }
+    return { w, h, mw, band, braun: auf("fleisch-braun", mw, h), roh: auf("fleisch-roh", mw, h), licht, kappe: auf("spiess-kappe", w, h * 210 / 900), glatt: leinwand(w, h), fertig: leinwand(w, h), tick: -99, lauf: null };
   }
   // Wie braun es an einer Stelle des Mantels ist (in Zwölfteln, weich).
   function braunBei(S, c) { const u = c - 0.5, i = Math.floor(u), k = weich(u - i); return lerp(kern.braun(S, i), kern.braun(S, i + 1), k); }
@@ -1075,7 +1076,7 @@
       if (b < 0.985) { q.globalAlpha = 1 - b * b * (1.6 - 0.6 * b); mal(B.roh, u * mw, d * mw, X, Y, TIEF * clamp(juengster(S, c) / 9, 0.12, 1)); q.globalAlpha = 1; }
     }
     f.globalCompositeOperation = "source-over"; f.clearRect(0, 0, w, h); const zh = Math.ceil(h / BAENDER);
-    for (let j = 0; j < BAENDER; j += 1) { const y = Math.floor(j * h / BAENDER), b = formBreite((j + 0.5) / BAENDER) / 465 * w * 1.1, m = (0.497 + 0.02 * j / BAENDER) * w; f.drawImage(B.glatt, 0, y, w, zh, m - b / 2, y, b, zh + 1); }
+    for (let j = 0; j < BAENDER; j += 1) { const y = Math.floor(j * h / BAENDER), q1 = B.band[j]; if (q1) f.drawImage(B.glatt, 0, y, w, zh, q1[0], y, q1[1], zh + 1); }
     f.globalCompositeOperation = "multiply"; f.drawImage(B.licht, 0, 0); f.globalCompositeOperation = "destination-in"; f.drawImage(B.licht, 0, 0); f.globalCompositeOperation = "source-over"; f.drawImage(B.kappe, 0, 0);
     return B;
   }
@@ -1173,7 +1174,7 @@
   const FUELL = [[1, 0, -0.23, 0.10], [4, 0, 0.27, 0.08], [0, 0, -0.06, 0.04], [2, 0, 0.13, 0.14], [3, 0, -0.2, 0.2], [0, 1, 0.05, 0.2]];
   const TV = 459 / 700;
   const packBild = { key: "", c: null };
-  const strangPunkt = (i, k, b) => { const u = k * 5 + i * 0.7, v = Math.abs((u % 2) - 1) * 2 - 1; return [(-0.33 + 0.66 * k) * b, (-0.02 + 0.03 * i + 0.055 * v) * b]; };
+  const strangPunkt = (i, k, b) => { const u = k * 5 + i * 0.7, v = Math.cos(u * Math.PI); return [(-0.33 + 0.66 * k) * b, (-0.02 + 0.03 * i + 0.055 * v) * b]; };
   // Die Tasche mit allem darin, in eine eigene Fläche gemalt und nur bei
   // Änderung neu. (0, 0) ist Mitte unten.
   function tasche(D, b) {
@@ -1185,7 +1186,7 @@
     bild("tasche-hinten", -b / 2, top, b);
     FUELL.forEach(([i, k, dx, dy], j) => { if (!F[j]) return; const bw = b * 0.36, n = `p-${PORTION[i]}${1 + (j % 2)}`; bild(n, dx * b - bw / 2, top + dy * th - bw * 0.35, bw); });
     q.lineCap = q.lineJoin = "round";
-    for (let i = 0; i < 3; i += 1) if (D.s[i] > 0) { const S1 = SAUCE[i], bis = Math.min(1, D.s[i] / K.SAUCE_VOLL), n = Math.max(2, Math.ceil(40 * bis)); for (const [f, lw, dy] of [["rgba(60,16,6,0.35)", 0.052, 0.016], [S1.tief, 0.046, 0.007], [S1.farbe, 0.039, 0], [S1.hell, 0.011, -0.009]]) { q.strokeStyle = f; q.lineWidth = b * lw; q.beginPath(); for (let j = 0; j <= n; j += 1) { const [x, y] = strangPunkt(i, bis * j / n, b); q.lineTo(x, top + th * 0.1 + y + dy * b); } q.stroke(); } }
+    for (let i = 0; i < 3; i += 1) if (D.s[i] > 0) { const S1 = SAUCE[i], bis = Math.min(1, D.s[i] / K.SAUCE_VOLL), n = Math.max(2, Math.ceil(40 * bis)); for (const [f, lw, dy] of [["rgba(60,16,6,0.35)", 0.064, 0.018], [S1.tief, 0.058, 0.008], [S1.farbe, 0.05, 0], [S1.hell, 0.013, -0.012]]) { q.strokeStyle = f; q.lineWidth = b * lw; q.beginPath(); for (let j = 0; j <= n; j += 1) { const [x, y] = strangPunkt(i, bis * j / n, b); q.lineTo(x, top + th * 0.1 + y + dy * b); } q.stroke(); } }
     bild("tasche-vorne", -b / 2, top, b); return c;
   }
   function zeichneDoener(D, x, y, b, hebt = 0) { const c = tasche(D, b), w = c.width / view.dpr, h = c.height / view.dpr; if (hebt) schatten(x, y + b * 0.06, b * 0.9, 0.35); g.drawImage(c, x - w / 2, y - h + 1, w, h); }
@@ -1281,8 +1282,8 @@
   function zeichneAnsage() {
     const A = state.ansage; if (!A || state.endet) return; const t = state.zeit - A.t0; if (t > A.dauer) { state.ansage = null; return; }
     const auf = raus(t / 0.25), zu = weich((t - A.dauer + 0.3) / 0.3); let gr = clamp(L.B * 0.039, 14, 24); g.font = `800 ${gr}px ${SATZ}`; const bild = ANSAGEBILD[A.was] && da(ANSAGEBILD[A.was]) ? ANSAGEBILD[A.was] : "", max = L.W - 20; let w = g.measureText(A.text).width + gr * (bild ? 3.3 : 1.8); if (w > max) { gr *= max / w; w = max; g.font = `800 ${gr}px ${SATZ}`; }
-    // Auf dem Sims, zwischen den Leuten und dem Brett: Dort verdeckt es weder Bon noch Station.
-    const h = gr * 2, x = L.hoch ? L.W / 2 : L.platz[1] + L.platzB / 2, y = L.sims + h * 0.55 + (1 - auf) * 12; g.globalAlpha = auf * (1 - zu); g.fillStyle = "rgba(20,8,4,0.3)"; rund(g, x - w / 2 + 2, y - h / 2 + 3, w, h, h * 0.3); g.fill(); g.fillStyle = "#fffaf0"; rund(g, x - w / 2, y - h / 2, w, h, h * 0.3); g.fill(); g.fillStyle = "#2a160c"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(A.text, x + (bild ? gr * 0.85 : 0), y + gr * 0.05); g.globalAlpha = 1;
+    // Unten im Fenster, vor den Bäuchen der Leute: Dort verdeckt es weder Bon noch Gesicht noch Brett.
+    const h = gr * 2, x = L.hoch ? L.W / 2 : L.platz[1] + L.platzB / 2, y = L.sims - h * 0.42 + (1 - auf) * 12; g.globalAlpha = auf * (1 - zu); g.fillStyle = "rgba(20,8,4,0.3)"; rund(g, x - w / 2 + 2, y - h / 2 + 3, w, h, h * 0.3); g.fill(); g.fillStyle = "#fffaf0"; rund(g, x - w / 2, y - h / 2, w, h, h * 0.3); g.fill(); g.fillStyle = "#2a160c"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(A.text, x + (bild ? gr * 0.85 : 0), y + gr * 0.05); g.globalAlpha = 1;
     if (bild) { const v = hoeheVon(bild), bw = Math.min(gr * 1.7, gr * 1.7 / v); teil(bild, x - w / 2 + gr * 1.25, y + (ANKER[bild] ? bw * v / 2 : 0), bw, { a: auf * (1 - zu) }); }
   }
 
@@ -1295,7 +1296,7 @@
     g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
     const u = (state.zeit - state.lichtSeit) / 3, z1 = zeitDa(state.licht), z0 = zeitDa(state.lichtAlt), blend = u < 1 && z0 !== z1;
     const ganz = (c, y) => g.drawImage(c, 0, Math.round(y * view.dpr) / view.dpr, c.width / view.dpr, c.height / view.dpr);
-    ganz(ebStrasse(blend ? z0 : z1), F.y); if (blend) { g.globalAlpha = weich(u); ganz(ebStrasse(z1), F.y); g.globalAlpha = 1; } else if (ebenen.size > 4) for (const k of [...ebenen.keys()]) if (/^(strasse|buehne)\d/.test(k) && !k.endsWith(z1)) ebenen.delete(k);
+    ganz(ebStrasse(blend ? z0 : z1), L.strasseY); if (blend) { g.globalAlpha = weich(u); ganz(ebStrasse(z1), L.strasseY); g.globalAlpha = 1; } else if (ebenen.size > 4) for (const k of [...ebenen.keys()]) if (/^(strasse|buehne)\d/.test(k) && !k.endsWith(z1)) ebenen.delete(k);
     zeichneSchau(); if (state.licht === 3) zeichneSchnee(blend ? weich(u) : 1);
     zeichneLeute(S); zeichneHund();
     const zu = state.endet ? weich((state.zeit - state.endet - LADEN_AB - 0.35) / 0.98) : 0; if (zu > 0) { const c = ebLaden(); g.drawImage(c, 0, F.y - (1 - zu) * (F.h + 8), c.width / view.dpr, c.height / view.dpr); }
@@ -1380,14 +1381,14 @@
       else if (e.art === "bedient") {
         const G = gast(e.platz, e.nr), o = packOrt(), x = L.platz[e.platz], y = L.sims - L.leuteH * 0.32, gr = clamp(L.platzB * 0.26, 17, 38); ton("papier", { laut: 0.6 }, 0); ton("kasse", { laut: 0.45, hoehe: 1 + 0.02 * e.tip, verzoegerung: 0.22 }, 0);
         fliegt("doener-fertig", o.x, o.y - L.doener * 0.3, x, y, L.doener * 0.62, L.leuteH * 0.3, 0.2, { hoch: L.B * 0.03, dreh: 0.12, nach: () => { if (G && e.fertig) { G.geht = state.zeit; G.wie = "froh"; stimme(G, 3); } } }); if (zieht?.was === "doener") zieht = null;
-        const zy = L.uebereinander ? L.sims - L.leuteH * 0.62 : L.sims - L.leuteH * 0.7; zahl(`+${e.geld}`, x, zy, gr, "#fff3d6", 1.25, 0.12); if (e.tip) zahl(`+${e.tip} Trinkgeld`, x, zy + gr * 1.02, gr * 0.66, "#ffd04a", 1.45, 0.3); state.gekonnt.add("geben"); if (spiel) kids()?.vibrate?.(14);
+        const zx = L.bonX[e.platz], zy = L.bonY + L.bonH * 0.42; zahl(`+${e.geld}`, zx, zy, gr, "#fff3d6", 1.25, 0.12); if (e.tip) zahl(`+${e.tip} Trinkgeld`, zx, zy + gr * 1.02, gr * 0.66, "#ffd04a", 1.45, 0.3); state.gekonnt.add("geben"); if (spiel) kids()?.vibrate?.(14);
       }
       else if (e.art === "zurueck") {
         const G = gast(e.platz); let text = ""; for (let i = 0; i < 5 && !text; i += 1) if (e.zuviel & (1 << i)) text = OHNE[i]; for (let i = 0; i < 3 && !text; i += 1) if (e.zuviel & (32 << i)) text = SAUCE[i].ohne; for (let i = 0; i < 5 && !text; i += 1) if (e.fehlt & (1 << i)) text = FEHLT[i]; for (let i = 0; i < 3 && !text; i += 1) if (e.fehlt & (32 << i)) text = SAUCE[i].fehlt;
-        if (G) { G.sagt = { text, t0: state.zeit, rot: false }; G.laute?.delete(0); stimme(G, 0); } ruettle("pack"); ruettle(`bon${e.platz}`); ton("nein", { laut: 0.6 }, 0); if (spiel) kids()?.vibrate?.([12, 40, 12]);
+        if (G) { G.sagt = { text, t0: state.zeit }; G.laute?.delete(0); stimme(G, 0); } ruettle("pack"); ruettle(`bon${e.platz}`); ton("nein", { laut: 0.6 }, 0); if (spiel) kids()?.vibrate?.([12, 40, 12]);
       }
       else if (e.art === "teeda") { neuSeit.set(6, state.zeit); ton("tee", { laut: 0.6 }, 0); }
-      else if (e.art === "tee") { const G = gast(e.platz); if (G) { G.sagt = { text: "Danke!", t0: state.zeit, rot: false }; stimme(G, 3); G.laute?.delete(0); G.laute?.delete(1); } ton("tee", { laut: 0.6, hoehe: 1.1 }, 0); }
+      else if (e.art === "tee") { const G = gast(e.platz); if (G) { G.sagt = { text: "Danke!", t0: state.zeit }; stimme(G, 3); G.laute?.delete(0); G.laute?.delete(1); } ton("tee", { laut: 0.6, hoehe: 1.1 }, 0); }
       else if (e.art === "weg") { const o = packOrt(); fliegt("doener-fertig", o.x, o.y - L.doener * 0.3, L.muell.mx, L.muell.my + 6, L.doener * 0.6, L.muell.w * 0.5, 0.26, { hoch: L.B * 0.06, dreh: 2, nach: () => ton("muell", { laut: 0.7 }, 0) }); if (zieht?.was === "doener") zieht = null; }
       else if (e.art === "neu") { const i = { tomate: 2, zwiebel: 3, mais: 4, sauce: 5 }[e.was]; if (i) { neuSeit.set(i, state.zeit); ton(i < 5 ? "deckel" : "aufsbrett", { laut: 0.6 }, 0); } sagen(e.was); }
       else if (e.art === "gruppe") { if (e.was === "car") { car = { t: 0 }; if (schau && schau.d.b > 0.3) schau = null; } else ton("fans", { laut: 0.6 }, 0); if (!state.angesagt.has(e.was)) { state.angesagt.add(e.was); sagen(e.was); } }
