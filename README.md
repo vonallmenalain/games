@@ -13664,6 +13664,16 @@ Die Bestmarke liegt nur im Browser (`ohneBremsen.best`).
   zur Seite, vor dem Laster bleibt die Fahrbahn frei (`truemmer`, `bewegen`).
   Neue Effekte also neben oder über die Strasse setzen, nicht zwischen Laster
   und Hindernis.
+* **Schaustücke ohne Einfluss aufs Fahren.** In jeder Welt geschehen neben und
+  über der Strasse drei Dinge, die nur zum Staunen da sind: eine Fliegerstaffel,
+  ein haushoher Schneeball, unter dem man durchfährt, und eine Kuh auf Ski; der
+  Ausbruch des Vulkans, ein Fesselballon und eine Lavaschlange; Feuerwerk, ein
+  Christbaum, der als Rakete abhebt, und ein Kuhschlitten vor dem Mond; eine
+  Riesenmaus, eine startende Mondfähre und ein Ufo, das eine Kuh holt; eine
+  Riesenkuh, die aus der Milchstrasse trinkt, zwei Planeten, die
+  zusammenstossen, und ein Wal. Ihre Orte stehen als Meterzahlen im Abschnitt
+  «6b Schaustücke», ihr Zustand in `SX`. Sie rechnen ihre Lage aus dem Abstand
+  zum Laster, berühren ihn nie und stehen nie zwischen ihm und einem Hindernis.
 * **Schönes Bild vor besserer Erkennung.** Gefahren werden nicht eingefärbt:
   Steine sehen aus wie Steine und schimmern nur ganz leicht in ihrer eigenen
   Farbe durch Feuer und Rauch (Dinge mit `!` im Namen, ohne `wagen`). Meteoriten
@@ -13715,7 +13725,7 @@ Die Bestmarke liegt nur im Browser (`ohneBremsen.best`).
   es beim Knopf. Gespeichert wird in `ohneBremsen.ton`; ganz aufgedreht ist so
   laut wie vorher.
 * **Grafiken, Modelle, Effektfilme, Geräusche und Musik** sind mit Higgsfield
-  erzeugt und hier klein gerechnet (rund 23 MB, davon 8 MB nur für grosse
+  erzeugt und hier klein gerechnet (rund 28 MB, davon 9 MB nur für grosse
   Bildschirme). Wird eine Datei unter gleichem Namen ersetzt, die Nummer in
   `STAND` erhöhen, sonst liefert der Browser die alte.
 * **Zum Prüfen:** `?auto` fährt selbst, `?q=0.6` legt die Auflösung fest,

@@ -30,7 +30,7 @@
 (() => {
   "use strict";
 
-  const ORT = "ohne-bremsen/", STAND = "?v=3"; // STAND erhöhen, wenn eine Datei unter gleichem Namen neu ist
+  const ORT = "ohne-bremsen/", STAND = "?v=4"; // STAND erhöhen, wenn eine Datei unter gleichem Namen neu ist
   const $ = (id) => document.getElementById(id);
   const frage = new URLSearchParams(location.search);
 
@@ -165,7 +165,7 @@
   if (!gl) { $("start").classList.add("fehler"); $("laden").textContent = "Dieses Gerät kann kein WebGL 2 – die Testfahrt läuft hier leider nicht."; return; }
 
   // Schichten der Kachel-Textur (ohne-bremsen/t-*.webp)
-  const SCHICHTEN = ["asphalt", "schnee", "fels", "mauer", "holz", "tunnel", "pflaster", "basalt", "lava", "haus1", "haus2", "haus3", "haus4", "kaese", "ziegel", "zug", "turm", "bus", "dreirad", "auto", "stand", "traktor", "tanne", "mond", "emmentaler", "rinde", "stadel", "heli", "rover", "faehre", "kuh", "vollmond", "erde", "brocken", "glutstein", "asteroid", "satellit", "station", "milch"];
+  const SCHICHTEN = ["asphalt", "schnee", "fels", "mauer", "holz", "tunnel", "pflaster", "basalt", "lava", "haus1", "haus2", "haus3", "haus4", "kaese", "ziegel", "zug", "turm", "bus", "dreirad", "auto", "stand", "traktor", "tanne", "mond", "emmentaler", "rinde", "stadel", "heli", "rover", "faehre", "kuh", "vollmond", "erde", "brocken", "glutstein", "asteroid", "satellit", "station", "milch", "schau1", "schau2", "maus", "wal", "trinkkuh", "schlange"];
   const L = Object.fromEntries(SCHICHTEN.map((n, i) => [n, i]));
   // Was die Fläche ist (viertes Byte): der Shader entscheidet danach
   const ART = { NORMAL: 0, STRASSE: 1, TUNNEL: 2, LAVA: 3, HAUS: 4, LEUCHTE: 5, LOCH: 6, METER: 7, MILCH: 8, KUGEL: 9 };
@@ -206,6 +206,9 @@ layout(location=5) in vec4 aM; uniform vec3 uAuge; uniform mat4 uM; uniform vec4
 #ifdef HELD
 uniform mat4 uM; uniform float uRad,uLenk;
 #endif
+#ifdef INST
+uniform vec4 uGelenk; /* Drehpunkt y, z, Breite, Winkel: hebt den Kopf, schlägt mit der Flosse */
+#endif
 uniform mat4 uVP,uSVP; uniform float uZeitV; uniform vec4 uBiege; uniform float uHub; /* Mitte, 1/Radius · angehoben: die Ebene wird zum kleinen Mond */
 out vec3 vW,vN,vS; out vec2 vU; flat out vec3 vL; out float vMix; out vec4 vT; out float vGlut;
 vec3 dreh(vec4 q,vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
@@ -214,6 +217,7 @@ vec3 zufall(float n){ return fract(sin(vec3(n,n+17.3,n+41.7)*vec3(43758.5,22578.
 void main(){
   vec3 p=aP,n=aN.xyz; vU=aU; vL=vec3(aL.x,aL.y,aL.w); vMix=aL.z/255.; vT=aT; vGlut=0.;
 #ifdef INST
+  if(uGelenk.w!=0.){ float a=uGelenk.w*smoothstep(0.,1.,(p.z-uGelenk.y)/uGelenk.z),c=cos(a),s=sin(a); vec2 d=p.yz-uGelenk.xy; p.yz=uGelenk.xy+vec2(c*d.x+s*d.y,c*d.y-s*d.x); n.yz=vec2(c*n.y+s*n.z,c*n.z-s*n.y); }
   p*=iS.xyz; n=normalize(n/max(iS.xyz,vec3(1e-3)));
   if(aL.w==7.){ vec3 a=abs(aN.xyz); vec2 m=a.x>.5?p.zy:a.y>.5?p.xz:p.xy; vU=m/2.6+fract(iP.xz*.37); }
   if(iS.w>=0.) vL.x=iS.w;
@@ -320,11 +324,13 @@ void main(){
   if(vL.x==7.){ leucht+=vec3(1.6,.2,.03)*smoothstep(.10,.32,t.r-t.b)*uNacht; }
   if(vL.x==34.){ leucht+=vec3(2.6,.5,.05)*smoothstep(.12,.45,t.r-t.b)*(1.1+.4*sin(uZeit*3.+vW.x)); }
   if(art==8.){ float r=abs(vU.x*6.),k=smoothstep(3.6,6.1,r); vec2 z=floor(vU*vec2(26.,26.)+vec2(0.,uZeit*3.)); float f=rn(z); leucht=vec3(.10,.17,.42)*(.35+2.4*k*k)+vec3(1.,1.05,1.3)*step(.988,f)*(.5+.5*sin(uZeit*5.+f*900.))*smoothstep(90.,20.,dist); }
+  if(art==10.){ float hi=max(t.r,max(t.g,t.b)),lo=min(t.r,min(t.g,t.b)); leucht=t.rgb*t.rgb*smoothstep(.12,.34,hi-lo)*smoothstep(.55,.85,hi)*(2.2+1.4*sin(uZeit*11.+vU.x*70.)); } // Lampen am Ufo
+  if(art==11.) leucht=vec3(2.8,.62,.07)*smoothstep(.13,.5,t.r-t.b)*(1.15+.35*sin(uZeit*4.+vW.y)); // Glut in den Ritzen der Lavaschlange
   if(art==5.) leucht=vT.rgb*vT.a*9.;
   c+=leucht+vec3(2.6,.62,.1)*vGlut*(.1+1.5*hh*hh);
   vec3 aus3=ton(c);
   // Nebel in der Farbe des Himmels hinter dem Gelände
-  float d=max(dist-4.,0.); float f=1.-exp(-pow(d*uNebel.x,1.35)); vec3 nd=normalize(vec3(-V.x,max(-V.y,.015)*.35+.02,-V.z)); vec3 nf=himmel(nd,5.)*uNebelT; nf+=vec3(1.,.72,.4)*uNebel.y*pow(max(dot(-V,uSonne),0.),6.); nf=mix(nf,uDicht.rgb,uDicht.a);
+  float d=max(dist-4.,0.)*(vL.x==39.||vL.x==40.?.38:1.); /* Schaustücke bleiben klar */ float f=1.-exp(-pow(d*uNebel.x,1.35)); vec3 nd=normalize(vec3(-V.x,max(-V.y,.015)*.35+.02,-V.z)); vec3 nf=himmel(nd,5.)*uNebelT; nf+=vec3(1.,.72,.4)*uNebel.y*pow(max(dot(-V,uSonne),0.),6.); nf=mix(nf,uDicht.rgb,uDicht.a);
   f=clamp(f,0.,1.)*(1.-uInnen*.97); aus3=mix(aus3,nf,f);
   float bl=clamp(dot(leucht,vec3(.35))+vGlut*.5,0.,1.)*(1.-f*.6); aus=vec4(aus3,bl*.9+.04);
 }`;
@@ -353,10 +359,12 @@ void main(){ float r=dot(vU,vU); if(r>1.) discard; if(vA>.5){ float a=(1.-r)*(1.
 
   // Effektfilme: 0 Feuerball, 1 Schneestoss, 2 Lavafontäne, 3 Lawine, 4 Feuerpilz,
   // 5 Funkenstern, 6 Rauchsäule (läuft im Kreis), 7 Druckwelle (flach am Boden), 8 Lichtblitz
+  // 9 Druckwelle am Himmel, 10 Vulkanausbruch, 11 Planetenknall, 12–14 Feuerwerk (drei Arten
+  // in den drei Farbkanälen, die Farbe kommt dazu), 15 Lichtkegel des Ufos
   const VS_FILM = `layout(location=0) in vec4 aO; layout(location=1) in vec4 aB; layout(location=2) in vec4 aF; /* Ort Grösse · Bild, Drehung, Art, Deckung · Farbe */
 uniform mat4 uVP; uniform vec3 uRe,uOb; out vec2 vU; flat out vec4 vB; flat out vec4 vF;
-void main(){ vec2 e=vec2(gl_VertexID&1,(gl_VertexID>>1)&1)*2.-1.; vU=e*.5+.5; vB=aB; vF=aF; float c=cos(aB.y),s=sin(aB.y); vec2 q=vec2(c*e.x-s*e.y,s*e.x+c*e.y); vec3 p=aO.xyz+(aB.z==7.?vec3(q.x,0.,q.y):uRe*q.x+uOb*q.y)*aO.w; gl_Position=uVP*vec4(p,1); }`;
-  const FS_FILM = `in vec2 vU; flat in vec4 vB; flat in vec4 vF; uniform sampler2D uA,uB,uC,uD,uE,uF; out vec4 aus;
+void main(){ vec2 e=vec2(gl_VertexID&1,(gl_VertexID>>1)&1)*2.-1.; vU=e*.5+.5; vB=aB; vF=aF; float c=cos(aB.y),s=sin(aB.y); vec2 q=vec2(c*e.x-s*e.y,s*e.x+c*e.y); vec3 p=aO.xyz+(aB.z==7.?vec3(q.x,0.,q.y):aB.z==15.?normalize(vec3(uRe.x,0.,uRe.z))*e.x*.42+vec3(0.,e.y,0.):uRe*q.x+uOb*q.y)*aO.w; gl_Position=uVP*vec4(p,1); }`;
+  const FS_FILM = `in vec2 vU; flat in vec4 vB; flat in vec4 vF; uniform sampler2D uA,uB,uC,uD,uE,uF,uG,uI,uJ; uniform float uZeit; out vec4 aus;
 vec2 zelle(float i,float n){ float x=mod(i,n),y=floor(i/n); vec2 u=clamp(vec2(vU.x,1.-vU.y),.004,.996); return (vec2(x,y)+u)/n; }
 vec3 feuer(vec3 a,float k){ float l=dot(a,vec3(.35,.52,.13)); a=mix(vec3(l),a,.9)*k; a=vec3(1.)-exp(-a*vec3(1.5,1.32,1.3)); float w=smoothstep(.62,.98,l); return mix(a,vec3(1.,.93,.74),w*.45); }
 float rand2(){ vec2 e=smoothstep(vec2(0.),vec2(.1),vU)*smoothstep(vec2(1.),vec2(.9),vU); return e.x*e.y; }
@@ -371,7 +379,13 @@ void main(){ float b=floor(vB.x),f=vB.x-b; vec4 c;
     c=vec4(feuer(a,1.1+m*.35),d*.96)*o*mix(1.,smoothstep(t*.22+k*.45,.25+t*.35+k*.6,m)*(1.-k*k),s); }
   else if(vB.z<5.5){ vec3 a=zwei(uE,b,f); float m=max(a.r,max(a.g,a.b)); c=vec4(feuer(a,1.4+m*.5),smoothstep(.12,.7,m)*.7); }
   else if(vB.z<6.5){ float g=mod(vB.x,16.); b=floor(g); vec3 a=mix(texture(uF,zelle(b,4.)).rgb,texture(uF,zelle(mod(b+1.,16.),4.)).rgb,g-b); float m=max(a.r,max(a.g,a.b)); float w=smoothstep(.02,.4,a.r-a.b); c=vec4(a*mix(.85,2.4,w),smoothstep(.04,.26,m)*.9); }
-  else { vec2 q=vU*2.-1.; float r=length(q); if(vB.z<7.5){ float a=smoothstep(.70,.93,r)*smoothstep(1.,.955,r); float i=smoothstep(.2,.9,r)*smoothstep(1.,.9,r)*.22; c=vec4(vec3(a+i),(a*.35+i*.5)); } else { float a=max(0.,1.-r); a=a*a*a; float st=max(0.,1.-abs(q.y)*14.)*max(0.,1.-abs(q.x)); c=vec4(vec3(a*2.2+st*st*1.1),a*.5); } }
+  else if(vB.z>14.5){ float h=1.-vU.y,x=(vU.x*2.-1.)/mix(.2,1.,h),r=abs(x); float a=smoothstep(1.,.72,r)*(.34+.5*smoothstep(.55,1.,r)+.4*exp(-r*r*7.)); a*=.72+.28*sin(h*34.-uZeit*13.); a*=smoothstep(0.,.05,vU.y)*smoothstep(1.,.96,vU.y)*mix(1.25,.5,h); c=vec4(vec3(1.)*a,a*.35); }
+  else if(vB.z>11.5){ vec3 a=zwei(uJ,b,f); float m=vB.z<12.5?a.r:vB.z<13.5?a.g:a.b; c=vec4(vF.rgb*m*1.9+vec3(1.,.96,.85)*smoothstep(.5,1.,m)*.9,m*.35)*vB.w; c.rgb*=c.rgb*.35+.75; aus=c; return; }
+  else if(vB.z>10.5){ vec3 a=zwei(uI,b,f); float m=max(a.r,max(a.g,a.b)); c=vec4(a*a*1.5+a*.55,smoothstep(.04,.5,m)*.7); }
+  else if(vB.z>9.5){ vec3 a=zwei(uG,b,f); float m=max(a.r,max(a.g,a.b)),l=dot(a,vec3(.35,.5,.15)),w=smoothstep(.14,.5,a.r-a.b),x=abs(vU.x-.5); float rand=max(smoothstep(.2,.3,x),w*smoothstep(.1,.2,x)); float d=mix(smoothstep(.03,.14,m),smoothstep(.03,.6,m)*.8,rand)*smoothstep(0.,.05,vU.x)*smoothstep(1.,.95,vU.x);
+    // der Fuss läuft in den Krater zusammen; der erste Blitz deckt nicht, sondern leuchtet
+    d*=smoothstep(0.,.05,vU.y-max(x-.075,0.)*.62); float j=1.-smoothstep(1.,5.,vB.x); vec3 g=mix(a,vec3(l)*vec3(1.08,.9,.78),.8)*1.05; g=mix(g,vec3(1.5*a.r,.3*a.r+1.1*a.g*a.g,.05+.6*a.b*a.b),w*.95)*mix(mix(d,smoothstep(.02,.1,m)*smoothstep(0.,.05,vU.y-max(x-.075,0.)*.62),rand),1.,j); g=mix(g,a*vec3(1.35,1.05,.7),j*.8); float h=mix(1.,smoothstep(1.,.35,length(vec2(x*2.,vU.y*.8))),j); c=vec4(g*h,d*h*(1.-.85*j)); }
+  else { vec2 q=vU*2.-1.; float r=length(q); if(vB.z<7.5||vB.z>8.5){ float a=smoothstep(.70,.93,r)*smoothstep(1.,.955,r); float i=smoothstep(.2,.9,r)*smoothstep(1.,.9,r)*.22; c=vec4(vec3(a+i),(a*.35+i*.5)); } else { float a=max(0.,1.-r); a=a*a*a; float st=max(0.,1.-abs(q.y)*14.)*max(0.,1.-abs(q.x)); c=vec4(vec3(a*2.2+st*st*1.1),a*.5); } }
   c*=vB.w; c.rgb*=vF.rgb; aus=c; }`;
 
   const FS_HELLES = "in vec2 vU; uniform sampler2D uQ; uniform vec2 uE; out vec4 aus; void main(){ vec3 s=vec3(0); for(int i=0;i<4;i++){ vec4 c=texture(uQ,vU+uE*(vec2(i&1,i>>1)*2.-1.)); s+=c.rgb*c.rgb*(c.a+smoothstep(.93,1.,min(c.r,min(c.g,c.b)))*.15); } aus=vec4(s*.25,1); }";
@@ -391,7 +405,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     return { p, v, f, u: null, defs };
   }
   function fertig(P) { // erst beim ersten Gebrauch prüfen – so rechnet der Treiber die Programme nebeneinander
-    if (P.u) return P;
+    aktuell = P; if (P.u) return P;
     if (!gl.getProgramParameter(P.p, gl.LINK_STATUS)) throw new Error("Shader " + P.defs + ": " + (gl.getShaderInfoLog(P.v) || "") + (gl.getShaderInfoLog(P.f) || "") + gl.getProgramInfoLog(P.p));
     P.u = {}; const n = gl.getProgramParameter(P.p, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(P.p, i), name = a.name.replace("[0]", ""); P.u[name] = gl.getUniformLocation(P.p, a.name); }
@@ -431,6 +445,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
 
   // --- Mehrfach gezeichnete Dinge (Instanzen) --------------------------------
   // Je Ding 16 Zahlen: Ort + Grösse, Drehung, Streckung + Schicht, Farbe + Glut
+  let aktuell = null; // zuletzt benutztes Programm
   const DINGE = {}; const instPuffer = gl.createBuffer(); let instGross = 0, instDaten = new Float32Array(0);
   function ding(name, netz, { loch = false, schatten = true, max = 256 } = {}) { DINGE[name] = { ...netz, loch, schatten, max, n: 0, d: new Float32Array(max * 16), ab: 0 }; }
   // Dieselbe Form noch einmal für das, was Käse kostet: bekommt Randlicht und scheint durch Feuer und Rauch
@@ -450,7 +465,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
       const t = DINGE[k]; if (!t.n || t.loch !== loch || (nurSchatten ? !t.schatten : !!t.gefahr !== gefahr) || (nurFels && t.wagen)) continue;
       gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ARRAY_BUFFER, instPuffer);
       for (let a = 0; a < 4; a++) { gl.enableVertexAttribArray(7 + a); gl.vertexAttribPointer(7 + a, 4, gl.FLOAT, false, 64, t.ab + a * 16); gl.vertexAttribDivisor(7 + a, 1); }
-      gl.drawElementsInstanced(gl.TRIANGLES, t.zahl, gl.UNSIGNED_INT, 0, t.n); bild.ruf++; bild.dreiecke += (t.zahl / 3) * t.n;
+      const ge = t.gelenk && t.gelenk[3] && aktuell.u.uGelenk; if (ge) gl.uniform4fv(ge, t.gelenk);
+      gl.drawElementsInstanced(gl.TRIANGLES, t.zahl, gl.UNSIGNED_INT, 0, t.n); if (ge) gl.uniform4f(ge, 0, 0, 1, 0); bild.ruf++; bild.dreiecke += (t.zahl / 3) * t.n;
     }
   }
 
@@ -478,7 +494,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
 
   // --- Laden -----------------------------------------------------------------
   const TEX = {};
-  let geladen = 0; const zuLaden = SCHICHTEN.length + 13;
+  let geladen = 0; const zuLaden = SCHICHTEN.length + 17;
   function schritt() { geladen++; $("balken").style.transform = `scaleX(${kl(geladen / zuLaden)})`; }
   async function holeBild(name) { const a = await fetch(ORT + name + ".webp" + STAND); if (!a.ok) throw new Error(name + ": " + a.status); const b = await createImageBitmap(await a.blob(), { premultiplyAlpha: "none" }); return b; }
   async function ladeSchichten() {
@@ -505,8 +521,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     const roh = await (await fetch(ORT + "modelle.bin" + STAND)).arrayBuffer(); const n = new DataView(roh).getUint32(0, true); const k = JSON.parse(new TextDecoder().decode(new Uint8Array(roh, 4, n))); const D = 4 + n;
     for (const name in k) {
       const m = k[name], P = new Int16Array(roh, D + m.p, m.v * 3), U = new Uint16Array(roh, D + m.u, m.v * 2), N = new Int8Array(roh, D + m.n, m.v * 4), I = new Uint16Array(roh, D + m.d, m.i);
-      const a = new ArrayBuffer(m.v * 32), F = new Float32Array(a), B = new Uint8Array(a), g = m.gr / 32767, lag = L[name] ?? 0;
-      for (let i = 0; i < m.v; i++) { F[i * 8] = P[i * 3] * g; F[i * 8 + 1] = P[i * 3 + 1] * g; F[i * 8 + 2] = P[i * 3 + 2] * g; F[i * 8 + 3] = U[i * 2] / 65535; F[i * 8 + 4] = U[i * 2 + 1] / 65535; const o = i * 32 + 20; B[o] = N[i * 4]; B[o + 1] = N[i * 4 + 1]; B[o + 2] = N[i * 4 + 2]; B[o + 4] = lag; B[o + 8] = B[o + 9] = B[o + 10] = 255; }
+      const a = new ArrayBuffer(m.v * 32), F = new Float32Array(a), B = new Uint8Array(a), g = m.gr / 32767, lag = L[m.lag ?? name] ?? 0, art = m.art || 0;
+      for (let i = 0; i < m.v; i++) { F[i * 8] = P[i * 3] * g; F[i * 8 + 1] = P[i * 3 + 1] * g; F[i * 8 + 2] = P[i * 3 + 2] * g; F[i * 8 + 3] = U[i * 2] / 65535; F[i * 8 + 4] = U[i * 2 + 1] / 65535; const o = i * 32 + 20; B[o] = N[i * 4]; B[o + 1] = N[i * 4 + 1]; B[o + 2] = N[i * 4 + 2]; B[o + 4] = lag; B[o + 7] = art; B[o + 8] = B[o + 9] = B[o + 10] = 255; }
       MODELLE[name] = { ...netzAusRoh(a, Uint32Array.from(I)), mass: m.mass };
     }
     schritt();
@@ -730,6 +746,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     N = drehkoerper(Array.from({ length: 25 }, (_, i) => [Math.max(0.0005, Math.sin((i / 24) * Math.PI)), Math.cos((i / 24) * Math.PI)]), 48, (a, j) => [a * 28, j * 14], L.mond, ART.KUGEL); ding("mondkern", N.fertig(), { max: 1, schatten: false });
     // Die Kuh im Weltall: ein Bild mit ausgeschnittenem Rand
     N = new Netz(); eck(N, [0.5, -0.5, 0], [-0.5, -0.5, 0], [-0.5, 0.5, 0], [0.5, 0.5, 0], [0, 1], [1, 1], [1, 0], [0, 0], L.kuh); ding("kuh", N.fertig(), { loch: true, max: 4, schatten: false });
+    schauDinge();
   }
 
   // --- Häuser und Turm: aus Scherben, damit sie zerspringen können -----------
@@ -1000,7 +1017,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     }
     for (let s = MOND.ende + 8; s < ALL.rampe; s += grat(s) > 0.3 ? 9 : 21) if (!inLuecke(3, s)) for (const x of [-6.2, 6.2]) { sache(3, s, x, 0, "pfahl", { m: [0.1, 1.5, 0.1], lag: L.schnee, f: [0.5, 0.5, 0.55] }); sache(3, s, x, 1.6, "licht", { m: [0.17, 0.17, 0.17], f: [0.3, 0.62, 1] }); }
     for (const [s, x] of [[3420, -9], [3706, 9.5], [3921, -8.6]]) { const h = boden(3, s, x); sache(3, s, x, h - 0.2, "pfahl", { m: [0.08, 5.4, 0.08], lag: L.schnee, f: [0.8, 0.8, 0.85] }); const r = Math.sign(-x); sache(3, s, x + r * 1.05, h + 4.2, "quader", { m: [2, 2, 0.06], lag: L.schnee, f: [0.85, 0.02, 0.03], hart: false }); sache(3, s - 0.05, x + r * 1.05, h + 4.2, "quader", { m: [1.3, 0.4, 0.08], lag: L.schnee, f: [1, 1, 1] }); sache(3, s - 0.05, x + r * 1.05, h + 4.2, "quader", { m: [0.4, 1.3, 0.08], lag: L.schnee, f: [1, 1, 1] }); }
-    for (const [s, x, g] of [[3436, 34, 0.6], [3660, -30, 2.4], [3745, 30, 4]]) sache(3, s, x, boden(3, s, x) - 0.2, "faehre", { w: 1.25, gier: g });
+    for (const [s, x, g] of [[3436, 34, 0.6], [3652, 42, 2.4], [3745, 30, 4]]) sache(3, s, x, boden(3, s, x) - 0.2, "faehre", { w: 1.25, gier: g });
     // Abrisskanten: Brocken am Rand der Schluchten
     for (const j of SPRUENGE) for (const w of Object.keys(j.tief || {}).map(Number)) if (w < 4) for (const [s, dir] of [[j.luecke, -1], [j.ende, 1]]) {
       if ((w !== j.w && dir < 0) || (w !== (j.w2 ?? j.w) && dir > 0) || s >= GEL[w].bis) continue; if (j === BRUECKE) continue;
@@ -1215,7 +1232,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   const zug = { u: 999 };
 
   function rundeStellen() {
-    spiel.muh = spiel.glutTon = spiel.wolkenTon = false; for (const l of DECKEL) l.platsch = false;
+    spiel.muh = spiel.glutTon = spiel.wolkenTon = false; SX = {}; for (const l of DECKEL) l.platsch = false;
     HI = streckeWaehlen().map(([s, x, typ, x0]) => {
       return { s, x, x0, typ, a: ARTEN[typ], weg: false, F: WEITE[weltBei(s)], hupf: -1, vorbei: false, nah: 9, saat: streu(s, x * 10 + 7), dreh: streu(s, 3) * 6, laut: false };
     });
@@ -1242,7 +1259,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     return TR[TR.length - 1];
   }
   const FI = []; // Effektfilme
-  function film(p, w, art, o = {}) { if (FI.length > (bild.klein ? 44 : 90)) { const i = FI.findIndex((f) => f.art !== 6); FI.splice(Math.max(0, i), 1); } const stehend = art === 2 || art === 4 || art === 6; FI.push({ p: [...p], w, art, b: o.b || 0, fps: o.fps || 24, ende: o.ende ?? (art === 0 || art === 4 || art === 5 ? 24 : 15), d: o.d ?? (stehend ? 0 : zu(TAU)), deck: o.deck ?? 1, f: o.f || [1, 1, 1], v: o.v || [0, 0, 0], wachs: o.wachs || 0, warte: o.warte || 0, bis: o.bis || 0, bis0: o.bis || 0 }); }
+  function film(p, w, art, o = {}) { if (FI.length > (bild.klein ? 44 : 90)) { const i = FI.findIndex((f) => f.art !== 6 && f.art !== 10 && f.art !== 11); FI.splice(Math.max(0, i), 1); } const stehend = art === 2 || art === 4 || art === 6, neu = {}; FI.push(Object.assign(neu,{ p: [...p], w, art, b: o.b || 0, fps: o.fps || 24, ende: o.ende ?? (art === 0 || art === 4 || art === 5 || (art > 9 && art < 15) ? 24 : 15), d: o.d ?? (stehend || art > 8 ? 0 : zu(TAU)), deck: o.deck ?? 1, f: o.f || [1, 1, 1], v: o.v || [0, 0, 0], wachs: o.wachs || 0, warte: o.warte || 0, bis: o.bis || 0, bis0: o.bis || 0 })); return neu; }
   // Teilchen: feste Zahl Plätze im Kreis
   const PN = bild.klein ? 700 : 1300, PB = 18, PA = new Float32Array(PN * PB); let pNaechst = 0;
   function teil(p, vx, vy, vz, w0, w1, leben, r, g, b, a, art = 0, fall = 0, brems = 1.2) { const o = pNaechst * PB; pNaechst = (pNaechst + 1) % PN; PA[o] = p[0]; PA[o + 1] = p[1]; PA[o + 2] = p[2]; PA[o + 3] = vx; PA[o + 4] = vy; PA[o + 5] = vz; PA[o + 6] = 0; PA[o + 7] = leben; PA[o + 8] = w0; PA[o + 9] = w1; PA[o + 10] = r; PA[o + 11] = g; PA[o + 12] = b; PA[o + 13] = a; PA[o + 14] = art; PA[o + 15] = fall; PA[o + 16] = brems; }
@@ -1570,8 +1587,225 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   function turmBruch() { turm.kaputt = 0; stoss(1.4); ton.spiel("k-stein", 1, 0.7); ton.spiel("k-explosion2", 0.9, 0.8); ton.bass(1); for (let i = 0; i < 7; i++) { const x = 10 - i * 3.2; knall(turm.s, x, 0.3, i % 3 ? 2.6 : 4.4, { stoff: "stein", feuer: i % 3 === 0 }); } }
 
   // --- Ereignisse auf der Strecke --------------------------------------------
+  // ---------------------------------------------------------------------------
+  // 6b  Schaustücke: je Welt drei Szenen neben und über der Strasse. Sie kosten nie
+  //     Käse. Ihr Lauf hängt am Weg des Lasters (u = Meter bis zur Stelle), nicht an der
+  //     Uhr – so passt der Zeitpunkt bei jedem Tempo. SX merkt sich, was in dieser Runde
+  //     schon geschehen ist.
+  // ---------------------------------------------------------------------------
+  let SX = {};
+  const einmal = (n) => !SX[n] && (SX[n] = true);
+  const JETS = 176, BALL = 606, SKI = 842, AUSBRUCH = 1072, BALLON = 1446, SCHLANGE = 2121, FEUERWERK = 2424, BAUM = 2612, SCHLITTEN = 3052, MAUS = 3664, START = 3842, UFO = 3908, RIESIN = 4200, PLANETEN = 4424, WAL = 4594;
+  // Lage eines Dings, das von a nach b fliegt (Bug zeigt nach +z)
+  function qFlug(a, b, roll = 0) { const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], l = Math.hypot(x, y, z) || 1; return qLage(Math.atan2(x, z), -Math.asin(y / l), roll); }
+  // dreht +y in eine Richtung: so steckt etwas im Schneeball
+  function qHoch(n) { const a = kreuz([0, 1, 0], n), l = Math.hypot(...a) || 1; return qAchse(a[0] / l, a[1] / l, a[2] / l, Math.acos(kl(n[1], -1, 1))); }
+  const plus = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+  const modell = (n, p, w, q, f = 1, glut = 0) => stell(n, p[0], p[1], p[2], w, q, 1, 1, 1, -1, f, f, f, glut);
+  const himmelsort = (az, el, weit) => [kam.p[0] + Math.sin(az) * Math.cos(el) * weit, kam.p[1] + Math.sin(el) * weit, kam.p[2] + Math.cos(az) * Math.cos(el) * weit];
+
+  // Welt 1 – Jetstaffel: von hinten über den Laster hinweg, steigt und fächert auf
+  const STAFFEL = [[0, 0, 0], [-1, -9, -1.2], [1, -9, -1.2], [-2, -18, -2.2], [2, -18, -2.2]];
+  function jetOrt(i, d) { const [k, h, y] = STAFFEL[i], j = SX.jet, e = d + h, f = Math.max(0, e - 120) / 100; const x = k * 8.2 + Math.sign(k) * f * f * (13 + 5 * Math.abs(k)), hoch = 11 + y + Math.max(0, e + 10) * 0.035 + f * f * (k ? 5 : 11); return [j.p[0] + j.v[0] * e + j.r[0] * x, j.p[1] + hoch, j.p[2] + j.v[2] * e + j.r[2] * x]; }
+  const jetWeg = (t) => -112 + 122 * t + 5 * t * t;
+
+  // Welt 1 – der Riesenschneeball: rollt den Hang herunter, springt über die Strasse
+  const BALLR = 4.7, ballX = (u) => -0.5 * (u - 10);
+  function ballHoehe(x) { const hang = (q) => boden(0, BALL, q) + BALLR * 0.9; if (x < -13) return hang(x); const h0 = hang(-13), oben = 10.4; return x < -2 ? oben - (oben - h0) * Math.pow((-2 - x) / 11, 2) : oben - 0.017 * (x + 2) * (x + 2); }
+  const BALLDRAN = [["schwebkuh", [0.2, 0.55, 0.8], 0.86, 1.05], ["tanne", [-0.75, 0.5, -0.3], 0.8, 6.5], ["tanne", [0.45, -0.6, 0.66], 0.8, 5.4], ["tanne", [-0.2, 0.2, 0.96], 0.82, 4.6], ["tanne", [0.6, 0.6, -0.55], 0.8, 5.8], ["ski", [-0.55, -0.35, 0.75], 0.85, 2.6], ["ski", [-0.62, -0.28, 0.72], 0.85, 2.6], ["ski", [0.9, 0.35, 0.2], 0.85, 2.4], ["pfosten", [-0.4, 0.86, 0.3], 0.85, 3]].map(([t, n, tief, w]) => [t, norm(n), tief, w]);
+
+  // Welt 1 – die Kuh auf Ski
+  const skiX = (u) => (27 - u) * 0.62;
+  function skiHoehe(x) { if (x < -17) return boden(0, SKI, x) + 0.1; const h0 = boden(0, SKI, -17) + 0.1, oben = Math.max(9, h0 + 2.5); return x < 0 ? oben - (oben - h0) * Math.pow(-x / 17, 2) : oben - 0.021 * x * x; }
+
+  // Welt 2 – Lavaschlange: ein Bogen aus dem linken Lavasee in den rechten
+  const schlangeOrt = (q) => ort(SCHLANGE + Math.sin(q * 5.5) * 2.4, mi(-30, 30, q), -9 + Math.sin(Math.PI * kl(q)) * 27.5 - (q < 0 ? -q * 60 : q > 1 ? (q - 1) * 60 : 0));
+
+  // Welt 5 – Wal: im hohen Bogen über den Laster
+  const walX = (u) => (15 - u) * 0.58, walHoehe = (x) => 18.6 - 0.0135 * x * x;
+
+  // Welt 4 – wo schwebt das Ufo?
+  function ufoOrt() { const t = SX.ufo, p = ort(UFO, -16, 17); if (t === undefined) { p[1] += Math.sin(spiel.zeit * 1.7) * 0.6; return p; } const r = rahmen(UFO, _r2), k = Math.max(0, t - 0.55), d = 34 * k * k * k + 22 * k * k, z = t < 0.55 ? Math.sin(t * 26) * 0.7 : 0; return [p[0] + r.rx * (d * 0.42 + z) + r.fx * d, p[1] + d * 0.17, p[2] + r.rz * (d * 0.42 + z) + r.fz * d]; }
+
+  // Welt 5 – Planeten: fester Ort weit draussen
+  function planetOrt() { const p = SX.pl, t = SX.plt, a = Math.max(0, 1.6 - t); return [plus(p.m, p.q, -(24 + a * a * 18 + a * 34)), plus(p.m, p.q, 15 + a * a * 14 + a * 28)]; }
+
+  const FARBEN = [[1.7, 0.3, 0.22], [1.7, 1.15, 0.4], [0.4, 1.6, 0.5], [0.45, 0.75, 2], [1.4, 0.45, 1.75], [1.6, 1.5, 1.4], [0.3, 1.5, 1.6]];
+  function rakete(s, x, h, w, art, warte, farbe) { (SX.rak ??= []).push({ s, x, h, w, art, t: -warte, farbe: farbe || FARBEN[(Math.random() * FARBEN.length) | 0], von: x + zu(-5, 5) }); }
+  function platzt(r) { const p = ort(r.s, r.x, r.h); film(p, r.w, r.art, { fps: zu(13, 17), f: r.farbe, wachs: 0.05 }); if (r.w > 9) licht(p, 75, r.farbe.map((v) => v * 1.7), 0.7); film(p, r.w * 0.3, 8, { fps: 40, f: r.farbe, deck: 0.8 }); }
+
+  function schauEreignisse(dt) {
+    const s = T.s, w = spiel.welt, viel = bild.klein ? 0.6 : 1; if (spiel.zustand === "titel") return;
+    if (w === 0) {
+      // Jets
+      if (s > JETS && s < JETS + 90 && !SX.jet) { const a = ort(s, 0, 0), b = ort(s + 150, 0, 0), v = norm([b[0] - a[0], 0, b[2] - a[2]]); SX.jet = { t: 0, p: a, v, r: [rahmen(s, _r2).rx, 0, rahmen(s, _r2).rz], d: jetWeg(0) }; const q = SX.jet.r, k = Math.sign(q[0] * v[2] - q[2] * v[0]) || 1; SX.jet.r = [v[2] * k, 0, -v[0] * k]; ton.spiel("k-jets", 1); }
+      const j = SX.jet; if (j && j.t < 4.4) {
+        j.t += dt; const d1 = jetWeg(j.t), alt = j.d; j.d = d1; if (alt < 0 && d1 >= 0) { stoss(0.75); for (let i = 0; i < 26 * viel; i++) teil(ort(s + zu(4, 40), zu(-8, 8), zu(0, 1)), zu(-3, 3), zu(1, 5), zu(-3, 3), 0.5, 2, 1.2, 1, 1, 1, 0.35, 0, 0, 1.5); }
+        if (d1 > -30) for (let i = 0; i < 5; i++) { const n = Math.floor(d1 / 7) - Math.floor(alt / 7); for (let k = 0; k < Math.min(n, 3); k++) { const p = jetOrt(i, d1 - 7 - k * 7); teil(p, zu(-0.6, 0.6), zu(-0.4, 0.4), zu(-0.6, 0.6), 0.75, 3.4, bild.klein ? 1.9 : 2.7, ...(i === 0 || i > 2 ? [0.92, 0.97, 1.08] : [0.95, 0.07, 0.05]), 0.85, 0, 0, 0.8); } }
+      }
+      // Schneeball
+      const u = BALL - s; if (u < 112 && u > -46) {
+        const x = ballX(u), h = ballHoehe(x), p = ort(BALL, x, h); if (einmal("ballTon")) { ton.spiel("k-ball", 1, 0.9, -6); }
+        if (u < 66 && einmal("ballMuh")) ton.spiel("k-kuh", 0.8, 1.15, -8);
+        if (x < -13) { spiel.beben = Math.max(spiel.beben, 0.3 * sm(100, 40, u)); if (Math.random() < dt * 16) film(ort(BALL + zu(-3, 3), x + zu(-3, 1), h - BALLR * 0.6), zu(2.5, 4), 1, { fps: 24, deck: 0.8 }); if (Math.random() < dt * 14) truemmer(BALL + zu(-4, 4), x + 3, h - 2, zu(-5, 5), zu(4, 16), zu(4, 10), "stein", { w: zu(0.25, 0.8), lag: L.schnee }); }
+        else if (einmal("ballSprung")) { ton.spiel("k-schnee", 1, 0.7, -8); stoss(0.8); lupe(1.25, 0.42); for (const q of [-3, 1, 4]) film(ort(BALL + q, -12, h - 3), 5, 1, { fps: 20 }); for (let i = 0; i < 14; i++) truemmer(BALL + zu(-4, 4), -12, h - 3, zu(-6, 6), zu(3, 14), zu(5, 12), "stein", { w: zu(0.2, 0.7), lag: L.schnee }); }
+        for (let i = 0; i < 3; i++) if (Math.random() < dt * 40 * viel) teil([p[0] + zu(-4, 4), p[1] + zu(-4, 1), p[2] + zu(-4, 4)], zu(-1, 1), zu(-3, 0), zu(-1, 1), zu(0.06, 0.3), 0.1, 1.1, 1, 1, 1, 0.9, 0, 7, 0.6);
+        if (u < 4 && einmal("ballBum")) { stoss(1); ton.spiel("k-lawine", 0.6, 1.3, 9, 1.6); }
+      }
+      // Kuh auf Ski
+      const k = SKI - s; if (k < 96 && k > -30) {
+        const x = skiX(k), h = skiHoehe(x), p = ort(SKI, x, h); if (x < -17) { if (Math.random() < dt * 60) teil(p, zu(-2, 2), zu(1, 5), zu(-2, 2), 0.4, 2, 0.8, 1, 1, 1, 0.7, 0, 3, 1.2); }
+        else if (einmal("ski")) { ton.spiel("k-kuh", 1, 1.05, -6); ton.spiel("k-schnee", 0.7, 1.1, -8); lupe(1.0, 0.5); film(ort(SKI, -16, h - 0.6), 4.5, 1, { fps: 20 }); }
+        if (Math.random() < dt * 50 * viel) teil(plus(p, [zu(-1, 1), zu(-0.4, 0.4), zu(-1, 1)]), 0, 0.4, 0, 0.12, 0.7, 0.9, 1, 1, 1, 0.55, 0, 2, 1);
+      }
+    }
+    if (w === 1) {
+      // Vulkan: Blitz, Säule, dann kommt die Druckwelle beim Laster an
+      if (s > AUSBRUCH && s < AUSBRUCH + 70 && SX.vt === undefined) {
+        SX.vt = 0; spiel.blitz = 0.6; spiel.blitzF = [1, 0.72, 0.4]; ton.spiel("k-ausbruch", 1); ton.bass(1.1); lupe(0.9, 0.5); stoss(0.7); const p = [0, 0, 0];
+        SX.vf = film(p, 158, 10, { fps: 7.2 }); SX.vr = [film(p, 330, 9, { fps: 13, f: [1.5, 0.85, 0.5], deck: 0.9 }), film(p, 250, 8, { fps: 11, f: [1.7, 0.9, 0.45] })];
+      }
+      if (SX.vt !== undefined && SX.vt < 14) {
+        const t = (SX.vt += dt), m = STIMMUNG[1].mitte, fuss = himmelsort(m, 0.092, 300); SX.ausbruch = Math.max(0.001, sm(1.5, 3.3, t)); if (SX.vf) { SX.vf.p = [fuss[0], fuss[1] + 135, fuss[2]]; SX.vf.deck = 1 - sm(2.5, 3.35, t); } for (const f of SX.vr) f.p = [fuss[0], fuss[1] + 8, fuss[2]];
+        if (t > 0.8 && einmal("welle")) { stoss(1.5); schuetteln(4); ton.spiel("k-explosion2", 0.8, 0.6); spiel.blitz = 0.35; spiel.blitzF = [1, 0.8, 0.6]; T.fedV += 4; const r = rahmen(s, _r2); for (let i = 0; i < 90 * viel; i++) { const p = ort(s + zu(8, 60), zu(-20, 20), zu(0, 9)); teil(p, -r.fx * zu(30, 60), zu(0, 4), -r.fz * zu(30, 60), zu(0.04, 0.12), 0.05, zu(0.5, 1), 1, zu(0.4, 0.7), 0.2, 1, 1, 0, 0.4); if (i % 3 === 0) teil(p, -r.fx * 30, zu(1, 4), -r.fz * 30, 1, 3.4, 0.9, 0.42, 0.33, 0.3, 0.5, 0, 0, 1); } }
+        if (t < 2.4) spiel.beben = Math.max(spiel.beben, 0.35);
+        // Lavabomben: schlagen links und rechts neben der Strasse ein
+        SX.bomben ??= []; if (t > 0.3 && t < 6 && Math.random() < dt * 4.2) { const sg = Math.random() < 0.5 ? -1 : 1, q = s + zu(75, 125), x = sg * zu(16, 46); SX.bomben.push({ t: 0, d: zu(1.5, 2.1), a: [fuss[0], fuss[1] + 10, fuss[2]], b: ort(q, x, boden(1, q, x)), s: q, x, g: zu(1, 2.2), h: zu(70, 120) }); }
+      }
+      if (SX.bomben) for (let i = SX.bomben.length - 1; i >= 0; i--) { const b = SX.bomben[i]; b.t += dt / b.d; if (b.t >= 1) { SX.bomben.splice(i, 1); if (b.s > s + 6) { film(plus(b.b, [0, 4, 0]), zu(6, 9), 0, { fps: 19, wachs: 0.2 }); film(b.b, 13, 7, { fps: 17, d: 0, f: [0.8, 0.5, 0.3], deck: 0.5 }); licht(plus(b.b, [0, 3, 0]), 34, [4, 1.7, 0.5], 0.5); stoss(0.55, b.s - s); ton.spiel(Math.random() < 0.5 ? "k-explosion" : "k-explosion2", 0.45, zu(0.8, 1.1), b.x, 0, true); } continue; } b.p = bombenOrt(b, b.t); const n = bild.klein ? 2 : 4, von = b.t - dt / b.d; b.r = (b.r || 0) + dt * 60 * n; while (b.r > 0) { b.r--; const p = bombenOrt(b, mi(von, b.t, Math.random())), g = b.g * 1.25; if (Math.random() < 0.4) teil(p, zu(-1, 1), zu(0, 2), zu(-1, 1), g, g * 2.4, 0.9, 0.24, 0.17, 0.16, 0.4, 0, 0, 1); teil(p, 0, 0, 0, g * zu(0.7, 1.1), 0.15, 0.5, 1, zu(0.3, 0.5), 0.1, 0.5, 1, 0, 1); } }
+      // Käseballon: getroffen, die Luft geht aus
+      const u = BALLON - s; if (u < 66 && u > -40 && SX.bt === undefined) { SX.bt = 0; const p = ballonOrt(0).p; film(plus(p, [0, 10, 0]), 6, 0, { fps: 22 }); film(plus(p, [0, 10, 0]), 7, 5, { fps: 26 }); funken(plus(p, [0, 10, 0]), 30, 14); ton.spiel("k-explosion", 0.5, 1.3, 6, 0, true); ton.spiel("k-ballon", 1, 1, 5); }
+      if (u < 96 && einmal("ballonMuh")) ton.spiel("k-kuh", 0.7, 0.95, 6);
+      if (SX.bt >= 0 && SX.bt < 4.2) { const t = (SX.bt += dt); if (t > 0.7 && einmal("ballonMuh2")) ton.spiel("k-kuh", 0.9, 1.35, 6); const b = ballonOrt(t); for (let k = 0; k < 2; k++) if (Math.random() < dt * 60 * viel) teil(plus(b.p, [zu(-1, 1), 3, zu(-1, 1)]), zu(-3, 3), zu(-9, -2), zu(-3, 3), 0.8, 3, 1.1, 0.95, 0.9, 0.78, 0.5, 0, 0, 1.2); if (t > 3.9 && einmal("ballonWeg")) { film(b.p, 9, 5, { fps: 26 }); film(b.p, 5, 8, { fps: 30, f: [1.4, 1.2, 0.7] }); } }
+      // Lavaschlange
+      if (s > SCHLANGE - 96 && s < SPRUNG.wechsel) {
+        const q = schlangeKopf(); if (einmal("schlange")) { const p = ort(SCHLANGE, -31, 0); film(p, 11, 2, { fps: 13, d: 0 }); film(p, 9, 0, { fps: 18 }); ton.spiel("k-drache", 1, 0.95, -8); stoss(0.9); licht(ort(SCHLANGE, -24, 6), 60, [6, 2, 0.4], 1.6); }
+        if (q > 0.97 && einmal("schlange2")) { const p = ort(SCHLANGE, 31, -1); film(p, 10, 2, { fps: 13, d: 0 }); stoss(0.8); }
+        spiel.beben = Math.max(spiel.beben, 0.28); for (let i = 0; i < 5; i++) if (Math.random() < dt * 60 * viel) { const k = q - Math.random() * 0.8; if (k > 0.02 && k < 0.98) { const p = schlangeOrt(k); teil(plus(p, [zu(-1.6, 1.6), -1.4, zu(-1.6, 1.6)]), zu(-1, 1), zu(-3, 1), zu(-1, 1), zu(0.1, 0.32), 0.06, zu(0.8, 1.6), 1, zu(0.35, 0.6), 0.08, 1, 1, 13, 0.3); } }
+        if (Math.random() < dt * 9) licht(schlangeOrt(kl(q)), 46, [4.5, 1.5, 0.3], 0.4);
+      }
+    }
+    if (w === 2) {
+      // Das Feuerwerkslager geht hoch
+      if (s > FEUERWERK && s < FEUERWERK + 60 && !SX.fw) { SX.fw = 1; ton.spiel("k-feuerwerk", 1); stoss(0.8); const p = ort(FEUERWERK + 62, -21, 5); film(p, 11, 5, { fps: 20 }); film(p, 9, 0, { fps: 18 }); funken(p, 50, 26, { f: [1, 0.8, 0.4], w: 0.12 });
+        for (let i = 0; i < 9; i++) rakete(FEUERWERK + zu(52, 84), -zu(9, 30), zu(7, 17), zu(6, 10), 12 + (i % 3), i * 0.09 + 0.1);
+        for (let i = 0; i < 34; i++) { const t = 0.6 + i * 0.15 + zu(0.1), e = i % 2 ? 1 : -1, d = zu(75, 135); rakete(FEUERWERK + t * 46 + d, e * d * zu(0.03, 0.3), d * zu(0.17, 0.32), d * zu(0.15, 0.24), 12 + (i % 3), t); }
+      }
+      if (SX.rak) for (let i = SX.rak.length - 1; i >= 0; i--) { const r = SX.rak[i]; r.t += dt; if (r.t > -0.62 && r.h > 20 && Math.random() < dt * 60) { const k = 1 + r.t / 0.62, p = ort(r.s, mi(r.von, r.x, k), r.h * (0.12 + 0.88 * (1 - (1 - k) * (1 - k)))); teil(p, zu(-1, 1), -zu(4, 9), zu(-1, 1), 0.3, 0.05, 0.4, 1, 0.8, 0.45, 1, 1, 2, 1); } if (r.t >= 0) { SX.rak.splice(i, 1); if (r.s > s + 4) platzt(r); } }
+      // Christbaum: hebt ab wie eine Rakete
+      const u = BAUM - s; if (u < 112 && u > -20 && SX.ct === undefined) { SX.ct = 0; ton.spiel("k-start", 1, 0.9, 8); stoss(0.8); const p = ort(BAUM, 22, 0.6); film(p, 13, 7, { fps: 15, d: 0, f: [0.95, 0.8, 0.6], deck: 0.8 }); for (const x of [-4, 0, 4]) film(plus(p, [x, 2, 0]), 6, 1, { fps: 17 }); }
+      if (SX.ct >= 0 && SX.ct < 4) {
+        const t = (SX.ct += dt), p = baumOrt(); if (t < 2.55) {
+          spiel.beben = Math.max(spiel.beben, 0.4 * sm(2.2, 0.2, t)); for (let i = 0; i < 2; i++) if (Math.random() < dt * 34) film(plus(p, [zu(-0.8, 0.8), 1 - i * 2.4, zu(-0.8, 0.8)]), zu(2.4, 3.8), 0, { b: 3, ende: 19, fps: 30, v: [0, -16, 0], deck: 0.95 }); for (let i = 0; i < 3; i++) if (Math.random() < dt * 50 * viel) teil(plus(p, [zu(-1.4, 1.4), -2, zu(-1.4, 1.4)]), zu(-5, 5), zu(-12, -4), zu(-5, 5), 1.4, 4.6, 1.8, 0.85, 0.84, 0.88, 0.55, 0, 0, 1.4); licht(plus(p, [0, -2, 0]), 60, [5, 2.8, 1], 0.12);
+          if (t > 0.15 && Math.random() < dt * 15) { const k = Math.random(), f = Math.random() < 0.5 ? [1.5, 0.06, 0.05] : [1.5, 0.95, 0.25]; truemmer(BAUM + 34 * t + 9 * t * t + zu(-6, 2), mi(22, 9, sm(0.9, 2.3, t)) + zu(0, 7) * (1 - k), p[1] - ort(BAUM + 34 * t, 5, 0)[1] + k * 22 + 4, zu(20, 40), zu(3, 9), zu(0, 6), "kugel", { w: zu(0.7, 1.15), lag: L.schnee, f, sprung: 0.6, leben: 3.4 }); }
+        } else if (einmal("baumBum")) { const q = plus(p, [0, 14, 0]); film(q, 46, 13, { fps: 13, f: [1.8, 1.2, 0.45] }); film(q, 34, 12, { fps: 15, f: [0.45, 1.7, 0.5] }); film(q, 38, 14, { fps: 14, f: [1.8, 0.25, 0.2] }); film(q, 30, 8, { fps: 22, f: [1.5, 1.2, 0.8] }); licht(q, 130, [5, 3.6, 1.6], 0.9); ton.spiel("k-explosion2", 0.8, 0.9, 6); ton.spiel("k-kaese", 0.6, 0.8); spiel.blitz = Math.max(spiel.blitz, 0.35); spiel.blitzF = [1, 0.9, 0.7]; for (let i = 0; i < 6; i++) rakete(BAUM + zu(140, 190), zu(-34, 34), zu(20, 42), zu(15, 24), 12 + (i % 3), 0.25 + i * 0.16); }
+      }
+      // Kuhschlitten vor dem Mond
+      if (s > SCHLITTEN - 62 && s < SCHLITTEN + 74) { if (einmal("schlitten")) ton.spiel("k-schlitten", 1, 1, -6); if (s > SCHLITTEN - 6 && einmal("schlitten2")) { ton.spiel("k-kuh", 0.7, 1.1); ton.spiel("k-schlitten", 0.8, 1.05, 4); } for (let i = 0; i < 3; i++) if (Math.random() < dt * 50 * viel) teil(plus(schlittenOrt(-0.04 - zu(0.02)), [zu(-2, 2), zu(-1, 2), zu(-2, 2)]), zu(-2, 2), zu(-3, 0.5), zu(-2, 2), zu(0.3, 0.6), 0.05, zu(1, 2.1), 1, zu(0.75, 0.95), 0.4, 1, 1, 2, 0.6); }
+    }
+    if (w === 3) {
+      // Riesenmaus
+      const u = MAUS - s; if (u < 160 && u > -40) { const auf = mausAuf(), tief = KRATER.tief[3]; if (auf > 0.02 && auf < 0.97) { spiel.beben = Math.max(spiel.beben, 0.25); if (Math.random() < dt * 34) { const a = zu(TAU); truemmer(MAUS + Math.cos(a) * 11, MAUSX + Math.sin(a) * 10, tief + 6 + auf * 14, zu(-7, 7), zu(-7, 7), zu(8, 17), "stein", { w: zu(0.5, 2), lag: L.emmentaler, f: [1.1, 1, 0.8] }); } if (Math.random() < dt * 26) wolke(ort(MAUS + zu(-10, 10), MAUSX + zu(-10, 10), tief + 8 + auf * 12), 1, 4, 5, STAUB[3], 0.5, 1.7); } if (auf > 0.3 && einmal("maus")) ton.spiel("k-maus", 1, 0.6, -8); if (u < 40 && einmal("maus2")) ton.spiel("k-maus", 1, 0.74, -10); }
+      // Mondfähre startet
+      const f = START - s; if (f < 112 && f > -20 && SX.ft === undefined) { SX.ft = 0; ton.spiel("k-start", 0.9, 1.1, 8); const p = ort(START, 23, boden(3, START, 23) + 0.3); film(p, 14, 7, { fps: 13, d: 0, f: [1, 0.85, 0.55], deck: 0.8 }); film(plus(p, [0, 2, 0]), 7, 1, { fps: 15, f: [1, 0.86, 0.55] }); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; teil(plus(p, [0, 0.6, 0]), Math.cos(a) * 17, zu(0, 1), Math.sin(a) * 17, 1, 5, 1.8, ...STAUB[3], 0.6, 0, 0, 1.6); } }
+      if (SX.ft >= 0 && SX.ft < 5) { SX.ft += dt; const p = faehrOrt(); for (let i = 0; i < 2; i++) if (Math.random() < dt * 60) { teil(p, zu(-2, 2), -zu(12, 20), zu(-2, 2), 1.1, 0.3, 0.45, 0.6, 0.78, 1, 1, 1, 0, 0.5); teil(p, zu(-1.5, 1.5), -zu(9, 15), zu(-1.5, 1.5), 1.5, 0.4, 0.35, 1, 0.6, 0.25, 1, 1, 0, 0.5); } if (Math.random() < dt * 40 * viel) teil(plus(p, [0, -3, 0]), zu(-3, 3), zu(-9, -4), zu(-3, 3), 1.2, 4.6, 1.6, 0.95, 0.88, 0.7, 0.4, 0, 0, 1); if (SX.ft < 2) licht(p, 40, [3, 2.6, 2.4], 0.12); }
+      // Ufo holt sich eine Kuh
+      const o = UFO - s; if (o < 176 && einmal("ufoTon")) ton.spiel("k-ufo", 0.75, 0.9, -8); if (o < 128 && einmal("ufoMuh")) ton.spiel("k-muh", 1, 1, -8);
+      if (o < 58 && o > -30 && SX.ufo === undefined) { SX.ufo = 0; ton.spiel("k-ufo", 0.8, 1.5, -6, 1.5); } if (SX.ufo >= 0 && SX.ufo < 4) { const a = ufoOrt(); SX.ufo += dt; const b = ufoOrt(); if (SX.ufo > 0.55) { if (einmal("ufoWeg")) { ton.spiel("k-rakete", 0.9, 0.7, -4); film(b, 13, 8, { fps: 24, f: [0.8, 1.3, 1.7] }); stoss(0.5); } for (let i = 0; i < 5; i++) teil(plus(a, [zu(-5, 5), zu(-1, 1), zu(-5, 5)]), 0, 0, 0, zu(0.15, 0.4), 0.02, zu(0.4, 0.9), 0.5, 1, 1.2, 0.9, 1, 0, 0); } }
+    }
+    if (w === 4) {
+      // Riesenkuh hebt den Kopf
+      const u = RIESIN - s; if (u < 66 && u > -30) { if (einmal("riesin")) { ton.spiel("k-riesenmuh", 1, 0.85, 8); } if (u > 0) spiel.beben = Math.max(spiel.beben, 0.3 * sm(66, 50, u) * sm(4, 20, u)); const m = riesenMaul(); for (let i = 0; i < 4; i++) if (Math.random() < dt * 60 * viel) teil(plus(m, [zu(-1.2, 1.2), zu(-0.5, 0.5), zu(-1.2, 1.2)]), zu(-0.6, 0.6), zu(-3, 0), zu(-0.6, 0.6), zu(0.12, 0.36), 0.1, zu(0.8, 1.6), 1, 1, 1.05, 0.95, 0, 12, 0.3); }
+      else if (u >= 66 && u < 175 && Math.random() < dt * 26) { const p = ort(RIESIN + zu(-1.6, 1.6), 8.5 + zu(-1, 1), 0.2); teil(p, zu(-2, 2), zu(2, 5), zu(-2, 2), 0.16, 0.1, 0.7, 1, 1, 1.05, 0.9, 0, 12, 0.3); }
+      // Zwei Planeten
+      if (s > PLANETEN && s < PLANETEN + 60 && !SX.pl) { const az = BAHN.h[Math.min(LANG - 1, PLANETEN + 90)] + 0.2, m = himmelsort(az, 0.215, 400); SX.pl = { m, q: norm([Math.cos(az), 0.22, -Math.sin(az)]) }; SX.plt = 0; ton.spiel("k-spannung", 0.55, 1.5); }
+      if (SX.plt >= 0 && SX.plt < 12) {
+        const alt = SX.plt, t = (SX.plt += dt), m = SX.pl.m; if (alt < 1.6 && t >= 1.6) { spiel.blitz = 0.5; spiel.blitzF = [1, 0.92, 0.82]; film(m, 170, 11, { fps: 9 }); film(m, 290, 9, { fps: 7, f: [1.1, 0.75, 1.3], deck: 0.8 }); film(m, 190, 8, { fps: 10, f: [1.6, 1.3, 1.1] }); ton.spiel("k-planet", 1); ton.bass(1); stoss(0.6); SX.brocken = Array.from({ length: bild.klein ? 26 : 44 }, (_, i) => { const a = zu(TAU), e = zu(-1, 1), c = Math.sqrt(1 - e * e); return { v: [Math.cos(a) * c, e, Math.sin(a) * c].map((v) => v * zu(18, 62)), g: zu(1.6, 7) * (i % 6 ? 1 : 1.6), d: zu(TAU), art: i % 3 }; }); }
+        if (t > 2.4 && einmal("planetWelle")) { stoss(1.3); schuetteln(3); T.fedV += 3; }
+      }
+      // Weltraumwal
+      const o = WAL - s; if (o < 150 && einmal("wal")) ton.spiel("k-wal", 1, 0.95, -6); if (o < 100 && o > -40) { const x = walX(o), p = ort(WAL, x, walHoehe(x)); if (o < 33 && einmal("walLupe")) { lupe(1.2, 0.45); ton.spiel("k-wolken", 0.6, 0.8); } spiel.beben = Math.max(spiel.beben, 0.3 * sm(70, 30, o) * sm(-30, 0, o)); const r = rahmen(WAL, _r2); for (let i = 0; i < 6; i++) if (Math.random() < dt * 60 * viel) { const l = zu(-15, 14); teil([p[0] + r.rx * l + zu(-3, 3), p[1] + zu(-4, 1), p[2] + r.rz * l + zu(-3, 3)], r.rx * 8, zu(-2, 2), r.rz * 8, zu(0.12, 0.42), 0.12, zu(1, 1.9), 0.95, 0.98, 1.15, 0.9, i % 2, i % 2 ? 1 : 9, 0.5); } }
+    }
+  }
+  const bombenOrt = (b, t) => [mi(b.a[0], b.b[0], t), mi(b.a[1], b.b[1], t * t) + b.h * 4 * t * (1 - t) * 0.55, mi(b.a[2], b.b[2], t)];
+  // Ballon: schwebt, bis ihn die Bombe trifft – dann saust er im Zickzack davon
+  function ballonOrt(t) { const p = ort(BALLON, 9, 17 + Math.sin(spiel.zeit * 0.9) * 0.7); if (!t) return { p, q: qLage(rahmen(BALLON, _r2).h + 3.5 + Math.sin(spiel.zeit * 0.3) * 0.2, Math.sin(spiel.zeit * 0.8) * 0.04, Math.sin(spiel.zeit) * 0.04), g: 1 }; const r = rahmen(BALLON, _r2), a = t * 6.2 + Math.sin(t * 5) * 0.8, w = 7 * sm(0, 0.8, t), x = Math.sin(a) * w - 8 * sm(0, 1.4, t), y = 3 * Math.sin(t * 8.5) * sm(0, 0.5, t) + 3.2 * t * t, v = 18 * t + 9 * t * t; return { p: [p[0] + r.rx * x + r.fx * v, p[1] + y, p[2] + r.rz * x + r.fz * v], q: qLage(a * 1.5, Math.sin(t * 8.5) * 0.9 * sm(0, 0.5, t), Math.cos(a) * 1.1 * sm(0, 0.5, t)), g: mi(1, 0.45, sm(0, 3.8, t)) }; }
+  const schlangeKopf = () => mi(0, 1.2, kl((T.s - (SCHLANGE - 96)) / 100));
+  // hebt ab, legt sich nach vorn und fliegt vor dem Laster her über die Strasse
+  function baumOrt() { const t = SX.ct || 0, a = Math.max(0, t - 0.25); return ort(BAUM + 34 * a + 9 * a * a, mi(22, 5, sm(0.9, 2.3, t)), boden(2, BAUM, 22) - 0.3 + (t < 0.35 ? Math.sin(t * 60) * 0.12 : 0) + 18 * (1 - Math.exp(-a * a * 0.95)) + a * 1.5); }
+  // a: Winkel neben dem Mond, wächst mit dem Weg; der Schlitten zieht von links nach rechts
+  function schlittenOrt(da = 0) { const a = (T.s - SCHLITTEN) * 0.0062 + da; return himmelsort(BAHN.h[MOND.kante] + a, 0.185 + 0.045 * Math.cos(a * 4) + a * 0.05, 118); }
+  const MAUSX = -20.5, MAUSG = 1.7, mausAuf = () => sm(158, 86, MAUS - T.s); // steht unten im Krater, der Kopf reicht bis zum fliegenden Laster
+  const faehrOrt = () => { const t = SX.ft || 0; return ort(START, 23, boden(3, START, 23) - 0.2 + 3.4 * t * t + 1.1 * t * t * t); };
+  const riesenKopf = () => { const u = RIESIN - T.s; return 0.03 * Math.sin(spiel.zeit * 2.2) + 0.98 * sm(66, 36, u); };
+  function riesenLage() { const r = rahmen(RIESIN, _r2); return { p: ort(RIESIN, 30, -1.6), q: qLage(Math.atan2(-r.rx, -r.rz), 0, 0) }; }
+  function riesenMaul() { const { p, q } = riesenLage(), a = riesenKopf(), y = 2 - 18, z = 21 - 10.5, c = Math.cos(a), s = Math.sin(a), d = qDreh(q, [0, 18 + c * y + s * z, 10.5 + c * z - s * y]); return plus(p, d); }
+
+  // Bild für Bild aufstellen
+  function schauStellen() {
+    const s = T.s, w = spiel.welt, z = spiel.zeit;
+    if (w === 0) {
+      const j = SX.jet; if (j && j.t < 4.4) for (let i = 0; i < 5; i++) { const a = jetOrt(i, j.d), b = jetOrt(i, j.d + 4), k = STAFFEL[i][0]; modell("jet", a, 1.25, qFlug(a, b, -Math.sign(k) * sm(120, 260, j.d) * 0.95 + Math.sin(z * 3 + i) * 0.02), 1.15); }
+      const u = BALL - s; if (u < 112 && u > -46) { const x = ballX(u), p = ort(BALL, x, ballHoehe(x)), r = rahmen(BALL, _r2), sg = r.fx * r.rz - r.fz * r.rx > 0 ? 1 : -1, q = qMul(qAchse(r.fx * sg, 0, r.fz * sg, -x / BALLR * 0.9), qLage(0.7)); stell("schneeball", p[0], p[1], p[2], BALLR, q, 1, 1, 1, -1, 1.02, 1.03, 1.06, 0); for (const [t, n, tief, g] of BALLDRAN) { const m = qDreh(q, n), o = plus(p, m, BALLR * tief), q2 = qMul(q, qHoch(n)); if (t === "ski") stell("quader", ...plus(o, m, g * 0.4), 1, q2, 0.16, g, 0.05, L.schnee, 0.9, 0.06, 0.05, 0); else if (t === "pfosten") { stell("quader", ...plus(o, m, 1), 1, q2, 0.12, 2.4, 0.12, L.holz, 1.4, 1.2, 1, 0); stell("quader", ...plus(o, m, 1.9), 1, q2, 1.3, 0.8, 0.07, L.schnee, 1, 0.75, 0.05, 0); } else if (t === "schwebkuh") modell(t, plus(o, m, 0.1), g, qMul(q2, qAchse(1, 0, 0, -1.15 + Math.sin(z * 9) * 0.07)), 1.1); else modell(t, o, g, q2); } }
+      const k = SKI - s; if (k < 96 && k > -30) { const x = skiX(k), a = ort(SKI, x, skiHoehe(x)), b = ort(SKI, x + 0.6, skiHoehe(x + 0.6)); let q = qFlug(a, b); const d = sm(-15, 17, x) * TAU; q = qMul(q, qAchse(1, 0, 0, -d)); const m = qDreh(q, [0, -1.5, 0]); modell("skikuh", [a[0] + m[0], a[1] + 1.5 + m[1], a[2] + m[2]], 1.4, q, 1.1); }
+    }
+    if (w === 1) {
+      if (SX.bomben) for (const b of SX.bomben) if (b.p) brocken("glutstein", b.p, b.g, qLage(b.t * 9, b.t * 7), [1, 1, 1], 1.5);
+      const u = BALLON - s; if (u < 330 && (SX.bt || 0) < 3.9) { const b = ballonOrt(SX.bt || 0); modell("ballon", b.p, b.g * 1.35, b.q, 2.1, 0.02); }
+      if (s > SCHLANGE - 96 && s < SPRUNG.wechsel) {
+        const q = schlangeKopf(), n = 44; for (let i = 1; i < n; i++) { const k = q - i * 0.0185; if (k < -0.02 || k > 1.02) continue; const a = schlangeOrt(k), b = schlangeOrt(k + 0.012), g = 2.7 * (1 - 0.8 * Math.pow(i / n, 1.7)) * (1 + 0.04 * Math.sin(z * 8 - i * 0.7)); stell("glied", a[0], a[1], a[2], g, qFlug(a, b), 1, 1, 1, -1, 1.7, 1.35, 1.25, 0.12); }
+        if (q < 1.06) { const a = schlangeOrt(q - 0.012), b = schlangeOrt(q + 0.02), f = qMul(qFlug(a, b), qAchse(1, 0, 0, 0.72 + Math.sin(z * 5) * 0.08)), m = qDreh(f, [0, -4.6, -0.8]); modell("schlange", plus(a, m), 1.75, f, 1.6); }
+      }
+    }
+    if (w === 2) {
+      const u = BAUM - s; if (u < 260 && u > -24 && (SX.ct || 0) < 2.55) { const p = baumOrt(); const t = SX.ct || 0; stell("baum", p[0], p[1], p[2], 1, qMul(qLage(Math.atan2(kam.p[0] - p[0], kam.p[2] - p[2])), qAchse(0, 0, 1, Math.sin(t * 5) * 0.09 * sm(0.2, 1, t))), 30, 30, 1, -1, 1.5, 1.6, 1.5, 0); }
+      if (s > SCHLITTEN - 74 && s < SCHLITTEN + 82) {
+        const lage = (d) => { const a = schlittenOrt(d), b = schlittenOrt(d + 0.02); return [a, qFlug(a, b)]; }; const [p, q] = lage(-0.045); modell("schlitten", plus(p, [0, Math.sin(z * 3) * 0.25, 0]), 1.45, q, 1.5); const sitz = plus(p, qDreh(q, [0, 4.4, 3.4]));
+        for (let i = 0; i < 3; i++) for (const e of [-1, 1]) { const [a, f] = lage(0.03 + i * 0.056), g = Math.sin(z * 11 + i * 1.7 + (e > 0 ? 0.9 : 0)), o = plus(a, qDreh(f, [e * 1.5, 0.9 + g * 0.45, 0])); modell("rentierkuh", o, 1.35, qMul(f, qAchse(1, 0, 0, -g * 0.2)), 1.45); if (i === 2) { const m = plus(o, qDreh(f, [0, 2.6, 1.4])), v = [m[0] - sitz[0], m[1] - sitz[1], m[2] - sitz[2]], l = Math.hypot(...v), k = plus(sitz, v, 0.5); stell("quader", k[0], k[1] - 0.2, k[2], 1, qFlug(sitz, m), 0.09, 0.09, l, L.holz, 1.2, 0.7, 0.35, 0); if (e > 0) SX.nase = plus(o, qDreh(f, [0.9, 3.05, 3.7])); } }
+      } else SX.nase = null;
+    }
+    if (w === 3) {
+      const u = MAUS - s; if (u < 160 && u > -34) { const auf = mausAuf(), nah = sm(74, 20, u) * sm(-26, 0, u), l = ort(T.s + 6, T.x, 2), o = ort(MAUS, MAUSX, KRATER.tief[3] - 4.5 - 32 * (1 - auf) + Math.sin(z * 1.8) * 0.25), g = Math.atan2(l[0] - o[0], l[2] - o[2]); DINGE.maus.gelenk = [11, -2, 9, -0.08 + 0.1 * Math.sin(z * 9) * sm(0.85, 1, auf) - 0.2 * nah]; modell("maus", o, MAUSG, qLage(g, 0.06 + nah * 0.12, Math.sin(z * 1.3) * 0.04), 1.1);
+        // Schollen rundum: hier ist sie durch den Kraterboden gebrochen
+        for (let i = 0; i < 20; i++) { const a = (i / 20) * TAU, d = streu(i, 71), r = 9.6 + d * 4, k = 1.5 + 2.6 * streu(i, 72), q = ort(MAUS + Math.cos(a) * r, MAUSX + Math.sin(a) * r, KRATER.tief[3] + 0.2 + k * 0.25 + 3 * Math.sin(Math.PI * kl(auf * 1.6 - d * 0.4))); if (auf > 0.05) stell("asteroid", q[0], q[1], q[2], k, qLage(d * 9, d * 5), 1.2, 0.75, 1, L.emmentaler, 1.15, 1, 0.72, 0); } }
+      if (START - s < 330 && (SX.ft || 0) < 5) modell("faehre", faehrOrt(), 1.5, qLage(0.7, Math.sin(z * 2.2) * 0.03 * sm(0, 1, SX.ft || 0), Math.sin(z * 1.7) * 0.04 * sm(0, 1, SX.ft || 0)), 1);
+      const o = UFO - s; if (o < 330 && (SX.ufo || 0) < 3) { const p = ufoOrt(), t = SX.ufo || 0, r = rahmen(UFO, _r2), kipp = sm(0.35, 0.9, t) * 0.5; modell("ufo", p, 1, qMul(qLage(r.h + 0.9, -kipp, 0), qAchse(0, 1, 0, 0)), 1.1); const auf = kl((165 - o) / 107), h0 = boden(3, UFO, -16); if (auf < 0.99) { const g = 1.8 * (1 - 0.75 * sm(0.8, 1, auf)), q2 = qLage(1.2 + auf * 7, Math.sin(auf * 9) * 0.7, Math.sin(auf * 6) * 0.9), m = qDreh(q2, [0, -1.5 * g, 0]), k = ort(UFO, -16, mi(h0 + 2.7, 15.5, auf) + (auf > 0 ? Math.sin(z * 3) * 0.2 : 0)); modell("schwebkuh", auf > 0 ? plus(k, m) : ort(UFO, -16, h0), g, auf > 0 ? q2 : qLage(1.2), 1.35); } }
+    }
+    if (w === 4) {
+      const u = RIESIN - s; if (u < 420 && u > -50) { const { p, q } = riesenLage(); DINGE.trinkkuh.gelenk = [18, 9.6, 5, riesenKopf()]; modell("trinkkuh", p, 1, q, 1.15); for (const [a, d, g] of [[7.5, 0, 7.4], [-14, 0.8, 8.2]]) { const o = plus(p, qDreh(q, [0, 0, a])), m = qLage(d, 0.4 * d, 0.2); stell("asteroid", o[0], o[1] - g * 1.05, o[2], g, m, 1, 0.62, 1, -1, 0.95, 0.85, 0.95, 0); } }
+      if (SX.pl) { const t = SX.plt; if (t < 1.72) { const [a, b] = planetOrt(), g = 1 - sm(1.6, 1.72, t); stell("planet", a[0], a[1], a[2], 37 * g, qLage(z * 0.25, 0.3), 1, 1, 1, L.emmentaler, 1.15, 1, 0.75, sm(0.8, 1.6, t) * 0.5); stell("planet", b[0], b[1], b[2], 24 * g, qLage(-z * 0.4, -0.2), 1, 1, 1, L.basalt, 2.2, 1.05, 0.95, sm(0.8, 1.6, t) * 0.9); } if (SX.brocken && t < 12) { const e = t - 1.6; for (const b of SX.brocken) { const p = plus(SX.pl.m, b.v, e + 0.25); stell("asteroid", p[0], p[1], p[2], b.g, qLage(b.d + e, b.d + e * 0.8), 1, 1, 1, b.art ? -1 : L.emmentaler, ...(b.art ? [1, 0.8, 0.75] : [1.3, 1.1, 0.8]), 1.6 * Math.exp(-e * 0.7)); } } }
+      const o = WAL - s; if (o < 110 && o > -50) { const x = walX(o), a = ort(WAL, x, walHoehe(x)), b = ort(WAL, x + 1, walHoehe(x + 1)), q = qMul(qFlug(a, b, Math.sin(x * 0.04) * 0.3), qAchse(1, 0, 0, 0.12)), m = qDreh(q, [0, -8, 0]); DINGE.wal.gelenk = [8, -1, -15, 0.42 * Math.sin(x * 0.12 + 1.2) + 0.12]; modell("wal", plus(a, m), 1, q, 1.25, 0); }
+    }
+  }
+  // Was dazu durchscheinend gemalt wird (kommt sortiert zwischen die Effektfilme)
+  function schauFilme(dazu) {
+    if (spiel.welt === 3) { const o = UFO - T.s; if (o < 330 && SX.ufo === undefined || SX.ufo < 0.5) { const p = ufoOrt(), h = 17 - boden(3, UFO, -16); dazu([p[0], p[1] - h / 2 + 0.6, p[2]], h / 2, 0, 0, 15, 1.25 * sm(330, 200, o) * (1 - sm(0.3, 0.5, SX.ufo || 0)), [0.62, 1.35, 1.25]); } }
+  }
+  function schauGlanz() {
+    const w = spiel.welt, z = spiel.zeit; if (w === 0 && SX.jet && SX.jet.t < 4.4) for (let i = 0; i < 5; i++) { const a = jetOrt(i, SX.jet.d - 6.5); glanz(plus(a, [0, 1.35, 0]), 0.95 + Math.sin(z * 50 + i) * 0.12, [1, 0.62, 0.25], 0.9); }
+    if (w === 2) {
+      const u = BAUM - T.s; if (u < 260 && u > -24 && (SX.ct || 0) < 2.55) { const p = baumOrt(), n = bild.klein ? 26 : 44; for (let i = 0; i < n; i++) { const y = 0.2 + 0.68 * streu(i, 61), b = (0.94 - y) * 0.4 * (streu(i, 62) * 2 - 1), f = [[1, 0.75, 0.35], [1, 0.25, 0.15], [1, 0.8, 0.45], [0.45, 0.7, 1]][i % 4]; glanz([p[0] + kam.r[0] * b * 30, p[1] + y * 30, p[2] + kam.r[2] * b * 30], 0.55, f, 0.35 + 0.65 * Math.pow(Math.sin(z * (2 + streu(i, 63) * 3) + i) * 0.5 + 0.5, 2)); } glanz([p[0], p[1] + 28.6, p[2]], 4.2, [1, 0.85, 0.45], 0.8 + 0.2 * Math.sin(z * 7)); glanz([p[0], p[1] + 28.6, p[2]], 1.6, [1, 1, 0.9], 1); }
+      if (SX.nase) { glanz(SX.nase, 1.7, [1, 0.12, 0.05], 0.75 + 0.25 * Math.sin(z * 9)); glanz(SX.nase, 0.6, [1, 0.6, 0.5], 1); }
+    }
+    if (w === 1 && SX.bomben) for (const b of SX.bomben) if (b.p) { glanz(b.p, b.g * 3.4, [1, 0.42, 0.1], 0.9); glanz(b.p, b.g * 1.3, [1, 0.85, 0.5], 1); }
+    if (w === 3 && SX.ft >= 0 && SX.ft < 5) glanz(faehrOrt(), 3, [0.7, 0.82, 1], 0.9);
+    if (w === 1 && SX.bt === undefined && BALLON - T.s < 330) glanz(plus(ballonOrt(0).p, [0, 8.2, 0]), 2, [1, 0.62, 0.22], 0.55 + 0.35 * Math.sin(z * 13) * Math.sin(z * 3));
+  }
+  // Neue Formen für die Schaustücke
+  function schauDinge() {
+    for (const n of ["jet", "skikuh", "ballon", "ufo", "schlitten", "schwebkuh", "maus", "wal", "trinkkuh", "schlange"]) ding(n, MODELLE[n], { max: 5 }); ding("rentierkuh", MODELLE.rentierkuh, { max: 6 });
+    const kugel = (n, m, beule) => { const P = Array.from({ length: n + 1 }, (_, i) => [Math.max(0.0005, Math.sin((i / n) * Math.PI)), Math.cos((i / n) * Math.PI)]); const N = drehkoerper(P, m, (a, j) => [a * 6, j * 3], L.schnee); if (beule) for (let i = 0; i < N.n; i++) { const o = i * 5, [x, y, z] = [N.f[o], N.f[o + 1], N.f[o + 2]], b = 1 + beule * (berge(x * 2.1 + 5 + z, y * 2.1 + z * 1.7) - 0.2); N.f[o] *= b; N.f[o + 1] *= b; N.f[o + 2] *= b; } return N.fertig(); };
+    ding("schneeball", kugel(18, 28, 0.13), { max: 1 }); ding("planet", kugel(26, 44, 0.02), { max: 2, schatten: false }); ding("kugel", kugel(8, 12, 0), { max: 60 });
+    // Glied der Lavaschlange: geschuppte Tonne mit Rückenzacken, liegt längs in z
+    let N = drehkoerper([[0.72, -0.62], [0.93, -0.42], [1, -0.1], [1.02, 0.2], [0.9, 0.5], [0.7, 0.66]], 14, (a, j) => [0.1 + a * 0.8, 0.15 + j * 0.3], L.glutstein); for (let i = 0; i < N.n; i++) { const o = i * 5, y = N.f[o + 1], z = N.f[o + 2]; N.f[o + 1] = -z; N.f[o + 2] = y; const b = i * 12, ny = N.b[b + 1], nz = N.b[b + 2]; N.b[b + 1] = -((nz << 24) >> 24) & 255; N.b[b + 2] = ny; }
+    const zacke = (x, y, g, h) => { const o = N.n, l = Math.hypot(x, y), e = [x / l, y / l], sp = [x + e[0] * h, y + e[1] * h, -h * 0.55], F = [[x - e[1] * g, y + e[0] * g, 0.05], [x + e[1] * g, y - e[0] * g, 0.05], [x, y, 0.5], [x, y, -0.45]]; for (const [a, b] of [[0, 2], [2, 1], [1, 3], [3, 0]]) { const A = F[a], B = F[b], n = norm(kreuz([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [sp[0] - A[0], sp[1] - A[1], sp[2] - A[2]])), m = N.n; for (const [p, u] of [[A, [0.3, 0.4]], [B, [0.5, 0.4]], [sp, [0.4, 0.62]]]) N.punkt(p[0], p[1], p[2], u[0], u[1], ...n, L.basalt, 0, 0, 0, 1.0, 0.95, 0.9); N.i.push(m, m + 1, m + 2); } };
+    zacke(0, 0.92, 0.2, 0.85); zacke(0.55, 0.76, 0.14, 0.4); zacke(-0.55, 0.76, 0.14, 0.4); ding("glied", N.fertig(), { max: 60 });
+    // Christbaum: freigestelltes Foto, dreht sich zur Kamera
+    N = new Netz(); { const o = N.n; for (const [x, y] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) N.punkt(x, y, 0, 0.5 + (x + 0.5) * 0.498 + 0.001, 0.999 - y * 0.498, 0, 0.6, 0.8, L.schau2, 0, 0, 0); N.i.push(o, o + 1, o + 2, o, o + 2, o + 3); } ding("baum", N.fertig(), { loch: true, max: 1 });
+  }
+
   function ereignisse(dt) {
-    const s = T.s, w = spiel.welt;
+    const s = T.s, w = spiel.welt; schauEreignisse(dt);
     // Lawine: erst hinter dem Laster, dann überholt sie links, und bei LAWINE.von
     // stürzt sie quer über die Strasse – der Laster fährt mitten hindurch.
     const LV = LAWINE.von, LB = LAWINE.bis, wald = w === 2 ? ab(s, 2874, 3112, 18) : 0, soll = w === 0 ? (s < 90 ? 1 : ab(s, 318, LB + 40, 12)) : wald; lawine.an += (soll - lawine.an) * (1 - Math.exp(-dt * 2)); lawine.vor = w === 0 ? (s < 200 ? -22 : mi(-26, 62, sm(318, LV - 30, s))) : mi(-26, 34, sm(2874, 3024, s));
@@ -1684,9 +1918,15 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   STIMMUNG.forEach((m, w) => { let a = 0, n = 0; const [von, bis] = w === 1 ? [TUNNEL.bruch, SPRUNG.wechsel - 6] : w === 3 ? [ALL.kante, ALL.kante + 5] : WELTEN[w]; for (let s = von; s < Math.min(bis, RUNDE); s += 5) { a += BAHN.h[s]; n++; } m.mitte = a / n; const az = m.mitte + m.seite; if (w === 2) m.mitte = BAHN.h[MOND.kante] + 0.492; // dort, wo im Panorama der gemalte Mond steht, kommt die Mondscheibe hin
     m.richtung = norm([Math.sin(az) * Math.cos(m.hoch), Math.sin(m.hoch), Math.cos(az) * Math.cos(m.hoch)]); });
 
+  // Bis der Vulkan ausbricht, steht er still unter klarem Sternenhimmel
+  const RUHIG = { himmel: "h1r", mitte: 0, dunkel: 1.25 }, _ruhig = {};
+  function stimmung() {
+    const M = stimmungWelt(); if (spiel.welt !== 1) return M; const a = SX.vt === undefined ? (T.s > AUSBRUCH + 70 ? 1 : 0) : SX.ausbruch; if (a >= 1) return M;
+    Object.assign(_ruhig, M); RUHIG.mitte = M.mitte; if (a > 0) { spiel.hmix = 1 - a; spiel.halt = RUHIG; } else { _ruhig.himmel = RUHIG.himmel; _ruhig.dunkel = RUHIG.dunkel; } return _ruhig;
+  }
   // Beim Sprung zum Mond, ins All und zur Erde blendet das Licht der einen Welt in
   // das der nächsten über, statt umzuspringen
-  const _mix = {}; function stimmung() {
+  const _mix = {}; function stimmungWelt() {
     const b = STIMMUNG[spiel.welt]; spiel.hmix = 0; spiel.halt = STIMMUNG[spiel.vorher]; const rand = spiel.welt === 3 && T.s > ALL.rampe - 130; if (spiel.misch >= 1 && !mondBogen.an && !rand) return b; const a = STIMMUNG[spiel.vorher], t = sm(0, 1, spiel.misch);
     for (const k in b) { const x = a[k], y = b[k]; _mix[k] = Array.isArray(y) && Array.isArray(x) ? y.map((v, i) => mi(x[i], v, t)) : typeof y === "number" && typeof x === "number" && !["mitte", "horizont", "sicht", "dunkel"].includes(k) ? mi(x, y, t) : y; } _mix.horizont = b.horizont; _mix.rund = b.rund; _mix.richtung = norm(_mix.richtung);
     if (mondBogen.an) { const c = STIMMUNG[4]; _mix.himmel = c.himmel; _mix.mitte = c.mitte; _mix.horizont = c.horizont; _mix.rund = true; spiel.hmix = sm(0.5, 0.97, mondBogen.f); spiel.halt = b; }
@@ -1758,7 +1998,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   const nachbarn = () => (spiel.welt === 3 && T.s > KRATER.ende ? [3, 4] : spiel.welt === 4 && T.s < ALL.ende + 90 ? [4, 3] : [spiel.welt]);
   const HELI_VORN = 0, KUH = { s: 3678, x: 13, h: 12 };
   function aufstellen(M) {
-    for (const k in DINGE) DINGE[k].n = 0; const w = spiel.welt, s0 = kam.s - 10, s1 = kam.s + (bild.klein ? Math.min(M.sicht, 270) : M.sicht); const ruck = kam.phi > 1 && spiel.start < 2.4 ? 60 : 0;
+    for (const k in DINGE) DINGE[k].n = 0; schauStellen(); const w = spiel.welt, s0 = kam.s - 10, s1 = kam.s + (bild.klein ? Math.min(M.sicht, 270) : M.sicht); const ruck = kam.phi > 1 && spiel.start < 2.4 ? 60 : 0;
     // Herumstehendes: fertige 16 Zahlen je Ding
     for (const w2 of nachbarn()) for (let k = Math.floor((s0 - ruck) / FACH); k <= Math.floor(s1 / FACH); k++) { const f = SACHEN[w2].get(k); if (!f) continue; for (const e of f) { if (e.weg) continue; const t = DINGE[e.typ]; if (t.n < t.max) t.d.set(e.d, t.n++ * 16); } }
     for (const o of HI) {
@@ -1808,11 +2048,12 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     const z = []; const dazu = (p, w, b, d, art, deck, f) => { const t = (p[0] - kam.p[0]) * kam.v[0] + (p[1] - kam.p[1]) * kam.v[1] + (p[2] - kam.p[2]) * kam.v[2]; if (t > 0.5 || art === 7) z.push([t, p, w, b, d, art, deck * (art === 7 ? 1 : sm(art === 3 || art === 2 ? 6 : 2.5, art === 3 || art === 2 ? 17 : 10, t)) * (art === 0 && b > 12 ? mi(0.8, 0.45, (b - 12) / 12) : 1), f]); };
     for (const f of FI) {
       if (f.warte > 0) continue;
-      if (f.art === 7) { const t = f.b / f.ende; dazu(f.p, f.w * (0.12 + 0.88 * (1 - Math.pow(1 - t, 2.4))), 0, 0, 7, f.deck * Math.pow(1 - t, 1.4), f.f); } // Druckwelle: läuft schnell aus und verblasst
+      if (f.art === 7 || f.art === 9) { const t = f.b / f.ende; dazu(f.p, f.w * (0.12 + 0.88 * (1 - Math.pow(1 - t, 2.4))), 0, 0, f.art, f.deck * Math.pow(1 - t, 1.4), f.f); } // Druckwelle: läuft schnell aus und verblasst
       else if (f.art === 8) dazu(f.p, f.w, 0, 0, 8, f.deck * Math.pow(1 - f.b / f.ende, 1.6), f.f);
       else if (f.art === 6) dazu(f.p, f.w, f.b, 0, 6, f.deck * sm(0, 1.2, f.bis0 - f.bis), f.f);
       else dazu(f.p, f.w, f.b, f.d, f.art, f.deck, f.f);
     }
+    schauFilme(dazu);
     const lf = spiel.welt === 0 ? [1.32, 1.24, 1.16] : [0.5, 0.62, 0.82];
     if (lawine.an > 0.02) {
       const hinten = spiel.welt === 0 && T.s < 200; for (let i = 0; i < 30; i++) {
@@ -1846,8 +2087,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
       glanz(e, g * (0.5 + fern * 0.45), [1, 0.86, 0.6], 0.4); glanz(e, g * (0.2 + fern * 0.34), [1, 0.97, 0.9], 1); // Hof und Lampe
     }
   }
-  function glanz(p, w, f, a) { if (glanz.n >= 60) return; const q = glanz.n++ * 12; glanz.d.set([p[0], p[1], p[2], w, f[0], f[1], f[2], a, 0, 0, 0, 1], q); }
-  glanz.d = new Float32Array(60 * 12); glanz.n = 0;
+  function glanz(p, w, f, a) { if (glanz.n >= 130) return; const q = glanz.n++ * 12; glanz.d.set([p[0], p[1], p[2], w, f[0], f[1], f[2], a, 0, 0, 0, 1], q); }
+  glanz.d = new Float32Array(130 * 12); glanz.n = 0;
 
   const U = (P, n, art, ...w) => { const u = P.u[n]; if (u !== undefined) gl["uniform" + art](u, ...w); };
   function lichtSetzen(P, M, innen) {
@@ -1901,11 +2142,12 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     P = fertig(PROG.himmel); gl.useProgram(P.p); gl.depthMask(false); U(P, "uH", "1i", 2); U(P, "uHim", "4f", M.mitte, Math.PI, M.horizont || 1 / 3, M.dunkel); U(P, "uZenit", "3fv", M.zenit); U(P, "uR", "3fv", kam.r); U(P, "uO", "3fv", kam.u); U(P, "uV", "3fv", kam.v); U(P, "uFeld", "2f", kam.sicht * kam.seite, kam.sicht); U(P, "uInnen", "1f", 0); U(P, "uBlitz", "1f", 0); { const we = Math.max(spiel.weiss, spiel.dunst), wf = spiel.dunst > spiel.weiss ? spiel.dunstF : [0.86, 0.9, 0.97]; U(P, "uDicht", "4f", wf[0], wf[1], wf[2], we); } U(P, "uRund", "1f", M.rund ? 1 : 0); { const alt = spiel.halt, hm = spiel.hmix; U(P, "uH2", "1i", 13); U(P, "uHMix", "1f", hm); if (hm > 0) { gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, TEX[alt.himmel]); U(P, "uHim2", "4f", alt.mitte, Math.PI, alt.horizont || 1 / 3, alt.dunkel); } } kugelSetzen(P); voll(P);
     // Rauch, Staub, Feuer, Funken
     gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 0.7);
-    const nf = filmListe(M); if (nf) { P = fertig(PROG.film); gl.useProgram(P.p); U(P, "uVP", "Matrix4fv", false, mVP); U(P, "uRe", "3fv", kam.r); U(P, "uOb", "3fv", kam.u); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, TEX.feuer); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, TEX.rest); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, TEX.lawine); ["turm", "stern", "rauch"].forEach((n, i) => { gl.activeTexture(gl.TEXTURE10 + i); gl.bindTexture(gl.TEXTURE_2D, TEX[n]); }); ["uA", "uB", "uC"].forEach((n, i) => U(P, n, "1i", 4 + i)); ["uD", "uE", "uF"].forEach((n, i) => U(P, n, "1i", 10 + i)); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.CONSTANT_ALPHA, gl.ONE_MINUS_SRC_ALPHA); if (spiel.welt === 0) gl.blendColor(0, 0, 0, 0.35); gl.bindVertexArray(filmV); gl.bindBuffer(gl.ARRAY_BUFFER, filmP); gl.bufferSubData(gl.ARRAY_BUFFER, 0, FD, 0, nf * 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nf); bild.ruf++; }
+    const nf = filmListe(M); if (nf) { P = fertig(PROG.film); gl.useProgram(P.p); U(P, "uVP", "Matrix4fv", false, mVP); U(P, "uRe", "3fv", kam.r); U(P, "uOb", "3fv", kam.u); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, TEX.feuer); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, TEX.rest); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, TEX.lawine); ["turm", "stern", "rauch"].forEach((n, i) => { gl.activeTexture(gl.TEXTURE10 + i); gl.bindTexture(gl.TEXTURE_2D, TEX[n]); }); ["uA", "uB", "uC"].forEach((n, i) => U(P, n, "1i", 4 + i)); ["uD", "uE", "uF"].forEach((n, i) => U(P, n, "1i", 10 + i)); [["uG", "ausbruch", 14], ["uI", "planet", 15], ["uJ", "feuerwerk", 9]].forEach(([n, t, e]) => { gl.activeTexture(gl.TEXTURE0 + e); gl.bindTexture(gl.TEXTURE_2D, TEX[t]); U(P, n, "1i", e); }); U(P, "uZeit", "1f", spiel.zeit); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.CONSTANT_ALPHA, gl.ONE_MINUS_SRC_ALPHA); if (spiel.welt === 0) gl.blendColor(0, 0, 0, 0.35); gl.bindVertexArray(filmV); gl.bindBuffer(gl.ARRAY_BUFFER, filmP); gl.bufferSubData(gl.ARRAY_BUFFER, 0, FD, 0, nf * 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nf); bild.ruf++; }
     P = fertig(PROG.teil); gl.useProgram(P.p); U(P, "uVP", "Matrix4fv", false, mVP); U(P, "uRe", "3fv", kam.r); U(P, "uOb", "3fv", kam.u); U(P, "uAuge", "3fv", kam.p); U(P, "uTon", "3fv", M.rauch.map((v) => v * (1 - spiel.innen * 0.7))); gl.bindVertexArray(teilV); gl.bindBuffer(gl.ARRAY_BUFFER, teilP);
     let n = teilListe(0); if (n) { gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.bufferSubData(gl.ARRAY_BUFFER, 0, PD, 0, n * 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
     n = teilListe(1); glanz.n = 0; if (!T.tot) { const stark = M.nacht || spiel.innen; for (const x of [-0.83, 0.83]) glanz(amHeld(x, 0.8, -2.86), stark ? 0.2 : 0.13, [1, 0.08, 0.03], stark ? 0.9 : 0.5); if (stark || kam.phi > 1) for (const x of [-0.72, 0.72]) { const p = amHeld(x, 1.05, 2.55), d = (kam.p[0] - p[0]) * qDreh(T.q, [0, 0, 1])[0] + (kam.p[2] - p[2]) * qDreh(T.q, [0, 0, 1])[2]; if (d > 0) glanz(p, 0.42, [1, 0.85, 0.55], stark ? 0.7 : 0.4); } }
     for (const o of HI) if (o.a.v && !o.weg && weltBei(o.s) === spiel.welt) scheinwerfer(o);
+    schauGlanz();
     if (M.nacht) imUmkreis(spiel.welt, kam.s + 2, kam.s + 170, (e) => { if (e.typ === "licht") glanz([e.d[0], e.d[1], e.d[2]], spiel.welt === 3 ? 0.7 : 1.5, e.f, spiel.welt === 3 ? 0.3 : 0.4); });
     PD.set(glanz.d.subarray(0, Math.min(glanz.n, PN - n) * 12), n * 12); n += Math.min(glanz.n, PN - n);
     if (n) { gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ONE, gl.ONE); gl.bufferSubData(gl.ARRAY_BUFFER, 0, PD, 0, n * 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
@@ -1918,7 +2160,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     gang("helles", "flach", "h1", 1 / bild.b, 1 / bild.h); gang("weich", "h1", "h1b", 1 / ziel.h1.b, 0); gang("weich", "h1b", "h1", 0, 1 / ziel.h1.h); gang("weich", "h1", "h2", 1.6 / ziel.h1.b, 0); gang("weich", "h2", "h2b", 1 / ziel.h2.b, 1 / ziel.h2.h); gang("weich", "h2b", "h2", 1.6 / ziel.h2.b, -1.6 / ziel.h2.h);
     P = fertig(PROG.ende); gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, flaeche.width, flaeche.height); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, ziel.flach.t); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, ziel.h1.t); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, ziel.h2.t); U(P, "uQ", "1i", 7); U(P, "uB1", "1i", 8); U(P, "uB2", "1i", 9);
     const titel = spiel.zustand === "titel", sog = (titel ? 0.02 : sm(20, 46, T.v) * 0.075 + T.schub * 0.075 + spiel.beben * 0.03) * (bild.klein ? 1 : 0.6); U(P, "uScharf", "1f", bild.klein ? 0 : 0.42); U(P, "uSog", "4f", sog, 0.5, 0.52, (0.0012 + spiel.beben * 0.0035 + T.schub * 0.0012) * (bild.klein ? 1 : 0.55)); const bl = Math.min(1, spiel.blitz); U(P, "uBlende", "4f", ...spiel.blitzF, bl); const dunkel = spiel.innen * 0.1; U(P, "uFarbe", "3f", M.farbe[0] + spiel.rot * 0.06 + spiel.glut * 0.08, M.farbe[1] - spiel.rot * 0.2 - spiel.glut * 0.06, M.farbe[2] - spiel.rot * 0.22 - spiel.glut * 0.2); U(P, "uTief", "3fv", M.tief); U(P, "uGrad", "4f", M.grad[0], M.grad[1], M.grad[2] + dunkel, M.grad[3]); U(P, "uZeit", "1f", spiel.zeit); voll(P);
-    for (let i = 0; i < 14; i++) { gl.activeTexture(gl.TEXTURE0 + i); if (i !== 0) gl.bindTexture(gl.TEXTURE_2D, null); }
+    for (let i = 0; i < 16; i++) { gl.activeTexture(gl.TEXTURE0 + i); if (i !== 0) gl.bindTexture(gl.TEXTURE_2D, null); }
   }
   const EINS = matQ([0, 0, 0], [0, 0, 0, 1]); let tunnelBoden;
 
@@ -1954,7 +2196,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   // 8  Klang
   // ---------------------------------------------------------------------------
   const ton = (() => {
-    const DATEI = ["k-explosion", "k-explosion2", "k-holz", "k-lawine", "k-motor", "k-bruch", "k-blech", "k-stein", "k-schnee", "k-landung", "k-horn", "k-turm", "k-vulkan", "k-vorbei", "k-reifen", "k-donner", "k-kaese", "k-spannung", "k-meteor", "k-durch", "k-heli", "k-absturz", "k-stadel", "k-bruecke", "k-kuh", "k-glut", "k-rakete", "k-steinfall", "k-strasse", "k-klippe", "k-station", "k-wolken", "k-milch", "musik1", "musik2", "musik3", "musik4"];
+    const DATEI = ["k-explosion", "k-explosion2", "k-holz", "k-lawine", "k-motor", "k-bruch", "k-blech", "k-stein", "k-schnee", "k-landung", "k-horn", "k-turm", "k-vulkan", "k-vorbei", "k-reifen", "k-donner", "k-kaese", "k-spannung", "k-meteor", "k-durch", "k-heli", "k-absturz", "k-stadel", "k-bruecke", "k-kuh", "k-glut", "k-rakete", "k-steinfall", "k-strasse", "k-klippe", "k-station", "k-wolken", "k-milch", "k-jets", "k-ball", "k-ausbruch", "k-ballon", "k-drache", "k-feuerwerk", "k-start", "k-schlitten", "k-maus", "k-ufo", "k-muh", "k-riesenmuh", "k-planet", "k-wal", "musik1", "musik2", "musik3", "musik4"];
     const puffer = {}; let ac = null, aus = null, bMusik, fMusik, bFx, hFx, bRoll, bMotor, motor, motorG, lawG, windG, windF, verz, laeuft = null, laut = 1; const letzte = {}; let fertigLaden = null;
     const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     function laden() { return (fertigLaden = fertigLaden || Promise.all(DATEI.map(async (n) => { try { const r = await fetch(ORT + n + ".mp3" + STAND); const a = await r.arrayBuffer(); const o = new Off(1, 1, 44100); puffer[n] = await new Promise((ja, nein) => { const p = o.decodeAudioData(a, ja, nein); if (p && p.catch) p.catch(nein); }); } catch (e) { console.warn("Klang fehlt:", n, e); } }))); }
@@ -2090,12 +2332,12 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     try { spiel.best = parseInt(localStorage.getItem("ohneBremsen.best"), 10) || 0; } catch { /* privat */ }
     const klang = ton.laden();
     await Promise.all([ladeSchichten(), ladeModelle(), ladeTextur("laster", "laster", { klein: 0.5 }), ...[1, 2, 3, 4, 5].map((n) => ladeTextur("h" + (n - 1), "himmel" + n, { um: true, spiegel: true, klein: 0.75, fein: true })),
-      ...["feuer", "turm", "stern", "rauch"].map((n) => ladeTextur(n, "fx-" + n, { stufen: false, klein: 0.75, fein: true })), ladeTextur("rest", "fx-rest", { stufen: false }), ladeTextur("lawine", "fx-lawine", { stufen: false, klein: 0.75 })]);
+      ladeTextur("h1r", "himmel2r", { um: true, spiegel: true, klein: 0.75, fein: true }), ...["feuer", "turm", "stern", "rauch", "ausbruch", "planet", "feuerwerk"].map((n) => ladeTextur(n, "fx-" + n, { stufen: false, klein: 0.75, fein: true })), ladeTextur("rest", "fx-rest", { stufen: false }), ladeTextur("lawine", "fx-lawine", { stufen: false, klein: 0.75 })]);
     $("laden").textContent = "Berge auftürmen …"; await new Promise((r) => setTimeout(r, 20));
     dingeBauen(); weltBauen(); { const N = new Netz(); fahrbahn(N, 0, TUNNEL.von, TUNNEL.bis); tunnelBoden = N.fertig(); } for (const k in PROG) fertig(PROG[k]);
     groesse(true); titel(); schrittWelt(0.016); zeichnen(); document.body.className = "titel"; if (spiel.best) $("best").textContent = "Bestmarke " + zahl(spiel.best); void klang; requestAnimationFrame(bildlauf);
   })().catch((e) => { console.error(e); $("laden").textContent = "Das Laden hat nicht geklappt – bitte die Seite neu öffnen."; });
 
   // Griff für die Prüfung (scripts): nur, wenn die Adresse ihn verlangt
-  if (frage.has("pruefen")) window.OhneBremsen = { T, spiel, kam, bild, guete, HI: () => HI, schrittWelt, zeichnen, rundeStellen, groesse, gueteMessen, SPRUENGE, STIMMUNG, BAHN, setzen(s, w) { T.s = s; if (w !== undefined) { spiel.welt = w; document.body.dataset.welt = String(w); } }, halt() { spiel.zustand = "pause"; }, weiter, los, ton, TR, FI, DINGE, LOECHER, kante, ende, selbst, zug: kurvenzug, STRECKE, wahl, streckeWaehlen, mondBogen };
+  if (frage.has("pruefen")) window.OhneBremsen = { T, spiel, kam, bild, guete, HI: () => HI, schrittWelt, zeichnen, rundeStellen, groesse, gueteMessen, SPRUENGE, STIMMUNG, BAHN, setzen(s, w) { T.s = s; if (w !== undefined) { spiel.welt = w; document.body.dataset.welt = String(w); } }, halt() { spiel.zustand = "pause"; }, weiter, los, ton, TR, FI, DINGE, LOECHER, kante, ende, selbst, zug: kurvenzug, STRECKE, wahl, streckeWaehlen, mondBogen, SX: () => SX, boden };
 })();
