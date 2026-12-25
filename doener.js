@@ -1429,20 +1429,22 @@
    * Aufgezeichnet werden die Handlungen, nicht die Finger. Ein Zug ist
    *   a   der Schritt, in dem er wirkt
    *   c   laufende Nummer × 256 + Code; Code = Art × 16 + Wert (kern.TU)
-   *   b   im Multiplayer die bis zu drei Züge davor, wenn sie höchstens 63
+   *   b   im Multiplayer die bis zu drei Züge davor, wenn sie höchstens 255
    *       Schritte zurückliegen: je 1 + 2 × (Code + 256 × Schritte davor), in
-   *       Stellen zu 32768 – dort werden Züge, die innert 40 ms kommen, zu
+   *       Stellen zu 131072 – dort werden Züge, die innert 40 ms kommen, zu
    *       einem (live-spiel.js, zug). In der Hall of Fame ist b null.
    *   p   die Kasse bis dahin
    */
-  const ZUG_VORHER = 3, STELLE = 32768;
+  const ZUG_VORHER = 3, STELLE = 131072; let liveMs = -9;
   function meldeZug(art, p) {
     if (state.phase !== "spiel" || state.stumm) return;
     const T = state.S.tick, code = art * 16 + p; let b = 0, stelle = 1;
-    for (let i = 1; i <= ZUG_VORHER; i += 1) { const e = state.zugVerlauf[state.zugVerlauf.length - i]; if (!e || T - e.tick > 63) break; b += (1 + 2 * (e.code + 256 * (T - e.tick))) * stelle; stelle *= STELLE; }
+    for (let i = 1; i <= ZUG_VORHER; i += 1) { const e = state.zugVerlauf[state.zugVerlauf.length - i]; if (!e || T - e.tick > 255) break; b += (1 + 2 * (e.code + 256 * (T - e.tick))) * stelle; stelle *= STELLE; }
     const ort = { a: T, b, c: state.zugNr * 256 + code }; state.zugVerlauf.push({ tick: T, code }); if (state.zugVerlauf.length > ZUG_VORHER) state.zugVerlauf.shift(); state.zugNr += 1;
     aufnahme?.zug(state.S.kasse, { ...ort, b: 0 });
-    const live = window.LernappLiveSpiel; if (shell?.live && live?.zug && live.gestartet?.()) live.zug(state.S.kasse, ort);
+    const live = window.LernappLiveSpiel; if (!shell?.live || !live?.zug || !live.gestartet?.()) return;
+    // Zwei Züge in derselben Millisekunde (zwei Finger): Der zweite kommt einen Augenblick später, sonst gälte er drüben als alt.
+    const ms = performance.now(), geld = state.S.kasse; if (ms - liveMs < 2) window.setTimeout(() => live.zug(geld, ort), 3); else { liveMs = ms; live.zug(geld, ort); }
   }
   function nachTat(S) { ereignisse(S); if (S.kasse !== state.punkte && !state.demo) { state.punkte = S.kasse; if (!state.stumm) shell.setCount(state.punkte); gegner?.takt(state.punkte); } }
   function handle(art, p = 0) {
