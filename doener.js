@@ -793,6 +793,12 @@
     canvas = document.createElement("canvas"); canvas.className = "dnr-canvas"; canvas.setAttribute("aria-hidden", "true"); g = canvas.getContext("2d", { alpha: false });
     feld.append(canvas); platz.append(feld); return platz;
   }
+  // Der Satz vor dem Start: hoch über dem Brot, quer auf dem Sims – nie vor Bon und Gast.
+  function satzStellen() {
+    if (!promptEl) return; const st = promptEl.style, li = 535 * L.s, re = L.W - 255 * L.s;
+    if (L.hoch) { st.top = `${Math.round(L.packU - L.doener * 0.74)}px`; st.transform = "translate(-50%, -100%)"; st.left = st.maxWidth = ""; }
+    else { st.top = `${Math.round((L.sims + L.fenster.u) / 2)}px`; st.left = `${Math.round((li + re) / 2)}px`; st.maxWidth = `${Math.round(re - li - 12)}px`; st.transform = "translate(-50%, -50%)"; }
+  }
   let sicher = null;
   function messen() {
     if (!canvas || !feld) return;
@@ -806,7 +812,7 @@
     // Eine neue Runde auf demselben Bildschirm behält, was schon gemalt ist –
     // sonst ruckelte das Zurückspulen beim Zuschauen.
     const mass = [cssW, cssH, dpr, frei, sicher].join(); if (mass === view.mass) return; view.mass = mass;
-    L = planen(cssW, cssH, frei, Math.max(4, sicher * 0.6));
+    L = planen(cssW, cssH, frei, Math.max(4, sicher * 0.6)); satzStellen();
     vorrat.clear(); vorratPunkte = 0; ebenen.clear(); spiessBild = null; packBild.key = "";
     for (const M1 of [saebel, klinge]) M1.sx = undefined;
     for (const p of TEILE) p.leben = 0; flug = [];
@@ -823,7 +829,7 @@
   const ZEITEN = ["mittag", "abend", "nacht", "schnee"];
   const zeitDa = (z) => { for (let i = z; i >= 0; i -= 1) if (da(`strasse-${ZEITEN[i]}`)) return i; return 0; };
   // Wie das Strassenbild im Fenster liegt: x, y, Breite und Höhe.
-  function strassenOrt() { const F = L.fenster, v = 1900 / 806; let h = L.hoch ? F.h * 1.2 : F.u * 1.12, w = h * v; const min = L.W * (L.hoch ? 0.82 : 0.9); if (w < min) { w = min; h = w / v; } const y = L.hoch ? L.sims - h * 0.93 : clamp(L.kopfY + L.leuteH * 0.12 - h * 0.46, F.u - h, Math.min(0, L.o)); return { x: L.hoch ? L.W * 0.55 - w * 0.55 : (L.W - w) * 0.55, y, w, h }; }
+  function strassenOrt() { const F = L.fenster, v = 1900 / 806; let h = L.hoch ? F.h * 1.2 : F.u * 1.12, w = h * v; if (w < L.W) { w = L.W; h = w / v; } const y = L.hoch ? L.sims - h * 0.93 : clamp(L.kopfY + L.leuteH * 0.12 - h * 0.46, F.u - h, Math.min(0, L.o)); return { x: L.hoch ? L.W * 0.55 - w * 0.55 : (L.W - w) * 0.55, y, w, h }; }
   const ebStrasse = (z) => ebene(`strasse${z}`, L.W, L.fenster.u - L.strasseY, (q, w, h) => { const O = strassenOrt(), b = quelle.get(`strasse-${ZEITEN[z]}`); q.fillStyle = "#1a1512"; q.fillRect(0, 0, w, h); if (b) q.drawImage(b, O.x, O.y - L.strasseY, O.w, O.h); });
   const KUEHL = ["", "rgba(255,120,50,0.07)", "rgba(16,20,80,0.24)", "rgba(24,44,110,0.2)"];
   // Die Bühne mit allem, was fest darauf steht. Das Fenster bleibt frei.
