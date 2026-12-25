@@ -2013,6 +2013,8 @@ try {
       podest: [...document.querySelectorAll(".wc-wertung .tn-podest-name")].map((x) => x.textContent),
       kacheln: [...document.querySelectorAll(".ar-kachel")].map((k) => k.dataset.spiel),
       marken: [...document.querySelectorAll(".ar-kachel")].map((k) => k.querySelector(".ar-kachel-marke:not([hidden])")?.textContent || ""),
+      etiketten: [...document.querySelectorAll(".ar-kachel-etikett:not([hidden])")].map((x) => x.closest(".ar-kachel").dataset.spiel),
+      ueber: document.querySelector(".ar-titel-ueber:not([hidden])")?.textContent || "",
       oben: document.querySelector(".ar-kachel.ist-aktiv")?.dataset.spiel || "",
       play: document.querySelector(".ar-play")?.getAttribute("href") || "",
       pokal: Boolean(document.querySelector(".ar-kopf .ar-pokal")),
@@ -2033,6 +2035,8 @@ try {
     pruefe(start.marken[0] === "2." && start.marken[1] === "1." && start.marken[2] === "offen" && start.marken[3] === "offen"
       && /^(Mo|Di|Mi|Do|Fr|Sa|So) \d\d:\d\d$/.test(start.marken[5]),
       `${wo}: Die Marken auf den Kacheln stimmen nicht (Platz, offen, ab wann): ${start.marken.join(" | ")}`);
+    pruefe(JSON.stringify(start.etiketten) === JSON.stringify(["craneHarbor"]) && start.ueber === "",
+      `${wo}: «Bonus» steht nicht auf der Kachel des Bonusspiels (und nur dort): ${JSON.stringify({ etiketten: start.etiketten, ueber: start.ueber })}`);
     pruefe(start.oben === "juggler" && start.play === `/jongleur?turnier=${w.id}`,
       `${wo}: Oben steht nicht das erste Spiel, das Sam noch nicht gespielt hat, mit dem Weg ins Turnier: ${start.oben} ${start.play}`);
     pruefe(start.pokal && !start.regal && start.alle === "/?alle=regal" && start.alleText === `Alle ${SPIELE.length} Spiele`,
@@ -2047,7 +2051,8 @@ try {
     // Das Bonusspiel: bis zu seinem Beginn ein Schloss statt Play.
     await seite.locator('.ar-kachel[data-spiel="craneHarbor"]').click();
     await seite.waitForTimeout(600);
-    const bonus = await seite.evaluate(() => ({ zu: Boolean(document.querySelector(".ar-aktionen .ar-zu")), grund: document.querySelector(".ar-grund:not([hidden])")?.textContent || "" }));
+    const bonus = await seite.evaluate(() => ({ zu: Boolean(document.querySelector(".ar-aktionen .ar-zu")), grund: document.querySelector(".ar-grund:not([hidden])")?.textContent || "", ueber: document.querySelector(".ar-titel-ueber:not([hidden])")?.textContent || "" }));
+    pruefe(bonus.ueber === "Bonusspiel am Wochenende", `${wo}: Über dem Namen des Bonusspiels steht nicht «Bonusspiel am Wochenende»: ${bonus.ueber}`);
     pruefe(bonus.zu && /^Bonus ab (Mo|Di|Mi|Do|Fr|Sa|So) \d\d:\d\d$/.test(bonus.grund.trim()), `${wo}: Das Bonusspiel ist vor seinem Beginn nicht zu: ${JSON.stringify(bonus)}`);
     // Die Wertung im Fenster: Wochenpunkte.
     await seite.click(".wc-wertung .tn-wertung");
@@ -2125,7 +2130,7 @@ try {
           return `${x.querySelector(".tn-vgl-zahl").textContent} (${/^\d/.test(roh) ? roh.split(" ")[0] : "-"})${x.classList.contains("ist-vorne") ? "*" : ""}`;
         })].join(" ")),
         einheit: fenster.querySelector('.tn-vgl-zeile[data-spiel="towerStack"] .tn-vgl-roh')?.textContent || "",
-        bonus: [...fenster.querySelectorAll(".tn-vgl-zeile")].filter((z) => z.querySelector(".tn-vgl-bonus")).map((z) => z.dataset.spiel),
+        bonus: [...fenster.querySelectorAll(".tn-vgl-zeile")].filter((z) => z.querySelector(".tn-bonus")).map((z) => z.dataset.spiel),
         fokus: document.activeElement?.classList.contains("tn-vgl-auswahl") ? document.activeElement.dataset.stelle : "",
         ueber: rollt ? rollt.scrollWidth - rollt.clientWidth : -1,
       };
@@ -2476,6 +2481,82 @@ try {
     const ohneRegelAdmin = await klassenOhneRegel(admin);
     pruefe(ohneRegelAdmin.length === 0, `${wo} im Adminbereich: Klassen ohne Regel – ${ohneRegelAdmin.join(", ")}`);
     await adminKontext.close();
+  }
+
+  // --- 3d1. Das Bonusspiel im Wochencup: immer als solches zu erkennen --------
+  // «Bonus» steht auf seiner Kachel vor seinem Beginn, offen und auch, wenn
+  // man es gespielt hat (dann daneben der Platz) – sonst ist nicht klar,
+  // woher am Wochenende ein sechstes Spiel kommt. Im Fortschritt zählt es
+  // für sich, und eine offene Seite merkt, wenn es aufgeht.
+  {
+    const jetzt = Date.now();
+    const w = wocheIn(jetzt);
+    const wo = "Das Bonusspiel im Wochencup";
+    const auf = async (abMs, punkteImBonus, { uhr = false, breite = 1280, hoehe = 760 } = {}) => {
+      const woche = { ...turnierVorlage(w.id), name: `Wochencup KW ${w.kw}`, spiele: ["towerStack", "skiSlalom", "craneHarbor"],
+        startMs: w.startMs, endeMs: w.endeMs, versuche: 0, wertung: "punkte", sichtbar: "link", woche: true, bonus: { spiel: "craneHarbor", abMs } };
+      const e = (game, name, punkte) => ({ turnier: w.id, game, spieler: `mini_${name.repeat(4)}`, name, punkte, versuche: 1, offen: false, erstesMs: 1, updatedAtMs: 1 });
+      const eintraege = [e("towerStack", "Sam", 84), e("skiSlalom", "Sam", 452), e("towerStack", "Leo", 80)];
+      if (punkteImBonus) eintraege.push(e("craneHarbor", "Sam", punkteImBonus));
+      const { kontext, seite } = await neueSeite({ width: breite, height: hoehe });
+      if (uhr) await seite.clock.install();
+      await seite.addInitScript((daten) => {
+        window.__miniTurniereAnfang = daten;
+        localStorage.setItem("mini.name", "Sam");
+        localStorage.setItem("mini.id", "mini_SamSamSamSam");
+      }, { turniere: [woche], eintraege });
+      await seite.goto(`${BASIS}/`, { waitUntil: "load" });
+      if (uhr) await seite.clock.runFor(3000);
+      await seite.waitForSelector(".wc-rang.ist-ich", { state: "attached", timeout: 8000 }).catch(() => {});
+      return { kontext, seite };
+    };
+    const lies = (seite) => seite.evaluate(() => {
+      const k = document.querySelector('.ar-kachel[data-spiel="craneHarbor"]');
+      const kasten = (x) => x?.getBoundingClientRect();
+      const [a, b] = [kasten(k?.querySelector(".ar-kachel-etikett")), kasten(k?.querySelector(".ar-kachel-marke"))];
+      return {
+        etikett: k?.querySelector(".ar-kachel-etikett:not([hidden])")?.textContent || "",
+        marke: k?.querySelector(".ar-kachel-marke:not([hidden])")?.textContent || "",
+        ueberdeckt: Boolean(a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom),
+        vorlesen: k?.getAttribute("aria-label") || "",
+        fortschritt: document.querySelector(".wc-fortschritt")?.textContent || "",
+        stern: document.querySelector(".wc-punkte i.ist-bonus")?.className || "",
+        punkte: document.querySelectorAll(".wc-punkte i").length,
+        balken: [...document.querySelectorAll(".wc-rang.ist-ich .wc-balken i")].map((i) => i.classList.contains("ist-bonus")),
+      };
+    });
+    // Offen und schon gespielt: «Bonusspiel» UND der Platz.
+    const { kontext, seite } = await auf(jetzt - STUNDE, 30);
+    const gespielt = await lies(seite);
+    pruefe(gespielt.etikett === "Bonusspiel" && gespielt.marke === "1." && !gespielt.ueberdeckt && gespielt.vorlesen === "Kranhafen – Bonusspiel",
+      `${wo}: Nach dem Spielen steht nicht mehr «Bonusspiel» neben dem Platz: ${JSON.stringify(gespielt)}`);
+    pruefe(gespielt.fortschritt === "2 von 2 + Bonus" && gespielt.punkte === 3 && gespielt.stern === "ist-bonus ist-da" && JSON.stringify(gespielt.balken) === "[false,false,true]",
+      `${wo}: Im Fortschritt und in der Rangliste zählt es nicht für sich: ${JSON.stringify(gespielt)}`);
+    // Im Fenster der Wertung: in den Einzelheiten und unter «Spiele».
+    await seite.click(".wc-wertung .tn-wertung");
+    await seite.waitForSelector(".ar-fenster.ist-gesamt .tn-sieger", { timeout: 4000 }).catch(() => {});
+    await seite.click(".ar-fenster .tn-sieger .ist-stelle-1");
+    const detail = await seite.evaluate(() => [...document.querySelectorAll(".ar-fenster .tn-detail-zeile")].map((z) => Boolean(z.querySelector(".tn-bonus"))));
+    await seite.click('.ar-fenster .tn-reiter-knopf[data-reiter="spiele"]');
+    await seite.waitForSelector(".ar-fenster .tn-spiel", { timeout: 4000 }).catch(() => {});
+    const karten = await seite.evaluate(() => [...document.querySelectorAll(".ar-fenster .tn-spiel")].filter((z) => z.querySelector(".tn-spiel-titel .tn-bonus")).map((z) => z.dataset.spiel));
+    pruefe(JSON.stringify(detail) === "[false,false,true]" && JSON.stringify(karten) === JSON.stringify(["craneHarbor"]),
+      `${wo}: Im Fenster der Wertung ist es nicht bezeichnet: ${JSON.stringify({ detail, karten })}`);
+    await kontext.close();
+    // Es geht auf, während die Seite offen ist: Schloss weg, «offen», und im
+    // Fortschritt steht es – ohne neu zu laden. Auf dem Handy ist das
+    // Etikett ein Streifen unten, die Marke darüber.
+    const { kontext: kontext2, seite: seite2 } = await auf(jetzt + 60 * 1000, 0, { uhr: true, breite: 390, hoehe: 844 });
+    await seite2.locator('.ar-kachel[data-spiel="craneHarbor"]').click();
+    const schloss = () => seite2.evaluate(() => Boolean(document.querySelector(".ar-aktionen .ar-zu")));
+    const vorher = { ...(await lies(seite2)), zu: await schloss() };
+    await seite2.clock.runFor(80 * 1000);
+    const nachher = { ...(await lies(seite2)), zu: await schloss() };
+    pruefe(vorher.zu && vorher.etikett === "Bonusspiel" && /^(Mo|Di|Mi|Do|Fr|Sa|So) \d\d:\d\d$/.test(vorher.marke) && vorher.fortschritt === "2 von 2 gespielt" && !vorher.ueberdeckt,
+      `${wo}: Vor seinem Beginn steht nicht «Bonus» mit der Zeit darauf: ${JSON.stringify(vorher)}`);
+    pruefe(!nachher.zu && nachher.etikett === "Bonusspiel" && nachher.marke === "offen" && nachher.fortschritt === "2 von 2 · Bonus offen" && !nachher.ueberdeckt,
+      `${wo}: Auf einer offenen Seite geht es nicht von selbst auf: ${JSON.stringify(nachher)}`);
+    await kontext2.close();
   }
 
   // --- 3d2. Die Rangliste des Wochencups: alle, die gespielt haben -------------

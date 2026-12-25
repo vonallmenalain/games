@@ -322,6 +322,14 @@
     const b = bonusVon(t);
     return Boolean(b && b.spiel === spiel && jetzt < b.abMs);
   };
+  // Was über dem Namen des Bonusspiels steht: Beginnt es am Freitagabend
+  // (so von selbst), Samstag oder Sonntag, ist es das «am Wochenende» –
+  // sonst steht da, ab wann, bis es offen ist.
+  function bonusZeile(b, jetzt = Date.now()) {
+    const p = zonenTeile(b.abMs);
+    if (p.wt === 6 || p.wt === 0 || (p.wt === 5 && p.h >= 12)) return "am Wochenende";
+    return jetzt < b.abMs ? `ab ${zuerichKurz(b.abMs)}` : "";
+  }
   /*
    * Wohin der Weg zu einem Turnier führt: zu seiner Seite – beim Wochencup
    * der laufenden Woche aber auf die Startseite, denn dort steht er. Nur wer
@@ -1794,6 +1802,7 @@
       const t = stand.t;
       const jetzt = Date.now();
       stand.lage = lage(t, jetzt);
+      stand.bonusZu = bonusZu(t, bonusVon(t)?.spiel, jetzt);
       const vorbei = stand.lage === "beendet";
       const verdeckt = t.verdeckt && !vorbei;
       // Mit dem, was noch im Postausgang wartet: Wer eben ohne Netz gespielt
@@ -1867,7 +1876,7 @@
           // Der Wochencup: sein Kopf über dem Bild, alle Spiele in einer
           // Reihe mit dem eigenen Stand darauf – und keine Uhr, die von
           // selbst weiterblättert.
-          ...(wc ? { oberteil: wc.block, voll: true, kachelMarke: markeFuer, ruhig: true } : {}),
+          ...(wc ? { oberteil: wc.block, voll: true, kachelMarke: markeFuer, etikett: etikettFuer, ruhig: true } : {}),
         });
         // Unten auf der Startseite bleibt die Leiste mit den Turnieren unten.
         if (unten) wirt.append(unten);
@@ -1894,7 +1903,8 @@
 
     // --- Der Wochencup -------------------------------------------------------------
     // Die Marke auf einer Kachel: der eigene Platz, «offen» – oder, beim
-    // Bonusspiel, ab wann es aufgeht.
+    // Bonusspiel, ab wann es aufgeht. Dass es das Bonusspiel ist, sagt sein
+    // Etikett daneben (etikettFuer).
     function markeFuer(spiel, { liste, geladen }) {
       const t = stand.t;
       if (!t) return null;
@@ -1903,11 +1913,19 @@
       const ich = liste.find((e) => e.eigen);
       if (ich) return { text: `${ich.platz}.`, art: ich.platz <= 3 ? `platz-${ich.platz}` : "", titel: `Du bist auf Platz ${ich.platz}` };
       if (!geladen) return null;
-      return b?.spiel === spiel ? { text: "Bonus", art: "bonus", titel: "Bonusspiel" } : { text: "offen", art: "offen", titel: "Noch nicht gespielt" };
+      return { text: "offen", art: "offen", titel: "Noch nicht gespielt" };
+    }
+    // Das Etikett des Bonusspiels: Es steht immer auf seiner Kachel (vor
+    // seinem Beginn, offen und gespielt) und über seinem Namen – sonst wäre
+    // nicht klar, woher am Wochenende ein Spiel mehr kommt.
+    function etikettFuer(spiel) {
+      const b = stand.t ? bonusVon(stand.t) : null;
+      return b?.spiel === spiel ? { wort: "Bonus", mehr: "spiel", zeile: bonusZeile(b) } : null;
     }
 
     // Der Kopf: wie lange noch (am Sonntag: Finaltag), wie viele Spiele man
-    // schon hat, und – quer, wo Platz ist – die Rangliste mit einem Balken je
+    // schon hat – das Bonusspiel, sobald es offen ist, für sich («5 von 5 +
+    // Bonus», mit einem Stern statt eines Punkts) –, und – quer, wo Platz ist – die Rangliste mit einem Balken je
     // Spiel.
     function zeichneWoche(jetzt = Date.now()) {
       if (!wc || !stand.t || !wertung) return;
@@ -1919,18 +1937,25 @@
         : l === "geplant" ? `ab ${datum(t.startMs)}` : l === "angehalten" ? "ausgesetzt" : "vorbei";
       wc.noch.classList.toggle("ist-final", final);
       wc.noch.classList.toggle("ist-vorbei", l !== "laeuft");
-      const spiele = t.spiele.filter((s) => m.SPIELE.some((x) => x.id === s) && !bonusZu(t, s, jetzt));
+      const bonus = bonusVon(t)?.spiel || "";
+      const alle = t.spiele.filter((s) => m.SPIELE.some((x) => x.id === s));
+      const spiele = alle.filter((s) => s !== bonus);
       const ich = wertung.personen.find((p) => p.eigen);
       const da = spiele.filter((s) => ich?.je?.[s]).length;
       const punkte = el("span", "wc-punkte");
       punkte.setAttribute("aria-hidden", "true");
       spiele.forEach((s) => punkte.append(el("i", ich?.je?.[s] ? "ist-da" : "")));
-      wc.fortschritt.replaceChildren(el("span", "", `${da} von ${spiele.length} gespielt`), punkte);
+      const wort = el("span", "", `${da} von ${spiele.length}`);
+      if (alle.includes(bonus) && !bonusZu(t, bonus, jetzt)) {
+        const bonusDa = Boolean(ich?.je?.[bonus]);
+        punkte.append(el("i", `ist-bonus${bonusDa ? " ist-da" : ""}`));
+        wort.append(bonusDa ? " + " : " · ", el("b", "wc-bonus", bonusDa ? "Bonus" : "Bonus offen"));
+      } else wort.append(" gespielt");
+      wc.fortschritt.replaceChildren(wort, punkte);
       wc.fortschritt.hidden = l === "geplant";
       // Die Rangliste: alle, die diese Woche gespielt haben. Was nicht neben
       // das Bild passt, scrollt (styles.css, .wc-liste) – und wo man gerade
       // hingescrollt hat, bleibt es, auch wenn die Liste neu gezeichnet wird.
-      const alle = t.spiele.filter((s) => m.SPIELE.some((x) => x.id === s));
       const zeigen = wertung.personen;
       const gescrollt = wc.liste.scrollTop;
       wc.liste.replaceChildren(...zeigen.map((p) => {
@@ -1940,7 +1965,7 @@
         if (stand.sieger.has(namensSchluessel(p.name))) name.prepend(m.mitIcon("span", "wc-krone", "krone"));
         const balken = el("span", "wc-balken");
         alle.forEach((s) => {
-          const b = el("i");
+          const b = el("i", s === bonus ? "ist-bonus" : "");
           b.style.setProperty("--w", `${Math.round(p.je[s]?.prozent || 0)}%`);
           balken.append(b);
         });
@@ -2460,7 +2485,8 @@
       const jetzt = Date.now();
       // Montag 0:00 auf der Startseite: Die neue Woche steht da.
       if (start && woche && jetzt >= woche.endeMs && document.visibilityState === "visible") { window.location.reload(); return; }
-      if (lage(stand.t, jetzt) !== stand.lage) { zeichne(); return; }
+      // Ebenso, sobald das Bonusspiel aufgeht: Schloss und Kachel ändern sich.
+      if (lage(stand.t, jetzt) !== stand.lage || bonusZu(stand.t, bonusVon(stand.t)?.spiel, jetzt) !== stand.bonusZu) { zeichne(); return; }
       zeigeStatus(jetzt);
       zeichneWoche(jetzt);
     }, 15000);
@@ -2894,6 +2920,7 @@
       }
       const liste = el("ul", "tn-detail-liste");
       const teile = [];
+      const bonus = bonusVon(t)?.spiel || "";
       let gewicht = 0;
       // Play je Spiel – und wo eines fehlt (gesperrt, ein Multiplayer), eine
       // Lücke an seiner Stelle, damit die Werte untereinander stehen.
@@ -2903,7 +2930,7 @@
         const wert = !je ? (summe ? "0 · nicht gespielt" : "nicht gespielt") : prozent ? String(Math.round(je.prozent)) : `${je.platz}.`;
         const medaille = je && !prozent && je.platz <= 3 ? ` ist-platz-${je.platz}` : "";
         const li = el("li", `tn-detail-zeile${je ? "" : " ist-leer"}`);
-        const inhaltZeile = [bild, el("span", "tn-detail-spiel", wort), el("span", `tn-detail-platz${medaille}`, wert)];
+        const inhaltZeile = [bild, el("span", "tn-detail-spiel", wort), ...(spiel && spiel === bonus ? [el("span", "tn-bonus", "Bonus")] : []), el("span", `tn-detail-platz${medaille}`, wert)];
         if (spiel && zuSpiel) {
           // Ein Tipp aufs Spiel: seine ganze Rangliste. Der Pfeil hinter dem
           // Namen sagt, dass es dorthin weitergeht.
@@ -2911,7 +2938,7 @@
           zu.type = "button";
           zu.title = `Rangliste von ${wort}`;
           zu.setAttribute("aria-label", `${wort}: ${wert} – Rangliste zeigen`);
-          inhaltZeile.splice(2, 0, mini()?.mitIcon?.("span", "tn-detail-pfeil", "pfeil") || el("span", "tn-detail-pfeil", "›"));
+          inhaltZeile.splice(-1, 0, mini()?.mitIcon?.("span", "tn-detail-pfeil", "pfeil") || el("span", "tn-detail-pfeil", "›"));
           zu.append(...inhaltZeile);
           zu.addEventListener("click", () => zuSpiel(spiel));
           li.append(zu);
@@ -3033,6 +3060,7 @@
   function spieleAnsicht(t, listen, spielen = [], { ansehen = null, spielWeg = () => "" } = {}) {
     const spiele = t.nurLive ? [] : t.spiele.filter((spiel) => mini()?.SPIELE?.some((s) => s.id === spiel) ?? true);
     const teil = el("div", "tn-spiele");
+    const bonus = bonusVon(t)?.spiel || "";
     spiele.forEach((spiel) => {
       const karte = el("article", "tn-spiel");
       karte.dataset.spiel = spiel;
@@ -3054,7 +3082,9 @@
       const hier = spielen.filter((s) => s.game === spiel);
       const namen = hier.map((s) => s.name);
       const texte = el("span", "tn-spiel-texte");
-      texte.append(el("strong", "tn-spiel-titel", titel(spiel)));
+      const name = el("strong", "tn-spiel-titel", titel(spiel));
+      if (spiel === bonus) name.append(el("span", "tn-bonus", "Bonus"));
+      texte.append(name);
       if (namen.length) {
         const live = el("span", "tn-spiel-live");
         const satz = el("span", "");
@@ -3216,7 +3246,7 @@
       bild.src = mini()?.bildPfad?.(spiel, "klein") || "";
       bild.addEventListener("error", () => bild.classList.add("ist-leer"), { once: true });
       const teile = [bild, el("span", "tn-vgl-name", titel(spiel))];
-      if (spiel === bonus) teile.push(el("span", "tn-vgl-bonus", "Bonus"));
+      if (spiel === bonus) teile.push(el("span", "tn-bonus", "Bonus"));
       zeile(teile, paar.map((p) => p.je[spiel]), mini()?.einheit?.(spiel) || "Punkte").dataset.spiel = spiel;
     });
     abende.forEach((a) => {

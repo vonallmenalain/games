@@ -11057,6 +11057,12 @@ body.ar {
   50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(90, 216, 147, 0); }
 }
 .ar-titel-wirt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+/* Über dem Namen: «Bonusspiel am Wochenende» (etikett, mini-games.js). */
+.ar-titel-ueber { margin: 0; color: var(--ar-gold); font-size: 0.68rem; font-weight: 900; letter-spacing: 0.01em; line-height: 1.15; }
+.ar-titel-ueber[hidden] { display: none; }
+.ar-titel-ueber span { display: inline-block; white-space: nowrap; }
+@media (orientation: portrait) and (max-width: 350px) { .ar-titel-ueber { font-size: 0.62rem; letter-spacing: 0; } }
+@media (orientation: landscape) and (min-height: 640px) { .ar-titel-ueber { font-size: 0.86rem; } }
 /* Wer spielt, ist ein Weg zum Zuschauen (geist.js, mitschauer). */
 .tn-zuschauen { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgba(90, 216, 147, 0.55); }
 .tn-zuschauen:hover { text-decoration-color: currentColor; }
@@ -11792,7 +11798,10 @@ button.tn-rekord-knopf:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.
 .tn-vgl-bild { flex: 0 0 auto; width: 36px; height: 22px; border-radius: 6px; object-fit: cover; }
 .tn-vgl-bild.ist-leer { visibility: hidden; }
 .tn-vgl-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tn-vgl-bonus { flex: 0 0 auto; padding: 1px 7px; border-radius: 999px; background: rgba(255, 212, 94, 0.16); color: #ffd45e; font-size: 0.66rem; font-weight: 900; }
+/* Das Bonusspiel des Wochencups im Fenster der Wertung – in den
+   Einzelheiten, unter «Spiele» und im Vergleich dasselbe Wort. */
+.tn-bonus { flex: 0 0 auto; padding: 1px 7px; border-radius: 999px; background: rgba(255, 212, 94, 0.16); color: #ffd45e; font-size: 0.66rem; font-weight: 900; }
+.tn-spiel-titel .tn-bonus { margin-left: 8px; vertical-align: 1px; }
 /* Je Spiel die zwei Seiten: die Zahlen zur Mitte hin, der Balken wächst
    von der Mitte nach aussen. */
 .tn-vgl-seiten { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
@@ -16583,6 +16592,20 @@ body[data-page="garten"] { overscroll-behavior: none; }
 .wc-punkte { display: inline-flex; gap: 3px; }
 .wc-punkte i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
 .wc-punkte i.ist-da { background: var(--ar-gold); }
+/* Das Bonusspiel zählt für sich: ein Stern, ein wenig abgesetzt. */
+.wc-punkte i.ist-bonus {
+  width: 11px;
+  height: 11px;
+  margin: -2px 0 -2px 3px;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.32);
+  clip-path: polygon(50% 0, 63% 33%, 98% 36%, 71% 58%, 80% 93%, 50% 74%, 20% 93%, 29% 58%, 2% 36%, 37% 33%);
+}
+.wc-punkte i.ist-bonus.ist-da { background: var(--ar-gold); }
+.wc-bonus { color: var(--ar-gold); font-weight: 900; }
+/* Ganz schmal (iPhone SE hochkant): die Zahl ohne die Punkte, sonst läuft
+   sie in «Wochencup» hinein. */
+@media (orientation: portrait) and (max-width: 350px) { .wc-punkte { display: none; } }
 /* Der Sieger der Woche davor – die ganze Woche lang, mit Krone. Ein Tipp
    darauf zeigt den Endstand jener Woche (der Pfeil sagt es). */
 .wc-sieger {
@@ -16689,6 +16712,7 @@ body[data-page="garten"] { overscroll-behavior: none; }
 .wc-rang-name { min-width: 0; display: flex; align-items: center; gap: 5px; overflow: hidden; color: #fff; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
 .wc-balken { display: flex; gap: 3px; }
 .wc-balken i { flex: 1 1 0; height: 5px; overflow: hidden; border-radius: 3px; background: rgba(255, 255, 255, 0.1); }
+.wc-balken i.ist-bonus { margin-left: 6px; }
 .wc-balken i::before { content: ""; display: block; width: var(--w, 0%); height: 100%; background: var(--ar-gold); }
 .wc-rang-wert { color: #fff; font-weight: 900; font-variant-numeric: tabular-nums; }
 
@@ -16708,8 +16732,8 @@ body[data-page="garten"] { overscroll-behavior: none; }
 @media (orientation: landscape) and (min-height: 640px) {
   .ar-auswahl.ist-voll .ar-kachel { height: calc(var(--ar-kachel-b) * 0.66); }
 }
-/* Die Marke einer Kachel (kachelMarke): der eigene Platz, «offen», «Bonus»
-   oder, solange das Bonusspiel zu ist, ab wann. */
+/* Die Marke einer Kachel (kachelMarke): der eigene Platz, «offen» oder,
+   solange das Bonusspiel zu ist, ab wann. */
 .ar-kachel-marke {
   position: absolute;
   top: 4px;
@@ -16734,8 +16758,48 @@ body[data-page="garten"] { overscroll-behavior: none; }
 .ar-kachel-marke.ist-platz-2 { background: linear-gradient(145deg, #f7f8fb, #c3c9d6); color: #303744; }
 .ar-kachel-marke.ist-platz-3 { background: linear-gradient(145deg, #f8d8b8, #cf8650); color: #43240c; }
 .ar-kachel-marke.ist-offen { background: var(--ar-koralle); color: #2a0f0b; }
-.ar-kachel-marke.ist-bonus { background: linear-gradient(145deg, #ffe58a, #f5b416); color: #4a2f00; }
 .ar-kachel-marke.ist-zu { background: rgba(13, 12, 17, 0.85); color: var(--ar-gold); }
+/* Das Etikett einer Kachel (etikett): «Bonus», auf breiten «Bonusspiel» –
+   immer da, links oben, die Marke rechts daneben. Und quer steht die Kachel
+   ein wenig ab von den Spielen der Woche: eines mehr, ausser der Reihe. */
+.ar-kachel-etikett {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #ffe58a, #f5b416);
+  color: #4a2f00;
+  font-size: 0.66rem;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.ar-kachel-etikett[hidden] { display: none; }
+.ar-kachel-etikett-mehr { display: none; }
+.ar-auswahl.ist-voll .ar-kachel { container-type: inline-size; }
+@media (orientation: landscape) {
+  .ar-auswahl.ist-voll .ar-kachel.mit-etikett:not(:first-child) { margin-left: clamp(4px, 0.7vw, 12px); }
+}
+@container (min-width: 170px) {
+  .ar-kachel-etikett-mehr { display: inline; }
+}
+/* Auf schmalen Kacheln (Handy hochkant) ist neben der Marke kein Platz: Das
+   Etikett ist ein Streifen am unteren Rand, der Name steht darüber – und wo
+   auch dafür der Platz fehlt, steht er nur noch gross über der Zeile. */
+@container (max-width: 100px) {
+  .ar-kachel-etikett { top: auto; bottom: 0; left: 0; right: 0; height: 15px; padding: 0; border-radius: 0; font-size: 0.62rem; box-shadow: none; }
+  .ar-auswahl.ist-voll .mit-etikett > .ar-kachel-titel { bottom: 17px; }
+  .mit-etikett > .ar-kachel-marke.ist-zu { right: 2px; left: auto; min-width: 0; max-width: calc(100% - 4px); padding: 0 4px; font-size: min(0.64rem, 18cqw); }
+}
+@container (max-width: 50px) {
+  .ar-auswahl.ist-voll .mit-etikett > .ar-kachel-titel { display: none; }
+}
 
 /* Quer: das Bild links, daneben oben der Kopf des Wochencups und unten die
    Leiste mit Name, Play und Rangliste des Spiels. */
@@ -16773,6 +16837,11 @@ body[data-page="garten"] { overscroll-behavior: none; }
   .wc-fortschritt { font-size: 0.66rem; }
   .wc-wertung .tn-wertung { height: 42px; }
   .ar-buehne.mit-oberteil { row-gap: 8px; }
+  /* «Bonusspiel am Wochenende» neben dem Namen statt darüber – eine Zeile
+     mehr, und die Wertung würde unten abgeschnitten. */
+  .ar-buehne.mit-oberteil .ar-titel-wirt { flex-direction: row; align-items: baseline; gap: 9px; }
+  .ar-buehne.mit-oberteil .ar-titel-ueber { flex: none; order: 1; }
+  .ar-buehne.mit-oberteil .ar-titel-ueber:not([hidden]) + .ar-titel { flex: 0 1 auto; white-space: nowrap; }
 }
 /* Schmale Handys quer (iPhone SE): Neben dem Bild ist kaum Platz – die Woche
    ohne ihre Tage, der Fortschritt ohne Punkte, «Wochencup» kleiner. So steht
@@ -16781,6 +16850,8 @@ body[data-page="garten"] { overscroll-behavior: none; }
   .wc-tage { display: none; }
   .wc-punkte { display: none; }
   .wc-titel { font-size: 1.3rem; }
+  .wc-noch { gap: 5px; padding: 4px 8px; font-size: 0.7rem; }
+  .ar-buehne.mit-oberteil .ar-titel-ueber span + span { display: none; }
 }
 /* Und nur 360 bis 380 hoch (iPhone SE, mini, Android quer): ohne «… von …
    gespielt» – die Kacheln darunter sagen es auch –, damit die Wertung unter
