@@ -13251,8 +13251,8 @@ nicht haben will.
 Tipp auf den Kopf klappt auf:
 
     Aktivität  wer zuletzt gespielt hat, welche Runden und wie lange (siehe
-               Die Aktivität); im Kopf statt einer Zahl, wer gerade spielt
-               oder wer zuletzt
+               Die Aktivität); im Kopf statt einer Zahl, wer gerade was
+               spielt oder wer zuletzt
     Wochencup  die Vorgaben, der Plan der nächsten Wochen, das Bonusspiel,
                die früheren Wochen (siehe Der Wochencup)
     Turniere   anlegen, ändern, anhalten, Multiplayer
@@ -13272,10 +13272,12 @@ Spieler, Einträge, Runden –, die je einen Bereich aufklappten. Bis zum
 **Die Aktivität** (`admin.js`, `baueAktivitaet`) zeigt die letzten 14 Tage,
 gerechnet aus den einzelnen Runden (`miniRunden`):
 
-    Kopf          wer gerade spielt (letzte Runde vor weniger als 10 min,
-                  mit Punkt) oder wer zuletzt – auch zugeklappt; aufgeklappt
-                  zuoberst, wie viele Spieler, Einträge und Runden es
-                  insgesamt gibt
+    Kopf          wer gerade was spielt («Mia spielt Liftboy», bis drei
+                  mit ihrem Spiel, darüber nur die Namen) oder wer zuletzt –
+                  auch zugeklappt; aufgeklappt zuoberst, wie viele Spieler,
+                  Einträge und Runden es insgesamt gibt
+    Jetzt live    nur solange jemand spielt: je Spieler ein Feld mit Spiel,
+                  Punkten und wo (Wochencup, Turnier oder App)
     Heute,        Spieler, Runden, Spielzeit – darunter die Köpfe derer,
     7 Tage        die gespielt haben (ein Tipp öffnet die Auswertung)
     Spielzeit     ein Balken je Tag, heute rechts; beschriftet sind heute
@@ -13287,13 +13289,14 @@ gerechnet aus den einzelnen Runden (`miniRunden`):
                   Tipp aufs Dazuwählen
     Zuletzt       je Name ein Bereich – jeder Name nur einmal –, über die
     gespielt      gewählten Tage zusammengezählt (sonst alle 14), wer
-                  zuletzt spielte zuerst. Darüber die Tage und was sie
-                  zusammen ergeben. Je Name eine Karte, zugeklappt nur
-                  ihr Kopf: wann (an einem Tag von–bis, sonst «zuletzt …
+                  gerade spielt zuerst, dann, wer zuletzt spielte. Darüber
+                  die Tage und was sie zusammen ergeben. Je Name eine
+                  Karte, zugeklappt nur ihr Kopf: wann (an einem Tag von–bis, sonst «zuletzt …
                   · an 3 Tagen»; wer gerade spielt: «seit»), das letzte
-                  Spiel mit der Uhrzeit seiner letzten Runde, Runden und
-                  Spielzeit. Ein Tipp auf den Kopf klappt auf: ein
-                  Streifchen der 14 Tage, die Spiele mit Anzahl, Bestem
+                  Spiel mit der Uhrzeit seiner letzten Runde (wer gerade
+                  spielt: sein Spiel, «jetzt»), Runden und Spielzeit. Ein
+                  Tipp auf den Kopf klappt auf: ein Streifchen der 14
+                  Tage, die Spiele mit Anzahl, Bestem
                   und Rekord/Bestwert (ein Tipp öffnet das Spiel),
                   «Auswertung» – und «… Runden zeigen», ein zweites
                   Aufklappen: jede Runde für sich, über mehrere Tage nach
@@ -13324,7 +13327,20 @@ Abfrage ab dem letzten Mal; so auch nach «Neu laden», denn eine Runde wird
 nie geändert. Gelöschte, umgezogene oder neu angelegte Einträge fallen dabei
 von selbst weg. Solange die Seite offen ist, kommt jede neue
 Runde als Strom dazu (`rundenHoeren`, ein Lesevorgang je Runde); jede Minute
-wird ohne zu lesen neu gezeichnet («vor 3 min», «spielt gerade»).
+wird ohne zu lesen neu gezeichnet («vor 3 min»).
+
+**Wer gerade spielt**, kommt nicht aus den Runden, sondern live aus
+denselben Zetteln wie auf der Startseite und im Wochencup (`admin.js`,
+`aktivLive`; siehe «Wer gerade spielt» unter Turniere): die der App, die der
+laufenden Woche und die der Turniere, die gerade laufen. Wer eine Runde
+beginnt, steht eine Sekunde später da; wer eine beendet, noch eine Minute
+(«Pause», zwischen zwei Runden); wer mittendrin weggeht, höchstens noch 45
+Sekunden. Anders als auf der Startseite steht auch der eigene Name da.
+Firestore liest dafür nichts. Im Multiplayer und in Turnieren ohne Live gibt es keine Zettel –
+wer dort spielt, steht erst mit seinen fertigen Runden da. (Bis zum
+25. Dezember 2026 hiess «spielt gerade», die letzte fertige Runde sei weniger
+als zehn Minuten her: Wer aufhörte, stand noch zehn Minuten da, und wer
+anfing, erst nach seiner ersten Runde.)
 
 **Spiele** (`admin.js`, `baueSpiele`). Die Felder stehen nach Tier gruppiert
 – oder in einer Reihe nach Name, Spielern, Runden, Spielzeit oder dem
