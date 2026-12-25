@@ -21,6 +21,15 @@ const CORE_ASSETS = __DATEIEN__;
 // andere in CORE_ASSETS ist der Rahmen, den alle Seiten teilen.
 const SPIEL_DATEIEN = __SPIELE__;
 
+// Je Spielseite die grossen Dateien daneben: Bilder, Modelle und Klänge von
+// «Ohne Bremsen», gut 16 MB. Sie liegen in einem eigenen Zwischenspeicher, den
+// eine neue Fassung der App nicht wegwirft – neu geholt werden sie erst, wenn
+// ihre eigene Nummer (stand) steigt. In die Installation kommen sie nicht:
+// Geholt werden sie beim Spielen, oder wenn ein Turnier das Spiel enthält.
+const GROSSE_DATEIEN = __GROSSE__;
+const GROSS_NAME = "grosse-dateien";
+let grossVoll = false; // kein Platz mehr auf dem Gerät: nicht immer wieder holen
+
 // So viele Dateien auf einmal. Bis Oktober 2026 holte der Service Worker
 // alle gleichzeitig – gut hundert Anfragen, rund 5 MB. Kamen sechs Geräte
 // zugleich in ein schwaches WLAN, stand dort alles andere still.
@@ -45,6 +54,8 @@ function reihenfolge(zuerst = []) {
   ];
 }
 
+const grosse = (seiten) => (grossVoll ? [] : seiten.flatMap((seite) => (GROSSE_DATEIEN[seite] ? GROSSE_DATEIEN[seite].dateien.map((datei) => datei + GROSSE_DATEIEN[seite].stand) : [])));
+
 // Was eine Seite braucht, um ohne Netz zu laufen: der Rahmen und die
 // genannten Spiele.
 function noetig(seiten) {
@@ -68,7 +79,9 @@ async function fuelle(cache, liste) {
         if (await cache.match(datei)) continue;
         if (FIREBASE_SDK.includes(datei)) await addOpaque(cache, datei);
         else await cache.add(datei);
-      } catch { /* später noch einmal */ }
+      } catch (fehler) { // später noch einmal
+        if (fehler?.name === "QuotaExceededError") { grossVoll = true; return; }
+      }
     }
   });
   await Promise.all(arbeiter);
@@ -85,7 +98,12 @@ async function stand(seiten) {
   const liste = noetig(seiten);
   let da = 0;
   for (const datei of liste) if (await cache.match(datei)) da += 1;
-  return { da, gesamt: liste.length };
+  const viele = grosse(seiten);
+  if (viele.length) {
+    const daneben = await caches.open(GROSS_NAME);
+    for (const datei of viele) if (await daneben.match(datei)) da += 1;
+  }
+  return { da, gesamt: liste.length + viele.length };
 }
 
 // Die Turnierseite fragt (turnier.js, offlineBereit): «Ist alles da, was es
@@ -93,7 +111,7 @@ async function stand(seiten) {
 let fuellt = null;
 async function vorbereiten(seiten) {
   const cache = await caches.open(CACHE_NAME);
-  if (!fuellt) fuellt = fuelle(cache, reihenfolge(seiten)).finally(() => { fuellt = null; });
+  if (!fuellt) fuellt = fuelle(cache, reihenfolge(seiten)).then(async () => { const viele = grosse(seiten); if (viele.length) await fuelle(await caches.open(GROSS_NAME), viele); }).finally(() => { fuellt = null; });
   await fuellt;
   return stand(seiten);
 }
@@ -108,9 +126,32 @@ self.addEventListener("activate", (event) => {
       .then((keys) => Promise.all(keys
         .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
         .map((key) => caches.delete(key))))
+      .then(grosseAufraeumen)
       .then(() => self.clients.claim()),
   );
 });
+
+// Von den grossen Dateien bleibt nur, was noch gilt.
+async function grosseAufraeumen() {
+  if (!(await caches.has(GROSS_NAME))) return;
+  const cache = await caches.open(GROSS_NAME);
+  for (const request of await cache.keys()) {
+    const wo = new URL(request.url);
+    if (GROSSE_DATEIEN[wo.pathname.split("/")[1]]?.stand !== wo.search) await cache.delete(request);
+  }
+}
+
+// Eine grosse Datei: aus dem Speicher, sonst vom Server – ohne die Uhr der
+// übrigen Dateien (NETWORK_TIMEOUT_MS), denn ein Himmel darf im Mobilnetz auch
+// zehn Sekunden brauchen.
+async function grosseDatei(event) {
+  const cache = await caches.open(GROSS_NAME);
+  const cached = await cache.match(event.request);
+  if (cached) return cached;
+  const response = await fetch(event.request);
+  if (response.status === 200) event.waitUntil(cache.put(event.request, response.clone()).catch(() => {}));
+  return response;
+}
 
 function fetchWithTimeout(request) {
   return new Promise((resolve, reject) => {
@@ -214,6 +255,11 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (nurVomServer(requestUrl)) return;
+
+  if (GROSSE_DATEIEN[requestUrl.pathname.split("/")[1]] && requestUrl.searchParams.has("v")) {
+    event.respondWith(grosseDatei(event));
+    return;
+  }
 
   if (event.request.mode === "navigate" || event.request.destination === "document") {
     event.respondWith(documentFirstFromCache(event));

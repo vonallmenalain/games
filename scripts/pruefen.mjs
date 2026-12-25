@@ -750,7 +750,7 @@ for (const id of Object.keys(ANSEHBAR_LISTE)) {
   if (!x) continue;
   const quelle = lies(x.js);
   pruefe(`${x.js} lässt im Live-Modus zuschauen (live.zuschauen)`, /zuschauen: \(quelle\) => \{ zuschauer = quelle; zuschauenStarten\(\); \}/.test(quelle));
-  pruefe(`${x.js} zeichnet den, dem zugeschaut wird, nicht als Geist (ziel)`, /\.ziel\)? return;|\|\| geist\.ziel\) return;/.test(quelle));
+  pruefe(`${x.js} zeichnet den, dem zugeschaut wird, nicht als Geist (ziel)`, !quelle.includes("LernappGeist?.orte") || /\.ziel\)? return;|\|\| geist\.ziel\) return;/.test(quelle)); // Ohne Bremsen zeichnet gar keine Geister
 }
 pruefe("planeten.js stellt die Uhr der Planeten im Live-Modus nach der Uhr des Abends",
   /live \? live\.zeit\(\) \/ 1000 : state\.uhr \+ dt/.test(lies("planeten.js")));
