@@ -744,6 +744,33 @@ const ATTRAPPE = `
 const browser = await playwright.chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const fehlerAufSeite = [];
 
+// Der Adminbereich, angemeldet, mit eigenen Turnieren (3d, 3d3).
+async function wochenAdmin(anfang) {
+  const kontext = await browser.newContext({ viewport: { width: 1100, height: 900 }, serviceWorkers: "block" });
+  const seite = await kontext.newPage();
+  seite.on("pageerror", (fehler) => fehlerAufSeite.push(String(fehler.message || fehler)));
+  await seite.addInitScript((daten) => { window.__miniTurniereAnfang = daten; }, anfang);
+  await seite.route("**/cloud.js*", (route) => route.fulfill({ contentType: "text/javascript; charset=utf-8", body: ATTRAPPE }));
+  await seite.route("https://www.gstatic.com/firebasejs/**", (route) => {
+    if (route.request().url().includes("auth-compat")) {
+      return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: `
+        window.firebase = window.firebase || {};
+        window.firebase.auth = function () {
+          return {
+            getRedirectResult: async () => null,
+            isSignInWithEmailLink: () => false,
+            onAuthStateChanged: (fn) => { fn({ email: "alain.sc2@gmail.com", emailVerified: true }); },
+            signOut: async () => {},
+          };
+        };
+        window.firebase.auth.GoogleAuthProvider = function () {};
+      ` });
+    }
+    return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: "/* in der Prüfung nicht gebraucht */" });
+  });
+  return { kontext, seite };
+}
+
 // Ohne Service Worker: Sobald einer die Seite bedient, beantwortet er die
 // Abrufe selbst – und die Attrappe käme nicht mehr zum Zug. Dass er da ist und
 // den richtigen Bereich bedient, prüft weiter unten ein eigenes Fenster.
@@ -2372,28 +2399,7 @@ try {
 
     // Der Adminbereich: die laufende Woche und der Plan. Fehlende Wochen
     // legt er selbst an, mit fünf Spielen, gewertet mit Wochenpunkten.
-    const adminKontext = await browser.newContext({ viewport: { width: 1100, height: 900 }, serviceWorkers: "block" });
-    const admin = await adminKontext.newPage();
-    admin.on("pageerror", (fehler) => fehlerAufSeite.push(String(fehler.message || fehler)));
-    await admin.addInitScript((daten) => { window.__miniTurniereAnfang = daten; }, WOCHE);
-    await admin.route("**/cloud.js*", (route) => route.fulfill({ contentType: "text/javascript; charset=utf-8", body: ATTRAPPE }));
-    await admin.route("https://www.gstatic.com/firebasejs/**", (route) => {
-      if (route.request().url().includes("auth-compat")) {
-        return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: `
-          window.firebase = window.firebase || {};
-          window.firebase.auth = function () {
-            return {
-              getRedirectResult: async () => null,
-              isSignInWithEmailLink: () => false,
-              onAuthStateChanged: (fn) => { fn({ email: "alain.sc2@gmail.com", emailVerified: true }); },
-              signOut: async () => {},
-            };
-          };
-          window.firebase.auth.GoogleAuthProvider = function () {};
-        ` });
-      }
-      return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: "/* in der Prüfung nicht gebraucht */" });
-    });
+    const { kontext: adminKontext, seite: admin } = await wochenAdmin(WOCHE);
     await admin.goto(`${BASIS}/admin`, { waitUntil: "load" });
     await admin.waitForSelector("#adm-wochencup .adm-klapp-knopf", { timeout: 8000 });
     await admin.click("#adm-wochencup .adm-klapp-knopf");
@@ -2689,6 +2695,79 @@ try {
     pruefe(tn.wertungUnten <= tn.filmOben + 1 && tn.kachelUnten <= tn.fenster && tn.blatt <= tn.fenster + 1,
       `${wo}: Gesamtwertung, Bild und Zeile stehen nicht übereinander in einem Bild: ${JSON.stringify(tn)}`);
     await kontext.close();
+  }
+
+  // --- 3d3. In den Wochencup darf auch, was noch nicht freigeschaltet ist -------
+  // Ein Spiel, das im Bereich «Spiele» nicht angehakt ist, lässt sich in eine
+  // Woche nehmen – unter «Spiele ändern» und als Bonusspiel, je mit dem
+  // Hinweis «nicht freigeschaltet». In der Woche spielen es alle; unter «Alle
+  // Spiele» fehlt es weiter, und von selbst schlägt es niemand vor.
+  {
+    const wo = "Nicht freigeschaltet im Wochencup";
+    const jetzt = Date.now();
+    const w = wocheIn(jetzt);
+    const alleIds = SPIELE.map((s) => s.spiel || s.id);
+    const zu = ["potteryWheel", "kebabStand", "craneHarbor"];
+    const woche = { ...turnierVorlage(w.id), name: `Wochencup KW ${w.kw}`, spiele: ["towerStack", "skiSlalom"], startMs: w.startMs, endeMs: w.endeMs,
+      versuche: 0, wertung: "punkte", sichtbar: "link", woche: true };
+    const { kontext: adminKontext, seite: admin } = await wochenAdmin({ turniere: [woche], eintraege: [] });
+    await admin.addInitScript((offen) => {
+      window.__miniOffen = offen;
+      localStorage.setItem("mini.name", "Sam");
+      localStorage.setItem("mini.id", "mini_samsamsamsam");
+    }, alleIds.filter((id) => !zu.includes(id)));
+    await admin.goto(`${BASIS}/admin`, { waitUntil: "load" });
+    await admin.waitForSelector("#adm-wochencup .adm-klapp-knopf", { timeout: 8000 });
+    await admin.click("#adm-wochencup .adm-klapp-knopf");
+    await admin.waitForSelector(".adm-woche.ist-laeuft", { timeout: 8000 }).catch(() => {});
+    const karte = admin.locator(".adm-woche.ist-laeuft");
+    await karte.locator("button", { hasText: "Spiele ändern" }).click();
+    const auswahl = await karte.locator(".adm-woche-editor .adm-wahl").evaluateAll((zeilen) => zeilen.map((z) => [z.dataset.spiel, z.querySelector(".adm-wahl-zahl")?.textContent || ""]));
+    pruefe(auswahl.length === SPIELE.length && JSON.stringify(auswahl.filter(([, u]) => u).map(([id]) => id).sort()) === JSON.stringify([...zu].sort())
+      && auswahl.every(([, u]) => !u || u === "nicht freigeschaltet"),
+      `${wo}: «Spiele ändern» zeigt nicht alle Spiele, die gesperrten mit Hinweis: ${auswahl.length} von ${SPIELE.length}, ${JSON.stringify(auswahl.filter(([, u]) => u))}`);
+    await karte.locator('.adm-woche-editor .adm-wahl[data-spiel="potteryWheel"] .adm-wahl-haken').click();
+    await karte.locator(".adm-woche-editor button", { hasText: "Speichern" }).click();
+    await admin.waitForTimeout(400);
+    // Als Bonusspiel: ebenso – offen seit Montag 0:00.
+    await karte.locator("button", { hasText: "Bonusspiel" }).click();
+    const bonusTexte = await karte.locator(".adm-woche-editor select").first().locator("option").evaluateAll((alle) => alle.map((o) => [o.value, o.textContent]));
+    pruefe(["kebabStand", "craneHarbor"].every((id) => /\(nicht freigeschaltet\)$/.test(bonusTexte.find(([v]) => v === id)?.[1] || ""))
+      && bonusTexte.length === SPIELE.length - 3 + 1,
+      `${wo}: Unter «Bonusspiel» fehlen Spiele oder der Hinweis: ${bonusTexte.length}, ${JSON.stringify(bonusTexte.filter(([v]) => zu.includes(v)))}`);
+    await karte.locator(".adm-woche-editor select").first().selectOption("kebabStand");
+    await karte.locator(".adm-woche-editor select").nth(1).selectOption("0");
+    await karte.locator(".adm-woche-editor .adm-woche-zeit").fill("00:00");
+    await karte.locator(".adm-woche-editor button", { hasText: "Speichern" }).click();
+    await admin.waitForTimeout(400);
+    const stand = await admin.evaluate((id) => ({ spiele: window.__miniTurniere.get(id)?.spiele, bonus: window.__miniTurniere.get(id)?.bonus?.spiel,
+      vorgeschlagen: [...window.__miniTurniere.values()].filter((t) => t.woche && t.id !== id).flatMap((t) => t.spiele) }), w.id);
+    pruefe(JSON.stringify(stand.spiele) === JSON.stringify(["towerStack", "skiSlalom", "potteryWheel", "kebabStand"]) && stand.bonus === "kebabStand",
+      `${wo}: Die Woche ist nicht so gespeichert: ${JSON.stringify(stand)}`);
+    pruefe(stand.vorgeschlagen.length >= 15 && !stand.vorgeschlagen.some((id) => zu.includes(id)),
+      `${wo}: Von selbst angelegte Wochen nehmen ein gesperrtes Spiel: ${stand.vorgeschlagen.join(", ")}`);
+    const ohneRegelAdmin = await klassenOhneRegel(admin);
+    pruefe(ohneRegelAdmin.length === 0, `${wo}: Klassen ohne Regel – ${ohneRegelAdmin.join(", ")}`);
+    // Auf der Startseite: Sie stehen in der Woche, Play führt ins Turnier –
+    // und dort beginnt die Runde. «Alle … Spiele» zählt sie nicht mit.
+    await admin.goto(`${BASIS}/`, { waitUntil: "load" });
+    await admin.waitForSelector(".wc-titel", { timeout: 8000 }).catch(() => {});
+    const startseite = async (spiel) => {
+      await admin.locator(`.ar-kachel[data-spiel="${spiel}"]`).click();
+      await admin.waitForTimeout(400);
+      return admin.evaluate(() => ({ kacheln: [...document.querySelectorAll(".ar-kachel")].map((k) => k.dataset.spiel), titel: document.querySelector(".ar-titel")?.textContent || "",
+        play: document.querySelector(".ar-play")?.getAttribute("href") || "", alle: document.querySelector(".wc-alle")?.textContent || "" }));
+    };
+    const topf = await startseite("potteryWheel");
+    const imbiss = await startseite("kebabStand");
+    pruefe(JSON.stringify(topf.kacheln) === JSON.stringify(["towerStack", "skiSlalom", "potteryWheel", "kebabStand"]) && topf.play === `/toepferscheibe?turnier=${w.id}`
+      && imbiss.play === `/doener?turnier=${w.id}` && topf.alle === `Alle ${SPIELE.length - 3} Spiele`,
+      `${wo}: Auf der Startseite lassen sie sich nicht in der Woche spielen: ${JSON.stringify({ topf, imbiss })}`);
+    await admin.goto(`${BASIS}${topf.play}`, { waitUntil: "load" });
+    await admin.waitForTimeout(1200);
+    const spielseite = await admin.evaluate(() => ({ pfad: window.location.pathname, turnier: new URLSearchParams(window.location.search).get("turnier"), text: document.body.innerText.slice(0, 400) }));
+    pruefe(spielseite.pfad === "/toepferscheibe" && spielseite.turnier === w.id && /^Wochencup\s+Töpferscheibe/.test(spielseite.text), `${wo}: Die Spielseite nimmt es nicht für die Woche: ${JSON.stringify(spielseite)}`);
+    await adminKontext.close();
   }
 
   // --- 3a. Das Vollbild bleibt über Seitenwechsel ------------------------------

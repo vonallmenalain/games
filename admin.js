@@ -1017,7 +1017,12 @@
       zeile.addEventListener("click", (ereignis) => { if (ereignis.target === zeile) beiFeld(); });
       zeile.append(haken, feld);
     } else {
-      haken.append(box, el("span", "adm-wahl-name", titel(spiel)));
+      const name = el("span", "adm-wahl-name", titel(spiel));
+      if (unter) {
+        const texte = el("span", "adm-wahl-texte");
+        texte.append(name, el("span", "adm-wahl-zahl", unter));
+        haken.append(box, texte);
+      } else haken.append(box, name);
       zeile.append(haken);
     }
     if (zusatz) zeile.append(zusatz);
@@ -3164,6 +3169,11 @@
   // Die Spiele einer Woche ohne ihr Bonusspiel.
   const wochenSpiele = (t) => (t?.spiele || []).filter((s) => s !== t?.bonus?.spiel);
 
+  // Im Wochencup darf auch ein Spiel stehen, das im Bereich «Spiele» (noch)
+  // nicht angehakt ist: In dieser Woche spielen es alle, unter «Alle Spiele» und
+  // in der Hall of Fame fehlt es weiter. Beim Wählen steht das dabei.
+  const NICHT_FREI = "nicht freigeschaltet";
+
   /*
    * Ein Vorschlag für eine Woche: anzahl Spiele, keines aus den Wochen
    * rundherum (gesperrt), ein neues dabei, wenn es eines gibt (SEIT in
@@ -3171,8 +3181,9 @@
    * (Geschwindigkeit, Konzentration, …) zuerst einmal, bevor einer doppelt
    * kommt. Innerhalb davon der Zufall: «Neu würfeln» gibt einen anderen.
    * Was in Tier Neu (noch im Test), EDIT oder DEL steht, schlägt er nie vor –
-   * auch nicht als neues Spiel; von Hand («Spiele ändern») lässt es sich
-   * trotzdem wählen.
+   * auch nicht als neues Spiel, und ebenso wenig, was für die App noch nicht
+   * freigeschaltet ist (offen). Von Hand («Spiele ändern», «Bonusspiel») lässt
+   * sich beides wählen (NICHT_FREI).
    */
   function wochenVorschlag(anzahl, { offen, einteilung, gesperrt = new Set() }) {
     const seit = mini()?.SEIT || {};
@@ -3427,7 +3438,8 @@
       return box;
     }
 
-    // Die Spiele einer Woche wählen – nach Tier, wie im Turnierformular.
+    // Die Spiele einer Woche wählen – nach Tier, wie im Turnierformular. Alle,
+    // auch die noch nicht freigeschalteten (NICHT_FREI).
     function spielEditor(x) {
       const { w, t } = x;
       const box = el("div", "adm-woche-editor");
@@ -3435,16 +3447,15 @@
       const zahl = el("p", "adm-klein");
       const zaehle = () => { zahl.textContent = `${gewaehlt.size} gewählt – Vorgabe ${anzahl}.`; };
       nachTier(stand.einteilung).forEach((ids, n) => {
-        const da = ids.filter((id) => stand.offen.has(id) || gewaehlt.has(id));
-        if (!da.length) return;
-        box.append(tierTitel(n, da.length));
+        if (!ids.length) return;
+        box.append(tierTitel(n, ids.length));
         const gitter = el("div", "adm-auswahl");
-        da.forEach((id) => {
+        ids.forEach((id) => {
           const { zeile } = wahlZeile(id, gewaehlt.has(id), (an) => {
             if (an) gewaehlt.add(id);
             else gewaehlt.delete(id);
             zaehle();
-          });
+          }, null, { unter: stand.offen.has(id) ? "" : NICHT_FREI });
           gitter.append(zeile);
         });
         box.append(gitter);
@@ -3480,10 +3491,10 @@
       leer.value = "";
       spielWahl.append(leer);
       const normal = new Set(wochenSpiele(t));
-      (mini()?.SPIELE || []).map((s) => s.id).filter((id) => (stand.offen.has(id) || id === jetzt?.spiel) && !normal.has(id))
+      (mini()?.SPIELE || []).map((s) => s.id).filter((id) => !normal.has(id))
         .sort((a, b) => titel(a).localeCompare(titel(b), "de"))
         .forEach((id) => {
-          const o = el("option", "", titel(id));
+          const o = el("option", "", stand.offen.has(id) ? titel(id) : `${titel(id)} (${NICHT_FREI})`);
           o.value = id;
           spielWahl.append(o);
         });
