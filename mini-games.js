@@ -176,6 +176,7 @@
     { id: "marbleMaze", seite: "kugellabyrinth", page: "kugellabyrinth" },
     { id: "falconDive", seite: "wanderfalke", page: "wanderfalke" },
     { id: "sparklers", seite: "wunderkerzen", page: "wunderkerzen" },
+    { id: "noBrakes", seite: "ohne-bremsen", page: "ohne-bremsen" },
     { id: "kebabStand", seite: "doener", page: "doener" },
   ];
 
@@ -247,6 +248,7 @@
     marbleMaze: "2026-12-22",
     falconDive: "2026-12-22",
     sparklers: "2026-12-23",
+    noBrakes: "2026-12-24",
     kebabStand: "2026-12-24",
   };
 
@@ -451,6 +453,9 @@
     // kreisen); Genauigkeit gibt Punkte und hält die Flammen am Leben, die gezeichneten Figuren zerplatzen als
     // Feuerwerk über dem See (WebGL).
     sparklers: 9,
+    // Ohne Bremsen: Ein Käselaster rast ohne Bremsen bergab, gelenkt wird nur links und rechts; alles geht in die
+    // Luft, und die Welt wechselt während der Fahrt (WebGL, eigene Bilder und Klänge in ohne-bremsen/).
+    noBrakes: 9,
     // Döner: Imbiss unter Zeitdruck – Fleisch schneiden, Gemüse rüsten, Brote rösten und genau nach Bon
     // einpacken, für bis zu vier Leute zugleich. Fertig ist, wer jemanden hungrig gehen lässt.
     kebabStand: 9,
@@ -828,6 +833,9 @@
     // Wunderkerzen: a und b, wie weit die Kerze vom Licht weg ist (1/32 Einheit), abwechselnd rechts und
     // links; c = 1, wo Schluss war. Aus Saat und Abweichung entsteht der Lauf neu.
     sparklers: { fassung: "w1", eingabe: "ab" },
+    // Ohne Bremsen: a wie weit (Dezimeter, über alle Runden), b wo auf der Strasse (Zentimeter), c wohin in
+    // den beiden Schritten gelenkt wurde (0 bis 8), dazu 9 × wie die Fahrt endete und 36 × die Laibe
+    noBrakes: { fassung: "o1", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

@@ -60,7 +60,10 @@ http.createServer((req, res) => {
 
   fs.stat(filePath, (error, stats) => {
     if (!error && stats.isDirectory()) {
-      sendFile(res, path.join(filePath, "index.html"), req.method);
+      // Neben ohne-bremsen.html liegt der Ordner ohne-bremsen/ mit den Bildern
+      // und Klängen: Wie bei Netlify gewinnt die Seite.
+      const seite = `${filePath}.html`;
+      fs.stat(seite, (fehlt) => sendFile(res, !fehlt && !requestPath.endsWith("/") ? seite : path.join(filePath, "index.html"), req.method));
       return;
     }
 

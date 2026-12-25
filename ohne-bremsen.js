@@ -1,5 +1,5 @@
 /*
- * ohne-bremsen.js – «Ohne Bremsen», die Testfahrt.
+ * ohne-bremsen.js – «Ohne Bremsen».
  * ---------------------------------------------------------------------------
  * Ein alter roter Käselaster, die Bremsen sind hin. Gelenkt wird mit zwei
  * Hälften: links halten, rechts halten. Alles andere passiert von selbst –
@@ -9,11 +9,20 @@
  * Die Hindernisse zwischen den grossen Szenen wechseln von Fahrt zu Fahrt.
  * Wer über eine Kante gerät, stürzt ab, und die Runde ist vorbei.
  *
- * Die Testfahrt steht für sich: keine Bestenliste, kein Turnier, nicht auf
- * der Startseite verlinkt (ohne-bremsen.html, noindex). Sie soll zeigen, wie
- * das Spiel aussieht, klingt und sich fährt.
+ * Gerechnet wird in festen Schritten (DT, 16.5 ms). Welche Hindernisse kommen,
+ * hängt an der Saat (zufall.js): Im Turnier fährt jeder dieselbe Strecke, und
+ * dieselbe Saat mit derselben Hand gibt überall dieselbe Fahrt. Was nur schön
+ * aussieht – Funken, Trümmer, Wolken –, würfelt für sich.
+ *
+ * Die Aufzeichnung (geist.js) fasst je zwei Schritte in eine Probe: c trägt,
+ * wohin in beiden gelenkt wurde, ob und wie die Fahrt zu Ende war und wie viele
+ * Laibe noch drauf sind (probeZahl); a und b sagen, wie weit der Laster ist und
+ * wo auf der Strasse. Beim Zuschauen fährt der Laster mit dieser Hand neu;
+ * weicht er ab, holen a und b ihn zurück (richten) – das braucht es im
+ * Multiplayer, wo nur alle 90 ms eine Lage kommt.
  *
  * Aufbau der Datei:
+ *   0  Die Bühne: die Leinwand und was darüber steht
  *   1  Rechnen (Zufall, Rauschen, Matrizen)
  *   2  Die Strecke: eine Linie, Meter für Meter, mit Kurven und Gefälle
  *   3  Grafik (WebGL2 ohne Bibliothek): Programme, Texturen, Netze
@@ -22,7 +31,7 @@
  *   6  Fahren, Zusammenstösse, Trümmer, Funken
  *   7  Kamera und Bild
  *   8  Klang
- *   9  Bedienung und Ablauf
+ *   9  Bedienung, Ablauf, Aufzeichnung, Zuschauen
  *
  * Grafiken, Modelle, Effektfilme, Geräusche und Musik liegen in
  * ohne-bremsen/ (mit Higgsfield erzeugt, hier klein gerechnet).
@@ -31,8 +40,37 @@
   "use strict";
 
   const ORT = "ohne-bremsen/", STAND = "?v=4"; // STAND erhöhen, wenn eine Datei unter gleichem Namen neu ist
-  const $ = (id) => document.getElementById(id);
-  const frage = new URLSearchParams(location.search);
+  if (document.body.dataset.page !== "ohne-bremsen") return;
+  const host = document.querySelector("#ohb-stage"), shellApi = window.LernappGameShell, cloudApi = window.LernappGameCloud;
+  if (!host || !shellApi) return;
+  const kids = () => window.LernappKids || null;
+  const adresse = new URLSearchParams(location.search), pruefen = adresse.has("pruefen");
+  const frage = pruefen ? adresse : new URLSearchParams(); // ?pruefen: Griffe für die Prüfskripte (saat, auto, q, gross)
+
+  // ---------------------------------------------------------------------------
+  // 0  Die Bühne
+  // ---------------------------------------------------------------------------
+  const finger0 = Boolean(matchMedia?.("(pointer: coarse)")?.matches);
+  const platz = document.createElement("div"); platz.className = "ohb-platz";
+  platz.innerHTML = `<div class="ohb-feld" data-zustand="laden" data-welt="0">
+    <canvas class="ohb-bild" aria-label="Ein Käselaster rast ohne Bremsen bergab"></canvas>
+    <div class="ohb-hud">
+      <div class="ohb-mal">×1</div>
+      <div class="ohb-schweben"></div>
+      <div class="ohb-unten"><div class="ohb-vorrat"><div class="ohb-verlust" aria-hidden="true"></div><div class="ohb-kaese" role="img" aria-label="Käselaibe auf der Ladefläche">${"<i></i>".repeat(12)}</div></div><div class="ohb-fahrt"><div class="ohb-tempo">0</div><span>km/h</span></div></div>
+    </div>
+    <div class="ohb-ansage" aria-live="polite"></div>
+    <div class="ohb-start">
+      <div class="ohb-titel" aria-hidden="true">Ohne Bremsen</div>
+      <p class="ohb-laden">Käse aufladen …</p>
+      <div class="ohb-lade"><div class="ohb-balken"></div></div>
+      <p class="cm-prompt ohb-prompt">${finger0 ? "Links oder rechts halten zum Lenken. Tippen, um loszufahren." : "Mit ← und → lenken, oder links und rechts ins Bild drücken und halten. Klicken, um loszufahren."}</p>
+      <p class="ohb-regel">Was aus Holz ist, darfst du rammen. Ein Auto kostet dich 4 Käse, ein Fels 2. Und fall nicht über die Kante.</p>
+    </div>
+    <div class="ohb-pause"><div>${finger0 ? "Tippen" : "Klicken"} zum Weiterfahren</div></div>
+  </div>`;
+  const teilVon = {}; const $ = (n) => (teilVon[n] = teilVon[n] || platz.querySelector(".ohb-" + n));
+  const buehne = $("feld"), zeigen = (z) => { buehne.dataset.zustand = z; };
 
   // ---------------------------------------------------------------------------
   // 1  Rechnen
@@ -160,9 +198,12 @@
   // ---------------------------------------------------------------------------
   // 3  Grafik
   // ---------------------------------------------------------------------------
-  const flaeche = $("bild");
+  const flaeche = $("bild"); let bereit = false, shell = null;
   const gl = flaeche.getContext("webgl2", { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" });
-  if (!gl) { $("start").classList.add("fehler"); $("laden").textContent = "Dieses Gerät kann kein WebGL 2 – die Testfahrt läuft hier leider nicht."; return; }
+  if (!gl) { // ohne WebGL 2 gibt es nichts zu sehen: sagen, warum, und keine Runde beginnen
+    $("laden").textContent = "Dieses Gerät kann die Grafik nicht zeigen (WebGL 2 fehlt)."; buehne.dataset.fehler = "";
+    shell = shellApi.mount({ host, title: "Ohne Bremsen", accent: "#C4452F", accentDark: "#7c2417", clock: false, onRestart() {}, live: { los() { shell.showResult({ points: 0, detail: "Dieses Gerät kann die Grafik nicht zeigen" }); }, stopp() {}, zuschauen() {} } }); shell.play.append(platz); return;
+  }
 
   // Schichten der Kachel-Textur (ohne-bremsen/t-*.webp)
   const SCHICHTEN = ["asphalt", "schnee", "fels", "mauer", "holz", "tunnel", "pflaster", "basalt", "lava", "haus1", "haus2", "haus3", "haus4", "kaese", "ziegel", "zug", "turm", "bus", "dreirad", "auto", "stand", "traktor", "tanne", "mond", "emmentaler", "rinde", "stadel", "heli", "rover", "faehre", "kuh", "vollmond", "erde", "brocken", "glutstein", "asteroid", "satellit", "station", "milch", "schau1", "schau2", "maus", "wal", "trinkkuh", "schlange"];
@@ -509,7 +550,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     const an = gl.getExtension("EXT_texture_filter_anisotropic"); if (an) gl.texParameterf(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(bild.klein ? 4 : 16, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   }
   async function ladeTextur(schluessel, name, { stufen = true, spiegel = false, um = false, klein = 1, fein = false } = {}) {
-    let b = await holeBild(fein && bild.gross ? name + "-g" : name); let q = b; const f = bild.klein ? klein : 1; const lw = Math.round(b.width * f), lh = Math.round(b.height * f);
+    let b = fein && bild.gross ? await holeBild(name + "-g").catch(() => holeBild(name)) : await holeBild(name); let q = b; const f = bild.klein ? klein : 1; const lw = Math.round(b.width * f), lh = Math.round(b.height * f);
     if (f !== 1 || um) { const c = document.createElement("canvas"); c.width = lw; c.height = lh; const x = c.getContext("2d"); if (um) { x.translate(0, lh); x.scale(1, -1); } x.drawImage(b, 0, 0, lw, lh); q = c; }
     const t = (TEX[schluessel] = gl.createTexture()); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, q); if (stufen) gl.generateMipmap(gl.TEXTURE_2D);
@@ -1213,7 +1254,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
       "4451.s. 4480.lz> 4510r.m 4540.ks 4563kl.< 4590r.r 4618.ss",
     ],
   ];
-  let wahlWurf = Math.random; const wahl = []; // welche Fassung je Abschnitt gerade steht
+  let wahlWurf = Math.random, kaeseWurf = wuerfel(1); const wahl = []; // welche Fassung je Abschnitt gerade steht
   function streckeWaehlen() {
     const plan = []; STRECKE.forEach((abschnitt, i) => {
       const fassungen = Array.isArray(abschnitt) ? abschnitt : spiel.runde ? abschnitt.danach : abschnitt.runde1, n = fassungen.length, neu = n > 1 && wahl[i] !== undefined; let k = Math.floor(wahlWurf() * (neu ? n - 1 : n)); if (neu && k >= wahl[i]) k++; wahl[i] = k; // nie zweimal hintereinander dieselbe
@@ -1240,7 +1281,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     for (const o of HI) if (o.a.v && o.x0 !== undefined) { let d = 1e9; for (const p of HI) if (p.a.hart && !p.a.v && p.s > o.s + 1 && Math.abs(p.x - o.x) < p.a.hw + o.a.hw) d = Math.min(d, p.s - o.s - 5); o.quer = kl(d / o.a.v, 62, o.F - 4); }
     knalle = KNALL.map(([s, seite]) => { let b = null, d = 99; for (const h of HAEUSER) { if (h.w !== weltBei(s) || h.stadel || Math.sign(h.x) !== seite || Math.abs(h.x) > 26) continue; const e = Math.abs(h.s - s); if (e < d) { d = e; b = h; } } return { s: b.s, x: b.x, haus: b, weg: false, meteor: false }; });
     for (const h of HAEUSER) h.zeit = -1;
-    for (const w of SACHEN) for (const f of w.values()) for (const e of f) e.weg = false;
+    for (const w of SACHEN) for (const f of w.values()) for (const e of f) e.weg = e.gez = false;
     Object.assign(spiel, { lawine: 0, bricht: -1, weiss: 0, quer: 0, nach: 0, station: -1, stTon: false, stDurch: false }); for (const l of DECKEL) l.zeit = -1;
     turm = { s: 1557, x: 13.2, zeit: -1, um: 0, kaputt: -1 }; spiel.bruch = -1; zug.u = 999; zug.laut = zug.laut2 = zug.bum = false;
   }
@@ -1249,7 +1290,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   // 6  Trümmer, Funken, Explosionen
   // ---------------------------------------------------------------------------
   // Trümmer fliegen in Streckenkoordinaten (s, x, h) und prallen am Boden ab.
-  const TR = []; const TRMAX = () => (bild.klein ? 150 : 260);
+  const TR = [], KL = []; const TRMAX = () => (bild.klein ? 150 : 260);
   function truemmer(s, x, h, vs, vx, vh, typ, o = {}) {
     if (TR.length > TRMAX()) TR.shift();
     // Was herumfliegt, soll keine Gefahr verdecken: zur Seite und nach hinten weg
@@ -1315,17 +1356,23 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   function kaeseWeg(n) {
     for (let i = 0; i < n && spiel.kaese > 0; i++) {
       spiel.kaese--; const k = ladung.pop(); if (!k) break;
-      const vor = i === 0; const e = truemmer(T.s + k.z, T.x + k.x, T.h + k.y, T.v * (vor ? zu(1.05, 1.2) : zu(0.5, 0.8)), (Math.random() < 0.5 ? -1 : 1) * zu(1, 4), zu(5, 9), "kaese", { w: k.w, m: [1, 0.32, 1], dw: zu(6, 12), leben: 7, r: 0.4, sprung: 0.55, kaese: vor, roll: true, glut: vor ? 0.25 : 0 }); e.frei = 0.7;
+      // Der erste Laib rollt vor dem Laster her und lässt sich wieder einfangen. Er
+      // zählt: Wo er startet und wie er springt, kommt aus der Saat der Fahrt.
+      if (i === 0) {
+        const n = spiel.kaese, w = kaeseWurf, e = truemmer(T.s - 0.6 - Math.floor((n % 6) / 2) * 0.84, T.x + (n % 2 ? 0.46 : -0.46), T.h + (n >= 6 ? 1.67 : 1.34), 0, 0, 0, "kaese", { w: k.w, m: [1, 0.32, 1], dw: zu(6, 12), leben: 7, r: 0.4, sprung: 0.55, kaese: true, roll: true, glut: 0.25 });
+        TR.pop(); e.vs = T.v * w.von(1.05, 1.2); e.vx = (w() < 0.5 ? -1 : 1) * w.von(1, 4); e.vh = w.von(5, 9); e.frei = 0.7; KL.push(e);
+      } else truemmer(T.s + k.z, T.x + k.x, T.h + k.y, T.v * zu(0.5, 0.8), (Math.random() < 0.5 ? -1 : 1) * zu(1, 4), zu(5, 9), "kaese", { w: k.w, m: [1, 0.32, 1], dw: zu(6, 12), leben: 7, r: 0.4, sprung: 0.55, roll: true });
     }
     if (spiel.zustand === "faehrt") verlust(n);
     hud();
   }
-  function kaeseDazu() { ton.spiel("k-kaese", 0.7, 1.25); if (spiel.kaese >= 12) { punkte(50); return; } spiel.kaese++; const i = ladung.length, alt = ladung; laden(); const voll = ladung; ladung = alt; const k = voll[i]; k.hoch = 1.2; ladung.push(k); punkte(30); hud(); }
+  function kaeseDazu() { ton.spiel("k-kaese", 0.7, 1.25); if (spiel.kaese >= 12) { punkte(50); return; } laibDazu(); punkte(30); hud(); }
+  function laibDazu() { spiel.kaese++; const i = ladung.length, alt = ladung; laden(); const voll = ladung; ladung = alt; const k = voll[i]; k.hoch = 1.2; ladung.push(k); }
 
   // --- Punkte ----------------------------------------------------------------
   // Punkte laufen nebenher; ein Wort dazu gibt es nur bei den grossen Szenen
   function punkte(n, wort) { spiel.kette++; spiel.ketteZeit = 3.6; spiel.mal = Math.min(9, 1 + Math.floor(spiel.kette / 3)); const p = n * spiel.mal; spiel.punkte += p; if (wort && spiel.zustand === "faehrt") schwebe(wort, p); hud(); }
-  const schuetteln = (st) => { if (spiel.zustand === "faehrt" && navigator.vibrate) try { navigator.vibrate(Math.round(18 * st)); } catch { /* egal */ } };
+  const schuetteln = (st) => { if (phase === "spiel" && spiel.zustand === "faehrt") kids()?.vibrate?.(Math.round(18 * st)); };
   const lupe = (dauer, f) => { spiel.lupe = dauer; spiel.lupeT = f; };
 
   // --- Zusammenstoss ---------------------------------------------------------
@@ -1355,7 +1402,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   // und bleibt liegen. "sturz": über die Kante. "loch": durch die Strasse in die Lava.
   const NACH = { meteor: 20, faehre: 20, stein: 20, heli: 40, roll: 3 }, BEWEGT = { meteor: 160, faehre: 170, stein: 185, heli: 230, roll: 170 };
   function ende(art = "kipp", sg = Math.sign(T.x) || 1) {
-    if (spiel.zustand !== "faehrt") return; const w = spiel.welt, v = T.v;
+    if (spiel.zustand !== "faehrt" || (phase === "zuschauen" && !damals.aus)) return; const w = spiel.welt, v = T.v; // beim Zuschauen nur, wenn die Fahrt damals hier zu Ende war
     spiel.zustand = "aus"; T.tot = 0.001; T.ruht = 0; T.sturz = art; T.schlag = 0; T.sg = sg; T.boden0 = null; T.luft = true; T.kipp = T.kopf = 0; T.sprung = null; Object.assign(spiel, { nach: 0, ausUhr: 0, ruhUhr: 0, kette: 0, mal: 1 }); kam.tot = null; ton.aus(); ton.dumpf(false);
     for (const o of HI) o.halt = !(o.typ in NACH) || o.s - T.s > BEWEGT[o.typ]; // was schon fällt, kommt noch herunter, sonst steht alles still
     for (const k of knalle) if (k.p && !k.weg) { k.weg = true; hausKnall(k.haus, 11); }
@@ -1364,7 +1411,6 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
       T.g = w === 4 ? 0.6 : 19; T.vh = art === "loch" ? -1 : w === 4 ? 0.4 : 2.6; T.kippV = sg * (w === 4 ? 1.5 : 2.5); T.kopfV = w === 4 ? 0.5 : art === "loch" ? 0.9 : 0.35; T.v = v * (art === "loch" ? 0.6 : w === 4 ? 0.7 : 0.62); T.vx = sg * (art === "loch" ? 1 : Math.max(7.8, Math.abs(T.vx))); lupe(0.7, 0.5); stoss(0.9);
       ton.spiel("k-klippe", 1, 1, T.x); ansage("Absturz!"); const p = ort(T.s, sg * 5.8, 0.2); wolke(p, 8, 6, 1.6, STAUB[w], 0.5, 1.4); for (let i = 0; i < 8; i++) truemmer(T.s + zu(-2, 2), sg * zu(5, 6.4), 0.2, zu(4, 14), sg * zu(1, 5), zu(1, 5), STEINART[w], { w: zu(0.08, 0.24), f: STEINFARBE[w] }); if (spiel.kaese > 3) kaeseWeg(3);
     }
-    const r = Math.round(spiel.punkte), rekord = r > spiel.best; if (rekord) { spiel.best = r; try { localStorage.setItem("ohneBremsen.best", String(r)); } catch { /* egal */ } } spiel.schluss = [r, rekord];
   }
   // Die grosse Explosion des Lasters; danach brennt er aus
   function platzt(h) {
@@ -1518,9 +1564,13 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     if (w === 1) return s < 1034 || (s > LOCHZONE[0] && s < LOCHZONE[1]) ? "fest" : stadt(s) > 0.2 ? (sg > 0 && kanal(s) > 0.5 ? "frei" : "fest") : mauer1(s) ? "mauer" : "frei";
     if (sg < 0 || s < 20 || s > TUNNEL.von - 14 || (s > BRUECKE.weit[0] - 4 && s < BRUECKE.weit[1] + 4) || (s > LAWINE.von - 14 && s < LAWINE.bis + 8)) return "fest"; return mauer0(s) ? "mauer" : "frei";
   }
+  // Jeder Pfosten und jede Leitplanke, die er am Rand mitnimmt, zählt einmal – auch
+  // wenn eine Explosion sie eben schon weggesprengt hat (das ist nicht bei allen gleich)
+  function streifPunkte(sg) { const s0 = T.s - 1, s1 = T.s + 3.4; for (let k = Math.floor(s0 / FACH); k <= Math.floor(s1 / FACH); k++) { const f = SACHEN[spiel.welt].get(k); if (f) for (const e of f) if (e.hart && !e.gez && e.s >= s0 && e.s <= s1 && e.x * sg > 0) { e.gez = true; spiel.punkte += 5; } } }
   function randStreift(dt, sg) { // Funken, Staub, und was am Rand steht, fliegt weg
     T.v -= 9 * dt; const p = ort(T.s + zu(-2, 2), T.x + sg * 1.05, 0.5), r = rahmen(T.s, _r2); if (Math.random() < dt * 60) funken(p, 5, 7, { v: [r.fx * T.v * 0.6, 1, r.fz * T.v * 0.6] }); if (Math.random() < dt * 24) wolke(p, 1, 3, 1, STAUB[spiel.welt], 0.4, 1); spiel.beben = Math.max(spiel.beben, 0.34);
-    imUmkreis(spiel.welt, T.s - 1, T.s + 3.4, (e) => { if (e.x * sg > 0 && (e.hart || Math.abs(e.x) < 7.4)) { wegsprengen(e, T.v * zu(0.5, 0.95), sg * zu(3, 8), zu(3, 8)); if (e.hart) { if (Math.random() < 0.5) ton.spiel("k-stein", 0.55, zu(0.9, 1.3), e.x, 0, true); spiel.punkte += 5; } } });
+    imUmkreis(spiel.welt, T.s - 1, T.s + 3.4, (e) => { if (e.x * sg > 0 && (e.hart || Math.abs(e.x) < 7.4)) { wegsprengen(e, T.v * zu(0.5, 0.95), sg * zu(3, 8), zu(3, 8)); if (e.hart) { if (Math.random() < 0.5) ton.spiel("k-stein", 0.55, zu(0.9, 1.3), e.x, 0, true); } } });
+    streifPunkte(sg);
   }
   function rempler(sg, st = 1) { // ein Laib weniger, aber höchstens alle 0.8 Sekunden
     if (T.prall > 0) return false; T.prall = 0.8; const p = ort(T.s + 1, T.x + sg * 1.05, 0.7); funken(p, 22, 11); wolke(p, 4, 5, 1.3, STAUB[spiel.welt], 0.45, 1.1); for (let i = 0; i < 5; i++) truemmer(T.s + zu(0, 2), T.x + sg * 1.4, zu(0.4, 1.4), T.v * zu(0.6, 1.1), -sg * zu(-2, 5), zu(3, 8), STEINART[spiel.welt], { w: zu(0.08, 0.22), f: STEINFARBE[spiel.welt] });
@@ -1553,7 +1603,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   }
 
   function weltSetzen(w, laut = true) {
-    spiel.vorher = spiel.welt; spiel.misch = 0; spiel.welt = w; document.body.dataset.welt = String(w); if (w !== 4) { FI.length = 0; TR.length = 0; PA.fill(0); LICHTER.length = 0; } if (laut) { spiel.wechsel = 1; ansage(["Runde " + (spiel.runde + 1), "Vulkanstadt", "Polarnacht", "Käsemond", "Milchstrasse"][w]); ton.musik(w); }
+    spiel.vorher = spiel.welt; spiel.misch = 0; spiel.welt = w; buehne.dataset.welt = String(w); if (w !== 4) { FI.length = 0; TR.length = KL.length = 0; PA.fill(0); LICHTER.length = 0; } if (laut) { spiel.wechsel = 1; ansage(["Runde " + (spiel.runde + 1), "Vulkanstadt", "Polarnacht", "Käsemond", "Milchstrasse"][w]); ton.musik(w); }
   }
   // Im Sturz auf die Erde geht es ohne Halt in die nächste Runde
   // Der Wechsel geschieht mitten in den Wolken, man sieht nur den glühenden Laster
@@ -1632,7 +1682,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
 
   const FARBEN = [[1.7, 0.3, 0.22], [1.7, 1.15, 0.4], [0.4, 1.6, 0.5], [0.45, 0.75, 2], [1.4, 0.45, 1.75], [1.6, 1.5, 1.4], [0.3, 1.5, 1.6]];
   function rakete(s, x, h, w, art, warte, farbe) { (SX.rak ??= []).push({ s, x, h, w, art, t: -warte, farbe: farbe || FARBEN[(Math.random() * FARBEN.length) | 0], von: x + zu(-5, 5) }); }
-  function platzt(r) { const p = ort(r.s, r.x, r.h); film(p, r.w, r.art, { fps: zu(13, 17), f: r.farbe, wachs: 0.05 }); if (r.w > 9) licht(p, 75, r.farbe.map((v) => v * 1.7), 0.7); film(p, r.w * 0.3, 8, { fps: 40, f: r.farbe, deck: 0.8 }); }
+  function raketePlatzt(r) { const p = ort(r.s, r.x, r.h); film(p, r.w, r.art, { fps: zu(13, 17), f: r.farbe, wachs: 0.05 }); if (r.w > 9) licht(p, 75, r.farbe.map((v) => v * 1.7), 0.7); film(p, r.w * 0.3, 8, { fps: 40, f: r.farbe, deck: 0.8 }); }
 
   function schauEreignisse(dt) {
     const s = T.s, w = spiel.welt, viel = bild.klein ? 0.6 : 1; if (spiel.zustand === "titel") return;
@@ -1691,7 +1741,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
         for (let i = 0; i < 9; i++) rakete(FEUERWERK + zu(52, 84), -zu(9, 30), zu(7, 17), zu(6, 10), 12 + (i % 3), i * 0.09 + 0.1);
         for (let i = 0; i < 34; i++) { const t = 0.6 + i * 0.15 + zu(0.1), e = i % 2 ? 1 : -1, d = zu(75, 135); rakete(FEUERWERK + t * 46 + d, e * d * zu(0.03, 0.3), d * zu(0.17, 0.32), d * zu(0.15, 0.24), 12 + (i % 3), t); }
       }
-      if (SX.rak) for (let i = SX.rak.length - 1; i >= 0; i--) { const r = SX.rak[i]; r.t += dt; if (r.t > -0.62 && r.h > 20 && Math.random() < dt * 60) { const k = 1 + r.t / 0.62, p = ort(r.s, mi(r.von, r.x, k), r.h * (0.12 + 0.88 * (1 - (1 - k) * (1 - k)))); teil(p, zu(-1, 1), -zu(4, 9), zu(-1, 1), 0.3, 0.05, 0.4, 1, 0.8, 0.45, 1, 1, 2, 1); } if (r.t >= 0) { SX.rak.splice(i, 1); if (r.s > s + 4) platzt(r); } }
+      if (SX.rak) for (let i = SX.rak.length - 1; i >= 0; i--) { const r = SX.rak[i]; r.t += dt; if (r.t > -0.62 && r.h > 20 && Math.random() < dt * 60) { const k = 1 + r.t / 0.62, p = ort(r.s, mi(r.von, r.x, k), r.h * (0.12 + 0.88 * (1 - (1 - k) * (1 - k)))); teil(p, zu(-1, 1), -zu(4, 9), zu(-1, 1), 0.3, 0.05, 0.4, 1, 0.8, 0.45, 1, 1, 2, 1); } if (r.t >= 0) { SX.rak.splice(i, 1); if (r.s > s + 4) raketePlatzt(r); } }
       // Christbaum: hebt ab wie eine Rakete
       const u = BAUM - s; if (u < 112 && u > -20 && SX.ct === undefined) { SX.ct = 0; ton.spiel("k-start", 1, 0.9, 8); stoss(0.8); const p = ort(BAUM, 22, 0.6); film(p, 13, 7, { fps: 15, d: 0, f: [0.95, 0.8, 0.6], deck: 0.8 }); for (const x of [-4, 0, 4]) film(plus(p, [x, 2, 0]), 6, 1, { fps: 17 }); }
       if (SX.ct >= 0 && SX.ct < 4) {
@@ -1885,17 +1935,26 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     if (T.schub > 0.15) for (const sg of [-0.75, 0.75]) { const p = ort(T.s - 2.9, T.x + sg, 0.55); teil(p, r.fx * T.v * 0.8, zu(0, 1), r.fz * T.v * 0.8, 0.42, 0.1, 0.16, 1, 0.55, 0.16, T.schub, 1, 0, 1); teil(p, r.fx * T.v * 0.5 + zu(-2, 2), zu(0, 2), r.fz * T.v * 0.5 + zu(-2, 2), 0.18, 0.05, 0.4, 1, 0.4, 0.1, 1, 1, 0, 1); }
   }
 
-  function bewegen(dt) {
-    for (let i = TR.length - 1; i >= 0; i--) {
-      const t = TR[i]; t.alter += dt; if (t.alter > t.leben || t.s < T.s - 24) { TR.splice(i, 1); continue; }
-      t.s += t.vs * dt; t.x += t.vx * dt; t.vh -= (spiel.welt >= 3 && !t.kaese ? (spiel.welt === 4 ? 1.2 : 5.5) : 17) * dt; t.h += t.vh * dt; const b = Math.abs(t.x) < 5.8 ? (inLuecke(spiel.welt, t.s) ? -30 : spiel.welt === 1 && lochBei(t.s, t.x) ? -9 : 0) : boden(spiel.welt, kl(t.s, 1, LANG - 4), t.x), u = b + t.r;
-      if (!t.kaese && t.s > T.s + 4 && Math.abs(t.x) < 5.8 && spiel.zustand === "faehrt" && spiel.quer <= 0) { const sg = Math.abs(t.x) > 1.4 ? Math.sign(t.x) : Math.sign(t.vx) || 1; if (t.vx * sg < 8) t.vx += sg * 42 * dt; } // räumt die Fahrbahn
-      if (t.h < u && t.vh < 0) { t.h = u; t.vh = Math.abs(t.vh) * t.sprung; const rb = t.roll ? 0.97 : 0.62; t.vs *= rb; t.vx *= rb; t.dw *= t.roll ? 0.9 : 0.55; if (t.roll) { t.vs = Math.max(t.vs, T.v * 0.86); t.dw = 0; t.liegt = true; } if (t.vh < 1.2) t.vh = 0; else if (t.w * Math.max(...t.m) > 0.8 && Math.random() < 0.5) wolke(ort(t.s, t.x, b + 0.2), 1, 2, 0.9, STAUB[spiel.welt], 0.35, 0.8); }
-      if (t.liegt) { t.rw = (t.rw || 0) + (t.vs * dt) / 0.45; t.q = qMul(qLage(rahmen(kl(t.s, 0, LANG - 3), _r2).h + kl(-t.vx * 0.05, -0.5, 0.5)), qMul(qAchse(1, 0, 0, t.rw), qAchse(0, 0, 1, Math.PI / 2))); t.x = kl(t.x, -5, 5); t.vx *= Math.exp(-dt); }
-      else if (t.dw) t.q = qMul(qAchse(t.a[0], t.a[1], t.a[2], t.dw * dt), t.q);
-      if (t.rauch && Math.random() < dt * 22 * t.rauch) { const p = ort(t.s, t.x, t.h); teil(p, 0, 1, 0, 0.3 * t.rauch, 1.3 * t.rauch, 0.8, 0.18, 0.16, 0.16, 0.5, 0, -1, 1); if (t.glut || t.rauch > 1) teil(p, zu(-1, 1), 1, zu(-1, 1), 0.45, 0.1, 0.25, 1, 0.45, 0.12, 0.9, 1, 0, 1); }
-      if (t.kaese && t.alter > t.frei && Math.abs(t.s - T.s) < 3 && Math.abs(t.x - T.x) < 1.7 && T.h < 1.6 && spiel.zustand === "faehrt") { TR.splice(i, 1); kaeseDazu(); }
+  // Ein Stück fliegt weiter; falsch, wenn es weg ist
+  function flug(t, dt) {
+    t.alter += dt; if (t.alter > t.leben || t.s < T.s - 24) return false;
+    t.s += t.vs * dt; t.x += t.vx * dt; t.vh -= (spiel.welt >= 3 && !t.kaese ? (spiel.welt === 4 ? 1.2 : 5.5) : 17) * dt; t.h += t.vh * dt; const b = Math.abs(t.x) < 5.8 ? (inLuecke(spiel.welt, t.s) ? -30 : spiel.welt === 1 && lochBei(t.s, t.x) ? -9 : 0) : boden(spiel.welt, kl(t.s, 1, LANG - 4), t.x), u = b + t.r;
+    if (!t.kaese && t.s > T.s + 4 && Math.abs(t.x) < 5.8 && spiel.zustand === "faehrt" && spiel.quer <= 0) { const sg = Math.abs(t.x) > 1.4 ? Math.sign(t.x) : Math.sign(t.vx) || 1; if (t.vx * sg < 8) t.vx += sg * 42 * dt; } // räumt die Fahrbahn
+    if (t.h < u && t.vh < 0) { t.h = u; t.vh = Math.abs(t.vh) * t.sprung; const rb = t.roll ? 0.97 : 0.62; t.vs *= rb; t.vx *= rb; t.dw *= t.roll ? 0.9 : 0.55; if (t.roll) { t.vs = Math.max(t.vs, T.v * 0.86); t.dw = 0; t.liegt = true; } if (t.vh < 1.2) t.vh = 0; else if (t.w * Math.max(...t.m) > 0.8 && Math.random() < 0.5) wolke(ort(t.s, t.x, b + 0.2), 1, 2, 0.9, STAUB[spiel.welt], 0.35, 0.8); }
+    if (t.liegt) { t.rw = (t.rw || 0) + (t.vs * dt) / 0.45; t.q = qMul(qLage(rahmen(kl(t.s, 0, LANG - 3), _r2).h + kl(-t.vx * 0.05, -0.5, 0.5)), qMul(qAchse(1, 0, 0, t.rw), qAchse(0, 0, 1, Math.PI / 2))); t.x = kl(t.x, -5, 5); t.vx *= Math.exp(-dt); }
+    else if (t.dw) t.q = qMul(qAchse(t.a[0], t.a[1], t.a[2], t.dw * dt), t.q);
+    if (t.rauch && Math.random() < dt * 22 * t.rauch) { const p = ort(t.s, t.x, t.h); teil(p, 0, 1, 0, 0.3 * t.rauch, 1.3 * t.rauch, 0.8, 0.18, 0.16, 0.16, 0.5, 0, -1, 1); if (t.glut || t.rauch > 1) teil(p, zu(-1, 1), 1, zu(-1, 1), 0.45, 0.1, 0.25, 1, 0.45, 0.12, 0.9, 1, 0, 1); }
+    return true;
+  }
+  // Lose Laibe, die man wieder einfangen kann: Sie zählen, also rollen sie im festen Takt
+  function laibeRollen(dt) {
+    for (let i = KL.length - 1; i >= 0; i--) {
+      const t = KL[i]; if (!flug(t, dt)) { KL.splice(i, 1); continue; }
+      if (t.alter > t.frei && Math.abs(t.s - T.s) < 3 && Math.abs(t.x - T.x) < 1.7 && T.h < 1.6 && spiel.zustand === "faehrt") { KL.splice(i, 1); kaeseDazu(); }
     }
+  }
+  function bewegen(dt) {
+    for (let i = TR.length - 1; i >= 0; i--) if (!flug(TR[i], dt)) TR.splice(i, 1);
     for (let i = FI.length - 1; i >= 0; i--) { const f = FI[i]; if (f.warte > 0) { f.warte -= dt; continue; } f.b += f.fps * dt; if (f.bis && (f.bis -= dt) <= 0) { FI.splice(i, 1); continue; } f.w += f.w * f.wachs * dt; f.p[0] += f.v[0] * dt; f.p[1] += f.v[1] * dt; f.p[2] += f.v[2] * dt; if (f.b >= f.ende) FI.splice(i, 1); }
     for (let i = 0; i < PN; i++) { const o = i * PB; if (PA[o + 7] <= 0) continue; const a = (PA[o + 6] += dt); if (a >= PA[o + 7]) { PA[o + 7] = 0; continue; } const b = Math.exp(-PA[o + 16] * dt); PA[o + 3] *= b; PA[o + 4] = PA[o + 4] * b - PA[o + 15] * dt; PA[o + 5] *= b; PA[o] += PA[o + 3] * dt; PA[o + 1] += PA[o + 4] * dt; PA[o + 2] += PA[o + 5] * dt; }
     for (let i = LICHTER.length - 1; i >= 0; i--) { LICHTER[i].t += dt; if (LICHTER[i].t > LICHTER[i].dauer) LICHTER.splice(i, 1); }
@@ -2026,7 +2085,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
       else if (t === "kaese") { const q = qMul(qLage(h + spiel.zeit * 2.4), qAchse(1, 0, 0, Math.PI / 2)); stell("kaese", p[0], p[1] + 1.05 + Math.sin(spiel.zeit * 4) * 0.12, p[2], 1.25, q, 1, 0.34, 1, -1, 1, 1, 1, 0.22); }
       else if (t === "rampe") stell("rampe", p[0], p[1], p[2], 1, qLage(h, st), 1, 1, 1, -1, 1, 1, 1, 0);
     }
-    for (const t of TR) { const p = ort(t.s, t.x, t.h), a = sm(t.leben, t.leben - 0.4, t.alter); if (DINGE[t.typ].loch && t.typ === "tanne") p[1] -= 0.1; stell(t.typ, p[0], p[1], p[2], t.w * (a || 0.01), t.q, t.m[0], t.m[1], t.m[2], t.lag, t.f[0], t.f[1], t.f[2], t.glut * Math.exp(-t.alter * 0.8)); }
+    for (const liste of [TR, KL]) for (const t of liste) { const p = ort(t.s, t.x, t.h), a = sm(t.leben, t.leben - 0.4, t.alter); if (DINGE[t.typ].loch && t.typ === "tanne") p[1] -= 0.1; stell(t.typ, p[0], p[1], p[2], t.w * (a || 0.01), t.q, t.m[0], t.m[1], t.m[2], t.lag, t.f[0], t.f[1], t.f[2], t.glut * Math.exp(-t.alter * 0.8)); }
     for (const l of ladung) { const p = amHeld(l.x, l.y + l.hoch, l.z), q = qMul(T.q, qMul(qAchse(1, 0, 0, l.n - l.hoch * 0.3), qMul(qAchse(0, 0, 1, l.r + l.hoch * 0.25), qAchse(0, 1, 0, l.dreh)))); stell("kaese", p[0], p[1], p[2], l.w, q, 1, 0.32, 1, -2, 1, 1, 1, 0); }
     for (const k of knalle) if (k.p && !k.weg) brocken("glutstein", k.p, 1.2, qLage(k.p[1] * 0.3, k.p[1] * 0.2), [1, 1, 1], 1.5);
     // Die Kuh schwebt neben dem Kratersprung vorbei
@@ -2177,7 +2236,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     if (wartet && gl.getQueryParameter(frageGL, gl.QUERY_RESULT_AVAILABLE)) { wartet = false; if (!gl.getParameter(uhr.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(frageGL, gl.QUERY_RESULT) / 1e6; if (ms > 0.05 && ms < 200) { guete.karte += (ms - guete.karte) * (guete.messungen < 8 ? 0.4 : 0.08); guete.messungen++; } } }
   }
   function groesse(zwingen) {
-    const b = Math.max(1, innerWidth), h = Math.max(1, innerHeight), dpr = Math.min(devicePixelRatio || 1, bild.klein ? 2.5 : 3), voll2 = dpr * dpr * b * h, punkteZahl = Math.min(voll2, HOECHST, GRUND * guete.stufe * guete.stufe), f = Math.sqrt(punkteZahl / (b * h)); guete.voll = Math.sqrt(Math.min(voll2, HOECHST) / GRUND);
+    const b = Math.max(1, buehne.clientWidth || innerWidth), h = Math.max(1, buehne.clientHeight || innerHeight), dpr = Math.min(devicePixelRatio || 1, bild.klein ? 2.5 : 3), voll2 = dpr * dpr * b * h, punkteZahl = Math.min(voll2, HOECHST, GRUND * guete.stufe * guete.stufe), f = Math.sqrt(punkteZahl / (b * h)); guete.voll = Math.sqrt(Math.min(voll2, HOECHST) / GRUND);
     // Die Leinwand darf feiner sein als das gerechnete Bild: der letzte Durchgang schärft nach
     const l = bild.klein || guete.fest ? f : Math.min(dpr, f * 1.5), x = Math.round(b * f), y = Math.round(h * f), lx = Math.round(b * l), ly = Math.round(h * l);
     if (flaeche.width !== lx || flaeche.height !== ly) { flaeche.width = lx; flaeche.height = ly; } else if (!zwingen && x === bild.b && y === bild.h) return; bild.stufe = guete.stufe; if (zwingen || x !== bild.b || y !== bild.h) ziele(x, y);
@@ -2197,13 +2256,13 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   // ---------------------------------------------------------------------------
   const ton = (() => {
     const DATEI = ["k-explosion", "k-explosion2", "k-holz", "k-lawine", "k-motor", "k-bruch", "k-blech", "k-stein", "k-schnee", "k-landung", "k-horn", "k-turm", "k-vulkan", "k-vorbei", "k-reifen", "k-donner", "k-kaese", "k-spannung", "k-meteor", "k-durch", "k-heli", "k-absturz", "k-stadel", "k-bruecke", "k-kuh", "k-glut", "k-rakete", "k-steinfall", "k-strasse", "k-klippe", "k-station", "k-wolken", "k-milch", "k-jets", "k-ball", "k-ausbruch", "k-ballon", "k-drache", "k-feuerwerk", "k-start", "k-schlitten", "k-maus", "k-ufo", "k-muh", "k-riesenmuh", "k-planet", "k-wal", "musik1", "musik2", "musik3", "musik4"];
-    const puffer = {}; let ac = null, aus = null, bMusik, fMusik, bFx, hFx, bRoll, bMotor, motor, motorG, lawG, windG, windF, verz, laeuft = null, laut = 1; const letzte = {}; let fertigLaden = null;
+    const puffer = {}; let ac = null, aus = null, bMusik, fMusik, bFx, hFx, bRoll, bMotor, motor, motorG, lawG, windG, windF, verz, laeuft = null, stumm = false; const letzte = {}; let fertigLaden = null;
     const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     function laden() { return (fertigLaden = fertigLaden || Promise.all(DATEI.map(async (n) => { try { const r = await fetch(ORT + n + ".mp3" + STAND); const a = await r.arrayBuffer(); const o = new Off(1, 1, 44100); puffer[n] = await new Promise((ja, nein) => { const p = o.decodeAudioData(a, ja, nein); if (p && p.catch) p.catch(nein); }); } catch (e) { console.warn("Klang fehlt:", n, e); } }))); }
     const G = (v, nach) => { const g = ac.createGain(); g.gain.value = v; if (nach) g.connect(nach); return g; };
     function start() {
-      if (ac) { ac.resume?.().catch(() => {}); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = new AC({ latencyHint: "interactive" }); ac.resume?.().catch(() => {});
-      const ko = ac.createDynamicsCompressor(); ko.threshold.value = -15; ko.knee.value = 14; ko.ratio.value = 7; ko.attack.value = 0.004; ko.release.value = 0.17; aus = G(0.95 * laut * laut, ac.destination); ko.connect(aus);
+      const c = kids()?.audioKontext?.() || null; if (!c || ac) return; ac = c; // die Tonausgabe der App: null, solange der Ton aus ist; sonst weckt der Ruf sie gleich
+      const ko = ac.createDynamicsCompressor(); ko.threshold.value = -15; ko.knee.value = 14; ko.ratio.value = 7; ko.attack.value = 0.004; ko.release.value = 0.17; aus = G(stumm ? 0 : 0.95, kids()?.ausgang?.() || ac.destination); ko.connect(aus); // dahinter sitzt der Regler oben rechts
       fMusik = ac.createBiquadFilter(); fMusik.type = "lowpass"; fMusik.frequency.value = 20000; bMusik = G(0.62, ko); bFx = G(0.95, ko);
       // Was dauernd läuft (Musik, Motor, Grollen der Lawine), bekommt weniger Tiefbass.
       // So hört man die Einschläge wieder als Einschläge.
@@ -2218,126 +2277,281 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     }
     let soll = null;
     function schleife(n, g) { if (!puffer[n]) return null; const s = ac.createBufferSource(); s.buffer = puffer[n]; s.loop = true; s.loopStart = 0.06; s.loopEnd = puffer[n].duration - 0.06; s.connect(g); s.start(0, 0.06); return s; }
+    let geweckt = 0; const wecken = () => { const n = performance.now(); if (n - geweckt > 400) { geweckt = n; start(); } }; // der Ton wurde eben erst eingeschaltet
     function schleifen() { if (motor) return; motorG = G(0, bMotor); motor = schleife("k-motor", motorG); lawG = G(0, bRoll); schleife("k-lawine", lawG); }
     function musik(w) {
       soll = w; if (!ac) return; const n = ["musik1", "musik2", "musik1", "musik3", "musik4"][w]; if (!puffer[n]) return; const t = ac.currentTime; if (laeuft) { const a = laeuft; a.g.gain.cancelScheduledValues(t); a.g.gain.setTargetAtTime(0, t, w === 1 ? 0.02 : 0.25); a.s.stop(t + 1.5); }
       const g = G(0, fMusik), s = ac.createBufferSource(); s.buffer = puffer[n]; s.loop = true; s.loopEnd = puffer[n].duration - 0.05; s.connect(g); s.playbackRate.value = w === 2 ? 1.06 : 1;  g.gain.setTargetAtTime(1, t, w === 1 ? 0.005 : 0.12); s.start(t, w === 2 ? 12 : 0); laeuft = { s, g, rate: w === 2 ? 1.06 : 1 };
     }
     function spiel_(n, laut = 1, rate = 1, x = 0, dauer = 0, duenn = false) {
-      if (!ac || !puffer[n] || ac.state !== "running") return; const t = ac.currentTime; if (letzte[n] && t - letzte[n] < 0.045) return; letzte[n] = t; const s = ac.createBufferSource(); s.buffer = puffer[n]; s.playbackRate.value = rate * (spiel.tempo < 0.8 ? mi(0.72, 1, spiel.tempo) : 1); const g = G(laut, null); s.connect(g);
+      if (!ac || eilig || !puffer[n] || ac.state !== "running") return; const t = ac.currentTime; if (letzte[n] && t - letzte[n] < 0.045) return; letzte[n] = t; const s = ac.createBufferSource(); s.buffer = puffer[n]; s.playbackRate.value = rate * (spiel.tempo < 0.8 ? mi(0.72, 1, spiel.tempo) : 1); const g = G(laut, null); s.connect(g);
       if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = kl((x - T.x) / 14, -0.8, 0.8); g.connect(p); p.connect(duenn ? hFx : bFx); } else g.connect(duenn ? hFx : bFx); s.start(t); if (dauer) { g.gain.setTargetAtTime(0, t + dauer * 0.6, dauer * 0.2); s.stop(t + dauer * 1.6); }
     }
     function bass(st) {
-      if (!ac || ac.state !== "running") return; const t = ac.currentTime; if (letzte.bass && t - letzte.bass < 0.8) return; letzte.bass = t; const o = ac.createOscillator(), g = G(0, verz), d = 0.55 + st * 0.55; o.type = "sine"; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.12); o.frequency.exponentialRampToValueAtTime(27, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(Math.min(1.5, 0.6 + st * 0.7), t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); o.start(t); o.stop(t + d + 0.05);
+      if (!ac || eilig || ac.state !== "running") return; const t = ac.currentTime; if (letzte.bass && t - letzte.bass < 0.8) return; letzte.bass = t; const o = ac.createOscillator(), g = G(0, verz), d = 0.55 + st * 0.55; o.type = "sine"; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.12); o.frequency.exponentialRampToValueAtTime(27, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(Math.min(1.5, 0.6 + st * 0.7), t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); o.start(t); o.stop(t + d + 0.05);
       // Musik weicht dem Schlag kurz aus
       const m = bMusik.gain; m.cancelScheduledValues(t); m.setTargetAtTime(0.62 * mi(0.65, 0.22, kl(st)), t, 0.012); m.setTargetAtTime(0.62, t + 0.16 + st * 0.14, 0.22);
     }
     return {
-      laden, start, musik, bass, spiel: spiel_, get da() { return !!ac; }, anhalten() { ac?.suspend?.().catch(() => {}); }, weiter() { ac?.resume?.().catch(() => {}); },
+      laden, start, musik, bass, spiel: spiel_, get da() { return !!ac; },
+      // Pause und Hintergrund: alles leise, ohne die Schleifen anzuhalten
+      leise(an) { stumm = an; if (aus) aus.gain.setTargetAtTime(an ? 0 : 0.95, ac.currentTime, 0.04); },
+      // Die Tafel kommt: Die Musik blendet aus
+      ende() { soll = null; if (!ac || !laeuft) return; const a = laeuft, t = ac.currentTime; laeuft = null; a.g.gain.cancelScheduledValues(t); a.g.gain.setTargetAtTime(0, t, 0.5); a.s.stop(t + 3); },
       // Tiefbass nur bei den grossen Explosionen und höchstens alle paar Sekunden
       explosion(g, fern, x, feuer) { const l = kl(1.15 - fern / 130, 0.15, 1), t = ac ? ac.currentTime : 0, tief = g >= 5.5 && (!letzte.tief || t - letzte.tief > 3.2); if (tief) letzte.tief = t; spiel_(Math.random() < 0.5 ? "k-explosion" : "k-explosion2", (feuer ? 0.7 + g * 0.05 : 0.4) * l, zu(0.85, 1.15) * (g < 4 ? 1.15 : 0.95), x, 0, !tief); if (tief) bass(kl(0.2 + g * 0.09, 0, 0.9) * l); },
       dumpf(an) { if (!ac) return; fMusik.frequency.cancelScheduledValues(ac.currentTime); fMusik.frequency.setTargetAtTime(an ? 420 : 20000, ac.currentTime, an ? 0.4 : 0.03); },
       aus() { if (!ac) return; if (laeuft) { laeuft.s.playbackRate.setTargetAtTime(0.35, ac.currentTime, 0.7); laeuft.g.gain.setTargetAtTime(0.25, ac.currentTime, 0.9); } },
-      pegel(l) { laut = l; if (aus) aus.gain.setTargetAtTime(0.95 * l * l, ac.currentTime, 0.02); }, // im Quadrat: so klingt der halbe Regler auch halb so laut
       get knoten() { return { ac, aus }; },
-      takt() { if (!ac || !motor) return; const t = ac.currentTime, an = spiel.zustand === "faehrt" ? 1 : 0; motor.playbackRate.setTargetAtTime((0.62 + T.v / 46 + (T.luft ? 0.35 : 0) + T.schub * 0.2) * mi(0.6, 1, spiel.tempo), t, 0.06); motorG.gain.setTargetAtTime(an * (0.34 + T.schub * 0.15), t, 0.1); lawG.gain.setTargetAtTime(spiel.zustand === "faehrt" ? Math.max(lawine.an * (T.s < 200 ? 0.75 : 0.9), spiel.weiss) : 0, t, 0.2); windG.gain.setTargetAtTime(an * sm(15, 50, T.v) * (T.luft ? 0.5 : 0.22), t, 0.08); windF.frequency.setTargetAtTime(350 + T.v * 16, t, 0.1); if (laeuft && spiel.zustand === "faehrt") laeuft.s.playbackRate.setTargetAtTime(laeuft.rate * mi(0.72, 1, sm(0.3, 0.9, spiel.tempo)), t, 0.05); },
+      takt() { if (!ac && spiel.zustand === "faehrt" && kids()?.audioEnabled?.() || ac && ac.state === "suspended" && !stumm && kids()?.audioEnabled?.()) wecken(); if (!ac || !motor) return; const t = ac.currentTime, an = spiel.zustand === "faehrt" ? 1 : 0; motor.playbackRate.setTargetAtTime((0.62 + T.v / 46 + (T.luft ? 0.35 : 0) + T.schub * 0.2) * mi(0.6, 1, spiel.tempo), t, 0.06); motorG.gain.setTargetAtTime(an * (0.34 + T.schub * 0.15), t, 0.1); lawG.gain.setTargetAtTime(spiel.zustand === "faehrt" ? Math.max(lawine.an * (T.s < 200 ? 0.75 : 0.9), spiel.weiss) : 0, t, 0.2); windG.gain.setTargetAtTime(an * sm(15, 50, T.v) * (T.luft ? 0.5 : 0.22), t, 0.08); windF.frequency.setTargetAtTime(350 + T.v * 16, t, 0.1); if (laeuft && spiel.zustand === "faehrt") laeuft.s.playbackRate.setTargetAtTime(laeuft.rate * mi(0.72, 1, sm(0.3, 0.9, spiel.tempo)), t, 0.05); },
     };
   })();
 
   // ---------------------------------------------------------------------------
   // 9  Bedienung und Ablauf
   // ---------------------------------------------------------------------------
+  // phase: laden – bereit (Titelfahrt) – wartet (Los! im Multiplayer, aber die Bilder
+  // laden noch) – spiel – ende (die Tafel steht) – zuschauen. Was der Laster gerade
+  // tut, steht in spiel.zustand (titel, faehrt, aus, fertig, pause).
+  let phase = "laden", gegner = null, zuschauer = null, saat = 0, eilig = false;
+  const zufall = window.LernappZufall?.fuer?.("noBrakes") || { neu() {}, zahl: Math.random, halte() {} };
+  const TOP_COUNT = 5, store = cloudApi ? cloudApi.register({ key: "lernapp.ohneBremsen", empty: { runs: 0, scores: [] }, merge: cloudApi.mergeScores(TOP_COUNT) }) : { read: () => null, update() {} };
+
   const taste = { l: false, r: false }, finger = new Map(); let gedrueckt = false;
   const lenkung = () => { let l = taste.l, r = taste.r; let zuletzt = 0; for (const v of finger.values()) zuletzt = v; if (zuletzt < 0) { l = true; r = false; } else if (zuletzt > 0) { r = true; l = false; } return (r ? 1 : 0) - (l ? 1 : 0); };
-  const bedienfeld = (e) => e.target.closest?.("button, a, #klang");
-  addEventListener("keydown", (e) => {
-    if (spiel.zustand !== "faehrt" && e.target.closest?.("#klang") && ["ArrowLeft", "ArrowRight", " ", "Enter"].includes(e.key)) return; // mit der Tastatur auf dem Regler oder Knopf
-    if (["ArrowLeft", "a", "A"].includes(e.key)) taste.l = true; else if (["ArrowRight", "d", "D"].includes(e.key)) taste.r = true; else if ([" ", "Enter"].includes(e.key)) { if (!e.repeat) losOderNochmal(); } else if (e.key === "ArrowUp") lauter(0.1); else if (e.key === "ArrowDown") lauter(-0.1); else if (e.key === "m" || e.key === "M") { if (!e.repeat) tonKnopf(); } else return; e.preventDefault();
+  const loslassen = () => { taste.l = taste.r = false; finger.clear(); gedrueckt = false; };
+  const seiteVon = (e) => { const b = host.getBoundingClientRect(); return e.clientX < b.left + b.width / 2 ? -1 : 1; };
+  // Was angefasst werden kann, gehört nicht dem Spiel: Knöpfe, die Tafel, der Tonregler
+  const bedienfeld = (e) => e.target.closest?.("button, a, input, .cm-overlay, .gz-tafel, .gz-steuer, .gz-leiste, .ton-regler");
+  host.addEventListener("pointerdown", (e) => {
+    if (bedienfeld(e) || (e.pointerType === "mouse" && e.button !== 0)) return;
+    if (phase === "spiel" && spiel.zustand !== "pause") finger.set(e.pointerId, seiteVon(e)); else if (phase === "bereit" || phase === "spiel") gedrueckt = true;
   });
-  addEventListener("keyup", (e) => { if (["ArrowLeft", "a", "A"].includes(e.key)) taste.l = false; if (["ArrowRight", "d", "D"].includes(e.key)) taste.r = false; });
-  addEventListener("pointerdown", (e) => { if (bedienfeld(e)) return; e.preventDefault(); if (spiel.zustand !== "faehrt") { gedrueckt = true; return; } finger.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1); }, { passive: false });
-  addEventListener("pointermove", (e) => { if (finger.has(e.pointerId)) finger.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1); });
+  addEventListener("pointermove", (e) => { if (finger.has(e.pointerId)) finger.set(e.pointerId, seiteVon(e)); });
   // Losfahren erst beim Loslassen: Nur das gilt auf iPhone und iPad als Berührung,
   // die Ton erlaubt.
-  addEventListener("pointerup", (e) => { finger.delete(e.pointerId); if (gedrueckt && spiel.zustand !== "faehrt") losOderNochmal(); gedrueckt = false; if (ton.da && spiel.zustand === "faehrt") ton.weiter(); });
+  addEventListener("pointerup", (e) => { finger.delete(e.pointerId); if (gedrueckt) { gedrueckt = false; losOderWeiter(); } });
   addEventListener("pointercancel", (e) => { finger.delete(e.pointerId); gedrueckt = false; });
-  for (const t of ["touchstart", "touchmove", "gesturestart", "dblclick", "contextmenu"]) document.addEventListener(t, (e) => { if (!bedienfeld(e)) e.preventDefault(); }, { passive: false });
-  addEventListener("blur", () => { taste.l = taste.r = false; finger.clear(); });
-
-  // Ton: Der Knopf schaltet stumm, daneben steht am Computer ein Regler (auch mit
-  // Pfeil auf und ab). Die Einstellung bleibt gespeichert.
-  const klang = { laut: 1, stumm: false }; let klangUhr = 0;
-  try { const k = JSON.parse(localStorage.getItem("ohneBremsen.ton")); if (k) { klang.laut = kl(+k.laut || 1, 0.05, 1); klang.stumm = !!k.stumm; } } catch { /* egal */ }
-  function klangStellen(merken) {
-    const l = klang.stumm ? 0 : klang.laut, p = Math.round(l * 100), r = $("laut"); ton.pegel(l); r.value = p; r.style.setProperty("--l", p + "%"); r.setAttribute("aria-valuetext", p + " %");
-    $("ton").className = klang.stumm ? "aus" : l < 0.5 ? "leise" : ""; $("ton").setAttribute("aria-pressed", String(klang.stumm)); if (merken) try { localStorage.setItem("ohneBremsen.ton", JSON.stringify(klang)); } catch { /* egal */ }
-  }
-  function lautstaerke(l) { l = kl(Math.round(l * 20) / 20); klang.stumm = l <= 0; if (l > 0) klang.laut = l; klangStellen(true); }
-  function lauter(d) { lautstaerke((klang.stumm ? 0 : klang.laut) + d); $("klang").classList.add("zeigt"); clearTimeout(klangUhr); klangUhr = setTimeout(() => $("klang").classList.remove("zeigt"), 1400); }
-  function tonKnopf() { klang.stumm = !klang.stumm; if (!klang.stumm && klang.laut < 0.15) klang.laut = 0.5; klangStellen(true); }
-  // Hörprobe, solange nicht gefahren wird
-  function hoerprobe() { if (spiel.zustand === "faehrt" || spiel.zustand === "pause" || klang.stumm) return; ton.start(); ton.laden().then(() => { if (spiel.zustand !== "faehrt") ton.spiel("k-horn", 0.6, 1, T.x); }); }
-  $("ton").addEventListener("click", (e) => { tonKnopf(); if (e.detail) $("ton").blur(); }); // sonst schaltet die Leertaste danach den Ton statt loszufahren
-  $("laut").addEventListener("input", (e) => lautstaerke(e.target.value / 100));
-  $("laut").addEventListener("change", hoerprobe);
-  $("laut").addEventListener("pointerup", () => $("laut").blur());
-  $("klang").addEventListener("wheel", (e) => { e.preventDefault(); if (e.deltaY) lauter(e.deltaY < 0 ? 0.05 : -0.05); }, { passive: false });
-  klangStellen(false);
+  for (const t of ["touchstart", "touchmove", "gesturestart", "dblclick", "contextmenu"]) buehne.addEventListener(t, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  addEventListener("blur", loslassen);
+  const LINKS = ["ArrowLeft", "a", "A"], RECHTS = ["ArrowRight", "d", "D"];
+  document.addEventListener("keydown", (e) => {
+    const l = LINKS.includes(e.key), r = RECHTS.includes(e.key), los = e.key === " " || e.key === "Enter"; if (!l && !r && !los) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || document.activeElement?.tagName === "INPUT" || (los && ["BUTTON", "A"].includes(document.activeElement?.tagName))) return;
+    if (phase !== "bereit" && phase !== "spiel" && phase !== "wartet") return;
+    e.preventDefault(); if (l) taste.l = true; else if (r) taste.r = true; else if (!e.repeat) losOderWeiter();
+  });
+  document.addEventListener("keyup", (e) => { if (LINKS.includes(e.key)) taste.l = false; if (RECHTS.includes(e.key)) taste.r = false; });
+  function losOderWeiter() { if (phase === "bereit" && !shell.live) losGehts(); else if (phase === "spiel" && spiel.zustand === "pause") weiter(); }
 
   // Anzeigen
-  let hPunkte = -1, hTempo = -1; const kaeseE = $("kaese"); for (let i = 0; i < 12; i++) kaeseE.appendChild(document.createElement("i"));
+  let hTempo = -1, hPunkte = -1, hKaese = -1, hMal = -1; const kaeseE = [...$("kaese").children];
   const zahl = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "’");
-  function hud() { [...kaeseE.children].forEach((e, i) => e.classList.toggle("weg", i >= spiel.kaese)); $("mal").textContent = "×" + spiel.mal; $("mal").classList.toggle("an", spiel.mal > 1); }
-  function schwebe(wort, p) { const e = document.createElement("div"); e.className = "schwebe"; e.innerHTML = `<b>+${zahl(p)}</b> ${wort}`; const k = $("schweben"); k.prepend(e); while (k.children.length > 3) k.lastChild.remove(); setTimeout(() => e.remove(), 1500); }
+  function hud() { if (hKaese !== spiel.kaese) { hKaese = spiel.kaese; kaeseE.forEach((e, i) => e.classList.toggle("weg", i >= hKaese)); } if (hMal !== spiel.mal) { hMal = spiel.mal; $("mal").textContent = "×" + hMal; $("mal").classList.toggle("an", hMal > 1); } }
+  const neuAn = (e) => { e.classList.remove("an"); void e.offsetWidth; e.classList.add("an"); };
+  function schwebe(wort, p) { if (eilig) return; const e = document.createElement("div"); e.className = "ohb-schwebe"; e.innerHTML = `<b>+${zahl(p)}</b> ${wort}`; const k = $("schweben"); k.prepend(e); while (k.children.length > 3) k.lastChild.remove(); setTimeout(() => e.remove(), 1500); }
   // Käse fällt herunter: die Zahl springt kurz neben dem Vorrat auf
-  function verlust(n) { const e = $("verlust"); e.textContent = "−" + n; e.classList.remove("an"); void e.offsetWidth; e.classList.add("an"); }
-  let ansageUhr = 0; function ansage(t) { const e = $("ansage"); e.textContent = t; e.classList.remove("an"); void e.offsetWidth; e.classList.add("an"); clearTimeout(ansageUhr); ansageUhr = setTimeout(() => e.classList.remove("an"), 2300); }
+  function verlust(n) { if (eilig) return; $("verlust").textContent = "−" + n; neuAn($("verlust")); }
+  let ansageUhr = 0; function ansage(t) { if (eilig) return; const e = $("ansage"); e.textContent = t; neuAn(e); clearTimeout(ansageUhr); ansageUhr = setTimeout(() => e.classList.remove("an"), 2300); }
+  function anzeigeLeeren() { clearTimeout(ansageUhr); $("ansage").classList.remove("an"); $("ansage").textContent = ""; $("schweben").replaceChildren(); $("verlust").classList.remove("an"); hPunkte = hTempo = -1; hud(); }
 
-  function auf0(s) { Object.assign(T, { s, x: 0, h: 0, v: 20, vx: 0, vh: 0, luft: false, gier: 0, roll: 0, nick: 0, fed: 0, fedV: 0, schub: 0, schutz: 0, kratzt: 0, tot: 0, dreh: 0, schnee: 0, mauer: 0, prall: 0, rand: 0, ruht: 0, russ: 0, kipp: 0, kopf: 0, lava: false, liegt: false, sprung: null, schweb: 0 }); spiel.misch = 1; spiel.dunst = spiel.wolken = 0; mondBogen.k = mondBogen.hub = 0; mondBogen.an = false; kam.tot = null; kam.phi2 = kam.zug = 0; spiel.glut = 0; kam.x = 0; kam.h = 0; kam.auf = 0; spiel.kaese = 12; laden(); rundeStellen(); TR.length = 0; FI.length = 0; PA.fill(0); LICHTER.length = 0; }
-  function titel() { spiel.zustand = "titel"; spiel.runde = 0; spiel.welt = 0; document.body.dataset.welt = "0"; auf0(30); spiel.auto = true; lawine.an = 1; }
-  function losOderNochmal() { if (spiel.zustand === "titel" || (spiel.zustand === "fertig" && spiel.echt - spiel.echtAus > 0.6)) los(); else if (spiel.zustand === "pause") weiter(); }
-  function los() {
-    if (frage.has("saat")) { wahlWurf = wuerfel(+frage.get("saat") || 0); wahl.length = 0; } // ?saat=7: jede Fahrt mit denselben Hindernissen
-    ton.start(); const erst = spiel.zustand === "titel"; Object.assign(spiel, { zustand: "faehrt", welt: 0, runde: 0, start: erst ? 0 : 1.2, punkte: 0, mal: 1, kette: 0, kaputt: 0, meter: 0, tempo: 1, lupe: 0, blitz: erst ? 0.4 : 1, blitzF: [1, 1, 1], beben: 0.5, innen: 0, rot: 0, auto: frage.has("auto"), spannung: false }); document.body.dataset.welt = "0"; document.body.className = "faehrt"; auf0(4); kam.phi = 2.7; lawine.an = 1; hPunkte = -1; hud(); finger.clear(); ton.musik(0); ton.dumpf(false);
-    ton.spiel("k-horn", 0.6, 1); setTimeout(() => { if (spiel.zustand === "faehrt") ansage("Bremse kaputt!"); }, erst ? 1500 : 500);
+  function auf0(s) { Object.assign(T, { s, x: 0, h: 0, v: 20, vx: 0, vh: 0, luft: false, gier: 0, roll: 0, nick: 0, fed: 0, fedV: 0, schub: 0, schutz: 0, kratzt: 0, tot: 0, dreh: 0, schnee: 0, mauer: 0, prall: 0, rand: 0, ruht: 0, russ: 0, kipp: 0, kopf: 0, lava: false, liegt: false, sprung: null, schweb: 0 }); spiel.misch = 1; spiel.dunst = spiel.wolken = 0; mondBogen.k = mondBogen.hub = 0; mondBogen.an = false; kam.tot = null; kam.phi2 = kam.zug = 0; spiel.glut = 0; kam.x = 0; kam.h = 0; kam.auf = 0; spiel.kaese = 12; laden(); rundeStellen(); TR.length = KL.length = 0; FI.length = 0; PA.fill(0); LICHTER.length = 0; }
+  // Die Titelfahrt: Der Laster fährt gemächlich vor sich hin, die Kamera umkreist ihn
+  function titel() { Object.assign(spiel, { zustand: "titel", runde: 0, welt: 0, tempo: 1, lupe: 0, beben: 0, rot: 0, innen: 0, spannung: false, ruf: 0 }); buehne.dataset.welt = "0"; zeigen("titel"); wahlWurf = Math.random; auf0(30); lawine.an = 1; }
+  // Die Fahrt beginnt. Welche Hindernisse kommen und wie ein verlorener Laib rollt, hängt
+  // nur an der Saat; Funken, Trümmer und Wolken würfeln für sich.
+  let ersteFahrt = true;
+  function losfahren() {
+    wahlWurf = wuerfel(saat); kaeseWurf = wuerfel(saat ^ 0x5bd1e995); wahl.length = 0; rest = 0; takte = 0; ms0 = 0; damals.c = 4; damals.aus = 0; damals.fehlt = damals.weg = damals.geholt = 0; damals.holt = false;
+    const erst = ersteFahrt; ersteFahrt = false; ton.start(); Object.assign(spiel, { zustand: "faehrt", welt: 0, runde: 0, zeit: 0, start: erst ? 0 : 1.2, ruf: erst ? 1.5 : 1.7, punkte: 0, mal: 1, kette: 0, ketteZeit: 0, kaputt: 0, meter: 0, tempo: 1, lupe: 0, blitz: erst ? 0.4 : 1, blitzF: [1, 1, 1], beben: 0.5, innen: 0, rot: 0, spannung: false }); buehne.dataset.welt = "0"; zeigen("faehrt"); auf0(4); kam.phi = 2.7; lawine.an = 1; anzeigeLeeren(); ton.leise(false); ton.musik(0); ton.dumpf(false); ton.spiel("k-horn", 0.6, 1);
   }
-  function ergebnis(r, rekord) { if (spiel.zustand !== "aus") return; spiel.zustand = "fertig"; spiel.echtAus = spiel.echt; document.body.className = "fertig"; $("ergPunkte").textContent = zahl(r); $("ergRekord").textContent = rekord ? "Neue Bestmarke" : "Bestmarke " + zahl(spiel.best); $("ergMeter").textContent = zahl(spiel.meter) + " m"; $("ergKaputt").textContent = zahl(spiel.kaputt); }
-  function pause() { if (spiel.zustand !== "faehrt") return; spiel.zustand = "pause"; document.body.classList.add("pause"); ton.anhalten(); }
-  function weiter() { spiel.zustand = "faehrt"; document.body.classList.remove("pause"); ton.start(); ton.weiter(); letzte = 0; }
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { pause(); ton.anhalten(); } else if (spiel.zustand !== "pause") ton.weiter(); });
-  $("nochmal").addEventListener("click", () => { if (spiel.zustand === "fertig") los(); });
+  function ergebnis() { if (spiel.zustand !== "aus") return; spiel.zustand = "fertig"; zeigen("fertig"); }
+  // Wer die App verlässt, soll danach nicht im Graben liegen: Die Fahrt hält an und geht mit
+  // einem Tippen weiter. Im Multiplayer läuft die Zeit für alle, dort nicht.
+  function pause() { if (phase !== "spiel" || shell.live || (spiel.zustand !== "faehrt" && spiel.zustand !== "aus")) return; spiel.davor = spiel.zustand; spiel.zustand = "pause"; loslassen(); zeigen("pause"); }
+  function weiter() { if (spiel.zustand !== "pause") return; spiel.zustand = spiel.davor || "faehrt"; zeigen("faehrt"); letzte = 0; ton.start(); ton.leise(false); }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { pause(); ton.leise(true); } else { letzte = 0; if (spiel.zustand !== "pause") ton.leise(false); } });
 
-  function schrittWelt(dtEcht) {
-    spiel.echt += dtEcht; if (spiel.lupe > 0) spiel.lupe -= dtEcht; const st = spiel.lupe > 0 ? spiel.lupeT : 1; spiel.tempo += (st - spiel.tempo) * (1 - Math.exp(-dtEcht * (st < spiel.tempo ? 22 : 5))); const dt = dtEcht * (spiel.zustand === "titel" ? 0.62 : spiel.tempo); spiel.zeit += dt;
-    if (spiel.zustand === "faehrt") spiel.start += dtEcht; spiel.misch = Math.min(1, spiel.misch + dt * 1.5); T.schweb += ((spiel.welt === 4 && !T.tot && !T.luft ? 1 : 0) - T.schweb) * (1 - Math.exp(-dt * 5));
+  // --- Der feste Takt --------------------------------------------------------
+  // Alles, was die Fahrt entscheidet, rechnet in Schritten von 16.5 ms – egal, wie oft
+  // das Gerät zeichnet. Dieselbe Saat und dieselbe Hand geben so überall dieselbe
+  // Fahrt, und die Aufzeichnung (geist.js, alle 33 ms eine Probe) fasst je zwei Takte
+  // zusammen. Funken, Trümmer und Kamera laufen im Takt der Bilder (nebenher, kamera).
+  const DT = 0.0165;
+  const spielTempo = () => (spiel.zustand === "titel" ? 0.62 : spiel.tempo); // im Titelbild gemächlich, sonst mit Zeitlupe
+  const steuern = () => (spiel.zustand === "aus" || spiel.zustand === "fertig" ? 0 : spiel.auto || spiel.zustand === "titel" ? selbst(spiel.fahrer ? spiel.fahrer(zielspur()) : undefined) : lenkung());
+  function takt(lenk) {
+    spiel.echt += DT; if (spiel.lupe > 0) spiel.lupe -= DT; const st = spiel.lupe > 0 ? spiel.lupeT : 1; spiel.tempo += (st - spiel.tempo) * (1 - Math.exp(-DT * (st < spiel.tempo ? 22 : 5))); const dt = DT * spielTempo(); spiel.zeit += dt;
+    if (spiel.zustand === "faehrt") spiel.start += DT; spiel.misch = Math.min(1, spiel.misch + dt * 1.5); T.schweb += ((spiel.welt === 4 && !T.tot && !T.luft ? 1 : 0) - T.schweb) * (1 - Math.exp(-dt * 5));
     // Das Ergebnis kommt erst, wenn das Wrack liegt
-    if (spiel.zustand === "aus") { spiel.ausUhr += dtEcht; if (T.ruht) spiel.ruhUhr += dtEcht; if (spiel.ruhUhr > 1.2 || spiel.ausUhr > 5) ergebnis(...spiel.schluss); }
-    spiel.beben = Math.max(0, spiel.beben - dtEcht * (spiel.beben > 0.8 ? 1.9 : 1.35)); spiel.blitz = Math.max(0, spiel.blitz - dtEcht * (spiel.blitz > 0.9 ? 2.6 : 3.4)); spiel.rot = Math.max(0, spiel.rot - dtEcht * 2.6); const inn = spiel.welt === 0 ? sm(TUNNEL.von - 3, TUNNEL.von + 8, T.s) : spiel.bruch >= 0 ? Math.exp(-spiel.bruch * 5) * (spiel.welt === 1 ? 1 : 0) : 0; spiel.innen = inn;
+    if (spiel.zustand === "aus") { spiel.ausUhr += DT; if (T.ruht) spiel.ruhUhr += DT; if (spiel.ruhUhr > 1.2 || spiel.ausUhr > 5) ergebnis(); }
+    spiel.beben = Math.max(0, spiel.beben - DT * (spiel.beben > 0.8 ? 1.9 : 1.35)); spiel.blitz = Math.max(0, spiel.blitz - DT * (spiel.blitz > 0.9 ? 2.6 : 3.4)); spiel.rot = Math.max(0, spiel.rot - DT * 2.6); spiel.innen = spiel.welt === 0 ? sm(TUNNEL.von - 3, TUNNEL.von + 8, T.s) : spiel.bruch >= 0 ? Math.exp(-spiel.bruch * 5) * (spiel.welt === 1 ? 1 : 0) : 0;
     if (spiel.ketteZeit > 0 && spiel.zustand === "faehrt") { spiel.ketteZeit -= dt; if (spiel.ketteZeit <= 0) { spiel.kette = 0; spiel.mal = 1; hud(); } }
-    if (spiel.zustand !== "laden" && spiel.zustand !== "fertig" || T.tot) { const l = spiel.zustand === "aus" || spiel.zustand === "fertig" ? 0 : spiel.auto || spiel.zustand === "titel" ? selbst(spiel.fahrer ? spiel.fahrer(zielspur()) : undefined) : lenkung(); const n = dt > 0.02 ? 2 : 1; for (let i = 0; i < n; i++) fahren(dt / n, l); }
+    if (spiel.zustand !== "laden" && spiel.zustand !== "fertig" || T.tot) fahren(dt, lenk);
     if (spiel.zustand === "titel" && T.s > 104) { auf0(24); spiel.blitz = 0.9; spiel.blitzF = [1, 1, 1]; }
-    fahrspur(dt); bewegen(dt); if (spiel.zustand === "faehrt") spiel.punkte += T.v * dt * 0.5; kamera(dtEcht); ton.takt();
-    const p = Math.round(spiel.punkte); if (p !== hPunkte) { hPunkte = p; $("punkte").textContent = zahl(p); }
+    laibeRollen(dt); if (spiel.zustand === "faehrt") spiel.punkte += T.v * dt * 0.5;
+  }
+  function nebenher(dt) { fahrspur(dt); bewegen(dt); }
+  // Ein Bild liegt meist zwischen zwei Takten: Gezeichnet wird, wo der Laster in diesem
+  // Augenblick ist. Danach steht alles wieder genau, wo es war (zurueck).
+  const davor = {}; let rest = 0;
+  function voraus(r) {
+    const dt = r * spielTempo(), w = spiel.welt; Object.assign(davor, { s: T.s, x: T.x, h: T.h, rad: T.rad, kipp: T.kipp, kopf: T.kopf, zeit: spiel.zeit, echt: spiel.echt, start: spiel.start });
+    spiel.zeit += dt; spiel.echt += r; if (spiel.zustand === "faehrt") spiel.start += r; for (const k of KL) { k.s0 = k.s; k.x0 = k.x; k.h0 = k.h; k.s += k.vs * dt; k.x += k.vx * dt; if (k.vh) k.h += k.vh * dt; }
+    if (spiel.zustand === "fertig" && !T.tot) return; if (T.tot && T.ruht) { if (w === 4) { T.kipp += T.kippV * dt; T.kopf += T.kopfV * dt; } return; }
+    T.s = Math.min(LANG - 6, T.s + T.v * dt); T.x += T.vx * dt; T.rad += (T.v * dt) / 0.43;
+    if (T.tot) { T.h += T.vh * dt; if (T.boden0 !== null) T.h = Math.max(T.h, T.boden0); T.kipp += T.kippV * dt; T.kopf += T.kopfV * dt; return; }
+    const ax = Math.abs(T.x), ho = rampenHoehe(T.s, T.x)[0]; if (ax > 4.62 && ax > Math.abs(davor.x) && (T.luft || kante(w, T.s, Math.sign(T.x)) === "fest")) T.x = Math.sign(T.x) * Math.max(4.62, Math.abs(davor.x));
+    if (T.luft) { T.h += T.vh * dt - 0.5 * T.g * dt * dt; if (T.h < ho && !inLuecke(w, T.s)) T.h = ho; } else if (ho >= T.h - 0.05) T.h = ho;
+  }
+  function zurueck() { T.s = davor.s; T.x = davor.x; T.h = davor.h; T.rad = davor.rad; T.kipp = davor.kipp; T.kopf = davor.kopf; spiel.zeit = davor.zeit; spiel.echt = davor.echt; spiel.start = davor.start; for (const k of KL) { k.s = k.s0; k.x = k.x0; k.h = k.h0; } }
+  function anzeige() {
+    const p = punkteJetzt(); if (p !== hPunkte && phase !== "bereit") { hPunkte = p; shell.setCount(p); }
     const kmh = Math.round(T.v * 4.05); if (kmh !== hTempo) { hTempo = kmh; $("tempo").textContent = kmh; }
+    if (spiel.ruf && spiel.zustand === "faehrt" && spiel.start >= spiel.ruf) { spiel.ruf = 0; ansage("Bremse kaputt!"); }
   }
-  let letzte = 0;
+  // Beim Zuschauen steht da, was der andere hatte – nicht, was der Nachbau zählt
+  const punkteJetzt = () => (phase === "zuschauen" && zuschauer?.lauf ? Math.round(zuschauer.lauf.wert(Math.min(zuschauer.zeit(), zuschauer.lauf.dauer))) : Math.round(spiel.punkte));
+  function malen(dt) { voraus(rest); kamera(dt); uhrAn(); zeichnen(); uhrAus(); zurueck(); ton.takt(); anzeige(); }
+
+  // --- Aufzeichnung ----------------------------------------------------------
+  // Eine Probe je zwei Takte. c: die beiden Lenkungen (0 bis 8), dazu 9 × wie die
+  // Fahrt zu Ende ging, dazu 36 × die Laibe auf der Brücke. WARTET: noch nicht los.
+  const ENDEN = ["", "kipp", "sturz", "loch"], WARTET = 36 * 13, PROBE = 33; let takte = 0, ms0 = 0; // ms0: so spät ging es los (nur im Multiplayer, wenn die Bilder noch luden)
+  const ms = () => ms0 + takte * DT * 1000, spur = { a: 0, b: 0, c: 4 };
+  function spurSetzen(hand) { spur.a = Math.round((spiel.runde * RUNDE + T.s) * 10); spur.b = Math.round(T.x * 100); spur.c = hand + 9 * (T.tot ? Math.max(1, ENDEN.indexOf(T.sturz)) : 0) + 36 * spiel.kaese; }
+  let hand = 0;
+  // Ein Takt der eigenen Fahrt
+  function eigenerTakt() {
+    const l = steuern(), zwei = takte % 2; hand = zwei ? hand + 3 * (l + 1) : l + 1; takt(l); takte++;
+    if (zwei) { spurSetzen(hand); gegner?.takt(Math.round(spiel.punkte), spur); }
+    if (spiel.zustand === "fertig") finish();
+  }
+
+  // --- Zuschauen -------------------------------------------------------------
+  // damals: was die Aufzeichnung für die zwei Takte sagt, die gerade laufen
+  const damals = { c: 4, aus: 0, kaese: 12, fehlt: 0, weg: 0, holt: false, geholt: 0 }; let gesehen = 0, warteAuf = "";
+  function zuschauenStarten() {
+    if (!zuschauer?.lauf) return; if (!bereit) { warteAuf = "zuschauen"; return; }
+    startRun(); losfahren(); phase = "zuschauen"; gesehen = 0; shell.setPhase("play"); zuschauer.los();
+  }
+  function zuschauenTakt(dt) {
+    const lauf = zuschauer?.lauf; if (!lauf?.ort) { zuschauer?.weiter(); return; }
+    const t = Math.min(zuschauer.zeit(), lauf.dauer), schluss = performance.now() + 15; let n = 0; const fern = t - ms() > 700; eilig = fern; // weit hinten: lautlos aufholen
+    while (spiel.zustand !== "fertig" && ms() + DT * 1000 <= t + 1e-6 && (n < 8 || (fern && performance.now() < schluss))) {
+      const zwei = takte % 2, bis = Math.min((Math.floor(takte / 2) + 1) * PROBE, lauf.dauer);
+      if (!zwei) { const o = lauf.ort(bis), c = o ? Math.max(0, Math.round(o.c) || 0) : 4; damals.wartet = c >= WARTET; damals.c = c % 9; damals.aus = damals.wartet ? 0 : Math.floor(c / 9) % 4; damals.kaese = Math.floor(c / 36); }
+      if (damals.wartet) { takte++; continue; }
+      takt((zwei ? Math.floor(damals.c / 3) : damals.c % 3) - 1); takte++; n++;
+      if (fern) { if (n % 4 === 0) nebenher(4 * DT * spielTempo()); }
+      if (zwei) { richten(lauf.ort(bis)); if (damals.aus && spiel.zustand === "faehrt") ende(ENDEN[damals.aus], Math.sign(T.x) || 1); }
+    }
+    eilig = false; rest = kl((t - ms()) / 1000, 0, DT);
+    // Nach dem Ende brennt das Wrack weiter, wie im Spiel hinter der Tafel
+    if (spiel.zustand === "fertig" || (T.tot && lauf.fertig?.(zuschauer.zeit()))) { rest = 0; if (T.tot) takt(0); }
+    const vor = kl((t - gesehen) / 1000, 0, 0.05), sim = spiel.zustand === "fertig" ? dt : vor; gesehen = t; if (!fern) nebenher(sim * spielTempo());
+    malen(sim); zuschauer.weiter();
+  }
+  // Zurück auf die Spur von damals. Dieselbe Saat und dieselbe Hand geben dieselbe Fahrt;
+  // daneben liegt der Nachbau nur, wo die Hand dünner aufgezeichnet ist (Multiplayer).
+  function richten(o) {
+    if (!o || T.tot || spiel.zustand !== "faehrt") return; const ds = o.a / 10 - (spiel.runde * RUNDE + T.s), dx = o.b / 100 - T.x, live = Boolean(zuschauer.live);
+    // In der Datenbank stehen a und b oft nur alle halbe Sekunde, dazwischen liegt eine Gerade: Daneben heisst dort, länger daneben.
+    const weit = Math.abs(ds) > (live ? 0.4 : 3) || Math.abs(dx) > (live ? 0.12 : 0.8); damals.weg = weit ? damals.weg + PROBE / 1000 : 0;
+    if (weit && (live || damals.weg > 0.7)) { damals.holt = true; damals.geholt++; } else if (Math.abs(ds) < 0.2 && Math.abs(dx) < 0.08) damals.holt = false;
+    if (damals.holt && Math.abs(ds) < 400) { T.s = Math.max(0, T.s + (Math.abs(ds) > 25 ? ds : ds * 0.14)); T.x += dx * 0.22; }
+    // Die Laibe: Bleibt die Zahl länger daneben, gilt die von damals
+    if (damals.kaese > 12 || damals.kaese === spiel.kaese) { damals.fehlt = 0; return; } damals.fehlt += PROBE / 1000; if (damals.fehlt < 0.6) return; damals.fehlt = 0;
+    if (spiel.kaese > damals.kaese) kaeseWeg(spiel.kaese - damals.kaese); else { while (spiel.kaese < damals.kaese) laibDazu(); hud(); }
+  }
+
+  // --- Ablauf ----------------------------------------------------------------
+  let frame = 0, letzte = 0, nachBis = 0, grafikWeg = false;
+  const stopLoop = () => { cancelAnimationFrame(frame); frame = 0; letzte = 0; };
   function bildlauf(jetzt) {
-    requestAnimationFrame(bildlauf); if (spiel.zustand === "laden" || spiel.zustand === "pause") { letzte = 0; return; } const ms = letzte ? jetzt - letzte : 16; letzte = jetzt; if (letzte) gueteMessen(ms);
-    schrittWelt(Math.min(0.05, ms / 1000)); uhrAn(); zeichnen(); uhrAus();
+    frame = requestAnimationFrame(bildlauf); if (!bereit) return; const echt = letzte ? jetzt - letzte : 16; letzte = jetzt; if (spiel.zustand === "pause") return; gueteMessen(echt);
+    const dt = Math.min(0.05, Math.max(0, echt / 1000));
+    if (phase === "zuschauen") { zuschauenTakt(dt); return; }
+    rest += dt; while (rest >= DT) { rest -= DT; if (phase === "spiel") eigenerTakt(); else takt(steuern()); }
+    nebenher(dt * spielTempo()); malen(dt); if (phase === "ende" && jetzt > nachBis) stopLoop(); // hinter der Tafel brennt das Wrack noch eine Weile
   }
-  addEventListener("resize", () => { if (spiel.zustand !== "laden") groesse(); });
-  flaeche.addEventListener("webglcontextlost", (e) => { e.preventDefault(); location.reload(); });
+
+  // Die Runde beginnt mit dem ersten Tipp – oder im Multiplayer zum gemeinsamen Start
+  // (game-shell.js, live.los). Sind die Bilder dann noch nicht da, sobald sie es sind.
+  function losGehts() {
+    if (phase === "laden" && shell.live) { phase = "wartet"; shell.setPhase("play"); gegner?.los(); warten(); return; } if (phase !== "bereit" && phase !== "wartet") return;
+    const spaet = phase === "wartet"; phase = "spiel"; losfahren(); if (spaet) ms0 = Math.ceil((gegner?.zeit?.() || 0) / PROBE) * PROBE; else { shell.setPhase("play"); gegner?.los(); } kids()?.vibrate?.(8); if (!frame) frame = requestAnimationFrame(bildlauf);
+  }
+  function warten() { if (phase !== "wartet") return; if (bereit) { losGehts(); return; } spur.a = spur.b = 0; spur.c = WARTET; gegner?.takt(0, spur); setTimeout(warten, 30); }
+
+  function startRun() {
+    stopLoop(); shell.closeOverlay(); if (grafikWeg) { location.reload(); return; }
+    zufall.neu(); saat = frage.has("saat") ? +frage.get("saat") || 0 : Math.floor(zufall.zahl() * 4294967296);
+    phase = bereit ? "bereit" : "laden"; shell.setPhase("intro"); loslassen(); eilig = false; rest = 0; ton.leise(false);
+    shell.setCount(0); gegner?.runde(); shell.clear(); shell.play.append(platz);
+    if (!bereit) return; groesse(); titel(); anzeigeLeeren(); frame = requestAnimationFrame(bildlauf);
+  }
+
+  function zaehleHoch(ziel) {
+    const e = host.querySelector(".cm-result-score"); if (!e) return; if (kids()?.prefersReducedMotion?.() || ziel <= 1) { e.textContent = String(ziel); return; }
+    const start = performance.now(); e.textContent = "0"; const lauf = (now) => { if (!e.isConnected) return; const k = kl((now - start) / 900); e.textContent = String(Math.round(ziel * (1 - (1 - k) * (1 - k)))); if (k < 1) requestAnimationFrame(lauf); }; requestAnimationFrame(lauf);
+  }
+  const WARUM = { kipp: "Kein Käse mehr auf der Ladefläche", sturz: "Über die Kante gestürzt", loch: "In die Lava gefallen" };
+  function finish() {
+    if (phase !== "spiel" && phase !== "wartet") return; const punkte = Math.round(spiel.punkte), gefahren = phase === "spiel"; phase = "ende"; loslassen();
+    if (gefahren && spiel.zustand !== "fertig") { spiel.zustand = "fertig"; zeigen("fertig"); } // die Zeit ist um (Multiplayer), oder die Grafik ist weg
+    ton.ende(); nachBis = performance.now() + 20000; const geist = gegner?.ende(gefahren ? punkte : 0) || null;
+    store.update((alt) => ({ runs: (Number(alt.runs) || 0) + 1, scores: [...(alt.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT) }));
+    shell.showResult({ label: "Deine Punkte", points: gefahren ? punkte : 0, detail: [T.tot ? WARUM[T.sturz] : "", `${zahl(gefahren ? spiel.meter : 0)} m gefahren`, `${spiel.kaputt} kaputt gemacht`].filter(Boolean).join(" · "), geist }); zaehleHoch(gefahren ? punkte : 0);
+  }
+
+  shell = shellApi.mount({
+    host, title: "Ohne Bremsen", area: "geschwindigkeit", accent: "#C4452F", accentDark: "#7c2417", clock: false,
+    onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
+    live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
+  });
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "noBrakes", fassung: "o1", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "noBrakes", host, art: "tempo", fassung: "o1", zufall, uhr: ms }) || null;
+  startRun();
+  zuschauer?.laden?.then((da) => { if (da) zuschauenStarten(); });
+
+  new ResizeObserver(() => { if (bereit) groesse(); }).observe(buehne);
+  addEventListener("pagehide", () => { stopLoop(); ton.leise(true); });
+  addEventListener("pageshow", (e) => { if (e.persisted && !frame) { ton.leise(false); frame = requestAnimationFrame(bildlauf); } });
+  // Die Grafikkarte gibt auf (meist, weil die App lange im Hintergrund war): Eine laufende
+  // Fahrt zählt mit dem, was sie bis dahin hat; danach kommt die Seite frisch.
+  flaeche.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault(); grafikWeg = true; stopLoop(); if (phase === "spiel") { finish(); return; } if (phase === "ende" || shell.live) return;
+    let vorhin = 0; try { vorhin = +sessionStorage.getItem("ohneBremsen.neu") || 0; sessionStorage.setItem("ohneBremsen.neu", String(Date.now())); } catch { /* privat */ }
+    if (Date.now() - vorhin > 60000) { const neu = () => { if (!document.hidden) location.reload(); }; neu(); document.addEventListener("visibilitychange", neu); } else { bereit = false; phase = "laden"; zeigen("laden"); $("laden").textContent = "Die Grafik ist ausgestiegen – bitte die Seite neu öffnen."; }
+  });
 
   (async () => {
-    try { spiel.best = parseInt(localStorage.getItem("ohneBremsen.best"), 10) || 0; } catch { /* privat */ }
-    const klang = ton.laden();
+    ton.laden();
     await Promise.all([ladeSchichten(), ladeModelle(), ladeTextur("laster", "laster", { klein: 0.5 }), ...[1, 2, 3, 4, 5].map((n) => ladeTextur("h" + (n - 1), "himmel" + n, { um: true, spiegel: true, klein: 0.75, fein: true })),
       ladeTextur("h1r", "himmel2r", { um: true, spiegel: true, klein: 0.75, fein: true }), ...["feuer", "turm", "stern", "rauch", "ausbruch", "planet", "feuerwerk"].map((n) => ladeTextur(n, "fx-" + n, { stufen: false, klein: 0.75, fein: true })), ladeTextur("rest", "fx-rest", { stufen: false }), ladeTextur("lawine", "fx-lawine", { stufen: false, klein: 0.75 })]);
     $("laden").textContent = "Berge auftürmen …"; await new Promise((r) => setTimeout(r, 20));
     dingeBauen(); weltBauen(); { const N = new Netz(); fahrbahn(N, 0, TUNNEL.von, TUNNEL.bis); tunnelBoden = N.fertig(); } for (const k in PROG) fertig(PROG[k]);
-    groesse(true); titel(); schrittWelt(0.016); zeichnen(); document.body.className = "titel"; if (spiel.best) $("best").textContent = "Bestmarke " + zahl(spiel.best); void klang; requestAnimationFrame(bildlauf);
+    groesse(true); titel(); takt(0); malen(DT); bereit = true; if (warteAuf) { warteAuf = ""; phase = "bereit"; zuschauenStarten(); } else if (phase === "laden") { phase = "bereit"; frame = requestAnimationFrame(bildlauf); }
   })().catch((e) => { console.error(e); $("laden").textContent = "Das Laden hat nicht geklappt – bitte die Seite neu öffnen."; });
 
-  // Griff für die Prüfung (scripts): nur, wenn die Adresse ihn verlangt
-  if (frage.has("pruefen")) window.OhneBremsen = { T, spiel, kam, bild, guete, HI: () => HI, schrittWelt, zeichnen, rundeStellen, groesse, gueteMessen, SPRUENGE, STIMMUNG, BAHN, setzen(s, w) { T.s = s; if (w !== undefined) { spiel.welt = w; document.body.dataset.welt = String(w); } }, halt() { spiel.zustand = "pause"; }, weiter, los, ton, TR, FI, DINGE, LOECHER, kante, ende, selbst, zug: kurvenzug, STRECKE, wahl, streckeWaehlen, mondBogen, SX: () => SX, boden };
+  // Die Hindernisse der ersten beiden Runden als Text: für die Prüfung «dieselbe Strecke»
+  function kursText(runden = 2) {
+    const wurf = wahlWurf, alt = [...wahl], runde = spiel.runde; wahlWurf = wuerfel(saat); wahl.length = 0; const aus = [];
+    for (let i = 0; i < runden; i++) { spiel.runde = i; aus.push(streckeWaehlen().map(([s, x, typ, von]) => `${typ}${s}/${x}${von === undefined ? "" : "<" + von}`).join(" ")); }
+    wahlWurf = wurf; wahl.length = 0; wahl.push(...alt); spiel.runde = runde; return aus.join(" | ");
+  }
+  // Für die Prüfskripte und die Vorführung
+  window.LernappOhneBremsen = {
+    T, spiel, kam, bild, guete, damals, losGehts, kursText, pause, weiter, ton,
+    get phase() { return phase; }, get bereit() { return bereit; }, get punkte() { return Math.round(spiel.punkte); }, get ms() { return ms(); }, get saat() { return saat; }, get laeuft() { return Boolean(frame); },
+    halte: (s) => zufall.halte?.(s), autopilot(an = true, fahrer = null) { spiel.auto = Boolean(an); spiel.fahrer = fahrer; },
+    // Scharf bleiben, auch wenn der Rechner langsam zeichnet (Bilder für die Startseite)
+    scharf(stufe = 1.8) { guete.fest = true; guete.stufe = stufe; groesse(true); },
+    // Die Fahrt vorspulen, ohne zu zeichnen: so viele Sekunden, höchstens bis zum Ende
+    vor(sekunden) { eilig = true; for (let i = 0; i < sekunden / DT && phase === "spiel" && spiel.zustand !== "pause"; i++) { eigenerTakt(); if (i % 2) nebenher(2 * DT * spielTempo()); } eilig = false; anzeige(); },
+  };
+  if (pruefen) { spiel.auto = frage.has("auto"); window.OhneBremsen = Object.assign(Object.create(window.LernappOhneBremsen), { HI: () => HI, takt, KL, TR, FI, DINGE, zeichnen, rundeStellen, groesse, gueteMessen, SPRUENGE, STIMMUNG, BAHN, LOECHER, STRECKE, wahl, streckeWaehlen, mondBogen, SX: () => SX, boden, kante, ende, selbst, ort, zug: kurvenzug, los: losfahren, RUNDE,
+    schrittWelt() { takt(steuern()); nebenher(DT * spielTempo()); kamera(DT); }, bild1(dt, mal = true) { rest += dt; while (rest >= DT) { rest -= DT; takt(steuern()); } nebenher(dt * spielTempo()); if (mal) malen(dt); else { voraus(rest); kamera(dt); zurueck(); } },
+    setzen(s, w) { T.s = s; if (w !== undefined) { spiel.welt = w; buehne.dataset.welt = String(w); } }, halt() { stopLoop(); spiel.zustand = "titel"; }, neueSaat(s) { saat = s; } }); }
 })();

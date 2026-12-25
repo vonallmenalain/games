@@ -1129,7 +1129,7 @@ h2 {
    rechnete der Browser über das Seitenverhältnis sonst auch die Höhe
    kleiner, und unter der Welt bliebe ein Streifen frei. */
 .tb-platz, .br-platz, .dr-platz, .li-platz, .tf-platz, .dt-platz, .ph-platz, .ml-platz, .sl-platz, .hf-platz,
-.bl-platz, .sk-platz, .fr-platz, .kh-platz, .st-platz, .hw-platz, .ef-platz, .gl-platz, .zr-platz, .am-platz, .fe-platz, .fk-platz, .zf-platz, .fh-platz, .kn-platz, .es-platz, .gw-platz, .kf-platz, .dl-platz, .sm-platz, .bf-platz, .mr-platz, .sg-platz, .sb-platz, .wa-platz, .pw-platz, .lb-platz, .gt-platz, .kg-platz, .sn-platz, .fu-platz, .wk-platz, .dw-platz, .hb-platz, .zd-platz, .hh-platz, .kb-platz, .fw-platz, .bz-platz, .lp-platz, .db-platz, .smr-platz, .stm-platz, .hbr-platz, .ssf-platz, .flz-platz, .tfl-platz, .lht-platz, .dpg-platz, .spk-platz, .pkl-platz, .glw-platz, .trs-platz, .flg-platz, .ebo-platz, .eip-platz, .zds-platz, .sth-platz, .lta-platz, .klz-platz, .tyl-platz, .aps-platz, .mus-platz, .mot-platz, .kal-platz, .zap-platz, .rsp-platz, .jhz-platz, .fux-platz, .dra-platz, .toe-platz, .box-platz, .cha-platz, .abb-platz, .fah-platz, .hos-platz, .pri-platz, .gei-platz, .bur-platz, .kgl-platz, .wfk-platz, .wun-platz, .dnr-platz {
+.bl-platz, .sk-platz, .fr-platz, .kh-platz, .st-platz, .hw-platz, .ef-platz, .gl-platz, .zr-platz, .am-platz, .fe-platz, .fk-platz, .zf-platz, .fh-platz, .kn-platz, .es-platz, .gw-platz, .kf-platz, .dl-platz, .sm-platz, .bf-platz, .mr-platz, .sg-platz, .sb-platz, .wa-platz, .pw-platz, .lb-platz, .gt-platz, .kg-platz, .sn-platz, .fu-platz, .wk-platz, .dw-platz, .hb-platz, .zd-platz, .hh-platz, .kb-platz, .fw-platz, .bz-platz, .lp-platz, .db-platz, .smr-platz, .stm-platz, .hbr-platz, .ssf-platz, .flz-platz, .tfl-platz, .lht-platz, .dpg-platz, .spk-platz, .pkl-platz, .glw-platz, .trs-platz, .flg-platz, .ebo-platz, .eip-platz, .zds-platz, .sth-platz, .lta-platz, .klz-platz, .tyl-platz, .aps-platz, .mus-platz, .mot-platz, .kal-platz, .zap-platz, .rsp-platz, .jhz-platz, .fux-platz, .dra-platz, .toe-platz, .box-platz, .cha-platz, .abb-platz, .fah-platz, .hos-platz, .pri-platz, .gei-platz, .bur-platz, .kgl-platz, .wfk-platz, .wun-platz, .ohb-platz, .dnr-platz {
   position: absolute;
   inset: 0;
 }
@@ -1149,7 +1149,7 @@ h2 {
    Form: Ihre Fläche ist die ganze Spielfläche, ohne Seitenverhältnis. */
 .hd-feld, .zs-feld, .bh-feld,
 .jg-feld, .ts-feld, .fs-feld, .hl-feld, .fm-feld, .nj-feld, .fd-feld, .sw-feld, .wl-feld, .kw-feld, .sh-feld, .ek-feld, .ff-feld,
-.gl-feld, .zr-feld, .am-feld, .fe-feld, .fk-feld, .zf-feld, .fh-feld, .kn-feld, .es-feld, .gw-feld, .kf-feld, .dl-feld, .sm-feld, .bf-feld, .mr-feld, .sg-feld, .sb-feld, .wa-feld, .pw-feld, .lb-feld, .gt-feld, .kg-feld, .sn-feld, .hk-feld, .fu-feld, .wk-feld, .dw-feld, .hb-feld, .zd-feld, .di-feld, .hh-feld, .kb-feld, .fw-feld, .bz-feld, .lp-feld, .db-feld, .smr-feld, .stm-feld, .hbr-feld, .ssf-feld, .flz-feld, .tfl-feld, .lht-feld, .dpg-feld, .spk-feld, .pkl-feld, .glw-feld, .trs-feld, .flg-feld, .ebo-feld, .eip-feld, .zds-feld, .sth-feld, .lta-feld, .klz-feld, .tyl-feld, .aps-feld, .mus-feld, .mot-feld, .kal-feld, .zap-feld, .rsp-feld, .jhz-feld, .fux-feld, .dra-feld, .toe-feld, .box-feld, .cha-feld, .abb-feld, .fah-feld, .hos-feld, .pri-feld, .gei-feld, .bur-feld, .kgl-feld, .wfk-feld, .wun-feld, .dnr-feld {
+.gl-feld, .zr-feld, .am-feld, .fe-feld, .fk-feld, .zf-feld, .fh-feld, .kn-feld, .es-feld, .gw-feld, .kf-feld, .dl-feld, .sm-feld, .bf-feld, .mr-feld, .sg-feld, .sb-feld, .wa-feld, .pw-feld, .lb-feld, .gt-feld, .kg-feld, .sn-feld, .hk-feld, .fu-feld, .wk-feld, .dw-feld, .hb-feld, .zd-feld, .di-feld, .hh-feld, .kb-feld, .fw-feld, .bz-feld, .lp-feld, .db-feld, .smr-feld, .stm-feld, .hbr-feld, .ssf-feld, .flz-feld, .tfl-feld, .lht-feld, .dpg-feld, .spk-feld, .pkl-feld, .glw-feld, .trs-feld, .flg-feld, .ebo-feld, .eip-feld, .zds-feld, .sth-feld, .lta-feld, .klz-feld, .tyl-feld, .aps-feld, .mus-feld, .mot-feld, .kal-feld, .zap-feld, .rsp-feld, .jhz-feld, .fux-feld, .dra-feld, .toe-feld, .box-feld, .cha-feld, .abb-feld, .fah-feld, .hos-feld, .pri-feld, .gei-feld, .bur-feld, .kgl-feld, .wfk-feld, .wun-feld, .ohb-feld, .dnr-feld {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -4303,6 +4303,93 @@ h2 {
 .dnr-balken { position: relative; width: min(46%, 220px); height: 5px; border-radius: 3px; overflow: hidden; background: rgb(255 240 215 / 0.16); }
 .dnr-balken::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #f2b465; transform: scaleX(var(--k, 0)); transform-origin: 0 50%; transition: transform 0.2s ease-out; }
 /* === Döner – Ende ================================================================= */
+
+/* === Ohne Bremsen (ohne-bremsen.js) – Anfang ================================== */
+/* Das Bild reicht auch am Computer bis ganz hinauf: Die Leiste schwebt über dem
+   Himmel, wie sonst nur auf dem Handy. Was über dem Bild steht, ist gross, schräg
+   und schmal; die Farbe wechselt mit der Welt (data-welt). */
+.ohb-stage {
+  --cm-accent: #C4452F;
+  --cm-accent-dark: #7c2417;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.ohb-stage .cm-play { top: 0; padding: 0; }
+.ohb-stage[data-phase="intro"] .cm-title { opacity: 0; }
+.ohb-stage .cm-title { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+.ohb-stage .cm-count {
+  padding: 4px 12px 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  text-shadow: none;
+}
+.ohb-feld {
+  --farbe: #ffb52e;
+  --farbe2: #fff3d6;
+  width: 100%;
+  background: #0b0a10;
+  color: #fff;
+  font-family: "Avenir Next Condensed", "Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+.ohb-feld[data-welt="1"] { --farbe: #ff5a1f; --farbe2: #ffe0c4; }
+.ohb-feld[data-welt="2"] { --farbe: #4fe0c8; --farbe2: #defcff; }
+.ohb-feld[data-welt="3"] { --farbe: #ffd447; --farbe2: #fff4c9; }
+.ohb-feld[data-welt="4"] { --farbe: #7fc4ff; --farbe2: #e6f4ff; }
+.ohb-bild { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.ohb-hud, .ohb-start, .ohb-pause {
+  position: absolute;
+  inset: 0;
+  padding: calc(var(--cm-oben) + 8px) calc(var(--safe-right) + 18px) calc(var(--safe-bottom) + 16px) calc(var(--safe-left) + 18px);
+  pointer-events: none;
+}
+.ohb-hud { opacity: 0; transition: opacity 0.25s; }
+.ohb-feld[data-zustand="faehrt"] .ohb-hud, .ohb-feld[data-zustand="pause"] .ohb-hud { opacity: 1; }
+.ohb-mal { height: 1em; font-size: clamp(22px, 3.4vmin, 42px); line-height: 1; font-weight: 800; font-style: italic; color: var(--farbe); opacity: 0; transition: opacity 0.2s; }
+.ohb-mal.an { opacity: 1; }
+.ohb-schweben { margin-top: 8px; font-size: clamp(16px, 2.6vmin, 36px); font-weight: 600; font-style: italic; }
+.ohb-schwebe { animation: ohb-rein 1.5s cubic-bezier(0.2, 0.9, 0.3, 1) both; line-height: 1.3; }
+.ohb-schwebe b { color: var(--farbe); font-weight: 800; }
+@keyframes ohb-rein { 0% { opacity: 0; transform: translateX(-24px); } 12% { opacity: 1; transform: none; } 72% { opacity: 1; } 100% { opacity: 0; } }
+.ohb-unten { position: absolute; left: 0; right: 0; bottom: 0; padding: inherit; padding-top: 0; display: flex; justify-content: space-between; align-items: flex-end; }
+/* Beim Zuschauen liegt unten der Balken zum Spulen (geist.js) */
+.ohb-stage[data-zuschauen] .ohb-unten { bottom: 62px; }
+.ohb-vorrat { position: relative; }
+.ohb-verlust { position: absolute; left: 0; bottom: 100%; margin-bottom: 4px; font-size: clamp(38px, 10vmin, 150px); font-weight: 900; font-style: italic; line-height: 1; color: #ff4b2b; opacity: 0; }
+.ohb-verlust.an { animation: ohb-faellt 1.15s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes ohb-faellt { 0% { opacity: 0; transform: translateY(-46px) scale(1.7); } 14% { opacity: 1; transform: none; } 65% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(16px); } }
+.ohb-kaese { display: grid; grid-template-columns: repeat(6, auto); gap: 5px 6px; }
+.ohb-kaese i { width: clamp(18px, 3.4vmin, 52px); height: clamp(18px, 3.4vmin, 52px); border-radius: 50%; background: radial-gradient(circle at 38% 32%, #ffe08a, #f0a92c 62%, #a8641a); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); transition: transform 0.35s cubic-bezier(0.3, 1.8, 0.5, 1), opacity 0.3s; }
+.ohb-kaese i.weg { transform: scale(0.35); opacity: 0.28; filter: grayscale(1); }
+.ohb-fahrt { text-align: right; font-style: italic; line-height: 0.85; }
+.ohb-tempo { font-size: clamp(40px, 10vmin, 78px); font-weight: 800; font-variant-numeric: tabular-nums; }
+.ohb-fahrt span { display: block; margin-top: 5px; font-size: clamp(12px, 2.4vmin, 17px); font-weight: 600; color: var(--farbe2); }
+.ohb-ansage { position: absolute; left: 50%; top: max(20%, calc(var(--cm-oben) + 40px)); width: 94%; text-align: center; pointer-events: none; font-size: min(13.5vw, 118px); line-height: 0.92; font-weight: 900; font-style: italic; letter-spacing: -0.02em; transform: translate(-50%, -50%); opacity: 0; text-shadow: 0 0 34px var(--farbe), 0 5px 0 rgba(0, 0, 0, 0.35), 0 10px 40px rgba(0, 0, 0, 0.6); }
+.ohb-ansage.an { animation: ohb-wucht 1.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes ohb-wucht { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); } 9% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 78% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.14); } }
+.ohb-start { display: flex; flex-direction: column; justify-content: flex-end; opacity: 0; background: linear-gradient(to top, rgba(8, 7, 14, 0.82), rgba(8, 7, 14, 0) 58%); transition: opacity 0.2s; }
+.ohb-feld[data-zustand="laden"] .ohb-start { opacity: 1; background: #0b0a10; }
+.ohb-feld[data-zustand="titel"] .ohb-start { opacity: 1; }
+.ohb-titel { font-size: min(19vw, 27vh, 190px); line-height: 0.8; font-weight: 900; font-style: italic; letter-spacing: -0.035em; text-wrap: balance; }
+.ohb-start p { max-width: 34em; margin: 16px 0 0; padding: 0; border: 0; background: none; box-shadow: none; text-align: left; font-size: clamp(16px, 3.6vmin, 24px); font-weight: 600; line-height: 1.3; color: #fff; text-shadow: inherit; }
+.ohb-start .ohb-regel { margin-top: 6px; font-size: clamp(14px, 3vmin, 19px); font-weight: 500; color: var(--farbe2); }
+.ohb-lade { width: min(420px, 70vw); height: 4px; margin-top: 18px; background: rgba(255, 255, 255, 0.18); }
+.ohb-balken { height: 100%; background: var(--farbe); transform-origin: left; transform: scaleX(0); transition: transform 0.2s; }
+.ohb-feld:not([data-zustand="laden"]) :is(.ohb-laden, .ohb-lade), .ohb-feld[data-zustand="laden"] :is(.ohb-prompt, .ohb-regel), .ohb-feld[data-fehler] .ohb-lade { display: none; }
+.ohb-pause { display: none; place-items: center; background: rgba(8, 7, 14, 0.62); font-size: min(12vw, 74px); font-weight: 900; font-style: italic; line-height: 1; text-align: center; }
+.ohb-feld[data-zustand="pause"] .ohb-pause { display: grid; }
+@media (max-height: 420px) {
+  .ohb-start p { margin-top: 8px; }
+  .ohb-start .ohb-regel { margin-top: 2px; }
+  .ohb-schweben { margin-top: 4px; }
+}
+/* === Ohne Bremsen – Ende ======================================================== */
 
 
 
