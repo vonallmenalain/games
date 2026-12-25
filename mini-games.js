@@ -167,7 +167,7 @@
     { id: "potteryWheel", seite: "toepferscheibe", page: "toepferscheibe" },
     { id: "boxingBooth", seite: "boxbude", page: "boxbude" },
     { id: "champagneTray", seite: "champagner", page: "champagner" },
-    { id: "wreckingBall", seite: "abbruchbirne", page: "abbruchbirne" },
+    { id: "wreckingBall", seite: "abbruch", page: "abbruch" },
     { id: "flagThrow", seite: "fahnenschwinger", page: "fahnenschwinger" },
     { id: "swissWrestling", seite: "hosenlupf", page: "hosenlupf" },
     { id: "primaDonna", seite: "primadonna", page: "primadonna" },
@@ -428,7 +428,7 @@
     // Champagner: Ein Silbertablett voller Champagnerschalen durch den Ballsaal der Zwanzigerjahre: ausweichen,
     // servieren, nichts verschütten; echte Glasphysik, 3D in Art déco.
     champagneTray: 9,
-    // Abbruchbirne: Eine Abbruchkugel am Kran: Schwung holen und Häuser einreissen; echtes Pendel, frei geführt,
+    // Abbruch: Eine Abbruchkugel am Kran: Schwung holen und Häuser einreissen; echtes Pendel, frei geführt,
     // Plakatfarben der Sechziger, vom Sommertag bis in die Nacht.
     wreckingBall: 9,
     // Fahnenschwinger: Eine Fahne schwingen, werfen und am Griff fangen; ein starrer Stock mit Trägheit und Drall,
@@ -796,8 +796,8 @@
     // Zuschauen neu.
     kiteFight: { fassung: "d1", eingabe: "c" },
     // Töpferscheibe: Aus der Saat entstehen dieselben Bestellungen; a und b halten für jede Probe, wohin
-    // die Hand den Rand zog, c, ob sie am Ton war und wie es endete.
-    potteryWheel: { fassung: "t1", eingabe: "abc" },
+    // die Hand den Rand zog, c, ob sie am Ton war und wie es endete. Fassung t2: ohne die Katze.
+    potteryWheel: { fassung: "t2", eingabe: "abc" },
     // Boxbude: c hält je Probe die Eingaben der drei Schritte (1, 2 Schlag, 3, 4 weichen, 5 ducken, 6 bis
     // 8 dasselbe aus einem Tipp heraus; je Schritt eine Stelle zur Basis 9, +729 am Ende); aus Saat und
     // Eingaben entsteht der Kampf neu. a zählt nur mit, b ist der wievielte Gegner.
@@ -805,7 +805,7 @@
     // Champagner: a wohin die Hand will (mm), b wo der Kellner geht (cm), c 1 = hier war Schluss; aus Saat
     // und Hand entsteht der Lauf neu.
     champagneTray: { fassung: "c1", eingabe: "a" },
-    // Abbruchbirne: a wohin die Hand die Laufkatze führt (je 6 cm), b das Seil (je 8 cm), c wie weit der
+    // Abbruch: a wohin die Hand die Laufkatze führt (je 6 cm), b das Seil (je 8 cm), c wie weit der
     // Kran ist (Dezimeter); aus Saat und Hand entsteht der Lauf neu.
     wreckingBall: { fassung: "a1", eingabe: "ab" },
     // Fahnenschwinger: a und b, wo der Finger ist (cm), c, ob er in jedem der drei Schritte aufliegt (1,

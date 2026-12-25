@@ -939,7 +939,6 @@
     "toepferscheibe.scherben": { s: "toe-scherben" },
     "toepferscheibe.knistern": { s: "toe-knistern" },
     "toepferscheibe.aechzen": { s: "toe-aechzen" },
-    "toepferscheibe.katze": { s: "toe-katze" },
     "toepferscheibe.klatsch": { s: "toe-klatsch" },
     // Boxbude: Drehorgel, Leder auf Backe, Bauch und Kinn, Luftzug, Gong, und
     // jeder Gegner mit seinem Laut.
@@ -971,7 +970,7 @@
     "champagner.dackel": { s: "wuff" },
     "champagner.trommel": { s: "trommelwirbel" },
     "champagner.knall": { s: "knall" },
-    // Abbruchbirne: Stein, Holz und Glas brechen verschieden, der Einsturz
+    // Abbruch: Stein, Holz und Glas brechen verschieden, der Einsturz
     // grollt, der Schutt prasselt, das Seil ächzt.
     "abbruchbirne.diesel": { s: "a-abb-diesel", schleife: true },
     "abbruchbirne.seil": { s: "a-abb-seil", schleife: true },
@@ -1939,18 +1938,6 @@
       ton(132 * h, t, { typ: "sawtooth", f2: 196 * h, gleit: 0.1, a: 0.03, h: 0.03, r: 0.12, laut: 0.2, tief: 900, vib: 31 });
       rausch(t, { dauer: 0.15, f: 520 * h, f2: 880 * h, q: 6, a: 0.04, r: 0.08, laut: 0.3 });
     },
-    // Die Katze: ein kurzes, fragendes Miauen im Sprung und die Pfoten auf dem
-    // Tisch.
-    "toe-katze": (t) => {
-      const c = ctx.createOscillator(), fl = filter("bandpass", 900, 3), g = ctx.createGain();
-      c.type = "sawtooth";
-      c.frequency.setValueAtTime(520, t); c.frequency.linearRampToValueAtTime(760, t + 0.1); c.frequency.linearRampToValueAtTime(600, t + 0.3);
-      fl.frequency.setValueAtTime(800, t); fl.frequency.linearRampToValueAtTime(1900, t + 0.13); fl.frequency.linearRampToValueAtTime(950, t + 0.3);
-      huelle(g, t, 0.045, 0.1, 0.17, 0.5);
-      c.connect(fl).connect(g).connect(bus);
-      c.start(t); c.stop(t + 0.4);
-      for (const s of [0.19, 0.235]) { ton(150, t + s, { f2: 80, gleit: 0.04, r: 0.06, laut: 0.4 }); rausch(t + s, { dauer: 0.03, typ: "lowpass", f: 700, r: 0.03, laut: 0.24 }); }
-    },
     // Leder auf Backe: ein heller, kurzer Klatsch, darunter gibt die Backe
     // nach. o.fest ist der Kinnhaken: tiefer im Körper, und die Sterne klingeln.
     "box-backe": (t, o) => {
@@ -2860,7 +2847,7 @@
     knirsch: 12.6, eiswuerfel: 10.6,
     hackbrett: 3.4, "hackbrett-fehl": 1.0, klavier: -1.5, frucht: 0.8, klinge: 3.9, hui: -3.1,
     "dra-zug": 8.1, "dra-schnitt": -0.9, "dra-tabla": -3, "dra-jubel": 3.8, "dra-stoss": 3.3, "dra-zielt": 1.3, "dra-riss": 3.5, "dra-tauben": 5.4, "dra-feuerwerk": -1.2,
-    "toe-fassen": 6.8, "toe-klumpen": -5, "toe-klatsch": -5.8, "toe-ofen": -0.9, "toe-klang": -1.7, "toe-singen": -2.5, "toe-scherben": 2.7, "toe-knistern": 12, "toe-aechzen": 3.2, "toe-katze": 0.6,
+    "toe-fassen": 6.8, "toe-klumpen": -5, "toe-klatsch": -5.8, "toe-ofen": -0.9, "toe-klang": -1.7, "toe-singen": -2.5, "toe-scherben": 2.7, "toe-knistern": 12, "toe-aechzen": 3.2,
     "box-backe": -4.1, "box-bauch": -4.3, "box-deckung": -1.4, "box-wumms": -7.5, "box-hepp": -0.6, "box-eigen": 9.5, "box-gong": -3.4,
     "cha-glas": 0.3, "cha-scherben": 2.6, "cha-serviert": 3.9, "cha-nachschub": 4.2, "cha-prosit": -0.3, "cha-krach": 1.4, "cha-schluss": -1.3, "cha-tusch": 2.1, "cha-stampf": -4.9, "cha-horn": -1.5,
     "abb-stein": -10.5, "abb-holz": -5, "abb-glas": -1.5, "abb-einsturz": -12, "abb-schutt": 9, "abb-knarren": 4, "abb-klavier": -3.8, "abb-blech": -5,

@@ -13,7 +13,7 @@ export default {
     st.neuling = false;
     H.autopilot({ warten: 0.2, eile: 1.2 });
     H.losGehts();
-    for (const t of ["exz", "katze", "weich", "kurz", "lampe"]) st.gezeigt.add(t);
+    for (const t of ["exz", "weich", "kurz", "lampe"]) st.gezeigt.add(t);
     for (let n = 0; n < 9000 && st.S.k < 8 && !st.endet; n += 1) H.takt(1 / 60);
   },
   vorlauf: 300,

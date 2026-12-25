@@ -158,7 +158,7 @@
     { id: "potteryWheel", titel: "Töpferscheibe", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.toepferscheibe", einheit: "Punkte" },
     { id: "boxingBooth", titel: "Boxbude", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.boxbude", einheit: "Punkte" },
     { id: "champagneTray", titel: "Champagner", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.champagner", einheit: "Punkte" },
-    { id: "wreckingBall", titel: "Abbruchbirne", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.abbruchbirne", einheit: "Punkte" },
+    { id: "wreckingBall", titel: "Abbruch", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.abbruchbirne", einheit: "Punkte" },
     { id: "flagThrow", titel: "Fahnenschwinger", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.fahnenschwinger", einheit: "Punkte" },
     { id: "swissWrestling", titel: "Hosenlupf", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.hosenlupf", einheit: "Punkte" },
     { id: "primaDonna", titel: "Primadonna", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.primadonna", einheit: "Punkte" },

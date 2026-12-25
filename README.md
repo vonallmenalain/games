@@ -9157,7 +9157,8 @@ ihrer Rechnung, das Bild ohne WebGL, ein eigener Lauf zweimal angeschaut.
 ### Töpferscheibe (Dezember 2026)
 
 `toepferscheibe.js`, Seite `/toepferscheibe`, Spiel `potteryWheel`, Einheit
-«Punkte», Fassung `t1`.
+«Punkte», Fassung `t2` (bis `t1` sprang noch eine Katze auf den Tisch; jene Läufe
+lassen sich nicht mehr anschauen).
 
 **Regel.** Auf der Scheibe liegt ein nasser Klumpen, dahinter leuchtet der
 Umriss der Bestellung. Man zieht den Rand mit dem Finger hinauf und folgt dem
@@ -9192,7 +9193,6 @@ Satz und länger nassem Ton:
 | --- | --- |
 | 1–4 | Schale, Becher, Vase, Flasche |
 | 5 | der Ton sitzt nicht mittig, der Umriss pendelt – mitgehen |
-| 7 | die Katze: Sie lauert vorn am Tisch und springt, wenn der Rand die Pfote erreicht; der Stoss schwingt aus |
 | 8 | weicher Ton: träge, früher lenken |
 | 10 | der Umriss erlischt nach 1,9 s (später 1,15 s) |
 | 12, 13 | Zwillinge: dieselbe Form noch einmal, ohne Umriss |
@@ -9206,15 +9206,15 @@ trocknet mit 0,36 Einheiten je Sekunde beim ersten, 1,02 beim zehnten, 1,5 beim
 zwanzigsten und 3,9 beim fünfzigsten Gefäss; schneller als 3,6 lässt er sich nicht
 ziehen. Zugleich schrumpft, was als «auf der Linie» gilt, von 0,18 auf 0,05.
 Nachgebildete Menschen (sie zittern, reagieren 220–300 ms verzögert, schneiden
-Kurven, lesen Neues erst) kommen in je 100 Welten so weit (10 / 50 / 90 %):
+Kurven, lesen Neues erst) kommen in je 200 Welten so weit (10 / 50 / 90 %):
 
 | | Sekunden | Punkte (Mitte) | Gefässe |
 | --- | --- | --- | --- |
-| erstes Mal | 22 / 31 / 40 | 37 | 6 |
-| Neuling | 37 / 46 / 61 | 85 | 10 |
-| geübt | 48 / 69 / 90 | 293 | 20 |
-| Könner | 75 / 93 / 127 | 863 | 33 |
-| Pilot | 85 / 131 / 161 | 2015 | 53 |
+| erstes Mal | 23 / 36 / 42 | 42 | 8 |
+| Neuling | 33 / 48 / 62 | 123 | 13 |
+| geübt | 47 / 66 / 90 | 285 | 20 |
+| Könner | 76 / 105 / 131 | 1005 | 40 |
+| Pilot | 100 / 145 / 178 | 2650 | 64 |
 
 Nichts tun oder nur halten: 4,1 s, 0 Punkte. Gerade hinauf, hochreissen, hämmern:
 unter 9 s, höchstens 21 Punkte.
@@ -9233,7 +9233,7 @@ Bilder, sinkt die Auflösung (`gueteTakt`); ohne WebGL (`?ohnegl`) malt eine
 einfachere Fassung dasselbe Spiel mit Canvas 2D. Mit `prefers-reduced-motion`
 rüttelt nichts.
 
-**Klang.** Zehn eigene Klänge und drei Kulissen (`toe-…`, `a-toe-…` in `klang.js`):
+**Klang.** Neun eigene Klänge und drei Kulissen (`toe-…`, `a-toe-…` in `klang.js`):
 Die Scheibe surrt höher, je schneller sie dreht, und stolpert, wenn der Ton eiert;
 die Hand gleitet nass; der Ofen faucht; jedes fertige Gefäss klingt angeschlagen
 nach seinem Rauminhalt, bauchig tief, schlank hell, auf einer Fünftonleiter. Tags
@@ -9450,7 +9450,11 @@ Neues steht an seiner Stelle und jede Reihe lässt eine Gasse, das Tablett hält
 sanfte Hände aus und scharfe nicht; dazu Serie, Bar, der versteckte Kniff,
 Finger, Maus und Tasten, die Tafel, `?ohnegl` und zweimal Zuschauen.
 
-### Abbruchbirne (Dezember 2026)
+### Abbruch (Dezember 2026)
+
+Bis zum 25. Dezember 2026 hiess es «Abbruchbirne» unter `/abbruchbirne`;
+`netlify.toml` leitet die alte Adresse weiter. Bestenliste (`wreckingBall`),
+Speicher- und Klangnamen sind dieselben geblieben.
 
 **Die Idee.** Ein riesiger Kran fährt von selbst die Strasse entlang, an seiner
 Laufkatze hängt eine tonnenschwere Kugel. Häuser mit rotem Kreuz müssen weg,
