@@ -886,16 +886,29 @@
       auswahl = auswahl.filter((e) => !e.lage || (n += 1) % 2 === 0);
       if (auswahl.length === vorher) break;
     }
-    return "";
+    // Immer noch zu lang – ein Lauf mit über tausend Handgriffen (Döner, bis
+    // Dezember 2026 gab es keinen). Dann stehen die Spalten als Text da, wie
+    // die der Läufe mit Uhr (alsText): halb so lang, und es fehlt nichts.
+    const z = {};
+    ZUG_SPALTEN.forEach((k) => {
+      const werte = auswahl.map((e) => e[k]);
+      if (k === "t" || werte.some((x) => x !== 0)) z[k] = alsText(werte);
+    });
+    const text = auswahl.length ? JSON.stringify({ ...basis, z }) : "";
+    return text.length <= BAHN_MAX ? text : "";
   }
 
   function entpackeZuege(bahn) {
     let d = null;
     try { d = JSON.parse(String(bahn || "")); } catch { return null; }
     const z = d?.z;
-    if (!z || !Array.isArray(z.t) || !z.t.length) return null;
-    const n = z.t.length;
-    const spalte = (k) => (Array.isArray(z[k]) && z[k].length === n ? summen(z[k].map(ganzeZahl)) : new Array(n).fill(0));
+    if (!z) return null;
+    // Eine Spalte steht als Liste von Schritten da oder, bei sehr langen
+    // Läufen, als Text (packeZuege).
+    const lies = (k) => (typeof z[k] === "string" ? ausText(z[k]) : Array.isArray(z[k]) ? summen(z[k].map(ganzeZahl)) : null);
+    const n = lies("t")?.length || 0;
+    if (!n) return null;
+    const spalte = (k) => { const l = lies(k); return l?.length === n ? l : new Array(n).fill(0); };
     const [t, a, b, c, p] = ZUG_SPALTEN.map(spalte);
     return {
       proben: t.map((zeit, i) => ({ t: zeit, a: a[i], b: b[i], c: c[i], p: p[i] })),

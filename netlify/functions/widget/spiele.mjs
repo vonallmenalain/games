@@ -117,4 +117,5 @@ export const SPIELE = {
   "falconDive": ["Wanderfalke", "Punkte"],
   "sparklers": ["Wunderkerzen", "Punkte"],
   "noBrakes": ["Ohne Bremsen", "Punkte"],
+  "kebabStand": ["Döner", "Franken"],
 };

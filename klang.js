@@ -1133,6 +1133,51 @@
     "wunderkerzen.glocken": { s: "wun-glocken" },
     "wunderkerzen.jubel": { s: "wun-jubel" },
     "wunderkerzen.ende": { s: "wun-ende" },
+    // Döner: Rolle und Grill brutzeln, draussen murmelt der Platz, die Sauce
+    // läuft, solange man drückt, und wenn ein Brot raucht, zischt und knackt es.
+    "doener.grill": { d: "doener-brutzeln", schleife: true },
+    "doener.strasse": { d: "doener-strasse", schleife: true },
+    "doener.sauce": { d: "doener-sauce", schleife: true },
+    "doener.rauch": { s: "a-dnr-rauch", schleife: true },
+    // Handgriffe
+    "doener.saebel": { d: "doener-saebel" },
+    "doener.salat": { d: "doener-salat1" },
+    "doener.salatzwei": { d: "doener-salat2" },
+    "doener.tomate": { d: "doener-tomate" },
+    "doener.matsch": { d: "doener-matsch" },
+    "doener.schaelen": { d: "doener-schaelen" },
+    "doener.zwiebel": { d: "doener-zwiebel" },
+    "doener.dose": { d: "doener-dose1" },
+    "doener.dosezwei": { d: "doener-dose2" },
+    "doener.dosedrei": { d: "doener-dose3" },
+    "doener.dosendeckel": { d: "doener-dosendeckel" },
+    "doener.mais": { d: "doener-mais" },
+    "doener.brot": { d: "doener-brot" },
+    "doener.fuellen": { d: "doener-fuellen" },
+    "doener.papier": { d: "doener-papier" },
+    "doener.muell": { d: "doener-muell" },
+    "doener.tee": { d: "doener-tee" },
+    "doener.kasse": { d: "doener-kasse" },
+    "doener.aufsbrett": { s: "dnr-aufsbrett" },
+    "doener.deckel": { s: "dnr-deckel" },
+    "doener.nein": { s: "dnr-nein" },
+    // Vor dem Fenster
+    "doener.tram": { d: "doener-tram" },
+    "doener.cartuer": { d: "doener-cartuer" },
+    "doener.hund": { d: "doener-hund" },
+    "doener.toeffli": { d: "doener-toeffli" },
+    "doener.trychler": { d: "doener-trychler" },
+    "doener.rollladen": { d: "doener-rollladen" },
+    "doener.fans": { d: "doener-fans" },
+    // Die Kundschaft: ungeduldig, verärgert, zufrieden – die Kuh kann nur eines
+    "doener.ahem": { d: "doener-ahem" },
+    "doener.seufz": { d: "doener-seufz" },
+    "doener.knurr": { d: "doener-knurr" },
+    "doener.empoert": { d: "doener-empoert" },
+    "doener.hallo": { d: "doener-hallo" },
+    "doener.mmh": { d: "doener-mmh1" },
+    "doener.mmhfrau": { d: "doener-mmh2" },
+    "doener.kuh": { d: "doener-kuh" },
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -1199,6 +1244,7 @@
     marbleMaze: "kugellabyrinth",
     falconDive: "wanderfalke",
     sparklers: "wunderkerzen",
+    kebabStand: "doener",
   };
 
   // ---------------------------------------------------------------------------
@@ -2705,6 +2751,12 @@
       for (let i = 0; i < 6; i += 1) rausch(t + 0.25 + Math.random() * 0.7, { dauer: 0.008, f: 2700 + Math.random() * 1500, q: 3, a: 0.0006, r: 0.007, laut: 0.24 });
       ton(note(57), t + 0.05, { typ: "triangle", a: 0.02, h: 0.12, r: 0.4, laut: 0.16 }); ton(note(50), t + 0.34, { typ: "triangle", a: 0.02, h: 0.2, r: 0.7, laut: 0.2 }); ton(note(38), t + 0.34, { a: 0.02, h: 0.2, r: 0.7, laut: 0.16 });
     },
+    // Döner: Gemüse kommt aufs Holzbrett – ein kurzer, trockener Schlag.
+    "dnr-aufsbrett": (t, o) => { const h = Number(o?.hoehe) || 1; ton(210 * h, t, { f2: 128 * h, gleit: 0.05, a: 0.001, r: 0.09, laut: 0.5 }); ton(545 * h, t, { typ: "triangle", a: 0.001, r: 0.035, laut: 0.16 }); rausch(t, { dauer: 0.03, f: 1250 * h, q: 0.8, a: 0.0006, r: 0.026, laut: 0.4 }); },
+    // Döner: Der Blechdeckel geht vom Behälter – er schabt am Rand und klingt nach.
+    "dnr-deckel": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.12, f: 2600 * h, f2: 5200 * h, q: 1.2, a: 0.02, r: 0.08, laut: 0.24 }); [[1240, 0.11, 0.34], [2015, 0.08, 0.26], [3350, 0.05, 0.18], [4710, 0.03, 0.12]].forEach(([f, l, r]) => ton(f * h, t + 0.1, { a: 0.001, r, laut: l })); rausch(t + 0.1, { dauer: 0.02, f: 3800, q: 0.7, a: 0.0006, r: 0.016, laut: 0.3 }); },
+    // Döner: Geht jetzt nicht – zweimal mit dem Knöchel aufs Holz.
+    "dnr-nein": (t, o) => { const h = Number(o?.hoehe) || 1; [0, 0.09].forEach((s, i) => { ton((190 - 26 * i) * h, t + s, { f2: 120 * h, gleit: 0.04, a: 0.001, r: 0.07, laut: 0.5 }); rausch(t + s, { dauer: 0.02, f: 820 * h, q: 1, a: 0.0006, r: 0.017, laut: 0.4 }); }); },
   };
 
   // Eine Hackbrett-Saite (Karplus-Strong): drei Saiten je Chor, ein wenig
@@ -2820,6 +2872,7 @@
     "kgl-klack": -4.8, "kgl-murmel": 1.1, "kgl-plumps": 0, "kgl-krachen": 0.4, "kgl-rand": 6.3, "kgl-rettung": -2.8, "kgl-feder": -3.4, "kgl-glocke": 0,
     "wfk-schlag": -2.8, "wfk-schrei": 6.5, "wfk-oeffnen": -0.9, "wfk-adler": 3.7, "wfk-glocken": 6, "wfk-gischt": 4.6, "wfk-gras": 7.2, "wfk-seil": 5.7, "wfk-auftrieb": 11.4,
     "wun-ton": 1.5, "wun-daneben": 8.3, "wun-ansage": 3.6, "wun-tick": 0.9, "wun-wechsel": 9.9, "wun-rakete": 0.8, "wun-knall": -6.3, "wun-fern": -2.4, "wun-schwach": 0.9, "wun-anzuenden": 0.3, "wun-glocken": 2.4, "wun-jubel": 6.5, "wun-ende": -1.8,
+    "dnr-aufsbrett": -3.3, "dnr-deckel": 6.5, "dnr-nein": -2.6,
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {
@@ -2841,6 +2894,7 @@
     "a-kgl-holz": -5.9, "a-kgl-glas": -6.2, "a-kgl-metall": -6.2, "a-kgl-uhrwerk": 2.4,
     "a-wfk-wind": -3,
     "a-wun-see": 2.3, "a-wun-kerze": -1.7,
+    "a-dnr-rauch": 2.8,
   };
   const db = (x) => Math.pow(10, (x || 0) / 20);
 
@@ -3644,6 +3698,16 @@
         for (let i = 0; i < n; i += 1) rausch(jetzt + 0.004 + Math.random() * 0.04, { dauer: 0.008 + Math.random() * 0.012, f: (1500 + 4600 * k) * (0.7 + 0.8 * Math.random()), q: 1.5, a: 0.0006, r: 0.008, laut: (0.12 + 0.16 * Math.random()) * (0.6 + 0.4 * k), ziel: aus });
       }, 45);
       return { setze: (w) => { k = Math.max(0, Math.min(1, w)); glatt(hp.frequency, 2600 + 2400 * k, 0.1); } };
+    }),
+    // Döner: Ein Brot brennt an – es zischt und knackt, je länger, desto mehr.
+    "a-dnr-rauch": () => schleifeBauen(({ aus, merke, takt }) => {
+      const s = merke(rauschQuelle()), bp = filter("bandpass", 3400, 0.7), g = verst(0.05); s.connect(bp).connect(g).connect(aus);
+      let k = 0.5;
+      takt(() => {
+        glatt(g.gain, (0.05 + 0.2 * k) * (0.6 + 0.8 * Math.random()), 0.04);
+        if (Math.random() < 0.2 + 0.6 * k) rausch(ctx.currentTime + 0.004 + Math.random() * 0.05, { dauer: 0.012, f: 1500 + 2600 * Math.random(), q: 1.8, a: 0.0006, r: 0.011, laut: 0.24 + 0.3 * Math.random(), ziel: aus });
+      }, 60);
+      return { setze: (w) => { k = Math.max(0, Math.min(1, w)); glatt(bp.frequency, 4200 - 1500 * k, 0.1); } };
     }),
   };
 

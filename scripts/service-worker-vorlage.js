@@ -21,13 +21,15 @@ const CORE_ASSETS = __DATEIEN__;
 // andere in CORE_ASSETS ist der Rahmen, den alle Seiten teilen.
 const SPIEL_DATEIEN = __SPIELE__;
 
-// Je Spielseite die grossen Dateien daneben: Bilder, Modelle und Klänge von
-// «Ohne Bremsen», gut 16 MB. Sie liegen in einem eigenen Zwischenspeicher, den
-// eine neue Fassung der App nicht wegwirft – neu geholt werden sie erst, wenn
-// ihre eigene Nummer (stand) steigt. In die Installation kommen sie nicht:
-// Geholt werden sie beim Spielen, oder wenn ein Turnier das Spiel enthält.
+// Je Spielseite der Ordner mit ihren grossen Dateien: Bilder, Modelle und Klänge
+// von «Ohne Bremsen», gut 16 MB, und die Bilder von «Döner», knapp 6 MB. Sie
+// liegen in einem eigenen Zwischenspeicher, den eine neue Fassung der App nicht
+// wegwirft – neu geholt werden sie erst, wenn ihre eigene Nummer (stand)
+// steigt. In die Installation kommen sie nicht: Geholt werden sie beim Spielen,
+// oder wenn ein Turnier das Spiel enthält.
 const GROSSE_DATEIEN = __GROSSE__;
 const GROSS_NAME = "grosse-dateien";
+const grossOrdner = (pfad) => Object.values(GROSSE_DATEIEN).find((g) => pfad.startsWith(g.ordner));
 let grossVoll = false; // kein Platz mehr auf dem Gerät: nicht immer wieder holen
 
 // So viele Dateien auf einmal. Bis Oktober 2026 holte der Service Worker
@@ -137,7 +139,7 @@ async function grosseAufraeumen() {
   const cache = await caches.open(GROSS_NAME);
   for (const request of await cache.keys()) {
     const wo = new URL(request.url);
-    if (GROSSE_DATEIEN[wo.pathname.split("/")[1]]?.stand !== wo.search) await cache.delete(request);
+    if (grossOrdner(wo.pathname)?.stand !== wo.search) await cache.delete(request);
   }
 }
 
@@ -256,7 +258,7 @@ self.addEventListener("fetch", (event) => {
 
   if (nurVomServer(requestUrl)) return;
 
-  if (GROSSE_DATEIEN[requestUrl.pathname.split("/")[1]] && requestUrl.searchParams.has("v")) {
+  if (requestUrl.searchParams.has("v") && grossOrdner(requestUrl.pathname)) {
     event.respondWith(grosseDatei(event));
     return;
   }

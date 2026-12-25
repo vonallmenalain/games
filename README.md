@@ -10307,6 +10307,91 @@ Genauigkeit, die feste Folge der Wechsel, dass sich jede Figur lange genug
 ankündigt und das Licht nie springt, zwei Finger, Maus mit Tasten, nur Tasten,
 die Tafel mit der Rechnung und zweimal Zuschauen.
 
+### Döner (Dezember 2026)
+
+Ein Imbiss am Platz, und man steht allein hinter der Theke. Links dreht der
+Spiess vor dem Grill, vorne liegen Brett, fünf Behälter, Brotgrill und Saucen,
+am Fenster stehen bis zu vier Leute mit ihren Bons. Eingepackt wird **genau,
+was auf dem Bon steht**. Geht einer ohne Döner, fällt der Rollladen.
+
+**Die Handgriffe** – jede Arbeit hat ihre eigene Bewegung, und zwei Finger
+dürfen zugleich arbeiten:
+
+| Arbeit | Bewegung | gibt |
+| --- | --- | --- |
+| Fleisch | am Spiess von oben nach unten streichen | 1–2 Portionen, nur wo es braun ist |
+| Salat | vier Schnitte, jeder an einer anderen Stelle | 4 |
+| Tomate | drei schnelle Schnitte; zu langsam wird sie zerdrückt | 3 (Matsch: weniger) |
+| Zwiebel | Schale links und rechts abziehen, dann hacken | 5 |
+| Mais | einmal rund um den Dosendeckel fahren | 6 |
+| Brot | Tipp auf den Grill, golden (2,6 s) wieder nehmen; ab 6,8 s raucht es, mit 9 s ist es schwarz | 1 |
+| Sauce | Flasche halten | |
+| Übergeben | den Döner zum Kunden wischen oder ihn antippen | Preis und Trinkgeld |
+
+Ein Tipp auf den Behälter legt eine Portion ins Brot, einer auf die Rohware
+legt sie aufs Brett; von dort darf derselbe Finger gleich weiterschneiden. Ist
+zu viel drin, kommt der Döner ins Loch; fehlt etwas, legt man es nach. Am
+Computer geht alles mit der Maus, dazu die Tasten 1–5 (Behälter), Q W E
+(Saucen, halten), A S (Brote), Leertaste (übergeben), T (Tee) und X (weg).
+
+**Vorarbeiten** ist der Kern: Ein Behälter fasst sechs Portionen, der Warmhalter
+fürs Fleisch vier, und nach 30 s ist geschnittenes Fleisch trocken (dann
+schnappt es der Hund). Nach je sechs bedienten Leuten gibt es ein Glas Tee,
+höchstens zwei; hingestellt bringt es 10 s Geduld.
+
+**Der Umsatz.** 5 Franken für den Döner, einer je Gemüse und Sauce, 3 für doppelt
+Fleisch, dazu 0 bis 5 Franken Trinkgeld, je nachdem, wie viel Geduld noch da
+war.
+
+**Der Abend** hängt nur an der Saat und der Nummer des Kunden (`kunde`). Was neu
+ist, steht fest (`K.NEU`) und wird vorher angesagt:
+
+| Kunde | Tageszeit | neu |
+| --- | --- | --- |
+| 1–9 | Mittag | Tomaten (4), Zwiebeln (6), Mais (8) |
+| 10–18 | Abend | Saucen (10), «ohne …» (12), der Reisecar (15): drei Leute wollen dasselbe |
+| 19–28 | Nacht | die Kuh, die nie Fleisch nimmt (20), doppelt Fleisch (21), Stammgäste mit «Wie immer!» (24), das Match ist aus (25) |
+| ab 29 | Schnee | der Kurier mit zwei Dönern (29), zwei Saucen (31) |
+
+Abstand und Geduld sinken nach `ABSTAND` und `GEDULD`: am Anfang 8,8 s und
+48 s, beim 40. Kunden 3,75 s und 12,6 s, ab dem 76. 1,2 s und 4 s – länger als
+sechs Minuten hält niemand durch, so lange reicht die Aufzeichnung.
+
+Simuliert mit je 40 Abenden und Händen, die Zeit brauchen und sich vergreifen
+(`kern.pilot`, jeweils die Mitte): Neulinge 97 s / 47 Franken, Geübte 158 s /
+179, Könner 290 s / 702, fast fehlerlos 314 s / 933 (längster Abend 329 s).
+Nichts tun endet nach 50 s mit 0 Franken, blind «mit allem und Cocktail» nach
+104 s mit 113. Wer nie vorarbeitet, verliert: Könner kommen dann auf 398 statt
+702 Franken.
+
+**Das Bild** (`bilder/doener/`, gut 90 WebP mit fester `?v=`-Nummer im Skript,
+`STAND`). `ERST` lädt mit Balken vor dem Start, `DANN` im Hintergrund, während
+man schon spielt. `planen` rechnet aus, wo was steht: hoch übereinander, quer
+nebeneinander, beide Male auf einem gemalten Hintergrund, der oben fest und
+unten gestreckt ist. Strasse, Bühne und Rollladen werden je Bildgrösse einmal
+gemalt, alle Teile einmal auf ihre Grösse gerechnet (`stueck`). Der **Spiess**
+ist ein abgewickelter Mantel, in Streifen um den Zylinder gelegt: Wo
+geschnitten wurde, scheint das rohe Fleisch durch und bräunt beim Drehen nach;
+er malt sich nur in jedem zweiten Schritt neu. Figuren haben fünf Felder in
+einem Bild: freundlich, ungeduldig, verärgert, geht, glücklich.
+
+**Klänge** sind Aufnahmen (`klang/doener-*.mp3`). Die Stimmen der Leute sind
+zugleich die Warnung, dass jemand bald geht: höchstens eine aufs Mal, je Gast
+und Stimmung einmal, die dringenden zuerst (`stimme`). Ohne Ton zeigen die
+Gesichter dasselbe.
+
+**Aufzeichnung** (Fassung `z1`): die Handgriffe als Züge, a der Schritt (60 je
+Sekunde), c Nummer und Handgriff (`meldeZug`); im Multiplayer trägt b die drei
+davor, falls einer unterwegs verloren geht. Ein Könner macht über tausend Handgriffe; ist der Lauf dann zu lang für
+die Datenbank, stehen die Spalten als Text da (`geist.js`, `packeZuege`).
+
+**Prüfung** (Block 4g115): dieselbe Saat = derselbe Umsatz, die Dauer je Güte,
+nichts tun und blind spielen, dass alles Neue vorher angesagt ist und die Kuh
+nie Fleisch bestellt, jeder Handgriff einzeln, ein Roboter mit Zeigerereignissen
+auf vier Bildschirmen, die Tasten, die Tafel mit der Rechnung, ein Abend mit
+1300 Handgriffen in der Aufzeichnung, zweimal Zuschauen und der Multiplayer mit verlorenen
+Zügen.
+
 ### Ohne Bremsen (Dezember 2026)
 
 Ein Käselaster rast den Berg hinunter, und die Bremsen sind weg. `/ohne-bremsen`,
