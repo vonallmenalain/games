@@ -10421,8 +10421,9 @@ statt der Fahrt).
   einmal ab, holt `richten` den Laster zurück; die Punkte oben stammen immer aus
   der Aufzeichnung. Geister der anderen gibt es im Bild nicht: Der Laster füllt
   die Strasse, und jeder zweite davor verdeckt das nächste Hindernis.
-* **Ton** kommt über die Bühne wie bei allen Spielen (`audio-core.js`), samt
-  Regler neben dem Ton-Knopf am Computer.
+* **Ton.** Er läuft über den Ausgang der App (`kids.js`): Ein Tipp auf den
+  Ton-Knopf öffnet den gemeinsamen Regler mit Lautstärke und Stumm. Der eigene
+  Regler der Testfahrt (`ohneBremsen.ton`) ist weg.
 * **Die grossen Dateien liegen für sich.** Die gut hundert Bilder, Modelle und
   Klänge in `ohne-bremsen/` lädt nur, wer das Spiel öffnet oder ein Turnier
   damit vorbereitet, und sie überstehen jede neue Fassung (siehe
