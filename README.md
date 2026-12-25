@@ -11595,6 +11595,13 @@ Turniere») zeigen nie eine Woche: Sie hat ihren eigenen Platz.
   «Spiele ändern» (nach Tier, wie im Turnierformular), «Neu würfeln»,
   «Reihenfolge», «Bonusspiel» (Spiel, Tag, Uhrzeit), «Aussetzen» (dann zeigt
   die Startseite in dieser Woche alle Spiele wie früher) und «Öffnen».
+- **Jedes Spiel darf in den Wochencup**, auch eines, das im Bereich «Spiele»
+  noch nicht angehakt ist (seit dem 25. Dezember 2026; vorher standen unter
+  «Spiele ändern» und «Bonusspiel» nur die freigeschalteten). Dort steht dann
+  «nicht freigeschaltet» dabei (`NICHT_FREI`). In seiner Woche spielen es alle;
+  unter «Alle Spiele» und in der Hall of Fame fehlt es, bis es angehakt ist.
+  Von selbst vorgeschlagen («Neu würfeln», neue Wochen) werden weiterhin nur
+  freigeschaltete.
 - **Die Reihenfolge** (seit Dezember 2026): «Reihenfolge» öffnet die Spiele
   der Woche als Liste mit Bildchen – am Griff ⠿ ziehen (Maus oder Finger)
   oder mit ↑ ↓ je einen Platz weiter (auch mit der Tastatur; der Fokus

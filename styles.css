@@ -8887,6 +8887,9 @@ body.adm-dash-offen { overflow: hidden; }
   cursor: pointer;
 }
 .adm-wahl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Mit einer kleinen Zeile unter dem Namen («nicht freigeschaltet», im
+   Wochencup). */
+.adm-wahl-texte { min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.25; }
 
 /* Im Bereich «Spiele» ist nur das Kästchen der Haken – mit etwas Rand, damit
    es sich gut treffen lässt. Das übrige Feld öffnet das Fenster des Spiels. */
