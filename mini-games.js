@@ -4293,6 +4293,9 @@
    *   liveWirt      wo der Knopf «● 3 live» hinkommt (oben im Kopf) – wer
    *                 gerade spielt (spielen); ohne ihn gibt es keinen
    *   liveVorne     ob er dort vorne steht (sonst hinten)
+   *   kachelMarke   die Marke rechts oben auf einer Kachel (markenZeigen)
+   *   etikett       das Etikett links oben auf einer Kachel und über dem
+   *                 Namen (etikettenZeigen) – das Bonusspiel im Wochencup
    *   regal         links vor der Zeile das Regal mit allen Spielen und den
    *                 Filtern (nur die Startseite)
    *
@@ -4316,6 +4319,7 @@
     regal = false,
     oberteil = null,
     kachelMarke = null,
+    etikett = null,
     voll = false,
   }) {
     // --- Oben das Bild, darunter die Leiste ----------------------------------
@@ -4328,7 +4332,11 @@
     const leiste = el("div", "ar-leiste");
     const titelZeile = el("h2", "ar-titel");
     const titelWirt = el("div", "ar-titel-wirt");
-    titelWirt.append(titelZeile);
+    // Über dem Namen, wo ein Spiel ein Etikett trägt (etikett): was es ist –
+    // «Bonusspiel am Wochenende».
+    const titelUeber = el("p", "ar-titel-ueber");
+    titelUeber.hidden = true;
+    titelWirt.append(titelUeber, titelZeile);
     const aktionen = el("div", "ar-aktionen");
     const rang = el("button", "ar-rang");
     rang.type = "button";
@@ -4447,6 +4455,11 @@
         const marke = el("span", "ar-kachel-marke");
         marke.hidden = true;
         k.append(marke);
+      }
+      if (etikett) {
+        const schild = el("span", "ar-kachel-etikett");
+        schild.hidden = true;
+        k.append(schild);
       }
       k.setAttribute("aria-label", titel(spiel));
       k.addEventListener("click", () => waehle(spiel, { von: k, selbst: true }));
@@ -4693,6 +4706,7 @@
       zeigeOben(spiel, richtung);
 
       titelZeile.textContent = titel(spiel);
+      titelUeberZeigen();
       wegZeigen();
       rangKnopf();
       spielenZeigen();
@@ -4978,7 +4992,32 @@
       });
     }
 
+    // Die Etiketten (etikett): was ein Spiel ausser der Reihe ist – das
+    // Bonusspiel des Wochencups. Auf der Kachel links oben, immer (die Marke
+    // rechts wechselt: ab wann, offen, der Platz), und über dem Namen.
+    // { wort, mehr, zeile }: «Bonus», auf breiten Kacheln «Bonusspiel», über
+    // dem Namen «Bonusspiel am Wochenende».
+    function etikettenZeigen() {
+      if (!etikett) return;
+      kacheln.forEach((k, spiel) => {
+        const schild = k.querySelector(".ar-kachel-etikett");
+        const s = etikett(spiel) || null;
+        schild.hidden = !s;
+        schild.replaceChildren(...(s ? [s.wort, el("span", "ar-kachel-etikett-mehr", s.mehr || "")] : []));
+        k.classList.toggle("mit-etikett", Boolean(s));
+        k.setAttribute("aria-label", s ? `${titel(spiel)} – ${s.wort}${s.mehr || ""}` : titel(spiel));
+      });
+      titelUeberZeigen();
+    }
+    function titelUeberZeigen() {
+      const s = etikett?.(aktuell) || null;
+      titelUeber.hidden = !s;
+      // Zwei Teile: Auf dem Handy bricht die Zeile nur dazwischen um.
+      titelUeber.replaceChildren(...(s ? [el("span", "", `${s.wort}${s.mehr || ""}`), ...(s.zeile ? [" ", el("span", "", s.zeile)] : [])] : []));
+    }
+
     passeFilm();
+    etikettenZeigen();
     waehle(reihenfolge.includes(start) ? start : reihenfolge[0], { sofort: true });
 
     return {
@@ -4992,12 +5031,14 @@
         offeneFenster.forEach((z) => z());
         regalTeil?.daten({ listen, geladen, ladefehler });
         markenZeigen();
+        etikettenZeigen();
       },
       neu() {
         if (signal.aborted) return;
         wegZeigen();
         rangKnopf();
         markenZeigen();
+        etikettenZeigen();
       },
       // Ob ein Spiel in der Zeile steht.
       hat(spiel) { return !signal.aborted && reihenfolge.includes(spiel); },

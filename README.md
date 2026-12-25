@@ -11496,6 +11496,27 @@ Spiel der Woche (bis 100). Bis dahin steht auf seiner Kachel, ab wann
 Versuch an (`firestore.rules`, `darfBeginnen`; im Turnier als
 `bonus: { spiel, abMs }`).
 
+Dass es das Bonusspiel ist, steht immer da (seit dem 25. Dezember 2026;
+vorher verschwand «Bonus» von der Kachel, sobald man gespielt hatte, und es
+war nicht klar, woher plötzlich ein sechstes Spiel kam):
+
+- **auf seiner Kachel** ein goldenes Etikett links oben, «Bonusspiel» (auf
+  schmalen «Bonus», auf dem Handy als Streifen am unteren Rand) – vor seinem
+  Beginn, offen und gespielt; rechts daneben wie überall der Platz, «offen»
+  oder ab wann. Quer steht die Kachel ein wenig ab von den anderen
+  (`arcadeBuehne`, `etikett`; `turnier.js`, `etikettFuer`);
+- **über seinem Namen** «Bonusspiel am Wochenende» – beginnt es an einem
+  anderen Tag, «Bonusspiel ab Mi 18:00» (`bonusZeile`); auf dem Handy quer
+  neben dem Namen, sonst fehlt der Wertung der Platz;
+- **im Fortschritt** für sich: «5 von 5 · Bonus offen», dann «5 von 5 +
+  Bonus», mit einem Stern neben den Punkten; in den Balken der Rangliste ist
+  sein Abschnitt abgesetzt;
+- **im Fenster der Wertung** «Bonus» bei seinem Namen, in den Einzelheiten,
+  unter «Spiele» und im Vergleich (`.tn-bonus`).
+
+Geht es auf, während die Startseite offen ist, merkt sie es innert 15
+Sekunden: Das Schloss verschwindet, die Kachel sagt «offen».
+
 **Die Startseite** (`turnier.js`, `turnierSeite` mit `start`, aufgerufen
 von `mini-games.js`, `baueUebersicht` über `wochencupStart`; der Kopf ist
 `wochenKopf`, die Bühne `arcadeBuehne` mit `oberteil`, `voll` und
