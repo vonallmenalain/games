@@ -65,3 +65,14 @@
   from = "/seilschaft.html"
   to = "/abseilen"
   status = 301
+
+# Abbruch hiess bis zum 25. Dezember 2026 «Abbruchbirne».
+[[redirects]]
+  from = "/abbruchbirne"
+  to = "/abbruch"
+  status = 301
+
+[[redirects]]
+  from = "/abbruchbirne.html"
+  to = "/abbruch"
+  status = 301

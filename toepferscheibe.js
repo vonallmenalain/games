@@ -19,10 +19,9 @@
  * jedem weiteren einer mehr).
  *
  * Alles kommt einzeln und an fester Stelle dazu (FEST): beim 5. sitzt der
- * Klumpen nicht mittig, beim 7. springt die Katze auf den Tisch, beim 8. ist
- * der Ton weich, beim 10. erlischt der Umriss, das 12. und 13. sind Zwillinge,
- * ab dem 16. reicht das Licht nur bis knapp über den Rand. Danach mischt die
- * Saat.
+ * Klumpen nicht mittig, beim 8. ist der Ton weich, beim 10. erlischt der
+ * Umriss, das 12. und 13. sind Zwillinge, ab dem 16. reicht das Licht nur bis
+ * knapp über den Rand. Danach mischt die Saat.
  *
  * Gerechnet wird in festen Schritten (K.TAKT_MS), nur mit Grundrechenarten,
  * Wurzeln und einer eigenen Sinustafel: Dieselbe Saat (zufall.js) und dieselbe
@@ -90,8 +89,6 @@
       WECHSEL: [1.15, 0.75], WECHSEL_Z: 1.25,
       // Unmittig: um EXZ schlägt der Klumpen aus, mit EXF Schwüngen je Sekunde.
       EXZ: [0.15, 0.27], EXF: [0.42, 0.62],
-      // Die Katze: Der Tisch schlägt um KATZE aus und schwingt nach (KF, KZ).
-      KATZE: [0.28, 0.38], KF: 1.25, KZ: 0.28,
       // Der Umriss, der erlischt: so lange (s) ist er zu sehen.
       ZEIG: [1.9, 1.15], BLENDE: 0.5,
       // Die Lampe: So weit über dem Rand sieht man den Umriss noch.
@@ -161,13 +158,13 @@
     // Was zuerst und allein kommt, an fester Stelle (Gefäss → was).
     const FEST = Z.FEST || {
       1: { f: "schale" }, 2: { f: "becher" }, 3: { f: "vase" }, 4: { f: "flasche" },
-      5: { f: "becher", exz: 1 }, 6: { f: "doppelbauch" }, 7: { f: "vase", katze: 1 }, 8: { f: "krug", weich: 1 },
+      5: { f: "becher", exz: 1 }, 6: { f: "doppelbauch" }, 7: { f: "vase" }, 8: { f: "krug", weich: 1 },
       9: { f: "amphore" }, 10: { f: "kugel", kurz: 1 }, 11: { f: "kanten" }, 12: { f: "kelch", zwilling: 1 }, 13: { zwilling: 2 },
       14: { f: "stufen" }, 15: { f: "spindel" }, 16: { f: "trichter", lampe: 1 },
     };
     // Danach: Formen und Tücken aus der Saat.
     const SPAETER = ["vase", "flasche", "kugel", "doppelbauch", "amphore", "kelch", "krug", "trichter", "kanten", "stufen", "zacken", "pagode", "spindel", "tulpe"];
-    const TUECKEN = ["exz", "katze", "weich", "kurz", "lampe"];
+    const TUECKEN = ["exz", "weich", "kurz", "lampe"];
 
     // Die Weiten einer Form, alle DY eine: zwischen den Stützpunkten kubisch
     // (die Steigung aus den Nachbarn, an Umkehrpunkten null) oder gerade.
@@ -204,7 +201,7 @@
     // Die nächste Bestellung.
     function topfBauen(W, k) {
       const z = W.rnd, d = schwere(k), fest = FEST[k];
-      const T = { k, d, f: "", H: 0, R: null, g: null, exz: 0, exf: 0, phase: 0, katze: 0, kSeite: 1, weich: false, kurz: 0, zwilling: 0, lampe: 0, saat: Math.floor(z() * 1e9), stil: 0, wert: wertVon(k), trocknet: trocknet(k), nass: nass(k) };
+      const T = { k, d, f: "", H: 0, R: null, g: null, exz: 0, exf: 0, phase: 0, weich: false, kurz: 0, zwilling: 0, lampe: 0, saat: Math.floor(z() * 1e9), stil: 0, wert: wertVon(k), trocknet: trocknet(k), nass: nass(k) };
       const tuecken = {};
       // Immer gleich viele Würfe, was auch kommt.
       const w = [z(), z(), z(), z(), z(), z()];
@@ -244,12 +241,11 @@
       T.eckig = Boolean(FORMEN[T.f].eckig);
       // Der Fuss: bis H0 liegt der Klumpen schon in der richtigen Weite da.
       if (tuecken.exz) { T.exz = lerp(K.EXZ[0], K.EXZ[1], d); T.exf = lerp(K.EXF[0], K.EXF[1], d); T.phase = w[5] < 0.5 ? 0 : 0.5; }
-      if (tuecken.katze) { T.katze = T.H * (0.42 + 0.22 * w[5]); T.kSeite = w[4] < 0.5 ? -1 : 1; T.kHart = lerp(K.KATZE[0], K.KATZE[1], d); }
       if (tuecken.weich) T.weich = true;
       if (tuecken.kurz) T.kurz = k <= 10 ? K.ZEIG[0] : lerp(K.ZEIG[0], K.ZEIG[1], d);
       if (tuecken.lampe) T.lampe = k <= 16 ? K.LAMPE[0] : lerp(K.LAMPE[0], K.LAMPE[1], d);
       // Vorher angesagt heisst länger nass: Neues darf man erst anschauen.
-      if (fest && (fest.exz || fest.katze || fest.weich || fest.kurz || fest.zwilling || fest.lampe)) T.nass += 0.5;
+      if (fest && (fest.exz || fest.weich || fest.kurz || fest.zwilling || fest.lampe)) T.nass += 0.5;
       if (T.kurz) T.nass += T.kurz * 0.6;
       T.frei = stufe(FREI, k) * (T.kurz || T.zwilling === 2 ? 1.6 : 1) * (T.exz ? 1.35 : 1) * (T.weich ? 1.35 : 1);
       T.abw = stufe(STRENG, k);
@@ -276,9 +272,8 @@
         // die Hand ihn hält (x, v), wie weit er trocken ist, wie er eiert.
         r: new Array(K.N).fill(0), h: K.H0, hMax: K.H0, x: 0, v: 0, t: 0, trocken: 0, eiern: 0,
         haelt: false, seite: 1, zx: 0, zy: 0,
-        // Wo die Achse des Tons steht: der Klumpen neben der Mitte, dazu der
-        // Stoss der Katze.
-        mitte: 0, stoss: 0, stossV: 0, katzeDa: false,
+        // Wo die Achse des Tons steht: Der Klumpen sitzt nicht immer mittig.
+        mitte: 0,
         // Für den Zug: wie oft angesetzt, wann begonnen, wie gleichmässig.
         zuege: 0, zugT: 0, vSum: 0, vSum2: 0, vN: 0, abw: 0, reisst: false,
       };
@@ -292,7 +287,7 @@
       S.T = T;
       for (let i = 0; i < K.N; i += 1) S.r[i] = T.R[i];
       S.h = K.H0; S.hMax = K.H0; S.x = sollBei(T, K.H0); S.v = 0; S.t = 0; S.trocken = 0; S.eiern = 0;
-      S.haelt = false; S.zx = S.x; S.zy = S.h; S.mitte = 0; S.stoss = 0; S.stossV = 0; S.katzeDa = false;
+      S.haelt = false; S.zx = S.x; S.zy = S.h; S.mitte = 0;
       S.zuege = 0; S.zugT = 0; S.vSum = 0; S.vSum2 = 0; S.vN = 0; S.abw = 0; S.reisst = false; S.wechsel = 0;
       S.ereignis.push({ art: "auf", k: S.k });
     }
@@ -353,11 +348,8 @@
       }
       const T = S.T;
       S.t += DT;
-      // Der Klumpen schlägt aus, und was die Katze anrichtet, schwingt nach.
-      const w = 6.2831853 * K.KF;
-      S.stossV += (-w * w * S.stoss - 2 * K.KZ * w * S.stossV) * DT;
-      S.stoss += S.stossV * DT;
-      S.mitte = (T.exz ? T.exz * Math.min(1, S.t / 0.7) * sinus(S.t * T.exf + T.phase) : 0) + S.stoss;
+      // Sitzt der Klumpen nicht mittig, schlägt er aus.
+      S.mitte = T.exz ? T.exz * Math.min(1, S.t / 0.7) * sinus(S.t * T.exf + T.phase) : 0;
 
       if (an && !S.haelt) { S.zuege += 1; S.seite = s; S.x = randBei(S, s); S.v = 0; if (!S.zugT) S.zugT = S.t; S.ereignis.push({ art: "fasst" }); }
       if (!an && S.haelt) S.ereignis.push({ art: "laesst" });
@@ -383,11 +375,6 @@
         for (let i = 1; i <= 3; i += 1) { const j = i1 - i; if (j * K.DY > K.H0) S.r[j] += (S.r[j + 1] - S.r[j]) * [0, 0.05, 0.03, 0.015][i]; }
         const vy = (S.h - h0) / DT;
         if (S.h > K.H0 + 0.15 && S.h < T.H - 0.15) { S.vSum += vy; S.vSum2 += vy * vy; S.vN += 1; }
-      }
-      if (T.katze && !S.katzeDa && S.h >= T.katze) {
-        S.katzeDa = true;
-        S.stossV += T.kSeite * -1 * T.kHart * w;
-        S.ereignis.push({ art: "katze", s: T.kSeite });
       }
       // Der Ton trocknet von unten her.
       if (S.t > T.nass) S.trocken = Math.min(T.H, S.trocken + T.trocknet * DT);
@@ -423,20 +410,19 @@
     const pilotNeu = (o = {}) => {
       const { saat = 1, ...rest } = o;
       return {
-        r: wuerfel(saat * 31 + 7), k: 0, wart: 0, y: 0, zittern: 0, driftV: 0, spur: [], falsch: null, kennt: new Set(), hand: 1, katze: 0,
+        r: wuerfel(saat * 31 + 7), k: 0, wart: 0, y: 0, zittern: 0, driftV: 0, spur: [], falsch: null, kennt: new Set(), hand: 1,
         // streu: so ungenau (Einheiten) führt er; verzug: so spät (s) sieht er,
         // was die Achse tut, vor: wie gut er das vorausahnt; glatt: über so
         // viel Zeit (s) verschleift er die Linie; warten: so lange schaut er
         // die Form an, neu: um so viel länger, wenn etwas zum ersten Mal kommt;
         // merk: so ungenau merkt er sich eine Form; eile: wie viel schneller
-        // als der Ton trocknet; vMin, vMax: sein eigenes Tempo;
-        // still: so langsam zieht er, während der Tisch noch wackelt.
-        streu: 0, verzug: 0, vor: 1, glatt: 0, warten: 0.12, neu: 0, merk: 0, eile: 1.35, vMin: 1.0, vMax: 3.2, traege: 1, still: 0.1,
+        // als der Ton trocknet; vMin, vMax: sein eigenes Tempo.
+        streu: 0, verzug: 0, vor: 1, glatt: 0, warten: 0.12, neu: 0, merk: 0, eile: 1.35, vMin: 1.0, vMax: 3.2, traege: 1,
         ...rest,
       };
     };
     const gauss = (P) => { let s = 0; for (let i = 0; i < 6; i += 1) s += P.r(); return (s - 3) / 0.7071; };
-    const tueckenVon = (T) => ["exz", "katze", "weich", "kurz", "lampe"].filter((t) => T[t]).concat(T.zwilling === 2 ? ["zwilling"] : []);
+    const tueckenVon = (T) => ["exz", "weich", "kurz", "lampe"].filter((t) => T[t]).concat(T.zwilling === 2 ? ["zwilling"] : []);
 
     // Wohin er in dieser Probe zieht: [an, Seite, x, y].
     const aus = [false, 1, 0, 0];
@@ -456,8 +442,7 @@
         P.falsch = m ? Array.from({ length: 7 }, () => gauss(P) * m) : null;
       }
       const s = P.hand;
-      // Dem Stoss der Katze läuft niemand nach: Den lässt man ausschwingen.
-      P.spur.push(S.mitte - S.stoss * (P.verzug ? 1 : 0));
+      P.spur.push(S.mitte);
       const nV = Math.round(P.verzug / P33);
       if (P.spur.length > nV + 3) P.spur.shift();
       if (S.t < P.wart) return aus;
@@ -465,12 +450,7 @@
       // rascher.
       const eng = clamp((0.55 - (S.h - S.trocken)) / 0.55, 0, 1);
       const v = clamp(Math.max(P.vMin, T.trocknet * P.eile) * (1 + 0.5 * eng * (P.verzug ? 1 : 0)), 0, P.vMax);
-      // Nach dem Sprung der Katze hält er still, bis der Tisch ruht – solange
-      // der Ton nass ist.
-      if (S.katzeDa) P.katze += P33; else P.katze = 0;
-      const wackelt = P.katze > P.verzug * (1 - P.vor) && Math.abs(S.stoss) + 0.12 * Math.abs(S.stossV) > 0.05;
-      const still = wackelt && S.h - S.trocken > 0.25 ? P.still : 1;
-      P.y = Math.min(T.H + 0.03, Math.max(P.y, S.h) + v * still * P33);
+      P.y = Math.min(T.H + 0.03, Math.max(P.y, S.h) + v * P33);
       if (P.y - S.h > 0.36) P.y = S.h + 0.36;
       // Die Weite dort, wo der Rand sein wird, wenn der Ton gefolgt ist.
       const om = T.weich ? K.OM_W : K.OM, ze = T.weich ? K.ZETA_W : K.ZETA;
@@ -507,7 +487,6 @@
   const TOP_COUNT = 5;
   const STURZ_MS = 1150;          // so lange sieht man das Ende, bevor die Tafel kommt
   const AUS = 64;                 // in der Aufzeichnung: hier war Schluss
-  const FASSUNG = "t1";
   const store = cloudApi
     ? cloudApi.register({ key: "lernapp.toepferscheibe", empty: { runs: 0, scores: [] }, merge: cloudApi.mergeScores(TOP_COUNT) })
     : {
@@ -540,7 +519,6 @@
     streifen: null,         // die Abweichung, eben fertig: { t, F }
     zahlen: [],             // «+8», das aufsteigt
     stoss: 0,               // Rütteln
-    katze: { da: false, t: 0, art: "", s: 1, x: 0, geht: 0 },
     verlust: null,          // wie es endete, fürs Bild
     vormachen: 0,           // so weit zieht sich der Ton im Startbild selbst hinauf
     tag: 0,                 // die Tageszeit: 0 Morgen … 1 Nacht
@@ -706,14 +684,13 @@
   }
   const NEU = {
     exz: "Der Ton sitzt nicht mittig – geh mit!",
-    katze: "Bei der Pfote springt die Katze auf den Tisch",
     weich: "Weicher Ton: früher lenken!",
     kurz: "Merk dir die Form – der Umriss erlischt",
     zwilling: "Ein Zwilling: dieselbe Form, ohne Umriss",
     lampe: "Es dunkelt: Du siehst nur noch bis zum Schein",
   };
   function ansagen(T) {
-    for (const t of ["exz", "katze", "weich", "kurz", "lampe"]) if (T[t] && !state.gezeigt.has(t)) { state.gezeigt.add(t); hinweis(NEU[t], 3); return; }
+    for (const t of ["exz", "weich", "kurz", "lampe"]) if (T[t] && !state.gezeigt.has(t)) { state.gezeigt.add(t); hinweis(NEU[t], 3); return; }
     if (T.zwilling === 2) { hinweis(NEU.zwilling, 2.4); return; }
     if (!state.neuling) return;
     if (T.k === 2) hinweis("Ruhig auf der Linie bleiben – daneben eiert der Ton", 2.8);
@@ -724,7 +701,6 @@
     for (const E of S.ereignis) {
       if (E.art === "auf") aufgelegt(S);
       else if (E.art === "fasst") { state.griff = 1; ton("toepferscheibe.fassen", { laut: 0.5, hoehe: 0.95 + 0.1 * Math.random() }, 120); kids()?.vibrate?.(6); spritzen(S, 5, 0.6); }
-      else if (E.art === "katze") katzeSpringt(E.s);
       else if (E.art === "fertig") gefaessFertig(S, E.F);
       else if (E.art === "sturz") sturz(E.wie);
     }
@@ -738,13 +714,6 @@
     glasurBeginnen(T);
     if (S.k > 1) { ton("toepferscheibe.klumpen", { laut: 0.75, hoehe: 0.92 + 0.16 * Math.random() }, 0); if (!ruhig()) state.stoss = Math.max(state.stoss, 0.35); aufklatschen(T); }
     ansagen(T);
-    const Q = state.katze;
-    if (T.katze) { Q.da = true; Q.art = "lauert"; Q.t = 0; Q.s = T.kSeite; Q.geht = 0; } else if (Q.da) { Q.geht = 0.0001; }
-  }
-  function katzeSpringt() {
-    const Q = state.katze;
-    Q.art = "springt"; Q.t = 0;
-    ton("toepferscheibe.katze", { laut: 0.8 }, 0);
   }
 
   function gefaessFertig(S, F) {
@@ -776,8 +745,6 @@
     }
     kids()?.vibrate?.([30, 40, 60]);
     klZug?.laut?.(0);
-    const Q = state.katze;
-    if (Q.da && !Q.geht) Q.geht = 0.0001;
     // Beim Zuschauen kommt die Tafel vom Zuschauer selbst (geist.js).
   }
 
@@ -1003,7 +970,7 @@
       a *= smoothstep(uSicht.w - 0.25, uSicht.w - 0.4, vY);
       aus = vec4(uFarbe * a, a * 0.55);
     }`;
-  // Bildchen: Spritzer, Flammen, Funken, Scherben, die Katze, Zahlen, das Regal.
+  // Bildchen: Spritzer, Flammen, Funken, Scherben, Zahlen, das Regal.
   const VS_BILD = `${KOPF}
     layout(location=0) in vec2 aP; layout(location=1) in vec2 aU; layout(location=2) in vec4 aC; layout(location=3) in float aA; uniform vec2 uFl; out vec2 vU; out vec4 vC; out float vA;
     void main(){ vU = aU; vC = aC; vA = aA; gl_Position = vec4(aP.x / uFl.x * 2.0 - 1.0, 1.0 - aP.y / uFl.y * 2.0, 0.0, 1.0); }`;
@@ -1374,10 +1341,10 @@
 
   // --- Der Bildbogen: 1024 × 1024 ---
   const FELD = 128;
-  const B = { schein: 0, tropfen: 1, klecks: 2, klecks2: 3, scherbe: 4, scherbe2: 5, flamme: 6, flamme2: 7, flamme3: 8, stern: 9, pfote: 10, rauch: 11, ring: 12, staub: 13, krug: 14, bruch: 15, platsch: 40, platsch2: 41 };
+  const B = { schein: 0, tropfen: 1, klecks: 2, klecks2: 3, scherbe: 4, scherbe2: 5, flamme: 6, flamme2: 7, flamme3: 8, stern: 9, rauch: 11, ring: 12, staub: 13, krug: 14, bruch: 15, platsch: 40, platsch2: 41 };
   const UV = [];
   for (let i = 0; i < 48; i += 1) { const x = (i % 8) * FELD, y = Math.floor(i / 8) * FELD; UV.push([(x + 2) / 1024, (y + 2) / 1024, (x + FELD - 2) / 1024, (y + FELD - 2) / 1024]); }
-  const KATZE_UV = {}, ZIFFER = {};
+  const ZIFFER = {};
   function atlasMalen() {
     const c = leinwand(1024, 1024), q = c.getContext("2d"), z = wuerfelVon(7);
     const feld = (i, malen) => { q.save(); q.beginPath(); q.rect((i % 8) * FELD, Math.floor(i / 8) * FELD, FELD, FELD); q.clip(); q.translate((i % 8) * FELD + 64, Math.floor(i / 8) * FELD + 64); malen(); q.restore(); };
@@ -1391,7 +1358,6 @@
     const flamme = (s) => { for (let i = 0; i < 16; i += 1) { const w = 26 - i * 1.3, y = 34 - i * 5.6, x = Math.sin(i * 0.55 + s) * i * 0.95, g = q.createRadialGradient(x, y, 0, x, y, w + 8); g.addColorStop(0, `rgba(255,255,255,${0.32 - i * 0.012})`); g.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = g; q.fillRect(-64, -64, 128, 128); } };
     feld(B.flamme, () => flamme(0)); feld(B.flamme2, () => flamme(2.2)); feld(B.flamme3, () => flamme(4.1));
     feld(B.stern, () => { schein(20, [[0, 1], [0.4, 0.5], [1, 0]]); q.fillStyle = "#fff"; for (const w of [0, Math.PI / 2]) { q.save(); q.rotate(w); q.beginPath(); q.moveTo(-60, 0); q.quadraticCurveTo(0, 1, 0, 7); q.quadraticCurveTo(0, 1, 60, 0); q.quadraticCurveTo(0, -1, 0, -7); q.quadraticCurveTo(0, -1, -60, 0); q.fill(); q.restore(); } });
-    feld(B.pfote, () => { q.fillStyle = "rgba(10,12,24,0.55)"; q.beginPath(); q.arc(0, 0, 60, 0, TAU); q.fill(); q.fillStyle = "#fff"; q.beginPath(); q.moveTo(0, 0); q.bezierCurveTo(18, -4, 36, 22, 24, 34); q.bezierCurveTo(14, 42, 8, 30, 0, 30); q.bezierCurveTo(-8, 30, -14, 42, -24, 34); q.bezierCurveTo(-36, 22, -18, -4, 0, 0); q.fill(); for (const [x, y, w] of [[-32, -4, -0.5], [-13, -24, -0.15], [13, -24, 0.15], [32, -4, 0.5]]) { q.beginPath(); q.ellipse(x, y, 9.5, 14, w, 0, TAU); q.fill(); } });
     feld(B.rauch, () => { for (let i = 0; i < 26; i += 1) { const w = z() * TAU, r = z() * 30, x = Math.cos(w) * r, y = Math.sin(w) * r, g = q.createRadialGradient(x, y, 0, x, y, 28); g.addColorStop(0, "rgba(255,255,255,0.13)"); g.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = g; q.fillRect(-64, -64, 128, 128); } });
     feld(B.ring, () => { q.strokeStyle = "rgba(255,255,255,0.25)"; q.lineWidth = 16; q.beginPath(); q.arc(0, 0, 46, 0, TAU); q.stroke(); q.strokeStyle = "#fff"; q.lineWidth = 6; q.stroke(); });
     feld(B.staub, () => schein(30, [[0, 1], [0.5, 0.75], [0.8, 0.2], [1, 0]]));
@@ -1414,47 +1380,7 @@
       q.lineWidth = 14; q.strokeStyle = "rgba(28,14,10,0.85)"; q.strokeText(s, x + 46, y + 66); q.fillStyle = "#fff"; q.fillText(s, x + 46, y + 66);
       ZIFFER[s] = [(x + 1) / 1024, (y + 2) / 1024, (x + 92) / 1024, (y + 126) / 1024, q.measureText(s).width / 93];
     });
-    // Die Katze: sitzt, lauert, springt, landet – schwarz, mit einem Saum Licht.
-    ["sitzt", "lauert", "springt", "schlaeft"].forEach((wie, i) => {
-      q.save(); q.beginPath(); q.rect(i * 256, 384, 256, 256); q.clip(); q.translate(i * 256, 384); katzeMalen(q, wie); q.restore();
-      KATZE_UV[wie] = [(i * 256 + 2) / 1024, 386 / 1024, (i * 256 + 254) / 1024, 638 / 1024];
-    });
     return c;
-  }
-  function katzeMalen(q, wie) {
-    const fell = "#17131c", saum = "rgba(255,196,128,0.55)", blau = "rgba(130,170,215,0.35)";
-    const umriss = (pfad, sx = 1.5, sy = 2) => { q.save(); q.fillStyle = saum; q.translate(-sx, -sy); pfad(); q.fill(); q.restore(); q.save(); q.fillStyle = blau; q.translate(sx, 0); pfad(); q.fill(); q.restore(); q.fillStyle = fell; pfad(); q.fill(); };
-    const strich = (pfad, breit) => { q.lineCap = "round"; q.lineJoin = "round"; q.lineWidth = breit; q.save(); q.strokeStyle = saum; q.translate(-1.5, -2); pfad(); q.stroke(); q.restore(); q.strokeStyle = fell; pfad(); q.stroke(); };
-    const auge = (x, y, w = 0, g = 1) => { q.save(); q.translate(x, y); q.rotate(w); q.fillStyle = "#d8e84a"; q.beginPath(); q.ellipse(0, 0, 7.5 * g, 6 * g, 0, 0, TAU); q.fill(); q.fillStyle = "#0a0a08"; q.beginPath(); q.ellipse(0, 0.4, 3 * g, 5.4 * g, 0, 0, TAU); q.fill(); q.fillStyle = "#fff"; q.beginPath(); q.arc(-1.6 * g, -2.2 * g, 1.5 * g, 0, TAU); q.fill(); q.restore(); };
-    const kopf = (x, y, g = 1, dreh = 0) => {
-      q.save(); q.translate(x, y); q.rotate(dreh); q.scale(g, g);
-      umriss(() => { q.beginPath(); q.moveTo(-34, -6); q.lineTo(-36, -46); q.quadraticCurveTo(-24, -40, -14, -29); q.quadraticCurveTo(0, -33, 14, -29); q.quadraticCurveTo(24, -40, 36, -46); q.lineTo(34, -6); q.bezierCurveTo(40, 18, 18, 31, 0, 31); q.bezierCurveTo(-18, 31, -40, 18, -34, -6); q.closePath(); });
-      q.fillStyle = "#4a3038"; for (const s of [-1, 1]) { q.beginPath(); q.moveTo(s * 31, -14); q.lineTo(s * 32, -37); q.lineTo(s * 19, -26); q.closePath(); q.fill(); }
-      auge(-15, -2, 0.18); auge(15, -2, -0.18);
-      q.fillStyle = "#8a5560"; q.beginPath(); q.moveTo(-4, 10); q.lineTo(4, 10); q.lineTo(0, 14); q.closePath(); q.fill();
-      q.strokeStyle = "rgba(230,225,235,0.55)"; q.lineWidth = 1; for (const s of [-1, 1]) for (const w of [-0.12, 0.06, 0.24]) { q.beginPath(); q.moveTo(s * 12, 13); q.lineTo(s * 46, 13 + w * 46); q.stroke(); }
-      q.restore();
-    };
-    if (wie === "sitzt") {
-      strich(() => { q.beginPath(); q.moveTo(176, 214); q.bezierCurveTo(232, 222, 236, 178, 214, 160); q.bezierCurveTo(202, 150, 196, 164, 204, 170); }, 15);
-      umriss(() => { q.beginPath(); q.moveTo(100, 112); q.bezierCurveTo(70, 148, 60, 196, 66, 230); q.quadraticCurveTo(72, 238, 128, 238); q.quadraticCurveTo(190, 240, 194, 222); q.bezierCurveTo(200, 180, 178, 138, 156, 112); q.closePath(); });
-      q.strokeStyle = "rgba(255,200,140,0.16)"; q.lineWidth = 3; q.beginPath(); q.moveTo(112, 236); q.quadraticCurveTo(108, 200, 114, 176); q.moveTo(142, 236); q.quadraticCurveTo(146, 200, 140, 176); q.stroke();
-      kopf(128, 88, 1.12);
-    } else if (wie === "lauert") {
-      strich(() => { q.beginPath(); q.moveTo(48, 196); q.bezierCurveTo(6, 190, 14, 138, 38, 126); }, 14);
-      umriss(() => { q.beginPath(); q.moveTo(34, 236); q.bezierCurveTo(24, 176, 52, 140, 84, 146); q.bezierCurveTo(116, 156, 140, 176, 168, 168); q.lineTo(206, 190); q.quadraticCurveTo(214, 226, 236, 230); q.quadraticCurveTo(240, 238, 226, 238); q.lineTo(168, 238); q.quadraticCurveTo(150, 220, 116, 226); q.quadraticCurveTo(112, 238, 96, 238); q.closePath(); });
-      kopf(186, 164, 0.95, 0.06);
-    } else if (wie === "springt") {
-      strich(() => { q.beginPath(); q.moveTo(48, 118); q.bezierCurveTo(20, 96, 26, 60, 8, 44); }, 13);
-      strich(() => { q.beginPath(); q.moveTo(70, 134); q.lineTo(44, 176); q.lineTo(18, 188); }, 17); strich(() => { q.beginPath(); q.moveTo(88, 142); q.lineTo(74, 188); q.lineTo(52, 206); }, 16);
-      strich(() => { q.beginPath(); q.moveTo(166, 142); q.lineTo(206, 172); q.lineTo(236, 176); }, 15); strich(() => { q.beginPath(); q.moveTo(152, 150); q.lineTo(184, 190); q.lineTo(214, 202); }, 15);
-      umriss(() => { q.beginPath(); q.moveTo(40, 116); q.bezierCurveTo(48, 86, 92, 82, 128, 92); q.bezierCurveTo(160, 98, 184, 108, 190, 128); q.bezierCurveTo(184, 160, 150, 160, 118, 154); q.bezierCurveTo(84, 158, 48, 152, 40, 116); q.closePath(); });
-      kopf(196, 106, 0.92, 0.1);
-    } else {
-      umriss(() => { q.beginPath(); q.moveTo(36, 238); q.bezierCurveTo(22, 176, 92, 160, 140, 172); q.bezierCurveTo(206, 176, 236, 212, 222, 238); q.closePath(); });
-      kopf(92, 198, 0.86, -0.12);
-      strich(() => { q.beginPath(); q.moveTo(214, 226); q.bezierCurveTo(190, 244, 130, 236, 112, 230); }, 15);
-    }
   }
 
   // --- Die Werkstatt ---
@@ -1939,7 +1865,6 @@
     for (const l of state.linse) { l.t += dt; if (l.t > 0) l.y += (l.v * dt) / Math.max(200, view.cssH); }
     if (state.verlust) state.verlust.t += dt;
     flugTakt(dt);
-    katzeTakt(dt, laeuft);
     teileTakt(dt);
     hinweisTakt();
     if (bild.ok) glasurSchritt();
@@ -2036,32 +1961,6 @@
       blatt(R.x, R.y - (FACH_H / 2 - 16) * g, (FACH / 2) * g, (FACH_H / 2) * g, 0, f[0], f[1], f[2], 1, false, u0, v0 + 1 / FAECHER_Y, u0 + 1 / FAECHER_X, v0);
     }
     stapelMalen(bild.tex.regal);
-  }
-
-  // --- Die Katze ---
-  function katzeTakt(dt, laeuft) {
-    const Q = state.katze, S = state.S;
-    if (!Q.da) return;
-    Q.t += dt;
-    if (Q.art === "springt" && Q.t > 0.2) { Q.art = "sitzt"; Q.t = 0; for (let i = 0; i < 8; i += 1) teil(B.rauch, katzeOrt(Q.s) + streu(0.3), -0.42, streu(0.6), 0.2, 0.5, 0.12, [0.8, 0.7, 0.55], { a: 0.3, gz: 0.2 }); if (!ruhig()) state.stoss = Math.max(state.stoss, 0.8); }
-    if (Q.geht) { Q.geht += dt; if (Q.geht > 0.5) { Q.da = false; Q.geht = 0; } }
-    if (!laeuft && S.aus && Q.art === "lauert") Q.art = "sitzt";
-  }
-  // Wo sie sitzt: vorn am Tisch, neben der Scheibe.
-  const katzeOrt = (s) => s * Math.min(1.42, (view.cssW / view.s) * 0.5 - 0.42);
-  function maleKatze() {
-    const Q = state.katze, S = state.S;
-    if (!Q.da) return;
-    const s = view.s, g = 0.62 * s, aus = Q.geht ? clamp(Q.geht / 0.45, 0, 1) : 0, zx = view.mx + bild.rx + katzeOrt(Q.s) * s, zy = view.gy + bild.ry + 0.62 * s;
-    let wie = Q.art, x = zx, y = zy, w = 0;
-    const T = S.T, bisY = T?.katze ? clamp((S.h - K.H0) / (T.katze - K.H0), 0, 1) : 1;
-    // Bis sie springt, kommt sie von der Seite herein und duckt sich – je
-    // näher der Rand der Pfote kommt, desto mehr wackelt der Hintern.
-    if (Q.art === "lauert") { const e = weich(0, 0.45, Q.t); x = zx + Q.s * (1 - e) * 1.3 * s + Q.s * 0.2 * s; y = zy - 0.02 * s; w = Math.sin(state.zeit * 26) * 0.028 * weich(0.45, 1, bisY); } else if (Q.art === "springt") { const u = Q.t / 0.2; x = zx + Q.s * 0.2 * s * (1 - u); y = zy - Math.sin(u * Math.PI) * 0.42 * s; w = -Q.s * 0.2 * (1 - 2 * u); }
-    if (aus) { x += Q.s * aus * aus * 1.6 * s; wie = "springt"; }
-    const u = KATZE_UV[wie], sp = wie === "springt" ? (aus ? Q.s > 0 : Q.s < 0) : Q.s < 0;
-    const a = [0.62 + 0.38 * Math.min(1, licht.umg[0] + licht.sonne[0] * 0.4 + licht.lampe[0] * 0.5)];
-    blatt(x, y - g * 0.87, g, g, w, a[0], a[0], a[0] * 1.02, 1, false, sp ? u[0] : u[2], u[1], sp ? u[2] : u[0], u[3]);
   }
 
   // --- Die anderen ---
@@ -2166,9 +2065,8 @@
       if (sicht > 0.01) maleLinie("linie", bx + mitte * s, by, s, far, sicht * 0.9, 0.34, h, decke, 99, 2);
       if (state.phase === "bereit" && vor > 0) { const u = state.zeit % 3.6, a = weich(0.35, 0.7, u) * (1 - weich(2.2, 2.7, u)), x = bx + (kern.sollBei(T, Math.min(T.H, h)) + 0.02) * s, y = by - h * COS * s; blatt(x, y, 0.3 * s, 0.3 * s, 0, 1, 0.86, 0.6, a * 0.8, true, ...UV[B.schein]); blatt(x, y, 0.13 * s, 0.13 * s, 0, 1, 0.97, 0.88, a, false, ...UV[B.ring]); }
       if (state.griff > 0.02 && laeuft) maleGriff(S, bx, by, s, h, mitte);
-      if (T.katze && !S.katzeDa) { const a = 0.8 + 0.2 * Math.sin(state.zeit * 7), nah = clamp(1 - (T.katze - h) / 0.9, 0, 1), g = (0.115 + 0.035 * nah) * s; for (const q of [-1, 1]) blatt(bx + (mitte + q * (kern.sollBei(T, T.katze) + 0.2)) * s, by - T.katze * COS * s, g, g, 0, 1, 0.82 - 0.4 * nah, 0.4 - 0.2 * nah, a, false, ...UV[B.pfote]); }
     }
-    // Der Rest liegt vorn: Teilchen, fertige Gefässe, Katze, Zahlen.
+    // Der Rest liegt vorn: Teilchen, fertige Gefässe, Zahlen.
     for (const t of teile) {
       if (!t.da) continue;
       const k = t.l / t.l0, u = UV[t.nr], g = Math.max(0.6, t.g * s), a = t.a * (k < 0.4 ? k / 0.4 : 1) * (t.nr === B.staub && t.l0 > 2 ? Math.min(1, (1 - k) * 5) : 1);
@@ -2178,7 +2076,6 @@
     stapelMalen(bild.tex.atlas);
     for (const F of state.flug) maleFlug(F);
     if (state.streifen && state.flug.length) { const X = state.streifen, a = weich(0, 0.05, X.t) * (1 - weich(0.45, 0.75, X.t)); maleLinie("streif", bx, by - 0.02 * s, s, [1.25, 0.42, 0.2], a * 0.95, 1, 0, 99, 99); }
-    maleKatze();
     maleRivalen();
     for (const Z of state.zahlen) maleZahl(Z, bx, by, s);
     if (S.zurueck > 0 && state.phase !== "ende") { const x = view.quer ? view.mx + 1.5 * s : W - 30, y = view.gy + 0.72 * s; blatt(x, Math.min(view.cssH - 22, y), 17, 17, 0, 0.94, 0.5, 0.34, 0.9, false, ...UV[B.bruch]); }
@@ -2241,10 +2138,8 @@
       topf(S.r, S.h * k, bx + (S.mitte + e) * s, by, s, ["#b5622f", "#e9a06a", "#5c2c14"]);
       const sicht = state.verlust || T.zwilling === 2 || (T.kurz && S.t > T.kurz) ? 0 : 1;
       if (sicht) for (const m of [-1, 1]) { q.strokeStyle = daneben > 0.55 ? "#ff7a4a" : "#d6f4ff"; q.lineWidth = 3; q.beginPath(); for (let y = 0; y <= T.H + 0.01; y += 0.05) { if (T.lampe && y > S.h + T.lampe) break; q.lineTo(bx + (S.mitte + m * kern.sollBei(T, Math.min(T.H, y))) * s, by - y * COS * s); } q.stroke(); }
-      if (T.katze && !S.katzeDa) { q.fillStyle = "#ffb347"; for (const m of [-1, 1]) { q.beginPath(); q.arc(bx + m * (kern.sollBei(T, T.katze) + 0.2) * s, by - T.katze * COS * s, 9, 0, TAU); q.fill(); } }
     }
     for (const V of state.flug) { const P = flugOrt(V); if (!P.weg) topf(V.F.r, V.F.H, P.x, P.y, P.s, V.t < FEUER ? ["#ff8a3a", "#ffd080", "#b03010"] : ["#1f8f98", "#d9f2ee", "#0d4656"]); }
-    if (state.katze.da) { q.fillStyle = "#17131c"; const x = bx + katzeOrt(state.katze.s) * s, y = by + 0.6 * s; q.beginPath(); q.ellipse(x, y - 0.25 * s, 0.24 * s, 0.32 * s, 0, 0, TAU); q.arc(x, y - 0.66 * s, 0.17 * s, 0, TAU); q.fill(); q.fillStyle = "#d8e84a"; for (const m of [-1, 1]) { q.beginPath(); q.arc(x + m * 0.07 * s, y - 0.68 * s, 0.03 * s, 0, TAU); q.fill(); } }
     for (const t of teile) { if (!t.da || t.add) continue; q.fillStyle = `rgba(${Math.round(t.r * 255)},${Math.round(t.gr * 255)},${Math.round(t.b * 255)},${Math.min(1, t.l / t.l0 * 2)})`; q.beginPath(); q.arc(bx + t.x * s, by - t.y * COS * s, Math.max(1, t.g * s * 0.6), 0, TAU); q.fill(); }
     q.textAlign = "center"; q.font = `800 ${Math.round(0.32 * s)}px Georgia, serif`;
     maleRivalen(q);
@@ -2373,7 +2268,6 @@
     state.probe.a = 0; state.probe.b = 0; state.probe.c = 0;
     state.flug.length = 0; state.regal.length = 0; state.zahlen.length = 0;
     state.streifen = null; state.verlust = null; state.stoss = 0; state.eiern = 0; state.griff = 0;
-    state.katze.da = false; state.katze.geht = 0; state.katze.art = "";
     state.tag = 0; state.tempo = 1;
     state.gezeigt.clear();
     state.neuling = !((Number(store.read()?.runs) || 0) >= 3);
@@ -2428,7 +2322,7 @@
     if (state.grund === "kunde") return "Zum zweiten Mal kam ein Gefäss zurück";
     if (state.grund === "trocken") return "Der Ton war trocken und brach zusammen";
     if (state.grund === "gerissen") return "Zu hastig gezogen: Die Wand riss";
-    if (state.grund === "geeiert") return state.S.T.katze && state.S.katzeDa ? "Nach dem Sprung der Katze eierte alles auseinander" : "Der Ton eierte zu stark und klatschte zusammen";
+    if (state.grund === "geeiert") return "Der Ton eierte zu stark und klatschte zusammen";
     return "";
   }
   function finish() {
@@ -2479,10 +2373,10 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "potteryWheel", fassung: FASSUNG, zufall, einheit: "Punkte", nochmal: zuschauenStarten,
+    host, spiel: "potteryWheel", fassung: "t2", zufall, einheit: "Punkte", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
-    gegner = window.LernappGeist?.fuer?.({ spiel: "potteryWheel", host, art: "tempo", fassung: FASSUNG, zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
+    gegner = window.LernappGeist?.fuer?.({ spiel: "potteryWheel", host, art: "tempo", fassung: "t2", zufall, uhr: () => (state.S ? state.S.ms : 0) }) || null;
   }
 
   startRun();
@@ -2524,7 +2418,7 @@
   function kursText(n = 20) {
     const W = state.S.W;
     kern.weltBis(W, n);
-    return W.t.slice(1, n + 1).map((T) => `${T.k} ${T.f} ${T.H.toFixed(3)} ${T.R[20].toFixed(3)}/${T.R[60].toFixed(3)} ${["exz", "katze", "weich", "kurz", "lampe"].filter((t) => T[t]).join("+")}${T.zwilling ? ` Z${T.zwilling}` : ""} ${T.stil}`).join("\n");
+    return W.t.slice(1, n + 1).map((T) => `${T.k} ${T.f} ${T.H.toFixed(3)} ${T.R[20].toFixed(3)}/${T.R[60].toFixed(3)} ${["exz", "weich", "kurz", "lampe"].filter((t) => T[t]).join("+")}${T.zwilling ? ` Z${T.zwilling}` : ""} ${T.stil}`).join("\n");
   }
 
   // Für die Prüfskripte und die Vorführung.

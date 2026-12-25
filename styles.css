@@ -4053,7 +4053,7 @@ h2 {
 
 
 
-/* === Abbruchbirne (abbruchbirne.js) – Anfang ========================================== */
+/* === Abbruch (abbruch.js) – Anfang ========================================== */
 .abb-stage {
   --cm-accent: #E5472F;
   --cm-accent-dark: #8e2416;
@@ -4089,7 +4089,7 @@ h2 {
 }
 .abb-hinweis-an { opacity: 1; }
 .abb-hinweis[data-gold="1"] { background: #ffc93c; }
-/* === Abbruchbirne – Ende ============================================================== */
+/* === Abbruch – Ende ============================================================== */
 
 
 

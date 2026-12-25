@@ -107,7 +107,7 @@ export const SPIELE = {
   "potteryWheel": ["Töpferscheibe", "Punkte"],
   "boxingBooth": ["Boxbude", "Punkte"],
   "champagneTray": ["Champagner", "Punkte"],
-  "wreckingBall": ["Abbruchbirne", "Punkte"],
+  "wreckingBall": ["Abbruch", "Punkte"],
   "flagThrow": ["Fahnenschwinger", "Punkte"],
   "swissWrestling": ["Hosenlupf", "Punkte"],
   "primaDonna": ["Primadonna", "Punkte"],

@@ -1,5 +1,5 @@
 /*
- * abbruchbirne.js – Abbruchbirne.
+ * abbruch.js – Abbruch.
  * ---------------------------------------------------------------------------
  * Ein Plakat aus den Sechzigern wird lebendig: Ein riesiger Kran fährt von
  * selbst die Strasse entlang, und an seiner Laufkatze hängt eine tonnenschwere
@@ -36,7 +36,7 @@
 (() => {
   "use strict";
 
-  if (document.body.dataset.page !== "abbruchbirne") return;
+  if (document.body.dataset.page !== "abbruch") return;
 
   const host = document.querySelector("#abb-stage");
   const shellApi = window.LernappGameShell;
@@ -2315,7 +2315,7 @@
   // ---------------------------------------------------------------------------
   shell = shellApi.mount({
     host,
-    title: "Abbruchbirne",
+    title: "Abbruch",
     area: "geschwindigkeit",
     accent: "#E5472F",
     accentDark: "#8e2416",
@@ -2379,7 +2379,7 @@
   }
 
   // Für die Prüfskripte und die Vorführung.
-  window.LernappAbbruchbirne = {
+  window.LernappAbbruch = {
     K, kern, state, view, bild, cam, hand, takt, zeichnen, losGehts, kursText, pilot, pilotBauen, fuehren, allesLos, TEILE, PUFFS,
     // Der eingebaute Pilot spielt (true, oder seine Art) oder der Finger (false).
     autopilot(an) {

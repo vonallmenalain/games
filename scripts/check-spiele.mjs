@@ -4412,7 +4412,7 @@ try {
     ["/toepferscheibe", "Töpferscheibe", () => window.LernappToepferscheibe.kursText(20)],
     ["/boxbude", "Boxbude", () => window.LernappBoxbude.kursText(20)],
     ["/champagner", "Champagner", () => window.LernappChampagner.kursText(20)],
-    ["/abbruchbirne", "Abbruchbirne", () => window.LernappAbbruchbirne.kursText(20)],
+    ["/abbruch", "Abbruch", () => window.LernappAbbruch.kursText(20)],
     ["/fahnenschwinger", "Fahnenschwinger", () => window.LernappFahnenschwinger.kursText(20)],
     ["/hosenlupf", "Hosenlupf", () => window.LernappHosenlupf.kursText(20)],
     ["/primadonna", "Primadonna", () => window.LernappPrimadonna.kursText(4)],
@@ -32733,7 +32733,7 @@ try {
     await kontext.close();
   }
 
-  // --- 4g102. Abbruchbirne: Schwung holen, die Häuser mit rotem Kreuz einreissen, Golden nie berühren ----
+  // --- 4g102. Abbruch: Schwung holen, die Häuser mit rotem Kreuz einreissen, Golden nie berühren ----
   // Ein Kran fährt von selbst; die Hand führt Laufkatze und Seil, den Rest
   // macht das Pendel. m Stockwerke auf einmal zählen 1 + 2 + … + m. Der Pilot
   // kommt in festen Welten weit; dieselbe Saat gibt denselben Lauf – hoch wie
@@ -32741,11 +32741,11 @@ try {
   // zweiten Mauer oder am ersten Denkmal.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
-    await seite.goto(`${BASIS}/abbruchbirne`, { waitUntil: "load" });
-    await seite.waitForFunction(() => window.LernappAbbruchbirne?.view?.cssW > 0 && window.LernappAbbruchbirne.state.S, null, { timeout: 8000 });
+    await seite.goto(`${BASIS}/abbruch`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappAbbruch?.view?.cssW > 0 && window.LernappAbbruch.state.S, null, { timeout: 8000 });
     const satz = await seite.evaluate(() => document.querySelector(".abb-prompt")?.textContent || "");
     const befund = await seite.evaluate(() => {
-      const H = window.LernappAbbruchbirne;
+      const H = window.LernappAbbruch;
       const { K, kern } = H;
       const st = H.state;
       const rund = (v, n = 100) => Math.round(v * n) / n;
@@ -32815,25 +32815,25 @@ try {
       };
       return { genau, nochmal, nichts, halten, wippen, fehler, kurve, schlaege, schwung: [schwung(false), schwung(true)] };
     });
-    pruefe(/rotem Kreuz/.test(satz) && /[Gg]old/.test(satz) && satz.length < 170, `Abbruchbirne: Der Satz vor dem Start erklärt nicht, worum es geht: «${satz}»`);
+    pruefe(/rotem Kreuz/.test(satz) && /[Gg]old/.test(satz) && satz.length < 170, `Abbruch: Der Satz vor dem Start erklärt nicht, worum es geht: «${satz}»`);
     pruefe(befund.genau.every((r) => r.tick * 11 >= 26000 && r.haeuser >= 5 && r.meist >= 2 && r.punkte > r.stock && r.grund !== "") && new Set(befund.genau.map((r) => JSON.stringify(r))).size === 3,
-      `Abbruchbirne: Der Pilot kommt nicht in jeder Welt durch die ersten 26 Sekunden, oder die Welten gleichen sich: ${JSON.stringify(befund.genau)}`);
-    pruefe(JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]), `Abbruchbirne: Dieselbe Saat gibt nicht denselben Lauf: ${JSON.stringify([befund.genau[0], befund.nochmal])}`);
+      `Abbruch: Der Pilot kommt nicht in jeder Welt durch die ersten 26 Sekunden, oder die Welten gleichen sich: ${JSON.stringify(befund.genau)}`);
+    pruefe(JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]), `Abbruch: Dieselbe Saat gibt nicht denselben Lauf: ${JSON.stringify([befund.genau[0], befund.nochmal])}`);
     pruefe(befund.nichts.zeit < 22000 && befund.nichts.punkte === 0 && befund.halten.every((h) => h.zeit < 26000 && h.punkte <= 12) && befund.wippen.every((h) => h.zeit < 40000 && h.punkte <= 25),
-      `Abbruchbirne: Nichts tun, Stillhalten oder stures Wippen reicht zu weit: ${JSON.stringify([befund.nichts, befund.halten, befund.wippen])}`);
-    pruefe(Object.values(befund.fehler).every((n) => n === 0), `Abbruchbirne: Neues kommt nicht an fester Stelle, zu früh, oder Bauten stehen ineinander: ${JSON.stringify(befund.fehler)}`);
-    pruefe(befund.kurve.every((v, i) => i === 0 || v > befund.kurve[i - 1]) && befund.kurve[0] < 0.8 && befund.kurve[5] > 7, `Abbruchbirne: Der Kran wird nicht stetig schneller: ${befund.kurve.join(" ")}`);
+      `Abbruch: Nichts tun, Stillhalten oder stures Wippen reicht zu weit: ${JSON.stringify([befund.nichts, befund.halten, befund.wippen])}`);
+    pruefe(Object.values(befund.fehler).every((n) => n === 0), `Abbruch: Neues kommt nicht an fester Stelle, zu früh, oder Bauten stehen ineinander: ${JSON.stringify(befund.fehler)}`);
+    pruefe(befund.kurve.every((v, i) => i === 0 || v > befund.kurve[i - 1]) && befund.kurve[0] < 0.8 && befund.kurve[5] > 7, `Abbruch: Der Kran wird nicht stetig schneller: ${befund.kurve.join(" ")}`);
     const g = befund.schlaege;
     pruefe(g.oben.p === 1 && g.oben.k === 2 && g.mitte.p === 3 && g.mitte.k === 1 && g.unten.p === 6 && g.unten.k === 0 && g.sacht.p === 0 && g.sacht.k === 3
       && g.denkmal.aus === "denkmal" && g.glas.k === 0 && g.platte.k === 4 && g.geraeumt.aus === "bewohnt",
-      `Abbruchbirne: Ein Schlag oben, in der Mitte und unten zählt nicht 1, 3 und 6, oder Denkmal, Glas, Plattenbau und das bewohnte Haus verhalten sich nicht wie beschrieben: ${JSON.stringify(g)}`);
-    pruefe(befund.schwung[1] > befund.schwung[0] * 1.2, `Abbruchbirne: Wer das Seil unten einzieht, gewinnt keinen Schwung: ${befund.schwung.join(" → ")} m/s`);
+      `Abbruch: Ein Schlag oben, in der Mitte und unten zählt nicht 1, 3 und 6, oder Denkmal, Glas, Plattenbau und das bewohnte Haus verhalten sich nicht wie beschrieben: ${JSON.stringify(g)}`);
+    pruefe(befund.schwung[1] > befund.schwung[0] * 1.2, `Abbruch: Wer das Seil unten einzieht, gewinnt keinen Schwung: ${befund.schwung.join(" → ")} m/s`);
 
     // Quer dieselbe Welt, derselbe Lauf.
     await seite.setViewportSize({ width: 1180, height: 700 });
     await seite.waitForTimeout(150);
     const quer = await seite.evaluate(() => {
-      const H = window.LernappAbbruchbirne, st = H.state;
+      const H = window.LernappAbbruch, st = H.state;
       H.halte(7919);
       document.querySelector(".cm-bar-left .cm-icon-again").click();
       H.autopilot(true);
@@ -32843,14 +32843,14 @@ try {
       return { tick: st.S.tick, punkte: st.punkte, grund: st.S.grund, breit: H.view.cssW, quer: H.view.quer };
     });
     pruefe(quer.breit > 1000 && quer.quer && quer.tick === befund.genau[0].tick && quer.punkte === befund.genau[0].punkte && quer.grund === befund.genau[0].grund,
-      `Abbruchbirne: Quer entsteht ein anderer Lauf als hoch: ${JSON.stringify([quer, befund.genau[0]])}`);
+      `Abbruch: Quer entsteht ein anderer Lauf als hoch: ${JSON.stringify([quer, befund.genau[0]])}`);
     await seite.setViewportSize({ width: 420, height: 760 });
     await seite.waitForTimeout(150);
 
     // Finger, Maus und Tasten: Der Finger zählt als Weg, wo immer er liegt; die
     // Maus zeigt direkt; die Tasten schieben. Am Anschlag geht nichts verloren.
     const eingaben = await seite.evaluate(() => {
-      const H = window.LernappAbbruchbirne, st = H.state, h = H.hand;
+      const H = window.LernappAbbruch, st = H.state, h = H.hand;
       const host = document.querySelector("#abb-stage");
       const neu = () => { H.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); document.activeElement?.blur?.(); return st.phase; };
       const zeig = (art, wo, typ, x, y, id = 7) => wo.dispatchEvent(new PointerEvent(typ, { pointerId: id, pointerType: art, button: 0, buttons: 1, clientX: x, clientY: y, bubbles: true }));
@@ -32887,11 +32887,11 @@ try {
     const weg = await seite.evaluate(() => getComputedStyle(document.querySelector(".abb-prompt")).opacity);
     pruefe(eingaben.vor.every((p) => p === "bereit") && eingaben.los.join() === "spiel,0,0" && eingaben.finger.every((m) => m > 1.4) && eingaben.zurueck > 1.2 && eingaben.fremd && eingaben.los2
       && eingaben.maus[0] && eingaben.maus[1] === "spiel" && eingaben.tasten.every(Boolean) && eingaben.rollt === 0 && Number(weg) < 0.05,
-      `Abbruchbirne: Finger, Maus oder Tasten führen Laufkatze und Seil nicht: ${JSON.stringify([eingaben, weg])}`);
+      `Abbruch: Finger, Maus oder Tasten führen Laufkatze und Seil nicht: ${JSON.stringify([eingaben, weg])}`);
 
     // Nach zwanzig Sekunden rührt er sich nicht mehr: die Tafel mit der Rechnung.
     await seite.evaluate(() => {
-      const H = window.LernappAbbruchbirne, st = H.state;
+      const H = window.LernappAbbruch, st = H.state;
       H.halte(7919);
       document.querySelector(".cm-bar-left .cm-icon-again").click();
       H.autopilot(true);
@@ -32901,7 +32901,7 @@ try {
     await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
     await seite.waitForTimeout(1600);
     const tafel = await seite.evaluate(() => {
-      const st = window.LernappAbbruchbirne.state, S = st.S;
+      const st = window.LernappAbbruch.state, S = st.S;
       return {
         zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: document.querySelector(".cm-result-detail")?.textContent || "",
         kasse: [...document.querySelectorAll(".cm-result-rechnung > span")].map((t) => t.textContent), phase: st.phase, punkte: st.punkte, stock: S.stock, extra: S.extra, meist: S.meist,
@@ -32911,9 +32911,9 @@ try {
     pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/.test(tafel.label) && k.length === 6 && k[0] === `${tafel.stock} Stockwerke` && k[1] === String(tafel.stock)
       && k[2] === `bis zu ${tafel.meist} auf einmal` && k[3] === `+ ${tafel.extra}` && k[4] === "zusammen" && k[5] === String(tafel.punkte) && tafel.stock + tafel.extra === tafel.punkte
       && /^(Der Kran fuhr i|Die Kugel traf das D|Der Kamin fiel auf |Im Haus wohnten|Der Gastank riss)[^·]* · \d+ Sekunden$/.test(tafel.text),
-      `Abbruchbirne: Nach dem Ende steht keine Tafel mit Stockwerken, Zugabe = zusammen, Grund und Sekunden: ${JSON.stringify(tafel)}`);
+      `Abbruch: Nach dem Ende steht keine Tafel mit Stockwerken, Zugabe = zusammen, Grund und Sekunden: ${JSON.stringify(tafel)}`);
     const ohneRegel = await klassenOhneRegel(seite);
-    pruefe(ohneRegel.length === 0, `Abbruchbirne: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    pruefe(ohneRegel.length === 0, `Abbruch: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
     await kontext.close();
   }
   {
@@ -32922,16 +32922,16 @@ try {
     // neu – derselbe Schwung, dieselben Einstürze, dasselbe Ende.
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.addInitScript(() => {
-      if (sessionStorage.getItem("__abbruchbirne")) return;
-      sessionStorage.setItem("__abbruchbirne", "1");
+      if (sessionStorage.getItem("__abbruch")) return;
+      sessionStorage.setItem("__abbruch", "1");
       localStorage.setItem("mini.name", "Kranführerin");
     });
-    await seite.goto(`${BASIS}/abbruchbirne`, { waitUntil: "load" });
-    await seite.waitForFunction(() => window.LernappAbbruchbirne?.view?.cssW > 0 && window.LernappAbbruchbirne.state.S, null, { timeout: 8000 });
+    await seite.goto(`${BASIS}/abbruch`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappAbbruch?.view?.cssW > 0 && window.LernappAbbruch.state.S, null, { timeout: 8000 });
     // Von Hand: Ein zittriger Pilot führt die Hand (nicht die Welt) zwölf
     // Sekunden lang, danach hält sie still.
     const spur = await seite.evaluate(() => {
-      const H = window.LernappAbbruchbirne, st = H.state, K = H.K, P = H.pilot.pilotNeu({ zitter: 0.3, saat: 5 });
+      const H = window.LernappAbbruch, st = H.state, K = H.K, P = H.pilot.pilotNeu({ zitter: 0.3, saat: 5 });
       const l = [];
       H.losGehts();
       for (let n = 0; n < 1e5 && !st.endet; n += 1) {
@@ -32945,7 +32945,7 @@ try {
     await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
     await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("wreckingBall_")), null, { timeout: 4000 }).catch(() => {});
     const gespielt = await seite.evaluate(() => {
-      const st = window.LernappAbbruchbirne.state;
+      const st = window.LernappAbbruch.state;
       const kennung = localStorage.getItem("mini.id");
       const geist = window.__miniGeister?.get(`wreckingBall_${kennung}`) || null;
       let d = null;
@@ -32954,19 +32954,19 @@ try {
       const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
       return {
         kennung, saat: d?.s ?? null, level: geist?.level || "", mitEingabe: Boolean(lauf?.a && lauf?.b), punkte: st.punkte, grund: st.grund, tick: st.S.tick, stock: st.S.stock,
-        einsturz: toene.includes("abbruchbirne.einsturz"), bruch: toene.some((t) => /abbruchbirne\.(holz|stein|glas)/.test(t)), kurs: window.LernappAbbruchbirne.kursText(30),
+        einsturz: toene.includes("abbruchbirne.einsturz"), bruch: toene.some((t) => /abbruchbirne\.(holz|stein|glas)/.test(t)), kurs: window.LernappAbbruch.kursText(30),
       };
     });
     pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "a1" && gespielt.mitEingabe && gespielt.punkte >= 3 && gespielt.grund !== "" && gespielt.einsturz && gespielt.bruch,
-      `Abbruchbirne: Der Lauf wird nicht mit Saat und Hand hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
-    await seite.goto(`${BASIS}/abbruchbirne?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
-    await seite.waitForFunction(() => window.LernappAbbruchbirne?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
-    const kurs = await seite.evaluate(() => window.LernappAbbruchbirne.kursText(30));
-    pruefe(kurs === gespielt.kurs && kurs.split(" ").length === 30, `Abbruchbirne: Beim Zuschauen steht eine andere Strasse:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+      `Abbruch: Der Lauf wird nicht mit Saat und Hand hinterlegt (oder es klingt nicht): ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    await seite.goto(`${BASIS}/abbruch?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappAbbruch?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappAbbruch.kursText(30));
+    pruefe(kurs === gespielt.kurs && kurs.split(" ").length === 30, `Abbruch: Beim Zuschauen steht eine andere Strasse:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
     const beobachten = (leeren) => seite.evaluate((leeren) => {
       window.__schau = { aus: 0, tafel: 0, weg: [], zu: false };
       if (leeren && window.ArcadeKlang) window.ArcadeKlang.protokoll.length = 0;
-      const st = window.LernappAbbruchbirne.state;
+      const st = window.LernappAbbruch.state;
       const f = () => {
         if (st.phase === "zuschauen" && !st.endet && st.S.tick > 9) window.__schau.weg.push([st.S.tick, st.S.punkte, Math.round(st.S.x * 1e6), Math.round(st.S.y * 1e6)]);
         if (!window.__schau.aus && st.endet) window.__schau.aus = performance.now();
@@ -32978,7 +32978,7 @@ try {
       requestAnimationFrame(f);
     }, leeren);
     const ansehen = () => seite.evaluate(() => {
-      const st = window.LernappAbbruchbirne.state;
+      const st = window.LernappAbbruch.state;
       const toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
       return {
         phase: st.phase, punkte: st.punkte, grund: st.grund, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")), tick: st.S.tick, stock: st.S.stock,
@@ -32995,15 +32995,15 @@ try {
     const erstes = await ansehen();
     await beobachten(true);
     await seite.click(".gz-nochmal").catch(() => {});
-    await seite.waitForFunction(() => window.LernappAbbruchbirne.state.phase === "zuschauen" && !window.LernappAbbruchbirne.state.endet, null, { timeout: 4000 }).catch(() => {});
+    await seite.waitForFunction(() => window.LernappAbbruch.state.phase === "zuschauen" && !window.LernappAbbruch.state.endet, null, { timeout: 4000 }).catch(() => {});
     await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
     const zweites = await ansehen();
     [["erste", erstes], ["zweite", zweites]].forEach(([wie, a]) => {
       const neben = vergleich(a.weg);
       pruefe(a.phase === "zuschauen" && a.tafel && a.endet && ["punkte", "grund", "tick", "stock"].every((w) => a[w] === gespielt[w]),
-        `Abbruchbirne: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...a, weg: undefined } })}`);
+        `Abbruch: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...a, weg: undefined } })}`);
       pruefe(a.toene && a.vorTafel >= 800 && neben.gleich > 40 && neben.anders === 0,
-        `Abbruchbirne: Beim ${wie}n Zuschauen fehlt der Klang oder das Ende vor der Tafel, oder die Kugel ist woanders: ${JSON.stringify({ ...a, weg: undefined, neben })}`);
+        `Abbruch: Beim ${wie}n Zuschauen fehlt der Klang oder das Ende vor der Tafel, oder die Kugel ist woanders: ${JSON.stringify({ ...a, weg: undefined, neben })}`);
     });
     await kontext.close();
   }
@@ -35194,7 +35194,7 @@ try {
       };
 
       // Neues an fester Stelle, zuerst allein.
-      const NEU = { 5: "exz", 7: "katze", 8: "weich", 10: "kurz", 16: "lampe" };
+      const NEU = { 5: "exz", 8: "weich", 10: "kurz", 16: "lampe" };
       const fehler = { stelle: 0, zufrueh: 0, zwilling: 0, schmal: 0 };
       for (const s of saaten) {
         const W = kern.neueWelt(wuerfel(s));
@@ -35316,7 +35316,7 @@ try {
       && (tafel.bonus ? tafel.kasse[0] === `${tafel.gefaesse} Gefässe` && tafel.kasse[1] === String(tafel.punkte - tafel.bonus) && tafel.kasse[3] === `+ ${tafel.bonus}` && tafel.kasse.at(-1) === String(tafel.punkte) : true)
       && /^Der Ton war trocken und brach zusammen · \d+ Sekunden$/.test(tafel.text),
       `Töpferscheibe: Nach dem Ende steht keine Tafel mit Gefässen, Gold, Grund und Sekunden: ${JSON.stringify(tafel)}`);
-    pruefe(["fassen", "klumpen", "ofen", "klang", "knistern", "klatsch", "katze"].every((t) => tafel.toene.includes(`toepferscheibe.${t}`)), `Töpferscheibe: Es klingt nicht alles, was geschieht: ${tafel.toene.join(", ")}`);
+    pruefe(["fassen", "klumpen", "ofen", "klang", "knistern", "klatsch"].every((t) => tafel.toene.includes(`toepferscheibe.${t}`)), `Töpferscheibe: Es klingt nicht alles, was geschieht: ${tafel.toene.join(", ")}`);
     const ohneRegel = await klassenOhneRegel(seite);
     pruefe(ohneRegel.length === 0, `Töpferscheibe: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
 
@@ -35385,7 +35385,7 @@ try {
       const lauf = window.LernappGeist.entpacke(geist?.bahn), toene = (window.ArcadeKlang?.protokoll || []).map((p) => p.id);
       return { kennung, saat: d?.s ?? null, level: geist?.level || "", mitOrt: Boolean(lauf?.a && lauf?.b && lauf?.c), aus: lauf?.c ? lauf.c[lauf.c.length - 1] & 64 : -1, punkte: st.punkte, grund: st.grund, k: st.S.k, tick: st.S.tick, klatsch: toene.filter((t) => t === "toepferscheibe.klatsch").length, kurs: window.LernappToepferscheibe.kursText(30) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t1" && gespielt.mitOrt && gespielt.aus === 64 && gespielt.k >= 3 && gespielt.punkte >= 8 && gespielt.grund !== "" && gespielt.klatsch === 1,
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "t2" && gespielt.mitOrt && gespielt.aus === 64 && gespielt.k >= 3 && gespielt.punkte >= 8 && gespielt.grund !== "" && gespielt.klatsch === 1,
       `Töpferscheibe: Der Lauf wird nicht mit Saat, Hand und Ende hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     await seite.goto(`${BASIS}/toepferscheibe?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappToepferscheibe?.state?.phase === "zuschauen", null, { timeout: 12000 }).catch(() => {});
@@ -39452,7 +39452,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 1022, `klang.js kennt nicht alle 1022 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 1021, `klang.js kennt nicht alle 1021 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

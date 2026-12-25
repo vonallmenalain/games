@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-25-1";
+export const FASSUNG = "2026-12-25-2";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -677,7 +677,7 @@ export const SPIELE = [
   {
     seite: "toepferscheibe", spiel: "potteryWheel", page: "toepferscheibe", js: "toepferscheibe.js",
     titel: "Töpferscheibe", buehne: { id: "toe-stage", klasse: "cm-stage toe-stage" },
-    text: "Töpferscheibe: Ein Strich nach oben, und aus dem Klumpen wächst eine Vase – eine Werkstatt über dem Mittelmeer, nasser Ton im warmen Streiflicht. Folge mit dem Rand dem leuchtenden Umriss: Wer daneben zieht, bringt die Scheibe ins Eiern, wer zögert, dem trocknet der Ton von unten weg. Jedes fertige Gefäss fährt durchs Feuer, bekommt seine Glasur und kommt ins Regal; je genauer, desto mehr Punkte. Weicher Ton, eine Katze auf dem Tisch, Zwillinge aus dem Gedächtnis und die Nacht machen es schwer.",
+    text: "Töpferscheibe: Ein Strich nach oben, und aus dem Klumpen wächst eine Vase – eine Werkstatt über dem Mittelmeer, nasser Ton im warmen Streiflicht. Folge mit dem Rand dem leuchtenden Umriss: Wer daneben zieht, bringt die Scheibe ins Eiern, wer zögert, dem trocknet der Ton von unten weg. Jedes fertige Gefäss fährt durchs Feuer, bekommt seine Glasur und kommt ins Regal; je genauer, desto mehr Punkte. Weicher Ton, Klumpen neben der Mitte, Zwillinge aus dem Gedächtnis und die Nacht machen es schwer.",
     baut: "die Werkstatt am Meer mit Bogenfenster und Regal, die Scheibe, den nassen Ton und die Glasuren",
   },
   {
@@ -693,10 +693,10 @@ export const SPIELE = [
     baut: "champagner.js",
   },
   {
-    seite: "abbruchbirne", spiel: "wreckingBall", page: "abbruchbirne", js: "abbruchbirne.js",
-    titel: "Abbruchbirne", buehne: { id: "abb-stage", klasse: "cm-stage abb-stage" },
-    text: "Abbruchbirne: Hol Schwung und reiss ein, was dem Kran im Weg steht – ein riesiger Kran fährt von selbst die Strasse entlang, und an seinem Seil hängt eine tonnenschwere Kugel. Der Finger führt die Laufkatze hin und her und das Seil hinauf und hinunter, den Rest macht das Pendel. Häuser mit rotem Kreuz müssen weg, bevor der Kran da ist; golden gerahmte darf die Kugel nie berühren. Wer tief trifft, holt alles auf einmal herunter – samt Badewannen, Klavieren und Betten.",
-    baut: "abbruchbirne.js",
+    seite: "abbruch", spiel: "wreckingBall", page: "abbruch", js: "abbruch.js",
+    titel: "Abbruch", buehne: { id: "abb-stage", klasse: "cm-stage abb-stage" },
+    text: "Abbruch: Hol Schwung und reiss ein, was dem Kran im Weg steht – ein riesiger Kran fährt von selbst die Strasse entlang, und an seinem Seil hängt eine tonnenschwere Kugel. Der Finger führt die Laufkatze hin und her und das Seil hinauf und hinunter, den Rest macht das Pendel. Häuser mit rotem Kreuz müssen weg, bevor der Kran da ist; golden gerahmte darf die Kugel nie berühren. Wer tief trifft, holt alles auf einmal herunter – samt Badewannen, Klavieren und Betten.",
+    baut: "abbruch.js",
   },
   {
     seite: "fahnenschwinger", spiel: "flagThrow", page: "fahnenschwinger", js: "fahnenschwinger.js",

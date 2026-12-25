@@ -1,11 +1,11 @@
-// Abbruchbirne: Der eingebaute Pilot führt die Kugel durch die Altstadt –
+// Abbruch: Der eingebaute Pilot führt die Kugel durch die Altstadt –
 // Riegelhaus, Backstein, Glashaus –, und wo sie trifft, sieht man in die
 // Zimmer hinein. Das Bild zeigt den Augenblick, in dem ein hohes Haus unten
 // getroffen ist und die oberen Stockwerke herunterkommen.
 export default {
-  bereit: () => Boolean(window.LernappAbbruchbirne?.state?.S && window.LernappAbbruchbirne.view.cssW > 0),
+  bereit: () => Boolean(window.LernappAbbruch?.state?.S && window.LernappAbbruch.view.cssW > 0),
   spiele: () => {
-    const L = window.LernappAbbruchbirne;
+    const L = window.LernappAbbruch;
     const st = L.state;
     // Ein fester Fahrplan.
     L.halte(20261223);
@@ -24,7 +24,7 @@ export default {
   // erste Welt hat ihn nach elf Sekunden; die andere ist zur Sicherheit da.
   // Dann steht das Bild still, bis es aufgenommen ist.
   bildWenn: () => {
-    const L = window.LernappAbbruchbirne;
+    const L = window.LernappAbbruch;
     const st = L.state;
     if (window.__abbSteht) return true;
     window.requestAnimationFrame = () => 0;
