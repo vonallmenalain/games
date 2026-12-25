@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|eip|zds|sth|lta|scene|sound|confetti|klz|tyl|aps|mus|mot|kal|zap|rsp|jhz|fux|dra|toe|box|cha|abb|fah|hos|pri|gei|bur|kgl|wfk|wun)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|eip|zds|sth|lta|scene|sound|confetti|klz|tyl|aps|mus|mot|kal|zap|rsp|jhz|fux|dra|toe|box|cha|abb|fah|hos|pri|gei|bur|kgl|wfk|wun|dnr)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -837,7 +837,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter", "pianoHoist", "bellRinger", "appleShot", "musketeer", "mothFlame", "kaleidoscope", "channelZap", "knightRun", "seasonRun", "foxHunt", "kiteFight", "potteryWheel", "boxingBooth", "champagneTray", "wreckingBall", "flagThrow", "swissWrestling", "primaDonna", "whipCrack", "castleSiege", "marbleMaze", "falconDive", "sparklers"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter", "pianoHoist", "bellRinger", "appleShot", "musketeer", "mothFlame", "kaleidoscope", "channelZap", "knightRun", "seasonRun", "foxHunt", "kiteFight", "potteryWheel", "boxingBooth", "champagneTray", "wreckingBall", "flagThrow", "swissWrestling", "primaDonna", "whipCrack", "castleSiege", "marbleMaze", "falconDive", "sparklers", "kebabStand"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4421,6 +4421,7 @@ try {
     ["/kugellabyrinth", "Kugellabyrinth", () => window.LernappKugellabyrinth.kursText(20)],
     ["/wanderfalke", "Wanderfalke", () => window.LernappWanderfalke.kursText(20)],
     ["/wunderkerzen", "Wunderkerzen", () => window.LernappWunderkerzen.kursText(20)],
+    ["/doener", "Döner", () => window.LernappDoener.kursText(20)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -35910,6 +35911,221 @@ try {
     await kontext.close();
   }
 
+  // --- 4g115. Döner: Was auf dem Bon steht, muss ins Brot ----
+  // Ein Imbiss, bis zu vier Leute am Fenster. Fleisch schneidet ein Strich von
+  // oben nach unten, Gemüse wird auf dem Brett gerüstet, Brote rösten, und
+  // eingepackt wird genau nach Bon. Geht einer ohne Döner, ist Schluss. Die
+  // Neuerungen kommen bei festen Kundennummern, jede vorher angesagt; dieselbe
+  // Saat gibt dieselben Kunden, und dieselben Handgriffe denselben Umsatz.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/doener`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappDoener?.bereit?.() && window.LernappDoener.state.S, null, { timeout: 20000 });
+    const satz = await seite.evaluate(() => document.querySelector(".dnr-prompt")?.textContent || "");
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappDoener, { K, kern } = H, T = K.TU, st = H.state;
+      const spiel = (saat, guete, bis = 1e9) => {
+        H.halte(saat); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.autopilot({ guete, saat }); H.losGehts();
+        for (let n = 0; n < 4e4 && !st.endet && st.S.tick < bis; n += 1) H.takt(1 / 60);
+        const S = st.S; return { kasse: S.kasse, punkte: st.punkte, preise: S.preise, trinkgeld: S.trinkgeld, doener: S.doener, tick: S.tick, grund: S.grund, tafel: document.querySelector(".cm-count, .cm-counter, .cm-bar")?.textContent || "" };
+      };
+      const lauf = spiel(7919, "geuebt"), nochmal = spiel(7919, "geuebt"); H.autopilot(false);
+
+      // Am Kern, ohne Bild
+      const welt = (i) => kern.neueWelt(kern.wuerfel(i * 104729)), acht = [1, 2, 3, 4, 5, 6, 7, 8];
+      const rein = (saat, guete, extra = {}) => { const S = kern.neuerLauf(welt(saat)), P = kern.pilotNeu({ guete, saat, ...extra }); while (!S.aus && S.tick < 4e4) { for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); kern.schritt(S); S.ereignis.length = 0; } return S; };
+      const mitte = (l) => [...l].sort((a, b) => a - b)[l.length >> 1];
+      const tabelle = ["neuling", "geuebt", "koenner", "perfekt"].map((g) => { const l = acht.map((s) => rein(s, g)); return [g, mitte(l.map((S) => Math.round(S.tick / K.HZ))), mitte(l.map((S) => S.kasse)), Math.max(...l.map((S) => Math.round(S.tick / K.HZ)))]; });
+      const nichts = acht.map((s) => { const S = kern.neuerLauf(welt(s)); while (!S.aus && S.tick < 1e4) { kern.schritt(S); S.ereignis.length = 0; } return [Math.round(S.tick / K.HZ), S.kasse, S.grund]; });
+      const blind = acht.map((s) => rein(s, "geuebt", { alles: true }).kasse);
+
+      // Was neu ist, wird angesagt, bevor der erste kommt, der es braucht.
+      const falsch = []; let kuehe = 0;
+      for (const s of acht) {
+        const S = kern.neuerLauf(welt(s)), P = kern.pilotNeu({ guete: "perfekt", saat: s }), seit = {};
+        while (!S.aus && S.kommt.nr < 45) {
+          for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); kern.schritt(S);
+          for (const e of S.ereignis) {
+            if (e.art === "neu") seit[e.was] = S.tick;
+            if (e.art !== "kunde") continue;
+            const q = S.platz[e.platz].kunde;
+            for (const b of q.bon) {
+              for (const [i, was] of [[2, "tomate"], [3, "zwiebel"], [4, "mais"]]) if ((b.g & (1 << (i - 1))) && !(S.tick - seit[was] >= 60)) falsch.push([s, e.nr, was]);
+              if (b.s && !(S.tick - seit.sauce >= 60)) falsch.push([s, e.nr, "sauce"]);
+              if (q.art === "kuh") { kuehe += 1; if (b.f) falsch.push([s, e.nr, "kuh mit Fleisch"]); } else if (!b.f) falsch.push([s, e.nr, "ohne Fleisch"]);
+            }
+          }
+          S.ereignis.length = 0;
+        }
+      }
+
+      // Die Handgriffe einzeln
+      const S = kern.neuerLauf(welt(3)), geht = (n) => { for (let i = 0; i < n; i += 1) kern.schritt(S); }, regel = {};
+      geht(120); regel.keinBrot = kern.tu(S, T.ZUTAT, 0); kern.tu(S, T.BROT, 0); geht(30); regel.blass = kern.tu(S, T.BROT, 0); geht(K.GOLD); regel.gold = kern.brotStand(S, 0);
+      kern.tu(S, T.FLEISCH, 15); regel.fleisch = kern.bestand(S, 0); kern.tu(S, T.FLEISCH, 15); regel.roh = kern.bestand(S, 0);
+      kern.tu(S, T.BRETT, 1); for (const p of [0, 0, 1, 7, 3]) kern.tu(S, T.SCHNITT, p); regel.salat = [kern.bestand(S, 1), Boolean(S.brett)];
+      kern.tu(S, T.BROT, 0); kern.tu(S, T.ZUTAT, 0); const p = S.platz.findIndex(Boolean); kern.tu(S, T.GEBEN, p); regel.fehlt = [S.zurueck, S.kasse, Boolean(S.brot)]; kern.tu(S, T.ZUTAT, 1); kern.tu(S, T.GEBEN, p); regel.fertig = [S.doener, S.kasse >= K.PREIS, S.brot === null];
+      kern.tu(S, T.BROT, 1); geht(K.SCHWARZ + 5); regel.schwarz = kern.brotStand(S, 1); geht(K.TROCKEN); regel.trocken = kern.bestand(S, 0);
+      return { lauf, nochmal, tabelle, nichts, blind, falsch: falsch.slice(0, 6), kuehe, regel };
+    });
+    pruefe(satz.length > 20 && satz.length <= 110 && !/ß/.test(satz), `Döner: Der Satz vor dem Start fehlt oder ist zu lang: «${satz}»`);
+    pruefe(JSON.stringify(befund.lauf) === JSON.stringify(befund.nochmal) && befund.lauf.kasse >= 60 && befund.lauf.kasse === befund.lauf.punkte && befund.lauf.kasse === befund.lauf.preise + befund.lauf.trinkgeld && befund.lauf.grund === "weg",
+      `Döner: Dieselbe Saat und dieselben Handgriffe geben einen anderen Umsatz, oder Preise und Trinkgeld ergeben ihn nicht: ${JSON.stringify([befund.lauf, befund.nochmal])}`);
+    const [neu, geuebt, koenner, perfekt] = befund.tabelle;
+    pruefe(neu[1] >= 60 && neu[1] <= 115 && geuebt[1] >= 135 && geuebt[1] <= 200 && koenner[1] >= 230 && koenner[1] <= 315 && perfekt[3] <= 340 && neu[2] < geuebt[2] && geuebt[2] < koenner[2] && koenner[2] < perfekt[2],
+      `Döner: Die Runden dauern nicht so lange wie gedacht (Neuling, geübt, Könner, fast fehlerlos; Sekunden, Franken, längste): ${JSON.stringify(befund.tabelle)}`);
+    pruefe(befund.nichts.every(([s, k, g]) => s >= 40 && s <= 60 && k === 0 && g === "weg") && befund.blind.every((k) => k < geuebt[2]),
+      `Döner: Nichts tun bringt etwas ein, oder blind «mit allem» lohnt sich: ${JSON.stringify([befund.nichts, befund.blind, geuebt])}`);
+    pruefe(befund.falsch.length === 0 && befund.kuehe > 0, `Döner: Jemand bestellt, was noch nicht angesagt war, oder die Kuh will Fleisch (Saat, Kunde, was): ${JSON.stringify([befund.falsch, befund.kuehe])}`);
+    const r = befund.regel;
+    pruefe(r.keinBrot === false && r.blass === false && r.gold === "gold" && r.fleisch === 2 && r.roh === 2 && r.salat[0] === 4 && r.salat[1] === false && r.fehlt[0] === 1 && r.fehlt[1] === 0 && r.fehlt[2] === true && r.fertig.every(Boolean) && r.schwarz === "schwarz" && r.trocken === 0,
+      `Döner: Ein Handgriff tut nicht, was er soll: ${JSON.stringify(r)}`);
+
+    // Mit dem Finger, auf vier Bildschirmen: Ein Roboter liest die Bons und
+    // zeichnet jede Bewegung mit Zeigerereignissen. Jede sitzt beim ersten Mal,
+    // und auf jeder Grösse entsteht derselbe Abend.
+    const vonHand = () => seite.evaluate(() => {
+      const H = window.LernappDoener, st = H.state, kern = H.kern, K = H.K; let zeit = 1e6; H.autopilot(false); H.halte(5); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.messen();
+      const cv = document.querySelector(".dnr-canvas"), r = cv.getBoundingClientRect();
+      const ev = (typ, x, y) => { const e = new PointerEvent(typ, { bubbles: true, cancelable: true, clientX: r.left + x, clientY: r.top + y, pointerId: 7, button: typ === "pointermove" ? -1 : 0, pointerType: "touch" }); Object.defineProperty(e, "timeStamp", { value: zeit }); cv.dispatchEvent(e); };
+      const lauf = (sek) => { for (let i = 0; i < Math.round(sek * 60) && !st.endet; i += 1) { zeit += 1000 / 60; H.takt(1 / 60); } };
+      const zug = (l) => { ev("pointerdown", ...l[0]); for (const p of l.slice(1)) { lauf(1 / 60); ev("pointermove", ...p); } lauf(1 / 60); ev("pointerup", ...l[l.length - 1]); };
+      const linie = (x0, y0, x1, y1, n = 6) => Array.from({ length: n + 1 }, (_, i) => [x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]), tipp = (R) => { ev("pointerdown", R.mx, R.my); lauf(0.05); ev("pointerup", R.mx, R.my); };
+      ev("pointerdown", 200, 200); ev("pointerup", 200, 200); const los = st.phase, zaehl = {}; let schnitt = 0;
+      for (let n = 0; n < 3000 && !st.endet && st.S.kommt.nr < 24; n += 1) {
+        const S = st.S, L = H.plan(), A = kern.rat(S); lauf(0.28); if (st.endet) break; if (!A) { lauf(0.1); continue; } zaehl[A.was] = (zaehl[A.was] || 0) + 1; const M = L.brettMitte, q = L.stueck;
+        if (/^brot/.test(A.was)) tipp(L.grillplatz[A.i]); else if (A.was === "fleisch") zug(linie(L.rolle.mx, L.rolle.y + 20, L.rolle.mx + 4, L.rolle.u - 10, 8)); else if (A.was === "roh") tipp(L.roh[A.i]); else if (A.was === "zutat") tipp(L.behaelter[A.i]); else if (A.was === "weg") tipp(L.muell);
+        else if (A.was === "geben") zug(linie(L.packX, L.pack.my + 10, L.platzM[A.i], L.sims - L.leuteH * 0.3, 8));
+        else if (A.was === "sauce") { const Z = L.saucen[A.i]; ev("pointerdown", Z.mx, Z.my); for (let i = 0; i < 90 && S.brot && S.brot.s[A.i] < K.SAUCE_GENUG + 2; i += 1) lauf(1 / 60); ev("pointerup", Z.mx, Z.my); }
+        else { const B = S.brett, v = ((schnitt += 1) % 5 - 2) * q * 0.17;
+          if (B.art === 1) zug(schnitt % 2 ? linie(M.x + v, M.y - q * 0.5, M.x + v, M.y + q * 0.5) : linie(M.x - q * 0.5, M.y + v, M.x + q * 0.5, M.y + v)); else if (B.art === 2) zug(linie(M.x, M.y - q * 0.6, M.x, M.y + q * 0.6));
+          else if (B.art === 3) zug(B.da !== 3 ? linie(M.x, M.y, M.x + (B.da & 2 ? -1 : 1) * q * 0.6, M.y) : [[M.x, M.y], [M.x + 1, M.y]]); else zug(Array.from({ length: 27 }, (_, i) => [M.x + Math.cos(i / 24 * 6.283) * q * 0.4, M.y + Math.sin(i / 24 * 6.283) * q * 0.3])); }
+      }
+      const S = st.S; H.zeichnen(); return { los, kasse: S.kasse, tick: S.tick, zurueck: S.zurueck, weg: zaehl.weg || 0, arten: Object.keys(zaehl).sort().join(" "), breit: st.S && H.view.cssW };
+    });
+    const haende = [];
+    for (const [width, height] of [[420, 760], [320, 568], [844, 390], [1280, 800]]) { await seite.setViewportSize({ width, height }); await seite.waitForTimeout(120); haende.push(await vonHand()); }
+    pruefe(haende.every((h) => h.los === "spiel" && h.kasse > 150 && h.zurueck === 0 && h.weg === 0 && h.kasse === haende[0].kasse && h.tick === haende[0].tick) && /brett.*brotab.*brotauf.*fleisch.*geben.*roh.*sauce.*zutat/.test(haende[0].arten),
+      `Döner: Von Hand gespielt sitzt eine Bewegung nicht, oder ein anderer Bildschirm gibt einen anderen Abend: ${JSON.stringify(haende)}`);
+
+    // Tasten: A legt ein Brot auf und nimmt es, 1 bis 5 füllen, die Leertaste gibt es heraus.
+    await seite.setViewportSize({ width: 1280, height: 800 });
+    const tasten = await seite.evaluate(() => {
+      const H = window.LernappDoener, st = H.state, K = H.K, kern = H.kern; H.halte(5); document.querySelector(".cm-bar-left .cm-icon-again").click(); document.activeElement?.blur(); H.losGehts();
+      const t = (code) => { document.dispatchEvent(new KeyboardEvent("keydown", { code, bubbles: true, cancelable: true })); H.takt(1 / 60); document.dispatchEvent(new KeyboardEvent("keyup", { code, bubbles: true })); }, warte = (n) => { for (let i = 0; i < n; i += 1) H.takt(1 / 60); };
+      warte(90); t("KeyA"); warte(K.GOLD + 10); kern.tu(st.S, K.TU.FLEISCH, 15); kern.tu(st.S, K.TU.BRETT, 1); for (const p of [0, 1, 2, 3]) kern.tu(st.S, K.TU.SCHNITT, p);
+      t("KeyA"); const brot = Boolean(st.S.brot); t("Digit1"); t("Digit2"); t("Space"); warte(4); return { brot, doener: st.S.doener, kasse: st.S.kasse };
+    });
+    pruefe(tasten.brot && tasten.doener === 1 && tasten.kasse > 0, `Döner: Mit den Tasten kommt kein Döner zustande: ${JSON.stringify(tasten)}`);
+
+    // Das Ende: Er geht, der Rollladen fällt, dann die Tafel mit der Rechnung.
+    await seite.setViewportSize({ width: 420, height: 760 });
+    await seite.evaluate(() => { const H = window.LernappDoener, st = H.state; H.halte(11); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.autopilot({ guete: "neuling", saat: 11 }); H.losGehts(); for (let n = 0; n < 4e4 && !st.endet; n += 1) H.takt(1 / 60); H.autopilot(false); });
+    const vorTafel = await seite.evaluate(() => !document.querySelector(".cm-result-score"));
+    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+    await seite.waitForTimeout(1300);
+    const tafel = await seite.evaluate(() => { const S = window.LernappDoener.state.S; return { phase: window.LernappDoener.state.phase, zahl: document.querySelector(".cm-result-score")?.textContent, kasse: S.kasse, doener: S.doener, preise: S.preise, tip: S.trinkgeld, text: document.querySelector(".cm-result, .cm-overlay, .cm-card")?.innerText || document.body.innerText }; });
+    pruefe(vorTafel && tafel.phase === "ende" && tafel.zahl === String(tafel.kasse) && /Umsatz in Franken/i.test(tafel.text) && tafel.text.includes(`${tafel.doener} Döner`) && tafel.text.includes("Trinkgeld") && tafel.preise + tafel.tip === tafel.kasse && /hungrig|leer davon/.test(tafel.text),
+      `Döner: Nach dem Ende steht keine Tafel mit Döner, Trinkgeld, Grund und Sekunden: ${JSON.stringify(tafel)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Döner: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut – zweimal: Aufgezeichnet sind die Saat und
+    // die Handgriffe; daraus entsteht derselbe Abend Schritt für Schritt neu.
+    // Die Uhr läuft hier schneller: beim Spielen mit den Schritten, beim
+    // Zuschauen sechsmal so schnell.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      const echt = performance.now.bind(performance), t0 = echt(); window.__uhr = null; window.__mal = /zuschauen=/.test(location.search) ? 6 : 1;
+      performance.now = () => (window.__uhr ?? t0 + (echt() - t0) * window.__mal);
+      if (sessionStorage.getItem("__doener")) return; sessionStorage.setItem("__doener", "1"); localStorage.setItem("mini.name", "Zwiebelkind");
+    });
+    await seite.goto(`${BASIS}/doener`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappDoener?.bereit?.() && window.LernappDoener.state.S, null, { timeout: 20000 });
+    const spur = await seite.evaluate(() => {
+      const H = window.LernappDoener, st = H.state, l = []; window.__uhr = performance.now();
+      H.autopilot({ guete: "geuebt", saat: 3 }); H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) { if (st.S.tick > 2400) st.autopilot = null; window.__uhr += 1000 / 60; H.takt(1 / 60); const S = st.S; if (!st.endet) l.push([S.tick, S.kasse, S.doener, S.kommt.nr, S.vorrat.join("/"), S.fleisch.length]); }
+      H.autopilot(false); return l;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 9000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((x) => x.startsWith("kebabStand_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappDoener.state, kennung = localStorage.getItem("mini.id"), geist = window.__miniGeister?.get(`kebabStand_${kennung}`) || null, z = window.LernappGeist.entpackeZuege(geist?.bahn);
+      return { kennung, saat: z?.s ?? null, level: geist?.level || "", zuege: z?.proben.length || 0, ticks: z?.proben.map((q) => q.a) || [], punkte: st.punkte, tick: st.S.tick, grund: st.S.grund, verlierer: st.S.verlierer, doener: st.S.doener, kurs: window.LernappDoener.kursText(20) };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "z1" && gespielt.zuege > 20 && gespielt.punkte >= 20 && gespielt.grund === "weg",
+      `Döner: Der Lauf wird nicht mit Saat und Handgriffen hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, ticks: undefined })}`);
+    // Ein sehr langer Abend passt auch in die Datenbank: als Text statt als Listen, ohne Verlust.
+    const lang = await seite.evaluate(() => {
+      const G = window.LernappGeist, a = G.zuege({ fassung: "z1", zufall: { saat: () => 7 } }); window.__uhr = 1000; a.los(); const l = [];
+      for (let i = 0; i < 1300; i += 1) { window.__uhr += 180 + (i * 37) % 260; const z = { a: Math.round(window.__uhr * 0.06), b: 0, c: i * 256 + 80 + (i * 7) % 5 }; l.push(z); a.zug(Math.floor(i / 11) * 9, z); }
+      const g = a.ende(null), bahn = String(g?.bahn || g || ""), z = G.entpackeZuege(bahn); window.__uhr = null;
+      return { zeichen: bahn.length, text: /"t":"/.test(bahn), n: z?.proben.length, gleich: Boolean(z) && z.proben.every((q, i) => q.a === l[i].a && q.c === l[i].c && q.p === Math.floor(i / 11) * 9) };
+    });
+    pruefe(lang.text && lang.zeichen > 2000 && lang.zeichen <= 12000 && lang.n === 1300 && lang.gleich, `Döner: Ein Abend mit 1300 Handgriffen lässt sich nicht verlustlos aufzeichnen: ${JSON.stringify(lang)}`);
+    await seite.goto(`${BASIS}/doener?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappDoener?.state?.phase === "zuschauen", null, { timeout: 15000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappDoener.kursText(20));
+    pruefe(kurs === gespielt.kurs, `Döner: Beim Zuschauen kommen andere Leute:\n  gespielt ${gespielt.kurs.slice(0, 300)}\n  angeschaut ${kurs.slice(0, 300)}`);
+    const beobachten = () => seite.evaluate(() => {
+      window.__schau = { weg: [], aus: false }; const st = window.LernappDoener.state;
+      const f = () => { const S = st.S; if (st.phase === "zuschauen" && !st.endet && S.tick > 9) window.__schau.weg.push([S.tick, S.kasse, S.doener, S.kommt.nr, S.vorrat.join("/"), S.fleisch.length]); if (!window.__schau.aus) requestAnimationFrame(f); };
+      requestAnimationFrame(f);
+    });
+    const ansehen = () => seite.evaluate(() => { window.__schau.aus = true; const st = window.LernappDoener.state; return { phase: st.phase, punkte: st.punkte, tick: st.S.tick, grund: st.S.grund, verlierer: st.S.verlierer, doener: st.S.doener, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")), weg: window.__schau.weg }; });
+    // Schritte, in denen ein Handgriff fällt, zählen nicht: Das Bild kann davor oder danach entstanden sein.
+    const damals = new Map(spur.map((p) => [p[0], p])), handgriff = new Set(gespielt.ticks);
+    const vergleich = (l) => { const beide = l.filter((q) => damals.has(q[0]) && !handgriff.has(q[0])); return { gleich: beide.length, anders: beide.filter((q) => q.some((v, i) => v !== damals.get(q[0])[i])).length }; };
+    await beobachten();
+    // Beim Zuschauen führen weder Finger noch Tasten.
+    await seite.mouse.move(60, 700); await seite.mouse.down(); await seite.mouse.move(300, 300); await seite.mouse.up(); await seite.keyboard.press("KeyA");
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 60000 }).catch(() => {});
+    const erstes = await ansehen();
+    await seite.click(".gz-nochmal").catch(() => {});
+    await seite.waitForFunction(() => window.LernappDoener.state.phase === "zuschauen" && !window.LernappDoener.state.endet, null, { timeout: 4000 }).catch(() => {});
+    await beobachten();
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 60000 }).catch(() => {});
+    const zweites = await ansehen();
+    [["erste", erstes], ["zweite", zweites]].forEach(([wie, a]) => {
+      const neben = vergleich(a.weg);
+      pruefe(a.phase === "zuschauen" && a.tafel && a.endet && ["punkte", "tick", "grund", "verlierer", "doener"].every((x) => a[x] === gespielt[x]) && neben.gleich > 60 && neben.anders === 0,
+        `Döner: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined, ticks: undefined }, angeschaut: { ...a, weg: undefined }, neben })}`);
+    });
+    await kontext.close();
+  }
+  {
+    // Mehrspieler, nachgestellt: Die Züge kommen verspätet an, und fast jeder
+    // vierte geht verloren, weil gleich der nächste folgt. Aus den drei Zügen
+    // davor, die jeder mitträgt (b), entsteht drüben doch derselbe Abend.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      const echt = performance.now.bind(performance); window.__uhr = null; window.__zuege = [];
+      performance.now = () => window.__uhr ?? echt();
+      const live = { aktiv: () => true, gestartet: () => true, buehne: (o) => { window.__buehne = o; }, zug: (p, ort) => { window.__zuege.push({ t: Math.round(performance.now() - window.__t0), p, ...ort }); } };
+      Object.defineProperty(window, "LernappLiveSpiel", { configurable: true, set() {}, get: () => new Proxy(live, { get: (o, k) => (k in o ? o[k] : () => null) }) });
+    });
+    await seite.goto(`${BASIS}/doener`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappDoener?.bereit?.() && window.__buehne, null, { timeout: 20000 });
+    const mehr = await seite.evaluate(() => {
+      const H = window.LernappDoener, st = H.state, takte = (n) => { for (let i = 0; i < n && !st.endet; i += 1) { window.__uhr += 1000 / 60; H.takt(1 / 60); } }, ende = () => [st.S.kasse, st.S.tick, st.S.verlierer, st.S.doener].join("/");
+      window.__uhr = performance.now(); window.__t0 = window.__uhr;
+      // Der zweite von zwei Zügen in derselben Millisekunde geht 3 ms später hinaus.
+      const spaeter = window.setTimeout; window.setTimeout = (f, ms, ...rest) => { if (ms !== 3) return spaeter(f, ms, ...rest); const u = window.__uhr; window.__uhr += 3; f(); window.__uhr = u; return 0; };
+      H.autopilot({ guete: "koenner", saat: 3 }); window.__buehne.los(); takte(1e5); H.autopilot(false); window.setTimeout = spaeter;
+      const gespielt = ende(), W = st.S.W, zuege = window.__zuege; let x = 12345, an = 0, kette = 0; const zz = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+      const post = zuege.map((z, i) => { const n = zuege[i + 1], weg = Boolean(n && n.t - z.t < 250 && kette < 3 && zz() < 0.5); kette = weg ? kette + 1 : 0; an = Math.max(an, z.t + 60 + zz() * 340); return { ...z, an, weg }; }).filter((z) => !z.weg);
+      for (let i = 0; i < 400; i += 1) { window.__uhr += 1000 / 60; H.takt(1 / 60); }
+      H.kern.neueWelt = () => W; const t1 = window.__uhr;
+      window.__buehne.zuschauen({ live: true, lauf: {}, los() {}, weiter: () => true, jetzt: () => window.__uhr - t1 - 350, seit: (von, bis) => post.filter((z) => z.t > von && z.t <= bis && z.an <= window.__uhr - t1) });
+      const los = st.phase; takte(1e5); return { gespielt, gesehen: ende(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
+    });
+    pruefe(mehr.los === "zuschauen" && mehr.zuege > 400 && mehr.verloren > 60 && mehr.gleicheZeit === 0 && mehr.gespielt === mehr.gesehen, `Döner: Im Multiplayer entsteht beim Zuschauen ein anderer Abend (Kasse/Schritt/wer/Döner): ${JSON.stringify(mehr)}`);
+    await kontext.close();
+  }
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.
@@ -36302,7 +36518,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 23 Spiele", "Tier Neu Fertig 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 24 Spiele", "Tier Neu Fertig 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 6
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "TNeu", "TFertig", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -36335,7 +36551,7 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*23 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[3])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*24 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[3])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
       && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier Neu", "Tier Neu Fertig", "Tier 1"])
       && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 3, 9, 8])
@@ -36359,7 +36575,7 @@ try {
         drin: [...(kopf?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
       };
     });
-    pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*24 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 24 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
+    pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*25 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 25 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
       `Tier Neu nimmt kein Spiel auf, oder steht nicht zwischen TTop und Tier 1: ${JSON.stringify(imNeu)}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("10");
     await seite.waitForFunction(() => window.__miniTiers?.towerStack === 10, null, { timeout: 4000 }).catch(() => {});
@@ -36371,7 +36587,7 @@ try {
         drin: [...(koepfe[1]?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
       };
     });
-    pruefe(imFertig.gespeichert === 10 && /^Tier Neu\s*23 Spiele$/.test(imFertig.titel[0]) && /^Tier Neu Fertig\s*1 Spiel$/.test(imFertig.titel[1]) && /^Tier 1\s*83 Spiele$/.test(imFertig.titel[2])
+    pruefe(imFertig.gespeichert === 10 && /^Tier Neu\s*24 Spiele$/.test(imFertig.titel[0]) && /^Tier Neu Fertig\s*1 Spiel$/.test(imFertig.titel[1]) && /^Tier 1\s*83 Spiele$/.test(imFertig.titel[2])
       && JSON.stringify(imFertig.drin) === JSON.stringify(["Tier von Turmbau"]),
       `Tier Neu Fertig nimmt kein Spiel auf, oder steht nicht zwischen Tier Neu und Tier 1: ${JSON.stringify(imFertig)}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("1");
@@ -39102,7 +39318,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 982, `klang.js kennt nicht alle 982 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 1022, `klang.js kennt nicht alle 1022 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

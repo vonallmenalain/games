@@ -116,4 +116,5 @@ export const SPIELE = {
   "marbleMaze": ["Kugellabyrinth", "Punkte"],
   "falconDive": ["Wanderfalke", "Punkte"],
   "sparklers": ["Wunderkerzen", "Punkte"],
+  "kebabStand": ["Döner", "Franken"],
 };

@@ -167,6 +167,7 @@
     { id: "marbleMaze", titel: "Kugellabyrinth", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kugellabyrinth", einheit: "Punkte" },
     { id: "falconDive", titel: "Wanderfalke", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.wanderfalke", einheit: "Punkte" },
     { id: "sparklers", titel: "Wunderkerzen", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.wunderkerzen", einheit: "Punkte" },
+    { id: "kebabStand", titel: "Döner", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.doener", einheit: "Franken" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

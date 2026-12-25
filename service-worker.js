@@ -136,6 +136,7 @@ const CORE_ASSETS = [
   "./kugellabyrinth.html",
   "./wanderfalke.html",
   "./wunderkerzen.html",
+  "./doener.html",
   "./turnier.html",
   "./live.html",
   "./viererreihe.html",
@@ -325,6 +326,7 @@ const CORE_ASSETS = [
   "./kugellabyrinth.js?v=2026-12-23-1",
   "./wanderfalke.js?v=2026-12-23-1",
   "./wunderkerzen.js?v=2026-12-23-1",
+  "./doener.js?v=2026-12-23-1",
   "./styles.css?v=2026-12-23-1",
   "./app.webmanifest?v=2026-12-23-1",
   "./icons/icon-32.png",
@@ -797,6 +799,10 @@ const SPIEL_DATEIEN = {
   "wunderkerzen": [
     "./wunderkerzen.html",
     "./wunderkerzen.js?v=2026-12-23-1"
+  ],
+  "doener": [
+    "./doener.html",
+    "./doener.js?v=2026-12-23-1"
   ]
 };
 

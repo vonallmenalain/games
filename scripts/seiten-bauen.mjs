@@ -743,6 +743,12 @@ export const SPIELE = [
     text: "Wunderkerzen: Zwei Hände, zwei Figuren, beide zugleich – Silvester am See, eine Minute vor Mitternacht, in jeder Hand eine Wunderkerze. Links ein Kreis, rechts eine Linie rauf und runter: Beide Flammen müssen ihrem Ring folgen, so genau wie möglich. Jede fertige Figur steigt als Rakete auf und zerplatzt am Himmel genau so, wie du sie gezeichnet hast. Neue Figuren kündigen sich an, dann schaukeln, wandern und verlöschen sie. Erlischt eine Kerze, ist die Runde aus.",
     baut: "wunderkerzen.js",
   },
+  {
+    seite: "doener", spiel: "kebabStand", page: "doener", js: "doener.js",
+    titel: "Döner", buehne: { id: "dnr-stage", klasse: "cm-stage dnr-stage" },
+    text: "Döner: Fleisch vom Spiess, Brot vom Grill, Sauce nach Bon – du stehst allein im Imbiss, und draussen wird die Schlange länger. Schneide mit einem Strich dünne Streifen von der Rolle, rüste Salat, Tomaten, Zwiebeln und Mais auf dem Brett, röste die Brote, ohne dass eines verbrennt, und packe genau das ein, was auf dem Bon steht. Zuerst kommt einer allein, dann ein Reisecar, die Fans nach dem Match und in der Nacht eine Kuh. Wer zu lange wartet, geht – und dann fällt der Rollladen.",
+    baut: "der Imbiss am Platz mit Drehspiess, Grill und Rüstbrett, die Gäste am Fenster und ihre Bons",
+  },
 ];
 
 // Das Firebase-SDK. Kein firebase-auth auf den Spielseiten: Dort meldet sich

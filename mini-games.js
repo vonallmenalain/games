@@ -176,6 +176,7 @@
     { id: "marbleMaze", seite: "kugellabyrinth", page: "kugellabyrinth" },
     { id: "falconDive", seite: "wanderfalke", page: "wanderfalke" },
     { id: "sparklers", seite: "wunderkerzen", page: "wunderkerzen" },
+    { id: "kebabStand", seite: "doener", page: "doener" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -246,6 +247,7 @@
     marbleMaze: "2026-12-22",
     falconDive: "2026-12-22",
     sparklers: "2026-12-23",
+    kebabStand: "2026-12-24",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -449,6 +451,9 @@
     // kreisen); Genauigkeit gibt Punkte und hält die Flammen am Leben, die gezeichneten Figuren zerplatzen als
     // Feuerwerk über dem See (WebGL).
     sparklers: 9,
+    // Döner: Imbiss unter Zeitdruck – Fleisch schneiden, Gemüse rüsten, Brote rösten und genau nach Bon
+    // einpacken, für bis zu vier Leute zugleich. Fertig ist, wer jemanden hungrig gehen lässt.
+    kebabStand: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -858,6 +863,9 @@
     iceStock: { fassung: "z3" },
     // Die Züge sind die Tipps auf die Weichen, a der Schritt (120 je Sekunde) – stellwerk.js, meldeZug.
     signalBox: { fassung: "z2" },
+    // Döner: Die Züge sind die Handgriffe, a der Schritt (60 je Sekunde), c Nummer und Handgriff –
+    // doener.js, meldeZug. Aus Saat und Handgriffen entsteht derselbe Abend neu.
+    kebabStand: { fassung: "z1" },
   };
 
   // Wie sich der Lauf eines Spiels anschauen lässt – oder null.
@@ -893,6 +901,7 @@
     mindsEye: { zug: true },
     iceStock: { zug: true },
     signalBox: { zug: true },
+    kebabStand: { zug: true },
   };
 
   // Die Farbe des Bereichs, dieselbe wie in der App: Gedächtnis violett,
@@ -2574,7 +2583,7 @@
     try { d = JSON.parse(bahn); } catch { return false; }
     if (!art.fest && !Number.isInteger(d?.s)) return false;
     // Der Ort als Liste (bis v 2) oder als Text (v 4, geist.js alsText).
-    return art.zuege ? Array.isArray(d?.z?.t) && d.z.t.length > 0 : Array.isArray(d?.a) || (typeof d?.a === "string" && d.a.length > 0);
+    return art.zuege ? (Array.isArray(d?.z?.t) || typeof d?.z?.t === "string") && d.z.t.length > 0 : Array.isArray(d?.a) || (typeof d?.a === "string" && d.a.length > 0);
   }
 
   /*
