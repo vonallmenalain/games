@@ -5095,7 +5095,7 @@
    * Wer gerade spielt – aus den Zetteln einer Liste (geist.js legt sie hin,
    * cloud.js, amSpielen): der App oder eines Turniers. zettelLeser gibt eine
    * Funktion, die bei jedem neuen Stand der Liste sagt, wer spielt
-   * ({ kennung, name, spiel, punkte }) und wie viele seit dem letzten Mal
+   * ({ kennung, name, spiel, punkte, pause, lebt }) und wie viele seit dem letzten Mal
    * fertig wurden (die Turnierseite liest dann ihre Liste neu).
    *
    * Ob einer noch spielt, sagt die Uhr seines Geräts (lebt), und die geht
@@ -5115,14 +5115,15 @@
    * dieses Geräts oder der Name, der hier eingetragen ist): «Live» zeigt die
    * anderen. Sonst stünde man nach jeder Runde eine Minute lang selbst da,
    * «zwischen zwei Runden» – mit einem Knopf, sich selbst zuzuschauen. Ob
-   * seine Runde fertig wurde, wird trotzdem gemeldet (fertig).
+   * seine Runde fertig wurde, wird trotzdem gemeldet (fertig). Nur der
+   * Adminbereich will alle sehen, auch sich selbst (mitMir).
    */
   const SPIELT_MS = 45000;
   const NACHLAUF_MS = 60000;
-  function zettelLeser() {
+  function zettelLeser({ mitMir = false } = {}) {
     const gesehen = new Map();
     return (knoten, jetzt = Date.now()) => {
-      const ich = werIch();
+      const ich = mitMir ? () => false : werIch();
       const spielen = [];
       let fertig = 0;
       const da = new Set();
@@ -5138,7 +5139,7 @@
         const her = jetzt - gesehen.get(kennung).seit;
         if (!wer || !NACH_ID.has(spiel) || her > (z.fertig ? NACHLAUF_MS : SPIELT_MS)) return;
         if (ich(kennung, wer)) return;
-        spielen.push({ kennung, name: wer, spiel, pause: Boolean(z.fertig), punkte: Number.isFinite(Number(z.p)) && z.p !== null && z.p !== undefined ? Math.max(0, Math.round(Number(z.p))) : null });
+        spielen.push({ kennung, name: wer, spiel, lebt, pause: Boolean(z.fertig), punkte: Number.isFinite(Number(z.p)) && z.p !== null && z.p !== undefined ? Math.max(0, Math.round(Number(z.p))) : null });
       });
       // Ein Zettel, der verschwindet, gehört zu einer Runde, die mitten drin
       // verlassen wurde: Auch die ist zu Ende.

@@ -8046,6 +8046,20 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 .adm-aktiv-puls { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: var(--ar-gruen); box-shadow: 0 0 0 4px rgba(90, 216, 147, 0.2); }
 .adm-aktiv-gesamt { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--ar-leise); }
 .adm-aktiv-inhalt { display: flex; flex-direction: column; gap: 12px; }
+/* Wer gerade spielt, live: je Spieler ein Feld – wer, was, wie viele Punkte
+   und wo (admin.js, zeichneLive). Steht nur, solange jemand spielt. */
+.adm-aktiv-kasten.adm-live { border-color: rgba(90, 216, 147, 0.45); background: rgba(90, 216, 147, 0.06); }
+.adm-aktiv-kasten.adm-live[hidden] { display: none; }
+.adm-aktiv-ueber.adm-live-ueber { display: flex; align-items: center; gap: 9px; padding-left: 4px; color: var(--ar-gruen); }
+.adm-live-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 8px; }
+.adm-live-feld { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 11px; background: rgba(255, 255, 255, 0.05); }
+.adm-live-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.adm-live-zeile { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.adm-live-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; color: var(--ar-text); }
+.adm-live-wo { flex: 0 1 auto; min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-live-bild { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; object-fit: cover; background: rgba(255, 255, 255, 0.08); }
+.adm-live-spiel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.88rem; font-weight: 800; color: var(--ar-text); }
+.adm-live-stand { flex: 0 0 auto; margin-left: auto; font-size: 0.8rem; font-weight: 700; color: var(--ar-leise); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .adm-aktiv-oben { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr); gap: 12px; }
 .adm-aktiv-raster { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .adm-aktiv-seite { display: flex; flex-direction: column; gap: 12px; min-width: 0; }

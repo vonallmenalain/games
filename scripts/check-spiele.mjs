@@ -38103,8 +38103,8 @@ try {
 
   // --- 4j2. Die Aktivität oben im Adminbereich ------------------------------------
   // Wer zuletzt gespielt hat, welche Runden und wie lange (admin.js,
-  // baueAktivitaet): je Name ein Bereich, «spielt gerade», jede Runde zum
-  // Aufklappen, Tage zum Wählen (einer, mit Ctrl/⌘/Shift oder «Mehrere Tage»
+  // baueAktivitaet): je Name ein Bereich, wer gerade was spielt (live, aus
+  // denselben Zetteln wie im Wochencup), jede Runde zum Aufklappen, Tage zum Wählen (einer, mit Ctrl/⌘/Shift oder «Mehrere Tage»
   // mehrere), Rekorde und Bestwerte, wer neu ist, was am meisten gespielt
   // wurde (über die gewählten Tage). Gelesen wird einmal, danach nur, was dazukam –
   // und solange die Seite offen ist, kommt jede neue Runde als Strom.
@@ -38193,9 +38193,53 @@ try {
     await seite.waitForSelector(".adm-aktiv-db .adm-db-reihe", { timeout: 4000 }).catch(() => {});
     const text = (wo) => seite.locator(wo).first().innerText().then((t) => t.replace(/\s+/g, " ").trim()).catch(() => "");
 
-    // Oben: wer gerade spielt, heute und die letzten 7 Tage. Die Runde vor
-    // 20 Tagen zählt nicht mehr mit.
-    pruefe(await text(".adm-aktiv-lage") === "Mia spielt gerade", `Oben steht nicht, dass Mia gerade spielt: ${await text(".adm-aktiv-lage")}`);
+    // Mias letzte Runde ist zwei Minuten her, aber sie spielt nicht mehr: Es
+    // liegt kein Zettel da. Bis zum 25. Dezember 2026 stand sie noch zehn
+    // Minuten als «spielt gerade» da, während sie im Wochencup längst fehlte.
+    pruefe(await text(".adm-aktiv-lage") === "Zuletzt gespielt: Mia · Turmbau · vor 2 min" && await seite.locator(".adm-spieler.ist-jetzt").count() === 0
+      && await seite.locator(".adm-live").isHidden(),
+      `Wer vor zwei Minuten aufgehört hat, steht noch als «spielt gerade» da: ${await text(".adm-aktiv-lage")}`);
+    // Mia spielt in der App, Zoe – die noch nie gespielt hat und deren Name
+    // auf diesem Gerät eingetragen ist – im Wochencup: Beide stehen sofort
+    // da, mit Spiel, Punkten und wo.
+    const CUP = wocheIn(JETZT).id;
+    const ZOE = "mini_zoezoezoezoe";
+    const zettel = (turnier, kennung, daten, ganz = true) => seite.evaluate(([t, k, d, g]) => window.MiniCloud.amSpielenSchreiben(t, k, d, { ganz: g }), [turnier, kennung, daten, ganz]);
+    const live = () => seite.$$eval(".adm-live:not([hidden]) .adm-live-feld", (f) => f.map((x) => ["name", "spiel", "stand", "wo"].map((k) => x.querySelector(`.adm-live-${k}`).textContent).join(" | ")));
+    const lageWird = (satz) => seite.waitForFunction((s) => document.querySelector(".adm-aktiv-lage")?.textContent === s, satz, { timeout: 7000 }).catch(() => {});
+    await seite.evaluate((id) => { localStorage.setItem("mini.name", "Zoe"); localStorage.setItem("mini.id", id); }, ZOE);
+    await zettel("", MIA, { name: "Mia", spiel: "towerStack", p: 7, lebt: JETZT - 1000 });
+    await lageWird("Mia spielt Turmbau");
+    pruefe(await text(".adm-aktiv-lage") === "Mia spielt Turmbau" && /^Mia \| Turmbau \| 7 .+ \| App$/.test((await live()).join(" // ")),
+      `Mia beginnt eine Runde und steht nicht live da: ${await text(".adm-aktiv-lage")} / ${JSON.stringify(await live())}`);
+    await zettel(CUP, ZOE, { name: "Zoe", spiel: "liftBoy", p: 0, lebt: JETZT - 1000 });
+    await lageWird("Mia: Turmbau · Zoe: Liftboy");
+    pruefe(await text(".adm-aktiv-lage") === "Mia: Turmbau · Zoe: Liftboy" && /^Zoe \| Liftboy \| 0 .+ \| Wochencup$/.test((await live())[1] || ""),
+      `Zoe im Wochencup steht nicht mit ihrem Spiel da: ${await text(".adm-aktiv-lage")} / ${JSON.stringify(await live())}`);
+    // Neue Punkte ändern nur die Zahl, das Feld bleibt stehen. Zoe geht
+    // mitten in der Runde: Ihr Zettel geht mit, sie ist sofort weg. Mia
+    // beendet ihre: «Pause», eine Minute später nichts mehr.
+    await seite.evaluate(() => { document.querySelector('.adm-live-feld[data-wer="mia"]').__noch = true; });
+    await zettel("", MIA, { p: 12, lebt: JETZT }, false);
+    await seite.waitForFunction(() => /^12 /.test(document.querySelector('.adm-live-feld[data-wer="mia"] .adm-live-stand')?.textContent || ""), null, { timeout: 3000 }).catch(() => {});
+    pruefe(/^Mia \| Turmbau \| 12 /.test((await live())[0] || "") && await seite.evaluate(() => document.querySelector('.adm-live-feld[data-wer="mia"]')?.__noch === true),
+      `Neue Punkte kommen nicht an, oder das Feld wird neu gebaut: ${JSON.stringify(await live())}`);
+    await zettel("", MIA, { fertig: true, lebt: JETZT + 1 }, false);
+    await zettel(CUP, ZOE, null);
+    await lageWird("Mia spielt Turmbau");
+    await seite.waitForTimeout(300);
+    pruefe(JSON.stringify(await live()) === JSON.stringify(["Mia | Turmbau | Pause | App"]),
+      `Nach dem Ende von Mias Runde und Zoes Weggehen stimmt «Jetzt live» nicht: ${JSON.stringify(await live())}`);
+    await seite.clock.setFixedTime(new Date(JETZT + 70 * 1000));
+    await lageWird("Zuletzt gespielt: Mia · Turmbau · vor 3 min");
+    pruefe(await text(".adm-aktiv-lage") === "Zuletzt gespielt: Mia · Turmbau · vor 3 min" && (await live()).length === 0 && await seite.locator(".adm-spieler.ist-jetzt").count() === 0,
+      `Eine gute Minute nach ihrer Runde steht Mia noch als «spielt gerade» da: ${await text(".adm-aktiv-lage")} / ${JSON.stringify(await live())}`);
+    await seite.clock.setFixedTime(new Date(JETZT));
+    await zettel("", MIA, { name: "Mia", spiel: "towerStack", p: 3, lebt: JETZT + 2 });
+    await lageWird("Mia spielt Turmbau");
+
+    // Heute und die letzten 7 Tage. Die Runde vor 20 Tagen zählt nicht mehr
+    // mit.
     const zahlen = await seite.$$eval(".adm-aktiv-gruppe", (g) => g.map((x) => [...x.querySelectorAll(".adm-aktiv-zahl")].map((z) => z.textContent.replace(/\s+/g, " ").trim())));
     pruefe(JSON.stringify(zahlen) === JSON.stringify([["1Spieler", "4Runden", "4minSpielzeit"], ["3Spieler", "9Runden", "8minSpielzeit"]]),
       `Die Zahlen für heute und die letzten 7 Tage stimmen nicht: ${JSON.stringify(zahlen)}`);
@@ -38234,8 +38278,8 @@ try {
       letztes: k.querySelector(".adm-spieler-kopf .adm-spieler-letztes")?.innerText.replace(/\s+/g, " ").trim() || "",
     })));
     pruefe(zu.length === 3 && zu.every((k) => k.offen === "false" && k.sichtbar.length === 0)
-      && JSON.stringify(zu.map((k) => k.letztes)) === JSON.stringify(["Turmbau 20:38", "Fischteich 18:10", "Turmbau 11:00"]),
-      `Die Karten unter «Zuletzt gespielt» stehen nicht zugeklappt da, mit dem letzten Spiel und seiner Uhrzeit: ${JSON.stringify(zu)}`);
+      && JSON.stringify(zu.map((k) => k.letztes)) === JSON.stringify(["Turmbau jetzt", "Fischteich 18:10", "Turmbau 11:00"]),
+      `Die Karten unter «Zuletzt gespielt» stehen nicht zugeklappt da, mit dem letzten Spiel und seiner Uhrzeit («jetzt», wer gerade spielt): ${JSON.stringify(zu)}`);
     const kopfHoehe = await mia.locator(".adm-spieler-kopf").evaluate((k) => Math.round(k.getBoundingClientRect().height));
     const karteZu = await mia.evaluate((k) => Math.round(k.getBoundingClientRect().height));
     await mia.locator(".adm-spieler-kopf").click();
@@ -38401,13 +38445,16 @@ try {
       window.__miniEintraege.set(e.id, { ...e, versuche: 8, updatedAtMs: r.zeitMs });
       localStorage.setItem("__mini_attrappe", JSON.stringify([...window.__miniEintraege]));
     }, { LEO, JETZT });
+    // Mia ist inzwischen im Fischteich, Leo auch – im Wochencup.
+    await zettel("", MIA, { name: "Mia", spiel: "fishPond", p: 2, lebt: JETZT + 3 });
+    await zettel(CUP, LEO, { name: "Leo", spiel: "fishPond", p: 4, lebt: JETZT + 3 });
     await seite.reload({ waitUntil: "load" });
     await seite.waitForSelector(".adm-aktiv .adm-spieler", { timeout: 8000 });
     const gelesen = await seite.evaluate(() => ({ ab: window.__miniRundenAb || 0, einzeln: window.__miniRundenEinzeln || [] }));
     pruefe(gelesen.ab === 0 && JSON.stringify(gelesen.einzeln) === JSON.stringify([`fishPond_${LEO}_8`]),
       `Beim zweiten Mal wurde mehr gelesen als die eine neue Runde: ${JSON.stringify(gelesen)}`);
-    pruefe(await text(".adm-aktiv-lage") === "Mia und Leo spielen gerade" && JSON.stringify(await karten()) === JSON.stringify(["mia:2:5", "leo:1:4", "grosi:1:2"]),
-      `Nach dem Neuladen stehen Mia und Leo nicht als «spielen gerade» da: ${await text(".adm-aktiv-lage")} / ${JSON.stringify(await karten())}`);
+    pruefe(await text(".adm-aktiv-lage") === "Leo: Fischteich · Mia: Fischteich" && JSON.stringify(await karten()) === JSON.stringify(["mia:2:5", "leo:1:4", "grosi:1:2"]),
+      `Nach dem Neuladen stehen Leo und Mia nicht mit ihrem Spiel da: ${await text(".adm-aktiv-lage")} / ${JSON.stringify(await karten())}`);
     // Leo spielte gestern und heute – und steht einmal da, über beide Tage.
     const leo = seite.locator('.adm-spieler[data-wer="leo"]');
     await leo.locator(".adm-spieler-kopf").click();

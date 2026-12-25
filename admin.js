@@ -3892,17 +3892,22 @@
    *   Meistgespielt  die Spiele nach Runden, über die gewählten Tage (sonst
    *                  alle AKTIV_TAGE) – wie «Zuletzt gespielt»
    *
+   * Darüber, nur solange jemand spielt, «Jetzt live»: wer gerade was spielt,
+   * mit seinen Punkten – nicht aus dem Protokoll, sondern live (aktivLive).
+   *
    * Ein Name zählt auf allen Geräten zusammen. Eine Sitzung sind seine
-   * Runden, zwischen denen höchstens AKTIV_PAUSE_MS liegt – sie sagt, wer
-   * gerade spielt und seit wann. Ein Bestwert ist die erste Runde
+   * Runden, zwischen denen höchstens AKTIV_PAUSE_MS liegt – sie sagt, seit
+   * wann jemand spielt, der gerade dran ist. Ein Bestwert ist die erste Runde
    * dieser Tage, die den heutigen Bestwert eines Namens in einem Spiel
    * erreichte – nicht seine allererste Runde dort, die ist immer einer. Ein
    * Rekord ist ein Bestwert, der heute vorne steht.
    */
   const AKTIV_TAGE = 14;
   const AKTIV_PAUSE_MS = 20 * MINUTE;
-  // So lange nach der letzten Runde «spielt gerade».
-  const AKTIV_JETZT_MS = 10 * MINUTE;
+  // So oft schaut «Jetzt live» nach, wer nichts mehr von sich hören liess.
+  const AKTIV_LIVE_MS = 5000;
+  // So viele stehen im Kopf mit ihrem Spiel, darüber nur noch die Namen.
+  const AKTIV_LIVE_KOPF = 3;
   // Spieler auf einmal; «Weitere» holt die nächsten.
   const AKTIV_SEITE = 8;
   // Rekorde und Bestwerte, bevor «Alle zeigen» kommt.
@@ -4058,6 +4063,88 @@
   }
 
   /*
+   * Wer gerade spielt, und was: aus denselben Zetteln wie auf der Startseite
+   * und im Wochencup (cloud.js, amSpielen; mini-games.js, zettelLeser) – die
+   * der App, die der laufenden Woche und die jedes Turniers, das läuft. Wer
+   * eine Runde beginnt, steht eine Sekunde später da; wer eine beendet hat,
+   * noch eine Minute («Pause», zwischen zwei Runden); wer mitten drin
+   * weggeht, ist weg, spätestens nach 45 Sekunden.
+   *
+   * Bis zum 25. Dezember 2026 riet der Adminbereich: «spielt gerade» hiess,
+   * die letzte fertige Runde ist weniger als zehn Minuten her. Wer aufhörte,
+   * stand noch zehn Minuten da – im Wochencup war er längst weg –, und wer
+   * anfing, erst nach seiner ersten Runde.
+   *
+   * Zettel gibt es nicht im Multiplayer und nicht in einem Turnier ohne Live
+   * (ohneLive): Wer dort spielt, steht erst mit seinen Runden da.
+   *
+   * beiWechsel bekommt bei jeder Änderung die ganze Liste, nach Namen:
+   * { schluessel, name, kennung, spiel, punkte, pause, wo } – wo ist leer
+   * (App), «Wochencup» oder der Name des Turniers.
+   */
+  function aktivLive(stand, beiWechsel) {
+    const c = cloud();
+    const leser = mini()?.zettelLeser;
+    if (!c?.amSpielenHoeren || !leser) return () => {};
+    const quellen = new Map();
+    let zuvor = "[]";
+    const rechne = () => {
+      const je = new Map();
+      quellen.forEach((q) => q.lesen(q.knoten).spielen.forEach((s) => {
+        const schluessel = schluesselVon(s.name);
+        je.set(schluessel, [...(je.get(schluessel) || []), { ...s, schluessel, wo: q.wo }]);
+      }));
+      // Wer vom Wochencup in ein Spiel der App wechselt, hat noch eine Minute
+      // zwei Zettel. Es gilt, was läuft – sonst der jüngere.
+      const liste = [...je.values()].flatMap((z) => {
+        const laeuft = z.filter((s) => !s.pause);
+        return laeuft.length ? laeuft : [z.reduce((a, b) => (b.lebt > a.lebt ? b : a))];
+      });
+      liste.sort((a, b) => a.name.localeCompare(b.name, "de") || a.spiel.localeCompare(b.spiel) || a.kennung.localeCompare(b.kennung));
+      const neu = JSON.stringify(liste.map((s) => [s.name, s.kennung, s.spiel, s.punkte, s.pause, s.wo]));
+      if (neu === zuvor) return;
+      zuvor = neu;
+      beiWechsel(liste);
+    };
+    // Wem zuzuhören ist: gleich der App und der Woche, den übrigen Turnieren,
+    // sobald sie gelesen sind – und jede Minute neu, denn eines kann beginnen
+    // oder enden. Höchstens sechs, wie auf der Startseite.
+    const schau = () => {
+      const gelten = new Map([["", ""]]);
+      const woche = tn()?.woche?.von?.()?.id;
+      if (woche) gelten.set(woche, "Wochencup");
+      stand.turniere
+        .filter((t) => !tn()?.woche?.ist?.(t) && tn()?.lage?.(t) === "laeuft" && tn()?.liveErlaubt?.(t) !== false)
+        .slice(0, 6)
+        .forEach((t) => gelten.set(t.id, t.name));
+      quellen.forEach((q, id) => {
+        if (gelten.has(id)) return;
+        q.aus();
+        quellen.delete(id);
+      });
+      gelten.forEach((wo, id) => {
+        if (quellen.has(id)) return;
+        const q = { wo, knoten: null, lesen: leser({ mitMir: true }), aus: () => {} };
+        quellen.set(id, q);
+        q.aus = c.amSpielenHoeren((knoten) => { q.knoten = knoten; rechne(); }, id);
+      });
+      rechne();
+    };
+    let zu = false;
+    schau();
+    stand.turniereBereit.then(() => { if (!zu) schau(); });
+    const takt = window.setInterval(rechne, AKTIV_LIVE_MS);
+    const minute = window.setInterval(schau, MINUTE);
+    return () => {
+      zu = true;
+      window.clearInterval(takt);
+      window.clearInterval(minute);
+      quellen.forEach((q) => q.aus());
+      quellen.clear();
+    };
+  }
+
+  /*
    * Aus den Runden, was oben steht. Der Name ist der, unter dem der Eintrag
    * heute steht (umbenannt wird nur miniScores) – sonst der der Runde.
    */
@@ -4101,25 +4188,19 @@
     });
     hoehepunkte.reverse();
 
-    // Die Sitzungen: je Name die Runden, solange keine Pause länger ist –
-    // für «spielt gerade» und «seit».
-    const sitzungen = [];
-    const laufend = new Map();
+    // Die letzte Sitzung je Name: seine Runden, solange keine Pause länger
+    // ist – für «seit», wenn er gerade spielt.
+    const sitzung = new Map();
     runden.forEach((r) => {
       const beginn = r.zeitMs - (r.ms || 0);
-      let s = laufend.get(r.schluessel);
+      const s = sitzung.get(r.schluessel);
       if (!s || beginn - s.bisMs > AKTIV_PAUSE_MS) {
-        s = { schluessel: r.schluessel, name: r.wer, vonMs: beginn, bisMs: r.zeitMs, ms: 0, runden: [] };
-        sitzungen.push(s);
-        laufend.set(r.schluessel, s);
+        sitzung.set(r.schluessel, { vonMs: beginn, bisMs: r.zeitMs });
+        return;
       }
-      s.runden.push(r);
-      s.name = r.wer;
       s.vonMs = Math.min(s.vonMs, beginn);
       s.bisMs = Math.max(s.bisMs, r.zeitMs);
-      s.ms += r.ms || 0;
     });
-    sitzungen.sort((a, b) => b.bisMs - a.bisMs);
 
     // Je Tag: Runden, Spielzeit, wer.
     const tage = [];
@@ -4177,18 +4258,19 @@
       woche: zusammen(tage.slice(-7)),
       hoehepunkte,
       neu,
-      jetzt: sitzungen.filter((s) => jetzt - s.bisMs < AKTIV_JETZT_MS),
+      sitzung,
       zuletzt: runden[runden.length - 1] || null,
     };
   }
 
   /*
    * «Zuletzt gespielt»: je Name ein Bereich, über die gewählten Tage
-   * zusammengezählt (wahl leer: alle). Wer zuletzt spielte, kommt zuerst.
+   * zusammengezählt (wahl leer: alle). Wer gerade spielt (live, aktivLive),
+   * kommt zuerst, dann, wer zuletzt spielte.
    * Die Spielzeit je Tag (tageAlle) zählt alle Tage – das Streifchen auf der
    * Karte zeigt, wann jemand spielte, auch ausserhalb der Wahl.
    */
-  function aktivJeSpieler(a, wahl, jetzt = Date.now()) {
+  function aktivJeSpieler(a, wahl, live = [], jetzt = Date.now()) {
     const tageJe = new Map();
     const je = new Map();
     a.runden.forEach((r) => {
@@ -4219,18 +4301,20 @@
       g.rekord = g.rekord || r.rekord;
       g.bestwert = g.bestwert || r.bestwert;
     });
-    const laufend = new Map(a.jetzt.map((s) => [s.schluessel, s]));
     const heuteDabei = !wahl.size || wahl.has(tagesAnfang(jetzt));
     return [...je.values()].map((p) => {
-      const s = heuteDabei ? laufend.get(p.schluessel) : null;
+      const gerade = (heuteDabei && live.find((s) => s.schluessel === p.schluessel)) || null;
+      // Läuft seine erste Runde nach einer langen Pause, gibt es noch kein
+      // «seit» – dann steht da, wann er zuletzt spielte.
+      const s = gerade ? a.sitzung.get(p.schluessel) : null;
       return {
         ...p,
         spiele: [...p.spiele.values()].sort((x, y) => y.runden - x.runden || y.ms - x.ms),
         tageAlle: tageJe.get(p.schluessel),
-        gerade: Boolean(s),
-        seitMs: s ? Math.max(s.vonMs, p.vonMs) : 0,
+        gerade,
+        seitMs: s && jetzt - s.bisMs < AKTIV_PAUSE_MS ? Math.max(s.vonMs, p.vonMs) : 0,
       };
-    }).sort((x, y) => y.bisMs - x.bisMs);
+    }).sort((x, y) => Number(Boolean(y.gerade)) - Number(Boolean(x.gerade)) || y.bisMs - x.bisMs);
   }
 
   // Meistgespielt: die Spiele nach Runden, über die gewählten Tage (wahl
@@ -4426,7 +4510,7 @@
     aktivAus();
     // Ein Bereich zum Aufklappen wie Wochencup, Turniere, Spiele und Spieler
     // (klappBlock), zuerst zugeklappt. Im Kopf steht an der Stelle der Zahl,
-    // wer gerade spielt oder wer zuletzt – auch zugeklappt. (Bis zum
+    // wer gerade was spielt oder wer zuletzt – auch zugeklappt. (Bis zum
     // 10. Dezember 2026 stand die Aktivität immer offen da.)
     const bereich = klappBlock("aktivitaet", "Aktivität", "adm-aktiv");
     const { block: box, zahl: lage } = bereich;
@@ -4436,12 +4520,23 @@
       `Insgesamt ${zahlWort(leute, "Spieler", "Spieler")} · ${zahlWort(stand.alle.length, "Eintrag", "Einträge")} · ${zahlWort(rundenVon(stand.alle), "Runde", "Runden")}`);
     const inhalt = el("div", "adm-aktiv-inhalt");
     inhalt.append(el("p", "adm-hinweis", "Die Runden der letzten Tage werden geladen..."));
-    bereich.inhalt.append(gesamt, inhalt);
+    const live = el("section", "adm-aktiv-kasten adm-live");
+    live.hidden = true;
+    const liveUeber = el("h3", "adm-aktiv-ueber adm-live-ueber");
+    liveUeber.append(el("span", "adm-aktiv-puls"), "Jetzt live");
+    const liveListe = el("ul", "adm-live-liste");
+    live.append(liveUeber, liveListe);
+    bereich.inhalt.append(gesamt, live, inhalt);
 
     let gelesen = null;
+    // Was zuletzt aus den Runden gerechnet wurde (aktivRechnen) – und wer
+    // gerade spielt (aktivLive).
+    let gerechnet = null;
+    let liveJetzt = [];
     let fehler = "";
     let uhr = 0;
     let aus = () => {};
+    let liveAus = () => {};
     const mein = {};
     aktivZug = mein;
     const meins = () => aktivZug === mein;
@@ -4449,13 +4544,14 @@
       window.clearInterval(uhr);
       aus();
       aus = () => {};
+      liveAus();
       if (meins()) aktivZug = null;
       aktivAus = () => {};
     };
 
     function zeichne() {
       if (fehler) {
-        lage.replaceChildren();
+        zeichneLage();
         inhalt.replaceChildren(el("p", "adm-hinweis ist-fehler", `Die Runden der letzten Tage sind nicht zu haben: ${fehler}`));
         return;
       }
@@ -4465,7 +4561,8 @@
       // Nach Mitternacht fällt der älteste Tag weg – auch aus der Wahl.
       const gibt = new Set(a.tage.map((t) => t.vonMs));
       [...aktivSicht.tage].forEach((t) => { if (!gibt.has(t)) aktivSicht.tage.delete(t); });
-      zeichneLage(a, jetzt);
+      gerechnet = a;
+      zeichneLage();
       const oben = el("div", "adm-aktiv-oben");
       oben.append(zahlenGruppe("Heute", a.heute, "ist-heute"), zahlenGruppe("Letzte 7 Tage", a.woche, ""), tagesBalken(a));
       const raster = el("div", "adm-aktiv-raster");
@@ -4496,20 +4593,67 @@
       zeichne();
     }
 
-    function zeichneLage(a, jetzt) {
-      lage.replaceChildren();
-      lage.classList.toggle("ist-jetzt", a.jetzt.length > 0);
-      if (a.jetzt.length) {
-        const namen = a.jetzt.map((s) => s.name);
-        const wer = namen.length === 1 ? namen[0] : `${namen.slice(0, -1).join(", ")} und ${namen[namen.length - 1]}`;
-        lage.append(el("span", "adm-aktiv-puls"), el("span", "", `${wer} ${namen.length === 1 ? "spielt" : "spielen"} gerade`));
-        return;
-      }
-      if (a.zuletzt) {
-        lage.append(el("span", "", `Zuletzt gespielt: ${a.zuletzt.wer}, ${vorText(a.zuletzt.zeitMs, jetzt)}`));
-        return;
-      }
-      lage.append(el("span", "", `In den letzten ${AKTIV_TAGE} Tagen hat niemand gespielt.`));
+    // Der Kopf: «Mia spielt Liftboy», «Leo: Auge des Sturms · Mia: Liftboy» –
+    // sind es viele, nur die Namen. Sonst, wer zuletzt was spielte.
+    function zeichneLage() {
+      const spielen = liveJetzt.length > 0;
+      let satz = "";
+      if (liveJetzt.length === 1) satz = `${liveJetzt[0].name} spielt ${titel(liveJetzt[0].spiel)}`;
+      else if (spielen && liveJetzt.length <= AKTIV_LIVE_KOPF) satz = liveJetzt.map((s) => `${s.name}: ${titel(s.spiel)}`).join(" · ");
+      else if (spielen) satz = mini().spielenSatz(liveJetzt.map((s) => s.name));
+      else if (gerechnet?.zuletzt) {
+        const r = gerechnet.zuletzt;
+        satz = `Zuletzt gespielt: ${r.wer} · ${titel(r.game)} · ${vorText(r.zeitMs)}`;
+      } else if (gerechnet) satz = `In den letzten ${AKTIV_TAGE} Tagen hat niemand gespielt.`;
+      if (lage.textContent === satz && lage.classList.contains("ist-jetzt") === spielen) return;
+      lage.classList.toggle("ist-jetzt", spielen);
+      lage.replaceChildren(...(spielen ? [el("span", "adm-aktiv-puls")] : []), el("span", "", satz));
+    }
+
+    // «Jetzt live»: je Spieler ein Feld – wer, was, wie viele Punkte, wo. Die
+    // Felder bleiben stehen, es ändern sich nur die Punkte.
+    const liveFelder = new Map();
+    function liveFeld(s) {
+      const feld = el("li", "adm-live-feld");
+      feld.dataset.wer = s.schluessel;
+      const text = el("div", "adm-live-text");
+      const oben = el("div", "adm-live-zeile");
+      const wo = el("span", `adm-marke adm-live-wo ist-${s.wo ? "turnier" : "app"}`, s.wo || "App");
+      wo.title = s.wo === "Wochencup" ? "Spielt im Wochencup" : s.wo ? `Spielt im Turnier «${s.wo}»` : "Spielt in der App, ausserhalb des Wochencups";
+      oben.append(el("strong", "adm-live-name", s.name), wo);
+      const unten = el("div", "adm-live-zeile");
+      const punkte = el("span", "adm-live-stand");
+      unten.append(aktivSpielBild(s.spiel, "adm-live-bild"), el("span", "adm-live-spiel", titel(s.spiel)), punkte);
+      text.append(oben, unten);
+      feld.append(aktivBild(s.schluessel, s.name), text);
+      return { feld, punkte };
+    }
+    function zeichneLive() {
+      live.hidden = !liveJetzt.length;
+      const da = new Map(liveJetzt.map((s) => [[s.wo, s.kennung, s.name, s.spiel].join("\n"), s]));
+      [...liveFelder.keys()].forEach((k) => { if (!da.has(k)) liveFelder.delete(k); });
+      const reihe = [...da].map(([k, s]) => {
+        if (!liveFelder.has(k)) liveFelder.set(k, liveFeld(s));
+        const { feld, punkte } = liveFelder.get(k);
+        // Kurz, damit der Name des Spiels ganz dasteht.
+        punkte.textContent = s.pause ? "Pause" : s.punkte === null ? "" : punkteText(s.spiel, s.punkte);
+        punkte.title = s.pause ? "Zwischen zwei Runden" : "";
+        return feld;
+      });
+      if (reihe.length !== liveListe.children.length || reihe.some((f, i) => f !== liveListe.children[i])) liveListe.replaceChildren(...reihe);
+    }
+
+    // Neue Punkte: nur das Feld. Beginnt oder endet jemand, oder wechselt er
+    // das Spiel, auch die Karten unter «Zuletzt gespielt».
+    function beiLive(liste) {
+      if (!meins()) return;
+      const werWas = (l) => JSON.stringify(l.map((s) => [s.schluessel, s.spiel]));
+      const anders = werWas(liste) !== werWas(liveJetzt);
+      liveJetzt = liste;
+      zeichneLive();
+      if (!anders) return;
+      zeichneLage();
+      if (gelesen) zeichneBald();
     }
 
     function zahlenGruppe(ueber, z, klasse) {
@@ -4679,7 +4823,7 @@
         : null;
       const ueber = !wahl.size ? "Zuletzt gespielt" : wahl.size === 1 ? `Gespielt am ${datumText([...wahl][0])}` : `Gespielt an ${wahl.size} Tagen`;
       const kasten = teil("adm-aktiv-zuletzt", ueber, zurueck);
-      const leute = aktivJeSpieler(a, wahl, jetzt);
+      const leute = aktivJeSpieler(a, wahl, liveJetzt, jetzt);
       if (!leute.length) {
         kasten.append(el("p", "adm-hinweis", !wahl.size ? `In den letzten ${AKTIV_TAGE} Tagen hat niemand gespielt.`
           : wahl.size === 1 ? "An diesem Tag hat niemand gespielt." : "An diesen Tagen hat niemand gespielt."));
@@ -4710,7 +4854,7 @@
     function spielerZeit(p, jetzt) {
       const tage = p.tage.size;
       const an = tage > 1 ? ` · an ${tage} Tagen` : "";
-      if (p.gerade) return `seit ${uhrText(p.seitMs)}${an}`;
+      if (p.seitMs) return `seit ${uhrText(p.seitMs)}${an}`;
       if (tage > 1) return `zuletzt ${vorText(p.bisMs, jetzt)}${an}`;
       const von = tagUndZeit(p.vonMs, jetzt);
       // Die Spanne bricht nicht am Strich um.
@@ -4740,10 +4884,12 @@
     // Zugeklappt: das letzte Spiel, mit der Uhrzeit seiner letzten Runde –
     // «Wasserläufer · 09:14». Der Tag steht schon in der Zeile darüber
     // (spielerZeit: «gestern 17:59 – 18:10», «zuletzt Mo 07.12., 20:38»).
+    // Wer gerade spielt: das Spiel, in dem er ist – «Liftboy · jetzt».
     function spielerLetztes(p) {
       const r = p.runden[p.runden.length - 1];
+      const spiel = p.gerade?.spiel || r.game;
       const z = el("span", "adm-spieler-letztes");
-      z.append(aktivSpielBild(r.game, "adm-spieler-letztesbild"), el("span", "adm-spieler-letztesname", titel(r.game)), el("span", "adm-spieler-letzteszeit", uhrText(r.zeitMs)));
+      z.append(aktivSpielBild(spiel, "adm-spieler-letztesbild"), el("span", "adm-spieler-letztesname", titel(spiel)), el("span", "adm-spieler-letzteszeit", p.gerade ? "jetzt" : uhrText(r.zeitMs)));
       return z;
     }
 
@@ -5063,13 +5209,16 @@
     const holeNutzung = (mehr = {}) => nutzungLaden(nutzer, mehr).then(() => { if (meins()) zeichneBald(); });
     if (nutzer) holeNutzung({ ganz });
 
+    // Ebenso, wer gerade spielt.
+    liveAus = aktivLive(stand, beiLive);
+
     aktivLaden(stand)
       .then((g) => {
         if (!meins()) return;
         gelesen = g;
         zeichne();
         aus = aktivHoeren(zeichneBald);
-        // Jede Minute: «vor 3 min», «spielt gerade» – ohne zu lesen. Die
+        // Jede Minute: «vor 3 min» – ohne zu lesen. Die
         // Nutzung der Datenbank alle NUTZUNG_ALT neu.
         uhr = window.setInterval(() => {
           if (document.visibilityState === "hidden") return;
