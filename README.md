@@ -145,10 +145,17 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                           die Simulation in Ticks, ein Computer als Partner
     garten.js             Gemüsegarten: neun Beete, Tag und Nacht, Wetter,
                           Schnecken, ein Computer als Partner
-    einhorninsel.js       Einhorninsel: die Bühne, der Spielstand, das
-                          Vorlesen, Stall, Karte und Geschichte
-    einhorninsel-logik.js  die Regeln der fünf Kapitel, ohne Bild
-    einhorninsel-szenen.js  wie die Kapitel aussehen und sich bedienen lassen
+    einhorninsel.js       Einhorninsel: der Rahmen, der Spielstand, das
+                          Vorlesen, Magien verteilen, die Insel, Geschichte
+    einhorninsel-logik.js  die Regeln der Partie und der Knobel-Orte, ohne Bild
+    einhorninsel-karten.js  die Insel und die Karten der freien Welten, als Text
+    einhorninsel-welt.js  die freie Welt: laufen, zaubern, Murrlinge, Tore,
+                          ohne Bild
+    einhorninsel-buehne.js  wie sie aussieht, die Steuerung, der Abgleich
+                          zwischen zwei Geräten
+    einhorninsel-szenen.js  die Knobel-Orte: Klinik, Tal, Flug, Schloss
+    einhorninsel-ritt.js  der Reitplatz: ein Parcours in Echtzeit
+    einhorninsel-stall.js  Stall, Sattlerei und die Karte der Insel
     einhorninsel-bild.js  ihre Bilder, die Stimme, Musik und Klänge
     einhorninsel-texte.js  alles, was gesprochen wird
     live-spiel.js         ein Spiel als Runde eines Multiplayers: Countdown,
@@ -197,6 +204,8 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                                mit echten Klicks
     scripts/einhorninsel-loesung.mjs  kennt zu jeder Lage der Einhorninsel den
                                nächsten guten Zug (für die Prüfungen)
+    scripts/einhorninsel-automat.mjs  läuft mit zwei Einhörnern durch jede
+                               Karte der freien Welt
     scripts/einhorninsel-stimme.mjs  nimmt ihre Sätze auf (nur neue und
                                geänderte)
     scripts/check-zuschauen.mjs  schaut den anderen zu, in jedem Spiel, in dem
@@ -12745,59 +12754,102 @@ den Korb (fast) immer; wer nie erntet, nie. Ein Zug ist «P4» (säen in Beet
 das Beet gerade braucht. Bilanz: `garten.bilanz`.
 
 **Einhorninsel** (`einhorninsel*.js`, miteinander – kein einzelnes Spiel,
-sondern eine Geschichte in fünf Kapiteln über mehrere Abende): Der Schatten
-Graumel hat der Insel alle Farben genommen. Zwei Einhörner holen sie zurück,
-das Eis-Einhorn und das Blumen-Einhorn – und nur zusammen. Gedacht für
-Geschwister, von denen eines noch nicht liest: Alles wird vorgelesen, zum
-Spielen muss niemand lesen, und verlieren kann man nicht. Ein falscher Tipp
-hat eine lustige Folge (das Einhorn hickst Seifenblasen), dann geht es weiter.
+sondern eine Insel mit zwölf Orten für viele Abende): Der Murrkönig hat die
+sechs Magiesteine der Insel stibitzt, und seine Murrlinge bringen alles
+durcheinander. Zwei Einhörner laufen frei über die Insel und holen die Steine
+zurück. Gedacht für Geschwister, von denen eines noch nicht liest: Alles wird
+vorgelesen, zum Spielen muss niemand lesen, und verlieren kann man nicht. Wer
+keine Herzen mehr hat, wird müde, und das andere Einhorn weckt es.
 
-| Kapitel | Was die beiden tun |
+*Sechs Magien*, jedes Einhorn hat drei davon – die Kinder verteilen sie
+selbst und können auf der Insel jederzeit tauschen:
+
+| Magie | Was sie öffnet | Was sie sonst tut |
+|---|---|---|
+| Licht | baut eine Regenbogenbrücke | macht es im Dunkeln hell |
+| Pflanzen | lässt Ranken zum Klettern wachsen | Wurzeln halten Murrlinge fest, ein Schmetterling schaut voraus |
+| Eis | gefriert Wasser und Lava | hält kurz die Zeit an |
+| Wasser | löscht Flammen | eine Luftblase schützt beide, auch beim Tauchen |
+| Feuer | verbrennt Dornen, taut Eis, zündet Schalen an | Supertempo |
+| Sturm | bläst Nebel weg, lädt Kristalle | ein Blitzfeld um das Einhorn |
+
+| Ort | Was die beiden tun |
 |---|---|
-| 1 Das verirrte Fohlen | Labyrinth: Das eine Einhorn lässt Flüsse gefrieren, das andere öffnet Rosenhecken – immer nur, solange es auf seinem Stein steht. Schattenwolken gehen nur weg, wenn beide danebenstehen |
-| 2 Die Klinik im Wald | Eine sieht das kranke Einhorn und den Kessel, die andere hat das Zauberbuch: Beschreib die Flecken, dann findet sie das Rezept |
-| 3 Das Tal von Tag und Nacht | Dasselbe Tal, bei der einen Tag, bei der anderen Nacht: Samen und Sterne, ein Tor mit einer geheimen Reihenfolge, ein Pfad, auf dem jede andere Steine sieht |
-| 4 Flug über die Wolken | In Echtzeit: Beide ziehen eine Kutsche und fliegen auf dieselbe Höhe, damit ein Dorf leuchtet; Gewitterwolken, und im Nebel sieht jede nur die Wolken der anderen |
-| 5 Das Schattenschloss | Zwei Turmzimmer, durch die Wand hört man sich: Laternen und Hebel, ein Zauberspiegel, Zahlenräder, ein zerbrochenes Fenster – und zuletzt Farben mischen für Graumel |
+| 1 Zauberwald, 2 Heckenlabyrinth, 4 Frosttal, 6 Korallenriff, 8 Vulkan, 9 Sturmklippen, 11 Murrturm | Freie Welt, je drei Karten: laufen, wohin man will, sammeln, Wege freizaubern, Fohlen heimbringen, einen Baum beschützen, vor der Lawine davonlaufen, und am Schluss ein grosses Tier, das bestimmte Magien der Reihe nach braucht |
+| 3 Die Klinik im Wald | Eine sieht das kranke Einhorn und den Kessel, die andere hat das Zauberbuch: Beschreib die Flecken, dann findet sie das Rezept |
+| 5 Das Tal von Tag und Nacht | Dasselbe Tal, bei der einen Tag, bei der anderen Nacht: Samen und Sterne, ein Tor mit einer geheimen Reihenfolge, ein Pfad, auf dem jede andere Steine sieht |
+| 7 Der Flug über die Wolken | In Echtzeit: Beide fliegen auf dieselbe Höhe, damit ein Dorf leuchtet; Wolkenmauern brauchen die richtige Magie, und im Nebel sieht jede nur, was für die andere wichtig ist |
+| 10 Das Schattenschloss | Zwei Turmzimmer, durch die Wand hört man sich: Laternen und Hebel, ein Zauberspiegel, Zahlenräder, ein zerbrochenes Fenster, Farben mischen für Graumel |
+| 12 Der Reitplatz | Springen in Echtzeit, jede auf ihrer Bahn; Zaubertore öffnet das Einhorn mit der richtigen Magie für beide |
 
-Jedes Kapitel hat sechs Etappen, der Flug drei. Wer hinschaut und wer
-handelt, wechselt. Nach jedem Kapitel wird ein Stück der Insel wieder bunt,
-und in den Stall zieht etwas Neues ein: das Fohlen, Blumenkränze, Decken,
-Flügel, Kronen. Ein Kapitel muss man fertig haben, bevor das nächste
-aufgeht; fertige kann man jederzeit nochmals spielen.
+Knobel-Orte enden mit einer Zauberfolge: Jede sieht nur, was die *andere*
+zaubern muss. Wie sehr man einander braucht, ist verschieden – im
+Zauberwald läuft jede, wohin sie mag, im Labyrinth hält eine das Tor auf,
+bis die andere durch ist.
+
+Jede Etappe gibt bis zu drei Sterne; Sterne öffnen neue Orte
+(`WELTEN` in `einhorninsel-logik.js`, `ab` und `nach`). Eine geschaffte
+Etappe geht auch *bei Mondlicht*: mehr Murrlinge, weniger Herzen, mehr
+Hufeisen. Wer auf der Insel an einen Ort läuft, wählt dort die Etappe und
+ruft die andere; erst wenn sie annimmt, geht es los.
+
+*Hufeisen* sind das Geld der Insel. In der *Sattlerei* gibt es dafür Sättel,
+Decken, Zaumzeug, Kopfschmuck, Flügel, Schweifbänder, Fellfarben, Muster,
+Hufspuren und Sachen für den Stall; manches erst ab so und so vielen Sternen
+oder nach einem bestimmten Ort (`GRUPPEN` in `einhorninsel-stall.js`). Im
+*Stall* kann man das Einhorn putzen und füttern (beides gibt im nächsten
+Abenteuer ein Herz mehr), anziehen und die Box schmücken. Und je mehr Orte
+geschafft sind, desto mehr leuchtet das Einhorn selbst (`GLANZ`, fünf Stufen).
 
 *Der Spielstand* liegt auf jedem Gerät (`localStorage`,
-`einhorninsel.stand`): Name, Mähne, welches Einhorn, welche Kapitel
-geschafft sind und bei welcher Etappe ein angefangenes steht. Beim Anfang
-einer Partie legen beide Geräte ihn von selbst auf den Tisch (Zug «V…»,
-`auto` in `zwei.js`), und es gilt der weitere von beiden. So geht es morgen
-weiter, auch wenn das eine Tablet neu ist.
+`einhorninsel.stand2`; den alten `einhorninsel.stand` liest niemand mehr):
+Name, Mähne, Magien, Sterne je Etappe, Hufeisen, was man hat und trägt. Beim
+Anfang einer Partie legen beide Geräte Sterne und Aussehen von selbst auf den
+Tisch (Zug «V…», `auto` in `zwei.js`), und je Etappe gilt der bessere Stand.
+So geht es morgen weiter, auch wenn das eine Tablet neu ist. Hufeisen und
+Waren gehören immer nur dem eigenen Einhorn.
 
 *Vorlesen:* Zwei Tablets nebeneinander, die dasselbe sagen, wären ein
 Durcheinander. Darum liest nur eines die Geschichte vor – das Gerät, das
 eröffnet hat; das Buch in der Sprechblase schaltet es um. Was nur ein Kind
 wissen soll («Du siehst die Laternen»), sagt immer sein eigenes Gerät. Der
 Pfeil in der Sprechblase wiederholt den letzten Satz, ein Tipp auf den
-Stern Funkel gibt einen Rat. Ist das andere Kind weg, wird auch das
-angesagt. Die Sätze stehen in `einhorninsel-texte.js`, die Aufnahmen in
-`bilder/einhorninsel/` (`s-<id>.mp3`, Google Chirp 3 HD: Sulafat erzählt,
-Leda ist Funkel, Enceladus Graumel). Wer einen Satz ändert, lässt
+Stern Funkel gibt einen Rat und zeigt in der freien Welt den Weg. Ist das
+andere Kind weg, wird auch das angesagt. Die Sätze stehen in
+`einhorninsel-texte.js`, die Aufnahmen in `bilder/einhorninsel/`
+(`s-<id>.mp3`, Google Chirp 3 HD: Sulafat erzählt, Leda ist Funkel,
+Enceladus Graumel und der Murrkönig). Wer einen Satz ändert, lässt
 `GOOGLE_TTS_API_KEY=… node scripts/einhorninsel-stimme.mjs` laufen; es nimmt
 nur auf, was neu ist (`stimme.json` merkt sich, was in welcher Aufnahme
 steckt), und `pruefen.mjs` meldet jeden Satz, dessen Aufnahme nicht stimmt.
 
+*Steuern:* den Finger halten, dann läuft das Einhorn ihm nach; antippen, dann
+läuft es selbst dorthin; oder der Kreis unten links, die Pfeiltasten, WASD.
+Rechts sind die drei Magien (Tasten 1 bis 3), die Glocke ruft die andere.
+
 *Auf einem Gerät* (`/einhorninsel?gegen=zusammen`, im Menü «Auf einem
-Gerät»): Die zwei Köpfe am Rand wechseln die Seite. Das ist auch der Weg,
-ein Kapitel allein auszuprobieren; aus dem Adminbereich (▶, `?von=admin`)
-sind dabei alle Kapitel und Etappen offen.
+Gerät»): In der freien Welt sind beide Einhörner auf dem Bild, jede Hand
+lenkt eines; an den Knobel-Orten wechseln die zwei Köpfe am Rand die Seite.
+Aus dem Adminbereich (▶, `?von=admin`) sind dabei alle Orte und Etappen
+offen.
+
+*Die freie Welt* ist eine Karte aus Zeichen (`einhorninsel-karten.js`; was
+sie heissen, steht oben in `einhorninsel-welt.js`). Was dort geschieht, steht nicht in der
+Zugliste – das wären zu viele Züge –, sondern läuft unter `partie/<raum>/live`
+in der Realtime Database (`LernappZwei.live`): Jedes Gerät lenkt sein eigenes
+Einhorn und meldet, wo es ist und was es zaubert; das Gerät von a rechnet
+die Murrlinge, und fällt es aus, übernimmt das andere. Tore, Gesammeltes und
+Truhen sind Merker mit einer Nummer, der höhere gilt. In die Zugliste kommt
+nur das Ende: «aE1-3-24» (Etappe 2 mit drei Sternen und 24 Hufeisen).
 
 Ein Zug beginnt mit dem Sitz (`a` oder `b`), dann kommt, was geschieht:
-«aG23» (im Labyrinth auf Feld 23), «bZ4» (Zutat 4 in den Kessel), «aT37_5»
-(im Flug, Tick 37, auf Höhe 5). Alles Zufällige kommt aus der Saat, und der
-ganze Stand entsteht aus den Zügen – ein neu geladenes Tablet ist gleich
-wieder am selben Ort. Der Flug läuft wie das Kanu in Ticks (`echtzeit.js`);
-nach jedem verpassten Dorf zählt es ein wenig grosszügiger, darum kommt man
-immer an.
+«aR4-0-1» (rufen: Frosttal, erste Etappe, bei Mondlicht), «bJ» (ja), «bZ4»
+(Zutat 4 in den Kessel), «aT37_5» (im Flug, Tick 37, auf Höhe 5). Alles
+Zufällige kommt aus der Saat, und der ganze Stand entsteht aus den Zügen –
+ein neu geladenes Tablet ist gleich wieder am selben Ort. Wird die Liste zu
+lang, beginnt auf der Insel von selbst eine frische Partie. Der Flug läuft
+wie das Kanu in Ticks (`echtzeit.js`); nach jedem verpassten Dorf zählt es
+ein wenig grosszügiger, darum kommt man immer an.
 
 **Zu zweit, live.** Jede auf dem eigenen Gerät. «Neues Spiel eröffnen» legt
 einen Raum an – zehn Zeichen in der Adresse, nicht zu erraten – und dazu vier
@@ -12971,16 +13023,18 @@ die Lok sie erreicht, gute Partnerinnen bringen jede Lok ans Ziel, das Ende
 als Zug; bei der Raumschiff-Crew: der Flugplan, wer steuert und wer den
 Schild hat, der Schild lädt, eine gute Crew kommt ohne Treffer an, das Ende
 als Zug; beim Gemüsegarten: was ein Tipp tut, die Nacht (wachsen, welken),
-Schnecken, gute und schlechte Gärtnerinnen; bei der Einhorninsel: jedes
-Kapitel von einem Automaten ganz durchgespielt (`einhorninsel-loesung.mjs`),
-Labyrinthe ohne Sackgasse und nie allein zu schaffen, der Flug kommt auch
+Schnecken, gute und schlechte Gärtnerinnen; bei der Einhorninsel: das ganze
+Abenteuer von einem Automaten durchgespielt (`einhorninsel-loesung.mjs`),
+jede Karte der freien Welt von einem zweiten durchlaufen, mit verschiedenen
+Verteilungen der Magien (`einhorninsel-automat.mjs`, läuft nebenher; `node
+scripts/einhorninsel-automat.mjs 20` nimmt alle), der Flug kommt auch
 ohne einen Tipp an, jeder Satz aufgenommen – die neueren
 Spiele ab Bohnen säen mit festem Zufall (`FESTER_ZUFALL`), damit ihre
 Partien Computer gegen Computer bei jedem Lauf gleich ausgehen),
 die Regeln in `npm run test:rules` (auch: Malen erst zu zweit, nur Ziffern,
 nicht zu viel), und im Browser in
 `npm run pruefen:viererreihe` (Viererreihe, gründlich), `npm run
-pruefen:einhorninsel` (die Einhorninsel, alle Kapitel zu zweit) und `npm run
+pruefen:einhorninsel` (die Einhorninsel zu zweit) und `npm run
 pruefen:zwei` (jedes andere Spiel zu zweit: Computer, Duell, drei Grössen,
 Startseite, Turnier – wer wartet, wartet bei genau diesem Spiel –, und ein
 Code, auf der Seite eines anderen Spiels eingegeben, führt ans richtige
@@ -13990,11 +14044,12 @@ die Seite begann. Schreiben darf die Zettel nur der Admin (`firestore.rules`).
                               zu –, und im Turnier: Lena wartet, Mia findet
                               sie mit einem Tipp. Gegen den Emulator der
                               Realtime Database, wie pruefen:live.
-    npm run pruefen:einhorninsel  die Einhorninsel im Browser: alle fünf
-                              Kapitel zu zweit mit echten Klicks, der Flug in
-                              Echtzeit, beide an einem Gerät, Startseite und
-                              Turnier (oder nur Teile: … -- 1 5). Wie
-                              pruefen:live.
+    npm run pruefen:einhorninsel  die Einhorninsel im Browser: von Anfang an
+                              zu zweit, die Knobel-Orte mit echten Klicks,
+                              Flug und Reitplatz in Echtzeit, freie Welten
+                              auf zwei Geräten, beide an einem Gerät,
+                              Startseite und Turnier (oder nur Teile: … --
+                              1 5). Wie pruefen:live.
     npm run pruefen:zwei      jedes andere Spiel zu zweit im Browser (oder nur
                               die genannten: npm run pruefen:zwei --
                               tictactoe): zwei Partien gegen den Computer,

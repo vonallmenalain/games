@@ -1244,10 +1244,21 @@
     const laden = el("section", "vr-karte vr-lobby");
     laden.append(el("p", "vr-hinweis", "Das Duell wird geladen …"));
     ansicht("lobby", laden);
+    // Der schnelle Weg (live) ändert sich zehnmal in der Sekunde und geht
+    // hier niemanden etwas an: Neu gezeichnet wird nur, wenn sich am Rest des
+    // Raums etwas geändert hat.
+    let ohneLive = null;
     S.hoerer = (s) => {
       if (S.raum !== raum) return;
-      S.daten = s.val();
+      const neu = s.val();
+      const { live, ...rest } = neu || {};
+      void live;
+      const jetzt = neu ? JSON.stringify(rest) : "";
+      const gleich = S.geladen && jetzt === ohneLive;
+      ohneLive = jetzt;
+      S.daten = neu;
       S.geladen = true;
+      if (gleich) return;
       // Ein Raum eines anderen Spiels: dorthin.
       const spiel = S.daten?.info?.spiel;
       if (spiel && spiel !== S.spiel.id && zuSpiel(spiel, raum)) return;

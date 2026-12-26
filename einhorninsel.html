@@ -4,14 +4,14 @@
 
   Einhorninsel: /einhorninsel (das Menü), /einhorninsel?gegen=mittel (gegen den
   Computer), /einhorninsel?raum=K7QMX2PA9Z (ein Duell zu zweit). Den Rahmen baut
-  zwei.js, das Spiel echtzeit.js, einhorninsel-texte.js, einhorninsel-logik.js, einhorninsel-bild.js, einhorninsel-szenen.js, einhorninsel.js.
+  zwei.js, das Spiel echtzeit.js, einhorninsel-texte.js, einhorninsel-logik.js, einhorninsel-bild.js, einhorninsel-karten.js, einhorninsel-welt.js, einhorninsel-buehne.js, einhorninsel-szenen.js, einhorninsel-ritt.js, einhorninsel-stall.js, einhorninsel.js.
 -->
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="application-name" content="arcade" />
-    <meta name="description" content="Einhorninsel: Ein Abenteuer zu zweit in fünf Kapiteln. Graumel hat der Insel alle Farben genommen – zwei Einhörner holen sie zurück, aber nur zusammen: durchs Labyrinth, in der Waldklinik, zwischen Tag und Nacht, über den Wolken und im Schattenschloss. Alles wird vorgelesen. Live auf zwei Geräten oder zusammen an einem." />
+    <meta name="description" content="Einhorninsel: Ein grosses Abenteuer zu zweit. Lauft frei über die Insel, zähmt freche Murrlinge und holt die sechs Magiesteine zurück – jedes Einhorn kann drei Magien, nur zusammen schafft ihr es. Mit Stall, Sattlerei und Reitplatz. Alles wird vorgelesen. Live auf zwei Geräten oder zusammen auf einem." />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -20,7 +20,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="arcade" />
     <meta property="og:title" content="Einhorninsel · arcade" />
-    <meta property="og:description" content="Ein Abenteuer zu zweit: Holt der Insel ihre Farben zurück." />
+    <meta property="og:description" content="Offene Insel, sechs Magien, ein eigener Stall – zu zweit." />
     <meta property="og:image" content="https://games.alae.app/icons/vorschau.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
@@ -28,8 +28,8 @@
     <meta property="og:image:alt" content="arcade" />
     <meta name="twitter:card" content="summary_large_image" />
     <title>Einhorninsel · arcade</title>
-    <link rel="stylesheet" href="styles.css?v=2026-12-26-2" />
-    <link rel="manifest" href="app.webmanifest?v=2026-12-26-2" />
+    <link rel="stylesheet" href="styles.css?v=2026-12-26-3" />
+    <link rel="manifest" href="app.webmanifest?v=2026-12-26-3" />
     <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
   </head>
@@ -41,21 +41,26 @@
     <script defer src="https://www.gstatic.com/firebasejs/12.7.0/firebase-app-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/12.7.0/firebase-database-compat.js"></script>
-    <script defer src="vollbild.js?v=2026-12-26-2"></script>
-    <script defer src="highscore.js?v=2026-12-26-2"></script>
-    <script defer src="cloud.js?v=2026-12-26-2"></script>
-    <script defer src="klang.js?v=2026-12-26-2"></script>
-    <script defer src="mini-games.js?v=2026-12-26-2"></script>
-    <script defer src="turnier.js?v=2026-12-26-2"></script>
-    <script defer src="kids.js?v=2026-12-26-2"></script>
-    <script defer src="vorlesen.js?v=2026-12-26-2"></script>
-    <script defer src="zwei.js?v=2026-12-26-2"></script>
-    <script defer src="echtzeit.js?v=2026-12-26-2"></script>
-    <script defer src="einhorninsel-texte.js?v=2026-12-26-2"></script>
-    <script defer src="einhorninsel-logik.js?v=2026-12-26-2"></script>
-    <script defer src="einhorninsel-bild.js?v=2026-12-26-2"></script>
-    <script defer src="einhorninsel-szenen.js?v=2026-12-26-2"></script>
-    <script defer src="einhorninsel.js?v=2026-12-26-2"></script>
-    <script defer src="pwa.js?v=2026-12-26-2"></script>
+    <script defer src="vollbild.js?v=2026-12-26-3"></script>
+    <script defer src="highscore.js?v=2026-12-26-3"></script>
+    <script defer src="cloud.js?v=2026-12-26-3"></script>
+    <script defer src="klang.js?v=2026-12-26-3"></script>
+    <script defer src="mini-games.js?v=2026-12-26-3"></script>
+    <script defer src="turnier.js?v=2026-12-26-3"></script>
+    <script defer src="kids.js?v=2026-12-26-3"></script>
+    <script defer src="vorlesen.js?v=2026-12-26-3"></script>
+    <script defer src="zwei.js?v=2026-12-26-3"></script>
+    <script defer src="echtzeit.js?v=2026-12-26-3"></script>
+    <script defer src="einhorninsel-texte.js?v=2026-12-26-3"></script>
+    <script defer src="einhorninsel-logik.js?v=2026-12-26-3"></script>
+    <script defer src="einhorninsel-bild.js?v=2026-12-26-3"></script>
+    <script defer src="einhorninsel-karten.js?v=2026-12-26-3"></script>
+    <script defer src="einhorninsel-welt.js?v=2026-12-26-3"></script>
+    <script defer src="einhorninsel-buehne.js?v=2026-12-26-3"></script>
+    <script defer src="einhorninsel-szenen.js?v=2026-12-26-3"></script>
+    <script defer src="einhorninsel-ritt.js?v=2026-12-26-3"></script>
+    <script defer src="einhorninsel-stall.js?v=2026-12-26-3"></script>
+    <script defer src="einhorninsel.js?v=2026-12-26-3"></script>
+    <script defer src="pwa.js?v=2026-12-26-3"></script>
   </body>
 </html>
