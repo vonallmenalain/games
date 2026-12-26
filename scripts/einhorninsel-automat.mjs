@@ -64,6 +64,17 @@ export function spiele(E, karte, o = {}) {
     if (frei(f, P)(z.magie)) E.zaubere(W, f, z.magie);
     return true;
   };
+  const haltetore = W.gruppen.filter((g) => karte.tore?.[g.art]?.platten && !karte.tore[g.art].bleibt).map((g) => g.nr);
+  let halt = null;
+  const haltAn = (f, P, r) => {
+    if (r?.art !== "platte" || r.bleibt || r.platten.length !== 2) return false;
+    const p1 = r.platten.find((p) => E.weg(W, P, E.feldBei(W, p.x, p.y)));
+    if (!p1) return false;
+    halt = { f, p1, p2: r.platten.find((p) => p !== p1), stufe: 1, bis: W.zeit + 45 };
+    auftrag[0] = auftrag[1] = null;
+    zuletzt[0] = zuletzt[1] = 0;
+    return true;
+  };
   // Zaubern, wo der Rat es will: hingehen, dann die Magie.
   const erledige = (f, P, a) => {
     const g = a.gruppe;
@@ -78,16 +89,44 @@ export function spiele(E, karte, o = {}) {
     if (!ziel.length) return zurueck(f, P, mitte, r);
     if (P.pfad && P.fuer === a.schluessel) return true;
     const w = E.weg(W, P, ziel);
-    if (!w) return zurueck(f, P, mitte, r);
+    if (!w) {
+      if (!halt && haltAn(f, P, E.rat(W, f, { wuensche: ziel.slice(0, 20).map((j) => ({ art: "feld", x: (j % W.breit) + 0.5, y: Math.floor(j / W.breit) + 0.5 })) }))) return true;
+      return zurueck(f, P, mitte, r);
+    }
     P.fuer = a.schluessel;
     P.will = null;
     P.pfad = w.map((j) => ({ x: (j % W.breit) + 0.5, y: Math.floor(j / W.breit) + 0.5 }));
+    return true;
+  };
+  // Ein Tor, das nur offen bleibt, solange jemand auf der Platte steht: Eine
+  // hält auf, die andere geht durch und hält es drüben auf.
+  const halten = () => {
+    const h = halt;
+    const P = W.spieler[h.f];
+    const A = W.spieler[1 - h.f];
+    if (W.zeit > h.bis || P.muede || A.muede) { halt = null; return false; }
+    if (h.stufe === 1) {
+      if (!weiche(h.f, P)) { if (P.will) P.will = null; kaempfe(h.f, P); geh(P, h.p1.x, h.p1.y, 0.2); }
+      if (weiche(1 - h.f, A)) return true;
+      if (A.will) A.will = null;
+      if (kaempfe(1 - h.f, A)) return true;
+      const z = E.rat(W, 1 - h.f, { wuensche: [{ art: "platte", x: h.p2.x, y: h.p2.y }] });
+      if (z?.art === "zauber" && z.fuer === 1 - h.f) erledige(1 - h.f, A, { ...z, schluessel: `H${z.feld}` });
+      else if (z?.art === "zauber" && z.fuer === h.f && E.weit(z, h.p1) > 3) { halt = null; auftrag[h.f] = { ...z, schluessel: `H${z.feld}`, bis: W.zeit + 14 }; return false; }
+      else if (z && z.x !== undefined) { geh(A, z.x, z.y, 0.2); if (z.art === "geh" && Math.hypot(A.x - h.p2.x, A.y - h.p2.y) < 0.4) h.stufe = 2; }
+      return true;
+    }
+    geh(A, h.p2.x, h.p2.y, 0.2);
+    kaempfe(1 - h.f, A);
+    if (!weiche(h.f, P) && !kaempfe(h.f, P)) { if (P.will) P.will = null; geh(P, h.p2.x, h.p2.y, 0.9); }
+    if (E.weit(P, h.p2) < 1.3) halt = null;
     return true;
   };
   let steht = 0;
   let letzterStand = "";
   for (let t = 0; W.zeit < zeitlimit && !W.fertig; t += 1) {
     if (t % 3 === 0) {
+      if (halt && halten()) { E.schritt(W, DT); W.ereignisse.length = 0; continue; }
       const raete = [0, 1].map((f) => (W.spieler[f].muede ? null : t % 6 === 0 || !zuletzt[f] ? (zuletzt[f] = E.rat(W, f)) : zuletzt[f]));
       for (const f of [0, 1]) {
         const P = W.spieler[f];
@@ -96,6 +135,8 @@ export function spiele(E, karte, o = {}) {
         if (weiche(f, P)) { kaempfe(f, P); continue; }
         if (P.will) P.will = null;
         if (kaempfe(f, P)) continue;
+        // Wer auf der Platte steht, wartet, bis die andere durch das Tor ist.
+        if (haltetore.length && A.pfad && W.platten.some((p) => E.weit(p, P) < 0.6) && A.pfad.some((q) => haltetore.includes(W.grp[E.feldBei(W, q.x, q.y)]))) { P.pfad = null; continue; }
         if (auftrag[f]) {
           const a = auftrag[f];
           if (W.zeit > a.bis || (a.gruppe && E.offen(W, a.gruppe)) || (a.schalter && E.wert(W, a.schalter.id))) auftrag[f] = null;
@@ -119,6 +160,12 @@ export function spiele(E, karte, o = {}) {
           const m = r.gruppe.runen.map((x, j) => ({ x, j })).filter(({ x, j }) => W.magien[f].includes(x) && r.gruppe.runeBis[j] < W.zeit + 1)[0];
           const nah = (Q) => r.gruppe.felder.some((j) => Math.hypot((j % W.breit) + 0.5 - Q.x, Math.floor(j / W.breit) + 0.5 - Q.y) < 3.4);
           if (nah(P)) { P.pfad = null; if (m && (nah(A) || r.gruppe.runen.every((x) => W.magien[f].includes(x))) && frei(f, P)(m.x)) E.zaubere(W, f, m.x); if (!nah(A) && !auftrag[1 - f]) { const g = A; void g; auftrag[1 - f] = { ...r, magie: r.gruppe.runen.find((x) => W.magien[1 - f].includes(x)) ?? 0, schluessel: `K${r.gruppe.nr}`, bis: W.zeit + 10 }; } } else geh(P, r.x, r.y, 0.5);
+        } else if (r.art === "platte" && !r.bleibt && r.platten.length === 2 && r.platten[0].nr === r.platten[1].nr) {
+          // Braucht die andere gerade eine Magie von hier, geht das vor.
+          const bitte = raete[1 - f];
+          if (bitte?.art === "zauber" && bitte.fuer === f && E.weg(W, P, E.feldBei(W, bitte.x, bitte.y))) { auftrag[f] = { ...bitte, schluessel: `${bitte.magie}:${bitte.gruppe?.nr ?? bitte.schalter?.id ?? bitte.feld}`, bis: W.zeit + 14 }; continue; }
+          if (haltAn(f, P, r)) break;
+          geh(P, r.x, r.y, 0.8);
         } else if (r.art === "platte") {
           const da = r.platten.filter((p) => !E.gedrueckt(W, p.nr));
           const meine = r.platten.map((p) => ({ p, w: E.weg(W, P, E.feldBei(W, p.x, p.y)) })).filter((x) => x.w).sort((a, b) => a.w.length - b.w.length);

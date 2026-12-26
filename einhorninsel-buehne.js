@@ -33,7 +33,11 @@
     strand: [["land", 4, 1.9, 5], ["wald", 3, 1.2, 2], ["wald", 4, 1.2, 1]],
     schloss: [["land", 12, 1.5, 3], ["land", 9, 1.6, 3], ["wald", 1, 1.8, 2]],
   };
+  WAND.labyrinth = [["wald", 3, 1.3, 7], ["wald", 2, 1.3, 1.6]];
+  // Was man in welcher Landschaft sammelt.
+  const STERNBILD = { wald: ["klein", 0], labyrinth: ["wald", 7], frost: ["klein", 1], meer: ["klein", 2], feuer: ["klein", 3], sturm: ["klein", 4], turm: ["sachen", 15] };
   const GRUND = {
+    labyrinth: { boden: "weg", wand: "waldboden", rand: "#4c6b34", kante: "#7ea650" },
     wald: { boden: "wiese", wand: "waldboden", rand: "#4c6b34", kante: "#8db65b" },
     frost: { boden: "schnee", wand: "schnee", rand: "#9fbfd8", kante: "#ffffff" },
     meer: { boden: "sand", wand: "meer", rand: "#2f7f93", kante: "#f4e2b0" },
@@ -680,7 +684,7 @@
         const da = E.wert(W, d.id);
         const schweb = Math.sin(z * 2.4 + d.id) * 0.07;
         if (d.art === "hufeisen") { if (!da) rein(d.y, () => { schatten(d.x, d.y + 0.2, 0.2, 0.18); setz("sachen", 13, d.x, d.y + 0.12 - schweb, 0.55); }); } else if (d.art === "apfel") { if (!da) rein(d.y, () => { schatten(d.x, d.y + 0.2, 0.22); setz("sachen", 14, d.x, d.y + 0.16 - schweb, 0.72); }); } else if (d.art === "truhe") rein(d.y + 0.3, () => { schatten(d.x, d.y + 0.34, 0.45); if (!da) g.drawImage(schein("255,215,110"), X(d.x) - T, Y(d.y) - T, T * 2, T * 2); setz("schloss", da ? 2 : 1, d.x, d.y + 0.44, 1.05); });
-        else if (d.art === "stern") { if (!da) rein(d.y, () => { const [blatt, nr] = { wald: ["klein", 0], frost: ["klein", 1], meer: ["klein", 2], feuer: ["klein", 3], sturm: ["klein", 4], turm: ["sachen", 15] }[karte.art] || ["klein", 1]; g.drawImage(schein("255,240,170"), X(d.x) - T * 1.1, Y(d.y - 0.2) - T * 1.1, T * 2.2, T * 2.2); schatten(d.x, d.y + 0.3, 0.3); setz(blatt, nr, d.x, d.y + 0.25 - schweb * 1.5, 1.0); }); } else if (d.art === "schluessel") { if (!da) rein(d.y, () => { g.drawImage(schein("255,225,120"), X(d.x) - T, Y(d.y) - T, T * 2, T * 2); setz("schloss", 3, d.x, d.y + 0.2 - schweb, 0.85, { dreh: Math.sin(z * 2) * 0.12 }); }); } else if (d.art === "rast") rein(d.y + 0.2, () => { if (da) g.drawImage(schein("255,170,80"), X(d.x) - T * 1.6, Y(d.y) - T * 1.6, T * 3.2, T * 3.2); setz("wald", 11, d.x, d.y + 0.46, 1.15 * (da ? 1 + 0.03 * Math.sin(z * 8) : 1), { alpha: da ? 1 : 0.55 }); });
+        else if (d.art === "stern") { if (!da) rein(d.y, () => { const [blatt, nr] = STERNBILD[karte.art] || ["klein", 1]; g.drawImage(schein("255,240,170"), X(d.x) - T * 1.1, Y(d.y - 0.2) - T * 1.1, T * 2.2, T * 2.2); schatten(d.x, d.y + 0.3, 0.3); setz(blatt, nr, d.x, d.y + 0.25 - schweb * 1.5, 1.0); }); } else if (d.art === "schluessel") { if (!da) rein(d.y, () => { g.drawImage(schein("255,225,120"), X(d.x) - T, Y(d.y) - T, T * 2, T * 2); setz("schloss", 3, d.x, d.y + 0.2 - schweb, 0.85, { dreh: Math.sin(z * 2) * 0.12 }); }); } else if (d.art === "rast") rein(d.y + 0.2, () => { if (da) g.drawImage(schein("255,170,80"), X(d.x) - T * 1.6, Y(d.y) - T * 1.6, T * 3.2, T * 3.2); setz("wald", 11, d.x, d.y + 0.46, 1.15 * (da ? 1 + 0.03 * Math.sin(z * 8) : 1), { alpha: da ? 1 : 0.55 }); });
         else if (d.art === "schalter") rein(d.y + 0.4, () => { if (da) g.drawImage(schein(d.zeichen === "l" ? "255,170,80" : d.zeichen === "v" ? "190,130,255" : "150,230,130"), X(d.x) - T * 1.3, Y(d.y - 0.3) - T * 1.3, T * 2.6, T * 2.6); schatten(d.x, d.y + 0.4, 0.42); setz("sachen", d.zeichen === "l" ? (da ? 7 : 6) : d.zeichen === "v" ? (da ? 9 : 8) : (da ? 5 : 4), d.x, d.y + 0.52, 1.2); if (!da && nah(d.x, d.y, 6)) magieBlase(d.magie, d.x, d.y - 0.95 + schweb, 0.3); });
         else if (d.art === "fohlen") rein(d.y + 0.3, () => { const heim = E.wert(W, E.HEIM + d.id); const hopp = d.laeuft ? Math.abs(Math.sin(z * 12 + d.id)) * 0.12 : heim ? Math.abs(Math.sin(z * 5 + d.id)) * 0.18 : 0; schatten(d.x, d.y + 0.28, 0.36); const p = T * 1.05; const b = ding("fohlen", 0, Math.ceil(p)); if (b) { g.save(); g.translate(X(d.x), Y(d.y + 0.36 - hopp)); if (d.links) g.scale(-1, 1); g.drawImage(b, -p / 2, -p, p, p); g.restore(); } if (!da && !heim && nah(d.x, d.y, 7)) schriftRuf(d.x, d.y - 1.0 + schweb, "!"); });
       }
@@ -1115,7 +1119,7 @@
         }
         geld.lastChild.textContent = String(insel ? o.geld?.() ?? h : h);
         ziel.innerHTML = "";
-        const [blatt, nr] = { wald: ["klein", 0], frost: ["klein", 1], meer: ["klein", 2], feuer: ["klein", 3], sturm: ["klein", 4], turm: ["sachen", 15] }[karte.art] || ["klein", 1];
+        const [blatt, nr] = STERNBILD[karte.art] || ["klein", 1];
         if (s.alle) { for (let i = 0; i < s.alle; i += 1) { const d = B.ding(blatt, nr); if (i >= s.da) d.classList.add("ist-fehlt"); ziel.append(d); } }
         if (fo.alle) for (let i = 0; i < fo.alle; i += 1) { const b = B.figur("fohlen"); if (i >= fo.da) b.classList.add("ist-fehlt"); ziel.append(b); }
         if (karte.wellen) { for (let i = 1; i <= karte.wellen.length; i += 1) { const d = B.ding("murrlinge", i < W.welle || E.wert(W, E.WELLEN) ? 4 : 0); if (i > W.welle) d.classList.add("ist-fehlt"); ziel.append(d); } const balken = el("div", "ei-hud-baum"); const fuell = el("i"); fuell.style.width = `${(100 * (W.baum?.hp || 0)) / (W.baum?.max || 1)}%`; balken.append(fuell); ziel.append(balken); }

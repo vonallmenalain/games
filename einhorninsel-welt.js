@@ -240,7 +240,8 @@
   function torOffen(W, g) {
     const t = W.karte.tore?.[g.art];
     if (!t) return true;
-    if (t.platten) return [...t.platten].every((nr) => gedrueckt(W, nr));
+    // Wie eine Lifttür: Solange jemand mitten im Tor steht, geht es nicht zu.
+    if (t.platten) return [...t.platten].every((nr) => gedrueckt(W, nr)) || W.spieler.some((s) => s.da && g.felder.some((i) => Math.abs((i % W.breit) + 0.5 - s.x) < 0.82 && Math.abs(Math.floor(i / W.breit) + 0.5 - s.y) < 0.74));
     if (t.schalter) return W.dinge.every((d) => d.art !== "schalter" || d.zeichen !== t.schalter || wert(W, d.id) > 0);
     if (t.monster) return W.monster.every((m) => m.tot || m.welle || m.ruf || m.boss);
     return true;
