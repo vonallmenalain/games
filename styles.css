@@ -17286,6 +17286,9 @@ canvas.ei-auf-seite.ist-links { transform: none; scale: -1 1; }
 .ei-zurueck .ei-pfeil { color: var(--tinte); }
 .ei.ist-hochkant .ei-stall { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; padding: 0 12px 12px; }
 .ei.ist-hochkant .ei-tafel { padding: 14px 12px; gap: 10px; }
+/* Zwölf Namen: auf dem Handy drei nebeneinander, damit das Einhorn Platz hat. */
+.ei.ist-hochkant .ei-wahl.ist-1 { gap: 9px 7px; }
+.ei.ist-hochkant .ei-wahl.ist-1 .ei-name-knopf { flex-basis: 29%; min-height: 52px; padding: 6px 4px !important; font-size: clamp(0.86rem, 3.9vw, 1.4rem) !important; }
 .ei.ist-hochkant .ei-wahl.ist-5 { gap: 10px 6px; }
 .ei.ist-hochkant .ei-wahl.ist-5 .ei-farbe { width: min(56px, calc((var(--w) - 100px) / 7)); height: auto; min-height: 0; min-width: 0; padding: 0; }
 @media (min-width: 600px) {
@@ -17812,6 +17815,9 @@ body[data-page="einhorninsel"] .vr-stufen { grid-template-columns: 1fr; }
 .ei-welttafel-bild { width: min(190px, 26vh); margin: -8px 0 -4px; filter: drop-shadow(0 8px 8px rgba(60, 30, 80, 0.3)); }
 .ei-welttafel h2 { margin: 0; font-size: clamp(1.4rem, 4vw, 2.1rem); line-height: 1.1; text-align: center; }
 .ei-etappen { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+/* Sechs Etappen: zwei Reihen zu drei, nicht vier und zwei. */
+.ei-etappen:has(> :nth-child(6)) { max-width: 360px; margin-inline: auto; }
+.ei.ist-flach .ei-etappen:has(> :nth-child(6)) { max-width: none; }
 .ei-etappe { position: relative; display: grid; place-items: center; align-content: center; gap: 4px; min-width: 100px; min-height: 88px; padding: 8px 10px !important; border-radius: 26px; background: #fff !important; box-shadow: 0 5px 0 #e6cfa0, 0 0 0 2px #f0ddb4; transition: transform 0.14s ease-out; }
 .ei-etappe > b { font-size: 1.9rem; line-height: 1; font-weight: 900; }
 .ei-etappe.ist-zu { opacity: 0.4; }
@@ -17832,7 +17838,10 @@ body[data-page="einhorninsel"] .vr-stufen { grid-template-columns: 1fr; }
 .ei-braucht > span.ist-da { filter: none; opacity: 1; }
 .ei.ist-hochkant .ei-etappe { min-width: 84px; min-height: 80px; padding: 6px !important; }
 .ei.ist-hochkant .ei-welttafel { padding: 14px 12px 20px; gap: 12px; }
-.ei.ist-klein .ei-welttafel-bild { width: 110px; }
+.ei.ist-klein .ei-welttafel-bild { width: 88px; }
+.ei.ist-klein .ei-welttafel { padding: 10px 10px 14px; gap: 8px; }
+.ei.ist-klein .ei-welttafel h2 { font-size: 1.2rem; max-width: 210px; }
+.ei.ist-klein .ei-etappen .ei-etappe { min-height: 68px; }
 .ei.ist-klein .ei-etappen { gap: 8px; }
 .ei.ist-klein .ei-etappe { min-width: 76px; }
 .ei.ist-klein .ei-etappe .ei-stern { width: 19px; }

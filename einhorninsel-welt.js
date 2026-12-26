@@ -57,12 +57,12 @@
     wolke: { hp: 2, tempo: 1.5, sicht: 8, r: 0.4, wirkt: { [LICHT]: 2, [STURM]: 0 }, fliegt: true },
     qualle: { hp: 2, tempo: 0.9, sicht: 0, r: 0.42, wirkt: { [STURM]: 2, [WASSER]: 0 } },
     dieb: { hp: 1, tempo: 3.6, sicht: 8, r: 0.34 },
-    gross: { tempo: 1.5, sicht: 9, r: 0.75, folge: 4, gross: true },
-    yeti: { tempo: 1.7, sicht: 30, r: 0.95, folge: 8, gross: true },
-    krake: { tempo: 0, sicht: 30, r: 1.05, folge: 8, gross: true },
-    drache: { tempo: 1.2, sicht: 30, r: 0.95, folge: 9, gross: true },
-    vogel: { tempo: 2.4, sicht: 30, r: 0.95, folge: 9, gross: true, fliegt: true },
-    koenig: { tempo: 1.9, sicht: 40, r: 1.15, folge: 14, gross: true },
+    gross: { tempo: 1.5, sicht: 9, r: 0.75, folge: 5, gross: true },
+    yeti: { tempo: 1.7, sicht: 30, r: 0.95, folge: 10, gross: true },
+    krake: { tempo: 0, sicht: 30, r: 1.05, folge: 10, gross: true },
+    drache: { tempo: 1.2, sicht: 30, r: 0.95, folge: 12, gross: true },
+    vogel: { tempo: 2.4, sicht: 30, r: 0.95, folge: 12, gross: true, fliegt: true },
+    koenig: { tempo: 1.9, sicht: 40, r: 1.15, folge: 18, gross: true },
   };
   const MONSTERZEICHEN = { m: "murr", g: "glut", i: "frost", d: "dorn", u: "wolke", q: "qualle", y: "dieb", M: "gross" };
 
@@ -197,7 +197,7 @@
     // Der König ruft kleine Murrlinge, nach je fünf Treffern.
     if (karte.gross === "koenig") {
       const k = W.monster.find((m) => m.art === "koenig");
-      if (k) [5, 10].forEach((ab, n) => [...(n ? "gimmd" : "mmmm")].forEach((c, j) => monster(MONSTERZEICHEN[c], k.hx + Math.cos(j * 1.6 + n) * 3, k.hy + Math.sin(j * 1.6 + n) * 2.4, { ruf: ab, da: false })));
+      if (k) [5, 10, 15].forEach((ab, n) => [...["mmmm", "gimmd", "umym"][n]].forEach((c, j) => monster(MONSTERZEICHEN[c], k.hx + Math.cos(j * 1.6 + n) * 3, k.hy + Math.sin(j * 1.6 + n) * 2.4, { ruf: ab, da: false })));
     }
     if (karte.flucht) W.front = { x: -4, los: false };
     if (o.geholt) for (const d of W.dinge) if (d.art === "truhe" && o.geholt.has(truheNr(W, d))) W.reg.set(d.id, { v: 1, w: 1, von: 2 });
