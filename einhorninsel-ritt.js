@@ -37,6 +37,10 @@
     // Zwischen zwei Sprüngen: Landen, schauen, wieder abspringen.
     const abstand = tempo * (LUFT + (schwer ? 0.95 : 1.2) - e * 0.1);
     const teile = [];
+    // Höchstens 30 Hufeisen: Was geholt ist, steht in den Bits einer Zahl,
+    // und über die Leitung dürfen nur Ziffern (kein Minus).
+    let eisen = 0;
+    const legeEisen = (ex, ey) => { if (eisen < 30) { eisen += 1; teile.push({ art: "eisen", x: ex, y: ey }); } };
     // Die Tore wechseln zwischen den beiden Einhörnern ab.
     const erste = rnd() < 0.5 ? 0 : 1;
     const torMagien = Array.from({ length: s.tore }, (_, i) => { const f = (i + erste) % 2; const eigene = magien[f].length ? magien[f] : TORMAGIE; return { f, m: eigene[Math.floor(rnd() * eigene.length)] }; });
@@ -48,15 +52,18 @@
       const h = HINDERNIS[i < 2 ? 0 : Math.min(3, wahl)];
       teile.push({ art: "sprung", h, x, nr: i });
       // Hufeisen im Bogen über dem Hindernis: Wer springt, holt sie.
-      if (rnd() < 0.62) teile.push({ art: "eisen", x: x + h.breit / 2, y: 2.35 });
+      if (rnd() < 0.62) legeEisen(x + h.breit / 2, 2.35);
       const kurz = rnd() < s.doppelt;
       x += h.breit + abstand * (kurz ? 0.86 : 1 + rnd() * 0.45);
-      if (!kurz && rnd() < 0.5) teile.push({ art: "eisen", x: x - abstand * 0.42, y: 0.5 });
+      if (!kurz && rnd() < 0.5) legeEisen(x - abstand * 0.42, 0.5);
       if (tor < s.tore && (i + 1) % jeTor === 0 && i < s.zahl - 1) { x += tempo * 0.5; teile.push({ art: "tor", x, nr: tor, magie: torMagien[tor].m, fuer: torMagien[tor].f }); tor += 1; x += abstand * 1.05; }
     }
     return { tempo, teile, ziel: x + 4, spruenge: teile.filter((t) => t.art === "sprung"), tore: teile.filter((t) => t.art === "tor"), eisen: teile.filter((t) => t.art === "eisen") };
   }
   const pferd = () => ({ x: 0, y: 0, luft: -1, tempo: 0, stolpert: 0, fehler: 0, hufeisen: 0, naechster: 0, gerissen: 0, sauber: 0, geholt: 0, wartet: false, fertig: false, wunsch: 0 });
+
+  // Ein Pferd für die Leitung: nur Ziffern und Kommas.
+  const packePferd = (p, offen) => [Math.round(p.x * 20), Math.round(p.y * 20), p.fehler, p.hufeisen, p.gerissen, p.sauber, p.geholt, offen, p.wartet ? 1 : 0, p.fertig ? 1 : 0, p.naechster, Math.round(p.tempo * 10)].join(",");
 
   // Ein kleiner Schritt eines Pferds. offen(nr): Ist das Tor offen?
   // vorne: um wie viel das andere voraus ist (holt sanft auf).
@@ -196,7 +203,7 @@
     let gelesen = !live || !lokal.length;
     let gesendet = 0;
     let textAlt = "";
-    const packe = (f) => { const p = pferde[f]; return [Math.round(p.x * 20), Math.round(p.y * 20), p.fehler, p.hufeisen, p.gerissen, p.sauber, p.geholt, offenIch, p.wartet ? 1 : 0, p.fertig ? 1 : 0, p.naechster, Math.round(p.tempo * 10)].join(","); };
+    const packe = (f) => packePferd(pferde[f], offenIch);
     function lies(f, text, ganz) {
       const w = text.split(",").map(Number);
       if (w.length < 12 || w.some((x) => !Number.isFinite(x))) return;
@@ -518,5 +525,5 @@
     };
   }
 
-  window.EinhornRitt = Object.assign(ritt, { parcours, schritt, pferd, LUFT, HOCH, HINDERNIS });
+  window.EinhornRitt = Object.assign(ritt, { parcours, schritt, pferd, packePferd, LUFT, HOCH, HINDERNIS });
 })();

@@ -3640,6 +3640,7 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     if (R?.parcours) {
       let sauber = 0;
       let imZiel = 0;
+      let verirrt = "";
       for (let i = 0; i < 60; i += 1) for (const reiten of [true, false]) {
         const P = R.parcours({ e: i % 3, saat: i * 7919 + 1, schwer: i % 4 === 3, magien: MAGIEN[i % 3] });
         const p = R.pferd();
@@ -3649,11 +3650,14 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
           if (reiten && h && p.luft < 0 && p.x >= h.x + h.h.breit / 2 - (P.tempo * R.LUFT) / 2) p.wunsch = 0.1;
           R.schritt(p, P, 0.02, () => true);
           t += 0.02;
+          if (!/^[0-9,]+$/.test(R.packePferd(p, 0))) verirrt = R.packePferd(p, 0);
         }
         if (reiten && p.fertig && p.fehler === 0) sauber += 1;
         if (!reiten && p.fertig && p.fehler > 3) imZiel += 1;
       }
       pruefe(`Einhorninsel: Jeder Parcours ist fehlerfrei zu reiten (${sauber} von 60), und wer nie springt, kommt mit Fehlern an (${imZiel})`, sauber === 60 && imZiel === 60);
+      pruefe(`Einhorninsel: Vom Reitplatz gehen nur Ziffern über die Leitung, wie es die Regeln der Datenbank verlangen${verirrt ? ` (${verirrt})` : ""}`, !verirrt
+        && [...Array(3000)].every((_, i) => { const n = R.parcours({ e: 2, saat: i * 104729 + 3, schwer: false, magien: MAGIEN[0] }); return n.eisen.length <= 30 && n.spruenge.length <= 30; }));
     }
 
     // Die Sattlerei: Jede Ware passt zur Tracht und ist irgendwann zu haben.
@@ -3670,6 +3674,8 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     const kartenDa = new Set(L.WELTEN.flatMap((w) => w?.karten || []));
     pruefe(`Einhorninsel: Auf jeder Karte ist alles zu erreichen${lauf?.fehlt.length ? ` – nicht: ${lauf.fehlt.slice(0, 5).join(", ")}` : ""}`, lauf && lauf.karten === kartenDa.size + 1 && lauf.fehlt.length === 0);
     pruefe(`Einhorninsel: Jede Karte geht auf, bei Tag und bei Mondlicht, wie auch immer die Magien verteilt sind (${lauf?.laeufe} Läufe)${lauf?.haengt.length ? ` – hängt: ${lauf.haengt.slice(0, 5).join(", ")}` : ""}`, lauf && lauf.laeufe >= kartenDa.size * 2 && lauf.haengt.length === 0);
+
+    pruefe(`Einhorninsel: Auch aus der freien Welt gehen nur Ziffern und Trenner über die Leitung${lauf?.leitung.length ? ` – falsch: ${lauf.leitung[0]}` : ""}`, lauf?.leitung.length === 0);
 
     // Jeder Satz, den das Spiel aus Teilen zusammensetzt, ist da.
     const MN = ["licht", "pflanzen", "eis", "wasser", "feuer", "sturm"];

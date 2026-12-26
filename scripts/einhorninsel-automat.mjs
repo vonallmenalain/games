@@ -185,6 +185,7 @@ export function automat(E0, W, karte, nur = null) {
 }
 
 // Eine Karte von Anfang bis Ende, ohne Bild und ohne Netz.
+const LEITUNG = /^[0-9,;|]{0,40000}$/;
 export function spiele(E, karte, o = {}) {
   const W = E.laden(karte, { magien: o.magien, saat: o.saat || 1, schwer: o.schwer });
   const DT = 0.05;
@@ -196,6 +197,9 @@ export function spiele(E, karte, o = {}) {
     if (t % 3 === 0) takt(t / 3);
     E.schritt(W, DT);
     W.ereignisse.length = 0;
+    // Was über die schnelle Leitung ginge: Die Regeln der Datenbank lassen
+    // dort nur Ziffern und Trenner durch.
+    if (o.leitung && t % 20 === 0) for (const text of [E.packeIch(W, 0), E.packeIch(W, 1), E.packeMerker(W, 0), E.packeMerker(W, 1), E.packeHost(W)]) if (!LEITUNG.test(text)) o.leitung.add(text.slice(0, 60));
     if (t % 40 === 0) {
       const stand = `${W.reg.size},${W.monster.reduce((s, m) => s + (m.tot ? 1 : 0), 0)},${W.spieler.map((p) => `${Math.round(p.x / 3)}:${Math.round(p.y / 3)}`)}`;
       steht = stand === letzterStand ? steht + 1 : 0;
@@ -229,7 +233,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { EinhornWelt: E, EinhornKarten: KARTEN } = weltLaden();
   const alle = verteilungen();
   const mal = Number(process.argv[2]) || 2;
-  const raus = { karten: 0, laeufe: 0, fehlt: [], haengt: [] };
+  const raus = { karten: 0, laeufe: 0, fehlt: [], haengt: [], leitung: [] };
+  const leitung = new Set();
   Object.entries(KARTEN).forEach(([name, karte], nr) => {
     raus.karten += 1;
     raus.fehlt.push(...erreichbar(E, karte).map((x) => `${name}: ${x}`));
@@ -240,9 +245,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       // Das grosse Labyrinth rechnet lange; am Tag reicht dort ein Lauf.
       if (name === "lab2" && i > 0 && mal < 5) continue;
       raus.laeufe += 1;
-      const r = spiele(E, karte, { magien: alle[v], saat: v + 1, schwer });
+      const r = spiele(E, karte, { magien: alle[v], saat: v + 1, schwer, leitung });
       if (!r.fertig) raus.haengt.push(`${name}${schwer ? " bei Mondlicht" : ""} mit ${alle[v][0].join("")}|${alle[v][1].join("")}`);
     }
   });
+  raus.leitung = [...leitung].slice(0, 5);
   console.log(JSON.stringify(raus));
 }
