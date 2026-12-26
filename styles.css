@@ -16157,6 +16157,7 @@ body[data-page="garten"] { overscroll-behavior: none; }
 .ar-rs-stein.ist-2 { left: 74%; top: 66%; }
 .ar-rs-stern { position: absolute; left: 56%; top: 38%; color: #ffd45e; font-size: calc(var(--z) * 1.1); line-height: 1; }
 /* Gemüsegarten: vier Beete mit Gemüse und Keimlingen. */
+.ar-ei-insel { position: absolute; inset: 0; background: center 30% / cover no-repeat; }
 .ar-gg-garten { position: absolute; left: calc(50% - var(--z) * 2.9); top: calc(var(--z) * 0.45); display: grid; grid-template-columns: repeat(2, calc(var(--z) * 2.4)); grid-auto-rows: calc(var(--z) * 2.4); gap: calc(var(--z) * 0.3); padding: calc(var(--z) * 0.25); border-radius: calc(var(--z) * 0.4); background: linear-gradient(180deg, #5aa35f, #3f8045); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35); }
 .ar-gg-beet { display: grid; place-items: center; border-radius: 18%; background: linear-gradient(180deg, #96643f, #74492c); font-size: calc(var(--z) * 1.35); line-height: 1; }
 /* Wackelturm: ein Turm aus Klötzen im Himmel. */
@@ -17095,3 +17096,642 @@ body[data-page="garten"] { overscroll-behavior: none; }
 @media (prefers-reduced-motion: reduce) {
   .pwa-neu { animation: pwa-neu-ruhig 2.6s linear both; }
 }
+
+/* ==========================================================================
+   Einhorninsel (einhorninsel.js) – ein Abenteuer zu zweit, bildschirmfüllend
+   ========================================================================== */
+/* Spiele mit eigener Bühne (zwei.js, eigeneBuehne): Die Kopfzeile schwebt
+   über dem Bild, Namen, Satz und Knöpfe zeigt das Spiel selbst. */
+.vr-seite.ist-buehne { max-width: none; padding: 0; }
+.vr-seite.ist-buehne > .vr-kopf { position: fixed; z-index: 60; top: calc(8px + var(--safe-top)); left: calc(10px + var(--safe-left)); right: calc(10px + var(--safe-right)); min-height: 0; pointer-events: none; }
+.vr-seite.ist-buehne > .vr-kopf > * > * { pointer-events: auto; }
+.vr-seite.ist-buehne > .vr-kopf .vr-marke { visibility: hidden; pointer-events: none; }
+.vr-seite.ist-buehne > .vr-partie { position: fixed; inset: 0; display: block; }
+.vr-seite.ist-buehne > .vr-partie > :is(.vr-leiste, .vr-satz, .vr-knoepfe) { display: none; }
+.vr-seite.ist-buehne > .vr-partie > .vr-ruf-platz { position: absolute; z-index: 40; left: 50%; bottom: calc(12px + var(--vr-unten)); transform: translateX(-50%); }
+
+body[data-page="einhorninsel"] { overscroll-behavior: none; }
+.ei-held { aspect-ratio: 3 / 2; width: min(100%, 460px); margin: 0 auto; border-radius: 26px; background: #63a4b5 center / cover; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(255, 255, 255, 0.14); }
+
+.ei {
+  --papier: #fff8e8;
+  --papier-tief: #f3e2bd;
+  --tinte: #4a2a5c;
+  --gold: #f6b93b;
+  --eis: #3fb2f2;
+  --blumen: #f2639f;
+  --w: 800px;
+  --h: 600px;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #35275a;
+  color: var(--tinte);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ei [hidden] { display: none !important; }
+.ei button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; }
+.ei button:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+.ei .confetti-layer { z-index: 45; }
+
+.ei-grund, .ei-grund-bild { position: absolute; inset: 0; }
+.ei-grund-bild { background: #35275a center / cover no-repeat; }
+.ei-grund-bild.ist-weich { inset: -24px; filter: blur(9px) brightness(0.86) saturate(1.05); }
+.ei-grund-bild.ist-dunkel { filter: blur(12px) brightness(0.5); inset: -30px; }
+.ei-grund-bild.ist-grau { filter: grayscale(0.9) brightness(0.92); }
+.ei-grund-bild.ist-weich.ist-dunkel.ist-grau { filter: blur(12px) brightness(0.45) grayscale(0.9); }
+
+.ei-feld { position: absolute; left: var(--safe-left); right: var(--safe-right); top: calc(88px + var(--safe-top)); bottom: var(--vr-unten); }
+.ei.ist-hochkant .ei-feld { top: calc(146px + var(--safe-top)); }
+.ei.ist-flach .ei-feld { top: calc(58px + var(--safe-top)); }
+.ei.ist-buch .ei-feld { top: 0; bottom: 0; left: 0; right: 0; }
+.ei[data-szene="ende"] .ei-feld, .ei[data-szene="profil"] .ei-feld { top: calc(56px + var(--safe-top)); }
+.ei[data-szene="k4"] .ei-feld { top: 0; left: 0; right: 0; bottom: 0; }
+
+.ei-ding { display: block; aspect-ratio: 1; background-repeat: no-repeat; pointer-events: none; }
+.ei-figur { display: block; width: 100%; height: auto; pointer-events: none; -webkit-user-drag: none; }
+.ei-einhorn { display: block; width: 100%; height: auto; aspect-ratio: 1; pointer-events: none; }
+.ei-form { display: block; width: 100%; height: 100%; pointer-events: none; }
+.ist-links > .ei-einhorn, canvas.ei-einhorn.ist-links { transform: scaleX(-1); }
+
+.ei-pfeil { display: block; width: 46%; aspect-ratio: 1; background: currentColor; clip-path: polygon(18% 6%, 92% 50%, 18% 94%, 34% 50%); }
+.ei-pfeil.ist-links { transform: scaleX(-1); }
+.ei-haken { display: block; width: 46%; aspect-ratio: 1.25; border: solid currentColor; border-width: 0 0 9px 9px; border-radius: 3px; transform: translateY(-14%) rotate(-45deg); }
+
+.ei-rund { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: #fff !important; box-shadow: 0 3px 0 var(--papier-tief), 0 5px 12px rgba(60, 30, 70, 0.25); transition: transform 0.12s ease-out; }
+.ei-rund:active { transform: translateY(2px) scale(0.96); }
+.ei-ohr, .ei-laut, .ei-stumm { display: block; width: 26px; height: 26px; background: var(--tinte); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.ei-ohr { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12a8 8 0 1 0 2.6-5.9'/%3E%3Cpath d='M3.6 3.4v4.2h4.2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12a8 8 0 1 0 2.6-5.9'/%3E%3Cpath d='M3.6 3.4v4.2h4.2'/%3E%3C/svg%3E"); }
+.ei-laut { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.5C10 4.8 7 4.5 3.5 5v13.5c3.5-.5 6.500-.2 8.500 1.500 2-1.700 5-2 8.500-1.500V5C17 4.500 14 4.800 12 6.500zM12 6.500V20'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.5C10 4.8 7 4.5 3.5 5v13.5c3.5-.5 6.500-.2 8.500 1.500 2-1.700 5-2 8.500-1.500V5C17 4.500 14 4.800 12 6.500zM12 6.500V20'/%3E%3C/svg%3E"); }
+.ei-stumm { opacity: 0.55; -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.500C10 4.800 7 4.500 3.500 5v13.500c3.500-.5 6.500-.2 8.500 1.500 2-1.700 5-2 8.500-1.500V5C17 4.500 14 4.800 12 6.500zM12 6.500V20M3 3l18 18'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.500C10 4.800 7 4.500 3.500 5v13.500c3.500-.5 6.500-.2 8.500 1.500 2-1.700 5-2 8.500-1.500V5C17 4.500 14 4.800 12 6.500zM12 6.500V20M3 3l18 18'/%3E%3C/svg%3E"); }
+
+/* --- Die Sprechblase oben ------------------------------------------------- */
+.ei-sagt { position: absolute; z-index: 30; top: calc(8px + var(--safe-top)); left: calc(66px + var(--safe-left)); right: calc(128px + var(--safe-right)); max-width: 860px; margin: 0 auto; min-height: 66px; display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; border-radius: 34px; background: var(--papier); box-shadow: 0 4px 0 var(--papier-tief), 0 10px 26px rgba(40, 20, 60, 0.35); }
+.ei-sagt-text { flex: 1 1 auto; min-width: 0; margin: 0; font-size: clamp(1.02rem, 1.7vw, 1.28rem); line-height: 1.24; font-weight: 700; text-wrap: balance; }
+.ei-sagt.ist-lang .ei-sagt-text { font-size: clamp(0.9rem, 1.42vw, 1.12rem); line-height: 1.2; }
+.ei-sagt[data-wer="g"] .ei-sagt-text { color: #5d4b9a; font-style: italic; }
+.ei-funkel { position: relative; flex: none; width: 58px; height: 58px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #fff3b8, #ffd45e) !important; box-shadow: 0 3px 0 #dc9b1f; transition: transform 0.14s ease-out; }
+.ei-funkel .ei-figur { position: absolute; left: -8%; top: -16%; width: 116%; }
+.ei-funkel:active { transform: scale(0.94); }
+.ei-funkel.ist-ruf { animation: ei-ruf 1.1s ease-in-out infinite; }
+@keyframes ei-ruf { 0%, 100% { transform: rotate(0) scale(1); } 20% { transform: rotate(-9deg) scale(1.12); } 45% { transform: rotate(9deg) scale(1.12); } 70% { transform: rotate(-5deg) scale(1.05); } }
+.ei-punkte { position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); display: flex; gap: 6px; padding: 4px 9px; border-radius: 12px; background: var(--papier); box-shadow: 0 2px 0 var(--papier-tief); }
+.ei-punkte:empty { display: none; }
+.ei-punkt { width: 9px; height: 9px; border-radius: 50%; background: #dfcfb0; }
+.ei-punkt.ist-fertig { background: var(--gold); }
+.ei-punkt.ist-jetzt { background: var(--blumen); transform: scale(1.3); }
+.ei.ist-buch .ei-sagt, .ei[data-szene="ende"] .ei-sagt, .ei[data-szene="profil"] .ei-sagt { display: none; }
+.ei.ist-hochkant .ei-sagt { top: calc(62px + var(--safe-top)); left: calc(8px + var(--safe-left)); right: calc(8px + var(--safe-right)); min-height: 72px; border-radius: 28px; }
+.ei.ist-flach .ei-sagt { min-height: 46px; padding: 3px 8px 3px 4px; }
+.ei.ist-flach .ei-sagt .ei-funkel { width: 42px; height: 42px; }
+.ei.ist-flach .ei-sagt .ei-rund { width: 38px; height: 38px; }
+.ei.ist-flach .ei-sagt-text { font-size: 0.98rem; }
+.ei.ist-flach .ei-sagt.ist-lang .ei-sagt-text { font-size: 0.8rem; line-height: 1.14; }
+.ei.ist-flach .ei-punkte { bottom: -9px; padding: 2px 7px; }
+.ei.ist-flach .ei-punkt { width: 7px; height: 7px; }
+
+.ei-ausruf { position: absolute; z-index: 35; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(0.6); opacity: 0; pointer-events: none; }
+.ei-weg, .ei-meldung { position: absolute; z-index: 44; left: 50%; bottom: calc(14px + var(--vr-unten)); transform: translate(-50%, 30px); margin: 0; padding: 9px 18px; border-radius: 22px; background: rgba(53, 39, 90, 0.92); color: #fff; font-weight: 700; opacity: 0; transition: opacity 0.25s, transform 0.25s; pointer-events: none; }
+.ei-weg.ist-da, .ei-meldung:not(:empty) { opacity: 1; transform: translate(-50%, 0); }
+
+/* Auf einem einzigen Gerät: Wer schaut gerade? */
+.ei.ist-flach.ist-allein:not([data-szene="k4"], .ist-buch) .ei-feld { left: calc(66px + var(--safe-left)); }
+.ei.ist-flach .ei-rollen { left: calc(6px + var(--safe-left)) !important; top: calc(66px + var(--safe-top)); bottom: auto !important; flex-direction: column; }
+.ei-rollen { position: absolute; z-index: 32; left: calc(10px + var(--safe-left)); bottom: calc(10px + var(--vr-unten)); display: flex; gap: 8px; }
+.ei-rolle { position: relative; width: 66px; height: 66px; overflow: hidden; border-radius: 50%; background: #d8cfe8 !important; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55), 0 4px 10px rgba(0, 0, 0, 0.3); opacity: 0.72; transform: scale(0.86); transition: transform 0.18s ease-out, opacity 0.18s; }
+.ei-rolle.ist-eis { background: linear-gradient(#cfeeff, #7fcaf5) !important; }
+.ei-rolle.ist-blumen { background: linear-gradient(#ffdcec, #f795bf) !important; }
+.ei-rolle.ist-da { opacity: 1; transform: scale(1); box-shadow: 0 0 0 4px var(--gold), 0 5px 14px rgba(0, 0, 0, 0.35); }
+.ei-rolle .ei-einhorn { position: absolute; width: 190%; left: -92%; top: -24%; }
+.ei.ist-flach .ei-rolle { width: 52px; height: 52px; }
+.ei.ist-hochkant .ei-rollen { left: calc(70px + var(--safe-left)); top: calc(8px + var(--safe-top)); bottom: auto; }
+.ei.ist-hochkant .ei-rolle { width: 50px; height: 50px; }
+
+/* --- Knöpfe, die weiterführen ---------------------------------------------- */
+.ei-weiter, .ei-los { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; color: #fff !important; background: radial-gradient(circle at 38% 28%, #8fe37a, #37b24d 70%) !important; box-shadow: 0 6px 0 #23803a, 0 12px 26px rgba(20, 60, 30, 0.45), inset 0 3px 0 rgba(255, 255, 255, 0.45); transition: transform 0.12s ease-out, opacity 0.25s; }
+.ei-weiter:active, .ei-los:active { transform: translateY(4px) scale(0.97); }
+.ei-weiter { opacity: 0.62; }
+.ei-weiter.ist-reif { opacity: 1; animation: ei-puls 1.4s ease-in-out infinite; }
+.ei-weiter.ist-gross { width: 120px; height: 120px; }
+.ei-weiter .ei-pfeil, .ei-los .ei-pfeil { margin-left: 8%; }
+@keyframes ei-puls { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.ei-geschafft { position: absolute; inset: 0; z-index: 42; display: grid; place-items: center; opacity: 0; transition: opacity 0.3s; background: radial-gradient(circle, rgba(255, 244, 200, 0.55), rgba(255, 244, 200, 0) 62%); }
+.ei-geschafft:empty { display: none; }
+.ei-geschafft.ist-da { opacity: 1; }
+
+.ei-funken { position: absolute; left: 50%; top: 50%; z-index: 90; pointer-events: none; }
+.ei-funken i { position: absolute; width: 11px; height: 11px; margin: -5px; border-radius: 50%; background: #fff2a8; box-shadow: 0 0 8px rgba(255, 255, 255, 0.9); animation: ei-funke 0.85s ease-out both; }
+@keyframes ei-funke { to { transform: translate(var(--x), var(--y)) scale(0.2); opacity: 0; } }
+@keyframes ei-nein { 0%, 100% { translate: 0 0; } 20% { translate: -8px 0; } 40% { translate: 8px 0; } 60% { translate: -6px 0; } 80% { translate: 5px 0; } }
+@keyframes ei-froh { 0%, 100% { scale: 1; } 40% { scale: 1.16; } }
+.ei .ist-nein { animation: ei-nein 0.45s ease-in-out; }
+
+.ei-warten { position: absolute; inset: 0; display: grid; place-items: center; }
+.ei-warten .ei-figur { width: 140px; animation: ei-schweb 2.2s ease-in-out infinite; }
+@keyframes ei-schweb { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+
+/* --- Die Geschichte --------------------------------------------------------- */
+.ei-geschichte { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.ei-seite-buehne { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.ei-seite { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); }
+.ei-seite-bild { position: absolute; inset: 0; background: center / 100% 100% no-repeat; animation: ei-seite-da 0.5s ease-out both; }
+@keyframes ei-seite-da { from { opacity: 0; } }
+.ei-seite-bild.ist-grau { filter: grayscale(0.92) brightness(0.95); }
+.ei-seite-bild.ist-schloss { background-size: 260% 260%; background-position: 92% 8%; filter: grayscale(0.75) brightness(0.8); }
+.ei-seite-haelfte { position: absolute; top: 0; bottom: 0; width: 50.2%; background: center / cover; }
+.ei-seite-haelfte.ist-1 { right: 0; }
+.ei-seite-haelfte.ist-0 { left: 0; box-shadow: 3px 0 0 rgba(255, 255, 255, 0.85); z-index: 1; }
+.ei-auf-seite { position: absolute; margin-left: 0; translate: -50% 0; animation: ei-auftritt 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; animation-delay: var(--d, 0ms); }
+.ei-auf-seite.ist-links:not(canvas) { scale: -1 1; }
+@keyframes ei-auftritt { from { opacity: 0; transform: translateY(26px); } }
+canvas.ei-auf-seite.ist-links { transform: none; scale: -1 1; }
+.ei-auf-seite.ist-funkel, .ei-auf-seite.ist-graumel { animation: ei-auftritt 0.55s ease-out both, ei-schweb 3s ease-in-out 0.6s infinite; }
+.ei-auf-seite.ist-buch { filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35)); }
+.ei-auf-seite.ist-dunkel { filter: brightness(0.5) saturate(0.4); }
+.ei-seite-text { position: relative; z-index: 2; flex: none; display: flex; align-items: center; gap: 14px; padding: 14px calc(18px + var(--safe-right)) calc(14px + var(--vr-unten)) calc(18px + var(--safe-left)); background: var(--papier); box-shadow: 0 -5px 0 var(--papier-tief), 0 -14px 34px rgba(40, 20, 60, 0.35); }
+.ei-seite-text p { flex: 1 1 auto; margin: 0; font-size: clamp(1.1rem, 2.1vw, 1.55rem); line-height: 1.32; font-weight: 700; text-align: center; text-wrap: balance; }
+.ei-seite-text p[data-wer="f"] { color: #b3491d; }
+.ei-seite-text p[data-wer="g"] { color: #5d4b9a; font-style: italic; }
+.ei-geschichte.ist-hoch { background: linear-gradient(rgba(53, 39, 90, 0), rgba(53, 39, 90, 0.5)); }
+.ei-geschichte.ist-hoch .ei-seite-buehne { flex: 1 1 60%; }
+.ei-geschichte.ist-hoch .ei-seite { bottom: auto; top: 50%; transform: translate(-50%, -42%); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); }
+.ei-geschichte.ist-hoch .ei-seite-text { flex: 0 1 auto; flex-wrap: wrap; justify-content: space-between; border-radius: 28px 28px 0 0; padding-top: 22px; }
+.ei-geschichte.ist-hoch .ei-seite-text p { order: -1; flex: 1 1 100%; font-size: clamp(1.16rem, 5vw, 1.8rem); padding: 0 6px 8px; }
+.ei.ist-flach .ei-seite-text { padding-top: 7px; padding-bottom: calc(7px + var(--vr-unten)); }
+.ei.ist-flach .ei-seite-text p { font-size: 1.04rem; line-height: 1.24; }
+.ei.ist-flach .ei-seite-text .ei-weiter { width: 62px; height: 62px; }
+
+/* --- Der Stall ---------------------------------------------------------------- */
+.ei-stall { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: 12px; padding: 14px 20px; }
+.ei-stall-tier { position: relative; align-self: end; justify-self: center; width: min(100%, calc(var(--h) * 0.94)); }
+.ei-stall-tier > .ei-einhorn { filter: drop-shadow(0 12px 10px rgba(50, 25, 10, 0.35)); transition: filter 0.3s; }
+.ei-stall-tier > .ei-einhorn.ist-blass { filter: grayscale(1) drop-shadow(0 12px 10px rgba(50, 25, 10, 0.35)); }
+.ei-stall-tier[data-magie="eis"]::before, .ei-stall-tier[data-magie="blumen"]::before { content: ""; position: absolute; inset: 8% 4% 2%; border-radius: 50%; background: radial-gradient(circle, rgba(130, 215, 255, 0.75), rgba(130, 215, 255, 0) 68%); }
+.ei-stall-tier[data-magie="blumen"]::before { background: radial-gradient(circle, rgba(255, 160, 205, 0.8), rgba(255, 160, 205, 0) 68%); }
+.ei-stall-tier > * { position: relative; }
+.ei-stall-besuch { position: absolute; right: -6%; bottom: 0; width: 30%; }
+.ei-schild { position: absolute; left: 50%; bottom: 1%; transform: translateX(-50%); padding: 7px 24px 9px; border-radius: 16px; background: linear-gradient(#c98b4f, #a86a34); color: #fff8e8; font-size: clamp(1.1rem, 2.6vw, 1.7rem); font-weight: 800; box-shadow: 0 4px 0 #7a4a20, 0 8px 16px rgba(0, 0, 0, 0.3); white-space: nowrap; }
+.ei-tafel { position: relative; justify-self: center; width: min(100%, 520px); padding: 18px; border-radius: 30px; background: rgba(255, 248, 232, 0.94); box-shadow: 0 6px 0 var(--papier-tief), 0 16px 34px rgba(40, 20, 60, 0.35); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; }
+.ei-wahl { flex: 1 1 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.ei-wahl.ist-4 { display: none; }
+.ei-name-knopf { flex: 1 1 40%; min-height: 58px; padding: 8px 12px !important; border-radius: 20px; background: #fff !important; font-size: clamp(1.05rem, 2.1vw, 1.4rem) !important; font-weight: 800 !important; box-shadow: 0 4px 0 #e6cfa0, 0 0 0 2px #f0ddb4; transition: transform 0.12s ease-out; }
+.ei-name-knopf:active { transform: translateY(3px); }
+.ei-name-neu { flex: 0 1 auto; }
+.ei-farbe { width: clamp(50px, 6.4vw, 72px); aspect-ratio: 1; border-radius: 50% !important; box-shadow: inset 0 -7px 0 rgba(0, 0, 0, 0.16), inset 0 5px 0 rgba(255, 255, 255, 0.4), 0 4px 9px rgba(60, 30, 70, 0.28); transition: transform 0.14s ease-out; }
+.ei-farbe.ist-regenbogen { background: conic-gradient(#ff5d6c, #ff9d3c, #ffd83d, #4fd07a, #38b6f2, #8a6bf0, #ee62c0, #ff5d6c) !important; }
+.ei-farbe.ist-gewaehlt { transform: scale(1.12); box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--gold), 0 6px 14px rgba(60, 30, 70, 0.35); }
+.ei-magien { flex: 1 1 100%; display: flex; justify-content: center; gap: 16px; }
+.ei-magie { flex: 0 1 190px; display: grid; justify-items: center; padding: 10px 12px 12px !important; border-radius: 26px; background: linear-gradient(#e2f5ff, #9bd8f8) !important; box-shadow: 0 5px 0 #5cacd6; transition: transform 0.14s ease-out, opacity 0.2s; }
+.ei-magie.ist-blumen { background: linear-gradient(#ffe6f1, #f9a9cb) !important; box-shadow: 0 5px 0 #d56a98; }
+.ei-magie .ei-ding { width: min(110px, 80%); }
+.ei-wahl.ist-5 .ei-magie { flex-basis: 130px; }
+.ei-wahl.ist-5 .ei-magie .ei-ding { width: 62px; }
+.ei-magie-wort { font-weight: 800; font-size: 1.15rem; }
+.ei-magie.ist-gewaehlt { transform: scale(1.05); box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--gold); }
+.ei-magie:disabled { opacity: 0.4; cursor: default; }
+.ei-warte-zeile { width: min(60%, 220px); }
+.ei-warte-zeile .ist-schatten { filter: brightness(0) opacity(0.35); animation: ei-schweb 2.4s ease-in-out infinite; }
+.ei-zurueck { position: absolute !important; left: 12px; bottom: 12px; }
+.ei-zurueck .ei-pfeil { color: var(--tinte); }
+.ei.ist-hochkant .ei-stall { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; padding: 0 12px 12px; }
+.ei.ist-hochkant .ei-tafel { padding: 14px 12px; gap: 10px; }
+.ei.ist-hochkant .ei-wahl.ist-5 { gap: 10px 6px; }
+.ei.ist-hochkant .ei-wahl.ist-5 .ei-farbe { width: min(56px, calc((var(--w) - 100px) / 7)); height: auto; min-height: 0; min-width: 0; padding: 0; }
+@media (min-width: 600px) {
+  .ei.ist-hochkant .ei-sagt-text { font-size: 1.3rem; }
+  .ei.ist-hochkant .ei-sagt.ist-lang .ei-sagt-text { font-size: 1.16rem; }
+  .ei.ist-hochkant .ei-tafel { width: min(100%, 640px); }
+}
+.ei.ist-hochkant .ei-wahl.ist-5 .ei-magie { flex: 1 1 40%; grid-template-columns: auto auto; align-items: center; justify-content: center; gap: 8px; padding: 4px 10px !important; }
+.ei.ist-hochkant .ei-wahl.ist-5 .ei-magie .ei-ding { width: 46px; }
+.ei.ist-flach .ei-stall { padding: 6px 14px; }
+.ei.ist-flach .ei-tafel { padding: 9px; gap: 8px; }
+.ei.ist-flach .ei-wahl { gap: 8px; }
+.ei.ist-flach .ei-name-knopf { min-height: 42px; flex-basis: 22%; font-size: 1rem !important; }
+.ei.ist-flach .ei-farbe { width: 42px; }
+.ei.ist-flach .ei-los { width: 62px; height: 62px; }
+.ei.ist-flach .ei-wahl.ist-5 .ei-magie .ei-ding { width: 40px; }
+.ei.ist-flach .ei-magie { padding: 5px 8px !important; }
+
+/* --- Die Karte ------------------------------------------------------------------- */
+.ei-karte { position: absolute; inset: 0; display: grid; place-items: center; }
+.ei[data-szene="karte"] { background: radial-gradient(circle at 50% 55%, #8cc4cb, #5a9db2 75%); }
+.ei[data-szene="karte"] .ei-grund-bild { background-color: transparent; }
+.ei-karte-blatt { position: relative; }
+.ei-karte-grau, .ei-karte-bunt { position: absolute; inset: 0; background: center / 100% 100%; }
+.ei-karte-grau { -webkit-mask-image: radial-gradient(ellipse 52% 54% at 50% 50%, #000 82%, transparent 100%); mask-image: radial-gradient(ellipse 52% 54% at 50% 50%, #000 82%, transparent 100%); }
+.ei-karte-bunt.ist-neu { animation: ei-bunt 2.8s ease-out 0.5s both; }
+@keyframes ei-bunt { from { opacity: 0; filter: brightness(1.7); } 60% { filter: brightness(1.25); } }
+.ei-ort { position: absolute; z-index: 5; width: clamp(48px, 9%, 82px); aspect-ratio: 1; margin: 0; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #fff, #ffe49a) !important; box-shadow: 0 5px 0 #d79a24, 0 0 0 4px #fff, 0 10px 20px rgba(40, 20, 60, 0.4); transition: transform 0.14s ease-out; }
+.ei-ort-zahl { font-size: clamp(1.4rem, 3.2vw, 2.2rem); font-weight: 900; }
+.ei-ort.ist-zu { width: clamp(36px, 6%, 56px); background: rgba(120, 118, 140, 0.8) !important; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35); }
+.ei-ort.ist-zu .ei-ort-zahl { display: block; width: 34%; height: 28%; margin: 14% auto 0; border-radius: 3px; background: #fff; box-shadow: none; position: relative; }
+.ei-ort.ist-zu .ei-ort-zahl::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: 96%; height: 90%; border: 3px solid #fff; border-bottom: 0; border-radius: 50% 50% 0 0 / 70% 70% 0 0; }
+.ei-ort.ist-fertig { background: radial-gradient(circle at 38% 30%, #fff, #b9f0b0) !important; box-shadow: 0 5px 0 #56a94d, 0 0 0 4px #fff, 0 10px 20px rgba(40, 20, 60, 0.4); }
+.ei-ort.ist-naechstes { animation: ei-ort 1.3s ease-in-out infinite; }
+@keyframes ei-ort { 0%, 100% { transform: scale(1); box-shadow: 0 5px 0 #d79a24, 0 0 0 4px #fff, 0 0 0 6px rgba(255, 220, 100, 0.8); } 50% { transform: scale(1.12); box-shadow: 0 5px 0 #d79a24, 0 0 0 4px #fff, 0 0 0 24px rgba(255, 220, 100, 0); } }
+.ei-karte-tier { position: absolute; z-index: 4; width: 11%; translate: -50% -50%; filter: drop-shadow(0 4px 4px rgba(40, 20, 60, 0.4)); }
+.ei-karte-leiste { position: absolute; right: 14px; bottom: 12px; z-index: 8; display: flex; align-items: flex-end; gap: 10px; }
+.ei-karte-knopf { display: grid; justify-items: center; min-width: 78px; padding: 6px 12px 8px !important; border-radius: 22px; background: var(--papier) !important; font-weight: 800 !important; box-shadow: 0 4px 0 var(--papier-tief), 0 9px 18px rgba(40, 20, 60, 0.3); }
+.ei-karte-knopf .ei-ding { width: 56px; }
+.ei-karte-knopf.ist-klein { min-width: 0; padding: 12px 16px !important; }
+.ei-kartei-platz:empty { display: none; }
+.ei-kartei-platz { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; }
+.ei-kartei-zu { position: absolute; inset: -200px; background: rgba(40, 25, 70, 0.55) !important; }
+.ei-kartei { position: relative; width: min(calc(var(--w) - 32px), 470px, calc(var(--h) * 1.02)); display: grid; justify-items: center; gap: 8px; padding: 12px 12px 20px; border-radius: 34px; background: var(--papier); box-shadow: 0 7px 0 var(--papier-tief), 0 24px 60px rgba(20, 10, 40, 0.55); animation: ei-auftritt 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+.ei-kartei-bild { width: 100%; aspect-ratio: 2.1; border-radius: 24px; background: var(--bild) center / cover; }
+.ei-kartei-nr { margin: 4px 0 0; font-weight: 800; color: #a06a2c; }
+.ei-kartei-titel { margin: 0 0 6px; font-size: clamp(1.3rem, 3.4vw, 1.9rem); line-height: 1.12; text-align: center; color: var(--tinte); }
+.ei .ei-kartei-los { width: auto; min-width: 150px; height: 76px; border-radius: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.ei-kartei-los .ei-pfeil { width: 38px; }
+.ei-kartei-los .ei-ding { width: 60px; }
+.ei-etappen { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ei-etappe { min-width: 44px; min-height: 44px; padding: 6px 16px !important; border-radius: 22px; background: #fff !important; font-weight: 800 !important; box-shadow: 0 3px 0 #e6cfa0, 0 0 0 2px #f0ddb4; }
+.ei.ist-flach .ei-kartei { grid-template-columns: 1fr auto; column-gap: 16px; width: min(calc(var(--w) - 40px), 560px); padding-bottom: 12px; }
+.ei.ist-flach .ei-kartei-bild { grid-row: 1 / span 4; aspect-ratio: auto; height: 100%; min-height: 170px; }
+.ei.ist-flach .ei-karte-knopf .ei-ding { width: 40px; }
+
+/* --- Beide halten ihr Horn ------------------------------------------------------------ */
+.ei-halten { position: absolute; z-index: 20; left: 0; right: 0; bottom: max(3%, 12px); display: flex; justify-content: space-evenly; align-items: flex-end; padding: 0 3%; }
+.ei-horn { position: relative; width: min(calc(var(--w) * 0.38), calc(var(--h) * 0.5), 330px); aspect-ratio: 1; border-radius: 50% !important; background: radial-gradient(circle, rgba(255, 255, 255, 0.9), rgba(207, 238, 255, 0.85) 70%) !important; box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.8), 0 14px 30px rgba(30, 15, 60, 0.4); transition: transform 0.16s ease-out, box-shadow 0.2s; touch-action: none !important; }
+.ei-horn.ist-blumen { background: radial-gradient(circle, rgba(255, 255, 255, 0.9), rgba(255, 214, 233, 0.88) 70%) !important; }
+.ei-horn .ei-einhorn { position: absolute; left: 6%; top: 0; width: 88%; }
+.ei-horn.ist-blumen .ei-einhorn { transform: scaleX(-1); }
+.ei-horn-ring { position: absolute; inset: -14px; border-radius: 50%; border: 9px dashed var(--eis); opacity: 0; }
+.ei-horn.ist-blumen .ei-horn-ring { border-color: var(--blumen); }
+.ei-horn.ist-meins:not(.ist-an) .ei-horn-ring { opacity: 0.9; animation: ei-kreis 9s linear infinite; }
+@keyframes ei-kreis { to { transform: rotate(360deg); } }
+.ei-horn:not(.ist-meins) { opacity: 0.85; cursor: default; transform: scale(0.84); }
+.ei-horn.ist-gedrueckt { transform: scale(0.95); }
+.ei-horn.ist-an { box-shadow: 0 0 0 8px #fff, 0 0 44px 22px rgba(255, 224, 110, 0.95); }
+.ei-halten.ist-beide .ei-horn { animation: ei-puls 0.9s ease-in-out 3; }
+.ei-halten::after { content: ""; position: absolute; left: 50%; bottom: 38%; width: min(38%, 420px); height: 26px; border-radius: 14px; transform: translateX(-50%) scaleX(0); background: linear-gradient(90deg, #ff5d6c, #ff9d3c, #ffd83d, #4fd07a, #38b6f2, #8a6bf0); box-shadow: 0 0 30px rgba(255, 255, 255, 0.9); transition: transform 0.6s ease-out; z-index: -1; }
+.ei-halten.ist-beide::after { transform: translateX(-50%) scaleX(1); }
+.ei-zweiteilig { position: absolute; inset: -160px 0 -60px; }
+.ei-haelfte { position: absolute; top: 0; bottom: 0; width: 50.2%; background: center / cover; transition: width 1.4s ease-in-out, opacity 1.4s; }
+.ei-haelfte.ist-0 { left: 0; box-shadow: 4px 0 0 rgba(255, 255, 255, 0.85); z-index: 1; }
+.ei-haelfte.ist-1 { right: 0; }
+.ei-zweiteilig.ist-vereint .ei-haelfte { width: 100%; }
+.ei-zweiteilig.ist-vereint .ei-haelfte.ist-0 { opacity: 0.6; }
+
+/* --- Kapitel 1: das Labyrinth ----------------------------------------------------------- */
+.ei-lab { --c: 60px; position: absolute; left: 50%; top: calc(50% + var(--c) * 0.14); width: calc(var(--c) * 9); height: calc(var(--c) * 7); transform: translate(-50%, -50%); border-radius: calc(var(--c) * 0.38); box-shadow: 0 0 0 calc(var(--c) * 0.1) #8a6238, 0 0 0 calc(var(--c) * 0.15) #6d4a28, 0 18px 44px rgba(20, 30, 10, 0.5); cursor: pointer; }
+.ei-lab-boden, .ei-lab-eis { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+.ei-lab-boden { background: #8dbb5b; }
+.ei-lab-eis { opacity: 0; clip-path: circle(0% at 50% 50%); transition: opacity 0.35s, clip-path 0.7s ease-out; }
+.ei-lab-eis.ist-da { opacity: 1; clip-path: circle(80% at 50% 50%); }
+.ei-lab-flaeche { position: absolute; inset: 0; pointer-events: none; }
+.ei-lab-ding { position: absolute; left: 0; top: 0; }
+.ei-lab-ding .ei-ding { position: relative; width: 100%; }
+.ei-baum .ei-ding { filter: drop-shadow(0 calc(var(--c) * 0.06) calc(var(--c) * 0.05) rgba(20, 40, 10, 0.4)); }
+.ei-rose .ei-ding { transform-origin: 50% 92%; transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1), opacity 0.4s; filter: drop-shadow(0 3px 3px rgba(20, 40, 10, 0.4)); }
+.ei-rose.ist-offen .ei-ding { transform: scale(0.24, 0.16); opacity: 0.55; }
+.ei-stein .ei-ding { transition: filter 0.3s; }
+.ei-stein.ist-an .ei-ding { filter: brightness(1.18) drop-shadow(0 0 10px #8fe0ff) drop-shadow(0 0 18px #8fe0ff); }
+.ei-stein.ist-blumen.ist-an .ei-ding { filter: brightness(1.12) drop-shadow(0 0 10px #ff9fca) drop-shadow(0 0 18px #ff9fca); }
+.ei-ziel .ei-schein { position: absolute; left: -45%; top: -35%; width: 190%; height: 170%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 200, 90, 0.75), rgba(255, 200, 90, 0) 65%); animation: ei-flacker 1.5s ease-in-out infinite; }
+@keyframes ei-flacker { 0%, 100% { opacity: 0.75; transform: scale(1); } 40% { opacity: 1; transform: scale(1.07); } 70% { opacity: 0.8; transform: scale(0.97); } }
+.ei-lab-punkt { position: absolute; width: var(--c); height: var(--c); z-index: 2; }
+.ei-lab-punkt.ist-da::before { content: ""; position: absolute; left: 50%; top: 50%; width: 22%; height: 22%; border-radius: 50%; transform: translate(-50%, -50%); background: rgba(255, 255, 255, 0.95); box-shadow: 0 0 0 calc(var(--c) * 0.035) var(--eis); opacity: 0.75; }
+.ei-lab-punkt.ist-da.ist-blumen::before { box-shadow: 0 0 0 calc(var(--c) * 0.035) var(--blumen); }
+.ei-lab-punkt.ist-ziel::before { animation: ei-treffer 0.55s ease-out; }
+@keyframes ei-treffer { 0% { transform: translate(-50%, -50%) scale(1); } 100% { transform: translate(-50%, -50%) scale(4.4); opacity: 0; } }
+.ei-wolke .ei-ding { animation: ei-schweb 3s ease-in-out infinite; filter: drop-shadow(0 6px 6px rgba(30, 10, 60, 0.4)); }
+.ei-wolke.ist-weg .ei-ding { animation: ei-verwehen 1.1s ease-out both; }
+@keyframes ei-verwehen { to { transform: translateY(-60%) scale(1.7); opacity: 0; } }
+.ei-sternblume .ei-ding { transition: transform 0.4s, opacity 0.4s; animation: ei-wiege 3.4s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes ei-wiege { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
+.ei-sternblume.ist-weg .ei-ding { transform: translateY(-80%) scale(1.5); opacity: 0; }
+.ei-lab-tier { --seit: 0%; --takt: 200ms; transition: transform var(--takt) linear; }
+.ei-lab-tier > :is(.ei-einhorn, .ei-figur) { position: relative; translate: var(--seit) 0; transition: translate 0.25s; filter: drop-shadow(0 calc(var(--c) * 0.05) calc(var(--c) * 0.04) rgba(20, 40, 10, 0.45)); }
+.ei-lab-tier.ist-links > .ei-figur { transform: scaleX(-1); }
+.ei-lab-tier .ei-ring { position: absolute; left: 50%; bottom: 1%; width: 58%; height: 20%; border-radius: 50%; transform: translateX(-50%); translate: var(--seit) 0; background: rgba(63, 178, 242, 0.4); box-shadow: 0 0 0 calc(var(--c) * 0.03) rgba(63, 178, 242, 0.8); }
+.ei-lab-tier.ist-blumen .ei-ring { background: rgba(242, 99, 159, 0.4); box-shadow: 0 0 0 calc(var(--c) * 0.03) rgba(242, 99, 159, 0.8); }
+.ei-lab-tier.ist-meins .ei-ring { animation: ei-meins 1.6s ease-in-out infinite; }
+@keyframes ei-meins { 0%, 100% { scale: 1; opacity: 1; } 50% { scale: 1.22; opacity: 0.7; } }
+.ei-lab-tier.ist-froh > :is(.ei-einhorn, .ei-figur) { animation: ei-huepf 0.6s ease-out; }
+@keyframes ei-huepf { 0%, 100% { translate: var(--seit) 0; } 35% { translate: var(--seit) -24%; } 70% { translate: var(--seit) -6%; } }
+.ei-lab-tier.ist-nass > .ei-einhorn { clip-path: inset(0 0 14% 0); translate: var(--seit) 10%; }
+.ei-lab-tier.ist-nass .ei-ring { background: rgba(255, 255, 255, 0.5); }
+.ei-blumenzahl { position: absolute; z-index: 12; right: calc(12px + var(--safe-right)); bottom: 12px; display: flex; gap: 2px; padding: 5px 10px; border-radius: 26px; background: rgba(255, 248, 232, 0.92); box-shadow: 0 3px 0 var(--papier-tief); }
+.ei-blumenzahl .ei-ding { width: 40px; filter: grayscale(1) opacity(0.35); transition: filter 0.3s, transform 0.3s; }
+.ei-blumenzahl .ei-ding.ist-da { filter: none; transform: scale(1.12); }
+.ei.ist-flach .ei-blumenzahl .ei-ding { width: 28px; }
+
+/* --- Kapitel 2: die Klinik ------------------------------------------------------------------- */
+.ei-klinik { position: absolute; inset: 0; }
+.ei-klinik.ist-arzt { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: end; gap: 10px; padding: 8px 16px 14px; }
+.ei-bett { position: relative; justify-self: center; align-self: center; width: min(100%, calc(var(--h) * 0.92)); }
+.ei-patient { position: relative; width: 100%; transition: transform 0.4s; }
+.ei-patient > .ei-einhorn { filter: drop-shadow(0 14px 12px rgba(50, 25, 10, 0.35)); }
+.ei-flecken { position: absolute; inset: 0; transition: opacity 0.5s; }
+.ei-fleck { position: absolute; width: 11.5%; height: 11.5%; translate: -50% -50%; rotate: var(--dreh); }
+.ei-kueche { display: grid; justify-items: center; gap: 8px; align-self: center; width: 100%; }
+.ei-regal { order: -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(100%, calc(var(--h) * 0.86)); padding: 10px; border-radius: 26px; background: rgba(255, 248, 232, 0.94); box-shadow: 0 5px 0 var(--papier-tief), 0 12px 26px rgba(40, 20, 60, 0.3); }
+.ei-regal.ist-6 { grid-template-columns: repeat(3, 1fr); width: min(100%, calc(var(--h) * 0.72)); }
+.ei-regal.ist-10 { grid-template-columns: repeat(5, 1fr); }
+.ei-regal.ist-ruf { animation: ei-froh 0.7s ease-in-out; }
+.ei-zutat { position: relative; aspect-ratio: 1; border-radius: 20px; background: #fff !important; box-shadow: 0 4px 0 #ead4a6, 0 0 0 2px #f3e3bf; transition: transform 0.12s ease-out, opacity 0.2s; }
+.ei-zutat .ei-ding { width: 100%; }
+.ei-zutat:active { transform: translateY(3px) scale(0.97); }
+.ei-zutat.ist-drin { background: #ffe9a8 !important; box-shadow: 0 1px 0 #ead4a6, 0 0 0 4px var(--gold); }
+.ei-zutat.ist-drin .ei-ding { opacity: 0.35; }
+.ei-kessel { position: relative; width: min(66%, calc(var(--h) * 0.42), 270px); aspect-ratio: 1; }
+.ei-kessel > .ei-ding { width: 100%; filter: drop-shadow(0 10px 10px rgba(40, 20, 10, 0.4)); }
+.ei-kessel-drin { position: absolute; left: 0; right: 0; top: -8%; height: 34%; display: flex; justify-content: center; align-items: flex-end; }
+.ei-kessel-drin .ei-ding { width: 30%; margin: 0 -1%; animation: ei-schweb 1.8s ease-in-out infinite; }
+.ei-kessel-drin .ei-ding:nth-child(2n) { animation-delay: -0.7s; }
+.ei-ruehr { position: absolute; right: 2%; bottom: 6%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 38% 28%, #8fe37a, #37b24d 70%); box-shadow: 0 4px 0 #23803a, 0 0 0 3px #fff; opacity: 0; transform: scale(0.5); transition: opacity 0.2s, transform 0.25s; }
+.ei-ruehr::before { content: ""; position: absolute; inset: 22%; border-radius: 50%; border: 5px solid #fff; border-right-color: transparent; }
+.ei-ruehr::after { content: ""; position: absolute; right: 13%; top: 41%; border: 7px solid transparent; border-top: 10px solid #fff; }
+.ei-kessel.ist-voll .ei-ruehr { opacity: 1; transform: none; animation: ei-puls 1.4s ease-in-out infinite; }
+.ei-kessel.ist-ruehrt > .ei-ding { animation: ei-ruehren 0.8s ease-in-out; }
+.ei-kessel.ist-ruehrt .ei-kessel-drin { animation: ei-hinein 0.7s ease-in both; }
+@keyframes ei-ruehren { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } 75% { transform: rotate(-4deg); } }
+@keyframes ei-hinein { to { transform: translateY(60%) scale(0.4); opacity: 0; } }
+.ei-klinik.ist-bereit .ei-kueche, .ei-klinik.ist-bereit .ei-buch { visibility: hidden; }
+.ei-klinik.ist-bereit.ist-arzt { grid-template-columns: 1fr; align-items: start; }
+.ei-klinik.ist-bereit .ei-kueche { display: none; }
+.ei-klinik.ist-bereit .ei-bett { width: min(80%, calc(var(--h) * 0.62)); align-self: start; }
+.ei-patient.ist-gesund .ei-flecken { opacity: 0; }
+.ei-patient.ist-gesund { animation: ei-freude 0.7s ease-in-out 3; }
+@keyframes ei-freude { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9%) rotate(-3deg); } }
+.ei-patient.ist-fx2 { animation: ei-fx2 3.4s ease-in-out; }
+@keyframes ei-fx2 { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(-30%) rotate(-7deg); } 50% { transform: translateY(-22%) rotate(6deg); } 75% { transform: translateY(-30%) rotate(-4deg); } }
+.ei-patient.ist-fx3 { animation: ei-fx3 3.4s ease-in-out; }
+@keyframes ei-fx3 { 0%, 100% { transform: scale(1); } 15%, 80% { transform: translateY(28%) scale(0.32); } }
+.ei-patient.ist-fx4 { animation: ei-fx4 0.55s ease-in-out 6; }
+@keyframes ei-fx4 { 0%, 100% { transform: rotate(0) translateY(0); } 25% { transform: rotate(-7deg) translateY(-5%); } 75% { transform: rotate(7deg) translateY(-5%); } }
+.ei-patient.ist-fx1 { animation: ei-fx1 0.65s ease-out 5; }
+@keyframes ei-fx1 { 0%, 60%, 100% { transform: translateY(0); } 20% { transform: translateY(-5%); } }
+.ei-blasen { position: absolute; inset: 0; pointer-events: none; }
+.ei-blasen i { position: absolute; left: var(--x); top: 60%; width: var(--g); height: var(--g); border-radius: 50%; background: radial-gradient(circle at 32% 30%, #fff, rgba(170, 225, 255, 0.35) 45%, rgba(255, 180, 230, 0.45)); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.8); opacity: 0; animation: ei-blase 2s ease-out both; animation-delay: var(--d); }
+@keyframes ei-blase { 0% { opacity: 0; transform: scale(0.3); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(20px, -240px) scale(1.2); } }
+.ei-buch { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px 12px 14px; }
+.ei-buch-papier { position: relative; width: min(calc(var(--w) - 16px), calc((var(--h) - 108px) * 1.415)); aspect-ratio: 1200 / 848; background: center / 100% 100% no-repeat; filter: drop-shadow(0 16px 24px rgba(30, 15, 40, 0.5)); }
+.ei-buch-seiten { position: absolute; left: 11.5%; right: 11.5%; top: 14%; bottom: 17%; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3% 7%; }
+.ei-buch-seiten.ist-neu { animation: ei-blatt 0.4s ease-out; }
+@keyframes ei-blatt { from { opacity: 0; transform: translateX(18px); } }
+.ei-rezept { display: grid; grid-template-columns: 1fr 0.34fr 1.15fr; align-items: center; min-width: 0; border-radius: 18px; }
+.ei-rezept .ei-form { width: 84%; height: auto; aspect-ratio: 1; justify-self: center; }
+.ei-rezept .ei-ding { width: 100%; }
+.ei-rezept-pfeil { justify-self: center; width: 70%; aspect-ratio: 1; background: #a07a4c; clip-path: polygon(18% 6%, 92% 50%, 18% 94%, 34% 50%); }
+.ei-rezept.ist-froh { animation: ei-froh 0.6s ease-out; }
+.ei-reiter { display: flex; gap: 8px; justify-content: center; margin-top: -6px; z-index: 2; }
+.ei-tab { width: clamp(46px, calc(var(--w) * 0.13), 78px); aspect-ratio: 1; padding: 9px !important; border-radius: 20px; background: var(--papier) !important; box-shadow: 0 4px 0 var(--papier-tief), 0 8px 16px rgba(40, 20, 60, 0.3); transition: transform 0.15s ease-out; }
+.ei-tab.ist-da { transform: translateY(-7px) scale(1.08); background: #ffe08a !important; box-shadow: 0 4px 0 #d79a24, 0 0 0 3px #fff; }
+.ei-guckloch { position: absolute; z-index: 15; right: 14px; top: 0; width: min(38%, 230px); aspect-ratio: 1; padding: 12px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle, #fff6df, #f0d6a4); box-shadow: 0 0 0 9px #a06a3a, 0 0 0 13px #7a4a20, 0 18px 36px rgba(30, 15, 40, 0.5); opacity: 0; transform: scale(0.4); transition: opacity 0.25s, transform 0.35s cubic-bezier(0.3, 1.3, 0.5, 1); pointer-events: none; }
+.ei-guckloch.ist-da, .ei-klinik.ist-bereit .ei-guckloch { opacity: 1; transform: none; }
+.ei-klinik.ist-bereit .ei-guckloch { right: 50%; translate: 50% 0; }
+.ei.ist-hochkant .ei-klinik.ist-arzt { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); padding: 0 10px 10px; gap: 0; }
+.ei.ist-hochkant .ei-bett { width: min(86%, calc(var(--h) * 0.45)); margin-top: calc(var(--h) * -0.07); }
+.ei.ist-hochkant .ei-kueche { align-self: end; }
+.ei.ist-hochkant .ei-bett::before { content: ""; position: absolute; left: 0; right: 0; bottom: -1%; height: 24%; border-radius: 50%; background: radial-gradient(closest-side, #d9a45c 0 58%, #b8564f 59% 72%, #e6c07c 73% 84%, #4f7f78 85%); box-shadow: 0 8px 14px rgba(50, 25, 10, 0.35); }
+.ei.ist-hochkant .ei-regal { order: 0; width: min(100%, calc(var(--h) * 0.6)); }
+.ei.ist-hochkant .ei-regal.ist-10, .ei.ist-hochkant .ei-regal.ist-12 { grid-template-columns: repeat(5, 1fr); }
+.ei.ist-hochkant .ei-regal.ist-12 { grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.ei.ist-hochkant .ei-kessel { width: min(44%, calc(var(--h) * 0.26)); }
+.ei.ist-flach .ei-kueche { grid-template-columns: auto 1fr; align-items: end; }
+.ei.ist-flach .ei-regal { order: 0; width: 100%; padding: 6px; gap: 5px; grid-template-columns: repeat(4, 1fr); }
+.ei.ist-flach .ei-kessel { width: calc(var(--h) * 0.42); }
+.ei.ist-flach .ei-buch { flex-direction: row; }
+.ei.ist-flach .ei-buch-papier { width: min(calc(var(--w) - 160px), calc((var(--h) - 14px) * 1.415)); }
+.ei.ist-flach .ei-reiter { flex-direction: column; flex-wrap: wrap; max-height: 100%; gap: 6px; margin: 0; }
+.ei.ist-flach .ei-tab { width: 44px; padding: 7px !important; border-radius: 14px; }
+
+/* --- Kapitel 3: das Tal ------------------------------------------------------------------------ */
+.ei-garten { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(2, 1fr); width: min(calc(var(--w) - 40px), calc(var(--h) * 1), 720px); gap: 1% 4%; padding: 2.4% 2.4% 1%; border-radius: 44px; background: #86b653 var(--wiese) center / cover; box-shadow: 0 0 0 9px #8a6238, 0 0 0 13px #6d4a28, 0 20px 44px rgba(20, 30, 10, 0.45); }
+.ei-garten.ist-6 { grid-template-columns: repeat(3, 1fr); width: min(calc(var(--w) - 34px), calc(var(--h) * 1.36), 940px); gap: 1% 2%; }
+.ei-garten.ist-nacht { background-color: #6480d8; background-blend-mode: multiply; box-shadow: 0 0 0 9px #4c4470, 0 0 0 13px #332c55, 0 20px 44px rgba(5, 5, 30, 0.6), inset 0 0 70px rgba(10, 10, 60, 0.6); }
+.ei-platz { position: relative; aspect-ratio: 1.06; }
+.ei-platz::before { content: ""; position: absolute; left: 3%; right: 3%; bottom: 2%; height: 42%; border-radius: 50%; background: rgba(160, 215, 105, 0.5); }
+.ist-nacht .ei-platz::before { background: rgba(110, 130, 215, 0.3); }
+.ei-platz .ei-ding { position: absolute; }
+.ei-platz-ding { left: 2%; bottom: 14%; width: 60%; filter: drop-shadow(0 6px 5px rgba(20, 30, 10, 0.4)); }
+.ei-platz-erde { right: 4%; bottom: 2%; width: 40%; }
+.ist-nacht .ei-platz-ding, .ist-nacht .ei-platz-erde, .ist-nacht .ei-platz-baum { filter: brightness(0.72) saturate(0.8) hue-rotate(12deg) drop-shadow(0 6px 5px rgba(5, 5, 30, 0.5)); }
+.ei-platz-baum { right: -2%; bottom: 8%; width: 62%; transform-origin: 50% 96%; transform: scale(0); transition: transform 0.7s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.ei-platz.ist-baum .ei-platz-baum { transform: scale(1); }
+.ei-platz-karotte { right: 8%; bottom: 8%; width: 34%; opacity: 0; }
+.ei-platz.ist-karotte .ei-platz-karotte { animation: ei-karotte 1.8s ease-out; }
+@keyframes ei-karotte { 0% { opacity: 0; transform: translateY(40%) scale(0.3); } 20% { opacity: 1; transform: translateY(-40%) scale(1.2); } 40%, 75% { opacity: 1; transform: translateY(-22%) scale(1.1) rotate(10deg); } 100% { opacity: 0; transform: translateY(-30%) scale(1); } }
+.ist-tag .ei-platz:not(.ist-baum) .ei-platz-erde { animation: ei-erde 1.7s ease-in-out infinite; }
+@keyframes ei-erde { 0%, 100% { filter: none; transform: scale(1); } 50% { filter: brightness(1.16) drop-shadow(0 0 9px rgba(255, 240, 160, 0.95)); transform: scale(1.06); } }
+.ei-garten.ist-warten .ei-platz-erde { animation: none !important; }
+.ei-platz-stern { right: 9%; top: -4%; width: 42%; opacity: 0; transform: translateY(-20%) scale(0.6); transition: opacity 0.35s, transform 0.45s; filter: drop-shadow(0 0 12px #ffe98a) drop-shadow(0 0 26px #ffe98a); }
+.ei-platz.ist-stern .ei-platz-stern { opacity: 1; transform: none; animation: ei-schweb 2.2s ease-in-out infinite; }
+.ei-platz.ist-stern:not(.ist-reif)::after { content: ""; position: absolute; right: 20%; top: 22%; bottom: 12%; width: 20%; background: linear-gradient(rgba(255, 240, 160, 0.75), rgba(255, 240, 160, 0)); clip-path: polygon(35% 0, 65% 0, 100% 100%, 0 100%); }
+.ei-platz.ist-reif .ei-platz-stern { animation: ei-puls 0.9s ease-in-out infinite; }
+.ei-platz.ist-geerntet .ei-platz-stern { opacity: 1; width: 22%; right: 19%; top: 20%; transform: none; }
+.ei-platz.ist-froh { animation: ei-froh 0.6s ease-out; }
+.ei.ist-flach .ei-garten { width: min(calc(var(--w) - 160px), calc(var(--h) * 0.96)); border-radius: 26px; }
+.ei.ist-flach .ei-garten.ist-6 { width: min(calc(var(--w) - 140px), calc(var(--h) * 1.38)); }
+
+.ei-tor { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 0 12px 10px; }
+.ei-portal { position: relative; width: min(calc(var(--h) * 0.46), calc(var(--w) * 0.6), 380px); aspect-ratio: 1; filter: grayscale(0.55) brightness(0.8); transition: filter 0.6s; }
+.ei-portal > .ei-ding { width: 100%; }
+.ei-portal.ist-offen { filter: drop-shadow(0 0 30px #fff3a8); animation: ei-puls 1.2s ease-in-out infinite; }
+.ei-lichter { position: absolute; left: 50%; bottom: -5%; transform: translateX(-50%); display: flex; gap: 9px; padding: 7px 13px; border-radius: 20px; background: rgba(53, 39, 90, 0.88); }
+.ei-lichter i { width: 19px; height: 19px; border-radius: 50%; background: #6a5a92; transition: background 0.3s, box-shadow 0.3s; }
+.ei-lichter i.ist-an { background: #ffe066; box-shadow: 0 0 14px 4px rgba(255, 224, 102, 0.8); }
+.ei-tor-unten { display: grid; justify-items: center; gap: 12px; width: 100%; }
+.ei-folge { display: flex; justify-content: center; gap: clamp(6px, 1.6vw, 18px); padding: 12px 16px; border-radius: 30px; background: rgba(255, 248, 232, 0.9); box-shadow: 0 5px 0 var(--papier-tief), 0 12px 26px rgba(20, 10, 40, 0.35); }
+.ei-folge.ist-tiere { background: rgba(38, 34, 92, 0.72); box-shadow: 0 0 0 3px rgba(190, 210, 255, 0.5), 0 0 44px rgba(150, 180, 255, 0.45); }
+.ei-folge-ding { position: relative; width: min(calc((var(--w) - 110px) / 4), calc(var(--h) * 0.26), 150px); transition: opacity 0.3s, transform 0.3s; }
+.ei-folge-ding { cursor: pointer; }
+.ei-folge-ding.ist-froh .ei-ding { animation: ei-froh 0.6s ease-out; }
+.ei-folge-ding .ei-ding { width: 100%; }
+.ei-folge.ist-tiere .ei-folge-ding .ei-ding { filter: brightness(1.1) drop-shadow(0 0 10px rgba(200, 220, 255, 0.95)); }
+.ei-folge-ding.ist-da { opacity: 0.38; transform: scale(0.86); }
+.ei-folge-ding:not(:last-child)::after { content: ""; position: absolute; right: calc(-1 * clamp(9px, 1.4vw, 17px)); top: 43%; width: 15px; height: 15px; background: rgba(120, 90, 160, 0.75); clip-path: polygon(10% 0, 100% 50%, 10% 100%); }
+.ei-folge.ist-tiere .ei-folge-ding:not(:last-child)::after { background: rgba(220, 230, 255, 0.85); }
+.ei-stellen { display: flex; gap: 12px; padding: 7px 14px; border-radius: 20px; background: rgba(255, 248, 232, 0.92); }
+.ei-stellen i { width: 22px; height: 22px; border-radius: 50%; background: #e2d1ad; transition: background 0.2s, transform 0.2s; }
+.ei-stellen i.ist-da { background: #4fc46a; transform: scale(1.2); }
+.ei-tasten { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: min(100%, calc(var(--h) * 0.96), 620px); }
+.ei-taste { aspect-ratio: 1; border-radius: 26px; background: var(--papier) !important; box-shadow: 0 5px 0 var(--papier-tief), 0 9px 18px rgba(30, 15, 50, 0.3); transition: transform 0.12s ease-out; }
+.ei-taste .ei-ding { width: 100%; }
+.ei-taste:active { transform: translateY(4px); }
+.ei-taste.ist-froh { background: #fff0b8 !important; }
+.ei.ist-flach .ei-tor { flex-direction: row; }
+.ei.ist-flach .ei-portal { width: calc(var(--h) * 0.72); }
+.ei.ist-flach .ei-tor-unten { width: auto; }
+.ei.ist-flach .ei-tasten { width: min(calc(var(--w) * 0.55), calc(var(--h) * 1.42)); }
+.ei.ist-flach .ei-tor-unten { gap: 6px; }
+.ei.ist-flach .ei-folge-ding { width: min(calc(var(--w) * 0.12), calc(var(--h) * 0.4)); }
+
+.ei-pfad { --c: 90px; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 18px; }
+.ei-pfad.ist-hoch { flex-wrap: wrap; align-content: center; }
+.ei-pfad.ist-hoch .ei-pfad-brett { order: -1; margin: 0 calc((var(--w) - var(--c) * var(--breit)) / 2 - 1px); }
+.ei-pfad-brett { position: relative; flex: none; width: calc(var(--c) * var(--breit)); height: calc(var(--c) * var(--hoch)); }
+.ei-pfad-feld, .ei-pfad-stein, .ei-pfad-blume, .ei-pfad-tier, .ei-pfad-tor { position: absolute; width: var(--c); height: var(--c); }
+.ei-pfad-feld::before { content: ""; position: absolute; inset: 5%; border-radius: 30%; background: radial-gradient(circle at 40% 30%, #fff, #ffe9b0); box-shadow: 0 calc(var(--c) * 0.07) 0 #dcb56a, 0 calc(var(--c) * 0.12) calc(var(--c) * 0.14) rgba(40, 20, 60, 0.35); }
+.ist-nacht .ei-pfad-feld::before { background: radial-gradient(circle at 40% 30%, #cdd6ff, #8292dd); box-shadow: 0 calc(var(--c) * 0.07) 0 #4a549e, 0 calc(var(--c) * 0.12) calc(var(--c) * 0.14) rgba(10, 5, 40, 0.5); }
+.ei-pfad-stein, .ei-pfad-blume, .ei-pfad-tor { z-index: 2; pointer-events: none; display: grid; place-items: center; }
+.ei-pfad-stein .ei-ding { width: 92%; translate: 0 -4%; filter: drop-shadow(0 4px 4px rgba(30, 15, 50, 0.45)); }
+.ei-pfad-stein.ist-neu { animation: ei-auftritt 0.3s ease-out; }
+.ei-pfad-blume .ei-ding { width: 84%; animation: ei-schweb 2.4s ease-in-out infinite; filter: drop-shadow(0 0 8px #fff3a8); }
+.ei-pfad-blume { transition: opacity 0.3s, transform 0.3s; }
+.ei-pfad-blume.ist-weg { opacity: 0; transform: translateY(-50%) scale(1.4); }
+.ei-pfad-tor .ei-ding { width: 128%; translate: 0 -12%; filter: grayscale(0.8) brightness(0.8); transition: filter 0.4s; }
+.ei-pfad-tor.ist-offen .ei-ding { filter: drop-shadow(0 0 14px #ffe98a); animation: ei-puls 1.2s ease-in-out infinite; }
+.ei-pfad-tier { z-index: 5; pointer-events: none; transition: left 0.26s ease-out, top 0.26s ease-out; }
+.ei-pfad-tier .ei-einhorn { position: absolute; width: 128%; left: -14%; bottom: 6%; filter: drop-shadow(0 5px 4px rgba(30, 15, 50, 0.45)); }
+.ei-steuer { flex: none; display: grid; place-items: center; width: clamp(70px, calc(var(--w) * 0.1), 110px); aspect-ratio: 1; border-radius: 50%; color: #fff !important; background: radial-gradient(circle at 38% 28%, #ffd98a, #f29f2b 70%) !important; box-shadow: 0 6px 0 #b56d12, 0 12px 24px rgba(40, 20, 60, 0.4), inset 0 3px 0 rgba(255, 255, 255, 0.45); transition: transform 0.1s ease-out; }
+.ist-nacht .ei-steuer { background: radial-gradient(circle at 38% 28%, #b9c4ff, #5d6fd6 70%) !important; box-shadow: 0 6px 0 #36439a, 0 12px 24px rgba(10, 5, 40, 0.5), inset 0 3px 0 rgba(255, 255, 255, 0.4); }
+.ei-steuer:active { transform: translateY(5px); }
+.ei-steuer.ist-links .ei-pfeil { transform: rotate(180deg); }
+.ei-steuer.ist-oben .ei-pfeil { transform: rotate(-90deg); }
+.ei-steuer.ist-unten .ei-pfeil { transform: rotate(90deg); }
+
+/* --- Kapitel 4: der Flug -------------------------------------------------------------------------- */
+.ei-flug, .ei-flug-bild { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ei-flug-bild { touch-action: none; }
+.ei-dorfzahl { position: absolute; left: 50%; bottom: calc(10px + var(--vr-unten)); transform: translateX(-50%); display: flex; gap: 4px; padding: 5px 12px; border-radius: 28px; background: rgba(53, 39, 90, 0.72); pointer-events: none; }
+.ei-dorfzahl > span { width: clamp(40px, 6vw, 58px); filter: grayscale(1) opacity(0.5); transition: filter 0.4s, transform 0.4s; }
+.ei-dorfzahl > .ist-hell { filter: drop-shadow(0 0 9px #ffe066); transform: scale(1.12); }
+.ei.ist-flach .ei-dorfzahl { left: calc(8px + var(--safe-left)); bottom: auto; top: calc(66px + var(--safe-top)); transform: none; flex-direction: column; padding: 8px 5px; }
+.ei.ist-flach .ei-dorfzahl > span { width: 36px; }
+.ei-flug-los { position: absolute; left: 50%; top: 58%; width: 124px; height: 124px; translate: -50% -50%; animation: ei-puls 1.4s ease-in-out infinite; }
+.ei.ist-flach .ei-flug-los { width: 92px; height: 92px; }
+
+/* --- Kapitel 5: das Schloss ------------------------------------------------------------------------- */
+.ei-turm { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 6px 12px 12px; }
+.ei-tuer { position: relative; width: min(calc(var(--h) * 0.4), calc(var(--w) * 0.5), 320px); aspect-ratio: 1; filter: drop-shadow(0 12px 14px rgba(10, 5, 30, 0.5)); }
+.ei-tuer > .ei-ding { width: 100%; }
+.ei-tuer.ist-offen { filter: drop-shadow(0 0 30px #ffe98a) brightness(1.15); }
+.ei-tuer.ist-bereit { animation: ei-puls 1.3s ease-in-out infinite; }
+.ei-laternen { display: flex; justify-content: center; gap: clamp(6px, 2vw, 26px); }
+.ei-laterne { position: relative; width: min(calc((var(--w) - 60px) / 4), calc(var(--h) * 0.42), 190px); transition: opacity 0.3s, filter 0.3s; }
+.ei-laterne .ei-ding { position: relative; width: 100%; }
+.ei-laterne b { position: absolute; inset: -6%; border-radius: 50%; background: radial-gradient(circle, var(--l), transparent 66%); opacity: 0.7; animation: ei-flacker 2s ease-in-out infinite; }
+.ei-laterne.ist-rot { --l: #ff5a5a; } .ei-laterne.ist-blau { --l: #4aa3ff; } .ei-laterne.ist-gruen { --l: #52d873; } .ei-laterne.ist-gelb { --l: #ffd84a; }
+.ei-laterne.ist-da { opacity: 0.4; }
+.ei-hebel-reihe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: min(100%, calc(var(--h) * 1.05), 680px); }
+.ei-hebel { position: relative; aspect-ratio: 0.86; border-radius: 26px; background: linear-gradient(#fff8e8, #f0dfba) !important; box-shadow: 0 6px 0 #c9ac74, 0 12px 22px rgba(10, 5, 30, 0.45); }
+.ei-hebel .ei-ding { position: absolute; left: 6%; top: 2%; width: 88%; transform-origin: 50% 82%; }
+.ei-hebel b { position: absolute; left: 14%; right: 14%; bottom: 7%; height: 17%; border-radius: 12px; background: var(--l); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.18), 0 0 0 3px #fff; }
+.ei-hebel.ist-rot { --l: #e5383b; background: linear-gradient(#fff0ee, #ffb9b4) !important; } .ei-hebel.ist-blau { --l: #2f7fe0; background: linear-gradient(#eef6ff, #aed2ff) !important; } .ei-hebel.ist-gruen { --l: #2fa84f; background: linear-gradient(#f0fff1, #b2ebbd) !important; } .ei-hebel.ist-gelb { --l: #f5b916; background: linear-gradient(#fffbe8, #ffe592) !important; }
+.ei-hebel.ist-zieht .ei-ding { animation: ei-zieh 0.4s ease-in-out; }
+@keyframes ei-zieh { 50% { transform: rotate(16deg) scale(1.04); } }
+.ei.ist-flach .ei-turm { flex-direction: row; }
+.ei.ist-flach .ei-tuer { width: calc(var(--h) * 0.66); }
+.ei.ist-flach .ei-hebel-reihe { width: min(calc(var(--w) * 0.5), calc(var(--h) * 1.7)); }
+.ei.ist-flach .ei-laterne { width: min(calc(var(--w) * 0.14), calc(var(--h) * 0.5)); }
+
+.ei-post { position: absolute; inset: 0; display: grid; grid-template-columns: 1.25fr 1fr; align-items: center; justify-items: center; gap: 12px; padding: 8px 18px 14px; }
+.ei-post.ist-lager { grid-template-columns: 1fr 1.25fr; }
+.ei-post-seite { width: 100%; display: grid; place-items: center; }
+.ei-spiegel { position: relative; width: min(100%, calc(var(--h) * 0.86), 400px); aspect-ratio: 1; }
+.ei-spiegel > .ei-ding { width: 100%; filter: drop-shadow(0 12px 14px rgba(10, 5, 30, 0.5)); }
+.ei-im-spiegel { position: absolute; left: 50%; top: 41%; width: 42%; translate: -50% -50%; }
+.ei-im-spiegel .ei-ding { width: 100%; animation: ei-schweb 2s ease-in-out infinite; filter: drop-shadow(0 0 12px #fff); }
+.ei-spiegel.ist-voll > .ei-ding { filter: drop-shadow(0 0 22px #a5e4ff); }
+.ei-spiegel.ist-ruf { animation: ei-puls 1s ease-in-out infinite; }
+.ei-truhe { position: relative; width: min(100%, calc(var(--h) * 0.94), 470px); aspect-ratio: 1; }
+.ei-truhe > .ei-ding { position: absolute; left: 0; bottom: 0; width: 100%; filter: drop-shadow(0 14px 14px rgba(10, 5, 30, 0.5)); }
+.ei-truhenschloss { position: absolute; left: 68%; top: 56%; width: 30%; aspect-ratio: 1; padding: 5.5%; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #ffeeb0, #f1b93d); box-shadow: 0 0 0 5px #a87420, 0 6px 14px rgba(20, 10, 10, 0.5); animation: ei-puls 1.8s ease-in-out infinite; }
+.ei-truhe.ist-offen > .ei-ding:first-child { width: 88%; left: 6%; }
+.ei-truhe > .ei-katze { width: 50%; left: 25%; bottom: 31%; }
+.ei-traum { position: absolute; right: -2%; top: 0; width: 38%; aspect-ratio: 1; padding: 3%; border-radius: 50%; background: #fff; box-shadow: 0 6px 18px rgba(10, 5, 30, 0.4); animation: ei-schweb 3s ease-in-out infinite; }
+.ei-traum::before, .ei-traum::after { content: ""; position: absolute; border-radius: 50%; background: #fff; left: 2%; bottom: -10%; width: 22%; height: 22%; }
+.ei-traum::after { left: -9%; bottom: -20%; width: 12%; height: 12%; }
+.ei-traum .ei-ding { width: 100%; }
+.ei-lager { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: min(100%, calc(var(--h) * 1.2), 600px); padding: 12px; border-radius: 28px; background: rgba(255, 248, 232, 0.94); box-shadow: 0 5px 0 var(--papier-tief), 0 14px 28px rgba(10, 5, 30, 0.45); }
+.ei-lager.ist-schluessel { grid-template-columns: repeat(2, 1fr); width: min(100%, calc(var(--h) * 0.82), 420px); }
+.ei.ist-hochkant .ei-post { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; padding: 0 12px 10px; }
+.ei.ist-hochkant .ei-spiegel { width: min(64%, calc(var(--h) * 0.42)); }
+.ei.ist-hochkant .ei-truhe { width: min(78%, calc(var(--h) * 0.5)); }
+.ei.ist-hochkant .ei-lager { width: min(100%, calc(var(--h) * 0.86)); }
+.ei.ist-hochkant .ei-lager.ist-schluessel { grid-template-columns: repeat(4, 1fr); }
+
+.ei-himmelfenster { position: relative; width: min(calc(var(--w) - 28px), calc(var(--h) * 1.18), 780px); aspect-ratio: 1.3; max-height: calc(var(--h) - 20px); border-radius: 24% 24% 26px 26px / 26% 26% 5% 5%; background: linear-gradient(#1c1b52, #3c3a8c 70%, #5a4fa6); box-shadow: 0 0 0 14px #8f7fb4, 0 0 0 20px #6a5a92, 0 20px 40px rgba(10, 5, 30, 0.5), inset 0 0 50px rgba(10, 5, 50, 0.7); }
+.ei-himmelstern { position: absolute; width: 17%; translate: -50% -50%; animation: ei-funkeln 3s ease-in-out infinite; animation-delay: var(--d); filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.7)); }
+@keyframes ei-funkeln { 0%, 100% { scale: 1; } 50% { scale: 1.1; } }
+.ei-raeder { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(8px, 2vw, 22px); width: min(100%, calc(var(--h) * 0.86), 560px); }
+.ei-rad { display: grid; justify-items: center; gap: 6px; padding: 10px 8px 12px; border-radius: 28px; background: rgba(255, 248, 232, 0.95); box-shadow: 0 5px 0 var(--papier-tief), 0 12px 24px rgba(10, 5, 30, 0.45); }
+.ei-rad-stern { width: min(62%, 84px); }
+.ei-rad-zahl { width: 88%; min-height: 84px; border-radius: 20px; background: linear-gradient(#fff, #f3e7cf) !important; box-shadow: inset 0 3px 8px rgba(80, 50, 20, 0.25), 0 0 0 3px #d9bd84; display: grid; place-content: center; justify-items: center; }
+.ei-rad-zahl b { font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1; font-weight: 900; }
+.ei-rad-punkte { display: flex; gap: 4px; min-height: 9px; margin-top: 5px; }
+.ei-rad-punkte i { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
+.ei-rad-pfeil { display: grid; place-items: center; width: 74%; height: 44px; border-radius: 16px; background: #ffd98a !important; color: #8a5410 !important; box-shadow: 0 4px 0 #d79a24; }
+.ei-rad-pfeil:active { transform: translateY(3px); }
+.ei-rad-pfeil .ei-pfeil { width: 24px; transform: rotate(-90deg); }
+.ei-rad-pfeil.ist-unten .ei-pfeil { transform: rotate(90deg); }
+.ei-zahlen .ei-tuer { width: min(calc(var(--h) * 0.32), 240px); }
+.ei.ist-flach .ei-raeder { width: min(calc(var(--w) * 0.55), 420px); }
+.ei.ist-flach .ei-rad { grid-template-columns: 1fr 1fr; padding: 6px; gap: 4px; }
+.ei.ist-flach .ei-rad-stern { width: 42px; grid-column: 1 / -1; }
+.ei.ist-flach .ei-rad-zahl { grid-column: 1 / -1; min-height: 58px; }
+.ei.ist-flach .ei-rad-pfeil { width: 100%; height: 38px; order: 5; }
+.ei.ist-flach .ei-himmelfenster { width: calc((var(--h) - 34px) * 1.6); aspect-ratio: 1.6; }
+.ei.ist-flach .ei-himmelstern { width: 13%; }
+
+.ei-buntfenster { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; width: min(calc(var(--h) * 0.6), calc(var(--w) * 0.72), 400px); padding: 14px; border-radius: 34px 34px 20px 20px; background: linear-gradient(#5a4a72, #3c2f54); box-shadow: 0 0 0 6px #8f7fb4, 0 0 0 11px #5a4a72, 0 18px 36px rgba(10, 5, 30, 0.5), 0 0 60px rgba(255, 230, 160, 0.35); }
+.ei-buntfenster.ist-6 { grid-template-columns: repeat(3, 1fr); width: min(calc(var(--h) * 0.86), calc(var(--w) * 0.92), 580px); }
+.ei-fensterplatz { position: relative; aspect-ratio: 1; border-radius: 16px; background: rgba(230, 225, 250, 0.16) !important; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.35); }
+.ei-fensterplatz.ist-frei { background: rgba(255, 240, 170, 0.45) !important; box-shadow: inset 0 0 0 4px var(--gold); animation: ei-puls 1.2s ease-in-out infinite; }
+.ei-scheibe { position: absolute; inset: 0; display: block; padding: 17%; border-radius: 14px; background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0) 55%), var(--glas); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.45), inset 0 -8px 16px rgba(0, 0, 0, 0.18); }
+.ei-scherben { display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(52px, calc(var(--w) * 0.1), 92px), 1fr)); gap: 10px; width: min(100%, 780px); padding: 12px; border-radius: 26px; background: rgba(255, 248, 232, 0.94); box-shadow: 0 5px 0 var(--papier-tief), 0 12px 24px rgba(10, 5, 30, 0.45); }
+.ei-scherbe { position: relative; aspect-ratio: 1; max-width: 104px; width: 100%; justify-self: center; transition: transform 0.15s ease-out, opacity 0.2s; }
+.ei-scherbe.ist-gewaehlt { transform: scale(1.14) rotate(-4deg); filter: drop-shadow(0 0 0 #fff) drop-shadow(0 8px 10px rgba(40, 20, 60, 0.45)); }
+.ei-scherbe.ist-gewaehlt .ei-scheibe { box-shadow: 0 0 0 5px var(--gold); }
+.ei-scherbe.ist-weg { opacity: 0.22; }
+.ei-scherbe.ist-ruf { animation: ei-froh 0.6s ease-out; }
+.ei.ist-flach .ei-buntfenster { width: calc(var(--h) * 0.86); }
+.ei.ist-flach .ei-buntfenster.ist-6 { width: calc(var(--h) * 1.24); }
+.ei.ist-flach .ei-scherben { width: min(38%, 300px); grid-template-columns: repeat(3, 1fr); }
+.ei.ist-hochkant .ei-scherben { grid-template-columns: repeat(3, 1fr); width: min(100%, 300px, calc(var(--h) * 0.44)); padding: 10px; }
+
+.ei-saal { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; padding: 0 12px 14px; }
+.ei-graumel { position: relative; width: min(calc(var(--h) * 0.52), calc(var(--w) * 0.62), 380px); aspect-ratio: 1; animation: ei-schweb 3.4s ease-in-out infinite; }
+.ei-graumel .ei-figur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; transition: opacity 0.9s; }
+.ei-graumel .ist-bunt { opacity: 0; }
+.ei-graumel.ist-froh { animation: ei-freude 0.6s ease-in-out 2; }
+.ei-feld > .ei-graumel { position: absolute; left: 50%; top: 0; margin-left: calc(min(var(--h) * 0.52, var(--w) * 0.62, 380px) / -2); }
+.ei-wunsch { position: absolute; right: -30%; top: -2%; width: 46%; aspect-ratio: 1; padding: 7%; border-radius: 50%; background: #fff; box-shadow: 0 8px 20px rgba(20, 10, 40, 0.4); opacity: 0; transform: scale(0.4); transition: opacity 0.25s, transform 0.35s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.ei-wunsch.ist-da { opacity: 1; transform: none; }
+.ei-wunsch::before { content: ""; position: absolute; left: -7%; bottom: 0; width: 24%; height: 24%; border-radius: 50%; background: #fff; }
+.ei-tropfen { display: block; width: 100%; height: 100%; }
+.ei-mischen { display: flex; align-items: center; gap: 16px; }
+.ei-topf { display: block; width: clamp(56px, calc(var(--h) * 0.14), 96px); aspect-ratio: 1; padding: 6px; border-radius: 50%; background: rgba(255, 248, 232, 0.92); box-shadow: 0 0 0 5px var(--eis); }
+.ei-topf.ist-blumen { box-shadow: 0 0 0 5px var(--blumen); }
+.ei-topf.ei-mitte { width: clamp(64px, calc(var(--h) * 0.17), 116px); box-shadow: 0 0 0 5px var(--gold); }
+.ei-topf.ist-froh { animation: ei-froh 0.7s ease-out; }
+.ei-farbwahl { display: flex; gap: clamp(12px, 3vw, 30px); }
+.ei-farbtropfen { width: clamp(82px, calc(var(--h) * 0.19), 132px); aspect-ratio: 1; padding: 10px !important; border-radius: 32px; background: var(--papier) !important; box-shadow: 0 6px 0 var(--papier-tief), 0 12px 22px rgba(20, 10, 40, 0.4); transition: transform 0.12s ease-out; }
+.ei-farbtropfen:active { transform: translateY(4px); }
+.ei-farbtropfen.ist-froh { background: #fff0b8 !important; }
+.ei.ist-flach .ei-saal { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: 120px; }
+.ei.ist-flach .ei-wunsch { width: 40%; right: -34%; }
+.ei.ist-flach .ei-graumel { grid-row: 1 / span 2; width: calc(var(--h) * 0.86); }
+
+/* --- Der Ausklang ------------------------------------------------------------------------------------- */
+.ei-ende { position: absolute; inset: 0; display: grid; place-items: center; align-content: end; padding: 0 12px 20px; }
+.ei-ende-paar { position: relative; display: flex; justify-content: center; width: min(100%, calc(var(--h) * 1.5)); }
+.ei-ende-paar .ei-einhorn { width: 46%; animation: ei-schweb 1.5s ease-in-out infinite; }
+.ei-ende-paar .ei-einhorn.ist-links { animation-name: ei-schweb-links; animation-delay: -0.7s; }
+@keyframes ei-schweb-links { 0%, 100% { transform: scaleX(-1) translateY(0); } 50% { transform: scaleX(-1) translateY(-12px); } }
+.ei-preis { position: absolute; left: 50%; top: 5%; width: min(calc(var(--h) * 0.34), calc(var(--w) * 0.4), 260px); aspect-ratio: 1; transform: translateX(-50%); }
+.ei-preis > :is(.ei-ding, .ei-figur) { position: absolute; inset: 0; width: 100%; animation: ei-preis 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) 0.4s both; }
+@keyframes ei-preis { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
+.ei-strahlen { position: absolute; inset: -42%; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 236, 150, 0.75) 0 12deg, transparent 12deg 24deg); -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 68%); mask-image: radial-gradient(circle, #000 20%, transparent 68%); animation: ei-kreis 16s linear infinite; }
+.ei-zur-insel { position: relative; width: 210px; height: 92px; border-radius: 48px; display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: -10px; animation: ei-puls 1.6s ease-in-out 1.4s infinite; }
+.ei-insel-bild { width: 88px; height: 62px; border-radius: 18px; background: center / cover; box-shadow: 0 0 0 3px #fff; }
+.ei-zur-insel .ei-pfeil { width: 40px; }
+.ei.ist-flach .ei-zur-insel { height: 66px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ei *, .ei *::before, .ei *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+}
+/* Auf der Bühne ist der Weg zurück nur ein Pfeil – ohne Wort. */
+.vr-seite.ist-buehne > .vr-kopf .mini-knopf-zurueck { width: 48px; height: 48px; min-height: 0; padding: 0; justify-content: center; font-size: 0; gap: 0; border-radius: 50%; background: rgba(53, 39, 90, 0.72); }
+.vr-seite.ist-buehne > .vr-kopf .mini-knopf-zurueck > :not(svg):not(:first-child) { display: none; }
+.vr-seite.ist-buehne > .vr-kopf .vr-rund { background: rgba(53, 39, 90, 0.72); }
+.ei :is(.ei-weiter, .ei-los) { flex: none; }
+body[data-page="einhorninsel"] .vr-stufen { grid-template-columns: 1fr; }

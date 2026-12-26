@@ -1,6 +1,7 @@
 /*
- * Die Spiele zu zweit im Browser – alle ausser Viererreihe, die ihre eigene,
- * gründlichere Prüfung hat (check-viererreihe.mjs).
+ * Die Spiele zu zweit im Browser – alle ausser Viererreihe und der
+ * Einhorninsel, die ihre eigene, gründlichere Prüfung haben
+ * (check-viererreihe.mjs, check-einhorninsel.mjs).
  * ---------------------------------------------------------------------------
  * Für jedes Spiel aus ZWEI (scripts/seiten-bauen.mjs), gegen den Emulator der
  * Realtime Database mit den echten Regeln (database.rules.json):
@@ -1185,7 +1186,9 @@ if (!(KK_SIEG.punkte.a > KK_SIEG.punkte.b)) befundeVorab.push(`Käsekästchen: D
 if (!KK_REMIS) befundeVorab.push("Käsekästchen: Kein Unentschieden gefunden");
 
 const GEWAEHLT = process.argv.slice(2);
-const ZU_PRUEFEN = ZWEI.filter((z) => z.seite !== "viererreihe" && (!GEWAEHLT.length || GEWAEHLT.includes(z.seite)));
+// Diese haben ihre eigene Prüfung (check-<seite>.mjs).
+const EIGENE_PRUEFUNG = ["viererreihe", "einhorninsel"];
+const ZU_PRUEFEN = ZWEI.filter((z) => !EIGENE_PRUEFUNG.includes(z.seite) && (!GEWAEHLT.length || GEWAEHLT.includes(z.seite)));
 
 // --- Innen ------------------------------------------------------------------------
 const EMULATOR = process.env.FIREBASE_DATABASE_EMULATOR_HOST;

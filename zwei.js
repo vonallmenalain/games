@@ -369,7 +369,9 @@
    * Gemeinsam für den Computer und das Duell. spieler: { a: {name, zahl},
    * b: {name, zahl} }, text, dran, ich, knoepfe – was die Partie gerade sagt.
    */
-  function partieBauen({ beiZug }) {
+  // rahmen: was ein Spiel mit eigener Bühne (eigeneBuehne) selbst auslösen
+  // darf, weil Leiste, Satz und Knöpfe dort nicht zu sehen sind.
+  function partieBauen({ beiZug, rahmen = {} }) {
     const wirt = el("section", `vr-partie zw-${S.spiel.id}`);
     const oben = el("div", "vr-leiste");
     const karte = (sitz) => {
@@ -401,7 +403,7 @@
       if (!dazu) return satzJetzt;
       return /[.!?…]$/.test(satzJetzt.trim()) ? `${satzJetzt} ${dazu}` : `${satzJetzt}. ${dazu}`;
     }, { titel: "Vorlesen, was gerade los ist", klasse: "vr-satz-laut" });
-    const brett = S.spiel.brett({ zug: beiZug, ton, el, knopf, steinZeichen, ruhig, vorlesen });
+    const brett = S.spiel.brett({ zug: beiZug, ton, el, knopf, steinZeichen, ruhig, vorlesen, rahmen });
     const unten = el("div", "vr-knoepfe");
     // Im Turnier, wenn das Gegenüber gegangen ist und jemand ein neues Spiel
     // eröffnet hat: der Weg dorthin, über dem Brett (duellRufZeigen).
@@ -448,11 +450,13 @@
   // ---------------------------------------------------------------------------
   // Der Rahmen der Seite: oben der Weg zurück, der Name, das Vollbild
   // ---------------------------------------------------------------------------
-  function kopfBauen() {
+  function kopfBauen(buehne = false) {
     const kopf = el("header", "vr-kopf");
     const links = el("div", "vr-kopf-links");
     const zurueck = mini()?.leiste?.()?.[0];
     if (zurueck) links.append(zurueck);
+    // Auf der eigenen Bühne führt der Weg zurück zuerst ins Menü des Spiels.
+    if (buehne) links.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); geh({}); }, true);
     const marke = el("a", "vr-marke");
     marke.href = `/${S.spiel.seite}`;
     marke.append(el("span", "vr-marke-bild"), el("span", "vr-marke-wort", titel()));
@@ -470,7 +474,11 @@
     S.ansicht = name;
     S.wirt.innerHTML = "";
     S.wirt.dataset.ansicht = name;
-    S.wirt.append(kopfBauen(), ...inhalt);
+    // Spiele mit eigener Bühne füllen den ganzen Bildschirm (einhorninsel.js):
+    // Kopfzeile schwebt darüber, alles andere zeigt das Spiel selbst.
+    const buehne = Boolean(S.spiel.eigeneBuehne) && ["computer", "duell"].includes(name);
+    S.wirt.classList.toggle("ist-buehne", buehne);
+    S.wirt.append(kopfBauen(buehne), ...inhalt);
   }
 
   // ---------------------------------------------------------------------------
@@ -631,9 +639,10 @@
     let pc = null;
     if (S.spiel.stufen) {
       pc = el("section", "vr-karte vr-karte-pc");
-      const pcTitel = el("h2", "vr-karte-titel", "Gegen den Computer");
+      const pcWort = S.spiel.stufenTitel || "Gegen den Computer";
+      const pcTitel = el("h2", "vr-karte-titel", pcWort);
       const stufenText = Object.values(S.spiel.stufen).map((st) => `${st.name}: ${st.satz}`).join(". ");
-      pcTitel.append(" ", vorlesen(`Gegen den Computer. Such dir eine Stufe aus. ${stufenText}.`, { titel: "Die Stufen vorlesen" }));
+      pcTitel.append(" ", vorlesen(S.spiel.stufenTitel ? `${pcWort}. ${stufenText}.` : `Gegen den Computer. Such dir eine Stufe aus. ${stufenText}.`, { titel: "Die Stufen vorlesen" }));
       pc.append(pcTitel);
       const stufen = el("div", "vr-stufen");
       const b = bilanzen();
@@ -737,13 +746,14 @@
       live.append(weiter);
     }
 
-    // Im Turnier steht «zu zweit» oben – darum geht es dort. Sonst der
-    // Computer zuerst.
+    // Im Turnier steht «zu zweit» oben – darum geht es dort, und bei Spielen,
+    // die für zwei Geräte gemacht sind (liveZuerst). Sonst der Computer zuerst.
+    const liveOben = TURNIER || !pc || S.spiel.liveZuerst;
     seite.append(kopf);
     if (wer) seite.append(wer);
-    if (TURNIER || !pc) seite.append(live);
+    if (liveOben) seite.append(live);
     if (pc) seite.append(pc);
-    if (!TURNIER && pc) seite.append(live);
+    if (!liveOben) seite.append(live);
     ansicht("menue", seite);
     document.title = `${titel()} · arcade`;
 
@@ -873,7 +883,7 @@
     S.stufe = stufe;
     S.computer = { roh: "", beginnt: "a", nr: 0, saat: neueSaat() };
     computerHalt();
-    computerAnsicht = partieBauen({ beiZug: (zug) => computerZug(zug, "a") });
+    computerAnsicht = partieBauen({ beiZug: (zug) => computerZug(zug, "a"), rahmen: { nochmal: computerNochmal } });
     ansicht("computer", computerAnsicht.knoten);
     document.title = `${S.spiel.stufen[stufe].name} · ${titel()} · arcade`;
     nachComputerStand();
@@ -1372,7 +1382,7 @@
     if (S.ansicht !== "duell" || !duellAnsicht) {
       // Wer gewartet hat, hört, dass jemand da ist.
       const ausLobby = S.sitz === "a" && Boolean(S.wirt.querySelector(".vr-warten"));
-      duellAnsicht = partieBauen({ beiZug: duellZug });
+      duellAnsicht = partieBauen({ beiZug: duellZug, rahmen: { nochmal: duellNochmal, teilen: (meldung) => teilen(meldung) } });
       ansicht("duell", duellAnsicht.knoten);
       letzterStand = null;
       if (ausLobby) ton("da");
@@ -1436,7 +1446,7 @@
       ich: S.sitz,
       knoepfe,
       ende: st.ende,
-      bild: { zuege: st.zuege, roh: st.roh, lage: st.lage, beginnt: st.beginnt, saat: st.saat, nr: st.nr, dran, ich: S.sitz, aus: Boolean(st.ende), modus: "duell", raum: S.raum, namen: { a: d.a?.name || "…", b: d.b?.name || "…" } },
+      bild: { zuege: st.zuege, roh: st.roh, lage: st.lage, beginnt: st.beginnt, saat: st.saat, nr: st.nr, dran, ich: S.sitz, aus: Boolean(st.ende), modus: "duell", raum: S.raum, namen: { a: d.a?.name || "…", b: d.b?.name || "…" }, weg: { a: weg("a"), b: weg("b") } },
     });
     letzterStand = { nr: st.nr, roh: st.roh, ende: st.ende };
     duellRufZeigen();

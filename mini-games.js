@@ -957,6 +957,7 @@
     { id: "weichensteller", seite: "weichensteller", titel: "Weichensteller" },
     { id: "raumschiff", seite: "raumschiff", titel: "Raumschiff-Crew" },
     { id: "garten", seite: "garten", titel: "Gemüsegarten" },
+    { id: "einhorninsel", seite: "einhorninsel", titel: "Einhorninsel", zusammen: true },
   ];
   const ZWEI_NACH_ID = new Map(ZWEI_SPIELER.map((s) => [s.id, s]));
 
@@ -5737,6 +5738,11 @@
       all.append(el("span", "ar-rs-stein ist-1"), el("span", "ar-rs-stein ist-2"), el("span", "ar-rs-stern", "\u2605"), schiff);
       bild.append(all);
     },
+    einhorninsel(bild) {
+      const insel = el("span", "ar-ei-insel");
+      insel.style.backgroundImage = 'url("bilder/einhorninsel/kachel.webp?v=1")';
+      bild.append(insel);
+    },
     garten(bild) {
       const garten = el("span", "ar-gg-garten");
       ["\u{1F955}", "\u{1F331}", "\u{1F345}", "\u{1F33F}"].forEach((z) => garten.append(el("span", "ar-gg-beet", z)));
@@ -5752,7 +5758,7 @@
     const k = el("a", `ar-vr-kachel zw-kachel-${id}${gross ? " ist-gross" : ""}`);
     k.dataset.zwei = id;
     k.href = turnierId ? `/${spiel.seite}?turnier=${encodeURIComponent(turnierId)}` : `/${spiel.seite}`;
-    k.title = `${spiel.titel} – ${spiel.stufen === false ? "zu zweit" : "gegen den Computer oder live zu zweit"}`;
+    k.title = `${spiel.titel} – ${spiel.zusammen ? "ein Abenteuer zu zweit" : spiel.stufen === false ? "zu zweit" : "gegen den Computer oder live zu zweit"}`;
     k.setAttribute("aria-label", k.title);
     const bild = el("span", "ar-vr-bild");
     bild.setAttribute("aria-hidden", "true");
