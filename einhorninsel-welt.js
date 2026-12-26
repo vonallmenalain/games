@@ -885,7 +885,9 @@
     // Tore mit mehreren Platten bleiben offen, wenn alle einmal gedrückt waren.
     for (const g of W.gruppen) if (TORE.includes(g.art) && !wert(W, g.id)) { const t = W.karte.tore?.[g.art]; if (t && (t.bleibt || t.schalter || t.monster) && torOffen(W, g)) { setze(W, g.id, 1, W.lokal[0]); melde(W, "auf", { x: g.x, y: g.y, sperre: g.art, nr: g.nr }); } }
     if (!W.fertig && zielOffen(W)) {
-      if (!W.zielGemeldet) { W.zielGemeldet = true; melde(W, "zieloffen", { x: W.ziel.x, y: W.ziel.y }); }
+      // Gibt es gar nichts zu sammeln, ist das Ziel von Anfang an offen – dann
+      // wird nichts gemeldet.
+      if (!W.zielGemeldet) { W.zielGemeldet = true; if (W.zeit > 1) melde(W, "zieloffen", { x: W.ziel.x, y: W.ziel.y }); }
       if (W.spieler.every((p) => p.da && !p.muede && weit(p, W.ziel) < 1.7)) { W.fertig = true; melde(W, "fertig", {}); }
     }
   }

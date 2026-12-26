@@ -1472,7 +1472,7 @@
       aussehenNeu() { tiereLaden(); pfeilTier.aussehen(ctx.aussehen(lokal[0] === 1 ? 0 : 1)); hudAlt = ""; },
       geldNeu() { hudAlt = ""; },
       pause(an, wo = "") { angehalten = an; tastenLos(); lokal.forEach((f) => { W.spieler[f].pfad = null; W.spieler[f].wo = an && insel ? wo || "haus" : ""; if (an) W.spieler[f].schutzBis = W.zeit + 9999; else W.spieler[f].schutzBis = W.zeit + 1.5; }); wirt.classList.toggle("ist-pause", an); },
-      rat, aktiv: () => aktiv,
+      rat, landschaft, aktiv: () => aktiv,
       gehe(ort) { const h = W.orte.find((q) => q.ort === ort); const P = W.spieler[o.allein ? aktiv : lokal[0]]; if (!h || !P) return false; willHaus = ort; return E.geheZu(W, P, h.x, h.y + 1.2); }, vorspulen: (sek) => { for (let i = 0; i < sek * 20; i += 1) schrittUndBild(0.05, false); },
       kamera: () => kamera, feld: () => T / dpr,
       weg() {

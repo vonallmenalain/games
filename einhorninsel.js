@@ -1007,14 +1007,14 @@
         szene = bauen();
         knoten.classList.toggle("ist-buch", Boolean(szene.geschichte));
         knoten.classList.toggle("ist-frei", Boolean(szene.frei));
-        heim.hidden = s.phase !== "kapitel" || ctx.zuschauer();
         rollenZeigen();
         punkteZeigen();
         messen();
         musikStellen();
         ruheUhr();
       }
-      if (s.phase === "kapitel") heim.hidden = Boolean(s.ergebnis) || ctx.zuschauer();
+      heim.hidden = s.phase !== "kapitel" || Boolean(s.ergebnis) || ctx.zuschauer();
+      knoten.classList.toggle("hat-heim", !heim.hidden);
       szene.zeichne(s);
     }
     function punkteZeigen() {

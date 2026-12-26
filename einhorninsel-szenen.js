@@ -59,7 +59,7 @@
   function zauberfolge(ctx, k0) {
     const ich = () => ctx.figur();
     const wirt = el("div", "ei-folgezauber");
-    const reiheZ = el("div", "ei-zauberreihe");
+    const reiheZ = el("div", `ei-zauberreihe${k0.folge.length > 6 ? " ist-lang" : ""}`);
     const plaetze = k0.folge.map((m) => {
       const p = el("span", "ei-zauberplatz");
       reiheZ.append(p);

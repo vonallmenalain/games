@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-26-2";
+export const FASSUNG = "2026-12-26-3";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -1145,9 +1145,9 @@ export const ZWEI = [
   },
   {
     seite: "einhorninsel", titel: "Einhorninsel", gross: "bilder/einhorninsel",
-    js: ["echtzeit.js", "einhorninsel-texte.js", "einhorninsel-logik.js", "einhorninsel-bild.js", "einhorninsel-szenen.js", "einhorninsel.js"],
-    text: "Einhorninsel: Ein Abenteuer zu zweit in fünf Kapiteln. Graumel hat der Insel alle Farben genommen – zwei Einhörner holen sie zurück, aber nur zusammen: durchs Labyrinth, in der Waldklinik, zwischen Tag und Nacht, über den Wolken und im Schattenschloss. Alles wird vorgelesen. Live auf zwei Geräten oder zusammen an einem.",
-    kurz: "Ein Abenteuer zu zweit: Holt der Insel ihre Farben zurück.",
+    js: ["echtzeit.js", "einhorninsel-texte.js", "einhorninsel-logik.js", "einhorninsel-bild.js", "einhorninsel-karten.js", "einhorninsel-welt.js", "einhorninsel-buehne.js", "einhorninsel-szenen.js", "einhorninsel-ritt.js", "einhorninsel-stall.js", "einhorninsel.js"],
+    text: "Einhorninsel: Ein grosses Abenteuer zu zweit. Lauft frei über die Insel, zähmt freche Murrlinge und holt die sechs Magiesteine zurück – jedes Einhorn kann drei Magien, nur zusammen schafft ihr es. Mit Stall, Sattlerei und Reitplatz. Alles wird vorgelesen. Live auf zwei Geräten oder zusammen auf einem.",
+    kurz: "Offene Insel, sechs Magien, ein eigener Stall – zu zweit.",
   },
 ];
 
