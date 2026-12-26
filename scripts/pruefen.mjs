@@ -18,6 +18,8 @@ import { fileURLToPath } from "node:url";
 import { SPIELE, FASSUNG, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, ZWEI, zweiSkripte } from "./seiten-bauen.mjs";
 import vm from "node:vm";
 import { pruefeBericht, loeschWahl, loeschGrenze, BERICHT_MAX, ARCHIV, archivId, archivFassung } from "./anti-cheat-schreiben.mjs";
+import { kapitelZug, partieZug, flugPlan, labZug, labZiele } from "./einhorninsel-loesung.mjs";
+import { kennung as eiKennung, texteLesen as eiTexteLesen } from "./einhorninsel-stimme.mjs";
 import { merkmale, sieben, entwurf, ladeGeist, zahlengleisZahlen } from "./anti-cheat.mjs";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -2115,7 +2117,7 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
   // zehnte Mal durch (in der CI gesehen: 5 von 8). Käsekästchen seit dem
   // 16.12.2026: «Schwer schlägt Mittel» kam mit echtem Zufall einmal auf 9 von
   // 16 (Schwelle 10) – mit festem Zufall sind es 15.
-  const FESTER_ZUFALL = ["kaesekaestchen", "muehle", "bohnen", "wolf", "ratetier", "brueckenschlag", "kippen", "rechnen", "leiter", "baumeister", "echo", "kanu", "weichensteller", "raumschiff", "garten"];
+  const FESTER_ZUFALL = ["kaesekaestchen", "muehle", "bohnen", "wolf", "ratetier", "brueckenschlag", "kippen", "rechnen", "leiter", "baumeister", "echo", "kanu", "weichensteller", "raumschiff", "garten", "einhorninsel"];
   const kunst = miniJs.match(/const ZWEI_KUNST = \{([\s\S]*?)\n  \};/)?.[1] || "";
   for (const z of ZWEI) {
     const id = ZWEI_IN_MINI.find((m) => m.seite === z.seite)?.id;
@@ -3523,6 +3525,115 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     pruefe(`Gemüsegarten: Gute Gärtnerinnen füllen den Korb fast immer (${gut} von 30), wer nie erntet, nie (${schlecht} von 30)`, gut >= 28 && schlecht === 30);
     const grade = [0, 1, 2, 4, 9].map((nr) => GG.fuerPruefung.gradVon(GG.neuePartie(null, { nr }).saat, null));
     pruefe(`Gemüsegarten: Zu zweit wird es mit jeder zweiten Partie mehr Gemüse (Grad ${grade.join(",")})`, grade.join(",") === "0,0,1,2,3");
+  }
+
+  // Einhorninsel (einhorninsel*.js, eine Geschichte in fünf Kapiteln): Der
+  // Automat (einhorninsel-loesung.mjs) spielt jedes Kapitel ganz durch, die
+  // Labyrinthe haben keine Sackgasse und brauchen beide, jeder Satz ist
+  // aufgenommen.
+  const EI = angemeldet.einhorninsel;
+  pruefe("Einhorninsel: gibt Logik und Texte zum Prüfen her", Boolean(EI?.fuerPruefung?.L && EI.fuerPruefung.T));
+  if (EI?.fuerPruefung) {
+    const { L, T } = EI.fuerPruefung;
+    const vor = (kap) => (1 << (kap - 1)) - 1;
+    // Eine ganze Partie eines Kapitels, zu zweit oder auf einem Gerät.
+    const spiele = (kap, saat, { stufe = null, etappe = null } = {}) => {
+      const s = L.anfang(saat, stufe);
+      const zuege = [];
+      const geht = (z) => { if (!z || !/^[ab][A-Za-z0-9_-]{1,40}$/.test(z) || !L.geht(s, z) || !L.anwenden(s, z)) return false; zuege.push(z); return true; };
+      if (!geht(`aV0-0-0-${vor(kap)}-00000`) || !geht("bV0-0-0-0-00000")) return { s, zuege, ok: false };
+      for (let i = 0; !s.ende; i += 1) {
+        if (i > 1500) return { s, zuege, ok: false };
+        let z = partieZug(L, s, { kapitel: kap, etappe });
+        if (!z && s.kap === 4) {
+          const plan = flugPlan(L, s.k);
+          for (const [figur, code] of plan.zuege) if (!geht(L.sitzVon(s, figur) + code)) return { s, zuege, ok: false };
+          z = `aE${plan.ende}`;
+        }
+        if (!geht(z)) return { s, zuege, ok: false };
+      }
+      return { s, zuege, ok: s.fort === (vor(kap) | (1 << (kap - 1))) };
+    };
+    const NAMEN = [null, "Das verirrte Fohlen", "Die Klinik im Wald", "Das Tal von Tag und Nacht", "Flug über die Wolken", "Das Schattenschloss"];
+    let laengste = 0;
+    for (let kap = 1; kap <= 5; kap += 1) {
+      let gut = 0;
+      let gleich = 0;
+      for (let n = 1; n <= 24; n += 1) {
+        const saat = n * 7919;
+        const p = spiele(kap, saat, { stufe: n % 4 === 0 ? "zusammen" : null });
+        if (p.ok) gut += 1;
+        laengste = Math.max(laengste, p.zuege.join(".").length);
+        // Dieselben Züge geben auf jedem Gerät dieselbe Lage.
+        const l = EI.lage(p.zuege, { roh: p.zuege.join("."), beginnt: "b", saat, stufe: n % 4 === 0 ? "zusammen" : null });
+        if (l.ende === "g" && JSON.stringify(l.s.k) === JSON.stringify(p.s.k)) gleich += 1;
+      }
+      pruefe(`Einhorninsel, Kapitel ${kap} (${NAMEN[kap]}): mit jeder Saat zu schaffen (${gut} von 24), jedes Gerät rechnet dasselbe (${gleich})`, gut === 24 && gleich === 24);
+    }
+    pruefe(`Einhorninsel: Eine Partie passt in die Datenbank (längste ${laengste} von 20000 Zeichen)`, laengste > 100 && laengste < 5000);
+
+    // Die Labyrinthe: aus jeder Lage, in die Kinder geraten, geht es weiter.
+    let labyrinthe = 0;
+    let allein = 0;
+    let lagen = 0;
+    let sackgassen = 0;
+    L.LABYRINTHE.forEach((etappe, e) => etappe.forEach((zeilen, i) => {
+      labyrinthe += 1;
+      const karte = L.lab.karteLesen(zeilen);
+      const anfang = () => ({ felder: karte.felder, ziel: karte.ziel, ort: [...karte.start], wolken: [...karte.wolken], sterne: [...karte.sterne], fohlen: karte.fohlen === null ? null : { ort: karte.fohlen, folgt: null }, gesammelt: 0, nr: 0, weg: null, geschafft: false });
+      for (const nur of [0, 1]) if (L.lab.loesen(anfang(), { ziele: labZiele(L, anfang()), nur })) allein += 1;
+      for (let saat = 1; saat <= 10; saat += 1) {
+        const r = L.zufall(saat * 31 + e * 7 + i);
+        const ganz = (m) => Math.floor(r() * m);
+        const k = anfang();
+        for (let n = 5 + ganz(40); n > 0 && !k.geschafft; n -= 1) {
+          const f = ganz(2);
+          const alle = [...L.lab.wege(k, f).keys()].filter((x) => x !== k.ort[f]);
+          const gute = alle.filter((x) => labZiele(L, k).has(x));
+          const wahl = gute.length && r() < 0.6 ? gute : alle;
+          if (wahl.length) L.KAPITEL[1].zug(k, f, `G${wahl[ganz(wahl.length)]}`);
+        }
+        if (k.geschafft) continue;
+        lagen += 1;
+        if (!labZug(L, k)) sackgassen += 1;
+      }
+    }));
+    pruefe(`Einhorninsel: Kein Labyrinth geht allein (${allein} von ${labyrinthe}), und keines hat eine Sackgasse (${sackgassen} in ${lagen} zufälligen Lagen)`, labyrinthe >= 6 && lagen > 40 && allein === 0 && sackgassen === 0);
+
+    // Verlieren kann man nie: Auch wer im Flug gar nicht steuert, kommt an –
+    // nach jedem verpassten Dorf zählt es grosszügiger, es dauert nur länger.
+    let ankommen = 0;
+    for (let n = 1; n <= 15; n += 1) {
+      const k = { ...L.KAPITEL[4].start(n % 3, L.zufall(n * 7919)), los: true };
+      const st = L.flug.start(k);
+      while (st.ende === null && st.tick < L.FLUG_MAX) L.flug.schritt(st, k);
+      if (st.ende !== null && st.ende < 4000) ankommen += 1;
+    }
+    pruefe(`Einhorninsel: Auch ohne einen einzigen Tipp kommt der Flug an (${ankommen} von 15)`, ankommen === 15);
+
+    const s0 = L.anfang(7919, null);
+    for (const z of [`aV0-0-0-${vor(2)}-00000`, "bV0-0-0-0-00000"]) L.anwenden(s0, z);
+    while (s0.phase !== "kapitel") L.anwenden(s0, partieZug(L, s0, { kapitel: 2 }));
+    const arzt = L.sitzVon(s0, s0.k.arzt);
+    const helfer = L.sitzVon(s0, 1 - s0.k.arzt);
+    const zutat = kapitelZug(L, 2, s0.k)[1];
+    pruefe("Einhorninsel: In der Klinik legt nur die Ärztin in den Kessel; wer im Buch liest, sagt es ihr",
+      L.geht(s0, arzt + zutat) && !L.geht(s0, helfer + zutat) && !L.geht(s0, `${arzt}Z99`));
+    const verboten = ["", "a", "x1", "aQ9", "aW99999", "aG-1", "aG999", "bE5", "aT1_99", "aK9-0"];
+    let gekippt = 0;
+    for (const z of verboten) { try { if (L.geht(structuredClone(s0), z)) gekippt += 1; } catch { gekippt += 1; } }
+    pruefe(`Einhorninsel: Unsinnige Züge gelten nicht und werfen nichts um (${gekippt} von ${verboten.length})`, gekippt === 0);
+
+    // Die Stimme: jeder Satz ist aufgenommen, und zwar der, der dasteht.
+    const texte = eiTexteLesen();
+    const liste = JSON.parse(lies("bilder/einhorninsel/stimme.json"));
+    const ids = Object.keys(texte.TEXTE);
+    const ohneStimme = ids.filter((id) => liste[id] !== eiKennung(texte, id) || !existsSync(path.join(WURZEL, "bilder", "einhorninsel", `s-${id}.mp3`)));
+    pruefe(`Einhorninsel: Jeder der ${ids.length} Sätze ist aufgenommen, so wie er dasteht (sonst: node scripts/einhorninsel-stimme.mjs)${ohneStimme.length ? ` – fehlt: ${ohneStimme.slice(0, 8).join(", ")}` : ""}`, ids.length > 150 && ohneStimme.length === 0);
+    const zuviel = readdirSync(path.join(WURZEL, "bilder", "einhorninsel")).filter((f) => /^s-.*\.mp3$/.test(f) && !ids.includes(f.slice(2, -4)));
+    pruefe(`Einhorninsel: keine Aufnahme zu viel${zuviel.length ? ` (${zuviel.join(", ")})` : ""}`, zuviel.length === 0);
+    const inGeschichten = Object.values(T.GESCHICHTEN).flat().map((x) => x.text);
+    pruefe("Einhorninsel: Jede Geschichte erzählt nur Sätze, die es gibt", inGeschichten.length > 10 && inGeschichten.every((id) => T.TEXTE[id]));
   }
 
   // Der Computer, ohne Browser: Er erkennt vier in jeder Richtung, setzt nur

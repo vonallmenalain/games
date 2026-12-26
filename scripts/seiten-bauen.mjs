@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-25-5";
+export const FASSUNG = "2026-12-26-1";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -1010,6 +1010,7 @@ ${skripte(liveSkripte())}
  *
  *   seite   Datei und Adresse, zugleich das, was am body steht
  *   js      die Skripte des Spiels, nach zwei.js
+ *   gross   der Ordner mit grossen Bildern und Klängen (grosseDateien)
  */
 export const ZWEI = [
   {
@@ -1141,6 +1142,12 @@ export const ZWEI = [
     seite: "garten", titel: "Gemüsegarten", js: ["garten.js"],
     text: "Gemüsegarten: Zusammen! Abwechselnd säen, giessen, ernten und Schnecken wegtragen – in der Nacht wächst, was Wasser hat. Füllt den Korb, bevor die Tage um sind. Mit dem Computer als Partner oder live zu zweit.",
     kurz: "Säen, giessen, ernten – zusammen.",
+  },
+  {
+    seite: "einhorninsel", titel: "Einhorninsel", gross: "bilder/einhorninsel",
+    js: ["echtzeit.js", "einhorninsel-texte.js", "einhorninsel-logik.js", "einhorninsel-bild.js", "einhorninsel-szenen.js", "einhorninsel.js"],
+    text: "Einhorninsel: Ein Abenteuer zu zweit in fünf Kapiteln. Graumel hat der Insel alle Farben genommen – zwei Einhörner holen sie zurück, aber nur zusammen: durchs Labyrinth, in der Waldklinik, zwischen Tag und Nacht, über den Wolken und im Schattenschloss. Alles wird vorgelesen. Live auf zwei Geräten oder zusammen an einem.",
+    kurz: "Ein Abenteuer zu zweit: Holt der Insel ihre Farben zurück.",
   },
 ];
 
@@ -1341,8 +1348,8 @@ export function spielDateien() {
 // kleineren.
 export function grosseDateien() {
   const raus = {};
-  for (const { seite, js, gross } of SPIELE.filter((s) => s.gross)) {
-    const stand = /STAND = "(\?v=\d+)"/.exec(readFileSync(path.join(WURZEL, js), "utf8"))?.[1];
+  for (const { seite, js, gross } of [...SPIELE, ...ZWEI].filter((s) => s.gross)) {
+    const stand = [js].flat().map((datei) => /STAND = "(\?v=\d+)"/.exec(readFileSync(path.join(WURZEL, datei), "utf8"))?.[1]).find(Boolean);
     if (!stand) throw new Error(`${js}: STAND = "?v=…" fehlt`);
     const dateien = readdirSync(path.join(WURZEL, gross)).filter((d) => /\.(webp|mp3|bin)$/.test(d) && !/-g\.webp$/.test(d)).sort();
     raus[seite] = { ordner: `/${gross}/`, stand, dateien: dateien.map((d) => `./${gross}/${d}`) };

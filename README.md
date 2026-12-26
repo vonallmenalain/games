@@ -58,6 +58,7 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     weichensteller.html   Weichensteller, erzeugt
     raumschiff.html       Raumschiff-Crew, erzeugt
     garten.html           Gemüsegarten, erzeugt
+    einhorninsel.html     Einhorninsel, erzeugt
     admin.html            der Adminbereich, erzeugt
     app.webmanifest       erzeugt
     service-worker.js     erzeugt
@@ -144,6 +145,12 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                           die Simulation in Ticks, ein Computer als Partner
     garten.js             Gemüsegarten: neun Beete, Tag und Nacht, Wetter,
                           Schnecken, ein Computer als Partner
+    einhorninsel.js       Einhorninsel: die Bühne, der Spielstand, das
+                          Vorlesen, Stall, Karte und Geschichte
+    einhorninsel-logik.js  die Regeln der fünf Kapitel, ohne Bild
+    einhorninsel-szenen.js  wie die Kapitel aussehen und sich bedienen lassen
+    einhorninsel-bild.js  ihre Bilder, die Stimme, Musik und Klänge
+    einhorninsel-texte.js  alles, was gesprochen wird
     live-spiel.js         ein Spiel als Runde eines Multiplayers: Countdown,
                           gemeinsamer Start, Punkte melden, Zeitende
     game-shell.js         die gemeinsame Bühne: Leiste, Zeitbalken,
@@ -186,6 +193,12 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                                Computer und ein Duell mit drei Geräten
     scripts/check-zwei.mjs     spielt jedes andere Spiel zu zweit im Browser:
                                Computer, Duell, Startseite, Turnier
+    scripts/check-einhorninsel.mjs  spielt die Einhorninsel zu zweit durch,
+                               mit echten Klicks
+    scripts/einhorninsel-loesung.mjs  kennt zu jeder Lage der Einhorninsel den
+                               nächsten guten Zug (für die Prüfungen)
+    scripts/einhorninsel-stimme.mjs  nimmt ihre Sätze auf (nur neue und
+                               geänderte)
     scripts/check-zuschauen.mjs  schaut den anderen zu, in jedem Spiel, in dem
                                man ausscheidet, und vergleicht die Bilder
     scripts/test-rules.mjs     spielt die Regeln im Emulator durch
@@ -11863,6 +11876,7 @@ Gerät:
 | Weichensteller | `/weichensteller` | `echtzeit.js`, `weichensteller.js` |
 | Raumschiff-Crew | `/raumschiff` | `echtzeit.js`, `raumschiff.js` |
 | Gemüsegarten | `/garten` | `garten.js` |
+| Einhorninsel | `/einhorninsel` | `echtzeit.js`, `einhorninsel*.js` |
 
 Keine Spiele der Tabelle – sie haben keine Bestenliste, weil es keine eine
 Zahl gibt, bei der grösser besser wäre, und sie laufen nicht auf der
@@ -12720,6 +12734,61 @@ den Korb (fast) immer; wer nie erntet, nie. Ein Zug ist «P4» (säen in Beet
 4), «G4» (giessen), «E4» (ernten) oder «S4» (Schnecke weg) – immer das, was
 das Beet gerade braucht. Bilanz: `garten.bilanz`.
 
+**Einhorninsel** (`einhorninsel*.js`, miteinander – kein einzelnes Spiel,
+sondern eine Geschichte in fünf Kapiteln über mehrere Abende): Der Schatten
+Graumel hat der Insel alle Farben genommen. Zwei Einhörner holen sie zurück,
+das Eis-Einhorn und das Blumen-Einhorn – und nur zusammen. Gedacht für
+Geschwister, von denen eines noch nicht liest: Alles wird vorgelesen, zum
+Spielen muss niemand lesen, und verlieren kann man nicht. Ein falscher Tipp
+hat eine lustige Folge (das Einhorn hickst Seifenblasen), dann geht es weiter.
+
+| Kapitel | Was die beiden tun |
+|---|---|
+| 1 Das verirrte Fohlen | Labyrinth: Das eine Einhorn lässt Flüsse gefrieren, das andere öffnet Rosenhecken – immer nur, solange es auf seinem Stein steht. Schattenwolken gehen nur weg, wenn beide danebenstehen |
+| 2 Die Klinik im Wald | Eine sieht das kranke Einhorn und den Kessel, die andere hat das Zauberbuch: Beschreib die Flecken, dann findet sie das Rezept |
+| 3 Das Tal von Tag und Nacht | Dasselbe Tal, bei der einen Tag, bei der anderen Nacht: Samen und Sterne, ein Tor mit einer geheimen Reihenfolge, ein Pfad, auf dem jede andere Steine sieht |
+| 4 Flug über die Wolken | In Echtzeit: Beide ziehen eine Kutsche und fliegen auf dieselbe Höhe, damit ein Dorf leuchtet; Gewitterwolken, und im Nebel sieht jede nur die Wolken der anderen |
+| 5 Das Schattenschloss | Zwei Turmzimmer, durch die Wand hört man sich: Laternen und Hebel, ein Zauberspiegel, Zahlenräder, ein zerbrochenes Fenster – und zuletzt Farben mischen für Graumel |
+
+Jedes Kapitel hat sechs Etappen, der Flug drei. Wer hinschaut und wer
+handelt, wechselt. Nach jedem Kapitel wird ein Stück der Insel wieder bunt,
+und in den Stall zieht etwas Neues ein: das Fohlen, Blumenkränze, Decken,
+Flügel, Kronen. Ein Kapitel muss man fertig haben, bevor das nächste
+aufgeht; fertige kann man jederzeit nochmals spielen.
+
+*Der Spielstand* liegt auf jedem Gerät (`localStorage`,
+`einhorninsel.stand`): Name, Mähne, welches Einhorn, welche Kapitel
+geschafft sind und bei welcher Etappe ein angefangenes steht. Beim Anfang
+einer Partie legen beide Geräte ihn von selbst auf den Tisch (Zug «V…»,
+`auto` in `zwei.js`), und es gilt der weitere von beiden. So geht es morgen
+weiter, auch wenn das eine Tablet neu ist.
+
+*Vorlesen:* Zwei Tablets nebeneinander, die dasselbe sagen, wären ein
+Durcheinander. Darum liest nur eines die Geschichte vor – das Gerät, das
+eröffnet hat; das Buch in der Sprechblase schaltet es um. Was nur ein Kind
+wissen soll («Du siehst die Laternen»), sagt immer sein eigenes Gerät. Der
+Pfeil in der Sprechblase wiederholt den letzten Satz, ein Tipp auf den
+Stern Funkel gibt einen Rat. Ist das andere Kind weg, wird auch das
+angesagt. Die Sätze stehen in `einhorninsel-texte.js`, die Aufnahmen in
+`bilder/einhorninsel/` (`s-<id>.mp3`, Google Chirp 3 HD: Sulafat erzählt,
+Leda ist Funkel, Enceladus Graumel). Wer einen Satz ändert, lässt
+`GOOGLE_TTS_API_KEY=… node scripts/einhorninsel-stimme.mjs` laufen; es nimmt
+nur auf, was neu ist (`stimme.json` merkt sich, was in welcher Aufnahme
+steckt), und `pruefen.mjs` meldet jeden Satz, dessen Aufnahme nicht stimmt.
+
+*Auf einem Gerät* (`/einhorninsel?gegen=zusammen`, im Menü «Auf einem
+Gerät»): Die zwei Köpfe am Rand wechseln die Seite. Das ist auch der Weg,
+ein Kapitel allein auszuprobieren; aus dem Adminbereich (▶, `?von=admin`)
+sind dabei alle Kapitel und Etappen offen.
+
+Ein Zug beginnt mit dem Sitz (`a` oder `b`), dann kommt, was geschieht:
+«aG23» (im Labyrinth auf Feld 23), «bZ4» (Zutat 4 in den Kessel), «aT37_5»
+(im Flug, Tick 37, auf Höhe 5). Alles Zufällige kommt aus der Saat, und der
+ganze Stand entsteht aus den Zügen – ein neu geladenes Tablet ist gleich
+wieder am selben Ort. Der Flug läuft wie das Kanu in Ticks (`echtzeit.js`);
+nach jedem verpassten Dorf zählt es ein wenig grosszügiger, darum kommt man
+immer an.
+
 **Zu zweit, live.** Jede auf dem eigenen Gerät. «Neues Spiel eröffnen» legt
 einen Raum an – zehn Zeichen in der Adresse, nicht zu erraten – und dazu vier
 Ziffern zum Abtippen. Im Turnier braucht es beides kaum: Wer eröffnet, steht
@@ -12892,12 +12961,16 @@ die Lok sie erreicht, gute Partnerinnen bringen jede Lok ans Ziel, das Ende
 als Zug; bei der Raumschiff-Crew: der Flugplan, wer steuert und wer den
 Schild hat, der Schild lädt, eine gute Crew kommt ohne Treffer an, das Ende
 als Zug; beim Gemüsegarten: was ein Tipp tut, die Nacht (wachsen, welken),
-Schnecken, gute und schlechte Gärtnerinnen – die neueren
+Schnecken, gute und schlechte Gärtnerinnen; bei der Einhorninsel: jedes
+Kapitel von einem Automaten ganz durchgespielt (`einhorninsel-loesung.mjs`),
+Labyrinthe ohne Sackgasse und nie allein zu schaffen, der Flug kommt auch
+ohne einen Tipp an, jeder Satz aufgenommen – die neueren
 Spiele ab Bohnen säen mit festem Zufall (`FESTER_ZUFALL`), damit ihre
 Partien Computer gegen Computer bei jedem Lauf gleich ausgehen),
 die Regeln in `npm run test:rules` (auch: Malen erst zu zweit, nur Ziffern,
 nicht zu viel), und im Browser in
-`npm run pruefen:viererreihe` (Viererreihe, gründlich) und `npm run
+`npm run pruefen:viererreihe` (Viererreihe, gründlich), `npm run
+pruefen:einhorninsel` (die Einhorninsel, alle Kapitel zu zweit) und `npm run
 pruefen:zwei` (jedes andere Spiel zu zweit: Computer, Duell, drei Grössen,
 Startseite, Turnier – wer wartet, wartet bei genau diesem Spiel –, und ein
 Code, auf der Seite eines anderen Spiels eingegeben, führt ans richtige
@@ -13907,6 +13980,11 @@ die Seite begann. Schreiben darf die Zettel nur der Admin (`firestore.rules`).
                               zu –, und im Turnier: Lena wartet, Mia findet
                               sie mit einem Tipp. Gegen den Emulator der
                               Realtime Database, wie pruefen:live.
+    npm run pruefen:einhorninsel  die Einhorninsel im Browser: alle fünf
+                              Kapitel zu zweit mit echten Klicks, der Flug in
+                              Echtzeit, beide an einem Gerät, Startseite und
+                              Turnier (oder nur Teile: … -- 1 5). Wie
+                              pruefen:live.
     npm run pruefen:zwei      jedes andere Spiel zu zweit im Browser (oder nur
                               die genannten: npm run pruefen:zwei --
                               tictactoe): zwei Partien gegen den Computer,
