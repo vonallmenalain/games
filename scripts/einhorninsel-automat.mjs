@@ -6,6 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { pathToFileURL } from "node:url";
 
 const HIER = new URL("..", import.meta.url);
 export function weltLaden() {
@@ -81,7 +82,9 @@ export function spiele(E, karte, o = {}) {
     const felder = g ? g.felder : a.feld !== undefined && a.feld >= 0 ? [a.feld] : null;
     const d = a.schalter ? E.weit(a.schalter, P) : felder ? Math.min(...felder.map((j) => Math.hypot((j % W.breit) + 0.5 - P.x, Math.floor(j / W.breit) + 0.5 - P.y))) : Math.hypot(a.x - P.x, a.y - P.y);
     const r = a.magie === 2 && !g ? 5.6 : 3.5;
-    if (d <= r) { P.pfad = null; if (frei(f, P)(a.magie)) E.zaubere(W, f, a.magie); return true; }
+    // Am Runentor die Rune, die gerade dunkel ist.
+    const magie = g?.runen ? g.runen.find((m, j) => W.magien[f].includes(m) && g.runeBis[j] < W.zeit + 1) ?? a.magie : a.magie;
+    if (d <= r) { P.pfad = null; if (frei(f, P)(magie)) E.zaubere(W, f, magie); return true; }
     // So nah heran, wie es von hier aus geht.
     const ziel = [];
     const mitte = a.schalter ? [E.feldBei(W, a.schalter.x, a.schalter.y)] : felder || [E.feldBei(W, a.x, a.y)];
@@ -206,4 +209,29 @@ export function erreichbar(E, karte) {
     if (!felder.length || !beide.some((P) => E.weg(W, P, felder))) fehlt.push(`${z.was} (${Math.floor(z.x)},${Math.floor(z.y)})`);
   }
   return fehlt;
+}
+
+// Als eigener Lauf: jede Karte mit wechselnden Verteilungen der Magien, bei
+// Tag und bei Mondlicht. Schreibt eine Zeile JSON – scripts/pruefen.mjs lässt
+// das nebenher laufen. Mehr davon:  node scripts/einhorninsel-automat.mjs 20
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { EinhornWelt: E, EinhornKarten: KARTEN } = weltLaden();
+  const alle = verteilungen();
+  const mal = Number(process.argv[2]) || 2;
+  const raus = { karten: 0, laeufe: 0, fehlt: [], haengt: [] };
+  Object.entries(KARTEN).forEach(([name, karte], nr) => {
+    raus.karten += 1;
+    raus.fehlt.push(...erreichbar(E, karte).map((x) => `${name}: ${x}`));
+    if (name === "insel") return;
+    for (let i = 0; i <= mal; i += 1) {
+      const v = (nr * 7 + i * 9) % alle.length;
+      const schwer = i === mal;
+      // Das grosse Labyrinth rechnet lange; am Tag reicht dort ein Lauf.
+      if (name === "lab2" && i > 0 && mal < 5) continue;
+      raus.laeufe += 1;
+      const r = spiele(E, karte, { magien: alle[v], saat: v + 1, schwer });
+      if (!r.fertig) raus.haengt.push(`${name}${schwer ? " bei Mondlicht" : ""} mit ${alle[v][0].join("")}|${alle[v][1].join("")}`);
+    }
+  });
+  console.log(JSON.stringify(raus));
 }

@@ -211,6 +211,8 @@
       });
     }
     W.rast = { x: W.spieler[0].x, y: W.spieler[0].y, start: true };
+    W.rasten = [];
+    for (const p of W.spieler) p.rast = { x: p.x, y: p.y, start: true };
     return W;
   }
   // Die wievielte Truhe einer Karte das ist (für den Spielstand der Insel).
@@ -411,11 +413,25 @@
     }
     return true;
   }
+  const rastplatz = (W, d) => ({ x: d.x, y: zu(W, feldBei(W, d.x, d.y + 0.6)) ? d.y : d.y + 0.6 });
+  // Der letzte Rastplatz, zu dem man von hier aus auch laufen könnte. Auf
+  // Karten mit zwei getrennten Wegen darf niemand auf dem Weg der anderen
+  // aufwachen – sonst fehlt drüben für immer jemand für die Druckplatten.
+  function rastFuer(W, P) {
+    for (const r of [...W.rasten].reverse()) if (weg(W, P, feldBei(W, r.x, r.y))) return r;
+    return P.rast;
+  }
   function aufwachen(W, P, rast) {
     P.muede = false;
     P.herz = Math.min(P.max, 3);
     P.schutzBis = W.zeit + 2.5;
-    if (rast) { P.x = W.rast.x + (W.rast.start ? 0 : P.f ? 0.7 : -0.7); P.y = W.rast.y + (W.rast.start ? 0 : 0.6); if (eckeZu(W, P.x, P.y, P)) { P.x = W.rast.x; P.y = W.rast.y; } P.sicher = { x: P.x, y: P.y }; }
+    if (rast) {
+      const r = rastFuer(W, P);
+      P.x = r.x + (r.start ? 0 : P.f ? 0.7 : -0.7);
+      P.y = r.y + (r.start ? 0 : 0.6);
+      if (eckeZu(W, P.x, P.y, P)) { P.x = r.x; P.y = r.y; }
+      P.sicher = { x: P.x, y: P.y };
+    }
     melde(W, "wach", { f: P.f, x: P.x, y: P.y, rast });
   }
 
@@ -538,6 +554,7 @@
       if (!da) continue;
       if (d.art === "rast") {
         if (!wert(W, d.id)) { setze(W, d.id, 1, P.f); melde(W, "rast", { f: P.f, x: d.x, y: d.y }); }
+        P.rast = rastplatz(W, d);
         if (P.herz < P.max) { P.heilt += dt; if (P.heilt > 1.2) { P.heilt = 0; P.herz += 1; melde(W, "herz", { f: P.f, x: P.x, y: P.y }); } }
         continue;
       }
@@ -881,7 +898,7 @@
       if (W.front) W.front.x += ((W.front.zx ?? W.front.x) - W.front.x) * a;
     }
     W.kreise = W.kreise.filter((k) => W.zeit < k.t + 0.5);
-    for (const d of W.dinge) { if (d.art === "fohlen") fohlenSchritt(W, d, dt); if (d.art === "rast" && wert(W, d.id) && !d.gesehen) { d.gesehen = true; W.rast = { x: d.x, y: d.y + 0.6 }; if (zu(W, feldBei(W, W.rast.x, W.rast.y))) W.rast.y = d.y; } }
+    for (const d of W.dinge) { if (d.art === "fohlen") fohlenSchritt(W, d, dt); if (d.art === "rast" && wert(W, d.id) && !d.gesehen) { d.gesehen = true; W.rast = rastplatz(W, d); W.rasten.push(W.rast); } }
     // Tore mit mehreren Platten bleiben offen, wenn alle einmal gedrückt waren.
     for (const g of W.gruppen) if (TORE.includes(g.art) && !wert(W, g.id)) { const t = W.karte.tore?.[g.art]; if (t && (t.bleibt || t.schalter || t.monster) && torOffen(W, g)) { setze(W, g.id, 1, W.lokal[0]); melde(W, "auf", { x: g.x, y: g.y, sperre: g.art, nr: g.nr }); } }
     if (!W.fertig && zielOffen(W)) {
