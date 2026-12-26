@@ -1,17 +1,21 @@
 /*
- * Einhorninsel – ein Abenteuer zu zweit in fünf Kapiteln.
+ * Einhorninsel – ein Abenteuer zu zweit auf einer offenen Insel.
  *
- * Diese Datei baut die Bühne (Stall, Karte, Geschichte, Ausklang), führt den
- * Spielstand und meldet das Spiel beim Rahmen an (zwei.js). Die Regeln
- * stehen in einhorninsel-logik.js, die Szenen der Kapitel in
- * einhorninsel-szenen.js, Bilder und Stimme in einhorninsel-bild.js, alles
- * Gesprochene in einhorninsel-texte.js.
+ * Diese Datei baut den Rahmen (Namen, Magien, Insel, Geschichte, Ergebnis),
+ * führt den Spielstand und meldet das Spiel bei zwei.js an. Dazu gehören:
+ *   einhorninsel-logik.js   die Regeln und Züge
+ *   einhorninsel-welt.js    die freie Welt, ohne Bild · -karten.js die Karten
+ *   einhorninsel-buehne.js  die freie Welt, gezeichnet und abgeglichen
+ *   einhorninsel-szenen.js  die vier Knobel-Orte
+ *   einhorninsel-ritt.js    der Reitplatz
+ *   einhorninsel-stall.js   Stall, Sattlerei, Inselkarte
+ *   einhorninsel-bild.js    Bilder und Stimme · -texte.js alles Gesprochene
  *
- * Eine Partie ist ein Kapitel: Ist es geschafft, geht es mit einer neuen
- * Partie zurück auf die Karte. Was geschafft ist, merkt sich jedes Gerät
- * (localStorage) und legt es am Anfang auf den Tisch (Zug V…) – es gilt, was
- * eines der beiden schon weiss. So geht es morgen dort weiter, wo ihr heute
- * aufgehört habt, auch in einem neuen Duell.
+ * Die Insel ist die Drehscheibe: Beide laufen frei herum, jede kann in den
+ * Stall oder in die Sattlerei. Für ein Abenteuer ruft die eine, die andere
+ * sagt ja. Was geschafft ist, merkt sich jedes Gerät (localStorage) und legt
+ * es am Anfang auf den Tisch (Zug V…) – es gilt, was eines der beiden schon
+ * weiss. So geht es morgen dort weiter, wo ihr heute aufgehört habt.
  *
  * Vorgelesen wird die Geschichte nur auf einem der beiden Geräte: Zwei
  * Tablets, die fast gleichzeitig dasselbe sagen, versteht niemand. Umschalten
@@ -23,27 +27,43 @@
   const L = window.EinhornLogik;
   const B = window.EinhornBild;
   const T = window.EinhornTexte;
-  if (!Z || !L || !B || !T || document.body?.dataset?.page !== "einhorninsel") return;
+  const BU = window.EinhornBuehne;
+  const KARTEN = window.EinhornKarten;
+  const SZ = window.EinhornSzenen;
+  if (!Z || !L || !B || !T || !BU || !KARTEN || !SZ || document.body?.dataset?.page !== "einhorninsel") return;
   const { el } = B;
+  const { knopf, kurz } = SZ;
 
   // --- Der Spielstand dieses Geräts ------------------------------------------
-  const SPEICHER = "einhorninsel.stand";
+  const SPEICHER = "einhorninsel.stand2";
   const VORLESER = "einhorninsel.vorlesen";
-  const leer = () => ({ ich: { name: 0, maehne: 0, magie: 0 }, partner: { name: 0, maehne: 0 }, fort: 0, lager: "00000", gezeigt: 0 });
+  const tier = () => ({ name: 0, maehne: 0, magien: [], taler: 15, besitz: [], aus: Array(10).fill(0), deko: [], geholt: [], schmutz: 2, sauber: false, satt: false });
+  const leer = () => ({ ich: tier(), partner: tier(), fort: L.leerFort(), mond: L.leerMond(), glanz: 0, gutschrift: [], erklaert: {}, ort: "stall" });
   function stand() {
-    try { const s = JSON.parse(window.localStorage.getItem(SPEICHER) || "null"); if (s && s.ich) return { ...leer(), ...s }; } catch { /* privat */ }
-    return leer();
+    const s = leer();
+    try {
+      const roh = JSON.parse(window.localStorage.getItem(SPEICHER) || "null");
+      if (!roh || typeof roh !== "object") return s;
+      for (const wer of ["ich", "partner"]) Object.assign(s[wer], roh[wer] || {});
+      s.fort = s.fort.map((l, n) => l.map((_, e) => Number(roh.fort?.[n]?.[e]) || 0));
+      s.mond = s.mond.map((_, n) => Number(roh.mond?.[n]) || 0);
+      for (const x of ["glanz", "gutschrift", "erklaert", "ort"]) if (roh[x]) s[x] = roh[x];
+    } catch { /* privat */ }
+    return s;
   }
-  function merken(neu) {
-    try { window.localStorage.setItem(SPEICHER, JSON.stringify({ ...stand(), ...neu })); } catch { /* privat */ }
+  function aendern(fn) {
+    const s = stand();
+    fn(s);
+    try { window.localStorage.setItem(SPEICHER, JSON.stringify(s)); } catch { /* privat */ }
+    return s;
   }
   const vonAdmin = () => { try { return new URLSearchParams(window.location.search).get("von") === "admin"; } catch { return false; } };
 
   const LOB = ["lob0", "lob1", "lob2", "lob3", "lob4"];
   const NAME = (n) => T.satz(`name${n}`);
-  const schmuckVon = (fort) => ({ kranz: L.fertig(fort, 2), decke: L.fertig(fort, 3), fluegel: L.fertig(fort, 4), krone: L.fertig(fort, 5) });
-  // Wo die Kapitel auf der Karte liegen (in Prozent des Bilds).
-  const ORTE = [null, [25.5, 70], [74, 66], [50, 49], [26.5, 27], [74, 25]];
+  // Das Zeichen jedes Orts (Sammelbild, Nummer) – auf Tafeln und Karte.
+  const ORTBILD = { stall: ["haeuser", 0], laden: ["haeuser", 1], reitplatz: ["haeuser", 2], wald: ["haeuser", 3], labyrinth: ["haeuser", 4], klinik: ["haeuser", 5], frost: ["haeuser", 6], tal: ["haeuser", 7], meer: ["haeuser", 8], flug: ["haeuser", 9], feuer: ["haeuser", 10], sturm: ["klein", 4], schloss: ["haeuser", 11], turm: ["land", 14] };
+  const MAGIENAME = ["licht", "pflanzen", "eis", "wasser", "feuer", "sturm"];
 
   // --- Die Regeln, wie der Rahmen sie braucht ----------------------------------
   function lage(zuege, { saat, stufe }) {
@@ -58,12 +78,12 @@
   function auto(l, sitz) {
     const s = l.s;
     if (!s) return null;
-    if (s.phase === "karte" && vonAdmin() && !s.alles) return `${sitz}Q`;
+    if (s.phase === "insel" && vonAdmin() && !s.alles) return `${sitz}Q`;
     if (s.phase !== "profil") return null;
     const m = stand();
-    const zeile = (f, magie) => `V${f.name || 0}-${f.maehne || 0}-${magie}-${m.fort}-${m.lager}`;
-    if (!s.profil[sitz]) return sitz + zeile(m.ich, m.ich.magie || 0);
-    if (s.allein && !s.profil.b) return `b${zeile(m.partner, m.ich.magie ? 3 - m.ich.magie : 0)}`;
+    const zeile = (f) => L.profilText({ name: f.name, maehne: f.maehne, magien: f.magien, aus: f.aus, fort: m.fort, mond: m.mond });
+    if (!s.profil[sitz]) return sitz + zeile(m.ich);
+    if (s.allein && !s.profil.b) return `b${zeile(m.partner)}`;
     return null;
   }
 
@@ -78,26 +98,24 @@
     const feld = el("div", "ei-feld");
     // Die Sprechblase oben: wer spricht, was, nochmals hören, Funkels Tipp.
     const sagt = el("div", "ei-sagt");
-    const funkel = el("button", "ei-funkel");
-    funkel.type = "button";
-    funkel.setAttribute("aria-label", "Funkel gibt einen Tipp");
+    const funkel = knopf("ei-funkel", "Funkel gibt einen Tipp");
     funkel.append(B.figur("funkel"));
     const sagtText = el("p", "ei-sagt-text");
     sagtText.setAttribute("aria-live", "polite");
-    const nochmal = el("button", "ei-rund ei-nochmal");
-    nochmal.type = "button";
-    nochmal.setAttribute("aria-label", "Nochmals hören");
+    const nochmal = knopf("ei-rund ei-nochmal", "Nochmals hören");
     nochmal.append(el("span", "ei-ohr"));
-    const vorleser = el("button", "ei-rund ei-vorleser");
-    vorleser.type = "button";
+    const vorleser = knopf("ei-rund ei-vorleser", "");
     const punkte = el("div", "ei-punkte");
     sagt.append(funkel, sagtText, nochmal, vorleser, punkte);
+    const heim = knopf("ei-heim", "Zurück auf die Insel", () => heimFragen());
+    heim.append(B.ding("haeuser", 0));
     const rollen = el("div", "ei-rollen");
     const ausruf = el("div", "ei-ausruf");
+    const ruf = el("div", "ei-ruf");
     const wegHinweis = el("div", "ei-weg", "");
     const meldung = el("p", "ei-meldung");
     meldung.setAttribute("aria-live", "polite");
-    knoten.append(grund, feld, sagt, rollen, ausruf, wegHinweis, meldung);
+    knoten.append(grund, feld, sagt, heim, rollen, ruf, ausruf, wegHinweis, meldung);
 
     let args = null;
     let s = null;
@@ -136,12 +154,17 @@
       musikStellen();
     });
 
+    // In der freien Welt ist die Blase nur da, solange jemand spricht.
+    let blaseUhr = 0;
     function blase(ids) {
       zuletztGesagt = ids;
       const texte = ids.map((id) => T.satz(id)).filter(Boolean).join(" ");
       sagtText.textContent = texte;
       sagt.classList.toggle("ist-lang", texte.length > (masse.hochkant ? 70 : 125));
       sagt.dataset.wer = T.wer(ids[0]);
+      sagt.classList.add("ist-da");
+      window.clearTimeout(blaseUhr);
+      blaseUhr = window.setTimeout(() => sagt.classList.remove("ist-da"), 2600 + texte.length * 75);
     }
     // sagen: für beide (nur das vorlesende Gerät spricht). eigen: nur hier.
     function sagen(ids, { eigen = false, still = false, hinten = false } = {}) {
@@ -151,7 +174,7 @@
       if (!eigen && !liest()) return new Promise((ok) => window.setTimeout(() => ok(true), Math.min(6000, 600 + T.satz(liste[0]).length * 45)));
       return B.sprich(liste, { hinten });
     }
-    const nochmalSagen = () => { if (zuletztGesagt.length) B.sprich(zuletztGesagt); };
+    const nochmalSagen = () => { if (zuletztGesagt.length) { blase(zuletztGesagt); B.sprich(zuletztGesagt); } };
     nochmal.addEventListener("click", nochmalSagen);
     funkel.addEventListener("click", () => {
       funkel.classList.remove("ist-ruf");
@@ -164,12 +187,13 @@
     function ruheUhr() {
       window.clearTimeout(ruhe);
       funkel.classList.remove("ist-ruf");
-      ruhe = window.setTimeout(() => { if (knoten.isConnected && szene?.tipp?.()) { funkel.classList.add("ist-ruf"); ruhe = 0; } }, 24000);
+      ruhe = window.setTimeout(() => { if (knoten.isConnected && szene?.tipp) { funkel.classList.add("ist-ruf"); ruhe = 0; } }, 24000);
     }
 
+    const weltId = () => L.WELTEN[s?.w]?.id || "";
     function musikStellen() {
       if (!liest() || document.hidden) { B.musikAus(); return; }
-      B.musikAn(s?.phase === "kapitel" && s.kap === 4 ? "m-flug" : "m-insel");
+      B.musikAn(s?.phase === "kapitel" ? (weltId() === "flug" ? "m-flug" : L.WELTEN[s.w].art === "aufgabe" ? "m-insel" : "m-welt") : "m-insel");
     }
     document.addEventListener("visibilitychange", () => { if (knoten.isConnected && args) musikStellen(); });
 
@@ -200,10 +224,10 @@
     }
 
     // --- Was die Szenen brauchen ---------------------------------------------------
-    const aussehen = (sitz) => {
-      const f = s.figuren[sitz];
-      return { maehne: f.maehne || (sitz === "a" ? 3 : 1), schmuck: schmuckVon(s.fort) };
-    };
+    // Wessen Spielstand hier geführt wird: im Duell nur der eigene.
+    const meinTeil = (sitz) => (s.allein ? (sitz === "b" ? "partner" : "ich") : "ich");
+    const trachtVon = (sitz) => { const aus = Object.fromEntries(L.TRACHT.map((x, i) => [x, s.figuren[sitz].aus[i] || 0])); return { ...aus, glanz: L.glanz(s.fort) }; };
+    const aussehen = (sitz) => { const t = trachtVon(sitz); return { maehne: s.figuren[sitz].maehne || (sitz === "a" ? 3 : 1), schmuck: t, spur: t.spur }; };
     const ctx = {
       feld, el, B, L, T,
       zug: (code, figur = null) => {
@@ -224,21 +248,27 @@
       einhorn: (figur, o = {}) => B.einhorn({ ...aussehen(L.sitzVon(s, figur)), ...o }),
       aussehen: (figur) => aussehen(L.sitzVon(s, figur)),
       einhornSitz: (sitz, o = {}) => B.einhorn({ ...aussehen(sitz), ...o }),
-      name: (figur) => NAME(s.figuren[L.sitzVon(s, figur)].name) || (figur ? "Blumen-Einhorn" : "Eis-Einhorn"),
+      name: (figur) => NAME(s.figuren[L.sitzVon(s, figur)].name) || "Einhorn",
       s: () => s,
       masse: () => masse,
       ausrufen,
       wechseln: (figur) => rolleSetzen(L.sitzVon(s, figur)),
-      lob: () => LOB[(s.zahl + s.kap) % LOB.length],
+      lob: () => LOB[(s.zahl + s.w) % LOB.length],
       schluessel: () => `${args?.modus}|${args?.raum}|${args?.nr}|${args?.saat}`,
-      nochmal: () => rahmen.nochmal?.(),
       teilen: () => { meldung.textContent = ""; rahmen.teilen?.(meldung); },
       vonAdmin: vonAdmin(),
       tippUhr: ruheUhr,
-      halten: haltenBauen,
       weiterKnopf,
       duell: () => args?.modus === "duell",
       konfetti: (ziel) => window.LernappKids?.burstConfetti?.(ziel || knoten, 46),
+      live: () => (args.modus === "duell" ? Z.live(args.raum) : null),
+      runde: () => ((Number(args.nr) || 0) % 100) * 100 + (s.takt % 100),
+      ORTBILD, NAME,
+      // Der Spielstand der Figur, die gerade schaut (oder von figur).
+      mein: (figur = null) => stand()[meinTeil(figur === null ? wer : L.sitzVon(s, figur))],
+      meinAendern: (fn, figur = null) => aendern((x) => fn(x[meinTeil(figur === null ? wer : L.sitzVon(s, figur))], x)),
+      aussehenSetzen(aus, figur = null) { ctx.meinAendern((m) => { m.aus = [...aus]; }, figur); ctx.zug(`A${L.ausText(aus)}`, figur); },
+      magien: (figur) => L.magienVon(s)[figur],
     };
 
     // Ein grosses Wort, das kurz über der Bühne steht.
@@ -249,62 +279,39 @@
       ausruf.textContent = text;
       void ausruf.offsetWidth;
       ausruf.classList.add("ist-da");
-      ausrufUhr = window.setTimeout(() => ausruf.classList.remove("ist-da"), 1900);
+      ausrufUhr = window.setTimeout(() => ausruf.classList.remove("ist-da"), 2600);
     }
 
     // Der Pfeil weiter: gross, unten rechts. Er kommt, wenn der Satz zu
     // Ende ist – oder nach ein paar Sekunden.
     function weiterKnopf(code) {
-      const k = el("button", "ei-weiter");
-      k.type = "button";
-      k.setAttribute("aria-label", "Weiter");
+      const k = knopf("ei-weiter", "Weiter", () => { k.disabled = true; B.klang("tipp"); ctx.zug(code); window.setTimeout(() => { k.disabled = false; }, 900); });
       k.append(el("span", "ei-pfeil"));
-      k.addEventListener("click", () => { k.disabled = true; B.klang("tipp"); ctx.zug(code); window.setTimeout(() => { k.disabled = false; }, 900); });
       return k;
     }
 
-    /*
-     * Beide zusammen halten: zwei grosse Hörner, das eigene und das der
-     * anderen. Leuchten beide, ist es geschafft. Auf einem einzigen Gerät
-     * rastet ein Tipp ein – mit einer Maus kann man nicht zwei halten.
-     */
-    function haltenBauen() {
-      const wirt = el("div", "ei-halten");
-      const knoepfe = [0, 1].map((figur) => {
-        const k = el("button", `ei-horn ist-${figur ? "blumen" : "eis"}`);
-        k.type = "button";
-        k.setAttribute("aria-label", figur ? "Horn des Blumen-Einhorns halten" : "Horn des Eis-Einhorns halten");
-        const kopf = ctx.einhorn(figur, { pose: "zauber", gross: 260 });
-        k.append(el("span", "ei-horn-ring"), kopf.knoten);
-        const meins = () => s.allein || L.figurVon(s, wer) === figur;
-        let soll = false;
-        const melde = () => { const ist = s.k?.haelt?.[figur]; if (ist !== undefined && ist !== soll && !s.k.geschafft) ctx.zug(`H${soll ? 1 : 0}`, figur); };
-        const setze = (an) => { if (!meins() || ctx.zuschauer()) return; soll = an; k.classList.toggle("ist-gedrueckt", an); if (an) B.klang("zauber", { hoehe: figur ? 1.12 : 1 }); melde(); };
-        k.addEventListener("pointerdown", (e) => {
-          e.preventDefault();
-          if (s.allein) { setze(!soll); return; }
-          try { k.setPointerCapture(e.pointerId); } catch { /* egal */ }
-          setze(true);
-        });
-        for (const art of ["pointerup", "pointercancel", "lostpointercapture"]) k.addEventListener(art, () => { if (!s.allein && soll) setze(false); });
-        k.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); setze(s.allein ? !soll : true); } });
-        k.addEventListener("keyup", (e) => { if ((e.key === " " || e.key === "Enter") && !s.allein) setze(false); });
-        k.addEventListener("contextmenu", (e) => e.preventDefault());
-        wirt.append(k);
-        return { k, melde, meins };
-      });
-      return {
-        knoten: wirt,
-        zeichne(k) {
-          knoepfe.forEach((x, figur) => {
-            x.k.classList.toggle("ist-an", Boolean(k.haelt[figur]));
-            x.k.classList.toggle("ist-meins", x.meins());
-            x.k.disabled = !x.meins();
-            x.melde();
-          });
-          wirt.classList.toggle("ist-beide", Boolean(k.geschafft));
-        },
-      };
+    // Mitten im Abenteuer heim auf die Insel – erst nach einer Frage, denn
+    // der kleine Knopf ist schnell getroffen.
+    function heimFragen() {
+      if (s?.phase !== "kapitel" || s.ergebnis || ctx.zuschauer()) return;
+      B.klang("tipp");
+      const takt = s.takt;
+      const zu = () => { decke.remove(); szene?.pause?.(false); };
+      const decke = el("div", "ei-decke");
+      const tafel = el("div", "ei-frage");
+      const ja = knopf("ei-los", "Ja, zurück auf die Insel", () => { decke.remove(); ctx.zug(`U${takt}`); });
+      ja.append(el("span", "ei-haken"));
+      const nein = knopf("ei-los ist-nein-knopf", "Nein, weiterspielen", () => { B.klang("tipp"); zu(); });
+      nein.append(el("span", "ei-kreuz"));
+      const zeichen = el("div", "ei-frage-bild");
+      zeichen.append(B.ding("haeuser", 0));
+      const reihe = el("div", "ei-frage-knoepfe");
+      reihe.append(nein, ja);
+      tafel.append(zeichen, el("p", "", T.satz("heim")), reihe);
+      decke.append(tafel);
+      feld.append(decke);
+      szene?.pause?.(true);
+      sagen("heim", { eigen: true, still: true });
     }
 
     // ==========================================================================
@@ -317,90 +324,43 @@
       hintergrund("b-stall", { klasse: "ist-dunkel" });
       return { zeichne() {} };
     };
+    // Die Liste der Züge ist lang geworden: von selbst eine frische Partie.
+    const ende = () => {
+      const w = warten();
+      window.setTimeout(() => { if (s?.phase === "ende") rahmen.nochmal?.(); }, s.allein || args.ich === "a" ? 60 : 2600);
+      return w;
+    };
 
-    // --- Der Stall ---------------------------------------------------------------
-    function stall() {
+    // --- Name und Mähne ------------------------------------------------------------
+    function wahl() {
       hintergrund("b-stall", { py: 0.7 });
       const wirt = el("div", "ei-stall");
       const links = el("div", "ei-stall-tier");
-      const tier = ctx.einhornSitz(wer, { pose: "steh", gross: 560 });
+      const bild = ctx.einhornSitz(wer, { pose: "steh", gross: 560 });
       const namensschild = el("div", "ei-schild");
-      const besuch = el("div", "ei-stall-besuch");
-      links.append(tier.knoten, besuch, namensschild);
+      links.append(bild.knoten, namensschild);
       const rechts = el("div", "ei-tafel");
       wirt.append(links, rechts);
       feld.append(wirt);
-      let schritt = 0;           // 1 Name, 2 Mähne, 3 Magie, 4 warten
+      let schritt = 0;           // 1 Name, 2 Mähne, 5 alles gewählt, 4 warten
       let gebaut = "";
       let fuer = wer;
-      const schrittVon = (f, bereit) => (bereit ? 4 : !f.name ? 1 : !f.maehne ? 2 : f.magie === null ? 3 : 5);
-
+      const schrittVon = (f, bereit) => (bereit ? 4 : !f.name ? 1 : !f.maehne ? 2 : 5);
       function bauen(f, bereit) {
         rechts.innerHTML = "";
-        const wahl = el("div", `ei-wahl ist-${schritt}`);
-        if (schritt === 1) {
-          for (let n = 1; n <= L.NAMEN; n += 1) {
-            const k = el("button", "ei-name-knopf", NAME(n));
-            k.type = "button";
-            k.addEventListener("click", () => { ctx.sage(`name${n}`, { eigen: true }); B.klang("nimm"); ctx.zug(`N${n}`); });
-            wahl.append(k);
-          }
-        } else if (schritt === 2 || schritt === 5) {
-          const zahl = L.fertig(s.fort, 5) ? L.REGENBOGEN : L.MAEHNEN;
-          for (let n = 1; n <= zahl; n += 1) {
-            const k = el("button", `ei-farbe${n === L.REGENBOGEN ? " ist-regenbogen" : ""}`);
-            k.type = "button";
-            k.dataset.farbe = String(n);
-            k.setAttribute("aria-label", `Mähne ${n}`);
-            if (n !== L.REGENBOGEN) k.style.background = B.MAEHNEN[n];
-            k.classList.toggle("ist-gewaehlt", f.maehne === n);
-            k.addEventListener("click", () => { B.klang("nimm"); ctx.zug(`F${n}`); });
-            wahl.append(k);
-          }
-        }
-        if (schritt === 3 || schritt === 5) {
-          const magien = el("div", "ei-magien");
-          for (const n of [0, 1]) {
-            const k = el("button", `ei-magie ist-${n ? "blumen" : "eis"}`);
-            k.type = "button";
-            k.setAttribute("aria-label", n ? "Blumen-Magie" : "Eis-Magie");
-            k.append(B.ding("wald", n ? 6 : 5), el("span", "ei-magie-wort", n ? "Blumen" : "Eis"));
-            k.classList.toggle("ist-gewaehlt", f.magie === n);
-            k.disabled = Boolean(s.bereit[Z.anderer(wer)] && f.magie !== n);
-            k.addEventListener("click", () => { ctx.sage(`magie${n}`, { eigen: true }); B.klang(n ? "blumen" : "eis"); ctx.zug(`M${n}`); });
-            magien.append(k);
-          }
-          wahl.append(magien);
-        }
-        rechts.append(wahl);
+        const w = el("div", `ei-wahl ist-${schritt}`);
+        if (schritt === 1) for (let n = 1; n <= L.NAMEN; n += 1) { const k = knopf("ei-name-knopf", "", () => { ctx.sage(`name${n}`, { eigen: true }); B.klang("nimm"); ctx.zug(`N${n}`); }); k.textContent = NAME(n); w.append(k); }
+        if (schritt === 2 || schritt === 5) w.append(...farbKnoepfe(f));
+        rechts.append(w);
         if (schritt === 5) {
-          const name = el("button", "ei-name-knopf ei-name-neu", NAME(f.name));
-          name.type = "button";
-          name.setAttribute("aria-label", "Anderer Name");
-          name.addEventListener("click", () => { const n = (f.name % L.NAMEN) + 1; ctx.sage(`name${n}`, { eigen: true }); ctx.zug(`N${n}`); });
-          const los = el("button", "ei-los");
-          los.type = "button";
-          los.setAttribute("aria-label", "Fertig");
+          const name = knopf("ei-name-knopf ei-name-neu", "Anderer Name", () => { const n = (f.name % L.NAMEN) + 1; ctx.sage(`name${n}`, { eigen: true }); ctx.zug(`N${n}`); });
+          name.textContent = NAME(f.name);
+          const los = knopf("ei-los", "Fertig", () => { B.klang("fertig"); ctx.zug("X"); });
           los.append(el("span", "ei-haken"));
-          los.addEventListener("click", () => { B.klang("fertig"); ctx.zug("X"); });
           rechts.append(name, los);
         }
-        if (bereit) {
-          const w = el("div", "ei-warte-zeile");
-          const andere = ctx.einhornSitz(Z.anderer(wer), { pose: "steh", gross: 240, klasse: "ist-schatten" });
-          w.append(andere.knoten);
-          rechts.append(w);
-          const zurueck = el("button", "ei-rund ei-zurueck");
-          zurueck.type = "button";
-          zurueck.setAttribute("aria-label", "Nochmals ändern");
-          zurueck.append(el("span", "ei-pfeil ist-links"));
-          zurueck.addEventListener("click", () => ctx.zug("Y"));
-          rechts.append(zurueck);
-        }
+        if (bereit) warteZeile(rechts);
       }
-
-      if (L.fertig(s.fort, 1)) besuch.append(B.figur("fohlen"));
-      // Hochkant steht das Einhorn über der Tafel – so gross, wie dort Platz ist.
       const passen = () => { links.style.width = masse.hochkant ? `${Math.max(110, Math.min(masse.w * 0.76, masse.h - rechts.offsetHeight - 22))}px` : ""; };
       return {
         groesse: passen,
@@ -411,135 +371,442 @@
           // Auf einem Gerät: Ist das eine Einhorn fertig, kommt das andere.
           if (s.allein && bereit && !s.bereit[Z.anderer(wer)]) { rolleSetzen(Z.anderer(wer)); return; }
           const neu = schrittVon(f, bereit);
-          tier.aussehen({ maehne: f.maehne || 1, schmuck: schmuckVon(s.fort) });
-          tier.knoten.classList.toggle("ist-blass", !f.maehne);
+          bild.aussehen(aussehen(wer));
+          bild.knoten.classList.toggle("ist-blass", !f.maehne);
           namensschild.textContent = f.name ? NAME(f.name) : "";
           namensschild.hidden = !f.name;
-          links.dataset.magie = f.magie === null ? "" : f.magie ? "blumen" : "eis";
-          const schluessel = `${wer}|${neu}|${f.name}|${f.maehne}|${f.magie}|${s.bereit.a}${s.bereit.b}`;
+          const schluessel = `${wer}|${neu}|${f.name}|${f.maehne}|${s.bereit.a}${s.bereit.b}`;
           if (schluessel === gebaut) return;
           gebaut = schluessel;
           const wechsel = neu !== schritt;
           schritt = neu;
           bauen(f, bereit);
           passen();
-          if (wechsel) {
-            if (schritt >= 1 && schritt <= 3) sagen(`stall${schritt}`, { eigen: true, hinten: schritt > 1 });
-            else if (schritt === 4) sagen("stallwarte", { eigen: true });
-            else if (schritt === 5) { tier.pose("jubel"); window.setTimeout(() => { if (schritt === 5) tier.pose("steh"); }, 1300); }
-          }
+          if (!wechsel) return;
+          if (schritt === 1 || schritt === 2) sagen(`stall${schritt}`, { eigen: true, hinten: schritt > 1 });
+          else if (schritt === 4) sagen("stallwarte", { eigen: true });
+          else { bild.pose("jubel"); window.setTimeout(() => { if (schritt === 5) bild.pose("steh"); }, 1300); }
         },
-        tipp: () => (schritt >= 1 && schritt <= 3 ? `stall${schritt}` : schritt === 4 ? "stallwarte" : null),
+        tipp: () => (schritt === 1 || schritt === 2 ? `stall${schritt}` : schritt === 4 ? "stallwarte" : null),
+      };
+    }
+    function farbKnoepfe(f) {
+      const zahl = L.fertig(s.fort, 10) ? L.REGENBOGEN : L.MAEHNEN;
+      return Array.from({ length: zahl }, (_, i) => {
+        const n = i + 1;
+        const k = knopf(`ei-farbe${n === L.REGENBOGEN ? " ist-regenbogen" : ""}`, `Mähne ${n}`, () => { B.klang("nimm"); ctx.zug(`F${n}`); });
+        k.dataset.farbe = String(n);
+        if (n !== L.REGENBOGEN) k.style.background = B.MAEHNEN[n];
+        k.classList.toggle("ist-gewaehlt", f.maehne === n);
+        return k;
+      });
+    }
+    function warteZeile(wirt) {
+      const w = el("div", "ei-warte-zeile");
+      w.append(ctx.einhornSitz(Z.anderer(wer), { pose: "steh", gross: 240, klasse: "ist-schatten" }).knoten);
+      const zurueck = knopf("ei-rund ei-zurueck", "Nochmals ändern", () => ctx.zug("Y"));
+      zurueck.append(el("span", "ei-pfeil ist-links"));
+      wirt.append(w, zurueck);
+    }
+
+    // --- Die sechs Magien verteilen -------------------------------------------------
+    /*
+     * In der Mitte sechs Steine. Wer tippt, nimmt; ein Tipp auf den eigenen
+     * legt zurück. Auf einem Gerät wählt das erste Einhorn drei, das zweite
+     * bekommt von selbst den Rest.
+     */
+    function magie() {
+      hintergrund("b-wald", { py: 0.8, klasse: "ist-weich" });
+      const wirt = el("div", "ei-magiewahl");
+      const seiten = [0, 1].map((f) => {
+        const k = el("div", `ei-magieseite ist-${f}`);
+        const t = ctx.einhorn(f, { pose: "steh", gross: 420, klasse: f ? "ist-links" : "" });
+        const plaetze = [0, 1, 2].map(() => el("span", "ei-magieplatz"));
+        const reihe = el("div", "ei-magieplaetze");
+        reihe.append(...plaetze);
+        const schild = el("div", "ei-schild", ctx.name(f));
+        k.append(t.knoten, schild, reihe);
+        return { k, t, plaetze };
+      });
+      const mitte = el("div", "ei-magiesteine");
+      const steine = MAGIENAME.map((name, m) => {
+        const b = knopf(`ei-magiestein ist-m${m}`, `${name} – Magie`, () => {
+          if (ctx.zuschauer()) return;
+          const sitz = s.allein ? (s.magien.a.length < 3 || s.magien.a.includes(m) ? "a" : "b") : wer;
+          const hat = s.magien[sitz].includes(m);
+          if (!hat && (s.magien.a.includes(m) || s.magien.b.includes(m))) { B.klang("boing"); kurz(b, "ist-nein", 450); return; }
+          if (!hat && s.magien[sitz].length >= 3) { B.klang("boing"); kurz(seiten[L.figurVon(s, sitz)].k, "ist-nein", 450); return; }
+          B.klang(hat ? "tipp" : SZ.MAGIEKLANG[m]);
+          if (!hat) sagen(`magie${m}`, { eigen: true });
+          ctx.zug(`${hat ? "G" : "T"}${m}`, L.figurVon(s, sitz));
+        });
+        b.style.setProperty("--farbe", SZ.FARBEM[m]);
+        b.append(B.ding("magien", m));
+        mitte.append(b);
+        return b;
+      });
+      const los = knopf("ei-los ei-magielos", "Fertig", () => { B.klang("fertig"); if (s.allein) { ctx.zug("X", 0); ctx.zug("X", 1); } else ctx.zug("X"); });
+      los.append(el("span", "ei-haken"));
+      const doch = knopf("ei-rund ei-magiedoch", "Nochmals ändern", () => ctx.zug("Y"));
+      doch.append(el("span", "ei-pfeil ist-links"));
+      wirt.append(seiten[0].k, mitte, seiten[1].k, los, doch);
+      feld.append(wirt);
+      let begonnen = false;
+      let warte = false;
+      return {
+        zeichne() {
+          const M = L.magienVon(s);
+          steine.forEach((b, m) => {
+            const f = M[0].includes(m) ? 0 : M[1].includes(m) ? 1 : -1;
+            b.classList.toggle("ist-weg", f >= 0);
+            b.dataset.bei = String(f);
+          });
+          seiten.forEach(({ k, plaetze, t }, f) => {
+            plaetze.forEach((p, i) => {
+              const m = M[f][i];
+              if (p.dataset.m === String(m)) return;
+              p.dataset.m = String(m);
+              p.innerHTML = "";
+              p.style.setProperty("--farbe", m === undefined ? "#cfc3ea" : SZ.FARBEM[m]);
+              if (m !== undefined) p.append(B.ding("magien", m));
+            });
+            const bereit = s.bereit[L.sitzVon(s, f)];
+            if (k.classList.contains("ist-bereit") !== bereit) t.pose(bereit ? "jubel" : "steh");
+            k.classList.toggle("ist-bereit", bereit);
+            k.classList.toggle("ist-ich", !s.allein && f === ctx.figur());
+          });
+          // Auf einem Gerät: Hat das eine drei, bekommt das andere den Rest.
+          if (s.allein && M[0].length === 3 && M[1].length < 3) { const rest = [0, 1, 2, 3, 4, 5].find((m) => !M[0].includes(m) && !M[1].includes(m)); window.setTimeout(() => { if (s.phase === "magie" && L.magienVon(s)[0].length === 3) ctx.zug(`T${rest}`, 1); }, 160); }
+          const ich = s.allein ? M[0].length + M[1].length === 6 : M[ctx.figur()].length === 3;
+          const bereit = !s.allein && s.bereit[wer];
+          los.hidden = ctx.zuschauer() || !ich || bereit;
+          doch.hidden = !bereit;
+          if (!begonnen) { begonnen = true; sagen("magiewahl"); }
+          if (bereit && !warte) sagen("stallwarte", { eigen: true });
+          warte = bereit;
+        },
+        tipp: () => "tmagie",
       };
     }
 
-    // --- Die Karte -----------------------------------------------------------------
-    function karte() {
+    // --- Die Insel --------------------------------------------------------------------
+    // Wohin es als Nächstes geht: der erste offene Ort, der nicht geschafft ist.
+    const naechster = () => { for (let n = 1; n <= L.TURM; n += 1) if (L.offen(s.fort, n) && !L.fertig(s.fort, n)) return n; return 0; };
+    function insel() {
       hintergrund("", {});
-      const wirt = el("div", "ei-karte");
-      const blatt = el("div", "ei-karte-blatt");
-      const grau = el("div", "ei-karte-grau");
-      grau.style.backgroundImage = `url("${B.url("karte-grau")}")`;
-      blatt.append(grau);
-      const alles = L.fertig(s.fort, 5);
-      const vorher = stand().gezeigt;
-      for (let n = 1; n <= 5; n += 1) {
-        if (!L.fertig(s.fort, n)) continue;
-        const f = el("div", "ei-karte-bunt");
-        f.style.backgroundImage = `url("${B.url("karte")}")`;
-        const maske = alles ? "none" : `radial-gradient(circle at ${ORTE[n][0]}% ${ORTE[n][1]}%, #000 0, #000 15%, transparent 27%)`;
-        f.style.webkitMaskImage = maske;
-        f.style.maskImage = maske;
-        if (!L.fertig(vorher, n)) f.classList.add("ist-neu");
-        blatt.append(f);
-      }
-      merken({ gezeigt: s.fort });
-      const naechstes = [1, 2, 3, 4, 5].find((n) => !L.fertig(s.fort, n)) || 0;
-      for (let n = 1; n <= 5; n += 1) {
-        const auf = s.alles || L.offen(s.fort, n);
-        const k = el("button", `ei-ort${auf ? "" : " ist-zu"}${n === naechstes ? " ist-naechstes" : ""}${L.fertig(s.fort, n) ? " ist-fertig" : ""}`);
-        k.type = "button";
-        k.dataset.kapitel = String(n);
-        k.style.left = `${ORTE[n][0]}%`;
-        k.style.top = `${ORTE[n][1]}%`;
-        k.setAttribute("aria-label", `Kapitel ${n}: ${T.satz(`titel${n}`)}`);
-        k.append(el("span", "ei-ort-zahl", auf ? String(n) : ""));
-        k.addEventListener("click", () => { if (auf) waehlen(n); else { B.klang("boing"); sagen("kartezu", { eigen: true }); } });
-        blatt.append(k);
-      }
-      // Die beiden Einhörner stehen beim nächsten Ort.
-      const wo = ORTE[naechstes || 3];
-      const paar = [0, 1].map((f) => ctx.einhorn(f, { pose: "steh", gross: 200, klasse: "ei-karte-tier" }));
-      paar.forEach((p, f) => { p.knoten.style.left = `${wo[0] + (f ? 6.2 : -6.2)}%`; p.knoten.style.top = `${wo[1] + 9}%`; if (f) p.knoten.classList.add("ist-links"); blatt.append(p.knoten); });
-      wirt.append(blatt);
-      const leiste = el("div", "ei-karte-leiste");
-      const zumStall = el("button", "ei-karte-knopf");
-      zumStall.type = "button";
-      zumStall.setAttribute("aria-label", "In den Stall");
-      zumStall.append(B.ding("wald", 8), el("span", "", "Stall"));
-      zumStall.addEventListener("click", () => ctx.zug("T"));
-      leiste.append(zumStall);
-      if (ctx.duell()) {
-        const link = el("button", "ei-karte-knopf ist-klein");
-        link.type = "button";
-        link.append(el("span", "", "Link"));
-        link.addEventListener("click", () => ctx.teilen());
-        leiste.append(link);
-      }
-      wirt.append(leiste);
-      const karteiPlatz = el("div", "ei-kartei-platz");
-      wirt.append(karteiPlatz);
+      const wirt = el("div", "ei-inselwirt");
       feld.append(wirt);
-
-      function waehlen(n) {
-        B.klang("tipp");
-        karteiPlatz.innerHTML = "";
-        const zu = el("button", "ei-kartei-zu");
-        zu.type = "button";
-        zu.setAttribute("aria-label", "Zurück zur Karte");
-        const k = el("div", "ei-kartei");
-        k.style.setProperty("--bild", `url("${B.url(["", "b-lichtung", "b-klinik", "b-tag", "b-himmel", "b-turm0"][n])}")`);
-        k.append(el("div", "ei-kartei-bild"), el("p", "ei-kartei-nr", `Kapitel ${n}`), el("h2", "ei-kartei-titel", T.satz(`titel${n}`)));
-        const e = s.alles ? 0 : s.lager[n - 1];
-        const los = el("button", "ei-los ei-kartei-los");
-        los.type = "button";
-        los.setAttribute("aria-label", e ? "Beim Lagerfeuer weiterspielen" : "Los");
-        if (e) los.append(B.ding("wald", 11));
-        los.append(el("span", "ei-pfeil"));
-        los.addEventListener("click", () => ctx.zug(`K${n}-${e}`));
-        k.append(los);
-        if (e || s.alles) {
-          const etappen = el("div", "ei-etappen");
-          const bis = s.alles ? L.KAPITEL[n].etappen : 1;
-          for (let i = 0; i < bis; i += 1) {
-            const x = el("button", "ei-etappe", s.alles ? String(i + 1) : "Von vorn");
-            x.type = "button";
-            x.dataset.etappe = String(i);
-            x.addEventListener("click", () => ctx.zug(`K${n}-${i}`));
-            etappen.append(x);
-          }
-          k.append(etappen);
-        }
-        zu.addEventListener("click", () => { karteiPlatz.innerHTML = ""; });
-        karteiPlatz.append(zu, k);
-        sagen(`titel${n}`, { eigen: true });
+      const saat = (s.saat ^ Math.imul(s.takt + 7, 0x9e3779b1)) >>> 0;
+      const figur = ctx.zuschauer() ? null : ctx.figur();
+      const ortInfo = (name) => {
+        const n = L.nummer(name);
+        if (n < 1) return { auf: true };
+        const auf = s.alles || L.offen(s.fort, n);
+        return { auf, sterne: L.sterneVon(s.fort, n), alle: L.etappen(n) * 3, braucht: L.WELTEN[n].nach ? "6" : Math.max(0, L.WELTEN[n].ab - L.alleSterne(s.fort)), neu: auf && !L.sterneVon(s.fort, n) };
+      };
+      let eisen = 0;
+      let offenesHaus = null;    // die Tafel, die gerade offen ist
+      const bu = BU.baue(ctx, {
+        karte: KARTEN.insel, name: "insel", magien: L.magienVon(s), saat, runde: ctx.runde(), ich: s.allein ? 0 : figur, allein: s.allein, live: ctx.live(),
+        geholt: new Set(figur === null ? [] : ctx.mein().geholt), startOrt: stand().ort, ort: ortInfo, wohin: () => L.WELTEN[naechster()]?.id || "stall",
+        geld: () => (figur === null ? 0 : ctx.mein(bu?.aktiv?.() ?? 0).taler),
+        beimOrt: (name, f) => schildZeigen(name, f), betreten: (name, f) => betreten(name, f),
+        ereignis(e, W) {
+          if (e.art === "gerufen") sagen("klingelt", { eigen: true });
+          else if (e.art === "muede" && (s.allein || e.f === figur)) sagen("muede", { eigen: true });
+          else if (e.art === "truhe" && !W.stumm && figur !== null) { const d = W.dinge.find((x) => x.id === e.id); const nr = d ? bu.E.truheNr(W, d) : -1; for (const f of s.allein ? [0, 1] : [figur]) ctx.meinAendern((m) => { if (nr >= 0 && !m.geholt.includes(nr)) m.geholt.push(nr); }, f); sagen("truhe", { eigen: true }); }
+          einnehmen(W);
+        },
+      });
+      wirt.append(bu.knoten);
+      // Hufeisen, die auf der Insel gefunden werden, bekommen beide.
+      const schon = bu.E.hufeisen(bu.W);
+      function einnehmen(W) {
+        const neu = bu.E.hufeisen(W) - schon - eisen;
+        if (neu <= 0 || figur === null) return;
+        eisen += neu;
+        for (const f of s.allein ? [0, 1] : [figur]) ctx.meinAendern((m) => { m.taler += neu; }, f);
+        bu.geldNeu();
       }
 
-      let gesagt = false;
+      // Das Schild vor einem Haus: Name, Zeichen, Tür auf.
+      const schild = el("div", "ei-ortschild");
+      schild.hidden = true;
+      wirt.append(schild);
+      const kartenKnopf = knopf("ei-kartenknopf", "Die Karte der Insel", () => oeffnen((zu) => window.EinhornStall.karte(ctx, { bu, zu, ortInfo, naechster: naechster() }), "karte"));
+      kartenKnopf.append(B.ding("klein", 6));
+      if (figur !== null) wirt.append(kartenKnopf);
+      if (ctx.duell()) { const link = knopf("ei-linkknopf", "", () => ctx.teilen()); link.textContent = "Link"; wirt.append(link); link.hidden = args.gegenDa; }
+      const platz = el("div", "ei-ueberplatz");
+      wirt.append(platz);
+
+      let schildFuer = "";
+      function schildZeigen(name, f) {
+        if (figur === null) return;
+        schildFuer = name || "";
+        schild.hidden = !name || Boolean(offenesHaus);
+        if (!name) return;
+        const n = L.nummer(name);
+        const info = ortInfo(name);
+        schild.innerHTML = "";
+        schild.classList.toggle("ist-zu", info.auf === false);
+        const text = el("div", "ei-ortschild-text");
+        text.append(el("b", "", n > 0 ? T.satz(`titel${n}`) : name === "stall" ? "Stall" : "Sattlerei"));
+        if (n > 0) text.append(sterneZeile(info.sterne, info.alle));
+        const rein = knopf("ei-los ei-ortschild-los", "Hineingehen", () => betreten(name, f));
+        rein.append(info.auf === false ? el("span", "ei-schloss") : el("span", "ei-pfeil"));
+        schild.append(B.ding(...ORTBILD[name], "ei-ortschild-bild"), text, rein);
+      }
+      function betreten(name, f) {
+        if (offenesHaus || figur === null) return;
+        if (s.allein && L.sitzVon(s, f) !== wer) { wer = L.sitzVon(s, f); }
+        B.klang("tipp");
+        const n = L.nummer(name);
+        if (n > 0) oeffnen((zu) => welttafel(n, zu), name);
+        else if (name === "stall") oeffnen((zu) => window.EinhornStall.stall(ctx, { zu, umkleiden: () => bu.aussehenNeu(), farbKnoepfe }), name);
+        else oeffnen((zu) => window.EinhornStall.laden(ctx, { zu, umkleiden: () => bu.aussehenNeu(), geld: () => bu.geldNeu() }), name);
+      }
+      function oeffnen(bauen, name) {
+        if (offenesHaus) return;
+        const decke = el("div", `ei-ueber ist-${name}`);
+        const zu = () => {
+          if (!offenesHaus) return;
+          offenesHaus.innen?.weg?.();
+          decke.remove();
+          offenesHaus = null;
+          bu.pause(false);
+          bu.geldNeu();
+          knoten.classList.remove("ist-offen");
+          schildZeigen(schildFuer, bu.aktiv());
+          szene?.punkte?.();
+        };
+        offenesHaus = { name, zu, innen: null };
+        bu.pause(true, name);
+        knoten.classList.add("ist-offen");
+        schild.hidden = true;
+        platz.append(decke);
+        const innen = bauen(zu);
+        offenesHaus.innen = innen;
+        decke.append(innen.knoten);
+        innen.nach?.();
+        innen.groesse?.(masse.w, masse.h);
+      }
+
+      // Die Tafel eines Abenteuer-Orts: Etappen, Sterne, Mondlicht, los.
+      function welttafel(n, zu) {
+        const w = L.WELTEN[n];
+        const k = el("div", "ei-welttafel");
+        const kopf = el("div", "ei-welttafel-kopf");
+        kopf.append(B.ding(...ORTBILD[w.id], "ei-welttafel-bild"), el("h2", "", T.satz(`titel${n}`)));
+        const weg = knopf("ei-rund ei-zu", "Zurück auf die Insel", () => { B.klang("tipp"); zu(); });
+        weg.append(el("span", "ei-kreuz"));
+        k.append(weg, kopf);
+        const auf = s.alles || L.offen(s.fort, n);
+        if (!auf) {
+          const braucht = el("div", "ei-braucht");
+          if (w.nach) w.nach.forEach((x) => { const o = el("span", L.fertig(s.fort, x) ? "ist-da" : ""); o.append(B.ding(...ORTBILD[L.WELTEN[x].id])); braucht.append(o); });
+          else { const da = L.alleSterne(s.fort); braucht.append(el("span", "ei-schloss"), el("b", "", `${da} / ${w.ab}`), stern(true)); }
+          k.append(braucht);
+          sagen(w.nach ? "turmzu" : "ortzu", { eigen: true });
+          return { knoten: k };
+        }
+        const zahl = L.etappen(n);
+        const frei = (e) => s.alles || L.etappeOffen(s.fort, n, e);
+        let wahlE = 0;
+        for (let e = 0; e < zahl; e += 1) if (frei(e) && !s.fort[n][e]) { wahlE = e; break; }
+        let mond = false;
+        const reihe = el("div", "ei-etappen");
+        const knoepfe = Array.from({ length: zahl }, (_, e) => {
+          const b = knopf("ei-etappe", `Etappe ${e + 1}`, () => { if (!frei(e)) { B.klang("boing"); kurz(b, "ist-nein", 400); return; } B.klang("tipp"); wahlE = e; if (!s.fort[n][e] && !s.alles) mond = false; zeigen(); });
+          b.dataset.etappe = String(e);
+          b.append(el("b", "", String(e + 1)), sterneZeile(s.fort[n][e], 3));
+          if (s.mond[n] & (1 << e)) b.append(el("span", "ei-mondzeichen"));
+          reihe.append(b);
+          return b;
+        });
+        const mondKnopf = knopf("ei-mondknopf", "Bei Mondlicht spielen: schwieriger", () => { mond = !mond; B.klang(mond ? "glitzer" : "tipp"); if (mond) sagen("mond", { eigen: true }); zeigen(); });
+        mondKnopf.append(el("span", "ei-mond"));
+        const los = knopf("ei-los ei-welttafel-los", "Los", () => { B.klang("fertig"); const code = `R${n}-${wahlE}-${mond ? 1 : 0}`; zu(); ctx.zug(code); });
+        los.append(el("span", "ei-pfeil"));
+        const unten = el("div", "ei-welttafel-unten");
+        unten.append(mondKnopf, los);
+        k.append(reihe, unten);
+        const zeigen = () => {
+          knoepfe.forEach((b, e) => { b.classList.toggle("ist-zu", !frei(e)); b.classList.toggle("ist-gewaehlt", e === wahlE); });
+          mondKnopf.hidden = !(s.alles || s.fort[n][wahlE]);
+          mondKnopf.classList.toggle("ist-an", mond);
+          k.classList.toggle("ist-nacht", mond);
+        };
+        zeigen();
+        sagen(`titel${n}`, { eigen: true });
+        return { knoten: k };
+      }
+
+      // Rufen: Die eine möchte los, die andere sagt ja.
+      let rufAlt = "";
+      function rufZeigen() {
+        const r = s.ruft;
+        const jetzt = r ? `${r.von}${r.n}-${r.e}-${r.m}` : "";
+        if (jetzt === rufAlt) return;
+        const vorher = rufAlt;
+        rufAlt = jetzt;
+        ruf.innerHTML = "";
+        ruf.className = "ei-ruf";
+        if (!r) { if (vorher && vorher[0] === wer && !ctx.zuschauer()) sagen("rufnein", { eigen: true }); return; }
+        const meins = r.von === wer;
+        const w = L.WELTEN[r.n];
+        const t = ctx.einhornSitz(r.von, { pose: "steh", gross: 200 });
+        const kopf = el("span", "ei-ruf-tier");
+        kopf.append(t.knoten);
+        const was = el("span", "ei-ruf-ort");
+        was.append(B.ding(...ORTBILD[w.id]));
+        if (r.m) was.append(el("span", "ei-mondzeichen"));
+        const text = el("b", "", meins ? "Kommst du mit?" : T.satz(`titel${r.n}`));
+        ruf.append(kopf, was, text);
+        const nein = knopf("ei-los ist-nein-knopf", meins ? "Doch nicht" : "Jetzt nicht", () => { B.klang("tipp"); ctx.zug("C"); });
+        nein.append(el("span", "ei-kreuz"));
+        if (!ctx.zuschauer()) ruf.append(nein);
+        if (!meins && !ctx.zuschauer()) {
+          const ja = knopf("ei-los", "Ja, los geht's", () => { B.klang("fertig"); offenesHaus?.zu(); ctx.zug("J"); });
+          ja.append(el("span", "ei-haken"));
+          ruf.append(ja);
+          B.klang("glitzer");
+          sagen(["rufkommt", `titel${r.n}`], { eigen: true });
+        } else if (meins) sagen("rufwartet", { eigen: true });
+        ruf.classList.add("ist-da", meins ? "ist-meins" : "ist-fremd");
+      }
+
+      let begonnen = false;
+      let trachtAlt = "";
       return {
         zeichne() {
-          if (gesagt) return;
-          gesagt = true;
-          const fertigBis = [1, 2, 3, 4, 5].filter((n) => L.fertig(s.fort, n)).length;
-          sagen(alles ? "karte5" : `karte${naechstes ? naechstes - 1 : fertigBis}`);
+          rufZeigen();
+          const t = JSON.stringify([s.figuren, s.fort]);
+          if (trachtAlt && t !== trachtAlt) { bu.aussehenNeu(); offenesHaus?.innen?.zeichne?.(); }
+          trachtAlt = t;
+          if (begonnen) return;
+          begonnen = true;
+          const n = naechster();
+          const erst = !stand().erklaert.insel0;
+          if (erst) aendern((x) => { x.erklaert.insel0 = 1; });
+          sagen([...(erst ? ["insel0"] : []), n ? `zu${n}` : "zufertig"]);
+          window.setTimeout(() => { if (szene?.bu === bu && !offenesHaus) bu.rat(); }, 1200);
+          // Das erste Geschenk nach der ersten Etappe: ein brauner Sattel.
+          if (figur !== null && L.alleSterne(s.fort) > 0 && !ctx.mein().besitz.includes("sattel1")) {
+            for (const f of s.allein ? [0, 1] : [figur]) { ctx.meinAendern((m) => { m.besitz.push("sattel1"); }, f); const aus = [...ctx.mein(f).aus]; if (!aus[2]) { aus[2] = 1; window.setTimeout(() => ctx.aussehenSetzen(aus, f), 700 + f * 500); } }
+            sagen("geschenk", { eigen: true, hinten: true });
+          }
         },
-        groesse(w, h) {
-          // Hochkant darf vom Meer links und rechts etwas wegfallen.
-          const b = Math.min(w < h ? w * 1.14 : w, h * 1.5);
-          blatt.style.width = `${b}px`;
-          blatt.style.height = `${b / 1.5}px`;
+        groesse(w, h) { bu.groesse(); offenesHaus?.innen?.groesse?.(w, h); },
+        tipp: () => { if (offenesHaus) return offenesHaus.innen?.tipp?.() || null; bu.rat(); return naechster() ? "tinsel" : "zufertig"; },
+        weg() { offenesHaus?.innen?.weg?.(); bu.weg(); ruf.innerHTML = ""; ruf.className = "ei-ruf"; knoten.classList.remove("ist-offen"); },
+        pause: (an) => bu.pause(an),
+        frei: true, bu,
+        fuerPruefung: { betreten, offen: () => offenesHaus?.name || "" },
+      };
+    }
+    function stern(voll) { const x = el("span", `ei-stern${voll ? " ist-voll" : ""}`); return x; }
+    function sterneZeile(da, alle) {
+      const z = el("span", "ei-sterne");
+      if (alle <= 3) for (let i = 0; i < alle; i += 1) z.append(stern(i < da));
+      else z.append(stern(da > 0), el("b", "", `${da}/${alle}`));
+      return z;
+    }
+
+    // --- Ein Abenteuer in der freien Welt -------------------------------------------
+    const IST = (id) => T.TEXTE[id] && id;
+    // Funkels Rat (einhorninsel-welt.js) in einen Satz.
+    function ratSatz(r, W, f) {
+      if (!r) return "t_ziel";
+      if (r.schluessel) return "t_schluessel";
+      if (r.art === "zauber") {
+        const kann = s.allein || r.fuer === f;
+        if (r.schalter && kann) return r.magie === 4 ? "t_schale" : r.magie === 5 ? "t_kristall" : `t_${MAGIENAME[r.magie]}`;
+        return `t_${kann ? "" : "du"}${MAGIENAME[r.magie]}`;
+      }
+      if (r.art === "runen") return "t_runen";
+      if (r.art === "platte") return r.bleibt ? "t_platte" : "t_halt";
+      if (r.art === "kampf") return "t_kampf";
+      if (r.art === "warte" || r.art === "nichts") return "t_warte";
+      const w = r.wunsch?.art;
+      if (w === "monster") return W.karte.wellen ? "t_baum" : "t_kampf";
+      return IST(`t_${w}`) || "t_geh";
+    }
+    function abenteuer() {
+      hintergrund("", {});
+      const karte = KARTEN[s.k.karte];
+      const figur = ctx.zuschauer() ? null : ctx.figur();
+      const herzen = [0, 1].map((f) => (figur === null || (!s.allein && f !== figur) ? 0 : Number(ctx.mein(f).sauber) + Number(ctx.mein(f).satt)));
+      const { e, takt } = s;
+      const gesagt = new Set();
+      const einmal = (id, o = {}) => { if (gesagt.has(id)) return; gesagt.add(id); sagen(id, { hinten: true, ...o }); };
+      let zuletztWas = performance.now();
+      const bu = BU.baue(ctx, {
+        karte, name: s.k.karte, magien: s.k.magien, saat: s.k.saat, schwer: s.k.schwer, runde: ctx.runde(), ich: s.allein ? 0 : figur, allein: s.allein, live: ctx.live(), herzen,
+        geschafft(r) { if (figur !== null) ctx.zug(`E${e}-${r.sterne}-${Math.min(150, r.hufeisen)}`); },
+        ereignis(x) {
+          const mein = s.allein || x.f === figur;
+          if (["auf", "schalter", "stern", "fohlen", "daheim", "froh", "truhe", "rast", "gross"].includes(x.art)) zuletztWas = performance.now();
+          if (x.art === "gerufen") sagen("klingelt", { eigen: true });
+          else if (x.art === "muede" && mein) sagen("muede", { eigen: true });
+          else if (x.art === "zieloffen") einmal("zieloffen", { hinten: false });
+          else if (x.art === "welle" && x.nr > 1) sagen("welle");
+          else if (x.art === "geklaut" && mein) einmal("geklaut", { eigen: true });
+          else if (x.art === "truhe" && mein) einmal("truhe", { eigen: true });
         },
-        tipp: () => (alles ? "karte5" : `karte${(naechstes || 1) - 1}`),
+      });
+      feld.append(bu.knoten);
+      if (s.k.schwer) knoten.classList.add("ist-mondnacht");
+      // Wer zum ersten Mal vor einer Sperre steht, bekommt sie erklärt.
+      const lehrer = window.setInterval(() => {
+        if (!knoten.isConnected || figur === null || document.hidden || bu.W.fertig) return;
+        const f = s.allein ? bu.aktiv() : figur;
+        const P = bu.W.spieler[f];
+        const r = P.muede ? null : bu.E.rat(bu.W, f);
+        if (r && ["zauber", "runen", "platte"].includes(r.art) && Math.hypot((r.x ?? 99) - P.x, (r.y ?? 99) - P.y) < 3.2) {
+          const id = ratSatz(r, bu.W, f);
+          if (!stand().erklaert[id] && !gesagt.has(id)) { aendern((x) => { x.erklaert[id] = 1; }); einmal(id, { eigen: true }); }
+        }
+        if (performance.now() - zuletztWas > 55000) { zuletztWas = performance.now(); funkel.classList.add("ist-ruf"); }
+      }, 1500);
+      let tafel = null;
+      let begonnen = false;
+      return {
+        zeichne() {
+          if (!begonnen) {
+            begonnen = true;
+            const jetzt = `${args.nr}|${takt}`;
+            if (angesagt !== jetzt && !s.ergebnis) { angesagt = jetzt; ausrufen(karte.name, "ist-titel"); sagen(`z_${s.k.karte}`); }
+          }
+          if (s.ergebnis && !tafel) { bu.pause(true); tafel = ergebnisTafel(); feld.append(tafel); }
+        },
+        groesse: () => bu.groesse(),
+        tipp: () => { if (s.ergebnis) return null; const f = s.allein ? bu.aktiv() : figur ?? 0; return ratSatz(bu.rat(), bu.W, f); },
+        weg() { window.clearInterval(lehrer); bu.weg(); knoten.classList.remove("ist-mondnacht"); },
+        pause: (an) => bu.pause(an),
+        rolle: () => true,
+        frei: true, bu,
+      };
+    }
+
+    // --- Der Reitplatz -------------------------------------------------------------------
+    function ritt() {
+      hintergrund("b-reitplatz", { py: 0.6 });
+      const innen = window.EinhornRitt(ctx, s.k);
+      let tafel = null;
+      let begonnen = false;
+      return {
+        zeichne() {
+          innen.zeichne(s.k);
+          if (!begonnen) { begonnen = true; const jetzt = `${args.nr}|${s.takt}`; if (angesagt !== jetzt && !s.ergebnis) { angesagt = jetzt; sagen(`z_ritt${s.e}`); } }
+          if (s.ergebnis && !tafel) { tafel = ergebnisTafel(); feld.append(tafel); }
+        },
+        groesse: (w, h) => innen.groesse?.(w, h),
+        tipp: () => "tritt",
+        weg: () => innen.weg?.(),
+        pause: (an) => innen.pause?.(an),
+        rolle: () => true,
+        frei: true, innen,
       };
     }
 
@@ -550,17 +817,13 @@
       const bild = el("div", "ei-seite");
       const boden = el("div", "ei-seite-bild");
       const ZWEITEILIG = { tagnacht: ["b-tag", "b-nacht"], tuerme: ["b-turm0", "b-turm1"] };
-      if (ZWEITEILIG[seite.bild]) {
-        ZWEITEILIG[seite.bild].forEach((n, i) => { const h = el("div", `ei-seite-haelfte ist-${i}`); h.style.backgroundImage = `url("${B.url(n)}")`; boden.append(h); });
-      } else if (seite.bild === "schloss") {
-        boden.style.backgroundImage = `url("${B.url("karte")}")`;
-        boden.classList.add("ist-schloss");
-      } else boden.style.backgroundImage = `url("${B.url(seite.bild)}")`;
-      if (seite.grau) boden.classList.add("ist-grau");
+      if (ZWEITEILIG[seite.bild]) ZWEITEILIG[seite.bild].forEach((n, i) => { const h = el("div", `ei-seite-haelfte ist-${i}`); h.style.backgroundImage = `url("${B.url(n)}")`; boden.append(h); });
+      else boden.style.backgroundImage = `url("${B.url(seite.bild)}")`;
+      if (seite.nacht) boden.classList.add("ist-nacht");
       bild.append(boden);
       (seite.wer || []).forEach(([art, x, unten, breite, wie = "", spiegel = false], i) => {
         let k;
-        if (art === "eis" || art === "blumen") k = ctx.einhorn(art === "eis" ? 0 : 1, { pose: wie || "steh", gross: 560 }).knoten;
+        if (art === "a" || art === "b") k = ctx.einhornSitz(art, { pose: wie || "steh", gross: 560 }).knoten;
         else if (art === "mama") k = B.einhorn({ maehne: 4, pose: wie || "steh", gross: 560 }).knoten;
         else if (/:/.test(art)) { const [b, n] = art.split(":"); k = B.ding(b, Number(n)); if (wie) k.classList.add(`ist-${wie}`); } else k = B.figur(art);
         k.classList.add("ei-auf-seite", `ist-${art.split(":")[0]}`);
@@ -575,17 +838,14 @@
       const p = el("p", "", T.satz(seite.text));
       p.dataset.wer = T.wer(seite.text);
       const w = weiterKnopf(`W${s.takt}`);
-      const wieder = el("button", "ei-rund ei-seite-nochmal");
-      wieder.type = "button";
-      wieder.setAttribute("aria-label", "Nochmals hören");
+      const wieder = knopf("ei-rund ei-seite-nochmal", "Nochmals hören", () => sagen(seite.text, { eigen: true }));
       wieder.append(el("span", "ei-ohr"));
-      wieder.addEventListener("click", () => sagen(seite.text, { eigen: true }));
       text.append(wieder, p, w);
       const buehne = el("div", "ei-seite-buehne");
       buehne.append(bild);
       wirt.append(buehne, text);
       feld.append(wirt);
-      hintergrund((ZWEITEILIG[seite.bild] || [seite.bild === "schloss" ? "karte" : seite.bild])[0], { klasse: "ist-weich ist-dunkel", grau: Boolean(seite.grau) });
+      hintergrund((ZWEITEILIG[seite.bild] || [seite.bild])[0], { klasse: "ist-weich ist-dunkel" });
       let gesagt = false;
       return {
         zeichne() {
@@ -595,7 +855,7 @@
           window.setTimeout(() => w.classList.add("ist-reif"), 9000);
           // Die nächste Seite schon holen.
           const naechste = T.GESCHICHTEN[s.g]?.[s.seite + 1];
-          if (naechste) { B.saetzeLaden([naechste.text]); if (/^b-|karte|titel/.test(naechste.bild)) B.bild(naechste.bild); }
+          if (naechste) { B.saetzeLaden([naechste.text]); if (/^b-/.test(naechste.bild)) B.bild(naechste.bild); }
         },
         groesse(W, H) {
           // Quer: das Bild füllt den Platz über dem Text, oben darf etwas
@@ -612,15 +872,11 @@
       };
     }
 
-    // --- Ein Kapitel ---------------------------------------------------------------------
-    function kapitel() {
-      const n = s.kap;
-      const e = s.e;
-      const bau = window.EinhornSzenen[n];
-      const innen = bau(ctx, s.k);
-      const kennung = `${n}|${e}|${args.nr}|${wer}`;
-      let geschafftGezeigt = false;
-      const fertigTafel = el("div", "ei-geschafft");
+    // --- Eine Knobel-Aufgabe ---------------------------------------------------------------
+    function aufgabe() {
+      const innen = SZ[weltId()](ctx, s.k);
+      const kennung = `${s.w}|${s.e}|${args.nr}|${wer}`;
+      let gezeigt = false;
       let begonnen = false;
       return {
         zeichne() {
@@ -632,24 +888,13 @@
             const jetzt = `${args.nr}|${s.takt}`;
             if (angesagt !== jetzt) { angesagt = jetzt; if (!s.k.geschafft) innen.anfang?.(); }
           }
-          if (s.k.geschafft && !geschafftGezeigt) {
-            geschafftGezeigt = true;
-            const letzte = e + 1 >= L.KAPITEL[n].etappen;
-            Promise.resolve(innen.warten?.()).then(() => window.setTimeout(() => {
-              if (szene?.kennung !== kennung) return;
-              B.klang("fertig");
-              ctx.konfetti();
-              if (!letzte) sagen(ctx.lob(), { hinten: true });
-              const w = weiterKnopf(`W${s.takt}`);
-              w.classList.add("ist-reif", "ist-gross");
-              fertigTafel.append(w);
-              feld.append(fertigTafel);
-              window.setTimeout(() => fertigTafel.classList.add("ist-da"), 20);
-            }, B.ruhig() ? 200 : innen.jubelNach || 1500));
+          if (s.ergebnis && !gezeigt) {
+            gezeigt = true;
+            window.setTimeout(() => { if (szene?.kennung === kennung && s.ergebnis) feld.append(ergebnisTafel()); }, B.ruhig() ? 200 : innen.jubelNach || 1500);
           }
         },
         groesse: (w, h) => innen.groesse?.(w, h),
-        tipp: () => (s.k.geschafft ? null : innen.tipp?.(s.k)),
+        tipp: () => (s.k?.geschafft ? null : innen.tipp?.(s.k)),
         weg: () => innen.weg?.(),
         rolle: () => innen.rolle?.(),
         kennung,
@@ -657,27 +902,41 @@
       };
     }
 
-    // --- Der Ausklang: was es zu gewinnen gab -----------------------------------------
-    function ende() {
-      hintergrund("b-stall", {});
-      const wirt = el("div", "ei-ende");
-      const paar = el("div", "ei-ende-paar");
-      const tiere = [0, 1].map((f) => ctx.einhorn(f, { pose: "jubel", gross: 480 }));
-      tiere.forEach((t, f) => { if (f) t.knoten.classList.add("ist-links"); paar.append(t.knoten); });
-      const preis = el("div", "ei-preis");
-      const was = [null, () => B.figur("fohlen"), () => B.ding("schmuck", 0), () => B.ding("schmuck", 1), () => B.ding("schmuck", 2), () => B.ding("schmuck", 3)][s.kap];
-      if (was) preis.append(el("span", "ei-strahlen"), was());
-      const los = el("button", "ei-los ei-zur-insel");
-      los.type = "button";
-      los.setAttribute("aria-label", "Zurück zur Insel");
-      const inselBild = el("span", "ei-insel-bild");
-      inselBild.style.backgroundImage = `url("${B.url("karte")}")`;
-      los.append(inselBild, el("span", "ei-pfeil"));
-      los.addEventListener("click", () => ctx.nochmal());
-      los.hidden = ctx.zuschauer();
-      wirt.append(paar, preis, los);
-      feld.append(wirt);
-      return { zeichne() {}, tipp: () => null };
+    // --- Geschafft: Sterne, Hufeisen und was neu ist ----------------------------------------
+    function ergebnisTafel() {
+      const r = s.ergebnis;
+      const { w: n, e, takt } = s;
+      const W = L.WELTEN[n];
+      const decke = el("div", "ei-ergebnis");
+      const t = el("div", "ei-ergebnis-tafel");
+      const paar = el("div", "ei-ergebnis-paar");
+      [0, 1].forEach((f) => paar.append(ctx.einhorn(f, { pose: "jubel", gross: 420, klasse: f ? "ist-links" : "" }).knoten));
+      const sterne = el("div", "ei-ergebnis-sterne");
+      for (let i = 0; i < 3; i += 1) { const x = stern(i < r.sterne); x.style.setProperty("--d", `${300 + i * 380}ms`); sterne.append(x); }
+      const lohn = el("div", "ei-ergebnis-lohn");
+      lohn.append(B.ding("sachen", 13), el("b", "", `+${r.hufeisen}`));
+      t.append(paar, sterne, lohn);
+      if (W.art === "parcours") t.insertBefore(B.ding("reiten", 8 + (3 - r.sterne), "ei-ergebnis-schleife"), sterne);
+      const neues = el("div", "ei-ergebnis-neu");
+      if (r.ganz && W.stein !== undefined) neues.append(B.ding("magien", W.stein, "ist-stein"));
+      r.neu.forEach((x) => { const o = el("span", "ei-ergebnis-ort"); o.append(B.ding(...ORTBILD[L.WELTEN[x].id]), el("b", "", T.satz(`titel${x}`))); neues.append(o); });
+      if (r.mondNeu) neues.append(el("span", "ei-mond"));
+      if (neues.children.length) t.append(neues);
+      const knoepfe = el("div", "ei-ergebnis-knoepfe");
+      const zurInsel = knopf("ei-los ei-ergebnis-insel", "Zurück auf die Insel", () => { B.klang("tipp"); ctx.zug(`I${takt}`); });
+      zurInsel.append(B.ding("haeuser", 0));
+      const weiter = weiterKnopf(`W${takt}`);
+      weiter.classList.add("ist-reif", "ist-gross");
+      const gehtWeiter = r.ganz || e + 1 < L.etappen(n);
+      if (!ctx.zuschauer()) knoepfe.append(...(gehtWeiter ? (r.ganz ? [weiter] : [zurInsel, weiter]) : [zurInsel]));
+      if (!gehtWeiter) zurInsel.classList.add("ist-gross");
+      t.append(knoepfe);
+      decke.append(t);
+      window.setTimeout(() => decke.classList.add("ist-da"), 20);
+      B.klang("fertig");
+      ctx.konfetti();
+      sagen([W.art === "parcours" ? `ritt${r.sterne}` : `sterne${r.sterne}`, ...(r.neu.length ? ["neuort"] : []), ...(r.glanz ? [`glanz${r.glanz}`] : [])]);
+      return decke;
     }
 
     // ==========================================================================
@@ -688,22 +947,18 @@
       wer = sitz;
       rollenZeigen();
       B.klang("wusch");
-      // In den Kapiteln mit zwei Sichten wird die Szene neu gebaut.
+      // Wo jede etwas anderes sieht, wird die Szene neu gebaut.
       if (s.phase === "kapitel" && !szene?.rolle?.()) { szeneName = ""; zeichneSzene(); } else szene?.zeichne?.();
     }
     function rollenZeigen() {
-      const da = Boolean(s?.allein && s.phase === "kapitel" && s.kap !== 4);
+      const da = Boolean(s?.allein && s.phase === "kapitel" && L.WELTEN[s.w].art === "aufgabe" && weltId() !== "flug");
       rollen.hidden = !da;
       if (!da) return;
       rollen.innerHTML = "";
       for (const sitz of ["a", "b"]) {
-        const f = L.figurVon(s, sitz);
-        const k = el("button", `ei-rolle ist-${s.figuren[sitz].magie === null ? "offen" : f ? "blumen" : "eis"}${sitz === wer ? " ist-da" : ""}`);
-        k.type = "button";
+        const k = knopf(`ei-rolle ist-f${L.figurVon(s, sitz)}${sitz === wer ? " ist-da" : ""}`, sitz === wer ? "Diese Seite siehst du gerade" : "Zur anderen Seite wechseln", () => rolleSetzen(sitz));
         k.dataset.sitz = sitz;
-        k.setAttribute("aria-label", sitz === wer ? "Diese Seite siehst du gerade" : "Zur anderen Seite wechseln");
         k.append(ctx.einhornSitz(sitz, { pose: "steh", gross: 200 }).knoten);
-        k.addEventListener("click", () => rolleSetzen(sitz));
         rollen.append(k);
       }
     }
@@ -711,12 +966,18 @@
     function szeneFuer() {
       const x = args.nr;
       if (s.phase === "profil") return [`profil|${x}`, warten];
-      if (s.phase === "stall") return [`stall|${x}`, stall];
-      if (s.phase === "karte") return [`karte|${x}|${s.alles}`, karte];
+      if (s.phase === "wahl") return [`wahl|${x}`, wahl];
+      if (s.phase === "magie") return [`magie|${x}|${s.takt}`, magie];
+      if (s.phase === "insel") return [`insel|${x}|${s.takt}|${s.alles}`, insel];
       if (s.phase === "geschichte") return [`g|${x}|${s.g}|${s.seite}`, geschichte];
-      if (s.phase === "kapitel") return [`k|${x}|${s.kap}|${s.e}|${s.takt}|${window.EinhornSzenen[s.kap].einSicht ? "" : wer}`, kapitel];
+      if (s.phase === "kapitel") {
+        const art = L.WELTEN[s.w].art;
+        if (art === "aufgabe") return [`k|${x}|${s.w}|${s.e}|${s.takt}|${SZ[weltId()].einSicht ? "" : wer}`, aufgabe];
+        return [`w|${x}|${s.w}|${s.e}|${s.takt}`, art === "welt" ? abenteuer : ritt];
+      }
       return [`ende|${x}`, ende];
     }
+    const szenenArt = () => (s.phase !== "kapitel" ? s.phase : L.WELTEN[s.w].art === "welt" ? "welt" : weltId());
 
     function messen() {
       const W = knoten.clientWidth;
@@ -724,6 +985,7 @@
       const hochkant = W < H * 1.05;
       knoten.classList.toggle("ist-hochkant", hochkant);
       knoten.classList.toggle("ist-flach", !hochkant && H < 480);
+      knoten.classList.toggle("ist-klein", W < 380);
       knoten.classList.toggle("ist-buch", Boolean(szene?.geschichte));
       masse = { w: feld.clientWidth, h: feld.clientHeight, hochkant };
       knoten.style.setProperty("--w", `${masse.w}px`);
@@ -735,41 +997,59 @@
       const [name, bauen] = szeneFuer();
       if (name !== szeneName) {
         szene?.weg?.();
+        szene = null;
         szeneName = name;
         feld.innerHTML = "";
-        feld.dataset.szene = s.phase === "kapitel" ? `k${s.kap}` : s.phase;
+        feld.dataset.szene = szenenArt();
         knoten.dataset.szene = feld.dataset.szene;
+        // Vor dem Bauen gemessen: Die Szenen fragen gleich nach dem Platz.
+        messen();
         szene = bauen();
         knoten.classList.toggle("ist-buch", Boolean(szene.geschichte));
+        knoten.classList.toggle("ist-frei", Boolean(szene.frei));
+        heim.hidden = s.phase !== "kapitel" || ctx.zuschauer();
         rollenZeigen();
         punkteZeigen();
         messen();
         musikStellen();
         ruheUhr();
       }
+      if (s.phase === "kapitel") heim.hidden = Boolean(s.ergebnis) || ctx.zuschauer();
       szene.zeichne(s);
     }
     function punkteZeigen() {
       punkte.innerHTML = "";
-      if (s.phase !== "kapitel") return;
-      for (let i = 0; i < L.KAPITEL[s.kap].etappen; i += 1) punkte.append(el("span", `ei-punkt${i < s.e ? " ist-fertig" : i === s.e ? " ist-jetzt" : ""}`));
+      if (s.phase !== "kapitel" || L.WELTEN[s.w].art !== "aufgabe") return;
+      for (let i = 0; i < L.etappen(s.w); i += 1) punkte.append(el("span", `ei-punkt${i === s.e ? " ist-jetzt" : s.fort[s.w][i] ? " ist-fertig" : ""}`));
     }
 
-    // Was dieses Gerät sich merkt.
+    // Was dieses Gerät sich merkt: Namen, Magien, Fortschritt – und einmal
+    // je Etappe den Lohn.
+    let gesichert = "";
     function sichern() {
-      if (s.phase === "profil") return;
-      const alt = stand();
-      const sitz = s.allein ? "a" : args.ich;
-      if (!sitz) return;
-      const f = s.figuren[sitz];
-      const p = s.figuren[Z.anderer(sitz)];
-      const lager = [...alt.lager].map(Number).map((x, i) => Math.max(x, s.lager[i]));
-      if (s.phase === "ende") lager[s.kap - 1] = 0;
-      if (s.phase === "kapitel" && !s.alles && s.e > 0 && !L.fertig(s.fort, s.kap)) lager[s.kap - 1] = Math.max(lager[s.kap - 1], s.e);
-      merken({
-        ich: { name: f.name || alt.ich.name, maehne: f.maehne || alt.ich.maehne, magie: f.magie === null ? alt.ich.magie : f.magie + 1 },
-        partner: { name: p.name || alt.partner.name, maehne: p.maehne || alt.partner.maehne },
-        fort: alt.fort | (s.alles && s.phase !== "ende" ? 0 : s.fort), lager: lager.join(""),
+      if (s.phase === "profil" || ctx.zuschauer()) return;
+      const lohn = s.ergebnis ? `${ctx.schluessel()}|${s.takt}` : "";
+      const jetzt = JSON.stringify([s.figuren, s.magien, s.fort, s.mond, lohn, s.phase === "kapitel" ? s.w : 0]);
+      if (jetzt === gesichert) return;
+      gesichert = jetzt;
+      aendern((x) => {
+        for (const sitz of s.allein ? ["a", "b"] : [args.ich]) {
+          const m = x[meinTeil(sitz)];
+          const f = s.figuren[sitz];
+          if (f.name) m.name = f.name;
+          if (f.maehne) m.maehne = f.maehne;
+          if (s.magien[sitz].length === 3) m.magien = [...s.magien[sitz]];
+          if (s.phase !== "wahl") m.aus = [...f.aus];
+          if (lohn && !x.gutschrift.includes(lohn)) {
+            m.taler += s.ergebnis.hufeisen;
+            m.schmutz = Math.min(5, m.schmutz + (L.WELTEN[s.w].art === "aufgabe" ? 1 : 2));
+            if (L.WELTEN[s.w].art === "welt") { m.sauber = false; m.satt = false; }
+          }
+        }
+        if (lohn && !x.gutschrift.includes(lohn)) x.gutschrift = [lohn, ...x.gutschrift].slice(0, 12);
+        if (!s.alles || s.ergebnis) x.fort = x.fort.map((l, n) => l.map((v, e) => Math.max(v, s.fort[n][e])));
+        x.mond = x.mond.map((v, n) => v | s.mond[n]);
+        if (s.phase === "kapitel") x.ort = weltId();
       });
     }
 
@@ -783,6 +1063,7 @@
       sichern();
       const gegen = neu.ich ? Z.anderer(neu.ich) : null;
       const fehlt = Boolean(gegen && neu.weg?.[gegen]);
+      args.gegenDa = !fehlt;
       wegHinweis.textContent = fehlt ? `${neu.namen?.[gegen] || "Das andere Einhorn"} ist gerade nicht da` : "";
       if (fehlt !== wegHinweis.classList.contains("ist-da")) {
         wegHinweis.classList.toggle("ist-da", fehlt);
@@ -798,7 +1079,9 @@
 
     const waechter = typeof ResizeObserver === "function" ? new ResizeObserver(() => { if (s) messen(); }) : null;
     waechter?.observe(knoten);
-    B.laden(["wald", "steh"]);
+    B.laden(["steh", "magien", "sachen", "haeuser"]);
+    // Für die Prüfung im Browser.
+    knoten.einhorn = { szene: () => szene, s: () => s, ctx };
 
     return { knoten, zeichne, fokus: () => {} };
   }
@@ -810,28 +1093,28 @@
     return b;
   }
 
-  window.EinhornInsel = { stand, merken, SPEICHER };
+  window.EinhornInsel = { stand, aendern, leer, SPEICHER };
 
   Z.starte({
     id: "einhorninsel",
     titel: "Einhorninsel",
     seite: "einhorninsel",
-    unter: "Ein Abenteuer zu zweit: Graumel hat der Insel alle Farben genommen. Holt sie zurück – fünf Kapitel lang, und nur zusammen. Alles wird vorgelesen, und morgen geht es dort weiter, wo ihr aufgehört habt.",
+    unter: "Eine offene Insel zum Herumlaufen, sechs Magien, freche Murrlinge und ein eigener Stall: Holt zu zweit die Magiesteine zurück. Jedes Einhorn kann drei Magien – nur zusammen schafft ihr es. Alles wird vorgelesen, und morgen geht es dort weiter, wo ihr aufgehört habt.",
     held,
     trenner: ".",
     gemeinsam: true,
     eigeneBuehne: true,
-    stufen: { zusammen: { name: "Auf einem Gerät", sterne: 0, satz: "Ein Tablet für beide: Mit den zwei Köpfen wechselt ihr die Seite" } },
+    stufen: { zusammen: { name: "Auf einem Gerät", sterne: 0, satz: "Ein Tablet für beide: Jede lenkt ihr Einhorn auf ihrer Seite" } },
     stufenTitel: "Ohne zweites Gerät",
     liveZuerst: true,
-    texte: { geschafft: "Kapitel geschafft – zusammen!" },
+    texte: { geschafft: "Geschafft – zusammen!" },
     lage,
     darf,
     auto,
     brett,
     computer: () => null,
     neuePartie: () => ({ saat: (1 + Math.floor(Math.random() * 0xfffffffe)) >>> 0 }),
-    satz: (l) => ({ text: l.ende ? "Kapitel geschafft – zusammen!" : "Ihr spielt zusammen", sitz: null }),
+    satz: () => ({ text: "Ihr spielt zusammen", sitz: null }),
     vorlesen: () => "",
     fuerPruefung: { L, T },
   });

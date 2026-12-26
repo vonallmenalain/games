@@ -1,15 +1,18 @@
 /*
  * Einhorninsel – die Regeln, ohne Bild und ohne Ton.
  *
- * Eine Partie ist ein Abend auf der Insel: Stall, Karte, ein Kapitel. Alles,
- * was geschieht, steht in einer Liste von Zügen, und wer dieselben Züge hat,
+ * Eine Partie ist ein Ausflug auf die Insel. Alles, was dabei beide
+ * betrifft, steht in einer Liste von Zügen, und wer dieselben Züge hat,
  * sieht dasselbe – auf beiden Geräten. Ein Zug beginnt mit dem Sitz (a oder
- * b); was danach kommt, liest entweder der Rahmen hier (Stall, Karte,
- * Geschichte) oder das Kapitel.
+ * b); was danach kommt, liest entweder der Rahmen hier (Namen, Magien,
+ * Insel, Geschichte) oder die Aufgabe.
  *
- * In den Kapiteln zählt nicht der Sitz, sondern die Figur: 0 ist das
- * Eis-Einhorn, 1 das Blumen-Einhorn. Wer welches ist, wählen die beiden im
- * Stall.
+ * Das freie Herumlaufen steht nicht in den Zügen: Es geht über den schnellen
+ * Weg (LernappZwei.live) und gehört zu einhorninsel-buehne.js. Hier kommt
+ * nur an, was dabei herauskam (Zug E…).
+ *
+ * Die Figur ist der Sitz: 0 ist a, 1 ist b. Jede hat drei der sechs Magien,
+ * zusammen haben sie alle.
  *
  * Niemand kann verlieren: Ein falscher Zug hat eine lustige Folge, dann geht
  * es weiter. Allein kommt aber auch niemand ans Ziel – das prüft
@@ -34,276 +37,41 @@
   }
   const bis = (n) => Array.from({ length: n }, (_, i) => i);
 
-  // Beide halten zugleich: H1 gedrückt, H0 losgelassen.
-  function halten(k, figur, code) {
-    const m = /^H([01])$/.exec(code);
-    if (!m) return false;
-    const neu = m[1] === "1";
-    if (k.haelt[figur] === neu) return false;
-    k.haelt[figur] = neu;
-    if (k.haelt[0] && k.haelt[1]) k.geschafft = true;
-    return true;
-  }
-
-  // ==========================================================================
-  // Kapitel 1: Das verirrte Fohlen – ein Labyrinth mit Zauberei
-  // ==========================================================================
+  // Die sechs Magien: 0 Licht, 1 Pflanzen, 2 Eis, 3 Wasser, 4 Feuer, 5 Sturm.
+  const MAGIEN = 6;
   /*
-   * . Wiese   # Baum   ~ Fluss (gefriert, solange das Eis-Einhorn auf einem
-   * Eisstein steht)   ^ Rosenhecke (öffnet sich, solange das Blumen-Einhorn
-   * auf einem Blumenstein steht)   e Eisstein   b Blumenstein
-   * w Schattenwolke (geht, wenn beide daneben stehen)   s Sternblume
-   * A Eis-Einhorn   B Blumen-Einhorn   F Fohlen   Z Lagerfeuer oder Stall
+   * Die Zauberfolge am Schluss einer Aufgabe: Eine Reihe von Zaubern, die
+   * nacheinander gesprochen werden wollen – mal kann ihn die eine, mal die
+   * andere. Jede sieht aber nur, was die ANDERE zaubern muss, und muss es
+   * ihr sagen. Ein falscher Zauber, und die Reihe beginnt von vorn.
    */
-  const BREIT = 9;
-  const HOCH = 7;
-  // Je Etappe die Karten zur Auswahl; ab der zweiten spiegelt die Saat sie
-  // quer und hoch.
-  const LABYRINTHE = [
-    // Über den Fluss: erst das Eis, dann die Rosen.
-    [[
-      "#..~...##",
-      "..s~..s.#",
-      ".e.~..b..",
-      "A..~.....",
-      "B..~...Z.",
-      "...^..s.#",
-      "##.~..###",
-    ]],
-    // Die erste Schattenwolke: Sie geht nur, wenn beide kommen.
-    [[
-      "#..~..#..",
-      ".A.~..#.Z",
-      ".e.~..w..",
-      ".B.~..#..",
-      "...^.b#s.",
-      ".s.~..#..",
-      "#..~.s###",
-    ], [
-      "Z.#...~.#",
-      "..#...~.A",
-      "s.w...~..",
-      "..#...~e.",
-      "..#.b.^..",
-      "#.#...~.B",
-      "###s..~s#",
-    ]],
-    // Das Fohlen: Wer zu ihm geht, dem läuft es nach.
-    [[
-      "#..~...#s",
-      ".A.~...#b",
-      ".e.~.e.~.",
-      ".B.~...~Z",
-      "s..^.b.^.",
-      "...~...#.",
-      "#..~F.##s",
-    ], [
-      "#..~..#.s",
-      "A..~F.#..",
-      "..e~...s.",
-      "B..^..###",
-      "...~.b^.b",
-      "#..~.e~.Z",
-      "##.~s.~.#",
-    ]],
-    // Hinter der Wolke – und wieder nach Hause.
-    [[
-      "Z..~..#..",
-      "...~..#.F",
-      ".e.~..w..",
-      "A..~b.#..",
-      "B..^..#..",
-      "...~..#.s",
-      "s..~s.###",
-    ], [
-      "###s.~..s",
-      "F.#..~...",
-      "..#..~e.A",
-      "..w..^...",
-      "..#..~..B",
-      "s.#b.~.Z.",
-      "###..~..#",
-    ]],
-    // Vier Gärten: Jede hat ihren eigenen Weg.
-    [[
-      "..s~...e.",
-      ".B.~..A..",
-      "...~s....",
-      "~~~~^^###",
-      "...~..#..",
-      ".b.^..w.Z",
-      "F..~.e#.s",
-    ], [
-      "Z.w..~..F",
-      "..#..~...",
-      "s.#e.^.b.",
-      "###^^~~~~",
-      "....s~...",
-      "..A..~.B.",
-      ".e...~s..",
-    ]],
-    // Der lange Weg zum Stall.
-    [[
-      "Z.~...~..",
-      "..~.b.~.#",
-      ".e~...^..",
-      "A.^...~e.",
-      "B.~...#w#",
-      "s.~...#..",
-      "#s~.s.#.F",
-    ], [
-      "F.#.s.~s#",
-      "..#...~..",
-      "#w#...~.B",
-      ".e~...^.A",
-      "..^...~e.",
-      "#.~.b.~..",
-      "s.~...~.Z",
-    ]],
-  ];
-  const spiegeln = (karte, quer, hoch) => {
-    let z = karte;
-    if (quer) z = z.map((r) => [...r].reverse().join(""));
-    if (hoch) z = [...z].reverse();
-    return z;
-  };
-  function karteLesen(zeilen) {
-    const f = zeilen.join("");
-    const k = { felder: "", start: [0, 0], fohlen: null, ziel: 0, wolken: [], sterne: [] };
-    k.felder = [...f].map((z, i) => {
-      if (z === "A") { k.start[0] = i; return "."; }
-      if (z === "B") { k.start[1] = i; return "."; }
-      if (z === "F") { k.fohlen = i; return "."; }
-      if (z === "Z") { k.ziel = i; return "Z"; }
-      if (z === "w") { k.wolken.push(i); return "."; }
-      if (z === "s") { k.sterne.push(i); return "."; }
-      return z;
-    }).join("");
-    return k;
+  function folgeBauen(k, lang, rnd, magien) {
+    const f = [];
+    let wer = ganz(rnd, 2);
+    for (let i = 0; i < lang; i += 1) {
+      const wahl = magien[wer].filter((m) => m !== f[f.length - 2]);
+      f.push(wahl[ganz(rnd, wahl.length)]);
+      // Meist abwechselnd, manchmal zweimal dieselbe.
+      if (!(i % 3 === 1 && rnd() < 0.5)) wer = 1 - wer;
+    }
+    k.folge = f;
+    k.stelle = 0;
   }
-  const nachbarn = (i) => {
-    const x = i % BREIT;
-    const y = Math.floor(i / BREIT);
-    const n = [];
-    if (y > 0) n.push(i - BREIT);
-    if (x < BREIT - 1) n.push(i + 1);
-    if (y < HOCH - 1) n.push(i + BREIT);
-    if (x > 0) n.push(i - 1);
-    return n;
-  };
-  // «Ganz nah» heisst: ein Feld daneben, auch schräg.
-  const nahe = (i, j) => Math.abs((i % BREIT) - (j % BREIT)) <= 1 && Math.abs(Math.floor(i / BREIT) - Math.floor(j / BREIT)) <= 1;
-  const labEis = (k) => k.felder[k.ort[0]] === "e";
-  const labBlumen = (k) => k.felder[k.ort[1]] === "b";
-  function labOffen(k, i) {
-    const f = k.felder[i];
-    if (f === "#") return false;
-    if (k.wolken.includes(i)) return false;
-    if (f === "~") return labEis(k);
-    if (f === "^") return labBlumen(k);
+  const kann = (k, figur, m) => k.magien[figur].includes(m);
+  function zaubern(k, figur, code) {
+    const m = /^Z([0-5])$/.exec(code);
+    if (!m || !kann(k, figur, Number(m[1]))) return false;
+    const x = Number(m[1]);
+    k.nr += 1;
+    if (k.folge[k.stelle] !== x) { k.letztes = { art: "verzaubert", was: x, figur, weg: k.stelle, nr: k.nr }; k.stelle = 0; k.fehler += 1; return true; }
+    k.stelle += 1;
+    k.letztes = { art: "zauber", was: x, figur, nr: k.nr };
+    if (k.stelle >= k.folge.length) k.geschafft = true;
     return true;
-  }
-  // Wohin eine Figur jetzt gehen kann, mit dem Weg dorthin. Wer einen Stein
-  // verlässt, nimmt seinen Zauber mit – darum geht es über den Fluss nie
-  // mit dem eigenen Eis: Der Weg wird ohne die eigene Zauberei gesucht.
-  function labWege(k, figur) {
-    const start = k.ort[figur];
-    const halt = [...k.ort];
-    const probe = { ...k, ort: halt };
-    probe.ort[figur] = -1;
-    const vor = new Map([[start, -1]]);
-    const reihe = [start];
-    while (reihe.length) {
-      const i = reihe.shift();
-      for (const n of nachbarn(i)) {
-        if (vor.has(n) || !labOffen(probe, n)) continue;
-        vor.set(n, i);
-        reihe.push(n);
-      }
-    }
-    return vor;
-  }
-  function labWeg(k, figur, ziel) {
-    const vor = labWege(k, figur);
-    if (!vor.has(ziel) || ziel === k.ort[figur]) return null;
-    const weg = [ziel];
-    while (vor.get(weg[0]) !== -1) weg.unshift(vor.get(weg[0]));
-    return weg;
-  }
-  const kapitel1 = {
-    etappen: 6,
-    start(e, rnd) {
-      const auswahl = LABYRINTHE[e] || LABYRINTHE[0];
-      const karte = karteLesen(spiegeln(auswahl[ganz(rnd, auswahl.length)], e > 0 && rnd() < 0.5, e > 0 && rnd() < 0.5));
-      return {
-        e, felder: karte.felder, ziel: karte.ziel, ort: [...karte.start], wolken: karte.wolken, sterne: karte.sterne,
-        fohlen: karte.fohlen === null ? null : { ort: karte.fohlen, folgt: null },
-        gesammelt: 0, sterneAlle: karte.sterne.length, weg: null, nr: 0, verweht: null, geschafft: false,
-      };
-    },
-    zug(k, figur, code) {
-      const m = /^G(\d{1,2})$/.exec(code);
-      if (!m) return false;
-      const weg = labWeg(k, figur, Number(m[1]));
-      if (!weg) return false;
-      const ziel = weg[weg.length - 1];
-      k.ort[figur] = ziel;
-      k.nr += 1;
-      k.weg = { figur, weg, nr: k.nr, fohlen: false };
-      k.verweht = null;
-      const gepflueckt = k.sterne.filter((s) => weg.includes(s));
-      if (gepflueckt.length) { k.gesammelt += gepflueckt.length; k.sterne = k.sterne.filter((s) => !weg.includes(s)); }
-      const f = k.fohlen;
-      if (f) {
-        if (f.folgt === figur) { f.ort = weg.length > 1 ? weg[weg.length - 2] : weg[0]; k.weg.fohlen = true; if (ziel === k.ziel) f.ort = ziel; }
-        else if (ziel === f.ort) f.folgt = figur;
-      }
-      const daneben = (w) => k.ort.every((o) => nahe(o, w));
-      const weht = k.wolken.filter(daneben);
-      if (weht.length) { k.wolken = k.wolken.filter((w) => !weht.includes(w)); k.verweht = weht; }
-      if (k.ort[0] === k.ziel && k.ort[1] === k.ziel && (!f || f.ort === k.ziel)) k.geschafft = true;
-      return true;
-    },
-  };
-  // Der kürzeste gemeinsame Weg (Breitensuche über beide Figuren, das Fohlen
-  // und die Wolken) – für die Prüfung und fürs Suchen neuer Labyrinthe.
-  function labLoesen(k0, { nur = null, grenze = 400000, ziele = null } = {}) {
-    const schluessel = (k) => `${k.ort[0]},${k.ort[1]},${k.fohlen ? `${k.fohlen.ort}:${k.fohlen.folgt}` : ""},${k.wolken.join("-")}`;
-    const kopie = (k) => ({ ...k, ort: [...k.ort], wolken: [...k.wolken], sterne: [], fohlen: k.fohlen ? { ...k.fohlen } : null });
-    const start = kopie(k0);
-    const gesehen = new Set([schluessel(start)]);
-    let reihe = [{ k: start, zuege: null, tief: 0 }];
-    let gezaehlt = 0;
-    while (reihe.length) {
-      const naechste = [];
-      for (const r of reihe) {
-        for (const figur of nur === null ? [0, 1] : [nur]) {
-          for (const ziel of labWege(r.k, figur).keys()) {
-            if (ziel === r.k.ort[figur] || (ziele && !ziele.has(ziel) && ziel !== r.k.fohlen?.ort)) continue;
-            const k = kopie(r.k);
-            if (!kapitel1.zug(k, figur, `G${ziel}`)) continue;
-            const s = schluessel(k);
-            if (gesehen.has(s)) continue;
-            gesehen.add(s);
-            gezaehlt += 1;
-            const knoten = { k, vor: r, zug: { figur, ziel }, tief: r.tief + 1 };
-            if (k.geschafft) {
-              const weg = [];
-              for (let n = knoten; n.zug; n = n.vor) weg.unshift(n.zug);
-              return { zuege: weg, gezaehlt };
-            }
-            if (gezaehlt > grenze) return null;
-            naechste.push(knoten);
-          }
-        }
-      }
-      reihe = naechste;
-    }
-    return null;
   }
 
   // ==========================================================================
-  // Kapitel 2: Die Klinik im Wald – eine sieht das Kranke, die andere das Buch
+  // Die Klinik im Wald – eine sieht das Kranke, die andere das Buch
   // ==========================================================================
   const FORMEN = ["punkt", "stern", "herz", "streifen", "blitz", "ring"];
   const FARBEN = ["rot", "blau", "gruen", "gelb"];
@@ -311,18 +79,18 @@
   // Je Patient: wie viele Zeichen, wie viele Seiten hat das Buch, wie viele
   // Zutaten stehen im Regal.
   const PATIENTEN = [
-    { zeichen: 1, seiten: 2, regal: 6 },
-    { zeichen: 1, seiten: 4, regal: 8 },
-    { zeichen: 2, seiten: 4, regal: 8 },
-    { zeichen: 2, seiten: 5, regal: 10 },
-    { zeichen: 3, seiten: 6, regal: 10 },
-    { zeichen: 3, seiten: 6, regal: 12 },
+    { zeichen: 2, seiten: 4, regal: 8, folge: 3 },
+    { zeichen: 2, seiten: 5, regal: 9, folge: 3 },
+    { zeichen: 3, seiten: 5, regal: 10, folge: 4 },
+    { zeichen: 3, seiten: 6, regal: 10, folge: 4 },
+    { zeichen: 4, seiten: 6, regal: 12, folge: 5 },
+    { zeichen: 4, seiten: 6, regal: 12, folge: 6 },
   ];
   const EFFEKTE = 5;
-  const kapitel2 = {
+  const klinik = {
     etappen: PATIENTEN.length,
-    start(e, rnd) {
-      const p = PATIENTEN[e] || PATIENTEN[0];
+    start(e, rnd, { magien, schwer }) {
+      const p = schwer ? { zeichen: 4, seiten: 6, regal: 12, folge: PATIENTEN[e].folge + 2 } : PATIENTEN[e];
       const formen = mischen(bis(FORMEN.length), rnd).slice(0, p.seiten).sort((a, b) => a - b);
       // Das Buch: jede Seite eine Form, vier Farben, vier Zutaten.
       const buch = formen.map((form) => ({ form, zutaten: mischen(bis(ZUTATEN), rnd).slice(0, FARBEN.length) }));
@@ -340,13 +108,16 @@
       const daneben = zeichen.flatMap((z) => buch.find((b) => b.form === z.form).zutaten).filter((z) => !braucht.includes(z));
       const rest = mischen(bis(ZUTATEN), rnd).filter((z) => !braucht.includes(z) && !daneben.includes(z));
       const regal = [...new Set([...braucht, ...mischen([...new Set(daneben)], rnd), ...rest])].slice(0, p.regal).sort((a, b) => a - b);
-      return {
-        e, arzt: e % 2, buch, zeichen, braucht, regal, kessel: [], fehler: 0, nr: 0, letztes: null, maehne: 1 + ganz(rnd, 6),
-        bereit: false, haelt: [false, false], geschafft: false,
+      const k = {
+        e, magien, arzt: e % 2, buch, zeichen, braucht, regal, kessel: [], fehler: 0, nr: 0, letztes: null, maehne: 1 + ganz(rnd, 6),
+        bereit: false, geschafft: false,
       };
+      // Das Heilen am Schluss braucht die Magie von beiden.
+      folgeBauen(k, p.folge, rnd, magien);
+      return k;
     },
     zug(k, figur, code) {
-      if (k.bereit) return halten(k, figur, code);
+      if (k.bereit) return zaubern(k, figur, code);
       if (figur !== k.arzt) return false;
       const m = /^Z(\d{1,2})$/.exec(code);
       if (m) {
@@ -373,9 +144,9 @@
   };
 
   // ==========================================================================
-  // Kapitel 3: Das Tal von Tag und Nacht – derselbe Ort, zwei Welten
+  // Das Tal von Tag und Nacht – derselbe Ort, zwei Welten
   // ==========================================================================
-  // Woran man einen Platz erkennt; im zweiten Garten stehen manche doppelt.
+  // Woran man einen Platz erkennt; manche stehen doppelt.
   const DINGE = ["pilz", "brunnen", "vogelhaus", "bank", "sonnenblume", "stein", "tanne", "busch"];
   const TIERE = 8;
   const STERNFARBEN = 4;
@@ -403,46 +174,49 @@
     }
     return gesehen;
   }
-  function pfadBauen(breit, hoch, zahl, rnd) {
-    for (let versuch = 0; versuch < 400; versuch += 1) {
-      const start = breit * (hoch - 1);
-      const tor = breit - 1;
+  function pfadBauen(breit, hoch, zahl, blumenzahl, rnd) {
+    const start = breit * (hoch - 1);
+    const tor = breit - 1;
+    for (let versuch = 0; versuch < 600; versuch += 1) {
       const frei = mischen(bis(breit * hoch).filter((i) => i !== start && i !== tor), rnd);
-      const blumen = [{ ort: frei[0], welt: 0 }, { ort: frei[1], welt: 1 }];
-      const steine = frei.slice(2, 2 + zahl).map((ort, i) => ({ ort, welt: i % 2 }));
+      const blumen = frei.slice(0, blumenzahl).map((ort, i) => ({ ort, welt: i % 2 }));
+      const steine = frei.slice(blumenzahl, blumenzahl + zahl).map((ort, i) => ({ ort, welt: i % 2 }));
       const zu = new Set(steine.map((s) => s.ort));
       const w = pfadErreichbar(breit, hoch, zu, start);
       if (![tor, ...blumen.map((b) => b.ort)].every((i) => w.has(i))) continue;
       // Es soll etwas im Weg stehen: Der Weg durch die Welt der einen
       // allein wäre kürzer als der wirkliche.
-      const lang = (z) => { const a = pfadErreichbar(breit, hoch, z, start); const b = pfadErreichbar(breit, hoch, z, blumen[0].ort); const c = pfadErreichbar(breit, hoch, z, blumen[1].ort); return a.get(blumen[0].ort) + b.get(blumen[1].ort) + c.get(tor); };
+      const halte = [start, ...blumen.map((b) => b.ort), tor];
+      const lang = (z) => halte.slice(1).reduce((n, o, i) => n + pfadErreichbar(breit, hoch, z, halte[i]).get(o), 0);
       const alles = lang(zu);
       const nur = [0, 1].map((welt) => lang(new Set(steine.filter((s) => s.welt === welt).map((s) => s.ort))));
-      if (versuch < 300 && !(alles > nur[0] && alles > nur[1])) continue;
+      if (versuch < 400 && !(alles > nur[0] && alles > nur[1])) continue;
       return { start, tor, blumen, steine };
     }
-    const start = breit * (hoch - 1);
-    return { start, tor: breit - 1, blumen: [{ ort: 0, welt: 0 }, { ort: breit * hoch - 1, welt: 1 }], steine: [{ ort: breit + 1, welt: 0 }, { ort: breit + 2, welt: 1 }] };
+    return { start, tor, blumen: [{ ort: 0, welt: 0 }, { ort: breit * hoch - 1, welt: 1 }], steine: [{ ort: breit + 1, welt: 0 }, { ort: breit + 2, welt: 1 }] };
   }
-  const kapitel3 = {
+  const tal = {
     etappen: TAL.length,
-    start(e, rnd) {
+    start(e, rnd, { magien, schwer }) {
       const art = TAL[e];
-      const k = { e, art, tag: e % 2, nr: 0, letztes: null, haelt: [false, false], geschafft: false };
+      const k = { e, art, magien, tag: e % 2, nr: 0, letztes: null, fehler: 0, geschafft: false };
+      const mehr = schwer ? 1 : 0;
       if (art === "samen") {
-        // Der erste Garten: vier verschiedene Plätze. Der zweite: sechs,
-        // zwei davon doppelt – da reicht «beim Pilz» nicht mehr.
+        // Manche Plätze gibt es doppelt – da reicht «beim Pilz» nicht. Der
+        // zweite Garten hat acht Plätze und drei solche Paare.
         const arten = mischen(bis(DINGE.length), rnd);
-        k.plaetze = e === 0 ? arten.slice(0, 4) : mischen([arten[0], arten[0], arten[1], arten[1], arten[2], arten[3]], rnd);
+        const paare = e === 0 && !schwer ? 2 : 3;
+        k.plaetze = mischen([...arten.slice(0, paare).flatMap((x) => [x, x]), arten[paare], arten[paare + 1]], rnd);
         const orte = mischen(bis(k.plaetze.length), rnd);
-        k.ziele = (e === 0 ? orte.slice(0, 2) : [orte.find((o) => k.plaetze[o] === arten[0]), orte.find((o) => k.plaetze[o] === arten[1]), orte.find((o) => k.plaetze[o] === arten[2])]);
+        k.ziele = mischen(arten.slice(0, paare + 1).map((x) => orte.find((o) => k.plaetze[o] === x)), rnd);
         k.runde = 0;
         k.baum = false;
         k.baeume = [];
       } else if (art === "tor") {
         // Abwechselnd: Die Nacht sieht die Reihenfolge der Tiere, der Tag
         // die der Sterne.
-        k.runden = [2, 3, 3, 4].map((lang, i) => {
+        k.runden = [3, 4, 4, 5].map((lang0, i) => {
+          const lang = lang0 + mehr;
           const menge = i % 2 ? STERNFARBEN : TIERE;
           const folge = [];
           while (folge.length < lang) { const x = ganz(rnd, menge); if (folge[folge.length - 1] !== x && (i % 2 || !folge.includes(x))) folge.push(x); }
@@ -451,16 +225,17 @@
         k.runde = 0;
         k.stelle = 0;
       } else if (art === "pfad") {
-        k.breit = e === 3 ? 5 : 7;
-        k.hoch = e === 3 ? 4 : 5;
-        const p = pfadBauen(k.breit, k.hoch, e === 3 ? 6 : 14, rnd);
+        const gross = e === 4 || schwer;
+        k.breit = gross ? 8 : 7;
+        k.hoch = gross ? 6 : 5;
+        const p = pfadBauen(k.breit, k.hoch, gross ? 19 : 13, gross ? 3 : 2, rnd);
         Object.assign(k, { ort: p.start, start: p.start, tor: p.tor, blumen: p.blumen, steine: p.steine, bekannt: [], gepflueckt: [] });
-      }
+      } else folgeBauen(k, schwer ? 9 : 7, rnd, magien);
       return k;
     },
     zug(k, figur, code) {
       const welt = figur === k.tag ? 0 : 1; // 0 Tag, 1 Nacht
-      if (k.art === "schluss") return halten(k, figur, code);
+      if (k.art === "schluss") return zaubern(k, figur, code);
       if (k.art === "samen") {
         const m = /^([PF])(\d)$/.exec(code);
         if (!m) return false;
@@ -471,7 +246,7 @@
           k.nr += 1;
           const recht = k.ziele[k.runde] === ort;
           k.letztes = { art: recht ? "baum" : "falsch", ort, nr: k.nr };
-          if (recht) k.baum = true;
+          if (recht) k.baum = true; else k.fehler += 1;
           return true;
         }
         if (welt !== 1 || !k.baum || k.ziele[k.runde] !== ort) return false;
@@ -490,7 +265,7 @@
         const x = Number(m[1]);
         if (x >= (r.art === "tiere" ? TIERE : STERNFARBEN)) return false;
         k.nr += 1;
-        if (r.folge[k.stelle] !== x) { k.letztes = { art: "falsch", was: x, nr: k.nr }; k.stelle = 0; return true; }
+        if (r.folge[k.stelle] !== x) { k.letztes = { art: "falsch", was: x, nr: k.nr }; k.stelle = 0; k.fehler += 1; return true; }
         k.stelle += 1;
         k.letztes = { art: "gut", was: x, nr: k.nr };
         if (k.stelle >= r.folge.length) {
@@ -508,7 +283,7 @@
       if (n < 0) return false;
       k.nr += 1;
       const stein = k.steine.find((s) => s.ort === n);
-      if (stein) { if (!k.bekannt.includes(n)) k.bekannt = [...k.bekannt, n]; k.letztes = { art: "stein", ort: n, code, nr: k.nr }; return true; }
+      if (stein) { if (!k.bekannt.includes(n)) { k.bekannt = [...k.bekannt, n]; k.fehler += 0.5; } k.letztes = { art: "stein", ort: n, code, nr: k.nr }; return true; }
       k.ort = n;
       const b = k.blumen.findIndex((x, i) => x.ort === n && !k.gepflueckt.includes(i));
       if (b >= 0) { k.gepflueckt = [...k.gepflueckt, b]; k.letztes = { art: "blume", ort: n, code, nr: k.nr }; }
@@ -522,26 +297,27 @@
   };
 
   // ==========================================================================
-  // Kapitel 4: Der Flug über die Wolken – in Echtzeit
+  // Der Flug über die Wolken – in Echtzeit
   // ==========================================================================
   /*
    * Beide fliegen vor der Kutsche, jede auf ihrer Höhe (0 unten bis 8 oben).
-   * Züge: S (los), T<Tick>_<Höhe> (dorthin will ich), E<Tick> (geschafft). Der
-   * Stand folgt aus der Liste: simulieren() rechnet ihn auf jedem Gerät
+   * Züge: S (los), T<Tick>_<Höhe> (dorthin will ich), C<Tick>_<Magie> (ein
+   * Zauber gegen die nächste Wolkenmauer), E<Tick> (geschafft). Der Stand folgt aus der Liste: simulieren() rechnet ihn auf jedem Gerät
    * gleich aus. Ein Dorf geht an, wenn beide zugleich auf seiner Höhe
    * vorbeifliegen; ein verpasstes kommt noch einmal. Verlieren kann man
    * nicht, nur ein bisschen durchgeschüttelt werden.
    */
   const HOEHEN = 8;
   const FLUG = [
-    { doerfer: 3, ringe: 3, wolken: 0, nebel: false, tempo: 1.35 },
-    { doerfer: 3, ringe: 2, wolken: 2, nebel: false, tempo: 1.45 },
-    { doerfer: 4, ringe: 1, wolken: 3, nebel: true, tempo: 1.3 },
+    { doerfer: 4, ringe: 2, wolken: 1, mauern: 1, nebel: false, tempo: 1.5 },
+    { doerfer: 5, ringe: 1, wolken: 2, mauern: 1, nebel: false, tempo: 1.7 },
+    { doerfer: 5, ringe: 1, wolken: 3, mauern: 1, nebel: true, tempo: 1.45 },
   ];
   const FLUG_X = [40, 50];      // wo die beiden fliegen (von 0 links bis 100 rechts)
   const DORF_X = 45;
   const FLUG_MAX = 6000;        // zehn Minuten
-  function flugStrecke(e, rnd) {
+  const MAUER_WEIT = 78;        // ab hier (vor den beiden) trifft ein Zauber die Mauer
+  function flugStrecke(e, rnd, magien) {
     const f = FLUG[e];
     const dinge = [];
     let d = 120;
@@ -560,6 +336,14 @@
         dinge.push({ art: "wolke", d, h: 1 + ganz(rnd, HOEHEN - 1), fuer });
         d += f.nebel ? 52 : 40;
       }
+      // Eine Mauer aus Zauberwolken: Nur die richtige Magie öffnet sie, und
+      // abwechselnd hat sie die eine oder die andere.
+      for (let w = 0; w < f.mauern; w += 1) {
+        const fuer = i % 2;
+        d += 34;
+        dinge.push({ art: "mauer", d, h: HOEHEN / 2, m: magien[fuer][ganz(rnd, magien[fuer].length)], fuer });
+        d += 40;
+      }
       let h = 1 + ganz(rnd, HOEHEN - 1);
       if (Math.abs(h - vorher) < 2) h = vorher > 4 ? vorher - 3 : vorher + 3;
       h = Math.max(1, Math.min(HOEHEN - 1, h));
@@ -571,7 +355,7 @@
     return dinge;
   }
   function flugStart(k) {
-    return { tick: -1, strecke: 0, y: [5.4, 2.6], soll: [5.4, 2.6], benommen: [0, 0], hell: [], verpasst: [], ringe: [], getroffen: [], ende: null, zuletzt: null, tempo: FLUG[k.e].tempo };
+    return { tick: -1, strecke: 0, y: [5.4, 2.6], soll: [5.4, 2.6], benommen: [0, 0], hell: [], verpasst: [], ringe: [], getroffen: [], offen: [], ende: null, zuletzt: null, tempo: FLUG[k.e].tempo * (k.schwer ? 1.15 : 1) };
   }
   function flugSchritt(s, k) {
     s.tick += 1;
@@ -590,6 +374,8 @@
         if (Math.abs(s.y[t.fuer] - t.h) <= 0.95) { s.ringe.push(i); s.zuletzt = { art: "ring", i, tick: s.tick }; }
       } else if (t.art === "wolke" && vorbei(t.d, FLUG_X[t.fuer])) {
         if (Math.abs(s.y[t.fuer] - t.h) < 1.15) { s.getroffen.push(i); s.benommen[t.fuer] = 9; s.zuletzt = { art: "wolke", i, tick: s.tick, fuer: t.fuer }; }
+      } else if (t.art === "mauer" && vorbei(t.d, DORF_X)) {
+        if (!s.offen.includes(i)) { s.getroffen.push(i); s.benommen = [12, 12]; s.zuletzt = { art: "mauer", i, tick: s.tick }; }
       } else if (t.art === "dorf" && vorbei(t.d, DORF_X)) {
         // Nach jedem verpassten Dorf zählt es ein bisschen grosszügiger.
         if (s.y.every((y) => Math.abs(y - t.h) <= 1.25 + s.verpasst.length * 0.35)) {
@@ -600,20 +386,29 @@
       }
     });
   }
+  // Ein Zug wird wirksam: eine neue Höhe – oder ein Zauber auf die nächste
+  // Mauer, die er öffnen kann.
+  function flugAktion(s, k, a) {
+    if (a.m === undefined) { s.soll[a.figur] = a.h; return; }
+    const i = k.dinge.findIndex((t, j) => t.art === "mauer" && !s.offen.includes(j) && t.d - s.strecke > DORF_X && t.d - s.strecke < DORF_X + MAUER_WEIT);
+    const recht = i >= 0 && k.dinge[i].m === a.m;
+    if (recht) s.offen.push(i);
+    s.zuletzt = { art: recht ? "auf" : "puff", i: recht ? i : a.nr, m: a.m, figur: a.figur, tick: s.tick };
+  }
   function flugBis(k, bisTick) {
     const s = flugStart(k);
     const akt = k.aktionen;
     let i = 0;
     for (let t = 0; t <= bisTick && s.ende === null; t += 1) {
-      while (i < akt.length && akt[i].tick <= t) { s.soll[akt[i].figur] = akt[i].h; i += 1; }
+      while (i < akt.length && akt[i].tick <= t) { flugAktion(s, k, akt[i]); i += 1; }
       flugSchritt(s, k);
     }
     return s;
   }
-  const kapitel4 = {
+  const flug = {
     etappen: FLUG.length,
-    start(e, rnd) {
-      return { e, dinge: flugStrecke(e, rnd), aktionen: [], letzter: [-1, -1], los: false, ende: null, ringe: 0, nr: 0, geschafft: false };
+    start(e, rnd, { magien, schwer }) {
+      return { e, magien, schwer: Boolean(schwer), fehler: 0, dinge: flugStrecke(e, rnd, magien), aktionen: [], letzter: [-1, -1], los: false, ende: null, ringe: 0, nr: 0, geschafft: false };
     },
     zug(k, figur, code) {
       if (code === "S") { if (k.los) return false; k.los = true; return true; }
@@ -629,12 +424,23 @@
         k.aktionen.sort((x, y) => x.tick - y.tick || x.figur - y.figur || x.nr - y.nr);
         return true;
       }
+      const c = /^C(\d{1,4})_([0-5])$/.exec(code);
+      if (c) {
+        const tick = Number(c[1]);
+        if (tick < k.letzter[figur] || tick > FLUG_MAX || !kann(k, figur, Number(c[2]))) return false;
+        k.letzter[figur] = tick;
+        k.nr += 1;
+        k.aktionen.push({ figur, tick, m: Number(c[2]), nr: k.nr });
+        k.aktionen.sort((x, y) => x.tick - y.tick || x.figur - y.figur || x.nr - y.nr);
+        return true;
+      }
       const e = /^E(\d{1,4})$/.exec(code);
       if (!e) return false;
       const s = flugBis(k, Number(e[1]));
       if (s.ende === null || s.ende !== Number(e[1])) return false;
       k.ende = s.ende;
       k.ringe = s.ringe.length;
+      k.fehler = s.getroffen.length + s.verpasst.length;
       k.aktionen = k.aktionen.filter((a) => a.tick <= s.ende);
       k.geschafft = true;
       return true;
@@ -642,36 +448,38 @@
   };
 
   // ==========================================================================
-  // Kapitel 5: Das Schattenschloss – zwei Turmzimmer, jede sieht nur ihres
+  // Das Schattenschloss – zwei Turmzimmer, jede sieht nur ihres
   // ==========================================================================
   const SCHLOSS = ["laternen", "post", "zahlen", "fenster", "farben", "schluss"];
   const SCHLUESSEL = 4;         // Herz, Stern, Mond, Kleeblatt
   const HEBEL = 4;              // rot, blau, grün, gelb
   // Zum Mischen: 0 rot, 1 gelb, 2 blau → orange, violett, grün
   const MISCHUNG = { "0-1": "orange", "0-2": "violett", "1-2": "gruen" };
-  const kapitel5 = {
+  const schloss = {
     etappen: SCHLOSS.length,
-    start(e, rnd) {
+    start(e, rnd, { magien, schwer }) {
       const art = SCHLOSS[e];
-      const k = { e, art, sieht: e % 2, runde: 0, runden: 1, nr: 0, letztes: null, haelt: [false, false], geschafft: false };
+      const k = { e, art, magien, sieht: e % 2, runde: 0, runden: 1, nr: 0, letztes: null, fehler: 0, geschafft: false };
+      const mehr = schwer ? 1 : 0;
       if (art === "laternen") {
-        k.folgen = [3, 4].map((lang) => { const f = []; while (f.length < lang) { const x = ganz(rnd, HEBEL); if (f[f.length - 1] !== x) f.push(x); } return f; });
-        k.runden = 2;
+        k.folgen = [4, 5, 6].map((lang) => { const f = []; while (f.length < lang + mehr) { const x = ganz(rnd, HEBEL); if (f[f.length - 1] !== x) f.push(x); } return f; });
+        k.runden = 3;
         k.stelle = 0;
       } else if (art === "post") {
-        // Runde 1: der passende Schlüssel. Danach drei Wünsche der Katze.
+        // Runde 1: der passende Schlüssel. Danach fünf Wünsche der Katze.
         k.schloss = ganz(rnd, SCHLUESSEL);
-        k.wuensche = mischen(bis(ZUTATEN), rnd).slice(0, 3);
-        k.regal = mischen([...new Set([...k.wuensche, ...mischen(bis(ZUTATEN), rnd)])].slice(0, 8), rnd);
-        k.runden = 4;
+        k.wuensche = mischen(bis(ZUTATEN), rnd).slice(0, 5 + mehr);
+        k.regal = mischen([...new Set([...k.wuensche, ...mischen(bis(ZUTATEN), rnd)])].slice(0, 10 + mehr * 2), rnd);
+        k.runden = 6 + mehr;
         k.spiegel = null;
       } else if (art === "zahlen") {
-        k.himmel = [1, 2, 3].map(() => 1 + ganz(rnd, 5));
-        if (k.himmel[0] === k.himmel[1] && k.himmel[1] === k.himmel[2]) k.himmel[0] = (k.himmel[0] % 5) + 1;
-        k.raeder = [0, 0, 0];
+        // Vier Farben am Himmel, höchstens siebzehn Sterne – mehr hat keinen
+        // Platz.
+        do k.himmel = bis(4).map(() => 1 + ganz(rnd, 6)); while (new Set(k.himmel).size < 3 || k.himmel.reduce((a, b) => a + b, 0) > 17);
+        k.raeder = [0, 0, 0, 0];
       } else if (art === "fenster") {
         k.runden = 2;
-        k.bilder = [4, 6].map((n) => {
+        k.bilder = [6, 8].map((n) => {
           const teile = [];
           while (teile.length < n + 2) {
             const t = { form: ganz(rnd, FORMEN.length), farbe: ganz(rnd, FARBEN.length) };
@@ -682,14 +490,20 @@
         for (const b of k.bilder) b.muster = mischen(bis(b.teile.length), rnd).slice(0, b.n);
         k.gelegt = Array(k.bilder[0].n).fill(-1);
       } else if (art === "farben") {
-        k.wuensche = mischen(Object.keys(MISCHUNG), rnd);
-        k.runden = 3;
+        k.wuensche = [...mischen(Object.keys(MISCHUNG), rnd), ...mischen(Object.keys(MISCHUNG), rnd)].slice(0, 5 + mehr);
+        k.runden = 5 + mehr;
         k.gibt = [null, null];
-      }
+      } else if (art === "schluss") folgeBauen(k, schwer ? 10 : 8, rnd, magien);
       return k;
     },
     zug(k, figur, code) {
-      if (k.art === "schluss") return halten(k, figur, code);
+      if (k.art === "schluss") return zaubern(k, figur, code);
+      const vorher = k.nr;
+      const ging = this.tun(k, figur, code);
+      if (ging && k.nr !== vorher && k.letztes?.art === "falsch") k.fehler += 1;
+      return ging;
+    },
+    tun(k, figur, code) {
       const seher = k.art === "farben" ? null : (k.sieht + k.runde) % 2;
       const weiter = (art, mehr = {}) => {
         k.runde += 1;
@@ -731,7 +545,7 @@
       }
       if (k.art === "zahlen") {
         if (figur === seher) return false;
-        const m = /^D([0-2])([1-5])$/.exec(code);
+        const m = /^D([0-3])([1-6])$/.exec(code);
         if (m) { const i = Number(m[1]); const z = Number(m[2]); if (k.raeder[i] === z) return false; k.raeder = k.raeder.map((x, j) => (j === i ? z : x)); k.nr += 1; k.letztes = { art: "rad", was: i, nr: k.nr }; return true; }
         if (code !== "O" || k.raeder.includes(0)) return false;
         k.nr += 1;
@@ -775,83 +589,221 @@
     },
   };
 
-  const KAPITEL = [null, kapitel1, kapitel2, kapitel3, kapitel4, kapitel5];
+  // ==========================================================================
+  // Die zwölf Orte der Insel
+  // ==========================================================================
+  /*
+   * welt: frei herumlaufen auf einer Karte (einhorninsel-karten.js).
+   * aufgabe: zu zweit knobeln, jede sieht etwas anderes.
+   * parcours: springen auf dem Reitplatz.
+   * ab: so viele Sterne braucht es, bis der Ort offen ist · nach: diese Orte
+   * müssen ganz geschafft sein. scripts/pruefen.mjs rechnet nach, dass man
+   * mit einem Stern je Etappe überall hinkommt.
+   */
+  const WELTEN = [
+    null,
+    { id: "wald", art: "welt", karten: ["wald1", "wald2", "wald3"], ab: 0, stein: 1 },
+    { id: "labyrinth", art: "welt", karten: ["lab1", "lab2", "lab3"], ab: 0 },
+    { id: "klinik", art: "aufgabe", regeln: klinik, ab: 3 },
+    { id: "frost", art: "welt", karten: ["frost1", "frost2", "frost3"], ab: 7, stein: 2 },
+    { id: "tal", art: "aufgabe", regeln: tal, ab: 11 },
+    { id: "meer", art: "welt", karten: ["meer1", "meer2", "meer3"], ab: 15, stein: 3 },
+    { id: "flug", art: "aufgabe", regeln: flug, ab: 19 },
+    { id: "feuer", art: "welt", karten: ["feuer1", "feuer2", "feuer3"], ab: 23, stein: 4 },
+    { id: "sturm", art: "welt", karten: ["sturm1", "sturm2", "sturm3"], ab: 27, stein: 5 },
+    { id: "schloss", art: "aufgabe", regeln: schloss, ab: 31 },
+    { id: "turm", art: "welt", karten: ["turm1", "turm2", "turm3"], ab: 0, nach: [1, 4, 6, 8, 9, 10], stein: 0 },
+    { id: "reitplatz", art: "parcours", ab: 4 },
+  ];
+  const ANZAHL = WELTEN.length - 1;
+  const etappen = (n) => WELTEN[n].karten?.length || WELTEN[n].regeln?.etappen || 3;
+  const TURM = 11;
+  const REITPLATZ = 12;
+  const nummer = (id) => WELTEN.findIndex((w) => w?.id === id);
+
+  // --- Der Fortschritt: je Etappe die besten Sterne, dazu das Mondzeichen ---
+  const leerFort = () => WELTEN.map((w, n) => (w ? Array(etappen(n)).fill(0) : []));
+  const leerMond = () => WELTEN.map(() => 0);
+  const sterneVon = (fort, n) => fort[n].reduce((a, b) => a + b, 0);
+  const alleSterne = (fort) => fort.reduce((s, _, n) => s + (n ? sterneVon(fort, n) : 0), 0);
+  const fertig = (fort, n) => fort[n].every((x) => x > 0);
+  const offen = (fort, n) => (WELTEN[n].nach || []).every((x) => fertig(fort, x)) && alleSterne(fort) >= WELTEN[n].ab;
+  const etappeOffen = (fort, n, e) => offen(fort, n) && (e === 0 || fort[n][e - 1] > 0 || fort[n][e] > 0);
+  // Wie sehr die Einhörner schon leuchten: mit jedem ganz geschafften Ort.
+  const GLANZ = [1, 3, 5, 8, 11];
+  const glanz = (fort) => { const zahl = bis(ANZAHL).filter((i) => fertig(fort, i + 1)).length; return GLANZ.filter((x) => zahl >= x).length; };
+
+  // --- Was ein Einhorn trägt: zehn Zeichen -----------------------------------
+  const TRACHT = ["fell", "muster", "sattel", "decke", "kopf", "fluegel", "band", "zaum", "schweif", "spur"];
+  const TRACHT_BIS = [11, 6, 6, 7, 10, 5, 7, 5, 1, 7];
+  const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const zahlVon = (z) => ALPHABET.indexOf(z);
+  const ausText = (aus = []) => TRACHT.map((_, i) => ALPHABET[Math.min(TRACHT_BIS[i], Math.max(0, Number(aus[i]) || 0))]).join("");
+  const ausLesen = (text) => { const l = [...text].map(zahlVon); return l.length === 10 && l.every((x, i) => x >= 0 && x <= TRACHT_BIS[i]) ? l : null; };
+
+  /*
+   * Der Spielstand eines Geräts in einem Zug: Name, Mähne, Magien, je Ort
+   * zwei Zeichen (sechs Etappen zu je zwei Bit), das Mondzeichen und das
+   * Aussehen – 43 Zeichen, sechzig dürfen es sein.
+   */
+  function profilText({ name = 0, maehne = 0, magien = [], fort = leerFort(), mond = leerMond(), aus = [] }) {
+    let t = ALPHABET[name] + ALPHABET[maehne] + ALPHABET[magien.reduce((x, m) => x | (1 << m), 0)];
+    for (let n = 1; n <= ANZAHL; n += 1) { let x = 0; fort[n].forEach((v, e) => { x |= (v & 3) << (e * 2); }); t += ALPHABET[x & 63] + ALPHABET[x >> 6]; }
+    for (let n = 1; n <= ANZAHL; n += 1) t += ALPHABET[mond[n] & 63];
+    return `V${t}${ausText(aus)}`;
+  }
+  const PROFIL_LANG = 3 + ANZAHL * 3 + 10;
+  function profilLesen(code) {
+    const t = code.slice(1);
+    if (code[0] !== "V" || t.length !== PROFIL_LANG || [...t].some((z) => zahlVon(z) < 0)) return null;
+    const maske = zahlVon(t[2]);
+    const p = { name: Math.min(NAMEN, zahlVon(t[0])), maehne: Math.min(REGENBOGEN, zahlVon(t[1])), magien: bis(MAGIEN).filter((m) => maske & (1 << m)), fort: leerFort(), mond: leerMond(), aus: ausLesen(t.slice(-10)) || Array(10).fill(0) };
+    if (p.magien.length !== 3) p.magien = [];
+    for (let n = 1; n <= ANZAHL; n += 1) {
+      const x = zahlVon(t[1 + n * 2]) | (zahlVon(t[2 + n * 2]) << 6);
+      p.fort[n] = p.fort[n].map((_, e) => (x >> (e * 2)) & 3);
+      p.mond[n] = zahlVon(t[2 + ANZAHL * 2 + n]) & ((1 << etappen(n)) - 1);
+    }
+    return p;
+  }
 
   // ==========================================================================
-  // Der Rahmen: Stall, Karte, Geschichte, Kapitel
+  // Der Rahmen: Namen, Magien, Insel, Geschichte, Etappe
   // ==========================================================================
-  const NAMEN = 8;
-  const MAEHNEN = 7;            // 1 bis 7; die Regenbogenmähne (8) gibt es am Schluss
+  /*
+   * V… Spielstand · W<takt> weiter · I<takt> auf die Insel · U<takt>
+   * abbrechen · N/F Name und Mähne · T/G Magiestein nehmen, zurückgeben ·
+   * X/Y fertig, doch nicht · R<ort>-<etappe>-<mond> rufen, J ja, C nein ·
+   * P Magien neu verteilen · A… Aussehen · Q alles offen (Adminbereich) ·
+   * E<etappe>-<sterne>-<hufeisen> eine Karte ist geschafft ·
+   * S<etappe>-<fehler>-<hufeisen> über den Parcours (jede für sich)
+   */
+  const NAMEN = 12;
+  const MAEHNEN = 7;            // 1 bis 7; die Regenbogenmähne (8) gibt es nach dem Schloss
   const REGENBOGEN = 8;
+  const NEU_AB = 5000;          // Zeichen: Dann beginnt auf der Insel eine frische Partie.
   const seitenVon = (id) => (window.EinhornTexte?.GESCHICHTEN?.[id] || []).length;
-  const fertig = (fort, n) => Boolean(fort & (1 << (n - 1)));
-  // Offen ist das erste Kapitel und jedes, dessen Vorgänger geschafft ist.
-  const offen = (fort, n) => n === 1 || fertig(fort, n) || fertig(fort, n - 1);
+  const andrer = (sitz) => (sitz === "a" ? "b" : "a");
+  const figurVon = (s, sitz) => (sitz === "b" ? 1 : 0);
+  const sitzVon = (s, figur) => (figur ? "b" : "a");
+  const ganzeFigur = (f) => f.name > 0 && f.maehne > 0;
+  const magienVon = (s) => [s.magien.a, s.magien.b];
 
   function anfang(saat, stufe) {
     return {
       saat: Number(saat) >>> 0, allein: Boolean(stufe), alles: false,
       phase: "profil", profil: { a: null, b: null },
-      figuren: { a: { name: 0, maehne: 0, magie: null }, b: { name: 0, maehne: 0, magie: null } },
-      bereit: { a: false, b: false }, fort: 0, lager: [0, 0, 0, 0, 0],
-      takt: 0, g: null, seite: 0, kap: 0, e: 0, k: null, ende: null, zahl: 0,
+      figuren: { a: { name: 0, maehne: 0, aus: Array(10).fill(0) }, b: { name: 0, maehne: 0, aus: Array(10).fill(0) } },
+      magien: { a: [], b: [] }, bereit: { a: false, b: false }, fort: leerFort(), mond: leerMond(),
+      takt: 0, g: null, seite: 0, w: 0, e: 0, m: 0, k: null, ergebnis: null, ruft: null, ende: null, zahl: 0, lang: 0,
     };
   }
-  const figurVon = (s, sitz) => (s.figuren[sitz].magie === 1 ? 1 : 0);
-  const sitzVon = (s, figur) => (figurVon(s, "a") === figur ? "a" : "b");
-  const andrer = (sitz) => (sitz === "a" ? "b" : "a");
-  const ganzeFigur = (f) => f.name > 0 && f.maehne > 0;
 
-  function kapitelStart(s) {
-    s.phase = "kapitel";
-    s.g = null;
-    s.k = KAPITEL[s.kap].start(s.e, zufall((s.saat ^ Math.imul(s.kap * 31 + s.e + 1, 0x9e3779b1)) >>> 0));
-  }
   function geschichte(s, id, dann) {
     if (!seitenVon(id)) { dann(); return; }
     s.phase = "geschichte";
     s.g = id;
     s.seite = 0;
   }
+  function etappeStart(s) {
+    const w = WELTEN[s.w];
+    const saat = (s.saat ^ Math.imul(s.w * 31 + s.e + 1 + s.takt * 101, 0x9e3779b1)) >>> 0;
+    const o = { magien: magienVon(s).map((l) => [...l]), schwer: s.m === 1 };
+    s.phase = "kapitel";
+    s.g = null;
+    s.ergebnis = null;
+    if (w.art === "aufgabe") s.k = w.regeln.start(s.e, zufall(saat), o);
+    else s.k = { e: s.e, karte: w.karten?.[s.e] || null, saat, schwer: o.schwer, magien: o.magien, nr: 0, ritt: [null, null], geschafft: false };
+  }
+  // Auf die Insel – oder, wenn die Liste lang geworden ist, erst in eine
+  // neue Partie und dann auf die Insel.
+  function zurInsel(s) {
+    s.k = null;
+    s.g = null;
+    s.ergebnis = null;
+    s.ruft = null;
+    if (s.lang > NEU_AB) { s.phase = "ende"; s.ende = "g"; } else s.phase = "insel";
+  }
   function nachGeschichte(s) {
     const id = s.g;
     s.g = null;
-    if (id === "prolog") s.phase = "stall";
-    else if (/^k\dnach$/.test(id)) { s.phase = "ende"; s.fort |= 1 << (s.kap - 1); s.lager[s.kap - 1] = 0; s.ende = "g"; }
-    else kapitelStart(s);
+    if (id === "prolog") s.phase = "wahl";
+    else if (/nach$/.test(id)) zurInsel(s);
+    else etappeStart(s);
   }
   function profilFertig(s) {
     const { a, b } = s.profil;
-    s.fort = a.fort | b.fort;
-    s.lager = s.lager.map((_, i) => Math.max(a.lager[i], b.lager[i]));
-    for (const sitz of ["a", "b"]) { const p = s.profil[sitz]; s.figuren[sitz] = { name: p.name, maehne: p.maehne, magie: p.magie }; }
-    // Wollen beide dieselbe Magie, behält sie, wer eröffnet hat.
-    const fa = s.figuren.a;
-    const fb = s.figuren.b;
-    if (fa.magie === null && fb.magie !== null) fa.magie = 1 - fb.magie;
-    if (fa.magie !== null) fb.magie = 1 - fa.magie;
-    if (ganzeFigur(fa) && ganzeFigur(fb) && fa.magie !== null) { s.phase = "karte"; return; }
-    if (!s.fort && !ganzeFigur(fa) && !ganzeFigur(fb)) geschichte(s, "prolog", () => { s.phase = "stall"; });
-    else s.phase = "stall";
+    s.fort = s.fort.map((l, n) => l.map((_, e) => Math.max(a.fort[n][e], b.fort[n][e])));
+    s.mond = s.mond.map((_, n) => a.mond[n] | b.mond[n]);
+    for (const sitz of ["a", "b"]) { const p = s.profil[sitz]; s.figuren[sitz] = { name: p.name, maehne: p.maehne, aus: p.aus }; }
+    // Wer eröffnet hat, behält seine drei Magien, die andere nimmt den Rest.
+    const vor = a.magien.length === 3 ? a.magien : b.magien.length === 3 ? bis(MAGIEN).filter((m) => !b.magien.includes(m)) : null;
+    if (vor) s.magien = { a: vor, b: bis(MAGIEN).filter((m) => !vor.includes(m)) };
+    if (!ganzeFigur(s.figuren.a) && !ganzeFigur(s.figuren.b)) { geschichte(s, "prolog", () => { s.phase = "wahl"; }); return; }
+    if (!ganzeFigur(s.figuren.a) || !ganzeFigur(s.figuren.b)) { s.phase = "wahl"; s.bereit = { a: ganzeFigur(s.figuren.a), b: ganzeFigur(s.figuren.b) }; return; }
+    s.phase = vor ? "insel" : "magie";
+  }
+  const sterneNach = (fehler, drei, zwei) => (fehler <= drei ? 3 : fehler <= zwei ? 2 : 1);
+
+  // Eine Etappe ist geschafft: Sterne, Hufeisen und was dadurch neu ist.
+  function gewertet(s, sterne, gefunden) {
+    const { w: n, e } = s;
+    const vorher = s.fort.map((l) => [...l]);
+    const erst = !s.fort[n][e];
+    const mondNeu = s.m === 1 && !(s.mond[n] & (1 << e));
+    s.fort[n][e] = Math.max(s.fort[n][e], sterne);
+    if (s.m) s.mond[n] |= 1 << e;
+    const lohn = Math.round((gefunden + sterne * 4) * (s.m ? 1.5 : 1)) + (erst ? 10 : 0) + (mondNeu ? 10 : 0);
+    s.ergebnis = {
+      sterne, gefunden, hufeisen: lohn, erst, mondNeu,
+      neu: bis(ANZAHL).map((i) => i + 1).filter((x) => offen(s.fort, x) && !offen(vorher, x)),
+      ganz: fertig(s.fort, n) && !fertig(vorher, n), glanz: glanz(s.fort) > glanz(vorher) ? glanz(s.fort) : 0,
+    };
+  }
+  function werten(s) {
+    const k = s.k;
+    const art = WELTEN[s.w].id;
+    const sterne = art === "flug" ? sterneNach(k.fehler, 2, 6) : sterneNach(k.fehler, 1, 4);
+    gewertet(s, sterne, 6 + (art === "flug" ? Math.min(12, k.ringe) : 0));
+  }
+
+  function start(s, n, e, m) {
+    s.w = n;
+    s.e = e;
+    s.m = m;
+    s.ruft = null;
+    s.takt += 1;
+    if (e === 0 && !s.fort[n][0]) geschichte(s, `w${n}vor`, () => etappeStart(s));
+    else etappeStart(s);
+  }
+  // Nach dem Ergebnis: die nächste Etappe – oder heim, beim ersten Mal mit
+  // dem Schluss der Geschichte.
+  function nachErgebnis(s, heim) {
+    const ganz = s.ergebnis.ganz;
+    s.takt += 1;
+    if (ganz) { s.k = null; s.ergebnis = null; geschichte(s, `w${s.w}nach`, () => zurInsel(s)); return; }
+    if (heim || s.e + 1 >= etappen(s.w)) { zurInsel(s); return; }
+    s.e += 1;
+    if (s.m && !s.fort[s.w][s.e]) s.m = 0;
+    etappeStart(s);
   }
 
   function anwenden(s, zug) {
-    const m = /^([ab])(.+)$/.exec(zug);
-    if (!m || s.ende) return false;
-    const sitz = m[1];
-    const code = m[2];
-    const v = /^V(\d)-(\d)-(\d)-(\d{1,2})-(\d{5})$/.exec(code);
-    if (v) {
-      if (s.phase !== "profil" || s.profil[sitz]) return false;
-      const magie = Number(v[3]);
-      s.profil[sitz] = {
-        name: Math.min(NAMEN, Number(v[1])), maehne: Math.min(REGENBOGEN, Number(v[2])), magie: magie === 2 ? 1 : magie === 1 ? 0 : null,
-        fort: Number(v[4]) & 31, lager: [...v[5]].map((x, i) => Math.min(Number(x), KAPITEL[i + 1].etappen - 1)),
-      };
+    const treffer = /^([ab])(.+)$/.exec(zug);
+    if (!treffer || s.ende) return false;
+    const sitz = treffer[1];
+    const code = treffer[2];
+    const f = s.figuren[sitz];
+    let t;
+    if (s.phase === "profil") {
+      const p = s.profil[sitz] ? null : profilLesen(code);
+      if (!p) return false;
+      s.profil[sitz] = p;
       if (s.profil.a && s.profil.b) profilFertig(s);
       return true;
     }
-    if (s.phase === "profil") return false;
+    t = /^A(.{10})$/.exec(code);
+    if (t) { const aus = ausLesen(t[1]); if (!aus || ausText(f.aus) === t[1]) return false; f.aus = aus; return true; }
     if (code === `W${s.takt}`) {
       if (s.phase === "geschichte") {
         s.takt += 1;
@@ -859,60 +811,90 @@
         else nachGeschichte(s);
         return true;
       }
-      if (s.phase === "kapitel" && s.k.geschafft) {
-        s.takt += 1;
-        if (s.e + 1 < KAPITEL[s.kap].etappen) {
-          s.e += 1;
-          s.lager[s.kap - 1] = s.e;
-          geschichte(s, `k${s.kap}e${s.e}`, () => kapitelStart(s));
-        } else geschichte(s, `k${s.kap}nach`, () => { s.phase = "geschichte"; s.g = `k${s.kap}nach`; nachGeschichte(s); });
-        return true;
-      }
+      if (s.phase === "kapitel" && s.ergebnis) { nachErgebnis(s, false); return true; }
       return false;
     }
-    if (s.phase === "stall") {
-      const f = s.figuren[sitz];
-      let t = /^N(\d)$/.exec(code);
-      if (t) { const n = Number(t[1]); if (s.bereit[sitz] || n < 1 || n > NAMEN || n === f.name) return false; f.name = n; return true; }
+    if (code === `I${s.takt}`) { if (s.phase !== "kapitel" || !s.ergebnis) return false; nachErgebnis(s, true); return true; }
+    if (code === `U${s.takt}`) { if (s.phase !== "kapitel" || s.ergebnis) return false; s.takt += 1; zurInsel(s); return true; }
+    if (s.phase === "wahl" || s.phase === "insel") {
+      const frei = s.phase === "insel" || !s.bereit[sitz];
+      t = /^N(\d{1,2})$/.exec(code);
+      if (t) { const n = Number(t[1]); if (!frei || n < 1 || n > NAMEN || n === f.name) return false; f.name = n; return true; }
       t = /^F(\d)$/.exec(code);
-      if (t) { const n = Number(t[1]); if (s.bereit[sitz] || n < 1 || n > (fertig(s.fort, 5) ? REGENBOGEN : MAEHNEN) || n === f.maehne) return false; f.maehne = n; return true; }
-      t = /^M([01])$/.exec(code);
-      if (t) {
-        const n = Number(t[1]);
-        if (s.bereit[sitz] || s.bereit[andrer(sitz)] || f.magie === n) return false;
-        f.magie = n;
-        s.figuren[andrer(sitz)].magie = 1 - n;
-        return true;
-      }
+      if (t) { const n = Number(t[1]); if (!frei || n < 1 || n > (fertig(s.fort, 10) ? REGENBOGEN : MAEHNEN) || n === f.maehne) return false; f.maehne = n; return true; }
+    }
+    if (s.phase === "wahl") {
       if (code === "X") {
-        if (s.bereit[sitz] || !ganzeFigur(f) || f.magie === null) return false;
+        if (s.bereit[sitz] || !ganzeFigur(f)) return false;
         s.bereit[sitz] = true;
-        if (s.bereit.a && s.bereit.b) { s.phase = "karte"; s.bereit = { a: false, b: false }; }
+        if (s.bereit.a && s.bereit.b) { s.bereit = { a: false, b: false }; s.phase = s.magien.a.length === 3 ? "insel" : "magie"; }
         return true;
       }
       if (code === "Y") { if (!s.bereit[sitz]) return false; s.bereit[sitz] = false; return true; }
       return false;
     }
-    if (s.phase === "karte") {
-      if (code === "T") { s.phase = "stall"; s.bereit = { a: false, b: false }; return true; }
-      // Q: Der Adminbereich öffnet zum Ansehen alle Kapitel.
+    if (s.phase === "magie") {
+      const meine = s.magien[sitz];
+      t = /^([TG])([0-5])$/.exec(code);
+      if (t) {
+        const m = Number(t[2]);
+        if (s.bereit[sitz]) return false;
+        if (t[1] === "T") { if (meine.length >= 3 || s.magien.a.includes(m) || s.magien.b.includes(m)) return false; s.magien[sitz] = [...meine, m].sort(); } else { if (!meine.includes(m)) return false; s.magien[sitz] = meine.filter((x) => x !== m); }
+        return true;
+      }
+      if (code === "X") {
+        if (s.bereit[sitz] || meine.length !== 3) return false;
+        s.bereit[sitz] = true;
+        if (s.bereit.a && s.bereit.b) { s.phase = "insel"; s.bereit = { a: false, b: false }; }
+        return true;
+      }
+      if (code === "Y") { if (!s.bereit[sitz]) return false; s.bereit[sitz] = false; return true; }
+      return false;
+    }
+    if (s.phase === "insel") {
       if (code === "Q") { if (s.alles) return false; s.alles = true; return true; }
-      const t = /^K([1-5])-(\d)$/.exec(code);
+      if (code === "P") { s.phase = "magie"; s.ruft = null; s.takt += 1; s.bereit = { a: false, b: false }; return true; }
+      if (code === "C") { if (!s.ruft) return false; s.ruft = null; return true; }
+      if (code === "J") { if (!s.ruft || s.ruft.von === sitz) return false; start(s, s.ruft.n, s.ruft.e, s.ruft.m); return true; }
+      t = /^R(\d{1,2})-(\d)-([01])$/.exec(code);
       if (!t) return false;
-      const n = Number(t[1]);
-      const e = Number(t[2]);
-      if (!s.alles && !offen(s.fort, n)) return false;
-      if (e > (s.alles ? KAPITEL[n].etappen - 1 : s.lager[n - 1])) return false;
-      s.kap = n;
-      s.e = e;
-      s.takt += 1;
-      if (e === 0) geschichte(s, `k${n}vor`, () => kapitelStart(s));
-      else kapitelStart(s);
+      const [n, e, m] = t.slice(1).map(Number);
+      if (!WELTEN[n] || e >= etappen(n)) return false;
+      if (!s.alles && !etappeOffen(s.fort, n, e)) return false;
+      if (m && !s.alles && !s.fort[n][e]) return false;
+      // Rufen beide dasselbe, ist man sich einig.
+      const gleich = s.ruft && s.ruft.von !== sitz && s.ruft.n === n && s.ruft.e === e && s.ruft.m === m;
+      if (s.allein || gleich) { start(s, n, e, m); return true; }
+      if (s.ruft && s.ruft.von === sitz && s.ruft.n === n && s.ruft.e === e && s.ruft.m === m) return false;
+      s.ruft = { von: sitz, n, e, m };
       return true;
     }
     if (s.phase === "kapitel") {
-      if (s.k.geschafft) return false;
-      return Boolean(KAPITEL[s.kap].zug(s.k, figurVon(s, sitz), code));
+      const w = WELTEN[s.w];
+      if (s.ergebnis) return false;
+      if (w.art === "aufgabe") {
+        if (!w.regeln.zug(s.k, figurVon(s, sitz), code)) return false;
+        if (s.k.geschafft) werten(s);
+        return true;
+      }
+      t = /^([ES])(\d)-(\d{1,2})-(\d{1,3})$/.exec(code);
+      if (!t || Number(t[2]) !== s.e) return false;
+      const wert = Number(t[3]);
+      const eisen = Math.min(150, Number(t[4]));
+      if (w.art === "welt") {
+        if (t[1] !== "E" || wert < 1 || wert > 3) return false;
+        s.k.geschafft = true;
+        gewertet(s, wert, eisen);
+        return true;
+      }
+      // Der Parcours: Jede reitet für sich, gewertet wird zusammen.
+      const figur = figurVon(s, sitz);
+      if (t[1] !== "S" || s.k.ritt[figur]) return false;
+      s.k.ritt[figur] = { fehler: wert, hufeisen: eisen };
+      if (s.k.ritt.includes(null)) return true;
+      s.k.geschafft = true;
+      gewertet(s, sterneNach(s.k.ritt[0].fehler + s.k.ritt[1].fehler, 2, 7), Math.round((s.k.ritt[0].hufeisen + s.k.ritt[1].hufeisen) / 2));
+      return true;
     }
     return false;
   }
@@ -926,17 +908,17 @@
     const treffer = merk.filter((x) => x.kopf === kopf && x.zuege.length <= zuege.length && x.zuege.every((z, i) => z === zuege[i])).sort((x, y) => y.zuege.length - x.zuege.length)[0];
     if (treffer && treffer.zuege.length === zuege.length) return treffer.s;
     const s = treffer ? kopie(treffer.s) : anfang(saat, stufe);
-    for (let i = treffer ? treffer.zuege.length : 0; i < zuege.length; i += 1) { anwenden(s, zuege[i]); s.zahl = i + 1; }
+    for (let i = treffer ? treffer.zuege.length : 0; i < zuege.length; i += 1) { s.zahl = i + 1; s.lang += zuege[i].length + 1; anwenden(s, zuege[i]); }
     merk = [{ kopf, zuege: [...zuege], s }, ...merk].slice(0, 4);
     return s;
   }
   const geht = (s, zug) => anwenden(kopie(s), zug);
 
   window.EinhornLogik = {
-    zufall, mischen, KAPITEL, LABYRINTHE, FORMEN, FARBEN, DINGE, FLUG, FLUG_X, DORF_X, HOEHEN, FLUG_MAX, SCHLOSS, TAL, PATIENTEN, MISCHUNG, BREIT, HOCH, NAMEN, MAEHNEN, REGENBOGEN, ZUTATEN,
-    stand, geht, anwenden, anfang, figurVon, sitzVon, fertig, offen, ganzeFigur, seitenVon,
-    lab: { karteLesen, wege: labWege, weg: labWeg, offen: labOffen, eis: labEis, blumen: labBlumen, loesen: labLoesen, nachbarn, nahe, spiegeln },
-    flug: { bis: flugBis, start: flugStart, schritt: flugSchritt },
+    zufall, mischen, MAGIEN, WELTEN, ANZAHL, TURM, REITPLATZ, nummer, etappen, FORMEN, FARBEN, DINGE, FLUG, FLUG_X, DORF_X, MAUER_WEIT, HOEHEN, FLUG_MAX, SCHLOSS, TAL, PATIENTEN, MISCHUNG, NAMEN, MAEHNEN, REGENBOGEN, ZUTATEN,
+    TRACHT, TRACHT_BIS, ausText, ausLesen, profilText, profilLesen, leerFort, leerMond, sterneVon, alleSterne, fertig, offen, etappeOffen, glanz, GLANZ,
+    stand, geht, anwenden, anfang, figurVon, sitzVon, ganzeFigur, seitenVon, magienVon,
+    flug: { bis: flugBis, start: flugStart, schritt: flugSchritt, aktion: flugAktion },
     pfad: { nachbar: pfadNachbar, erreichbar: pfadErreichbar },
   };
 })();

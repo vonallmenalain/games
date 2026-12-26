@@ -80,6 +80,8 @@
    * baue(ctx, o) – o:
    *   karte, name, magien, saat, schwer, runde (Nummer für die live-Stücke),
    *   ich (0, 1 oder null zum Zuschauen), allein (beide auf einem Gerät),
+   *   startOrt (Insel: vor welchem Haus), herzen ([mehr, mehr]), betreten(ort)
+   *   (auf ein Haus getippt und angekommen), wohin() → ort (Funkels Spur),
    *   live (LernappZwei.live(raum) oder null), geholt (offene Truhen),
    *   ort(name) → { auf, sterne, alle, braucht }   (nur Insel)
    *   beimOrt(name | null, figur)   welches Haus gerade nah ist
@@ -91,6 +93,13 @@
     const lokal = o.allein ? [0, 1] : o.ich === null ? [] : [o.ich];
     const W = E.laden(karte, { magien: o.magien, saat: o.saat, schwer: o.schwer, lokal, host: o.allein || o.ich === 0, geholt: o.geholt });
     W.stumm = true;
+    // Auf der Insel liegen jedes Mal andere Hufeisen – nur ein paar.
+    if (insel) { const w = E.zufall((o.saat || 1) ^ 0x51f3); W.dinge = W.dinge.filter((d) => d.art !== "hufeisen" || w() < 0.26); }
+    // Wer aus einem Abenteuer kommt, steht vor dessen Haus.
+    const daheim = insel && W.orte.find((q) => q.ort === o.startOrt);
+    if (daheim) W.spieler.forEach((p) => { p.x = daheim.x + (p.f ? 1.1 : -1.1); p.y = daheim.y + 2.3; if (E.zu(W, E.feldBei(W, p.x, p.y), p)) p.x = daheim.x; p.sicher = { x: p.x, y: p.y }; });
+    // Geputzt und gefüttert: ein Herz mehr.
+    (o.herzen || []).forEach((mehr, f) => { const P = W.spieler[f]; if (mehr && lokal.includes(f)) { P.max += mehr; P.herz = P.max; } });
     if (!o.allein) W.spieler.forEach((p) => { p.da = lokal.includes(p.f); });
     const wirt = el("div", `ei-welt ist-${karte.art}${o.allein ? " ist-allein" : ""}`);
     const leinwand = el("canvas", "ei-welt-bild");
@@ -1166,6 +1175,7 @@
     // ==========================================================================
     const finger = new Map();
     const tasten = new Set();
+    let willHaus = "";
     const punkt = (e) => { const r = leinwand.getBoundingClientRect(); return { x: ((e.clientX - r.left) / Math.max(1, r.width)) * breit, y: ((e.clientY - r.top) / Math.max(1, r.height)) * hoch }; };
     const weltPunkt = (p) => ({ x: (p.x - breit / 2 - kamera.sx) / T + kamera.x, y: (p.y - hoch / 2 - kamera.sy) / T + kamera.y });
     const figurFuer = (p) => (o.allein ? (p.x < breit / 2 ? 0 : 1) : lokal[0]);
@@ -1194,6 +1204,7 @@
       if (e.type !== "pointercancel" && !q.zieht && performance.now() - q.wann < 260) {
         const w = weltPunkt(q.jetzt);
         const haus = W.orte.find((h) => Math.abs(h.x - w.x) < 1.5 && w.y < h.y + 1 && w.y > h.y - 2.6);
+        willHaus = haus ? haus.ort : "";
         if (haus) E.geheZu(W, P, haus.x, haus.y + 1.2); else E.geheZu(W, P, w.x, w.y);
         schrift.push({ art: "ring", x: w.x, y: w.y, farbe: "255,255,255", r: 0.5, t: 0, d: 0.4 });
       }
@@ -1401,6 +1412,8 @@
         const h = W.orte.find((q) => Math.abs(q.x - P.x) < 1.7 && P.y > q.y - 0.4 && P.y < q.y + 2.1);
         const n = h ? h.ort : "";
         if (n !== hausAlt) { hausAlt = n; o.beimOrt?.(n || null, f); }
+        if (willHaus && P.will) willHaus = "";
+        if (willHaus && n === willHaus && !P.pfad?.length) { willHaus = ""; o.betreten?.(n, f); }
       }
       if (!malen) return;
       kameraFolgt(dt);
@@ -1429,10 +1442,11 @@
     function rat() {
       const f = o.allein ? aktiv : lokal[0] ?? 0;
       const P = W.spieler[f];
-      const r = insel ? null : E.rat(W, f);
+      const haus = insel ? W.orte.find((q) => q.ort === o.wohin?.()) : null;
+      const r = insel ? (haus ? { art: "geh", x: haus.x, y: haus.y + 1.2 } : null) : E.rat(W, f);
       if (r && r.x !== undefined) {
         const w = E.weg(W, P, [E.feldBei(W, r.x, r.y)]) || [];
-        wegweiser = { t: 0, punkte: [...w.slice(0, 40).map((j) => ({ x: (j % W.breit) + 0.5, y: Math.floor(j / W.breit) + 0.5 })), { x: r.x, y: r.y }] };
+        wegweiser = { t: 0, punkte: [...w.slice(0, insel ? 26 : 40).map((j) => ({ x: (j % W.breit) + 0.5, y: Math.floor(j / W.breit) + 0.5 })), ...(insel && w.length > 26 ? [] : [{ x: r.x, y: r.y }])] };
       }
       return r;
     }
@@ -1458,7 +1472,8 @@
       aussehenNeu() { tiereLaden(); pfeilTier.aussehen(ctx.aussehen(lokal[0] === 1 ? 0 : 1)); hudAlt = ""; },
       geldNeu() { hudAlt = ""; },
       pause(an, wo = "") { angehalten = an; tastenLos(); lokal.forEach((f) => { W.spieler[f].pfad = null; W.spieler[f].wo = an && insel ? wo || "haus" : ""; if (an) W.spieler[f].schutzBis = W.zeit + 9999; else W.spieler[f].schutzBis = W.zeit + 1.5; }); wirt.classList.toggle("ist-pause", an); },
-      rat, aktiv: () => aktiv, vorspulen: (sek) => { for (let i = 0; i < sek * 20; i += 1) schrittUndBild(0.05, false); },
+      rat, aktiv: () => aktiv,
+      gehe(ort) { const h = W.orte.find((q) => q.ort === ort); const P = W.spieler[o.allein ? aktiv : lokal[0]]; if (!h || !P) return false; willHaus = ort; return E.geheZu(W, P, h.x, h.y + 1.2); }, vorspulen: (sek) => { for (let i = 0; i < sek * 20; i += 1) schrittUndBild(0.05, false); },
       kamera: () => kamera, feld: () => T / dpr,
       weg() {
         weg = true;

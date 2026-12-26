@@ -1,11 +1,12 @@
 /*
- * Einhorninsel – die Szenen der fünf Kapitel: was man sieht und antippt.
+ * Einhorninsel – die Szenen der vier Knobel-Orte (Klinik, Tal,
+ * Flug, Schloss): was man sieht und antippt.
  *
  * Jede Szene bekommt ctx (die Bühne, siehe einhorninsel.js) und den Stand k
- * ihres Kapitels (einhorninsel-logik.js) und gibt zurück:
+ * ihrer Aufgabe (einhorninsel-logik.js) und gibt zurück:
  *   anfang()    einmal, wenn die Etappe beginnt (die Ansage)
  *   zeichne(k)  nach jedem Zug; k.nr sagt, ob etwas Neues geschah
- *   groesse(w, h), tipp(k) → was Funkel rät, weg(), warten() → Versprechen
+ *   groesse(w, h), tipp(k) → was Funkel rät, weg()
  * einSicht: Beide sehen dasselbe – die Szene wird beim Wechsel der Seite
  * (auf einem einzigen Gerät) nicht neu gebaut.
  */
@@ -15,7 +16,6 @@
   const T = window.EinhornTexte;
   if (!B || !L || !T) return;
   const { el } = B;
-  const pause = (ms) => new Promise((ok) => window.setTimeout(ok, B.ruhig() ? Math.min(ms, 60) : ms));
 
   function knopf(klasse, name, beim) {
     const k = el("button", klasse);
@@ -49,338 +49,76 @@
   }
 
   // ==========================================================================
-  // Kapitel 1: Das verirrte Fohlen
+  // Die Zauberfolge: am Schluss vieler Aufgaben
   // ==========================================================================
-  function labyrinth(ctx, k0) {
-    const { BREIT, HOCH, lab } = L;
-    ctx.hintergrund("b-lichtung", { klasse: "ist-weich", grau: false });
-    const tafel = el("div", "ei-lab");
-    const boden = el("canvas", "ei-lab-boden");
-    const eis = el("canvas", "ei-lab-eis");
-    const flaeche = el("div", "ei-lab-flaeche");
-    tafel.append(boden, eis, flaeche);
-    ctx.feld.append(tafel);
-    const zaehler = el("div", "ei-blumenzahl");
-    for (let i = 0; i < k0.sterneAlle; i += 1) zaehler.append(B.ding("wald", 7));
-    ctx.feld.append(zaehler);
-
-    const felder = k0.felder;
-    const xy = (i) => [i % BREIT, Math.floor(i / BREIT)];
-    let c = 60;
-
-    // Etwas auf ein Feld stellen; breite in Feldern, unten bündig.
-    function stelle(knoten, i, breite, hinauf = 0, dz = 0) {
-      const [x, y] = xy(i);
-      knoten.style.width = `calc(var(--c) * ${breite})`;
-      knoten.style.transform = `translate3d(calc(var(--c) * ${x + 0.5} - 50%), calc(var(--c) * ${y + 1 - hinauf} - 100%), 0)`;
-      knoten.style.zIndex = String(10 + y * 10 + dz);
-    }
-    const dazu = (knoten, i, breite, hinauf, dz) => { knoten.classList.add("ei-lab-ding"); stelle(knoten, i, breite, hinauf, dz); flaeche.append(knoten); return knoten; };
-
-    const streu = (i) => { const w = Math.sin((i + 3) * 12.9898) * 43758.5453; return w - Math.floor(w); };
-    const rosen = [];
-    const steine = { e: [], b: [] };
-    [...felder].forEach((f, i) => {
-      const z = streu(i);
-      if (f === "#") {
-        const art = z < 0.4 ? [0, 1.3] : z < 0.72 ? [1, 1.28] : [3, 1.12];
-        const b = B.ding("wald", art[0]);
-        const huelle = el("span", "ei-baum");
-        huelle.append(b);
-        dazu(huelle, i, art[1], 0.02, 1);
-      } else if (f === "^") {
-        const r = el("span", "ei-rose");
-        r.append(B.ding("wald", 2));
-        dazu(r, i, 1.22, -0.04, 1);
-        rosen.push(r);
-      } else if (f === "e" || f === "b") {
-        const s = el("span", `ei-stein ist-${f === "e" ? "eis" : "blumen"}`);
-        s.append(B.ding("wald", f === "e" ? 5 : 6));
-        dazu(s, i, 1.04, 0.02, -4);
-        steine[f].push({ s, i });
-      }
+  /*
+   * Eine Reihe von Zaubern. Was die ANDERE zaubern muss, steht offen da; wo
+   * man selbst dran ist, steht nur ein Fragezeichen – die andere sieht es
+   * und muss es sagen. Darunter die eigenen drei Magien.
+   */
+  function zauberfolge(ctx, k0) {
+    const ich = () => ctx.figur();
+    const wirt = el("div", "ei-folgezauber");
+    const reiheZ = el("div", "ei-zauberreihe");
+    const plaetze = k0.folge.map((m) => {
+      const p = el("span", "ei-zauberplatz");
+      reiheZ.append(p);
+      return { m, p, auf: "" };
     });
-    // Das Ziel: Lagerfeuer, am Schluss der Stall.
-    const daheim = k0.e === 5;
-    const ziel = el("span", `ei-ziel${daheim ? " ist-stall" : ""}`);
-    ziel.append(el("i", "ei-schein"), B.ding("wald", daheim ? 8 : 11));
-    dazu(ziel, k0.ziel, daheim ? 1.7 : 1.15, daheim ? 0.05 : 0.04, -3);
-
-    // Die Felder zum Antippen; wohin das eigene Einhorn jetzt kann,
-    // schimmert.
-    const punkte = [...felder].map((f, i) => {
-      if (f === "#") return null;
-      const p = el("span", "ei-lab-punkt");
-      const [x, y] = xy(i);
-      p.style.left = `calc(var(--c) * ${x})`;
-      p.style.top = `calc(var(--c) * ${y})`;
-      flaeche.append(p);
-      return p;
+    const leiste = el("div", "ei-zauberwahl");
+    const tasten = k0.magien[ich()].map((m) => {
+      const b = knopf(`ei-magieknopf ist-m${m}`, T.satz(`zauber${m}`), () => {
+        if (stand.geschafft || ctx.zuschauer()) return;
+        B.klang(MAGIEKLANG[m]);
+        kurz(b, "ist-froh", 400);
+        ctx.zug(`Z${m}`);
+      });
+      b.dataset.m = String(m);
+      b.style.setProperty("--farbe", FARBEM[m]);
+      b.append(B.ding("magien", m));
+      leiste.append(b);
+      return b;
     });
-    const wolken = new Map(k0.wolken.map((i) => { const w = el("span", "ei-wolke"); w.append(B.ding("wald", 9)); return [i, dazu(w, i, 1.45, -0.16, 3)]; }));
-    const sterne = new Map(k0.sterne.map((i) => { const s = el("span", "ei-sternblume"); s.append(B.ding("wald", 7)); return [i, dazu(s, i, 0.74, 0.2, 2)]; }));
-
-    const tiere = [0, 1].map((figur) => {
-      const huelle = el("span", `ei-lab-tier ist-${figur ? "blumen" : "eis"}`);
-      const tier = ctx.einhorn(figur, { pose: "steh", gross: 300 });
-      huelle.append(el("i", "ei-ring"), tier.knoten);
-      dazu(huelle, k0.ort[figur], 1.5, 0.12, 5 + figur);
-      return { huelle, tier, ort: k0.ort[figur], kette: Promise.resolve(), laeuft: 0 };
-    });
-    let fohlen = null;
-    if (k0.fohlen) {
-      const huelle = el("span", "ei-lab-tier ist-fohlen");
-      huelle.append(B.figur("fohlen"));
-      dazu(huelle, k0.fohlen.ort, 1, 0.1, 4);
-      fohlen = { huelle, folgt: k0.fohlen.folgt };
-    }
-
-    let gesehen = -1;
+    void tasten;
+    wirt.append(reiheZ, leiste);
     let stand = k0;
-    let zuletztNein = 0;
-
-    function ordnen() {
-      // Stehen beide auf demselben Feld, rückt jede ein wenig zur Seite.
-      const eng = tiere[0].ort === tiere[1].ort && !tiere[0].laeuft && !tiere[1].laeuft;
-      tiere.forEach((t, f) => { t.huelle.style.setProperty("--seit", eng ? (f ? "22%" : "-22%") : "0%"); });
-    }
-    function drehen(t, von, nach) {
-      const dx = (nach % BREIT) - (von % BREIT);
-      if (dx) t.huelle.classList.toggle("ist-links", dx < 0);
-    }
-    // Eis, Rosen, Steine – so, wie die Einhörner gerade stehen.
-    function zauber() {
-      const e = lab.eis(stand);
-      const b = lab.blumen(stand);
-      const war = [eis.classList.contains("ist-da"), tafel.classList.contains("ist-offen")];
-      const eisDa = (e && !tiere[0].laeuft) || (war[0] && tiere[1].laeuft > 0);
-      const rosenDa = (b && !tiere[1].laeuft) || (war[1] && tiere[0].laeuft > 0);
-      if (eisDa && !war[0]) B.klang("eis");
-      if (rosenDa && !war[1]) B.klang("blumen");
-      eis.classList.toggle("ist-da", eisDa);
-      tafel.classList.toggle("ist-offen", rosenDa);
-      rosen.forEach((r) => r.classList.toggle("ist-offen", rosenDa));
-      steine.e.forEach(({ s, i }) => s.classList.toggle("ist-an", eisDa && stand.ort[0] === i));
-      steine.b.forEach(({ s, i }) => s.classList.toggle("ist-an", rosenDa && stand.ort[1] === i));
-      tiere.forEach((t, f) => t.huelle.classList.toggle("ist-nass", felder[t.ort] === "~" && !eisDa && !t.laeuft));
-      ordnen();
-    }
-    function sterneZeigen() {
-      [...zaehler.children].forEach((s, i) => s.classList.toggle("ist-da", i < stand.gesammelt));
-    }
-    function pfluecken(i) {
-      const s = sterne.get(i);
-      if (!s) return;
-      sterne.delete(i);
-      s.classList.add("ist-weg");
-      B.klang("nimm", { hoehe: 1 + (3 - sterne.size) * 0.12 });
-      funken(s, "#ffd84d");
-      window.setTimeout(() => s.remove(), 600);
-      sterneZeigen();
-    }
-    function wolkenZeigen() {
-      for (const [i, w] of [...wolken]) {
-        if (stand.wolken.includes(i)) continue;
-        wolken.delete(i);
-        w.classList.add("ist-weg");
-        B.klang("wusch");
-        ctx.sagen("k1wolke");
-        window.setTimeout(() => w.remove(), 1200);
-      }
-    }
-    function fohlenZeigen() {
-      if (!fohlen || !stand.fohlen) return;
-      stelle(fohlen.huelle, stand.fohlen.ort, 1, 0.1, 4);
-      if (stand.fohlen.folgt !== null && fohlen.folgt === null) {
-        kurz(fohlen.huelle, "ist-froh", 1200);
-        funken(fohlen.huelle, "#ff8fc4", 10);
-        B.klang("richtig");
-        ctx.sagen("k1fohlen");
-      }
-      fohlen.folgt = stand.fohlen.folgt;
-    }
-    function schimmer() {
-      const f = ctx.figur();
-      const wege = stand.geschafft || ctx.zuschauer() ? new Map() : lab.wege(stand, f);
-      punkte.forEach((p, i) => { if (p) { p.className = `ei-lab-punkt${wege.has(i) && i !== stand.ort[f] ? ` ist-da ist-${f ? "blumen" : "eis"}` : ""}`; } });
-      tiere.forEach((t, i) => t.huelle.classList.toggle("ist-meins", !ctx.zuschauer() && i === f));
-    }
-
-    async function laufen(w) {
-      const t = tiere[w.figur];
-      t.laeuft += 1;
-      zauber();
-      t.tier.trab();
-      const takt = Math.min(210, 1700 / w.weg.length);
-      t.huelle.style.setProperty("--takt", `${takt}ms`);
-      if (fohlen) fohlen.huelle.style.setProperty("--takt", `${takt}ms`);
-      for (let i = 0; i < w.weg.length; i += 1) {
-        const n = w.weg[i];
-        const von = t.ort;
-        drehen(t, von, n);
-        t.ort = n;
-        stelle(t.huelle, n, 1.5, 0.12, 5 + w.figur);
-        if (w.fohlen && fohlen) { stelle(fohlen.huelle, von, 1, 0.1, 4); drehen(fohlen, von, n); }
-        if (i % 2 === 0) B.klang("huf");
-        await pause(takt);
-        pfluecken(n);
-      }
-      t.laeuft -= 1;
-      if (!t.laeuft) t.tier.pose("steh");
-      zauber();
-      wolkenZeigen();
-      fohlenZeigen();
-      if (stand.geschafft && !tiere[0].laeuft && !tiere[1].laeuft) tiere.forEach((x) => x.tier.pose("jubel"));
-    }
-
-    function tippen(i) {
-      const f = ctx.figur();
-      const andere = 1 - f;
-      if (ctx.allein() && stand.ort[andere] === i && !((i === stand.ziel || stand.wolken.some((w) => lab.nahe(i, w) && !lab.nahe(stand.ort[f], w))) && lab.weg(stand, f, i))) { ctx.wechseln(andere); return; }
-      if (stand.ort[f] === i) { kurz(tiere[f].huelle, "ist-froh"); B.klang("tipp"); return; }
-      if (lab.weg(stand, f, i)) { B.klang("tipp"); kurz(punkte[i], "ist-ziel", 600); ctx.zug(`G${i}`, f); return; }
-      B.klang("boing");
-      kurz(wolken.get(i) || (punkte[i] ? null : tafel.querySelector(".ei-baum")), "ist-nein", 500);
-      if (felder[i] === "~") kurz(eis, "ist-nein", 600);
-      if (felder[i] === "^") rosen.forEach((r) => kurz(r, "ist-nein", 500));
-      if (Date.now() - zuletztNein > 9000) { zuletztNein = Date.now(); ctx.sage("k1keinweg", { eigen: true }); }
-    }
-    tafel.addEventListener("click", (e) => {
-      if (ctx.zuschauer() || stand.geschafft) return;
-      const r = tafel.getBoundingClientRect();
-      const x = Math.floor((e.clientX - r.left) / c);
-      const y = Math.floor((e.clientY - r.top) / c);
-      if (x < 0 || y < 0 || x >= BREIT || y >= HOCH) return;
-      tippen(y * BREIT + x);
-    });
-    // Mit den Pfeiltasten Feld um Feld.
-    const taste = (e) => {
-      const d = { ArrowUp: -BREIT, ArrowDown: BREIT, ArrowLeft: -1, ArrowRight: 1 }[e.key];
-      if (!d || ctx.zuschauer() || stand.geschafft) return;
-      const von = stand.ort[ctx.figur()];
-      if (!lab.nachbarn(von).includes(von + d)) return;
-      e.preventDefault();
-      if (!e.repeat) tippen(von + d);
-    };
-    window.addEventListener("keydown", taste);
-
-    // Der Boden wird einmal gemalt: Wiese, Fluss mit Ufer, Weg unter den Rosen.
-    let gemalt = "";
-    async function malen() {
-      const schluessel = `${c}`;
-      if (gemalt === schluessel) return;
-      gemalt = schluessel;
-      const [wiese, wasser, eisBild] = await B.laden(["t-wiese", "t-wasser", "t-eis"]);
-      if (gemalt !== schluessel || !wiese || !wasser || !eisBild) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const W = Math.round(BREIT * c * dpr);
-      const H = Math.round(HOCH * c * dpr);
-      const f = c * dpr;
-      // Gespiegelt gekachelt: So passen die Ränder aneinander.
-      const muster = (g, b, kachel) => {
-        const n = Math.max(8, Math.round(f * kachel));
-        const q = document.createElement("canvas");
-        q.width = n * 2;
-        q.height = n * 2;
-        const h = q.getContext("2d");
-        for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { h.setTransform(sx, 0, 0, sy, sx < 0 ? n * 2 : 0, sy < 0 ? n * 2 : 0); h.drawImage(b, 0, 0, n, n); }
-        return g.createPattern(q, "repeat");
-      };
-      // Die Form aus einer Art Feld, mit weichen Ecken; am Rand läuft der
-      // Fluss über das Bild hinaus.
-      const form = (g, zeichen, einzug) => {
-        const ist = (x, y) => x >= 0 && y >= 0 && x < BREIT && y < HOCH && zeichen.includes(felder[y * BREIT + x]);
-        g.beginPath();
-        for (let y = 0; y < HOCH; y += 1) for (let x = 0; x < BREIT; x += 1) {
-          if (!ist(x, y)) continue;
-          const e = f * einzug;
-          const r = Math.max(1, f * 0.3 - e * 0.4);
-          const X = x * f;
-          const Y = y * f;
-          if (g.roundRect) g.roundRect(X + e, Y + e, f - 2 * e, f - 2 * e, r); else g.rect(X + e, Y + e, f - 2 * e, f - 2 * e);
-          if (ist(x + 1, y)) g.rect(X + f / 2, Y + e, f, f - 2 * e);
-          if (ist(x, y + 1)) g.rect(X + e, Y + f / 2, f - 2 * e, f);
-          if (ist(x + 1, y) && ist(x, y + 1) && ist(x + 1, y + 1)) g.rect(X + f / 2, Y + f / 2, f, f);
-          if (x === 0) g.rect(X - 4, Y + e, f / 2, f - 2 * e);
-          if (x === BREIT - 1) g.rect(X + f / 2, Y + e, f, f - 2 * e);
-          if (y === 0) g.rect(X + e, Y - 4, f - 2 * e, f / 2);
-          if (y === HOCH - 1) g.rect(X + e, Y + f / 2, f - 2 * e, f);
-        }
-      };
-      const lage = (zeichen, einzug, fuellung) => {
-        const o = document.createElement("canvas");
-        o.width = W;
-        o.height = H;
-        const g = o.getContext("2d");
-        form(g, zeichen, einzug);
-        g.fillStyle = typeof fuellung === "string" ? fuellung : muster(g, ...fuellung);
-        g.fill();
-        return o;
-      };
-      boden.width = W;
-      boden.height = H;
-      const g = boden.getContext("2d");
-      g.fillStyle = muster(g, wiese, 4);
-      g.fillRect(0, 0, W, H);
-      // Ein Hauch Schachbrett, damit man die Felder sieht.
-      for (let y = 0; y < HOCH; y += 1) for (let x = 0; x < BREIT; x += 1) { if ((x + y) % 2) { g.fillStyle = "rgba(255,255,220,0.09)"; g.fillRect(x * f, y * f, f, f); } }
-      g.save();
-      g.shadowColor = "rgba(60,40,20,0.35)";
-      g.shadowBlur = f * 0.14;
-      g.drawImage(lage("~", -0.03, "#d8bd8a"), 0, 0);
-      g.restore();
-      g.drawImage(lage("~", 0.05, [wasser, 3]), 0, 0);
-      g.globalAlpha = 0.85;
-      g.drawImage(lage("^", 0.08, "#cfae77"), 0, 0);
-      g.globalAlpha = 1;
-      eis.width = W;
-      eis.height = H;
-      const h = eis.getContext("2d");
-      h.drawImage(lage("~", 0.01, "#f4fbff"), 0, 0);
-      h.drawImage(lage("~", 0.05, [eisBild, 3]), 0, 0);
-    }
-
+    let gesehen = k0.nr;
     return {
-      anfang() { ctx.sagen(`k1s${k0.e}`); },
+      knoten: wirt,
       zeichne(k) {
         stand = k;
-        const neu = k.nr !== gesehen;
-        if (neu && gesehen >= 0 && k.nr === gesehen + 1 && k.weg) {
-          const t = tiere[k.weg.figur];
-          const w = k.weg;
-          t.kette = t.kette.then(() => laufen(w));
-        } else if (neu) {
-          tiere.forEach((t, f) => { t.ort = k.ort[f]; stelle(t.huelle, t.ort, 1.5, 0.12, 5 + f); });
-          for (const i of [...sterne.keys()]) if (!k.sterne.includes(i)) { sterne.get(i).remove(); sterne.delete(i); }
-          for (const i of [...wolken.keys()]) if (!k.wolken.includes(i)) { wolken.get(i).remove(); wolken.delete(i); }
-          if (fohlen) { fohlen.folgt = k.fohlen.folgt; stelle(fohlen.huelle, k.fohlen.ort, 1, 0.1, 4); }
-          zauber();
-        }
+        const lang = k.folge.length;
+        const klein = ctx.masse().hochkant && lang > 6;
+        reiheZ.style.setProperty("--zahl", String(klein ? Math.ceil(lang / 2) : lang));
+        plaetze.forEach(({ m, p }, i) => {
+          const meins = k.magien[ich()].includes(m);
+          const da = i < k.stelle || k.geschafft;
+          const jetzt = i === k.stelle && !k.geschafft;
+          const zeig = da || !meins;
+          p.className = `ei-zauberplatz${meins ? " ist-meins" : ""}${da ? " ist-da" : ""}${jetzt ? " ist-jetzt" : ""}`;
+          p.style.setProperty("--farbe", zeig ? FARBEM[m] : "#cfc3ea");
+          const auf = zeig ? `m${m}` : "?";
+          if (p.dataset.auf !== auf) { p.dataset.auf = auf; p.innerHTML = ""; p.append(zeig ? B.ding("magien", m) : el("b", "", "?")); }
+        });
+        const dran = !k.geschafft && k.magien[ich()].includes(k.folge[k.stelle]);
+        wirt.classList.toggle("ist-dran", dran);
+        wirt.classList.toggle("ist-fertig", k.geschafft);
+        if (k.nr === gesehen) return;
         gesehen = k.nr;
-        sterneZeigen();
-        schimmer();
+        const l = k.letztes;
+        if (l?.art === "zauber") {
+          if (l.figur !== ich()) B.klang(MAGIEKLANG[l.was]);
+          funken(plaetze[k.geschafft ? lang - 1 : k.stelle - 1].p, FARBEM[l.was], 12);
+          B.klang("nimm", { hoehe: 1 + k.stelle * 0.08 });
+        } else if (l?.art === "verzaubert") { B.klang("boing"); kurz(reiheZ, "ist-nein", 600); if (l.weg > 0) ctx.sagen("folgefalsch"); }
       },
-      groesse(w, h) {
-        c = Math.max(26, Math.floor(Math.min((w - 20) / BREIT, (h - 26) / (HOCH + 0.35))));
-        tafel.style.setProperty("--c", `${c}px`);
-        malen();
-      },
-      rolle: () => { schimmer(); return true; },
-      warten: () => Promise.all(tiere.map((t) => t.kette)),
-      jubelNach: 900,
-      tipp(k) {
-        const f = ctx.figur();
-        if (k.fohlen && k.fohlen.folgt === null && lab.wege(k, f).has(k.fohlen.ort)) return "t1fohlen";
-        const nahe = k.wolken.some((w) => lab.nachbarn(w).some((n) => lab.wege(k, f).has(n)));
-        if (nahe) return "t1wolke";
-        return f ? "t1blumen" : "t1eis";
-      },
-      weg() { window.removeEventListener("keydown", taste); },
     };
   }
+  const MAGIEKLANG = ["licht", "blumen", "eis", "wasser", "feuer", "sturm"];
+  const FARBEM = ["#ffcf3f", "#4fc46a", "#6fd0ff", "#3f8cff", "#ff7a2f", "#a878ff"];
 
   // ==========================================================================
-  // Kapitel 2: Die Klinik im Wald
+  // Die Klinik im Wald
   // ==========================================================================
   const FORMNAME = ["Punkte", "Sterne", "Herzen", "Streifen", "Blitze", "Ringe"];
   const FARBNAME = ["rot", "blau", "grün", "gelb"];
@@ -391,7 +129,7 @@
     const p = el("div", "ei-patient");
     const tier = B.einhorn({ maehne: k.maehne, pose: "krank", gross: 560 });
     const haut = el("div", "ei-flecken");
-    const viele = k.zeichen.length === 1 ? 5 : k.zeichen.length === 2 ? 6 : 9;
+    const viele = k.zeichen.length === 1 ? 5 : k.zeichen.length === 2 ? 6 : k.zeichen.length === 3 ? 9 : 8;
     for (let i = 0; i < viele; i += 1) {
       const z = k.zeichen[i % k.zeichen.length];
       const f = B.form(L.FORMEN[z.form], L.FARBEN[z.farbe], "ei-fleck", "rgba(255,255,255,0.9)");
@@ -433,7 +171,7 @@
     ctx.hintergrund("b-klinik", arzt ? { px: 0.3, py: 0.8 } : { px: 0.9, py: 0.6, klasse: "ist-weich" });
     ctx.feld.append(wirt);
     const krank = patient(k0);
-    let halten = null;
+    let folge = null;
     let zeigen = () => {};
 
     if (arzt) {
@@ -511,9 +249,7 @@
     return {
       anfang() {
         const n = k0.zeichen.length;
-        const ids = [k0.arzt ? "k2blumen" : "k2eis"];
-        if (n > 1 && k0.e !== 3) ids.unshift(n === 2 ? "k2zwei" : "k2drei");
-        ctx.sagen(ids);
+        ctx.sagen(k0.e === 0 ? ["k2anfang", "k2zwei"] : [ctx.figur() === k0.arzt ? "k2arzt" : "k2buch", `k2${["", "", "zwei", "drei", "vier"][n]}`], { eigen: k0.e > 0 });
       },
       zeichne(k) {
         stand = k;
@@ -531,11 +267,11 @@
         if (k.bereit && !warBereit) {
           warBereit = true;
           wirt.classList.add("ist-bereit");
-          halten = ctx.halten();
-          ctx.feld.append(halten.knoten);
-          if (!k.geschafft) ctx.sagen(["k2gut", "halten"]);
+          folge = zauberfolge(ctx, k);
+          ctx.feld.append(folge.knoten);
+          if (!k.geschafft) ctx.sagen(["k2gut", "folge"]);
         }
-        halten?.zeichne(k);
+        folge?.zeichne(k);
         if (k.geschafft && !krank.knoten.classList.contains("ist-gesund")) {
           krank.gesund();
           if (!arzt) wirt.querySelector(".ei-guckloch").classList.add("ist-bleibt");
@@ -544,12 +280,12 @@
         }
       },
       jubelNach: 2300,
-      tipp: (k) => (k.bereit ? "thalten" : arzt ? "t2arzt" : "t2buch"),
+      tipp: (k) => (k.bereit ? "tfolge" : arzt ? "t2arzt" : "t2buch"),
     };
   }
 
   // ==========================================================================
-  // Kapitel 3: Das Tal von Tag und Nacht
+  // Das Tal von Tag und Nacht
   // ==========================================================================
   // Die Dinge im Garten: aus welchem Sammelbild.
   const GARTENDING = [["tal", 0], ["tal", 1], ["tal", 2], ["tal", 3], ["tal", 7], ["wald", 4], ["wald", 1], ["wald", 3]];
@@ -560,7 +296,7 @@
     if (k0.art === "samen") return samen(ctx, k0, welt);
     if (k0.art === "tor") return tor(ctx, k0, welt);
     if (k0.art === "pfad") return pfad(ctx, k0, welt);
-    return schluss(ctx, ["b-tag", "b-nacht"], "k3s5", k0.tag);
+    return schluss(ctx, k0, ["b-tag", "b-nacht"], "k3s5", k0.tag);
   }
   const talGrund = (ctx, welt, o = {}) => ctx.hintergrund(welt ? "b-nacht" : "b-tag", { py: 0.85, ...o });
 
@@ -767,24 +503,24 @@
     };
   }
 
-  // Das Ende eines Kapitels: beide halten ihr Horn.
-  function schluss(ctx, bilder, ansage, links = 0, mehr = null) {
+  // Der Schluss einer Aufgabe: die Zauberfolge vor grossem Bild.
+  function schluss(ctx, k0, bilder, ansage, links = 0, mehr = null) {
     const teile = el("div", "ei-zweiteilig");
     (links ? [bilder[1], bilder[0]] : bilder).forEach((b, i) => { if (!b) return; const h = el("div", `ei-haelfte ist-${i}`); h.style.backgroundImage = `url("${B.url(b)}")`; teile.append(h); });
     if (bilder.length > 1) { ctx.hintergrund("", {}); ctx.feld.append(teile); }
     const extra = mehr?.() || null;
-    const h = ctx.halten();
+    const h = zauberfolge(ctx, k0);
     ctx.feld.append(h.knoten);
     return {
-      anfang() { ctx.sagen(ansage); },
-      zeichne(k) { h.zeichne(k); if (k.geschafft) { teile.classList.add("ist-vereint"); extra?.fertig?.(); } },
+      anfang() { ctx.sagen([ansage, "folge"]); },
+      zeichne(k) { h.zeichne(k); extra?.stufe?.(k.stelle / k.folge.length); if (k.geschafft) { teile.classList.add("ist-vereint"); extra?.fertig?.(); } },
       jubelNach: 2300,
-      tipp: () => "thalten",
+      tipp: () => "tfolge",
     };
   }
 
   // ==========================================================================
-  // Kapitel 4: Flug über die Wolken
+  // Der Flug über die Wolken
   // ==========================================================================
   function flug(ctx, k0) {
     const { FLUG, FLUG_X, DORF_X, HOEHEN } = L;
@@ -799,6 +535,29 @@
     wirt.append(bild, lichter, los);
     ctx.feld.append(wirt);
     const g = bild.getContext("2d");
+    // Die eigenen drei Magien für die Wolkenmauern (allein: links und
+    // rechts je drei).
+    const zauberTasten = [];
+    for (const f of ctx.allein() ? [0, 1] : ctx.zuschauer() ? [] : [ctx.figur()]) {
+      const leiste = el("div", `ei-magieleiste ist-${ctx.allein() && f === 0 ? "links" : "rechts"}`);
+      for (const m of k0.magien[f]) {
+        const b = knopf(`ei-magieknopf ist-m${m}`, T.satz(`zauber${m}`));
+        b.dataset.m = String(m);
+        b.style.setProperty("--farbe", FARBEM[m]);
+        b.append(B.ding("magien", m));
+        b.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!stand.los || stand.geschafft || vorbei || !uhr.laeuft()) return;
+          B.klang(MAGIEKLANG[m]);
+          kurz(b, "ist-froh", 300);
+          ctx.zug(`C${Math.max(uhr.tick(), stand.letzter[f])}_${m}`, f);
+        });
+        leiste.append(b);
+        zauberTasten.push({ f, m, b });
+      }
+      wirt.append(leiste);
+    }
     const uhr = window.LernappEchtzeit.uhrFuer(`einhorn|${ctx.schluessel()}|${ctx.s().takt}|${k0.e}`);
     const FARBE = ["#5cc4ff", "#ff7ac0"];
 
@@ -825,7 +584,7 @@
       if (simNr !== stand.nr || !sim || sim.tick > bis) { sim = L.flug.start(stand); sim.i = 0; simNr = stand.nr; vorher = null; }
       const akt = stand.aktionen;
       while (sim.tick < bis && sim.ende === null) {
-        while (sim.i < akt.length && akt[sim.i].tick <= sim.tick + 1) { sim.soll[akt[sim.i].figur] = akt[sim.i].h; sim.i += 1; }
+        while (sim.i < akt.length && akt[sim.i].tick <= sim.tick + 1) { L.flug.aktion(sim, stand, akt[sim.i]); sim.i += 1; }
         vorher = [...sim.y];
         L.flug.schritt(sim, stand);
       }
@@ -875,11 +634,11 @@
 
     // --- Malen --------------------------------------------------------------------
     async function holen() {
-      const [eis, blumen, luft, hintergrund] = await Promise.all([
-        B.einhornBild("flug", ctx.aussehen(0).maehne, ctx.aussehen(0).schmuck), B.einhornBild("flug", ctx.aussehen(1).maehne, ctx.aussehen(1).schmuck), B.bild("luft"), B.bild("b-himmel"),
+      const [eins, zwei, luft, hintergrund, magien] = await Promise.all([
+        B.einhornBild("flug", ctx.aussehen(0).maehne, ctx.aussehen(0).schmuck), B.einhornBild("flug", ctx.aussehen(1).maehne, ctx.aussehen(1).schmuck), B.bild("luft"), B.bild("b-himmel"), B.bild("magien"),
       ]);
-      if (!eis || !blumen || !luft || !hintergrund) return;
-      bilder = { tiere: [eis, blumen], luft, hintergrund, dunkel: null };
+      if (!eins || !zwei || !luft || !hintergrund) return;
+      bilder = { tiere: [eins, zwei], luft, hintergrund, magien, dunkel: null };
       // Das dunkle Dorf: dasselbe Bild, entfärbt und dunkler.
       const d = document.createElement("canvas");
       d.width = luft.naturalWidth / 3;
@@ -977,6 +736,33 @@
           g.lineWidth = r * 0.26;
           g.strokeStyle = FARBE[t.fuer];
           g.stroke();
+        } else if (t.art === "mauer") {
+          // Eine Mauer aus dunklen Wolken über die ganze Höhe, darin das
+          // Zeichen der Magie, die sie öffnet. Im Nebel sieht es nur, wer
+          // sie NICHT hat.
+          const auf = s.offen.includes(i);
+          const farbe = FARBEM[t.m];
+          const b = gross * 0.62;
+          const zahl = Math.ceil(H / (b * 0.62)) + 1;
+          for (let n = 0; n < zahl; n += 1) {
+            const weit = auf ? (n % 2 ? 1 : -1) * gross * 1.6 : 0;
+            g.globalAlpha = auf ? 0.25 : 1;
+            B.dingMalen(g, bilder.luft, "luft", 2, X - b / 2 + (n % 2 ? b * 0.2 : -b * 0.2) + weit, n * b * 0.62 - b * 0.4 + Math.sin(zeit / 300 + n) * 3, b, b);
+          }
+          g.globalAlpha = 1;
+          if (!auf) {
+            const blind = plan.nebel && !ctx.allein() && !ctx.zuschauer() && t.fuer === ctx.figur();
+            const r = gross * 0.3;
+            const my = H * 0.5;
+            g.fillStyle = "rgba(255, 255, 255, 0.94)";
+            g.strokeStyle = blind ? "#cfc3ea" : farbe;
+            g.lineWidth = r * 0.16;
+            g.beginPath();
+            g.arc(X, my, r, 0, 7);
+            g.fill();
+            g.stroke();
+            if (blind) { g.fillStyle = "#6b4a86"; g.font = `800 ${Math.round(r * 1.2)}px system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("?", X, my + r * 0.06); } else if (bilder.magien) B.dingMalen(g, bilder.magien, "magien", t.m, X - r * 0.82, my - r * 0.82, r * 1.64, r * 1.64);
+          }
         } else if (t.art === "wolke") {
           // Im Nebel sieht man nur, was auf die andere zufliegt.
           if (plan.nebel && !ctx.allein() && !ctx.zuschauer() && t.fuer === ctx.figur()) continue;
@@ -1081,14 +867,20 @@
       const z = s.zuletzt;
       const schluessel = z ? `${z.art}${z.i}` : "";
       if (schluessel && schluessel !== zuletzt && uhr.tick() - z.tick < 12) {
-        const t = stand.dinge[z.i];
+        const t = z.art === "puff" ? { d: 0, h: 0 } : stand.dinge[z.i];
         const x = px(t.d - s.strecke);
+        if (z.art === "puff") { const o = zauberTasten.find((q) => q.f === z.figur && q.m === z.m); kurz(o?.b, "ist-nein", 400); }
+        if (z.art === "auf") { B.klang(MAGIEKLANG[z.m]); spruehen(x, H * 0.5, FARBEM[z.m], 34); }
+        if (z.art === "mauer") { B.klang("donner"); window.LernappKids?.vibrate?.(60); ctx.sagen("k4mauer"); }
         if (z.art === "ring") { B.klang("nimm", { hoehe: t.fuer ? 1.15 : 1 }); spruehen(x, yVon(t.h), FARBE[t.fuer], 8); }
         if (z.art === "wolke") { B.klang("donner"); window.LernappKids?.vibrate?.(40); if (!ersteWarnung) { ersteWarnung = true; ctx.sagen("k4blitz"); } }
         if (z.art === "dorf") { B.klang("glitzer"); spruehen(x, yVon(t.h), "#ffe066", 26); if (s.ende === null) ctx.sagen(s.hell.length === 1 ? "k4dorf" : "k4dorf2"); }
         if (z.art === "verpasst") { B.klang("tipp"); ctx.sagen("k4verpasst"); }
       }
       zuletzt = schluessel;
+      // Kommt eine Mauer näher, leuchtet die Taste – ausser im Nebel.
+      const vorn = stand.dinge.find((t, i) => t.art === "mauer" && !s.offen.includes(i) && t.d - s.strecke > DORF_X && t.d - s.strecke < DORF_X + L.MAUER_WEIT);
+      zauberTasten.forEach((q) => q.b.classList.toggle("ist-ruf", Boolean(vorn && vorn.m === q.m && (!plan.nebel || ctx.allein()))));
       if (s.hell.length !== gezaehlt) { gezaehlt = s.hell.length; [...lichter.children].forEach((d, i) => d.classList.toggle("ist-hell", i < gezaehlt)); }
       if (s.ende !== null && !stand.geschafft && !ctx.zuschauer() && performance.now() - endeGeschickt > 900) { endeGeschickt = performance.now(); ctx.zug(`E${s.ende}`); }
     }
@@ -1122,25 +914,25 @@
   }
 
   // ==========================================================================
-  // Kapitel 5: Das Schattenschloss
+  // Das Schattenschloss
   // ==========================================================================
   const HEBELFARBE = ["rot", "blau", "gruen", "gelb"];
   const MALFARBE = ["rot", "gelb", "blau"];
   const SCHLOSSFORM = ["herz", "stern", "mond", "klee"];
-  const HIMMELSTERN = [8, 9, 10];     // gelb, blau, rosa
+  const HIMMELSTERN = [8, 9, 10, 12]; // gelb, blau, rosa, grün
 
   function schloss(ctx, k0) {
     if (k0.art === "farben") return farben(ctx, k0);
     if (k0.art === "schluss") {
       ctx.hintergrund("b-saal", { py: 0.7 });
-      return schluss(ctx, ["b-saal"], "k5s5", 0, () => {
+      return schluss(ctx, k0, ["b-saal"], "k5s5", 0, () => {
         const g = el("div", "ei-graumel");
         const grau = B.figur("graumel");
         const bunt = B.figur("graumelbunt", "ist-bunt");
         bunt.style.opacity = "0.55";
         g.append(grau, bunt);
         ctx.feld.append(g);
-        return { fertig() { g.classList.add("ist-froh"); bunt.style.opacity = "1"; grau.style.opacity = "0"; } };
+        return { stufe(a) { bunt.style.opacity = String(0.55 + a * 0.35); }, fertig() { g.classList.add("ist-froh"); bunt.style.opacity = "1"; grau.style.opacity = "0"; } };
       });
     }
     ctx.hintergrund(`b-turm${ctx.figur()}`, { py: 0.7 });
@@ -1282,7 +1074,7 @@
       // Saat, und nie aufeinander.
       const plaetze = [];
       for (let y = 0; y < 4; y += 1) for (let x = 0; x < 5; x += 1) plaetze.push([x, y]);
-      const rnd = L.zufall(k0.himmel[0] * 101 + k0.himmel[1] * 17 + k0.himmel[2] * 5 + 7);
+      const rnd = L.zufall(k0.himmel[0] * 101 + k0.himmel[1] * 17 + k0.himmel[2] * 5 + k0.himmel[3] * 53 + 7);
       const misch = L.mischen(plaetze, rnd);
       k0.himmel.forEach((n, farbe) => { for (let i = 0; i < n; i += 1) { const [x, y] = misch.pop(); const s = B.ding("tal", HIMMELSTERN[farbe], "ei-himmelstern"); s.style.left = `${50 + (x - 2) * (y ? 20 : 16) + (rnd() - 0.5) * 6}%`; s.style.top = `${15 + y * 23.5 + (rnd() - 0.5) * 6}%`; s.style.setProperty("--d", `${rnd() * -3}s`); himmel.append(s); } });
       wirt.append(himmel);
@@ -1290,9 +1082,9 @@
       tuer = knopf("ei-tuer ist-knopf", "Die Tür öffnen", () => { if (stand.geschafft) return; if (stand.raeder.includes(0)) { B.klang("boing"); raeder.forEach((r) => kurz(r.k, "ist-nein", 500)); return; } B.klang("tipp"); ctx.zug("O"); });
       tuer.append(B.ding("schloss", 10));
       const reiheR = el("div", "ei-raeder");
-      raeder = [0, 1, 2].map((i) => {
+      raeder = [0, 1, 2, 3].map((i) => {
         const r = el("div", "ei-rad");
-        const dreh = (d) => { if (stand.geschafft) return; const v = stand.raeder[i]; const n = v === 0 ? 1 : ((v - 1 + d + 5) % 5) + 1; B.klang("tipp"); ctx.zug(`D${i}${n}`); };
+        const dreh = (d) => { if (stand.geschafft) return; const v = stand.raeder[i]; const n = v === 0 ? 1 : ((v - 1 + d + 6) % 6) + 1; B.klang("tipp"); ctx.zug(`D${i}${n}`); };
         const auf = knopf("ei-rad-pfeil ist-oben", "Eins mehr", () => dreh(1));
         auf.append(el("span", "ei-pfeil"));
         const ab = knopf("ei-rad-pfeil ist-unten", "Eins weniger", () => dreh(-1));
@@ -1418,7 +1210,7 @@
     const wunsch = el("div", "ei-wunsch");
     g.append(grau, bunt, wunsch);
     const mischen = el("div", "ei-mischen");
-    const toepfe = [0, 1].map((f) => { const t = el("span", `ei-topf ist-${f ? "blumen" : "eis"}`); mischen.append(t); return t; });
+    const toepfe = [0, 1].map((f) => { const t = el("span", `ei-topf ist-f${f}`); mischen.append(t); return t; });
     const mitte = el("span", "ei-topf ei-mitte");
     mischen.insertBefore(mitte, toepfe[1]);
     const wahl = el("div", "ei-farbwahl");
@@ -1486,7 +1278,6 @@
     return s;
   }
 
-  labyrinth.einSicht = true;
   flug.einSicht = true;
-  window.EinhornSzenen = [null, labyrinth, klinik, tal, flug, schloss];
+  window.EinhornSzenen = { klinik, tal, flug, schloss, zauberfolge, knopf, kurz, funken, MAGIEKLANG, FARBEM };
 })();
