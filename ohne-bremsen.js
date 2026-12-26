@@ -1080,9 +1080,9 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   const WEITE = [88, 100, 106, 106, 104], EINSCHLAG = 62, AUFSETZEN = 66;
   const ARTEN = {
     stein: { hart: 2, hw: 0.95, hl: 0.9, h: 1.7 }, roll: { hart: 2, hw: 1.1, hl: 1.0, h: 2.1 }, meteor: { hart: 2, hw: 1.1, hl: 1.1, h: 1.7 },
-    bus: { hart: 4, hw: 1.35, hl: 3.7, h: 3, v: 0.5, punkte: 200 }, auto: { hart: 4, hw: 1.0, hl: 1.8, h: 1.7, v: 0.62, punkte: 120 }, dreirad: { hart: 4, hw: 0.9, hl: 1.7, h: 1.9, v: 0.42, punkte: 120 }, traktor: { hart: 4, hw: 1.2, hl: 2.7, h: 3, v: 0.25, punkte: 150 }, rover: { hart: 4, hw: 1.3, hl: 1.8, h: 1.9, v: 0.45, punkte: 150 }, satellit: { hart: 4, hw: 1.35, hl: 1.5, h: 3.2, v: 0.3, punkte: 150 },
-    heli: { hart: 4, hw: 2.2, hl: 3, h: 3, wrack: true, punkte: 200 }, faehre: { hart: 4, hw: 2.1, hl: 2.1, h: 4.6, wrack: true, punkte: 200 },
-    schranke: { hw: 5.4, hl: 0.2, h: 1.6, punkte: 50 }, zaun: { hw: 1.7, hl: 0.2, h: 1.3, punkte: 25 }, kisten: { hw: 1.2, hl: 0.8, h: 1.8, punkte: 30 }, stand: { hw: 1.7, hl: 1.5, h: 3, punkte: 60 }, schneemann: { hw: 0.8, hl: 0.7, h: 2.2, punkte: 40 },
+    bus: { hart: 4, hw: 1.35, hl: 3.7, h: 3, v: 0.5, punkte: 20 }, auto: { hart: 4, hw: 1.0, hl: 1.8, h: 1.7, v: 0.62, punkte: 12 }, dreirad: { hart: 4, hw: 0.9, hl: 1.7, h: 1.9, v: 0.42, punkte: 12 }, traktor: { hart: 4, hw: 1.2, hl: 2.7, h: 3, v: 0.25, punkte: 15 }, rover: { hart: 4, hw: 1.3, hl: 1.8, h: 1.9, v: 0.45, punkte: 15 }, satellit: { hart: 4, hw: 1.35, hl: 1.5, h: 3.2, v: 0.3, punkte: 15 },
+    heli: { hart: 4, hw: 2.2, hl: 3, h: 3, wrack: true, punkte: 20 }, faehre: { hart: 4, hw: 2.1, hl: 2.1, h: 4.6, wrack: true, punkte: 20 },
+    schranke: { hw: 5.4, hl: 0.2, h: 1.6, punkte: 5 }, zaun: { hw: 1.7, hl: 0.2, h: 1.3, punkte: 2.5 }, kisten: { hw: 1.2, hl: 0.8, h: 1.8, punkte: 3 }, stand: { hw: 1.7, hl: 1.5, h: 3, punkte: 6 }, schneemann: { hw: 0.8, hl: 0.7, h: 2.2, punkte: 4 },
     kaese: { hw: 1.0, hl: 0.9, h: 1.6 }, rampe: { hw: 1.75, hl: 0, h: 0 },
   };
   // Die Strecke als Text. Jede Reihe: Meter, dann links, Mitte, rechts (Punkt = frei).
@@ -1366,11 +1366,12 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     if (spiel.zustand === "faehrt") verlust(n);
     hud();
   }
-  function kaeseDazu() { ton.spiel("k-kaese", 0.7, 1.25); if (spiel.kaese >= 12) { punkte(50); return; } laibDazu(); punkte(30); hud(); }
+  function kaeseDazu() { ton.spiel("k-kaese", 0.7, 1.25); if (spiel.kaese >= 12) { punkte(5); return; } laibDazu(); punkte(3); hud(); }
   function laibDazu() { spiel.kaese++; const i = ladung.length, alt = ladung; laden(); const voll = ladung; ladung = alt; const k = voll[i]; k.hoch = 1.2; ladung.push(k); }
 
   // --- Punkte ----------------------------------------------------------------
-  // Punkte laufen nebenher; ein Wort dazu gibt es nur bei den grossen Szenen
+  // Punkte laufen nebenher; ein Wort dazu gibt es nur bei den grossen Szenen. Gezählt wird
+  // auch in Bruchteilen (ein Zaun 2,5, 20 Meter 1 Punkt), gezeigt die ganze Zahl.
   function punkte(n, wort) { spiel.kette++; spiel.ketteZeit = 3.6; spiel.mal = Math.min(9, 1 + Math.floor(spiel.kette / 3)); const p = n * spiel.mal; spiel.punkte += p; if (wort && spiel.zustand === "faehrt") schwebe(wort, p); hud(); }
   const schuetteln = (st) => { if (phase === "spiel" && spiel.zustand === "faehrt") kids()?.vibrate?.(Math.round(18 * st)); };
   const lupe = (dauer, f) => { spiel.lupe = dauer; spiel.lupeT = f; };
@@ -1552,7 +1553,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
       const ds = Math.abs(o.os - T.s), dx = Math.abs(o.ox - T.x);
       if (ds < o.a.hl + 2.5 && dx < o.a.hw + 0.9 && T.h < o.a.h + o.oh && T.h + 2 > o.oh && !o.frei) { if (tot) { if (!T.ruht) zerlegen(o); } else { treffer(o); if (T.tot) return; } }
       else if (o.a.hart && ds < o.a.hl + 2.4) o.nah = Math.min(o.nah, dx - o.a.hw - 0.9);
-      if (!tot && !o.vorbei && o.os < T.s - o.a.hl - 2.5) { o.vorbei = true; if (o.a.hart && !o.frei && o.nah < 1.15) { punkte(o.a.v ? 80 : 50); spiel.beben = Math.max(spiel.beben, 0.3); } if (o.a.v) ton.spiel("k-vorbei", 0.7, zu(0.9, 1.15), Math.sign(o.x - T.x) * 5, 0, true); }
+      if (!tot && !o.vorbei && o.os < T.s - o.a.hl - 2.5) { o.vorbei = true; if (o.a.hart && !o.frei && o.nah < 1.15) { punkte(o.a.v ? 8 : 5); spiel.beben = Math.max(spiel.beben, 0.3); } if (o.a.v) ton.spiel("k-vorbei", 0.7, zu(0.9, 1.15), Math.sign(o.x - T.x) * 5, 0, true); }
     }
   }
   function zerlegen(o) { o.weg = true; if (o.a.hart) { for (let i = 0; i < 7; i++) truemmer(o.s, o.x, zu(0.4, 1.4), T.v * zu(0.4, 1.1), zu(-6, 6), zu(3, 9), o.a.v || o.a.wrack ? "quader" : STEINART[spiel.welt], o.a.v || o.a.wrack ? { m: [zu(0.5, 1.2), 0.06, zu(0.5, 1.2)], lag: L.basalt, rauch: 1 } : { w: zu(0.14, 0.4), f: STEINFARBE[spiel.welt] }); if (o.a.v || o.a.wrack) knall(o.s, o.x, 0.6, 4); else ton.spiel("k-stein", 0.8, 1, o.x, 0, true); } else { bretter(o, 10, T.v); ton.spiel("k-holz", 0.8, 1, o.x); } }
@@ -1566,7 +1567,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   }
   // Jeder Pfosten und jede Leitplanke, die er am Rand mitnimmt, zählt einmal – auch
   // wenn eine Explosion sie eben schon weggesprengt hat (das ist nicht bei allen gleich)
-  function streifPunkte(sg) { const s0 = T.s - 1, s1 = T.s + 3.4; for (let k = Math.floor(s0 / FACH); k <= Math.floor(s1 / FACH); k++) { const f = SACHEN[spiel.welt].get(k); if (f) for (const e of f) if (e.hart && !e.gez && e.s >= s0 && e.s <= s1 && e.x * sg > 0) { e.gez = true; spiel.punkte += 5; } } }
+  function streifPunkte(sg) { const s0 = T.s - 1, s1 = T.s + 3.4; for (let k = Math.floor(s0 / FACH); k <= Math.floor(s1 / FACH); k++) { const f = SACHEN[spiel.welt].get(k); if (f) for (const e of f) if (e.hart && !e.gez && e.s >= s0 && e.s <= s1 && e.x * sg > 0) { e.gez = true; spiel.punkte += 0.5; } } }
   function randStreift(dt, sg) { // Funken, Staub, und was am Rand steht, fliegt weg
     T.v -= 9 * dt; const p = ort(T.s + zu(-2, 2), T.x + sg * 1.05, 0.5), r = rahmen(T.s, _r2); if (Math.random() < dt * 60) funken(p, 5, 7, { v: [r.fx * T.v * 0.6, 1, r.fz * T.v * 0.6] }); if (Math.random() < dt * 24) wolke(p, 1, 3, 1, STAUB[spiel.welt], 0.4, 1); spiel.beben = Math.max(spiel.beben, 0.34);
     imUmkreis(spiel.welt, T.s - 1, T.s + 3.4, (e) => { if (e.x * sg > 0 && (e.hart || Math.abs(e.x) < 7.4)) { wegsprengen(e, T.v * zu(0.5, 0.95), sg * zu(3, 8), zu(3, 8)); if (e.hart) { if (Math.random() < 0.5) ton.spiel("k-stein", 0.55, zu(0.9, 1.3), e.x, 0, true); } } });
@@ -1596,7 +1597,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   function landen(h) {
     const st = kl(-T.vh / 14, 0.3, 1.3), j = T.sprung, gross = j && j !== "klein"; T.luft = false; T.h = h; T.vh = 0; T.fedV = -4.5 * st; const p = ort(T.s, T.x, 0.2); ton.spiel("k-landung", 0.6 + st * 0.4, zu(0.9, 1.05)); if (gross) ton.bass(0.5 + st * 0.4); stoss(0.45 + st * 0.6); schuetteln(2.5);
     wolke(p, 10, 9, 1.8, STAUB[spiel.welt], 0.5, 1.3); film([p[0], p[1] + 0.4, p[2]], 3.4 + st * 2.4, 1, { fps: 26, f: spiel.welt === 1 ? [0.35, 0.28, 0.26] : STAUB[spiel.welt], deck: 0.75 }); const r = rahmen(T.s, _r2); funken(p, 16, 8, { v: [r.fx * T.v * 0.5, 1, r.fz * T.v * 0.5] }); for (const l of ladung) l.v += st * zu(2, 4.5);
-    if (gross) { film([p[0], p[1] + 0.05, p[2]], 13, 7, { fps: 15 / 0.5, d: 0, f: STAUB[spiel.welt].map((v) => v * 0.7), deck: 0.6 }); spiel.blitz = Math.max(spiel.blitz, 0.35); punkte(300, j.wort); } else punkte(60);
+    if (gross) { film([p[0], p[1] + 0.05, p[2]], 13, 7, { fps: 15 / 0.5, d: 0, f: STAUB[spiel.welt].map((v) => v * 0.7), deck: 0.6 }); spiel.blitz = Math.max(spiel.blitz, 0.35); punkte(30, j.wort); } else punkte(6);
     if (spiel.welt === 4) { ton.spiel("k-milch", 0.9, 1); for (let i = 0; i < 26; i++) { const a = zu(TAU), k = zu(3, 9); teil([p[0], p[1] + 0.1, p[2]], Math.cos(a) * k + r.fx * T.v * 0.5, zu(3, 9), Math.sin(a) * k + r.fz * T.v * 0.5, zu(0.1, 0.3), zu(0.1, 0.5), zu(0.7, 1.4), 0.95, 0.97, 1, 0.95, 0, 7, 0.6); } }
     if (j === HEIM) { knall(T.s + 7, -4, 0.2, 5, { mit: T.v }); for (let i = 0; i < 10; i++) truemmer(T.s + zu(-2, 3), T.x + zu(-1, 1), 0.4, T.v * zu(0.3, 1), zu(-9, 9), zu(4, 10), "stein", { w: zu(0.2, 0.6), lag: L.fels, glut: 0.7, rauch: 1 }); }
     imUmkreis(spiel.welt, T.s - 6, T.s + 6, (e) => { if (Math.abs(e.x) < 7.2) wegsprengen(e, zu(-2, 6), Math.sign(e.x) * zu(3, 7), zu(3, 7)); });
@@ -1607,7 +1608,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
   }
   // Im Sturz auf die Erde geht es ohne Halt in die nächste Runde
   // Der Wechsel geschieht mitten in den Wolken, man sieht nur den glühenden Laster
-  function neueRunde() { spiel.runde++; T.s -= RUNDE; if (T.sprung === HEIM) kam.h = T.h; rundeStellen(); weltSetzen(0); stoss(0.8); ton.dumpf(false); ton.spiel("k-lawine", 0.7, 1.2, 0, 2.5); punkte(500, "Runde geschafft"); }
+  function neueRunde() { spiel.runde++; T.s -= RUNDE; if (T.sprung === HEIM) kam.h = T.h; rundeStellen(); weltSetzen(0); stoss(0.8); ton.dumpf(false); ton.spiel("k-lawine", 0.7, 1.2, 0, 2.5); punkte(50, "Runde geschafft"); }
 
   const HELI = { treffer: 134, ende: 72, vor: 25 };
   // --- Heli: Lavabombe, Trudeln, Aufschlag -----------------------------------
@@ -1868,7 +1869,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     if (spiel.lawine === 2) {
       spiel.beben = Math.max(spiel.beben, 0.5); if (Math.random() < dt * 9) T.fedV += zu(-3, 2.4); const r = rahmen(s, _r2), n = dt * (bild.klein ? 130 : 240); for (let i = Math.random() < n % 1 ? -1 : 0; i < Math.floor(n); i++) { const p = ort(s + zu(6, 40), T.x + zu(-9, 9), zu(0.2, 7)); teil(p, -r.fx * 26 + r.rx * 9, zu(-2, 1), -r.fz * 26 + r.rz * 9, zu(0.02, 0.05), 0.03, 0.8, 0.5, 0.55, 0.62, 0.8, 1, 0, 0.1); }
       if (Math.random() < dt * 11) truemmer(s + zu(12, 34), -zu(7, 12), zu(1, 5), zu(-4, 6), zu(12, 20), zu(0, 5), "stein", { w: zu(0.25, 0.9), lag: L.schnee });
-      if (s > LB - 3) { spiel.lawine = 3; ton.dumpf(false); ton.spiel("k-schnee", 1, 0.8); ton.spiel("k-lawine", 0.8, 1.15, 0, 2); stoss(0.9); spiel.blitz = 0.55; spiel.blitzF = [1, 0.96, 0.88]; lupe(0.7, 0.45); T.schub = 0.8; punkte(300, "Durch die Lawine"); for (const x of [-6, 0, 6]) film(ort(s + 9, x, 1.6), 6, 1, { fps: 20 }); }
+      if (s > LB - 3) { spiel.lawine = 3; ton.dumpf(false); ton.spiel("k-schnee", 1, 0.8); ton.spiel("k-lawine", 0.8, 1.15, 0, 2); stoss(0.9); spiel.blitz = 0.55; spiel.blitzF = [1, 0.96, 0.88]; lupe(0.7, 0.45); T.schub = 0.8; punkte(30, "Durch die Lawine"); for (const x of [-6, 0, 6]) film(ort(s + 9, x, 1.6), 6, 1, { fps: 20 }); }
     }
     if (T.schnee > 0.05 && spiel.lawine === 3 && Math.random() < dt * 70 * T.schnee) { const p = ort(T.s - zu(-2, 2.6), T.x + zu(-1, 1), T.h + zu(1.6, 2.7)), r = rahmen(s, _r2); teil(p, r.fx * T.v * 0.3, zu(0, 2), r.fz * T.v * 0.3, 0.12, 0.7, 0.6, 1, 1, 1, 0.5, 0, 0.5, 1.5); }
     // Brücke: das Mittelstück bricht weg, während der Laster darauf zurast
@@ -1877,7 +1878,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     // Der Tunnel zerspringt
     if (w === 0 && s > TUNNEL.bruch - 62 && !spiel.spannung) { spiel.spannung = true; ton.spiel("k-spannung", 0.9, 1.75); ton.dumpf(true); }
     if (w === 0 && s >= TUNNEL.bruch) {
-      spiel.spannung = false; spiel.bruch = 0; weltSetzen(1); spiel.blitz = 1.15; spiel.blitzF = [1, 0.78, 0.5]; stoss(1.6); lupe(1.5, 0.3); ton.dumpf(false); ton.spiel("k-bruch", 1, 1); ton.spiel("k-vulkan", 0.7, 1, 0, 7); ton.bass(1.3); schuetteln(6); punkte(250);
+      spiel.spannung = false; spiel.bruch = 0; weltSetzen(1); spiel.blitz = 1.15; spiel.blitzF = [1, 0.78, 0.5]; stoss(1.6); lupe(1.5, 0.3); ton.dumpf(false); ton.spiel("k-bruch", 1, 1); ton.spiel("k-vulkan", 0.7, 1, 0, 7); ton.bass(1.3); schuetteln(6); punkte(25);
       for (let i = 0; i < 6; i++) film(ort(s + 30 + i * 13, i % 2 ? 11 : -11, 3 + (i % 3) * 2), 6.5, 0, { warte: i * 0.08, fps: 17, wachs: 0.3 }); funken(ort(s + 8, 0, 3), 60, 20); for (let i = 0; i < 26; i++) { const e = i % 2 ? 1 : -1; truemmer(s + zu(4, 42), e * zu(4, 6.5), zu(1, 6), zu(-6, 14), e * zu(-6, 7), zu(3, 12), i % 3 ? "stein" : "quader", i % 3 ? { w: zu(0.3, 1.2), lag: L.tunnel, glut: 0.5 } : { m: [zu(0.8, 2), zu(0.15, 0.3), zu(0.8, 2)], lag: L.tunnel, glut: 0.4 }); }
     }
     if (spiel.bruch >= 0) spiel.bruch += dt;
@@ -1896,7 +1897,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     if (w === 2) { const u = ZUG.gleis - s; zug.u = u; if (u < 230 && !zug.laut) { zug.laut = true; ton.spiel("k-horn", 0.9, 0.8, -4); } if (u < 150 && u > 20 && !zug.laut2) { zug.laut2 = true; ton.spiel("k-horn", 1, 0.75, -4); } if (u < 0 && !zug.bum) { zug.bum = true; ton.spiel("k-vorbei", 1, 0.7); } }
     // Stadel: vorne hinein, hinten hinaus
     if (w === 2 && stadel.zeit < 0 && s > STADEL - 7 - 5) {
-      stadel.zeit = 0; stadel.bruch = ort(s - 1, T.x, 1.1); lupe(0.75, 0.36); stoss(1.1); schuetteln(5); ton.spiel("k-stadel", 1); ton.spiel("k-holz", 1, 0.8); punkte(200, "Mitten durch den Stadel"); T.v *= 0.96;
+      stadel.zeit = 0; stadel.bruch = ort(s - 1, T.x, 1.1); lupe(0.75, 0.36); stoss(1.1); schuetteln(5); ton.spiel("k-stadel", 1); ton.spiel("k-holz", 1, 0.8); punkte(20, "Mitten durch den Stadel"); T.v *= 0.96;
       for (let i = 0; i < (bild.klein ? 30 : 55); i++) truemmer(STADEL + zu(-7, 7), zu(-6, 6), zu(0.5, 7), T.v * zu(0.4, 1.3), zu(-9, 9), zu(1, 11), "quader", { m: [zu(0.12, 0.26), zu(0.05, 0.09), zu(0.8, 3)], lag: L.holz, f: [0.8, 0.66, 0.52], leben: zu(2, 3.6) });
       for (let i = 0; i < (bild.klein ? 50 : 110); i++) teil(ort(STADEL + zu(-6, 14), zu(-6, 6), zu(0.3, 6)), zu(-7, 7), zu(1, 8), zu(-7, 7), zu(0.05, 0.13), 0.05, zu(1.2, 2.8), 1, 0.82, 0.36, 1, 0, 3.4, 1.4);
       for (let i = 0; i < 5; i++) wolke(ort(STADEL + zu(-6, 9), zu(-6, 6), zu(1, 5)), 3, 6, 2.6, [0.95, 0.8, 0.5], 0.42, 1.8); film(ort(STADEL + 2, 0, 0.1), 17, 7, { fps: 15 / 0.7, d: 0, f: [0.6, 0.5, 0.35], deck: 0.6 });
@@ -2389,7 +2390,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     if (spiel.ketteZeit > 0 && spiel.zustand === "faehrt") { spiel.ketteZeit -= dt; if (spiel.ketteZeit <= 0) { spiel.kette = 0; spiel.mal = 1; hud(); } }
     if (spiel.zustand !== "laden" && spiel.zustand !== "fertig" || T.tot) fahren(dt, lenk);
     if (spiel.zustand === "titel" && T.s > 104) { auf0(24); spiel.blitz = 0.9; spiel.blitzF = [1, 1, 1]; }
-    laibeRollen(dt); if (spiel.zustand === "faehrt") spiel.punkte += T.v * dt * 0.5;
+    laibeRollen(dt); if (spiel.zustand === "faehrt") spiel.punkte += T.v * dt * 0.05;
   }
   function nebenher(dt) { fahrspur(dt); bewegen(dt); }
   // Ein Bild liegt meist zwischen zwei Takten: Gezeichnet wird, wo der Laster in diesem
@@ -2510,8 +2511,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z); vec2 st=z*uSog.x*smoothstep(.
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "noBrakes", fassung: "o1", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "noBrakes", host, art: "tempo", fassung: "o1", zufall, uhr: ms }) || null;
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "noBrakes", fassung: "o2", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "noBrakes", host, art: "tempo", fassung: "o2", zufall, uhr: ms }) || null;
   startRun();
   zuschauer?.laden?.then((da) => { if (da) zuschauenStarten(); });
 

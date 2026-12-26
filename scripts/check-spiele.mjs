@@ -36108,6 +36108,7 @@ try {
     pruefe(befund.pilot.every((q) => q.runde >= 1 && q.kaese >= 8 && !q.sturz), `Ohne Bremsen: Der eingebaute Pilot kommt nicht durch die erste Runde: ${JSON.stringify(befund.pilot)}`);
     pruefe(befund.hand.every((q) => q.phase === "ende" && q.sturz && q.russ > 0 && q.meter > 200), `Ohne Bremsen: Eine Fahrt endet nicht, oder der Laster explodiert am Ende nicht: ${JSON.stringify(befund.hand.map((q) => ({ ...q, kurs: "" })))}`);
     pruefe(JSON.stringify(befund.nochmal) === JSON.stringify(befund.hand[0]), `Ohne Bremsen: Dieselbe Saat mit derselben Hand gibt eine andere Fahrt: ${JSON.stringify([befund.nochmal, befund.hand[0]].map((q) => ({ ...q, kurs: "" })))}`);
+    pruefe(befund.hand.every((q) => q.punkte > 10 && q.punkte < 3000), `Ohne Bremsen: Eine gewöhnliche Fahrt liegt nicht zwischen 10 und 3000 Punkten: ${befund.hand.map((q) => Math.round(q.punkte)).join(", ")}`);
     pruefe(befund.steht.every((q) => q.phase === "ende" && q.meter < 450 && q.russ > 0), `Ohne Bremsen: Wer nicht lenkt, fährt zu weit: ${JSON.stringify(befund.steht)}`);
     pruefe(befund.kurse === 8, `Ohne Bremsen: Acht Saaten geben nur ${befund.kurse} verschiedene Strecken`);
 
@@ -36159,7 +36160,7 @@ try {
       const geist = window.__miniGeister?.get(`noBrakes_${kennung}`) || null, lauf = window.LernappGeist.entpacke(geist?.bahn);
       return { kennung, level: geist?.level || "", lang: geist?.bahn?.length || 0, mitEingabe: Boolean(lauf?.a && lauf?.b && lauf?.c), saat: lauf?.s ?? null, punkte: L.punkte, meter: L.spiel.meter, kaputt: L.spiel.kaputt, sturz: L.T.sturz, ms: L.ms };
     });
-    pruefe(gespielt.kennung && gespielt.level === "o1" && gespielt.mitEingabe && Number.isInteger(gespielt.saat) && gespielt.lang <= 12000 && gespielt.punkte > 100, `Ohne Bremsen: Die Fahrt wird nicht mit Saat und Lenkung hinterlegt: ${JSON.stringify(gespielt)}`);
+    pruefe(gespielt.kennung && gespielt.level === "o2" && gespielt.mitEingabe && Number.isInteger(gespielt.saat) && gespielt.lang <= 12000 && gespielt.punkte > 10, `Ohne Bremsen: Die Fahrt wird nicht mit Saat und Lenkung hinterlegt: ${JSON.stringify(gespielt)}`);
     await seite.goto(`${BASIS}/ohne-bremsen?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappOhneBremsen?.phase === "zuschauen", null, { timeout: 60000 }).catch(() => {});
     // Bis kurz vor Schluss spulen, dann im eigenen Tempo bis zur Tafel – und noch einmal von vorn.

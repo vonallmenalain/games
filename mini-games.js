@@ -835,7 +835,7 @@
     sparklers: { fassung: "w1", eingabe: "ab" },
     // Ohne Bremsen: a wie weit (Dezimeter, über alle Runden), b wo auf der Strasse (Zentimeter), c wohin in
     // den beiden Schritten gelenkt wurde (0 bis 8), dazu 9 × wie die Fahrt endete und 36 × die Laibe
-    noBrakes: { fassung: "o1", eingabe: "c" },
+    noBrakes: { fassung: "o2", eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

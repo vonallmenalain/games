@@ -10438,6 +10438,16 @@ statt der Fahrt).
 * **Regeln.** Holz und Schnee zerspringen ohne Schaden, ein Fels kostet zwei
   Käse, ein Fahrzeug vier (`ARTEN`). Käse lässt sich wieder einsammeln. Punkte
   laufen klein nebenher; ein Wort dazu gibt es nur bei den grossen Szenen.
+* **Punkte.** 20 Meter geben einen Punkt, was kaputtgeht 2,5 (Zaun) bis 20
+  (Bus), knapp vorbei 5 oder 8, eine grosse Szene 20 bis 30, eine ganze Runde
+  50. Wer rasch hintereinander punktet, vervielfacht (bis ×9). Gezählt wird in
+  Bruchteilen, gezeigt die ganze Zahl. Bis zum 26. Dezember 2026 gab alles das
+  Zehnfache: 24’000 Punkte waren zu viel neben den anderen Spielen, deren
+  Rekorde meist unter 3000 liegen. Die Rangfolge der Fahrten ist dieselbe
+  geblieben (40 Fahrten vorher und nachher verglichen). Die Bestenliste von
+  vorher zählt nach den alten Punkten; der Admin leert sie beim
+  Veröffentlichen («Bestenliste leeren»). Läufe der Fassung `o1` werden nicht
+  mehr abgespielt.
 * **Kanten.** `kante` sagt je Welt, Ort und Seite, was neben der Strasse ist:
   «fest» (prallt ab, kostet einen Käse), «mauer» (hält kurz, bricht dann) oder
   «frei». Wer darüber hinausfährt, stürzt ab, und die Fahrt ist vorbei. In
