@@ -690,7 +690,16 @@
         const f = w < h ? Math.min((h / W.hoch) * 0.94, ganz * 1.9) : ganz;
         blatt.style.width = `${W.breit * f}px`;
         blatt.style.height = `${W.hoch * f}px`;
-        if (!geschoben && w > 0) { geschoben = true; const p = W.spieler[ctx.figur() ?? 0]; rolle.scrollLeft = p.x * f - w / 2; }
+        if (geschoben || w <= 0) return;
+        geschoben = true;
+        const p = W.spieler[ctx.figur() ?? 0];
+        rolle.scrollLeft = p.x * f - w / 2;
+        // Liegt der nächste Ort ausserhalb, fährt die Karte gleich hin – so
+        // sieht man auch, dass sie sich schieben lässt.
+        const q = W.orte.find((x) => x.ort === L.WELTEN[naechster]?.id);
+        if (!q || Math.abs(q.x * f - rolle.scrollLeft - w / 2) < w / 2 - 30) return;
+        const uhr = window.setTimeout(() => rolle.scrollTo({ left: q.x * f - w / 2, behavior: ctx.B.ruhig() ? "auto" : "smooth" }), 900);
+        rolle.addEventListener("pointerdown", () => window.clearTimeout(uhr), { once: true });
       },
       tipp: () => "ortkarte",
     };

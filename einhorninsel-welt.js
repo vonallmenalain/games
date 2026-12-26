@@ -398,8 +398,10 @@
 
   function verletzt(W, P, wo, n = 1) {
     if (P.muede || P.schutzBis > W.zeit || P.blaseBis > W.zeit || P.dash || W.fertig) return false;
-    P.herz = Math.max(0, P.herz - n);
-    P.schutzBis = W.zeit + 1.6;
+    // Auf der Insel wird niemand müde: Dort ist man unterwegs, nicht im Abenteuer.
+    const sanft = W.karte.art === "insel";
+    P.herz = Math.max(sanft ? 1 : 0, P.herz - n);
+    P.schutzBis = W.zeit + (sanft ? 3.2 : 1.6);
     P.pfad = null;
     if (wo) { const d = Math.max(0.2, weit(P, wo)); P.stoss = { x: ((P.x - wo.x) / d) * 6, y: ((P.y - wo.y) / d) * 6, bis: W.zeit + 0.18 }; }
     melde(W, "aua", { f: P.f, x: P.x, y: P.y });

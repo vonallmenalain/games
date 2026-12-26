@@ -624,7 +624,7 @@
         const rest = k.t - z;
         const f = KREISFARBE[k.art] || "120,80,160";
         if (rest > 0) {
-          const a = 1 - rest / k.dauer;
+          const a = Math.max(0, 1 - rest / k.dauer);
           g.fillStyle = `rgba(${f},${0.16 + a * 0.24})`;
           g.beginPath();
           g.ellipse(X(k.x), Y(k.y), k.r * T, k.r * 0.8 * T, 0, 0, TAU);
@@ -1413,6 +1413,8 @@
         const n = h ? h.ort : "";
         if (n !== hausAlt) { hausAlt = n; o.beimOrt?.(n || null, f); }
         if (willHaus && P.will) willHaus = "";
+        // Von einem Murrling geschubst: Der Weg zum Haus geht weiter.
+        if (willHaus && n !== willHaus && !P.pfad && !P.stoss && W.tick % 12 === 0) { const ziel = W.orte.find((q) => q.ort === willHaus); if (!ziel || !E.geheZu(W, P, ziel.x, ziel.y + 1.2)) willHaus = ""; }
         if (willHaus && n === willHaus && !P.pfad?.length) { willHaus = ""; o.betreten?.(n, f); }
       }
       if (!malen) return;
