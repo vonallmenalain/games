@@ -3501,9 +3501,19 @@
     frischLaden();
   }
 
+  // Wer in einer Liste vorne steht, in einem Wort. Hat das Gerät beim Laden
+  // noch die alte Liste gezeigt, und vorne steht inzwischen jemand anders –
+  // oder niemand mehr, weil der Admin sie geleert hat –, sagt frischLaden es
+  // geist.js: Sonst stünde Platz 1 von gestern bis zur nächsten Runde da.
+  function spitzeVon(liste) {
+    const vorne = (liste || []).reduce((m, e) => ((Number(e.punkte) || 0) > (Number(m?.punkte) || 0) ? e : m), null);
+    return vorne ? `${vorne.spieler}|${vorne.punkte}` : "";
+  }
+
   function frischLaden() {
     window.clearTimeout(frischUhr);
     const nr = ++frischNr;
+    let neueSpitze = false;
     const spiel = spielHier();
     const wolke = cloud();
     const fragen = wolke?.turnier
@@ -3517,7 +3527,9 @@
         merke(hier.id);
         alsApp(t);
         merkeStand(hier.id, { t });
+        const vorher = hier.geladen ? spitzeVon(hier.liste) : null;
         hier.liste = (liste || []).filter((e) => e.game === spiel);
+        neueSpitze = vorher !== null && vorher !== spitzeVon(hier.liste);
       } else {
         vergiss(hier.id);
         vergissStand(hier.id);
@@ -3525,6 +3537,9 @@
       hier.fehler = false;
       hier.geladen = true;
       rechne();
+      if (neueSpitze) {
+        try { window.dispatchEvent(new CustomEvent("mini-turnier-spitze", { detail: { spiel } })); } catch { /* alt */ }
+      }
     }).catch((fehler) => {
       if (nr !== frischNr) return;
       console.warn("Das Turnier war nicht zu lesen", fehler);

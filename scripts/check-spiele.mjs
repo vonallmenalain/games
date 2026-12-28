@@ -197,6 +197,9 @@ const ATTRAPPE = `
     },
     tiers: async () => window.__miniTiers ?? null,
     setzeTiers: async (einteilung) => { window.__miniTiers = { ...einteilung }; return window.__miniTiers; },
+    // Der Stempel des Adminbereichs, wann zuletzt geloescht wurde (cloud.js).
+    listenStand: () => Number(localStorage.getItem("mini.wolke.stempel")) || 0,
+    setzeListenStand: async () => { const ms = Date.now(); localStorage.setItem("mini.wolke.stempel", String(ms)); return ms; },
     // Die Vorgaben des Wochencups (admin.js): wie viele Spiele je Woche.
     wochencupVorgaben: async () => ({ anzahl: window.__miniWochenAnzahl || 5 }),
     setzeWochencupVorgaben: async ({ anzahl } = {}) => { window.__miniWochenAnzahl = anzahl; return { anzahl }; },
@@ -538,6 +541,8 @@ const ATTRAPPE = `
     },
     turnierErgebnisse: async (id, { game = "" } = {}) => {
       if (window.__miniOhneNetz) throw fehler("kein Netz", "unavailable");
+      // Eine Liste, die auf sich warten laesst (3d4).
+      if (window.__miniListeLangsam) await new Promise((weiter) => setTimeout(weiter, window.__miniListeLangsam));
       return turnierListe(id, game);
     },
   };
@@ -2768,6 +2773,105 @@ try {
     const spielseite = await admin.evaluate(() => ({ pfad: window.location.pathname, turnier: new URLSearchParams(window.location.search).get("turnier"), text: document.body.innerText.slice(0, 400) }));
     pruefe(spielseite.pfad === "/toepferscheibe" && spielseite.turnier === w.id && /^Wochencup\s+Töpferscheibe/.test(spielseite.text), `${wo}: Die Spielseite nimmt es nicht für die Woche: ${JSON.stringify(spielseite)}`);
     await adminKontext.close();
+  }
+
+  // --- 3d4. Ein gelöschter Rekord ist auch im Wochencup weg --------------------
+  // Ende Dezember 2026 geschehen: Die Bestenliste von Ohne Bremsen war im
+  // Adminbereich geleert, im Wochencup stand aber weiter «Bestmarke 24382»
+  // (im Turnier fragt die Seite nur alle halbe Stunde nach) und «Platz 1 du
+  // 3090» (der Wochencup hat seine eigene Liste, und das Fenster des Spiels
+  // sagte davon nichts).
+  {
+    const wo = "Gelöschter Rekord im Wochencup";
+    const w = wocheIn(Date.now());
+    const seiteVon = SPIELE.find((s) => (s.spiel || s.id) === "noBrakes");
+    const ICH = "mini_samsamsamsam";
+    const woche = { ...turnierVorlage(w.id), name: `Wochencup KW ${w.kw}`, spiele: ["noBrakes", "towerStack"], startMs: w.startMs, endeMs: w.endeMs,
+      versuche: 0, wertung: "punkte", sichtbar: "link", woche: true };
+    const { kontext, seite } = await wochenAdmin({ turniere: [woche], eintraege: [
+      { turnier: w.id, game: "noBrakes", spieler: ICH, name: "Sam", punkte: 3090, versuche: 2, offen: false, updatedAtMs: 1000 },
+      { turnier: w.id, game: "towerStack", spieler: "mini_leoleoleoleo", name: "Leo", punkte: 25, versuche: 1, offen: false, updatedAtMs: 1100 },
+    ] });
+    await seite.addInitScript(({ alle, ich }) => {
+      window.__miniOffen = alle;
+      if (localStorage.getItem("mini.name")) return;
+      const vorhin = Date.now() - 5 * 60 * 1000;
+      localStorage.setItem("mini.name", "Sam");
+      localStorage.setItem("mini.id", ich);
+      localStorage.setItem("mini.best", JSON.stringify({ noBrakes: 24382 }));
+      localStorage.setItem("mini.lauf", JSON.stringify({ noBrakes: { punkte: 24382, bahn: "", level: "o2", ms: vorhin - 1000 } }));
+      localStorage.setItem("mini.abgleich", JSON.stringify({ noBrakes: vorhin }));
+      localStorage.setItem("__mini_attrappe", JSON.stringify([[`noBrakes_${ich}`,
+        { id: `noBrakes_${ich}`, game: "noBrakes", spieler: ich, name: "Sam", punkte: 24382, versuche: 7, updatedAtMs: vorhin }]]));
+    }, { alle: SPIELE.map((s) => s.spiel || s.id), ich: ICH });
+    const fragen = [];
+    seite.on("dialog", (d) => { fragen.push(d.message()); d.accept().catch(() => {}); });
+
+    // Die beiden Schalter über dem Spiel, sobald sie stehen. soll: worauf zu
+    // warten ist (die Liste vom Gerät steht zuerst da, die frische kommt nach).
+    const schalter = async (soll) => {
+      await seite.goto(`${BASIS}/${seiteVon.seite}?turnier=${w.id}`, { waitUntil: "load" });
+      const lies = () => seite.evaluate(() => ["erster", "eigen"].map((x) => [".gs-name", ".gs-wert"].map((k) => document.querySelector(`.gs-${x} ${k}`)?.textContent || "").join(" ").trim()));
+      let jetzt = await lies();
+      // Nach der Uhr, nicht nach Versuchen: Ohne Grafikkarte zeichnet das
+      // Spiel so langsam, dass jedes Nachsehen eine Sekunde dauern kann.
+      const bis = Date.now() + 6000;
+      while (Date.now() < bis && JSON.stringify(jetzt) !== JSON.stringify(soll)) {
+        await seite.waitForTimeout(100);
+        jetzt = await lies();
+      }
+      pruefe(JSON.stringify(jetzt) === JSON.stringify(soll), `${wo}: Platz 1 und Bestmarke sind ${JSON.stringify(jetzt)} statt ${JSON.stringify(soll)}`);
+    };
+    const fenster = seite.locator(".adm-dash.adm-dash-spiel");
+    const spielFenster = async () => {
+      await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
+      await bereichAuf(seite, "spiele");
+      await seite.locator("#adm-spiele .adm-wahl", { hasText: "Ohne Bremsen" }).locator(".adm-wahl-feld").click();
+      await fenster.waitFor({ timeout: 4000 });
+      await fenster.locator(".adm-dash-turnier").waitFor({ timeout: 4000 }).catch(() => {});
+    };
+    const tEintraege = () => seite.evaluate(() => [...window.__miniTurnierEintraege.values()].map((e) => `${e.game}:${e.name}:${e.punkte}`));
+
+    await schalter(["du 3090", "24382"]);
+
+    // Die Bestenliste der App leeren: Die Rückfrage sagt, dass der Wochencup
+    // bleibt, und das Fenster zeigt ihn danach mit seinem Rekord.
+    await spielFenster();
+    const zeile = async () => (await fenster.locator(".adm-spiel-turniere:not([hidden]) .adm-dash-turnier").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+    const vorher = await zeile();
+    pruefe(vorher.length === 1 && vorher[0].startsWith(`Wochencup KW ${w.kw} `) && /1 Eintrag · vorne Sam mit 3090 /.test(vorher[0]) && /Hier leeren$/.test(vorher[0]),
+      `${wo}: Das Fenster des Spiels zeigt den Wochencup nicht mit seinem Rekord: ${JSON.stringify(vorher)}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `${wo}: Klassen ohne Regel – ${ohneRegel.join(", ")}`);
+    await fenster.locator("button", { hasText: "Bestenliste leeren" }).click();
+    await seite.waitForFunction(() => /Noch hat niemand gespielt/.test(document.querySelector(".adm-dash.adm-dash-spiel")?.textContent || ""), null, { timeout: 4000 }).catch(() => {});
+    await fenster.locator(".adm-dash-turnier").waitFor({ timeout: 4000 }).catch(() => {});
+    pruefe(fragen.length === 1 && fragen[0].includes(`In «Wochencup KW ${w.kw}» bleibt die Liste stehen`),
+      `${wo}: Vor dem Leeren sagt der Adminbereich nicht, dass der Wochencup stehen bleibt: ${JSON.stringify(fragen)}`);
+    pruefe(await seite.evaluate(() => window.__miniEintraege.size) === 0 && (await tEintraege()).length === 2 && (await zeile()).length === 1,
+      `${wo}: Nach «Bestenliste leeren» stimmt nicht, was noch da ist: ${JSON.stringify({ turnier: await tEintraege(), zeile: await zeile() })}`);
+
+    // Im Wochencup ist die Bestmarke jetzt weg, obwohl sie vor fünf Minuten
+    // schon abgeglichen war – Platz 1 im Wochencup steht noch.
+    await schalter(["du 3090", "noch keine"]);
+    pruefe(await seite.evaluate(() => !JSON.parse(localStorage.getItem("mini.best") || "{}").noBrakes && !JSON.parse(localStorage.getItem("mini.lauf") || "{}").noBrakes),
+      `${wo}: Auf dem Gerät liegt die gelöschte Bestmarke noch.`);
+
+    // Und im Wochencup leeren: nur dieses Spiel. Danach ist Platz 1 frei,
+    // auch wenn die Seite zuerst die alte Liste vom Gerät zeigt.
+    await spielFenster();
+    await fenster.locator("button", { hasText: "Hier leeren" }).click();
+    await seite.waitForFunction(() => document.querySelector(".adm-dash.adm-dash-spiel") && [...window.__miniTurnierEintraege.values()].length === 1, null, { timeout: 4000 }).catch(() => {});
+    await seite.waitForTimeout(300);
+    pruefe(fragen.length === 2 && fragen[1].includes(`Ohne Bremsen in «Wochencup KW ${w.kw}» leeren – 1 Eintrag`) && !/wieder alle Versuche/.test(fragen[1]),
+      `${wo}: «Hier leeren» fragt nicht richtig nach: ${JSON.stringify(fragen.slice(1))}`);
+    pruefe(JSON.stringify(await tEintraege()) === JSON.stringify(["towerStack:Leo:25"]) && (await zeile()).length === 0 && await fenster.count() === 1,
+      `${wo}: Nach «Hier leeren» stimmt nicht, was noch da ist: ${JSON.stringify({ turnier: await tEintraege(), zeile: await zeile() })}`);
+    pruefe(await seite.evaluate((id) => /3090/.test(localStorage.getItem("mini.turnier.stand") || "") && Boolean(id), w.id),
+      `${wo}: Das Gerät hat die alte Liste nicht mehr – die Prüfung danach sagt nichts.`);
+    await seite.addInitScript(() => { window.__miniListeLangsam = 1200; });
+    await schalter(["noch frei", "noch keine"]);
+    await kontext.close();
   }
 
   // --- 3a. Das Vollbild bleibt über Seitenwechsel ------------------------------
