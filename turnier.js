@@ -3926,6 +3926,10 @@
       rekord.textContent = !bestzahl && eigen?.platz === 1 && zaehlt && punkte > 0 ? "Neuer Rekord!" : "";
     }
     zeigeListe(rechne());
+    // Mit 0 kommt niemand in die Liste (mini-games.js, ohneErgebnis) – ohne
+    // den Satz sähe es aus, als wäre die Runde verloren gegangen.
+    const ohnePunkte = Number(punkte) > 0 ? "" : "Eine Runde mit 0 kommt nicht in die Liste.";
+    meldung.textContent = ohnePunkte;
 
     // Der Platz in der Woche: zuerst aus dem, was das Gerät vom Wochencup
     // weiss (die Startseite hat ihn gemerkt) und dieser Runde – dann, wenn
@@ -3981,13 +3985,13 @@
 
     let draussen = false;
     const hinweisUhr = window.setTimeout(() => {
-      if (draussen) return;
+      if (draussen || ohnePunkte) return;
       meldung.textContent = "Gespeichert – kommt ins Turnier, sobald die Verbindung steht.";
     }, AUSSTEHEND_HINWEIS_MS);
     postWarteAuf(id).then((stand) => {
       draussen = true;
       window.clearTimeout(hinweisUhr);
-      meldung.textContent = "";
+      meldung.textContent = ohnePunkte;
       // Frisch vom Server: die Liste dieses Spiels – wer inzwischen sonst
       // gespielt hat – und das Turnier, falls es angehalten oder beendet
       // wurde. Antwortet er nicht, bleibt, was dasteht.

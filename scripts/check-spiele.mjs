@@ -2874,6 +2874,83 @@ try {
     await kontext.close();
   }
 
+  // --- 3d5. Im Wochencup steht niemand mit 0 -----------------------------------
+  // Ende Dezember 2026: Wer in ein Spiel nur kurz hineinschaute, stand im
+  // Wochencup mit «0 Punkte» auf Platz 2. Beginnen zählt weiter als Versuch,
+  // aber in keiner Liste, in keiner Wertung und nicht im Adminbereich.
+  {
+    const wo = "Keine Nullen im Wochencup";
+    const w = wocheIn(Date.now());
+    const ICH = "mini_samsamsamsam", LEO = "mini_leoleoleoleo", PIA = "mini_piapiapiapia";
+    const eintrag = (game, spieler, name, punkte, offen, vorMin) => ({ turnier: w.id, game, spieler, name, punkte, versuche: 1, offen, updatedAtMs: Date.now() - vorMin * 60000 });
+    const woche = { ...turnierVorlage(w.id), name: `Wochencup KW ${w.kw}`, spiele: ["towerStack", "fishPond", "numberLine", "leafFlow"], startMs: w.startMs, endeMs: w.endeMs,
+      versuche: 0, wertung: "punkte", sichtbar: "link", woche: true };
+    const { kontext, seite } = await wochenAdmin({ turniere: [woche], eintraege: [
+      eintrag("towerStack", LEO, "Leo", 25, false, 9),
+      eintrag("towerStack", ICH, "Sam", 0, true, 1), // eben hineingeschaut
+      eintrag("fishPond", ICH, "Sam", 0, false, 5), // fertig, mit 0
+      eintrag("fishPond", PIA, "Pia", 0, true, 2), // spielt gerade ihre erste Runde
+      eintrag("leafFlow", PIA, "Pia", 0, true, 45), // längst liegen gelassen
+      eintrag("numberLine", LEO, "Leo", 300, true, 1), // spielt nach einem Ergebnis noch einmal
+    ] });
+    await seite.addInitScript(({ alle, ich, pia, t }) => {
+      window.__miniOffen = alle;
+      localStorage.setItem("mini.name", "Sam");
+      localStorage.setItem("mini.id", ich);
+      localStorage.setItem(`__amSpielen/${t}`, JSON.stringify({ [pia]: { name: "Pia", spiel: "fishPond", p: 40, lebt: Date.now() } }));
+    }, { alle: SPIELE.map((s) => s.spiel || s.id), ich: ICH, pia: PIA, t: w.id });
+    await seite.goto(`${BASIS}/turnier?t=${w.id}`, { waitUntil: "load" });
+    await seite.waitForSelector(".tn-wertung", { timeout: 8000 });
+    await seite.click(".tn-wertung");
+    await seite.waitForSelector("dialog.ist-gesamt .tn-person", { timeout: 4000 }).catch(() => {});
+    const personen = await seite.locator("dialog.ist-gesamt .tn-person-name").allInnerTexts();
+    await seite.waitForSelector(".ar-kopf .ar-live-knopf:not([hidden])", { state: "attached", timeout: 6000 }).catch(() => {});
+    await seite.click('dialog.ist-gesamt .tn-reiter-knopf[data-reiter="spiele"]');
+    const spiele = await seite.evaluate(() => [...document.querySelectorAll("dialog.ist-gesamt .tn-spiel")].map((k) =>
+      `${k.querySelector(".tn-spiel-titel").textContent}: ${k.querySelector(".tn-spiel-zahl, .tn-spiel-live")?.textContent || ""} / ${[...k.querySelectorAll(".gk-zeile")].map((z) => `${z.querySelector(".gk-name-text").textContent} ${z.querySelector(".gk-wert").textContent}`).join(", ")}`));
+    pruefe(JSON.stringify(personen) === '["Leo"]' && spiele.length === 4 && spiele.filter((s) => / \/ Leo (25|300)\D*$/.test(s)).length === 2
+      && spiele.includes("Fischteich: Pia spielt gerade / ") && spiele.filter((s) => / \/ $/.test(s)).length === 2 && spiele.some((s) => /: Noch niemand \/ $/.test(s)),
+      `${wo}: In der Gesamtwertung steht, wer kein Ergebnis hat: ${JSON.stringify({ personen, spiele })}`);
+
+    // Eine Runde, die mit 0 endet: Die Tafel sagt, warum man nicht in der
+    // Liste steht. Der Versuch ist gezählt.
+    const turm = SPIELE.find((s) => (s.spiel || s.id) === "towerStack");
+    await seite.goto(`${BASIS}/${turm.seite}?turnier=${w.id}`, { waitUntil: "load" });
+    await turnierLos(seite, "Sam");
+    const tafel = await seite.evaluate(async () => {
+      window.LernappTurnier.rundeBeginnt();
+      const block = window.LernappTurnier.ergebnis({ punkte: 0 });
+      document.body.append(block);
+      await new Promise((r) => setTimeout(r, 3200));
+      const e = [...window.__miniTurnierEintraege.values()].find((x) => x.game === "towerStack" && x.name === "Sam");
+      return { meldung: block.querySelector(".mini-meldung").textContent, namen: [...block.querySelectorAll(".mini-listen-wirt .gk-name-text, .mini-listen-wirt .mini-spiel-name, .mini-listen-wirt li")].map((n) => n.textContent.replace(/\s+/g, " ").trim()), eintrag: [e.punkte, e.versuche, e.offen] };
+    });
+    pruefe(tafel.meldung === "Eine Runde mit 0 kommt nicht in die Liste." && tafel.namen.some((n) => /Leo/.test(n)) && !tafel.namen.some((n) => /Sam/.test(n)) && JSON.stringify(tafel.eintrag) === "[0,2,false]",
+      `${wo}: Nach einer Runde mit 0 stimmt die Tafel nicht, oder der Versuch ist nicht gezählt: ${JSON.stringify(tafel)}`);
+
+    // Der Adminbereich: im Fenster des Spiels zählen nur die Ergebnisse, und
+    // «Hier leeren» nimmt die begonnenen Runden mit.
+    const fragen = [];
+    seite.on("dialog", (d) => { fragen.push(d.message()); d.accept().catch(() => {}); });
+    const fenster = seite.locator(".adm-dash.adm-dash-spiel");
+    const zeileVon = async (name) => {
+      await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
+      await bereichAuf(seite, "spiele");
+      await seite.locator("#adm-spiele .adm-wahl", { hasText: name }).locator(".adm-wahl-feld").first().click();
+      await fenster.locator(".adm-dash-turnier").waitFor({ timeout: 4000 }).catch(() => {});
+      return (await fenster.locator(".adm-dash-turnier").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim()).join(" | ");
+    };
+    const admTurm = await zeileVon(turm.titel);
+    const admTeich = await zeileVon("Fischteich");
+    pruefe(/1 Eintrag · vorne Leo mit 25 /.test(admTurm) && /noch kein Ergebnis, nur begonnene Runden/.test(admTeich) && !/vorne/.test(admTeich),
+      `${wo}: Der Adminbereich zählt begonnene Runden als Einträge: ${JSON.stringify({ admTurm, admTeich })}`);
+    await fenster.locator("button", { hasText: "Hier leeren" }).click();
+    await seite.waitForFunction(() => ![...window.__miniTurnierEintraege.values()].some((e) => e.game === "fishPond"), null, { timeout: 4000 }).catch(() => {});
+    pruefe(fragen.length === 1 && fragen[0].includes("leeren – nur begonnene Runden?") && await seite.evaluate(() => ![...window.__miniTurnierEintraege.values()].some((e) => e.game === "fishPond")),
+      `${wo}: «Hier leeren» räumt begonnene Runden nicht weg: ${JSON.stringify(fragen)}`);
+    await kontext.close();
+  }
+
   // --- 3a. Das Vollbild bleibt über Seitenwechsel ------------------------------
   // Im Browser endet ein Vollbild mit jedem Seitenwechsel. Hier nicht: Die
   // Seite, auf der es begann, bleibt stehen, und die nächsten öffnen sich in
@@ -3138,19 +3215,21 @@ try {
         `Wo hält der Zug?: zwei Prozent daneben geben je nach Gleis ${api.gleich.join(", ")} Punkte – es muss überall dieselbe Zahl sein.`);
       pruefe(api.nummer === "Zahl 1 von 10", `Wo hält der Zug?: Über dem Gleis steht «${api.nummer}» statt «Zahl 1 von 10».`);
     }
-    // Ein Versuch im Turnier, der vor mehr als einer halben Stunde begonnen,
-    // aber nie ein Ergebnis gebracht hat (offen, 0 Punkte), steht in keiner
-    // Liste. Wer eben erst angefangen hat (Zoe), schon – er spielt gerade.
-    // Eine 0 als Ergebnis auch, und ein offener Versuch mit Punkten von vorher.
+    // Im Turnier steht nur in der Liste, wer eine Runde fertig gespielt und
+    // Punkte gemacht hat: nicht, wer nur begonnen hat (Ben, und Zoe eben
+    // erst), und nicht, wer 0 Punkte hat (Lea) – wohl aber, wer nach einem
+    // Ergebnis noch einmal spielt (Mia). In der Hall of Fame (ohne offen,
+    // Tom und Uma) bleibt eine 0 ein Ergebnis.
     const liste = await seite.evaluate(() => window.LernappMini.rangliste([
       { game: "numberLine", spieler: "mini_benbenbenben", name: "Ben", punkte: 0, versuche: 1, offen: true, updatedAtMs: Date.now() - 31 * 60000 },
       { game: "numberLine", spieler: "mini_zoezoezoezoe", name: "Zoe", punkte: 0, versuche: 1, offen: true, updatedAtMs: Date.now() - 60000 },
       { game: "numberLine", spieler: "mini_lealealealea", name: "Lea", punkte: 0, versuche: 1, offen: false, updatedAtMs: 1100 },
       { game: "numberLine", spieler: "mini_miamiamiamia", name: "Mia", punkte: 640, versuche: 2, offen: true, updatedAtMs: 1200 },
       { game: "numberLine", spieler: "mini_tomtomtomtom", name: "Tom", punkte: 700, versuche: 1, updatedAtMs: 1300 },
+      { game: "numberLine", spieler: "mini_umaumaumauma", name: "Uma", punkte: 0, versuche: 1, updatedAtMs: 1400 },
     ]).map((e) => `${e.platz}. ${e.name} ${e.punkte}`));
-    pruefe(JSON.stringify(liste) === JSON.stringify(["1. Tom 700", "2. Mia 640", "3. Lea 0", "3. Zoe 0"]),
-      `Ein Versuch, der längst ohne Ergebnis liegt, steht in der Rangliste (oder einer, der gerade läuft, fehlt): ${liste.join(", ")}`);
+    pruefe(JSON.stringify(liste) === JSON.stringify(["1. Tom 700", "2. Mia 640", "3. Uma 0"]),
+      `Im Turnier steht jemand ohne Ergebnis in der Rangliste (oder es fehlt jemand mit einem): ${liste.join(", ")}`);
     await kontext.close();
   }
 
@@ -3752,7 +3831,7 @@ try {
       localStorage.setItem("mini.name", "Ich");
       const d = window.__miniTurniereAnfang;
       const t = d.turniere.find((x) => x.name === "Herbstcup").id;
-      d.eintraege = [...d.eintraege, { turnier: t, game: "fishPond", spieler: "mini_zoezoezoezoe", name: "Zoe", punkte: 0, versuche: 1, offen: true, updatedAtMs: Date.now() }];
+      d.eintraege = [...d.eintraege, { turnier: t, game: "fishPond", spieler: "mini_zoezoezoezoe", name: "Zoe", punkte: 3, versuche: 2, offen: true, updatedAtMs: Date.now() }];
       localStorage.setItem(`__amSpielen/${t}`, JSON.stringify({
         mini_zoezoezoezoe: { name: "Zoe", spiel: "fishPond", p: 120, lebt: Date.now() },
         mini_altaltaltalt: { name: "Alt", spiel: "numberLine", p: 3, lebt: Date.now() - 10 * 60000 },
@@ -3795,7 +3874,8 @@ try {
     await seite.click(".tn-wertung");
     await seite.waitForSelector("dialog.ist-gesamt .tn-avatar.ist-am-spielen", { timeout: 4000 }).catch(() => {});
     // Im Fenster: ein grüner Punkt an Zoes Kreis, und beim Fischteich steht,
-    // dass sie ihn gerade spielt.
+    // dass sie ihn gerade spielt – auch in der Liste, denn sie hat dort schon
+    // ein Ergebnis (wer noch keines hat: Block 3d5).
     const reiter = (art) => seite.click(`dialog.ist-gesamt .tn-reiter-knopf[data-reiter="${art}"]`);
     const amSpiel = async () => {
       await reiter("gesamt");
@@ -36279,7 +36359,39 @@ try {
     await seite.waitForFunction(() => window.LernappOhneBremsen.ms < 5000 && !window.LernappOhneBremsen.T.tot, null, { timeout: 8000 }).catch(() => {});
     const zweites = await ansehen();
     [["ersten", erstes], ["zweiten", zweites]].forEach(([wie, a]) => pruefe(a.phase === "zuschauen" && a.tafel && a.geholt === 0 && a.zeigt === String(gespielt.punkte) && ["punkte", "meter", "kaputt", "sturz"].every((x) => a[x] === gespielt[x]), `Ohne Bremsen: Beim ${wie} Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify([gespielt, a])}`));
+    // Dieselbe Fahrt als Rekord im Wochencup, hinterlegt von einem Gerät, das
+    // noch die alte Fassung im Speicher hatte: o1 zählte zehnmal so viel, fuhr
+    // aber genau so. Der ▶ steht da und führt zur ganzen Fahrt. (Die Zahl oben
+    // läuft mit der Aufzeichnung, und die ist hier eine neue.) Eine Fassung,
+    // die niemand kennt, hat keinen ▶ (Ida).
+    const alt = await seite.evaluate((k) => window.__miniGeister.get(`noBrakes_${k}`), gespielt.kennung);
     await kontext.close();
+    const w = wocheIn(Date.now()), URS = "mini_ursursursursu", IDA = "mini_idaidaidaida";
+    const cup = await neueSeite({ width: 420, height: 760 });
+    await cup.seite.addInitScript((d) => { window.__miniTurniereAnfang = d.turniere; window.__miniGeisterAnfang = d.geister; }, {
+      turniere: { turniere: [{ ...turnierVorlage(w.id), name: `Wochencup KW ${w.kw}`, spiele: ["noBrakes"], startMs: w.startMs, endeMs: w.endeMs, versuche: 0, wertung: "punkte", sichtbar: "link", woche: true }],
+        eintraege: [[URS, "Urs", gespielt.punkte * 10], [IDA, "Ida", 7]].map(([spieler, name, punkte]) => ({ turnier: w.id, game: "noBrakes", spieler, name, punkte, versuche: 1, offen: false, updatedAtMs: Date.now() - 60000 })) },
+      geister: [[URS, "Urs", gespielt.punkte * 10, "o1"], [IDA, "Ida", 7, "o0"]].map(([spieler, name, punkte, level]) => [`${w.id}/noBrakes_${spieler}`, { ...alt, spieler, name, punkte, level }]),
+    });
+    await cup.seite.goto(`${BASIS}/turnier?t=${w.id}`, { waitUntil: "load" });
+    await cup.seite.waitForSelector(".tn-wertung", { timeout: 8000 });
+    await cup.seite.click(".tn-wertung");
+    await cup.seite.click('dialog.ist-gesamt .tn-reiter-knopf[data-reiter="spiele"]');
+    await cup.seite.waitForSelector("dialog.ist-gesamt .gk-ansehen", { timeout: 6000 }).catch(() => {});
+    const wege = await cup.seite.evaluate(() => [...document.querySelectorAll("dialog.ist-gesamt .gk-zeile")].map((z) => [z.querySelector(".gk-name-text").textContent, z.querySelector("a.gk-ansehen")?.getAttribute("href") || ""]));
+    pruefe(wege.length === 2 && wege[0][0] === "Urs" && wege[0][1].includes(`zuschauen=${URS}`) && wege[0][1].includes(`aus=${w.id}`) && wege[1][1] === "",
+      `Ohne Bremsen: Der Rekord aus der alten Fassung hat im Wochencup keinen ▶ (oder eine unbekannte Fassung hat einen): ${JSON.stringify(wege)}`);
+    await cup.seite.goto(new URL(wege[0]?.[1] || "/", BASIS).href, { waitUntil: "load" });
+    await cup.seite.waitForFunction(() => window.LernappOhneBremsen?.phase === "zuschauen", null, { timeout: 60000 }).catch(() => {});
+    const rekord = await cup.seite.evaluate(async (ms) => {
+      const e = document.querySelector(".gz-balken"), L = window.LernappOhneBremsen; if (!e || !L) return null;
+      e.value = String(Math.max(0, ms - 3000)); e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true }));
+      for (let i = 0; i < 600 && !(L.T.tot && document.querySelector(".gz-tafel:not([hidden])")); i += 1) await new Promise((r) => setTimeout(r, 100));
+      return { phase: L.phase, zeigt: document.querySelector(".cm-count")?.textContent.replace(/\D/g, "") || "", punkte: L.punkte, meter: L.spiel.meter, kaputt: L.spiel.kaputt, sturz: L.T.sturz, geholt: L.damals.geholt };
+    }, gespielt.ms);
+    pruefe(rekord?.phase === "zuschauen" && rekord.zeigt === String(gespielt.punkte) && rekord.geholt === 0 && ["meter", "kaputt", "sturz"].every((x) => rekord[x] === gespielt[x]),
+      `Ohne Bremsen: Der Rekord aus der alten Fassung lässt sich im Wochencup nicht anschauen: ${JSON.stringify([gespielt, rekord])}`);
+    await cup.kontext.close();
   }
   {
     // Im Turnier: Zwei Spieler fahren je zwei Versuche. Versuch für Versuch ist es

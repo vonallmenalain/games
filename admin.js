@@ -1699,11 +1699,9 @@
   const neuerTurnierFilter = () => ({ id: "", laedt: false, fehler: "", eintraege: [], abende: [], runden: [] });
 
   // Ein Versuch, der begonnen hat und nie ein Ergebnis brachte, ist kein
-  // gespieltes Spiel – wie in der Rangliste (mini-games.js, ohneErgebnis).
-  const OFFEN_MS = 30 * 60 * 1000;
-  const ohneErgebnis = (e, jetzt = Date.now()) => Boolean(e?.offen)
-    && !((Number(e.punkte) || 0) > 0)
-    && jetzt - (Number(e.updatedAtMs) || 0) > OFFEN_MS;
+  // gespieltes Spiel, und 0 Punkte sind im Turnier keines – wie in der
+  // Rangliste (mini-games.js, ohneErgebnis).
+  const ohneErgebnis = (e) => !((Number(e?.punkte) || 0) > 0);
 
   // Die Runden im Zeitfenster eines Turniers, wie turnierZuordnung es
   // nimmt – je Stand einmal gelesen, auch wenn der Filter dazwischen ein
@@ -1784,8 +1782,7 @@
       const id = `${r.game}_${r.spieler}`;
       ms.set(id, (ms.get(id) || 0) + (Number(r.ms) || 0));
     });
-    const jetzt = Date.now();
-    return f.eintraege.filter((e) => !ohneErgebnis(e, jetzt)).map((e) => ({ ...e, spielMs: ms.get(e.id) || 0 }));
+    return f.eintraege.filter((e) => !ohneErgebnis(e)).map((e) => ({ ...e, spielMs: ms.get(e.id) || 0 }));
   }
 
   // Lädt gerade, was gezählt wird – der Zeitraum oder das Turnier?
@@ -6333,15 +6330,18 @@
       zeilen.forEach(({ t, darin }) => {
         const lage = tn()?.lage?.(t) || "laeuft";
         const vorne = (mini()?.rangliste?.(darin) || [])[0];
+        // Wer nur begonnen oder 0 Punkte hat, steht in keiner Liste – sein
+        // Eintrag zählt die Versuche und geht beim Leeren mit.
+        const ergebnisse = darin.filter((e) => !ohneErgebnis(e)).length;
         const zeile = el("div", "adm-dash-turnier");
         zeile.dataset.turnier = t.id;
         zeile.append(
           el("strong", "", t.name),
           el("span", `adm-marke ist-${lage}`, LAGE_WORT[lage] || lage),
-          el("span", "adm-klein", [zahlWort(darin.length, "Eintrag", "Einträge"), vorne ? `vorne ${vorne.name} mit ${vorne.punkte} ${einheit(spiel)}` : ""].filter(Boolean).join(" · ")),
+          el("span", "adm-klein", [ergebnisse ? zahlWort(ergebnisse, "Eintrag", "Einträge") : "noch kein Ergebnis, nur begonnene Runden", vorne ?`vorne ${vorne.name} mit ${vorne.punkte} ${einheit(spiel)}` : ""].filter(Boolean).join(" · ")),
           knopf("Hier leeren", "adm-knopf-weg", async () => {
             const versuche = t.versuche ? " Wer dort gespielt hat, hat danach wieder alle Versuche." : "";
-            if (!window.confirm(`Die Bestenliste von ${name} in «${t.name}» leeren – ${zahlWort(darin.length, "Eintrag", "Einträge")} samt Läufen?${versuche} Die anderen Spiele bleiben. Das lässt sich nicht rückgängig machen.`)) return;
+            if (!window.confirm(`Die Bestenliste von ${name} in «${t.name}» leeren – ${ergebnisse ? `${zahlWort(ergebnisse, "Eintrag", "Einträge")} samt Läufen` : "nur begonnene Runden"}?${versuche} Die anderen Spiele bleiben. Das lässt sich nicht rückgängig machen.`)) return;
             const entferne = stand.entferneAusTurnier || ((x, ids) => cloud().loescheTurnierEintraege(x.id, ids));
             await undNeu(() => entferne(t, darin.map((e) => e.id)), neuLaden);
           }),

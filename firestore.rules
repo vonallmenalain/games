@@ -183,6 +183,23 @@ service cloud.firestore {
       return spielMsNachher() >= vorher && spielMsNachher() <= vorher + 1800000;
     }
 
+    // Ohne Bremsen zählt seit dem 26. Dezember 2026 ein Zehntel von früher.
+    // Nach einem Publish spielt ein Gerät seine erste Runde aber oft noch in
+    // der alten Fassung (service-worker.js liefert die Seite aus dem
+    // Speicher) – und stand dann mit der zehnfachen Zahl im Wochencup, wo sie
+    // niemand mehr schlagen konnte. Was in der Zeit der Runde nicht zu
+    // schaffen ist, nimmt die Datenbank darum nicht an.
+    //
+    // Die Grenze: 30 Punkte je Sekunde, dazu ein halber mal die Sekunden im
+    // Quadrat, denn später gibt es mehr (nach 60 s 3600, nach 150 s 15 750).
+    // Der fehlerlose Pilot kommt nach 60 s auf höchstens 1950, nach 150 s auf
+    // 5782; die alte Zählung lag dort bei 5000 und bei 29 000. Ohne Dauer
+    // (eine zweite Meldung derselben Runde) wird nicht geprüft.
+    function glaubhaft(spiel, punkte, ms) {
+      return spiel != "noBrakes" || ms <= 0
+        || punkte <= ms * 3 / 100 + ms * ms / 2000000;
+    }
+
     // Ein Eintrag bleibt, wem er gehört, und bleibt in seinem Spiel.
     function istDerselbeEintrag() {
       return request.resource.data.game == resource.data.game
@@ -193,14 +210,17 @@ service cloud.firestore {
       // Lesen darf jeder, auch ohne Konto: Die Liste ist der Sinn der Sache.
       allow read: if true;
       allow create: if istMiniEintrag(eintragId) && request.resource.data.versuche == 1
-        && eineRundeSpielzeit(0);
+        && eineRundeSpielzeit(0)
+        && glaubhaft(request.resource.data.game, request.resource.data.punkte, spielMsNachher());
       // Eine Runde: die Punktzahl steigt oder bleibt, der Zähler steigt, die
       // Spielzeit wächst um die Dauer dieser Runde.
       allow update: if istMiniEintrag(eintragId)
         && istDerselbeEintrag()
         && request.resource.data.punkte >= resource.data.punkte
         && request.resource.data.versuche > resource.data.versuche
-        && eineRundeSpielzeit(spielMsVorher());
+        && eineRundeSpielzeit(spielMsVorher())
+        && (request.resource.data.punkte == resource.data.punkte
+            || glaubhaft(request.resource.data.game, request.resource.data.punkte, spielMsNachher() - spielMsVorher()));
       // Und ein neuer Name, ohne dass eine Runde daraus wird. Wer sich
       // umbenennt, hat nicht gespielt – ein Zähler, der dabei stiege, machte
       // aus jeder Umbenennung einen Versuch, den es nie gab. Erlaubt ist
@@ -764,7 +784,13 @@ service cloud.firestore {
           && resource.data.offen == true
           && request.resource.data.offen == false
           && request.resource.data.versuche == resource.data.versuche
-          && request.resource.data.punkte >= resource.data.punkte;
+          && request.resource.data.punkte >= resource.data.punkte
+          // Gemessen vom Beginn der Runde an. Zählen alle Versuche zusammen,
+          // gilt, was diese Runde dazubringt.
+          && (request.resource.data.punkte == resource.data.punkte
+              || glaubhaft(request.resource.data.game,
+                   request.resource.data.punkte - (turnierDaten(turnierId).zaehlt == "summe" ? resource.data.punkte : 0),
+                   request.resource.data.updatedAtMs - resource.data.updatedAtMs));
         // Ein neuer Name, sonst nichts – auch nach dem Ende.
         allow update: if istTurnierEintrag(eintragId)
           && istDerselbeEintrag()

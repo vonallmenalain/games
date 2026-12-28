@@ -10455,8 +10455,17 @@ statt der Fahrt).
   Rekorde meist unter 3000 liegen. Die Rangfolge der Fahrten ist dieselbe
   geblieben (40 Fahrten vorher und nachher verglichen). Die Bestenliste von
   vorher zählt nach den alten Punkten; der Admin leert sie beim
-  Veröffentlichen («Bestenliste leeren»). Läufe der Fassung `o1` werden nicht
-  mehr abgespielt.
+  Veröffentlichen («Bestenliste leeren»). Die Fahrt selbst
+  ist gleich geblieben, deshalb lassen sich Läufe der Fassung `o1` weiter
+  anschauen (`ANSEHBAR`, `auch`), mit den Punkten von damals.
+* **Eine Runde aus dem Speicher.** Nach einem Publish spielt ein Gerät seine
+  erste Runde oft noch in der alten Fassung (der Service Worker liefert die
+  Seite sofort und holt die neue im Hintergrund). Im Dezember 2026 kam so eine
+  Fahrt mit 5280 alten Punkten (528 von heute) an die Spitze des Wochencups.
+  Die Regeln der Datenbank nehmen seither nur an, was in der Zeit der Runde zu
+  schaffen ist (`firestore.rules`, `glaubhaft`): 30 Punkte je Sekunde und ein
+  halber mal die Sekunden im Quadrat, rund doppelt so viel wie der fehlerlose
+  Pilot. Wer die Punkte des Spiels ändert, ändert auch diese Grenze.
 * **Kanten.** `kante` sagt je Welt, Ort und Seite, was neben der Strasse ist:
   «fest» (prallt ab, kostet einen Käse), «mauer» (hält kurz, bricht dann) oder
   «frei». Wer darüber hinausfährt, stürzt ab, und die Fahrt ist vorbei. In
@@ -11379,19 +11388,24 @@ Versuchen beliebig viele: Wer eine schlechte Runde kommen sieht, lädt neu,
 und die Runde hat es nie gegeben. Die Regeln der Datenbank setzen das durch
 (`offen` in `firestore.rules`): erst der Beginn, dann genau ein Ergebnis.
 
-Ein Versuch, der begonnen, aber nie ein Ergebnis gebracht hat – offen und
-ohne Punkte, meist eine Seite, die gleich wieder zu war –, steht nach einer
-halben Stunde in keiner Liste mehr (`mini-games.js`, `ohneErgebnis` in
-`rangliste`, `OFFEN_MS`): nicht in der Rangliste des Spiels, nicht in der
-Gesamtwertung, nicht als Gegner. Bis dahin könnte er noch laufen – wer
-seinen ersten Versuch spielt, steht mit «spielt gerade» da. Gezählt ist er
-trotzdem. Bis November 2026 stand so jemand mit 0 Punkten da – nach
-dem Leeren einer Liste sogar als «Rekord». Eine 0 als Ergebnis bleibt
-stehen. Und Wo hält der Zug?, das seine Runde früher schon beim Öffnen
-begann, beginnt sie jetzt mit dem ersten Griff aufs Gleis (`losGehts`) –
-und der Fischteich seit Dezember 2026 mit dem ersten Tipp in den Teich.
-Kacheln-Knobeln beginnt weiter beim Öffnen, dort läuft die Runde ohne Zutun
-los.
+**In den Listen steht nur, wer ein Ergebnis hat.** Wer in ein Spiel nur kurz
+hineinschaut, die Runde nicht zu Ende spielt oder 0 Punkte macht, hat einen
+Eintrag (der Versuch ist gezählt), aber kein Ergebnis: Er steht nicht in der
+Rangliste des Spiels, nicht in der Gesamtwertung, nicht als Gegner, nicht im
+Adminbereich und nicht im Widget (`mini-games.js`, `ohneErgebnis` in
+`rangliste`; dieselbe Regel im Adminbereich und in
+`netlify/functions/widget/widget.mjs`). Wer seine erste Runde gerade spielt,
+steht beim Spiel mit «spielt gerade» und erst nach der Runde in der Liste.
+Endet eine Runde mit 0, sagt es die Tafel in einem Satz (`turnier.js`,
+`ergebnis`). Für die Hall of Fame gilt das nicht, dort bleibt eine 0 ein
+Ergebnis. Bis Dezember 2026 stand ein begonnener Versuch eine halbe Stunde
+lang mit 0 da und eine fertige 0 für immer: Im Wochencup reichte ein Blick
+ins Spiel für Platz 2.
+
+Wo hält der Zug?, das seine Runde früher schon beim Öffnen begann, beginnt
+sie jetzt mit dem ersten Griff aufs Gleis (`losGehts`) – und der Fischteich
+seit Dezember 2026 mit dem ersten Tipp in den Teich. Kacheln-Knobeln beginnt
+weiter beim Öffnen, dort läuft die Runde ohne Zutun los.
 
 **Nur mit Link heisst: nirgends aufgeführt.** Die Startseite fragt nur nach
 öffentlichen Turnieren, und die Regeln lassen keine andere Frage zu. Der Name

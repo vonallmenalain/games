@@ -742,6 +742,48 @@ await darf("Gast meldet nach dem Schluss eine Runde, die ohne Netz im Turnier ge
 await darf("Gast trägt danach ihr Ergebnis ein", () => gast().doc(EBEN).set({ name: "Alain", punkte: 35, offen: false, updatedAtMs: JETZT - 29 * 60 * 1000 }, { merge: true }));
 await darfNicht("Gast meldet drei Stunden nach dem Schluss eine Runde von damals", () => gast().doc("miniTurniere/laengst-a1b2c3d4/eintraege/towerStack_mini_spaeterspieler").set(versuch({ spieler: "mini_spaeterspieler", erstesMs: JETZT - 4 * STUNDE, updatedAtMs: JETZT - 4 * STUNDE })));
 
+// --- Ohne Bremsen in der alten Zählung ------------------------------------------
+// Bis zum 26. Dezember 2026 gab das Spiel zehnmal so viele Punkte. Ein Gerät mit
+// der alten Fassung im Speicher meldet sie noch so – und kommt damit nicht in
+// die Listen: Was in der Zeit der Runde nicht zu schaffen ist, weisen die Regeln
+// ab (glaubhaft). Die Zahlen sind die echten vom 28. Dezember 2026.
+{
+  const zaehlt = { bester: "miniTurniere/bremsen-a1b2c3d4", summe: "miniTurniere/bremsen-summe-a1b2" };
+  await env.withSecurityRulesDisabled(async (kontext) => {
+    const db = kontext.firestore();
+    await db.doc(zaehlt.bester).set(turnierDaten({ spiele: ["noBrakes", "towerStack"], versuche: 0 }));
+    await db.doc(zaehlt.summe).set(turnierDaten({ spiele: ["noBrakes"], versuche: 5, zaehlt: "summe" }));
+  });
+  const start = Date.now() - 20 * 60 * 1000;
+  // Eine Runde im Turnier: Beginn, dann nach so vielen ms das Ergebnis.
+  const runde = async (wo, spieler, nr, vorher, punkte, ms, game = "noBrakes") => {
+    const doc = gast().doc(`${wo}/eintraege/${game}_${spieler}`), wann = start + nr * 200000;
+    if (nr === 1) await doc.set({ game, spieler, name: "Senn", punkte: 0, versuche: 1, offen: true, erstesMs: wann, updatedAtMs: wann });
+    else await doc.set({ name: "Senn", versuche: nr, offen: true, updatedAtMs: wann }, { merge: true });
+    await doc.set({ name: "Senn", punkte: Math.max(vorher, punkte), offen: false, updatedAtMs: wann + ms }, { merge: true });
+  };
+  const A = "mini_bremsenbremsen", B = "mini_alterspeicher1", C = "mini_blockblockblo", S = "mini_summesummesum";
+  await darfNicht("Gast bringt eine Fahrt in der alten Zählung ins Turnier (5280 in 59 s)", () => runde(zaehlt.bester, B, 1, 0, 5280, 58999));
+  await darfNicht("Gast bringt eine lange Fahrt in der alten Zählung ins Turnier (24382 in 113 s)", () => runde(zaehlt.bester, B, 2, 0, 24382, 113167));
+  await darf("Gast bringt danach eine Fahrt in der neuen Zählung ins Turnier (1055 in 76 s)", () => runde(zaehlt.bester, B, 3, 0, 1055, 75612));
+  await darf("Gast fährt die beste Fahrt bisher (3090 in 154 s)", () => runde(zaehlt.bester, A, 1, 0, 3090, 154232));
+  await darf("Gast fährt danach nur kurz – die Bestzahl bleibt", () => runde(zaehlt.bester, A, 2, 3090, 11, 5000));
+  await darf("Gast fährt wie der fehlerlose Pilot (1950 in 60 s wären 5782 in 150 s)", () => runde(zaehlt.bester, A, 3, 3090, 5782, 150000));
+  await darf("In einem anderen Spiel gilt die Grenze nicht", () => runde(zaehlt.bester, C, 1, 0, 5280, 58999, "towerStack"));
+  await darf("Zählen alle Versuche zusammen: die erste Fahrt", () => runde(zaehlt.summe, S, 1, 0, 1055, 75612));
+  await darf("… und eine kurze danach, gemessen an dem, was sie dazubringt", () => runde(zaehlt.summe, S, 2, 1055, 1055 + 300, 30000));
+  await darfNicht("… aber keine in der alten Zählung", () => runde(zaehlt.summe, S, 3, 1355, 1355 + 5280, 58999));
+
+  // Dasselbe in der Hall of Fame, mit der Dauer aus spielMs.
+  const WO = `miniScores/noBrakes_${A}`;
+  const erste = (aenderung) => ({ game: "noBrakes", spieler: A, name: "Senn", versuche: 1, erstesMs: 1, updatedAtMs: 1, ...aenderung });
+  await darfNicht("Gast beginnt in der Hall of Fame mit einer Fahrt in der alten Zählung", () => gast().doc(WO).set(erste({ punkte: 5280, spielMs: 58999 })));
+  await darf("Gast beginnt dort mit einer in der neuen", () => gast().doc(WO).set(erste({ punkte: 528, spielMs: 58999 })));
+  await darfNicht("Gast bringt danach eine in der alten", () => gast().doc(WO).set({ name: "Senn", punkte: 5963, versuche: 2, spielMs: 58999 + 57564, updatedAtMs: 2 }, { merge: true }));
+  await darf("Gast bringt danach eine in der neuen", () => gast().doc(WO).set({ name: "Senn", punkte: 3090, versuche: 2, spielMs: 58999 + 154232, updatedAtMs: 2 }, { merge: true }));
+  await darf("Eine kurze Fahrt zählt eine Runde, die Bestzahl bleibt", () => gast().doc(WO).set({ name: "Senn", punkte: 3090, versuche: 3, spielMs: 58999 + 154232 + 4000, updatedAtMs: 3 }, { merge: true }));
+}
+
 // --- Läufe im Turnier (geist.js) ----------------------------------------------
 // Der beste Lauf eines Spielers, für die, die im Turnier gegen ihn spielen.
 // Wie miniGeister, dazu die Uhr des Turniers – und nur, wer dort wirklich
