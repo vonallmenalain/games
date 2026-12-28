@@ -512,6 +512,8 @@
   // für die Datenbank verdichtet, bleiben sie am längsten im vollen Takt
   // (geist.js, packe) – fehlte dort jede zweite Probe, führe der Lauf beim
   // Anschauen anders als damals.
+  // auch: frühere Fassungen, deren Läufe sich noch anschauen lassen – nur,
+  // wenn die Runde selbst gleich geblieben ist (passtFassung).
   const ANSEHBAR = {
     vineSwing: { fassung: "s1", fest: true },
     tunnelFlight: { fassung: "t1", winkel: true },
@@ -835,7 +837,8 @@
     sparklers: { fassung: "w1", eingabe: "ab" },
     // Ohne Bremsen: a wie weit (Dezimeter, über alle Runden), b wo auf der Strasse (Zentimeter), c wohin in
     // den beiden Schritten gelenkt wurde (0 bis 8), dazu 9 × wie die Fahrt endete und 36 × die Laibe
-    noBrakes: { fassung: "o2", eingabe: "c" },
+    // Ohne Bremsen: o1 zählte zehnmal so viele Punkte, die Fahrt ist dieselbe.
+    noBrakes: { fassung: "o2", auch: ["o1"], eingabe: "c" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
@@ -881,6 +884,22 @@
     if (ANSEHBAR[spiel]) return ANSEHBAR[spiel];
     return ANSEHBAR_ZUEGE[spiel] ? { ...ANSEHBAR_ZUEGE[spiel], zuege: true } : null;
   }
+
+  // Ob sich ein Lauf dieser Fassung im heutigen Spiel anschauen lässt: aus der
+  // heutigen – oder aus einer früheren, die sich nur in den Punkten
+  // unterscheidet (auch). Nach einem Publish spielt ein Gerät seine erste Runde
+  // oft noch in der alten Fassung (service-worker.js liefert die Seite aus dem
+  // Speicher): So stand im Dezember 2026 im Wochencup ein Rekord von Ohne
+  // Bremsen, den niemand anschauen konnte.
+  // fassungsFrage ist, wonach cloud.js gefragt wird – "" heisst: nach allen.
+  const passtFassung = (spiel, level) => {
+    const art = ansehArt(spiel);
+    return Boolean(art) && (level === art.fassung || Boolean(art.auch?.includes(level)));
+  };
+  const fassungsFrage = (spiel) => {
+    const art = ansehArt(spiel);
+    return art && !art.auch ? art.fassung : "";
+  };
 
   // Wem sich im Multiplayer zuschauen lässt, wenn man selbst ausgeschieden
   // oder schon fertig ist: den Spielen oben, aus der Lage ihrer Figur, und denen, die ihre Züge
@@ -2246,32 +2265,29 @@
     return [...nachName.values()];
   }
 
-  // Ein Versuch im Turnier, der begonnen hat, aber nie ein Ergebnis brachte:
-  // offen, ohne Punkte, und sein Beginn liegt länger zurück, als eine Runde
-  // dauern kann. Im Turnier zählt ein Versuch, sobald die Runde beginnt
-  // (turnier.js, rundeBeginnt – cloud.js, turnierVersuch legt den Eintrag
-  // dann mit 0 Punkten an), und wer die Seite gleich wieder schliesst,
-  // bringt nie eines. Er hat nicht gespielt und steht deshalb in keiner Liste
-  // – vorher stand er dort für immer mit 0, im November 2026 sogar als
-  // «Rekord», als die Liste eines Spiels gerade geleert war. Der Versuch
-  // selbst bleibt gezählt (meinTurnierEintrag liest den Eintrag direkt).
+  // Im Turnier und im Wochencup steht in den Listen nur, wer eine Runde fertig
+  // gespielt und dabei Punkte gemacht hat. Ein Versuch zählt dort aber, sobald
+  // die Runde beginnt (turnier.js, rundeBeginnt – cloud.js, turnierVersuch legt
+  // den Eintrag dann mit 0 Punkten an): Sonst liesse sich dieselbe Aufgabe
+  // beliebig oft neu beginnen, bis sie passt. Wer nur kurz hineinschaut, die
+  // Runde nicht zu Ende spielt oder 0 Punkte macht, hat darum einen Eintrag,
+  // aber kein Ergebnis – und steht in keiner Liste, auch nicht, solange er
+  // seine erste Runde spielt («spielt gerade» kommt von anderswo: turnier.js,
+  // spielen). Der Versuch selbst bleibt gezählt (meinTurnierEintrag liest den
+  // Eintrag direkt).
   //
-  // Wer gerade seinen ersten Versuch spielt, sieht genauso aus: offen, 0
-  // Punkte. Der steht weiter da – mit «spielt gerade» (turnier.js) –, bis
-  // sein Beginn OFFEN_MS zurückliegt: so lange, wie cloud.js eine Runde
-  // höchstens zählt (RUNDE_MS). Ein Ergebnis von 0 ist ein Ergebnis: Ist der
-  // Versuch zu Ende (offen: false), steht die 0 da wie immer.
-  const OFFEN_MS = 30 * 60 * 1000;
-  const ohneErgebnis = (e, jetzt = Date.now()) => Boolean(e?.offen)
-    && !((Number(e.punkte) || 0) > 0)
-    && jetzt - (Number(e.updatedAtMs) || 0) > OFFEN_MS;
+  // Bis Dezember 2026 stand so ein Eintrag eine halbe Stunde lang mit 0 da, und
+  // eine 0 als Ergebnis für immer.
+  //
+  // Einen Eintrag aus einem Turnier erkennt man an offen (true oder false); die
+  // der Hall of Fame haben das Feld nicht.
+  const ohneErgebnis = (e) => typeof e?.offen === "boolean" && !((Number(e.punkte) || 0) > 0);
 
   // Die Rangfolge eines Spiels. Gleiche Punktzahl heisst gleicher Platz – und
   // der nächste überspringt so viele Plätze, wie sich geteilt haben. Wer
   // früher dort war, steht bei Gleichstand oben: Die Zahl war zuerst da.
   function rangliste(eintraege) {
-    const jetzt = Date.now();
-    const liste = verdichte(eintraege.filter((e) => !ohneErgebnis(e, jetzt))).sort((a, b) =>
+    const liste = verdichte(eintraege.filter((e) => !ohneErgebnis(e))).sort((a, b) =>
       (Number(b.punkte) || 0) - (Number(a.punkte) || 0)
       || (Number(a.updatedAtMs) || 0) - (Number(b.updatedAtMs) || 0)
       || a.name.localeCompare(b.name, "de"));
@@ -2543,7 +2559,7 @@
     for (const lauf of nachzusehen()) {
       const art = ansehArt(lauf.spiel);
       // Aus einer älteren Fassung des Spiels liesse er sich nicht abspielen.
-      if (!art || lauf.level !== art.fassung || !abspielbar(lauf.bahn, art) || lauf.bahn.length > (c.BAHN_MAX || 12000)) {
+      if (!art || !passtFassung(lauf.spiel, lauf.level) || !abspielbar(lauf.bahn, art) || lauf.bahn.length > (c.BAHN_MAX || 12000)) {
         erledigt(lauf);
         continue;
       }
@@ -2566,7 +2582,7 @@
       }
       const [oben] = await Promise.resolve(c.geister(lauf.spiel, [eintrag.spieler])).catch(() => []);
       const fehlt = !oben?.bahn || oben.punkte < lauf.punkte
-        || (oben.punkte === lauf.punkte && (oben.level !== art.fassung || !abspielbar(oben.bahn, art)));
+        || (oben.punkte === lauf.punkte && (!passtFassung(lauf.spiel, oben.level) || !abspielbar(oben.bahn, art)));
       if (!fehlt) {
         erledigt(lauf);
         continue;
@@ -2615,8 +2631,8 @@
     // cloud.js liest höchstens 25 auf einmal.
     const pakete = [];
     for (let i = 0; i < wer.length; i += 25) pakete.push(wer.slice(i, i + 25));
-    const gefunden = await Promise.all(pakete.map((paket) => Promise.resolve(cloud().geister(spiel, paket, art.fassung, { punkte })).catch(() => [])));
-    return gefunden.flat().filter((g) => g && abspielbar(g.bahn, art));
+    const gefunden = await Promise.all(pakete.map((paket) => Promise.resolve(cloud().geister(spiel, paket, fassungsFrage(spiel), { punkte })).catch(() => [])));
+    return gefunden.flat().filter((g) => g && passtFassung(spiel, g.level) && abspielbar(g.bahn, art));
   }
 
   /*
@@ -2642,9 +2658,9 @@
       if (aus) {
         const t = { ...(turnier || {}), id: aus };
         gefunden = (await Promise.all(wer.map((spieler) => Promise.resolve(cloud().turnierLauf
-          ? cloud().turnierLauf(t, spiel, spieler, { punkte: punkte[spieler], level: art.fassung })
+          ? cloud().turnierLauf(t, spiel, spieler, { punkte: punkte[spieler], level: fassungsFrage(spiel) })
           : null).catch(() => null))))
-          .filter((g) => g && g.level === art.fassung);
+          .filter((g) => g && passtFassung(spiel, g.level));
       } else {
         gefunden = (await abspielbareLaeufe(spiel, wer, { punkte })).filter((g) => g.punkte === punkte[g.spieler]);
       }
@@ -5943,7 +5959,7 @@
     farbe,
     listeFuer,
     TIERS, TIERS_VORGABE, TIERS_FERTIG, TIERS_FAVORITEN, tierVon, tierName, tierKurz, tierRang,
-    listeBauen, gezeigteEintraege, abspielbareLaeufe, ansehbareLaeufe, ansehenFuer, ansehArt, ANSEHBAR, ANSEHBAR_ZUEGE, ZUSCHAUBAR,
+    listeBauen, gezeigteEintraege, abspielbareLaeufe, ansehbareLaeufe, ansehenFuer, ansehArt, passtFassung, fassungsFrage, ANSEHBAR, ANSEHBAR_ZUEGE, ZUSCHAUBAR,
     geister,
     rangliste,
     marke,

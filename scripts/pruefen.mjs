@@ -413,6 +413,11 @@ for (const id of inRegeln) {
     /"listenStandMs"/.test(regeln.match(/function istSpieleListe[\s\S]*?hasOnly\(\[[^\]]*\]\)/)?.[0] || "")
     && /!\("listenStandMs" in d\) \|\| d\.listenStandMs is int/.test(regeln)
     && !/hasAll\(\[[^\]]*"listenStandMs"/.test(regeln));
+  pruefe("Im Turnier ist eine 0 kein Ergebnis: Liste und Adminbereich lassen sie weg (ohneErgebnis)",
+    /const ohneErgebnis = \(e\) => typeof e\?\.offen === "boolean" && !\(\(Number\(e\.punkte\) \|\| 0\) > 0\);/.test(lies("mini-games.js"))
+    && /const ohneErgebnis = \(e\) => !\(\(Number\(e\?\.punkte\) \|\| 0\) > 0\);/.test(adminJs));
+  pruefe("Ohne Bremsen: Die Regeln prüfen die Punkte gegen die Dauer – in der Hall of Fame und im Turnier (glaubhaft)",
+    /function glaubhaft\(spiel, punkte, ms\) \{\s*return spiel != "noBrakes"/.test(regeln) && (regeln.match(/glaubhaft\(request/g) || []).length === 3);
   pruefe("Die Startseite merkt sich den Stempel, wenn sie config/miniGames liest (konfig → merkeListenStand)",
     /function konfig\(\)[\s\S]*?merkeListenStand\(stand\)/.test(cloudJs));
   pruefe("Die Turnierseite fragt mit dem gemerkten Stand nur nach Geändertem (turnierHoeren, seit)",
@@ -1752,11 +1757,14 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     && cj.includes("if (gehoert(ewig) && ewig.punkte === zahl && ewig.ms >= vonMs && ewig.ms <= bisMs) return ewig;")
     && /turnierGeist, speichereTurnierGeist, turnierLauf,/.test(cj));
   pruefe("mini-games.js: Der ▶ in den Listen nur beim Lauf zur Zahl – im Turnier wie in der Hall of Fame",
-    /cloud\(\)\.turnierLauf\(t, spiel, spieler, \{ punkte: punkte\[spieler\], level: art\.fassung \}\)/.test(miniJs)
+    /cloud\(\)\.turnierLauf\(t, spiel, spieler, \{ punkte: punkte\[spieler\], level: fassungsFrage\(spiel\) \}\)/.test(miniJs)
+    && miniJs.includes(".filter((g) => g && passtFassung(spiel, g.level));")
+    && miniJs.includes("(level === art.fassung || Boolean(art.auch?.includes(level)))")
     && miniJs.includes("(await abspielbareLaeufe(spiel, wer, { punkte })).filter((g) => g.punkte === punkte[g.spieler])")
     && tj.includes("{ aus: t.id, turnier: t }") && /aus: t\.id,\s*turnier: t,/.test(tj));
   pruefe("geist.js: Zuschauen und Gegner nur mit dem Lauf zur Zahl (der Adminbereich darf auch einen früheren zeigen)",
-    /cloud\(\)\.turnierLauf\(t, spiel, spieler, \{ punkte: eintrag\.punkte, level: fassung \}\)/.test(gj)
+    /cloud\(\)\.turnierLauf\(t, spiel, spieler, \{ punkte: eintrag\.punkte, level: frage \}\)/.test(gj)
+    && gj.includes("if (geist && !passt(geist)) geist = null;")
     && gj.includes("if (eintrag && eintrag.punkte !== geist.punkte) geist = null;")
     && gj.includes("{ streng: !ausAdmin }")
     && /cloud\(\)\.turnierLauf\(t, spiel, eintrag\.spieler, \{ punkte: eintrag\.punkte, level: fassung \}\)/.test(gj));
@@ -1981,13 +1989,16 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     zh("2026-03-29T12:00:00Z") === Date.parse("2026-03-28T23:00:00Z") && zh("2026-03-30T12:00:00Z") === Date.parse("2026-03-29T22:00:00Z")
     && zh("2026-10-25T20:00:00Z") === Date.parse("2026-10-24T22:00:00Z") && zh("2026-12-15T22:59:00Z") === Date.parse("2026-12-14T23:00:00Z")
     && widget.mitternacht("America/Los_Angeles", Date.parse("2026-11-01T12:00:00Z")) === Date.parse("2026-11-01T07:00:00Z"));
-  const t0 = Date.parse("2026-12-15T12:00:00Z");
   const zwei = [
     { game: "a", name: "Ana", punkte: 10, updatedAtMs: 1 }, { game: "a", name: "Ben", punkte: 10, updatedAtMs: 2 }, { game: "a", name: "Cleo", punkte: 5, updatedAtMs: 3 },
     { game: "b", name: "Cleo", punkte: 8, updatedAtMs: 1 }, { game: "b", name: "Ana", punkte: 4, updatedAtMs: 2 },
   ];
-  const platz = widget.gesamtwertung({ spiele: ["a", "b"], wertung: "platz" }, zwei, [], t0);
-  const prozent = widget.gesamtwertung({ spiele: ["a", "b"], wertung: "prozent" }, zwei, [], t0);
+  const platz = widget.gesamtwertung({ spiele: ["a", "b"], wertung: "platz" }, zwei, []);
+  const prozent = widget.gesamtwertung({ spiele: ["a", "b"], wertung: "prozent" }, zwei, []);
+  const mitNullen = [...zwei, { game: "a", name: "Dora", punkte: 0, updatedAtMs: Date.now() }, { game: "b", name: "Ben", punkte: 0, updatedAtMs: 3 }];
+  pruefe("Widget: Wer nur begonnen oder 0 Punkte hat, steht in keiner Wertung (wie mini-games.js, ohneErgebnis)",
+    JSON.stringify(widget.rangliste(mitNullen.filter((e) => e.game === "b")).map((e) => e.name)) === JSON.stringify(["Cleo", "Ana"])
+    && JSON.stringify(widget.gesamtwertung({ spiele: ["a", "b"], wertung: "platz" }, mitNullen, [])) === JSON.stringify(platz));
   // Platz: Ana (1 und 2) 1,5; Ben (1) 1; Cleo (3 und 1) 2. Prozent: Ana
   // (100, 50) 75; Ben (100) 100; Cleo (50, 100) 75 – bei Gleichstand vorne,
   // wer mehr gespielt hat, gleicher Platz.
@@ -1995,7 +2006,7 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     JSON.stringify(platz.map((p) => [p.platz, p.name, p.wertText])) === JSON.stringify([[1, "Ben", "1"], [2, "Ana", "1,5"], [3, "Cleo", "2"]])
     && JSON.stringify(prozent.map((p) => [p.platz, p.name, p.wertText])) === JSON.stringify([[1, "Ben", "100"], [2, "Ana", "75"], [2, "Cleo", "75"]]));
   const mitAbend = widget.gesamtwertung({ spiele: ["a"], wertung: "punkte" }, zwei.filter((e) => e.game === "a"),
-    [{ id: "m1", gewicht: 2, endstand: [{ name: "Cleo", punkte: 30, platz: 1 }, { name: "Ana", punkte: 15, platz: 2 }] }, { id: "m2", gewicht: 0, endstand: [{ name: "Ben", punkte: 99, platz: 1 }] }], t0);
+    [{ id: "m1", gewicht: 2, endstand: [{ name: "Cleo", punkte: 30, platz: 1 }, { name: "Ana", punkte: 15, platz: 2 }] }, { id: "m2", gewicht: 0, endstand: [{ name: "Ben", punkte: 99, platz: 1 }] }]);
   pruefe(`Widget: Ein Multiplayer zählt mit seinem Gewicht, einer mit 0 gar nicht (${JSON.stringify(mitAbend)})`,
     JSON.stringify(mitAbend.map((p) => [p.platz, p.name, p.wertText])) === JSON.stringify([[1, "Cleo", "250"], [2, "Ana", "200"], [3, "Ben", "100"]]));
 

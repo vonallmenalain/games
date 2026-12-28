@@ -1774,18 +1774,22 @@
   // dann (admin.js, ansehenKnopf).
   async function ladeLauf(spiel, fassung, { spieler, aus, eben }, fest, mitZuegen = false, { streng = true } = {}) {
     if (eben) return ladeEben(spiel, fassung, fest, mitZuegen);
+    // Auch ein Lauf aus einer früheren Fassung, wenn die Runde gleich geblieben
+    // ist (mini-games.js, passtFassung) – der ▶ in der Liste gilt genauso.
+    const passt = (g) => g.level === fassung || Boolean(mini()?.passtFassung?.(spiel, g.level));
+    const frage = mini()?.fassungsFrage?.(spiel) === "" ? "" : fassung;
     let geist = null;
     if (aus) {
       const t = await vielleicht(() => cloud()?.turnier?.(aus));
       if (t && (t.ohneReplay || (t.verdeckt && window.LernappTurnier?.lage?.(t) !== "beendet"))) return { gesperrt: true };
       const eintrag = t && cloud()?.turnierLauf ? await vielleicht(() => cloud().meinTurnierEintrag?.(aus, { game: spiel, spieler })) : null;
       geist = eintrag
-        ? await vielleicht(() => cloud().turnierLauf(t, spiel, spieler, { punkte: eintrag.punkte, level: fassung }))
+        ? await vielleicht(() => cloud().turnierLauf(t, spiel, spieler, { punkte: eintrag.punkte, level: frage }))
         : await vielleicht(() => cloud()?.turnierGeist?.(aus, spiel, spieler));
-      if (geist && geist.level !== fassung) geist = null;
+      if (geist && !passt(geist)) geist = null;
     } else {
-      const gefunden = await vielleicht(() => cloud()?.geister?.(spiel, [spieler], fassung));
-      geist = (gefunden || [])[0] || null;
+      const gefunden = await vielleicht(() => cloud()?.geister?.(spiel, [spieler], frage));
+      geist = (gefunden || []).find(passt) || null;
       const eintrag = geist && streng ? await vielleicht(() => cloud()?.meinErgebnis?.(spiel, spieler)) : null;
       if (eintrag && eintrag.punkte !== geist.punkte) geist = null;
     }

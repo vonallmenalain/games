@@ -70,9 +70,6 @@ const VORLAUF_MS = 5 * MINUTE;
 const SPIELT_MS = 60 * 1000;
 const NACHLAUF_MS = 90 * 1000;
 const LIVE_ZEIGEN = 6;
-// Ein Versuch ohne Ergebnis zählt nach so langer Zeit nicht mehr
-// (mini-games.js, OFFEN_MS).
-const OFFEN_MS = 30 * MINUTE;
 const NAME_MAX = 24;
 const ZONE = "Europe/Zurich";
 
@@ -246,10 +243,11 @@ async function live(wocheId, jetzt) {
 // Die Rangliste eines Spiels: ein Name eine Zeile (sein bestes Ergebnis),
 // gleiche Zahl gleicher Platz, wer früher dort war, steht bei Gleichstand
 // oben – wie mini-games.js (rangliste, verdichte, ohneErgebnis).
-export function rangliste(eintraege, jetzt) {
+export function rangliste(eintraege) {
   const nachName = new Map();
   eintraege.forEach((e) => {
-    const ohneErgebnis = e.offen === true && !(zahl(e.punkte) > 0) && jetzt - zahl(e.updatedAtMs) > OFFEN_MS;
+    // Begonnen, aber nie fertig gespielt, oder 0 Punkte: kein Ergebnis.
+    const ohneErgebnis = !(zahl(e.punkte) > 0);
     const schluessel = namensSchluessel(e.name);
     if (ohneErgebnis || !schluessel) return;
     const bisher = nachName.get(schluessel);
@@ -265,7 +263,7 @@ export function rangliste(eintraege, jetzt) {
 // platz (Platz im Schnitt), prozent (Prozent des Besten im Schnitt) oder
 // punkte (die Wochenpunkte: die Prozente zusammengezählt über alle Spiele),
 // dazu die Multiplayer des Turniers mit ihrem Gewicht.
-export function gesamtwertung(t, eintraege, abende, jetzt) {
+export function gesamtwertung(t, eintraege, abende) {
   const spiele = t.nurLive ? [] : (Array.isArray(t.spiele) ? t.spiele : []);
   const live = (abende || []).filter((a) => a && zahl(a.gewicht) > 0 && Array.isArray(a.endstand) && a.endstand.length);
   const personen = new Map();
@@ -283,7 +281,7 @@ export function gesamtwertung(t, eintraege, abende, jetzt) {
     });
   });
   spiele.forEach((spiel) => {
-    const liste = rangliste(eintraege.filter((e) => e.game === spiel), jetzt);
+    const liste = rangliste(eintraege.filter((e) => e.game === spiel));
     const bester = liste.reduce((max, e) => Math.max(max, e.punkte), 0);
     liste.forEach((e) => { person(e.name).je[spiel] = { platz: e.platz, prozent: bester > 0 ? (e.punkte / bester) * 100 : 0 }; });
   });
@@ -314,12 +312,12 @@ async function wochencup(token, wocheId, jetzt) {
   if (!doc) return { id: wocheId, fehlt: true, spitze: [] };
   const t = felder(doc.fields);
   const [eintraege, abende] = await Promise.all([
-    sammlung(`/miniTurniere/${wocheId}/eintraege`, token, ["game", "name", "punkte", "offen", "updatedAtMs"]),
+    sammlung(`/miniTurniere/${wocheId}/eintraege`, token, ["game", "name", "punkte", "updatedAtMs"]),
     t.nurLive || (Array.isArray(t.spiele) && t.spiele.length)
       ? sammlung(`/miniTurniere/${wocheId}/live`, token, ["gewicht", "endstand"])
       : [],
   ]);
-  const wertung = gesamtwertung(t, eintraege, abende, jetzt);
+  const wertung = gesamtwertung(t, eintraege, abende);
   const kw = /^woche-\d{4}-(\d{2})$/.exec(wocheId)?.[1];
   return {
     id: wocheId,
