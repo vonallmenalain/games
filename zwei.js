@@ -166,7 +166,8 @@
     geladen: false,
     sitz: null,
     hoerer: null,
-    meldet: "",                 // Raum und Sitz, die sich gerade melden
+    leitung: 0,                 // die wievielte Verbindung (melden)
+    meldet: "",                 // Raum, Sitz und Leitung, die sich gerade melden
     beitrittVersucht: false,
     autoGesendet: "",
     // im Turnier: als Wartender gemeldet (der Raum), und wer der Liste
@@ -1038,6 +1039,7 @@
       db.ref(".info/serverTimeOffset").on("value", (s) => { S.versatz = Number(s.val()) || 0; });
       db.ref(".info/connected").on("value", (s) => {
         S.verbunden = s.val() === true;
+        if (S.verbunden) S.leitung += 1;
         // Nach einer Lücke ist die Meldung als Wartender weg (onDisconnect).
         if (!S.verbunden) S.offenGemeldet = "";
         if (S.verbunden && S.sitz && S.raum) melden();
@@ -1152,14 +1154,19 @@
   function melden() {
     const db = S.db;
     const ort = `${S.raum}/${S.sitz}`;
-    if (!db || !S.raum || !S.sitz || S.meldet === ort) return;
-    S.meldet = ort;
+    // Je Leitung einmal: Reisst sie mitten im Melden ab, antwortet auf das
+    // onDisconnect nie mehr jemand (die Bibliothek verwirft die Anfrage
+    // still). Wer darauf wartete, meldete sich nie wieder und stünde für
+    // immer als «weg».
+    const lauf = `${ort}/${S.leitung}`;
+    if (!db || !S.raum || !S.sitz || S.meldet === lauf) return;
+    S.meldet = lauf;
     const ref = db.ref(`partie/${ort}`);
     const wer = ich();
     ref.update({ online: true, name: wer.name || S.daten?.[S.sitz]?.name || "?", seit: TIMESTAMP() })
       .then(() => ref.onDisconnect().update({ online: false }))
-      .then(() => { if (S.meldet === ort) S.meldet = ""; dochDa(); })
-      .catch((fehler) => { if (S.meldet === ort) S.meldet = ""; console.warn("Melden ging nicht", fehler); });
+      .then(() => { if (S.meldet === lauf) S.meldet = ""; dochDa(); })
+      .catch((fehler) => { if (S.meldet === lauf) S.meldet = ""; console.warn("Melden ging nicht", fehler); });
   }
 
   /*

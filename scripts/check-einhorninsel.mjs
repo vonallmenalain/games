@@ -169,7 +169,9 @@ async function geraet(name, { viewport = { width: 1180, height: 820 }, stand = n
   }, { name, emulator: EMULATOR, stand });
   const seite = await kontext.newPage();
   seite.on("pageerror", (fehler) => fehlerAufSeite.push(`${name}: ${fehler.message || fehler}`));
-  seite.on("console", (n) => { if (n.type() === "error" && !/emulator/i.test(n.text())) fehlerAufSeite.push(`${name}: ${n.text()}`); });
+  // Fehlte das Netz, nimmt Firebase kurz den langsamen Weg (.lp), und dessen
+  // Hilfsrahmen meldet in Chromium ein veraltetes «unload» – nicht unseres.
+  seite.on("console", (n) => { if (n.type() === "error" && !/emulator/i.test(n.text()) && !/\/\.lp\?dframe=t/.test(n.location().url)) fehlerAufSeite.push(`${name}: ${n.text()} (${n.location().url})`); });
   return { name, kontext, seite, sitz: null };
 }
 const bild = async (g, name) => { if (BILDER) await g.seite.screenshot({ path: path.join(BILDER, `${name}.png`) }); };
@@ -607,6 +609,29 @@ async function ausJedemOrt() {
     delete document.visibilityState;
   });
   pruefe(await bis(async () => (await p.b.seite.evaluate(() => window.__neuVerbunden)) > 0 && (await online(p.raum, "b")) === true, { ms: 8000 }), "Nach dem Schlafen verbindet sich das Tablet frisch und ist wieder da");
+  // Reisst die Leitung mitten im Melden ab, kommt auf das onDisconnect nie
+  // eine Antwort. Trotzdem muss das Gerät sich danach wieder melden können.
+  await p.b.seite.evaluate(() => {
+    const db = window.firebase.database();
+    const Echt = Object.getPrototypeOf(db.ref("partie").onDisconnect());
+    const update = Echt.update;
+    window.__stumm = 0;
+    Echt.update = function stumm() { window.__stumm += 1; return new Promise(() => {}); };
+    window.__wiederEcht = () => { Echt.update = update; };
+  });
+  await db(`partie/${p.raum}/b/online`, { method: "PUT", body: "false" });
+  pruefe(await bis(() => p.b.seite.evaluate(() => window.__stumm > 0), { ms: 4000 }), "Das Gerät meldet sich und bekommt keine Antwort mehr");
+  await p.b.seite.evaluate(() => {
+    window.__wiederEcht();
+    const db = window.firebase.database();
+    db.goOffline();
+    db.goOnline();
+    db.ref(".info/connected").on("value", (x) => { window.__leitung = x.val(); });
+  });
+  pruefe(await bis(() => p.b.seite.evaluate(() => window.__leitung === true)), "Die Leitung steht wieder");
+  await warte(400);
+  await db(`partie/${p.raum}/b/online`, { method: "PUT", body: "false" });
+  pruefe(await bis(async () => (await online(p.raum, "b")) === true, { ms: 5000 }), "Auch nach einem Abriss mitten im Melden steht das Gerät wieder als da");
   for (const id of ["wald", "klinik", "tal", "flug", "schloss", "reitplatz"]) {
     const n = L.nummer(id);
     await zieh(p.a, `aR${n}-0-0`);

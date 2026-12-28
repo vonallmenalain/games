@@ -12893,7 +12893,9 @@ Verbindung ab, trägt die Datenbank selbst «weg» ein (`onDisconnect`). Schläf
 ein Tablet ein oder wird die App neu gestartet, merkt sie das aber manchmal
 erst, wenn das Gerät schon wieder verbunden ist – dann stünde «weg» nach «da»
 und bliebe stehen. Darum widerspricht jedes Gerät, das am Brett sitzt und
-sich selbst als weg liest. War die Seite länger als fünfzehn Sekunden zu,
+sich selbst als weg liest. Und es meldet sich je Leitung neu: Reisst sie
+mitten im Melden ab, verwirft das SDK die Anfrage, ohne je zu antworten – wer
+auf die Antwort wartete, meldete sich nie wieder. War die Seite länger als fünfzehn Sekunden zu,
 verbindet sie sich frisch; und ein Zug, bei dem die Leitung gerade abreisst,
 geht noch einmal hinaus.
 
