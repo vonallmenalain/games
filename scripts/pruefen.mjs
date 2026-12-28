@@ -3648,6 +3648,46 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     let gekippt = 0;
     for (const z of verboten) { try { if (L.geht(structuredClone(s0), z)) gekippt += 1; } catch { gekippt += 1; } }
     pruefe(`Einhorninsel: Unsinnige Züge gelten nicht und werfen nichts um (${gekippt} von ${verboten.length})`, gekippt === 0);
+
+    // Fehlt die andere, sitzt niemand fest: An jeder Stelle einer Partie hat
+    // jede für sich einen Zug, der weiterführt – bis auf die Insel, ohne dass
+    // die andere je etwas tut. Einmal ganz am Anfang, einmal mitten drin.
+    const weiterAllein = (p, sitz) => {
+      const s = p.s;
+      const f = s.figuren[sitz];
+      if (s.phase === "profil") return s.profil[sitz] ? `${sitz}K` : `${sitz}${L.profilText({})}`;
+      if (s.phase === "geschichte") return `${sitz}W${s.takt}`;
+      if (s.phase === "wahl") return s.bereit[sitz] ? `${sitz}K` : !f.name ? `${sitz}N2` : !f.maehne ? `${sitz}F3` : `${sitz}X`;
+      if (s.phase === "magie") { const frei = [0, 1, 2, 3, 4, 5].find((m) => !s.magien.a.includes(m) && !s.magien.b.includes(m)); return s.bereit[sitz] ? `${sitz}K` : s.magien[sitz].length < 3 ? `${sitz}T${frei}` : `${sitz}X`; }
+      return s.ergebnis ? `${sitz}I${s.takt}` : `${sitz}U${s.takt}`;
+    };
+    const roh = (saat) => { const s = L.anfang(saat, null); return { s, geht: (z) => L.geht(s, z) && L.anwenden(s, z) }; };
+    const fest = [];
+    let stellen = 0;
+    const hinaus = (p, sitz, wo) => { stellen += 1; for (let i = 0; i < 60 && p.s.phase !== "insel"; i += 1) if (!p.geht(weiterAllein(p, sitz))) break; if (p.s.phase !== "insel") fest.push(`${wo} (${sitz})`); };
+    for (const sitz of ["a", "b"]) {
+      hinaus(roh(11), sitz, "vor der Vorstellung");
+      const gross = L.leerFort().map((l) => l.map(() => 3));
+      for (let n = 1; n < L.WELTEN.length; n += 1) for (let e = 0; e < L.etappen(n); e += 1) { const p = frisch(n * 31 + e, null, gross); p.geht(`aR${n}-${e}-0`); p.geht("bJ"); hinaus(p, sitz, L.WELTEN[n].id); }
+      const m = frisch(17, null, gross);
+      m.geht("aP");
+      hinaus(m, sitz, "Magien neu verteilen");
+      const erst = frisch(23, null);
+      erst.geht(`aW${erst.s.takt}`);
+      hinaus(erst, sitz, "mitten im Prolog");
+    }
+    pruefe(`Einhorninsel: Fehlt die andere, führt von jeder Stelle ein Weg auf die Insel (${stellen} Stellen)${fest.length ? ` – fest: ${[...new Set(fest)].join(", ")}` : ""}`, stellen > 60 && fest.length === 0);
+    const vertreten = roh(29);
+    const papa = L.profilText({ name: 1, maehne: 3, magien: [0, 2, 4], fort: L.leerFort() });
+    const spaeter = L.leerFort().map((l, n) => l.map((_, e) => (n === 2 && e === 0 ? 2 : 0)));
+    const lena = L.profilText({ name: 5, maehne: 6, magien: [], fort: spaeter });
+    vertreten.geht(`a${papa}`);
+    const vorEilig = L.geht(vertreten.s, "bK");
+    vertreten.geht("aK");
+    const ohneSie = vertreten.s.phase === "insel" && vertreten.s.ersatz.b && vertreten.s.magien.b.join() === "1,3,5";
+    vertreten.geht(`b${lena}`);
+    pruefe("Einhorninsel: Wer später kommt, ist wieder sie selbst und bringt ihre Sterne mit – einmal",
+      !vorEilig && ohneSie && !vertreten.s.ersatz.b && vertreten.s.figuren.b.name === 5 && vertreten.s.figuren.b.maehne === 6 && vertreten.s.fort[2][0] === 2 && !L.geht(vertreten.s, `b${lena}`) && !L.geht(vertreten.s, "aK"));
     const zu = frisch(5, null, L.leerFort()).s;
     pruefe("Einhorninsel: Am Anfang sind nur Zauberwald und Heckenlabyrinth offen", [...Array(L.ANZAHL)].map((_, i) => i + 1).filter((n) => L.geht(zu, `aR${n}-0-0`)).join() === "1,2" && !L.geht(zu, "aR1-0-1"));
 

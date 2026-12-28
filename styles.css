@@ -17200,8 +17200,41 @@ body[data-page="einhorninsel"] { overscroll-behavior: none; }
 .ei.ist-flach .ei-punkt { width: 7px; height: 7px; }
 
 .ei-ausruf { position: absolute; z-index: 35; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(0.6); opacity: 0; pointer-events: none; }
-.ei-weg, .ei-meldung { position: absolute; z-index: 44; left: 50%; bottom: calc(14px + var(--vr-unten)); transform: translate(-50%, 30px); margin: 0; padding: 9px 18px; border-radius: 22px; background: rgba(53, 39, 90, 0.92); color: #fff; font-weight: 700; opacity: 0; transition: opacity 0.25s, transform 0.25s; pointer-events: none; }
-.ei-weg.ist-da, .ei-meldung:not(:empty) { opacity: 1; transform: translate(-50%, 0); }
+.ei-meldung { position: absolute; z-index: 44; left: 50%; bottom: calc(14px + var(--vr-unten)); transform: translate(-50%, 30px); margin: 0; padding: 9px 18px; border-radius: 22px; background: rgba(53, 39, 90, 0.92); color: #fff; font-weight: 700; opacity: 0; transition: opacity 0.25s, transform 0.25s; pointer-events: none; }
+.ei-meldung:not(:empty) { opacity: 1; transform: translate(-50%, 0); }
+
+/* Wenn die andere fehlt: wer, und wie es trotzdem weitergeht. In einem
+   offenen Haus (Stall, Sattlerei, Karte) braucht es sie nicht – dort stört
+   sie nur. */
+.ei-weg { position: absolute; z-index: 37; left: 50%; top: calc(94px + var(--safe-top)); transform: translate(-50%, -16px); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; width: max-content; max-width: calc(100vw - 20px); padding: 8px 12px 11px 18px; border-radius: 34px; background: var(--papier); box-shadow: 0 5px 0 var(--papier-tief), 0 16px 34px rgba(20, 10, 40, 0.5); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.25s, transform 0.25s, visibility 0.25s; }
+.ei-weg.ist-da { opacity: 1; visibility: visible; transform: translate(-50%, 0); pointer-events: auto; }
+.ei-weg-text { font-size: clamp(1rem, 2vw, 1.22rem); font-weight: 900; line-height: 1.15; padding: 4px 4px 4px 0; }
+.ei .ei-weg-knopf { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 4px 18px 4px 8px; border-radius: 30px; background: radial-gradient(circle at 38% 20%, #8fe37a, #37b24d 75%); color: #fff; font-size: clamp(0.98rem, 1.8vw, 1.14rem); font-weight: 900; line-height: 1.05; text-align: left; box-shadow: 0 5px 0 #23803a, inset 0 3px 0 rgba(255, 255, 255, 0.4); transition: transform 0.12s ease-out; }
+.ei .ei-weg-knopf:active { transform: translateY(3px) scale(0.98); }
+.ei .ei-weg-knopf.ist-heim { background: radial-gradient(circle at 38% 20%, #ffe08a, #f3a92f 78%); box-shadow: 0 5px 0 #b9760f, inset 0 3px 0 rgba(255, 255, 255, 0.5); color: var(--tinte); }
+.ei-weg-knopf > .ei-ding { width: 50px; }
+.ei-weg-knopf > .ei-pfeil { width: 26px; margin: 0 4px 0 12px; }
+.ei-paar { display: flex; }
+.ei-paar-tier { position: relative; flex: none; width: 50px; height: 50px; overflow: hidden; border-radius: 50%; background: linear-gradient(#ffeef6, #f9c4da); box-shadow: 0 0 0 3px #fff; }
+.ei-paar-tier.ist-1 { margin-left: -12px; background: linear-gradient(#fff1e0, #f9cfa4); }
+.ei-paar-tier .ei-einhorn { position: absolute; width: 190%; left: -92%; top: -24%; }
+.ei-paar-tier .ei-einhorn.ist-links { left: 2%; }
+.ei-frage-bild .ei-paar { justify-content: center; }
+.ei-frage-bild .ei-paar-tier { width: 74px; height: 74px; }
+.ei.ist-hochkant .ei-weg { top: calc(144px + var(--safe-top)); padding: 8px 10px 11px; }
+.ei.ist-hochkant .ei-weg-text { flex: 1 0 100%; text-align: center; padding: 2px 6px; }
+.ei.ist-hochkant .ei-weg-knopf { min-height: 50px; gap: 6px; padding: 3px 13px 3px 6px; font-size: 1rem; }
+.ei.ist-hochkant .ei-weg-knopf > .ei-ding, .ei.ist-hochkant .ei-weg-knopf .ei-paar-tier { width: 40px; }
+.ei.ist-hochkant .ei-weg-knopf .ei-paar-tier { height: 40px; }
+.ei.ist-flach .ei-weg { top: calc(60px + var(--safe-top)); padding: 5px 10px 8px 14px; }
+.ei.ist-flach .ei-weg-knopf { min-height: 48px; }
+.ei.ist-flach .ei-weg-knopf > .ei-ding, .ei.ist-flach .ei-weg-knopf .ei-paar-tier { width: 40px; }
+.ei.ist-flach .ei-weg-knopf .ei-paar-tier { height: 40px; }
+.ei.ist-buch .ei-weg { top: calc(14px + var(--safe-top)); }
+.ei.ist-offen .ei-weg { opacity: 0; visibility: hidden; pointer-events: none; }
+/* Wer schon ruft, wartet auf dieselbe: eine Tafel genügt. */
+.ei.hat-weg .ei-ruf.ist-meins { display: none; }
+.ei:not(.hat-weg) .ei-linkknopf { display: none; }
 
 /* Auf einem einzigen Gerät: Wer schaut gerade? */
 .ei.ist-flach.ist-allein:not([data-szene="flug"], .ist-buch, .ist-frei) .ei-feld { left: calc(66px + var(--safe-left)); }
