@@ -17148,8 +17148,8 @@ body[data-page="einhorninsel"] { overscroll-behavior: none; }
 .ei-grund-bild.ist-grau { filter: grayscale(0.9) brightness(0.92); }
 .ei-grund-bild.ist-weich.ist-dunkel.ist-grau { filter: blur(12px) brightness(0.45) grayscale(0.9); }
 
-.ei-feld { position: absolute; left: var(--safe-left); right: var(--safe-right); top: calc(88px + var(--safe-top)); bottom: var(--vr-unten); }
-.ei.ist-hochkant .ei-feld { top: calc(146px + var(--safe-top)); }
+.ei-feld { position: absolute; left: calc(var(--safe-left) + var(--weg-breit, 0px)); right: var(--safe-right); top: calc(88px + var(--safe-top) + var(--weg-hoch, 0px)); bottom: var(--vr-unten); }
+.ei.ist-hochkant .ei-feld { top: calc(146px + var(--safe-top) + var(--weg-hoch, 0px)); }
 .ei.ist-flach .ei-feld { top: calc(58px + var(--safe-top)); }
 .ei.ist-buch .ei-feld { top: 0; bottom: 0; left: 0; right: 0; }
 .ei[data-szene="ende"] .ei-feld, .ei[data-szene="profil"] .ei-feld { top: calc(56px + var(--safe-top)); }
@@ -17221,16 +17221,24 @@ body[data-page="einhorninsel"] { overscroll-behavior: none; }
 .ei-paar-tier .ei-einhorn.ist-links { left: 2%; }
 .ei-frage-bild .ei-paar { justify-content: center; }
 .ei-frage-bild .ei-paar-tier { width: 74px; height: 74px; }
-.ei.ist-hochkant .ei-weg { top: calc(144px + var(--safe-top)); padding: 8px 10px 11px; }
-.ei.ist-hochkant .ei-weg-text { flex: 1 0 100%; text-align: center; padding: 2px 6px; }
-.ei.ist-hochkant .ei-weg-knopf { min-height: 50px; gap: 6px; padding: 3px 13px 3px 6px; font-size: 1rem; }
-.ei.ist-hochkant .ei-weg-knopf > .ei-ding, .ei.ist-hochkant .ei-weg-knopf .ei-paar-tier { width: 40px; }
-.ei.ist-hochkant .ei-weg-knopf .ei-paar-tier { height: 40px; }
-.ei.ist-flach .ei-weg { top: calc(60px + var(--safe-top)); padding: 5px 10px 8px 14px; }
-.ei.ist-flach .ei-weg-knopf { min-height: 48px; }
-.ei.ist-flach .ei-weg-knopf > .ei-ding, .ei.ist-flach .ei-weg-knopf .ei-paar-tier { width: 40px; }
-.ei.ist-flach .ei-weg-knopf .ei-paar-tier { height: 40px; }
+.ei.ist-hochkant .ei-weg { flex-wrap: nowrap; gap: 8px; padding: 6px 8px 9px 14px; border-radius: 28px; }
+.ei.ist-hochkant .ei-weg-text { flex: 0 1 auto; min-width: 74px; padding: 2px 0; font-size: clamp(0.92rem, 2.3vw, 1.22rem); }
+.ei.ist-hochkant .ei-weg-knopf { flex: none; min-height: 48px; gap: 6px; padding: 3px 12px 3px 5px; font-size: clamp(0.92rem, 2.2vw, 1.14rem); }
+.ei.ist-hochkant .ei-weg-knopf > span:last-child { max-width: min-content; }
+.ei.ist-hochkant .ei-weg-knopf > .ei-ding, .ei.ist-hochkant .ei-weg-knopf .ei-paar-tier { width: 38px; }
+.ei.ist-hochkant .ei-weg-knopf .ei-paar-tier { height: 38px; }
+.ei.ist-flach .ei-weg { padding: 4px 8px 7px 14px; }
+.ei.ist-flach .ei-weg-knopf { min-height: 46px; }
+.ei.ist-flach .ei-weg-knopf > .ei-ding, .ei.ist-flach .ei-weg-knopf .ei-paar-tier { width: 38px; }
+.ei.ist-flach .ei-weg-knopf .ei-paar-tier { height: 38px; }
+/* Quer auf dem Handy ist die Höhe knapp: eine Spalte links statt einer Zeile. */
+.ei.ist-wegspalte .ei-weg { left: calc(6px + var(--safe-left)); top: calc(66px + var(--safe-top)); transform: translateX(-12px); flex-flow: column nowrap; gap: 7px; width: 111px; padding: 8px 5px 11px; border-radius: 24px; }
+.ei.ist-wegspalte .ei-weg.ist-da { transform: none; }
+.ei.ist-wegspalte .ei-weg-text { padding: 0 2px; font-size: 0.92rem; text-align: center; text-wrap: balance; }
+.ei.ist-wegspalte .ei-weg-knopf { flex-direction: column; justify-content: center; gap: 5px; width: 100%; padding: 6px 2px 7px; border-radius: 20px; font-size: 0.88rem; text-align: center; white-space: nowrap; }
+.ei.ist-wegspalte .ei-weg-knopf > .ei-pfeil { margin: 4px 0; }
 .ei.ist-buch .ei-weg { top: calc(14px + var(--safe-top)); }
+.ei.ist-buch.ist-hochkant .ei-weg { top: calc(62px + var(--safe-top)); }
 .ei.ist-offen .ei-weg { opacity: 0; visibility: hidden; pointer-events: none; }
 /* Wer schon ruft, wartet auf dieselbe: eine Tafel genügt. */
 .ei.hat-weg .ei-ruf.ist-meins { display: none; }
@@ -17430,6 +17438,8 @@ canvas.ei-auf-seite.ist-links { transform: none; scale: -1 1; }
 .ei.ist-flach .ei-kueche { grid-template-columns: auto 1fr; align-items: end; }
 .ei.ist-flach .ei-regal { order: 0; width: 100%; padding: 6px; gap: 5px; grid-template-columns: repeat(4, 1fr); }
 .ei.ist-flach .ei-kessel { width: calc(var(--h) * 0.42); }
+.ei.ist-wegspalte .ei-klinik.ist-arzt { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); padding-left: 4px; }
+.ei.ist-wegspalte .ei-kessel { width: min(calc(var(--h) * 0.42), calc(var(--w) * 0.17)); }
 .ei.ist-flach .ei-buch { flex-direction: row; }
 .ei.ist-flach .ei-buch-papier { width: min(calc(var(--w) - 160px), calc((var(--h) - 14px) * 1.415)); }
 .ei.ist-flach .ei-reiter { flex-direction: column; flex-wrap: wrap; max-height: 100%; gap: 6px; margin: 0; }
@@ -17489,6 +17499,7 @@ canvas.ei-auf-seite.ist-links { transform: none; scale: -1 1; }
 .ei-taste .ei-ding { width: 100%; }
 .ei-taste:active { transform: translateY(4px); }
 .ei-taste.ist-froh { background: #fff0b8 !important; }
+.ei.hat-weg .ei-tasten { width: min(100%, calc(var(--h) * 0.78), 620px); }
 .ei.ist-flach .ei-tor { flex-direction: row; }
 .ei.ist-flach .ei-portal { width: calc(var(--h) * 0.72); }
 .ei.ist-flach .ei-tor-unten { width: auto; }
@@ -17530,6 +17541,7 @@ canvas.ei-auf-seite.ist-links { transform: none; scale: -1 1; }
 .ei.ist-flach .ei-dorfzahl > span { width: 36px; }
 .ei-flug-los { position: absolute; left: 50%; top: 58%; width: 124px; height: 124px; translate: -50% -50%; animation: ei-puls 1.4s ease-in-out infinite; }
 .ei.ist-flach .ei-flug-los { width: 92px; height: 92px; }
+.ei.hat-weg .ei-flug-los { top: max(58%, calc(var(--weg-unten, 0px) + 72px)); }
 
 /* --- Das Schloss ------------------------------------------------------------------------- */
 .ei-turm { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 6px 12px 12px; }
@@ -17619,6 +17631,7 @@ canvas.ei-auf-seite.ist-links { transform: none; scale: -1 1; }
 .ei.ist-flach .ei-buntfenster.ist-6 { width: calc(var(--h) * 1.24); }
 .ei.ist-flach .ei-scherben { width: min(38%, 300px); grid-template-columns: repeat(3, 1fr); }
 .ei.ist-hochkant .ei-scherben { grid-template-columns: repeat(3, 1fr); width: min(100%, 300px, calc(var(--h) * 0.44)); padding: 10px; }
+.ei.ist-hochkant.hat-weg .ei-scherben { grid-template-columns: repeat(4, 1fr); width: min(100%, 320px, calc(var(--h) * 0.6)); }
 
 .ei-saal { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; padding: 0 12px 14px; }
 .ei-graumel { position: relative; width: min(calc(var(--h) * 0.52), calc(var(--w) * 0.62), 380px); aspect-ratio: 1; animation: ei-schweb 3.4s ease-in-out infinite; }
@@ -17659,7 +17672,7 @@ body[data-page="einhorninsel"] .vr-stufen { grid-template-columns: 1fr; }
 .ei-welt-bild { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .ei-hud { position: absolute; inset: 0; pointer-events: none; }
 .ei-hud > * { pointer-events: auto; }
-.ei-hud-oben { position: absolute; top: calc(86px + var(--safe-top)); left: calc(12px + var(--safe-left)); right: calc(12px + var(--safe-right)); display: flex; align-items: center; gap: 8px; pointer-events: none !important; }
+.ei-hud-oben { position: absolute; top: max(calc(86px + var(--safe-top)), var(--weg-unten, 0px)); left: calc(12px + var(--safe-left)); right: calc(12px + var(--safe-right)); display: flex; align-items: center; gap: 8px; pointer-events: none !important; }
 .ei-hud-herzen, .ei-hud-ziel, .ei-hud-geld { display: flex; align-items: center; gap: 3px; height: 38px; padding: 0 11px; border-radius: 19px; background: rgba(48, 34, 84, 0.62); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.16); }
 .ei-hud-herzen i { width: 21px; height: 21px; background: rgba(255, 255, 255, 0.28); clip-path: path("M10.5 19.500C-3.500 9.500 2 1.500 6.500 1.500c2.200 0 3.500 1.500 4 3 .5-1.500 1.800-3 4-3 4.500 0 10 8-4 18z"); }
 .ei-hud-herzen i.ist-voll { background: linear-gradient(#ff8fb0, #ee3f73); }
@@ -17699,8 +17712,8 @@ body[data-page="einhorninsel"] .vr-stufen { grid-template-columns: 1fr; }
 .ei-hud-pfeil.ist-ruf { animation: ei-magieruf 0.4s ease-in-out 5; }
 .ei-welt.ist-pause .ei-hud { opacity: 0; pointer-events: none; }
 .ei-welt.ist-pause .ei-hud * { pointer-events: none; }
-.ei.ist-flach .ei-hud-oben { top: calc(56px + var(--safe-top)); }
-.ei.ist-hochkant .ei-hud-oben { top: calc(142px + var(--safe-top)); flex-wrap: wrap; }
+.ei.ist-flach .ei-hud-oben { top: max(calc(56px + var(--safe-top)), var(--weg-unten, 0px)); }
+.ei.ist-hochkant .ei-hud-oben { top: max(calc(142px + var(--safe-top)), var(--weg-unten, 0px)); flex-wrap: wrap; }
 .ei.ist-hochkant .ei-hud-oben { gap: 6px; }
 .ei.ist-hochkant :is(.ei-hud-herzen, .ei-hud-ziel, .ei-hud-geld) { height: 34px; padding: 0 9px; }
 .ei.ist-hochkant .ei-hud-herzen i { width: 18px; height: 18px; clip-path: path("M9 16.700C-3 8.100 1.700 1.300 5.600 1.300c1.900 0 3 1.300 3.400 2.600.4-1.300 1.500-2.600 3.400-2.600 3.900 0 8.600 6.800-3.400 15.400z"); }
@@ -17806,15 +17819,15 @@ body[data-page="einhorninsel"] .vr-stufen { grid-template-columns: 1fr; }
 .ei-ortschild-los { width: 66px; height: 66px; }
 .ei-ortschild.ist-zu .ei-ortschild-los { background: #8d86a3 !important; box-shadow: 0 5px 0 #5f5877 !important; }
 .ei-ortschild.ist-zu .ei-ortschild-bild { filter: grayscale(0.8); }
-.ei-kartenknopf { position: absolute; z-index: 11; right: calc(12px + var(--safe-right)); top: calc(134px + var(--safe-top)); width: 60px; height: 60px; border-radius: 50%; background: rgba(255, 248, 232, 0.94) !important; box-shadow: 0 4px 0 var(--papier-tief), 0 8px 16px rgba(20, 10, 40, 0.35); }
+.ei-kartenknopf { position: absolute; z-index: 11; right: calc(12px + var(--safe-right)); top: max(calc(134px + var(--safe-top)), calc(var(--weg-unten, 0px) + 46px)); width: 60px; height: 60px; border-radius: 50%; background: rgba(255, 248, 232, 0.94) !important; box-shadow: 0 4px 0 var(--papier-tief), 0 8px 16px rgba(20, 10, 40, 0.35); }
 .ei-kartenknopf .ei-ding { width: 84%; margin: 6% 8%; }
 .ei-kartenknopf:active { transform: translateY(3px); }
-.ei-linkknopf { position: absolute; z-index: 11; right: calc(12px + var(--safe-right)); top: calc(206px + var(--safe-top)); min-height: 44px; padding: 8px 16px !important; border-radius: 22px; background: rgba(53, 39, 90, 0.8) !important; color: #fff !important; font-weight: 800 !important; }
-.ei.ist-hochkant .ei-kartenknopf { top: calc(188px + var(--safe-top)); }
-.ei.ist-hochkant .ei-linkknopf { top: calc(258px + var(--safe-top)); }
+.ei-linkknopf { position: absolute; z-index: 11; right: calc(12px + var(--safe-right)); top: max(calc(206px + var(--safe-top)), calc(var(--weg-unten, 0px) + 116px)); min-height: 44px; padding: 8px 16px !important; border-radius: 22px; background: rgba(53, 39, 90, 0.8) !important; color: #fff !important; font-weight: 800 !important; }
+.ei.ist-hochkant .ei-kartenknopf { top: max(calc(188px + var(--safe-top)), calc(var(--weg-unten, 0px) + 42px)); }
+.ei.ist-hochkant .ei-linkknopf { top: max(calc(258px + var(--safe-top)), calc(var(--weg-unten, 0px) + 112px)); }
 .ei.ist-hochkant .ei-ortschild { bottom: calc(clamp(104px, 19vmin, 148px) + 96px + var(--vr-unten)); max-width: calc(100vw - 24px); width: max-content; }
-.ei.ist-flach .ei-kartenknopf { top: calc(100px + var(--safe-top)); width: 50px; height: 50px; }
-.ei.ist-flach .ei-linkknopf { top: calc(158px + var(--safe-top)); }
+.ei.ist-flach .ei-kartenknopf { top: max(calc(100px + var(--safe-top)), calc(var(--weg-unten, 0px) + 40px)); width: 50px; height: 50px; }
+.ei.ist-flach .ei-linkknopf { top: max(calc(103px + var(--safe-top)), calc(var(--weg-unten, 0px) + 43px)); right: calc(72px + var(--safe-right)); }
 .ei.ist-flach .ei-ortschild { max-width: 44vw; padding: 5px 8px 7px; gap: 8px; }
 .ei.ist-flach .ei-ortschild-bild { width: 52px; }
 .ei.ist-flach .ei-ortschild-text { font-size: 1rem; }
@@ -18109,14 +18122,14 @@ body[data-page="einhorninsel"] .vr-stufen { grid-template-columns: 1fr; }
 .ei-magietaste .ei-ding { width: 84%; margin: 8%; }
 .ei-magietaste:active { transform: translateY(4px) scale(0.95); }
 .ei-magietaste.ist-dran { animation: ei-puls 0.6s ease-in-out infinite; box-shadow: 0 0 0 4px var(--farbe), 0 0 0 11px #fff, 0 0 26px 14px var(--farbe); }
-.ei-ritt-stand { position: absolute; z-index: 7; left: calc(12px + var(--safe-left)); top: calc(66px + var(--safe-top)); display: flex; gap: 10px; pointer-events: none; }
+.ei-ritt-stand { position: absolute; z-index: 7; left: calc(12px + var(--safe-left)); top: max(calc(66px + var(--safe-top)), var(--weg-unten, 0px)); display: flex; gap: 10px; pointer-events: none; }
 .ei-ritt-fehler { position: relative; display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 14px 0 60px; border-radius: 23px; background: rgba(48, 34, 84, 0.74); color: #fff; font-size: 1.3rem; font-weight: 900; }
 .ei-ritt-fehler::after { content: ""; width: 15px; height: 15px; background: #ff8a7a; clip-path: polygon(20% 6%, 50% 36%, 80% 6%, 94% 20%, 64% 50%, 94% 80%, 80% 94%, 50% 64%, 20% 94%, 6% 80%, 36% 50%, 6% 20%); }
 .ei-ritt-fehler .ei-einhorn { position: absolute; left: 2px; top: -6px; width: 56px; }
-.ei.ist-hochkant .ei-ritt-stand { top: calc(142px + var(--safe-top)); }
+.ei.ist-hochkant .ei-ritt-stand { top: max(calc(142px + var(--safe-top)), var(--weg-unten, 0px)); }
 .ei.ist-hochkant .ei-ritt.ist-allein .ei-ritt-magien { gap: 8px; }
 .ei.ist-hochkant .ei-ritt.ist-allein .ei-magietaste { width: min(56px, 14vw); }
-.ei.ist-flach .ei-ritt-stand { top: calc(58px + var(--safe-top)); }
+.ei.ist-flach .ei-ritt-stand { top: max(calc(58px + var(--safe-top)), var(--weg-unten, 0px)); }
 .ei.ist-flach .ei-ritt-fehler { height: 38px; font-size: 1.05rem; }
 
 /* --- Mehr Plätze in den Knobel-Orten -------------------------------------------------------------------- */

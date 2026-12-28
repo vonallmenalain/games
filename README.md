@@ -12856,6 +12856,11 @@ zweite Tablet seinen Spielstand schickte – ohne einen einzigen Knopf):
   weitergeht (`wegZeigen` in `einhorninsel.js`): «Zur Insel» aus jedem Ort,
   «Allein weiter» mit beiden Einhörnern auf diesem Gerät. Der Raum bleibt
   offen, und was man allein schafft, zählt danach auch zu zweit.
+- Die Tafel verdeckt nichts. Sie hat ihren eigenen Platz unter der
+  Sprechblase (`wegPlatz`), quer auf dem Handy als Spalte links, und die
+  Szene bekommt den Rest; auf der Insel und in der freien Welt rücken die
+  Anzeigen und Knöpfe am Rand darunter. Vorher lag der Hinweis unten über
+  dem Bild, zum Beispiel über dem Haken bei den Magien.
 - Wo sonst beide fertig sein müssen – Spielstand, Name und Mähne, Magien –,
   geht es auch ohne sie (Zug «aK»): die Spielstände von selbst nach ein paar
   Sekunden, das Wählen mit «Schon weiter». Sie ist solange vertreten
@@ -12868,7 +12873,8 @@ zweite Tablet seinen Spielstand schickte – ohne einen einzigen Knopf):
   Menü. Zweimal getippt, kommt man immer hinaus.
 
 `pruefen.mjs` geht dafür von jeder Etappe und jeder Wahl aus allein bis auf
-die Insel, `check-einhorninsel.mjs 8` macht es im Browser.
+die Insel, `check-einhorninsel.mjs 8` macht es im Browser; Teil 9 misst an jeder
+Stelle auf sieben Bildschirmgrössen, dass nichts unter der Tafel liegt.
 
 *Die freie Welt* ist eine Karte aus Zeichen (`einhorninsel-karten.js`; was
 sie heissen, steht oben in `einhorninsel-welt.js`). Was dort geschieht, steht nicht in der

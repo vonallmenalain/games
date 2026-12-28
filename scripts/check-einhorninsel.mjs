@@ -18,12 +18,14 @@
  *   8. Die andere fehlt: In jedem Ort und an jeder Stelle, an der sonst beide
  *      fertig sein müssen, führt ein Tipp weiter – und kommt sie zurück,
  *      geht es zusammen weiter.
+ *   9. Die Tafel dazu verdeckt nirgends etwas, auf keinem Bildschirm: kein
+ *      Knopf, keine Anzeige und keine Sprechblase liegt darunter.
  *
  * Wer was sieht und welcher Zug richtig ist, weiss einhorninsel-loesung.mjs;
  * durch die freie Welt führt auf jedem Gerät ein Automat das eigene Einhorn
  * (einhorninsel-automat.mjs).
  *
- * Aufruf:  node scripts/check-einhorninsel.mjs [1 2 3 4 5 6 7 8]
+ * Aufruf:  node scripts/check-einhorninsel.mjs [1 2 3 4 5 6 7 8 9]
  *          (npm run pruefen:einhorninsel)
  * Nötig:   wie bei check-zwei.mjs. BILDER=<ordner> legt Bilder dort ab.
  */
@@ -64,7 +66,7 @@ const PORT = Number(process.env.PORT || 4297);
 const BASIS = `http://127.0.0.1:${PORT}`;
 const BILDER = process.env.BILDER || "";
 if (BILDER) mkdirSync(BILDER, { recursive: true });
-const TEILE = process.argv.slice(2).length ? process.argv.slice(2) : ["1", "2", "3", "4", "5", "6", "7", "8"];
+const TEILE = process.argv.slice(2).length ? process.argv.slice(2) : ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 const befunde = [];
 let geprueft = 0;
@@ -584,6 +586,48 @@ const geht8 = (g) => g.seite.goto("about:blank");
 const kommt = async (g, raum) => { await g.seite.goto(`${BASIS}/einhorninsel?raum=${raum}`); await bis(async () => (await lage(g)).sitz !== null); };
 const online = async (raum, sitz) => (await db(`partie/${raum}/${sitz}/online`)).json();
 
+/*
+ * Die Tafel verdeckt nichts: keinen Knopf, keine Sprechblase, keine Anzeige –
+ * und wo die Szene ihr Platz macht, bleibt jeder Knopf im Bild und frei.
+ * Gemessen auf Tablets und Handys, hoch und quer.
+ */
+const GROESSEN = [[1180, 820], [1024, 768], [820, 1180], [390, 844], [360, 640], [844, 390], [667, 375]];
+const imWeg = (g) => g.seite.evaluate(() => {
+  const ei = document.querySelector(".ei");
+  const tafel = ei?.querySelector(".ei-weg.ist-da");
+  if (!tafel) return ["keine Tafel"];
+  const t = tafel.getBoundingClientRect();
+  const raus = t.left < 0 || t.top < 0 || t.right > innerWidth + 1 || t.bottom > innerHeight ? ["die Tafel ragt hinaus"] : [];
+  const name = (k) => (k.getAttribute("aria-label") || k.className || k.tagName).slice(0, 30);
+  const zuSehen = (k) => {
+    if (k.closest("[inert]") || getComputedStyle(k).visibility === "hidden") return false;
+    for (let e = k; e; e = e.parentElement) if (Number(getComputedStyle(e).opacity) < 0.05) return false;
+    return true;
+  };
+  for (const k of document.querySelectorAll("button, a, .ei-sagt, .ei-hud-herzen, .ei-hud-ziel, .ei-hud-geld, .ei-ritt-fehler, .ei-schild")) {
+    const q = k.getBoundingClientRect();
+    if (q.width < 4 || q.height < 4 || tafel.contains(k) || !zuSehen(k)) continue;
+    if (Math.min(q.right, t.right) - Math.max(q.left, t.left) > 3 && Math.min(q.bottom, t.bottom) - Math.max(q.top, t.top) > 3) raus.push(`${name(k)} liegt unter der Tafel`);
+    if (k.tagName !== "BUTTON" || k.disabled || !ei.contains(k) || getComputedStyle(k).pointerEvents === "none") continue;
+    if (q.top < -6 || q.left < -6 || q.bottom > innerHeight + 6 || q.right > innerWidth + 6) { raus.push(`${name(k)} ragt aus dem Bild`); continue; }
+    const oben = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)?.closest("button");
+    if (oben && oben !== k) raus.push(`${name(k)} liegt unter ${name(oben)}`);
+  }
+  return raus;
+});
+async function nichtsVerdeckt(g, wo) {
+  const vorher = g.seite.viewportSize();
+  const befund = [];
+  for (const [width, height] of GROESSEN) {
+    await g.seite.setViewportSize({ width, height });
+    let da = [];
+    await bis(async () => { da = await imWeg(g); return !da.length; }, { ms: 2500, schritt: 150 });
+    if (da.length) befund.push(`${width}×${height}: ${[...new Set(da)].slice(0, 4).join(", ")}`);
+  }
+  await g.seite.setViewportSize(vorher);
+  pruefe(!befund.length, `${wo}: Die Tafel verdeckt nichts, und alles bleibt erreichbar (${befund.join(" / ")})`);
+}
+
 // Aus jedem Ort führt ein Tipp auf die Insel, auch wenn die andere weg ist.
 async function ausJedemOrt() {
   const p = await paar(["Noe", "Lou"], { bis: 12 });
@@ -764,17 +808,63 @@ async function alleinWeiter() {
   pruefe(await bis(async () => !(await sichtbar(p.a, ".ei-weg.ist-da")) && (await online(p.raum, "a")) === true), "Ist das Netz wieder da, geht es zusammen weiter");
   await zu2(p);
 }
+// An jeder Stelle, wo die Tafel stehen kann, auf jedem Bildschirm: am Anfang
+// (Geschichte, Name, Mähne, Magien), auf der Insel und in jeder Aufgabe.
+async function platzAmAnfang() {
+  const p = await paar(["Pia", "Tim"]);
+  await geht8(p.b);
+  await bis(() => sichtbar(p.a, ".ei-weg.ist-da"), { ms: 20000 });
+  await nichtsVerdeckt(p.a, "Geschichte");
+  await bis(async () => { const { s } = await lage(p.a); if (s.phase === "geschichte") await zieh(p.a, `aW${s.takt}`); return s.phase === "wahl"; }, { ms: 30000, schritt: 250 });
+  await nichtsVerdeckt(p.a, "Name");
+  await klick(p.a, ".ei-wahl.ist-1 .ei-name-knopf:nth-child(4)");
+  await klick(p.a, '[data-farbe="2"]');
+  await nichtsVerdeckt(p.a, "Mähne");
+  await klick(p.a, ".ei-tafel .ei-los");
+  await bis(() => sichtbar(p.a, ".ei-weg.ist-da .ist-weiter"));
+  await nichtsVerdeckt(p.a, "Bereit");
+  await klick(p.a, ".ei-weg .ist-weiter");
+  await bis(async () => (await phase(p.a)) === "magie");
+  for (const m of [1, 3, 5]) await klick(p.a, `.ei-magiestein.ist-m${m}`);
+  await nichtsVerdeckt(p.a, "Magien wählen");
+  await foto(p.a, "8-magien");
+  await klick(p.a, ".ei-magielos");
+  pruefe(await bis(async () => (await phase(p.a)) === "insel"), "Der Haken unter den Magien ist frei: weiter auf die Insel");
+  await nichtsVerdeckt(p.a, "Insel");
+  await zu2(p);
+}
+async function platzInDenOrten(namen, stellen) {
+  const p = await paar(namen, { bis: 12 });
+  for (const [id, e] of stellen) {
+    await zieh(p.a, `aR${L.nummer(id)}-${e}-0`);
+    await bis(async () => (await lage(p.b)).s?.ruft);
+    await zieh(p.b, "bJ");
+    await bis(async () => (await phase(p.a)) === "kapitel");
+    await geht8(p.b);
+    await bis(() => sichtbar(p.a, ".ei-weg.ist-da .ist-heim"), { ms: 20000 });
+    await nichtsVerdeckt(p.a, `${id} ${e + 1}`);
+    await zieh(p.a, `aU${(await lage(p.a)).s.takt}`);
+    await kommt(p.b, p.raum);
+    await bis(async () => (await phase(p.a)) === "insel" && (await phase(p.b)) === "insel");
+  }
+  await zu2(p);
+}
 async function teil8() {
   await Promise.all([ausJedemOrt(), frischePartie()]);
   await Promise.all([allererstesMal(), alleinWeiter()]);
 }
+async function teil9() {
+  const orte = [["wald", 0], ["klinik", 0], ["klinik", 1], ["klinik", 2], ["reitplatz", 0], ["flug", 0]];
+  const raetsel = [["tal", 0], ["tal", 1], ["tal", 2], ["schloss", 0], ["schloss", 1], ["schloss", 2], ["schloss", 3]];
+  await Promise.all([platzAmAnfang(), platzInDenOrten(["Lia", "Leo"], orte), platzInDenOrten(["Nia", "Jan"], raetsel)]);
+}
 
-const ALLE = { 1: teil1, 2: teil2, 3: teil3, 4: teil4, 5: teil5, 6: teil6, 7: teil7, 8: teil8 };
+const ALLE = { 1: teil1, 2: teil2, 3: teil3, 4: teil4, 5: teil5, 6: teil6, 7: teil7, 8: teil8, 9: teil9 };
 const lauf = async (t) => { const t0 = Date.now(); try { await ALLE[t](); console.log(`Teil ${t} fertig (${Math.round((Date.now() - t0) / 1000)} s)`); } catch (fehler) { befunde.push(`Teil ${t} abgebrochen: ${fehler?.stack || fehler}`); } };
 try {
   // Höchstens sechs Geräte auf einmal; die freien Welten brauchen die Uhr.
   await Promise.all(TEILE.filter((t) => ["1", "5"].includes(t)).map(lauf));
-  for (const t of TEILE.filter((x) => ["4", "2", "3", "6", "7", "8"].includes(x))) await lauf(t);
+  for (const t of TEILE.filter((x) => ["4", "2", "3", "6", "7", "8", "9"].includes(x))) await lauf(t);
 } finally {
   await browser.close();
   halt();

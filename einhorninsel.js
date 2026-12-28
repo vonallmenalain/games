@@ -175,7 +175,7 @@
       zuletztGesagt = ids;
       const texte = ids.map((id) => T.satz(id)).filter(Boolean).join(" ");
       sagtText.textContent = texte;
-      sagt.classList.toggle("ist-lang", texte.length > (masse.hochkant ? 70 : 125));
+      sagt.classList.toggle("ist-lang", texte.length > (masse.hochkant ? 70 : knoten.clientWidth < 760 ? 60 : 125));
       sagt.dataset.wer = T.wer(ids[0]);
       sagt.classList.add("ist-da");
       window.clearTimeout(blaseUhr);
@@ -377,16 +377,15 @@
       const langsam = !fehlt && wartet && jetzt - wartetSeit > WARTEN_MS;
       const zeigen = (lange || langsam) && !["profil", "ende"].includes(s.phase) && !s.ergebnis;
       const name = args?.namen?.[Z.anderer(wer)] || "Das andere Einhorn";
-      // Hochkant wächst die Sprechblase mit dem Satz: gleich darunter.
-      if (zeigen) wegHinweis.style.top = masse.hochkant && !szene?.geschichte ? `${sagt.offsetTop + sagt.offsetHeight + 10}px` : "";
       const art = !zeigen ? "" : `${offline ? "netz" : langsam ? "langsam" : "weg"}|${name}|${heimGeht()}|${wartet}|${s.phase}`;
-      if (art === wegAlt) return;
+      if (art === wegAlt) { if (wegPlatz()) messen(); return; }
       const vorher = wegAlt;
       wegAlt = art;
       wegHinweis.classList.toggle("ist-da", zeigen);
       knoten.classList.toggle("hat-weg", zeigen);
       if (!zeigen) {
         wegHinweis.inert = true;
+        if (wegPlatz()) messen();
         if (/^weg/.test(vorher) && args?.gegenDa && !s.ergebnis) einmalSagen("wegwieder", 20000);
         return;
       }
@@ -397,7 +396,48 @@
       if (heimGeht()) dazu("heim", "Zur Insel", B.ding("haeuser", 0), heimFragen);
       if (wartet) dazu("weiter", "Schon weiter", el("i", "ei-pfeil"), () => { B.klang("tipp"); ctx.zug("K"); });
       if (rahmen.allein && !langsam && ["insel", "kapitel"].includes(s.phase)) dazu("allein", "Allein weiter", paarZeichen(), alleinFragen);
+      if (wegPlatz()) messen();
       if (s.phase !== "geschichte") einmalSagen(offline ? "ohnenetz" : wartet ? "ohnewarten" : heimGeht() ? "wegort" : "weg", 90000);
+    }
+    /*
+     * Die Tafel liegt auf nichts drauf: Sie hat ihren eigenen Platz unter der
+     * Sprechblase, auf einem quer gehaltenen Handy als Spalte links, und die
+     * Szene bekommt den Rest (--weg-hoch, --weg-breit am .ei-feld). Wo das
+     * Bild alles füllt, rücken die Knöpfe am Rand darunter (--weg-unten).
+     * Sagt, ob sich etwas verschoben hat: Dann muss neu gemessen werden.
+     */
+    let wegLage = "";
+    let wegHoch = 0;
+    let wegOben = 0;
+    let wegFuer = "";
+    function wegPlatz() {
+      const hat = (k) => knoten.classList.contains(k);
+      const an = Boolean(wegAlt) && !hat("ist-offen") && !hat("ist-buch");
+      const ganz = hat("ist-frei") || knoten.dataset.szene === "flug";
+      const spalte = an && hat("ist-flach") && !ganz;
+      knoten.classList.toggle("ist-wegspalte", spalte);
+      const breit = spalte ? wegHinweis.offsetWidth + 10 : 0;
+      let hoch = 0;
+      let unten = 0;
+      // Die Spalte beginnt neben der Sprechblase; reicht die bis über sie, darunter.
+      if (spalte && !hat("hat-heim")) wegOben = Math.max(66, sagt.offsetTop + sagt.offsetHeight + 7);
+      else if (an && !spalte) {
+        // Die Sprechblase wächst mit dem Satz. Die Tafel weicht aus, springt
+        // beim nächsten kurzen Satz aber nicht zurück.
+        const fuer = `${knoten.clientWidth}x${knoten.clientHeight}|${szeneName}`;
+        if (fuer !== wegFuer) { wegFuer = fuer; wegOben = 0; }
+        wegOben = Math.max(wegOben, sagt.offsetTop + sagt.offsetHeight + 9);
+        unten = wegOben + wegHinweis.offsetHeight + 12;
+        if (!ganz) hoch = Math.max(0, unten - (feld.offsetTop - wegHoch));
+      }
+      const oben = unten || (spalte && !hat("hat-heim")) ? wegOben : 0;
+      const lage = `${breit}|${hoch}|${unten}|${oben}`;
+      if (lage === wegLage) return false;
+      wegLage = lage;
+      wegHoch = hoch;
+      wegHinweis.style.top = oben ? `${oben}px` : "";
+      for (const [name, wert] of [["--weg-breit", breit], ["--weg-hoch", hoch], ["--weg-unten", unten]]) knoten.style.setProperty(name, `${wert}px`);
+      return true;
     }
     // Auch hörbar, falls niemand lesen kann – aber nicht bei jedem Wackler.
     function einmalSagen(id, abstand) {
@@ -1111,6 +1151,7 @@
       knoten.classList.toggle("ist-flach", !hochkant && H < 480);
       knoten.classList.toggle("ist-klein", W < 380);
       knoten.classList.toggle("ist-buch", Boolean(szene?.geschichte));
+      wegPlatz();
       masse = { w: feld.clientWidth, h: feld.clientHeight, hochkant };
       knoten.style.setProperty("--w", `${masse.w}px`);
       knoten.style.setProperty("--h", `${masse.h}px`);
