@@ -1369,8 +1369,17 @@ async function gegenComputer(g, z, w, stufe, { maxZuege = Infinity } = {}) {
   let eigene = 0;
   while (Date.now() < bisSpaetestens && eigene < maxZuege) {
     if (await seite.locator(".vr-nochmal").count()) break;
-    const dran = await bis(async () => (await seite.locator(".vr-nochmal").count()) > 0
-      || ["a", "beide"].includes((await lageVon(seite))?.dran) || Boolean(w.selbstDran?.(await lageVon(seite))), { ms: 8000 });
+    // Acht Sekunden ohne jede Änderung gelten als Stillstand. Solange der
+    // Computer weiterzieht, zählt die Zeit neu: Bei Bohnen säen darf er
+    // manchmal so oft nochmal, dass es länger dauert.
+    const vorDran = async () => (await seite.locator(".vr-nochmal").count()) > 0
+      || ["a", "beide"].includes((await lageVon(seite))?.dran) || Boolean(w.selbstDran?.(await lageVon(seite)));
+    let dran = false;
+    for (let vorher = null, jetzt = ""; !dran && jetzt !== vorher && Date.now() < bisSpaetestens;) {
+      vorher = JSON.stringify(await lageVon(seite));
+      dran = await bis(vorDran, { ms: 8000 });
+      jetzt = JSON.stringify(await lageVon(seite));
+    }
     if (!dran || await seite.locator(".vr-nochmal").count()) break;
     const lageJetzt = await lageVon(seite);
     if (w.selbstDran?.(lageJetzt)) {

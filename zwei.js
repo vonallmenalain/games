@@ -115,6 +115,7 @@
   const RAUM_MUSTER = /^[A-Z2-9]{10}$/;
   const CODE_MUSTER = /^[0-9]{4}$/;
   const ZUG_MUSTER = /^[A-Za-z0-9,:;_-]{1,60}$/;
+  const SCHLAF_MS = 15000;      // so lange zu: danach frisch verbinden
   // So lange führt der Code in den Raum (die Regeln lassen höchstens drei
   // Stunden zu). Danach geht es nur noch mit dem Link.
   const CODE_DAUER_MS = 2 * 60 * 60 * 1000;
@@ -165,7 +166,8 @@
     geladen: false,
     sitz: null,
     hoerer: null,
-    meldet: false,
+    leitung: 0,                 // die wievielte Verbindung (melden)
+    meldet: "",                 // Raum, Sitz und Leitung, die sich gerade melden
     beitrittVersucht: false,
     autoGesendet: "",
     // im Turnier: als Wartender gemeldet (der Raum), und wer der Liste
@@ -370,7 +372,9 @@
    * b: {name, zahl} }, text, dran, ich, knoepfe – was die Partie gerade sagt.
    */
   // rahmen: was ein Spiel mit eigener Bühne (eigeneBuehne) selbst auslösen
-  // darf, weil Leiste, Satz und Knöpfe dort nicht zu sehen sind.
+  // darf, weil Leiste, Satz und Knöpfe dort nicht zu sehen sind. Gibt sein
+  // Brett zurueck() mit, fragt der Weg zurück oben links zuerst dort: true
+  // heisst, das Spiel hat einen Schritt zurück gemacht und bleibt offen.
   function partieBauen({ beiZug, rahmen = {} }) {
     const wirt = el("section", `vr-partie zw-${S.spiel.id}`);
     const oben = el("div", "vr-leiste");
@@ -437,7 +441,7 @@
       brett.zeichne(bild);
     }
 
-    return { knoten: wirt, brettKnoten: brett.knoten, rufPlatz, zeige, fokus: brett.fokus };
+    return { knoten: wirt, brettKnoten: brett.knoten, rufPlatz, zeige, fokus: brett.fokus, zurueck: brett.zurueck };
   }
 
   // Was über dem Brett steht – das Spiel darf es selbst sagen (satz), sonst
@@ -455,8 +459,13 @@
     const links = el("div", "vr-kopf-links");
     const zurueck = mini()?.leiste?.()?.[0];
     if (zurueck) links.append(zurueck);
-    // Auf der eigenen Bühne führt der Weg zurück zuerst ins Menü des Spiels.
-    if (buehne) links.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); geh({}); }, true);
+    // Auf der eigenen Bühne führt der Weg zurück zuerst einen Schritt zurück
+    // im Spiel (aus dem Ort auf die Insel), dann ins Menü des Spiels.
+    if (buehne) links.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!(S.ansicht === "duell" ? duellAnsicht : computerAnsicht)?.zurueck?.()) geh({});
+    }, true);
     const marke = el("a", "vr-marke");
     marke.href = `/${S.spiel.seite}`;
     marke.append(el("span", "vr-marke-bild"), el("span", "vr-marke-wort", titel()));
@@ -1030,6 +1039,7 @@
       db.ref(".info/serverTimeOffset").on("value", (s) => { S.versatz = Number(s.val()) || 0; });
       db.ref(".info/connected").on("value", (s) => {
         S.verbunden = s.val() === true;
+        if (S.verbunden) S.leitung += 1;
         // Nach einer Lücke ist die Meldung als Wartender weg (onDisconnect).
         if (!S.verbunden) S.offenGemeldet = "";
         if (S.verbunden && S.sitz && S.raum) melden();
@@ -1143,14 +1153,30 @@
   // selbst «weg», wenn sie abreisst.
   function melden() {
     const db = S.db;
-    if (!db || !S.raum || !S.sitz || S.meldet) return;
-    S.meldet = true;
-    const ref = db.ref(`partie/${S.raum}/${S.sitz}`);
+    const ort = `${S.raum}/${S.sitz}`;
+    // Je Leitung einmal: Reisst sie mitten im Melden ab, antwortet auf das
+    // onDisconnect nie mehr jemand (die Bibliothek verwirft die Anfrage
+    // still). Wer darauf wartete, meldete sich nie wieder und stünde für
+    // immer als «weg».
+    const lauf = `${ort}/${S.leitung}`;
+    if (!db || !S.raum || !S.sitz || S.meldet === lauf) return;
+    S.meldet = lauf;
+    const ref = db.ref(`partie/${ort}`);
     const wer = ich();
     ref.update({ online: true, name: wer.name || S.daten?.[S.sitz]?.name || "?", seit: TIMESTAMP() })
       .then(() => ref.onDisconnect().update({ online: false }))
-      .catch((fehler) => console.warn("Melden ging nicht", fehler))
-      .finally(() => { S.meldet = false; });
+      .then(() => { if (S.meldet === lauf) S.meldet = ""; dochDa(); })
+      .catch((fehler) => { if (S.meldet === lauf) S.meldet = ""; console.warn("Melden ging nicht", fehler); });
+  }
+
+  /*
+   * Hier sitze ich, und trotzdem steht «weg»: Eine alte Verbindung (vor dem
+   * Schlafen, vor dem Neuladen) ist erst jetzt abgerissen, und die Datenbank
+   * hat ihr «weg» nach meinem «da» eingetragen. Ohne Widerspruch bliebe es
+   * dabei – das andere Gerät wartete auf jemanden, der längst da ist.
+   */
+  function dochDa() {
+    if (S.sitz && S.verbunden && S.daten?.[S.sitz]?.online === false && document.visibilityState === "visible") melden();
   }
 
   /*
@@ -1263,6 +1289,7 @@
       const spiel = S.daten?.info?.spiel;
       if (spiel && spiel !== S.spiel.id && zuSpiel(spiel, raum)) return;
       sitzFinden();
+      dochDa();
       duellZeichnen();
     };
     db.ref(`partie/${raum}`).on("value", S.hoerer, (fehler) => {
@@ -1393,7 +1420,7 @@
     if (S.ansicht !== "duell" || !duellAnsicht) {
       // Wer gewartet hat, hört, dass jemand da ist.
       const ausLobby = S.sitz === "a" && Boolean(S.wirt.querySelector(".vr-warten"));
-      duellAnsicht = partieBauen({ beiZug: duellZug, rahmen: { nochmal: duellNochmal, teilen: (meldung) => teilen(meldung) } });
+      duellAnsicht = partieBauen({ beiZug: duellZug, rahmen: { nochmal: duellNochmal, teilen: (meldung) => teilen(meldung), allein: (stufe) => geh({ gegen: stufe }) } });
       ansicht("duell", duellAnsicht.knoten);
       letzterStand = null;
       if (ausLobby) ton("da");
@@ -1457,7 +1484,7 @@
       ich: S.sitz,
       knoepfe,
       ende: st.ende,
-      bild: { zuege: st.zuege, roh: st.roh, lage: st.lage, beginnt: st.beginnt, saat: st.saat, nr: st.nr, dran, ich: S.sitz, aus: Boolean(st.ende), modus: "duell", raum: S.raum, namen: { a: d.a?.name || "…", b: d.b?.name || "…" }, weg: { a: weg("a"), b: weg("b") } },
+      bild: { zuege: st.zuege, roh: st.roh, lage: st.lage, beginnt: st.beginnt, saat: st.saat, nr: st.nr, dran, ich: S.sitz, aus: Boolean(st.ende), modus: "duell", raum: S.raum, namen: { a: d.a?.name || "…", b: d.b?.name || "…" }, weg: { a: weg("a"), b: weg("b") }, verbunden: S.verbunden },
     });
     letzterStand = { nr: st.nr, roh: st.roh, ende: st.ende };
     duellRufZeigen();
@@ -1486,7 +1513,12 @@
       const merk = `${st.nr}|${st.roh}|${z}`;
       if (z && S.autoGesendet !== merk) {
         S.autoGesendet = merk;
-        window.setTimeout(() => duellZug(z), ruhig() ? 30 : 260);
+        // Ging er nicht hinaus, gleich noch einmal: Auf diesen Zug warten
+        // vielleicht beide.
+        window.setTimeout(async () => {
+          if (await duellZug(z) || S.autoGesendet !== merk) return;
+          window.setTimeout(() => { if (S.autoGesendet === merk) { S.autoGesendet = ""; duellZeichnen(); } }, 2000);
+        }, ruhig() ? 30 : 260);
       }
     }
   }
@@ -1580,16 +1612,19 @@
   }
 
   // Ein Zug im Duell: als Transaktion, gegen den Stand, den die Datenbank
-  // gerade hat – das Spiel entscheidet dort noch einmal, ob er gilt.
-  async function duellZug(zug) {
+  // gerade hat – das Spiel entscheidet dort noch einmal, ob er gilt. Reisst
+  // die Verbindung genau dabei ab, bricht die Datenbank ihn ab: Dann geht er
+  // noch einmal, sobald sie wieder steht. false: Er ging nicht hinaus.
+  async function duellZug(zug, versuch = 0) {
     const db = S.db;
-    if (!db || !S.sitz || !S.raum) return;
+    if (!db || !S.sitz || !S.raum) return true;
     const z = String(zug);
     const st = duellStand();
-    if (!darf(st.lage, z, S.sitz)) return;
+    if (!darf(st.lage, z, S.sitz)) return true;
     const sitz = S.sitz;
+    const raum = S.raum;
     try {
-      await db.ref(`partie/${S.raum}/stand`).transaction((alt) => {
+      await db.ref(`partie/${raum}/stand`).transaction((alt) => {
         if (!alt) return undefined;
         if (Number(alt.nr) !== st.nr) return undefined;
         const roh = String(alt.zuege || "");
@@ -1597,8 +1632,11 @@
         if (!darf(lage, z, sitz)) return undefined;
         return { ...alt, zuege: anhaengen(roh, z) };
       });
+      return true;
     } catch (fehler) {
+      if (versuch < 3 && S.raum === raum && duellStand().nr === st.nr) return duellZug(z, versuch + 1);
       console.warn("Der Zug ging nicht hinaus", fehler);
+      return false;
     }
   }
 
@@ -1638,11 +1676,20 @@
       // Wieder vorne (Handy aus der Tasche): da sein und neu zeichnen – wer
       // im Turnier wartet, meldet sich wieder. Weg (Tablet zu, andere App):
       // Wer wartet, lädt solange niemanden ein.
+      let zuSeit = 0;
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") {
+          // Nach dem Schlafen merkt der Browser oft lange nicht, dass die
+          // Leitung tot ist – dann käme kein Zug mehr an. Darum frisch
+          // verbinden, statt darauf zu warten.
+          if (S.db && S.raum && zuSeit && Date.now() - zuSeit > SCHLAF_MS) { S.db.goOffline(); S.db.goOnline(); }
+          zuSeit = 0;
           if (S.raum && S.sitz) melden();
           if (S.raum && S.geladen) duellZeichnen();
-        } else if (S.offenGemeldet) offenWeg();
+        } else {
+          zuSeit = Date.now();
+          if (S.offenGemeldet) offenWeg();
+        }
       });
       // Die Seite geht (zurück ins Turnier, zu): Wer wartet, wartet nicht
       // mehr – nicht erst, wenn die Datenbank merkt, dass die Verbindung weg

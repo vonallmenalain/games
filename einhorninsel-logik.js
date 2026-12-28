@@ -673,10 +673,16 @@
   /*
    * V… Spielstand · W<takt> weiter · I<takt> auf die Insel · U<takt>
    * abbrechen · N/F Name und Mähne · T/G Magiestein nehmen, zurückgeben ·
-   * X/Y fertig, doch nicht · R<ort>-<etappe>-<mond> rufen, J ja, C nein ·
+   * X/Y fertig, doch nicht · K ohne die andere weiter, solange sie fehlt ·
+   * R<ort>-<etappe>-<mond> rufen, J ja, C nein ·
    * P Magien neu verteilen · A… Aussehen · Q alles offen (Adminbereich) ·
    * E<etappe>-<sterne>-<hufeisen> eine Karte ist geschafft ·
    * S<etappe>-<fehler>-<hufeisen> über den Parcours (jede für sich)
+   *
+   * Niemand bleibt hängen, weil die andere fehlt: Wo sonst beide fertig sein
+   * müssen (Spielstand, Name und Mähne, Magien), geht es mit K auch allein
+   * weiter. Die andere gilt dann als vertreten (ersatz) – kommt sie, legt ihr
+   * Gerät seinen Spielstand nach (V… noch einmal), und sie ist wieder sie.
    */
   const NAMEN = 12;
   const MAEHNEN = 7;            // 1 bis 7; die Regenbogenmähne (8) gibt es nach dem Schloss
@@ -695,9 +701,13 @@
       phase: "profil", profil: { a: null, b: null },
       figuren: { a: { name: 0, maehne: 0, aus: Array(10).fill(0) }, b: { name: 0, maehne: 0, aus: Array(10).fill(0) } },
       magien: { a: [], b: [] }, bereit: { a: false, b: false }, fort: leerFort(), mond: leerMond(),
+      ersatz: { a: false, b: false }, vorMagien: null,
       takt: 0, g: null, seite: 0, w: 0, e: 0, m: 0, k: null, ergebnis: null, ruft: null, ende: null, zahl: 0, lang: 0,
     };
   }
+  // Wer vertreten wird, hält niemanden auf.
+  const nichtBereit = (s) => ({ a: s.ersatz.a, b: s.ersatz.b });
+  const figurDa = (s, sitz) => s.ersatz[sitz] || ganzeFigur(s.figuren[sitz]);
 
   function geschichte(s, id, dann) {
     if (!seitenVon(id)) { dann(); return; }
@@ -727,21 +737,61 @@
   function nachGeschichte(s) {
     const id = s.g;
     s.g = null;
-    if (id === "prolog") s.phase = "wahl";
+    if (id === "prolog") zurWahl(s);
     else if (/nach$/.test(id)) zurInsel(s);
     else etappeStart(s);
   }
+  function zurWahl(s) {
+    s.phase = "wahl";
+    s.bereit = { a: figurDa(s, "a"), b: figurDa(s, "b") };
+  }
+  function zuDenMagien(s) {
+    s.phase = "magie";
+    s.ruft = null;
+    s.bereit = nichtBereit(s);
+  }
+  function nachWahl(s) {
+    if (s.magien.a.length === 3) { s.bereit = { a: false, b: false }; s.phase = "insel"; } else zuDenMagien(s);
+  }
+  // Drei hat, wer gewählt hat; wer vertreten wird, bekommt, was übrig ist.
+  function magienFertig(s) {
+    for (const sitz of ["a", "b"]) for (const m of bis(MAGIEN)) if (s.magien[sitz].length < 3 && !s.magien.a.includes(m) && !s.magien.b.includes(m)) s.magien[sitz] = [...s.magien[sitz], m].sort();
+    s.phase = "insel";
+    s.vorMagien = null;
+    s.bereit = { a: false, b: false };
+  }
+  // Was ein Spielstand mitbringt, kommt zu dem, was hier schon da ist.
+  function dazulegen(s, p) {
+    s.fort = s.fort.map((l, n) => l.map((x, e) => Math.max(x, p.fort[n][e])));
+    s.mond = s.mond.map((x, n) => x | p.mond[n]);
+  }
+  const bringtMehr = (s, p) => s.fort.some((l, n) => l.some((x, e) => p.fort[n][e] > x)) || s.mond.some((x, n) => p.mond[n] & ~x);
   function profilFertig(s) {
     const { a, b } = s.profil;
-    s.fort = s.fort.map((l, n) => l.map((_, e) => Math.max(a.fort[n][e], b.fort[n][e])));
-    s.mond = s.mond.map((_, n) => a.mond[n] | b.mond[n]);
+    dazulegen(s, a);
+    dazulegen(s, b);
     for (const sitz of ["a", "b"]) { const p = s.profil[sitz]; s.figuren[sitz] = { name: p.name, maehne: p.maehne, aus: p.aus }; }
     // Wer eröffnet hat, behält seine drei Magien, die andere nimmt den Rest.
     const vor = a.magien.length === 3 ? a.magien : b.magien.length === 3 ? bis(MAGIEN).filter((m) => !b.magien.includes(m)) : null;
     if (vor) s.magien = { a: vor, b: bis(MAGIEN).filter((m) => !vor.includes(m)) };
-    if (!ganzeFigur(s.figuren.a) && !ganzeFigur(s.figuren.b)) { geschichte(s, "prolog", () => { s.phase = "wahl"; }); return; }
-    if (!ganzeFigur(s.figuren.a) || !ganzeFigur(s.figuren.b)) { s.phase = "wahl"; s.bereit = { a: ganzeFigur(s.figuren.a), b: ganzeFigur(s.figuren.b) }; return; }
-    s.phase = vor ? "insel" : "magie";
+    if (!ganzeFigur(s.figuren.a) && !ganzeFigur(s.figuren.b)) { geschichte(s, "prolog", () => zurWahl(s)); return; }
+    if (!figurDa(s, "a") || !figurDa(s, "b")) { zurWahl(s); return; }
+    if (vor) s.phase = "insel"; else zuDenMagien(s);
+  }
+  // Der Spielstand noch einmal: von einer, die vertreten wurde und jetzt da
+  // ist – oder die unterdessen allein weitergekommen ist.
+  function nachgelegt(s, sitz, p) {
+    if (!s.ersatz[sitz] && !(s.phase === "insel" && bringtMehr(s, p))) return false;
+    dazulegen(s, p);
+    if (!s.ersatz[sitz]) return true;
+    s.ersatz[sitz] = false;
+    const f = s.figuren[sitz];
+    if (p.name) f.name = p.name;
+    if (p.maehne) f.maehne = p.maehne;
+    f.aus = p.aus;
+    if (s.phase === "wahl") s.bereit[sitz] = ganzeFigur(f);
+    if (s.phase === "magie") s.bereit[sitz] = false;
+    return true;
   }
   const sterneNach = (fehler, drei, zwei) => (fehler <= drei ? 3 : fehler <= zwei ? 2 : 1);
 
@@ -796,10 +846,27 @@
     const f = s.figuren[sitz];
     let t;
     if (s.phase === "profil") {
+      const dort = andrer(sitz);
+      if (code === "K") {
+        if (!s.profil[sitz] || s.profil[dort]) return false;
+        s.profil[dort] = profilLesen(profilText({}));
+        s.ersatz[dort] = true;
+        profilFertig(s);
+        return true;
+      }
       const p = s.profil[sitz] ? null : profilLesen(code);
       if (!p) return false;
       s.profil[sitz] = p;
       if (s.profil.a && s.profil.b) profilFertig(s);
+      return true;
+    }
+    if (code[0] === "V") { const p = profilLesen(code); return Boolean(p) && nachgelegt(s, sitz, p); }
+    // Ohne die andere weiter: Man selbst ist fertig, und sie fehlt.
+    if (code === "K") {
+      const dort = andrer(sitz);
+      if (s.allein || !["wahl", "magie"].includes(s.phase) || !s.bereit[sitz] || s.bereit[dort]) return false;
+      if (!ganzeFigur(s.figuren[dort])) s.ersatz[dort] = true;
+      if (s.phase === "magie") magienFertig(s); else nachWahl(s);
       return true;
     }
     t = /^A(.{10})$/.exec(code);
@@ -815,7 +882,14 @@
       return false;
     }
     if (code === `I${s.takt}`) { if (s.phase !== "kapitel" || !s.ergebnis) return false; nachErgebnis(s, true); return true; }
-    if (code === `U${s.takt}`) { if (s.phase !== "kapitel" || s.ergebnis) return false; s.takt += 1; zurInsel(s); return true; }
+    if (code === `U${s.takt}`) {
+      // Vom Verteilen der Magien zurück: Jede hat wieder ihre drei von vorher.
+      if (s.phase === "magie" && s.vorMagien) { s.magien = s.vorMagien; s.vorMagien = null; s.bereit = { a: false, b: false }; s.takt += 1; zurInsel(s); return true; }
+      if (s.phase !== "kapitel" || s.ergebnis) return false;
+      s.takt += 1;
+      zurInsel(s);
+      return true;
+    }
     if (s.phase === "wahl" || s.phase === "insel") {
       const frei = s.phase === "insel" || !s.bereit[sitz];
       t = /^N(\d{1,2})$/.exec(code);
@@ -827,7 +901,7 @@
       if (code === "X") {
         if (s.bereit[sitz] || !ganzeFigur(f)) return false;
         s.bereit[sitz] = true;
-        if (s.bereit.a && s.bereit.b) { s.bereit = { a: false, b: false }; s.phase = s.magien.a.length === 3 ? "insel" : "magie"; }
+        if (s.bereit.a && s.bereit.b) nachWahl(s);
         return true;
       }
       if (code === "Y") { if (!s.bereit[sitz]) return false; s.bereit[sitz] = false; return true; }
@@ -845,7 +919,7 @@
       if (code === "X") {
         if (s.bereit[sitz] || meine.length !== 3) return false;
         s.bereit[sitz] = true;
-        if (s.bereit.a && s.bereit.b) { s.phase = "insel"; s.bereit = { a: false, b: false }; }
+        if (s.bereit.a && s.bereit.b) magienFertig(s);
         return true;
       }
       if (code === "Y") { if (!s.bereit[sitz]) return false; s.bereit[sitz] = false; return true; }
@@ -853,7 +927,7 @@
     }
     if (s.phase === "insel") {
       if (code === "Q") { if (s.alles) return false; s.alles = true; return true; }
-      if (code === "P") { s.phase = "magie"; s.ruft = null; s.takt += 1; s.bereit = { a: false, b: false }; return true; }
+      if (code === "P") { s.vorMagien = { a: [...s.magien.a], b: [...s.magien.b] }; s.takt += 1; zuDenMagien(s); return true; }
       if (code === "C") { if (!s.ruft) return false; s.ruft = null; return true; }
       if (code === "J") { if (!s.ruft || s.ruft.von === sitz) return false; start(s, s.ruft.n, s.ruft.e, s.ruft.m); return true; }
       t = /^R(\d{1,2})-(\d)-([01])$/.exec(code);

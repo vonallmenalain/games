@@ -12829,7 +12829,8 @@ eröffnet hat; das Buch in der Sprechblase schaltet es um. Was nur ein Kind
 wissen soll («Du siehst die Laternen»), sagt immer sein eigenes Gerät. Der
 Pfeil in der Sprechblase wiederholt den letzten Satz, ein Tipp auf den
 Stern Funkel gibt einen Rat und zeigt in der freien Welt den Weg. Ist das
-andere Kind weg, wird auch das angesagt. Die Sätze stehen in
+andere Kind weg, wird auch das angesagt, samt dem, was man jetzt tun kann.
+Die Sätze stehen in
 `einhorninsel-texte.js`, die Aufnahmen in `bilder/einhorninsel/`
 (`s-<id>.mp3`, Google Chirp 3 HD: Sulafat erzählt, Leda ist Funkel,
 Enceladus Graumel und der Murrkönig). Wer einen Satz ändert, lässt
@@ -12846,6 +12847,34 @@ Gerät»): In der freien Welt sind beide Einhörner auf dem Bild, jede Hand
 lenkt eines; an den Knobel-Orten wechseln die zwei Köpfe am Rand die Seite.
 Aus dem Adminbereich (▶, `?von=admin`) sind dabei alle Orte und Etappen
 offen.
+
+*Fehlt die andere, sitzt niemand fest* (seit Ende Dezember 2026; vorher blieb
+nach einer langen Liste von Zügen ein dunkler Stall stehen, bis auch das
+zweite Tablet seinen Spielstand schickte – ohne einen einzigen Knopf):
+
+- Ist das andere Gerät weg, zeigt eine Tafel, wer fehlt und wie es
+  weitergeht (`wegZeigen` in `einhorninsel.js`): «Zur Insel» aus jedem Ort,
+  «Allein weiter» mit beiden Einhörnern auf diesem Gerät. Der Raum bleibt
+  offen, und was man allein schafft, zählt danach auch zu zweit.
+- Die Tafel verdeckt nichts. Sie hat ihren eigenen Platz unter der
+  Sprechblase (`wegPlatz`), quer auf dem Handy als Spalte links, und die
+  Szene bekommt den Rest; auf der Insel und in der freien Welt rücken die
+  Anzeigen und Knöpfe am Rand darunter. Vorher lag der Hinweis unten über
+  dem Bild, zum Beispiel über dem Haken bei den Magien.
+- Wo sonst beide fertig sein müssen – Spielstand, Name und Mähne, Magien –,
+  geht es auch ohne sie (Zug «aK»): die Spielstände von selbst nach ein paar
+  Sekunden, das Wählen mit «Schon weiter». Sie ist solange vertreten
+  (`ersatz`). Kommt sie zurück, legt ihr Gerät den Spielstand nach, und was
+  sie noch nicht gewählt hat, wählt sie dann.
+- Dasselbe gilt, wenn die eigene Verbindung fehlt, und nach fünfzehn
+  Sekunden auch, wenn die andere zwar da ist, aber nicht fertig wird.
+- Der Weg zurück oben links führt aus einem Ort zuerst auf die Insel (mit
+  einer Frage), aus einem offenen Haus vor die Tür und erst von der Insel ins
+  Menü. Zweimal getippt, kommt man immer hinaus.
+
+`pruefen.mjs` geht dafür von jeder Etappe und jeder Wahl aus allein bis auf
+die Insel, `check-einhorninsel.mjs 8` macht es im Browser; Teil 9 misst an jeder
+Stelle auf sieben Bildschirmgrössen, dass nichts unter der Tafel liegt.
 
 *Die freie Welt* ist eine Karte aus Zeichen (`einhorninsel-karten.js`; was
 sie heissen, steht oben in `einhorninsel-welt.js`). Was dort geschieht, steht nicht in der
@@ -12864,6 +12893,17 @@ ein neu geladenes Tablet ist gleich wieder am selben Ort. Wird die Liste zu
 lang, beginnt auf der Insel von selbst eine frische Partie. Der Flug läuft
 wie das Kanu in Ticks (`echtzeit.js`); nach jedem verpassten Dorf zählt es
 ein wenig grosszügiger, darum kommt man immer an.
+
+**Wer da ist, steht als da** (`zwei.js`, `melden` und `dochDa`). Reisst eine
+Verbindung ab, trägt die Datenbank selbst «weg» ein (`onDisconnect`). Schläft
+ein Tablet ein oder wird die App neu gestartet, merkt sie das aber manchmal
+erst, wenn das Gerät schon wieder verbunden ist – dann stünde «weg» nach «da»
+und bliebe stehen. Darum widerspricht jedes Gerät, das am Brett sitzt und
+sich selbst als weg liest. Und es meldet sich je Leitung neu: Reisst sie
+mitten im Melden ab, verwirft das SDK die Anfrage, ohne je zu antworten – wer
+auf die Antwort wartete, meldete sich nie wieder. War die Seite länger als fünfzehn Sekunden zu,
+verbindet sie sich frisch; und ein Zug, bei dem die Leitung gerade abreisst,
+geht noch einmal hinaus.
 
 **Zu zweit, live.** Jede auf dem eigenen Gerät. «Neues Spiel eröffnen» legt
 einen Raum an – zehn Zeichen in der Adresse, nicht zu erraten – und dazu vier
@@ -14079,7 +14119,8 @@ die Seite begann. Schreiben darf die Zettel nur der Admin (`firestore.rules`).
                               zu zweit, die Knobel-Orte mit echten Klicks,
                               Flug und Reitplatz in Echtzeit, freie Welten
                               auf zwei Geräten, beide an einem Gerät,
-                              Startseite und Turnier (oder nur Teile: … --
+                              Startseite und Turnier, und was geschieht,
+                              wenn die andere fehlt (oder nur Teile: … --
                               1 5). Wie pruefen:live.
     npm run pruefen:zwei      jedes andere Spiel zu zweit im Browser (oder nur
                               die genannten: npm run pruefen:zwei --

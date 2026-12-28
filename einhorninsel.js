@@ -17,6 +17,11 @@
  * es am Anfang auf den Tisch (Zug V…) – es gilt, was eines der beiden schon
  * weiss. So geht es morgen dort weiter, wo ihr heute aufgehört habt.
  *
+ * Niemand sitzt fest: Fehlt die andere (wegZeigen), steht eine Tafel da, mit
+ * der es weitergeht – auf die Insel, ohne sie weiter (K) oder allein mit
+ * beiden Einhörnern. Der Weg zurück oben links führt aus jedem Ort zuerst
+ * auf die Insel und erst von dort ins Menü.
+ *
  * Vorgelesen wird die Geschichte nur auf einem der beiden Geräte: Zwei
  * Tablets, die fast gleichzeitig dasselbe sagen, versteht niemand. Umschalten
  * kann man es mit dem Lautsprecher in der Sprechblase. Was nur ein Kind
@@ -79,9 +84,14 @@
     const s = l.s;
     if (!s) return null;
     if (s.phase === "insel" && vonAdmin() && !s.alles) return `${sitz}Q`;
-    if (s.phase !== "profil") return null;
     const m = stand();
     const zeile = (f) => L.profilText({ name: f.name, maehne: f.maehne, magien: f.magien, aus: f.aus, fort: m.fort, mond: m.mond });
+    if (s.phase !== "profil") {
+      // Hier ging es ohne mich weiter, oder ich bin allein weitergekommen:
+      // Der Spielstand kommt noch einmal auf den Tisch.
+      const nach = sitz + zeile(m.ich);
+      return !s.allein && L.geht(s, nach) ? nach : null;
+    }
     if (!s.profil[sitz]) return sitz + zeile(m.ich);
     if (s.allein && !s.profil.b) return `b${zeile(m.partner)}`;
     return null;
@@ -112,7 +122,9 @@
     const rollen = el("div", "ei-rollen");
     const ausruf = el("div", "ei-ausruf");
     const ruf = el("div", "ei-ruf");
-    const wegHinweis = el("div", "ei-weg", "");
+    const wegHinweis = el("div", "ei-weg");
+    wegHinweis.setAttribute("aria-live", "polite");
+    wegHinweis.inert = true;
     const meldung = el("p", "ei-meldung");
     meldung.setAttribute("aria-live", "polite");
     knoten.append(grund, feld, sagt, heim, rollen, ruf, ausruf, wegHinweis, meldung);
@@ -125,6 +137,9 @@
     let zuletztGesagt = [];
     let angesagt = "";
     let wegUhr = 0;
+    let wegAlt = "";             // was die Tafel «nicht da» gerade zeigt
+    let fehltSeit = 0;
+    let wegGesagt = {};
     let grundName = "";
     let masse = { w: 0, h: 0, hochkant: false };
 
@@ -160,7 +175,7 @@
       zuletztGesagt = ids;
       const texte = ids.map((id) => T.satz(id)).filter(Boolean).join(" ");
       sagtText.textContent = texte;
-      sagt.classList.toggle("ist-lang", texte.length > (masse.hochkant ? 70 : 125));
+      sagt.classList.toggle("ist-lang", texte.length > (masse.hochkant ? 70 : knoten.clientWidth < 760 ? 60 : 125));
       sagt.dataset.wer = T.wer(ids[0]);
       sagt.classList.add("ist-da");
       window.clearTimeout(blaseUhr);
@@ -290,45 +305,191 @@
       return k;
     }
 
-    // Mitten im Abenteuer heim auf die Insel – erst nach einer Frage, denn
-    // der kleine Knopf ist schnell getroffen.
-    function heimFragen() {
-      if (s?.phase !== "kapitel" || s.ergebnis || ctx.zuschauer()) return;
+    // Eine Frage mit Bild, Kreuz und Haken – der kleine Knopf davor ist
+    // schnell getroffen.
+    function fragen({ satz, bild, jaWort, ja, neinWort = "Nein, weiterspielen" }) {
+      if (feld.querySelector(".ei-decke")) return;
       B.klang("tipp");
-      const takt = s.takt;
-      const zu = () => { decke.remove(); szene?.pause?.(false); };
       const decke = el("div", "ei-decke");
       const tafel = el("div", "ei-frage");
-      const ja = knopf("ei-los", "Ja, zurück auf die Insel", () => { decke.remove(); ctx.zug(`U${takt}`); });
-      ja.append(el("span", "ei-haken"));
-      const nein = knopf("ei-los ist-nein-knopf", "Nein, weiterspielen", () => { B.klang("tipp"); zu(); });
+      const gut = knopf("ei-los", jaWort, () => {
+        const vorher = szene;
+        decke.remove();
+        ja();
+        window.setTimeout(() => { if (szene === vorher && !feld.querySelector(".ei-decke")) vorher?.pause?.(false); }, 2500);
+      });
+      gut.append(el("span", "ei-haken"));
+      const nein = knopf("ei-los ist-nein-knopf", neinWort, () => { B.klang("tipp"); decke.remove(); szene?.pause?.(false); });
       nein.append(el("span", "ei-kreuz"));
       const zeichen = el("div", "ei-frage-bild");
-      zeichen.append(B.ding("haeuser", 0));
+      zeichen.append(...bild);
       const reihe = el("div", "ei-frage-knoepfe");
-      reihe.append(nein, ja);
-      tafel.append(zeichen, el("p", "", T.satz("heim")), reihe);
+      reihe.append(nein, gut);
+      tafel.append(zeichen, el("p", "", T.satz(satz)), reihe);
       decke.append(tafel);
       feld.append(decke);
       szene?.pause?.(true);
-      sagen("heim", { eigen: true, still: true });
+      sagen(satz, { eigen: true, still: true });
+    }
+    // Mitten im Abenteuer heim auf die Insel – das geht immer, auch wenn die
+    // andere fehlt. Wer die Magien neu verteilt, hat danach wieder die alten.
+    const heimGeht = () => Boolean(s) && !ctx.zuschauer() && ((s.phase === "kapitel" && !s.ergebnis) || (s.phase === "magie" && Boolean(s.vorMagien)));
+    function heimFragen() {
+      if (!heimGeht()) return;
+      const { takt } = s;
+      fragen({ satz: "heim", bild: [B.ding("haeuser", 0)], jaWort: "Ja, zurück auf die Insel", ja: () => ctx.zug(`U${takt}`) });
+    }
+    // Allein weiter: beide Einhörner auf diesem Gerät. Der Raum bleibt, wo er
+    // ist – im Menü unter «Weiterspielen».
+    function alleinFragen() {
+      if (!rahmen.allein || ctx.zuschauer()) return;
+      const { ruft } = s;
+      fragen({
+        satz: "allein", bild: [paarZeichen()], jaWort: "Ja, allein weiterspielen",
+        ja: () => { if (ruft?.von === wer) aendern((x) => { x.ort = weltName(ruft.n); }); B.klang("fertig"); rahmen.allein("zusammen"); },
+      });
+    }
+    const weltName = (n) => L.WELTEN[n]?.id || "stall";
+    function paarZeichen() {
+      const paar = el("span", "ei-paar");
+      for (const f of [0, 1]) { const k = el("span", `ei-paar-tier ist-${f}`); k.append(ctx.einhorn(f, { pose: "steh", gross: 200, klasse: f ? "ist-links" : "" }).knoten); paar.append(k); }
+      return paar;
+    }
+
+    // --- Wenn die andere fehlt ---------------------------------------------------
+    /*
+     * Die Tafel sagt, wer fehlt, und zeigt, wie es trotzdem weitergeht. Sie
+     * kommt, wenn das andere Gerät weg ist, die eigene Verbindung fehlt oder
+     * man schon lange auf die andere wartet (sie ist da, tut aber nichts).
+     */
+    const WARTEN_MS = 15000;
+    let wartetSeit = 0;
+    const wartetAufAndere = () => Boolean(s) && !s.allein && !ctx.zuschauer() && ["wahl", "magie"].includes(s.phase) && s.bereit[wer] && !s.bereit[Z.anderer(wer)];
+    function wegZeigen() {
+      const jetzt = performance.now();
+      const duell = args?.modus === "duell" && !ctx.zuschauer();
+      const wartet = duell && wartetAufAndere();
+      if (!wartet) wartetSeit = 0; else if (!wartetSeit) wartetSeit = jetzt;
+      const offline = duell && args.verbunden === false;
+      const fehlt = duell && (offline || !args.gegenDa);
+      if (!fehlt) fehltSeit = 0; else if (!fehltSeit) fehltSeit = jetzt;
+      const lange = fehlt && jetzt - fehltSeit > (offline ? 5000 : 1200);
+      const langsam = !fehlt && wartet && jetzt - wartetSeit > WARTEN_MS;
+      const zeigen = (lange || langsam) && !["profil", "ende"].includes(s.phase) && !s.ergebnis;
+      const name = args?.namen?.[Z.anderer(wer)] || "Das andere Einhorn";
+      const art = !zeigen ? "" : `${offline ? "netz" : langsam ? "langsam" : "weg"}|${name}|${heimGeht()}|${wartet}|${s.phase}`;
+      if (art === wegAlt) { if (wegPlatz()) messen(); return; }
+      const vorher = wegAlt;
+      wegAlt = art;
+      wegHinweis.classList.toggle("ist-da", zeigen);
+      knoten.classList.toggle("hat-weg", zeigen);
+      if (!zeigen) {
+        wegHinweis.inert = true;
+        if (wegPlatz()) messen();
+        if (/^weg/.test(vorher) && args?.gegenDa && !s.ergebnis) einmalSagen("wegwieder", 20000);
+        return;
+      }
+      wegHinweis.inert = false;
+      wegHinweis.innerHTML = "";
+      wegHinweis.append(el("b", "ei-weg-text", offline ? "Gerade keine Verbindung" : langsam ? `${name} braucht noch ein bisschen` : `${name} ist gerade nicht da`));
+      const dazu = (klasse, wort, zeichen, tun) => { const k = knopf(`ei-weg-knopf ist-${klasse}`, wort, tun); k.append(zeichen, el("span", "", wort)); wegHinweis.append(k); };
+      if (heimGeht()) dazu("heim", "Zur Insel", B.ding("haeuser", 0), heimFragen);
+      if (wartet) dazu("weiter", "Schon weiter", el("i", "ei-pfeil"), () => { B.klang("tipp"); ctx.zug("K"); });
+      if (rahmen.allein && !langsam && ["insel", "kapitel"].includes(s.phase)) dazu("allein", "Allein weiter", paarZeichen(), alleinFragen);
+      if (wegPlatz()) messen();
+      if (s.phase !== "geschichte") einmalSagen(offline ? "ohnenetz" : wartet ? "ohnewarten" : heimGeht() ? "wegort" : "weg", 90000);
+    }
+    /*
+     * Die Tafel liegt auf nichts drauf: Sie hat ihren eigenen Platz unter der
+     * Sprechblase, auf einem quer gehaltenen Handy als Spalte links, und die
+     * Szene bekommt den Rest (--weg-hoch, --weg-breit am .ei-feld). Wo das
+     * Bild alles füllt, rücken die Knöpfe am Rand darunter (--weg-unten).
+     * Sagt, ob sich etwas verschoben hat: Dann muss neu gemessen werden.
+     */
+    let wegLage = "";
+    let wegHoch = 0;
+    let wegOben = 0;
+    let wegFuer = "";
+    function wegPlatz() {
+      const hat = (k) => knoten.classList.contains(k);
+      const an = Boolean(wegAlt) && !hat("ist-offen") && !hat("ist-buch");
+      const ganz = hat("ist-frei") || knoten.dataset.szene === "flug";
+      const spalte = an && hat("ist-flach") && !ganz;
+      knoten.classList.toggle("ist-wegspalte", spalte);
+      const breit = spalte ? wegHinweis.offsetWidth + 10 : 0;
+      let hoch = 0;
+      let unten = 0;
+      // Die Spalte beginnt neben der Sprechblase; reicht die bis über sie, darunter.
+      if (spalte && !hat("hat-heim")) wegOben = Math.max(66, sagt.offsetTop + sagt.offsetHeight + 7);
+      else if (an && !spalte) {
+        // Die Sprechblase wächst mit dem Satz. Die Tafel weicht aus, springt
+        // beim nächsten kurzen Satz aber nicht zurück.
+        const fuer = `${knoten.clientWidth}x${knoten.clientHeight}|${szeneName}`;
+        if (fuer !== wegFuer) { wegFuer = fuer; wegOben = 0; }
+        wegOben = Math.max(wegOben, sagt.offsetTop + sagt.offsetHeight + 9);
+        unten = wegOben + wegHinweis.offsetHeight + 12;
+        if (!ganz) hoch = Math.max(0, unten - (feld.offsetTop - wegHoch));
+      }
+      const oben = unten || (spalte && !hat("hat-heim")) ? wegOben : 0;
+      const lage = `${breit}|${hoch}|${unten}|${oben}`;
+      if (lage === wegLage) return false;
+      wegLage = lage;
+      wegHoch = hoch;
+      wegHinweis.style.top = oben ? `${oben}px` : "";
+      for (const [name, wert] of [["--weg-breit", breit], ["--weg-hoch", hoch], ["--weg-unten", unten]]) knoten.style.setProperty(name, `${wert}px`);
+      return true;
+    }
+    // Auch hörbar, falls niemand lesen kann – aber nicht bei jedem Wackler.
+    function einmalSagen(id, abstand) {
+      const jetzt = performance.now();
+      if (wegGesagt[id] && jetzt - wegGesagt[id] < abstand) return;
+      wegGesagt[id] = jetzt;
+      sagen(id, { eigen: true, hinten: true });
+    }
+    // Die Tafel hängt an der Zeit, nicht nur an neuen Zügen.
+    function wegUhrStellen() {
+      if (wegUhr) return;
+      wegUhr = window.setInterval(() => {
+        if (!knoten.isConnected) { window.clearInterval(wegUhr); wegUhr = 0; return; }
+        if (s) wegZeigen();
+      }, 500);
     }
 
     // ==========================================================================
     // Die Szenen des Rahmens
     // ==========================================================================
-    const warten = () => {
+    /*
+     * Zwei kurze Augenblicke, in denen beide Geräte etwas liefern: die
+     * Spielstände am Anfang, und wenn die Liste der Züge lang geworden ist,
+     * eine frische Partie. Kommt nichts, geht es von selbst weiter – hier
+     * ist nichts zu tippen, also darf es hier nie stehen bleiben.
+     */
+    const OHNE_MS = { weg: 3500, da: 12000 };
+    const warten = (tun) => {
       const k = el("div", "ei-warten");
       k.append(B.figur("funkel"));
       feld.append(k);
       hintergrund("b-stall", { klasse: "ist-dunkel" });
-      return { zeichne() {} };
+      const seit = performance.now();
+      const uhr = window.setInterval(() => {
+        if (!knoten.isConnected) { window.clearInterval(uhr); return; }
+        if (s && !ctx.zuschauer()) tun(performance.now() - seit);
+      }, 500);
+      return { zeichne() {}, weg: () => window.clearInterval(uhr) };
     };
-    // Die Liste der Züge ist lang geworden: von selbst eine frische Partie.
+    const vorstellen = () => {
+      let zuletzt = 0;
+      return warten((ms) => {
+        if (s.phase !== "profil" || ms - zuletzt < 2500) return;
+        if (!s.profil[wer]) { if (ms > 4000) { zuletzt = ms; const z = auto(args.lage, wer); if (z) zug(z); } return; }
+        if (!s.allein && ms > (args.gegenDa ? OHNE_MS.da : OHNE_MS.weg)) { zuletzt = ms; ctx.zug("K"); }
+      });
+    };
     const ende = () => {
-      const w = warten();
-      window.setTimeout(() => { if (s?.phase === "ende") rahmen.nochmal?.(); }, s.allein || args.ich === "a" ? 60 : 2600);
-      return w;
+      const erst = s.allein || args.ich === "a" ? 60 : 2600;
+      let zuletzt = 0;
+      window.setTimeout(() => { if (s?.phase === "ende") rahmen.nochmal?.(); }, erst);
+      return warten((ms) => { if (s.phase === "ende" && ms > erst + 2000 && ms - zuletzt > 3000) { zuletzt = ms; rahmen.nochmal?.(); } });
     };
 
     // --- Name und Mähne ------------------------------------------------------------
@@ -536,7 +697,7 @@
       const kartenKnopf = knopf("ei-kartenknopf", "Die Karte der Insel", () => oeffnen((zu) => window.EinhornStall.karte(ctx, { bu, zu, ortInfo, naechster: naechster() }), "karte"));
       kartenKnopf.append(B.ding("klein", 6));
       if (figur !== null) wirt.append(kartenKnopf);
-      if (ctx.duell()) { const link = knopf("ei-linkknopf", "", () => ctx.teilen()); link.textContent = "Link"; wirt.append(link); link.hidden = args.gegenDa; }
+      if (ctx.duell()) { const link = knopf("ei-linkknopf", "", () => ctx.teilen()); link.textContent = "Link"; wirt.append(link); }
       const platz = el("div", "ei-ueberplatz");
       wirt.append(platz);
 
@@ -672,7 +833,7 @@
           ruf.append(ja);
           B.klang("glitzer");
           sagen(["rufkommt", `titel${r.n}`], { eigen: true });
-        } else if (meins) sagen("rufwartet", { eigen: true });
+        } else if (meins && args.gegenDa) sagen("rufwartet", { eigen: true });
         ruf.classList.add("ist-da", meins ? "ist-meins" : "ist-fremd");
       }
 
@@ -701,6 +862,7 @@
         tipp: () => { if (offenesHaus) return offenesHaus.innen?.tipp?.() || null; bu.rat(); return naechster() ? "tinsel" : "zufertig"; },
         weg() { offenesHaus?.innen?.weg?.(); bu.weg(); ruf.innerHTML = ""; ruf.className = "ei-ruf"; knoten.classList.remove("ist-offen"); },
         pause: (an) => bu.pause(an),
+        zu: () => { if (!offenesHaus) return false; B.klang("tipp"); offenesHaus.zu(); return true; },
         frei: true, bu,
         fuerPruefung: { betreten, offen: () => offenesHaus?.name || "" },
       };
@@ -965,8 +1127,8 @@
 
     function szeneFuer() {
       const x = args.nr;
-      if (s.phase === "profil") return [`profil|${x}`, warten];
-      if (s.phase === "wahl") return [`wahl|${x}`, wahl];
+      if (s.phase === "profil") return [`profil|${x}`, vorstellen];
+      if (s.phase === "wahl" || holtNach()) return [`wahl|${x}`, wahl];
       if (s.phase === "magie") return [`magie|${x}|${s.takt}`, magie];
       if (s.phase === "insel") return [`insel|${x}|${s.takt}|${s.alles}`, insel];
       if (s.phase === "geschichte") return [`g|${x}|${s.g}|${s.seite}`, geschichte];
@@ -977,7 +1139,9 @@
       }
       return [`ende|${x}`, ende];
     }
-    const szenenArt = () => (s.phase !== "kapitel" ? s.phase : L.WELTEN[s.w].art === "welt" ? "welt" : weltId());
+    // Wer beim Wählen gefehlt hat, holt Name und Mähne auf der Insel nach.
+    const holtNach = () => s.phase === "insel" && !s.allein && !ctx.zuschauer() && !s.ersatz[wer] && !L.ganzeFigur(s.figuren[wer]);
+    const szenenArt = () => (s.phase !== "kapitel" ? (holtNach() ? "wahl" : s.phase) : L.WELTEN[s.w].art === "welt" ? "welt" : weltId());
 
     function messen() {
       const W = knoten.clientWidth;
@@ -987,6 +1151,7 @@
       knoten.classList.toggle("ist-flach", !hochkant && H < 480);
       knoten.classList.toggle("ist-klein", W < 380);
       knoten.classList.toggle("ist-buch", Boolean(szene?.geschichte));
+      wegPlatz();
       masse = { w: feld.clientWidth, h: feld.clientHeight, hochkant };
       knoten.style.setProperty("--w", `${masse.w}px`);
       knoten.style.setProperty("--h", `${masse.h}px`);
@@ -1013,7 +1178,7 @@
         musikStellen();
         ruheUhr();
       }
-      heim.hidden = s.phase !== "kapitel" || Boolean(s.ergebnis) || ctx.zuschauer();
+      heim.hidden = !heimGeht();
       knoten.classList.toggle("hat-heim", !heim.hidden);
       szene.zeichne(s);
     }
@@ -1034,6 +1199,8 @@
       gesichert = jetzt;
       aendern((x) => {
         for (const sitz of s.allein ? ["a", "b"] : [args.ich]) {
+          // Vertreten: Hier steht noch nicht, wie ich aussehe.
+          if (s.ersatz[sitz]) continue;
           const m = x[meinTeil(sitz)];
           const f = s.figuren[sitz];
           if (f.name) m.name = f.name;
@@ -1046,6 +1213,10 @@
             if (L.WELTEN[s.w].art === "welt") { m.sauber = false; m.satt = false; }
           }
         }
+        // Spielt dieses Gerät einmal allein weiter, ist das zweite Einhorn
+        // das, mit dem es zuletzt zu zweit unterwegs war.
+        const mit = s.allein ? null : s.figuren[Z.anderer(args.ich)];
+        if (mit && !x.partner.name && L.ganzeFigur(mit)) { x.partner.name = mit.name; x.partner.maehne = mit.maehne; }
         if (lohn && !x.gutschrift.includes(lohn)) x.gutschrift = [lohn, ...x.gutschrift].slice(0, 12);
         if (!s.alles || s.ergebnis) x.fort = x.fort.map((l, n) => l.map((v, e) => Math.max(v, s.fort[n][e])));
         x.mond = x.mond.map((v, n) => v | s.mond[n]);
@@ -1061,20 +1232,23 @@
       if (!s.allein) wer = neu.ich || "a";
       if (!vorher) vorleserZeigen();
       sichern();
-      const gegen = neu.ich ? Z.anderer(neu.ich) : null;
-      const fehlt = Boolean(gegen && neu.weg?.[gegen]);
-      args.gegenDa = !fehlt;
-      wegHinweis.textContent = fehlt ? `${neu.namen?.[gegen] || "Das andere Einhorn"} ist gerade nicht da` : "";
-      if (fehlt !== wegHinweis.classList.contains("ist-da")) {
-        wegHinweis.classList.toggle("ist-da", fehlt);
-        window.clearTimeout(wegUhr);
-        // Auch hörbar, falls niemand lesen kann – aber nicht bei jedem Wackler.
-        if (fehlt) wegUhr = window.setTimeout(() => { if (knoten.isConnected && wegHinweis.classList.contains("ist-da")) sagen("weg", { eigen: true, still: true, hinten: true }); }, 4000);
-      }
+      args.gegenDa = !(neu.ich && neu.weg?.[Z.anderer(neu.ich)]);
       knoten.dataset.zuege = String(neu.zuege.length);
       knoten.dataset.phase = s.phase;
       knoten.classList.toggle("ist-allein", s.allein);
       zeichneSzene();
+      wegZeigen();
+      wegUhrStellen();
+    }
+    // Der Weg zurück oben links: ein offenes Haus zu, aus dem Ort auf die
+    // Insel – und wer die Frage dazu schon sieht und nochmals tippt, geht
+    // ganz hinaus.
+    function zurueck() {
+      if (!s || feld.querySelector(".ei-decke")) return false;
+      if (szene?.zu?.()) return true;
+      if (!heimGeht()) return false;
+      heimFragen();
+      return true;
     }
 
     const waechter = typeof ResizeObserver === "function" ? new ResizeObserver(() => { if (s) messen(); }) : null;
@@ -1083,7 +1257,7 @@
     // Für die Prüfung im Browser.
     knoten.einhorn = { szene: () => szene, s: () => s, ctx };
 
-    return { knoten, zeichne, fokus: () => {} };
+    return { knoten, zeichne, fokus: () => {}, zurueck };
   }
 
   // --- Das Titelbild im Menü -------------------------------------------------------

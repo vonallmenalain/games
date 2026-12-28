@@ -59,7 +59,12 @@
     mond: "Bei Mondlicht! Mehr Murrlinge, weniger Herzen, und dafür mehr Hufeisen.",
     klingelt: "Das andere Einhorn klingelt! Lauf zu ihm.",
     heim: "Zurück auf die Insel?",
-    weg: "Das andere Einhorn ist gerade nicht da. Wir warten ein bisschen.",
+    allein: "Allein weiterspielen? Dann lenkst du beide Einhörner auf diesem Gerät.",
+    weg: "Das andere Einhorn ist gerade nicht da. Tippe auf die zwei Einhörner, dann lenkst du beide.",
+    wegort: "Das andere Einhorn ist gerade nicht da. Tippe auf das Haus, dann bist du zurück auf der Insel.",
+    wegwieder: "Da ist das andere Einhorn wieder!",
+    ohnewarten: "Das andere Einhorn ist noch nicht so weit. Wenn du nicht warten magst, tippe auf den Pfeil.",
+    ohnenetz: "Gerade fehlt die Verbindung. Tippe auf die zwei Einhörner, dann lenkst du beide.",
 
     // --- Zwischendurch ---
     lob0: "Super gemacht!", lob1: "Toll, ihr zwei!", lob2: "Das war Teamarbeit!", lob3: "Wunderbar!", lob4: "Ihr seid ein tolles Team!",
