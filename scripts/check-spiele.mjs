@@ -37734,17 +37734,19 @@ try {
     const imHerbstGezaehlt = await seite.$$eval("#adm-spiele .adm-wahl", (z) => Object.fromEntries(z.map((f) => [f.querySelector(".adm-wahl-name")?.textContent.trim(), f.querySelector(".adm-wahl-zahl")?.textContent.trim()])));
     pruefe(imHerbstGezaehlt.Turmbau === "2 Spieler · 3 Runden" && imHerbstGezaehlt.Fischteich === "im Turnier noch nicht gespielt",
       `Die Spiele zählen mit dem Herbstcup im Filter nicht nur, was im Turnier gespielt wurde: ${JSON.stringify(imHerbstGezaehlt)}`);
-    // Das Fenster eines Spiels zeigt dann die Bestenliste im Turnier – nur
-    // zum Ansehen: «Löschen» träfe den Eintrag in der App.
+    // Das Fenster eines Spiels zeigt dann die Bestenliste im Turnier – je
+    // Eintrag nur zum Ansehen: «Löschen» träfe den Eintrag in der App. Die
+    // ganze Liste im Turnier leert «Hier leeren».
     await bereichAuf(seite, "spiele");
     await seite.locator("#adm-spiele .adm-wahl", { hasText: "Turmbau" }).locator(".adm-wahl-feld").click();
     await seite.waitForSelector(".adm-dash.adm-dash-spiel", { timeout: 4000 });
+    await seite.locator(".adm-dash .adm-dash-turnier").waitFor({ timeout: 4000 }).catch(() => {});
     const turmImHerbst = await seite.evaluate(() => ({
       kopf: document.querySelector(".adm-dash .adm-dash-kopf")?.innerText.replace(/\s+/g, " ") || "",
       namen: [...document.querySelectorAll(".adm-dash .adm-bestenliste tbody .adm-person")].map((b) => b.textContent),
       knoepfe: [...document.querySelectorAll(".adm-dash button")].map((b) => b.textContent).filter((t) => /Löschen|leeren|Namen ändern/.test(t)),
     }));
-    pruefe(/im Turnier «Herbstcup»/.test(turmImHerbst.kopf) && JSON.stringify(turmImHerbst.namen.sort()) === JSON.stringify(["Grossmami", "Leo"]) && !turmImHerbst.knoepfe.length,
+    pruefe(/im Turnier «Herbstcup»/.test(turmImHerbst.kopf) && JSON.stringify(turmImHerbst.namen.sort()) === JSON.stringify(["Grossmami", "Leo"]) && JSON.stringify(turmImHerbst.knoepfe) === JSON.stringify(["Hier leeren"]),
       `Das Fenster von Turmbau mit dem Herbstcup im Filter: ${JSON.stringify(turmImHerbst)}`);
     await seite.keyboard.press("Escape");
     // Wer nur im Turnier spielte, hat jetzt auch eine Auswertung – mit dem,

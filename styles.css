@@ -16809,8 +16809,11 @@ body[data-page="garten"] { overscroll-behavior: none; }
 }
 /* Auf schmalen Kacheln (Handy hochkant) ist neben der Marke kein Platz: Das
    Etikett ist ein Streifen am unteren Rand, der Name steht darüber – und wo
-   auch dafür der Platz fehlt, steht er nur noch gross über der Zeile. */
-@container (max-width: 100px) {
+   auch dafür der Platz fehlt, steht er nur noch gross über der Zeile.
+   Nebeneinander brauchen «Bonus» und die breiteste Zeit («Mo 00:00») 119
+   Pixel; bis Dezember 2026 lag die Grenze bei 100, und dazwischen lag das
+   eine über dem anderen. */
+@container (max-width: 120px) {
   .ar-kachel-etikett { top: auto; bottom: 0; left: 0; right: 0; height: 15px; padding: 0; border-radius: 0; font-size: 0.62rem; box-shadow: none; }
   .ar-auswahl.ist-voll .mit-etikett > .ar-kachel-titel { bottom: 17px; }
   .mit-etikett > .ar-kachel-marke.ist-zu { right: 2px; left: auto; min-width: 0; max-width: calc(100% - 4px); padding: 0 4px; font-size: min(0.64rem, 18cqw); }
