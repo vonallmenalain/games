@@ -6295,20 +6295,82 @@
   }
 
   /*
+   * Dasselbe Spiel im Wochencup und in den Turnieren – die laufenden, je mit
+   * der Zahl der Einträge, wer vorne steht und «Hier leeren». Mit einem
+   * Turnier im Filter nur dieses, auch wenn es vorbei ist.
+   *
+   * Der Wochencup und jedes Turnier führen ihre eigene Bestenliste (cloud.js,
+   * miniTurniere/<id>/eintraege), und «Bestenliste leeren» fasst sie nicht
+   * an. Bis Dezember 2026 sagte das Fenster davon nichts: Es stand «Noch hat
+   * niemand gespielt» da, und im Wochencup lag der Rekord weiter vorne –
+   * leeren liess er sich dort nirgends, denn die Wochen stehen nicht im
+   * Bereich «Turniere».
+   *
+   * da bekommt die Namen der Turniere, die hier stehen (für die Rückfrage
+   * von «Bestenliste leeren»).
+   */
+  function spielInTurnieren(stand, spiel, name, neuLaden, { turnier = null, offen, da = () => {} }) {
+    const box = el("section", "adm-dash-teil adm-spiel-turniere");
+    box.hidden = true;
+    box.append(el("h3", "", turnier ? "Aufräumen im Turnier" : "Im Wochencup und in Turnieren"));
+    if (!turnier) box.append(el("p", "adm-klein", "Der Wochencup und jedes Turnier führen ihre eigene Bestenliste. Was oben gelöscht wird, bleibt hier stehen."));
+    (async () => {
+      let staende = [];
+      try {
+        if (turnier) {
+          staende = [await stand.turnierStand?.(turnier.id)];
+        } else {
+          await stand.turniereBereit;
+          staende = (stand.turnierStaende || []).filter(({ t }) => (tn()?.lage?.(t) || "laeuft") !== "beendet");
+        }
+      } catch { staende = []; }
+      if (!offen()) return;
+      const zeilen = staende.filter(Boolean)
+        .map(({ t, eintraege }) => ({ t, darin: (Array.isArray(eintraege) ? eintraege : []).filter((e) => e?.id && e.game === spiel) }))
+        .filter(({ darin }) => darin.length);
+      if (!zeilen.length) return;
+      const liste = el("div", "adm-dash-turniere");
+      zeilen.forEach(({ t, darin }) => {
+        const lage = tn()?.lage?.(t) || "laeuft";
+        const vorne = (mini()?.rangliste?.(darin) || [])[0];
+        const zeile = el("div", "adm-dash-turnier");
+        zeile.dataset.turnier = t.id;
+        zeile.append(
+          el("strong", "", t.name),
+          el("span", `adm-marke ist-${lage}`, LAGE_WORT[lage] || lage),
+          el("span", "adm-klein", [zahlWort(darin.length, "Eintrag", "Einträge"), vorne ? `vorne ${vorne.name} mit ${vorne.punkte} ${einheit(spiel)}` : ""].filter(Boolean).join(" · ")),
+          knopf("Hier leeren", "adm-knopf-weg", async () => {
+            const versuche = t.versuche ? " Wer dort gespielt hat, hat danach wieder alle Versuche." : "";
+            if (!window.confirm(`Die Bestenliste von ${name} in «${t.name}» leeren – ${zahlWort(darin.length, "Eintrag", "Einträge")} samt Läufen?${versuche} Die anderen Spiele bleiben. Das lässt sich nicht rückgängig machen.`)) return;
+            const entferne = stand.entferneAusTurnier || ((x, ids) => cloud().loescheTurnierEintraege(x.id, ids));
+            await undNeu(() => entferne(t, darin.map((e) => e.id)), neuLaden);
+          }),
+        );
+        liste.append(zeile);
+      });
+      box.append(liste);
+      box.hidden = false;
+      da(zeilen.map(({ t }) => t.name));
+    })();
+    return box;
+  }
+
+  /*
    * Das Fenster eines Spiels – was bis November 2026 unter «Spiele und
    * Bestenlisten» aufklappte: wie viele spielen, wie oft, wie lange, wer
    * den Rekord hält, wann zuletzt; darunter die Bestenliste, nach jeder
    * Spalte zu sortieren (ein Tipp auf die Überschrift, ein zweiter dreht
    * um), mit «Namen ändern» und «Löschen» je Eintrag. Ein Tipp auf einen
-   * Namen öffnet seine Auswertung. Ganz unten «Bestenliste leeren» – wenn
+   * Namen öffnet seine Auswertung. Dann dasselbe Spiel im Wochencup und in
+   * den Turnieren (spielInTurnieren), ganz unten «Bestenliste leeren» – wenn
    * ein Spiel umgebaut wurde und die alten Zahlen nichts mehr bedeuten.
    * Nach jeder Änderung wird neu gelesen, und das Fenster steht wieder da
    * (neuLaden merkt sich, welches Spiel es war).
    *
    * Steht ein Turnier im Filter, ist es die Bestenliste dieses Spiels im
-   * Turnier (spielZahlen) – nur zum Ansehen: Ihre Einträge tragen dieselben
+   * Turnier (spielZahlen) – je Eintrag nur zum Ansehen: Sie tragen dieselben
    * Kennungen wie die in der App, und «Löschen» hier träfe die in der App.
-   * Entfernen und leeren lässt sich im Bereich «Turniere».
+   * Die ganze Liste leeren geht darunter (spielInTurnieren).
    */
   function zeigeSpielFenster(stand, spiel, neuLaden) {
     if (turnierGewaehlt() && stand.turnierFilter.laedt) {
@@ -6434,7 +6496,7 @@
     bestenliste.zeige(zeilen);
     const liste = teil(z.turnier ? `Bestenliste im Turnier «${z.turnier.name}»` : "Bestenliste");
     if (z.turnier) {
-      liste.append(el("p", "adm-klein", "Nur, was in diesem Turnier gespielt wurde. Einen Namen entfernen oder die Bestenliste im Turnier leeren: im Bereich «Turniere», beim Turnier."));
+      liste.append(el("p", "adm-klein", "Nur, was in diesem Turnier gespielt wurde. Einen Namen entfernen: ein Tipp darauf, dann «Löschen…». Die ganze Liste leeren: gleich darunter."));
     }
     liste.append(bestenliste.wirt);
     // Was das ▶ zeigt – und warum es nicht überall steht.
@@ -6443,7 +6505,12 @@
     laufHinweis.hidden = true;
     liste.append(laufHinweis);
 
-    karte.append(zahlen, liste);
+    // Dasselbe Spiel im Wochencup und in den Turnieren – es kommt nach, sobald
+    // sie gelesen sind.
+    let auchIn = [];
+    karte.append(zahlen, liste, spielInTurnieren(stand, spiel, name, neuLaden, {
+      turnier: z.turnier, offen: fenster.offen, da: (namen) => { auchIn = namen; },
+    }));
 
     // Die Läufe lesen: je Eintrag einer, nur für dieses Spiel. Was ankommt,
     // zeichnet die Liste neu – und setzt ▶ Rekord ansehen oben dazu. Die
@@ -6471,7 +6538,7 @@
       aufraeumen.append(el("p", "adm-klein", "Wenn ein Spiel umgebaut wurde und die alten Zahlen nichts mehr bedeuten: die ganze Bestenliste auf einmal, mit den Geistern."));
       const zeile = el("div", "adm-kopf-aktionen");
       zeile.append(knopf("Bestenliste leeren", "adm-knopf-weg", async () => {
-        if (!window.confirm(`Die ganze Bestenliste von ${name} leeren – ${z.eintraege.length === 1 ? "den einen Eintrag" : `alle ${z.eintraege.length} Einträge`} samt Geistern? Das lässt sich nicht rückgängig machen.`)) return;
+        if (!window.confirm(`Die ganze Bestenliste von ${name} leeren – ${z.eintraege.length === 1 ? "den einen Eintrag" : `alle ${z.eintraege.length} Einträge`} samt Geistern?${auchIn.length ? ` In ${auchIn.map((n) => `«${n}»`).join(", ")} bleibt die Liste stehen – dort leert sie «Hier leeren».` : ""} Das lässt sich nicht rückgängig machen.`)) return;
         await undNeu(() => loesche(z.eintraege), neuLaden);
       }));
       aufraeumen.append(zeile);

@@ -1564,6 +1564,15 @@
       lade(z.ladung, 0);
     }
 
+    // Vorne steht im Turnier inzwischen jemand anders, oder niemand mehr
+    // (turnier.js, frischLaden): Vor der Runde die Gegner noch einmal holen.
+    // Mitten in einer Runde nicht – da bleibt, gegen wen sie begann.
+    window.addEventListener("mini-turnier-spitze", (ereignis) => {
+      if (ereignis.detail?.spiel !== spiel || z.laeuft || z.endeMs > 0) return;
+      z.ladung += 1;
+      lade(z.ladung, 0);
+    });
+
     function los() {
       if (z.laeuft) return;
       z.laeuft = true;

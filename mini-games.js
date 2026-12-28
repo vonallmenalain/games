@@ -1993,9 +1993,13 @@
   // ganze Liste des Spiels; einmal in einer halben Stunde genügt.
   const ABGLEICH_KEY = "mini.abgleich";
   const ABGLEICH_TURNIER_MS = 30 * 60 * 1000;
+  // Ausser der Adminbereich hat seither gelöscht (cloud.js, listenStand): Dann
+  // ist der gemerkte Bestwert vielleicht keiner mehr. Bis Dezember 2026 stand
+  // eine gelöschte Bestmarke im Wochencup bis zu einer halben Stunde weiter da.
   function kuerzlichAbgeglichen(spiel) {
     const wann = Number(liesJson(ABGLEICH_KEY, {})?.[spiel]) || 0;
-    return Date.now() - wann < ABGLEICH_TURNIER_MS;
+    const stempel = Number(cloud()?.listenStand?.()) || 0;
+    return Date.now() - wann < ABGLEICH_TURNIER_MS && !(stempel > wann);
   }
   function merkeAbgleich(spiel) {
     const alle = liesJson(ABGLEICH_KEY, {});

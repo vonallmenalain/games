@@ -400,6 +400,13 @@ for (const id of inRegeln) {
     /updatedAt: window\.firebase\?\.firestore\?\.FieldValue\?\.serverTimestamp/.test(block(adminJs, "fuehreZusammen")));
   pruefe("admin.js, loesche: Nach dem Löschen setzt der Adminbereich den Stempel (setzeListenStand)",
     /setzeListenStand/.test(block(adminJs, "loesche")));
+  pruefe("mini-games.js: Hat der Adminbereich gelöscht, gilt der Abgleich im Turnier nicht mehr (kuerzlichAbgeglichen)",
+    /listenStand\?\.\(\)/.test(block(lies("mini-games.js"), "kuerzlichAbgeglichen")) && /!\(stempel > wann\)/.test(block(lies("mini-games.js"), "kuerzlichAbgeglichen")));
+  pruefe("admin.js: Das Fenster eines Spiels zeigt seine Listen im Wochencup und in Turnieren, mit «Hier leeren»",
+    /spielInTurnieren\(stand, spiel, name, neuLaden/.test(block(adminJs, "zeigeSpielFenster"))
+    && /window\.confirm\([\s\S]*?stand\.entferneAusTurnier[\s\S]*?neuLaden/.test(block(adminJs, "spielInTurnieren")));
+  pruefe("Steht im Turnier jemand anders vorne, holen die Schalter Platz 1 neu (turnier.js → geist.js)",
+    /new CustomEvent\("mini-turnier-spitze"/.test(block(turnierJs, "frischLaden")) && /addEventListener\("mini-turnier-spitze"/.test(lies("geist.js")));
   pruefe("cloud.js, loescheTurnierEintraege: Das Turnier bekommt danach eine neue Uhr",
     /updatedAtMs: Date\.now\(\)/.test(block(cloudJs, "loescheTurnierEintraege")));
   pruefe("Die Regeln lassen den Stempel in config/miniGames zu (listenStandMs, eine Zahl, freiwillig)",

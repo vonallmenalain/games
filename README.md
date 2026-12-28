@@ -13110,7 +13110,9 @@ WLAN konnte so kaum jemand spielen. Jetzt:
 - **Die ewige Liste nebenher:** Eine Turnierrunde geht über `mini.wartet` im
   Hintergrund in die Hall of Fame, ohne danach die ganze Liste neu zu lesen;
   den eigenen Bestwert gleicht eine Spielseite im Turnier höchstens alle
-  halbe Stunde ab (`gleicheAb`), und die Läufe der Gegner holt sie nur neu,
+  halbe Stunde ab (`gleicheAb`) – oder gleich, wenn der Adminbereich seither
+  gelöscht hat (`listenStand`, seit dem 28. Dezember 2026; vorher stand eine
+  gelöschte Bestmarke im Wochencup bis zu einer halben Stunde weiter da) –, und die Läufe der Gegner holt sie nur neu,
   wenn sich deren Zahl geändert hat (`geist.js`, `turnierGeistFuer`).
 - **Offline vorbereiten:** Die Turnierseite fragt den Service Worker, ob
   alles da ist, um die Spiele des Turniers ohne Netz zu spielen (`STAND`),
@@ -13316,7 +13318,10 @@ nicht mehr. Deshalb setzt der Adminbereich nach jedem Löschen und
 Zusammenführen einen Stempel in `config/miniGames` (`listenStandMs`,
 `cloud.js` `setzeListenStand`), und die nächste Startseite liest einmal alles.
 Im Turnier hat dieselbe Aufgabe die Uhr des Turniers: `loescheTurnierEintraege`
-setzt sie neu. Und für alles, was trotzdem durchrutscht (ein anderes
+setzt sie neu. Steht vorne danach jemand anders oder niemand mehr, sagt die
+Spielseite es den Schaltern über der Bühne (`turnier.js`, `frischLaden` →
+`mini-turnier-spitze` → `geist.js`): Platz 1 von der alten Liste auf dem
+Gerät bleibt nicht bis zur nächsten Runde stehen. Und für alles, was trotzdem durchrutscht (ein anderes
 Admin-Gerät, eine Umbenennung von einer Fassung vor November 2026), lesen
 Startseite und Turnierseite nach 24 bzw. sechs Stunden ohnehin ganz.
 
@@ -13499,6 +13504,17 @@ Runden, Spielzeit, Zuletzt – nach jeder Spalte zu sortieren –, und je
 Eintrag «Namen ändern» und «Löschen». Ganz unten «Bestenliste leeren». Nach
 jeder Änderung wird neu gelesen, und das Fenster steht wieder da.
 
+**Dasselbe Spiel im Wochencup und in Turnieren** (seit dem 28. Dezember 2026,
+`spielInTurnieren`): Unter der Bestenliste steht, in welchem laufenden
+Wochencup oder Turnier das Spiel Einträge hat, wer dort vorne liegt und mit
+wie viel – und «Hier leeren» (`loescheTurnierEintraege`: Einträge, Läufe und
+Rekorde dieses Spiels, die anderen Spiele bleiben). «Bestenliste leeren»
+fasst diese Listen nicht an, und seine Rückfrage sagt es. Vorher sagte das
+Fenster davon nichts: Ohne Bremsen war geleert, «Noch hat niemand gespielt»
+stand da, und im Wochencup lag der Rekord weiter vorne – leeren liess er sich
+nirgends, denn die Wochen stehen nicht unter «Turniere». Mit einem Turnier im
+Filter steht nur dieses da, auch wenn es vorbei ist.
+
 Was aufgeklappt ist, wonach sortiert und geordnet und wie gefiltert wird,
 merkt sich der Tab (`sessionStorage`, `mini.admin.ansicht`): Nach «Neu
 laden» oder einem Löschen steht alles wieder so da. Die Tabellen der
@@ -13620,7 +13636,8 @@ im Turnier samt ihren Läufen (`loescheTurnierEintraege`), die anderen
 Spiele und die Multiplayer bleiben. Wer dort gespielt hat, hat danach
 wieder alle Versuche. «Bestenliste leeren» im Fenster eines Spiels leert
 nur die Hall of Fame – ein Turnier führt seine eigene Liste
-(`miniTurniere/<id>/eintraege`). Gebraucht im November 2026, als Wo hält
+(`miniTurniere/<id>/eintraege`); die lässt sich dort mit «Hier leeren»
+leeren, auch im Wochencup. Gebraucht im November 2026, als Wo hält
 der Zug? mitten im Turnier auf bis zu 1000 Punkte umstellte.
 
 **Spielzeit.** Jede Runde misst ihre Dauer – vom Start (`game-shell.js`,
