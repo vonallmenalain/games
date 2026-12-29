@@ -1176,6 +1176,97 @@
     "doener.mmh": { d: "doener-mmh1" },
     "doener.mmhfrau": { d: "doener-mmh2" },
     "doener.kuh": { d: "doener-kuh" },
+    // === Goliath: Klangplätze – Anfang ===
+    // Goliath: Koloss, Kugeln, Licht und Zusammenbruch – eigens erzeugte Aufnahmen (Dezember 2026).
+    // Die Trommeln laufen leise mit und rücken näher, je mehr Kerne zerstört sind.
+    "goliath.wind": { d: "goliath-wind", schleife: true },
+    "goliath.meer": { d: "goliath-meer", schleife: true },
+    "goliath.stille": { d: "goliath-stille", schleife: true },
+    "goliath.strahl": { d: "goliath-strahl", schleife: true },
+    "goliath.trommel": { d: "goliath-trommel", schleife: true },
+    "goliath.start": { d: "goliath-start" },
+    "goliath.laden": { d: "goliath-laden" },
+    "goliath.wurf": { d: "goliath-wurf" },
+    "goliath.linie": { d: "goliath-linie" },
+    "goliath.prall": { d: "goliath-prall" },
+    "goliath.prallhart": { d: "goliath-prall" },
+    "goliath.treffertitan": { d: "goliath-treffertitan" },
+    "goliath.trefferlevi": { d: "goliath-trefferlevi" },
+    "goliath.trefferkristall": { d: "goliath-trefferkristall" },
+    "goliath.doppel": { d: "goliath-doppel" },
+    "goliath.bruellen": { d: "goliath-bruellen" },
+    "goliath.abprall": { d: "goliath-abprall" },
+    "goliath.schlag": { d: "goliath-schlag" },
+    "goliath.abriss": { d: "goliath-abriss" },
+    "goliath.prisma": { d: "goliath-prisma" },
+    "goliath.arm": { d: "goliath-arm" },
+    "goliath.tentakel": { d: "goliath-tentakel" },
+    "goliath.strahlladen": { d: "goliath-strahlladen" },
+    "goliath.strahlstart": { d: "goliath-strahlstart" },
+    "goliath.strahlaus": { d: "goliath-strahlaus" },
+    "goliath.ausgebrannt": { d: "goliath-ausgebrannt" },
+    "goliath.fern": { d: "goliath-fern" },
+    "goliath.platsch": { d: "goliath-platsch" },
+    "goliath.wolke": { d: "goliath-fern" },
+    "goliath.aufstehen": { d: "goliath-aufstehen" },
+    "goliath.donner": { d: "goliath-donner" },
+    "goliath.blende": { d: "goliath-blende" },
+    "goliath.riss": { d: "goliath-riss" },
+    "goliath.explosion": { d: "goliath-explosion" },
+    "goliath.sterben": { d: "goliath-sterben" },
+    "goliath.kreischen": { d: "goliath-kreischen" },
+    "goliath.einsturz": { d: "goliath-einsturz" },
+    "goliath.welle": { d: "goliath-platsch" },
+    "goliath.zersplittern": { d: "goliath-zersplittern" },
+    "goliath.ende": { d: "goliath-ende" },
+    // === Goliath: Klangplätze – Ende ===
+    // === Riss: Klangplätze – Anfang ===
+    // Der Schnitt, die Haut der Welt, die sechs Schaustücke und die Luft jeder
+    // Welt – die der anderen hört man nur, solange ein Riss offen ist.
+    "riss.schnitt": { d: "riss-schnitt" },
+    "riss.zu": { d: "riss-zu" },
+    "riss.hinein": { d: "riss-hinein" },
+    "riss.kippen": { d: "riss-kippen" },
+    "riss.voll": { d: "riss-voll" },
+    "riss.knapp": { d: "riss-knapp" },
+    "riss.aufprall": { d: "riss-aufprall" },
+    "riss.sturz": { d: "riss-sturz" },
+    "riss.pinguin": { d: "riss-pinguin" },
+    "riss.eis": { d: "riss-eis" },
+    "riss.dschungel": { d: "riss-dschungel" },
+    "riss.meer": { d: "riss-meer" },
+    "riss.salz": { d: "riss-salz" },
+    "riss.neon": { d: "riss-neon" },
+    "riss.morgen": { d: "riss-morgen" },
+    "riss.brett": { d: "riss-brett", schleife: true },
+    "riss.lufteis": { d: "riss-lufteis", schleife: true },
+    "riss.luftdschungel": { d: "riss-luftdschungel", schleife: true },
+    "riss.luftmeer": { d: "riss-luftmeer", schleife: true },
+    "riss.luftsalz": { d: "riss-luftsalz", schleife: true },
+    "riss.luftneon": { d: "riss-luftneon", schleife: true },
+    "riss.luftmorgen": { d: "riss-luftmorgen", schleife: true },
+    // === Riss: Klangplätze – Ende ===
+    // === Schwarzes Loch: Klangplätze – Anfang ===
+    // Das Loch schluckt, der Raum singt: Aufgehen, Sog und Sturz sind selbst
+    // gebaut (sie müssen auf den Finger genau kommen), der Rest sind Aufnahmen.
+    "schwarzesloch.all": { d: "schwarzesloch-all", schleife: true },
+    "schwarzesloch.sog": { s: "a-swl-sog", schleife: true },
+    "schwarzesloch.auf": { s: "swl-auf" },
+    "schwarzesloch.los": { d: "schwarzesloch-los" },
+    "schwarzesloch.schluck": { d: "schwarzesloch-schluck" },
+    "schwarzesloch.ente": { d: "schwarzesloch-ente" },
+    "schwarzesloch.riss": { d: "schwarzesloch-riss" },
+    "schwarzesloch.bumm": { d: "schwarzesloch-bumm" },
+    "schwarzesloch.flamme": { d: "schwarzesloch-flamme" },
+    "schwarzesloch.strahl": { d: "schwarzesloch-strahl" },
+    "schwarzesloch.drohne": { s: "swl-drohne" },
+    "schwarzesloch.welle": { d: "schwarzesloch-welle" },
+    "schwarzesloch.ring": { d: "schwarzesloch-ring" },
+    "schwarzesloch.sturz": { s: "swl-sturz" },
+    "schwarzesloch.verloren": { d: "schwarzesloch-verloren" },
+    "schwarzesloch.aufprall": { d: "schwarzesloch-aufprall" },
+    "schwarzesloch.verglueht": { d: "schwarzesloch-verglueht" },
+    // === Schwarzes Loch: Klangplätze – Ende ===
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -1243,6 +1334,9 @@
     falconDive: "wanderfalke",
     sparklers: "wunderkerzen",
     kebabStand: "doener",
+    goliath: "goliath",
+    worldRift: "riss",
+    blackHole: "schwarzesloch",
   };
 
   // ---------------------------------------------------------------------------
@@ -2743,6 +2837,35 @@
     "dnr-deckel": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.12, f: 2600 * h, f2: 5200 * h, q: 1.2, a: 0.02, r: 0.08, laut: 0.24 }); [[1240, 0.11, 0.34], [2015, 0.08, 0.26], [3350, 0.05, 0.18], [4710, 0.03, 0.12]].forEach(([f, l, r]) => ton(f * h, t + 0.1, { a: 0.001, r, laut: l })); rausch(t + 0.1, { dauer: 0.02, f: 3800, q: 0.7, a: 0.0006, r: 0.016, laut: 0.3 }); },
     // Döner: Geht jetzt nicht – zweimal mit dem Knöchel aufs Holz.
     "dnr-nein": (t, o) => { const h = Number(o?.hoehe) || 1; [0, 0.09].forEach((s, i) => { ton((190 - 26 * i) * h, t + s, { f2: 120 * h, gleit: 0.04, a: 0.001, r: 0.07, laut: 0.5 }); rausch(t + s, { dauer: 0.02, f: 820 * h, q: 1, a: 0.0006, r: 0.017, laut: 0.4 }); }); },
+    // === Goliath: erzeugte Klänge – Anfang ===
+    // === Goliath: erzeugte Klänge – Ende ===
+    // === Riss: erzeugte Klänge – Anfang ===
+    // === Riss: erzeugte Klänge – Ende ===
+    // === Schwarzes Loch: erzeugte Klänge – Anfang ===
+    // Schwarzes Loch: Es geht auf – ein tiefer Schlag, und die Luft wird hineingezogen.
+    "swl-auf": (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      ton(170 * h, t, { f2: 38, gleit: 0.2, a: 0.003, r: 0.36, laut: 0.5 });
+      ton(460 * h, t, { typ: "triangle", f2: 84, gleit: 0.26, a: 0.006, r: 0.26, laut: 0.16, tief: 1400 });
+      rausch(t, { dauer: 0.24, f: 420, f2: 2700, q: 0.9, a: 0.17, r: 0.05, laut: 0.3 });
+    },
+    // Eine Wächterdrohne wacht auf: zweimal kurz, trocken, und der Motor zieht an.
+    "swl-drohne": (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      for (const d of [0, 0.11]) { ton(930 * h, t + d, { typ: "square", f2: 1240 * h, gleit: 0.05, a: 0.002, h: 0.035, r: 0.025, laut: 0.13, tief: 3200 }); ton(1860 * h, t + d, { a: 0.002, h: 0.03, r: 0.03, laut: 0.06 }); }
+      ton(110 * h, t + 0.22, { typ: "sawtooth", f2: 260 * h, gleit: 0.3, a: 0.03, h: 0.12, r: 0.18, laut: 0.12, tief: 900 });
+    },
+    // Der Sturz: Das Schiff wird zum Faden, die Tonhöhe fällt ins Bodenlose;
+    // nach gut einer Sekunde schnappt das Loch zu (schwarzes-loch.js, schluss).
+    "swl-sturz": (t) => {
+      ton(410, t, { f2: 36, gleit: 1.22, a: 0.02, h: 1.0, r: 0.22, laut: 0.3, vib: 9 });
+      ton(618, t, { typ: "triangle", f2: 48, gleit: 1.22, a: 0.03, h: 0.95, r: 0.24, laut: 0.12, vib: 6, tief: 2400 });
+      rausch(t, { dauer: 1.26, f: 2400, f2: 130, q: 1.3, a: 0.06, r: 0.2, laut: 0.34 });
+      for (let i = 0; i < 6; i += 1) { const s = t + 0.08 + i * 0.16 + Math.random() * 0.05, f = 760 / (1 + i * 0.42); ton(f, s, { typ: "sawtooth", f2: f * 0.7, gleit: 0.12, a: 0.004, r: 0.13, laut: 0.06, tief: 1900 }); }
+      ton(92, t + 1.26, { f2: 24, gleit: 0.3, a: 0.002, r: 0.62, laut: 0.62 });
+      rausch(t + 1.26, { dauer: 0.34, typ: "lowpass", f: 900, f2: 90, a: 0.002, r: 0.3, laut: 0.4 });
+    },
+    // === Schwarzes Loch: erzeugte Klänge – Ende ===
   };
 
   // Eine Hackbrett-Saite (Karplus-Strong): drei Saiten je Chor, ein wenig
@@ -2859,6 +2982,13 @@
     "wfk-schlag": -2.8, "wfk-schrei": 6.5, "wfk-oeffnen": -0.9, "wfk-adler": 3.7, "wfk-glocken": 6, "wfk-gischt": 4.6, "wfk-gras": 7.2, "wfk-seil": 5.7, "wfk-auftrieb": 11.4,
     "wun-ton": 1.5, "wun-daneben": 8.3, "wun-ansage": 3.6, "wun-tick": 0.9, "wun-wechsel": 9.9, "wun-rakete": 0.8, "wun-knall": -6.3, "wun-fern": -2.4, "wun-schwach": 0.9, "wun-anzuenden": 0.3, "wun-glocken": 2.4, "wun-jubel": 6.5, "wun-ende": -1.8,
     "dnr-aufsbrett": -3.3, "dnr-deckel": 6.5, "dnr-nein": -2.6,
+    // Goliath: Pegel – Anfang
+    // Goliath: Pegel – Ende
+    // Riss: Pegel – Anfang
+    // Riss: Pegel – Ende
+    // Schwarzes Loch: Pegel – Anfang
+    "swl-auf": 2.6, "swl-drohne": 1.5, "swl-sturz": -5,
+    // Schwarzes Loch: Pegel – Ende
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {
@@ -2881,6 +3011,13 @@
     "a-wfk-wind": -3,
     "a-wun-see": 2.3, "a-wun-kerze": -1.7,
     "a-dnr-rauch": 2.8,
+    // Goliath: Pegel der Schleifen – Anfang
+    // Goliath: Pegel der Schleifen – Ende
+    // Riss: Pegel der Schleifen – Anfang
+    // Riss: Pegel der Schleifen – Ende
+    // Schwarzes Loch: Pegel der Schleifen – Anfang
+    "a-swl-sog": -6,
+    // Schwarzes Loch: Pegel der Schleifen – Ende
   };
   const db = (x) => Math.pow(10, (x || 0) / 20);
 
@@ -3695,6 +3832,20 @@
       }, 60);
       return { setze: (w) => { k = Math.max(0, Math.min(1, w)); glatt(bp.frequency, 4200 - 1500 * k, 0.1); } };
     }),
+    // === Goliath: Schleifen – Anfang ===
+    // === Goliath: Schleifen – Ende ===
+    // === Riss: Schleifen – Anfang ===
+    // === Riss: Schleifen – Ende ===
+    // === Schwarzes Loch: Schleifen – Anfang ===
+    // Schwarzes Loch: Der Sog am Rand – ein kreisender Wirbel; k: wie nah das
+    // Schiff ist. Näher heisst höher, heller und schneller im Kreis.
+    "a-swl-sog": () => schleifeBauen(({ aus, merke }) => {
+      const s = merke(rauschQuelle()), bp = filter("bandpass", 260, 1.5), g = verst(0.3); s.connect(bp).connect(g).connect(aus);
+      const dreh = merke(osz("sine", 1.6)), tiefe = verst(0.17), wisch = verst(90); dreh.connect(tiefe).connect(g.gain); dreh.connect(wisch).connect(bp.frequency);
+      const o = merke(osz("sine", 55)), og = verst(0.12); o.connect(og).connect(aus); const p = merke(osz("triangle", 110)), pl = filter("lowpass", 700, 0.7), pg = verst(0.03); p.connect(pl).connect(pg).connect(aus);
+      return { setze: (k) => { const x = Math.max(0, Math.min(1, k)); glatt(bp.frequency, 240 + 1150 * x * x, 0.06); glatt(wisch.gain, 80 + 380 * x, 0.06); glatt(dreh.frequency, 1.6 + 8.5 * x, 0.1); glatt(o.frequency, 52 + 34 * x, 0.08); glatt(p.frequency, 104 + 150 * x, 0.08); glatt(pg.gain, 0.03 + 0.09 * x, 0.08); } };
+    }),
+    // === Schwarzes Loch: Schleifen – Ende ===
   };
 
   // ---------------------------------------------------------------------------

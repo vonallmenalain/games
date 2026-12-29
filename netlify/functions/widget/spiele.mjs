@@ -118,4 +118,7 @@ export const SPIELE = {
   "sparklers": ["Wunderkerzen", "Punkte"],
   "noBrakes": ["Ohne Bremsen", "Punkte"],
   "kebabStand": ["Döner", "Franken"],
+  "goliath": ["Goliath", "Punkte"],
+  "worldRift": ["Riss", "Punkte"],
+  "blackHole": ["Schwarzes Loch", "Punkte"],
 };

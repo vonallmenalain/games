@@ -10573,6 +10573,287 @@ statt der Fahrt).
   `window.OhneBremsen` offen, und nur dann gelten `?auto` (fährt selbst),
   `?q=0.6` (feste Auflösung), `?gross` (feine Fassungen) und `?saat=7`.
 
+### Goliath (Dezember 2026)
+
+Ein winziger Wächter schwebt auf einem Felsen vor einem Koloss, dessen Kopf am
+oberen Bildrand anstösst. Der Koloss schleudert Kugeln, und du ziehst mit dem
+Finger **eine Linie aus Licht**: Die Kugel prallt daran ab, nach dem echten
+Spiegelgesetz. Trifft sie einen seiner glühenden Kerne, zerspringt das Stück.
+Kommt eine Kugel durch, ist Schluss.
+
+**Der Handgriff.** Die Linie liegt genau unter dem Finger, ist höchstens 260
+Weltpunkte lang und steht nach dem Loslassen 1,3 s; drei dürfen zugleich stehen.
+Der Winkel ist das Können: Wer auf wenige Grad genau zieht, dem hilft das Licht
+in den Kern (`zielWinkel`, von 10,6° bis 5,4° enger), sonst fliegt die Kugel, wohin der
+Winkel sie schickt, und schlägt dort in Himmel, Wolken, Meer oder Salz ein. In den ersten 26 Würfen
+zeigt eine Spur aus Licht, wohin es geht.
+
+**Die drei Kolosse** kommen der Reihe nach und dann härter wieder:
+
+| Koloss | eigen | zweite Runde |
+| --- | --- | --- |
+| Titan (Wolkenmeer) | später zwei Kugeln zugleich; der Arm schiebt sich vor einen Kern | Nacht mit Polarlichtern |
+| Leviathan (Gewitter auf See) | Tentakel schlagen die Kugel zurück, ein Ballwechsel, bis sie loslassen | rotes Meer mit Vulkan |
+| Kristallkönigin (Salzsee) | die Kugel bricht sich an einem Prisma und kommt schräg | Sonnenfinsternis im Sternenmeer |
+
+Ab der zweiten Runde schliessen Blenden die Kerne; offen sind sie nur beim
+Ausholen und kurz danach. Ab der dritten kommen auch drei Kugeln zugleich.
+
+**Der Strahl** ist der Höhepunkt jedes Kampfs: Sind die vier Kerne weg, brennt der letzte im
+Kopf selbst los. Nur sein eigener Dauerstrahl zerstört ihn: Du hältst die Linie darunter und
+neigst sie, bis er zurück in den Kern fällt, zusammengezählt 1,4 s lang. Die Linie gleitet
+dem Strahl von selbst nach, der Finger braucht nur zu neigen. Ohne Linie ist
+nach 0,9 s Schluss.
+
+**Punkte.** 20 je Kern, 160 statt 40 für zwei Kerne mit einer Kugel, 50 für
+einen gestürzten Koloss (je Runde 50 mehr).
+
+**Wie schwer** ein Wurf ist, hängt an seiner Nummer (`schwer` für `flug`,
+`laden`, `breit`), nicht an der Uhr; beim Leviathan und der Königin zählt jeder
+Wurf doppelt. Auch ein Fehlschuss bringt den nächsten Wurf und macht ihn
+schneller. Beim zweiten Leviathan schlägt zuerst nur ein Tentakel zurück, und
+gemächlicher (`hieb`): Sonst ist dort für die meisten Schluss, weil Rückschlag
+und nächster Wurf zusammenfallen.
+
+**Blosses Abwehren trägt nicht.** Jede Kugel, die keinen Kern trifft, macht den
+Koloss wütender (`wut`): Schon nach zweien wirft er neben eine Linie, die im Augenblick
+des Wurfs bereits steht, ab der vierten lädt und fliegt es Stufe um Stufe rascher
+(`zorn`), dann kommen zwei und drei versetzt. Ein Treffer nimmt drei Viertel der
+Wut weg. Eine Anzeige gibt es nicht: Augen und Kerne glühen heller, er beugt sich vor,
+raucht und grollt tiefer (`grimm`).
+
+Gemessen mit dem eingebauten Spieler (je 60 Läufe, fehlerlos 24; Mitte):
+
+| | Dauer | Punkte |
+| --- | --- | --- |
+| nichts tun | 5 s | 0 |
+| immer dieselbe Linie | 25 s | 60 |
+| drei Linien im Wechsel | 36 s | 60 |
+| Neuling | 42 s | 180 |
+| geübt | 84 s | 550 |
+| Könner | 158 s | 1340 |
+| fast fehlerlos | 335 s | 5000 |
+
+Wer mit dem Finger zieht und jede Kugel zu fassen sucht, hält länger durch:
+nachgebildet als Neuling 70 s, geübt 135 s, Könner 240 s.
+
+**Der Übergang.** Fällt ein Koloss, hüllt Staub das Bild ein, und darin steht schon der
+Umriss des nächsten (`ahnen`): ein Grollen, ein Wetterleuchten hinter ihm, dann
+die Augen. Er hebt sich, während der Himmel wechselt, und ist schon fast oben,
+wenn der Staub sich legt; die Königin setzt sich aus ihren Scherben zusammen.
+
+**Bilder.** `bilder/goliath/` enthält jeden Koloss heil und kaputt, pixelgleich,
+dazu eine Karte (`-n`) mit Normalen in Rot und Grün und der Tiefe in Blau. Daraus baut WebGL 2 ein
+Netz mit Gelenken (`KNOCHEN` in `goliath.js`, dieselbe Rechnung in `knochen`). Die
+Tiefe fällt an Kanten sanft ab, höchstens 0,006 je Einheit der Vorlage: Ein Sprung würde das Netz
+falten, sobald sich der Koloss vorbeugt, und das gibt Zacken. Der Koloss atmet, dreht den
+Kopf nach dir, holt aus und taumelt. Bricht ein Kern, blendet der Schatten
+die kaputte Fassung ein, und Scherben des heilen Bilds fliegen davon. Die Himmel
+liegen als eigene Ebenen dahinter, hoch und quer getrennt; `-g` sind die Fassungen für grosse
+Bildschirme. Die Wolken und das Wasser vor den Beinen sind dasselbe Himmelsbild
+noch einmal. Lahmt ein Gerät, sinkt die Auflösung von selbst (`guete`).
+
+**Aufgezeichnet** werden Züge, keine Fingerspur: a ist Schritt × 4096 + Nummer, c
+die Art und die gepackte Linie, b im Multiplayer der Zug davor. Beim Strahl
+kommt die Linie höchstens alle 7 Schritte. Der erste Zug nennt die Höhe des
+Wächters, denn hoch und quer stehen die Kerne anders. Der Kern zwischen `KERN-ANFANG` und
+`KERN-ENDE` kommt ohne Browser aus.
+
+**Zum Prüfen:** `LernappGoliath` hat `halte(saat)`, `autopilot({ guete, saat })`
+mit `neuling`, `geuebt`, `koenner` und `fehlerlos`, `springe(nr, "kampf")` zu
+einem späteren Koloss und `takt(1 / 60)` für einen Schritt von Hand.
+
+### Riss (Dezember 2026)
+
+Eine Kurierin gleitet auf ihrem Brett von selbst nach rechts, und im Weg steht
+eine Wand. Ein Strich quer durchs Bild reisst die Welt auf: Hinter den
+gezackten, glühenden Kanten liegt **an derselben Stelle die andere Welt**, und
+dort ist der Weg frei. Der Riss heilt gleich wieder. Wer anstösst oder stürzt,
+bringt das Bild zum Zerspringen.
+
+**Beide Welten sieht man immer:** Der Boden ist ein Spiegel, und er spiegelt
+nicht diese Welt, sondern die andere. Was drüben im Weg steht, hängt dort
+kopfüber an derselben Stelle. Darum braucht es keine Zeichen und keine
+Leuchtrahmen. Ein Schnitt im Spiegelbild ist derselbe Schnitt.
+
+**Der Riss** (`tiefe`, `weite`, im Kern und im Shader dieselbe Form):
+
+- Er ist so lang wie der Strich und klafft in der Mitte halb so weit
+  (`BAUCH`), quer wie steil. Zu kurz reicht er nicht um die Wand herum.
+- Er steht am Anfang 2,4 s offen, bei 180 Einheiten 1,15 s, zuletzt 0,86 s
+  (`STEHT`), und wächst in 0,3 s zu. Zu früh ist er zu, bevor sie da ist.
+- Es gibt immer nur einen: Der nächste lässt den vorigen zuwachsen.
+- Reicht er bis in etwas hinein, das drüben steht, stösst sie dort an.
+- An der Kante gelten 0,13 Einheiten weit beide Welten: Es zählt, was besser ist.
+
+**Die Welt kippen.** Nach sechs Durchfahrten ist die Welt mürbe: Der Bildrand
+franst aus und glüht, ein Haarriss läuft hinüber. Ein Strich von Rand zu Rand
+(ab 4,8 Einheiten) kippt sie dann ganz, räumt den Weg vor ihr frei und gibt 50
+Punkte. Alle 104 bis 132 Einheiten, das erste Mal bei 58, hört eine Welt auf;
+dort wird sie von selbst mürbe, und nur Kippen hilft.
+
+**Sechs Welten** im Ring (`WELT`), jede spiegelt die nächste: Eisstadt,
+Riesendschungel, Meeresgrund, Salzwüste mit Schiffswracks, Neonstadt,
+überwucherte Stadt am Morgen. Jede hat ihre eigenen sieben Hindernisse, ihr
+Wetter, ihr Geräusch (durch den Riss hört man die andere), einen Riesen als
+Schaustück und irgendwo denselben Pinguin mit rotem Schal.
+
+**Die Strecke** besteht aus geprüften Figuren (`FIGUREN`). Die ersten zehn
+stehen fest (`ANFANG`), danach kommt jede neue ab ihrer Strecke (`REIHE`), beim
+ersten Mal für sich und mit mehr Abstand:
+
+| ab | neu |
+| --- | --- |
+| 0 | Wand, Loch, breites Hindernis; etwas nur drüben; hier und drüben versetzt |
+| 90–170 | Loch und Wand gemischt, Entgegenkommendes (140), eng zwischen zwei Wänden |
+| 190–300 | Pendel, zwei Risse kurz nacheinander, Hängendes und Niedriges |
+| 330–560 | Füsse drüben und Kopf hier (und umgekehrt): Der Riss muss tief oder hoch liegen; Treppen, bewegte Dinge auf beiden Seiten |
+
+**Punkte:** eine je Einheit, 50 fürs Kippen, 5 für einen Riss im letzten
+Augenblick (höchstens 0,24 s, bevor sie an der Wand ist).
+
+Simuliert mit je 80 Läufen und Händen, die Zeit brauchen und danebentreffen
+(`kern.pilot`, jeweils die Mitte): Neulinge 55 s / 214 Punkte, Geübte 112 s /
+567, Könner 187 s / 1200, fast fehlerlos 271 s / 2059 (neun von zehn unter
+311 s). Nichts tun endet nach 3 s, blindes Schlitzen nach 7 bis 9 s mit
+höchstens 32 Punkten.
+
+**Das Bild** (`bilder/riss/`, WebP, `STAND` im Skript erhöhen, wenn eine Datei
+unter gleichem Namen neu ist). Je Welt fünf Dateien: `-hinten`
+und `-hintenb` (die Ferne, ein Rundbild in zwei Hälften: rechts an die zweite
+schliesst wieder die erste an, ohne Naht und ohne Spiegelung; an jeder Seite
+stehen 8 Punkte der Nachbarin), `-ebene` (freigestellte Dinge für die
+Reihen zwischen der Ferne und dem Weg, schon in Dunst getaucht; das Teil `nah` darin
+bleibt ungenutzt: am Bildrand sah es hinter den Knöpfen wie Flecken aus), `-dinge` (ein Bogen mit Hindernissen, Schaustück
+und Pinguin; die Lage aller Teile steht in `BOGEN`) und `-boden` (die Struktur
+des Spiegels). `-g` ist dasselbe feiner, für grosse Bildschirme. Im Speicher
+bleiben nur drei Welten (`raeumen`), und während der Fahrt geht ein Bild nach
+dem anderen auf die Grafikkarte (`dran`).
+
+Wie viel der Strecke eine Ebene mitmacht, steht in `ZUG`: Ferne 0,14
+(hochkant 0,17), Schaustück 0,34, zwei Reihen freigestellte Dinge 0,36 und
+0,55. Das Schaustück bekommt freie Sicht: Die vordere Reihe blendet dort aus.
+
+Beide Welten werden in je eine Fläche gemalt, ein Shader (`FS_GANZ`) setzt sie
+zusammen: Spiegel, Riss, Kante, Licht, ausgefranster Rand. Wird das Bild zäh,
+rechnet er gröber (`STUFEN`), nie wird das Spiel langsamer. Hochkant klafft der
+Riss über dem Kopf der Kurierin höher auf, als er rechnet; für den Weg macht
+das keinen Unterschied. Ohne WebGL2 malt die gewöhnliche Leinwand dieselbe
+Szene schlichter (`?ohnegl`).
+
+Hoch wie quer sieht man 5,65 Einheiten voraus (`VORAUS`), also gleich viele
+Sekunden.
+
+**Aufzeichnung** (Fassung `z1`): die Striche als Züge, a der Schritt (60 je
+Sekunde), b Anfang und Ende in Zwanzigsteln einer Einheit in einer Zahl (36
+Bit, `packe`), c die Nummer. Im Multiplayer trägt jeder Strich den vorigen mit;
+kommt einer zu spät, wird von vorn gerechnet. Bei weniger Bewegung
+(`prefers-reduced-motion`) ruckelt und blitzt nichts.
+
+### Schwarzes Loch (Dezember 2026)
+
+Dein Finger ist die Schwerkraft: **Wo er hält, entsteht ein schwarzes Loch.** Das
+ganze gemalte Bild biegt sich darum, das Schiff schwingt um den Rand, und
+loslassen schleudert es weiter. Wer zu lange hält oder zu nahe kommt, fällt
+hinein, wer neben die Bahn gerät, treibt ab.
+
+**Weite Bögen, keine Stupser.** Das Bild reisst sofort auf, die Kraft kommt über
+rund 0,3 s nach (`ANLAUF`): Ein Antippen lenkt fast nichts. Der Weg führt im
+Slalom um grosse Brocken, ein Schwung je Tor. Die Bahn rundet sich von selbst
+(`RUND`), damit ein langer Bogen nicht schwerer zu treffen ist als ein kurzer.
+
+**Nähe lohnt sich.** Unter 0,21 Bildhöhen Abstand (`K.NAH`) gibt eine Bahn
+Schwung und Punkte, und die Zeit läuft langsamer (`ZEIT`, `ZEIT_R`), am Rand am
+stärksten. Wer weit herumschwingt, wird beim Loslassen sichtbar schneller
+weggeschleudert (`WURF`, ab gut 120 Grad). Damit niemand ewig kreist, wächst das
+Loch mit der Haltezeit (`WUCHS`), der Sog nimmt zu, und enge Bahnen zahlen nur,
+solange man auch vorankommt (`TOPF`).
+
+**Wer ganz herum schwingt, glüht** (`S.wucht`, `S.glueht`) und bricht eine kurze
+Zeit durch alles Leichte: Trümmer, Drohnen und die Wände, die sonst zu sind
+(`durchbruch`, +8, Drohnen +12). Der erste Treffer verbraucht die Glut; was
+unmittelbar dahinter liegt, geht noch mit. Die erste Wand steht allein, mit Platz
+davor, und in den ersten drei Runden zeigt der Ring dort «GANZ HERUM»
+(`wandRat`), bis man einmal durch ist.
+
+**Das Loch wirkt auf die Welt**, nicht nur aufs Schiff:
+
+| Was | im Sog | gibt |
+| --- | --- | --- |
+| Trümmer und kleine Steine | fallen hinein oder fliegen um die Ecke und zerschlagen anderes | 2–3 |
+| grosse Felsen | zerreissen am Rand in vier Brocken | 4 |
+| Wächterdrohnen | jagen das Schiff, fallen aber ins Loch oder prallen ab | 12 |
+| Flammen und Strahlen | biegen sich zum Loch und enden darin, dahinter ist man sicher | 8 |
+| Kometen | werden eingefangen | 15 |
+| was da nicht hingehört | auch | 10 |
+
+Dazu 10 Punkte je Bildhöhe Strecke.
+
+**Die Reise.** Sechs Gegenden zu je rund einer halben Minute, dazwischen ein
+Wurmloch: eine Kugel, in der die nächste Gegend schon steht, bevor man hindurch
+ist. Jede bringt eine Sache: Sternennebel (Felsen), Zerbrochener Mond
+(geschlossene Trümmerwände, die danach vereinzelt wiederkommen), Zwillingssonnen (Flammen, ihr Fuss
+glüht vorher auf), Friedhof der Schiffe (Wracks, dahinter Drohnen), Pulsar
+(drehender Strahl), Supernova (die Druckwelle holt einen ein und trägt). Danach
+beginnt es gespiegelt und in anderen Farben von vorn, gemischt und schneller.
+Die Welt entsteht je Gegend aus der Saat (`gebiet`): ein Weg aus Toren, die
+ausser den Wänden immer offen sind, darum herum die Hindernisse. Wie weit die
+Brocken in den Weg ragen, sagt `spitzeVon`.
+
+**Gerechnet in Bildhöhen**: s ist der Weg nach vorn, q quer dazu. Quer fliegt man
+nach rechts, hoch nach oben – dieselbe Welt, gedreht, mit gleich viel Voraussicht
+(höchstens 1,5 Bildhöhen). Der Kern kennt nur + − × ÷ und Wurzel; Sinus rechnet er
+selbst (`sinus`), weil Browser ihn verschieden runden und ein Lauf beim Zuschauen
+überall derselbe sein muss.
+
+Simuliert mit Händen, die sich verspäten und danebengreifen (`kern.pilot`,
+jeweils die Mitte von 24 Läufen; Bogen = wie weit ein Schwung herumführt):
+
+| Güte | Runde | Punkte | gehalten | Bogen | über 140° | Loch offen |
+| --- | --- | --- | --- | --- | --- | --- |
+| Neuling | 44 s | 295 | 0,62 s | 64° | 16 % | 32 % |
+| geübt | 81 s | 588 | 0,58 s | 68° | 33 % | 41 % |
+| Könner | 148 s | 1121 | 0,53 s | 65° | 30 % | 35 % |
+| Könner, der nur antippt (höchstens 0,15 s) | 27 s | 201 | 0,15 s | 26° | 0 % | 39 % |
+
+Eine Maschine ganz ohne Fehler hält gut fünf Minuten und länger durch und kommt
+auf rund 2200 Punkte. Nichts tun endet nach 3 s, ein blindes Muster nach 4 s. In
+den ersten drei Runden zeigt ein Ring vier Schwünge lang, wo man halten und wann
+man loslassen kann (`rat`, `loslassen`).
+
+**Das Bild** (WebGL 2) entsteht in wenigen Zeichenbefehlen: ein Durchgang für den
+Himmel (`F_GRUND`) mit Linse, Ring, Wurmloch und Druckwelle, darauf die Dinge als
+feine Netze, die durch dieselbe Linse gehen, samt Spiegelbild auf der anderen
+Seite des Lochs. Es gibt zwei Stärken: `LO` biegt den fernen Himmel kräftig, `LN`
+die nahen Dinge genau so, dass der schwarze Rand im Bild der Rand ist, an dem man
+hineinfällt. Das eigene Schiff zerläuft nicht, es schmiegt sich in die Rundung
+(`SCHMIEGT`), und der Ring steht immer vor Fels und Sonne, damit man beide auch
+in langen, engen Bahnen erkennt. Die Scheibe dreht sich innen schneller als aussen; zwei Lagen lösen
+sich dabei ab, sonst wickelte sich das Muster auf. Wird es zäh, rechnet das Spiel
+gröber (`gueteTakt`); verliert die Grafikkarte ihr Gedächtnis, wartet es.
+
+**Die Dateien** (`bilder/schwarzes-loch/`, `STAND` im Skript): je Gegend ein
+Gemälde und seine Tiefe (`-t`), für grosse Bildschirme feiner (`-g.webp`), dazu
+ein Bogen mit allen Dingen (`bogen`) und ihrem Relief (`relief`), damit Licht aus
+jeder Gegend richtig darauf fällt. Vor dem Start laden Bogen und Nebel (mit
+Balken), der Rest nebenher. Bilder und Klänge sind mit Higgsfield gemacht.
+
+**Klänge** `schwarzesloch.*`: Aufnahmen (`klang/schwarzesloch-*.mp3`), das Loch
+selbst (auf, Sog, Sturz) und die Drohne sind gerechnet (`klang.js`).
+
+**Aufzeichnung** (Fassung `z1`): Loch auf, Loch ziehen, Loch zu; a der Schritt, b
+der Ort im Raster von 1/128 Bildhöhe, c Nummer und Art (`meldeZug`). Im
+Multiplayer tragen a und b den Zug davor mit, falls einer verloren geht.
+
+**Prüfung** (Block 4g118): dieselbe Saat = derselbe Lauf, die Dauer je Güte, die
+ersten Schwünge mit später, ungenauer Hand, wie lange gehalten und wie weit
+geschwungen wird (und dass blosses Antippen nicht trägt), was eng, weit und ewig
+halten tut, die Wand mit und ohne Glut,
+die Wirkung auf Trümmer, Flammen und Strahlen, vier Bildschirme mit demselben
+Ergebnis, zwei Finger, Verlust der Grafikkarte, Tafel, weniger Bewegung,
+Zuschauen und Mehrspieler. Zum Ausprobieren: `LernappSchwarzesLoch.springe(3)`
+springt in die vierte Gegend.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026

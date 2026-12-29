@@ -169,6 +169,9 @@
     { id: "sparklers", titel: "Wunderkerzen", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.wunderkerzen", einheit: "Punkte" },
     { id: "noBrakes", titel: "Ohne Bremsen", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.ohneBremsen", einheit: "Punkte" },
     { id: "kebabStand", titel: "Döner", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.doener", einheit: "Franken" },
+    { id: "goliath", titel: "Goliath", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.goliath", einheit: "Punkte" },
+    { id: "worldRift", titel: "Riss", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.riss", einheit: "Punkte" },
+    { id: "blackHole", titel: "Schwarzes Loch", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.schwarzesLoch", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

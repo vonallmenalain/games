@@ -567,13 +567,13 @@ await darf("Admin legt ein Turnier nur mit Spielen zu zweit an", () => admin().d
 await darf("Admin legt ein Turnier nur mit Tic Tac Toe an", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: [], zweiSpieler: ["tictactoe"] })));
 await darf("Admin legt ein Turnier mit allen neuen Spielen zu zweit an", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: [], zweiSpieler: ["tictactoe", "schiffe", "kaesekaestchen", "muehle", "schach", "paare", "farbcode", "blitzpaar", "schatzkarte", "malen", "wackelturm", "zwillinge", "bohnen", "wolf", "ratetier", "brueckenschlag", "kippen", "rechnen", "leiter", "baumeister", "echo", "kanu", "weichensteller", "raumschiff", "garten", "einhorninsel"] })));
 // Alle Spiele zu zweit, auch Viererreihe – mehr als 20 (bis November 2026 die
-// Grenze, danach 40); höchstens 120, wie jede Liste von Spielen.
+// Grenze, danach 40); höchstens 250, wie jede Liste von Spielen.
 const ALLE_ZWEI_REGELN = (rules.match(/function zweiSpielerSpiele\(\) \{\s*return \[([^\]]*)\]/)?.[1] || "").match(/"([a-z]+)"/g)?.map((x) => x.slice(1, -1)) || [];
 await darf(`Admin legt ein Turnier mit allen ${ALLE_ZWEI_REGELN.length} Spielen zu zweit an, auch Viererreihe`, () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: [], zweiSpieler: ALLE_ZWEI_REGELN })));
 await darf(`Admin stellt alle ${ALLE_ZWEI_REGELN.length} Spiele zu zweit auf die Startseite`, () => admin().doc(LISTE).set(spieleListe({ zweiSpieler: ALLE_ZWEI_REGELN })));
-await darfNicht("Admin nimmt mehr als 120 Spiele zu zweit ins Turnier", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ zweiSpieler: Array(121).fill("tictactoe") })));
-await darfNicht("Admin nimmt mehr als 120 Spiele in ein Turnier", () => admin().doc("miniTurniere/alles-a1s2d3f4").set(turnierDaten({ spiele: Array(121).fill("towerStack") })));
-await darfNicht("Admin hakt mehr als 120 Spiele an", () => admin().doc(LISTE).set(spieleListe({ spiele: Array(121).fill("towerStack") })));
+await darfNicht("Admin nimmt mehr als 250 Spiele zu zweit ins Turnier", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ zweiSpieler: Array(251).fill("tictactoe") })));
+await darfNicht("Admin nimmt mehr als 250 Spiele in ein Turnier", () => admin().doc("miniTurniere/alles-a1s2d3f4").set(turnierDaten({ spiele: Array(251).fill("towerStack") })));
+await darfNicht("Admin hakt mehr als 250 Spiele an", () => admin().doc(LISTE).set(spieleListe({ spiele: Array(251).fill("towerStack") })));
 await darfNicht("Admin legt ein Turnier mit leerer Liste zu zweit und ohne Spiel an", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: [], zweiSpieler: [] })));
 await darfNicht("Admin nimmt ein erfundenes Spiel zu zweit ins Turnier", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ zweiSpieler: ["schachboxen"] })));
 await darfNicht("Admin schreibt die Spiele zu zweit als Text", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ zweiSpieler: "viererreihe" })));
