@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-29-9";
+export const FASSUNG = "2026-12-29-10";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -767,7 +767,7 @@ export const SPIELE = [
   {
     seite: "riss", spiel: "worldRift", page: "riss", js: "riss.js",
     titel: "Riss", buehne: { id: "ris-stage", klasse: "cm-stage ris-stage" }, gross: "bilder/riss",
-    text: "Riss: Zwei Welten liegen übereinander, und du schlitzt das Bild auf – hinter dem Schnitt liegt die andere Welt, und dort steht keine Wand. Schick die Kurierin auf ihrem Schwebebrett durch den Riss, bevor er wieder zuwächst. Wer von Rand zu Rand schneidet, kippt die ganze Welt.",
+    text: "Riss: Zwei Welten liegen übereinander, und du schlitzt das Bild auf – hinter dem Schnitt liegt die andere Welt, und dort steht keine Wand. Schick die Kurierin auf ihrem Schwebebrett durch den Riss, bevor er wieder zuwächst. Ein Schnitt quer durchs ganze Bild kippt sie um: Was im Spiegel stand, ist jetzt der Weg. Sechs Welten, und du entscheidest, wann du in welcher fährst.",
     baut: "die beiden Welten übereinander, den Riss dazwischen und die Kurierin auf ihrem Schwebebrett",
   },
   {
