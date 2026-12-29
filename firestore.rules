@@ -277,7 +277,7 @@ service cloud.firestore {
         && d.name is string && d.name.size() > 0 && d.name.size() <= 24
         && d.punkte is int && d.punkte >= 0 && d.punkte <= 1000000
         && d.level is string && d.level.size() > 0 && d.level.size() <= 16
-        && d.bahn is string && d.bahn.size() > 0 && d.bahn.size() <= 20000
+        && d.bahn is string && d.bahn.size() > 0 && d.bahn.size() <= 12000
         && d.updatedAtMs is int;
     }
 
@@ -480,7 +480,7 @@ service cloud.firestore {
       return d.keys().hasAll(["game", "spieler", "name", "nr", "punkte", "ms", "zeitMs", "level", "bahn", "zeichen"])
         && d.keys().hasOnly(["game", "spieler", "name", "nr", "punkte", "ms", "zeitMs", "quelle", "level", "bahn", "zeichen"])
         && d.level is string && d.level.size() <= 16
-        && d.bahn is string && d.bahn.size() > 0 && d.bahn.size() <= 20000
+        && d.bahn is string && d.bahn.size() > 0 && d.bahn.size() <= 12000
         && d.zeichen is int && d.zeichen == d.bahn.size()
         && r.game == d.game
         && r.spieler == d.spieler
