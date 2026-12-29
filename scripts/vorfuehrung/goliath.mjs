@@ -13,8 +13,8 @@ export default {
   spiele: async () => {
     const G = window.LernappGoliath, st = G.state;
     for (let n = 0; n < 400 && !G.alles(); n += 1) await new Promise((r) => setTimeout(r, 25));
-    // Ein fester Kampf; hoch und quer stehen die Kerne anders, also je einer.
-    const [saat, bis] = G.view.hoch ? [18, 4799] : [32, 4757];
+    // Ein fester Kampf; hoch und quer stehen die Kerne anders, darum je ein eigener Schritt.
+    const [saat, bis] = G.view.hoch ? [18, 4376] : [18, 4427];
     G.halte(saat);
     G.autopilot({ guete: "fehlerlos", saat: 9 });
     document.querySelector(".cm-bar-left .cm-icon-again")?.click();
@@ -38,6 +38,7 @@ export default {
     if (window.__golSteht) return true;
     G.halt();
     for (let n = 0; n < 2000 && !st.endet && st.S.tick < window.__golBis; n += 1) G.takt(1 / 60);
+    if (!G.alles() || !G.TX.has(G.view.hoch ? "himmel-titan2-hoch" : "himmel-titan2-quer")) return false; // die Nacht lädt noch
     G.scharf(2);
     G.zeichnen(0);
     G.fertigMalen();

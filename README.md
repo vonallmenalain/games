@@ -10608,18 +10608,37 @@ nach 0,9 s Schluss.
 **Punkte.** 20 je Kern, 160 statt 40 für zwei Kerne mit einer Kugel, 50 für
 einen gestürzten Koloss (je Runde 50 mehr).
 
-**Wie schwer** ein Wurf ist, hängt nur an seiner Nummer (`flug`, `laden`,
-`breit`), nicht an der Uhr. Auch ein Fehlschuss bringt den nächsten Wurf und
-macht ihn schneller. Gemessen mit dem eingebauten Spieler (je 60 Läufe, fehlerlos 24; Mitte):
+**Wie schwer** ein Wurf ist, hängt an seiner Nummer (`schwer` für `flug`,
+`laden`, `breit`), nicht an der Uhr; beim Leviathan und der Königin zählt jeder
+Wurf doppelt. Auch ein Fehlschuss bringt den nächsten Wurf und macht ihn
+schneller.
+
+**Blosses Abwehren trägt nicht.** Jede Kugel, die keinen Kern trifft, macht den
+Koloss wütender (`wut`): Schon nach zweien wirft er neben eine Linie, die im Augenblick
+des Wurfs bereits steht, ab der vierten lädt und fliegt es Stufe um Stufe rascher
+(`zorn`), dann kommen zwei und drei versetzt. Ein Treffer nimmt drei Viertel der
+Wut weg. Eine Anzeige gibt es nicht: Augen und Kerne glühen heller, er beugt sich vor,
+raucht und grollt tiefer (`grimm`).
+
+Gemessen mit dem eingebauten Spieler (je 60 Läufe, fehlerlos 24; Mitte):
 
 | | Dauer | Punkte |
 | --- | --- | --- |
 | nichts tun | 5 s | 0 |
-| immer dieselbe Linie | 53 s | 60 |
-| Neuling | 46 s | 190 |
-| geübt | 92 s | 580 |
-| Könner | 216 s | 2050 |
-| fast fehlerlos | 370 s | 5700 |
+| immer dieselbe Linie | 25 s | 60 |
+| drei Linien im Wechsel | 36 s | 60 |
+| Neuling | 42 s | 180 |
+| geübt | 84 s | 550 |
+| Könner | 158 s | 1340 |
+| fast fehlerlos | 335 s | 5000 |
+
+Wer mit dem Finger zieht und jede Kugel zu fassen sucht, hält länger durch:
+nachgebildet als Neuling 70 s, geübt 116 s, Könner 244 s.
+
+**Der Übergang.** Fällt ein Koloss, hüllt Staub das Bild ein, und darin steht schon der
+Umriss des nächsten (`ahnen`): ein Grollen, ein Wetterleuchten hinter ihm, dann
+die Augen. Er hebt sich, während der Himmel wechselt, und ist schon fast oben,
+wenn der Staub sich legt; die Königin setzt sich aus ihren Scherben zusammen.
 
 **Bilder.** `bilder/goliath/` enthält jeden Koloss heil und kaputt, pixelgleich,
 dazu eine Karte (`-n`) mit Normalen in Rot und Grün und der Tiefe in Blau. Daraus baut WebGL 2 ein
