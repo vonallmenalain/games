@@ -36703,10 +36703,10 @@ try {
       // Wie hart ein Stoss ist: zu früh, genau, voll und zu früh, beides, viel zu früh. Danach: Punkte, was der Kern noch hält, ob es zum nächsten weiterspringt
       const stoss = (voll, abstand) => { const S = kern.neuerLauf(7); let n = 0; while (!S.kugeln.length && n++ < 900) kern.schritt(S); const q = S.kugeln[0], b = kern.bogen(S), ziel = { genau: b, frueh: K.REICH - 4, leer: K.REICH + 60 }[abstand]; if (voll) kern.tu(S, kern.TU.DRUCK); while (kern.fern(q) > ziel && !S.aus) kern.schritt(S); if (!voll) kern.tu(S, kern.TU.DRUCK); S.ereignis.length = 0; kern.tu(S, kern.TU.STOSS, 0); const e = S.ereignis.find((x) => x.was === "stoss"), i = q.von, r = [e.kraft]; if (e.kraft) { while (S.treffer < 1 && !S.aus && S.tick < 3000) kern.schritt(S); r.push(S.punkte, S.kerne[i].ganz, Number(S.kerne[i].heil)); for (let m = 0; m < 40; m += 1) kern.schritt(S); r.push(S.spruenge); } else r.push(S.leer, Number(S.frei - S.zeit === K.LEER)); return r.join("/"); };
       const hart = [stoss(false, "frueh"), stoss(false, "genau"), stoss(true, "frueh"), stoss(true, "genau"), stoss(false, "leer")];
-      // Der Strahl: ohne Halten das Ende, ewig gehalten auch, voll aufgefangen und losgelassen gibt das Auge nach, zu früh losgelassen nicht
-      const strahl = (wie) => { const S = kern.neuerLauf(77), P = kern.pilotNeu({ guete: "fehlerlos", saat: 4 }); let seit = 0, schuss = 0; while (!S.aus && S.nr === 0 && S.tick < 9000 && S.phase !== "fall") { if (S.phase !== "strahl") for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); else { const B = S.strahl; if (B.t < 3 && S.druck >= 0) kern.tu(S, kern.TU.LOS); if (B.an) seit += 1; if (wie !== "nichts" && B.an && !schuss) { if (S.druck < 0) kern.tu(S, kern.TU.DRUCK); else if (wie === "voll" ? B.glut >= 1 : wie === "frueh" && B.glut >= 0.5) { schuss = 1; kern.tu(S, kern.TU.STOSS, 0); } } } kern.schritt(S); S.ereignis.length = 0; } return [S.grund, S.kolosse, seit]; };
+      // Der Strahl: Beim ersten Koloss gewinnt, wer hält, auch wer zu früh oder gar nicht loslässt; später muss man loslassen, und die Zeit wird knapper
+      const strahl = (nr, wie) => { const S = kern.neuerLauf(77), T = kern.TU; S.nr = nr - 1; S.phase = "fall"; S.seit = 9999; kern.schritt(S); S.phase = "kampf"; S.kerne.forEach((c, i) => { if (i < 4) c.heil = false; }); S.heil = 0; kern.schritt(S); let seit = 0; while (!S.aus && S.phase === "strahl" && S.tick < 4000) { const B = S.strahl; if (B.an) { seit += 1; if (wie !== "nichts" && S.druck < 0) kern.tu(S, T.DRUCK); else if (wie === "voll" ? B.glut >= 1 : wie === "frueh" && B.glut >= 0.5) kern.tu(S, T.STOSS, 0); } kern.schritt(S); S.ereignis.length = 0; } return [S.grund, S.punkte, seit]; };
       if (zuVorher) falsch.push(["Kerne zu", zuVorher]);
-      return { gleich, anders, tabelle, nichts, haelt, starr, zorn, falsch: falsch.slice(0, 6), da, punkteFalsch, spurlos, prall, kraefte, packFehler, zielFehler: zielFehler.slice(0, 5), hart, strahl: ["nichts", "ewig", "frueh", "voll"].map(strahl) };
+      return { gleich, anders, tabelle, nichts, haelt, starr, zorn, falsch: falsch.slice(0, 6), da, punkteFalsch, spurlos, prall, kraefte, packFehler, zielFehler: zielFehler.slice(0, 5), hart, strahl: [0, 1, 3].map((nr) => ["nichts", "ewig", "frueh", "voll"].map((wie) => strahl(nr, wie))) };
     });
     pruefe(befund.gleich && befund.anders === 4, `Goliath: Dieselbe Saat gibt nicht denselben Kampf, oder jede denselben: ${JSON.stringify([befund.gleich, befund.anders])}`);
     const [neu, geuebt, koenner, fehlerlos] = befund.tabelle;
@@ -36721,8 +36721,18 @@ try {
     pruefe(befund.spurlos >= befund.prall * 0.9, `Goliath: Zurückgeworfene Kugeln verschwinden, ohne irgendwo einzuschlagen: ${JSON.stringify([befund.prall, befund.spurlos])}`);
     pruefe(befund.punkteFalsch === 0 && befund.kraefte.slice(1).every((n) => n > 0), `Goliath: Treffer, Sprünge und Kolosse ergeben nicht die Punkte: ${JSON.stringify([befund.punkteFalsch, befund.kraefte])}`);
     pruefe(befund.packFehler === 0, `Goliath: Eine Richtung übersteht das Aufzeichnen nicht: ${befund.packFehler}`);
-    const [oben, ewig, frueh, richtig] = befund.strahl;
-    pruefe(oben[0] === "strahl" && oben[2] >= 40 && oben[2] <= 90 && ewig[0] === "zuviel" && ewig[1] === 0 && frueh[1] === 0 && richtig[0] === "" && richtig[1] === 1 && richtig[2] <= 150, `Goliath: Der Strahl gibt nicht dem nach, der ihn auffängt und loslässt, oder schont die anderen: ${JSON.stringify(befund.strahl)}`);
+    const [S0, S1, S3] = befund.strahl, gut = (l, p) => l[0] === "" && l[1] === p;
+    pruefe(S0[0][0] === "strahl" && S0[0][2] >= 180 && gut(S0[1], 60) && gut(S0[2], 60) && gut(S0[3], 80) && S0[3][2] <= 120, `Goliath: Beim ersten Koloss ist der Laser nicht gutmütig (nichts tun, nur halten, zu früh, voll; Grund, Punkte, Schritte): ${JSON.stringify(S0)}`);
+    pruefe([S1, S3].every((l) => l[0][0] === "strahl" && l[1][0] === "zuviel" && l[1][1] === 0) && S1[0][2] > S3[0][2] && S3[0][2] >= 40 && S3[0][2] <= 70 && gut(S1[2], 60) && gut(S1[3], 80) && gut(S3[3], 130), `Goliath: Später verlangt der Laser nicht das Loslassen, oder er schont, wer nichts tut: ${JSON.stringify([S1, S3])}`);
+
+    // Was der Laser will, steht da, bis man ihn zweimal voll zurückgeworfen hat; wer an ihm scheitert, liest es wieder
+    const rat = await seite.evaluate(() => {
+      const G = window.LernappGoliath, S = () => G.state.S, l = [], text = () => { const el = document.querySelector(".gol-rat"); return el.classList.contains("gol-an") ? el.textContent : "-"; }, bis = (f) => { for (let i = 0; i < 900 && !f(); i += 1) G.takt(1 / 60); };
+      G.halte(105); G.autopilot(false); G.neu(); G.halt(); G.losGehts(); const [x, y] = G.zurSeite(S().wx + 160, S().wy);
+      const hin = () => { G.springe(0, "strahl"); bis(() => S().phase === "strahl" && S().strahl.t > 100); return text(); }, halten = () => { G.griffAn(1, x, y); bis(() => S().strahl.glut > 0.5); const a = text(); bis(() => S().strahl.glut >= 1); G.takt(1 / 60); const b = text(); G.griffAus(1); bis(() => S().phase !== "strahl"); return [a, b, text()]; };
+      for (let i = 0; i < 3; i += 1) l.push([hin(), ...halten()].join("|")); hin(); bis(() => S().aus); const grund = S().grund; G.finish(); const tafel = document.querySelector(".cm-overlay")?.textContent || ""; G.neu(); G.halt(); G.losGehts(); const wieder = hin(); G.neu(); G.halt(); return { l, grund, tafel: /Drücken und halten/.test(tafel), wieder };
+    });
+    pruefe(rat.l[0] === "Drücken und halten!|Weiter halten …|Jetzt loslassen!|-" && rat.l[1] === rat.l[0] && rat.l[2] === "-|-|-|-" && rat.grund === "strahl" && rat.tafel && rat.wieder === "Drücken und halten!", `Goliath: Beim Laser steht nicht da, was zu tun ist, oder es steht für immer da: ${JSON.stringify(rat)}`);
 
     // Der Wächter: Beim Halten sammelt er die Kraft an der Hüfte, beim Stoss reisst er beide Arme in die Schussrichtung, danach senkt er sie wieder.
     const arme = await seite.evaluate(() => {
@@ -36787,7 +36797,7 @@ try {
     // Die längsten fast fehlerlosen Kämpfe brauchen knapp 480 Züge. Ein Viertel mehr passt noch ohne Verlust in die Datenbank.
     const lang = await seite.evaluate(() => {
       const G = window.LernappGoliath, kern = G.kern, echt = performance.now.bind(performance); let uhr = 1000; performance.now = () => uhr;
-      const a = window.LernappGeist.zuege({ fassung: "z2", zufall: { saat: () => 7 } }), l = []; a.los();
+      const a = window.LernappGeist.zuege({ fassung: "z3", zufall: { saat: () => 7 } }), l = []; a.los();
       for (let i = 1; l.length < 600; i += 1) { const S = kern.neuerLauf(i * 104729, 1440), P = kern.pilotNeu({ guete: "fehlerlos", saat: i * 31 }), ab = l.length ? Math.floor(l[l.length - 1].a / 4096) + 60 : 0; while (!S.aus && l.length < 600) { for (const e of kern.pilot(S, P)) if (kern.tu(S, e.art, e.p)) { uhr = 1000 + (ab + S.tick) * 1000 / 60; const z = { a: (ab + S.tick) * 4096 + l.length, b: 0, c: e.art * 2048 + e.p }; l.push(z); a.zug(S.punkte, z); } kern.schritt(S); S.ereignis.length = 0; } }
       const g = a.ende(null), bahn = String(g?.bahn || g || ""), z = window.LernappGeist.entpackeZuege(bahn); performance.now = echt;
       return { zeichen: bahn.length, zuege: l.length, n: z?.proben.length || 0, gleich: Boolean(z) && z.proben.every((q, i) => q.a === l[i].a && q.c === l[i].c) };
@@ -36813,7 +36823,7 @@ try {
     await seite.waitForSelector(".cm-result-score", { timeout: 9000 }).catch(() => {});
     await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((x) => x.startsWith("goliath_")), null, { timeout: 4000 }).catch(() => {});
     const gespielt = await seite.evaluate(() => { const st = window.LernappGoliath.state, kennung = localStorage.getItem("mini.id"), geist = window.__miniGeister?.get(`goliath_${kennung}`) || null, z = window.LernappGeist.entpackeZuege(geist?.bahn); return { kennung, saat: z?.s ?? null, level: geist?.level || "", zuege: z?.proben.length || 0, ticks: z?.proben.map((q) => Math.floor(q.a / 4096)) || [], punkte: st.punkte, tick: st.S.tick, grund: st.S.grund, nr: st.S.nr, wurf: st.S.wurf, kurs: window.LernappGoliath.kursText(20) }; });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "z2" && gespielt.zuege > 15 && gespielt.punkte > 100 && gespielt.nr === 1, `Goliath: Der Kampf wird nicht mit Saat und Stössen hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, ticks: undefined })}`);
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "z3" && gespielt.zuege > 15 && gespielt.punkte > 100 && gespielt.nr === 1, `Goliath: Der Kampf wird nicht mit Saat und Stössen hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, ticks: undefined })}`);
     await seite.goto(`${BASIS}/goliath?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappGoliath?.state?.phase === "zuschauen", null, { timeout: 30000 }).catch(() => {});
     const kurs = await seite.evaluate(() => window.LernappGoliath.kursText(20));

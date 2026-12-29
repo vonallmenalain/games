@@ -4429,6 +4429,10 @@ h2 {
 @media (min-aspect-ratio: 1/1) { .gol-name { left: 4.5vw; right: auto; bottom: 7%; text-align: left; text-indent: 0; font-size: min(9vh, 96px, calc(35vw / var(--n, 9) / 0.98)); } }
 .gol-name.gol-an { animation: gol-name 2.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes gol-name { 0% { opacity: 0; letter-spacing: 0.5em; } 22% { opacity: 1; letter-spacing: 0.26em; } 70% { opacity: 1; letter-spacing: 0.24em; } 100% { opacity: 0; letter-spacing: 0.22em; } }
+.gol-rat { position: absolute; left: 0; right: 0; bottom: max(3.4%, calc(var(--safe-bottom, 0px) + 10px)); opacity: 0; transform: translateY(8px); transition: opacity 0.18s ease-out, transform 0.18s ease-out; pointer-events: none; color: #fff; text-align: center; font-family: "Avenir Next", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif; font-weight: 600; font-size: clamp(24px, 5.4vmin, 56px); line-height: 1.1; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.85), 0 0 4px rgba(0, 0, 0, 0.75); }
+.gol-rat.gol-an { opacity: 1; transform: none; }
+.gol-rat.gol-jetzt { transform: scale(1.14); }
+@media (min-aspect-ratio: 1/1) { .gol-rat { left: 4.5vw; right: auto; bottom: 9%; max-width: 32vw; text-align: left; transform-origin: left; } }
 .gol-zahl { position: absolute; transform: translate(-50%, -50%); pointer-events: none; color: #fff; white-space: nowrap; font-family: "Avenir Next", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif; font-weight: 600; font-size: clamp(20px, 3.4vmin, 44px); line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.75), 0 0 2px rgba(0, 0, 0, 0.6); animation: gol-zahl 1.15s cubic-bezier(0.15, 0.8, 0.3, 1) both; }
 .gol-gross { font-size: clamp(30px, 6vmin, 78px); animation-duration: 1.7s; }
 .gol-gold { color: #ffd98a; }
