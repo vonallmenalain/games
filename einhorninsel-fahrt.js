@@ -1552,7 +1552,7 @@
       const Y = (y) => q.y + y * q.h;
       const T = q.h * 0.05;
       for (const s of schnuppen) { const a = s.t / s.d; const [x, y] = [X(s.x + a * 0.14), Y(s.y + a * 0.09)]; g.strokeStyle = `rgba(255,250,210,${Math.sin(a * Math.PI)})`; g.lineWidth = Math.max(2, T * 0.09); g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.lineTo(x - q.w * 0.05, y - q.h * 0.048); g.stroke(); }
-      // Beim ersten Mal steigen alle Sterne der Insel auf und legen sich auf den Weg.
+      // Beim ersten Mal steigen die Sterne der Insel auf und legen sich auf den Weg.
       if (erst) for (let i = 0; i < 60; i += 1) {
         const ziel = aufBogen((i + 0.5) / 60 * 0.9);
         const a = klemm((zeit - 0.4 - i * 0.045) / 1.6, 0, 1);

@@ -100,7 +100,7 @@ export function partieZug(L, s, { ziel = [1, 0, 0], sterne = 2, magien = [0, 2, 
     const { art, id } = L.WELTEN[s.w];
     if (art === "welt" || art === "fahrt") return `aE${s.e}-${sterne}-20`;
     if (art === "bruecke") return `aL${s.takt}`;
-    if (art === "parcours") return `${s.k.ritt[0] ? "b" : "a"}S${s.e}-${sterne === 3 ? 0 : 3}-10`;
+    if (art === "parcours") return `${s.k.ritt[0] ? "b" : "a"}S${s.e}-${[9, 9, 3, 0][sterne]}-10`;
     if (id === "flug") return s.k.los ? null : "aS";
     const z = aufgabeZug(L, id, s.k);
     return z ? L.sitzVon(s, z[0]) + z[1] : null;
@@ -109,12 +109,12 @@ export function partieZug(L, s, { ziel = [1, 0, 0], sterne = 2, magien = [0, 2, 
 }
 
 // Die nächste Etappe, die noch niemand geschafft hat: so, wie das Spiel sie
-// selbst vorschlägt. Ist auf dieser Insel alles geschafft, fehlen noch Sterne
-// (dann braucht es dort alle drei), und dann geht es über den Regenbogen.
+// selbst vorschlägt. Ist auf dieser Insel alles geschafft, holt er in jeder
+// Etappe die zwei Sterne, die es braucht, und geht dann über den Regenbogen.
 export function naechstesZiel(L, fort, land = 1) {
   for (const n of L.orte(land)) for (let e = 0; e < L.etappen(n); e += 1) if (!fort[n][e] && L.etappeOffen(fort, n, e)) return [n, e, 0];
   if (land === 2) return null;
-  for (const n of L.orte(1)) for (let e = 0; e < L.etappen(n); e += 1) if (fort[n][e] < 3) return [n, e, 0];
+  for (const n of L.orte(1)) for (let e = 0; e < L.etappen(n); e += 1) if (fort[n][e] < L.GENUG) return [n, e, 0];
   return [L.BRUECKE, 0, 0];
 }
 

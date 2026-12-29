@@ -18025,6 +18025,7 @@ body[data-page="einhorninsel"] .vr-stufen { grid-template-columns: 1fr; }
 /* Das Regenbogentor */
 .ei-brueckentafel { width: min(100%, 680px); gap: 12px; }
 .ei-brueckentafel .ei-welttafel-bild { width: min(150px, 20vh); }
+.ei.ist-hochkant .ei-brueckentafel .ei-welttafel-bild { width: min(150px, 15vh); }
 .ei-brueckenziel { width: min(100%, 420px); aspect-ratio: 1.7; border-radius: 26px; background: center / cover; box-shadow: 0 0 0 6px #fff, 0 0 0 10px #ffd24d, 0 14px 26px rgba(40, 20, 70, 0.35); }
 .ei-brueckenbalken { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; width: min(100%, 440px); height: 40px; border-radius: 20px; overflow: hidden; background: #d9cfe2; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
 .ei-brueckenbalken i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--da) * 100%); background: linear-gradient(90deg, #ff9aa5, #ffc27d, #ffe27a, #a9e6a4, #96d6fb, #c3a8f5); }
@@ -18034,6 +18035,7 @@ body[data-page="einhorninsel"] .vr-stufen { grid-template-columns: 1fr; }
 .ei-brueckenort.ist-voll { background: #efe6d3 !important; box-shadow: none; animation: none; opacity: 0.72; }
 .ei-brueckenort > .ei-ding { width: min(68px, 82%); }
 .ei-brueckenort .ei-kartensterne { position: static; transform: none; padding: 0 4px; background: none; }
+.ei-brueckenort .ei-haken { width: 19px; margin: 3px 0; border-width: 0 0 5px 5px; color: #3f9b57; }
 .ei.ist-hochkant .ei-brueckenorte { grid-template-columns: repeat(4, 1fr); }
 .ei.ist-klein .ei-brueckenort { min-height: 70px; font-size: 0.9rem; }
 .ei.ist-flach .ei-brueckentafel { grid-template-columns: auto 1fr; gap: 6px 14px; }

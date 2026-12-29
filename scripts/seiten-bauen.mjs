@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-29-3";
+export const FASSUNG = "2026-12-29-4";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -1164,7 +1164,7 @@ export const ZWEI = [
   {
     seite: "einhorninsel", titel: "Einhorninsel", gross: "bilder/einhorninsel",
     js: ["echtzeit.js", "einhorninsel-texte.js", "einhorninsel-geheim.js", "einhorninsel-logik.js", "einhorninsel-bild.js", "einhorninsel-karten.js", "einhorninsel-karten2.js", "einhorninsel-welt.js", "einhorninsel-buehne.js", "einhorninsel-szenen.js", "einhorninsel-szenen2.js", "einhorninsel-ritt.js", "einhorninsel-fahrt.js", "einhorninsel-stall.js", "einhorninsel.js"],
-    text: "Einhorninsel: Ein grosses Abenteuer zu zweit. Lauft frei über die Insel, zähmt freche Murrlinge und holt die sechs Magiesteine zurück – jedes Einhorn kann drei Magien, nur zusammen schafft ihr es. Und wer alle Sterne holt, reitet über den Regenbogen auf die Geheime Insel. Mit Stall, Sattlerei und Reitplatz. Alles wird vorgelesen. Live auf zwei Geräten oder zusammen auf einem.",
+    text: "Einhorninsel: Ein grosses Abenteuer zu zweit. Lauft frei über die Insel, zähmt freche Murrlinge und holt die sechs Magiesteine zurück – jedes Einhorn kann drei Magien, nur zusammen schafft ihr es. Und wer in jedem Spiel zwei von drei Sternen holt, reitet über den Regenbogen auf die Geheime Insel. Mit Stall, Sattlerei und Reitplatz. Alles wird vorgelesen. Live auf zwei Geräten oder zusammen auf einem.",
     kurz: "Offene Insel, sechs Magien, ein eigener Stall – zu zweit.",
   },
 ];

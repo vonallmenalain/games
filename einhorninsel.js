@@ -20,7 +20,8 @@
  *
  * Hinter dem Regenbogen liegt eine zweite Insel, die Geheime Insel (land 2):
  * eigene Karte, dreizehn Orte, eigene Sterne. Das Tor steht von Anfang an auf
- * der ersten Insel und geht auf, wenn dort alle Sterne geholt sind.
+ * der ersten Insel und geht auf, wenn dort in jeder Etappe mindestens zwei
+ * der drei Sterne geholt sind.
  *
  * Niemand sitzt fest: Fehlt die andere (wegZeigen), steht eine Tafel da, mit
  * der es weitergeht – auf die Insel, ohne sie weiter (K) oder allein mit
@@ -686,12 +687,14 @@
       feld.append(wirt);
       const saat = (s.saat ^ Math.imul(s.takt + 7, 0x9e3779b1)) >>> 0;
       const figur = ctx.zuschauer() ? null : ctx.figur();
+      // Was der Regenbogen schon hat und was er braucht: zwei je Etappe.
+      const bogenStand = () => { const l = L.orte(1); return { sterne: l.reduce((x, n) => x + L.bogenSterne(s.fort, n), 0), alle: l.reduce((x, n) => x + L.bogenBraucht(n), 0) }; };
       const ortInfo = (name) => {
         const n = L.nummer(name);
         if (n < 1) return { auf: true };
         const auf = s.alles || L.offen(s.fort, n);
-        // Der Regenbogen: grau, bis hier alle Sterne geholt sind.
-        if (n === L.BRUECKE) return auf ? { auf: true, offen: true, neu: !L.drueben(s.fort) } : { auf: true, offen: false, sterne: L.alleSterne(s.fort, 1), alle: L.sterneMoeglich(1) };
+        // Der Regenbogen: grau, bis hier jede Etappe zwei Sterne hat.
+        if (n === L.BRUECKE) return auf ? { auf: true, offen: true, neu: !L.drueben(s.fort) } : { auf: true, offen: false, ...bogenStand() };
         const da = L.alleSterne(s.fort, L.WELTEN[n].land);
         return { auf, sterne: L.sterneVon(s.fort, n), alle: L.etappen(n) * 3, braucht: L.WELTEN[n].nach && da >= L.WELTEN[n].ab ? String(L.WELTEN[n].nach.length) : Math.max(0, L.WELTEN[n].ab - da), neu: auf && !L.sterneVon(s.fort, n), fertig: L.fertig(s.fort, n) };
       };
@@ -807,18 +810,18 @@
           sagen(s.land === 2 ? "brueckeheim" : "brueckeauf", { eigen: true });
           return { knoten: k };
         }
-        const [da, alle] = [L.alleSterne(s.fort, 1), L.sterneMoeglich(1)];
+        const { sterne: da, alle } = bogenStand();
         const balken = el("div", "ei-brueckenbalken");
         balken.style.setProperty("--da", String(da / alle));
         balken.append(el("i"), stern(true), el("b", "", `${da} / ${alle}`));
         const liste = el("div", "ei-brueckenorte");
         for (const n of L.orte(1)) {
-          const [hat, soll] = [L.sterneVon(s.fort, n), L.etappen(n) * 3];
-          const b = knopf(`ei-brueckenort${hat === soll ? " ist-voll" : ""}`, `${T.satz(`titel${n}`)}: ${hat} von ${soll}`, () => { B.klang("nimm"); zu(); bu.gehe(L.WELTEN[n].id); });
+          const [hat, soll] = [L.bogenSterne(s.fort, n), L.bogenBraucht(n)];
+          const b = knopf(`ei-brueckenort${hat === soll ? " ist-voll" : ""}`, `${T.satz(`titel${n}`)}: ${hat === soll ? "geschafft" : `${hat} von ${soll}`}`, () => { B.klang("nimm"); zu(); bu.gehe(L.WELTEN[n].id); });
           b.dataset.ort = L.WELTEN[n].id;
           b.append(B.ding(...ORTBILD[L.WELTEN[n].id]));
           const z = el("span", "ei-kartensterne");
-          z.append(stern(true), el("b", "", hat === soll ? String(hat) : `${hat}/${soll}`));
+          z.append(...(hat === soll ? [el("span", "ei-haken")] : [stern(true), el("b", "", `${hat}/${soll}`)]));
           b.append(z);
           liste.append(b);
         }
@@ -1424,7 +1427,7 @@
     id: "einhorninsel",
     titel: "Einhorninsel",
     seite: "einhorninsel",
-    unter: "Eine offene Insel zum Herumlaufen, sechs Magien, freche Murrlinge und ein eigener Stall: Holt zu zweit die Magiesteine zurück. Jedes Einhorn kann drei Magien – nur zusammen schafft ihr es. Und wer alle Sterne findet, kommt über den Regenbogen auf die Geheime Insel. Alles wird vorgelesen, und morgen geht es dort weiter, wo ihr aufgehört habt.",
+    unter: "Eine offene Insel zum Herumlaufen, sechs Magien, freche Murrlinge und ein eigener Stall: Holt zu zweit die Magiesteine zurück. Jedes Einhorn kann drei Magien – nur zusammen schafft ihr es. Und wer in jedem Spiel zwei von drei Sternen holt, kommt über den Regenbogen auf die Geheime Insel. Alles wird vorgelesen, und morgen geht es dort weiter, wo ihr aufgehört habt.",
     held,
     trenner: ".",
     gemeinsam: true,

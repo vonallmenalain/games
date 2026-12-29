@@ -657,12 +657,18 @@
   const sterneMoeglich = (land = 1) => orte(land).reduce((s, n) => s + etappen(n) * 3, 0);
   const fertig = (fort, n) => fort[n].every((x) => x > 0);
   const voll = (fort, n) => fort[n].every((x) => x === 3);
-  // Über den Regenbogen kommt, wer auf der ersten Insel alle Sterne hat –
-  // und wer schon einmal drüben war.
+  // Über den Regenbogen kommt, wer auf der ersten Insel in jeder Etappe
+  // mindestens zwei der drei Sterne hat – und wer schon einmal drüben war.
+  // Gezählt werden darum je Etappe höchstens zwei: Was dann noch fehlt, ist
+  // genau das, was noch zu holen ist.
+  const GENUG = 2;
+  const genug = (fort, n) => fort[n].every((x) => x >= GENUG);
+  const bogenSterne = (fort, n) => fort[n].reduce((s, x) => s + Math.min(x, GENUG), 0);
+  const bogenBraucht = (n) => etappen(n) * GENUG;
   const drueben = (fort) => fort[BRUECKE][0] > 0;
   function offen(fort, n) {
     const w = WELTEN[n];
-    if (n === BRUECKE) return drueben(fort) || alleSterne(fort, 1) >= sterneMoeglich(1);
+    if (n === BRUECKE) return drueben(fort) || orte(1).every((x) => genug(fort, x));
     return (w.land === 1 || drueben(fort)) && (w.nach || []).every((x) => fertig(fort, x)) && alleSterne(fort, w.land) >= w.ab;
   }
   const etappeOffen = (fort, n, e) => offen(fort, n) && (e === 0 || fort[n][e - 1] > 0 || fort[n][e] > 0);
@@ -675,11 +681,15 @@
   // Räuberwald geschafft ist – auf beiden Inseln.
   const siebte = (fort) => fertig(fort, RAEUBER);
   // Wohin es als Nächstes geht: ein offener Ort, der noch nicht geschafft
-  // ist, dann einer, dem noch Sterne fehlen, dann der Regenbogen. 0 = nichts.
+  // ist, dann einer, dem noch Sterne für den Regenbogen fehlen, dann der
+  // Regenbogen selbst, und wer schon drüben war, holt noch die übrigen
+  // Sterne. 0 = nichts.
   function naechster(fort, land = 1) {
     const l = orte(land);
     const haupt = l.filter((n) => n !== REITPLATZ);
-    return haupt.find((n) => offen(fort, n) && !fertig(fort, n)) || l.find((n) => offen(fort, n) && !voll(fort, n)) || (land === 1 && !drueben(fort) && offen(fort, BRUECKE) ? BRUECKE : 0);
+    const zumBogen = land === 1 && !drueben(fort);
+    return haupt.find((n) => offen(fort, n) && !fertig(fort, n))
+      || (zumBogen ? l.find((n) => offen(fort, n) && !genug(fort, n)) || (offen(fort, BRUECKE) ? BRUECKE : 0) : l.find((n) => offen(fort, n) && !voll(fort, n)) || 0);
   }
 
   // --- Was ein Einhorn trägt: zehn Zeichen, dazu Begleiter und Horn -----------
@@ -1104,7 +1114,7 @@
   window.EinhornLogik = {
     zufall, mischen, MAGIEN, WELTEN, ANZAHL, TURM, REITPLATZ, nummer, etappen, FORMEN, FARBEN, DINGE, FLUG, FLUG_X, DORF_X, MAUER_WEIT, HOEHEN, FLUG_MAX, SCHLOSS, TAL, PATIENTEN, MISCHUNG, NAMEN, MAEHNEN, MAEHNE_BIS, MAEHNE_ORT, maehneDa, REGENBOGEN, ZUTATEN,
     BRUECKE, STERNSCHLOSS, RAEUBER, orte, naechster, drueben, siebte, geheim,
-    TRACHT, TRACHT_BIS, TRACHT_ALT, leerAus, ausText, ausLesen, mehrText, profilText, profilLesen, insel2Text, insel2Lesen, leerFort, leerMond, sterneVon, alleSterne, sterneGesamt, sterneMoeglich, fertig, voll, offen, etappeOffen, glanz, GLANZ, GLANZ2,
+    TRACHT, TRACHT_BIS, TRACHT_ALT, leerAus, ausText, ausLesen, mehrText, profilText, profilLesen, insel2Text, insel2Lesen, leerFort, leerMond, sterneVon, alleSterne, sterneGesamt, sterneMoeglich, GENUG, genug, bogenSterne, bogenBraucht, fertig, voll, offen, etappeOffen, glanz, GLANZ, GLANZ2,
     stand, geht, anwenden, anfang, figurVon, sitzVon, ganzeFigur, seitenVon, magienVon,
     flug: { bis: flugBis, start: flugStart, schritt: flugSchritt, aktion: flugAktion },
     pfad: { nachbar: pfadNachbar, erreichbar: pfadErreichbar },
