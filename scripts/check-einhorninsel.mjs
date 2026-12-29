@@ -20,12 +20,19 @@
  *      geht es zusammen weiter.
  *   9. Die Tafel dazu verdeckt nirgends etwas, auf keinem Bildschirm: kein
  *      Knopf, keine Anzeige und keine Sprechblase liegt darunter.
+ *  10. Der Regenbogen: grau, solange ein Stern fehlt; dann halten beide den
+ *      Finger und laufen auf die Geheime Insel – und wieder heim.
+ *  11. Klanggrotte, Zauberbäckerei und Spiegelpalast zu zweit.
+ *  12. Lorenfahrt, Schatzsee und Drachenflug: beide Geräte fahren dasselbe.
+ *  13. bis 15. Die freien Welten der Geheimen Insel auf zwei Geräten.
+ *  16. Die andere fehlt – auch auf der Geheimen Insel führt überall ein Tipp
+ *      weiter, und die Tafel verdeckt nichts.
  *
  * Wer was sieht und welcher Zug richtig ist, weiss einhorninsel-loesung.mjs;
  * durch die freie Welt führt auf jedem Gerät ein Automat das eigene Einhorn
  * (einhorninsel-automat.mjs).
  *
- * Aufruf:  node scripts/check-einhorninsel.mjs [1 2 3 4 5 6 7 8 9]
+ * Aufruf:  node scripts/check-einhorninsel.mjs [1 2 … 16]
  *          (npm run pruefen:einhorninsel)
  * Nötig:   wie bei check-zwei.mjs. BILDER=<ordner> legt Bilder dort ab.
  */
@@ -37,7 +44,7 @@ import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import { ZWEI } from "./seiten-bauen.mjs";
-import { partieZug, flugWunsch, flugZauber } from "./einhorninsel-loesung.mjs";
+import { partieZug, flugWunsch, flugZauber, seeKurs } from "./einhorninsel-loesung.mjs";
 import { automat } from "./einhorninsel-automat.mjs";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
@@ -66,7 +73,7 @@ const PORT = Number(process.env.PORT || 4297);
 const BASIS = `http://127.0.0.1:${PORT}`;
 const BILDER = process.env.BILDER || "";
 if (BILDER) mkdirSync(BILDER, { recursive: true });
-const TEILE = process.argv.slice(2).length ? process.argv.slice(2) : ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+const TEILE = process.argv.slice(2).length ? process.argv.slice(2) : Array.from({ length: 16 }, (_, i) => String(i + 1));
 
 const befunde = [];
 let geprueft = 0;
@@ -77,7 +84,7 @@ try { playwright = createRequire(import.meta.url)("playwright"); }
 catch { console.error("Playwright fehlt – einmalig `npm i`."); process.exit(2); }
 
 const kasten = vm.createContext({ window: {} });
-for (const datei of ["einhorninsel-texte.js", "einhorninsel-logik.js"]) vm.runInContext(readFileSync(path.join(WURZEL, datei), "utf8"), kasten);
+for (const datei of ["einhorninsel-texte.js", "einhorninsel-geheim.js", "einhorninsel-logik.js"]) vm.runInContext(readFileSync(path.join(WURZEL, datei), "utf8"), kasten);
 const L = kasten.window.EinhornLogik;
 
 const db = (pfad, optionen = {}) => fetch(`http://${EMULATOR}/${pfad}.json?ns=${NAMENSRAUM}`, { headers: { Authorization: "Bearer owner" }, ...optionen });
@@ -149,10 +156,12 @@ async function bis(frage, { ms = 15000, schritt = 100 } = {}) {
 // Ein Spielstand, wie ihn das Gerät speichert. sterne: Orte bis zu dieser
 // Nummer sind ganz geschafft.
 const fortBis = (n) => L.leerFort().map((l, i) => l.map(() => (i && i <= n ? 3 : 0)));
+// Ab dem Regenbogen (13) beginnt man auf der Geheimen Insel.
+const landVon = (n) => (n >= L.BRUECKE ? 2 : 1);
 const standBis = (n, { maehne = 3, magien = [0, 2, 4], name = maehne } = {}) => ({
   ich: { name, maehne, magien, taler: 60, besitz: ["sattel1"], aus: Array(10).fill(0), deko: [], geholt: [], schmutz: 1 },
   partner: { name: 7, maehne: 5, magien: [0, 1, 2, 3, 4, 5].filter((m) => !magien.includes(m)), taler: 0, besitz: [], aus: Array(10).fill(0), deko: [], geholt: [], schmutz: 0 },
-  fort: fortBis(n), mond: L.leerMond(), glanz: 0, gutschrift: [], erklaert: { insel0: 1 }, ort: "stall",
+  fort: fortBis(n), mond: L.leerMond(), glanz: 0, gutschrift: [], erklaert: { insel0: 1 }, ort: "stall", land: landVon(n),
 });
 async function geraet(name, { viewport = { width: 1180, height: 820 }, stand = null } = {}) {
   const kontext = await browser.newContext({ viewport, serviceWorkers: "block", deviceScaleFactor: 1, hasTouch: true });
@@ -211,6 +220,9 @@ function knoepfe(s, zug) {
   if (id === "klinik" ? s.k.bereit : s.k.art === "schluss") return [`.ei-zauberwahl [data-m="${n}"]`];
   if (id === "klinik") return [c === "R" ? ".ei-kessel" : `.ei-zutat[data-zutat="${n}"]`];
   if (id === "tal") return [/^[PF]/.test(c) ? `.ei-platz[data-ort="${n}"]` : c[0] === "T" ? `.ei-taste[data-x="${n}"]` : `.ei-steuer[data-code="${c}"]`];
+  if (id === "grotte") return [`.ei-kristall[data-t="${n}"]`];
+  if (id === "palast") return [`.ei-spiegelsaal[data-runde="${s.k.runde}"] .ei-lichtspiegel[data-i="${n}"]`];
+  if (id === "baecker") return [c[0] === "R" ? `.ei-ofenknopf.ist-f${L.figurVon(s, zug[0])}` : `.ei-backbrett.ist-f${L.figurVon(s, zug[0])} .ei-backware[data-x="${n}"]`];
   const { art } = s.k;
   if (art === "laternen") return [`.ei-hebel[data-x="${n}"]`];
   if (art === "post") return [c === "N" ? ".ei-spiegel" : `.ei-zutat[data-x="${n}"]`];
@@ -236,11 +248,14 @@ async function spiele(was, geraete, fertig, { ms = 90000, beiEtappe = null, magi
     const zug = partieZug(L, s, { magien });
     if (!zug) throw new Error(`${was}: kein Zug bei ${etappe}`);
     const g = geraete[zug[0]];
-    if (allein && s.phase === "kapitel" && L.WELTEN[s.w].id !== "flug" && !s.ergebnis) {
+    if (allein && s.phase === "kapitel" && !["flug", "grotte", "baecker", "palast"].includes(L.WELTEN[s.w].id) && !s.ergebnis) {
       const da = await g.seite.locator(".ei-rolle.ist-da").getAttribute("data-sitz");
       if (da !== zug[0]) { await klick(g, `.ei-rolle[data-sitz="${zug[0]}"]`); klicks += 1; }
     }
     if (!allein) await bis(async () => (await lage(g)).z === z, { ms: 5000, schritt: 30 });
+    // Aus dem Ofen: Der Zeiger muss im goldenen Feld sein.
+    const ofen = L.WELTEN[s.w]?.id === "baecker" && zug[1] === "R" && !s.ergebnis;
+    if (ofen) { await bis(async () => !(await sichtbar(g, ".ei-ofen.ist-gold")), { ms: 4000, schritt: 15 }); await bis(() => sichtbar(g, ".ei-ofen.ist-gold"), { ms: 4000, schritt: 15 }); }
     for (const w of knoepfe(s, zug)) { await klick(g, w); klicks += 1; }
     if (!await bis(async () => (await lage(geraete.a)).z > z, { ms: 5000, schritt: 40 })) throw new Error(`${was}: ${g.name} tippt ${zug}, und nichts geschieht (${etappe})`);
   }
@@ -277,6 +292,7 @@ const welt = (g) => g.seite.evaluate(() => {
 // Der Automat lenkt ab jetzt das eigene Einhorn (allein: beide).
 const lenke = (g) => g.seite.evaluate(`(() => {
   const automat = ${automat.toString()};
+  const seeKurs = ${seeKurs.toString()};
   window.clearInterval(window.__bot);
   let fuer = null; let takt = null; let n = 0;
   window.__bot = window.setInterval(() => {
@@ -289,13 +305,32 @@ const lenke = (g) => g.seite.evaluate(`(() => {
       return;
     }
     const r = sz.innen?.fuerPruefung;
+    const wir = s.allein ? [0, 1] : [h.ctx.figur()];
+    const R = window.EinhornFahrt.regeln;
+    if (r?.halten) r.halten(true);
+    if (r?.lore) for (const f of wir) {
+      const t = r.P.hindernisse.find((x) => x.x > r.lore.x && (x.fuer === f || x.fuer === 2));
+      if (t && t.x - r.lore.x < r.P.tempo * (R.mussSpringen(t) ? 0.42 : 0.3) && window.__letztes !== f + "|" + t.nr) { window.__letztes = f + "|" + t.nr; r.tue(f); }
+    }
+    if (r?.steure) {
+      const z = seeKurs(R, r.W);
+      if (r.darfSteuern()) r.steure(z.kurs);
+      if (r.darfSegeln() && r.W.segel !== z.segel && n++ % 6 === 0) r.segeln();
+      if (r.W.art === "piraten" && n++ % 4 === 0) r.schiesse();
+    }
+    if (r?.flieger) for (const f of wir) {
+      const t = r.P.ringe.find((x) => x.fuer === f && x.d > r.wir.d);
+      if (t) r.lenke(f, t.x, t.y);
+      const m = r.mauer();
+      if (m && m.fuer === f && m.d - r.wir.d < r.P.tempo * 2) r.zaubere(f, m.m);
+    }
     if (!r?.pferde) return;
     for (const f of s.allein ? [0, 1] : [h.ctx.figur()]) {
       const p = r.pferde[f]; const k = r.P.spruenge[p.naechster]; const tor = r.kommt();
       if (k && p.luft < 0 && p.x >= k.x + k.h.breit / 2 - (r.P.tempo * window.EinhornRitt.LUFT) / 2 - 0.15) r.springe(f);
       if (tor && tor.fuer === f && tor.x - p.x < 11) r.zaubere(f, tor.magie);
     }
-  }, 30 * (document.querySelector(".ei-ritt") ? 1 : 5));
+  }, 30 * (document.querySelector(".ei-ritt, .ei-fahrt") ? 1 : 5));
 })()`);
 
 // Zum Ort laufen und hineingehen – mit der Karte, wie es Kinder tun.
@@ -833,8 +868,8 @@ async function platzAmAnfang() {
   await nichtsVerdeckt(p.a, "Insel");
   await zu2(p);
 }
-async function platzInDenOrten(namen, stellen) {
-  const p = await paar(namen, { bis: 12 });
+async function platzInDenOrten(namen, stellen, orte = 12) {
+  const p = await paar(namen, { bis: orte });
   for (const [id, e] of stellen) {
     await zieh(p.a, `aR${L.nummer(id)}-${e}-0`);
     await bis(async () => (await lage(p.b)).s?.ruft);
@@ -843,6 +878,7 @@ async function platzInDenOrten(namen, stellen) {
     await geht8(p.b);
     await bis(() => sichtbar(p.a, ".ei-weg.ist-da .ist-heim"), { ms: 20000 });
     await nichtsVerdeckt(p.a, `${id} ${e + 1}`);
+    await foto(p.a, `${orte > 12 ? 16 : 9}-${id}${e + 1}`);
     await zieh(p.a, `aU${(await lage(p.a)).s.takt}`);
     await kommt(p.b, p.raum);
     await bis(async () => (await phase(p.a)) === "insel" && (await phase(p.b)) === "insel");
@@ -859,12 +895,169 @@ async function teil9() {
   await Promise.all([platzAmAnfang(), platzInDenOrten(["Lia", "Leo"], orte), platzInDenOrten(["Nia", "Jan"], raetsel)]);
 }
 
-const ALLE = { 1: teil1, 2: teil2, 3: teil3, 4: teil4, 5: teil5, 6: teil6, 7: teil7, 8: teil8, 9: teil9 };
+// --- 10. Der Regenbogen -----------------------------------------------------------------------
+async function regenbogen() {
+  // Ein einziger Stern fehlt noch: Das Tor ist grau und zeigt, wo.
+  const fast = standBis(12);
+  fast.fort[L.REITPLATZ][1] = 2;
+  const p = { a: await geraet("Ria", { stand: fast }), b: await geraet("Tom", { stand: { ...structuredClone(fast), ich: { ...fast.ich, name: 1, maehne: 1 } }, viewport: { width: 390, height: 664 } }) };
+  await p.a.seite.goto(`${BASIS}/einhorninsel`);
+  await p.a.seite.locator(".vr-eroeffnen").click();
+  await p.a.seite.locator(".vr-grosscode .vr-ziffer").first().waitFor();
+  p.raum = new URL(p.a.seite.url()).searchParams.get("raum");
+  await p.b.seite.goto(`${BASIS}/einhorninsel?raum=${p.raum}`);
+  await bis(async () => (await phase(p.a)) === "insel" && (await phase(p.b)) === "insel");
+  pruefe(!L.geht((await lage(p.a)).s, `aR${L.BRUECKE}-0-0`), "Fehlt noch ein Stern, führt der Regenbogen nirgends hin");
+  await warte(700);
+  await p.a.seite.evaluate(() => document.querySelector(".ei").einhorn.szene().bu.gehe("bruecke"));
+  pruefe(await bis(() => sichtbar(p.a, ".ei-brueckentafel"), { ms: 40000 }), "Das graue Tor steht auf der Insel und öffnet eine Tafel");
+  pruefe((await p.a.seite.locator(".ei-brueckenort:not(.ist-voll)").count()) === 1 && /134/.test(await p.a.seite.locator(".ei-brueckenbalken").textContent()), "Die Tafel zeigt, wo der letzte Stern fehlt (134 von 135)");
+  await foto(p.a, "10-grau");
+  await klick(p.a, ".ei-brueckenort:not(.ist-voll)");
+  pruefe(await bis(() => sichtbar(p.a, ".ei-ueber.ist-reitplatz .ei-welttafel"), { ms: 40000 }), "Ein Tipp darauf, und das Einhorn läuft hin");
+  await klick(p.a, '.ei-etappe[data-etappe="1"]');
+  await klick(p.a, ".ei-welttafel-los");
+  await bis(() => sichtbar(p.b, ".ei-ruf.ist-da.ist-fremd"));
+  await klick(p.b, ".ei-ruf .ei-los:not(.ist-nein-knopf)");
+  await bis(async () => (await phase(p.b)) === "kapitel");
+  for (const [g, z] of [[p.a, "aS1-0-9"], [p.b, "bS1-0-9"]]) await zieh(g, z);
+  pruefe(await bis(() => sichtbar(p.b, ".ei-ergebnis-tafel.hat-regenbogen")), "Der letzte Stern: Der Regenbogen leuchtet auf");
+  await foto(p.a, "10-letzter-stern");
+  await klick(p.a, ".ei-ergebnis-insel");
+  await bis(async () => (await phase(p.a)) === "insel");
+  await foto(p.a, "10-insel-leuchtet");
+  // Hinüber: rufen, ja sagen, beide halten den Finger.
+  await p.a.seite.evaluate(() => document.querySelector(".ei").einhorn.szene().bu.gehe("bruecke"));
+  await bis(() => sichtbar(p.a, ".ei-brueckentafel .ei-welttafel-los"), { ms: 40000 });
+  await foto(p.a, "10-tafel");
+  await klick(p.a, ".ei-brueckentafel .ei-welttafel-los");
+  pruefe(await bis(() => sichtbar(p.b, ".ei-ruf.ist-da.ist-fremd.ist-regenbogen")), "Der Ruf über den Regenbogen kommt an");
+  await foto(p.b, "10-ruf");
+  await klick(p.b, ".ei-ruf .ei-los:not(.ist-nein-knopf)");
+  await bis(() => sichtbar(p.a, ".ei-fahrt.ist-bruecke, .ei-fahrt"));
+  await warte(900);
+  await foto(p.b, "10-halten");
+  // Mit dem Finger, nicht über die Prüfung.
+  for (const g of [p.a, p.b]) { const r = await g.seite.locator(".ei-fahrtknopf").first().boundingBox(); await g.seite.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await g.seite.mouse.down(); }
+  await warte(2600);
+  await foto(p.a, "10-bogen");
+  const drueben = await bis(async () => (await lage(p.a)).s.land === 2 && (await lage(p.b)).s.land === 2, { ms: 30000 });
+  for (const g of [p.a, p.b]) await g.seite.mouse.up();
+  pruefe(drueben, "Beide halten, der Bogen wächst, und sie laufen hinüber");
+  await foto(p.a, "10-geschichte");
+  await spiele("Ankunft", p, (s) => s.phase === "insel");
+  pruefe(await bis(async () => (await welt(p.a))?.spieler[1].da && (await welt(p.b))?.spieler[0].da), "Auf der Geheimen Insel laufen beide");
+  await warte(1500);
+  await Promise.all([bild(p.a, "10-geheim-a"), bild(p.b, "10-geheim-b")]);
+  await klick(p.a, ".ei-kartenknopf");
+  await warte(1800);
+  await foto(p.a, "10-karte");
+  await klick(p.a, ".ei-ueber .ei-zu");
+  // Neu geladen: gleich wieder drüben, auch in einer frischen Partie.
+  await p.b.seite.reload();
+  pruefe(await bis(async () => (await lage(p.b)).s?.land === 2 && (await phase(p.b)) === "insel"), "Neu geladen, und man ist wieder auf der Geheimen Insel");
+  pruefe((await gemerkt(p.a)).land === 2 && (await gemerkt(p.a)).fort[L.BRUECKE][0] > 0, "Das Gerät merkt sich, wo man war");
+  // Und wieder heim – jetzt laufen sie von selbst.
+  await bis(async () => (await online(p.raum, "b")) === true);
+  await zieh(p.a, `aR${L.BRUECKE}-0-0`);
+  await bis(async () => (await lage(p.b)).s.ruft);
+  await zieh(p.b, "bJ");
+  pruefe(await bis(async () => (await lage(p.a)).s.land === 1 && (await phase(p.b)) === "insel", { ms: 20000 }), "Zurück auf die erste Insel geht es ohne Halten");
+  await zu2(p);
+}
+// Ist die andere nicht da, trägt der Regenbogen auch eine allein.
+async function regenbogenAllein() {
+  const p = await paar(["Ute", "Ole"], { bis: 12, viewports: [{ width: 844, height: 390 }, undefined] });
+  await zieh(p.a, `aR${L.BRUECKE}-0-0`);
+  await bis(async () => (await lage(p.b)).s.ruft);
+  await zieh(p.b, "bJ");
+  await bis(async () => (await phase(p.a)) === "kapitel");
+  await geht8(p.b);
+  await bis(() => sichtbar(p.a, ".ei-weg.ist-da"), { ms: 20000 });
+  await foto(p.a, "10-allein");
+  const r = await p.a.seite.locator(".ei-fahrtknopf").first().boundingBox();
+  await p.a.seite.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  await p.a.seite.mouse.down();
+  pruefe(await bis(async () => (await lage(p.a)).s.land === 2, { ms: 30000 }), "Fehlt die andere, geht es auch allein über den Regenbogen");
+  await p.a.seite.mouse.up();
+  await kommt(p.b, p.raum);
+  pruefe(await bis(async () => (await lage(p.b)).s?.land === 2), "Kommt sie zurück, ist sie auch drüben");
+  await zu2(p);
+}
+const teil10 = () => Promise.all([regenbogen(), regenbogenAllein()]);
+
+// --- 11. Die Knobel-Orte der Geheimen Insel ------------------------------------------------------
+const teil11 = () => Promise.all([
+  aufgabe("grotte", ["Ada", "Ben"], [{ width: 1180, height: 820 }, { width: 390, height: 664 }]),
+  aufgabe("baecker", ["Cem", "Dea"], [{ width: 820, height: 1180 }, { width: 844, height: 390 }]),
+  aufgabe("palast", ["Eva", "Fee"], [{ width: 1024, height: 768 }, { width: 390, height: 844 }]),
+]);
+
+// --- 12. Zusammen unterwegs --------------------------------------------------------------------------
+async function fahren(id, etappen, namen, viewports) {
+  const n = L.nummer(id);
+  const p = await paar(namen, { bis: n, viewports });   // alle Etappen offen
+  for (const e of etappen) {
+    if ((await phase(p.a)) === "insel") {
+      await zieh(p.a, `aR${n}-${e}-0`);
+      await bis(async () => (await lage(p.b)).s.ruft);
+      await zieh(p.b, "bJ");
+    }
+    await durchGeschichte(p, id);
+    const wo = (g) => g.seite.evaluate(() => { const r = document.querySelector(".ei").einhorn.szene()?.innen?.fuerPruefung; return r?.lore ? [r.lore.x, 0] : r?.W ? [r.W.x, r.W.y] : r?.wir ? [r.wir.d, 0] : null; });
+    if (!pruefe(await bis(async () => (await wo(p.a)) && (await wo(p.b))), `${id} ${e + 1}: Beide sitzen drin`)) break;
+    await Promise.all([lenke(p.a), lenke(p.b)]);
+    const start = Date.now();
+    let [zahl, weit, foto2] = [0, 0, 0];
+    while (Date.now() - start < 150000 && !(await lage(p.a)).s.ergebnis) {
+      const [a, b] = await Promise.all([wo(p.a), wo(p.b)]);
+      if (a && b) { zahl += 1; if (Math.hypot(a[0] - b[0], a[1] - b[1]) > (id === "bucht" ? 2.5 : 5)) weit += 1; }
+      if (Date.now() - start > 11000 * (foto2 + 1) && foto2 < 3) { foto2 += 1; await Promise.all([bild(p.a, `12-${id}${e + 1}-${foto2}-a`), bild(p.b, `12-${id}${e + 1}-${foto2}-b`)]); }
+      await warte(400);
+    }
+    const { s } = await lage(p.a);
+    pruefe(s.ergebnis, `${id} ${e + 1}: Zu zweit in ${Math.round((Date.now() - start) / 1000)} s ans Ziel`);
+    if (process.env.LAUT) console.log(`  ${id} ${e + 1}: ${Math.round((Date.now() - start) / 1000)} s, ${s.ergebnis?.sterne} Sterne, ${weit} von ${zahl} weit`);
+    pruefe(zahl > 8 && weit <= zahl * 0.08, `${id} ${e + 1}: Beide Geräte fahren am selben Ort (${weit} von ${zahl} Mal weit daneben)`);
+    pruefe(await bis(async () => (await sichtbar(p.a, ".ei-ergebnis.ist-da")) && (await sichtbar(p.b, ".ei-ergebnis.ist-da"))), `${id} ${e + 1}: Beide sehen ihre Sterne`);
+    await zieh(p.a, `aI${(await lage(p.a)).s.takt}`);
+    await bis(async () => { const { s: x } = await lage(p.a); if (x.phase === "geschichte") await zieh(p.a, `aW${x.takt}`); return x.phase === "insel" && (await phase(p.b)) === "insel"; });
+  }
+  await zu2(p);
+}
+const teil12 = async () => {
+  await Promise.all([fahren("mine", [0, 2], ["Gil", "Hal"], [TABLET, KLEIN]), fahren("drachen", [0, 2], ["Isa", "Jon"], [KLEIN, TABLET]), fahren("bucht", [1, 3], ["Max", "Nea"], [KLEIN, TABLET])]);
+};
+
+// --- 13. bis 15. Die freien Welten der Geheimen Insel ---------------------------------------------------
+const teil13 = async () => {
+  await Promise.all([weltZuZweit("fluester", 0, ["Ola", "Pia"], [TABLET, KLEIN], [0, 1, 2]), weltZuZweit("raeuber", 3, ["Quin", "Rea"], [KLEIN, TABLET], [1, 3, 5])]);
+  await Promise.all([weltZuZweit("fluester", 2, ["Sia", "Teo"], [TABLET, KLEIN], [0, 2, 4]), weltZuZweit("dorf", 0, ["Uwe", "Vea"], [TABLET, KLEIN], [2, 3, 5])]);
+};
+const teil14 = async () => {
+  await Promise.all([weltZuZweit("burg", 1, ["Wim", "Xia"], [TABLET, KLEIN], [0, 1, 2]), weltZuZweit("burg", 3, ["Yan", "Zoe"], [KLEIN, TABLET], [1, 3, 5])]);
+  await Promise.all([weltZuZweit("zucker", 0, ["Abe", "Bea"], [TABLET, KLEIN], [0, 2, 4]), weltZuZweit("garten", 1, ["Cia", "Don"], [TABLET, KLEIN], [2, 3, 5])]);
+};
+const teil15 = async () => {
+  await Promise.all([weltZuZweit("sternschloss", 1, ["Edi", "Fay"], [TABLET, KLEIN], [0, 1, 2]), weltZuZweit("sternschloss", 3, ["Gus", "Hed"], [KLEIN, TABLET], [1, 3, 5])]);
+  await Promise.all([weltZuZweit("dorf", 2, ["Ivo", "Joy"], [TABLET, KLEIN], [0, 2, 4]), weltZuZweit("raeuber", 1, ["Kay", "Lio"], [TABLET, KLEIN], [2, 3, 5])]);
+};
+
+// --- 16. Die andere fehlt, auch hier -------------------------------------------------------------------
+const teil16 = async () => {
+  await Promise.all([
+    platzInDenOrten(["Mia", "Nik"], [["bruecke", 0], ["fluester", 0], ["baecker", 0]], 26),
+    platzInDenOrten(["Oda", "Per"], [["grotte", 0], ["grotte", 4], ["palast", 4]], 26),
+    platzInDenOrten(["Rolf", "Sina"], [["baecker", 2], ["mine", 0], ["drachen", 0], ["bucht", 1]], 26),
+  ]);
+};
+
+const ALLE = { 1: teil1, 2: teil2, 3: teil3, 4: teil4, 5: teil5, 6: teil6, 7: teil7, 8: teil8, 9: teil9, 10: teil10, 11: teil11, 12: teil12, 13: teil13, 14: teil14, 15: teil15, 16: teil16 };
 const lauf = async (t) => { const t0 = Date.now(); try { await ALLE[t](); console.log(`Teil ${t} fertig (${Math.round((Date.now() - t0) / 1000)} s)`); } catch (fehler) { befunde.push(`Teil ${t} abgebrochen: ${fehler?.stack || fehler}`); } };
 try {
   // Höchstens sechs Geräte auf einmal; die freien Welten brauchen die Uhr.
   await Promise.all(TEILE.filter((t) => ["1", "5"].includes(t)).map(lauf));
-  for (const t of TEILE.filter((x) => ["4", "2", "3", "6", "7", "8", "9"].includes(x))) await lauf(t);
+  for (const t of ["4", "2", "3", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"].filter((x) => TEILE.includes(x))) await lauf(t);
 } finally {
   await browser.close();
   halt();

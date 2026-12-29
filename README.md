@@ -148,13 +148,19 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     einhorninsel.js       Einhorninsel: der Rahmen, der Spielstand, das
                           Vorlesen, Magien verteilen, die Insel, Geschichte
     einhorninsel-logik.js  die Regeln der Partie und der Knobel-Orte, ohne Bild
+    einhorninsel-geheim.js  Klanggrotte, Zauberbäckerei, Spiegelpalast: die
+                          Regeln, ohne Bild
     einhorninsel-karten.js  die Insel und die Karten der freien Welten, als Text
+    einhorninsel-karten2.js  die Geheime Insel und ihre freien Welten
     einhorninsel-welt.js  die freie Welt: laufen, zaubern, Murrlinge, Tore,
                           ohne Bild
     einhorninsel-buehne.js  wie sie aussieht, die Steuerung, der Abgleich
                           zwischen zwei Geräten
     einhorninsel-szenen.js  die Knobel-Orte: Klinik, Tal, Flug, Schloss
+    einhorninsel-szenen2.js  Klanggrotte, Zauberbäckerei, Spiegelpalast
     einhorninsel-ritt.js  der Reitplatz: ein Parcours in Echtzeit
+    einhorninsel-fahrt.js  Lorenfahrt, Schatzsee, Drachenflug und der Weg über
+                          den Regenbogen, in Echtzeit
     einhorninsel-stall.js  Stall, Sattlerei und die Karte der Insel
     einhorninsel-bild.js  ihre Bilder, die Stimme, Musik und Klänge
     einhorninsel-texte.js  alles, was gesprochen wird
@@ -12768,7 +12774,7 @@ den Korb (fast) immer; wer nie erntet, nie. Ein Zug ist «P4» (säen in Beet
 das Beet gerade braucht. Bilanz: `garten.bilanz`.
 
 **Einhorninsel** (`einhorninsel*.js`, miteinander – kein einzelnes Spiel,
-sondern eine Insel mit zwölf Orten für viele Abende): Der Murrkönig hat die
+sondern zwei Inseln mit fünfundzwanzig Orten für viele Abende): Der Murrkönig hat die
 sechs Magiesteine der Insel stibitzt, und seine Murrlinge bringen alles
 durcheinander. Zwei Einhörner laufen frei über die Insel und holen die Steine
 zurück. Gedacht für Geschwister, von denen eines noch nicht liest: Alles wird
@@ -12807,13 +12813,52 @@ Etappe geht auch *bei Mondlicht*: mehr Murrlinge, weniger Herzen, mehr
 Hufeisen. Wer auf der Insel an einen Ort läuft, wählt dort die Etappe und
 ruft die andere; erst wenn sie annimmt, geht es los.
 
+*Die Geheime Insel* (seit Ende Dezember 2026). Auf der ersten Insel steht von
+Anfang an ein graues Tor. Sind dort alle 135 Sterne geholt – ohne Mondlicht –,
+leuchtet es: Der Regenbogen führt hinüber. Beide halten den Finger drauf, dann
+wächst er. Fehlt noch etwas, zeigt die Tafel am Tor, an welchem Ort; ein Tipp
+darauf, und das Einhorn läuft hin. Drüben warten 150 weitere Sterne. Die
+Königin der Nacht, die kleine Schwester des Murrkönigs, hat alle Sterne vom
+Himmel geholt, weil sie sich im Dunkeln fürchtet:
+
+| Ort | Was die beiden tun |
+|---|---|
+| Flüsterwald, Zuckerland, Riesengarten | Freie Welt: Feenringe, Geister, die nur kommen, wenn niemand hinschaut, Trampoline, klebriges Karamell, ein Riese, der manchmal blinzelt |
+| Räuberwald | Waschbären springen aus dem Gebüsch, stibitzen Hufeisen und werfen Netze; das andere Einhorn befreit. Am Schluss der Räuberhauptmann |
+| Murrlingsdorf | Welle um Welle: den Festtisch beschützen, mit Zauber und Blumenkanonen |
+| Ritterburg | Schleichen: Wen ein Ritter sieht, der sitzt im Kerker, und das andere Einhorn holt es heraus |
+| Sternenschloss | Von Wolke zu Wolke, vor der Schattenwolke davon, und zuletzt die Königin |
+| Klanggrotte | Zusammen Lieder spielen, jede hat die Hälfte der Töne |
+| Zauberbäckerei | Torten nachbauen: Jede sieht nur die halbe Bestellung |
+| Spiegelpalast | Einen Lichtstrahl zur Blume lenken, jede dreht nur ihre Spiegel; im Nebel sieht jede nur die Hälfte |
+| Lorenfahrt | Die eine springt, die andere duckt; im Dunkeln sieht jede nur, was für die andere kommt |
+| Schatzsee | Die eine lenkt, die andere segelt: Flaschenpost, Schatzkarte, Küken in Seenot, Piraten |
+| Drachenflug | Jede auf ihrem Drachen durch die eigenen Ringe, Wolkenmauern wegzaubern |
+
+*Die siebte Magie*, der Regenbogen, gehört nach dem Räuberwald beiden, für
+immer und auf beiden Inseln. Daneben wachsen in manchen Welten *Zauberblumen*,
+die für kurze Zeit riesig oder unsichtbar machen oder das Warten zwischen zwei
+Zaubern wegnehmen. Zum Anpassen kommen dazu: Tierchen, die nachlaufen, Hörner,
+Stallwände, neue Mähnen, Felle, Muster, Sättel, Flügel und Stallsachen. Einiges davon gibt
+es als Geschenk für einen ganz geschafften Ort (`GESCHENK` in
+`einhorninsel-stall.js`).
+
+Die Texte der zweiten Insel sind mit Absicht sehr kurz: Die Kinder klicken
+sie weg und probieren lieber aus. Vor jeder Etappe steht darum höchstens ein Satz.
+
+Gerufen wird mit Ortsnummern ab 13 (13 ist der Regenbogen selbst, `BRUECKE`);
+`land` sagt, auf welcher Insel man ist. Der Fortschritt drüben geht in einem
+eigenen Zug «O…» auf den Tisch, neben «V…» für die erste Insel: Ein alter
+Spielstand gilt unverändert weiter.
+
 *Hufeisen* sind das Geld der Insel. In der *Sattlerei* gibt es dafür Sättel,
 Decken, Zaumzeug, Kopfschmuck, Flügel, Schweifbänder, Fellfarben, Muster,
 Hufspuren und Sachen für den Stall; manches erst ab so und so vielen Sternen
 oder nach einem bestimmten Ort (`GRUPPEN` in `einhorninsel-stall.js`). Im
 *Stall* kann man das Einhorn putzen und füttern (beides gibt im nächsten
 Abenteuer ein Herz mehr), anziehen und die Box schmücken. Und je mehr Orte
-geschafft sind, desto mehr leuchtet das Einhorn selbst (`GLANZ`, fünf Stufen).
+geschafft sind, desto mehr leuchtet das Einhorn selbst (`GLANZ`, fünf Stufen,
+und drei weitere auf der Geheimen Insel).
 
 *Der Spielstand* liegt auf jedem Gerät (`localStorage`,
 `einhorninsel.stand2`; den alten `einhorninsel.stand` liest niemand mehr):
@@ -12833,14 +12878,16 @@ andere Kind weg, wird auch das angesagt, samt dem, was man jetzt tun kann.
 Die Sätze stehen in
 `einhorninsel-texte.js`, die Aufnahmen in `bilder/einhorninsel/`
 (`s-<id>.mp3`, Google Chirp 3 HD: Sulafat erzählt, Leda ist Funkel,
-Enceladus Graumel und der Murrkönig). Wer einen Satz ändert, lässt
+Enceladus Graumel, der Murrkönig und die Räuber, Gacrux die Königin der
+Nacht). Wer einen Satz ändert, lässt
 `GOOGLE_TTS_API_KEY=… node scripts/einhorninsel-stimme.mjs` laufen; es nimmt
 nur auf, was neu ist (`stimme.json` merkt sich, was in welcher Aufnahme
 steckt), und `pruefen.mjs` meldet jeden Satz, dessen Aufnahme nicht stimmt.
 
 *Steuern:* den Finger halten, dann läuft das Einhorn ihm nach; antippen, dann
 läuft es selbst dorthin; oder der Kreis unten links, die Pfeiltasten, WASD.
-Rechts sind die drei Magien (Tasten 1 bis 3), die Glocke ruft die andere.
+Rechts sind die drei Magien (Tasten 1 bis 3), später auch die siebte; die
+Glocke ruft die andere.
 
 *Auf einem Gerät* (`/einhorninsel?gegen=zusammen`, im Menü «Auf einem
 Gerät»): In der freien Welt sind beide Einhörner auf dem Bild, jede Hand
@@ -12874,16 +12921,18 @@ zweite Tablet seinen Spielstand schickte – ohne einen einzigen Knopf):
 
 `pruefen.mjs` geht dafür von jeder Etappe und jeder Wahl aus allein bis auf
 die Insel, `check-einhorninsel.mjs 8` macht es im Browser; Teil 9 misst an jeder
-Stelle auf sieben Bildschirmgrössen, dass nichts unter der Tafel liegt.
+Stelle auf sieben Bildschirmgrössen, dass nichts unter der Tafel liegt, Teil
+16 dasselbe auf der Geheimen Insel.
 
-*Die freie Welt* ist eine Karte aus Zeichen (`einhorninsel-karten.js`; was
+*Die freie Welt* ist eine Karte aus Zeichen (`einhorninsel-karten.js`, `-karten2.js`; was
 sie heissen, steht oben in `einhorninsel-welt.js`). Was dort geschieht, steht nicht in der
 Zugliste – das wären zu viele Züge –, sondern läuft unter `partie/<raum>/live`
 in der Realtime Database (`LernappZwei.live`): Jedes Gerät lenkt sein eigenes
 Einhorn und meldet, wo es ist und was es zaubert; das Gerät von a rechnet
 die Murrlinge, und fällt es aus, übernimmt das andere. Tore, Gesammeltes und
 Truhen sind Merker mit einer Nummer, der höhere gilt. In die Zugliste kommt
-nur das Ende: «aE1-3-24» (Etappe 2 mit drei Sternen und 24 Hufeisen).
+nur das Ende: «aE1-3-24» (Etappe 2 mit drei Sternen und 24 Hufeisen). Die
+drei Fahrten (`einhorninsel-fahrt.js`) laufen über dieselbe Leitung.
 
 Ein Zug beginnt mit dem Sitz (`a` oder `b`), dann kommt, was geschieht:
 «aR4-0-1» (rufen: Frosttal, erste Etappe, bei Mondlicht), «bJ» (ja), «bZ4»
@@ -13081,8 +13130,9 @@ Schnecken, gute und schlechte Gärtnerinnen; bei der Einhorninsel: das ganze
 Abenteuer von einem Automaten durchgespielt (`einhorninsel-loesung.mjs`),
 jede Karte der freien Welt von einem zweiten durchlaufen, mit verschiedenen
 Verteilungen der Magien (`einhorninsel-automat.mjs`, läuft nebenher; `node
-scripts/einhorninsel-automat.mjs 20` nimmt alle), der Flug kommt auch
-ohne einen Tipp an, jeder Satz aufgenommen – die neueren
+scripts/einhorninsel-automat.mjs 20` nimmt alle), jede Strecke der
+Lorenfahrt und des Drachenflugs geht auf, jeder Schatzsee ist zu schaffen, der
+Flug kommt auch ohne einen Tipp an, jeder Satz aufgenommen – die neueren
 Spiele ab Bohnen säen mit festem Zufall (`FESTER_ZUFALL`), damit ihre
 Partien Computer gegen Computer bei jedem Lauf gleich ausgehen),
 die Regeln in `npm run test:rules` (auch: Malen erst zu zweit, nur Ziffern,
@@ -14119,9 +14169,10 @@ die Seite begann. Schreiben darf die Zettel nur der Admin (`firestore.rules`).
                               zu zweit, die Knobel-Orte mit echten Klicks,
                               Flug und Reitplatz in Echtzeit, freie Welten
                               auf zwei Geräten, beide an einem Gerät,
-                              Startseite und Turnier, und was geschieht,
-                              wenn die andere fehlt (oder nur Teile: … --
-                              1 5). Wie pruefen:live.
+                              Startseite und Turnier, der Regenbogen und
+                              die Geheime Insel (Teile 10 bis 16), und was
+                              geschieht, wenn die andere fehlt (oder nur
+                              Teile: … -- 1 5). Wie pruefen:live.
     npm run pruefen:zwei      jedes andere Spiel zu zweit im Browser (oder nur
                               die genannten: npm run pruefen:zwei --
                               tictactoe): zwei Partien gegen den Computer,

@@ -68,7 +68,8 @@ export function aufgabeZug(L, id, k) {
     if (k.art === "fenster") { const b = k.bilder[k.runde]; const ort = k.gelegt.findIndex((x, i) => x !== b.muster[i]); return [1 - seher, `F${b.muster[ort]}_${ort}`]; }
     if (k.art === "farben") { const [x, y] = k.wuensche[k.runde].split("-").map(Number); if (k.gibt[0] === null) return [0, `M${x}`]; return [1, `M${k.gibt[0] === x ? y : x}`]; }
   }
-  return null;
+  // Die Knobel-Orte der Geheimen Insel kennen ihre Lösung selbst.
+  return L.WELTEN[L.nummer(id)].regeln.loesung?.(k) || null;
 }
 
 // Der nächste Zug einer ganzen Partie (mit Sitz). ziel: [Ort, Etappe, Mond],
@@ -97,7 +98,8 @@ export function partieZug(L, s, { ziel = [1, 0, 0], sterne = 2, magien = [0, 2, 
   if (s.phase === "kapitel") {
     if (s.ergebnis) return heim ? `bI${s.takt}` : `bW${s.takt}`;
     const { art, id } = L.WELTEN[s.w];
-    if (art === "welt") return `aE${s.e}-${sterne}-20`;
+    if (art === "welt" || art === "fahrt") return `aE${s.e}-${sterne}-20`;
+    if (art === "bruecke") return `aL${s.takt}`;
     if (art === "parcours") return `${s.k.ritt[0] ? "b" : "a"}S${s.e}-${sterne === 3 ? 0 : 3}-10`;
     if (id === "flug") return s.k.los ? null : "aS";
     const z = aufgabeZug(L, id, s.k);
@@ -107,8 +109,32 @@ export function partieZug(L, s, { ziel = [1, 0, 0], sterne = 2, magien = [0, 2, 
 }
 
 // Die nächste Etappe, die noch niemand geschafft hat: so, wie das Spiel sie
-// selbst vorschlägt.
-export function naechstesZiel(L, fort) {
-  for (let n = 1; n <= L.ANZAHL; n += 1) for (let e = 0; e < L.etappen(n); e += 1) if (!fort[n][e] && L.etappeOffen(fort, n, e)) return [n, e, 0];
-  return null;
+// selbst vorschlägt. Ist auf dieser Insel alles geschafft, fehlen noch Sterne
+// (dann braucht es dort alle drei), und dann geht es über den Regenbogen.
+export function naechstesZiel(L, fort, land = 1) {
+  for (const n of L.orte(land)) for (let e = 0; e < L.etappen(n); e += 1) if (!fort[n][e] && L.etappeOffen(fort, n, e)) return [n, e, 0];
+  if (land === 2) return null;
+  for (const n of L.orte(1)) for (let e = 0; e < L.etappen(n); e += 1) if (fort[n][e] < 3) return [n, e, 0];
+  return [L.BRUECKE, 0, 0];
+}
+
+// Der Schatzsee: der Kurs zum nächsten Ziel, um Riffe und Strudel herum. Läuft
+// auch im Browser (check-einhorninsel.mjs) – darum ohne alles von aussen.
+export function seeKurs(R, W) {
+  const z = R.seeZiel(W) || { x: R.SEE.breit / 2, y: R.SEE.hoch / 2 };
+  const zu = Math.atan2(z.y - W.y, z.x - W.x);
+  const weit = Math.hypot(z.x - W.x, z.y - W.y);
+  const hart = [...W.riffe, ...W.strudel, ...W.inseln, W.turm, W.schaedel].filter((q) => q && Math.hypot(q.x - z.x, q.y - z.y) > 0.5);
+  let [kurs, wert] = [zu, -Infinity];
+  for (let k = -8; k <= 8; k += 1) {
+    const w = zu + k * 0.2;
+    let s = -Math.abs(k) * 0.35;
+    for (const q of hart) {
+      const [dx, dy] = [q.x - W.x, q.y - W.y];
+      const laengs = dx * Math.cos(w) + dy * Math.sin(w);
+      if (laengs > 0 && laengs < 5 && Math.abs(dy * Math.cos(w) - dx * Math.sin(w)) < 2.5) s -= (5 - laengs) * 1.2;
+    }
+    if (s > wert) { wert = s; kurs = w; }
+  }
+  return { kurs, segel: W.art !== "schatz" || weit > 3 };
 }

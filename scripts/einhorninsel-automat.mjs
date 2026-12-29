@@ -12,7 +12,7 @@ const HIER = new URL("..", import.meta.url);
 export function weltLaden() {
   const fenster = {};
   const kontext = vm.createContext({ window: fenster, console, Math, Map, Set, Float32Array, Int16Array, Int32Array });
-  for (const d of ["einhorninsel-welt.js", "einhorninsel-karten.js"]) vm.runInContext(readFileSync(new URL(d, HIER), "utf8"), kontext, { filename: d });
+  for (const d of ["einhorninsel-welt.js", "einhorninsel-karten.js", "einhorninsel-karten2.js"]) vm.runInContext(readFileSync(new URL(d, HIER), "utf8"), kontext, { filename: d });
   return fenster;
 }
 // Alle zwanzig Arten, sechs Magien drei zu drei zu teilen.
@@ -27,7 +27,8 @@ export function verteilungen() {
 // scripts/check-einhorninsel.mjs, dort läuft diese Funktion im Browser).
 export function automat(E0, W, karte, nur = null) {
   const lenkt = (f) => nur === null || nur === f;
-  const E = nur === null ? E0 : { ...E0, zaubere: (w, f, m) => lenkt(f) && E0.zaubere(w, f, m), geheZu: (w, P, x, y) => (lenkt(P.f) ? E0.geheZu(w, P, x, y) : true) };
+  // klug: um die trügerischen Steine herum – das sagt ja die andere an.
+  const E = { ...E0, zaubere: (w, f, m) => lenkt(f) && E0.zaubere(w, f, m), geheZu: (w, P, x, y) => (lenkt(P.f) ? E0.geheZu(w, P, x, y, { klug: true }) : true), weg: (w, P, z, o = {}) => E0.weg(w, P, z, { klug: true, ...o }) };
   const auftrag = [null, null];
   const zuletzt = [0, 0];
   const frei = (f, P) => (m) => W.magien[f].includes(m) && P.cd[m] <= W.zeit;
@@ -36,7 +37,7 @@ export function automat(E0, W, karte, nur = null) {
     for (const m of nah) {
       const M = E.MONSTER[m.art];
       const kann = frei(f, P);
-      if (M.gross) { const b = E.braucht(W, m); if (b >= 0 && kann(b) && !(m.sperreBis > W.zeit)) { E.zaubere(W, f, b); return true; } continue; }
+      if (M.gross) { const b = E.braucht(W, m); if (b >= 0 && b !== E.REGENBOGEN && kann(b) && !(m.sperreBis > W.zeit) && (!M.schild || E.dahinter(m, P))) { E.zaubere(W, f, b); return true; } continue; }
       if (E.weit(m, P) > 2.6) continue;
       const w = W.magien[f].filter((g) => kann(g) && (M.wirkt?.[g] ?? 1) > 0).sort((a, b) => (M.wirkt?.[b] ?? 1) - (M.wirkt?.[a] ?? 1) || E.ATEM[a] - E.ATEM[b])[0];
       if (w !== undefined) { E.zaubere(W, f, w); return true; }
@@ -65,6 +66,68 @@ export function automat(E0, W, karte, nur = null) {
     if (z?.art !== "zauber" || z.fuer !== f || !W.magien[f].includes(z.magie)) return false;
     if (Math.hypot(z.x - P.x, z.y - P.y) > 1) return geh(P, z.x, z.y, 0.6) !== null;
     if (frei(f, P)(z.magie)) E.zaubere(W, f, z.magie);
+    return true;
+  };
+  // Der Riese im Garten: Blinzelt er, stehen alle still.
+  const still = (P) => {
+    const r = E.riese(W);
+    if (!r || P.x <= (karte.riese.ab || 0) - 0.3 || (r.art !== "schaut" && !(r.art === "blinzelt" && r.seit > 0.5)) || E.versteckt(W, P)) return false;
+    P.pfad = null;
+    P.will = null;
+    return true;
+  };
+  // Die Grossen mit einer List: Rumpel (eine lenkt ab, die andere kommt von
+  // hinten), das Naschmonster (durchs Karamell locken) und die Königin (am
+  // Schluss der doppelte Regenbogen).
+  const karamell = [...W.fest].map((c, i) => (c === "≈" ? { x: (i % W.breit) + 0.5, y: Math.floor(i / W.breit) + 0.5 } : null)).filter(Boolean);
+  const list = () => {
+    const m = W.monster.find((x) => x.da && !x.tot && x.boss && ["rumpel", "nasch", "koenigin"].includes(x.art));
+    if (!m || W.monster.some((x) => x.ruf && x.da && !x.tot) || W.spieler.some((s) => s.muede)) return false;
+    const b = E.braucht(W, m);
+    if (m.art === "koenigin") {
+      if (b !== E.REGENBOGEN) return false;
+      const [P, A] = W.spieler;
+      for (const s of W.spieler) if (!weiche(s.f, s)) { s.will = null; geh(s, (P.x + A.x + m.x) / 3 + (s.f ? 1 : -1), (P.y + A.y + m.y) / 3 + 1, 2); }
+      if (E.weit(P, A) < 6 && E.weit(P, m) < 6 && P.cd[6] <= W.zeit && A.cd[6] <= W.zeit && !(m.sperreBis > W.zeit)) { E.zaubere(W, 0, 6); E.zaubere(W, 1, 6); }
+      return true;
+    }
+    if (m.art === "nasch") {
+      for (const s of W.spieler) {
+        if (weiche(s.f, s)) continue;
+        s.will = null;
+        if (m.zustand === "klebt") { if (!kaempfe(s.f, s)) geh(s, m.x + (s.f ? 1.8 : -1.8), m.y + 1, 1.4); continue; }
+        // Hinter die nächste Pfütze stellen.
+        const k = karamell.slice().sort((x, y) => E.weit(x, m) - E.weit(y, m))[0];
+        const mitte = karamell.filter((x) => E.weit(x, k) < 4);
+        const c = { x: mitte.reduce((x, y) => x + y.x, 0) / mitte.length, y: mitte.reduce((x, y) => x + y.y, 0) / mitte.length };
+        const d = Math.max(0.5, E.weit(c, m));
+        geh(s, c.x + ((c.x - m.x) / d) * 3.2 + (s.f ? 0.5 : -0.5), c.y + ((c.y - m.y) / d) * 3, 0.7);
+      }
+      return true;
+    }
+    const wer = W.magien[0].includes(b) ? 0 : 1;
+    for (const s of W.spieler) {
+      if (weiche(s.f, s)) continue;
+      s.will = null;
+      if (s.f === wer) {
+        if (kaempfe(s.f, s)) continue;
+        // Im Bogen nach hinten.
+        const hinten = Math.atan2(-Math.sin(m.blick), -Math.cos(m.blick));
+        const jetzt = Math.atan2(s.y - m.y, s.x - m.x);
+        let q = hinten - jetzt;
+        while (q > Math.PI) q -= Math.PI * 2;
+        while (q < -Math.PI) q += Math.PI * 2;
+        const w = jetzt + Math.max(-0.9, Math.min(0.9, q));
+        s.pfad = null;
+        const x = m.x + Math.cos(w) * 3.6;
+        const y = m.y + Math.sin(w) * 3.4;
+        if (Math.hypot(x - s.x, y - s.y) > 0.3) geh(s, x, y, 0.3);
+      } else {
+        const w = Math.atan2(s.y - m.y, s.x - m.x);
+        s.pfad = null;
+        geh(s, m.x + Math.cos(w) * 2.5, m.y + Math.sin(w) * 2.4, 0.3);
+      }
+    }
     return true;
   };
   const haltetore = W.gruppen.filter((g) => karte.tore?.[g.art]?.platten && !karte.tore[g.art].bleibt).map((g) => g.nr);
@@ -128,12 +191,13 @@ export function automat(E0, W, karte, nur = null) {
     return true;
   };
   return (t) => {
+    if (list()) return;
     if (halt && halten()) return;
-    const raete = [0, 1].map((f) => (W.spieler[f].muede ? null : t % 2 === 0 || !zuletzt[f] ? (zuletzt[f] = E.rat(W, f)) : zuletzt[f]));
+    const raete = [0, 1].map((f) => (W.spieler[f].muede ? null : t % 2 === 0 || !zuletzt[f] || zuletzt[f].sprung ? (zuletzt[f] = E.rat(W, f)) : zuletzt[f]));
     for (const f of [0, 1]) {
       const P = W.spieler[f];
       const A = W.spieler[1 - f];
-      if (P.muede) continue;
+      if (P.muede || P.kerker || P.netzBis > W.zeit || still(P)) continue;
       if (weiche(f, P)) { kaempfe(f, P); continue; }
       if (P.will) P.will = null;
       if (kaempfe(f, P)) continue;
@@ -174,9 +238,11 @@ export function automat(E0, W, karte, nur = null) {
         const auf = r.platten.find((p) => Math.abs(p.x - P.x) < 0.6 && Math.abs(p.y - P.y) < 0.6);
         if (auf) { P.pfad = null; const rest = da[0]; if (rest && !auftrag[1 - f]) auftrag[1 - f] = { platte: rest, bis: W.zeit + 20 }; } else if (meine.length) { const w = meine.find((x) => da.includes(x.p)) || meine[0]; geh(P, w.p.x, w.p.y, 0.25); } else { if (da[0] && !auftrag[1 - f]) auftrag[1 - f] = { platte: da[0], bis: W.zeit + 20 }; geh(P, r.x, r.y, 0.8); }
       } else if (r.art === "warte") geh(P, r.x, r.y, 0.8);
+      // Schon auf dem Ring: gleich wieder hinüber.
+      else if (r.sprung && Math.hypot(r.x - P.x, r.y - P.y) < 0.5) { if (!P.flug) E.geheZu(W, P, r.nach.x, r.nach.y); }
       else {
         const m = r.wunsch?.m || r.m;
-        const nah = m ? (E.MONSTER[m.art].gross ? 3.4 : 1.8) : r.wunsch?.art === "ziel" ? 0.9 : r.wunsch?.art === "wecken" ? 0.9 : 0.35;
+        const nah = m ? (E.MONSTER[m.art].gross ? 3.4 : 1.8) : r.wunsch?.art === "ziel" ? 0.9 : r.wunsch?.art === "wecken" || (r.wunsch?.art === "befreien" && A.netzBis > W.zeit) ? 0.9 : 0.35;
         if (m && Math.hypot(P.zielX - m.x, P.zielY - m.y) > 1.5) P.pfad = null;
         geh(P, r.x, r.y, nah);
       }
@@ -187,7 +253,7 @@ export function automat(E0, W, karte, nur = null) {
 // Eine Karte von Anfang bis Ende, ohne Bild und ohne Netz.
 const LEITUNG = /^[0-9,;|]{0,40000}$/;
 export function spiele(E, karte, o = {}) {
-  const W = E.laden(karte, { magien: o.magien, saat: o.saat || 1, schwer: o.schwer });
+  const W = E.laden(karte, { magien: o.magien, saat: o.saat || 1, schwer: o.schwer, siebte: o.siebte });
   const DT = 0.05;
   const zeitlimit = o.zeit || 600;
   const takt = automat(E, W, karte);
@@ -233,19 +299,24 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { EinhornWelt: E, EinhornKarten: KARTEN } = weltLaden();
   const alle = verteilungen();
   const mal = Number(process.argv[2]) || 2;
+  // node scripts/einhorninsel-automat.mjs 6 burg   nur die Karten, die so beginnen
+  const nurDiese = process.argv[3] || "";
+  // … 2 "" 1/3   nur jede dritte Karte, damit mehrere Prozesse sich die Arbeit teilen
+  const [teil, von] = (process.argv[4] || "0/1").split("/").map(Number);
   const raus = { karten: 0, laeufe: 0, fehlt: [], haengt: [], leitung: [] };
   const leitung = new Set();
   Object.entries(KARTEN).forEach(([name, karte], nr) => {
+    if (!name.startsWith(nurDiese) || nr % von !== teil) return;
     raus.karten += 1;
     raus.fehlt.push(...erreichbar(E, karte).map((x) => `${name}: ${x}`));
-    if (name === "insel") return;
+    if (karte.art === "insel") return;
     for (let i = 0; i <= mal; i += 1) {
       const v = (nr * 7 + i * 9) % alle.length;
       const schwer = i === mal;
       // Das grosse Labyrinth rechnet lange; am Tag reicht dort ein Lauf.
       if (name === "lab2" && i > 0 && mal < 5) continue;
       raus.laeufe += 1;
-      const r = spiele(E, karte, { magien: alle[v], saat: v + 1, schwer, leitung });
+      const r = spiele(E, karte, { magien: alle[v], saat: v + 1, schwer, leitung, siebte: name.startsWith("stern") });
       if (!r.fertig) raus.haengt.push(`${name}${schwer ? " bei Mondlicht" : ""} mit ${alle[v][0].join("")}|${alle[v][1].join("")}`);
     }
   });
