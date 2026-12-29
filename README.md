@@ -10611,7 +10611,9 @@ einen gestürzten Koloss (je Runde 50 mehr).
 **Wie schwer** ein Wurf ist, hängt an seiner Nummer (`schwer` für `flug`,
 `laden`, `breit`), nicht an der Uhr; beim Leviathan und der Königin zählt jeder
 Wurf doppelt. Auch ein Fehlschuss bringt den nächsten Wurf und macht ihn
-schneller.
+schneller. Beim zweiten Leviathan schlägt zuerst nur ein Tentakel zurück, und
+gemächlicher (`hieb`): Sonst ist dort für die meisten Schluss, weil Rückschlag
+und nächster Wurf zusammenfallen.
 
 **Blosses Abwehren trägt nicht.** Jede Kugel, die keinen Kern trifft, macht den
 Koloss wütender (`wut`): Schon nach zweien wirft er neben eine Linie, die im Augenblick
@@ -10633,7 +10635,7 @@ Gemessen mit dem eingebauten Spieler (je 60 Läufe, fehlerlos 24; Mitte):
 | fast fehlerlos | 335 s | 5000 |
 
 Wer mit dem Finger zieht und jede Kugel zu fassen sucht, hält länger durch:
-nachgebildet als Neuling 70 s, geübt 116 s, Könner 244 s.
+nachgebildet als Neuling 70 s, geübt 135 s, Könner 240 s.
 
 **Der Übergang.** Fällt ein Koloss, hüllt Staub das Bild ein, und darin steht schon der
 Umriss des nächsten (`ahnen`): ein Grollen, ein Wetterleuchten hinter ihm, dann
@@ -10642,7 +10644,9 @@ wenn der Staub sich legt; die Königin setzt sich aus ihren Scherben zusammen.
 
 **Bilder.** `bilder/goliath/` enthält jeden Koloss heil und kaputt, pixelgleich,
 dazu eine Karte (`-n`) mit Normalen in Rot und Grün und der Tiefe in Blau. Daraus baut WebGL 2 ein
-Netz mit Gelenken (`KNOCHEN` in `goliath.js`): Der Koloss atmet, dreht den
+Netz mit Gelenken (`KNOCHEN` in `goliath.js`, dieselbe Rechnung in `knochen`). Die
+Tiefe fällt an Kanten sanft ab, höchstens 0,006 je Einheit der Vorlage: Ein Sprung würde das Netz
+falten, sobald sich der Koloss vorbeugt, und das gibt Zacken. Der Koloss atmet, dreht den
 Kopf nach dir, holt aus und taumelt. Bricht ein Kern, blendet der Schatten
 die kaputte Fassung ein, und Scherben des heilen Bilds fliegen davon. Die Himmel
 liegen als eigene Ebenen dahinter, hoch und quer getrennt; `-g` sind die Fassungen für grosse

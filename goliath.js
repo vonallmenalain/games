@@ -101,8 +101,9 @@
     // Arm, Leviathan – die Tentakel, Königin – das Prisma; ab der zweiten Runde
     // schliessen sich die Kerne und öffnen sich nur noch beim Ausholen.
     function art(S) {
+      // Beim zweiten Leviathan schlägt zuerst nur ein Arm zurück, und gemächlicher: Dort kommen Rückschlag und nächster Wurf zum ersten Mal zusammen.
       const r = Math.floor(S.nr / 3);
-      return { runde: r, zu: r >= 1, paar: S.koloss === 1 ? false : r >= 1 || S.koloss === 0, tentakel: S.koloss === 1 ? (r ? 2 : 1) : 0, schlaege: S.koloss === 1 ? 1 + Math.min(2, r) : 0, prisma: S.koloss === 2, schild: S.koloss === 0, dreier: r >= 2 };
+      return { runde: r, zu: r >= 1, paar: S.koloss === 1 ? false : r >= 1 || S.koloss === 0, tentakel: S.koloss === 1 ? (r > 1 || (r && S.heil <= 2) ? 2 : 1) : 0, schlaege: S.koloss === 1 ? Math.max(1, Math.min(3, r)) : 0, hieb: r === 1 ? 1.3 : 0.92, prisma: S.koloss === 2, schild: S.koloss === 0, dreier: r >= 2 };
     }
     function kolossHin(S) {
       S.koloss = S.nr % 3; S.phase = "auf"; S.seit = 0; S.kerne = kolossVon(S).kerne.map(() => ({ heil: true, offen: 0, seit: -999 })); S.heil = 4;
@@ -185,7 +186,7 @@
       const T1 = S.tentakel.find((t) => t.kern === k.kern && t.leben > 0 && t.da >= 30), C = S.kerne[k.kern];
       if (!C.heil) { melde(S, "einschlag", { kugel: k, x: k.xz, y: k.yz, hoch: true, leer: true }); return false; }
       if (T1) { // Der Tentakel schlägt sie zurück – jeder Schlag kommt schneller
-        T1.leben -= 1; T1.seit = S.zeit; const b = breit(S.schwer); k.art = "hin"; k.t = 0; k.schlag += 1; k.T = Math.max(30, Math.round(flug(S.schwer) * 0.92 * 0.95 ** Math.min(5, k.schlag))); k.x0 = k.x; k.y0 = k.y; k.px = k.x; k.py = k.y; k.knick = null;
+        T1.leben -= 1; T1.seit = S.zeit; const b = breit(S.schwer); k.art = "hin"; k.t = 0; k.schlag += 1; k.T = Math.max(30, Math.round(flug(S.schwer) * art(S).hieb * 0.95 ** Math.min(5, k.schlag))); k.x0 = k.x; k.y0 = k.y; k.px = k.x; k.py = k.y; k.knick = null;
         k.xz = Math.round(S.wx + (streu(S.saat, S.nr, S.serie, 31, k.schlag) * 2 - 1) * b); k.yz = S.wy; k.g = 0; S.ballwechsel += 1; melde(S, "schlag", { kugel: k, tentakel: T1, ab: T1.leben <= 0 }); return true;
       }
       if (S.schild && S.schild.kern === k.kern && S.schild.t >= 34 && S.schild.t < S.schild.bis) { S.schild.seit = S.zeit; S.wut += 0.5; melde(S, "abprall", { kugel: k, kern: k.kern, was2: "arm" }); return false; }
@@ -399,26 +400,28 @@
   // Die Gelenke: aus einem Punkt der Vorlage wird ein Ort in der Welt. Dieselbe
   // Rechnung steht im Schattierer (KNOCHEN) – sie müssen gleich bleiben.
   // ---------------------------------------------------------------------------
-  const TIEFE = 118, FLUCHT = 1500, OBEN = kern.KOLOSSE.map((q) => q.oben), KERNTIEFE = [[0.62, 0.62, 0.9, 0.78, 0.97], [0.6, 0.6, 0.86, 0.72, 0.95], [0.55, 0.55, 0.8, 0.95, 0.9]];
+  const TIEFE = 118, FLUCHT = 1500, OBEN = kern.KOLOSSE.map((q) => q.oben), KERNTIEFE = [[0.55, 0.56, 0.85, 0.78, 0.94], [0.64, 0.64, 0.86, 0.75, 0.97], [0.66, 0.67, 0.79, 0.86, 0.82]];
   const drehe = (x, y, w) => { const c = Math.cos(w), s = Math.sin(w); return [c * x - s * y, s * x + c * y]; };
   // P: [x, y, roll, mass], [gier, nick, atem, kopfgier], [kopfroll, kopfnick, armL, armR], [unterarmL, unterarmR, fallL, fallR], [schwanken, puls, nah, zeit]
   function knochen(art, lx, ly, d, P, teil = 0) {
     let x = lx, y = ly, z = (d - 0.5) * TIEFE;
     if (art === 0) {
       const oben = sanft(430, 60, ly); x *= 1 + 0.011 * P[6] * oben; y -= 5 * P[6] * oben;
-      const k = sanft(1.3, 0.8, Math.hypot(lx / 66, (ly - 62) / 88));
+      const k = sanft(1.55, 0.72, Math.hypot(lx / 66, (ly - 62) / 88));
       if (k > 0) { let hx = x, hy = y - 130, hz = z; [hx, hz] = drehe(hx, hz, P[7]); [hy, hz] = drehe(hy, hz, P[9]); [hx, hy] = drehe(hx, hy, P[8]); x = misch(x, hx, k); y = misch(y, hy + 130, k); z = misch(z, hz, k); }
-      const s = lx < 0 ? -1 : 1, gr = misch(128, 172, sanft(225, 300, ly)), a = sanft(gr - 12, gr + 12, Math.abs(lx)) * sanft(684, 650, ly), w = s < 0 ? P[10] : P[11];
+      const s = lx < 0 ? -1 : 1, gr = misch(128, 143, sanft(225, 262, ly)), a = teil ? 1 : sanft(gr - misch(22, 8, sanft(225, 262, ly)), gr + misch(20, 8, sanft(225, 262, ly)), Math.abs(lx)) * misch(0.3, 1, sanft(70, 235, ly)) * sanft(400, 362, ly), w = s < 0 ? P[10] : P[11];
       if (teil) { const f = s < 0 ? P[12] : P[13], fall = s < 0 ? P[14] : P[15]; const [fx, fy] = drehe(x - s * 220.5, y - 322, f); x = s * 220.5 + fx; y = 322 + fy; z += 60 * Math.min(1, Math.abs(f)); y += fall; }
       const [ax, ay] = drehe(x - s * 187, y - 175, w); x = misch(x, s * 187 + ax, a); y = misch(y, 175 + ay, a);
     } else if (art === 1) {
       const u = kl(1 - ly / 900), pu = P[17] * sanft(250, 80, ly); x *= 1 + 0.03 * pu; y += (ly - 230) * 0.045 * pu; x += Math.sin(ly * 0.0062 - P[19] * 0.9) * 13 * u * P[16];
       const k = sanft(520, 300, ly); if (k > 0) { let hx = x, hz = z, hy = y - 430; [hx, hz] = drehe(hx, hz, P[7] * k); [hy, hz] = drehe(hy, hz, P[9] * k); [hx, hy] = drehe(hx, hy, P[8] * k); x = hx; y = hy + 430; z = hz; }
-      const s = lx < 0 ? -1 : 1, a = sanft(150, 215, Math.abs(lx)) * sanft(380, 440, ly); if (a > 0) { const [ax, ay] = drehe(x - s * 175, y - 400, (s < 0 ? P[10] : P[11]) * a); x = s * 175 + ax; y = 400 + ay; }
+      const s = lx < 0 ? -1 : 1, a = sanft(140, 225, Math.abs(lx)) * sanft(350, 470, ly); if (a > 0) { const [ax, ay] = drehe(x - s * 175, y - 400, (s < 0 ? P[10] : P[11]) * a); x = s * 175 + ax; y = 400 + ay; }
     } else {
-      const s = lx < 0 ? -1 : 1, b = Math.abs(lx), un = sanft(400, 470, ly), gr = misch(112, 163, un), a = sanft(gr - 8, gr + 14, b) * sanft(170, 200, ly) * sanft(660, 640, ly);
-      const tief = sanft(395, 415, ly - (b - 110) * 0.28), w = (s < 0 ? P[10] : P[11]) * (1 - tief) + (s < 0 ? P[12] : P[13]) * tief; // oberes und unteres Armpaar
-      if (a > 0) { const [ax, ay] = drehe(x - s * 105, y - 325, w * a); x = s * 105 + ax; y = 325 + ay; }
+      const s = lx < 0 ? -1 : 1, b = Math.abs(lx);
+      // Zwei Armpaare. Das Gewicht wächst mit dem Abstand vom Gelenk: So dreht sich der Arm ein, ohne sich zu falten; die Kristalle der Schulter bleiben stehen.
+      const tief = sanft(-16, 26, ly - 345 - (b - 120) * 0.62), oa = sanft(14, 92, Math.hypot(b - 112, ly - 322)) * sanft(108, 136, b) * Math.max(sanft(270, 338, ly), sanft(190, 226, b)) * (1 - tief);
+      const ua = sanft(10, 100, Math.hypot(b - 108, ly - 352)) * sanft(-10, 24, b - 112 - Math.max(0, ly - 430) * 0.3) * sanft(690, 660, ly) * tief, a = oa + ua;
+      if (oa > 0) { const [ax, ay] = drehe(x - s * 112, y - 322, (s < 0 ? P[10] : P[11]) * oa); x = s * 112 + ax; y = 322 + ay; } if (ua > 0) { const [ax, ay] = drehe(x - s * 108, y - 352, (s < 0 ? P[12] : P[13]) * ua); x = s * 108 + ax; y = 352 + ay; }
       const rock = sanft(500, 860, ly) * (1 - a); x *= 1 + 0.05 * P[6] * rock; x += Math.sin(P[19] * 1.1 + ly * 0.006) * 11 * rock * P[16];
       const k = sanft(1.35, 0.7, Math.hypot(lx / 62, (ly - 180) / 82)); if (k > 0) { let hx = x, hz = z, hy = y - 250; [hx, hz] = drehe(hx, hz, P[7] * k); [hx, hy] = drehe(hx, hy, P[8] * k); x = hx; y = hy + 250; z = hz; }
     }
@@ -509,15 +512,15 @@ void main(){ vec2 w=uA.xy+vec2(vU.x,1.-vU.y)*uA.zw; vec2 u=(w-uB.xy)/uB.zw; floa
 vec2 dr(vec2 a,float w){ float c=cos(w),s=sin(w); return vec2(c*a.x-s*a.y,s*a.x+c*a.y); }
 vec3 gelenke(vec2 l,float d){ vec3 q=vec3(l,(d-.5)*TIEFE); float s=l.x<0.?-1.:1.,b=abs(l.x);
  if(uArt==0){ float oben=smoothstep(430.,60.,l.y); q.x*=1.+.011*uP[1].z*oben; q.y-=5.*uP[1].z*oben;
-  float k=smoothstep(1.3,.8,length(vec2(l.x/66.,(l.y-62.)/88.))); vec3 h=q-vec3(0.,130.,0.); h.xz=dr(h.xz,uP[1].w); h.yz=dr(h.yz,uP[2].y); h.xy=dr(h.xy,uP[2].x); q=mix(q,h+vec3(0.,130.,0.),k);
-  float gr=mix(128.,172.,smoothstep(225.,300.,l.y)),a=smoothstep(gr-12.,gr+12.,b)*smoothstep(684.,650.,l.y),w=s<0.?uP[2].z:uP[2].w;
+  float k=smoothstep(1.55,.72,length(vec2(l.x/66.,(l.y-62.)/88.))); vec3 h=q-vec3(0.,130.,0.); h.xz=dr(h.xz,uP[1].w); h.yz=dr(h.yz,uP[2].y); h.xy=dr(h.xy,uP[2].x); q=mix(q,h+vec3(0.,130.,0.),k);
+  float un=smoothstep(225.,262.,l.y),gr=mix(128.,143.,un),a=uTeil>0?1.:smoothstep(gr-mix(22.,8.,un),gr+mix(20.,8.,un),b)*mix(.3,1.,smoothstep(70.,235.,l.y))*smoothstep(400.,362.,l.y),w=s<0.?uP[2].z:uP[2].w;
   if(uTeil>0){ float f=s<0.?uP[3].x:uP[3].y; q.xy=vec2(s*220.5,322.)+dr(q.xy-vec2(s*220.5,322.),f); q.z+=60.*min(1.,abs(f)); q.y+=s<0.?uP[3].z:uP[3].w; }
   q.xy=mix(q.xy,vec2(s*187.,175.)+dr(q.xy-vec2(s*187.,175.),w),a); }
  else if(uArt==1){ float u=clamp(1.-l.y/900.,0.,1.),pu=uP[4].y*smoothstep(250.,80.,l.y); q.x*=1.+.03*pu; q.y+=(l.y-230.)*.045*pu; q.x+=sin(l.y*.0062-uP[4].w*.9)*13.*u*uP[4].x;
   float k=smoothstep(520.,300.,l.y); vec3 h=q-vec3(0.,430.,0.); h.xz=dr(h.xz,uP[1].w*k); h.yz=dr(h.yz,uP[2].y*k); h.xy=dr(h.xy,uP[2].x*k); q=h+vec3(0.,430.,0.);
-  float a=smoothstep(150.,215.,b)*smoothstep(380.,440.,l.y); q.xy=vec2(s*175.,400.)+dr(q.xy-vec2(s*175.,400.),(s<0.?uP[2].z:uP[2].w)*a); }
- else { float un=smoothstep(400.,470.,l.y),gr=mix(112.,163.,un),a=smoothstep(gr-8.,gr+14.,b)*smoothstep(170.,200.,l.y)*smoothstep(660.,640.,l.y),tief=smoothstep(395.,415.,l.y-(b-110.)*.28);
-  float w=mix(s<0.?uP[2].z:uP[2].w,s<0.?uP[3].x:uP[3].y,tief); q.xy=vec2(s*105.,325.)+dr(q.xy-vec2(s*105.,325.),w*a); float rock=smoothstep(500.,860.,l.y)*(1.-a); q.x*=1.+.05*uP[1].z*rock; q.x+=sin(uP[4].w*1.1+l.y*.006)*11.*rock*uP[4].x;
+  float a=smoothstep(140.,225.,b)*smoothstep(350.,470.,l.y); q.xy=vec2(s*175.,400.)+dr(q.xy-vec2(s*175.,400.),(s<0.?uP[2].z:uP[2].w)*a); }
+ else { float tief=smoothstep(-16.,26.,l.y-345.-(b-120.)*.62),oa=smoothstep(14.,92.,length(vec2(b-112.,l.y-322.)))*smoothstep(108.,136.,b)*max(smoothstep(270.,338.,l.y),smoothstep(190.,226.,b))*(1.-tief);
+  float ua=smoothstep(10.,100.,length(vec2(b-108.,l.y-352.)))*smoothstep(-10.,24.,b-112.-max(0.,l.y-430.)*.3)*smoothstep(690.,660.,l.y)*tief,a=oa+ua; vec2 g1=vec2(s*112.,322.),g2=vec2(s*108.,352.); q.xy=g1+dr(q.xy-g1,(s<0.?uP[2].z:uP[2].w)*oa); q.xy=g2+dr(q.xy-g2,(s<0.?uP[3].x:uP[3].y)*ua); float rock=smoothstep(500.,860.,l.y)*(1.-a); q.x*=1.+.05*uP[1].z*rock; q.x+=sin(uP[4].w*1.1+l.y*.006)*11.*rock*uP[4].x;
   float k=smoothstep(1.35,.7,length(vec2(l.x/62.,(l.y-180.)/82.))); vec3 h=q-vec3(0.,250.,0.); h.xz=dr(h.xz,uP[1].w*k); h.xy=dr(h.xy,uP[2].x*k); q=h+vec3(0.,250.,0.); }
  return q; }
 vec3 ganz(vec3 q){ q.y-=420.; q.xz=dr(q.xz,uP[1].x); q.yz=dr(q.yz,uP[1].y); q.xy=dr(q.xy,uP[0].z); float f=uP[0].w*FLUCHT/(FLUCHT-q.z-uP[4].z); return vec3(q.x*f,420.+q.y*f,q.z); }
@@ -526,7 +529,8 @@ vec3 ganz(vec3 q){ q.y-=420.; q.xz=dr(q.xz,uP[1].x); q.yz=dr(q.yz,uP[1].y); q.xy
 out vec2 vU,vL; out vec3 vW; void main(){ vU=aU; vL=vec2(aU.x*657.-328.5,aU.y*880.-uF.z); float d=textureLod(uN,aU,0.).b; vec3 q=ganz(gelenke(vL,d)); vW=vec3(960.+uP[0].x+q.x*uF.x,uF.y+uP[0].y+q.y*uF.x,q.z*uF.x); vec2 w=vW.xy; if(uF.w>0.){ w.y=2.*uF.w-w.y; float tf=w.y-uF.w; w.x+=(sin(w.y*.075-uP[4].w*2.6)*7.+sin(w.y*.19+uP[4].w*3.4)*3.)*clamp(tf/90.,0.,1.)*(uArt==1?1.6:.35); } gl_Position=vec4((w.x-uK.x)*uK.z-1.,1.-(w.y-uK.y)*uK.w,0.,1.); }`;
   const FS_FIGUR = `in vec2 vU,vL; in vec3 vW; out vec4 aus; uniform sampler2D uH,uX,uN,uNo,uBr; uniform vec4 uF; uniform int uArt,uTeil; uniform vec4 uKe[5]; /* Ort, Bruchweite, Hitze */ uniform vec4 uKg[5]; /* Scheibe, Glut, –, – */ uniform vec4 uS; /* Schaden, Zeit, Dunst, Blitz */ uniform vec3 uDf,uGl,uTon; uniform vec4 uL[6]; uniform vec3 uLf[6]; uniform float uLinie;
 ${RAUSCH}
-void main(){ if(uArt==0){ float x=328.5-abs(vL.x),y=vL.y+uF.z; bool arm=x<166.&&y<694.; float g=x<62.?336.:x<66.?mix(336.,358.,(x-62.)/4.):x<100.?mix(358.,388.,(x-66.)/34.):390.; float sch=length(vec2(x-108.,y-355.)); if(uTeil==0){ if(arm&&y>g&&sch>37.) discard; } else { if(!arm||(uTeil==1)!=(vL.x<0.)||(y<g-9.&&sch>37.)) discard; } }
+float rund2(float a,float b){ float h=max(16.-abs(a-b),0.)/16.; return min(a,b)-h*h*4.; } // zwei Flächen mit gerundeter Kehle
+void main(){ float deck=1.; if(uArt==0){ float x=328.5-abs(vL.x),y=vL.y+uF.z; bool arm=x<166.&&y<694.; float g=x<62.?336.:x<66.?mix(336.,358.,(x-62.)/4.):x<100.?mix(358.,388.,(x-66.)/34.):390.; float sch=length(vec2(x-108.,y-355.)); if(uTeil==0){ if(arm) deck=smoothstep(4.,-2.,rund2(y-g,sch-37.)); } else { if(!arm||(uTeil==1)!=(vL.x<0.)) discard; deck=smoothstep(3.,-3.,rund2(g-9.-y,sch-37.)); } if(deck<.004) discard; }
   vec4 h=texture(uH,vU); if(h.a<.004&&uF.w<=0.) discard; vec4 x=texture(uX,vU); float n=nz(vL*.006),n2=nz(vL*.021+.4),m=0.,rand=0.,glut=0.;
   for(int i=0;i<5;i++){ float d=length(vL-uKe[i].xy); if(uKe[i].z>0.){ float e=d+(n-.5)*70.+(n2-.5)*34.; float q=smoothstep(uKe[i].z,uKe[i].z-7.,e); m=max(m,q); rand=max(rand,uKe[i].w*smoothstep(26.,0.,abs(e-uKe[i].z))); } float r=d/uKg[i].x; glut+=(uKg[i].y-1.)*smoothstep(1.35,.55,r)*(1.-m); }
   m=max(m,smoothstep(1.-uS.x,1.03-uS.x,n*.62+n2*.38+.06)*step(.001,uS.x));
@@ -535,7 +539,7 @@ void main(){ if(uArt==0){ float x=328.5-abs(vL.x),y=vL.y+uF.z; bool arm=x<166.&&
   vec3 li=vec3(0.); for(int i=0;i<6;i++){ vec3 d=vec3(uL[i].xy-vW.xy,uL[i].z*.42-vW.z); float r=length(d)/uL[i].z; float a=uL[i].w/(1.+7.*r*r)*smoothstep(1.7,.5,r); float k=max(0.,dot(no,normalize(d))); li+=uLf[i]*a*(k*1.5+pow(k,14.)*1.6); }
   c.rgb=c.rgb*uTon+c.rgb*li*1.5+c.a*li*.05; c.rgb+=c.a*(uGl*rand*1.9+uGl*vec3(1.,.8,.7)*pow(br.r,1.4)*2.4);
   float dun=uS.z*(.55+.45*smoothstep(uLinie-420.,uLinie,vW.y))+.38*smoothstep(uLinie-200.,uLinie+60.,vW.y)*step(uF.w,0.)*step(float(uArt),.5); c.rgb=mix(c.rgb,uDf*c.a,clamp(dun,0.,1.)); c.rgb=mix(c.rgb,vec3(1.,.96,.9)*c.a,uS.w);
-  if(uF.w>0.){ if(vW.y>uLinie+6.) discard; float f=(vW.y-uLinie+560.)/560.; c*=clamp(f*f,0.,1.)*(uArt==1?.34:.40)*(uArt==1?.55+.6*smoothstep(.35,.65,nz(vec2(vW.x*.002+uS.y*.03,vW.y*.02-uS.y*.12))):1.); } aus=c; }`;
+  if(uF.w>0.){ if(vW.y>uLinie+6.) discard; float f=(vW.y-uLinie+560.)/560.; c*=clamp(f*f,0.,1.)*(uArt==1?.34:.40)*(uArt==1?.55+.6*smoothstep(.35,.65,nz(vec2(vW.x*.002+uS.y*.03,vW.y*.02-uS.y*.12))):1.); } aus=c*deck; }`;
 
   // Scherben: Stücke des Bildes, die wegfliegen (beim Treffer) oder zu denen die Königin wird
   const VS_SCHERBE = `uniform vec4 uK,uF; uniform vec4 uQ; /* Mitte des Knalls (Vorlage), Zeit, Zelle */ uniform vec4 uR; /* Spalten, Art, Wucht, Saat */ uniform sampler2D uN; ${KNOCHEN}
@@ -600,7 +604,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
  vec3 l=texture(uW1,vU).rgb*.6+texture(uW2,vU).rgb*.75; c+=l*uB.w*(1.-min(c,1.)*.45); 
  if(uA.w>0.){ vec2 p=vec2(vU.x*uA.x+vU.y*.13,vU.y); float s=0.; for(int i=0;i<2;i++){ float z=1.+float(i)*.9; float w=nz(vec2(p.x*8.5*z+float(i)*.37,p.y*.16*z+uA.y*(1.5+.4*float(i)))); s+=smoothstep(.62,.9,w)*(.8-.3*float(i)); } c+=vec3(.55,.66,.78)*s*uA.w*(.12+.5*dot(c,vec3(.33))); }
  if(uA.z>0.){ float n=fb(vec2(vU.x*uA.x*.33+uA.y*.02,vU.y*.4-uA.y*.035)); float f=clamp(uA.z*2.1-(1.-n)*1.15+ (1.-vU.y)*.25*uA.z,0.,1.); f=mix(f,1.,smoothstep(.86,1.,uA.z)); vec3 nb=uNf*(.72+.48*n);
-  if(uSp.x>0.){ vec2 w=uSw.xy+vec2(vU.x,1.-vU.y)*uSw.zw,p=vec2((w.x-uSo.x)/uSo.z+328.5,(w.y-uSo.y)/uSo.z+uSo.w),q=p/vec2(657.,880.); float da=q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.?textureLod(uSi,q,4.4).a:0.; da*=1.-smoothstep(-90.,110.,w.y-uSp.w+(n-.5)*160.); vec2 z=(p-vec2(328.5,300.))/vec2(420.,380.); nb+=uNf*uSp.z*exp(-dot(z,z))*(1.25-dot(uNf,vec3(.3,.55,.15))); nb=mix(nb,uNf*(.24+.26*n),da*uSp.x*(.5+.62*n)); vec2 a=p-uAu.xy,b=p-uAu.zw; float e=min(dot(a,a),dot(b,b)); nb+=uAf*uSp.y*(exp(-e/34.)*1.6+exp(-e/420.)*.55); }
+  if(uSp.x>0.){ vec2 w=uSw.xy+vec2(vU.x,1.-vU.y)*uSw.zw,p=vec2((w.x-uSo.x)/uSo.z+328.5,(w.y-uSo.y)/uSo.z+uSo.w),q=p/vec2(657.,880.); float da=0.,su=0.; for(int i=0;i<19;i++){ float r=sqrt(float(i)/19.),a=float(i)*2.4; vec2 o=q+vec2(cos(a),sin(a))*r*vec2(26./657.,26./880.),in2=smoothstep(vec2(0.),vec2(.02),o)*smoothstep(vec2(0.),vec2(.02),1.-o); float g=1.-.7*r; da+=textureLod(uSi,o,3.4).a*in2.x*in2.y*g; su+=g; } da=smoothstep(.04,.96,da/su); da*=1.-smoothstep(-90.,110.,w.y-uSp.w+(n-.5)*160.); vec2 z=(p-vec2(328.5,300.))/vec2(420.,380.); nb+=uNf*uSp.z*exp(-dot(z,z))*(1.25-dot(uNf,vec3(.3,.55,.15))); nb=mix(nb,uNf*(.24+.26*n),da*uSp.x*(.5+.62*n)); vec2 a=p-uAu.xy,b=p-uAu.zw; float e=min(dot(a,a),dot(b,b)); nb+=uAf*uSp.y*(exp(-e/34.)*1.6+exp(-e/420.)*.55); }
   c=mix(c,nb,f); }
  float vi=length((vU-.5)*vec2(.95,1.)); c*=1.-.34*smoothstep(.42,.86,vi); c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*vec3(.94,.97,1.05),uB.z); c+=uB.x*vec3(1.,.97,.9); c=c/(1.+max(vec3(0.),c-.82)*.62); aus=vec4(c+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.,1.); }`;
 
@@ -705,8 +709,15 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   }
 
   // --- Zahlen und Namen: Schrift aus der Seite, damit sie überall gleich scharf ist ---
+  // Jede Zahl steigt beim Vergehen um gut eine Zeile. Ihr ganzer Weg muss frei sein, sonst rückt sie zur nächsten freien Stelle.
+  const zahlen = [];
   function zahl(text, x, y, gross) {
-    if (state.stumm || state.demo || !feld) return; const e = shell.el("div", `gol-zahl${gross ? " gol-gross" : ""}`, text); e.style.left = `${kl((x - view.x0) * view.p, 46, view.cssW - 46)}px`; e.style.top = `${kl((y - view.y0) * view.p, view.frei + 24, view.cssH - 30)}px`; feld.append(e); e.addEventListener("animationend", () => e.remove()); window.setTimeout(() => e.remove(), 2600);
+    if (state.stumm || state.demo || !feld) return; const e = shell.el("div", `gol-zahl${gross ? " gol-gross" : ""}`, text); feld.append(e);
+    const b = e.offsetWidth * 0.56 + 6, h = e.offsetHeight, x0 = kl((x - view.x0) * view.p, Math.min(b, view.cssW / 2), Math.max(view.cssW / 2, view.cssW - b)), oben = view.frei + h * 1.6, unten = view.cssH - h, y0 = kl((y - view.y0) * view.p, oben, unten);
+    for (let i = zahlen.length - 1; i >= 0; i -= 1) if (!zahlen[i].e.isConnected) zahlen.splice(i, 1);
+    const frei = (Y) => Y >= oben && Y <= unten && !zahlen.some((z) => Math.abs(z.x - x0) < z.b + b && Y - h * 1.75 < z.y + z.h * 0.65 && Y + h * 0.65 > z.y - z.h * 1.75);
+    let Y = y0; for (let i = 1; i < 60 && !frei(Y); i += 1) Y = y0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * h * 0.4; if (!frei(Y)) { e.remove(); return; }
+    zahlen.push({ e, x: x0, y: Y, b, h }); e.style.left = `${x0}px`; e.style.top = `${Y}px`; e.addEventListener("animationend", () => e.remove()); window.setTimeout(() => e.remove(), 2600);
   }
   const NAMEN = ["Titan", "Leviathan", "Kristallkönigin"];
   function nameZeigen(S) { if (!nameEl || state.stumm || state.demo) return; nameEl.textContent = NAMEN[S.koloss]; nameEl.style.setProperty("--n", String(NAMEN[S.koloss].length)); nameEl.classList.remove("gol-an"); void nameEl.offsetWidth; nameEl.classList.add("gol-an"); }
@@ -1255,7 +1266,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   }
   // Für die Prüfskripte und die Vorführung.
   window.LernappGoliath = {
-    K, kern, state, view, takt, zeichnen, losGehts, neu: startRun, kursText, messen, griffAn, griffZug, griffAus, kamera, pose, guete, finish, grimm: () => grimm, ahnen, kernSicht: (i) => kernSicht(lauf(), i), zurSeite: (x, y) => [(x - view.x0) * view.p, (y - view.y0) * view.p], bereit: () => bereit, alles: () => !laufend.size && TX.has("fahne"), lade, TX,
+    K, kern, state, view, takt, zeichnen, losGehts, neu: startRun, kursText, messen, griffAn, griffZug, griffAus, kamera, pose, guete, zahl, finish, grimm: () => grimm, ahnen, kernSicht: (i) => kernSicht(lauf(), i), zurSeite: (x, y) => [(x - view.x0) * view.p, (y - view.y0) * view.p], bereit: () => bereit, alles: () => !laufend.size && TX.has("fahne"), lade, TX,
     // Für Bilder: volle Schärfe, ohne Rücksicht aufs Tempo
     scharf(dpr = 1) { guete.fest = dpr; guete.stufe = 1; view.cssW = 0; messen(); }, halt() { stopLoop(); }, weiter() { if (!frame && gl) { last = performance.now(); frame = window.requestAnimationFrame(loop); } }, fertigMalen() { const p = new Uint8Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); return p[0]; },
     springe(nr, phase) { const S = state.S; S.nr = nr - 1; S.phase = "fall"; S.seit = 9999; S.halt = 0; kern.schritt(S); if (phase === "kampf" || phase === "strahl") S.seit = 9999; ereignisse(S); poseNeu(); alleWeg(); if (phase === "strahl") { kern.schritt(S); S.kerne.forEach((c, i) => { if (i < 4) c.heil = false; }); S.heil = 0; } },
