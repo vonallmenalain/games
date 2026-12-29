@@ -856,8 +856,6 @@
     noBrakes: { fassung: "o2", auch: ["o1"], eingabe: "c" },
     // Goliath: Zuschauen mit Figur – hier eintragen oder Zeile löschen
     // Goliath: –
-    // Riss: Zuschauen mit Figur – hier eintragen oder Zeile löschen
-    // Riss: –
     // Schwarzes Loch: Zuschauen mit Figur – hier eintragen oder Zeile löschen
     // Schwarzes Loch: –
   };
@@ -900,8 +898,7 @@
     kebabStand: { fassung: "z1" },
     // Goliath: Zuschauen Zug um Zug – hier eintragen oder Zeile löschen
     // Goliath: –
-    // Riss: Zuschauen Zug um Zug – hier eintragen oder Zeile löschen
-    // Riss: –
+    worldRift: { fassung: "z1" },
     // Schwarzes Loch: Zuschauen Zug um Zug – hier eintragen oder Zeile löschen
     // Schwarzes Loch: –
   };
@@ -958,8 +955,7 @@
     kebabStand: { zug: true },
     // Goliath: live ohne Figur – hier eintragen oder Zeile löschen
     // Goliath: –
-    // Riss: live ohne Figur – hier eintragen oder Zeile löschen
-    // Riss: –
+    worldRift: { zug: true },
     // Schwarzes Loch: live ohne Figur – hier eintragen oder Zeile löschen
     // Schwarzes Loch: –
   };

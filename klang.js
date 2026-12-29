@@ -1180,6 +1180,30 @@
     // === Goliath: Klangplätze – Anfang ===
     // === Goliath: Klangplätze – Ende ===
     // === Riss: Klangplätze – Anfang ===
+    // Der Schnitt, die Haut der Welt, die sechs Schaustücke und die Luft jeder
+    // Welt – die der anderen hört man nur, solange ein Riss offen ist.
+    "riss.schnitt": { d: "riss-schnitt" },
+    "riss.zu": { d: "riss-zu" },
+    "riss.hinein": { d: "riss-hinein" },
+    "riss.kippen": { d: "riss-kippen" },
+    "riss.voll": { d: "riss-voll" },
+    "riss.knapp": { d: "riss-knapp" },
+    "riss.aufprall": { d: "riss-aufprall" },
+    "riss.sturz": { d: "riss-sturz" },
+    "riss.pinguin": { d: "riss-pinguin" },
+    "riss.eis": { d: "riss-eis" },
+    "riss.dschungel": { d: "riss-dschungel" },
+    "riss.meer": { d: "riss-meer" },
+    "riss.salz": { d: "riss-salz" },
+    "riss.neon": { d: "riss-neon" },
+    "riss.morgen": { d: "riss-morgen" },
+    "riss.brett": { d: "riss-brett", schleife: true },
+    "riss.lufteis": { d: "riss-lufteis", schleife: true },
+    "riss.luftdschungel": { d: "riss-luftdschungel", schleife: true },
+    "riss.luftmeer": { d: "riss-luftmeer", schleife: true },
+    "riss.luftsalz": { d: "riss-luftsalz", schleife: true },
+    "riss.luftneon": { d: "riss-luftneon", schleife: true },
+    "riss.luftmorgen": { d: "riss-luftmorgen", schleife: true },
     // === Riss: Klangplätze – Ende ===
     // === Schwarzes Loch: Klangplätze – Anfang ===
     // === Schwarzes Loch: Klangplätze – Ende ===
