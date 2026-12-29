@@ -854,8 +854,6 @@
     // den beiden Schritten gelenkt wurde (0 bis 8), dazu 9 × wie die Fahrt endete und 36 × die Laibe
     // Ohne Bremsen: o1 zählte zehnmal so viele Punkte, die Fahrt ist dieselbe.
     noBrakes: { fassung: "o2", auch: ["o1"], eingabe: "c" },
-    // Schwarzes Loch: Zuschauen mit Figur – hier eintragen oder Zeile löschen
-    // Schwarzes Loch: –
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
@@ -898,8 +896,9 @@
     // unter dem Strahl in engem Takt – goliath.js, meldeZug.
     goliath: { fassung: "z1" },
     worldRift: { fassung: "z1" },
-    // Schwarzes Loch: Zuschauen Zug um Zug – hier eintragen oder Zeile löschen
-    // Schwarzes Loch: –
+    // Schwarzes Loch: Die Züge sind Loch auf, ziehen und zu, a der Schritt (60 je Sekunde), b der Ort,
+    // c Nummer und Art – schwarzes-loch.js, meldeZug. Daraus entsteht derselbe Flug neu.
+    blackHole: { fassung: "z1" },
   };
 
   // Wie sich der Lauf eines Spiels anschauen lässt – oder null.
@@ -954,8 +953,7 @@
     kebabStand: { zug: true },
     goliath: { zug: true },
     worldRift: { zug: true },
-    // Schwarzes Loch: live ohne Figur – hier eintragen oder Zeile löschen
-    // Schwarzes Loch: –
+    blackHole: { zug: true },
   };
 
   // Die Farbe des Bereichs, dieselbe wie in der App: Gedächtnis violett,

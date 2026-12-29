@@ -1153,7 +1153,22 @@ const GROSSE_DATEIEN = {
   "schwarzes-loch": {
     "ordner": "/bilder/schwarzes-loch/",
     "stand": "?v=1",
-    "dateien": []
+    "dateien": [
+      "./bilder/schwarzes-loch/bogen.webp",
+      "./bilder/schwarzes-loch/friedhof-t.webp",
+      "./bilder/schwarzes-loch/friedhof.webp",
+      "./bilder/schwarzes-loch/mond-t.webp",
+      "./bilder/schwarzes-loch/mond.webp",
+      "./bilder/schwarzes-loch/nebel-t.webp",
+      "./bilder/schwarzes-loch/nebel.webp",
+      "./bilder/schwarzes-loch/nova-t.webp",
+      "./bilder/schwarzes-loch/nova.webp",
+      "./bilder/schwarzes-loch/pulsar-t.webp",
+      "./bilder/schwarzes-loch/pulsar.webp",
+      "./bilder/schwarzes-loch/relief.webp",
+      "./bilder/schwarzes-loch/sonnen-t.webp",
+      "./bilder/schwarzes-loch/sonnen.webp"
+    ]
   },
   "einhorninsel": {
     "ordner": "/bilder/einhorninsel/",

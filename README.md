@@ -10752,7 +10752,107 @@ kommt einer zu spät, wird von vorn gerechnet. Bei weniger Bewegung
 
 ### Schwarzes Loch (Dezember 2026)
 
-Schwarzes Loch: Text folgt.
+Dein Finger ist die Schwerkraft: **Wo er hält, entsteht ein schwarzes Loch.** Das
+ganze gemalte Bild biegt sich darum, das Schiff schwingt um den Rand, und
+loslassen schleudert es weiter. Wer zu lange hält oder zu nahe kommt, fällt
+hinein, wer neben die Bahn gerät, treibt ab.
+
+**Weite Bögen, keine Stupser.** Das Bild reisst sofort auf, die Kraft kommt über
+rund 0,3 s nach (`ANLAUF`): Ein Antippen lenkt fast nichts. Der Weg führt im
+Slalom um grosse Brocken, ein Schwung je Tor. Die Bahn rundet sich von selbst
+(`RUND`), damit ein langer Bogen nicht schwerer zu treffen ist als ein kurzer.
+
+**Nähe lohnt sich.** Unter 0,21 Bildhöhen Abstand (`K.NAH`) gibt eine Bahn
+Schwung und Punkte, und die Zeit läuft langsamer (`ZEIT`, `ZEIT_R`), am Rand am
+stärksten. Wer weit herumschwingt, wird beim Loslassen sichtbar schneller
+weggeschleudert (`WURF`, ab gut 120 Grad). Damit niemand ewig kreist, wächst das
+Loch mit der Haltezeit (`WUCHS`), der Sog nimmt zu, und enge Bahnen zahlen nur,
+solange man auch vorankommt (`TOPF`).
+
+**Wer ganz herum schwingt, glüht** (`S.wucht`, `S.glueht`) und bricht eine kurze
+Zeit durch alles Leichte: Trümmer, Drohnen und die Wände, die sonst zu sind
+(`durchbruch`, +8, Drohnen +12). Der erste Treffer verbraucht die Glut; was
+unmittelbar dahinter liegt, geht noch mit. Die erste Wand steht allein, mit Platz
+davor, und in den ersten drei Runden zeigt der Ring dort «GANZ HERUM»
+(`wandRat`), bis man einmal durch ist.
+
+**Das Loch wirkt auf die Welt**, nicht nur aufs Schiff:
+
+| Was | im Sog | gibt |
+| --- | --- | --- |
+| Trümmer und kleine Steine | fallen hinein oder fliegen um die Ecke und zerschlagen anderes | 2–3 |
+| grosse Felsen | zerreissen am Rand in vier Brocken | 4 |
+| Wächterdrohnen | jagen das Schiff, fallen aber ins Loch oder prallen ab | 12 |
+| Flammen und Strahlen | biegen sich zum Loch und enden darin, dahinter ist man sicher | 8 |
+| Kometen | werden eingefangen | 15 |
+| was da nicht hingehört | auch | 10 |
+
+Dazu 10 Punkte je Bildhöhe Strecke.
+
+**Die Reise.** Sechs Gegenden zu je rund einer halben Minute, dazwischen ein
+Wurmloch: eine Kugel, in der die nächste Gegend schon steht, bevor man hindurch
+ist. Jede bringt eine Sache: Sternennebel (Felsen), Zerbrochener Mond
+(geschlossene Trümmerwände, die danach vereinzelt wiederkommen), Zwillingssonnen (Flammen, ihr Fuss
+glüht vorher auf), Friedhof der Schiffe (Wracks, dahinter Drohnen), Pulsar
+(drehender Strahl), Supernova (die Druckwelle holt einen ein und trägt). Danach
+beginnt es gespiegelt und in anderen Farben von vorn, gemischt und schneller.
+Die Welt entsteht je Gegend aus der Saat (`gebiet`): ein Weg aus Toren, die
+ausser den Wänden immer offen sind, darum herum die Hindernisse. Wie weit die
+Brocken in den Weg ragen, sagt `spitzeVon`.
+
+**Gerechnet in Bildhöhen**: s ist der Weg nach vorn, q quer dazu. Quer fliegt man
+nach rechts, hoch nach oben – dieselbe Welt, gedreht, mit gleich viel Voraussicht
+(höchstens 1,5 Bildhöhen). Der Kern kennt nur + − × ÷ und Wurzel; Sinus rechnet er
+selbst (`sinus`), weil Browser ihn verschieden runden und ein Lauf beim Zuschauen
+überall derselbe sein muss.
+
+Simuliert mit Händen, die sich verspäten und danebengreifen (`kern.pilot`,
+jeweils die Mitte von 24 Läufen; Bogen = wie weit ein Schwung herumführt):
+
+| Güte | Runde | Punkte | gehalten | Bogen | über 140° | Loch offen |
+| --- | --- | --- | --- | --- | --- | --- |
+| Neuling | 44 s | 295 | 0,62 s | 64° | 16 % | 32 % |
+| geübt | 81 s | 588 | 0,58 s | 68° | 33 % | 41 % |
+| Könner | 148 s | 1121 | 0,53 s | 65° | 30 % | 35 % |
+| Könner, der nur antippt (höchstens 0,15 s) | 27 s | 201 | 0,15 s | 26° | 0 % | 39 % |
+
+Eine Maschine ganz ohne Fehler hält gut fünf Minuten und länger durch und kommt
+auf rund 2200 Punkte. Nichts tun endet nach 3 s, ein blindes Muster nach 4 s. In
+den ersten drei Runden zeigt ein Ring vier Schwünge lang, wo man halten und wann
+man loslassen kann (`rat`, `loslassen`).
+
+**Das Bild** (WebGL 2) entsteht in wenigen Zeichenbefehlen: ein Durchgang für den
+Himmel (`F_GRUND`) mit Linse, Ring, Wurmloch und Druckwelle, darauf die Dinge als
+feine Netze, die durch dieselbe Linse gehen, samt Spiegelbild auf der anderen
+Seite des Lochs. Es gibt zwei Stärken: `LO` biegt den fernen Himmel kräftig, `LN`
+die nahen Dinge genau so, dass der schwarze Rand im Bild der Rand ist, an dem man
+hineinfällt. Das eigene Schiff zerläuft nicht, es schmiegt sich in die Rundung
+(`SCHMIEGT`), und der Ring steht immer vor Fels und Sonne, damit man beide auch
+in langen, engen Bahnen erkennt. Die Scheibe dreht sich innen schneller als aussen; zwei Lagen lösen
+sich dabei ab, sonst wickelte sich das Muster auf. Wird es zäh, rechnet das Spiel
+gröber (`gueteTakt`); verliert die Grafikkarte ihr Gedächtnis, wartet es.
+
+**Die Dateien** (`bilder/schwarzes-loch/`, `STAND` im Skript): je Gegend ein
+Gemälde und seine Tiefe (`-t`), für grosse Bildschirme feiner (`-g.webp`), dazu
+ein Bogen mit allen Dingen (`bogen`) und ihrem Relief (`relief`), damit Licht aus
+jeder Gegend richtig darauf fällt. Vor dem Start laden Bogen und Nebel (mit
+Balken), der Rest nebenher. Bilder und Klänge sind mit Higgsfield gemacht.
+
+**Klänge** `schwarzesloch.*`: Aufnahmen (`klang/schwarzesloch-*.mp3`), das Loch
+selbst (auf, Sog, Sturz) und die Drohne sind gerechnet (`klang.js`).
+
+**Aufzeichnung** (Fassung `z1`): Loch auf, Loch ziehen, Loch zu; a der Schritt, b
+der Ort im Raster von 1/128 Bildhöhe, c Nummer und Art (`meldeZug`). Im
+Multiplayer tragen a und b den Zug davor mit, falls einer verloren geht.
+
+**Prüfung** (Block 4g118): dieselbe Saat = derselbe Lauf, die Dauer je Güte, die
+ersten Schwünge mit später, ungenauer Hand, wie lange gehalten und wie weit
+geschwungen wird (und dass blosses Antippen nicht trägt), was eng, weit und ewig
+halten tut, die Wand mit und ohne Glut,
+die Wirkung auf Trümmer, Flammen und Strahlen, vier Bildschirme mit demselben
+Ergebnis, zwei Finger, Verlust der Grafikkarte, Tafel, weniger Bewegung,
+Zuschauen und Mehrspieler. Zum Ausprobieren: `LernappSchwarzesLoch.springe(3)`
+springt in die vierte Gegend.
 
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 

@@ -37059,7 +37059,247 @@ try {
   // Riss: Ende.
 
   // --- 4g118. Schwarzes Loch ----
-  // Schwarzes Loch: hier steht der Prüfblock.
+  // Wo der Finger hält, entsteht ein schwarzes Loch: Das Schiff schwingt darum,
+  // loslassen schleudert es weiter. Die Kraft baut sich erst auf: Antippen trägt
+  // nichts, weite Bögen tragen weit. Je enger die Bahn, desto mehr Schwung und
+  // Punkte, und wer ganz herum schwingt, glüht und bricht durch Trümmerwände;
+  // wer zu lange hält, fällt hinein. Das Loch wirkt auch auf die Welt:
+  // Es schluckt Trümmer, zerreisst Felsen, biegt Flammen und Strahlen. Alles
+  // Gemessene kommt aus festen Saaten – die Zahlen schwanken nicht.
+  {
+    const quelle = readFileSync(path.join(WURZEL, "schwarzes-loch.js"), "utf8"), kernText = quelle.slice(quelle.indexOf("KERN-ANFANG"), quelle.lastIndexOf("KERN-ENDE")).replace(/\/\/.*$/gm, "");
+    pruefe(!/Math\.(random|sin|cos|exp|pow|hypot|atan2|tan|log)\b|performance|Date\b|window|document|innerWidth/.test(kernText), "Schwarzes Loch: Der Kern würfelt selbst, schaut auf die Uhr oder den Bildschirm, oder er rechnet mit Funktionen, die nicht jedes Gerät gleich rundet.");
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    // Gezeichnet wird hier nur, wenn es die Prüfung sagt.
+    await seite.addInitScript(() => { const alt = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => alt((t) => { if (window.__still) return; f(t); }); });
+    await seite.goto(`${BASIS}/schwarzes-loch`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappSchwarzesLoch?.alles?.(), null, { timeout: 30000 });
+    const satz = await seite.evaluate(() => { window.__still = true; return document.querySelector(".swl-prompt")?.textContent || ""; });
+    pruefe(satz.length > 20 && satz.length <= 150 && !/ß/.test(satz), `Schwarzes Loch: Der Satz vor dem Start fehlt oder ist zu lang: «${satz}»`);
+
+    const befund = await seite.evaluate(() => {
+      const H = window.LernappSchwarzesLoch, { K, kern } = H, T = K.TU, st = H.state, F = K.RASTER;
+      const spiel = (saat, guete) => {
+        H.halte(saat); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.autopilot({ guete, saat }); H.losGehts();
+        for (let n = 0; n < 4e4 && !st.endet; n += 1) H.takt(1 / 60); const S = st.S; H.autopilot(false);
+        return { punkte: S.punkte, gezeigt: st.punkte, tick: S.tick, grund: S.grund, g: S.g, teile: Math.floor(S.strecke * K.PKT_STRECKE + S.nah + S.beute) };
+      };
+      const lauf = spiel(7919, "geuebt"), nochmal = spiel(7919, "geuebt"), kurse = [1, 2].map((s) => { H.halte(s); document.querySelector(".cm-bar-left .cm-icon-again").click(); return H.kursText(30); });
+
+      // Am Kern, ohne Bild
+      const welt = (i) => kern.neueWelt(kern.wuerfel(i * 104729)), mitte = (l) => [...l].sort((a, b) => a - b)[l.length >> 1], bis = (n) => Array.from({ length: n }, (_, i) => i + 1);
+      const offen = [0, 0, 0], rein = (saat, guete, tun, art) => { const S = kern.neuerLauf(welt(saat)), P = guete ? kern.pilotNeu({ guete, saat }) : null; let L0 = 0; while (!S.aus && S.tick < 25000) { if (P) for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.s, e.q); else tun?.(S); kern.schritt(S); for (const e of S.ereignis) if (e.art === "zu") art?.push([L0, e.bogen * 57.3]); if (S.loch.an) { L0 += 1 / 60; offen[1] += art ? 1 : 0; } else L0 = 0; if (art) offen[0] += 1; S.ereignis.length = 0; } if (art) offen[2] += S.brueche; return [Math.round(S.tick / 60), S.punkte]; };
+      const zeile = (l) => [mitte(l.map((x) => x[0])), mitte(l.map((x) => x[1])), Math.max(...l.map((x) => x[0]))];
+      const boegen = []; const tabelle = { neuling: zeile(bis(5).map((s) => rein(s, "neuling"))), geuebt: zeile(bis(4).map((s) => rein(s, "geuebt", null, boegen))), koenner: zeile(bis(3).map((s) => rein(s, "koenner", null, boegen))) };
+      // Gehalten wird lange, geschwungen weit: Sekunden und Grad in der Mitte, der Anteil weiter Bögen und wie oft das Loch offen steht. Wer nur antippt, bleibt hängen.
+      const gefuehl = { halten: mitte(boegen.map((x) => x[0])), bogen: mitte(boegen.map((x) => x[1])), weit: boegen.filter((x) => x[1] > 140).length / boegen.length, offen: offen[1] / offen[0], waende: offen[2], tippen: zeile(bis(3).map((s) => rein(s, { ...kern.GUETE.koenner, hoechst: 0.15, mind: 0, faul: 0, eile: 0, pause: 0.05 }))) };
+      const nichts = bis(8).map((s) => rein(s, null)), blind = bis(8).map((s) => rein(s, null, (S) => { const k = S.tick % 54, w = Math.floor(S.tick / 54) % 2 ? 1 : -1; if (k === 10) kern.tu(S, T.AUF, Math.round((S.s + 0.05) * F), Math.round((S.q + w * 0.17) * F)); if (k === 28) kern.tu(S, T.ZU); }));
+
+      // Wer dem Ring folgt, spät und ungenau, dem gelingen die ersten Schwünge.
+      const folgt = (i) => {
+        const S = kern.neuerLauf(welt(i)), z = kern.wuerfel(i * 31 + 5); let n = 0, plan = null, uhr = 24, zu = -1;
+        while (!S.aus && S.tick < 3600 && n < 4) {
+          if (S.loch.an) { if (zu > 0) { zu -= 1; if (!zu) { kern.tu(S, T.ZU); n += 1; uhr = 15; zu = -1; } } else if (S.tick % 4 === 0 && S.loch.t > 0.12 && kern.loslassen(S)) zu = Math.max(1, Math.round((0.2 + 0.12 * (z() - 0.5)) * 60)); else if (S.loch.t > 1.6) zu = 1; }
+          else if (plan) { plan.in -= 1; if (plan.in <= 0) { kern.tu(S, T.AUF, Math.round(plan.s * F), Math.round(plan.q * F)); plan = null; } else if (S.s > plan.s + 0.12) { plan = null; uhr = 8; } }
+          else if ((uhr -= 1) <= 0) { uhr = 7; const r = kern.rat(S); if (r) plan = { s: r.s + (z() - 0.5) * 0.06, q: r.q + (z() - 0.5) * 0.06, in: Math.round((0.35 + 0.18 * (z() - 0.5)) * 60) }; }
+          kern.schritt(S); S.ereignis.length = 0;
+        } return n;
+      };
+      // Und zehn Schwünge auch dann, wenn jede Handlung bis zu 80 Millisekunden später ankommt.
+      const spaet = (i) => { const S = kern.neuerLauf(welt(i)), P = kern.pilotNeu({ guete: "geuebt", saat: i }), z = kern.wuerfel(i * 17 + 3), post = []; let n = 0; while (!S.aus && S.tick < 3600 && n < 10) { for (const x of kern.pilot(S, P)) post.push({ ...x, um: S.tick + Math.round(z() * 4.8) }); while (post.length && post[0].um <= S.tick) { const x = post.shift(); kern.tu(S, x.art, x.s, x.q); if (x.art === T.ZU) n += 1; } kern.schritt(S); S.ereignis.length = 0; } return n; };
+      const anfang = { ring: bis(16).filter((i) => folgt(i) >= 4).length, spaet: bis(12).filter((i) => spaet(i) >= 10).length };
+
+      // Die Physik einzeln, in einem leeren Raum
+      const leer = () => { const W = welt(3); for (let g = 0; g < 4; g += 1) { const G = kern.gebiet(W, g); G.koerper = []; G.fest = []; } const S = kern.neuerLauf(W); Object.assign(S, { q: 0, vs: 0.45, vq: 0 }); return S; };
+      const geht = (S, n) => { const l = []; for (let i = 0; i < n && !S.aus; i += 1) { kern.schritt(S); l.push(...S.ereignis.splice(0)); } return l; }, v = (S) => Math.hypot(S.vs, S.vq);
+      const schwung = (abstand, n) => { const S = leer(); geht(S, 6); const v0 = v(S); kern.tu(S, T.AUF, Math.round((S.s + 0.03) * F), Math.round(-abstand * F)); let z = 1; for (let i = 0; i < n && !S.aus; i += 1) { kern.schritt(S); z = Math.min(z, S.z); } const dreh = Math.atan2(S.vq, S.vs); if (!S.aus) kern.tu(S, T.ZU); geht(S, 2); return { v: v(S) / v0, nah: S.nah, z, dreh, grund: S.grund }; };
+      const physik = { eng: schwung(0.13, 60), weit: schwung(0.3, 60), tipp: schwung(0.13, 7), ewig: schwung(0.14, 700) };
+      // Einmal ganz herum: Das Schiff glüht und bricht durch eine Wand, an der es sonst zerschellt.
+      const wand = (herum) => { const S = leer(); geht(S, 6); if (herum) { kern.tu(S, T.AUF, Math.round((S.s + 0.03) * F), Math.round(-0.15 * F)); while (!S.aus && S.tick < 400 && !(S.bogen > 6.4 && Math.abs(S.vq) < S.vs * 0.2)) geht(S, 1); kern.tu(S, T.ZU); } const s = S.s + 0.3, q = S.q, um = S.umlaeufe, v1 = v(S); S.koerper = Array.from({ length: 9 }, (_, i) => ({ id: i + 1, s, q: q + (i - 4) * 0.09, r: 0.045, vs: 0, vq: 0, dreh: 0, wd: 0, bild: 0, t: 0, schnell: 0, leicht: 1, wand: 1, art: K.ART.FELS })); const g = S.glueht, l = geht(S, 70); return { grund: S.grund, glueht: g, um, brueche: S.brueche, durch: l.filter((e) => e.art === "durchbruch").length, v: v1 }; };
+      const wandweg = [wand(false), wand(true)];
+      const mitDing = (b, ort, n = 90) => { const S = leer(); S.koerper = [{ id: 1, r: 0.03, vs: 0, vq: 0, dreh: 0, wd: 0, bild: 0, t: 0, schnell: 0, leicht: 1, s: S.s + 0.6, q: -0.3, art: K.ART.FELS, ...b }]; kern.tu(S, T.AUF, Math.round((S.s + ort[0]) * F), Math.round(ort[1] * F)); const l = geht(S, n); return { arten: [...new Set(l.map((e) => e.art))], S }; };
+      const fels = mitDing({}, [0.52, -0.38]), gross = mitDing({ r: 0.1, leicht: 0 }, [0.5, -0.36]), drohne = mitDing({ art: K.ART.DROHNE, r: 0.026 }, [0.55, -0.36]);
+      const loch = { m: 1, s: 0.3, q: 0.05, r: 0.05, an: true }, aus = { m: 0, s: 0, q: 0, r: 0.03 }, FL = { s: 0, q: -0.6, r: 0.3, dauer: 3, phase: 0.6, lang: 0.6, neig: 0 }, spitze = (L) => { const p = kern.flamme(FL, 0, L, []); return Math.hypot(p[16] - 0.18, p[17] - 0.1); }, PU = { s: 0, q: 0, phase: 0, dreh: 1, lang: 1 };
+      const wirkt = { fels: fels.arten.includes("schluck") && fels.S.beute > 0, gross: gross.arten.includes("riss"), drohne: drohne.arten.includes("schluck"), flamme: spitze({ ...loch, s: 0.18, q: 0.1 }) < spitze(aus) * 0.6, strahl: [kern.strahl(PU, 0, aus, 0, {}).lang, kern.strahl(PU, 0, loch, 0, {}).lang] };
+
+      // Jede Gegend bringt ihr eigenes Hindernis, und die Tore bleiben offen.
+      const fremd = [], eigen = ["", "", "sonne", "wrack", "pulsar", ""]; let zu = 0;
+      for (const s of bis(12)) { const W = welt(s); for (let g = 0; g < 6; g += 1) { const G = kern.gebiet(W, g); for (const f of G.fest) if (f.art !== eigen[g]) fremd.push([s, g, f.art]); for (const b of G.koerper) if ((b.wand && g < 1) || (b.art === K.ART.DROHNE && g !== 3) || b.art === K.ART.KOMET) fremd.push([s, g, b.art]); for (const P of G.pfad.slice(1, -1)) for (const b of G.koerper) if (!b.wand && b.art === K.ART.FELS && Math.hypot(b.s - P.s, b.q - P.q) < b.r + K.SCHIFF * 2) zu += 1; } }
+      return { lauf, nochmal, kurse: kurse[0] !== kurse[1], tabelle, nichts, blind, anfang, gefuehl, physik, wandweg, wirkt, fremd: fremd.slice(0, 5), zu };
+    });
+    pruefe(JSON.stringify(befund.lauf) === JSON.stringify(befund.nochmal) && befund.lauf.punkte > 100 && befund.lauf.punkte === befund.lauf.gezeigt && befund.lauf.punkte === befund.lauf.teile && befund.kurse,
+      `Schwarzes Loch: Dieselbe Saat und dieselben Handgriffe geben andere Punkte, oder zwei Saaten dieselbe Welt: ${JSON.stringify([befund.lauf, befund.nochmal, befund.kurse])}`);
+    const { neuling, geuebt, koenner } = befund.tabelle;
+    pruefe(neuling[0] >= 20 && neuling[0] <= 65 && geuebt[0] >= 60 && geuebt[0] <= 160 && koenner[0] >= 85 && koenner[0] <= 260 && neuling[1] < geuebt[1] && geuebt[1] < koenner[1],
+      `Schwarzes Loch: Die Runden dauern nicht so lange wie gedacht (Sekunden, Punkte, längste): ${JSON.stringify(befund.tabelle)}`);
+    pruefe(befund.nichts.every(([s, p]) => s <= 8 && p <= 30) && befund.blind.every(([s, p]) => s <= 12 && p < neuling[1] / 2), `Schwarzes Loch: Nichts tun oder ein blindes Muster trägt zu weit: ${JSON.stringify([befund.nichts, befund.blind])}`);
+    pruefe(befund.anfang.ring >= 14 && befund.anfang.spaet >= 10, `Schwarzes Loch: Die ersten Schwünge gelingen nicht, wenn man etwas spät und ungenau ist (von 16 mit Ring, von 12 mit später Hand): ${JSON.stringify(befund.anfang)}`);
+    const { halten, bogen, weit: fern, offen, waende, tippen } = befund.gefuehl;
+    pruefe(halten >= 0.5 && bogen >= 60 && fern >= 0.22 && offen >= 0.33 && offen <= 0.6 && waende >= 15 && tippen[0] <= 32 && tippen[2] <= 45, `Schwarzes Loch: Geflogen wird mit Stupsern statt mit weiten Bögen, oder wer nur antippt, kommt zu weit (Sekunden, Grad, Anteil über 140°, Loch offen, Wände; Antippen): ${JSON.stringify(befund.gefuehl)}`);
+    const { eng, weit, tipp, ewig } = befund.physik, wandweg = befund.wandweg;
+    pruefe(eng.v > 1.05 && eng.v > weit.v && eng.nah > weit.nah + 1 && eng.z < 0.75 && weit.z > eng.z + 0.1 && eng.dreh < -1.5 && Math.abs(tipp.dreh) < 0.08 && ewig.grund === "loch" && wandweg[0].grund === "fels" && !wandweg[0].durch && wandweg[1].glueht && wandweg[1].um === 1 && wandweg[1].brueche === 1 && wandweg[1].durch >= 1 && !wandweg[1].grund && wandweg[1].v > 1.2 * wandweg[0].v,
+      `Schwarzes Loch: Eng geflogen gibt es nicht mehr Schwung, Punkte und langsamere Zeit als weit, Antippen lenkt schon, ewiges Halten endet nicht im Loch, oder eine Trümmerwand hält nicht genau die auf, die nicht ganz herumgeschwungen sind: ${JSON.stringify([befund.physik, wandweg])}`);
+    pruefe(befund.wirkt.fels && befund.wirkt.gross && befund.wirkt.drohne && befund.wirkt.flamme && befund.wirkt.strahl[0] === 1 && befund.wirkt.strahl[1] < 0.35, `Schwarzes Loch: Das Loch wirkt nicht auf Trümmer, Felsen, Drohnen, Flammen und Strahlen: ${JSON.stringify(befund.wirkt)}`);
+    pruefe(befund.fremd.length === 0 && befund.zu === 0, `Schwarzes Loch: In einer Gegend steht, was noch nicht dran ist, oder ein Tor ist verstellt: ${JSON.stringify([befund.fremd, befund.zu])}`);
+
+    // Mit dem Finger, auf vier Bildschirmen: Der Pilot sagt, wo; gedrückt wird mit
+    // Zeigerereignissen. Überall entsteht derselbe Lauf.
+    const vonHand = () => seite.evaluate(() => {
+      const H = window.LernappSchwarzesLoch, st = H.state, { kern, K } = H, T = K.TU; H.autopilot(false); H.halte(5); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.messen(); H.losGehts();
+      const cv = document.querySelector(".swl-canvas"), P = kern.pilotNeu({ guete: "koenner", saat: 5 }), ev = (typ, x, y) => { const r = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(typ, { bubbles: true, cancelable: true, clientX: r.left + x, clientY: r.top + y, pointerId: 7, button: typ === "pointermove" ? -1 : 0, pointerType: "touch" })); };
+      let daneben = 0; for (let n = 0; n < 2400 && !st.endet; n += 1) {
+        for (const e of kern.pilot(st.S, P)) if (e.art === T.AUF) { const q = Math.max(-76, Math.min(76, e.q)), [x, y] = H.aufSchirm(e.s / K.RASTER, q / K.RASTER); if (x < 0 || y < 0 || x > H.view.cssW || y > H.view.cssH) daneben += 1; ev("pointerdown", x, y); } else ev("pointerup", 0, 0);
+        H.takt(1 / 60);
+      }
+      return { punkte: st.S.punkte, tick: st.S.tick, s: Math.round(st.S.s * 1e6), q: Math.round(st.S.q * 1e6), zuege: st.zugNr, daneben };
+    });
+    const haende = [];
+    for (const [width, height] of [[420, 760], [320, 568], [844, 390], [1440, 900]]) { await seite.setViewportSize({ width, height }); await seite.waitForTimeout(100); haende.push(await vonHand()); }
+    pruefe(haende[0].zuege > 20 && haende.every((h) => h.daneben === 0 && JSON.stringify(h) === JSON.stringify(haende[0])), `Schwarzes Loch: Ein anderer Bildschirm gibt einen anderen Lauf, oder ein Loch läge ausserhalb: ${JSON.stringify(haende)}`);
+
+    // Zwei Finger, Ziehen, Fenster weg, rechte Taste, gröberes Bild
+    await seite.setViewportSize({ width: 420, height: 760 }); await seite.waitForTimeout(100);
+    const griffe = await seite.evaluate(() => {
+      const H = window.LernappSchwarzesLoch, st = H.state, L = () => st.S.loch, r = {}, feld = document.querySelector(".swl-canvas"), leer = () => { Object.assign(st.S, { koerper: [], fest: [], naechst: 1e9, naechstF: 1e9 }); };
+      const ev = (typ, id, x, y, mehr = {}) => (typ === "pointerdown" ? feld : window).dispatchEvent(new PointerEvent(typ, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: id, button: 0, ...mehr })), warte = (n) => { for (let i = 0; i < n; i += 1) H.takt(1 / 60); };
+      const neu = () => { H.halte(5); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.messen(); H.losGehts(); leer(); warte(5); }, ort = (d) => { const [x, y] = H.aufSchirm(st.S.s + 0.05, st.S.q + d), b = feld.getBoundingClientRect(); return [x + b.left, y + b.top]; };
+      neu(); ev("pointerdown", 1, ...ort(0.2)); warte(4); const q1 = L().q; ev("pointerdown", 2, ...ort(-0.2)); warte(3); r.zweiter = L().an && L().q < q1; ev("pointerup", 1, 0, 0); warte(1); r.ersterWeg = L().an; ev("pointerup", 2, 0, 0); r.beideWeg = !L().an;
+      neu(); const [x, y] = ort(0.2); ev("pointerdown", 1, x, y); const s0 = L().s, uhr = performance.now; performance.now = () => uhr.call(performance) + 5000; ev("pointermove", 1, x, y - 90); performance.now = uhr; warte(14); r.gezogen = L().s > s0 + 0.03 && L().s < s0 + 0.3; ev("pointermove", 1, x, -400); ev("pointerup", 1, x, -400); r.draussen = !L().an;
+      neu(); ev("pointerdown", 1, ...ort(0.2)); warte(2); window.dispatchEvent(new Event("blur")); r.blick = !L().an; ev("pointerup", 1, 0, 0);
+      ev("pointerdown", 1, ...ort(0.2), { button: 2 }); r.rechts = !L().an; ev("pointerdown", 1, ...ort(0.2)); H.view.stufe = 0.7; H.messen(); r.groeber = L().an; ev("pointerup", 1, 0, 0); r.dannLos = !L().an; H.view.stufe = 1; H.messen();
+      return r;
+    });
+    pruefe(Object.values(griffe).every(Boolean), `Schwarzes Loch: Ein Griff tut nicht, was er soll: ${JSON.stringify(griffe)}`);
+
+    // Das Bild: Mitten im Loch ist es schwarz, der Ring darum leuchtet, und wo das
+    // Loch war, steht danach wieder der Himmel. Dasselbe, nachdem die Grafikkarte
+    // ihr Gedächtnis verloren hat – bis dahin wartet das Spiel.
+    const bild = () => seite.evaluate(() => {
+      const H = window.LernappSchwarzesLoch, st = H.state, g = H.gl(), hell = (x, y) => { const p = new Uint8Array(4 * 81), k = g.drawingBufferWidth / H.view.cssW; g.readPixels(Math.round(x * k) - 4, Math.round(g.drawingBufferHeight - y * k) - 4, 9, 9, g.RGBA, g.UNSIGNED_BYTE, p); let s = 0; for (let i = 0; i < p.length; i += 4) s += p[i] + p[i + 1] + p[i + 2]; return Math.round(s / 243); };
+      H.halte(5); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.messen(); H.losGehts(); Object.assign(st.S, { koerper: [], fest: [], naechst: 1e9, naechstF: 1e9 }); H.takt(1 / 60); const [x, y] = H.aufSchirm(st.S.s + 0.04, st.S.q + 0.19); H.fingerAn(1, x, y); for (let i = 0; i < 22; i += 1) H.takt(1 / 60); H.zeichnen();
+      const L = st.S.loch, m = H.aufSchirm(L.s, L.q), R = 0.17 * H.view.U; let ring = 0, rund = 0; for (let k = 0; k < 24; k += 1) { const w = k / 24 * 6.283; ring = Math.max(ring, hell(m[0] + Math.cos(w) * R, m[1] + Math.sin(w) * R)); rund = Math.max(rund, hell(m[0] + Math.cos(w) * R * 0.35, m[1] + Math.sin(w) * R * 0.35)); }
+      return { mitte: hell(m[0], m[1] - R * 0.2), ring, fehler: g.getError(), tick: st.S.tick };
+    });
+    const vorher = await bild();
+    const weg = await seite.evaluate(async () => { const H = window.LernappSchwarzesLoch, X = H.gl().getExtension("WEBGL_lose_context"), t = H.state.S.tick; X.loseContext(); await new Promise((r) => setTimeout(r, 60)); for (let i = 0; i < 20; i += 1) H.takt(1 / 60); H.zeichnen(); const wartet = H.state.S.tick === t && H.state.phase === "spiel"; X.restoreContext(); await new Promise((r) => setTimeout(r, 400)); for (let i = 0; i < 4; i += 1) H.takt(1 / 60); return { wartet, weiter: H.state.S.tick > t }; });
+    const nachher = await bild();
+    pruefe([vorher, nachher].every((b) => b.mitte < 14 && b.ring > 90 && b.fehler === 0) && weg.wartet && weg.weiter, `Schwarzes Loch: Das Loch ist nicht schwarz mit hellem Ring, oder nach dem Verlust der Grafikkarte kommt das Bild nicht wieder: ${JSON.stringify([vorher, weg, nachher])}`);
+
+    // Das Ende: Die Welt steht still, dann die Tafel mit der Rechnung.
+    const still = await seite.evaluate(() => {
+      const H = window.LernappSchwarzesLoch, st = H.state; H.halte(11); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.autopilot({ guete: "neuling", saat: 11 }); H.losGehts(); for (let n = 0; n < 4e4 && !st.endet; n += 1) H.takt(1 / 60); H.autopilot(false);
+      const ort = () => JSON.stringify([st.S.tick, st.S.s, st.S.q, st.S.koerper.map((b) => [b.s, b.q])]), a = ort(); for (let i = 0; i < 40; i += 1) H.takt(1 / 60); return a === ort() && !document.querySelector(".cm-result-score");
+    });
+    await seite.evaluate(() => { window.__still = false; });
+    await seite.waitForSelector(".cm-result-score", { timeout: 6000 }).catch(() => {});
+    await seite.waitForFunction(() => document.querySelector(".cm-result-score")?.textContent === String(window.LernappSchwarzesLoch.state.punkte), null, { timeout: 4000 }).catch(() => {});
+    const tafel = await seite.evaluate(() => { const st = window.LernappSchwarzesLoch.state, S = st.S; return { phase: st.phase, zahl: document.querySelector(".cm-result-score")?.textContent, punkte: S.punkte, eng: Math.floor(S.nah), beute: S.beute, text: document.querySelector(".cm-result, .cm-overlay, .cm-card")?.innerText || "" }; });
+    pruefe(still && tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Strecke/.test(tafel.text) && (!tafel.eng || tafel.text.includes("Enge Bahnen")) && (!tafel.beute || tafel.text.includes("Vom Loch geholt")) && /(gefallen|abgetrieben|zusammengestossen|zerschellt|erwischt|getroffen|geflogen|erfasst|Zurückgefallen) · \d+ s/.test(tafel.text),
+      `Schwarzes Loch: Nach dem Ende bewegt sich die Welt noch, oder auf der Tafel fehlen Rechnung, Grund und Sekunden: ${JSON.stringify([still, tafel])}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Schwarzes Loch: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Wer weniger Bewegung will: kein Rütteln, kein Aufblitzen, keine Fahrt ins Bild.
+    const { kontext, seite } = await neueSeite({ width: 320, height: 480 }, { bewegung: "reduce" });
+    await seite.goto(`${BASIS}/schwarzes-loch`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappSchwarzesLoch?.bereit?.(), null, { timeout: 20000 });
+    const ruhig = await seite.evaluate(() => {
+      const H = window.LernappSchwarzesLoch, st = H.state; let ruck = 0, blitz = 0, zoom = 0; const gruende = [];
+      for (const s of [1, 2, 3, 4]) { H.halte(s); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.autopilot({ guete: "neuling", saat: s }); H.losGehts(); for (let n = 0; n < 2e4 && !(st.endet && st.zeit - st.endet > 1); n += 1) { H.takt(1 / 60); ruck = Math.max(ruck, st.ruck); blitz = Math.max(blitz, st.blitz); zoom = Math.max(zoom, Math.abs(H.cam.zoom - 1)); } gruende.push(st.grund); }
+      return { ruck, blitz, zoom, gruende };
+    });
+    pruefe(ruhig.ruck === 0 && ruhig.blitz === 0 && ruhig.zoom < 1e-6, `Schwarzes Loch: Trotz «weniger Bewegung» rüttelt, blitzt oder zoomt es: ${JSON.stringify(ruhig)}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut – zweimal: Aus der Saat und den Handgriffen
+    // entsteht er Schritt für Schritt neu. Die Uhr läuft schneller: beim Spielen
+    // mit den Schritten, beim Zuschauen sechsmal so schnell.
+    const { kontext, seite } = await neueSeite({ width: 320, height: 480 });
+    await seite.addInitScript(() => {
+      const echt = performance.now.bind(performance), t0 = echt(); window.__uhr = null; window.__mal = /zuschauen=/.test(location.search) ? 6 : 1;
+      performance.now = () => (window.__uhr ?? t0 + (echt() - t0) * window.__mal);
+      if (sessionStorage.getItem("__swl")) return; sessionStorage.setItem("__swl", "1"); localStorage.setItem("mini.name", "Sternschnuppe");
+    });
+    await seite.goto(`${BASIS}/schwarzes-loch`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappSchwarzesLoch?.bereit?.(), null, { timeout: 20000 });
+    const spur = await seite.evaluate(() => {
+      const H = window.LernappSchwarzesLoch, st = H.state, l = []; window.__uhr = performance.now(); H.halte(4); document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.autopilot({ guete: "geuebt", saat: 3 }); H.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) { if (st.S.tick > 1900) st.autopilot = null; window.__uhr += 1000 / 60; H.takt(1 / 60); const S = st.S; if (!st.endet) l.push([S.tick, S.punkte, Math.round(S.s * 1e5), Math.round(S.q * 1e5)]); }
+      H.autopilot(false); return l;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 9000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((x) => x.startsWith("blackHole_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappSchwarzesLoch.state, kennung = localStorage.getItem("mini.id"), geist = window.__miniGeister?.get(`blackHole_${kennung}`) || null, z = window.LernappGeist.entpackeZuege(geist?.bahn);
+      return { kennung, saat: z?.s ?? null, level: geist?.level || "", zuege: z?.proben.length || 0, ticks: z?.proben.map((q) => q.a) || [], punkte: st.punkte, tick: st.S.tick, grund: st.S.grund, zeichen: String(geist?.bahn || "").length, kurs: window.LernappSchwarzesLoch.kursText(20) };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "z1" && gespielt.zuege > 20 && gespielt.punkte >= 60 && gespielt.zeichen < 12000, `Schwarzes Loch: Der Lauf wird nicht mit Saat und Handgriffen hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, ticks: undefined })}`);
+    // Auch ein sehr langer Lauf passt in die Datenbank, ohne Verlust.
+    const lang = await seite.evaluate(() => {
+      const G = window.LernappGeist, a = G.zuege({ fassung: "z1", zufall: { saat: () => 7 } }); window.__uhr = 1000; a.los(); const l = [];
+      for (let i = 0; i < 1300; i += 1) { window.__uhr += 160 + (i * 37) % 260; const z = { a: Math.round(window.__uhr * 0.06), b: (256 + i * 14) * 256 + 60 + (i * 53) % 130, c: i * 8 + 1 + (i % 2) * 2 }; l.push(z); a.zug(i * 2, z); }
+      const g = a.ende(null), bahn = String(g?.bahn || g || ""), z = G.entpackeZuege(bahn); window.__uhr = null; return { zeichen: bahn.length, n: z?.proben.length, gleich: Boolean(z) && z.proben.every((q, i) => q.a === l[i].a && q.b === l[i].b && q.c === l[i].c) };
+    });
+    pruefe(lang.zeichen > 2000 && lang.zeichen <= 16000 && lang.n === 1300 && lang.gleich, `Schwarzes Loch: Ein Lauf mit 1300 Handgriffen lässt sich nicht verlustlos aufzeichnen: ${JSON.stringify(lang)}`);
+    await seite.goto(`${BASIS}/schwarzes-loch?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappSchwarzesLoch?.state?.phase === "zuschauen", null, { timeout: 15000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappSchwarzesLoch.kursText(20));
+    pruefe(kurs === gespielt.kurs, `Schwarzes Loch: Beim Zuschauen steht eine andere Welt da:\n  gespielt ${gespielt.kurs.slice(0, 200)}\n  angeschaut ${kurs.slice(0, 200)}`);
+    const beobachten = () => seite.evaluate(() => {
+      window.__schau = { weg: [], aus: false }; const st = window.LernappSchwarzesLoch.state;
+      const f = () => { const S = st.S; if (st.phase === "zuschauen" && !st.endet && S.tick > 9) window.__schau.weg.push([S.tick, S.punkte, Math.round(S.s * 1e5), Math.round(S.q * 1e5)]); if (!window.__schau.aus) requestAnimationFrame(f); }; requestAnimationFrame(f);
+    });
+    const ansehen = () => seite.evaluate(() => { window.__schau.aus = true; const st = window.LernappSchwarzesLoch.state; return { phase: st.phase, punkte: st.punkte, tick: st.S.tick, grund: st.S.grund, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")), weg: window.__schau.weg }; });
+    const damals = new Map(spur.map((p) => [p[0], p])), vergleich = (l) => { const beide = l.filter((q) => damals.has(q[0])); return { gleich: beide.length, anders: beide.filter((q) => q.some((v, i) => v !== damals.get(q[0])[i])).length }; };
+    await beobachten();
+    // Beim Zuschauen führen weder Finger noch Tasten.
+    await seite.mouse.move(60, 400); await seite.mouse.down(); await seite.mouse.move(200, 200); await seite.mouse.up(); await seite.keyboard.press("Space");
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 45000 }).catch(() => {});
+    const erstes = await ansehen();
+    await seite.click(".gz-nochmal").catch(() => {});
+    await seite.waitForFunction(() => window.LernappSchwarzesLoch.state.phase === "zuschauen" && !window.LernappSchwarzesLoch.state.endet, null, { timeout: 4000 }).catch(() => {});
+    await beobachten();
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 45000 }).catch(() => {});
+    const zweites = await ansehen();
+    [["erste", erstes], ["zweite", zweites]].forEach(([wie, a]) => {
+      const neben = vergleich(a.weg);
+      pruefe(a.phase === "zuschauen" && a.tafel && ["punkte", "tick", "grund"].every((x) => a[x] === gespielt[x]) && neben.gleich > 15 && neben.anders === 0,
+        `Schwarzes Loch: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined, ticks: undefined }, angeschaut: { ...a, weg: undefined }, neben })}`);
+    });
+    await kontext.close();
+  }
+  {
+    // Mehrspieler, nachgestellt: Die Züge kommen verspätet an, und mancher geht
+    // verloren, weil gleich der nächste folgt. Der trägt den davor mit (a und b),
+    // und drüben entsteht doch derselbe Lauf.
+    const { kontext, seite } = await neueSeite({ width: 320, height: 480 });
+    await seite.addInitScript(() => {
+      const echt = performance.now.bind(performance); window.__uhr = null; window.__zuege = [];
+      performance.now = () => window.__uhr ?? echt(); const alt = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => alt((t) => { if (window.__uhr === null) f(t); });
+      const live = { aktiv: () => true, gestartet: () => true, buehne: (o) => { window.__buehne = o; }, zug: (p, ort) => { window.__zuege.push({ t: Math.round(performance.now() - window.__t0), p, ...ort }); } };
+      Object.defineProperty(window, "LernappLiveSpiel", { configurable: true, set() {}, get: () => new Proxy(live, { get: (o, k) => (k in o ? o[k] : () => null) }) });
+    });
+    await seite.goto(`${BASIS}/schwarzes-loch`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappSchwarzesLoch?.bereit?.() && window.__buehne, null, { timeout: 20000 });
+    const mehr = await seite.evaluate(() => {
+      const H = window.LernappSchwarzesLoch, st = H.state, takte = (n) => { for (let i = 0; i < n && !st.endet; i += 1) { window.__uhr += 1000 / 60; H.takt(1 / 60); } }, ende = () => [st.S.punkte, st.S.tick, st.S.grund, Math.round(st.S.s * 1e6), Math.round(st.S.q * 1e6)].join("/");
+      window.__uhr = performance.now(); window.__t0 = window.__uhr;
+      const spaeter = window.setTimeout; window.setTimeout = (f, ms, ...rest) => { if (ms !== 3) return spaeter(f, ms, ...rest); const u = window.__uhr; window.__uhr += 3; f(); window.__uhr = u; return 0; };
+      st.S = H.kern.neuerLauf(H.kern.neueWelt(H.kern.wuerfel(8 * 104729))); H.autopilot({ guete: "koenner", saat: 8 }); window.__buehne.los(); takte(1e5); H.autopilot(false); window.setTimeout = spaeter;
+      const gespielt = ende(), W = st.S.W, zuege = window.__zuege; let x = 12345, an = 0, eben = false; const zz = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+      const post = zuege.map((z, i) => { const n = zuege[i + 1], weg = Boolean(n && n.t - z.t < 900 && !eben && zz() < 0.4); eben = weg; an = Math.max(an, z.t + 60 + zz() * 340); return { ...z, an, weg }; }).filter((z) => !z.weg);
+      for (let i = 0; i < 300; i += 1) { window.__uhr += 1000 / 60; H.takt(1 / 60); }
+      H.kern.neueWelt = () => W; const t1 = window.__uhr;
+      window.__buehne.zuschauen({ live: true, lauf: {}, los() {}, weiter: () => true, jetzt: () => window.__uhr - t1 - 350, seit: (von, bis) => post.filter((z) => z.t > von && z.t <= bis && z.an <= window.__uhr - t1) });
+      const los = st.phase; takte(1e5); return { gespielt, gesehen: ende(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
+    });
+    pruefe(mehr.los === "zuschauen" && mehr.zuege > 50 && mehr.verloren > 8 && mehr.gleicheZeit === 0 && mehr.gespielt === mehr.gesehen, `Schwarzes Loch: Im Multiplayer entsteht beim Zuschauen ein anderer Lauf (Punkte/Schritt/Grund/Ort): ${JSON.stringify(mehr)}`);
+    await kontext.close();
+  }
   // Schwarzes Loch: Ende.
 
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------

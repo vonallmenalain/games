@@ -1248,6 +1248,25 @@
     "riss.luftmorgen": { d: "riss-luftmorgen", schleife: true },
     // === Riss: Klangplätze – Ende ===
     // === Schwarzes Loch: Klangplätze – Anfang ===
+    // Das Loch schluckt, der Raum singt: Aufgehen, Sog und Sturz sind selbst
+    // gebaut (sie müssen auf den Finger genau kommen), der Rest sind Aufnahmen.
+    "schwarzesloch.all": { d: "schwarzesloch-all", schleife: true },
+    "schwarzesloch.sog": { s: "a-swl-sog", schleife: true },
+    "schwarzesloch.auf": { s: "swl-auf" },
+    "schwarzesloch.los": { d: "schwarzesloch-los" },
+    "schwarzesloch.schluck": { d: "schwarzesloch-schluck" },
+    "schwarzesloch.ente": { d: "schwarzesloch-ente" },
+    "schwarzesloch.riss": { d: "schwarzesloch-riss" },
+    "schwarzesloch.bumm": { d: "schwarzesloch-bumm" },
+    "schwarzesloch.flamme": { d: "schwarzesloch-flamme" },
+    "schwarzesloch.strahl": { d: "schwarzesloch-strahl" },
+    "schwarzesloch.drohne": { s: "swl-drohne" },
+    "schwarzesloch.welle": { d: "schwarzesloch-welle" },
+    "schwarzesloch.ring": { d: "schwarzesloch-ring" },
+    "schwarzesloch.sturz": { s: "swl-sturz" },
+    "schwarzesloch.verloren": { d: "schwarzesloch-verloren" },
+    "schwarzesloch.aufprall": { d: "schwarzesloch-aufprall" },
+    "schwarzesloch.verglueht": { d: "schwarzesloch-verglueht" },
     // === Schwarzes Loch: Klangplätze – Ende ===
   };
 
@@ -2824,6 +2843,29 @@
     // === Riss: erzeugte Klänge – Anfang ===
     // === Riss: erzeugte Klänge – Ende ===
     // === Schwarzes Loch: erzeugte Klänge – Anfang ===
+    // Schwarzes Loch: Es geht auf – ein tiefer Schlag, und die Luft wird hineingezogen.
+    "swl-auf": (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      ton(170 * h, t, { f2: 38, gleit: 0.2, a: 0.003, r: 0.36, laut: 0.5 });
+      ton(460 * h, t, { typ: "triangle", f2: 84, gleit: 0.26, a: 0.006, r: 0.26, laut: 0.16, tief: 1400 });
+      rausch(t, { dauer: 0.24, f: 420, f2: 2700, q: 0.9, a: 0.17, r: 0.05, laut: 0.3 });
+    },
+    // Eine Wächterdrohne wacht auf: zweimal kurz, trocken, und der Motor zieht an.
+    "swl-drohne": (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      for (const d of [0, 0.11]) { ton(930 * h, t + d, { typ: "square", f2: 1240 * h, gleit: 0.05, a: 0.002, h: 0.035, r: 0.025, laut: 0.13, tief: 3200 }); ton(1860 * h, t + d, { a: 0.002, h: 0.03, r: 0.03, laut: 0.06 }); }
+      ton(110 * h, t + 0.22, { typ: "sawtooth", f2: 260 * h, gleit: 0.3, a: 0.03, h: 0.12, r: 0.18, laut: 0.12, tief: 900 });
+    },
+    // Der Sturz: Das Schiff wird zum Faden, die Tonhöhe fällt ins Bodenlose;
+    // nach gut einer Sekunde schnappt das Loch zu (schwarzes-loch.js, schluss).
+    "swl-sturz": (t) => {
+      ton(410, t, { f2: 36, gleit: 1.22, a: 0.02, h: 1.0, r: 0.22, laut: 0.3, vib: 9 });
+      ton(618, t, { typ: "triangle", f2: 48, gleit: 1.22, a: 0.03, h: 0.95, r: 0.24, laut: 0.12, vib: 6, tief: 2400 });
+      rausch(t, { dauer: 1.26, f: 2400, f2: 130, q: 1.3, a: 0.06, r: 0.2, laut: 0.34 });
+      for (let i = 0; i < 6; i += 1) { const s = t + 0.08 + i * 0.16 + Math.random() * 0.05, f = 760 / (1 + i * 0.42); ton(f, s, { typ: "sawtooth", f2: f * 0.7, gleit: 0.12, a: 0.004, r: 0.13, laut: 0.06, tief: 1900 }); }
+      ton(92, t + 1.26, { f2: 24, gleit: 0.3, a: 0.002, r: 0.62, laut: 0.62 });
+      rausch(t + 1.26, { dauer: 0.34, typ: "lowpass", f: 900, f2: 90, a: 0.002, r: 0.3, laut: 0.4 });
+    },
     // === Schwarzes Loch: erzeugte Klänge – Ende ===
   };
 
@@ -2946,6 +2988,7 @@
     // Riss: Pegel – Anfang
     // Riss: Pegel – Ende
     // Schwarzes Loch: Pegel – Anfang
+    "swl-auf": 2.6, "swl-drohne": 1.5, "swl-sturz": -5,
     // Schwarzes Loch: Pegel – Ende
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
@@ -2974,6 +3017,7 @@
     // Riss: Pegel der Schleifen – Anfang
     // Riss: Pegel der Schleifen – Ende
     // Schwarzes Loch: Pegel der Schleifen – Anfang
+    "a-swl-sog": -6,
     // Schwarzes Loch: Pegel der Schleifen – Ende
   };
   const db = (x) => Math.pow(10, (x || 0) / 20);
@@ -3794,6 +3838,14 @@
     // === Riss: Schleifen – Anfang ===
     // === Riss: Schleifen – Ende ===
     // === Schwarzes Loch: Schleifen – Anfang ===
+    // Schwarzes Loch: Der Sog am Rand – ein kreisender Wirbel; k: wie nah das
+    // Schiff ist. Näher heisst höher, heller und schneller im Kreis.
+    "a-swl-sog": () => schleifeBauen(({ aus, merke }) => {
+      const s = merke(rauschQuelle()), bp = filter("bandpass", 260, 1.5), g = verst(0.3); s.connect(bp).connect(g).connect(aus);
+      const dreh = merke(osz("sine", 1.6)), tiefe = verst(0.17), wisch = verst(90); dreh.connect(tiefe).connect(g.gain); dreh.connect(wisch).connect(bp.frequency);
+      const o = merke(osz("sine", 55)), og = verst(0.12); o.connect(og).connect(aus); const p = merke(osz("triangle", 110)), pl = filter("lowpass", 700, 0.7), pg = verst(0.03); p.connect(pl).connect(pg).connect(aus);
+      return { setze: (k) => { const x = Math.max(0, Math.min(1, k)); glatt(bp.frequency, 240 + 1150 * x * x, 0.06); glatt(wisch.gain, 80 + 380 * x, 0.06); glatt(dreh.frequency, 1.6 + 8.5 * x, 0.1); glatt(o.frequency, 52 + 34 * x, 0.08); glatt(p.frequency, 104 + 150 * x, 0.08); glatt(pg.gain, 0.03 + 0.09 * x, 0.08); } };
+    }),
     // === Schwarzes Loch: Schleifen – Ende ===
   };
 
