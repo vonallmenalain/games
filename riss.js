@@ -38,7 +38,7 @@
     const TU = { START: 0, STRICH: 1, SCHLUSS: 2 };
     const K = {
       HZ, TU,
-      VORAUS: 6.4,                     // so weit voraus reicht das Bild, hoch wie quer
+      VORAUS: 5.65,                    // so weit voraus reicht das Bild, hoch wie quer
       WELTEN: 6,
       // Wo die Kurierin anstösst: vier Punkte (vor ihrer Mitte, über dem Boden)
       KOERPER: [[0.26, 0.3], [-0.26, 0.3], [0.12, 0.66], [0.04, 1.0]],
@@ -46,11 +46,11 @@
       KANTE: 0.07,                     // so viel schmaler als gemalt ist jedes Hindernis
       MIN: 0.7, BAUCH: 0.52, BAUCH_MAX: 2, LANG_MAX: 9,
       AUF: S_(0.07), ZU: S_(0.3),
-      GROSS: 5.6, FASSEN: 6, KIPPZEIT: S_(0.7), FREI: 7.8,
+      GROSS: 4.8, FASSEN: 6, KIPPZEIT: S_(0.7), FREI: 7.2,
       LUFT: 6, KNAPP: S_(0.24),
       BONUS_KIPP: 50, BONUS_KNAPP: 5,
-      ANLAUF: 7.4,
-      TEMPO: [[0, 2.75], [60, 3.05], [150, 3.7], [300, 4.7], [560, 5.8], [900, 6.9], [1400, 8.1], [2000, 9.2]],
+      ANLAUF: 6.9,
+      TEMPO: [[0, 2.5], [60, 2.75], [150, 3.35], [300, 4.25], [560, 5.2], [900, 6.2], [1400, 7.3], [2000, 8.3]],
       STEHT: [[0, 2.4], [30, 1.95], [70, 1.5], [180, 1.15], [360, 0.98], [800, 0.86]],
       PAUSE: [[0, 2.15], [60, 1.75], [150, 1.3], [300, 0.98], [560, 0.78], [900, 0.64], [1400, 0.54]],
       LUECKE: [[0, 1.5], [120, 1.15], [340, 0.85], [700, 0.66], [1200, 0.54]],
@@ -304,7 +304,7 @@
       const kennt = (h) => T >= (P.gesehen.get(h.id) ?? 1e9), R = rat(S, kennt, (h) => { if (h.blind === undefined) h.blind = z(); return h.blind < G.irrt; }); if (!R) return [];
       // Zu früh geschnitten, schon wieder zu: noch einmal.
       const id = R.h.id; if (P.fertig.has(id) && !S.riss && T > P.frei + S_(G.sieht) && R.a - S.x > 0.5) P.fertig.delete(id);
-      if (S.ladung >= 1 && (R.was === "kippen" || z() < 0.002)) { if (z() < 0.05 + (R.was === "kippen" ? 0.2 : 0)) { const y = 0.6 + z(); P.plan = { t: T + S_(G.hand * 1.5), ax: S.x - 0.6 + streu() * 0.3, ay: y, bx: S.x + 5.9 + streu() * 0.2, by: y + 0.8 }; } return []; }
+      if (S.ladung >= 1 && (R.was === "kippen" || z() < 0.002)) { if (z() < 0.05 + (R.was === "kippen" ? 0.2 : 0)) { const y = 0.6 + z(); P.plan = { t: T + S_(G.hand * 1.5), ax: S.x - 0.6 + streu() * 0.3, ay: y, bx: S.x + 5.3 + streu() * 0.2, by: y + 0.8 }; } return []; }
       if (R.was === "kippen" || P.fertig.has(id)) return [];
       // Der Augenblick: lang genug, bis sie hindurch ist, und nicht erst an der Wand.
       const steht = linie(K.STEHT, S.x), frueh = Math.max(0.12, t(R.b + 0.35 - S.x) - steht), ankunft = t(R.a - 0.35 - S.x); if (P.wann?.id !== id) P.wann = { id, soll: 0.16 + 0.28 * Math.max(0, steht - t(R.b - R.a + 0.7) - 0.16) + 0.05 + Math.abs(streu()) * G.zeit * 0.4, irr: streu() * G.zeit, viel: z() < G.frueh };
@@ -357,19 +357,19 @@
     { id: "dschungel", licht: [1.0, 0.66, 0.24], dunst: [1.0, 0.82, 0.50, 0.70], figur: [1.12, 0.98, 0.80], boden: [0.9, 0.26, 0.05, 0.95], wetter: "pollen", staub: [1, 0.9, 0.62] },
     { id: "meer", licht: [0.20, 0.86, 0.84], dunst: [0.26, 0.80, 0.84, 0.66], figur: [0.66, 0.98, 1.06], boden: [0.85, 0.34, 0.03, 0.9], wetter: "blasen", staub: [0.6, 0.95, 0.95] },
     { id: "salz", licht: [1.0, 0.93, 0.76], dunst: [1.0, 0.97, 0.90, 0.60], figur: [1.12, 1.08, 1.0], boden: [0.95, 0.30, 0.008, 0.92], wetter: "sand", staub: [1, 0.97, 0.9] },
-    { id: "neon", licht: [1.0, 0.26, 0.78], dunst: [0.74, 0.30, 0.82, 0.66], figur: [1.0, 0.80, 1.12], boden: [0.8, 0.30, 0.035, 0.95], wetter: "regen", staub: [0.95, 0.6, 1] },
-    { id: "morgen", licht: [0.66, 1.0, 0.76], dunst: [0.90, 1.0, 0.93, 0.62], figur: [1.0, 1.03, 0.98], boden: [0.9, 0.26, 0.04, 0.95], wetter: "blueten", staub: [1, 0.86, 0.92] },
+    { id: "neon", licht: [1.0, 0.26, 0.78], dunst: [0.74, 0.30, 0.82, 0.66], figur: [1.0, 0.80, 1.12], boden: [0.8, 0.18, 0.03, 0.95], wetter: "regen", staub: [0.95, 0.6, 1] },
+    { id: "morgen", licht: [0.66, 1.0, 0.76], dunst: [0.99, 0.96, 0.87, 0.76], figur: [1.0, 1.03, 0.98], boden: [0.9, 0.26, 0.04, 0.95], wetter: "blueten", staub: [1, 0.86, 0.92] },
   ];
   const weltVon = (n) => WELT[((n % WELT.length) + WELT.length) % WELT.length];
 
   // Wo jedes Teil in seinem Bogen liegt: [x, y, Breite, Höhe] in Bruchteilen
   // des Bogens, dann Breite und Höhe in Einheiten (scratch: packen.py).
-  const BOGEN = /*BOGEN*/{"eis-dinge":{"schau":[0.00429,0.00467,0.505,0.54751,6.0,5.968,0.00207,0.00224,0.5131,0.55368],"wand":[0.51357,0.00467,0.15714,0.40109,1.16,2.715,0.51724,0.00224,0.16,0.40629],"pendel":[0.675,0.00467,0.15214,0.3053,1.12,2.064,0.67931,0.00224,0.15448,0.30902],"breit":[0.00429,0.55685,0.35286,0.29439,2.6,1.987,0.00207,0.55817,0.35862,0.29742],"haenger":[0.36143,0.55685,0.25786,0.27103,1.9,1.833,0.36276,0.55817,0.26207,0.27422],"renner":[0.62357,0.55685,0.23714,0.16745,1.75,1.132,0.6269,0.55817,0.24138,0.16947],"niedrig":[0.00429,0.85592,0.18286,0.13785,1.35,0.935,0.00207,0.85784,0.18621,0.13992],"loch":[0.19143,0.85592,0.285,0.12305,2.1,0.831,0.19034,0.85784,0.28966,0.12421],"pinguin":[0.48071,0.85592,0.10857,0.08567,0.8,0.58,0.48207,0.85784,0.11034,0.08679]},"dschungel-dinge":{"schau":[0.00429,0.00464,0.505,0.60836,6.0,6.668,0.00207,0.00223,0.5131,0.61418],"breit":[0.51357,0.00464,0.36643,0.34365,2.7,2.336,0.51724,0.00223,0.37241,0.34683],"haenger":[0.00429,0.61765,0.23714,0.24071,1.75,1.64,0.00207,0.61864,0.24138,0.24359],"wand":[0.24571,0.61765,0.20357,0.23142,1.5,1.572,0.24552,0.61864,0.2069,0.23357],"pendel":[0.45357,0.61765,0.15214,0.21207,1.12,1.441,0.45448,0.61864,0.15448,0.21389],"renner":[0.61,0.61765,0.23714,0.15015,1.75,1.02,0.61103,0.61864,0.24138,0.1515],"pinguin":[0.00429,0.863,0.15571,0.13158,1.15,0.898,0.00207,0.86446,0.15862,0.13331],"loch":[0.16429,0.863,0.285,0.12384,2.1,0.841,0.16276,0.86446,0.28966,0.12514],"niedrig":[0.45357,0.863,0.18286,0.10759,1.35,0.734,0.45448,0.86446,0.18621,0.10917]},"meer-dinge":{"schau":[0.00429,0.00464,0.52143,0.58204,6.2,6.388,0.00207,0.00223,0.53034,0.58856],"wand":[0.53,0.00464,0.16286,0.4048,1.2,2.753,0.53448,0.00223,0.16552,0.40884],"haenger":[0.69714,0.00464,0.17643,0.31192,1.3,2.119,0.70207,0.00223,0.17931,0.31489],"breit":[0.00429,0.59133,0.37286,0.26935,2.75,1.831,0.00207,0.59302,0.37931,0.27182],"renner":[0.38143,0.59133,0.23714,0.23684,1.75,1.61,0.38345,0.59302,0.24138,0.23914],"pendel":[0.62286,0.59133,0.15214,0.22214,1.12,1.508,0.6269,0.59302,0.15448,0.22391],"pinguin":[0.77929,0.59133,0.12214,0.18111,0.9,1.229,0.78345,0.59302,0.12414,0.1827],"niedrig":[0.00429,0.86533,0.18286,0.12926,1.35,0.88,0.00207,0.86706,0.18621,0.13071],"loch":[0.19143,0.86533,0.285,0.113,2.1,0.767,0.19034,0.86706,0.28966,0.114]},"salz-dinge":{"schau":[0.00429,0.00429,0.53857,0.635,6.4,7.547,0.00207,0.00206,0.54724,0.64119],"wand":[0.54714,0.00429,0.23071,0.34714,1.7,2.56,0.55138,0.00206,0.23448,0.35093],"haenger":[0.78214,0.00429,0.14929,0.32,1.1,2.356,0.78793,0.00206,0.15172,0.32282],"pendel":[0.00429,0.64357,0.12857,0.24071,0.95,1.78,0.00207,0.64531,0.13103,0.244],"renner":[0.13714,0.64357,0.23071,0.22929,1.7,1.692,0.13517,0.64531,0.23448,0.23201],"breit":[0.37214,0.64357,0.39357,0.21929,2.9,1.616,0.37172,0.64531,0.4,0.22138],"pinguin":[0.77,0.64357,0.15571,0.165,1.15,1.217,0.77379,0.64531,0.15862,0.1669],"loch":[0.00429,0.88857,0.285,0.10571,2.1,0.779,0.00207,0.89136,0.28966,0.10658],"niedrig":[0.29357,0.88857,0.20357,0.07786,1.5,0.572,0.29379,0.89136,0.2069,0.07848]},"neon-dinge":{"wand":[0.00429,0.00545,0.15571,0.45636,1.15,2.649,0.00207,0.00262,0.15862,0.46248],"breit":[0.16429,0.00545,0.37286,0.37364,2.75,2.168,0.16276,0.00262,0.37931,0.37827],"schau":[0.00429,0.46727,0.63143,0.29273,7.5,2.728,0.00207,0.46771,0.64138,0.29538],"pendel":[0.64,0.46727,0.13571,0.24455,1.0,1.416,0.64552,0.46771,0.13793,0.24695],"pinguin":[0.78,0.46727,0.11571,0.23455,0.85,1.355,0.78552,0.46771,0.11724,0.23647],"haenger":[0.00429,0.76545,0.23714,0.22909,1.75,1.327,0.00207,0.76571,0.24138,0.23168],"renner":[0.24571,0.76545,0.21,0.22636,1.55,1.314,0.24552,0.76571,0.21379,0.22949],"loch":[0.46,0.76545,0.285,0.13364,2.1,0.776,0.46138,0.76571,0.28966,0.13525],"niedrig":[0.74929,0.76545,0.18286,0.10273,1.35,0.596,0.7531,0.76571,0.18621,0.10428]},"morgen-dinge":{"schau":[0.00429,0.00408,0.45429,0.59783,5.4,7.469,0.00207,0.00195,0.46172,0.60306],"wand":[0.46286,0.00408,0.19714,0.32065,1.45,2.477,0.46586,0.00195,0.2,0.3227],"breit":[0.00429,0.60598,0.37286,0.24524,2.75,1.903,0.00207,0.60697,0.37931,0.2478],"haenger":[0.38143,0.60598,0.18286,0.22283,1.35,1.731,0.38345,0.60697,0.18621,0.22566],"pendel":[0.56857,0.60598,0.15214,0.19701,1.12,1.526,0.57172,0.60697,0.15448,0.19863],"renner":[0.725,0.60598,0.24429,0.17188,1.8,1.331,0.72828,0.60697,0.24828,0.17323],"pinguin":[0.00429,0.8553,0.16286,0.13995,1.2,1.085,0.00207,0.85672,0.16552,0.14132],"loch":[0.17143,0.8553,0.285,0.10054,2.1,0.778,0.16966,0.85672,0.28966,0.10127],"niedrig":[0.46071,0.8553,0.18286,0.09171,1.35,0.714,0.46138,0.85672,0.18621,0.09313]},"kurier":{"sturz":[0.006,0.00857,0.383,0.58286,1.664,1.773,0.003,0.00426,0.391,0.59078],"jubel":[0.395,0.00857,0.255,0.47143,1.11,1.438,0.397,0.00426,0.261,0.47943],"fall":[0.656,0.00857,0.303,0.46,1.318,1.399,0.661,0.00426,0.3095,0.46596],"schnitt":[0.006,0.6,0.345,0.39,1.502,1.189,0.003,0.59929,0.353,0.39645],"fahrt":[0.357,0.6,0.303,0.36857,1.317,1.12,0.359,0.59929,0.3095,0.37376],"tief":[0.666,0.6,0.301,0.28286,1.308,0.861,0.6715,0.59929,0.3075,0.28723]}}/*BOGEN*/;
+  const BOGEN = /*BOGEN*/{"eis-dinge":{"schau":[0.00429,0.00467,0.505,0.54751,6.0,5.968,0.00207,0.00224,0.5131,0.55368],"wand":[0.51357,0.00467,0.15714,0.40109,1.16,2.715,0.51724,0.00224,0.16,0.40629],"pendel":[0.675,0.00467,0.15214,0.3053,1.12,2.064,0.67931,0.00224,0.15448,0.30902],"breit":[0.00429,0.55685,0.35286,0.29439,2.6,1.987,0.00207,0.55817,0.35862,0.29742],"haenger":[0.36143,0.55685,0.25786,0.27103,1.9,1.833,0.36276,0.55817,0.26207,0.27422],"strang":[0.62357,0.55685,0.02714,0.21262,0.2,1.438,0.6269,0.55817,0.02759,0.21511],"renner":[0.655,0.55685,0.23714,0.16745,1.75,1.132,0.65655,0.55817,0.24138,0.16947],"niedrig":[0.00429,0.85592,0.18286,0.13785,1.35,0.935,0.00207,0.85784,0.18621,0.13992],"loch":[0.19143,0.85592,0.285,0.12305,2.1,0.831,0.19034,0.85784,0.28966,0.12421],"pinguin":[0.48071,0.85592,0.10857,0.08567,0.8,0.58,0.48207,0.85784,0.11034,0.08679]},"dschungel-dinge":{"schau":[0.00429,0.00464,0.505,0.60836,6.0,6.668,0.00207,0.00223,0.5131,0.61418],"breit":[0.51357,0.00464,0.36643,0.34365,2.7,2.336,0.51724,0.00223,0.37241,0.34683],"haenger":[0.00429,0.61765,0.23714,0.24071,1.75,1.64,0.00207,0.61864,0.24138,0.24359],"wand":[0.24571,0.61765,0.20357,0.23142,1.5,1.572,0.24552,0.61864,0.2069,0.23357],"pendel":[0.45357,0.61765,0.15214,0.21207,1.12,1.441,0.45448,0.61864,0.15448,0.21389],"renner":[0.61,0.61765,0.23714,0.15015,1.75,1.02,0.61103,0.61864,0.24138,0.1515],"pinguin":[0.00429,0.863,0.15571,0.13158,1.15,0.898,0.00207,0.86446,0.15862,0.13331],"strang":[0.16429,0.863,0.05429,0.12771,0.4,0.868,0.16276,0.86446,0.05517,0.12885],"loch":[0.22286,0.863,0.285,0.12384,2.1,0.841,0.22,0.86446,0.28966,0.12514],"niedrig":[0.51214,0.863,0.18286,0.10759,1.35,0.734,0.51172,0.86446,0.18621,0.10917]},"meer-dinge":{"schau":[0.00429,0.00464,0.52143,0.58204,6.2,6.388,0.00207,0.00223,0.53034,0.58856],"wand":[0.53,0.00464,0.16286,0.4048,1.2,2.753,0.53448,0.00223,0.16552,0.40884],"haenger":[0.69714,0.00464,0.17643,0.31192,1.3,2.119,0.70207,0.00223,0.17931,0.31489],"breit":[0.00429,0.59133,0.37286,0.26935,2.75,1.831,0.00207,0.59302,0.37931,0.27182],"renner":[0.38143,0.59133,0.23714,0.23684,1.75,1.61,0.38345,0.59302,0.24138,0.23914],"pendel":[0.62286,0.59133,0.15214,0.22214,1.12,1.508,0.6269,0.59302,0.15448,0.22391],"pinguin":[0.77929,0.59133,0.12214,0.18111,0.9,1.229,0.78345,0.59302,0.12414,0.1827],"strang":[0.90571,0.59133,0.045,0.15557,0.33,1.055,0.90966,0.59302,0.04552,0.1567],"niedrig":[0.00429,0.86533,0.18286,0.12926,1.35,0.88,0.00207,0.86706,0.18621,0.13071],"loch":[0.19143,0.86533,0.285,0.113,2.1,0.767,0.19034,0.86706,0.28966,0.114]},"salz-dinge":{"schau":[0.00429,0.00429,0.53857,0.635,6.4,7.547,0.00207,0.00206,0.54724,0.64119],"wand":[0.54714,0.00429,0.23071,0.34714,1.7,2.56,0.55138,0.00206,0.23448,0.35093],"haenger":[0.78214,0.00429,0.14929,0.32,1.1,2.356,0.78793,0.00206,0.15172,0.32282],"pendel":[0.00429,0.64357,0.12857,0.24071,0.95,1.78,0.00207,0.64531,0.13103,0.244],"renner":[0.13714,0.64357,0.23071,0.22929,1.7,1.692,0.13517,0.64531,0.23448,0.23201],"breit":[0.37214,0.64357,0.39357,0.21929,2.9,1.616,0.37172,0.64531,0.4,0.22138],"pinguin":[0.77,0.64357,0.15571,0.165,1.15,1.217,0.77379,0.64531,0.15862,0.1669],"strang":[0.93,0.64357,0.02571,0.11786,0.19,0.872,0.93448,0.64531,0.02621,0.1196],"loch":[0.00429,0.88857,0.285,0.10571,2.1,0.779,0.00207,0.89136,0.28966,0.10658],"niedrig":[0.29357,0.88857,0.20357,0.07786,1.5,0.572,0.29379,0.89136,0.2069,0.07848]},"neon-dinge":{"wand":[0.00429,0.00545,0.15571,0.45636,1.15,2.649,0.00207,0.00262,0.15862,0.46248],"breit":[0.16429,0.00545,0.37286,0.37364,2.75,2.168,0.16276,0.00262,0.37931,0.37827],"schau":[0.00429,0.46727,0.63143,0.29273,7.5,2.728,0.00207,0.46771,0.64138,0.29538],"pendel":[0.64,0.46727,0.13571,0.24455,1.0,1.416,0.64552,0.46771,0.13793,0.24695],"pinguin":[0.78,0.46727,0.11571,0.23455,0.85,1.355,0.78552,0.46771,0.11724,0.23647],"haenger":[0.00429,0.76545,0.23714,0.22909,1.75,1.327,0.00207,0.76571,0.24138,0.23168],"renner":[0.24571,0.76545,0.21,0.22636,1.55,1.314,0.24552,0.76571,0.21379,0.22949],"strang":[0.46,0.76545,0.035,0.15727,0.26,0.916,0.46138,0.76571,0.03586,0.16012],"loch":[0.49929,0.76545,0.285,0.13364,2.1,0.776,0.49931,0.76571,0.28966,0.13525],"niedrig":[0.78857,0.76545,0.18286,0.10273,1.35,0.596,0.79103,0.76571,0.18621,0.10428]},"morgen-dinge":{"schau":[0.00429,0.00408,0.45429,0.59783,5.4,7.469,0.00207,0.00195,0.46172,0.60306],"wand":[0.46286,0.00408,0.19714,0.32065,1.45,2.477,0.46586,0.00195,0.2,0.3227],"breit":[0.00429,0.60598,0.37286,0.24524,2.75,1.903,0.00207,0.60697,0.37931,0.2478],"haenger":[0.38143,0.60598,0.18286,0.22283,1.35,1.731,0.38345,0.60697,0.18621,0.22566],"pendel":[0.56857,0.60598,0.15214,0.19701,1.12,1.526,0.57172,0.60697,0.15448,0.19863],"renner":[0.725,0.60598,0.24429,0.17188,1.8,1.331,0.72828,0.60697,0.24828,0.17323],"pinguin":[0.00429,0.8553,0.16286,0.13995,1.2,1.085,0.00207,0.85672,0.16552,0.14132],"loch":[0.17143,0.8553,0.285,0.10054,2.1,0.778,0.16966,0.85672,0.28966,0.10127],"niedrig":[0.46071,0.8553,0.18286,0.09171,1.35,0.714,0.46138,0.85672,0.18621,0.09313],"strang":[0.64786,0.8553,0.06786,0.06793,0.5,0.526,0.64966,0.85672,0.06897,0.06838]},"kurier":{"sturz":[0.006,0.00857,0.383,0.58286,1.664,1.773,0.003,0.00426,0.391,0.59078],"jubel":[0.395,0.00857,0.255,0.47143,1.11,1.438,0.397,0.00426,0.261,0.47943],"fall":[0.656,0.00857,0.303,0.46,1.318,1.399,0.661,0.00426,0.3095,0.46596],"schnitt":[0.006,0.6,0.345,0.39,1.502,1.189,0.003,0.59929,0.353,0.39645],"fahrt":[0.357,0.6,0.303,0.36857,1.317,1.12,0.359,0.59929,0.3095,0.37376],"tief":[0.666,0.6,0.301,0.28286,1.308,0.861,0.6715,0.59929,0.3075,0.28723]}}/*BOGEN*/;
 
   // ---------------------------------------------------------------------------
   // Zustand
   // ---------------------------------------------------------------------------
-  const state = { phase: "lade", S: null, demo: null, punkte: 0, zeit: 0, rest: 0, halt: 0, endet: 0, stumm: false, autopilot: null, autopilotArt: null, zugNr: 0, zugVor: null, kick: 0, kickX: 0, kickY: 0, blitz: 0, spiegel: 1, flip: null, pose: 0, poseSeit: -9, poseVor: 0, scherben: null };
+  const state = { phase: "lade", S: null, demo: null, punkte: 0, zeit: 0, rest: 0, halt: 0, endet: 0, stumm: false, autopilot: null, autopilotArt: null, zugNr: 0, zugVor: null, kick: 0, kickX: 0, kickY: 0, blitz: 0, spiegel: 1, muerbeSeit: 0, flip: null, pose: 0, poseSeit: -9, poseVor: 0, scherben: null };
   let shell = null, feld = null, canvas = null, promptEl = null, ladeEl = null, gegner = null, aufnahme = null, zuschauer = null;
   let stepTimer = null, frame = null, last = 0, bereit = false;
   const lauf = () => (state.demo ? state.demo.S : state.S);
@@ -438,17 +438,19 @@ vec4 ra(vec2 p){return textureLod(uN,p,0.);}
 float gM;vec2 gN;float gU;
 void nimm(float s,vec2 n,float u){if(s>gM){gM=s;gN=n;gU=u;}}
 void weichMax(float w,float a,vec2 na,float ua,float b,vec2 nb,float ub){float h=max(w-abs(a-b),0.)/w,m=max(a,b)+h*h*w*.25,k=clamp(.5+(a-b)/w*.5,0.,1.);nimm(m,normalize(mix(nb,na,k)+1e-4),a>b?ua:ub);}
-float lM;vec2 lN;float lU;float gB=1.;
-void riss(vec2 p,vec4 r,vec4 z,float sp){
+float lM;vec2 lN;float lU;float gB=1.;float gW=-9.;
+void riss(vec2 p,vec4 r,vec4 z,float sp,float auf){
+  // Über dem Kopf der Kurierin klafft er höher auf, als er rechnet (hochkant viel).
+  float mk=max(1.15,max(r.y,r.w));if(auf>1.&&p.y>mk)p.y=mk+(p.y-mk)/auf;
   vec2 ab=r.zw-r.xy;float L=max(length(ab),.001);vec2 e=ab/L,n=vec2(-e.y,e.x),q=p-r.xy;float t=dot(q,e)/L,d=dot(q,n);
   lM=-9.;lN=vec2(0.,1.);lU=0.;if(z.w<=0.&&(abs(d)>z.z+1.6||t*L<-1.6||t*L>L+1.6))return;
   float c=clamp(t,0.,1.),sg=d<0.?.0:.43,u=c*L;
   float br=pow(max(0.,4.*c*(1.-c)),.72)*z.z*z.x;
   float za=(ra(vec2(u*.10+z.y,sg)).g-.5)*.42+(ra(vec2(u*.33+z.y*1.7,sg+.21)).g-.5)*.27+(ra(vec2(u*1.3+z.y,sg+.6)).g-.5)*.07;
-  br=max(0.,br+za*min(1.,z.x*1.3)*smoothstep(0.,.10,c)*smoothstep(1.,.90,c));
+  float bs=br;br=max(0.,br+za*min(1.,z.x*1.3)*smoothstep(0.,.10,c)*smoothstep(1.,.90,c));
   float s=t<0.||t>1.?-length(p-(t<0.?r.xy:r.zw)):br-abs(d);
   s+=z.w*(1.+.5*(ra(vec2(p.x*.09+z.y,p.y*.09)).r-.5));
-  vec2 nn=(t<0.||t>1.)?normalize(p-(t<0.?r.xy:r.zw)+1e-4):n*sign(d);nn.y*=sp;lM=s;lN=nn;lU=u+sg*9.;gB=max(gB*.0+br,.05);
+  vec2 nn=(t<0.||t>1.)?normalize(p-(t<0.?r.xy:r.zw)+1e-4):n*sign(d);nn.y*=sp;lM=s;lN=nn;lU=u+sg*9.;gB=max(br,.05);if(t>=0.&&t<=1.)gW=max(gW,bs-abs(d)+z.w);
 }
 vec2 fl(vec2 p){return vec2((p.x-uG.z)/uG.x,(p.y+uF.y)/(uF.x+uF.y));}
 vec2 gx,gy,bk;
@@ -462,7 +464,8 @@ vec3 welt(float w,vec2 p,float d){
   vec3 s=(w<.5?textureLod(uB,fl(q),0.):textureLod(uA,fl(q),0.)).rgb;
   float sicht=w<.5?uSp.x:uSp.y,nah=smoothstep(0.,6.5,d);
   vec3 grund=b*M.x*(w<.5?uDA:uDB);
-  s*=mix(vec3(.90),vec3(.72)+.18*(w<.5?uDA:uDB),nah);
+  // Das Spiegelbild bleibt hinter dem Bild zurück: nah am Boden klar, weiter weg ruhiger.
+  s=mix(s,vec3(dot(s,vec3(.3,.5,.2))),.10+.22*nah);s*=mix(vec3(.86),vec3(.58)+.14*(w<.5?uDA:uDB),nah);
   float deck=M.y*(.35+.9*nah);float hell=dot(b,vec3(.33));
   vec3 c=mix(grund*.55,s,sicht);c=mix(c,grund,deck*(.55+.45*hell));c+=grund*hell*hell*.18*(1.-nah);
   c*=1.-.28*exp(-d*7.);
@@ -473,9 +476,9 @@ void main(){
   vec2 p=vec2(gl_FragCoord.x/uP.x*uG.x+uG.z,uG.w-(1.-gl_FragCoord.y/uP.y)*uG.y);
   float d0=max(-p.y,0.),k=1./(1.+d0*.42);bk=vec2((p.x-(uG.z+uG.x*.5))*k+uCam,(1.-k)*7.)*.30;gx=dFdx(bk);gy=dFdy(bk);
   float glut=1.;gM=-9.;gN=vec2(0.);gU=0.;
-  for(int i=0;i<3;i++)if(uS[i].x>0.){riss(p,uR[i],uS[i],1.);float a=lM,ua=lU;vec2 na=lN;riss(vec2(p.x,-p.y),uR[i],uS[i],-1.);if(i==2)nimm(max(a,lM),a>lM?na:lN,ua);else weichMax(clamp(min(abs(uR[i].y),abs(uR[i].w))*2.2,.05,1.4),a,na,ua,lM,lN,lU);}
+  for(int i=0;i<3;i++)if(uS[i].x>0.){float auf=i==2?1.:uF.w;riss(p,uR[i],uS[i],1.,auf);float a=lM,ua=lU;vec2 na=lN;riss(vec2(p.x,-p.y),uR[i],uS[i],-1.,auf);if(i==2)nimm(max(a,lM),a>lM?na:lN,ua);else weichMax(clamp(min(abs(uR[i].y),abs(uR[i].w))*2.2,.05,1.4),a,na,ua,lM,lN,lU);}
   if(uFr>.01){float l=p.x-uG.z,r=uG.z+uG.x-p.x;float si=l<r?0.:.37,e=min(l,r);
-    if(e<1.6){float f=ra(vec2(p.y*.055+si,.13+si)).g*.75+(ra(vec2(p.y*.21+si,.3)).g-.5)*.42+(ra(vec2(p.y*.9+si,.7)).g-.5)*.10,s=uFr*(-.06+.62*f)*(1.+.16*uPuls)-e;if(s>gM){glut=uFr*uFr;nimm(s,vec2(l<r?1.:-1.,0.),p.y*1.3+si*7.);}}}
+    if(e<1.6){float f=ra(vec2(p.y*.055+si,.13+si)).g*.75+(ra(vec2(p.y*.21+si,.3)).g-.5)*.42+(ra(vec2(p.y*.9+si,.7)).g-.5)*.10,s=uFr*(-.06+.62*f)*(1.+.16*uPuls)-e;if(s>gM){glut=uFr*uFr*.5;nimm(s,vec2(l<r?1.:-1.,0.),p.y*1.3+si*7.);}}}
   float m=gM,aus=max(-m,0.),inn=max(m,0.);vec3 c;
   if(m<0.){
     c=welt(0.,p-gN*exp(-aus*7.)*.055*step(-3.,m),d0);
@@ -492,7 +495,7 @@ void main(){
     float t=exp(-inn*5.);
     c=welt(1.,p+gN*.05*t,d0);
     // Der aufgerissene Rand wirft einen Schatten in die andere Welt.
-    float s=smoothstep(0.,min(.22+.40*max(gN.y,0.),gB*.9+.02),inn);
+    float s=smoothstep(-.02,min(.22+.40*max(gN.y,0.),gB*.9+.02),gW>-9.?min(inn*2.2,mix(inn,max(gW,0.),.85)):inn);
     c*=mix(.45,1.,s);c+=uLA*exp(-inn*16.)*.10;
     c*=1.+.10*exp(-abs(inn-.5)*3.);
   }
@@ -597,7 +600,7 @@ void main(){
     const flaecheN = W * H, handy = Math.min(W, H) < 620, dpr = Math.round(Math.max(0.5, Math.min(roh, 2.5, Math.sqrt((handy ? 2.6e6 : 8.3e6) / flaecheN)) * guete.stufe) * 100) / 100;
     const frei = Math.min(H * 0.25, shell?.frei?.(canvas) || 0);
     if (!zwingen && W === L.W && H === L.H && dpr === L.dpr && frei === L.frei) return;
-    const s = Math.min(W / 7.5, H / 4.9), hochkant = H > W * 1.05;
+    const s = Math.min(W / 7.05, H / 4.6), hochkant = H > W * 1.05;
     Object.assign(L, { W, H, dpr, frei, s, hochkant, kx: W - K.VORAUS * s, boden: H * (hochkant ? 0.60 : 0.685) }); if (hochkant && H / s < 9) L.boden = H * 0.64;
     L.breit = W / s; L.hoch = H / s; L.links = L.kx / s; L.oben = L.boden / s; L.unten = L.hoch - L.oben; L.fo = Math.max(L.oben, L.unten) + 0.35;
     const pw = Math.round(W * dpr), ph = Math.round(H * dpr); if (canvas.width !== pw) canvas.width = pw; if (canvas.height !== ph) canvas.height = ph;
@@ -617,7 +620,18 @@ void main(){
   const kameraX = () => { const S = lauf(); return S ? S.x + (state.endet ? 0 : clamp(state.demo ? state.demo.rest : state.rest, 0, 1) * S.v / HZ) : 0; };
   // Ein Stück Seil von (x0, y0) nach (x1, y1)
   function seil(x0, y0, x1, y1, d, f, a = 1) { nimmT(B.klein.t); const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l * d, ny = (x1 - x0) / l * d, u = klUV[KL.voll]; viereck(x0 - nx, y0 - ny, x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, u[0], u[1], u[2], u[3], f[0] * a, f[1] * a, f[2] * a, a); }
-  const SEILFARBE = { eis: [0.10, 0.13, 0.19], dschungel: [0.23, 0.21, 0.08], meer: [0.09, 0.15, 0.17], salz: [0.30, 0.26, 0.22], neon: [0.13, 0.06, 0.15], morgen: [0.19, 0.22, 0.13] };
+  // Ein gemalter Strang (Kette, Liane, Tau, Kabel) von unten nach oben; er wiederholt
+  // sich und taucht weit oben in den Dunst der Welt.
+  function strang(W, x0, y0, x1, y1, f = 1) {
+    const bg = `${W.id}-dinge`, q = teilVon(bg, "strang"); if (!q) return; nimmT(B.tex.get(bg).t);
+    const l = Math.hypot(x1 - x0, y1 - y0) || 1, ex = (x1 - x0) / l, ey = (y1 - y0) / l, b = q.b * f / 2, stueck = q.h * f / 1.16, [u0, vo, u1, vu] = q.uv, dv = (vu - vo) / 1.16, v1 = vu - dv * 0.08;
+    for (let d = 0; d < l; d += stueck) {
+      const e = Math.min(l, d + stueck), a = (e - d) / stueck, ax = x0 + ex * d, ay = y0 + ey * d, bx = x0 + ex * e, by = y0 + ey * e, c = 1 - 0.32 * clamp((ay - 1.6) / 3.4, 0, 1);
+      viereck(bx - ey * b, by + ex * b, bx + ey * b, by - ex * b, ax + ey * b, ay - ex * b, ax - ey * b, ay + ex * b, u0, v1 - dv * a, u1, v1, c, c, c, 1);
+    }
+  }
+  // Wo der Strang am hängenden Ding ansetzt (Anteil der Breite) und wie dick er ist
+  const ANSATZ = { eis: [[-0.34, 0.34], 1], dschungel: [[-0.3, 0.22], 1], meer: [[0.22], 1], salz: [[-0.13, 0.15], 0.5], neon: [[-0.3, 0.36], 0.8], morgen: [[-0.45, 0.45], 0.8] };
   function schattenUnter(x, b, a = 0.5) { klein(KL.punkt, x, -0.05, b * 0.78, 0.17, 0, SCHWARZ, a); }
   const SCHWARZ = [0, 0, 0];
 
@@ -635,14 +649,13 @@ void main(){
     if (h.art === "breit") { schattenUnter(mx, h.w * 0.95); teil(bg, "breit", mx, -0.10, 1, { sx: h.w / 2.4, sy: 1, kehrt: r > 0.5 }); return; }
     if (h.art === "niedrig") { schattenUnter(mx, h.w * 0.9, 0.4); teil(bg, "niedrig", mx, -0.07, 1, { sy: 0.92 }); return; }
     if (h.art === "haenger") {
-      const t = teilVon(bg, "haenger"); if (!t) return; const w = Math.sin(state.zeit * 1.3 + r * 9) * 0.02, f = SEILFARBE[W.id], oben = 0.74 + t.h;
-      for (const q of W.id === "salz" || W.id === "meer" ? [0] : [-0.36, 0.36]) seil(mx + q * t.b * 0.8, L.fo + 0.3, mx + q * t.b * 0.8, oben - 0.12, W.id === "meer" ? 0.03 : 0.022, f);
-      if (W.id === "salz") for (const q of [-0.13, 0.13]) seil(mx + q, L.fo + 0.3, mx + q, oben - 0.1, 0.018, f);
+      const t = teilVon(bg, "haenger"); if (!t) return; const w = Math.sin(state.zeit * 1.3 + r * 9) * 0.02, oben = 0.74 + t.h, [wo, dick] = ANSATZ[W.id];
+      for (const q of wo) strang(W, mx + q * t.b, oben - 0.12, mx + q * t.b, L.fo + 0.3, dick);
       teil(bg, "haenger", mx, 0.74, 1, { w }); return;
     }
     if (h.art === "pendel") {
       const t = teilVon(bg, "pendel"); if (!t) return; const hoch = 5.2, w = Math.atan2(h.x - x - px, hoch), l = Math.hypot(h.x - x - px, hoch), kx = px, ky = 0.5; const ax = Math.sin(-w), ay = Math.cos(w);
-      seil(px + ax * -(t.h - 0.55), ky + ay * (t.h - 0.62), h.x - x, ky + hoch + (l - hoch), 0.028, SEILFARBE[W.id]); seil(h.x - x, ky + hoch, h.x - x, L.fo + 0.4, 0.028, SEILFARBE[W.id]);
+      { const sx = px - ax * (t.h - 0.62), sy = ky + ay * (t.h - 0.62), gx = h.x - x, gy = ky + hoch, z = (L.fo + 0.4 - sy) / Math.max(0.1, gy - sy); strang(W, sx, sy, sx + (gx - sx) * z, L.fo + 0.4); }
       schattenUnter(px, 0.7, 0.25); teil(bg, "pendel", kx + Math.sin(w) * 0.5, ky - Math.cos(w) * 0.5, 1, { w: -w * -1 }); return;
     }
     if (h.art === "renner") { const hopp = Math.abs(Math.sin(state.zeit * 11 + r * 5)) * 0.05; schattenUnter(px, 1.5, 0.45); teil(bg, "renner", px, -0.08 + hopp, 1, { w: Math.sin(state.zeit * 11 + r * 5) * 0.022 }); if (!state.endet) staubwolke(W, px + 0.8, 0.05, 0.5); }
@@ -687,15 +700,15 @@ void main(){
   // --- Die Kurierin ---
   const POSE = ["fahrt", "schnitt", "tief", "jubel", "sturz", "fall"];
   function maleKurierin(W) {
-    const S = lauf(); if (!S || state.flieht) return; const Z = state.zeit, seit = Z - state.poseSeit, k = weich(seit / 0.10), f = W.figur, fallend = state.pose >= 4;
+    const S = lauf(); if (!S) return; const Z = state.zeit, seit = Z - state.poseSeit, k = weich(seit / 0.10), f = W.figur, fallend = state.pose >= 4;
     let y = 0.10 + Math.sin(Z * 3.1) * 0.022, w = Math.sin(Z * 2.2) * 0.018 - 0.02, x = 0;
     if (state.pose === 1) { x += 0.05 * Math.sin(clamp(seit / 0.3, 0, 1) * Math.PI); w -= 0.05 * (1 - k); } if (state.pose === 3) y += 0.20 * Math.sin(clamp(seit / 0.8, 0, 1) * Math.PI);
     if (state.endet && state.pose === 4) { const u = Math.min(state.sturzZeit, 0.45); x = -0.75 * raus(u / 0.45); y = 0.1 + 0.55 * Math.sin(Math.min(1, u / 0.45) * 2.0); w = 0.25 * u / 0.45; }
     if (state.endet && state.pose === 5) { const u = Math.min(state.sturzZeit, 0.5); y = 0.1 - 3.2 * u * u - 0.3 * u; x = 0.6 * u; w = -0.5 * u; }
     if (!fallend) { klein(KL.punkt, x, -0.08, 0.72, 0.15, 0, SCHWARZ, 0.42); klein(KL.punkt, x - 0.05, 0.03, 0.62, 0.13, 0, [0.30, 0.92, 1], 0.55 + 0.1 * Math.sin(Z * 23), 1); }
-    const eins = (p, a) => { const o = { farbe: f, a, w }; if (p === "sturz" || p === "fall") teil("kurier", p, x, y + 0.02, 0.98, o); else teil("kurier", p, x + (p === "schnitt" ? 0.10 : p === "fahrt" ? -0.02 : p === "jubel" ? 0.08 : 0), y, 1, o); };
+    const eins = (p, a) => { const o = { farbe: f, a, w }; teil("kurier", p, x + (p === "schnitt" ? 0.10 : p === "fahrt" ? -0.02 : p === "jubel" ? 0.08 : 0), y, 1.12, o); };
     if (k < 1) eins(POSE[state.poseVor], 1); eins(POSE[state.pose], k);
-    if (!fallend) klein(KL.strich, x - 0.86 - 0.05 * Math.sin(Z * 31), y + 0.075, 0.34 + 0.06 * Math.sin(Z * 47), 0.055, Math.PI, [0.35, 0.9, 1], 0.9, 1);
+    if (!fallend) klein(KL.strich, x - 0.96 - 0.05 * Math.sin(Z * 31), y + 0.075, 0.34 + 0.06 * Math.sin(Z * 47), 0.055, Math.PI, [0.35, 0.9, 1], 0.9, 1);
   }
 
   function maleWelt(ziel, n, hier) {
@@ -704,7 +717,10 @@ void main(){
     const hh = L.fo + TIEF; T4[0] = 2 / L.breit; T4[1] = 2 / hh; T4[2] = L.links * T4[0] - 1; T4[3] = TIEF * T4[1] - 1; gl.uniform4fv(B.pBild.u.T, T4);
     // Hintergrund
     const H = B.tex.get(`${W.id}-hinten`), x0 = -L.links, x1 = K.VORAUS;
-    if (H) { const seit = state.weltAb.get(n) ?? 0, v = H.w / H.h, bh = Math.max(L.fo * 1.0, (L.breit + 2.4) / v), bb = bh * v, u0 = 0.02 + (Math.max(0, cam - seit) * 0.020 + 0.15) / bb, vo = 1 - L.fo / bh; nimmT(H.t); viereck(x0, L.fo, x1, L.fo, x1, 0, x0, 0, u0, vo, u0 + L.breit / bb, 1, 1, 1, 1, 1); }
+    if (H) { const seit = state.weltAb.get(n) ?? 0, v = H.w / H.h, bh = Math.max(L.fo * 1.0, (L.breit + 3.4) / v), bb = bh * v, platz = bb - L.breit - 0.1,
+      // Langsam nach links, erst recht, solange sie nur im Spiegel liegt; auf den
+      // Rand des Bilds läuft sie aus, statt je über ihn hinauszukommen.
+      ab = state.hierAb.get(n) ?? cam, weg = 0.007 * Math.max(0, Math.min(cam, ab) - seit) + 0.021 * Math.max(0, cam - ab), u0 = (0.05 + platz * (1 - Math.exp(-weg / platz))) / bb, vo = 1 - L.fo / bh; nimmT(H.t); viereck(x0, L.fo, x1, L.fo, x1, 0, x0, 0, u0, vo, u0 + L.breit / bb, 1, 1, 1, 1, 1); }
     if (state.schau.has(n)) { leeren(); const hy = Math.round(TIEF / hh * ziel.h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, hy, ziel.w, ziel.h - hy); maleSchau(W, n, cam); leeren(); gl.disable(gl.SCISSOR_TEST); }
     malePinguin(W, n, cam);
     // Dunst: Vor ihm stehen die Hindernisse frei.
@@ -767,14 +783,17 @@ void main(){
     const p = B.pGanz, WA = weltVon(vorn), WB = weltVon(hint), cam = kameraX(); gl.useProgram(p.p);
     const tx = [ziele[0].t, ziele[1].t, B.tex.get(`${WA.id}-boden`)?.t || B.klein.t, B.tex.get(`${WB.id}-boden`)?.t || B.klein.t, B.rausch.t]; tx.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); });
     const sx = state.kickX, sy = state.kickY;
-    gl.uniform4f(p.u.uG, L.breit, L.hoch, -L.links + sx, L.oben + sy); gl.uniform4f(p.u.uF, L.fo, TIEF, 1 / (L.s * L.dpr), 0); gl.uniform2f(p.u.uP, canvas.width, canvas.height); gl.uniform1f(p.u.uZ, Z % 600); gl.uniform1f(p.u.uCam, cam % 400);
+    gl.uniform4f(p.u.uG, L.breit, L.hoch, -L.links + sx, L.oben + sy); gl.uniform4f(p.u.uF, L.fo, TIEF, 1 / (L.s * L.dpr), L.hochkant ? 1.55 : 1.12); gl.uniform2f(p.u.uP, canvas.width, canvas.height); gl.uniform1f(p.u.uZ, Z % 600); gl.uniform1f(p.u.uCam, cam % 400);
     gl.uniform1f(p.u.uFr, state.franse); gl.uniform1f(p.u.uPuls, S.ladung >= 1 && !ruhig() ? Math.sin(Z * 5) : 0);
     uS.fill(0);
     if (F) rissSetzen(0, F.r, 1, F.wuchs);
     else {
       const fein = clamp(state.demo ? state.demo.rest : state.rest, 0, 1); let i = 0;
       for (const r of [S.riss, S.alt2]) { if (!r) continue; const t = S.tick - r.t0 + fein, o = kern.weite(r, t); if (o > 0) { const feder = ruhig() ? 0 : Math.exp(-t * 0.13) * Math.sin(t * 0.55) * 0.16; rissSetzen(i, r, clamp(o * (1 + feder), 0, 1.2)); i += 1; } }
-      if (finger && finger.L > 0.12) rissSetzen(2, { ax: finger.ax, ay: finger.ay, bx: finger.bx, by: finger.by, b: Math.min(0.16, finger.L * 0.10), nr: finger.nr }, 1);
+      // Ist die Welt mürbe, läuft ein Haarriss von Rand zu Rand – dort reisst sie.
+      const muerb = state.franse > 0.8 && !S.aus && (S.kipp < 2 || S.dinge.some((h) => h.art === "ende" && h.x - S.x < 10)) && !(finger && finger.L > 0.12) ? (Z - state.muerbeSeit) % 1.9 : -1;
+      if (muerb >= 0 && muerb < 1.25 && !state.stumm) { const a = -L.links - 0.4, b = K.VORAUS + 0.4, y = 1.9, u = raus(muerb / 0.55), v = weich((muerb - 0.6) / 0.6); rissSetzen(2, { ax: a + cam, ay: y - 0.35, bx: lerp(a, b, u) + cam, by: lerp(y - 0.35, y + 0.25, u), b: 0.11 * (1 - v), nr: 333 }, 1 - v); }
+      else if (finger && finger.L > 0.12) rissSetzen(2, { ax: finger.ax, ay: finger.ay, bx: finger.bx, by: finger.by, b: Math.min(0.16, finger.L * 0.10), nr: finger.nr }, 1);
     }
     gl.uniform4fv(p.u.uR, uR); gl.uniform4fv(p.u.uS, uS);
     gl.uniform3fv(p.u.uLA, WA.licht); gl.uniform3fv(p.u.uLB, WB.licht); gl.uniform3f(p.u.uDA, ...WA.figur); gl.uniform3f(p.u.uDB, ...WB.figur);
@@ -847,7 +866,7 @@ void main(){
       const W = weltVon(n), im = Z2.bild.get(`${W.id}-hinten`), h = L.fo * s; q.fillStyle = `rgb(${W.dunst.slice(0, 3).map((v) => Math.round(v * 200)).join(",")})`; q.fillRect(0, -h, L.W, h);
       if (im) { const w = Math.max(L.W * 1.25, h * im.width / im.height), u = -((cam * 0.02 * s) % (w - L.W || 1)); q.drawImage(im, u, -w * im.height / im.width, w, w * im.height / im.width); }
       for (const h2 of S.dinge) { if ((hier ? kern.hierHat(S, h2) : !kern.hierHat(S, h2)) === false) continue; const x = kern.ort(h2, cam) - cam, m = h2.geht ? x : x + h2.w / 2, b = `${W.id}-dinge`; if (x > K.VORAUS + 3 || x + h2.w < -L.links - 3) continue; if (h2.art === "ende") { for (let i = 0; i < 12; i += 1) teil2(b, i % 2 ? "wand" : "breit", x + i * 1.4, 0, 1.1); } else if (h2.loch) teil2(b, "loch", m, -0.35, (h2.w + 0.4) / 2.1); else teil2(b, h2.art, m, h2.art === "haenger" ? 0.74 : 0, 1, h2.art === "wand" ? h2.w : 1); }
-      if (!state.flieht) teil2("kurier", POSE[state.pose], 0, 0.1);
+      teil2("kurier", POSE[state.pose], 0, 0.1);
     };
     const beide = (hier) => {   // oben die eine, unten als Spiegelbild die andere
       const n = S.welt; q.save(); q.beginPath(); q.rect(0, 0, L.W, L.boden); q.clip(); q.translate(0, L.boden); welt2(hier ? n : n + 1, hier); q.restore();
@@ -884,7 +903,7 @@ void main(){
         ton("riss.schnitt", { laut: 0.75 + 0.04 * L, hoehe: clamp(1.22 - L * 0.055, 0.8, 1.25) }, 0);
       } else if (e.art === "zu") { if (state.pose !== 3) pose(0); if (!S.riss) ton("riss.zu", { laut: 0.35 }, 60); }
       else if (e.art === "hinein") ton("riss.hinein", { laut: 0.5 }, 120);
-      else if (e.art === "voll") { ton("riss.voll", { laut: 0.7 }, 0); zittern([8, 30, 8]); }
+      else if (e.art === "voll") { state.muerbeSeit = state.zeit + 0.35; ton("riss.voll", { laut: 0.7 }, 0); zittern([8, 30, 8]); }
       else if (e.art === "durch") {
         if (e.eng) { zahl(`+${K.BONUS_KNAPP}`, 0.5, 2.1, 0.62, 0.8); ton("riss.knapp", { laut: 0.55, hoehe: 1 + 0.03 * (S.knapp % 5) }, 0); zittern(14); ruck(0.4); for (let i = 0; i < 9; i += 1) neuTeil(2, KL.strich, 0.1, 0.3 + Zf(), -2 - 3 * Zf(), 1.5 * Zf(), 0.4, 0.045, drueben.licht, 1, 3); }
       } else if (e.art === "kipp") kippBild(S, e);
@@ -897,7 +916,7 @@ void main(){
   const KIPP_DAUER = 0.62;
   function kippBild(S, e) {
     const n = S.welt, alt = weltVon(n - 1), neu = weltVon(n);
-    state.weltAb.set(n + 1, S.x); ladeWelt(n + 1).then(() => { if (!state.demo && lauf() === S) ladeWelt(S.welt + 2); });
+    state.weltAb.set(n + 1, S.x); state.hierAb.set(n, S.x); ladeWelt(n + 1).then(() => { if (!state.demo && lauf() === S) ladeWelt(S.welt + 2); });
     if (state.stumm) { state.spiegel = 1; state.flip = null; return; }
     state.flip = { r: { ...e.r, b: 0.6, nr: 500 + n }, t0: state.zeit, wuchs: 0 }; state.schau.clear(); state.pinguin.clear(); planen(n, S.x);
     kantenFunken({ ...e.r, b: 0.5 }, ruhig() ? 10 : 46, neu.licht, 1.8); pose(3); halt(0.09); ruck(1.4); zittern([20, 30, 45]);
@@ -1021,7 +1040,7 @@ void main(){
   }
   // Alles, was nur zum Bild gehört, auf Anfang
   function bildNeu(S) {
-    Object.assign(state, { kick: 0, kickX: 0, kickY: 0, blitz: 0, spiegel: 1, flip: null, pose: 0, poseVor: 0, poseSeit: -9, halt: 0, franse: 0, sturzZeit: 0, bruch: 0, weltAb: new Map([[0, 0], [1, 0]]), schau: new Map(), pinguin: new Map(), plan: null });
+    Object.assign(state, { kick: 0, kickX: 0, kickY: 0, blitz: 0, spiegel: 1, flip: null, pose: 0, poseVor: 0, poseSeit: -9, halt: 0, franse: 0, sturzZeit: 0, bruch: 0, weltAb: new Map([[0, 0], [1, 0]]), hierAb: new Map([[0, 0]]), schau: new Map(), pinguin: new Map(), plan: null });
     if (state.scherben) { B.gl?.deleteTexture(state.scherben.t); state.scherben = null; } for (const p of TEILE) p.leben = 0; zahlen = []; finger = null; planen(S.welt, S.x);
   }
 
