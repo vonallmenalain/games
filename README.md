@@ -10622,9 +10622,20 @@ Ausholen und kurz danach. Ab der dritten kommen auch drei Kugeln zugleich.
 
 **Der Strahl** ist der Höhepunkt jedes Kampfs: Sind die vier Kerne weg, brennt der letzte im
 Kopf selbst los. Nur sein eigener Dauerstrahl zerstört ihn: Halten fängt ihn mit den Händen auf,
-und die Kugel aus Licht wächst, bis sie nach 1,7 s voll ist. Dann muss sie weg, zurück ins Auge.
-Wer sofort loslässt, trifft perfekt; zu früh losgelassen reicht sie nicht, und länger als
-0,8 s darüber hinaus zerreisst sie ihn. Wer nicht hält, ist nach 0,9 s am Ende.
+und die Kugel aus Licht wächst, bis sie voll ist. Dann muss sie weg, zurück ins Auge. Wer sofort
+loslässt, trifft perfekt; wer zu früh loslässt, verwundet das Auge nur und muss noch einmal
+halten; ein blosses Tippen verpufft. Fängt ihn niemand auf, stemmt sich der Lichtbogen dagegen und wird zurückgedrängt
+(`strahlWehr`), bis der Strahl den Wächter erreicht. Wie streng er ist, steht in `STRAHL`:
+
+| Koloss | voll nach | der Bogen hält | volle Kugel halten |
+| --- | --- | --- | --- |
+| der erste | 1,3 s | 3,5 s | 2,5 s, dann fliegt sie von selbst zurück (Kraft 1) |
+| zweiter und dritter | 1,5 s | 1,7 s | 1,4 s, dann zerreisst sie ihn |
+| ab dem vierten | 1,7 s | 0,9 s | 0,8 s, dann zerreisst sie ihn |
+
+Halten statt wischen ist hier neu, und erraten kann man es nicht. Darum steht es da
+(`ratTakt`: «Drücken und halten!», «Weiter halten …», «Jetzt loslassen!»), bis man den Strahl
+zweimal voll zurückgeworfen hat. Wer an ihm scheitert, liest auf der Tafel, was gefehlt hat.
 
 **Punkte.** 10, 20 oder 30 je Treffer nach seiner Kraft, 10 für jeden Kern dahinter,
 50 für einen gestürzten Koloss (je Runde 50 mehr).
@@ -10647,12 +10658,14 @@ Gemessen mit dem eingebauten Spieler (je 32 Läufe; Mitte):
 | | Dauer | Punkte |
 | --- | --- | --- |
 | nichts tun, nur aufladen | 6 s | 0 |
-| blind tippen | 27 s | 80 |
-| blind wischen | 22 s | 70 |
-| Neuling | 40 s | 260 |
-| geübt | 98 s | 890 |
+| blind tippen | 31 s | 80 |
+| blind wischen | 23 s | 70 |
+| Neuling | 39 s | 260 |
+| geübt | 97 s | 890 |
 | Könner | 170 s | 2100 |
-| fast fehlerlos | 338 s | 5760 |
+| fast fehlerlos | 337 s | 5760 |
+
+Der eingebaute Spieler weiss, dass er den Strahl halten muss. Ob ein Mensch das merkt, misst er nicht.
 
 **Der Übergang.** Fällt ein Koloss, hüllt Staub das Bild ein, und darin steht schon der
 Umriss des nächsten (`ahnen`): ein Grollen, ein Wetterleuchten hinter ihm, dann
@@ -10670,7 +10683,7 @@ liegen als eigene Ebenen dahinter, hoch und quer getrennt; `-g` sind die Fassung
 Bildschirme. Die Wolken und das Wasser vor den Beinen sind dasselbe Himmelsbild
 noch einmal. Lahmt ein Gerät, sinkt die Auflösung von selbst (`guete`).
 
-**Aufgezeichnet** werden Züge, keine Fingerspur (`fassung: "z2"`): a ist Schritt × 4096
+**Aufgezeichnet** werden Züge, keine Fingerspur (`fassung: "z3"`): a ist Schritt × 4096
 + Nummer, c die Art (Finger auf, Stoss, Finger weg) × 2048 + die Richtung in ganzen Grad
 (`packe`), b im Multiplayer der Zug davor. Der erste Zug nennt die Höhe des
 Wächters, denn hoch und quer stehen die Kerne anders. Der Kern zwischen `KERN-ANFANG` und

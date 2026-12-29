@@ -7,7 +7,8 @@
  * nur loslässt, dorthin, woher die Kugel kam. Berührt sie in diesem Augenblick
  * den Lichtbogen vor ihm, oder ist die Ladung voll, trifft sie doppelt so hart,
  * mit beidem zusammen dreifach. Sind alle Kerne tot, feuert das Auge seinen
- * Dauerstrahl: Den fängt man mit Halten auf und schleudert ihn zurück.
+ * Dauerstrahl: Den fängt man mit Halten auf und schleudert ihn zurück. Beim
+ * ersten Koloss ist er gutmütig, und das Spiel sagt, was zu tun ist.
  *
  *   Kern      rechnet in festen Schritten (60 je Sekunde), kennt nur Saat und
  *             Eingaben; daraus entstehen Wiedergabe, Turnier und Prüfung.
@@ -41,7 +42,6 @@
       AUF: 104, AUF1: 70,   // ein Koloss steht auf
       FALL: 216,            // und bricht zusammen
       SAMMELN: 104, ZIELEN: 34, BRENNEN: 430, LUFT: 84, // der Strahl
-      GLUT: 104, UEBER: 48, GENAU: 17, BRAND: 54,       // auffangen bis voll, so lange hält man ihn dann noch, so rasch ist genau, so lange hält man ihn ungeschützt aus
       PUNKT: 10, KOLOSS: 50,
       HART: 2,              // so viel Kraft hält ein Kern aus, ab der zweiten Runde eine mehr
       SEHWEITE: 26,         // bis zu diesem Wurf zeigt das Licht, wohin die Kugel fliegt
@@ -196,28 +196,34 @@
     }
 
     // --- Der Strahl ----------------------------------------------------------
+    // glut: auffangen bis voll, genau: so rasch danach ist perfekt, ueber: so lange hält man
+    // ihn dann noch, brand: so lange hält der Lichtbogen ihn ab, wenn niemand ihn auffängt.
+    // Beim ersten Koloss lernt man ihn kennen: Dort bleibt viel Zeit, und wer nicht
+    // loslässt, dem fliegt er von selbst zurück (selbst).
+    const STRAHL = [{ glut: 78, genau: 30, ueber: 150, brand: 210, selbst: true }, { glut: 92, genau: 22, ueber: 84, brand: 100, selbst: false }, { glut: 104, genau: 17, ueber: 48, brand: 54, selbst: false }];
+    const strahlArt = (S) => STRAHL[S.nr === 0 ? 0 : S.nr < 3 ? 1 : 2];
     // Das Auge feuert durchgehend. Wer hält, fängt den Strahl mit den Händen auf;
     // die Kugel aus Licht wächst, bis sie voll ist. Dann muss sie weg, zurück ins Auge –
-    // zu früh losgelassen, reicht sie nicht, zu lange gehalten, zerreisst sie dich.
+    // zu früh losgelassen, reicht sie nicht (ein blosses Tippen verpufft), zu lange gehalten, zerreisst sie dich.
     function strahlSchritt(S) {
-      const B = S.strahl; B.t += 1; const voll = K.SAMMELN + K.ZIELEN;
+      const B = S.strahl, M = strahlArt(S); B.t += 1; const voll = K.SAMMELN + K.ZIELEN;
       if (B.t === K.SAMMELN) melde(S, "zielt", {}); if (B.t === voll) melde(S, "feuert", {});
       B.an = B.t >= voll; B.x = S.wx + 12 * Math.sin(B.t / 34); B.haelt = B.an && !B.schuss && S.druck >= 0 && S.zeit >= S.frei;
-      const Q = B.schuss; if (Q) { Q.t += 1; if (Q.t >= Q.T) { B.schuss = null; if (Q.trifft) { B.wunde += Q.macht; if (B.wunde >= 0.999) { ausbrennen(S, Q.kraft); return; } melde(S, "strahltreffer", { macht: Q.macht }); } } }
+      const Q = B.schuss; if (Q) { Q.t += 1; if (Q.t >= Q.T) { B.schuss = null; if (Q.trifft) { B.wunde += Q.macht; if (B.wunde >= 0.999) { ausbrennen(S, Q.kraft, Q.voll); return; } melde(S, "strahltreffer", { macht: Q.macht }); } } }
       if (!B.an) return;
-      if (B.haelt) { B.brand = Math.max(0, B.brand - 1 / 140); if (B.glut < 1) { B.glut = Math.min(1, B.glut + 1 / K.GLUT); if (B.glut >= 0.9999) { B.glut = 1; B.ueber = 0; melde(S, "voll", {}); } } else { B.ueber += 1; if (B.ueber > K.UEBER) { ende(S, "zuviel"); return; } } }
-      else if (!B.schuss) { B.brand = Math.min(1, B.brand + 1 / K.BRAND); if (B.brand >= 0.9999) { ende(S, "strahl"); return; } }
+      if (B.haelt) { B.brand = Math.max(0, B.brand - 1 / 140); if (B.glut < 1) { B.glut = Math.min(1, B.glut + 1 / M.glut); if (B.glut >= 0.9999) { B.glut = 1; B.ueber = 0; melde(S, "voll", {}); } } else { B.ueber += 1; if (B.ueber > M.ueber) { if (!M.selbst) { ende(S, "zuviel"); return; } strahlStoss(S, 0, 1); S.druck = S.zeit; } } }
+      else if (!B.schuss) { B.brand = Math.min(1, B.brand + 1 / M.brand); if (B.brand >= 0.9999) { ende(S, "strahl"); return; } }
       if (B.t >= voll + K.BRENNEN) { B.t = K.SAMMELN - K.LUFT; B.mal += 1; B.an = B.haelt = false; melde(S, "strahlAus", {}); }
     }
-    function strahlStoss(S, p) {
-      const B = S.strahl, w = richtung(p); S.druck = -1; S.voll = false; if (S.zeit < S.frei) return;
-      if (B.schuss || B.glut < 0.12) { S.frei = S.zeit + 6; melde(S, "stoss", { winkel: w, kraft: 0, voll: false, genau: false }); return; }
-      const kraft = B.glut >= 1 ? (B.ueber <= K.GENAU ? 3 : 2) : 1, trifft = w === null || Math.abs(w) <= 45 || Math.abs(w) > 105; S.frei = S.zeit + 10;
-      B.schuss = { t: 0, T: 24, macht: B.glut >= 1 ? 1 : B.glut * 0.85, kraft, trifft, w: w ?? 0 }; B.glut = 0; B.ueber = 0; if (!trifft) S.daneben += 1; melde(S, "stoss", { winkel: trifft ? null : w, kraft, voll: kraft > 1, genau: kraft > 2, strahl: true });
+    function strahlStoss(S, p, nur = 3) {
+      const B = S.strahl, M = strahlArt(S), w = richtung(p); S.druck = -1; S.voll = false; if (S.zeit < S.frei) return;
+      if (B.schuss || B.glut < 0.25) { if (!B.schuss) B.glut = 0; S.frei = S.zeit + 6; melde(S, "stoss", { winkel: w, kraft: 0, voll: false, genau: false }); return; }
+      const kraft = Math.min(nur, B.glut >= 1 ? (B.ueber <= M.genau ? 3 : 2) : 1), trifft = w === null || Math.abs(w) <= 45 || Math.abs(w) > 105; S.frei = S.zeit + 10;
+      B.schuss = { t: 0, T: 24, macht: B.glut >= 1 ? 1 : B.glut * 0.85, voll: B.glut >= 1, kraft, trifft, w: w ?? 0 }; B.glut = 0; B.ueber = 0; if (!trifft) S.daneben += 1; melde(S, "stoss", { winkel: trifft ? null : w, kraft, voll: kraft > 1, genau: kraft > 2, strahl: true });
     }
-    function ausbrennen(S, kraft) {
+    function ausbrennen(S, kraft, voll) {
       S.kerne[4].heil = false; S.kerne[4].seit = S.zeit; S.treffer += 1; S.nachKraft[kraft] += 1; const bonus = K.KOLOSS * (1 + Math.floor(S.nr / 3)), p = K.PUNKT * kraft; S.punkte += p + bonus; S.kolosse += 1; S.halt = 9;
-      melde(S, "ausgebrannt", { kern: 4, punkte: p + bonus, kraft }); S.phase = "fall"; S.seit = 0; S.strahl = null; S.lader = []; S.kugeln = []; S.schild = null; S.tentakel = []; melde(S, "fall", { nr: S.nr });
+      melde(S, "ausgebrannt", { kern: 4, punkte: p + bonus, kraft, voll }); S.phase = "fall"; S.seit = 0; S.strahl = null; S.lader = []; S.kugeln = []; S.schild = null; S.tentakel = []; melde(S, "fall", { nr: S.nr });
     }
     function ende(S, grund, kugel = null) { S.aus = true; S.grund = grund; melde(S, "ende", { grund, kugel }); }
 
@@ -318,7 +324,7 @@
       P.plan.delete(key(k)); los(p); return aus;
     }
 
-    return { HZ, K, TU, KOLOSSE, fallDauer, stellung, GUETE, MITTE, GRAD, neuerLauf, schritt, tu, art, bahn, radius, g, flug, laden, zorn, zielWinkel, weg, kernOrt, kolossVon, heile, offen, verstellt, geladen, bogen, fern, zielen, packe, richtung, vorschau, streu, pilot, pilotNeu };
+    return { HZ, K, TU, KOLOSSE, fallDauer, stellung, GUETE, MITTE, GRAD, neuerLauf, schritt, tu, art, bahn, radius, g, flug, laden, zorn, zielWinkel, weg, kernOrt, kolossVon, heile, offen, verstellt, geladen, bogen, fern, zielen, packe, richtung, vorschau, streu, strahlArt, pilot, pilotNeu };
   })();
   // KERN-ENDE
 
@@ -718,6 +724,14 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     let Y = y0; for (let i = 1; i < 60 && !frei(Y); i += 1) Y = y0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * h * 0.4; if (!frei(Y)) { e.remove(); return; }
     zahlen.push({ e, x: x0, y: Y, b, h }); e.style.left = `${x0}px`; e.style.top = `${Y}px`; e.addEventListener("animationend", () => e.remove()); window.setTimeout(() => e.remove(), 2600);
   }
+  // Was der Strahl will, steht da, bis man ihn zweimal voll zurückgeworfen hat; wer an ihm scheitert, liest es wieder.
+  const GELERNT = "lernapp.goliath.strahl"; let ratEl = null, ratStufe = 0, ratSeit = 0, gelernt = 0; try { gelernt = Number(localStorage.getItem(GELERNT)) || 0; } catch { /* ohne Speicher eben jedes Mal */ }
+  const RAT = ["", "Drücken und halten!", "Weiter halten …", "Jetzt loslassen!"];
+  function lernen(n) { gelernt = n; try { localStorage.setItem(GELERNT, String(n)); } catch { /* ohne Speicher eben jedes Mal */ } }
+  function ratTakt(S) {
+    const B = state.phase === "spiel" && !state.endet && !state.autopilot && gelernt < 2 && S.phase === "strahl" ? S.strahl : null, n = !B || B.schuss || B.t < 20 ? 0 : S.druck < 0 ? 1 : B.glut >= 1 ? 3 : 2;
+    if (n === ratStufe) return; ratStufe = n; ratSeit = state.zeit; if (!ratEl) return; if (n) ratEl.textContent = RAT[n]; ratEl.classList.toggle("gol-an", n > 0); ratEl.classList.toggle("gol-jetzt", n === 3);
+  }
   const NAMEN = ["Titan", "Leviathan", "Kristallkönigin"];
   function nameZeigen(S) { if (!nameEl || state.stumm || state.demo) return; nameEl.textContent = NAMEN[S.koloss]; nameEl.style.setProperty("--n", String(NAMEN[S.koloss].length)); nameEl.classList.remove("gol-an"); void nameEl.offsetWidth; nameEl.classList.add("gol-an"); }
 
@@ -756,11 +770,11 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
       else if (e.was === "zielt") ton("goliath.laden", { laut: 0.6, hoehe: 1.5 });
       else if (e.was === "feuert") { ton("goliath.strahlstart", { laut: 1 }); beben(16); welle(...kernSicht(S, 4), 1, 1.1); if (!ruhig()) kamera.blitz = 0.22; }
       else if (e.was === "strahlAus") { ton("goliath.strahlaus", { laut: 0.6 }); }
-      else if (e.was === "ausgebrannt") { const [x, y] = kernSicht(S, 4); ton("goliath.ausgebrannt", { laut: 1 }); kids()?.vibrate?.([30, 40, 90]); beben(30); welle(x, y, 1.8, 0.8); if (!ruhig()) { kamera.blitz = 0.3; kamera.saum = 0.015; } kamera.zoom = 1.03; kernBruch(S, 4, 1.5); knall(x, y, 330, S, { n: 50 }); wegbrechen(x, y, S.koloss, 12, 1.2); hitze[4] = 1; zahl(e.kraft > 2 ? `Perfekt +${e.punkte}` : `+${e.punkte}`, 960, y + 300, true, e.kraft > 2); }
+      else if (e.was === "ausgebrannt") { if (state.phase === "spiel" && !state.autopilot && e.voll && e.kraft > 1 && gelernt < 2) lernen(gelernt + 1); const [x, y] = kernSicht(S, 4); ton("goliath.ausgebrannt", { laut: 1 }); kids()?.vibrate?.([30, 40, 90]); beben(30); welle(x, y, 1.8, 0.8); if (!ruhig()) { kamera.blitz = 0.3; kamera.saum = 0.015; } kamera.zoom = 1.03; kernBruch(S, 4, 1.5); knall(x, y, 330, S, { n: 50 }); wegbrechen(x, y, S.koloss, 12, 1.2); hitze[4] = 1; zahl(e.kraft > 2 ? `Perfekt +${e.punkte}` : `+${e.punkte}`, 960, y + 300, true, e.kraft > 2); }
       else if (e.was === "fall") { fallNr = 0; tentakel.forEach((T) => { T.weg = T.weg || 0.001; }); }
       else if (e.was === "auf") kolossDa(S);
       else if (e.was === "kampf") { if (S.nr) ton("goliath.bruellen", { laut: 0.9, hoehe: [0.9, 0.75, 1.5][S.koloss] }); }
-      else if (e.was === "ende") schluss(S, e);
+      else if (e.was === "ende") { if (state.phase === "spiel" && !state.autopilot && e.grund !== "kugel" && gelernt) lernen(0); schluss(S, e); }
     }
     S.ereignis.length = 0;
   }
@@ -865,7 +879,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     const H = held, t = state.zeit, B = S.phase === "strahl" ? S.strahl : null, haelt = S.druck >= 0, seit = t - H.stoss, rest = haelt ? kl(kern.geladen(S)) : 0; H.ladung = B ? B.glut : rest;
     // Wo die Hände hinwollen, von der Schultermitte aus
     let L = [-37 - 2 * Math.sin(t * 1.1), 50], R = [37, 50], neig = 0.008 * Math.sin(t * 0.7), duck = 0.004 * Math.sin(t * 1.6), f = 190, d = 22;
-    const z = ruhig() ? 0 : (B ? 1.2 + 2.6 * B.glut + (B.ueber > 0 ? 3 * B.ueber / K.UEBER : 0) : 0.5 + 1.1 * rest); const zuck = () => (zufaellig() - 0.5) * 2 * z;
+    const z = ruhig() ? 0 : (B ? 1.2 + 2.6 * B.glut + (B.ueber > 0 ? 3 * kl(B.ueber / kern.strahlArt(S).ueber) : 0) : 0.5 + 1.1 * rest); const zuck = () => (zufaellig() - 0.5) * 2 * z;
     if (B && haelt && !B.schuss && B.t > K.SAMMELN - 30) { const q = 17 + 12 * B.glut; L = [-q + zuck(), -52 - 4 * B.glut + zuck()]; R = [q + zuck(), -52 - 4 * B.glut + zuck()]; duck = 0.03 + 0.05 * (B.haelt ? 1 : 0) + 0.03 * B.glut; f = 420; d = 34; neig = zuck() * 0.004; }
     else if (seit < (H.kraft ? 0.26 : 0.16)) { const s = Math.sin(H.w), c = Math.cos(H.w), a = 58, b = H.kraft ? 9 : 15; L = [s * a - c * b, -c * a - s * b]; R = [s * a + c * b, -c * a + s * b]; neig = 0.16 * H.w; duck = -0.035; f = 1700; d = 62; }
     else if (S.zeit < S.frei) { L = [-26, 47]; R = [26, 47]; duck = 0.05; neig = -0.03; } // ins Leere gestossen: Er muss sich erst fangen
@@ -900,12 +914,14 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   // Die Kraft zwischen den Händen: wächst beim Halten, flackert, wenn sie voll ist
   function kraftMalen(S) {
     const H = held, B = S.phase === "strahl" ? S.strahl : null, u = H.ladung, m = heldMass(), t = state.zeit, [x, y] = H.orb; if (S.aus && state.endet) return; if (S.druck < 0 || (!B && u < 0.02) || (B && (B.schuss || !B.haelt))) return;
-    const voll = u >= 1, F = B ? farbe(S).kern.map((v, i) => misch(v, LICHT[i], 0.25 + 0.6 * u)) : LICHT, puls = voll && !ruhig() ? 1 + 0.14 * Math.sin(t * 41) + 0.07 * Math.sin(t * 73) : 1, r = (B ? 11 + 18 * u + 10 * kl(B.ueber / K.UEBER) : 6 + 11 * u) * m * puls;
+    const voll = u >= 1, F = B ? farbe(S).kern.map((v, i) => misch(v, LICHT[i], 0.25 + 0.6 * u)) : LICHT, puls = voll && !ruhig() ? 1 + 0.14 * Math.sin(t * 41) + 0.07 * Math.sin(t * 73) : 1, r = (B ? 11 + 18 * u + 10 * kl(B.ueber / kern.strahlArt(S).ueber) : 6 + 11 * u) * m * puls;
     rund("vorn", x, y, r * 2.8, A.GLOW, 0, F, 0.4 + 0.12 * u, 0, 0); rund("vorn", x, y, r / 0.46, A.KUGEL, t * 2.2, F, 0.9, 2, t * 5); rund("vorn", x, y, r * 1.1, A.GLOW, 0, [1, 1, 1], 0.5 + 0.3 * u, 0, 0); if (u > 0.4) rund("vorn", x, y, r * (voll ? 5.5 : 3.5), A.STERN, 0, F, voll ? 0.5 : 0.25 * u, 0, 0);
     if (u > 0.55) for (let i = 0; i < (voll ? 3 : 1); i += 1) { const s = Math.floor(t * 17) + i * 7.3, w = (s * 2.399) % 6.283, l = r * (2.1 + 1.6 * ((s * 0.618) % 1)); setz("vorn", x + Math.cos(w) * l * 0.6, y + Math.sin(w) * l * 0.6, Math.cos(w) * l * 0.6, Math.sin(w) * l * 0.6, -Math.sin(w) * l * 0.35, Math.cos(w) * l * 0.35, A.BLITZ, s % 9, F, ruhig() ? 0.4 : 0.9, 0); }
   }
+  // Fängt niemand den Strahl auf, stemmt sich der Lichtbogen dagegen und wird zurückgedrängt, bis er am Wächter ist
+  const strahlWehr = (S) => kern.bogen(S) * misch(1, 0.3, S.strahl.brand);
   function bogenMalen(S, LF) {
-    const H = held, b = kern.bogen(S), u = H.ladung; if (H.bogen > 0.02 && S.phase !== "strahl") setz("vorn", S.wx, S.wy, b * 1.35, 0, 0, b * 1.35, A.BOGEN, 0.3, LF, H.bogen, 0.15 + 0.6 * u + 0.25 * H.blitz, 1.2 * sanft(0, 0.5, H.bogen), 0, 0.9 * H.blitz);
+    const H = held, b = kern.bogen(S), u = H.ladung, B = S.phase === "strahl" ? S.strahl : null; if (B?.an && !B.haelt && !B.schuss) { const R = strahlWehr(S), v = B.brand, z = ruhig() ? 1 : 0.85 + 0.3 * zufaellig(); setz("vorn", S.wx, S.wy, R * 1.35, 0, 0, R * 1.35, A.BOGEN, 0.4, LF.map((c, i) => misch(c, farbe(S).kern[i], 0.7 * v)), (1 - 0.35 * v) * z, 0.9, 1.1, 0, 0.7); } if (H.bogen > 0.02 && S.phase !== "strahl") setz("vorn", S.wx, S.wy, b * 1.35, 0, 0, b * 1.35, A.BOGEN, 0.3, LF, H.bogen, 0.15 + 0.6 * u + 0.25 * H.blitz, 1.2 * sanft(0, 0.5, H.bogen), 0, 0.9 * H.blitz);
     for (const q of stoesse) { const v = q.t / q.d, e = 1 - (1 - v) * (1 - v), R = b * (q.kraft ? misch(0.45, 1.5 + 0.35 * q.kraft, e) : misch(0.4, 1.05, e)), a = (1 - v) * (q.kraft ? 0.5 + 0.12 * q.kraft : 0.4), F = q.kraft > 2 ? GOLD : LF; setz("vorn", S.wx, S.wy - 30, R * 1.35, 0, 0, R * 1.35, A.BOGEN, 0.7, F, a, q.kraft ? 0.4 + 0.2 * q.kraft : 0.1, 0.55 + 0.12 * q.kraft, q.w, 0.3 * q.kraft); }
   }
 
@@ -1114,7 +1130,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
         const Q = B.schuss, dick = 46 * (1 + 0.1 * Math.sin(t * 43)), [hx, hy] = held.orb, balken = (x1, y1, x2, y2, d, ende2, F) => { const dx = x2 - x1, dy = y2 - y1, n = Math.hypot(dx, dy) || 1; setz("vorn", (x1 + x2) / 2, (y1 + y2) / 2, dx / 2, dy / 2, -dy / n * d, dx / n * d, A.STRAHL, x1 * 0.01, F, 1, n, ende2); };
         if (Q) { // was du gefangen hast, schiebt den Strahl vor sich her, bis es ins Auge schlägt
           const F = Q.kraft > 2 ? GOLD : LICHT, u2 = kl(Q.t / Q.T), v = u2 * u2 * (3 - 2 * u2), a = Q.w * Math.PI / 180, zx = Q.trifft ? ex : hx + Math.sin(a) * 1500, zy = Q.trifft ? ey : hy - Math.cos(a) * 1500, x = misch(hx, zx, v), y = misch(hy, zy, v), g = 0.7 + 0.35 * Q.kraft; if (Q.trifft) balken(ex, ey, x, y, dick, 0, f.kern); balken(hx, hy, x, y, dick * g, 0, F); rund("vorn", x, y, 130 * g, A.GLOW, 0, F, 1.2, 0, 0); rund("vorn", x, y, 54 * g / 0.46, A.KUGEL, t * 6, F, 1, 2, t * 4); rund("vorn", x, y, 300 * g, A.STERN, 0, F, 1, 0, 0);
-        } else { const zx = B.haelt ? hx : B.x, zy = B.haelt ? hy : S.wy + 10; balken(ex, ey, zx, zy, dick, 0, f.kern); rund("vorn", zx, zy, B.haelt ? 190 : 280, A.STERN, 0, f.kern, B.haelt ? 0.45 : 0.7, 0, 0); if (!B.haelt) rund("vorn", zx, zy, 180, A.GLOW, 0, f.kern, 0.8, 0, 0); }
+        } else { const zx = B.haelt ? hx : B.x, zy = B.haelt ? hy : S.wy - strahlWehr(S); balken(ex, ey, zx, zy, dick, 0, f.kern); rund("vorn", zx, zy, B.haelt ? 190 : 280, A.STERN, 0, f.kern, B.haelt ? 0.45 : 0.7, 0, 0); if (!B.haelt) rund("vorn", zx, zy, 180, A.GLOW, 0, f.kern, 0.8, 0, 0); }
         rund("vorn", ex, ey, 96, A.STERN, 0, f.kern, 0.5, 0, 0);
       }
     }
@@ -1124,12 +1140,16 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     // Der Finger hinterlässt eine Lichtspur
     const spur = (l, dauer, breit) => { for (let i = 1; i < l.length; i += 1) { const a = l[i - 1], b = l[i], u = 1 - (t - b.t) / dauer, dx = b.x - a.x, dy = b.y - a.y, n = Math.hypot(dx, dy); if (u <= 0 || n < 0.5 || b.t < a.t) continue; const r = breit * u; setz("vorn", (a.x + b.x) / 2, (a.y + b.y) / 2, dx / 2 + dx / n * r * 0.6, dy / 2 + dy / n * r * 0.6, -dy / n * r, dx / n * r, A.GLOW, 0, LF, 0.9 * u, 0.2 * u); } };
     while (wisch.length && t - wisch[0].t > 0.22) wisch.shift(); if (state.phase === "spiel") spur(wisch, 0.22, 30); if (zieht && !zieht.weg && state.phase === "spiel") rund("vorn", zieht.x, zieht.y, 46 + 16 * held.ladung, A.GLOW, 0, LF, 0.55 + 0.35 * held.ladung, 0.15, 0);
-    if (state.demo && !S.aus) zeigeMalen(S, LF);
+    if (state.demo && !S.aus) zeigeMalen(S, LF); if (ratStufe === 1) ratMalen(S, LF);
     // Der Lichtfaden der ersten Würfe: wohin die Kugel mit diesem Wisch flöge. Der Kern, den sie träfe, glüht auf.
     zielKern = -1;
     if (S.schwer <= K.SEHWEITE && S.phase === "kampf" && S.druck >= 0 && !(zieht && zieht.weg)) { const V = kern.vorschau(S, zielRichtung()); if (V) { const fade = 1 - sanft(K.SEHWEITE - 8, K.SEHWEITE + 1, S.schwer), w = (zielRichtung() || 0) * Math.PI / 180, [kx, ky] = V.kern >= 0 ? kernSicht(S, V.kern) : [V.x + Math.sin(w) * 620, V.y - Math.cos(w) * 620], weit = Math.hypot(kx - V.x, ky - V.y), z = Math.floor(weit / 46); for (let i = 1; i < z; i += 1) { const u = (i + (t * 2.2) % 1) * 46 / weit; if (u < 1) rund("vorn", misch(V.x, kx, u), misch(V.y, ky, u), 11 - 5 * u, A.GLOW, 0, LICHT, fade * (V.kern >= 0 ? 1.4 : 0.8 * (1 - u)), 0, 0); } if (V.kern >= 0) zielKern = V.kern; } }
     // Die Kugeln zuletzt
     for (const q of S.kugeln) { if (state.endet && q.art === "hin" && q.t >= q.T) continue; const [x, y, r0] = kugelSicht(S, q), z = q.art === "rueck" ? q.kraft : 0, r = r0 * (z ? 1.02 + 0.16 * z : 1.12); q.dreh = (q.dreh || q.id * 1.7) + (S.halt ? 0 : 0.05); const g = z ? kraftFarbe(f.kugel, q) : f.kugel; if (z && q.ab && !q.sprung) { const l = 60 + 95 * z, b = r * (0.9 + 0.25 * z); setz("vorn", x - q.ab[0] * l * 0.9, y - q.ab[1] * l * 0.9, q.ab[0] * l, q.ab[1] * l, -q.ab[1] * b, q.ab[0] * b, A.FUNKE, 0, g.map((v) => v * (0.35 + 0.1 * z))); } rund("vorn", x, y, r * (3.2 + 0.5 * z), A.GLOW, 0, g, 0.55 - 0.06 * z, 0, 0); if (z > 2) rund("vorn", x, y, r * 5, A.STERN, 0, g, 0.5, 0, 0); rund("vorn", x, y, r / 0.46, A.KUGEL, q.dreh, g, 1, k, t + q.id); }
+  }
+  // Der Strahl beim ersten Mal: Ein Lichtpunkt setzt auf und bleibt liegen
+  function ratMalen(S, LF) {
+    const m = heldMass(), x = S.wx + 178 * m, y = S.wy + 34, u = (state.zeit - ratSeit) % 1.5 / 1.5, da = sanft(0, 0.16, u) * (1 - sanft(0.86, 1, u)), g = misch(1.7, 1, sanft(0, 0.16, u)); rund("vorn", x, y, 40 * g, A.GLOW, 0, LF, 0.95 * da, 0.25, 0); rund("vorn", x, y, 15 * g, A.GLOW, 0, [1, 1, 1], 0.9 * da, 0.4, 0); rund("vorn", x, y, misch(84, 34, sanft(0.14, 0.84, u)), A.RING, 0, LF, 0.7 * da, 0.18, 0);
   }
   // Vor dem Start zeigt ein Lichtpunkt, was der Finger tut: halten, dann wischen
   const zeige = { x: 0, y: 0, an: 0, seit: -9, w: 0 };
@@ -1222,7 +1242,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   let letzterDt = 0;
   function takt(dt) {
     state.zeit += dt; letzterDt = dt; if (state.phase === "zuschauen") zuschauenTakt(); else if (state.phase === "bereit") demoTakt(dt); else if (state.phase === "spiel" && !state.endet) spielTakt(dt);
-    const S = lauf(); if (!S || !bereit) return; if (state.endet) dt *= misch(0.35, 1, sanft(0.05, 0.6, state.zeit - state.endet)); poseTakt(S.halt > 0 ? dt * 0.15 : dt, S); bilderTakt(dt, S); kulissenTakt(S);
+    const S = lauf(); if (!S || !bereit) return; if (state.endet) dt *= misch(0.35, 1, sanft(0.05, 0.6, state.zeit - state.endet)); poseTakt(S.halt > 0 ? dt * 0.15 : dt, S); bilderTakt(dt, S); kulissenTakt(S); ratTakt(S);
   }
   function loop(now) {
     frame = window.requestAnimationFrame(loop); const ms = now - last, dt = kl(ms / 1000, 0, 0.1); last = now; gueteMessen(ms); messen(); if (warteschlange.length) warteschlange.shift()(); takt(dt); zeichnen(dt);
@@ -1281,7 +1301,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   }
   // Eine Leinwand für den ganzen Besuch: Ihr Grafikspeicher bleibt über die Runden.
   function buildPlatz() {
-    const platz1 = shell.el("div", "gol-platz"); feld = shell.el("div", "gol-feld"); if (!canvas) { canvas = shell.el("canvas", "gol-bild"); canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "Ein riesiger Koloss vor einem kleinen Wächter"); grafikStarten(); } nameEl = shell.el("div", "gol-name"); feld.append(canvas, nameEl); platz1.append(feld); return platz1;
+    const platz1 = shell.el("div", "gol-platz"); feld = shell.el("div", "gol-feld"); if (!canvas) { canvas = shell.el("canvas", "gol-bild"); canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "Ein riesiger Koloss vor einem kleinen Wächter"); grafikStarten(); } nameEl = shell.el("div", "gol-name"); ratEl = shell.el("div", "gol-rat"); ratStufe = 0; feld.append(canvas, nameEl, ratEl); platz1.append(feld); return platz1;
   }
   function grafikStarten() {
     try { gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: false }); } catch { gl = null; } if (!gl) return;
@@ -1306,7 +1326,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     const dauer = Math.min(900, 200 + ziel * 2), start = performance.now(); zahlEl.textContent = "0";
     const weiter = (now) => { if (!zahlEl.isConnected) return; const k = Math.min(1, (now - start) / dauer); zahlEl.textContent = String(Math.round(ziel * (1 - (1 - k) * (1 - k)))); if (k < 1) window.requestAnimationFrame(weiter); }; window.requestAnimationFrame(weiter);
   }
-  const GRUND = { kugel: "Eine Kugel kam durch", strahl: "Der Strahl kam durch", zuviel: "Den Strahl zu lange gehalten" };
+  const GRUND = { kugel: "Eine Kugel kam durch", strahl: "Der Laser kam durch. Drücken und halten fängt ihn auf", zuviel: "Den Laser zu lange gehalten. Loslassen, sobald er voll ist" };
   function rechnung(S) {
     if (!S.treffer) return null; const [, a, b, c] = S.nachKraft, koloss = Array.from({ length: S.kolosse }, (_, i) => K.KOLOSS * (1 + Math.floor(i / 3))).reduce((x, y) => x + y, 0), zeile = (n, eins, viele, punkte) => (n ? { was: n === 1 ? `1 ${eins}` : `${n} ${viele}`, punkte } : null);
     return [zeile(a, "Treffer", "Treffer", a * K.PUNKT), zeile(b, "starker Treffer", "starke Treffer", b * K.PUNKT * 2), zeile(c, "perfekter Treffer", "perfekte Treffer", c * K.PUNKT * 3), zeile(S.spruenge, "Kern dahinter mitgerissen", "Kerne dahinter mitgerissen", S.spruenge * K.PUNKT), zeile(S.kolosse, "Koloss gestürzt", "Kolosse gestürzt", koloss)].filter(Boolean);
@@ -1316,7 +1336,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     if (state.phase === "spiel" && !state.S.aus) { if (kern.tu(state.S, TU.SCHLUSS, 0)) meldeZug(TU.SCHLUSS, 0); state.grund = "zeit"; }
     zieht = null; const S = state.S, punkte = S.punkte; state.phase = "ende"; state.punkte = punkte; state.dauer = S.tick / HZ; gegner?.takt(punkte); const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null;
     store.update((old) => ({ runs: (Number(old.runs) || 0) + 1, scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT) }));
-    shell.showResult({ label: "Punkte", points: punkte, rechnung: rechnung(S), detail: [GRUND[state.grund], `${Math.round(state.dauer)} s`].filter(Boolean).join(" · "),
+    shell.showResult({ label: "Punkte", points: punkte, rechnung: rechnung(S), detail: state.grund === "strahl" || state.grund === "zuviel" ? GRUND[state.grund] : [GRUND[state.grund], `${Math.round(state.dauer)} s`].filter(Boolean).join(" · "),
       geist,
     }); zaehleHoch(punkte);
   }
@@ -1328,8 +1348,8 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     host, title: "Goliath", area: "geschwindigkeit", accent: "#C8562B", accentDark: "#6d2a12", clock: false, onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "goliath", fassung: "z2", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "goliath", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z2", zufall }) || null; }
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "goliath", fassung: "z3", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "goliath", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z3", zufall }) || null; }
   startRun(); ersteBilder = laden(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
   window.addEventListener("resize", messen); window.addEventListener("orientationchange", messen); window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); }); window.addEventListener("pageshow", (e) => { if (e.persisted && !frame && state.phase !== "ende" && gl) { last = performance.now(); frame = window.requestAnimationFrame(loop); } });
 
