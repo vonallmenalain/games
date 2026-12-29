@@ -14,7 +14,7 @@
  * Alle Masse eines Tiers sind Anteile seines Bildes (0 … 1, quadratisch).
  */
 (() => {
-  const STAND = "?v=1";
+  const STAND = "?v=2";
   const ORDNER = "bilder/himmelszauber/";
   const url = (name) => `${ORDNER}${name}.webp${STAND}`;
   const kids = () => window.LernappKids;
@@ -299,6 +299,7 @@
 
   // --- Klang -------------------------------------------------------------------
   const puffer = new Map();
+  const bereit = new Map(); // fertig geladen – für Klänge, die nicht warten können
   function klangLaden(datei) {
     if (puffer.has(datei)) return puffer.get(datei);
     const c = kids()?.audioKontext?.();
@@ -306,12 +307,15 @@
     const p = fetch(`${ORDNER}${datei}.mp3${STAND}`)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
       .then((roh) => new Promise((ok, nein) => { c.decodeAudioData(roh, ok, nein); }))
+      .then((b) => { bereit.set(datei, b); return b; })
       .catch(() => { puffer.delete(datei); return null; });
     puffer.set(datei, p);
     return p;
   }
 
   // Die Stimme: immer nur ein Satz. Was neu kommt, löst ab, was noch redet.
+  // Solange sie redet, treten Musik und Klänge zurück; eine Zahl zwischen den
+  // Sätzen ist eine Pause in Millisekunden (erst der Klang, dann das Wort).
   let redet = null;
   let nummer = 0;
   const protokoll = [];
@@ -319,26 +323,44 @@
     nummer += 1;
     try { redet?.stop(); } catch { /* schon still */ }
     redet = null;
-    musikLeiser(false);
+    leiser(false);
   }
   async function sprich(...ids) {
     schweig();
     const meine = nummer;
     for (const id of ids) {
+      if (typeof id === "number") {
+        await new Promise((ok) => { window.setTimeout(ok, id); });
+        if (meine !== nummer) return;
+        continue;
+      }
       protokoll.push(id);
       const b = await klangLaden(`s-${id}`);
       if (meine !== nummer) return;
       const c = kids()?.audioKontext?.(); const aus = kids()?.ausgang?.();
       if (!b || !c || !aus) continue;
-      musikLeiser(true);
+      leiser(true);
       await new Promise((ok) => {
         const q = c.createBufferSource(); const g = c.createGain();
-        g.gain.value = 1.15; q.buffer = b; q.connect(g).connect(aus); q.onended = ok; redet = q; q.start();
+        g.gain.value = 0.84 / Math.max(0.9, spitze(b)); q.buffer = b;
+        q.connect(g).connect(aus); q.onended = ok; redet = q; q.start();
       });
       if (meine !== nummer) return;
     }
     redet = null;
-    musikLeiser(false);
+    leiser(false);
+  }
+  // Der lauteste Ausschlag einer Aufnahme: Jeder Satz wird so eingepegelt,
+  // dass er mit der leisen Musik darunter nicht übersteuert.
+  const spitzen = new WeakMap();
+  function spitze(b) {
+    if (!spitzen.has(b)) { let m = 0; const d = b.getChannelData(0); for (let i = 0; i < d.length; i += 1) { const a = Math.abs(d[i]); if (a > m) m = a; } spitzen.set(b, m); }
+    return spitzen.get(b);
+  }
+  function leiser(ja) {
+    musikLeiser(ja);
+    if (!effekte) return;
+    try { effekte.gain.setTargetAtTime(ja ? 0.4 : 1, effekte.context.currentTime, ja ? 0.08 : 0.25); } catch { /* egal */ }
   }
 
   // Musik im Kreis: Das Ende blendet in den Anfang über.
@@ -387,6 +409,23 @@
     runde(c.currentTime + 0.05);
   }
 
+  // Alle Klänge laufen über einen Regler, damit die Stimme sie dämpfen kann.
+  let effekte = null;
+  function effektRegler(c, aus) {
+    if (effekte?.context !== c) { effekte = c.createGain(); effekte.connect(aus); }
+    return effekte;
+  }
+  // Ein aufgenommener Klang. Ist er noch nicht da, sagt die Antwort nein.
+  function probe(c, aus, datei, wann, laut = 1) {
+    const b = bereit.get(datei);
+    if (!b) { klangLaden(datei); return false; }
+    const q = c.createBufferSource(); const g = c.createGain();
+    g.gain.value = laut; q.buffer = b;
+    q.connect(g).connect(aus); q.start(wann);
+    return true;
+  }
+  const PROBEN = ["k-sturm-1", "k-sturm-2", "k-eis"];
+
   // Kleine Klänge aus Tönen und Rauschen.
   let rauschen = null;
   function ton(c, aus, f, wann, dauer, laut = 0.14, art = "sine", nach = null) {
@@ -430,19 +469,19 @@
     freude: (c, a, t) => [523, 659, 784, 1046, 1319].forEach((f, i) => ton(c, a, f, t + i * 0.1, 0.5, 0.12)),
     auf: (c, a, t) => [392, 494, 587, 784].forEach((f, i) => ton(c, a, f, t + i * 0.09, 0.4, 0.1)),
     wasser: (c, a, t) => { wind(c, a, t, 1.1, 500, 1900, 0.5, 0.8); [900, 1200, 1050].forEach((f, i) => ton(c, a, f, t + 0.15 * i, 0.12, 0.05, "sine", f * 1.6)); },
-    sturm: (c, a, t) => { wind(c, a, t, 1.4, 260, 1300, 0.7, 2.2); wind(c, a, t + 0.3, 1, 1400, 400, 0.35, 3); },
+    sturm: (c, a, t) => { if (probe(c, a, `k-sturm-${1 + ((Math.random() * 2) | 0)}`, t, 0.5)) return; wind(c, a, t, 1.4, 260, 1300, 0.7, 2.2); wind(c, a, t + 0.3, 1, 1400, 400, 0.35, 3); },
     feuer: (c, a, t) => { wind(c, a, t, 0.9, 240, 900, 0.65, 0.7); ton(c, a, 140, t, 0.5, 0.2, "triangle", 70); },
-    eis: (c, a, t) => [1568, 2093, 2637, 3136, 2637].forEach((f, i) => ton(c, a, f, t + i * 0.07, 0.35, 0.05)),
+    eis: (c, a, t) => { if (probe(c, a, "k-eis", t, 0.8)) return; [1568, 2093, 2637, 3136, 2637].forEach((f, i) => ton(c, a, f, t + i * 0.07, 0.35, 0.05)); },
     regenbogen: (c, a, t) => [523, 587, 659, 784, 880, 1046, 1175].forEach((f, i) => ton(c, a, f, t + i * 0.055, 0.5, 0.07)),
   };
   function klang(name) {
     const c = kids()?.audioKontext?.(); const aus = kids()?.ausgang?.();
     if (!c || !aus || !KLAENGE[name]) return;
-    try { KLAENGE[name](c, aus, c.currentTime + 0.005); } catch { /* ohne Ton geht es auch */ }
+    try { KLAENGE[name](c, effektRegler(c, aus), c.currentTime + 0.005); } catch { /* ohne Ton geht es auch */ }
   }
 
   window.HimmelBild = {
     STAND, url, lade, ladeAlle, bild, leinwand, getoent, HAARE, LEDER, verlauf, TIERE, REITER, RAHMEN, namenFuer, tierMalen, flugBilder,
-    klangLaden, sprich, schweig, protokoll, musikAn, musikAus, klang, ruhig,
+    klangLaden, PROBEN, sprich, schweig, protokoll, musikAn, musikAus, klang, ruhig,
   };
 })();
