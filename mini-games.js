@@ -465,8 +465,8 @@
     // Döner: Imbiss unter Zeitdruck – Fleisch schneiden, Gemüse rüsten, Brote rösten und genau nach Bon
     // einpacken, für bis zu vier Leute zugleich. Fertig ist, wer jemanden hungrig gehen lässt.
     kebabStand: 9,
-    // Goliath: Ein Koloss schleudert Kugeln, mit dem Finger zieht man eine Linie aus Licht, und sie prallen
-    // zurück in seine Kerne. Jeder Treffer sprengt ein Stück von ihm weg (Bilder in bilder/goliath/).
+    // Goliath: Ein Koloss schleudert Kugeln; halten lädt den Wächter auf, ein Wisch stösst sie zurück
+    // in seine Kerne. Jeder Treffer sprengt ein Stück von ihm weg (Bilder in bilder/goliath/).
     goliath: 9,
     // Riss: Zwei Welten liegen übereinander; ein Strich mit dem Finger schlitzt das Bild auf, und die Kurierin
     // fährt durch die andere Welt an der Wand vorbei (WebGL, Bilder in bilder/riss/).
@@ -892,9 +892,9 @@
     // Döner: Die Züge sind die Handgriffe, a der Schritt (60 je Sekunde), c Nummer und Handgriff –
     // doener.js, meldeZug. Aus Saat und Handgriffen entsteht derselbe Abend neu.
     kebabStand: { fassung: "z1" },
-    // Goliath: Die Züge sind die Linien, a der Schritt (60 je Sekunde), c Anfang und Ende in Weltpunkten,
-    // unter dem Strahl in engem Takt – goliath.js, meldeZug.
-    goliath: { fassung: "z1" },
+    // Goliath: Die Züge sind Finger auf, Stoss und Finger weg, a der Schritt (60 je Sekunde), c Art und
+    // Richtung – goliath.js, meldeZug. z1 waren gezogene Linien.
+    goliath: { fassung: "z2" },
     worldRift: { fassung: "z1" },
     // Schwarzes Loch: Die Züge sind Loch auf, ziehen und zu, a der Schritt (60 je Sekunde), b der Ort,
     // c Nummer und Art – schwarzes-loch.js, meldeZug. Daraus entsteht derselbe Flug neu.

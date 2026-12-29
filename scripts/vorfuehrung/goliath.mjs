@@ -1,6 +1,7 @@
 // Goliath: Der eingebaute Wächter steht zum zweiten Mal vor dem Titanen, in
 // der Nacht mit den Polarlichtern. Das Bild zeigt den Augenblick, in dem eine
-// Schulter zerspringt und schon die nächste Kugel auf die Linie zufliegt.
+// Schulter zerspringt und er schon die nächste Kugel mit beiden Händen
+// zurückstösst.
 export default {
   // Ohne Grafikkarte dauert jedes Bild lange: Bis alles geladen ist, wird keines gemalt.
   bereit: () => {
@@ -14,7 +15,7 @@ export default {
     const G = window.LernappGoliath, st = G.state;
     for (let n = 0; n < 400 && !G.alles(); n += 1) await new Promise((r) => setTimeout(r, 25));
     // Ein fester Kampf; hoch und quer stehen die Kerne anders, darum je ein eigener Schritt.
-    const [saat, bis] = G.view.hoch ? [18, 4376] : [18, 4427];
+    const [saat, bis] = G.view.hoch ? [23, 4574] : [50, 4077];
     G.halte(saat);
     G.autopilot({ guete: "fehlerlos", saat: 9 });
     document.querySelector(".cm-bar-left .cm-icon-again")?.click();
