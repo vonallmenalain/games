@@ -4755,7 +4755,7 @@ sieht man ihn unten im Bild die Bretter verschlingen, und Vorsprung lässt
 sich nicht horten: Stehen bleiben liegt am Anfang anderthalb Sekunden drin,
 bei Brett 100 gut eine, bei Brett 200 knapp eine. Ab Brett 650 reicht Gehen
 allein nicht mehr, dann muss man springen. Ausgespielt mit nachgebildeten
-Spielern (je 60 Läufe, Mitte), die die nächsten zwei Bretter lesen, nach
+Spielern (je 60 Läufe, fehlerlos 24; Mitte), die die nächsten zwei Bretter lesen, nach
 gestreuter Bedenkzeit tippen, ab und zu zögern und sich selten verlesen
 (öfter, wenn der Riss nah ist): 0,20 s Bedenkzeit 54 s und 202 Bretter,
 0,25 s 48 s und 151, 0,31 s 36 s und 97, 0,38 s 26 s und 60, 0,48 s 15 s und
@@ -10610,7 +10610,7 @@ einen gestürzten Koloss (je Runde 50 mehr).
 
 **Wie schwer** ein Wurf ist, hängt nur an seiner Nummer (`flug`, `laden`,
 `breit`), nicht an der Uhr. Auch ein Fehlschuss bringt den nächsten Wurf und
-macht ihn schneller. Gemessen mit dem eingebauten Spieler (je 60 Läufe, Mitte):
+macht ihn schneller. Gemessen mit dem eingebauten Spieler (je 60 Läufe, fehlerlos 24; Mitte):
 
 | | Dauer | Punkte |
 | --- | --- | --- |
