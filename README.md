@@ -10579,7 +10579,80 @@ Goliath: Text folgt.
 
 ### Riss (Dezember 2026)
 
-Riss: Text folgt.
+Eine Kurierin gleitet auf ihrem Brett von selbst nach rechts, und im Weg steht
+eine Wand. Ein Strich quer durchs Bild reisst die Welt auf: Hinter den
+gezackten, glühenden Kanten liegt **an derselben Stelle die andere Welt**, und
+dort ist der Weg frei. Der Riss heilt gleich wieder. Wer anstösst oder stürzt,
+bringt das Bild zum Zerspringen.
+
+**Beide Welten sieht man immer:** Der Boden ist ein Spiegel, und er spiegelt
+nicht diese Welt, sondern die andere. Was drüben im Weg steht, hängt dort
+kopfüber an derselben Stelle. Darum braucht es keine Zeichen und keine
+Leuchtrahmen. Ein Schnitt im Spiegelbild ist derselbe Schnitt.
+
+**Der Riss** (`tiefe`, `weite`, im Kern und im Shader dieselbe Form):
+
+- Er ist so lang wie der Strich und klafft in der Mitte halb so weit
+  (`BAUCH`), quer wie steil. Zu kurz reicht er nicht um die Wand herum.
+- Er steht am Anfang 2,4 s offen, bei 180 Einheiten 1,15 s, zuletzt 0,86 s
+  (`STEHT`), und wächst in 0,3 s zu. Zu früh ist er zu, bevor sie da ist.
+- Es gibt immer nur einen: Der nächste lässt den vorigen zuwachsen.
+- Reicht er bis in etwas hinein, das drüben steht, stösst sie dort an.
+- An der Kante gelten 0,13 Einheiten weit beide Welten: Es zählt, was besser ist.
+
+**Die Welt kippen.** Nach sechs Durchfahrten ist die Welt mürbe: Der Bildrand
+franst aus und glüht, ein Haarriss läuft hinüber. Ein Strich von Rand zu Rand
+(ab 4,8 Einheiten) kippt sie dann ganz, räumt den Weg vor ihr frei und gibt 50
+Punkte. Alle 104 bis 132 Einheiten, das erste Mal bei 58, hört eine Welt auf;
+dort wird sie von selbst mürbe, und nur Kippen hilft.
+
+**Sechs Welten** im Ring (`WELT`), jede spiegelt die nächste: Eisstadt,
+Riesendschungel, Meeresgrund, Salzwüste mit Schiffswracks, Neonstadt,
+überwucherte Stadt am Morgen. Jede hat ihre eigenen sieben Hindernisse, ihr
+Wetter, ihr Geräusch (durch den Riss hört man die andere), einen Riesen als
+Schaustück und irgendwo denselben Pinguin mit rotem Schal.
+
+**Die Strecke** besteht aus geprüften Figuren (`FIGUREN`). Die ersten zehn
+stehen fest (`ANFANG`), danach kommt jede neue ab ihrer Strecke (`REIHE`), beim
+ersten Mal für sich und mit mehr Abstand:
+
+| ab | neu |
+| --- | --- |
+| 0 | Wand, Loch, breites Hindernis; etwas nur drüben; hier und drüben versetzt |
+| 90–170 | Loch und Wand gemischt, Entgegenkommendes (140), eng zwischen zwei Wänden |
+| 190–300 | Pendel, zwei Risse kurz nacheinander, Hängendes und Niedriges |
+| 330–560 | Füsse drüben und Kopf hier (und umgekehrt): Der Riss muss tief oder hoch liegen; Treppen, bewegte Dinge auf beiden Seiten |
+
+**Punkte:** eine je Einheit, 50 fürs Kippen, 5 für einen Riss im letzten
+Augenblick (höchstens 0,24 s, bevor sie an der Wand ist).
+
+Simuliert mit je 80 Läufen und Händen, die Zeit brauchen und danebentreffen
+(`kern.pilot`, jeweils die Mitte): Neulinge 55 s / 214 Punkte, Geübte 112 s /
+567, Könner 187 s / 1200, fast fehlerlos 271 s / 2059 (neun von zehn unter
+311 s). Nichts tun endet nach 3 s, blindes Schlitzen nach 7 bis 9 s mit
+höchstens 32 Punkten.
+
+**Das Bild** (`bilder/riss/`, WebP, `STAND` im Skript erhöhen, wenn eine Datei
+unter gleichem Namen neu ist). Je Welt drei Dateien: `-hinten` (die Ferne; sie
+läuft langsam und nie über ihren Rand hinaus, darum sieht man keine Naht),
+`-dinge` (ein Bogen mit allem Übrigen, Lage in `BOGEN`) und `-boden` (die
+Struktur des Spiegels). `-g` ist dasselbe doppelt so fein für grosse
+Bildschirme; davon bleiben nur die nächsten Welten im Speicher (`raeumen`).
+Beide Welten werden in je eine Fläche gemalt, ein Shader (`FS_GANZ`) setzt sie
+zusammen: Spiegel, Riss, Kante, Licht, ausgefranster Rand. Wird das Bild zäh,
+rechnet er gröber (`STUFEN`), nie wird das Spiel langsamer. Hochkant klafft der
+Riss über dem Kopf der Kurierin höher auf, als er rechnet; für den Weg macht
+das keinen Unterschied. Ohne WebGL2 malt die gewöhnliche Leinwand dieselbe
+Szene schlichter (`?ohnegl`).
+
+Hoch wie quer sieht man 5,65 Einheiten voraus (`VORAUS`), also gleich viele
+Sekunden.
+
+**Aufzeichnung** (Fassung `z1`): die Striche als Züge, a der Schritt (60 je
+Sekunde), b Anfang und Ende in Zwanzigsteln einer Einheit in einer Zahl (36
+Bit, `packe`), c die Nummer. Im Multiplayer trägt jeder Strich den vorigen mit;
+kommt einer zu spät, wird von vorn gerechnet. Bei weniger Bewegung
+(`prefers-reduced-motion`) ruckelt und blitzt nichts.
 
 ### Schwarzes Loch (Dezember 2026)
 
