@@ -57,7 +57,7 @@
       // ist es am Anfang weniger (wer schräg hineinfliegt, kommt darum herum), weiter
       // draussen mehr (man wird eingefangen), und je länger man hält, desto mehr wird
       // es überall – darum trägt keine Bahn ewig.
-      SOG: 0.6, SOG_R: 0.58, SOG_T: 0.26, SOG_T2: 0.5, WEIT: 0.44, ABSTAND: 0.112, LAENGS: 0.4,
+      SOG: 0.6, SOG_R: 0.58, SOG_T: 0.12, SOG_T2: 0.5, WEIT: 0.44, ABSTAND: 0.112, LAENGS: 0.4,
       NAH: 0.21,             // ab hier ist eine Bahn eng
       TEMPO: 0.43, TEMPOMAX: 1.55,
       VORRAT: 2.75,          // so weit voraus wird die Welt lebendig
@@ -92,7 +92,7 @@
       while (s < bis - 1.25) {
         const D = g + teil(s), n = G.pfad.length;
         const q = vz * mischt(0.08, 0.33, D / 7) * (0.85 + 0.3 * z());
-        G.pfad.push({ s, q, w: mischt(0.225, 0.11, D / 14), D, nr: n });
+        G.pfad.push({ s, q, w: mischt(0.25, 0.115, D / 13), D, nr: n });
         // Zweimal dieselbe Seite kommt erst später vor.
         if (!(g > 1 && z() < 0.22)) vz = -vz;
         s += mischt(1.28, 0.9, D / 9) * (0.92 + 0.16 * z()) * (art === 5 ? 1.18 : 1);
@@ -133,7 +133,7 @@
           // Felsen links und rechts vom Weg; am Anfang nur einer, der im geraden Weg liegt.
           const r1 = 0.075 + 0.045 * z(), r2 = 0.06 + 0.04 * z();
           fels(P.s, P.q - seite * (P.w + r1), r1);
-          if (D > 0.6) { const f = P.q + seite * (P.w + r2); if (f * seite < 0.58) fels(P.s + (z() - 0.5) * 0.16, f, r2); }
+          if (D > 0.8) { const f = P.q + seite * (P.w + r2); if (f * seite < 0.58) fels(P.s + (z() - 0.5) * 0.16, f, r2); }
           if (D > 1.6 && P.q * seite > 0.05) { const f = P.q - seite * (P.w + r1 * 2 + 0.1); if (Math.abs(f) < 0.56) fels(P.s + (z() - 0.5) * 0.2, f, 0.05 + 0.03 * z()); }
         }
         if ((art === 3 && k % 2 === 1) || (runde > 0 && art !== 5 && k % 4 === 1)) {
@@ -141,10 +141,10 @@
         }
       });
       // Streugut: klein, weit genug neben dem Weg, je später, desto dichter
-      const dichte = art === 5 ? 1.5 : art === 1 ? 1.5 : art === 3 ? 0.7 : 1, menge = Math.round((bis - von - 3) * mischt(0.5, 2, g / 7) * dichte);
+      const dichte = art === 5 ? 1.5 : art === 1 ? 1.5 : art === 3 ? 0.7 : 1, menge = Math.round((bis - von - 3) * mischt(0.4, 2, g / 7) * dichte);
       for (let k = 0, v = 0; k < menge && v < menge * 6; v += 1) {
         const fs = von + 1.9 + z() * (bis - von - 3.2), fq = (z() - 0.5) * 1.1, r = 0.018 + 0.03 * z() * z(); const D = g + teil(fs);
-        if (!frei(fs, fq, mischt(0.19, 0.1, D / 10) + r) || voll(fs, fq, r + 0.05)) continue;
+        if (!frei(fs, fq, mischt(0.23, 0.1, D / 8) + r) || voll(fs, fq, r + 0.05)) continue;
         const lahm = D < 1 ? 0 : mischt(0.01, 0.055, D / 8); fels(fs, fq, r, { leicht: 1, vs: (z() - 0.5) * lahm, vq: (z() - 0.5) * lahm }); k += 1;
       }
       // Ein Komet quer durchs Bild: ab dem zweiten Durchgang, im Nebel und beim Mond
@@ -244,7 +244,7 @@
       const dt = DT * S.z; S.zeit += dt;
       if (L.an) { L.t += dt; L.r = Math.min(K.RMAX, K.R0 + K.WUCHS * L.t + L.satt); }
       // --- das Schiff
-      const v0 = tempoVon(S.g, S.s), h = dt / 2, sog = K.SOG + L.t * mischt(K.SOG_T, K.SOG_T2, S.weitest / 55), altS = S.s, altQ = S.q;
+      const v0 = tempoVon(S.g, S.s), h = dt / 2, sog = K.SOG + L.t * mischt(K.SOG_T, K.SOG_T2, S.weitest / 60), altS = S.s, altQ = S.q;
       for (let i = 0; i < 2; i += 1) {
         let vv = S.vs * S.vs + S.vq * S.vq, v = wurzel(vv);
         if (L.m > 0) {
@@ -702,12 +702,12 @@ void main() {
   vec4 c = texture(uBogen, uv); if (c.a < .01) discard; vec3 r = texture(uRelief, uv).rgb; vec2 n0 = r.rg * 2. - 1.; vec3 n = vec3(n0.x * dr.x - n0.y * dr.y, n0.x * dr.y + n0.y * dr.x, 0.); n.z = sqrt(max(0., 1. - dot(n.xy, n.xy)));
   vec3 alb = c.rgb, licht = uSchatten + uF1 * max(dot(n, uL1), 0.) + uF2 * max(dot(n, uL2), 0.);
   // Das Loch leuchtet: Was ihm nahe kommt, bekommt warmes Licht von seiner Seite.
-  if (uLoch.w > .01) { vec2 z = uLoch.xy - ort; float d2 = dot(z, z); licht += vec3(1.9, 1.05, .45) * uLoch.w * max(dot(n, normalize(vec3(z, .1))), 0.) * min(uLoch.z * uLoch.z * 1.3 / (d2 + .004), 1.8); }
+  if (uLoch.w > .01) { vec2 z = uLoch.xy - ort; float d2 = dot(z, z); licht += vec3(1.9, 1.05, .45) * uLoch.w * max(dot(n, normalize(vec3(z, .1))), 0.) * min(uLoch.z * uLoch.z * .55 / (d2 + .004), .62); }
   float saum = pow(1. - n.z, 2.5); vec3 f = alb * licht + (uF1 * max(dot(n.xy, uL1.xy), 0.) * .28 + uF2 * max(dot(n.xy, uL2.xy), 0.) * .22) * saum * c.a;
   f = f * farbe.rgb + alb * r.b * (1.5 + farbe.a * 0.) * (art.z > 1.5 ? 1.6 : 1.);
   // Glut: art.w > 0 verglüht das Ding von innen
   if (art.w > 0.) { float g = texture(uRausch, uv * 3.1).r * .65 + texture(uRausch, uv * 9.3).g * .35, k = art.w * 1.25 - g; float glut = smoothstep(-.35, 0., k); f = mix(f, vec3(3., 1.1, .25) * c.a, glut); float weg = smoothstep(.0, .12, k); f *= 1. - weg; c.a *= 1. - weg; }
-  float a = farbe.a; if (uSeite < 0.) a *= .75; o = vec4(f * a, c.a * a);
+  float a = farbe.a; if (uSeite < 0.) a *= .6; o = vec4(f * a, c.a * a);
 }`;
   // Licht: Glut, Funken, Ringe, Sonnen – ohne Bilder, alles gerechnet
   const V_LICHT = `#version 300 es
@@ -820,7 +820,7 @@ void main() {
     G = { grund: programm(V_GRUND, F_GRUND), ding: programm(V_DING, F_DING), licht: programm(V_LICHT, F_LICHT), band: programm(V_BAND, F_BAND), loch: programm(V_LOCH, F_LOCH), gemaelde: new Map() };
     G.ecken = gl.createVertexArray(); gl.bindVertexArray(G.ecken); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     G.flaeche = gl.createVertexArray(); gl.bindVertexArray(G.flaeche); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
-    G.dinge = new Stapel(150, 10, 6); G.schrift = new Stapel(16, 24, 3); G.sonnen = new Stapel(8, 12, 12); G.lichter = new Stapel(620, 2, 2); G.baender = new Band(420);
+    G.dinge = new Stapel(150, 16, 8); G.schrift = new Stapel(16, 24, 3); G.sonnen = new Stapel(8, 12, 12); G.lichter = new Stapel(620, 2, 2); G.baender = new Band(420);
     const z = kern.wuerfel(99), roh = new Uint8Array(256 * 256 * 4); for (let i = 0; i < roh.length; i += 1) roh[i] = Math.floor(z() * 256);
     // Ein weiches Rauschen: Jeder Kanal hat seine eigene Körnung
     const glatt = new Uint8Array(roh.length); for (let k = 0; k < 4; k += 1) { const R = [32, 32, 64, 128][k]; for (let y = 0; y < 256; y += 1) for (let x = 0; x < 256; x += 1) { let s = 0, g = 0, amp = 1; for (let o = 0, n = R; o < 3 && n <= 256; o += 1, n *= 2) { const fx = x / 256 * n, fy = y / 256 * n, ix = Math.floor(fx), iy = Math.floor(fy), u = weich(fx - ix), v = weich(fy - iy), w = (a, b) => roh[((((b % n) * 7 + o * 53 + k * 31) & 255) * 256 + (((a % n) * 5 + o * 17 + k * 91) & 255)) * 4 + k]; s += amp * lerp(lerp(w(ix, iy), w(ix + 1, iy), u), lerp(w(ix, iy + 1), w(ix + 1, iy + 1), u), v); g += amp; amp *= 0.5; } glatt[(y * 256 + x) * 4 + k] = clamp((s / g - 128) * 1.35 + 128, 0, 255); } }
@@ -935,7 +935,7 @@ void main() {
     gemeinsam(G.band); feste(S, vonA, bisA); for (const b of S.koerper) koerper(S, b, rest, vonA, bisA); spur(S); schiff(S, rest, te); teilchen(); zeichen(S);
     // --- Sonnen, Dinge, Spiegelbilder im Ring, Licht, Loch, Schrift
     if (G.sonnen.n) { gemeinsam(G.licht); G.sonnen.hinauf(); G.sonnen.male(); }
-    if (LO[2] > 0) { u = gemeinsam(G.loch, true); const w = -0.24 + 0.05 * Math.sin(state.zeit * 0.7) - (view.quer ? 0 : Math.PI / 2); gl.uniform2f(u.uNeig, Math.cos(w), Math.sin(w)); const g = 0.9 + 0.5 * clamp(L.satt * 40, 0, 1) + (state.endet && state.grund === "loch" ? 0.9 * Math.exp(-(((te - 0.95) / 0.25) ** 2)) : 0); gl.uniform4f(u.uGlut, g * Math.min(1, stark * 1.3), 1, 1, 1); gl.bindVertexArray(G.flaeche); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    if (LO[2] > 0) { u = gemeinsam(G.loch, true); const w = -0.24 + 0.05 * Math.sin(state.zeit * 0.7) - (view.quer ? 0 : Math.PI / 2); gl.uniform2f(u.uNeig, Math.cos(w), Math.sin(w)); const g = 0.74 + 0.5 * clamp(L.satt * 40, 0, 1) + (state.endet && state.grund === "loch" ? 0.3 * Math.exp(-(((te - 0.95) / 0.25) ** 2)) : 0); gl.uniform4f(u.uGlut, g * Math.min(1, stark * 1.3), 1, 1, 1); gl.bindVertexArray(G.flaeche); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     for (const [B, art] of [[G.bFlamme, 1], [G.bStrahl, 2], [G.bSpur, 0]]) if (B) for (const l of B) { G.baender.n = 0; l(); gemeinsam(G.band); G.baender.male(G.band, art); }
     if (D.n && G.bogen && G.relief) {
       u = gemeinsam(G.ding); gl.activeTexture(gl.TEXTURE0 + P.bogen); gl.bindTexture(gl.TEXTURE_2D, G.bogen); gl.uniform1i(u.uBogen, P.bogen); gl.activeTexture(gl.TEXTURE0 + P.relief); gl.bindTexture(gl.TEXTURE_2D, G.relief); gl.uniform1i(u.uRelief, P.relief); gl.uniform1i(u.uTafel, P.tafel);
@@ -981,6 +981,7 @@ void main() {
     } else if (b.art === ART.KOMET) { ding("eis", a, q, b.r * 2.4, b.dreh, an, 2, 0, zug); glanz(a, q, 0.13, EIS, 0.8); const v = Math.hypot(b.vs, b.vq) || 1; licht(a - b.vs / v * 0.2, q - b.vq / v * 0.2, 0.5, 0.05, b.vs / v, b.vq / v, EIS, 0.8, 1); if (!state.endet) for (let i = 0; i < 2; i += 1) teil(b.s + zufallig(-0.01, 0.01), b.q + zufallig(-0.01, 0.01), b.vs * 0.25 + zufallig(-0.04, 0.04), b.vq * 0.25 + zufallig(-0.04, 0.04), 0.9, 0.007, EIS, { zieh: 0.6 }); }
   }
   const GROSS = 0.132;      // so lang ist das Schiff
+  const FAD0 = [0, 0, 0], FAD1 = [0, 0, 0];
   const SPURF = [0.42, 0.85, 1];
   function spur(S) {
     if (SPUR[spurN].a <= 0) return; G.bSpur.push(() => { const n = SPUR.length; let vor = null; for (let i = 0; i < n; i += 1) { const p = SPUR[(spurN - i + n) % n]; if (p.a <= 0.01) break; const da = vor ? vor.s - p.s : S.vs, db = vor ? vor.q - p.q : S.vq, k = p.a * p.a; G.baender.punkt(p.s - cam.s, p.q, da || 1e-4, db, 0.006 + 0.021 * k, i, lerp(SPURF[0], 1, p.h), lerp(SPURF[1], 0.72, p.h), lerp(SPURF[2], 0.4, p.h), k * (0.55 + 0.6 * p.h)); vor = p; } });
@@ -990,10 +991,17 @@ void main() {
     if (state.endet) {
       const F = state.fall;
       if (g === "loch") {
-        // Gestreckt, wie es sich gehört: spiralt hinein und wird dabei zum Faden.
-        const u = clamp(te / 1.15, 0, 1); if (u >= 1) return; const r0 = Math.hypot(F.s - L.s, F.q - L.q), w0 = Math.atan2(F.q - L.q, F.s - L.s), sinn = Math.sign((F.s - L.s) * F.vq - (F.q - L.q) * F.vs) || 1, r = r0 * (1 - u) ** 0.8 * 0.92, ph = w0 + sinn * (2.2 * u + 5.5 * u * u * u); a = L.s + Math.cos(ph) * r - cam.s; q = L.q + Math.sin(ph) * r; w = ph + sinn * Math.PI / 2;
-        zug = { zx: Math.cos(ph + sinn * 1.1), zy: Math.sin(ph + sinn * 1.1), zk: 0.75 * u ** 1.4 }; k *= 1 - 0.55 * u; x = 0; zug.farbe = [1, 1 - 0.55 * u, 1 - 0.8 * u]; al = 1 - weich((u - 0.8) / 0.2);
-        if (Math.random() < 0.8) teil(L.s + Math.cos(ph) * r, L.q + Math.sin(ph) * r, 0, 0, 0.35, 0.007, HEISS, { zieh: 3 });
+        // Gestreckt, wie es sich gehört: Das Schiff legt sich als immer längerer Faden
+        // um den Ring und läuft dann hinein. Gezeichnet in Scheiben, jede an ihrem Ort
+        // der Bahn; die Spitze ist voraus.
+        const B = BOGEN.schiff; if (!B || te > 2) return; const w0 = Math.atan2(F.q - L.q, F.s - L.s), sinn = Math.sign((F.s - L.s) * F.vq - (F.q - L.q) * F.vs) || 1, r0 = Math.max(L.r, Math.hypot(F.s - L.s, F.q - L.q)), v0 = Math.max(0.5, Math.hypot(F.vs, F.vq)), n = 34, dehnung = 1 + 4.2 * Math.min(1, te / 0.95) ** 1.4, hoch = GROSS * B[3] / B[2];
+        const ort = (t, aus) => { if (t < 0) { aus[0] = F.s + F.vs * t; aus[1] = F.q + F.vq * t; aus[2] = r0; return; } const r = r0 + L.r * (0.42 * weich(t / 0.3) - 1.05 * weich((t - 0.55) / 0.8)), ph = w0 + sinn * (v0 / r0 * 0.62 * t + 2.4 * t * t); aus[0] = L.s + Math.cos(ph) * r; aus[1] = L.q + Math.sin(ph) * r; aus[2] = r; };
+        for (let i = 0; i < n; i += 1) {
+          const k0 = (i + 0.5) / n, t0 = te + GROSS / v0 * 0.5 - (1 - k0) * GROSS / v0 * dehnung, d = GROSS / v0 * dehnung / n * 0.62; ort(t0 - d, FAD0); ort(t0 + d, FAD1); const ds = FAD1[0] - FAD0[0], dq = FAD1[1] - FAD0[1], len = Math.hypot(ds, dq) || 1e-4, tief = clamp((FAD1[2] - L.r * 0.86) / (L.r * 0.16), 0, 1); if (tief <= 0) continue;
+          const heiss = clamp(te * 1.1 - 0.35 - (1 - k0) * 0.5, 0, 1); G.dinge.dazu((FAD0[0] + FAD1[0]) / 2 - cam.s, (FAD0[1] + FAD1[1]) / 2, len, hoch / dehnung ** 0.42, ds / len, dq / len, (B[0] + B[2] * i / n) / 2048, B[1] / 2048, (B[0] + B[2] * (i + 1) / n) / 2048, (B[1] + B[3]) / 2048, 1 + heiss * 0.5, 1 - 0.35 * heiss, 1 - 0.75 * heiss, tief, 1, 0);
+          if (i % 5 === 0 && Math.random() < heiss * 0.35) teil((FAD0[0] + FAD1[0]) / 2, (FAD0[1] + FAD1[1]) / 2, ds / len * 0.2, dq / len * 0.2, 0.35, 0.006, HEISS, { art: 1, zieh: 2.5 });
+        }
+        return;
       } else if (g === "seite" || g === "zurueck") { const t = te; a = F.s + F.vs * t * 0.75 - cam.s; q = F.q + F.vq * t * 0.75; w = F.w + t * 0.7; al = 1 - weich((te - 0.5) / 1.1); zug = { farbe: [0.6, 0.65, 0.8], zx: 1, zy: 0, zk: 0 }; }
       else if (g === "sonne" || g === "flamme" || g === "strahl" || g === "pulsar") { x = clamp(te / 0.95, 0.02, 1.2); a = F.s + F.vs * te * 0.18 - cam.s; q = F.q + F.vq * te * 0.18; if (x >= 1.15) return; if (Math.random() < 0.9 && te < 0.8) teil(a + cam.s + zufallig(-0.03, 0.03), q + zufallig(-0.03, 0.03), zufallig(-0.1, 0.1), zufallig(-0.1, 0.1), 0.8, 0.006, HEISS, { zieh: 0.2 }); }
       else if (g !== "zeit") {
@@ -1017,7 +1025,7 @@ void main() {
   function schriftDazu(a, b, w, h, u0, v0, u1, v1, f, al) { G.schrift.dazu(a, b, w, h, obenC, obenS, u0 / TAFEL_W, v0 / TAFEL_H, u1 / TAFEL_W, v1 / TAFEL_H, f[0], f[1], f[2], al, 4, 0); }
   function zeichen(S) {
     if (state.ansage) {
-      const t = state.zeit - state.ansage.seit; if (t > 3.6) state.ansage = null; else { const al = Math.min(weich(t / 0.6), 1 - weich((t - 2.5) / 1.1)), quer = view.quer ? view.lang : 2 * view.breit, b = Math.min(quer * 0.86 / ansageB, 1.55), h = b * 126 / TAFEL_W; schriftDazu(view.quer ? (view.vorn - view.hinten) / 2 : view.vorn * 0.5, view.quer ? -0.3 : 0, b * (1 + t * 0.012), h * (1 + t * 0.012), 0, 0, TAFEL_W, 126, [1, 0.97, 0.92], al * 0.92); }
+      const t = state.zeit - state.ansage.seit; if (t > 3.6) state.ansage = null; else if (t > 0) { const al = Math.min(weich(t / 0.6), 1 - weich((t - 2.5) / 1.1)), quer = view.quer ? view.lang : 2 * view.breit, b = Math.min(quer * 0.86 / ansageB, 1.55), h = b * 126 / TAFEL_W; schriftDazu(view.quer ? (view.vorn - view.hinten) / 2 : view.vorn * 0.5, view.quer ? 0.4 : 0, b * (1 + t * 0.012), h * (1 + t * 0.012), 0, 0, TAFEL_W, 126, [1, 0.97, 0.92], al * 0.92); }
     }
     for (const z of ZAHLEN) { if (!z) continue; const t = state.zeit - z.seit; if (t > 1.1) continue; const k = z.gr * 0.26 * (1 + 0.35 * Math.exp(-t * 9)), al = 1 - weich((t - 0.55) / 0.55), px = (z.i % 4) * 256, py = 128 + Math.floor(z.i / 4) * 64, hoch = 0.055 + 0.07 * t; schriftDazu(z.s - cam.s + (view.quer ? 0 : hoch), z.q - (view.quer ? hoch : 0), k, k / 4, px, py, px + 256, py + 64, [1, 0.86, 0.55], al); }
     const R = state.rat; if (R && !state.endet) {
@@ -1152,7 +1160,7 @@ void main() {
   // ---------------------------------------------------------------------------
   function losGehts() {
     if (state.phase !== "bereit" || !bereit) return; state.phase = "spiel"; state.demo = null; state.rest = 0; state.zeit = 0; state.ansage = null; anfang(state.S);
-    shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START); kulissenAn(); kids()?.vibrate?.(8); ansagen(schau(0).name);
+    shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START); kulissenAn(); kids()?.vibrate?.(8); ansagen(schau(0).name); state.ansage.seit = 0.7;
   }
   function startRun() {
     clearStep(); stopLoop(); kulissenAus(); shell.closeOverlay(); zufall.neu(); shell.setPhase("intro"); state.S = kern.neuerLauf(kern.neueWelt(() => zufall.zahl()));
