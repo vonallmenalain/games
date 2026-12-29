@@ -1231,7 +1231,12 @@ void main() {
     if (state.phase === "spiel" && !state.S.aus) { kern.tu(state.S, TU.SCHLUSS); meldeZug(TU.SCHLUSS); state.grund = "zeit"; state.dauer = state.S.tick / HZ; }
     state.phase = "ende"; const S = state.S, punkte = S.punkte; state.punkte = punkte; const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null;
     store.update((old) => ({ runs: (Number(old.runs) || 0) + 1, scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT) }));
-    const eng = Math.floor(S.nah), rest = S.beute; shell.showResult({ label: "Punkte", points: punkte, rechnung: eng || rest ? [{ was: "Strecke", punkte: punkte - eng - rest }, eng ? { was: "Enge Bahnen", punkte: eng } : null, rest ? { was: "Vom Loch geholt", punkte: rest } : null].filter(Boolean) : null, detail: [GRUND[state.grund], `${Math.round(state.dauer || S.tick / HZ)} s`].filter(Boolean).join(" · "), geist });
+    const eng = Math.floor(S.nah), rest = S.beute; shell.showResult({
+      label: "Punkte", points: punkte,
+      rechnung: eng || rest ? [{ was: "Strecke", punkte: punkte - eng - rest }, eng ? { was: "Enge Bahnen", punkte: eng } : null, rest ? { was: "Vom Loch geholt", punkte: rest } : null].filter(Boolean) : null,
+      detail: [GRUND[state.grund], `${Math.round(state.dauer || S.tick / HZ)} s`].filter(Boolean).join(" · "),
+      geist,
+    });
     zaehleHoch(punkte);
   }
 
