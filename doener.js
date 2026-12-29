@@ -578,7 +578,7 @@
   const ANKER = {
     brett: U, brotgrill: U, "brot-hell": U, "brot-gold": U, "brot-schwarz": U, tee: U, "tasche-hinten": U, "tasche-vorne": U,
     "flasche-cocktail": U, "flasche-kraeuter": U, "flasche-scharf": U,
-    salat0: U, tomate0: U, zwiebel0: U, dose0: U, tram: U, car: U, car2: U, "samichlaus-toeffli": U, hund: U, "kuh-weide": U, trychler: U, hutjagd: U, rasantin: U, taube: U, putzwagen: U, hundekopf: U,
+    salat0: U, tomate0: U, zwiebel0: U, dose0: U, car: U, car2: U, "samichlaus-toeffli": U, hund: U, "kuh-weide": U, trychler: U, hutjagd: U, rasantin: U, taube: U, putzwagen: U, hundekopf: U,
     "messer-koch": [0.3, 0.92], "messer-lang": [0.34, 0.9], hand: [0.03, 0.03],
   };
   const LEUTE = ["beret", "jeans", "bau", "punk", "anzug", "oma", "pflege", "nacht", "samichlaus", "ski"];
@@ -590,7 +590,7 @@
   const ERST = ["buehne-hoch", "buehne-quer", "strasse-mittag", "brett", "behaelter", "deckel", "brotgrill", "papier", "tasche-hinten", "tasche-vorne", "fleisch-braun", "fleisch-roh", "spiess-licht", "spiess-kappe",
     "brot-hell", "brot-gold", "brot-schwarz", "messer-lang", "messer-koch", "salat0", "salat1", "salat2", "salat3", "p-fleisch1", "p-fleisch2", "p-salat1", "p-salat2", "s-fleisch1", "s-fleisch2", "s-salat", "doener-fertig", "hand", "k-beret", "k-jeans", "k-bau", "k-punk", "k-anzug", "k-oma", "k-pflege"];
   const DANN = ["p-tomate1", "p-tomate2", "p-zwiebel1", "p-zwiebel2", "p-mais1", "p-mais2", "tomate0", "tomate1", "tomate2", "tomate3", "tomate-matsch", "s-tomate", "zwiebel0", "zwiebel1", "zwiebel2", "zwiebel3", "zwiebel4", "schale", "s-schale", "s-zwiebel", "dose0", "dose1", "s-mais", "s-fleisch3", "s-fleisch4", "s-fleisch5",
-    "flasche-cocktail", "flasche-kraeuter", "flasche-scharf", "tee", "p-fleisch-trocken", "rollladen", "tram", "strasse-abend", "hundekopf", "k-touristin", "k-tourist", "k-tourist2", "car", "car2", "hutjagd", "rasantin", "taube", "hund", "k-dirigent", "k-kuh", "kuh-weide",
+    "flasche-cocktail", "flasche-kraeuter", "flasche-scharf", "tee", "p-fleisch-trocken", "rollladen", "strasse-abend", "hundekopf", "k-touristin", "k-tourist", "k-tourist2", "car", "car2", "hutjagd", "rasantin", "taube", "hund", "k-dirigent", "k-kuh", "kuh-weide",
     "strasse-nacht", "k-nacht", "k-bergsteiger", "k-fan", "k-fan2", "putzwagen", "strasse-schnee", "k-samichlaus", "k-ski", "k-kurier", "samichlaus-toeffli", "trychler", "k-lockenwickler", "k-taucher"];
   const quelle = new Map();
   function ladeListe(liste, zugleich, melde) {
@@ -916,7 +916,7 @@
   // b Breite und v Höhe der Räder im Strassenbild, t Bildbreiten je Sekunde,
   // z in welchen Tageszeiten, w wie stark es beim Gehen wippt.
   const SCHAU = [
-    { n: "tram", b: 0.95, v: 0.545, t: 0.24, z: [0, 1, 2, 3], w: 0, klang: "doener.tram" }, { n: "rasantin", b: 0.27, v: 0.68, t: 0.34, z: [0, 1], w: 0.004, klang: "" }, { n: "hutjagd", b: 0.34, v: 0.66, t: 0.3, z: [0, 1], w: 0.03, klang: "" },
+    { n: "rasantin", b: 0.27, v: 0.68, t: 0.34, z: [0, 1], w: 0.004, klang: "" }, { n: "hutjagd", b: 0.34, v: 0.66, t: 0.3, z: [0, 1], w: 0.03, klang: "" },
     { n: "taube", b: 0.075, v: 0, t: 0.05, z: [0, 1], w: 0.05, klang: "" }, { n: "kuh-weide", b: 0.4, v: 0.68, t: 0.1, z: [1], w: 0.02, klang: "" }, { n: "hund", b: 0.22, v: 0.72, t: 0.46, z: [0, 1, 2], w: 0.05, klang: "doener.hund" },
     { n: "putzwagen", b: 0.4, v: 0.68, t: 0.11, z: [2], w: 0.004, klang: "" }, { n: "samichlaus-toeffli", b: 0.34, v: 0.7, t: 0.26, z: [3], w: 0.006, klang: "doener.toeffli" }, { n: "trychler", b: 0.62, v: 0.68, t: 0.07, z: [3], w: 0.022, klang: "doener.trychler" },
   ];
