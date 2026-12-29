@@ -10721,37 +10721,61 @@ Leuchtrahmen. Ein Schnitt im Spiegelbild ist derselbe Schnitt.
 - Reicht er bis in etwas hinein, das drüben steht, stösst sie dort an.
 - An der Kante gelten 0,13 Einheiten weit beide Welten: Es zählt, was besser ist.
 
-**Die Welt kippen.** Nach sechs Durchfahrten ist die Welt mürbe: Der Bildrand
-franst aus und glüht, ein Haarriss läuft hinüber. Ein Strich von Rand zu Rand
-(ab 4,8 Einheiten) kippt sie dann ganz, räumt den Weg vor ihr frei und gibt 50
-Punkte. Alle 104 bis 132 Einheiten, das erste Mal bei 58, hört eine Welt auf;
-dort wird sie von selbst mürbe, und nur Kippen hilft.
+**Die Welt kippen.** Ein Schnitt quer durchs ganze Bild (ab 4,8 Einheiten,
+`GROSS`) kippt die Welt, **immer**: Die andere ist jetzt diese, und im Spiegel
+taucht die nächste auf. Ist der Strich lang genug, schiesst er schon unter dem
+Finger bis an den Rand. Weggeräumt wird dabei nichts: Beide Strecken bleiben
+liegen, und was im Spiegel stand, steht danach im Weg. Erst hinsehen, dann
+kippen.
+
+Nach sechs Durchfahrten durch einen Riss ist die Welt ausgefranst: Der Bildrand
+glüht. Dann räumt das Kippen dazu den Weg frei und gibt 50 Punkte. Wer vorher
+kippt, fängt mit dem Ausfransen von vorn an. Das ist die Abwägung: Bleiben und
+schlitzen bringt Punkte, Kippen bringt Sicherheit. Alle 104 bis 132 Einheiten
+nach dem letzten Kippen, das erste Mal bei 58, hört eine Welt auf; dort franst
+sie von selbst aus, und nur Kippen hilft.
+
+Der Haarriss von Rand zu Rand zeigt, wie es geht: am Ende der Welt immer, sonst
+nur die ersten zwei Male, wenn sie ausgefranst ist oder wenn es hier dicht und
+drüben frei ist (`wink`).
 
 **Sechs Welten** im Ring (`WELT`), jede spiegelt die nächste: Eisstadt,
 Riesendschungel, Meeresgrund, Salzwüste mit Schiffswracks, Neonstadt,
-überwucherte Stadt am Morgen. Jede hat ihre eigenen sieben Hindernisse, ihr
-Wetter, ihr Geräusch (durch den Riss hört man die andere), einen Riesen als
+überwucherte Stadt am Morgen. Jede hat ihre eigenen sieben Hindernisse und
+stellt die einen lieber hin als die anderen (`VORLIEBE`, viermal so oft): Eis
+Wände, der Dschungel Pendelndes und Hängendes, das Meer Gräben, die Salzwüste
+Entgegenkommendes, die Neonstadt lange Reihen, der Morgen Haufen und Niedriges.
+Dazu ihr Wetter, ihr Geräusch (durch den Riss hört man die andere), einen Riesen als
 Schaustück und irgendwo denselben Pinguin mit rotem Schal.
 
-**Die Strecke** besteht aus geprüften Figuren (`FIGUREN`). Die ersten zehn
-stehen fest (`ANFANG`), danach kommt jede neue ab ihrer Strecke (`REIHE`), beim
-ersten Mal für sich und mit mehr Abstand:
+**Die Strecke** besteht aus geprüften Figuren (`FIGUREN`), die auf zwei Bahnen
+zugleich liegen. Die ersten zehn stehen fest (`ANFANG`). Danach mischt die Saat
+jeden Lauf neu: Alle ein bis drei Figuren wechselt die Seite (`seite`), auf der
+es dicht ist, und jede neue Figur kommt ab ihrer Strecke (`REIHE`), beim ersten
+Mal für sich und mit mehr Abstand. Dieselbe Saat und dieselben Striche geben
+dieselbe Strecke; wer anders kippt, kommt durch andere Welten.
 
 | ab | neu |
 | --- | --- |
-| 0 | Wand, Loch, breites Hindernis; etwas nur drüben; hier und drüben versetzt |
-| 90–170 | Loch und Wand gemischt, Entgegenkommendes (140), eng zwischen zwei Wänden |
-| 190–300 | Pendel, zwei Risse kurz nacheinander, Hängendes und Niedriges |
+| 0 | Wand, Loch, breites Hindernis; etwas nur drüben; hier und drüben versetzt; eine Reihe Wände hier, drüben frei |
+| 90–170 | Loch und Wand gemischt, der Haufen (125), Entgegenkommendes (140), eng zwischen zwei Wänden |
+| 190–300 | Pendel, zwei Risse kurz nacheinander, Slalom von Welt zu Welt (235), Hängendes und Niedriges |
 | 330–560 | Füsse drüben und Kopf hier (und umgekehrt): Der Riss muss tief oder hoch liegen; Treppen, bewegte Dinge auf beiden Seiten |
 
-**Punkte:** eine je Einheit, 50 fürs Kippen, 5 für einen Riss im letzten
-Augenblick (höchstens 0,24 s, bevor sie an der Wand ist).
+Der Haufen (`halde`) ist aufgetürmt wie das Ende der Welt und so lang, dass kein
+Riss hinüberreicht: In beiden Fällen heisst das kippen.
+
+**Punkte:** eine je Einheit, 50 fürs Kippen einer ausgefransten Welt, 5 für einen
+Riss oder ein Kippen im letzten Augenblick (höchstens 0,24 s, bevor sie an der
+Wand ist).
 
 Simuliert mit je 80 Läufen und Händen, die Zeit brauchen und danebentreffen
-(`kern.pilot`, jeweils die Mitte): Neulinge 55 s / 214 Punkte, Geübte 112 s /
-567, Könner 187 s / 1200, fast fehlerlos 271 s / 2059 (neun von zehn unter
-311 s). Nichts tun endet nach 3 s, blindes Schlitzen nach 7 bis 9 s mit
-höchstens 32 Punkten.
+(`kern.pilot`, jeweils die Mitte): Neulinge 62 s / 292 Punkte, Geübte 107 s /
+562, Könner 198 s / 1437, fast fehlerlos 288 s / 2643 (neun von zehn unter
+350 s). Es lohnt sich zu wählen: Ein Könner, der an Reihen und Haufen
+kippt und sonst schlitzt, kommt auf 1746 Punkte; wer nie von sich aus kippt, auf
+669; wer es bei jeder Gelegenheit tut, auf 533. Nichts tun endet nach 3 s, blindes Schlitzen nach 7 bis 9 s mit
+höchstens 32 Punkten, blindes Kippen noch früher.
 
 **Das Bild** (`bilder/riss/`, WebP, `STAND` im Skript erhöhen, wenn eine Datei
 unter gleichem Namen neu ist). Je Welt fünf Dateien: `-hinten`
@@ -10763,7 +10787,10 @@ bleibt ungenutzt: am Bildrand sah es hinter den Knöpfen wie Flecken aus), `-din
 und Pinguin; die Lage aller Teile steht in `BOGEN`) und `-boden` (die Struktur
 des Spiegels). `-g` ist dasselbe feiner, für grosse Bildschirme. Im Speicher
 bleiben nur drei Welten (`raeumen`), und während der Fahrt geht ein Bild nach
-dem anderen auf die Grafikkarte (`dran`).
+dem anderen auf die Grafikkarte (`dran`). Die Dateien aller Welten holt das Spiel
+gleich nach dem Start und behält sie (`DATEI`). Kippt jemand schneller, als die
+nächste Welt bereit ist, taucht im Spiegel noch einmal die eben verlassene auf
+(`state.statt`): Leer ist er nie.
 
 Wie viel der Strecke eine Ebene mitmacht, steht in `ZUG`: Ferne 0,14
 (hochkant 0,17), Schaustück 0,34, zwei Reihen freigestellte Dinge 0,36 und
@@ -10779,7 +10806,7 @@ Szene schlichter (`?ohnegl`).
 Hoch wie quer sieht man 5,65 Einheiten voraus (`VORAUS`), also gleich viele
 Sekunden.
 
-**Aufzeichnung** (Fassung `z1`): die Striche als Züge, a der Schritt (60 je
+**Aufzeichnung** (Fassung `z2`): die Striche als Züge, a der Schritt (60 je
 Sekunde), b Anfang und Ende in Zwanzigsteln einer Einheit in einer Zahl (36
 Bit, `packe`), c die Nummer. Im Multiplayer trägt jeder Strich den vorigen mit;
 kommt einer zu spät, wird von vorn gerechnet. Bei weniger Bewegung

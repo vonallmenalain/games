@@ -1,5 +1,5 @@
 // Riss: Der eingebaute Pilot schlitzt die Welt auf, fährt durch die andere und
-// kippt am Ende die ganze. Das Bild zeigt einen weit offenen Riss in der
+// kippt mit einem Schnitt quer durchs Bild die ganze. Das Bild zeigt einen weit offenen Riss in der
 // Eisstadt: dahinter liegt pixelgleich der warme Dschungel, darunter spiegelt
 // der Boden beide.
 export default {
@@ -11,11 +11,11 @@ export default {
     G.halte(11);
     document.querySelector(".cm-bar-left .cm-icon-again")?.click();
     await Promise.all([0, 1, 2, 3].map((n) => G.ladeWelt(n)));
-    G.autopilot({ guete: "perfekt", saat: 11 });
+    G.autopilot({ guete: "perfekt", saat: 11, kippt: 0.5 });
     G.losGehts();
-    // Vorgespult bis kurz vor das Ende der ersten Welt: Der Film zeigt noch
-    // einige Risse, dann kippt sie.
-    for (let n = 0; n < 6000 && st.S.x < 44 && !st.endet; n += 1) G.takt(1 / 60);
+    // Vorgespult bis kurz vor die erste Reihe: Der Film zeigt noch einen Riss,
+    // dann kippt die Welt, und bald darauf noch einmal.
+    for (let n = 0; n < 6000 && st.S.x < 34 && !st.endet; n += 1) G.takt(1 / 60);
     G.zeichnen();
   },
   vorlauf: 300,
@@ -37,7 +37,7 @@ export default {
       G.takt(1 / 120);
       const S = st.S;
       const r = S.riss;
-      if (r && S.x > 9 && S.nrRiss >= 3 && r.L > 2 && S.tick - r.t0 >= 14 && Math.min(r.ax, r.bx) - S.x < 0.75) break;
+      if (r && !S.welt && S.x > 9 && S.nrRiss >= 3 && r.L > 2 && S.tick - r.t0 >= 14 && Math.min(r.ax, r.bx) - S.x < 0.75) break;
     }
     // Ohne den Satz vom Anfang: Das Bild zeigt das Spiel.
     const satz = document.querySelector(".ris-prompt");

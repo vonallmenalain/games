@@ -895,7 +895,7 @@
     // Goliath: Die Züge sind Finger auf, Stoss und Finger weg, a der Schritt (60 je Sekunde), c Art und
     // Richtung – goliath.js, meldeZug. z1 waren gezogene Linien, z2 hatte einen strengeren Strahl.
     goliath: { fassung: "z3" },
-    worldRift: { fassung: "z1" },
+    worldRift: { fassung: "z2" },
     // Schwarzes Loch: Die Züge sind Loch auf, ziehen und zu, a der Schritt (60 je Sekunde), b der Ort,
     // c Nummer und Art – schwarzes-loch.js, meldeZug. Daraus entsteht derselbe Flug neu.
     blackHole: { fassung: "z1" },
