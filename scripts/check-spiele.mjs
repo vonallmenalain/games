@@ -36672,6 +36672,12 @@ try {
       const nichts = zwoelf.map((i) => { const S = lauf(i, null); return [Math.round(S.tick / 60), S.punkte, S.grund]; });
       // Blind: immer dieselbe waagrechte Linie vor dem Wächter
       const blind = zwoelf.map((i) => { const S = kern.neuerLauf(i * 104729), p = kern.einpacken(S, { x1: 840, y1: 850, x2: 1080, y2: 850 }); while (!S.aus && S.tick < 6e4) { if (S.phase === "strahl") { if (S.tick % 8 === 0) kern.tu(S, kern.TU.HALTEN, p); } else if (S.tick % 70 === 0) kern.tu(S, kern.TU.LINIE, p); kern.schritt(S); S.ereignis.length = 0; } return [Math.round(S.tick / 60), S.punkte]; });
+      // Blosses Abwehren macht ihn wütend: rascher, mehrere versetzt, neben die Linie, die schon steht. Ein Treffer beruhigt ihn.
+      const starr = ["blind", "blind3"].map((g) => { const l = zwoelf.map((i) => lauf(i, g, i % 2 ? 940 : 1440)); return [mitte(l.map((S) => Math.round(S.tick / 60))), mitte(l.map((S) => S.punkte))]; });
+      const zorn = { ruhig: 0, rasend: 0, zahl: 0, nach: 9, gereizt: 0, wuerfe: 0, daneben: 0, darauf: 0 };
+      for (const i of [1, 2, 3, 4]) lauf(i, "blind3", 940, (S) => { for (const e of S.ereignis) { if (e.was === "wurf") { const T = e.kugel.T, quer = S.linien.some((l) => Math.abs(e.kugel.xz - (l.x1 + l.x2) / 2) < 100); if (S.wut < 1 && S.wurf <= 3) zorn.ruhig = Math.max(zorn.ruhig, T); if (S.wut >= 6) zorn.rasend = Math.max(zorn.rasend, T); if (S.linien.length === 1 && S.wut >= 2) zorn[quer ? "darauf" : "daneben"] += 1; } if (e.was === "ausholen" && S.wut >= 5) zorn.zahl = Math.max(zorn.zahl, e.zahl); } });
+      for (const i of [1, 2, 3, 4]) lauf(i, "blind", 940, (S) => { for (const e of S.ereignis) if (e.was === "wurf" && S.linien.length === 1 && S.wut >= 2) zorn[Math.abs(e.kugel.xz - (S.linien[0].x1 + S.linien[0].x2) / 2) < 100 ? "darauf" : "daneben"] += 1; });
+      for (const i of [1, 2, 3, 4, 5, 6]) { let vor = 0; lauf(i, "koenner", 940, (S) => { for (const e of S.ereignis) { if (e.was === "ausholen") { zorn.wuerfe += 1; zorn.gereizt += Number(S.wut >= 4); } if (e.was === "treffer" && vor > 1) zorn.nach = Math.min(zorn.nach, vor / Math.max(0.01, S.wut)); } vor = S.wut; }); }
       // Was wann vorkommt, und wie viel Zeit bis dahin bleibt
       const falsch = [], da = { arm: 0, tentakel: 0, prisma: 0, zu: 0, paar: 0, dreier: 0 }; let zuVorher = 0, punkteFalsch = 0, spurlos = 0, prall = 0, winkelFehler = 0, doppel = 0;
       for (const [i, g] of [[1, "fehlerlos"], [2, "fehlerlos"], [3, "fehlerlos"], [4, "koenner"], [5, "koenner"], [6, "koenner"]]) {
@@ -36680,7 +36686,7 @@ try {
           const r = Math.floor(S.nr / 3), n = S.nr % 3;
           if (S.phase === "kampf") for (let k = 0; k < 4; k += 1) if (S.kerne[k].heil && !kern.offen(S, k)) { da.zu += 1; if (r < 1) zuVorher += 1; }
           for (const e of S.ereignis) {
-            if (e.was === "ausholen") { if (e.zahl === 2) { da.paar += 1; if (S.nr === 0 && S.wurf < 5 && S.wut < 4) falsch.push([i, "Paar zu früh", S.wurf]); } if (e.zahl === 3) { da.dreier += 1; if (r < 2 && S.wut < 8) falsch.push([i, "drei zu früh", S.nr]); } }
+            if (e.was === "ausholen") { if (e.zahl === 2) { da.paar += 1; if (S.nr === 0 && S.wurf < 5 && S.wut < 4) falsch.push([i, "Paar zu früh", S.wurf]); } if (e.zahl === 3) { da.dreier += 1; if (r < 2 && S.wut < 7) falsch.push([i, "drei zu früh", S.nr]); } }
             if (e.was === "arm") { da.arm += 1; if (n !== 0 || S.serie < 2) falsch.push([i, "Arm", S.nr, S.serie]); }
             if (e.was === "tentakel") { da.tentakel += 1; if (n !== 1) falsch.push([i, "Tentakel", S.nr]); }
             if (e.was === "wurf" && e.kugel.knick) { da.prisma += 1; if (n !== 2) falsch.push([i, "Prisma", S.nr]); }
@@ -36696,7 +36702,7 @@ try {
       // Der Strahl: ohne Linie das Ende, waagrecht gehalten hält er lange an, richtig geneigt gibt der Kern nach
       const strahl = (wie) => { const S = kern.neuerLauf(77), P = kern.pilotNeu({ guete: "fehlerlos", saat: 4 }); let ab = 0, seit = 0; while (!S.aus && S.nr === 0 && S.tick < 9000 && S.phase !== "fall") { if (S.phase !== "strahl") for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); else { ab ||= S.tick; const B = S.strahl; if (B.an) seit += 1; if (wie !== "nichts" && B.t % 4 === 0) { const [kx, ky] = kern.kernOrt(S, 4), y = S.wy - 90, x = B.x + (kx - B.x) * 90 / (S.wy - ky), n = wie === "schief" ? 0.3 : (kx - x) / (y - ky); kern.tu(S, kern.TU.HALTEN, kern.einpacken(S, { x1: x - 110, y1: y - 110 * n, x2: x + 110, y2: y + 110 * n })); } if (seit > 400) break; } kern.schritt(S); S.ereignis.length = 0; } return [S.grund, S.phase, S.kolosse, seit, S.treffer]; };
       if (zuVorher) falsch.push(["Kerne zu", zuVorher]);
-      return { gleich, anders, tabelle, nichts, blind, falsch: falsch.slice(0, 6), da, punkteFalsch, spurlos, prall, winkelFehler, doppel, packFehler, strahl: [strahl("nichts"), strahl("schief"), strahl("richtig")] };
+      return { gleich, anders, tabelle, nichts, blind, starr, zorn, falsch: falsch.slice(0, 6), da, punkteFalsch, spurlos, prall, winkelFehler, doppel, packFehler, strahl: [strahl("nichts"), strahl("schief"), strahl("richtig")] };
     });
     pruefe(befund.gleich && befund.anders === 4, `Goliath: Dieselbe Saat gibt nicht denselben Kampf, oder jede denselben: ${JSON.stringify([befund.gleich, befund.anders])}`);
     const [neu, geuebt, koenner, fehlerlos] = befund.tabelle;
@@ -36704,6 +36710,8 @@ try {
       `Goliath: Die Kämpfe dauern nicht so lange wie gedacht (Neuling, geübt, Könner, fast fehlerlos; Sekunden, Punkte, längster): ${JSON.stringify(befund.tabelle)}`);
     pruefe(befund.nichts.every(([s, p, g]) => s >= 3 && s <= 8 && p === 0 && g === "kugel"), `Goliath: Wer nichts tut, verliert nicht gleich: ${JSON.stringify(befund.nichts)}`);
     pruefe(befund.blind.every(([, p]) => p <= 240) && befund.blind.filter(([, p]) => p > 100).length <= 4, `Goliath: Immer dieselbe Linie bringt zu viel ein: ${JSON.stringify(befund.blind)}`);
+    pruefe(befund.starr[0][0] <= 32 && befund.starr[1][0] <= 45 && befund.starr.every(([, p]) => p <= 100), `Goliath: Blosses Abwehren trägt zu weit (eine Linie, drei im Wechsel; Sekunden, Punkte): ${JSON.stringify(befund.starr)}`);
+    const Z = befund.zorn; pruefe(Z.rasend < Z.ruhig * 0.65 && Z.zahl >= 2 && Z.daneben > 0 && Z.darauf === 0 && Z.nach > 2.5 && Z.gereizt <= Z.wuerfe * 0.05, `Goliath: Er wird nicht wütend, wenn man nur abwehrt, beruhigt sich nicht nach einem Treffer, oder reizt auch den, der trifft: ${JSON.stringify(Z)}`);
     pruefe(befund.falsch.length === 0 && Object.values(befund.da).every((n) => n > 0), `Goliath: Etwas Neues kommt zu früh, beim falschen Koloss oder nie: ${JSON.stringify([befund.falsch, befund.da])}`);
     pruefe(befund.prall > 100 && befund.winkelFehler < 1e-6, `Goliath: Die Kugel prallt nicht nach dem Spiegelgesetz ab: ${JSON.stringify([befund.prall, befund.winkelFehler])}`);
     pruefe(befund.spurlos >= befund.prall * 0.9, `Goliath: Zurückgeworfene Kugeln verschwinden, ohne irgendwo einzuschlagen: ${JSON.stringify([befund.prall, befund.spurlos])}`);
@@ -36711,6 +36719,16 @@ try {
     pruefe(befund.packFehler <= 1, `Goliath: Eine Linie übersteht das Aufzeichnen nicht: ${befund.packFehler}`);
     const [oben, schief, richtig] = befund.strahl;
     pruefe(oben[0] === "strahl" && oben[3] >= 40 && oben[3] <= 90 && schief[0] === "" && schief[2] === 0 && richtig[2] === 1 && richtig[3] <= 130 && richtig[4] === 5, `Goliath: Der Strahl gibt nicht der richtigen Neigung nach oder schont den, der nichts hält: ${JSON.stringify(befund.strahl)}`);
+
+    // Man sieht ihm die Wut an, und im Staub nach dem Zusammenbruch steht schon der Umriss des nächsten.
+    const blick = await seite.evaluate(() => {
+      const G = window.LernappGoliath, st = G.state, z = { grimm: 0, ruhig: 0, dicht: 0, leer: 0, blank: 0 }; let leer = 0;
+      G.halte(105); G.autopilot("blind3"); G.neu(); G.halt(); G.losGehts(); for (let n = 0; n < 4000 && !st.endet; n += 1) { G.takt(1 / 60); if (st.S.treffer < 4 && st.S.wut < 1) z.ruhig = Math.max(z.ruhig, G.grimm()); if (st.S.wut >= 6) z.grimm = Math.max(z.grimm, G.grimm()); }
+      G.halte(105); G.autopilot({ guete: "fehlerlos", saat: 4 }); G.neu(); G.halt(); G.losGehts(); for (let n = 0; n < 9000 && !st.endet && st.S.nr < 2; n += 1) { G.takt(1 / 60); if (G.kamera.nebel > 0.9) { z.dicht += 1; leer = G.ahnen.da < 0.4 ? leer + 1 : 0; z.leer = Math.max(z.leer, leer); } }
+      G.autopilot(false); return z;
+    });
+    pruefe(blick.grimm > 0.6 && blick.ruhig < 0.45, `Goliath: Man sieht ihm die Wut nicht an, oder er sieht immer wütend aus: ${JSON.stringify(blick)}`);
+    pruefe(blick.dicht > 10 && blick.dicht < 110 && blick.leer <= 18, `Goliath: Nach dem Zusammenbruch bleibt das Bild zu lange leer: ${JSON.stringify(blick)}`);
 
     // Mit Maus und Fingern: Die Linie liegt genau unter dem Zeiger, und sie wirft die erste Kugel zurück.
     const kasten = await seite.evaluate(() => { const G = window.LernappGoliath; G.halte(105); G.neu(); G.halt(); window.vor = (n) => { for (let i = 0; i < n && !G.state.endet; i += 1) G.takt(1 / 60); }; const r = document.querySelector(".gol-bild").getBoundingClientRect(); return [r.left, r.top]; });

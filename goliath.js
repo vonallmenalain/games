@@ -80,11 +80,15 @@
     const flug = (w) => Math.max(20, Math.round(30 + 130 * Math.exp(-w / 31) - 0.35 * Math.max(0, w - 85)));
     const laden = (w) => Math.round(30 + 32 * Math.exp(-w / 24));
     const breit = (w) => 40 + 175 * (1 - Math.exp(-w / 13));
+    // Wer nur abwehrt, macht ihn wütend: Ab der vierten Kugel ohne Treffer lädt und
+    // fliegt es Stufe um Stufe rascher, weiter gestreut, dann mehrere versetzt.
+    // Ein Treffer beruhigt ihn fast ganz.
+    const zorn = (S) => Math.min(9, Math.max(0, S.wut - 3));
     const zielWinkel = (w) => 5.4 + 5.2 * Math.exp(-w / 22);
 
     function neuerLauf(saat, wy = 940) {
       const S = { saat: saat >>> 0, wy: Math.round(wy), wx: MITTE, orte: [0, 1, 2].map((k) => stellung(k, Math.round(wy)).kerne), tick: 0, zeit: 0, halt: 0, aus: false, grund: "", punkte: 0,
-        nr: 0, koloss: 0, phase: "auf", seit: 0, kerne: [], heil: 0, wurf: 0, serie: 0, quelle: -1, naechste: 0, lader: [], kugeln: [], kugelNr: 0,
+        nr: 0, koloss: 0, phase: "auf", seit: 0, kerne: [], heil: 0, wurf: 0, schwer: 0, serie: 0, quelle: -1, naechste: 0, lader: [], kugeln: [], kugelNr: 0,
         linien: [], linieNr: 0, halte: null, schild: null, tentakel: [], strahl: null, ereignis: [],
         wut: 0, treffer: 0, doppel: 0, kolosse: 0, daneben: 0, prall: 0, ballwechsel: 0 };
       kolossHin(S); return S;
@@ -102,35 +106,41 @@
     }
     function kolossHin(S) {
       S.koloss = S.nr % 3; S.phase = "auf"; S.seit = 0; S.kerne = kolossVon(S).kerne.map(() => ({ heil: true, offen: 0, seit: -999 })); S.heil = 4;
-      S.lader = []; S.kugeln = []; S.schild = null; S.tentakel = []; S.strahl = null; S.serie = 0; S.quelle = -1; S.paarDa = false; S.tentDa = 0; S.schildDa = false;
+      S.lader = []; S.kugeln = []; S.schild = null; S.tentakel = []; S.strahl = null; S.serie = 0; S.wut = 0; S.quelle = -1; S.paarDa = false; S.tentDa = 0; S.schildDa = false;
       melde(S, "auf", { nr: S.nr });
     }
 
     // --- Werfen --------------------------------------------------------------
     const heile = (S) => [0, 1, 2, 3].filter((i) => S.kerne[i].heil);
     function ausholen(S) {
-      const A = art(S), l = heile(S), w = S.wurf; let frei = l.filter((i) => i !== S.quelle && !S.lader.some((q) => q.kern === i)); if (!frei.length) frei = l;
+      const A = art(S), l = heile(S), w = S.schwer, Z = zorn(S); let frei = l.filter((i) => i !== S.quelle && !S.lader.some((q) => q.kern === i)); if (!frei.length) frei = l;
       const erst = S.serie === 0 && S.koloss === 0 ? 2 : -1; // der erste Wurf kommt mitten aus der Brust
       const k = erst >= 0 && S.kerne[erst].heil ? erst : frei[Math.floor(streu(S.saat, S.nr, S.serie, 1) * frei.length)];
       let zahl = 1; if (A.paar && l.length >= 2 && (S.nr === 0 ? l.length === 2 && w > 4 && !S.paarDa : streu(S.saat, S.nr, S.serie, 2) < 0.12 + 0.1 * A.runde + 0.004 * w)) zahl = 2;
-      if (zahl === 2 && S.nr === 0) S.paarDa = true; if (S.wut >= 4) zahl = Math.max(zahl, S.wut >= 8 ? 3 : 2); // wer nur abwehrt, macht ihn wütend
+      if (zahl === 2 && S.nr === 0) S.paarDa = true; if (Z >= 2) zahl = Math.max(zahl, Z >= 4 ? 3 : 2);
       if (zahl === 2 && A.dreier && l.length >= 3 && streu(S.saat, S.nr, S.serie, 3) < 0.35) zahl = 3;
-      const l2 = [k, ...frei.filter((i) => i !== k), ...l.filter((i) => i !== k && !frei.includes(i))].slice(0, zahl); while (l2.length < zahl) l2.push(l2[l2.length % l.length]); const abstand = Math.round(20 + 24 * Math.exp(-w / 40));
+      const l2 = [k, ...frei.filter((i) => i !== k), ...l.filter((i) => i !== k && !frei.includes(i))].slice(0, zahl); while (l2.length < zahl) l2.push(l2[l2.length % l.length]); const abstand = Math.round((20 + 24 * Math.exp(-w / 40)) * 0.88 ** Z);
       l2.forEach((i, n) => {
-        const T = Math.max(22, Math.round(flug(w) * (zahl > 1 ? 1.14 : 1) * 0.94 ** Math.max(0, S.wut - 2))), b = breit(w), seite = streu(S.saat, S.nr, S.serie, 5 + n) * 2 - 1;
+        const T = Math.max(22, Math.round(flug(w) * (zahl > 1 ? 1.14 : 1) * 0.8 ** Z)), b = Math.max(breit(w), Math.min(290, breit(w) + 34 * Z)), seite = streu(S.saat, S.nr, S.serie, 5 + n) * 2 - 1;
         // Zwei zugleich kommen nie auf denselben Fleck: der eine links, der andere rechts.
         const x = zahl > 1 ? S.wx + (n % 2 ? -1 : 1) * (streu(S.saat, S.nr, S.serie, 4) < 0.5 ? 1 : -1) * (40 + (b - 40) * Math.abs(seite)) : S.wx + seite * b * (w < 2 ? 0.4 : 1);
-        S.lader.push({ kern: i, ab: 0, dauer: laden(w) + n * abstand, T, ziel: Math.round(x), nr: S.serie, teil: n, zahl, prisma: A.prisma ? prismaOrt(S, i, x, n) : null });
+        S.lader.push({ kern: i, ab: 0, dauer: Math.max(16, Math.round(laden(w) * 0.8 ** Z)) + n * abstand, T, ziel: Math.round(x), nr: S.serie, teil: n, zahl, prisma: A.prisma ? prismaOrt(S, i, x, n) : null });
       });
-      S.quelle = l2[l2.length - 1]; S.serie += 1; S.wurf += 1; melde(S, "ausholen", { kerne: l2, zahl });
+      // Beim ersten Titanen bleibt es freundlich, beim Leviathan und der Königin zieht es doppelt so rasch an.
+      S.quelle = l2[l2.length - 1]; S.serie += 1; S.wurf += 1; S.schwer += S.nr === 0 ? 1 : S.nr < 3 ? 2 : 1; melde(S, "ausholen", { kerne: l2, zahl });
     }
     // Das Prisma schwebt neben der Bahn: Die Kugel fliegt hinein und kommt schräg heraus.
     function prismaOrt(S, i, x, n) {
       const [kx, ky] = kernOrt(S, i), w = streu(S.saat, S.nr, S.serie, 8 + n), seite = kx < S.wx - 60 ? 1 : kx > S.wx + 60 ? -1 : w < 0.5 ? -1 : 1, weit = 170 + 150 * Math.min(1, S.serie / 8 + 0.35 * Math.floor(S.nr / 3));
       return { x: Math.round(S.wx + seite * weit * (0.8 + 0.4 * streu(S.saat, S.nr, S.serie, 11 + n))), y: Math.round(Math.max(ky, 420) * 0.42 + S.wy * 0.58 - 60) };
     }
+    // Gereizt wirft er nicht mehr auf eine Linie, die schon dasteht, sondern daneben.
+    function daneben(S, x) {
+      const trifft = (v) => S.linien.some((l) => v > Math.min(l.x1, l.x2) - 30 && v < Math.max(l.x1, l.x2) + 30); if (S.wut < 2 || !trifft(x)) return x;
+      const l = S.linien.flatMap((q) => [Math.min(q.x1, q.x2) - 70, Math.max(q.x1, q.x2) + 70]).filter((v) => Math.abs(v - S.wx) <= 290 && !trifft(v)).sort((a, b) => Math.abs(a - x) - Math.abs(b - x)); return l.length ? Math.round(l[0]) : x;
+    }
     function werfen(S, L) {
-      const [x, y] = kernOrt(S, L.kern);
+      const [x, y] = kernOrt(S, L.kern); L.ziel = daneben(S, L.ziel);
       const kugel = { id: S.kugelNr++, von: L.kern, art: "hin", t: 0, T: L.T, x0: x, y0: y, xz: L.ziel, yz: S.wy, knick: L.prisma, x, y, px: x, py: y, r: 14, g: 0, schlag: 0 };
       S.kugeln.push(kugel); S.kerne[L.kern].seit = S.zeit; melde(S, "wurf", { kugel, kern: L.kern });
     }
@@ -155,7 +165,7 @@
     function abstand(l, x, y) { const lx = l.x2 - l.x1, ly = l.y2 - l.y1, q = lx * lx + ly * ly || 1, t = kl(((x - l.x1) * lx + (y - l.y1) * ly) / q, 0, 1); return Math.hypot(x - l.x1 - lx * t, y - l.y1 - ly * t); }
     const fasst = (k, l) => k.art === "hin" && k.g > 0.24 && abstand(l, k.x, k.y) < k.r * 0.5 + 7;
     function prallen(S, k, l) {
-      const dx = k.x - k.px, dy = k.y - k.py, tol = zielWinkel(S.wurf), Z = ziel(S, k.x, k.y, dx, dy, l, tol), n = Math.hypot(Z.rx, Z.ry) || 1;
+      const dx = k.x - k.px, dy = k.y - k.py, tol = zielWinkel(S.schwer), Z = ziel(S, k.x, k.y, dx, dy, l, tol), n = Math.hypot(Z.rx, Z.ry) || 1;
       k.art = "rueck"; k.t = 0; k.x0 = k.x; k.y0 = k.y; k.r0 = k.r; k.ab = [Z.rx / n, Z.ry / n]; k.kern = -1; k.genau = false; k.zweit = -1; S.prall += 1; k.doppel = 0;
       if (Z.best) {
         k.kern = Z.best.kern; k.genau = Z.best.w < tol * 0.42; [k.xz, k.yz] = kernOrt(S, k.kern); k.T = K.RUECK;
@@ -175,12 +185,12 @@
       const T1 = S.tentakel.find((t) => t.kern === k.kern && t.leben > 0 && t.da >= 30), C = S.kerne[k.kern];
       if (!C.heil) { melde(S, "einschlag", { kugel: k, x: k.xz, y: k.yz, hoch: true, leer: true }); return false; }
       if (T1) { // Der Tentakel schlägt sie zurück – jeder Schlag kommt schneller
-        T1.leben -= 1; T1.seit = S.zeit; const b = breit(S.wurf); k.art = "hin"; k.t = 0; k.schlag += 1; k.T = Math.max(30, Math.round(flug(S.wurf) * 0.92 * 0.95 ** Math.min(5, k.schlag))); k.x0 = k.x; k.y0 = k.y; k.px = k.x; k.py = k.y; k.knick = null;
+        T1.leben -= 1; T1.seit = S.zeit; const b = breit(S.schwer); k.art = "hin"; k.t = 0; k.schlag += 1; k.T = Math.max(30, Math.round(flug(S.schwer) * 0.92 * 0.95 ** Math.min(5, k.schlag))); k.x0 = k.x; k.y0 = k.y; k.px = k.x; k.py = k.y; k.knick = null;
         k.xz = Math.round(S.wx + (streu(S.saat, S.nr, S.serie, 31, k.schlag) * 2 - 1) * b); k.yz = S.wy; k.g = 0; S.ballwechsel += 1; melde(S, "schlag", { kugel: k, tentakel: T1, ab: T1.leben <= 0 }); return true;
       }
-      if (S.schild && S.schild.kern === k.kern && S.schild.t >= 34 && S.schild.t < S.schild.bis) { S.schild.seit = S.zeit; melde(S, "abprall", { kugel: k, kern: k.kern, was2: "arm" }); return false; }
-      if (k.zu) { melde(S, "abprall", { kugel: k, kern: k.kern, was2: "zu" }); return false; }
-      C.heil = false; C.seit = S.zeit; S.wut = 0; S.heil -= 1; S.treffer += 1; S.lader = S.lader.filter((q) => q.kern !== k.kern); S.halt = K.HALT + 2 * k.doppel;
+      if (S.schild && S.schild.kern === k.kern && S.schild.t >= 34 && S.schild.t < S.schild.bis) { S.schild.seit = S.zeit; S.wut += 0.5; melde(S, "abprall", { kugel: k, kern: k.kern, was2: "arm" }); return false; }
+      if (k.zu) { S.wut += 0.5; melde(S, "abprall", { kugel: k, kern: k.kern, was2: "zu" }); return false; }
+      C.heil = false; C.seit = S.zeit; S.wut *= 0.25; S.heil -= 1; S.treffer += 1; S.lader = S.lader.filter((q) => q.kern !== k.kern); S.halt = K.HALT + 2 * k.doppel;
       k.doppel += 1; const p = k.doppel > 1 ? K.DOPPEL * 2 - K.PUNKT : K.PUNKT; if (k.doppel > 1) S.doppel += 1; S.punkte += p;
       if (S.schild?.kern === k.kern) S.schild.bis = Math.min(S.schild.bis, S.schild.t + 6);
       melde(S, "treffer", { kugel: k, kern: k.kern, punkte: p, doppel: k.doppel, rest: S.heil });
@@ -251,8 +261,8 @@
       if (S.heil === 0 && !S.kugeln.length) { S.phase = "strahl"; S.seit = 0; S.lader = []; S.schild = null; S.tentakel = []; S.strahl = { t: 0, x: S.wx, glut: 0, brand: 0, mal: 0, an: false, block: null }; melde(S, "sammelt", {}); return; }
       // Der nächste Wurf: zuerst, wenn der Himmel leer ist, später überlappend
       if (S.heil > 0 && !S.lader.length && S.zeit >= S.naechste) {
-        const hin = S.kugeln.filter((k) => k.art === "hin"), rest = hin.reduce((m, k) => Math.max(m, k.T - k.t), 0), w = S.wurf, vor = A.zu ? laden(w) + 16 : Math.max(-14, Math.min(40, (w - 9) * 2.4));
-        if (hin.length ? rest <= vor && hin.length < 3 : S.zeit >= S.naechste) { if (S.ruhe !== S.serie && !hin.length && !A.zu && w < 24) { S.ruhe = S.serie; S.naechste = S.zeit + (S.serie ? Math.round(26 - w) : 12); } else ausholen(S); }
+        const hin = S.kugeln.filter((k) => k.art === "hin"), rest = hin.reduce((m, k) => Math.max(m, k.T - k.t), 0), w = S.schwer, Z = zorn(S), vor = (A.zu ? laden(w) + 16 : Math.max(-14, Math.min(40, (w - 9) * 2.4))) + 12 * Z;
+        if (hin.length ? rest <= vor && hin.length < 3 : S.zeit >= S.naechste) { if (S.ruhe !== S.serie && !hin.length && !A.zu && !Z && w < 24) { S.ruhe = S.serie; S.naechste = S.zeit + (S.serie ? Math.round(26 - w) : 12); } else ausholen(S); }
       }
     }
 
@@ -272,7 +282,7 @@
     function gleich(S, l) { for (const k of S.kugeln) { if (k.art !== "hin") continue; const [x, y, q] = bahn(k, (k.t + 1) / k.T); if (q > 0.24 && abstand(l, x, y) < radius(q) * 0.5 + 9) return true; } return false; }
     // Wohin die nächste Kugel von dieser Linie prallte – für den Lichtfaden der ersten Würfe
     function vorschau(S, l) {
-      let best = null; for (const k of S.kugeln) { if (k.art !== "hin") continue; let vx = k.x, vy = k.y; for (let t = k.t + 1; t <= k.T; t += 1) { const [x, y, q] = bahn(k, t / k.T); if (q > 0.24 && abstand(l, x, y) < radius(q) * 0.5 + 7) { if (!best || t - k.t < best.in) { const Z = ziel(S, x, y, x - vx, y - vy, l, zielWinkel(S.wurf)); best = { in: t - k.t, x, y, rx: Z.rx, ry: Z.ry, kern: Z.best ? Z.best.kern : -1 }; } break; } vx = x; vy = y; } } return best;
+      let best = null; for (const k of S.kugeln) { if (k.art !== "hin") continue; let vx = k.x, vy = k.y; for (let t = k.t + 1; t <= k.T; t += 1) { const [x, y, q] = bahn(k, t / k.T); if (q > 0.24 && abstand(l, x, y) < radius(q) * 0.5 + 7) { if (!best || t - k.t < best.in) { const Z = ziel(S, x, y, x - vx, y - vy, l, zielWinkel(S.schwer)); best = { in: t - k.t, x, y, rx: Z.rx, ry: Z.ry, kern: Z.best ? Z.best.kern : -1 }; } break; } vx = x; vy = y; } } return best;
     }
 
     // --- Der Pilot: spielt wie ein Mensch, je nach Güte ------------------------
@@ -313,7 +323,7 @@
       P.plan = { k: key(k), bis: S.tick + P.zieht, linie: { x1: x + ox - Math.cos(a) * h, y1: y + oy - Math.sin(a) * h, x2: x + ox + Math.cos(a) * h, y2: y + oy + Math.sin(a) * h } }; return aus;
     }
 
-    return { HZ, K, TU, KOLOSSE, fallDauer, stellung, GUETE, MITTE, GRAD, neuerLauf, schritt, tu, art, bahn, radius, g, flug, laden, zielWinkel, kernOrt, kolossVon, heile, offen, spiegeln, zwischen, abstand, einpacken, auspacken, imFeld, gleich, vorschau, strahlLinie, streu, pilot, pilotNeu };
+    return { HZ, K, TU, KOLOSSE, fallDauer, stellung, GUETE, MITTE, GRAD, neuerLauf, schritt, tu, art, bahn, radius, g, flug, laden, zorn, zielWinkel, kernOrt, kolossVon, heile, offen, spiegeln, zwischen, abstand, einpacken, auspacken, imFeld, gleich, vorschau, strahlLinie, streu, pilot, pilotNeu };
   })();
   // KERN-ENDE
 
@@ -381,7 +391,7 @@
     if (klStrahl) klStrahl.laut?.(0.55 + 0.35 * S.strahl.glut);
     // Die Trommeln: fern am Anfang, mit jedem zerstörten Kern näher, still beim Zusammenbruch
     if (!klTrommel) klTrommel = klang()?.kulisse?.("goliath.trommel", { laut: 0 }) || null;
-    const soll = S.aus || state.phase === "ende" || S.phase === "fall" ? 0 : S.phase === "auf" ? 0.25 : S.phase === "strahl" ? 1.15 : 0.4 + 0.15 * (4 - S.heil) + 0.1 * Math.min(2, S.nr);
+    const soll = S.aus || state.phase === "ende" || S.phase === "fall" ? 0 : S.phase === "auf" ? 0.25 : S.phase === "strahl" ? 1.15 : 0.4 + 0.15 * (4 - S.heil) + 0.1 * Math.min(2, S.nr) + 0.45 * grimm;
     if (Math.abs(soll - trommelLaut) > 0.02) { trommelLaut = soll; klTrommel?.laut?.(soll); }
   }
 
@@ -416,9 +426,13 @@
     y -= 420; [x, z] = drehe(x, z, P[4]); [y, z] = drehe(y, z, P[5]); [x, y] = drehe(x, y, P[2]);
     const q = P[3] * FLUCHT / (FLUCHT - z - P[18]); return [x * q, 420 + y * q, z];
   }
-  function kernSicht(S, i, P = pose.P) { // wo der Kern gerade wirklich zu sehen ist
-    const k = S.koloss, F = kern.KOLOSSE[k], [px, py] = F.kerne[i], L = platz(k), [x, y] = knochen(k, px - 328.5, py - F.oben, KERNTIEFE[k][i], P); return [960 + P[0] + x * L.m, L.y0 + P[1] + y * L.m];
+  function ortSicht(k, px, py, tief, P = pose.P) { // ein Punkt der Vorlage, dort wo er gerade wirklich zu sehen ist
+    const L = platz(k), [x, y] = knochen(k, px - 328.5, py - OBEN[k], tief, P); return [960 + P[0] + x * L.m, L.y0 + P[1] + y * L.m];
   }
+  const kernSicht = (S, i, P = pose.P) => ortSicht(S.koloss, ...kern.KOLOSSE[S.koloss].kerne[i], KERNTIEFE[S.koloss][i], P);
+  const AUGEN = [[306.3, 108.3, 352, 107.7], [265.5, 333, 391.7, 333], [282.3, 202.7, 374.7, 202.7]]; // in der Vorlage
+  // Wie gereizt er gerade aussieht, 0 bis 1: weich nachgezogen, was der Kern als Wut zählt
+  let grimm = 0, atemzug = 0;
   let platzWy = 0, plaetze = [];
   function platz(k) { const S = lauf(), wy = S ? S.wy : view.wy; if (wy !== platzWy) { platzWy = wy; plaetze = [0, 1, 2].map((i) => kern.stellung(i, wy)); } return plaetze[k]; }
 
@@ -426,12 +440,12 @@
   const GELENKE = ["x", "y", "roll", "mass", "gier", "nick", "atem", "kgier", "kroll", "knick", "armL", "armR", "uaL", "uaR", "faL", "faR", "schwank", "puls", "nah"];
   const pose = { P: new Float32Array(20), ist: {}, v: {}, soll: {}, blick: 0, blickY: 0 };
   const FEDER = { x: [70, 9], y: [60, 9], roll: [46, 5.5], mass: [90, 14], gier: [40, 6.5], nick: [44, 6.5], kgier: [26, 8], kroll: [34, 7], knick: [34, 8], armL: [40, 8], armR: [40, 8], uaL: [46, 10], uaR: [46, 10], nah: [80, 13] };
-  function poseNeu() { for (const g of GELENKE) { pose.ist[g] = g === "mass" ? 1 : 0; pose.v[g] = 0; pose.soll[g] = pose.ist[g]; } }
+  function poseNeu() { for (const g of GELENKE) { pose.ist[g] = g === "mass" ? 1 : 0; pose.v[g] = 0; pose.soll[g] = pose.ist[g]; } GELENKE.forEach((g, i) => { pose.P[i] = pose.ist[g]; }); }
   poseNeu();
   function stoss(g, v) { pose.v[g] += v * (ruhig() ? 0.35 : 1); }
   function poseTakt(dt, S) {
     const t = state.zeit, s = pose.soll, k = S.koloss, still = ruhig() ? 0.4 : 1; for (const g of GELENKE) s[g] = g === "mass" ? 1 : 0;
-    s.atem = 0; const wut = Math.min(1, S.wut / 5), at = Math.sin(t * (1.25 + 1.2 * wut)); pose.ist.atem = at; pose.ist.schwank = still; pose.ist.puls = Math.sin(t * 1.7) * 0.8 + (Math.sin(t * 1.7 + 1.2) > 0.6 ? 0.4 : 0);
+    s.atem = 0; const zornig = S.phase === "kampf" || S.aus ? kl((S.wut - 1.4) / 4.6) : 0; grimm += (zornig - grimm) * Math.min(1, dt * (zornig > grimm ? 2.2 : 3)); atemzug += dt * (1.25 + 2.6 * grimm); const at = Math.sin(atemzug); pose.ist.atem = at; pose.ist.schwank = still; pose.ist.puls = Math.sin(t * 1.7) * 0.8 + (Math.sin(t * 1.7 + 1.2) > 0.6 ? 0.4 : 0);
     // Er schaut dorthin, wo etwas geschieht: zur Kugel, sonst zum Finger, sonst zu dir
     const ball = S.kugeln.find((q) => q.art === "hin"); const bx = ball ? ball.x : zieht ? zieht.x : 960 + 120 * Math.sin(t * 0.37), by = ball ? ball.y : S.wy;
     pose.blick += (kl((bx - 960) / 420, -1, 1) - pose.blick) * Math.min(1, dt * 3.2); pose.blickY += (kl((by - 500) / 600, -0.4, 1) - pose.blickY) * Math.min(1, dt * 3); s.kgier = pose.blick * -0.32; s.knick = -0.05 - 0.13 * pose.blickY; s.kroll = pose.blick * 0.05 + 0.02 * Math.sin(t * 0.7);
@@ -439,6 +453,8 @@
     if (k === 0) { s.armL = 0.035 * Math.sin(t * 0.9) + 0.02; s.armR = -0.035 * Math.sin(t * 0.9 + 0.6) - 0.02; s.uaL = -0.05 * Math.sin(t * 0.8 + 0.4); s.uaR = 0.05 * Math.sin(t * 0.8 + 1.1); }
     else if (k === 1) { const f = Math.sin(t * 1.15); s.armL = 0.16 + 0.17 * f; s.armR = -0.16 - 0.17 * f; }
     else { s.armL = 0.07 * Math.sin(t * 1.05); s.armR = -0.07 * Math.sin(t * 1.05 + 0.5); s.uaL = 0.09 * Math.sin(t * 0.85 + 1); s.uaR = -0.09 * Math.sin(t * 0.85 + 1.6); }
+    // Gereizt: nach vorn gebeugt, der Kopf tief, die Schultern hoch, ein Zittern
+    if (grimm > 0.01) { s.nah += 150 * grimm; s.nick -= 0.1 * grimm; s.knick -= 0.12 * grimm; s.armL += 0.16 * grimm; s.armR -= 0.16 * grimm; s.y += 16 * grimm; if (!ruhig()) s.x += (zufaellig() - 0.5) * 22 * grimm * grimm; }
     // Ausholen: zurücklehnen auf der Seite, von der es kommt
     for (const L of S.lader) { const u = kl(L.ab / Math.max(1, L.dauer)), a = u * u * (1 - sanft(0.86, 1, u) * 0.4), ort = L.kern === 0 ? -1 : L.kern === 1 ? 1 : 0; s.nah -= 60 * a; s.gier += ort * -0.17 * a; s.nick += ort ? 0.02 * a : 0.085 * a; s.roll += ort * 0.03 * a; if (ort < 0) s.armL += (k === 0 ? 0.3 : 0.34) * a; if (ort > 0) s.armR -= (k === 0 ? 0.3 : 0.34) * a; if (!ort && k === 2) { s.armL += 0.35 * a; s.armR -= 0.35 * a; s.uaL += 0.3 * a; s.uaR -= 0.3 * a; } if (!ort && k === 0) { s.armL += 0.13 * a; s.armR -= 0.13 * a; } }
     // Der Arm als Schild: Unterarm vor den Kern
@@ -449,9 +465,13 @@
     for (const g in FEDER) { const [f, d] = FEDER[g]; const n = Math.min(4, Math.ceil(dt / 0.012)); for (let i = 0; i < n; i += 1) { const h = dt / n; pose.v[g] += ((s[g] - pose.ist[g]) * f - pose.v[g] * d) * h; pose.ist[g] += pose.v[g] * h; } }
     pose.ist.faL = s.faL; pose.ist.faR = s.faR; GELENKE.forEach((g, i) => { pose.P[i] = pose.ist[g]; }); pose.P[19] = t; pose.P[0] += kamera.x * -0.5; pose.P[1] += kamera.y * -0.5;
   }
+  // Der nächste steht schon auf, während der letzte noch im Staub versinkt: zuerst
+  // als Schatten im Dunst (ahnen), dann selbst. t zählt ab da, wo er sich zu heben beginnt.
+  const VORHER = 60;
+  const nochUnten = (k, t) => (k === 2 ? 0 : (k === 1 ? 980 : 760) * platz(k).m / 1.5 * (1 - kl(t / (VORHER + 78))) ** 2.3);
   function aufPose(S, s) {
-    if (!S.nr) return; const u = S.seit / K.AUF, m = platz(S.koloss).m; if (S.koloss === 2) { s.y -= 60 * (1 - sanft(0, 1, u)); return; }
-    pose.ist.y = (S.koloss === 1 ? 980 : 760) * m / 1.5 * (1 - sanft(0.02, 0.86, u)) + pose.ist.y * 0.0; pose.v.y = 0; s.y = pose.ist.y; s.nick += -0.16 * (1 - u); s.armL -= 0.2 * (1 - u); s.armR += 0.2 * (1 - u);
+    if (!S.nr) return; const u = S.seit / K.AUF; if (S.koloss === 2) { s.y -= 60 * (1 - sanft(0, 1, u)); return; }
+    pose.ist.y = nochUnten(S.koloss, VORHER + S.seit); pose.v.y = 0; s.y = pose.ist.y; s.nick += -0.16 * (1 - u); s.armL -= 0.2 * (1 - u); s.armR += 0.2 * (1 - u);
   }
   function fallPose(S, s) {
     const t = S.seit, k = S.koloss, r = ruhig() ? 0.3 : 1; if (k === 2) { s.x += (zufaellig() - 0.5) * 26 * sanft(0, 64, t) * r; s.armL += 0.5 * sanft(0, 50, t); s.armR -= 0.5 * sanft(0, 50, t); s.uaL += 0.5 * sanft(0, 50, t); s.uaR -= 0.5 * sanft(0, 50, t); return; }
@@ -572,14 +592,16 @@ void main(){ vec4 c=texture(uT,vU); if(c.a<.01) discard; vec3 li=vec3(0.); float
   const FS_FLACH = "out vec4 aus; uniform vec4 uC; void main(){ aus=uC; }";
   const FS_HELL = "in vec2 vU; out vec4 aus; uniform sampler2D uT; uniform vec2 uE; uniform float uS; void main(){ vec3 s=vec3(0.); for(int i=0;i<4;i++){ vec3 c=texture(uT,vU+uE*(vec2(i&1,i>>1)*2.-1.)).rgb; float m=max(c.r,max(c.g,c.b)); s+=c*smoothstep(uS,uS+.45,m)*m; } aus=vec4(s*.25,1.); }";
   const FS_WEICH = "in vec2 vU; out vec4 aus; uniform sampler2D uT; uniform vec2 uE; void main(){ vec3 s=texture(uT,vU).rgb*.204; s+=(texture(uT,vU+uE*1.407).rgb+texture(uT,vU-uE*1.407).rgb)*.304; s+=(texture(uT,vU+uE*3.294).rgb+texture(uT,vU-uE*3.294).rgb)*.094; aus=vec4(s,1.); }";
-  const FS_SCHLUSS = `in vec2 vU; out vec4 aus; uniform sampler2D uT,uW1,uW2,uNo; uniform vec4 uA; /* Seitenverhältnis, Zeit, Nebel, Regen */ uniform vec4 uB; /* Blitz, Farbsaum, Grau, Leuchten */ uniform vec4 uQ[3]; /* Stosswellen */ uniform vec3 uNf; uniform vec4 uC; /* Tropfen, – */
+  const FS_SCHLUSS = `in vec2 vU; out vec4 aus; uniform sampler2D uT,uW1,uW2,uNo; uniform vec4 uA; /* Seitenverhältnis, Zeit, Nebel, Regen */ uniform vec4 uB; /* Blitz, Farbsaum, Grau, Leuchten */ uniform vec4 uQ[3]; /* Stosswellen */ uniform vec3 uNf; uniform vec4 uC; /* Tropfen, – */ uniform sampler2D uSi; uniform vec4 uSo,uSw,uSp,uAu; /* der nächste im Dunst: Ort, Ausschnitt, Stärke · Augen · Blitz · Linie, Augenorte */ uniform vec3 uAf;
 ${RAUSCH}
 void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0.) continue; vec2 d=v-uQ[i].xy; float l=length(d),k=(l-uQ[i].z)/.07; u-=vec2(d.x/uA.x,d.y)/max(l,.001)*min(uQ[i].w,1.6)*exp(-k*k)*.021*smoothstep(.04,.2,uQ[i].z)*smoothstep(.02,.12,l); }
  if(uC.x>0.){ vec2 g=vec2(vU.x*uA.x,vU.y)*7.; vec2 i=floor(g); float n=fract(sin(dot(i,vec2(12.9,78.2)))*43758.5); vec2 q=fract(g)-.5-(vec2(n,fract(n*17.))-.5)*.5; q.y*=.8; float t=smoothstep(.02+.2*n*uC.x,0.,length(q))*step(.45,n); u+=q*t*.35; }
  vec3 c=texture(uT,u).rgb; if(uB.y>0.){ vec2 e=(vU-.5)*uB.y; c.r=texture(uT,u+e).r; c.b=texture(uT,u-e).b; }
  vec3 l=texture(uW1,vU).rgb*.6+texture(uW2,vU).rgb*.75; c+=l*uB.w*(1.-min(c,1.)*.45); 
  if(uA.w>0.){ vec2 p=vec2(vU.x*uA.x+vU.y*.13,vU.y); float s=0.; for(int i=0;i<2;i++){ float z=1.+float(i)*.9; float w=nz(vec2(p.x*8.5*z+float(i)*.37,p.y*.16*z+uA.y*(1.5+.4*float(i)))); s+=smoothstep(.62,.9,w)*(.8-.3*float(i)); } c+=vec3(.55,.66,.78)*s*uA.w*(.12+.5*dot(c,vec3(.33))); }
- if(uA.z>0.){ float n=fb(vec2(vU.x*uA.x*.33+uA.y*.02,vU.y*.4-uA.y*.035)); float f=clamp(uA.z*2.1-(1.-n)*1.15+ (1.-vU.y)*.25*uA.z,0.,1.); f=mix(f,1.,smoothstep(.86,1.,uA.z)); c=mix(c,uNf*(.82+.3*n),f); }
+ if(uA.z>0.){ float n=fb(vec2(vU.x*uA.x*.33+uA.y*.02,vU.y*.4-uA.y*.035)); float f=clamp(uA.z*2.1-(1.-n)*1.15+ (1.-vU.y)*.25*uA.z,0.,1.); f=mix(f,1.,smoothstep(.86,1.,uA.z)); vec3 nb=uNf*(.72+.48*n);
+  if(uSp.x>0.){ vec2 w=uSw.xy+vec2(vU.x,1.-vU.y)*uSw.zw,p=vec2((w.x-uSo.x)/uSo.z+328.5,(w.y-uSo.y)/uSo.z+uSo.w),q=p/vec2(657.,880.); float da=q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.?textureLod(uSi,q,4.4).a:0.; da*=1.-smoothstep(-90.,110.,w.y-uSp.w+(n-.5)*160.); vec2 z=(p-vec2(328.5,300.))/vec2(420.,380.); nb+=uNf*uSp.z*exp(-dot(z,z))*(1.25-dot(uNf,vec3(.3,.55,.15))); nb=mix(nb,uNf*(.24+.26*n),da*uSp.x*(.5+.62*n)); vec2 a=p-uAu.xy,b=p-uAu.zw; float e=min(dot(a,a),dot(b,b)); nb+=uAf*uSp.y*(exp(-e/34.)*1.6+exp(-e/420.)*.55); }
+  c=mix(c,nb,f); }
  float vi=length((vU-.5)*vec2(.95,1.)); c*=1.-.34*smoothstep(.42,.86,vi); c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*vec3(.94,.97,1.05),uB.z); c+=uB.x*vec3(1.,.97,.9); c=c/(1.+max(vec3(0.),c-.82)*.62); aus=vec4(c+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.,1.); }`;
 
   // ---------------------------------------------------------------------------
@@ -695,7 +717,9 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   function ereignisse(S) {
     for (const e of S.ereignis) {
       const q = e.kugel, f = farbe(S);
-      if (e.was === "ausholen") { for (const i of e.kerne) ton("goliath.laden", { laut: 0.55, hoehe: 0.9 + 0.12 * i, wo: wo(kern.kernOrt(S, i)[0]) }, 60); }
+      if (e.was === "ausholen") { // mit jeder Stufe Wut grollt er tiefer und beugt sich vor
+        const stufe = Math.floor(S.wut); if (stufe >= 3 && stufe > grollen) { ton("goliath.bruellen", { laut: Math.min(1, 0.42 + 0.09 * stufe), hoehe: [0.68, 0.56, 1][S.koloss] * 0.97 ** stufe }, 900); stoss("nah", 380); stoss("knick", -0.9); beben(Math.min(16, 3 + stufe)); } grollen = stufe;
+        for (const i of e.kerne) ton("goliath.laden", { laut: 0.55, hoehe: 0.9 + 0.12 * i, wo: wo(kern.kernOrt(S, i)[0]) }, 60); }
       else if (e.was === "wurf") { const [x, y] = kernSicht(S, e.kern); ton("goliath.wurf", { laut: 0.7, hoehe: [1, 1.12, 1.3][S.koloss] * (0.95 + zufaellig() * 0.1), wo: wo(x) }); stoss("nah", 420); stoss("gier", e.kern === 0 ? 1.1 : e.kern === 1 ? -1.1 : 0); stoss("nick", e.kern > 1 ? -0.8 : -0.2); if (e.kern === 0) stoss("armL", -3); if (e.kern === 1) stoss("armR", 3); const zart = S.koloss === 1 ? 0.2 : S.koloss === 2 ? 0.6 : 1; teil({ art: A.STERN, x, y, r: 210, r2: 60, d: 0.2, f: f.kern, l: "mitte", a: zart }); teil({ art: A.RING, x, y, r: 20, r2: 170, d: 0.35, f: f.kern, a: 0.7, l: "mitte" }); funken(x, y, 9, 260, f.glut, { l: "mitte" }); licht(x, y, 420, f.kern, 1.6 * zart, 0.35); beben(3); }
       else if (e.was === "linie") ton("goliath.linie", { laut: 0.32, hoehe: 0.94 + zufaellig() * 0.12, wo: wo(e.linie.x1) }, 90);
       else if (e.was === "prall") {
@@ -740,7 +764,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
 
   // Ein Koloss tritt auf: alles Alte weg, Bilder der übernächsten Welt holen
   function kolossDa(S) {
-    for (let i = 0; i < 5; i += 1) { blende[i] = kern.art(S).zu && i < 4 ? 1 : 0; bruch[i] = 0; hitze[i] = 0; glut[i] = 1; } schaden = zielSchaden = 0; brandLeer = true; tentakel.clear(); for (const l of [scherben, teilchen, filme, brocken, wellen]) l.length = 0;
+    for (let i = 0; i < 5; i += 1) { blende[i] = kern.art(S).zu && i < 4 ? 1 : 0; bruch[i] = 0; hitze[i] = 0; glut[i] = 1; } schaden = zielSchaden = 0; brandLeer = true; tentakel.clear(); for (const l of [scherben, teilchen, filme, brocken, wellen]) l.length = 0; grollen = 0;
     if (S.nr) { poseNeu(); if (S.koloss === 2) scherben.push({ k: 2, x: 0, y: 420, t: 1.55, d: 1.55, wucht: 0.8, P: Float32Array.from(pose.P), saat: 5, ganz: true, zurueck: true }); }
     if (!state.demo && !state.stumm) { nameZeigen(S); if (S.nr) ton("goliath.aufstehen", { laut: 0.8, hoehe: [1, 0.9, 1.3][S.koloss] }); welche(S.nr); }
   }
@@ -801,12 +825,17 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     ton("goliath.ende", { laut: 1 }); kids()?.vibrate?.([80, 60, 160]); beben(34); welle(x, y, 1.3, 0.7); if (!ruhig()) { kamera.blitz = 0.35; kamera.saum = 0.015; } film({ art: A.STAUB, x, y: y + 90, r: 260, r2: 560, n: 13, d: 1.7, l: "vorn", f: farbe(S).staub[runde2(S)], a: 0.7 }); film({ art: A.FEUER, x, y: y - 30, r: 400, b0: 2, n: 24, d: 1.35, l: "vorn", farbig: S.koloss === 2 ? 0.75 : 0, f: farbe(S).kugel }); rauch(x, y - 60, 7, 90, [0.17, 0.16, 0.17], { a: 0.6, d: 2.6, vy: -60, l: "vorn" }); funken(x, y, 60, 900, farbe(S).glut, { d: 1.2 }); licht(x, y, 640, farbe(S).kugel, 1.6, 1.0); stoss("nah", 500);
   }
 
+  const ahnen = { k: 0, nr: 0, t: 0, da: 0, augen: 0, blitz: 0, laut: -1 }; let grollen = 0;
+
   // --- Ein Bild lang alles weiterbewegen ---------------------------------------
   function bilderTakt(dt, S) {
     const zeitlupe = S.halt > 0 ? 0.12 : 1, d = dt * zeitlupe, t = state.zeit;
     kamera.x = (ruhig() ? 4 : 15) * Math.sin(t * 0.23) + 8 * pose.blick; kamera.y = (ruhig() ? 2 : 8) * Math.sin(t * 0.31 + 1); kamera.beben *= Math.exp(-dt * 5.2); if (kamera.beben < 0.1) kamera.beben = 0; kamera.zoom += (1 - kamera.zoom) * Math.min(1, dt * 6); kamera.blitz = Math.max(0, kamera.blitz - dt * 1.7); kamera.saum = Math.max(0, kamera.saum - dt * 0.06); kamera.tropfen = Math.max(0, kamera.tropfen - dt * 0.45); kamera.wetter = Math.max(0, kamera.wetter - dt * 2.2); kamera.wellen = Math.max(0, (kamera.wellen || 0) - dt * 0.7);
     kamera.grau += ((state.endet ? 0.55 : 0) - kamera.grau) * Math.min(1, dt * 1.6);
-    const rest = kern.fallDauer(S) - S.seit, soll = S.phase === "fall" ? 1 - sanft(S.koloss === 2 ? 4 : 8, 66, rest) : S.phase === "auf" && S.nr ? 1 - sanft(0, S.koloss === 2 ? 40 : 74, S.seit) : 0; kamera.nebel = bilderDa(S) ? soll : Math.max(soll, 0.8); // fehlt noch ein Bild, bleibt die Kugel doch zu sehen
+    const rest = kern.fallDauer(S) - S.seit, soll = S.phase === "fall" ? 1 - sanft(5, 54, rest) : S.phase === "auf" && S.nr ? 1 - sanft(3, S.koloss === 2 ? 44 : 60, S.seit) : 0; kamera.nebel = bilderDa(S) ? soll : Math.max(soll, 0.8); // fehlt noch ein Bild, bleibt die Kugel doch zu sehen
+    // Im Dunst ahnt man schon den nächsten: ein Grollen, ein Wetterleuchten hinter seinem Umriss, die Augen
+    const N = ahnen; N.da = 0; if (S.phase === "fall" && rest < 58) { N.k = (S.koloss + 1) % 3; N.nr = S.nr + 1; N.t = VORHER - rest; N.da = sanft(56, 26, rest); N.augen = sanft(34, 14, rest); if (rest < 46 && N.laut !== S.nr) { N.laut = S.nr; ton("goliath.bruellen", { laut: 0.5, hoehe: [0.7, 0.55, 1.15][N.k] }); } } else if (S.phase === "auf" && S.nr && S.seit < 62) { N.k = S.koloss; N.nr = S.nr; N.t = VORHER + S.seit; N.da = N.k === 2 ? 1 - sanft(4, 40, S.seit) : 1; N.augen = 1 - sanft(20, 58, S.seit); }
+    N.blitz = ruhig() || !N.da ? 0 : N.t < VORHER - 24 ? 0 : 0.95 * Math.exp(-(N.t - VORHER + 24) / 13);
     if (S.koloss === 1 && !state.demo && S.phase !== "fall" && zufaellig() < dt * 0.16 && !kamera.wetter && !ruhig()) { kamera.wetter = 0.34; const x = view.x0 + view.w * zufaellig(); blitze.push({ x0: x, y0: view.y0 - 40, x1: x + wirr(200), y1: horizont(S) - 10, t: 0, d: 0.3, s: zufaellig() * 9, fern: true }); ton("goliath.donner", { laut: 0.25 + 0.2 * zufaellig(), hoehe: 0.8 + 0.3 * zufaellig() }, 900); }
     for (let i = teilchen.length - 1; i >= 0; i -= 1) { const p = teilchen[i]; p.t += d; if (p.t >= p.d) { teilchen.splice(i, 1); continue; } p.vy += p.g * d; const b = Math.exp(-p.brems * d); p.vx *= b; p.vy *= b; p.x += p.vx * d; p.y += p.vy * d; p.w += p.vw * d; }
     for (let i = filme.length - 1; i >= 0; i -= 1) { const p = filme[i]; p.t += d; if (p.t >= p.d) filme.splice(i, 1); }
@@ -819,10 +848,12 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     // Kerne: offen oder zu, glühend oder dunkel, aufgebrochen
     const Q = kern.art(S); zielSchaden = S.phase === "fall" ? 0.5 + 0.5 * sanft(0, 80, S.seit) : 0.075 * (4 - S.heil) + (S.phase === "strahl" ? 0.1 + 0.25 * S.strahl.glut : 0); schaden += (zielSchaden - schaden) * Math.min(1, d * 5);
     for (let i = 0; i < 5; i += 1) {
-      const C = S.kerne[i], L = S.lader.find((q) => q.kern === i); let g = 0.94 + 0.12 * Math.sin(t * 2.3 + i * 1.7); if (L) { const u = kl(L.ab / Math.max(1, L.dauer)); g = 1 + 1.9 * u * u + 0.25 * Math.sin(t * (14 + 22 * u)) * u; } if (S.zeit - C.seit < 14 && C.heil) g += 1.5; if (i === zielKern && C.heil) g += 1.1 + 0.5 * Math.sin(t * 9); if (i === 4) g = S.phase === "strahl" ? (S.strahl.an ? 1.25 + 0.15 * Math.sin(t * 40) : 0.4 + 1.1 * sanft(0, K.SAMMELN, S.strahl.t)) : 0.32; if (S.phase === "auf" && S.nr) g *= sanft(0.55, 0.95, S.seit / K.AUF);
+      const C = S.kerne[i], L = S.lader.find((q) => q.kern === i); let g = 0.94 + 0.12 * Math.sin(t * 2.3 + i * 1.7); if (L) { const u = kl(L.ab / Math.max(1, L.dauer)); g = 1 + 1.9 * u * u + 0.25 * Math.sin(t * (14 + 22 * u)) * u; } if (S.zeit - C.seit < 14 && C.heil) g += 1.5; if (i === zielKern && C.heil) g += 1.1 + 0.5 * Math.sin(t * 9); g += grimm * (0.55 + 0.3 * Math.sin(t * (5 + 6 * grimm))); if (i === 4) g = S.phase === "strahl" ? (S.strahl.an ? 1.25 + 0.15 * Math.sin(t * 40) : 0.4 + 1.1 * sanft(0, K.SAMMELN, S.strahl.t)) : 0.32; if (S.phase === "auf" && S.nr) g *= sanft(0.55, 0.95, S.seit / K.AUF);
       glut[i] += (g - glut[i]) * Math.min(1, d * 16); hitze[i] = Math.max(0, hitze[i] - d * 0.42); const z = C.heil ? 0 : 76; bruch[i] += (z - bruch[i]) * Math.min(1, d * 26); const zu = i < 4 && Q.zu && C.heil && !kern.offen(S, i) ? 1 : 0; const vor = blende[i]; blende[i] += (zu - blende[i]) * Math.min(1, d * 13); if (vor < 0.5 && blende[i] >= 0.5 && S.phase === "kampf") ton("goliath.blende", { laut: 0.3, wo: wo(kern.kernOrt(S, i)[0]) }, 120);
     }
     tentakelTakt(d, S); fallTakt(S); if (fahne) { fahne.t += dt; if (fahne.t > 3.1) fahne = null; }
+    // Gereizt raucht und knistert er
+    if (grimm > 0.35 && S.phase === "kampf" && zufaellig() < d * 16 * grimm) { const k = S.koloss, l = zufaellig() < 0.5 ? -1 : 1, [x, y] = ortSicht(k, 328.5 + l * [66, 118, 84][k], [168, 300, 250][k], 0.5); if (k === 0) rauch(x, y, 1, 40, [0.62, 0.55, 0.52], { a: 0.42, d: 1.3, vx: l * 120, vy: -170, v: 30 }); else funken(x, y, 4, 260, farbe(S).glut, { l: "mitte", d: 0.5 }); }
     // Rauch aus den Wunden, Glut in der Luft
     if (S.phase !== "auf") for (let i = 0; i < 5; i += 1) if (!S.kerne[i].heil && zufaellig() < d * 5) { const [x, y] = kernSicht(S, i), k = S.koloss; if (k === 0) rauch(x + wirr(20), y, 1, 34, [0.17, 0.15, 0.15], { a: 0.5, d: 2.4, vy: -80, vx: 18, v: 14 }); else if (k === 1) funken(x + wirr(20), y, 2, 160, [0.4, 0.9, 1], { l: "mitte", d: 0.4 }); else teil({ art: A.FUNKE, x: x + wirr(24), y, vx: wirr(30), vy: 60, g: 160, d: 0.9, r: 3, f: [0.8, 0.95, 1], l: "mitte" }); }
     if (S.koloss === 0 && zufaellig() < d * 7) teil({ x: view.x0 + view.w * zufaellig(), y: view.y0 + view.h * (0.3 + 0.7 * zufaellig()), vx: 40 + wirr(20), vy: -26 + wirr(14), d: 3, r: 5 + 5 * zufaellig(), a: 0.5, f: runde2(S) ? [0.4, 0.8, 0.7] : [1, 0.75, 0.45], l: "vorn" });
@@ -976,6 +1007,8 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
       if (i < 4 && blende[i] > 0.02) { const w = pose.P[2] * 1; rund("kern", x, y, R * [1.34, 1.24, 1.75][k], A.BLENDE, k, [1.05, 1.02, 1], 1, 1 - blende[i], 0, w); }
       const o = i === 4 ? 1 : 1 - blende[i]; if (g > 0.6) rund("mitte", x, y, R * (2.2 + 1.5 * Math.max(0, g - 1)), A.GLOW, 0, f.kern, 0.5 * (0.35 + Math.max(0, g - 0.9)) * o, 0, 0);
     }
+    // Die Augen brennen, wenn er gereizt ist
+    if (sichtbar && grimm > 0.02) for (let l = 0; l < 4; l += 2) { const [x, y] = ortSicht(k, AUGEN[k][l], AUGEN[k][l + 1], 0.9), a = grimm * (0.85 + 0.15 * Math.sin(t * 17 + l)), c = k === 0 ? f.kern : f.glut; rund("mitte", x, y, (13 + 9 * grimm) * m, A.GLOW, 0, c, 1.5 * a, 0, 0); rund("mitte", x, y, 46 * grimm * m, A.GLOW, 0, c, 0.55 * a, 0, 0); rund("mitte", x, y, 40 * grimm * m, A.STERN, 0, c, 0.7 * a, 0, 0); }
     // Er holt aus: Licht strömt in den Kern
     if (sichtbar) for (const Q of S.lader) { const u = kl(Q.ab / Math.max(1, Q.dauer)), [x, y] = kernSicht(S, Q.kern), n = 12; for (let i = 0; i < n; i += 1) { const p = (i * 0.618 + Q.ab * 0.021 * (1 + u)) % 1, w = i * 2.399 + p * 1.2, d = (1 - p) * (150 + 90 * u) * m * 0.8 + 14, a = p * u * 1.3; setz("mitte", x + Math.cos(w) * d, y + Math.sin(w) * d, Math.cos(w) * 22, Math.sin(w) * 22, -Math.sin(w) * 5, Math.cos(w) * 5, A.FUNKE, 0, [f.kugel[0] * a, f.kugel[1] * a, f.kugel[2] * a]); } rund("mitte", x, y, (30 + 130 * u * u) * m, A.GLOW, 0, f.kugel, 1, 0, 0); rund("mitte", x, y, 60 * u * m, A.STERN, 0, f.kern, u, 0, 0); }
     // Das Prisma schwebt neben der Bahn
@@ -1015,7 +1048,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     for (const l of tote) { const u = l.t / 0.3, a = (1 - u) * (l.hart ? 1.5 : 0.7); if (l.hart) { const dx = (l.x2 - l.x1), dy = (l.y2 - l.y1), n = Math.hypot(dx, dy) || 1, s = 26 * u; strichDing("vorn", l.x1 - dy / n * s, l.y1 + dx / n * s, l.qx, l.qy, a, LF, 3); strichDing("vorn", l.qx, l.qy, l.x2 - dy / n * s, l.y2 + dx / n * s, a, LF, 3); } else strichDing("vorn", l.x1, l.y1, l.x2, l.y2, a, LF, 2 + 3 * u); }
     // Der Lichtfaden der ersten Würfe: wohin die Kugel von dieser Linie prallt. Der Kern, den sie träfe, glüht auf.
     zielKern = -1;
-    if (S.wurf <= K.SEHWEITE && S.phase === "kampf") { const l = zieht && laenge(zieht) >= 14 && state.phase === "spiel" ? linieVon(zieht) : S.linien[S.linien.length - 1], V = l && kern.vorschau(S, l); if (V) { const n = Math.hypot(V.rx, V.ry) || 1, fade = 1 - sanft(K.SEHWEITE - 8, K.SEHWEITE + 1, S.wurf), [kx, ky] = V.kern >= 0 ? kernSicht(S, V.kern) : [0, 0], weit = V.kern >= 0 ? Math.hypot(kx - V.x, ky - V.y) : 620, z = Math.floor(weit / 46); for (let i = 1; i < z; i += 1) { const d = (i + (t * 2.2) % 1) * 46, u = d / weit, w = V.kern >= 0 ? sanft(0, 0.8, u) : 0, x = misch(V.x + V.rx / n * d, V.x + (kx - V.x) * u, w), y = misch(V.y + V.ry / n * d, V.y + (ky - V.y) * u, w); rund("vorn", x, y, 11 - 5 * u, A.GLOW, 0, LICHT, fade * (V.kern >= 0 ? 1.5 : 0.8 * (1 - u)), 0, 0); } if (V.kern >= 0) zielKern = V.kern; } }
+    if (S.schwer <= K.SEHWEITE && S.phase === "kampf") { const l = zieht && laenge(zieht) >= 14 && state.phase === "spiel" ? linieVon(zieht) : S.linien[S.linien.length - 1], V = l && kern.vorschau(S, l); if (V) { const n = Math.hypot(V.rx, V.ry) || 1, fade = 1 - sanft(K.SEHWEITE - 8, K.SEHWEITE + 1, S.wurf), [kx, ky] = V.kern >= 0 ? kernSicht(S, V.kern) : [0, 0], weit = V.kern >= 0 ? Math.hypot(kx - V.x, ky - V.y) : 620, z = Math.floor(weit / 46); for (let i = 1; i < z; i += 1) { const d = (i + (t * 2.2) % 1) * 46, u = d / weit, w = V.kern >= 0 ? sanft(0, 0.8, u) : 0, x = misch(V.x + V.rx / n * d, V.x + (kx - V.x) * u, w), y = misch(V.y + V.ry / n * d, V.y + (ky - V.y) * u, w); rund("vorn", x, y, 11 - 5 * u, A.GLOW, 0, LICHT, fade * (V.kern >= 0 ? 1.5 : 0.8 * (1 - u)), 0, 0); } if (V.kern >= 0) zielKern = V.kern; } }
     // Die Kugeln zuletzt
     for (const q of S.kugeln) { if (state.endet && q.art === "hin" && q.t >= q.T) continue; const [x, y, r0] = kugelSicht(S, q), r = r0 * 1.12, w = q.art === "rueck" ? 0.35 : 0; q.dreh = (q.dreh || q.id * 1.7) + (S.halt ? 0 : 0.05); const g = [misch(f.kugel[0], LICHT[0], w), misch(f.kugel[1], LICHT[1], w), misch(f.kugel[2], LICHT[2], w)]; rund("vorn", x, y, r * 3.4, A.GLOW, 0, g, 0.55, 0, 0); rund("vorn", x, y, r / 0.46, A.KUGEL, q.dreh, g, 1, k, t + q.id); }
   }
@@ -1034,7 +1067,11 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     // Leuchten: nur was heller ist als der Himmel, zweimal weich gezogen
     gl.disable(gl.BLEND); auf(FF.a1); nimm("hell"); bild("uT", 0, FF.bild.t); u2("uE", 1 / FF.w, 1 / FF.h); u1("uS", [0.9, 0.62, 0.92][k]); voll();
     const weich = (a, b2) => { nimm("weich"); auf(b2); bild("uT", 0, a.t); u2("uE", 1 / a.w, 0); voll(); auf(a); bild("uT", 0, b2.t); u2("uE", 0, 1 / a.h); voll(); }; weich(FF.a1, FF.b1); auf(FF.a2); nimm("weich"); bild("uT", 0, FF.a1.t); u2("uE", 1 / FF.a1.w, 1 / FF.a1.h); voll(); weich(FF.a2, FF.b2); weich(FF.a2, FF.b2);
-    auf(null); nimm("schluss"); bild("uT", 0, FF.bild.t); bild("uW1", 1, FF.a1.t); bild("uW2", 2, FF.a2.t); bild("uNo", 3, TX.get("rausch")); const a = view.w / view.h; u4("uA", a, t, kamera.nebel, k === 1 && !runde2(S) ? 0.75 : 0); u4("uB", kamera.blitz * 0.55, kamera.saum, kamera.grau, S.phase === "strahl" && S.strahl?.an ? 0.55 : 0.9); u4("uC", kamera.tropfen, 0, 0, 0); u3("uNf", farbe(S).nebel[runde2(S)]);
+    auf(null); nimm("schluss"); bild("uT", 0, FF.bild.t); bild("uW1", 1, FF.a1.t); bild("uW2", 2, FF.a2.t); bild("uNo", 3, TX.get("rausch")); const a = view.w / view.h; u4("uA", a, t, kamera.nebel, k === 1 && !runde2(S) ? 0.75 : 0); u4("uB", kamera.blitz * 0.55, kamera.saum, kamera.grau, S.phase === "strahl" && S.strahl?.an ? 0.55 : 0.9); u4("uC", kamera.tropfen, 0, 0, 0);
+    const N = ahnen, nf = farbe(S).nebel[runde2(S)], nT = N.da ? TX.get(kern.KOLOSSE[N.k].name) : null; bild("uSi", 4, nT || TX.get("rausch")); if (N.da) { // der Dunst nimmt schon die Farbe der nächsten Welt an
+      const andere = S.phase === "fall", vor = (S.koloss + 2) % 3, q = farbe({ koloss: andere ? N.k : vor }).nebel[runde2({ nr: andere ? S.nr + 1 : S.nr - 1 })], u = 0.5 * (andere ? sanft(VORHER - 30, VORHER, N.t) : 1 - sanft(VORHER, VORHER + 22, N.t)), L = platz(N.k), im = andere ? [kamera.x * -0.5, kamera.y * -0.5 + nochUnten(N.k, N.t)] : [pose.P[0], pose.P[1]];
+      u3("uNf", nf.map((v, i) => misch(v, q[i], u))); u4("uSo", 960 + im[0], L.y0 + im[1], L.m, kern.KOLOSSE[N.k].oben); u4("uSw", sicht.x0, sicht.y0, sicht.w, sicht.h); u4("uSp", nT ? N.da : 0, N.augen, N.blitz, linie(S)); u4("uAu", ...AUGEN[N.k]); const F2 = farbe({ koloss: N.k }); u3("uAf", N.k === 0 ? F2.kern : F2.glut);
+    } else { u3("uNf", nf); u4("uSp", 0, 0, 0, 0); }
     for (let i = 0; i < 3; i += 1) { const q = wellen[i]; if (q) { uq[i * 4] = (q.x - sicht.x0) / sicht.w * a; uq[i * 4 + 1] = 1 - (q.y - sicht.y0) / sicht.h; uq[i * 4 + 2] = q.r; uq[i * 4 + 3] = q.st; } else uq[i * 4 + 3] = 0; } gl.uniform4fv(P.u.uQ, uq); voll();
   }
   const uq = new Float32Array(12);
@@ -1218,7 +1255,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   }
   // Für die Prüfskripte und die Vorführung.
   window.LernappGoliath = {
-    K, kern, state, view, takt, zeichnen, losGehts, neu: startRun, kursText, messen, griffAn, griffZug, griffAus, kamera, pose, guete, finish, kernSicht: (i) => kernSicht(lauf(), i), zurSeite: (x, y) => [(x - view.x0) * view.p, (y - view.y0) * view.p], bereit: () => bereit, alles: () => !laufend.size && TX.has("fahne"), lade, TX,
+    K, kern, state, view, takt, zeichnen, losGehts, neu: startRun, kursText, messen, griffAn, griffZug, griffAus, kamera, pose, guete, finish, grimm: () => grimm, ahnen, kernSicht: (i) => kernSicht(lauf(), i), zurSeite: (x, y) => [(x - view.x0) * view.p, (y - view.y0) * view.p], bereit: () => bereit, alles: () => !laufend.size && TX.has("fahne"), lade, TX,
     // Für Bilder: volle Schärfe, ohne Rücksicht aufs Tempo
     scharf(dpr = 1) { guete.fest = dpr; guete.stufe = 1; view.cssW = 0; messen(); }, halt() { stopLoop(); }, weiter() { if (!frame && gl) { last = performance.now(); frame = window.requestAnimationFrame(loop); } }, fertigMalen() { const p = new Uint8Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); return p[0]; },
     springe(nr, phase) { const S = state.S; S.nr = nr - 1; S.phase = "fall"; S.seit = 9999; S.halt = 0; kern.schritt(S); if (phase === "kampf" || phase === "strahl") S.seit = 9999; ereignisse(S); poseNeu(); alleWeg(); if (phase === "strahl") { kern.schritt(S); S.kerne.forEach((c, i) => { if (i < 4) c.heil = false; }); S.heil = 0; } },
