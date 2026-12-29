@@ -36744,10 +36744,18 @@ try {
     pruefe(stand.still && stand.scherben && !stand.tafel && tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && tafel.kipp >= 1 && /Strecke/.test(tafel.text) && /gekippt/.test(tafel.text) && /(gefahren|gestürzt) · \d+ s/.test(tafel.text) && !/undefined|NaN|ß/.test(tafel.text), `Riss: Nach dem Zusammenstoss zerspringt nichts, oder die Tafel nennt Rechnung und Grund nicht: ${JSON.stringify([stand, tafel])}`);
     const ohneRegel = await klassenOhneRegel(seite);
     pruefe(ohneRegel.length === 0, `Riss: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    // Die Ferne zieht mit und ist ein Ring: Eine volle Runde weiter steht genau
+    // dasselbe Bild da, eine halbe weiter ein ganz anderes.
+    const ferne = await seite.evaluate(async () => {
+      const G = window.LernappRiss, gl = G.B.gl, st = G.state, L = G.L; if (!gl) return { ohne: true }; await Promise.all([G.ladeWelt(0), G.ladeWelt(1)]); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.halte(5); G.losGehts(); st.S.dinge = []; st.S.bis = 1e9; for (let i = 0; i < 120; i += 1) G.takt(1 / 60);
+      const h = Math.round(gl.drawingBufferHeight * 0.14), w = gl.drawingBufferWidth, y = Math.round(gl.drawingBufferHeight * 0.72), lies = () => { G.zeichnen(); const d = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, d); return d; }, anders = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 18) n += 1; return n / (a.length / 4); };
+      const T = G.B.tex.get("eis-hinten"), runde = 2 * L.fo * (L.hochkant ? 1 : 1.18) * (T.w - 16) / T.h / (0.14 * (L.hochkant ? 1.2 : 1)), ab = st.weltAb.get(0) || 0, a = lies(); st.weltAb.set(0, ab - runde); const voll = anders(a, lies()); st.weltAb.set(0, ab - runde / 2); const halb = anders(a, lies()); st.weltAb.set(0, ab); for (let i = 0; i < 60; i += 1) G.takt(1 / 60); return { voll, halb, sekunde: anders(a, lies()), farbe: a.some((v, i) => i % 4 < 3 && v > 40) };
+    });
+    pruefe(ferne.ohne || (ferne.farbe && ferne.voll < 0.01 && ferne.halb > 0.3 && ferne.sekunde > 0.45), `Riss: Der Hintergrund steht still oder schliesst sich nicht zum Ring: ${JSON.stringify(ferne)}`);
     // Verliert der Browser die Grafik, kommt das Bild wieder – und das Spiel läuft weiter.
     const grafik = await seite.evaluate(async () => {
       const G = window.LernappRiss, gl = G.B.gl; if (!gl) return { ohne: true }; document.querySelector(".cm-bar-left .cm-icon-again").click(); G.losGehts(); const e = gl.getExtension("WEBGL_lose_context"); if (!e) return { ohne: true };
-      const warte = async (f) => { for (let i = 0; i < 100 && !f(); i += 1) await new Promise((ja) => setTimeout(ja, 60)); return f(); }; e.loseContext(); const weg = await warte(() => G.B.weg); G.takt(1 / 60); G.zeichnen(); e.restoreContext(); const da = await warte(() => !G.B.weg && G.B.tex.has("eis-hinten") && G.B.tex.has("dschungel-dinge")); G.takt(1 / 60); G.zeichnen(); return { weg, da, fehler: gl.getError() };
+      const warte = async (f) => { for (let i = 0; i < 100 && !f(); i += 1) await new Promise((ja) => setTimeout(ja, 60)); return f(); }; e.loseContext(); const weg = await warte(() => G.B.weg); G.takt(1 / 60); G.zeichnen(); e.restoreContext(); const da = await warte(() => !G.B.weg && ["eis-hinten", "eis-hintenb", "eis-ebene", "dschungel-dinge"].every((n) => G.B.tex.has(n))); G.takt(1 / 60); G.zeichnen(); return { weg, da, fehler: gl.getError() };
     });
     pruefe(grafik.ohne || (grafik.weg && grafik.da && grafik.fehler === 0), `Riss: Nach einem Verlust der Grafik kommt das Bild nicht wieder: ${JSON.stringify(grafik)}`);
     await kontext.close();
@@ -36760,7 +36768,7 @@ try {
     const schlicht = await seite.evaluate(() => { const G = window.LernappRiss, st = G.state; G.halte(5); G.autopilot("perfekt"); G.losGehts(); for (let n = 0; n < 9000 && !st.endet && !(st.S.riss && st.S.tick - st.S.riss.t0 > 12); n += 1) G.takt(1 / 60); G.zeichnen(); const c = document.querySelector(".ris-canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, f = new Set(); for (let i = 0; i < d.length; i += 4004) f.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4)); return { gl: Boolean(G.B.gl), farben: f.size, riss: Boolean(st.S.riss) }; });
     pruefe(!schlicht.gl && schlicht.riss && schlicht.farben > 60, `Riss: Ohne WebGL2 bleibt das Bild leer: ${JSON.stringify(schlicht)}`);
     const { existsSync, statSync } = await import("node:fs"), befundWelten = await seite.evaluate(() => window.LernappRiss.welten());
-    const bilder = ["kurier", ...befundWelten.flatMap((w) => [`${w}-hinten`, `${w}-dinge`])].flatMap((n) => [`${n}.webp`, `${n}-g.webp`]).concat(befundWelten.map((w) => `${w}-boden.webp`));
+    const bilder = ["kurier", ...befundWelten.flatMap((w) => [`${w}-hinten`, `${w}-hintenb`, `${w}-ebene`, `${w}-dinge`])].flatMap((n) => [`${n}.webp`, `${n}-g.webp`]).concat(befundWelten.map((w) => `${w}-boden.webp`));
     const fehlen = bilder.filter((n) => !existsSync(path.join(WURZEL, "bilder/riss", n))), klein = bilder.filter((n) => !/-g\.webp$/.test(n) && !fehlen.includes(n)).reduce((s, n) => s + statSync(path.join(WURZEL, "bilder/riss", n)).size, 0) / 1048576;
     pruefe(befundWelten.length === 6 && fehlen.length === 0 && klein < 10, `Riss: Bilder fehlen oder sind fürs Handy zu schwer (${klein.toFixed(1)} MB): ${fehlen.join(", ")}`);
     await kontext.close();

@@ -356,7 +356,7 @@
     { id: "eis", licht: [0.42, 0.74, 1.0], dunst: [0.66, 0.80, 0.98, 0.70], figur: [0.80, 0.90, 1.08], boden: [0.9, 0.30, 0.012, 0.95], wetter: "schnee", staub: [0.88, 0.95, 1] },
     { id: "dschungel", licht: [1.0, 0.66, 0.24], dunst: [1.0, 0.82, 0.50, 0.70], figur: [1.12, 0.98, 0.80], boden: [0.9, 0.26, 0.05, 0.95], wetter: "pollen", staub: [1, 0.9, 0.62] },
     { id: "meer", licht: [0.20, 0.86, 0.84], dunst: [0.26, 0.80, 0.84, 0.66], figur: [0.66, 0.98, 1.06], boden: [0.85, 0.34, 0.03, 0.9], wetter: "blasen", staub: [0.6, 0.95, 0.95] },
-    { id: "salz", licht: [1.0, 0.93, 0.76], dunst: [1.0, 0.97, 0.90, 0.60], figur: [1.12, 1.08, 1.0], boden: [0.95, 0.30, 0.008, 0.92], wetter: "sand", staub: [1, 0.97, 0.9] },
+    { id: "salz", licht: [1.0, 0.93, 0.76], dunst: [0.90, 0.96, 0.99, 0.50], figur: [1.12, 1.08, 1.0], boden: [0.95, 0.30, 0.008, 0.92], wetter: "sand", staub: [1, 0.97, 0.9] },
     { id: "neon", licht: [1.0, 0.26, 0.78], dunst: [0.74, 0.30, 0.82, 0.66], figur: [1.0, 0.80, 1.12], boden: [0.8, 0.18, 0.03, 0.95], wetter: "regen", staub: [0.95, 0.6, 1] },
     { id: "morgen", licht: [0.66, 1.0, 0.76], dunst: [0.99, 0.96, 0.87, 0.76], figur: [1.0, 1.03, 0.98], boden: [0.9, 0.26, 0.04, 0.95], wetter: "blueten", staub: [1, 0.86, 0.92] },
   ];
@@ -364,7 +364,7 @@
 
   // Wo jedes Teil in seinem Bogen liegt: [x, y, Breite, Höhe] in Bruchteilen
   // des Bogens, dann Breite und Höhe in Einheiten.
-  const BOGEN = {"eis-dinge":{"schau":[0.00429,0.00467,0.505,0.54751,6.0,5.968,0.00207,0.00224,0.5131,0.55368],"wand":[0.51357,0.00467,0.15714,0.40109,1.16,2.715,0.51724,0.00224,0.16,0.40629],"pendel":[0.675,0.00467,0.15214,0.3053,1.12,2.064,0.67931,0.00224,0.15448,0.30902],"breit":[0.00429,0.55685,0.35286,0.29439,2.6,1.987,0.00207,0.55817,0.35862,0.29742],"haenger":[0.36143,0.55685,0.25786,0.27103,1.9,1.833,0.36276,0.55817,0.26207,0.27422],"strang":[0.62357,0.55685,0.02714,0.21262,0.2,1.438,0.6269,0.55817,0.02759,0.21511],"renner":[0.655,0.55685,0.23714,0.16745,1.75,1.132,0.65655,0.55817,0.24138,0.16947],"niedrig":[0.00429,0.85592,0.18286,0.13785,1.35,0.935,0.00207,0.85784,0.18621,0.13992],"loch":[0.19143,0.85592,0.285,0.12305,2.1,0.831,0.19034,0.85784,0.28966,0.12421],"pinguin":[0.48071,0.85592,0.10857,0.08567,0.8,0.58,0.48207,0.85784,0.11034,0.08679]},"dschungel-dinge":{"schau":[0.00429,0.00464,0.505,0.60836,6.0,6.668,0.00207,0.00223,0.5131,0.61418],"breit":[0.51357,0.00464,0.36643,0.34365,2.7,2.336,0.51724,0.00223,0.37241,0.34683],"haenger":[0.00429,0.61765,0.23714,0.24071,1.75,1.64,0.00207,0.61864,0.24138,0.24359],"wand":[0.24571,0.61765,0.20357,0.23142,1.5,1.572,0.24552,0.61864,0.2069,0.23357],"pendel":[0.45357,0.61765,0.15214,0.21207,1.12,1.441,0.45448,0.61864,0.15448,0.21389],"renner":[0.61,0.61765,0.23714,0.15015,1.75,1.02,0.61103,0.61864,0.24138,0.1515],"pinguin":[0.00429,0.863,0.15571,0.13158,1.15,0.898,0.00207,0.86446,0.15862,0.13331],"strang":[0.16429,0.863,0.05429,0.12771,0.4,0.868,0.16276,0.86446,0.05517,0.12885],"loch":[0.22286,0.863,0.285,0.12384,2.1,0.841,0.22,0.86446,0.28966,0.12514],"niedrig":[0.51214,0.863,0.18286,0.10759,1.35,0.734,0.51172,0.86446,0.18621,0.10917]},"meer-dinge":{"schau":[0.00429,0.00464,0.52143,0.58204,6.2,6.388,0.00207,0.00223,0.53034,0.58856],"wand":[0.53,0.00464,0.16286,0.4048,1.2,2.753,0.53448,0.00223,0.16552,0.40884],"haenger":[0.69714,0.00464,0.17643,0.31192,1.3,2.119,0.70207,0.00223,0.17931,0.31489],"breit":[0.00429,0.59133,0.37286,0.26935,2.75,1.831,0.00207,0.59302,0.37931,0.27182],"renner":[0.38143,0.59133,0.23714,0.23684,1.75,1.61,0.38345,0.59302,0.24138,0.23914],"pendel":[0.62286,0.59133,0.15214,0.22214,1.12,1.508,0.6269,0.59302,0.15448,0.22391],"pinguin":[0.77929,0.59133,0.12214,0.18111,0.9,1.229,0.78345,0.59302,0.12414,0.1827],"strang":[0.90571,0.59133,0.045,0.15557,0.33,1.055,0.90966,0.59302,0.04552,0.1567],"niedrig":[0.00429,0.86533,0.18286,0.12926,1.35,0.88,0.00207,0.86706,0.18621,0.13071],"loch":[0.19143,0.86533,0.285,0.113,2.1,0.767,0.19034,0.86706,0.28966,0.114]},"salz-dinge":{"schau":[0.00429,0.00429,0.53857,0.635,6.4,7.547,0.00207,0.00206,0.54724,0.64119],"wand":[0.54714,0.00429,0.23071,0.34714,1.7,2.56,0.55138,0.00206,0.23448,0.35093],"haenger":[0.78214,0.00429,0.14929,0.32,1.1,2.356,0.78793,0.00206,0.15172,0.32282],"pendel":[0.00429,0.64357,0.12857,0.24071,0.95,1.78,0.00207,0.64531,0.13103,0.244],"renner":[0.13714,0.64357,0.23071,0.22929,1.7,1.692,0.13517,0.64531,0.23448,0.23201],"breit":[0.37214,0.64357,0.39357,0.21929,2.9,1.616,0.37172,0.64531,0.4,0.22138],"pinguin":[0.77,0.64357,0.15571,0.165,1.15,1.217,0.77379,0.64531,0.15862,0.1669],"strang":[0.93,0.64357,0.02571,0.11786,0.19,0.872,0.93448,0.64531,0.02621,0.1196],"loch":[0.00429,0.88857,0.285,0.10571,2.1,0.779,0.00207,0.89136,0.28966,0.10658],"niedrig":[0.29357,0.88857,0.20357,0.07786,1.5,0.572,0.29379,0.89136,0.2069,0.07848]},"neon-dinge":{"wand":[0.00429,0.00545,0.15571,0.45636,1.15,2.649,0.00207,0.00262,0.15862,0.46248],"breit":[0.16429,0.00545,0.37286,0.37364,2.75,2.168,0.16276,0.00262,0.37931,0.37827],"schau":[0.00429,0.46727,0.63143,0.29273,7.5,2.728,0.00207,0.46771,0.64138,0.29538],"pendel":[0.64,0.46727,0.13571,0.24455,1.0,1.416,0.64552,0.46771,0.13793,0.24695],"pinguin":[0.78,0.46727,0.11571,0.23455,0.85,1.355,0.78552,0.46771,0.11724,0.23647],"haenger":[0.00429,0.76545,0.23714,0.22909,1.75,1.327,0.00207,0.76571,0.24138,0.23168],"renner":[0.24571,0.76545,0.21,0.22636,1.55,1.314,0.24552,0.76571,0.21379,0.22949],"strang":[0.46,0.76545,0.035,0.15727,0.26,0.916,0.46138,0.76571,0.03586,0.16012],"loch":[0.49929,0.76545,0.285,0.13364,2.1,0.776,0.49931,0.76571,0.28966,0.13525],"niedrig":[0.78857,0.76545,0.18286,0.10273,1.35,0.596,0.79103,0.76571,0.18621,0.10428]},"morgen-dinge":{"schau":[0.00429,0.00408,0.45429,0.59783,5.4,7.469,0.00207,0.00195,0.46172,0.60306],"wand":[0.46286,0.00408,0.19714,0.32065,1.45,2.477,0.46586,0.00195,0.2,0.3227],"breit":[0.00429,0.60598,0.37286,0.24524,2.75,1.903,0.00207,0.60697,0.37931,0.2478],"haenger":[0.38143,0.60598,0.18286,0.22283,1.35,1.731,0.38345,0.60697,0.18621,0.22566],"pendel":[0.56857,0.60598,0.15214,0.19701,1.12,1.526,0.57172,0.60697,0.15448,0.19863],"renner":[0.725,0.60598,0.24429,0.17188,1.8,1.331,0.72828,0.60697,0.24828,0.17323],"pinguin":[0.00429,0.8553,0.16286,0.13995,1.2,1.085,0.00207,0.85672,0.16552,0.14132],"loch":[0.17143,0.8553,0.285,0.10054,2.1,0.778,0.16966,0.85672,0.28966,0.10127],"niedrig":[0.46071,0.8553,0.18286,0.09171,1.35,0.714,0.46138,0.85672,0.18621,0.09313],"strang":[0.64786,0.8553,0.06786,0.06793,0.5,0.526,0.64966,0.85672,0.06897,0.06838]},"kurier":{"sturz":[0.006,0.00857,0.383,0.58286,1.664,1.773,0.003,0.00426,0.391,0.59078],"jubel":[0.395,0.00857,0.255,0.47143,1.11,1.438,0.397,0.00426,0.261,0.47943],"fall":[0.656,0.00857,0.303,0.46,1.318,1.399,0.661,0.00426,0.3095,0.46596],"schnitt":[0.006,0.6,0.345,0.39,1.502,1.189,0.003,0.59929,0.353,0.39645],"fahrt":[0.357,0.6,0.303,0.36857,1.317,1.12,0.359,0.59929,0.3095,0.37376],"tief":[0.666,0.6,0.301,0.28286,1.308,0.861,0.6715,0.59929,0.3075,0.28723]}};
+  const BOGEN = {"eis-dinge":{"schau":[0.00429,0.00467,0.505,0.54751,6.0,5.968,0.00207,0.00224,0.5131,0.55368],"wand":[0.51357,0.00467,0.15714,0.40109,1.16,2.715,0.51724,0.00224,0.16,0.40629],"pendel":[0.675,0.00467,0.15214,0.3053,1.12,2.064,0.67931,0.00224,0.15448,0.30902],"breit":[0.00429,0.55685,0.35286,0.29439,2.6,1.987,0.00207,0.55817,0.35862,0.29742],"haenger":[0.36143,0.55685,0.25786,0.27103,1.9,1.833,0.36276,0.55817,0.26207,0.27422],"strang":[0.62357,0.55685,0.02714,0.21262,0.2,1.438,0.6269,0.55817,0.02759,0.21511],"renner":[0.655,0.55685,0.23714,0.16745,1.75,1.132,0.65655,0.55817,0.24138,0.16947],"niedrig":[0.00429,0.85592,0.18286,0.13785,1.35,0.935,0.00207,0.85784,0.18621,0.13992],"loch":[0.19143,0.85592,0.285,0.12305,2.1,0.831,0.19034,0.85784,0.28966,0.12421],"pinguin":[0.48071,0.85592,0.10857,0.08567,0.8,0.58,0.48207,0.85784,0.11034,0.08679]},"dschungel-dinge":{"schau":[0.00429,0.00464,0.505,0.60836,6.0,6.668,0.00207,0.00223,0.5131,0.61418],"breit":[0.51357,0.00464,0.36643,0.34365,2.7,2.336,0.51724,0.00223,0.37241,0.34683],"haenger":[0.00429,0.61765,0.23714,0.24071,1.75,1.64,0.00207,0.61864,0.24138,0.24359],"wand":[0.24571,0.61765,0.20357,0.23142,1.5,1.572,0.24552,0.61864,0.2069,0.23357],"pendel":[0.45357,0.61765,0.15214,0.21207,1.12,1.441,0.45448,0.61864,0.15448,0.21389],"renner":[0.61,0.61765,0.23714,0.15015,1.75,1.02,0.61103,0.61864,0.24138,0.1515],"pinguin":[0.00429,0.863,0.15571,0.13158,1.15,0.898,0.00207,0.86446,0.15862,0.13331],"strang":[0.16429,0.863,0.05429,0.12771,0.4,0.868,0.16276,0.86446,0.05517,0.12885],"loch":[0.22286,0.863,0.285,0.12384,2.1,0.841,0.22,0.86446,0.28966,0.12514],"niedrig":[0.51214,0.863,0.18286,0.10759,1.35,0.734,0.51172,0.86446,0.18621,0.10917]},"meer-dinge":{"schau":[0.00429,0.00464,0.52143,0.58204,6.2,6.388,0.00207,0.00223,0.53034,0.58856],"wand":[0.53,0.00464,0.16286,0.4048,1.2,2.753,0.53448,0.00223,0.16552,0.40884],"haenger":[0.69714,0.00464,0.17643,0.31192,1.3,2.119,0.70207,0.00223,0.17931,0.31489],"breit":[0.00429,0.59133,0.37286,0.26935,2.75,1.831,0.00207,0.59302,0.37931,0.27182],"renner":[0.38143,0.59133,0.23714,0.23684,1.75,1.61,0.38345,0.59302,0.24138,0.23914],"pendel":[0.62286,0.59133,0.15214,0.22214,1.12,1.508,0.6269,0.59302,0.15448,0.22391],"pinguin":[0.77929,0.59133,0.12214,0.18111,0.9,1.229,0.78345,0.59302,0.12414,0.1827],"strang":[0.90571,0.59133,0.045,0.15557,0.33,1.055,0.90966,0.59302,0.04552,0.1567],"niedrig":[0.00429,0.86533,0.18286,0.12926,1.35,0.88,0.00207,0.86706,0.18621,0.13071],"loch":[0.19143,0.86533,0.285,0.113,2.1,0.767,0.19034,0.86706,0.28966,0.114]},"salz-dinge":{"schau":[0.00429,0.00429,0.53857,0.635,6.4,7.547,0.00207,0.00206,0.54724,0.64119],"wand":[0.54714,0.00429,0.23071,0.34714,1.7,2.56,0.55138,0.00206,0.23448,0.35093],"haenger":[0.78214,0.00429,0.14929,0.32,1.1,2.356,0.78793,0.00206,0.15172,0.32282],"pendel":[0.00429,0.64357,0.12857,0.24071,0.95,1.78,0.00207,0.64531,0.13103,0.244],"renner":[0.13714,0.64357,0.23071,0.22929,1.7,1.692,0.13517,0.64531,0.23448,0.23201],"breit":[0.37214,0.64357,0.39357,0.21929,2.9,1.616,0.37172,0.64531,0.4,0.22138],"pinguin":[0.77,0.64357,0.15571,0.165,1.15,1.217,0.77379,0.64531,0.15862,0.1669],"strang":[0.93,0.64357,0.02571,0.11786,0.19,0.872,0.93448,0.64531,0.02621,0.1196],"loch":[0.00429,0.88857,0.285,0.10571,2.1,0.779,0.00207,0.89136,0.28966,0.10658],"niedrig":[0.29357,0.88857,0.20357,0.07786,1.5,0.572,0.29379,0.89136,0.2069,0.07848]},"neon-dinge":{"wand":[0.00429,0.00545,0.15571,0.45636,1.15,2.649,0.00207,0.00262,0.15862,0.46248],"breit":[0.16429,0.00545,0.37286,0.37364,2.75,2.168,0.16276,0.00262,0.37931,0.37827],"schau":[0.00429,0.46727,0.63143,0.29273,7.5,2.728,0.00207,0.46771,0.64138,0.29538],"pendel":[0.64,0.46727,0.13571,0.24455,1.0,1.416,0.64552,0.46771,0.13793,0.24695],"pinguin":[0.78,0.46727,0.11571,0.23455,0.85,1.355,0.78552,0.46771,0.11724,0.23647],"haenger":[0.00429,0.76545,0.23714,0.22909,1.75,1.327,0.00207,0.76571,0.24138,0.23168],"renner":[0.24571,0.76545,0.21,0.22636,1.55,1.314,0.24552,0.76571,0.21379,0.22949],"strang":[0.46,0.76545,0.035,0.15727,0.26,0.916,0.46138,0.76571,0.03586,0.16012],"loch":[0.49929,0.76545,0.285,0.13364,2.1,0.776,0.49931,0.76571,0.28966,0.13525],"niedrig":[0.78857,0.76545,0.18286,0.10273,1.35,0.596,0.79103,0.76571,0.18621,0.10428]},"morgen-dinge":{"schau":[0.00429,0.00408,0.45429,0.59783,5.4,7.469,0.00207,0.00195,0.46172,0.60306],"wand":[0.46286,0.00408,0.19714,0.32065,1.45,2.477,0.46586,0.00195,0.2,0.3227],"breit":[0.00429,0.60598,0.37286,0.24524,2.75,1.903,0.00207,0.60697,0.37931,0.2478],"haenger":[0.38143,0.60598,0.18286,0.22283,1.35,1.731,0.38345,0.60697,0.18621,0.22566],"pendel":[0.56857,0.60598,0.15214,0.19701,1.12,1.526,0.57172,0.60697,0.15448,0.19863],"renner":[0.725,0.60598,0.24429,0.17188,1.8,1.331,0.72828,0.60697,0.24828,0.17323],"pinguin":[0.00429,0.8553,0.16286,0.13995,1.2,1.085,0.00207,0.85672,0.16552,0.14132],"loch":[0.17143,0.8553,0.285,0.10054,2.1,0.778,0.16966,0.85672,0.28966,0.10127],"niedrig":[0.46071,0.8553,0.18286,0.09171,1.35,0.714,0.46138,0.85672,0.18621,0.09313],"strang":[0.64786,0.8553,0.06786,0.06793,0.5,0.526,0.64966,0.85672,0.06897,0.06838]},"kurier":{"sturz":[0.006,0.00857,0.383,0.58286,1.664,1.773,0.003,0.00426,0.391,0.59078],"jubel":[0.395,0.00857,0.255,0.47143,1.11,1.438,0.397,0.00426,0.261,0.47943],"fall":[0.656,0.00857,0.303,0.46,1.318,1.399,0.661,0.00426,0.3095,0.46596],"schnitt":[0.006,0.6,0.345,0.39,1.502,1.189,0.003,0.59929,0.353,0.39645],"fahrt":[0.357,0.6,0.303,0.36857,1.317,1.12,0.359,0.59929,0.3095,0.37376],"tief":[0.666,0.6,0.301,0.28286,1.308,0.861,0.6715,0.59929,0.3075,0.28723]},"eis-ebene":{"m1":[0.00586,0.01027,0.11914,0.97774,0.641,3.0,0.00293,0.00495,0.125,0.99009],"m3":[0.13086,0.01027,0.16992,0.87842,0.915,2.7,0.13086,0.00495,0.17871,0.89182],"m4":[0.30664,0.01027,0.12012,0.78425,0.645,2.4,0.3125,0.00495,0.12598,0.79273],"m2":[0.43262,0.01027,0.17969,0.68493,0.967,2.1,0.44141,0.00495,0.18896,0.69447],"nah":[0.61816,0.01027,0.24023,0.21404,3.6,1.836,0.6333,0.00495,0.25293,0.218]},"dschungel-ebene":{"m1":[0.00586,0.00644,0.24805,0.6309,1.338,3.1,0.00293,0.0031,0.26123,0.63965],"m2":[0.25977,0.00644,0.28613,0.53004,1.542,2.6,0.26709,0.0031,0.30127,0.53691],"m3":[0.55176,0.00644,0.22754,0.50966,1.227,2.5,0.57129,0.0031,0.23975,0.51678],"m4":[0.00586,0.64378,0.26367,0.34657,1.421,1.7,0.00293,0.64584,0.27734,0.35106],"nah":[0.27539,0.64378,0.21387,0.14378,3.2,1.952,0.2832,0.64584,0.2251,0.14507]},"meer-ebene":{"m1":[0.00586,0.00617,0.22559,0.607,1.214,3.1,0.00293,0.00297,0.2373,0.61436],"m2":[0.2373,0.00617,0.23242,0.50823,1.252,2.6,0.24316,0.00297,0.24463,0.51535],"m4":[0.47559,0.00617,0.19434,0.39198,1.045,2.0,0.49072,0.00297,0.2041,0.39604],"m3":[0.00586,0.61934,0.34375,0.3714,1.851,1.9,0.00293,0.6203,0.36182,0.37673],"nah":[0.35547,0.61934,0.24023,0.11523,3.6,1.638,0.36768,0.6203,0.25293,0.11683]},"salz-ebene":{"m3":[0.00586,0.00898,0.33398,0.79641,1.799,2.8,0.00293,0.00434,0.35156,0.80983],"m1":[0.3457,0.00898,0.20312,0.73952,1.094,2.6,0.35742,0.00434,0.21387,0.75271],"m2":[0.55469,0.00898,0.34961,0.62575,1.884,2.2,0.57422,0.00434,0.36768,0.63557],"nah":[0.00586,0.81437,0.24023,0.17365,3.6,1.704,0.00293,0.81851,0.25293,0.17715]},"neon-ebene":{"m3":[0.00586,0.00824,0.12109,0.83516,0.653,3.2,0.00293,0.00399,0.12744,0.84983],"m1":[0.13281,0.00824,0.25488,0.80907,1.373,3.1,0.1333,0.00399,0.26807,0.82326],"m2":[0.39355,0.00824,0.23047,0.73077,1.243,2.8,0.4043,0.00399,0.24268,0.74352],"m4":[0.62988,0.00824,0.20898,0.57555,1.125,2.2,0.6499,0.00399,0.21973,0.58472],"nah":[0.00586,0.85165,0.22754,0.13599,3.4,1.445,0.00293,0.85781,0.23926,0.13821]},"morgen-ebene":{"m1":[0.00586,0.0063,0.29492,0.55882,1.591,2.8,0.00293,0.00303,0.31055,0.56601],"m2":[0.30664,0.0063,0.26172,0.53782,1.413,2.7,0.31641,0.00303,0.27588,0.54628],"m3":[0.57422,0.0063,0.17773,0.5,0.956,2.5,0.59521,0.00303,0.18652,0.50531],"m4":[0.00586,0.57143,0.24121,0.41912,1.3,2.1,0.00293,0.57208,0.25391,0.42489],"nah":[0.25293,0.57143,0.22754,0.15441,3.4,2.148,0.25977,0.57208,0.23926,0.1568]}};
 
   // ---------------------------------------------------------------------------
   // Zustand
@@ -389,24 +389,30 @@
   // Bilder laden
   // ---------------------------------------------------------------------------
   const ORT = "bilder/riss/", STAND = "?v=1"; // STAND erhöhen, wenn eine Datei unter gleichem Namen neu ist
-  const B = { gl: null, tex: new Map(), laedt: new Map(), gross: false, weg: false, max: 4096 };
+  const B = { gl: null, tex: new Map(), laedt: new Map(), gross: false, fern: false, weg: false, max: 4096 };
   function holeBild(name, mal = 0) {
     return fetch(`${ORT}${name}.webp${STAND}`).then((a) => { if (!a.ok) throw new Error(`${name}: ${a.status}`); return a.blob(); }).then((b) => createImageBitmap(b, { premultiplyAlpha: "premultiply" }))
       // Bei schlechtem Netz noch dreimal, mit längeren Pausen
       .catch((f) => { if (mal >= 3) throw f; return new Promise((ja) => window.setTimeout(ja, 500 * (mal + 1) ** 2)).then(() => holeBild(name, mal + 1)); });
   }
+  // Während der Fahrt kommt höchstens alle zwei, drei Bilder eines auf die
+  // Grafikkarte: Eine ganze Welt auf einmal würde ruckeln.
+  let reihe = Promise.resolve();
+  const dran = () => { if (state.phase !== "spiel") return null; reihe = reihe.then(() => new Promise((ja) => window.setTimeout(ja, 45))); return reihe; };
   // Für grosse Schirme gibt es jedes Bild doppelt so fein (-g).
   function lade(name, o = {}) {
     if (B.laedt.has(name)) return B.laedt.get(name);
     let fein = B.gross && !o.klein;
-    const v = holeBild(fein ? `${name}-g` : name).catch(() => { if (!fein) return null; fein = false; return holeBild(name); }).then((b) => { if (b && B.gl && !B.weg) { B.tex.set(name, { ...textur(b, o), fein }); b.close?.(); } else if (!b) B.laedt.delete(name); return Boolean(b); }).catch(() => { B.laedt.delete(name); return false; });
+    const v = holeBild(fein ? `${name}-g` : name).catch(() => { if (!fein) return null; fein = false; return holeBild(name); }).then(async (b) => { await dran(); if (b && B.gl && !B.weg) { B.tex.set(name, { ...textur(b, o), fein }); b.close?.(); } else if (!b) B.laedt.delete(name); return Boolean(b); }).catch(() => { B.laedt.delete(name); return false; });
     B.laedt.set(name, v); return v;
   }
-  const weltBilder = (n) => { const w = weltVon(n).id; return [`${w}-hinten`, `${w}-dinge`, `${w}-boden`]; };
-  const ladeWelt = (n) => Promise.all(weltBilder(n).map((x) => lade(x, x.endsWith("-boden") ? { kachel: true, klein: true } : x.endsWith("-hinten") ? { spiegel: true } : {})));
-  // Die feinen Bilder sind schwer: Es bleiben nur die Welten im Speicher, die
-  // bald drankommen. Von den kleinen haben alle sechs Platz.
-  function raeumen(n) { if (!B.gross || !B.gl || B.weg) return; const soll = new Set([n, n + 1, n + 2].flatMap(weltBilder)); for (const [k, t] of B.tex) if (/-(hinten|dinge|boden)$/.test(k) && !soll.has(k)) { B.gl.deleteTexture(t.t); B.tex.delete(k); B.laedt.delete(k); } }
+  const weltBilder = (n) => { const w = weltVon(n).id; return [`${w}-hinten`, `${w}-hintenb`, `${w}-ebene`, `${w}-dinge`, `${w}-boden`]; };
+  // Die fernen Bilder sind breit: Die feine Fassung holt nur, wer so viele
+  // Bildpunkte auch zeigt.
+  const ladeWelt = (n) => Promise.all(weltBilder(n).map((x) => lade(x, x.endsWith("-boden") ? { kachel: true, klein: true } : /-hintenb?$/.test(x) ? { klein: !B.fern } : {})));
+  // Im Speicher bleiben nur die Welten, die bald drankommen: diese, die im
+  // Spiegel und die nächste.
+  function raeumen(n) { if (!B.gl || B.weg) return; const soll = new Set([n, n + 1, n + 2].flatMap(weltBilder)); for (const [k, t] of B.tex) if (/-(hintenb?|ebene|dinge|boden)$/.test(k) && !soll.has(k)) { B.gl.deleteTexture(t.t); B.tex.delete(k); B.laedt.delete(k); } }
 
   // ---------------------------------------------------------------------------
   // WebGL2
@@ -512,10 +518,10 @@ void main(){
     const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i += 1) { const a = gl.getActiveUniform(p, i); u[a.name.replace("[0]", "")] = gl.getUniformLocation(p, a.name); }
     return { p, u };
   }
-  function textur(quelle, { kachel = false, spiegel = false, w = 0, h = 0, daten = null, scharf = false } = {}) {
+  function textur(quelle, { kachel = false, w = 0, h = 0, daten = null, scharf = false } = {}) {
     const gl = B.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !daten); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     if (daten) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, daten); else { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, quelle); w = quelle.width; h = quelle.height; }
-    const rand = kachel ? gl.REPEAT : spiegel ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, rand); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, kachel ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+    const rand = kachel ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, rand); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, kachel ? gl.REPEAT : gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, scharf ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR); if (!scharf) gl.generateMipmap(gl.TEXTURE_2D);
     return { t, w, h };
   }
@@ -680,8 +686,9 @@ void main(){
 
   // --- Schaustücke ---
   // Je Welt eines, weit hinten und langsam; dazu der blinde Passagier.
+  const schauOrt = (n, cam) => { const s = state.schau.get(n); return s ? s.x - cam * 0.34 - s.v * (state.zeit - s.t0) : null; };
   function maleSchau(W, n, cam) {
-    const s = state.schau.get(n); if (!s) return; const bg = `${W.id}-dinge`, Z = state.zeit, P = 0.34, x = s.x - cam * P - s.v * (Z - s.t0), t = teilVon(bg, "schau"); if (!t || x < -L.links - 5) return;
+    const s = state.schau.get(n); if (!s) return; const bg = `${W.id}-dinge`, Z = state.zeit, x = schauOrt(n, cam), t = teilVon(bg, "schau"); if (!t || x < -L.links - 5) return;
     const g = L.hochkant ? 1.12 : 0.62, dunst = (k) => [lerp(1, W.dunst[0], k), lerp(1, W.dunst[1], k), lerp(1, W.dunst[2], k)], f = dunst(0.35);
     if (W.id === "eis") {      // Der Wal springt aus dem Eis, ein hoher Bogen
       const u = clamp((K.VORAUS + 1.5 - x) / (L.breit * 0.95), 0, 1.2); if (u <= 0) return; const y = Math.sin(clamp(u, 0, 1) * Math.PI) * (L.hochkant ? 3.4 : 1.7) - t.h * g * 0.62; teil(bg, "schau", x, y, g, { w: lerp(0.35, -0.9, u) * 1, kehrt: true, farbe: f });
@@ -712,23 +719,59 @@ void main(){
     if (!fallend) klein(KL.strich, x - 0.96 - 0.05 * Math.sin(Z * 31), y + 0.075, 0.34 + 0.06 * Math.sin(Z * 47), 0.055, Math.PI, [0.35, 0.9, 1], 0.9, 1);
   }
 
+  // --- Die Ebenen hinter und vor dem Weg ---
+  // Wie viel der Strecke jede mitmacht: Daran sieht man, dass man fährt.
+  const ZUG = { ferne: 0.14, mitte: 0.36, vorn: 0.55, nah: 1.45 };
+  // Jede der beiden Reihen hat ihre eigenen Dinge: So steht nie zweimal
+  // dasselbe nebeneinander.
+  const EBENEN = Object.fromEntries(WELT.map((w) => { const l = Object.keys(BOGEN[`${w.id}-ebene`]).filter((k) => k !== "nah").sort(); return [w.id, [l.filter((k, i) => i % 2 === 0), l.filter((k, i) => i % 2 === 1)]]; }));
+  const rund = (a, n) => ((a % n) + n) % n;
+  // Die Ferne ist ein Ring aus zwei Hälften: Am Ende des Bilds fängt es wieder
+  // an, ohne Naht und ohne Spiegelung. An jeder Seite steht ein Streifen der
+  // Nachbarin (8 Punkte), damit auch beim Verkleinern nichts klafft.
+  function ferneMass(b, h) { const bh = L.fo * (L.hochkant ? 1 : 1.18); return { bh, halb: bh * (b - 16) / h, rand: 8 / b }; }
+  function ferneAb(n, cam, ring) { return rund((0.04 + 0.37 * Math.floor(n / WELT.length)) * ring + (cam - (state.weltAb.get(n) ?? 0)) * ZUG.ferne * (L.hochkant ? 1.2 : 1), ring); }
+  function maleFerne(W, n, cam) {
+    const a = B.tex.get(`${W.id}-hinten`), b = B.tex.get(`${W.id}-hintenb`) || a; if (!a) return;
+    const { bh, halb, rand } = ferneMass(a.w, a.h), vo = 1 - L.fo / bh; let x = -L.links - ferneAb(n, cam, 2 * halb);
+    for (let i = 0; x < K.VORAUS; i += 1, x += halb) if (x + halb > -L.links) { nimmT((i % 2 ? b : a).t); viereck(x, L.fo, x + halb, L.fo, x + halb, 0, x, 0, rand, vo, 1 - rand, 1, 1, 1, 1, 1); }
+  }
+  // Freigestellte Dinge zwischen der Ferne und dem Weg, schon im Bild in Dunst
+  // getaucht: Was ein Hindernis ist, steht klar davor.
+  function ebene(W, n, cam, zug, abstand, saat, mach) {
+    const namen = EBENEN[W.id][zug > 0.5 ? 1 : 0], s = cam * zug;
+    for (let i = Math.floor((s - L.links - 2.6) / abstand); (i + 0.2) * abstand - s < K.VORAUS + 2.6; i += 1) {
+      const z = streu(i * 1.37 + saat + n * 5.1); if (z < 0.1) continue;
+      mach(namen[rund(i + n, namen.length)], (i + 0.5 + (streu(i * 2.11 + saat) - 0.5) * 0.55) * abstand - s, 0.84 + 0.42 * z, streu(i * 3.3 + saat) < 0.5);
+    }
+  }
+  function maleEbene(W, n, cam, zug, abstand, g, saat) {
+    const bg = `${W.id}-ebene`; if (!B.tex.has(bg)) return; const f = g * (L.hochkant ? 1.55 : 0.94), ws = zug > 0.5 ? schauOrt(n, cam) : null;
+    // Vor dem Schaustück wird die vordere Reihe durchsichtig
+    ebene(W, n, cam, zug, abstand * (L.hochkant ? 0.86 : 1), saat, (name, x, k, kehrt) => { const a = ws === null ? 1 : clamp((Math.abs(x - ws) - 2.2) / 1.6, 0, 1); if (a > 0.01) teil(bg, name, x, 0, f * k, { kehrt, a }); });
+  }
+  // Ganz nah, unscharf und dunkel, nur am Bildrand: Es hängt von oben herein,
+  // im Hochformat dank dem Spiegel auch von unten. Beim Kippen macht es Platz.
+  function maleNah(W, n, cam, hier) {
+    const da = hier ? state.nahA : state.nahB; if (da < 0.01 || (!hier && !L.hochkant)) return; const bg = `${W.id}-ebene`, t = teilVon(bg, "nah"); if (!t) return;
+    const abstand = 25, s = cam * ZUG.nah, g = L.hochkant ? 1.15 : 0.8, rand = hier ? L.oben : L.unten, tief = L.hochkant ? t.h * g * 0.8 : 0.46;
+    for (let i = Math.floor((s - L.links - 3) / abstand); (i + 0.1) * abstand - s < K.VORAUS + 3; i += 1) { const x = (i + 0.5 + (streu(i * 1.9 + n) - 0.5) * 0.5) * abstand - s; if (x < K.VORAUS + 2.6 && x > -L.links - 2.6) teil(bg, "nah", x, rand - tief, g, { kehrt: i % 2 === 0, a: da * 0.94 }); }
+  }
   function maleWelt(ziel, n, hier) {
     const gl = B.gl, W = weltVon(n), S = lauf(), cam = kameraX();
     gl.bindFramebuffer(gl.FRAMEBUFFER, ziel.f); gl.viewport(0, 0, ziel.w, ziel.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     const hh = L.fo + TIEF; T4[0] = 2 / L.breit; T4[1] = 2 / hh; T4[2] = L.links * T4[0] - 1; T4[3] = TIEF * T4[1] - 1; gl.uniform4fv(B.pBild.u.T, T4);
     // Hintergrund
-    const H = B.tex.get(`${W.id}-hinten`), x0 = -L.links, x1 = K.VORAUS;
-    if (H) { const seit = state.weltAb.get(n) ?? 0, v = H.w / H.h, bh = Math.max(L.fo * 1.0, (L.breit + 3.4) / v), bb = bh * v, platz = bb - L.breit - 0.1,
-      // Langsam nach links, erst recht, solange sie nur im Spiegel liegt; auf den
-      // Rand des Bilds läuft sie aus, statt je über ihn hinauszukommen.
-      ab = state.hierAb.get(n) ?? cam, weg = 0.007 * Math.max(0, Math.min(cam, ab) - seit) + 0.021 * Math.max(0, cam - ab), u0 = (0.05 + platz * (1 - Math.exp(-weg / platz))) / bb, vo = 1 - L.fo / bh; nimmT(H.t); viereck(x0, L.fo, x1, L.fo, x1, 0, x0, 0, u0, vo, u0 + L.breit / bb, 1, 1, 1, 1, 1); }
+    const x0 = -L.links, x1 = K.VORAUS; maleFerne(W, n, cam); maleEbene(W, n, cam, ZUG.mitte, 5.4, 0.92, 3.1);
     if (state.schau.has(n)) { leeren(); const hy = Math.round(TIEF / hh * ziel.h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, hy, ziel.w, ziel.h - hy); maleSchau(W, n, cam); leeren(); gl.disable(gl.SCISSOR_TEST); }
-    malePinguin(W, n, cam);
+    maleEbene(W, n, cam, ZUG.vorn, 7.6, 0.98, 8.6);
     // Dunst: Vor ihm stehen die Hindernisse frei.
-    nimmT(B.klein.t); { const d = W.dunst, u = klUV[KL.verlauf], um = (u[0] + u[2]) / 2, y = L.hochkant ? 2.9 : 2.2; for (const [h, a] of [[y * 1.35, d[3] * 0.72], [y * 0.42, d[3] * 0.62]]) viereck(x0, h, x1, h, x1, 0, x0, 0, um, u[1], um, u[3], d[0] * a, d[1] * a, d[2] * a, a); }
+    // Der blinde Passagier steht zwischen den beiden Schwaden.
+    const dunst = (h, a) => { const d = W.dunst, u = klUV[KL.verlauf], um = (u[0] + u[2]) / 2; nimmT(B.klein.t); viereck(x0, h, x1, h, x1, 0, x0, 0, um, u[1], um, u[3], d[0] * a, d[1] * a, d[2] * a, a); }, dy = L.hochkant ? 2.9 : 2.2;
+    dunst(dy * 1.35, W.dunst[3] * 0.72); malePinguin(W, n, cam); dunst(dy * 0.42, W.dunst[3] * 0.62);
     wetter(W, cam, false);
     if (S) { for (const h of S.dinge) if (h.loch && (hier ? kern.hierHat(S, h) : !kern.hierHat(S, h))) maleLoch(W, h, S.x + (cam - S.x), hier); for (const h of S.dinge) if (!h.loch && (hier ? kern.hierHat(S, h) : !kern.hierHat(S, h))) maleDing(W, h, cam); }
-    maleTeilchen(hier ? 0 : 1, W); if (S) maleKurierin(W); wetter(W, cam, true);
+    maleTeilchen(hier ? 0 : 1, W); if (S) maleKurierin(W); wetter(W, cam, true); maleNah(W, n, cam, hier);
     leeren();
   }
   // Ein Loch sieht man nur in der eigenen Welt von oben. Im Spiegel verrät es
@@ -854,9 +897,9 @@ void main(){
   // ---------------------------------------------------------------------------
   const Z2 = { bild: new Map() };
   function ladeZwei(stand) {
-    const l = ["kurier", ...WELT.flatMap((w) => [`${w.id}-hinten`, `${w.id}-dinge`])]; let da = 0;
-    const eins = (n) => holeBild(n).then((b) => Z2.bild.set(n, b)).catch(() => null).then(() => { da += 1; stand(Math.min(1, da / 5)); });
-    const erst = Promise.all(l.slice(0, 5).map(eins)); erst.then(() => l.slice(5).reduce((p, n) => p.then(() => eins(n)), Promise.resolve())); return erst;
+    const l = ["kurier", ...WELT.flatMap((w) => [`${w.id}-hinten`, `${w.id}-hintenb`, `${w.id}-ebene`, `${w.id}-dinge`])]; let da = 0;
+    const eins = (n) => holeBild(n).then((b) => Z2.bild.set(n, b)).catch(() => null).then(() => { da += 1; stand(Math.min(1, da / 9)); });
+    const erst = Promise.all(l.slice(0, 9).map(eins)); erst.then(() => l.slice(9).reduce((p, n) => p.then(() => eins(n)), Promise.resolve())); return erst;
   }
   function zeichnenZwei() {
     const q = B.zwei, S = lauf(); if (!S || !bereit || !L.W) return; const d = L.dpr, s = L.s; if (state.scherben) return;
@@ -865,7 +908,9 @@ void main(){
     const teil2 = (bogen, n, x, y, f = 1, sx = 1) => { const b = BOGEN[bogen]?.[n], im = Z2.bild.get(bogen); if (!b || !im) return; const w = b[4] * f * sx * s, h = b[5] * f * s; q.drawImage(im, b[0] * im.width, b[1] * im.height, b[2] * im.width, b[3] * im.height, px(x) - w / 2, -y * s - h, w, h); };
     const welt2 = (n, hier) => {     // Boden bei y = 0, Himmel nach oben (negativ)
       const W = weltVon(n), im = Z2.bild.get(`${W.id}-hinten`), h = L.fo * s; q.fillStyle = `rgb(${W.dunst.slice(0, 3).map((v) => Math.round(v * 200)).join(",")})`; q.fillRect(0, -h, L.W, h);
-      if (im) { const w = Math.max(L.W * 1.25, h * im.width / im.height), u = -((cam * 0.02 * s) % (w - L.W || 1)); q.drawImage(im, u, -w * im.height / im.width, w, w * im.height / im.width); }
+      const im2 = Z2.bild.get(`${W.id}-hintenb`) || im;
+      if (im) { const { bh, halb } = ferneMass(im.width, im.height); let x = -ferneAb(n, cam, 2 * halb); for (let i = 0; x < L.breit; i += 1, x += halb) if (x + halb > 0) q.drawImage(i % 2 ? im2 : im, 8, 0, im.width - 16, im.height, x * s, -bh * s, halb * s + 1, bh * s); }
+      if (BOGEN[`${W.id}-ebene`]) ebene(W, n, cam, ZUG.mitte, 5.4, 3.1, (name, x, k) => teil2(`${W.id}-ebene`, name, x, -0.12, k * (L.hochkant ? 1.5 : 0.9)));
       for (const h2 of S.dinge) { if ((hier ? kern.hierHat(S, h2) : !kern.hierHat(S, h2)) === false) continue; const x = kern.ort(h2, cam) - cam, m = h2.geht ? x : x + h2.w / 2, b = `${W.id}-dinge`; if (x > K.VORAUS + 3 || x + h2.w < -L.links - 3) continue; if (h2.art === "ende") { for (let i = 0; i < 12; i += 1) teil2(b, i % 2 ? "wand" : "breit", x + i * 1.4, 0, 1.1); } else if (h2.loch) teil2(b, "loch", m, -0.35, (h2.w + 0.4) / 2.1); else { const g = BOGEN[b]?.[h2.art], z = BOGEN[b]?.strang, [wo, dick] = h2.art === "haenger" ? ANSATZ[W.id] : [h2.art === "pendel" ? [0] : [], 1]; if (g && z) for (const o of wo) for (let y = (h2.art === "haenger" ? 0.74 : 0) + g[5] - 0.15; y < L.fo; y += z[5] * dick / 1.16) teil2(b, "strang", m + o * g[4], y, dick); teil2(b, h2.art, m, h2.art === "haenger" ? 0.74 : 0, 1, h2.art === "wand" ? h2.w : 1); } }
       teil2("kurier", POSE[state.pose], 0, 0.1);
     };
@@ -875,7 +920,7 @@ void main(){
     };
     q.setTransform(d, 0, 0, d, 0, 0); q.imageSmoothingQuality = "medium"; beide(true);
     const form = (r, o, sp) => { const dx = r.bx - r.ax, dy = r.by - r.ay, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, p = []; for (const seite of [1, -1]) for (let i = 0; i <= 14; i += 1) { const t = seite > 0 ? i / 14 : 1 - i / 14, b = Math.sqrt(4 * t * (1 - t)) * r.b * o * (0.86 + 0.3 * streu(i * seite + r.nr)) * seite; p.push([px(r.ax + dx * t + nx * b - cam), L.boden - sp * (r.ay + dy * t + ny * b) * s]); } q.beginPath(); p.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y))); q.closePath(); };
-    for (const r of [S.riss, S.alt2]) { if (!r) continue; const o = kern.weite(r, S.tick - r.t0); if (o <= 0) continue; for (const sp of [1, -1]) { q.save(); form(r, o, sp); q.clip(); beide(false); q.restore(); form(r, o, sp); q.strokeStyle = "#fff4dc"; q.lineWidth = 3; q.stroke(); } }
+    for (const r of [S.riss, S.alt2]) { if (!r) continue; const o = kern.weite(r, S.tick - r.t0); if (o <= 0) continue; q.strokeStyle = "#fff4dc"; q.lineWidth = 6; for (const sp of [1, -1]) { form(r, o, sp); q.stroke(); } for (const sp of [1, -1]) { q.save(); form(r, o, sp); q.clip(); beide(false); q.restore(); } }
     if (finger && finger.L > 0.1) { q.strokeStyle = "#fff"; q.lineWidth = 2; q.beginPath(); q.moveTo(px(finger.ax - cam), L.boden - finger.ay * s); q.lineTo(px(finger.bx - cam), L.boden - finger.by * s); q.stroke(); }
     if (S.ladung >= 1) { q.strokeStyle = "#fff4dc"; q.lineWidth = 4 + 2 * Math.sin(state.zeit * 5); q.strokeRect(0, -9, L.W, L.H + 18); }
   }
@@ -917,7 +962,7 @@ void main(){
   const KIPP_DAUER = 0.62;
   function kippBild(S, e) {
     const n = S.welt, alt = weltVon(n - 1), neu = weltVon(n);
-    state.weltAb.set(n + 1, S.x); state.hierAb.set(n, S.x); ladeWelt(n + 1).then(() => { if (!state.demo && lauf() === S) ladeWelt(S.welt + 2); });
+    state.weltAb.set(n + 1, S.x); ladeWelt(n + 1).then(() => { if (!state.demo && lauf() === S) ladeWelt(S.welt + 2); });
     if (state.stumm) { state.spiegel = 1; state.flip = null; return; }
     state.flip = { r: { ...e.r, b: 0.6, nr: 500 + n }, t0: state.zeit, wuchs: 0 }; state.schau.clear(); state.pinguin.clear(); planen(n, S.x);
     kantenFunken({ ...e.r, b: 0.5 }, ruhig() ? 10 : 46, neu.licht, 1.8); pose(3); halt(0.09); ruck(1.4); zittern([20, 30, 45]);
@@ -1041,7 +1086,7 @@ void main(){
   }
   // Alles, was nur zum Bild gehört, auf Anfang
   function bildNeu(S) {
-    Object.assign(state, { kick: 0, kickX: 0, kickY: 0, blitz: 0, spiegel: 1, flip: null, pose: 0, poseVor: 0, poseSeit: -9, halt: 0, franse: 0, sturzZeit: 0, bruch: 0, weltAb: new Map([[0, 0], [1, 0]]), hierAb: new Map([[0, 0]]), schau: new Map(), pinguin: new Map(), plan: null });
+    Object.assign(state, { kick: 0, kickX: 0, kickY: 0, blitz: 0, spiegel: 1, flip: null, pose: 0, poseVor: 0, poseSeit: -9, halt: 0, franse: 0, sturzZeit: 0, bruch: 0, weltAb: new Map([[0, 0], [1, 0]]), nahA: 1, nahB: 1, schau: new Map(), pinguin: new Map(), plan: null });
     if (state.scherben) { B.gl?.deleteTexture(state.scherben.t); state.scherben = null; } for (const p of TEILE) p.leben = 0; zahlen = []; finger = null; planen(S.welt, S.x);
   }
 
@@ -1049,7 +1094,10 @@ void main(){
     const S = lauf(); if (!S || !bereit) return; const n = S.welt;
     state.kick = Math.max(0, state.kick - dt * 5.5); const k = state.kick * state.kick * 0.055; state.kickX = Math.sin(state.zeit * 91) * k; state.kickY = Math.cos(state.zeit * 77) * k;
     if (state.flip) { const F = state.flip, u = (state.zeit - F.t0) / KIPP_DAUER; F.wuchs = u <= 0 ? 0 : (0.25 * u + 0.75 * u * u * u) * (Math.max(L.breit, L.hoch) + 3); if (u >= 1) { state.flip = null; state.spiegel = 0; if (!state.demo) raeumen(n); } }
-    else if (state.spiegel < 1 && B.tex.has(`${weltVon(n + 1).id}-hinten`) && B.tex.has(`${weltVon(n + 1).id}-dinge`)) state.spiegel = Math.min(1, state.spiegel + dt * 1.4);
+    else if (state.spiegel < 1 && B.tex.has(`${weltVon(n + 1).id}-hinten`) && B.tex.has(`${weltVon(n + 1).id}-hintenb`) && B.tex.has(`${weltVon(n + 1).id}-dinge`)) state.spiegel = Math.min(1, state.spiegel + dt * 1.4);
+    // Die nahe Ebene macht Platz: oben beim Kippen, unten auch, solange ein Riss
+    // offen ist (sonst hinge sie mitten in ihm).
+    const oben = state.flip || state.endet, unten = oben || S.riss || S.alt2 || finger; state.nahA += ((oben ? 0 : 1) - state.nahA) * Math.min(1, dt * (oben ? 14 : 2.5)); state.nahB += ((unten ? 0 : 1) - state.nahB) * Math.min(1, dt * (unten ? 14 : 2));
     if (state.flip) state.franse = 0; const soll = state.endet || state.flip ? 0 : S.ladung >= 1 ? 1.15 : Math.max(0, S.ladung - 0.25) * 0.85; state.franse += (soll - state.franse) * Math.min(1, dt * (S.ladung >= 1 ? 7 : 3));
     if (state.endet) { state.sturzZeit += dt; if (state.bruch && state.sturzZeit >= state.bruch && !state.scherben) state.bruchSoll = true; }
     else {
@@ -1126,6 +1174,7 @@ void main(){
   function grafikAn() {
     let gl = null; if (!/[?&]ohnegl\b/.test(window.location.search)) { try { gl = canvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" }); } catch { gl = null; } }
     B.gl = gl; const gross = Math.max(window.screen?.width || 0, window.screen?.height || 0, window.innerWidth) * (window.devicePixelRatio || 1); B.gross = Boolean(gl) && Math.min(window.innerWidth, window.innerHeight) >= 700 && gross >= 1500 && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096;
+    B.fern = B.gross && Math.min(window.screen?.width || window.innerWidth, window.screen?.height || window.innerHeight) * (window.devicePixelRatio || 1) > 1390;
     if (!gl) { B.zwei = canvas.getContext("2d", { alpha: false }); return; }
     B.max = gl.getParameter(gl.MAX_TEXTURE_SIZE); grafikBauen();
     canvas.addEventListener("webglcontextlost", (event) => { event.preventDefault(); B.weg = true; ziele = null; state.scherben = null; });
@@ -1162,11 +1211,13 @@ void main(){
     if (B.zwei) return ladeZwei(ladeStand);
     const l = [lade("kurier"), ...[0, 1].flatMap((n) => { const p = ladeWelt(n); void p; return weltBilder(n).map((x) => B.laedt.get(x)); })]; let da = 0; l.forEach((p) => p.then(() => { da += 1; ladeStand(da / l.length); })); return Promise.all(l);
   }
+  const vorholen = (n) => (B.gross ? null : Promise.all(weltBilder(n).map((x) => fetch(`${ORT}${x}.webp${STAND}`).then((a) => a.blob()).catch(() => null))));
   function geladen() {
     bereit = true; ladeEl?.remove(); ladeEl = null; if (promptEl) promptEl.hidden = false; if (state.phase === "bereit") demoNeu();
     // Der Rest im Hintergrund, eine Welt nach der anderen – die dritte braucht
-    // man nach gut zwanzig Sekunden.
-    if (!B.zwei) ladeWelt(2).then(() => (B.gross ? null : ladeWelt(3))).then(() => (B.gross ? null : ladeWelt(4))).then(() => (B.gross ? null : ladeWelt(5))).then(() => { alles = true; }); else alles = true;
+    // man nach gut zwanzig Sekunden. Von den späteren werden nur die Dateien
+    // geholt; Speicher brauchen sie erst, wenn sie drankommen.
+    if (!B.zwei) ladeWelt(2).then(() => vorholen(3)).then(() => vorholen(4)).then(() => vorholen(5)).then(() => { alles = true; }); else alles = true;
   }
 
   function zaehleHoch(ziel) {

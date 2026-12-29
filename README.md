@@ -10633,11 +10633,23 @@ Simuliert mit je 80 Läufen und Händen, die Zeit brauchen und danebentreffen
 höchstens 32 Punkten.
 
 **Das Bild** (`bilder/riss/`, WebP, `STAND` im Skript erhöhen, wenn eine Datei
-unter gleichem Namen neu ist). Je Welt drei Dateien: `-hinten` (die Ferne; sie
-läuft langsam und nie über ihren Rand hinaus, darum sieht man keine Naht),
-`-dinge` (ein Bogen mit allem Übrigen, Lage in `BOGEN`) und `-boden` (die
-Struktur des Spiegels). `-g` ist dasselbe doppelt so fein für grosse
-Bildschirme; davon bleiben nur die nächsten Welten im Speicher (`raeumen`).
+unter gleichem Namen neu ist). Je Welt fünf Dateien: `-hinten`
+und `-hintenb` (die Ferne, ein Rundbild in zwei Hälften: rechts an die zweite
+schliesst wieder die erste an, ohne Naht und ohne Spiegelung; an jeder Seite
+stehen 8 Punkte der Nachbarin), `-ebene` (freigestellte Dinge für die
+Reihen zwischen der Ferne und dem Weg, schon in Dunst getaucht, und `nah`, das
+unscharfe Dunkle am Bildrand), `-dinge` (ein Bogen mit Hindernissen, Schaustück
+und Pinguin; die Lage aller Teile steht in `BOGEN`) und `-boden` (die Struktur
+des Spiegels). `-g` ist dasselbe feiner, für grosse Bildschirme. Im Speicher
+bleiben nur drei Welten (`raeumen`), und während der Fahrt geht ein Bild nach
+dem anderen auf die Grafikkarte (`dran`).
+
+Wie viel der Strecke eine Ebene mitmacht, steht in `ZUG`: Ferne 0,14
+(hochkant 0,17), Schaustück 0,34, zwei Reihen freigestellte Dinge 0,36 und
+0,55, der Rand 1,45. Das Schaustück bekommt freie Sicht: Die vordere Reihe
+blendet dort aus. Der Rand hängt nur ganz oben ins Bild (hochkant dank dem
+Spiegel auch ganz unten) und macht beim Kippen Platz.
+
 Beide Welten werden in je eine Fläche gemalt, ein Shader (`FS_GANZ`) setzt sie
 zusammen: Spiegel, Riss, Kante, Licht, ausgefranster Rand. Wird das Bild zäh,
 rechnet er gröber (`STUFEN`), nie wird das Spiel langsamer. Hochkant klafft der
