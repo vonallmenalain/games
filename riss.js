@@ -50,7 +50,7 @@
       LUFT: 6, KNAPP: S_(0.24),
       BONUS_KIPP: 50, BONUS_KNAPP: 5,
       ANLAUF: 6.9,
-      TEMPO: [[0, 2.5], [60, 2.75], [150, 3.35], [300, 4.25], [560, 5.2], [900, 6.2], [1400, 7.3], [2000, 8.3]],
+      TEMPO: [[0, 2.5], [60, 2.75], [150, 3.5], [300, 4.5], [560, 5.55], [900, 6.6], [1400, 7.7], [2000, 8.8]],
       STEHT: [[0, 2.4], [30, 1.95], [70, 1.5], [180, 1.15], [360, 0.98], [800, 0.86]],
       PAUSE: [[0, 2.15], [60, 1.75], [150, 1.3], [300, 0.98], [560, 0.78], [900, 0.64], [1400, 0.54]],
       LUECKE: [[0, 1.5], [120, 1.15], [340, 0.85], [700, 0.66], [1200, 0.54]],
@@ -313,7 +313,7 @@
       // Nach beiden Seiten so viel Luft, wie da ist
       const luft = (k) => Math.min(0.62, Math.max(0.18, k / 2)); let ax = R.a - luft(R.a - R.l), bx = R.b + luft(R.r - R.b), y = R.y === "boden" ? 0.12 : 0.6;
       let ay = y, by = y;
-      if (R.y === "mitte" && R.b - R.a < 1.4 && z() < G.steil) { const m = (ax + bx) / 2, b = Math.min(K.BAUCH_MAX, (bx - ax) / 2 + 0.1), L = b / K.BAUCH; ax = m - 0.25; bx = m + 0.25; ay = 0.55 + L / 2; by = 0.55 - L / 2; } else if (R.y === "tief") { const m = (ax + bx) / 2; ax = m - 0.82; bx = m + 0.82; ay = by = -0.02; } else if (R.y === "hoch") { const m = (ax + bx) / 2; ax = m - 1; bx = m + 1; ay = by = 1.42; }
+      if (R.y === "mitte" && R.b - R.a < 1.4 && z() < G.steil) { const m = (ax + bx) / 2, b = Math.min(K.BAUCH_MAX, (bx - ax) / 2 + 0.1), L = b / K.BAUCH; ax = m - 0.25; bx = m + 0.25; ay = 0.55 + L / 2; by = 0.55 - L / 2; } else if (R.y === "tief") { const m = (ax + bx) / 2; ax = m - 0.7; bx = m + 0.7; ay = by = -0.05; } else if (R.y === "hoch") { const m = (ax + bx) / 2; ax = m - 1; bx = m + 1; ay = by = 1.6; }
       P.plan = { t: T + S_(G.hand), ax: ax + streu() * G.lage, ay: ay + streu() * G.lage * 0.7, bx: bx + streu() * G.lage, by: by + streu() * G.lage * 0.7 };
       return [];
     }
@@ -405,8 +405,9 @@
   }
   const weltBilder = (n) => { const w = weltVon(n).id; return [`${w}-hinten`, `${w}-dinge`, `${w}-boden`]; };
   const ladeWelt = (n) => Promise.all(weltBilder(n).map((x) => lade(x, x.endsWith("-boden") ? { kachel: true, klein: true } : x.endsWith("-hinten") ? { spiegel: true } : {})));
-  // Auf dem Handy bleiben nur die Welten im Speicher, die bald drankommen.
-  function raeumen(n) { const soll = new Set([n, n + 1, n + 2].flatMap(weltBilder)); for (const [k, t] of B.tex) if (/-(hinten|dinge|boden)$/.test(k) && !soll.has(k)) { B.gl.deleteTexture(t.t); B.tex.delete(k); B.laedt.delete(k); } }
+  // Die feinen Bilder sind schwer: Es bleiben nur die Welten im Speicher, die
+  // bald drankommen. Von den kleinen haben alle sechs Platz.
+  function raeumen(n) { if (!B.gross || !B.gl || B.weg) return; const soll = new Set([n, n + 1, n + 2].flatMap(weltBilder)); for (const [k, t] of B.tex) if (/-(hinten|dinge|boden)$/.test(k) && !soll.has(k)) { B.gl.deleteTexture(t.t); B.tex.delete(k); B.laedt.delete(k); } }
 
   // ---------------------------------------------------------------------------
   // WebGL2
@@ -865,7 +866,7 @@ void main(){
     const welt2 = (n, hier) => {     // Boden bei y = 0, Himmel nach oben (negativ)
       const W = weltVon(n), im = Z2.bild.get(`${W.id}-hinten`), h = L.fo * s; q.fillStyle = `rgb(${W.dunst.slice(0, 3).map((v) => Math.round(v * 200)).join(",")})`; q.fillRect(0, -h, L.W, h);
       if (im) { const w = Math.max(L.W * 1.25, h * im.width / im.height), u = -((cam * 0.02 * s) % (w - L.W || 1)); q.drawImage(im, u, -w * im.height / im.width, w, w * im.height / im.width); }
-      for (const h2 of S.dinge) { if ((hier ? kern.hierHat(S, h2) : !kern.hierHat(S, h2)) === false) continue; const x = kern.ort(h2, cam) - cam, m = h2.geht ? x : x + h2.w / 2, b = `${W.id}-dinge`; if (x > K.VORAUS + 3 || x + h2.w < -L.links - 3) continue; if (h2.art === "ende") { for (let i = 0; i < 12; i += 1) teil2(b, i % 2 ? "wand" : "breit", x + i * 1.4, 0, 1.1); } else if (h2.loch) teil2(b, "loch", m, -0.35, (h2.w + 0.4) / 2.1); else teil2(b, h2.art, m, h2.art === "haenger" ? 0.74 : 0, 1, h2.art === "wand" ? h2.w : 1); }
+      for (const h2 of S.dinge) { if ((hier ? kern.hierHat(S, h2) : !kern.hierHat(S, h2)) === false) continue; const x = kern.ort(h2, cam) - cam, m = h2.geht ? x : x + h2.w / 2, b = `${W.id}-dinge`; if (x > K.VORAUS + 3 || x + h2.w < -L.links - 3) continue; if (h2.art === "ende") { for (let i = 0; i < 12; i += 1) teil2(b, i % 2 ? "wand" : "breit", x + i * 1.4, 0, 1.1); } else if (h2.loch) teil2(b, "loch", m, -0.35, (h2.w + 0.4) / 2.1); else { const g = BOGEN[b]?.[h2.art], z = BOGEN[b]?.strang, [wo, dick] = h2.art === "haenger" ? ANSATZ[W.id] : [h2.art === "pendel" ? [0] : [], 1]; if (g && z) for (const o of wo) for (let y = (h2.art === "haenger" ? 0.74 : 0) + g[5] - 0.15; y < L.fo; y += z[5] * dick / 1.16) teil2(b, "strang", m + o * g[4], y, dick); teil2(b, h2.art, m, h2.art === "haenger" ? 0.74 : 0, 1, h2.art === "wand" ? h2.w : 1); } }
       teil2("kurier", POSE[state.pose], 0, 0.1);
     };
     const beide = (hier) => {   // oben die eine, unten als Spiegelbild die andere
@@ -1047,7 +1048,7 @@ void main(){
   function nebenbei(dt) {
     const S = lauf(); if (!S || !bereit) return; const n = S.welt;
     state.kick = Math.max(0, state.kick - dt * 5.5); const k = state.kick * state.kick * 0.055; state.kickX = Math.sin(state.zeit * 91) * k; state.kickY = Math.cos(state.zeit * 77) * k;
-    if (state.flip) { const F = state.flip, u = (state.zeit - F.t0) / KIPP_DAUER; F.wuchs = u <= 0 ? 0 : (0.25 * u + 0.75 * u * u * u) * (Math.max(L.breit, L.hoch) + 3); if (u >= 1) { state.flip = null; state.spiegel = 0; } }
+    if (state.flip) { const F = state.flip, u = (state.zeit - F.t0) / KIPP_DAUER; F.wuchs = u <= 0 ? 0 : (0.25 * u + 0.75 * u * u * u) * (Math.max(L.breit, L.hoch) + 3); if (u >= 1) { state.flip = null; state.spiegel = 0; if (!state.demo) raeumen(n); } }
     else if (state.spiegel < 1 && B.tex.has(`${weltVon(n + 1).id}-hinten`) && B.tex.has(`${weltVon(n + 1).id}-dinge`)) state.spiegel = Math.min(1, state.spiegel + dt * 1.4);
     if (state.flip) state.franse = 0; const soll = state.endet || state.flip ? 0 : S.ladung >= 1 ? 1.15 : Math.max(0, S.ladung - 0.25) * 0.85; state.franse += (soll - state.franse) * Math.min(1, dt * (S.ladung >= 1 ? 7 : 3));
     if (state.endet) { state.sturzZeit += dt; if (state.bruch && state.sturzZeit >= state.bruch && !state.scherben) state.bruchSoll = true; }
@@ -1076,7 +1077,7 @@ void main(){
   function loop(now) { frame = window.requestAnimationFrame(loop); const roh = (now - last) / 1000, dt = clamp(roh, 0, 0.1); last = now; gueteTakt(roh); messen(); takt(dt); malen(); }
   function malen() {
     if (B.zwei) { zeichnenZwei(); return; } zeichnen();
-    if (state.bruchSoll) { state.bruchSoll = false; if (B.gl && !B.weg) { scherbenBauen(...state.bruchOrt); state.blitz = ruhig() ? 0 : 0.55; ruck(1.2); if (state.grund === "loch") ton("riss.aufprall", { laut: 0.75 }, 0); zeichnen(); } }
+    if (state.bruchSoll) { state.bruchSoll = false; if (B.gl && !B.weg) { scherbenBauen(...state.bruchOrt); state.blitz = ruhig() ? 0 : 0.55; ruck(1.2); if (state.grund === "loch") ton("riss.aufprall", { laut: 0.75 }, 0); zeichnen(); raeumen(0); ladeWelt(0); ladeWelt(1); } }
     state.blitz = Math.max(0, state.blitz - 0.07);
   }
 
