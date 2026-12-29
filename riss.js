@@ -438,10 +438,10 @@ vec4 ra(vec2 p){return textureLod(uN,p,0.);}
 float gM;vec2 gN;float gU;
 void nimm(float s,vec2 n,float u){if(s>gM){gM=s;gN=n;gU=u;}}
 void weichMax(float w,float a,vec2 na,float ua,float b,vec2 nb,float ub){float h=max(w-abs(a-b),0.)/w,m=max(a,b)+h*h*w*.25,k=clamp(.5+(a-b)/w*.5,0.,1.);nimm(m,normalize(mix(nb,na,k)+1e-4),a>b?ua:ub);}
-float lM;vec2 lN;float lU;float gB=1.;float gW=-9.;
+float lM;vec2 lN;float lU;float gB=1.;float gW=-9.;float gF=-9.;
 void riss(vec2 p,vec4 r,vec4 z,float sp,float auf){
   // Über dem Kopf der Kurierin klafft er höher auf, als er rechnet (hochkant viel).
-  float mk=max(1.15,max(r.y,r.w));if(auf>1.&&p.y>mk)p.y=mk+(p.y-mk)/auf;
+  float mk=max(.7,max(r.y,r.w)),mu=p.y-mk;if(auf>1.&&mu>0.)p.y=mk+mu/(1.+(auf-1.)*mu/(mu+.6));
   vec2 ab=r.zw-r.xy;float L=max(length(ab),.001);vec2 e=ab/L,n=vec2(-e.y,e.x),q=p-r.xy;float t=dot(q,e)/L,d=dot(q,n);
   lM=-9.;lN=vec2(0.,1.);lU=0.;if(z.w<=0.&&(abs(d)>z.z+1.6||t*L<-1.6||t*L>L+1.6))return;
   float c=clamp(t,0.,1.),sg=d<0.?.0:.43,u=c*L;
@@ -478,7 +478,7 @@ void main(){
   float glut=1.;gM=-9.;gN=vec2(0.);gU=0.;
   for(int i=0;i<3;i++)if(uS[i].x>0.){float auf=i==2?1.:uF.w;riss(p,uR[i],uS[i],1.,auf);float a=lM,ua=lU;vec2 na=lN;riss(vec2(p.x,-p.y),uR[i],uS[i],-1.,auf);if(i==2)nimm(max(a,lM),a>lM?na:lN,ua);else weichMax(clamp(min(abs(uR[i].y),abs(uR[i].w))*2.2,.05,1.4),a,na,ua,lM,lN,lU);}
   if(uFr>.01){float l=p.x-uG.z,r=uG.z+uG.x-p.x;float si=l<r?0.:.37,e=min(l,r);
-    if(e<1.6){float f=ra(vec2(p.y*.055+si,.13+si)).g*.75+(ra(vec2(p.y*.21+si,.3)).g-.5)*.42+(ra(vec2(p.y*.9+si,.7)).g-.5)*.10,s=uFr*(-.06+.62*f)*(1.+.16*uPuls)-e;if(s>gM){glut=uFr*uFr*.5;nimm(s,vec2(l<r?1.:-1.,0.),p.y*1.3+si*7.);}}}
+    if(e<1.6){float f=ra(vec2(p.y*.055+si,.13+si)).g*.75+(ra(vec2(p.y*.21+si,.3)).g-.5)*.42+(ra(vec2(p.y*.9+si,.7)).g-.5)*.10,s=uFr*(-.06+.62*f)*(1.+.16*uPuls)-e;gF=s;if(s>gM){glut=uFr*uFr*.5;nimm(s,vec2(l<r?1.:-1.,0.),p.y*1.3+si*7.);}}}
   float m=gM,aus=max(-m,0.),inn=max(m,0.);vec3 c;
   if(m<0.){
     c=welt(0.,p-gN*exp(-aus*7.)*.055*step(-3.,m),d0);
@@ -495,7 +495,8 @@ void main(){
     float t=exp(-inn*5.);
     c=welt(1.,p+gN*.05*t,d0);
     // Der aufgerissene Rand wirft einen Schatten in die andere Welt.
-    float s=smoothstep(-.02,min(.22+.40*max(gN.y,0.),gB*.9+.02),gW>-9.?min(inn*2.2,mix(inn,max(gW,0.),.85)):inn);
+    float s=smoothstep(-.02,min(.22+.40*max(gN.y,0.),gB*.9+.02),gW>-9.?min(inn*2.2,mix(inn,max(gW,0.),.85)):inn),sf=smoothstep(-.02,.24,gF);
+    s=gW<=-9.&&gF>0.?sf:max(s,sf);
     c*=mix(.45,1.,s);c+=uLA*exp(-inn*16.)*.10;
     c*=1.+.10*exp(-abs(inn-.5)*3.);
   }
@@ -783,7 +784,7 @@ void main(){
     const p = B.pGanz, WA = weltVon(vorn), WB = weltVon(hint), cam = kameraX(); gl.useProgram(p.p);
     const tx = [ziele[0].t, ziele[1].t, B.tex.get(`${WA.id}-boden`)?.t || B.klein.t, B.tex.get(`${WB.id}-boden`)?.t || B.klein.t, B.rausch.t]; tx.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); });
     const sx = state.kickX, sy = state.kickY;
-    gl.uniform4f(p.u.uG, L.breit, L.hoch, -L.links + sx, L.oben + sy); gl.uniform4f(p.u.uF, L.fo, TIEF, 1 / (L.s * L.dpr), L.hochkant ? 1.55 : 1.12); gl.uniform2f(p.u.uP, canvas.width, canvas.height); gl.uniform1f(p.u.uZ, Z % 600); gl.uniform1f(p.u.uCam, cam % 400);
+    gl.uniform4f(p.u.uG, L.breit, L.hoch, -L.links + sx, L.oben + sy); gl.uniform4f(p.u.uF, L.fo, TIEF, 1 / (L.s * L.dpr), L.hochkant ? 2.2 : 1.2); gl.uniform2f(p.u.uP, canvas.width, canvas.height); gl.uniform1f(p.u.uZ, Z % 600); gl.uniform1f(p.u.uCam, cam % 400);
     gl.uniform1f(p.u.uFr, state.franse); gl.uniform1f(p.u.uPuls, S.ladung >= 1 && !ruhig() ? Math.sin(Z * 5) : 0);
     uS.fill(0);
     if (F) rissSetzen(0, F.r, 1, F.wuchs);
