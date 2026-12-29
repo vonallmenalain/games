@@ -684,7 +684,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
 
   // --- Zahlen und Namen: Schrift aus der Seite, damit sie überall gleich scharf ist ---
   function zahl(text, x, y, gross) {
-    if (state.stumm || !feld) return; const e = shell.el("div", `gol-zahl${gross ? " gol-gross" : ""}`, text); e.style.left = `${kl((x - view.x0) * view.p, 46, view.cssW - 46)}px`; e.style.top = `${kl((y - view.y0) * view.p, view.frei + 24, view.cssH - 30)}px`; feld.append(e); e.addEventListener("animationend", () => e.remove()); window.setTimeout(() => e.remove(), 2600);
+    if (state.stumm || state.demo || !feld) return; const e = shell.el("div", `gol-zahl${gross ? " gol-gross" : ""}`, text); e.style.left = `${kl((x - view.x0) * view.p, 46, view.cssW - 46)}px`; e.style.top = `${kl((y - view.y0) * view.p, view.frei + 24, view.cssH - 30)}px`; feld.append(e); e.addEventListener("animationend", () => e.remove()); window.setTimeout(() => e.remove(), 2600);
   }
   const NAMEN = ["Titan", "Leviathan", "Kristallkönigin"];
   function nameZeigen(S) { if (!nameEl || state.stumm || state.demo) return; nameEl.textContent = NAMEN[S.koloss]; nameEl.style.setProperty("--n", String(NAMEN[S.koloss].length)); nameEl.classList.remove("gol-an"); void nameEl.offsetWidth; nameEl.classList.add("gol-an"); }
