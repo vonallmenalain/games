@@ -16,7 +16,7 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SPIELE, FASSUNG, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, ZWEI, zweiSkripte } from "./seiten-bauen.mjs";
+import { SPIELE, FASSUNG, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, ZWEI, zweiSkripte, EIGENE, eigeneSkripte } from "./seiten-bauen.mjs";
 import vm from "node:vm";
 import { pruefeBericht, loeschWahl, loeschGrenze, BERICHT_MAX, ARCHIV, archivId, archivFassung } from "./anti-cheat-schreiben.mjs";
 import { aufgabeZug, partieZug, flugPlan, naechstesZiel, seeKurs } from "./einhorninsel-loesung.mjs";
@@ -87,7 +87,7 @@ for (const s of SPIELE) {
 }
 
 // --- 4. Was eine Seite lädt, liegt auch da ----------------------------------
-const alleSkripte = new Set([...hubSkripte(), ...adminSkripte(), ...ZWEI.flatMap(zweiSkripte)]);
+const alleSkripte = new Set([...hubSkripte(), ...adminSkripte(), ...ZWEI.flatMap(zweiSkripte), ...EIGENE.flatMap(eigeneSkripte)]);
 for (const s of SPIELE) for (const d of seitenSkripte(s)) alleSkripte.add(d);
 for (const datei of alleSkripte) {
   if (datei.startsWith("http")) continue;
@@ -173,7 +173,7 @@ for (const name of ["icon-32.png", "icon-180.png", "vorschau.jpg"]) {
 pruefe("Die App heisst «arcade»", manifest.name === "arcade" && manifest.short_name === "arcade");
 // Ein geteilter Link (WhatsApp & Co.) zeigt Titel, einen kurzen Satz und das
 // Logo – das Bild nur über eine volle Adresse.
-for (const datei of ["index.html", "turnier.html", "live.html", ...ZWEI.map((z) => `${z.seite}.html`), ...SPIELE.map((sp) => `${sp.seite}.html`)]) {
+for (const datei of ["index.html", "turnier.html", "live.html", ...ZWEI.map((z) => `${z.seite}.html`), ...EIGENE.map((e) => `${e.seite}.html`), ...SPIELE.map((sp) => `${sp.seite}.html`)]) {
   const html = lies(datei);
   pruefe(`${datei}: Vorschau mit Bild`, html.includes('<meta property="og:image" content="https://games.alae.app/icons/vorschau.jpg" />'));
   pruefe(`${datei}: Vorschau mit Titel und Satz`, /<meta property="og:title" content="(?:[^"]+ · )?arcade" \/>/.test(html) && /<meta property="og:description" content="[^"]{10,80}" \/>/.test(html));
@@ -188,6 +188,23 @@ for (const s of SPIELE) {
   for (const klasse of s.buehne.klasse.split(" ")) {
     pruefe(`styles.css kennt .${klasse}`, new RegExp(`\\.${klasse}(?![\\w-])`).test(css));
   }
+}
+
+// --- 7b. Himmelszauber: jedes Bild und jeder Satz liegt da ------------------
+{
+  const ordner = path.join(WURZEL, "bilder", "himmelszauber");
+  const da = new Set(readdirSync(ordner));
+  const quellen = ["himmelszauber.js", "himmelszauber-bild.js", "himmelszauber-flug.js"].map(lies).join("\n");
+  const { SAETZE } = await import("./himmelszauber-stimme.mjs");
+  for (const id of Object.keys(SAETZE)) pruefe(`Himmelszauber: der Satz s-${id}.mp3 liegt da`, da.has(`s-${id}.mp3`));
+  for (const [, id] of quellen.matchAll(/sprich\("([\w-]+)"/g)) pruefe(`Himmelszauber: der Satz «${id}» ist geschrieben`, id in SAETZE);
+  for (const m of ["wasser", "sturm", "feuer", "eis", "regenbogen"]) {
+    pruefe(`Himmelszauber: das Bild der Magie ${m} liegt da`, da.has(`magie-${m}.webp`));
+    for (const nr of [1, 2, 3]) pruefe(`Himmelszauber: das Bild zauber-${m}-${nr} liegt da`, da.has(`zauber-${m}-${nr}.webp`));
+  }
+  for (const stufe of [1, 2, 3, 4, 5]) pruefe(`Himmelszauber: himmel-${stufe} liegt da`, da.has(`himmel-${stufe}.webp`));
+  // «hmz-» gehört diesem Spiel: Jede Klasse, die es setzt, kennt das Stylesheet.
+  pruefe("Himmelszauber: styles.css hat seinen Block", /\.hmz\b/.test(css));
 }
 
 // --- 8. Nichts mehr von der App, was es hier nicht gibt ---------------------

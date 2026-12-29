@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-29-6";
+export const FASSUNG = "2026-12-29-7";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -844,6 +844,9 @@ export const liveSkripte = () => [...SDK, SDK_AUTH, SDK_DATABASE, ...GEMEINSAM, 
 // Lautsprecher neben den Texten), der gemeinsame Rahmen (zwei.js) und das
 // Spiel selbst. Keine Anmeldung: Wer spielt, sagt nur seinen Namen.
 export const zweiSkripte = (spiel) => [...SDK, SDK_DATABASE, ...GEMEINSAM, "kids.js", "vorlesen.js", "zwei.js", ...spiel.js, "pwa.js"];
+// Ein eigenes Spiel (EIGENE): ohne Bestenliste und ohne Netz – nur der
+// Vollbild-Knopf, kids.js (Ton, Konfetti, kein Zoom) und das Spiel selbst.
+export const eigeneSkripte = (spiel) => ["vollbild.js", "kids.js", ...spiel.js, "pwa.js"];
 
 /*
  * Der Kopf jeder Seite. Dazu die Vorschau, wenn jemand den Link teilt: Titel,
@@ -1193,6 +1196,41 @@ ${skripte(zweiSkripte(spiel))}
 `;
 }
 
+/*
+ * Die eigenen Spiele: Sie stehen für sich, ohne Bestenliste, ohne Turnier und
+ * ohne Kachel auf der Startseite – gespielt wird über ihren Link. Was sie
+ * sich merken, bleibt auf dem Gerät.
+ */
+export const EIGENE = [
+  {
+    seite: "himmelszauber", titel: "Himmelszauber", gross: "bilder/himmelszauber",
+    js: ["himmelszauber-bild.js", "himmelszauber-flug.js", "himmelszauber.js"],
+    text: "Himmelszauber: Flieg als Pegasus oder Einhorn durch den Himmel, sammle Sterne und zaubere mit zwei Magien Wolken und Steine aus dem Weg. Bei 100 Punkten geht es in die nächste Stufe, und im Stall machst du dein Tier schön.",
+    kurz: "Fliegen, zaubern, Sterne sammeln.",
+  },
+];
+
+export function eigeneSeite(spiel) {
+  return `<!doctype html>
+<!--
+  Erzeugt von scripts/seiten-bauen.mjs – nicht von Hand ändern.
+
+  ${spiel.titel}: /${spiel.seite}. Ein eigenes Spiel (EIGENE), ohne Bestenliste
+  und ohne Netz. Das Spiel steckt in ${spiel.js.join(", ")}.
+-->
+<html lang="de">
+  <head>
+${kopf({ titel: `${spiel.titel} · arcade`, text: spiel.text, kurz: spiel.kurz, viewport: SPIELVIEWPORT })}
+  </head>
+  <body data-page="${spiel.seite}">
+    <main class="hmz" data-${spiel.seite}></main>
+
+${skripte(eigeneSkripte(spiel))}
+  </body>
+</html>
+`;
+}
+
 export function adminSeite() {
   return `<!doctype html>
 <!--
@@ -1244,7 +1282,7 @@ ${skripte(adminSkripte())}
  * Turniers – geteilt wird diese Seite fast nur als eigener Link.
  */
 export function weiterSeite() {
-  const seiten = ["turnier", "live", "admin", ...ZWEI.map((z) => z.seite), ...SPIELE.map((s) => s.seite)];
+  const seiten = ["turnier", "live", "admin", ...ZWEI.map((z) => z.seite), ...EIGENE.map((e) => e.seite), ...SPIELE.map((s) => s.seite)];
   return `<!doctype html>
 <!--
   Erzeugt von scripts/seiten-bauen.mjs – nicht von Hand ändern.
@@ -1336,8 +1374,8 @@ export function manifest() {
 // Alles, was eine Seite lädt – jede Datei einmal, in der Reihenfolge, in der
 // sie zum ersten Mal vorkommt.
 export function dateien() {
-  const alle = ["./", "./index.html", ...SPIELE.map((s) => `./${s.seite}.html`), "./turnier.html", "./live.html", ...ZWEI.map((z) => `./${z.seite}.html`)];
-  const skripteAlle = [...hubSkripte(), ...turnierSkripte(), ...liveSkripte(), ...ZWEI.flatMap(zweiSkripte)];
+  const alle = ["./", "./index.html", ...SPIELE.map((s) => `./${s.seite}.html`), "./turnier.html", "./live.html", ...ZWEI.map((z) => `./${z.seite}.html`), ...EIGENE.map((e) => `./${e.seite}.html`)];
+  const skripteAlle = [...hubSkripte(), ...turnierSkripte(), ...liveSkripte(), ...ZWEI.flatMap(zweiSkripte), ...EIGENE.flatMap(eigeneSkripte)];
   for (const s of SPIELE) for (const datei of seitenSkripte(s)) skripteAlle.push(datei);
   for (const datei of skripteAlle) {
     if (datei.startsWith("http")) continue;
@@ -1366,7 +1404,7 @@ export function spielDateien() {
 // kleineren.
 export function grosseDateien() {
   const raus = {};
-  for (const { seite, js, gross } of [...SPIELE, ...ZWEI].filter((s) => s.gross)) {
+  for (const { seite, js, gross } of [...SPIELE, ...ZWEI, ...EIGENE].filter((s) => s.gross)) {
     const stand = [js].flat().map((datei) => /STAND = "(\?v=\d+)"/.exec(readFileSync(path.join(WURZEL, datei), "utf8"))?.[1]).find(Boolean);
     if (!stand) throw new Error(`${js}: STAND = "?v=…" fehlt`);
     const dateien = readdirSync(path.join(WURZEL, gross)).filter((d) => /\.(webp|mp3|bin)$/.test(d) && !/-g\.webp$/.test(d)).sort();
@@ -1418,6 +1456,7 @@ export function alleDateien() {
   raus.set("turnier.html", turnierSeite());
   raus.set("live.html", liveSeite());
   for (const z of ZWEI) raus.set(`${z.seite}.html`, zweiSeite(z));
+  for (const e of EIGENE) raus.set(`${e.seite}.html`, eigeneSeite(e));
   raus.set("admin.html", adminSeite());
   raus.set("404.html", weiterSeite());
   raus.set("app.webmanifest", manifest());

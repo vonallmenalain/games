@@ -59,6 +59,7 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     raumschiff.html       Raumschiff-Crew, erzeugt
     garten.html           Gemüsegarten, erzeugt
     einhorninsel.html     Einhorninsel, erzeugt
+    himmelszauber.html    Himmelszauber, ein eigenes Spiel, erzeugt
     admin.html            der Adminbereich, erzeugt
     app.webmanifest       erzeugt
     service-worker.js     erzeugt
@@ -145,6 +146,9 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                           die Simulation in Ticks, ein Computer als Partner
     garten.js             Gemüsegarten: neun Beete, Tag und Nacht, Wetter,
                           Schnecken, ein Computer als Partner
+    himmelszauber.js      Himmelszauber: Auswahl, Magien, Stall, Spielstand
+    himmelszauber-flug.js  der Flug: Stufen, Hindernisse, die 15 Zauber
+    himmelszauber-bild.js  seine Bilder und Farben, Stimme, Musik, Klänge
     einhorninsel.js       Einhorninsel: der Rahmen, der Spielstand, das
                           Vorlesen, Magien verteilen, die Insel, Geschichte
     einhorninsel-logik.js  die Regeln der Partie und der Knobel-Orte, ohne Bild
@@ -212,6 +216,7 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                                nächsten guten Zug (für die Prüfungen)
     scripts/einhorninsel-automat.mjs  läuft mit zwei Einhörnern durch jede
                                Karte der freien Welt
+    scripts/himmelszauber-stimme.mjs  nimmt die Sätze von Himmelszauber auf
     scripts/einhorninsel-stimme.mjs  nimmt ihre Sätze auf (nur neue und
                                geänderte)
     scripts/check-zuschauen.mjs  schaut den anderen zu, in jedem Spiel, in dem
@@ -13459,6 +13464,39 @@ Startseite, Turnier – wer wartet, wartet bei genau diesem Spiel –, und ein
 Code, auf der Seite eines anderen Spiels eingegeben, führt ans richtige
 Brett). Ein neues Spiel bekommt dort in `SPIELWEISE` eine Zeile: wie man
 einen Zug tippt und eine Zugfolge, in der der Eröffnende gewinnt.
+
+## Die eigenen Spiele
+
+Ein Spiel in der Tabelle `EIGENE` (`scripts/seiten-bauen.mjs`) steht für sich:
+eine Seite, ihre Skripte, ihr Bilderordner. Es hat keine Bestenliste, kein
+Turnier und (noch) keine Kachel auf der Startseite; gespielt wird über den
+Link. Was es sich merkt, liegt im `localStorage` des Geräts.
+
+### Himmelszauber (Dezember 2026)
+
+`/himmelszauber`, von einem Kind erfunden. Pegasus oder Einhorn, zwei von fünf
+Magien, dann ein Flug von der Seite: Sterne sammeln, Wolken und Felsen
+ausweichen oder sie wegzaubern.
+
+* **Steuern.** Das Tier folgt der Bewegung des Fingers, nicht dem Finger
+  selbst; so verdeckt ihn nichts. Die Magieknöpfe hören auf `pointerdown`,
+  weil ein Browser aus dem Tipp eines zweiten Fingers keinen Klick macht.
+* **Zaubern.** Ein Tipp auf eine Magie zeigt ihre drei Zauber als Bilder, die
+  Zeit läuft solange fast nicht (`R.menue`). Goldig umrandet ist, was gegen das
+  nächste Hindernis hilft (`hilft`). Danach lädt die Magie nach (`LADEN`).
+* **Punkte.** Ein Stern 1, ein weggezaubertes Hindernis 1, eine Wand 5. Bei 100
+  (`ZIEL`) ist die Stufe geschafft: hinauf in die nächste oder weiter auf den
+  eigenen Rekord. `STUFEN` hält Tempo (`v`), Abstand (`luft`) und die Gewichte
+  der Hindernisse (`was`); nach 100 zieht das Tempo weiter an.
+* **Der Stall.** Mähne, Schweif, Sattel, Zaumzeug je Tier. Die Reiterinnen und
+  die Ritterin kommen nach der ersten geschafften Stufe. Der Zurück-Knopf im
+  Flug führt hierher und sichert den Rekord.
+* **Die Bilder** sind für dieses Spiel gemacht. Die Tiere liegen in Schichten
+  da (Körper, Schweif, Mähne, Sattel, Zaum, Flügel); `himmelszauber-bild.js`
+  färbt Haar und Leder um und biegt die Flügel in Streifen. Neue Bilder unter
+  altem Namen: `STAND` erhöhen.
+* **Die Stimme:** `scripts/himmelszauber-stimme.mjs` nimmt nur auf, was neu
+  ist (`GOOGLE_TTS_API_KEY` in der Umgebung).
 
 ## Ohne Netz
 
