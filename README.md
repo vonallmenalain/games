@@ -10576,17 +10576,38 @@ statt der Fahrt).
 ### Goliath (Dezember 2026)
 
 Ein winziger Wächter schwebt auf einem Felsen vor einem Koloss, dessen Kopf am
-oberen Bildrand anstösst. Der Koloss schleudert Kugeln, und du ziehst mit dem
-Finger **eine Linie aus Licht**: Die Kugel prallt daran ab, nach dem echten
-Spiegelgesetz. Trifft sie einen seiner glühenden Kerne, zerspringt das Stück.
-Kommt eine Kugel durch, ist Schluss.
+oberen Bildrand anstösst. Der Koloss schleudert Kugeln, und du stösst sie mit
+blosser Kraft zurück: **Halten lädt auf, Wischen schiesst.** Trifft die Kugel
+einen seiner glühenden Kerne, reisst er auf oder zerspringt. Kommt eine Kugel
+durch, ist Schluss.
 
-**Der Handgriff.** Die Linie liegt genau unter dem Finger, ist höchstens 260
-Weltpunkte lang und steht nach dem Loslassen 1,3 s; drei dürfen zugleich stehen.
-Der Winkel ist das Können: Wer auf wenige Grad genau zieht, dem hilft das Licht
-in den Kern (`zielWinkel`, von 10,6° bis 5,4° enger), sonst fliegt die Kugel, wohin der
-Winkel sie schickt, und schlägt dort in Himmel, Wolken, Meer oder Salz ein. In den ersten 26 Würfen
-zeigt eine Spur aus Licht, wohin es geht.
+**Der Handgriff.** Der Finger darf überall liegen. Ein Wisch schiesst in seine
+Richtung: links auf die linke Schulter, rechts auf die rechte, hinauf in die
+Mitte. Wer nur loslässt oder tippt, schickt die Kugel dorthin zurück, woher sie
+kam. Ein rascher Wisch gilt sofort, auch wenn der Finger liegen bleibt; bleibt
+er liegen, lädt er gleich wieder. Langsam ziehen heisst zielen, geschossen wird
+dann beim Loslassen. In den ersten 26 Würfen zeigt ein Faden aus Licht, welchen
+Kern der Wisch meint (`zielen`; die Toleranz `zielWinkel` schrumpft von 20° auf
+14°). Zeigt er auf keinen heilen Kern, fliegt die Kugel in die Landschaft.
+
+**Die Kraft** eines Stosses ist 1, dazu eins, wenn die Kugel im Augenblick des
+Stosses den Lichtbogen vor dem Wächter berührt (`BOGEN`, `ENG`), und eins, wenn
+die Ladung voll ist (`VOLL`, 1,1 s):
+
+| Kraft | was geschieht | Punkte |
+| --- | --- | --- |
+| 1 | der Kern reisst auf | 10 |
+| 2: genau oder voll | der Kern zerspringt | 20 |
+| 3: genau und voll, «Perfekt» | sie durchschlägt Arm und Blende, reisst Tentakel ab und springt weiter auf den nächsten Kern (+10) | 30 |
+
+Ab der zweiten Runde hält ein Kern eins mehr aus (`HART`). Wer ins Leere stösst,
+muss sich erst fangen (`LEER`, gut eine halbe Sekunde).
+
+**Der Wächter** hat Arme mit Gelenken (`HELD`, `heldTakt` und `heldMalen` in
+`goliath.js`): Beim Halten sammelt er die Kraft an der Hüfte, beim Stoss reisst
+er beide Arme in die Schussrichtung, nach einem Stoss ins Leere lässt er sie
+hängen. `held.webp` ist ein Blatt mit Körper, Oberarmen und Unterarmen; der
+Felsen darunter ist `fels.webp`.
 
 **Die drei Kolosse** kommen der Reihe nach und dann härter wieder:
 
@@ -10600,13 +10621,13 @@ Ab der zweiten Runde schliessen Blenden die Kerne; offen sind sie nur beim
 Ausholen und kurz danach. Ab der dritten kommen auch drei Kugeln zugleich.
 
 **Der Strahl** ist der Höhepunkt jedes Kampfs: Sind die vier Kerne weg, brennt der letzte im
-Kopf selbst los. Nur sein eigener Dauerstrahl zerstört ihn: Du hältst die Linie darunter und
-neigst sie, bis er zurück in den Kern fällt, zusammengezählt 1,4 s lang. Die Linie gleitet
-dem Strahl von selbst nach, der Finger braucht nur zu neigen. Ohne Linie ist
-nach 0,9 s Schluss.
+Kopf selbst los. Nur sein eigener Dauerstrahl zerstört ihn: Halten fängt ihn mit den Händen auf,
+und die Kugel aus Licht wächst, bis sie nach 1,7 s voll ist. Dann muss sie weg, zurück ins Auge.
+Wer sofort loslässt, trifft perfekt; zu früh losgelassen reicht sie nicht, und länger als
+0,8 s darüber hinaus zerreisst sie ihn. Wer nicht hält, ist nach 0,9 s am Ende.
 
-**Punkte.** 20 je Kern, 160 statt 40 für zwei Kerne mit einer Kugel, 50 für
-einen gestürzten Koloss (je Runde 50 mehr).
+**Punkte.** 10, 20 oder 30 je Treffer nach seiner Kraft, 10 für jeden Kern dahinter,
+50 für einen gestürzten Koloss (je Runde 50 mehr).
 
 **Wie schwer** ein Wurf ist, hängt an seiner Nummer (`schwer` für `flug`,
 `laden`, `breit`), nicht an der Uhr; beim Leviathan und der Königin zählt jeder
@@ -10615,27 +10636,23 @@ schneller. Beim zweiten Leviathan schlägt zuerst nur ein Tentakel zurück, und
 gemächlicher (`hieb`): Sonst ist dort für die meisten Schluss, weil Rückschlag
 und nächster Wurf zusammenfallen.
 
-**Blosses Abwehren trägt nicht.** Jede Kugel, die keinen Kern trifft, macht den
-Koloss wütender (`wut`): Schon nach zweien wirft er neben eine Linie, die im Augenblick
-des Wurfs bereits steht, ab der vierten lädt und fliegt es Stufe um Stufe rascher
-(`zorn`), dann kommen zwei und drei versetzt. Ein Treffer nimmt drei Viertel der
-Wut weg. Eine Anzeige gibt es nicht: Augen und Kerne glühen heller, er beugt sich vor,
-raucht und grollt tiefer (`grimm`).
+**Blindes Drücken trägt nicht.** Jeder Stoss ins Leere und jede Kugel, die keinen
+Kern trifft, macht den Koloss wütender (`wut`): Ab der vierten Stufe lädt und fliegt
+es Stufe um Stufe rascher (`zorn`), dann kommen zwei und drei versetzt. Ein Treffer
+nimmt drei Viertel der Wut weg. Eine Anzeige gibt es nicht: Augen und Kerne glühen
+heller, er beugt sich vor, raucht und grollt tiefer (`grimm`).
 
-Gemessen mit dem eingebauten Spieler (je 60 Läufe, fehlerlos 24; Mitte):
+Gemessen mit dem eingebauten Spieler (je 32 Läufe; Mitte):
 
 | | Dauer | Punkte |
 | --- | --- | --- |
-| nichts tun | 5 s | 0 |
-| immer dieselbe Linie | 25 s | 60 |
-| drei Linien im Wechsel | 36 s | 60 |
-| Neuling | 42 s | 180 |
-| geübt | 84 s | 550 |
-| Könner | 158 s | 1340 |
-| fast fehlerlos | 335 s | 5000 |
-
-Wer mit dem Finger zieht und jede Kugel zu fassen sucht, hält länger durch:
-nachgebildet als Neuling 70 s, geübt 135 s, Könner 240 s.
+| nichts tun, nur aufladen | 6 s | 0 |
+| blind tippen | 27 s | 80 |
+| blind wischen | 22 s | 70 |
+| Neuling | 40 s | 260 |
+| geübt | 98 s | 890 |
+| Könner | 170 s | 2100 |
+| fast fehlerlos | 338 s | 5760 |
 
 **Der Übergang.** Fällt ein Koloss, hüllt Staub das Bild ein, und darin steht schon der
 Umriss des nächsten (`ahnen`): ein Grollen, ein Wetterleuchten hinter ihm, dann
@@ -10653,9 +10670,9 @@ liegen als eigene Ebenen dahinter, hoch und quer getrennt; `-g` sind die Fassung
 Bildschirme. Die Wolken und das Wasser vor den Beinen sind dasselbe Himmelsbild
 noch einmal. Lahmt ein Gerät, sinkt die Auflösung von selbst (`guete`).
 
-**Aufgezeichnet** werden Züge, keine Fingerspur: a ist Schritt × 4096 + Nummer, c
-die Art und die gepackte Linie, b im Multiplayer der Zug davor. Beim Strahl
-kommt die Linie höchstens alle 7 Schritte. Der erste Zug nennt die Höhe des
+**Aufgezeichnet** werden Züge, keine Fingerspur (`fassung: "z2"`): a ist Schritt × 4096
++ Nummer, c die Art (Finger auf, Stoss, Finger weg) × 2048 + die Richtung in ganzen Grad
+(`packe`), b im Multiplayer der Zug davor. Der erste Zug nennt die Höhe des
 Wächters, denn hoch und quer stehen die Kerne anders. Der Kern zwischen `KERN-ANFANG` und
 `KERN-ENDE` kommt ohne Browser aus.
 

@@ -4419,6 +4419,8 @@ h2 {
 /* Der Satz steht unten, beim Wächter – oben ist der Koloss. */
 .gol-stage .gol-prompt { top: auto; bottom: max(14px, calc(var(--safe-bottom, 0px) + 10px)); max-width: min(calc(100% - 28px), 34em); text-wrap: balance; }
 .gol-stage:not([data-phase="intro"]) .gol-prompt { opacity: 0; }
+/* Quer auf dem Telefon stünde der Satz genau vor dem Wächter, der die Bewegung vormacht. */
+@media (min-aspect-ratio: 1/1) and (max-height: 620px) { .gol-stage .gol-prompt { left: max(14px, calc(var(--safe-left, 0px) + 10px)); max-width: min(33%, 19em); transform: none; text-align: left; } }
 .gol-laden { position: absolute; left: 50%; top: 50%; width: min(300px, 62%); height: 4px; transform: translate(-50%, -50%); background: rgba(255, 255, 255, 0.16); overflow: hidden; }
 .gol-balken { height: 100%; background: #ff8a4a; transform-origin: left; transform: scaleX(var(--k, 0)); transition: transform 0.2s; }
 .gol-fehler { position: absolute; left: 50%; top: 50%; width: min(26em, 84%); margin: 0; transform: translate(-50%, -50%); color: #fff; text-align: center; }
@@ -4429,6 +4431,7 @@ h2 {
 @keyframes gol-name { 0% { opacity: 0; letter-spacing: 0.5em; } 22% { opacity: 1; letter-spacing: 0.26em; } 70% { opacity: 1; letter-spacing: 0.24em; } 100% { opacity: 0; letter-spacing: 0.22em; } }
 .gol-zahl { position: absolute; transform: translate(-50%, -50%); pointer-events: none; color: #fff; white-space: nowrap; font-family: "Avenir Next", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif; font-weight: 600; font-size: clamp(20px, 3.4vmin, 44px); line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.75), 0 0 2px rgba(0, 0, 0, 0.6); animation: gol-zahl 1.15s cubic-bezier(0.15, 0.8, 0.3, 1) both; }
 .gol-gross { font-size: clamp(30px, 6vmin, 78px); animation-duration: 1.7s; }
+.gol-gold { color: #ffd98a; }
 @keyframes gol-zahl { 0% { opacity: 0; transform: translate(-50%, -20%) scale(0.5); } 14% { opacity: 1; transform: translate(-50%, -60%) scale(1.12); } 24% { transform: translate(-50%, -66%) scale(1); } 68% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .gol-name.gol-an, .gol-zahl { animation-timing-function: linear; } }
 /* === Goliath – Ende === */
