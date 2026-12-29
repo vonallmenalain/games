@@ -4392,13 +4392,45 @@ h2 {
 /* === Ohne Bremsen – Ende ======================================================== */
 
 /* === Goliath (goliath.js) – Anfang === */
+/* Das Bild reicht auch am Computer bis ganz hinauf, die Leiste schwebt darüber:
+   Der Koloss soll oben anstossen, nicht an einer Zeile enden. */
 .gol-stage {
+  --cm-accent: #C8562B;
+  --cm-accent-dark: #6d2a12;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
   overscroll-behavior: none;
 }
+.gol-stage .cm-play { top: 0; padding: 0; }
+.gol-stage .cm-title { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+.gol-stage .cm-count {
+  padding: 4px 12px 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  text-shadow: none;
+}
+.gol-feld { width: 100%; background: #0d0c11; }
+.gol-bild { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* Der Satz steht unten, beim Wächter – oben ist der Koloss. */
+.gol-stage .gol-prompt { top: auto; bottom: max(14px, calc(var(--safe-bottom, 0px) + 10px)); max-width: min(calc(100% - 28px), 34em); text-wrap: balance; }
+.gol-stage:not([data-phase="intro"]) .gol-prompt { opacity: 0; }
+.gol-laden { position: absolute; left: 50%; top: 50%; width: min(300px, 62%); height: 4px; transform: translate(-50%, -50%); background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+.gol-balken { height: 100%; background: #ff8a4a; transform-origin: left; transform: scaleX(var(--k, 0)); transition: transform 0.2s; }
+.gol-fehler { position: absolute; left: 50%; top: 50%; width: min(26em, 84%); margin: 0; transform: translate(-50%, -50%); color: #fff; text-align: center; }
+/* Der Name, wenn ein Koloss aufsteht: dünn am unteren Rand, wo keine Kugel fliegt, dann weg. */
+.gol-name { position: absolute; left: 0; right: 0; bottom: max(3.2%, calc(var(--safe-bottom, 0px) + 8px)); opacity: 0; pointer-events: none; color: #fff; text-align: center; text-transform: uppercase; font-family: "Avenir Next", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif; font-weight: 300; font-size: min(5.6vh, calc(84vw / var(--n, 9) / 0.98)); line-height: 1; letter-spacing: 0.24em; text-indent: 0.24em; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55); }
+@media (min-aspect-ratio: 1/1) { .gol-name { left: 4.5vw; right: auto; bottom: 7%; text-align: left; text-indent: 0; font-size: min(9vh, 96px, calc(35vw / var(--n, 9) / 0.98)); } }
+.gol-name.gol-an { animation: gol-name 2.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes gol-name { 0% { opacity: 0; letter-spacing: 0.5em; } 22% { opacity: 1; letter-spacing: 0.26em; } 70% { opacity: 1; letter-spacing: 0.24em; } 100% { opacity: 0; letter-spacing: 0.22em; } }
+.gol-zahl { position: absolute; transform: translate(-50%, -50%); pointer-events: none; color: #fff; white-space: nowrap; font-family: "Avenir Next", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif; font-weight: 600; font-size: clamp(20px, 3.4vmin, 44px); line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.75), 0 0 2px rgba(0, 0, 0, 0.6); animation: gol-zahl 1.15s cubic-bezier(0.15, 0.8, 0.3, 1) both; }
+.gol-gross { font-size: clamp(30px, 6vmin, 78px); animation-duration: 1.7s; }
+@keyframes gol-zahl { 0% { opacity: 0; transform: translate(-50%, -20%) scale(0.5); } 14% { opacity: 1; transform: translate(-50%, -60%) scale(1.12); } 24% { transform: translate(-50%, -66%) scale(1); } 68% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .gol-name.gol-an, .gol-zahl { animation-timing-function: linear; } }
 /* === Goliath – Ende === */
 
 /* === Riss (riss.js) – Anfang === */

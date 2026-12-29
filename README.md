@@ -10575,7 +10575,93 @@ statt der Fahrt).
 
 ### Goliath (Dezember 2026)
 
-Goliath: Text folgt.
+Ein winziger Wächter schwebt auf einem Felsen vor einem Koloss, dessen Kopf am
+oberen Bildrand anstösst. Der Koloss schleudert Kugeln, und du ziehst mit dem
+Finger **eine Linie aus Licht**: Die Kugel prallt daran ab, nach dem echten
+Spiegelgesetz. Trifft sie einen seiner glühenden Kerne, zerspringt das Stück.
+Kommt eine Kugel durch, ist Schluss.
+
+**Der Handgriff.** Die Linie liegt genau unter dem Finger, ist höchstens 260
+Weltpunkte lang und steht nach dem Loslassen 1,3 s; drei dürfen zugleich stehen.
+Der Winkel ist das Können: Wer auf wenige Grad genau zieht, dem hilft das Licht
+in den Kern (`zielWinkel`, von 10,6° bis 5,4° enger), sonst fliegt die Kugel, wohin der
+Winkel sie schickt, und schlägt dort in Himmel, Wolken, Meer oder Salz ein. In den ersten 26 Würfen
+zeigt eine Spur aus Licht, wohin es geht.
+
+**Die drei Kolosse** kommen der Reihe nach und dann härter wieder:
+
+| Koloss | eigen | zweite Runde |
+| --- | --- | --- |
+| Titan (Wolkenmeer) | später zwei Kugeln zugleich; der Arm schiebt sich vor einen Kern | Nacht mit Polarlichtern |
+| Leviathan (Gewitter auf See) | Tentakel schlagen die Kugel zurück, ein Ballwechsel, bis sie loslassen | rotes Meer mit Vulkan |
+| Kristallkönigin (Salzsee) | die Kugel bricht sich an einem Prisma und kommt schräg | Sonnenfinsternis im Sternenmeer |
+
+Ab der zweiten Runde schliessen Blenden die Kerne; offen sind sie nur beim
+Ausholen und kurz danach. Ab der dritten kommen auch drei Kugeln zugleich.
+
+**Der Strahl** ist der Höhepunkt jedes Kampfs: Sind die vier Kerne weg, brennt der letzte im
+Kopf selbst los. Nur sein eigener Dauerstrahl zerstört ihn: Du hältst die Linie darunter und
+neigst sie, bis er zurück in den Kern fällt, zusammengezählt 1,4 s lang. Die Linie gleitet
+dem Strahl von selbst nach, der Finger braucht nur zu neigen. Ohne Linie ist
+nach 0,9 s Schluss.
+
+**Punkte.** 20 je Kern, 160 statt 40 für zwei Kerne mit einer Kugel, 50 für
+einen gestürzten Koloss (je Runde 50 mehr).
+
+**Wie schwer** ein Wurf ist, hängt an seiner Nummer (`schwer` für `flug`,
+`laden`, `breit`), nicht an der Uhr; beim Leviathan und der Königin zählt jeder
+Wurf doppelt. Auch ein Fehlschuss bringt den nächsten Wurf und macht ihn
+schneller. Beim zweiten Leviathan schlägt zuerst nur ein Tentakel zurück, und
+gemächlicher (`hieb`): Sonst ist dort für die meisten Schluss, weil Rückschlag
+und nächster Wurf zusammenfallen.
+
+**Blosses Abwehren trägt nicht.** Jede Kugel, die keinen Kern trifft, macht den
+Koloss wütender (`wut`): Schon nach zweien wirft er neben eine Linie, die im Augenblick
+des Wurfs bereits steht, ab der vierten lädt und fliegt es Stufe um Stufe rascher
+(`zorn`), dann kommen zwei und drei versetzt. Ein Treffer nimmt drei Viertel der
+Wut weg. Eine Anzeige gibt es nicht: Augen und Kerne glühen heller, er beugt sich vor,
+raucht und grollt tiefer (`grimm`).
+
+Gemessen mit dem eingebauten Spieler (je 60 Läufe, fehlerlos 24; Mitte):
+
+| | Dauer | Punkte |
+| --- | --- | --- |
+| nichts tun | 5 s | 0 |
+| immer dieselbe Linie | 25 s | 60 |
+| drei Linien im Wechsel | 36 s | 60 |
+| Neuling | 42 s | 180 |
+| geübt | 84 s | 550 |
+| Könner | 158 s | 1340 |
+| fast fehlerlos | 335 s | 5000 |
+
+Wer mit dem Finger zieht und jede Kugel zu fassen sucht, hält länger durch:
+nachgebildet als Neuling 70 s, geübt 135 s, Könner 240 s.
+
+**Der Übergang.** Fällt ein Koloss, hüllt Staub das Bild ein, und darin steht schon der
+Umriss des nächsten (`ahnen`): ein Grollen, ein Wetterleuchten hinter ihm, dann
+die Augen. Er hebt sich, während der Himmel wechselt, und ist schon fast oben,
+wenn der Staub sich legt; die Königin setzt sich aus ihren Scherben zusammen.
+
+**Bilder.** `bilder/goliath/` enthält jeden Koloss heil und kaputt, pixelgleich,
+dazu eine Karte (`-n`) mit Normalen in Rot und Grün und der Tiefe in Blau. Daraus baut WebGL 2 ein
+Netz mit Gelenken (`KNOCHEN` in `goliath.js`, dieselbe Rechnung in `knochen`). Die
+Tiefe fällt an Kanten sanft ab, höchstens 0,006 je Einheit der Vorlage: Ein Sprung würde das Netz
+falten, sobald sich der Koloss vorbeugt, und das gibt Zacken. Der Koloss atmet, dreht den
+Kopf nach dir, holt aus und taumelt. Bricht ein Kern, blendet der Schatten
+die kaputte Fassung ein, und Scherben des heilen Bilds fliegen davon. Die Himmel
+liegen als eigene Ebenen dahinter, hoch und quer getrennt; `-g` sind die Fassungen für grosse
+Bildschirme. Die Wolken und das Wasser vor den Beinen sind dasselbe Himmelsbild
+noch einmal. Lahmt ein Gerät, sinkt die Auflösung von selbst (`guete`).
+
+**Aufgezeichnet** werden Züge, keine Fingerspur: a ist Schritt × 4096 + Nummer, c
+die Art und die gepackte Linie, b im Multiplayer der Zug davor. Beim Strahl
+kommt die Linie höchstens alle 7 Schritte. Der erste Zug nennt die Höhe des
+Wächters, denn hoch und quer stehen die Kerne anders. Der Kern zwischen `KERN-ANFANG` und
+`KERN-ENDE` kommt ohne Browser aus.
+
+**Zum Prüfen:** `LernappGoliath` hat `halte(saat)`, `autopilot({ guete, saat })`
+mit `neuling`, `geuebt`, `koenner` und `fehlerlos`, `springe(nr, "kampf")` zu
+einem späteren Koloss und `takt(1 / 60)` für einen Schritt von Hand.
 
 ### Riss (Dezember 2026)
 
