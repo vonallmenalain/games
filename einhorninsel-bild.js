@@ -40,7 +40,9 @@
   const laden = (namen) => Promise.all(namen.map(bild));
 
   // Die Sammelbilder: Spalten und Zeilen.
-  const BLATT = { wald: [4, 3], tal: [4, 4], tiere: [4, 2], zutaten: [4, 3], schloss: [4, 3], dinge: [4, 3], luft: [3, 2], schmuck: [3, 2], murrlinge: [4, 3], magien: [3, 2], land: [4, 4], sachen: [4, 4], saettel: [3, 2], deko: [8, 4], haeuser: [4, 3], reiten: [4, 3], klein: [4, 3], kopf: [4, 3] };
+  const BLATT = { wald: [4, 3], tal: [4, 4], tiere: [4, 2], zutaten: [4, 3], schloss: [4, 3], dinge: [4, 3], luft: [3, 2], schmuck: [3, 2], murrlinge: [4, 3], magien: [3, 2], land: [4, 4], sachen: [4, 4], saettel: [3, 2], deko: [8, 4], haeuser: [4, 3], reiten: [4, 3], klein: [4, 3], kopf: [4, 3],
+    // Die Geheime Insel
+    haeuser2: [4, 5], land2: [8, 4], murr2: [4, 3], gross: [4, 3], tierchen: [4, 3], see: [4, 3], mine: [4, 3], torte: [4, 4], sachen2: [4, 4], kopf2: [4, 3], fluegel2: [3, 2], saettel2: [3, 2], deko2: [4, 4], raeuber: [4, 3], raeuber2: [4, 3], magie7: [1, 1], drachenritt: [2, 2] };
   // Ein Ding aus einem Sammelbild als Element.
   function ding(blatt, nr, klasse = "") {
     const [sp, ze] = BLATT[blatt];
@@ -51,6 +53,10 @@
     e.setAttribute("aria-hidden", "true");
     return e;
   }
+  // Die siebte Magie hat ihr eigenes Bild.
+  const magieBild = (m) => (m === 6 ? ["magie7", 0] : ["magien", m]);
+  // Wer einem Einhorn nachläuft: 1 bis 13.
+  const BEGLEITER = [null, ...Array.from({ length: 12 }, (_, i) => ["tierchen", i]), ["raeuber", 8]];
   // … und aufs Canvas.
   function dingMalen(ctx, blattBild, blatt, nr, x, y, b, h = b) {
     const [sp, ze] = BLATT[blatt];
@@ -86,12 +92,18 @@
   }
 
   // --- Das Einhorn --------------------------------------------------------------
-  // Die Mähnen: 1 bis 7 zum Wählen, 8 die Regenbogenmähne.
-  const MAEHNEN = [null, "#ec4fa3", "#8d5bea", "#3d9cf0", "#17b7ad", "#f3b32b", "#f0634a", "#4a4f9e", "regenbogen"];
+  // Die Mähnen: 1 bis 7 zum Wählen, 8 die Regenbogenmähne, 9 bis 14 gibt es
+  // auf der Geheimen Insel (mehrere Farben fliessen ineinander).
+  const MAEHNEN = [null, "#ec4fa3", "#8d5bea", "#3d9cf0", "#17b7ad", "#f3b32b", "#f0634a", "#4a4f9e", "regenbogen",
+    ["#1fb8a6", "#6f5be0", "#2f8fd8"], ["#ff8fc6", "#8fd3ff", "#ffd1ea"], ["#ff8a3c", "#e5386d", "#ffc23c"], ["#7fd8ff", "#b48cff", "#e9f6ff"], ["#e5301f", "#ffb01f", "#ff6a1f"], ["#2a2f8f", "#8a4fe0", "#ffe07a"]];
+  // Das Horn: 0 golden, wie es gewachsen ist.
+  const HOERNER = [null, ["#ff7fc0"], ["#6fd0ff"], "regenbogen", ["#b58cff", "#7fe8ff"], ["#dfe6f2"], ["#ff4a2a", "#ffd23f"], ["#4a4fc0", "#ffe98a"]];
   const REGENBOGEN = ["#ff5d6c", "#ff9d3c", "#ffd83d", "#4fd07a", "#38b6f2", "#8a6bf0", "#ee62c0"];
   const GROSS = 640;
   const zahlen = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const bogen = REGENBOGEN.map(zahlen);
+  // Eine Farbe fürs Stylesheet: Mähnen mit mehreren Farben als Verlauf.
+  const cssFarbe = (f) => (f === "regenbogen" ? `linear-gradient(120deg, ${REGENBOGEN.join(", ")})` : Array.isArray(f) ? (f.length > 1 ? `linear-gradient(120deg, ${f.join(", ")})` : f[0]) : f || "#fff");
 
   /*
    * Wo die Ausrüstung sitzt, je Pose (0 bis 1 im Bild): kopf, ruecken und
@@ -111,17 +123,17 @@
   };
   // Die Farben der Felle (Schatten und Licht bleiben), der Decken, Bandagen
   // und des Zaumzeugs.
-  const FELLE = [null, "#fff0c8", "#ffd3e2", "#cfe6ff", "#ddccff", "#cbf3dc", "#ffd98a", "#c9ced8", "#c98f62", "#7f8fd0", "regenbogen", "#8a8497"];
-  const DECKEN = [null, ["#e85a9b", "#ffd0e4"], ["#3f7fd6", "#cfe4ff"], ["#2b2f6b", "#ffd76a"], ["#3f9b57", "#dff3b8"], ["#d8a02a", "#fff1c0"], ["regenbogen", "#ffffff"], ["#7b4fc4", "#e6d6ff"]];
-  const BANDAGEN = [null, "#ef5fa5", "#4b8fe8", "#8a5ae0", "#35a866", "#f0b429", "#e5484d", "#f7f7ff"];
-  const ZAUMZEUG = [null, "#7a4a26", "#d8497f", "#2f4fa8", "#d9a520", "#5b3b9a"];
+  const FELLE = [null, "#fff0c8", "#ffd3e2", "#cfe6ff", "#ddccff", "#cbf3dc", "#ffd98a", "#c9ced8", "#c98f62", "#7f8fd0", "regenbogen", "#8a8497", "#9fe0d4", "#ffb8a0", "#8c6bc8", "#5a4a42", "#ffb3de"];
+  const DECKEN = [null, ["#e85a9b", "#ffd0e4"], ["#3f7fd6", "#cfe4ff"], ["#2b2f6b", "#ffd76a"], ["#3f9b57", "#dff3b8"], ["#d8a02a", "#fff1c0"], ["regenbogen", "#ffffff"], ["#7b4fc4", "#e6d6ff"], ["#b3262e", "#f4c542"], ["#ff9fd0", "#fff6e0"], ["#1c2060", "#ffe98a"], ["#2f7d46", "#c9f08a"]];
+  const BANDAGEN = [null, "#ef5fa5", "#4b8fe8", "#8a5ae0", "#35a866", "#f0b429", "#e5484d", "#f7f7ff", "#12b5a6", "#2b2f6b", "#8a5a34"];
+  const ZAUMZEUG = [null, "#7a4a26", "#d8497f", "#2f4fa8", "#d9a520", "#5b3b9a", "#b8c2d6", "#1fa58a", "#e0482f"];
   const fertigeEinhoerner = new Map();
 
   // Die Mähne umfärben: Wie sehr ein Punkt magenta ist, sagt min(Rot, Blau)
   // gegen Grün – am Fell und am goldenen Horn ist das null. Das Fell ist, was
   // hell und fast ohne Farbe ist. Zurück kommen das Einhorn, die Mähne allein
   // (sie fällt über Sattel und Decke) und die Fläche des Fells.
-  function faerben(quelle, maehne, fell = 0) {
+  function faerben(quelle, maehne, fell = 0, horn = 0, wo = null) {
     const neu = () => { const c = document.createElement("canvas"); c.width = GROSS; c.height = GROSS; return c; };
     const c = neu();
     const g = c.getContext("2d", { willReadFrequently: true });
@@ -135,11 +147,18 @@
     const fellC = neu();
     const fellG = fellC.getContext("2d");
     const flaeche = fellG.createImageData(GROSS, GROSS);
-    const bunt = farbe === "regenbogen";
+    const farben = Array.isArray(farbe) ? farbe.map(zahlen) : bogen;
+    const bunt = farbe === "regenbogen" || Array.isArray(farbe);
+    // Das Horn: nur, was golden ist und über der Stirn sitzt.
+    const hornFarbe = wo && HOERNER[horn];
+    const hornListe = hornFarbe === "regenbogen" ? bogen : hornFarbe ? hornFarbe.map(zahlen) : null;
+    const hw = wo ? ((wo[2] - 62) * Math.PI) / 180 : 0;
+    const hx = wo ? (wo[0] + Math.cos(hw) * 0.085) * GROSS : 0;
+    const hy = wo ? (wo[1] + Math.sin(hw) * 0.085) * GROSS : 0;
     const fellFarbe = FELLE[fell] || null;
     let [zr, zg, zb] = bunt ? [0, 0, 0] : zahlen(farbe);
     let [fr, fg, fb] = fellFarbe && fellFarbe !== "regenbogen" ? zahlen(fellFarbe) : [255, 255, 255];
-    const bogenBei = (i, dichte) => {
+    const bogenBei = (i, dichte, bogen = farben) => {
       const p = i / 4;
       const lage = ((((p % GROSS) * 0.55 + Math.floor(p / GROSS)) / GROSS) * dichte * bogen.length) % bogen.length;
       const j = Math.floor(lage);
@@ -155,13 +174,24 @@
       const b = d[i + 2];
       const m = Math.min(r, b) - gr;
       const hell = Math.max(r, b, gr);
+      if (hornListe && r > gr && gr > b && r - b > 34 && hell > 90) {
+        const px = (i / 4) % GROSS;
+        const py = Math.floor(i / 4 / GROSS);
+        const weit = Math.hypot(px - hx, py - hy) / GROSS;
+        if (weit < 0.125) {
+          const f = hornListe.length > 1 ? bogenBei(i, 3.4, hornListe) : hornListe[0];
+          const l = Math.min(1.35, (0.3 * r + 0.59 * gr + 0.11 * b) / 190);
+          for (let j = 0; j < 3; j += 1) d[i + j] = Math.min(255, l <= 1 ? f[j] * (0.35 + l * 0.65) : f[j] + (255 - f[j]) * (l - 1) * 2.2);
+          continue;
+        }
+      }
       if (m < 14) {
         const satt = hell - Math.min(r, gr, b);
         if (hell > 96 && satt < 62) {
           const wie = satt < 40 ? 1 : (62 - satt) / 22;
           flaeche.data[i + 3] = d[i + 3] * wie;
           if (fellFarbe) {
-            if (fellFarbe === "regenbogen") [fr, fg, fb] = bogenBei(i, 1.3).map((x) => x * 0.42 + 148);
+            if (fellFarbe === "regenbogen") [fr, fg, fb] = bogenBei(i, 1.3, bogen).map((x) => x * 0.42 + 148);
             d[i] = r * (1 - wie + (wie * fr) / 255);
             d[i + 1] = gr * (1 - wie + (wie * fg) / 255);
             d[i + 2] = b * (1 - wie + (wie * fb) / 255);
@@ -172,7 +202,7 @@
       const k = Math.min(1, m / (hell * 0.46));
       // Wie hell die Strähne ist (0 dunkel, 1 hell) – das bleibt.
       const licht = (0.3 * r + 0.59 * gr + 0.11 * b) / 255;
-      if (bunt) [zr, zg, zb] = bogenBei(i, 2.1);
+      if (bunt) [zr, zg, zb] = bogenBei(i, farben === bogen ? 2.1 : 2.6);
       const s = licht < 0.4 ? 0.52 + licht * 1.2 : 1;
       const w = licht > 0.4 ? Math.min(0.55, (licht - 0.4) * 1.5) : 0;
       const nr = (zr * s) * (1 - w) + 255 * w;
@@ -194,14 +224,14 @@
   const bogenVerlauf = (g, x0, y0, x1, y1) => { const v = g.createLinearGradient(x0, y0, x1, y1); REGENBOGEN.forEach((f, i) => v.addColorStop(i / (REGENBOGEN.length - 1), f)); return v; };
 
   // Ein Muster aufs Fell: Motive in Reihen, vom Gesicht weg.
-  const MUSTER = [null, "punkt", "stern", "herz", "streifen", "blume", "flocke"];
+  const MUSTER = [null, "punkt", "stern", "herz", "streifen", "blume", "flocke", "mond", "klee", "blitz", "ring"];
   function musterMalen(fell, art, s, dunkel) {
     const c = document.createElement("canvas");
     c.width = GROSS;
     c.height = GROSS;
     const g = c.getContext("2d");
     const rnd = (n) => { const x = Math.sin(n * 91.7 + 13) * 4375.3; return x - Math.floor(x); };
-    const farben = { punkt: ["#ffffff"], stern: ["#ffd23f", "#ffffff"], herz: ["#ff6fa8", "#ff9cc4"], streifen: ["#4a4560"], blume: ["#ff8fc0", "#8fd0ff", "#ffe07a"], flocke: ["#7cc4f5", "#ffffff"] }[art];
+    const farben = { punkt: ["#ffffff"], stern: ["#ffd23f", "#ffffff"], herz: ["#ff6fa8", "#ff9cc4"], streifen: ["#4a4560"], blume: ["#ff8fc0", "#8fd0ff", "#ffe07a"], flocke: ["#7cc4f5", "#ffffff"], mond: ["#ffe07a", "#b8a4ff"], klee: ["#4fc46a", "#9be08a"], blitz: ["#ffd23f", "#8f7bff"], ring: ["#ff9ccb", "#7fd8ff", "#ffe07a"] }[art];
     const punkt = art === "punkt" && !dunkel ? ["#b9b4c6"] : farben;
     if (art === "streifen") {
       g.strokeStyle = punkt[0];
@@ -226,7 +256,7 @@
         g.save();
         g.translate(px, py);
         g.rotate((rnd(n + 3) - 0.5) * 0.8);
-        if (art === "punkt") { g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); } else if (art === "blume") { for (let k = 0; k < 5; k += 1) { g.beginPath(); g.arc(Math.cos(k * 1.257) * r * 0.5, Math.sin(k * 1.257) * r * 0.5, r * 0.42, 0, 7); g.fill(); } g.fillStyle = "#fff6d0"; g.beginPath(); g.arc(0, 0, r * 0.3, 0, 7); g.fill(); } else if (art === "flocke") { g.lineWidth = 2.6; for (let k = 0; k < 3; k += 1) { g.rotate(1.047); g.beginPath(); g.moveTo(-r, 0); g.lineTo(r, 0); g.stroke(); } } else { g.scale(r / 50, r / 50); g.translate(-50, -50); g.fill(new Path2D(FORMPFAD[art])); }
+        if (art === "punkt") { g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); } else if (art === "blume") { for (let k = 0; k < 5; k += 1) { g.beginPath(); g.arc(Math.cos(k * 1.257) * r * 0.5, Math.sin(k * 1.257) * r * 0.5, r * 0.42, 0, 7); g.fill(); } g.fillStyle = "#fff6d0"; g.beginPath(); g.arc(0, 0, r * 0.3, 0, 7); g.fill(); } else if (art === "flocke") { g.lineWidth = 2.6; for (let k = 0; k < 3; k += 1) { g.rotate(1.047); g.beginPath(); g.moveTo(-r, 0); g.lineTo(r, 0); g.stroke(); } } else { g.scale(r / 50, r / 50); g.translate(-50, -50); g.fill(new Path2D(FORMPFAD[art]), "evenodd"); }
         g.restore();
       }
     }
@@ -242,29 +272,32 @@
 
   /*
    * Das Einhorn, fertig angezogen. aus: Zahlen, 0 heisst nichts –
-   * { fell, muster, sattel, decke, kopf, fluegel, band, zaum, schweif, glanz }.
-   * glanz (0 bis 5) wächst mit den geschafften Welten: das Zeichen auf der
+   * { fell, muster, sattel, decke, kopf, fluegel, band, zaum, schweif, glanz, horn }.
+   * glanz (0 bis 8) wächst mit den geschafften Welten: das Zeichen auf der
    * Flanke, Glitzer in der Mähne, goldene Hufe mit Funken.
    */
-  const AUS = ["fell", "muster", "sattel", "decke", "kopf", "fluegel", "band", "zaum", "schweif", "glanz"];
+  const AUS = ["fell", "muster", "sattel", "decke", "kopf", "fluegel", "band", "zaum", "schweif", "glanz", "horn"];
   async function einhornBild(pose, maehne, aus = {}) {
     const wie = AUS.map((x) => Number(aus[x]) || 0);
     const schluessel = `${pose}|${maehne}|${wie.join(",")}`;
     if (!fertigeEinhoerner.has(schluessel)) {
       fertigeEinhoerner.set(schluessel, (async () => {
         const A = Object.fromEntries(AUS.map((x, i) => [x, wie[i]]));
-        const [quelle, saettel, kopf, schmuck] = await Promise.all([bild(pose), A.sattel ? bild("saettel") : null, A.kopf || A.fluegel || A.schweif ? bild("kopf") : null, A.kopf > 8 || A.fluegel > 4 ? bild("schmuck") : null]);
+        const neu = (an, name) => (an ? bild(name) : null);
+        const [quelle, saettel, kopf, schmuck, kopf2, fluegel2, saettel2, torte] = await Promise.all([bild(pose), neu(A.sattel && A.sattel < 7, "saettel"), neu(A.kopf || A.fluegel || A.schweif, "kopf"), neu(A.kopf > 8 || A.fluegel > 4, "schmuck"), neu(A.kopf > 10 || A.schweif === 4, "kopf2"), neu(A.fluegel > 5, "fluegel2"), neu(A.sattel > 6, "saettel2"), neu(A.schweif === 2 || A.schweif === 3, "torte")]);
         if (!quelle) return null;
-        const { c, haar, fell } = faerben(quelle, maehne, A.fell);
-        const g = c.getContext("2d");
         const s = SITZ[pose];
+        const { c, haar, fell } = faerben(quelle, maehne, A.fell, A.horn, s?.kopf);
+        const g = c.getContext("2d");
         if (!s) return c;
         const an = (blatt, name, nr, [x, y, grad], breite, dx, dy, flach = 1) => {
           if (!blatt) return;
           g.save();
           g.translate(x * GROSS, y * GROSS);
           g.rotate((grad * Math.PI) / 180);
-          const b = breite * GROSS;
+          // Eine negative Breite spiegelt das Bild.
+          if (breite < 0) g.scale(-1, 1);
+          const b = Math.abs(breite) * GROSS;
           dingMalen(g, blatt, name, nr, -b * dx, -b * dy * flach, b, b * flach);
           g.restore();
         };
@@ -317,7 +350,8 @@
             g.fillStyle = BANDAGEN[A.band] || BANDAGEN[1];
           }
         });
-        if (A.sattel) an(saettel, "saettel", A.sattel - 1, [rx + 0.012, ry, rg], 0.27, 0.5, 0.27);
+        if (A.sattel > 6) an(saettel2, "saettel2", A.sattel - 7, [rx + 0.012, ry, rg], 0.27, 0.5, 0.27);
+        else if (A.sattel) an(saettel, "saettel", A.sattel - 1, [rx + 0.012, ry, rg], 0.27, 0.5, 0.27);
         if (A.zaum) aufFell(() => {
           const [ax, ay, grad] = s.auge;
           g.translate(ax * GROSS, ay * GROSS);
@@ -360,22 +394,27 @@
           g.quadraticCurveTo((mx + rx + 0.1) * 0.5 * GROSS, (Math.max(my, ry) + 0.07) * GROSS, (rx + 0.09) * GROSS, (ry + 0.01) * GROSS);
           g.stroke();
         }
-        if (A.schweif) an(kopf, "kopf", 0, [...s.schweif, -18], 0.11, 0.5, 0.5);
-        if (A.fluegel) { if (A.fluegel > 4) an(schmuck, "schmuck", 2, s.fluegel, 0.5, 0.9, 0.86); else an(kopf, "kopf", 7 + A.fluegel, [s.fluegel[0], s.fluegel[1], s.fluegel[2] - 14], 0.44, 0.84, 0.84); }
+        if (A.schweif === 1) an(kopf, "kopf", 0, [...s.schweif, -18], 0.11, 0.5, 0.5);
+        else if (A.schweif === 4) an(kopf2, "kopf2", 8, [...s.schweif, -10], 0.14, 0.45, 0.35);
+        else if (A.schweif) an(torte, "torte", A.schweif === 2 ? 15 : 10, [...s.schweif, -18], 0.12, 0.5, 0.5);
+        if (A.fluegel > 5) an(fluegel2, "fluegel2", A.fluegel - 6, [s.fluegel[0], s.fluegel[1], s.fluegel[2]], -0.46, 0.14, 0.88); else if (A.fluegel) { if (A.fluegel > 4) an(schmuck, "schmuck", 2, s.fluegel, 0.5, 0.9, 0.86); else an(kopf, "kopf", 7 + A.fluegel, [s.fluegel[0], s.fluegel[1], s.fluegel[2] - 14], 0.44, 0.84, 0.84); }
         // Kopfschmuck: die acht vom Blatt, dann Kranz und Krone.
         const K = [null, [0.13, 0.5, 0.62], [0.17, 0.5, 0.86], [0.23, 0.5, 0.9], [0.25, 0.5, 0.78], [0.2, 0.5, 0.42], [0.23, 0.5, 0.6, 0.42], [0.17, 0.5, 0.88], [0.22, 0.5, 0.66]][A.kopf];
-        if (K) an(kopf, "kopf", A.kopf - 1, s.kopf, ...K);
+        // Die zwölf der Geheimen Insel: Breite, Mitte, Unterkante, Höhe.
+        const K2 = [[0.24, 0.5, 0.74], [0.27, 0.42, 0.72], [0.23, 0.5, 0.9], [0.2, 0.5, 0.86], [0.19, 0.5, 0.96], [0.24, 0.5, 0.78], [0.2, 0.5, 0.92], [0.24, 0.42, 0.72], [0.17, 0.42, 0.62], [0.23, 0.5, 0.42], [0.24, 0.54, 0.78], [0.2, 0.5, 0.9]][A.kopf - 11];
+        if (K2) an(kopf2, "kopf2", A.kopf - 11, s.kopf, ...K2);
+        else if (K) an(kopf, "kopf", A.kopf - 1, s.kopf, ...K);
         else if (A.kopf === 9) an(schmuck, "schmuck", 0, s.kopf, 0.26, 0.5, 0.8);
         else if (A.kopf === 10) an(schmuck, "schmuck", 3, s.kopf, 0.19, 0.5, 0.86);
         if (A.glanz >= 2) {
           const rnd = (n) => { const x = Math.sin(n * 57.3 + 7) * 3187.1; return x - Math.floor(x); };
           g.globalCompositeOperation = "source-atop";
-          const zahl = A.glanz >= 5 ? 26 : A.glanz >= 3 ? 16 : 9;
+          const zahl = A.glanz >= 8 ? 44 : A.glanz >= 6 ? 34 : A.glanz >= 5 ? 26 : A.glanz >= 3 ? 16 : 9;
           for (let i = 0; i < zahl; i += 1) {
             const x = (0.06 + rnd(i) * 0.75) * GROSS;
             const y = (0.18 + rnd(i + 50) * 0.7) * GROSS;
             const r = 5 + rnd(i + 90) * 9;
-            g.fillStyle = `rgba(255,255,255,${0.65 + rnd(i + 20) * 0.35})`;
+            g.fillStyle = A.glanz >= 7 && i % 3 === 0 ? `rgba(255,232,140,${0.75 + rnd(i + 20) * 0.25})` : `rgba(255,255,255,${0.65 + rnd(i + 20) * 0.35})`;
             g.beginPath();
             g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r);
             g.fill();
@@ -575,6 +614,14 @@
     eis: [[1760, 0, 0.12], [2217, 0.05, 0.12], [2637, 0.1, 0.25]],
     blumen: [[587, 0, 0.18], [740, 0.08, 0.18], [880, 0.16, 0.3]],
     richtig: [[659, 0, 0.14], [880, 0.12, 0.28]],
+    kristall: [[523.25, 0, 0.7], [1046.5, 0, 0.45], [1569.75, 0.01, 0.2]],
+    dreh: [[988, 0, 0.07], [1318, 0.05, 0.12]],
+    stapel: [[294, 0, 0.09], [392, 0.05, 0.12]],
+    puff: [[196, 0, 0.2], [147, 0.08, 0.3]],
+    regenbogen: [[523, 0, 0.35], [659, 0.05, 0.35], [784, 0.1, 0.35], [988, 0.15, 0.35], [1175, 0.2, 0.5]],
+    doppelbogen: [[523, 0, 0.5], [784, 0.06, 0.5], [1046, 0.12, 0.5], [1318, 0.2, 0.5], [1568, 0.3, 0.6], [2093, 0.42, 0.9], [2637, 0.55, 0.9]],
+    ring: [[784, 0, 0.12], [988, 0.05, 0.12], [1318, 0.1, 0.12], [1760, 0.15, 0.3], [1318, 0.24, 0.3]],
+    kicher: [[1046, 0, 0.07], [1318, 0.08, 0.07], [1046, 0.18, 0.07], [1318, 0.26, 0.12]],
     fertig: [[523, 0, 0.16], [659, 0.11, 0.16], [784, 0.22, 0.16], [1046, 0.33, 0.55], [1318, 0.4, 0.5]],
   };
   function klang(art, { hoehe = 1 } = {}) {
@@ -598,6 +645,17 @@
       } catch { /* ohne Ton */ }
     };
     if (art === "boing") { ein(330, 0, 0.28, { typ: "sine", laut: 0.2, f2: 150 }); ein(190, 0.16, 0.22, { typ: "sine", laut: 0.12, f2: 260 }); return; }
+    if (art === "huepf") { ein(220, 0, 0.32, { typ: "sine", laut: 0.22, f2: 740 }); return; }
+    if (art === "gross") { [130, 164, 196, 261].forEach((f, i) => ein(f, i * 0.09, 0.3, { typ: "triangle", laut: 0.2, f2: f * 1.5 })); return; }
+    if (art === "gitter") { [900, 1370, 610].forEach((f, i) => ein(f, i * 0.05, 0.22, { typ: "square", laut: 0.035 })); ein(120, 0.02, 0.25, { typ: "sine", laut: 0.25, f2: 60 }); return; }
+    if (art === "schild") { ein(1180, 0, 0.35, { typ: "square", laut: 0.045 }); ein(1760, 0.01, 0.4, { typ: "triangle", laut: 0.09 }); return; }
+    if (art === "netz") { ein(700, 0, 0.18, { typ: "sine", laut: 0.16, f2: 240 }); ein(240, 0.16, 0.12, { typ: "sine", laut: 0.16, f2: 330 }); return; }
+    if (art === "kleb") { ein(160, 0, 0.4, { typ: "sine", laut: 0.28, f2: 60 }); ein(420, 0.2, 0.25, { typ: "sine", laut: 0.1, f2: 190 }); return; }
+    if (art === "ueberfall") { ein(392, 0, 0.1, { laut: 0.16 }); ein(523, 0.09, 0.1, { laut: 0.16 }); ein(392, 0.18, 0.2, { laut: 0.16 }); return; }
+    if (art === "kanone") { ein(300, 0, 0.12, { typ: "sine", laut: 0.2, f2: 110 }); ein(880, 0.1, 0.1, { laut: 0.06 }); return; }
+    if (art === "pust") { ein(900, 0, 0.5, { typ: "sine", laut: 0.12, f2: 160 }); ein(520, 0.05, 0.5, { typ: "triangle", laut: 0.1, f2: 90 }); return; }
+    if (art === "gaehn") { ein(170, 0, 0.7, { typ: "sine", laut: 0.2, f2: 95 }); ein(255, 0.05, 0.6, { typ: "triangle", laut: 0.05, f2: 140 }); return; }
+    if (art === "schnarch") { ein(70, 0, 0.7, { typ: "sawtooth", laut: 0.035, f2: 55 }); return; }
     if (art === "huf") { ein(150, 0, 0.05, { typ: "sine", laut: 0.12, f2: 80 }); return; }
     if (art === "plopp") { ein(420, 0, 0.12, { typ: "sine", laut: 0.2, f2: 880 }); return; }
     if (art === "wusch") { ein(300, 0, 0.35, { typ: "sine", laut: 0.09, f2: 1200 }); return; }
@@ -614,7 +672,7 @@
   }
 
   window.EinhornBild = {
-    STAND, url, bild, laden, BLATT, ding, dingMalen, form, FARBWERT, FORMPFAD, MAEHNEN, REGENBOGEN, FELLE, DECKEN, BANDAGEN, ZAUMZEUG, MUSTER, AUS, einhorn, einhornBild, figur, el, ruhig,
+    STAND, zahlen, url, bild, laden, BLATT, ding, magieBild, BEGLEITER, HOERNER, cssFarbe, dingMalen, form, FARBWERT, FORMPFAD, faerben, MAEHNEN, REGENBOGEN, FELLE, DECKEN, BANDAGEN, ZAUMZEUG, MUSTER, AUS, einhorn, einhornBild, figur, el, ruhig,
     sprich, schweig, spricht, saetzeLaden, protokoll, musikAn, musikAus, klang,
   };
 })();

@@ -6,8 +6,9 @@
  *   einhorninsel-logik.js   die Regeln und Züge
  *   einhorninsel-welt.js    die freie Welt, ohne Bild · -karten.js die Karten
  *   einhorninsel-buehne.js  die freie Welt, gezeichnet und abgeglichen
- *   einhorninsel-szenen.js  die vier Knobel-Orte
+ *   einhorninsel-szenen.js  die vier Knobel-Orte · -szenen2.js drei weitere
  *   einhorninsel-ritt.js    der Reitplatz
+ *   einhorninsel-fahrt.js   Lorenfahrt, Schatzsee, Drachenflug, Regenbogen
  *   einhorninsel-stall.js   Stall, Sattlerei, Inselkarte
  *   einhorninsel-bild.js    Bilder und Stimme · -texte.js alles Gesprochene
  *
@@ -16,6 +17,10 @@
  * sagt ja. Was geschafft ist, merkt sich jedes Gerät (localStorage) und legt
  * es am Anfang auf den Tisch (Zug V…) – es gilt, was eines der beiden schon
  * weiss. So geht es morgen dort weiter, wo ihr heute aufgehört habt.
+ *
+ * Hinter dem Regenbogen liegt eine zweite Insel, die Geheime Insel (land 2):
+ * eigene Karte, dreizehn Orte, eigene Sterne. Das Tor steht von Anfang an auf
+ * der ersten Insel und geht auf, wenn dort alle Sterne geholt sind.
  *
  * Niemand sitzt fest: Fehlt die andere (wegZeigen), steht eine Tafel da, mit
  * der es weitergeht – auf die Insel, ohne sie weiter (K) oder allein mit
@@ -42,17 +47,17 @@
   // --- Der Spielstand dieses Geräts ------------------------------------------
   const SPEICHER = "einhorninsel.stand2";
   const VORLESER = "einhorninsel.vorlesen";
-  const tier = () => ({ name: 0, maehne: 0, magien: [], taler: 15, besitz: [], aus: Array(10).fill(0), deko: [], geholt: [], schmutz: 2, sauber: false, satt: false });
-  const leer = () => ({ ich: tier(), partner: tier(), fort: L.leerFort(), mond: L.leerMond(), glanz: 0, gutschrift: [], erklaert: {}, ort: "stall" });
+  const tier = () => ({ name: 0, maehne: 0, magien: [], taler: 15, besitz: [], aus: L.leerAus(), deko: [], wand: 0, geholt: [], schmutz: 2, sauber: false, satt: false });
+  const leer = () => ({ ich: tier(), partner: tier(), fort: L.leerFort(), mond: L.leerMond(), glanz: 0, gutschrift: [], erklaert: {}, ort: "stall", land: 1 });
   function stand() {
     const s = leer();
     try {
       const roh = JSON.parse(window.localStorage.getItem(SPEICHER) || "null");
       if (!roh || typeof roh !== "object") return s;
-      for (const wer of ["ich", "partner"]) Object.assign(s[wer], roh[wer] || {});
+      for (const wer of ["ich", "partner"]) { Object.assign(s[wer], roh[wer] || {}); s[wer].aus = L.leerAus().map((_, i) => Number(s[wer].aus?.[i]) || 0); }
       s.fort = s.fort.map((l, n) => l.map((_, e) => Number(roh.fort?.[n]?.[e]) || 0));
       s.mond = s.mond.map((_, n) => Number(roh.mond?.[n]) || 0);
-      for (const x of ["glanz", "gutschrift", "erklaert", "ort"]) if (roh[x]) s[x] = roh[x];
+      for (const x of ["glanz", "gutschrift", "erklaert", "ort", "land"]) if (roh[x]) s[x] = roh[x];
     } catch { /* privat */ }
     return s;
   }
@@ -67,8 +72,10 @@
   const LOB = ["lob0", "lob1", "lob2", "lob3", "lob4"];
   const NAME = (n) => T.satz(`name${n}`);
   // Das Zeichen jedes Orts (Sammelbild, Nummer) – auf Tafeln und Karte.
-  const ORTBILD = { stall: ["haeuser", 0], laden: ["haeuser", 1], reitplatz: ["haeuser", 2], wald: ["haeuser", 3], labyrinth: ["haeuser", 4], klinik: ["haeuser", 5], frost: ["haeuser", 6], tal: ["haeuser", 7], meer: ["haeuser", 8], flug: ["haeuser", 9], feuer: ["haeuser", 10], sturm: ["klein", 4], schloss: ["haeuser", 11], turm: ["land", 14] };
-  const MAGIENAME = ["licht", "pflanzen", "eis", "wasser", "feuer", "sturm"];
+  const ORTBILD = { stall: ["haeuser", 0], laden: ["haeuser", 1], reitplatz: ["haeuser", 2], wald: ["haeuser", 3], labyrinth: ["haeuser", 4], klinik: ["haeuser", 5], frost: ["haeuser", 6], tal: ["haeuser", 7], meer: ["haeuser", 8], flug: ["haeuser", 9], feuer: ["haeuser", 10], sturm: ["klein", 4], schloss: ["haeuser", 11], turm: ["land", 14],
+    bruecke: ["haeuser2", 12], fluester: ["haeuser2", 0], raeuber: ["raeuber2", 0], baecker: ["haeuser2", 3], grotte: ["haeuser2", 2], dorf: ["haeuser2", 1], burg: ["haeuser2", 4], mine: ["haeuser2", 5], zucker: ["haeuser2", 6], palast: ["haeuser2", 7], garten: ["haeuser2", 8], bucht: ["haeuser2", 9], drachen: ["haeuser2", 10], sternschloss: ["haeuser2", 11] };
+  const ortBild = (id, land) => (land === 2 && id === "stall" ? ["haeuser2", 14] : land === 2 && id === "laden" ? ["haeuser2", 15] : ORTBILD[id]);
+  const MAGIENAME = ["licht", "pflanzen", "eis", "wasser", "feuer", "sturm", "regenbogen"];
 
   // --- Die Regeln, wie der Rahmen sie braucht ----------------------------------
   function lage(zuege, { saat, stufe }) {
@@ -86,14 +93,17 @@
     if (s.phase === "insel" && vonAdmin() && !s.alles) return `${sitz}Q`;
     const m = stand();
     const zeile = (f) => L.profilText({ name: f.name, maehne: f.maehne, magien: f.magien, aus: f.aus, fort: m.fort, mond: m.mond });
+    // Zuerst, was zur Geheimen Insel gehört (O…), dann der Spielstand (V…).
+    const zweite = (f) => L.insel2Text({ land: m.land, fort: m.fort, mond: m.mond, aus: f.aus });
     if (s.phase !== "profil") {
       // Hier ging es ohne mich weiter, oder ich bin allein weitergekommen:
       // Der Spielstand kommt noch einmal auf den Tisch.
-      const nach = sitz + zeile(m.ich);
-      return !s.allein && L.geht(s, nach) ? nach : null;
+      return s.allein ? null : [sitz + zweite(m.ich), sitz + zeile(m.ich)].find((z) => L.geht(s, z)) || null;
     }
-    if (!s.profil[sitz]) return sitz + zeile(m.ich);
-    if (s.allein && !s.profil.b) return `b${zeile(m.partner)}`;
+    for (const [f, wer] of s.allein ? [["a", m.ich], ["b", m.partner]] : [[sitz, m.ich]]) {
+      if (!s.insel2[f]) return f + zweite(wer);
+      if (!s.profil[f]) return f + zeile(wer);
+    }
     return null;
   }
 
@@ -206,9 +216,18 @@
     }
 
     const weltId = () => L.WELTEN[s?.w]?.id || "";
+    // Jede Gegend hat ihre Stimmung: leise zum Schleichen, mutig, wo es
+    // rundgeht. In der Klanggrotte ist es still – dort spielen die beiden.
+    const MUSIK = { flug: "m-flug", reitplatz: "m-ritt", bruecke: "m-sterne", fluester: "m-geheim", raeuber: "m-leise", raeuber4: "m-mutig", baecker: "m-zucker", grotte: "", dorf: "m-mutig", burg: "m-leise", burg4: "m-mutig", mine: "m-ritt", zucker: "m-zucker", zucker3: "m-mutig", palast: "m-sterne", garten: "m-leise", bucht: "m-ritt", drachen: "m-flug", sternschloss: "m-sterne", stern4: "m-mutig" };
+    function musikFuer() {
+      if (s?.phase === "geschichte" && s.g === `w${L.STERNSCHLOSS}nach`) return "m-fest";
+      if (s?.phase !== "kapitel") return s?.land === 2 ? "m-geheim" : "m-insel";
+      return MUSIK[s.k?.karte] ?? MUSIK[weltId()] ?? (L.WELTEN[s.w].art === "aufgabe" ? "m-insel" : "m-welt");
+    }
     function musikStellen() {
       if (!liest() || document.hidden) { B.musikAus(); return; }
-      B.musikAn(s?.phase === "kapitel" ? (weltId() === "flug" ? "m-flug" : L.WELTEN[s.w].art === "aufgabe" ? "m-insel" : "m-welt") : "m-insel");
+      const stueck = musikFuer();
+      if (stueck) B.musikAn(stueck); else B.musikAus();
     }
     document.addEventListener("visibilitychange", () => { if (knoten.isConnected && args) musikStellen(); });
 
@@ -260,6 +279,8 @@
       allein: () => s.allein,
       sitz: () => wer,
       zuschauer: () => !s.allein && !args.ich,
+      // Die andere ist gerade nicht da (Seite zu, Tablet weggelegt).
+      fehlt: () => !s.allein && args.modus === "duell" && !args.gegenDa,
       einhorn: (figur, o = {}) => B.einhorn({ ...aussehen(L.sitzVon(s, figur)), ...o }),
       aussehen: (figur) => aussehen(L.sitzVon(s, figur)),
       einhornSitz: (sitz, o = {}) => B.einhorn({ ...aussehen(sitz), ...o }),
@@ -278,11 +299,16 @@
       konfetti: (ziel) => window.LernappKids?.burstConfetti?.(ziel || knoten, 46),
       live: () => (args.modus === "duell" ? Z.live(args.raum) : null),
       runde: () => ((Number(args.nr) || 0) % 100) * 100 + (s.takt % 100),
-      ORTBILD, NAME,
+      ORTBILD, NAME, ortBild: (id) => ortBild(id, s.land),
       // Der Spielstand der Figur, die gerade schaut (oder von figur).
       mein: (figur = null) => stand()[meinTeil(figur === null ? wer : L.sitzVon(s, figur))],
       meinAendern: (fn, figur = null) => aendern((x) => fn(x[meinTeil(figur === null ? wer : L.sitzVon(s, figur))], x)),
-      aussehenSetzen(aus, figur = null) { ctx.meinAendern((m) => { m.aus = [...aus]; }, figur); ctx.zug(`A${L.ausText(aus)}`, figur); },
+      aussehenSetzen(aus, figur = null) { ctx.meinAendern((m) => { m.aus = [...aus]; }, figur);
+        const da = s.figuren[figur === null ? wer : L.sitzVon(s, figur)].aus;
+        const [neu, mehr] = [L.ausText(aus), L.mehrText(aus)];
+        if (neu !== L.ausText(da)) ctx.zug(`A${neu}`, figur);
+        if (mehr !== L.mehrText(da)) ctx.zug(`B${mehr}`, figur);
+      },
       magien: (figur) => L.magienVon(s)[figur],
     };
 
@@ -552,12 +578,10 @@
       };
     }
     function farbKnoepfe(f) {
-      const zahl = L.fertig(s.fort, 10) ? L.REGENBOGEN : L.MAEHNEN;
-      return Array.from({ length: zahl }, (_, i) => {
-        const n = i + 1;
+      return Array.from({ length: L.MAEHNE_BIS }, (_, i) => i + 1).filter((n) => L.maehneDa(s.fort, n)).map((n) => {
         const k = knopf(`ei-farbe${n === L.REGENBOGEN ? " ist-regenbogen" : ""}`, `Mähne ${n}`, () => { B.klang("nimm"); ctx.zug(`F${n}`); });
         k.dataset.farbe = String(n);
-        if (n !== L.REGENBOGEN) k.style.background = B.MAEHNEN[n];
+        if (n !== L.REGENBOGEN) k.style.background = B.cssFarbe(B.MAEHNEN[n]);
         k.classList.toggle("ist-gewaehlt", f.maehne === n);
         return k;
       });
@@ -590,7 +614,7 @@
         return { k, t, plaetze };
       });
       const mitte = el("div", "ei-magiesteine");
-      const steine = MAGIENAME.map((name, m) => {
+      const steine = MAGIENAME.slice(0, L.MAGIEN).map((name, m) => {
         const b = knopf(`ei-magiestein ist-m${m}`, `${name} – Magie`, () => {
           if (ctx.zuschauer()) return;
           const sitz = s.allein ? (s.magien.a.length < 3 || s.magien.a.includes(m) ? "a" : "b") : wer;
@@ -651,8 +675,11 @@
     }
 
     // --- Die Insel --------------------------------------------------------------------
-    // Wohin es als Nächstes geht: der erste offene Ort, der nicht geschafft ist.
-    const naechster = () => { for (let n = 1; n <= L.TURM; n += 1) if (L.offen(s.fort, n) && !L.fertig(s.fort, n)) return n; return 0; };
+    // Wohin es als Nächstes geht, und was dazu gesagt wird.
+    const naechster = () => L.naechster(s.fort, s.land);
+    const wohinSatz = (n) => (!n ? (s.land === 2 ? "zufertig2" : "zufertig") : L.fertig(s.fort, n) ? "zusterne" : `zu${n}`);
+    // Die Truhen beider Inseln stehen in einer Liste; die der zweiten ab 40.
+    const TRUHE2 = 40;
     function insel() {
       hintergrund("", {});
       const wirt = el("div", "ei-inselwirt");
@@ -663,19 +690,26 @@
         const n = L.nummer(name);
         if (n < 1) return { auf: true };
         const auf = s.alles || L.offen(s.fort, n);
-        return { auf, sterne: L.sterneVon(s.fort, n), alle: L.etappen(n) * 3, braucht: L.WELTEN[n].nach ? "6" : Math.max(0, L.WELTEN[n].ab - L.alleSterne(s.fort)), neu: auf && !L.sterneVon(s.fort, n) };
+        // Der Regenbogen: grau, bis hier alle Sterne geholt sind.
+        if (n === L.BRUECKE) return auf ? { auf: true, offen: true, neu: !L.drueben(s.fort) } : { auf: true, offen: false, sterne: L.alleSterne(s.fort, 1), alle: L.sterneMoeglich(1) };
+        const da = L.alleSterne(s.fort, L.WELTEN[n].land);
+        return { auf, sterne: L.sterneVon(s.fort, n), alle: L.etappen(n) * 3, braucht: L.WELTEN[n].nach && da >= L.WELTEN[n].ab ? String(L.WELTEN[n].nach.length) : Math.max(0, L.WELTEN[n].ab - da), neu: auf && !L.sterneVon(s.fort, n), fertig: L.fertig(s.fort, n) };
       };
       let eisen = 0;
       let offenesHaus = null;    // die Tafel, die gerade offen ist
+      const zweite = s.land === 2;
+      const plus = zweite ? TRUHE2 : 0;
+      // Drüben ist es dämmrig. Mit jedem Ort, der geschafft ist, wird es heller.
+      const daemmer = zweite ? 0.9 * (1 - L.orte(2).filter((n) => L.fertig(s.fort, n)).length / L.orte(2).length) : 0;
       const bu = BU.baue(ctx, {
-        karte: KARTEN.insel, name: "insel", magien: L.magienVon(s), saat, runde: ctx.runde(), ich: s.allein ? 0 : figur, allein: s.allein, live: ctx.live(),
-        geholt: new Set(figur === null ? [] : ctx.mein().geholt), startOrt: stand().ort, ort: ortInfo, wohin: () => L.WELTEN[naechster()]?.id || "stall",
+        karte: zweite ? KARTEN.insel2 : KARTEN.insel, name: zweite ? "insel2" : "insel", daemmer, siebte: s.alles || L.siebte(s.fort), magien: L.magienVon(s), saat, runde: ctx.runde(), ich: s.allein ? 0 : figur, allein: s.allein, live: ctx.live(),
+        geholt: new Set(figur === null ? [] : ctx.mein().geholt.filter((x) => (x >= TRUHE2) === zweite).map((x) => x - plus)), startOrt: stand().ort, ort: ortInfo, wohin: () => L.WELTEN[naechster()]?.id || "stall",
         geld: () => (figur === null ? 0 : ctx.mein(bu?.aktiv?.() ?? 0).taler),
         beimOrt: (name, f) => schildZeigen(name, f), betreten: (name, f) => betreten(name, f),
         ereignis(e, W) {
           if (e.art === "gerufen") sagen("klingelt", { eigen: true });
           else if (e.art === "muede" && (s.allein || e.f === figur)) sagen("muede", { eigen: true });
-          else if (e.art === "truhe" && !W.stumm && figur !== null) { const d = W.dinge.find((x) => x.id === e.id); const nr = d ? bu.E.truheNr(W, d) : -1; for (const f of s.allein ? [0, 1] : [figur]) ctx.meinAendern((m) => { if (nr >= 0 && !m.geholt.includes(nr)) m.geholt.push(nr); }, f); sagen("truhe", { eigen: true }); }
+          else if (e.art === "truhe" && !W.stumm && figur !== null) { const d = W.dinge.find((x) => x.id === e.id); const nr = d ? bu.E.truheNr(W, d) : -1; for (const f of s.allein ? [0, 1] : [figur]) ctx.meinAendern((m) => { if (nr >= 0 && !m.geholt.includes(nr + plus)) m.geholt.push(nr + plus); }, f); sagen("truhe", { eigen: true }); }
           einnehmen(W);
         },
       });
@@ -713,17 +747,18 @@
         schild.classList.toggle("ist-zu", info.auf === false);
         const text = el("div", "ei-ortschild-text");
         text.append(el("b", "", n > 0 ? T.satz(`titel${n}`) : name === "stall" ? "Stall" : "Sattlerei"));
-        if (n > 0) text.append(sterneZeile(info.sterne, info.alle));
+        if (info.alle) text.append(sterneZeile(info.sterne, info.alle));
         const rein = knopf("ei-los ei-ortschild-los", "Hineingehen", () => betreten(name, f));
         rein.append(info.auf === false ? el("span", "ei-schloss") : el("span", "ei-pfeil"));
-        schild.append(B.ding(...ORTBILD[name], "ei-ortschild-bild"), text, rein);
+        schild.append(n === L.BRUECKE && !info.offen ? B.ding("haeuser2", 13, "ei-ortschild-bild") : B.ding(...ortBild(name, s.land), "ei-ortschild-bild"), text, rein);
       }
       function betreten(name, f) {
         if (offenesHaus || figur === null) return;
         if (s.allein && L.sitzVon(s, f) !== wer) { wer = L.sitzVon(s, f); }
         B.klang("tipp");
         const n = L.nummer(name);
-        if (n > 0) oeffnen((zu) => welttafel(n, zu), name);
+        if (n === L.BRUECKE) oeffnen(brueckentafel, name);
+        else if (n > 0) oeffnen((zu) => welttafel(n, zu), name);
         else if (name === "stall") oeffnen((zu) => window.EinhornStall.stall(ctx, { zu, umkleiden: () => bu.aussehenNeu(), farbKnoepfe }), name);
         else oeffnen((zu) => window.EinhornStall.laden(ctx, { zu, umkleiden: () => bu.aussehenNeu(), geld: () => bu.geldNeu() }), name);
       }
@@ -753,6 +788,45 @@
         innen.groesse?.(masse.w, masse.h);
       }
 
+      // Das Regenbogentor. Zu: Hier sieht man, wo noch Sterne fehlen – ein
+      // Tipp, und das Einhorn läuft hin. Auf: hinüber!
+      function brueckentafel(zu) {
+        const k = el("div", "ei-welttafel ei-brueckentafel");
+        const kopf = el("div", "ei-welttafel-kopf");
+        const auf = s.alles || L.offen(s.fort, L.BRUECKE);
+        kopf.append(B.ding("haeuser2", auf ? 12 : 13, "ei-welttafel-bild"), el("h2", "", T.satz(`titel${L.BRUECKE}`)));
+        const weg = knopf("ei-rund ei-zu", "Zurück auf die Insel", () => { B.klang("tipp"); zu(); });
+        weg.append(el("span", "ei-kreuz"));
+        k.append(weg, kopf);
+        if (auf) {
+          const ziel = el("div", "ei-brueckenziel");
+          ziel.style.backgroundImage = `url("${B.url(s.land === 2 ? "b-stall" : "b-geheim")}")`;
+          const los = knopf("ei-los ei-welttafel-los", "Los", () => { B.klang("regenbogen"); zu(); ctx.zug(`R${L.BRUECKE}-0-0`); });
+          los.append(el("span", "ei-pfeil"));
+          k.append(ziel, los);
+          sagen(s.land === 2 ? "brueckeheim" : "brueckeauf", { eigen: true });
+          return { knoten: k };
+        }
+        const [da, alle] = [L.alleSterne(s.fort, 1), L.sterneMoeglich(1)];
+        const balken = el("div", "ei-brueckenbalken");
+        balken.style.setProperty("--da", String(da / alle));
+        balken.append(el("i"), stern(true), el("b", "", `${da} / ${alle}`));
+        const liste = el("div", "ei-brueckenorte");
+        for (const n of L.orte(1)) {
+          const [hat, soll] = [L.sterneVon(s.fort, n), L.etappen(n) * 3];
+          const b = knopf(`ei-brueckenort${hat === soll ? " ist-voll" : ""}`, `${T.satz(`titel${n}`)}: ${hat} von ${soll}`, () => { B.klang("nimm"); zu(); bu.gehe(L.WELTEN[n].id); });
+          b.dataset.ort = L.WELTEN[n].id;
+          b.append(B.ding(...ORTBILD[L.WELTEN[n].id]));
+          const z = el("span", "ei-kartensterne");
+          z.append(stern(true), el("b", "", hat === soll ? String(hat) : `${hat}/${soll}`));
+          b.append(z);
+          liste.append(b);
+        }
+        k.append(balken, liste);
+        sagen("brueckezu", { eigen: true });
+        return { knoten: k };
+      }
+
       // Die Tafel eines Abenteuer-Orts: Etappen, Sterne, Mondlicht, los.
       function welttafel(n, zu) {
         const w = L.WELTEN[n];
@@ -765,10 +839,11 @@
         const auf = s.alles || L.offen(s.fort, n);
         if (!auf) {
           const braucht = el("div", "ei-braucht");
-          if (w.nach) w.nach.forEach((x) => { const o = el("span", L.fertig(s.fort, x) ? "ist-da" : ""); o.append(B.ding(...ORTBILD[L.WELTEN[x].id])); braucht.append(o); });
-          else { const da = L.alleSterne(s.fort); braucht.append(el("span", "ei-schloss"), el("b", "", `${da} / ${w.ab}`), stern(true)); }
+          const da = L.alleSterne(s.fort, w.land);
+          if (w.nach && da >= w.ab) w.nach.forEach((x) => { const o = el("span", L.fertig(s.fort, x) ? "ist-da" : ""); o.append(B.ding(...ORTBILD[L.WELTEN[x].id])); braucht.append(o); });
+          else { braucht.append(el("span", "ei-schloss"), el("b", "", `${da} / ${w.ab}`), stern(true)); }
           k.append(braucht);
-          sagen(w.nach ? "turmzu" : "ortzu", { eigen: true });
+          sagen(w.nach && da >= w.ab ? (w.land === 2 ? "sternzu" : "turmzu") : "ortzu", { eigen: true });
           return { knoten: k };
         }
         const zahl = L.etappen(n);
@@ -821,6 +896,7 @@
         kopf.append(t.knoten);
         const was = el("span", "ei-ruf-ort");
         was.append(B.ding(...ORTBILD[w.id]));
+        if (r.n === L.BRUECKE) ruf.classList.add("ist-regenbogen");
         if (r.m) was.append(el("span", "ei-mondzeichen"));
         const text = el("b", "", meins ? "Kommst du mit?" : T.satz(`titel${r.n}`));
         ruf.append(kopf, was, text);
@@ -848,18 +924,35 @@
           if (begonnen) return;
           begonnen = true;
           const n = naechster();
-          const erst = !stand().erklaert.insel0;
+          const erst = !zweite && !stand().erklaert.insel0;
           if (erst) aendern((x) => { x.erklaert.insel0 = 1; });
-          sagen([...(erst ? ["insel0"] : []), n ? `zu${n}` : "zufertig"]);
+          // Das graue Tor fällt auf – einmal gesagt, was es damit auf sich hat.
+          const tor = !zweite && !erst && !L.offen(s.fort, L.BRUECKE) && !stand().erklaert.tor && L.fertig(s.fort, L.TURM);
+          if (tor) aendern((x) => { x.erklaert.tor = 1; });
+          sagen([...(erst ? ["insel0"] : []), tor ? "brueckezu" : wohinSatz(n)]);
           window.setTimeout(() => { if (szene?.bu === bu && !offenesHaus) bu.rat(); }, 1200);
+          // Jeder Ort der Geheimen Insel schenkt etwas zum Anziehen – meist ein
+          // Tierchen, das von da an mitläuft.
+          if (figur !== null) {
+            let erstes = false;
+            for (const f of s.allein ? [0, 1] : [figur]) {
+              const neu = Object.entries(window.EinhornStall.GESCHENK).filter(([ort, ware]) => L.fertig(s.fort, Number(ort)) && !ctx.mein(f).besitz.includes(ware)).map(([, ware]) => ware);
+              if (!neu.length) continue;
+              ctx.meinAendern((m) => { m.besitz.push(...neu); }, f);
+              const tier2 = neu.find((x) => x.startsWith("begleiter"));
+              const aus = [...ctx.mein(f).aus];
+              if (tier2 && !aus[10]) { aus[10] = Number(tier2.slice(9)); erstes = true; window.setTimeout(() => ctx.aussehenSetzen(aus, f), 900 + f * 500); }
+            }
+            if (erstes) sagen("begleiterda", { eigen: true, hinten: true });
+          }
           // Das erste Geschenk nach der ersten Etappe: ein brauner Sattel.
-          if (figur !== null && L.alleSterne(s.fort) > 0 && !ctx.mein().besitz.includes("sattel1")) {
+          if (figur !== null && L.alleSterne(s.fort, 1) > 0 && !ctx.mein().besitz.includes("sattel1")) {
             for (const f of s.allein ? [0, 1] : [figur]) { ctx.meinAendern((m) => { m.besitz.push("sattel1"); }, f); const aus = [...ctx.mein(f).aus]; if (!aus[2]) { aus[2] = 1; window.setTimeout(() => ctx.aussehenSetzen(aus, f), 700 + f * 500); } }
             sagen("geschenk", { eigen: true, hinten: true });
           }
         },
         groesse(w, h) { bu.groesse(); offenesHaus?.innen?.groesse?.(w, h); },
-        tipp: () => { if (offenesHaus) return offenesHaus.innen?.tipp?.() || null; bu.rat(); return naechster() ? "tinsel" : "zufertig"; },
+        tipp: () => { if (offenesHaus) return offenesHaus.innen?.tipp?.() || null; bu.rat(); return naechster() ? "tinsel" : wohinSatz(0); },
         weg() { offenesHaus?.innen?.weg?.(); bu.weg(); ruf.innerHTML = ""; ruf.className = "ei-ruf"; knoten.classList.remove("ist-offen"); },
         pause: (an) => bu.pause(an),
         zu: () => { if (!offenesHaus) return false; B.klang("tipp"); offenesHaus.zu(); return true; },
@@ -886,12 +979,14 @@
         if (r.schalter && kann) return r.magie === 4 ? "t_schale" : r.magie === 5 ? "t_kristall" : `t_${MAGIENAME[r.magie]}`;
         return `t_${kann ? "" : "du"}${MAGIENAME[r.magie]}`;
       }
-      if (r.art === "runen") return "t_runen";
-      if (r.art === "platte") return r.bleibt ? "t_platte" : "t_halt";
-      if (r.art === "kampf") return "t_kampf";
+      if (r.art === "runen") return "t_beide";
+      if (r.art === "platte") return r.bleibt ? "t_platte" : "t_tor";
+      if (r.art === "kampf") return "t_froh";
+      if (r.gefangen) return "t_gefangen";
       if (r.art === "warte" || r.art === "nichts") return "t_warte";
       const w = r.wunsch?.art;
-      if (w === "monster") return W.karte.wellen ? "t_baum" : "t_kampf";
+      if (w === "befreien") return W.spieler[1 - f].kerker ? "t_kerker" : "t_netz";
+      if (w === "monster") return W.karte.wellen ? (s.land === 2 ? "t_torte" : "t_baum") : "t_froh";
       return IST(`t_${w}`) || "t_geh";
     }
     function abenteuer() {
@@ -902,19 +997,29 @@
       const { e, takt } = s;
       const gesagt = new Set();
       const einmal = (id, o = {}) => { if (gesagt.has(id)) return; gesagt.add(id); sagen(id, { hinten: true, ...o }); };
+      // Was man einmal im Leben erklärt bekommt – kurz, wenn es passiert.
+      const neulich = (id) => { if (stand().erklaert[id]) return; aendern((x) => { x.erklaert[id] = 1; }); einmal(id, { eigen: true, hinten: false }); };
       let zuletztWas = performance.now();
       const bu = BU.baue(ctx, {
-        karte, name: s.k.karte, magien: s.k.magien, saat: s.k.saat, schwer: s.k.schwer, runde: ctx.runde(), ich: s.allein ? 0 : figur, allein: s.allein, live: ctx.live(), herzen,
+        karte, name: s.k.karte, magien: s.k.magien, saat: s.k.saat, schwer: s.k.schwer, siebte: s.k.siebte, runde: ctx.runde(), ich: s.allein ? 0 : figur, allein: s.allein, live: ctx.live(), herzen,
         geschafft(r) { if (figur !== null) ctx.zug(`E${e}-${r.sterne}-${Math.min(150, r.hufeisen)}`); },
         ereignis(x) {
           const mein = s.allein || x.f === figur;
-          if (["auf", "schalter", "stern", "fohlen", "daheim", "froh", "truhe", "rast", "gross"].includes(x.art)) zuletztWas = performance.now();
+          if (["auf", "schalter", "stern", "fohlen", "daheim", "froh", "truhe", "rast", "gross", "befreit", "ring", "huepf", "doppelbogen"].includes(x.art)) zuletztWas = performance.now();
           if (x.art === "gerufen") sagen("klingelt", { eigen: true });
           else if (x.art === "muede" && mein) sagen("muede", { eigen: true });
           else if (x.art === "zieloffen") einmal("zieloffen", { hinten: false });
-          else if (x.art === "welle" && x.nr > 1) sagen("welle");
+          else if (x.art === "welle" && x.nr > 1) sagen("nochmehr");
           else if (x.art === "geklaut" && mein) einmal("geklaut", { eigen: true });
           else if (x.art === "truhe" && mein) einmal("truhe", { eigen: true });
+          else if (x.art === "kerker") einmal(mein && !s.allein ? "t_gefangen" : "t_kerker", { eigen: true, hinten: false });
+          else if (x.art === "netz") einmal(mein && !s.allein ? "netzich" : "t_netz", { eigen: true, hinten: false });
+          else if (x.art === "ueberfall") einmal("ueberfall", { hinten: false });
+          else if (x.art === "blume" && mein) neulich(`blume${{ riesig: 0, unsichtbar: 1, sternig: 2 }[x.wirkung]}`);
+          else if (x.art === "ring" && mein) neulich("feenring");
+          else if (x.art === "gepustet" && mein) neulich("gepustet");
+          else if (x.art === "riese" && x.was === "blinzelt") neulich("riese");
+          else if (x.art === "doppelbogen") neulich("doppelbogen");
         },
       });
       feld.append(bu.knoten);
@@ -965,6 +1070,40 @@
         },
         groesse: (w, h) => innen.groesse?.(w, h),
         tipp: () => "tritt",
+        weg: () => innen.weg?.(),
+        pause: (an) => innen.pause?.(an),
+        rolle: () => true,
+        frei: true, innen,
+      };
+    }
+
+    // --- Zusammen unterwegs: Lorenfahrt, Schatzsee, Drachenflug --------------------------
+    function fahrt() {
+      const innen = window.EinhornFahrt[weltId()](ctx, s.k, { geschafft: ({ sterne, hufeisen }) => { if (!ctx.zuschauer()) ctx.zug(`E${s.e}-${sterne}-${Math.min(150, hufeisen)}`); } });
+      let tafel = null;
+      let begonnen = false;
+      return {
+        zeichne() {
+          if (!begonnen) { begonnen = true; const jetzt = `${args.nr}|${s.takt}`; if (angesagt !== jetzt && !s.ergebnis) { angesagt = jetzt; sagen(`z_${weltId()}${s.e}`); } }
+          if (s.ergebnis && !tafel) { innen.pause?.(true); tafel = ergebnisTafel(); feld.append(tafel); }
+        },
+        groesse: (w, h) => innen.groesse?.(w, h),
+        tipp: () => (s.ergebnis ? null : `tf_${weltId()}`),
+        weg: () => innen.weg?.(),
+        pause: (an) => innen.pause?.(an),
+        rolle: () => true,
+        frei: true, innen,
+      };
+    }
+    // Der Weg über den Regenbogen: Beide halten den Finger, dann laufen sie.
+    function bruecke() {
+      const { takt } = s;
+      const innen = window.EinhornFahrt.bruecke(ctx, { erst: !L.drueben(s.fort), heim: s.land === 2, allein: () => s.allein || !args.gegenDa, fertig: () => { if (!ctx.zuschauer()) ctx.zug(`L${takt}`); } });
+      let begonnen = false;
+      return {
+        zeichne() { if (begonnen) return; begonnen = true; if (!L.drueben(s.fort)) sagen("bruecke0"); },
+        groesse: (w, h) => innen.groesse?.(w, h),
+        tipp: () => "bruecke0",
         weg: () => innen.weg?.(),
         pause: (an) => innen.pause?.(an),
         rolle: () => true,
@@ -1081,6 +1220,14 @@
       if (W.art === "parcours") t.insertBefore(B.ding("reiten", 8 + (3 - r.sterne), "ei-ergebnis-schleife"), sterne);
       const neues = el("div", "ei-ergebnis-neu");
       if (r.ganz && W.stein !== undefined) neues.append(B.ding("magien", W.stein, "ist-stein"));
+      // Nach dem Räuberwald können beide die siebte Magie.
+      if (r.ganz && n === L.RAEUBER) neues.append(B.ding("magie7", 0, "ist-stein"));
+      if (r.ganz) {
+        const ware = /^([a-z]+)(\d+)$/.exec(window.EinhornStall.GESCHENK[n] || "");
+        if (ware) { const o = el("span", "ei-ergebnis-geschenk"); o.append(window.EinhornStall.warenbild(ware[1], Number(ware[2]))); neues.append(o); }
+        const farbe = Object.keys(L.MAEHNE_ORT).find((x) => L.MAEHNE_ORT[x] === n);
+        if (farbe) { const o = el("span", `ei-ergebnis-maehne${Number(farbe) === L.REGENBOGEN ? " ist-regenbogen" : ""}`); if (Number(farbe) !== L.REGENBOGEN) o.style.background = B.cssFarbe(B.MAEHNEN[farbe]); neues.append(o); }
+      }
       r.neu.forEach((x) => { const o = el("span", "ei-ergebnis-ort"); o.append(B.ding(...ORTBILD[L.WELTEN[x].id]), el("b", "", T.satz(`titel${x}`))); neues.append(o); });
       if (r.mondNeu) neues.append(el("span", "ei-mond"));
       if (neues.children.length) t.append(neues);
@@ -1089,6 +1236,7 @@
       zurInsel.append(B.ding("haeuser", 0));
       const weiter = weiterKnopf(`W${takt}`);
       weiter.classList.add("ist-reif", "ist-gross");
+      if (r.neu.includes(L.BRUECKE)) { t.classList.add("hat-regenbogen"); B.klang("doppelbogen"); }
       const gehtWeiter = r.ganz || e + 1 < L.etappen(n);
       if (!ctx.zuschauer()) knoepfe.append(...(gehtWeiter ? (r.ganz ? [weiter] : [zurInsel, weiter]) : [zurInsel]));
       if (!gehtWeiter) zurInsel.classList.add("ist-gross");
@@ -1097,7 +1245,7 @@
       window.setTimeout(() => decke.classList.add("ist-da"), 20);
       B.klang("fertig");
       ctx.konfetti();
-      sagen([W.art === "parcours" ? `ritt${r.sterne}` : `sterne${r.sterne}`, ...(r.neu.length ? ["neuort"] : []), ...(r.glanz ? [`glanz${r.glanz}`] : [])]);
+      sagen([W.art === "parcours" ? `ritt${r.sterne}` : `sterne${r.sterne}`, ...(r.ganz && n === L.RAEUBER ? ["magie6"] : r.neu.includes(L.BRUECKE) ? ["brueckeda"] : r.neu.length ? ["neuort"] : []), ...(r.glanz ? [`glanz${r.glanz}`] : [])]);
       return decke;
     }
 
@@ -1113,7 +1261,7 @@
       if (s.phase === "kapitel" && !szene?.rolle?.()) { szeneName = ""; zeichneSzene(); } else szene?.zeichne?.();
     }
     function rollenZeigen() {
-      const da = Boolean(s?.allein && s.phase === "kapitel" && L.WELTEN[s.w].art === "aufgabe" && weltId() !== "flug");
+      const da = Boolean(s?.allein && s.phase === "kapitel" && L.WELTEN[s.w].art === "aufgabe" && !SZ[weltId()].einSicht);
       rollen.hidden = !da;
       if (!da) return;
       rollen.innerHTML = "";
@@ -1130,12 +1278,12 @@
       if (s.phase === "profil") return [`profil|${x}`, vorstellen];
       if (s.phase === "wahl" || holtNach()) return [`wahl|${x}`, wahl];
       if (s.phase === "magie") return [`magie|${x}|${s.takt}`, magie];
-      if (s.phase === "insel") return [`insel|${x}|${s.takt}|${s.alles}`, insel];
+      if (s.phase === "insel") return [`insel|${x}|${s.takt}|${s.alles}|${s.land}`, insel];
       if (s.phase === "geschichte") return [`g|${x}|${s.g}|${s.seite}`, geschichte];
       if (s.phase === "kapitel") {
         const art = L.WELTEN[s.w].art;
         if (art === "aufgabe") return [`k|${x}|${s.w}|${s.e}|${s.takt}|${SZ[weltId()].einSicht ? "" : wer}`, aufgabe];
-        return [`w|${x}|${s.w}|${s.e}|${s.takt}`, art === "welt" ? abenteuer : ritt];
+        return [`w|${x}|${s.w}|${s.e}|${s.takt}`, { welt: abenteuer, parcours: ritt, fahrt, bruecke }[art]];
       }
       return [`ende|${x}`, ende];
     }
@@ -1194,7 +1342,7 @@
     function sichern() {
       if (s.phase === "profil" || ctx.zuschauer()) return;
       const lohn = s.ergebnis ? `${ctx.schluessel()}|${s.takt}` : "";
-      const jetzt = JSON.stringify([s.figuren, s.magien, s.fort, s.mond, lohn, s.phase === "kapitel" ? s.w : 0]);
+      const jetzt = JSON.stringify([s.figuren, s.magien, s.fort, s.mond, lohn, s.phase === "kapitel" ? s.w : 0, s.land]);
       if (jetzt === gesichert) return;
       gesichert = jetzt;
       aendern((x) => {
@@ -1209,7 +1357,7 @@
           if (s.phase !== "wahl") m.aus = [...f.aus];
           if (lohn && !x.gutschrift.includes(lohn)) {
             m.taler += s.ergebnis.hufeisen;
-            m.schmutz = Math.min(5, m.schmutz + (L.WELTEN[s.w].art === "aufgabe" ? 1 : 2));
+            m.schmutz = Math.min(5, m.schmutz + (["aufgabe", "fahrt"].includes(L.WELTEN[s.w].art) ? 1 : 2));
             if (L.WELTEN[s.w].art === "welt") { m.sauber = false; m.satt = false; }
           }
         }
@@ -1221,6 +1369,7 @@
         if (!s.alles || s.ergebnis) x.fort = x.fort.map((l, n) => l.map((v, e) => Math.max(v, s.fort[n][e])));
         x.mond = x.mond.map((v, n) => v | s.mond[n]);
         if (s.phase === "kapitel") x.ort = weltId();
+        x.land = s.land;
       });
     }
 
@@ -1253,6 +1402,8 @@
 
     const waechter = typeof ResizeObserver === "function" ? new ResizeObserver(() => { if (s) messen(); }) : null;
     waechter?.observe(knoten);
+    // Ein langer Satz macht die Sprechblase hoch: Das Schliessen-Kreuz weicht aus.
+    if (waechter) new ResizeObserver(() => knoten.style.setProperty("--sagt-unten", `${sagt.offsetTop + sagt.offsetHeight}px`)).observe(sagt);
     B.laden(["steh", "magien", "sachen", "haeuser"]);
     // Für die Prüfung im Browser.
     knoten.einhorn = { szene: () => szene, s: () => s, ctx };
@@ -1273,7 +1424,7 @@
     id: "einhorninsel",
     titel: "Einhorninsel",
     seite: "einhorninsel",
-    unter: "Eine offene Insel zum Herumlaufen, sechs Magien, freche Murrlinge und ein eigener Stall: Holt zu zweit die Magiesteine zurück. Jedes Einhorn kann drei Magien – nur zusammen schafft ihr es. Alles wird vorgelesen, und morgen geht es dort weiter, wo ihr aufgehört habt.",
+    unter: "Eine offene Insel zum Herumlaufen, sechs Magien, freche Murrlinge und ein eigener Stall: Holt zu zweit die Magiesteine zurück. Jedes Einhorn kann drei Magien – nur zusammen schafft ihr es. Und wer alle Sterne findet, kommt über den Regenbogen auf die Geheime Insel. Alles wird vorgelesen, und morgen geht es dort weiter, wo ihr aufgehört habt.",
     held,
     trenner: ".",
     gemeinsam: true,

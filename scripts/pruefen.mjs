@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { SPIELE, FASSUNG, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, ZWEI, zweiSkripte } from "./seiten-bauen.mjs";
 import vm from "node:vm";
 import { pruefeBericht, loeschWahl, loeschGrenze, BERICHT_MAX, ARCHIV, archivId, archivFassung } from "./anti-cheat-schreiben.mjs";
-import { aufgabeZug, partieZug, flugPlan, naechstesZiel } from "./einhorninsel-loesung.mjs";
+import { aufgabeZug, partieZug, flugPlan, naechstesZiel, seeKurs } from "./einhorninsel-loesung.mjs";
 import { kennung as eiKennung, texteLesen as eiTexteLesen } from "./einhorninsel-stimme.mjs";
 import { merkmale, sieben, entwurf, ladeGeist, zahlengleisZahlen } from "./anti-cheat.mjs";
 
@@ -35,12 +35,13 @@ function pruefe(was, bedingung) {
 
 // Zwei Kinder aus Rechenzeit laufen durch alle Karten der Einhorninsel. Das
 // dauert, darum nebenher in einem eigenen Prozess; gelesen wird es unten.
-const EI_AUTOMAT = new Promise((fertig) => {
-  const p = spawn(process.execPath, [path.join(WURZEL, "scripts", "einhorninsel-automat.mjs")], { stdio: ["ignore", "pipe", "inherit"] });
+// Drei Prozesse teilen sich die Karten.
+const EI_AUTOMAT = Promise.all([0, 1, 2].map((teil) => new Promise((fertig) => {
+  const p = spawn(process.execPath, [path.join(WURZEL, "scripts", "einhorninsel-automat.mjs"), "2", "", `${teil}/3`], { stdio: ["ignore", "pipe", "inherit"] });
   let text = "";
   p.stdout.on("data", (d) => { text += d; });
   p.on("close", () => { try { fertig(JSON.parse(text)); } catch { fertig(null); } });
-});
+}))).then((l) => (l.every(Boolean) ? l.reduce((a, b) => ({ karten: a.karten + b.karten, laeufe: a.laeufe + b.laeufe, fehlt: [...a.fehlt, ...b.fehlt], haengt: [...a.haengt, ...b.haengt], leitung: [...a.leitung, ...b.leitung] })) : null));
 
 // --- 1. Die erzeugten Dateien sind die, die das Skript baut -----------------
 for (const [name, inhalt] of alleDateien()) {
@@ -3557,22 +3558,36 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     pruefe(`Gemüsegarten: Zu zweit wird es mit jeder zweiten Partie mehr Gemüse (Grad ${grade.join(",")})`, grade.join(",") === "0,0,1,2,3");
   }
 
-  // Einhorninsel (einhorninsel*.js, eine offene Insel mit zwölf Orten): Ein
-  // Automat spielt das ganze Abenteuer vom Prolog bis zum Turm, ein anderer
+  // Einhorninsel (einhorninsel*.js, zwei Inseln mit 25 Orten): Ein Automat
+  // spielt das ganze Abenteuer vom Prolog bis zum Sternenschloss, ein anderer
   // läuft durch jede Karte. Nichts geht allein, nichts hängt, jeder Satz ist
   // aufgenommen.
   const EI = angemeldet.einhorninsel;
+  // Ein Gerät mit einer älteren Fassung schickt nur V… (ohne O…): Name, Mähne,
+  // Magien und alle Sterne der ersten Insel kommen an, die zweite bleibt zu.
+  const roheProfile = (L) => {
+    const alt = L.leerFort().map((l, n) => l.map((_, e) => (L.WELTEN[n]?.land === 1 ? 1 + ((n + e) % 3) : 0)));
+    const text = L.profilText({ name: 4, maehne: 6, magien: [1, 3, 5], fort: alt, aus: [3, 2, 1, 0, 8, 5, 4, 3, 1, 5] });
+    const p = L.profilLesen(text);
+    const s = L.anfang(3, null);
+    return text.length === 50 && p.name === 4 && p.maehne === 6 && p.magien.join() === "1,3,5" && JSON.stringify(p.fort) === JSON.stringify(alt)
+      && L.anwenden(s, `a${text}`) && L.anwenden(s, `b${text}`) && s.phase === "insel" && s.land === 1 && L.alleSterne(s.fort, 1) === L.alleSterne(alt, 1) && !L.drueben(s.fort);
+  };
   pruefe("Einhorninsel: gibt Logik und Texte zum Prüfen her", Boolean(EI?.fuerPruefung?.L && EI.fuerPruefung.T));
   if (EI?.fuerPruefung) {
     const { L, T } = EI.fuerPruefung;
-    const frisch = (saat, stufe, fort = null) => {
+    const frisch = (saat, stufe, fort = null, land = 1) => {
       const s = L.anfang(saat, stufe);
       const p = { s, zuege: [], geht(z) { if (!z || !/^[ab][A-Za-z0-9_-]{1,59}$/.test(z) || !L.geht(s, z) || !L.anwenden(s, z)) return false; s.lang += z.length + 1; p.zuege.push(z); return true; } };
       const wer = fort ? { name: 1, maehne: 3, magien: [0, 2, 4], fort } : {};
-      p.gut = p.geht(`a${L.profilText(wer)}`) && p.geht(`b${L.profilText({ ...wer, name: fort ? 3 : 0, magien: [] })}`);
+      const zwei = fort && L.drueben(fort) ? { land, fort } : {};
+      p.gut = p.geht(`a${L.insel2Text(zwei)}`) && p.geht(`b${L.insel2Text(zwei)}`) && p.geht(`a${L.profilText(wer)}`) && p.geht(`b${L.profilText({ ...wer, name: fort ? 3 : 0, magien: [] })}`);
       return p;
     };
-    // Vom ersten Satz bis zum letzten Stein, mit je einem Stern je Etappe.
+    // Vom ersten Satz bis zum letzten Stern. Zuerst je einen Stern je Etappe;
+    // für den Regenbogen braucht es auf der ersten Insel dann alle, drüben
+    // reicht wieder einer.
+    let bruecke = 0;
     let ganz = 0;
     let gleich = 0;
     let laengste = 0;
@@ -3582,22 +3597,29 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
       let p = frisch(saat * 7919, stufe);
       for (let i = 0; p.gut && i < 4000; i += 1) {
         laengste = Math.max(laengste, p.zuege.join(".").length);
-        if (p.s.ende) { p = frisch(saat * 7919 + i, stufe, p.s.fort); continue; }
-        const ziel = naechstesZiel(L, p.s.fort);
+        if (p.s.ende) { p = frisch(saat * 7919 + i, stufe, p.s.fort, p.s.land); continue; }
+        const ziel = naechstesZiel(L, p.s.fort, p.s.land);
         if (p.s.phase === "insel" && !ziel) break;
-        let z = partieZug(L, p.s, { ziel: ziel || undefined, sterne: 1, magien: [[0, 1, 2], [1, 3, 5], [0, 2, 4]][saat % 3] });
-        if (!z && L.WELTEN[p.s.w].id === "flug") {
+        const erstrunde = p.s.land === 2 || L.orte(1).some((n) => !L.fertig(p.s.fort, n));
+        const da = p.s.land;
+        if (ziel?.[0] === L.BRUECKE && p.s.phase === "insel" && L.alleSterne(p.s.fort, 1) === 135 && L.offen(p.s.fort, L.BRUECKE)) bruecke += Number(!p.s.ruft);
+        let z = partieZug(L, p.s, { ziel: ziel || undefined, sterne: erstrunde ? 1 : 3, magien: [[0, 1, 2], [1, 3, 5], [0, 2, 4]][saat % 3] });
+        if (!z && L.WELTEN[p.s.w]?.id === "flug") {
           const plan = flugPlan(L, p.s.k);
           p.gut = plan.zuege.every(([figur, code]) => p.geht(L.sitzVon(p.s, figur) + code));
           z = `aE${plan.ende}`;
         }
         p.gut = p.gut && p.geht(z);
+        if (da === 1 && p.s.land === 2 && !L.drueben(p.s.fort)) p.gut = false;
       }
-      if (p.gut && !naechstesZiel(L, p.s.fort) && L.glanz(p.s.fort) === 5 && L.WELTEN.every((w, n) => !w || L.fertig(p.s.fort, n))) ganz += 1;
+      if (p.gut && p.s.land === 2 && !naechstesZiel(L, p.s.fort, 2) && L.glanz(p.s.fort) === 8 && L.siebte(p.s.fort) && L.WELTEN.every((w, n) => !w || L.fertig(p.s.fort, n))) ganz += 1;
       const l = EI.lage(p.zuege, { roh: p.zuege.join("."), beginnt: "b", saat: p.s.saat, stufe });
       if (JSON.stringify([l.s.fort, l.s.phase, l.s.magien]) === JSON.stringify([p.s.fort, p.s.phase, p.s.magien])) gleich += 1;
     }
     pruefe(`Einhorninsel: Das ganze Abenteuer geht auf, auch mit nur einem Stern je Etappe (${ganz} von ${LAEUFE}), und jedes Gerät rechnet dasselbe (${gleich})`, ganz === LAEUFE && gleich === LAEUFE);
+    pruefe(`Einhorninsel: Der Regenbogen führt hinüber, sobald auf der ersten Insel alle 135 Sterne da sind (${bruecke} von ${LAEUFE})`, bruecke === LAEUFE && L.sterneMoeglich(1) === 135 && L.sterneMoeglich(2) === 150);
+    const [einSternFehlt, altesGeraet] = [L.leerFort().map((l, n) => l.map((_, e) => (L.WELTEN[n]?.land === 1 && !(n === 12 && e === 2) ? 3 : 0))), roheProfile(L)];
+    pruefe("Einhorninsel: Fehlt auch nur ein Stern, bleibt der Regenbogen grau; und ein Spielstand von früher gilt unverändert", !L.offen(einSternFehlt, L.BRUECKE) && !L.offen(einSternFehlt, 14) && altesGeraet);
     pruefe(`Einhorninsel: Eine Partie passt in die Datenbank (längste ${laengste} von 20000 Zeichen)`, laengste > 1000 && laengste < 9000);
 
     // Die Knobel-Orte: mit jeder Saat zu lösen, bei Tag und bei Mondlicht,
@@ -3668,7 +3690,7 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     for (const sitz of ["a", "b"]) {
       hinaus(roh(11), sitz, "vor der Vorstellung");
       const gross = L.leerFort().map((l) => l.map(() => 3));
-      for (let n = 1; n < L.WELTEN.length; n += 1) for (let e = 0; e < L.etappen(n); e += 1) { const p = frisch(n * 31 + e, null, gross); p.geht(`aR${n}-${e}-0`); p.geht("bJ"); hinaus(p, sitz, L.WELTEN[n].id); }
+      for (let n = 1; n < L.WELTEN.length; n += 1) for (let e = 0; e < L.etappen(n); e += 1) { const p = frisch(n * 31 + e, null, gross, L.WELTEN[n].land || 1); p.geht(`aR${n}-${e}-0`); p.geht("bJ"); hinaus(p, sitz, L.WELTEN[n].id); }
       const m = frisch(17, null, gross);
       m.geht("aP");
       hinaus(m, sitz, "Magien neu verteilen");
@@ -3676,7 +3698,7 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
       erst.geht(`aW${erst.s.takt}`);
       hinaus(erst, sitz, "mitten im Prolog");
     }
-    pruefe(`Einhorninsel: Fehlt die andere, führt von jeder Stelle ein Weg auf die Insel (${stellen} Stellen)${fest.length ? ` – fest: ${[...new Set(fest)].join(", ")}` : ""}`, stellen > 60 && fest.length === 0);
+    pruefe(`Einhorninsel: Fehlt die andere, führt von jeder Stelle ein Weg auf die Insel (${stellen} Stellen)${fest.length ? ` – fest: ${[...new Set(fest)].join(", ")}` : ""}`, stellen > 150 && fest.length === 0);
     const vertreten = roh(29);
     const papa = L.profilText({ name: 1, maehne: 3, magien: [0, 2, 4], fort: L.leerFort() });
     const spaeter = L.leerFort().map((l, n) => l.map((_, e) => (n === 2 && e === 0 ? 2 : 0)));
@@ -3718,27 +3740,63 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
         && [...Array(3000)].every((_, i) => { const n = R.parcours({ e: 2, saat: i * 104729 + 3, schwer: false, magien: MAGIEN[0] }); return n.eisen.length <= 30 && n.spruenge.length <= 30; }));
     }
 
+    // Lorenfahrt, Schatzsee und Drachenflug: Jede Strecke geht auf, und jede
+    // Figur hat auf jeder Strecke etwas zu tun.
+    const F = eiKasten?.EinhornFahrt?.regeln;
+    pruefe("Einhorninsel: Die Fahrten geben ihre Regeln zum Prüfen her", typeof F?.seeSchritt === "function");
+    if (F) {
+      const schlecht = [];
+      let strecken = 0;
+      for (let saat = 1; saat <= 40; saat += 1) for (const e of [0, 1, 2]) for (const schwer of [false, true]) {
+        strecken += 2;
+        const m = F.mineStrecke({ e, saat: saat * 7919, schwer });
+        const h = m.hindernisse;
+        // Wer rechtzeitig drückt, kommt durch; und bis zum nächsten ist man wieder unten.
+        const geht = h.every((t) => F.klappt(t, F.LUFT / 2, F.DUCKT / 2) && !F.klappt(t, 99, -1));
+        const platz = h.every((t, i) => !i || (t.x - h[i - 1].x) / m.tempo > Math.max(F.LUFT, F.DUCKT) + 0.35);
+        if (!geht || !platz || ![0, 1].every((f) => h.filter((t) => t.fuer === f || t.fuer === 2).length > 2)) schlecht.push(`Mine ${e} ${saat}`);
+        const d = F.drachenStrecke({ e, saat: saat * 7919, schwer, magien: MAGIEN[saat % 3] });
+        const ringe = [0, 1].map((f) => d.ringe.filter((t) => t.fuer === f));
+        const eng = ringe.some((l) => l.some((t, i) => i && Math.hypot(t.x - l[i - 1].x, t.y - l[i - 1].y) / ((t.d - l[i - 1].d) / d.tempo) > 2.2));
+        if (eng || ringe.some((l) => l.length < 4 || l.some((t) => Math.abs(t.x) > 0.95 || Math.abs(t.y) > 0.75)) || d.mauern.some((t) => !MAGIEN[saat % 3][t.fuer].includes(t.m))) schlecht.push(`Drachen ${e} ${saat}`);
+      }
+      pruefe(`Einhorninsel: Jede Lorenfahrt und jeder Drachenflug geht auf, und beide haben zu tun (${strecken} Strecken)${schlecht.length ? ` – nicht: ${schlecht.slice(0, 5).join(", ")}` : ""}`, schlecht.length === 0);
+      const zeiten = [];
+      const gestrandet = [];
+      for (let e = 0; e < 4; e += 1) for (const schwer of [false, true]) for (let saat = 1; saat <= 10; saat += 1) {
+        const W = F.seeBauen({ e, saat: saat * 7919, schwer });
+        let zeit = 0;
+        while (!W.fertig && zeit < 300) { zeit += 0.05; F.seeSchritt(W, { ...seeKurs(F, W), feuer: true }, 0.05); W.ereignisse.length = 0; }
+        if (W.fertig) zeiten.push(zeit); else gestrandet.push(`${F.BUCHT[e].art} ${saat}`);
+      }
+      pruefe(`Einhorninsel: Jeder Schatzsee ist zu schaffen (längste Fahrt ${Math.round(Math.max(...zeiten))} s)${gestrandet.length ? ` – nicht: ${gestrandet.join(", ")}` : ""}`, gestrandet.length === 0 && zeiten.length === 80);
+    }
+
     // Die Sattlerei: Jede Ware passt zur Tracht und ist irgendwann zu haben.
     const GR = eiKasten?.EinhornStall?.GRUPPEN || [];
     const waren = GR.flatMap((g) => g.waren.map(([preis, ab], i) => ({ g: g.id, nr: i + 1, preis, ab })));
-    const maxSterne = L.alleSterne(L.leerFort().map((l) => l.map(() => 3)));
-    const unfair = waren.filter((w) => !(w.preis >= 0 && w.preis <= 100) || !(typeof w.ab === "number" ? w.ab <= maxSterne * 0.6 : L.WELTEN[w.ab?.ort]));
-    pruefe(`Einhorninsel: ${waren.length} Waren in der Sattlerei, alle zu haben${unfair.length ? ` – nicht: ${unfair.map((w) => w.g + w.nr).join(", ")}` : ""}`, waren.length > 80 && unfair.length === 0);
+    const [max1, max2] = [L.sterneMoeglich(1), L.sterneMoeglich(2)];
+    const unfair = waren.filter((w) => !(w.preis >= 0 && w.preis <= 150) || !(typeof w.ab === "number" ? w.ab <= max1 * 0.6 : w.ab?.neu !== undefined ? w.ab.neu <= max2 * 0.6 : L.WELTEN[w.ab?.ort]));
+    pruefe(`Einhorninsel: ${waren.length} Waren in der Sattlerei, alle zu haben${unfair.length ? ` – nicht: ${unfair.map((w) => w.g + w.nr).join(", ")}` : ""}`, waren.length > 180 && unfair.length === 0);
+    const geschenke = Object.entries(eiKasten?.EinhornStall?.GESCHENK || {});
+    pruefe(`Einhorninsel: Jeder Ort der Geheimen Insel schenkt etwas, das es in der Sattlerei gibt (${geschenke.length})`, geschenke.length === L.orte(2).length && geschenke.every(([n, w]) => L.WELTEN[n].land === 2 && waren.some((x) => x.g + x.nr === w)));
     const falschViele = GR.filter((g) => g.teil >= 0 && (L.TRACHT[g.teil] !== g.id || g.waren.length !== L.TRACHT_BIS[g.teil]));
     pruefe(`Einhorninsel: Jede Ware hat ihren Platz im Aussehen, das über die Leitung geht${falschViele.length ? ` (${falschViele.map((g) => g.id).join(", ")})` : ""}`, falschViele.length === 0);
 
     // Die Karten der freien Welt, von zwei geduldigen Automaten durchlaufen.
     const lauf = await EI_AUTOMAT;
     const kartenDa = new Set(L.WELTEN.flatMap((w) => w?.karten || []));
-    pruefe(`Einhorninsel: Auf jeder Karte ist alles zu erreichen${lauf?.fehlt.length ? ` – nicht: ${lauf.fehlt.slice(0, 5).join(", ")}` : ""}`, lauf && lauf.karten === kartenDa.size + 1 && lauf.fehlt.length === 0);
+    pruefe(`Einhorninsel: Auf jeder Karte ist alles zu erreichen${lauf?.fehlt.length ? ` – nicht: ${lauf.fehlt.slice(0, 5).join(", ")}` : ""}`, lauf && lauf.karten === kartenDa.size + 2 && lauf.fehlt.length === 0);
     pruefe(`Einhorninsel: Jede Karte geht auf, bei Tag und bei Mondlicht, wie auch immer die Magien verteilt sind (${lauf?.laeufe} Läufe)${lauf?.haengt.length ? ` – hängt: ${lauf.haengt.slice(0, 5).join(", ")}` : ""}`, lauf && lauf.laeufe >= kartenDa.size * 2 && lauf.haengt.length === 0);
 
     pruefe(`Einhorninsel: Auch aus der freien Welt gehen nur Ziffern und Trenner über die Leitung${lauf?.leitung.length ? ` – falsch: ${lauf.leitung[0]}` : ""}`, lauf?.leitung.length === 0);
 
     // Jeder Satz, den das Spiel aus Teilen zusammensetzt, ist da.
-    const MN = ["licht", "pflanzen", "eis", "wasser", "feuer", "sturm"];
+    const MN = ["licht", "pflanzen", "eis", "wasser", "feuer", "sturm", "regenbogen"];
     const braucht = [...MN.flatMap((m, i) => [`t_${m}`, `t_du${m}`, `magie${i}`, `zauber${i}`]), ...[...kartenDa].map((x) => `z_${x}`), "z_ritt0", "z_ritt1", "z_ritt2",
-      ...[...Array(L.NAMEN)].map((_, i) => `name${i + 1}`), ...[...Array(L.ANZAHL)].map((_, i) => `titel${i + 1}`), ...[...Array(L.TURM)].map((_, i) => `zu${i + 1}`), ...[1, 2, 3].flatMap((x) => [`sterne${x}`, `ritt${x}`]), ...[1, 2, 3, 4, 5].map((x) => `glanz${x}`), ...[...Array(L.ZUTATEN)].map((_, i) => `zutat${i}`)];
+      ...[...Array(L.NAMEN)].map((_, i) => `name${i + 1}`), ...[...Array(L.ANZAHL)].map((_, i) => `titel${i + 1}`), ...[...Array(L.ANZAHL)].map((_, i) => `zu${i + 1}`).filter((x) => x !== `zu${L.REITPLATZ}`), ...[1, 2, 3].flatMap((x) => [`sterne${x}`, `ritt${x}`]), ...[1, 2, 3, 4, 5, 6, 7, 8].map((x) => `glanz${x}`), ...[...Array(L.ZUTATEN)].map((_, i) => `zutat${i}`),
+      ...L.WELTEN.flatMap((w, n) => (w?.land === 2 && !w.karten ? [...Array(L.etappen(n))].map((_, e) => `z_${w.id}${e}`) : [])), ...GR.map((g) => `p_${g.id}`).filter((x) => x !== "p_deko"),
+      "tf_mine", "tf_bucht", "tf_drachen", "blume0", "blume1", "blume2", "zusterne", "zufertig2", "sternzu", "bruecke0", "brueckezu", "brueckeda", "brueckeauf", "brueckeheim", "begleiterda", "t_sprung", "t_ring", "t_netz", "t_kerker", "t_gefangen"];
     const stumm = braucht.filter((id) => !T.TEXTE[id]);
     pruefe(`Einhorninsel: Kein zusammengesetzter Satz fehlt${stumm.length ? ` (${stumm.join(", ")})` : ""}`, stumm.length === 0);
 

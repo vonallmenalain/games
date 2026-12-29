@@ -14,11 +14,12 @@ import vm from "node:vm";
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ORDNER = path.join(WURZEL, "bilder", "einhorninsel");
 const LISTE = path.join(ORDNER, "stimme.json");
-// Wer spricht: die Erzählerin, Funkel, Graumel.
+// Wer spricht: die Erzählerin, Funkel und Lumi, Graumel, die Königin der Nacht.
 export const STIMMEN = {
   e: { name: "de-DE-Chirp3-HD-Sulafat", tempo: 0.96 },
   f: { name: "de-DE-Chirp3-HD-Leda", tempo: 1.02 },
   g: { name: "de-DE-Chirp3-HD-Enceladus", tempo: 0.92 },
+  k: { name: "de-DE-Chirp3-HD-Gacrux", tempo: 1 },
 };
 
 export function texteLesen() {

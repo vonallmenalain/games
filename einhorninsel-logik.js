@@ -589,16 +589,23 @@
     },
   };
 
+  // Die Knobelorte der Geheimen Insel stehen in einhorninsel-geheim.js.
+  const geheim = window.EinhornGeheim({ ganz, mischen, bis });
+
   // ==========================================================================
-  // Die zwölf Orte der Insel
+  // Die zwölf Orte der Insel – und die dreizehn der Geheimen Insel
   // ==========================================================================
   /*
    * welt: frei herumlaufen auf einer Karte (einhorninsel-karten.js).
    * aufgabe: zu zweit knobeln, jede sieht etwas anderes.
    * parcours: springen auf dem Reitplatz.
+   * fahrt: zusammen unterwegs, in Echtzeit (einhorninsel-fahrt.js).
+   * bruecke: über den Regenbogen auf die andere Insel. Sie zählt keine
+   * Sterne, merkt sich aber, ob man schon einmal drüben war.
    * ab: so viele Sterne braucht es, bis der Ort offen ist · nach: diese Orte
    * müssen ganz geschafft sein. scripts/pruefen.mjs rechnet nach, dass man
-   * mit einem Stern je Etappe überall hinkommt.
+   * mit einem Stern je Etappe überall hinkommt. Jede Insel zählt für sich:
+   * land 1 ist die Einhorninsel, land 2 die Geheime Insel dahinter.
    */
   const WELTEN = [
     null,
@@ -614,9 +621,28 @@
     { id: "schloss", art: "aufgabe", regeln: schloss, ab: 31 },
     { id: "turm", art: "welt", karten: ["turm1", "turm2", "turm3"], ab: 0, nach: [1, 4, 6, 8, 9, 10], stein: 0 },
     { id: "reitplatz", art: "parcours", ab: 4 },
+    { id: "bruecke", art: "bruecke", land: 0, ab: 0 },
+    { id: "fluester", art: "welt", karten: ["fluester1", "fluester2", "fluester3"], land: 2, ab: 0 },
+    { id: "raeuber", art: "welt", karten: ["raeuber1", "raeuber2", "raeuber3", "raeuber4"], land: 2, ab: 3 },
+    { id: "baecker", art: "aufgabe", regeln: geheim.baecker, land: 2, ab: 0 },
+    { id: "grotte", art: "aufgabe", regeln: geheim.musik, land: 2, ab: 6 },
+    { id: "dorf", art: "welt", karten: ["dorf1", "dorf2", "dorf3"], land: 2, ab: 10 },
+    { id: "burg", art: "welt", karten: ["burg1", "burg2", "burg3", "burg4"], land: 2, ab: 14 },
+    { id: "mine", art: "fahrt", zahl: 3, land: 2, ab: 18 },
+    { id: "zucker", art: "welt", karten: ["zucker1", "zucker2", "zucker3"], land: 2, ab: 22 },
+    { id: "palast", art: "aufgabe", regeln: geheim.spiegel, land: 2, ab: 26 },
+    { id: "garten", art: "welt", karten: ["garten1", "garten2", "garten3"], land: 2, ab: 30 },
+    { id: "bucht", art: "fahrt", zahl: 4, land: 2, ab: 34 },
+    { id: "drachen", art: "fahrt", zahl: 3, land: 2, ab: 38 },
+    { id: "sternschloss", art: "welt", karten: ["stern1", "stern2", "stern3", "stern4"], land: 2, ab: 40, nach: [14, 15, 18, 19, 21, 23] },
   ];
+  WELTEN.forEach((w, n) => { if (w && w.land === undefined) w.land = 1; if (w) w.n = n; });
   const ANZAHL = WELTEN.length - 1;
-  const etappen = (n) => WELTEN[n].karten?.length || WELTEN[n].regeln?.etappen || 3;
+  const ALT = 12;               // die Orte der ersten Insel, so wie sie im Zug V… stehen
+  const BRUECKE = 13;
+  const STERNSCHLOSS = 26;
+  const RAEUBER = 15;           // dort lernen beide die siebte Magie
+  const etappen = (n) => (n === BRUECKE ? 1 : WELTEN[n].karten?.length || WELTEN[n].regeln?.etappen || WELTEN[n].zahl || 3);
   const TURM = 11;
   const REITPLATZ = 12;
   const nummer = (id) => WELTEN.findIndex((w) => w?.id === id);
@@ -625,21 +651,49 @@
   const leerFort = () => WELTEN.map((w, n) => (w ? Array(etappen(n)).fill(0) : []));
   const leerMond = () => WELTEN.map(() => 0);
   const sterneVon = (fort, n) => fort[n].reduce((a, b) => a + b, 0);
-  const alleSterne = (fort) => fort.reduce((s, _, n) => s + (n ? sterneVon(fort, n) : 0), 0);
+  const orte = (land) => bis(ANZAHL).map((i) => i + 1).filter((n) => WELTEN[n].land === land);
+  const alleSterne = (fort, land = 1) => orte(land).reduce((s, n) => s + sterneVon(fort, n), 0);
+  const sterneGesamt = (fort) => alleSterne(fort, 1) + alleSterne(fort, 2);
+  const sterneMoeglich = (land = 1) => orte(land).reduce((s, n) => s + etappen(n) * 3, 0);
   const fertig = (fort, n) => fort[n].every((x) => x > 0);
-  const offen = (fort, n) => (WELTEN[n].nach || []).every((x) => fertig(fort, x)) && alleSterne(fort) >= WELTEN[n].ab;
+  const voll = (fort, n) => fort[n].every((x) => x === 3);
+  // Über den Regenbogen kommt, wer auf der ersten Insel alle Sterne hat –
+  // und wer schon einmal drüben war.
+  const drueben = (fort) => fort[BRUECKE][0] > 0;
+  function offen(fort, n) {
+    const w = WELTEN[n];
+    if (n === BRUECKE) return drueben(fort) || alleSterne(fort, 1) >= sterneMoeglich(1);
+    return (w.land === 1 || drueben(fort)) && (w.nach || []).every((x) => fertig(fort, x)) && alleSterne(fort, w.land) >= w.ab;
+  }
   const etappeOffen = (fort, n, e) => offen(fort, n) && (e === 0 || fort[n][e - 1] > 0 || fort[n][e] > 0);
   // Wie sehr die Einhörner schon leuchten: mit jedem ganz geschafften Ort.
   const GLANZ = [1, 3, 5, 8, 11];
-  const glanz = (fort) => { const zahl = bis(ANZAHL).filter((i) => fertig(fort, i + 1)).length; return GLANZ.filter((x) => zahl >= x).length; };
+  const GLANZ2 = [3, 8, 13];    // die Stufen sechs bis acht: Orte der Geheimen Insel
+  const zahlFertig = (fort, land) => orte(land).filter((n) => fertig(fort, n)).length;
+  const glanz = (fort) => { const a = zahlFertig(fort, 1); const b = zahlFertig(fort, 2); return GLANZ.filter((x) => a >= x).length + GLANZ2.filter((x) => b >= x).length; };
+  // Die siebte Magie, der Regenbogen: Beide können sie, sobald der
+  // Räuberwald geschafft ist – auf beiden Inseln.
+  const siebte = (fort) => fertig(fort, RAEUBER);
+  // Wohin es als Nächstes geht: ein offener Ort, der noch nicht geschafft
+  // ist, dann einer, dem noch Sterne fehlen, dann der Regenbogen. 0 = nichts.
+  function naechster(fort, land = 1) {
+    const l = orte(land);
+    const haupt = l.filter((n) => n !== REITPLATZ);
+    return haupt.find((n) => offen(fort, n) && !fertig(fort, n)) || l.find((n) => offen(fort, n) && !voll(fort, n)) || (land === 1 && !drueben(fort) && offen(fort, BRUECKE) ? BRUECKE : 0);
+  }
 
-  // --- Was ein Einhorn trägt: zehn Zeichen -----------------------------------
-  const TRACHT = ["fell", "muster", "sattel", "decke", "kopf", "fluegel", "band", "zaum", "schweif", "spur"];
-  const TRACHT_BIS = [11, 6, 6, 7, 10, 5, 7, 5, 1, 7];
+  // --- Was ein Einhorn trägt: zehn Zeichen, dazu Begleiter und Horn -----------
+  const TRACHT = ["fell", "muster", "sattel", "decke", "kopf", "fluegel", "band", "zaum", "schweif", "spur", "begleiter", "horn"];
+  const TRACHT_BIS = [16, 10, 12, 11, 22, 11, 10, 8, 4, 11, 13, 7];
+  const TRACHT_ALT = 10;        // so viele stehen im Zug A… und im Spielstand V…
   const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   const zahlVon = (z) => ALPHABET.indexOf(z);
-  const ausText = (aus = []) => TRACHT.map((_, i) => ALPHABET[Math.min(TRACHT_BIS[i], Math.max(0, Number(aus[i]) || 0))]).join("");
-  const ausLesen = (text) => { const l = [...text].map(zahlVon); return l.length === 10 && l.every((x, i) => x >= 0 && x <= TRACHT_BIS[i]) ? l : null; };
+  const zeichenFuer = (aus, i) => ALPHABET[Math.min(TRACHT_BIS[i], Math.max(0, Number(aus?.[i]) || 0))];
+  const ausText = (aus = []) => bis(TRACHT_ALT).map((i) => zeichenFuer(aus, i)).join("");
+  const ausLesen = (text) => { const l = [...text].map(zahlVon); return l.length === TRACHT_ALT && l.every((x, i) => x >= 0 && x <= TRACHT_BIS[i]) ? l : null; };
+  const mehrText = (aus = []) => bis(TRACHT.length - TRACHT_ALT).map((i) => zeichenFuer(aus, TRACHT_ALT + i)).join("");
+  const mehrLesen = (text) => { const l = [...text].map(zahlVon); return l.length === TRACHT.length - TRACHT_ALT && l.every((x, i) => x >= 0 && x <= TRACHT_BIS[TRACHT_ALT + i]) ? l : null; };
+  const leerAus = () => Array(TRACHT.length).fill(0);
 
   /*
    * Der Spielstand eines Geräts in einem Zug: Name, Mähne, Magien, je Ort
@@ -648,22 +702,46 @@
    */
   function profilText({ name = 0, maehne = 0, magien = [], fort = leerFort(), mond = leerMond(), aus = [] }) {
     let t = ALPHABET[name] + ALPHABET[maehne] + ALPHABET[magien.reduce((x, m) => x | (1 << m), 0)];
-    for (let n = 1; n <= ANZAHL; n += 1) { let x = 0; fort[n].forEach((v, e) => { x |= (v & 3) << (e * 2); }); t += ALPHABET[x & 63] + ALPHABET[x >> 6]; }
-    for (let n = 1; n <= ANZAHL; n += 1) t += ALPHABET[mond[n] & 63];
+    for (let n = 1; n <= ALT; n += 1) t += sterneText(fort[n]);
+    for (let n = 1; n <= ALT; n += 1) t += ALPHABET[mond[n] & 63];
     return `V${t}${ausText(aus)}`;
   }
-  const PROFIL_LANG = 3 + ANZAHL * 3 + 10;
+  const sterneText = (liste) => { const x = liste.reduce((a, v, e) => a | ((v & 3) << (e * 2)), 0); return ALPHABET[x & 63] + ALPHABET[x >> 6]; };
+  const sterneLesen = (liste, zwei) => { const x = zahlVon(zwei[0]) | (zahlVon(zwei[1]) << 6); return liste.map((_, e) => (x >> (e * 2)) & 3); };
+  const PROFIL_LANG = 3 + ALT * 3 + 10;
   function profilLesen(code) {
     const t = code.slice(1);
     if (code[0] !== "V" || t.length !== PROFIL_LANG || [...t].some((z) => zahlVon(z) < 0)) return null;
     const maske = zahlVon(t[2]);
-    const p = { name: Math.min(NAMEN, zahlVon(t[0])), maehne: Math.min(REGENBOGEN, zahlVon(t[1])), magien: bis(MAGIEN).filter((m) => maske & (1 << m)), fort: leerFort(), mond: leerMond(), aus: ausLesen(t.slice(-10)) || Array(10).fill(0) };
+    const p = { name: Math.min(NAMEN, zahlVon(t[0])), maehne: Math.min(MAEHNE_BIS, zahlVon(t[1])), magien: bis(MAGIEN).filter((m) => maske & (1 << m)), fort: leerFort(), mond: leerMond(), aus: ausLesen(t.slice(-10)) || Array(TRACHT_ALT).fill(0) };
     if (p.magien.length !== 3) p.magien = [];
-    for (let n = 1; n <= ANZAHL; n += 1) {
-      const x = zahlVon(t[1 + n * 2]) | (zahlVon(t[2 + n * 2]) << 6);
-      p.fort[n] = p.fort[n].map((_, e) => (x >> (e * 2)) & 3);
-      p.mond[n] = zahlVon(t[2 + ANZAHL * 2 + n]) & ((1 << etappen(n)) - 1);
+    for (let n = 1; n <= ALT; n += 1) {
+      p.fort[n] = sterneLesen(p.fort[n], t.slice(1 + n * 2, 3 + n * 2));
+      p.mond[n] = zahlVon(t[2 + ALT * 2 + n]) & ((1 << etappen(n)) - 1);
     }
+    return p;
+  }
+  /*
+   * Was die Geheime Insel dazu bringt, steht in einem eigenen Zug (O…), der
+   * vor dem Spielstand V… auf den Tisch kommt: wo man zuletzt war und ob
+   * die Brücke schon steht, je Ort zwei Zeichen Sterne und eines für den
+   * Mond, dazu Begleiter und Horn. Ein Gerät mit einer älteren Fassung
+   * versteht ihn nicht und spielt einfach auf der ersten Insel weiter.
+   */
+  const NEU = orte(2);
+  function insel2Text({ land = 1, fort = leerFort(), mond = leerMond(), aus = [] }) {
+    return `O${ALPHABET[(land === 2 ? 1 : 0) | (drueben(fort) ? 2 : 0)]}${NEU.map((n) => sterneText(fort[n]) + ALPHABET[mond[n] & 63]).join("")}${mehrText(aus)}`;
+  }
+  const INSEL2_LANG = 1 + NEU.length * 3 + TRACHT.length - TRACHT_ALT;
+  function insel2Lesen(code) {
+    const t = code.slice(1);
+    if (code[0] !== "O" || t.length !== INSEL2_LANG || [...t].some((z) => zahlVon(z) < 0)) return null;
+    const p = { land: zahlVon(t[0]) & 1 ? 2 : 1, fort: leerFort(), mond: leerMond(), aus: mehrLesen(t.slice(1 + NEU.length * 3)) || Array(TRACHT.length - TRACHT_ALT).fill(0) };
+    if (zahlVon(t[0]) & 2) p.fort[BRUECKE][0] = 3;
+    NEU.forEach((n, i) => {
+      p.fort[n] = sterneLesen(p.fort[n], t.slice(1 + i * 3, 3 + i * 3));
+      p.mond[n] = zahlVon(t[3 + i * 3]) & ((1 << etappen(n)) - 1);
+    });
     return p;
   }
 
@@ -677,7 +755,9 @@
    * R<ort>-<etappe>-<mond> rufen, J ja, C nein ·
    * P Magien neu verteilen · A… Aussehen · Q alles offen (Adminbereich) ·
    * E<etappe>-<sterne>-<hufeisen> eine Karte ist geschafft ·
-   * S<etappe>-<fehler>-<hufeisen> über den Parcours (jede für sich)
+   * S<etappe>-<fehler>-<hufeisen> über den Parcours (jede für sich) ·
+   * O… Spielstand der Geheimen Insel · B… Begleiter und Horn ·
+   * L<takt> über den Regenbogen gelaufen
    *
    * Niemand bleibt hängen, weil die andere fehlt: Wo sonst beide fertig sein
    * müssen (Spielstand, Name und Mähne, Magien), geht es mit K auch allein
@@ -687,6 +767,10 @@
   const NAMEN = 12;
   const MAEHNEN = 7;            // 1 bis 7; die Regenbogenmähne (8) gibt es nach dem Schloss
   const REGENBOGEN = 8;
+  // Die Mähnen der Geheimen Insel: jede gehört zu einem Ort, der geschafft ist.
+  const MAEHNE_ORT = { 8: 10, 9: 14, 10: 16, 11: 15, 12: 22, 13: 25, 14: STERNSCHLOSS };
+  const MAEHNE_BIS = 14;
+  const maehneDa = (fort, n) => n >= 1 && n <= MAEHNE_BIS && (n <= MAEHNEN || fertig(fort, MAEHNE_ORT[n]));
   const NEU_AB = 5000;          // Zeichen: Dann beginnt auf der Insel eine frische Partie.
   const seitenVon = (id) => (window.EinhornTexte?.GESCHICHTEN?.[id] || []).length;
   const andrer = (sitz) => (sitz === "a" ? "b" : "a");
@@ -697,9 +781,9 @@
 
   function anfang(saat, stufe) {
     return {
-      saat: Number(saat) >>> 0, allein: Boolean(stufe), alles: false,
-      phase: "profil", profil: { a: null, b: null },
-      figuren: { a: { name: 0, maehne: 0, aus: Array(10).fill(0) }, b: { name: 0, maehne: 0, aus: Array(10).fill(0) } },
+      saat: Number(saat) >>> 0, allein: Boolean(stufe), alles: false, land: 1,
+      phase: "profil", profil: { a: null, b: null }, insel2: { a: null, b: null },
+      figuren: { a: { name: 0, maehne: 0, aus: leerAus() }, b: { name: 0, maehne: 0, aus: leerAus() } },
       magien: { a: [], b: [] }, bereit: { a: false, b: false }, fort: leerFort(), mond: leerMond(),
       ersatz: { a: false, b: false }, vorMagien: null,
       takt: 0, g: null, seite: 0, w: 0, e: 0, m: 0, k: null, ergebnis: null, ruft: null, ende: null, zahl: 0, lang: 0,
@@ -718,12 +802,12 @@
   function etappeStart(s) {
     const w = WELTEN[s.w];
     const saat = (s.saat ^ Math.imul(s.w * 31 + s.e + 1 + s.takt * 101, 0x9e3779b1)) >>> 0;
-    const o = { magien: magienVon(s).map((l) => [...l]), schwer: s.m === 1 };
+    const o = { magien: magienVon(s).map((l) => [...l]), schwer: s.m === 1, siebte: siebte(s.fort) || s.alles };
     s.phase = "kapitel";
     s.g = null;
     s.ergebnis = null;
     if (w.art === "aufgabe") s.k = w.regeln.start(s.e, zufall(saat), o);
-    else s.k = { e: s.e, karte: w.karten?.[s.e] || null, saat, schwer: o.schwer, magien: o.magien, nr: 0, ritt: [null, null], geschafft: false };
+    else s.k = { e: s.e, karte: w.karten?.[s.e] || null, saat, ...o, nr: 0, ritt: [null, null], geschafft: false };
   }
   // Auf die Insel – oder, wenn die Liste lang geworden ist, erst in eine
   // neue Partie und dann auf die Insel.
@@ -770,7 +854,9 @@
     const { a, b } = s.profil;
     dazulegen(s, a);
     dazulegen(s, b);
-    for (const sitz of ["a", "b"]) { const p = s.profil[sitz]; s.figuren[sitz] = { name: p.name, maehne: p.maehne, aus: p.aus }; }
+    for (const sitz of ["a", "b"]) { const p = s.profil[sitz]; s.figuren[sitz] = { name: p.name, maehne: p.maehne, aus: [...p.aus, ...s.figuren[sitz].aus.slice(TRACHT_ALT)] }; }
+    // Wo es weitergeht: dort, wo man zuletzt war.
+    s.land = drueben(s.fort) ? s.insel2.a || s.insel2.b || 1 : 1;
     // Wer eröffnet hat, behält seine drei Magien, die andere nimmt den Rest.
     const vor = a.magien.length === 3 ? a.magien : b.magien.length === 3 ? bis(MAGIEN).filter((m) => !b.magien.includes(m)) : null;
     if (vor) s.magien = { a: vor, b: bis(MAGIEN).filter((m) => !vor.includes(m)) };
@@ -788,9 +874,20 @@
     const f = s.figuren[sitz];
     if (p.name) f.name = p.name;
     if (p.maehne) f.maehne = p.maehne;
-    f.aus = p.aus;
+    f.aus = [...p.aus, ...f.aus.slice(TRACHT_ALT)];
     if (s.phase === "wahl") s.bereit[sitz] = ganzeFigur(f);
     if (s.phase === "magie") s.bereit[sitz] = false;
+    return true;
+  }
+  // Der Spielstand der Geheimen Insel: einmal je Gerät, und noch einmal, wenn
+  // es unterdessen allein weitergekommen ist.
+  function insel2Legen(s, sitz, p) {
+    const erst = s.insel2[sitz] === null;
+    if (!erst && !(s.phase === "insel" && bringtMehr(s, p))) return false;
+    dazulegen(s, p);
+    if (!erst) return true;
+    s.insel2[sitz] = p.land;
+    s.figuren[sitz].aus = [...s.figuren[sitz].aus.slice(0, TRACHT_ALT), ...p.aus];
     return true;
   }
   const sterneNach = (fehler, drei, zwei) => (fehler <= drei ? 3 : fehler <= zwei ? 2 : 1);
@@ -813,7 +910,7 @@
   function werten(s) {
     const k = s.k;
     const art = WELTEN[s.w].id;
-    const sterne = art === "flug" ? sterneNach(k.fehler, 2, 6) : sterneNach(k.fehler, 1, 4);
+    const sterne = art === "flug" ? sterneNach(k.fehler, 2, 6) : sterneNach(k.fehler, ...(k.grenzen || [1, 4]));
     gewertet(s, sterne, 6 + (art === "flug" ? Math.min(12, k.ringe) : 0));
   }
 
@@ -838,6 +935,16 @@
     etappeStart(s);
   }
 
+  // Über den Regenbogen: Man ist auf der anderen Insel.
+  function hinueber(s) {
+    const erst = !drueben(s.fort);
+    s.fort[BRUECKE][0] = 3;
+    s.land = s.land === 2 ? 1 : 2;
+    s.takt += 1;
+    s.k = null;
+    if (erst) geschichte(s, `w${BRUECKE}nach`, () => zurInsel(s)); else zurInsel(s);
+  }
+
   function anwenden(s, zug) {
     const treffer = /^([ab])(.+)$/.exec(zug);
     if (!treffer || s.ende) return false;
@@ -845,6 +952,7 @@
     const code = treffer[2];
     const f = s.figuren[sitz];
     let t;
+    if (code[0] === "O" && code.length > 1) { const p = insel2Lesen(code); return Boolean(p) && insel2Legen(s, sitz, p); }
     if (s.phase === "profil") {
       const dort = andrer(sitz);
       if (code === "K") {
@@ -870,7 +978,9 @@
       return true;
     }
     t = /^A(.{10})$/.exec(code);
-    if (t) { const aus = ausLesen(t[1]); if (!aus || ausText(f.aus) === t[1]) return false; f.aus = aus; return true; }
+    if (t) { const aus = ausLesen(t[1]); if (!aus || ausText(f.aus) === t[1]) return false; f.aus = [...aus, ...f.aus.slice(TRACHT_ALT)]; return true; }
+    t = /^B(.{2})$/.exec(code);
+    if (t) { const aus = mehrLesen(t[1]); if (!aus || mehrText(f.aus) === t[1]) return false; f.aus = [...f.aus.slice(0, TRACHT_ALT), ...aus]; return true; }
     if (code === `W${s.takt}`) {
       if (s.phase === "geschichte") {
         s.takt += 1;
@@ -894,8 +1004,8 @@
       const frei = s.phase === "insel" || !s.bereit[sitz];
       t = /^N(\d{1,2})$/.exec(code);
       if (t) { const n = Number(t[1]); if (!frei || n < 1 || n > NAMEN || n === f.name) return false; f.name = n; return true; }
-      t = /^F(\d)$/.exec(code);
-      if (t) { const n = Number(t[1]); if (!frei || n < 1 || n > (fertig(s.fort, 10) ? REGENBOGEN : MAEHNEN) || n === f.maehne) return false; f.maehne = n; return true; }
+      t = /^F(\d{1,2})$/.exec(code);
+      if (t) { const n = Number(t[1]); if (!frei || !maehneDa(s.fort, n) || n === f.maehne) return false; f.maehne = n; return true; }
     }
     if (s.phase === "wahl") {
       if (code === "X") {
@@ -934,6 +1044,8 @@
       if (!t) return false;
       const [n, e, m] = t.slice(1).map(Number);
       if (!WELTEN[n] || e >= etappen(n)) return false;
+      // Jeder Ort steht auf seiner Insel; der Regenbogen verbindet beide.
+      if (n === BRUECKE ? m : WELTEN[n].land !== s.land) return false;
       if (!s.alles && !etappeOffen(s.fort, n, e)) return false;
       if (m && !s.alles && !s.fort[n][e]) return false;
       // Rufen beide dasselbe, ist man sich einig.
@@ -946,6 +1058,7 @@
     if (s.phase === "kapitel") {
       const w = WELTEN[s.w];
       if (s.ergebnis) return false;
+      if (w.art === "bruecke") { if (code !== `L${s.takt}`) return false; hinueber(s); return true; }
       if (w.art === "aufgabe") {
         if (!w.regeln.zug(s.k, figurVon(s, sitz), code)) return false;
         if (s.k.geschafft) werten(s);
@@ -955,7 +1068,7 @@
       if (!t || Number(t[2]) !== s.e) return false;
       const wert = Number(t[3]);
       const eisen = Math.min(150, Number(t[4]));
-      if (w.art === "welt") {
+      if (w.art !== "parcours") {
         if (t[1] !== "E" || wert < 1 || wert > 3) return false;
         s.k.geschafft = true;
         gewertet(s, wert, eisen);
@@ -989,8 +1102,9 @@
   const geht = (s, zug) => anwenden(kopie(s), zug);
 
   window.EinhornLogik = {
-    zufall, mischen, MAGIEN, WELTEN, ANZAHL, TURM, REITPLATZ, nummer, etappen, FORMEN, FARBEN, DINGE, FLUG, FLUG_X, DORF_X, MAUER_WEIT, HOEHEN, FLUG_MAX, SCHLOSS, TAL, PATIENTEN, MISCHUNG, NAMEN, MAEHNEN, REGENBOGEN, ZUTATEN,
-    TRACHT, TRACHT_BIS, ausText, ausLesen, profilText, profilLesen, leerFort, leerMond, sterneVon, alleSterne, fertig, offen, etappeOffen, glanz, GLANZ,
+    zufall, mischen, MAGIEN, WELTEN, ANZAHL, TURM, REITPLATZ, nummer, etappen, FORMEN, FARBEN, DINGE, FLUG, FLUG_X, DORF_X, MAUER_WEIT, HOEHEN, FLUG_MAX, SCHLOSS, TAL, PATIENTEN, MISCHUNG, NAMEN, MAEHNEN, MAEHNE_BIS, MAEHNE_ORT, maehneDa, REGENBOGEN, ZUTATEN,
+    BRUECKE, STERNSCHLOSS, RAEUBER, orte, naechster, drueben, siebte, geheim,
+    TRACHT, TRACHT_BIS, TRACHT_ALT, leerAus, ausText, ausLesen, mehrText, profilText, profilLesen, insel2Text, insel2Lesen, leerFort, leerMond, sterneVon, alleSterne, sterneGesamt, sterneMoeglich, fertig, voll, offen, etappeOffen, glanz, GLANZ, GLANZ2,
     stand, geht, anwenden, anfang, figurVon, sitzVon, ganzeFigur, seitenVon, magienVon,
     flug: { bis: flugBis, start: flugStart, schritt: flugSchritt, aktion: flugAktion },
     pfad: { nachbar: pfadNachbar, erreichbar: pfadErreichbar },
