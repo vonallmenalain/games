@@ -92,10 +92,10 @@
       while (s < bis - 1.25) {
         const D = g + teil(s), n = G.pfad.length;
         const q = vz * mischt(0.08, 0.33, D / 7) * (0.85 + 0.3 * z());
-        G.pfad.push({ s, q, w: mischt(0.25, 0.115, D / 13), D, nr: n });
+        G.pfad.push({ s, q, w: mischt(0.25, 0.13, D / 15), D, nr: n });
         // Zweimal dieselbe Seite kommt erst später vor.
         if (!(g > 1 && z() < 0.22)) vz = -vz;
-        s += mischt(1.28, 0.9, D / 9) * (0.92 + 0.16 * z()) * (art === 5 ? 1.18 : 1);
+        s += mischt(1.28, 0.9, D / 9) * (0.92 + 0.16 * z()) * (art === 5 ? 1.3 : 1);
         i += 1;
       }
       G.pfad.push({ s: bis, q: 0 });
@@ -141,10 +141,10 @@
         }
       });
       // Streugut: klein, weit genug neben dem Weg, je später, desto dichter
-      const dichte = art === 5 ? 1.5 : art === 1 ? 1.5 : art === 3 ? 0.7 : 1, menge = Math.round((bis - von - 3) * mischt(0.4, 2, g / 7) * dichte);
+      const dichte = art === 5 ? 1 : art === 1 ? 1.5 : art === 3 ? 0.7 : 1, menge = Math.round((bis - von - 3) * mischt(0.4, 1.7, g / 8) * dichte);
       for (let k = 0, v = 0; k < menge && v < menge * 6; v += 1) {
         const fs = von + 1.9 + z() * (bis - von - 3.2), fq = (z() - 0.5) * 1.1, r = 0.018 + 0.03 * z() * z(); const D = g + teil(fs);
-        if (!frei(fs, fq, mischt(0.23, 0.1, D / 8) + r) || voll(fs, fq, r + 0.05)) continue;
+        if (!frei(fs, fq, mischt(0.23, 0.12, D / 9) + r) || voll(fs, fq, r + 0.05)) continue;
         const lahm = D < 1 ? 0 : mischt(0.01, 0.055, D / 8); fels(fs, fq, r, { leicht: 1, vs: (z() - 0.5) * lahm, vq: (z() - 0.5) * lahm }); k += 1;
       }
       // Ein Komet quer durchs Bild: ab dem zweiten Durchgang, im Nebel und beim Mond
@@ -160,7 +160,7 @@
       const a = P[i - 1], b = P[i]; return a.q + (b.q - a.q) * weich((s - a.s) / (b.s - a.s));
     }
     const gVon = (s) => (s < K.ERSTES ? 0 : 1 + Math.floor((s - K.ERSTES) / K.LANG));
-    const tempoVon = (g, s) => { const D = g + (s - vonG(g)) / (vonG(g + 1) - vonG(g)); return (K.TEMPO + 0.4 * (1 - 1 / (1 + D / 7.5))) * 1; };
+    const tempoVon = (g, s) => { const D = g + (s - vonG(g)) / (vonG(g + 1) - vonG(g)); return K.TEMPO + 0.4 * (1 - 1 / (1 + D / 9)); };
 
     // -----------------------------------------------------------------------
     // Ein Lauf
@@ -242,9 +242,9 @@
       // Nahe am Rand läuft die Zeit langsamer.
       const rand = r - L.r, sollZ = 1 - 0.58 * L.m * (1 - weich((rand - 0.045) / 0.12)); S.z += (sollZ - S.z) * 0.25;
       const dt = DT * S.z; S.zeit += dt;
-      if (L.an) { L.t += dt; L.r = Math.min(K.RMAX, K.R0 + K.WUCHS * L.t + L.satt); }
+      if (L.an) { L.t += dt; L.r = Math.min(K.RMAX, K.R0 + K.WUCHS * mischt(0.45, 1, S.weitest / 11) * L.t + L.satt); }
       // --- das Schiff
-      const v0 = tempoVon(S.g, S.s), h = dt / 2, sog = K.SOG + L.t * mischt(K.SOG_T, K.SOG_T2, S.weitest / 60), altS = S.s, altQ = S.q;
+      const v0 = tempoVon(S.g, S.s), h = dt / 2, sog = mischt(0.52, K.SOG, S.weitest / 8) + L.t * mischt(K.SOG_T, K.SOG_T2, S.weitest / 60), altS = S.s, altQ = S.q;
       for (let i = 0; i < 2; i += 1) {
         let vv = S.vs * S.vs + S.vq * S.vq, v = wurzel(vv);
         if (L.m > 0) {
@@ -678,7 +678,7 @@ void main() {
       c.r = mix(c.r, a.r, bunt * .8); c.b = mix(c.b, b.b, bunt * .8); float v = E / max(l, 1e-4); v = v * v * v * v; float mu = min(1. / max(abs(1. - v), .16), 4.); c *= 1. + (mu - 1.) * .42 * bunt; c += vec3(1., .8, .55) * exp(-abs(l / E - 1.) * 16.) * .16;
     }
   }
-  c *= dunkel; c += licht * (.3 + c); c = mix(c, c * 1.4 + vec3(.85, .34, .1), clamp(heiss, 0., 1.) * .5) + vec3(1., .86, .7) * rand * 1.1;
+  c += licht * (.3 + c); c = mix(c, c * 1.4 + vec3(.85, .34, .1), clamp(heiss, 0., 1.) * .5) + vec3(1., .86, .7) * rand * 1.1; c *= dunkel;
   float gr = dot(c, vec3(.3, .59, .11)); c = mix(c, vec3(gr) * vec3(.82, .92, 1.12), uStim.x * .45); 
   c *= 1. - uStim.y * smoothstep(.3, 1.1, length(p - uLoch.xy)); c += uStim.z; c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 200.; o = vec4(c, 1.);
 }`;

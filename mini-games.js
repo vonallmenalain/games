@@ -858,8 +858,6 @@
     // Goliath: –
     // Riss: Zuschauen mit Figur – hier eintragen oder Zeile löschen
     // Riss: –
-    // Schwarzes Loch: Zuschauen mit Figur – hier eintragen oder Zeile löschen
-    // Schwarzes Loch: –
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
@@ -902,8 +900,9 @@
     // Goliath: –
     // Riss: Zuschauen Zug um Zug – hier eintragen oder Zeile löschen
     // Riss: –
-    // Schwarzes Loch: Zuschauen Zug um Zug – hier eintragen oder Zeile löschen
-    // Schwarzes Loch: –
+    // Schwarzes Loch: Die Züge sind Loch auf, ziehen und zu, a der Schritt (60 je Sekunde), b der Ort,
+    // c Nummer und Art – schwarzes-loch.js, meldeZug. Daraus entsteht derselbe Flug neu.
+    blackHole: { fassung: "z1" },
   };
 
   // Wie sich der Lauf eines Spiels anschauen lässt – oder null.
@@ -960,8 +959,7 @@
     // Goliath: –
     // Riss: live ohne Figur – hier eintragen oder Zeile löschen
     // Riss: –
-    // Schwarzes Loch: live ohne Figur – hier eintragen oder Zeile löschen
-    // Schwarzes Loch: –
+    blackHole: { zug: true },
   };
 
   // Die Farbe des Bereichs, dieselbe wie in der App: Gedächtnis violett,
