@@ -197,6 +197,8 @@ for (const s of SPIELE) {
   const quellen = ["himmelszauber.js", "himmelszauber-bild.js", "himmelszauber-flug.js"].map(lies).join("\n");
   const { SAETZE } = await import("./himmelszauber-stimme.mjs");
   for (const id of Object.keys(SAETZE)) pruefe(`Himmelszauber: der Satz s-${id}.mp3 liegt da`, da.has(`s-${id}.mp3`));
+  for (const [id, satz] of Object.entries(SAETZE)) pruefe(`Himmelszauber: «${satz}» ist ein ganzer Satz (ein einzelnes Wort nuschelt die Stimme)`, satz.trim().split(/\s+/).length >= 3);
+  for (const n of ["k-sturm-1", "k-sturm-2", "k-eis"]) pruefe(`Himmelszauber: der Klang ${n}.mp3 liegt da`, da.has(`${n}.mp3`));
   for (const [, id] of quellen.matchAll(/sprich\("([\w-]+)"/g)) pruefe(`Himmelszauber: der Satz «${id}» ist geschrieben`, id in SAETZE);
   for (const m of ["wasser", "sturm", "feuer", "eis", "regenbogen"]) {
     pruefe(`Himmelszauber: das Bild der Magie ${m} liegt da`, da.has(`magie-${m}.webp`));

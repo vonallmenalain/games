@@ -14,16 +14,17 @@ const ORDNER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", 
 const LISTE = path.join(ORDNER, "stimme.json");
 const STIMME = { name: "de-DE-Chirp3-HD-Sulafat", tempo: 0.98 };
 
+// Immer ganze Sätze: Ein einzelnes Wort («Eismagie!») nuschelt diese Stimme.
 export const SAETZE = {
   wer: "Wer möchtest du heute sein? Pegasus? Oder Einhorn?",
-  pegasus: "Pegasus!",
-  einhorn: "Einhorn!",
+  pegasus: "Du bist ein Pegasus!",
+  einhorn: "Du bist ein Einhorn!",
   magie: "Wähle zwei Magien aus!",
-  "m-wasser": "Wassermagie!",
-  "m-sturm": "Sturmmagie!",
-  "m-feuer": "Feuermagie!",
-  "m-eis": "Eismagie!",
-  "m-regenbogen": "Regenbogenmagie!",
+  "m-wasser": "Mit der Wasser-Magie spritzt du Wolken weg!",
+  "m-sturm": "Mit der Sturm-Magie bläst du alles weg!",
+  "m-feuer": "Mit der Feuer-Magie bringst du Wolken zum Schmelzen!",
+  "m-eis": "Mit der Eis-Magie kannst du Steine einfrieren!",
+  "m-regenbogen": "Mit der Regenbogenmagie machst du aus Wolken Zuckerwatte!",
   "z-wasser-1": "Der Wasserstrahl spritzt Wolken weg.",
   "z-wasser-2": "Die Riesenwelle spült Steine weg.",
   "z-wasser-3": "Die Wasserblase beschützt dich.",
@@ -35,7 +36,7 @@ export const SAETZE = {
   "z-feuer-3": "Die Feuerflügel beschützen dich.",
   "z-eis-1": "Der Schneezauber macht aus Wolken Schneeflocken.",
   "z-eis-2": "Einfrieren! Dann tun dir Steine nichts mehr.",
-  "z-eis-3": "Das Eisschild beschützt dich.",
+  "z-eis-3": "Der Eisschild beschützt dich.",
   "z-regenbogen-1": "Aus Wolken wird Zuckerwatte.",
   "z-regenbogen-2": "Am Regenbogenschild prallt alles ab.",
   "z-regenbogen-3": "Auf der Regenbogenbahn kann dir nichts passieren.",

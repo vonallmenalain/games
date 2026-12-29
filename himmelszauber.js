@@ -110,7 +110,7 @@
   function wahl() {
     const karten = Object.entries(B.TIERE).map(([id, name], i) => {
       const c = el("canvas", "hmz-tier-bild");
-      const k = el("button", `hmz-tier ist-${id}`, [c, el("span", "hmz-tier-name", name)], { "aria-label": name, tipp: () => { Z.tier = id; merken(); B.klang("auf"); B.sprich(id); k.classList.add("ist-gewaehlt"); window.setTimeout(() => { if (ansicht === "wahl") magie(); }, 620); } });
+      const k = el("button", `hmz-tier ist-${id}`, [c, el("span", "hmz-tier-name", name)], { "aria-label": name, tipp: () => { Z.tier = id; merken(); B.klang("auf"); B.sprich(id, ...(Z.magien.length < 2 ? ["magie"] : [])); k.classList.add("ist-gewaehlt"); window.setTimeout(() => { if (ansicht === "wahl") magie(true); }, 620); } });
       return { id, c, k, i, frames: null };
     });
     zeige("wahl", [
@@ -130,7 +130,8 @@
   }
 
   // --- 2. Zwei Magien und die Stufe -----------------------------------------------------
-  function magie() {
+  // «gesagt»: Der Satz dazu läuft schon und soll nicht abgeschnitten werden.
+  function magie(gesagt = false) {
     let gewaehlt = [...Z.magien];
     let zuletzt = gewaehlt[1] || gewaehlt[0] || null;
     const los = knopf("hmz-los", "Fliegen!", "los", () => { if (gewaehlt.length < 2) { B.klang("nein"); B.sprich("magie"); return; } Z.magien = gewaehlt; merken(); fliegen(); }, true);
@@ -141,7 +142,7 @@
         tipp: () => {
           if (gewaehlt.includes(m.id)) { gewaehlt = gewaehlt.filter((q) => q !== m.id); B.klang("tipp"); } else {
             // Eine dritte löst die ältere ab.
-            gewaehlt = [...gewaehlt, m.id].slice(-2); B.klang(m.id); B.sprich(`m-${m.id}`);
+            gewaehlt = [...gewaehlt, m.id].slice(-2); B.klang(m.id); B.sprich(m.id === "sturm" ? 850 : 450, `m-${m.id}`);
           }
           zuletzt = m.id; frisch();
         },
@@ -180,7 +181,9 @@
     ]);
     frisch();
     B.musikAn("musik-stall");
-    if (gewaehlt.length < 2) B.sprich("magie");
+    if (gewaehlt.length < 2 && !gesagt) B.sprich("magie");
+    // Klänge und Sätze der Magien gleich holen: Der erste Tipp soll klingen.
+    [...B.PROBEN, ...F.MAGIEN.map((m) => `s-m-${m.id}`)].forEach((n) => B.klangLaden(n));
     // Den Flug schon holen, während gewählt wird.
     B.ladeAlle([...F.alleBilder, ...B.namenFuer("flug", Z.tier, look())]);
   }

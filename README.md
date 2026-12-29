@@ -13496,7 +13496,12 @@ ausweichen oder sie wegzaubern.
   färbt Haar und Leder um und biegt die Flügel in Streifen. Neue Bilder unter
   altem Namen: `STAND` erhöhen.
 * **Die Stimme:** `scripts/himmelszauber-stimme.mjs` nimmt nur auf, was neu
-  ist (`GOOGLE_TTS_API_KEY` in der Umgebung).
+  ist (`GOOGLE_TTS_API_KEY` in der Umgebung). Immer ganze Sätze: Einzelne
+  Wörter wie «Eismagie!» nuschelt diese Stimme bis zur Unkenntlichkeit
+  (`pruefen.mjs` verlangt mindestens drei Wörter). Solange sie redet, treten
+  Musik und Klänge zurück; nach dem Tipp auf eine Magie kommt zuerst der
+  Klang, dann der Satz. Sturm und Eis sind aufgenommene Klänge (`k-….mp3`),
+  der Rest entsteht im Browser.
 
 ## Ohne Netz
 
