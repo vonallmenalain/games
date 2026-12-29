@@ -854,8 +854,6 @@
     // den beiden Schritten gelenkt wurde (0 bis 8), dazu 9 × wie die Fahrt endete und 36 × die Laibe
     // Ohne Bremsen: o1 zählte zehnmal so viele Punkte, die Fahrt ist dieselbe.
     noBrakes: { fassung: "o2", auch: ["o1"], eingabe: "c" },
-    // Goliath: Zuschauen mit Figur – hier eintragen oder Zeile löschen
-    // Goliath: –
     // Riss: Zuschauen mit Figur – hier eintragen oder Zeile löschen
     // Riss: –
     // Schwarzes Loch: Zuschauen mit Figur – hier eintragen oder Zeile löschen
@@ -898,8 +896,9 @@
     // Döner: Die Züge sind die Handgriffe, a der Schritt (60 je Sekunde), c Nummer und Handgriff –
     // doener.js, meldeZug. Aus Saat und Handgriffen entsteht derselbe Abend neu.
     kebabStand: { fassung: "z1" },
-    // Goliath: Zuschauen Zug um Zug – hier eintragen oder Zeile löschen
-    // Goliath: –
+    // Goliath: Die Züge sind die Linien, a der Schritt (60 je Sekunde), c Anfang und Ende in Weltpunkten,
+    // unter dem Strahl in engem Takt – goliath.js, meldeZug.
+    goliath: { fassung: "z1" },
     // Riss: Zuschauen Zug um Zug – hier eintragen oder Zeile löschen
     // Riss: –
     // Schwarzes Loch: Zuschauen Zug um Zug – hier eintragen oder Zeile löschen
@@ -956,8 +955,7 @@
     iceStock: { zug: true },
     signalBox: { zug: true },
     kebabStand: { zug: true },
-    // Goliath: live ohne Figur – hier eintragen oder Zeile löschen
-    // Goliath: –
+    goliath: { zug: true },
     // Riss: live ohne Figur – hier eintragen oder Zeile löschen
     // Riss: –
     // Schwarzes Loch: live ohne Figur – hier eintragen oder Zeile löschen

@@ -4422,9 +4422,10 @@ h2 {
 .gol-laden { position: absolute; left: 50%; top: 50%; width: min(300px, 62%); height: 4px; transform: translate(-50%, -50%); background: rgba(255, 255, 255, 0.16); overflow: hidden; }
 .gol-balken { height: 100%; background: #ff8a4a; transform-origin: left; transform: scaleX(var(--k, 0)); transition: transform 0.2s; }
 .gol-fehler { position: absolute; left: 50%; top: 50%; width: min(26em, 84%); margin: 0; transform: translate(-50%, -50%); color: #fff; text-align: center; }
-/* Der Name, wenn ein Koloss aufsteht: gross und dünn über den Wolken, dann weg. */
-.gol-name { position: absolute; left: 0; right: 0; bottom: 34%; opacity: 0; pointer-events: none; color: #fff; text-align: center; text-transform: uppercase; font-family: "Avenir Next", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif; font-weight: 300; font-size: clamp(26px, min(8.6vw, 11vh), 120px); line-height: 1; letter-spacing: 0.24em; text-indent: 0.24em; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55); }
-.gol-name.gol-an { animation: gol-name 2.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+/* Der Name, wenn ein Koloss aufsteht: dünn am unteren Rand, wo keine Kugel fliegt, dann weg. */
+.gol-name { position: absolute; left: 0; right: 0; bottom: max(3.2%, calc(var(--safe-bottom, 0px) + 8px)); opacity: 0; pointer-events: none; color: #fff; text-align: center; text-transform: uppercase; font-family: "Avenir Next", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif; font-weight: 300; font-size: min(5.6vh, calc(84vw / var(--n, 9) / 0.98)); line-height: 1; letter-spacing: 0.24em; text-indent: 0.24em; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55); }
+@media (min-aspect-ratio: 1/1) { .gol-name { left: 4.5vw; right: auto; bottom: 7%; text-align: left; text-indent: 0; font-size: min(9vh, 96px, calc(35vw / var(--n, 9) / 0.98)); } }
+.gol-name.gol-an { animation: gol-name 2.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes gol-name { 0% { opacity: 0; letter-spacing: 0.5em; } 22% { opacity: 1; letter-spacing: 0.26em; } 70% { opacity: 1; letter-spacing: 0.24em; } 100% { opacity: 0; letter-spacing: 0.22em; } }
 .gol-zahl { position: absolute; transform: translate(-50%, -50%); pointer-events: none; color: #fff; white-space: nowrap; font-family: "Avenir Next", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif; font-weight: 600; font-size: clamp(20px, 3.4vmin, 44px); line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.75), 0 0 2px rgba(0, 0, 0, 0.6); animation: gol-zahl 1.15s cubic-bezier(0.15, 0.8, 0.3, 1) both; }
 .gol-gross { font-size: clamp(30px, 6vmin, 78px); animation-duration: 1.7s; }

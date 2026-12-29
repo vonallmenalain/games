@@ -77,7 +77,7 @@
 
     // Wie schwer der wievielte Wurf ist. Auch ein Fehlschuss bringt den
     // nächsten Wurf und macht ihn schneller: Zögern hilft nicht.
-    const flug = (w) => Math.round(48 + 112 * Math.exp(-w / 23));
+    const flug = (w) => Math.max(20, Math.round(30 + 130 * Math.exp(-w / 31) - 0.35 * Math.max(0, w - 85)));
     const laden = (w) => Math.round(30 + 32 * Math.exp(-w / 24));
     const breit = (w) => 40 + 175 * (1 - Math.exp(-w / 13));
     const zielWinkel = (w) => 5.4 + 5.2 * Math.exp(-w / 22);
@@ -98,11 +98,11 @@
     // schliessen sich die Kerne und öffnen sich nur noch beim Ausholen.
     function art(S) {
       const r = Math.floor(S.nr / 3);
-      return { runde: r, zu: r >= 1, paar: r >= 1 || S.koloss === 0, tentakel: S.koloss === 1 ? (r ? 2 : 1) : 0, schlaege: S.koloss === 1 ? 1 + Math.min(2, r) : 0, prisma: S.koloss === 2, schild: S.koloss === 0, dreier: r >= 2 };
+      return { runde: r, zu: r >= 1, paar: S.koloss === 1 ? false : r >= 1 || S.koloss === 0, tentakel: S.koloss === 1 ? (r ? 2 : 1) : 0, schlaege: S.koloss === 1 ? 1 + Math.min(2, r) : 0, prisma: S.koloss === 2, schild: S.koloss === 0, dreier: r >= 2 };
     }
     function kolossHin(S) {
       S.koloss = S.nr % 3; S.phase = "auf"; S.seit = 0; S.kerne = kolossVon(S).kerne.map(() => ({ heil: true, offen: 0, seit: -999 })); S.heil = 4;
-      S.lader = []; S.kugeln = []; S.schild = null; S.tentakel = []; S.strahl = null; S.serie = 0; S.quelle = -1; S.paarDa = false; S.schildDa = false;
+      S.lader = []; S.kugeln = []; S.schild = null; S.tentakel = []; S.strahl = null; S.serie = 0; S.quelle = -1; S.paarDa = false; S.tentDa = 0; S.schildDa = false;
       melde(S, "auf", { nr: S.nr });
     }
 
@@ -112,12 +112,12 @@
       const A = art(S), l = heile(S), w = S.wurf; let frei = l.filter((i) => i !== S.quelle && !S.lader.some((q) => q.kern === i)); if (!frei.length) frei = l;
       const erst = S.serie === 0 && S.koloss === 0 ? 2 : -1; // der erste Wurf kommt mitten aus der Brust
       const k = erst >= 0 && S.kerne[erst].heil ? erst : frei[Math.floor(streu(S.saat, S.nr, S.serie, 1) * frei.length)];
-      let zahl = 1; if (A.paar && l.length >= 2 && (S.nr === 0 ? l.length === 2 && !S.paarDa : streu(S.saat, S.nr, S.serie, 2) < 0.2 + 0.1 * A.runde + 0.004 * w)) zahl = 2;
+      let zahl = 1; if (A.paar && l.length >= 2 && (S.nr === 0 ? l.length === 2 && w > 4 && !S.paarDa : streu(S.saat, S.nr, S.serie, 2) < 0.12 + 0.1 * A.runde + 0.004 * w)) zahl = 2;
       if (zahl === 2 && S.nr === 0) S.paarDa = true; if (S.wut >= 4) zahl = Math.max(zahl, S.wut >= 8 ? 3 : 2); // wer nur abwehrt, macht ihn wütend
       if (zahl === 2 && A.dreier && l.length >= 3 && streu(S.saat, S.nr, S.serie, 3) < 0.35) zahl = 3;
       const l2 = [k, ...frei.filter((i) => i !== k), ...l.filter((i) => i !== k && !frei.includes(i))].slice(0, zahl); while (l2.length < zahl) l2.push(l2[l2.length % l.length]); const abstand = Math.round(20 + 24 * Math.exp(-w / 40));
       l2.forEach((i, n) => {
-        const T = Math.max(40, Math.round(flug(w) * (zahl > 1 ? 1.14 : 1) * 0.94 ** Math.max(0, S.wut - 2))), b = breit(w), seite = streu(S.saat, S.nr, S.serie, 5 + n) * 2 - 1;
+        const T = Math.max(22, Math.round(flug(w) * (zahl > 1 ? 1.14 : 1) * 0.94 ** Math.max(0, S.wut - 2))), b = breit(w), seite = streu(S.saat, S.nr, S.serie, 5 + n) * 2 - 1;
         // Zwei zugleich kommen nie auf denselben Fleck: der eine links, der andere rechts.
         const x = zahl > 1 ? S.wx + (n % 2 ? -1 : 1) * (streu(S.saat, S.nr, S.serie, 4) < 0.5 ? 1 : -1) * (40 + (b - 40) * Math.abs(seite)) : S.wx + seite * b * (w < 2 ? 0.4 : 1);
         S.lader.push({ kern: i, ab: 0, dauer: laden(w) + n * abstand, T, ziel: Math.round(x), nr: S.serie, teil: n, zahl, prisma: A.prisma ? prismaOrt(S, i, x, n) : null });
@@ -175,7 +175,7 @@
       const T1 = S.tentakel.find((t) => t.kern === k.kern && t.leben > 0 && t.da >= 30), C = S.kerne[k.kern];
       if (!C.heil) { melde(S, "einschlag", { kugel: k, x: k.xz, y: k.yz, hoch: true, leer: true }); return false; }
       if (T1) { // Der Tentakel schlägt sie zurück – jeder Schlag kommt schneller
-        T1.leben -= 1; T1.seit = S.zeit; const b = breit(S.wurf); k.art = "hin"; k.t = 0; k.schlag += 1; k.T = Math.max(44, Math.round(flug(S.wurf) * 0.74 ** 1 * 0.94 ** k.schlag)); k.x0 = k.x; k.y0 = k.y; k.px = k.x; k.py = k.y; k.knick = null;
+        T1.leben -= 1; T1.seit = S.zeit; const b = breit(S.wurf); k.art = "hin"; k.t = 0; k.schlag += 1; k.T = Math.max(30, Math.round(flug(S.wurf) * 0.92 * 0.95 ** Math.min(5, k.schlag))); k.x0 = k.x; k.y0 = k.y; k.px = k.x; k.py = k.y; k.knick = null;
         k.xz = Math.round(S.wx + (streu(S.saat, S.nr, S.serie, 31, k.schlag) * 2 - 1) * b); k.yz = S.wy; k.g = 0; S.ballwechsel += 1; melde(S, "schlag", { kugel: k, tentakel: T1, ab: T1.leben <= 0 }); return true;
       }
       if (S.schild && S.schild.kern === k.kern && S.schild.t >= 34 && S.schild.t < S.schild.bis) { S.schild.seit = S.zeit; melde(S, "abprall", { kugel: k, kern: k.kern, was2: "arm" }); return false; }
@@ -205,8 +205,9 @@
       B.block = null; if (!an) return; const T = strahlLinie(S, B); B.block = T;
       if (!T) { B.brand = Math.min(1, B.brand + 1 / K.BRAND); B.glut = Math.max(0, B.glut - 1 / 300); if (B.brand >= 1) { ende(S, "strahl"); return; } } else {
         B.brand = Math.max(0, B.brand - 1 / 140); const [rx, ry] = spiegeln(T.dx, T.dy, T.linie), [kx, ky] = kernOrt(S, 4), n = Math.hypot(rx, ry) || 1; T.rx = rx / n; T.ry = ry / n; T.w = zwischen(rx, ry, kx - T.x, ky - T.y);
-        const tol = 7.2 - Math.min(2.6, S.nr * 0.3); T.voll = T.w < tol; if (T.voll) B.glut += 1 / K.GLUT; else B.glut = Math.max(0, B.glut - 1 / 260);
-        if (B.glut >= 1) { S.kerne[4].heil = false; S.kerne[4].seit = S.zeit; S.treffer += 1; const bonus = K.KOLOSS * (S.nr + 1); S.punkte += K.PUNKT + bonus; S.kolosse += 1; S.halt = 9; melde(S, "ausgebrannt", { kern: 4, punkte: K.PUNKT + bonus }); S.phase = "fall"; S.seit = 0; S.strahl = null; S.lader = []; S.kugeln = []; S.linien = []; S.halte = null; S.schild = null; S.tentakel = []; melde(S, "fall", { nr: S.nr }); return; }
+        const tol = 7.6 - Math.min(2.6, S.nr * 0.3) + 3 * Math.min(4, B.mal); // wer lange braucht, dem kommt er entgegen
+        T.voll = T.w < tol; if (T.voll) B.glut += 1 / K.GLUT; else B.glut = Math.max(0, B.glut - 1 / 260);
+        if (B.glut >= 1) { S.kerne[4].heil = false; S.kerne[4].seit = S.zeit; S.treffer += 1; const bonus = K.KOLOSS * (1 + Math.floor(S.nr / 3)); S.punkte += K.PUNKT + bonus; S.kolosse += 1; S.halt = 9; melde(S, "ausgebrannt", { kern: 4, punkte: K.PUNKT + bonus }); S.phase = "fall"; S.seit = 0; S.strahl = null; S.lader = []; S.kugeln = []; S.linien = []; S.halte = null; S.schild = null; S.tentakel = []; melde(S, "fall", { nr: S.nr }); return; }
       }
       if (B.t >= voll + K.BRENNEN) { B.t = K.SAMMELN - K.LUFT; B.mal += 1; B.an = false; B.block = null; melde(S, "strahlAus", {}); }
       if (r > 9) return;
@@ -230,9 +231,11 @@
       // Tentakel: einer (später zwei) wacht vor einem Kern
       if (A.tentakel) {
         for (const t of S.tentakel) t.da += 1; S.tentakel = S.tentakel.filter((t) => S.kerne[t.kern].heil && (t.leben > 0 || S.zeit - t.seit < 50));
-        if (S.serie >= (S.nr > 1 ? 1 : 2) && S.tentakel.length < Math.min(A.tentakel, S.heil) && S.zeit - (S.tentAb || 0) > 70) { const l = heile(S).filter((i) => !S.tentakel.some((t) => t.kern === i) && !S.kugeln.some((k) => k.kern === i && k.art === "rueck")); if (l.length) { S.tentNr = (S.tentNr || 0) + 1; const t = { kern: l[Math.floor(streu(S.saat, S.nr, S.tentNr, 43) * l.length)], leben: Math.max(1, A.schlaege - Math.floor(streu(S.saat, S.nr, S.tentNr, 44) * 2)), da: 0, seit: -99, nr: S.tentNr }; S.tentakel.push(t); S.tentAb = S.zeit; melde(S, "tentakel", { tentakel: t }); } }
+        if (S.serie >= (S.nr > 1 ? 1 : 2) && S.tentakel.length < Math.min(A.tentakel, S.heil) && S.tentDa < 3 + Math.min(3, A.runde) && S.zeit - (S.tentAb || 0) > 70) { const l = heile(S).filter((i) => !S.tentakel.some((t) => t.kern === i) && !S.kugeln.some((k) => k.kern === i && k.art === "rueck")); if (l.length) { S.tentNr = (S.tentNr || 0) + 1; S.tentDa += 1; const t = { kern: l[Math.floor(streu(S.saat, S.nr, S.tentNr, 43) * l.length)], leben: Math.max(1, A.schlaege - Math.floor(streu(S.saat, S.nr, S.tentNr, 44) * 2)), da: 0, seit: -99, nr: S.tentNr }; S.tentakel.push(t); S.tentAb = S.zeit; melde(S, "tentakel", { tentakel: t }); } }
       }
-      for (const L of [...S.lader]) { L.ab += 1; if (L.ab >= L.dauer) { S.lader = S.lader.filter((q) => q !== L); werfen(S, L); } }
+      // Beim Leviathan gehört ein Ballwechsel sich allein: Die nächste Kugel hält er so lange bereit.
+      const wartet = S.koloss === 1 && S.kugeln.length > 0;
+      for (const L of [...S.lader]) { if (wartet && L.ab >= L.dauer - 1) continue; L.ab += 1; if (L.ab >= L.dauer) { S.lader = S.lader.filter((q) => q !== L); werfen(S, L); } }
       for (const k of [...S.kugeln]) {
         k.t += 1; k.px = k.x; k.py = k.y; let fort = false;
         if (k.art === "hin") {
@@ -366,9 +369,9 @@
     zuletzt.set(id, ms); klang()?.ton?.(`goliath.${id}`, o);
   }
   const wo = (x) => kl((x - 960) / 700, -0.8, 0.8); // Ort im Stereobild
-  let klWelt = null, klWeltNr = -1, klStrahl = null;
+  let klWelt = null, klWeltNr = -1, klStrahl = null, klTrommel = null, trommelLaut = 0;
   const WELTTON = ["wind", "meer", "stille"];
-  function kulissenAus() { klWelt?.stop?.(); klStrahl?.stop?.(); klWelt = klStrahl = null; klWeltNr = -1; }
+  function kulissenAus() { klWelt?.stop?.(); klStrahl?.stop?.(); klTrommel?.stop?.(); klWelt = klStrahl = klTrommel = null; klWeltNr = -1; trommelLaut = 0; }
   function kulissenTakt(S) {
     if (state.demo || state.phase === "bereit" || state.stumm) return;
     if (S.koloss !== klWeltNr && state.phase !== "ende") { klWelt?.stop?.(); klWeltNr = S.koloss; klWelt = klang()?.kulisse?.(`goliath.${WELTTON[S.koloss]}`, { laut: 0.5 }) || null; }
@@ -376,6 +379,10 @@
     if (an && !klStrahl) klStrahl = klang()?.kulisse?.("goliath.strahl", { laut: 0.7 }) || null;
     if (!an && klStrahl) { klStrahl.stop?.(); klStrahl = null; }
     if (klStrahl) klStrahl.laut?.(0.55 + 0.35 * S.strahl.glut);
+    // Die Trommeln: fern am Anfang, mit jedem zerstörten Kern näher, still beim Zusammenbruch
+    if (!klTrommel) klTrommel = klang()?.kulisse?.("goliath.trommel", { laut: 0 }) || null;
+    const soll = S.aus || state.phase === "ende" || S.phase === "fall" ? 0 : S.phase === "auf" ? 0.25 : S.phase === "strahl" ? 1.15 : 0.4 + 0.15 * (4 - S.heil) + 0.1 * Math.min(2, S.nr);
+    if (Math.abs(soll - trommelLaut) > 0.02) { trommelLaut = soll; klTrommel?.laut?.(soll); }
   }
 
   // ---------------------------------------------------------------------------
@@ -391,7 +398,7 @@
       const oben = sanft(430, 60, ly); x *= 1 + 0.011 * P[6] * oben; y -= 5 * P[6] * oben;
       const k = sanft(1.3, 0.8, Math.hypot(lx / 66, (ly - 62) / 88));
       if (k > 0) { let hx = x, hy = y - 130, hz = z; [hx, hz] = drehe(hx, hz, P[7]); [hy, hz] = drehe(hy, hz, P[9]); [hx, hy] = drehe(hx, hy, P[8]); x = misch(x, hx, k); y = misch(y, hy + 130, k); z = misch(z, hz, k); }
-      const s = lx < 0 ? -1 : 1, gr = misch(128, 172, sanft(225, 300, ly)), a = sanft(gr - 12, gr + 12, Math.abs(lx)), w = s < 0 ? P[10] : P[11];
+      const s = lx < 0 ? -1 : 1, gr = misch(128, 172, sanft(225, 300, ly)), a = sanft(gr - 12, gr + 12, Math.abs(lx)) * sanft(684, 650, ly), w = s < 0 ? P[10] : P[11];
       if (teil) { const f = s < 0 ? P[12] : P[13], fall = s < 0 ? P[14] : P[15]; const [fx, fy] = drehe(x - s * 220.5, y - 322, f); x = s * 220.5 + fx; y = 322 + fy; z += 60 * Math.min(1, Math.abs(f)); y += fall; }
       const [ax, ay] = drehe(x - s * 187, y - 175, w); x = misch(x, s * 187 + ax, a); y = misch(y, 175 + ay, a);
     } else if (art === 1) {
@@ -467,15 +474,15 @@ ${RAUSCH}
 vec3 fluss(vec2 u,vec2 r,float t){ float a=fract(t),b=fract(t+.5); vec3 p=texture(uT,u+r*(a-.5)).rgb,q=texture(uT,u+r*(b-.5)).rgb; return mix(p,q,abs(a*2.-1.)); }
 void main(){ vec2 w=uA.xy+vec2(vU.x,1.-vU.y)*uA.zw; vec2 u=(w-uB.xy)/uB.zw; float art=uC.z,t=uD.x; bool vorn=uC.w>.5; float unten=(u.y-uC.x)/(1.-uC.x); float deckt=1.;
   if(vorn){ float n=fb(vec2(w.x*.0011+t*.006,w.y*.0021-t*.002)),n2=fb(vec2(w.x*.0032-t*.011,w.y*.005+2.)); 
-    if(art<.5){ deckt=smoothstep(-50.,150.,w.y-uC.y+(n-.5)*330.+(n2-.5)*120.); if(deckt<.004) discard; u.y+=.012*n; }
+    if(art<.5){ deckt=smoothstep(-10.,96.,w.y-uC.y+(n-.5)*360.+(n2-.5)*170.); if(deckt<.004) discard; u.y+=.012*n; }
     else { float h=sin(w.x*.012+t*1.3)*5.+sin(w.x*.031-t*2.1)*3.+(n2-.5)*20.; deckt=smoothstep(0.,16.,w.y-uC.y+h); if(deckt<.004) discard; }
   }
   vec3 c; vec2 stau=vec2(nz(u*1.7+t*.004)-.5,nz(u*1.9+.4-t*.003)-.5);
   if(unten<0.){ float s=art<.5?.010:art<1.5?.022:.007; c=fluss(u,vec2(s,s*.25)+stau*s*1.6,t*(art<1.5&&art>.5?.045:.028)); if(uD.z>.5&&art<.5){ float a=smoothstep(.05,.3,c.g-c.r*.8); u.x+=(nz(vec2(u.x*1.4+t*.02,.3))-.5)*.02*a; c=mix(c,texture(uT,u).rgb*(1.+.35*sin(u.x*40.+t*1.3+stau.x*30.)*a),a); } c+=c*uD.y*(1.2+1.5*smoothstep(.45,.9,c.b)); }
   else if(art<.5){ float k=.010+.035*unten; c=fluss(u,vec2(k,.12*k)+stau*k*.45,t*.05); }
-  else if(art<1.5){ float d=1./(.06+unten); vec2 p=vec2((u.x-.5)*d,d); float w1=fb(vec2(p.x*.9+t*.05,p.y*.55+t*.13)),w2=fb(vec2(p.x*1.7-t*.07,p.y*1.1+t*.2)); vec2 v=u+vec2(w1-.5,w2-.5)*vec2(.05,.09)*(.15+unten); c=texture(uT,v).rgb; float g=smoothstep(.6,.86,w1*.6+w2*.5); c+=c*g*1.4+c*uD.y; if(vorn){ float b=abs(w.x-uTa.x)/uTa.y,y=w.y-uC.y; float s=smoothstep(1.25,.8,b)*smoothstep(70.,0.,y)*smoothstep(.42,.7,w2+uTa.z*.5); c+=vec3(.75,.88,.95)*s*(.4+uTa.z); } }
+  else if(art<1.5){ float d=1./(.12+unten); vec2 p=vec2((u.x-.5)*d*uB.z/uB.w,d); float w1=fb(vec2(p.x*.35+t*.02,p.y*.5+t*.06)),w2=fb(vec2(p.x*.7-t*.03,p.y*.9+t*.09)); float s1=nz(vec2(p.x*.045+t*.006,p.y*.09+t*.017)),s2=nz(vec2(p.x*.06-t*.008+.5,p.y*.12+t*.021)); vec2 v=u+vec2((s1-.5)*.030,(s2-.5)*.026)*(.12+unten); c=fluss(v,vec2(.020,.006)*(.25+unten),t*.13).rgb; float g=smoothstep(.58,.9,w1*.6+w2*.5); c+=c*g*.7+c*uD.y; if(vorn){ float b=abs(w.x-uTa.x)/uTa.y,y=w.y-uC.y; float s=smoothstep(1.25,.8,b)*smoothstep(70.,0.,y)*smoothstep(.42,.7,w2+uTa.z*.5); c+=vec3(.75,.88,.95)*s*(.4+uTa.z); } }
   else { float d=1./(.05+unten); vec2 v=u+vec2(nz(vec2((u.x-.5)*d*1.3,d*.8+t*.09))-.5,0.)*.012*(1.-unten)+vec2(0.,(nz(vec2((u.x-.5)*d*.8+t*.05,d))-.5)*.014); c=texture(uT,v).rgb; if(uD.w>0.) c+=uD.w*.12*sin(length((w-vec2(uTa.x,uC.y))*vec2(1.,3.))*.05-t*9.); }
-  float m=dot(c,vec3(.3,.5,.2)); for(int i=0;i<6;i++){ vec2 q=(w-uL[i].xy)*vec2(1.,vorn||unten>0.?1.7:1.); float r=length(q)/uL[i].z; float a=uL[i].w*exp(-r*r*2.2); c+=uLf[i]*a*(.10+m*1.25)*(unten>0.?1.:.35); if(art>.5&&unten>0.){ float sx=(w.x-uL[i].x+(nz(vec2(w.y*.013,t*.3+float(i)))-.5)*60.)/(uL[i].z*.16); c+=uLf[i]*uL[i].w*exp(-sx*sx)*.35*smoothstep(1.,.1,unten)*step(uL[i].y,uC.y+400.); } }
+  float m=dot(c,vec3(.3,.5,.2)); for(int i=0;i<6;i++){ float nah=smoothstep(-.06,.16,unten); vec2 q=(w-uL[i].xy)*vec2(1.,1.+.7*nah); float r=length(q)/uL[i].z; float a=uL[i].w*exp(-r*r*2.2)*(.3+.7*nah); c+=uLf[i]*a*(.08+m*.85)*max(vec3(0.),1.-c*(art>.5&&art<1.5?.3:.82)); if(art>.5&&unten>0.){ float sx=(w.x-uL[i].x+(nz(vec2(w.y*.013,t*.3+float(i)))-.5)*60.)/(uL[i].z*.16); c+=uLf[i]*uL[i].w*exp(-sx*sx)*.35*smoothstep(1.,.1,unten)*step(uL[i].y,uC.y+400.); } }
   aus=vec4(c*deckt,deckt); }`;
 
   const KNOCHEN = `uniform vec4 uP[5]; uniform int uArt,uTeil; const float TIEFE=${TIEFE.toFixed(1)},FLUCHT=${FLUCHT.toFixed(1)};
@@ -483,7 +490,7 @@ vec2 dr(vec2 a,float w){ float c=cos(w),s=sin(w); return vec2(c*a.x-s*a.y,s*a.x+
 vec3 gelenke(vec2 l,float d){ vec3 q=vec3(l,(d-.5)*TIEFE); float s=l.x<0.?-1.:1.,b=abs(l.x);
  if(uArt==0){ float oben=smoothstep(430.,60.,l.y); q.x*=1.+.011*uP[1].z*oben; q.y-=5.*uP[1].z*oben;
   float k=smoothstep(1.3,.8,length(vec2(l.x/66.,(l.y-62.)/88.))); vec3 h=q-vec3(0.,130.,0.); h.xz=dr(h.xz,uP[1].w); h.yz=dr(h.yz,uP[2].y); h.xy=dr(h.xy,uP[2].x); q=mix(q,h+vec3(0.,130.,0.),k);
-  float gr=mix(128.,172.,smoothstep(225.,300.,l.y)),a=smoothstep(gr-12.,gr+12.,b),w=s<0.?uP[2].z:uP[2].w;
+  float gr=mix(128.,172.,smoothstep(225.,300.,l.y)),a=smoothstep(gr-12.,gr+12.,b)*smoothstep(684.,650.,l.y),w=s<0.?uP[2].z:uP[2].w;
   if(uTeil>0){ float f=s<0.?uP[3].x:uP[3].y; q.xy=vec2(s*220.5,322.)+dr(q.xy-vec2(s*220.5,322.),f); q.z+=60.*min(1.,abs(f)); q.y+=s<0.?uP[3].z:uP[3].w; }
   q.xy=mix(q.xy,vec2(s*187.,175.)+dr(q.xy-vec2(s*187.,175.),w),a); }
  else if(uArt==1){ float u=clamp(1.-l.y/900.,0.,1.),pu=uP[4].y*smoothstep(250.,80.,l.y); q.x*=1.+.03*pu; q.y+=(l.y-230.)*.045*pu; q.x+=sin(l.y*.0062-uP[4].w*.9)*13.*u*uP[4].x;
@@ -496,10 +503,10 @@ vec3 gelenke(vec2 l,float d){ vec3 q=vec3(l,(d-.5)*TIEFE); float s=l.x<0.?-1.:1.
 vec3 ganz(vec3 q){ q.y-=420.; q.xz=dr(q.xz,uP[1].x); q.yz=dr(q.yz,uP[1].y); q.xy=dr(q.xy,uP[0].z); float f=uP[0].w*FLUCHT/(FLUCHT-q.z-uP[4].z); return vec3(q.x*f,420.+q.y*f,q.z); }
 `;
   const VS_FIGUR = `layout(location=0) in vec2 aU; uniform sampler2D uN; uniform vec4 uK,uF; /* Kamera · Mass, y0, Scheitel, Spiegellinie */ ${KNOCHEN}
-out vec2 vU,vL; out vec3 vW; void main(){ vU=aU; vL=vec2(aU.x*657.-328.5,aU.y*880.-uF.z); float d=textureLod(uN,aU,0.).b; vec3 q=ganz(gelenke(vL,d)); vW=vec3(960.+uP[0].x+q.x*uF.x,uF.y+uP[0].y+q.y*uF.x,q.z*uF.x); vec2 w=vW.xy; if(uF.w>0.) w.y=2.*uF.w-w.y; gl_Position=vec4((w.x-uK.x)*uK.z-1.,1.-(w.y-uK.y)*uK.w,0.,1.); }`;
+out vec2 vU,vL; out vec3 vW; void main(){ vU=aU; vL=vec2(aU.x*657.-328.5,aU.y*880.-uF.z); float d=textureLod(uN,aU,0.).b; vec3 q=ganz(gelenke(vL,d)); vW=vec3(960.+uP[0].x+q.x*uF.x,uF.y+uP[0].y+q.y*uF.x,q.z*uF.x); vec2 w=vW.xy; if(uF.w>0.){ w.y=2.*uF.w-w.y; float tf=w.y-uF.w; w.x+=(sin(w.y*.075-uP[4].w*2.6)*7.+sin(w.y*.19+uP[4].w*3.4)*3.)*clamp(tf/90.,0.,1.)*(uArt==1?1.6:.35); } gl_Position=vec4((w.x-uK.x)*uK.z-1.,1.-(w.y-uK.y)*uK.w,0.,1.); }`;
   const FS_FIGUR = `in vec2 vU,vL; in vec3 vW; out vec4 aus; uniform sampler2D uH,uX,uN,uNo,uBr; uniform vec4 uF; uniform int uArt,uTeil; uniform vec4 uKe[5]; /* Ort, Bruchweite, Hitze */ uniform vec4 uKg[5]; /* Scheibe, Glut, –, – */ uniform vec4 uS; /* Schaden, Zeit, Dunst, Blitz */ uniform vec3 uDf,uGl,uTon; uniform vec4 uL[6]; uniform vec3 uLf[6]; uniform float uLinie;
 ${RAUSCH}
-void main(){ if(uArt==0){ float x=328.5-abs(vL.x),y=vL.y+uF.z; bool arm=x<166.; float g=x<62.?336.:x<66.?mix(336.,358.,(x-62.)/4.):x<100.?mix(358.,388.,(x-66.)/34.):390.; float sch=length(vec2(x-108.,y-355.)); if(uTeil==0){ if(arm&&y>g&&sch>37.) discard; } else { if(!arm||(uTeil==1)!=(vL.x<0.)||(y<g&&sch>37.)) discard; } }
+void main(){ if(uArt==0){ float x=328.5-abs(vL.x),y=vL.y+uF.z; bool arm=x<166.&&y<694.; float g=x<62.?336.:x<66.?mix(336.,358.,(x-62.)/4.):x<100.?mix(358.,388.,(x-66.)/34.):390.; float sch=length(vec2(x-108.,y-355.)); if(uTeil==0){ if(arm&&y>g&&sch>37.) discard; } else { if(!arm||(uTeil==1)!=(vL.x<0.)||(y<g&&sch>37.)) discard; } }
   vec4 h=texture(uH,vU); if(h.a<.004&&uF.w<=0.) discard; vec4 x=texture(uX,vU); float n=nz(vL*.006),n2=nz(vL*.021+.4),m=0.,rand=0.,glut=0.;
   for(int i=0;i<5;i++){ float d=length(vL-uKe[i].xy); if(uKe[i].z>0.){ float e=d+(n-.5)*70.+(n2-.5)*34.; float q=smoothstep(uKe[i].z,uKe[i].z-7.,e); m=max(m,q); rand=max(rand,uKe[i].w*smoothstep(26.,0.,abs(e-uKe[i].z))); } float r=d/uKg[i].x; glut+=(uKg[i].y-1.)*smoothstep(1.35,.55,r)*(1.-m); }
   m=max(m,smoothstep(1.-uS.x,1.03-uS.x,n*.62+n2*.38+.06)*step(.001,uS.x));
@@ -508,7 +515,7 @@ void main(){ if(uArt==0){ float x=328.5-abs(vL.x),y=vL.y+uF.z; bool arm=x<166.; 
   vec3 li=vec3(0.); for(int i=0;i<6;i++){ vec3 d=vec3(uL[i].xy-vW.xy,uL[i].z*.42-vW.z); float r=length(d)/uL[i].z; float a=uL[i].w/(1.+7.*r*r)*smoothstep(1.7,.5,r); float k=max(0.,dot(no,normalize(d))); li+=uLf[i]*a*(k*1.5+pow(k,14.)*1.6); }
   c.rgb=c.rgb*uTon+c.rgb*li*1.5+c.a*li*.05; c.rgb+=c.a*(uGl*rand*1.9+uGl*vec3(1.,.8,.7)*pow(br.r,1.4)*2.4);
   float dun=uS.z*(.55+.45*smoothstep(uLinie-420.,uLinie,vW.y))+.55*smoothstep(uLinie-200.,uLinie+60.,vW.y)*step(uF.w,0.)*step(float(uArt),.5); c.rgb=mix(c.rgb,uDf*c.a,clamp(dun,0.,1.)); c.rgb=mix(c.rgb,vec3(1.,.96,.9)*c.a,uS.w);
-  if(uF.w>0.){ float f=(vW.y-uLinie+520.)/520.; c*=clamp(f,0.,1.)*(uArt==1?.5:.42); } aus=c; }`;
+  if(uF.w>0.){ if(vW.y>uLinie+6.) discard; float f=(vW.y-uLinie+560.)/560.; c*=clamp(f*f,0.,1.)*(uArt==1?.34:.40)*(uArt==1?.55+.6*smoothstep(.35,.65,nz(vec2(vW.x*.002+uS.y*.03,vW.y*.02-uS.y*.12))):1.); } aus=c; }`;
 
   // Scherben: Stücke des Bildes, die wegfliegen (beim Treffer) oder zu denen die Königin wird
   const VS_SCHERBE = `uniform vec4 uK,uF; uniform vec4 uQ; /* Mitte des Knalls (Vorlage), Zeit, Zelle */ uniform vec4 uR; /* Spalten, Art, Wucht, Saat */ uniform sampler2D uN; ${KNOCHEN}
@@ -533,17 +540,17 @@ vec3 rampe(float h){ return vec3(smoothstep(.0,.42,h)*1.15,smoothstep(.22,.8,h)*
 void main(){ int a=int(vB.z+.5); float r=length(vE); vec4 c=vec4(0.);
  if(a==0){ if(r>1.) discard; float g=1.-r; c=vec4(vC.rgb*(g*g*(.35+.65*g)),vD.x*g*g); }
  else if(a==1){ float y=1.-abs(vE.y),x=1.-abs(vE.x); float g=y*y*x*smoothstep(-1.,.8,vE.x); c=vec4(mix(vC.rgb,vec3(1.,.95,.85),g*.5)*g*1.7,0.); }
- else if(a==2){ if(r>1.) discard; vec2 p=vE*.17+vec2(vB.w*.37,vB.w*.71); float n=fb(p+uZ*.004*vD.y),n2=fb(p+vec2(.018,.026)); float d=smoothstep(1.,.15,r+(n-.5)*1.5); float l=clamp(.62+(n-n2)*7.,.2,1.5); c=vec4(vC.rgb*l*d,d*mix(1.,.15,vD.x)); }
+ else if(a==2){ if(r>1.) discard; vec2 p=vE*.17+vec2(vB.w*.37,vB.w*.71); float n=fb(p+uZ*.004*vD.y),n2=fb(p+vec2(.018,.026)); float d=smoothstep(1.,.15,r+(n-.5)*1.5)*smoothstep(1.,.72,r); float l=clamp(.62+(n-n2)*7.,.2,1.5); c=vec4(vC.rgb*l*d,d*mix(1.,.15,vD.x)); }
  else if(a==3){ float R=r/.46,t=vD.y; vec3 w1=vC.rgb; if(R<1.){ float z=sqrt(1.-R*R); vec2 p=vE/.46/(1.+z); p=vec2(p.x*cos(vB.w)-p.y*sin(vB.w),p.x*sin(vB.w)+p.y*cos(vB.w)); float n=fb(p*.27+vec2(t*.11,vB.w)),n2=fb(p*.55-vec2(t*.09,.2)); float h; 
      if(vD.x<.5){ float ri=1.-abs(n*2.-1.)*2.2; h=.30+.75*clamp(ri,0.,1.)+.5*(n2-.4); h*=.72+.5*z; c.rgb=rampe(h)*1.25; c.rgb=mix(c.rgb,vec3(.16,.035,.02),smoothstep(.62,.38,n2)*.55*smoothstep(.0,.6,1.-ri)); }
      else if(vD.x<1.5){ float bl=smoothstep(.035,0.,abs(n-.5))+smoothstep(.03,0.,abs(n2-.52)); c.rgb=mix(vec3(.55,.28,.02),vec3(1.,.78,.25),z)*(.55+.7*n)+vec3(1.,.95,.8)*bl; }
      else { float f=floor(atan(p.y,p.x)*1.6+n*3.)+floor(n2*5.); f=fract(sin(f*37.7)*91.3); c.rgb=mix(vec3(.05,.45,.65),vec3(.65,1.,1.),f*.8+.2*z)+vec3(1.)*pow(z,6.)*.6; c.rgb+=.35*vec3(sin(f*20.),sin(f*20.+2.),sin(f*20.+4.))*(1.-z); }
      c.rgb+=w1*pow(1.-z,2.)*1.2; c.a=1.; } 
    float k=max(0.,R-.9); float n=fb(vE*.4+vec2(-t*.05,t*.33)+vB.w); float g=exp(-k*(3.4+n*2.2))*smoothstep(1.,.6,r); if(R>=1.){ c.rgb=w1*g*(1.05+.5*n); c.a=0.; } c*=vC.a; }
- else if(a==4){ float x=abs(vE.x),en=smoothstep(1.,.93,x),n=nz(vec2(vE.x*vD.x*.0016+uZ*.55,uZ*.13+vB.w)),n2=nz(vec2(vE.x*vD.x*.004-uZ*.9,uZ*.31)); float y=vE.y+(n-.5)*.22*vD.y; float k=exp(-y*y*330.),g=exp(-y*y*26.),f=exp(-abs(vE.y+(n2-.5)*.7)*22.)*.6; c.rgb=vec3(1.)*k*1.5+vC.rgb*(g*.95+f+exp(-y*y*6.)*.22); c.rgb*=en*vC.a; c.rgb*=smoothstep(vD.z+.02,vD.z-.02,vE.x*.5+.5); }
- else if(a==5){ float l=vD.x,x=(vE.x*.5+.5)*l,n=fb(vec2(x*.0021-uZ*1.9,vE.y*.12+vB.w)),n2=nz(vec2(x*.007-uZ*3.1,vE.y*.3)); float y=abs(vE.y)*(1.+.28*(n-.5)*2.); float k=smoothstep(.34,.16,y),g=exp(-y*y*9.),ra=exp(-abs(y-.36)*26.)*(.5+n2); c.rgb=vec3(1.,.98,.94)*k*1.25+vC.rgb*(g*1.1+ra*1.2+smoothstep(.62,.9,n2)*g*.8); c.rgb*=vC.a*smoothstep(-1.,-.985,vE.x)*mix(1.,smoothstep(1.,.97,vE.x),vD.y); c.a=k*.4*vC.a; }
+ else if(a==4){ float x=abs(vE.x),en=smoothstep(1.,.93,x),n=nz(vec2(vE.x*vD.x*.0016+uZ*.55,uZ*.13+vB.w)),n2=nz(vec2(vE.x*vD.x*.004-uZ*.9,uZ*.31)); float y=vE.y+(n-.5)*.22*vD.y; float k=exp(-y*y*330.),g=exp(-y*y*26.),f=exp(-abs(vE.y+(n2-.5)*.7)*22.)*.6; c.rgb=vec3(1.)*k*1.5+vC.rgb*(g*.95+f+exp(-y*y*6.)*.22); float zg=smoothstep(vD.z+.02,vD.z-.02,vE.x*.5+.5); c.rgb*=en*vC.a*zg; c.a=clamp(k+g*.62+exp(-y*y*6.)*.12,0.,.95)*en*min(1.,vC.a)*zg; }
+ else if(a==5){ float l=vD.x,x=(vE.x*.5+.5)*l,n=fb(vec2(x*.0021-uZ*1.9,vE.y*.12+vB.w)),n2=nz(vec2(x*.007-uZ*3.1,vE.y*.3)); float y=abs(vE.y)*(1.+.28*(n-.5)*2.); float k=smoothstep(.34,.16,y),g=exp(-y*y*9.),ra=exp(-abs(y-.36)*26.)*(.5+n2); c.rgb=vec3(1.,.97,.9)*k*1.05+vC.rgb*(g*.9+ra*.9+smoothstep(.62,.9,n2)*g*.6)*(1.-.6*k); float en=vC.a*smoothstep(-1.,-.985,vE.x)*mix(1.,smoothstep(1.,.97,vE.x),vD.y); c.rgb*=en; c.a=clamp(k*.9+g*.8,0.,1.)*en; }
  else if(a==6){ if(r>1.) discard; float q=smoothstep(1.-vD.x,1.-vD.x*.35,r)*smoothstep(1.,1.-vD.x*.25,r); c=vec4(vC.rgb*q,q*vD.y); }
- else if(a==7){ float b=floor(vB.w); vec3 p=mix(texture(uFe,zelle(min(b,24.),5.)).rgb,texture(uFe,zelle(min(b+1.,24.),5.)).rgb,fract(vB.w)); float m=max(p.r,max(p.g,p.b)); float g=dot(p,vec3(.35,.52,.13)); vec3 ton=mix(p*1.55,vC.rgb*(g*2.1+g*g*1.4),vD.x); c=vec4(ton,smoothstep(.03,.26,m)*(1.-.75*vD.x))*vC.a; }
+ else if(a==7){ float b=floor(vB.w); vec3 p=mix(texture(uFe,zelle(min(b,24.),5.)).rgb,texture(uFe,zelle(min(b+1.,24.),5.)).rgb,fract(vB.w)); float m=max(p.r,max(p.g,p.b)); float g=dot(p,vec3(.35,.52,.13)); vec3 ton=mix(p*1.32,vC.rgb*g*1.75+vec3(g*g*g*.75),vD.x); c=vec4(ton,smoothstep(.03,.26,m)*(1.-.3*vD.x))*vC.a; }
  else if(a==8){ float i=mod(vB.w,26.); i=i<13.?i:26.-i; float b=floor(i); vec4 p=mix(texture(uSt,zelle(b,4.)),texture(uSt,zelle(min(b+1.,13.),4.)),i-b); float g=dot(p.rgb,vec3(.33)); p.a*=smoothstep(1.,.85,abs(vE.x))*smoothstep(-1.,-.8,vE.y); c=vec4(vC.rgb*(.35+1.05*g)*p.a,p.a)*vC.a; }
  else if(a==9){ float b=floor(vB.w); vec2 k=vec2(.5,1.); float m=mix(texture(uSo,zelle(min(b,15.),4.)*k).r,texture(uSo,zelle(min(b+1.,15.),4.)*k).r,fract(vB.w)); c=vec4(vC.rgb*smoothstep(0.,.8,m),smoothstep(0.,.7,m)*vD.x)*vC.a; }
  else if(a==10){ vec4 p=texture(uTe,(vec2(mod(vB.w,6.),floor(vB.w/6.))+clamp(vE*.5+.5,.01,.99))/6.); c=vec4(p.rgb*p.a*vC.rgb,p.a)*vC.a; }
@@ -567,11 +574,11 @@ void main(){ vec4 c=texture(uT,vU); if(c.a<.01) discard; vec3 li=vec3(0.); float
   const FS_WEICH = "in vec2 vU; out vec4 aus; uniform sampler2D uT; uniform vec2 uE; void main(){ vec3 s=texture(uT,vU).rgb*.204; s+=(texture(uT,vU+uE*1.407).rgb+texture(uT,vU-uE*1.407).rgb)*.304; s+=(texture(uT,vU+uE*3.294).rgb+texture(uT,vU-uE*3.294).rgb)*.094; aus=vec4(s,1.); }";
   const FS_SCHLUSS = `in vec2 vU; out vec4 aus; uniform sampler2D uT,uW1,uW2,uNo; uniform vec4 uA; /* Seitenverhältnis, Zeit, Nebel, Regen */ uniform vec4 uB; /* Blitz, Farbsaum, Grau, Leuchten */ uniform vec4 uQ[3]; /* Stosswellen */ uniform vec3 uNf; uniform vec4 uC; /* Tropfen, – */
 ${RAUSCH}
-void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0.) continue; vec2 d=v-uQ[i].xy; float l=length(d),k=(l-uQ[i].z)/.07; u-=vec2(d.x/uA.x,d.y)/max(l,.001)*uQ[i].w*exp(-k*k)*.055; }
+void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0.) continue; vec2 d=v-uQ[i].xy; float l=length(d),k=(l-uQ[i].z)/.07; u-=vec2(d.x/uA.x,d.y)/max(l,.001)*uQ[i].w*exp(-k*k)*.055*smoothstep(.05,.22,uQ[i].z)*smoothstep(0.,.1,l); }
  if(uC.x>0.){ vec2 g=vec2(vU.x*uA.x,vU.y)*7.; vec2 i=floor(g); float n=fract(sin(dot(i,vec2(12.9,78.2)))*43758.5); vec2 q=fract(g)-.5-(vec2(n,fract(n*17.))-.5)*.5; q.y*=.8; float t=smoothstep(.02+.2*n*uC.x,0.,length(q))*step(.45,n); u+=q*t*.35; }
  vec3 c=texture(uT,u).rgb; if(uB.y>0.){ vec2 e=(vU-.5)*uB.y; c.r=texture(uT,u+e).r; c.b=texture(uT,u-e).b; }
- vec3 l=texture(uW1,vU).rgb*.6+texture(uW2,vU).rgb*.75; c+=l*uB.w; 
- if(uA.w>0.){ vec2 p=vec2(vU.x*uA.x+vU.y*.13,vU.y); float s=0.; for(int i=0;i<2;i++){ float z=1.+float(i)*.9; float w=nz(vec2(p.x*3.1*z+float(i)*.37,p.y*.055*z+uA.y*(1.1+.35*float(i)))); s+=smoothstep(.69,.86,w)*(.75-.35*float(i)); } c+=vec3(.55,.66,.78)*s*uA.w*(.12+.5*dot(c,vec3(.33))); }
+ vec3 l=texture(uW1,vU).rgb*.6+texture(uW2,vU).rgb*.75; c+=l*uB.w*(1.-min(c,1.)*.45); 
+ if(uA.w>0.){ vec2 p=vec2(vU.x*uA.x+vU.y*.13,vU.y); float s=0.; for(int i=0;i<2;i++){ float z=1.+float(i)*.9; float w=nz(vec2(p.x*8.5*z+float(i)*.37,p.y*.16*z+uA.y*(1.5+.4*float(i)))); s+=smoothstep(.62,.9,w)*(.8-.3*float(i)); } c+=vec3(.55,.66,.78)*s*uA.w*(.12+.5*dot(c,vec3(.33))); }
  if(uA.z>0.){ float n=fb(vec2(vU.x*uA.x*.33+uA.y*.02,vU.y*.4-uA.y*.035)); float f=clamp(uA.z*2.1-(1.-n)*1.15+ (1.-vU.y)*.25*uA.z,0.,1.); f=mix(f,1.,smoothstep(.86,1.,uA.z)); c=mix(c,uNf*(.82+.3*n),f); }
  float vi=length((vU-.5)*vec2(.95,1.)); c*=1.-.34*smoothstep(.42,.86,vi); c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*vec3(.94,.97,1.05),uB.z); c+=uB.x*vec3(1.,.97,.9); c=c/(1.+max(vec3(0.),c-.82)*.62); aus=vec4(c+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.,1.); }`;
 
@@ -670,7 +677,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   }
   function kernBruch(S, i, stark = 1) { const F = kern.KOLOSSE[S.koloss], [px, py] = F.kerne[i]; if (state.stumm) return; scherben.push({ k: S.koloss, x: px - 328.5, y: py - F.oben, t: 0, d: 1.5, wucht: stark, P: Float32Array.from(pose.P), saat: zufaellig() * 99 }); }
   function knall(x, y, r, S, o = {}) {
-    const k = S.koloss, f = farbe(S); film({ art: A.FEUER, x, y, r, w: zufaellig() * 6.3, d: o.d ?? 0.95, farbig: k === 0 ? 0 : k === 1 ? 0.65 : 0.92, f: k === 1 ? [0.55, 0.75, 1] : k === 2 ? [1, 0.55, 0.85] : [1, 1, 1], l: o.l || "mitte", a: 1 }); licht(x, y, r * 3.4, f.glut, 3.2, 0.5);
+    const k = S.koloss, f = farbe(S); film({ art: A.FEUER, x, y, r, w: zufaellig() * 6.3, d: o.d ?? 0.95, farbig: k === 0 ? 0 : k === 1 ? 0.65 : 0.92, f: k === 1 ? [0.55, 0.75, 1] : k === 2 ? [1, 0.55, 0.85] : [1, 1, 1], l: o.l || "mitte", a: 1 }); licht(x, y, r * 2.8, f.glut, 2.2, 0.5);
     teil({ art: A.STERN, x, y, r: r * 2.4, r2: r * 0.6, d: 0.22, f: f.kern, a: 1.2 }); funken(x, y, o.n ?? 26, r * 5, k === 0 ? [1, 0.62, 0.25] : f.glut, { l: "vorn", d: 0.9 });
     if (k !== 2) rauch(x, y, 5, r * 0.5, k ? [0.16, 0.17, 0.24] : [0.2, 0.17, 0.16], { a: 0.7, d: 2.2, vy: -55 });
   }
@@ -680,10 +687,10 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     if (state.stumm || !feld) return; const e = shell.el("div", `gol-zahl${gross ? " gol-gross" : ""}`, text); e.style.left = `${kl((x - view.x0) * view.p, 46, view.cssW - 46)}px`; e.style.top = `${kl((y - view.y0) * view.p, view.frei + 24, view.cssH - 30)}px`; feld.append(e); e.addEventListener("animationend", () => e.remove()); window.setTimeout(() => e.remove(), 2600);
   }
   const NAMEN = ["Titan", "Leviathan", "Kristallkönigin"];
-  function nameZeigen(S) { if (!nameEl || state.stumm || state.demo) return; nameEl.textContent = NAMEN[S.koloss]; nameEl.classList.remove("gol-an"); void nameEl.offsetWidth; nameEl.classList.add("gol-an"); }
+  function nameZeigen(S) { if (!nameEl || state.stumm || state.demo) return; nameEl.textContent = NAMEN[S.koloss]; nameEl.style.setProperty("--n", String(NAMEN[S.koloss].length)); nameEl.classList.remove("gol-an"); void nameEl.offsetWidth; nameEl.classList.add("gol-an"); }
 
   // --- Aus Ereignissen des Kerns werden Bilder und Töne ------------------------
-  const blende = [0, 0, 0, 0, 0], bruch = [0, 0, 0, 0, 0], hitze = [0, 0, 0, 0, 0], glut = [1, 1, 1, 1, 1]; let schaden = 0, zielSchaden = 0;
+  const blende = [0, 0, 0, 0, 0], bruch = [0, 0, 0, 0, 0], hitze = [0, 0, 0, 0, 0], glut = [1, 1, 1, 1, 1]; let schaden = 0, zielSchaden = 0, zielKern = -1;
   const tentakel = new Map(); // Kern-Tentakel → Bildzustand
   function ereignisse(S) {
     for (const e of S.ereignis) {
@@ -693,12 +700,12 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
       else if (e.was === "linie") ton("linie", { laut: 0.32, hoehe: 0.94 + zufaellig() * 0.12, wo: wo(e.linie.x1) }, 90);
       else if (e.was === "prall") {
         const hart = kl(1.3 - (q.T || 60) / 120), genau = e.winkel < 1; ton(q.schlag ? "prallhart" : "prall", { laut: 0.85, hoehe: 0.96 + 0.05 * q.schlag + (genau ? 0.05 : 0), wo: wo(q.x) }); kids()?.vibrate?.(14); beben(5 + 3 * hart); welle(q.x, q.y, 0.5, 1.5);
-        const w = Math.atan2(q.ab[1], q.ab[0]); funken(q.x, q.y, 22, 620, LICHT, { w, breit: 0.8, g: 200, d: 0.5 }); funken(q.x, q.y, 10, 340, f.kugel, { w, breit: 1.4 }); teil({ art: A.STERN, x: q.x, y: q.y, r: 300, r2: 90, d: 0.24, f: LICHT, a: 1.1 }); teil({ art: A.RING, x: q.x, y: q.y, r: 24, r2: 200, d: 0.4, f: LICHT, a: 0.8 }); licht(q.x, q.y, 460, LICHT, 2, 0.3); kamera.zoom = Math.max(kamera.zoom, 1.008);
+        const w = Math.atan2(q.ab[1], q.ab[0]); funken(q.x, q.y, 22, 620, LICHT, { w, breit: 0.8, g: 200, d: 0.5 }); funken(q.x, q.y, 10, 340, f.kugel, { w, breit: 1.4 }); teil({ art: A.STERN, x: q.x, y: q.y, r: 300, r2: 90, d: 0.24, f: LICHT, a: 1.1 }); teil({ art: A.RING, x: q.x, y: q.y, r: 24, r2: 200, d: 0.4, f: LICHT, a: 0.8 }); licht(q.x, q.y, 380, LICHT, 1.3, 0.3); kamera.zoom = Math.max(kamera.zoom, 1.008);
       }
       else if (e.was === "bruch") tote.push({ ...e.linie, t: 0, hart: true, qx: q.x, qy: q.y });
       else if (e.was === "verlischt") tote.push({ ...e.linie, t: 0, hart: false });
       else if (e.was === "treffer") {
-        const [x, y] = kernSicht(S, e.kern), k = S.koloss; ton(["trefferT", "trefferL", "trefferK"][k], { laut: 1, hoehe: 1 + 0.06 * (e.doppel - 1) + 0.02 * (4 - e.rest), wo: wo(x) }); if (e.doppel > 1) ton("doppel", { laut: 0.8 }); kids()?.vibrate?.([18, 30, 40]); beben(15 + 5 * e.doppel); welle(x, y, 1.1 + 0.3 * e.doppel, 0.95); if (!ruhig()) { kamera.blitz = 0.2; kamera.saum = 0.016; } kamera.zoom = 1.018;
+        const [x, y] = kernSicht(S, e.kern), k = S.koloss; ton(["trefferT", "trefferL", "trefferK"][k], { laut: 1, hoehe: 1 + 0.06 * (e.doppel - 1) + 0.02 * (4 - e.rest), wo: wo(x) }); if (e.doppel > 1) ton("doppel", { laut: 0.8 }); kids()?.vibrate?.([18, 30, 40]); beben(15 + 5 * e.doppel); welle(x, y, 1.1 + 0.3 * e.doppel, 0.95); if (!ruhig()) { kamera.blitz = 0.2; kamera.saum = 0.01; } kamera.zoom = 1.018;
         kernBruch(S, e.kern, 1 + 0.2 * (e.doppel - 1)); knall(x, y, 190, S); wegbrechen(x, y, k, 5 + 2 * e.doppel); hitze[e.kern] = 1; const s = e.kern === 0 ? -1 : e.kern === 1 ? 1 : wirr(0.5); stoss("gier", -s * 1.9); stoss("roll", s * 0.8 + wirr(0.2)); stoss("nick", e.kern > 1 ? 1.5 : 0.5); stoss("nah", -900); stoss("y", 90); stoss("x", s * 160); stoss("knick", -2.2); stoss("kroll", wirr(2)); if (e.kern === 0) stoss("armL", 5); if (e.kern === 1) stoss("armR", -5);
         zahl(e.doppel > 1 ? `4 × ${K.PUNKT * 2} = ${K.DOPPEL * 2}` : `+${e.punkte}`, x, y - 40, e.doppel > 1); if (state.S === S && !state.demo && e.rest > 0) ton("bruellen", { laut: 0.35, hoehe: 1.25 + 0.1 * k }, 900);
       }
@@ -709,10 +716,10 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
       else if (e.was === "arm") ton("arm", { laut: 0.7, wo: e.schild.arm ? 0.4 : -0.4 });
       else if (e.was === "tentakel") { tentakelNeu(S, e.tentakel); }
       else if (e.was === "sammelt") { ton("strahlladen", { laut: 1 }); for (const l of S.kugeln) void l; }
-      else if (e.was === "zielt") ton("zielt", { laut: 0.6 });
+      else if (e.was === "zielt") ton("laden", { laut: 0.6, hoehe: 1.5 });
       else if (e.was === "feuert") { ton("strahlstart", { laut: 1 }); beben(16); welle(...kernSicht(S, 4), 1, 1.1); if (!ruhig()) kamera.blitz = 0.22; }
       else if (e.was === "strahlAus") { ton("strahlaus", { laut: 0.6 }); }
-      else if (e.was === "ausgebrannt") { const [x, y] = kernSicht(S, 4); ton("ausgebrannt", { laut: 1 }); kids()?.vibrate?.([30, 40, 90]); beben(30); welle(x, y, 1.8, 0.8); if (!ruhig()) { kamera.blitz = 0.3; kamera.saum = 0.03; } kamera.zoom = 1.03; kernBruch(S, 4, 1.5); knall(x, y, 330, S, { n: 50 }); wegbrechen(x, y, S.koloss, 12, 1.2); hitze[4] = 1; zahl(`+${e.punkte}`, 960, y + 150, true); }
+      else if (e.was === "ausgebrannt") { const [x, y] = kernSicht(S, 4); ton("ausgebrannt", { laut: 1 }); kids()?.vibrate?.([30, 40, 90]); beben(30); welle(x, y, 1.8, 0.8); if (!ruhig()) { kamera.blitz = 0.3; kamera.saum = 0.015; } kamera.zoom = 1.03; kernBruch(S, 4, 1.5); knall(x, y, 330, S, { n: 50 }); wegbrechen(x, y, S.koloss, 12, 1.2); hitze[4] = 1; zahl(`+${e.punkte}`, 960, y + 300, true); }
       else if (e.was === "fall") { fallNr = 0; tentakel.forEach((T) => { T.weg = T.weg || 0.001; }); }
       else if (e.was === "auf") kolossDa(S);
       else if (e.was === "kampf") { if (S.nr) ton("bruellen", { laut: 0.9, hoehe: [0.9, 0.75, 1.5][S.koloss] }); }
@@ -726,14 +733,14 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
       const x = kl(e.x, view.x0 + 40, view.x0 + view.w - 40), y = kl(e.y, view.y0 + 60, horizont(S) - 6); ton("fern", { laut: 0.6, wo: wo(x), hoehe: 0.9 + zufaellig() * 0.2 }); film({ art: A.FEUER, x, y, r: 84, w: zufaellig() * 6, l: "hinten", d: 1.1, farbig: k ? 0.8 : 0, f: k === 2 ? [0.6, 0.9, 1] : [0.8, 0.85, 1] }); licht(x, y, 520, f.kugel, 2, 0.6); film({ art: A.STAUB, x, y: y + 20, r: 120, l: "hinten", d: 1.8, n: 13, f: f.staub[r2], a: 0.55 }); teil({ art: A.RING, x, y, r: 20, r2: 260, d: 0.7, f: [1, 1, 1], a: 0.25, l: "hinten" }); return;
     }
     const x = kl(e.x, view.x0 + 60, view.x0 + view.w - 60), y = Math.max(L + 70, Math.min(e.y, view.y0 + view.h - 60)); ton(k === 1 ? "platsch" : "wolke", { laut: 0.7, wo: wo(x) }); beben(5);
-    if (k === 1) { film({ art: A.SAEULE, x, y: y - 130, r: 170, n: 16, d: 1.1, l: "vorn", f: [0.8, 0.92, 1], a: 0.9 }); film({ art: A.STOSS, x, y, r: 150, n: 16, d: 0.8, l: "vorn", f: [0.85, 0.95, 1], a: 0.7 }); } else if (k === 0) { film({ art: A.STAUB, x, y, r: 260, n: 13, d: 1.6, l: "vorn", f: f.staub[r2], a: 0.9 }); licht(x, y, 420, f.kugel, 2, 0.5); } else { film({ art: A.STOSS, x, y, r: 150, n: 16, d: 0.8, l: "vorn", f: [1, 0.97, 1], a: 0.85 }); funken(x, y, 18, 420, [0.8, 0.95, 1]); kamera.wellen = 1; }
+    if (k === 1) { film({ art: A.SAEULE, x, y: y - 130, r: 170, n: 16, d: 1.1, l: "vorn", f: [0.58, 0.68, 0.78], a: 0.9 }); film({ art: A.STAUB, x, y, r: 130, r2: 250, n: 13, d: 1.1, l: "vorn", f: f.staub[r2], a: 0.5 }); } else if (k === 0) { film({ art: A.STAUB, x, y, r: 260, n: 13, d: 1.6, l: "vorn", f: f.staub[r2], a: 0.9 }); licht(x, y, 420, f.kugel, 2, 0.5); } else { film({ art: A.STOSS, x, y, r: 150, n: 16, d: 0.8, l: "vorn", f: [1, 0.97, 1], a: 0.85 }); funken(x, y, 18, 420, [0.8, 0.95, 1]); kamera.wellen = 1; }
   }
   const linie = (S) => { const h = kl((S.wy - 940) / 500); return S.koloss === 0 ? S.wy - 215 : S.koloss === 1 ? misch(792, 1228, h) : misch(884, 1300, h); };
   const horizont = (S) => (view.hoch ? view.y0 + view.h * 0.585 : S.koloss === 2 ? 742 : 713);
 
   // Ein Koloss tritt auf: alles Alte weg, Bilder der übernächsten Welt holen
   function kolossDa(S) {
-    for (let i = 0; i < 5; i += 1) { blende[i] = kern.art(S).zu && i < 4 ? 1 : 0; bruch[i] = 0; hitze[i] = 0; glut[i] = 1; } schaden = zielSchaden = 0; brandLeer = true; tentakel.clear(); scherben.length = 0;
+    for (let i = 0; i < 5; i += 1) { blende[i] = kern.art(S).zu && i < 4 ? 1 : 0; bruch[i] = 0; hitze[i] = 0; glut[i] = 1; } schaden = zielSchaden = 0; brandLeer = true; tentakel.clear(); for (const l of [scherben, teilchen, filme, brocken, wellen]) l.length = 0;
     if (S.nr) { poseNeu(); if (S.koloss === 2) scherben.push({ k: 2, x: 0, y: 420, t: 1.55, d: 1.55, wucht: 0.8, P: Float32Array.from(pose.P), saat: 5, ganz: true, zurueck: true }); }
     if (!state.demo && !state.stumm) { nameZeigen(S); if (S.nr) ton("aufstehen", { laut: 0.8, hoehe: [1, 0.9, 1.3][S.koloss] }); welche(S.nr); }
   }
@@ -747,7 +754,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
 
   // --- Tentakel: ein Strang aus 40 Gliedern, jedes hängt dem vorigen nach ------
   const armF = new Float32Array(ARM_N * 2 * 6), armP = Array.from({ length: ARM_N }, () => [0, 0]);
-  function tentakelNeu(S, t, da = 0) { const [x] = kern.kernOrt(S, t.kern), s = x < 940 ? -1 : x > 980 ? 1 : zufaellig() < 0.5 ? -1 : 1; tentakel.set(t.nr, { t, s, da, hieb: 0, weg: 0, seed: zufaellig() * 9, kern: t.kern }); if (!da) { ton("tentakel", { laut: 0.8, wo: s * 0.4 }); const y = linie(S) + 20, xx = wurzel(S, t.kern, s); film({ art: A.SAEULE, x: xx, y: y - 120, r: 190, n: 16, d: 1.2, l: "vorn", f: [0.8, 0.92, 1], a: 0.85 }); film({ art: A.STOSS, x: xx, y, r: 170, n: 16, d: 0.9, l: "vorn", f: [0.85, 0.95, 1], a: 0.7 }); beben(6); } }
+  function tentakelNeu(S, t, da = 0) { const [x] = kern.kernOrt(S, t.kern), s = x < 940 ? -1 : x > 980 ? 1 : zufaellig() < 0.5 ? -1 : 1; tentakel.set(t.nr, { t, s, da, hieb: 0, weg: 0, seed: zufaellig() * 9, kern: t.kern }); if (!da) { ton("tentakel", { laut: 0.8, wo: s * 0.4 }); const y = linie(S) + 20, xx = wurzel(S, t.kern, s); film({ art: A.SAEULE, x: xx, y: y - 120, r: 190, n: 16, d: 1.2, l: "vorn", f: [0.5, 0.6, 0.7], a: 0.85 }); film({ art: A.STAUB, x: xx, y, r: 150, r2: 260, n: 13, d: 1.3, l: "vorn", f: farbe(S).staub[runde2(S)], a: 0.5 }); beben(6); } }
   const wurzel = (S, k, s) => { const [x] = kern.kernOrt(S, k); return k < 2 ? x + s * 70 : 960 + s * 240; };
   function strang(x0, y0, x1, y1, bauch, dicke, zeit, locke) { // Kurve von der Wurzel zur Spitze
     const n = ARM_N; for (let i = 0; i < n; i += 1) { const u = i / (n - 1), q = 1 - u, cx = x0 + bauch, cy = y0 + (y1 - y0) * 0.62, dx = x1 + bauch * 0.75, dy = y1 + (y0 - y1) * 0.18; let x = q * q * q * x0 + 3 * q * q * u * cx + 3 * q * u * u * dx + u * u * u * x1, y = q * q * q * y0 + 3 * q * q * u * cy + 3 * q * u * u * dy + u * u * u * y1; const w = Math.sin(zeit * 2.1 - u * 7) * 17 * u * (1.2 - u) * 2; x += w; const l = u * u * locke; x += Math.cos(u * 9 + zeit) * l; y += Math.sin(u * 9 + zeit) * l * 0.6; armP[i][0] = x; armP[i][1] = y; }
@@ -776,14 +783,14 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     if (t < 150 && state.zeit - (S.knallSeit || 0) > (k === 2 ? 0.16 : 0.13) && (k !== 2 || t < 66)) { S.knallSeit = state.zeit; const [x, y] = stelle(); if (k === 2) { teil({ art: A.STERN, x, y, r: 220, r2: 40, d: 0.3, f: [0.8, 0.95, 1] }); funken(x, y, 10, 380, [1, 0.8, 0.95]); licht(x, y, 320, [0.8, 0.95, 1], 1.6, 0.3); ton("riss", { laut: 0.5, hoehe: 0.8 + zufaellig() * 0.5 }); } else { knall(x, y, 90 + 90 * zufaellig(), S, { n: 10 }); if (zufaellig() < 0.5) wegbrechen(x, y, k, 2, 0.9); ton("explosion", { laut: 0.45 + 0.3 * zufaellig(), hoehe: 0.8 + zufaellig() * 0.4, wo: wo(x) }, 90); } beben(10); }
     if (k === 0) {
       einmal(0, 2, () => ton("sterben", { laut: 1 })); einmal(1, 44, () => { ton("kreischen", { laut: 0.7, wo: -0.5 }); beben(14); }); einmal(2, 70, () => { ton("kreischen", { laut: 0.7, wo: 0.5, hoehe: 0.9 }); beben(14); });
-      einmal(3, 104, () => { ton("einsturz", { laut: 1 }); beben(34); kids()?.vibrate?.([60, 40, 120]); for (let i = 0; i < 9; i += 1) film({ art: A.STAUB, x: 960 + (i - 4) * 150, y: linie(S) + 40 + 30 * Math.abs(i - 4), r: 300, r2: 620, n: 13, d: 2.0 + 0.1 * Math.abs(i - 4), l: "vorn", f: f.staub[r2], a: 0.95 }); });
-      einmal(4, 128, () => { for (let i = 0; i < 5; i += 1) film({ art: A.STAUB, x: 960 + (i - 2) * 330, y: S.wy - 60, r: 420, r2: 980, n: 13, d: 1.9, l: "vorn", f: f.staub[r2], a: 0.95 }); if (r2 && Math.floor(S.nr / 3) === 1) fahne = { t: 0 }; });
+      einmal(3, 104, () => { ton("einsturz", { laut: 1 }); beben(34); kids()?.vibrate?.([60, 40, 120]); for (let i = 0; i < 9; i += 1) film({ art: A.STAUB, x: 960 + (i - 4) * 150 + wirr(50), y: linie(S) + 50 + 34 * Math.abs(i - 4) + wirr(40), r: 250 + 90 * zufaellig(), r2: 520 + 260 * zufaellig(), n: 13, b0: 26 * Math.floor(zufaellig() * 2) + 2 * zufaellig(), w: wirr(0.45), d: 1.9 + 0.5 * zufaellig(), l: "vorn", f: f.staub[r2], a: 0.95 }); });
+      einmal(4, 128, () => { for (let i = 0; i < 5; i += 1) film({ art: A.STAUB, x: 960 + (i - 2) * 330 + wirr(90), y: S.wy - 40 + wirr(60), r: 380, r2: 860 + 260 * zufaellig(), n: 13, b0: 3 * zufaellig(), w: wirr(0.5), d: 1.8 + 0.3 * zufaellig(), l: "vorn", f: f.staub[r2], a: 0.95 }); if (r2 && Math.floor(S.nr / 3) === 1) fahne = { t: 0 }; });
     } else if (k === 1) {
       einmal(0, 2, () => ton("sterben", { laut: 1, hoehe: 0.72 })); for (const [i, w] of [[1, 18], [2, 40], [3, 60]]) einmal(i, w, () => { const [x, y] = stelle(); ton("donner", { laut: 0.9, hoehe: 0.9 + 0.1 * i }); blitze.push({ x0: x + wirr(300), y0: view.y0 - 40, x1: x, y1: y, t: 0, d: 0.34, s: zufaellig() * 9 }); kamera.wetter = 0.5; knall(x, y, 170, S); beben(18); });
       einmal(4, 108, () => { ton("einsturz", { laut: 1, hoehe: 0.8 }); ton("platsch", { laut: 1, hoehe: 0.6 }); beben(34); kids()?.vibrate?.([60, 40, 120]); for (let i = 0; i < 9; i += 1) { film({ art: A.SAEULE, x: 960 - 90 + (i - 4) * 130, y: linie(S) - 170, r: 300 + 60 * zufaellig(), n: 16, d: 1.6, l: "vorn", f: r2 ? [0.9, 0.5, 0.42] : [0.72, 0.86, 0.98], a: 0.95 }); film({ art: A.STAUB, x: 960 + (i - 4) * 190, y: linie(S) + 60, r: 260, r2: 640, n: 13, d: 1.9, l: "vorn", f: f.staub[r2], a: 0.85 }); } });
       einmal(5, 160, () => { if (!ruhig()) kamera.tropfen = 1; ton("welle", { laut: 0.9 }); });
     } else {
-      einmal(0, 2, () => ton("sterben", { laut: 0.9, hoehe: 1.6 })); einmal(1, 68, () => { ton("zersplittern", { laut: 1 }); kids()?.vibrate?.([50, 30, 120]); beben(30); welle(960, L.y0 + 420 * L.m, 2, 0.6); if (!ruhig()) { kamera.blitz = 0.4; kamera.saum = 0.03; } scherben.push({ k: 2, x: 0, y: 330, t: 0, d: 2.6, wucht: 1.25, P: Float32Array.from(pose.P), saat: 5, ganz: true }); wegbrechen(960, L.y0 + 330 * L.m, 2, 26, 0.9); for (let i = 0; i < 5; i += 1) funken(960 + wirr(160), L.y0 + zufaellig() * 800 * L.m, 16, 700, [1, 0.7, 0.95], { d: 1.4 }); });
+      einmal(0, 2, () => ton("sterben", { laut: 0.9, hoehe: 1.6 })); einmal(1, 68, () => { ton("zersplittern", { laut: 1 }); kids()?.vibrate?.([50, 30, 120]); beben(30); welle(960, L.y0 + 420 * L.m, 2, 0.6); if (!ruhig()) { kamera.blitz = 0.4; kamera.saum = 0.015; } scherben.push({ k: 2, x: 0, y: 330, t: 0, d: 2.6, wucht: 1.25, P: Float32Array.from(pose.P), saat: 5, ganz: true }); wegbrechen(960, L.y0 + 330 * L.m, 2, 26, 0.9); for (let i = 0; i < 5; i += 1) funken(960 + wirr(160), L.y0 + zufaellig() * 800 * L.m, 16, 700, [1, 0.7, 0.95], { d: 1.4 }); });
     }
   }
   const blitze = [];
@@ -791,7 +798,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   // --- Das Ende: Die Kugel schlägt beim Wächter ein ----------------------------
   function schluss(S, e) {
     if (state.demo) return; state.endet = state.zeit || 1e-3; state.grund = e.grund; zieht = null; const x = e.kugel ? e.kugel.x : S.wx, y = S.wy; if (state.stumm) return; if (state.phase === "spiel") { clearStep(); stepTimer = window.setTimeout(finish, ENDE_MS); }
-    ton("ende", { laut: 1 }); kids()?.vibrate?.([80, 60, 160]); beben(34); welle(x, y, 2, 0.7); if (!ruhig()) { kamera.blitz = 0.35; kamera.saum = 0.03; } film({ art: A.FEUER, x, y: y - 20, r: 420, d: 1.5, l: "vorn", farbig: S.koloss ? 0.7 : 0, f: farbe(S).kugel }); film({ art: A.STAUB, x, y: y + 40, r: 300, r2: 620, n: 13, d: 2.4, l: "vorn", f: farbe(S).staub[runde2(S)], a: 0.9 }); funken(x, y, 60, 900, farbe(S).glut, { d: 1.2 }); licht(x, y, 900, farbe(S).kugel, 4, 1.2); stoss("nah", 500);
+    ton("ende", { laut: 1 }); kids()?.vibrate?.([80, 60, 160]); beben(34); welle(x, y, 1.3, 0.7); if (!ruhig()) { kamera.blitz = 0.35; kamera.saum = 0.015; } film({ art: A.FEUER, x, y: y - 20, r: 420, d: 1.5, l: "vorn", farbig: S.koloss ? 0.7 : 0, f: farbe(S).kugel }); film({ art: A.STAUB, x, y: y + 40, r: 300, r2: 620, n: 13, d: 2.4, l: "vorn", f: farbe(S).staub[runde2(S)], a: 0.9 }); funken(x, y, 60, 900, farbe(S).glut, { d: 1.2 }); licht(x, y, 640, farbe(S).kugel, 1.6, 1.0); stoss("nah", 500);
   }
 
   // --- Ein Bild lang alles weiterbewegen ---------------------------------------
@@ -812,7 +819,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     // Kerne: offen oder zu, glühend oder dunkel, aufgebrochen
     const Q = kern.art(S); zielSchaden = S.phase === "fall" ? 0.5 + 0.5 * sanft(0, 80, S.seit) : 0.075 * (4 - S.heil) + (S.phase === "strahl" ? 0.1 + 0.25 * S.strahl.glut : 0); schaden += (zielSchaden - schaden) * Math.min(1, d * 5);
     for (let i = 0; i < 5; i += 1) {
-      const C = S.kerne[i], L = S.lader.find((q) => q.kern === i); let g = 0.94 + 0.12 * Math.sin(t * 2.3 + i * 1.7); if (L) { const u = kl(L.ab / Math.max(1, L.dauer)); g = 1 + 1.9 * u * u + 0.25 * Math.sin(t * (14 + 22 * u)) * u; } if (S.zeit - C.seit < 14 && C.heil) g += 1.5; if (i === 4) g = S.phase === "strahl" ? (S.strahl.an ? 2.6 + 0.4 * Math.sin(t * 40) : 0.5 + 2.1 * sanft(0, K.SAMMELN, S.strahl.t)) : 0.32; if (S.phase === "auf" && S.nr) g *= sanft(0.55, 0.95, S.seit / K.AUF);
+      const C = S.kerne[i], L = S.lader.find((q) => q.kern === i); let g = 0.94 + 0.12 * Math.sin(t * 2.3 + i * 1.7); if (L) { const u = kl(L.ab / Math.max(1, L.dauer)); g = 1 + 1.9 * u * u + 0.25 * Math.sin(t * (14 + 22 * u)) * u; } if (S.zeit - C.seit < 14 && C.heil) g += 1.5; if (i === zielKern && C.heil) g += 1.1 + 0.5 * Math.sin(t * 9); if (i === 4) g = S.phase === "strahl" ? (S.strahl.an ? 1.25 + 0.15 * Math.sin(t * 40) : 0.4 + 1.1 * sanft(0, K.SAMMELN, S.strahl.t)) : 0.32; if (S.phase === "auf" && S.nr) g *= sanft(0.55, 0.95, S.seit / K.AUF);
       glut[i] += (g - glut[i]) * Math.min(1, d * 16); hitze[i] = Math.max(0, hitze[i] - d * 0.42); const z = C.heil ? 0 : 76; bruch[i] += (z - bruch[i]) * Math.min(1, d * 26); const zu = i < 4 && Q.zu && C.heil && !kern.offen(S, i) ? 1 : 0; const vor = blende[i]; blende[i] += (zu - blende[i]) * Math.min(1, d * 13); if (vor < 0.5 && blende[i] >= 0.5 && S.phase === "kampf") ton("blende", { laut: 0.3, wo: wo(kern.kernOrt(S, i)[0]) }, 120);
     }
     tentakelTakt(d, S); fallTakt(S); if (fahne) { fahne.t += dt; if (fahne.t > 3.1) fahne = null; }
@@ -845,21 +852,22 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   }
   // Wird die Linie länger als erlaubt, kommt ihr Anfang nach wie ein Seil.
   function nachziehen() {
-    const z = zieht, l = laenge(z), S = state.S; if (l > K.LANG) { const q = (l - K.LANG) / l; z.x0 += (z.x - z.x0) * q; z.y0 += (z.y - z.y0) * q; }
-    // Unter dem Strahl bleibt sie an ihm hängen: Der Finger neigt, der Anfang wandert mit.
-    if (S.phase === "strahl" && laenge(z) > K.KURZ && !kern.strahlLinie({ ...S, halte: linieVon(z), linien: [] }, S.strahl)) {
-      const [kx, ky] = kern.kernOrt(S, 4), v = kl((z.y - ky) / (S.wy - ky)), fx = kx + (S.strahl.x - kx) * v, s = fx < z.x ? -1 : 1, d = Math.min(K.LANG, Math.abs(fx - z.x) + 70), st = kl((z.y0 - z.y) / Math.max(30, Math.abs(z.x0 - z.x)), -0.5, 0.5) * (Math.sign(z.x0 - z.x) === s ? 1 : -1), n = Math.hypot(1, st); z.x0 = z.x + s * d / n; z.y0 = z.y + st * d / n;
-    }
+    const z = zieht, l = laenge(z); if (l > K.LANG) { const q = (l - K.LANG) / l; z.x0 += (z.x - z.x0) * q; z.y0 += (z.y - z.y0) * q; }
   }
   function linieVon(z) { // auch ein kurzer Strich gilt – er wird auf die kürzeste Länge gestreckt
-    let { x0, y0, x, y } = z; const l = Math.hypot(x - x0, y - y0); if (l < K.KURZ + 4 && l > 7) { const mx = (x + x0) / 2, my = (y + y0) / 2, q = (K.KURZ + 4) / l / 2; [x0, y0, x, y] = [mx - (x - x0) * q, my - (y - y0) * q, mx + (x - x0) * q, my + (y - y0) * q]; } return { x1: x0, y1: y0, x2: x, y2: y };
+    let { x0, y0, x, y } = z; const l = Math.hypot(x - x0, y - y0); if (l < K.KURZ + 4 && l > 7) { const mx = (x + x0) / 2, my = (y + y0) / 2, q = (K.KURZ + 4) / l / 2; [x0, y0, x, y] = [mx - (x - x0) * q, my - (y - y0) * q, mx + (x - x0) * q, my + (y - y0) * q]; } 
+    // Unter dem Strahl gleitet sie ihm auf ihrer eigenen Achse nach: Der Finger neigt, gedeckt bleibt er von selbst.
+    const S = state.S, B = S && S.phase === "strahl" ? S.strahl : null, n = Math.hypot(x - x0, y - y0); if (B && n > K.KURZ) {
+      const [kx, ky] = kern.kernOrt(S, 4), dx = (x - x0) / n, dy = (y - y0) / n, sx = B.x - kx, sy = S.wy - ky, q = dx * sy - dy * sx; if (Math.abs(q) > 80) { const u = ((kx - x0) * sy - (ky - y0) * sx) / q, rand = Math.min(46, n * 0.3), weg = u < rand ? u - rand : u > n - rand ? u - (n - rand) : 0; x0 += dx * weg; y0 += dy * weg; x += dx * weg; y += dy * weg; }
+    }
+    return { x1: x0, y1: y0, x2: x, y2: y };
   }
   function loslassen() { const z = zieht; zieht = null; if (!z || !state.S || laenge(z) < 14) return; handle(TU.LINIE, kern.einpacken(state.S, linieVon(z))); }
   function griffAus(id) { if (zieht && zieht.id === id) loslassen(); }
   // In jedem Schritt: Erreicht eine Kugel die Linie unter dem Finger, gilt sie jetzt.
   function fingerTakt(S) {
     if (!zieht || state.phase !== "spiel" || S.aus) return; const l = linieVon(zieht);
-    if (S.phase === "strahl") { nachziehen(); if (laenge(zieht) > K.KURZ && S.tick - state.letzterZug >= 7) { const p = kern.einpacken(S, linieVon(zieht)); if (!S.halte || p !== zieht.p) { zieht.p = p; handle(TU.HALTEN, p); } } return; }
+    if (S.phase === "strahl") { if (laenge(zieht) > K.KURZ && S.tick - state.letzterZug >= 7) { const p = kern.einpacken(S, linieVon(zieht)); if (!S.halte || p !== zieht.p) { zieht.p = p; handle(TU.HALTEN, p); } } return; }
     if (laenge(zieht) >= 14 && kern.gleich(S, l)) { handle(TU.LINIE, kern.einpacken(S, l)); zieht.x0 = zieht.x; zieht.y0 = zieht.y; }
   }
 
@@ -895,7 +903,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     for (const q of S.kugeln) { const [x, y, r] = kugelSicht(S, q); lichtDazu(x, y, 170 + r * 9, 1.15, f.kugel); }
     for (const l of S.linien) lichtDazu((l.x1 + l.x2) / 2, (l.y1 + l.y2) / 2, 300, 0.55, LICHT);
     if (zieht && laenge(zieht) > 14) lichtDazu(zieht.x, zieht.y, 300, 0.6, LICHT);
-    if (S.phase === "strahl" && S.strahl) { const B = S.strahl, u = sanft(0, K.SAMMELN, B.t), [x, y] = kernSicht(S, 4); lichtDazu(x, y, 700, u * 2.2 + (B.an ? 1.4 : 0), f.kern); if (B.an) { const T = B.block; lichtDazu(T ? T.x : B.x, T ? T.y : S.wy, 560, 3.2, f.kern); if (T && strahlEnde.an) lichtDazu(strahlEnde.x, strahlEnde.y, 420, 3, f.kern); } }
+    if (S.phase === "strahl" && S.strahl) { const B = S.strahl, u = sanft(0, K.SAMMELN, B.t), [x, y] = kernSicht(S, 4); lichtDazu(x, y, 620, u * 0.8, f.kern); if (B.an) { const T = B.block; lichtDazu(T ? T.x : B.x, T ? T.y : S.wy, 460, 1.7, f.kern); if (T && strahlEnde.an) lichtDazu(strahlEnde.x, strahlEnde.y, 320, 1.2, f.kern); } }
     if (kamera.wetter > 0) lichtDazu(960 + 500 * Math.sin(state.zeit * 3), view.y0 + 60, 1500, kamera.wetter * 2.4, [0.7, 0.85, 1]);
     for (let i = 0; i < 5; i += 1) if (glut[i] > 1.35 && S.kerne[i].heil) { const [x, y] = kernSicht(S, i); lichtDazu(x, y, 260, (glut[i] - 1) * 0.7, f.kern); }
     liKand.sort((a, b) => b[3] * b[2] - a[3] * a[2]); LF.fill(0); LC.fill(0); for (let i = 0; i < 6; i += 1) { const l = liKand[i]; if (!l) { LF[i * 4 + 2] = 1; continue; } LF[i * 4] = l[0]; LF[i * 4 + 1] = l[1]; LF[i * 4 + 2] = l[2]; LF[i * 4 + 3] = l[3]; LC[i * 3] = l[4][0]; LC[i * 3 + 1] = l[4][1]; LC[i * 3 + 2] = l[4][2]; }
@@ -953,6 +961,11 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   let brandRest = 0;
   function fuellen(S) {
     for (const k in listen) listen[k].n = 0; const t = state.zeit, k = S.koloss, f = farbe(S), L = platz(k), m = L.m, sichtbar = !verborgen(S);
+    if (k === 1 && S.phase !== "auf") { // wo Tentakel aus dem Wasser steigen, schäumt es
+      const y = linie(S) + 16, c = f.staub[runde2(S)], mm = misch(1, 1.35, kl((S.wy - 940) / 500)), schaum = (l, x, r, a, n) => { for (let i = 0; i < 2; i += 1) { const w = 5 * Math.sin(t * 1.7 + n + i * 2); setz(l, x + (i ? 1 : -1) * r * 0.35, y - r * 0.16 + w, r * (i ? -1 : 1), 0, 0, r * 0.62, A.STAUB, 9 + (t * 5 + n * 3 + i * 7) % 8, c, a); } };
+      for (let i = 0; i < 4; i += 1) schaum("mitte", 960 + (i % 2 ? 1 : -1) * (330 + 130 * (i >> 1)) * mm, 62 * mm, S.phase === "fall" ? 0 : 0.45, i * 2.3);
+      for (const T of tentakel.values()) if (!T.weg) schaum("vorn", wurzel(S, T.kern, T.s), 96 * mm, 0.75 * sanft(0, 1, T.da), T.seed);
+    }
     // Der Wächter auf seinem Fels
     const wb = view.hoch ? 318 : 300, wh = wb * 844 / 900, schwebt = 4 * Math.sin(t * 0.9), hell = [0, 0, 0]; let nah = null; for (const q of S.kugeln) if (q.art === "hin") { const a = q.g * q.g * 0.8; hell[0] += f.kugel[0] * a; hell[1] += f.kugel[1] * a; hell[2] += f.kugel[2] * a; if (!nah || q.g > nah.g) nah = q; }
     if (S.phase === "strahl" && S.strahl?.an) { const a = S.strahl.block ? 0.8 : 1.6; hell[0] += f.kern[0] * a; hell[1] += f.kern[1] * a; hell[2] += f.kern[2] * a; } if (kamera.wetter) { hell[0] += kamera.wetter; hell[1] += kamera.wetter; hell[2] += kamera.wetter * 1.2; }
@@ -984,13 +997,13 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     // Der Strahl
     if (S.phase === "strahl" && S.strahl) {
       const B = S.strahl, [ex, ey] = kernSicht(S, 4), u = sanft(0, K.SAMMELN, B.t);
-      if (!B.an) { for (let i = 0; i < 26; i += 1) { const p = (i * 0.618 + B.t * 0.016) % 1, w = i * 2.399 + p * 2, d = (1 - p) * 430 + 10, a = p * u * 1.6; setz("mitte", ex + Math.cos(w) * d, ey + Math.sin(w) * d, Math.cos(w) * 40, Math.sin(w) * 40, -Math.sin(w) * 6, Math.cos(w) * 6, A.FUNKE, 0, [f.kugel[0] * a, f.kugel[1] * a, f.kugel[2] * a]); } rund("mitte", ex, ey, 60 + 330 * u * u, A.GLOW, 0, f.kern, 1.2 * u, 0, 0); rund("mitte", ex, ey, 420 * u, A.STERN, 0, f.kern, u, 0, 0); }
+      if (!B.an) { for (let i = 0; i < 26; i += 1) { const p = (i * 0.618 + B.t * 0.016) % 1, w = i * 2.399 + p * 2, d = (1 - p) * 430 + 10, a = p * u * 1.6; setz("mitte", ex + Math.cos(w) * d, ey + Math.sin(w) * d, Math.cos(w) * 40, Math.sin(w) * 40, -Math.sin(w) * 6, Math.cos(w) * 6, A.FUNKE, 0, [f.kugel[0] * a, f.kugel[1] * a, f.kugel[2] * a]); } rund("mitte", ex, ey, 60 + 230 * u * u, A.GLOW, 0, f.kern, 0.6 * u, 0, 0); rund("mitte", ex, ey, 260 * u, A.STERN, 0, f.kern, 0.7 * u, 0, 0); }
       if (!B.an && B.t > K.SAMMELN - 26) { const a = 0.3 + 0.35 * Math.abs(Math.sin(B.t * 0.42)); strichDing("vorn", ex, ey, B.x, S.wy - 16, a, f.kern, 0.05, 1.05, 22); rund("vorn", B.x, S.wy - 16, 70, A.GLOW, 0, f.kern, a * 1.4, 0, 0); }
       if (B.an) {
         const T = B.block, zx = T ? T.x : B.x, zy = T ? T.y : S.wy + 10, dick = 46 * (1 + 0.1 * Math.sin(t * 43)); const balken = (x1, y1, x2, y2, d, ende2) => { const dx = x2 - x1, dy = y2 - y1, n = Math.hypot(dx, dy) || 1; setz("vorn", (x1 + x2) / 2, (y1 + y2) / 2, dx / 2, dy / 2, -dy / n * d, dx / n * d, A.STRAHL, x1 * 0.01, f.kern, 1, n, ende2); };
-        balken(ex, ey, zx, zy, dick, 0); rund("vorn", ex, ey, 190, A.STERN, 0, f.kern, 1.2, 0, 0); rund("vorn", ex, ey, 120, A.GLOW, 0, f.kern, 1.3, 0, 0);
-        if (T) { balken(T.x, T.y, strahlEnde.x, strahlEnde.y, dick * (T.voll ? 1.12 : 0.92), strahlEnde.an ? 0 : 1); if (strahlEnde.an) { rund("vorn", strahlEnde.x, strahlEnde.y, T.voll ? 300 : 210, A.STERN, 0, f.kern, 1.4, 0, 0); rund("vorn", strahlEnde.x, strahlEnde.y, 130 + 190 * B.glut, A.GLOW, 0, f.kern, 1.2, 0, 0); } }
-        rund("vorn", zx, zy, T ? 230 : 330, A.STERN, 0, T ? LICHT : f.kern, 1.4, 0, 0); rund("vorn", zx, zy, T ? 130 : 220, A.GLOW, 0, T ? LICHT : f.kern, 1.1, 0, 0);
+        balken(ex, ey, zx, zy, dick, 0); rund("vorn", ex, ey, 96, A.STERN, 0, f.kern, 0.5, 0, 0);
+        if (T) { balken(T.x, T.y, strahlEnde.x, strahlEnde.y, dick * (T.voll ? 1.12 : 0.92), strahlEnde.an ? 0 : 1); if (strahlEnde.an) { rund("vorn", strahlEnde.x, strahlEnde.y, T.voll ? 230 : 150, A.STERN, 0, f.kern, 0.6, 0, 0); rund("vorn", strahlEnde.x, strahlEnde.y, 70 + 90 * B.glut, A.GLOW, 0, f.kern, 0.5, 0, 0); } }
+        rund("vorn", zx, zy, T ? 200 : 300, A.STERN, 0, T ? LICHT : f.kern, 0.8, 0, 0); rund("vorn", zx, zy, T ? 84 : 200, A.GLOW, 0, T ? LICHT : f.kern, T ? 0.7 : 1, 0, 0);
       }
     }
     // Linien
@@ -999,8 +1012,9 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     else if (zieht && laenge(zieht) > 7 && state.phase === "spiel") { const z = linieVon(zieht); strichDing("vorn", z.x1, z.y1, z.x2, z.y2, 0.95, LICHT, 1.2); }
     if (zieht && state.phase === "spiel") { rund("vorn", zieht.x, zieht.y, 58, A.GLOW, 0, LICHT, 0.9, 0, 0); }
     for (const l of tote) { const u = l.t / 0.3, a = (1 - u) * (l.hart ? 1.5 : 0.7); if (l.hart) { const dx = (l.x2 - l.x1), dy = (l.y2 - l.y1), n = Math.hypot(dx, dy) || 1, s = 26 * u; strichDing("vorn", l.x1 - dy / n * s, l.y1 + dx / n * s, l.qx, l.qy, a, LICHT, 3); strichDing("vorn", l.qx, l.qy, l.x2 - dy / n * s, l.y2 + dx / n * s, a, LICHT, 3); } else strichDing("vorn", l.x1, l.y1, l.x2, l.y2, a, LICHT, 2 + 3 * u); }
-    // Der Lichtfaden der ersten Würfe: wohin die Kugel von dieser Linie prallt
-    if (S.wurf <= K.SEHWEITE && S.phase === "kampf") { const l = zieht && laenge(zieht) >= 14 && state.phase === "spiel" ? linieVon(zieht) : S.linien[S.linien.length - 1], V = l && kern.vorschau(S, l); if (V) { const n = Math.hypot(V.rx, V.ry) || 1, fade = 1 - sanft(K.SEHWEITE - 8, K.SEHWEITE + 1, S.wurf), [kx, ky] = V.kern >= 0 ? kernSicht(S, V.kern) : [0, 0], weit = V.kern >= 0 ? Math.hypot(kx - V.x, ky - V.y) : 620, z = Math.floor(weit / 46); for (let i = 1; i < z; i += 1) { const d = (i + (t * 2.2) % 1) * 46, u = d / weit, w = V.kern >= 0 ? sanft(0, 0.8, u) : 0, x = misch(V.x + V.rx / n * d, V.x + (kx - V.x) * u, w), y = misch(V.y + V.ry / n * d, V.y + (ky - V.y) * u, w); rund("vorn", x, y, 11 - 5 * u, A.GLOW, 0, LICHT, fade * (V.kern >= 0 ? 1.5 : 0.8 * (1 - u)), 0, 0); } if (V.kern >= 0) rund("vorn", kx, ky, RADIUS[k][V.kern] * m * 1.7, A.RING, 0, LICHT, 0.75 * fade * (0.7 + 0.3 * Math.sin(t * 9)), 0.16, 0); } }
+    // Der Lichtfaden der ersten Würfe: wohin die Kugel von dieser Linie prallt. Der Kern, den sie träfe, glüht auf.
+    zielKern = -1;
+    if (S.wurf <= K.SEHWEITE && S.phase === "kampf") { const l = zieht && laenge(zieht) >= 14 && state.phase === "spiel" ? linieVon(zieht) : S.linien[S.linien.length - 1], V = l && kern.vorschau(S, l); if (V) { const n = Math.hypot(V.rx, V.ry) || 1, fade = 1 - sanft(K.SEHWEITE - 8, K.SEHWEITE + 1, S.wurf), [kx, ky] = V.kern >= 0 ? kernSicht(S, V.kern) : [0, 0], weit = V.kern >= 0 ? Math.hypot(kx - V.x, ky - V.y) : 620, z = Math.floor(weit / 46); for (let i = 1; i < z; i += 1) { const d = (i + (t * 2.2) % 1) * 46, u = d / weit, w = V.kern >= 0 ? sanft(0, 0.8, u) : 0, x = misch(V.x + V.rx / n * d, V.x + (kx - V.x) * u, w), y = misch(V.y + V.ry / n * d, V.y + (ky - V.y) * u, w); rund("vorn", x, y, 11 - 5 * u, A.GLOW, 0, LICHT, fade * (V.kern >= 0 ? 1.5 : 0.8 * (1 - u)), 0, 0); } if (V.kern >= 0) zielKern = V.kern; } }
     // Die Kugeln zuletzt
     for (const q of S.kugeln) { const [x, y, r0] = kugelSicht(S, q), r = r0 * 1.12, w = q.art === "rueck" ? 0.35 : 0; q.dreh = (q.dreh || q.id * 1.7) + (S.halt ? 0 : 0.05); const g = [misch(f.kugel[0], LICHT[0], w), misch(f.kugel[1], LICHT[1], w), misch(f.kugel[2], LICHT[2], w)]; rund("vorn", x, y, r * 3.4, A.GLOW, 0, g, 0.55, 0, 0); rund("vorn", x, y, r / 0.46, A.KUGEL, q.dreh, g, 1, k, t + q.id); }
   }
@@ -1017,9 +1031,9 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     if (k === 2 && !zu) maleFigur(S, 0, linie(S) + 6); if (!zu) maleFigur(S, 0, 0); maleDinge("kern"); if (k === 0) { maleFigur(S, 1, 0); maleFigur(S, 2, 0); }
     maleScherben(S); zeichneArme(S, true); maleDinge("mitte"); if (k < 2) maleHimmel(S, true); if (k === 1) maleFigur(S, 0, linie(S) + 8); maleDinge("vorn");
     // Leuchten: nur was heller ist als der Himmel, zweimal weich gezogen
-    gl.disable(gl.BLEND); auf(FF.a1); nimm("hell"); bild("uT", 0, FF.bild.t); u2("uE", 1 / FF.w, 1 / FF.h); u1("uS", [0.86, 0.62, 0.9][k]); voll();
+    gl.disable(gl.BLEND); auf(FF.a1); nimm("hell"); bild("uT", 0, FF.bild.t); u2("uE", 1 / FF.w, 1 / FF.h); u1("uS", [0.9, 0.62, 0.92][k]); voll();
     const weich = (a, b2) => { nimm("weich"); auf(b2); bild("uT", 0, a.t); u2("uE", 1 / a.w, 0); voll(); auf(a); bild("uT", 0, b2.t); u2("uE", 0, 1 / a.h); voll(); }; weich(FF.a1, FF.b1); auf(FF.a2); nimm("weich"); bild("uT", 0, FF.a1.t); u2("uE", 1 / FF.a1.w, 1 / FF.a1.h); voll(); weich(FF.a2, FF.b2); weich(FF.a2, FF.b2);
-    auf(null); nimm("schluss"); bild("uT", 0, FF.bild.t); bild("uW1", 1, FF.a1.t); bild("uW2", 2, FF.a2.t); bild("uNo", 3, TX.get("rausch")); const a = view.w / view.h; u4("uA", a, t, kamera.nebel, k === 1 && !runde2(S) ? 0.75 : 0); u4("uB", kamera.blitz * 0.55, kamera.saum, kamera.grau, 1); u4("uC", kamera.tropfen, 0, 0, 0); u3("uNf", farbe(S).nebel[runde2(S)]);
+    auf(null); nimm("schluss"); bild("uT", 0, FF.bild.t); bild("uW1", 1, FF.a1.t); bild("uW2", 2, FF.a2.t); bild("uNo", 3, TX.get("rausch")); const a = view.w / view.h; u4("uA", a, t, kamera.nebel, k === 1 && !runde2(S) ? 0.75 : 0); u4("uB", kamera.blitz * 0.55, kamera.saum, kamera.grau, S.phase === "strahl" && S.strahl?.an ? 0.55 : 0.9); u4("uC", kamera.tropfen, 0, 0, 0); u3("uNf", farbe(S).nebel[runde2(S)]);
     for (let i = 0; i < 3; i += 1) { const q = wellen[i]; if (q) { uq[i * 4] = (q.x - sicht.x0) / sicht.w * a; uq[i * 4 + 1] = 1 - (q.y - sicht.y0) / sicht.h; uq[i * 4 + 2] = q.r; uq[i * 4 + 3] = q.st; } else uq[i * 4 + 3] = 0; } gl.uniform4fv(P.u.uQ, uq); voll();
   }
   const uq = new Float32Array(12);
@@ -1031,7 +1045,9 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     if (guete.ms > 22 && guete.stufe > 0.5) { guete.stufe = Math.max(0.5, guete.stufe * (guete.ms > 34 ? 0.72 : 0.86)); guete.uhr = 0; guete.ms = 17; }
   }
   function ausschnittSetzen(S) { // hält den Wächter dieses Laufs im Bild, auch wenn das Fenster sich dreht
-    const W = view.cssW, H = view.cssH, a = W / H; let h = Math.max(1080, 940 / a); const k = misch(0.87, 0.825, kl((h - 1080) / 300)); if (S.wy > h * k + 60) h = S.wy / k; view.h = h; view.w = h * a; view.x0 = 960 - view.w / 2; view.y0 = Math.min(S.wy - h * k, 0); view.p = H / h; view.hoch = a < 0.9;
+    const W = view.cssW, H = view.cssH, a = W / H; let h = Math.max(1080, 940 / a); const k = misch(0.87, 0.825, kl((h - 1080) / 300)); if (S.wy > h * k + 60) h = S.wy / k; view.h = h; view.w = h * a; view.x0 = 960 - view.w / 2; view.y0 = Math.min(S.wy - h * k, 0); view.hoch = a < 0.9;
+    // Der Stirnkern liegt frei unter der Leiste: Reicht sie zu tief, kommt oben Himmel dazu.
+    const kern4 = kern.stellung(S.koloss, S.wy).kerne[4][1], R = RADIUS[S.koloss][4] * platz(S.koloss).m + 12; for (let i = 0; i < 3; i += 1) { const fehlt = view.frei / H * view.h - (kern4 - R - view.y0); if (fehlt <= 0) break; const n = Math.min(260, fehlt * 1.12); view.y0 -= n; view.h += n; } view.w = view.h * a; view.x0 = 960 - view.w / 2; view.p = H / view.h;
   }
   function messen() {
     if (!canvas || !feld) return; const cssW = Math.max(120, feld.clientWidth), cssH = Math.max(120, feld.clientHeight), dpr = guete.fest ? guete.fest : shellApi.bildpunkte(cssW, cssH, 2.5), frei = Math.min(cssH * 0.3, shell?.frei?.(canvas) || 0);
@@ -1169,7 +1185,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   }
   const GRUND = { kugel: "Eine Kugel kam durch", strahl: "Der Strahl kam durch" };
   function rechnung(S) {
-    const kerne = S.treffer * K.PUNKT, koloss = S.kolosse * (S.kolosse + 1) / 2 * K.KOLOSS, doppel = S.punkte - kerne - koloss; if (!S.treffer) return null;
+    const kerne = S.treffer * K.PUNKT, koloss = Array.from({ length: S.kolosse }, (_, i) => K.KOLOSS * (1 + Math.floor(i / 3))).reduce((a, b) => a + b, 0), doppel = S.punkte - kerne - koloss; if (!S.treffer) return null;
     return [{ was: S.treffer === 1 ? "1 Kern" : `${S.treffer} Kerne`, punkte: kerne }, doppel ? { was: S.doppel === 1 ? "1 Kugel durch zwei Kerne" : `${S.doppel} Kugeln durch zwei Kerne`, punkte: doppel } : null, koloss ? { was: S.kolosse === 1 ? "1 Koloss gestürzt" : `${S.kolosse} Kolosse gestürzt`, punkte: koloss } : null].filter(Boolean);
   }
   function finish() {
@@ -1198,7 +1214,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   }
   // Für die Prüfskripte und die Vorführung.
   window.LernappGoliath = {
-    K, kern, state, view, takt, zeichnen, losGehts, kursText, messen, griffAn, griffZug, griffAus, kamera, pose, guete, finish, kernSicht: (i) => kernSicht(lauf(), i), zurSeite: (x, y) => [(x - view.x0) * view.p, (y - view.y0) * view.p], bereit: () => bereit, alles: () => !laufend.size && TX.has("fahne"), lade, TX,
+    K, kern, state, view, takt, zeichnen, losGehts, neu: startRun, kursText, messen, griffAn, griffZug, griffAus, kamera, pose, guete, finish, kernSicht: (i) => kernSicht(lauf(), i), zurSeite: (x, y) => [(x - view.x0) * view.p, (y - view.y0) * view.p], bereit: () => bereit, alles: () => !laufend.size && TX.has("fahne"), lade, TX,
     // Für Bilder: volle Schärfe, ohne Rücksicht aufs Tempo
     scharf(dpr = 1) { guete.fest = dpr; guete.stufe = 1; view.cssW = 0; messen(); }, halt() { stopLoop(); }, fertigMalen() { const p = new Uint8Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); return p[0]; },
     springe(nr, phase) { const S = state.S; S.nr = nr - 1; S.phase = "fall"; S.seit = 9999; S.halt = 0; kern.schritt(S); if (phase === "kampf" || phase === "strahl") S.seit = 9999; ereignisse(S); poseNeu(); alleWeg(); if (phase === "strahl") { kern.schritt(S); S.kerne.forEach((c, i) => { if (i < 4) c.heil = false; }); S.heil = 0; } },
