@@ -1631,14 +1631,20 @@
       const liste = Array.isArray(t?.zweiSpieler) ? t.zweiSpieler : (t?.viererreihe ? ["viererreihe"] : []);
       return liste.filter((id) => bekannt.includes(id));
     };
+    // Die eigenen Spiele im Turnier (mini-games.js, EIGENE_SPIELE): allein
+    // gespielt und ohne Bestenliste. Sie stehen vorne in der Zeile unter
+    // «Allein» – oder, hat das Turnier sonst kein Spiel allein, als grosse
+    // Karten vor denen zu zweit.
+    const eigeneImTurnier = (t) => (m.EIGENE_SPIELE || []).map((e) => e.id)
+      .filter((id) => Array.isArray(t?.zweiSpieler) && t.zweiSpieler.includes(id));
     // Ob es gerade Spiele zu zweit gibt – auch unter dem Reiter «Allein»
     // wird gefragt, wer wartet: Der Ruf oben und der Reiter «Zu zweit»
     // zeigen es.
     const zweiDa = () => Boolean(wirt.isConnected && stand.t && lage(stand.t) === "laeuft" && zweiImTurnier(stand.t).length);
-    function zweiBauen(t) {
+    function zweiBauen(t, ids) {
       zweiKacheln.clear();
       zweiWirt = el("div", "tn-zwei-karten");
-      zweiImTurnier(t).forEach((id) => {
+      ids.forEach((id) => {
         const k = m.zweiKachel?.(id, t.id, { gross: true });
         if (!k) return;
         zweiKacheln.set(id, k);
@@ -1822,24 +1828,26 @@
 
       const spiele = t.spiele.filter((spiel) => m.SPIELE.some((s) => s.id === spiel));
       const zwei = lage(t) === "laeuft" ? zweiImTurnier(t) : [];
-      reiterZeichnen(spiele.length, zwei.length);
+      const eigene = lage(t) === "laeuft" ? eigeneImTurnier(t) : [];
+      reiterZeichnen(spiele.length && spiele.length + eigene.length, zwei.length);
       // Die Spiele zu zweit als grosse Karten statt der Bühne: wenn das
-      // Turnier nur sie hat – oder der Reiter «Zu zweit» offen ist.
-      const karten = zwei.length > 0 && (!spiele.length || reiterWahl === "zwei");
-      if (!spiele.length || karten) {
+      // Turnier nur sie (und eigene) hat – oder der Reiter «Zu zweit» offen
+      // ist.
+      const karten = !spiele.length ? [...eigene, ...zwei] : reiterWahl === "zwei" ? zwei : [];
+      if (!spiele.length || karten.length) {
         buehneEnde?.abort();
         wirt.querySelectorAll(":scope > .ar-buehne, :scope > .ar-auswahl").forEach((teil) => teil.remove());
         buehne = null;
         buehneFuer = "";
-        if (karten) {
+        if (karten.length) {
           hinweisZeile.remove();
-          if (!zweiWirt?.classList.contains("tn-zwei-karten") || !zweiWirt.isConnected || zweiWirt.dataset.fuer !== zwei.join()) {
+          if (!zweiWirt?.classList.contains("tn-zwei-karten") || !zweiWirt.isConnected || zweiWirt.dataset.fuer !== karten.join()) {
             zweiWirt?.remove();
-            wirt.append(zweiBauen(t));
-            zweiWirt.dataset.fuer = zwei.join();
+            wirt.append(zweiBauen(t, karten));
+            zweiWirt.dataset.fuer = karten.join();
           }
           zweiZeigen();
-          schauDuelle();
+          if (zwei.length) schauDuelle();
           return;
         }
         zweiWirt?.remove();
@@ -1847,25 +1855,29 @@
         zweiKacheln.clear();
         rufeZeichnen();
         hinweis(t.nurLive ? "Gespielt wird nur im Multiplayer."
-          : zweiImTurnier(t).length ? (lage(t) === "geplant" ? `Ab ${datum(t.startMs)} geht es hier los.` : "Das Turnier ist vorbei.")
+          : zweiImTurnier(t).length || eigeneImTurnier(t).length ? (lage(t) === "geplant" ? `Ab ${datum(t.startMs)} geht es hier los.` : "Das Turnier ist vorbei.")
             : "Zu diesem Turnier gehört gerade kein Spiel.");
         return;
       }
       if (zweiWirt?.classList.contains("tn-zwei-karten")) { zweiWirt.remove(); zweiWirt = null; zweiKacheln.clear(); }
-      if (!buehne || buehneFuer !== `${spiele.join()}|${zwei.join()}`) {
+      const fuer = `${spiele.join()}|${zwei.join()}|${eigene.join()}`;
+      if (!buehne || buehneFuer !== fuer) {
         buehneEnde?.abort();
         wirt.querySelectorAll(":scope > .ar-buehne, :scope > .ar-auswahl").forEach((teil) => teil.remove());
         buehneEnde = new AbortController();
-        buehneFuer = `${spiele.join()}|${zwei.join()}`;
+        buehneFuer = fuer;
         // Die Spiele zu zweit stehen unter ihrem eigenen Reiter, nicht in
-        // der Zeile.
+        // der Zeile; die eigenen vorne in ihr.
         zweiWirt = null;
         zweiKacheln.clear();
+        const eigeneZeile = eigene.length ? el("div", "ar-vorne") : null;
+        eigene.forEach((id) => { const k = m.zweiKachel?.(id, t.id); if (k) eigeneZeile.append(k); });
         const anfang = m.arcadeStart(spiele);
         startFest = anfang.ruhig;
         buehne = m.arcadeBuehne(wirt, {
           signal: buehneEnde.signal,
           reihenfolge: spiele,
+          vorne: eigeneZeile,
           weg: wegFuer,
           aus: t.id,
           turnier: t,

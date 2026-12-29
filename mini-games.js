@@ -1004,6 +1004,15 @@
     { id: "einhorninsel", seite: "einhorninsel", titel: "Einhorninsel", zusammen: true },
   ];
   const ZWEI_NACH_ID = new Map(ZWEI_SPIELER.map((s) => [s.id, s]));
+  // Die eigenen Spiele (EIGENE in scripts/seiten-bauen.mjs): allein gespielt,
+  // auch ohne Bestenliste. Für den Admin ein eigener Bereich unter den Tiers;
+  // gespeichert sind sie im selben Feld wie die Spiele zu zweit (zweiSpieler).
+  const EIGENE_SPIELE = [
+    { id: "himmelszauber", seite: "himmelszauber", titel: "Himmelszauber" },
+  ];
+  // Alles ohne Bestenliste: was in zweiSpieler stehen darf.
+  const OHNE_LISTE = new Map([...ZWEI_SPIELER, ...EIGENE_SPIELE].map((s) => [s.id, s]));
+  const istEigen = (id) => EIGENE_SPIELE.some((s) => s.id === id);
 
   const NAME_KEY = "mini.name";
   const ID_KEY = "mini.id";
@@ -1040,7 +1049,7 @@
   // (/turmbau, /signal), die Übersicht ist die Startseite. Ab der Wurzel
   // heisst jede Adresse überall dasselbe – auch aus dem Fenster heraus, das
   // über einem Spiel liegt.
-  const spielLink = (id) => `/${NACH_ID.get(id)?.seite || ZWEI_NACH_ID.get(id)?.seite || ""}`;
+  const spielLink = (id) => `/${NACH_ID.get(id)?.seite || OHNE_LISTE.get(id)?.seite || ""}`;
   const uebersichtLink = () => "/";
 
   // Aus dem Adminbereich gestartet (/turmbau?von=admin, admin.js,
@@ -2153,24 +2162,24 @@
     return offenGemerkt;
   }
 
-  // Welche Spiele zu zweit auf der Startseite stehen (config/miniGames,
-  // zweiSpieler). Ohne Netz gilt, was das Gerät zuletzt gesehen hat; nie
+  // Welche Spiele zu zweit (und welche eigenen) auf der Startseite stehen
+  // (config/miniGames, zweiSpieler). Ohne Netz gilt, was das Gerät zuletzt gesehen hat; nie
   // gesehen heisst: keines.
   const ZWEI_KEY = "arcade.zweiSpieler";
   async function zweiSpielerOffen() {
     let liste = null;
     try { liste = await mitFrist(cloud()?.offeneZweiSpieler?.() || Promise.resolve(null), 4000); } catch { liste = null; }
     if (Array.isArray(liste)) {
-      const bekannt = liste.filter((id) => ZWEI_NACH_ID.has(id));
+      const bekannt = liste.filter((id) => OHNE_LISTE.has(id));
       schreibe(ZWEI_KEY, JSON.stringify(bekannt));
       return bekannt;
     }
     const gemerkt = liesJson(ZWEI_KEY, []);
-    return Array.isArray(gemerkt) ? gemerkt.filter((id) => ZWEI_NACH_ID.has(id)) : [];
+    return Array.isArray(gemerkt) ? gemerkt.filter((id) => OHNE_LISTE.has(id)) : [];
   }
 
   function titel(id) {
-    return ZWEI_NACH_ID.get(id)?.titel || hs()?.titel?.(id) || id;
+    return OHNE_LISTE.get(id)?.titel || hs()?.titel?.(id) || id;
   }
 
   function einheit(id) {
@@ -5578,6 +5587,9 @@
    * wartet: «Lena wartet!» – damit auch ein Kind, das noch nicht liest, den
    * Weg zum Duell der grossen Schwester findet.
    *
+   * Die eigenen Spiele (EIGENE_SPIELE) haben dieselbe Kachel, mit dem
+   * Schildchen «selbst erfunden».
+   *
    * Das Bild ist gezeichnet, nicht aufgenommen (ZWEI_KUNST). Ein neues Spiel
    * bringt hier sein Bild mit; ohne steht nur der Grund in Violett da.
    */
@@ -5788,6 +5800,11 @@
       insel.style.backgroundImage = 'url("bilder/einhorninsel/kachel.webp?v=1")';
       bild.append(insel);
     },
+    himmelszauber(bild) {
+      const himmel = el("span", "ar-hz-himmel");
+      himmel.style.backgroundImage = 'url("bilder/himmelszauber/kachel.webp?v=1")';
+      bild.append(himmel);
+    },
     garten(bild) {
       const garten = el("span", "ar-gg-garten");
       ["\u{1F955}", "\u{1F331}", "\u{1F345}", "\u{1F33F}"].forEach((z) => garten.append(el("span", "ar-gg-beet", z)));
@@ -5796,23 +5813,25 @@
   };
 
   function zweiKachel(id, turnierId = "", { gross = false } = {}) {
-    const spiel = ZWEI_NACH_ID.get(id);
+    const spiel = OHNE_LISTE.get(id);
     if (!spiel) return null;
+    const eigen = istEigen(id);
     // Eine eigene Klasse, keine ar-kachel: Die Zeile zählt ihre Spiele an
     // ar-kachel (und scripts/check-spiele.mjs auch).
     const k = el("a", `ar-vr-kachel zw-kachel-${id}${gross ? " ist-gross" : ""}`);
     k.dataset.zwei = id;
     k.href = turnierId ? `/${spiel.seite}?turnier=${encodeURIComponent(turnierId)}` : `/${spiel.seite}`;
-    k.title = `${spiel.titel} – ${spiel.zusammen ? "ein Abenteuer zu zweit" : spiel.stufen === false ? "zu zweit" : "gegen den Computer oder live zu zweit"}`;
+    k.title = `${spiel.titel} – ${eigen ? "ein selbst erfundenes Spiel" : spiel.zusammen ? "ein Abenteuer zu zweit" : spiel.stufen === false ? "zu zweit" : "gegen den Computer oder live zu zweit"}`;
     k.setAttribute("aria-label", k.title);
     const bild = el("span", "ar-vr-bild");
     bild.setAttribute("aria-hidden", "true");
     ZWEI_KUNST[id]?.(bild);
-    const marke = el("span", "ar-vr-neu", "zu zweit");
+    const marke = el("span", "ar-vr-neu", eigen ? "selbst erfunden" : "zu zweit");
     k.append(bild, el("span", "ar-vr-titel", spiel.titel), marke);
     if (gross) k.append(el("span", "mini-knopf mini-knopf-voll ar-vr-los", "Spielen"));
     k.wartende = (namen = []) => {
       const liste = [...new Set(namen.filter(Boolean))];
+      if (eigen) return;
       k.classList.toggle("ist-wartet", liste.length > 0);
       marke.textContent = !liste.length ? "zu zweit"
         : liste.length === 1 ? `${liste[0]} wartet!`
@@ -5964,6 +5983,7 @@
     SPIELE,
     SEIT,
     ZWEI_SPIELER,
+    EIGENE_SPIELE,
     FARBEN,
     NAME_MAX,
     spielId,

@@ -37802,7 +37802,7 @@ try {
     // weg, ▶ probiert sie über dem Adminbereich aus – und der Weg zurück
     // schliesst das Fenster, auch nach einem Klick in Viererreihe.
     const zweiZeile = seite.locator("#adm-spiele .adm-zwei .adm-zwei-wahl", { hasText: "Viererreihe" });
-    pruefe(await zweiZeile.count() === 1 && /2 Spieler/.test(await seite.locator("#adm-spiele .adm-zwei-titel").innerText().catch(() => ""))
+    pruefe(await zweiZeile.count() === 1 && await seite.locator("#adm-spiele .adm-zwei-titel", { hasText: "2 Spieler" }).count() === 1
       && await seite.locator(".adm-tiers .adm-zwei-wahl").count() === 0,
       "Unter den Tiers fehlt der Bereich «2 Spieler» mit Viererreihe.");
     await zweiZeile.locator('input[type="checkbox"]').check();
@@ -38008,7 +38008,7 @@ try {
         spiele: [...f.querySelectorAll(".adm-wahl input:checked")].map((b) => b.value).sort(),
         regeln: [an("zahl"), f.querySelector("input.adm-feld-zahl").value, an("summe"), an("prozent"), an("link"), an("wieErster")],
         haken: [haken("verdecken"), haken("Gegner beim Spielen"), haken("Replays anschauen")],
-        vierer: Boolean(f.querySelector(".adm-zwei-wahl input")?.checked),
+        vierer: Boolean(f.querySelector('.adm-zwei-wahl[data-zwei="viererreihe"] input')?.checked),
         reihe: [...f.querySelectorAll(".adm-reihe-zeile")].map((z) => z.dataset.spiel),
       };
     });

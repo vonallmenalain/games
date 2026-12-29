@@ -105,9 +105,10 @@
     aktivAus();
   }
 
-  // Die Spiele zu zweit kennt highscore.js nicht (keine Bestenliste) – ihren
-  // Namen sagt mini-games.js (ZWEI_SPIELER).
-  const titel = (id) => mini()?.ZWEI_SPIELER?.find((s) => s.id === id)?.titel || hs()?.titel?.(id) || id;
+  // Die Spiele zu zweit und die eigenen kennt highscore.js nicht (keine
+  // Bestenliste) – ihren Namen sagt mini-games.js (ZWEI_SPIELER,
+  // EIGENE_SPIELE).
+  const titel = (id) => [...(mini()?.ZWEI_SPIELER || []), ...(mini()?.EIGENE_SPIELE || [])].find((s) => s.id === id)?.titel || hs()?.titel?.(id) || id;
   const zahlWort = (anzahl, eins, viele) => `${anzahl} ${anzahl === 1 ? eins : viele}`;
   const einheit = (id) => hs()?.spiel?.(id)?.einheit || "Punkte";
   function farbe(id) {
@@ -1041,6 +1042,10 @@
    * gewählt.
    */
   const zweiSpieler = () => (mini()?.ZWEI_SPIELER || []).map((s) => s.id);
+  // Gleich unter den Tiers, vor denen zu zweit: die eigenen Spiele
+  // (EIGENE_SPIELE), allein gespielt. Dieselbe Zeile, dasselbe Feld in der
+  // Datenbank (zweiSpieler).
+  const eigeneSpiele = () => (mini()?.EIGENE_SPIELE || []).map((s) => s.id);
 
   function zweiZeile(spiel, an, beiAenderung, { unter = "ohne Bestenliste", hakenTitel = "" } = {}) {
     const zeile = el("div", "adm-zwei-wahl");
@@ -1066,9 +1071,9 @@
     return { zeile, box };
   }
 
-  function zweiTitel(anzahl) {
+  function zweiTitel(anzahl, marke = "2 Spieler") {
     const kopf = el("h3", "adm-zwei-titel");
-    kopf.append(el("span", "adm-tier-marke", "2 Spieler"), el("span", "adm-tier-zahl", `${anzahl} ${anzahl === 1 ? "Spiel" : "Spiele"} · ohne Bestenliste`));
+    kopf.append(el("span", "adm-tier-marke", marke), el("span", "adm-tier-zahl", `${anzahl} ${anzahl === 1 ? "Spiel" : "Spiele"} · ohne Bestenliste`));
     return kopf;
   }
 
@@ -2319,17 +2324,21 @@
     }
     zeigeReihe();
     spieleGruppe.append(reiheTeil);
-    // Unter den Tiers: die Spiele zu zweit (zweiSpieler im Turnier; das Feld
-    // viererreihe von vorher zählt mit).
-    spieleGruppe.append(zweiTitel(zweiSpieler().length));
-    const zweiGitter = el("div", "adm-auswahl");
+    // Unter den Tiers: die eigenen Spiele und die zu zweit (zweiSpieler im
+    // Turnier; das Feld viererreihe von vorher zählt mit).
     const zweiVorher = new Set([...(t.zweiSpieler || []), ...(t.viererreihe ? ["viererreihe"] : [])]);
-    zweiSpieler().forEach((id) => {
-      const { zeile, box } = zweiZeile(id, zweiVorher.has(id), () => zaehle(), { unter: "zu zweit", hakenTitel: `${titel(id)} im Turnier` });
-      zweiBoxen.push(box);
-      zweiGitter.append(zeile);
-    });
-    spieleGruppe.append(zweiGitter);
+    const ohneListe = (ids, marke, unter) => {
+      if (!ids.length) return;
+      const zweiGitter = el("div", "adm-auswahl");
+      ids.forEach((id) => {
+        const { zeile, box } = zweiZeile(id, zweiVorher.has(id), () => zaehle(), { unter, hakenTitel: `${titel(id)} im Turnier` });
+        zweiBoxen.push(box);
+        zweiGitter.append(zeile);
+      });
+      spieleGruppe.append(zweiTitel(ids.length, marke), zweiGitter);
+    };
+    ohneListe(eigeneSpiele(), "Eigene Spiele", "selbst erfunden");
+    ohneListe(zweiSpieler(), "2 Spieler", "zu zweit");
     zaehle();
     const setze = (ids) => haken.forEach((box) => {
       const soll = ids.includes(box.value);
@@ -2728,7 +2737,7 @@
       ereignis.preventDefault();
       const daten = { ...ausDemFormular(), erstelltMs: vorlage?.erstelltMs || Date.now() };
       if (!daten.name) { sage("Ohne Namen gibt es kein Turnier.", "ist-fehler"); nameFeld.focus(); return; }
-      if (!daten.spiele.length && !daten.zweiSpieler.length) { sage("Mindestens ein Spiel muss dabei sein – oder eines zu zweit.", "ist-fehler"); return; }
+      if (!daten.spiele.length && !daten.zweiSpieler.length) { sage("Mindestens ein Spiel muss dabei sein.", "ist-fehler"); return; }
       if (!Number.isFinite(daten.startMs) || !Number.isFinite(daten.endeMs)) { sage("Beginn und Ende brauchen ein Datum und eine Uhrzeit.", "ist-fehler"); return; }
       if (daten.endeMs <= daten.startMs) { sage("Das Ende muss nach dem Beginn liegen.", "ist-fehler"); return; }
       if (!vorlage && daten.endeMs <= Date.now()) { sage("Dieses Turnier wäre schon vorbei, bevor es jemand sieht.", "ist-fehler"); return; }
@@ -2818,7 +2827,7 @@
 
     const detail = el("div", "adm-turnier-detail");
     const eckdaten = [
-      t.spiele.map(titel).join(", ") || "nur Spiele zu zweit",
+      t.spiele.map(titel).join(", ") || "nur Spiele ohne Bestenliste",
       t.spitzeWartet ? "Platz 1 wartet" : t.versuche ? `${t.versuche} ${t.versuche === 1 ? "Versuch" : "Versuche"}` : "unbegrenzt",
       t.zaehlt === "summe" ? "Versuche zusammen" : "bester Versuch",
       t.spiele.length > 1 ? (t.wertung === "prozent" ? "Prozent vom Besten" : "Platz im Schnitt") : "",
@@ -6112,21 +6121,25 @@
     const alleAus = knopf("Alle abwählen", "adm-knopf-klein", () => alleSetzen(false));
     const knoepfe = el("div", "adm-kopf-aktionen");
     knoepfe.append(alleAn, alleAus);
-    // Unter den Tiers: die Spiele zu zweit. Der Haken stellt sie auf die
-    // Startseite (config/miniGames, zweiSpieler), ohne Bestenliste; ▶
-    // probiert sie aus.
+    // Unter den Tiers: die eigenen Spiele und die zu zweit. Der Haken stellt
+    // sie auf die Startseite (config/miniGames, zweiSpieler), ohne
+    // Bestenliste; ▶ probiert sie aus.
     const zwei = el("div", "adm-zwei");
-    zwei.append(zweiTitel(zweiSpieler().length));
-    const zweiGitter = el("div", "adm-auswahl");
-    zweiSpieler().forEach((id) => {
-      const { zeile } = zweiZeile(id, stand.zweiOffen.has(id), (an) => {
-        if (an) stand.zweiOffen.add(id);
-        else stand.zweiOffen.delete(id);
-        sichereZwei(() => { if (an) stand.zweiOffen.delete(id); else stand.zweiOffen.add(id); });
-      }, { unter: "zu zweit · ohne Bestenliste", hakenTitel: "Auf der Startseite" });
-      zweiGitter.append(zeile);
-    });
-    zwei.append(zweiGitter);
+    const ohneListe = (ids, marke, unter) => {
+      if (!ids.length) return;
+      const zweiGitter = el("div", "adm-auswahl");
+      ids.forEach((id) => {
+        const { zeile } = zweiZeile(id, stand.zweiOffen.has(id), (an) => {
+          if (an) stand.zweiOffen.add(id);
+          else stand.zweiOffen.delete(id);
+          sichereZwei(() => { if (an) stand.zweiOffen.delete(id); else stand.zweiOffen.add(id); });
+        }, { unter: `${unter} · ohne Bestenliste`, hakenTitel: "Auf der Startseite" });
+        zweiGitter.append(zeile);
+      });
+      zwei.append(zweiTitel(ids.length, marke), zweiGitter);
+    };
+    ohneListe(eigeneSpiele(), "Eigene Spiele", "selbst erfunden");
+    ohneListe(zweiSpieler(), "2 Spieler", "zu zweit");
     // Die Meldung beim Speichern steht gleich über den Feldern, wo getippt wurde.
     bereich.inhalt.append(filter.leiste, summe, meldung, gitter, knoepfe, zwei);
 

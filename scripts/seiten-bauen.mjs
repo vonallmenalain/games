@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-29-8";
+export const FASSUNG = "2026-12-29-9";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -1197,9 +1197,11 @@ ${skripte(zweiSkripte(spiel))}
 }
 
 /*
- * Die eigenen Spiele: Sie stehen für sich, ohne Bestenliste, ohne Turnier und
- * ohne Kachel auf der Startseite – gespielt wird über ihren Link. Was sie
- * sich merken, bleibt auf dem Gerät.
+ * Die eigenen Spiele: Sie stehen für sich, ohne Bestenliste und ohne Netz.
+ * Zu sehen sind sie nur, wo der Admin sie anhakt (admin.js, «Eigene Spiele»;
+ * mini-games.js, EIGENE_SPIELE) – in einem Turnier oder auf der Startseite.
+ * Suchmaschinen lassen die Seite aus. Was sie sich merken, bleibt auf dem
+ * Gerät.
  */
 export const EIGENE = [
   {
@@ -1221,6 +1223,7 @@ export function eigeneSeite(spiel) {
 <html lang="de">
   <head>
 ${kopf({ titel: `${spiel.titel} · arcade`, text: spiel.text, kurz: spiel.kurz, viewport: SPIELVIEWPORT })}
+    <meta name="robots" content="noindex, nofollow" />
   </head>
   <body data-page="${spiel.seite}">
     <main class="hmz" data-${spiel.seite}></main>

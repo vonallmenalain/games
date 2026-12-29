@@ -47,6 +47,21 @@
     n.addEventListener("click", (e) => { if (e.detail === 0) tun(); });
   }
 
+  // Ganz hinaus: zurück ins Turnier, aus dem man kam (?turnier=…), in den
+  // Adminbereich (?von=admin; in seinem Fenster geht nur dieses zu) – sonst
+  // auf die Startseite.
+  function hinaus() {
+    const p = new URLSearchParams(window.location.search);
+    const turnier = p.get("turnier") || "";
+    const admin = p.get("von") === "admin";
+    if (admin && window.parent !== window && !window.LernappVollbild?.imRahmen?.()) {
+      window.parent.postMessage({ miniAdmin: "zu" }, window.location.origin);
+      return;
+    }
+    const wohin = admin ? "/admin" : /^[a-z0-9-]{6,48}$/.test(turnier) ? `/turnier?t=${encodeURIComponent(turnier)}` : "/";
+    if (window.LernappVollbild?.weiter) window.LernappVollbild.weiter(wohin); else window.location.href = wohin;
+  }
+
   // --- Bausteine ------------------------------------------------------------------
   function el(art, klasse, inhalt, mehr = {}) {
     const n = document.createElement(art);
@@ -343,7 +358,7 @@
     const tiere = Object.entries(B.TIERE).map(([id, name]) => el("button", "hmz-tierwahl", name, { "data-tier": id, tipp: () => { if (Z.tier === id) return; Z.tier = id; B.klang("auf"); B.sprich(id); freude.t = performance.now(); frisch(); fach(); } }));
     zeige("stall", [
       el("header", "hmz-kopf", [
-        el("button", "hmz-rund hmz-raus", zeichen(PFAD.raus), { "aria-label": "Fertig gespielt: zu den anderen Spielen", title: "Fertig", tipp: () => { if (window.LernappVollbild?.weiter) window.LernappVollbild.weiter("/"); else window.location.href = "/"; } }),
+        el("button", "hmz-rund hmz-raus", zeichen(PFAD.raus), { "aria-label": "Fertig gespielt: zu den anderen Spielen", title: "Fertig", tipp: hinaus }),
         el("h1", "hmz-titel", "Stall"), bestes() ? el("p", "hmz-stall-rekord", [bildEl("stern"), `Rekord ${bestes()}`]) : null, vollbild()]),
       el("div", "hmz-stall-platz", [c, el("div", "hmz-tierwahlen", tiere)]),
       el("aside", "hmz-schrank", [el("nav", "hmz-laschen", laschen), inhalt, knopf("ist-gold hmz-abflug", "Fliegen!", "los", () => { B.klang("auf"); magie(); }, true)]),
