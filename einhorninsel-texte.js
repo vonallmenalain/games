@@ -299,8 +299,8 @@
     tritt: ["f", "Tippe kurz vor der Stange, dann springt dein Einhorn hinüber."],
 
     // --- Die Regenbogenbrücke ---
-    brueckezu: "Ein grauer Regenbogen? Holt alle Sterne, dann leuchtet er!",
-    brueckeda: "Alle Sterne! Schaut, der Regenbogen leuchtet!",
+    brueckezu: "Ein grauer Regenbogen? Holt in jedem Spiel zwei Sterne, dann leuchtet er!",
+    brueckeda: "Schaut, der Regenbogen leuchtet!",
     brueckeauf: "Über den Regenbogen?", brueckeheim: "Zurück nach Hause?",
     bruecke0: "Drückt beide und haltet fest!",
     titel13: "Der Regenbogen", zu13: "Der Regenbogen leuchtet! Lauft hin!",

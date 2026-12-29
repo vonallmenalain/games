@@ -3585,8 +3585,8 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
       return p;
     };
     // Vom ersten Satz bis zum letzten Stern. Zuerst je einen Stern je Etappe;
-    // für den Regenbogen braucht es auf der ersten Insel dann alle, drüben
-    // reicht wieder einer.
+    // für den Regenbogen braucht es auf der ersten Insel dann zwei je Etappe,
+    // drüben reicht wieder einer.
     let bruecke = 0;
     let ganz = 0;
     let gleich = 0;
@@ -3595,6 +3595,7 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     for (let saat = 1; saat <= LAEUFE; saat += 1) {
       const stufe = saat % 3 === 0 ? "zusammen" : null;
       let p = frisch(saat * 7919, stufe);
+      let vorher = p.s.fort;
       for (let i = 0; p.gut && i < 4000; i += 1) {
         laengste = Math.max(laengste, p.zuege.join(".").length);
         if (p.s.ende) { p = frisch(saat * 7919 + i, stufe, p.s.fort, p.s.land); continue; }
@@ -3602,8 +3603,9 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
         if (p.s.phase === "insel" && !ziel) break;
         const erstrunde = p.s.land === 2 || L.orte(1).some((n) => !L.fertig(p.s.fort, n));
         const da = p.s.land;
-        if (ziel?.[0] === L.BRUECKE && p.s.phase === "insel" && L.alleSterne(p.s.fort, 1) === 135 && L.offen(p.s.fort, L.BRUECKE)) bruecke += Number(!p.s.ruft);
-        let z = partieZug(L, p.s, { ziel: ziel || undefined, sterne: erstrunde ? 1 : 3, magien: [[0, 1, 2], [1, 3, 5], [0, 2, 4]][saat % 3] });
+        if (ziel?.[0] === L.BRUECKE && p.s.phase === "insel" && L.offen(p.s.fort, L.BRUECKE) && !L.offen(vorher, L.BRUECKE) && L.naechster(p.s.fort, 1) === L.BRUECKE && L.alleSterne(p.s.fort, 1) < 135) bruecke += Number(!p.s.ruft);
+        if (p.s.phase === "insel" && !p.s.ruft && ziel?.[0] !== L.BRUECKE) vorher = p.s.fort.map((l) => [...l]);
+        let z = partieZug(L, p.s, { ziel: ziel || undefined, sterne: erstrunde ? 1 : 2, magien: [[0, 1, 2], [1, 3, 5], [0, 2, 4]][saat % 3] });
         if (!z && L.WELTEN[p.s.w]?.id === "flug") {
           const plan = flugPlan(L, p.s.k);
           p.gut = plan.zuege.every(([figur, code]) => p.geht(L.sitzVon(p.s, figur) + code));
@@ -3617,9 +3619,19 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
       if (JSON.stringify([l.s.fort, l.s.phase, l.s.magien]) === JSON.stringify([p.s.fort, p.s.phase, p.s.magien])) gleich += 1;
     }
     pruefe(`Einhorninsel: Das ganze Abenteuer geht auf, auch mit nur einem Stern je Etappe (${ganz} von ${LAEUFE}), und jedes Gerät rechnet dasselbe (${gleich})`, ganz === LAEUFE && gleich === LAEUFE);
-    pruefe(`Einhorninsel: Der Regenbogen führt hinüber, sobald auf der ersten Insel alle 135 Sterne da sind (${bruecke} von ${LAEUFE})`, bruecke === LAEUFE && L.sterneMoeglich(1) === 135 && L.sterneMoeglich(2) === 150);
-    const [einSternFehlt, altesGeraet] = [L.leerFort().map((l, n) => l.map((_, e) => (L.WELTEN[n]?.land === 1 && !(n === 12 && e === 2) ? 3 : 0))), roheProfile(L)];
-    pruefe("Einhorninsel: Fehlt auch nur ein Stern, bleibt der Regenbogen grau; und ein Spielstand von früher gilt unverändert", !L.offen(einSternFehlt, L.BRUECKE) && !L.offen(einSternFehlt, 14) && altesGeraet);
+    pruefe(`Einhorninsel: Der Regenbogen führt hinüber, sobald auf der ersten Insel jede Etappe zwei Sterne hat (${bruecke} von ${LAEUFE})`, bruecke === LAEUFE && L.sterneMoeglich(1) === 135 && L.sterneMoeglich(2) === 150);
+    // Zwei von drei Sternen je Etappe reichen für die nächste Insel – aber in
+    // jeder: Eine einzige mit nur einem Stern hält den Regenbogen grau, egal
+    // wie viele Sterne es sonst gibt.
+    const mitSternen = (wie) => L.leerFort().map((l, n) => l.map((_, e) => (L.WELTEN[n]?.land === 1 && n !== L.BRUECKE ? wie(n, e) : 0)));
+    const ueberallZwei = mitSternen(() => 2);
+    const nurEine = L.orte(1).flatMap((n) => Array.from({ length: L.etappen(n) }, (_, e) => mitSternen((x, y) => (x === n && y === e ? 1 : 3))));
+    const summe = (fort, von) => L.orte(1).reduce((x, n) => x + von(n, fort), 0);
+    pruefe(`Einhorninsel: Zwei Sterne in jeder der ${nurEine.length} Etappen öffnen den Regenbogen, und Funkel schickt einen hin; erst drüben geht es um die übrigen Sterne`,
+      L.offen(ueberallZwei, L.BRUECKE) && L.alleSterne(ueberallZwei, 1) === 90 && L.naechster(ueberallZwei, 1) === L.BRUECKE && !L.offen(ueberallZwei, 14)
+      && L.naechster(ueberallZwei.map((l, n) => (n === L.BRUECKE ? [3] : l)), 1) === 1 && summe(ueberallZwei, (n, f) => L.bogenSterne(f, n)) === 90 && summe(null, (n) => L.bogenBraucht(n)) === 90);
+    pruefe("Einhorninsel: Eine einzige Etappe mit nur einem Stern hält den Regenbogen grau, die Tafel zeigt genau den einen, der fehlt, und Funkel schickt einen dorthin; ein Spielstand von früher gilt unverändert",
+      nurEine.length === 45 && nurEine.every((f) => { const ort = L.orte(1).find((n) => !L.genug(f, n)); return !L.offen(f, L.BRUECKE) && !L.offen(f, 14) && summe(f, (n, x) => L.bogenBraucht(n) - L.bogenSterne(x, n)) === 1 && L.naechster(f, 1) === ort; }) && roheProfile(L));
     pruefe(`Einhorninsel: Eine Partie passt in die Datenbank (längste ${laengste} von 20000 Zeichen)`, laengste > 1000 && laengste < 9000);
 
     // Die Knobel-Orte: mit jeder Saat zu lösen, bei Tag und bei Mondlicht,
