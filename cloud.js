@@ -209,12 +209,12 @@
   // hier 50, und wer mehr als 50 Spiele gespielt hatte, behielt beim
   // Umbenennen in den übrigen seinen alten Namen. scripts/pruefen.mjs passt
   // auf, dass die Spiele sie nicht wieder einholen.
-  const MAX_JE_SPIELER = 120;
+  const MAX_JE_SPIELER = 250;
   // Und je Name: ein Dokument je Spiel und Gerät, auf dem er eingetragen ist.
   const MAX_JE_NAMEN = 200;
   // Wie viele Spiele eine Liste in der Datenbank höchstens nennt – dieselbe
   // Zahl wie in firestore.rules (istSpieleListe, istTurnier, istLiveErgebnis).
-  const SPIELE_LISTE_MAX = 120;
+  const SPIELE_LISTE_MAX = 250;
 
   const zustand = { app: null, db: null, fehler: "" };
 

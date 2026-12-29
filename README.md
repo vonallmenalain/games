@@ -10573,6 +10573,18 @@ statt der Fahrt).
   `window.OhneBremsen` offen, und nur dann gelten `?auto` (fährt selbst),
   `?q=0.6` (feste Auflösung), `?gross` (feine Fassungen) und `?saat=7`.
 
+### Goliath (Dezember 2026)
+
+Goliath: Text folgt.
+
+### Riss (Dezember 2026)
+
+Riss: Text folgt.
+
+### Schwarzes Loch (Dezember 2026)
+
+Schwarzes Loch: Text folgt.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026

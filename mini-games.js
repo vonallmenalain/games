@@ -178,6 +178,9 @@
     { id: "sparklers", seite: "wunderkerzen", page: "wunderkerzen" },
     { id: "noBrakes", seite: "ohne-bremsen", page: "ohne-bremsen" },
     { id: "kebabStand", seite: "doener", page: "doener" },
+    { id: "goliath", seite: "goliath", page: "goliath" },
+    { id: "worldRift", seite: "riss", page: "riss" },
+    { id: "blackHole", seite: "schwarzes-loch", page: "schwarzes-loch" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -250,6 +253,9 @@
     sparklers: "2026-12-23",
     noBrakes: "2026-12-24",
     kebabStand: "2026-12-24",
+    goliath: "2026-12-29",
+    worldRift: "2026-12-29",
+    blackHole: "2026-12-29",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -459,6 +465,15 @@
     // Döner: Imbiss unter Zeitdruck – Fleisch schneiden, Gemüse rüsten, Brote rösten und genau nach Bon
     // einpacken, für bis zu vier Leute zugleich. Fertig ist, wer jemanden hungrig gehen lässt.
     kebabStand: 9,
+    // Goliath: Ein Koloss schleudert Kugeln, mit dem Finger zieht man eine Linie aus Licht, und sie prallen
+    // zurück in seine Kerne. Jeder Treffer sprengt ein Stück von ihm weg (Bilder in bilder/goliath/).
+    goliath: 9,
+    // Riss: Zwei Welten liegen übereinander; ein Strich mit dem Finger schlitzt das Bild auf, und die Kurierin
+    // fährt durch die andere Welt an der Wand vorbei (WebGL, Bilder in bilder/riss/).
+    worldRift: 9,
+    // Schwarzes Loch: Wo der Finger hält, entsteht ein schwarzes Loch; das Schiff schwingt darum herum und
+    // wird weitergeschleudert, das Bild biegt sich mit (WebGL, Bilder in bilder/schwarzes-loch/).
+    blackHole: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -839,6 +854,12 @@
     // den beiden Schritten gelenkt wurde (0 bis 8), dazu 9 × wie die Fahrt endete und 36 × die Laibe
     // Ohne Bremsen: o1 zählte zehnmal so viele Punkte, die Fahrt ist dieselbe.
     noBrakes: { fassung: "o2", auch: ["o1"], eingabe: "c" },
+    // Goliath: Zuschauen mit Figur – hier eintragen oder Zeile löschen
+    // Goliath: –
+    // Riss: Zuschauen mit Figur – hier eintragen oder Zeile löschen
+    // Riss: –
+    // Schwarzes Loch: Zuschauen mit Figur – hier eintragen oder Zeile löschen
+    // Schwarzes Loch: –
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
@@ -877,6 +898,12 @@
     // Döner: Die Züge sind die Handgriffe, a der Schritt (60 je Sekunde), c Nummer und Handgriff –
     // doener.js, meldeZug. Aus Saat und Handgriffen entsteht derselbe Abend neu.
     kebabStand: { fassung: "z1" },
+    // Goliath: Zuschauen Zug um Zug – hier eintragen oder Zeile löschen
+    // Goliath: –
+    // Riss: Zuschauen Zug um Zug – hier eintragen oder Zeile löschen
+    // Riss: –
+    // Schwarzes Loch: Zuschauen Zug um Zug – hier eintragen oder Zeile löschen
+    // Schwarzes Loch: –
   };
 
   // Wie sich der Lauf eines Spiels anschauen lässt – oder null.
@@ -929,6 +956,12 @@
     iceStock: { zug: true },
     signalBox: { zug: true },
     kebabStand: { zug: true },
+    // Goliath: live ohne Figur – hier eintragen oder Zeile löschen
+    // Goliath: –
+    // Riss: live ohne Figur – hier eintragen oder Zeile löschen
+    // Riss: –
+    // Schwarzes Loch: live ohne Figur – hier eintragen oder Zeile löschen
+    // Schwarzes Loch: –
   };
 
   // Die Farbe des Bereichs, dieselbe wie in der App: Gedächtnis violett,

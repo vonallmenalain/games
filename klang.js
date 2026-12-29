@@ -1177,6 +1177,12 @@
     "doener.mmh": { d: "doener-mmh1" },
     "doener.mmhfrau": { d: "doener-mmh2" },
     "doener.kuh": { d: "doener-kuh" },
+    // === Goliath: Klangplätze – Anfang ===
+    // === Goliath: Klangplätze – Ende ===
+    // === Riss: Klangplätze – Anfang ===
+    // === Riss: Klangplätze – Ende ===
+    // === Schwarzes Loch: Klangplätze – Anfang ===
+    // === Schwarzes Loch: Klangplätze – Ende ===
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -1244,6 +1250,9 @@
     falconDive: "wanderfalke",
     sparklers: "wunderkerzen",
     kebabStand: "doener",
+    goliath: "goliath",
+    worldRift: "riss",
+    blackHole: "schwarzesloch",
   };
 
   // ---------------------------------------------------------------------------
@@ -2744,6 +2753,12 @@
     "dnr-deckel": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.12, f: 2600 * h, f2: 5200 * h, q: 1.2, a: 0.02, r: 0.08, laut: 0.24 }); [[1240, 0.11, 0.34], [2015, 0.08, 0.26], [3350, 0.05, 0.18], [4710, 0.03, 0.12]].forEach(([f, l, r]) => ton(f * h, t + 0.1, { a: 0.001, r, laut: l })); rausch(t + 0.1, { dauer: 0.02, f: 3800, q: 0.7, a: 0.0006, r: 0.016, laut: 0.3 }); },
     // Döner: Geht jetzt nicht – zweimal mit dem Knöchel aufs Holz.
     "dnr-nein": (t, o) => { const h = Number(o?.hoehe) || 1; [0, 0.09].forEach((s, i) => { ton((190 - 26 * i) * h, t + s, { f2: 120 * h, gleit: 0.04, a: 0.001, r: 0.07, laut: 0.5 }); rausch(t + s, { dauer: 0.02, f: 820 * h, q: 1, a: 0.0006, r: 0.017, laut: 0.4 }); }); },
+    // === Goliath: erzeugte Klänge – Anfang ===
+    // === Goliath: erzeugte Klänge – Ende ===
+    // === Riss: erzeugte Klänge – Anfang ===
+    // === Riss: erzeugte Klänge – Ende ===
+    // === Schwarzes Loch: erzeugte Klänge – Anfang ===
+    // === Schwarzes Loch: erzeugte Klänge – Ende ===
   };
 
   // Eine Hackbrett-Saite (Karplus-Strong): drei Saiten je Chor, ein wenig
@@ -2860,6 +2875,12 @@
     "wfk-schlag": -2.8, "wfk-schrei": 6.5, "wfk-oeffnen": -0.9, "wfk-adler": 3.7, "wfk-glocken": 6, "wfk-gischt": 4.6, "wfk-gras": 7.2, "wfk-seil": 5.7, "wfk-auftrieb": 11.4,
     "wun-ton": 1.5, "wun-daneben": 8.3, "wun-ansage": 3.6, "wun-tick": 0.9, "wun-wechsel": 9.9, "wun-rakete": 0.8, "wun-knall": -6.3, "wun-fern": -2.4, "wun-schwach": 0.9, "wun-anzuenden": 0.3, "wun-glocken": 2.4, "wun-jubel": 6.5, "wun-ende": -1.8,
     "dnr-aufsbrett": -3.3, "dnr-deckel": 6.5, "dnr-nein": -2.6,
+    // Goliath: Pegel – Anfang
+    // Goliath: Pegel – Ende
+    // Riss: Pegel – Anfang
+    // Riss: Pegel – Ende
+    // Schwarzes Loch: Pegel – Anfang
+    // Schwarzes Loch: Pegel – Ende
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {
@@ -2882,6 +2903,12 @@
     "a-wfk-wind": -3,
     "a-wun-see": 2.3, "a-wun-kerze": -1.7,
     "a-dnr-rauch": 2.8,
+    // Goliath: Pegel der Schleifen – Anfang
+    // Goliath: Pegel der Schleifen – Ende
+    // Riss: Pegel der Schleifen – Anfang
+    // Riss: Pegel der Schleifen – Ende
+    // Schwarzes Loch: Pegel der Schleifen – Anfang
+    // Schwarzes Loch: Pegel der Schleifen – Ende
   };
   const db = (x) => Math.pow(10, (x || 0) / 20);
 
@@ -3696,6 +3723,12 @@
       }, 60);
       return { setze: (w) => { k = Math.max(0, Math.min(1, w)); glatt(bp.frequency, 4200 - 1500 * k, 0.1); } };
     }),
+    // === Goliath: Schleifen – Anfang ===
+    // === Goliath: Schleifen – Ende ===
+    // === Riss: Schleifen – Anfang ===
+    // === Riss: Schleifen – Ende ===
+    // === Schwarzes Loch: Schleifen – Anfang ===
+    // === Schwarzes Loch: Schleifen – Ende ===
   };
 
   // ---------------------------------------------------------------------------

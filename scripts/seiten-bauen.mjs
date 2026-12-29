@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-29-1";
+export const FASSUNG = "2026-12-29-2";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -757,6 +757,24 @@ export const SPIELE = [
     titel: "Döner", buehne: { id: "dnr-stage", klasse: "cm-stage dnr-stage" }, gross: "bilder/doener",
     text: "Döner: Fleisch vom Spiess, Brot vom Grill, Sauce nach Bon – du stehst allein im Imbiss, und draussen wird die Schlange länger. Schneide mit einem Strich dünne Streifen von der Rolle, rüste Salat, Tomaten, Zwiebeln und Mais auf dem Brett, röste die Brote, ohne dass eines verbrennt, und packe genau das ein, was auf dem Bon steht. Zuerst kommt einer allein, dann ein Reisecar, die Fans nach dem Match und in der Nacht eine Kuh. Wer zu lange wartet, geht – und dann fällt der Rollladen.",
     baut: "der Imbiss am Platz mit Drehspiess, Grill und Rüstbrett, die Gäste am Fenster und ihre Bons",
+  },
+  {
+    seite: "goliath", spiel: "goliath", page: "goliath", js: "goliath.js",
+    titel: "Goliath", buehne: { id: "gol-stage", klasse: "cm-stage gol-stage" }, gross: "bilder/goliath",
+    text: "Goliath: Ein Koloss, höher als die Berge, und du hast nur eine Linie aus Licht – er schleudert glühende Kugeln, du ziehst mit dem Finger einen Strich, und sie prallen ab, zurück in seine Kerne. Jeder Treffer sprengt ein Stück von ihm weg, bis er zusammenbricht und hinter ihm der nächste aufsteht.",
+    baut: "die Kolosse und ihre Welten, die Kugeln, die Linie aus Licht und den kleinen Wächter davor",
+  },
+  {
+    seite: "riss", spiel: "worldRift", page: "riss", js: "riss.js",
+    titel: "Riss", buehne: { id: "ris-stage", klasse: "cm-stage ris-stage" }, gross: "bilder/riss",
+    text: "Riss: Zwei Welten liegen übereinander, und du schlitzt das Bild auf – hinter dem Schnitt liegt die andere Welt, und dort steht keine Wand. Schick die Kurierin auf ihrem Schwebebrett durch den Riss, bevor er wieder zuwächst. Wer von Rand zu Rand schneidet, kippt die ganze Welt.",
+    baut: "die beiden Welten übereinander, den Riss dazwischen und die Kurierin auf ihrem Schwebebrett",
+  },
+  {
+    seite: "schwarzes-loch", spiel: "blackHole", page: "schwarzes-loch", js: "schwarzes-loch.js",
+    titel: "Schwarzes Loch", buehne: { id: "swl-stage", klasse: "cm-stage swl-stage" }, gross: "bilder/schwarzes-loch",
+    text: "Schwarzes Loch: Dein Finger ist die Schwerkraft – wo du ihn hältst, entsteht ein schwarzes Loch, das ganze Bild biegt sich darum, und dein Schiff schwingt um den Rand. Loslassen schleudert es weiter, durch Trümmer, Sonnen und sterbende Sterne. Wer zu nah kommt, fällt hinein.",
+    baut: "den Weltraum mit seinen Nebeln und Sonnen, das schwarze Loch, das alles verbiegt, und das Schiff",
   },
 ];
 
