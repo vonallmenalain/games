@@ -92,7 +92,7 @@
       while (s < bis - 1.25) {
         const D = g + teil(s), n = G.pfad.length;
         const q = vz * mischt(0.08, 0.33, D / 7) * (0.85 + 0.3 * z());
-        G.pfad.push({ s, q, w: D < 1 ? mischt(0.4, 0.245, D) : mischt(0.25, 0.13, D / 15), D, nr: n });
+        G.pfad.push({ s, q, w: D < 1 ? mischt(0.4, 0.245, D) : mischt(0.25, 0.13, D / 15) - 0.07 * weich((D - 6) / 4), D, nr: n });
         // Zweimal dieselbe Seite kommt erst später vor.
         if (!(g > 1 && z() < 0.22)) vz = -vz;
         s += mischt(1.28, 0.9, D / 9) * (0.92 + 0.16 * z()) * (art === 5 ? 1.3 : 1);
@@ -160,7 +160,7 @@
       const a = P[i - 1], b = P[i]; return a.q + (b.q - a.q) * weich((s - a.s) / (b.s - a.s));
     }
     const gVon = (s) => (s < K.ERSTES ? 0 : 1 + Math.floor((s - K.ERSTES) / K.LANG));
-    const tempoVon = (g, s) => { const D = g + (s - vonG(g)) / (vonG(g + 1) - vonG(g)); return K.TEMPO + 0.4 * (1 - 1 / (1 + D / 9)) + (D > 9 ? (D - 9) * 0.045 : 0); };
+    const tempoVon = (g, s) => { const D = g + (s - vonG(g)) / (vonG(g + 1) - vonG(g)); return K.TEMPO + 0.4 * (1 - 1 / (1 + D / 9)) + (D > 6 ? (D - 6) * 0.13 : 0); };
 
     // -----------------------------------------------------------------------
     // Ein Lauf
@@ -202,7 +202,7 @@
       return false;
     }
     function zu(S) { const L = S.loch; if (!L.an) return; L.an = false; melde(S, "zu", { s: L.s, q: L.q, r: L.r, enge: S.enge }); S.enge = 0; }
-    function ende(S, grund, wo) { if (S.aus) return; S.aus = true; S.grund = grund; melde(S, "ende", { grund, ...wo }); }
+    function ende(S, grund, wo) { if (S.aus) return; S.aus = true; S.grund = grund; zahlen(S); melde(S, "ende", { grund, ...wo }); }
     const zahlen = (S) => { S.punkte = Math.floor(S.strecke * K.PKT_STRECKE + S.nah + S.beute); };
 
     // Die Flamme einer Sonne: wie weit sie draussen ist (0 bis 1) und wo ihre
@@ -240,7 +240,7 @@
       }
       let rx = L.s - S.s, ry = L.q - S.q, r = wurzel(rx * rx + ry * ry); L.d = L.m > 0 ? r : 9;
       // Nahe am Rand läuft die Zeit langsamer.
-      const rand = r - L.r, sollZ = 1 - 0.58 * L.m * (1 - weich((rand - 0.045) / 0.12)); S.z += (sollZ - S.z) * 0.25;
+      const rand = r - L.r, sollZ = 1 - mischt(0.58, 0.42, (S.g - 5) / 4) * L.m * (1 - weich((rand - 0.045) / 0.12)); S.z += (sollZ - S.z) * 0.25;
       const dt = DT * S.z; S.zeit += dt;
       if (L.an) { L.t += dt; L.r = Math.min(K.RMAX, K.R0 + K.WUCHS * mischt(0.45, 1, S.weitest / 11) * L.t + L.satt); }
       // --- das Schiff
@@ -752,8 +752,12 @@ precision highp float; layout(location=0) in vec2 e; ${LINSE} out vec2 d; void m
   const F_LOCH = `#version 300 es
 precision highp float; in vec2 d; out vec4 o; uniform sampler2D uRausch; uniform float uZeit; uniform vec4 uGlut; uniform vec2 uNeig; uniform vec4 uLoch;
 vec3 glut(float r, float w, float dop) {
-  float s = smoothstep(1.35, 1.7, r) * smoothstep(3.75, 2.3, r); if (s <= 0.) return vec3(0.); float t = uZeit * .16 / r;
-  float n = texture(uRausch, vec2(w * .1592 + t * 1.1, r * .16)).r * .55 + texture(uRausch, vec2(w * .3183 + t * 1.7, r * .43 + .3)).g * .45; n = n * n * 1.9;
+  float s = smoothstep(1.35, 1.7, r) * smoothstep(3.75, 2.3, r); if (s <= 0.) return vec3(0.);
+  // Innen läuft es schneller als aussen. Damit sich das Muster dabei nicht immer
+  // feiner aufwickelt, lösen sich zwei Lagen ab, jede nur ein paar Sekunden alt.
+  float n = 0., fest = uZeit * .07, scher = .16 / r - .07;
+  for (int i = 0; i < 2; i += 1) { float p = fract(uZeit / 7. + float(i) * .5), t = fest + scher * (p - .3) * 7.; n += (1. - abs(2. * p - 1.)) * (texture(uRausch, vec2(w * .1592 + t * 1.1 + float(i) * .37, r * .16)).r * .55 + texture(uRausch, vec2(w * .3183 + t * 1.7, r * .43 + .3 + float(i) * .41)).g * .45); }
+  n = n * n * 2.1;
   return mix(vec3(1., .36, .07), vec3(1., .92, .76), smoothstep(3.1, 1.5, r)) * s * (.28 + 1.25 * n) * dop;
 }
 void main() {
@@ -851,8 +855,8 @@ void main() {
     if (!canvas) {
       canvas = document.createElement("canvas"); canvas.className = "swl-canvas"; canvas.setAttribute("aria-hidden", "true");
       gl = canvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" });
-      canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); glWeg = true; G = null; if (state.phase === "spiel") finish(); });
-      canvas.addEventListener("webglcontextrestored", () => { glWeg = false; grafikBauen(); view.cssW = 0; messen(); });
+      canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); glWeg = true; G = null; if (finger.id !== null) fingerAus(finger.id); /* Das Spiel wartet, bis das Bild wieder da ist; kommt es nicht, ist Schluss. */ if (state.phase === "spiel" && !state.endet) { clearStep(); stepTimer = window.setTimeout(() => { if (glWeg && state.phase === "spiel") finish(); }, 6000); } });
+      canvas.addEventListener("webglcontextrestored", () => { glWeg = false; if (state.phase === "spiel" && !state.endet) clearStep(); grafikBauen(); view.dpr = 0; messen(); });
     }
     feld.append(canvas); platz.append(feld); return platz;
   }
@@ -1086,12 +1090,14 @@ void main() {
    *       Multiplayer dazu 2^24 × der Ort des vorigen
    *   c   laufende Nummer × 8 + Art (kern.TU)
    */
-  const STELLE = 131072, ORTE24 = 16777216, ortZahl = (s, q) => clamp(s + 256, 0, 65535) * 256 + clamp(q + 128, 0, 255);
+  let liveMs = -9; const STELLE = 131072, ORTE24 = 16777216, ortZahl = (s, q) => clamp(s + 256, 0, 65535) * 256 + clamp(q + 128, 0, 255);
   function meldeZug(art, s = 0, q = 0) {
     if (state.phase !== "spiel" || state.stumm) return; const T = state.S.tick, nr = state.zugNr, V = state.zugVor, o = ortZahl(s, q); state.zugNr += 1;
     const ort = { a: T, b: o, c: nr * 8 + art }; aufnahme?.zug(state.S.punkte, ort); state.zugVor = { a: T, art, o };
     const live = window.LernappLiveSpiel; if (!shell?.live || !live?.zug || !live.gestartet?.()) return;
-    const mit = V && T - V.a <= 63; live.zug(state.S.punkte, { a: T + (mit ? STELLE * (V.art + 8 * (T - V.a)) : 0), b: o + (mit ? ORTE24 * V.o : 0), c: ort.c });
+    const mit = V && T - V.a <= 63, p = state.S.punkte, zug = { a: T + (mit ? STELLE * (V.art + 8 * (T - V.a)) : 0), b: o + (mit ? ORTE24 * V.o : 0), c: ort.c };
+    // Zwei Züge in derselben Millisekunde (zwei Finger): Der zweite kommt einen Augenblick später, sonst gälte er drüben als alt.
+    const ms = performance.now(); if (ms - liveMs < 2) window.setTimeout(() => live.zug(p, zug), 3); else { liveMs = ms; live.zug(p, zug); }
   }
   function nachSchritt(S) { ereignisse(S); if (!state.demo && S.punkte !== state.punkte) { state.punkte = S.punkte; if (!state.stumm) shell.setCount(state.punkte); gegner?.takt(state.punkte); } }
   function handle(art, s = 0, q = 0) {
@@ -1160,7 +1166,7 @@ void main() {
   }
   function takt(dt) {
     state.zeit += dt; if (state.halt > 0) state.halt -= dt;
-    if (state.phase === "zuschauen") zuschauenTakt(); else if (state.phase === "bereit") demoTakt(dt); else if (state.phase === "spiel" && !state.endet) { spielTakt(dt); ratTakt(dt); }
+    if (state.phase === "zuschauen") zuschauenTakt(); else if (state.phase === "bereit") demoTakt(dt); else if (state.phase === "spiel" && !state.endet && !glWeg) { spielTakt(dt); ratTakt(dt); }
     const S = lauf(); if (!S || !bereit) return; const vor = cam.s; kameraTakt(dt, S); cam.v = dt > 0 ? lerp(cam.v || 0, (cam.s - vor) / dt, 0.2) : 0; schauTakt(dt, S); if (!state.demo) kulissenTakt(S);
   }
   function loop(now) { frame = window.requestAnimationFrame(loop); const roh = (now - last) / 1000, dt = clamp(roh, 0, 0.1); last = now; gueteTakt(roh); messen(); takt(dt); zeichnen(); }
