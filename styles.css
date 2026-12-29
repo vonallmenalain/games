@@ -16269,6 +16269,7 @@ body[data-page="garten"] { overscroll-behavior: none; }
 .ar-rs-stern { position: absolute; left: 56%; top: 38%; color: #ffd45e; font-size: calc(var(--z) * 1.1); line-height: 1; }
 /* Gemüsegarten: vier Beete mit Gemüse und Keimlingen. */
 .ar-ei-insel { position: absolute; inset: 0; background: center 30% / cover no-repeat; }
+.ar-hz-himmel { position: absolute; inset: 0; background: center / cover no-repeat; }
 .ar-gg-garten { position: absolute; left: calc(50% - var(--z) * 2.9); top: calc(var(--z) * 0.45); display: grid; grid-template-columns: repeat(2, calc(var(--z) * 2.4)); grid-auto-rows: calc(var(--z) * 2.4); gap: calc(var(--z) * 0.3); padding: calc(var(--z) * 0.25); border-radius: calc(var(--z) * 0.4); background: linear-gradient(180deg, #5aa35f, #3f8045); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35); }
 .ar-gg-beet { display: grid; place-items: center; border-radius: 18%; background: linear-gradient(180deg, #96643f, #74492c); font-size: calc(var(--z) * 1.35); line-height: 1; }
 /* Wackelturm: ein Turm aus Klötzen im Himmel. */

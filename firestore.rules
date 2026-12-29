@@ -153,9 +153,10 @@ service cloud.firestore {
         && d.updatedAtMs is int;
     }
 
-    // Die Spiele zu zweit, die es gibt (mini-games.js, ZWEI_SPIELER).
+    // Die Spiele zu zweit, die es gibt (mini-games.js, ZWEI_SPIELER), und
+    // dahinter die eigenen (EIGENE_SPIELE): alles ohne Bestenliste.
     function zweiSpielerSpiele() {
-      return ["viererreihe", "tictactoe", "schiffe", "kaesekaestchen", "muehle", "schach", "paare", "farbcode", "blitzpaar", "schatzkarte", "malen", "wackelturm", "zwillinge", "bohnen", "wolf", "ratetier", "brueckenschlag", "kippen", "rechnen", "leiter", "baumeister", "echo", "kanu", "weichensteller", "raumschiff", "garten", "einhorninsel"];
+      return ["viererreihe", "tictactoe", "schiffe", "kaesekaestchen", "muehle", "schach", "paare", "farbcode", "blitzpaar", "schatzkarte", "malen", "wackelturm", "zwillinge", "bohnen", "wolf", "ratetier", "brueckenschlag", "kippen", "rechnen", "leiter", "baumeister", "echo", "kanu", "weichensteller", "raumschiff", "garten", "einhorninsel", "himmelszauber"];
     }
 
     match /config/miniGames {

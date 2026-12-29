@@ -13468,9 +13468,28 @@ einen Zug tippt und eine Zugfolge, in der der Eröffnende gewinnt.
 ## Die eigenen Spiele
 
 Ein Spiel in der Tabelle `EIGENE` (`scripts/seiten-bauen.mjs`) steht für sich:
-eine Seite, ihre Skripte, ihr Bilderordner. Es hat keine Bestenliste, kein
-Turnier und (noch) keine Kachel auf der Startseite; gespielt wird über den
-Link. Was es sich merkt, liegt im `localStorage` des Geräts.
+eine Seite, ihre Skripte, ihr Bilderordner. Es hat keine Bestenliste und
+braucht kein Netz. Was es sich merkt, liegt im `localStorage` des Geräts.
+
+**Wo es steht.** Nur dort, wo der Admin es anhakt. Im Adminbereich steht es
+gleich unter den Tiers im Bereich «Eigene Spiele», vor «2 Spieler» – bei den
+Spielen (Haken: Startseite) und im Turnierformular, je mit ▶ zum Ausprobieren.
+Welche es gibt, sagt `EIGENE_SPIELE` in `mini-games.js`; gespeichert sind sie
+im selben Feld wie die Spiele zu zweit (`zweiSpieler`), und die Regeln führen
+sie in derselben Liste (`firestore.rules`, `zweiSpielerSpiele`).
+
+- **Im Turnier** steht seine Kachel («selbst erfunden») vorne in der Zeile
+  unter «Allein» (`turnier.js`, `eigeneImTurnier`). Hat das Turnier kein Spiel
+  mit Bestenliste, steht es als grosse Karte vor denen zu zweit. Gezählt wird
+  nichts. Der Weg hinaus (im Stall) führt ins Turnier zurück
+  (`himmelszauber.js`, `hinaus`).
+- **Nicht angehakt** führt kein Weg dorthin, und Suchmaschinen lassen die Seite
+  aus (`noindex`). Wer die Adresse kennt, kann sie trotzdem öffnen – wie bei
+  den Spielen zu zweit.
+
+Ein neues eigenes Spiel braucht: eine Zeile in `EIGENE` und in
+`EIGENE_SPIELE`, seine Kennung in `zweiSpielerSpiele`, ein Bild für die Kachel
+(`ZWEI_KUNST`, `bilder/<spiel>/kachel.webp`) und eine Funktion `hinaus`.
 
 ### Himmelszauber (Dezember 2026)
 

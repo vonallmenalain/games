@@ -2081,9 +2081,22 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
   const zweiJs = lies("zwei.js");
   const ZWEI_IN_MINI = [...(miniJs.match(/const ZWEI_SPIELER = \[([\s\S]*?)\];/)?.[1] || "").matchAll(/\{ id: "([a-z]+)", seite: "([a-z]+)"/g)].map((m) => ({ id: m[1], seite: m[2] }));
   const ZWEI_IN_REGELN = [...(regeln.match(/function zweiSpielerSpiele\(\) \{\s*return \[([^\]]*)\];/)?.[1] || "").matchAll(/"([a-z]+)"/g)].map((m) => m[1]);
-  pruefe(`Die Spiele zu zweit sind überall dieselben: seiten-bauen.mjs (${ZWEI.length}), mini-games.js (${ZWEI_IN_MINI.length}), firestore.rules (${ZWEI_IN_REGELN.length})`,
-    ZWEI.length > 0 && ZWEI.length === ZWEI_IN_MINI.length && ZWEI.length === ZWEI_IN_REGELN.length
-    && ZWEI.every((z, i) => ZWEI_IN_MINI[i]?.seite === z.seite && ZWEI_IN_REGELN.includes(ZWEI_IN_MINI[i]?.id)));
+  const EIGENE_IN_MINI = [...(miniJs.match(/const EIGENE_SPIELE = \[([\s\S]*?)\];/)?.[1] || "").matchAll(/\{ id: "([a-z]+)", seite: "([a-z]+)"/g)].map((m) => ({ id: m[1], seite: m[2] }));
+  pruefe(`Die Spiele zu zweit und die eigenen sind überall dieselben: seiten-bauen.mjs (${ZWEI.length} + ${EIGENE.length}), mini-games.js (${ZWEI_IN_MINI.length} + ${EIGENE_IN_MINI.length}), firestore.rules (${ZWEI_IN_REGELN.length})`,
+    ZWEI.length > 0 && ZWEI.length === ZWEI_IN_MINI.length && EIGENE.length === EIGENE_IN_MINI.length && ZWEI.length + EIGENE.length === ZWEI_IN_REGELN.length
+    && [...ZWEI, ...EIGENE].every((z, i) => { const m = [...ZWEI_IN_MINI, ...EIGENE_IN_MINI][i]; return m?.seite === z.seite && ZWEI_IN_REGELN.includes(m.id); }));
+  // Die eigenen Spiele: allein gespielt, ohne Bestenliste, nur dort, wo der
+  // Admin sie anhakt – und der Weg hinaus führt ins Turnier zurück.
+  for (const e of EIGENE) {
+    const id = EIGENE_IN_MINI.find((m) => m.seite === e.seite)?.id;
+    pruefe(`${e.seite} ist kein Spiel mit Bestenliste (nicht in SPIELE, nicht in miniSpiele)`, !SPIELE.some((x) => x.seite === e.seite) && !inRegeln.includes(id));
+    pruefe(`${e.seite}: Die Kachel hat ein Bild (mini-games.js, ZWEI_KUNST), und es liegt da`,
+      new RegExp(`\\n    ${id}\\(bild\\) \\{[\\s\\S]*?${e.gross}/kachel\\.webp`).test(miniJs) && existsSync(path.join(WURZEL, e.gross, "kachel.webp")));
+    pruefe(`${e.seite}.html steht in keiner Suchmaschine`, /name="robots" content="noindex/.test(lies(`${e.seite}.html`)));
+    const quelle = lies(e.js[e.js.length - 1]);
+    pruefe(`${e.seite}: hinaus geht es ins Turnier oder in den Adminbereich, aus denen man kam`,
+      /function hinaus\(\)/.test(quelle) && /`\/turnier\?t=\$\{encodeURIComponent\(turnier\)\}`/.test(quelle) && /miniAdmin: "zu"/.test(quelle));
+  }
   for (const z of ZWEI) {
     const html = lies(`${z.seite}.html`);
     pruefe(`${z.seite}.html trägt data-page="${z.seite}" und den Platz [data-zwei]`, html.includes(`data-page="${z.seite}"`) && html.includes("data-zwei"));
@@ -2116,17 +2129,19 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     /"zweiSpieler"/.test(regeln.match(/function istSpieleListe[\s\S]*?hasOnly\(\[[^\]]*\]\)/)?.[0] || "")
     && /d\.zweiSpieler\.hasOnly\(zweiSpielerSpiele\(\)\)/.test(regeln));
   const adminVr = lies("admin.js");
-  pruefe("Der Adminbereich hat unter den Tiers «2 Spieler» – bei den Spielen (Startseite) und im Turnierformular, für jedes Spiel zu zweit",
+  pruefe("Der Adminbereich hat unter den Tiers «Eigene Spiele» und «2 Spieler» – bei den Spielen (Startseite) und im Turnierformular, für jedes Spiel ohne Bestenliste",
     /function zweiZeile\(/.test(adminVr) && /bereich\.inhalt\.append\(filter\.leiste, summe, meldung, gitter, knoepfe, zwei\);/.test(adminVr)
-    && /spieleGruppe\.append\(zweiTitel\(/.test(adminVr) && /zweiSpieler\(\)\.forEach\(\(id\) => \{\s*const \{ zeile, box \} = zweiZeile\(/.test(adminVr)
+    && /spieleGruppe\.append\(zweiTitel\(/.test(adminVr) && (adminVr.match(/ohneListe\(zweiSpieler\(\), "2 Spieler", "zu zweit"\);/g) || []).length === 2
+    && (adminVr.match(/ohneListe\(eigeneSpiele\(\), "Eigene Spiele", "selbst erfunden"\);/g) || []).length === 2
     && /setzeZweiSpieler\(\[\.\.\.stand\.zweiOffen\]/.test(adminVr) && /zweiSpieler: zweiGewaehlt\(\),/.test(adminVr));
-  pruefe("cloud.js nimmt die Spiele zu zweit aus mini-games.js (zweiSpielerIds)",
-    /function zweiSpielerIds\(\)[\s\S]*?LernappMini\?\.ZWEI_SPIELER/.test(lies("cloud.js")) && !/ZWEI_SPIELER_IDS/.test(lies("cloud.js")));
+  pruefe("cloud.js nimmt die Spiele zu zweit und die eigenen aus mini-games.js (zweiSpielerIds)",
+    /function zweiSpielerIds\(\)[\s\S]*?LernappMini\?\.ZWEI_SPIELER[\s\S]*?LernappMini\?\.EIGENE_SPIELE/.test(lies("cloud.js")) && !/ZWEI_SPIELER_IDS/.test(lies("cloud.js")));
   const turnierJsVr = lies("turnier.js");
   pruefe("Die Turnierseite stellt die Spiele zu zweit hin: ein Register «Allein» / «Zu zweit», darunter grosse Karten statt der Bühne",
     /href = turnierId \? `\/\$\{spiel\.seite\}\?turnier=\$\{encodeURIComponent\(turnierId\)\}`/.test(miniJs)
-    && /reiterZeichnen\(spiele\.length, zwei\.length\);/.test(turnierJsVr)
-    && /const karten = zwei\.length > 0 && \(!spiele\.length \|\| reiterWahl === "zwei"\);/.test(turnierJsVr)
+    && /reiterZeichnen\(spiele\.length && spiele\.length \+ eigene\.length, zwei\.length\);/.test(turnierJsVr)
+    && /const karten = !spiele\.length \? \[\.\.\.eigene, \.\.\.zwei\] : reiterWahl === "zwei" \? zwei : \[\];/.test(turnierJsVr)
+    && /vorne: eigeneZeile,/.test(turnierJsVr)
     && /m\.zweiKachel\?\.\(id, t\.id, \{ gross: true \}\)/.test(turnierJsVr) && !/\n\s+vorne,\n/.test(turnierJsVr));
   pruefe("Die Karten zu zweit im Turnier: ein Raster, Zeilen so hoch wie die Karten, oben beginnt es mit dem ersten Spiel",
     /\.tn-zwei-karten \{[^}]*grid-auto-rows: max-content;[^}]*align-content: safe center;/.test(css));

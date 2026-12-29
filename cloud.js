@@ -85,7 +85,8 @@
  *                                     Fehlt, wo nie eingeteilt wurde.
  *     zweiSpieler ["viererreihe"]     die Spiele zu zweit, die auf der
  *                                     Startseite stehen – ohne Bestenliste
- *                                     (mini-games.js, ZWEI_SPIELER). Fehlt,
+ *                                     (mini-games.js, ZWEI_SPIELER), und die
+ *                                     eigenen (EIGENE_SPIELE). Fehlt,
  *                                     wo nie eines angehakt wurde: keines.
  *     listenStandMs 1764…             wann der Adminbereich zuletzt Einträge
  *                                     gelöscht oder zusammengeführt hat
@@ -142,8 +143,9 @@
  *     nurLive    true             gespielt wird nur im Multiplayer
  *                                 (live.js), keine Versuche dazwischen.
  *                                 Fehlt bei allen anderen.
- *     zweiSpieler ["viererreihe"] die Spiele zu zweit im Turnier (zwei.js),
- *                                 ohne Wertung. Dann darf spiele auch leer
+ *     zweiSpieler ["viererreihe"] die Spiele zu zweit im Turnier (zwei.js)
+ *                                 und die eigenen (himmelszauber), ohne
+ *                                 Wertung. Dann darf spiele auch leer
  *                                 sein. viererreihe: true ist das Feld von
  *                                 vorher und heisst dasselbe wie
  *                                 ["viererreihe"].
@@ -1791,10 +1793,12 @@
   // Die Multiplayer, die gerade für alle offen sind (liveOffen, live.js) –
   // für den Knopf auf der Startseite, auf demselben Weg ohne SDK. Was älter
   // ist als einen halben Tag, hat jemand zu schliessen vergessen.
-  // Die Spiele zu zweit, die es gibt (mini-games.js, ZWEI_SPIELER).
+  // Die Spiele zu zweit, die es gibt (mini-games.js, ZWEI_SPIELER), und die
+  // eigenen (EIGENE_SPIELE): Sie stehen im selben Feld, zweiSpieler.
   function zweiSpielerIds() {
     const liste = window.LernappMini?.ZWEI_SPIELER;
-    return Array.isArray(liste) && liste.length ? liste.map((s) => s.id) : ["viererreihe"];
+    if (!Array.isArray(liste) || !liste.length) return ["viererreihe"];
+    return [...liste, ...(window.LernappMini?.EIGENE_SPIELE || [])].map((s) => s.id);
   }
 
   // Wer in einem Turnier gerade bei einem Spiel zu zweit auf jemanden wartet
