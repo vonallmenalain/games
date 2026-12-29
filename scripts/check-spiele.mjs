@@ -36640,8 +36640,193 @@ try {
     await kontext.close();
   }
 
-  // --- 4g116. Goliath ----
-  // Goliath: hier steht der Prüfblock.
+  // --- 4g116. Goliath: Eine Linie aus Licht gegen einen Koloss ----
+  // Der Koloss schleudert Kugeln, ein Strich mit dem Finger spiegelt sie in
+  // seine Kerne zurück. Kommt eine durch, ist Schluss. Der letzte Kern gibt nur
+  // dem eigenen Strahl nach. Jede Neuerung kommt allein; dieselbe Saat gibt
+  // dieselben Würfe, und dieselben Linien denselben Kampf.
+  {
+    const dateien = await import("node:fs"), goliathText = readFileSync(path.join(WURZEL, "goliath.js"), "utf8"), kernText = goliathText.slice(goliathText.indexOf("// KERN-ANFANG"), goliathText.indexOf("// KERN-ENDE"));
+    pruefe(kernText.length > 9000 && !/Math\.random|Date\.|performance|window\.|document\./.test(kernText), "Goliath: Der Kern hängt an Zufall, Uhr oder Bildschirm – so lässt sich kein Lauf nachspielen.");
+    // Bilder: alle da, heil und kaputt gleich gross, zusammen nicht zu schwer
+    const ordner = path.join(WURZEL, "bilder/goliath"), bilder = dateien.readdirSync(ordner), schwer = bilder.filter((f) => !f.endsWith("-g.webp")).reduce((s, f) => s + dateien.statSync(path.join(ordner, f)).size, 0);
+    const fehlend = [...["titan", "leviathan", "koenigin"].flatMap((n) => [n, `${n}-k`, `${n}-n`, ...["", "2"].flatMap((r) => [`himmel-${n}${r}-quer`, `himmel-${n}${r}-hoch`])]), "waechter", "fels", "teile", "tentakel", "prisma", "fahne", "fx-feuer", "fx-staub", "fx-stoss"].filter((n) => !bilder.includes(`${n}.webp`));
+    pruefe(fehlend.length === 0 && schwer < 10e6, `Goliath: Bilder fehlen oder sind zu schwer: ${JSON.stringify([fehlend, schwer])}`);
+    // Klänge: Jeder Name, den das Spiel ruft, hat seinen Platz, und jede Datei liegt da.
+    const klangText = readFileSync(path.join(WURZEL, "klang.js"), "utf8"), plaetze = new Map([...klangText.matchAll(/"goliath\.(\w+)": \{ d: "([\w-]+)"/g)].map((m) => [m[1], m[2]]));
+    const gerufen = new Set([...goliathText.matchAll(/ton\("(\w+)"/g)].map((m) => m[1]).concat("prall", "prallhart", "trefferT", "trefferL", "trefferK", "platsch", "wolke", "wind", "meer", "stille", "strahl", "trommel"));
+    const stumm = [...gerufen].filter((n) => !plaetze.has(n)), ohneDatei = [...plaetze.values()].filter((d) => !dateien.existsSync(path.join(WURZEL, `klang/${d}.mp3`)));
+    pruefe(gerufen.size > 30 && stumm.length === 0 && ohneDatei.length === 0 && [...plaetze.keys()].every((n) => gerufen.has(n)), `Goliath: Klänge ohne Platz, ohne Datei oder nie gerufen: ${JSON.stringify([stumm, ohneDatei, [...plaetze.keys()].filter((n) => !gerufen.has(n))])}`);
+
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.goto(`${BASIS}/goliath`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappGoliath?.bereit?.(), null, { timeout: 30000 });
+    const satz = await seite.evaluate(() => { window.LernappGoliath.halt(); return document.querySelector(".gol-prompt")?.textContent || ""; });
+    pruefe(satz.length > 20 && satz.length <= 110 && !/ß/.test(satz), `Goliath: Der Satz vor dem Start fehlt oder ist zu lang: «${satz}»`);
+    const befund = await seite.evaluate(() => {
+      const { kern, K } = window.LernappGoliath, zwoelf = Array.from({ length: 12 }, (_, i) => i + 1), mitte = (l) => [...l].sort((a, b) => a - b)[l.length >> 1];
+      const lauf = (i, guete, wy = 940, hin = null) => { const S = kern.neuerLauf(i * 104729, wy), P = guete && kern.pilotNeu({ guete, saat: i * 31 }); while (!S.aus && S.tick < 6e4) { if (P) for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); kern.schritt(S); if (hin) hin(S); S.ereignis.length = 0; } return S; };
+      const wie = (S) => [S.tick, S.punkte, S.nr, S.wurf, S.treffer, S.doppel, S.grund].join("/");
+      const gleich = [1, 2, 3].every((i) => wie(lauf(i, "geuebt")) === wie(lauf(i, "geuebt"))), anders = new Set([1, 2, 3, 4].map((i) => wie(lauf(i, "geuebt")))).size;
+      const tabelle = ["neuling", "geuebt", "koenner", "fehlerlos"].map((g) => { const l = zwoelf.map((i) => lauf(i, g, i % 2 ? 940 : 1440)); return [g, mitte(l.map((S) => Math.round(S.tick / 60))), mitte(l.map((S) => S.punkte)), Math.max(...l.map((S) => Math.round(S.tick / 60)))]; });
+      const nichts = zwoelf.map((i) => { const S = lauf(i, null); return [Math.round(S.tick / 60), S.punkte, S.grund]; });
+      // Blind: immer dieselbe waagrechte Linie vor dem Wächter
+      const blind = zwoelf.map((i) => { const S = kern.neuerLauf(i * 104729), p = kern.einpacken(S, { x1: 840, y1: 850, x2: 1080, y2: 850 }); while (!S.aus && S.tick < 6e4) { if (S.phase === "strahl") { if (S.tick % 8 === 0) kern.tu(S, kern.TU.HALTEN, p); } else if (S.tick % 70 === 0) kern.tu(S, kern.TU.LINIE, p); kern.schritt(S); S.ereignis.length = 0; } return [Math.round(S.tick / 60), S.punkte]; });
+      // Was wann vorkommt, und wie viel Zeit bis dahin bleibt
+      const falsch = [], da = { arm: 0, tentakel: 0, prisma: 0, zu: 0, paar: 0, dreier: 0 }; let zuVorher = 0, punkteFalsch = 0, spurlos = 0, prall = 0, winkelFehler = 0, doppel = 0;
+      for (const [i, g] of [[1, "fehlerlos"], [2, "fehlerlos"], [3, "fehlerlos"], [4, "koenner"], [5, "koenner"], [6, "koenner"]]) {
+        let doppelT = 0;
+        const S = lauf(i, g, 940, (S) => {
+          const r = Math.floor(S.nr / 3), n = S.nr % 3;
+          if (S.phase === "kampf") for (let k = 0; k < 4; k += 1) if (S.kerne[k].heil && !kern.offen(S, k)) { da.zu += 1; if (r < 1) zuVorher += 1; }
+          for (const e of S.ereignis) {
+            if (e.was === "ausholen") { if (e.zahl === 2) { da.paar += 1; if (S.nr === 0 && S.wurf < 5 && S.wut < 4) falsch.push([i, "Paar zu früh", S.wurf]); } if (e.zahl === 3) { da.dreier += 1; if (r < 2 && S.wut < 8) falsch.push([i, "drei zu früh", S.nr]); } }
+            if (e.was === "arm") { da.arm += 1; if (n !== 0 || S.serie < 2) falsch.push([i, "Arm", S.nr, S.serie]); }
+            if (e.was === "tentakel") { da.tentakel += 1; if (n !== 1) falsch.push([i, "Tentakel", S.nr]); }
+            if (e.was === "wurf" && e.kugel.knick) { da.prisma += 1; if (n !== 2) falsch.push([i, "Prisma", S.nr]); }
+            if (e.was === "prall") { prall += 1; const q = e.kugel, dx = q.x - q.px, dy = q.y - q.py, l = e.linie, lx = l.x2 - l.x1, ly = l.y2 - l.y1, m = Math.hypot(lx, ly), h = Math.hypot(dx, dy); if (h > 0.01) { const laengs1 = (dx * lx + dy * ly) / m / h, laengs2 = (q.ab[0] * lx + q.ab[1] * ly) / m, quer1 = (dx * ly - dy * lx) / m / h, quer2 = (q.ab[0] * ly - q.ab[1] * lx) / m; winkelFehler = Math.max(winkelFehler, Math.abs(laengs1 - laengs2), Math.abs(quer1 + quer2)); } }
+            if (["treffer", "abprall", "einschlag", "schlag"].includes(e.was)) spurlos += 1;
+            if (e.was === "treffer" && e.doppel === 2) { doppel += 1; doppelT = e.punkte; }
+          }
+        });
+        const koloss = Array.from({ length: S.kolosse }, (_, q) => K.KOLOSS * (1 + Math.floor(q / 3))).reduce((a, b) => a + b, 0); punkteFalsch += Number(S.punkte !== S.treffer * K.PUNKT + S.doppel * (K.DOPPEL * 2 - K.PUNKT * 2) + koloss || (S.doppel && doppelT !== K.DOPPEL * 2 - K.PUNKT));
+      }
+      // Verpackt und ausgepackt ist eine Linie dieselbe, auf zwei Weltpunkte genau.
+      const S0 = kern.neuerLauf(5, 1200); let packFehler = 0; for (let i = 0; i < 400; i += 1) { const l = { x1: 460 + (i * 37) % 1000, y1: 870 + (i * 53) % 480, x2: 460 + (i * 91) % 1000, y2: 870 + (i * 17) % 480 }, p = kern.einpacken(S0, l), q = kern.auspacken(S0, p); if (kern.einpacken(S0, q) !== p) packFehler = 99; for (const n of ["x1", "y1", "x2", "y2"]) packFehler = Math.max(packFehler, Math.abs(l[n] - q[n])); }
+      // Der Strahl: ohne Linie das Ende, waagrecht gehalten hält er lange an, richtig geneigt gibt der Kern nach
+      const strahl = (wie) => { const S = kern.neuerLauf(77), P = kern.pilotNeu({ guete: "fehlerlos", saat: 4 }); let ab = 0, seit = 0; while (!S.aus && S.nr === 0 && S.tick < 9000 && S.phase !== "fall") { if (S.phase !== "strahl") for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); else { ab ||= S.tick; const B = S.strahl; if (B.an) seit += 1; if (wie !== "nichts" && B.t % 4 === 0) { const [kx, ky] = kern.kernOrt(S, 4), y = S.wy - 90, x = B.x + (kx - B.x) * 90 / (S.wy - ky), n = wie === "schief" ? 0.3 : (kx - x) / (y - ky); kern.tu(S, kern.TU.HALTEN, kern.einpacken(S, { x1: x - 110, y1: y - 110 * n, x2: x + 110, y2: y + 110 * n })); } if (seit > 400) break; } kern.schritt(S); S.ereignis.length = 0; } return [S.grund, S.phase, S.kolosse, seit, S.treffer]; };
+      if (zuVorher) falsch.push(["Kerne zu", zuVorher]);
+      return { gleich, anders, tabelle, nichts, blind, falsch: falsch.slice(0, 6), da, punkteFalsch, spurlos, prall, winkelFehler, doppel, packFehler, strahl: [strahl("nichts"), strahl("schief"), strahl("richtig")] };
+    });
+    pruefe(befund.gleich && befund.anders === 4, `Goliath: Dieselbe Saat gibt nicht denselben Kampf, oder jede denselben: ${JSON.stringify([befund.gleich, befund.anders])}`);
+    const [neu, geuebt, koenner, fehlerlos] = befund.tabelle;
+    pruefe(neu[1] >= 15 && neu[1] <= 100 && geuebt[1] >= 45 && geuebt[1] <= 190 && koenner[1] >= 85 && koenner[1] <= 300 && fehlerlos[1] >= 250 && fehlerlos[3] <= 480 && neu[2] < geuebt[2] && geuebt[2] < koenner[2] && koenner[2] < fehlerlos[2],
+      `Goliath: Die Kämpfe dauern nicht so lange wie gedacht (Neuling, geübt, Könner, fast fehlerlos; Sekunden, Punkte, längster): ${JSON.stringify(befund.tabelle)}`);
+    pruefe(befund.nichts.every(([s, p, g]) => s >= 3 && s <= 8 && p === 0 && g === "kugel"), `Goliath: Wer nichts tut, verliert nicht gleich: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.blind.every(([, p]) => p <= 240) && befund.blind.filter(([, p]) => p > 100).length <= 4, `Goliath: Immer dieselbe Linie bringt zu viel ein: ${JSON.stringify(befund.blind)}`);
+    pruefe(befund.falsch.length === 0 && Object.values(befund.da).every((n) => n > 0), `Goliath: Etwas Neues kommt zu früh, beim falschen Koloss oder nie: ${JSON.stringify([befund.falsch, befund.da])}`);
+    pruefe(befund.prall > 100 && befund.winkelFehler < 1e-6, `Goliath: Die Kugel prallt nicht nach dem Spiegelgesetz ab: ${JSON.stringify([befund.prall, befund.winkelFehler])}`);
+    pruefe(befund.spurlos >= befund.prall * 0.9, `Goliath: Zurückgeworfene Kugeln verschwinden, ohne irgendwo einzuschlagen: ${JSON.stringify([befund.prall, befund.spurlos])}`);
+    pruefe(befund.punkteFalsch === 0 && befund.doppel > 0, `Goliath: Kerne, Doppeltreffer und Kolosse ergeben nicht die Punkte: ${JSON.stringify([befund.punkteFalsch, befund.doppel])}`);
+    pruefe(befund.packFehler <= 1, `Goliath: Eine Linie übersteht das Aufzeichnen nicht: ${befund.packFehler}`);
+    const [oben, schief, richtig] = befund.strahl;
+    pruefe(oben[0] === "strahl" && oben[3] >= 40 && oben[3] <= 90 && schief[0] === "" && schief[2] === 0 && richtig[2] === 1 && richtig[3] <= 130 && richtig[4] === 5, `Goliath: Der Strahl gibt nicht der richtigen Neigung nach oder schont den, der nichts hält: ${JSON.stringify(befund.strahl)}`);
+
+    // Mit Maus und Fingern: Die Linie liegt genau unter dem Zeiger, und sie wirft die erste Kugel zurück.
+    const kasten = await seite.evaluate(() => { const G = window.LernappGoliath; G.halte(105); G.neu(); G.halt(); window.vor = (n) => { for (let i = 0; i < n && !G.state.endet; i += 1) G.takt(1 / 60); }; const r = document.querySelector(".gol-bild").getBoundingClientRect(); return [r.left, r.top]; });
+    const punkt = (x, y) => seite.evaluate(([x, y]) => window.LernappGoliath.zurSeite(x, y), [x, y]).then(([a, b]) => [a + kasten[0], b + kasten[1]]);
+    const [sx, sy] = await punkt(960, 1000); await seite.mouse.move(sx, sy); await seite.mouse.down(); await seite.mouse.up();
+    const gestartet = await seite.evaluate(() => { const G = window.LernappGoliath, S = G.state.S; for (let i = 0; i < 900 && !(S.kugeln.length && S.kugeln[0].g > 0.45); i += 1) G.takt(1 / 60); const q = S.kugeln[0], [x, y] = G.kern.bahn(q, 0.88), [vx, vy] = G.kern.bahn(q, 0.87), [kx, ky] = G.kern.kernOrt(S, 2), e = Math.hypot(kx - x, ky - y), d = Math.hypot(x - vx, y - vy), nx = (kx - x) / e - (x - vx) / d, ny = (ky - y) / e - (y - vy) / d, a = Math.atan2(nx, -ny); return { phase: G.state.phase, a: [x - 90 * Math.cos(a), y - 90 * Math.sin(a)], b: [x + 90 * Math.cos(a), y + 90 * Math.sin(a)] }; });
+    const [ax, ay] = await punkt(...gestartet.a), [bx, by] = await punkt(...gestartet.b);
+    await seite.mouse.move(ax, ay); await seite.mouse.down(); await seite.mouse.move((ax + bx) / 2, (ay + by) / 2, { steps: 3 }); await seite.mouse.move(bx, by, { steps: 3 }); await seite.mouse.up();
+    const strich = await seite.evaluate(() => { const G = window.LernappGoliath, S = G.state.S, l = S.linien[0] ? { ...S.linien[0] } : null, vorher = G.state.zugNr; window.vor(90); return { l, zuege: vorher, prall: S.prall, treffer: S.treffer, zahl: document.querySelector(".cm-count, .cm-counter")?.textContent || "", punkte: G.state.punkte }; });
+    const abstand = strich.l ? Math.max(Math.abs(strich.l.x1 - gestartet.a[0]), Math.abs(strich.l.y1 - gestartet.a[1]), Math.abs(strich.l.x2 - gestartet.b[0]), Math.abs(strich.l.y2 - gestartet.b[1])) : 99;
+    pruefe(gestartet.phase === "spiel" && abstand <= 4 && strich.prall === 1 && strich.treffer >= 1 && strich.punkte >= 20 && strich.zahl.includes(String(strich.punkte)), `Goliath: Die Linie liegt nicht unter dem Zeiger, oder die Kugel trifft den Kern nicht: ${JSON.stringify([gestartet, abstand, strich])}`);
+    // Zweiter Finger, Finger aus dem Bild, Fenster verliert den Blick, ein blosses Tippen
+    const griffe = await seite.evaluate(() => {
+      const G = window.LernappGoliath, S = G.state.S, host = document.getElementById("gol-stage"), pe = (art, id, x, y) => { const c = document.querySelector(".gol-bild").getBoundingClientRect(), [a, b] = G.zurSeite(x, y); (art === "pointerdown" ? host : window).dispatchEvent(new PointerEvent(art, { pointerId: id, clientX: c.left + a, clientY: c.top + b, bubbles: true, pointerType: "touch", button: 0 })); }, y = S.wy - 60, n = () => S.linieNr, l = {}; S.kugeln = []; S.lader = []; S.linien = [];
+      let v = n(); pe("pointerdown", 1, 800, y); pe("pointermove", 1, 900, y); pe("pointerdown", 2, 1000, y - 50); pe("pointermove", 2, 1100, y - 50); pe("pointerup", 2, 1100, y - 50); pe("pointerup", 1, 900, y); l.zwei = n() - v;
+      v = n(); pe("pointerdown", 3, 900, y); pe("pointermove", 3, 1000, y); pe("pointermove", 3, 9000, y); pe("pointercancel", 3, 9000, y); l.draussen = n() - v; const q = S.linien[S.linien.length - 1]; l.laenge = Math.round(Math.hypot(q.x2 - q.x1, q.y2 - q.y1)); l.imFeld = q.x2 <= 1480;
+      v = n(); pe("pointerdown", 4, 900, y); pe("pointermove", 4, 1000, y); window.dispatchEvent(new Event("blur")); l.blick = n() - v; pe("pointermove", 4, 700, y); pe("pointerup", 4, 700, y); l.danach = n() - v;
+      v = n(); pe("pointerdown", 5, 900, y); pe("pointerup", 5, 900, y); l.tippen = n() - v; l.stehen = S.linien.length; return l;
+    });
+    pruefe(griffe.zwei === 2 && griffe.draussen === 1 && griffe.laenge <= 264 && griffe.imFeld && griffe.blick === 1 && griffe.danach === 1 && griffe.tippen === 0 && griffe.stehen <= 3, `Goliath: Zwei Finger, der Rand, ein verlorener Blick oder ein Tippen stiften Verwirrung: ${JSON.stringify(griffe)}`);
+    // Das Ende: Die Kugel kommt durch, die Welt steht still, die Tafel rechnet vor.
+    await seite.evaluate(() => { const G = window.LernappGoliath; for (let i = 0; i < 4000 && !G.state.endet; i += 1) G.takt(1 / 60); });
+    await seite.waitForSelector(".cm-result-score", { timeout: 9000 }).catch(() => {}); await seite.waitForTimeout(1000);
+    const tafel = await seite.evaluate(async () => { const st = window.LernappGoliath.state, a = [st.S.tick, st.zeit]; await new Promise((r) => setTimeout(r, 250)); const t = document.querySelector(".cm-result, .cm-overlay")?.textContent || ""; return { text: t.replace(/\s+/g, " ").slice(0, 300), punkte: st.punkte, zahl: document.querySelector(".cm-result-score")?.textContent, steht: a[0] === st.S.tick && a[1] === st.zeit, treffer: st.S.treffer }; });
+    pruefe(tafel.steht && tafel.zahl === String(tafel.punkte) && /Eine Kugel kam durch/.test(tafel.text) && /Kern/.test(tafel.text) && !/Perfekt|Knapp/.test(tafel.text), `Goliath: Am Schluss steht die Welt nicht still, oder die Tafel stimmt nicht: ${JSON.stringify(tafel)}`);
+
+    // Auf jeder Grösse: der Stirnkern frei unter der Leiste, alle Kerne und der Wächter im Bild, nichts läuft über
+    const gross = [];
+    for (const [w, h] of [[320, 568], [375, 553], [844, 390], [820, 1180], [1440, 900]]) {
+      await seite.setViewportSize({ width: w, height: h });
+      gross.push(await seite.evaluate(async ([w, h]) => {
+        await new Promise((r) => setTimeout(r, 320)); const G = window.LernappGoliath; G.halte(9); G.neu(); G.halt(); G.messen(); G.losGehts(); const S = G.state.S, frei = G.view.frei, l = [];
+        for (let k = 0; k < 3; k += 1) { S.koloss = k; G.zeichnen(0); for (let i = 0; i < 5; i += 1) { const [x, y] = G.zurSeite(...G.kern.kernOrt(S, i)); if (x < 8 || x > G.view.cssW - 8 || y < (i === 4 ? frei : 8) || y > h) l.push([k, i, Math.round(x), Math.round(y)]); } const [wx, wy] = G.zurSeite(S.wx, S.wy); if (wy < h * 0.5 || wy > h - 12 || Math.abs(wx - G.view.cssW / 2) > 4) l.push(["Wächter", Math.round(wx), Math.round(wy)]); }
+        S.koloss = 0; return { w, h, frei, l, ueber: document.documentElement.scrollWidth - innerWidth };
+      }, [w, h]));
+    }
+    pruefe(gross.every((g) => g.l.length === 0 && g.ueber <= 0), `Goliath: Auf einer Grösse liegt ein Kern unter der Leiste oder ausserhalb: ${JSON.stringify(gross.filter((g) => g.l.length || g.ueber > 0))}`);
+    // Ein fast fehlerloser Kampf über sechs Minuten passt ohne Verlust in die Datenbank, und die Hälfte mehr auch.
+    const lang = await seite.evaluate(() => {
+      const G = window.LernappGoliath, kern = G.kern, echt = performance.now.bind(performance); let uhr = 1000; performance.now = () => uhr;
+      const a = window.LernappGeist.zuege({ fassung: "z1", zufall: { saat: () => 7 } }), l = []; a.los();
+      for (const [i, bis] of [[1, 1e6], [2, 11000]]) { const S = kern.neuerLauf(i * 104729, 1440), P = kern.pilotNeu({ guete: "fehlerlos", saat: i * 31 }), ab = l.length ? Math.floor(l[l.length - 1].a / 4096) + 60 : 0; while (!S.aus && S.tick < bis) { for (const e of kern.pilot(S, P)) if (kern.tu(S, e.art, e.p)) { uhr = 1000 + (ab + S.tick) * 1000 / 60; const z = { a: (ab + S.tick) * 4096 + l.length, b: 0, c: e.art * 2 ** 34 + e.p }; l.push(z); a.zug(S.punkte, z); } kern.schritt(S); S.ereignis.length = 0; } }
+      const g = a.ende(null), bahn = String(g?.bahn || g || ""), z = window.LernappGeist.entpackeZuege(bahn); performance.now = echt;
+      return { zeichen: bahn.length, linien: l.length, n: z?.proben.length || 0, gleich: Boolean(z) && z.proben.every((q, i) => q.a === l[i].a && q.c === l[i].c) };
+    });
+    pruefe(lang.linien > 700 && lang.zeichen > 2000 && lang.zeichen <= 12000 && lang.n === lang.linien && lang.gleich, `Goliath: Ein sehr langer Kampf lässt sich nicht verlustlos aufzeichnen: ${JSON.stringify(lang)}`);
+    await kontext.close();
+  }
+  {
+    // Zuschauen: Aus Saat und Linien entsteht derselbe Kampf, auch beim zweiten Mal.
+    const { kontext, seite } = await neueSeite({ width: 360, height: 560 });
+    await seite.addInitScript(() => {
+      const echt = performance.now.bind(performance), t0 = echt(); window.__uhr = null; window.__mal = /zuschauen=/.test(location.search) ? 5 : 1; // zuschauen im Zeitraffer
+      performance.now = () => (window.__uhr ?? t0 + (echt() - t0) * window.__mal);
+      if (!sessionStorage.getItem("__goliath")) { sessionStorage.setItem("__goliath", "1"); localStorage.setItem("mini.name", "Lichtkind"); }
+    });
+    await seite.goto(`${BASIS}/goliath`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappGoliath?.bereit?.(), null, { timeout: 30000 });
+    const spur = await seite.evaluate(() => {
+      const G = window.LernappGoliath, st = G.state, l = []; G.halt(); window.__uhr = performance.now(); G.halte(11); G.autopilot({ guete: "fehlerlos", saat: 3 }); G.neu(); G.halt(); G.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) { if (st.S.nr === 1 && st.S.wurf > 9) st.autopilot = null; window.__uhr += 1000 / 60; G.takt(1 / 60); const S = st.S; if (!st.endet) l.push([S.tick, S.punkte, S.nr, S.wurf, S.heil, S.kugeln.length]); }
+      G.autopilot(false); return l;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 9000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((x) => x.startsWith("goliath_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => { const st = window.LernappGoliath.state, kennung = localStorage.getItem("mini.id"), geist = window.__miniGeister?.get(`goliath_${kennung}`) || null, z = window.LernappGeist.entpackeZuege(geist?.bahn); return { kennung, saat: z?.s ?? null, level: geist?.level || "", zuege: z?.proben.length || 0, ticks: z?.proben.map((q) => Math.floor(q.a / 4096)) || [], punkte: st.punkte, tick: st.S.tick, grund: st.S.grund, nr: st.S.nr, wurf: st.S.wurf, kurs: window.LernappGoliath.kursText(20) }; });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "z1" && gespielt.zuege > 15 && gespielt.punkte > 100 && gespielt.nr === 1, `Goliath: Der Kampf wird nicht mit Saat und Linien hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, ticks: undefined })}`);
+    await seite.goto(`${BASIS}/goliath?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappGoliath?.state?.phase === "zuschauen", null, { timeout: 30000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappGoliath.kursText(20));
+    pruefe(kurs === gespielt.kurs && kurs.split("\n").length === 20, `Goliath: Beim Zuschauen kommen andere Würfe:\n  gespielt ${gespielt.kurs.slice(0, 200)}\n  angeschaut ${kurs.slice(0, 200)}`);
+    const beobachten = () => seite.evaluate(() => { window.__schau = { weg: [], aus: false }; const st = window.LernappGoliath.state, f = () => { const S = st.S; if (st.phase === "zuschauen" && !st.endet && S.tick > 9) window.__schau.weg.push([S.tick, S.punkte, S.nr, S.wurf, S.heil, S.kugeln.length]); if (!window.__schau.aus) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    const ansehen = () => seite.evaluate(() => { window.__schau.aus = true; const st = window.LernappGoliath.state; return { phase: st.phase, punkte: st.punkte, tick: st.S.tick, grund: st.S.grund, nr: st.S.nr, wurf: st.S.wurf, endet: st.endet > 0, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")), weg: window.__schau.weg }; });
+    const damals = new Map(spur.map((p) => [p[0], p])), handgriff = new Set(gespielt.ticks), vergleich = (l) => { const beide = l.filter((q) => damals.has(q[0]) && !handgriff.has(q[0])); return { gleich: beide.length, anders: beide.filter((q) => q.some((v, i) => v !== damals.get(q[0])[i])).length }; };
+    for (const wie of ["ersten", "zweiten"]) {
+      if (wie === "zweiten") { await seite.click(".gz-nochmal").catch(() => {}); await seite.waitForFunction(() => window.LernappGoliath.state.phase === "zuschauen" && !window.LernappGoliath.state.endet, null, { timeout: 4000 }).catch(() => {}); }
+      await beobachten(); if (wie === "ersten") { await seite.mouse.move(100, 520); await seite.mouse.down(); await seite.mouse.move(260, 540); await seite.mouse.up(); }
+      await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 40000 }).catch(() => {}); const a = await ansehen(), neben = vergleich(a.weg);
+      pruefe(a.phase === "zuschauen" && a.tafel && a.endet && ["punkte", "tick", "grund", "nr", "wurf"].every((x) => a[x] === gespielt[x]) && neben.gleich > (wie === "ersten" ? 0 : 20) && neben.anders === 0, `Goliath: Beim ${wie} Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined, ticks: undefined }, angeschaut: { ...a, weg: undefined }, neben })}`);
+    }
+    await kontext.close();
+  }
+  {
+    // Mehrspieler, nachgestellt: Die Linien kommen verspätet an, und manche geht
+    // verloren, weil gleich die nächste folgt. Jede trägt die vorige mit (b).
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      const echt = performance.now.bind(performance); window.__uhr = null; window.__zuege = []; performance.now = () => window.__uhr ?? echt();
+      const live = { aktiv: () => true, gestartet: () => true, buehne: (o) => { window.__buehne = o; }, zug: (p, ort) => { window.__zuege.push({ t: Math.round(performance.now() - window.__t0), p, ...ort }); } };
+      Object.defineProperty(window, "LernappLiveSpiel", { configurable: true, set() {}, get: () => new Proxy(live, { get: (o, k) => (k in o ? o[k] : () => null) }) });
+    });
+    await seite.goto(`${BASIS}/goliath`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappGoliath?.bereit?.() && window.__buehne, null, { timeout: 30000 });
+    const mehr = await seite.evaluate(() => {
+      const G = window.LernappGoliath, st = G.state, takte = (n) => { for (let i = 0; i < n && !st.endet; i += 1) { window.__uhr += 1000 / 60; G.takt(1 / 60); } }, ende = () => [st.S.punkte, st.S.tick, st.S.nr, st.S.wurf, st.S.grund].join("/");
+      G.halt(); window.__uhr = performance.now(); window.__t0 = window.__uhr; G.halte(11); G.autopilot({ guete: "fehlerlos", saat: 3 }); G.neu(); G.halt(); window.__buehne.los(); G.halt(); while (!st.endet && st.S.nr < 4) takte(60); st.autopilot = null; takte(1e5); G.autopilot(false);
+      const gespielt = ende(), saat = st.saat, zuege = window.__zuege; let x = 12345, an = 0, vor = false; const zz = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+      const post = zuege.map((z, i) => { const n = zuege[i + 1], weg = Boolean(n && !vor && n.t - z.t < 250 && zz() < 0.5); vor = weg; an = Math.max(an, z.t + 60 + zz() * 340); return { ...z, an, weg }; }).filter((z) => !z.weg);
+      G.halte(11); const t1 = window.__uhr;
+      window.__buehne.zuschauen({ live: true, lauf: {}, los() {}, weiter: () => true, jetzt: () => window.__uhr - t1 - 350, seit: (von, bis) => post.filter((z) => z.t > von && z.t <= bis && z.an <= window.__uhr - t1) }); G.halt(); const los = st.phase, gleicheSaat = st.saat === saat; takte(1e5);
+      return { gespielt, gesehen: ende(), los, gleicheSaat, zuege: zuege.length, verloren: zuege.length - post.length };
+    });
+    pruefe(mehr.los === "zuschauen" && mehr.zuege > 60 && mehr.verloren > 8 && mehr.gespielt === mehr.gesehen, `Goliath: Im Multiplayer entsteht beim Zuschauen ein anderer Kampf (Punkte/Schritt/Koloss/Wurf/Grund): ${JSON.stringify(mehr)}`);
+    await kontext.close();
+  }
+  {
+    // Wer wenig Bewegung will, bekommt kein Beben; wer kein WebGL 2 hat, einen Satz statt eines leeren Bilds.
+    const { kontext, seite } = await neueSeite({ width: 390, height: 700 }, { bewegung: "reduce" });
+    await seite.goto(`${BASIS}/goliath`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappGoliath?.bereit?.(), null, { timeout: 30000 });
+    const ruhe = await seite.evaluate(() => { const G = window.LernappGoliath, st = G.state; let beben = 0, blitz = 0; G.halt(); G.halte(5); G.autopilot({ guete: "fehlerlos", saat: 2 }); G.neu(); G.halt(); G.losGehts(); for (let i = 0; i < 1500 && !st.endet; i += 1) { G.takt(1 / 60); beben = Math.max(beben, G.kamera.beben); blitz = Math.max(blitz, G.kamera.blitz); } return { beben, blitz, treffer: st.S.treffer }; });
+    pruefe(ruhe.beben === 0 && ruhe.blitz === 0 && ruhe.treffer > 1, `Goliath: Trotz «weniger Bewegung» bebt oder blitzt das Bild: ${JSON.stringify(ruhe)}`);
+    await seite.addInitScript(() => { const alt = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (art, ...rest) { return art === "webgl2" ? null : alt.call(this, art, ...rest); }; });
+    await seite.goto(`${BASIS}/goliath`, { waitUntil: "load" }); await seite.waitForSelector(".gol-fehler", { timeout: 5000 }).catch(() => {});
+    pruefe(/WebGL 2 fehlt/.test(await seite.evaluate(() => document.querySelector(".gol-fehler")?.textContent || "")), "Goliath: Ohne WebGL 2 bleibt das Bild leer, ohne ein Wort dazu.");
+    await kontext.close();
+  }
   // Goliath: Ende.
 
   // --- 4g117. Riss ----

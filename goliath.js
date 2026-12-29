@@ -547,7 +547,7 @@ void main(){ int a=int(vB.z+.5); float r=length(vE); vec4 c=vec4(0.);
      else { float f=floor(atan(p.y,p.x)*1.6+n*3.)+floor(n2*5.); f=fract(sin(f*37.7)*91.3); c.rgb=mix(vec3(.05,.45,.65),vec3(.65,1.,1.),f*.8+.2*z)+vec3(1.)*pow(z,6.)*.6; c.rgb+=.35*vec3(sin(f*20.),sin(f*20.+2.),sin(f*20.+4.))*(1.-z); }
      c.rgb+=w1*pow(1.-z,2.)*1.2; c.a=1.; } 
    float k=max(0.,R-.9); float n=fb(vE*.4+vec2(-t*.05,t*.33)+vB.w); float g=exp(-k*(3.4+n*2.2))*smoothstep(1.,.6,r); if(R>=1.){ c.rgb=w1*g*(1.05+.5*n); c.a=0.; } c*=vC.a; }
- else if(a==4){ float x=abs(vE.x),en=smoothstep(1.,.93,x),n=nz(vec2(vE.x*vD.x*.0016+uZ*.55,uZ*.13+vB.w)),n2=nz(vec2(vE.x*vD.x*.004-uZ*.9,uZ*.31)); float y=vE.y+(n-.5)*.22*vD.y; float k=exp(-y*y*330.),g=exp(-y*y*26.),f=exp(-abs(vE.y+(n2-.5)*.7)*22.)*.6; c.rgb=vec3(1.)*k*1.5+vC.rgb*(g*.95+f+exp(-y*y*6.)*.22); float zg=smoothstep(vD.z+.02,vD.z-.02,vE.x*.5+.5); c.rgb*=en*vC.a*zg; c.a=clamp(k+g*.62+exp(-y*y*6.)*.12,0.,.95)*en*min(1.,vC.a)*zg; }
+ else if(a==4){ float x=abs(vE.x),en=smoothstep(1.,.93,x),n=nz(vec2(vE.x*vD.x*.0016+uZ*.55,uZ*.13+vB.w)),n2=nz(vec2(vE.x*vD.x*.004-uZ*.9,uZ*.31)); float y=vE.y+(n-.5)*.22*vD.y; float k=exp(-y*y*330.),g=exp(-y*y*26.),f=exp(-abs(vE.y+(n2-.5)*.7)*22.)*.6; vec3 tief=vC.rgb*vC.rgb*vec3(.72,.95,1.); c.rgb=vec3(1.)*k*1.25+tief*(g*.9+f*.8+exp(-y*y*6.)*.2); float zg=smoothstep(vD.z+.02,vD.z-.02,vE.x*.5+.5); c.rgb*=en*vC.a*zg; c.a=clamp(k+g*.8+exp(-y*y*6.)*.2,0.,.96)*en*min(1.,vC.a)*zg; }
  else if(a==5){ float l=vD.x,x=(vE.x*.5+.5)*l,n=fb(vec2(x*.0021-uZ*1.9,vE.y*.12+vB.w)),n2=nz(vec2(x*.007-uZ*3.1,vE.y*.3)); float y=abs(vE.y)*(1.+.28*(n-.5)*2.); float k=smoothstep(.34,.16,y),g=exp(-y*y*9.),ra=exp(-abs(y-.36)*26.)*(.5+n2); c.rgb=vec3(1.,.97,.9)*k*1.05+vC.rgb*(g*.9+ra*.9+smoothstep(.62,.9,n2)*g*.6)*(1.-.6*k); float en=vC.a*smoothstep(-1.,-.985,vE.x)*mix(1.,smoothstep(1.,.97,vE.x),vD.y); c.rgb*=en; c.a=clamp(k*.9+g*.8,0.,1.)*en; }
  else if(a==6){ if(r>1.) discard; float q=smoothstep(1.-vD.x,1.-vD.x*.35,r)*smoothstep(1.,1.-vD.x*.25,r); c=vec4(vC.rgb*q,q*vD.y); }
  else if(a==7){ float b=floor(vB.w); vec3 p=mix(texture(uFe,zelle(min(b,24.),5.)).rgb,texture(uFe,zelle(min(b+1.,24.),5.)).rgb,fract(vB.w)); float m=max(p.r,max(p.g,p.b)); float g=dot(p,vec3(.35,.52,.13)); vec3 ton=mix(p*1.32,vC.rgb*g*1.75+vec3(g*g*g*.75),vD.x); c=vec4(ton,smoothstep(.03,.26,m)*(1.-.3*vD.x))*vC.a; }
@@ -677,7 +677,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   }
   function kernBruch(S, i, stark = 1) { const F = kern.KOLOSSE[S.koloss], [px, py] = F.kerne[i]; if (state.stumm) return; scherben.push({ k: S.koloss, x: px - 328.5, y: py - F.oben, t: 0, d: 1.5, wucht: stark, P: Float32Array.from(pose.P), saat: zufaellig() * 99 }); }
   function knall(x, y, r, S, o = {}) {
-    const k = S.koloss, f = farbe(S); film({ art: A.FEUER, x, y, r, w: zufaellig() * 6.3, d: o.d ?? 0.95, farbig: k === 0 ? 0 : k === 1 ? 0.65 : 0.92, f: k === 1 ? [0.55, 0.75, 1] : k === 2 ? [1, 0.55, 0.85] : [1, 1, 1], l: o.l || "mitte", a: 1 }); licht(x, y, r * 2.8, f.glut, 2.2, 0.5);
+    const k = S.koloss, f = farbe(S); film({ art: A.FEUER, x, y, r, b0: 3, n: 22, w: zufaellig() * 6.3, d: o.d ?? 0.95, farbig: k === 0 ? 0 : k === 1 ? 0.65 : 0.92, f: k === 1 ? [0.55, 0.75, 1] : k === 2 ? [1, 0.55, 0.85] : [1, 1, 1], l: o.l || "mitte", a: 1 }); licht(x, y, r * 2.8, f.glut, 2.2, 0.5);
     teil({ art: A.STERN, x, y, r: r * 2.4, r2: r * 0.6, d: 0.22, f: f.kern, a: 1.2 }); funken(x, y, o.n ?? 26, r * 5, k === 0 ? [1, 0.62, 0.25] : f.glut, { l: "vorn", d: 0.9 });
     if (k !== 2) rauch(x, y, 5, r * 0.5, k ? [0.16, 0.17, 0.24] : [0.2, 0.17, 0.16], { a: 0.7, d: 2.2, vy: -55 });
   }
@@ -696,7 +696,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     for (const e of S.ereignis) {
       const q = e.kugel, f = farbe(S);
       if (e.was === "ausholen") { for (const i of e.kerne) ton("laden", { laut: 0.55, hoehe: 0.9 + 0.12 * i, wo: wo(kern.kernOrt(S, i)[0]) }, 60); }
-      else if (e.was === "wurf") { const [x, y] = kernSicht(S, e.kern); ton("wurf", { laut: 0.7, hoehe: [1, 1.12, 1.3][S.koloss] * (0.95 + zufaellig() * 0.1), wo: wo(x) }); stoss("nah", 420); stoss("gier", e.kern === 0 ? 1.1 : e.kern === 1 ? -1.1 : 0); stoss("nick", e.kern > 1 ? -0.8 : -0.2); if (e.kern === 0) stoss("armL", -3); if (e.kern === 1) stoss("armR", 3); teil({ art: A.STERN, x, y, r: 210, r2: 60, d: 0.2, f: f.kern, l: "mitte" }); teil({ art: A.RING, x, y, r: 20, r2: 170, d: 0.35, f: f.kern, a: 0.7, l: "mitte" }); funken(x, y, 9, 260, f.glut, { l: "mitte" }); licht(x, y, 420, f.kern, 1.6, 0.35); beben(3); }
+      else if (e.was === "wurf") { const [x, y] = kernSicht(S, e.kern); ton("wurf", { laut: 0.7, hoehe: [1, 1.12, 1.3][S.koloss] * (0.95 + zufaellig() * 0.1), wo: wo(x) }); stoss("nah", 420); stoss("gier", e.kern === 0 ? 1.1 : e.kern === 1 ? -1.1 : 0); stoss("nick", e.kern > 1 ? -0.8 : -0.2); if (e.kern === 0) stoss("armL", -3); if (e.kern === 1) stoss("armR", 3); const zart = S.koloss === 1 ? 0.45 : 1; teil({ art: A.STERN, x, y, r: 210, r2: 60, d: 0.2, f: f.kern, l: "mitte", a: zart }); teil({ art: A.RING, x, y, r: 20, r2: 170, d: 0.35, f: f.kern, a: 0.7, l: "mitte" }); funken(x, y, 9, 260, f.glut, { l: "mitte" }); licht(x, y, 420, f.kern, 1.6 * zart, 0.35); beben(3); }
       else if (e.was === "linie") ton("linie", { laut: 0.32, hoehe: 0.94 + zufaellig() * 0.12, wo: wo(e.linie.x1) }, 90);
       else if (e.was === "prall") {
         const hart = kl(1.3 - (q.T || 60) / 120), genau = e.winkel < 1; ton(q.schlag ? "prallhart" : "prall", { laut: 0.85, hoehe: 0.96 + 0.05 * q.schlag + (genau ? 0.05 : 0), wo: wo(q.x) }); kids()?.vibrate?.(14); beben(5 + 3 * hart); welle(q.x, q.y, 0.5, 1.5);
@@ -983,7 +983,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     for (const Q of S.lader) if (Q.prisma) prisma(Q.prisma, sanft(0, 16, Q.ab), 0.7 + 0.3 * sanft(0, 20, Q.ab)); for (const q of S.kugeln) if (q.knick && q.art === "hin") { if (!q.brach) prisma(q.knick, 1, 1); else { q.brachT = q.brachT || q.t; const a = 1 - (q.t - q.brachT) / 26; if (a > 0) prisma(q.knick, a, 1 + 0.25 * (1 - a)); } }
     // Teilchen, Filme, Brocken
     for (const p of teilchen) {
-      const u = p.t / p.d, r = p.r2 === null ? p.r : misch(p.r, p.r2, 1 - (1 - u) * (1 - u)), a = p.a * (p.puls ? Math.sin(u * 3.14) : p.art === A.RAUCH ? Math.min(1, u * 6) * (1 - u) : 1 - u);
+      const u = p.t / p.d, r = p.r2 === null ? p.r : misch(p.r, p.r2, 1 - (1 - u) * (1 - u)), a = p.a * (p.puls ? Math.sin(u * 3.14) : p.art === A.RAUCH ? Math.min(1, u * u * 14) * (1 - u) : 1 - u);
       if (p.art === A.FUNKE) { const v = Math.hypot(p.vx, p.vy) || 1, l = r * 2 + v * 0.035, s = 1.2 * a; setz(p.l, p.x, p.y, p.vx / v * l, p.vy / v * l, -p.vy / v * r, p.vx / v * r, A.FUNKE, 0, [p.f[0] * s, p.f[1] * s, p.f[2] * s]); }
       else if (p.art === A.RAUCH) rund(p.l, p.x, p.y, r, A.RAUCH, p.w, [p.f[0] * a, p.f[1] * a, p.f[2] * a], a, 1 - a, 1, p.w);
       else if (p.art === A.GLOW) rund(p.l, p.x, p.y, r, A.GLOW, 0, [p.f[0] * a, p.f[1] * a, p.f[2] * a], 1, 0, 0);
@@ -1003,7 +1003,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
         const T = B.block, zx = T ? T.x : B.x, zy = T ? T.y : S.wy + 10, dick = 46 * (1 + 0.1 * Math.sin(t * 43)); const balken = (x1, y1, x2, y2, d, ende2) => { const dx = x2 - x1, dy = y2 - y1, n = Math.hypot(dx, dy) || 1; setz("vorn", (x1 + x2) / 2, (y1 + y2) / 2, dx / 2, dy / 2, -dy / n * d, dx / n * d, A.STRAHL, x1 * 0.01, f.kern, 1, n, ende2); };
         balken(ex, ey, zx, zy, dick, 0); rund("vorn", ex, ey, 96, A.STERN, 0, f.kern, 0.5, 0, 0);
         if (T) { balken(T.x, T.y, strahlEnde.x, strahlEnde.y, dick * (T.voll ? 1.12 : 0.92), strahlEnde.an ? 0 : 1); if (strahlEnde.an) { rund("vorn", strahlEnde.x, strahlEnde.y, T.voll ? 230 : 150, A.STERN, 0, f.kern, 0.6, 0, 0); rund("vorn", strahlEnde.x, strahlEnde.y, 70 + 90 * B.glut, A.GLOW, 0, f.kern, 0.5, 0, 0); } }
-        rund("vorn", zx, zy, T ? 200 : 300, A.STERN, 0, T ? LICHT : f.kern, 0.8, 0, 0); rund("vorn", zx, zy, T ? 84 : 200, A.GLOW, 0, T ? LICHT : f.kern, T ? 0.7 : 1, 0, 0);
+        rund("vorn", zx, zy, T ? 150 : 280, A.STERN, 0, T ? LICHT : f.kern, T ? 0.5 : 0.7, 0, 0); rund("vorn", zx, zy, T ? 60 : 180, A.GLOW, 0, T ? LICHT : f.kern, T ? 0.4 : 0.8, 0, 0);
       }
     }
     // Linien
@@ -1047,7 +1047,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   function ausschnittSetzen(S) { // hält den Wächter dieses Laufs im Bild, auch wenn das Fenster sich dreht
     const W = view.cssW, H = view.cssH, a = W / H; let h = Math.max(1080, 940 / a); const k = misch(0.87, 0.825, kl((h - 1080) / 300)); if (S.wy > h * k + 60) h = S.wy / k; view.h = h; view.w = h * a; view.x0 = 960 - view.w / 2; view.y0 = Math.min(S.wy - h * k, 0); view.hoch = a < 0.9;
     // Der Stirnkern liegt frei unter der Leiste: Reicht sie zu tief, kommt oben Himmel dazu.
-    const kern4 = kern.stellung(S.koloss, S.wy).kerne[4][1], R = RADIUS[S.koloss][4] * platz(S.koloss).m + 12; for (let i = 0; i < 3; i += 1) { const fehlt = view.frei / H * view.h - (kern4 - R - view.y0); if (fehlt <= 0) break; const n = Math.min(260, fehlt * 1.12); view.y0 -= n; view.h += n; } view.w = view.h * a; view.x0 = 960 - view.w / 2; view.p = H / view.h;
+    const kern4 = kern.stellung(S.koloss, S.wy).kerne[4][1], R = RADIUS[S.koloss][4] * platz(S.koloss).m + 24; for (let i = 0; i < 3; i += 1) { const fehlt = view.frei / H * view.h - (kern4 - R - view.y0); if (fehlt <= 0) break; const n = Math.min(260, fehlt * 1.12); view.y0 -= n; view.h += n; } view.w = view.h * a; view.x0 = 960 - view.w / 2; view.p = H / view.h;
   }
   function messen() {
     if (!canvas || !feld) return; const cssW = Math.max(120, feld.clientWidth), cssH = Math.max(120, feld.clientHeight), dpr = guete.fest ? guete.fest : shellApi.bildpunkte(cssW, cssH, 2.5), frei = Math.min(cssH * 0.3, shell?.frei?.(canvas) || 0);
