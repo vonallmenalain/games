@@ -36650,8 +36650,10 @@ try {
 
   // --- 4g118. Schwarzes Loch ----
   // Wo der Finger hält, entsteht ein schwarzes Loch: Das Schiff schwingt darum,
-  // loslassen schleudert es weiter. Je enger die Bahn, desto mehr Schwung und
-  // Punkte; wer zu lange hält, fällt hinein. Das Loch wirkt auch auf die Welt:
+  // loslassen schleudert es weiter. Die Kraft baut sich erst auf: Antippen trägt
+  // nichts, weite Bögen tragen weit. Je enger die Bahn, desto mehr Schwung und
+  // Punkte, und wer ganz herum schwingt, glüht und bricht durch Trümmerwände;
+  // wer zu lange hält, fällt hinein. Das Loch wirkt auch auf die Welt:
   // Es schluckt Trümmer, zerreisst Felsen, biegt Flammen und Strahlen. Alles
   // Gemessene kommt aus festen Saaten – die Zahlen schwanken nicht.
   {
@@ -36676,9 +36678,11 @@ try {
 
       // Am Kern, ohne Bild
       const welt = (i) => kern.neueWelt(kern.wuerfel(i * 104729)), mitte = (l) => [...l].sort((a, b) => a - b)[l.length >> 1], bis = (n) => Array.from({ length: n }, (_, i) => i + 1);
-      const rein = (saat, guete, tun) => { const S = kern.neuerLauf(welt(saat)), P = guete ? kern.pilotNeu({ guete, saat }) : null; while (!S.aus && S.tick < 25000) { if (P) for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.s, e.q); else tun?.(S); kern.schritt(S); S.ereignis.length = 0; } return [Math.round(S.tick / 60), S.punkte]; };
+      const offen = [0, 0, 0], rein = (saat, guete, tun, art) => { const S = kern.neuerLauf(welt(saat)), P = guete ? kern.pilotNeu({ guete, saat }) : null; let L0 = 0; while (!S.aus && S.tick < 25000) { if (P) for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.s, e.q); else tun?.(S); kern.schritt(S); for (const e of S.ereignis) if (e.art === "zu") art?.push([L0, e.bogen * 57.3]); if (S.loch.an) { L0 += 1 / 60; offen[1] += art ? 1 : 0; } else L0 = 0; if (art) offen[0] += 1; S.ereignis.length = 0; } if (art) offen[2] += S.brueche; return [Math.round(S.tick / 60), S.punkte]; };
       const zeile = (l) => [mitte(l.map((x) => x[0])), mitte(l.map((x) => x[1])), Math.max(...l.map((x) => x[0]))];
-      const tabelle = { neuling: zeile(bis(7).map((s) => rein(s, "neuling"))), geuebt: zeile(bis(9).map((s) => rein(s, "geuebt"))), koenner: zeile(bis(3).map((s) => rein(s, "koenner"))) };
+      const boegen = []; const tabelle = { neuling: zeile(bis(5).map((s) => rein(s, "neuling"))), geuebt: zeile(bis(4).map((s) => rein(s, "geuebt", null, boegen))), koenner: zeile(bis(3).map((s) => rein(s, "koenner", null, boegen))) };
+      // Gehalten wird lange, geschwungen weit: Sekunden und Grad in der Mitte, der Anteil weiter Bögen und wie oft das Loch offen steht. Wer nur antippt, bleibt hängen.
+      const gefuehl = { halten: mitte(boegen.map((x) => x[0])), bogen: mitte(boegen.map((x) => x[1])), weit: boegen.filter((x) => x[1] > 140).length / boegen.length, offen: offen[1] / offen[0], waende: offen[2], tippen: zeile(bis(3).map((s) => rein(s, { ...kern.GUETE.koenner, hoechst: 0.15, mind: 0, faul: 0, eile: 0, pause: 0.05 }))) };
       const nichts = bis(8).map((s) => rein(s, null)), blind = bis(8).map((s) => rein(s, null, (S) => { const k = S.tick % 54, w = Math.floor(S.tick / 54) % 2 ? 1 : -1; if (k === 10) kern.tu(S, T.AUF, Math.round((S.s + 0.05) * F), Math.round((S.q + w * 0.17) * F)); if (k === 28) kern.tu(S, T.ZU); }));
 
       // Wer dem Ring folgt, spät und ungenau, dem gelingen die ersten Schwünge.
@@ -36699,27 +36703,32 @@ try {
       const leer = () => { const W = welt(3); for (let g = 0; g < 4; g += 1) { const G = kern.gebiet(W, g); G.koerper = []; G.fest = []; } const S = kern.neuerLauf(W); Object.assign(S, { q: 0, vs: 0.45, vq: 0 }); return S; };
       const geht = (S, n) => { const l = []; for (let i = 0; i < n && !S.aus; i += 1) { kern.schritt(S); l.push(...S.ereignis.splice(0)); } return l; }, v = (S) => Math.hypot(S.vs, S.vq);
       const schwung = (abstand, n) => { const S = leer(); geht(S, 6); const v0 = v(S); kern.tu(S, T.AUF, Math.round((S.s + 0.03) * F), Math.round(-abstand * F)); let z = 1; for (let i = 0; i < n && !S.aus; i += 1) { kern.schritt(S); z = Math.min(z, S.z); } const dreh = Math.atan2(S.vq, S.vs); if (!S.aus) kern.tu(S, T.ZU); geht(S, 2); return { v: v(S) / v0, nah: S.nah, z, dreh, grund: S.grund }; };
-      const physik = { eng: schwung(0.13, 26), weit: schwung(0.3, 26), ewig: schwung(0.14, 400) };
+      const physik = { eng: schwung(0.13, 60), weit: schwung(0.3, 60), tipp: schwung(0.13, 7), ewig: schwung(0.14, 700) };
+      // Einmal ganz herum: Das Schiff glüht und bricht durch eine Wand, an der es sonst zerschellt.
+      const wand = (herum) => { const S = leer(); geht(S, 6); if (herum) { kern.tu(S, T.AUF, Math.round((S.s + 0.03) * F), Math.round(-0.15 * F)); while (!S.aus && S.tick < 400 && !(S.bogen > 6.4 && Math.abs(S.vq) < S.vs * 0.2)) geht(S, 1); kern.tu(S, T.ZU); } const s = S.s + 0.3, q = S.q, um = S.umlaeufe, v1 = v(S); S.koerper = Array.from({ length: 9 }, (_, i) => ({ id: i + 1, s, q: q + (i - 4) * 0.09, r: 0.045, vs: 0, vq: 0, dreh: 0, wd: 0, bild: 0, t: 0, schnell: 0, leicht: 1, wand: 1, art: K.ART.FELS })); const g = S.glueht, l = geht(S, 70); return { grund: S.grund, glueht: g, um, brueche: S.brueche, durch: l.filter((e) => e.art === "durchbruch").length, v: v1 }; };
+      const wandweg = [wand(false), wand(true)];
       const mitDing = (b, ort, n = 90) => { const S = leer(); S.koerper = [{ id: 1, r: 0.03, vs: 0, vq: 0, dreh: 0, wd: 0, bild: 0, t: 0, schnell: 0, leicht: 1, s: S.s + 0.6, q: -0.3, art: K.ART.FELS, ...b }]; kern.tu(S, T.AUF, Math.round((S.s + ort[0]) * F), Math.round(ort[1] * F)); const l = geht(S, n); return { arten: [...new Set(l.map((e) => e.art))], S }; };
       const fels = mitDing({}, [0.52, -0.38]), gross = mitDing({ r: 0.1, leicht: 0 }, [0.5, -0.36]), drohne = mitDing({ art: K.ART.DROHNE, r: 0.026 }, [0.55, -0.36]);
       const loch = { m: 1, s: 0.3, q: 0.05, r: 0.05, an: true }, aus = { m: 0, s: 0, q: 0, r: 0.03 }, FL = { s: 0, q: -0.6, r: 0.3, dauer: 3, phase: 0.6, lang: 0.6, neig: 0 }, spitze = (L) => { const p = kern.flamme(FL, 0, L, []); return Math.hypot(p[16] - 0.18, p[17] - 0.1); }, PU = { s: 0, q: 0, phase: 0, dreh: 1, lang: 1 };
       const wirkt = { fels: fels.arten.includes("schluck") && fels.S.beute > 0, gross: gross.arten.includes("riss"), drohne: drohne.arten.includes("schluck"), flamme: spitze({ ...loch, s: 0.18, q: 0.1 }) < spitze(aus) * 0.6, strahl: [kern.strahl(PU, 0, aus, 0, {}).lang, kern.strahl(PU, 0, loch, 0, {}).lang] };
 
       // Jede Gegend bringt ihr eigenes Hindernis, und die Tore bleiben offen.
-      const fremd = [], eigen = ["", "wand", "sonne", "wrack", "pulsar", ""]; let zu = 0;
-      for (const s of bis(12)) { const W = welt(s); for (let g = 0; g < 6; g += 1) { const G = kern.gebiet(W, g); for (const f of G.fest) if (f.art !== eigen[g]) fremd.push([s, g, f.art]); for (const b of G.koerper) if ((b.wand && g !== 1) || (b.art === K.ART.DROHNE && g !== 3) || b.art === K.ART.KOMET) fremd.push([s, g, b.art]); for (const P of G.pfad.slice(1, -1)) for (const b of G.koerper) if (!b.wand && b.art === K.ART.FELS && Math.hypot(b.s - P.s, b.q - P.q) < b.r + K.SCHIFF * 2) zu += 1; } }
-      return { lauf, nochmal, kurse: kurse[0] !== kurse[1], tabelle, nichts, blind, anfang, physik, wirkt, fremd: fremd.slice(0, 5), zu };
+      const fremd = [], eigen = ["", "", "sonne", "wrack", "pulsar", ""]; let zu = 0;
+      for (const s of bis(12)) { const W = welt(s); for (let g = 0; g < 6; g += 1) { const G = kern.gebiet(W, g); for (const f of G.fest) if (f.art !== eigen[g]) fremd.push([s, g, f.art]); for (const b of G.koerper) if ((b.wand && g < 1) || (b.art === K.ART.DROHNE && g !== 3) || b.art === K.ART.KOMET) fremd.push([s, g, b.art]); for (const P of G.pfad.slice(1, -1)) for (const b of G.koerper) if (!b.wand && b.art === K.ART.FELS && Math.hypot(b.s - P.s, b.q - P.q) < b.r + K.SCHIFF * 2) zu += 1; } }
+      return { lauf, nochmal, kurse: kurse[0] !== kurse[1], tabelle, nichts, blind, anfang, gefuehl, physik, wandweg, wirkt, fremd: fremd.slice(0, 5), zu };
     });
     pruefe(JSON.stringify(befund.lauf) === JSON.stringify(befund.nochmal) && befund.lauf.punkte > 100 && befund.lauf.punkte === befund.lauf.gezeigt && befund.lauf.punkte === befund.lauf.teile && befund.kurse,
       `Schwarzes Loch: Dieselbe Saat und dieselben Handgriffe geben andere Punkte, oder zwei Saaten dieselbe Welt: ${JSON.stringify([befund.lauf, befund.nochmal, befund.kurse])}`);
     const { neuling, geuebt, koenner } = befund.tabelle;
-    pruefe(neuling[0] >= 18 && neuling[0] <= 60 && geuebt[0] >= 60 && geuebt[0] <= 150 && koenner[0] >= 85 && koenner[0] <= 260 && neuling[1] < geuebt[1] && geuebt[1] < koenner[1],
+    pruefe(neuling[0] >= 20 && neuling[0] <= 65 && geuebt[0] >= 60 && geuebt[0] <= 160 && koenner[0] >= 85 && koenner[0] <= 260 && neuling[1] < geuebt[1] && geuebt[1] < koenner[1],
       `Schwarzes Loch: Die Runden dauern nicht so lange wie gedacht (Sekunden, Punkte, längste): ${JSON.stringify(befund.tabelle)}`);
     pruefe(befund.nichts.every(([s, p]) => s <= 8 && p <= 30) && befund.blind.every(([s, p]) => s <= 12 && p < neuling[1] / 2), `Schwarzes Loch: Nichts tun oder ein blindes Muster trägt zu weit: ${JSON.stringify([befund.nichts, befund.blind])}`);
     pruefe(befund.anfang.ring >= 14 && befund.anfang.spaet >= 10, `Schwarzes Loch: Die ersten Schwünge gelingen nicht, wenn man etwas spät und ungenau ist (von 16 mit Ring, von 12 mit später Hand): ${JSON.stringify(befund.anfang)}`);
-    const { eng, weit, ewig } = befund.physik;
-    pruefe(eng.v > 1.05 && eng.v > weit.v && eng.nah > weit.nah + 1 && eng.z < 0.8 && weit.z > 0.9 && eng.dreh < -0.5 && ewig.grund === "loch",
-      `Schwarzes Loch: Eng geflogen gibt es nicht mehr Schwung, Punkte und langsamere Zeit als weit, oder ewiges Halten endet nicht im Loch: ${JSON.stringify(befund.physik)}`);
+    const { halten, bogen, weit: fern, offen, waende, tippen } = befund.gefuehl;
+    pruefe(halten >= 0.5 && bogen >= 60 && fern >= 0.22 && offen >= 0.33 && offen <= 0.6 && waende >= 15 && tippen[0] <= 32 && tippen[2] <= 45, `Schwarzes Loch: Geflogen wird mit Stupsern statt mit weiten Bögen, oder wer nur antippt, kommt zu weit (Sekunden, Grad, Anteil über 140°, Loch offen, Wände; Antippen): ${JSON.stringify(befund.gefuehl)}`);
+    const { eng, weit, tipp, ewig } = befund.physik, wandweg = befund.wandweg;
+    pruefe(eng.v > 1.05 && eng.v > weit.v && eng.nah > weit.nah + 1 && eng.z < 0.75 && weit.z > eng.z + 0.1 && eng.dreh < -1.5 && Math.abs(tipp.dreh) < 0.08 && ewig.grund === "loch" && wandweg[0].grund === "fels" && !wandweg[0].durch && wandweg[1].glueht && wandweg[1].um === 1 && wandweg[1].brueche === 1 && wandweg[1].durch >= 1 && !wandweg[1].grund && wandweg[1].v > 1.2 * wandweg[0].v,
+      `Schwarzes Loch: Eng geflogen gibt es nicht mehr Schwung, Punkte und langsamere Zeit als weit, Antippen lenkt schon, ewiges Halten endet nicht im Loch, oder eine Trümmerwand hält nicht genau die auf, die nicht ganz herumgeschwungen sind: ${JSON.stringify([befund.physik, wandweg])}`);
     pruefe(befund.wirkt.fels && befund.wirkt.gross && befund.wirkt.drohne && befund.wirkt.flamme && befund.wirkt.strahl[0] === 1 && befund.wirkt.strahl[1] < 0.35, `Schwarzes Loch: Das Loch wirkt nicht auf Trümmer, Felsen, Drohnen, Flammen und Strahlen: ${JSON.stringify(befund.wirkt)}`);
     pruefe(befund.fremd.length === 0 && befund.zu === 0, `Schwarzes Loch: In einer Gegend steht, was noch nicht dran ist, oder ein Tor ist verstellt: ${JSON.stringify([befund.fremd, befund.zu])}`);
 
