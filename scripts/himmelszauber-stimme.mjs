@@ -1,0 +1,87 @@
+// Nimmt die Sätze von «Himmelszauber» auf (bilder/himmelszauber/s-<id>.mp3).
+// Nur was neu ist oder sich geändert hat – welcher Satz in welcher Aufnahme
+// steckt, merkt sich bilder/himmelszauber/stimme.json.
+//
+//   GOOGLE_TTS_API_KEY=… node scripts/himmelszauber-stimme.mjs
+//
+// Der Schlüssel kommt nur aus der Umgebung und steht nie im Repository.
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ORDNER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "bilder", "himmelszauber");
+const LISTE = path.join(ORDNER, "stimme.json");
+const STIMME = { name: "de-DE-Chirp3-HD-Sulafat", tempo: 0.98 };
+
+export const SAETZE = {
+  wer: "Wer möchtest du heute sein? Pegasus? Oder Einhorn?",
+  pegasus: "Pegasus!",
+  einhorn: "Einhorn!",
+  magie: "Wähle zwei Magien aus!",
+  "m-wasser": "Wassermagie!",
+  "m-sturm": "Sturmmagie!",
+  "m-feuer": "Feuermagie!",
+  "m-eis": "Eismagie!",
+  "m-regenbogen": "Regenbogenmagie!",
+  "z-wasser-1": "Der Wasserstrahl spritzt Wolken weg.",
+  "z-wasser-2": "Die Riesenwelle spült Steine weg.",
+  "z-wasser-3": "Die Wasserblase beschützt dich.",
+  "z-sturm-1": "Der Windstoss bläst Wolken weg.",
+  "z-sturm-2": "Der Wirbelwind wirbelt Steine weg.",
+  "z-sturm-3": "Mit Rückenwind fliegst du blitzschnell.",
+  "z-feuer-1": "Die Sonnenhitze lässt Wolken schmelzen.",
+  "z-feuer-2": "Feuerbälle zerschlagen Steine.",
+  "z-feuer-3": "Die Feuerflügel beschützen dich.",
+  "z-eis-1": "Der Schneezauber macht aus Wolken Schneeflocken.",
+  "z-eis-2": "Einfrieren! Dann tun dir Steine nichts mehr.",
+  "z-eis-3": "Das Eisschild beschützt dich.",
+  "z-regenbogen-1": "Aus Wolken wird Zuckerwatte.",
+  "z-regenbogen-2": "Am Regenbogenschild prallt alles ab.",
+  "z-regenbogen-3": "Auf der Regenbogenbahn kann dir nichts passieren.",
+  los: "Los geht's! Ab in den Himmel!",
+  steuern: "Zieh mit dem Finger: nach oben, nach unten, vor und zurück.",
+  zauber: "Da ist etwas im Weg! Tipp auf eine Magie und such dir ein Bild aus.",
+  wand: "Achtung, eine Wolkenwand! Zaubere sie weg!",
+  fels: "Vorsicht, fliegende Felsen!",
+  gewitter: "Gewitterwolken! Pass auf die Blitze auf.",
+  meteor: "Achtung, Feuersteine vom Himmel! Weich den Linien aus.",
+  hundert: "Hundert Punkte! Du hast die Stufe geschafft! Möchtest du noch höher hinauf?",
+  alle: "Hundert Punkte in der höchsten Stufe! Jetzt gehört der ganze Himmel dir!",
+  reiterinnen: "Und im Stall warten jetzt die Reiterinnen und die Ritterin auf dich!",
+  rekord: "Neuer Rekord! Super geflogen!",
+  ende: "Schöner Flug! Noch einmal?",
+  stall: "Willkommen im Stall! Hier kannst du dein Tier schön machen.",
+  "zu-reiterin": "Die Reiterinnen und die Ritterin kommen, wenn du die erste Stufe geschafft hast.",
+  "zu-stufe": "Diese Stufe ist noch zu. Hol zuerst hundert Punkte in der Stufe davor!",
+};
+const kennung = (id) => createHash("sha1").update(`${STIMME.name}|${STIMME.tempo}|${SAETZE[id]}`).digest("hex").slice(0, 12);
+
+async function aufnehmen(text) {
+  for (let versuch = 0; versuch < 8; versuch += 1) {
+    const antwort = await fetch("https://texttospeech.googleapis.com/v1/text:synthesize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": process.env.GOOGLE_TTS_API_KEY },
+      body: JSON.stringify({ input: { text }, voice: { languageCode: "de-DE", name: STIMME.name }, audioConfig: { audioEncoding: "MP3", sampleRateHertz: 24000, speakingRate: STIMME.tempo } }),
+    });
+    if (antwort.ok) return Buffer.from((await antwort.json()).audioContent, "base64");
+    if (![429, 500, 503].includes(antwort.status)) throw new Error(`Google antwortet ${antwort.status}: ${(await antwort.text()).slice(0, 200)}`);
+    await new Promise((ok) => { setTimeout(ok, 5000 * (versuch + 1)); });
+  }
+  throw new Error("Google ist gerade ausgelastet – später nochmals.");
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (!process.env.GOOGLE_TTS_API_KEY) { console.error("GOOGLE_TTS_API_KEY fehlt."); process.exit(1); }
+  const alt = existsSync(LISTE) ? JSON.parse(readFileSync(LISTE, "utf8")) : {};
+  const neu = {};
+  let zeichen = 0;
+  for (const id of Object.keys(SAETZE)) {
+    const datei = path.join(ORDNER, `s-${id}.mp3`);
+    if (alt[id] !== kennung(id) || !existsSync(datei)) { writeFileSync(datei, await aufnehmen(SAETZE[id])); zeichen += SAETZE[id].length; }
+    neu[id] = kennung(id);
+    writeFileSync(LISTE, `${JSON.stringify(neu, null, 1)}\n`);
+  }
+  for (const datei of readdirSync(ORDNER)) { const id = /^s-(.+)\.mp3$/.exec(datei)?.[1]; if (id && !SAETZE[id]) rmSync(path.join(ORDNER, datei)); }
+  console.log(`${Object.keys(SAETZE).length} Sätze, ${zeichen} Zeichen neu aufgenommen.`);
+}
