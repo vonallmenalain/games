@@ -10625,10 +10625,10 @@ selbst (`sinus`), weil Browser ihn verschieden runden und ein Lauf beim Zuschaue
 Simuliert mit Händen, die sich verspäten und danebengreifen (`kern.pilot`,
 jeweils die Mitte von 20 Läufen): Neulinge 39 s / 234 Punkte, Geübte 93 s / 514,
 Könner 144 s / 810, fast fehlerlos 187 s / 1256. Eine Maschine ganz ohne Fehler
-kommt über sieben Minuten und 2500 Punkte. Nichts tun endet nach 3 bis 5 s, ein
-blindes Muster nach 5 s. Wer in den ersten drei Runden spielt, bekommt vier
-Schwünge lang gezeigt, wo man halten und wann man loslassen kann (`rat`,
-`loslassen`).
+hält fünf Minuten und länger durch und kommt auf gut 2300 Punkte. Nichts tun
+endet nach 3 bis 5 s, ein blindes Muster nach 5 s. In den ersten drei Runden
+zeigt ein Ring vier Schwünge lang, wo man halten und wann man loslassen kann
+(`rat`, `loslassen`).
 
 **Das Bild** (WebGL 2) entsteht in wenigen Zeichenbefehlen: ein Durchgang für den
 Himmel (`F_GRUND`) mit Linse, Ring, Wurmloch und Druckwelle, darauf die Dinge als

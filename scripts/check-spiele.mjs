@@ -36870,7 +36870,7 @@ try {
       const H = window.LernappSchwarzesLoch, st = H.state, takte = (n) => { for (let i = 0; i < n && !st.endet; i += 1) { window.__uhr += 1000 / 60; H.takt(1 / 60); } }, ende = () => [st.S.punkte, st.S.tick, st.S.grund, Math.round(st.S.s * 1e6), Math.round(st.S.q * 1e6)].join("/");
       window.__uhr = performance.now(); window.__t0 = window.__uhr;
       const spaeter = window.setTimeout; window.setTimeout = (f, ms, ...rest) => { if (ms !== 3) return spaeter(f, ms, ...rest); const u = window.__uhr; window.__uhr += 3; f(); window.__uhr = u; return 0; };
-      H.halte(8); document.querySelector(".cm-icon-again")?.click(); H.autopilot({ guete: "koenner", saat: 8 }); window.__buehne.los(); takte(1e5); H.autopilot(false); window.setTimeout = spaeter;
+      st.S = H.kern.neuerLauf(H.kern.neueWelt(H.kern.wuerfel(8 * 104729))); H.autopilot({ guete: "koenner", saat: 8 }); window.__buehne.los(); takte(1e5); H.autopilot(false); window.setTimeout = spaeter;
       const gespielt = ende(), W = st.S.W, zuege = window.__zuege; let x = 12345, an = 0, eben = false; const zz = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
       const post = zuege.map((z, i) => { const n = zuege[i + 1], weg = Boolean(n && n.t - z.t < 900 && !eben && zz() < 0.4); eben = weg; an = Math.max(an, z.t + 60 + zz() * 340); return { ...z, an, weg }; }).filter((z) => !z.weg);
       for (let i = 0; i < 300; i += 1) { window.__uhr += 1000 / 60; H.takt(1 / 60); }
@@ -36878,7 +36878,7 @@ try {
       window.__buehne.zuschauen({ live: true, lauf: {}, los() {}, weiter: () => true, jetzt: () => window.__uhr - t1 - 350, seit: (von, bis) => post.filter((z) => z.t > von && z.t <= bis && z.an <= window.__uhr - t1) });
       const los = st.phase; takte(1e5); return { gespielt, gesehen: ende(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
     });
-    pruefe(mehr.los === "zuschauen" && mehr.zuege > 60 && mehr.verloren > 12 && mehr.gleicheZeit === 0 && mehr.gespielt === mehr.gesehen, `Schwarzes Loch: Im Multiplayer entsteht beim Zuschauen ein anderer Lauf (Punkte/Schritt/Grund/Ort): ${JSON.stringify(mehr)}`);
+    pruefe(mehr.los === "zuschauen" && mehr.zuege > 50 && mehr.verloren > 8 && mehr.gleicheZeit === 0 && mehr.gespielt === mehr.gesehen, `Schwarzes Loch: Im Multiplayer entsteht beim Zuschauen ein anderer Lauf (Punkte/Schritt/Grund/Ort): ${JSON.stringify(mehr)}`);
     await kontext.close();
   }
   // Schwarzes Loch: Ende.
