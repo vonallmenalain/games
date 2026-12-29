@@ -719,9 +719,9 @@ void main(){
     if (!fallend) klein(KL.strich, x - 0.96 - 0.05 * Math.sin(Z * 31), y + 0.075, 0.34 + 0.06 * Math.sin(Z * 47), 0.055, Math.PI, [0.35, 0.9, 1], 0.9, 1);
   }
 
-  // --- Die Ebenen hinter und vor dem Weg ---
+  // --- Die Ebenen hinter dem Weg ---
   // Wie viel der Strecke jede mitmacht: Daran sieht man, dass man fährt.
-  const ZUG = { ferne: 0.14, mitte: 0.36, vorn: 0.55, nah: 1.45 };
+  const ZUG = { ferne: 0.14, mitte: 0.36, vorn: 0.55 };
   // Jede der beiden Reihen hat ihre eigenen Dinge: So steht nie zweimal
   // dasselbe nebeneinander.
   const EBENEN = Object.fromEntries(WELT.map((w) => { const l = Object.keys(BOGEN[`${w.id}-ebene`]).filter((k) => k !== "nah").sort(); return [w.id, [l.filter((k, i) => i % 2 === 0), l.filter((k, i) => i % 2 === 1)]]; }));
@@ -750,13 +750,6 @@ void main(){
     // Vor dem Schaustück wird die vordere Reihe durchsichtig
     ebene(W, n, cam, zug, abstand * (L.hochkant ? 0.86 : 1), saat, (name, x, k, kehrt) => { const a = ws === null ? 1 : clamp((Math.abs(x - ws) - 2.2) / 1.6, 0, 1); if (a > 0.01) teil(bg, name, x, 0, f * k, { kehrt, a }); });
   }
-  // Ganz nah, unscharf und dunkel, nur am Bildrand: Es hängt von oben herein,
-  // im Hochformat dank dem Spiegel auch von unten. Beim Kippen macht es Platz.
-  function maleNah(W, n, cam, hier) {
-    const da = hier ? state.nahA : state.nahB; if (da < 0.01 || (!hier && !L.hochkant)) return; const bg = `${W.id}-ebene`, t = teilVon(bg, "nah"); if (!t) return;
-    const abstand = 25, s = cam * ZUG.nah, g = L.hochkant ? 1.15 : 0.8, rand = hier ? L.oben : L.unten, tief = L.hochkant ? t.h * g * 0.8 : 0.46;
-    for (let i = Math.floor((s - L.links - 3) / abstand); (i + 0.1) * abstand - s < K.VORAUS + 3; i += 1) { const x = (i + 0.5 + (streu(i * 1.9 + n) - 0.5) * 0.5) * abstand - s; if (x < K.VORAUS + 2.6 && x > -L.links - 2.6) teil(bg, "nah", x, rand - tief, g, { kehrt: i % 2 === 0, a: da * 0.94 }); }
-  }
   function maleWelt(ziel, n, hier) {
     const gl = B.gl, W = weltVon(n), S = lauf(), cam = kameraX();
     gl.bindFramebuffer(gl.FRAMEBUFFER, ziel.f); gl.viewport(0, 0, ziel.w, ziel.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -771,7 +764,7 @@ void main(){
     dunst(dy * 1.35, W.dunst[3] * 0.72); malePinguin(W, n, cam); dunst(dy * 0.42, W.dunst[3] * 0.62);
     wetter(W, cam, false);
     if (S) { for (const h of S.dinge) if (h.loch && (hier ? kern.hierHat(S, h) : !kern.hierHat(S, h))) maleLoch(W, h, S.x + (cam - S.x), hier); for (const h of S.dinge) if (!h.loch && (hier ? kern.hierHat(S, h) : !kern.hierHat(S, h))) maleDing(W, h, cam); }
-    maleTeilchen(hier ? 0 : 1, W); if (S) maleKurierin(W); wetter(W, cam, true); maleNah(W, n, cam, hier);
+    maleTeilchen(hier ? 0 : 1, W); if (S) maleKurierin(W); wetter(W, cam, true);
     leeren();
   }
   // Ein Loch sieht man nur in der eigenen Welt von oben. Im Spiegel verrät es
@@ -1086,7 +1079,7 @@ void main(){
   }
   // Alles, was nur zum Bild gehört, auf Anfang
   function bildNeu(S) {
-    Object.assign(state, { kick: 0, kickX: 0, kickY: 0, blitz: 0, spiegel: 1, flip: null, pose: 0, poseVor: 0, poseSeit: -9, halt: 0, franse: 0, sturzZeit: 0, bruch: 0, weltAb: new Map([[0, 0], [1, 0]]), nahA: 1, nahB: 1, schau: new Map(), pinguin: new Map(), plan: null });
+    Object.assign(state, { kick: 0, kickX: 0, kickY: 0, blitz: 0, spiegel: 1, flip: null, pose: 0, poseVor: 0, poseSeit: -9, halt: 0, franse: 0, sturzZeit: 0, bruch: 0, weltAb: new Map([[0, 0], [1, 0]]), schau: new Map(), pinguin: new Map(), plan: null });
     if (state.scherben) { B.gl?.deleteTexture(state.scherben.t); state.scherben = null; } for (const p of TEILE) p.leben = 0; zahlen = []; finger = null; planen(S.welt, S.x);
   }
 
@@ -1095,9 +1088,6 @@ void main(){
     state.kick = Math.max(0, state.kick - dt * 5.5); const k = state.kick * state.kick * 0.055; state.kickX = Math.sin(state.zeit * 91) * k; state.kickY = Math.cos(state.zeit * 77) * k;
     if (state.flip) { const F = state.flip, u = (state.zeit - F.t0) / KIPP_DAUER; F.wuchs = u <= 0 ? 0 : (0.25 * u + 0.75 * u * u * u) * (Math.max(L.breit, L.hoch) + 3); if (u >= 1) { state.flip = null; state.spiegel = 0; if (!state.demo) raeumen(n); } }
     else if (state.spiegel < 1 && B.tex.has(`${weltVon(n + 1).id}-hinten`) && B.tex.has(`${weltVon(n + 1).id}-hintenb`) && B.tex.has(`${weltVon(n + 1).id}-dinge`)) state.spiegel = Math.min(1, state.spiegel + dt * 1.4);
-    // Die nahe Ebene macht Platz: oben beim Kippen, unten auch, solange ein Riss
-    // offen ist (sonst hinge sie mitten in ihm).
-    const oben = state.flip || state.endet, unten = oben || S.riss || S.alt2 || finger; state.nahA += ((oben ? 0 : 1) - state.nahA) * Math.min(1, dt * (oben ? 14 : 2.5)); state.nahB += ((unten ? 0 : 1) - state.nahB) * Math.min(1, dt * (unten ? 14 : 2));
     if (state.flip) state.franse = 0; const soll = state.endet || state.flip ? 0 : S.ladung >= 1 ? 1.15 : Math.max(0, S.ladung - 0.25) * 0.85; state.franse += (soll - state.franse) * Math.min(1, dt * (S.ladung >= 1 ? 7 : 3));
     if (state.endet) { state.sturzZeit += dt; if (state.bruch && state.sturzZeit >= state.bruch && !state.scherben) state.bruchSoll = true; }
     else {
