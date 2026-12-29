@@ -44,15 +44,15 @@
       KOERPER: [[0.26, 0.3], [-0.26, 0.3], [0.12, 0.66], [0.04, 1.0]],
       RAND: 0.13,                      // so nah an der Risskante gelten beide Welten
       KANTE: 0.07,                     // so viel schmaler als gemalt ist jedes Hindernis
-      MIN: 0.7, BAUCH: 0.46, BAUCH_MAX: 1.75, LANG_MAX: 9,
+      MIN: 0.7, BAUCH: 0.52, BAUCH_MAX: 2, LANG_MAX: 9,
       AUF: S_(0.07), ZU: S_(0.3),
       GROSS: 5.6, FASSEN: 6, KIPPZEIT: S_(0.7), FREI: 7.8,
       LUFT: 6, KNAPP: S_(0.24),
       BONUS_KIPP: 50, BONUS_KNAPP: 5,
       ANLAUF: 7.4,
-      TEMPO: [[0, 2.75], [60, 3.05], [160, 3.65], [340, 4.5], [620, 5.5], [1000, 6.6], [1500, 7.8], [2200, 9]],
-      STEHT: [[0, 2.4], [30, 1.95], [70, 1.5], [200, 1.2], [450, 1.05], [900, 0.92]],
-      PAUSE: [[0, 2.15], [60, 1.75], [160, 1.35], [340, 1.05], [620, 0.82], [1000, 0.66], [1500, 0.55]],
+      TEMPO: [[0, 2.75], [60, 3.05], [150, 3.7], [300, 4.7], [560, 5.8], [900, 6.9], [1400, 8.1], [2000, 9.2]],
+      STEHT: [[0, 2.4], [30, 1.95], [70, 1.5], [180, 1.15], [360, 0.98], [800, 0.86]],
+      PAUSE: [[0, 2.15], [60, 1.75], [150, 1.3], [300, 0.98], [560, 0.78], [900, 0.64], [1400, 0.54]],
       LUECKE: [[0, 1.5], [120, 1.15], [340, 0.85], [700, 0.66], [1200, 0.54]],
       ENDE_ERST: 58, ENDE_AB: [104, 132], ENDE_LANG: 17,
     };
@@ -108,7 +108,7 @@
       wandloch: (z, v, g) => [H("wand", 0, 0), H("loch", 1, 1 + g, { w: 1.7 })],
       zweimal: (z, v, g) => { const l = Math.max(1 + 2 * g, 0.62 * v); return [H("wand", 0, 0), H("wand", 1, 1 + (l - 1) / 2), H("wand", 0, 1 + l)]; },
       treppe: (z, v, g) => { const l = Math.max(1 + 2 * g, 0.6 * v); return [H("loch", 0, 0, { w: 1.5 }), H("wand", 1, 1.5 + (l - 1) / 2), H("wand", 0, 1.5 + l), H("wand", 1, 2.5 + l + g)]; },
-      renner: (z) => [H("renner", 0, 1.2, { q: 0.45 + 0.2 * z() })],
+      renner: (z) => [H("renner", 0, 1.2, { q: 0.3 + 0.25 * z() })],
       rennerdrueben: (z, v, g) => [H("wand", 0, 0), H("renner", 1, 1.9 + g, { q: 0.4 })],
       rennerwand: (z, v, g) => [H("renner", 0, 1, { q: 0.5 }), H("wand", 1, 1.8 + g)],
       pendel: (z) => [H("pendel", 0, 1.2, { a: 0.8, t: 0.95, p: z() < 0.5 ? 0 : Math.PI })],
@@ -116,9 +116,9 @@
       niedrig: () => [H("niedrig", 0, 0)],
       haenger: () => [H("haenger", 0, 0)],
       // Die Füsse drüben, der Kopf hier: Der Riss muss tief und flach liegen.
-      fuesse: () => [H("niedrig", 0, 0), H("haenger", 1, 0)],
+      fuesse: () => [H("niedrig", 0, 0, { w: 0.95 }), H("haenger", 1, -0.1)],
       // Der Kopf drüben, die Füsse hier: Er muss darüber liegen.
-      kopf: () => [H("haenger", 0, 0), H("niedrig", 1, 0)],
+      kopf: () => [H("haenger", 0, 0), H("niedrig", 1, 0.1, { w: 0.95 })],
       dicht: (z, v, g) => { const l = Math.max(1 + 2 * g, 0.55 * v); return [H("wand", 0, 0), H("wand", 1, 1 + (l - 1) / 2), H("loch", 0, 1 + l, { w: 1.4 }), H("wand", 1, 2.4 + l + (l - 1) / 2), H("wand", 0, 2.4 + 2 * l)]; },
     };
     // Die ersten Abschnitte kommen in fester Reihe: Neues immer einzeln.
@@ -127,7 +127,7 @@
     // sich. gewicht: wie oft, bis: ab dieser Strecke nicht mehr.
     const REIHE = [
       { f: "wand", ab: 0, g: 2, bis: 520 }, { f: "loch", ab: 0, g: 2, bis: 700 }, { f: "breit", ab: 0, g: 2 }, { f: "drueben", ab: 0, g: 1, bis: 500 }, { f: "drueben2", ab: 0, g: 1 },
-      { f: "doppel", ab: 0, g: 3 }, { f: "vorher", ab: 66, g: 3 }, { f: "lochwand", ab: 90, g: 2 }, { f: "renner", ab: 110, g: 2 }, { f: "wandloch", ab: 130, g: 2 },
+      { f: "doppel", ab: 0, g: 3 }, { f: "vorher", ab: 66, g: 3 }, { f: "lochwand", ab: 90, g: 2 }, { f: "renner", ab: 140, g: 2 }, { f: "wandloch", ab: 115, g: 2 },
       { f: "eng", ab: 170, g: 3 }, { f: "pendel", ab: 190, g: 2 }, { f: "zweimal", ab: 215, g: 3 }, { f: "haenger", ab: 250, g: 1, bis: 420 }, { f: "rennerdrueben", ab: 275, g: 2 }, { f: "niedrig", ab: 300, g: 1, bis: 420 },
       { f: "fuesse", ab: 330, g: 2 }, { f: "treppe", ab: 360, g: 3 }, { f: "kopf", ab: 400, g: 2 }, { f: "rennerwand", ab: 430, g: 2 }, { f: "pendeldrueben", ab: 460, g: 2 }, { f: "dicht", ab: 560, g: 4 },
     ];
@@ -180,7 +180,7 @@
     // Wie tief ein Punkt im Riss liegt (negativ: daneben). Der Boden ist ein
     // Spiegel: Ein Schnitt im Spiegelbild ist derselbe Schnitt.
     // Beide Hälften gehen am Boden weich ineinander über.
-    const tiefe = (r, o, x, y) => { const a = tiefe1(r, o, x, y), b = tiefe1(r, o, x, -y), h = Math.max(0.6 - Math.abs(a - b), 0) / 0.6; return Math.max(a, b) + h * h * 0.15; };
+    const tiefe = (r, o, x, y) => { const a = tiefe1(r, o, x, y), b = tiefe1(r, o, x, -y), w = Math.min(1.4, Math.max(0.05, Math.min(Math.abs(r.ay), Math.abs(r.by)) * 2.2)), h = Math.max(w - Math.abs(a - b), 0) / w; return Math.max(a, b) + h * h * w * 0.25; };
     function imRiss(S, x, y) {
       let m = -9; for (const r of [S.riss, S.alt2]) { if (!r) continue; const o = weite(r, S.tick - r.t0); if (o > 0) m = Math.max(m, tiefe(r, o, x, y)); }
       return m;
@@ -313,7 +313,7 @@
       // Nach beiden Seiten so viel Luft, wie da ist
       const luft = (k) => Math.min(0.62, Math.max(0.18, k / 2)); let ax = R.a - luft(R.a - R.l), bx = R.b + luft(R.r - R.b), y = R.y === "boden" ? 0.12 : 0.6;
       let ay = y, by = y;
-      if (R.y === "mitte" && R.b - R.a < 1.4 && z() < G.steil) { const m = (ax + bx) / 2, b = Math.min(K.BAUCH_MAX, (bx - ax) / 2 + 0.1), L = b / K.BAUCH; ax = m - 0.25; bx = m + 0.25; ay = 0.55 + L / 2; by = 0.55 - L / 2; } else if (R.y === "tief") { const m = (ax + bx) / 2; ax = m - 0.92; bx = m + 0.92; ay = by = 0.12; } else if (R.y === "hoch") { const m = (ax + bx) / 2; ax = m - 1; bx = m + 1; ay = by = 1.24; }
+      if (R.y === "mitte" && R.b - R.a < 1.4 && z() < G.steil) { const m = (ax + bx) / 2, b = Math.min(K.BAUCH_MAX, (bx - ax) / 2 + 0.1), L = b / K.BAUCH; ax = m - 0.25; bx = m + 0.25; ay = 0.55 + L / 2; by = 0.55 - L / 2; } else if (R.y === "tief") { const m = (ax + bx) / 2; ax = m - 0.82; bx = m + 0.82; ay = by = -0.02; } else if (R.y === "hoch") { const m = (ax + bx) / 2; ax = m - 1; bx = m + 1; ay = by = 1.42; }
       P.plan = { t: T + S_(G.hand), ax: ax + streu() * G.lage, ay: ay + streu() * G.lage * 0.7, bx: bx + streu() * G.lage, by: by + streu() * G.lage * 0.7 };
       return [];
     }
@@ -353,11 +353,11 @@
   // figur   wie die Kurierin hier beleuchtet ist
   // boden   [Farbe des Bodenbilds (Faktor), wie viel es deckt, Wellen, Glanz]
   const WELT = [
-    { id: "eis", licht: [0.42, 0.74, 1.0], dunst: [0.62, 0.78, 0.98, 0.62], figur: [0.80, 0.90, 1.08], boden: [0.9, 0.30, 0.012, 0.95], wetter: "schnee", staub: [0.88, 0.95, 1] },
-    { id: "dschungel", licht: [1.0, 0.66, 0.24], dunst: [1.0, 0.80, 0.46, 0.60], figur: [1.12, 0.98, 0.80], boden: [0.9, 0.26, 0.05, 0.95], wetter: "pollen", staub: [1, 0.9, 0.62] },
-    { id: "meer", licht: [0.20, 0.86, 0.84], dunst: [0.20, 0.72, 0.78, 0.55], figur: [0.66, 0.98, 1.06], boden: [0.85, 0.34, 0.03, 0.9], wetter: "blasen", staub: [0.6, 0.95, 0.95] },
+    { id: "eis", licht: [0.42, 0.74, 1.0], dunst: [0.66, 0.80, 0.98, 0.70], figur: [0.80, 0.90, 1.08], boden: [0.9, 0.30, 0.012, 0.95], wetter: "schnee", staub: [0.88, 0.95, 1] },
+    { id: "dschungel", licht: [1.0, 0.66, 0.24], dunst: [1.0, 0.82, 0.50, 0.70], figur: [1.12, 0.98, 0.80], boden: [0.9, 0.26, 0.05, 0.95], wetter: "pollen", staub: [1, 0.9, 0.62] },
+    { id: "meer", licht: [0.20, 0.86, 0.84], dunst: [0.26, 0.80, 0.84, 0.66], figur: [0.66, 0.98, 1.06], boden: [0.85, 0.34, 0.03, 0.9], wetter: "blasen", staub: [0.6, 0.95, 0.95] },
     { id: "salz", licht: [1.0, 0.93, 0.76], dunst: [1.0, 0.97, 0.90, 0.60], figur: [1.12, 1.08, 1.0], boden: [0.95, 0.30, 0.008, 0.92], wetter: "sand", staub: [1, 0.97, 0.9] },
-    { id: "neon", licht: [1.0, 0.26, 0.78], dunst: [0.62, 0.22, 0.72, 0.62], figur: [1.0, 0.80, 1.12], boden: [0.8, 0.30, 0.035, 0.95], wetter: "regen", staub: [0.95, 0.6, 1] },
+    { id: "neon", licht: [1.0, 0.26, 0.78], dunst: [0.74, 0.30, 0.82, 0.66], figur: [1.0, 0.80, 1.12], boden: [0.8, 0.30, 0.035, 0.95], wetter: "regen", staub: [0.95, 0.6, 1] },
     { id: "morgen", licht: [0.66, 1.0, 0.76], dunst: [0.90, 1.0, 0.93, 0.62], figur: [1.0, 1.03, 0.98], boden: [0.9, 0.26, 0.04, 0.95], wetter: "blueten", staub: [1, 0.86, 0.92] },
   ];
   const weltVon = (n) => WELT[((n % WELT.length) + WELT.length) % WELT.length];
@@ -437,8 +437,8 @@ out vec4 o;
 vec4 ra(vec2 p){return textureLod(uN,p,0.);}
 float gM;vec2 gN;float gU;
 void nimm(float s,vec2 n,float u){if(s>gM){gM=s;gN=n;gU=u;}}
-void weichMax(float a,vec2 na,float ua,float b,vec2 nb,float ub){float h=max(.6-abs(a-b),0.)/.6,m=max(a,b)+h*h*.15,k=clamp(.5+(a-b)/1.2,0.,1.);nimm(m,normalize(mix(nb,na,k)+1e-4),a>b?ua:ub);}
-float lM;vec2 lN;float lU;
+void weichMax(float w,float a,vec2 na,float ua,float b,vec2 nb,float ub){float h=max(w-abs(a-b),0.)/w,m=max(a,b)+h*h*w*.25,k=clamp(.5+(a-b)/w*.5,0.,1.);nimm(m,normalize(mix(nb,na,k)+1e-4),a>b?ua:ub);}
+float lM;vec2 lN;float lU;float gB=1.;
 void riss(vec2 p,vec4 r,vec4 z,float sp){
   vec2 ab=r.zw-r.xy;float L=max(length(ab),.001);vec2 e=ab/L,n=vec2(-e.y,e.x),q=p-r.xy;float t=dot(q,e)/L,d=dot(q,n);
   lM=-9.;lN=vec2(0.,1.);lU=0.;if(z.w<=0.&&(abs(d)>z.z+1.6||t*L<-1.6||t*L>L+1.6))return;
@@ -448,7 +448,7 @@ void riss(vec2 p,vec4 r,vec4 z,float sp){
   br=max(0.,br+za*min(1.,z.x*1.3)*smoothstep(0.,.10,c)*smoothstep(1.,.90,c));
   float s=t<0.||t>1.?-length(p-(t<0.?r.xy:r.zw)):br-abs(d);
   s+=z.w*(1.+.5*(ra(vec2(p.x*.09+z.y,p.y*.09)).r-.5));
-  vec2 nn=(t<0.||t>1.)?normalize(p-(t<0.?r.xy:r.zw)+1e-4):n*sign(d);nn.y*=sp;lM=s;lN=nn;lU=u+sg*9.;
+  vec2 nn=(t<0.||t>1.)?normalize(p-(t<0.?r.xy:r.zw)+1e-4):n*sign(d);nn.y*=sp;lM=s;lN=nn;lU=u+sg*9.;gB=max(gB*.0+br,.05);
 }
 vec2 fl(vec2 p){return vec2((p.x-uG.z)/uG.x,(p.y+uF.y)/(uF.x+uF.y));}
 vec2 gx,gy,bk;
@@ -473,7 +473,7 @@ void main(){
   vec2 p=vec2(gl_FragCoord.x/uP.x*uG.x+uG.z,uG.w-(1.-gl_FragCoord.y/uP.y)*uG.y);
   float d0=max(-p.y,0.),k=1./(1.+d0*.42);bk=vec2((p.x-(uG.z+uG.x*.5))*k+uCam,(1.-k)*7.)*.30;gx=dFdx(bk);gy=dFdy(bk);
   float glut=1.;gM=-9.;gN=vec2(0.);gU=0.;
-  for(int i=0;i<3;i++)if(uS[i].x>0.){riss(p,uR[i],uS[i],1.);float a=lM,ua=lU;vec2 na=lN;riss(vec2(p.x,-p.y),uR[i],uS[i],-1.);if(i==2)nimm(max(a,lM),a>lM?na:lN,ua);else weichMax(a,na,ua,lM,lN,lU);}
+  for(int i=0;i<3;i++)if(uS[i].x>0.){riss(p,uR[i],uS[i],1.);float a=lM,ua=lU;vec2 na=lN;riss(vec2(p.x,-p.y),uR[i],uS[i],-1.);if(i==2)nimm(max(a,lM),a>lM?na:lN,ua);else weichMax(clamp(min(abs(uR[i].y),abs(uR[i].w))*2.2,.05,1.4),a,na,ua,lM,lN,lU);}
   if(uFr>.01){float l=p.x-uG.z,r=uG.z+uG.x-p.x;float si=l<r?0.:.37,e=min(l,r);
     if(e<1.6){float f=ra(vec2(p.y*.055+si,.13+si)).g*.75+(ra(vec2(p.y*.21+si,.3)).g-.5)*.42+(ra(vec2(p.y*.9+si,.7)).g-.5)*.10,s=uFr*(-.06+.62*f)*(1.+.16*uPuls)-e;if(s>gM){glut=uFr*uFr;nimm(s,vec2(l<r?1.:-1.,0.),p.y*1.3+si*7.);}}}
   float m=gM,aus=max(-m,0.),inn=max(m,0.);vec3 c;
@@ -492,8 +492,8 @@ void main(){
     float t=exp(-inn*5.);
     c=welt(1.,p+gN*.05*t,d0);
     // Der aufgerissene Rand wirft einen Schatten in die andere Welt.
-    float s=smoothstep(0.,.42,inn-dot(gN,vec2(-.05,.17))+.05);
-    c*=mix(.42,1.,s);c+=uLA*exp(-inn*16.)*.10;
+    float s=smoothstep(0.,min(.22+.40*max(gN.y,0.),gB*.9+.02),inn);
+    c*=mix(.45,1.,s);c+=uLA*exp(-inn*16.)*.10;
     c*=1.+.10*exp(-abs(inn-.5)*3.);
   }
   c+=(vec3(1.,.93,.80)*exp(-abs(m)*46.)*1.25+uLB*exp(-abs(m)*13.)*.42)*glut;
@@ -679,9 +679,9 @@ void main(){
   // jeder Welt wieder auf, jedes Mal besser eingerichtet.
   function malePinguin(W, n, cam) {
     const s = state.pinguin.get(n); if (!s) return; const bg = `${W.id}-dinge`, Z = state.zeit;
-    if (W.id === "eis") { const x = s.x - cam - (Z - s.t0) * -s.v; if (x > K.VORAUS + 1 || x < -L.links - 1) return; schattenUnter(x, 0.6, 0.35); teil(bg, "pinguin", x, -0.02 + Math.abs(Math.sin(Z * 6)) * 0.03, 1, { w: -0.42 + Math.sin(Z * 7) * 0.05 }); return; }
-    const x = s.x - cam * 0.72; if (x > K.VORAUS + 1.2 || x < -L.links - 1.2) return;
-    if (W.id === "meer") teil(bg, "pinguin", x, 1.7 + Math.sin(Z * 2) * 0.12, 1, { w: Math.sin(Z * 2) * 0.07 }); else { schattenUnter(x, 0.8, 0.3); teil(bg, "pinguin", x, 0.02, 1, { sy: 1 + Math.sin(Z * 3) * 0.012 }); }
+    if (W.id === "eis") { const x = s.x - cam - (Z - s.t0) * -s.v; if (x > K.VORAUS + 1 || x < -L.links - 1) return; teil(bg, "pinguin", x, 0.24 + Math.abs(Math.sin(Z * 6)) * 0.03, 1, { w: -0.42 + Math.sin(Z * 7) * 0.05 }); return; }
+    const x = s.x - cam * 0.6; if (x > K.VORAUS + 1.2 || x < -L.links - 1.2) return;
+    if (W.id === "meer") teil(bg, "pinguin", x, 2.0 + Math.sin(Z * 2) * 0.12, 1, { w: Math.sin(Z * 2) * 0.07 }); else { klein(KL.punkt, x, 0.30, 0.6, 0.12, 0, SCHWARZ, 0.35); teil(bg, "pinguin", x, 0.26, 1, { sy: 1 + Math.sin(Z * 3) * 0.012 }); }
   }
 
   // --- Die Kurierin ---
@@ -706,9 +706,10 @@ void main(){
     const H = B.tex.get(`${W.id}-hinten`), x0 = -L.links, x1 = K.VORAUS;
     if (H) { const seit = state.weltAb.get(n) ?? 0, v = H.w / H.h, bh = Math.max(L.fo * 1.0, (L.breit + 2.4) / v), bb = bh * v, u0 = 0.02 + (Math.max(0, cam - seit) * 0.020 + 0.15) / bb, vo = 1 - L.fo / bh; nimmT(H.t); viereck(x0, L.fo, x1, L.fo, x1, 0, x0, 0, u0, vo, u0 + L.breit / bb, 1, 1, 1, 1, 1); }
     if (state.schau.has(n)) { leeren(); const hy = Math.round(TIEF / hh * ziel.h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, hy, ziel.w, ziel.h - hy); maleSchau(W, n, cam); leeren(); gl.disable(gl.SCISSOR_TEST); }
+    malePinguin(W, n, cam);
     // Dunst: Vor ihm stehen die Hindernisse frei.
-    nimmT(B.klein.t); { const d = W.dunst, u = klUV[KL.verlauf], y = L.hochkant ? 2.9 : 2.2; for (const [h, a] of [[y, d[3] * 0.62], [y * 0.36, d[3] * 0.6]]) viereck(x0, h, x1, h, x1, 0, x0, 0, u[0], u[1], u[2], u[3], d[0] * a, d[1] * a, d[2] * a, a); }
-    wetter(W, cam, false); malePinguin(W, n, cam);
+    nimmT(B.klein.t); { const d = W.dunst, u = klUV[KL.verlauf], um = (u[0] + u[2]) / 2, y = L.hochkant ? 2.9 : 2.2; for (const [h, a] of [[y * 1.35, d[3] * 0.72], [y * 0.42, d[3] * 0.62]]) viereck(x0, h, x1, h, x1, 0, x0, 0, um, u[1], um, u[3], d[0] * a, d[1] * a, d[2] * a, a); }
+    wetter(W, cam, false);
     if (S) { for (const h of S.dinge) if (h.loch && (hier ? kern.hierHat(S, h) : !kern.hierHat(S, h))) maleLoch(W, h, S.x + (cam - S.x), hier); for (const h of S.dinge) if (!h.loch && (hier ? kern.hierHat(S, h) : !kern.hierHat(S, h))) maleDing(W, h, cam); }
     maleTeilchen(hier ? 0 : 1, W); if (S) maleKurierin(W); wetter(W, cam, true);
     leeren();
@@ -799,13 +800,13 @@ void main(){
   function zahl(text, x, y, gr, dauer = 0.9) { if (!state.stumm) zahlen.push({ text, x: x + kameraX(), y, gr, dauer, t0: state.zeit }); }
   function maleZahlen() {
     const cam = kameraX(); zahlen = zahlen.filter((z) => state.zeit - z.t0 < z.dauer);
-    for (const z of zahlen) { const t = state.zeit - z.t0, k = t / z.dauer, a = 1 - weich((k - 0.6) / 0.4), s = 1 + 0.5 * Math.exp(-t * 16), T = schriftBild(z.text), h = z.gr * s; nimmT(T.t); setz(clamp(z.x - cam, -L.links + 0.5, K.VORAUS - 0.6), z.y + 0.5 * raus(k), h * T.w / T.h / 2, h / 2, 0.06, [0, 0, 1, 1], WEISS, a); }
+    for (const z of zahlen) { const t = state.zeit - z.t0, k = t / z.dauer, a = 1 - weich((k - 0.6) / 0.4), s = 1 + 0.5 * Math.exp(-t * 16), T = schriftBild(z.text), h = z.gr * s; nimmT(T.t); setz(clamp(z.x - cam, -L.links + 0.5, K.VORAUS - 0.6), Math.min(z.y + 0.5 * raus(k), L.oben - z.gr * 0.6 - (L.frei + 6) / L.s), h * T.w / T.h / 2, h / 2, 0.06, [0, 0, 1, 1], WEISS, a); }
   }
 
   // --- Das Ende: Die Welt zerspringt wie Glas und steht still ---
   // Einmal wird das letzte Bild festgehalten; die Scherben sind Stücke davon.
   function scherbenBauen(mx, my) {
-    const gl = B.gl, w = canvas.width, h = canvas.height, t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 0, 0, w, h, 0);
+    const gl = B.gl, w = canvas.width, h = canvas.height, t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGB, 0, 0, w, h, 0);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     // Strahlen und Ringe um den Aufprall, unregelmässig wie in einer Scheibe
     const N = 15, R = Math.hypot(L.breit, L.hoch) * 1.05, ringe = [0, 0.045, 0.11, 0.21, 0.36, 0.6, 1.05], z = kern.wuerfel(Math.floor(mx * 991) + 7), w0 = z() * TAU, wi = Array.from({ length: N }, (_, i) => w0 + (i + (z() - 0.5) * 0.62) / N * TAU), P = ringe.map((r, j) => wi.map((v) => { const q = r * R * (j && j < 6 ? 0.78 + 0.44 * z() : 1), u = v + (j > 1 ? (z() - 0.5) * 0.09 : 0); return [mx + Math.cos(u) * q, my + Math.sin(u) * q]; }));
@@ -909,7 +910,7 @@ void main(){
   function planTakt(S) {
     const P = state.plan; if (!P || state.demo && P.n !== S.welt) { planen(S.welt, S.x); return; } const cam = S.x, W = weltVon(P.n);
     if (P.schau && cam >= P.schau) { const g = L.hochkant ? 1.12 : 0.62; P.schau = 0; state.schau.set(P.n, { x: K.VORAUS + 3.5 * g + 0.3 + cam * 0.34, v: { eis: 0.75, meer: 0.55, neon: 0.7 }[W.id] || 0.28, t0: state.zeit }); ton(`riss.${W.id}`, { laut: 0.6 }, 0); }
-    if (P.pinguin && cam >= P.pinguin) { P.pinguin = 0; state.pinguin.set(P.n, W.id === "eis" ? { x: cam - L.links - 0.8, v: S.v + 1.5, t0: state.zeit } : { x: K.VORAUS + 1.1 + cam * 0.72, v: 0, t0: state.zeit }); if (W.id === "eis") ton("riss.pinguin", { laut: 0.5 }, 0); }
+    if (P.pinguin && cam >= P.pinguin) { P.pinguin = 0; state.pinguin.set(P.n, W.id === "eis" ? { x: cam - L.links - 0.8, v: S.v + 1.5, t0: state.zeit } : { x: K.VORAUS + 1.1 + cam * 0.6, v: 0, t0: state.zeit }); if (W.id === "eis") ton("riss.pinguin", { laut: 0.5 }, 0); }
   }
 
   // Zusammenstoss oder Sturz: Die Welt zerspringt und steht still.
