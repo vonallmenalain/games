@@ -752,22 +752,37 @@ void main() {
   // Dinge: ein Netz je Stück, durch die Linse gebogen, mit Relief beleuchtet
   const V_DING = `#version 300 es
 precision highp float; layout(location=0) in vec2 e; layout(location=1) in vec4 iOrt; layout(location=2) in vec4 iUv; layout(location=3) in vec4 iFarbe; layout(location=4) in vec4 iArt; layout(location=5) in vec4 iZug;
-uniform float uSeite; ${LINSE}
+${LINSE}
 ${SCHMIEGT}
-out vec2 uv; out vec2 lok; out vec4 farbe; flat out vec4 art; out vec2 ort; flat out vec2 dr; out float tief; out vec2 stelle;
+out vec2 uv; out vec2 lok; out vec4 farbe; flat out vec4 art; out vec2 ort; flat out vec2 dr; out vec2 stelle;
 void main() {
   vec2 v = e * iOrt.zw; vec2 q = vec2(v.x * iArt.x - v.y * iArt.y, v.x * iArt.y + v.y * iArt.x);
   if (iZug.z > 0.) { vec2 z = iZug.xy; float a = dot(q, z); vec2 s = q - z * a; q = z * a * (1. + iZug.z * 5.) + s / (1. + iZug.z * 2.2); }
-  vec2 w = iOrt.xy + q; ort = w; vec2 b = biege(w, uSeite); if (iZug.w > .5 && iZug.w < 1.5) b = schmiegt(w); if (iZug.w > 3.5) b = w; tief = length(b - uLoch.xy) / max(uLoch.z, 1e-4); stelle = iZug.w > .5 && uSeite > 0. ? vec2(1e3) : b;
-  uv = mix(iUv.xy, iUv.zw, e + .5); lok = e * 2.; farbe = iFarbe; art = iArt; dr = iArt.xy; gl_Position = bild(b); if (iZug.w > .5 && (iZug.w > 1.5 && iZug.w < 2.5) == (uSeite > 0.)) gl_Position = vec4(3., 3., 3., 1.);
+  vec2 w = iOrt.xy + q; ort = w; vec2 b = biege(w, 1.); if (iZug.w > .5 && iZug.w < 1.5) b = schmiegt(w); if (iZug.w > 3.5) b = w; stelle = iZug.w > .5 ? vec2(1e3) : b;
+  uv = mix(iUv.xy, iUv.zw, e + .5); lok = e * 2.; farbe = iFarbe; art = iArt; dr = iArt.xy; gl_Position = bild(b); if (iZug.w > 1.5 && iZug.w < 2.5) gl_Position = vec4(3., 3., 3., 1.);
 }`;
-  const F_DING = `#version 300 es
-precision highp float; in vec2 uv; in vec2 lok; in vec4 farbe; flat in vec4 art; in vec2 ort; flat in vec2 dr; in float tief; in vec2 stelle; out vec4 o;
-uniform sampler2D uBogen, uRelief, uTafel, uRausch; uniform vec4 uLoch; uniform vec3 uL1, uF1, uL2, uF2, uSchatten; uniform float uSeite, uZeit;
+  // Das Spiegelbild auf der anderen Seite des Lochs: Ein Netz risse dort, wo ein Ding über
+  // die Mitte reicht. Darum deckt jedes Stück nur den Ring ab, und jeder Bildpunkt sucht
+  // rückwärts durch die Linse, welche Stelle des Dings er zeigt.
+  const V_SPIEGEL = `#version 300 es
+precision highp float; layout(location=0) in vec2 e; layout(location=1) in vec4 iOrt; layout(location=2) in vec4 iUv; layout(location=3) in vec4 iFarbe; layout(location=4) in vec4 iArt; layout(location=5) in vec4 iZug;
+uniform mat2 uM; uniform vec2 uO; uniform vec4 uLoch;
+flat out vec4 gOrt, gUv, gZug; out vec4 farbe; flat out vec4 art; flat out vec2 dr; out vec2 stelle;
 void main() {
-  if (uSeite < 0. && tief < .53) discard;
-  if (art.z > 3.5) { float a = texture(uTafel, uv).a * farbe.a; o = vec4(farbe.rgb * a, a * .25); return; }
-  vec4 c = texture(uBogen, uv); if (c.a < .01) discard; vec3 r = texture(uRelief, uv).rgb; vec2 n0 = r.rg * 2. - 1.; vec3 n = vec3(n0.x * dr.x - n0.y * dr.y, n0.x * dr.y + n0.y * dr.x, 0.); n.z = sqrt(max(0., 1. - dot(n.xy, n.xy)));
+  gOrt = iOrt; gUv = iUv; gZug = iZug; farbe = iFarbe; art = iArt; dr = iArt.xy; stelle = uLoch.xy + e * 2. * uLoch.z; gl_Position = vec4(uM * stelle + uO, 0., 1.);
+  float weit = length(iOrt.zw) * .5 * (1. + 5. * max(iZug.z, 0.)) + uLoch.z * 1.1; if (length(iOrt.xy - uLoch.xy) > weit || (iZug.w > .5 && (iZug.w < 1.5 || iZug.w > 2.5))) gl_Position = vec4(3., 3., 3., 1.);
+}`;
+  const RUECKWAERTS = `vec2 bd = stelle - uLoch.xy; float w2 = max(dot(bd, bd), 1e-8), ferne = sqrt(w2) / uLoch.z; vec2 ort = uLoch.xy + bd * (1. - uLoch.z * uLoch.z / w2), bq = ort - gOrt.xy;
+  if (gZug.z > 0.) { float ba = dot(bq, gZug.xy); bq = gZug.xy * (ba / (1. + gZug.z * 5.)) + (bq - gZug.xy * ba) * (1. + gZug.z * 2.2); }
+  vec2 be = vec2(bq.x * dr.x + bq.y * dr.y, bq.y * dr.x - bq.x * dr.y) / gOrt.zw, uv = mix(gUv.xy, gUv.zw, be + .5); float ring = smoothstep(.6, .85, ferne) * smoothstep(1., .88, ferne) * .6;
+  vec2 gx = dFdx(uv), gy = dFdy(uv); if (abs(be.x) > .5 || abs(be.y) > .5 || ring < .004) discard;`;
+  const fDing = (spiegel) => `#version 300 es
+precision highp float; ${spiegel ? "flat in vec4 gOrt, gUv, gZug;" : "in vec2 uv; in vec2 lok; in vec2 ort;"} in vec4 farbe; flat in vec4 art; flat in vec2 dr; in vec2 stelle; out vec4 o;
+uniform sampler2D uBogen, uRelief, uTafel, uRausch; uniform vec4 uLoch; uniform vec3 uL1, uF1, uL2, uF2, uSchatten; uniform float uZeit;
+void main() {
+  ${spiegel ? RUECKWAERTS : ""}
+  if (art.z > 3.5) { float a = ${spiegel ? "textureGrad(uTafel, uv, gx, gy).a * ring" : "texture(uTafel, uv).a"} * farbe.a; o = vec4(farbe.rgb * a, a * .25); return; }
+  vec4 c = ${spiegel ? "textureGrad(uBogen, uv, gx, gy)" : "texture(uBogen, uv)"}; if (c.a < .01) discard; vec3 r = ${spiegel ? "textureGrad(uRelief, uv, gx, gy)" : "texture(uRelief, uv)"}.rgb; vec2 n0 = r.rg * 2. - 1.; vec3 n = vec3(n0.x * dr.x - n0.y * dr.y, n0.x * dr.y + n0.y * dr.x, 0.); n.z = sqrt(max(0., 1. - dot(n.xy, n.xy)));
   vec3 alb = c.rgb, licht = uSchatten + uF1 * max(dot(n, uL1), 0.) + uF2 * max(dot(n, uL2), 0.);
   // Das Loch leuchtet: Was ihm nahe kommt, bekommt warmes Licht von seiner Seite.
   if (uLoch.w > .01) { vec2 z = uLoch.xy - ort; float d2 = dot(z, z); licht += vec3(1.9, 1.05, .45) * uLoch.w * max(dot(n, normalize(vec3(z, .1))), 0.) * min(uLoch.z * uLoch.z * .55 / (d2 + .004), .62); }
@@ -775,9 +790,9 @@ void main() {
   f = f * farbe.rgb + alb * r.b * (1.5 + farbe.a * 0.) * (art.z > 1.5 ? 1.6 : 1.);
   // Glut: art.w > 0 verglüht das Ding von innen
   if (art.w > 0.) { float g = texture(uRausch, uv * 3.1).r * .65 + texture(uRausch, uv * 9.3).g * .35, k = art.w * 1.25 - g; float glut = smoothstep(-.35, 0., k); f = mix(f, vec3(3., 1.1, .25) * c.a, glut); float weg = smoothstep(.0, .12, k); f *= 1. - weg; c.a *= 1. - weg; }
-  float a = farbe.a; if (uSeite < 0.) a *= .6;
+  float a = farbe.a;
   // Der Ring des Lochs steht immer vor dem Fels, der dahinter liegt.
-  if (uLoch.z > .004) { float w = length(stelle - uLoch.xy) / uLoch.z; a *= uSeite < 0. ? smoothstep(.6, .85, w) : smoothstep(1., 1.5, w); } o = vec4(f * a, c.a * a);
+  ${spiegel ? "a *= ring;" : "if (uLoch.z > .004) a *= smoothstep(1., 1.5, length(stelle - uLoch.xy) / uLoch.z);"} o = vec4(f * a, c.a * a);
 }`;
   // Licht: Glut, Funken, Ringe, Sonnen – ohne Bilder, alles gerechnet
   const V_LICHT = `#version 300 es
@@ -897,7 +912,7 @@ void main() {
     male(E, art) { const n = this.n; this.n = 0; if (n < 4) return; gl.useProgram(E.p); gl.uniform1f(E.u.uArt, art); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.puffer); gl.bufferData(gl.ARRAY_BUFFER, this.f.byteLength, gl.DYNAMIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.f, 0, n * 8); gl.drawArrays(gl.TRIANGLE_STRIP, 0, n); }
   }
   function grafikBauen() {
-    G = { grund: programm(V_GRUND, F_GRUND), ding: programm(V_DING, F_DING), licht: programm(V_LICHT, F_LICHT), band: programm(V_BAND, F_BAND), loch: programm(V_LOCH, F_LOCH), gemaelde: new Map() };
+    G = { grund: programm(V_GRUND, F_GRUND), ding: programm(V_DING, fDing(false)), spiegel: programm(V_SPIEGEL, fDing(true)), licht: programm(V_LICHT, F_LICHT), band: programm(V_BAND, F_BAND), loch: programm(V_LOCH, F_LOCH), gemaelde: new Map() };
     G.ecken = gl.createVertexArray(); gl.bindVertexArray(G.ecken); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     G.flaeche = gl.createVertexArray(); gl.bindVertexArray(G.flaeche); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
     G.dinge = new Stapel(150, 16, 8); G.schrift = new Stapel(16, 24, 3); G.sonnen = new Stapel(8, 12, 12); G.lichter = new Stapel(620, 2, 2); G.baender = new Band(420);
@@ -992,7 +1007,7 @@ void main() {
     gl.uniform4f(lage, sp * (u - 0.5) * spielraum - (view.vorn - view.hinten) / 2 * G.massS * sp, 0, sp, runde % 3 === 0 ? 0 : 0.5 + 0.3 * (runde % 3)); gl.uniform3f(farbe, X.hell, X.hell, X.hell); return true;
   }
   function schriftMalen() {
-    if (!G.schrift.n) return; const u = gemeinsam(G.ding); if (tafelNeu) { tafelNeu = false; gl.activeTexture(gl.TEXTURE0 + P.tafel); gl.bindTexture(gl.TEXTURE_2D, G.tafel); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, tafelC); } gl.uniform1i(u.uTafel, P.tafel); gl.uniform1f(u.uSeite, 1); G.schrift.hinauf(); G.schrift.male(); G.schrift.leer();
+    if (!G.schrift.n) return; const u = gemeinsam(G.ding); if (tafelNeu) { tafelNeu = false; gl.activeTexture(gl.TEXTURE0 + P.tafel); gl.bindTexture(gl.TEXTURE_2D, G.tafel); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, tafelC); } gl.uniform1i(u.uTafel, P.tafel); G.schrift.hinauf(); G.schrift.male(); G.schrift.leer();
   }
   function zeichnen() {
     if (!G || !gl || gl.isContextLost()) return; const S = lauf(); if (!S || !bereit) { gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0.02, 0.03, 0.05, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
@@ -1023,9 +1038,12 @@ void main() {
     if (LO[2] > 0) { u = gemeinsam(G.loch, true); const w = -0.24 + 0.05 * Math.sin(state.zeit * 0.7) - (view.quer ? 0 : Math.PI / 2); gl.uniform2f(u.uNeig, Math.cos(w), Math.sin(w)); const g = 0.74 + 0.5 * clamp(L.satt * 40, 0, 1) + 0.6 * Math.exp(-(state.zeit - (state.umlauf ?? -9)) * 5) + (state.endet && state.grund === "loch" ? 0.3 * Math.exp(-(((te - 0.95) / 0.25) ** 2)) : 0); gl.uniform4f(u.uGlut, g * Math.min(1, stark * 1.3), 1, 1, 1); { const da = S.s + S.vs * rest - L.s, db = S.q + S.vq * rest - L.q, d = Math.hypot(da, db) || 1e-4, k = (d / 2 + Math.sqrt(d * d / 4 + LN[2] * LN[2])) / d; gl.uniform3f(u.uSchiff, da * k, db * k, state.endet ? 0 : 0.86); } gl.bindVertexArray(G.flaeche); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     baender(S, vonA, bisA); spur(S);
     if (D.n && G.bogen && G.relief) {
-      u = gemeinsam(G.ding); gl.activeTexture(gl.TEXTURE0 + P.bogen); gl.bindTexture(gl.TEXTURE_2D, G.bogen); gl.uniform1i(u.uBogen, P.bogen); gl.activeTexture(gl.TEXTURE0 + P.relief); gl.bindTexture(gl.TEXTURE_2D, G.relief); gl.uniform1i(u.uRelief, P.relief); gl.uniform1i(u.uTafel, P.tafel);
-      const n1 = Math.hypot(X.l1[0], X.l1[1], X.l1[2]), n2 = Math.hypot(X.l2[0], X.l2[1], X.l2[2]); gl.uniform3f(u.uL1, X.l1[0] / n1, X.l1[1] / n1, X.l1[2] / n1); gl.uniform3f(u.uL2, X.l2[0] / n2, X.l2[1] / n2, X.l2[2] / n2); gl.uniform3fv(u.uF1, X.f1); gl.uniform3fv(u.uF2, X.f2); gl.uniform3fv(u.uSchatten, X.schatten);
-      D.hinauf(); if (LO[2] > 0) { gl.uniform1f(u.uSeite, -1); gl.uniform4fv(u.uLoch, LO); D.male(); gl.uniform4fv(u.uLoch, LN); } gl.uniform1f(u.uSeite, 1); D.male();
+      gl.activeTexture(gl.TEXTURE0 + P.bogen); gl.bindTexture(gl.TEXTURE_2D, G.bogen); gl.activeTexture(gl.TEXTURE0 + P.relief); gl.bindTexture(gl.TEXTURE_2D, G.relief); D.hinauf();
+      const n1 = Math.hypot(X.l1[0], X.l1[1], X.l1[2]), n2 = Math.hypot(X.l2[0], X.l2[1], X.l2[2]);
+      for (const E of LO[2] > 0 ? [G.spiegel, G.ding] : [G.ding]) {
+        u = gemeinsam(E, E === G.spiegel); gl.uniform1i(u.uBogen, P.bogen); gl.uniform1i(u.uRelief, P.relief); gl.uniform1i(u.uTafel, P.tafel);
+        gl.uniform3f(u.uL1, X.l1[0] / n1, X.l1[1] / n1, X.l1[2] / n1); gl.uniform3f(u.uL2, X.l2[0] / n2, X.l2[1] / n2, X.l2[2] / n2); gl.uniform3fv(u.uF1, X.f1); gl.uniform3fv(u.uF2, X.f2); gl.uniform3fv(u.uSchatten, X.schatten); D.male();
+      }
     }
     if (H.n) { gemeinsam(G.licht); H.hinauf(); H.male(); }
     schriftMalen();
