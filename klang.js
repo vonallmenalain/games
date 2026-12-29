@@ -1161,7 +1161,6 @@
     "doener.deckel": { s: "dnr-deckel" },
     "doener.nein": { s: "dnr-nein" },
     // Vor dem Fenster
-    "doener.tram": { d: "doener-tram" },
     "doener.cartuer": { d: "doener-cartuer" },
     "doener.hund": { d: "doener-hund" },
     "doener.toeffli": { d: "doener-toeffli" },
