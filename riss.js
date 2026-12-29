@@ -905,11 +905,13 @@ void main(){
     if (!ruhig()) for (let i = 0; i < 26; i += 1) splitter(0, -L.links + Zf() * L.breit, -L.unten * 0.5 + Zf() * L.hoch * 0.95, (Zf() - 0.5) * 7, 1.5 + Zf() * 5, 0.14 + 0.30 * Zf(), 1.0);
     ton("riss.kippen", { laut: 1 }, 0); zahl(`+${K.BONUS_KIPP}`, 1.6, 3, 1.15, 1.25); void alt;
   }
+  const RUF = { eis: "riss.eis", dschungel: "riss.dschungel", meer: "riss.meer", salz: "riss.salz", neon: "riss.neon", morgen: "riss.morgen" };
+  const LUFT = { eis: "riss.lufteis", dschungel: "riss.luftdschungel", meer: "riss.luftmeer", salz: "riss.luftsalz", neon: "riss.luftneon", morgen: "riss.luftmorgen" };
   // Was eine Welt unterwegs zu zeigen hat: das Schaustück und der Pinguin
   function planen(n, x) { state.plan = { n, schau: x + (n ? 3 : 16), pinguin: x + (n ? 30 : 34) }; }
   function planTakt(S) {
     const P = state.plan; if (!P || state.demo && P.n !== S.welt) { planen(S.welt, S.x); return; } const cam = S.x, W = weltVon(P.n);
-    if (P.schau && cam >= P.schau) { const g = L.hochkant ? 1.12 : 0.62; P.schau = 0; state.schau.set(P.n, { x: K.VORAUS + 3.5 * g + 0.3 + cam * 0.34, v: { eis: 0.75, meer: 0.55, neon: 0.7 }[W.id] || 0.28, t0: state.zeit }); ton(`riss.${W.id}`, { laut: 0.6 }, 0); }
+    if (P.schau && cam >= P.schau) { const g = L.hochkant ? 1.12 : 0.62; P.schau = 0; state.schau.set(P.n, { x: K.VORAUS + 3.5 * g + 0.3 + cam * 0.34, v: { eis: 0.75, meer: 0.55, neon: 0.7 }[W.id] || 0.28, t0: state.zeit }); ton(RUF[W.id], { laut: 0.6 }, 0); }
     if (P.pinguin && cam >= P.pinguin) { P.pinguin = 0; state.pinguin.set(P.n, W.id === "eis" ? { x: cam - L.links - 0.8, v: S.v + 1.5, t0: state.zeit } : { x: K.VORAUS + 1.1 + cam * 0.6, v: 0, t0: state.zeit }); if (W.id === "eis") ton("riss.pinguin", { laut: 0.5 }, 0); }
   }
 
@@ -930,10 +932,10 @@ void main(){
   let klBrett = null, klWelt = new Map();
   function kulissenAn() { kulissenAus(); klBrett = klang()?.kulisse?.("riss.brett", { laut: 0.3 }) || null; }
   function kulissenAus() { klBrett?.stop?.(); klBrett = null; for (const k of klWelt.values()) k.stop?.(); klWelt = new Map(); }
-  function weltKlang(id, laut) { let k = klWelt.get(id); if (!k) { if (laut <= 0) return; k = klang()?.kulisse?.(`riss.luft${id}`, { laut: 0 }); if (!k) return; klWelt.set(id, k); } k.laut?.(laut); }
+  function weltKlang(id, laut) { let k = klWelt.get(id); if (!k) { if (laut <= 0) return; k = klang()?.kulisse?.(LUFT[id], { laut: 0 }); if (!k) return; klWelt.set(id, k); } k.laut?.(laut); }
   function kulissenTakt(S) {
     if (!klBrett) return; let offen = 0; for (const r of [S.riss, S.alt2]) if (r) offen = Math.max(offen, kern.weite(r, S.tick - r.t0)); const still = state.endet ? 0.12 : 1, hier = weltVon(S.welt).id, dort = weltVon(S.welt + 1).id;
-    klBrett.laut?.(state.endet ? 0 : 0.26 + 0.02 * S.v); klBrett.tempo?.(0.8 + S.v * 0.06);
+    klBrett.laut?.(state.endet ? 0 : 0.26 + 0.02 * S.v);
     const d = S.drin ? 1 : offen * 0.7; for (const w of WELT) weltKlang(w.id, (w.id === hier ? 0.62 * (1 - 0.65 * d) : w.id === dort ? 0.75 * d : 0) * still);
   }
 
