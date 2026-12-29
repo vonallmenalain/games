@@ -366,15 +366,15 @@
   function ton(id, o = {}, pause = 40) {
     if (state.stumm || state.demo) return;
     const ms = performance.now(); if (ms - (zuletzt.get(id) ?? -1e9) < pause) return;
-    zuletzt.set(id, ms); klang()?.ton?.(`goliath.${id}`, o);
+    zuletzt.set(id, ms); klang()?.ton?.(id, o);
   }
   const wo = (x) => kl((x - 960) / 700, -0.8, 0.8); // Ort im Stereobild
   let klWelt = null, klWeltNr = -1, klStrahl = null, klTrommel = null, trommelLaut = 0;
-  const WELTTON = ["wind", "meer", "stille"];
+  const WELTTON = ["goliath.wind", "goliath.meer", "goliath.stille"];
   function kulissenAus() { klWelt?.stop?.(); klStrahl?.stop?.(); klTrommel?.stop?.(); klWelt = klStrahl = klTrommel = null; klWeltNr = -1; trommelLaut = 0; }
   function kulissenTakt(S) {
     if (state.demo || state.phase === "bereit" || state.stumm) return;
-    if (S.koloss !== klWeltNr && state.phase !== "ende") { klWelt?.stop?.(); klWeltNr = S.koloss; klWelt = klang()?.kulisse?.(`goliath.${WELTTON[S.koloss]}`, { laut: 0.5 }) || null; }
+    if (S.koloss !== klWeltNr && state.phase !== "ende") { klWelt?.stop?.(); klWeltNr = S.koloss; klWelt = klang()?.kulisse?.(WELTTON[S.koloss], { laut: 0.5 }) || null; }
     const an = S.phase === "strahl" && S.strahl.an && !S.aus;
     if (an && !klStrahl) klStrahl = klang()?.kulisse?.("goliath.strahl", { laut: 0.7 }) || null;
     if (!an && klStrahl) { klStrahl.stop?.(); klStrahl = null; }
@@ -695,34 +695,34 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   function ereignisse(S) {
     for (const e of S.ereignis) {
       const q = e.kugel, f = farbe(S);
-      if (e.was === "ausholen") { for (const i of e.kerne) ton("laden", { laut: 0.55, hoehe: 0.9 + 0.12 * i, wo: wo(kern.kernOrt(S, i)[0]) }, 60); }
-      else if (e.was === "wurf") { const [x, y] = kernSicht(S, e.kern); ton("wurf", { laut: 0.7, hoehe: [1, 1.12, 1.3][S.koloss] * (0.95 + zufaellig() * 0.1), wo: wo(x) }); stoss("nah", 420); stoss("gier", e.kern === 0 ? 1.1 : e.kern === 1 ? -1.1 : 0); stoss("nick", e.kern > 1 ? -0.8 : -0.2); if (e.kern === 0) stoss("armL", -3); if (e.kern === 1) stoss("armR", 3); const zart = S.koloss === 1 ? 0.2 : S.koloss === 2 ? 0.6 : 1; teil({ art: A.STERN, x, y, r: 210, r2: 60, d: 0.2, f: f.kern, l: "mitte", a: zart }); teil({ art: A.RING, x, y, r: 20, r2: 170, d: 0.35, f: f.kern, a: 0.7, l: "mitte" }); funken(x, y, 9, 260, f.glut, { l: "mitte" }); licht(x, y, 420, f.kern, 1.6 * zart, 0.35); beben(3); }
-      else if (e.was === "linie") ton("linie", { laut: 0.32, hoehe: 0.94 + zufaellig() * 0.12, wo: wo(e.linie.x1) }, 90);
+      if (e.was === "ausholen") { for (const i of e.kerne) ton("goliath.laden", { laut: 0.55, hoehe: 0.9 + 0.12 * i, wo: wo(kern.kernOrt(S, i)[0]) }, 60); }
+      else if (e.was === "wurf") { const [x, y] = kernSicht(S, e.kern); ton("goliath.wurf", { laut: 0.7, hoehe: [1, 1.12, 1.3][S.koloss] * (0.95 + zufaellig() * 0.1), wo: wo(x) }); stoss("nah", 420); stoss("gier", e.kern === 0 ? 1.1 : e.kern === 1 ? -1.1 : 0); stoss("nick", e.kern > 1 ? -0.8 : -0.2); if (e.kern === 0) stoss("armL", -3); if (e.kern === 1) stoss("armR", 3); const zart = S.koloss === 1 ? 0.2 : S.koloss === 2 ? 0.6 : 1; teil({ art: A.STERN, x, y, r: 210, r2: 60, d: 0.2, f: f.kern, l: "mitte", a: zart }); teil({ art: A.RING, x, y, r: 20, r2: 170, d: 0.35, f: f.kern, a: 0.7, l: "mitte" }); funken(x, y, 9, 260, f.glut, { l: "mitte" }); licht(x, y, 420, f.kern, 1.6 * zart, 0.35); beben(3); }
+      else if (e.was === "linie") ton("goliath.linie", { laut: 0.32, hoehe: 0.94 + zufaellig() * 0.12, wo: wo(e.linie.x1) }, 90);
       else if (e.was === "prall") {
-        const hart = kl(1.3 - (q.T || 60) / 120), genau = e.winkel < 1; ton(q.schlag ? "prallhart" : "prall", { laut: 0.85, hoehe: 0.96 + 0.05 * q.schlag + (genau ? 0.05 : 0), wo: wo(q.x) }); kids()?.vibrate?.(14); beben(5 + 3 * hart); welle(q.x, q.y, 0.5, 1.5);
+        const hart = kl(1.3 - (q.T || 60) / 120), genau = e.winkel < 1; ton(q.schlag ? "goliath.prallhart" : "goliath.prall", { laut: 0.85, hoehe: 0.96 + 0.05 * q.schlag + (genau ? 0.05 : 0), wo: wo(q.x) }); kids()?.vibrate?.(14); beben(5 + 3 * hart); welle(q.x, q.y, 0.5, 1.5);
         const w = Math.atan2(q.ab[1], q.ab[0]); funken(q.x, q.y, 22, 620, LICHT, { w, breit: 0.8, g: 200, d: 0.5 }); funken(q.x, q.y, 10, 340, f.kugel, { w, breit: 1.4 }); teil({ art: A.STERN, x: q.x, y: q.y, r: 300, r2: 90, d: 0.24, f: LICHT, a: 1.1 }); teil({ art: A.RING, x: q.x, y: q.y, r: 24, r2: 200, d: 0.4, f: LICHT, a: 0.8 }); licht(q.x, q.y, 380, LICHT, 1.3, 0.3); kamera.zoom = Math.max(kamera.zoom, 1.008);
       }
       else if (e.was === "bruch") tote.push({ ...e.linie, t: 0, hart: true, qx: q.x, qy: q.y });
       else if (e.was === "verlischt") tote.push({ ...e.linie, t: 0, hart: false });
       else if (e.was === "treffer") {
-        const [x, y] = kernSicht(S, e.kern), k = S.koloss; ton(["trefferT", "trefferL", "trefferK"][k], { laut: 1, hoehe: 1 + 0.06 * (e.doppel - 1) + 0.02 * (4 - e.rest), wo: wo(x) }); if (e.doppel > 1) ton("doppel", { laut: 0.8 }); kids()?.vibrate?.([18, 30, 40]); beben(15 + 5 * e.doppel); welle(x, y, 1.1 + 0.3 * e.doppel, 0.95); if (!ruhig()) { kamera.blitz = 0.2; kamera.saum = 0.01; } kamera.zoom = 1.018;
+        const [x, y] = kernSicht(S, e.kern), k = S.koloss; ton(["goliath.treffertitan", "goliath.trefferlevi", "goliath.trefferkristall"][k], { laut: 1, hoehe: 1 + 0.06 * (e.doppel - 1) + 0.02 * (4 - e.rest), wo: wo(x) }); if (e.doppel > 1) ton("goliath.doppel", { laut: 0.8 }); kids()?.vibrate?.([18, 30, 40]); beben(15 + 5 * e.doppel); welle(x, y, 1.1 + 0.3 * e.doppel, 0.95); if (!ruhig()) { kamera.blitz = 0.2; kamera.saum = 0.01; } kamera.zoom = 1.018;
         kernBruch(S, e.kern, 1 + 0.2 * (e.doppel - 1)); knall(x, y, 190, S); wegbrechen(x, y, k, 5 + 2 * e.doppel); hitze[e.kern] = 1; const s = e.kern === 0 ? -1 : e.kern === 1 ? 1 : wirr(0.5); stoss("gier", -s * 1.9); stoss("roll", s * 0.8 + wirr(0.2)); stoss("nick", e.kern > 1 ? 1.5 : 0.5); stoss("nah", -900); stoss("y", 90); stoss("x", s * 160); stoss("knick", -2.2); stoss("kroll", wirr(2)); if (e.kern === 0) stoss("armL", 5); if (e.kern === 1) stoss("armR", -5);
-        zahl(e.doppel > 1 ? `4 × ${K.PUNKT * 2} = ${K.DOPPEL * 2}` : `+${e.punkte}`, x, y - 40, e.doppel > 1); if (state.S === S && !state.demo && e.rest > 0) ton("bruellen", { laut: 0.35, hoehe: 1.25 + 0.1 * k }, 900);
+        zahl(e.doppel > 1 ? `4 × ${K.PUNKT * 2} = ${K.DOPPEL * 2}` : `+${e.punkte}`, x, y - 40, e.doppel > 1); if (state.S === S && !state.demo && e.rest > 0) ton("goliath.bruellen", { laut: 0.35, hoehe: 1.25 + 0.1 * k }, 900);
       }
-      else if (e.was === "abprall") { const [x, y] = kernSicht(S, e.kern); ton("abprall", { laut: 0.8, hoehe: S.koloss === 2 ? 1.5 : 1, wo: wo(x) }); funken(x, y, 26, 520, [1, 0.8, 0.5], { w: 1.57, breit: 1.3 }); teil({ art: A.RING, x, y, r: 20, r2: 130, d: 0.3, f: [1, 0.9, 0.8], a: 0.7 }); licht(x, y, 300, [1, 0.8, 0.6], 1.6, 0.25); beben(4); if (e.was2 === "arm") { stoss(S.schild?.arm ? "uaR" : "uaL", S.schild?.arm ? 2 : -2); } wegbrechen(x, y, S.koloss, 1, 0.6); }
+      else if (e.was === "abprall") { const [x, y] = kernSicht(S, e.kern); ton("goliath.abprall", { laut: 0.8, hoehe: S.koloss === 2 ? 1.5 : 1, wo: wo(x) }); funken(x, y, 26, 520, [1, 0.8, 0.5], { w: 1.57, breit: 1.3 }); teil({ art: A.RING, x, y, r: 20, r2: 130, d: 0.3, f: [1, 0.9, 0.8], a: 0.7 }); licht(x, y, 300, [1, 0.8, 0.6], 1.6, 0.25); beben(4); if (e.was2 === "arm") { stoss(S.schild?.arm ? "uaR" : "uaL", S.schild?.arm ? 2 : -2); } wegbrechen(x, y, S.koloss, 1, 0.6); }
       else if (e.was === "einschlag") einschlag(S, e);
-      else if (e.was === "schlag") { const [x, y] = kernSicht(S, e.tentakel.kern); ton("schlag", { laut: 0.9, hoehe: 1 + 0.07 * q.schlag, wo: wo(x) }); const T = tentakel.get(e.tentakel.nr); if (T) { T.hieb = 1; if (e.ab) { T.weg = 0.001; ton("abriss", { laut: 0.8 }); funken(x, y, 24, 420, [0.4, 1, 0.95]); } } welle(q.x, q.y, 0.5, 1.3); funken(q.x, q.y, 18, 480, f.kugel); teil({ art: A.STERN, x: q.x, y: q.y, r: 260, r2: 80, d: 0.22, f: [0.5, 1, 1] }); beben(7); licht(q.x, q.y, 420, [0.5, 1, 1], 1.6, 0.3); }
-      else if (e.was === "brechung") { const k = q.knick; ton("prisma", { laut: 0.7, hoehe: 0.9 + zufaellig() * 0.2, wo: wo(k.x) }); licht(k.x, k.y, 360, [0.8, 0.9, 1], 1.8, 0.35); teil({ art: A.STERN, x: k.x, y: k.y, r: 320, r2: 60, d: 0.3, f: [0.9, 0.8, 1] }); for (let i = 0; i < 14; i += 1) { const h = i / 14 * 6.283; funken(k.x, k.y, 1, 420, [0.6 + 0.4 * Math.cos(h), 0.6 + 0.4 * Math.cos(h - 2.1), 0.6 + 0.4 * Math.cos(h + 2.1)], { g: 60 }); } welle(k.x, k.y, 0.35, 1.2); }
-      else if (e.was === "arm") ton("arm", { laut: 0.7, wo: e.schild.arm ? 0.4 : -0.4 });
+      else if (e.was === "schlag") { const [x, y] = kernSicht(S, e.tentakel.kern); ton("goliath.schlag", { laut: 0.9, hoehe: 1 + 0.07 * q.schlag, wo: wo(x) }); const T = tentakel.get(e.tentakel.nr); if (T) { T.hieb = 1; if (e.ab) { T.weg = 0.001; ton("goliath.abriss", { laut: 0.8 }); funken(x, y, 24, 420, [0.4, 1, 0.95]); } } welle(q.x, q.y, 0.5, 1.3); funken(q.x, q.y, 18, 480, f.kugel); teil({ art: A.STERN, x: q.x, y: q.y, r: 260, r2: 80, d: 0.22, f: [0.5, 1, 1] }); beben(7); licht(q.x, q.y, 420, [0.5, 1, 1], 1.6, 0.3); }
+      else if (e.was === "brechung") { const k = q.knick; ton("goliath.prisma", { laut: 0.7, hoehe: 0.9 + zufaellig() * 0.2, wo: wo(k.x) }); licht(k.x, k.y, 360, [0.8, 0.9, 1], 1.8, 0.35); teil({ art: A.STERN, x: k.x, y: k.y, r: 320, r2: 60, d: 0.3, f: [0.9, 0.8, 1] }); for (let i = 0; i < 14; i += 1) { const h = i / 14 * 6.283; funken(k.x, k.y, 1, 420, [0.6 + 0.4 * Math.cos(h), 0.6 + 0.4 * Math.cos(h - 2.1), 0.6 + 0.4 * Math.cos(h + 2.1)], { g: 60 }); } welle(k.x, k.y, 0.35, 1.2); }
+      else if (e.was === "arm") ton("goliath.arm", { laut: 0.7, wo: e.schild.arm ? 0.4 : -0.4 });
       else if (e.was === "tentakel") { tentakelNeu(S, e.tentakel); }
-      else if (e.was === "sammelt") { ton("strahlladen", { laut: 1 }); for (const l of S.kugeln) void l; }
-      else if (e.was === "zielt") ton("laden", { laut: 0.6, hoehe: 1.5 });
-      else if (e.was === "feuert") { ton("strahlstart", { laut: 1 }); beben(16); welle(...kernSicht(S, 4), 1, 1.1); if (!ruhig()) kamera.blitz = 0.22; }
-      else if (e.was === "strahlAus") { ton("strahlaus", { laut: 0.6 }); }
-      else if (e.was === "ausgebrannt") { const [x, y] = kernSicht(S, 4); ton("ausgebrannt", { laut: 1 }); kids()?.vibrate?.([30, 40, 90]); beben(30); welle(x, y, 1.8, 0.8); if (!ruhig()) { kamera.blitz = 0.3; kamera.saum = 0.015; } kamera.zoom = 1.03; kernBruch(S, 4, 1.5); knall(x, y, 330, S, { n: 50 }); wegbrechen(x, y, S.koloss, 12, 1.2); hitze[4] = 1; zahl(`+${e.punkte}`, 960, y + 300, true); }
+      else if (e.was === "sammelt") { ton("goliath.strahlladen", { laut: 1 }); for (const l of S.kugeln) void l; }
+      else if (e.was === "zielt") ton("goliath.laden", { laut: 0.6, hoehe: 1.5 });
+      else if (e.was === "feuert") { ton("goliath.strahlstart", { laut: 1 }); beben(16); welle(...kernSicht(S, 4), 1, 1.1); if (!ruhig()) kamera.blitz = 0.22; }
+      else if (e.was === "strahlAus") { ton("goliath.strahlaus", { laut: 0.6 }); }
+      else if (e.was === "ausgebrannt") { const [x, y] = kernSicht(S, 4); ton("goliath.ausgebrannt", { laut: 1 }); kids()?.vibrate?.([30, 40, 90]); beben(30); welle(x, y, 1.8, 0.8); if (!ruhig()) { kamera.blitz = 0.3; kamera.saum = 0.015; } kamera.zoom = 1.03; kernBruch(S, 4, 1.5); knall(x, y, 330, S, { n: 50 }); wegbrechen(x, y, S.koloss, 12, 1.2); hitze[4] = 1; zahl(`+${e.punkte}`, 960, y + 300, true); }
       else if (e.was === "fall") { fallNr = 0; tentakel.forEach((T) => { T.weg = T.weg || 0.001; }); }
       else if (e.was === "auf") kolossDa(S);
-      else if (e.was === "kampf") { if (S.nr) ton("bruellen", { laut: 0.9, hoehe: [0.9, 0.75, 1.5][S.koloss] }); }
+      else if (e.was === "kampf") { if (S.nr) ton("goliath.bruellen", { laut: 0.9, hoehe: [0.9, 0.75, 1.5][S.koloss] }); }
       else if (e.was === "ende") schluss(S, e);
     }
     S.ereignis.length = 0;
@@ -730,9 +730,9 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   function einschlag(S, e) {
     const k = S.koloss, f = farbe(S), r2 = runde2(S), L = linie(S); if (e.leer) { funken(e.x, e.y, 14, 300, f.kugel); return; }
     if (e.hoch) { // hinten in Himmel und Bergen: ein ferner Einschlag
-      const x = kl(e.x, view.x0 + 40, view.x0 + view.w - 40), y = kl(e.y, view.y0 + 60, horizont(S) - 6); ton("fern", { laut: 0.6, wo: wo(x), hoehe: 0.9 + zufaellig() * 0.2 }); film({ art: A.FEUER, x, y, r: 84, w: zufaellig() * 6, l: "hinten", d: 1.1, farbig: k ? 0.8 : 0, f: k === 2 ? [0.6, 0.9, 1] : [0.8, 0.85, 1] }); licht(x, y, 520, f.kugel, 2, 0.6); film({ art: A.STAUB, x, y: y + 20, r: 120, l: "hinten", d: 1.8, n: 13, f: f.staub[r2], a: 0.55 }); teil({ art: A.RING, x, y, r: 20, r2: 260, d: 0.7, f: [1, 1, 1], a: 0.25, l: "hinten" }); return;
+      const x = kl(e.x, view.x0 + 40, view.x0 + view.w - 40), y = kl(e.y, view.y0 + 60, horizont(S) - 6); ton("goliath.fern", { laut: 0.6, wo: wo(x), hoehe: 0.9 + zufaellig() * 0.2 }); film({ art: A.FEUER, x, y, r: 84, w: zufaellig() * 6, l: "hinten", d: 1.1, farbig: k ? 0.8 : 0, f: k === 2 ? [0.6, 0.9, 1] : [0.8, 0.85, 1] }); licht(x, y, 520, f.kugel, 2, 0.6); film({ art: A.STAUB, x, y: y + 20, r: 120, l: "hinten", d: 1.8, n: 13, f: f.staub[r2], a: 0.55 }); teil({ art: A.RING, x, y, r: 20, r2: 260, d: 0.7, f: [1, 1, 1], a: 0.25, l: "hinten" }); return;
     }
-    const x = kl(e.x, view.x0 + 60, view.x0 + view.w - 60), y = Math.max(L + 70, Math.min(e.y, view.y0 + view.h - 60)); ton(k === 1 ? "platsch" : "wolke", { laut: 0.7, wo: wo(x) }); beben(5);
+    const x = kl(e.x, view.x0 + 60, view.x0 + view.w - 60), y = Math.max(L + 70, Math.min(e.y, view.y0 + view.h - 60)); ton(k === 1 ? "goliath.platsch" : "goliath.wolke", { laut: 0.7, wo: wo(x) }); beben(5);
     if (k === 1) { film({ art: A.SAEULE, x, y: y - 130, r: 170, n: 16, d: 1.1, l: "vorn", f: [0.3, 0.38, 0.47], a: 0.85 }); film({ art: A.STAUB, x, y, r: 110, r2: 230, n: 13, d: 1.1, l: "vorn", f: f.staub[r2].map((v) => v * 0.7), a: 0.4 }); } else if (k === 0) { film({ art: A.STAUB, x, y, r: 260, n: 13, d: 1.6, l: "vorn", f: f.staub[r2], a: 0.9 }); licht(x, y, 420, f.kugel, 2, 0.5); } else { film({ art: A.STOSS, x, y, r: 150, n: 16, d: 0.8, l: "vorn", f: [1, 0.97, 1], a: 0.85 }); funken(x, y, 18, 420, [0.8, 0.95, 1]); kamera.wellen = 1; }
   }
   const linie = (S) => { const h = kl((S.wy - 940) / 500); return S.koloss === 0 ? S.wy - 215 - 105 * h : S.koloss === 1 ? misch(792, 1228, h) : misch(884, 1300, h); };
@@ -742,7 +742,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   function kolossDa(S) {
     for (let i = 0; i < 5; i += 1) { blende[i] = kern.art(S).zu && i < 4 ? 1 : 0; bruch[i] = 0; hitze[i] = 0; glut[i] = 1; } schaden = zielSchaden = 0; brandLeer = true; tentakel.clear(); for (const l of [scherben, teilchen, filme, brocken, wellen]) l.length = 0;
     if (S.nr) { poseNeu(); if (S.koloss === 2) scherben.push({ k: 2, x: 0, y: 420, t: 1.55, d: 1.55, wucht: 0.8, P: Float32Array.from(pose.P), saat: 5, ganz: true, zurueck: true }); }
-    if (!state.demo && !state.stumm) { nameZeigen(S); if (S.nr) ton("aufstehen", { laut: 0.8, hoehe: [1, 0.9, 1.3][S.koloss] }); welche(S.nr); }
+    if (!state.demo && !state.stumm) { nameZeigen(S); if (S.nr) ton("goliath.aufstehen", { laut: 0.8, hoehe: [1, 0.9, 1.3][S.koloss] }); welche(S.nr); }
   }
   function welche(nr) { // nachladen, was als Nächstes kommt; was lange nicht mehr kommt, geht von der Karte
     if (!gl) return; for (let i = 0; i <= 1; i += 1) { for (const n of figurBilder((nr + i) % 3)) lade(n); lade(himmelName(nr + i)); } lade("teile"); if (nr % 3 >= 0) { lade("tentakel"); lade("prisma"); }
@@ -754,7 +754,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
 
   // --- Tentakel: ein Strang aus 40 Gliedern, jedes hängt dem vorigen nach ------
   const armF = new Float32Array(ARM_N * 2 * 6), armP = Array.from({ length: ARM_N }, () => [0, 0]);
-  function tentakelNeu(S, t, da = 0) { const [x] = kern.kernOrt(S, t.kern), s = x < 940 ? -1 : x > 980 ? 1 : zufaellig() < 0.5 ? -1 : 1; tentakel.set(t.nr, { t, s, da, hieb: 0, weg: 0, seed: zufaellig() * 9, kern: t.kern }); if (!da) { ton("tentakel", { laut: 0.8, wo: s * 0.4 }); const y = linie(S) + 20, xx = wurzel(S, t.kern, s); film({ art: A.SAEULE, x: xx, y: y - 120, r: 190, n: 16, d: 1.2, l: "vorn", f: [0.5, 0.6, 0.7], a: 0.85 }); film({ art: A.STAUB, x: xx, y, r: 150, r2: 260, n: 13, d: 1.3, l: "vorn", f: farbe(S).staub[runde2(S)], a: 0.5 }); beben(6); } }
+  function tentakelNeu(S, t, da = 0) { const [x] = kern.kernOrt(S, t.kern), s = x < 940 ? -1 : x > 980 ? 1 : zufaellig() < 0.5 ? -1 : 1; tentakel.set(t.nr, { t, s, da, hieb: 0, weg: 0, seed: zufaellig() * 9, kern: t.kern }); if (!da) { ton("goliath.tentakel", { laut: 0.8, wo: s * 0.4 }); const y = linie(S) + 20, xx = wurzel(S, t.kern, s); film({ art: A.SAEULE, x: xx, y: y - 120, r: 190, n: 16, d: 1.2, l: "vorn", f: [0.5, 0.6, 0.7], a: 0.85 }); film({ art: A.STAUB, x: xx, y, r: 150, r2: 260, n: 13, d: 1.3, l: "vorn", f: farbe(S).staub[runde2(S)], a: 0.5 }); beben(6); } }
   const wurzel = (S, k, s) => { const [x] = kern.kernOrt(S, k); return k < 2 ? x + s * 70 : 960 + s * 240; };
   function strang(x0, y0, x1, y1, bauch, dicke, zeit, locke) { // Kurve von der Wurzel zur Spitze
     const n = ARM_N; for (let i = 0; i < n; i += 1) { const u = i / (n - 1), q = 1 - u, cx = x0 + bauch, cy = y0 + (y1 - y0) * 0.62, dx = x1 + bauch * 0.75, dy = y1 + (y0 - y1) * 0.18; let x = q * q * q * x0 + 3 * q * q * u * cx + 3 * q * u * u * dx + u * u * u * x1, y = q * q * q * y0 + 3 * q * q * u * cy + 3 * q * u * u * dy + u * u * u * y1; const w = Math.sin(zeit * 2.1 - u * 7) * 17 * u * (1.2 - u) * 2; x += w; const l = u * u * locke; x += Math.cos(u * 9 + zeit) * l; y += Math.sin(u * 9 + zeit) * l * 0.6; armP[i][0] = x; armP[i][1] = y; }
@@ -780,17 +780,17 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   function fallTakt(S) {
     if (S.phase !== "fall") return; const t = S.seit, k = S.koloss, f = farbe(S), r2 = runde2(S), L = platz(k), hauch = () => { const h = (r2 ? 0.5 : 0.8) + (r2 ? 0.75 : 0.28) * zufaellig(); return f.staub[r2].map((v) => v * h); }, einmal = (n, wann, tu) => { if (fallNr === n && t >= wann) { fallNr += 1; tu(); } };
     const stelle = () => { const l = k === 2 ? [wirr(120), 150 + zufaellig() * 500] : k ? [wirr(200) * 0.8, 60 + zufaellig() * 560] : [wirr(150), 60 + zufaellig() * 520], q = knochen(k, l[0], l[1], 0.8, pose.P); return [960 + pose.P[0] + q[0] * L.m, L.y0 + pose.P[1] + q[1] * L.m]; };
-    if (t < 150 && state.zeit - (S.knallSeit || 0) > (k === 2 ? 0.16 : 0.13) && (k !== 2 || t < 66)) { S.knallSeit = state.zeit; const [x, y] = stelle(); if (k === 2) { teil({ art: A.STERN, x, y, r: 220, r2: 40, d: 0.3, f: [0.8, 0.95, 1] }); funken(x, y, 10, 380, [1, 0.8, 0.95]); licht(x, y, 320, [0.8, 0.95, 1], 1.6, 0.3); ton("riss", { laut: 0.5, hoehe: 0.8 + zufaellig() * 0.5 }); } else { knall(x, y, 90 + 90 * zufaellig(), S, { n: 10 }); if (zufaellig() < 0.5) wegbrechen(x, y, k, 2, 0.9); ton("explosion", { laut: 0.45 + 0.3 * zufaellig(), hoehe: 0.8 + zufaellig() * 0.4, wo: wo(x) }, 90); } beben(10); }
+    if (t < 150 && state.zeit - (S.knallSeit || 0) > (k === 2 ? 0.16 : 0.13) && (k !== 2 || t < 66)) { S.knallSeit = state.zeit; const [x, y] = stelle(); if (k === 2) { teil({ art: A.STERN, x, y, r: 220, r2: 40, d: 0.3, f: [0.8, 0.95, 1] }); funken(x, y, 10, 380, [1, 0.8, 0.95]); licht(x, y, 320, [0.8, 0.95, 1], 1.6, 0.3); ton("goliath.riss", { laut: 0.5, hoehe: 0.8 + zufaellig() * 0.5 }); } else { knall(x, y, 90 + 90 * zufaellig(), S, { n: 10 }); if (zufaellig() < 0.5) wegbrechen(x, y, k, 2, 0.9); ton("goliath.explosion", { laut: 0.45 + 0.3 * zufaellig(), hoehe: 0.8 + zufaellig() * 0.4, wo: wo(x) }, 90); } beben(10); }
     if (k === 0) {
-      einmal(0, 2, () => ton("sterben", { laut: 1 })); einmal(1, 44, () => { ton("kreischen", { laut: 0.7, wo: -0.5 }); beben(14); }); einmal(2, 70, () => { ton("kreischen", { laut: 0.7, wo: 0.5, hoehe: 0.9 }); beben(14); });
-      einmal(3, 104, () => { ton("einsturz", { laut: 1 }); beben(34); kids()?.vibrate?.([60, 40, 120]); for (let i = 0; i < 9; i += 1) film({ art: A.STAUB, x: 960 + (i - 4) * 150 + wirr(50), y: linie(S) + 50 + 34 * Math.abs(i - 4) + wirr(40), r: 250 + 90 * zufaellig(), r2: 520 + 260 * zufaellig(), n: 13, b0: 26 * Math.floor(zufaellig() * 2) + 2 * zufaellig(), w: wirr(0.45), d: 1.9 + 0.5 * zufaellig(), l: "vorn", f: hauch(), a: 0.95 }); });
+      einmal(0, 2, () => ton("goliath.sterben", { laut: 1 })); einmal(1, 44, () => { ton("goliath.kreischen", { laut: 0.7, wo: -0.5 }); beben(14); }); einmal(2, 70, () => { ton("goliath.kreischen", { laut: 0.7, wo: 0.5, hoehe: 0.9 }); beben(14); });
+      einmal(3, 104, () => { ton("goliath.einsturz", { laut: 1 }); beben(34); kids()?.vibrate?.([60, 40, 120]); for (let i = 0; i < 9; i += 1) film({ art: A.STAUB, x: 960 + (i - 4) * 150 + wirr(50), y: linie(S) + 50 + 34 * Math.abs(i - 4) + wirr(40), r: 250 + 90 * zufaellig(), r2: 520 + 260 * zufaellig(), n: 13, b0: 26 * Math.floor(zufaellig() * 2) + 2 * zufaellig(), w: wirr(0.45), d: 1.9 + 0.5 * zufaellig(), l: "vorn", f: hauch(), a: 0.95 }); });
       einmal(4, 128, () => { for (let i = 0; i < 5; i += 1) film({ art: A.STAUB, x: 960 + (i - 2) * 330 + wirr(90), y: S.wy - 40 + wirr(60), r: 380, r2: 860 + 260 * zufaellig(), n: 13, b0: 3 * zufaellig(), w: wirr(0.5), d: 1.8 + 0.3 * zufaellig(), l: "vorn", f: hauch(), a: 0.95 }); if (r2 && Math.floor(S.nr / 3) === 1) fahne = { t: 0 }; });
     } else if (k === 1) {
-      einmal(0, 2, () => ton("sterben", { laut: 1, hoehe: 0.72 })); for (const [i, w] of [[1, 18], [2, 40], [3, 60]]) einmal(i, w, () => { const [x, y] = stelle(); ton("donner", { laut: 0.9, hoehe: 0.9 + 0.1 * i }); blitze.push({ x0: x + wirr(300), y0: view.y0 - 40, x1: x, y1: y, t: 0, d: 0.34, s: zufaellig() * 9 }); kamera.wetter = 0.5; knall(x, y, 170, S); beben(18); });
-      einmal(4, 108, () => { ton("einsturz", { laut: 1, hoehe: 0.8 }); ton("platsch", { laut: 1, hoehe: 0.6 }); beben(34); kids()?.vibrate?.([60, 40, 120]); for (let i = 0; i < 9; i += 1) { film({ art: A.SAEULE, x: 960 - 90 + (i - 4) * 130, y: linie(S) - 170, r: 300 + 60 * zufaellig(), n: 16, d: 1.6, l: "vorn", f: r2 ? [0.9, 0.5, 0.42] : [0.72, 0.86, 0.98], a: 0.95 }); film({ art: A.STAUB, x: 960 + (i - 4) * 190, y: linie(S) + 60, r: 260, r2: 640, n: 13, d: 1.9, l: "vorn", f: f.staub[r2], a: 0.85 }); } });
-      einmal(5, 160, () => { if (!ruhig()) kamera.tropfen = 1; ton("welle", { laut: 0.9 }); });
+      einmal(0, 2, () => ton("goliath.sterben", { laut: 1, hoehe: 0.72 })); for (const [i, w] of [[1, 18], [2, 40], [3, 60]]) einmal(i, w, () => { const [x, y] = stelle(); ton("goliath.donner", { laut: 0.9, hoehe: 0.9 + 0.1 * i }); blitze.push({ x0: x + wirr(300), y0: view.y0 - 40, x1: x, y1: y, t: 0, d: 0.34, s: zufaellig() * 9 }); kamera.wetter = 0.5; knall(x, y, 170, S); beben(18); });
+      einmal(4, 108, () => { ton("goliath.einsturz", { laut: 1, hoehe: 0.8 }); ton("goliath.platsch", { laut: 1, hoehe: 0.6 }); beben(34); kids()?.vibrate?.([60, 40, 120]); for (let i = 0; i < 9; i += 1) { film({ art: A.SAEULE, x: 960 - 90 + (i - 4) * 130, y: linie(S) - 170, r: 300 + 60 * zufaellig(), n: 16, d: 1.6, l: "vorn", f: r2 ? [0.9, 0.5, 0.42] : [0.72, 0.86, 0.98], a: 0.95 }); film({ art: A.STAUB, x: 960 + (i - 4) * 190, y: linie(S) + 60, r: 260, r2: 640, n: 13, d: 1.9, l: "vorn", f: f.staub[r2], a: 0.85 }); } });
+      einmal(5, 160, () => { if (!ruhig()) kamera.tropfen = 1; ton("goliath.welle", { laut: 0.9 }); });
     } else {
-      einmal(0, 2, () => ton("sterben", { laut: 0.9, hoehe: 1.6 })); einmal(1, 68, () => { ton("zersplittern", { laut: 1 }); kids()?.vibrate?.([50, 30, 120]); beben(30); welle(960, L.y0 + 420 * L.m, 2, 0.6); if (!ruhig()) { kamera.blitz = 0.4; kamera.saum = 0.015; } scherben.push({ k: 2, x: 0, y: 330, t: 0, d: 2.6, wucht: 1.25, P: Float32Array.from(pose.P), saat: 5, ganz: true }); wegbrechen(960, L.y0 + 330 * L.m, 2, 26, 0.9); for (let i = 0; i < 5; i += 1) funken(960 + wirr(160), L.y0 + zufaellig() * 800 * L.m, 16, 700, [1, 0.7, 0.95], { d: 1.4 }); });
+      einmal(0, 2, () => ton("goliath.sterben", { laut: 0.9, hoehe: 1.6 })); einmal(1, 68, () => { ton("goliath.zersplittern", { laut: 1 }); kids()?.vibrate?.([50, 30, 120]); beben(30); welle(960, L.y0 + 420 * L.m, 2, 0.6); if (!ruhig()) { kamera.blitz = 0.4; kamera.saum = 0.015; } scherben.push({ k: 2, x: 0, y: 330, t: 0, d: 2.6, wucht: 1.25, P: Float32Array.from(pose.P), saat: 5, ganz: true }); wegbrechen(960, L.y0 + 330 * L.m, 2, 26, 0.9); for (let i = 0; i < 5; i += 1) funken(960 + wirr(160), L.y0 + zufaellig() * 800 * L.m, 16, 700, [1, 0.7, 0.95], { d: 1.4 }); });
     }
   }
   const blitze = [];
@@ -798,7 +798,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   // --- Das Ende: Die Kugel schlägt beim Wächter ein ----------------------------
   function schluss(S, e) {
     if (state.demo) return; state.endet = state.zeit || 1e-3; state.grund = e.grund; zieht = null; const x = e.kugel ? e.kugel.x : S.wx, y = S.wy; if (state.stumm) return; if (state.phase === "spiel") { clearStep(); stepTimer = window.setTimeout(finish, ENDE_MS); }
-    ton("ende", { laut: 1 }); kids()?.vibrate?.([80, 60, 160]); beben(34); welle(x, y, 1.3, 0.7); if (!ruhig()) { kamera.blitz = 0.35; kamera.saum = 0.015; } film({ art: A.STAUB, x, y: y + 90, r: 260, r2: 560, n: 13, d: 1.7, l: "vorn", f: farbe(S).staub[runde2(S)], a: 0.7 }); film({ art: A.FEUER, x, y: y - 30, r: 400, b0: 2, n: 24, d: 1.35, l: "vorn", farbig: S.koloss === 2 ? 0.75 : 0, f: farbe(S).kugel }); rauch(x, y - 60, 7, 90, [0.17, 0.16, 0.17], { a: 0.6, d: 2.6, vy: -60, l: "vorn" }); funken(x, y, 60, 900, farbe(S).glut, { d: 1.2 }); licht(x, y, 640, farbe(S).kugel, 1.6, 1.0); stoss("nah", 500);
+    ton("goliath.ende", { laut: 1 }); kids()?.vibrate?.([80, 60, 160]); beben(34); welle(x, y, 1.3, 0.7); if (!ruhig()) { kamera.blitz = 0.35; kamera.saum = 0.015; } film({ art: A.STAUB, x, y: y + 90, r: 260, r2: 560, n: 13, d: 1.7, l: "vorn", f: farbe(S).staub[runde2(S)], a: 0.7 }); film({ art: A.FEUER, x, y: y - 30, r: 400, b0: 2, n: 24, d: 1.35, l: "vorn", farbig: S.koloss === 2 ? 0.75 : 0, f: farbe(S).kugel }); rauch(x, y - 60, 7, 90, [0.17, 0.16, 0.17], { a: 0.6, d: 2.6, vy: -60, l: "vorn" }); funken(x, y, 60, 900, farbe(S).glut, { d: 1.2 }); licht(x, y, 640, farbe(S).kugel, 1.6, 1.0); stoss("nah", 500);
   }
 
   // --- Ein Bild lang alles weiterbewegen ---------------------------------------
@@ -807,7 +807,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     kamera.x = (ruhig() ? 4 : 15) * Math.sin(t * 0.23) + 8 * pose.blick; kamera.y = (ruhig() ? 2 : 8) * Math.sin(t * 0.31 + 1); kamera.beben *= Math.exp(-dt * 5.2); if (kamera.beben < 0.1) kamera.beben = 0; kamera.zoom += (1 - kamera.zoom) * Math.min(1, dt * 6); kamera.blitz = Math.max(0, kamera.blitz - dt * 1.7); kamera.saum = Math.max(0, kamera.saum - dt * 0.06); kamera.tropfen = Math.max(0, kamera.tropfen - dt * 0.45); kamera.wetter = Math.max(0, kamera.wetter - dt * 2.2); kamera.wellen = Math.max(0, (kamera.wellen || 0) - dt * 0.7);
     kamera.grau += ((state.endet ? 0.55 : 0) - kamera.grau) * Math.min(1, dt * 1.6);
     const rest = kern.fallDauer(S) - S.seit, soll = S.phase === "fall" ? 1 - sanft(S.koloss === 2 ? 4 : 8, 66, rest) : S.phase === "auf" && S.nr ? 1 - sanft(0, S.koloss === 2 ? 40 : 74, S.seit) : 0; kamera.nebel = bilderDa(S) ? soll : Math.max(soll, 0.8); // fehlt noch ein Bild, bleibt die Kugel doch zu sehen
-    if (S.koloss === 1 && !state.demo && S.phase !== "fall" && zufaellig() < dt * 0.16 && !kamera.wetter && !ruhig()) { kamera.wetter = 0.34; const x = view.x0 + view.w * zufaellig(); blitze.push({ x0: x, y0: view.y0 - 40, x1: x + wirr(200), y1: horizont(S) - 10, t: 0, d: 0.3, s: zufaellig() * 9, fern: true }); ton("donner", { laut: 0.25 + 0.2 * zufaellig(), hoehe: 0.8 + 0.3 * zufaellig() }, 900); }
+    if (S.koloss === 1 && !state.demo && S.phase !== "fall" && zufaellig() < dt * 0.16 && !kamera.wetter && !ruhig()) { kamera.wetter = 0.34; const x = view.x0 + view.w * zufaellig(); blitze.push({ x0: x, y0: view.y0 - 40, x1: x + wirr(200), y1: horizont(S) - 10, t: 0, d: 0.3, s: zufaellig() * 9, fern: true }); ton("goliath.donner", { laut: 0.25 + 0.2 * zufaellig(), hoehe: 0.8 + 0.3 * zufaellig() }, 900); }
     for (let i = teilchen.length - 1; i >= 0; i -= 1) { const p = teilchen[i]; p.t += d; if (p.t >= p.d) { teilchen.splice(i, 1); continue; } p.vy += p.g * d; const b = Math.exp(-p.brems * d); p.vx *= b; p.vy *= b; p.x += p.vx * d; p.y += p.vy * d; p.w += p.vw * d; }
     for (let i = filme.length - 1; i >= 0; i -= 1) { const p = filme[i]; p.t += d; if (p.t >= p.d) filme.splice(i, 1); }
     for (let i = brocken.length - 1; i >= 0; i -= 1) { const p = brocken[i]; p.t += d; p.vy += p.g * d; p.x += p.vx * d; p.y += p.vy * d; p.z += p.vz * d; p.w += p.vw * d; p.kipp += p.vk * d; if (p.z > 1120 || p.y > view.y0 + view.h + 500 || p.t > 3) brocken.splice(i, 1); }
@@ -820,7 +820,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     const Q = kern.art(S); zielSchaden = S.phase === "fall" ? 0.5 + 0.5 * sanft(0, 80, S.seit) : 0.075 * (4 - S.heil) + (S.phase === "strahl" ? 0.1 + 0.25 * S.strahl.glut : 0); schaden += (zielSchaden - schaden) * Math.min(1, d * 5);
     for (let i = 0; i < 5; i += 1) {
       const C = S.kerne[i], L = S.lader.find((q) => q.kern === i); let g = 0.94 + 0.12 * Math.sin(t * 2.3 + i * 1.7); if (L) { const u = kl(L.ab / Math.max(1, L.dauer)); g = 1 + 1.9 * u * u + 0.25 * Math.sin(t * (14 + 22 * u)) * u; } if (S.zeit - C.seit < 14 && C.heil) g += 1.5; if (i === zielKern && C.heil) g += 1.1 + 0.5 * Math.sin(t * 9); if (i === 4) g = S.phase === "strahl" ? (S.strahl.an ? 1.25 + 0.15 * Math.sin(t * 40) : 0.4 + 1.1 * sanft(0, K.SAMMELN, S.strahl.t)) : 0.32; if (S.phase === "auf" && S.nr) g *= sanft(0.55, 0.95, S.seit / K.AUF);
-      glut[i] += (g - glut[i]) * Math.min(1, d * 16); hitze[i] = Math.max(0, hitze[i] - d * 0.42); const z = C.heil ? 0 : 76; bruch[i] += (z - bruch[i]) * Math.min(1, d * 26); const zu = i < 4 && Q.zu && C.heil && !kern.offen(S, i) ? 1 : 0; const vor = blende[i]; blende[i] += (zu - blende[i]) * Math.min(1, d * 13); if (vor < 0.5 && blende[i] >= 0.5 && S.phase === "kampf") ton("blende", { laut: 0.3, wo: wo(kern.kernOrt(S, i)[0]) }, 120);
+      glut[i] += (g - glut[i]) * Math.min(1, d * 16); hitze[i] = Math.max(0, hitze[i] - d * 0.42); const z = C.heil ? 0 : 76; bruch[i] += (z - bruch[i]) * Math.min(1, d * 26); const zu = i < 4 && Q.zu && C.heil && !kern.offen(S, i) ? 1 : 0; const vor = blende[i]; blende[i] += (zu - blende[i]) * Math.min(1, d * 13); if (vor < 0.5 && blende[i] >= 0.5 && S.phase === "kampf") ton("goliath.blende", { laut: 0.3, wo: wo(kern.kernOrt(S, i)[0]) }, 120);
     }
     tentakelTakt(d, S); fallTakt(S); if (fahne) { fahne.t += dt; if (fahne.t > 3.1) fahne = null; }
     // Rauch aus den Wunden, Glut in der Luft
@@ -1145,7 +1145,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   // ---------------------------------------------------------------------------
   const ENDE_MS = 1750;
   function losGehts() {
-    if (state.phase !== "bereit") return; state.phase = "spiel"; state.demo = null; state.rest = 0; alleWeg(); fahne = null; blitze.length = 0; kamera.nebel = 0; shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START, state.S.wy); state.letzterZug = -9; kids()?.vibrate?.(8); ereignisse(state.S); ton("start", { laut: 0.8 });
+    if (state.phase !== "bereit") return; state.phase = "spiel"; state.demo = null; state.rest = 0; alleWeg(); fahne = null; blitze.length = 0; kamera.nebel = 0; shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START, state.S.wy); state.letzterZug = -9; kids()?.vibrate?.(8); ereignisse(state.S); ton("goliath.start", { laut: 0.8 });
   }
   function startRun() {
     if (grafikWeg && gl) { if (!shell.live) { location.reload(); return; } gl = null; } // die Grafik ist während der Runde ausgestiegen
@@ -1163,7 +1163,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     const platz1 = shell.el("div", "gol-platz"); feld = shell.el("div", "gol-feld"); if (!canvas) { canvas = shell.el("canvas", "gol-bild"); canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "Ein riesiger Koloss vor einem kleinen Wächter"); grafikStarten(); } nameEl = shell.el("div", "gol-name"); feld.append(canvas, nameEl); platz1.append(feld); return platz1;
   }
   function grafikStarten() {
-    try { gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: Boolean(window.LernappGoliathBild) }); } catch { gl = null; } if (!gl) return;
+    try { gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: false }); } catch { gl = null; } if (!gl) return;
     for (const k in PLAN) PROG[k] = programm(...PLAN[k], k);
     canvas.addEventListener("webglcontextlost", (e) => {
       e.preventDefault(); grafikWeg = true; if (state.phase === "spiel") { finish(); return; } stopLoop(); if (state.phase === "ende" || shell.live) return; let vorhin = 0; try { vorhin = +sessionStorage.getItem("goliath.neu") || 0; sessionStorage.setItem("goliath.neu", String(Date.now())); } catch { /* privat */ }
@@ -1195,7 +1195,9 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     if (state.phase === "spiel" && !state.S.aus) { if (kern.tu(state.S, TU.SCHLUSS, 0)) meldeZug(TU.SCHLUSS, 0); state.grund = "zeit"; }
     zieht = null; const S = state.S, punkte = S.punkte; state.phase = "ende"; state.punkte = punkte; state.dauer = S.tick / HZ; gegner?.takt(punkte); const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null;
     store.update((old) => ({ runs: (Number(old.runs) || 0) + 1, scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT) }));
-    shell.showResult({ label: "Punkte", points: punkte, rechnung: rechnung(S), detail: [GRUND[state.grund], `${Math.round(state.dauer)} s`].filter(Boolean).join(" · "), geist }); zaehleHoch(punkte);
+    shell.showResult({ label: "Punkte", points: punkte, rechnung: rechnung(S), detail: [GRUND[state.grund], `${Math.round(state.dauer)} s`].filter(Boolean).join(" · "),
+      geist,
+    }); zaehleHoch(punkte);
   }
 
   // ---------------------------------------------------------------------------

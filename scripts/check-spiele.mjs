@@ -36654,7 +36654,7 @@ try {
     pruefe(fehlend.length === 0 && schwer < 10e6, `Goliath: Bilder fehlen oder sind zu schwer: ${JSON.stringify([fehlend, schwer])}`);
     // Klänge: Jeder Name, den das Spiel ruft, hat seinen Platz, und jede Datei liegt da.
     const klangText = readFileSync(path.join(WURZEL, "klang.js"), "utf8"), plaetze = new Map([...klangText.matchAll(/"goliath\.(\w+)": \{ d: "([\w-]+)"/g)].map((m) => [m[1], m[2]]));
-    const gerufen = new Set([...goliathText.matchAll(/ton\("(\w+)"/g)].map((m) => m[1]).concat("prall", "prallhart", "trefferT", "trefferL", "trefferK", "platsch", "wolke", "wind", "meer", "stille", "strahl", "trommel"));
+    const gerufen = new Set([...goliathText.matchAll(/"goliath\.(\w+)"/g)].map((m) => m[1]).filter((n) => n !== "neu"));
     const stumm = [...gerufen].filter((n) => !plaetze.has(n)), ohneDatei = [...plaetze.values()].filter((d) => !dateien.existsSync(path.join(WURZEL, `klang/${d}.mp3`)));
     pruefe(gerufen.size > 30 && stumm.length === 0 && ohneDatei.length === 0 && [...plaetze.keys()].every((n) => gerufen.has(n)), `Goliath: Klänge ohne Platz, ohne Datei oder nie gerufen: ${JSON.stringify([stumm, ohneDatei, [...plaetze.keys()].filter((n) => !gerufen.has(n))])}`);
 
