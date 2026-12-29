@@ -1085,7 +1085,27 @@ const GROSSE_DATEIEN = {
   "riss": {
     "ordner": "/bilder/riss/",
     "stand": "?v=1",
-    "dateien": []
+    "dateien": [
+      "./bilder/riss/dschungel-boden.webp",
+      "./bilder/riss/dschungel-dinge.webp",
+      "./bilder/riss/dschungel-hinten.webp",
+      "./bilder/riss/eis-boden.webp",
+      "./bilder/riss/eis-dinge.webp",
+      "./bilder/riss/eis-hinten.webp",
+      "./bilder/riss/kurier.webp",
+      "./bilder/riss/meer-boden.webp",
+      "./bilder/riss/meer-dinge.webp",
+      "./bilder/riss/meer-hinten.webp",
+      "./bilder/riss/morgen-boden.webp",
+      "./bilder/riss/morgen-dinge.webp",
+      "./bilder/riss/morgen-hinten.webp",
+      "./bilder/riss/neon-boden.webp",
+      "./bilder/riss/neon-dinge.webp",
+      "./bilder/riss/neon-hinten.webp",
+      "./bilder/riss/salz-boden.webp",
+      "./bilder/riss/salz-dinge.webp",
+      "./bilder/riss/salz-hinten.webp"
+    ]
   },
   "schwarzes-loch": {
     "ordner": "/bilder/schwarzes-loch/",
