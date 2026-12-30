@@ -10834,9 +10834,22 @@ solange man auch vorankommt (`TOPF`).
 **Wer ganz herum schwingt, glüht** (`S.wucht`, `S.glueht`) und bricht eine kurze
 Zeit durch alles Leichte: Trümmer, Drohnen und die Wände, die sonst zu sind
 (`durchbruch`, +8, Drohnen +12). Der erste Treffer verbraucht die Glut; was
-unmittelbar dahinter liegt, geht noch mit. Die erste Wand steht allein, mit Platz
-davor, und in den ersten drei Runden zeigt der Ring dort «GANZ HERUM»
-(`wandRat`), bis man einmal durch ist.
+unmittelbar dahinter liegt, geht noch mit.
+
+**Die Ketten aus Trümmern** quer durchs Bild kommen erst, wenn man das Schwingen
+kann: in den ersten zwei Gegenden keine, in der dritten und vierten mit einer
+breiten Lücke am Weg (`luecke`), ab der fünften geschlossen (`KETTE_ZU`). Früher
+stand die erste geschlossene schon in der zweiten Gegend, und wer das Glühen
+nicht kannte, kam dort nicht weiter. Vor der ersten geschlossenen ist Platz, und
+der Ring zeigt «GANZ HERUM, BIS ES GLÜHT» (`wandRat`), bis man einmal durch ist
+(`ketteGelernt`, bleibt auf dem Gerät gemerkt). Wer das Loch kurz davor auf einen
+Stein der Kette setzt, reisst ebenfalls eine Lücke hinein.
+
+**Der Anfang ist sanft:** Bis in die vierte Gegend wachsen die Brocken langsam in
+den Weg (`spitzeVon`), und die Tore stehen weiter auseinander. Aus dem Wurmloch
+kommt das Schiff mit einem Schubs auf den ersten Brocken zu; in den ersten
+Gegenden ist er fast weg, denn genau dort scheiterte zuvor die Hälfte der
+schwächsten simulierten Hände.
 
 **Das Loch wirkt auf die Welt**, nicht nur aufs Schiff:
 
@@ -10854,12 +10867,12 @@ Dazu 10 Punkte je Bildhöhe Strecke.
 **Die Reise.** Sechs Gegenden zu je rund einer halben Minute, dazwischen ein
 Wurmloch: eine Kugel, in der die nächste Gegend schon steht, bevor man hindurch
 ist. Jede bringt eine Sache: Sternennebel (Felsen), Zerbrochener Mond
-(geschlossene Trümmerwände, die danach vereinzelt wiederkommen), Zwillingssonnen (Flammen, ihr Fuss
-glüht vorher auf), Friedhof der Schiffe (Wracks, dahinter Drohnen), Pulsar
+(grosse Brocken bis zur Mitte und viel loses Geröll; ab dem zweiten Durchgang
+geschlossene Ketten), Zwillingssonnen (Flammen, ihr Fuss glüht vorher auf), Friedhof der Schiffe (Wracks, dahinter Drohnen), Pulsar
 (drehender Strahl), Supernova (die Druckwelle holt einen ein und trägt). Danach
 beginnt es gespiegelt und in anderen Farben von vorn, gemischt und schneller.
 Die Welt entsteht je Gegend aus der Saat (`gebiet`): ein Weg aus Toren, die
-ausser den Wänden immer offen sind, darum herum die Hindernisse. Wie weit die
+ausser den geschlossenen Ketten immer offen sind, darum herum die Hindernisse. Wie weit die
 Brocken in den Weg ragen, sagt `spitzeVon`.
 
 **Gerechnet in Bildhöhen**: s ist der Weg nach vorn, q quer dazu. Quer fliegt man
@@ -10873,10 +10886,13 @@ jeweils die Mitte von 24 Läufen; Bogen = wie weit ein Schwung herumführt):
 
 | Güte | Runde | Punkte | gehalten | Bogen | über 140° | Loch offen |
 | --- | --- | --- | --- | --- | --- | --- |
-| Neuling | 44 s | 295 | 0,62 s | 64° | 16 % | 32 % |
-| geübt | 81 s | 588 | 0,58 s | 68° | 33 % | 41 % |
-| Könner | 148 s | 1121 | 0,53 s | 65° | 30 % | 35 % |
-| Könner, der nur antippt (höchstens 0,15 s) | 27 s | 201 | 0,15 s | 26° | 0 % | 39 % |
+| Neuling | 58 s | 288 | 0,62 s | 59° | 5 % | 26 % |
+| geübt | 78 s | 448 | 0,55 s | 58° | 24 % | 32 % |
+| Könner | 162 s | 1034 | 0,53 s | 66° | 30 % | 36 % |
+| Könner, der nur antippt (höchstens 0,15 s) | 35 s | 269 | 0,15 s | 27° | 0 % | 41 % |
+
+In die dritte Gegend kommen 16 von 24 Neulingen; vor dem sanfteren Anfang waren
+es 7, und von denen, die vom Glühen nichts wissen, nur 2.
 
 Eine Maschine ganz ohne Fehler hält gut fünf Minuten und länger durch und kommt
 auf rund 2200 Punkte. Nichts tun endet nach 3 s, ein blindes Muster nach 4 s. In
@@ -10903,14 +10919,15 @@ Balken), der Rest nebenher. Bilder und Klänge sind mit Higgsfield gemacht.
 **Klänge** `schwarzesloch.*`: Aufnahmen (`klang/schwarzesloch-*.mp3`), das Loch
 selbst (auf, Sog, Sturz) und die Drohne sind gerechnet (`klang.js`).
 
-**Aufzeichnung** (Fassung `z1`): Loch auf, Loch ziehen, Loch zu; a der Schritt, b
+**Aufzeichnung** (Fassung `z2`): Loch auf, Loch ziehen, Loch zu; a der Schritt, b
 der Ort im Raster von 1/128 Bildhöhe, c Nummer und Art (`meldeZug`). Im
 Multiplayer tragen a und b den Zug davor mit, falls einer verloren geht.
 
 **Prüfung** (Block 4g118): dieselbe Saat = derselbe Lauf, die Dauer je Güte, die
 ersten Schwünge mit später, ungenauer Hand, wie lange gehalten und wie weit
 geschwungen wird (und dass blosses Antippen nicht trägt), was eng, weit und ewig
-halten tut, die Wand mit und ohne Glut,
+halten tut, die Wand mit und ohne Glut, ab wann Ketten kommen und wie breit ihre Lücke ist, der
+Hinweis davor,
 die Wirkung auf Trümmer, Flammen und Strahlen, vier Bildschirme mit demselben
 Ergebnis, zwei Finger, Verlust der Grafikkarte, Tafel, weniger Bewegung,
 Zuschauen und Mehrspieler. Zum Ausprobieren: `LernappSchwarzesLoch.springe(3)`

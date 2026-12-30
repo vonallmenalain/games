@@ -4,9 +4,9 @@
 export default {
   bereit: () => Boolean(window.LernappSchwarzesLoch?.alles?.() && window.LernappSchwarzesLoch.view.cssW > 0),
   spiele: () => {
-    const H = window.LernappSchwarzesLoch, st = H.state, hoch = !H.view.quer;
-    // Ein fester Lauf; im Hochformat ein anderer, weil dort anderes im Bild liegt.
-    const saat = hoch ? 6 : 8;
+    const H = window.LernappSchwarzesLoch, st = H.state;
+    // Ein fester Lauf, hoch und quer derselbe.
+    const saat = 3;
     H.halte(saat);
     document.querySelector(".cm-bar-left .cm-icon-again")?.click();
     H.autopilot({ guete: "koenner", saat });
@@ -14,7 +14,7 @@ export default {
     st.neuling = false;
     // Vorgespult bis kurz vor den Augenblick; danach läuft es im Takt des Bildes.
     st.stumm = true;
-    for (let n = 0; n < 30000 && st.S.tick < (hoch ? 3364 : 3842) - 420 && !st.endet; n += 1) H.takt(1 / 60);
+    for (let n = 0; n < 30000 && st.S.tick < 3857 - 420 && !st.endet; n += 1) H.takt(1 / 60);
     st.stumm = false;
     st.punkte = -1;
     H.anfang(st.S);
@@ -31,7 +31,7 @@ export default {
     const id = window.requestAnimationFrame(() => {});
     for (let i = id - 6; i <= id; i += 1) window.cancelAnimationFrame(i);
     window.requestAnimationFrame = () => 0;
-    const ziel = H.view.quer ? 3842 : 3364;
+    const ziel = 3857;
     for (let n = 0; n < 9000 && !st.endet && st.S.tick < ziel; n += 1) H.takt(1 / 60);
     H.zeichnen();
     window.__swlSteht = true;
