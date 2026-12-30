@@ -11453,6 +11453,12 @@ und Tukane im Dschungel, Leuchtfalter in der Grotte, Mammuts im Eis, keine Badee
 Rakete wirft Licht und Schatten, dazu kommen Glühen, Bewegungsunschärfe und
 Teilchen. **Was man sieht, ist, was zählt:** Die Kanten liegen genau dort, wo
 die Regeln sie haben; `kanten` misst das für die Prüfung am gezeichneten Netz nach.
+Nie liegen zwei Flächen in derselben Ebene übereinander: Sonst springt das Bild
+bei jeder Bewegung zwischen beiden – so schien auf den Eisbalken das Eis in zwei
+Rechtecken durch den Schnee, und wo sich Lianen in gleicher Tiefe trafen,
+flackerte das Grün. Eine Fläche endet immer etwas früher, Lianen hängen versetzt;
+die Prüfung sucht alle Hindernisse danach ab. Das Relief der Steine rechnet über
+zwei Bildpunkte, über einen flimmerte es im Flug.
 Im Ausgang der Röhre steht Dunst in der Farbe der nächsten Welt (`dunstMalen`): Er
 ist zu, bis der Himmel dahinter gewechselt hat, und lichtet sich 100 bis 40 Meter
 vor dem Ende. Ohne ihn war der Ausgang erst weiss und sprang dann auf Violett.

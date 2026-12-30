@@ -38216,6 +38216,24 @@ try {
     });
     pruefe(schief.zahl === 0 && schief.arten === "balken,drei,kolben,lift,platte,schacht,tor", `Tunnelflug 2: Ein Hindernis steht im Bild anders, als es zählt: ${JSON.stringify(schief)}`);
 
+    // Nie zwei Flächen in derselben Ebene übereinander: Sonst wechselt das Bild bei jeder kleinsten Bewegung zwischen
+    // beiden. So schien auf den Eisbalken das Eis in zwei Rechtecken durch den Schnee, und wo sich zwei Lianen in
+    // gleicher Tiefe trafen, flackerte das Grün. Geschaut wird von oben, von unten und von vorn, Punkt für Punkt.
+    const doppelt = await seite.evaluate(() => {
+      const G = window.LernappTunnelflug2, W = G.kern.neueWelt(G.kern.wuerfel(77)), l = [], R = 0.17; while (W.bis < 9000) G.kern.nachlegen(W, W.bis + 1); let geprueft = 0, lianen = 0, gleich = 0;
+      const schau = (N, [ab, zahl], a, b, tief, vz, gilt) => { // Achsen im Bild a und b, Blick längs tief; vz -1 = das Grösste liegt vorn
+        const F = new Map(); let flaeche = 0; for (let i = ab; i < ab + zahl; i += 3) {
+          const P = [0, 1, 2].map((j) => { const k = N.i[i + j] * 5; return [N.f[k + a] + 0.0137, N.f[k + b] + 0.0071, N.f[k + tief] * vz]; }), [A, B, C] = P, d = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]); if (Math.abs(d) < 1e-4) continue;
+          const nx = ((B[2] - A[2]) * (C[1] - A[1]) - (C[2] - A[2]) * (B[1] - A[1])) / d, ny = ((C[2] - A[2]) * (B[0] - A[0]) - (B[2] - A[2]) * (C[0] - A[0])) / d; // Neigung: Was sich nur kreuzt, flackert nicht
+          const lo = [0, 1].map((k) => Math.ceil(Math.max(-14, Math.min(A[k], B[k], C[k])) / R)), hi = [0, 1].map((k) => Math.floor(Math.min(k || b === 2 ? 60 : 14, Math.max(A[k], B[k], C[k])) / R));
+          for (let y = lo[1]; y <= hi[1]; y += 1) for (let x = lo[0]; x <= hi[0]; x += 1) { const u = x * R, v = y * R, e = ((B[0] - u) * (C[1] - v) - (B[1] - v) * (C[0] - u)) / d, f = ((C[0] - u) * (A[1] - v) - (C[1] - v) * (A[0] - u)) / d, g = 1 - e - f; if (e < 1e-4 || f < 1e-4 || g < 1e-4) continue; const z = e * A[2] + f * B[2] + g * C[2], k = x * 4096 + y, q = F.get(k); if (!q) F.set(k, [[z, nx, ny], [1e9, 0, 0]]); else if (z < q[0][0]) { q[1] = q[0]; q[0] = [z, nx, ny]; } else if (z < q[1][0]) q[1] = [z, nx, ny]; } }
+        for (const [p, q] of F.values()) if (q[0] - p[0] < 0.006 && Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 0.02 && gilt(p[0] * vz)) flaeche += R * R; return flaeche; };
+      for (const h of W.H) { const { N, r } = G.torNetz(h); geprueft += 1; for (const n of ["unten", "oben"]) { if (!r[n]?.[1]) continue; for (const [wie, f] of [["oben", schau(N, r[n], 0, 2, 1, -1, (y) => y < 27)], ["unten", schau(N, r[n], 0, 2, 1, 1, (y) => y > 0.5)], ["vorn", schau(N, r[n], 0, 1, 2, 1, () => true)]]) if (f > 0.4) l.push([h.w, h.art, h.nr, n, wie, Math.round(f * 10) / 10]); }
+        const s = []; if (h.n) G.balkenBilder(h, (i, x, y, q, g, art) => { if (art === 1) s.push(q); }); lianen += s.length; for (let i = 0; i < s.length; i += 1) for (let j = i + 1; j < Math.min(s.length, i + 6 - (i % 6)); j += 1) if (Math.abs(s[i] - s[j]) < 0.04) gleich += 1; }
+      return { l: l.slice(0, 4), zahl: l.length, geprueft, lianen, gleich };
+    });
+    pruefe(doppelt.zahl === 0 && doppelt.gleich === 0 && doppelt.geprueft > 100 && doppelt.lianen > 60, `Tunnelflug 2: Zwei Flächen liegen in derselben Ebene und flackern: ${JSON.stringify(doppelt)}`);
+
     // Durch das Ende der Röhre leuchtet schon die nächste Welt: Der Dunst ist zu, solange dahinter der Himmel
     // wechselt, und lichtet sich dann stetig. Vorher war der Ausgang erst weiss und sprang dann um.
     const dunst = await seite.evaluate(async () => {
