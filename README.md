@@ -14089,7 +14089,56 @@ Robis schaffen jede Etappe, und sitzt eine nur da, gibt es höchstens einen
 Stern. Im Browser: `npm run pruefen:vier` und `node
 scripts/check-<seite>.mjs`. Die Sätze nimmt `scripts/vier-stimme.mjs` auf.
 
-<!-- vier-spiele -->
+**Vier Hufe** (`vierhufe*.js`): Ein Pferd, vier Beine, und jedes Kind steuert
+eines. Halten hebt den Huf und schwingt ihn nach vorn, Loslassen setzt ihn ab.
+Der Körper kommt nur so weit, wie das hinterste Bein reicht: Wer nicht geht,
+hält alle auf. Sind beide Vorder- oder beide Hinterhufe zu lang oben, plumpst
+das Pferd auf den Po; alle vier zugleich sind ein Hüpfer. Zehn Etappen:
+Wiese, Pfützen, Stangen, Zauberblumen (die eigenen sieht nur das andere
+Tablet), Bach, Kürbisse, Nebelwald, Turm mit Rutsche, Nachtritt (jedes Tablet
+leuchtet für das andere) und der Hufetanz, bei dem jede ihre Töne von «Bruder
+Jakob» spielt. Drei Sterne gibt es vor der Schildkröte, zwei vor der
+Schnecke; Blumen halten beide auf. Jedes Tablet rechnet seine eigenen Hufe
+(`fuss`), darum setzt ein Huf auch bei träger Leitung dort ab, wo das Kind ihn
+sieht.
+
+**Zauberküche** (`zauberkueche*.js`): Zu viert wird ein Trank gebraut. Jede hat
+auf ihrer Hälfte zwei bis vier Geräte mit eigener Geste: rühren, läuten,
+pumpen, werfen, zapfen, mahlen, Kerzen anzünden. Über jeder Hälfte hängt ein
+Auftrag als Bild, den meist eine andere ausführen muss, oft am anderen
+Tablet. Da hilft nur rufen: «Wer hat die Glocke?» Vier Aufträge laufen
+gleichzeitig; die Logik verteilt sie so, dass niemand länger als etwa zwei
+Sekunden ohne Auftrag ist. Verpasstes gibt eine lustige Panne, nie einen
+Abbruch. Zwischendurch müssen alle vier zugleich ran: Deckel zuhalten,
+Kobolde kitzeln, Licht anzünden, gemeinsam rühren. Zehn Etappen, zehn
+Tränke, jeder verwandelt die Tiere anders.
+
+**Einhornsalon** (`einhornsalon*.js`): Vier schmutzige Einhörner, vier
+Stationen: Waschen, Mähne, Hufe, Schmücken. An jeder steht ein Kind mit seiner
+eigenen Handarbeit. Was sich das Einhorn wünscht (Shampoo, Farben, Schmuck und
+wohin damit), zeigt nur die Karte am anderen Tablet: Jede hat zugleich etwas
+zu tun und etwas hinüberzurufen. Wer früher fertig ist, poliert für
+Extraglanz. Sind alle vier fertig, läutet die Glocke, und die Tiere traben
+eine Station weiter, auch über den Bildrand aufs andere Tablet. Zehn Etappen:
+Niesen, Ponybabys, Nacht, verkleideter Drache, Verkehrte Welt und zum Schluss
+ein Einhorn, das über beide Tablets reicht. Jede endet mit einer Parade, in
+der die Tiere so aussehen, wie die Kinder sie gemacht haben. Alle Farben
+entstehen aus wenigen gemalten Blättern; ein gefärbtes Tier wird einmal gemalt
+und aufgehoben (`tierBild`).
+
+**Schwungtuch** (`schwungtuch*.js`): Vier Kinder halten ein grosses
+Regenbogentuch, jede eine Ecke. Der Finger zieht die eigene Ecke hoch und
+runter, und was auf dem Tuch liegt, kullert dorthin, wo es tief ist. Ziehen
+alle vier zugleich hoch, wölbt sich das Tuch, und alles fliegt. Jedes Tablet
+sieht das Tuch von seiner Seite, die eigenen zwei Ecken vorne (`dreh`,
+`ecke`). Tablet a rechnet mit einer einfachen glatten Fläche (`hoehe`,
+`neigung`); das schwingende Tuch ist ein Netz aus Federn, das jedes Tablet für
+sich rechnet (`netzSchritt`). In einigen Etappen sieht das Ziel nur ein
+Tablet, das andere zeigt ein Fragezeichen. Dauert es lange, hilft das Tuch
+immer mehr (`hilfe`). Heruntergefallenes bringt der Pelikan zurück, verlieren
+kann man nicht.
+
+<!-- vier-schloss -->
 
 ## Die eigenen Spiele
 
