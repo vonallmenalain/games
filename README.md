@@ -14038,8 +14038,8 @@ einen Zug tippt und eine Zugfolge, in der der Eröffnende gewinnt.
 
 ## Die Spiele zu viert
 
-An zwei Tablets, zwei Kinder an jedem – gemacht für zwei Kinder mit zwei
-Freundinnen zu Besuch, bei denen sonst immer eine zuschaut. Eine Regel gilt
+An zwei Tablets, zwei Kinder an jedem – gemacht für den Fall, dass vier da
+sind, aber nur zwei Tablets, und sonst immer eine zuschaut. Eine Regel gilt
 für alle: **Es braucht alle vier, die ganze Zeit.** Jede hat etwas Eigenes in
 der Hand, keine kann es für eine andere tun, und was man wissen muss, steht
 oft auf dem anderen Tablet. Miteinander, nie gegeneinander: Es gibt keine
