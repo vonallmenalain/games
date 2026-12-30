@@ -98,6 +98,12 @@
  *   LernappZwei.live(raum)  (für das Brett, nur im Duell) ein Ort für das,
  *                        was keine Züge sind – { schreibe(stück, text),
  *                        hoere(stück, beiText) → abmelden }
+ *   worte                (wenn es welche gibt) eigene Worte im Menü und im
+ *                        Warteraum: live, liveText, liveTurnier, eroeffnen,
+ *                        name, fordert(name), lobby, lobbyText, duell – so
+ *                        reden die Spiele zu viert (vier.js) von Tablets
+ *                        statt von Duellen
+ *   ohneBilanz           true: im Menü steht nicht, wie oft es gelang
  *   zeichen(sitz)        (wenn es eines gibt) das Zeichen eines Spielers
  *                        (sonst ein Stein in Koralle oder Gold)
  */
@@ -224,6 +230,8 @@
   const jetzt = () => Date.now() + S.versatz;
   const ruhig = () => Boolean(kids()?.prefersReducedMotion?.());
   const titel = () => S.spiel?.titel || "";
+  // Ein Wort im Menü und im Warteraum: das des Spiels (worte), sonst dieses.
+  const wort = (id, sonst) => S.spiel?.worte?.[id] || sonst;
 
   function zufallsText(laenge, zeichen) {
     const zahlen = new Uint32Array(laenge);
@@ -563,6 +571,7 @@
   }
 
   function bilanzSatz(x) {
+    if (S.spiel?.ohneBilanz) return "";
     if (!x.s && !x.n && !x.u) return "Noch nicht gespielt";
     if (S.spiel?.gemeinsam) return `${x.s} geschafft · ${x.n} nicht geschafft`;
     const teile = [`${x.s} gewonnen`, `${x.n} verloren`];
@@ -670,21 +679,22 @@
 
     // Zu zweit, live
     const live = el("section", "vr-karte vr-karte-live");
-    live.append(el("h2", "vr-karte-titel", "Zu zweit, live"));
+    const liveTitel = wort("live", "Zu zweit, live");
+    live.append(el("h2", "vr-karte-titel", liveTitel));
     // Im Turnier: wer gerade wartet, als grosser Knopf – ein Tipp, und man
     // sitzt am Brett. Darunter das eigene «Neues Spiel».
     const wartende = el("div", "vr-wartende");
     wartende.setAttribute("aria-live", "polite");
     if (TURNIER) live.append(wartende);
     const liveText = TURNIER
-      ? "Jede auf dem eigenen Gerät. Wer ein Spiel eröffnet, steht hier bei allen im Turnier – ein Tipp, und es geht los."
-      : "Jede und jeder auf dem eigenen Gerät. Du eröffnest und schickst den Link – oder sagst den Code mit vier Ziffern.";
-    live.append(absatz("vr-hinweis", liveText, `Zu zweit, live. ${liveText}${TURNIER ? "" : " Hast du einen Code bekommen? Dann tippe die vier Ziffern ein und danach auf Beitreten."}`));
+      ? wort("liveTurnier", "Jede auf dem eigenen Gerät. Wer ein Spiel eröffnet, steht hier bei allen im Turnier – ein Tipp, und es geht los.")
+      : wort("liveText", "Jede und jeder auf dem eigenen Gerät. Du eröffnest und schickst den Link – oder sagst den Code mit vier Ziffern.");
+    live.append(absatz("vr-hinweis", liveText, `${liveTitel}. ${liveText}${TURNIER ? "" : " Hast du einen Code bekommen? Dann tippe die vier Ziffern ein und danach auf Beitreten."}`));
     const platz = el("div", "vr-live-platz");
-    const offen = knopf(TURNIER ? "Neues Spiel eröffnen" : "Neues Duell eröffnen", "mini-knopf mini-knopf-voll vr-los vr-eroeffnen", () => {
+    const offen = knopf(TURNIER ? "Neues Spiel eröffnen" : wort("eroeffnen", "Neues Duell eröffnen"), "mini-knopf mini-knopf-voll vr-los vr-eroeffnen", () => {
       if (!meinName()) {
         platz.innerHTML = "";
-        platz.append(nameFeld({ text: "Wie heisst du? Das sieht dein Gegenüber.", wort: "Eröffnen", weiter: eroeffnen }));
+        platz.append(nameFeld({ text: wort("name", "Wie heisst du? Das sieht dein Gegenüber."), wort: "Eröffnen", weiter: eroeffnen }));
         return;
       }
       eroeffnen();
@@ -726,7 +736,7 @@
       };
       if (!meinName()) {
         platz.innerHTML = "";
-        platz.append(nameFeld({ text: "Wie heisst du? Das sieht dein Gegenüber.", wort: "Beitreten", weiter: () => { platz.innerHTML = ""; platz.append(offen); mitName(); } }));
+        platz.append(nameFeld({ text: wort("name", "Wie heisst du? Das sieht dein Gegenüber."), wort: "Beitreten", weiter: () => { platz.innerHTML = ""; platz.append(offen); mitName(); } }));
         return;
       }
       mitName();
@@ -749,7 +759,7 @@
       weiter.append(el("p", "vr-weiter-titel", "Weiterspielen"));
       merk.forEach((d) => {
         const k = knopf("", "mini-knopf mini-knopf-still vr-weiter-knopf", () => geh({ raum: d.raum }));
-        k.append(el("span", "", d.gegner ? `Duell mit ${d.gegner}` : "Offenes Duell"));
+        k.append(el("span", "", d.gegner ? `${wort("duell", "Duell")} mit ${d.gegner}` : `Offenes ${wort("duell", "Duell")}`));
         weiter.append(k);
       });
       live.append(weiter);
@@ -1393,10 +1403,11 @@
     if (!S.sitz && !d.b && !meinName()) {
       if (S.ansicht === "name") return;
       const box = el("section", "vr-karte vr-lobby");
-      const fordert = el("h2", "vr-karte-titel", `${d.a.name} fordert dich heraus`);
-      fordert.append(" ", vorlesen(`${d.a.name} fordert dich heraus. Wie heisst du? Schreib deinen Namen und tippe auf Mitspielen.`));
+      const ruf = wort("fordert", (name) => `${name} fordert dich heraus`)(d.a.name);
+      const fordert = el("h2", "vr-karte-titel", ruf);
+      fordert.append(" ", vorlesen(`${ruf}. Wie heisst du? Schreib deinen Namen und tippe auf Mitspielen.`));
       box.append(fordert,
-        nameFeld({ text: "Wie heisst du? Das sieht dein Gegenüber.", wort: "Mitspielen", weiter: () => { S.ansicht = ""; sitzFinden(); duellZeichnen(); } }));
+        nameFeld({ text: wort("name", "Wie heisst du? Das sieht dein Gegenüber."), wort: "Mitspielen", weiter: () => { S.ansicht = ""; sitzFinden(); duellZeichnen(); } }));
       ansicht("name", box);
       return;
     }
@@ -1594,8 +1605,11 @@
       mehr.append(el("summary", "vr-mehr-knopf", "Code und Link"), innen);
       box.append(reihe, mehr);
     } else {
-      box.append(el("h2", "vr-karte-titel", "Wer spielt mit?"),
-        absatz("vr-hinweis", "Schick den Link – oder sag den Code. Sobald jemand da ist, geht es los.", `Wer spielt mit? Schick den Link – oder sag den Code${d.code ? `: ${[...String(d.code)].join(", ")}` : ""}. Sobald jemand da ist, geht es los.`), code);
+      const frage = wort("lobby", "Wer spielt mit?");
+      const wie = wort("lobbyText", "");
+      box.append(el("h2", "vr-karte-titel", frage),
+        wie ? absatz("vr-hinweis", wie, `${frage} ${wie}${d.code ? ` ${[...String(d.code)].join(", ")}.` : ""}`)
+          : absatz("vr-hinweis", "Schick den Link – oder sag den Code. Sobald jemand da ist, geht es los.", `Wer spielt mit? Schick den Link – oder sag den Code${d.code ? `: ${[...String(d.code)].join(", ")}` : ""}. Sobald jemand da ist, geht es los.`), code);
       const reihe = el("div", "vr-knoepfe");
       reihe.append(teilenKnopf, abbrechen);
       box.append(reihe, meldung, link, punkte);

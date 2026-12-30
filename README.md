@@ -92,6 +92,15 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     zwei.js               der Rahmen der Spiele zu zweit: Menü, Computer als
                           Gegner, Duell, Warteraum, Code, im Turnier «Mit
                           Lena spielen», Bilanz, Töne
+    vier.js               der Rahmen der Spiele zu viert an zwei Tablets:
+                          Plätze, Karte, Runde, Ergebnis, die Leitung
+    vier-kern.js          dasselbe ohne Bild: der Ablauf als Züge, Packen,
+                          Zufall aus der Saat, die Simulation
+    vier-werk.js          ihre Werkzeuge: Tiere, Finger, Funken, Klang, Stimme
+    vier.css              das Aussehen des Rahmens
+    vierhufe*.js, zauberkueche*.js, einhornsalon*.js, schwungtuch*.js
+                          die vier Spiele: <seite>-logik.js ohne Bild,
+                          <seite>.js Bild und Finger, <seite>.css
     vorlesen.js           Vorlesen auf Wunsch: ein Lautsprecher neben den
                           Texten der Spiele zu zweit (Sprachausgabe des
                           Geräts, Deutsch)
@@ -224,6 +233,13 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                                Computer, Duell, Startseite, Turnier
     scripts/check-einhorninsel.mjs  spielt die Einhorninsel zu zweit durch,
                                mit echten Klicks
+    scripts/check-vier.mjs     spielt jedes Spiel zu viert auf zwei Tablets:
+                               Rahmen, Neuladen, ein Tablet fehlt, Grössen
+    scripts/check-<seite>.mjs  je Spiel zu viert: seine Gesten, mit echten
+                               Fingern auf beiden Tablets zugleich
+    scripts/vier-geraete.mjs   die zwei Tablets und ihre Finger, für beide
+    scripts/vier-probe.mjs     vier Robis spielen jede Etappe ohne Bild
+    scripts/vier-stimme.mjs    nimmt die Sätze der Spiele zu viert auf
     scripts/einhorninsel-loesung.mjs  kennt zu jeder Lage der Einhorninsel den
                                nächsten guten Zug (für die Prüfungen)
     scripts/einhorninsel-automat.mjs  läuft mit zwei Einhörnern durch jede
@@ -14033,6 +14049,108 @@ Code, auf der Seite eines anderen Spiels eingegeben, führt ans richtige
 Brett). Ein neues Spiel bekommt dort in `SPIELWEISE` eine Zeile: wie man
 einen Zug tippt und eine Zugfolge, in der der Eröffnende gewinnt.
 
+## Die Spiele zu viert
+
+An zwei Tablets, zwei Kinder an jedem – gemacht für den Fall, dass vier da
+sind, aber nur zwei Tablets, und sonst immer eine zuschaut. Eine Regel gilt
+für alle: **Es braucht alle vier, die ganze Zeit.** Jede hat etwas Eigenes in
+der Hand, keine kann es für eine andere tun, und was man wissen muss, steht
+oft auf dem anderen Tablet. Miteinander, nie gegeneinander: Es gibt keine
+Punkte für Einzelne.
+
+| Spiel | Seite | Skript |
+|---|---|---|
+| Vier Hufe | `/vierhufe` | `vierhufe-logik.js`, `vierhufe.js` |
+| Zauberküche | `/zauberkueche` | `zauberkueche-logik.js`, `zauberkueche.js` |
+| Einhornsalon | `/einhornsalon` | `einhornsalon-logik.js`, `einhornsalon.js` |
+| Schwungtuch | `/schwungtuch` | `schwungtuch-logik.js`, `schwungtuch.js` |
+
+**Wo sie stehen.** Sie sind Spiele zu zweit für alles, was darum herum ist –
+Seite, Code, Raum, Regeln (`zweiSpielerSpiele`), Startseite, Turnier –, mit
+`vier: true` in `scripts/seiten-bauen.mjs` und `mini-games.js`. Im
+Adminbereich stehen sie für sich («4 Spieler»), im Turnier unter dem Reiter,
+der dann «Zu zweit & viert» heisst.
+
+**Der Ablauf** (`vier.js`, ausführlich im Kopf der Datei). Ein Tablet
+eröffnet, das andere tippt den Code. An jedem wählen zwei Kinder ihr Tier;
+die linke Hälfte gehört der linken, die rechte der rechten, jede hat ihre
+Farbe (pink, orange, türkis, violett). Auf leeren Plätzen spielt Robi – so
+geht es auch zu dritt, zu zweit oder an einem einzigen Tablet
+(`?gegen=zusammen`). Dann die Karte mit den Etappen (die nächste geht auf,
+wenn die davor einen Stern hat), «Bereit» von allen vier, die Runde, das
+Ergebnis mit bis zu drei Sternen. Jede stellt für sich «leicht» oder
+«knifflig» ein. Nach jeder zweiten Runde tauschen zwei die Plätze: Nach sechs
+Runden sass jede neben jeder. Alles wird gesprochen, zum Spielen muss niemand
+lesen. Die Sterne merken sich beide Tablets (`vier.<seite>.sterne`).
+
+**Die Leitung.** Der Ablauf sind Züge wie bei jedem Spiel zu zweit. In der
+Runde rechnet Tablet a die Welt und schickt sie zwölfmal in der Sekunde
+(`LernappZwei.live`, Stück `<runde>-1`); Tablet b schickt, was seine zwei tun
+(`<runde>-2`), und zeigt die Welt 130 ms später, weich gemischt. Was ein Kind
+selbst tut, sieht es sofort. Einzelne Taten tragen eine Nummer und gehen so
+lange mit, bis a sie bestätigt – es geht keine verloren und keine zählt
+doppelt. Fehlt das andere Tablet, steht die Welt still, und nach gut vier
+Sekunden gibt es «Allein weiter» und «Zur Karte». Nach dem Neuladen geht die
+Runde dort weiter, wo sie war.
+
+**Ein neues Spiel** besteht aus `<seite>-logik.js` (Etappen, Welt, Schritt,
+Ereignisse, Computer – ohne Bild und ohne echten Zufall), `<seite>.js` (Bild
+und Finger) und `<seite>.css`; was der Rahmen davon braucht, steht im Kopf
+von `vier.js`. Geprüft wird es ohne Browser (`scripts/vier-probe.mjs`): Vier
+Robis schaffen jede Etappe, und sitzt eine nur da, gibt es höchstens einen
+Stern. Im Browser: `npm run pruefen:vier` und `node
+scripts/check-<seite>.mjs`. Die Sätze nimmt `scripts/vier-stimme.mjs` auf.
+
+**Vier Hufe** (`vierhufe*.js`): Ein Pferd, vier Beine, und jedes Kind steuert
+eines. Halten hebt den Huf und schwingt ihn nach vorn, Loslassen setzt ihn ab.
+Der Körper kommt nur so weit, wie das hinterste Bein reicht: Wer nicht geht,
+hält alle auf. Sind beide Vorder- oder beide Hinterhufe zu lang oben, plumpst
+das Pferd auf den Po; alle vier zugleich sind ein Hüpfer. Zehn Etappen:
+Wiese, Pfützen, Stangen, Zauberblumen (die eigenen sieht nur das andere
+Tablet), Bach, Kürbisse, Nebelwald, Turm mit Rutsche, Nachtritt (jedes Tablet
+leuchtet für das andere) und der Hufetanz, bei dem jede ihre Töne von «Bruder
+Jakob» spielt. Drei Sterne gibt es vor der Schildkröte, zwei vor der
+Schnecke; Blumen halten beide auf. Jedes Tablet rechnet seine eigenen Hufe
+(`fuss`), darum setzt ein Huf auch bei träger Leitung dort ab, wo das Kind ihn
+sieht.
+
+**Zauberküche** (`zauberkueche*.js`): Zu viert wird ein Trank gebraut. Jede hat
+auf ihrer Hälfte zwei bis vier Geräte mit eigener Geste: rühren, läuten,
+pumpen, werfen, zapfen, mahlen, Kerzen anzünden. Über jeder Hälfte hängt ein
+Auftrag als Bild, den meist eine andere ausführen muss, oft am anderen
+Tablet. Da hilft nur rufen: «Wer hat die Glocke?» Vier Aufträge laufen
+gleichzeitig; die Logik verteilt sie so, dass niemand länger als etwa zwei
+Sekunden ohne Auftrag ist. Verpasstes gibt eine lustige Panne, nie einen
+Abbruch. Zwischendurch müssen alle vier zugleich ran: Deckel zuhalten,
+Kobolde kitzeln, Licht anzünden, gemeinsam rühren. Zehn Etappen, zehn
+Tränke, jeder verwandelt die Tiere anders.
+
+**Einhornsalon** (`einhornsalon*.js`): Vier schmutzige Einhörner, vier
+Stationen: Waschen, Mähne, Hufe, Schmücken. An jeder steht ein Kind mit seiner
+eigenen Handarbeit. Was sich das Einhorn wünscht (Shampoo, Farben, Schmuck und
+wohin damit), zeigt nur die Karte am anderen Tablet: Jede hat zugleich etwas
+zu tun und etwas hinüberzurufen. Wer früher fertig ist, poliert für
+Extraglanz. Sind alle vier fertig, läutet die Glocke, und die Tiere traben
+eine Station weiter, auch über den Bildrand aufs andere Tablet. Zehn Etappen:
+Niesen, Ponybabys, Nacht, verkleideter Drache, Verkehrte Welt und zum Schluss
+ein Einhorn, das über beide Tablets reicht. Jede endet mit einer Parade, in
+der die Tiere so aussehen, wie die Kinder sie gemacht haben. Alle Farben
+entstehen aus wenigen gemalten Blättern; ein gefärbtes Tier wird einmal gemalt
+und aufgehoben (`tierBild`).
+
+**Schwungtuch** (`schwungtuch*.js`): Vier Kinder halten ein grosses
+Regenbogentuch, jede eine Ecke. Der Finger zieht die eigene Ecke hoch und
+runter, und was auf dem Tuch liegt, kullert dorthin, wo es tief ist. Ziehen
+alle vier zugleich hoch, wölbt sich das Tuch, und alles fliegt. Jedes Tablet
+sieht das Tuch von seiner Seite, die eigenen zwei Ecken vorne (`dreh`,
+`ecke`). Tablet a rechnet mit einer einfachen glatten Fläche (`hoehe`,
+`neigung`); das schwingende Tuch ist ein Netz aus Federn, das jedes Tablet für
+sich rechnet (`netzSchritt`). In einigen Etappen sieht das Ziel nur ein
+Tablet, das andere zeigt ein Fragezeichen. Dauert es lange, hilft das Tuch
+immer mehr (`hilfe`). Heruntergefallenes bringt der Pelikan zurück, verlieren
+kann man nicht.
+
+
 ## Die eigenen Spiele
 
 Ein Spiel in der Tabelle `EIGENE` (`scripts/seiten-bauen.mjs`) steht für sich:
@@ -15170,6 +15288,13 @@ die Seite begann. Schreiben darf die Zettel nur der Admin (`firestore.rules`).
                               tictactoe): zwei Partien gegen den Computer,
                               ein Duell bis zum Sieg und zum Unentschieden,
                               drei Grössen, Startseite und Turnier. Wie
+                              pruefen:live.
+    npm run pruefen:vier      jedes Spiel zu viert auf zwei Tablets (oder nur
+                              die genannten: … -- vierhufe; TEIL=1..4 nur
+                              ein Teil): Plätze, Karte, Runde, Platztausch,
+                              Neuladen, ein Tablet fehlt, acht Grössen,
+                              Startseite und Turnier. Die Gesten jedes
+                              Spiels: node scripts/check-<seite>.mjs. Wie
                               pruefen:live.
     npm run pruefen:zuschauen in jedem Spiel, in dem man ausscheidet, eine
                               Runde mit drei Robotern: Wer draussen ist,

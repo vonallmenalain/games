@@ -16,7 +16,9 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SPIELE, FASSUNG, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, ZWEI, zweiSkripte, EIGENE, eigeneSkripte } from "./seiten-bauen.mjs";
+import { SPIELE, FASSUNG, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, ZWEI, zweiSkripte, VIER, EIGENE, eigeneSkripte } from "./seiten-bauen.mjs";
+import { logikLaden as vierLogik, stimmeOffen as vierStimme, VIER_SEITEN } from "./vier-stimme.mjs";
+import { probeSpiel as vierProbe } from "./vier-probe.mjs";
 import vm from "node:vm";
 import { pruefeBericht, loeschWahl, loeschGrenze, BERICHT_MAX, ARCHIV, archivId, archivFassung } from "./anti-cheat-schreiben.mjs";
 import { aufgabeZug, partieZug, flugPlan, naechstesZiel, seeKurs } from "./einhorninsel-loesung.mjs";
@@ -2173,6 +2175,11 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     && /spieleGruppe\.append\(zweiTitel\(/.test(adminVr) && (adminVr.match(/ohneListe\(zweiSpieler\(\), "2 Spieler", "zu zweit"\);/g) || []).length === 2
     && (adminVr.match(/ohneListe\(eigeneSpiele\(\), "Eigene Spiele", "selbst erfunden"\);/g) || []).length === 2
     && /setzeZweiSpieler\(\[\.\.\.stand\.zweiOffen\]/.test(adminVr) && /zweiSpieler: zweiGewaehlt\(\),/.test(adminVr));
+  pruefe("Der Adminbereich zeigt die Spiele zu viert für sich, unter denen zu zweit («4 Spieler») – und keines doppelt",
+    (adminVr.match(/ohneListe\(vierSpieler\(\), "4 Spieler", "zu viert an zwei Tablets"\);/g) || []).length === 2
+    && /const zweiSpieler = \(\) => [^;]*\.filter\(\(s\) => !s\.vier\)/.test(adminVr) && /const vierSpieler = \(\) => [^;]*\.filter\(\(s\) => s\.vier\)/.test(adminVr));
+  pruefe("Welche Spiele zu viert sind, steht in seiten-bauen.mjs und mini-games.js gleich",
+    ZWEI.filter((z) => z.vier).map((z) => z.seite).join() === [...miniJs.matchAll(/\{ id: "[a-z]+", seite: "([a-z]+)"[^}]*\bvier: true/g)].map((x) => x[1]).join());
   pruefe("cloud.js nimmt die Spiele zu zweit und die eigenen aus mini-games.js (zweiSpielerIds)",
     /function zweiSpielerIds\(\)[\s\S]*?LernappMini\?\.ZWEI_SPIELER[\s\S]*?LernappMini\?\.EIGENE_SPIELE/.test(lies("cloud.js")) && !/ZWEI_SPIELER_IDS/.test(lies("cloud.js")));
   const turnierJsVr = lies("turnier.js");
@@ -2231,7 +2238,9 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     // Die neueren Spiele lassen unten den Computer gegen den Computer spielen
     // und zählen Siege: mit festem Zufall, damit jeder Lauf gleich ausgeht.
     if (FESTER_ZUFALL.includes(z.seite)) vm.runInNewContext("Math.random = (() => { let t = 20261125; return () => { t = (Math.imul(t, 1103515245) + 12345) >>> 0; return t / 4294967296; }; })();", kasten);
-    try { for (const d of z.js) vm.runInNewContext(lies(d), kasten); } catch { /* fehlt dann unten */ }
+    // Ein Spiel zu viert meldet sich über seinen eigenen Rahmen an (vier.js).
+    if (z.vier) kasten.Image = class {};
+    try { for (const d of [...(z.vier ? VIER : []), ...z.js]) vm.runInNewContext(lies(d), kasten); } catch { /* fehlt dann unten */ }
     const sp = angemeldet[z.seite];
     if (z.seite === "einhorninsel") eiKasten = kasten.window;
     pruefe(`${z.seite}: meldet sich mit Id, Seite, Regeln (lage, darf), Brett und Bild an – und mit einem Computer, wenn es Stufen gibt`,
@@ -2239,6 +2248,56 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
       && ["lage", "darf", "brett", "held"].every((k) => typeof sp[k] === "function")
       && (!sp.stufen || (typeof sp.computer === "function" && Object.keys(sp.stufen).length > 0)));
     pruefe(`${z.seite}: die Kachel auf der Startseite hat ein Bild (mini-games.js, ZWEI_KUNST)`, new RegExp(`\\n    ${id}\\(bild\\) \\{`).test(`\n${kunst}`));
+  }
+
+  // --- Die Spiele zu viert (vier.js, vier-kern.js) ---
+  {
+    const { K } = vierLogik("vier");
+    const lage = (zuege, etappen = 8, allein = false) => K.lageVon(zuege, { etappen, allein });
+    const sitzen = ["P0:0,1", "P1:1,0", "P2:2,1", "P3:4,0", "Fa", "Fb"];
+    pruefe("Zu viert: Erst wenn alle vier bereit sind, beginnt die Runde",
+      lage([...sitzen, "E0", "B0", "B1", "B2"]).phase === "bereit" && lage([...sitzen, "E0", "B0", "B1", "B2", "B3"]).phase === "runde");
+    pruefe("Zu viert: Auf leeren Plätzen spielt Robi, und niemand wartet auf ihn",
+      lage(["P0:0,1", "P2:2,1", "Fa", "Fb", "E0", "B0", "B2"]).phase === "runde" && lage(["P1:3,0", "Fa", "E0", "B1"], 8, true).phase === "runde");
+    const paare = new Set();
+    const zuege = [...sitzen];
+    let kinderJeTablet = true;
+    for (let i = 0; i < 6; i += 1) {
+      zuege.push("E0", "B0", "B1", "B2", "B3");
+      const l = lage(zuege);
+      paare.add([l.sitz[0], l.sitz[1]].sort().join(""));
+      paare.add([l.sitz[2], l.sitz[3]].sort().join(""));
+      zuege.push(`R${l.nr}:2,10`);
+    }
+    // Zwei Kinder an zwei Tablets: Der Tausch lässt keines leer.
+    const zwei = ["P0:0,1", "P2:2,1", "Fa", "Fb"];
+    for (let i = 0; i < 8; i += 1) {
+      zwei.push("E0", "B0", "B1", "B2", "B3");
+      const l = lage(zwei);
+      const kind = (p) => K.amPlatz(l, p).art === "kind";
+      if (!((kind(0) || kind(1)) && (kind(2) || kind(3)))) kinderJeTablet = false;
+      zwei.push(`R${l.nr}:2,10`);
+    }
+    pruefe(`Zu viert: Nach sechs Runden sass jede neben jeder (${paare.size} von 6 Paaren)`, paare.size === 6);
+    pruefe("Zu viert: Der Platztausch lässt nie ein Tablet ohne Kind", kinderJeTablet);
+    pruefe("Zu viert: Eine Etappe geht erst auf, wenn die davor einen Stern hat",
+      !K.darf(lage(sitzen), "E1", "a") && K.darf(lage([...sitzen, "Ka:1"]), "E1", "a") && !K.darf(lage([...sitzen, "Ka:1"]), "E2", "a"));
+    pruefe("Zu viert: Jedes Tablet wählt nur für seine eigenen zwei Plätze, und kein Tier zweimal",
+      !K.darf(lage([]), "P2:1,0", "a") && !K.darf(lage(["P0:1,0"]), "P2:1,0", "b") && K.darf(lage(["P0:1,0"]), "P2:2,0", "b"));
+    const etwas = { t: 12.3456, a: [1, -2, [3.5]], s: "Bär \u{1F984}", n: null, j: true, o: { x: 0 } };
+    pruefe("Zu viert: Was über die Leitung geht, kommt so an, wie es hinausging – mit den Zeichen, die die Regeln zulassen",
+      /^[0-9,;|]+$/.test(K.packe(etwas)) && JSON.stringify(K.entpacke(K.packe(etwas))) === JSON.stringify({ ...etwas, t: 12.346 }));
+    for (const seite of VIER_SEITEN) {
+      const st = vierStimme(seite);
+      pruefe(`${seite}: Jeder der ${st.zahl} Sätze ist aufgenommen, so wie er dasteht (sonst: node scripts/vier-stimme.mjs ${seite})${st.fehlt.length ? ` – fehlt: ${st.fehlt.slice(0, 6).join(", ")}` : ""}`, !st.fehlt.length && !st.zuviel.length);
+      if (seite === "vier") continue;
+      const r = vierProbe(seite, { saaten: [1], stufen: [[0, 0, 0, 0], [1, 1, 1, 1]] });
+      pruefe(`${r.L.titel}: ${r.L.etappen.length} Etappen – vier, die mitmachen, schaffen jede; fehlt eine, gelingt es nicht${r.befunde.length ? ` – ${r.befunde.slice(0, 4).join(" · ")}` : ""}`, r.befunde.length === 0);
+      pruefe(`${r.L.titel}: Jede Etappe hat einen Namen, ein Zeichen und (wenn sie spricht) einen Satz, den es gibt`,
+        r.L.etappen.every((e) => e.name && e.symbol && (!e.satz || r.L.saetze?.[e.satz])));
+      pruefe(`${r.L.titel}: Kachel und Hintergrund liegen da`, ["kachel", "karte"].every((b) => existsSync(path.join(WURZEL, "bilder", seite, `${b}.webp`))));
+      pruefe(`${r.L.titel}: Die Logik kommt ohne Bildschirm und ohne echten Zufall aus`, !/\bdocument\b|Math\.random|localStorage/.test(lies(`${seite}-logik.js`).replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "")));
+    }
   }
 
   // Tic Tac Toe: die Regeln, und der Computer auf «schwer» verliert nie.

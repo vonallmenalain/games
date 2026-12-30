@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-30-12";
+export const FASSUNG = "2026-12-30-13";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -867,7 +867,12 @@ export const liveSkripte = () => [...SDK, SDK_AUTH, SDK_DATABASE, ...GEMEINSAM, 
 // kids.js (Ton-Knopf, Konfetti, kein Zoom), das Vorlesen (vorlesen.js: ein
 // Lautsprecher neben den Texten), der gemeinsame Rahmen (zwei.js) und das
 // Spiel selbst. Keine Anmeldung: Wer spielt, sagt nur seinen Namen.
-export const zweiSkripte = (spiel) => [...SDK, SDK_DATABASE, ...GEMEINSAM, "kids.js", "vorlesen.js", "zwei.js", ...spiel.js, "pwa.js"];
+// Ein Spiel zu viert (vier: true) bekommt dazu den Rahmen für vier Kinder an
+// zwei Tablets (vier-kern.js, vier-werk.js, vier.js).
+export const VIER = ["vier-kern.js", "vier-werk.js", "vier.js"];
+export const zweiSkripte = (spiel) => [...SDK, SDK_DATABASE, ...GEMEINSAM, "kids.js", "vorlesen.js", "zwei.js", ...(spiel.vier ? VIER : []), ...spiel.js, "pwa.js"];
+// Die eigenen Stylesheets eines Spiels, nach styles.css.
+export const zweiStile = (spiel) => (spiel.vier ? ["vier.css", `${spiel.seite}.css`] : []);
 // Ein eigenes Spiel (EIGENE): ohne Bestenliste und ohne Netz – nur der
 // Vollbild-Knopf, kids.js (Ton, Konfetti, kein Zoom) und das Spiel selbst.
 export const eigeneSkripte = (spiel) => ["vollbild.js", "kids.js", ...spiel.js, "pwa.js"];
@@ -1056,6 +1061,7 @@ ${skripte(liveSkripte())}
  *   seite   Datei und Adresse, zugleich das, was am body steht
  *   js      die Skripte des Spiels, nach zwei.js
  *   gross   der Ordner mit grossen Bildern und Klängen (grosseDateien)
+ *   vier    true: ein Spiel zu viert, zwei Kinder an jedem Tablet (vier.js)
  */
 export const ZWEI = [
   {
@@ -1194,6 +1200,26 @@ export const ZWEI = [
     text: "Einhorninsel: Ein grosses Abenteuer zu zweit. Lauft frei über die Insel, zähmt freche Murrlinge und holt die sechs Magiesteine zurück – jedes Einhorn kann drei Magien, nur zusammen schafft ihr es. Und wer in jedem Spiel zwei von drei Sternen holt, reitet über den Regenbogen auf die Geheime Insel. Mit Stall, Sattlerei und Reitplatz. Alles wird vorgelesen. Live auf zwei Geräten oder zusammen auf einem.",
     kurz: "Offene Insel, sechs Magien, ein eigener Stall – zu zweit.",
   },
+  {
+    seite: "vierhufe", titel: "Vier Hufe", vier: true, gross: "bilder/vierhufe", js: ["vierhufe-logik.js", "vierhufe.js"],
+    text: "Vier Hufe: Ein Pferd, vier Beine, vier Kinder: Jede steuert einen Huf. Zusammen geht es durch Pfützen, über Stangen und die Treppe hinauf. Zu viert an zwei Tablets.",
+    kurz: "Ein Pferd, vier Beine, vier Kinder.",
+  },
+  {
+    seite: "zauberkueche", titel: "Zauberküche", vier: true, gross: "bilder/zauberkueche", js: ["zauberkueche-logik.js", "zauberkueche.js"],
+    text: "Zauberküche: Vier Aufträge, vier Tische: Was auf deinem Zettel steht, kann nur eine andere tun. Ruft einander zu, bis der Trank fertig ist. Zu viert an zwei Tablets.",
+    kurz: "Ruft einander zu, bis der Trank fertig ist.",
+  },
+  {
+    seite: "einhornsalon", titel: "Einhornsalon", vier: true, gross: "bilder/einhornsalon", js: ["einhornsalon-logik.js", "einhornsalon.js"],
+    text: "Einhornsalon: Vier schmutzige Einhörner, vier Stationen: waschen, flechten, beschlagen, schmücken. Den Wunsch des Einhorns sieht nur das andere Tablet. Zu viert an zwei Tablets.",
+    kurz: "Vier Einhörner, vier Stationen, eine Parade.",
+  },
+  {
+    seite: "schwungtuch", titel: "Schwungtuch", vier: true, gross: "bilder/schwungtuch", js: ["schwungtuch-logik.js", "schwungtuch.js"],
+    text: "Schwungtuch: Jede hält eine Ecke des grossen Tuchs. Lasst die Küken in ihre Nester rollen und werft sie zusammen zu den Sternen. Zu viert an zwei Tablets.",
+    kurz: "Vier Ecken, ein Tuch, viele Küken.",
+  },
 ];
 
 export function zweiSeite(spiel) {
@@ -1207,7 +1233,7 @@ export function zweiSeite(spiel) {
 -->
 <html lang="de">
   <head>
-${kopf({ titel: `${spiel.titel} · arcade`, text: spiel.text, kurz: spiel.kurz, viewport: SPIELVIEWPORT })}
+${kopf({ titel: `${spiel.titel} · arcade`, text: spiel.text, kurz: spiel.kurz, viewport: SPIELVIEWPORT })}${zweiStile(spiel).map((d) => `\n    <link rel="stylesheet" href="${v(d)}" />`).join("")}
   </head>
   <body data-page="${spiel.seite}">
     <main class="vr-seite" data-zwei>
@@ -1415,7 +1441,7 @@ export function dateien() {
     const mit = `./${v(datei)}`;
     if (!alle.includes(mit)) alle.push(mit);
   }
-  alle.push(`./${v("styles.css")}`, `./${v("app.webmanifest")}`);
+  alle.push(`./${v("styles.css")}`, ...new Set(ZWEI.flatMap(zweiStile).map((d) => `./${v(d)}`)), `./${v("app.webmanifest")}`);
   for (const name of ["icon-32", "icon-180", "icon-192", "icon-512", "icon-maskable-192", "icon-maskable-512"]) {
     alle.push(`./icons/${name}.png`);
   }
@@ -1437,7 +1463,9 @@ export function spielDateien() {
 // kleineren.
 export function grosseDateien() {
   const raus = {};
-  for (const { seite, js, gross } of [...SPIELE, ...ZWEI, ...EIGENE].filter((s) => s.gross)) {
+  // bilder/vier gehört allen Spielen zu viert (vier-werk.js).
+  const gemeinsam = { seite: "vier", js: "vier-werk.js", gross: "bilder/vier" };
+  for (const { seite, js, gross } of [...SPIELE, ...ZWEI, ...EIGENE, gemeinsam].filter((s) => s.gross)) {
     const stand = [js].flat().map((datei) => /STAND = "(\?v=\d+)"/.exec(readFileSync(path.join(WURZEL, datei), "utf8"))?.[1]).find(Boolean);
     if (!stand) throw new Error(`${js}: STAND = "?v=…" fehlt`);
     const dateien = readdirSync(path.join(WURZEL, gross)).filter((d) => /\.(webp|mp3|bin)$/.test(d) && !/-g\.webp$/.test(d)).sort();
