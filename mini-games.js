@@ -930,8 +930,9 @@
     // wer unfertig losfuhr; seit z2 ist das Rennen dann vorbei.
     pitStop: { fassung: "z2" },
     // Tunnelflug 2: Die Züge sind halten und loslassen, a der Schritt (120 je Sekunde), b was, c die Nummer –
-    // tunnelflug-2.js, meldeZug. Aus Saat und Griffen entsteht derselbe Flug neu.
-    rocketFlight: { fassung: "z1" },
+    // tunnelflug-2.js, meldeZug. Aus Saat und Griffen entsteht derselbe Flug neu. Bei z1 standen fast nur
+    // Säulen im Weg; seit z2 liegen Balken quer, und die Strecke ist eine andere.
+    rocketFlight: { fassung: "z2" },
   };
 
   // Wie sich der Lauf eines Spiels anschauen lässt – oder null.

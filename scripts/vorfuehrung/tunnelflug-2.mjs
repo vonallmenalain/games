@@ -1,6 +1,5 @@
 // Tunnelflug 2: Der eingebaute Pilot fliegt eine feste Strecke den Dschungelfluss
-// entlang, bis das erste Tempeltor vor der Rakete steht und sie Schub gibt: links die Papageien,
-// rechts die Wasserfälle, dahinter schon das nächste Tor.
+// entlang, bis der erste Tempelbalken vor der Rakete liegt und sie Schub gibt: darüber oder darunter durch.
 export default {
   bereit: () => Boolean(window.LernappTunnelflug2?.bereit?.() && window.LernappTunnelflug2.L.W > 0),
   spiele: () => {

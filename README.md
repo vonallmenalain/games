@@ -11399,27 +11399,35 @@ Was man berührt, beendet den Flug.
 120 Schritte je Sekunde, nur mit den Grundrechenarten: s nach vorn, h nach oben.
 Sechs Welten zu 640 bis 1000 Metern folgen sich (`WELTEN`), danach beginnt es
 bei anderem Licht von vorn, schneller und enger. Jede endet in einer Röhre, die
-sich windet und immer enger wird; durch ihr Ende sieht man schon die nächste.
-Was wo vorkommt, steht in `MUSTER`: Tore, Treppen und Pendel (auf und ab), Balken,
-die da liegen, wo man herkommt, Kolben, die zufahren, Lifte, die wandern, und
-lange Schächte. Bewegtes hängt nur am Ort der Rakete, nie an der Uhr. Das Neue
-kommt mit den Welten: im Dschungel nur stehende Tore, Balken ab 640, Kolben ab
-1360, Lift und Schacht ab 2180 Metern.
+sich windet und immer enger wird; durch ihr Ende leuchtet schon die nächste.
+
+Was im Weg ist, liegt meist quer (`ART`): ein Balken, über oder unter dem man
+durchfliegt, zwei übereinander mit drei Wegen («drei»: oben, Mitte, unten), Mauern
+vom Boden und Hängendes von oben, lange Platten und Lifte, die gleiten. Säulen von
+unten und oben (Tor, Kolben, Schacht) kommen nur zwischendurch, nie zweimal
+nacheinander; zuerst waren es fast nur solche, und das gefiel weniger. `frei` sagt
+je Hindernis, wo man durchkommt. `setze` nimmt aus zwölf Vorschlägen den, der am
+besten im Weg liegt: dort, wo man gerade herkommt, und auf Höhen, auf denen man
+bisher ohne einen Griff durchkam. `wege` lässt nur zu, was von jedem Weg des
+Hindernisses davor zu schaffen ist – keine Wahl führt in eine Sackgasse.
+Bewegtes hängt nur am Ort der Rakete, nie an der Uhr. Das Neue kommt mit den
+Welten: im Dschungel nur Stehendes, drei Wege ab 300, Platten und Kolben ab 1360,
+Lift und Schacht ab 2180 Metern (`WELTEN`).
 
 **Die Kurve**: Tempo (`tempo`), Lücke (`luecke`) und Pause (`pause`) ändern sich
 stetig mit dem Weg, `mut` sagt, wie viel vom Können der Rakete eine Lücke
 verlangt – nie alles. Am Anfang ist die Lücke halb so hoch wie das Tal und das
-nächste Tor zwei Sekunden weg, bei 5000 Metern sind es 4,3 Meter und eine
-Sekunde. Simuliert mit je 200 Flügen (`kern.pilot`; 10, 50 und 90 %):
+nächste Hindernis zwei Sekunden weg, bei 5000 Metern sind es 3,8 Meter und eine
+Dreiviertelsekunde. Simuliert mit je 200 Flügen (`kern.pilot`; 10, 50 und 90 %):
 
 | Hände | Meter | Dauer |
 | --- | --- | --- |
-| zum ersten Mal | 111 / 295 / 484 | 10 s |
-| mittel | 233 / 474 / 968 | 15 s |
-| gut | 357 / 981 / 1889 | 29 s |
-| stark | 891 / 1978 / 4245 | 52 s |
+| zum ersten Mal | 110 / 321 / 601 | 11 s |
+| mittel | 172 / 518 / 1165 | 16 s |
+| gut | 384 / 1203 / 2358 | 34 s |
+| stark | 1033 / 3206 / 6794 | 77 s |
 
-Nichts tun endet nach 71 Metern, immer halten nach 110. Fehlerlos kommen 59 von
+Nichts tun endet nach 71 Metern, immer halten nach 169. Fehlerlos kommen 59 von
 60 Flügen über 12 000 Meter.
 
 **Das Bild** ist WebGL2 ohne Bibliothek; fehlt es, steht das da (`?ohnegl`). Alles
@@ -11428,11 +11436,15 @@ gebogen: Eine Tabelle (`BAHN`) sagt für alle 8 Meter, wo die Strecke liegt und
 wohin sie zeigt. So rechnen die Regeln geradeaus, und man sieht Kurven. Gebaut
 wird in Stücken zu 40 Metern, 400 weit voraus (`landTakt`), höchstens eines je
 Bild. `LAND` hält fest, wie eine Welt aussieht (Licht, Dunst, Stoffe, Boden),
-`GELAENDE` ihr Tal, `TOR` ihre Hindernisse, `gaesteFuer`, wer am Rand steht oder
-vorbeifliegt. Wasser, nasse Strasse und Eis spiegeln (ein zweiter Durchgang), die
+`GELAENDE` ihr Tal, `balkenTeil` und `TOR` ihre Hindernisse, `gaesteFuer`, wer am
+Rand steht oder vorbeifliegt: nur, was in die Welt gehört – Dinosaurier, Papageien
+und Tukane im Dschungel, Leuchtfalter in der Grotte, Mammuts im Eis, keine Badeente. Wasser, nasse Strasse und Eis spiegeln (ein zweiter Durchgang), die
 Rakete wirft Licht und Schatten, dazu kommen Glühen, Bewegungsunschärfe und
-Teilchen. **Was man sieht, ist, was zählt:** Die Kanten jeder Lücke liegen genau
-auf `lo` und `hi`; `kanten` misst das für die Prüfung am gezeichneten Netz nach.
+Teilchen. **Was man sieht, ist, was zählt:** Die Kanten liegen genau dort, wo
+die Regeln sie haben; `kanten` misst das für die Prüfung am gezeichneten Netz nach.
+Im Ausgang der Röhre steht Dunst in der Farbe der nächsten Welt (`dunstMalen`): Er
+ist zu, bis der Himmel dahinter gewechselt hat, und lichtet sich 100 bis 40 Meter
+vor dem Ende. Ohne ihn war der Ausgang erst weiss und sprang dann auf Violett.
 Wird das Bild zäh, wird es gröber gerechnet (`gueteTakt`, vier Stufen), nie das
 Spiel langsamer. Verliert die Grafikkarte ihr Gedächtnis, wartet der Flug.
 
@@ -11446,13 +11458,14 @@ eigenen Strecke selbst vor.
 Schub, jede Welt hat ihre Luft, in der Röhre klingt die Musik dumpf und davor
 und danach offen (`kulissenTakt`). Ab der Neonstadt spielt eine zweite Musik.
 
-**Aufzeichnung** (Fassung `z1`): halten und loslassen als Züge, a der Schritt
-(120 je Sekunde), b was, c die Nummer (`meldeZug`); im Multiplayer tragen b und c
+**Aufzeichnung** (Fassung `z2`; `z1` war die Strecke aus Säulen): halten und
+loslassen als Züge, a der Schritt (120 je Sekunde), b was, c die Nummer (`meldeZug`); im Multiplayer tragen b und c
 den Zug davor mit, falls er unterwegs verloren geht.
 
 **Prüfung** (Block 4g122): jede Strecke ist zu schaffen, die Kurve wird nie
-leichter und Bewegtes kommt erst in seiner Welt, die Weite je Güte, blinde
-Strategien, die Kanten aller Hindernisse im Bild gegen die Regeln, Finger und
+leichter und Bewegtes kommt erst in seiner Welt, die Weite je Güte, höchstens knapp
+jedes fünfte Hindernis mit Säulen und bei jedem zweiten eine Wahl, blinde Strategien,
+die Kanten aller Hindernisse im Bild gegen die Regeln, der Dunst im Ausgang, Finger und
 Tasten auf drei Bildschirmen (überall derselbe Flug), jede Welt und jede Röhre
 gemalt und die Grafikkarte einmal weg, alle Klänge, der Stillstand nach dem Ende
 und die Tafel, ohne WebGL 2, zweimal Zuschauen, ein sehr langer Flug in der
