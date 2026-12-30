@@ -794,6 +794,12 @@ export const SPIELE = [
     text: "Boxenstopp: Du bist die ganze Boxencrew – Räder wechseln, tanken, Scheibe putzen und raus damit. Vergisst du etwas, rollt draussen das Rad davon, und der Wagen steht gleich wieder da. Der Rennwagen kommt zuerst, dann das Taxi, die Seifenkiste und der Leichenwagen, und der Funk meldet Regen in zwanzig Sekunden. Wartet einer zu lange, steigt er aus.",
     baut: "die Boxengasse mit ihren Wagen, die Reifen in den Heizdecken, Schrauber und Zapfsäule und das Wetter darüber",
   },
+  {
+    seite: "tunnelflug-2", spiel: "tunnelFlight2", page: "tunnelflug-2", js: "tunnelflug-2.js",
+    titel: "Tunnelflug 2", buehne: { id: "tf2-stage", klasse: "cm-stage tf2-stage" }, gross: "bilder/tunnelflug-2",
+    text: "Tunnelflug 2: Du fliegst hinter deiner Rakete her, mitten hinein – halten, und sie steigt, loslassen, und sie sinkt. Durch Tempeltore über einem Dschungelfluss, zwischen Kristallen, Eis und Neonlicht, über Lava und durch eine Werft im All. Balken liegen quer, Kolben schliessen sich, und am Ende jeder Welt wartet eine Röhre, die kaum breiter ist als du.",
+    baut: "die sechs Welten, die Rakete mit ihrem Feuerstrahl und die Strecke dazwischen, alles räumlich",
+  },
 ];
 
 // Das Firebase-SDK. Kein firebase-auth auf den Spielseiten: Dort meldet sich

@@ -1336,6 +1336,19 @@
     "boxenstopp.ende": { d: "boxenstopp-ende" },
     "boxenstopp.regen": { s: "a-regen", schleife: true },
     "boxenstopp.raenge": { s: "a-publikum", schleife: true },
+    "rakete.musik": { d: "rakete-musik", schleife: true, filter: [380, 12000] },
+    "rakete.nacht": { d: "rakete-nacht", schleife: true, filter: [380, 12000] },
+    "rakete.antrieb": { d: "rakete-antrieb", schleife: true, tempo: true, filter: [500, 9000] },
+    "rakete.roehre": { d: "rakete-roehre", schleife: true },
+    "rakete.dschungel": { d: "rakete-dschungel", schleife: true },
+    "rakete.grotte": { d: "rakete-grotte", schleife: true },
+    "rakete.eis": { s: "a-wind", schleife: true },
+    "rakete.stadt": { d: "rakete-stadt", schleife: true },
+    "rakete.vulkan": { d: "rakete-vulkan", schleife: true },
+    "rakete.orbit": { s: "a-weltraum", schleife: true },
+    "rakete.zisch": { d: "rakete-zisch" },
+    "rakete.welt": { d: "rakete-welt" },
+    "rakete.crash": { d: "rakete-crash" },
     // === Boxenstopp: Klangplätze – Ende ===
   };
 
@@ -1410,6 +1423,7 @@
     revolvingDoor: "drehtuer",
     sleepWalker: "schlafwandler",
     pitStop: "boxenstopp",
+    tunnelFlight2: "rakete",
   };
 
   // ---------------------------------------------------------------------------

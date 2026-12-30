@@ -144,6 +144,7 @@ const CORE_ASSETS = [
   "./drehtuer.html",
   "./schlafwandler.html",
   "./boxenstopp.html",
+  "./tunnelflug-2.html",
   "./turnier.html",
   "./live.html",
   "./viererreihe.html",
@@ -370,6 +371,7 @@ const CORE_ASSETS = [
   "./drehtuer.js?v=2026-12-30-8",
   "./schlafwandler.js?v=2026-12-30-8",
   "./boxenstopp.js?v=2026-12-30-8",
+  "./tunnelflug-2.js?v=2026-12-30-8",
   "./styles.css?v=2026-12-30-8",
   "./app.webmanifest?v=2026-12-30-8",
   "./icons/icon-32.png",
@@ -874,6 +876,10 @@ const SPIEL_DATEIEN = {
   "boxenstopp": [
     "./boxenstopp.html",
     "./boxenstopp.js?v=2026-12-30-8"
+  ],
+  "tunnelflug-2": [
+    "./tunnelflug-2.html",
+    "./tunnelflug-2.js?v=2026-12-30-8"
   ]
 };
 
@@ -1344,6 +1350,31 @@ const GROSSE_DATEIEN = {
       "./bilder/boxenstopp/w-traktor.webp",
       "./bilder/boxenstopp/w-tuerkis.webp",
       "./bilder/boxenstopp/zapf.webp"
+    ]
+  },
+  "tunnelflug-2": {
+    "ordner": "/bilder/tunnelflug-2/",
+    "stand": "?v=1",
+    "dateien": [
+      "./bilder/tunnelflug-2/dschungel-bilder.webp",
+      "./bilder/tunnelflug-2/dschungel-himmel.webp",
+      "./bilder/tunnelflug-2/dschungel-stoff.webp",
+      "./bilder/tunnelflug-2/eis-bilder.webp",
+      "./bilder/tunnelflug-2/eis-himmel.webp",
+      "./bilder/tunnelflug-2/eis-stoff.webp",
+      "./bilder/tunnelflug-2/gaeste-bilder.webp",
+      "./bilder/tunnelflug-2/kristall-bilder.webp",
+      "./bilder/tunnelflug-2/kristall-himmel.webp",
+      "./bilder/tunnelflug-2/kristall-stoff.webp",
+      "./bilder/tunnelflug-2/neon-bilder.webp",
+      "./bilder/tunnelflug-2/neon-himmel.webp",
+      "./bilder/tunnelflug-2/neon-stoff.webp",
+      "./bilder/tunnelflug-2/orbit-bilder.webp",
+      "./bilder/tunnelflug-2/orbit-himmel.webp",
+      "./bilder/tunnelflug-2/orbit-stoff.webp",
+      "./bilder/tunnelflug-2/vulkan-bilder.webp",
+      "./bilder/tunnelflug-2/vulkan-himmel.webp",
+      "./bilder/tunnelflug-2/vulkan-stoff.webp"
     ]
   },
   "einhorninsel": {
