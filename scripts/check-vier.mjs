@@ -158,7 +158,8 @@ for (const id of SEITEN) {
       await gut("Plätze leer");
       await H.plaetze(g, [6, 1]).catch((f) => pruefe(false, `${id}: ${wie}: ${f.message}`));
       await phasen([g], "karte");
-      await warte(250);
+      // Gleich nach dem Wechsel gilt ein Tipp noch nicht (vier.js, sperre).
+      await warte(400);
       await g.foto(`${kurz}-karte`);
       await gut("Karte");
       await g.druck('.v4-ort[data-etappe="0"]').catch((f) => pruefe(false, f.message));
