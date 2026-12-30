@@ -5,10 +5,12 @@
  * Welten. Wer hält, gibt Schub, und sie steigt; wer loslässt, sinkt. Mehr
  * braucht es nicht – seitlich lenkt sie selbst der Strecke nach.
  *
- *   Tore      zwei Säulen, unten und oben, dazwischen die Lücke
- *   Balken    liegt in der Mitte: darüber oder darunter durch
+ *   Balken    liegt quer über der Strecke: darüber oder darunter durch
+ *   Drei      zwei Balken übereinander: oben, in der Mitte oder unten durch
+ *   Platte    ein langer Balken, neben dem man ruhig bleiben muss
+ *   Lift      Balken, die gleiten und still stehen, bevor man dort ist
+ *   Tore      zwei Säulen, unten und oben, dazwischen die Lücke – nur ab und zu
  *   Kolben    schliesst sich, wenn man kommt – bis zu einer festen Lücke
- *   Lift      seine Lücke gleitet und steht still, bevor man dort ist
  *   Röhre     am Ende jeder Welt, eng und gewunden; dahinter liegt die nächste
  *
  * Gezählt wird nur eines: wie weit sie kommt, in Metern. Das Tempo hängt an der
@@ -45,25 +47,25 @@
       NEIGT: 0.86,
     };
     // Die sechs Welten: Länge, davon Röhre am Schluss, und was darin vorkommt
-    // (Muster und Gewicht)
+    // (Art und Gewicht). Liegendes überwiegt, Säulen gibt es nur zwischendurch.
     const WELTEN = [
-      { lang: 640, rohr: 120, m: { tore: 5, treppe: 3 } },
-      { lang: 720, rohr: 170, m: { tore: 4, treppe: 2, balken: 4, pendel: 1 } },
-      { lang: 820, rohr: 200, m: { tore: 3, pendel: 3, balken: 2, kolben: 4, treppe: 1 } },
-      { lang: 900, rohr: 200, m: { tore: 2, pendel: 2, balken: 3, lift: 4, kolben: 1, schacht: 2 } },
-      { lang: 900, rohr: 230, m: { tore: 2, pendel: 3, kolben: 3, lift: 2, schacht: 2, balken: 2 } },
-      { lang: 1000, rohr: 280, m: { pendel: 3, kolben: 4, lift: 3, schacht: 3, balken: 3 } },
+      { lang: 640, rohr: 120, m: { balken: 7, drei: 4, tor: 1.6 } },
+      { lang: 720, rohr: 170, m: { balken: 5, drei: 4.5, tor: 1.2 } },
+      { lang: 820, rohr: 200, m: { balken: 4, drei: 3.5, platte: 1.6, kolben: 1.6, tor: 0.8 } },
+      { lang: 900, rohr: 200, m: { balken: 3, drei: 3, lift: 4, platte: 1.2, schacht: 0.8, kolben: 0.7, tor: 0.7 } },
+      { lang: 900, rohr: 230, m: { balken: 3, drei: 3, lift: 2.5, platte: 1.6, schacht: 1, kolben: 1.2, tor: 0.7 } },
+      { lang: 1000, rohr: 280, m: { balken: 2.5, drei: 3.5, lift: 3.5, platte: 1.6, schacht: 1.4, kolben: 1.2 } },
     ];
     const RUNDE = WELTEN.reduce((a, w) => a + w.lang, 0);
     const klemm = (x, a, b) => (x < a ? a : x > b ? b : x);
     const weich = (t) => { const u = klemm(t, 0, 1); return u * u * (3 - 2 * u); };
-    const tempo = (s) => 28 + 38 * (s / (s + 2300));
+    const tempo = (s) => 28 + 40 * (s / (s + 2300));
     // Die Lücke: am Anfang fast halb so hoch wie das Tal, später gerade das Dreifache der Rakete
-    const luecke = (s) => 3.4 + 7.2 * (700 / (700 + s)) + (s < 500 ? 1.7 * (1 - s / 500) : 0);
+    const luecke = (s) => 3 + 7.6 * (550 / (550 + s)) + (s < 500 ? 1.7 * (1 - s / 500) : 0);
     // Pause zwischen zwei Hindernissen, in Sekunden
-    const pause = (s) => 0.82 + 1.25 * (900 / (900 + s));
+    const pause = (s) => 0.6 + 1.4 * (600 / (600 + s));
     // Wie viel vom Können der Rakete die Strecke verlangt – nie alles
-    const mut = (s) => 0.74 - 0.42 * (1100 / (1100 + s)) - (s < 400 ? 0.08 * (1 - s / 400) : 0);
+    const mut = (s) => 0.86 - 0.52 * (800 / (800 + s)) - (s < 400 ? 0.08 * (1 - s / 400) : 0);
     // So hoch kommt sie in der Zeit T, aus der Ruhe wieder in die Ruhe
     function kann(T) { const a = K.FALL, v = K.VAUF, t = 2 * v / a; return T < t ? a * T * T / 4 : v * T - v * v / a; }
     function wuerfel(saat) { let a = saat >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -73,91 +75,95 @@
     // -------------------------------------------------------------------------
     // H Hindernisse, R Röhren, A Abschnitte, jede Liste der Reihe nach. Gebaut
     // wird immer eine ganze Welt auf einmal.
+    //
+    // Ein Hindernis hat ein oder zwei Balken (n; a bis b und c bis d) oder keinen,
+    // dann zählt die Lücke lo bis hi. frei: wo man durchkommt, von unten nach oben.
+    // wo: auf welchen Höhen man nach dem letzten Hindernis sein kann, je Weg eine –
+    // das nächste muss von jeder aus zu schaffen sein. ruhe: wie viele Hindernisse
+    // man auf jeder Höhe schon ohne einen Griff hinter sich hätte.
+    const HOEHEN = K.DACH - 1;
     function neueWelt(zufall) {
-      const W = { z: zufall, H: [], R: [], A: [], bis: 0, nr: 0, m: K.START_H, sVor: 0 };
-      nachlegen(W, 1); return W;
+      const W = { z: zufall, H: [], R: [], A: [], bis: 0, nr: 0, sVor: 0, wo: [K.START_H], ruhe: [] };
+      for (let i = 0; i < HOEHEN; i += 1) W.ruhe.push(0); nachlegen(W, 1); return W;
     }
     function nachlegen(W, s) { while (W.bis < s) baueWelt(W); }
     const zwischen = (W, a, b) => a + (b - a) * W.z();
-    function neuesTor(W, s0, dick, m, g, art = "tor", o = {}) {
-      const v = tempo(s0), h = { nr: W.H.length, w: W.nr % WELTEN.length, s0, s1: s0 + dick, lo: m - g / 2, hi: m + g / 2, a: 0, b: 0, art, weit: 0, hub: 0, d0: v * 0.42, dw: v * 1.25, ...o };
-      W.H.push(h); return h; // m: wo man danach fliegt
+    function freiVon(h) {
+      if (!h.n) return [[Math.max(0, h.lo), Math.min(K.DACH, h.hi)]];
+      const l = []; if (h.a > 0) l.push([0, h.a]); if (h.n > 1) l.push([h.b, h.c]); const o = h.n > 1 ? h.d : h.b; if (o < K.DACH) l.push([o, K.DACH]); return l;
     }
-    // Wo die nächste Lücke liegt: So weit weg von der letzten, wie es die Zeit
-    // dazwischen erlaubt. dir: 1 hinauf, -1 hinunter, 0 wie es kommt
-    function naechste(W, s0, g, dir, k = 1) {
-      const T = (s0 - W.sVor) / tempo((s0 + W.sVor) / 2), weg = Math.min(kann(T) * mut(s0) * k, 14), unten = g / 2 + 1.1, oben = K.DACH - 1.2 - g / 2;
-      let r = dir || (W.z() < 0.5 ? 1 : -1); const d = weg * zwischen(W, 0.45, 1);
-      if (W.m + r * d > oben || W.m + r * d < unten) { if (!dir || W.m + r * d * 0.5 > oben || W.m + r * d * 0.5 < unten) r = -r; }
-      return klemm(W.m + r * d, unten, oben);
+    // Wo man in einem Weg fliegt: in engen genau in der Mitte, in weiten auch daneben
+    const bahnen = (h, g) => h.frei.map(([u, o]) => { const r = Math.min((o - u) / 2, g / 2); return [u + r, o - r]; });
+    const zu = (h, y) => !h.frei.some(([u, o]) => y > u + K.R && y < o - K.R);
+    function hindernis(art, s0, lang, o) {
+      const v = tempo(s0), h = { nr: 0, w: 0, s0, s1: s0 + lang, art, n: 0, lo: -9, hi: 99, a: 0, b: 0, c: 0, d: 0, weit: 0, hub: 0, d0: v * 0.42, dw: v * 1.25, ...o }; h.frei = freiVon(h); return h;
     }
-    const setze = (W, h, m) => { W.m = h.m = m; W.sVor = h.s1; };
-    const MUSTER = {
-      tore(W, s, n) {
-        for (let i = 0; i < n; i += 1) { const g = luecke(s), m = naechste(W, s, g, 0), dick = zwischen(W, 2.6, 3.8), h = neuesTor(W, s, dick, m, g); setze(W, h, m); s = h.s1 + tempo(s) * pause(s) * zwischen(W, 0.9, 1.15); }
-        return s;
-      },
-      treppe(W, s, n) {
-        let dir = W.m < 12 ? 1 : -1; const mal = 0.72;
-        for (let i = 0; i < n + 1; i += 1) { const g = luecke(s), m = naechste(W, s, g, dir, 0.8), h = neuesTor(W, s, 2.8, m, g); setze(W, h, m); if (m > K.DACH - g / 2 - 3.5) dir = -1; if (m < g / 2 + 3.5) dir = 1; s = h.s1 + tempo(s) * pause(s) * mal; }
-        return s;
-      },
-      pendel(W, s, n) {
-        let dir = W.m < 12 ? 1 : -1;
-        for (let i = 0; i < n + 1; i += 1) { const g = luecke(s) * 1.02, m = naechste(W, s, g, dir, 1.08), h = neuesTor(W, s, 3, m, g); setze(W, h, m); dir = -dir; s = h.s1 + tempo(s) * pause(s) * 0.86; }
-        return s;
-      },
+    // Ein Rest, durch den keiner passt, wird zugemacht
+    function balkenLage(l, g) { const o = { n: l.length, a: l[0][0], b: l[0][1] }; if (l.length > 1) { o.c = l[1][0]; o.d = l[1][1]; } if (o.a < g) o.a = -9; if (l.length > 1) { if (K.DACH - o.d < g) o.d = 99; } else if (K.DACH - o.b < g) o.b = 99; return o; }
+    // Ein Vorschlag je Art. weit: so hoch oder tief kommt man bis dorthin
+    const ART = {
       // Der Balken liegt da, wo man gerade herkommt: Man muss sich entscheiden.
-      balken(W, s, n) {
-        for (let i = 0; i < Math.max(2, n - 1); i += 1) {
-          const g = luecke(s), T = (s - W.sVor) / tempo(s), reicht = kann(T) * mut(s), dick = klemm(reicht * 1.05, 2.4, 7), mitte = klemm(W.m + zwischen(W, -0.35, 0.35) * dick, g + dick / 2 + 0.8, K.DACH - g - dick / 2 - 0.4);
-          const h = neuesTor(W, s, zwischen(W, 2.6, 4), 0, 0, "balken", { lo: -9, hi: 99, a: mitte - dick / 2, b: mitte + dick / 2 });
-          // Weiter geht es dort, wo es näher war
-          const auf = Math.abs(h.b + g / 2 - W.m) < Math.abs(h.a - g / 2 - W.m); setze(W, h, auf ? Math.min(h.b + g * 0.55, K.DACH - 1.5) : Math.max(h.a - g * 0.55, 1.5));
-          s = h.s1 + tempo(s) * pause(s) * 1.06;
-        }
-        return s;
+      balken(W, s, g, weit, lang) {
+        const y = W.wo[Math.floor(W.z() * W.wo.length)], eng = Math.min(g, 7.2), d = klemm((2 * weit - g) * zwischen(W, 0.75, 1.1), 2.2, (s < 400 ? 4.4 + s / 154 : 7) + 4 * s / (s + 1500)), m = W.z() < 0.5 ? y + zwischen(W, -0.4, 0.4) * d : zwischen(W, eng + d / 2, K.DACH - eng - d / 2), o = balkenLage([[m - d / 2, m + d / 2]], eng);
+        return o.a < 0 && o.b > K.DACH ? null : hindernis("balken", s, lang || zwischen(W, 2.6, 4.2), o);
       },
-      kolben(W, s, n) {
-        for (let i = 0; i < n; i += 1) { const g = luecke(s), m = naechste(W, s, g, 0, 0.92), h = neuesTor(W, s, 3.4, m, g, "kolben", { weit: zwischen(W, 3, 5) }); setze(W, h, m); s = h.s1 + tempo(s) * pause(s) * 1.02; }
-        return s;
+      // Zwei Balken, drei Wege. Was an Höhe übrig bleibt, verteilt sich.
+      drei(W, s, g, weit) {
+        const eng = Math.min(g, 6.3), platz = K.DACH - 3 * eng, d = [0, 1].map(() => klemm(platz * zwischen(W, 0.34, 0.49), 1.7, 6.5)), rest = platz - d[0] - d[1]; if (rest < 0) return null;
+        const x = W.z(), y = W.z() * (1 - x), u = eng + rest * x, m = eng + rest * y; return hindernis("drei", s, zwischen(W, 2.6, 3.8), { n: 2, a: u, b: u + d[0], c: u + d[0] + m, d: u + d[0] + m + d[1] });
       },
-      lift(W, s, n) {
-        for (let i = 0; i < n; i += 1) {
-          const g = luecke(s) * 1.04, m = naechste(W, s, g, 0, 0.8), h = neuesTor(W, s, 3, m, g, "lift"), hub = zwischen(W, 3, 6) * (W.z() < 0.5 ? -1 : 1);
-          h.hub = klemm(m + hub, g / 2 + 0.6, K.DACH - g / 2 - 0.6) - m; setze(W, h, m); s = h.s1 + tempo(s) * pause(s) * 1.08;
-        }
-        return s;
+      platte(W, s, g, weit) { const h = ART.balken(W, s, g * 1.08, weit, tempo(s) * zwischen(W, 0.45, 0.8)); if (h) h.art = "platte"; return h; },
+      lift(W, s, g, weit) { const h = W.z() < 0.5 ? ART.balken(W, s, g * 1.04, weit) : ART.drei(W, s, g * 1.04, weit); if (h) { h.art = "lift"; h.hub = zwischen(W, 3, 6) * (W.z() < 0.5 ? -1 : 1); } return h; },
+      tor(W, s, g, weit, art = "tor", lang = 0, o = {}) {
+        const y = W.wo[Math.floor(W.z() * W.wo.length)], m = klemm(y + (W.z() < 0.5 ? -1 : 1) * weit * zwischen(W, 0.45, 1), g / 2 + 1.1, K.DACH - 1.2 - g / 2);
+        return hindernis(art, s, lang || zwischen(W, 2.6, 3.6), { lo: m - g / 2, hi: m + g / 2, ...o });
       },
+      kolben: (W, s, g, weit) => ART.tor(W, s, g, weit, "kolben", 3.4, { weit: zwischen(W, 3, 5) }),
       // Eine lange Lücke: hinein, und dann ruhig bleiben
-      schacht(W, s, n) {
-        for (let i = 0; i < Math.max(1, n - 2); i += 1) { const g = luecke(s) * 1.1, m = naechste(W, s, g, 0, 0.9), h = neuesTor(W, s, tempo(s) * zwischen(W, 0.45, 0.8), m, g, "schacht"); setze(W, h, m); s = h.s1 + tempo(s) * pause(s) * 1.05; }
-        return s;
-      },
+      schacht: (W, s, g, weit) => ART.tor(W, s, g * 1.1, weit, "schacht", tempo(s) * zwischen(W, 0.45, 0.8)),
     };
+    // Welche Wege von allen Höhen aus zu schaffen sind; null, wenn einer fehlt
+    function wege(W, h, g, weit) {
+      const B = bahnen(h, g), neu = B.map(() => [1e9, 0]); let muss = 0;
+      for (const y of W.wo) { let kurz = 1e9; B.forEach(([p, q], j) => { const z = klemm(y, p, q), d = Math.abs(z - y); if (d < kurz) kurz = d; if (d < neu[j][0]) neu[j] = [d, z]; }); if (kurz > weit) return null; muss += kurz / weit; }
+      return { wo: neu.map((e) => e[1]), muss: muss / W.wo.length };
+    }
+    // Aus zwölf Vorschlägen der, der am besten im Weg liegt: dort, wo man gerade
+    // herkommt, und dort, wo man bisher ohne einen Griff durchgekommen wäre – an
+    // der Decke zuerst, wer nur hält, klebt dort.
+    function setze(W, art, s) {
+      for (let mal = 0; ; mal += 1) {
+        const g = luecke(s), T = (s - W.sVor) / tempo((s + W.sVor) / 2), weit = Math.min(kann(T) * mut(s), 14); let best = null, wert = -1;
+        for (let i = 0; i < 12; i += 1) {
+          const h = ART[mal > 4 ? "balken" : art](W, s, g, weit), e = h && wege(W, h, g, weit); if (!e) continue; let x = W.z() * 1.2 + e.muss * 2.2 + (h.n && h.frei.length > 1 ? 1.9 : 0);
+          for (const y of e.wo.length ? W.wo : []) if (zu(h, y)) x += 1.6; for (let y = 0; y < HOEHEN; y += 1) if (W.ruhe[y] && zu(h, y + 1)) x += W.ruhe[y] * W.ruhe[y] * 0.25; if (W.ruhe[HOEHEN - 1] && zu(h, HOEHEN)) x += 2.5;
+          if (x > wert) { wert = x; best = [h, e]; }
+        }
+        if (!best) { s += tempo(s) * 0.12; continue; }
+        const [h, e] = best; h.nr = W.H.length; h.w = W.nr % WELTEN.length; h.vor = [W.wo, W.ruhe, W.sVor]; W.H.push(h); W.wo = e.wo; W.ruhe = W.ruhe.map((n, y) => (zu(h, y + 1) ? 0 : n + 1)); W.sVor = h.s1; return h;
+      }
+    }
+    // Das letzte wieder weg
+    function nimm(W) { const h = W.H.pop(); [W.wo, W.ruhe, W.sVor] = h.vor; }
     function ziehe(W, m) { let sum = 0; const l = Object.entries(m); for (const [, g] of l) sum += g; let z = W.z() * sum; for (const [n, g] of l) { z -= g; if (z < 0) return n; } return l[0][0]; }
     function baueWelt(W) {
       const i = W.nr % WELTEN.length, w = WELTEN[i], s0 = W.bis, r1 = s0 + w.lang, r0 = r1 - w.rohr, A = { nr: W.nr, w: i, runde: Math.floor(W.nr / WELTEN.length), s0, r0, s1: r1 };
       W.A.push(A);
       // Die offene Strecke
-      let s = s0 + (W.nr ? 62 + tempo(s0) * 0.5 : 112), vorher = "";
-      if (!W.nr) {
-        // Die ersten fünf Tore sind zum Warmwerden: weit offen, wenig Weg
-        for (let n = 0; n < 5; n += 1) { const g = luecke(s) * (1.12 - n * 0.02), m = klemm(W.m + (n % 2 ? 1 : -1) * zwischen(W, 1, 2.6 + n * 0.5), g / 2 + 2, K.DACH - g / 2 - 2), h = neuesTor(W, s, 3, m, g); setze(W, h, m); s = h.s1 + tempo(s) * pause(s) * 1.02; }
-      } else { W.sVor = s0; }
-      const ende = r0 - tempo(r0) * 0.9;
+      let s = s0 + (W.nr ? 62 + tempo(s0) * 0.5 : 112), war = "", sperre = 0; W.sVor = s0;
+      const ende = r0 - tempo(r0) * 0.9, ab = W.H.length;
       while (s < ende - 6) {
-        let name = ziehe(W, w.m); if (name === vorher) name = ziehe(W, w.m); vorher = name;
-        const n = 3 + Math.floor(W.z() * 2.2), ab = W.H.length; s = MUSTER[name](W, s, n);
-        // Was in die Röhre ragte, fällt weg
-        let weg = false; while (W.H.length > ab && W.H[W.H.length - 1].s1 > ende) { W.H.pop(); weg = true; }
-        if (weg) { const l = W.H[W.H.length - 1]; W.sVor = l.s1; W.m = l.m; break; }
-        s += tempo(s) * (name === "balken" ? 0.6 : 0.4);
+        // Nie zwei Säulenpaare nacheinander, und drei Wege erst, wenn man sie kennt
+        let art = ziehe(W, w.m); for (let i = 0; i < 6 && (art === war && art !== "balken" || (art === "tor" || art === "kolben" || art === "schacht") && sperre > 0 || art === "drei" && s < 300); i += 1) art = ziehe(W, w.m);
+        if (!W.nr && W.H.length < 3) art = "balken"; if (art === "drei" && s < 300 || art === "tor" && sperre > 0) art = "balken";
+        const h = setze(W, art, s); war = art; sperre = h.n ? sperre - 1 : 2; s = h.s1 + tempo(s) * pause(s) * zwischen(W, 0.92, 1.1);
       }
-      // Vor der Röhre liegt nie ein Balken: Wer die andere Seite nahm, käme zu spät
-      while (W.H.length && W.H[W.H.length - 1].art === "balken" && W.H[W.H.length - 1].s0 > s0) { W.H.pop(); const l = W.H[W.H.length - 1]; W.sVor = l.s1; W.m = l.m; }
+      // Was in die Röhre ragte oder zu spät käme, fällt weg: Ihr Mund muss von
+      // jedem Weg aus zu erreichen sein.
+      const mund = Math.min(luecke(r0) * 1.45, 11), mitte = () => klemm((Math.min(...W.wo) + Math.max(...W.wo)) / 2, mund / 2 + 1.6, K.DACH - mund / 2 - 2.5);
+      while (W.H.length > ab && (W.sVor > ende || W.wo.some((y) => Math.abs(y - mitte()) > kann((r0 - W.sVor) / tempo(r0)) * mut(r0)))) nimm(W);
       // Die Röhre: Stützpunkte mit Mitte und Weite, dazwischen weich
-      const kn = []; let g = Math.min(luecke(r0) * 1.45, 11), m = klemm(W.m, g / 2 + 1.6, K.DACH - g / 2 - 2.5); s = r0; kn.push({ s, m, g }); let dir = m < 12 ? 1 : -1;
+      const kn = []; let g = mund, m = mitte(); s = r0; kn.push({ s, m, g }); let dir = m < 12 ? 1 : -1;
       while (true) {
         const T = 0.92 + 0.6 * (900 / (900 + s)) + 0.25 * W.z(), n = s + tempo(s) * T; if (n > r1 - 12) break;
         const eng = luecke(n) * (W.z() < 0.4 ? 1 : 1.14), d = Math.min(mut(n) * K.FALL * T * T / 6.4, 0.62 * K.VAUF * T / 1.5) * zwischen(W, 0.5, 1);
@@ -165,7 +171,7 @@
         m = klemm(m + dir * d, eng / 2 + 1.2, K.DACH - eng / 2 - 1.2); s = n; kn.push({ s, m, g: eng }); dir = -dir;
       }
       { const l = kn[kn.length - 1]; kn.push({ s: r1, m: klemm(l.m, 7, 15), g: Math.min(12, l.g * 1.7) }); if (r1 - l.s < tempo(l.s) * 0.8) kn[kn.length - 1].m = l.m; }
-      W.R.push({ nr: W.nr, w: i, s0: r0, s1: r1, kn }); W.m = kn[kn.length - 1].m; W.sVor = r1; W.bis = r1; W.nr += 1;
+      W.R.push({ nr: W.nr, w: i, s0: r0, s1: r1, kn }); W.wo = [kn[kn.length - 1].m]; W.ruhe = W.ruhe.map(() => 0); W.sVor = r1; W.bis = r1; W.nr += 1;
     }
     // Die Röhre an der Stelle s: Mitte und Weite
     function rohrBei(R, s, aus) {
@@ -176,8 +182,8 @@
     // s steht: 1 weit weg, 0 am Ziel
     const rest = (h, s) => weich((h.s0 - s - h.d0) / h.dw);
     function stellung(h, s, aus) {
-      aus.lo = h.lo; aus.hi = h.hi; aus.a = h.a; aus.b = h.b;
-      if (h.weit) { const r = rest(h, s) * h.weit; aus.lo -= r; aus.hi += r; } else if (h.hub) { const r = rest(h, s) * h.hub; aus.lo += r; aus.hi += r; }
+      aus.lo = h.lo; aus.hi = h.hi; aus.a = h.a; aus.b = h.b; aus.c = h.c; aus.d = h.d; aus.r = 0;
+      if (h.weit) { const r = rest(h, s) * h.weit; aus.lo -= r; aus.hi += r; } else if (h.hub) { const r = aus.r = rest(h, s) * h.hub; aus.a += r; aus.b += r; aus.c += r; aus.d += r; }
       return aus;
     }
 
@@ -192,10 +198,10 @@
       if (art === TU.AB) { if (!S.halten) return false; S.halten = false; return true; }
       return false;
     }
-    const st = { lo: 0, hi: 0, a: 0, b: 0 }, ro = { m: 0, g: 0 };
+    const st = { lo: 0, hi: 0, a: 0, b: 0, c: 0, d: 0, r: 0 }, ro = { m: 0, g: 0 };
     // Dicke der Rakete an der Stelle u ihrer Achse (vorn plus)
     const dick = (u) => (u > 0 ? K.R + (K.SPITZ - K.R) * (u / K.VORN) * (u / K.VORN) : K.R + (K.HECK - K.R) * (-u / K.HINTEN));
-    function trifft(S, h, u, n) { const y = S.h + u * n, r = dick(u); if (y - r < st.lo) return -1; if (y + r > st.hi) return 1; if (h && h.art === "balken" && y + r > st.a && y - r < st.b) return y > (st.a + st.b) / 2 ? -1 : 1; return 0; }
+    function trifft(S, h, u, n) { const y = S.h + u * n, r = dick(u); if (y - r < st.lo) return -1; if (y + r > st.hi) return 1; if (h && h.n && y + r > st.a && y - r < st.b) return y > (st.a + st.b) / 2 ? -1 : 1; if (h && h.n > 1 && y + r > st.c && y - r < st.d) return y > (st.c + st.d) / 2 ? -1 : 1; return 0; }
     function aus(S, grund, seite, u) { S.aus = true; S.grund = grund; S.ereignis.push({ art: "aus", grund, seite, u }); }
     function schritt(S) {
       if (S.aus) return; S.tick += 1; const W = S.W, v = tempo(S.s);
@@ -240,10 +246,15 @@
     function pilot(S, P) {
       const W = S.W, v = tempo(S.s); let ziel = P.ziel, fuer = null, nah = 9;
       const R = W.R[S.ri]; let h = null; for (let i = S.hi; i < W.H.length; i += 1) { if (W.H[i].s1 > S.s - K.HINTEN) { h = W.H[i]; break; } }
-      if (R && S.s + v * 0.5 > R.s0 && (!h || h.s0 > R.s0)) { rohrBei(R, klemm(S.s + v * 0.17, R.s0, R.s1), ro); ziel = ro.m; let i = 0; while (i < R.kn.length - 1 && R.kn[i].s <= S.s) i += 1; fuer = R.kn[i]; nah = 0; }
+      if (R && S.s + v * Math.max(0.5, P.sicht) > R.s0 && (!h || h.s0 > R.s0)) { rohrBei(R, klemm(S.s + v * 0.17, R.s0, R.s1), ro); ziel = ro.m; let i = 0; while (i < R.kn.length - 1 && R.kn[i].s <= S.s) i += 1; fuer = R.kn[i]; nah = 0; }
       else if (h && (h.s0 - S.s) / v < P.sicht) {
-        nah = (h.s0 - S.s) / v; fuer = h; if (h.art === "balken") { const g = luecke(h.s0) * 0.5, o = h.b + g, u = h.a - g; if (P.fuer !== h) P.oben = Math.abs(o - S.h - S.vy * 0.2) < Math.abs(u - S.h - S.vy * 0.2) && o < K.DACH; ziel = P.oben ? Math.min(o, K.DACH - 0.9) : Math.max(u, 0.9); }
-        else ziel = (h.lo + h.hi) / 2;
+        nah = (h.s0 - S.s) / v; fuer = h;
+        // Welcher Weg? Der nächste – und wer weit genug schaut, denkt schon ans übernächste
+        if (P.fuer !== h) {
+          const y = S.h + S.vy * 0.2, n = W.H.find((x) => x.nr === h.nr + 1), N = R && (!n || n.s0 > R.s0) ? [[R.kn[0].m, R.kn[0].m]] : n && (n.s0 - S.s) / v < P.sicht * 1.8 ? bahnen(n, luecke(n.s0)) : null; let best = 1e9;
+          for (const [p, q] of bahnen(h, luecke(h.s0))) for (const x of N || [[y, y]]) { const z = klemm(klemm((x[0] + x[1]) / 2, x[0], x[1]), p, q), d = Math.abs(klemm(y, p, q) - y) + 9 * Math.max(0, Math.abs(klemm(y, p, q) - y) - kann(Math.max(0, nah - 0.1))) + 0.12 * Math.abs(z - y) + (N ? 0.7 * Math.abs(klemm(z, x[0], x[1]) - z) : 0); if (d < best) { best = d; P.weg = N ? z : klemm(y, p, q); } }
+        }
+        ziel = P.weg;
       } else if (h) ziel = klemm(S.h, 7, 16);
       if (fuer !== P.fuer) { P.fuer = fuer; P.fehl = norm(P) * P.streu * (fuer && fuer.g ? 0.6 : 1); if (P.z() < P.blind) P.warte = 30 + Math.floor(P.z() * 40); }
       P.ziel = ziel; if (P.warte > 0) { P.warte -= 1; return []; } if (S.frei && S.tick < K.SCHWEBE * HZ * 0.8) return [];
@@ -348,7 +359,8 @@
     neon: [[0.0732,0.0303,0.2549,0.3135],[0.3662,0.0381,0.626,0.29],[0.71,0.0615,0.958,0.2744],[0.0186,0.4209,0.3135,0.5947],[0.3506,0.4326,0.6494,0.5986],[0.6865,0.4092,0.9814,0.6025],[0.0146,0.749,0.3174,0.9229],[0.4131,0.6943,0.5869,1.0],[0.7334,0.7021,0.9346,1.0]],
     vulkan: [[0.0225,0.0264,0.3213,0.3174],[0.3896,0.0654,0.6064,0.3174],[0.7178,0.042,0.9502,0.3096],[0.0498,0.4131,0.2822,0.6104],[0.3467,0.4053,0.6533,0.6299],[0.71,0.3896,0.958,0.626],[0.0342,0.7021,0.2939,0.9658],[0.3467,0.7178,0.6533,0.9619],[0.6748,0.7139,0.9932,0.9736]],
     orbit: [[0.0225,0.0537,0.3135,0.2861],[0.3545,0.0537,0.6455,0.2627],[0.7217,0.0342,0.9346,0.3135],[0.0459,0.3857,0.29,0.6182],[0.3779,0.3857,0.6182,0.6182],[0.7021,0.3857,0.9658,0.6221],[0.0732,0.6943,0.29,0.9697],[0.3779,0.7061,0.6299,0.9463],[0.7021,0.7061,0.9619,0.9619]],
-    gaeste: [[0.0459,0.0342,0.3135,0.3096],[0.3857,0.042,0.6416,0.2979],[0.6943,0.1006,0.9814,0.3018],[0.0889,0.3701,0.2432,0.6455],[0.374,0.374,0.6182,0.6455],[0.6982,0.3584,0.9736,0.6494],[0.0225,0.7451,0.3135,0.9463],[0.3936,0.7139,0.6104,0.958],[0.7139,0.6826,0.9502,0.9658]],
+    // 0 Brontosaurus, 1 und 2 Papagei, 3 Falter, 4 Fledermaus, 5 Mammut, 6 Pinguine, 7 Flugsaurier, 8 Triceratops, 9 Stegosaurus, 10 Fuchs, 11 Tukan
+    gaeste: [[0.2949,0.0034,0.5591,0.2783],[0.5659,0.0034,0.8174,0.2568],[0.0034,0.5269,0.2852,0.7261],[0.0034,0.7329,0.3008,0.9077],[0.6143,0.7329,0.9019,0.8979],[0.2314,0.2871,0.519,0.5142],[0.292,0.5269,0.5781,0.7251],[0.5259,0.2871,0.8091,0.4912],[0.3076,0.7329,0.6074,0.9053],[0.585,0.5269,0.8828,0.7158],[0.0034,0.2871,0.2246,0.52],[0.0034,0.0034,0.2881,0.2803]],
   };
   // Breite geteilt durch Höhe
   const seite = (bogen, i) => { const b = BOGEN[bogen][i]; return (b[2] - b[0]) / (b[3] - b[1]); };
@@ -574,7 +586,7 @@ void main(){ vec2 p=(vU*2.-1.)/uP.xy; vec3 d=normalize(uK*vec3(p,1.)); d.y*=uSp;
 
   // Pflanzen, Kristalle, Schilder: Bilder, die quer zur Strecke stehen
   const VS_BILD = VS_KOPF + `
-layout(location=0) in vec4 aO; layout(location=1) in vec4 aG; layout(location=2) in vec4 aF; uniform vec4 uUV[9]; uniform mat4 uLM; /* Ort, Zahl · Breite Höhe Bild Art · Farbe Leuchten */
+layout(location=0) in vec4 aO; layout(location=1) in vec4 aG; layout(location=2) in vec4 aF; uniform vec4 uUV[12]; uniform mat4 uLM; /* Ort, Zahl · Breite Höhe Bild Art · Farbe Leuchten */
 out vec3 vW,vT; out vec2 vU; out vec4 vF; out float vH;
 void main(){ vec2 e=vec2(gl_VertexID&1,(gl_VertexID>>1)&1); vec4 b=uUV[int(aG.z+.5)]; float fl=aG.x<0.?1.-e.x:e.x; vU=vec2(mix(b.x,b.z,fl),mix(b.w,b.y,e.y)); float bw=abs(aG.x); vec3 p=vec3((e.x-.5)*bw,0.,0.); float z=aO.w,y=e.y;
   float art=aG.w; if(art==1.) y=e.y-1.; if(art>=2.&&art<4.) y=e.y-.5; p.y=y*aG.y;
@@ -605,6 +617,13 @@ void main(){ if(uSp<0.&&vT.y<0.) discard; float dist=length(vW); vec3 V=-vW/dist
   else { a=0.; float n=texture(uWelle,vec2(vU.x*.3+vM.y+uZeit*.01,.3)).b; c=mix(uSonneF,uObenF*2.2,step(2.5,vL))*r*r*.045*smoothstep(0.,.3,vM.x)*smoothstep(1.,.72,vM.x)*(.4+n); }
   float f=1.-exp(-pow(dist*uNebel.x,1.4)); vec3 nf=nebelF(-V); if(vL<1.5){ c=mix(c,nf*uNebel.z,clamp(f,0.,1.)); aus=vec4(pack(c).rgb*a,a); } else aus=leuchte(c,(1.-f)*smoothstep(3.,14.,dist)); }`;
 
+  // Der Dunst im Ausgang einer Röhre: Er hat die Farbe, in der die nächste Welt
+  // in der Ferne verschwindet. Lädt sie noch, steht dort ihr Licht.
+  const VS_SCHLEIER = VS_KOPF + `
+layout(location=0) in vec2 aP; out vec3 vW; void main(){ vec2 dr; vW=biege(vec3(aP,uAb),dr); gl_Position=bild(vW); }`;
+  const FS_SCHLEIER = FS_KOPF + `
+in vec3 vW; uniform vec3 uRohrF; uniform vec4 uFa; uniform float uDicht; out vec4 aus;
+void main(){ vec3 c=mix(mix(uRohrF*.55,nebelF(normalize(vW)),uNebel.y),uFa.rgb,uFa.a)*uNebel.z; aus=vec4(pack(c).rgb*uDicht,uDicht); }`;
   // Staub, Schnee, Regen, Glut: stehen in der Luft und ziehen als Striche vorbei
   const VS_STAUB = VS_KOPF + `
 uniform vec4 uSt,uSt2; uniform vec3 uKam; out vec2 vU; out float vA; /* gross fall wind lang · Fahrt je Blende, s-Versatz, Weite, Höhe */
@@ -652,10 +671,10 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
   function grafikBauen() {
     B.stand = (B.stand || 0) + 1; B.anis = undefined; B.P = {
       welt: programm(VS_WELT, FS_WELT), weltE: programm(VS_WELT, FS_WELT, "EINFACH"), weltS: programm(VS_WELT, FS_LEER, "SCHATTEN"), boden: programm(VS_WELT, FS_BODEN), fall: programm(VS_WELT, FS_FALL),
-      himmel: programm(VS_VOLL, FS_HIMMEL), bild: programm(VS_BILD, FS_BILD), bildS: programm(VS_BILD, FS_BILD_S, "SCHATTEN"), staub: programm(VS_STAUB, FS_STAUB), glanz: programm(VS_GLANZ, FS_GLANZ),
+      himmel: programm(VS_VOLL, FS_HIMMEL), bild: programm(VS_BILD, FS_BILD), bildS: programm(VS_BILD, FS_BILD_S, "SCHATTEN"), staub: programm(VS_STAUB, FS_STAUB), schleier: programm(VS_SCHLEIER, FS_SCHLEIER), glanz: programm(VS_GLANZ, FS_GLANZ),
       rakete: programm(VS_RAKETE, FS_RAKETE), raketeS: programm(VS_RAKETE, "void main(){}", "SCHATTEN"), hell: programm(VS_VOLL, FS_HELL), wisch: programm(VS_VOLL, FS_WISCH), schluss: programm(VS_VOLL, FS_SCHLUSS),
     };
-    const gl = B.gl; B.leer = gl.createVertexArray(); B.welle = wellenBild(); B.sch = schattenFlaeche(B.handy ? 1024 : 2048); B.welt = []; B.gaeste = null; B.Z = null; raketeBauen(); glanzBauen(); landVerloren();
+    const gl = B.gl; B.leer = gl.createVertexArray(); B.welle = wellenBild(); B.sch = schattenFlaeche(B.handy ? 1024 : 2048); B.welt = []; B.gaeste = null; B.Z = null; raketeBauen(); glanzBauen(); schleierBauen(); landVerloren();
   }
 
   // ---------------------------------------------------------------------------
@@ -726,8 +745,10 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
   // Ein Bogen aus Fels oder Eis quer über die Strecke, von (x0, y0) nach (x1, y1)
   function bogen(N, s, x0, y0, x1, y1, hoch, dick, la, mass, nr, o = {}) {
     const R = []; const n = 14, k = 9; for (let i = 0; i <= n; i += 1) { const t = i / n, x = misch(x0, x1, t), y = misch(y0, y1, t) + hoch * 4 * t * (1 - t), r = [], d = dick * (1 + 0.5 * (2 * t - 1) ** 2); for (let c = 0; c <= k; c += 1) { const w = c / k * TAU, q = d * (1 + 0.32 * rau3(t * 9 + nr * 3.1, Math.cos(w) * 1.4 + nr) + 0.1 * Math.cos(w * 2)); r.push([x + rau(t * 5 + nr) * 0.8, y + Math.sin(w) * q, s + Math.cos(w) * q * (o.breit || 1.3), Math.sin(w) > 0.4 ? 1 : 0.7, Math.sin(w) > 0.3 ? o.moos || 0 : 0]); } R.push(r); }
-    band(N, R, la, mass, -1, 0);
+    const ab = N.n; band(N, R, la, mass, -1, 0); umStoff(N, ab, R, mass, nr);
   }
+  // Für Bögen und Brücken: Der Stoff läuft um sie herum, nicht an ihnen entlang
+  function umStoff(N, ab, R, mass, nr) { let lang = nr * 0.37, f = ab * 5; for (let i = 0; i < R.length; i += 1) { if (i) lang += Math.hypot(R[i][0][0] - R[i - 1][0][0], R[i][0][1] - R[i - 1][0][1]) / mass; let l = nr * 0.61; for (let c = 0; c < R[i].length; c += 1, f += 5) { if (c) l += Math.hypot(R[i][c][1] - R[i][c - 1][1], R[i][c][2] - R[i][c - 1][2]) / mass; N.f[f + 3] = lang; N.f[f + 4] = -l; } } }
   // Lampe: ein leuchtendes Kästchen. farbe 0 rosa, .2 türkis, .4 bernstein, .6 weissblau, .8 rot, 1 grün
   const leuchte = (N, x0, x1, y0, y1, s0, s1, farbe) => quader(N, x0, x1, y0, y1, s0, s1, 2, 3, { fase: 0, glut: 1, moos: farbe });
 
@@ -756,7 +777,9 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
   function baueRohr(St, R, a, b) {
     const N = St.N, w = St.w, L = LAND[w], n = Math.max(2, Math.ceil((b - a) / 1.6)), reihen = []; R.ab = St.s0;
     for (let r = 0; r <= n; r += 1) { const s = misch(a, b, r / n); kern.rohrBei(R, s, roB); const z = []; for (let i = 0; i <= RINGN; i += 1) { const p = ringPunkt(i, roB.m, roB.g, w, s); z.push([p[0], p[1], s - St.s0, 0.75 + 0.25 * rau(s * 0.3, i), 0]); } reihen.push(z); }
-    const boden = w === 0 ? 0 : w === 3 ? 1 : w === 5 ? 1 : 0; band(N, reihen, boden, L.mass[boden], -1, St.s0);
+    const boden = w === 0 ? 0 : w === 3 ? 1 : w === 5 ? 1 : 0; const ab = N.n; band(N, reihen, boden, L.mass[boden], -1, St.s0);
+    // Der Stoff geht genau auf, damit man am Boden keine Naht sieht
+    { const um = N.f[(ab + RINGN) * 5 + 3], k = Math.max(1, Math.round(um)) / um; for (let i = ab; i < N.n; i += 1) N.f[i * 5 + 3] *= k; }
     // Rippen, und dazwischen Licht: Fackeln, Leuchtkristalle oder Neonringe
     const sch = w === 3 || w === 5 ? 12 : 14, D = (k) => halbBreit(roB.g, k);
     for (let s = Math.ceil(a / sch) * sch; s < b; s += sch) { const k = Math.round(s / sch); if (s > R.s0 + 3 && s < R.s1 - 4 && (w === 0 ? k % 3 === 0 : w === 3 || w === 5 || k % 2 === 0)) reif(N, R, w, s, w === 0 ? 1.5 : 0.9, 0.7, 2); }
@@ -790,7 +813,9 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
   // Die offenen Strecken
   // ---------------------------------------------------------------------------
   // bild(St, bogenbild, x, y, s, hoehe, art, licht, toenung): Bilder quer zur Strecke
-  function bildDazu(St, i, x, y, s, h, art = 0, licht = 0, f = null, spiegel = false) { const b = h * seite(LAND[St.w].name, i); St.B.push(x, y, s - St.s0, streu(s * 3.7 + x), spiegel ? -b : b, h, i, art, f ? f[0] : 1, f ? f[1] : 1, f ? f[2] : 1, licht); }
+  // Vor einem Tier am Ufer wächst nichts, was es verdeckt
+  const verdeckt = (x, s) => LANDK.gaeste.some((g) => g.platz && s > g.s - 17 && s < g.s + 1.5 && Math.abs(x - g.platz * (1 - (g.s - s) / 50)) < 2.6 + g.h * 0.42);
+  function bildDazu(St, i, x, y, s, h, art = 0, licht = 0, f = null, spiegel = false) { if (art === 0 && y < 4 && verdeckt(x, s)) return; const b = h * seite(LAND[St.w].name, i); St.B.push(x, y, s - St.s0, streu(s * 3.7 + x), spiegel ? -b : b, h, i, art, f ? f[0] : 1, f ? f[1] : 1, f ? f[2] : 1, licht); }
   function reihenBis(St, schritt, kette) { const n = Math.max(2, Math.ceil(St.lang / schritt)), R = []; for (let r = 0; r <= n; r += 1) { const s = St.s0 + St.lang * r / n; R.push(kette(s).map((p) => { p.splice(2, 0, s - St.s0); return p; })); } return R; }
   function ebene(St, halb, y = 0) { const N = St.Bo, n = Math.ceil(St.lang / 4), C = 9; const ab = N.n; for (let r = 0; r <= n; r += 1) for (let c = 0; c <= C; c += 1) { const t = c / C * 2 - 1; N.p(t * halb, y, St.lang * r / n, Math.abs(t), 0, 0, 1, 0, 1); } for (let r = 0; r < n; r += 1) for (let c = 0; c < C; c += 1) { const a = ab + r * (C + 1) + c; N.q(a, a + 1, a + C + 2, a + C + 1); } }
   // Ein Fall: Er folgt dem Fels hinunter und läuft über das Ufer ins Wasser.
@@ -916,7 +941,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
   // ---------------------------------------------------------------------------
   // Jedes hat drei Teile: unten, oben und was fest steht. Unten und oben werden
   // beim Zeichnen verschoben (Kolben, Lift). Was man sieht, ist, was zählt: Die
-  // Kante der Lücke liegt genau auf lo und hi.
+  // Kanten liegen genau dort, wo die Regeln sie haben.
   const TOR = [
     // Tempel: Säulen aus gemeisselten Blöcken, gehalten von einem Portal
     { teil(N, h, y0, y1, dir) { const M = 5.2, d = h.s1 - h.s0, e = dir > 0 ? y1 : y1; const a = Math.min(y0, y1), b = Math.max(y0, y1), l = 1.15; quader(N, -2.55, 2.55, dir > 0 ? a : b - (b - a), dir > 0 ? Math.max(a, b - l) : b, 0.18, d - 0.18, 2, M, { fase: 0.16, aoU: dir > 0 ? 0.6 : 0.9, du: h.nr * 0.37, ohne: [] }); quader(N, -3.05, 3.05, dir > 0 ? e - l : e, dir > 0 ? e : e + l, -0.12, d + 0.12, 2, M, { fase: 0.24, du: h.nr * 0.61, moos: dir > 0 ? 0.35 : 0 }); if (dir > 0) quader(N, -3.4, 3.4, -2, 0.7, -0.5, d + 0.5, 2, M, { fase: 0.3, moos: 0.5 }); },
@@ -946,19 +971,76 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
     else if (w === 5) { quader(N, -6.8, 6.8, dir > 0 ? a : a + 1.2, dir > 0 ? b - 1.2 : b, 0.4, l - 0.4, 0, M[0], { fase: 0.3, du: h.nr * 0.3 }); const n = Math.max(1, Math.round(l / 7)); for (let i = 0; i < n; i += 1) quader(N, -7.2, 7.2, dir > 0 ? b - 1.2 : a, dir > 0 ? b : a + 1.2, l * i / n + 0.05, l * (i + 1) / n - 0.05, 2, M[2], { fase: 0.22, du: i * 0.4 }); }
     else { const n = Math.max(3, Math.round(l / 1.15)); for (let j = 0; j <= n; j += 1) for (let i = -4; i <= 4; i += 1) { const x = i * 1.15 + (j % 2) * 0.57, k = streu(h.nr * 3 + i * 7 + j * 1.3), nah = Math.abs(x) < 1.8; prisma(N, x, 0.6 + j * (l - 1.2) / n, 0.69, 6, dir > 0 ? Math.max(a, b - 9) : Math.min(b, a + 9), dir > 0 ? b - (nah ? 0 : 0.2 + 1.8 * k) : a + (nah ? 0 : 0.2 + 1.8 * k), 2, 6, { dreh: Math.PI / 6, du: k }); } if (b - a > 9) quader(N, -4.6, 4.6, dir > 0 ? a : a + 8.6, dir > 0 ? b - 8.6 : b, 0.3, l - 0.3, 0, M[0], { fase: 0.4 }); }
   }
-  function balkenTeil(N, h) {
-    const w = h.w, d = h.s1 - h.s0, M = LAND[w].mass, a = h.a, b = h.b, m = (a + b) / 2, z = (k) => streu(h.nr * 6.1 + k * 2.9);
-    if (w === 1) { quader(N, -21, 21, a + 0.25, b - 0.25, 0.3, d - 0.3, 0, 6, { fase: 0.5, du: z(1) }); for (let i = -7; i <= 7; i += 1) { const x = i * 1.35, r = 0.5 + 0.3 * z(i + 9); prisma(N, x, d * (0.35 + 0.3 * z(i + 30)), r, 6, m, Math.abs(i) < 2 ? b : b - 0.1 + 0.8 * z(i + 40) * (Math.abs(i) > 2 ? 1 : 0), 2, 5, { spitze: 0.3, glut: 0.07, nx: Math.abs(i) < 2 ? 0 : (z(i + 50) - 0.5) * 0.3 }); prisma(N, x + 0.6, d * (0.35 + 0.3 * z(i + 60)), r, 6, m, Math.abs(i) < 2 ? a : a + 0.1 - 0.8 * z(i + 70) * (Math.abs(i) > 2 ? 1 : 0), 2, 5, { spitze: 0.3, glut: 0.07 }); } for (let i = -9; i <= 9; i += 1) { const x = i * 1.25 + (z(i + 80) - 0.5) * 0.7, auf = z(i + 90) < 0.5 ? 1 : -1, l = (b - a) * (0.2 + 0.26 * z(i + 100)), r = 0.24 + 0.24 * z(i + 110); prisma(N, x, 0.45, r, 6, m - auf * l * 0.35, m + auf * l, 2, 5, { spitze: r * 1.7, ns: -0.55 - 0.4 * z(i + 120), nx: (z(i + 130) - 0.5) * 0.7, dreh: z(i) * 3, glut: 0.1 }); } }
-    else if (w === 2) { for (let i = 0; i < 9; i += 1) { const x = -21 + i * 4.7; quader(N, x, x + 4.6, a + (i === 4 ? 0 : 0.25 * z(i)), b - (i === 4 ? 0 : 0.25 * z(i + 9)), 0.15 * z(i + 3), d - 0.15 * z(i + 5), 2, 7, { fase: 0.4, du: z(i) }); } }
-    else if (w === 3) { quader(N, -17, 17, a + 0.45, b - 0.45, 0.25, d - 0.25, 0, M[0] * 0.42, { fase: 0.15, du: z(1), dv: z(2) }); quader(N, -17, 17, a, a + 0.5, 0, d, 2, M[2], { fase: 0.12 }); quader(N, -17, 17, b - 0.5, b, 0, d, 2, M[2], { fase: 0.12 }); leuchte(N, -15, 15, a + 0.5, a + 0.62, -0.06, 0.04, z(4) < 0.5 ? 0.4 : 0.2); }
-    else if (w === 4) { quader(N, -20, 20, a + 0.1, b - 0.1, 0.4, d - 0.4, 0, 8, { fase: 0.4 }); for (let i = 0; i < 25; i += 1) for (const g of [0, 1]) { const x = -13 + i * 1.08; prisma(N, x, 0.5 + g * (d - 1), 0.62, 6, a, b - (Math.abs(x) < 1.4 ? 0 : 0.3 * z(i)), 2, 6, { dreh: 0, du: z(i) }); } }
-    else { quader(N, -15, 15, a + 0.3, b - 0.3, 0.4, d - 0.4, 0, 9, { fase: 0.3, du: z(1) }); for (let i = -2; i <= 2; i += 1) quader(N, i * 5 - 1.6, i * 5 + 1.6, a, b, 0, d, 2, 8.5, { fase: 0.3, du: z(i + 5) }); for (const g of [-1, 1]) leuchte(N, g * 9.6 - 1, g * 9.6 + 1, m - 0.08, m + 0.08, 0.3, 0.42, 0.4); }
+  // Balken liegen quer über der Strecke, je Welt in ihrem Stoff. Reicht einer bis
+  // zum Boden, ist er eine Mauer, reicht er bis oben, hängt er herab.
+  function balkenTeil(N, h, a, b, j) {
+    const w = h.w, d = h.s1 - h.s0, M = LAND[w].mass, m = (a + b) / 2, steht = a < 0, haengt = b > 30, hoch = b - a, z = (k) => streu(h.nr * 6.1 + j * 31.7 + k * 2.9), lang = d > 8, sn = lang ? Math.max(3, Math.round(d / 3.4)) : 1;
+    if (w === 0) {
+      if (natur(h)) bruecke(N, a, b, d, h.nr + j * 40, { moos: 1 });
+      else {
+        // Behauener Stein mit einem Sims an jeder Kante, an der man vorbeifliegt
+        quader(N, -12.4, 12.4, a + (steht ? 0 : 0.3), b - (haengt ? 0 : 0.3), 0.22, d - 0.22, 2, M[2], { fase: 0.16, aoU: steht ? 0.55 : 0.9, du: z(1), dv: z(2) });
+        const l = Math.min(0.95, hoch * 0.34); for (let i = -2; i <= 2; i += 1) { const x = i * 5, k = 0.06 * z(i + 9); if (!haengt) quader(N, x - 2.48, x + 2.48, b - l, b, -0.12 + k, d + 0.12 - k, 2, M[2], { fase: 0.2, du: z(i + 3), moos: 0.4 }); if (!steht) quader(N, x - 2.48, x + 2.48, a, a + l, -0.1 + k, d + 0.1 - k, 2, M[2], { fase: 0.2, du: z(i + 5) }); }
+        if (steht) quader(N, -13, 13, -2, 0.8, -0.6, d + 0.6, 2, M[2], { fase: 0.3, moos: 0.6 });
+      }
+    } else if (w === 1) {
+      // Der Balken selbst ist ein einziger Kristallstock: hell vor der dunklen Grotte
+      const n = lang ? sn : 1; for (let i = -8; i <= 8; i += 1) for (let q = 0; q < n; q += 1) { const x = i * 4.7, k = i === 0 ? 0 : 0.35, v = 0.5 * z(i + 15 + q * 3); quader(N, x - 2.4, x + 2.4, a + (steht ? 0 : 0.12 + k * z(i + 4 + q)), b - (haengt ? 0 : 0.12 + k * z(i + 24 + q)), 0.2 + (q ? 0 : v), d * (q + 1) / n - 0.2, 2, 6, { fase: 0.45, glut: 0.05, du: z(i + 1 + q), dv: z(2 + i) }); }
+      // Kristalle wachsen aus jeder freien Kante und aus der Stirn
+      for (const g of [-1, 1]) if (g < 0 ? !steht : !haengt) for (let i = -8; i <= 8; i += 1) for (let q = 0; q < sn; q += 1) { const x = i * 1.3 + (q % 2) * 0.6, r = 0.5 + 0.32 * z(i * 3 + g + q * 7), nah = Math.abs(x) < 2.4, e = g > 0 ? b : a, tief = Math.min(hoch * 0.5, 2.6); prisma(N, x, d * (q + 0.3 + 0.4 * z(i + 30 + g * 9 + q)) / sn, r, 6, e - g * tief, nah ? e : e + g * (1.1 * z(i + 40 + g * 20 + q) - 0.1), 2, 5, { spitze: 0.35, glut: 0.09, nx: nah ? 0 : (z(i + 50 + g) - 0.5) * 0.35 }); }
+      const u = steht ? Math.max(a, 0.5) : a, o = haengt ? Math.min(b, 26) : b, reihen = Math.max(1, Math.round((o - u) / 4)); for (let q = 0; q < reihen; q += 1) for (let i = -6; i <= 6; i += 1) { const l1 = Math.min((o - u) / reihen, 4), y0 = misch(u, o, (q + 0.5) / reihen) + (z(i + 70 + q * 3) - 0.5) * l1 * 0.3, auf = z(i + 90 + q * 23) < 0.5 ? 1 : -1, l = l1 * (0.18 + 0.2 * z(i + 100 + q * 19)), r = 0.3 + 0.34 * z(i + 110 + q * 5), x = i * 1.9 + (z(i + 80 + q * 13) - 0.5) * 1.4; prisma(N, x, 0.5, r, 6, y0 - auf * l * 0.35, y0 + auf * l, 2, 5, { spitze: r * 1.7, ns: -0.5 - 0.5 * z(i + 120 + q), nx: (z(i + 130 + q) - 0.5) * 0.9, glut: 0.14 }); }
+    } else if (w === 2) {
+      const n = Math.max(1, Math.round(hoch / 3.3)); for (let q = 0; q < n; q += 1) for (let i = 0; i < 11; i += 1) { const x = -25.8 + i * 4.7 + (q % 2) * 2.35, mitte = x < 1.4 && x + 4.6 > -1.4, k = z(i + q * 17), u = misch(a, b, q / n), o = misch(a, b, (q + 1) / n); quader(N, x, x + 4.62, u + (q || mitte ? 0 : 0.35 * k), o - (q < n - 1 || mitte ? 0 : 0.35 * z(i + 9 + q)), 0.3 * z(i + 3 + q * 7), d - 0.3 * z(i + 5 + q * 11), 2, 7, { fase: 0.36, du: k, dv: z(i + q) }); }
+      // Schnee liegt obenauf, unten hängen Zapfen neben der Bahn
+      if (!haengt) for (let i = -2; i <= 2; i += 1) quader(N, i * 9.4 - 4.7, i * 9.4 + 4.7, b - 0.5, b + (i ? 0.16 * z(i + 40) : 0), -0.14 - 0.1 * z(i + 44), d + 0.14, 1, 11, { fase: 0.2, du: z(i + 48) });
+      if (!steht) for (let i = 0; i < 16; i += 1) { const x = (i % 2 ? 1 : -1) * (2.6 + 0.75 * i * 0.9 + z(i) * 0.5), l = 0.5 + 1.1 * z(i + 60); prisma(N, x, 0.4 + 0.5 * z(i + 70), 0.26, 6, a + 0.5, a - l, 2, 5, { spitze: l * 0.9 }); }
+    } else if (w === 3) {
+      // Eine Brücke zwischen den Häusern, mit Fenstern; ist sie dünn, ein Stahlträger
+      const dick = hoch > 3.4, l = Math.min(0.62, hoch * 0.3); quader(N, -17, 17, a + (steht ? 0 : l * 0.9), b - (haengt ? 0 : l * 0.9), 0.25, d - 0.25, 1, M[1] * 0.75, { fase: 0.12, du: z(1), dv: z(2) }); if (dick) { const u = steht ? 0.6 : a + l + 0.5, o = haengt ? 27 : b - l - 0.5, n = Math.max(1, Math.round((o - u) / 3.1)); for (let q = 0; q < n; q += 1) for (let i = -3; i <= 2; i += 1) { const y = misch(u, o, (q + 0.5) / n), hh = Math.min(1.05, (o - u) / n * 0.36), x = i * 6.4 + 3.2; quader(N, Math.max(-16.8, x - 2.7), Math.min(16.8, x + 2.7), y - hh, y + hh, 0.12, 0.5, 0, M[0] * 0.8, { fase: 0.05, du: z(i + q * 7), dv: z(q + 3) }); } }
+      for (const g of [-1, 1]) if (g < 0 ? !steht : !haengt) { const u = g > 0 ? b - l : a; quader(N, -17.2, 17.2, u, u + l, 0, d, 2, M[2], { fase: 0.12, du: z(4 + g) }); const f = (h.nr + j) % 2 ? 0 : 0.2, y = g > 0 ? b - l - 0.13 : a + l + 0.02; leuchte(N, -15, 15, y, y + 0.12, 0.08, 0.2, f); }
+      if (dick) for (let i = -2; i <= 2; i += 1) quader(N, i * 6.4 - 0.32, i * 6.4 + 0.32, a + (steht ? 0 : 0.05), b - (haengt ? 0 : 0.05), 0.04, d - 0.04, 1, 6, { fase: 0.1 });
+    } else if (w === 4) {
+      quader(N, -20, 20, a + (steht ? 0 : 0.1), b - (haengt ? 0 : 0.1), 0.4, d - 0.4, 0, 8, { fase: 0.4 });
+      for (let i = 0; i < 25; i += 1) for (let g = 0; g <= (lang ? sn : 1); g += 1) { const x = -13 + i * 1.08 + (g % 2 && lang ? 0.54 : 0), nah = Math.abs(x) < 1.6, u = g === 0 ? a : Math.max(a, b - 2.5), y = 0.5 + g * (d - 1) / (lang ? sn : 1); if (haengt) prisma(N, x, y, 0.62, 6, b, a + (nah ? 0 : 0.5 * z(i + g * 30)), 2, 6, { dreh: 0, du: z(i) }); else prisma(N, x, y, 0.62, 6, lang ? u : a, b - (nah ? 0 : 0.45 * z(i + g * 30)), 2, 6, { dreh: 0, du: z(i) }); }
+    } else {
+      quader(N, -15, 15, a + (steht ? 0 : 0.3), b - (haengt ? 0 : 0.3), 0.4, d - 0.4, 0, 9, { fase: 0.3, du: z(1), dv: z(2) });
+      const l = Math.min(1.3, hoch * 0.42); if (hoch > 3) for (const g of [-1, 1]) { if (g < 0 ? !steht : !haengt) for (let q = 0; q < sn; q += 1) for (let i = -2; i <= 2; i += 1) quader(N, i * 5.9 - 2.8, i * 5.9 + 2.8, g > 0 ? b - l : a, g > 0 ? b : a + l, d * q / sn, d * (q + 1) / sn - (lang ? 0.08 : 0), 2, 8.5, { fase: 0.28, du: z(i + 5 + q) }); }
+      else for (let i = -2; i <= 2; i += 1) quader(N, i * 5.9 - 2.4, i * 5.9 + 2.4, a, b, 0, d, 2, 8.5, { fase: 0.3, du: z(i + 5) });
+      for (const g of [-1, 1]) leuchte(N, g * 9.6 - 1, g * 9.6 + 1, m - 0.08, m + 0.08, 0.3, 0.42, 0.4);
+    }
   }
+  // Jede dritte Mauer im Dschungel ist gewachsen, die andern sind gebaut
+  const natur = (h) => h.w === 0 && (h.n > 1 ? h.nr % 2 : h.nr % 3 === 1);
+  // Eine Felsbrücke: in der Mitte gerade, wo man fliegt, nach aussen wird sie dicker
+  function bruecke(N, a, b, d, nr, o) {
+    const R = [], n = 34, k = 14, st = a < 0, ha = b > 30; for (let i = 0; i <= n; i += 1) {
+      const x = -24 + 48 * i / n, u = Math.max(0, Math.abs(x) - 2.4), y0 = st ? a : a - 0.016 * u * u - 0.9 * rau(x * 0.6 + nr * 3.1) * Math.min(1, u / 2), y1 = ha ? b : b + 0.004 * u * u + 0.7 * rau(x * 0.7 + nr * 5.3) * Math.min(1, u / 2), r = [];
+      for (let c = 0; c <= k; c += 1) { const w = c / k * TAU, co = Math.cos(w), si = Math.sin(w), e = 1 - 0.1 * Math.abs(rau3(x * 0.5 + si * 2, co * 1.3 + nr)), q = 0.5 + 0.7 * Math.abs(rau3(x * 0.35 + nr, co * 2 + si * 2.7)) * Math.min(1, u / 3), zs = Math.sign(co) * Math.sqrt(Math.abs(co)), zy = Math.sign(si) * Math.sqrt(Math.abs(si)); r.push([x, (y0 + y1) / 2 + zy * (y1 - y0) / 2 * (Math.abs(zy) > 0.8 ? 1 - 0.02 * (1 - e) : e), d / 2 + zs * (d / 2 + (zs < 0 ? q * 0.5 : 0)) * e, si > 0.4 ? 1 : 0.72, si > 0.6 ? o.moos : 0]); } R.push(r);
+    }
+    const ab = N.n; band(N, R, 0, 7, -1, 0); umStoff(N, ab, R, 8, nr);
+  }
+  // Woran Balken hängen, die nicht bis in die Wände reichen, und woran sie gleiten
+  const pfeilerHoch = (h) => Math.max(...[h.b, h.n > 1 ? h.d : 0].map((y) => (y > 30 ? 25 : y)));
+  function balkenHalt(N, h) {
+    const d = h.s1 - h.s0, l = Math.min(d, 4), oben = pfeilerHoch(h);
+    if (h.w === 0 && !natur(h)) for (const g of [-1, 1]) { quader(N, g * 11.6 - 1.35, g * 11.6 + 1.35, -2, oben + 1.4, -0.45, l + 0.45, 2, 5.2, { fase: 0.22, aoU: 0.6, du: g + h.nr * 0.3 }); quader(N, g * 11.6 - 1.75, g * 11.6 + 1.75, oben + 1.2, oben + 2.3, -0.8, l + 0.8, 2, 5.2, { fase: 0.25, moos: 0.6 }); quader(N, g * 11.6 - 1.8, g * 11.6 + 1.8, -2, 1.6, -0.9, l + 0.9, 2, 5.2, { fase: 0.25, moos: 0.6 }); }
+    else if (h.w === 3 && h.hub) for (const g of [-1, 1]) { quader(N, g * 15.4 - 0.8, g * 15.4 + 0.8, -2, 29, -0.7, -0.05, 2, 6.5, { fase: 0.12 }); leuchte(N, g * 14.5 - 0.06, g * 14.5 + 0.06, 2, 27, -0.6, -0.5, 0.6); }
+    else if (h.w === 5) for (const g of [-1, 1]) { quader(N, g * 15.6 - 1.6, g * 15.6 + 1.6, -1, 28, -0.5, l + 0.5, 0, 9, { fase: 0.35, du: h.nr * 0.27 + g }); leuchte(N, g * 14.8 - 0.12, g * 14.8 + 0.12, 3, 25, -0.58, -0.5, h.hub ? 0.4 : 0.6); }
+  }
+  // Farn und Blüten auf dem Sims, Lianen vor der Stirn – alles neben der Bahn
+  function balkenBilder(h, dazu) {
+    if (h.w !== 0) return; for (const [a, b] of [[h.a, h.b], [h.c, h.d]].slice(0, h.n)) {
+      const z = (k) => streu(h.nr * 4.3 + b + k * 2.1); if (b < 24) for (let i = 0; i < 5; i += 1) { const g = i % 2 ? 1 : -1, x = g * (3.6 + 1.9 * i * 0.9 + z(i)); dazu([3, 4, 3, 8, 3][i], x, b - 0.15, h.s0 + 0.5 + z(i + 5), 1.7 + 1.5 * z(i + 9), 0, 0); }
+      const o = Math.min(b, 26), l = o - Math.max(a, 0); for (let i = 0; i < 6; i += 1) { const g = i % 2 ? 1 : -1, hh = Math.min(l * 0.82, 2 + 2.6 * z(i + 20)), x = g * (2.9 + 1.55 * i + z(i + 25)); dazu(6, x, o - 0.02, h.s0 - 0.75, hh, 1, 0); }
+    }
+  }
+  // Wo ein Balken gezeichnet anfängt und aufhört: Steht er oder hängt er, geht er weiter
+  const balkenVon = (h, a) => (a < 0 ? -2.5 - Math.abs(h.hub) : a), balkenBis = (h, b) => (b > 24 ? 30.5 + Math.abs(h.hub) : b);
   function torNetz(h) {
-    const N = new Netz(), T = TOR[h.w], r = {}, zus = Math.max(h.weit, Math.abs(h.hub)) + 1; let ab = 0; const zu = (n) => { r[n] = [ab, N.i.length - ab]; ab = N.i.length; };
-    if (h.art === "balken") { balkenTeil(N, h); zu("fest"); r.unten = r.oben = [0, 0]; }
-    else if (h.art === "schacht") { schachtTeil(N, h, -1.5, h.lo, 1); zu("unten"); schachtTeil(N, h, Math.max(27, h.hi + 4), h.hi, -1); zu("oben"); r.fest = [0, 0]; }
-    else { T.teil(N, h, -2 - (h.hub || h.weit ? zus : 0), h.lo, 1); zu("unten"); T.teil(N, h, T.oben + (h.hub || h.weit ? zus : 0), h.hi, -1); zu("oben"); T.fest(N, h); zu("fest"); }
+    const N = new Netz(), T = TOR[h.w], r = {}, zus = h.weit ? h.weit + 1 : 0; let ab = 0; const zu = (n) => { r[n] = [ab, N.i.length - ab]; ab = N.i.length; };
+    if (h.n) { balkenTeil(N, h, balkenVon(h, h.a), balkenBis(h, h.b), 0); zu("unten"); if (h.n > 1) balkenTeil(N, h, balkenVon(h, h.c), balkenBis(h, h.d), 1); zu("oben"); balkenHalt(N, h); zu("fest"); }
+    else if (h.art === "schacht") { schachtTeil(N, h, -1.5, h.lo, 1); zu("unten"); schachtTeil(N, h, Math.max(27, h.hi + 4), h.hi, -1); zu("oben"); zu("fest"); }
+    else { T.teil(N, h, -2 - zus, h.lo, 1); zu("unten"); T.teil(N, h, T.oben + zus, h.hi, -1); zu("oben"); T.fest(N, h); zu("fest"); }
     return { N, r };
   }
   function baueTor(h) { const { N, r } = torNetz(h), a = netzAufKarte(N); a.r = r; a.h = h; return a; }
@@ -996,7 +1078,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
   function baueStueck(P) {
     const St = { nr: P.nr, w: P.w, A: P.A, s0: P.s0, s1: P.s1, lang: P.s1 - P.s0, offen: P.offen, N: new Netz(), Bo: new Netz(), Fa: new Netz(), B: [], lampen: [], gischt: [], flammen: [] };
     if (P.offen) { GELAENDE[P.w](St); if (P.mund) baueMund(St, P.R); } else baueRohr(St, P.R, P.s0, P.s1);
-    if (P.offen && TOR[P.w].bilder) for (const h of LANDK.W.H) if (h.s0 >= P.s0 && h.s0 < P.s1 && h.art === "tor") TOR[P.w].bilder(St, h, (i, x, y, s, g, art, li) => bildDazu(St, i, x, y, s, g, art, li));
+    if (P.offen) for (const h of LANDK.W.H) if (h.s0 >= P.s0 && h.s0 < P.s1) { const dazu = (i, x, y, s, g, art, li) => bildDazu(St, i, x, y, s, g, art, li); if (h.n) balkenBilder(h, dazu); else if (h.art === "tor") TOR[P.w].bilder?.(St, h, dazu); }
     const r = { nr: P.nr, w: P.w, A: P.A, s0: P.s0, s1: P.s1, offen: P.offen, lampen: St.lampen, gischt: St.gischt, flammen: St.flammen, netz: netzAufKarte(St.N), boden: St.Bo.n ? netzAufKarte(St.Bo) : null, fall: St.Fa.n ? netzAufKarte(St.Fa) : null, bilder: null };
     if (St.B.length) r.bilder = bilderAufKarte(new Float32Array(St.B)); return r;
   }
@@ -1020,27 +1102,33 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
   // Nur fürs Auge: Sie stehen oder fliegen neben der Strecke, nie im Weg.
   // bogen: g = Gästebogen, w = Bogen der Welt; ort(t, s) gibt x, y, s
   function gaesteFuer(A) {
-    const L = LANDK.gaeste, w = A.w, l = A.r0 - A.s0, z = (k) => streu(A.nr * 17.3 + k * 5.9 + BAHN.saat), da = (o) => L.push({ w, nr: A.nr, saat: z(L.length), licht: 0, art: 2, ...o });
+    const L = LANDK.gaeste, w = A.w, l = A.r0 - A.s0, z = (k) => streu(A.nr * 17.3 + k * 5.9 + BAHN.saat), da = (o) => { const n = { w, nr: A.nr, saat: z(L.length), licht: 0, art: 2, ...o }; if (n.art > 3 && w < 3) { const q = n.ort(0, 60); if (q[1] < 2) n.platz = q[0]; } L.push(n); };
     const g = z(1) < 0.5 ? -1 : 1;
+    // Es gibt nur, was in die Welt gehört
     if (w === 0) {
-      da({ bogen: "g", bild: 0, h: 15, s: A.s0 + l * (0.34 + 0.12 * z(2)), art: 4, ort: (t) => [-g * 13.2, -0.9 + Math.sin(t * 0.8) * 0.12, 0] });
-      da({ bogen: "g", bild: 7, h: 5.4, s: A.s0 + l * (0.72 + 0.1 * z(3)), art: 5, ort: (t) => [g * 7.2, -0.35 + Math.sin(t * 1.6) * 0.18, 0] });
+      da({ bogen: "g", bild: 0, h: 15, s: A.s0 + l * (0.34 + 0.1 * z(2)), art: 4, ort: (t) => [-g * 13.2, -0.9 + Math.sin(t * 0.8) * 0.12, 0] });
+      da({ bogen: "g", bild: 8, h: 7.4, s: A.s0 + l * (0.6 + 0.08 * z(3)), art: 4, ort: () => [g * 10.8, 0.1, 0], spiegel: g > 0 });
+      da({ bogen: "g", bild: 9, h: 8.4, s: A.s0 + l * (0.82 + 0.08 * z(4)), art: 4, ort: () => [-g * 11.4, 0.1, 0], spiegel: g > 0 });
+      for (let i = 0; i < 2; i += 1) da({ bogen: "g", bild: 7, h: 6.5, s: A.s0 + l * (0.5 + 0.28 * i), ort: (t, d) => { const u = klemm(1.25 - d / 130, 0, 2); return [(i ? -1 : 1) * (38 - 58 * u), 30 - 3 * u + Math.sin(t * 0.9 + i) * 0.8, 22]; }, spiegel: !i });
       for (let k = 0; k < 2; k += 1) for (let i = 0; i < 7; i += 1) da({ bogen: "g", bild: 1, flug: 2, h: 1.9, s: A.s0 + l * (0.12 + 0.42 * k + 0.1 * z(5 + k)), ort: (t, d) => { const u = klemm(1.2 - d / 95, 0, 2.2), q = k ? -1 : 1; return [q * (24 - 46 * u) + (i % 3) * 2.4, 13 + 6 * u + (i % 2) * 2.2 + Math.sin(t * 2 + i) * 0.5, (i - 3) * 2.6]; }, spiegel: k > 0 });
+      // Tukane sitzen auf den Pfeilern der Tempel
+      let n = 0; for (const h of LANDK.W.H) if (h.s0 > A.s0 && h.s0 < A.r0 && h.n && !natur(h) && (n += 1) % 2) { const q = z(n + 40) < 0.5 ? -1 : 1, y = pfeilerHoch(h) + 1.95; da({ bogen: "g", bild: 11, h: 2.7, s: h.s0 + 1, art: 5, ort: () => [q * 11.4, y, 0], spiegel: q < 0 }); }
     } else if (w === 1) {
-      for (let k = 0; k < 9; k += 1) da({ bogen: "g", bild: 3, h: 2.6 + 2.6 * z(k + 5), s: A.s0 + l * (0.12 + 0.09 * k + 0.05 * z(k)), art: 4, licht: 1.6, ort: (t) => [(k % 2 ? 1 : -1) * (6.2 + 4 * z(k + 20)), 6 + 12 * z(k + 30) + Math.sin(t * 0.7 + k) * 1.4, 0] });
-      da({ bogen: "g", bild: 4, h: 3.6, s: A.s0 + l * (0.3 + 0.2 * z(2)), art: 5, licht: 0.35, ort: () => [g * 9.4, 0.7, 0] });
+      for (let k = 0; k < 9; k += 1) da({ bogen: "g", bild: 3, falter: 1, h: 1.2 + 0.9 * z(k + 5), s: A.s0 + l * (0.12 + 0.09 * k + 0.05 * z(k)), licht: 0.7, ort: (t) => [(k % 2 ? 1 : -1) * (6.4 + 4 * z(k + 20)) + Math.sin(t * 1.3 + k * 2) * 0.9, 6 + 12 * z(k + 30) + Math.sin(t * 1.9 + k) * 1.1, Math.sin(t * 0.8 + k) * 1.5] });
+      for (let k = 0; k < 2; k += 1) for (let i = 0; i < 8; i += 1) da({ bogen: "g", bild: 4, falter: 2, h: 1.15 + 0.4 * z(i + 50), s: A.s0 + l * (0.24 + 0.4 * k + 0.1 * z(8 + k)), licht: 0.55, ort: (t, d) => { const u = klemm(1.25 - d / 90, 0, 2.2), q = k ? -1 : 1; return [q * (21 - 40 * u) + (i % 4) * 2.1 + Math.sin(t * 3 + i * 2) * 0.6, 20 - 3 * u + (i % 3) * 1.9 + Math.sin(t * 4.1 + i) * 0.6, (i - 4) * 2.4]; }, spiegel: k > 0 });
     } else if (w === 2) {
-      da({ bogen: "g", bild: 5, h: 6.4, s: A.s0 + l * (0.42 + 0.1 * z(2)), art: 5, licht: 0.1, ort: () => [g * 11.4, 0.4, 0] }); da({ bogen: "g", bild: 6, h: 2.3, s: A.s0 + l * (0.16 + 0.08 * z(3)), art: 5, licht: 0.1, ort: () => [-g * 8.4, 0, 0] }); da({ bogen: "g", bild: 6, h: 2.1, s: A.s0 + l * (0.18 + 0.08 * z(3)), art: 5, licht: 0.1, ort: () => [-g * 11, 0.5, 0], spiegel: true });
+      da({ bogen: "g", bild: 5, h: 8.6, s: A.s0 + l * (0.42 + 0.1 * z(2)), art: 4, licht: 0.1, ort: () => [g * 12.6, 0.1, 0], spiegel: g > 0 }); da({ bogen: "g", bild: 5, h: 5, s: A.s0 + l * (0.44 + 0.1 * z(2)), art: 4, licht: 0.1, ort: () => [g * 10.6, 0.1, 0], spiegel: g > 0 });
+      da({ bogen: "g", bild: 6, h: 2.3, s: A.s0 + l * (0.16 + 0.08 * z(3)), art: 5, licht: 0.1, ort: () => [-g * 8.4, 0, 0] }); da({ bogen: "g", bild: 6, h: 2.1, s: A.s0 + l * (0.18 + 0.08 * z(3)), art: 5, licht: 0.1, ort: () => [-g * 11, 0.5, 0], spiegel: true });
+      da({ bogen: "g", bild: 10, h: 2.4, s: A.s0 + l * (0.3 + 0.06 * z(6)), art: 5, licht: 0.1, ort: () => [-g * 8, 0.1, 0], spiegel: g > 0 }); da({ bogen: "g", bild: 10, h: 2.2, s: A.s0 + l * (0.88 + 0.05 * z(7)), art: 5, licht: 0.1, ort: () => [-g * 8.6, 0.1, 0], spiegel: g > 0 });
       da({ bogen: "w", bild: 7, h: 3.8, s: A.s0 + l * (0.66 + 0.08 * z(4)), art: 4, ort: () => [-g * 10.6, 0.2, 0] }); da({ bogen: "w", bild: 8, h: 4.2, s: A.s0 + l * (0.8 + 0.06 * z(5)), art: 4, ort: () => [g * 11.6, 0.4, 0] });
     } else if (w === 3) {
       da({ bogen: "w", bild: 6, h: 11, s: A.s0 + l * 0.35, art: 2, licht: 0.9, ort: (t, d) => [g * (22 - 0.05 * d), 33 + Math.sin(t * 0.5), 60 - 0.35 * (150 - d)] });
-      da({ bogen: "g", bild: 8, h: 7, s: A.s0 + l * (0.6 + 0.1 * z(2)), art: 2, licht: 1.1, ort: (t, d) => [-g * (9 + 4 * Math.sin(d * 0.03)), 15 + 4 * Math.sin(t * 1.1), 0] });
       for (let k = 0; k < 5; k += 1) da({ bogen: "w", bild: 5, h: 1.5, s: A.s0 + l * (0.1 + 0.18 * k), art: 2, licht: 0.5, ort: (t) => [(k % 2 ? 1 : -1) * (6.6 + 2 * z(k)), 12 + 9 * z(k + 7) + Math.sin(t * 2.2 + k) * 0.5, Math.sin(t * 0.6 + k) * 4] });
     } else if (w === 4) {
       da({ bogen: "w", bild: 8, h: 13, s: A.s0 + l * (0.3 + 0.1 * z(2)), art: 3, licht: 0.4, ort: (t, d) => [g * (7 + 0.09 * d) + Math.sin(t * 0.9) * 2, 26 - 0.02 * d + Math.sin(t * 1.4) * 1.5, -0.4 * (120 - d)] });
       da({ bogen: "w", bild: 6, h: 7.5, s: A.s0 + l * (0.52 + 0.08 * z(3)), art: 4, licht: 0.35, ort: () => [-g * 12.6, 0.9, 0] }); da({ bogen: "w", bild: 7, h: 9, s: A.s0 + l * (0.78 + 0.06 * z(4)), art: 4, licht: 0.35, ort: () => [g * 13.4, 0.9, 0] });
     } else {
-      da({ bogen: "w", bild: 7, h: 4.6, s: A.s0 + l * (0.3 + 0.12 * z(2)), art: 5, licht: 0.15, ort: (t) => [g * 9.4, 15 + Math.sin(t * 0.6) * 1.2, 0] }); da({ bogen: "w", bild: 6, h: 3.4, s: A.s0 + l * (0.14 + 0.08 * z(3)), art: 5, licht: 0.15, ort: (t) => [-g * 8.6, 13 + Math.sin(t * 0.7) * 1.2, 0] });
+      da({ bogen: "w", bild: 6, h: 3.4, s: A.s0 + l * (0.14 + 0.08 * z(3)), art: 5, licht: 0.15, ort: (t) => [-g * 8.6, 13 + Math.sin(t * 0.7) * 1.2, 0] });
       da({ bogen: "w", bild: 1, h: 7, s: A.s0 + l * 0.55, art: 2, licht: 0.1, ort: (t, d) => [g * (46 - 0.42 * (170 - d)), 31 + 0.03 * d, 30] }); for (let k = 0; k < 3; k += 1) da({ bogen: "w", bild: 5, h: 3.4, s: A.s0 + l * (0.22 + 0.27 * k), art: 5, licht: 0.3, ort: (t) => [(k % 2 ? -1 : 1) * (9.6 + z(k)), 9 + 8 * z(k + 4) + Math.sin(t * 0.5 + k), 0] });
     }
   }
@@ -1124,11 +1212,11 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
   const RK = { s: 0, h: 11, vy: 0, v: 28, nick: 0, roll: 0, rolle: 0, schub: 0, dehn: 1, weg: 0, ruder: 0, Dr: new Float32Array(9), x: 0, y: 0, z: 0, spur: [], spurN: 0 };
   function spurDazu(s, h) { RK.spur.push(s, h); if (RK.spur.length > 480) RK.spur.splice(0, 160); }
   function spurBei(s, sonst) { const p = RK.spur; for (let i = p.length - 2; i >= 2; i -= 2) if (p[i - 2] <= s) { const a = p[i - 2], b = p[i]; return b > a ? misch(p[i - 1], p[i + 1], klemm((s - a) / (b - a), 0, 1)) : p[i + 1]; } return p.length ? p[1] : sonst; }
-  const sz = { lo: 0, hi: 0, a: 0, b: 0 }, rz = { m: 0, g: 0 };
+  const sz = { lo: 0, hi: 0, a: 0, b: 0, c: 0, d: 0, r: 0 }, rz = { m: 0, g: 0 };
   // Der freie Raum für die Kamera: Sie fliegt selbst durch jede Lücke
   function freiRaum(S, sc, h, aus) {
     aus[0] = 0.7; aus[1] = 60; const W = S.W;
-    for (let i = Math.max(0, S.hi - 3); i < W.H.length; i += 1) { const g = W.H[i]; if (g.s0 > sc + 14) break; if (g.s1 < sc - 3) continue; kern.stellung(g, S.s, sz); const d = g.s0 > sc ? g.s0 - sc : sc > g.s1 ? sc - g.s1 : 0, k = Math.max(0, d - 1.5) * 0.55; if (g.art === "balken") { if (h > (sz.a + sz.b) / 2) aus[0] = Math.max(aus[0], sz.b + 0.35 - k); else aus[1] = Math.min(aus[1], sz.a - 0.35 + k); } else { aus[0] = Math.max(aus[0], sz.lo + 0.35 - k); aus[1] = Math.min(aus[1], sz.hi - 0.35 + k); } }
+    for (let i = Math.max(0, S.hi - 3); i < W.H.length; i += 1) { const g = W.H[i]; if (g.s0 > sc + 14) break; if (g.s1 < sc - 3) continue; kern.stellung(g, S.s, sz); const d = g.s0 > sc ? g.s0 - sc : sc > g.s1 ? sc - g.s1 : 0, k = Math.max(0, d - 1.5) * 0.55; if (g.n) for (let j = 0; j < g.n; j += 1) { const a = j ? sz.c : sz.a, b = j ? sz.d : sz.b; if (a < 0 || b < K.DACH && h > (a + b) / 2) aus[0] = Math.max(aus[0], b + 0.35 - k); else aus[1] = Math.min(aus[1], a - 0.35 + k); } else { aus[0] = Math.max(aus[0], sz.lo + 0.35 - k); aus[1] = Math.min(aus[1], sz.hi - 0.35 + k); } }
     for (let i = Math.max(0, S.ri - 1); i <= S.ri; i += 1) { const R = W.R[i]; if (!R || R.s0 > sc + 14 || R.s1 < sc) continue; const k = Math.max(0, R.s0 - sc - 1.5) * 0.55; kern.rohrBei(R, klemm(sc, R.s0, R.s1), rz); aus[0] = Math.max(aus[0], rz.m - rz.g / 2 + 0.45 - k); aus[1] = Math.min(aus[1], rz.m + rz.g / 2 - 0.45 + k); }
     return aus;
   }
@@ -1139,7 +1227,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
     CAM.hs = CAM.neu ? ziel : CAM.hs + (ziel - CAM.hs) * (1 - Math.exp(-dt * 13)); CAM.h = klemm(CAM.hs, fr[0], Math.max(fr[0], fr[1])); CAM.hs = misch(CAM.hs, CAM.h, 0.5);
     const kr = kruemmung(Math.max(0, CAM.s + 18)), rollZ = klemm(-kr * 17, -0.16, 0.16); CAM.roll = CAM.neu ? rollZ : CAM.roll + (rollZ - CAM.roll) * (1 - Math.exp(-dt * 3)); CAM.quer = klemm(-kr * 90, -0.6, 0.6);
     const a = ortBei(CAM.s, oA), psi = psiBei(Math.max(0, CAM.s)); CAM.x = a.x + Math.cos(psi) * CAM.quer; CAM.y = a.y + CAM.h; CAM.z = a.z - Math.sin(psi) * CAM.quer; const b = ortBei(CAM.s + 25, oB), dx = b.x - a.x, dz = b.z - a.z, dy = b.y - a.y; CAM.gier = Math.atan2(dx, dz);
-    const nz = Math.atan2(dy, 25) * 0.85 - (L.hoch ? 0.045 : 0.075) + klemm((RK.h - CAM.h + 1.4) * 0.024, -0.09, 0.09); CAM.nick = CAM.neu ? nz : CAM.nick + (nz - CAM.nick) * (1 - Math.exp(-dt * 9)); CAM.neu = false;
+    const nz = Math.atan2(dy, 25) * 0.85 - (L.hoch ? 0.045 : 0.075) + klemm((RK.h - CAM.h + 1.4) * 0.024, -0.09, 0.09); CAM.nick = CAM.neu ? nz : CAM.nick + (nz - CAM.nick) * (1 - Math.exp(-dt * 9)); dunstTakt(S, dt); CAM.neu = false;
     let g = CAM.gier, n = CAM.nick, r = CAM.roll; if (CAM.ruck > 0.001) { const t = state.echt || state.zeit, k = CAM.ruck; g += Math.sin(t * 61) * 0.017 * k; n += Math.sin(t * 73 + 1) * 0.02 * k; r += Math.sin(t * 47 + 2) * 0.03 * k; }
     const cg = Math.cos(g), sg = Math.sin(g), cn = Math.cos(n), sn = Math.sin(n), cr = Math.cos(r), sr = Math.sin(r), K9 = CAM.K; const rx = cg, rzz = -sg, ux = -sn * sg, uy = cn, uz = -sn * cg;
     K9[0] = rx * cr + ux * sr; K9[1] = uy * sr; K9[2] = rzz * cr + uz * sr; K9[3] = ux * cr - rx * sr; K9[4] = uy * cr; K9[5] = uz * cr - rzz * sr; K9[6] = cn * sg; K9[7] = sn; K9[8] = cn * cg;
@@ -1182,27 +1270,27 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
     gl.uniformMatrix4fv(u.uLM ?? null, false, D.LM); gl.uniform4fv(u.uFlamme ?? null, D.flamme); gl.uniform4fv(u.uKegel ?? null, D.kegel); return u;
   }
   function umfeldAn(u, U, A, offen = false) {
-    const gl = B.gl, l = U.l, T = texVon(U.w); an(1, T.himmel); gl.uniform4fv(u.uHim ?? null, U.him); gl.uniform4f(u.uNebel ?? null, l.nebel[0], l.nebel[1], 1 + U.blitz, 0); gl.uniform3fv(u.uSonne ?? null, U.sonne); gl.uniform3fv(u.uSonneF ?? null, U.sonneF); gl.uniform3fv(u.uObenF ?? null, U.oben); gl.uniform3fv(u.uUntenF ?? null, U.unten); gl.uniform3fv(u.uRohrF ?? null, l.rohr); if (offen) gl.uniform2f(u.uRohr ?? null, 1e6, 1e6 + 99); else gl.uniform2f(u.uRohr ?? null, A.r0 - CAM.basis, A.s1 - CAM.basis); gl.uniform1f(u.uSchK ?? null, D.sp > 0 && D.schAn === U.w ? l.schatten : 0); return T;
+    const gl = B.gl, l = U.l, T = texVon(U.w); an(1, T.himmel); gl.uniform4fv(u.uHim ?? null, U.him); gl.uniform4f(u.uNebel ?? null, l.nebel[0], l.nebel[1], 1 + U.blitz, 0); gl.uniform3fv(u.uSonne ?? null, U.sonne); gl.uniform3fv(u.uSonneF ?? null, U.sonneF); gl.uniform3fv(u.uObenF ?? null, U.oben); gl.uniform3fv(u.uUntenF ?? null, U.unten); gl.uniform3fv(u.uRohrF ?? null, LAND[A.w].rohr); if (offen) gl.uniform2f(u.uRohr ?? null, 1e6, 1e6 + 99); else gl.uniform2f(u.uRohr ?? null, A.r0 - CAM.basis, A.s1 - CAM.basis); gl.uniform1f(u.uSchK ?? null, D.sp > 0 && D.schAn === U.w ? l.schatten : 0); return T;
   }
   function lampenAn(u) { B.gl.uniform4fv(u.uLP ?? null, LP); B.gl.uniform3fv(u.uLF ?? null, LF); }
   const male = (a, ab = 0, n = a.n) => { if (n > 0) { const gl = B.gl; gl.bindVertexArray(a.vao); gl.drawElements(gl.TRIANGLES, n, a.art, ab * a.byte); } };
   // Die Stücke in Sicht, vorn zuerst
   function sichtbar(bis) {
     const l = []; for (const s of LANDK.stuecke.values()) { if (s.s1 < CAM.s - 6 || s.s0 > CAM.s + bis) continue;
-      // Die nächste Welt sieht man erst aus der Röhre, die Röhre erst von nahem
-      if (s.offen && s.s0 > 0 && s.A.nr > 0 && CAM.s < s.A.s0 - vorRohr(s.A)) continue; if (!s.offen && s.s0 > s.A.r0 + 70 && CAM.s < s.A.r0 - 40) continue; l.push(s); }
+      // Die nächste Welt sieht man erst, wenn sich der Dunst im Ausgang lichtet
+      if (s.offen && s.A.nr > 0 && CAM.s < s.A.s0 - DUNST[0]) continue; l.push(s); }
     return l.sort((a, b) => a.s0 - b.s0);
   }
-  const vorRohr = (A) => { const w = LANDK.W.A[A.nr - 1]; return w ? w.s1 - w.r0 - 2 : 0; };
   const toreVon = (st) => { const l = []; for (const t of LANDK.tore.values()) if (t.h.s0 >= st.s0 && t.h.s0 < st.s1) l.push(t); return l; };
   function torMalen(u, t, S) {
     const gl = B.gl, h = t.h; gl.uniform1f(u.uAb ?? null, h.s0 - CAM.basis); if (!h.weit && !h.hub) { male(t); return; }
-    kern.stellung(h, S.aus ? S.s : RK.s, sz); if (t.r.fest[1]) male(t, t.r.fest[0], t.r.fest[1]); gl.uniform1f(u.uHub ?? null, sz.lo - h.lo); male(t, t.r.unten[0], t.r.unten[1]); gl.uniform1f(u.uHub ?? null, sz.hi - h.hi); male(t, t.r.oben[0], t.r.oben[1]); gl.uniform1f(u.uHub ?? null, 0);
+    kern.stellung(h, S.aus ? S.s : RK.s, sz); if (t.r.fest[1]) male(t, t.r.fest[0], t.r.fest[1]); gl.uniform1f(u.uHub ?? null, h.n ? sz.r : sz.lo - h.lo); male(t, t.r.unten[0], t.r.unten[1]); gl.uniform1f(u.uHub ?? null, h.n ? sz.r : sz.hi - h.hi); male(t, t.r.oben[0], t.r.oben[1]); gl.uniform1f(u.uHub ?? null, 0);
   }
   function weltMalen(l, S, einfach) {
     const gl = B.gl; let P = null, u = null, w = null; for (const st of l) {
       const fern = einfach || (guete.einfach && st.s0 > CAM.s + 60) || st.s0 > CAM.s + 190, Q = fern ? B.P.weltE : B.P.welt; if (Q !== P) { P = Q; u = kopf(P); w = null; gl.uniform1f(u.uRelief ?? null, 1); }
-      const key = st.A.nr * 2 + (st.offen ? 1 : 0); if (w !== key) { w = key; const T = umfeldAn(u, umfeld(st.w, st.A.runde), st.A, st.offen); an(0, T.stoff, gl.TEXTURE_2D_ARRAY); gl.uniform4fv(u.uStoff ?? null, LAND[st.w].stoffF ||= new Float32Array(LAND[st.w].stoff.flat())); }
+      // Zum Ausgang einer Röhre scheint schon die nächste Welt herein
+      const N = !st.offen && st.s1 > st.A.s1 - 25 && LANDK.W.A[st.A.nr + 1] || st.A, key = st.A.nr * 3 + (st.offen ? 0 : N === st.A ? 1 : 2); if (w !== key) { w = key; umfeldAn(u, umfeld(N.w, N.runde), st.A, st.offen); an(0, texVon(st.w).stoff, gl.TEXTURE_2D_ARRAY); gl.uniform4fv(u.uStoff ?? null, LAND[st.w].stoffF ||= new Float32Array(LAND[st.w].stoff.flat())); }
       lampenFuer(st.s0, st.s1); lampenAn(u); gl.uniform1f(u.uAb ?? null, st.s0 - CAM.basis); male(st.netz); for (const t of toreVon(st)) torMalen(u, t, S);
     }
   }
@@ -1211,7 +1299,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
     const gl = B.gl, u = kopf(B.P.bild); gl.uniform1f(u.uHart ?? null, hart ? 1 : 0); let w = null;
     for (const st of l) { if (!st.bilder) continue; const T = texVon(st.w); if (w !== st.A) { w = st.A; umfeldAn(u, umfeld(st.w, st.A.runde), st.A, true); an(0, T.bilder); gl.uniform4fv(u.uUV, uvF(LAND[st.w].name)); } lampenFuer(st.s0, st.s1); lampenAn(u); gl.uniform1f(u.uAb, st.s0 - CAM.basis); gl.bindVertexArray(st.bilder.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, st.bilder.n); }
     if (!B.gaeste) return; const A = LANDK.W.A[0]; void A; const fach = [[], [], []], welten = new Set(l.filter((x) => x.offen).map((x) => x.A.nr)); let wA = -1, wB = -1;
-    for (const g of LANDK.gaeste) { const d = g.s - CAM.s; if (d < -90 || d > 330 || !welten.has(g.nr)) continue; const o = g.ort(state.zeit, g.s - RK.s), s = g.s + o[2]; if (s < CAM.s + 0.5 || s > CAM.s + 390) continue; let b = g.bild; if (g.flug) b = Math.sin(state.zeit * 15 + g.saat * 9) > 0 ? 1 : 2; const n = g.bogen === "g" ? "gaeste" : LAND[g.w].name, br = g.h * seite(n, b); let q = 0; if (g.bogen === "w") { if (wA < 0 || wA === g.nr) { wA = g.nr; q = 1; } else { wB = g.nr; q = 2; } } fach[q].push(o[0], o[1], s - CAM.basis, g.saat, g.spiegel ? -br : br, g.h, b, g.art, 1, 1, 1, g.licht || 0); }
+    for (const g of LANDK.gaeste) { const d = g.s - CAM.s; if (d < -90 || d > 330 || !welten.has(g.nr)) continue; const o = g.ort(state.zeit, g.s - RK.s), s = g.s + o[2]; if (s < CAM.s + 0.5 || s > CAM.s + 390) continue; let b = g.bild; if (g.flug) b = Math.sin(state.zeit * 15 + g.saat * 9) > 0 ? 1 : 2; const n = g.bogen === "g" ? "gaeste" : LAND[g.w].name, br = g.h * seite(n, b) * (g.falter ? 0.5 + 0.5 * Math.abs(Math.sin(state.zeit * (g.falter > 1 ? 13 : 6) + g.saat * 9)) : 1); let q = 0; if (g.bogen === "w") { if (wA < 0 || wA === g.nr) { wA = g.nr; q = 1; } else { wB = g.nr; q = 2; } } fach[q].push(o[0], o[1], s - CAM.basis, g.saat, g.spiegel ? -br : br, g.h, b, g.art, 1, 1, 1, g.licht || 0); }
     fach.forEach((f, i) => { if (!f.length) return; const A2 = LANDK.W.A[i === 1 ? wA : i === 2 ? wB : l[0].A.nr], T = texVon(A2.w); umfeldAn(u, umfeld(A2.w, A2.runde), A2); lampenFuer(CAM.s + 10, CAM.s + 80); lampenAn(u); an(0, i ? T.bilder : B.gaeste); gl.uniform4fv(u.uUV, uvF(i ? LAND[A2.w].name : "gaeste")); gl.uniform1f(u.uAb, 0); const p = bilderAufKarte(new Float32Array(f), B.gaesteB[i]); gl.bindVertexArray(p.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, p.n); });
   }
   function raketeMalen(P, U, A) {
@@ -1227,15 +1315,32 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
   }
   function faelleMalen(l) { const gl = B.gl; let u = null, w = null; for (const st of l) { if (!st.fall) continue; if (!u) { u = kopf(B.P.fall); an(3, B.welle); } if (w !== st.A) { w = st.A; umfeldAn(u, umfeld(st.w, st.A.runde), st.A, true); } gl.uniform1f(u.uAb, st.s0 - CAM.basis); male(st.fall); } }
   function staubMalen(U, A) {
-    const st = U.l.staub, gl = B.gl, u = kopf(B.P.staub), drin = stufe(A.r0 - 30, A.r0, CAM.s) * (1 - stufe(A.s1 - 40, A.s1 - 4, CAM.s)), n = Math.round(st.zahl * (1 - drin * 0.8) * (guete.einfach ? 0.6 : 1)); if (n < 1) return;
+    const st = U.l.staub, gl = B.gl, u = kopf(B.P.staub), hier = 1 - stufe(A.r0 - 30, A.r0 + 25, CAM.s) + stufe(A.s1 - 60, A.s1 - 4, CAM.s), n = Math.round(st.zahl * hier * (guete.einfach ? 0.6 : 1)); if (n < 1) return;
     gl.uniform4f(u.uSt, st.gross, st.fall, st.wind, st.lang); gl.uniform4f(u.uSt2, state.endet ? 0.01 : RK.v / 46, CAM.s % 64, 34, 26); gl.uniform3f(u.uKam, 0, CAM.h, CAM.s - CAM.basis); gl.uniform4f(u.uFa, ...st.farbe, st.licht); gl.bindVertexArray(B.leer); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+  }
+  // Der Ausgang der Röhre: Von weitem leuchtet er in der Farbe der nächsten Welt
+  // und deckt alles zu; auf den letzten Metern (DUNST) lichtet er sich. Dahinter
+  // wechseln Himmel und Land, ohne dass man es sieht.
+  const DUNST = [100, 40], DU = { a: 1, m: 0, s: 1e9, key: "", vao: null, vb: null, d: new Float32Array((RINGN + 2) * 2) };
+  function schleierBauen() { const gl = B.gl; DU.key = ""; DU.vao = gl.createVertexArray(); DU.vb = gl.createBuffer(); gl.bindVertexArray(DU.vao); gl.bindBuffer(gl.ARRAY_BUFFER, DU.vb); gl.bufferData(gl.ARRAY_BUFFER, DU.d.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); }
+  function dunstTakt(S, dt) {
+    const A = S.W.A[S.ai], N = S.W.A[S.ai + 1], d = A.s1 - CAM.s, da = !N || Boolean(B.welt[N.w]?.da), ziel = da || d < 25 ? weich((d - DUNST[1]) / (DUNST[0] - DUNST[1])) : 1;
+    DU.a = CAM.neu ? ziel : Math.max(ziel, DU.a - dt * 2); DU.m = CAM.neu || d > 400 ? (da ? 0 : 1) : klemm(DU.m + (da ? -dt : dt) * 2, 0, 1);
+  }
+  // Er hängt am Ende dessen, was von der Röhre schon dasteht
+  function dunstOrt(l, A) {
+    DU.s = 1e9; let s = 0; for (const st of l) if (!st.offen && st.A === A) s = Math.max(s, st.s1); if (!s || DU.a < 0.004) return; DU.s = s - 0.15; const key = `${A.nr} ${s} ${BAHN.saat}`; if (key === DU.key) return; DU.key = key;
+    kern.rohrBei(LANDK.W.R[A.nr], DU.s, roB); const d = DU.d; d[0] = 0; d[1] = roB.m; for (let i = 0; i <= RINGN; i += 1) { const p = ringPunkt(i, roB.m, roB.g, A.w, DU.s, 0.15); d[i * 2 + 2] = p[0]; d[i * 2 + 3] = p[1]; } const gl = B.gl; gl.bindBuffer(gl.ARRAY_BUFFER, DU.vb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d);
+  }
+  function dunstMalen(N) {
+    if (DU.s > 1e8 || DU.s < CAM.s) return; const gl = B.gl, u = kopf(B.P.schleier), U = umfeld(N.w, N.runde), l = U.l; an(1, texVon(N.w).himmel); gl.uniform4fv(u.uHim ?? null, U.him); gl.uniform4f(u.uNebel ?? null, l.nebel[0], l.nebel[1], 1, 0); gl.uniform3fv(u.uRohrF ?? null, l.rohr); gl.uniform4f(u.uFa ?? null, U.oben[0], U.oben[1], U.oben[2], DU.m); gl.uniform1f(u.uDicht ?? null, DU.a); gl.uniform1f(u.uAb ?? null, DU.s - CAM.basis); gl.bindVertexArray(DU.vao); gl.drawArrays(gl.TRIANGLE_FAN, 0, RINGN + 2);
   }
   function glanzMalen() { if (!glZahl) return; const gl = B.gl; const u = kopf(B.P.glanz); an(3, B.welle); void u; gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, glZahl); }
   // Der Feuerstrahl: von der Düse nach hinten, bei Schub lang und hell
   const WEISSGELB = [3.4, 2.5, 1.35], ORANGE = [2.6, 0.95, 0.2], ROTGLUT = [1.3, 0.22, 0.05], BLAU = [0.35, 0.7, 2.2];
   function strahlMalen(l) {
     glZahl = 0; const z = state.zeit;
-    for (const st of l) for (const g of st.gischt) { const d = g.s - CAM.s; if (d < 2 || d > 190) continue; for (let i = 0; i < 5; i += 1) { const k = (z * (g.art ? 0.35 : 0.6) + i / 5 + streu(g.s + i)) % 1, w = streu(g.s * 3 + i) * TAU; punkt(g.x + Math.cos(w) * g.r * (0.6 + k), g.y + 0.3 + k * (g.art ? 3.2 : 2), g.s + Math.sin(w) * g.r * (0.6 + k), g.r * (0.6 + k * 1.1), g.art ? [1.5, 0.35, 0.05] : [0.85, 0.95, 1.0], (1 - k) * Math.min(1, k * 6) * (g.art ? 0.25 : 0.34), g.art ? 0 : 1); } }
+    for (const st of l) for (const g of st.gischt) { const d = g.s - CAM.s; if (d < 2 || d > 190) continue; for (let i = 0; i < 5; i += 1) { const k = (z * (g.art ? 0.35 : 0.6) + i / 5 + streu(g.s + i)) % 1, w = streu(g.s * 3 + i) * TAU; punkt(g.x + Math.cos(w) * g.r * (0.6 + k), g.y + 0.3 + k * (g.art ? 3.2 : 2), g.s + Math.sin(w) * g.r * (0.6 + k), g.r * (0.6 + k * 1.1), g.art ? [1.5, 0.35, 0.05] : [0.85, 0.95, 1.0], (g.s > DU.s ? 1 - DU.a : 1) * (1 - k) * Math.min(1, k * 6) * (g.art ? 0.25 : 0.34), g.art ? 0 : 1); } }
     for (const st of l) for (const g of st.flammen) { const d = g.s - CAM.s; if (d < 1 || d > 120) continue; punkt(g.x, g.y + 0.25, g.s, 0.85, [1.2, 0.42, 0.08], 0.34, 0); for (let i = 0; i < 4; i += 1) { const k = (z * 1.5 + i / 4 + g.s) % 1; punkt(g.x + Math.sin(z * 9 + i * 2 + g.s) * 0.05, g.y + k * 0.75, g.s, 0.24 * (1 - k * 0.6), k < 0.35 ? WEISSGELB : ORANGE, 0.75 * (1 - k), 2, 0, 0.1, 0); } }
     if (!WRACK) {
       const D9 = RK.Dr, kippt = -RK.ruder * 1.1, L0 = (0.55 + 2.1 * RK.schub) * (0.93 + 0.07 * Math.sin(z * 71)), psi = psiBei(Math.max(0, RK.s)), c = Math.cos(psi), s = Math.sin(psi), y0 = Math.sin(kippt), z0 = -Math.cos(kippt); const w = [D9[3] * y0 + D9[6] * z0, D9[4] * y0 + D9[7] * z0, D9[5] * y0 + D9[8] * z0], q = [w[0] * c - w[2] * s, w[1], w[0] * s + w[2] * c];
@@ -1258,24 +1363,24 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
   }
   const SOG = [0, 0.5, 0.5, 1];
   function zeichnen() {
-    const gl = B.gl, S = lauf(); if (!gl || B.weg || !S || !bereit || !LANDK.W) return; const Z = flaechen(), A = LANDK.W.A[S.ai], im = CAM.s > A.r0 + 4 && LANDK.W.A[S.ai + 1], AH = im ? LANDK.W.A[S.ai + 1] : A, U = umfeld(A.w, A.runde), UH = umfeld(AH.w, AH.runde), sicht = sichtbar(SICHT); if (!sicht.length) return;
-    U.blitz = UH.blitz = 0; if (A.w === 4 && !im) U.blitz = Math.pow(Math.max(0, Math.sin(state.zeit * 0.83) * Math.sin(state.zeit * 2.31 + 1)), 24) * (Math.sin(state.zeit * 47) > -0.2 ? 1.2 : 0.2);
+    const gl = B.gl, S = lauf(); if (!gl || B.weg || !S || !bereit || !LANDK.W) return; const Z = flaechen(), A = LANDK.W.A[S.ai], im = CAM.s > A.r0 + 4 && LANDK.W.A[S.ai + 1], AH = im ? LANDK.W.A[S.ai + 1] : A, NA = LANDK.W.A[S.ai + 1] || A, UA = umfeld(A.w, A.runde), UH = umfeld(AH.w, AH.runde), UN = umfeld(NA.w, NA.runde), U = RK.s > (A.r0 + A.s1) / 2 ? UN : UA, ueber = klemm((RK.s - A.s1 + 34) / 34, 0, 1), sicht = sichtbar(SICHT); if (!sicht.length) return;
+    U.blitz = UH.blitz = 0; dunstOrt(sicht, A); if (A.w === 4 && !im) U.blitz = Math.pow(Math.max(0, Math.sin(state.zeit * 0.83) * Math.sin(state.zeit * 2.31 + 1)), 24) * (Math.sin(state.zeit * 47) > -0.2 ? 1.2 : 0.2);
     lampenAlle.length = 0; for (const s of sicht) for (const p of s.lampen) lampenAlle.push(p); D.flamme = WRACK ? [WRACKO.h, WRACKO.s - CAM.basis, WRACKO.licht, 0] : [RK.h - 0.1, RK.s - 1.5 - CAM.basis, (0.55 + 1.1 * RK.schub) * (0.92 + 0.08 * Math.sin(state.zeit * 63)), 0];
-    D.kegel = [RK.h, RK.s + 1.2 - CAM.basis, WRACK ? 0 : U.l.schein, RK.vy / RK.v * 0.7]; strahlMalen(sicht);
+    D.kegel = [RK.h, RK.s + 1.2 - CAM.basis, WRACK ? 0 : misch(UA.l.schein, UN.l.schein, ueber), RK.vy / RK.v * 0.7]; strahlMalen(sicht);
     an(2, B.sch.t); an(3, B.welle); an(4, null); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); D.sp = 1; an(2, null); schattenMalen(sicht, S, U); an(2, B.sch.t);
     // Was sich im Boden spiegelt
     const nass = sicht.find((x) => x.offen && x.boden), spiegelt = Boolean(nass) && [0, 1, 3].includes(LAND[nass.w].boden) && nass.s0 < CAM.s + 90 && !guete.ohneSpiegel; if (spiegelt) {
-      D.sp = -1; { const o = ortBei(RK.s, oA); D.spY = 2 * (o.y - CAM.y); } D.ziel = Z.spiegel; gl.bindFramebuffer(gl.FRAMEBUFFER, Z.spiegel.f); gl.viewport(0, 0, Z.spiegel.w, Z.spiegel.h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const nah = sicht.filter((x) => x.s0 < CAM.s + (B.handy ? 130 : 220)); weltMalen(nah, S, true); bilderMalen(nah, S, true); raketeMalen(B.P.rakete, U, A); himmelMalen(UH); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(GLB.vao); glanzMalen(); gl.depthMask(true); gl.disable(gl.BLEND); D.sp = 1;
+      D.sp = -1; { const o = ortBei(RK.s, oA); D.spY = 2 * (o.y - CAM.y); } D.ziel = Z.spiegel; gl.bindFramebuffer(gl.FRAMEBUFFER, Z.spiegel.f); gl.viewport(0, 0, Z.spiegel.w, Z.spiegel.h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const nah = sicht.filter((x) => x.s0 < CAM.s + (B.handy ? 130 : 220)); weltMalen(nah, S, true); bilderMalen(nah, S, true); raketeMalen(B.P.rakete, U, A); himmelMalen(UH); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); dunstMalen(NA); gl.bindVertexArray(GLB.vao); glanzMalen(); gl.depthMask(true); gl.disable(gl.BLEND); D.sp = 1;
     }
     an(4, Z.spiegel.t); D.ziel = Z.bild; gl.bindFramebuffer(gl.FRAMEBUFFER, Z.bild.f); gl.viewport(0, 0, Z.w, Z.h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     raketeMalen(B.P.rakete, U, A); weltMalen(sicht, S, false); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); bilderMalen(sicht, S, false); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); bodenMalen(sicht, spiegelt); himmelMalen(UH);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); faelleMalen(sicht); staubMalen(im ? UH : U, A); gl.bindVertexArray(GLB.vao); glanzMalen(); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); faelleMalen(sicht); dunstMalen(NA); staubMalen(U, A); gl.bindVertexArray(GLB.vao); glanzMalen(); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, Z.bild.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, Z.glatt.f); gl.blitFramebuffer(0, 0, Z.w, Z.h, 0, 0, Z.w, Z.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
     // Überstrahlen, Tempo am Rand, Farbe
     gl.bindVertexArray(B.leer); const zug = (P, ziel, quelle, x, y) => { const u = nimm(P).u; an(0, quelle.t); gl.bindFramebuffer(gl.FRAMEBUFFER, ziel.f); gl.viewport(0, 0, ziel.w, ziel.h); gl.uniform2f(u.uE ?? null, x, y); gl.drawArrays(gl.TRIANGLES, 0, 3); };
     zug(B.P.hell, Z.a, Z.glatt, 1 / Z.w, 1 / Z.h); zug(B.P.wisch, Z.b, Z.a, 1 / Z.a.w, 0); zug(B.P.wisch, Z.a, Z.b, 0, 1 / Z.a.h); zug(B.P.wisch, Z.d, Z.a, 1.4 / Z.a.w, 1.4 / Z.a.h); zug(B.P.wisch, Z.c, Z.d, 1.3 / Z.d.w, 0); zug(B.P.wisch, Z.d, Z.c, 0, 1.3 / Z.d.h); zug(B.P.wisch, Z.c, Z.d, 2.6 / Z.d.w, 0); zug(B.P.wisch, Z.d, Z.c, 0, 2.6 / Z.d.h);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); const u = nimm(B.P.schluss).u; an(0, Z.glatt.t); an(1, Z.a.t); an(2, Z.d.t); const f = zuWelt(0, RK.h, RK.s + 60), k = CAM.K, vz = f.x * k[6] + f.y * k[7] + f.z * k[8]; SOG[1] = klemm(0.5 + 0.5 * CAM.P[0] * (f.x * k[0] + f.y * k[1] + f.z * k[2]) / vz, 0.2, 0.8); SOG[2] = klemm(0.5 + 0.5 * CAM.P[1] * (f.x * k[3] + f.y * k[4] + f.z * k[5]) / vz, 0.25, 0.75); SOG[3] = L.W / L.H; SOG[0] = ruhig() || state.endet ? 0 : 0.004 + 0.016 * klemm((RK.v - 28) / 28, 0, 1) + 0.035 * RK.rolle; const a = 1 - Math.pow(1 - klemm((CAM.s - A.s1 + 26) / 30, 0, 1), 2), N = LANDK.W.A[S.ai + 1], UN = N ? umfeld(N.w, N.runde) : U;
-    gl.uniform4fv(u.uSog, SOG); gl.uniform4f(u.uBlende, state.blende[0], state.blende[1], state.blende[2], state.blende[3]); gl.uniform4f(u.uGrad, CAM.hell, 1.1, 0.3, 0); gl.uniform3f(u.uTonW, misch(U.ton[0], UN.ton[0], a), misch(U.ton[1], UN.ton[1], a), misch(U.ton[2], UN.ton[2], a)); gl.uniform1f(u.uZeit ?? null, state.zeit % 60); gl.drawArrays(gl.TRIANGLES, 0, 3); an(4, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); const u = nimm(B.P.schluss).u; an(0, Z.glatt.t); an(1, Z.a.t); an(2, Z.d.t); const f = zuWelt(0, RK.h, RK.s + 60), k = CAM.K, vz = f.x * k[6] + f.y * k[7] + f.z * k[8]; SOG[1] = klemm(0.5 + 0.5 * CAM.P[0] * (f.x * k[0] + f.y * k[1] + f.z * k[2]) / vz, 0.2, 0.8); SOG[2] = klemm(0.5 + 0.5 * CAM.P[1] * (f.x * k[3] + f.y * k[4] + f.z * k[5]) / vz, 0.25, 0.75); SOG[3] = L.W / L.H; SOG[0] = ruhig() || state.endet ? 0 : 0.004 + 0.016 * klemm((RK.v - 28) / 28, 0, 1) + 0.035 * RK.rolle; const a = 1 - Math.pow(1 - ueber, 2);
+    gl.uniform4fv(u.uSog, SOG); gl.uniform4f(u.uBlende, state.blende[0], state.blende[1], state.blende[2], state.blende[3]); gl.uniform4f(u.uGrad, CAM.hell, 1.1, 0.3, 0); gl.uniform3f(u.uTonW, misch(UA.ton[0], UN.ton[0], a), misch(UA.ton[1], UN.ton[1], a), misch(UA.ton[2], UN.ton[2], a)); gl.uniform1f(u.uZeit ?? null, state.zeit % 60); gl.drawArrays(gl.TRIANGLES, 0, 3); an(4, null);
   }
 
   // ---------------------------------------------------------------------------
@@ -1558,8 +1663,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "rocketFlight", fassung: "z1", zufall, zuege: true, einheit: "Meter", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "rocketFlight", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z1", zufall }) || null; }
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "rocketFlight", fassung: "z2", zufall, zuege: true, einheit: "Meter", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "rocketFlight", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z2", zufall }) || null; }
   startRun();
   if (B.gl) { ersteBilder = ladeErste().then(geladen); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); }); }
 
@@ -1568,7 +1673,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
   window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
 
   // Die Strecke als Text: die ersten Hindernisse – für die Prüfung «dieselbe Welt».
-  function kursText(n = 40) { const W = state.S.W; while (W.H.length < n) kern.nachlegen(W, W.bis + 1); return W.H.slice(0, n).map((h) => `${h.art} ${h.w} ${h.s0} ${h.lo} ${h.hi} ${h.a} ${h.b} ${h.weit} ${h.hub}`).join("\n"); }
+  function kursText(n = 40) { const W = state.S.W; while (W.H.length < n) kern.nachlegen(W, W.bis + 1); return W.H.slice(0, n).map((h) => `${h.art} ${h.w} ${h.s0} ${h.n} ${h.lo} ${h.hi} ${h.a} ${h.b} ${h.c} ${h.d} ${h.weit} ${h.hub}`).join("\n"); }
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappTunnelflug2 = {
@@ -1576,7 +1681,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
     bereit: () => bereit, fehlt: () => fehlt, land: () => LANDK, wrack: () => WRACK, einAuftrag, weltDa: (w) => Boolean(B.welt[w]?.da), ladeWelt,
     // Ein Bildpunkt lesen erzwingt das Rastern (für Zeitmessungen).
     fertigMalen: () => { const gl = B.gl; if (!gl) return 0; const p = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); return p[0]; },
-    kanten,
+    kanten, dunst: () => DU.a,
     // Der eingebaute Pilot spielt (true, ein Name aus kern.GUETE oder { … }) oder die Hand (false).
     autopilot(an) { state.autopilotArt = typeof an === "string" ? { guete: an } : an && typeof an === "object" ? an : {}; state.autopilot = an ? kern.pilotNeu(state.autopilotArt) : null; },
     halte: (saat) => zufall.halte?.(saat),
