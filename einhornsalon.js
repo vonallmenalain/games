@@ -110,7 +110,7 @@
       g.fillRect(0, 0, c.width, c.height);
     }
     const s = { c, x, y, w, h };
-    if (schichten.size > 70) schichten.delete(schichten.keys().next().value);
+    if (schichten.size > 14) { const [k, alt] = schichten.entries().next().value; alt.c.width = 0; schichten.delete(k); }
     schichten.set(key, s);
     return s;
   }
@@ -187,11 +187,42 @@
   // Das Einhorn
   // ---------------------------------------------------------------------------
   // In Feldpunkten (450 × 420) zeichnen; wer ruft, hat schon verschoben und
-  // vergrössert. was: { fell, haar: [3], huf } sind Deckungen 0 … 1.
-  function koerperMalen(g, t, was = {}) {
+  // vergrössert. was: { fell, haar: [3] } sind Deckungen 0 … 1.
+  function koerperMalen(g, t, was) {
+    const tr = g.getTransform();
+    const bild = tierBild(t, was, Math.hypot(tr.c, tr.d));
+    if (bild) g.drawImage(bild, 0, 0, 450, 420);
+  }
+  // Das gefärbte Tier liegt fertig da und wird nur neu gemalt, wenn sich an
+  // ihm etwas ändert.
+  const tiere = new Map();
+  let tierePunkte = 0;
+  const STUFEN = [0.3, 0.6, 1, 1.4, 2];
+  function tierBild(t, was = {}, scharf = 1) {
+    const art = t.v ? 0 : t.a;
+    if (!da[ARTEN[art]]) return null;
+    const m = STUFEN.find((x) => x >= scharf * 0.94) || 2;
+    const rund = (x) => Math.round((x ?? 1) * 16);
+    const key = [art, m, t.f, t.m, t.h, was.fellFarbe ?? "", rund(was.fell), (was.haar || [1, 1, 1]).map(rund), was.band ? 1 : 0].join();
+    let c = tiere.get(key);
+    if (c) { tiere.delete(key); tiere.set(key, c); return c; }
+    c = W.leinwand(450 * m, 420 * m);
+    const g = c.getContext("2d");
+    g.scale(m, m);
+    koerperRoh(g, t, was);
+    tiere.set(key, c);
+    tierePunkte += c.width * c.height;
+    for (const [k, alt] of tiere) {
+      if (tierePunkte < 9e6 || k === key) break;
+      tierePunkte -= alt.width * alt.height;
+      alt.width = 0;
+      tiere.delete(k);
+    }
+    return c;
+  }
+  function koerperRoh(g, t, was) {
     const art = t.v ? 0 : t.a;
     const b = da[ARTEN[art]];
-    if (!b) return false;
     g.drawImage(b, 0, 0, FW, FH, 0, 0, 450, 420);
     const lege = (s, a) => { if (!s || a <= 0) return; const alt = g.globalAlpha; g.globalAlpha = alt * Math.min(1, a); g.drawImage(s.c, s.x, s.y, s.w, s.h); g.globalAlpha = alt; };
     const fell = was.fellFarbe ?? t.f;
@@ -210,8 +241,7 @@
       if (m1 >= 0) { g.save(); g.beginPath(); g.rect(0, b1 - 2, 200, b2 - b1 + 4); g.clip(); lege(schicht(art, 1, FARBE[m1], SCHWEIF), d[1]); g.restore(); }
       if (m2 >= 0) lege(schicht(art, 1, FARBE[m2], SCHWEIF, [b2 - 10, b2 + 10, 0]), d[2]);
     } else if (m2 >= 0) lege(schicht(art, 1, FARBE[m2], SCHWEIF), d[2]);
-    if (t.h >= 0) lege(schicht(art, 2, FARBE[t.h], HUFE), was.huf ?? 1);
-    return true;
+    if (t.h >= 0) lege(schicht(art, 2, FARBE[t.h], HUFE), 1);
   }
   function schmuckMalen(g, t, orte, gross = 1) {
     const art = t.v ? 0 : t.a;
@@ -755,10 +785,9 @@
         }
         const stueck = (von, bis, zx) => { g.save(); g.beginPath(); g.rect(zx, -20 * k, (bis - von) * k, 460 * k); g.clip(); g.translate(zx - von * k, 0); g.scale(k, k); koerperMalen(g, t, was); g.restore(); };
         // Der Rumpf: ein schmales Stück Bauch, weit auseinandergezogen
-        const lege = (bild, sx, sy, q) => { const alt = g.globalAlpha; g.globalAlpha = q; g.drawImage(bild, sx, sy, 8, 720, x0 - 1, atem * 0.2, x1 - x0 + 2, 360 * k); g.globalAlpha = alt; };
-        lege(b, c * 2 - 4, 0, 1);
-        const fell = was.fellFarbe ?? t.f;
-        if (fell >= 0) { const f = schicht(0, 3, FELL[fell], FELLK); if (f) lege(f.c, c * 2 - 4, 0, was.fell ?? 1); }
+        const kahl = tierBild({ ...t, m: [-1, -1, -1] }, was, 1);
+        const q = kahl.width / 450;
+        g.drawImage(kahl, (c - 2) * q, 0, 4 * q, 360 * q, x0 - 1, atem * 0.2, x1 - x0 + 2, 360 * k);
         if (S.vorne) stueck(c, 450, S.x + c * k); else stueck(0, c, S.x);
       }
       g.restore();
@@ -975,7 +1004,7 @@
           const xx = x + m.karteB - 12;
           const yy = y + m.karteH - 10;
           if (st.w) haken(g, xx, yy, 15);
-          else { const k = 1 + Math.sin(uhr * 7) * 0.1; g.fillStyle = "#fff"; g.beginPath(); g.arc(xx, yy, 25 * k, 0, PI2); g.fill(); g.strokeStyle = F.farbe; g.lineWidth = 3; g.stroke(); ding(g, "sprachrohr", xx, yy, 42 * k, { spiegel: true }); }
+          else { const k = (1 + Math.sin(uhr * 7) * 0.1) * (m.flach ? 0.62 : 1); g.fillStyle = "#fff"; g.beginPath(); g.arc(xx, yy, 25 * k, 0, PI2); g.fill(); g.strokeStyle = F.farbe; g.lineWidth = 3; g.stroke(); ding(g, "sprachrohr", xx, yy, 42 * k, { spiegel: true }); }
         } else if (!m.flach) ding(g, "sprachrohr", x + tg + 2, y + m.karteH - 4, 40 + Math.sin(uhr * 5 + p) * 3, { dreh: -0.2 });
       }
     }
@@ -1307,8 +1336,9 @@
         koerperMalen(g, { ...t, d: [-1, -1, -1, -1], m: [-1, -1, -1] }); g.restore();
       }
       const wo = y - 8;
-      g.drawImage(b, c * 2 - 4, 0, 8, 720, x + c * k - 1, wo, mitte + 2, 360 * k);
-      if (t.f >= 0) { const f = schicht(0, 3, FELL[t.f], FELLK); if (f) g.drawImage(f.c, c * 2 - 4, 0, 8, 720, x + c * k - 1, wo, mitte + 2, 360 * k); }
+      const kahl = tierBild({ ...t, m: [-1, -1, -1] }, {}, 1);
+      const q = kahl.width / 450;
+      g.drawImage(kahl, (c - 2) * q, 0, 4 * q, 360 * q, x + c * k - 1, wo, mitte + 2, 360 * k);
       const stueck = (von, bis, zx) => { g.save(); g.beginPath(); g.rect(zx, wo - 40 * k, (bis - von) * k, 480 * k); g.clip(); g.translate(zx - von * k, wo); g.scale(k, k); koerperMalen(g, t, { band: true }); g.restore(); };
       stueck(0, c, x);
       stueck(c, 450, x + c * k + mitte);
