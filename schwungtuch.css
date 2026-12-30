@@ -1,1 +1,23 @@
 /* Schwungtuch (schwungtuch.js). Die Klassen fangen mit st- an. */
+.st-oben { position: absolute; left: 50%; top: calc(8px + var(--safe-top)); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; max-width: calc(100% - 190px); padding: 5px 16px; border-radius: 30px; background: rgba(255, 248, 234, 0.94); box-shadow: 0 6px 16px rgba(20, 10, 40, 0.3); pointer-events: none; }
+.st-reihe { display: flex; align-items: center; }
+.st-marke { width: 40px; height: 40px; flex: 0 1 auto; min-width: 0; object-fit: contain; filter: grayscale(1) brightness(1.15); opacity: 0.34; }
+.st-marke.ist-an { filter: none; opacity: 1; }
+.st-marke.ist-neu { animation: st-neu 0.6s ease-out; }
+.st-sterne { display: flex; font-size: 27px; line-height: 1; flex: none; }
+.st-stern { position: relative; color: rgba(70, 48, 95, 0.2); }
+.st-voll { position: absolute; inset: 0; color: #ffb81f; text-shadow: 0 1px 0 #a86a00; }
+@keyframes st-neu { 0% { transform: scale(0.4) rotate(-20deg); } 55% { transform: scale(1.5) rotate(8deg); } 100% { transform: none; } }
+@media (max-width: 860px) {
+  .st-oben { gap: 8px; padding: 4px 12px; }
+  .st-marke { width: 32px; height: 32px; }
+  .st-sterne { font-size: 21px; }
+}
+@media (max-width: 520px), (max-height: 520px) {
+  .st-oben { flex-direction: row; gap: 5px; padding: 3px 9px; }
+  .st-marke { width: 22px; height: 22px; }
+  .st-sterne { font-size: 16px; }
+}
+/* Handy hoch: Oben ist zwischen den Knöpfen kein Platz. */
+@media (max-width: 520px) and (orientation: portrait) { .st-oben { top: calc(64px + var(--safe-top)); max-width: calc(100% - 24px); } }
+@media (prefers-reduced-motion: reduce) { .st-marke.ist-neu { animation: none; } }
