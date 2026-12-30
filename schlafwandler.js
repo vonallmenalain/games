@@ -17,7 +17,7 @@
 (() => {
   "use strict";
 
-  const ORT = "bilder/schlafwandler/", STAND = "?v=2";
+  const ORT = "bilder/schlafwandler/", STAND = "?v=3";
 
   // KERN-ANFANG (scripts/check-spiele.mjs und die Schwierigkeitsmessung lesen
   // bis KERN-ENDE und rechnen damit ohne Browser)
@@ -348,35 +348,39 @@
     turm1: ["haeuser2", 0.37207, 0.00601, 0.5332, 0.5012, 440, 1098, 128, 432],
     turm4: ["haeuser2", 0.53809, 0.00601, 0.71387, 0.5012, 480, 1098, 2136, 432],
     haus3: ["haeuser2", 0.00488, 0.51082, 0.88818, 0.98137, 2512, 1088, 104, 264],
-    hahn: ["dach", 0.00488, 0.00401, 0.19189, 0.22997, 440, 648, 2048, 824],
-    dieb: ["dach", 0.19678, 0.00401, 0.35791, 0.19471, 472, 680, 48, 408],
-    f1: ["dach", 0.36279, 0.00401, 0.51709, 0.1883, 632, 920, 64, 296],
-    f2: ["dach", 0.52197, 0.00401, 0.67041, 0.1883, 608, 920, 728, 296],
-    f3: ["dach", 0.67529, 0.00401, 0.82178, 0.1883, 600, 920, 1384, 296],
-    f4: ["dach", 0.82666, 0.00401, 0.979, 0.1883, 624, 920, 2024, 296],
-    oma: ["dach", 0.00488, 0.23397, 0.1499, 0.41787, 424, 656, 568, 440],
-    mann: ["dach", 0.15479, 0.23397, 0.33252, 0.41787, 520, 656, 1568, 432],
-    feger: ["dach", 0.3374, 0.23397, 0.50146, 0.41787, 480, 656, 2192, 416],
-    dame: ["dach", 0.50635, 0.23397, 0.67041, 0.41587, 480, 648, 1064, 440],
-    heu: ["dach", 0.67529, 0.23397, 0.94434, 0.40545, 648, 504, 56, 536],
-    kissen: ["dach", 0.00488, 0.42188, 0.26709, 0.59095, 632, 496, 2032, 552],
-    brunnen: ["dach", 0.27197, 0.42188, 0.51758, 0.58814, 592, 488, 744, 552],
-    hand: ["dach", 0.52246, 0.42188, 0.59277, 0.56971, 400, 1024, 1256, 280],
-    hose: ["dach", 0.59766, 0.42188, 0.82275, 0.56811, 768, 608, 976, 856],
-    markise: ["dach", 0.00488, 0.59495, 0.24561, 0.74079, 704, 520, 1336, 520],
-    laken: ["dach", 0.25049, 0.59495, 0.47314, 0.73918, 760, 600, 72, 848],
-    haken: ["dach", 0.82764, 0.42188, 0.88672, 0.5617, 216, 624, 2320, 144],
-    topf: ["dach", 0.47803, 0.59495, 0.61621, 0.73438, 488, 600, 208, 104],
-    katerSprung: ["dach", 0.62109, 0.59495, 0.79102, 0.72316, 696, 640, 1912, 64],
-    bruecke: ["dach", 0.00488, 0.74479, 0.52051, 0.86338, 1056, 296, 1144, 1016],
-    euleFlug: ["dach", 0.7959, 0.59495, 0.93262, 0.70873, 560, 568, 2024, 752],
-    eule: ["dach", 0.8916, 0.42188, 0.99121, 0.53405, 408, 560, 1472, 768],
-    kater: ["dach", 0.52539, 0.74479, 0.70508, 0.82492, 736, 400, 992, 272],
-    balken: ["dach", 0.00488, 0.86739, 0.49316, 0.94111, 1000, 184, 1176, 488],
-    rolle: ["dach", 0.70996, 0.74479, 0.77344, 0.8125, 288, 376, 2296, 952],
-    tuch: ["dach", 0.77832, 0.74479, 0.98828, 0.79607, 430, 128, 1470, 566],
-    brett: ["dach", 0.49805, 0.86739, 0.83691, 0.91226, 992, 160, 96, 496],
-    laden: ["dach", 0.00488, 0.94511, 0.2002, 0.98237, 1000, 232, 88, 1032],
+    hahn: ["dach", 0.00488, 0.00422, 0.19189, 0.2424, 440, 648, 2048, 824],
+    dieb: ["dach", 0.19678, 0.00422, 0.35791, 0.20524, 472, 680, 48, 408],
+    w1: ["dach", 0.17969, 0.60093, 0.31641, 0.72889, 350, 379, 1001, 941],
+    w2: ["dach", 0.10938, 0.74029, 0.22559, 0.84248, 297, 303, 1531, 787],
+    w3: ["dach", 0.23047, 0.74029, 0.44043, 0.83615, 538, 284, 1455, 952],
+    w4: ["dach", 0.44531, 0.74029, 0.5752, 0.82686, 333, 256, 840, 813],
+    l1: ["dach", 0.91504, 0.44257, 0.98438, 0.56672, 149, 310, 1106, 989],
+    l2: ["dach", 0.56641, 0.86275, 0.64404, 0.93117, 167, 171, 1604, 895],
+    l3: ["dach", 0.85645, 0.74029, 0.9585, 0.81334, 220, 182, 1548, 986],
+    l4: ["dach", 0.76465, 0.74029, 0.85156, 0.81546, 187, 187, 907, 846],
+    oma: ["dach", 0.36279, 0.00422, 0.50781, 0.19806, 424, 656, 568, 440],
+    mann: ["dach", 0.5127, 0.00422, 0.69043, 0.19806, 520, 656, 1568, 432],
+    feger: ["dach", 0.69531, 0.00422, 0.85938, 0.19806, 480, 656, 2192, 416],
+    dame: ["dach", 0.00488, 0.24662, 0.16895, 0.43834, 480, 648, 1064, 440],
+    heu: ["dach", 0.17383, 0.24662, 0.44287, 0.42736, 648, 504, 56, 536],
+    kissen: ["dach", 0.44775, 0.24662, 0.70996, 0.42483, 632, 496, 2032, 552],
+    brunnen: ["dach", 0.71484, 0.24662, 0.96045, 0.42188, 592, 488, 744, 552],
+    hand: ["dach", 0.86426, 0.00422, 0.93457, 0.16005, 400, 1024, 1256, 280],
+    hose: ["dach", 0.00488, 0.44257, 0.22998, 0.59671, 768, 608, 976, 856],
+    markise: ["dach", 0.23486, 0.44257, 0.47559, 0.59628, 704, 520, 1336, 520],
+    laken: ["dach", 0.48047, 0.44257, 0.70312, 0.59459, 760, 600, 72, 848],
+    haken: ["dach", 0.70801, 0.44257, 0.76709, 0.58995, 216, 624, 2320, 144],
+    topf: ["dach", 0.77197, 0.44257, 0.91016, 0.58953, 488, 600, 208, 104],
+    katerSprung: ["dach", 0.00488, 0.60093, 0.1748, 0.73606, 696, 640, 1912, 64],
+    bruecke: ["dach", 0.32129, 0.60093, 0.83691, 0.72593, 1056, 296, 1144, 1016],
+    euleFlug: ["dach", 0.8418, 0.60093, 0.97852, 0.72086, 560, 568, 2024, 752],
+    eule: ["dach", 0.00488, 0.74029, 0.10449, 0.85853, 408, 560, 1472, 768],
+    kater: ["dach", 0.58008, 0.74029, 0.75977, 0.82475, 736, 400, 992, 272],
+    balken: ["dach", 0.00488, 0.86275, 0.49316, 0.94046, 1000, 184, 1176, 488],
+    rolle: ["dach", 0.49805, 0.86275, 0.56152, 0.93412, 288, 376, 2296, 952],
+    tuch: ["dach", 0.64893, 0.86275, 0.85889, 0.91681, 430, 128, 1470, 566],
+    brett: ["dach", 0.00488, 0.94468, 0.34375, 0.99198, 992, 160, 96, 496],
+    laden: ["dach", 0.34863, 0.94468, 0.54395, 0.98395, 1000, 232, 88, 1032],
     mond: ["mond", 0.00488, 0.01202, 0.37891, 0.93269, 1160, 1160, 136, 184],
     mondZwinkert: ["mond", 0.38379, 0.01202, 0.75781, 0.93269, 1160, 1160, 1424, 184],
     tisch: ["tafel", 0.00488, 0.00601, 0.96582, 0.38101, 2624, 832, 48, 496],
@@ -636,10 +640,16 @@ void main() {
   function kanten(x0, x1, h, tief, k) {
     verlauf(x0, h - 0.04, x0 + 0.2, tief, [0.01, 0.02, 0.06], 0.42 * k, 0, 0, 0.55 * k); verlauf(x1 - 0.16, h - 0.04, x1, tief, [0.01, 0.02, 0.06], 0, 0.25 * k, 0.45 * k, 0); verlauf(x1 - 0.022, h - 0.03, x1, tief, [0.6, 0.78, 0.95], 0.5 * k, 0.5 * k, 0, 0);
   }
-  // Ein Haus vom First bis hinunter ins Dunkel
-  function hausbild(H, X0, X1, x0, x1, h, tief, px, f = 1, dunst = 0) {
+  // Ein Haus vom First bis hinunter ins Dunkel. Ein offenes Fenster ist ein Stück derselben
+  // Fassade: Es liegt genau auf seinem Platz im Rohbild und hat Licht und Dunst der Wand;
+  // darüber kommt nur, was drinnen hell ist (licht: Farbe, Dunst).
+  function hausbild(H, X0, X1, x0, x1, h, tief, px, f = 1, dunst = 0, offen = 0, licht = null) {
     const t = TEILE[H.n], oben0 = h + (H.first - t[8]) / px, y1 = h - (H.g1 - H.first) / px, D = (y) => clamp(dunst + max(0, h - y - 1.1) * 0.085, 0, 0.8), L = (y) => { const k = f * clamp(1 - max(0, h - y - 1.6) * 0.1, 0.45, 1); return [k, k, k]; };
     if (!stueck(H.n, X0, t[8], X1, H.g1, x0, oben0, x1, y1, L(h), 1, D(h), D(y1))) return false;
+    if (offen) for (const [n, c, d] of [[`w${offen}`, L(h), 0], [`l${offen}`, licht.f, licht.dunst]]) {
+      const e = TEILE[n], a = (e[8] - t[8]) / (H.g1 - t[8]), b = (e[8] + e[6] - t[8]) / (H.g1 - t[8]), m = (X) => lerp(x0, x1, (X - X0) / (X1 - X0));
+      stueck(n, e[7], e[8], e[7] + e[5], e[8] + e[6], m(e[7]), lerp(oben0, y1, a), m(e[7] + e[5]), lerp(oben0, y1, b), c, 1, d || lerp(D(h), D(y1), a), d || lerp(D(h), D(y1), b));
+    }
     let y = y1; const g = (H.g1 - H.g0) / px; while (y > tief) { const z = max(tief, y - g); stueck(H.n, X0, H.g0, X1, H.g0 + (y - z) * px, x0, y, x1, z, L((y + z) / 2), 1, D(y), D(z)); y = z; } return true;
   }
   function turmbild(H, x0, x1, h, tief, f = 1, dunst = 0) {
@@ -664,20 +674,27 @@ void main() {
     const D = (y) => clamp(dunst + max(0, h - y - 1.1) * 0.085, 0, 0.8), q = [0.8 * f, 0.84 * f, 0.96 * f]; let y = h + 0.1, um = false; while (y > tief) { const z = max(tief, y - 1.15); um = !um; if (!stueck("turm2", 830, um ? 1020 : 1495, 940, um ? 1495 : 1020, x - b, y, x + b, z, q, 1, D(y), D(z))) return; y = z; }
     kasten(x - b - 0.04, h + 0.09, x + b + 0.04, h + 0.17, [0.4 * f, 0.45 * f, 0.57 * f], 1, dunst); verlauf(x - b, h + 0.09, x + b, h - 0.12, [0.01, 0.02, 0.06], 0.5, 0.5, 0, 0);
   }
+  // Wo ein Fenster offen steht: Haus, Ausschnitt der Fassade und die Mitte des Fensters im Rohbild
+  const OFFEN = [[1, 678, 2022, 1180, 1140], [2, 806, 2273, 1687, 980], [0, 984, 2306, 1658, 1077], [2, 104, 1490, 1001, 940]];
+  // Reihenfolge: An manchen Häusern kommt er nie draussen vorbei (er ist bei Tisch, auf dem Tram,
+  // im Turm). In der ersten Runde sieht man das erste, zweite, fünfte und achte: Paar, Cellist,
+  // Badewanne, Schach. NEBEN: das Haus dazwischen, nie dasselbe wie links oder rechts davon.
+  const REIHUM = [0, 1, 2, 1, 2, 3, 0, 3], NEBEN = [0, 1, 1, 1, 1, 0, 0, 0];
   function hinterhaeuser() {
     // Das erste Haus steht so, dass man beim Start den ganzen Mond sieht.
     ebene(0.55); const a = links() - 5, b = rechts() + 5, dt = 8.2;
     for (let i = max(0, Math.floor(a / dt)); i * dt < b; i += 1) {
       const X = i ? i * dt + 3.1 + streu(i) * 1.6 : 6.3, nah = X - (cam.x * 0.55 + 0.2);   // so viele Schritte rechts von ihm
       if (i % 2 === 0) {
-        const H = HAUS[(i / 2 + 1) % 3], s = H.s[3][(i / 2) % H.s[3].length], h = 3.3, k = (i / 2) % 4; if (!hausbild(H, s[0], s[1], X - 1.45, X + 1.45, h, -2.4, PXS * 1.05, 0.62, 0.48)) return; for (const q of [-1.45, 1.45]) brandmauer(X + q, 0.12, h, -2.4, 0.62, 0.42);
+        const k = REIHUM[(i / 2) % 8], [hn, s0, s1, fx, fy] = OFFEN[k], h = 3.3, x = X - 1.45 + 2.9 * (fx - s0) / (s1 - s0), y = h - (fy - HAUS[hn].first) / (PXS * 1.05);
         // Dem Liebespaar geht das Licht aus, sobald er vorbei ist.
-        const an = k === 0 ? 0.34 + 0.66 * weich(nah * 1.6 + 1.4) : 1, w = k === 1 ? 0.016 * sin(state.zeit * 3.4) : k === 3 ? 0.006 * sin(state.zeit * 0.9) : 0, y = 1.12;
-        glanz(X + 0.05, y + 0.62, 1.2, [1, 0.62, 0.25], 0.12 * an); teil(`f${k + 1}`, X + 0.05, y, 0.88, { f: [0.7 * an, 0.66 * an, 0.64 * an + 0.05], dunst: 0.3, matt: 0.6, w });
-        if (k === 2) for (let j = 0; j < 6; j += 1) { const u = (state.zeit * (0.16 + streu(j, 4) * 0.1) + streu(j, 5)) % 1; kreis(X - 0.15 + streu(j, 6) * 0.5 + 0.06 * sin(u * 9 + j), y + 0.45 + u * 1.5, 0.03 + 0.03 * streu(j, 7), 0.03 + 0.03 * streu(j, 7), [0.8, 0.9, 1], 0.45 * (1 - u)); }
+        const an = k === 0 ? 0.34 + 0.66 * weich(nah * 1.6 + 1.4) : 1;
+        if (!hausbild(HAUS[hn], s0, s1, X - 1.45, X + 1.45, h, -2.4, PXS * 1.05, 0.62, 0.48, k + 1, { f: [0.8 * an, 0.76 * an, 0.72 * an + 0.04], dunst: 0.24 })) return; for (const q of [-1.45, 1.45]) brandmauer(X + q, 0.12, h, -2.4, 0.62, 0.42);
+        glanz(x, y, 0.62, [1, 0.62, 0.25], 0.16 * an);
+        if (k === 2) for (let j = 0; j < 6; j += 1) { const u = (state.zeit * (0.16 + streu(j, 4) * 0.1) + streu(j, 5)) % 1, r = 0.016 + 0.018 * streu(j, 7); kreis(x - 0.16 + streu(j, 6) * 0.32 + 0.05 * sin(u * 9 + j), y + u * 1.3, r, r, [0.8, 0.9, 1], 0.45 * min(1, u * 8) * (1 - u)); }
         if (i % 4 === 2) { const s2 = Math.floor(state.zeit / 2.3 + i) % 2; teil("eule", X + 0.95, h - 0.03, 0.4, { f: [0.7, 0.75, 0.9], dunst: 0.2, flip: s2 === 1, sx: 1 - 0.7 * max(0, 1 - ((state.zeit / 2.3 + i) % 1) * 7) }); }
       } else {
-        const H = HAUS[(i >> 1) % 3], s = H.s[4][(i >> 1) % H.s[4].length], h = 1.5, wer = LEUTE[(i >> 1) % 5], t = TEILE[wer], hoch = 1.5, br = hoch * t[5] / t[6], f = [0.68, 0.73, 0.88], D = 0.44; let x = X + 0.6, y = h - 0.02, w = 0, hinten = false;
+        const H = HAUS[NEBEN[(i >> 1) % 8]], s = H.s[4][(i >> 1) % H.s[4].length], h = 1.5, wer = LEUTE[(i >> 1) % 5], t = TEILE[wer], hoch = 1.5, br = hoch * t[5] / t[6], f = [0.68, 0.73, 0.88], D = 0.44; let x = X + 0.6, y = h - 0.02, w = 0, hinten = false;
         if (wer === "dame" || wer === "mann") { const u = clamp((7.5 - nah) / 9, 0, 1); x = X + 1.6 - 3 * u; y += 0.05 * abs(sin(state.zeit * 3.6)); w = 0.05 * sin(state.zeit * 3.6); } else if (wer === "dieb") { const g = weich((2.8 - nah) / 0.9) * weich((nah + 2.2) / 0.9); w = 0.24 * g; x -= 0.1 * g; } else if (wer === "oma") { const g = weich((3.4 - nah) / 0.8); w = 0.09 * g * sin(state.zeit * 11); y += 0.07 * g * abs(sin(state.zeit * 11)); } else { y -= 0.62; w = 0.05 * sin(state.zeit * 0.9); hinten = true; }
         if (!hinten) teil(wer, x, y, br, { f, dunst: D, w }); if (!hausbild(H, s[0], s[1], X - 1.9, X + 1.9, h, -2.6, PXS * 1.05, 0.58, 0.52)) return; for (const q of [-1.9, 1.9]) brandmauer(X + q, 0.12, h, -2.6, 0.58, 0.46); if (hinten) teil(wer, x, y, br, { f, dunst: D, w });
       }

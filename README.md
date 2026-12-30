@@ -10759,7 +10759,7 @@ stellt die einen lieber hin als die anderen (`VORLIEBE`, viermal so oft): Eis
 Wände, der Dschungel Pendelndes und Hängendes, das Meer Gräben, die Salzwüste
 Entgegenkommendes, die Neonstadt lange Reihen, der Morgen Haufen und Niedriges.
 Dazu ihr Wetter, ihr Geräusch (durch den Riss hört man die andere), einen Riesen als
-Schaustück und irgendwo denselben Pinguin mit rotem Schal.
+Schaustück.
 
 **Die Strecke** besteht aus geprüften Figuren (`FIGUREN`), die auf zwei Bahnen
 zugleich liegen. Die ersten zehn stehen fest (`ANFANG`). Danach mischt die Saat
@@ -10796,8 +10796,9 @@ und `-hintenb` (die Ferne, ein Rundbild in zwei Hälften: rechts an die zweite
 schliesst wieder die erste an, ohne Naht und ohne Spiegelung; an jeder Seite
 stehen 8 Punkte der Nachbarin), `-ebene` (freigestellte Dinge für die
 Reihen zwischen der Ferne und dem Weg, schon in Dunst getaucht; das Teil `nah` darin
-bleibt ungenutzt: am Bildrand sah es hinter den Knöpfen wie Flecken aus), `-dinge` (ein Bogen mit Hindernissen, Schaustück
-und Pinguin; die Lage aller Teile steht in `BOGEN`) und `-boden` (die Struktur
+bleibt ungenutzt: am Bildrand sah es hinter den Knöpfen wie Flecken aus), `-dinge` (ein Bogen mit Hindernissen und
+Schaustück; die Lage aller Teile steht in `BOGEN`; ein Pinguin liegt noch im Bild, kommt
+im Spiel aber seit dem 30. Dezember 2026 nicht mehr vor) und `-boden` (die Struktur
 des Spiegels). `-g` ist dasselbe feiner, für grosse Bildschirme. Im Speicher
 bleiben nur drei Welten (`raeumen`), und während der Fahrt geht ein Bild nach
 dem anderen auf die Grafikkarte (`dran`). Die Dateien aller Welten holt das Spiel
@@ -11185,7 +11186,11 @@ einem Hindernis prallt er ab.
 **Am Rand** geschieht selten etwas und nie davor: Das Liebespaar löscht das Licht,
 ein Cellist übt, jemand badet mit Seifenblasen, die Katze spielt Schach, ein Dieb
 grüsst, der Mond zwinkert, zwei andere Schlafwandelnde kommen entgegen, und bei Tisch
-prostet man ihm zu. Wer hochkant spielt, sieht unten auf dem nassen Pflaster einen Herrn
+prostet man ihm zu. Die vier offenen Fenster (`OFFEN`) gehören zur Hauswand: Balkontür,
+Erker und Fenster sind in das Rohbild derselben Fassade hineingemalt und liegen dort
+auf den Punkt genau (`w1` bis `w4`), mit Licht und Dunst der Wand; nur das Zimmer darin
+(`l1` bis `l4`) ist heller. `REIHUM` sorgt dafür, dass man in der ersten Runde alle vier
+sieht. Wer hochkant spielt, sieht unten auf dem nassen Pflaster einen Herrn
 mit Dackel, zwei Katzen und ab und zu den Bäcker auf dem Velo (`strassenleute`).
 
 **Das Bild** (WebGL 2) ist ein einziger Stapel aus Dreiecken (`viereck`, `teil`,

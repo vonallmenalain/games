@@ -1237,7 +1237,6 @@
     "riss.knapp": { d: "riss-knapp" },
     "riss.aufprall": { d: "riss-aufprall" },
     "riss.sturz": { d: "riss-sturz" },
-    "riss.pinguin": { d: "riss-pinguin" },
     "riss.eis": { d: "riss-eis" },
     "riss.dschungel": { d: "riss-dschungel" },
     "riss.meer": { d: "riss-meer" },
