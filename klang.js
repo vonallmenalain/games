@@ -1423,7 +1423,7 @@
     revolvingDoor: "drehtuer",
     sleepWalker: "schlafwandler",
     pitStop: "boxenstopp",
-    tunnelFlight2: "rakete",
+    rocketFlight: "rakete",
   };
 
   // ---------------------------------------------------------------------------

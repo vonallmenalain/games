@@ -58,11 +58,12 @@
     const klemm = (x, a, b) => (x < a ? a : x > b ? b : x);
     const weich = (t) => { const u = klemm(t, 0, 1); return u * u * (3 - 2 * u); };
     const tempo = (s) => 28 + 38 * (s / (s + 2300));
-    const luecke = (s) => 3.4 + 7.2 * (700 / (700 + s));
+    // Die Lücke: am Anfang fast halb so hoch wie das Tal, später gerade das Dreifache der Rakete
+    const luecke = (s) => 3.4 + 7.2 * (700 / (700 + s)) + (s < 500 ? 1.7 * (1 - s / 500) : 0);
     // Pause zwischen zwei Hindernissen, in Sekunden
     const pause = (s) => 0.82 + 1.25 * (900 / (900 + s));
     // Wie viel vom Können der Rakete die Strecke verlangt – nie alles
-    const mut = (s) => 0.74 - 0.42 * (1100 / (1100 + s));
+    const mut = (s) => 0.74 - 0.42 * (1100 / (1100 + s)) - (s < 400 ? 0.08 * (1 - s / 400) : 0);
     // So hoch kommt sie in der Zeit T, aus der Ruhe wieder in die Ruhe
     function kann(T) { const a = K.FALL, v = K.VAUF, t = 2 * v / a; return T < t ? a * T * T / 4 : v * T - v * v / a; }
     function wuerfel(saat) { let a = saat >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -263,7 +264,7 @@
   const { K, TU, HZ } = kern;
   const kids = () => window.LernappKids || null;
   const klang = () => window.ArcadeKlang || null;
-  const zufall = window.LernappZufall?.fuer?.("tunnelFlight2");
+  const zufall = window.LernappZufall?.fuer?.("rocketFlight");
   const TAU = Math.PI * 2;
   const { klemm, weich } = kern;
   const misch = (a, b, t) => a + (b - a) * t;
@@ -601,7 +602,7 @@ in vec3 vW,vT; in vec2 vU,vD; in vec3 vN; flat in float vL; in vec3 vM; uniform 
 void main(){ if(uSp<0.&&vT.y<0.) discard; float dist=length(vW); vec3 V=-vW/dist; float x=vU.x*2.-1.; float r=1.-x*x; vec3 c; float a;
   if(vL<.5){ float n=texture(uWelle,vec2(vU.x*.5+vM.y,vU.y*.045+uZeit*.62)).a*.6+texture(uWelle,vec2(vU.x*1.4,vU.y*.09+uZeit*.9)).a*.5; a=smoothstep(.12,.75,n*r+vM.x*.5)*.9*smoothstep(0.,.25,r); c=(uObenF*.9+uSonneF*.34)*mix(.55,1.05,n)*mix(vec3(1.),vec3(.34,.62,.6),vM.z); a*=1.-.45*vM.z; }
   else if(vL<1.5){ float n=texture(uWelle,vec2(vU.x*.4+vM.y,vU.y*.03+uZeit*.16)).b; a=smoothstep(0.,.35,r); c=mix(vec3(.5,.05,.01),vec3(3.6,1.05,.14),smoothstep(.25,.8,n*r+.12)); }
-  else { a=0.; float n=texture(uWelle,vec2(vU.x*.3+vM.y+uZeit*.01,.3)).b; c=mix(uSonneF,uObenF*2.2,step(2.5,vL))*r*r*.045*smoothstep(0.,.3,vM.x)*(.4+n); }
+  else { a=0.; float n=texture(uWelle,vec2(vU.x*.3+vM.y+uZeit*.01,.3)).b; c=mix(uSonneF,uObenF*2.2,step(2.5,vL))*r*r*.045*smoothstep(0.,.3,vM.x)*smoothstep(1.,.72,vM.x)*(.4+n); }
   float f=1.-exp(-pow(dist*uNebel.x,1.4)); vec3 nf=nebelF(-V); if(vL<1.5){ c=mix(c,nf*uNebel.z,clamp(f,0.,1.)); aus=vec4(pack(c).rgb*a,a); } else aus=leuchte(c,(1.-f)*smoothstep(3.,14.,dist)); }`;
 
   // Staub, Schnee, Regen, Glut: stehen in der Luft und ziehen als Striche vorbei
@@ -637,7 +638,7 @@ in vec3 vN,vW,vO,vC,vM; uniform vec4 uR; uniform vec3 uGlut; out vec4 aus; /* H�
 void main(){ vec3 N=normalize(vN),V=normalize(-vW); if(dot(N,V)<0.) N=-N; vec3 b=vC*vC*(1.-.85*uR.w); float me=vM.x,ra=vM.y; vec3 R=reflect(-V,N); float nv=max(dot(N,V),0.),f=pow(1.-nv,5.); float nl=max(dot(N,uSonne),0.); float sch=schatten(vW+N*.06,nl)*(1.-uR.z);
   vec3 F0=mix(vec3(.045),b,me),F=F0+(1.-F0)*f*(1.-ra*.6); vec3 um=himmel(vec3(R.x,R.y*.8+.08,R.z),1.+ra*5.5)*mix(1.,.22,uR.z)+uRohrF*uR.z*(.6+R.y*.6); vec3 p=vec3(0.,uR.x,uR.y)+vec3(0.,vO.y,vO.z);
   vec3 dif=mix(uUntenF,uObenF,N.y*.5+.5)*mix(1.,.25,uR.z)+uRohrF*uR.z*1.3+uSonneF*nl*sch; vec3 la=vec3(0.); for(int i=0;i<6;i++){ float r=uLP[i].w; if(r<=0.) continue; vec3 d=uLP[i].xyz-p; float q=dot(d,d),a=max(0.,1.-q/(r*r)); la+=uLF[i]*a*a*(.3+.7*max(dot(N,normalize(d)),0.)); }
-  vec3 h=normalize(uSonne+V); float sp=pow(max(dot(N,h),0.),mix(260.,14.,ra))*mix(5.,.5,ra); vec3 c=b*(1.-me)*(dif+la)+um*F*1.15+uSonneF*sp*sch*F*3.+la*b*me*.5; c+=b*vec3(1.,.42,.12)*uGlut.x*smoothstep(-.55,-1.3,vO.z)*.28*(.35+.65*max(dot(N,V),0.)); c+=vC*vC*vM.z*uGlut.y; aus=pack(c); }`;
+  vec3 h=normalize(uSonne+V); float sp=pow(max(dot(N,h),0.),mix(260.,14.,ra))*mix(5.,.5,ra); vec3 c=b*(1.-me)*(dif+la)+um*F*.85+uSonneF*sp*sch*F*3.+la*b*me*.5; c+=b*vec3(1.,.42,.12)*uGlut.x*smoothstep(-.55,-1.3,vO.z)*.28*(.35+.65*max(dot(N,V),0.)); c+=vC*vC*vM.z*uGlut.y; aus=pack(c); }`;
 
   const FS_HELL = "in vec2 vU; uniform sampler2D uQ; uniform vec2 uE; out vec4 aus; vec3 hol(vec3 q){ q*=q; return q/max(1.-max(q.r,max(q.g,q.b)),.03); } void main(){ vec3 s=vec3(0.); for(int i=0;i<4;i++){ vec3 c=hol(texture(uQ,vU+uE*(vec2(i&1,i>>1)*2.-1.)).rgb); float m=max(c.r,max(c.g,c.b)); s+=c*max(m-1.05,0.)/max(m,.01); } s*.25; s=min(s*.25,vec3(9.)); aus=vec4(sqrt(s/9.),1.); }";
   const FS_WISCH = "in vec2 vU; uniform sampler2D uQ; uniform vec2 uE; out vec4 aus; vec3 g(vec2 u){ vec3 c=texture(uQ,u).rgb; return c*c; } void main(){ vec3 s=g(vU)*.227; s+=(g(vU+uE*1.385)+g(vU-uE*1.385))*.316; s+=(g(vU+uE*3.231)+g(vU-uE*3.231))*.0703; aus=vec4(sqrt(s),1.); }";
@@ -953,12 +954,24 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
     else if (w === 4) { quader(N, -20, 20, a + 0.1, b - 0.1, 0.4, d - 0.4, 0, 8, { fase: 0.4 }); for (let i = 0; i < 25; i += 1) for (const g of [0, 1]) { const x = -13 + i * 1.08; prisma(N, x, 0.5 + g * (d - 1), 0.62, 6, a, b - (Math.abs(x) < 1.4 ? 0 : 0.3 * z(i)), 2, 6, { dreh: 0, du: z(i) }); } }
     else { quader(N, -15, 15, a + 0.3, b - 0.3, 0.4, d - 0.4, 0, 9, { fase: 0.3, du: z(1) }); for (let i = -2; i <= 2; i += 1) quader(N, i * 5 - 1.6, i * 5 + 1.6, a, b, 0, d, 2, 8.5, { fase: 0.3, du: z(i + 5) }); for (const g of [-1, 1]) leuchte(N, g * 9.6 - 1, g * 9.6 + 1, m - 0.08, m + 0.08, 0.3, 0.42, 0.4); }
   }
-  function baueTor(h) {
+  function torNetz(h) {
     const N = new Netz(), T = TOR[h.w], r = {}, zus = Math.max(h.weit, Math.abs(h.hub)) + 1; let ab = 0; const zu = (n) => { r[n] = [ab, N.i.length - ab]; ab = N.i.length; };
     if (h.art === "balken") { balkenTeil(N, h); zu("fest"); r.unten = r.oben = [0, 0]; }
     else if (h.art === "schacht") { schachtTeil(N, h, -1.5, h.lo, 1); zu("unten"); schachtTeil(N, h, Math.max(27, h.hi + 4), h.hi, -1); zu("oben"); r.fest = [0, 0]; }
     else { T.teil(N, h, -2 - (h.hub || h.weit ? zus : 0), h.lo, 1); zu("unten"); T.teil(N, h, T.oben + (h.hub || h.weit ? zus : 0), h.hi, -1); zu("oben"); T.fest(N, h); zu("fest"); }
-    const a = netzAufKarte(N); a.r = r; a.h = h; return a;
+    return { N, r };
+  }
+  function baueTor(h) { const { N, r } = torNetz(h), a = netzAufKarte(N); a.r = r; a.h = h; return a; }
+  // Für die Prüfung: Wo schneidet, was gezeichnet wird, die Ebene x? Je Teil
+  // die Höhe und die Strecke von und bis
+  function kanten(h, x) {
+    const { N, r } = torNetz(h), aus = {};
+    for (const [n, [ab, zahl]] of Object.entries(r)) {
+      const e = [99, -99, 99, -99]; let z = 0;
+      for (let i = ab; i < ab + zahl; i += 3) for (let j = 0; j < 3; j += 1) { const a = N.i[i + j] * 5, b = N.i[i + (j + 1) % 3] * 5, u = N.f[a] - x, v = N.f[b] - x; if (u * v > 0 || u === v) continue; const t = u / (u - v), y = misch(N.f[a + 1], N.f[b + 1], t), s = misch(N.f[a + 2], N.f[b + 2], t); z += 1; e[0] = Math.min(e[0], y); e[1] = Math.max(e[1], y); e[2] = Math.min(e[2], s); e[3] = Math.max(e[3], s); }
+      if (z) aus[n] = e;
+    }
+    return aus;
   }
 
   // ---------------------------------------------------------------------------
@@ -1038,7 +1051,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
   // Nase bei z = 1.3, Heck bei -1.05, Halbmesser 0.42 – genau so rechnen die
   // Regeln. Teile: 1 Rumpf, 2 Flossen (kippen), 3 Düse (schwenkt).
   const RAK = { vao: null, n: 0, stueck: [] };
-  const RF = { creme: [0.95, 0.92, 0.85], rot: [0.96, 0.27, 0.13], petrol: [0.05, 0.50, 0.53], chrom: [0.86, 0.87, 0.90], dunkel: [0.16, 0.16, 0.18], glas: [0.10, 0.34, 0.42], gold: [0.95, 0.70, 0.32], weiss: [1, 1, 1], glut: [1, 0.55, 0.22] };
+  const RF = { creme: [0.95, 0.92, 0.85], rot: [0.94, 0.21, 0.08], petrol: [0.05, 0.50, 0.53], chrom: [0.86, 0.87, 0.90], dunkel: [0.16, 0.16, 0.18], glas: [0.10, 0.34, 0.42], gold: [0.95, 0.70, 0.32], weiss: [1, 1, 1], glut: [1, 0.55, 0.22] };
   function raketeBauen() {
     const V = [], I = []; let n = 0; const st = []; let i0 = 0;
     const p = (x, y, z, a, b, c, f, me, ra, li, teil, dreh = 0) => { V.push(x, y, z, a, b, c, f[0], f[1], f[2], dreh, me, ra, li, teil); return n++; };
@@ -1059,7 +1072,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
     // Vier Flossen über Kreuz, mit dicker Wurzel und Leuchten an den Spitzen
     for (let k = 0; k < 4; k += 1) {
       const w = Math.PI / 4 + k * Math.PI / 2, c = Math.cos(w), s = Math.sin(w), y0 = s * 0.5, l = [[0.34, -0.22, 0.05], [0.52, -0.52, 0.04], [0.72, -0.86, 0.028], [0.8, -1.12, 0.02], [0.79, -1.3, 0.014], [0.66, -1.24, 0.02], [0.5, -1.06, 0.034], [0.33, -0.98, 0.05]];
-      const f2 = (r) => (r > 0.7 ? creme : rot); const seite2 = (g) => { const mitte = p(c * 0.54 - s * 0.045 * g, s * 0.54 + c * 0.045 * g, -0.86, -s * g, c * g, 0, rot, 0, 0.25, 0, 2, y0); const r = l.map((q) => p(c * q[0] - s * q[2] * g, s * q[0] + c * q[2] * g, q[1], -s * g + c * 0.25, c * g + s * 0.25, q[1] > -0.8 ? 0.2 : -0.1, f2(q[0]), 0, 0.25, 0, 2, y0)); for (let j = 0; j < l.length; j += 1) I.push(mitte, r[j], r[(j + 1) % l.length]); }; seite2(1); seite2(-1);
+      const f2 = () => rot; const seite2 = (g) => { const mitte = p(c * 0.54 - s * 0.045 * g, s * 0.54 + c * 0.045 * g, -0.86, -s * g, c * g, 0, rot, 0, 0.25, 0, 2, y0); const r = l.map((q) => p(c * q[0] - s * q[2] * g, s * q[0] + c * q[2] * g, q[1], -s * g + c * 0.25, c * g + s * 0.25, q[1] > -0.8 ? 0.2 : -0.1, f2(q[0]), 0, 0.25, 0, 2, y0)); for (let j = 0; j < l.length; j += 1) I.push(mitte, r[j], r[(j + 1) % l.length]); }; seite2(1); seite2(-1);
       for (let j = 0; j < l.length; j += 1) { const a = l[j], b = l[(j + 1) % l.length], dr = b[0] - a[0], dz = b[1] - a[1], nr = -dz, nz = dr, sg = j < 4 ? 1 : 1, e = (q, g) => p(c * q[0] - s * q[2] * g, s * q[0] + c * q[2] * g, q[1], c * nr * sg, s * nr * sg, nz * sg, chrom, 0.8, 0.3, 0, 2, y0), A = e(a, 1), Z = e(a, -1), C = e(b, -1), D = e(b, 1); I.push(A, Z, C, A, C, D); }
       { const x = c * 0.8, y = s * 0.8, f = k === 0 || k === 3 ? [0.3, 1, 0.5] : [1, 0.25, 0.2]; for (let j = 0; j < 6; j += 1) { const a0 = j / 6 * TAU, a1 = (j + 1) / 6 * TAU, e = (a, z, r) => p(x + Math.cos(a) * r, y + Math.sin(a) * r, z, Math.cos(a), Math.sin(a), 0, f, 0, 0.4, 5, 2, y0), A = e(a0, -1.10, 0.022), Z = e(a1, -1.10, 0.022), C = e(a1, -1.32, 0.018), D = e(a0, -1.32, 0.018); I.push(A, Z, C, A, C, D); } }
       zu(`flosse${k}`, [c * 0.55, s * 0.55, -0.85]);
@@ -1227,8 +1240,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
     if (!WRACK) {
       const D9 = RK.Dr, kippt = -RK.ruder * 1.1, L0 = (0.55 + 2.1 * RK.schub) * (0.93 + 0.07 * Math.sin(z * 71)), psi = psiBei(Math.max(0, RK.s)), c = Math.cos(psi), s = Math.sin(psi), y0 = Math.sin(kippt), z0 = -Math.cos(kippt); const w = [D9[3] * y0 + D9[6] * z0, D9[4] * y0 + D9[7] * z0, D9[5] * y0 + D9[8] * z0], q = [w[0] * c - w[2] * s, w[1], w[0] * s + w[2] * c];
       const o = [D9[6] * -1.2, D9[7] * -1.2, D9[8] * -1.2], n = [o[0] * c - o[2] * s, RK.h + o[1], RK.s + o[0] * s + o[2] * c]; D.duese = n;
-      punkt(n[0] + q[0] * 0.2, n[1] + q[1] * 0.2, n[2] + q[2] * 0.2, 0.6 + 0.6 * RK.schub, [1.1, 0.36, 0.08], 0.2 + 0.2 * RK.schub, 0);
-      const N = 15; for (let i = 0; i < N; i += 1) { const t = i / (N - 1), r = (0.205 + 0.05 * Math.sin(z * 53 + i * 2)) * (1 - 0.74 * t) * (0.75 + 0.35 * RK.schub), k = L0 * t, f = t < 0.32 ? WEISSGELB : t < 0.68 ? ORANGE : ROTGLUT, wa = 0.05 * t; punkt(n[0] + q[0] * k + Math.sin(z * 37 + i) * wa, n[1] + q[1] * k + Math.cos(z * 41 + i) * wa, n[2] + q[2] * k, r, f, 0.42 * (1 - t * 0.5), 2, q[0] * 0.16 * L0, q[1] * 0.16 * L0, q[2] * 0.16 * L0); }
+      punkt(n[0] + q[0] * 0.2, n[1] + q[1] * 0.2, n[2] + q[2] * 0.2, 0.5 + 0.4 * RK.schub, [1.0, 0.3, 0.06], 0.14 + 0.12 * RK.schub, 0);
+      const N = 15; for (let i = 0; i < N; i += 1) { const t = i / (N - 1), r = (0.205 + 0.05 * Math.sin(z * 53 + i * 2)) * (1 - 0.74 * t) * (0.75 + 0.35 * RK.schub), k = L0 * t, f = t < 0.32 ? WEISSGELB : t < 0.68 ? ORANGE : ROTGLUT, wa = 0.05 * t; punkt(n[0] + q[0] * k + Math.sin(z * 37 + i) * wa, n[1] + q[1] * k + Math.cos(z * 41 + i) * wa, n[2] + q[2] * k, r, f, 0.3 * (1 - t * 0.4), 2, q[0] * 0.16 * L0, q[1] * 0.16 * L0, q[2] * 0.16 * L0); }
       punkt(n[0] + q[0] * 0.06, n[1] + q[1] * 0.06, n[2] + q[2] * 0.06, 0.2, BLAU, 0.5, 0); if (RK.schub > 0.5) for (let i = 1; i < 4; i += 1) punkt(n[0] + q[0] * 0.33 * i, n[1] + q[1] * 0.33 * i, n[2] + q[2] * 0.33 * i, 0.12 - 0.015 * i, WEISSGELB, 0.6 * (RK.schub - 0.3), 0);
     }
     teileMalen(); if (glZahl) { const gl = B.gl; gl.bindVertexArray(GLB.vao); gl.bindBuffer(gl.ARRAY_BUFFER, GLB.vb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, GLD, 0, glZahl * 12); }
@@ -1273,7 +1286,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
     const s = S.s + (e.u > 0 ? 0.4 : 0), h = S.h, z = Math.random, U = LAND[LANDK.W.A[S.ai].w]; WRACK = []; Object.assign(WRACKO, { h, s: s - 0.8, licht: 34 });
     for (const st of RAK.stueck) { const m = st.m, D9 = RK.Dr, vorn = m[2] > 0.5 ? 1 : 0; WRACK.push({ st, D: Float32Array.from(D9), x: D9[0] * m[0] + D9[3] * m[1], h: h + D9[1] * m[0] + D9[4] * m[1] + D9[7] * m[2], s: s + m[2] * 0.8, vx: m[0] * 9 + (z() - 0.5) * 7, vh: 4 + m[1] * 8 + z() * 7 + (e.seite < 0 ? 3 : e.seite > 0 ? -5 : 0), vs: -3 - z() * 8 - vorn * 3 + S.vy * 0, dx: (z() - 0.5) * 15, dy: (z() - 0.5) * 15, dz: (z() - 0.5) * 12 }); }
     for (let i = 0; i < 30; i += 1) { const w = z() * TAU, v = 2 + z() * 8; neuTeil((z() - 0.5) * 0.7, h + (z() - 0.5) * 0.7, s - z() * 0.9, Math.cos(w) * v, Math.sin(w) * v, -v * 0.6 * z(), 0.6 + 0.8 * z(), 0.35, 1.3 + z() * 1.7, i % 4 ? [2.6, 1.15, 0.3] : WEISSGELB, 2, { ab: [1.1, 0.16, 0.03], zug: 3.4, a: 0.4 }); }
-    for (let i = 0; i < 20; i += 1) { const w = z() * TAU, v = 1 + z() * 4; neuTeil((z() - 0.5), h + (z() - 0.5), s - z(), Math.cos(w) * v, Math.sin(w) * v + 1.6, -v * 0.8 * z(), 1.3 + z() * 0.9, 0.6, 2.2 + z() * 1.6, [0.11, 0.10, 0.10], 1, { zug: 1.9, a: 0.55, last: -0.7 }); }
+    for (let i = 0; i < 18; i += 1) { const w = z() * TAU, v = 2 + z() * 7; neuTeil((z() - 0.5), h + (z() - 0.5), s - z(), Math.cos(w) * v, Math.sin(w) * v + 1.6, -v * 0.8 * z(), 1.1 + z() * 0.9, 0.4, 1.3 + z() * 1.3, z() < 0.5 ? [0.16, 0.145, 0.14] : [0.3, 0.27, 0.25], 1, { zug: 2.4, a: 0.3, last: -0.9 }); }
     for (let i = 0; i < 90; i += 1) { const w = z() * TAU, v = 6 + z() * 22; neuTeil(0, h, s - 0.5, Math.cos(w) * v, Math.sin(w) * v + 3, -v * (z() * 0.9 - 0.1), 0.5 + z() * 0.9, 0.035 + 0.03 * z(), 0.012, z() < 0.6 ? [4, 2.2, 0.8] : [4, 1.1, 0.25], 0, { last: 19, zug: 0.9, lang: 0.022 }); }
     // Splitter von dem, was getroffen wurde
     const sf = U.lampe.map((x) => 0.25 + x * 0.16); for (let i = 0; i < 26; i += 1) { const w = z() * TAU, v = 3 + z() * 9; neuTeil(Math.cos(w) * 0.4, h + Math.sin(w) * 0.4, s, Math.cos(w) * v, Math.sin(w) * v + 2, -v * z(), 0.8 + z() * 0.8, 0.05 + z() * 0.08, 0.04, sf, 0, { last: 17, zug: 0.6, a: 0.8 }); }
@@ -1303,7 +1316,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
   }
   function schluss(S, e) {
     if (state.demo || state.endet) return; state.endet = state.zeit || 1e-3; state.echt = 0; state.grund = e.grund; state.dauer = S.tick / HZ; gehalten.clear(); if (state.stumm) return;
-    if (e.grund !== "zeit") { raketeTakt(S, 0); zerlegen(S, e); if (!ruhig()) { CAM.ruck = 1.7; state.halt = 0.05; } zittern([40, 30, 90]); ton("rakete.crash", { laut: 0.95 }, 0); }
+    if (ortEl) ortEl.dataset.an = "nein"; if (e.grund !== "zeit") { raketeTakt(S, 0); zerlegen(S, e); if (!ruhig()) { CAM.ruck = 1.7; state.halt = 0.05; } zittern([40, 30, 90]); ton("rakete.crash", { laut: 0.95 }, 0); }
     if (state.phase === "zuschauen") return; clearStep(); stepTimer = window.setTimeout(finish, e.grund === "zeit" ? 60 : ENDE_MS);
   }
 
@@ -1403,7 +1416,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
   }
   let funken = 0;
   function nebenbei(dt, roh) {
-    const S = lauf(); if (!S || !bereit) return; raketeTakt(S, dt); kameraTakt(S, dt || 1e-4); CAM.ruck *= Math.exp(-roh * 3.6); CAM.hell += (1 - CAM.hell) * (1 - Math.exp(-dt * 2.4)); state.blende[3] = Math.max(0, state.blende[3] - roh * 2.8);
+    const S = lauf(); if (!S || !bereit) return; raketeTakt(S, dt); kameraTakt(S, dt); CAM.ruck *= Math.exp(-roh * 3.6); CAM.hell += (1 - CAM.hell) * (1 - Math.exp(-dt * 2.4)); state.blende[3] = Math.max(0, state.blende[3] - roh * 2.8);
     if (!WRACK && D.duese) { funken += dt * (6 + 34 * RK.schub); while (funken > 1) { funken -= 1; const n = D.duese, z = Math.random; neuTeil(n[0] + (z() - 0.5) * 0.2, n[1] + (z() - 0.5) * 0.2, n[2] - 0.2, (z() - 0.5) * 3, (z() - 0.5) * 3 - 1, RK.v * 0.72 - 4 * z(), 0.28 + 0.3 * z(), 0.022, 0.008, [3.6, 1.5, 0.4], 0, { last: 5, lang: 0.012 }); } }
     teileTakt(dt); wrackTakt(dt); landTakt(CAM.s, 1); kulissenTakt(S); weltenTakt(S);
   }
@@ -1529,7 +1542,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
     const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null;
     store.update((old) => ({ runs: (Number(old.runs) || 0) + 1, scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT) }));
     shell.showResult({
-      label: punkte === 1 ? "Meter" : "Meter", points: punkte,
+      label: "Meter", points: punkte,
       detail: [LAND[S.W.A[S.ai].w].titel, `${Math.round(kern.tempo(S.s) * 3.6)} km/h`, `${Math.round(state.dauer || S.tick / HZ)} s`].join(" · "),
       geist,
     });
@@ -1545,8 +1558,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "tunnelFlight2", fassung: "z1", zufall, zuege: true, einheit: "Meter", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "tunnelFlight2", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z1", zufall }) || null; }
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "rocketFlight", fassung: "z1", zufall, zuege: true, einheit: "Meter", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "rocketFlight", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z1", zufall }) || null; }
   startRun();
   if (B.gl) { ersteBilder = ladeErste().then(geladen); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); }); }
 
@@ -1559,10 +1572,11 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappTunnelflug2 = {
-    K, TU, kern, state, L, B, LAND, guete, takt, zeichnen, losGehts, kursText, messen, handle, druck, los, gehalten, RK, CAM,
+    K, TU, kern, state, L, B, LAND, guete, takt, zeichnen, losGehts, kursText, messen, handle, druck, los, gehalten, RK, CAM, stopLoop: () => stopLoop(),
     bereit: () => bereit, fehlt: () => fehlt, land: () => LANDK, wrack: () => WRACK, einAuftrag, weltDa: (w) => Boolean(B.welt[w]?.da), ladeWelt,
     // Ein Bildpunkt lesen erzwingt das Rastern (für Zeitmessungen).
     fertigMalen: () => { const gl = B.gl; if (!gl) return 0; const p = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); return p[0]; },
+    kanten,
     // Der eingebaute Pilot spielt (true, ein Name aus kern.GUETE oder { … }) oder die Hand (false).
     autopilot(an) { state.autopilotArt = typeof an === "string" ? { guete: an } : an && typeof an === "object" ? an : {}; state.autopilot = an ? kern.pilotNeu(state.autopilotArt) : null; },
     halte: (saat) => zufall.halte?.(saat),

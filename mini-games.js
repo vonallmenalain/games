@@ -184,6 +184,7 @@
     { id: "revolvingDoor", seite: "drehtuer", page: "drehtuer" },
     { id: "sleepWalker", seite: "schlafwandler", page: "schlafwandler" },
     { id: "pitStop", seite: "boxenstopp", page: "boxenstopp" },
+    { id: "rocketFlight", seite: "tunnelflug-2", page: "tunnelflug-2" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -262,6 +263,7 @@
     revolvingDoor: "2026-12-30",
     sleepWalker: "2026-12-30",
     pitStop: "2026-12-30",
+    rocketFlight: "2026-12-30",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -489,6 +491,9 @@
     // Boxenstopp: Die ganze Boxencrew sein – Räder wechseln, tanken, putzen, für zwei Wagen zugleich; Reifen
     // wärmen, bevor das Wetter umschlägt. Fertig ist, wer einen zu lange warten lässt (Bilder in bilder/boxenstopp/).
     pitStop: 9,
+    // Tunnelflug 2: Der Tunnelflug in 3D, von hinten gesehen – halten steigt, loslassen sinkt; sechs Welten,
+    // dazwischen Röhren, die immer enger werden (WebGL, Bilder in bilder/tunnelflug-2/).
+    rocketFlight: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -923,6 +928,9 @@
     // Boxenstopp: Die Züge sind die Handgriffe, a der Schritt (60 je Sekunde), c Nummer und Handgriff –
     // boxenstopp.js, meldeZug. Aus Saat und Handgriffen entsteht dieselbe Boxengasse neu.
     pitStop: { fassung: "z1" },
+    // Tunnelflug 2: Die Züge sind halten und loslassen, a der Schritt (120 je Sekunde), b was, c die Nummer –
+    // tunnelflug-2.js, meldeZug. Aus Saat und Griffen entsteht derselbe Flug neu.
+    rocketFlight: { fassung: "z1" },
   };
 
   // Wie sich der Lauf eines Spiels anschauen lässt – oder null.
@@ -981,6 +989,7 @@
     revolvingDoor: { zug: true },
     sleepWalker: { zug: true },
     pitStop: { zug: true },
+    rocketFlight: { zug: true },
   };
 
   // Die Farbe des Bereichs, dieselbe wie in der App: Gedächtnis violett,

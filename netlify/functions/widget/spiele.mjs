@@ -124,5 +124,5 @@ export const SPIELE = {
   "revolvingDoor": ["Drehtür", "Gäste"],
   "sleepWalker": ["Schlafwandler", "Meter"],
   "pitStop": ["Boxenstopp", "Punkte"],
-  "tunnelFlight2": ["Tunnelflug 2", "Punkte"],
+  "rocketFlight": ["Tunnelflug 2", "Meter"],
 };

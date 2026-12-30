@@ -11178,10 +11178,17 @@ Fell sind hell gemalt, der Hintergrund ist auf Laufhöhe dunkler, weicher und ä
 Kontrast, und wer auf hinteren Dächern steht, steht höher als jedes Hindernis. Prüfen
 lässt sich das am verkleinerten Bild: 390 × 844 auf halbe Breite.
 
-**Das Ende** ist eine kleine Szene, dann steht die Welt still: Fehlt der Boden, geht
-er zwei Schritte in der Luft weiter, wacht auf, schaut einen an und fällt weich, je
-nach Ort in einen Heuwagen, einen Brunnen, Kissen oder die Torte (`schlussOrt`). An
-einem Hindernis prallt er ab.
+**Das Ende** ist eine kleine Szene, und man sieht darin, woran es lag. Der Kern steht
+im selben Schritt still, in dem ein Ding nicht mehr offen ist; gezeichnet geht es aber
+weiter zu (`offenheit`): Die Store rollt ein, der Wagen rollt weg, der Topf kommt
+zurück. Kurz bevor etwas von selbst zugeht, zittert es (`bald`). Fehlt der Boden, geht
+er zwei Schritte in der Luft weiter, wacht auf (`MERKT`), schaut hinunter und fällt
+(`FAELLT`); ein Hindernis trifft ihn und wirft ihn zurück (`zurueckgestossen`). Wo er
+landet, steht nichts plötzlich da (`schlussOrt`): Tablett, Schaf und Zahnrad fangen ihn
+auf, im Salon sitzt er am Boden, sonst kommen Heuwagen, Kissenbrett oder Wolke von
+rechts angefahren. Brunnen und Kissen auf der Gasse gibt es nur, wo man sie erst im
+Fallen sieht. Auf der Tafel steht der Grund (`warum`), etwa «Servierwagen: zu früh
+getippt».
 
 **Am Rand** geschieht selten etwas und nie davor: Das Liebespaar löscht das Licht,
 ein Cellist übt, jemand badet mit Seifenblasen, die Katze spielt Schach, ein Dieb
@@ -11334,6 +11341,76 @@ bereitliegen, jeder Handgriff einzeln, ein Roboter mit Zeigerereignissen auf
 vier Bildschirmen (überall derselbe Lauf), die Tasten, die Tafel mit der
 Rechnung, ein sehr langer Lauf in der Aufzeichnung, zweimal Zuschauen und der
 Multiplayer mit verlorenen Zügen.
+
+### Tunnelflug 2 (Dezember 2026)
+
+**Tunnelflug 2** (`tunnelflug-2.js`, `rocketFlight`) ist der Tunnelflug in 3D,
+von hinten gesehen: Halten lässt die Rakete steigen, loslassen sinken, mit jedem
+Finger, der Maus oder Leertaste, Enter, W und Pfeil hinauf. Gezählt werden Meter.
+Was man berührt, beendet den Flug.
+
+**Die Regeln** (`kern`, zwischen `KERN-ANFANG` und `KERN-ENDE`) rechnen in Metern,
+120 Schritte je Sekunde, nur mit den Grundrechenarten: s nach vorn, h nach oben.
+Sechs Welten zu 640 bis 1000 Metern folgen sich (`WELTEN`), danach beginnt es
+bei anderem Licht von vorn, schneller und enger. Jede endet in einer Röhre, die
+sich windet und immer enger wird; durch ihr Ende sieht man schon die nächste.
+Was wo vorkommt, steht in `MUSTER`: Tore, Treppen und Pendel (auf und ab), Balken,
+die da liegen, wo man herkommt, Kolben, die zufahren, Lifte, die wandern, und
+lange Schächte. Bewegtes hängt nur am Ort der Rakete, nie an der Uhr. Das Neue
+kommt mit den Welten: im Dschungel nur stehende Tore, Balken ab 640, Kolben ab
+1360, Lift und Schacht ab 2180 Metern.
+
+**Die Kurve**: Tempo (`tempo`), Lücke (`luecke`) und Pause (`pause`) ändern sich
+stetig mit dem Weg, `mut` sagt, wie viel vom Können der Rakete eine Lücke
+verlangt – nie alles. Am Anfang ist die Lücke halb so hoch wie das Tal und das
+nächste Tor zwei Sekunden weg, bei 5000 Metern sind es 4,3 Meter und eine
+Sekunde. Simuliert mit je 200 Flügen (`kern.pilot`; 10, 50 und 90 %):
+
+| Hände | Meter | Dauer |
+| --- | --- | --- |
+| zum ersten Mal | 111 / 295 / 484 | 10 s |
+| mittel | 233 / 474 / 968 | 15 s |
+| gut | 357 / 981 / 1889 | 29 s |
+| stark | 891 / 1978 / 4245 | 52 s |
+
+Nichts tun endet nach 71 Metern, immer halten nach 110. Fehlerlos kommen 59 von
+60 Flügen über 12 000 Meter.
+
+**Das Bild** ist WebGL2 ohne Bibliothek; fehlt es, steht das da (`?ohnegl`). Alles
+steht in Streckenmetern (x, y, s) auf der Karte und wird erst beim Zeichnen
+gebogen: Eine Tabelle (`BAHN`) sagt für alle 8 Meter, wo die Strecke liegt und
+wohin sie zeigt. So rechnen die Regeln geradeaus, und man sieht Kurven. Gebaut
+wird in Stücken zu 40 Metern, 400 weit voraus (`landTakt`), höchstens eines je
+Bild. `LAND` hält fest, wie eine Welt aussieht (Licht, Dunst, Stoffe, Boden),
+`GELAENDE` ihr Tal, `TOR` ihre Hindernisse, `gaesteFuer`, wer am Rand steht oder
+vorbeifliegt. Wasser, nasse Strasse und Eis spiegeln (ein zweiter Durchgang), die
+Rakete wirft Licht und Schatten, dazu kommen Glühen, Bewegungsunschärfe und
+Teilchen. **Was man sieht, ist, was zählt:** Die Kanten jeder Lücke liegen genau
+auf `lo` und `hi`; `kanten` misst das für die Prüfung am gezeichneten Netz nach.
+Wird das Bild zäh, wird es gröber gerechnet (`gueteTakt`, vier Stufen), nie das
+Spiel langsamer. Verliert die Grafikkarte ihr Gedächtnis, wartet der Flug.
+
+Je Welt gibt es drei Bilder (`bilder/tunnelflug-2/`): Himmel, Stoffe und
+Ausgeschnittenes, auf grossen, scharfen Bildschirmen die Fassung `-g`. Vor dem
+Start laden nur Dschungel und Gäste, die nächste Welt kommt unterwegs, was hinter
+einem liegt, geht (`weltenTakt`). Vor dem Start führt sich das Spiel auf einer
+eigenen Strecke selbst vor.
+
+**Klänge** (`rakete.*`, elf Aufnahmen und zwei gebaute): Das Triebwerk folgt dem
+Schub, jede Welt hat ihre Luft, in der Röhre klingt die Musik dumpf und davor
+und danach offen (`kulissenTakt`). Ab der Neonstadt spielt eine zweite Musik.
+
+**Aufzeichnung** (Fassung `z1`): halten und loslassen als Züge, a der Schritt
+(120 je Sekunde), b was, c die Nummer (`meldeZug`); im Multiplayer tragen b und c
+den Zug davor mit, falls er unterwegs verloren geht.
+
+**Prüfung** (Block 4g122): jede Strecke ist zu schaffen, die Kurve wird nie
+leichter und Bewegtes kommt erst in seiner Welt, die Weite je Güte, blinde
+Strategien, die Kanten aller Hindernisse im Bild gegen die Regeln, Finger und
+Tasten auf drei Bildschirmen (überall derselbe Flug), jede Welt und jede Röhre
+gemalt und die Grafikkarte einmal weg, alle Klänge, der Stillstand nach dem Ende
+und die Tafel, ohne WebGL 2, zweimal Zuschauen, ein sehr langer Flug in der
+Aufzeichnung und der Multiplayer mit verlorenen Zügen.
 
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 

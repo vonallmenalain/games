@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|eip|zds|sth|lta|scene|sound|confetti|klz|tyl|aps|mus|mot|kal|zap|rsp|jhz|fux|dra|toe|box|cha|abb|fah|hos|pri|gei|bur|kgl|wfk|wun|ohb|dnr|gol|ris|swl|dtr|slw|bxs)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|eip|zds|sth|lta|scene|sound|confetti|klz|tyl|aps|mus|mot|kal|zap|rsp|jhz|fux|dra|toe|box|cha|abb|fah|hos|pri|gei|bur|kgl|wfk|wun|ohb|dnr|gol|ris|swl|dtr|slw|bxs|tf2)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -869,7 +869,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter", "pianoHoist", "bellRinger", "appleShot", "musketeer", "mothFlame", "kaleidoscope", "channelZap", "knightRun", "seasonRun", "foxHunt", "kiteFight", "potteryWheel", "boxingBooth", "champagneTray", "wreckingBall", "flagThrow", "swissWrestling", "primaDonna", "whipCrack", "castleSiege", "marbleMaze", "falconDive", "sparklers", "noBrakes", "kebabStand", "goliath", "worldRift", "blackHole", "revolvingDoor", "sleepWalker", "pitStop"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter", "pianoHoist", "bellRinger", "appleShot", "musketeer", "mothFlame", "kaleidoscope", "channelZap", "knightRun", "seasonRun", "foxHunt", "kiteFight", "potteryWheel", "boxingBooth", "champagneTray", "wreckingBall", "flagThrow", "swissWrestling", "primaDonna", "whipCrack", "castleSiege", "marbleMaze", "falconDive", "sparklers", "noBrakes", "kebabStand", "goliath", "worldRift", "blackHole", "revolvingDoor", "sleepWalker", "pitStop", "rocketFlight"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4773,6 +4773,7 @@ try {
     ["/drehtuer", "Drehtür", () => window.LernappDrehtuer.kursText(20)],
     ["/schlafwandler", "Schlafwandler", () => window.LernappSchlafwandler.kursText(40)],
     ["/boxenstopp", "Boxenstopp", () => window.LernappBoxenstopp.kursText(20)],
+    ["/tunnelflug-2", "Tunnelflug 2", () => window.LernappTunnelflug2.kursText(40)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -37780,6 +37781,31 @@ try {
     });
     pruefe(klang.length === 0, `Schlafwandler: Ein Ding hat keinen Klang, oder er fehlt im Pult: ${klang.join(", ")}`);
 
+    // Man sieht, woran es lag: Jedes Ding geht sichtbar zu, bevor er fällt oder getroffen wird, die
+    // Tafel nennt den Grund, und wo er landet, stand nichts plötzlich im Bild.
+    const grund = await seite.evaluate(() => {
+      const L = window.LernappSchlafwandler, st = L.state, A = L.kern.ARTEN, schlecht = [], bild = 1 / 60;
+      const lauf = (n, fall, x = 12) => {
+        L.halte(6); document.querySelector(".cm-bar-left .cm-icon-again").click(); L.stopLoop(); L.messen(); L.losGehts(); L.stopLoop(); if (x > 20) L.springe(x); else st.S.x = x; const S = st.S, a = A[n], d = { id: 1, art: n, hand: a.hand, k: Math.ceil(S.x) + 5, w: a.w, tipp: 0, auf: -99, mal: 0 }; S.dinge = [d]; S.geladen = 999; L.anfang(S); st.stumm = true;
+        const ziel = d.k + (fall === "frueh" ? 0.4 * a.w + 0.1 - a.zurueck : 0.14 - 0.5 * a.anlauf); for (let i = 0; i < 1500 && !st.endet; i += 1) { if (fall !== "nie" && d.mal === 0 && S.x >= ziel) L.kern.tu(S, a.hand + 1); L.takt(bild); }
+        st.stumm = false; return d;
+      };
+      for (const n of Object.keys(A)) for (const fall of ["frueh", "spaet", "nie"]) {
+        if (fall === "spaet" && A[n].anlauf < 0.05) continue; // Kater und Eule springen sofort
+        const d = lauf(n, fall), S = st.S, p0 = L.offenheit(d), text = L.warum(S), soll = { frueh: "zu früh", spaet: "zu spät", nie: "nicht" }[fall]; for (let i = 0; i < 28; i += 1) L.takt(bild);
+        const E = A[n].hand ? null : L.schlussOrt(S), v = L.view, rechts = L.cam.x + (v.cssW - v.anker) / v.U;
+        if (S.an !== d || S.grund !== (A[n].hand ? "stoss" : "boden") || (fall === "nie" ? p0 !== 0 : fall === "frueh" ? p0 < 0.8 : p0 <= 0 || p0 >= 1) || L.offenheit(d) !== 0 || !/^[A-ZÄÖÜ][a-zäöü]+: /.test(text) || !text.endsWith(`: ${soll} getippt`)
+          || (E && (E.m < d.k || E.m > d.k + d.w || (E.n && E.n !== "brunnen" && E.m + E.von - E.breit / 2 < rechts)))) schlecht.push([n, fall, S.grund, +p0.toFixed(2), +L.offenheit(d).toFixed(2), text, E && [E.n, E.von]]);
+      }
+      // Er selbst springt dabei nirgends hin, und im Salon taucht keine Torte auf.
+      const sprung = []; for (const [n, x] of [["store", 12], ["laden", 12], ["topf", 12], ["waesche", 12], ["wagen", 62], ["tablett", 62], ["zeiger", 270]]) {
+        lauf(n, "frueh", x); let vor = null, weit = 0; for (let i = 0; i < 132; i += 1) { L.takt(bild); if (i % 2) continue; L.zeichnen(); const o = [L.opa.x, L.opa.y]; if (vor) weit = Math.max(weit, Math.abs(o[0] - vor[0]) / 0.3, Math.abs(o[1] - vor[1]) / 0.65); vor = o; }
+        const E = A[n].hand ? null : L.schlussOrt(st.S); if (weit > 1 || (x === 62 && E.n)) sprung.push([n, +weit.toFixed(2), E?.n]);
+      }
+      return { schlecht, sprung, fehler: L.gl().getError() };
+    });
+    pruefe(!grund.schlecht.length && !grund.sprung.length && grund.fehler === 0, `Schlafwandler: Am Ende sieht man nicht, woran es lag, oder etwas springt: ${JSON.stringify([grund.schlecht.length, grund.schlecht.slice(0, 6), grund.sprung, grund.fehler])}`);
+
     // Das Ende: Er wacht auf, fällt weich, dann steht die Welt still und die Tafel kommt.
     const still = await seite.evaluate(() => {
       const L = window.LernappSchlafwandler, st = L.state; L.halte(11); document.querySelector(".cm-bar-left .cm-icon-again").click(); L.losGehts(); for (let n = 0; n < 4e4 && !st.endet; n += 1) L.takt(1 / 60);
@@ -37789,7 +37815,7 @@ try {
     await seite.waitForSelector(".cm-result-score", { timeout: 6000 }).catch(() => {});
     await seite.waitForFunction(() => document.querySelector(".cm-result-score")?.textContent === String(window.LernappSchlafwandler.state.punkte), null, { timeout: 4000 }).catch(() => {});
     const tafel = await seite.evaluate(() => { const st = window.LernappSchlafwandler.state; return { phase: st.phase, zahl: document.querySelector(".cm-result-score")?.textContent, punkte: st.S.punkte, text: document.querySelector(".cm-result, .cm-overlay, .cm-card")?.innerText || "" }; });
-    pruefe(still && tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Meter/i.test(tafel.text) && /\d+ s/.test(tafel.text), `Schlafwandler: Nach dem Ende bewegt sich die Welt noch, oder auf der Tafel fehlen Meter und Sekunden: ${JSON.stringify([still, tafel])}`);
+    pruefe(still && tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Meter/i.test(tafel.text) && /(zu früh|zu spät|nicht) getippt/.test(tafel.text) && /\d+ s/.test(tafel.text), `Schlafwandler: Nach dem Ende bewegt sich die Welt noch, oder auf der Tafel fehlen Meter, Grund und Sekunden: ${JSON.stringify([still, tafel])}`);
     const ohneRegel = await klassenOhneRegel(seite);
     pruefe(ohneRegel.length === 0, `Schlafwandler: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
     await kontext.close();
@@ -38111,6 +38137,204 @@ try {
     await kontext.close();
   }
   // Boxenstopp: Ende.
+
+  // --- 4g122. Tunnelflug 2: von hinten durch sechs Welten ----
+  // Halten steigt, loslassen sinkt, mehr gibt es nicht. Die Lücken werden enger,
+  // die Rakete schneller, und zwischen zwei Welten liegt eine Röhre. Gerechnet
+  // wird in Metern, ohne Bild; was gezeichnet wird, muss genau dazu passen.
+  {
+    const quelle = readFileSync(path.join(WURZEL, "tunnelflug-2.js"), "utf8"), kernTeil = quelle.slice(quelle.indexOf("// KERN-ANFANG"), quelle.indexOf("// KERN-ENDE")), kernText = kernTeil.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+    pruefe(kernText.length > 6000 && !/Math\.(random|sin|cos|exp|pow|hypot|atan2|tan|log)\b|performance|Date\b|window|document|innerWidth/.test(kernText), "Tunnelflug 2: Der Kern würfelt selbst, schaut auf die Uhr oder den Bildschirm, oder er rechnet mit Funktionen, die nicht jedes Gerät gleich rundet.");
+    const kern = new Function(`${kernTeil}; return kern;`)(), { K, TU, HZ, WELTEN } = kern;
+    const mitte = (l) => [...l].sort((a, b) => a - b)[l.length >> 1], bis = (n) => Array.from({ length: n }, (_, i) => i + 1), welt = (i) => kern.neueWelt(kern.wuerfel(i * 7919 + 5));
+    const lauf = (i, steuer, max = 9000) => { const S = kern.neuerLauf(welt(i)); while (!S.aus && S.s < max) { for (const e of steuer(S)) kern.tu(S, e); kern.schritt(S); S.ereignis.length = 0; } return S; };
+    const pilot = (guete, i) => { const P = kern.pilotNeu({ guete, saat: i }); return (S) => kern.pilot(S, P).map((e) => e.art); };
+
+    // Jede Strecke ist zu schaffen, weit über die zweite Runde hinaus.
+    const weit = bis(40).filter((i) => !lauf(i, pilot("perfekt", i)).aus).length;
+    pruefe(weit >= 39, `Tunnelflug 2: Nicht jede Strecke ist zu schaffen: ${weit} von 40 kommen 9000 Meter weit.`);
+
+    // Zuerst einfach, dann immer schwerer: Die Lücken werden nur enger, das Tempo nur höher.
+    const s0 = bis(120).map((n) => n * 100), enger = s0.every((s) => kern.luecke(s) < kern.luecke(s - 100) && kern.tempo(s) > kern.tempo(s - 100) && kern.pause(s) < kern.pause(s - 100)), leicht = [];
+    for (const i of bis(40)) { const W = welt(i); while (W.bis < 3000) kern.nachlegen(W, W.bis + 1); const frueh = W.H.filter((h) => h.s0 < 640); if (frueh.some((h) => h.art !== "tor" || h.hi - h.lo < 7) || frueh[0].s0 < 45) leicht.push(i); for (const [n, ab] of [["kolben", 1360], ["lift", 2180], ["schacht", 2180]]) if (W.H.some((h) => h.art === n && h.s0 < ab)) leicht.push([i, n]); }
+    pruefe(enger && !leicht.length && K.R * 6 < kern.luecke(1e6), `Tunnelflug 2: Der Anfang ist zu schwer, etwas Bewegtes kommt zu früh, oder es wird unterwegs wieder leichter: ${JSON.stringify([enger, leicht.slice(0, 5)])}`);
+    const T = Object.fromEntries(["neu", "mittel", "gut", "stark"].map((g) => { const l = bis(120).map((i) => lauf(i, pilot(g, i))); return [g, [mitte(l.map((S) => S.punkte)), mitte(l.map((S) => Math.round(S.tick / HZ)))]]; }));
+    pruefe(T.neu[0] >= 180 && T.neu[0] <= 420 && T.mittel[0] >= 380 && T.mittel[0] <= 700 && T.gut[0] >= 750 && T.gut[0] <= 1400 && T.stark[0] >= 1500 && T.stark[0] <= 2800, `Tunnelflug 2: Die Flüge dauern nicht so lange wie gedacht (Meter, Sekunden): ${JSON.stringify(T)}`);
+    // Wer nicht steuert, kommt nicht weit.
+    const blind = { nichts: bis(40).map((i) => lauf(i, () => []).punkte), auf: bis(40).map((i) => lauf(i, (S) => (S.tick ? [] : [TU.AUF])).punkte), takt: bis(40).map((i) => lauf(i, (S) => (S.tick % 30 ? [] : [S.halten ? TU.AB : TU.AUF])).punkte) };
+    pruefe(Object.values(blind).every((l) => Math.max(...l) <= 260 && mitte(l) <= 130), `Tunnelflug 2: Wer nicht steuert, kommt zu weit: ${JSON.stringify(Object.entries(blind).map(([n, l]) => [n, mitte(l), Math.max(...l)]))}`);
+
+    const { kontext, seite } = await neueSeite({ width: 320, height: 480 });
+    await seite.goto(`${BASIS}/tunnelflug-2`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappTunnelflug2?.bereit?.(), null, { timeout: 40000 });
+    const satz = await seite.evaluate(() => { const T = window.LernappTunnelflug2; T.state.festeGuete = true; T.guete.stufe = 0.4; return document.querySelector(".tf2-prompt")?.textContent || ""; });
+    pruefe(/Halten: .*steigt.*Loslassen: .*sinkt/.test(satz) && satz.length <= 80 && !/ß|Ton|Musik/.test(satz), `Tunnelflug 2: Der Satz vor dem Start sagt nicht, wie es geht: «${satz}»`);
+
+    // Was man sieht, ist, was zählt: Die Kanten jeder Lücke liegen dort, wo die Regeln sie haben.
+    const schief = await seite.evaluate(() => {
+      const G = window.LernappTunnelflug2, l = [], arten = new Set(), W = G.kern.neueWelt(G.kern.wuerfel(77)); while (W.bis < 9000) G.kern.nachlegen(W, W.bis + 1);
+      for (const h of W.H) { arten.add(h.art); const q = [-0.3, 0.03, 0.3].map((x) => G.kanten(h, x)), nah = (v, soll, frei) => v >= soll - 0.2 && v <= soll + frei; let gut;
+        if (h.art === "balken") gut = nah(-Math.min(...q.map((e) => e.fest[0])), -h.a, 0.02) && nah(Math.max(...q.map((e) => e.fest[1])), h.b, 0.02);
+        else gut = (h.lo < 0.5 || nah(Math.max(...q.map((e) => e.unten[1])), h.lo, 0.05)) && nah(-Math.min(...q.map((e) => e.oben[0])), -h.hi, 0.05) && !q.some((e) => e.fest && e.fest[0] < h.hi && e.fest[1] > h.lo);
+        if (!gut) l.push([h.w, h.art, h.lo, h.hi, h.a, h.b, q[1]]); }
+      return { l: l.slice(0, 3), zahl: l.length, arten: [...arten].sort().join() };
+    });
+    pruefe(schief.zahl === 0 && schief.arten === "balken,kolben,lift,schacht,tor", `Tunnelflug 2: Ein Hindernis steht im Bild anders, als es zählt: ${JSON.stringify(schief)}`);
+
+    // Dieselbe Saat und dieselben Griffe geben denselben Flug, mit Finger und Taste, auf jedem Bildschirm.
+    const vonHand = (art) => seite.evaluate((art) => {
+      const G = window.LernappTunnelflug2, st = G.state, { TU } = G; G.autopilot(false); G.halte(6); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.messen(); document.activeElement?.blur?.();
+      const P = G.kern.pilotNeu({ guete: "stark", saat: 6 }), cv = document.querySelector(".tf2-canvas"), b = cv.getBoundingClientRect(); let unten = false, griffe = 0;
+      const druck = (an) => { if (an === unten) return; unten = an; griffe += 1; if (art === "taste") document.dispatchEvent(new KeyboardEvent(an ? "keydown" : "keyup", { code: "Space", bubbles: true, cancelable: true })); else (an ? cv : window).dispatchEvent(new PointerEvent(an ? "pointerdown" : "pointerup", { bubbles: true, cancelable: true, clientX: b.left + b.width / 2, clientY: b.top + b.height * 0.7, pointerId: 3, button: 0, pointerType: "touch" })); };
+      druck(true); const los = st.phase, erst = st.S.halten; for (let n = 0; n < 9e4 && !st.endet && st.S.s < 2500; n += 1) { for (const e of G.kern.pilot(st.S, P)) druck(e.art === TU.AUF); G.takt(1 / 120); }
+      druck(false); return [los, erst, st.S.punkte, st.S.tick, st.S.grund, griffe].join("/");
+    }, art);
+    const haende = []; for (const [width, height, art] of [[320, 480, "finger"], [844, 390, "taste"], [390, 844, "finger"]]) { await seite.setViewportSize({ width, height }); await seite.waitForTimeout(80); haende.push(await vonHand(art)); }
+    pruefe(/^spiel\/true\/\d{3,}/.test(haende[0]) && haende.every((h) => h === haende[0]) && Number(haende[0].split("/")[5]) > 20, `Tunnelflug 2: Finger, Taste oder ein anderer Bildschirm geben einen anderen Flug: ${JSON.stringify(haende)}`);
+    // Zwei Finger: Erst wenn der letzte weg ist, sinkt sie. Verliert das Fenster den Blick, lässt sie los.
+    const finger = await seite.evaluate(() => {
+      const G = window.LernappTunnelflug2, st = G.state, neu = () => { G.halte(6); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.losGehts(); }, r = {}; neu();
+      G.druck("a"); G.druck("b"); G.los("a"); r.zwei = st.S.halten; G.los("b"); r.keiner = !st.S.halten; G.druck("a"); window.dispatchEvent(new Event("blur")); r.blick = !st.S.halten; return r;
+    });
+    pruefe(Object.values(finger).every(Boolean), `Tunnelflug 2: Ein Griff tut nicht, was er soll: ${JSON.stringify(finger)}`);
+
+    // Jede Welt und jede Röhre wird gemalt; fällt die Grafikkarte aus, wartet das Spiel und malt dann weiter.
+    await seite.setViewportSize({ width: 320, height: 480 });
+    const ort = (s) => seite.evaluate(async (s) => {
+      const G = window.LernappTunnelflug2, st = G.state, g = G.B.gl; G.halte(6); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.messen(); const w = st.S.W; while (w.bis < s + 900) G.kern.nachlegen(w, w.bis + 1);
+      const A = w.A.findIndex((a) => a.s1 > s), bilder = G.ladeWelt(w.A[A].w), takt = setInterval(() => G.einAuftrag(), 4); await bilder; clearInterval(takt); G.autopilot({ guete: "perfekt", saat: 6 }); G.losGehts(); st.stumm = true; for (let n = 0; n < 60000 && st.S.s < s && !st.S.aus; n += 1) { for (const e of G.kern.pilot(st.S, st.autopilot)) G.kern.tu(st.S, e.art); G.kern.schritt(st.S); } st.S.ereignis.length = 0; st.stumm = false; for (let n = 0; n < 40; n += 1) G.takt(1 / 60); G.zeichnen();
+      const W = g.drawingBufferWidth, H = g.drawingBufferHeight, p = new Uint8Array(4 * W), farben = new Set(); let hell = 0; for (const y of [0.2, 0.45, 0.75]) { g.readPixels(0, Math.round(H * y), W, 1, g.RGBA, g.UNSIGNED_BYTE, p); for (let i = 0; i < p.length; i += 4) { farben.add((p[i] >> 4) * 256 + (p[i + 1] >> 4) * 16 + (p[i + 2] >> 4)); hell += p[i] + p[i + 1] + p[i + 2]; } }
+      G.autopilot(false); return [s, farben.size, Math.round(hell / (9 * W)), g.getError(), st.S.aus];
+    }, s);
+    const orte = []; for (const s of [90, 570, 900, 1260, 1600, 2060, 2500, 2950, 3400, 3850, 4300, 4800, 5300]) orte.push(await ort(s));
+    const weg = await seite.evaluate(async () => {
+      const G = window.LernappTunnelflug2, st = G.state, X = G.B.gl.getExtension("WEBGL_lose_context"), warte = (ms) => new Promise((r) => setTimeout(r, ms)); G.halte(6); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.losGehts(); for (let i = 0; i < 20; i += 1) G.takt(1 / 60);
+      const t = st.S.tick; X.loseContext(); await warte(60); for (let i = 0; i < 20; i += 1) G.takt(1 / 60); G.zeichnen(); const wartet = st.S.tick === t && st.phase === "spiel"; X.restoreContext(); for (let i = 0; i < 400 && !(G.bereit() && !G.B.weg); i += 1) { G.einAuftrag(); await warte(20); } await warte(60); for (let i = 0; i < 4; i += 1) G.takt(1 / 60); return { wartet, weiter: st.S.tick > t };
+    });
+    orte.push(await ort(90));
+    pruefe(orte.every(([, f, h, e, aus]) => f > 40 && h > 8 && h < 225 && e === 0 && !aus) && weg.wartet && weg.weiter, `Tunnelflug 2: Eine Welt bleibt leer, oder nach dem Verlust der Grafikkarte kommt das Bild nicht wieder (Meter, Farben, Helligkeit, Fehler): ${JSON.stringify([orte, weg])}`);
+
+    // Der Klang: Alles, was geschieht, klingt, und jeder Klang steht im Pult.
+    const klang = await seite.evaluate(() => {
+      const G = window.LernappTunnelflug2, st = G.state, k = window.ArcadeKlang, l = new Set(), alt = [k.ton, k.kulisse], leise = { stop() {}, laut() {}, setze() {} }; k.ton = (id) => { l.add(id); }; k.kulisse = (id) => { l.add(id); return leise; };
+      G.halte(6); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.autopilot({ guete: "perfekt", saat: 6 }); G.losGehts(); for (let n = 0; n < 12000 && st.S.s < 4100 && !st.endet; n += 1) G.takt(1 / 60); G.autopilot(false); for (let n = 0; n < 900 && !st.endet; n += 1) G.takt(1 / 60);
+      [k.ton, k.kulisse] = alt; const soll = Object.keys(k.PLAETZE).filter((x) => x.startsWith("rakete.")); return { fehlt: soll.filter((x) => !l.has(x)), fremd: [...l].filter((x) => !k.PLAETZE[x]), zahl: soll.length, endet: st.endet > 0 };
+    });
+    pruefe(klang.zahl === 13 && !klang.fehlt.length && !klang.fremd.length && klang.endet, `Tunnelflug 2: Ein Klang fehlt im Pult oder wird nie gespielt: ${JSON.stringify(klang)}`);
+
+    // Das Ende: Die Rakete zerspringt, dann steht alles still, und die Tafel kommt.
+    const still = await seite.evaluate(() => {
+      const G = window.LernappTunnelflug2, st = G.state; G.halte(11); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.autopilot({ guete: "gut", saat: 11 }); G.losGehts(); for (let n = 0; n < 4e4 && !st.endet; n += 1) G.takt(1 / 60); G.autopilot(false);
+      const ort = () => JSON.stringify([st.S.tick, st.S.s, st.S.punkte]), bild = () => JSON.stringify([st.zeit, G.CAM.s, ...(G.wrack() || []).map((t) => t.x)]), a = ort(), teile = G.wrack()?.length || 0; for (let i = 0; i < 130; i += 1) G.takt(1 / 60); const b = bild(); for (let i = 0; i < 30; i += 1) G.takt(1 / 60); G.druck("x"); G.los("x");
+      return { gleich: a === ort(), ruhig: b === bild(), teile, tafel: Boolean(document.querySelector(".cm-result-score")) };
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 6000 }).catch(() => {});
+    await seite.waitForFunction(() => document.querySelector(".cm-result-score")?.textContent === String(window.LernappTunnelflug2.state.punkte), null, { timeout: 5000 }).catch(() => {});
+    const tafel = await seite.evaluate(() => { const st = window.LernappTunnelflug2.state; return { phase: st.phase, zahl: document.querySelector(".cm-result-score")?.textContent, punkte: st.S.punkte, text: document.querySelector(".cm-result, .cm-overlay, .cm-card")?.innerText || "" }; });
+    pruefe(still.gleich && still.ruhig && still.teile >= 6 && !still.tafel && tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Meter/i.test(tafel.text) && /\d+ km\/h/.test(tafel.text) && /\d+ s/.test(tafel.text), `Tunnelflug 2: Nach dem Ende bewegt sich noch etwas, oder auf der Tafel fehlen Meter, Tempo und Sekunden: ${JSON.stringify([still, tafel])}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Tunnelflug 2: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Fehlt WebGL 2, steht dort warum, und nichts startet.
+    const { kontext, seite } = await neueSeite({ width: 320, height: 480 });
+    await seite.goto(`${BASIS}/tunnelflug-2?ohnegl`, { waitUntil: "load" });
+    await seite.waitForSelector(".tf2-fehlt", { timeout: 8000 }).catch(() => {});
+    await seite.mouse.click(160, 300); await seite.keyboard.press("Space");
+    const ohne = await seite.evaluate(() => ({ text: document.querySelector(".tf2-fehlt")?.textContent || "", phase: window.LernappTunnelflug2?.state.phase }));
+    pruefe(/WebGL 2/.test(ohne.text) && ohne.phase === "bereit", `Tunnelflug 2: Ohne WebGL 2 steht nicht da, was fehlt: ${JSON.stringify(ohne)}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Flug, angeschaut – zweimal: Aus der Saat und den Griffen
+    // entsteht er Schritt für Schritt neu. Die Uhr läuft schneller: beim Spielen
+    // mit den Schritten, beim Zuschauen sechsmal so schnell.
+    const { kontext, seite } = await neueSeite({ width: 320, height: 480 });
+    await seite.addInitScript(() => {
+      const echt = performance.now.bind(performance), t0 = echt(); window.__uhr = null; window.__mal = /zuschauen=/.test(location.search) ? 6 : 1;
+      performance.now = () => (window.__uhr ?? t0 + (echt() - t0) * window.__mal);
+      const alt = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => { const G = window.LernappTunnelflug2; if (G) { G.state.festeGuete = true; G.guete.stufe = 0.25; } return alt(f); };
+      if (sessionStorage.getItem("__tf2")) return; sessionStorage.setItem("__tf2", "1"); localStorage.setItem("mini.name", "Funkenflug");
+    });
+    await seite.goto(`${BASIS}/tunnelflug-2`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappTunnelflug2?.bereit?.(), null, { timeout: 40000 });
+    const spur = await seite.evaluate(() => {
+      const G = window.LernappTunnelflug2, st = G.state, l = []; window.__uhr = performance.now(); G.halte(4); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.autopilot({ guete: "perfekt", saat: 3 }); G.losGehts();
+      for (let n = 0; n < 1e5 && !st.endet; n += 1) { if (st.S.s > 900) st.autopilot = null; window.__uhr += 1000 / 60; G.takt(1 / 60); const S = st.S; if (!st.endet) l.push([S.tick, S.punkte, Math.round(S.h * 1e6)]); }
+      G.autopilot(false); return l;
+    });
+    await seite.waitForSelector(".cm-result-score", { timeout: 9000 }).catch(() => {});
+    await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((x) => x.startsWith("rocketFlight_")), null, { timeout: 4000 }).catch(() => {});
+    const gespielt = await seite.evaluate(() => {
+      const st = window.LernappTunnelflug2.state, kennung = localStorage.getItem("mini.id"), geist = window.__miniGeister?.get(`rocketFlight_${kennung}`) || null, z = window.LernappGeist.entpackeZuege(geist?.bahn);
+      return { kennung, saat: z?.s ?? null, level: geist?.level || "", zuege: z?.proben.length || 0, punkte: st.punkte, tick: st.S.tick, grund: st.S.grund, kurs: window.LernappTunnelflug2.kursText(40) };
+    });
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "z1" && gespielt.zuege > 30 && gespielt.punkte >= 900, `Tunnelflug 2: Der Flug wird nicht mit Saat und Griffen hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    // Auch der längste gemessene Flug passt in die Datenbank, ohne Verlust.
+    const lang = await seite.evaluate(() => {
+      const { kern } = window.LernappTunnelflug2, G = window.LernappGeist, S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(12))), P = kern.pilotNeu({ guete: "perfekt", saat: 12 }), a = G.zuege({ fassung: "z1", zufall: { saat: () => 4294967295 } }), l = []; window.__uhr = 1000; a.los();
+      while (!S.aus && S.s < 9000) { for (const e of kern.pilot(S, P)) if (kern.tu(S, e.art)) { const z = { a: S.tick, b: e.art, c: Math.min(4095, l.length) }; l.push(z); window.__uhr = 1000 + S.tick * 1000 / 120; a.zug(S.punkte, z); } kern.schritt(S); S.ereignis.length = 0; }
+      const g = a.ende(null), z = G.entpackeZuege(g?.bahn); window.__uhr = null; return { meter: S.punkte, zuege: l.length, zeichen: String(g?.bahn || "").length, gleich: Boolean(z) && z.proben.length === l.length && z.proben.every((q, i) => q.a === l[i].a && q.b === l[i].b && q.c === l[i].c) };
+    });
+    pruefe(lang.meter >= 8900 && lang.zuege > 200 && lang.zeichen <= 16000 && lang.gleich, `Tunnelflug 2: Ein sehr langer Flug lässt sich nicht verlustlos aufzeichnen: ${JSON.stringify(lang)}`);
+    await seite.goto(`${BASIS}/tunnelflug-2?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappTunnelflug2?.state?.phase === "zuschauen", null, { timeout: 40000 }).catch(() => {});
+    const kurs = await seite.evaluate(() => window.LernappTunnelflug2.kursText(40));
+    pruefe(kurs === gespielt.kurs, `Tunnelflug 2: Beim Zuschauen steht eine andere Strecke da:\n  gespielt ${gespielt.kurs.slice(0, 200)}\n  angeschaut ${kurs.slice(0, 200)}`);
+    const beobachten = () => seite.evaluate(() => {
+      window.__schau = { weg: [], aus: false }; const st = window.LernappTunnelflug2.state;
+      const f = () => { const S = st.S; if (st.phase === "zuschauen" && !st.endet && S.tick > 9) window.__schau.weg.push([S.tick, S.punkte, Math.round(S.h * 1e6)]); if (!window.__schau.aus) requestAnimationFrame(f); }; requestAnimationFrame(f);
+    });
+    const ansehen = () => seite.evaluate(() => { window.__schau.aus = true; const st = window.LernappTunnelflug2.state; return { phase: st.phase, punkte: st.punkte, tick: st.S.tick, grund: st.S.grund, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")), weg: window.__schau.weg }; });
+    const damals = new Map(spur.map((p) => [p[0], p])), vergleich = (l) => { const beide = l.filter((q) => damals.has(q[0])); return { gleich: beide.length, anders: beide.filter((q) => q.some((v, i) => v !== damals.get(q[0])[i])).length }; };
+    await beobachten();
+    // Beim Zuschauen führen weder Finger noch Tasten.
+    await seite.mouse.move(160, 400); await seite.mouse.down(); await seite.mouse.up(); await seite.keyboard.press("Space");
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 60000 }).catch(() => {});
+    const erstes = await ansehen();
+    await seite.click(".gz-nochmal").catch(() => {});
+    await seite.waitForFunction(() => window.LernappTunnelflug2.state.phase === "zuschauen" && !window.LernappTunnelflug2.state.endet, null, { timeout: 6000 }).catch(() => {});
+    await beobachten();
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 60000 }).catch(() => {});
+    const zweites = await ansehen();
+    [["erste", erstes], ["zweite", zweites]].forEach(([wie, a]) => {
+      const neben = vergleich(a.weg);
+      pruefe(a.phase === "zuschauen" && a.tafel && ["punkte", "tick", "grund"].every((x) => a[x] === gespielt[x]) && neben.gleich > 5 && neben.anders === 0,
+        `Tunnelflug 2: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: { ...gespielt, kurs: undefined }, angeschaut: { ...a, weg: undefined }, neben })}`);
+    });
+    await kontext.close();
+  }
+  {
+    // Mehrspieler, nachgestellt: Die Züge kommen verspätet an, und mancher geht
+    // verloren, weil gleich der nächste folgt. Der trägt den davor mit (b und c),
+    // und drüben entsteht doch derselbe Flug.
+    const { kontext, seite } = await neueSeite({ width: 320, height: 480 });
+    await seite.addInitScript(() => {
+      const echt = performance.now.bind(performance); window.__uhr = null; window.__zuege = [];
+      performance.now = () => window.__uhr ?? echt(); const alt = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => alt((t) => { if (window.__uhr === null) f(t); });
+      const live = { aktiv: () => true, gestartet: () => true, buehne: (o) => { window.__buehne = o; }, zug: (p, ort) => { window.__zuege.push({ t: Math.round(performance.now() - window.__t0), p, ...ort }); } };
+      Object.defineProperty(window, "LernappLiveSpiel", { configurable: true, set() {}, get: () => new Proxy(live, { get: (o, k) => (k in o ? o[k] : () => null) }) });
+    });
+    await seite.goto(`${BASIS}/tunnelflug-2`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappTunnelflug2?.bereit?.() && window.__buehne, null, { timeout: 40000 });
+    const mehr = await seite.evaluate(() => {
+      const G = window.LernappTunnelflug2, st = G.state, takte = (n) => { for (let i = 0; i < n && !st.endet; i += 1) { window.__uhr += 1000 / 60; G.takt(1 / 60); } }, ende = () => [st.S.punkte, st.S.tick, st.S.grund, Math.round(st.S.h * 1e6)].join("/");
+      window.__uhr = performance.now(); window.__t0 = window.__uhr;
+      // Der zweite von zwei Zügen in derselben Millisekunde geht 3 ms später hinaus.
+      const spaeter = window.setTimeout; window.setTimeout = (f, ms, ...rest) => { if (ms !== 3) return spaeter(f, ms, ...rest); const u = window.__uhr; window.__uhr += 3; f(); window.__uhr = u; return 0; };
+      G.autopilot({ guete: "perfekt", saat: 8 }); window.__buehne.los(); for (let i = 0; i < 1e5 && !st.endet; i += 1) { if (st.S.s > 1500) st.autopilot = null; takte(1); } G.autopilot(false); window.setTimeout = spaeter;
+      const gespielt = ende(), W = st.S.W, zuege = window.__zuege; let x = 12345, an = 0, eben = false; const zz = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+      const post = zuege.map((z, i) => { const n = zuege[i + 1], weg = Boolean(n && n.t - z.t < 450 && !eben && zz() < 0.4); eben = weg; an = Math.max(an, z.t + 60 + zz() * 340); return { ...z, an, weg }; }).filter((z) => !z.weg);
+      for (let i = 0; i < 300; i += 1) { window.__uhr += 1000 / 60; G.takt(1 / 60); }
+      const neue = G.kern.neueWelt; G.kern.neueWelt = () => W; const t1 = window.__uhr;
+      window.__buehne.zuschauen({ live: true, lauf: {}, los() {}, weiter: () => true, jetzt: () => window.__uhr - t1 - 350, seit: (von, bis) => post.filter((z) => z.t > von && z.t <= bis && z.an <= window.__uhr - t1) });
+      const los = st.phase; takte(1e5); G.kern.neueWelt = neue; return { gespielt, gesehen: ende(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
+    });
+    pruefe(mehr.los === "zuschauen" && mehr.zuege > 50 && mehr.verloren > 8 && mehr.gleicheZeit === 0 && mehr.gespielt === mehr.gesehen, `Tunnelflug 2: Im Multiplayer entsteht beim Zuschauen ein anderer Flug (Meter/Schritt/Grund/Höhe): ${JSON.stringify(mehr)}`);
+    await kontext.close();
+  }
+  // Tunnelflug 2: Ende.
 
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
@@ -41353,7 +41577,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 1153, `klang.js kennt nicht alle 1153 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 1166, `klang.js kennt nicht alle 1166 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

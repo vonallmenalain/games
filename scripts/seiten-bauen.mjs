@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-30-8";
+export const FASSUNG = "2026-12-30-10";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -795,7 +795,7 @@ export const SPIELE = [
     baut: "die Boxengasse mit ihren Wagen, die Reifen in den Heizdecken, Schrauber und Zapfsäule und das Wetter darüber",
   },
   {
-    seite: "tunnelflug-2", spiel: "tunnelFlight2", page: "tunnelflug-2", js: "tunnelflug-2.js",
+    seite: "tunnelflug-2", spiel: "rocketFlight", page: "tunnelflug-2", js: "tunnelflug-2.js",
     titel: "Tunnelflug 2", buehne: { id: "tf2-stage", klasse: "cm-stage tf2-stage" }, gross: "bilder/tunnelflug-2",
     text: "Tunnelflug 2: Du fliegst hinter deiner Rakete her, mitten hinein – halten, und sie steigt, loslassen, und sie sinkt. Durch Tempeltore über einem Dschungelfluss, zwischen Kristallen, Eis und Neonlicht, über Lava und durch eine Werft im All. Balken liegen quer, Kolben schliessen sich, und am Ende jeder Welt wartet eine Röhre, die kaum breiter ist als du.",
     baut: "die sechs Welten, die Rakete mit ihrem Feuerstrahl und die Strecke dazwischen, alles räumlich",
