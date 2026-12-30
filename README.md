@@ -11239,9 +11239,11 @@ und Tafel, weniger Bewegung, Zuschauen und Mehrspieler. Zum Ausprobieren:
 
 Ein Langstreckenrennen durch die Nacht, und man ist die ganze Boxencrew: Räder
 wechseln, tanken, Scheibe putzen und raus damit. In zwei Boxen steht je ein
-Wagen, genau von der Seite, kurz und mit riesigen Rädern. **Wartet ein Fahrer zu
-lange, steigt er aus und geht** – das ist das einzige Ende. Alle anderen Fehler
-fahren hinaus und kommen zurück.
+Wagen, genau von der Seite, kurz und mit riesigen Rädern. **Schickt man einen
+los, dem noch etwas fehlt, oder wartet ein Fahrer zu lange, ist das Rennen
+vorbei.** Es kommt keiner zurück, und jeder Wagen kommt mit voller Geduld an.
+(Bis Ende Dezember 2026 kam zurück, wer unfertig losfuhr, mit 30 % weniger
+Geduld – das wirkte, als kämen einige grundlos schon ungeduldig.)
 
 **Drei Bewegungen**, und zwei Finger dürfen zugleich arbeiten:
 
@@ -11253,7 +11255,7 @@ fahren hinaus und kommen zurück.
 | ziehen | Schnauze | die verbeulte weg, die neue vom Ständer |
 | wischen | Scheibe oder Gesicht, Bremse, Pfütze | Dreck, Flammen und Benzin weg |
 | tippen | Reifenstapel | der Reifen kommt in eine freie Heizdecke |
-| tippen | Ampel | raus damit – egal, was vergessen ging |
+| tippen | Ampel | raus damit – fertig oder nicht |
 
 Mit den Tasten: A S D die Räder der linken (hoch: oberen) Box, F tanken, G
 putzen, löschen und Schnauze, H los; für die andere Q W E, R, T und Z. 1 2 3
@@ -11264,11 +11266,31 @@ Decken und drei Sorten (Slicks, Regenreifen, Spikes). Der Funk sagt 12 bis 20 s
 vorher, dass das Wetter umschlägt; der Himmel zieht vorher zu. Es zählt das
 Wetter beim **Losfahren**. Der Funk nennt auch, wer als Nächstes kommt.
 
-**Was vergessen geht** (`mangel`; der gröbste Fehler zählt), kommt nach 3,6 bis
-5,4 s zurück (`K.WEG`), mit 30 % weniger Geduld: Mutter lose – das Rad rollt
-davon und überholt den Wagen; keins an der Nabe – er schleift; alter Reifen – er
-platzt; falsch oder kalt – er dreht sich auf der Gegengeraden; Tank leer – er
-schiebt; Scheibe dreckig – er kommt rückwärts von der falschen Seite.
+Eine Sekunde vor und nach dem Umschlag gelten beide Sorten (`K.WECHSEL`), sonst
+entschiede dort die Reaktion über das Rennen.
+
+**Was fehlt** (`mangel`; der gröbste Fehler zählt), beendet das Rennen auf der
+Stelle (`losfahren`). Der Wagen kommt nicht weit: Alles geschieht gleich vor der
+Box (`malePech`), darüber steht, woran es lag, und auf der Tafel noch einmal
+(`FEHLER`, `warum`).
+
+| Grund | was man sieht |
+| --- | --- |
+| `rad` | jedes lose Rad fällt ab; das erste überholt den Wagen und rollt auf die Strecke |
+| `nabe` | er kippt auf die leere Nabe und schleift Funken |
+| `platzt` | jeder alte Reifen knallt |
+| `rutscht`, `kalt` | er dreht sich zweimal um sich selbst |
+| `leer` | er ruckelt und steht; der Fahrer springt heraus und schiebt |
+| `nase` | die Schnauze fällt ab, er pflügt den Asphalt |
+| `blind` | erst rückwärts, dann vorwärts in die Zapfsäule |
+| `feuer`, `lache` | er brennt lichterloh, der Fahrer rennt |
+| `weg` | zu lange gewartet: Er steigt aus, tritt gegen den Reifen, der Wagen zerfällt |
+
+Danach hält die Welt an, bis die Tafel kommt (`schlussDauer`). Weil jeder Fehler
+zählt, muss man jeden sehen: Ein kalter Reifen ist auch am Wagen matt und blau,
+und kalter Dunst sinkt von ihm herab; Matsch sitzt auf den Augen oder der
+Scheibe, nie auf Leder oder Holz, und tropft; wer kein Benzin braucht, hat ein volles Glas neben sich. Die Seifenkiste
+ist aus Holz, hat weder Tank noch Scheibe und braucht nur Räder (`sauber`).
 
 **Die Punkte.** Je Rad 10, Tank 8, Scheibe 6, Schnauze 8, Feuer 6; dazu bis zum
 Doppelten davon, je schneller er wieder draussen ist. Die Standzeit steht kurz
@@ -11302,18 +11324,22 @@ bei 10, 50 und 90 %, sonst die Mitte):
 
 | Hände | Dauer | Punkte | Wagen |
 | --- | --- | --- | --- |
-| Neulinge | 92 / 117 / 137 s | 102 | 6 |
-| Geübte | 96 / 128 / 163 s | 235 | 10 |
-| Könner | 130 / 213 / 291 s | 1307 | 32 |
-| fast fehlerlos | 149 / 267 / 326 s | 2178 | 46 |
-| Könner mit nur einer Hand | 115 / 165 / 220 s | 473 | 16 |
+| Neulinge | 31 / 96 / 127 s | 76 | 4 |
+| Geübte | 25 / 103 / 149 s | 187 | 9 |
+| Könner | 39 / 168 / 274 s | 992 | 25 |
+| fast fehlerlos | 121 / 258 / 328 s | 2049 | 45 |
+| Könner mit nur einer Hand | 46 / 151 / 201 s | 457 | 15 |
 
-Geübte scheitern verteilt über Wagen 6 bis 16, höchstens 17 % am selben; neun von
-zehn erleben den Regen in der Nacht. Könner haben ab Wagen 10 beim Losfahren im
-Mittel noch 55 % der Geduld übrig, und neun von zehn sehen Schnee und Morgenrot.
-Nichts tun endet nach 49 s, nur auf die Ampel tippen nach 27 s, beides mit 0
-Punkten. Wer nie festschraubt, bekommt nichts, wer immer Slicks nimmt, 139, wer
-nie vorwärmt, 110.
+Etwa die Hälfte der Rennen endet, weil jemand zu lange wartet, die andere, weil
+etwas vergessen ging – der Pilot vergisst wie bisher ab und zu eine Mutter, die
+Scheibe oder lässt den Tank zu früh los; darum die kurzen Rennen im untersten
+Zehntel. Geübte scheitern an keinem Wagen gehäuft (höchstens 11 % am selben).
+Könner haben ab Wagen 10 beim Losfahren im Mittel noch 55 % der Geduld übrig.
+Nichts tun endet nach 49 s, nur auf die Ampel tippen nach 3 s, wer nie
+festschraubt, scheitert nach 7 s – alles mit 0 Punkten. Wer immer Slicks nimmt,
+bekommt 118, wer nie vorwärmt, 120. Die Geduld bei der Ankunft liegt bei den
+ersten neun Wagen bei 18 s und mehr, um Wagen 20 bei 11 bis 20 s, um Wagen 50 bei
+9 bis 13 s.
 
 **Das Bild** (`bilder/boxenstopp/`, gut 80 WebP mit fester `?v=`-Nummer im
 Skript, `STAND`). Alles ist ein Bild auf einem Viereck, mit WebGL2 in einem Zug
@@ -11329,18 +11355,22 @@ und alle paar Wagen geschieht dort etwas ohne Wirkung aufs Spiel (`SZENEN`).
 Schrauber wird höher, je näher das Klack ist, der Zapfhahn, je voller der Tank –
 beide laufen, solange der Finger hält (`kulissenTakt`).
 
-**Aufzeichnung** (Fassung `z1`): die Handgriffe als Züge, a der Schritt (60 je
+**Aufzeichnung** (Fassung `z2`; `z1` war das Rennen, in dem Unfertige zurückkamen,
+solche Läufe lassen sich nicht mehr anschauen): die Handgriffe als Züge, a der Schritt (60 je
 Sekunde), c Nummer × 256 + Handgriff (`meldeZug`); im Multiplayer trägt b die
-drei davor, falls einer unterwegs verloren geht. Der längste simulierte Lauf hat
-1295 Handgriffe (362 s) und passt mit 7450 Zeichen gut hinein.
+drei davor, falls einer unterwegs verloren geht. War der letzte Handgriff das
+Ende, folgt ihm ein leerer Zug (`SCHLUSS`), der ihn mitträgt. Der längste
+simulierte Lauf hat 1246 Handgriffe (351 s) und passt gut hinein.
 
 **Prüfung** (Block 4g121): dieselbe Saat = derselbe Lauf, die Dauer je Güte,
 dass Geübte an keinem Wagen gehäuft scheitern und Könner ab Wagen 10 gefordert
 sind, dass Neues einzeln kommt, blinde Strategien, dass jedes Wetter vorher angesagt ist und die Reifen dazu
-bereitliegen, jeder Handgriff einzeln, ein Roboter mit Zeigerereignissen auf
-vier Bildschirmen (überall derselbe Lauf), die Tasten, die Tafel mit der
-Rechnung, ein sehr langer Lauf in der Aufzeichnung, zweimal Zuschauen und der
-Multiplayer mit verlorenen Zügen.
+bereitliegen, jeder Handgriff einzeln, dass jeder Mangel das Rennen beendet und
+niemand zurückkommt, ein Roboter mit Zeigerereignissen auf
+vier Bildschirmen (überall derselbe Lauf), die Tasten, der Grund über dem
+Wagen und auf der Tafel mit der Rechnung, ein sehr langer Lauf in der Aufzeichnung, Zuschauen (je zweimal, ein
+Ende durch Warten, eines durch einen Fehler) und der Multiplayer mit verlorenen
+Zügen, auch dem letzten.
 
 ### Tunnelflug 2 (Dezember 2026)
 

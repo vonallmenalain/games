@@ -2,8 +2,8 @@
  * boxenstopp.js – Boxenstopp.
  * ---------------------------------------------------------------------------
  * Man ist die ganze Boxencrew eines Langstreckenrennens: Räder wechseln,
- * tanken, Scheibe putzen und raus damit. Wartet ein Fahrer zu lange, steigt er
- * aus und geht – dann ist das Rennen vorbei. Das ist das einzige Ende.
+ * tanken, Scheibe putzen und raus damit. Schickt man einen los, dem noch etwas
+ * fehlt, oder wartet ein Fahrer zu lange, ist das Rennen vorbei.
  *
  * Drei Bewegungen, überall dieselben, und zwei Finger dürfen zugleich
  * arbeiten:
@@ -15,10 +15,10 @@
  *             die verbeulte Schnauze
  *   wischen   Dreck von der Scheibe, Flammen von der Bremse, Pfützen weg
  *
- * Ein Tipp auf die Ampel schickt ihn los – egal, was vergessen ging. Alle
- * Fehler kommen zurück: Ist die Mutter lose, rollt draussen das Rad davon;
- * mit kaltem oder falschem Gummi dreht er sich; mit leerem Tank schiebt er.
- * Danach steht er wieder da, mit weniger Geduld.
+ * Ein Tipp auf die Ampel schickt ihn los – fertig oder nicht. Ist die Mutter
+ * lose, fällt das Rad ab; mit kaltem oder falschem Gummi dreht er sich; mit
+ * leerem Tank bleibt er stehen; brennt die Bremse noch, brennt alles. Es
+ * kommt keiner zurück: Jeder Wagen kommt neu und mit voller Geduld.
  *
  * Der Kern ist das Vorausdenken: Reifen brauchen in der Heizdecke fünf
  * Sekunden, es gibt vier Decken und zwei, später drei Sorten – und das Wetter
@@ -51,7 +51,7 @@
       WARM: S_(5), KLACK: S_(0.45), EINFAHRT: S_(1.1), AUSFAHRT: S_(0.9),
       GLAS: 160, KNAPP: 5, ZUVIEL: 22,         // Tank in Schritten: Glas voll, so viel darf fehlen, so viel darf drüber
       FEUER: 3, LACHE: 3,
-      STRAFE: 0.3,                             // so viel seiner Geduld kostet jeder Fehler
+      WECHSEL: S_(1),                          // so lange vor und nach dem Umschlag gelten beide Sorten
       NACHSICHT: S_(5),                        // je Rad mehr, wenn das Wetter umschlägt, während er steht
       // Punkte je Handgriff; dazu bis zum Doppelten, je schneller er wieder draussen ist
       WERT: { rad: 10, tank: 8, scheibe: 6, nase: 8, feuer: 6 },
@@ -73,8 +73,6 @@
       GEDULD: [[1, 9], [2, 5.6], [4, 4.2], [7, 3.8], [10, 3.05], [13, 2.6], [18, 2.2], [26, 1.75], [36, 1.45], [50, 1.1], [70, 0.6]],
       EIGEN: 0.8, FREMD: 1.8,
       EINS: 0.3,                               // so oft braucht einer ab Wagen 10 nur ein Rad (davor 0,42)
-      // Wie lange er nach einem Fehler draussen ist (s)
-      WEG: { rad: 5.2, nabe: 3.6, feuer: 3.6, platzt: 4.2, rutscht: 4.2, kalt: 4.2, leer: 5.4, nase: 4.4, blind: 4.4, lache: 3.6 },
     };
     const linie = (P, n) => {
       if (n <= P[0][0]) return P[0][1];
@@ -87,11 +85,12 @@
     // -----------------------------------------------------------------------
     // Wer kommt
     // -----------------------------------------------------------------------
-    // naben: wie viele Räder man sieht; tank/nase: ob er so etwas hat
+    // naben: wie viele Räder man sieht; tank/nase: ob er so etwas hat; sauber:
+    // nie Dreck (die Seifenkiste ist aus Holz und braucht nur Räder)
     const TYP = {
       rot: { naben: 2, tank: true, nase: true }, tuerkis: { naben: 2, tank: true, nase: true }, gelb: { naben: 2, tank: true, nase: true },
       taxi: { naben: 2, tank: true }, glace: { naben: 2, tank: true }, traktor: { naben: 2, tank: true }, post: { naben: 3, tank: true },
-      seifenkiste: { naben: 2, tank: false }, leichen: { naben: 2, tank: true }, kaese: { naben: 2, tank: true }, kuh: { naben: 2, tank: true, nase: true },
+      seifenkiste: { naben: 2, tank: false, sauber: true }, leichen: { naben: 2, tank: true }, kaese: { naben: 2, tank: true }, kuh: { naben: 2, tank: true, nase: true },
     };
     const REIHE = ["", "rot", "tuerkis", "taxi", "gelb", "glace", "post", "seifenkiste", "rot", "leichen", "traktor", "kuh", "tuerkis", "kaese", "taxi", "gelb", "glace", "rot", "seifenkiste", "kuh", "tuerkis", "leichen", "post", "gelb", "kaese"];
     const RUNDE = ["rot", "traktor", "tuerkis", "kuh", "taxi", "gelb", "leichen", "glace", "rot", "seifenkiste", "tuerkis", "post", "gelb", "kaese"];
@@ -122,7 +121,7 @@
         const s = clamp((n - 6) / 34, 0, 1);
         q.alt = z() < (n < 10 ? 0.42 : K.EINS) - 0.2 * s ? eins() : alle; if (T.naben === 3 && q.alt === alle && z() < 0.6) q.alt &= ~eins();
         if (T.tank && z() < 0.62 + 0.18 * s) tank();
-        if (z() < 0.45 + 0.2 * s) scheibe(0.25 + 0.4 * s);
+        if (!T.sauber && z() < 0.45 + 0.2 * s) scheibe(0.25 + 0.4 * s);
         if (T.nase && n >= 11 && (n === 11 || z() < 0.42 + 0.15 * s)) q.nase = 1;
         if (n >= 13 && (n === 13 || z() < 0.2 + 0.2 * s)) { q.feuer = Math.floor(z() * T.naben); q.alt |= 1 << q.feuer; }
       }
@@ -137,10 +136,12 @@
     // -----------------------------------------------------------------------
     function neuerLauf(W) {
       return {
-        W, tick: 0, aus: false, grund: "", verlierer: -1,
-        punkte: 0, grundpunkte: 0, tempo: 0, bedient: 0, fehler: 0, raeder: 0, schnellster: 0,
+        // Womit es endete: grund weg (zu lange gewartet), zeit (Live-Modus) oder was fehlte (mangel);
+        // verlierer ist seine Box, schuld sein Wagen
+        W, tick: 0, aus: false, grund: "", verlierer: -1, schuld: null,
+        punkte: 0, grundpunkte: 0, tempo: 0, bedient: 0, raeder: 0, schnellster: 0,
         platz: [null, null], frei: [0, 0],
-        kommt: { nr: 1, tick: S_(1.2), auch: 0 }, zurueck: [],
+        kommt: { nr: 1, tick: S_(1.2), auch: 0 },
         decken: [0, 0, 0, 0].map(() => ({ art: SLICK, seit: -K.WARM })),
         wetter: { art: SLICK, seit: -1e6, vorher: SLICK }, naechst: null, wetterNr: 0,
         ereignis: [],
@@ -207,37 +208,29 @@
     const sorteDa = (S, s) => s === SLICK || S.sorten >= s || (S.naechst && S.naechst.art >= s) || S.wetter.art >= s || S.wetterNr > 0 && K.WETTER.slice(0, S.wetterNr).some((w) => w[1] >= s);
     function ende(S, grund) { if (S.aus) return; S.aus = true; S.grund = grund; for (const q of S.platz) if (q) { q.tankt = false; for (const r of q.rad) r.dreht = 0; } mel(S, "ende", { grund, platz: S.verlierer }); }
 
-    // Er fährt, egal, was vergessen ging. Der gröbste Fehler zählt.
+    // Schlägt das Wetter gerade um, gelten einen Augenblick lang beide Sorten:
+    // Wer im selben Moment auf die Ampel tippt, soll daran nicht scheitern.
+    function gilt(S) { const l = [S.wetter.art]; if (S.tick - S.wetter.seit < K.WECHSEL) l.push(S.wetter.vorher); if (S.naechst && S.naechst.ab - S.tick < K.WECHSEL) l.push(S.naechst.art); return l; }
+    // Was beim Losfahren nicht stimmt – der gröbste Fehler zählt.
     function mangel(S, q) {
       let m = "", wo = 0; const nimm = (was, i = 0) => { if (!m) { m = was; wo = i; } };
       if (q.lache) nimm("lache");
       for (let i = 0; i < q.rad.length; i += 1) if (q.brennt[i]) nimm("feuer", i);
-      const f = q.rad.map((_, i) => radFehlt(q, i, S.wetter.art));
+      const arten = gilt(S), f = q.rad.map((_, i) => { const l = arten.map((art) => radFehlt(q, i, art)); return l.includes("") ? "" : l.find((x) => x !== "sorte") || "sorte"; });
       for (const [was, wie] of [["nabe", "nabe"], ["mutter", "rad"], ["alt", "platzt"], ["sorte", "rutscht"], ["kalt", "kalt"]]) { const i = f.indexOf(was); if (i >= 0) nimm(wie, i); }
       // Auch ein altes, kaltes oder falsches Rad kann lose sein – dann rollt es davon.
       if (m === "platzt" || m === "rutscht" || m === "kalt") { const i = q.rad.findIndex((r) => r.da && !r.mutter); if (i >= 0) { m = "rad"; wo = i; } }
       if (q.nase) nimm("nase"); if (q.soll && q.stand < q.soll - K.KNAPP) nimm("leer"); if (q.dreck.some(Boolean)) nimm("blind");
       return m ? { was: m, i: wo } : null;
     }
+    // Ist alles getan, gibt es Punkte. Fehlt etwas, geht es draussen schief,
+    // und das Rennen ist vorbei.
     function losfahren(S, platz) {
       const q = S.platz[platz], m = mangel(S, q), dauer = S.tick - q.steht; S.platz[platz] = null; S.frei[platz] = S.tick + K.AUSFAHRT;
       q.tankt = false; for (const r of q.rad) r.dreht = 0;
-      if (!m) {
-        const g = q.wert, t = Math.round(g * clamp(1.6 - 1.2 * dauer / (q.hand * HZ), 0, 1)); S.punkte += g + t; S.grundpunkte += g; S.tempo += t; S.bedient += 1; if (!S.schnellster || dauer < S.schnellster) S.schnellster = dauer;
-        mel(S, "fertig", { platz, nr: q.nr, q, dauer, wert: g, tempo: t });
-      } else {
-        S.fehler += 1; q.versuch += 1; const r = q.rad[m.i];
-        // Was unterwegs geschieht, sieht man ihm nachher an.
-        if (m.was === "rad" || m.was === "nabe") { r.da = false; r.mutter = false; }
-        else if (m.was === "platzt") { r.platt = true; }
-        else if (m.was === "rutscht" || m.was === "kalt") { r.gut = false; r.mutter = true; }
-        else if (m.was === "leer") q.stand = 0;
-        else if (m.was === "nase") q.nase = 2;
-        else if (m.was === "blind") { q.dreck = q.dreck.map((d) => Math.max(1, d)); }
-        else if (m.was === "lache") { q.lache = 0; q.brennt[0] = K.FEUER; }
-        q.rest -= Math.round(q.max * K.STRAFE);
-        S.zurueck.push({ q, tick: S.tick + S_(K.WEG[m.was]), was: m.was }); mel(S, "pech", { platz, nr: q.nr, q, was: m.was, i: m.i });
-      }
+      if (m) { S.verlierer = platz; S.schuld = { nr: q.nr, typ: q.typ, q, i: m.i }; mel(S, "pech", { platz, nr: q.nr, q, was: m.was, i: m.i }); ende(S, m.was); return; }
+      const g = q.wert, t = Math.round(g * clamp(1.6 - 1.2 * dauer / (q.hand * HZ), 0, 1)); S.punkte += g + t; S.grundpunkte += g; S.tempo += t; S.bedient += 1; if (!S.schnellster || dauer < S.schnellster) S.schnellster = dauer;
+      mel(S, "fertig", { platz, nr: q.nr, q, dauer, wert: g, tempo: t });
       nachRuecken(S);
     }
 
@@ -245,7 +238,7 @@
     // einer da, rückt der Nächste vor.
     const jemand = (S) => S.platz.some(Boolean);
     const einzeln = (n) => n < 7;
-    const allein = (S, n) => einzeln(n) && (jemand(S) || S.zurueck.length > 0) && S.tick < S.kommt.auch;
+    const allein = (S, n) => einzeln(n) && jemand(S) && S.tick < S.kommt.auch;
     function nachRuecken(S) {
       const N = S.kommt; if (einzeln(N.nr)) return;
       N.tick = Math.min(N.tick, S.tick + S_(K.NACH[jemand(S) ? 1 : 0]));
@@ -254,14 +247,11 @@
     function ankunft(S) {
       for (let k = 0; k < K.PLAETZE; k += 1) {
         const platz = [0, 1].find((i) => !S.platz[i] && S.tick >= S.frei[i]); if (platz === undefined) return;
-        // Wer zurückkommt, hat Vortritt.
-        const j = S.zurueck.findIndex((e) => e.tick <= S.tick);
-        if (j >= 0) { const e = S.zurueck.splice(j, 1)[0], q = e.q; hinstellen(S, platz, q); mel(S, "wieder", { platz, nr: q.nr, q, was: e.was }); continue; }
         const N = S.kommt; if (S.tick < N.tick || allein(S, N.nr)) return;
         const w = wagen(S.W, N.nr), spaet = S.tick - N.tick;
         // Schlug das Wetter eben erst um, kommt er noch mit den alten Reifen.
         const gummi = S.tick - S.wetter.seit < S_(9) ? S.wetter.vorher : S.wetter.art;
-        const q = { nr: w.nr, w, typ: w.typ, da: 0, steht: 0, rest: 0, max: 0, versuch: 0, wert: 0, hand: 0, stand: w.anfang, soll: w.soll, tankt: false, dreck: w.dreck.slice(), nase: w.nase, lache: 0, brennt: Array.from({ length: w.naben }, (_, i) => (w.feuer === i ? K.FEUER : 0)),
+        const q = { nr: w.nr, w, typ: w.typ, da: 0, steht: 0, rest: 0, max: 0, wert: 0, hand: 0, stand: w.anfang, soll: w.soll, tankt: false, dreck: w.dreck.slice(), nase: w.nase, lache: 0, brennt: Array.from({ length: w.naben }, (_, i) => (w.feuer === i ? K.FEUER : 0)),
           rad: Array.from({ length: w.naben }, (_, i) => ({ da: true, art: gummi, gut: !(w.alt & (1 << i)), platt: Boolean(w.platt & (1 << i)), warm: true, mutter: true, dreht: 0 })) };
         const o = offen(S, q); for (let i = 0; i < w.naben; i += 1) { if (o.rad & (1 << i)) q.wert += K.WERT.rad; if (o.feuer & (1 << i)) q.wert += K.WERT.feuer; } for (const k2 of ["tank", "scheibe", "nase"]) if (o[k2]) q.wert += K.WERT[k2];
         q.hand = handZeit(S, q); q.max = q.rest = Math.round(((q.hand * K.EIGEN + K.FREMD) * linie(K.GEDULD, w.nr) + 2.5) * HZ * w.streu);
@@ -296,7 +286,7 @@
         if (S.tick === q.steht) mel(S, "steht", { platz: p, nr: q.nr });
         for (let i = 0; i < q.rad.length; i += 1) { const r = q.rad[i]; if (!r.dreht) continue; r.dreht += 1; if (r.dreht > K.KLACK) { r.dreht = 0; r.mutter = !r.mutter; if (r.mutter) S.raeder += 1; mel(S, "klack", { platz: p, i, zu: r.mutter }); } }
         if (q.tankt) { q.stand += 1; if (q.stand === q.soll) mel(S, "strich", { platz: p }); if (q.stand >= q.soll + K.ZUVIEL) { q.tankt = false; q.lache = K.LACHE; mel(S, "schwappt", { platz: p }); } }
-        q.rest -= 1; if (q.rest <= 0) { q.rest = 0; S.verlierer = p; ende(S, "weg"); return; }
+        q.rest -= 1; if (q.rest <= 0) { q.rest = 0; S.verlierer = p; S.schuld = { nr: q.nr, typ: q.typ, q, i: 0 }; ende(S, "weg"); return; }
       }
     }
 
@@ -368,7 +358,7 @@
         const q = S.platz[p], art = G.immer ?? sorteIn(S, G.schaut ? 1.6 : 0), o = offen(S, q, art), mein = (w) => `${p}${w}`;
         if (G.nurAmpel) return greif(mein("ampel"), 0.5, [[0.4, TU.LOS, p * 8]], "ampel");
         // Beim Losfahren vergisst man etwas: einmal je Stopp gewürfelt.
-        const schl = `${q.nr}/${q.versuch}`; if (!P.vergisst.has(schl)) P.vergisst.set(schl, [z(), z(), z(), z()]); const V = P.vergisst.get(schl);
+        if (!P.vergisst.has(q.nr)) P.vergisst.set(q.nr, [z(), z(), z(), z()]); const V = P.vergisst.get(q.nr);
         for (let i = 0; i < q.rad.length; i += 1) if (q.brennt[i] && !belegt(mein(`r${i}`))) { const n = q.brennt[i]; return greif(mein(`r${i}`), 0.3 + n * 0.24, Array.from({ length: n }, (_, k) => [0.4 + k * 0.24, TU.WISCH, p * 8 + BREMSE + i]), "feuer"); }
         let wartet = false;
         const tankNow = o.tank && !o.lache && !belegt(mein("tank"));
@@ -427,7 +417,9 @@
   const naeher = (a, b, k) => a + (b - a) * clamp(k, 0, 1);
   const ruhigFrage = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const ruhig = () => Boolean(ruhigFrage?.matches);
-  const ENDE_MS = 3000, STILL = 2.8, NEULING = 3, TOP_COUNT = 5;
+  const NEULING = 3, TOP_COUNT = 5;
+  // Wie lange die Schlussszene dauert (s): Mit losem Rad schaut man ihm noch nach.
+  const schlussDauer = (grund) => (grund === "rad" ? 3.5 : 3);
 
   const cloudApi = window.LernappGameCloud;
   const store = cloudApi
@@ -452,15 +444,15 @@
    *             offenen Wagen auf dem Gesicht
    *   nase      [Ansatz x, Mitte y] nur wer eine hat
    */
-  const RENN = { b: 0.86, x0: 0, u: 0.06, naben: [[0.2, 0.15, 0.15], [0.68, 0.15, 0.15]], tank: [0.44, 0.215], fahrer: [0.355, 0.19, 0.3], scheibe: [0.365, 0.4, 0.2, 0.17], nase: [0.838, 0.147] };
+  const RENN = { b: 0.86, x0: 0, u: 0.06, naben: [[0.2, 0.15, 0.15], [0.68, 0.15, 0.15]], tank: [0.44, 0.215], fahrer: [0.355, 0.19, 0.3], scheibe: [0.372, 0.356, 0.17, 0.15], nase: [0.838, 0.147] };
   const FIGUR = {
     rot: { ...RENN, h: 0.351, farbe: "#8d1f2d" },
     tuerkis: { ...RENN, h: 0.37, farbe: "#1b9a94", naben: [[0.21, 0.15, 0.15], [0.68, 0.15, 0.15]] },
     gelb: { ...RENN, h: 0.351, farbe: "#e0a41c" },
-    kuh: { ...RENN, h: 0.337, farbe: "#e9e4da", naben: [[0.225, 0.15, 0.15], [0.68, 0.15, 0.15]], fahrer: [0.375, 0.185, 0.32], scheibe: [0.385, 0.4, 0.2, 0.17] },
+    kuh: { ...RENN, h: 0.337, farbe: "#e9e4da", naben: [[0.225, 0.15, 0.15], [0.68, 0.15, 0.15]], fahrer: [0.375, 0.185, 0.32], scheibe: [0.392, 0.356, 0.17, 0.15] },
     taxi: { b: 1, x0: 0, u: 0.075, h: 0.482, farbe: "#f0c21a", naben: [[0.225, 0.145, 0.145], [0.81, 0.145, 0.145]], tank: [0.515, 0.17], fahrer: [0.515, 0.245, 0.225], gast: [["?", 0.395, 0.25, 0.2]], innen: [0.3, 0.32, 0.6, 0.47], scheibe: [0.46, 0.4, 0.24, 0.12] },
     glace: { b: 1, x0: 0, u: 0.075, h: 0.67, farbe: "#a9dcc4", naben: [[0.225, 0.145, 0.145], [0.8, 0.145, 0.145]], tank: [0.51, 0.17], fahrer: [0.65, 0.24, 0.215], innen: [0.57, 0.32, 0.8, 0.46], scheibe: [0.655, 0.39, 0.19, 0.12] },
-    traktor: { b: 1, x0: 0, u: 0.07, h: 0.576, farbe: "#b8402a", naben: [[0.23, 0.215, 0.215], [0.82, 0.115, 0.115]], tank: [0.565, 0.17], fahrer: [0.335, 0.33, 0.29], scheibe: [0.345, 0.535, 0.2, 0.17] },
+    traktor: { b: 1, x0: 0, u: 0.07, h: 0.576, farbe: "#b8402a", naben: [[0.23, 0.215, 0.215], [0.82, 0.115, 0.115]], tank: [0.565, 0.17], fahrer: [0.335, 0.33, 0.29], scheibe: [0.35, 0.5, 0.17, 0.14] },
     post: { b: 1, x0: 0, u: 0.075, h: 0.504, farbe: "#f2c81c", naben: [[0.16, 0.127, 0.127], [0.418, 0.127, 0.127], [0.82, 0.127, 0.127]], tank: [0.62, 0.17], fahrer: [0.672, 0.245, 0.215], gast: [["seifenkiste", 0.205, 0.255, 0.185], ["glace", 0.348, 0.255, 0.185], ["traktor", 0.492, 0.255, 0.19]], innen: [0.14, 0.32, 0.77, 0.47], scheibe: [0.672, 0.395, 0.17, 0.12] },
     seifenkiste: { b: 1, x0: 0, u: 0.065, h: 0.401, farbe: "#a8743c", naben: [[0.23, 0.14, 0.14], [0.82, 0.14, 0.14]], tank: [0.5, 0.15], fahrer: [0.44, 0.2, 0.3], scheibe: [0.45, 0.41, 0.24, 0.16] },
     leichen: { b: 1, x0: 0, u: 0.075, h: 0.444, farbe: "#26262c", naben: [[0.23, 0.145, 0.145], [0.815, 0.145, 0.145]], tank: [0.52, 0.17], fahrer: [0.525, 0.235, 0.225], innen: [0.45, 0.32, 0.6, 0.47], scheibe: [0.525, 0.4, 0.16, 0.12] },
@@ -800,44 +792,48 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
   // Ein Wagen
   // ---------------------------------------------------------------------------
   // o: dreh (nicken), roll (Drehung der Räder), miene, platz (steht er in einer
-  // Box?), ohneFahrer, fern (weit weg: nur das Nötigste)
+  // Box?), ohneFahrer, sx (1 bis −1: Er dreht sich um seine Achse)
   const GAESTE = ["kuh", "leichen", "gelb", "glace", "tuerkis"];
   // Ein Rad: Das Bild lässt rundum ein Zehntel Rand für Stollen und Spikes.
   const maleRad = (name, x, y, r, o = LEER) => bild(name, x, y, r * 2.2, o);
-  function maleKopf(typ, x, y, h, miene, dreh) { const T = bildVon(`f-${typ}`); maleBild(T, x, y, h * T.w / T.h / 3, { h, ay: 1, u: [miene / 3, 0, (miene + 1) / 3, 1], dreh }); }
+  function maleKopf(typ, x, y, h, miene, dreh, sx = 1) { const T = bildVon(`f-${typ}`); maleBild(T, x, y, h * T.w / T.h / 3, { h, ay: 1, u: [miene / 3, 0, (miene + 1) / 3, 1], dreh, sx }); }
+  // Ein kalter Reifen ist auch am Wagen so matt und blau wie in der kalten Decke,
+  // und kalter Dunst sinkt von ihm herab (nebenbei).
+  const KALT = [0.52, 0.59, 0.74], SCHLAMM = [1.16, 1.2, 1.2];
   function maleWagen(q, x, u, l, o = LEER) {
+    const m = o.sx ?? 1, teil = m === 1 ? bild : (n, a, b, b1, o1 = LEER) => bild(n, a, b, b1, { ...o1, sx: (o1.sx ?? 1) * m });
     const F = FIGUR[q.typ], w = o.dreh || 0, c = Math.cos(w), s = Math.sin(w), hx = x + l / 2, hu = u + (o.dy || 0), p = o.platz ?? -1;
-    const pt = (ux, uy) => { const dx = (ux - 0.5) * l, dy = -uy * l; return [hx + dx * c - dy * s, hu + dx * s + dy * c]; };
-    if (!o.fern) { bild("schatten", hx - l * 0.01, u + l * 0.006, l * 1.12, { h: l * 0.13, a: 0.75 }); if (state.nass > 0.04) maleSpiegel(q, F, x, u, l, 0.34 * state.nass); }
+    const pt = (ux, uy) => { const dx = (ux - 0.5) * l * m, dy = -uy * l; return [hx + dx * c - dy * s, hu + dx * s + dy * c]; };
+    bild("schatten", hx - l * 0.01, u + l * 0.006, l * 1.12 * Math.max(0.5, Math.abs(m)), { h: l * 0.13, a: 0.75 }); if (state.nass > 0.04) maleSpiegel(q, F, x, u, l, 0.34 * state.nass, m);
     // Hinter der Karosserie: der Innenraum, die Mitfahrer, der Fahrer
-    if (F.innen) { const [x0, y0, x1, y1] = F.innen, [a, b] = pt((x0 + x1) / 2, (y0 + y1) / 2); bild("weiss", a, b, (x1 - x0) * l, { h: (y1 - y0) * l, dreh: w, f: [0.17, 0.15, 0.15] }); }
-    if (F.gast && !o.fern) for (const [wer, gx, gy, gh] of F.gast) { const [a, b] = pt(gx, gy); maleKopf(wer === "?" ? GAESTE[(q.nr || 0) % GAESTE.length] : wer, a, b, gh * l, o.miene === 2 ? 2 : 0, w); }
-    const [fx, fy, fh] = F.fahrer; if (!o.ohneFahrer) { const [a, b] = pt(fx, fy); maleKopf(q.typ, a, b + (o.wipp || 0) * l, fh * l, o.miene || 0, w + (o.kopf || 0)); }
-    { const [a, b] = pt(F.x0 + F.b / 2, F.u); bild(`w-${q.typ}`, a, b, F.b * l, { ay: 1, dreh: w }); }
+    if (F.innen) { const [x0, y0, x1, y1] = F.innen, [a, b] = pt((x0 + x1) / 2, (y0 + y1) / 2); teil("weiss", a, b, (x1 - x0) * l, { h: (y1 - y0) * l, dreh: w, f: [0.17, 0.15, 0.15] }); }
+    if (F.gast) for (const [wer, gx, gy, gh] of F.gast) { const [a, b] = pt(gx, gy); maleKopf(wer === "?" ? GAESTE[(q.nr || 0) % GAESTE.length] : wer, a, b, gh * l, o.miene === 2 ? 2 : 0, w, m); }
+    const [fx, fy, fh] = F.fahrer; if (!o.ohneFahrer) { const [a, b] = pt(fx, fy); maleKopf(q.typ, a, b + (o.wipp || 0) * l, fh * l, o.miene || 0, w + (o.kopf || 0), m); }
+    { const [a, b] = pt(F.x0 + F.b / 2, F.u); teil(`w-${q.typ}`, a, b, F.b * l, { ay: 1, dreh: w }); }
     // Räder, jedes mit seinem Schatten am Boden
-    if (!o.fern) for (let i = 0; i < F.naben.length; i += 1) if (q.rad[i].da) bild("schatten", x + F.naben[i][0] * l, u, F.naben[i][2] * l * 1.8, { h: F.naben[i][2] * l * 0.34, a: 0.95 });
+    for (let i = 0; i < F.naben.length; i += 1) if (q.rad[i].da) bild("schatten", hx + (F.naben[i][0] - 0.5) * l * m, u, F.naben[i][2] * l * 1.8, { h: F.naben[i][2] * l * 0.34, a: 0.95 });
     for (let i = 0; i < F.naben.length; i += 1) {
       const [nx, ny, nr] = F.naben[i], r = q.rad[i], [a, b] = pt(nx, ny), rr = nr * l;
-      if (!r.da) { if (o.ohneNaben) continue; bild("nabe", a, b, rr * 1.3, { ax: 0.62, ay: 0.52 }); if (q.brennt[i]) maleFeuer(a, b, rr, q.brennt[i]); continue; }
+      if (!r.da) { if (o.ohneNaben) continue; teil("nabe", a, b, rr * 1.3, { ax: 0.62, ay: 0.52 }); if (q.brennt[i]) maleFeuer(a, b, rr, q.brennt[i]); continue; }
       const lose = !r.mutter, st = lose ? wack(`rad${p}${i}`, 2) : 0, ry = b + (lose ? rr * 0.05 : 0), rx = a + (lose ? rr * 0.06 : 0) + st + (r.dreht ? (Math.random() - 0.5) * rr * 0.03 : 0), dr = (o.roll || 0) * (0.152 / nr) + (lose ? 0.12 : 0) + i * 1.3;
-      maleRad(radName(r), rx, ry, rr, { dreh: r.platt ? 0.1 * Math.sin(i * 5) : dr, schief: lose ? 0.06 : 0 });
-      bild("gewinde", rx, ry, rr * 0.42);
+      maleRad(radName(r), rx, ry, rr, { dreh: r.platt ? 0.1 * Math.sin(i * 5) : dr, schief: lose ? 0.06 : 0, sx: m, f: r.gut && !r.warm ? KALT : undefined });
+      teil("gewinde", rx, ry, rr * 0.42);
       if (r.dreht) { const t = r.dreht / K.KLACK, z = r.mutter ? t : 1 - t; bild("mutter", rx + z * rr * 0.12, ry - z * rr * 0.12, rr * (0.52 + 0.1 * z), { dreh: state.zeit * (r.mutter ? -34 : 34) }); }
-      else if (!lose) bild("mutter", rx, ry, rr * 0.52, { dreh: dr });
+      else if (!lose) teil("mutter", rx, ry, rr * 0.52, { dreh: dr });
       if (q.brennt[i]) maleFeuer(a, b, rr, q.brennt[i]);
     }
     // Tankstutzen: offen, solange er etwas braucht
-    { const [a, b] = pt(F.tank[0], F.tank[1]), braucht = q.soll && q.stand < q.soll - K.KNAPP; if (TYPTANK(q)) { if (braucht || q.tankt) bild("stutzen", a, b, l * 0.105, { dreh: w, ay: 0.295 }); else bild("deckelzu", a, b, l * 0.075, { dreh: w }); } }
+    { const [a, b] = pt(F.tank[0], F.tank[1]), braucht = q.soll && q.stand < q.soll - K.KNAPP; if (TYPTANK(q)) { if (braucht || q.tankt) teil("stutzen", a, b, l * 0.105, { dreh: w, ay: 0.295 }); else teil("deckelzu", a, b, l * 0.075, { dreh: w }); } }
     // Dreck
-    { const [sx, sy, sw, sh] = F.scheibe; for (let i = 0; i < 4; i += 1) { const d = q.dreck[i]; if (!d) continue; const [a, b] = pt(sx + FLECK[i][0] * sw, sy - FLECK[i][1] * sh); bild(`dreck-${i}`, a, b, l * (d > 1 ? 0.135 : 0.1), { dreh: w + i, a: d > 1 ? 1 : 0.92 }); } }
-    if (F.nase && q.nase !== 2) { const [a, b] = pt(F.nase[0], F.nase[1]); if (q.nase) bild(`nasekaputt-${q.typ}`, a, b, l * 0.2, { dreh: w + 0.16 + 0.03 * Math.sin(state.zeit * 9), ax: 0.02 }); else bild(`nase-${q.typ}`, a, b, l * 0.195, { dreh: w, ax: 0.06 }); }
+    { const [sx, sy, sw, sh] = F.scheibe; for (let i = 0; i < 4; i += 1) { const d = q.dreck[i]; if (!d) continue; const [a, b] = pt(sx + FLECK[i][0] * sw, sy - FLECK[i][1] * sh); const br = l * (d > 1 ? 0.14 : 0.112); bild("weich", a, b + br * 0.05, br * 1.5, { f: [0.05, 0.03, 0.02], a: 0.55 }); teil(`dreck-${i}`, a, b, br, { dreh: w + i, f: SCHLAMM }); } }
+    if (F.nase && q.nase !== 2) { const [a, b] = pt(F.nase[0], F.nase[1]); if (q.nase) teil(`nasekaputt-${q.typ}`, a, b, l * 0.2, { dreh: w + 0.16 + 0.03 * Math.sin(state.zeit * 9), ax: 0.02 }); else teil(`nase-${q.typ}`, a, b, l * 0.195, { dreh: w, ax: 0.06 }); }
     if (q.lache) bild("pfuetze", hx, u + l * 0.014, l * (0.24 + 0.12 * q.lache), { h: l * (0.05 + 0.018 * q.lache), a: 0.95 });
     return pt;
   }
   // Auf nassem Asphalt steht jeder Wagen auf seinem Spiegelbild.
-  function maleSpiegel(q, F, x, u, l, a) {
-    const n = 0.0035, k = 0.8; bild(`w-${q.typ}`, x + (F.x0 + F.b / 2) * l, u + F.u * l * k, F.b * l, { ay: 1, sy: -k, a, nass: n });
-    for (let i = 0; i < F.naben.length; i += 1) if (q.rad[i].da) { const [nx, ny, nr] = F.naben[i]; maleRad(radName(q.rad[i]), x + nx * l, u + ny * l * k, nr * l, { sy: -k, a: a * 1.25, nass: n }); }
+  function maleSpiegel(q, F, x, u, l, a, m = 1) {
+    const n = 0.0035, k = 0.8, hx = x + l / 2; bild(`w-${q.typ}`, hx + (F.x0 + F.b / 2 - 0.5) * l * m, u + F.u * l * k, F.b * l, { ay: 1, sx: m, sy: -k, a, nass: n });
+    for (let i = 0; i < F.naben.length; i += 1) if (q.rad[i].da) { const [nx, ny, nr] = F.naben[i]; maleRad(radName(q.rad[i]), hx + (nx - 0.5) * l * m, u + ny * l * k, nr * l, { sx: m, sy: -k, a: a * 1.25, nass: n }); }
   }
   const TYPTANK = (q) => kern.TYP[q.typ].tank;
   function maleFeuer(x, y, r, n) { for (let k = 0; k < 3; k += 1) { const t = state.zeit * 9 + k * 2.1, h = r * (0.9 + 0.35 * n) * (0.85 + 0.2 * Math.sin(t * 1.7)); bild("flamme", x + (k - 1) * r * 0.42, y + r * 0.35, r * 0.9, { h, ay: 0.95, dreh: 0.12 * Math.sin(t), hell: true, a: 0.95 }); } bild("weich", x, y - r * 0.3, r * 3.4, { f: [1, 0.45, 0.1], a: 0.35 + 0.08 * Math.sin(state.zeit * 23), plus: true }); }
@@ -849,41 +845,40 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
     const B = L.box[p], q = S.platz[p], jetzt = S.tick + state.rest, l = B.l;
     // Säule mit Glas, Ampel, Uhr
     const G = B.glas, da = q && kern.steht(S, q);
-    { // Das Glas liegt im Bild der Säule bei 0,216–0,783 der Breite und 0,09–0,717 der Höhe
-      const x = G.x + G.w * 0.216, w = G.w * 0.567, mx = x + w / 2, y1 = G.y + G.h * 0.09, y0 = G.y + G.h * 0.717, h = y0 - y1, voll = q && q.soll && Math.abs(q.stand - q.soll) <= K.KNAPP, zr = q && q.soll ? y0 - h * q.soll / K.GLAS : 0, ring = { ay: 48 / 104 }, rb = w * 1.28;
+    const umgefahren = fort.find((f) => f.platz === p && f.was === "blind" && state.zeit - f.t0 > STOSS);
+    if (umgefahren) { const t = state.zeit - umgefahren.t0 - STOSS; bild("pfuetze", G.mx, B.u + l * 0.012, G.w * (1 + 2.2 * raus(t / 0.8)), { h: G.w * 0.5, a: 0.95 }); bild("saeule", G.mx, G.u, G.w, { h: G.h, ay: 1, dreh: 0.46 * raus(t / 0.22) + 0.05 * Math.sin(t * 22) * Math.exp(-t * 5) }); }
+    else { // Das Glas liegt im Bild der Säule bei 0,216–0,783 der Breite und 0,09–0,717 der Höhe
+      const x = G.x + G.w * 0.216, w = G.w * 0.567, mx = x + w / 2, y1 = G.y + G.h * 0.09, y0 = G.y + G.h * 0.717, h = y0 - y1, satt = q && !q.soll, soll = satt ? K.GLAS * 0.84 : q ? q.soll : 0, stand = satt ? soll : q ? q.stand : 0, voll = q && Math.abs(stand - soll) <= K.KNAPP, zr = q ? y0 - h * soll / K.GLAS : 0, ring = { ay: 48 / 104 }, rb = w * 1.28;
       bild("schatten", G.mx, G.u, G.w * 1.5, { h: G.w * 0.4, a: 0.6 }); flaeche(x, y1, w, h, [0.2, 0.21, 0.23], 0.62); if (zr) bild("ringhinten", mx, zr, rb, ring);
-      if (zr && q.stand > 0) {
+      if (zr && stand > 0) {
         // Der Saft: rund schattiert, oben gewölbt; beim Tanken steigen Blasen, und er schwappt
-        const k = Math.min(1, q.stand / K.GLAS), ys = y0 - h * k, bh = Math.min(w * 0.26, h * k * 2), kipp = (q.tankt ? 0.035 : 0) * Math.sin(state.zeit * 11 + p);
+        const k = Math.min(1, stand / K.GLAS), ys = y0 - h * k, bh = Math.min(w * 0.26, h * k * 2), kipp = (q.tankt ? 0.035 : 0) * Math.sin(state.zeit * 11 + p);
         bild("saft", x, ys, w, { h: y0 - ys, ax: 0, ay: 0, hell: true, a: 0.96, u: [0, 0, 1, Math.max(0.15, k)] }); bild("saftspiegel", mx, ys, w * 0.99, { h: bh, dreh: kipp, hell: true });
         if (q.tankt) for (let i = 0; i < 9; i += 1) { const t = (state.zeit * (0.75 + (i % 4) * 0.17) + i * 0.618) % 1, r = w * (0.045 + 0.02 * (i % 3)); bild("blase", mx + Math.sin(i * 4.1) * w * 0.34 + Math.sin(state.zeit * 6 + i * 2) * w * 0.03, lerp(y0 - r, ys + bh * 0.2, t), r * 2 * (0.7 + 0.5 * t), { hell: true, a: 0.85 * Math.min(1, t * 6, (1 - t) * 8) }); }
       }
       bild("glasglanz", x, y1, w, { h, ax: 0, ay: 0, hell: true, a: 0.8 }); bild("saeule", G.x, G.y, G.w, { h: G.h, ax: 0, ay: 0 });
-      // So viel will er: der Messingring um das Glas. Stimmt es, glänzt er.
+      // So viel will er: der Messingring um das Glas. Stimmt es, glänzt er – auch
+      // bei einem, der kein Benzin braucht: Neben ihm steht ein volles Glas.
       if (zr) { bild("ringvorn", mx, zr, rb, ring); if (voll) bild("ringvorn", mx, zr, rb, { ...ring, plus: true, a: 0.45, hell: true }); }
     }
     const A = B.ampel, los = fort.find((f) => f.platz === p && state.zeit - f.t0 < 0.9), an = los || q, ab = A.h * 0.559, ax = A.mx - ab * 0.5 + wack(`ampel${p}`, 3); bild("ampel", ax, A.y, ab, { h: A.h, ax: 0, ay: 0 });
     if (an) { const x = ax + ab * 0.335, y = A.y + A.h * (los ? 0.61 : 0.247), f = los ? [0.25, 1, 0.35] : [1, 0.2, 0.1]; bild("lampe", x, y, ab * 0.44, { f, hell: true, a: 0.92 }); bild("lampe", x - ab * 0.03, y - ab * 0.04, ab * 0.2, { f: [1, 0.9, 0.8], plus: true, a: 0.5 }); bild("weich", x, y, ab * 1.5, { plus: true, f, a: 0.32 }); }
     if (!q) return;
-    const F = FIGUR[q.typ], t = (jetzt - q.da) / K.EINFAHRT, k = einfahrt(t), was = angekommen[p]?.was || "", rueck = was === "blind", weit = L.hoch || !p || rueck ? 1.25 : (B.x + l * 1.1) / l, weg = (rueck ? weit : -weit) * (1 - k) * l, spur = L.hoch || !p || rueck ? 0 : -L.spur * weich(-weg / l / 0.9), x = B.x + weg, roll = weg / (0.152 * l);
+    const F = FIGUR[q.typ], t = (jetzt - q.da) / K.EINFAHRT, k = einfahrt(t), weit = L.hoch || !p ? 1.25 : (B.x + l * 1.1) / l, weg = -weit * (1 - k) * l, spur = L.hoch || !p ? 0 : -L.spur * weich(-weg / l / 0.9), x = B.x + weg, roll = weg / (0.152 * l);
     let dreh = 0, dy = 0; if (t < 1) dreh = 0.03 * Math.sin(Math.min(1, t) * Math.PI) * (t > 0.45 ? 1 : 0.4); else if (t < 1.7) dreh = -0.018 * Math.sin((t - 1) / 0.7 * Math.PI) * (1.7 - t);
-    if (q.rad.some((r, i) => !r.da && t < 1)) { dreh += q.rad[0].da ? 0.05 : -0.05; dy = l * 0.012; if (Math.random() < 0.5) { const i = q.rad.findIndex((r) => !r.da), N = F.naben[i]; funken(x + N[0] * l, B.u - 2, 2, l * 0.5, B.u + 3, 60); } }
     const r = laune(q), wild = da && r < 0.25, S0 = state.zeit * (wild ? 26 : 9); if (da && r < 0.5) dy += Math.abs(Math.sin(S0)) * l * (wild ? 0.006 : 0.002) * -1;
     const verliert = state.endet && S.verlierer === p, kaputt = verliert ? state.zeit - state.endet - TRITT : -1; let qq = q; if (kaputt > 0) { qq = { ...q, rad: q.rad.map((r1) => ({ ...r1, da: false })), nase: 2, lache: 0 }; const k = Math.min(1, kaputt / 0.16); dy = F.u * l * 0.92 * k * k - Math.max(0, Math.sin((kaputt - 0.16) / 0.2 * Math.PI)) * (kaputt < 0.36 ? l * 0.02 : 0); dreh = 0.035 * k; }
-    // Mit leerem Tank schiebt er seinen Wagen herein, dann springt er hinein.
-    const schiebt = was === "leer" && t < 1.3 && !verliert;
-    if (schiebt) { const h = l * 0.62, s1 = clamp((t - 1) / 0.3, 0, 1), gx = x - l * 0.075 + s1 * l * 0.42, gy = B.u + spur - Math.sin(s1 * Math.PI * 0.75) * l * 0.45 - (s1 ? 0 : Math.abs(Math.sin(t * 15)) * l * 0.018); if (!s1) bild("schatten", gx, B.u + spur, h * 0.6, { h: h * 0.09, a: 0.5 }); bild(`g-${q.typ}`, gx, gy, h * (q.typ === "seifenkiste" ? 0.85 : 0.68) * (1 - s1 * 0.35), { h: h * (1 - s1 * 0.35), ay: 1, dreh: 0.16 * (1 - s1) }); }
-    maleWagen(qq, x, B.u + spur, l, { platz: p, dreh, dy, roll, miene: r < 0.5 ? 1 : 0, wipp: da ? Math.sin(state.zeit * 2.4 + p) * 0.002 : 0, ohneFahrer: verliert || schiebt, ohneNaben: kaputt > 0, kopf: wild ? Math.sin(S0) * 0.09 : 0 });
+    maleWagen(qq, x, B.u + spur, l, { platz: p, dreh, dy, roll, miene: r < 0.5 ? 1 : 0, wipp: da ? Math.sin(state.zeit * 2.4 + p) * 0.002 : 0, ohneFahrer: verliert, ohneNaben: kaputt > 0, kopf: wild ? Math.sin(S0) * 0.09 : 0 });
     if (t < 0.75 && t > 0.3 && !state.stumm && Math.random() < 0.5) wolke(RAUCH, x + F.naben[0][0] * l, B.u, 1, l * 0.5, l * 0.03);
     // Die Uhr: So lange wartet er noch
-    if (t > 0.8 && !verliert && !schiebt) maleUhr(B.uhr.x, B.uhr.y, B.uhr.r * (t < 1.1 ? weich((t - 0.8) / 0.3) : 1), clamp(r, 0, 1));
+    if (t > 0.8 && !verliert) maleUhr(B.uhr.x, B.uhr.y, B.uhr.r * (t < 1.1 ? weich((t - 0.8) / 0.3) : 1), clamp(r, 0, 1));
     if (!da) return;
     // Werkzeug, das gerade arbeitet
     q.rad.forEach((R1, i) => { if (!R1.dreht) return; const [a, b] = ort(p, F.naben[i]), rr = F.naben[i][2] * l, z = () => (Math.random() - 0.5) * rr * 0.05; bild("schrauber", a + z(), b + z(), rr * 1.9, { ax: 0.03, ay: 0.19, dreh: -0.5 }); if (Math.random() < 0.6) funken(a, b, 1, l * 0.35, B.u); });
     if (q.tankt) { const [a, b] = ort(p, F.tank); bild("zapf", a, b, l * 0.25, { ax: 0.03, ay: 0.05, dreh: -0.75 }); schlauch(a + l * 0.335, b + l * 0.02, G.x + G.w * 0.16, G.y + G.h * 0.87, Math.max(4.5, l * 0.024), B.u - l * 0.004); }
     const W = wischer[p]; if (W && state.zeit - W.t < 0.32) { const [a, b] = W.wo(); bild(W.feuer ? "loescher" : "schwamm", a + (W.feuer ? l * 0.07 : Math.sin(state.zeit * 40) * l * 0.01), b - (W.feuer ? l * 0.02 : 0), l * (W.feuer ? 0.16 : 0.13), { a: 1 }); }
   }
-  let wischer = [null, null], angekommen = [null, null];
+  let wischer = [null, null];
   // Der Schlauch: ein Bogen von der Pistole über den Boden zur Säule, rund mit Glanzlicht
   function schlauch(x0, y0, x1, y1, d, boden) {
     const w = Math.hypot(x1 - x0, y1 - y0), n = 22, z = Math.sin(state.zeit * 13) * d * 0.25, ax = x0 + w * 0.3, ay = y0 + w * 0.2, bx = x1 - w * 0.42, by = Math.min(boden + d * 3, Math.max(y0, y1) + w * 0.5) + z, P = [];
@@ -899,33 +894,94 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
     maleBild(T, x, y, r * 1.6, { a: 0.88 }); const w = -Math.PI / 2 + TAU * k; linie(x, y, x + Math.cos(w) * r * 0.72, y + Math.sin(w) * r * 0.72, r * 0.09, [0.12, 0.1, 0.1]);
   }
 
-  // Wer hinausfährt – auch mit losem Rad
-  // Mit losem Rad kommt er nur schleifend vom Fleck, und das Rad überholt ihn.
-  // Quer fährt die linke Box auf der hinteren Spur an der rechten vorbei.
+  // Wer hinausfährt. Quer fährt die linke Box auf der hinteren Spur an der
+  // rechten vorbei. Fehlt etwas, kommt er nicht weit (malePech).
   function maleFort(p) {
-    fort = fort.filter((f) => state.zeit - f.t0 < (f.was === "rad" ? 4.6 : 2.4));
+    fort = fort.filter((f) => f.was || state.zeit - f.t0 < 2.4);
     for (const f of fort) {
-      if (f.platz !== p) continue;
-      const t = state.zeit - f.t0, B = L.box[f.platz], l = B.l, an = Math.max(0, t - 0.1), weg = l * (f.was === "rad" ? (t < 0.42 ? 1.15 * an * an : 0.118 + 0.62 * (t - 0.42)) : f.was === "nabe" ? an * an : 2.4 * an * an), x = B.x + weg, spur = L.hoch || p ? 0 : -L.spur * weich(weg / l / 0.8), F = FIGUR[f.q.typ];
-      if (x > L.W + l * 0.1) continue; let dreh = -0.035 * weich(t / 0.12) * (1 - weich((t - 0.3) / 0.4)), dy = spur;
+      if (f.platz !== p) continue; if (f.was) { malePech(f); continue; }
+      const t = state.zeit - f.t0, B = L.box[f.platz], l = B.l, an = Math.max(0, t - 0.1), weg = l * 2.4 * an * an, x = B.x + weg, spur = L.hoch || p ? 0 : -L.spur * weich(weg / l / 0.8), F = FIGUR[f.q.typ];
+      if (x > L.W + l * 0.1) continue; const dreh = -0.035 * weich(t / 0.12) * (1 - weich((t - 0.3) / 0.4));
       if (t < 0.5 && Math.random() < 0.8) wolke(DAMPF, x + F.naben[0][0] * l - l * 0.05, B.u + spur - l * 0.02, 1, l, l * 0.05);
-      if (f.was === "rad" && t > 0.42) { if (!f.ab) { f.ab = true; f.q.rad[f.i].da = false; const N = F.naben[f.i]; wirf(f.rad, x + N[0] * l, B.u - N[1] * l, l * 1.05, -l * 1.55, N[2] * 2 * l, { boden: L.bank.y - N[2] * l * 1.1, prall: 0.76, rollt: true, dauer: 5, vd: 14, vorne: 0.2, nach: () => ton("boxenstopp.rad", { laut: 0.6 }, 60), ende: () => ferneRad() }); ton("boxenstopp.scheppern", { laut: 0.7 }, 0); zittern([20, 30, 40]); } dreh = (f.i ? 0.07 : -0.07) + 0.012 * Math.sin(t * 31); dy += l * 0.02; if (Math.random() < 0.9) funken(x + F.naben[f.i][0] * l, B.u + spur - 2, 2, l * 0.7, B.u + spur + 3, l * 0.5); }
-      if ((f.was === "rutscht" || f.was === "kalt") && t > 0.15) dreh += Math.sin(t * 13) * 0.05;
-      if (f.was === "platzt" && t > 0.4 && !f.ab) { f.ab = true; ton("boxenstopp.platzt", { laut: 0.8 }, 0); wolke(RAUCH, x + F.naben[f.i][0] * l, B.u, 8, l, l * 0.08); for (let n = 0; n < 5; n += 1) wirf("gummi", x + F.naben[f.i][0] * l, B.u - l * 0.1, (Math.random() - 0.3) * l * 2, -l * (0.6 + Math.random()), l * 0.07, { boden: B.u, vd: 12 }); }
-      maleWagen(f.q, x, B.u + spur, l, { dreh, dy: dy - spur, roll: weg / (0.152 * l) + (t < 0.35 ? t * 40 : 14), miene: f.was ? 1 : 2, wipp: f.was ? 0 : -Math.abs(Math.sin(t * 16)) * 0.012, sy: 1 });
+      maleWagen(f.q, x, B.u + spur, l, { dreh, roll: weg / (0.152 * l) + (t < 0.35 ? t * 40 : 14), miene: 2, wipp: -Math.abs(Math.sin(t * 16)) * 0.012 });
+    }
+  }
+  /*
+   * Schickt man einen los, dem etwas fehlt, ist das Rennen vorbei. Er fährt an
+   * und kommt nicht weit – alles geschieht gleich vor der Box, damit man sieht,
+   * woran es lag:
+   *   rad, nabe      jedes lose Rad fällt ab, er schleift auf der Nabe
+   *   platzt         jeder alte Reifen knallt
+   *   rutscht, kalt  er dreht sich um sich selbst
+   *   leer           er ruckelt und steht; der Fahrer steigt aus und schiebt
+   *   nase           die Schnauze fällt ab, er pflügt den Asphalt
+   *   blind          erst rückwärts, dann vorwärts in die Zapfsäule
+   *   feuer, lache   er brennt lichterloh, der Fahrer rennt
+   */
+  const WEIT = { rad: 0.3, nabe: 0.26, platzt: 0.3, rutscht: 0.24, kalt: 0.24, leer: 0.2, nase: 0.24, feuer: 0.22, lache: 0.24 }, HALT = 1.1, STOSS = 0.98;
+  function pechWagen(platz, q, was, i, t0) {
+    const Q = kopie(q), l = Q.rad.map((_, k) => k); return { platz, q: Q, t0, was, i, tz: 0, kipp: 0, tief: 0, schon: new Set(), lose: l.filter((k) => Q.rad[k].da && !Q.rad[k].mutter), alt: was === "platzt" ? l.filter((k) => Q.rad[k].da && !Q.rad[k].gut) : [], lache: Q.lache };
+  }
+  // Ein Fahrer zu Fuss
+  function maleFahrer(typ, x, u, y, h, o = LEER) { bild("schatten", x, u + h * 0.01, h * 0.6, { h: h * 0.09, a: 0.5 }); bild(`g-${typ}`, x, y, h * (typ === "seifenkiste" ? 0.85 : 0.68), { h, ay: 1, ...o }); }
+  function malePech(f) {
+    const t = state.zeit - f.t0, B = L.box[f.platz], l = B.l, u = B.u, q = f.q, F = FIGUR[q.typ], { was } = f, einmal = (k, ab) => t > ab && !f.schon.has(k) && Boolean(f.schon.add(k)), dt = clamp(t - f.tz, 0, 0.1); f.tz = t;
+    const vorn = F.nase && q.nase !== 2 ? 1.02 : F.nase ? 0.85 : 0.985; let weg = 0;
+    if (was === "blind") { const an = (B.glas.x + B.glas.w * 0.42 - B.x) / l - vorn, zu = clamp((t - 0.6) / (STOSS - 0.6), 0, 1); f.an ??= an; weg = t < 0.6 ? -0.24 * weich((t - 0.08) / 0.5) : lerp(-0.24, f.an, zu * zu); if (t > STOSS) weg -= 0.035 * raus((t - STOSS) / 0.2); }
+    else weg = WEIT[was] * weich((t - 0.08) / (HALT - 0.08));
+    if (was === "leer" && t > 1.55) weg += 0.07 * (t - 1.55);
+    const faehrt = t < HALT && t > 0.1, spur = L.hoch || f.platz || was === "blind" ? 0 : -L.spur * weich(weg / 0.8), x = B.x + weg * l, r = (i) => q.rad[i], amRad = (i) => x + F.naben[i][0] * l;
+    // Räder: Was lose ist, fällt ab; das erste überholt ihn und rollt auf die Strecke
+    f.lose.forEach((i, k) => {
+      if (!r(i).da || !einmal(`lose${i}`, 0.4 + 0.22 * k)) return; const N = F.naben[i]; r(i).da = false;
+      wirf(radName(q.rad[i]), amRad(i), u - N[1] * l, l * (k ? 0.45 : 1.15), -l * (k ? 1.1 : 1.55), N[2] * 2 * l, { boden: L.bank.y - N[2] * l * 1.1, prall: 0.74, rollt: !k, dauer: 6, vd: 14, vorne: 0.2, nach: () => ton("boxenstopp.rad", { laut: 0.6 }, 60), ende: k ? null : ferneRad }); ton("boxenstopp.scheppern", { laut: 0.7 }, 0); zittern([20, 30, 40]);
+    });
+    f.alt.forEach((i, k) => { if (!einmal(`alt${i}`, 0.4 + 0.2 * k)) return; r(i).platt = true; ton("boxenstopp.platzt", { laut: 0.8 }, 0); zittern([30, 20, 30]); wolke(RAUCH, amRad(i), u, 8, l, l * 0.08); for (let n = 0; n < 6; n += 1) wirf("gummi", amRad(i), u - l * 0.1, (Math.random() - 0.3) * l * 2, -l * (0.6 + Math.random()), l * 0.07, { boden: u, vd: 12, dauer: 5 }); });
+    if (was === "nabe" && einmal("fall", 0.16)) { ton("boxenstopp.scheppern", { laut: 0.7 }, 0); zittern([20, 30, 40]); }
+    if (was === "nase") {
+      if (einmal("nase", 0.38)) { if (q.nase === 1) wirf(`nasekaputt-${q.typ}`, x + F.nase[0] * l + l * 0.08, u - F.nase[1] * l, l * 0.7, -l * 1.1, l * 0.2, { boden: u - l * 0.03, vd: 9, dauer: 6, prall: 0.4 }); q.nase = 2; ton("boxenstopp.scheppern", { laut: 0.7 }, 0); zittern([20, 30, 40]); }
+      if (t > 0.4 && faehrt) { funken(x + F.nase[0] * l, u + spur - 2, 3, l * 0.8, u + spur + 3, l * 0.6); if (Math.random() < 0.5) wolke(STAUB, x + F.nase[0] * l, u, 1, l, l * 0.06); }
+    }
+    // Schief, wo ein Rad fehlt; tiefer, wo eines platt ist
+    let kipp = 0, tief = 0; const n = F.naben.length, ohne = q.rad.filter((R1) => !R1.da).length;
+    if (ohne === n) { kipp = 0.015; tief = F.u * 0.92; } else if (ohne) { kipp = clamp(q.rad.reduce((a, R1, i) => a + (R1.da ? 0 : F.naben[i][0] - 0.5), 0) / ohne * 0.22, -0.07, 0.07); tief = 0.02; }
+    if (was === "nase" && t > 0.38) { kipp += 0.045; tief += 0.01; } if (was === "platzt" && f.schon.size) { kipp += q.rad.reduce((a, R1, i) => a + (R1.platt ? F.naben[i][0] - 0.5 : 0), 0) * 0.06; tief += 0.012; }
+    if (was !== "nabe" || t > 0.12) { const k = 1 - Math.exp(-dt * 22); f.kipp = lerp(f.kipp, kipp, k); f.tief = lerp(f.tief, tief, k); }
+    if (faehrt && ohne) q.rad.forEach((R1, i) => { if (!R1.da && Math.random() < 0.85) funken(amRad(i), u + spur - 2, 2, l * 0.7, u + spur + 3, l * 0.5); });
+    let dreh = f.kipp - (was === "blind" ? 0 : 0.035 * weich(t / 0.12) * (1 - weich((t - 0.3) / 0.4))) + (faehrt && ohne ? 0.012 * Math.sin(t * 31) : 0), sx = 1, dy = f.tief * l, zuFuss = false;
+    if (t < 0.5 && Math.random() < 0.8) wolke(DAMPF, x + F.naben[0][0] * l - l * 0.05, u + spur - l * 0.02, 1, l, l * 0.05);
+    if (was === "rutscht" || was === "kalt") { const k = raus((t - 0.25) / 1.25), c = Math.cos(k * TAU * 2); sx = Math.abs(c) < 0.12 ? (c < 0 ? -0.12 : 0.12) : c; dreh += 0.03 * Math.sin(t * 13) * (1 - k); if (t < 1.4 && t > 0.2) for (const N of F.naben) if (Math.random() < 0.55) { const rx = x + l / 2 + (N[0] - 0.5) * l * sx; wolke(state.schnee > 0.5 ? DAMPF : STAUB, rx, u + spur, 1, l, l * 0.06); if (state.nass > 0.5) for (let j = 0; j < 3; j += 1) staub(TROPFEN, rx, u + spur, (Math.random() - 0.5) * l * 2, -l * (0.3 + 0.7 * Math.random()), 0.5, l * 0.008, { boden: u + 4 }); } }
+    if (was === "leer") { if (t > 0.3 && t < 1.05) { dreh += 0.022 * Math.sin(t * 42); dy -= Math.abs(Math.sin(t * 21)) * l * 0.008; } for (const [k, ab] of [0.32, 0.56, 0.82].entries()) if (einmal(`puff${k}`, ab)) { wolke(RAUCH, x + l * 0.02, u - l * 0.13, 4, l, l * 0.05); ton("boxenstopp.platzt", { laut: 0.25 - 0.05 * k, hoehe: 1.5 - 0.2 * k }, 0); } zuFuss = t > 1.05; }
+    const brennt = was === "feuer" || was === "lache"; let glut = 0;
+    if (brennt) { glut = weich((t - 0.3) / 0.6); q.brennt = q.brennt.map((v, i) => (r(i).da || v ? Math.max(v, Math.round(3 * weich((t - 0.25 - 0.12 * Math.abs(i - f.i)) / 0.35))) : 0)); zuFuss = t > 0.85; if (einmal("feuer", 0.25)) { ton("boxenstopp.wisch", { laut: 0.9, hoehe: 0.6, zisch: true }, 0); zittern([20, 20, 60]); } if (Math.random() < 0.5 * glut) staub(RAUCH, x + l * (0.2 + 0.6 * Math.random()), u - l * 0.3, (Math.random() - 0.5) * 30, -l * 0.5, 1.4, l * 0.09); }
+    if (was === "blind" && einmal("stoss", STOSS)) {
+      const G = B.glas; ton("boxenstopp.scheppern", { laut: 1 }, 0); ton("boxenstopp.ende", { laut: 0.5 }, 0); zittern([50, 30, 60]); ruettle(`ampel${f.platz}`); funken(x + vorn * l, u - l * 0.14, 16, l, u); wolke(STAUB, x + vorn * l, u, 8, l, l * 0.08);
+      for (let k = 0; k < 26; k += 1) staub(TROPFEN, G.mx, G.y + G.h * (0.2 + 0.5 * Math.random()), (Math.random() - 0.5) * l * 1.6, -l * 0.9 * Math.random(), 0.8, l * 0.012, { boden: u + 2, f: [0.95, 0.65, 0.25] }); if (F.nase && q.nase !== 2) { wirf(`nase${q.nase ? "kaputt" : ""}-${q.typ}`, x + l * 0.93, u - F.nase[1] * l, -l * 0.5, -l * 1.4, l * 0.2, { boden: u - l * 0.03, vd: -9, dauer: 6, prall: 0.4 }); q.nase = 2; }
+    }
+    if (was === "blind" && t > STOSS) dreh += 0.05 * Math.exp(-(t - STOSS) * 6) * Math.cos((t - STOSS) * 24);
+    // Die Pfütze bleibt liegen und brennt, er selbst fährt aus ihr heraus
+    if (f.lache) { q.lache = 0; bild("pfuetze", B.x + l / 2, u + l * 0.014, l * (0.24 + 0.12 * f.lache), { h: l * (0.05 + 0.018 * f.lache), a: 0.95 }); }
+    const roll = weg / 0.152 + (was === "blind" ? 0 : t < 0.35 ? t * 40 : 14), pt = maleWagen(q, x, u + spur, l, { dreh, dy, roll, sx, miene: 1, kopf: t > HALT ? 0.07 * Math.sin(t * 11) : 0, ohneFahrer: zuFuss });
+    if (glut) for (const [a, b, k] of [[0.3, 0.2, 0], [0.5, 0.26, 1], [0.68, 0.2, 2]]) { const g = clamp(glut * 1.6 - k * 0.25, 0, 1); if (g > 0.05) { const [fx, fy] = pt(a, b); maleFeuer(fx, fy, l * 0.13 * g, 3 * g); } }
+    if (was === "lache") for (let k = 0; k < 5; k += 1) { const g = weich((t - 0.2 - 0.06 * k) / 0.3); if (g > 0.05) maleFeuer(B.x + l * (0.5 + (k % 2 ? -1 : 1) * 0.07 * Math.ceil(k / 2)), u + l * 0.02, l * 0.055 * g, 2 * g); }
+    // Zu Fuss: erst der Sprung vom Sitz, dann schieben oder rennen
+    if (zuFuss) {
+      const ab = t - (brennt ? 0.85 : 1.05), k = clamp(ab / 0.4, 0, 1), [sx0, sy0] = pt(F.fahrer[0], F.fahrer[1]), h = l * (brennt ? 0.44 : 0.62 - 0.1 * (1 - k)), ziel = brennt ? x + l * 0.62 : x - l * 0.075, lauft = Math.max(0, ab - 0.4), schritt = k < 1 ? 0 : Math.abs(Math.sin(t * (brennt ? 17 : 13))) * l * 0.02;
+      maleFahrer(q.typ, lerp(sx0, ziel, k) + (brennt ? lauft * l * 0.75 : 0), u + spur, lerp(sy0, u + spur, k) - Math.sin(k * Math.PI) * l * 0.28 - schritt, h, { dreh: k < 1 ? (brennt ? 1 : -1) * k * TAU : brennt ? 0.12 + 0.08 * Math.sin(t * 17) : 0.16 });
+      if (brennt && Math.random() < 0.5) staub(RAUCH, lerp(sx0, ziel, k) + lauft * l * 0.75, u + spur - h * 0.5, -l * 0.2, -l * 0.25, 0.7, l * 0.05);
     }
   }
 
   // --- Hinten auf der Strecke ------------------------------------------------
   /*
    * Die Gegengerade: Wer rechts hinausfährt, kommt dort von rechts nach links
-   * wieder vorbei. Dort sieht man, wer als Nächstes kommt, dort geschieht, was
-   * draussen schiefgeht, und dort steht der Streckenposten.
+   * wieder vorbei. Dort sieht man, wer als Nächstes kommt, dorthin rollt ein
+   * verlorenes Rad, und dort steht der Streckenposten.
    *   SZENEN  die Randszenen: alle paar Wagen eine, ohne Wirkung aufs Spiel
    */
   const SZENEN = ["huhn", "reporterin", "eismann", "schlaf", "hochzeit"], SZENE_DAUER = { huhn: 11, reporterin: 7.5, eismann: 12, schlaf: 15, hochzeit: 6.5 };
-  let posten = { art: "", t0: -99 }, radWieder = 0;
-  function ferneRad() { ferne.push({ was: "rad", t0: state.zeit + 0.2, dauer: 2.2 }); radWieder = state.zeit + 48; }
+  let posten = { art: "", t0: -99 };
+  function ferneRad() { ferne.push({ was: "rad", t0: state.zeit, dauer: 1.6 }); }
   function szeneAn(was, spaet = 2) { ferne.push({ was, t0: state.zeit + spaet, dauer: SZENE_DAUER[was] || 3.4 }); if (was === "schlaf") posten = { art: "schlaf", t0: state.zeit + spaet }; }
   function szene(S, n) { if (n < 4 || n % 3 !== 1 || ferne.some((f) => SZENEN.includes(f.was))) return; szeneAn(SZENEN[(Math.floor(n / 3) + (S.W.saat || 0)) % SZENEN.length]); }
   function ferneWagen(typ, x, y, l, k, sx = -1) { const F = FIGUR[typ]; bild("schatten", x, y, l * 1.05, { h: l * 0.1, a: 0.5 }); bild(`w-${typ}`, x + sx * (F.x0 + F.b / 2 - 0.5) * l, y - F.u * l, F.b * l, { ay: 1, sx }); for (const N of F.naben) maleRad("r-slick", x + sx * (N[0] - 0.5) * l, y - N[1] * l, N[2] * l, { sx: Math.max(0.2, Math.abs(sx)), dreh: -k }); }
@@ -933,25 +989,24 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
     const t = state.zeit - posten.t0; let { art } = posten; if (t < 0) art = ""; if ((art === "liegt" && t > 9) || (art === "schlaf" && t > 13)) posten = { art: art = "", t0: state.zeit };
     const x = L.posten; if (art === "liegt") { const f = clamp(t / 0.5, 0, 1); bild("postenliegt", x - h * 0.9 * raus(f), y - Math.sin(f * Math.PI) * h * 0.9, h * 1.15, { ay: 0.96, dreh: -(1 - f) * 5 }); return; }
     if (art === "schlaf") { bild("postenschlaf", x, y + Math.sin(t * 1.6) * h * 0.012, h * 0.87, { h, ay: 1, dreh: 0.05 * Math.sin(t * 1.6) }); return; }
-    const huepf = art === "huepft" && t < 0.6 ? Math.sin(t / 0.6 * Math.PI) * h * 0.55 : 0; bild("posten", x, y - huepf, h * 1.04, { h, ay: 1, dreh: 0.02 * Math.sin(state.zeit * 1.3) });
+    bild("posten", x, y, h * 1.04, { h, ay: 1, dreh: 0.02 * Math.sin(state.zeit * 1.3) });
   }
   function maleFerne(S) {
     const y = L.horizont, l = L.box[0].l * 0.29, h = l * 0.54; ferne = ferne.filter((f) => state.zeit - f.t0 < f.dauer);
     const N = S.kommt, bis = N.tick - S.tick; if (N.nr > gesehen && bis < 150 && bis > 20 && !S.aus) { gesehen = N.nr; ferne.push({ was: "vorbei", typ: kern.wagen(S.W, N.nr).typ, t0: state.zeit, dauer: 2 }); if (N.nr > 5) sagen(`Gleich kommt: ${NAME[typVonNr(S, N.nr)]}`, 1.8, true); }
-    if (radWieder && state.zeit > radWieder) { radWieder = 0; ferne.push({ was: "radnochmal", t0: state.zeit, dauer: 3.4 }); }
     malePosten(y - l * 0.1, h);
     for (const f of ferne) {
       const t = state.zeit - f.t0; if (t < 0) continue; const k = t / f.dauer, weite = L.W + l * 2, x = L.W + l - weite * k, schritt = Math.abs(Math.sin(t * 7));
-      if (f.was === "rad" || f.was === "radnochmal") {
-        const hoch = Math.abs(Math.sin(k * 15)) * l * 0.42 * (1 - k * 0.6), nah = x < L.posten + l * 0.35; if (f.was === "rad" && nah) { if (!f.weg) { f.weg = true; posten = { art: "liegt", t0: state.zeit }; ton("boxenstopp.scheppern", { laut: 0.35, hoehe: 1.2 }, 0); } continue; }
-        if (nah && !f.weg) { f.weg = true; posten = { art: "huepft", t0: state.zeit }; } maleRad("r-slick", x, y - l * 0.15 - hoch, l * 0.15, { dreh: -k * 45 });
+      if (f.was === "rad") {
+        const hoch = Math.abs(Math.sin(k * 15)) * l * 0.42 * (1 - k * 0.6); if (f.weg) continue;
+        if (x < L.posten + l * 0.35) { f.weg = true; posten = { art: "liegt", t0: state.zeit }; ton("boxenstopp.scheppern", { laut: 0.35, hoehe: 1.2 }, 0); continue; }
+        maleRad("r-slick", x, y - l * 0.15 - hoch, l * 0.15, { dreh: -k * 45 });
       }
       else if (f.was === "huhn") { const x0 = L.W + l * 0.5 - (L.W + l * 5) * k; ["taxi", "rot", "leichen"].forEach((typ, i) => ferneWagen(typ, x0 + l * (0.95 + i * 1.12) + Math.sin(t * 2 + i) * l * 0.03, y, l, t * 2)); bild("huhn", x0, y + l * 0.02 - schritt * l * 0.02, l * 0.24, { ay: 1, sx: -1, dreh: 0.05 * Math.sin(t * 7) }); }
       else if (f.was === "reporterin") { const rx = L.posten + (L.W - L.posten) * 0.42; if (t < 4.2) { bild("reporterin", rx, y - l * 0.1, h * 0.36, { h: h * 1.05, ay: 1 }); } else { const u = t - 4.2; bild("reporterdreh", rx - u * l * 0.25, y - l * 0.1 - Math.max(0, Math.sin(Math.min(1, u / 0.9) * Math.PI)) * h * 0.4, h * 0.85, { ay: 0.98, sx: Math.cos(Math.min(u, 1.6) * 11) }); } const rk = (t - 3.6) / 1.2; if (rk > 0 && rk < 1) { const wx = L.W + l - weite * rk; maleRad("r-slick", wx, y - l * 0.14, l * 0.14, { dreh: -rk * 40 }); } }
       else if (f.was === "eismann") bild("eismann", x, y - schritt * l * 0.008, h * 1.5, { ay: 1, sx: -1 });
       else if (f.was === "hochzeit") { const x0 = L.W + l * 0.6 - (L.W + l * 3.4) * k; bild("hochzeit", x0, y - schritt * h * 0.14, h * 1.35, { ay: 1, sx: -1 }); ferneWagen("post", x0 + l * 1.5, y, l * 1.05, t * 8); }
       else if (f.was === "vorbei") ferneWagen(f.typ, x, y, l, k * 60);
-      else if (f.was === "schleudert") { ferneWagen(f.typ, x, y, l, k * 60, -Math.cos(k * 18)); if (Math.random() < 0.7) wolke(DAMPF, x, y, 1, l, l * 0.12); }
     }
   }
   const typVonNr = (S, n) => kern.wagen(S.W, n).typ;
@@ -1021,15 +1076,16 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
   function maleGriffe(S) {
     for (const G of griffe.values()) {
       if (!G.traegt) continue; const b = L.box[0].l, hoch = G.finger ? b * 0.075 : 0;
-      if (G.traegt === "nase") bild(`nase-${nasenTyp(S)}`, G.x, G.y - hoch, b * 0.2); else { let x = G.x, y = G.y - hoch, r = b * 0.15; const Z = G.nah; if (Z) { const k = 0.55; x = lerp(x, Z.x, k); y = lerp(y, Z.y, k); r = lerp(r, Z.r, k); } bild("schatten", x, y + r * 0.95, r * 1.9, { h: r * 0.4, a: 0.35 }); maleRad(G.traegt, x, y, r, { dreh: G.x * 0.01 }); }
+      if (G.traegt === "nase") bild(`nase-${nasenTyp(S)}`, G.x, G.y - hoch, b * 0.2); else { let x = G.x, y = G.y - hoch, r = b * 0.15; const Z = G.nah; if (Z) { const k = 0.55; x = lerp(x, Z.x, k); y = lerp(y, Z.y, k); r = lerp(r, Z.r, k); } bild("schatten", x, y + r * 0.95, r * 1.9, { h: r * 0.4, a: 0.35 }); const d = G.i < K.DECKEN ? S.decken[G.i] : null; maleRad(G.traegt, x, y, r, { dreh: G.x * 0.01, f: kern.warm(S, d) ? undefined : KALT }); }
     }
   }
   function maleAnsage() {
     const A = state.ansage; if (!A) return; const t = state.zeit - A.t0; if (t > A.dauer) { state.ansage = null; return; }
     // Oben in der Mitte, wenn dort Luft ist. Sonst zwischen Stoppuhr und Ampel
-    // eines Wagens – beide müssen lesbar bleiben.
+    // eines Wagens – beide müssen lesbar bleiben. Gilt der Satz einem Wagen,
+    // steht er immer über diesem.
     const k = Math.min(raus(t / 0.18), (A.dauer - t) / 0.25); let gr = clamp(Math.min(L.W * 0.05, L.H * 0.046), 16, 34), x = L.W / 2, y = L.oben + gr * 1.05;
-    if (L.box.some((B) => y + gr * 0.8 > Math.min(B.ampel.y, B.uhr.y - B.uhr.r * 1.5))) { const B = L.box[L.hoch ? 0 : A.platz ?? 0], x0 = B.uhr.x + B.uhr.r * 1.3, x1 = B.ampel.x - 2; gr = Math.max(11, Math.min(gr, (x1 - x0) / (A.text.length * 0.56 + 1.6))); x = (x0 + x1) / 2; y = Math.max(L.oben + gr * 0.8, B.uhr.y - B.uhr.r * 0.9); }
+    if (A.platz !== null || L.box.some((B) => y + gr * 0.8 > Math.min(B.ampel.y, B.uhr.y - B.uhr.r * 1.5))) { const B = L.box[A.platz ?? 0], x0 = B.uhr.x + B.uhr.r * 1.3, x1 = B.ampel.x - 2; gr = Math.max(11, Math.min(gr, (x1 - x0) / (A.text.length * 0.56 + 1.6))); x = (x0 + x1) / 2; y = Math.max(L.oben + gr * 0.8, B.uhr.y - B.uhr.r * 0.9); }
     schrift(A.text, x, y - (1 - k) * gr, gr, "#fff6dc", { a: clamp(k, 0, 1), funk: true });
   }
 
@@ -1043,7 +1099,7 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
     else if (t < 1.35) { const k = t < TRITT - 0.12 ? weich((t - 0.45) / 0.3) : 1 - raus((t - TRITT + 0.12) / 0.12); x = vorn - (1 - k) * (t > TRITT - 0.12 ? l * 0.05 : 0); dreh = t < TRITT - 0.12 ? 0.32 * k : -0.3 * weich((t - TRITT + 0.12) / 0.1) * (1 - weich((t - 1.05) / 0.25)); }
     else { sx = 1; x = vorn + (t - 1.35) * l * 0.5; y -= Math.abs(Math.sin(t * 9)) * l * 0.018; dreh = 0.05 * Math.sin(t * 9); }
     if (t > TRITT && !state.zerfall) { state.zerfall = true; zerfallen(q, B, F, l); }
-    bild("schatten", x, B.u + l * 0.004, h * 0.6, { h: h * 0.09, a: 0.5 }); bild(`g-${q.typ}`, x, y, h * (q.typ === "seifenkiste" ? 0.85 : 0.68), { h, ay: 1, dreh, sx });
+    maleFahrer(q.typ, x, B.u, y, h, { dreh, sx });
   }
   function zerfallen(q, B, F, l) {
     if (state.stumm) return; F.naben.forEach((N, i) => { if (!q.rad[i].da) return; const r = N[2] * l, links = i < F.naben.length / 2; wirf(radName(q.rad[i]), B.x + N[0] * l, B.u - N[1] * l, (links ? -1 : 1) * l * (0.35 + 0.25 * i), -l * (0.7 + 0.3 * Math.random()), r * 2, { boden: B.u - r, prall: 0.55, vd: links ? -7 : 7, dauer: 6 }); });
@@ -1055,7 +1111,12 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
   // Was der Kern meldet
   // ---------------------------------------------------------------------------
   const kopie = (q) => ({ ...q, rad: q.rad.map((r) => ({ ...r })), dreck: q.dreck.slice(), brennt: q.brennt.slice() });
-  const FEHLER = { rad: "Mutter lose!", nabe: "Da fehlt ein Rad!", feuer: "Er brennt ja noch!", platzt: "Der alte Reifen!", rutscht: "Falsche Reifen!", kalt: "Kalte Reifen!", leer: "Tank leer!", nase: "Die Schnauze!", blind: "Er sieht nichts!", lache: "Der Boden brennt!" };
+// Woran es lag: gleich über Funk und nachher auf der Tafel
+  const FEHLER = {
+    rad: ["Das Rad war lose!", "Rad nicht festgeschraubt"], nabe: ["Da fehlt ein Rad!", "ein Rad fehlte"], platzt: ["Der alte Reifen!", "alter Reifen drauf"], rutscht: ["Falsche Reifen!", "falsche Reifen"], kalt: ["Kalte Reifen!", "kalte Reifen"],
+    leer: ["Tank leer!", "Tank nicht voll"], nase: ["Die Schnauze!", "Schnauze kaputt"], blind: ["Er sieht nichts!", "Dreck nicht weggewischt"], feuer: ["Er brennt ja noch!", "Bremse brannte noch"], lache: ["Der Boden brennt!", "Benzin am Boden"], weg: ["Zu lange gewartet!", "zu lange gewartet"],
+  };
+  const warum = (S) => (S.schuld && FEHLER[S.grund] ? `${NAME[S.schuld.typ].split(",")[0]}: ${FEHLER[S.grund][1]}` : "");
   // Jeder klingt anders – der Leichenwagen gar nicht.
   const MOTOR = { glace: "boxenstopp.glocke", traktor: "boxenstopp.traktor", leichen: "" };
   function motorAn(typ) { const m = MOTOR[typ] ?? "boxenstopp.motor"; if (m) ton(m, { laut: 0.5, hoehe: typ === "kaese" || typ === "post" ? 0.84 : typ === "seifenkiste" ? 1.25 : 1 }, 0); }
@@ -1064,8 +1125,7 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
     if (state.stumm) { for (const e of l) if (e.art === "ende") schluss(S, e, true); return; }
     for (const e of l) {
       const B = e.platz >= 0 ? L.box[e.platz] : null, q = B ? S.platz[e.platz] : null, F = q ? FIGUR[q.typ] : null, N = F && e.i < F.naben.length ? ort(e.platz, F.naben[e.i]) : null, bl = L.box[0].l;
-      if (e.art === "wagen") { angekommen[e.platz] = { was: "" }; lichtAuf(S.platz[e.platz].w.zeit); motorAn(S.platz[e.platz].typ); if (!state.demo) szene(S, e.nr); }
-      else if (e.art === "wieder") { angekommen[e.platz] = { was: e.was }; sagen(FEHLER[e.was], 2.2, false, e.platz); }
+      if (e.art === "wagen") { lichtAuf(S.platz[e.platz].w.zeit); motorAn(S.platz[e.platz].typ); if (!state.demo) szene(S, e.nr); }
       else if (e.art === "klack") { funken(N[0], N[1], e.zu ? 10 : 5, bl * 0.6, B.u); ton("boxenstopp.klack", { laut: 0.8, hoehe: (e.zu ? 1.06 : 0.94) + 0.04 * Math.random() }, 0); zittern(e.zu ? [8, 20, 14] : 12); state.gekonnt.add(e.zu ? "fest" : "los"); ruettle(`rad${e.platz}${e.i}`); }
       else if (e.art === "radweg") { const G = letzterZug, vx = G ? clamp(G.vx, -bl * 3, bl * 3) : -bl * 1.4, vy = G ? clamp(G.vy, -bl * 3, bl) : -bl * 1.2, w = Math.hypot(vx, vy) || 1, v = Math.max(w, bl * 1.5) / w; wirf(e.gut ? SORTE[e.sorte] : e.platt ? "r-platt" : "r-alt", G ? G.x : N[0], G ? G.y : N[1], vx * v, Math.min(vy * v, -bl * 0.6), F.naben[e.i][2] * 2 * bl, { vd: vx / bl * 8, dauer: 1.4 }); letzterZug = null; ton("boxenstopp.gummi", { laut: 0.6 }, 0); state.gekonnt.add("radweg"); }
       else if (e.art === "radan") { ton("boxenstopp.gummi", { laut: 0.7, hoehe: 0.8 }, 0); zittern(10); if (e.warm) wolke(DAMPF, N[0], N[1], 5, bl * 0.6, bl * 0.06); state.gekonnt.add("radan"); }
@@ -1082,11 +1142,7 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
         fort.push({ platz: e.platz, q: kopie(e.q), t0: state.zeit, was: "" }); const x = B.x + B.l * 0.5, gr = clamp(B.l * 0.11, 26, 68), y = B.u - B.l * 0.34; zahl(`${(e.dauer / HZ).toFixed(1).replace(".", ",")} s`, x, y, gr * 0.62, "#dfe9f2", 1.5, 0.15); zahl(`+${e.wert + e.tempo}`, x, y - gr * 0.95, gr, "#ffe08a", 1.5, 0.15);
         if (e.q.typ !== "leichen") ton(e.q.typ === "traktor" ? "boxenstopp.traktor" : "boxenstopp.los", { laut: 0.7, hoehe: 0.96 + 0.08 * Math.random() }, 0); zittern(18); state.gekonnt.add("ampel");
       }
-      else if (e.art === "pech") {
-        const Q = kopie(e.q); let rad = ""; if (e.was === "rad") { Q.rad[e.i].da = true; rad = radName(Q.rad[e.i]); }
-        fort.push({ platz: e.platz, q: Q, t0: state.zeit, was: e.was, i: e.i, rad }); ton("boxenstopp.los", { laut: 0.6, hoehe: 0.86 }, 0);
-        if (e.was === "rutscht" || e.was === "kalt") ferne.push({ was: "schleudert", typ: e.q.typ, t0: state.zeit + 1.3, dauer: 2 }); if (state.neuling || !state.gewarnt?.has(e.was)) (state.gewarnt ||= new Set()).add(e.was);
-      }
+      else if (e.art === "pech") { fort.push(pechWagen(e.platz, e.q, e.was, e.i, state.zeit)); ton("boxenstopp.los", { laut: 0.6, hoehe: 0.86 }, 0); }
       else if (e.art === "ansage") sagen(`${WETTER_SATZ[e.sorte]} ${e.in} Sekunden!`, 3.4);
       else if (e.art === "wetter") { sagen(["Trocken: Slicks!", "Es regnet: Regenreifen!", "Schnee: Spikes!"][e.sorte], 2.4); }
       else if (e.art === "nein") { if (e.wo === "feuer") ruettle(`rad${e.platz}${e.i}`); ton("boxenstopp.gummi", { laut: 0.35, hoehe: 0.62 }, 90); }
@@ -1095,14 +1151,18 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
   }
   function lichtAuf(z) { if (z === state.licht) return; state.lichtAlt = state.licht; state.licht = z; state.lichtSeit = state.zeit; }
   function abgleichen(S) {
-    fort = []; ferne = []; fluege = []; zahlen = []; wischer = [null, null]; angekommen = [null, null]; gesehen = S.kommt.nr; for (const t of TEILE) t.leben = 0;
+    fort = []; ferne = []; fluege = []; zahlen = []; wischer = [null, null]; gesehen = S.kommt.nr; for (const t of TEILE) t.leben = 0;
     const n = Math.max(1, S.kommt.nr - 1); state.licht = state.lichtAlt = kern.zeitVon(n); state.lichtSeit = -9; state.nass = S.wetter.art === kern.REGEN ? 1 : 0; state.schnee = S.wetter.art === kern.SPIKES ? 1 : 0; state.wolke = Math.max(state.nass, state.schnee);
+    // Beim Zuschauen kann das Ende schon vorbei sein: Dann läuft seine Szene jetzt.
+    if (S.aus && S.schuld && S.grund !== "weg") { fort.push(pechWagen(S.verlierer, S.schuld.q, S.grund, S.schuld.i, state.zeit)); sagen(FEHLER[S.grund][0], 4, false, S.verlierer); }
   }
   function schluss(S, e, stumm) {
     if (state.demo) { state.demo = null; return; }
-    if (state.endet) return; state.endet = state.zeit || 1e-3; state.dauer = S.tick / HZ; state.grund = e.grund; state.ansage = null; griffe.clear();
+    if (state.endet) return; state.endet = state.zeit || 1e-3; state.dauer = S.tick / HZ; state.grund = e.grund; state.ansage = null; griffe.clear(); if (FEHLER[e.grund]) sagen(FEHLER[e.grund][0], 4, false, S.verlierer);
     if (stumm) return; if (state.phase === "zuschauen") return;
-    kids()?.vibrate?.([30, 40, 60]); clearStep(); stepTimer = window.setTimeout(finish, e.grund === "zeit" ? 60 : ENDE_MS);
+    // War der letzte Handgriff das Ende, folgt ihm noch ein Zug, der ihn mitträgt: Geht er unterwegs verloren, endet es drüben trotzdem.
+    if (e.grund !== "weg" && e.grund !== "zeit") meldeZug(TU.SCHLUSS, 0);
+    kids()?.vibrate?.([30, 40, 60]); clearStep(); stepTimer = window.setTimeout(finish, e.grund === "zeit" ? 60 : schlussDauer(e.grund) * 1000);
   }
 
   // ---------------------------------------------------------------------------
@@ -1303,7 +1363,7 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
   }
   // Vor dem Start führt sich die Box selbst vor.
   let demoSaat = 4;
-  function demoNeu() { demoSaat += 1; const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(demoSaat * 7919))); state.demo = { S, P: kern.pilotNeu({ guete: "geuebt", saat: demoSaat, lern: 0, denk: 0.4 }), rest: 0 }; abgleichen(S); gesehen = 0; }
+  function demoNeu() { demoSaat += 1; const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(demoSaat * 7919))); state.demo = { S, P: kern.pilotNeu({ guete: "geuebt", saat: demoSaat, lern: 0, denk: 0.4, fehler: 0, tank: 0 }), rest: 0 }; abgleichen(S); gesehen = 0; }
   function demoTakt(dt) {
     if (!bereit || !L) return; if (!state.demo || state.demo.S.kommt.nr > 7) demoNeu();
     const D = state.demo; D.rest = Math.min(D.rest + dt * HZ, 8); while (D.rest >= 1) { D.rest -= 1; for (const e of kern.pilot(D.S, D.P)) kern.tu(D.S, e.art, e.p); kern.schritt(D.S); if (D.S.ereignis.length) ereignisse(D.S); if (!state.demo) return; }
@@ -1312,12 +1372,15 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
     const S = lauf(); if (!S || !L) return; const w = S.wetter.art; state.nass = naeher(state.nass, w === kern.REGEN ? 1 : 0, dt * 0.9); state.schnee = naeher(state.schnee, w === kern.SPIKES ? 1 : 0, dt * 0.9);
     const N = S.naechst, k = N && N.art ? weich(1 - (N.ab - S.tick) / (18 * HZ)) : 0; state.wolke = naeher(state.wolke, Math.max(w ? (N && !N.art ? 1 - weich(1 - (N.ab - S.tick) / (18 * HZ)) * 0.6 : 1) : 0, k), dt * 1.5);
     teileTakt(dt); fluegeTakt(dt); hinweisTakt(state.S); kulissenTakt(S);
-    for (let p = 0; p < 2; p += 1) { const q = S.platz[p]; if (!q || S.aus) continue; if (q.brennt.some(Boolean) && Math.random() < dt * 14) { const i = q.brennt.findIndex(Boolean), [x, y] = ort(p, FIGUR[q.typ].naben[i]); if (kern.steht(S, q)) staub(RAUCH, x, y - L.box[p].l * 0.12, (Math.random() - 0.5) * 20, -L.box[p].l * 0.3, 1, L.box[p].l * 0.05); } if (kern.steht(S, q) && laune(q) < 0.25 && Math.random() < dt * 5) { const [x, y] = ort(p, FIGUR[q.typ].fahrer); staub(DAMPF, x, y - L.box[p].l * 0.24, (Math.random() - 0.5) * 30, -L.box[p].l * 0.2, 0.7, L.box[p].l * 0.03); } }
+    for (let p = 0; p < 2; p += 1) { const q = S.platz[p]; if (!q || S.aus) continue;
+      if (kern.steht(S, q)) q.dreck.forEach((d, i) => { if (!d || Math.random() > dt * 1.1) return; const F = FIGUR[q.typ].scheibe, l = L.box[p].l, [x, y] = ort(p, [F[0] + FLECK[i][0] * F[2], F[1] - FLECK[i][1] * F[3]]); staub(TROPFEN, x + (Math.random() - 0.5) * l * 0.04, y + l * 0.035, 0, 0, 0.7, l * 0.011, { boden: L.box[p].u, f: [0.42, 0.33, 0.25] }); });
+      q.rad.forEach((v, i) => { if (!v.da || !v.gut || v.warm || Math.random() > dt * 9) return; const N = FIGUR[q.typ].naben[i], R = N[2] * L.box[p].l, [x, y] = ort(p, N); staub(DAMPF, x + (Math.random() - 0.5) * R * 1.7, y - R * (0.2 + 0.6 * Math.random()), (Math.random() - 0.5) * R * 0.2, R * 0.9, 1.3, R * 0.26); });
+      if (q.brennt.some(Boolean) && Math.random() < dt * 14) { const i = q.brennt.findIndex(Boolean), [x, y] = ort(p, FIGUR[q.typ].naben[i]); if (kern.steht(S, q)) staub(RAUCH, x, y - L.box[p].l * 0.12, (Math.random() - 0.5) * 20, -L.box[p].l * 0.3, 1, L.box[p].l * 0.05); } if (kern.steht(S, q) && laune(q) < 0.25 && Math.random() < dt * 5) { const [x, y] = ort(p, FIGUR[q.typ].fahrer); staub(DAMPF, x, y - L.box[p].l * 0.24, (Math.random() - 0.5) * 30, -L.box[p].l * 0.2, 0.7, L.box[p].l * 0.03); } }
   }
   function takt(dt) {
     state.zeit += dt; if (state.phase === "zuschauen") zuschauenTakt(); else if (state.phase === "bereit") demoTakt(dt); else if (state.phase === "spiel" && !state.endet) spielTakt(dt); nebenbei(dt);
   }
-  function loop(now) { frame = window.requestAnimationFrame(loop); const dt = clamp((now - last) / 1000, 0, 0.1); last = now; messen(); if (state.endet && state.zeit - state.endet > STILL) { if (state.phase === "zuschauen") zuschauenTakt(); return; } vorladen(); takt(dt); zeichnen(); gueteTakt(dt); }
+  function loop(now) { frame = window.requestAnimationFrame(loop); const dt = clamp((now - last) / 1000, 0, 0.1); last = now; messen(); if (state.endet && state.zeit - state.endet > schlussDauer(state.grund) - 0.2) { if (state.phase === "zuschauen") zuschauenTakt(); return; } vorladen(); takt(dt); zeichnen(); gueteTakt(dt); }
   // Zu langsam? Dann lieber etwas weniger scharf als ruckelig.
   let langsam = 0, geprueft = 0;
   function gueteTakt(dt) { if (!alles || document.hidden) return; geprueft += 1; if (geprueft < 40) return; langsam = Math.max(0, langsam + (dt > 1 / 42 ? 1 : -0.6)); if (langsam > 50 && M.stufe > 0.5) { M.stufe *= 0.8; langsam = 0; geprueft = 0; messen(true); } }
@@ -1366,10 +1429,10 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
   function startRun() {
     clearStep(); stopLoop(); kulissenAus(); shell.closeOverlay(); zufall.neu(); shell.setPhase("intro");
     state.S = kern.neuerLauf(kern.neueWelt(() => zufall.zahl()));
-    Object.assign(state, { phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, gekonnt: new Set(), ratSeit: 0, ratWas: "", tatSeit: 0, licht: 0, lichtAlt: 0, lichtSeit: -9, nass: 0, schnee: 0, wolke: 0, ansage: null, zugNr: 0, zugVerlauf: [], stumm: false, zerfall: false }); posten = { art: "", t0: -99 }; radWieder = 0;
+    Object.assign(state, { phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, gekonnt: new Set(), ratSeit: 0, ratWas: "", tatSeit: 0, licht: 0, lichtAlt: 0, lichtSeit: -9, nass: 0, schnee: 0, wolke: 0, ansage: null, zugNr: 0, zugVerlauf: [], stumm: false, zerfall: false }); posten = { art: "", t0: -99 };
     state.neuling = (Number(store.read()?.runs) || 0) < NEULING; if (state.autopilot) state.autopilot = kern.pilotNeu(state.autopilotArt || {});
     griffe.clear(); tasten.clear(); hinweis = null; wackel.clear(); shell.setCount(0); gegner?.runde(); shell.clear();
-    promptEl = shell.el("p", "cm-prompt bxs-prompt", "Du bist die ganze Boxencrew: Räder wechseln, tanken, putzen und raus damit. Wer zu lange wartet, steigt aus.");
+    promptEl = shell.el("p", "cm-prompt bxs-prompt", "Räder wechseln, tanken, putzen und raus damit. Fährt einer unfertig los oder wartet zu lange, ist Schluss.");
     shell.play.append(promptEl, buildPlatz()); view.cssW = 0; view.cssH = 0;
     if (!bereit) { ladeEl = shell.el("div", "bxs-laden"); ladeEl.append(shell.el("div", "bxs-balken")); feld.append(ladeEl); ladeStand(ladeAnteil); promptEl.hidden = true; }
     messen(true); if (bereit) demoNeu();
@@ -1396,7 +1459,7 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
     shell.showResult({
       label: "Punkte", points: punkte,
       rechnung: S.bedient ? [{ was: S.bedient === 1 ? "1 Wagen" : `${S.bedient} Wagen`, punkte: S.grundpunkte }, S.tempo ? { was: "Tempo", punkte: S.tempo } : null].filter(Boolean) : null,
-      detail: [state.grund === "weg" ? "Einer ist ausgestiegen" : "", S.schnellster ? `schnellster Stopp ${(S.schnellster / HZ).toFixed(1).replace(".", ",")} s` : ""].filter(Boolean).join(" · "),
+      detail: [warum(S), S.schnellster ? `schnellster Stopp ${(S.schnellster / HZ).toFixed(1).replace(".", ",")} s` : ""].filter(Boolean).join(" · "),
       geist,
     });
     zaehleHoch(punkte);
@@ -1410,8 +1473,8 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "pitStop", fassung: "z1", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "pitStop", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z1", zufall }) || null; }
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "pitStop", fassung: "z2", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "pitStop", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z2", zufall }) || null; }
   startRun();
   ersteBilder = ladeListe(ERST, 6, ladeStand).then(geladen);
   zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
@@ -1425,7 +1488,7 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappBoxenstopp = {
-    K, kern, state, view, M, FIGUR, takt, zeichnen, losGehts, kursText, messen, plan: () => L, bereit: () => bereit, alles: () => alles, abgleichen: () => abgleichen(state.S),
+    K, kern, state, view, M, FIGUR, takt, zeichnen, losGehts, kursText, warum: () => warum(state.S), messen, plan: () => L, bereit: () => bereit, alles: () => alles, abgleichen: () => abgleichen(state.S),
     probe: (was) => szeneAn(was, 0), ort, ziel: (x, y) => zieleBei(x, y), flecken: FLECK,
     // Der eingebaute Pilot spielt (true, ein Name aus kern.GUETE oder { … }) oder die Hände (false).
     autopilot(an) { state.autopilotArt = typeof an === "string" ? { guete: an } : an && typeof an === "object" ? an : {}; state.autopilot = an ? kern.pilotNeu(state.autopilotArt) : null; },
