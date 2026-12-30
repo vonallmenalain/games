@@ -10824,16 +10824,37 @@ rund 0,3 s nach (`ANLAUF`): Ein Antippen lenkt fast nichts. Der Weg führt im
 Slalom um grosse Brocken, ein Schwung je Tor. Die Bahn rundet sich von selbst
 (`RUND`), damit ein langer Bogen nicht schwerer zu treffen ist als ein kurzer.
 
-**Nähe lohnt sich.** Unter 0,21 Bildhöhen Abstand (`K.NAH`) gibt eine Bahn
-Schwung und Punkte, und die Zeit läuft langsamer (`ZEIT`, `ZEIT_R`), am Rand am
-stärksten. Wer weit herumschwingt, wird beim Loslassen sichtbar schneller
-weggeschleudert (`WURF`, ab gut 120 Grad). Damit niemand ewig kreist, wächst das
-Loch mit der Haltezeit (`WUCHS`), der Sog nimmt zu, und enge Bahnen zahlen nur,
-solange man auch vorankommt (`TOPF`).
+**Punkte gibt es für den Weg und für das Tempo**, sonst für nichts: 10 je
+Bildhöhe Strecke, das sind 83 für die erste und 116 für jede weitere Gegend. Dazu
+läuft in jeder Gegend ein Zähler von 600 herunter (`UHR`, `uhrTakt`); oben stehen
+ihr Name und was noch da ist (`uhrZeigen`), und was am Wurmloch übrig ist, zählt
+dazu. Gewöhnliches Tempo lässt rund 100 übrig, also etwa so viel wie der Weg,
+schneller Flug 200 und mehr, Trödeln nichts (`LAHM`). Wer in einer Gegend
+scheitert, bekommt für sie nur den Weg. Der Zähler läuft mit der Zeit des
+Spiels: Nahe am Loch, wo sie langsamer läuft, zählt auch er langsamer. Zu
+sammeln gibt es nichts; Ente, Stuhl und was sonst noch herumschwebte, sind weg.
+
+**Schub** (`S.schub`) bekommt, wer etwas wagt: **knapp am Rand vorbei** (unter
+0,11 Bildhöhen, `NAH_AB`, höchstens die Hälfte des Tempos dazu je Loch,
+`NAH_MAX`) und **einmal ganz herum** (`UM_SCHUB`, dazu ein Stoss, `UM_STOSS`). Er
+hält an und klingt langsam ab (`SCHUB_AB`): Eine Umdrehung macht das Schiff rund
+doppelt so schnell, nach drei Sekunden ist es noch gut anderthalbmal so schnell
+wie sonst; früher war davon nach zwei Sekunden fast nichts mehr übrig. Ein knapper
+Vorbeiflug bringt rund 30 %, ein weiter Bogen nichts, blosses Antippen auch
+nicht. **Voll wirkt der Schub nur nach vorn:** Wer schräg oder rückwärts
+loslässt, hat wenig davon, und wer vorwärts zielt, den richtet er geradeaus
+(`GERADE`, `MITTE`). Ohne das trieben schnelle Schiffe ständig seitlich ab, und
+Tempo lohnte sich nicht. Im Wurmloch verfliegt er, jede Gegend beginnt ruhig.
+
+Unter 0,21 Bildhöhen Abstand (`K.NAH`) läuft ausserdem die Zeit langsamer
+(`ZEIT`, `ZEIT_R`), am Rand am stärksten. Wer weit herumschwingt, wird beim
+Loslassen sichtbar schneller weggeschleudert (`WURF`, ab gut 120 Grad). Damit
+niemand ewig kreist, wächst das Loch mit der Haltezeit (`WUCHS`), der Sog nimmt
+zu, und der Zähler läuft.
 
 **Wer ganz herum schwingt, glüht** (`S.wucht`, `S.glueht`) und bricht eine kurze
 Zeit durch alles Leichte: Trümmer, Drohnen und die Wände, die sonst zu sind
-(`durchbruch`, +8, Drohnen +12). Der erste Treffer verbraucht die Glut; was
+(`durchbruch`). Der erste Treffer verbraucht die Glut; was
 unmittelbar dahinter liegt, geht noch mit.
 
 **Die Ketten aus Trümmern** quer durchs Bild kommen erst, wenn man das Schwingen
@@ -10853,16 +10874,15 @@ schwächsten simulierten Hände.
 
 **Das Loch wirkt auf die Welt**, nicht nur aufs Schiff:
 
-| Was | im Sog | gibt |
-| --- | --- | --- |
-| Trümmer und kleine Steine | fallen hinein oder fliegen um die Ecke und zerschlagen anderes | 2–3 |
-| grosse Felsen | zerreissen am Rand in vier Brocken | 4 |
-| Wächterdrohnen | jagen das Schiff, fallen aber ins Loch oder prallen ab | 12 |
-| Flammen und Strahlen | biegen sich zum Loch und enden darin, dahinter ist man sicher | 8 |
-| Kometen | werden eingefangen | 15 |
-| was da nicht hingehört | auch | 10 |
+| Was | im Sog |
+| --- | --- |
+| Trümmer und kleine Steine | fallen hinein oder fliegen um die Ecke und zerschlagen anderes |
+| grosse Felsen | zerreissen am Rand in vier Brocken |
+| Wächterdrohnen | jagen das Schiff, fallen aber ins Loch oder prallen ab |
+| Flammen und Strahlen | biegen sich zum Loch und enden darin, dahinter ist man sicher |
+| Kometen | werden eingefangen |
 
-Dazu 10 Punkte je Bildhöhe Strecke.
+Punkte bringt das keine, es macht den Weg frei.
 
 **Die Reise.** Sechs Gegenden zu je rund einer halben Minute, dazwischen ein
 Wurmloch: eine Kugel, in der die nächste Gegend schon steht, bevor man hindurch
@@ -10884,18 +10904,20 @@ selbst (`sinus`), weil Browser ihn verschieden runden und ein Lauf beim Zuschaue
 Simuliert mit Händen, die sich verspäten und danebengreifen (`kern.pilot`,
 jeweils die Mitte von 24 Läufen; Bogen = wie weit ein Schwung herumführt):
 
-| Güte | Runde | Punkte | gehalten | Bogen | über 140° | Loch offen |
-| --- | --- | --- | --- | --- | --- | --- |
-| Neuling | 58 s | 288 | 0,62 s | 59° | 5 % | 26 % |
-| geübt | 78 s | 448 | 0,55 s | 58° | 24 % | 32 % |
-| Könner | 162 s | 1034 | 0,53 s | 66° | 30 % | 36 % |
-| Könner, der nur antippt (höchstens 0,15 s) | 35 s | 269 | 0,15 s | 27° | 0 % | 41 % |
+| Güte | Runde | Punkte | davon Zeit | je Gegend | gehalten | Bogen | über 140° | Loch offen |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Neuling | 56 s | 471 | 198 | 102 | 0,63 s | 61° | 12 % | 28 % |
+| geübt | 73 s | 614 | 305 | 111 | 0,65 s | 103° | 45 % | 36 % |
+| Könner | 140 s | 1077 | 428 | 89 | 0,52 s | 75° | 34 % | 32 % |
+| derselbe Könner auf Tempo (`flink`) | 110 s | 870 | 460 | 120 | 0,70 s | 205° | 62 % | 50 % |
+| Könner, der nur antippt (höchstens 0,15 s) | 34 s | 266 | 121 | 121 | 0,15 s | 26° | 0 % | 41 % |
 
-In die dritte Gegend kommen 16 von 24 Neulingen; vor dem sanfteren Anfang waren
-es 7, und von denen, die vom Glühen nichts wissen, nur 2.
+Dieselbe Hand auf Tempo holt je Gegend ein Drittel mehr, kommt aber weniger weit:
+Tempo ist ein Wagnis und lohnt sich erst recht, wenn man den Schub im Griff hat. In die dritte Gegend kommen 18 von 24 Neulingen (vor dem
+sanfteren Anfang waren es 7).
 
-Eine Maschine ganz ohne Fehler hält gut fünf Minuten und länger durch und kommt
-auf rund 2200 Punkte. Nichts tun endet nach 3 s, ein blindes Muster nach 4 s. In
+Eine Maschine ganz ohne Fehler hält gut vier Minuten durch und kommt auf rund
+1500 Punkte. Nichts tun endet nach 3 s, ein blindes Muster nach 4 s. In
 den ersten drei Runden zeigt ein Ring vier Schwünge lang, wo man halten und wann
 man loslassen kann (`rat`, `loslassen`).
 
@@ -10919,14 +10941,16 @@ Balken), der Rest nebenher. Bilder und Klänge sind mit Higgsfield gemacht.
 **Klänge** `schwarzesloch.*`: Aufnahmen (`klang/schwarzesloch-*.mp3`), das Loch
 selbst (auf, Sog, Sturz) und die Drohne sind gerechnet (`klang.js`).
 
-**Aufzeichnung** (Fassung `z2`): Loch auf, Loch ziehen, Loch zu; a der Schritt, b
+**Aufzeichnung** (Fassung `z3`): Loch auf, Loch ziehen, Loch zu; a der Schritt, b
 der Ort im Raster von 1/128 Bildhöhe, c Nummer und Art (`meldeZug`). Im
 Multiplayer tragen a und b den Zug davor mit, falls einer verloren geht.
 
 **Prüfung** (Block 4g118): dieselbe Saat = derselbe Lauf, die Dauer je Güte, die
 ersten Schwünge mit später, ungenauer Hand, wie lange gehalten und wie weit
 geschwungen wird (und dass blosses Antippen nicht trägt), was eng, weit und ewig
-halten tut, die Wand mit und ohne Glut, ab wann Ketten kommen und wie breit ihre Lücke ist, der
+halten tut, wie viel Schub ein knapper Vorbeiflug und eine ganze Umdrehung geben und
+wie lange er hält, der Zähler im gewöhnlichen, schnellen und trödelnden Flug und
+seine Anzeige, die Wand mit und ohne Glut, ab wann Ketten kommen und wie breit ihre Lücke ist, der
 Hinweis davor,
 die Wirkung auf Trümmer, Flammen und Strahlen, vier Bildschirme mit demselben
 Ergebnis, zwei Finger, Verlust der Grafikkarte, Tafel, weniger Bewegung,

@@ -90,7 +90,7 @@ const FORMATE = {
 // Nicht aber die Frage zu jeder Welle in Blätter im Strom (.bs-frage): Sie
 // ist das Spiel.
 const OHNE = `
-  .cm-bar, .cm-time, .cm-vollbild, .sound-toggle, .gs-leiste, .gs-chip, .cm-panel, .cm-result,
+  .cm-bar, .cm-time, .cm-vollbild, .sound-toggle, .gs-leiste, .gs-chip, .cm-panel, .cm-result, .swl-uhr,
   [class$="-prompt"]:not(.bs-frage), [class*="-prompt "]:not(.bs-frage),
   [class$="-tipp"], [class*="-tipp "] { display: none !important; }
   .cm-stage, .cm-play { --cm-oben: 0px !important; }
